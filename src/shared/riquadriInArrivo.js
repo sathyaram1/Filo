@@ -102,24 +102,15 @@
     } catch (_) {}
   }
 
-  // Il riquadro di questo documento, dentro un componente aperto, la cui finestra è `w`. Uno della stessa origine si
-  // riconosce da `frameElement`; degli altri si chiede la finestra, che d'altra origine non toglie il preload (#1560).
+  // Il riquadro la cui finestra è `w`, dentro un componente aperto di questo documento. Chi è, e chi non si tocca, lo
+  // dice riquadroDi: qui si camminano solo le ombre.
   function riquadroInOmbra(w) {
-    try {
-      const el = w.frameElement;
-      if (eRiquadro(el)) return el.ownerDocument === stato.doc && el.getRootNode() !== stato.doc ? el : null;
-    } catch (_) {}
-    const radici = [];
-    try { for (const el of stato.doc.querySelectorAll('*')) if (el.shadowRoot) radici.push(el.shadowRoot); } catch (_) { return null; }
+    const radici = [stato.doc];
     while (radici.length) {
       const r = radici.pop();
-      let tutti = [];
-      try { tutti = r.querySelectorAll('*'); } catch (_) { continue; }
-      for (const el of tutti) {
-        if (el.shadowRoot) radici.push(el.shadowRoot);
-        if (!eRiquadro(el) || indirizzo(el)) continue;
-        try { if (el.contentWindow === w) return el; } catch (_) {}
-      }
+      const f = r === stato.doc ? null : riquadroDi(w, r);
+      if (f) return f;
+      try { for (const el of r.querySelectorAll('*')) if (el.shadowRoot) radici.push(el.shadowRoot); } catch (_) {}
     }
     return null;
   }

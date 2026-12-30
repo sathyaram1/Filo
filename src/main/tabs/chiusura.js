@@ -3,7 +3,7 @@
 
 const ProxyTab = require('../services/proxyTab');
 const EditorDalCampo = require('../services/editorDalCampo');
-const FileDelComputer = require('../services/fileDelComputer');
+const GuardiaAppunti = require('../services/guardiaAppunti');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const ContatoriFinestra = require('../services/contatoriFinestra');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
@@ -30,7 +30,7 @@ class ChiusuraSchede {
   // `sblocca`: chiude anche una scheda bloccata (#2086); senza, la bloccata resta e l'avviso offre «Sblocca e chiudi».
   closeTab(id, { via = 'altro', daSola = false, strada = '', sblocca = false } = {}) {
     const idx = this.tabs.findIndex((t) => t.id === id);
-    if (idx < 0) return;
+    if (idx < 0) { this._buttaInGiudizio(this._schedaPerId(id)); return; }
     const tab = this.tabs[idx];
     if (tab.bloccata && !sblocca) { this._avvisaBloccata(tab); return; }
     ContatoriFinestra.misura('chiusa', tab, via, { incognito: this.incognito });
@@ -112,6 +112,7 @@ class ChiusuraSchede {
   // Quello che ogni chiusura chiesta fa a una scheda prima di toglierla dall'elenco.
   _smontaScheda(tab, { daSola = false, motivo = '' } = {}) {
     const id = tab.id;
+    GuardiaAppunti.lasciata(this.win, tab);
     this._recentiSenza(id);
     Strade.misura('chiusa', this, tab);
     this._avvisaSorvegliante(tab, 'chiusa');
@@ -134,7 +135,6 @@ class ChiusuraSchede {
     // distruggere la vista, o non c'è più niente da leggere.
     this._archiveClosedTab(tab, 'manual', { daSola, motivo, voce: this._ricordaChiusa(tab) });
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
-    FileDelComputer.revoca(tab._fileConcesso);
     try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
     ChiusuraConCaselle.chiudi(tab.view.webContents);
   }
@@ -229,12 +229,12 @@ class ChiusuraSchede {
     this._fineGiro({ annulla: true });
     this._segnaGruppo(this.tabs);
     for (const tab of this.tabs) {
+      GuardiaAppunti.lasciata(this.win, tab);
       ContatoriFinestra.misura('chiusa', tab, 'chiudi_tutto', { incognito: this.incognito });
       this._avvisaSorvegliante(tab, 'chiusa');
       this._nelFilo('schedaChiusa', tab);
       this._archiveClosedTab(tab, 'manual', { voce: this._ricordaChiusa(tab) }); // §3.1 — anche "chiudi tutto" archivia
       ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
-      FileDelComputer.revoca(tab._fileConcesso);
       try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
       ChiusuraConCaselle.chiudi(tab.view.webContents);
     }
@@ -247,7 +247,7 @@ class ChiusuraSchede {
   // download, redirect bloccato): senza archiviarla, a differenza di closeTab.
   _dropTab(tab) {
     const idx = this.tabs.findIndex((t) => t.id === tab.id);
-    if (idx < 0) return false;
+    if (idx < 0) return this._buttaInGiudizio(tab);
     Strade.misura('chiusa', this, tab);
     this._avvisaSorvegliante(tab, 'chiusa');
     ContatoriHomePagina.misura('proposteVia', tab._proposte);
@@ -256,7 +256,6 @@ class ChiusuraSchede {
     try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
     ChiusuraConCaselle.chiudi(tab.view.webContents);
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
-    FileDelComputer.revoca(tab._fileConcesso);
     this.tabs.splice(idx, 1);
     if (this.activeId === tab.id) {
       const next = this._mostRecentlyActiveTab() || this.tabs[idx] || this.tabs[idx - 1];

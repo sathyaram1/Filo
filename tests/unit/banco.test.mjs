@@ -160,6 +160,7 @@ test('miglioramento finto con peggioramento altrove: il confronto dice che non �
   assert.equal(passo.uscita, 3);
   const testo = testoConfronto(righe, { etichettaA: 'main', etichettaB: 'ramo' });
   assert.match(testo, /Non è un passo senza compromessi/);
+  assert.match(testo, /Decidi tu, con questi numeri, e scrivi la scelta nel report: non è una domanda per l'owner/);
   assert.match(testo, /meglio\s+dal gesto al frame: 500 ms → 400 ms \(-20%\)/);
   assert.match(testo, /peggio\s+heap JS delle pagine: 29\.3 MB → 37\.1 MB/);
 });

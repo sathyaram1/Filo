@@ -7,7 +7,7 @@
 
   // `esporta_dati` e `importa_dati` sono i pulsanti della pagina Sicurezza (#1268): stesso strumento, stessa strada.
   const PULSANTI = Object.freeze(['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista',
-    'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati']);
+    'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati', 'azzera_usi_icone', 'rimetti_usi_icone']);
 
   function pulsanteDi(action) {
     const a = action || {};
@@ -74,7 +74,7 @@
   // proxy: il registro dei cambi non tiene i segreti, e l'annullo non li rimetterebbe (#1619.1).
   function impostazioniDiSerie(correnti) {
     const C = global.SN_CONST;
-    const out = JSON.parse(JSON.stringify(C.DEFAULT_SETTINGS));
+    const out = JSON.parse(JSON.stringify(global.SN_PARTENZE ? global.SN_PARTENZE.diPartenza() : C.DEFAULT_SETTINGS));
     if (correnti && correnti.apiKeys) out.apiKeys = correnti.apiKeys;
     const percorsi = C.percorsiSegreti(correnti).concat(C.CAMPI_PROXY.map((k) => ['proxy', k]));
     for (const p of percorsi) tieni(correnti, out, p);
@@ -95,7 +95,8 @@
   function aspettoDiSerie(correnti) {
     const s = correnti || {};
     const T = global.SN_TAB_COLOR;
-    const serie = T ? T.defaultParams() : {};
+    const P = global.SN_PARTENZE;
+    const serie = T ? { ...T.defaultParams(), ...(P ? P.diPartenza().tabColor : {}) } : {};
     const schede = s.tabColor && typeof s.tabColor === 'object' ? s.tabColor : {};
     const diversi = Object.keys(serie).filter((k) => schede[k] !== undefined && schede[k] !== serie[k]).length;
     const token = Object.keys(s.themeTokens || {}).length;

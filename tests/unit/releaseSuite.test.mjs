@@ -7,23 +7,22 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { valutaCondizione, scriptDelPasso, usciteDelLavoro, eseguiPasso, haBash } from '../helpers/azioniGithub.mjs';
+import {
+  valutaCondizione, scriptDelPasso, usciteDelLavoro, eseguiPasso, haBash, senzaCommenti, passi, ALLARME_FINTO,
+} from '../helpers/azioniGithub.mjs';
 import { nodeDeiWorkflow } from '../helpers/nodeDeiWorkflow.mjs';
-import { leggiWorkflow } from '../helpers/workflowInVigore.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..', '..');
-const YML = leggiWorkflow('release.yml');
-const SUITE_YML = leggiWorkflow('suite.yml');
+const YML = readFileSync(resolve(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+const SUITE_YML = readFileSync(resolve(ROOT, '.github', 'workflows', 'suite.yml'), 'utf8');
 const IMP_YML = readFileSync(resolve(ROOT, '.github', 'workflows', 'importanti.yml'), 'utf8');
 const SCEGLI_JS = readFileSync(resolve(ROOT, 'scripts', 'ultima-suite-verde.mjs'), 'utf8');
 const { PASSI, casella } = await import('../../scripts/release-platform-alarm.mjs');
 const { CHIAVE_FERMO, SOGLIA_ORE, LAVORO_UNIT_WINDOWS, WORKFLOW_VERDE } = await import('../../scripts/ultima-suite-verde.mjs');
 const { nomeEsitoParte, rossiDellePartiMancanti } = await import('../../scripts/suite-verdict.mjs');
-const { chiaviDelRegistroUnit } = await import('../../scripts/build-alarm.mjs');
-
-// I commenti raccontano: si guardano solo le righe di comando/configurazione.
-const senzaCommenti = (s) => s.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
+const { CASI_PER_PARTE, SECONDI_A_CASO, quanteParti } =await import('../../scripts/parti-suite.mjs');
+const { chiaviDelRegistroUnit } =await import('../../scripts/build-alarm.mjs');
 
 /** Il testo di un job (dalla sua riga `  nome:` alla successiva). */
 function job(nome, testo = YML) {
@@ -33,13 +32,6 @@ function job(nome, testo = YML) {
   const fine = resto.search(/^\s{2}[a-z][\w-]*:\s*$/m);
   return fine >= 0 ? testo.slice(inizio, inizio + 1 + fine) : testo.slice(inizio);
 }
-
-/** I passi di un job: nome, corpo e id. */
-const passi = (testoJob) => testoJob.split(/^ {6}- name: /m).slice(1).map((corpo) => ({
-  nome: corpo.split('\n')[0].trim(),
-  corpo,
-  id: (corpo.match(/^ {8}id: (\S+)$/m) || [])[1] || '',
-}));
 
 const intestazione = (testo) => senzaCommenti(testo.slice(0, testo.search(/^jobs:/m)));
 
@@ -54,7 +46,7 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
   const catenaJob = senzaCommenti(job('aggiornamenti', IMP_YML));
   const elencoAvviso = passi(avvisoJob);
   const suitePasso = elenco.find((p) => /npx playwright test/.test(p.corpo));
-  const parti = ((suite.match(/^\s+parte:\s*\[([^\]]*)\]\s*$/m) || [])[1] || '').split(',').map((x) => Number(x.trim()));
+  const partiJob = senzaCommenti(job('parti', SUITE_YML));
   const tetto = (testo) => Number((testo.match(/timeout-minutes:\s*(\d+)/) || [])[1]);
 
   test('parte a ogni spinta su main, e a mano su qualunque ramo', () => {
@@ -122,12 +114,21 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
   test('su Linux, divisa in parti che girano insieme: matrice, --shard e verdetto contano le stesse parti', () => {
     assert.match(suite, /runs-on:\s*ubuntu-latest/, 'la suite gira su Linux, come nel contenitore delle routine');
     assert.match(verdettoJob, /runs-on:\s*ubuntu-latest/);
-    assert.ok(parti.length >= 2, 'la suite in fila su una macchina sola passava il suo tetto');
-    assert.deepEqual(parti, parti.map((_, i) => i + 1), 'le parti si contano da 1 senza buchi: una parte saltata è un pezzo di suite mai provato');
     assert.match(suite, /fail-fast:\s*false/, 'una parte rossa non deve fermare le altre: i loro rossi servono al feedback');
-    assert.ok(suitePasso.corpo.includes(`--shard=\${{ matrix.parte }}/${parti.length}`), 'Playwright deve dividere la suite in tante parti quante la matrice');
+    assert.match(suite, /^ {4}needs:\s*parti\s*$/m);
+    assert.match(suite, /^ {8}parte:\s*\$\{\{\s*fromJSON\(needs\.parti\.outputs\.parti\)\s*\}\}\s*$/m, 'la matrice la dà la misura della suite (#3411)');
+    assert.ok(suitePasso.corpo.includes('--shard=${{ matrix.parte }}/${{ needs.parti.outputs.totale }} '), 'Playwright deve dividere la suite in tante parti quante la matrice');
     const v = elencoVerdetto.find((p) => p.id === 'verdetto');
-    assert.ok(v?.corpo.includes(`--parti ${parti.length} --esiti blob-report`), 'il verdetto deve sapere quante parti aspettare');
+    assert.ok(v?.corpo.includes('--parti ${{ needs.parti.outputs.totale || 1 }} --esiti blob-report'),
+      'il verdetto deve sapere quante parti aspettare; senza il conto ne aspetta una, che manca, e la corsa non passa per verde');
+  });
+
+  test('il conto delle parti lo fa lo strumento del ramo, e le sue uscite arrivano agli altri lavori', () => {
+    const passo = passi(partiJob).find((p) => p.id === 'conta');
+    assert.ok(passo, 'nessun passo conta le parti');
+    assert.match(passo.corpo, /run: node scripts\/parti-suite\.mjs \| tee -a "\$GITHUB_OUTPUT"$/m);
+    for (const k of ['parti', 'totale']) assert.ok(partiJob.includes(`${k}: \${{ steps.conta.outputs.${k} }}`), k);
+    assert.match(partiJob, /ref:\s*\$\{\{\s*github\.sha\s*\}\}/, 'un commit chiesto per una versione può essere di prima dello script');
   });
 
   test('lancia Playwright come nel contenitore senza schermo, e ogni parte lascia l\'esito col nome che il verdetto cerca', () => {
@@ -147,15 +148,25 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
     assert.ok(globale > 0 && passo > 0 && lavoro > 0, 'ognuno dei tre tetti va scritto');
     assert.ok(globale < passo * 60_000, 'scaduto il tetto di Playwright la parte chiude da sé e lascia l\'esito dei casi girati');
     assert.ok(passo < lavoro, 'il tetto del passo deve stare sotto quello del lavoro, o l\'esito della parte non si carica');
-    assert.ok(passo * parti.length >= 400, 'tetti abbondanti: la suite intera deve poter durare il doppio di quando passava i 200 minuti in fila');
+    assert.ok(globale >= 1.5 * CASI_PER_PARTE * SECONDI_A_CASO * 1000, 'una parte deve poter durare la metà in più del previsto: sotto, i casi lenti capitati insieme la lasciano a metà (#3411)');
     assert.match(suitePasso.corpo, /continue-on-error:\s*true/, 'l\'uscita di Playwright è rossa anche per i soli rossi noti');
     assert.ok(tetto(verdettoJob.split(/^ {4}steps:/m)[0]) > 0, 'anche il verdetto ha il suo tetto');
   });
 
+  // #3428: misure del 23/12/2026. Chi accorcia la suite rimisura e cambia questi due numeri.
+  test('la suite ci sta per intero: ogni caso gira prima del tetto di Playwright, anche nella parte più lenta', () => {
+    const SOMMA_MIN = 820;
+    const PARTE_LENTA = 1.25; // le parti si dividono per numero di casi: la più lenta dura un quarto più della media
+    const globale = Number((suitePasso.corpo.match(/--global-timeout=(\d+)/) || [])[1]) / 60_000;
+    const { casi } = JSON.parse(readFileSync(resolve(ROOT, 'tests', 'suite-misura.json'), 'utf8'));
+    const lenta = (SOMMA_MIN / quanteParti(casi)) * PARTE_LENTA;
+    assert.ok(globale >= lenta * 1.2, `la parte più lenta dura circa ${Math.round(lenta)} minuti e il tetto è ${globale}: senza un quinto di margine i suoi ultimi casi non girano mai`);
+  });
+
   test('il verdetto gira dopo tutte le parti, anche con una rossa, ma non a corsa annullata', () => {
-    assert.match(verdettoJob, /^ {4}needs:\s*suite\s*$/m);
+    assert.match(verdettoJob, /^ {4}needs:\s*\[parti, suite\]\s*$/m);
     const se = (verdettoJob.match(/^ {4}if:\s*(.+)$/m) || [])[1] || '';
-    for (const result of ['success', 'failure']) {
+    for (const result of ['success', 'failure', 'skipped']) {
       assert.equal(valutaCondizione(se, { needs: { suite: { result, outputs: {} } } }), true, `con le parti ${result} il verdetto deve girare`);
     }
     assert.equal(valutaCondizione(se, { needs: { suite: { result: 'failure', outputs: {} } }, cancellata: true }), false);
@@ -280,7 +291,7 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
     test('la credenziale sta solo in `avviso`, nell\'ambiente fisso, e lì il codice non si installa', () => {
       assert.match(allarme.corpo, /secrets\.FILO_BUILD_PASSPHRASE/);
       assert.match(allarmeUnit.corpo, /secrets\.FILO_BUILD_PASSPHRASE/);
-      assert.match(senzaCommenti(job('avviso-cancello')), /secrets\.FILO_BUILD_PASSPHRASE/, 'il feedback del cancello unit usa FILO_BUILD_PASSPHRASE');
+      assert.match(senzaCommenti(job('release')), /secrets\.FILO_BUILD_PASSPHRASE/, 'il cancello unit usa FILO_BUILD_PASSPHRASE');
       assert.match(avvisoJob, /^ {4}environment:\s*rilascio\s*$/m, 'la parola si legge solo nell\'ambiente `rilascio`, scritto fisso');
       for (const [nome, testo] of [['suite', suite], ['verdetto', verdettoJob], [LAVORO_UNIT_WINDOWS, unitJob], ['importanti', importantiJob], ['aggiornamenti', catenaJob]]) {
         assert.doesNotMatch(testo, /secrets\.|environment:/, `\`${nome}\` fa girare il codice provato: niente segreti né ambiente`);
@@ -345,26 +356,14 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
 
     test('il testo: il link alla corsa, i commit entrati dopo l\'ultimo verde, la coda delle prove', () => {
       assert.match(allarme.corpo, /actions\/runs\/\$\{\{ github\.run_id \}\}/, 'chi prende il feedback deve arrivare alla corsa');
-      assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --stampa/);
-      assert.match(allarme.corpo, /git log --first-parent --format='%h %s' "\$\{VERDE\}\.\.HEAD"/);
-      assert.match(allarme.corpo, /Nessun commit verde su main/, 'senza un verde lo si dice, invece di un elenco vuoto');
+      // Cosa dice con e senza un verde: ultimaSuiteVerde.test.mjs; il passo con un elenco lungo: avvisiElencoLungo.test.mjs.
+      assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --commit-dopo/);
       assert.match(allarme.corpo, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
       assert.match(allarme.corpo, /il tetto non si alza/);
     });
 
     // I passi si fanno girare con lo strumento dell'allarme finto: gli allegati ci sono o mancano, l'invio va o no.
     describe('i passi dell\'avviso, fatti girare', { skip: !haBash && 'serve bash' }, () => {
-      // Lanciato, scrive cosa avrebbe spedito; importato (da rossi-unit) dà quello che dà il vero.
-      const ALLARME_FINTO = [
-        "import { writeFileSync } from 'node:fs';",
-        "import { resolve } from 'node:path';",
-        "import { fileURLToPath } from 'node:url';",
-        "export * from './build-alarm-vero.mjs';",
-        'if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {',
-        "  writeFileSync(new URL('../allarme.json', import.meta.url), JSON.stringify(process.argv.slice(2)));",
-        '  process.exit(Number(process.env.INVIO_ESITO || 0));',
-        '}',
-      ].join('\n');
       const SHA_PROVATO = '1090323ab'.padEnd(40, '0');
       // Lo script vero: dice i rossi del registro col loro errore (#1429.2), e usa solo moduli di Node come l'avviso.
       const ROSSI_UNIT = readFileSync(resolve(ROOT, 'scripts', 'rossi-unit.mjs'), 'utf8');
@@ -530,7 +529,7 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
   test('prova il commit della spinta, con lo stesso comando e lo stesso Node del cancello', () => {
     assert.match(lavoro, /ref:\s*\$\{\{\s*github\.sha\s*\}\}/);
     assert.match(lavoro, /fetch-depth:\s*0/, 'come il cancello di pubblicazione, che prova con la storia intera');
-    const cancello = passi(senzaCommenti(job('cancello'))).find((p) => p.id === 'gate');
+    const cancello = passi(senzaCommenti(job('release'))).find((p) => p.id === 'gate');
     const comando = 'node scripts/unit-con-riprova.mjs --registro unit.log';
     assert.ok(cancello.corpo.includes(comando), 'il cancello di pubblicazione è cambiato: questo lavoro va allineato');
     assert.ok(unit?.corpo.includes(comando));
@@ -538,8 +537,7 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
       'senza la riprova un flaky su Windows butta un verde, o un giro di pubblicazione');
     assert.match(unit.corpo, /continue-on-error:\s*true/, 'il passo dopo deve poter aprire il feedback');
     const node = (testo, nome) => nodeDeiWorkflow(testo).filter((x) => x.lavoro === nome).map((x) => x.fonte);
-    assert.deepEqual(node(IMP_YML, LAVORO_UNIT_WINDOWS), node(YML, 'cancello'));
-    assert.deepEqual(node(YML, 'cancello'), [{ file: '.node-version' }]);
+    assert.deepEqual(node(IMP_YML, LAVORO_UNIT_WINDOWS), node(YML, 'release'));
     assert.deepEqual(node(YML, 'release'), [{ file: '.node-version' }]);
     assert.match(lavoro, /node scripts\/npm-ci-ritenta\.mjs/);
   });
@@ -572,7 +570,7 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
     assert.match(allarme.corpo, /--chiave unit-windows:non-partiti/);
     assert.match(allarme.corpo, /secrets\.FILO_BUILD_PASSPHRASE/);
     assert.match(allarme.corpo, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
-    assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --stampa/);
+    assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --commit-dopo/);
     // Il tetto dell'elenco e il taglio detto stanno nello script (tests/unit/rossiUnit.test.mjs).
     assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --max-caratteri \d+/);
     assert.match(allarme.corpo, /node scripts\/rossi-unit\.mjs esiti-unit\/unit\.log --conta/);
@@ -587,11 +585,6 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
     // Una corsa caduta prima del riepilogo non ha casi «not ok»: senza la coda del registro dalla cloud non si legge niente.
     assert.match(passo.corpo, /if \[ -s unit-rossi\.txt \]/);
     assert.match(passo.corpo, /tail -n \d+ unit\.log > (\S+)[\s\S]*annotazioni-github\.mjs \1/);
-  });
-
-  test('la scelta del verde chiede alle corse se questo lavoro è passato', () => {
-    assert.ok(SCEGLI_JS.includes('/actions/runs/${r.id}/jobs'), 'senza chiedere i lavori, un verde di prima del lavoro passerebbe');
-    assert.match(SCEGLI_JS, /scegliUltimoVerde\(runs, primoGenitore, valida\)/);
   });
 
   // #2148: la suite dura ore, e una fusione arrivata intanto può aver già corretto i rossi del commit provato.
@@ -673,7 +666,6 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
 
 describe('release.yml: si pubblica il commit più nuovo di main con le prove importanti verdi', () => {
   const release = () => senzaCommenti(job('release'));
-  const cancello = () => senzaCommenti(job('cancello'));
   const scegli = senzaCommenti(job('scegli'));
 
   test('la suite non gira più qui, e `solo_suite` non c\'è più', () => {
@@ -701,7 +693,7 @@ describe('release.yml: si pubblica il commit più nuovo di main con le prove imp
     assert.doesNotMatch(senzaCommenti(SCEGLI_JS.split('\n').filter((r) => !/^\s*(\/\/|\*)/.test(r)).join('\n')), /workflows\/suite\.yml/);
     assert.match(SCEGLI_JS, /status=success/);
     assert.match(SCEGLI_JS, /--first-parent/);
-    assert.match(readFileSync(resolve(ROOT, 'scripts', 'manutentore.mjs'), 'utf8'), /workflows\/\$\{WORKFLOW_VERDE\}\/runs/,
+    assert.match(readFileSync(resolve(ROOT, 'scripts', 'redattore.mjs'), 'utf8'), /workflows\/\$\{WORKFLOW_VERDE\}\/runs/,
       'il redattore delle novità legge lo stesso verde che la pubblicazione costruisce');
   });
 
@@ -720,13 +712,15 @@ describe('release.yml: si pubblica il commit più nuovo di main con le prove imp
     const j = senzaCommenti(job('suite-della-versione'));
     assert.match(j, /^ {4}needs:\s*release\s*$/m);
     const se = (j.match(/^ {4}if:\s*\$\{\{\s*(.+?)\s*\}\}\s*$/m) || [])[1] || '';
-    const corsa = (result, uscita, sha = 'a'.repeat(40)) => ({ needs: { release: { result, outputs: { should_release: uscita, sha } } } });
+    const corsa = (result, uscita, stabile = '') => ({ needs: { release: { result, outputs: { should_release: uscita, sha: 'a'.repeat(40), stabile } } } });
     assert.equal(valutaCondizione(se, corsa('success', 'true')), true);
+    assert.equal(valutaCondizione(se, corsa('success', 'true', 'true')), false, 'uscita già segnata stabile: niente da provare');
+    assert.match(job('release'), /^ {6}stabile:\s*\$\{\{\s*steps\.stabile\.outputs\.segnata\s*\}\}\s*$/m);
+    assert.match(passi(release()).find((p) => /segna-stabile/.test(p.corpo)).corpo, /^\s+id:\s*stabile\s*$/m);
     assert.equal(valutaCondizione(se, corsa('success', 'false')), false, 'niente di nuovo pubblicato: niente da provare');
     assert.equal(valutaCondizione(se, corsa('failure', 'true')), false);
     assert.match(j, /^ {6}actions:\s*write\s*$/m);
     assert.doesNotMatch(j, /secrets\.|environment:|actions\/checkout/, 'avvia un workflow e basta: niente segreti, niente codice');
-    assert.match(j, /workflows\/suite\.yml\/runs\?head_sha=\$\{COMMIT\}&status=success/);
     assert.match(j, /gh workflow run suite\.yml --repo "\$\{GITHUB_REPOSITORY\}" --ref main -f commit="\$\{COMMIT\}"/);
     assert.match(j, /COMMIT:\s*\$\{\{\s*needs\.release\.outputs\.sha\s*\}\}/);
     assert.doesNotMatch(senzaCommenti(job('release')), /actions:\s*write/, 'dove si costruisce il token non avvia workflow');
@@ -744,46 +738,36 @@ describe('release.yml: si pubblica il commit più nuovo di main con le prove imp
   });
 
   test('«codice nuovo dopo il tag» si conta come nel lavoro Windows', () => {
-    assert.match(cancello(), /git rev-list --count --invert-grep --grep='\^release: v\[0-9\]' "\$\{LAST_TAG\}\.\.HEAD"/,
+    assert.match(release(), /git rev-list --count --invert-grep --grep='\^release: v\[0-9\]' "\$\{LAST_TAG\}\.\.HEAD"/,
       'senza escludere il commit del server ogni corsa rilascerebbe di nuovo');
     assert.ok(SCEGLI_JS.includes("'--invert-grep', '--grep=^release: v[0-9]'"),
       'la guardia della pubblicazione ferma conterebbe come codice nuovo il commit del numero di versione');
   });
 
-  test('cancello e lavoro Windows aspettano `scegli` e partono solo con uno sha (e il Mac dipende ancora da Windows)', () => {
-    const c = cancello();
-    assert.match(c, /needs:\s*scegli/, 'senza `needs: scegli` si proverebbe senza sapere cosa è verde');
-    assert.match(c, /if:\s*\$\{\{\s*success\(\) && needs\.scegli\.outputs\.sha != ''\s*\}\}/,
-      'senza un commit verde nuovo il cancello non deve partire');
+  test('il lavoro Windows aspetta `scegli` e parte solo con uno sha (e il Mac dipende ancora da Windows)', () => {
     const r = release();
-    assert.match(r, /needs:\s*\[scegli, cancello\]/, 'il lavoro Windows legge lo sha da `scegli` e l\'esito dal cancello');
-    assert.match(r, /if:\s*\$\{\{\s*success\(\) && needs\.cancello\.outputs\.should_release == 'true'/,
-      'senza codice nuovo dopo l\'ultima versione il lavoro Windows non deve partire');
+    assert.match(r, /needs:\s*scegli/, 'senza `needs: scegli` si pubblicherebbe senza sapere cosa è verde');
+    assert.match(r, /if:\s*\$\{\{\s*success\(\) && needs\.scegli\.outputs\.sha != ''\s*\}\}/,
+      'senza un commit verde nuovo il lavoro Windows non deve partire');
     assert.match(senzaCommenti(job('release-mac')), /needs:\s*release/, 'il Mac resta appeso a Windows');
     assert.doesNotMatch(YML, /needs\.suite\./);
   });
 
-  for (const [nome, lavoro] of [['cancello', cancello], ['release', release]]) {
-    test(`\`${nome}\` fa il checkout del commit scelto, non di main, e non rilegge main nell'albero`, () => {
-      const r = lavoro();
-      assert.match(r, /uses: actions\/checkout@v4\s*\n\s*with:\s*\n\s*ref:\s*\$\{\{\s*needs\.scegli\.outputs\.sha\s*\}\}/,
-        'il checkout deve partire dallo sha scelto');
-      assert.doesNotMatch(r, /ref:\s*main\b/, 'provare o costruire la punta di main pubblicherebbe codice mai provato');
-      assert.doesNotMatch(r, /git (pull|merge|rebase|reset|checkout)\b/, 'niente deve spostare l\'albero dal commit provato');
-    });
-  }
-
-  test('senza lo sha scelto non si prova e non si pubblica (il checkout cadrebbe sul ramo di default)', () => {
-    const c = cancello();
+  test('il lavoro Windows fa il checkout del commit scelto, non di main, e non rilegge main nell\'albero', () => {
     const r = release();
-    const check = c.slice(c.indexOf('id: check'), c.indexOf('git fetch --tags --force'));
-    const guardia = r.slice(r.indexOf('steps:'), r.indexOf('npm-ci-ritenta'));
-    for (const [dove, testo] of [['cancello', check], ['release', guardia]]) {
-      assert.match(testo, /PROVATO="\$\{\{ needs\.scegli\.outputs\.sha \}\}"/, dove);
-      assert.match(testo, /-z "\$PROVATO"/, dove);
-      assert.match(testo, /"\$QUI" != "\$PROVATO"/, dove);
-      assert.match(testo, /exit 1/, dove);
-    }
+    assert.match(r, /uses: actions\/checkout@\S+[^\n]*\n\s*with:\s*\n(?:\s*persist-credentials: false\n)?\s*ref:\s*\$\{\{\s*needs\.scegli\.outputs\.sha\s*\}\}/,
+      'il checkout deve partire dallo sha scelto');
+    assert.doesNotMatch(r, /ref:\s*main\b/, 'costruire la punta di main pubblicherebbe codice mai provato');
+    assert.doesNotMatch(r, /git (pull|merge|rebase|reset|checkout)\b/, 'niente deve spostare l\'albero dal commit provato');
+  });
+
+  test('senza lo sha scelto non si pubblica (il checkout cadrebbe sul ramo di default)', () => {
+    const r = release();
+    const check = r.slice(r.indexOf('id: check'), r.indexOf('git fetch --tags --force'));
+    assert.match(check, /PROVATO="\$\{\{ needs\.scegli\.outputs\.sha \}\}"/);
+    assert.match(check, /-z "\$PROVATO"/);
+    assert.match(check, /"\$QUI" != "\$PROVATO"/);
+    assert.match(check, /exit 1/);
   });
 
   test('il numero del server si applica in locale al commit provato, dopo il bump e prima della build', () => {
@@ -840,7 +824,7 @@ describe('ogni allarme dice al server cosa è rotto', () => {
       }
     }
     assert.equal(chiamate, 3, 'le chiamate dirette sono tre: il cancello unit, le prove importanti rosse e gli unit rossi su Windows');
-    assert.match(senzaCommenti(job('avviso-cancello')), /build-alarm\.mjs [^\n]*--chiavi-unit esiti-cancello\/unit\.log/, 'il cancello unit dà una chiave per file di test');
+    assert.match(senzaCommenti(job('release')), /build-alarm\.mjs [^\n]*--chiavi-unit unit\.log/, 'il cancello unit dà una chiave per file di test');
   });
 
   test('ogni chiamata a inviaAllarme o spedisciAllarme negli script passa le sue chiavi', () => {
@@ -1101,15 +1085,61 @@ describe('rimettere i file di una piattaforma su una versione già uscita', () =
       assert.match(testo, new RegExp(`inputs\\.ripubblica_${piattaforma}`), 'la casella dell\'avvio a mano non fa partire niente');
       assert.match(testo, /needs\.release\.result == 'success'/,
         'sulla strada automatica si parte solo se la metà Windows è andata bene: attaccarsi a una release che non è uscita apre un feedback per niente');
-      assert.match(testo, /avvio a mano senza il numero della versione/, 'senza numero il lavoro deve fermarsi, non indovinare');
-      assert.match(testo, /CODICE="\$CHIESTA"/, 'a mano si deve ricostruire il codice della versione a cui ci si attacca');
-      assert.match(testo, /tr -d '\[:space:\]'/, 'uno spazio incollato per sbaglio nel numero non deve costare un giro a vuoto');
-      assert.match(testo, /CHIESTA="v\$\{CHIESTA\}"/, 'la «v» dimenticata davanti al numero non deve costare un giro a vuoto');
+      // Quale versione e quale codice lo decide lo script, provato in tests/unit/releaseBersaglio.test.mjs.
+      assert.match(testo, /VERSIONE_A_MANO: \$\{\{ inputs\.ripubblica_versione \}\}/, 'il numero scritto nella casella non arriva allo script');
       const passiJob = testo.slice(testo.indexOf('    steps:'));
       const occorrenze = (passiJob.match(/needs\.release\.outputs\.version/g) || []).length;
       assert.equal(occorrenze, 1,
         'la versione del lavoro Windows va letta una volta sola, nel passo che la sceglie: negli altri passi sarebbe vuota sulla strada a mano');
     });
+  }
+});
+
+// ─── #3623: una versione ha una pagina sola ───
+// Cosa fa lo strumento sta in tests/unit/releasePagina.test.mjs; qui il suo posto: subito prima di chi carica.
+test('prima di ogni caricamento, su ogni piattaforma, la versione ha una pagina sola', () => {
+  for (const [nomeJob, modo, versione, build] of [
+    ['release', 'bozza', 'steps.bump.outputs.version', /run: npm run release\s*$/m],
+    ['release-mac', 'pubblicata', 'steps.bersaglio.outputs.versione', /run: npm run release:mac\s*$/m],
+    ['release-linux', 'pubblicata', 'steps.bersaglio.outputs.versione', /run: npm run release:linux\s*$/m],
+  ]) {
+    const elenco = passi(senzaCommenti(job(nomeJob)));
+    const iPagina = elenco.findIndex((p) => p.corpo.includes(`release-pagina.mjs" --${modo} --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY"`));
+    const iBuild = elenco.findIndex((p) => build.test(p.corpo));
+    assert.ok(iPagina >= 0, `${nomeJob}: manca il passo, i file possono dividersi fra due pagine, una nascosta`);
+    assert.equal(iBuild, iPagina + 1, `${nomeJob}: il passo sta subito prima di chi carica`);
+    const p = elenco[iPagina].corpo;
+    const token = (c) => (c.match(/GH_TOKEN:\s*(.*)$/m) || [])[1];
+    assert.equal(token(p), token(elenco[iBuild].corpo), `${nomeJob}: una bozza si vede solo col token di chi la usa`);
+    assert.ok(p.includes(`VERSIONE: \${{ ${versione} }}`), nomeJob);
+    assert.doesNotMatch(p, /node scripts\//, `${nomeJob}: il codice della versione può essere più vecchio dello strumento`);
+    if (nomeJob === 'release') {
+      assert.match(p, /if:\s*steps\.check\.outputs\.should_release == 'true'/);
+      assert.match(p, /git show "\$\{GITHUB_SHA\}:scripts\/release-pagina\.mjs" > "\$\{RUNNER_TEMP\}\/release-pagina\.mjs"/);
+    } else {
+      assert.match(elenco.find((x) => x.id === 'riparo').corpo, /cp scripts\/release-pagina\.mjs "\$\{\{ runner\.temp \}\}\/strumenti\/"/, nomeJob);
+    }
+  }
+});
+
+// Uno strumento copiato senza un modulo che importa muore all'avvio: su Windows ferma la pubblicazione, altrove fa tacere l'avviso.
+test('ogni strumento copiato fuori dalla copia di lavoro ha accanto gli script che importa', () => {
+  const insieme = new Map();
+  const metti = (dove, file) => insieme.set(dove, (insieme.get(dove) || new Set()).add(file));
+  for (const nomeJob of ['release', ...LAVORI_PIATTAFORMA]) {
+    for (const p of passi(senzaCommenti(job(nomeJob)))) {
+      for (const m of p.corpo.matchAll(/^\s*cp ((?:scripts\/\S+\.mjs )+)"([^"]+)"/gm)) {
+        for (const f of m[1].trim().split(' ')) metti(`${nomeJob}, ${m[2]}`, f.replace('scripts/', ''));
+      }
+      for (const m of p.corpo.matchAll(/git show "\$\{GITHUB_SHA\}:scripts\/(\S+\.mjs)" > "\$\{RUNNER_TEMP\}\/\1"/g)) metti(`${nomeJob}, ${p.nome}`, m[1]);
+    }
+  }
+  assert.ok(insieme.size >= 6, 'le copie non si riconoscono più: la prova non guarda niente');
+  for (const [dove, file] of insieme) {
+    for (const f of file) {
+      const src = readFileSync(resolve(ROOT, 'scripts', f), 'utf8');
+      for (const [, altro] of src.matchAll(/(?:\bfrom |\bimport\()'\.\/([^']+)'/g)) assert.ok(file.has(altro), `${dove}: ${f} importa ${altro}, che lì non c'è`);
+    }
   }
 });
 
@@ -1129,6 +1159,7 @@ describe('ogni metà scrive le impronte dei suoi file nella pagina della version
     assert.ok(iImpronte > iControllo && iImpronte < iPubblica,
       'le impronte vanno nella bozza dopo il controllo dei file e prima che diventi pubblica: una versione non esce senza «Verifica»');
     const p = elenco[iImpronte].corpo;
+    assert.match(p, /if:\s*steps\.check\.outputs\.should_release == 'true'/);
     assert.match(p, /GH_TOKEN:\s*\$\{\{\s*steps\.app\.outputs\.token\s*\|\|\s*secrets\.GITHUB_TOKEN\s*\}\}/, 'la bozza si scrive con il token che l\'ha creata');
     // Il commit provato può essere più vecchio dello script: lo strumento si prende dal commit di questa corsa.
     assert.match(p, /git show "\$\{GITHUB_SHA\}:scripts\/release-impronte\.mjs" > "\$\{RUNNER_TEMP\}\/release-impronte\.mjs"/);

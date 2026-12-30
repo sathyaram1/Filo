@@ -67,6 +67,61 @@ test('un RIFIUTO non viene ritentato (consumerebbe solo il tetto)', async () => 
   assert.equal(r.status, 401);
 });
 
+test('la richiesta di biglietto porta lo stesso id in ogni tentativo, e un altro alla richiesta dopo (#3894)', async () => {
+  const id = [];
+  const fetchImpl = async (url, o) => {
+    id.push(JSON.parse(o.body).richiesta);
+    if (id.length === 1) throw new Error('ECONNRESET');
+    return id.length === 2 ? reply(503, { ok: false, reason: 'biglietto_in_corso' }) : reply(200, { ok: true, work: true, ticket: 't' });
+  };
+  const opts = { fetchImpl, sleep: async () => {}, attempts: 3, env: {} };
+  assert.deepEqual(await mod.ticket('parola', opts), { outcome: 'work', ticket: 't' });
+  await mod.ticket('parola', opts);
+  assert.equal(id.length, 4);
+  assert.match(id[0], /^[0-9a-f]{32}$/);
+  assert.deepEqual([id[1], id[2]], [id[0], id[0]]);
+  assert.notEqual(id[3], id[0]);
+});
+
+/** Un server vero sulla macchina: `risposte` in ordine, [codice, corpo]; l'ultima resta. */
+async function colServer(risposte, fn) {
+  const { createServer } = await import('node:http');
+  let n = 0;
+  const srv = createServer((req, res) => {
+    req.resume();
+    const [codice, corpo] = risposte[Math.min(n, risposte.length - 1)];
+    n += 1;
+    res.writeHead(codice, { 'Content-Type': 'application/json' });
+    res.end(typeof corpo === 'string' ? corpo : JSON.stringify(corpo));
+  });
+  await new Promise((ok) => { srv.listen(0, '127.0.0.1', ok); });
+  const attese = [];
+  const { port } = srv.address();
+  const fetchImpl = (url, o) => fetch(`http://127.0.0.1:${port}/${String(url).split('/').pop()}`, o);
+  try {
+    const r = await fn({ fetchImpl, sleep: async (ms) => { attese.push(ms); }, env: {} });
+    return { r, chiamate: n, attese };
+  } finally { srv.close(); }
+}
+const PRESO = [200, { ok: true, work: true, ticket: 't' }];
+
+test('un server caduto non chiude la sessione: il biglietto si richiede dopo 30 e dopo 60 secondi (#3633)', async () => {
+  const chiedi = (o) => mod.ticket('parola', o);
+  // Cloud Run risponde a un'istanza morta con una pagina, non col JSON del canale; senza istanze libere è un 429.
+  const su = await colServer([[503, 'The request failed'], [429, 'Rate exceeded.'], PRESO], chiedi);
+  assert.deepEqual(su, { r: { outcome: 'work', ticket: 't' }, chiamate: 3, attese: [30000, 60000] });
+  const giu = await colServer([[503, 'The request failed']], chiedi);
+  assert.deepEqual([giu.r.outcome, giu.r.reason, giu.chiamate], ['fault', 'malformed_response', 3]);
+});
+
+test('oltre i biglietti al minuto si aspetta quanto dice il server e si riprova una volta sola (#3633)', async () => {
+  const troppi = [429, { ok: false, reason: 'rate_limited', detail: 'oltre 6 biglietti al minuto: riprova fra 17 s', riprovaFraMs: 16500 }];
+  const chiedi = (o) => mod.ticket('parola', o);
+  assert.deepEqual(await colServer([troppi, PRESO], chiedi), { r: { outcome: 'work', ticket: 't' }, chiamate: 2, attese: [16500] });
+  const ancora = await colServer([troppi], chiedi);
+  assert.deepEqual([ancora.r.reason, ancora.chiamate], ['rate_limited', 2]);
+});
+
 test('rete giù per tutti i tentativi → guasto dichiarato, mai un finto "ok"', async () => {
   let calls = 0;
   const fetchImpl = async () => { calls += 1; throw new Error('ENOTFOUND'); };
@@ -92,7 +147,7 @@ test('una risposta non interpretabile è un guasto, non un successo vuoto', asyn
   assert.equal(readTicketReply(r.status, r.body).outcome, 'fault');
 });
 
-// ── Guasto dichiarato (docs/SPEC-RIDISEGNO-MAX.md §12) ───────────────────────────
+// ── Guasto dichiarato ───────────────────────────
 
 test('guasto dichiarato da un worker → la richiesta di biglietto esce con GUASTO (il giro si ferma)', () => {
   // Il server risponde fault_declared quando un worker ha dichiarato un guasto

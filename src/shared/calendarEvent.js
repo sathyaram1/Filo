@@ -40,17 +40,18 @@
 
   // «2026-09-21» + «10:00» → i pezzi, o null se non è una data e un'ora vere
   // (il 31 febbraio non lo è: il modello inventa, e un evento che il calendario
-  // rifiuta è peggio di un evento non proposto).
+  // rifiuta è peggio di un evento non proposto). Le 24:00 sono la mezzanotte che chiude quel giorno (ISO 8601): i
+  // modelli la scrivono così (#567.7).
   function pezziData(data, ora) {
     const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(data || '').trim());
     const t = /^(\d{1,2})[:.](\d{2})$/.exec(String(ora || '').trim());
     if (!d || !t) return null;
     const [Y, M, D] = [Number(d[1]), Number(d[2]), Number(d[3])];
     const [h, m] = [Number(t[1]), Number(t[2])];
-    if (M < 1 || M > 12 || D < 1 || D > 31 || h > 23 || m > 59) return null;
-    const dt = new Date(Date.UTC(Y, M - 1, D, h, m, 0));
-    if (dt.getUTCMonth() !== M - 1 || dt.getUTCDate() !== D) return null;
-    return dt;
+    if (M < 1 || M > 12 || D < 1 || D > 31 || m > 59 || h * 60 + m > 24 * 60) return null;
+    const giorno = new Date(Date.UTC(Y, M - 1, D));
+    if (giorno.getUTCMonth() !== M - 1 || giorno.getUTCDate() !== D) return null;
+    return new Date(giorno.getTime() + (h * 60 + m) * 60_000);
   }
 
   function stampaGiorno(dt) {
@@ -137,10 +138,12 @@
     // L'ora di fine vince sulla durata; la durata (o l'ora di default) vale se cade nell'ultimo giorno, altrimenti
     // l'ultimo giorno si occupa tutto («torno il 15» non dice a che ora). Un ultimo giorno uguale al primo non
     // conta niente: né allunga la cena (#567, decimo giro) né tiene di qua dalla mezzanotte la festa dalle 22 alle 2.
-    const oltre = ultimo && ultimo > giorno ? ultimo : null;
+    // Il primo giorno è quello dell'inizio vero: con le 24:00 è il giorno dopo quello scritto.
+    const primo = pezziData(isoGiorno(inizio), '00:00');
+    const oltre = ultimo && ultimo > primo ? ultimo : null;
     let fine = null;
     if (!vuoto(oraFine)) {
-      fine = pezziData(isoGiorno(oltre || giorno), oraFine);
+      fine = pezziData(isoGiorno(oltre || primo), oraFine);
       if (!oltre && fine <= inizio) fine = new Date(fine.getTime() + GIORNO_MS);
     } else {
       fine = new Date(inizio.getTime() + (durataValida ? Math.round(durataScritta) : 60) * 60_000);
@@ -168,8 +171,9 @@
         data: isoGiorno(inizio),
         ora: orario(inizio),
         tuttoIlGiorno: false,
-        dataFine: ultimo ? isoGiorno(ultimo) : '',
-        oraFine: vuoto(oraFine) ? '' : orario(fine),
+        dataFine: ultimo ? isoGiorno(oltre || primo) : '',
+        // La mezzanotte che chiude l'ultimo giorno resta 24:00: come 00:00, al ritorno dal bottone varrebbe un giorno in meno.
+        oraFine: vuoto(oraFine) ? '' : (oltre && fine - oltre === GIORNO_MS ? '24:00' : orario(fine)),
         dettagli: c.dettagli,
         luogo: c.luogo,
         inizio: stampaLocale(inizio),

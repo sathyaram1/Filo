@@ -38,6 +38,10 @@ test('la scheda passata da un proxy: il programma esce dallo stesso, credenziali
   try {
     const u = await P.uscitaPerProgramma({ ses, url: 'https://video.test/v', regole: regole({}), impostazioni: senzaFornitore });
     assert.deepEqual(u, { proxy: 'http://utente-fr:segreto@p.test:8080', paese: { country: 'fr', tier: 'datacenter' } });
+    // «Riprova» di un video partito dalla Germania, con la scheda passata poi alla Francia: vince il paese della riga.
+    const de = { country: 'de', tier: 'datacenter' };
+    assert.deepEqual(await P.uscitaPerProgramma({ ses, url: 'https://video.test/v', paese: de, regole: regole({}), impostazioni: conFornitore('http://{country}.p.test:3128') }),
+      { proxy: 'http://de.p.test:3128', paese: de });
   } finally {
     P.clearPartitionAuth('proxy:t-scheda');
   }

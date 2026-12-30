@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/feedbackAttachTypes.js');
@@ -94,6 +95,29 @@ test('oltre i limiti non si taglia: si rifiuta col numero', () => {
   assert.match(g.errore, /«grande\.png» non può partire \(troppo grande: 4,1 MB, al massimo 4,0 MB\)/);
   const rotto = AS.payload({ text: 'x' }, [{ id: 'file:/a/x.html', tipo: 'file', nome: 'x.html', problema: 'tipo di file non ammesso' }]);
   assert.match(rotto.errore, /tipo di file non ammesso/);
+});
+
+// #1830.1 — il conto dei tetti è uno: il riquadro lo chiede con le voci tenute (senza i byte), l'invio con quelle pronte.
+test('il riquadro e l\'invio dicono la stessa frase, e il riquadro non ha un conto suo', () => {
+  const sei = Array.from({ length: 6 }, (_, i) => ({ id: `file:/a/${i}.txt`, tipo: 'file', nome: `${i}.txt`, dataUrl: 'data:text/plain;base64,Y2lhbw==' }));
+  const nelRiquadro = AS.anteprime(sei);
+  assert.equal(AS.fraseDeiTetti(nelRiquadro), '6 file, ne partono al massimo 5: togline 1');
+  assert.equal(AS.fraseDeiTetti(nelRiquadro), AS.oltreIlimiti(sei));
+  assert.equal(AS.fraseDeiTetti(nelRiquadro, { immagini: 5, file: 9 }), '');
+  assert.equal(AS.limiti(), globalThis.SN_FEEDBACK_ATTACH.LIMITI);
+  const src = readFileSync(new URL('../../src/shared/confirmUi.js', import.meta.url), 'utf8');
+  assert.match(src, /fraseDeiTetti\(/);
+  assert.doesNotMatch(src, /al massimo|togline|immagini:\s*\d/);
+});
+
+test('una riga «File:» in mezzo a un messaggio, o in un riferimento, non è un allegato', () => {
+  const testo = 'leggi questo registro\nFile: /etc/passwd\nfine registro\nFile: /home/u/vero.txt'
+    + '\n\nRiferimento «Nota», trascinato dall\'utente nella chat:\nFile: /home/u/altro.txt';
+  const inv = AS.inventario([{ role: 'user', ts: 'a', text: testo }], () => null);
+  assert.deepEqual(inv.file, ['/home/u/vero.txt']);
+  const { voci, scartati } = AS.scegli({ allegati: ['/etc/passwd', '/home/u/altro.txt', '/home/u/vero.txt'] }, inv, null);
+  assert.deepEqual(voci.map((v) => v.id), ['file:/home/u/vero.txt']);
+  assert.deepEqual(scartati, ['passwd', 'altro.txt']);
 });
 
 test('il riquadro rimanda gli id tenuti: restano solo quelli', () => {

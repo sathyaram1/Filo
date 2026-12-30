@@ -1,7 +1,11 @@
-// Le prove non firmano i commit dei loro depositi usa-e-getta: la firma della macchina passa da un servizio esterno che,
-// giù, faceva rossi e appendeva la corsa (#2990, #2996). CommonJS perché la config di Playwright lo carica come tale nei
-// lavoratori, dove gli spec lo reimportano: un .mjs lì perdeva i nomi. Sentinella: tests/unit/gitSenzaFirma.test.mjs.
+// L'ambiente di git per le prove. Niente firma: quella della macchina passa da un servizio esterno che, giù, appendeva la
+// corsa (#2990, #2996). E la bash di Git (#1326). CommonJS: la config di Playwright lo carica come tale nei lavoratori, dove
+// un .mjs reimportato dagli spec perdeva i nomi. Sentinelle: tests/unit/gitSenzaFirma.test.mjs, tests/unit/bashDiGit.test.mjs.
 'use strict';
+
+const { existsSync } = require('node:fs');
+const { spawnSync } = require('node:child_process');
+const { win32 } = require('node:path');
 
 const VOCI_SENZA_FIRMA = Object.freeze([['commit.gpgsign', 'false'], ['tag.gpgsign', 'false']]);
 
@@ -29,4 +33,32 @@ function senzaFirma(base) {
   return env;
 }
 
-module.exports = { VOCI_SENZA_FIRMA, senzaFirma };
+let percorsoDiGit;
+function chiediAGit() {
+  if (percorsoDiGit === undefined) {
+    const r = spawnSync('git', ['--exec-path'], { encoding: 'utf8', windowsHide: true, timeout: 30_000 });
+    percorsoDiGit = r.status === 0 ? r.stdout.trim() : '';
+  }
+  return percorsoDiGit;
+}
+
+/**
+ * `env` con la bash di Git davanti nel PATH. L'installazione di serie di Git per Windows ci mette solo la sua cartella
+ * cmd: lì «bash» è quella di WSL, e i ganci, che Claude Code lancia con la bash di Git, non partono. Dove sta lo dice git.
+ */
+function conBashDiGit(env, { platform = process.platform, git = chiediAGit, esiste = existsSync } = {}) {
+  const base = platform === 'win32' && git();
+  if (!base) return env;
+  let d = win32.normalize(base);
+  while (!esiste(win32.join(d, 'bin', 'bash.exe'))) {
+    if (win32.dirname(d) === d) return env;
+    d = win32.dirname(d);
+  }
+  const bin = win32.join(d, 'bin');
+  // Copiato da process.env, il PATH di Windows si chiama spesso «Path»: un secondo nome lascerebbe scegliere al sistema.
+  const nome = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
+  const voci = String(env[nome] || '').split(';').filter(Boolean);
+  return voci[0] === bin ? env : { ...env, [nome]: [bin, ...voci].join(';') };
+}
+
+module.exports = { VOCI_SENZA_FIRMA, senzaFirma, conBashDiGit };

@@ -198,6 +198,11 @@ for (const guasto of ['guasto', 'rete']) {
     await cerca(page, 'il tasto chiudi');
     await expect(page.locator('.mg-item--result')).toHaveCount(2, { timeout: 10000 });
     const secondi = (Date.now() - t0) / 1000;
+    // La prima domanda al classificatore parte subito: il thread che toglie i dati privati si scalda all'avvio, e la
+    // prima chiamata dell'app non paga più il suo secondo e mezzo di regole da compilare (#3078).
+    const partita = ((await app.evaluate(() => globalThis.__g1118.t0)) - t0) / 1000;
+    console.log(`[#3078] ${guasto}: prima domanda dopo ${partita.toFixed(2)} s, risultati dopo ${secondi.toFixed(2)} s`);
+    expect(partita, `prima domanda al classificatore dopo ${partita.toFixed(2)} s`).toBeLessThan(1);
     expect(secondi, `risultati dopo ${secondi.toFixed(1)} s`).toBeLessThan(4);
     await expect(page.locator('#mgSearchMsg')).toContainText('Classificatore:');
     await expect(page.locator('#mgSearchMsg')).toContainText('Li ha ordinati il modello della ricerca.');

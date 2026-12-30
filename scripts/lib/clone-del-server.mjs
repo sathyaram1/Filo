@@ -2,10 +2,11 @@
 // prepara se manca (sola lettura, niente file sul disco), come si aggiorna, e le righe che dicono cosa non va.
 // Sentinella: tests/unit/manutentore.test.mjs (i casi #2340 e #3168).
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { URL_SERVER, cartellaCloneServer, chiHaRespinto, cloneDentroIlRepo } from './git-server.mjs';
+import { dentroIlRepo } from './dentro-il-repo.mjs';
+import { URL_SERVER, cartellaCloneServer, chiHaRespinto } from './git-server.mjs';
 import { cartellaDelServer } from './ramo-server.mjs';
 import { marcatoreWorker } from './dati-worker.mjs';
 import { sessioneCloud } from './sessione-cloud.mjs';
@@ -92,7 +93,7 @@ export function rigaClonePreparazioneFallita(dir, { motivo = '', chi = '', cloud
  */
 export function preparaCloneServer(dir, { root = '', url = URL_SERVER } = {}) {
   const meta = resolve(dir);
-  if (root && cloneDentroIlRepo(meta, root)) return { ok: false, motivo: `la cartella sta dentro il checkout di Filo (${resolve(root)}), che si pubblica`, chi: '' };
+  if (root && dentroIlRepo(meta, root)) return { ok: false, motivo: `la cartella sta dentro il checkout di Filo (${resolve(root)}), che si pubblica`, chi: '' };
   let piena = false;
   try { piena = readdirSync(meta).length > 0; } catch (_) { /* non c'è: si crea */ }
   if (piena) return { ok: false, motivo: 'la cartella c\'è ma non è un clone, e non la tocco', chi: '' };

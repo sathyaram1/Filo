@@ -5,6 +5,9 @@
 (function (global) {
   'use strict';
 
+  // Le misure di rilettoDopoRifiuto: una pagina che non le carica la trova tests/unit/moduliDellePagine.test.mjs.
+  if (!global.SN_FILO_CONTESTO && typeof require === 'function') require('./filoContesto.js');
+
   // Sotto questa soglia il testo È già la sua sintesi: basta un estratto, niente chiamata.
   const MIN_WORDS = 60;
   // Si rigenera quando le parole differiscono di almeno ABS OPPURE di almeno RATIO:
@@ -109,6 +112,8 @@
     const walk = (node) => {
       if (!node || typeof node !== 'object') return;
       if (typeof node.text === 'string') { out += node.text; return; }
+      // Una riga di tabella è una riga di testo, con le celle divise.
+      if (node.type === 'tableRow') { out += `${(node.content || []).map((c) => plainText({ content: [c] })).join('\t')}\n`; return; }
       if (Array.isArray(node.content)) {
         node.content.forEach(walk);
       }

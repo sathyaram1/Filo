@@ -6,6 +6,7 @@ import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs'
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm } from './helpers/confirm.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { TRE_PX } from './helpers/bordi.mjs';
 import { join } from 'node:path';
 
 // Senza virgole: nel valore di un modello la virgola separa i ripieghi.
@@ -69,7 +70,7 @@ test('il bottone, il diario e la chat riaperta tengono il valore del modello nel
     expect(b.fuori).toContain('Filo vuole impostare');
     expect(b.fuori, 'le parole di Filo sul bottone non contengono quelle del modello').not.toMatch(/confermalo|modello-x/);
     expect(b.dentro).toContain(FINTO);
-    expect(b.filo).toBe('3px');
+    expect(b.filo).toMatch(TRE_PX);
 
     const riga = page.locator('.dash-activity-row', { hasText: 'Conferma chiesta' }).first();
     await expect(riga).toBeAttached();

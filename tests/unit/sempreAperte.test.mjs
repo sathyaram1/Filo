@@ -97,7 +97,9 @@ test('#823.1 — una macchina senza punto salvata («nas») si toglie dicendone 
 });
 
 test('#823.1 — un dominio di primo livello non diventa una regola, una macchina della rete di casa sì', () => {
-  for (const v of ['https://com', 'http://com/', 'https://com.', 'http://it/', 'https://museum', 'https://shop/', 'https://xn--p1ai/', 'http://casa/']) {
+  for (const v of ['https://com', 'http://com/', 'https://com.', 'http://it/', 'https://museum', 'https://shop/', 'https://xn--p1ai/', 'http://casa/',
+    // La porta dello schema è come non scriverla (#1686.2).
+    'https://com:443', 'com:443', 'http://com:80/', 'https://utente@com']) {
     assert.equal(SempreAperte.voceDa(v), '', v);
   }
   assert.equal(SempreAperte.voceDa('com'), '');
@@ -138,6 +140,12 @@ test('salvata, la voce si vede nella memoria e la × la toglie', async () => {
   assert.equal(await FM.forgetLine({ sempreAperta: 'example.org' }), true);
   assert.equal(await FM.forgetLine({ sempreAperta: 'example.org' }), false, 'la seconda volta non c\'è più');
   assert.deepEqual((await FM.viewForUser()).sempreAperte, ['web.whatsapp.com']);
+  // Rimessa dall'avviso tiene la data di prima; una data che non si legge vale adesso.
+  await FM.addKeepOpen('example.org', '2026-01-02T03:04:05.000Z');
+  await FM.addKeepOpen('example.net', 'ieri');
+  const voci = await FM.listKeepOpen();
+  assert.equal(voci['example.org'].ts, '2026-01-02T03:04:05.000Z');
+  assert.ok(Date.now() - Date.parse(voci['example.net'].ts) < 60_000);
 });
 
 test('«dimentica che tengo aperto WhatsApp» la trova fra le righe della memoria', async () => {

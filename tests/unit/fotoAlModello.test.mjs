@@ -15,8 +15,10 @@ const AMMESSI = {
   'src/main/services/miniature.js': 'la miniatura di una pagina salvata, che vede solo l’utente',
   'src/main/tabs/anteprime.js': 'le anteprime delle schede, che vede solo l’utente',
   'src/main/shim/chrome-api.js': 'chrome.tabs.captureVisibleTab dei moduli portati: nessuno la manda a un modello',
+  'src/main/tabs/paginaPrecostruita.js': 'il primo disegno della pagina pronta prima del clic: la foto si butta',
   'src/main/provaAFumo.js': 'le foto della prova smoke',
   'src/main/services/riquadriRotti.js': 'il solo riquadro di terzi rotto (#760), a un modello che dà un verdetto e non scrive al sito',
+  'src/main/services/primoDisegno.js': 'dice solo se la scheda mostra già qualcosa (#3423.1): i punti si contano nel main, la foto non esce da lì',
 };
 
 function sorgenti(dir, out = []) {
@@ -50,7 +52,8 @@ test('Aiuto, finestra guardata dalla chat e nome dello Screenshot prendono la fo
 });
 
 // La foto intera resta chiamabile solo da chi risponde alle richieste delle pagine, che la dà a chi non chiede la copia
-// coperta: una seconda strada verso di lei è una cattura scoperta con un altro nome.
+// coperta: una seconda strada verso di lei è una cattura scoperta con un altro nome. L'eccezione è il contagocce (#2651.1),
+// che la posa in una sua finestra sopra la pagina e ne rimanda al main solo un colore.
 test('la foto intera e quella della barra si chiedono solo dal gestore delle richieste di foto', () => {
   const chi = {};
   for (const p of sorgenti(join(RADICE, 'src'))) {
@@ -60,15 +63,14 @@ test('la foto intera e quella della barra si chiedono solo dal gestore delle ric
     const n = (t.match(/\bfotoPiena\s*\(/g) || []).length + (t.match(/\bfotoDellaBarra\s*\(/g) || []).length;
     if (n) chi[rel] = n;
   }
-  assert.deepEqual(chi, { 'src/main/services/handlers/misc.js': 2 });
+  assert.deepEqual(chi, { 'src/main/services/handlers/misc.js': 2, 'src/main/contagocce.js': 1 });
 });
 
 // Chi chiede alla pagina la foto senza la copia coperta la riceve intera: lo fa solo chi non la manda a un modello né
-// fuori dal computer. Lo screenshot del feedback va all'owner e chiede `coperta` (#2116).
+// fuori dal computer. Lo screenshot del feedback va all'owner e chiede `perSegnalazione` (#2116).
 // Contate per file: una richiesta intera nuova in un file già qui è un'altra eccezione da scrivere, non una gratis.
 const RICHIESTE_INTERE = {
   'src/preload/chrome-shim.js': 1, // chrome.tabs.captureVisibleTab delle pagine di Filo: nessuna la manda a un modello
-  'src/content/actions.js': 1, // il contagocce (#2651) legge i pixel nella pagina e non li manda a nessuno
 };
 test('una richiesta di foto della pagina senza la copia coperta sta solo dove la foto non va a un modello', () => {
   const chi = {};
@@ -77,11 +79,25 @@ test('una richiesta di foto della pagina senza la copia coperta sta solo dove la
       const rel = relative(RADICE, p).split('\\').join('/');
       const t = readFileSync(p, 'utf8');
       for (const m of t.matchAll(/\{\s*type:\s*(?:MSG\.CAPTURE_VISIBLE_TAB|'capture_visible_tab')([^}]*)\}/g)) {
-        if (!/\b(?:perModello|copiaPerModello|coperta):\s*true/.test(m[1])) chi[rel] = (chi[rel] || 0) + 1;
+        if (!/\b(?:perModello|copiaPerModello|perSegnalazione):\s*true/.test(m[1])) chi[rel] = (chi[rel] || 0) + 1;
       }
     }
   }
   assert.deepEqual(chi, RICHIESTE_INTERE, 'per un modello si chiede perModello (foto coperta) o copiaPerModello (intera più copia coperta)');
+});
+
+// La foto del feedback lascia in vista i riquadri di altri siti (#2116.3): chi la mandasse a un modello che risponde alla
+// pagina riaprirebbe #1537.
+test('la foto coi riquadri di altri siti in vista la chiede solo il riquadro del feedback', () => {
+  const chi = {};
+  for (const p of sorgenti(join(RADICE, 'src'))) {
+    const rel = relative(RADICE, p).split('\\').join('/');
+    const n = (readFileSync(p, 'utf8').match(/\bperSegnalazione:\s*true|\bfotoPerSegnalazione\(|\briquadriInVista:\s*true/g) || []).length;
+    if (n) chi[rel] = n;
+  }
+  assert.deepEqual(chi, {
+    'src/content/feedback.js': 1, 'src/main/services/handlers/misc.js': 1, 'src/main/services/fotoDellaPagina.js': 2,
+  });
 });
 
 // Con copiaPerModello la pagina riceve anche la foto intera: verso un modello parte solo la copia coperta. L'eccezione

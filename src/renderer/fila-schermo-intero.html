@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- A schermo intero la fila tocca sempre il bordo dello schermo: la fascia sopra schede e pulsanti è loro (#2382). -->
+<html lang="it" data-schede-al-bordo>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src filo:; style-src filo: 'unsafe-inline'; font-src filo: data:; img-src data:" />
+  <title>Schede</title>
+  <!-- La fila è quella della finestra: colori, misure e schede vengono dal suo foglio (#2097). -->
+  <link rel="stylesheet" href="filo://shell/shell.css" />
+  <link rel="stylesheet" href="fila-schermo-intero.css" />
+</head>
+<body>
+  <div class="tab-row" id="fila">
+    <div class="tabs" id="schede" role="tablist"></div>
+    <button class="tab-new" id="nuova" aria-label="Nuova scheda"></button>
+    <div class="tab-drag-spacer vuoto"></div>
+    <button class="tab-new" id="esci" data-menu="finestra"></button>
+  </div>
+  <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/iconeMoto.js"></script>
+  <script src="filo://shared/tasti.js"></script>
+  <script src="filo://shared/tabColor.js"></script>
+  <script src="filo://shared/nomiPermessi.js"></script>
+  <script src="filo://shared/osservaChat.js"></script>
+  <script src="filo://shared/menuLinguetta.js"></script>
+  <script src="filo://shared/indirizziTrascinati.js"></script>
+  <script src="link-su-scheda.js"></script>
+  <script src="fila-schede.js"></script>
+  <script src="menu-fila.js"></script>
+  <script src="nomi-tasti.js"></script>
+  <script src="fila-schermo-intero.js"></script>
+</body>
+</html>

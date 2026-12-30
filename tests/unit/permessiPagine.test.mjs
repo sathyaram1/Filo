@@ -76,6 +76,21 @@ test('la lettura sincrona degli appunti non sa chiedere: vale no finché l\'uten
   assert.equal(ses.controllo(wc, 'deprecated-sync-clipboard-read', 'https://spia.example', {}), true);
 });
 
+test('i nomi delle uscite audio li vede solo Filo, e solo mentre porta l\'audio di quella scheda altrove (#2406)', async () => {
+  const nomi = require('../../src/main/services/nomiUscite.js');
+  const ses = sessioneFinta();
+  const wc = wcFinto('https://radio.example/');
+  const uscite = (chi = 'https://radio.example/') => ses.controllo(wc, 'speaker-selection', chi, {});
+  const ingressi = (mediaType) => ses.controllo(wc, 'media', 'https://radio.example/', { mediaType, securityOrigin: 'https://radio.example/' });
+  assert.equal(uscite(), false);
+  assert.equal(await nomi.apri(wc, 'https://radio.example'), true);
+  assert.equal(uscite(), true);
+  assert.equal(uscite('https://annuncio.example/'), false, 'un riquadro di un altro sito no');
+  assert.deepEqual([ingressi('audio'), ingressi('video')], [false, false], 'mai microfoni e fotocamere');
+  nomi.chiudi(wc, 'https://radio.example');
+  assert.equal(uscite(), false);
+});
+
 test('Filo stesso non si chiede niente: pagine filo:// e la cornice', () => {
   const ses = sessioneFinta();
   assert.deepEqual(chiedi(ses, wcFinto('filo://newtab/'), 'media', { mediaTypes: ['audio'] }), [true]);
@@ -93,8 +108,10 @@ test('Detta e Incolla non aprono niente al sito: nessun lasciapassare, e un no s
   assert.deepEqual(chiedi(ses, wc, 'media', { mediaTypes: ['audio'] }), [false]);
   const ascolto = readFileSync(new URL('../../src/shared/ascolto.js', import.meta.url), 'utf8');
   assert.match(ascolto, /SN_MICROFONO_CORNICE \? await microfonoDellaCornice/, 'sulle pagine web Detta ascolta dalla cornice');
-  const azioni = readFileSync(new URL('../../src/content/actions.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(azioni, /navigator\.clipboard\.read/, 'Incolla non legge gli appunti col permesso della pagina');
+  for (const f of ['actions.js', 'incolla.js']) {
+    const azioni = readFileSync(new URL(`../../src/content/${f}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(azioni, /navigator\.clipboard\.read/, 'Incolla non legge gli appunti col permesso della pagina');
+  }
 });
 
 test('una pagina che non sta in una scheda (nessuno a cui chiedere) riceve no', () => {
@@ -244,6 +261,49 @@ test('un documento blob di un sito è quel sito: chiede col suo nome e non ha s�
   const home = wcFinto('filo://newtab/');
   assert.deepEqual(chiedi(ses, home, 'geolocation', { requestingUrl: 'https://mappa.example/riquadro' }), []);
   assert.equal(ses.avvisi.at(-1).dati.host, 'mappa.example', 'un riquadro web in una pagina di Filo chiede per sé');
+});
+
+// #3128 — Una pagina aperta dal disco non ha un sito a cui legare una risposta: ciò che Chrome concede senza chiedere passa
+// lo stesso, il resto è no senza domanda.
+const SENZA_ORIGINE = ['file:///tmp/pagina.html', 'file:///C:/Users/anna/pagina.html', 'data:text/html,x', 'about:blank', 'blob:null/1234'];
+test('#3128 una pagina senza origine web copia e va a schermo intero; ciò che si chiede all\'utente resta no, senza domanda', () => {
+  const ses = sessioneFinta();
+  for (const url of SENZA_ORIGINE) {
+    const wc = wcFinto(url);
+    const d = { requestingUrl: url, isMainFrame: true };
+    for (const p of Permessi.INNOCUI) {
+      assert.deepEqual(chiedi(ses, wc, p, d), [true], `${p} da ${url}`);
+      assert.equal(ses.controllo(wc, p, '', d), true, `${p} al controllo da ${url}`);
+    }
+    const negati = [...Object.keys(Permessi.TIPI), ...Permessi.NON_DISPONIBILI, 'fileSystem', 'openExternal'];
+    for (const p of negati) {
+      assert.deepEqual(chiedi(ses, wc, p, { ...d, fileAccessType: 'readable', filePath: '/tmp/x', externalURL: 'mailto:a@b.example' }), [false], `${p} da ${url}`);
+      assert.equal(ses.controllo(wc, p, '', d), false, `${p} al controllo da ${url}`);
+    }
+  }
+  assert.equal(ses.avvisi.length, 0);
+});
+
+test('#3128 dopo il clic di Filo una pagina senza origine web copia solo col gesto dell\'utente', () => {
+  let ora = 6_000_000;
+  const orologio = mock.method(Date, 'now', () => ora);
+  try {
+    const ses = sessioneFinta();
+    const wc = wcFinto('file:///tmp/pagina.html');
+    Permessi.seguiGesti(wc);
+    Permessi.clicDiFilo(wc, [{ x: 40, y: 30 }]);
+    ora += 500;
+    for (const p of Permessi.SOLO_COL_GESTO) {
+      assert.deepEqual(chiedi(ses, wc, p), [false], p);
+      assert.equal(ses.controllo(wc, p, 'file:///', {}), false, `${p} al controllo`);
+    }
+    ora += 100;
+    wc.emetti('input-event', {}, { type: 'mouseDown', x: 300, y: 120 });
+    for (const p of Permessi.SOLO_COL_GESTO) {
+      assert.deepEqual(chiedi(ses, wc, p), [true], `${p} dopo il clic dell'utente`);
+      assert.equal(ses.controllo(wc, p, 'file:///', {}), true, `${p} al controllo, dopo il clic dell'utente`);
+    }
+  } finally { orologio.mock.restore(); }
 });
 
 // Le risposte delle sessioni su disco restano, come in Chrome; incognito e siti usa-e-getta no (#591, giro 20).
@@ -438,6 +498,31 @@ test('una finestra la apre solo un gesto vero di adesso, uno per finestra, anche
     Permessi.gestoDellaPagina(wc, wc.mainFrame, { key: 'Enter' });
     wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false });
     assert.equal(Permessi.gestoPerUnaFinestra(wc), false, 'il gesto non passa alla pagina dove porta');
+  } finally { orologio.mock.restore(); }
+});
+
+// #3086 — il tasto destro chiede il menu di Filo: la pubblicità che la pagina apre alla pressione non passa.
+test('il gesto che apre il menu di Filo non apre finestre alla pagina, il clic sinistro sì', () => {
+  let ora = 1_200_000;
+  const orologio = mock.method(Date, 'now', () => ora);
+  try {
+    const wc = wcFinto('https://notizie.example/');
+    wc.mainFrame = { parent: null };
+    Permessi.seguiGesti(wc);
+    const menu = [
+      ['tasto destro', null, { x: 5, y: 5, pulsante: 2, ctrl: false }],
+      ['tasto Menu', { key: 'ContextMenu' }, null],
+      ['Maiusc+F10', { key: 'F10', shiftKey: true }, null],
+    ];
+    if (process.platform === 'darwin') menu.push(['Ctrl+clic su Mac', null, { x: 5, y: 5, pulsante: 0, ctrl: true }]);
+    for (const [nome, tasto, punto] of menu) {
+      ora += 1000;
+      assert.equal(Permessi.gestoDellaPagina(wc, wc.mainFrame, tasto, punto), true, `${nome}: resta un gesto dell'utente`);
+      assert.equal(Permessi.gestoPerUnaFinestra(wc), false, `${nome}: nessuna finestra alla pagina`);
+    }
+    ora += 1000;
+    Permessi.gestoDellaPagina(wc, wc.mainFrame, null, { x: 5, y: 5, pulsante: 0, ctrl: process.platform !== 'darwin' });
+    assert.equal(Permessi.gestoPerUnaFinestra(wc), true, 'il clic sinistro apre la sua finestra (Ctrl+clic fuori dal Mac compreso)');
   } finally { orologio.mock.restore(); }
 });
 

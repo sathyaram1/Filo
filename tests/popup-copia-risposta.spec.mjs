@@ -4,6 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { neiRiquadri, statoDi, conta, clicca, scrivi, tastieraDi, tastoSullaScheda } from './helpers/riquadri.mjs';
 import { fileURLToPath } from 'node:url';
+import { htmlNegliAppunti } from './helpers/cronologiaAppunti.mjs';
 
 // Gli appunti hanno un file loro (#1258), non il file dei dati.
 const APPUNTI = fileURLToPath(new URL('../src/main/services/cronologiaAppunti.js', import.meta.url));
@@ -79,6 +80,7 @@ test('Alt+T: Copia mette negli appunti la traduzione pulita, coi numeri risolti;
 
   await clicca(app, page, '.sn-msg-copia');
   await expect.poll(() => appunti(app)).toBe(PRIMA_PULITA);
+  expect(await htmlNegliAppunti(app)).toMatch(/1800 euros, see <a href="https:\/\/example\.com\/?">the page<\/a>/);
   // La conferma breve, poi il tasto torna com'era.
   await expect.poll(async () => (await statoDi(app, page, '.sn-msg-copia'))?.classi || '').toContain('sn-copiato');
   try { await riquadri.screenshot({ path: 'tests/.shots/popup-copia-copiato.png' }); } catch (_) {}

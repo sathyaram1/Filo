@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ganciDelProgetto, unisciGanci } from './ganci-del-progetto.mjs';
 
 export const ETICHETTA = 'filo-orchestratore-cieco';
@@ -27,7 +28,16 @@ export const FIGLIO_IN_SOTTOFONDO = 'Questo sotto-agente lavora in sottofondo. I
 export const MOTIVO_SOTTOFONDO = 'Il worker si lancia in primo piano (senza run_in_background): in sottofondo il suo testo ti arriverebbe nella notifica.';
 export const MOTIVO_LANCIO = 'Worker in primo piano, con modello e sforzo decisi dal server (quelli della sua definizione se il server non ne ha detti).';
 export const MOTIVO_IMPOSTAZIONI = 'Durante il giro impostazioni e skill restano quelle di partenza: un worker non deve poter spegnere o affiancare il gancio che rende cieco chi guida il giro.';
-export const MOTIVO_SENZA_BIGLIETTO = 'Lancio rifiutato: nel prompt del worker manca il biglietto (--ticket <biglietto>), e senza non so modello e sforzo decisi dal server.';
+// Il prompt del worker è questo, col biglietto in coda, qualunque cosa scriva chi guida il giro: un suo «non lanciare altri
+// agenti» faceva negare la lettura del diff che il ruolo chiede (#3106). Sta nel registro: nel comando non c'è più posto.
+export function promptWorker(dispatch = fileURLToPath(new URL('../dispatch.mjs', import.meta.url))) {
+  const d = String(dispatch).split('\\').join('/');
+  return 'Dichiarati routine (export FILO_ROUTINE=1), lancia il comando qui sotto, diventa il ruolo che ti stampa ed eseguilo '
+    + 'fino in fondo, compresi i sotto-agenti che ti chiede di lanciare. Tutto ciò che conta va registrato via script (esiti, '
+    + 'notes, claim, guasti): il tuo testo di ritorno non viene letto. Chiudi con la sola parola FATTO.\n\n'
+    + `node "${d}" --ticket `;
+}
+export const MOTIVO_SENZA_BIGLIETTO ='Lancio rifiutato: nel prompt del worker manca il biglietto (--ticket <biglietto>), e senza non so modello e sforzo decisi dal server.';
 export const MOTIVO_DUE_BIGLIETTI = 'Lancio rifiutato: nel prompt ci sono biglietti diversi e non so di quale seguire la decisione del server. Lascia solo il --ticket del worker che lanci.';
 export const MOTIVO_REGISTRO = 'Lancio rifiutato: non leggo il registro delle decisioni del server, che scrive il comando ticket. Rilascia il biglietto (release <biglietto> --role orchestrator) e chiudi il giro.';
 export const MOTIVO_SCONOSCIUTO = 'Lancio rifiutato: il biglietto non risulta fra quelli chiesti al server nelle ultime 24 ore, quindi non so modello e sforzo decisi. Il biglietto si chiede col comando ticket; se lo hai, rilascialo e chiudi il giro.';
@@ -38,7 +48,7 @@ export const MOTIVO_NOTIFICA = 'Notifica rifiutata: le routine non mandano notif
 // Fermare il worker vivo butta il suo lavoro e passa per un guasto del contenitore (#3107): chi guida il giro lo ferma
 // solo dopo il segno che la veglia scrive uscendo 3 oltre il tetto di costo. I worker fermano i loro figli come vogliono.
 // Ogni altra uscita 3 lascia un segno con ferma false: il biglietto è già rilasciato, e rilanciare la veglia direbbe
-// «riparti dal passo 0» con il worker ancora acceso (#3107.1). Senza segno il rifiuto nomina tutti e due i casi.
+// «worker finito» con il worker ancora acceso (#3107.1). Senza segno il rifiuto nomina tutti e due i casi.
 export const FILE_FERMATA = 'filo-ferma-worker.json';
 export const MOTIVO_FERMATA = 'TaskStop rifiutato: chi guida il giro ferma il worker solo quando la veglia lo chiede (uscita 3 per un compito oltre il tetto di costo). Se la veglia è già uscita con 3, il biglietto è già rilasciato: non rilanciarla e non fermare il worker, chiudi il giro senza chiedere biglietti né lanciare altri worker. Se invece la veglia ti ha dato 5, il worker lavora ancora e fermarlo a metà butta il suo lavoro: rilancia la veglia col suo biglietto, in primo piano, e segui la sua uscita.';
 export const MOTIVO_GIRO_CHIUSO = 'TaskStop rifiutato: la veglia è già uscita con 3 e ha rilasciato il biglietto di questo worker, senza chiedere di fermarlo. Non fermare il worker e non rilanciare la veglia: chiudi il giro come dopo un guasto, senza chiedere biglietti né lanciare altri worker.';
@@ -105,9 +115,22 @@ export function regoleGit(clone = '') {
 }
 // Strumenti della piattaforma che nessun ruolo usa: una regola di deny senza argomento li toglie dalla prima richiesta
 // di ogni sotto-agente lanciato dopo, anche a sessione avviata. Artifact da solo pesa 13 mila token (#3246).
+// Il server di controllo delle sessioni cloud si presenta con due grafie, e una regola di deny vuole il nome esatto: con
+// una sola, dall'altra passavano 27 mila token a turno (#3441.1). Si spegne per nome e non intero, perché un deny vince su
+// ogni allow: restano add_repo e register_repo_root, che agganciano un repository.
+export const NOMI_SERVER_SESSIONI = Object.freeze(['claude-code-remote', 'Claude_Code_Remote']);
+export const SESSIONI_SPENTI = Object.freeze([
+  'subscribe_pr_activity', 'unsubscribe_pr_activity', 'watch_url', 'unwatch_url',
+  'create_session', 'get_session', 'list_sessions', 'list_events', 'send_message', 'interrupt_session', 'archive_session',
+  'unarchive_session', 'set_session_tags', 'set_session_title',
+  'create_trigger', 'get_trigger', 'list_triggers', 'update_trigger', 'delete_trigger', 'fire_trigger', 'send_later',
+  'create_environment', 'get_environment', 'list_environments', 'update_environment', 'switch_environment',
+  'request_credential', 'confirm_repository_trust', 'audience_information', 'read_documentation', 'list_repos',
+  'list_computer_folders', 'request_computer_folder',
+]);
 export const STRUMENTI_SPENTI = Object.freeze([
   'Artifact', 'ArtifactComments', 'ArtifactData', 'ReportFindings', 'ShowOnboardingRolePicker', 'PushNotification',
-  'SendUserFile', 'mcp__claude-code-remote__subscribe_pr_activity', 'mcp__claude-code-remote__unsubscribe_pr_activity',
+  'SendUserFile', ...NOMI_SERVER_SESSIONI.flatMap((s) => SESSIONI_SPENTI.map((n) => `mcp__${s}__${n}`)),
 ]);
 
 // La voce viva del registro per un biglietto, dal gancio e dal rapporto di fine sessione. Finisce nel corpo del gancio come
@@ -170,13 +193,13 @@ export function decidi(input, { sessione = "", creato = 0, adesso = Date.now(), 
     const visti = [...new Set([...String(ti.prompt || "").matchAll(/--ticket[^A-Za-z0-9_-]{1,3}([A-Za-z0-9_-]{32,})/g)].map((m) => m[1]))];
     if (visti.length !== 1) return nega(visti.length ? MOTIVO_DUE_BIGLIETTI : MOTIVO_SENZA_BIGLIETTO);
     const letto = registro || {};
-    let voci = null;
-    try { voci = JSON.parse(letto.testo).voci; } catch (_) { voci = null; }
+    let voci = null, fisso = "";
+    try { const r = JSON.parse(letto.testo); voci = r.voci; fisso = r.prompt; } catch (_) { voci = null; }
     if (!Array.isArray(voci)) return nega(MOTIVO_REGISTRO + " Dettaglio: " + (letto.errore || "contenuto non valido") + ".");
     const voce = vocePer(voci, typeof impronta === "function" ? impronta(visti[0]) : "", adesso);
     if (!voce) return nega(MOTIVO_SCONOSCIUTO);
     if ((voce.model && !MODELLI.includes(voce.model)) || (voce.effort && !SFORZI.includes(voce.effort))) return nega(MOTIVO_IGNOTO);
-    const nuovo = { ...ti, run_in_background: false };
+    const nuovo = { ...ti, prompt: typeof fisso === "string" ? fisso + visti[0] : ti.prompt, run_in_background: false };
     delete nuovo.model;
     delete nuovo.effort;
     if (voce.model) nuovo.model = voce.model;
@@ -294,7 +317,7 @@ export function registraDecisione({ ticket, role = '', model = '', effort = '' }
   try {
     mkdirSync(dir, { recursive: true });
     const tmp = `${file}.${process.pid}.tmp`;
-    writeFileSync(tmp, `${JSON.stringify({ voci: [...tenute, voce] }, null, 2)}\n`);
+    writeFileSync(tmp, `${JSON.stringify({ voci: [...tenute, voce], prompt: promptWorker() }, null, 2)}\n`);
     renameSync(tmp, file);
   } catch (e) { return { ok: false, file, why: e.message }; }
   return { ok: true, file };

@@ -13,13 +13,16 @@
 // alla pagina, ma il DOM (document, window) è condiviso. Esattamente come
 // in Chrome con i content script.
 
-const { ipcRenderer, webFrame } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 const path = require('node:path');
 // Ogni sorgente nel mondo della pagina va firmato: i suoi passi non finiscono negli errori della pagina (#1616.1).
 const { firmato } = require('./sembraNativa.js');
 
 // Prima di qualunque HTML scritto da Filo: la CSP della pagina non è la sua (#1122).
 try { require('./mondo-esente.js')(webFrame); } catch (e) { console.error('[Filo CS] mondo esente', e); }
+
+// Una pagina del computer ritrova quello che aveva salvato (#1905.5).
+try { require('./memoria-locale.js').installa({ ipcRenderer, contextBridge }); } catch (e) { console.error('[Filo CS] memoria della pagina locale', e); }
 
 // Prima di ogni ascoltatore: una pagina che si riscrive non spegne Filo (#686.1).
 let riscrittura = null;
@@ -310,11 +313,14 @@ try {
   if (/^https?:/i.test(loc)) require('./collegamento-aperto.js').installa({ webFrame });
 } catch (_) { /* mai bloccare il caricamento */ }
 
-// #1660 — l'audio che la pagina suona fuori dal documento (il vocale di WhatsApp Web), per «Trascrivi»: la sonda sta in
-// preload/media-staccati.js, il nome del suo evento lo legge actions.js. In ogni frame http(s).
+// #1660 — l'audio che la pagina suona fuori dal documento (il vocale di WhatsApp Web), per «Trascrivi» e per
+// «rimettimi la musica» (#1686.2): la sonda sta in preload/media-staccati.js, il nome del suo evento lo legge actions.js.
+// In ogni frame http(s).
 try {
   const loc = (typeof window !== 'undefined' && window.location && window.location.href) || '';
-  if (/^https?:/i.test(loc)) require('./media-staccati.js').installa({ webFrame });
+  const sonda = /^https?:/i.test(loc) ? require('./media-staccati.js').installa({ webFrame, ipcRenderer }) : null;
+  // #2406 — il volume e l'uscita di questa scheda sola, dall'app Volume della home e dalla chat; anche un file aperto.
+  if (/^(https?|file):/i.test(loc)) require('./volume-scheda.js').installa({ ipcRenderer, window, evento: sonda && `${sonda}-lettore` });
 } catch (_) { /* mai bloccare il caricamento */ }
 
 // #1974 — le pubblicità di YouTube tolte prima che partano, in ogni frame di YouTube (anche i video incorporati), prima
@@ -349,6 +355,12 @@ if (!IS_SUBFRAME) try {
   if (/^https?:/i.test(loc)) require('./memoria-del-sito.js').sistemaMemoria(window, AVVIO && AVVIO.cookie);
 } catch (e) { /* come sopra: mai bloccare il caricamento */ }
 
+// #1986 — la pagina costruita prima del clic: Filo ci si monta quando l'utente la apre (preload/pagina-al-buio.js).
+let alBuio = { dopo: (fn) => fn() };
+try {
+  alBuio = require('./pagina-al-buio.js').crea({ ipcRenderer, finestra: window, argomenti: process.argv, sottoriquadro: IS_SUBFRAME });
+} catch (e) { console.error('[Filo CS] pagina al buio', e); }
+
 // Nel mondo della pagina, e nei riquadri vuoti che lei si crea (#1057, regole in preload/riquadri-vuoti.js): GPC, lo schermo
 // alla maniera vecchia fa la domanda di sempre e poi riceve un no, senza far morire la scheda (#586, preload/
 // schermo-vecchio.js; un avviso finto della pagina fa negare solo la sua prossima domanda), e nel frame principale i
@@ -359,6 +371,7 @@ try {
     const { buildSchermoVecchioCorpo, EVENTO_SCHERMO_VECCHIO } = require('./schermo-vecchio.js');
     const { buildRiquadriVuotiSource } = require('./riquadri-vuoti.js');
     const corpi = [buildSchermoVecchioCorpo()];
+    if (alBuio.corpo) corpi.push(alBuio.corpo);
     // window.chrome uguale nella pagina e nei riquadri vuoti che si crea (#1616.1); un srcdoc ha il preload suo.
     if (/^https?:/i.test(loc) || (IS_SUBFRAME && /^about:srcdoc$/i.test(loc))) corpi.push(require('./mondo-chrome.js').buildChromeCorpo());
     // GPC dal primo script in ogni frame (#753, preload/gpc.js): il frame principale l'ha nella risposta di avvio.
@@ -370,6 +383,17 @@ try {
       if (yt === true) corpi.push(require('./youtube-nocookie.js').buildYouTubeCorpo());
     }
     const ascolti = [[EVENTO_SCHERMO_VECCHIO, () => { try { ipcRenderer.sendSync('filo:schermo-vecchio'); } catch (_) {} }]];
+    // L'elenco dei dispositivi aspetta mentre Filo porta il suono altrove (#2406): il nome dell'evento è segreto, o la
+    // pagina direbbe «ho finito» al posto suo.
+    if (/^(https?|file|blob):|^about:srcdoc$/i.test(loc)) {
+      const nome = `x${Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
+      corpi.push(require('./nomi-uscite.js').buildNomiUsciteCorpo(nome));
+      ascolti.push([nome, (e) => {
+        let si = true;
+        try { si = ipcRenderer.sendSync('filo:volume-legge', true) !== false; } catch (_) {}
+        if (si) e.preventDefault();
+      }], [`${nome}-fine`, () => { try { ipcRenderer.send('filo:volume-legge', false); } catch (_) {} }]);
+    }
     // La diagnostica delle passkey (#1608, preload/diagnosi-passkey.js): spenta, qui non entra niente.
     const passkey = require('./diagnosi-passkey.js');
     const modoPasskey = passkey.modoDiagnosiPasskey(process.env[passkey.VARIABILE_PASSKEY]);
@@ -474,8 +498,10 @@ try {
 const broadcastListeners = new Set();
 // #407 — messaggi che devono SVEGLIARE un riquadro: senza, resterebbe in lingua originale
 // sotto un avviso che dice «fatto». Valore letterale: qui SN_MSG non è ancora caricato.
-// Una scheda trascinata sopra il riquadro (#2084) lo sveglia: il suo campo la deve poter ricevere.
-const WAKE_BROADCASTS = new Set(['frame_translate', 'scheda_trascinata']);
+// Una scheda trascinata sopra il riquadro (#2084) lo sveglia: il suo campo la deve poter ricevere. Una combinazione di
+// tasti (#2556): la manda il main a quello sotto il puntatore. Lo screenshot del feedback (#2116.3) pure: chi dorme non
+// risponderebbe, e un campo non misurato lascia grigio ogni riquadro.
+const WAKE_BROADCASTS = new Set(['frame_translate', 'scheda_trascinata', 'combinazione_esegui', 'riquadro_segreti']);
 
 // #503 — il giudizio di chi ospita il riquadro, arrivato per lettera dalla finestra madre (translatePage.js lo
 // scrive con la stessa chiave). Un riquadro che lei non vede non si sveglia, non risponde al conto e non si paga.
@@ -522,7 +548,8 @@ if (IS_SUBFRAME) try {
     const visto = d.visible === true;
     verdettiRiquadro.delete(runId);
     // Nascosto ma da tradurre in sottofondo (D61): si sveglia, e lo dice nel conto come fuori conto.
-    verdettiRiquadro.set(runId, { visto, fuoriConto: visto && d.fuoriConto === true });
+    // `n`: il numero con cui chi mi ospita mi riconoscerà nella risposta (#1290.6).
+    verdettiRiquadro.set(runId, { visto, fuoriConto: visto && d.fuoriConto === true, n: Number(d.n) || 0 });
     if (verdettiRiquadro.size > 20) verdettiRiquadro.delete(verdettiRiquadro.keys().next().value);
     // Nascosto io, nascosti quelli dentro di me: nessuno qui dentro può farsi vedere.
     if (!visto) {
@@ -553,7 +580,7 @@ function conVerdetto(runId, fn) {
 ipcRenderer.on('filo:broadcast', (_event, msg) => {
   if (IS_SUBFRAME && msg && msg.type === 'frame_translate' && msg.mode !== 'restore') {
     conVerdetto(String(msg.runId || ''), (v) => {
-      if (v.visto) consegnaBroadcast(v.fuoriConto ? Object.assign({}, msg, { fuoriConto: true }) : msg);
+      if (v.visto) consegnaBroadcast(Object.assign({}, msg, v.fuoriConto ? { fuoriConto: true } : {}, v.n ? { n: v.n } : {}));
     });
     return;
   }
@@ -718,6 +745,7 @@ try {
   let ultimoGesto = 0;
   let ultimoDiFilo = 0;
   const Presenza = require('./presenza.js');
+  const { gestoSu } = require('./gesto-su.js');
   const suUiDiFilo = (e) => {
     const ui = globalThis.SN_FILO_UI;
     if (!ui || typeof ui.aperti !== 'function') return false;
@@ -732,6 +760,12 @@ try {
       }
       return false;
     });
+  };
+  // Quanti ms fa è stato dato: mentre il sito esegue il suo codice resta in fila, e se la scheda era vuota non è suo
+  // (#3423.1). `timeStamp` parte dalla nascita del documento che lo riceve, che in un riquadro è un'altra.
+  const daQuando = (e) => {
+    const p = e.currentTarget.performance;
+    return Math.max(0, p.now() - e.timeStamp);
   };
   // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
   // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
@@ -750,9 +784,12 @@ try {
     if (e.type === 'pointerdown') ultimoGesto = ora;
     const tasto = e.type === 'keydown'
       ? { key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey } : null;
-    // Il punto fa riconoscere al main il clic che Filo dà da sé (il «Salta»), senza oscurare quelli dell'utente.
-    const punto = /^(pointer|mouse)down$/.test(e.type) ? { x: e.clientX, y: e.clientY } : null;
-    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto); } catch (_) {}
+    // Il punto fa riconoscere al main il clic che Filo dà da sé (il «Salta»), senza oscurare quelli dell'utente; il
+    // pulsante gli dice se è quello del menu di Filo (apreIlMenu in src/main/tastoDelMouse.js). Control e non Cmd: su
+    // Mac Ctrl+clic è il tasto destro, Cmd+clic apre il collegamento in una scheda.
+    const punto = /^(pointer|mouse)down$/.test(e.type)
+      ? { x: e.clientX, y: e.clientY, pulsante: e.button, ctrl: e.getModifierState('Control') } : null;
+    try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto, daQuando(e), gestoSu(e)); } catch (_) {}
   };
   const gestoProprio = (e) => gesto(e, true);
   const gestoSeguito = (e) => gesto(e, false);
@@ -827,7 +864,7 @@ try {
     win.addEventListener('pointerover', confine, { capture: true, passive: true });
   };
   // I documenti che la pagina si scrive da sé non hanno un preload loro (il riquadro vuoto riempito dallo script), o
-  // perdono gli ascolti (la riscrittura da capo): il gesto si ascolta anche lì (#737.1 giro 8). Regole nel pattern.
+  // perdono gli ascolti (la riscrittura da capo): il gesto si ascolta anche lì (#737.1).
   // Il segno lo mette solo il preload di un frame per sé; lo vedono i preload degli altri frame dello stesso sito.
   const PRELOAD_PROPRIO = Symbol.for('filo:gesto-preload-proprio');
   const seguiti = new WeakSet();
@@ -1078,12 +1115,15 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'fontGenerico.js')); } catch (e) { console.error('[Filo CS] fontGenerico', e); } // #1342 — il carattere dei riquadri chiusi
   try { require(path.join(SHARED_DIR, 'i18n.js')); } catch (e) { console.error('[Filo CS] i18n', e); }
   try { require(path.join(SHARED_DIR, 'clipboardHistory.js')); } catch (e) { console.error('[Filo CS] clipboardHistory', e); } // #256 — PRIMA di menu.js
+  suRichiesta(['SN_FORME'], () => { try { require(path.join(SHARED_DIR, 'formeAppunti.js')); } catch (e) { console.error('[Filo CS] formeAppunti', e); } }); // #2557 — le forme di una copia
   try { require(path.join(SHARED_DIR, 'messages.js')); } catch (e) { console.error('[Filo CS] messages', e); }
   try { require(path.join(SHARED_DIR, 'tasti.js')); } catch (e) { console.error('[Filo CS] tasti', e); } // nomi delle scorciatoie per il sistema di chi legge: PRIMA di menu/actions/content
   try { require(path.join(SHARED_DIR, 'disposizioneIcone.js')); } catch (e) { console.error('[Filo CS] disposizioneIcone', e); } // dove sta ogni icona globale: PRIMA di menuIcons
   try { require(path.join(SHARED_DIR, 'gestiContati.js')); } catch (e) { console.error('[Filo CS] gestiContati', e); } // #1471 — segno dei trascinamenti e nome letto su un'icona: PRIMA di menu.js
   try { require(path.join(SHARED_DIR, 'campoTesto.js')); } catch (e) { console.error('[Filo CS] campoTesto', e); } // "si sta scrivendo qui?": PRIMA di content.js, che ci decide Ctrl+Z
+  try { require(path.join(SHARED_DIR, 'testoScritto.js')); } catch (e) { console.error('[Filo CS] testoScritto', e); } // #2378.4 — PRIMA di editorDelSito.js, testoDeiCampi.js e content.js
   suRichiesta(['SN_SCHEDE_IN_CHAT'], () => { try { require(path.join(SHARED_DIR, 'schedeInChat.js')); } catch (e) { console.error('[Filo CS] schedeInChat', e); } }); // #2085 — gettoni delle schede nell'Aiuto
+  try { require(path.join(SHARED_DIR, 'puntiFinestra.js')); } catch (e) { console.error('[Filo CS] puntiFinestra', e); } // #3927 — la posa di riquadri e cornici col testo ingrandito: PRIMA di chi li disegna
   try { require(path.join(SHARED_DIR, 'schedaTrascinata.js')); } catch (e) { console.error('[Filo CS] schedaTrascinata', e); } // #2084 — la scheda lasciata qui: PRIMA di content.js e sidebar.js
   try { require(path.join(SHARED_DIR, 'testoDiAltri.js')); } catch (e) { console.error('[Filo CS] testoDiAltri', e); } // #1840 — il testo incollato è di altri: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'ricercaCampo.js')); } catch (e) { console.error('[Filo CS] ricercaCampo', e); } // #824 — "è una ricerca?": PRIMA di content.js
@@ -1101,15 +1141,24 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'themeTokens.js')); } catch (e) { console.error('[Filo CS] themeTokens', e); }
   try { require(path.join(SHARED_DIR, 'suggerimento.js')); } catch (e) { console.error('[Filo CS] suggerimento', e); } // #2095 — il fumetto sui pezzi di Filo: DOPO filoUi e themeTokens
   try { require(path.join(SHARED_DIR, 'confirmUi.js')); } catch (e) { console.error('[Filo CS] confirmUi', e); }
+  suRichiesta(['SN_RIFIUTO_MODELLO', 'SN_RIGA_RIFIUTO'], () => {
+    try { require(path.join(SHARED_DIR, 'rifiutoModello.js')); require(path.join(SHARED_DIR, 'rigaRifiuto.js')); } catch (e) { console.error('[Filo CS] rigaRifiuto', e); }
+  }); // #2187 — un rifiuto nell'Aiuto senza lo strato
   try { require(path.join(SHARED_DIR, 'chatErrors.js')); } catch (e) { console.error('[Filo CS] chatErrors', e); } // #360 — errori tecnici → frasi per l'utente
   try { require(path.join(SHARED_DIR, 'icons.js')); } catch (e) { console.error('[Filo CS] icons', e); }
+  suRichiesta(['SN_MOTO'], () => { try { require(path.join(SHARED_DIR, 'iconeMoto.js')); } catch (e) { console.error('[Filo CS] iconeMoto', e); } });
   suRichiesta(['SN_QR'], () => { try { require(path.join(SHARED_DIR, 'qr.js')); } catch (e) { console.error('[Filo CS] qr', e); } });
   try { require(path.join(SHARED_DIR, 'calcMarkers.js')); } catch (e) { console.error('[Filo CS] calcMarkers', e); } // #724 — calcolatrice e marker [[calc:]]: PRIMA di popup.js
   try { require(path.join(SHARED_DIR, 'overlayPlacement.js')); } catch (e) { console.error('[Filo CS] overlayPlacement', e); } // #500 — geometria di menu e riquadro risposta: PRIMA di popup.js e menu.js
   try { require(path.join(SHARED_DIR, 'guardianoStatico.js')); } catch (e) { console.error('[Filo CS] guardianoStatico', e); } // #810.7 — la forma di un numero di carta: PRIMA di extractContext
+  suRichiesta(['SN_PATHS_SAFETY'], () => { try { require(path.join(SHARED_DIR, 'pathsSafety.js')); } catch (e) { console.error('[Filo CS] pathsSafety', e); } }); // #3489 — la forma del codice fiscale, per datiPersonali.js
+  try { require(path.join(SHARED_DIR, 'datiPersonali.js')); } catch (e) { console.error('[Filo CS] datiPersonali', e); } // #3489 — DOPO guardianoStatico.js, PRIMA di actions.js
   try { require(path.join(SHARED_DIR, 'campiSegreti.js')); } catch (e) { console.error('[Filo CS] campiSegreti', e); } // #810.7 — campi che non vanno al modello: PRIMA di extractContext
+  try { require(path.join(CONTENT_DIR, 'testoDellaSelezione.js')); } catch (e) { console.error('[Filo CS] testoDellaSelezione', e); } // #2633 — PRIMA di extractContext
+  try { require(path.join(CONTENT_DIR, 'comandoDellaSezione.js')); } catch (e) { console.error('[Filo CS] comandoDellaSezione', e); } // #1290.5 — PRIMA di extractContext
   try { require(path.join(CONTENT_DIR, 'extractContext.js')); } catch (e) { console.error('[Filo CS] extractContext', e); }
   try { require(path.join(CONTENT_DIR, 'gesto.js')); } catch (e) { console.error('[Filo CS] gesto', e); } // #1070 — «l'utente ha appena fatto qualcosa?»: PRIMA di spellcheck.js e actions.js
+  try { require(path.join(CONTENT_DIR, 'editorDelSito.js')); } catch (e) { console.error('[Filo CS] editorDelSito', e); } // #2378.2 — PRIMA di spellcheck.js, testoDeiCampi.js e actions.js
   try { require(path.join(CONTENT_DIR, 'gestoDiScorrimento.js')); } catch (e) { console.error('[Filo CS] gestoDiScorrimento', e); } // #2798.1 — PRIMA di menu.js e content.js
   try { require(path.join(SHARED_DIR, 'avvisiTempo.js')); } catch (e) { console.error('[Filo CS] avvisiTempo', e); } // tempi della pila degli avvisi: PRIMA di popup.js
   try { require(path.join(SHARED_DIR, 'azioniMessaggio.js')); } catch (e) { console.error('[Filo CS] azioniMessaggio', e); } // #2096 — Copia e Rispondi sui messaggi: PRIMA di popup.js e sidebar.js
@@ -1122,7 +1171,12 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'immaginePrincipale.js')); } catch (e) { console.error('[Filo CS] immaginePrincipale', e); } // #2371 — l'immagine che cercano Aiuto e chat: PRIMA di aiutoPagina.js
   try { require(path.join(SHARED_DIR, 'traduzioneDellaPagina.js')); } catch (e) { console.error('[Filo CS] traduzioneDellaPagina', e); } // #504 — le risposte sulla traduzione chiesta a parole: PRIMA di aiutoPagina.js
   try { require(path.join(SHARED_DIR, 'commentiPagina.js')); } catch (e) { console.error('[Filo CS] commentiPagina', e); } // #3018 — i commenti caricati per l'Aiuto: PRIMA di aiutoPagina.js
+  try { require(path.join(SHARED_DIR, 'pezzoNelTesto.js')); } catch (e) { console.error('[Filo CS] pezzoNelTesto', e); } // #1449.1 — PRIMA di campoValutato.js, correzioniValuta.js e spellcheck.js
+  try { require(path.join(SHARED_DIR, 'domandeInsieme.js')); } catch (e) { console.error('[Filo CS] domandeInsieme', e); } // #1449.1 — PRIMA di sidebar.js
+  try { require(path.join(CONTENT_DIR, 'campoValutato.js')); } catch (e) { console.error('[Filo CS] campoValutato', e); } // #1449.1 — PRIMA di aiutoPagina.js e sidebar.js
+  try { require(path.join(CONTENT_DIR, 'correzioniValuta.js')); } catch (e) { console.error('[Filo CS] correzioniValuta', e); } // #1449.1 — PRIMA di sidebar.js
   try { require(path.join(CONTENT_DIR, 'aiutoPagina.js')); } catch (e) { console.error('[Filo CS] aiutoPagina', e); } // #1509.3 — quello che l'Aiuto fa sulla pagina, anche dallo strato: DOPO highlight.js
+  try { require(path.join(CONTENT_DIR, 'postoDelPannello.js')); } catch (e) { console.error('[Filo CS] postoDelPannello', e); } // PRIMA di sidebar.js
   try { require(path.join(CONTENT_DIR, 'sidebar.js')); } catch (e) { console.error('[Filo CS] sidebar', e); }
   try { require(path.join(CONTENT_DIR, 'coerenza.js')); } catch (e) { console.error('[Filo CS] coerenza', e); } // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
   try { require(path.join(CONTENT_DIR, 'correttoreRegole.js')); } catch (e) { console.error('[Filo CS] correttoreRegole', e); } // #1446 — PRIMA di spellcheck.js
@@ -1136,13 +1190,19 @@ function loadScripts() {
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieBanners.js')); } catch (e) { console.error('[Filo CS] cookieBanners', e); }
   if (PAGE_ONLY) try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego', e); } // #755 — PRIMA di cookies.js
+  if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieRiconosci.js')); } catch (e) { console.error('[Filo CS] cookieRiconosci', e); } // #2800 — PRIMA di cookies.js
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto', e); } // #760 — la proposta sopra il riquadro
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroDaNascondere.js')); } catch (e) { console.error('[Filo CS] riquadroDaNascondere', e); } // #576.2 — «Nascondi questo riquadro»
   try { require(path.join(CONTENT_DIR, 'adSkip.js')); } catch (e) { console.error('[Filo CS] adSkip', e); } // #737 — nei riquadri è già partito da solo
   try { require(path.join(SHARED_DIR, 'campoAccesso.js')); } catch (e) { console.error('[Filo CS] campoAccesso', e); } // #1124 — quali campi chiedono l'email
+  try { require(path.join(SHARED_DIR, 'campoCredenziali.js')); } catch (e) { console.error('[Filo CS] campoCredenziali', e); } // #1762 — quale dato salvato chiede un campo
+  try { require(path.join(CONTENT_DIR, 'campiDelModulo.js')); } catch (e) { console.error('[Filo CS] campiDelModulo', e); } // #1762
+  try { require(path.join(CONTENT_DIR, 'credenziali.js')); } catch (e) { console.error('[Filo CS] credenziali', e); } // #1762 — il modulo appena inviato, da proporre di salvare
+  try { require(path.join(CONTENT_DIR, 'campoCoperto.js')); } catch (e) { console.error('[Filo CS] campoCoperto', e); } // #1819 — PRIMA di propostaEmail.js
   try { require(path.join(CONTENT_DIR, 'propostaEmail.js')); } catch (e) { console.error('[Filo CS] propostaEmail', e); } // #1124 — anche nei riquadri: il campo può stare lì
   try { require(path.join(SHARED_DIR, 'testoDeiCampi.js')); } catch (e) { console.error('[Filo CS] testoDeiCampi shared', e); } // #2378 — firma e abbinamento dei campi
+  try { require(path.join(CONTENT_DIR, 'firmaDeiCampi.js')); } catch (e) { console.error('[Filo CS] firmaDeiCampi', e); } // #2378 — PRIMA di testoDeiCampi.js
   try { require(path.join(CONTENT_DIR, 'testoDeiCampi.js')); } catch (e) { console.error('[Filo CS] testoDeiCampi', e); } // #2378 — anche nei riquadri: il campo può stare lì
   suRichiesta(['SN_FEEDBACK', 'SN_FEEDBACK_CLIENT_ID_HASH', 'SN_FEEDBACK_ATTACH', 'SN_FB_DIAGNOSI', 'SN_FEEDBACK_UI'], () => {
     try { require(path.join(SHARED_DIR, 'feedback.js')); } catch (e) { console.error('[Filo CS] feedback shared', e); }
@@ -1153,7 +1213,11 @@ function loadScripts() {
   });
   suRichiesta(['SN_REDTEAM_ATTACK_UI'], () => { try { require(path.join(CONTENT_DIR, 'redteamAttack.js')); } catch (e) { console.error('[Filo CS] redteamAttack content', e); } });
   try { require(path.join(SHARED_DIR, 'tabColor.js')); } catch (e) { console.error('[Filo CS] tabColor', e); }
-  if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'pageColor.js')); } catch (e) { console.error('[Filo CS] pageColor', e); }
+  try { require(path.join(SHARED_DIR, 'aStileFatto.js')); } catch (e) { console.error('[Filo CS] aStileFatto', e); } // #3423.1 — PRIMA di pageColor
+  try { require(path.join(CONTENT_DIR, 'pageColor.js')); } catch (e) { console.error('[Filo CS] pageColor', e); } // anche nei riquadri: «Trascrivi» e l'anteprima chiedono il colore sotto l'elemento
+  try { require(path.join(CONTENT_DIR, 'riquadriDaTradurre.js')); } catch (e) { console.error('[Filo CS] riquadriDaTradurre', e); } // #1290.5 — PRIMA di translatePage
+  try { require(path.join(CONTENT_DIR, 'blocchiTradotti.js')); } catch (e) { console.error('[Filo CS] blocchiTradotti', e); }
+  try { require(path.join(CONTENT_DIR, 'toccoSullaPagina.js')); } catch (e) { console.error('[Filo CS] toccoSullaPagina', e); }
   try { require(path.join(CONTENT_DIR, 'translatePage.js')); } catch (e) { console.error('[Filo CS] translatePage', e); }
   suRichiesta(['SN_TTS_CHUNK'], () => { try { require(path.join(SHARED_DIR, 'ttsChunk.js')); } catch (e) { console.error('[Filo CS] ttsChunk', e); } });
   suRichiesta(['SN_MODEL_CAPS'], () => { try { require(path.join(SHARED_DIR, 'modelCaps.js')); } catch (e) { console.error('[Filo CS] modelCaps', e); } });
@@ -1170,10 +1234,14 @@ function loadScripts() {
   suRichiesta(['SN_TRASCRIVI_MEDIA_PAGINA'], () => { try { require(path.join(CONTENT_DIR, 'trascriviMediaPagina.js')); } catch (e) { console.error('[Filo CS] trascriviMediaPagina', e); } });
   try { require(path.join(CONTENT_DIR, 'tts.js')); } catch (e) { console.error('[Filo CS] tts', e); }
   try { require(path.join(CONTENT_DIR, 'editBox.js')); } catch (e) { console.error('[Filo CS] editBox', e); }
-  try { require(path.join(SHARED_DIR, 'trascrizioneRighe.js')); } catch (e) { console.error('[Filo CS] trascrizioneRighe', e); }
-  try { require(path.join(CONTENT_DIR, 'trascrizione.js')); } catch (e) { console.error('[Filo CS] trascrizione', e); }
+  suRichiesta(['SN_TRASCRIZIONE_RIGHE', 'SN_TRASCRIZIONE'], () => {
+    try { require(path.join(SHARED_DIR, 'trascrizioneRighe.js')); } catch (e) { console.error('[Filo CS] trascrizioneRighe', e); }
+    try { require(path.join(CONTENT_DIR, 'trascrizione.js')); } catch (e) { console.error('[Filo CS] trascrizione', e); }
+  });
+  try { require(path.join(CONTENT_DIR, 'incolla.js')); } catch (e) { console.error('[Filo CS] incolla', e); } // #2557 — PRIMA di actions.js, che lo prepara
   try { require(path.join(CONTENT_DIR, 'actions.js')); } catch (e) { console.error('[Filo CS] actions', e); }
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo CS] menuIcons', e); }
+  try { require(path.join(CONTENT_DIR, 'combinazioni.js')); } catch (e) { console.error('[Filo CS] combinazioni', e); }
   try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo CS] rigaARiposo', e); }
   try { require(path.join(CONTENT_DIR, 'content.js')); } catch (e) { console.error('[Filo CS] content', e); }
 }
@@ -1204,6 +1272,7 @@ function startCookiesInFrame() {
     try { require(path.join(CONTENT_DIR, 'cookieRules.js')); } catch (e) { console.error('[Filo CS] cookieRules (riquadro)', e); }
     try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie (riquadro)', e); }
     try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego (riquadro)', e); } // #755 — PRIMA di cookies.js
+    try { require(path.join(CONTENT_DIR, 'cookieRiconosci.js')); } catch (e) { console.error('[Filo CS] cookieRiconosci (riquadro)', e); } // #2800 — PRIMA di cookies.js
     try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies (riquadro)', e); }
     try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto (riquadro)', e); } // #760
     try { require(path.join(CONTENT_DIR, 'adSkip.js')); } catch (e) { console.error('[Filo CS] adSkip (riquadro)', e); }
@@ -1239,6 +1308,12 @@ function waitForContentScripts(fn, entroMs = 3000) {
   tick();
 }
 
+// Una pagina costruita al buio (#1986) si accende spesso già caricata.
+function aPaginaCaricata(fn) {
+  if (document.readyState === 'complete') fn();
+  else window.addEventListener('load', fn, { once: true });
+}
+
 // Il modulo di pagamento o di accesso di un altro sito, in un riquadro, rende delicata la pagina che lo contiene (#1004):
 // il content script della pagina non lo vede. Si guarda a pagina caricata e quando si entra in un campo, e si dice una volta.
 function vediCampiDelicati() {
@@ -1252,21 +1327,25 @@ function vediCampiDelicati() {
     filoMessage({ type: 'campi_delicati', hasPassword: !!h.shownPassword, hasPayment: !!h.shownPayment }).catch(() => {});
   };
   try {
-    window.addEventListener('load', guarda, { once: true });
+    aPaginaCaricata(guarda);
     window.addEventListener('focusin', (e) => { if (e.target && e.target.tagName === 'INPUT') guarda(); }, { capture: true, passive: true });
   } catch (_) {}
 }
 
 // #2378 — un riquadro monta Filo solo quando lo si usa: col testo dei campi conservato per lui lo monta subito, o il
-// testo tornerebbe solo dopo un clic lì dentro. Chiede solo un riquadro che ha dei campi.
+// testo tornerebbe solo dopo un clic lì dentro. Chiede solo un riquadro che ha dei campi, una volta; l'editor dei commenti
+// di solito lo costruisce uno script dopo il caricamento, e per un po' lo si aspetta.
 function testoDaRimettere() {
+  let chiesto = false;
+  const guarda = () => {
+    if (chiesto || contentScriptsStarted || !document.querySelector('textarea, input, [contenteditable]:not([contenteditable="false"])')) return;
+    chiesto = true;
+    require(path.join(SHARED_DIR, 'messages.js'));
+    filoMessage({ type: globalThis.SN_MSG.MSG.TESTO_CAMPI, fase: 'ce' })
+      .then((r) => { if (r && r.ce) ensureContentScripts(); }, () => {});
+  };
   try {
-    window.addEventListener('load', () => {
-      if (contentScriptsStarted || !document.querySelector('textarea, input')) return;
-      require(path.join(SHARED_DIR, 'messages.js'));
-      filoMessage({ type: globalThis.SN_MSG.MSG.TESTO_CAMPI, fase: 'ce' })
-        .then((r) => { if (r && r.ce) ensureContentScripts(); }, () => {});
-    }, { once: true });
+    aPaginaCaricata(() => { for (const ms of [0, 1000, 3000, 8000]) setTimeout(guarda, ms); });
   } catch (_) {}
 }
 
@@ -1294,26 +1373,34 @@ function startColoreSito() {
   } catch (_) { parti(); }
 }
 
+try { require('./gestoDiAvvio.js')(); } catch (e) { console.error('[Filo CS] gestoDiAvvio', e); } // #1819 — PRIMA di chi monta i content script
+try { require(path.join(CONTENT_DIR, 'nascitaDeiCampi.js')); } catch (e) { console.error('[Filo CS] nascitaDeiCampi', e); } // #3377 — PRIMA di chi monta i content script: in un riquadro li monta lo stesso clic che apre la casella
+
 if (!IS_SUBFRAME) {
   contentScriptsStarted = true;
-  startSafebrowse();
-  startColoreSito();
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start, { once: true });
-  } else {
-    start();
-  }
+  alBuio.dopo(() => {
+    startSafebrowse();
+    startColoreSito();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start, { once: true });
+    } else {
+      start();
+    }
+  });
 } else {
-  startCookiesInFrame();
-  vediCampiDelicati();
-  testoDaRimettere();
+  alBuio.dopo(() => {
+    startCookiesInFrame();
+    vediCampiDelicati();
+    testoDaRimettere();
+  });
+  try { require('./puntatore-nel-riquadro.js')({ invia: (m) => { filoMessage(m).catch(() => {}); }, sveglio: () => contentScriptsStarted }); } catch (e) { console.error('[Filo CS] puntatore nel riquadro', e); }
   // Un clic, un tasto premuto o il fuoco su un campo dentro il riquadro dicono
   // "sto usando questa cosa": da lì in poi il riquadro deve rispondere come il
   // resto della pagina. Il tasto destro ha il suo cammino (il bridge qui sopra),
   // che monta e rigioca il clic.
   for (const ev of ['pointerdown', 'keydown', 'focusin']) {
     try {
-      window.addEventListener(ev, ensureContentScripts, { capture: true, passive: true, once: true });
+      window.addEventListener(ev, () => ensureContentScripts(), { capture: true, passive: true, once: true });
     } catch (_) {}
   }
   // #1124 — un campo email in un riquadro qui dentro chiede dove sta: il gesto è stato là, ma la misura tocca a noi.

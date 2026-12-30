@@ -68,6 +68,12 @@
 
   function hasProvider(name) { return Boolean(providerOf(name)); }
 
+  // I modelli che hanno rifiutato il ragionamento spento (#3445), per la nota delle pagine dei modelli.
+  function modelliCheRagionanoSempre(name = 'openrouter') {
+    const P = providerOf(name);
+    try { return P && typeof P.modelliCheRagionanoSempre === 'function' ? P.modelliCheRagionanoSempre() : []; } catch (_) { return []; }
+  }
+
   function supports(name, method) {
     const P = providerOf(name);
     return Boolean(P && typeof P[method] === 'function');
@@ -88,6 +94,12 @@
     const P = providerOf(provider);
     if (!P || typeof P.hostVerdict !== 'function') return { ok: true };
     return P.hostVerdict({ apiKey, model, providerRouting, filoPays });
+  }
+
+  // L'elenco degli host senza aspettarlo, null se non è ancora letto (#1371). Non spende.
+  function hostGiaLetti({ provider = 'openrouter', ...chiede } = {}) {
+    const P = providerOf(provider);
+    return P && typeof P.hostGiaLetti === 'function' ? P.hostGiaLetti(chiede) : null;
   }
 
   function limitError() {
@@ -147,6 +159,8 @@
       contatore = () => null,
       // La durata della cache della parte fissa della chat, dalle impostazioni ('5m' o '1h'); null = quella di serie.
       durataCache = () => null,
+      // «Più veloce» con l'ordine misurato qui (#1371): (tentativo, action) → il tentativo da mandare.
+      ordinaHost = (a) => a,
     } = deps;
 
     // I contatori giornalieri (#969): ogni chiamata è un uso della sua funzione, con l'attesa fino alla prima cosa
@@ -220,7 +234,7 @@
       return err;
     }
     const DAL_ROUTER = new Set(['complete', 'streamComplete', 'embed']);
-    // La ritenzione zero (#831) e la regola dei crediti (#830) hanno la frase condivisa su ogni strada; le altre frasi
+    // La ritenzione zero (#831) e la regola su cosa paga Filo (#830) hanno la frase condivisa su ogni strada; le altre frasi
     // di voce e dettatura restano loro.
     const condivisa = (err) => Boolean(err && /^(zdr|crediti$)/.test(String(err.reason || '')));
     const conLaFrase = (err, s, action, method) => (DAL_ROUTER.has(method) || condivisa(err) ? conLaFunzione(err, s, action) : err);
@@ -263,11 +277,10 @@
       if (await costs.isOverLimit(settings && settings.monthlyLimitEur)) throw limitError();
     }
 
-    // `servedBy` a parte: solo testo e streaming lo mettono dentro usage, e la riga del registro d'uso senza resta «non detto» (#542).
-    async function recordCost(settings, action, provider, model, usage, servedBy) {
+    async function recordCost(settings, action, provider, model, usage) {
       try {
         const eur = await costs.record({
-          action, provider, model, usage: usage || {}, servedBy: servedBy || (usage && usage.servedBy) || '',
+          action, provider, model, usage: usage || {},
           pricing: (settings.pricing && settings.pricing[model]) || null,
           usdToEur: settings.usdToEur,
         });
@@ -283,7 +296,7 @@
       const chain = conSpazioPerIlSeguito(attempts || buildChain(s, modelFor(s, action), action), messages);
       await ensureUnderLimit(s);
       contaServizio('catena', action, chain);
-      return { s, chain };
+      return { s, chain: chain.map((a) => ordinaHost(a, action)) };
     }
 
     // Un «Continua» riparte con un tetto più largo (#1302): copie, perché la catena che arriva da fuori torna a ogni giro.
@@ -299,7 +312,7 @@
       const provider = res.provider || (chain[0] && chain[0].provider);
       const model = res.model || (chain[0] && chain[0].model);
       const { servedBy, violation } = noteServed(s, action, { ...res, model });
-      const costEur = await recordCost(s, action, provider, model, res.usage, servedBy);
+      const costEur = await recordCost(s, action, provider, model, res.usage);
       // Una risposta tornata senza conto (interrotta dopo aver scritto, #1302) si è pagata: il costo lo dice il router dopo.
       if (res.generationId && !carriesCost(res.usage)) {
         const keySource = (res.usage && res.usage.keySource) || '';
@@ -320,13 +333,13 @@
       } catch (e) { m.fine(false); maiPartita(opts.action, e); throw e; }
     }
 
-    async function completeMisurato({ action, settings, attempts, messages, tools, toolChoice, signal, onFallback, modalities } = {}, m) {
+    async function completeMisurato({ action, settings, attempts, messages, tools, toolChoice, signal, onFallback, modalities, proporzioni, risoluzione } = {}, m) {
       const { s, chain } = await chainFor({ action, settings, attempts, messages });
       let r;
       try {
         const daMandare = await senzaSegreti(messages, action);
         r = await providers().completeWithFallback({
-          attempts: chain, messages: daMandare, cache: pianoCache(action, daMandare, s), tools, toolChoice, signal, onFallback, onTentativoFallito: m.errore, modalities,
+          attempts: chain, messages: daMandare, cache: pianoCache(action, daMandare, s), tools, toolChoice, signal, onFallback, onTentativoFallito: m.errore, modalities, proporzioni, risoluzione,
         });
       } catch (e) {
         throw conLaFunzione(e, s, action);
@@ -402,7 +415,7 @@
         try { r = await P.lookupServedBy({ apiKey, generationId }); } catch (_) { r = null; }
         if (r && !costDone && Number.isFinite(r.costUsd) && r.costUsd > 0) {
           costDone = true;
-          const eur = await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' }, r.servedBy);
+          const eur = await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' });
           m.tardiva(model, r.costUsd);
           if (typeof onCosto === 'function' && eur > 0) { try { onCosto(eur); } catch (_) {} }
         }
@@ -444,7 +457,8 @@
         apiKey: a.apiKey,
         model: a.model,
         ...(a.reasoning !== undefined ? { reasoning: a.reasoning } : {}),
-        providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a),
+        ...(a.quality ? { quality: a.quality } : {}),
+        providerRouting: ordinaHost({ ...a, providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a) }, action).providerRouting,
       };
       // Il testo passa dal router, che per complete e streamComplete ha già il suo smistamento per nome.
       const router = providers();
@@ -462,7 +476,7 @@
       const costNow = carriesCost(usage) || (!later && Boolean(usage));
       const keySourceUsata = r.keySource || (usage && usage.keySource) || '';
       // Chi ha pagato decide se il costo conta per il limite di spesa (#591.4): la voce lo dice fuori da `usage`.
-      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, { ...usage, keySource: keySourceUsata }, servedBy) : 0;
+      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, { ...usage, keySource: keySourceUsata }) : 0;
       m.chiamata(chiamataDi(r, r.model || a.model, { spesa: costNow ? spesaDi(s, a.model, usage) : null }));
       contaServizio('servita', action, { modello: r.model || a.model, provider: a.provider, keySource: keySourceUsata, ignota: !servedBy && !later });
       if (later) {
@@ -481,11 +495,11 @@
       return { ...r, servedBy, violation, costEur };
     }
 
-    // Crediti finiti: lo stesso avviso delle chat, una volta, e nessun altro tentativo con la stessa chiave.
-    function fineCrediti(err) {
+    // Tetto della chiave raggiunto: lo stesso avviso delle chat, una volta, e nessun altro tentativo con la stessa chiave.
+    function tettoRaggiunto(err) {
       const W = global.SN_WALLET;
-      if (!W || typeof W.isOutOfCredits !== 'function' || !W.isOutOfCredits(err)) return false;
-      try { global.SN_WALLET_MAIN?.outOfCreditsNotice(err); } catch (_) {}
+      if (!W || typeof W.isTettoRaggiunto !== 'function' || !W.isTettoRaggiunto(err)) return false;
+      try { global.SN_WALLET_MAIN?.tettoRaggiunto(err); } catch (_) {}
       return true;
     }
 
@@ -563,10 +577,10 @@
         let costEur = 0;
         if (risposte) {
           seen = noteServed(s, action, { servedBy, model: a.model, keySource: somma.keySource });
-          costEur = await recordCost(s, action, a.provider, a.model, somma, seen.servedBy);
+          costEur = await recordCost(s, action, a.provider, a.model, somma);
         }
         if (esito.fermo) conLaFrase(esito.fermo, s, action, 'decisions');
-        if (esito.fermo && fineCrediti(esito.fermo) && !risposte) throw esito.fermo;
+        if (esito.fermo && tettoRaggiunto(esito.fermo) && !risposte) throw esito.fermo;
         if (esito.fermo && !risposte && !esito.interrotto) {
           ultimo = esito.fermo;
           continue;
@@ -583,5 +597,5 @@
     return { complete, stream, text, call, decideAll, ensureUnderLimit, supports, hasProvider, keyInfo, hostVerdict };
   }
 
-  global.SN_MODEL_GATE = { create, filtro, hasProvider, supports, keyInfo, hostVerdict, limitError, tipoErrore, PAID, CAMPI_TESTO };
+  global.SN_MODEL_GATE = { create, filtro, hasProvider, supports, keyInfo, hostVerdict, hostGiaLetti, limitError, tipoErrore, modelliCheRagionanoSempre, PAID, CAMPI_TESTO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

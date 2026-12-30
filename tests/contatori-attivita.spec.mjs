@@ -419,10 +419,14 @@ test('il riordino e le righe tolte e rimesse dal quaderno si contano senza il te
   await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => m.PREFERENZE)), { timeout: 10_000 }).toBe('È vegetariano');
 
   const page = await openTab('filo://quaderno/quaderno.html');
-  await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
+  await app.evaluate(() => globalThis.__filoHandlers.riordinaMemoria({ forza: true }));
   await expect.poll(() => misura(app, 'compattazioni'), { timeout: 10_000 }).toEqual({ 'applicata|r0': 1 });
+  // La pagina si ridisegna un attimo dopo lo spostamento: prima, il tasto è quello della riga di prima.
+  await expect(page.locator('.qd-gruppo h2', { hasText: 'Cibo' })).toHaveCount(1, { timeout: 5_000 });
   const nota = page.locator('.qd-riga').filter({ has: page.locator('.qd-testo', { hasText: /^È vegetariano$/ }) });
-  await expect(nota).toHaveCount(1, { timeout: 8_000 });
+  // Il conto del riordino sale prima che la pagina si ridisegni: si aspetta la riga nel suo argomento, o il clic cade su
+  // quella che sta per sparire. La × premuta prima la prova quaderno-delle-memorie.spec.mjs (#3202).
+  await expect(page.locator('.qd-gruppo[data-gruppo="m:Cibo"]').locator(nota)).toHaveCount(1, { timeout: 8_000 });
   await nota.hover();
   await nota.locator('.qd-tasto[title="Togli dalla memoria"]').click();
   await expect(page.locator('#esito')).toContainText('Tolta');

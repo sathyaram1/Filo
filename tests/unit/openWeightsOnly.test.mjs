@@ -159,15 +159,37 @@ test('la catena di tentativi passa solo dal router, con modelli a pesi aperti', 
   assert.ok(!attempts.some((a) => /claude/.test(a.model)), 'Anthropic esce dalla catena');
 });
 
-test('i modelli stretti ammessi dalla politica sono proprietari: l\'interruttore li spegne', () => {
-  for (const id of ['typesafe/jev-1.13', '~typesafe/jev-latest', 'typesafe/jev-1.13-20260917']) {
-    assert.equal(C.isOpenWeightsModelId(id), false, `${id} ha i pesi chiusi`);
+test('i modelli stretti ammessi dalla politica si comprano dal produttore: l\'interruttore li spegne', () => {
+  for (const id of ['typesafe/jev-1.13', '~typesafe/jev-latest', 'typesafe/jev-1.13-20260917',
+    'perplexity/pplx-decider-v1.2', '~perplexity/pplx-decider-latest', 'Perplexity/PPLX-Decider-v1.2:free']) {
+    assert.equal(C.isOpenWeightsModelId(id), false, `${id} si compra da chi lo fa`);
     assert.equal(C.openWeightsBlockKind(true, { provider: 'openrouter', model: id }), 'model');
     assert.equal(C.openWeightsBlockKind(false, { provider: 'openrouter', model: id }), '', 'a interruttore spento è ammesso');
   }
   const base = C.DEFAULT_EXCLUDED_PROVIDERS;
-  assert.equal(C.isProviderExcluded('TypeSafe', base), false, 'a interruttore spento il produttore è ammesso');
-  assert.equal(C.isProviderExcluded('TypeSafe', C.effectiveExcludedProviders(base, true)), true);
+  for (const produttore of ['TypeSafe', 'Perplexity']) {
+    assert.equal(C.isProviderExcluded(produttore, base), false, `${produttore}: a interruttore spento il produttore è ammesso`);
+    assert.equal(C.isProviderExcluded(produttore, C.effectiveExcludedProviders(base, true)), true, produttore);
+    // Anche con la chiave propria aperta a tutti i produttori (#3273).
+    assert.equal(C.isProviderExcluded(produttore, C.ownKeyExcludedProviders({ ownKeyAllProviders: true, apiKeys: { openrouter: 'k' } }, true)), true, `${produttore}, chiave propria`);
+  }
+});
+
+// #3273: la config dichiarava aperti i pesi del classificatore, che pubblici lo sono, e l'interruttore ci credeva.
+test('né la dichiarazione della configurazione né il catalogo fanno passare per aperto un modello stretto', () => {
+  const registro = { decisore: { provider: 'openrouter', model: 'perplexity/pplx-decider-v1.2', weights: 'open' } };
+  try {
+    C.registraCatalogoPesi([{ id: 'perplexity/pplx-decider-v1.2', hugging_face_id: 'perplexity-ai/pplx-decider-v1.2' }]);
+    assert.equal(C.isOpenWeightsEntry(registro.decisore), false);
+    assert.equal(C.isOpenWeightsModelId(registro.decisore.model), false);
+    assert.equal(C.openWeightsBlockKind(true, registro.decisore), 'model');
+    for (const refs of [['decisore'], ['perplexity/pplx-decider-v1.2']]) {
+      const r = C.applyOpenWeightsPolicy(refs, { ...REG, ...registro }, A.FILO_CHAT_CORSIA);
+      assert.deepEqual(r.refs, [], `catena da ${refs}`);
+    }
+    const effetto = C.openWeightsImpact({ [A.FILO_CHAT_CORSIA]: 'decisore' }, { ...REG, ...registro });
+    assert.deepEqual(effetto.unavailable.map((u) => u.action), [A.FILO_CHAT_CORSIA], 'il pannello la elenca fra ciò che si ferma');
+  } finally { C.registraCatalogoPesi([]); }
 });
 
 test('a interruttore acceso Anthropic entra fra i fornitori esclusi', () => {
@@ -206,23 +228,25 @@ test('l\'effetto dell\'interruttore è dichiarabile PRIMA di accenderlo', () => 
 test('i produttori ammessi dal documento sono gli stessi che l\'interruttore spegne', () => {
   const { readFileSync } = require('node:fs');
   const documento = readFileSync(join(ROOT, 'transparency', 'models.md'), 'utf8');
-  const riga = documento.split('\n').find((r) => /\*\*Ammessi oggi:\*\*/.test(r));
-  assert.ok(riga, 'il documento deve elencare i modelli stretti ammessi dopo «Ammessi oggi:»');
+  const inizio = documento.indexOf('**Ammessi oggi:**');
+  const fine = documento.indexOf('La regola non è', inizio);
+  assert.ok(inizio >= 0 && fine > inizio, 'il documento deve elencare i modelli stretti fra «Ammessi oggi:» e «La regola non è»');
 
-  // Forma attesa: «Nome (Produttore), da <mese> <anno>». Il «, da » dopo la
-  // parentesi è ciò che distingue un produttore da un inciso qualunque: senza,
-  // un «(o prima se escono equivalenti)» diventerebbe un produttore inesistente
-  // e il rosso manderebbe fuori strada chi lo legge.
-  const nelDocumento = [...riga.matchAll(/\(([^)]+)\)\s*,\s*da\s/g)].map((m) => m[1].trim());
-  assert.ok(nelDocumento.length,
-    'nessun produttore nella forma «Nome (Produttore), da <mese> <anno>»: se oggi non ne è '
-    + 'ammesso nessuno toglilo anche dall\'interruttore, altrimenti scrivilo in quella forma');
+  // Una voce per paragrafo, che comincia con «Nome (Produttore), da <mese> <anno>» o «Produttore (modello), da …».
+  const voci = documento.slice(inizio, fine).replace('**Ammessi oggi:**', '').split(/\n\s*\n/)
+    .map((p) => p.trim().match(/^([^(.]+?)\s*\(([^)]+)\)\s*,\s*da\s/)).filter(Boolean).map((m) => [m[1], m[2]]);
+  assert.ok(voci.length >= 2, `lette solo ${voci.length} voci: la forma del documento è cambiata`);
 
   const norma = (x) => C.normalizeProviderName(x);
   const spenti = C.effectiveExcludedProviders([], true).map(norma);
-  for (const produttore of nelDocumento) {
-    assert.ok(spenti.includes(norma(produttore)),
-      `il documento ammette un modello stretto di «${produttore}», ma l'interruttore non lo spegne`);
+  // Comprato fuori da Filo, per il video di presentazione: dentro l'app non c'è niente da spegnere.
+  const FUORI_DA_FILO = ['ElevenLabs'];
+  const nelDocumento = [];
+  for (const [fuori, dentro] of voci) {
+    if (FUORI_DA_FILO.includes(fuori)) continue;
+    const produttore = [fuori, dentro].find((x) => spenti.includes(norma(x)));
+    assert.ok(produttore, `il documento ammette «${fuori} (${dentro})», ma l'interruttore non ne spegne il produttore`);
+    nelDocumento.push(produttore);
   }
 
   // E al contrario: l'interruttore non spegne produttori che il documento non

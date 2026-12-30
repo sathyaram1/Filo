@@ -2,7 +2,7 @@
 // peggiorato cosa oltre il rumore. Legge le righe [registro-banco] dei registri di banco.yml con `gh api`.
 // Uso: node scripts/banco-storico.mjs [--giorni N] [--json]. Logica: scripts/lib/banco.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { leggiRegistro, storico, testoStorico } from './lib/banco.mjs';

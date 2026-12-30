@@ -12,6 +12,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { TRE_PX } from './helpers/bordi.mjs';
 import { domanda } from './helpers/gestioneMainFinto.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
@@ -91,8 +92,8 @@ async function controllaCoppia(page, fidata, nonFidata, dove) {
   const b = await bordi(nonFidata);
   expect(a.destro, `${dove}: bordo della fidata`).toBe(muschio);
   expect(b.destro, `${dove}: bordo della non fidata`).toBe(prugna);
-  expect(a.larghezza, dove).toBe('3px');
-  expect(b.larghezza, dove).toBe('3px');
+  expect(a.larghezza, dove).toMatch(TRE_PX);
+  expect(b.larghezza, dove).toMatch(TRE_PX);
   const sa = await scudo(fidata);
   const sb = await scudo(nonFidata);
   expect(sa.w, `${dove}: lo scudo si vede`).toBeGreaterThan(6);
@@ -167,7 +168,7 @@ test('l’hover dello scudo dice che è la fiducia del feedback, e che il regist
   const si = riga(page, COPPIE.queue[0]).locator('.mg-fiducia-segno');
   await expect(si).toHaveAttribute('title', /fiducia del feedback/);
   await expect(si).toHaveAttribute('title', /registro del ramo, che questa pagina non legge, e se il registro è rotto ferma la fusione lo stesso/);
-  await expect(riga(page, COPPIE.queue[1]).locator('.mg-fiducia-segno')).toHaveAttribute('title', /^Non fidata\. È la fiducia del feedback\./);
+  await expect(riga(page, COPPIE.queue[1]).locator('.mg-fiducia-segno')).toHaveAttribute('title', /^Non fidata\. Viene da un utente\. È la fiducia del feedback\./);
   // Lo scudo risponde al puntatore.
   await si.hover();
   await expect.poll(() => si.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none');

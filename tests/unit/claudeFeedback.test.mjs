@@ -381,7 +381,7 @@ test('#2217 --server, anche accanto a --non-locale, apre col segno lavoro server
 
 test('#2217 --server non fidato non promette le routine: va nei Ricevuti a chiedere la fiducia; fidato sì', async () => {
   const casi = [
-    [{ biglietto: 'assente' }, false], [{ biglietto: 'sporco' }, false], [{ biglietto: 'pulito' }, true],
+    [{ biglietto: 'assente' }, true], [{ biglietto: 'sporco' }, false], [{ biglietto: 'pulito' }, true],
   ];
   for (const [r, promette] of casi) {
     const riga = SCRIPT.rigaAperto({ server: true, r: { seq: 912, ...r } });
@@ -483,7 +483,7 @@ test('#914 la priorità scelta parte col documento, e senza scelta non se ne inv
       assert.equal(visti.opts[0].priority, 0, 'lo 0 è una priorità da scrivere');
       assert.equal('priority' in visti.opts[1], false);
       assert.match(out.join('\n'), /Priorità 0 impostata/);
-      assert.match(out.join('\n'), /la decide il giudice di priorità/);
+      assert.match(out.join('\n'), /1 «da giudicare».*giro di lettura/);
     });
   } finally {
     SCRIPT.credenziale.ottieni = CRED_FINTA;

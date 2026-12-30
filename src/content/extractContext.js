@@ -3,53 +3,8 @@
 (function (global) {
   'use strict';
 
-  function isTextNodeVisible(textNode) {
-    let el = textNode.parentElement;
-    while (el) {
-      const tag = el.tagName;
-      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return false;
-      if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return false;
-      const cs = window.getComputedStyle(el);
-      if (cs.display === 'none') return false;
-      if (cs.visibility === 'hidden' || cs.visibility === 'collapse') return false;
-      // Pattern sr-only: elemento clippato di 1×1px con overflow hidden
-      const r = el.getBoundingClientRect();
-      if (r.width <= 1 && r.height <= 1 && (cs.overflow === 'hidden' || cs.clip !== 'auto')) return false;
-      el = el.parentElement;
-    }
-    return true;
-  }
-
-  // Testo VISIBILE della selezione: i text node dentro elementi nascosti via CSS o aria-hidden non
-  // contano.
-  function getRenderedSelectionText(sel) {
-    sel = sel || window.getSelection();
-    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return '';
-    const range = sel.getRangeAt(0);
-    const cac = range.commonAncestorContainer;
-    const root = cac.nodeType === Node.ELEMENT_NODE ? cac : cac.parentElement;
-    if (!root) return '';
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let out = '';
-    let node;
-    while ((node = walker.nextNode())) {
-      const nr = document.createRange();
-      nr.selectNode(node);
-      if (range.compareBoundaryPoints(Range.END_TO_START, nr) >= 0) continue;
-      if (range.compareBoundaryPoints(Range.START_TO_END, nr) <= 0) continue;
-      if (!isTextNodeVisible(node)) continue;
-      let t = node.nodeValue;
-      if (node === range.startContainer && node === range.endContainer) {
-        t = t.slice(range.startOffset, range.endOffset);
-      } else if (node === range.startContainer) {
-        t = t.slice(range.startOffset);
-      } else if (node === range.endContainer) {
-        t = t.slice(0, range.endOffset);
-      }
-      out += t;
-    }
-    return out;
-  }
+  // Il testo visibile della selezione, a capo compresi, sta in testoDellaSelezione.js: caricato PRIMA di questo.
+  const getRenderedSelectionText = (sel) => global.SN_TESTO_SELEZIONE.testoReso(sel);
 
   // Il solo isCollapsed non basta: dentro uno shadow root Chromium lo riporta true anche
   // con del testo selezionato, quindi si guardano anche la range vera e il testo.
@@ -174,10 +129,8 @@
   // «Traduci la pagina» vuol dire TUTTA la pagina: qualsiasi elemento con testo VISIBILE,
   // comunque il sito l'abbia scritto. Unità = elemento con un text node figlio DIRETTO.
 
-  // Sottoalberi mai traducibili: l'elenco sta in constants.js, perché lo legge anche la sonda dei componenti chiusi.
-  const TRANSLATE_SKIP_TAGS = new Set(global.SN_CONST.TAG_SENZA_PROSA);
-
-  const HAS_LETTER = /\p{L}/u;
+  // Cosa è testo da tradurre e dove ci si ferma lo dice constants.js, perché lo legge anche la sonda dei componenti chiusi.
+  const { testoDaTradurre, testoProprio, letturaTraduzione, etichetteDaTradurre } = global.SN_CONST;
 
   // Valori di overflow che TAGLIANO quel che esce dal riquadro: con uno di
   // questi, misura zero vuol dire che dentro non si vede niente.
@@ -194,37 +147,18 @@
   // La riga di confine è netta: si traduce ciò che l'utente LEGGE, mai ciò che
   // il sito RIMANDA INDIETRO. Perciò niente `value` (viene inviato col modulo),
   // niente `href`/`src`/`name`/`id`, niente voci di `datalist` (finiscono
-  // dentro al campo come testo digitato). Gli elenchi stanno in constants.js: li legge anche la sonda dei componenti chiusi.
-  const TRANSLATABLE_ATTRS_ANY = global.SN_CONST.ETICHETTE_TRADOTTE.ovunque;
-  const TRANSLATABLE_ATTRS_BY_TAG = global.SN_CONST.ETICHETTE_TRADOTTE.perTag;
-  const inputValueIsLabel = global.SN_CONST.valoreEtichetta;
-
-  // Valore di partenza di un attributo traducibile. Per l'etichetta di una
-  // <option> che non ce l'ha, il testo che si legge è il suo contenuto.
-  function attrSourceValue(el, attr, tag) {
-    const v = el.getAttribute(attr);
-    if (v !== null) return v;
-    if (attr === 'label' && tag === 'OPTION') return el.textContent || '';
-    return null;
-  }
+  // dentro al campo come testo digitato). Gli elenchi stanno in constants.js.
 
   // `canMirror`: l'elemento è uno di quelli in cui SCENDIAMO, quindi il suo testo verrà
   // tradotto — l'etichetta gemella si copia da lì invece di pagarla due volte.
   function attrTargetsOf(el, canMirror) {
-    if (!el.getAttribute) return null;
-    const tag = (el.tagName || '').toUpperCase();
-    const extra = TRANSLATABLE_ATTRS_BY_TAG[tag];
-    let names = extra ? TRANSLATABLE_ATTRS_ANY.concat(extra) : TRANSLATABLE_ATTRS_ANY;
-    if (tag === 'INPUT' && inputValueIsLabel(el)) names = names.concat('value');
+    const etichette = etichetteDaTradurre(el);
+    if (!etichette) return null;
     const done = (el.dataset && el.dataset.snTranslatedAttrs) || '';
     let out = null;
     let visible;
-    for (const attr of names) {
+    for (const { attr, text } of etichette) {
       if (done && done.split(',').indexOf(attr) >= 0) continue;
-      const raw = attrSourceValue(el, attr, tag);
-      if (raw === null) continue;
-      const text = raw.replace(/\s+/g, ' ').trim();
-      if (!global.SN_CONST.testoDaTradurre(text)) continue;
       // `textContent` si paga solo quando un'etichetta c'è davvero: sulla
       // stragrande maggioranza degli elementi non si arriva fin qui.
       if (canMirror && visible === undefined) visible = visibleTextOf(el);
@@ -240,10 +174,6 @@
     try { return String(el.textContent || '').replace(/\s+/g, ' ').trim(); } catch (_) { return ''; }
   }
 
-  // Solo il namespace HTML è «testo di pagina»: in SVG e MathML rimpiazzare i testi
-  // interni romperebbe l'illustrazione o la formula.
-  const HTML_NS = 'http://www.w3.org/1999/xhtml';
-
   // La UI che Filo inietta si riconosce dal MARCHIO (SN_FILO_UI.mark), mai dal nome: una
   // classe «sn-» la usa anche il sito, e lì restava un riquadro non tradotto (#407).
   function isFiloOwnUi(el) {
@@ -254,22 +184,15 @@
   // 'tag': niente prosa dentro, ma le etichette esposte si traducono lo stesso. 'hard': non
   // si tocca niente. 'hidden': nascosto adesso, non per sempre — si segna e basta.
   function skipSubtreeForTranslation(el) {
-    // Confronto INSENSIBILE al maiuscolo: dentro SVG o MathML inline tagName è minuscolo, e
-    // un confronto secco non farebbe mai presa.
-    if (TRANSLATE_SKIP_TAGS.has((el.tagName || '').toUpperCase())) return 'tag';
-    // Tutto ciò che sta fuori dal namespace HTML si ferma qui, anche un tag radice non
-    // previsto nella lista sopra.
-    if (el.namespaceURI && el.namespaceURI !== HTML_NS) return 'tag';
-    const hard = hardSkipForTranslation(el);
-    if (hard === 'hidden' || hard === 'visibility') return hard;
-    return hard ? 'hard' : false;
+    const lettura = letturaTraduzione(el);
+    if (lettura !== 'tutto') return lettura === 'etichette' ? 'tag' : 'hard';
+    if (isFiloOwnUi(el)) return 'hard';
+    const nascosto = isVisibilityHidden(el);
+    return nascosto ? (nascosto === 'visibility' ? 'visibility' : 'hidden') : false;
   }
 
   function hardSkipForTranslation(el) {
-    if (global.SN_CONST.nonDaTradurre(el)) return true;
-    if (isFiloOwnUi(el)) return true;
-    const nascosto = isVisibilityHidden(el);
-    return nascosto ? (nascosto === 'visibility' ? 'visibility' : 'hidden') : false;
+    return letturaTraduzione(el) === 'niente' || isFiloOwnUi(el) || !!isVisibilityHidden(el);
   }
 
   // Nascosto in questo momento: una fisarmonica chiusa, la scheda che non è in
@@ -467,22 +390,52 @@
         if (!el || !el.isConnected) continue;
         if (el.dataset && el.dataset.snTranslated) continue;
         if (own ? isOwnTextHidden(el) : isVisibilityHidden(el)) continue;
-        const txt = own ? ownTextOf(el) : (el.textContent || '');
-        if (!HAS_LETTER.test(txt)) continue;
-        return true;
+        if (testoDaTradurre(own ? testoProprio(el) : el.textContent)) return true;
       } catch (_) {}
     }
     return false;
   }
 
-  // Testo "proprio" dell'elemento: solo i text node figli DIRETTI (quelli più in
-  // profondità appartengono alle loro unità).
-  function ownTextOf(el) {
-    let out = '';
-    for (const c of el.childNodes) {
-      if (c.nodeType === Node.TEXT_NODE) out += c.nodeValue;
+  // Un nodo entrato adesso nella pagina, per chi la sorveglia dopo la traduzione: `testo` se porta qualcosa che la
+  // traduzione prenderebbe, `nascosti` le sezioni ancora chiuse che lo contengono (solo con RIMANDA, nella forma di
+  // hasRevealedText); null se niente. Un pezzo già tradotto non conta, quello nuovo dentro di lui sì (#1290.6).
+  function testoEntrato(node, nascoste) {
+    const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    if (!el || !el.isConnected) return null;
+    // La domanda che costa poco per prima: quasi ogni nodo che un sito aggiunge non ha testo.
+    if (node.nodeType === Node.ELEMENT_NODE ? !(testoDaTradurre(el.textContent) || haOmbra(el))
+      : (node.nodeType !== Node.TEXT_NODE || !testoDaTradurre(node.nodeValue))) return null;
+    const rimanda = nascoste === NASCOSTE.RIMANDA;
+    const body = el.ownerDocument.body;
+    let cima = null;
+    for (let su = el; su !== body; su = parentOrHost(su)) {
+      if (!su || letturaTraduzione(su) !== 'tutto' || isFiloOwnUi(su)) return null;
+      if (rimanda && su !== el && isVisibilityHidden(su)) cima = su;
     }
-    return out.replace(/\s+/g, ' ').trim();
+    const nascosti = cima ? [cima] : [];
+    const pila = [el];
+    while (pila.length && !cima) {
+      const e = pila.pop();
+      if (e !== el && (letturaTraduzione(e) !== 'tutto' || isFiloOwnUi(e))) continue;
+      if (rimanda && e !== body && isVisibilityHidden(e)) {
+        if (testoDaTradurre(e.textContent)) nascosti.push(e);
+        continue;
+      }
+      if (!(e.dataset && e.dataset.snTranslated) && testoDaTradurre(testoProprio(e))) {
+        if (!rimanda || !isOwnTextHidden(e)) return { testo: true, nascosti };
+        nascosti.push({ el: e, own: true });
+      }
+      if (node.nodeType === Node.TEXT_NODE) break;
+      if (e.shadowRoot) pila.push(...e.shadowRoot.children);
+      pila.push(...e.children);
+    }
+    return nascosti.length ? { testo: false, nascosti } : null;
+  }
+
+  function haOmbra(el) {
+    if (el.shadowRoot) return true;
+    for (const e of el.querySelectorAll('*')) if (e.shadowRoot) return true;
+    return false;
   }
 
   // Un «componente chiuso» (#439) non si traduce, ma accorgersene tiene onesto l'avviso
@@ -813,7 +766,7 @@
 
   // `fuoriConto`: un riquadro che chi lo ospita non vede non conta i suoi componenti chiusi, come lui non conta (#1290).
   // `sezione`: la cima della sezione nascosta che il giro sta traducendo in sottofondo e che contiene `el`, o null.
-  // 'sezione': conta solo se la sezione ha anche testo che il giro traduce, e lo decide chi cammina.
+  // 'sezione': conta solo se la sezione ha anche testo che il giro traduce e un comando che la apre, e lo decide chi cammina.
   function isClosedComponent(el, fuoriConto, sezione) {
     if (fuoriConto) return false;
     const tag = (el.tagName || '').toLowerCase();
@@ -830,8 +783,8 @@
       const dentro = ombraChiusa(el);
       if (dentro === 'vuoto') return false;
       // Testo chiuso in una sezione che il giro traduce: aprendola, il resto sarebbe in italiano e lui no, comunque il
-      // sito l'abbia chiusa (#1290.2). Una sezione senza altro testo è lo spazio pubblicitario nascosto di #503, che
-      // non conta; la fisarmonica del browser sì, perché la pagina la dichiara da aprire.
+      // sito l'abbia chiusa (#1290.2). Senza altro testo, o senza niente con cui aprirla, è lo spazio pubblicitario spento
+      // con la sua scritta o il banner già chiuso, che non contano (#503, #1290.5); la fisarmonica del browser si apre da sé.
       if (dentro === 'testo' && sezione) {
         const attorno = parentOrHost(sezione);
         if (!attorno || isInvisibleToUser(attorno) || !isReachableByUser(attorno, attorno.getBoundingClientRect())) return false;
@@ -971,7 +924,7 @@
       else if (skip === 'visibility') {
         const p = el.parentElement;
         if (!(p && sottoInvisibile.has(p)) && hidden.length < MAX_HIDDEN
-            && HAS_LETTER.test(el.textContent || '')) hidden.push(el);
+            && testoDaTradurre(el.textContent)) hidden.push(el);
         sottoInvisibile.add(el);
         pushKids(el, stack, shadowRoots);
         continue;
@@ -997,7 +950,7 @@
         // Ripiegato o chiuso: si segna e si va avanti. Tradurlo adesso vorrebbe dire pagarlo per
         // una sezione che l'utente magari non aprirà mai.
         else if (skip === 'hidden' && hidden.length < MAX_HIDDEN
-                 && HAS_LETTER.test(el.textContent || '')) hidden.push(el);
+                 && testoDaTradurre(el.textContent)) hidden.push(el);
         continue;
       }
       takeAttrs(el, false, nascosto);
@@ -1005,8 +958,8 @@
       // annidati lasciati da una traduzione interrotta resterebbero irraggiungibili.
       if (!(el.dataset && el.dataset.snTranslated)) {
         // Serve almeno una lettera: numeri, bullet e simboli non si traducono.
-        const txt = ownTextOf(el);
-        if (global.SN_CONST.testoDaTradurre(txt)) {
+        const txt = testoProprio(el);
+        if (testoDaTradurre(txt)) {
           // L'elemento si vede, il suo testo no: la fisarmonica chiusa con la risposta scritta senza riquadro
           // attorno. Si rimanda come ogni altra sezione ripiegata, segnandola perché il menu se ne accorga (#505).
           const proprioNascosto = isOwnTextHidden(el);
@@ -1023,7 +976,9 @@
       else if (chiuso && !el.shadowRoot) unreachable++;
       pushKids(el, stack, shadowRoots, nascosto ? dentroNascosto : null, sezione);
     }
-    for (const s of chiusiInSezione) if (sezioniConTesto.has(s)) unreachable++;
+    for (const s of chiusiInSezione) {
+      if (sezioniConTesto.has(s) && global.SN_COMANDO_SEZIONE.siApre(s, (el) => !isInvisibleToUser(el))) unreachable++;
+    }
     let posto = maxBlocks;
     const prendi = (da, a) => {
       for (const x of da) {
@@ -1158,6 +1113,19 @@
   const Segreti = global.SN_CAMPI_SEGRETI.crea(window, (t) => !!global.SN_GUARDIANO_STATICO?.cartaValida?.(t),
     { ricorda: true, etichette: global.SN_CAMPI_SEGRETI.etichette?.() || '' });
   const { campoSegreto, etichettaCollegata, etichettaVicina } = Segreti;
+  // Il main chiede a un riquadro cosa coprire nello screenshot del feedback (#2116.3): solo da qui si sa quale campo era
+  // una password prima che il sito la mostrasse, e nei riquadri coi loro script vietati è l'unica misura.
+  const MSG = global.SN_MSG?.MSG;
+  if (MSG && window !== window.top) {
+    try {
+      global.chrome.runtime.onMessage.addListener((msg) => {
+        if (msg?.type !== MSG.RIQUADRO_SEGRETI) return;
+        const { misuraConRipetuti, rettangoliRipetuti } = global.SN_CAMPI_SEGRETI;
+        const { campi, ripetuti } = misuraConRipetuti(window, Segreti, rettangoliRipetuti);
+        global.chrome.runtime.sendMessage({ type: MSG.RIQUADRO_SEGRETI_QUI, id: msg.id, campi, ripetuti }).catch(() => {});
+      });
+    } catch (_) {}
+  }
   const CAMPO_CON_VALORE = /^(INPUT|TEXTAREA|SELECT)$/;
 
   // Come chiamare un elemento descrivendolo al modello o nel registro delle azioni. Il valore di un campo
@@ -1308,6 +1276,8 @@
     NASCOSTE,
     findTranslatedElements,
     hasRevealedText,
+    testoEntrato,
+    MAX_HIDDEN,
     inlineFrameBody,
     isHiddenFromUser,
     clippedExtent,

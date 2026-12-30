@@ -79,23 +79,6 @@
 .sn-wallet-invite-uses { list-style: none; margin: 0; padding: 0 0 0 4px; display: flex; flex-direction: column; gap: 2px; }
 .sn-wallet-invite-uses li { display: flex; align-items: baseline; gap: 10px; font-size: 12px; color: var(--sn-muted); }
 .sn-wallet-invite-who { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-/* Senza Google collegato (#1120) i codici non ci sono: al loro posto, tratteggiato come un posto da riempire, l'accesso. */
-.sn-wallet-invites-locked { margin-top: 10px; }
-.sn-wallet-link-google {
-  font: inherit;
-  font-size: 14px;
-  padding: 8px 14px;
-  border: 1px dashed var(--sn-border);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--sn-fg);
-  cursor: pointer;
-  transition: background-color calc(.15s * var(--sn-motion, 1)) ease, border-color calc(.15s * var(--sn-motion, 1)) ease, transform calc(.15s * var(--sn-motion, 1)) ease;
-}
-.sn-wallet-link-google:hover:not(:disabled) { background: var(--sn-hover, rgba(0,0,0,.05)); border-color: var(--sn-accent); color: var(--sn-accent); }
-.sn-wallet-link-google:active:not(:disabled) { transform: scale(.97); }
-.sn-wallet-link-google:disabled { opacity: .6; cursor: progress; }
-.sn-wallet-link-google + .sn-wallet-link-google { margin-left: 8px; }
 
 /* I numeri che il server calcola (#652): si guardano, non si toccano. Valore
    grande, nome sotto, nessun bordo che li faccia sembrare campi. */
@@ -126,13 +109,6 @@
 .sn-wallet-numero.is-apribile:active { transform: scale(.98); }
 .sn-wallet-numero.is-attivo { background: rgba(var(--sn-accent-rgb), 0.18); }
 .sn-wallet-numero.is-attivo .sn-wallet-numero-valore { color: var(--sn-accent); }
-/* Il conto che non regge: la prima cosa della pagina, nel colore degli errori che l'utente può cambiare. */
-.sn-wallet-allarme {
-  margin: 4px 0 14px; padding: 10px 14px; border-radius: 8px; border-left: 3px solid var(--sn-error);
-  background: color-mix(in srgb, var(--sn-error) 9%, transparent); color: var(--sn-error); font-weight: 600;
-}
-.sn-page button.sn-btn.sn-wallet-allarme-ricarica { display: block; margin-top: 8px; font-weight: 600; }
-.sn-wallet-conto-nota { margin: 6px 0 0; }
 .sn-wallet-filtro { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 0; }
 .sn-wallet-table tr.is-fuori { display: none; }
 
@@ -205,7 +181,6 @@
 .sn-wallet-table th { color: var(--sn-muted); font-weight: 600; }
 .sn-wallet-table tr:hover td { background: var(--sn-hover, rgba(0,0,0,.04)); }
 .sn-wallet-table .sn-wallet-pseudonym { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; cursor: pointer; }
-.sn-wallet-table .is-flagged { color: var(--sn-danger, #c45a3b); font-weight: 600; }
 .sn-wallet-table tr.is-used td { opacity: .55; }
 #reissueBtn, #walletRetryBtn { margin-top: 8px; }
 
@@ -218,10 +193,6 @@
 .sn-wallet-user { cursor: pointer; }
 .sn-wallet-user.is-open td { background: var(--sn-hover, rgba(0,0,0,.04)); }
 .sn-wallet-user-detail td { white-space: normal; padding: 8px 10px 12px; }
-.sn-wallet-usage-detail { display: flex; gap: 32px; flex-wrap: wrap; font-size: 13px; }
-.sn-wallet-usage-detail h4 { margin: 0 0 4px; font-size: 13px; color: var(--sn-muted); font-weight: 600; }
-.sn-wallet-usage-detail ul { list-style: none; margin: 0; padding: 0; }
-.sn-wallet-usage-detail li { display: flex; justify-content: space-between; gap: 16px; padding: 1px 0; }
 
 /* La scheda di una persona: blocchi affiancati finché c'è spazio, in colonna quando la finestra si stringe. */
 .sn-wallet-scheda { display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: flex-start; }
@@ -229,13 +200,6 @@
 .sn-wallet-scheda-blocco h4 { margin: 0 0 4px; font-size: 13px; color: var(--sn-muted); font-weight: 600; }
 .sn-wallet-scheda-elenco { list-style: none; margin: 0; padding: 0; font-size: 13px; }
 .sn-wallet-scheda-elenco li { display: flex; justify-content: space-between; gap: 16px; padding: 1px 0; }
-.sn-wallet-router li > span:first-child { overflow-wrap: anywhere; }
-.sn-wallet-router li > span:last-child { white-space: nowrap; }
-.sn-wallet-router .is-flagged { color: var(--sn-danger, #c45a3b); font-weight: 600; }
-.sn-wallet-router-visto { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-.sn-wallet-scheda-attesa { margin: 6px 0 0; font-size: 13px; }
-.sn-wallet-chiamate { font-size: 12px; }
-.sn-wallet-chiamate th, .sn-wallet-chiamate td { padding: 3px 8px; }
 .sn-wallet-scheda .sn-wallet-invites { gap: 10px; }
 .sn-wallet-scheda .sn-wallet-invite-link { font-size: 12px; }
 .sn-wallet-scheda .sn-wallet-code { font-size: 13px; }

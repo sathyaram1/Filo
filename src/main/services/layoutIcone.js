@@ -76,6 +76,83 @@ async function posa(drop, { incognito = false, via = 'trascina', origine = '' } 
   return layout;
 }
 
+// ── L'ordine dall'uso (#2556) ────────────────────────────────────────────────────────────────────────────────────────
+// I conti stanno solo qui, in un magazzino loro: niente li manda da nessuna parte. L'incognito non conta.
+const CHIAVE_USI = 'sn_icon_usi';
+const O = () => globalThis.SN_ORDINE_ICONE;
+const leggiUsi = async () => O().statoDi((await storage.get(CHIAVE_USI))[CHIAVE_USI]);
+const ordineAcceso = (settings) => globalThis.SN_CONST.opzioniMenuIcone(settings && settings.menuIcone).ordineUso;
+
+// Un ordine che cambia da sé non l'ha scelto nessuno: non è un cambio del filo (ESCLUSIONI.migrazione).
+async function riscriviOrdine(cambia) {
+  const prima = await leggiEMigra();
+  const dopo = cambia(prima);
+  if (D().TUTTE.every((z) => String(prima[z]) === String(dopo[z]))) return null;
+  await Registro.con({ via: 'migrazione' }, () => storage.set({ [CHIAVE]: dopo }));
+  return dopo;
+}
+
+// Un'azione scelta nel tasto destro. Il ricalcolo parte dal primo uso di un giorno nuovo, mai due volte nello stesso.
+async function usata(contesto, id, { incognito = false, adesso = new Date() } = {}) {
+  const chiave = O().chiaveUso(String(contesto || ''), String(id || ''));
+  if (!chiave || incognito) return false;
+  const layout = await inFila(false, async () => {
+    if (!ordineAcceso(await globalThis.SN_STORAGE.getSettings())) return null;
+    const usi = O().conUso(await leggiUsi(), chiave);
+    const giorno = O().giornoDi(adesso);
+    const nuovo = O().daRicalcolare(usi, giorno) ? await riscriviOrdine((l) => O().riordina(l, usi)) : null;
+    await storage.set({ [CHIAVE_USI]: { ...usi, giorno } });
+    return nuovo;
+  });
+  if (layout) annuncia(layout, { ordine: true });
+  return true;
+}
+
+// Spento, le icone non bloccate tornano all'ordine fisso; riacceso, ritrovano quello dei conti senza aspettare domani.
+async function seguiImpostazioni(settings) {
+  const acceso = ordineAcceso(settings);
+  const layout = await inFila(false, () => storage.runNormale(async () => {
+    const salvati = (await storage.get(CHIAVE_USI))[CHIAVE_USI];
+    const spento = !!(salvati && salvati.spento);
+    if (acceso === !spento) return null;
+    const usi = await leggiUsi();
+    await storage.set({ [CHIAVE_USI]: { ...usi, ...(acceso ? {} : { spento: true }) } });
+    return riscriviOrdine((l) => (acceso ? O().riordina(l, usi) : O().diPartenza(l)));
+  }));
+  if (layout) annuncia(layout, { ordine: true });
+}
+
+// Torna i conti di prima, che `rimetti` riprende: azzerare si annulla.
+async function azzeraUsi(rimetti = null) {
+  const { prima, layout } = await inFila(false, () => storage.runNormale(async () => {
+    const salvati = (await storage.get(CHIAVE_USI))[CHIAVE_USI] || {};
+    const nuovi = rimetti ? O().statoDi(rimetti) : { conti: {}, giorno: O().giornoDi() };
+    await storage.set({ [CHIAVE_USI]: { ...nuovi, ...(salvati.spento ? { spento: true } : {}) } });
+    return { prima: O().statoDi(salvati), layout: await riscriviOrdine((l) => (salvati.spento ? l : rimetti ? O().riordina(l, nuovi) : O().diPartenza(l))) };
+  }));
+  if (layout) annuncia(layout, { ordine: true });
+  if (rimetti) contiDiPrima = null;
+  else if (Object.keys(prima.conti).length) contiDiPrima = prima;
+  return prima;
+}
+
+// A chiederlo a Filo i conti di prima non viaggiano: li tiene il main, finché resta aperto.
+let contiDiPrima = null;
+async function rimettiUsi() {
+  if (!contiDiPrima) return false;
+  await azzeraUsi(contiDiPrima);
+  return true;
+}
+
+// Dal menu di un'icona: ferma dov'è, o di nuovo dell'uso. Con l'ordine spento, sbloccarla la rimanda al suo posto.
+async function blocca(id, si, { incognito = false } = {}) {
+  const acceso = ordineAcceso(await globalThis.SN_STORAGE.getSettings());
+  return riscrivi((prima) => {
+    const dopo = D().conBlocco(prima, id, si);
+    return dopo && !si && !acceso ? O().diPartenza(dopo) : dopo;
+  }, { incognito });
+}
+
 // Le azioni di un contesto della fila non sono nel catalogo dei contatori: si conta solo il trascinamento. `ferma`:
 // l'ordine non è cambiato, chi l'ha presa ci ha ripensato (#1471.2): un trascinamento annullato, nessuno spostamento.
 function contaPosa({ id, target }, da, { incognito, via, origine, ferma = false }) {
@@ -100,19 +177,19 @@ function contaDisposizione(layout, incognito) {
 }
 
 // Alle schede e alle barre delle finestre dello stesso tipo: un menu o una barra con la disposizione vecchia, al primo
-// trascinamento, la riscriverebbe.
-function annuncia(layout, { incognito = false } = {}) {
+// trascinamento, la riscriverebbe. `ordine`: cambiata dall'uso, un menu aperto la tiene per la prossima volta.
+function annuncia(layout, { incognito = false, ordine = false } = {}) {
   contaDisposizione(layout, incognito);
   const tipo = globalThis.SN_MSG?.MSG?.ICON_LAYOUT_CHANGED || 'icon_layout_changed';
   for (const win of BrowserWindow.getAllWindows()) {
     const tabs = win && !win.isDestroyed() && win._filoTabs;
     if (!tabs || !!win._filoIncognito !== !!incognito) continue;
     for (const { wc, inVista } of vistePerAnnunci(tabs)) {
-      try { spingiAllaScheda(wc, { type: tipo, layout }, { inVista }); } catch (_) {}
+      try { spingiAllaScheda(wc, { type: tipo, layout, ...(ordine ? { ordine: true } : {}) }, { inVista }); } catch (_) {}
     }
     try { tabs.barra?.disposizione(layout); } catch (_) {}
   }
 }
 
-module.exports = { leggi, posa, riscrivi, annuncia, CHIAVE };
+module.exports = { leggi, posa, riscrivi, annuncia, usata, seguiImpostazioni, azzeraUsi, rimettiUsi, blocca, CHIAVE, CHIAVE_USI };
 globalThis.SN_LAYOUT_ICONE = module.exports;

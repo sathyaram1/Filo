@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 require('../../src/shared/constants.js');
 require('../../src/shared/chatErrors.js');
+require('../../src/shared/contatoriGiornalieri.js');
 require('../../src/main/services/providers/openrouter.js');
 const CE = globalThis.SN_CHAT_ERRORS;
 const OR = globalThis.SN_PROVIDER_OPENROUTER;
@@ -64,6 +65,141 @@ test('la frase dice cosa il modello non legge e dove sceglierne un altro, con il
   // Dalla risposta dell'IPC (codice e messaggio grezzo) la frase è la stessa.
   const ipc = CE.sentence(CE.fromResponse({ error: 'OpenRouter 404: {"error":{"message":"No endpoints found that support image input","code":404}}', code: 'INGRESSO_NON_LETTO', status: 404, provider: 'openrouter' }));
   assert.equal(ipc, foto);
+});
+
+// #1682.1: il rifiuto del tipo si distingue da quello di un file preciso, che un altro modello rifiuterebbe uguale.
+const DI_UN_FILE = [
+  ['Cannot process image: decoding failed', 'immagini'],
+  ['Unsupported content type: image/bmp', 'immagini'],
+  ['Images are only supported in JPEG, PNG, GIF and WEBP formats', 'immagini'],
+  ['Cannot read image file', 'immagini'],
+  ['This model does not support images larger than 2048x2048', 'immagini'],
+  ['Cannot read file: the PDF is encrypted', 'pdf'],
+  ['This model cannot process image: decoding failed', 'immagini'],
+  ['This model does not support this image format', 'immagini'],
+  ['The model does not support images in BMP format', 'immagini'],
+  ['This model does not support images: image/bmp', 'immagini'],
+  ['Animated images are not supported', 'immagini'],
+  ['HEIC images are not supported by this model', 'immagini'],
+  ['The image format is not supported by this model', 'immagini'],
+  ['Images are not supported if larger than 5 MB', 'immagini'],
+  ['Encrypted PDFs are not supported', 'pdf'],
+  ['Password-protected documents are not supported', 'pdf'],
+  ['Unsupported input image format', 'immagini'],
+  ['Unsupported content type: audio/ogg, cannot decode audio', 'audio'],
+  ['Unable to process input image. Please retry', 'immagini'],
+  ['Could not process image', 'immagini'],
+  ['image exceeds 5 MB maximum: 6 MB > 5 MB', 'immagini'],
+  ['The audio file could not be decoded', 'audio'],
+  ['Invalid image data', 'immagini'],
+  // #1682.2: la GIF Filo la manda com'è, e ogni formato che non è di tutti i modelli vale come lei.
+  ['Unsupported content type: image/gif', 'immagini'],
+  ['Unsupported content type: image/svg+xml', 'immagini'],
+  ['Unsupported media type: image/avif', 'immagini'],
+  ['Unsupported content type: image/x-icon', 'immagini'],
+  ['Unsupported content type: audio/ogg', 'audio'],
+  ['Unsupported content type: video/quicktime', 'video'],
+  ['Invalid content type: image/gif', 'immagini'],
+  ['The following MIME type is not supported: image/gif', 'immagini'],
+  ['image/gif is not supported by this model', 'immagini'],
+  ['This model does not support image/gif', 'immagini'],
+  ['Unsupported image type: gif', 'immagini'],
+  ['Unsupported image type', 'immagini'],
+  ['Unsupported file type: gif', 'immagini'],
+  ['Invalid file type: image/gif', 'immagini'],
+  ['Animated GIF is not supported', 'immagini'],
+  ['The image data you provided does not represent a valid image.', 'immagini'],
+  ['Unsupported file type: docx. Supported types: pdf, png', 'pdf'],
+  ['GIF images are not supported', 'immagini'],
+  ['Invalid image_url', 'immagini'],
+  ["Invalid 'messages[0].content[1].image_url.url'", 'immagini'],
+  ['The image is not valid', 'immagini'],
+  ['Invalid value: image too large', 'immagini'],
+];
+const DEL_TIPO = [
+  ['Image input is not supported for deepseek/deepseek-v4-flash', 'immagini'],
+  ['Images are not supported.', 'immagini'],
+  ['This model does not support image inputs, please remove them', 'immagini'],
+  ['The provider does not support image or audio input', 'immagini'],
+  ['Unsupported content type: image_url', 'immagini'],
+  ["Unsupported content type 'image'", 'immagini'],
+  ['Unsupported content type: application/pdf', 'pdf'],
+  ['Unsupported content type: image/png', 'immagini'],
+  ['Cannot process images', 'immagini'],
+  ['Model does not support images: acme-1', 'immagini'],
+  ['Video files are not supported by this endpoint', 'video'],
+  // #1682.2: il tipo rifiutato come valore di un campo. Rifare la foto non serve: il modello accetta solo testo.
+  ["Invalid value: 'image_url'. Supported values are: 'text'", 'immagini'],
+  ['Invalid value: "image_url". Supported values are: "text"', 'immagini'],
+  ["Invalid value for 'messages[0].content[1].type': 'image_url'", 'immagini'],
+  ["Unsupported value: 'input_image'", 'immagini'],
+  ['Invalid message content type: image_url', 'immagini'],
+  ['Invalid content type: image_url', 'immagini'],
+  ['Invalid user message content type: image_url', 'immagini'],
+  ['Invalid content: only text is supported, got image_url', 'immagini'],
+  ["Invalid content type 'image'", 'immagini'],
+  ['Invalid content part type: input_audio', 'audio'],
+  ["Invalid value: 'file'. Supported values are: 'text', 'image_url'", 'pdf'],
+  ['Invalid content type: image/png', 'immagini'],
+  ['Failed to deserialize the JSON body into the target type: messages[0]: unknown variant `image_url`, expected `text` at line 1 column 200', 'immagini'],
+  ["Input tag 'image_url' found using 'type' does not match any of the expected tags: 'text'", 'immagini'],
+  ["Invalid content: expected 'text', got 'image_url'", 'immagini'],
+  ["'image_url' is not a valid content type", 'immagini'],
+  ["Content type 'image_url' is not supported", 'immagini'],
+  ['image/png is not supported', 'immagini'],
+  ['This model does not support image/jpeg', 'immagini'],
+  ['This model does not support image/video input', 'immagini'],
+];
+// Il corpo come arriva dal router: nudo, o col messaggio del produttore in una stringa JSON dentro il JSON.
+const corpi = (m) => [
+  JSON.stringify({ error: { code: 400, message: m } }),
+  JSON.stringify({ error: { message: 'Provider returned error', code: 400, metadata: { raw: JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: m } }), provider_name: 'Google' } } }),
+];
+const errore = (corpo, status = 400) => OR.httpError(new Response(corpo, { status }));
+const allaPagina = (err) => CE.fromResponse({ ok: false, error: err.message, code: err.code || 'UNKNOWN', ...CE.dettagliDelTetto(err) });
+
+test('un file preciso rifiutato non è «il modello non legge questo tipo»: la frase parla del file e non manda a cambiare modello', async () => {
+  for (const [msg, tipo] of DI_UN_FILE) {
+    assert.equal(CE.ingressoRifiutato(msg), '', msg);
+    for (const corpo of corpi(msg)) {
+      const err = await errore(corpo);
+      assert.equal(err.code, 'FILE_NON_LETTO', msg);
+      assert.equal(err.ingresso, tipo, msg);
+      err.modelloScelto = true;
+      for (const e of [err, allaPagina(err)]) {
+        assert.match(CE.sentence(e), /^Il servizio AI non è riuscito a leggere .*rimandal[ao]/, msg);
+        assert.doesNotMatch(CE.sentence(e), /modell|Opzioni/i, msg);
+        assert.equal(CE.rimedioPagina(e), null, msg);
+      }
+    }
+    // Un errore ricomposto senza codice dice la stessa cosa.
+    const nudo = Object.assign(new Error(`OpenRouter 400: ${msg}`), { status: 400, provider: 'openrouter' });
+    assert.match(CE.sentence(nudo), /^Il servizio AI non è riuscito a leggere/, msg);
+  }
+});
+
+test('il rifiuto del tipo intero resta «il modello non legge», in ogni sua forma', async () => {
+  for (const [msg, tipo] of DEL_TIPO) {
+    for (const corpo of corpi(msg)) {
+      const err = await errore(corpo);
+      assert.equal(err.code, 'INGRESSO_NON_LETTO', msg);
+      assert.equal(err.ingresso, tipo, msg);
+      assert.match(CE.sentence(allaPagina(err)), /^Il modello scelto non (legge|ascolta|guarda)/, msg);
+    }
+  }
+});
+
+test('un rifiuto che non parla di un file non prende la sua frase', async () => {
+  for (const msg of [
+    'At most 1 image(s) may be provided in one request.', 'Input should be a valid list', 'Request payload too large',
+    'Your credit balance is too low to process this document. Please purchase credits.',
+    'Invalid schema for function leggi: file must be a string', 'Unsupported parameter: file format',
+    'Invalid request: remove the image and try again', 'Unsupported media type: application/json',
+  ]) for (const corpo of corpi(msg)) assert.ok(!['FILE_NON_LETTO', 'INGRESSO_NON_LETTO'].includes((await errore(corpo)).code), msg);
+});
+
+test('nei contatori un file rifiutato resta fra le richieste rifiutate, col suo status', () => {
+  assert.equal(globalThis.SN_CONTATORI.tipoErroreVisto({ code: 'FILE_NON_LETTO', status: 400, provider: 'openrouter' }), 'richiesta_rifiutata:400');
 });
 
 function withFetch(impl, fn) {

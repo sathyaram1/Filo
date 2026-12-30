@@ -15,6 +15,7 @@ import {
 import {
   IMPOSTAZIONI_NPM_VICINE, OPZIONI_DI, accessoDaStatus, aggiungiInCoda, argomentiClaude, envFiglio, frontmatter, leggiArgomenti, leggiUscitaClaude, modelloDelRuolo, opzioniDa, opzioniTenuteDaNpm, richiestaDaLettura, trovaClaude,
 } from '../../scripts/orchestratore-locale.mjs';
+import { chiaveRilievo } from '../../scripts/lib/domande-locali.mjs';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { pidMorto } from '../helpers/processi.mjs';
@@ -108,11 +109,7 @@ function banco({ pratiche = [nuovaPratica({ num: 7, slug: 'sette', richiesta: 'f
 const indice = (righe, re) => righe.findIndex((r) => re.test(r));
 
 test('giro intero: lavoratore, due verifiche, app su main, poi server, deploy, rilievi aperti come feedback, worktree tolti', async () => {
-  let filo = null;
-  const b = banco({
-    verdetti: ['fixed', 'pass'], derived: [{ level: null, sede: 'e', text: 'altro lavoro Z' }],
-    risposte: [[/server-fondi-pratica/, (riga, o) => { filo = o.env && o.env.FILO_PUBLIC_REPO; }]],
-  });
+  const b = banco({ verdetti: ['fixed', 'pass'], derived: [{ level: null, sede: 'e', text: 'altro lavoro Z' }] });
   const fine = await b.motore.avvia();
   const p = fine.pratiche[7];
   assert.equal(p.fase, 'fuso', JSON.stringify(p.fermo));
@@ -120,8 +117,6 @@ test('giro intero: lavoratore, due verifiche, app su main, poi server, deploy, r
   assert.deepEqual(p.fusa, { app: true, server: true, deploy: true });
   assert.deepEqual(p.derivatiAperti.map((d) => d.num), [1001]);
   assert.equal(p.costo, 1.5);
-  // Le prove di server:fondi leggono il ramo del lavoro, con la parte dell'app, come la suite di GitHub (#1222).
-  assert.equal(filo, '/r/.claude/worktrees/sette');
   const r = b.righe();
   // Prima l'app, poi il server, come dal cancello: la pubblicazione incorpora main di Filo con la parte dell'app (#1222).
   const ordine = [/claude lavoratore/, /verify-local\.mjs start fai X --richiesta-owner --feedback 7/, /claude verificatore/, /verify-local\.mjs start$/, /claude verificatore/, /claude-feedback\.mjs altro lavoro Z - --non-locale$/, /finish-local\.mjs --feedback 7/, /server-fondi-pratica\.mjs claude\/sette --feedback 7$/, /server:pubblica/, /scollega/, /worktree remove/];
@@ -453,11 +448,11 @@ test('app ferma al finish: il server non va su main', async () => {
   assert.equal(indice(b.righe(), /server-fondi/), -1);
 });
 
-test('ramo del server che non contiene main di filo-security: ci si ferma prima che l’app vada su main', async () => {
-  const b = banco({ risposte: [[/merge-base --is-ancestor refs\/remotes\/origin\/main refs\/heads\/claude\/sette/, { code: 1, out: '' }]] });
+test('ramo del server in conflitto con main di filo-security: ci si ferma prima che l’app vada su main', async () => {
+  const b = banco({ risposte: [[/merge-tree --write-tree refs\/remotes\/origin\/main refs\/heads\/claude\/sette/, { code: 1, out: '' }]] });
   const p = (await b.motore.avvia()).pratiche[7];
   assert.equal(p.fase, 'fermo');
-  assert.match(p.fermo.motivo, /non contiene main di filo-security.*l’app non è andata su main.*riprendi 7/);
+  assert.match(p.fermo.motivo, /va in conflitto con main di filo-security.*l’app non è andata su main.*riprendi 7/);
   assert.equal(indice(b.righe(), /finish-local/), -1);
   assert.equal(indice(b.righe(), /server-fondi/), -1);
 });
@@ -484,9 +479,9 @@ test('regole toccate: avviso per la pubblicazione a Filo chiuso, il lavoro si ch
 // Il confronto con l'elenco del bake sta nelle prove del server (fonti-bake-elenco-del-pc-1937), che girano a ogni sua spinta.
 test('il PC conosce tutte le fonti che il server incorpora: con una sola mancante pubblicherebbe GitHub col main di Filo di prima', () => {
   const attese = ['src/shared/feedbackTransitions.js', 'src/shared/verifierRound.js', 'src/shared/domande.js', 'filo_filosofia.txt',
-    'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js', 'src/shared/feedbackAttese.js',
+    'filo_design.txt', 'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js', 'src/shared/feedbackAttese.js',
     'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js', 'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js',
-    'src/shared/fusionePropria.js', 'src/shared/regolePubblicate.js'];
+    'src/shared/fusionePropria.js', 'src/shared/regolePubblicate.js', 'src/shared/spesaGiudici.js'];
   assert.deepEqual([...INCORPORATI_DAL_SERVER].sort(), [...attese].sort());
   // Il confronto col diff è per percorso esatto: un nome sbagliato non farebbe mai ripubblicare, anche senza il server accanto.
   assert.deepEqual(INCORPORATI_DAL_SERVER.filter((f) => !existsSync(join(ROOT, f))), [], 'fonti incorporate che nel repo non esistono');
@@ -598,6 +593,21 @@ test('chiavi registrate con la scala a quattro (#2339): «2e:», «1v:», «0i:�
     { level: 0, sede: 'i', text: 'raro vecchio' },
   ];
   assert.deepEqual(derivatiDaAprire(p, der), []);
+});
+
+test('lo stesso rilievo ripetuto con la domanda, o con un seguito diverso, è un altro: ha il suo feedback e la sua domanda (#1202.4)', () => {
+  const inizio = 'Il menu dei colori si apre lento quando la pagina è lunga e ha molte immagini dentro: ';
+  const prima = { level: 1, sede: 'i', decision: true, text: `${inizio}un indice?` };
+  const conDomanda = { ...prima, domanda: { titolo: 'Un indice per il menu?', opzioni: [] } };
+  const altro = { level: 1, sede: 'i', decision: true, text: `${inizio}toglierlo?`, domanda: { titolo: 'Togliere il menu?', opzioni: [] } };
+  // Registrato prima di #1202.4, coi primi 80 caratteri: senza domanda non si riapre, con la domanda sì.
+  const vecchia = { num: 7, slug: 'sette', derivatiAperti: [{ chiavi: [`1i:${prima.text.slice(0, 80)}`] }] };
+  assert.deepEqual(derivatiDaAprire(vecchia, [prima]), []);
+  assert.deepEqual(derivatiDaAprire(vecchia, [prima, altro]).map((d) => d.domanda), [chiaveRilievo(altro)]);
+  assert.deepEqual(derivatiDaAprire(vecchia, [conDomanda]).map((d) => d.domanda), [chiaveRilievo(conDomanda)]);
+  // Ripetuto identico in due giri: una volta sola.
+  const p = { num: 7, slug: 'sette', derivatiAperti: [] };
+  assert.equal(derivatiDaAprire(p, [altro, altro]).length, 1);
 });
 
 test('giro intero con un rimasto messo da parte a ogni giro: ogni rilievo in un feedback solo', async () => {
@@ -990,6 +1000,36 @@ test('esterni e messi da parte diventano feedback appena la critica li registra,
   p = (await b.motore.avvia()).pratiche[7];
   assert.equal(p.fase, 'fuso', JSON.stringify(p.fermo));
   assert.equal(b.righe().filter((r) => /claude-feedback/.test(r)).length, 1);
+});
+
+test('un 2 corretto con la consigliata: nessun feedback, e la domanda parte solo a lavoro fuso; se non parte il worktree resta (#1202.4)', async () => {
+  const corretto = { level: 2, sede: 'i', decision: true, inCorrezione: true, text: 'A o B?', domanda: { titolo: 'A o B?', opzioni: [] } };
+  const DOMANDE = /verify-local\.mjs domande$/;
+  const b = banco({ derived: [corretto] });
+  const vera = b.dep.esegui;
+  b.dep.esegui = async (cmd, args, o) => {
+    if (DOMANDE.test(args.join(' '))) b.per[o.cwd].entry.domandeAperte = [{ chiave: chiaveRilievo(corretto), id: 'D-9' }];
+    return vera(cmd, args, o);
+  };
+  assert.equal((await b.motore.avvia()).pratiche[7].fase, 'fuso');
+  const r = b.righe();
+  assert.equal(r.filter((x) => /claude-feedback/.test(x)).length, 0);
+  assert.equal(r.filter((x) => DOMANDE.test(x)).length, 1);
+  assert.ok(indice(r, DOMANDE) > indice(r, /server-fondi-pratica/), 'dopo la fusione, server compreso');
+  assert.ok(indice(r, DOMANDE) < indice(r, /^git worktree remove/));
+
+  const giu = banco({ derived: [corretto], risposte: [[DOMANDE, { code: 1, out: 'fetch failed' }]] });
+  const p = (await giu.motore.avvia()).pratiche[7];
+  assert.equal(p.fase, 'fuso');
+  assert.equal(indice(giu.righe(), /^git worktree remove/), -1);
+  assert.match(p.avvisi.join('\n'), /worktree .* lasciato: un rilievo o una domanda per l’owner non si è aperta\. Li riprova npm run orchestra -- togli 7/);
+});
+
+test('a lavoro fuso un feedback che non si apre tiene il worktree, che è l’unico posto dove sta il rilievo (#1202.4)', async () => {
+  const b = banco({ derived: [{ level: null, sede: 'e', text: 'altro lavoro Z' }], risposte: [[/claude-feedback/, { code: 1, out: 'fetch failed' }]] });
+  const p = (await b.motore.avvia()).pratiche[7];
+  assert.equal(p.fase, 'fuso');
+  assert.equal(indice(b.righe(), /^git worktree remove/), -1);
 });
 
 test('apriDerivatiDi: un feedback che non si apre resta da aprire, con un avviso solo; gli altri non si riaprono', async () => {

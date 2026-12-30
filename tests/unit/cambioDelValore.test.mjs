@@ -29,6 +29,9 @@ test('il PIN e il codice del cancello detti col verbo di cambio arrivano al mode
     ['ho impostato il pin a 4821', `ho impostato il pin a ${S}`],
     ['il pin è stato cambiato in 4821', `il pin è stato cambiato in ${S}`],
     ['il pin resta 4821', `il pin resta ${S}`],
+    ['cambio il pin in 4821', `cambio il pin in ${S}`],
+    ['imposterò il pin a 4821', `imposterò il pin a ${S}`],
+    ['sostituisci il pin con 4821', `sostituisci il pin con ${S}`],
     ['I changed my PIN to 4821', `I changed my PIN to ${S}`],
     ['I changed the gate code to 4821', `I changed the gate code to ${S}`],
     ['the pin for my phone was changed to 4821', `the pin for my phone was changed to ${S}`],
@@ -88,9 +91,11 @@ test('la password con lo spazio dopo il punto esclamativo arriva al modello tutt
     assert.equal(P.oscura(t), atteso, `pavimento: ${t}`);
     assert.equal(C.oscura(t), atteso, `correttore: ${t}`);
   }
-  // La parola dopo senza la forma di una password è il resto della frase.
+  // La parola dopo senza la forma di una password è il resto della frase; dopo una maiuscola il punto esclamativo è della
+  // password (#3353.1).
   assert.equal(P.oscura('la password è Mela! ricordatela'), `la password è ${S} ricordatela`);
   assert.equal(P.oscura('la password è Ciao! Come stai?'), `la password è ${S} Come stai?`);
+  assert.equal(P.oscura('la password è sbagliata! Riprova'), 'la password è sbagliata! Riprova');
 });
 
 test('la password spezzata da uno spazio non arriva al modello nemmeno a metà, dopo un saluto, un altro simbolo o un cambio', () => {

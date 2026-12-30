@@ -1,6 +1,5 @@
 // Una pagina che si riscrive da capo (document.open) non spegne Filo: il tasto
-// destro apre ancora il menu, col suo stile e il suo tema, e le voci funzionano.
-// Regola: patterns/un-documento-riscritto-non-spegne-filo.md (#686.1 giro 7).
+// destro apre ancora il menu, col suo stile e il suo tema, e le voci funzionano (#686.1).
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';

@@ -18,7 +18,7 @@
 //   Si usa la STESSA strada dell'app (`src/shared/feedback.js`), testo cifrato
 //   verso l'owner, con la create autenticata che porta `senderProof: 'admin'`:
 //   senza quella prova il prefisso `local:` lo può scrivere chiunque. Porta l'impronta del biglietto della sessione
-//   (`bigliettoLocale`, #1148): la fiducia la decide il server da lì, e senza biglietto nasce non fidato. Com'è nato
+//   (`bigliettoLocale`, #1148): la fiducia la decide il server da lì; senza, nasce fidato ma non come scritto dall'owner. Com'è nato
 //   lo rilegge dal documento e lo dice col perché, prima di uscire (#3143, lib/fiducia-alla-nascita.mjs). Chi lo
 //   lavora si sceglie ogni volta: `--locale` mette il segno `localOnly` (il
 //   lavoro di questa sessione: nessuna routine lo prende), `--non-locale` lo apre per le routine. Fidati,
@@ -157,16 +157,16 @@ export function exitCodeForError(err) {
 export { PRIORITA_AMMESSE, parsePriorita };
 
 /**
- * Cosa il feedback porta del biglietto della sessione `b`. PURA. Uno sporco rimasto solo in locale il server non lo
- * vede, e `nonFidato` porta scritti di chi non è fidato (SPEC-DOMANDE § 1.3): lì il biglietto va per il solo segno
- * riservato, che non dà fiducia. Il segno rimasto sul PC si dichiara: il server ancora non ce l'ha (#2027.4).
+ * Cosa il feedback porta del biglietto della sessione `b`. PURA. Un testo forse non fidato rimasto solo in locale il
+ * server non lo vede, e `nonFidato` porta scritti di chi non è fidato (SPEC-DOMANDE § 1.3): lì il biglietto va per il
+ * solo segno riservato, che non dà fiducia. Col web rimasto in locale il biglietto non parte: darebbe il segno
+ * dell'owner (#4388). Il segno riservato che il server non può leggere si dichiara (#2027.4).
  */
 export function campiDelBiglietto(b, { nonFidato = '' } = {}) {
   if (!b || !b.fp) return {};
-  return Object.assign(
-    b.inAttesa || nonFidato ? { bigliettoDelSegno: b.fp } : { bigliettoLocale: b.fp },
-    b.riservatoInAttesa ? { riservatoDichiarato: true } : {},
-  );
+  if (b.inAttesa || nonFidato) return Object.assign({ bigliettoDelSegno: b.fp }, b.riservatoInAttesa ? { riservatoDichiarato: true } : {});
+  if (b.esterneInAttesa) return b.riservatoInAttesa || !b.stato || b.stato.riservato === true ? { riservatoDichiarato: true } : {};
+  return Object.assign({ bigliettoLocale: b.fp }, b.riservatoInAttesa ? { riservatoDichiarato: true } : {});
 }
 
 /**
@@ -205,7 +205,7 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
     return { ok: false, codice: EXIT.RIFIUTATO, motivo: 'manca il token admin: senza la prova del mittente il feedback sarebbe di un utente. Rigenera le credenziali: node scripts/admin-login.mjs' };
   }
 
-  // Il biglietto della sessione; senza, o col server giù, il feedback nasce non fidato.
+  // Il biglietto della sessione: col server giù le letture rimaste qui decidono cosa porta il feedback.
   const b = biglietto || await trovaBiglietto().catch(() => null);
   let res;
   try {
@@ -358,7 +358,7 @@ export function rigaAperto({ soloLocale = false, server = false, r = {} } = {}) 
   const ref = r.seq || r.id;
   if (soloLocale) return `Lavoro locale: nessuna routine lo prende. Legalo al ramo con verify-local start --feedback ${ref} (o npm run finish -- --feedback ${ref}).`;
   if (!server) return 'Aperto per le routine.';
-  return r.biglietto === 'pulito'
+  return r.biglietto !== 'sporco'
     ? 'Aperto come lavoro server: lo prendono le routine dei lavori server, se in Automazioni sono accese.'
     : 'Aperto come lavoro server, non fidato: dopo i giudici va nei Ricevuti a chiedere la fiducia, e col tuo timbro lo prendono i lavori server.';
 }
@@ -521,7 +521,7 @@ export async function main(argvIn) {
   // `!= null`, non un controllo di verità: lo 0 è una priorità da scrivere.
   if (r.priorita != null) console.log(`Priorità ${r.priorita} impostata.`);
   else if (p.valore != null) console.log(`Priorità ${p.valore} NON impostata: mettila con npm run feedback -- ${r.seq || r.id} --priorita ${p.valore}`);
-  else if (!locale) console.log('Priorità: la decide il giudice di priorità, come per ogni feedback che entra in coda.');
+  else if (!locale) console.log('Priorità: 1 «da giudicare», come per ogni feedback che entra in coda; la mette il giro di lettura.');
   if (!sostituito) return EXIT.FATTO;
   let rr;
   try { rr = await sostituzione.ritira(sostituito.prova.id, sostituito.token, { id: r.id, num: r.seq ? String(r.seq) : '' }); }

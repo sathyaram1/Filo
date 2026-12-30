@@ -72,7 +72,7 @@ test('pannello degli scaricamenti: tasto destro su un file in arrivo → Pausa, 
     // Le stesse azioni dei pulsanti della riga, più il percorso, a icone; a riposo la riga del nome dice di cosa parla il menu.
     await riga.click({ button: 'right' });
     const celle = await aspettaGriglia(app, ['Pausa', 'Annulla']);
-    expect(celle.map((c) => c.nome)).toEqual(['Pausa', 'Annulla', 'Copia percorso', 'Rimuovi']);
+    expect(celle.map((c) => c.nome)).toEqual(['Pausa', 'Annulla', 'Copia link', 'Copia percorso', 'Mostra negli Scaricamenti', 'Rimuovi']);
     expect(celle[0].detto).toBe('Pausa · P');
     expect(await rigaDelNome(app)).toEqual({ testo: 'lo scaricamento', riposo: true });
     await fotoDelMenu(app, join(SHOTS, 'scaricamenti-pannello-menu-in-arrivo.png'));
@@ -131,7 +131,9 @@ test('annullato: il tasto destro del pannello ha le voci della pagina Scaricamen
     await expect(riga).toBeVisible({ timeout: 10000 });
     await expect(riga.locator('.dl-row-btn')).toHaveText(['Ri-scarica', 'Rimuovi']);
     await riga.click({ button: 'right' });
-    expect((await aspettaGriglia(app, ATTESE)).map((c) => c.nome)).toEqual(ATTESE);
+    // In più, dal pannello: l'indirizzo e la sua riga nella pagina Scaricamenti (#2097).
+    expect((await aspettaGriglia(app, ATTESE)).map((c) => c.nome))
+      .toEqual(['Apri cartella', 'Copia link', 'Copia percorso', 'Ri-scarica', 'Mostra negli Scaricamenti', 'Rimuovi']);
     await fotoDelMenu(app, join(SHOTS, 'scaricamenti-pannello-menu-annullato.png'));
     await scegli(app, 'Copia percorso');
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(rec.savePath);
@@ -218,7 +220,7 @@ test('interrotto: il tasto destro del pannello offre «Riprova», e il file ripa
 
     await riga.click({ button: 'right' });
     const nomi = (await aspettaGriglia(app, ['Riprova', 'Rimuovi'])).map((c) => c.nome);
-    expect(nomi.slice(-2)).toEqual(['Riprova', 'Rimuovi']);
+    expect(nomi.slice(-3)).toEqual(['Riprova', 'Mostra negli Scaricamenti', 'Rimuovi']);
     await scegli(app, 'Riprova');
     await expect.poll(async () => (await elenco(shell)).find((r) => r.id === rec.id)?.state, { timeout: 20000 }).toBe('completed');
     expect(richieste).toBe(2);
@@ -264,7 +266,8 @@ test('domande sui programmi: nel tasto destro «Scarica» e «Apri comunque» re
     await pulsante('Apri file').click();
     await destroColSiSpento(shell, 'setup.exe', 'Apri comunque');
     const apri = await celle(app, ['Apri comunque', 'Apri cartella', 'Annulla']);
-    expect(apri.map((c) => [c.nome, c.spenta])).toEqual([['Apri comunque', true], ['Apri cartella', false], ['Annulla', false]]);
+    expect(apri.map((c) => [c.nome, c.spenta])).toEqual([['Apri comunque', true], ['Apri cartella', false], ['Copia link', false],
+      ['Mostra negli Scaricamenti', false], ['Annulla', false]]);
     await nelMenu(app, `document.querySelector('.cella[aria-label="Apri comunque"]').click()`);
     await shell.waitForTimeout(600);
     expect(await app.evaluate(() => globalThis.__aperti.length)).toBe(0);

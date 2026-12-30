@@ -206,6 +206,37 @@ test('arrivata mentre si è in un’altra applicazione: l’avviso aspetta, comp
   expect(await avvisi()).toHaveLength(1);
 });
 
+// #1682.1: il fuoco arriva al tasto premuto, la scheda cambia al rilascio. L'avviso nato in mezzo resta davanti agli occhi.
+test('tornati su Filo cliccando un’altra scheda: l’avviso si vede sulla scheda nuova, che prima ci fosse una pagina o la home', async ({ app, shell, avvisi, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  for (const [partenza, host, metaTitolo] of [['pagina', 'Google Vertex', 'Meta1682a'], ['home', 'Google AI Studio', 'Meta1682b']]) {
+    await testServer.openReady(openTab, `<!doctype html><title>${metaTitolo}</title><html><body><p>Scheda di arrivo.</p></body></html>`);
+    if (partenza === 'home') await openTab('filo://newtab/');
+    else await testServer.openReady(openTab, '<!doctype html><title>Lasciata1682</title><html><body><p>Scheda lasciata.</p></body></html>');
+    await fintoServitoDa(app, host);
+    const visti = await contaAvvisi(shell, host);
+    await finestraDavanti(app, false);
+    expect((await spiega(app, 'EXPLAIN', `mare1682 ${partenza}`)).ok).toBe(true);
+    expect(await visti()).toHaveLength(0);
+
+    const meta = shell.locator('.tab', { hasText: metaTitolo });
+    await expect(meta).toHaveCount(1, { timeout: 5_000 });
+    await meta.hover();
+    await shell.mouse.down();
+    await finestraDavanti(app, true);
+    await shell.waitForTimeout(100);
+    await shell.mouse.up();
+    await expect(meta).toHaveClass(/active/, { timeout: 5_000 });
+    const vista = await avvisi();
+    const avviso = vista.locator('.shell-notif.show', { hasText: `«${host}»` });
+    await expect(avviso).toBeVisible({ timeout: 5_000 });
+    // Resta il suo tempo sulla scheda nuova, non un lampo prima del cambio.
+    await vista.waitForTimeout(2500);
+    await expect(avviso).toBeVisible();
+    expect(await visti()).toHaveLength(1);
+  }
+});
+
 // L'avviso non sta nella pagina: un sito dove Filo è spento non lo ferma, e non lo vede.
 test('arrivata su un sito dove Filo è spento: l’avviso compare subito nella barra, fuori dalla pagina', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);

@@ -28,7 +28,7 @@
   // questo file: guardia se una pagina non lo include.
   function applyThemeTokens(tokens) {
     const reg = window.SN_THEME_TOKENS;
-    if (reg) reg.applyToDocument(document, tokens || {});
+    if (reg) reg.applyToDocument(document, tokens || {}, { filo: true });
   }
   // Gli ultimi token arrivati dalle impostazioni, non le anteprime: chi ne ritocca uno parte da qui (#1895).
   let tokenSalvati = null;
@@ -328,7 +328,8 @@
           for (const node of rec.addedNodes) {
             if (node.nodeType !== 1) continue;
             if (node.tagName === 'SELECT') enhanceSelect(node);
-            else if (node.querySelectorAll) enhanceSelects(node);
+            // Una lista ne aggiunge migliaia, senza select: si guarda se ce n'è uno prima di cercarli tutti (#3413).
+            else if (node.firstElementChild && node.getElementsByTagName('select').length) enhanceSelects(node);
           }
         }
       });

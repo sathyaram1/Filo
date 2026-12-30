@@ -7,8 +7,8 @@ const {
 const { spingiAllaScheda } = require('../services/impostazioniPerOrigine');
 const ProxyTab = require('../services/proxyTab');
 const Cookies = require('../services/cookies');
-const FileDelComputer = require('../services/fileDelComputer');
 const IconaScheda = require('../services/iconaScheda');
+const GuardiaAppunti = require('../services/guardiaAppunti');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const TestoPagina = require('./testoPagina');
 const ContatoriFinestra = require('../services/contatoriFinestra');
@@ -471,6 +471,7 @@ class RiordinoSchede {
     const riapribili = [];
     this._segnaGruppo(toArchive.map((x) => x.tab));
     for (const { tab, reason } of toArchive) {
+      GuardiaAppunti.lasciata(this.win, tab);
       this._recentiSenza(tab.id);
       ContatoriFinestra.misura('chiusa', tab, via, { incognito: this.incognito });
       // Prima della voce: una scheda che Filo seguiva diventa un passaggio, e non si riapre.
@@ -489,7 +490,6 @@ class RiordinoSchede {
       }
       this._archiveClosedTab(tab, reason, { voce, giro: via === 'chat' ? 'chat' : giro });
       ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
-      FileDelComputer.revoca(tab._fileConcesso);
       const idx = this.tabs.findIndex((t) => t.id === tab.id);
       if (idx >= 0) {
         // Solo se c'è ancora: chiusa mentre il modello decideva, l'ha già detto chi l'ha chiusa.

@@ -35,7 +35,7 @@
   /** 'AAAA-MM-GG' locale da un istante. PURA. */
   function giornoDi(t) {
     var d = new Date(t);
-    return d.getFullYear() + '-' + dueCifre(d.getMonth() + 1) + '-' + dueCifre(d.getDate());
+    return String(d.getFullYear()).padStart(4, '0') + '-' + dueCifre(d.getMonth() + 1) + '-' + dueCifre(d.getDate());
   }
 
   function msDi(v) {
@@ -46,7 +46,8 @@
   }
 
   // Le chiavi si contano sul calendario in UTC: un passo di 24 ore locale salta o ripete un giorno al cambio d'ora.
-  function chiaveMs(k) { return Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)); }
+  // `setUTCFullYear` e non Date.UTC: quello porta gli anni da 0 a 99 nel Novecento (la finestra dal 1/3/42 dava il 1942).
+  function chiaveMs(k) { var d = new Date(0); d.setUTCFullYear(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)); return d.getTime(); }
   function chiaveDa(ms) { return new Date(ms).toISOString().slice(0, 10); }
 
   /** I giorni da `dal` ad `al` inclusi. PURA. */
@@ -104,10 +105,11 @@
   }
 
   /**
-   * Arrivi per giorno e origine. `creatori`: il filtro per mittente della scheda (vuoto = tutti). → { giorno:
-   * { origine: n } } per i soli giorni di `giorni`; un giorno senza arrivi ha {} (zero, non dato mancante). PURA.
+   * Gli arrivi per giorno e origine, con gli `_id` di chi è arrivato: il clic su una barra apre proprio quelli.
+   * `creatori`: il filtro per mittente della scheda (vuoto = tutti). → { giorno: { origine: [id] } } per i soli giorni
+   * di `giorni`; un giorno senza arrivi ha {} (zero, non dato mancante). PURA.
    */
-  function arrivi(feedbacks, giorni, creatori) {
+  function arriviIds(feedbacks, giorni, creatori) {
     var out = Object.create(null);
     (giorni || []).forEach(function (g) { out[g] = Object.create(null); });
     var filtro = Array.isArray(creatori) && creatori.length ? creatori : null;
@@ -118,9 +120,26 @@
       if (!out[g]) return;
       if (filtro && filtro.indexOf(FS().creatoreDi(f)) < 0) return;
       var o = origineDi(f);
-      out[g][o] = (out[g][o] || 0) + 1;
+      (out[g][o] = out[g][o] || []).push(f && f._id != null ? String(f._id) : '');
     });
     return out;
+  }
+
+  /** Arrivi per giorno e origine, contati: la stessa regola di arriviIds. → { giorno: { origine: n } }. PURA. */
+  function arrivi(feedbacks, giorni, creatori) {
+    var ids = arriviIds(feedbacks, giorni, creatori);
+    var out = Object.create(null);
+    Object.keys(ids).forEach(function (g) {
+      out[g] = Object.create(null);
+      Object.keys(ids[g]).forEach(function (o) { out[g][o] = ids[g][o].length; });
+    });
+    return out;
+  }
+
+  /** 'AAAA-MM-GG' → '17/12/2026', come le altre date della scheda. PURA. */
+  function etichettaGiorno(g) {
+    var p = String(g).split('-');
+    return Number(p[2]) + '/' + Number(p[1]) + '/' + Number(p[0]);
   }
 
   /**
@@ -229,6 +248,6 @@
     COLLEZIONE: COLLEZIONE, GIORNO_RE: GIORNO_RE, GIORNI_MAX: GIORNI_MAX,
     PRIORITA: PRIORITA, ORIGINI: ORIGINI, FERMI: FERMI, RUOLI_AUDIT: RUOLI_AUDIT,
     giornoDi: giornoDi, giorniFra: giorniFra, finestra: finestra, origineDi: origineDi, primoGiorno: primoGiorno,
-    arrivi: arrivi, fusioni: fusioni, fotografiaDa: fotografiaDa, colonne: colonne, altezze: altezze,
+    arrivi: arrivi, arriviIds: arriviIds, etichettaGiorno: etichettaGiorno, fusioni: fusioni, fotografiaDa: fotografiaDa, colonne: colonne, altezze: altezze,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

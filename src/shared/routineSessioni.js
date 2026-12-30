@@ -6,10 +6,9 @@
   'use strict';
 
   // `manutentoreAcceso`: il pacemaker accende il manutentore (SPEC-MANUTENTORE § 4) solo se l'owner l'ha acceso.
-  // `unitWindows`: la parte Windows degli unit al cancello di fusione (#2225); il server la manda alla corsa.
   // `fila*` e `giro*`: la fila e il giro di lettura (SPEC-FILA § 2-3, #3033, #3042), coi valori di partenza in
   // SN_FB_TRANSITIONS.FILA_CONFIG.
-  const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto', 'unitWindows',
+  const CHIAVI = Object.freeze(['maxSessions', 'priorityAccount', 'accountAOff', 'accountBOff', 'manutentoreAcceso', 'riservatiOff', 'riservatiTetto',
     'filaAccesa', 'filaTetto', 'filaEsclusi', 'filaSogliaIncagliatoOre', 'filaMinimo', 'giroQuanti', 'giroMaxFila', 'giroControlloDopoGiorni']);
   // I numeri interi del giro di lettura: [minimo, massimo] contro un valore scritto male, con la parola per il rifiuto.
   const GIRO_NUMERI = Object.freeze({
@@ -26,14 +25,12 @@
   const filaPartenza = () => ((global.SN_FB_TRANSITIONS && global.SN_FB_TRANSITIONS.FILA_CONFIG) || {});
   // Vuoto = si alternano, che è il comportamento senza il campo.
   const ACCOUNT = Object.freeze(['', 'A', 'B']);
-  // Il primo vale anche senza il campo, come per il server (unitFusione.modoWindowsDi) e il workflow.
-  const UNIT_WINDOWS = Object.freeze(['toccati', 'tutti', 'spento']);
 
   function limiti() {
     const A = (global.SN_CONST && global.SN_CONST.AUTOMATION) || {};
     return {
       min: Number.isFinite(A.MAX_SESSIONS_MIN) ? A.MAX_SESSIONS_MIN : 1,
-      max: Number.isFinite(A.MAX_SESSIONS_MAX) ? A.MAX_SESSIONS_MAX : 20,
+      max: Number.isFinite(A.MAX_SESSIONS_MAX) ? A.MAX_SESSIONS_MAX : 40,
       predefinito: Number.isFinite(A.MAX_SESSIONS_DEFAULT) ? A.MAX_SESSIONS_DEFAULT : 20,
     };
   }
@@ -50,8 +47,7 @@
       accountBOff: d.accountBOff === true,
       manutentoreAcceso: d.manutentoreAcceso === true,
       riservatiOff: d.riservatiOff === true,
-      riservatiTetto: tettoDi(d.riservatiTetto, max),
-      unitWindows: UNIT_WINDOWS.includes(d.unitWindows) ? d.unitWindows : UNIT_WINDOWS[0],
+      riservatiTetto: tettoDi(d.riservatiTetto, max, predefinito),
       ...filaDi(d),
     };
   }
@@ -99,10 +95,10 @@
     return { ok: true, voci };
   }
 
-  // La routine riservati senza un tetto scritto ha solo quello comune, come il server (policy.tettoRiservatiOf).
-  function tettoDi(raw, max) {
+  // La routine riservati senza un tetto scritto ha il predefinito comune, come il server (policy.tettoRiservatiOf).
+  function tettoDi(raw, max, predefinito) {
     const n = Math.floor(Number(raw));
-    return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : max;
+    return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : predefinito;
   }
 
   /**
@@ -137,12 +133,6 @@
         return { ok: false, testo: 'Account prioritario: vale «A», «B», oppure niente (si alternano). Non salvato.' };
       }
       valori.priorityAccount = p.priorityAccount;
-    }
-    if (p.unitWindows != null) {
-      if (!UNIT_WINDOWS.includes(p.unitWindows)) {
-        return { ok: false, testo: `Unit su Windows: vale ${UNIT_WINDOWS.map((m) => `«${m}»`).join(', ')}. Non salvato.` };
-      }
-      valori.unitWindows = p.unitWindows;
     }
     if (p.filaTetto != null) {
       const scritto = String(p.filaTetto).trim();
@@ -231,39 +221,71 @@
     return 'accensione non riuscita';
   }
 
+  /** Un istante futuro in parole, con le due parole che lo introducono per un giorno diverso da oggi («a domani», «al 19 ottobre»). */
+  function quandoInParole(ms, nowMs, { domani: primaDiDomani, data }) {
+    const ora = new Date(ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    const giorno = new Date(ms).toDateString();
+    if (giorno === new Date(nowMs).toDateString()) return `alle ${ora}`;
+    const domani = new Date(nowMs);
+    domani.setDate(domani.getDate() + 1);
+    return giorno === domani.toDateString() ? `${primaDiDomani} alle ${ora}`
+      : `${data} ${new Date(ms).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} alle ${ora}`;
+  }
+
+  // Da quanti errori di rete di fila la pausa diventa lunga: il server prima riprova al giro dopo (pacemaker, #2560).
+  const RETI_DI_FILA = 3;
+
+  /** Come cresce la pausa di questa voce, per l'hover. PURA. */
+  function comeCresce(v, primaCorta) {
+    const strikes = Math.max(1, Math.floor(Number(v.strikes) || 1));
+    if (v.perche === 'quota_account') {
+      return `Si è accesa ${routineDi(v.da)} dello stesso account e la sessione non è partita: senza crediti della settimana si fermano tutte fino allo stesso momento.`;
+    }
+    if (v.perche === 'network' && strikes < RETI_DI_FILA) {
+      return `Riprova da sola al prossimo giro, entro dieci minuti. La pausa si allunga dal ${RETI_DI_FILA}º errore di rete di fila.`;
+    }
+    // Un giro nato morto non è un rifiuto di claude.ai: l'accensione era passata.
+    const [tanti, uno] = v.perche === 'dead_round' ? ['accensioni di fila senza sessione', 'fallimento']
+      : v.perche === 'network' ? ['errori di rete di fila', 'errore'] : ['rifiuti di fila', 'rifiuto'];
+    if (strikes > 1) return `${strikes} ${tanti}: la pausa raddoppia a ogni ${uno}, fino a un giorno.`;
+    return primaCorta ? `La prima pausa è corta: dal secondo ${uno} di fila dura ore e raddoppia ogni volta, fino a un giorno.`
+      : `La pausa raddoppia a ogni ${uno} di fila, fino a un giorno.`;
+  }
+
   /**
    * Una pausa in corso (pauseDa del server) in parole: `testo` per la riga, `dettaglio` per il suo hover. Null se la
    * voce non è una pausa leggibile o è già scaduta a `nowMs`. `contoDi: 'routine'` per una voce che conta le sue
-   * accensioni, non quelle del suo account (la riservati).
+   * accensioni, non quelle del suo account (la riservati); `primaCorta` per le routine server (#2560).
    * @param {string} chi «Account A», «La routine server»…
    */
-  function pausaInParole(chi, voce, nowMs, { contoDi = 'account' } = {}) {
+  function pausaInParole(chi, voce, nowMs, { contoDi = 'account', primaCorta = false } = {}) {
     const v = voce && typeof voce === 'object' ? voce : null;
     const fino = v ? Number(v.finoMs) : NaN;
     if (!Number.isFinite(fino) || fino <= nowMs) return null;
-    const ora = new Date(fino).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    const stessoGiorno = new Date(fino).toDateString() === new Date(nowMs).toDateString();
-    const domani = new Date(nowMs);
-    domani.setDate(domani.getDate() + 1);
-    const quando = stessoGiorno ? `alle ${ora}`
-      : new Date(fino).toDateString() === domani.toDateString() ? `a domani alle ${ora}`
-        : `al ${new Date(fino).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} alle ${ora}`;
+    const quando = quandoInParole(fino, nowMs, { domani: 'a domani', data: 'al' });
     const msg = typeof v.dettaglio === 'string' ? v.dettaglio.trim() : '';
     const testo = `${chi} in pausa fino ${quando}: ${motivoPausa(v.perche)}.${msg ? ` «${msg}»` : ''}`;
-    const strikes = Math.max(1, Math.floor(Number(v.strikes) || 1));
     const oggi = Math.max(0, Math.floor(Number(v.oggi) || 0));
-    // Un giro nato morto non è un rifiuto di claude.ai: l'accensione era passata.
-    const [tanti, uno] = v.perche === 'dead_round' ? ['accensioni di fila senza sessione', 'fallimento'] : ['rifiuti di fila', 'rifiuto'];
-    const righe = [
-      v.perche === 'quota_account'
-        ? `Si è accesa ${routineDi(v.da)} dello stesso account e la sessione non è partita: senza crediti della settimana si fermano tutte fino allo stesso momento.`
-        : strikes > 1 ? `${strikes} ${tanti}: la pausa raddoppia a ogni ${uno}, fino a un giorno.`
-          : `La pausa raddoppia a ogni ${uno} di fila, fino a un giorno.`,
-    ];
+    const righe = [comeCresce(v, primaCorta)];
     // La routine server senza un account noto non ha un conto del giorno da dire.
     if (contoDi === 'routine') righe.push(`Accensioni di oggi di questa routine: ${oggi}.`);
     else if (v.account === undefined || v.account === 'A' || v.account === 'B') righe.push(`Accensioni di oggi su quell'account: ${oggi}.`);
     return { testo, dettaglio: righe.join(' ') };
+  }
+
+  /**
+   * I lavori del server che aspettano con tutte le sue routine in pausa (`voci.server.fermo` del server, #2560), in una
+   * riga. '' se non ce ne sono, o se l'ora di ripresa è passata. PURA.
+   */
+  function fermoInParole(fermo, nowMs) {
+    const f = fermo && typeof fermo === 'object' ? fermo : {};
+    const ripresa = Number(f.ripresaMs);
+    const pronti = Math.floor(Number(f.pronti) || 0);
+    const urgenti = Math.min(pronti, Math.max(0, Math.floor(Number(f.urgenti) || 0)));
+    if (!Number.isFinite(ripresa) || ripresa <= nowMs || pronti < 1) return '';
+    const quando = quandoInParole(ripresa, nowMs, { domani: 'domani', data: 'il' });
+    if (pronti === 1) return `Un lavoro del server pronto${urgenti ? ', a priorità 3,' : ''} aspetta: si riparte ${quando}.`;
+    return `${pronti} lavori del server pronti${urgenti ? `, ${urgenti} a priorità 3,` : ''} aspettano: si riparte ${quando}.`;
   }
 
   // Perché la routine riservati non parte per i compiti, dall'ultima decisione del pacemaker (pacemaker.decideRiservati).
@@ -282,6 +304,7 @@
     sessions_full: 'ferma: sessioni in parallelo al completo',
     parallelismo_pieno: 'ferma: il parallelismo del manutentore è al completo',
     posti_alla_sequenza: 'ferma: i posti liberi vanno ai lavori che vengono prima nell’ordine',
+    tetto_giro: 'ferma: il giro ha già acceso il massimo, riparte al prossimo',
     riservati_awaiting_probe: 'sta partendo',
     no_riservati_work: 'nessun compito per lei',
   });
@@ -301,7 +324,7 @@
   }
 
   global.SN_ROUTINE_SESSIONI = {
-    CHIAVI, ACCOUNT, UNIT_WINDOWS, limiti, leggiDoc, valida, nessunAccount, prioritarioIgnorato, motivoPausa,
-    pausaInParole, statoRiservati,
+    CHIAVI, ACCOUNT, GIRO_NUMERI, FILA_TETTO_MAX, FILA_SOGLIA_MAX_ORE, limiti, leggiDoc, valida, nessunAccount, prioritarioIgnorato, motivoPausa,
+    pausaInParole, fermoInParole, statoRiservati,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1,6 +1,6 @@
 // Giorno per giorno nelle Statistiche feedback di Gestione (#3115): aperti per priorità, arrivi per origine, fusioni e
-// fermi sull'owner, una barra al giorno. Finestra, filtro e lista li passa manage.js (renderFs); le fotografie del server
-// si chiedono al main, una lettura per giorno. Conti: src/shared/feedbackAndamento.js. Prove: tests/manage-statistiche-andamento.spec.mjs.
+// fermi sull'owner, una barra al giorno; un giorno degli arrivi si apre nell'elenco della scheda (manageStatistiche.js).
+// Finestra, filtro e lista li passa renderFs; le foto le chiede al main. Prove: tests/manage-statistiche-andamento.spec.mjs.
 
 (function () {
   'use strict';
@@ -28,10 +28,18 @@
   let caricando = false;
   let errore = '';
   const misura = { disegnoMs: null, letturaMs: null, letti: null };
+  let arrivoAttivo = '';   // il giorno che tiene la fermata del Tab negli arrivi
+
+  // Il giorno scelto per ultimo, se ha ancora arrivi; se no il più recente che ne ha.
+  function tabDelGrafico(colonne) {
+    const piene = colonne.filter((c) => !c.vuota && c.totale);
+    if (!piene.length) return '';
+    return piene.some((c) => c.giorno === arrivoAttivo) ? arrivoAttivo : piene[piene.length - 1].giorno;
+  }
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (n) => (n == null ? '–' : Number(n).toLocaleString('it-IT', { useGrouping: true }));
-  const data = (g) => { const [a, m, d] = String(g).split('-'); return `${Number(d)}/${Number(m)}/${a}`; };
+  const data = A.etichettaGiorno;
   const ore = (h) => (h == null ? '–' : `${Number(h).toLocaleString('it-IT', { maximumFractionDigits: 1, useGrouping: true })} h`);
 
   function send(m) {
@@ -76,24 +84,31 @@
 
   /**
    * Un grafico: `cols` da A.colonne, `extra(giorno, col)` la riga in più dell'hover, `chip` il tasto delle quote,
-   * `linea` i punti dell'età mediana ({ i, v }), `vuoto` la frase quando nessun giorno ha il dato.
+   * `linea` i punti dell'età mediana ({ i, v }), `vuoto` la frase quando nessun giorno ha il dato, `apribile` le colonne
+   * che si aprono sulle segnalazioni contate (l'elenco lo apre manageStatistiche.js da `data-and-arrivo`).
    */
-  function grafico({ id, titolo, elenco, cols, percentuali = false, chip = false, extra = null, linea = null, vuoto = '' }) {
+  function grafico({ id, titolo, elenco, cols, percentuali = false, chip = false, extra = null, linea = null, vuoto = '', apribile = false }) {
     const h = A.altezze(cols, percentuali);
     const pieni = h.colonne.filter((c) => !c.vuota);
+    // Una sola fermata del Tab per grafico, le frecce fra i giorni: con mille giorni mille fermate non si attraversano.
+    const fermata = apribile ? tabDelGrafico(h.colonne) : '';
     const barre = h.colonne.map((c, i) => {
       const giorno = data(c.giorno);
       if (c.vuota) return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-vuota="1"></span>`;
       const riga = extra ? extra(c.giorno, cols[i]) : '';
+      const ancora = apribile ? ` data-and-arrivo="${esc(c.giorno)}"` : '';
       if (!c.totale) {
-        return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="0"><span class="mg-and-zero" title="${esc(`${giorno}\nNessuno${riga ? `\n${riga}` : ''}`)}"></span></span>`;
+        return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="0"${ancora}><span class="mg-and-zero" title="${esc(`${giorno}\nNessuno${riga ? `\n${riga}` : ''}`)}"></span></span>`;
       }
       const seg = c.segmenti.map((s) => {
         const quota = elenco.length > 1 ? ` (${s.quota.toLocaleString('it-IT', { useGrouping: true })}%)` : '';
         const titoloSeg = `${giorno}\n${s.label}: ${num(s.n)}${quota}${riga ? `\n${riga}` : ''}`;
         return `<span class="mg-and-seg" data-voce="${esc(s.key)}" data-n="${s.n}" style="height:${(s.n / c.totale) * 100}%" title="${esc(titoloSeg)}"></span>`;
       }).join('');
-      return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="${c.totale}">`
+      const tasto = apribile
+        ? ` role="button" tabindex="${c.giorno === fermata ? 0 : -1}" aria-label="${esc(`${giorno}: ${num(c.totale)} ${c.totale === 1 ? 'arrivata' : 'arrivate'}`)}"`
+        : '';
+      return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="${c.totale}"${ancora}${tasto}>`
         + `<span class="mg-and-pila" style="height:${c.altezza.toFixed(3)}%">${seg}</span></span>`;
     }).join('');
     let svg = '';
@@ -167,6 +182,9 @@
       if (x && x.fermi && x.fermi.tutti.medianaOre != null) punti.push({ i, v: x.fermi.tutti.medianaOre });
     });
     const senzaFoto = 'Nessuna fotografia in questa finestra: il server ne scatta una al giorno, e prima della prima non ci sono barre.';
+    // Il ridisegno (il giro di ogni minuto, l'arrivo delle fotografie) non porta via il fuoco da un giorno degli arrivi.
+    const attivo = document.activeElement;
+    const fuoco = attivo && root.contains(attivo) && attivo.dataset ? attivo.dataset.andArrivo || '' : '';
     grafici.innerHTML = [
       grafico({
         id: 'priorita', titolo: 'Aperti, per priorità', elenco: A.PRIORITA, chip: true, percentuali: pct.priorita, vuoto: senzaFoto,
@@ -180,7 +198,7 @@
         },
       }),
       grafico({
-        id: 'arrivi', titolo: 'Arrivati, per origine', elenco: A.ORIGINI, chip: true, percentuali: pct.arrivi,
+        id: 'arrivi', titolo: 'Arrivati, per origine', elenco: A.ORIGINI, chip: true, percentuali: pct.arrivi, apribile: true,
         cols: A.colonne(giorni, A.ORIGINI, (g) => arr[g] || null),
         extra: (g, c) => `Arrivati: ${num(c.totale)}`,
       }),
@@ -196,8 +214,38 @@
         },
       }),
     ].join('');
+    if (fuoco) {
+      const n = grafici.querySelector(`[data-and-arrivo="${fuoco}"][tabindex]`);
+      if (n) n.focus({ preventScroll: true });
+    }
     misura.disegnoMs = Math.round((performance.now() - t0) * 10) / 10;
   }
+
+  function scegliArrivo(n) {
+    if (!n) return;
+    for (const c of root.querySelectorAll('[data-and-arrivo][tabindex="0"]')) c.tabIndex = -1;
+    n.tabIndex = 0;
+    arrivoAttivo = n.dataset.andArrivo;
+    n.focus();
+  }
+
+  root.addEventListener('focusin', (e) => {
+    const c = e.target.closest && e.target.closest('[data-and-arrivo][tabindex]');
+    if (c && c.tabIndex !== 0) scegliArrivo(c);
+    else if (c) arrivoAttivo = c.dataset.andArrivo;
+  });
+
+  // Frecce, Inizio e Fine fra i giorni con arrivi; Invio e Spazio li apre manageStatistiche.js, come le altre colonne.
+  root.addEventListener('keydown', (e) => {
+    const c = e.target.closest && e.target.closest('[data-and-arrivo][tabindex]');
+    if (!c) return;
+    const tutte = [...root.querySelectorAll('[data-and-arrivo][tabindex]')];
+    const i = tutte.indexOf(c);
+    const dove = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tutte.length - 1 }[e.key];
+    if (dove == null || !tutte[dove]) return;
+    e.preventDefault();
+    scegliArrivo(tutte[dove]);
+  });
 
   root.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-and-pct]');

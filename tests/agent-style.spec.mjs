@@ -7,6 +7,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm, confirmState, scrollConfirmToEnd, mouseClickConfirm, pointWhenConfirmAppears, aspettaConfermaPronta, CONFIRM_HOST, staccoDelFilo } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
+import { TRE_PX } from './helpers/bordi.mjs';
 
 test('scegliere un preset riempie il testo e lo stile persiste tra le ricariche', async ({ openTab }) => {
   const page = await openTab('filo://preferences/preferences.html');
@@ -582,7 +583,7 @@ async function tuttoNelRiquadro(page) {
   expect(s.fuori).not.toContain('esempio.test');
   expect(s.riquadro.bg, 'il riquadro non si distingue dal popup').not.toBe(s.riquadro.bgBox);
   expect(s.riquadro.bg).not.toBe('rgba(0, 0, 0, 0)');
-  expect(s.riquadro.bordoSinistro).toBe('3px');
+  expect(s.riquadro.bordoSinistro).toMatch(TRE_PX);
   expect(staccoDelFilo(s), 'il filo del riquadro non si vede').toBeGreaterThanOrEqual(60);
   return s;
 }

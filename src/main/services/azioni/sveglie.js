@@ -41,20 +41,96 @@ async function azioneCancellaSveglia(action) {
   };
 }
 
+const ripartenza = (action) => globalThis.SN_ESITO.ripartenza(action);
+
+// «Posponi» e «rifallo partire» detti senza un nome valgono per chi suona, come il tasto destro sul suo avviso (#2097).
+function bersagliDi(list, action) {
+  const ref = timerRefOf(action);
+  if (ripartenza(action) && !ref.id && !ref.label && !ref.all) {
+    return list.filter((t) => t.ringing && (!ref.kind || (t.kind === 'alarm' ? 'alarm' : 'timer') === ref.kind));
+  }
+  return FiloMem.resolveTimerRefs(list, ref);
+}
+
+// Perché una scadenza non è stata toccata: lo legge l'utente nella riga del diario e il modello nell'esito.
+const PERCHE_NO = {
+  assente: 'non c\'è più',
+  orario: 'una sveglia suona a un orario e non ha una durata da ripetere: si può posporre o spostare',
+  durata: 'non se ne conosce la durata',
+  minuti: 'per posporre servono minuti maggiori di zero',
+  settimana: 'si pospone al massimo di una settimana: più in là serve una sveglia nuova',
+  valori: 'manca un orario o una durata valida',
+  muto: 'adesso non suona niente',
+};
+
+const alle = (t) => {
+  const d = new Date(t.endsAt);
+  const ora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return d.toDateString() === new Date().toDateString() ? `alle ${ora}` : `il ${d.getDate()}/${d.getMonth() + 1} alle ${ora}`;
+};
+
+function comEAndata({ timer, resta }) {
+  const quando = timer.paused ? `è in pausa, restano ${globalThis.SN_TIME.fmtDurationLabel(timer.remainingMs / 1000)}` : `suona ${alle(timer)}`;
+  return `${describeTimerEntry(timer)}: ${quando}${resta ? `; quella che si ripete resta, la prossima volta ${alle(resta)}` : ''}`;
+}
+
+// `rifiutate`: { nome, perche } delle scadenze trovate e lasciate com'erano. `error` c'è solo se non è cambiato niente.
+function esitoModifica({ updated = [], esiti, rifiutate = [], perche = '' }) {
+  const fatte = updated.length > 0;
+  if (fatte) broadcastLiveUpdate();
+  const error = fatte ? '' : perche || (rifiutate[0] && rifiutate[0].perche) || '';
+  return {
+    executed: fatte,
+    kept: fatte,
+    output: {
+      updated: updated.map(describeTimerEntry),
+      ...(esiti && esiti.length ? { esiti } : {}),
+      ...(rifiutate.length ? { rifiutate } : {}),
+      ...(error ? { error } : {}),
+    },
+  };
+}
+
+// #2097 — Posponi e Ripeti, le stesse voci del tasto destro sulla suoneria (FILO_SNOOZE_TIMER, FILO_REPEAT_TIMER).
+async function ripartiDaParole(action, ids, come) {
+  const list = await FiloMem.listTimers();
+  const bersagli = ids || bersagliDi(list, action).map((t) => t.id);
+  const ref = timerRefOf(action);
+  if (!bersagli.length) return esitoModifica({ perche: ref.id || ref.label || ref.all ? '' : PERCHE_NO.muto });
+  const updated = [];
+  const esiti = [];
+  const rifiutate = [];
+  for (const id of bersagli) {
+    const r = await FiloMem.ripartiTimer(id, come.ripeti ? { ripeti: true } : { ms: come.minuti * 60_000 });
+    if (r.timer) {
+      updated.push(r.timer);
+      esiti.push(comEAndata(r));
+    } else {
+      const t = list.find((x) => x.id === id);
+      rifiutate.push({ nome: t ? describeTimerEntry(t) : '', perche: PERCHE_NO[r.motivo] || PERCHE_NO.valori });
+    }
+  }
+  return esitoModifica({ updated, esiti, rifiutate });
+}
+
 async function azioneModificaSveglia(action) {
   const ids = Array.isArray(action._targetIds) ? action._targetIds : null;
-  const r = await FiloMem.updateTimersByRef(ids ? { ids } : timerRefOf(action), {
+  const come = ripartenza(action);
+  if (come) return ripartiDaParole(action, ids, come);
+  const valori = {
     time: action.orario ?? action.time ?? action.at ?? action.nuovoOrario,
     repeat: action.ripeti ?? action.repeat ?? action.giorni ?? action.days,
     seconds: action.secondi ?? action.seconds,
-  });
-  const updated = r.updated || [];
-  if (updated.length) broadcastLiveUpdate();
-  return {
-    executed: updated.length > 0,
-    kept: updated.length > 0,
-    output: { updated: updated.map(describeTimerEntry) },
   };
+  // Un «posponi» a zero da solo non sposta niente: rimetterebbe una sveglia che si ripete alla sua ora dicendola spostata.
+  if (action.posponi != null && !Object.values(valori).some((v) => (Array.isArray(v) ? v.length : v))) {
+    return esitoModifica({ perche: PERCHE_NO.minuti });
+  }
+  const r = await FiloMem.updateTimersByRef(ids ? { ids } : timerRefOf(action), valori);
+  const updated = r.updated || [];
+  const fatte = new Set(updated.map((t) => t.id));
+  const rifiutate = (r.trovati || []).filter((t) => !fatte.has(t.id)).map((t) => ({ nome: describeTimerEntry(t), perche: PERCHE_NO.valori }));
+  return esitoModifica({ updated, rifiutate });
 }
 
 async function azioneEventoCalendario(action) {
@@ -76,7 +152,7 @@ async function preparaSveglieToccate(action, { sender, confirmed }) {
     const visti = confirmed ? bersagliMostrati(sender, action) : null;
     const targets = visti && Array.isArray(visti.targetIds)
       ? list.filter((t) => visti.targetIds.includes(t.id))
-      : FiloMem.resolveTimerRefs(list, timerRefOf(action));
+      : bersagliDi(list, action);
     action._targets = targets.map(describeTimerEntry);
     action._targetIds = targets.map((t) => t.id);
   } catch (_) {}

@@ -19,9 +19,6 @@
   // vede mai le chiavi. `null` = non ancora caricato.
   const providerModelCache = { openrouter: null };
 
-  // Il tetto delle risposte per famiglia di funzioni (#1097.3): famiglia → campo.
-  const CAMPI_LUNGHEZZA = [['conversazioni', 'lunghezzaConversazioni'], ['testi', 'lunghezzaTesti'], ['brevi', 'lunghezzaBrevi']];
-
   function $(id) { return document.getElementById(id); }
 
   // La lista dei soprannomi per i menu delle catene: in Gestione `nicknames-list` è dei Modelli di supporto.
@@ -120,7 +117,7 @@
     $('contestoCacheDiSerie').textContent = I18n.t('admin_defaults_contesto_cache_codice');
     $('h-lunghezza').textContent = I18n.t('admin_defaults_lunghezza');
     $('lunghezza-desc').textContent = I18n.t('admin_defaults_lunghezza_desc');
-    for (const [f] of CAMPI_LUNGHEZZA) $(`l-lunghezza-${f}`).textContent = I18n.t(`admin_defaults_lunghezza_${f}`);
+    for (const [f] of window.SN_PREDEF_CAMPI.CAMPI_LUNGHEZZA) $(`l-lunghezza-${f}`).textContent = I18n.t(`admin_defaults_lunghezza_${f}`);
     $('h-corsia').textContent = I18n.t('admin_defaults_corsia');
     $('l-corsia-soglia').textContent = I18n.t('admin_defaults_corsia_soglia');
     $('l-corsia-soglia').title = I18n.t('admin_defaults_corsia_soglia_hint');
@@ -176,20 +173,23 @@
     } catch (_) {}
   }
 
-  // Con che modello, ragionamento e ordinamento la riga chiamerebbe adesso:
+  // Con che modello, ragionamento, ordinamento e qualità la riga chiamerebbe adesso:
   // «Automatico» rimanda alla scelta generale, che sta su questa stessa pagina.
   function configurazioneRiga(row) {
     const val = (sel) => { const el = row.querySelector(sel); return el ? el.value : ''; };
+    const model = val('.sn-model-id').trim();
     return {
-      model: val('.sn-model-id').trim(),
+      model,
       reasoning: normReasoning(val('.sn-model-reason')),
       sort: window.SN_CONST.ordinamentoEffettivo(val('.sn-model-sort'), $('providerSort').value),
+      quality: window.SN_CONST.dichiarazioniPerModello(row._entry, model).quality,
     };
   }
 
   function mostraMisura(row) {
     const statusEl = row.querySelector('.sn-model-row-status');
     if (!statusEl) return;
+    hostMisurati.riga(row);
     const misura = row._misura;
     if (!window.SN_CONST.misuraValePer(misura, configurazioneRiga(row))) {
       statusEl.textContent = I18n.t('options_model_untested');
@@ -325,10 +325,17 @@
     row.appendChild(del);
     row.appendChild(test);
     row.appendChild(status);
+    const nota = document.createElement('div');
+    nota.className = 'sn-model-row-nota';
+    nota.hidden = true;
+
     row.appendChild(msg);
     row.appendChild(warn);
+    row.appendChild(nota);
     idIn.addEventListener('input', () => avvisaProduttore(row));
     avvisaProduttore(row);
+    for (const [el, evento] of [[idIn, 'input'], [reasonSel, 'change']]) el.addEventListener(evento, () => notaRagionaSempre(row));
+    notaRagionaSempre(row);
 
     // Una misura parla della configurazione con cui è stata presa: toccare la
     // riga la rimette in discussione subito, non al prossimo caricamento.
@@ -341,6 +348,20 @@
     }
     mostraMisura(row);
     return row;
+  }
+
+  // L'ordine degli host di «Più veloce» accanto a ogni modello (#1371).
+  const hostMisurati = window.SN_ORDINE_HOST.collega({
+    righe: () => $('modelRegistryList').querySelectorAll('.sn-model-row:not(.sn-model-row-head)'),
+    conf: configurazioneRiga,
+    chiedi: () => chrome.runtime.sendMessage({ type: MSG.HOST_VELOCITA }),
+  });
+
+  // I modelli che hanno rifiutato il ragionamento spento (#3445): li dice il main insieme alle stime.
+  let ragionaSempre = [];
+  function notaRagionaSempre(row) {
+    const c = configurazioneRiga(row);
+    window.SN_RAGIONA_SEMPRE?.aggiorna(row.querySelector('.sn-model-row-nota'), c.model, c.reasoning, ragionaSempre);
   }
 
   async function runRowTest(nickIn, provSel, idIn, row, btn) {
@@ -366,6 +387,7 @@
         model: modelId,
         reasoning: conf.reasoning || '',
         sort: conf.sort || '',
+        quality: conf.quality || '',
       });
       if (!res?.ok) {
         statusEl.textContent = `${provider} · ${modelId} — ${I18n.t('options_test_failed', res?.error || '—')}`;
@@ -481,15 +503,14 @@
 
   // Fornitori esclusi: la lista, il catalogo e i loro avvisi stanno in managePredefinitiEsclusi.js.
   const {
-    ensureProviderCatalog, renderExcluded, collectExcluded, aggiungiAlSalvataggio, avvisaProduttore,
+    ensureProviderCatalog, renderExcluded, rileggiEsclusi, collectExcluded, aggiungiAlSalvataggio, avvisaProduttore,
     makeExcludedRow, addMissingExcluded, renderExcludedDrift,
   } = window.SN_PREDEF_ESCLUSI.crea({
     segnalaModifica,
-    // Ogni cambio della lista passa di qui: anche chi ha servito la segue, sullo schermo prima del salvataggio.
-    ricontrollaAvvisi: () => { ricontrollaAvvisi(); servito.renderServito(); },
+    ricontrollaAvvisi: () => ricontrollaAvvisi(),
   });
-  // Chi ha servito le ultime richieste dei crediti (#542): sta in managePredefinitiServito.js.
-  const servito = window.SN_PREDEF_SERVITO.crea({ segnalaModifica, makeExcludedRow, collectExcluded, renderExcludedDrift });
+
+  const nomiDella = (chain) => String(chain.getValue() || '').split(',').map((x) => x.trim()).filter(Boolean);
 
   // Modelli per azione: stesso editor a segmenti della pagina Opzioni.
   function renderModelsGrid(models) {
@@ -515,22 +536,25 @@
         const C = window.SN_PREDEFINITI_CAMBI;
         if (!C || e.target.closest('input, textarea, select, .mg-leggera')) return;
         e.preventDefault();
-        C.apri(e, `models.${action}`, (v) => { chain.imposta(typeof v === 'string' ? v : ''); renderOpenWeightsImpact(); });
+        C.apri(e, `models.${action}`, (v) => { chain.imposta(typeof v === 'string' ? v : ''); renderOpenWeightsImpact(); }, [], nomiDella(chain));
       });
     }
     renderOpenWeightsImpact();
   }
 
   // Il costo di un uso accanto a ogni modello (#819), come nelle Opzioni. Senza avviso: qui si decide il predefinito,
-  // che è proprio il metro dell'avviso. Chi paga lo decide il main come per l'avviso sotto la catena: i crediti.
+  // che è proprio il metro dell'avviso. Chi paga lo decide il main come per l'avviso sotto la catena: Filo.
   let stimaCtx = null;
   async function caricaStime() {
+    hostMisurati.rileggi();
     let ctx = null;
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_MODELLI, perPredefiniti: true });
       if (r && r.ok && r.contesto) ctx = r.contesto;
+      if (r && Array.isArray(r.ragionaSempre)) ragionaSempre = r.ragionaSempre.map(String);
     } catch (_) { ctx = null; }
-    stimaCtx = { ...(ctx || { modo: 'crediti', listino: null, registro: {} }), predefiniti: {} };
+    for (const row of $('modelRegistryList').querySelectorAll('.sn-model-row:not(.sn-model-row-head)')) notaRagionaSempre(row);
+    stimaCtx = { ...(ctx || { pagaFilo: true, listino: null, registro: {} }), predefiniti: {} };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
     window.SN_PREDEFINITI_LEGGERO?.aggiornaStime();
   }
@@ -605,6 +629,15 @@
       if (Object.prototype.hasOwnProperty.call(ora, chiave)) mostrati[radice][chiave] = copia(ora[chiave]);
       else delete mostrati[radice][chiave];
     },
+    // Una voce del registro riportata a prima (#3435): la sua riga mostra il valore tornato, coi costi di chi la usa.
+    voce(nome, entry) {
+      const riga = [...$('modelRegistryList').querySelectorAll('.sn-model-row:not(.sn-model-row-head)')]
+        .find((x) => x.querySelector('.sn-model-nick').value.trim() === nome);
+      if (!riga || !entry) return;
+      riga.replaceWith(makeModelRow(nome, entry));
+      ricontrollaAvvisi();
+      if (modelChains) ModelChain.aggiornaCosti(modelChains);
+    },
   };
 
   // Cosa trova chi accende «Solo modelli a pesi aperti» con la config com'è sulla pagina, non salvata: lo stesso calcolo
@@ -650,123 +683,8 @@
     host.hidden = false;
   }
 
-  // ── Pagine delicate (#1004) ─────────────────────────────────────────────────
-  let delicateCaricate = {};
-  let delicateDiSerie = {};
-  const righeSiti = (testo) => [...new Set(String(testo || '').split(/[\n,]+/)
-    .map((x) => x.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, ''))
-    .filter(Boolean))];
-  function renderDelicate(elenco, diSerie) {
-    delicateCaricate = elenco || {};
-    delicateDiSerie = diSerie || {};
-    const box = $('delicateLists');
-    box.textContent = '';
-    for (const k of [...new Set([...Object.keys(delicateDiSerie), ...Object.keys(delicateCaricate)])]) {
-      const id = `delicate-${k}`;
-      const label = document.createElement('label');
-      label.htmlFor = id;
-      label.style.marginTop = '12px';
-      const nome = I18n.t(`admin_defaults_delicate_${k}`);
-      label.textContent = nome && !nome.startsWith('admin_defaults_') ? nome : k;
-      const ta = document.createElement('textarea');
-      ta.id = id;
-      ta.dataset.categoria = k;
-      ta.spellcheck = false;
-      ta.rows = 6;
-      ta.style.width = '100%';
-      ta.value = (delicateCaricate[k] || []).join('\n');
-      box.append(label, ta);
-    }
-  }
-  // Le categorie da salvare: tutte quelle che non sono come nel codice. null = niente di cambiato.
-  function collectDelicate() {
-    const ora = {};
-    for (const ta of $('delicateLists').querySelectorAll('textarea[data-categoria]')) ora[ta.dataset.categoria] = righeSiti(ta.value);
-    const uguali = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
-    if (Object.keys(ora).every((k) => uguali(ora[k], delicateCaricate[k]))) return null;
-    const out = {};
-    for (const [k, v] of Object.entries(ora)) if (!uguali(v, delicateDiSerie[k])) out[k] = v;
-    return out;
-  }
-
-  // ── Quanto ricorda la chat (#868) ───────────────────────────────────────────
-  let contestoCaricato = {};
-  function renderContesto(salvato, diSerie) {
-    contestoCaricato = salvato || {};
-    for (const k of window.SN_FILO_CONTESTO.NUMERI_DEI_TETTI) {
-      const id = window.SN_FILO_CONTESTO.campoDelTetto(k);
-      $(id).value = contestoCaricato[k] != null ? String(contestoCaricato[k]) : '';
-      $(id).placeholder = diSerie && diSerie[k] != null ? String(diSerie[k]) : '';
-    }
-    $('contestoCache').value = contestoCaricato.cache === '5m' || contestoCaricato.cache === '1h' ? contestoCaricato.cache : '';
-    $('contestoSoglia').oninput = stimaSoglia;
-    $('contestoBudget').oninput = stimaBudget;
-    $('contestoEsito').oninput = stimaBudget;
-    $('contestoMemoria').oninput = stimaMemoria;
-    $('contestoIndice').oninput = stimaMemoria;
-    stimaSoglia();
-    stimaBudget();
-    stimaMemoria();
-    const serie = diSerie && diSerie.cache === '5m' ? 'admin_defaults_contesto_cache_5m' : 'admin_defaults_contesto_cache_1h';
-    $('contestoCacheDiSerie').textContent = I18n.t('admin_defaults_contesto_cache_serie', I18n.t(serie));
-  }
-  // Accanto alla soglia di compattazione, la sua stima: costo al mese e attesa, coi prezzi di adesso (filo_design.txt).
-  const stimaSoglia = window.SN_FILO_CONTESTO.stimatoreSoglia({
-    campo: () => $('contestoSoglia'), uscita: () => $('contestoSogliaStima'),
-    chiedi: (soglia) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, soglia }),
-  });
-  const stimaBudget = window.SN_FILO_CONTESTO.stimatoreBudget({
-    trova: $, chiedi: (q) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, ...q }),
-  });
-  const stimaMemoria = window.SN_FILO_CONTESTO.stimatoreMemoria({
-    trova: $, chiedi: (q) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, ...q }),
-  });
-  window.SN_FILO_CONTESTO.limitiAiCampi($);
-  // Un campo vuoto non si salva: segue il codice. null = niente di cambiato.
-  function collectContesto() {
-    const ora = {};
-    for (const k of window.SN_FILO_CONTESTO.NUMERI_DEI_TETTI) {
-      const v = $(window.SN_FILO_CONTESTO.campoDelTetto(k)).value.trim();
-      if (v !== '' && Number.isFinite(Number(v))) ora[k] = Number(v);
-    }
-    if ($('contestoCache').value) ora.cache = $('contestoCache').value;
-    return JSON.stringify(ora) === JSON.stringify(contestoCaricato) ? null : ora;
-  }
-
-  // ── Quanto può essere lunga una risposta (#1097.3) ─────────────────────────
-  let lunghezzaCaricata = {};
-  function renderLunghezza(salvato, diSerie) {
-    lunghezzaCaricata = salvato || {};
-    for (const [f, id] of CAMPI_LUNGHEZZA) {
-      $(id).value = lunghezzaCaricata[f] != null ? String(lunghezzaCaricata[f]) : '';
-      $(id).placeholder = diSerie && diSerie[f] != null ? String(diSerie[f]) : '';
-    }
-  }
-  // Un campo vuoto non si salva: segue il codice. null = niente di cambiato.
-  function collectLunghezza() {
-    const ora = {};
-    for (const [f, id] of CAMPI_LUNGHEZZA) {
-      const v = $(id).value.trim();
-      if (v !== '' && Number.isFinite(Number(v))) ora[f] = Number(v);
-    }
-    return JSON.stringify(ora) === JSON.stringify(lunghezzaCaricata) ? null : ora;
-  }
-
-  // ── La soglia della corsia veloce (#3178): salvata fra 0,5 e 1, nel campo in percento ──
-  let corsiaCaricata = {};
-  const percento = (v) => (v != null && Number.isFinite(Number(v)) ? String(Math.round(Number(v) * 100)) : '');
-  function renderCorsia(salvato, diSerie) {
-    corsiaCaricata = salvato || {};
-    $('corsiaSoglia').value = percento(corsiaCaricata.soglia);
-    $('corsiaSoglia').placeholder = percento(diSerie && diSerie.soglia);
-  }
-  // Vuoto: vale quella di partenza del modello. Un numero fuori dai limiti non si salva. null = niente di cambiato.
-  function collectCorsia() {
-    const CV = window.SN_CORSIA_VELOCE;
-    const soglia = CV ? CV.sogliaIn($('corsiaSoglia').value) : null;
-    const ora = soglia != null ? { soglia } : {};
-    return JSON.stringify(ora) === JSON.stringify(corsiaCaricata) ? null : ora;
-  }
+  // Pagine delicate, quanto ricorda la chat, lunghezza delle risposte, corsia veloce: managePredefinitiCampi.js.
+  const campi = window.SN_PREDEF_CAMPI.crea();
 
   // ── Load / Save ─────────────────────────────────────────────────────────────
   // Le voci della scelta generale sono le stesse delle righe, meno «Automatico»:
@@ -801,12 +719,9 @@
     // Lista EFFETTIVA (codice ⊕ override remoto): è quella che l'app applica, ed
     // è quella che il salvataggio riscrive per intero.
     renderExcluded(cfg.excludedProviders || [], cfg.excludedProviderReasons || []);
-    renderDelicate(cfg.sitiDelicati, cfg.sitiDelicatiDiSerie);
-    renderContesto(cfg.contestoFilo, cfg.contestoFiloDiSerie);
-    renderLunghezza(cfg.lunghezzaRisposte, cfg.lunghezzaRisposteDiSerie);
-    renderCorsia(cfg.corsiaVeloce, cfg.corsiaVeloceDiSerie);
+    campi.mostra(cfg);
     ensureProviderCatalog();
-    $('providerSort').value = normSort(cfg.providerSort) || 'auto';
+    window.SN_MANAGE_BOZZE.segna($('providerSort'), normSort(cfg.providerSort) || 'auto');
     // Combobox modelli: semina con gli id già nel registry (compaiono subito),
     // poi carica i cataloghi completi in background (non blocca il render).
     seedDatalistsFromRegistry(cfg.modelRegistry || {});
@@ -838,8 +753,40 @@
     $('sec-denied').hidden = true;
     $('editor').hidden = false;
     applyConfig(res.config || {});
-    servito.caricaServito();
     window.SN_PREDEFINITI_CAMBI?.carica();
+  }
+
+  // Un valore cambiato dalla chat a pagina aperta (#2249): entra solo dove non c'è una modifica da salvare, e solo se è
+  // cambiato davvero, così niente si ridisegna per niente.
+  const scritteNella = (chain) => [...chain.el.querySelectorAll('.sn-chain-input')].map((x) => x.value.trim()).filter(Boolean).join(', ');
+  const catenaDi = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean).join(', ');
+  async function rileggi() {
+    if (!letta || $('editor').hidden || save._inCorso) return;
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.DEFAULTS_GET }); } catch (_) { /* resta quello che c'è */ }
+    if (!r || !r.ok || !r.config || !mostrati || save._inCorso) return;
+    const cfg = r.config;
+    const segna = window.SN_PREDEFINITI_LETTI.segna;
+    for (const action of new Set([...Object.keys(modelChains), ...Object.keys(cfg.models || {})])) {
+      const valore = (cfg.models || {})[action] || '';
+      const chain = modelChains[action];
+      const prima = catenaDi(mostrati.models[action]);
+      if (catenaDi(valore) === prima) continue;
+      if (!chain) hiddenModels[action] = valore;
+      else if (scritteNella(chain) === prima) chain.imposta(valore);
+      else continue;
+      segna(`models.${action}`);
+    }
+    const bozze = window.SN_PREDEFINITI_LEGGERO?.rileggi(cfg.profiloLeggero) || [];
+    for (const a of new Set([...Object.keys(mostrati.profiloLeggero), ...Object.keys(cfg.profiloLeggero || {})])) {
+      if (!bozze.includes(a)) segna(`profiloLeggero.${a}`);
+    }
+    window.SN_PREDEFINITI_LEGGERO?.aggiornaStime();
+    rileggiEsclusi(cfg.excludedProviders, cfg.excludedProviderReasons);
+    campi.rileggi(cfg);
+    window.SN_MANAGE_BOZZE.mostra($('providerSort'), normSort(cfg.providerSort) || 'auto');
+    renderOpenWeightsImpact();
+    rinfrescaMisure();
   }
 
   // La conferma parla dell'ULTIMO salvataggio: appena qualcosa sullo schermo non
@@ -880,14 +827,7 @@
     const profiloLeggero = window.SN_PREDEFINITI_LEGGERO ? window.SN_PREDEFINITI_LEGGERO.collect() : undefined;
     if (profiloLeggero !== undefined) config.profiloLeggero = profiloLeggero;
     aggiungiAlSalvataggio(config);
-    const delicate = collectDelicate();
-    if (delicate) config.sitiDelicati = delicate;
-    const contesto = collectContesto();
-    if (contesto) config.contestoFilo = contesto;
-    const lunghezza = collectLunghezza();
-    if (lunghezza) config.lunghezzaRisposte = lunghezza;
-    const corsia = collectCorsia();
-    if (corsia) config.corsiaVeloce = corsia;
+    campi.aggiungiAlSalvataggio(config);
     if (Object.keys(apiKeys).length) config.apiKeys = apiKeys;
     const gsb = $('apiKeySafebrowse').value.trim();
     if (gsb) config.safeBrowsingKey = gsb;
@@ -934,15 +874,17 @@
   // frattempo): una seconda lettura riscriverebbe le modifiche non ancora salvate.
   let letta = false;
   function aMostra() {
-    // Chi ha servito si rilegge a ogni ritorno sulla scheda: non tocca le modifiche, e le richieste nuove arrivano.
-    if (letta && $('sec-denied').hidden) { if (!$('editor').hidden) servito.caricaServito(); return; }
+    if (letta && $('sec-denied').hidden) return;
     letta = true;
     load().catch((e) => { letta = false; console.error('[manage/predefiniti] lettura fallita', e); });
   }
   const mostrata = () => !!document.querySelector('.mg-tab[data-tab="predefiniti"].mg-tab--active');
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'predefiniti') aMostra(); });
   if (window.filo && window.filo.onBroadcast) {
-    window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra(); });
+    window.filo.onBroadcast((m) => {
+      if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra();
+      if (m && m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'predefiniti') rileggi();
+    });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -963,7 +905,6 @@
       segnalaModifica();
     });
     $('excludedDriftFix').addEventListener('click', () => { addMissingExcluded(); segnalaModifica(); });
-    $('servitoStato').addEventListener('contextmenu', (e) => servito.menuServito(e, null));
     $('providerSort').addEventListener('change', rinfrescaMisure);
     $('saveBtn').addEventListener('click', save);
   });

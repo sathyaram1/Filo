@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/guardianoStatico.js');
@@ -35,6 +36,40 @@ test('ogni parte della richiesta che porta testo passa dal segnaposto, anche la 
     { numero: 9, mese: 9, vicini: [2026], anni: [{ anno: 2024, dove: 'titolo', riga: '2024 [dato riservato]' }] },
     { numero: 10, mese: 8, vicini: [2026], anni: [{ anno: 2023, dove: 'prima', riga: 'nel 2023 [dato riservato]' }] },
   ]);
+});
+
+// #1690.3 — la parola staccata dal segno, da sola, non la riconosce nessuna regola: vale il posto da cui viene.
+const colCandidato = (campo, pezzo, da = 0) => R.richiestaSenzaRiservati({
+  prima: '', nuovo: campo.slice(da), campo, campoDa: da, candidati: [{ pezzo, perche: 'x' }],
+});
+test('un candidato che è un pezzo di una password nascosta non parte, qualunque segno la attacchi alla parola dopo', () => {
+  for (const segno of ['.', ',', ';', '!', '/', ':', '?']) {
+    const p = colCandidato(`la password del wifi è gattinno${segno}ma non dirlo a nessuno`, 'gattinno');
+    assert.ok(p.nuovo.startsWith('la password del wifi è [dato riservato]'), p.nuovo);
+    assert.deepEqual(p.candidati, [{ pezzo: '[dato riservato]', perche: 'x' }], segno);
+  }
+  // La parola dopo il segno, e la password in mezzo a due.
+  assert.equal(colCandidato('la password è Gatto.stnaco', 'stnaco').candidati[0].pezzo, '[dato riservato]');
+});
+
+test('un candidato fuori dalla password parte com\'è, anche se la stessa parola si legge altrove nel testo che parte', () => {
+  const campo = 'la password del wifi è gattinno.ma non dirlo, sono stnaco';
+  assert.equal(colCandidato(campo, 'stnaco').candidati[0].pezzo, 'stnaco');
+  assert.equal(colCandidato(`il mio gattinno dorme. ${campo}`, 'gattinno').candidati[0].pezzo, 'gattinno');
+  // Dentro una parola più lunga non è la stessa parola, e nel campo che resta qui non conta come già partita.
+  assert.equal(colCandidato(`i gattinnoni dormono. ${campo}`, 'gattinno').candidati[0].pezzo, '[dato riservato]');
+  const sopra = 'il mio gattinno dorme.\n';
+  assert.equal(colCandidato(`${sopra}${campo}`, 'gattinno', sopra.length).candidati[0].pezzo, '[dato riservato]');
+});
+
+test('una data, o la riga accorciata che ne dice l\'anno, non porta un pezzo della password nascosta', () => {
+  const campo = 'nel 2023 ero via, la password è gatto.9ottobre e ci vediamo il 9 ottobre';
+  const conData = (pezzo, riga) => R.richiestaSenzaRiservati({ prima: '', nuovo: campo, campo, campoDa: 0,
+    date: [{ pezzo, letture: [{ numero: 9, mese: 9, vicini: [], anni: [{ anno: 2023, dove: 'campo', riga }] }] }] }).date[0];
+  const d = conData('9ottobre', '…nel 2023 ero via, la password è gat…');
+  assert.equal(d.pezzo, '[dato riservato]');
+  assert.equal(d.letture[0].anni[0].riga, '…nel 2023 ero via, la password è [dato riservato]…');
+  assert.equal(conData('9 ottobre', campo).pezzo, '9 ottobre');
 });
 
 // #2673.5 — l'enfasi del Markdown coi due punti dentro («__Password:__ …») stava fra etichetta e valore.
@@ -227,4 +262,53 @@ test('la password chiesta o detta in chat con un nome non latino non parte, e la
   assert.equal(risposta('もちろん、gattoneroferoce', '田中：wifiのパスワードは？').nuovo, 'もちろん、[dato riservato]');
   assert.equal(risposta('certo, Gatto2024', 'Ahmed: ما هي كلمة المرور للواي فاي؟').nuovo, 'certo, [dato riservato]');
   assert.equal(risposta('конечно, gattoneroferoce', 'Иван: как дела?').nuovo, 'конечно, gattoneroferoce');
+});
+
+// #1403.48 — «da» con un infinito è una nota italiana di cosa fare, e «preciso da subito» è italiano: nessuno chiede, e
+// il dato sotto, che password non è, arriva al modello.
+test('una nota italiana con «da» non chiede la password: il dato sotto resta, nella pagina e nel campo', () => {
+  const P = require('../../src/shared/pavimento.js');
+  for (const t of [
+    'Promemoria: password da cambiare\nOrdine ABCD5678 spedito', 'Attenzione, password da aggiornare\nCodice cliente AB12345',
+    'Elenco attività: password da cambiare\nRiferimento PRJ-2291 in corso', 'Marco: password da cambiare\nLuca: domani ci vediamo',
+    'Preciso da subito che la password del portale scade ogni 90 giorni\nOrdine ABCD5678 spedito',
+    'Nota: codice da inserirlo entro sera\nOrdine ABCD5678 spedito',
+  ]) assert.equal(P.oscura(t), t, t);
+  assert.equal(risposta('Ordine 48213 spedito', 'Avviso, codice da inserire').nuovo, 'Ordine 48213 spedito');
+  assert.equal(risposta('Ordine spedito ieri', 'Promemoria: password da cambiare').nuovo, 'Ordine spedito ieri');
+  // Il portoghese che chiede col «da» resta riconosciuto: davanti al nome, o col nome di cosa.
+  for (const sopra of ['Ana: preciso da senha', 'Ana: preciso da sua senha', 'Ana: a senha da casa', 'Ana: senha da rede?']) {
+    assert.equal(P.oscura(`${sopra}\nLuc: Gatto2024`), `${sopra}\nLuc: [dato riservato]`, sopra);
+    assert.equal(risposta('Gatto2024', sopra).nuovo, '[dato riservato]', sopra);
+  }
+});
+
+// #1403.48 — i nomi della password delle altre lingue sono un elenco solo: quelli che la chat riconosce in una richiesta,
+// le pagine li riconoscono come etichetta, anche con un valore di sole lettere.
+test('chat e pagine riconoscono gli stessi nomi corti e composti della password', () => {
+  const P = require('../../src/shared/pavimento.js');
+  for (const nome of ['mdp', 'Wlanpasswort', 'Routerpasswort', 'WLAN-Schlüssel', 'Admin-Kennwort', 'Clave del wifi', 'Пароль']) {
+    assert.equal(risposta('Gatto2024', `Marco: ${nome.toLowerCase()} ?`).nuovo, '[dato riservato]', `chat: ${nome}`);
+    assert.equal(P.oscura(`${nome}: gattonero`), `${nome}: ${P.SEGNAPOSTO}`, `pagina: ${nome}`);
+  }
+  const src = readFileSync(new URL('../../src/shared/riservatiNelTesto.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  assert.doesNotMatch(src, /mdp|passwort|kennwort|schlüssel/i, 'riservatiNelTesto.js: i nomi stanno in urlExfil.js (PAROLE_PASSWORD)');
+});
+
+// #1403.72 — nella risposta a chi chiede la password, oltre le prime parole, il dato lo presenta un annuncio dell'elenco;
+// «sera», «war» e «jest» lì aprono altro («a domani sera», «ich war»), e la parola dopo resta.
+test('nella risposta «sarà», «wird», «będzie» presentano il dato; «sera», «war», «jest» no', () => {
+  const lunga = 'aspetta un attimo che la cerco sul foglio attaccato al frigo in cucina e poi';
+  for (const [sopra, campo, dato] of [
+    ['qual è la password?', 'sarà gattonero', 'gattonero'],
+    ['qual è la password?', `${lunga}, sarà gattonero`, 'gattonero'],
+    ['wie ist das WLAN-Passwort?', `${lunga}, es wird katzenhaus`, 'katzenhaus'],
+    ['jakie jest hasło do wifi?', `${lunga}, będzie kotek`, 'kotek'],
+  ]) assert.ok(!risposta(campo, sopra).nuovo.includes(dato), campo);
+  for (const [sopra, campo, resta] of [
+    ['qual è la password?', 'a domani sera, ciao', 'sera, ciao'],
+    ['qual è la password?', `${lunga}, ci vediamo domani sera tardi`, 'sera tardi'],
+    ['wie ist das WLAN-Passwort?', `${lunga}, ich war gestern dort`, 'war gestern dort'],
+    ['jakie jest hasło do wifi?', `${lunga}, to jest daleko`, 'jest daleko'],
+  ]) assert.ok(risposta(campo, sopra).nuovo.includes(resta), campo);
 });

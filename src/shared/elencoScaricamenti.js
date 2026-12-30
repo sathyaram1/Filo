@@ -1,5 +1,5 @@
-// L'elenco degli scaricamenti in una superficie che riceve sia gli eventi sia le liste di risposta: una lista fotografata
-// prima di un evento già arrivato non lo riscrive (#2307). Logica pura, niente DOM. Regole:
+// L'elenco degli scaricamenti nel pannello (eventi e liste) e nella pagina Download (solo liste): una lista fotografata
+// prima di un evento o di una lista già arrivati non li riscrive (#2307). Logica pura, niente DOM. Regole:
 // tests/unit/elencoScaricamenti.test.mjs; il numero `rev` lo dà il main (downloads.js, broadcast).
 
 (function (global) {

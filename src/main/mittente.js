@@ -4,6 +4,8 @@
 
 'use strict';
 
+const { schedaIn, trova } = require('./schedaDellaPagina');
+
 function dipendenze() {
   const { BrowserWindow } = require('electron');
   return {
@@ -11,6 +13,7 @@ function dipendenze() {
     finestraDi: (wc) => BrowserWindow.fromWebContents(wc),
     finestraIncognitoDi: (ses) => require('./services/sessioni').finestraIncognito(ses),
     paginaDelloStrato: (wc) => require('./stratoDeiRiquadri').paginaDelloStrato(wc),
+    finestraDelloStrato: (wc) => require('./stratoDeiRiquadri').finestraDelloStrato(wc),
     riserveDi: (tm) => require('./tabs/riservaNuovaScheda').riserveDi(tm),
   };
 }
@@ -55,16 +58,12 @@ function senderInfo(event, dip = dipendenze()) {
   const wc = event.sender;
   // `fromWebContents` torna null per le WebContentsView figlie: senza il giro su tutte le
   // finestre `tab` resta null e le voci del menu che leggono il suo id non fanno niente.
-  let win = dip.finestraDi(wc);
-  let tab = null;
-  if (win?._filoTabs) {
-    tab = win._filoTabs.tabs.find((t) => t.view.webContents === wc);
-  }
+  let win = dip.finestraDi(wc) || dip.finestraDelloStrato?.(wc) || null;
+  // Anche una scheda ancora nascosta (#3254): senza finestra, in incognito leggerebbe e scriverebbe il disco.
+  let tab = win?._filoTabs ? schedaIn(win._filoTabs, wc) : null;
   if (!tab) {
-    for (const w of dip.finestre()) {
-      const t = w._filoTabs?.tabs?.find((tt) => tt.view.webContents === wc);
-      if (t) { tab = t; win = w; break; }
-    }
+    const trovata = trova(wc, dip.finestre());
+    if (trovata) ({ tab, win } = trovata);
   }
   // Una pagina pronta per la scheda nuova (#1128, #1129) parla già come la scheda che diventerà, nella sua finestra:
   // senza, in incognito leggerebbe e scriverebbe il disco, e nessuno saprebbe che non è davanti agli occhi.

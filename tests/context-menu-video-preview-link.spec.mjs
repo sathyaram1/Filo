@@ -669,6 +669,24 @@ test('pannello opaco a forma di riga sopra una miniatura: niente comandi del fil
   }
 });
 
+// Controprova del #3052: il freno vale per il pannello che SEPPELLISCE il filmato, non per la barra dei comandi di
+// un lettore disegnato dal sito (#1660), opaca anche lei ma su una striscia sola.
+test('lettore del sito con la barra dei comandi sopra il filmato: dal tasto della barra i comandi del filmato ci sono', async ({ openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0;padding:24px;font:16px sans-serif">
+    <div id="lettore" style="position:relative;width:480px;height:270px;background:#000">
+      <video id="clip" src="/clip.mp4" style="position:absolute;inset:0;width:100%;height:100%;background:#333"></video>
+      <div id="barra" style="position:absolute;left:0;right:0;bottom:0;height:44px;background:rgba(0,0,0,.8);display:flex;align-items:center;padding:0 8px">
+        <button id="gioca" type="button" aria-label="Play" style="background:#e07b39;border:0;color:#fff;width:32px;height:32px">▶</button>
+      </div>
+    </div>
+  </body></html>`);
+  const p = await centroDi(page, '#gioca');
+  await rightClickAt(page, p.x, p.y);
+  for (const label of MEDIA_LABELS) {
+    await haVoce(label);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Il riquadro di spiegazione: sulla STESSA scheda deve parlare sempre della
 // stessa cosa. Prima cambiava argomento a seconda del punto cliccato — la parte

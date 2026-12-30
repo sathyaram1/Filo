@@ -8,7 +8,7 @@ const URL = 'filo://manage/manage.html';
 
 const MODELS = {
   sanitizer: '', judge1: 'giudice-veloce', judge2: '', judge3: '', judgeDynamic: '',
-  judgeRedTeam: '', judgePriority: '',
+  judgeRedTeam: '', judgeDesign: '',
   manageSearch: 'deepseek-flash',
   judgeRegistry: { 'giudice-veloce': { provider: 'openrouter', model: 'deepseek/deepseek-v4-pro' } },
   sharedNicknames: [{ nick: 'deepseek-flash', label: 'DeepSeek Flash' }, { nick: 'solo-condiviso', label: '' }],

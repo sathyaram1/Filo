@@ -1,6 +1,6 @@
 // #874 — volume, Bluetooth e Wi-Fi a comando (src/main/services/comandiSistema.js): costruttori, uscite, nomi, cammini.
-// Gli script di Linux e Mac girano davvero su una shell POSIX con programmi finti; quelli di Windows si leggono e,
-// su Windows, si fanno analizzare a PowerShell. Che i comandi funzionino su un computer vero lo dice il report.
+// Gli script di Linux e Mac girano davvero su una shell POSIX con programmi finti; quelli di Windows li
+// analizza PowerShell in scriptPowerShell.test.mjs. Che i comandi funzionino su un computer vero lo dice il report.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -100,7 +100,8 @@ test('negli script di Linux e Mac un parametro si cita solo fra virgolette, e ne
         const dentroApplescript = /system attribute "$/.test(script.slice(0, m.index));
         assert.ok(prima === '"' || dentroApplescript, `${piattaforma}/${comando}: ${m[0]} senza virgolette`);
       }
-      assert.ok(!/\beval\b|\bsh -c\b|\bbash -c\b|\bsource\b|(^|\s)\.\s/m.test(script), `${piattaforma}/${comando}: esegue testo`);
+      // `source` come comando: per pactl è anche il nome di un microfono.
+      assert.ok(!/\beval\b|\bsh -c\b|\bbash -c\b|(^|[;&|({]|\b(then|do|else)\b)\s*source\b|(^|\s)\.\s/m.test(script), `${piattaforma}/${comando}: esegue testo`);
     }
   }
   for (const [comando, script] of Object.entries(C.SCRIPT.win32)) {
@@ -237,23 +238,7 @@ esac`,
   assert.deepEqual(r.reti.map((x) => x.nome), ['Casa', 'FILO:errore=posizione']);
 });
 
-// ── Windows: lo script lo legge PowerShell, che su Windows c'è sempre ───────
-
-test('Windows: PowerShell legge ogni script senza errori e compila il C# di volume, cuffie e Wi-Fi', { skip: process.platform !== 'win32' && 'serve il PowerShell di Windows' }, () => {
-  for (const [comando, script] of Object.entries(C.SCRIPT.win32)) {
-    const controllo = `$e = $null; $t = $null; [void][System.Management.Automation.Language.Parser]::ParseInput($env:FILO_PROVA, [ref]$t, [ref]$e); $e.Count`;
-    const errori = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', controllo], {
-      env: { ...process.env, FILO_PROVA: script }, encoding: 'utf8',
-    }).trim();
-    assert.equal(errori, '0', `${comando}: PowerShell trova errori di sintassi`);
-  }
-  for (const nome of ['CS_VOLUME', 'CS_CUFFIE', 'CS_WLAN']) {
-    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'try { Add-Type -TypeDefinition $env:FILO_PROVA; "ok" } catch { $_.Exception.Message }'], {
-      env: { ...process.env, FILO_PROVA: C._interni[nome] }, encoding: 'utf8',
-    }).trim();
-    assert.equal(out, 'ok', `${nome}: il C# non compila col PowerShell di Windows`);
-  }
-});
+// ── Windows (la sintassi degli script la legge PowerShell in scriptPowerShell.test.mjs) ──
 
 test('Windows: una riga con accenti, emoji, barre e a capo torna com\'era', () => {
   const u = C.leggiUscita('FILO:nome=Caff\\u00e8 "\\u00d6l\\u00e8" \\u005c \\ud83d\\ude00 \\u000aFILO:finto=1\r\nFILO:collegato=1\r\n');
@@ -623,7 +608,7 @@ esac`,
 // #2394 — ogni codice che uno script o un interprete può scrivere ha la sua frase, non quella di riserva: lo
 // sentinella legge i codici dal sorgente, così uno nuovo senza frase fa rosso qui.
 test('ogni codice d\'errore dei comandi e degli elenchi ha una frase propria, diversa da quella di riserva', () => {
-  const sorgenti = ['comandiSistema.js', 'statoSistema.js', 'bluetoothNuovi.js'].map((f) => readFileSync(join(ROOT, 'src', 'main', 'services', f), 'utf8')).join('\n');
+  const sorgenti = ['comandiSistema.js', 'statoSistema.js', 'bluetoothNuovi.js', 'audioSistema.js', 'audioComandi.js', 'audioSchede.js'].map((f) => readFileSync(join(ROOT, 'src', 'main', 'services', f), 'utf8')).join('\n');
   const codici = new Set();
   for (const re of [/Dice 'errore' '([a-z][a-z-]*)'/g, /dice errore ([a-z][a-z-]*)/g, /FILO:errore=([a-z][a-z-]*)/g,
     /errore: '([a-z][a-z-]*)'/g, /errore = '([a-z][a-z-]*)'/g, /fallito\('([a-z][a-z-]*)'/g,

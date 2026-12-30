@@ -7,6 +7,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFile, spawn } = require('node:child_process');
+const { PS_COMANDI, filaComandi } = require('./comandiNelLettore');
+const { batterieLinux } = require('./batteriaSistema');
 
 const GIRO_MS = 3000;
 // Si legge finché qualcuno guarda: una home aperta chiede ogni 30 s, un turno di chat chiede una volta.
@@ -67,25 +69,21 @@ function batteriaLinux(radice = '/') {
   const base = ['sys', 'class', 'power_supply'];
   const batterie = [];
   let corrente = null;
-  for (const nome of cartella(radice, ...base)) {
-    const voce = (f) => leggiFile(radice, ...base, nome, f);
-    const tipo = voce('type');
-    if (tipo === 'Battery') {
-      // Mouse, cuffie e tastiere hanno una batteria «Device»: non è quella del computer.
-      if (voce('scope') === 'Device' || voce('present') === '0') continue;
-      const pieno = numero(voce('energy_full') ?? voce('charge_full'));
-      let livello = numero(voce('capacity'));
-      if (!Number.isFinite(livello)) {
-        const ora = numero(voce('energy_now') ?? voce('charge_now'));
-        livello = pieno > 0 && ora >= 0 ? (ora / pieno) * 100 : NaN;
-      }
-      if (!Number.isFinite(livello)) continue;
-      batterie.push({ livello, stato: String(voce('status') || '').toLowerCase(), pieno: pieno > 0 ? pieno : 0 });
-    } else if (ALIMENTATORI.has(tipo)) {
-      const online = voce('online');
-      if (online === '1') corrente = true;
-      else if (online === '0' && corrente === null) corrente = false;
+  for (const voce of batterieLinux(radice)) {
+    const pieno = numero(voce('energy_full') ?? voce('charge_full'));
+    let livello = numero(voce('capacity'));
+    if (!Number.isFinite(livello)) {
+      const ora = numero(voce('energy_now') ?? voce('charge_now'));
+      livello = pieno > 0 && ora >= 0 ? (ora / pieno) * 100 : NaN;
     }
+    if (!Number.isFinite(livello)) continue;
+    batterie.push({ livello, stato: String(voce('status') || '').toLowerCase(), pieno: pieno > 0 ? pieno : 0 });
+  }
+  for (const nome of cartella(radice, ...base)) {
+    if (!ALIMENTATORI.has(leggiFile(radice, ...base, nome, 'type'))) continue;
+    const online = leggiFile(radice, ...base, nome, 'online');
+    if (online === '1') corrente = true;
+    else if (online === '0' && corrente === null) corrente = false;
   }
   return sintesiBatterie(batterie, corrente);
 }
@@ -459,6 +457,7 @@ function SondaAvanza {
   } catch { SondaFine $null }
 }
 $global:retiPronte = $false
+__COMANDI__
 function Rispondi([string]$cosa) {
   if ($cosa -eq 'bluetooth') {
     try { $e = ElencoBt } catch { $e = [ordered]@{ errore = 'eccezione' } }
@@ -477,12 +476,13 @@ function Rispondi([string]$cosa) {
 __WLAN__'@
         $global:retiPronte = $true
       }
-      $w = [FiloWlan.Wlan]::Elenco()
-      $r.codice = $w.Codice; $r.interfacce = $w.Interfacce; $r.reti = @($w.Reti); $r.attuale = $w.Attuale
+      $w = [FiloWlanElenco.Wlan]::Elenco()
+      $r.codice = $w.Codice; $r.interfacce = $w.Interfacce; $r.reti = @($w.Reti); $r.attuale = $w.Attuale; $r.mhz = $w.Mhz
+      $r.segnale = $w.Segnale; $r.visto = $w.Visto
       if ($null -ne $w.Vicine) { $r.vicine = @($w.Vicine); $r.scansione = @($w.Scansione) }
     } catch { if ($global:retiPronte) { $r.errore = 'eccezione' } else { $r.errore = 'compilazione' } }
     $null = Scrivi ([ordered]@{ elenco = $r })
-  }
+  } elseif ($cosa.StartsWith('comando ')) { Comando $cosa.Substring(8) }
 }
 # Le richieste degli elenchi arrivano su stdin, una riga ciascuna; stdin chiuso vuol dire che Filo non c'è più.
 $ingresso = $null
@@ -616,12 +616,13 @@ while ($true) {
 `;
 
 // Il volume, gli abbinati e le reti si leggono con lo stesso codice degli script di comandiSistema.js: una copia sola.
-// Delle reti solo la lettura (wifiSistema.js): collegarsi lo fanno gli script.
+// Delle reti solo la lettura (wifiSistema.js): gli script che cambiano qualcosa arrivano su stdin, uno per comando.
 function scriptWindows(pid) {
   const { CS_VOLUME, PS_ELENCO_BT } = require('./comandiSistema')._interni;
   const { CS_WLAN_ELENCO } = require('./wifiSistema');
   return SCRIPT_WINDOWS.replace('__GENITORE__', String(Math.trunc(Number(pid)) || 0))
-    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN_ELENCO);
+    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN_ELENCO)
+    .replace('__COMANDI__', () => PS_COMANDI);
 }
 
 // Windows PowerShell 5.1 a volte scrive un elenco come {value, Count}.
@@ -712,7 +713,7 @@ function elencoDaRiga(riga) {
   let j;
   try { j = JSON.parse(String(riga || '').trim()); } catch (_) { return null; }
   const e = j && typeof j === 'object' && !Array.isArray(j) ? j.elenco : null;
-  return e && typeof e === 'object' && (e.cosa === 'bluetooth' || e.cosa === 'wifi' || e.cosa === 'sonda') ? e : null;
+  return e && typeof e === 'object' && ['bluetooth', 'wifi', 'sonda', 'comando'].includes(e.cosa) ? e : null;
 }
 // Una sonda aspetta al più la ricerca del dispositivo e quella dei servizi dello script (2 + 6 s), più il margine.
 const SONDA_MS = 15 * 1000;
@@ -741,9 +742,18 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
     clearTimeout(r.timer);
     r.risolvi(valore);
   };
-  const consegnaTutte = () => { for (const cosa of [...richieste.keys()]) consegna(cosa, null); };
+  const comandi = filaComandi({
+    scrivi: (riga) => figlio.stdin.write(`${riga}\n`),
+    muto: () => { if (figlio) figlio.muto = true; },
+    blocca: () => ferma({ subito: true }),
+    libero: () => { if (daFermare) ferma(); },
+  });
+  // Fermarlo con un comando in volo lo lascerebbe a metà: si ferma appena il comando ha finito.
+  let daFermare = false;
+  const consegnaTutte = () => { for (const cosa of [...richieste.keys()]) consegna(cosa, null); comandi.caduto(); };
 
   function assicura() {
+    daFermare = false;
     if (figlio || guasti >= 3) return;
     let buffer = '';
     try {
@@ -767,7 +777,11 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
         const riga = buffer.slice(0, a);
         buffer = buffer.slice(a + 1);
         const e = elencoDaRiga(riga);
-        if (e) { questo.muto = false; consegna(e.cosa, e); continue; }
+        if (e) {
+          questo.muto = false;
+          if (e.cosa === 'comando') comandi.risposta(e); else consegna(e.cosa, e);
+          continue;
+        }
         const d = datiDaWindows(riga);
         if (d) { ultimo = d; quando = Date.now(); fresco = true; guasti = 0; sveglia(); quandoCambia(); }
       }
@@ -790,7 +804,9 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
     });
   }
 
-  function ferma() {
+  function ferma({ subito = false } = {}) {
+    if (!subito && comandi.occupato()) { daFermare = true; return; }
+    daFermare = false;
     if (figlio) {
       figlio.fermatoDaNoi = true;
       try { figlio.kill(); } catch (_) {}
@@ -823,10 +839,17 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
     return voce.p;
   }
 
+  // Un comando di comandiSistema.js (#2394.2): gli esiti sono quelli di filaComandi.
+  function comanda(script, ambiente, ms, tempi = {}) {
+    if (!figlio || figlio.muto || !figlio.stdin) return Promise.resolve(null);
+    return comandi.manda(script, ambiente, ms, { ...tempi, acceso: fresco });
+  }
+
   // `ultimo` è solo la riga del processo vivo; `ultimaRiga` resta a chi disegna mentre il lettore riparte.
   // Un lettore che si è arreso non ha più niente di vero da dire: meglio una voce che sparisce che una che mente.
   return {
-    assicura, pronto, ferma, chiedi,
+    assicura, pronto, ferma, chiedi, comanda,
+    occupato: () => comandi.occupato(),
     ultimo: () => (fresco ? ultimo : null),
     ultimaRiga: () => (figlio ? ultimo : null),
     inAttesa: () => !!figlio && !fresco,
@@ -943,6 +966,8 @@ function pubblica(grezzo, { fresco = true, radio = [] } = {}) {
         require('./retiWifi').collegataLetta(rete).catch(() => {});
       }
     } catch (_) {}
+    // #2407 — il livello con la sua ora: da qui si stima quanto dura.
+    if (nuovo.batteria) { try { require('./batteria').livelloLetto(nuovo.batteria).catch(() => {}); } catch (_) {} }
   }
   const f = JSON.stringify(nuovo);
   stato = { ...nuovo, letto: fresco ? Date.now() : (stato ? stato.letto : 0) };
@@ -1157,15 +1182,15 @@ function aggancia() {
     e.powerMonitor.on('lock-screen', () => { bloccato = true; if (giro) { ferma(); aspettaRitorno(); } });
     e.powerMonitor.on('unlock-screen', () => { bloccato = false; if (osservatoreInVista()) richiedi(); });
   } catch (_) {}
-  try { e.app.on('will-quit', () => { ferma(); if (guardia) clearInterval(guardia); guardia = null; }); } catch (_) {}
+  try { e.app.on('will-quit', () => { ferma({ subito: true }); if (guardia) clearInterval(guardia); guardia = null; }); } catch (_) {}
 }
 
-function ferma() {
+function ferma({ subito = false } = {}) {
   if (giro) clearInterval(giro);
   giro = null;
   if (ritorno) clearInterval(ritorno);
   ritorno = null;
-  if (windows) windows.ferma();
+  if (windows) windows.ferma({ subito });
 }
 
 // #874 — quello che un comando ha appena cambiato si vede subito; la lettura che segue lo conferma o lo corregge.
@@ -1182,9 +1207,12 @@ function dopoComando(parziale) {
     }
     ritocca(nuovo, radio);
   }
-  leggiAdesso();
+  // Su Windows leggere accende un PowerShell, e senza giro nessuno lo spegnerebbe: se il giro si è appena fermato
+  // (utente lontano, schermo bloccato) non si rilegge.
+  const rileggi = () => { if (giro || lettoreProve || process.platform !== 'win32') leggiAdesso(); };
+  rileggi();
   // Una radio o un collegamento si assestano in qualche secondo: si rilegge ancora, anche con la home dietro.
-  setTimeout(() => { leggiAdesso(); }, 2500).unref?.();
+  setTimeout(rileggi, 2500).unref?.();
 }
 
 // Una scheda dietro le altre per Chromium resta «visibile» e continua a chiedere: `davanti: false` risponde
@@ -1208,8 +1236,10 @@ function richiedi({ davanti = true, chi = null, segue = true, unaVolta = false, 
   ultimaRichiesta = Date.now();
   if (giro) return;
   giro = setInterval(() => {
-    if (Date.now() - ultimaRichiesta > vegliaMs) { ferma(); return; }
-    if (!utenteCe()) { ferma(); aspettaRitorno(); return; }
+    // Con un comando in volo il giro resta, così chi lo spegne c'è ancora quando il comando ha finito.
+    const occupato = !!windows && windows.occupato();
+    if (!occupato && Date.now() - ultimaRichiesta > vegliaMs) { ferma(); return; }
+    if (!occupato && !utenteCe()) { ferma(); aspettaRitorno(); return; }
     leggiAdesso();
   }, GIRO_MS);
   if (giro.unref) giro.unref();
@@ -1237,7 +1267,26 @@ async function statoPerChat() {
   if (!frescoPer(chiesto)) {
     await Promise.race([leggiAdesso(), new Promise((r) => setTimeout(r, ATTESA_PRIMA_LETTURA_MS + 500))]);
   }
-  return frescoPer(chiesto) ? stato : null;
+  return frescoPer(chiesto) ? conDurata(stato) : null;
+}
+
+function conDurata(s) {
+  const durata = s && s.batteria ? require('./batteria').durataPerChat() : null;
+  return durata ? { ...s, batteriaDurata: durata } : s;
+}
+
+// #3271 — un turno di chat non aspetta il computer: l'ultima lettura (null se non ce n'è mai stata una), e una nuova dietro.
+function statoSubito() {
+  richiedi({ unaVolta: true });
+  return conDurata(statoDaDare());
+}
+
+// La domanda è proprio su questi dati (LEGGI_COMPUTER): una lettura chiesta adesso, che si aspetta. Null se non arriva.
+async function statoFresco() {
+  const chiesto = Date.now();
+  richiedi({ unaVolta: true });
+  await Promise.race([leggiAdesso(), new Promise((r) => setTimeout(r, ATTESA_PRIMA_LETTURA_MS + 500))]);
+  return frescoPer(chiesto) ? conDurata(stato) : null;
 }
 
 // #2394 — su Windows gli elenchi di comandiSistema.js li legge il PowerShell di questo lettore, già acceso: si tiene
@@ -1248,6 +1297,15 @@ async function elencoDalLettore(cosa) {
   const w = lettoreDiWindows();
   w.assicura();
   return w.chiedi(cosa);
+}
+
+// #2394.2 — un comando di comandiSistema.js, dallo stesso PowerShell: { uscita }, { tempo: true } o null (filaComandi).
+async function comandoDalLettore(script, ambiente, ms) {
+  if (process.platform !== 'win32' || lettoreProve) return null;
+  richiedi({ unaVolta: true });
+  const w = lettoreDiWindows();
+  w.assicura();
+  return w.comanda(script, ambiente, ms);
 }
 
 // #2395 — un dispositivo abbinato è in vista? Lo chiede il giro di dispositiviVicini.js al PowerShell già acceso, mai
@@ -1323,8 +1381,11 @@ const api = {
   schedaDavanti,
   stato: statoDaDare,
   statoPerChat,
+  statoSubito,
+  statoFresco,
   radioLetta,
   elencoDalLettore,
+  comandoDalLettore,
   sondaDalLettore,
   leggiAdesso,
   leggiUnaVolta,

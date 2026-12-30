@@ -1,6 +1,6 @@
 {
   "name": "filo",
-  "version": "0.3.21",
+  "version": "0.3.67",
   "private": true,
   "license": "Apache-2.0",
   "author": {
@@ -27,6 +27,12 @@
     "test:prova": "node tests/agent/prova.mjs",
     "test:daily": "node tests/agent/daily.mjs",
     "test:shoot": "node tests/agent/shoot.mjs",
+    "android:chiave": "node scripts/release-android-chiave.mjs",
+    "android:prepara": "node scripts/android.mjs prepara",
+    "android:test": "node scripts/android.mjs test",
+    "android:immagini": "node scripts/android.mjs immagini",
+    "android:costruisci": "node scripts/android.mjs costruisci",
+    "android:prova-telefono": "node scripts/android.mjs prova-telefono",
     "finish": "node scripts/finish-local.mjs",
     "finish:check": "node scripts/finish-local.mjs --check",
     "feedback:backfill": "node scripts/backfill-feedback-numbers.mjs",
@@ -56,13 +62,14 @@
     "radici:migra": "node scripts/radici-migra.mjs",
     "domande:migra": "node scripts/domande-migra.mjs",
     "mittenti:migra": "node scripts/mittenti-migra.mjs",
-    "db:conta": "node scripts/conta-documenti.mjs"
+    "db:conta": "node scripts/conta-documenti.mjs",
+    "db:date": "node scripts/scrivi-date-creazione.mjs"
   },
   "devDependencies": {
     "@electron/fuses": "2.1.3",
     "@playwright/test": "^1.49.0",
-    "electron": "^44.10.2",
-    "electron-builder": "^25.1.8",
+    "electron": "^44.13.3",
+    "electron-builder": "^26.18.1",
     "typescript": "^5.9.3"
   },
   "build": {
@@ -125,20 +132,20 @@
             "CFBundleTypeName": "Codice",
             "CFBundleTypeRole": "Editor",
             "LSHandlerRank": "Alternate",
-            "LSItemContentTypes": ["com.netscape.javascript-source", "public.python-script", "public.json", "public.xml", "public.css", "net.daringfireball.markdown", "public.shell-script", "public.c-source", "public.c-header", "public.c-plus-plus-source", "public.c-plus-plus-header", "com.sun.java-source", "public.swift-source", "public.php-script", "public.ruby-script", "public.perl-script", "public.yaml"]
+            "LSItemContentTypes": ["com.netscape.javascript-source", "public.python-script", "public.json", "public.xml", "public.css", "net.daringfireball.markdown", "public.shell-script", "public.c-source", "public.c-header", "public.c-plus-plus-source", "public.c-plus-plus-header", "com.sun.java-source", "public.swift-source", "public.php-script", "public.ruby-script", "public.perl-script", "public.yaml", "public.comma-separated-values-text", "public.tab-separated-values-text", "com.apple.log", "public.plain-text"]
           },
           {
             "CFBundleTypeName": "Codice (altre estensioni)",
             "CFBundleTypeRole": "Editor",
             "LSHandlerRank": "Alternate",
-            "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "xml", "xsl", "xslt", "xsd", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "r", "dart"]
+            "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "xml", "xsl", "xslt", "xsd", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "r", "dart", "csv", "tsv", "log", "txt", "text"]
           }
         ],
         "NSBluetoothAlwaysUsageDescription": "Filo usa il Bluetooth quando gli chiedi di accenderlo, di spegnerlo o di collegare un dispositivo.",
         "NSDocumentsFolderUsageDescription": "Filo legge i documenti di questa cartella per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
         "NSDesktopFolderUsageDescription": "Filo legge i documenti della Scrivania per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
         "NSDownloadsFolderUsageDescription": "Filo legge i documenti scaricati per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
-        "NSAppleEventsUsageDescription": "Filo chiede al Finder di spostare le icone della Scrivania quando gli chiedi di metterle in ordine.",
+        "NSAppleEventsUsageDescription": "Filo chiede al Finder di spostare le icone della Scrivania quando gli chiedi di metterle in ordine, e di riportare al suo posto un file dal Cestino quando vuoi rimetterlo.",
         "NSMicrophoneUsageDescription": "Filo usa il microfono quando lo concedi a un sito, quando detti e quando registri lo schermo. La registrazione resta sul tuo computer.",
         "NSCameraUsageDescription": "Filo usa la telecamera quando la concedi a un sito e quando registri lo schermo. La registrazione resta sul tuo computer."
       },
@@ -185,7 +192,9 @@
       "category": "Network",
       "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
       "desktop": {
-        "StartupWMClass": "Filo"
+        "entry": {
+          "StartupWMClass": "Filo"
+        }
       },
       "publish": [
         {
@@ -209,10 +218,17 @@
   "dependencies": {
     "dictionary-en": "4.0.0",
     "dictionary-en-gb": "3.0.0",
-    "electron-updater": "^6.8.3",
+    "electron-updater": "^6.8.12",
     "hash-wasm": "4.12.0",
     "hunspell-wasm": "0.3.0",
     "jpeg-js": "^0.4.4",
     "unpdf": "^1.8.1"
+  },
+  "overrides": {
+    "semver@~7.7.3": "^7.8.6",
+    "tar@^7.5.7": "^8.0.2",
+    "plist@^3.0.0": "^5.0.1",
+    "minimatch@^9.0.0": "^11.0.8",
+    "minimatch@^10.0.0": "^11.0.8"
   }
 }

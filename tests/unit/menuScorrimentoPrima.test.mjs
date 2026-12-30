@@ -41,3 +41,21 @@ test('nessun menu passa la sua chiusura dritta all\'ascolto dello scorrimento', 
   }
   assert.deepEqual(dritti, []);
 });
+
+// #2586.2 — senza il suo riquadro la foto non sa che a scorrere è l'elenco del menu stesso, e il menu si chiude sotto
+// chi cerca l'ultima voce. La prova nell'app: tests/menu-scorrimento-dentro.spec.mjs.
+test('chi chiede la foto dello scorrimento le dà anche il suo riquadro', () => {
+  const chiamate = [];
+  const senza = [];
+  for (const file of CARTELLE.flatMap((c) => js(join(ROOT, c)))) {
+    const testo = readFileSync(file, 'utf8');
+    if (!testo.includes('fotoDelloScorrimento')) continue;
+    for (const m of testo.matchAll(/(?:fotoDelloScorrimento\?\.|\bfoto)\(([^()]*)\)/g)) {
+      chiamate.push(file);
+      if (m[1].split(',').length !== 3) senza.push(`${relative(ROOT, file)}: (${m[1]})`);
+    }
+    if (!chiamate.includes(file)) senza.push(`${relative(ROOT, file)}: chiamata non riconosciuta`);
+  }
+  assert.ok(chiamate.length >= 8, `chiamate trovate: ${chiamate.length}`);
+  assert.deepEqual(senza, []);
+});

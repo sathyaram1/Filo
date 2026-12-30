@@ -179,7 +179,7 @@
     filaAccesa: false,
     filaTetto: 200,
     filaEsclusi: ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js',
-      'PATTERNS.md', 'tests/verifica/'],
+      'PATTERNS.md', 'PATTERNS-SICUREZZA.md', 'tests/verifica/'],
     filaSogliaIncagliatoOre: 12,
     // Il giro di lettura (§ 3.1-3.4): la fascia che il manutentore tiene, quanti feedback legge un giro, quanti ne
     // promuove al massimo, e da quanti giorni di vita un feedback passa prima dal controllo di Haiku.
@@ -188,13 +188,10 @@
     giroMaxFila: 20,
     giroControlloDopoGiorni: 30,
   };
-  // Quanto una 3 fuori dall'ordine aspetta che il manutentore ce la metta (#2970), in config/routines: assente vale
-  // `minuti`; fuori da min..max il server la fa partire subito, mai un'attesa senza fine.
-  const TRE_ATTESA = { campo: 'treAttesaMinuti', minuti: 30, min: 0, max: 1440 };
 
   global.SN_FB_TRANSITIONS = {
     STATUSES, ACTORS, TRANSITIONS, PUBLIC_MAP, CIPHER_PAD, VERIFIER_CAP_KEYS,
-    POSTI, POSTO_SENZA_PRIORITA, POSTO_UNO_MOTIVI, CAMPI_FILA, FILA_CONFIG, TRE_ATTESA,
+    POSTI, POSTO_SENZA_PRIORITA, POSTO_UNO_MOTIVI, CAMPI_FILA, FILA_CONFIG,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

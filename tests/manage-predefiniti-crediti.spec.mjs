@@ -1,5 +1,5 @@
-// #1694.1 — Nei Modelli predefiniti si sceglie per chi paga coi crediti di Filo: un modello che i crediti non pagano,
-// scelto per una funzione di testo, porta sotto la catena l'avviso e accanto la cifra «non coi crediti», anche se
+// #1694.1 — Nei Modelli predefiniti si sceglie per chi usa la chiave di Filo: un modello che quella chiave non usa,
+// scelto per una funzione di testo, porta sotto la catena l'avviso e accanto «solo con la tua chiave», anche se
 // l'owner ha una sua chiave. I due giudizi vengono dal main reale; solo la config condivisa è finta (serve un admin).
 // Senza il fix, con la chiave propria, accanto al modello c'era una cifra in dollari mentre l'avviso diceva che non parte.
 
@@ -58,7 +58,7 @@ function cellaDi(page, action) {
     .then((idx) => page.locator('#modelsGrid > div').nth(idx));
 }
 
-test('Modelli predefiniti, owner con la sua chiave: un modello GPT per una funzione di testo porta l\'avviso e «non coi crediti»', async ({ app, openTab }) => {
+test('Modelli predefiniti, owner con la sua chiave: un modello GPT per una funzione di testo porta l\'avviso e «solo con la tua chiave»', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await listino(app);
   // Con la chiave propria nelle Opzioni paga lui: è il caso in cui cifra e avviso si contraddicevano.
@@ -74,9 +74,9 @@ test('Modelli predefiniti, owner con la sua chiave: un modello GPT per una funzi
   await expect(cifra).toHaveText('solo con la tua chiave', { timeout: 10_000 });
   await expect(cifra).toHaveAttribute('title', /^Con la chiave di Filo questo modello non si usa/);
 
-  // Un modello che i crediti pagano tiene la sua cifra, in crediti, e niente avviso.
+  // Un modello che la chiave di Filo usa tiene la sua cifra, e niente avviso.
   const chat = await cellaDi(page, 'filo_chat');
-  await expect(chat.locator('.sn-chain-cost').first()).toHaveText(/^≈ [\d,.]+ credit/, { timeout: 10_000 });
+  await expect(chat.locator('.sn-chain-cost').first()).toHaveText(/^≈ [\d,.]+ \$$/, { timeout: 10_000 });
   await expect(chat.locator('.sn-chain-warn')).toBeHidden();
 
   await spiega.scrollIntoViewIfNeeded();

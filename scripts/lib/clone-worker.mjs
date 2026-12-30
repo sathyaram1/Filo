@@ -2,7 +2,7 @@
 // condividono la .git si contendono i lock di fetch e push. Non tocca mai il node_modules del principale (collegato,
 // tolto prima della cartella). Unit test: tests/unit/cloneWorker.test.mjs. Comando: scripts/clone-worker.mjs.
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lanci-nascosti.cjs';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -162,13 +162,15 @@ function esegui(comando, args, cartella, env) {
 // --prefer-offline: la cache di npm l'ha già riempita l'ambiente cloud coi pacchetti del lock di main (#2127). Lo stesso
 // comando sta nel setup dei ruoli (routines/roles/_setup-ambiente.md): sentinella in tests/unit/setupAmbiente.test.mjs.
 export const ARGOMENTI_NPM_CI = Object.freeze(['ci', '--prefer-offline', '--no-audit', '--no-fund']);
+// Il package.json e il lock di un clone li ha scritti il ramo: gli script d'installazione che nomina non girano (#2302).
+export const ARGOMENTI_NPM_CI_CLONE = Object.freeze([...ARGOMENTI_NPM_CI, '--ignore-scripts']);
 
 function npmCiDavvero(cartella) {
-  const ci = esegui('npm', [...ARGOMENTI_NPM_CI], cartella, { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' });
+  const ci = esegui('npm', [...ARGOMENTI_NPM_CI_CLONE], cartella, { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' });
   if (!ci.ok) return { ok: false, why: `npm ci ${ci.why}` };
   const el = resolve(cartella, 'scripts', 'ensure-electron.mjs');
   if (!existsSync(el)) return { ok: true, why: '' };
-  // Senza il binario di Electron i pacchetti servono lo stesso (smistamento, unit): lo dice, non ferma il worker.
+  // Senza il binario di Electron i pacchetti servono lo stesso (gli unit): lo dice, non ferma il worker.
   const r = esegui(process.execPath, [el], cartella, process.env);
   return r.ok ? { ok: true, why: '' } : { ok: true, why: '', electron: `ensure-electron ${r.why}` };
 }

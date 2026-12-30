@@ -140,6 +140,8 @@
   top: calc(100% + 4px);
   max-height: 260px;
   overflow-y: auto;
+  /* In fondo all'elenco la rotella non passa alla pagina: scorrerebbe lei, e il menu si chiuderebbe. */
+  overscroll-behavior: contain;
   padding: 4px 0;
   background: var(--sn-overlay-bg);
   border: 1px solid var(--sn-border);
@@ -246,6 +248,11 @@
   animation: sn-rinomina-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @keyframes sn-rinomina-gira { to { transform: rotate(360deg); } }
+/* L'icona che si muove al posto della rotella accanto (iconeMoto.js): una delle due, mai insieme. */
+.sn-moto-segno { display: none; }
+.sn-moto-segno svg { display: block; }
+[data-moto="corso"] > .sn-moto-segno { display: inline-flex; flex: 0 0 auto; }
+[data-moto="corso"] > .sn-moto-segno + * { display: none; }
 
 [data-sn-theme] {
   scrollbar-width: thin;
@@ -293,6 +300,14 @@
   stroke: none !important;
 }
 
+/* La riga sotto un rifiuto (#2923), uguale in tutte le chat: piana come le note; i bottoni sono quelli della chat. */
+.filo-rifiuto { margin-top: 10px; }
+.filo-rifiuto-riga { font-size: 12px; color: var(--dash-ink-mute, var(--sn-muted)); }
+.filo-rifiuto-riga p { margin: 0; }
+.filo-rifiuto-tasti { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.filo-rifiuto-btn { max-width: 100%; margin: 0; text-align: left; overflow-wrap: anywhere; }
+.filo-rifiuto-btn:disabled { opacity: 0.6; cursor: default; }
+
 /* Spiegazioni al passaggio (#2388): il corsivo di Filo vuol dire «qui c'è una spiegazione», e nient'altro
    (sentinella tests/unit/corsivoConvenzione.test.mjs). Qui perché theme.css arriva a ogni superficie, siti compresi. */
 .filo-spiega {
@@ -324,8 +339,8 @@
   animation: filo-spiega-entra calc(120ms * var(--sn-motion, 1)) ease-out;
 }
 .filo-spiega-riquadro {
-  max-width: min(22rem, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
+  max-width: min(22rem, calc(100vw / var(--sn-zoom, 1) - 16px));
+  max-height: calc(100vh / var(--sn-zoom, 1) - 16px);
   overflow: auto;
   padding: 9px 12px;
   font-size: 13px;
@@ -360,8 +375,14 @@
 }
 .filo-galleria-img:hover { transform: translateY(-1px); box-shadow: 0 4px 12px color-mix(in srgb, var(--sn-fg) 18%, transparent); }
 /* Una foto sola si stringe dentro la risposta: non ha frecce per mostrare la parte che uscirebbe. */
-.filo-galleria-una .filo-galleria-voce { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+/* La cornice è la foto: una didascalia più larga di una foto alta e stretta non la allarga (#2272.2). */
+.filo-galleria-una .filo-galleria-voce { flex: 0 1 auto; min-width: 0; max-width: 100%; align-items: flex-start; }
 .filo-galleria-una .filo-galleria-img { height: auto; max-height: var(--sn-galleria-una-altezza, 340px); max-width: 100%; object-fit: contain; }
+/* Le proposte per lo sfondo (#3498): miniature uguali, tutte in vista; quella messa adesso ha il contorno. */
+.filo-galleria-sfondi { --sn-galleria-altezza: 88px; }
+.filo-galleria-sfondi .filo-galleria-scorre { padding-top: 1px; }
+.filo-galleria-sfondi .filo-galleria-voce { flex: 1 1 0; min-width: 92px; max-width: 190px; }
+.filo-galleria-sfondi .filo-galleria-img { width: 100%; height: auto; aspect-ratio: 16 / 10; cursor: pointer; outline: 2px solid transparent; outline-offset: -2px; }
 .filo-galleria-voce figcaption {
   max-width: 220px;
   font-size: 11.5px;

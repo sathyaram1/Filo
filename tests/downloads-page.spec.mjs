@@ -89,6 +89,23 @@ test('la pagina Scaricamenti elenca un download recente con le sue azioni', asyn
   }
 });
 
+test('«Copia link» dal tasto destro mette negli appunti l\'indirizzo del file e lo dice', async ({ app, shell, openTab, testServer }) => {
+  const { fileServer } = await downloadReportPdf({ app, shell, openTab, testServer });
+  try {
+    await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+    const dl = await openTab('filo://downloads/downloads.html');
+    const item = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'report.pdf' }) });
+    await item.click({ button: 'right' });
+    await menuDi(dl).voce('Copia link').click();
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 6000 })
+      .toBe(`http://127.0.0.1:${fileServer.address().port}/report.pdf`);
+    await expect(dl.getByText('Collegamento copiato')).toBeVisible();
+  } finally {
+    try { fileServer.closeAllConnections?.(); } catch (_) {}
+    await new Promise((r) => fileServer.close(r));
+  }
+});
+
 test('una pagina web esterna non può leggere gli scaricamenti dalla pagina interna', async ({ app, shell, openTab, testServer }) => {
   // La pagina filo://downloads legge la lista dal canale interno DOWNLOADS_LIST,
   // che resta negato alle origini web (i percorsi su disco non trapelano).

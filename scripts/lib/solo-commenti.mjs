@@ -2,7 +2,7 @@
 // nessun comportamento si muove. Nel dubbio (sorgente che non si legge, file nuovo o tolto, tipo ignoto) il file conta
 // come cambiato davvero. Regole: tests/unit/soloCommenti.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

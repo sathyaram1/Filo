@@ -2,7 +2,7 @@
 // Segue rules-list.json del progetto (le regole che il progetto stesso esclude restano fuori) e copia anche la licenza.
 // Chi le usa: src/main/services/consentRules.js.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';

@@ -1,5 +1,5 @@
 // Il registro delle novità letto dal sorgente, senza eseguirlo, e le righe di un ramo unite a quello di main (#2543):
-// la regola che la prova degli unit sulla fusione e il server applicano uguale. Niente dipendenze né globali dell'app:
+// la regola che finish:check e il server applicano uguale. Niente dipendenze né globali dell'app:
 // il server la incorpora (bake). Sentinelle: tests/unit/novitaFusione.test.mjs, tests/unit/novitaInCima.test.mjs.
 
 (function (global) {
@@ -251,15 +251,29 @@
     return { ok: true, modifiche, featuresPrimaDiFixes };
   }
 
+  // ── Il numero di segnalazione di una riga ──
+
+  // La forma sola (#3367): un intero positivo, o un elenco da 1 a SEGNALAZIONI_MAX interi positivi diversi, uno per
+  // segnalazione assorbita da un pacchetto (#2270). La usa il server che accetta la riscrittura del redattore; registro e
+  // pubblicazione, che non importano niente, ne portano una copia confrontata caso per caso in tests/unit/releaseNovita.test.mjs.
+  // Il tetto è quello delle unite di un pacchetto (test del server).
+  const SEGNALAZIONI_MAX = 20;
+  function segnalazioneValida(s) {
+    if (Number.isInteger(s)) return s > 0;
+    return Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0)
+      && new Set(s).size === s.length;
+  }
+
   // ── Le righe del ramo unite al registro di main ──
 
-  // Una riga che si sposta è un dato e solo un dato: una stringa su una riga, o { testo, segnalazione } col numero o
-  // l'elenco di numeri di un pacchetto. Il server scrive su main quello che questa regola produce, quindi niente che,
+  // Una riga che si sposta è un dato e solo un dato: una stringa su una riga, o { testo, segnalazione, apri } col numero o
+  // l'elenco di numeri di un pacchetto, e la pagina di Filo dove si prova. Il server scrive su main quello che questa regola produce, quindi niente che,
   // eseguito, possa fare altro (#2543).
   const STRINGA = String.raw`(?:'(?:[^'\\\n\r]|\\[^\n\r])*'|"(?:[^"\\\n\r]|\\[^\n\r])*")`;
   const NUMERO = String.raw`\d{1,9}`;
   const SEGNALAZIONE = String.raw`(?:${NUMERO}|\[\s*${NUMERO}(?:\s*,\s*${NUMERO})*\s*,?\s*\])`;
-  const RIGA_DATI = new RegExp(String.raw`^(?:${STRINGA}|\{\s*testo\s*:\s*${STRINGA}\s*(?:,\s*segnalazione\s*:\s*${SEGNALAZIONE}\s*)?,?\s*\})$`);
+  const APRI = String.raw`['"]filo:\/\/[a-zA-Z0-9_\-./?=&#%]{1,190}['"]`;
+  const RIGA_DATI = new RegExp(String.raw`^(?:${STRINGA}|\{\s*testo\s*:\s*${STRINGA}\s*(?:,\s*segnalazione\s*:\s*${SEGNALAZIONE}\s*)?(?:,\s*apri\s*:\s*${APRI}\s*)?,?\s*\})$`);
   const rigaDiDati = (t) => RIGA_DATI.test(String(t));
 
   // Il motivo di un rifiuto finisce anche nella nota fidata con cui il server ferma una ripresa (#2909): dice dove,
@@ -329,8 +343,8 @@
   }
 
   /**
-   * Se la fusione di prova unisce il registro con uniscaNovita, e cosa resta se non la si fa o non riesce: la chiamano la
-   * prova degli unit dell'app e la fila del server, che così provano la base che main riceverà (#2959.1).
+   * Se la fusione di prova unisce il registro con uniscaNovita, e cosa resta se non la si fa o non riesce: la chiama la
+   * prova di finish:check, che così corre sulla base che main riceverà (#2959.1).
    * `conflitto`: i file in conflitto, `true` se chi fonde non sa quali (un conflitto anche altrove resta alla fusione
    * rifatta), falso o vuoto se la fusione è pulita; lì contano i registri `main` e `fuso` (null se mancano) e `uscita`,
    * la versione di main. → { unisci, altrimenti: 'git' | 'conflitto' }
@@ -448,5 +462,6 @@
     confrontaVersioni, prossimaVersione,
     chiaviDoppie, testoChiaviDoppie, mappaSorgente, tagliaElemento, applica, rientro, modificheInCima,
     rigaDiDati, aggiunteSottoUscite, sottoUscite, decidiUnione, uniscaNovita,
+    SEGNALAZIONI_MAX, segnalazioneValida,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -18,9 +18,9 @@
 //   La voce di menu dentro il pacchetto il problema non ce l'ha: electron-
 //   builder ci scrive `--no-sandbox` da sé. Ma quella riga vale solo per chi ha
 //   integrato l'applicazione fra le altre. Il doppio clic sul file passa dal
-//   lanciatore interno del pacchetto (`AppRun`), che esegue il programma senza
-//   aggiungere niente. Due strade per aprire la stessa applicazione, e una
-//   sola funzionava.
+//   lanciatore interno del pacchetto (`AppRun`), che dalla 26 aggiunge
+//   `--no-sandbox` solo dove la sua prova di `unshare` fallisce: non guarda le
+//   manopole, e sotto AppArmor non basta (vedi più giù).
 //
 //   Quel `--no-sandbox` della voce di menu è anche il rovescio del problema:
 //   non guarda niente, quindi chi ha integrato Filo naviga senza gabbia pure

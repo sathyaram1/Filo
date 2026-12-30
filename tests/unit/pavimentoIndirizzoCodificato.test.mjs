@@ -4,6 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 const require = createRequire(import.meta.url);
 globalThis.self = globalThis;
@@ -107,17 +111,45 @@ test('il filtro legge l\'indirizzo come il controllo in uscita: il «+» è uno 
   assert.equal(P.oscura('https://x.example/wiki/C++_(linguaggio)'), 'https://x.example/wiki/C++_(linguaggio)');
 });
 
-test('i collegamenti a voci accentate non rallentano il filtro, e accanto a loro una password codificata si toglie', () => {
-  const pagina = (voce) => Array.from({ length: 1500 }, (_, i) => `<a href="https://it.wikipedia.org/wiki/${voce}_${i}">voce ${i}</a>`).join(' ');
-  const misura = (t) => {
-    P.oscura(t);
-    const t0 = process.hrtime.bigint();
-    for (let k = 0; k < 3; k++) P.oscura(t);
-    return Number(process.hrtime.bigint() - t0) / 3e6;
-  };
-  const inChiaro = misura(pagina('Città'));
-  const codificati = misura(pagina('Citt%C3%A0'));
-  assert.ok(codificati < inChiaro * 3 + 20, `${codificati} ms contro ${inChiaro} ms`);
-  const chiave = 'https://x.example/?q=password%20%C3%A8%20Mela!Verde77&r=Citt%C3%A0';
+// #1403.114 — una pagina piena di collegamenti codificati costa quanto la stessa coi collegamenti in chiaro.
+test('i collegamenti codificati qualunque non rallentano il filtro, e accanto a loro una password codificata si toglie', () => {
+  const pagine = [
+    [(i) => `<a href="https://it.wikipedia.org/wiki/Citt%C3%A0_${i}">voce ${i}</a>`, (i) => `<a href="https://it.wikipedia.org/wiki/Città_${i}">voce ${i}</a>`],
+    [(i) => `<a href="https://news.example/a-${i}?utm_campaign=autunno%202026&ref=https%3A%2F%2Fsocial.example%2Fpost%2F${i}">Titolo ${i}</a>`,
+      (i) => `<a href="https://news.example/a-${i}?utm_campaign=autunno_2026&ref=social.example/post/${i}">Titolo ${i}</a>`],
+    [(i) => `<a href="https://www.google.com/search?q=ricetta+torta+numero+${i}">r ${i}</a>`, (i) => `<a href="https://www.google.com/search?q=ricetta_torta_numero_${i}">r ${i}</a>`],
+    [(i) => `<a href="https://x.example/Documenti%20condivisi/Relazione%20${i}.pdf">d ${i}</a>`, (i) => `<a href="https://x.example/Documenti_condivisi/Relazione_${i}.pdf">d ${i}</a>`],
+    [(i) => `www.x.example/cerca?q=torta%20al%20cioccolato%20${i}`, (i) => `www.x.example/cerca?q=torta_al_cioccolato_${i}`],
+  ];
+  P.oscura(pagine[1][0](1));
+  for (const [codificato, chiaro] of pagine) {
+    const pagina = (f) => Array.from({ length: 1000 }, (_, i) => f(i)).join('\n');
+    const inChiaro = costoInUnita(() => P.oscura(pagina(chiaro)));
+    const codificati = costoInUnita(() => P.oscura(pagina(codificato)), { tetto: inChiaro.unita * 2.5 + 2 });
+    assert.ok(codificati.entro, `${codificato(1)}: ${codificati.come}; in chiaro ${inChiaro.come}`);
+  }
+  const chiave = 'https://x.example/?q=password%20%C3%A8%20Mela!Verde77&r=Citt%C3%A0&utm_campaign=autunno%202026';
   assert.ok(!P.oscura(chiave).includes('Verde77'));
+});
+
+// Il filtro dei pezzi decodificati salta solo quello che non può portare un dato riservato: ogni frase delle prove del
+// pavimento in cui il pavimento trova qualcosa, scritta in un indirizzo, verrebbe riletta.
+test('il filtro dei collegamenti rilegge ogni frase delle prove in cui il pavimento trova qualcosa', () => {
+  const cartella = path.dirname(fileURLToPath(import.meta.url));
+  const frasi = new Set();
+  for (const f of readdirSync(cartella).filter((x) => /^(?:pavimento|urlExfil|riservat|correttoreRiservati|guardiano|campiSegreti|ricercaPavimento)/.test(x))) {
+    const src = readFileSync(path.join(cartella, f), 'utf8');
+    for (const m of src.matchAll(/'((?:[^'\\\n]|\\.){6,400})'|"((?:[^"\\\n]|\\.){6,400})"/g)) {
+      try { frasi.add(JSON.parse(`"${(m[1] ?? m[2]).replace(/\\'/g, '\'').replace(/"/g, '\\"')}"`)); } catch (_) { /* non è una stringa semplice */ }
+    }
+  }
+  let viste = 0;
+  const saltate = [];
+  for (const s of frasi) {
+    if (!P.trova(s).length) continue;
+    viste++;
+    if (!P.puoDireUnRiservato(s)) saltate.push(s);
+  }
+  assert.ok(viste > 300, `solo ${viste} frasi con un dato riservato`);
+  assert.deepEqual(saltate, []);
 });

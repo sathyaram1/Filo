@@ -5,8 +5,8 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 async function newtabPage(app) {
@@ -140,6 +140,32 @@ test('#968: al posto del programma il percorso fra virgolette è un comando che 
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect(page.locator('.dash-term-out').last()).toContainText('eseguito-968', { timeout: 15_000 });
+});
+
+// #1909.7 — la riga incollata e fallita torna nella barra con le virgolette, e resta incollata: per cancellare vuole la
+// parola «conferma», come dal bottone «Esegui» accanto.
+test('«Modifica prima di eseguire» non fa passare per scritta a mano una riga incollata', async ({ app }) => {
+  const { cartella } = preparaCartelle();
+  const page = await newtabPage(app);
+  const input = page.locator('#input');
+  await input.click();
+  await incolla(app, page, `/${process.platform === 'win32' ? 'Remove-Item -Recurse -Force' : 'rm -r'} ${cartella}`);
+  await expect(input).toHaveValue(/Nome Cognome$/);
+  await input.press('Enter');
+  await fillConfirmInput(page, 'conferma');
+  await scrollConfirmToEnd(page);
+  await clickConfirm(page, 'danger');
+  const proposta = page.locator('.dash-term-proposta');
+  await expect(proposta).toHaveCount(1, { timeout: 12_000 });
+  await proposta.click({ button: 'right' });
+  await expect(menuDi(page).principale).toBeVisible();
+  await menuDi(page).scegli('Modifica prima di eseguire');
+  await expect(input).toHaveValue(/Nome Cognome"$/);
+  await input.press('Enter');
+  await expect.poll(() => confirmState(page), { timeout: 10_000 }).toBeTruthy();
+  expect((await confirmState(page)).hasInput, 'rimessa nella barra resta incollata').toBe(true);
+  await clickConfirm(page, 'cancel');
+  expect(existsSync(cartella)).toBe(true);
 });
 
 test('#968: un comando fallito per le virgolette mancanti propone la versione giusta, e il tasto la esegue', async ({ app }) => {

@@ -1,13 +1,14 @@
 // La prova del test nuovo, senza modello (#2505): i casi nuovi o cambiati del ramo corsi senza il lavoro (rosso atteso) e
 // con (verde atteso). Non decide niente: scrive l'esito che la consegna porta. Prove: tests/unit/provaTestNuovi.test.mjs.
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from './lanci-nascosti.cjs';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { confrontaCasi, PROVE_APP, PROVE_SERVER } from './conta-prove.mjs';
 import { preparaLancioElectron } from './schermo-virtuale.mjs';
-import { senzaFirma } from './git-senza-firma.cjs';
+import { conBashDiGit, senzaFirma } from './git-senza-firma.cjs';
+import { ambienteColNode, nodeDelProgetto } from './node-del-progetto.cjs';
 import '../../src/shared/consegna.js';
 
 export const VERSIONE = 1;
@@ -60,6 +61,18 @@ function copiaSenza(root, base, head, daPunta, moduli) {
   return copia;
 }
 
+/**
+ * La cartella di dipendenze che node userebbe per `m` (relativo a `root`), cercata risalendo da dove starebbe: un worktree
+ * locale o la copia del controllo di fine lavoro le hanno nella cartella sopra (#2505.15). '' se non c'è.
+ */
+export function cartellaDelleDipendenze(root, m) {
+  const nome = basename(m);
+  for (let d = resolve(root, dirname(m)); ; d = dirname(d)) {
+    if (existsSync(join(d, nome))) return join(d, nome);
+    if (dirname(d) === d) return '';
+  }
+}
+
 /** Una copia staccata di `sha` con le dipendenze collegate e i file generati che git ignora. { dir, chiudi } */
 export function apriCopia(root, sha, { moduli = ['node_modules'] } = {}) {
   // Forma lunga: la temporanea di Windows può essere quella corta 8.3 (RUNNER~1), e lì Playwright non trova i casi.
@@ -67,7 +80,10 @@ export function apriCopia(root, sha, { moduli = ['node_modules'] } = {}) {
   const dir = join(base, 'albero');
   mkdirSync(join(base, 'ganci'));
   git(root, ['-c', `core.hooksPath=${join(base, 'ganci')}`, 'worktree', 'add', '-q', '--detach', dir, sha]);
-  for (const m of moduli) if (existsSync(resolve(root, m))) symlinkSync(resolve(root, m), join(dir, m), 'junction');
+  for (const m of moduli) {
+    const trovata = cartellaDelleDipendenze(root, m);
+    if (trovata) symlinkSync(trovata, join(dir, m), 'junction');
+  }
   // Le chiavi predefinite e gli altri generati ignorati servono all'app quanto i sorgenti.
   for (const f of git(root, ['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--', 'src']).split('\0').filter(Boolean)) {
     mkdirSync(dirname(join(dir, f)), { recursive: true });
@@ -113,9 +129,12 @@ export function corriFile(dir, voce, { lancia = spawnSync, prepara = preparaLanc
   const cwd = cwdRel ? join(dir, cwdRel) : dir;
   const rel = cwdRel ? voce.file.slice(cwdRel.length + 1) : voce.file;
   const { NODE_TEST_CONTEXT: _figlio, ...resto } = env;
-  const pulito = senzaFirma(resto);
+  // La bash di Git solo agli unit: agli spec cambierebbe il PATH dell'app, e con lui la shell che il suo terminale trova.
+  const pulito = voce.tipo === 'unit' ? conBashDiGit(senzaFirma(resto)) : senzaFirma(resto);
   if (voce.tipo === 'unit') {
-    const r = lancia(process.execPath, ['--test', '--test-reporter=tap', rel], { cwd, env: pulito, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26 });
+    // Dall'albero e non da questo processo: app e server vogliono due Node diversi. Gli spec lo scelgono nella config.
+    const n = nodeDelProgetto(dir, { env: pulito });
+    const r = lancia(n.bin, ['--test', '--test-reporter=tap', rel], { cwd, env: n.cambia ? ambienteColNode(n.bin, pulito) : pulito, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26 });
     if (r.error && r.error.code === 'ETIMEDOUT') return { esiti: new Map(), partito: false, errore: 'oltre il tetto di tempo' };
     if (r.error) return { esiti: new Map(), partito: false, errore: `node non parte (${r.error.code || r.error.message})` };
     return { esiti: esitiDaTap(r.stdout), partito: true };
@@ -127,8 +146,8 @@ export function corriFile(dir, voce, { lancia = spawnSync, prepara = preparaLanc
   const diretto = existsSync(cli);
   const argomenti = ['test', rel, '--retries=0', '--reporter=json'];
   const l = diretto
-    ? prepara(process.execPath, ['--preserve-symlinks', '--preserve-symlinks-main', cli, ...argomenti])
-    : prepara('npx', ['playwright', ...argomenti]);
+    ? prepara(process.execPath, ['--preserve-symlinks', '--preserve-symlinks-main', cli, ...argomenti], { env: pulito })
+    : prepara('npx', ['playwright', ...argomenti], { env: pulito });
   if (!l.ok) return { esiti: new Map(), partito: false, errore: l.motivo };
   const r = lancia(l.cmd, l.args, { cwd, env: { ...senzaFirma(l.env || pulito), PLAYWRIGHT_JSON_OUTPUT_FILE: rapporto }, encoding: 'utf8', timeout: TETTO_FILE_MS, maxBuffer: 1 << 26, shell: !diretto && process.platform === 'win32' });
   if (r.error && r.error.code === 'ETIMEDOUT') return { esiti: new Map(), partito: false, errore: 'oltre il tetto di tempo' };
@@ -162,11 +181,11 @@ export function esitoCoiModuli(caso, stretto) {
 /**
  * La prova di un repo: { base, punta, casi: [{ file, caso, senza, con, coiModuliDelRamo?, coiModuliDiMain? }], moduli,
  * verdiSenza, nonVerdiCon }. `prove`: le regole del repo; `moduli`: le cartelle di dipendenze da collegare; `cwdRel`: dove
- * si lanciano le prove (la cartella delle functions nel server). `corri` è iniettabile per i test.
+ * si lanciano le prove (la cartella delle functions nel server); `env`: l'ambiente delle prove. `corri` è iniettabile.
  * Senza il lavoro le prove sono quelle della punta, e anche i moduli di prova: un nuovo spec trova gli aiutanti che usa.
  * Un caso verde lì si riprova coi moduli di main, perché il lavoro può stare proprio in un modulo (#2946).
  */
-export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = ['node_modules'], cwdRel = '', corri = corriFile, log = () => {} } = {}) {
+export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = ['node_modules'], cwdRel = '', env = process.env, corri = corriFile, log = () => {} } = {}) {
   const voci = testNuoviDelRamo(root, base, head, { prove });
   const file = voci.length ? fileDiProvaDelRamo(root, base, head, { prove }) : { prove: [], moduli: [] };
   const casi = [];
@@ -177,13 +196,13 @@ export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = [
     try {
       for (const v of voci) {
         log(`${v.file}: ${v.casi.length} ${v.casi.length === 1 ? 'caso' : 'casi'}, senza il lavoro e con`);
-        const s = corri(senza.dir, v, { cwdRel });
-        const c = corri(con.dir, v, { cwdRel });
+        const s = corri(senza.dir, v, { cwdRel, env });
+        const c = corri(con.dir, v, { cwdRel, env });
         let questi = v.casi.map((t) => ({ file: v.file, caso: t, ...esitoDelCaso(t, s, c) }));
         if (file.moduli.length && questi.some((x) => x.senza === 'verde')) {
           log(`${v.file}: verde senza il lavoro, riprovo coi moduli di prova di main (${file.moduli.join(', ')})`);
           stretta = stretta || copiaSenza(root, base, head, file.prove, moduli);
-          const st = corri(stretta.dir, v, { cwdRel });
+          const st = corri(stretta.dir, v, { cwdRel, env });
           questi = questi.map((x) => esitoCoiModuli(x, esitoDelCaso(x.caso, st, c).senza));
         }
         casi.push(...questi);

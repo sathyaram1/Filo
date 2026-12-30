@@ -1,8 +1,9 @@
 // Bacheca (#1862): il ritiro di un voto che non riesce dice «non ritirato», non «non registrato» (#678.3), col main
 // vero e il servizio dei voti finto; i pulsanti del voto stanno sulla riga del titolo, a destra, su ogni scheda
-// qualunque sia la lunghezza del testo (#987.2). Finti: l'accesso Google e la scrittura del voto.
+// qualunque sia la lunghezza del testo (#987.2). Finti: l'accesso Google, il posto in Filo e la scrittura del voto.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { portafoglioFinto } from './helpers/portafoglioFinto.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -41,6 +42,7 @@ async function apri(openTab, schede) {
 
 test('ritiro del voto che non riesce: il pollice resta premuto, il conteggio com\'era, e la frase dice «non ritirato»', async ({ app, openTab }) => {
   await accessoFinto(app);
+  await portafoglioFinto(app, { uid: UID });
   await app.evaluate(() => {
     globalThis.__ritiri = 0;
     globalThis.SN_FEEDBACK.clearVote = async () => {

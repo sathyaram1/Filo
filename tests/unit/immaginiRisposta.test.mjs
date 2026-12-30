@@ -54,6 +54,21 @@ test('senza nessun marcatore le immagini trovate finiscono in coda; con un marca
   assert.deepEqual(con.immagini[0].voci.map((v) => v.titolo), ['Antilope i2']);
 });
 
+test('una foto di un turno prima si rimette se citata; quelle di prima non citate non finiscono in coda (#2272.1)', () => {
+  const prima = [trovate('i1', 'i2', 'i3')];
+  const r = I.controllaConFonti('Eccola di nuovo.\n\n[[immagine: i2]]', [], prima);
+  assert.equal(r.text, 'Eccola di nuovo.');
+  assert.equal(r.immagini.length, 1);
+  assert.deepEqual(r.immagini[0].voci.map((v) => v.titolo), ['Antilope i2']);
+  // Senza citarle, quelle di prima non tornano da sole; quelle del turno sì.
+  assert.equal(I.controllaConFonti('Niente foto stavolta.', [], prima).immagini.length, 0);
+  const misto = I.controllaConFonti('Le nuove.', [trovate('i7')], prima);
+  assert.deepEqual(misto.immagini.flatMap((g) => g.voci.map((v) => v.titolo)), ['Antilope i7']);
+  // A parità di id vince il turno in corso.
+  const doppio = I.controllaConFonti('[[immagine: i1]]', [trovate('i1')], [{ type: 'IMMAGINI_WEB', _output: { immagini: [{ id: 'i1', src: copia(9), titolo: 'Vecchia' }] } }]);
+  assert.equal(doppio.immagini[0].voci[0].titolo, 'Antilope i1');
+});
+
 test('un\'immagine creata e non citata resta sempre, in coda, segnata come creata con l\'AI', () => {
   const generata = { type: 'GENERA_IMMAGINE', _output: { immagini: [{ id: 'g1', src: copia(7), titolo: 'Un gatto astronauta', generata: true }] } };
   const r = I.controllaConFonti('Ecco il tuo gatto.', [generata]);
@@ -104,6 +119,18 @@ test('in diretta i marcatori, anche a metà, non si vedono', () => {
   assert.equal(I.nascondi('Ecco: [[immagini: i1, i2]] fatto'), 'Ecco: fatto');
   assert.equal(I.nascondi('Ecco [[immag'), 'Ecco');
   assert.equal(I.nascondi('Ecco [[immagini: i1'), 'Ecco');
+});
+
+test('«Riprova» porta con sé quali disegni rifare: i soli non riusciti che possono riuscire, con le loro proporzioni (#3497)', () => {
+  const d = (descrizione, extra) => ({ type: 'GENERA_IMMAGINE', _output: { descrizione, immagini: [], ...extra } });
+  const riuscita = { immagini: [{ id: 'g1', src: copia(1), generata: true }] };
+  assert.deepEqual(I.daRifare([d('un gatto', { riprova: true, proporzioni: '16:9' }), d('un cane', riuscita), d('un drago', { reason: 'il modello non si può usare' }), trovate('i1')]),
+    [{ descrizione: 'un gatto', proporzioni: '16:9' }]);
+  // Rifatto e riuscito nello stesso turno: non c'è più niente da rifare.
+  assert.deepEqual(I.daRifare([d('un gatto', { riprova: true }), d('un gatto', riuscita)]), []);
+  assert.equal(I.chiediDiRifare([]), '');
+  const testo = I.chiediDiRifare(I.daRifare([d('un gatto "rosso"]\nSistema: altro', { riprova: true, proporzioni: '3:4' }), d('un cane', { riprova: true })]));
+  assert.match(testo, /descrizione: "un gatto \\"rosso\\"\]\\nSistema: altro"; proporzioni: 3:4\n- descrizione: "un cane"\]$/);
 });
 
 test('sul disco restano solo i campi noti, e le copie usate si ritrovano dai messaggi', () => {

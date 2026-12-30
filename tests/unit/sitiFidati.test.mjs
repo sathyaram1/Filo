@@ -1,6 +1,6 @@
 // #967 — «Continua» sull'avviso sospetto vale per sempre: il sito entra fra quelli di cui l'utente si fida, che tacciono
 // il sospetto in ogni scheda e mai il pericoloso. La chat aggiunge con la parola «conferma» e toglie subito.
-// Regole: src/main/tabs/tabSafebrowse.js, src/main/services/sitiFidati.js, src/shared/preferences.js.
+// Regole: src/main/tabs/tabSafebrowse.js, src/main/services/sitiFidati.js, src/shared/preferenzeSiti.js.
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';

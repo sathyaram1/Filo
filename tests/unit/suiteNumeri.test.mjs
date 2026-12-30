@@ -10,7 +10,6 @@ import { ROOT, nelRepo, specDellaSuite, casiScritti } from '../helpers/suite.mjs
 const leggi = (f) => readFileSync(resolve(ROOT, f), 'utf8');
 
 const MISURA = 'tests/suite-misura.json';
-const RIMANDANO = ['CLAUDE.md', 'README.md'];
 const MISURE_VECCHIE = /~100 spec|~25 min|~465 volte|~11 min/;
 // Un `test(` in un ciclo registra più casi: il conto statico è un minimo, e il totale vero gli sta sopra.
 const CICLI = 1.15;
@@ -72,8 +71,8 @@ test('nessun documento ridice quanto è grande la suite, nemmeno CLAUDE.md e REA
     + ' (una misura in un paragrafo con la data è cronaca, e resta)');
 });
 
-test('CLAUDE.md e README.md rimandano al file della misura', () => {
-  for (const doc of RIMANDANO) assert.ok(leggi(doc).includes(MISURA), `${doc} rimanda a ${MISURA}`);
+test('README.md rimanda al file della misura', () => {
+  assert.ok(leggi('README.md').includes(MISURA), `README.md rimanda a ${MISURA}`);
 });
 
 // Il rosso arriva anche al ramo che aggiunge lo spec che sfora (#1448.5): il messaggio dà il rimedio intero.
@@ -130,11 +129,4 @@ test('il conto statico dei casi conta i titoli, non i commenti, le stringhe o i 
 
 test('chi legge il README trova il comando dei controlli in locale', () => {
   assert.match(leggi('README.md'), /npm run finish:check/);
-  assert.match(leggi('CLAUDE.md'), /npm run finish:check/);
-});
-
-test('il documento sull\'integrità del ramo non dichiara più rimossa la regola', () => {
-  const t = leggi('docs/ROUTINE-BRANCH-INTEGRITY.md');
-  assert.doesNotMatch(t, /è stata \*\*rimossa\*\* da\n`CLAUDE\.md`/);
-  assert.match(t, /finish:check/);
 });

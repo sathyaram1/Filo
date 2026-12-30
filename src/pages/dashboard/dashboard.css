@@ -26,6 +26,11 @@
      sinistro perché la griglia sta verso l'angolo. */
   --dash-app-icona: 24px;
   --dash-lato-destra: 14px;
+  /* L'immagine di sfondo (#2649), token home.sfondo e home.sfondo.opacita: senza immagine resta la carta. */
+  --dash-sfondo: none;
+  --dash-sfondo-opacita: 0.6;
+  /* Da un'immagine all'altra (#3498), token home.sfondo.dissolvenza. */
+  --dash-sfondo-dissolvenza: 1200ms;
 }
 
 [data-sn-theme="dark"] {
@@ -53,6 +58,19 @@ html, body {
      con `zoom > 1` rubava altezza e innescava anche uno scroll verticale. */
   overflow-x: hidden;
 }
+/* La carta resta sopra l'immagine, velata quanto basta perché il testo si legga; ferma mentre la home scorre. */
+/* Uno strato suo e non lo sfondo di html: un'immagine sola in lista si dissolve nell'altra, con un gradiente accanto no. */
+html::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--dash-sfondo) center / cover no-repeat;
+  opacity: var(--dash-sfondo-opacita);
+  transition: background-image calc(var(--dash-sfondo-dissolvenza) * var(--sn-motion, 1)) ease;
+  pointer-events: none;
+}
+body { background: transparent; }
 /* Le soglie delle colonne si misurano qui e non sulla finestra: col testo ingrandito (`zoom`) la home dispone come in
    una finestra più stretta, invece di tenere le colonne larghe e lasciare al campo una fessura (#1551.1). */
 body { container: dash-pagina / inline-size; }
@@ -466,7 +484,7 @@ body { container: dash-pagina / inline-size; }
   left: 50%;
   bottom: 22px;
   z-index: 1100;
-  max-width: 70vw;
+  max-width: calc(70vw / var(--sn-zoom, 1));
   padding: 8px 14px;
   border-radius: 10px;
   background: var(--dash-ink);
@@ -636,7 +654,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 .dash-cambio { align-self: stretch; }
 /* Le righe sottili di fila stanno strette come le righe di un registro (#1490): lo spazio pieno resta intorno alle bolle. */
-:is(.dash-cambio, .dash-pagine) + :is(.dash-cambio, .dash-pagine) { margin-top: calc(2px - var(--dash-filo-gap, 14px)); }
+:is(.dash-cambio, .dash-pagine, .dash-riflessione) + :is(.dash-cambio, .dash-pagine, .dash-riflessione) { margin-top: calc(2px - var(--dash-filo-gap, 14px)); }
 .dash-cambio:hover, .dash-pagine-testa:hover, .dash-pagine-testa:focus-visible { background: var(--dash-line); color: var(--dash-ink-soft); outline: none; }
 .dash-cambio-ora, .dash-pagine-ora { flex: none; font-variant-numeric: tabular-nums; opacity: 0.75; }
 .dash-cambio-ico, .dash-pagine-ico { display: inline-flex; flex: none; }
@@ -685,6 +703,32 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-pagina-sito { flex: none; font-size: 11px; color: var(--dash-ink-mute); }
 /* Il segno invisibile in fondo a un elenco lungo: quando arriva a schermo, entrano le pagine dopo (#1095). */
 .dash-pagine-altre { height: 1px; flex: none; }
+
+/* La riga della riflessione (#3450). È di ieri sera e si legge stamattina: finché dopo non comincia un altro giorno, o
+   finché aspetta una risposta, resta piena. */
+.dash-riflessione { align-self: stretch; display: flex; flex-direction: column; }
+.dash-riflessione.dash-vecchio:not(:has(~ .dash-giorno)), .dash-riflessione-attesa.dash-vecchio { opacity: 1; }
+.dash-riflessione-elenco { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 4px 30px; }
+.dash-riflessione-voce {
+  display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 3px 8px; border-radius: 8px;
+  font-size: 12px; color: var(--dash-ink-soft);
+  transition: background calc(0.16s * var(--sn-motion, 1)) ease;
+}
+.dash-riflessione-voce:hover { background: var(--dash-line); }
+.dash-riflessione-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+a.dash-riflessione-testo { flex: 0 1 auto; color: inherit; text-decoration: underline; text-decoration-color: var(--dash-line-strong); text-underline-offset: 2px; }
+a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: var(--dash-ink); text-decoration-color: currentColor; outline: none; }
+.dash-riflessione-voce.dash-cambi-annullato .dash-riflessione-testo { text-decoration: line-through; text-decoration-color: var(--dash-line-strong); }
+/* Annullata per intero: si vede anche a riga chiusa. */
+.dash-riflessione.dash-cambi-annullato > .dash-pagine-testa .dash-pagine-testo { text-decoration: line-through; text-decoration-color: var(--dash-line-strong); }
+.dash-riflessione-stato { flex: none; font-size: 11px; color: var(--dash-ink-mute); }
+.dash-riflessione-btn {
+  flex: none; font: inherit; font-size: 11.5px; color: var(--dash-ink-soft);
+  background: transparent; border: 1px solid var(--dash-line-strong); border-radius: 13px; padding: 0 9px; cursor: pointer;
+  transition: background calc(0.16s * var(--sn-motion, 1)) ease, color calc(0.16s * var(--sn-motion, 1)) ease;
+}
+.dash-riflessione-btn:hover, .dash-riflessione-btn:focus-visible { background: var(--dash-ink); color: var(--dash-paper); border-color: var(--dash-ink); outline: none; }
+.dash-riflessione-btn:disabled { opacity: 0.55; cursor: default; }
 
 /* Il punto del filo dove porta una ricerca o una carta: un attimo di luce, poi niente. */
 .dash-trovato { animation: dash-trovato calc(1.6s * var(--sn-motion, 1)) ease; }
@@ -818,7 +862,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-bubble-cambi.dash-cambi-vuoto .dash-cambi-segno { display: none; }
 .dash-cambi-pop {
   position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 5;
-  display: flex; flex-direction: column; gap: 4px; width: max-content; max-width: min(460px, 80vw);
+  display: flex; flex-direction: column; gap: 4px; width: max-content; max-width: min(460px, 80vw / var(--sn-zoom, 1));
   background: var(--dash-ink); color: var(--dash-paper);
   border-radius: 12px; padding: 6px 8px 6px 12px;
   font-size: 12px; line-height: 1.35; white-space: normal; user-select: none;
@@ -1067,6 +1111,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   flex-wrap: wrap;
   gap: 8px;
 }
+/* #3487 — cosa succede dopo il clic su «Riavvia e aggiorna»: sotto il tasto, nella stessa voce piana. */
+.dash-aggiorna-esito { flex-basis: 100%; font-size: 12px; color: var(--dash-ink-mute); }
+.dash-aggiorna-esito:empty { display: none; }
 .dash-action-btn {
   display: inline-flex;
   align-items: center;
@@ -1142,15 +1189,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   object-fit: contain;
   flex-shrink: 0;
 }
-.dash-action-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  opacity: 0.85;
-  transition: opacity calc(0.12s * var(--sn-motion, 1));
-}
-.dash-action-link:hover { opacity: 1; }
 .dash-action-btn-primary {
   background: var(--dash-ink);
   color: var(--dash-paper);
@@ -1331,12 +1369,16 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   padding: 0 6px;
   overflow-wrap: anywhere;
 }
-/* In una riga a una linea tagliata coi puntini il riquadro si accorcia lui: un pezzo unico che non ci sta, la riga
-   lo nasconderebbe intero e del valore non resterebbe niente (#2662). */
-:is(.dash-cambio-testo, .dash-activity-seg-label):has(> .dash-altrui) { display: flex; align-items: baseline; white-space: pre; }
-:is(.dash-cambio-testo, .dash-activity-seg-label) > .dash-altrui {
-  flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+/* Riga a una linea a pezzi (SN_FILO_ATTESA.scriviInRiga): chi ha base 0 prende solo lo spazio avanzato, così si
+   accorcia prima ciò che segue il primo riquadro, poi il riquadro, poi le parole prima; ognuno coi puntini (#2662.3). */
+:is(.dash-cambio-testo, .dash-activity-seg-label):has(> .dash-riga-resto) { display: flex; align-items: baseline; white-space: pre; }
+:is(.dash-riga-prima, .dash-riga-resto, .dash-riga-dopo, .dash-riga-resto > .dash-altrui) {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
+.dash-riga-resto .dash-altrui { white-space: nowrap; }
+.dash-riga-prima, .dash-riga-resto > .dash-altrui { flex: 0 1 auto; }
+.dash-riga-resto, .dash-riga-dopo { flex: 1 1 0; max-width: max-content; }
+.dash-riga-resto { display: flex; align-items: baseline; min-width: 4em; }
 /* Il modello sta giudicando le schede: niente avanzamento da stimare, una rotella. */
 .dash-delete-note[data-cerco="1"]::before {
   content: '';
@@ -1392,7 +1434,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   background: color-mix(in srgb, var(--dash-ink) 18%, transparent);
 }
 .sn-refine-panel {
-  width: min(360px, 90vw);
+  width: min(360px, 90vw / var(--sn-zoom, 1));
   background: var(--dash-card);
   color: var(--dash-ink);
   border: 1px solid var(--dash-line);
@@ -1468,7 +1510,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .sn-refine-control { display: flex; }
 .sn-refine-input { width: 100%; font-family: inherit; }
 .sn-refine-color { height: 42px; padding: 2px; cursor: pointer; }
-.sn-refine-range { accent-color: var(--sn-accent, var(--dash-ink)); }
 .sn-refine-select {
   padding: 8px 10px;
   border: 1px solid var(--dash-line);
@@ -1528,9 +1569,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-sis-voce[data-stato="offline"] { color: var(--dash-accent); }
 .dash-sis-voce[data-stato="spento"] .dash-sis-icona { opacity: 0.55; }
 /* #2394 — lo stato di prima di una pausa del lettore: la radio non si dice accesa né spenta finché non la rilegge. */
-.dash-sis-voce[data-stato="leggendo"] .dash-sis-icona { animation: dash-sis-respira calc(1.6s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite; }
+.dash-sis-voce[data-stato="leggendo"]:not([data-moto]) .dash-sis-icona { animation: dash-sis-respira calc(1.6s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite; }
 @keyframes dash-sis-respira { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.8; } }
-@media (prefers-reduced-motion: reduce) { .dash-sis-voce[data-stato="leggendo"] .dash-sis-icona { animation-duration: calc(4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); } }
+@media (prefers-reduced-motion: reduce) { .dash-sis-voce[data-stato="leggendo"]:not([data-moto]) .dash-sis-icona { animation-duration: calc(4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); } }
 
 .dash-sis-box {
   position: fixed;
@@ -1539,7 +1580,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   min-width: 190px;
   max-width: 280px;
   /* Con l'elenco dei dispositivi e un errore da leggere il riquadro si allunga: scorre solo oltre lo schermo. */
-  max-height: calc(100vh - 16px);
+  max-height: calc(100vh / var(--sn-zoom, 1) - 16px);
 }
 .dash-sis-box .dash-sis-info {
   padding: 8px 12px 8px;
@@ -1564,8 +1605,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  accent-color: var(--sn-accent);
-  cursor: pointer;
 }
 .dash-sis-valore {
   flex: none;
@@ -1602,6 +1641,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   animation: sn-rinomina-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 .dash-sis-attesa .dash-sis-rotella { margin-right: 0; }
+[data-moto="corso"] > .dash-sis-rotella { display: none; }
 /* #2394 — l'elenco di prima resta in vista mentre arriva quello nuovo: la rotellina accanto al titolo lo dice. */
 .dash-sis-titolo .dash-sis-aggiorno { width: 7px; height: 7px; margin: 0 0 0 6px; }
 .dash-sis-titolo .dash-sis-aggiorno[hidden] { display: none; }
@@ -1838,10 +1878,14 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 /* #870.1 — una carta della home trascinata in chat: il titolo in grassetto, il contenuto al passaggio. */
 .dash-rif { position: relative; }
-.dash-rif b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Due righe: i conti del gomitolo (#1394) stanno in coda al titolo e devono vedersi. */
+.dash-rif b {
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-height: 1.25; overflow-wrap: anywhere;
+}
 .dash-rif-anteprima {
   display: none; position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 20;
-  width: min(340px, 80vw); max-height: 280px; overflow: auto; padding: 8px 10px; box-sizing: border-box;
+  width: min(340px, 80vw / var(--sn-zoom, 1)); max-height: 280px; overflow: auto; padding: 8px 10px; box-sizing: border-box;
   border-radius: 8px; border: 1px solid var(--sn-border); background: var(--sn-bg); color: var(--sn-fg);
   white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; font-weight: 400; line-height: 1.45;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
@@ -1856,16 +1900,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-bubble-rif .dash-file-chip:focus-visible { background: rgba(var(--sn-accent-rgb), 0.3); }
 .dash-bubble-rif .dash-rif-anteprima { left: auto; right: 0; }
 
-.dash-lightbox {
-  position: fixed; inset: 0;
-  background: rgba(0, 0, 0, 0.85);
-  display: none; align-items: center; justify-content: center;
-  cursor: zoom-out; z-index: 1000;
-}
-.dash-lightbox.open { display: flex; }
-/* Con gli strumenti della foto bloccati aperti (#2347) la foto si fa da parte: nessun pezzo resta sotto il pannello. */
-.dash-lightbox { padding-right: var(--pd-spinta, 0px); box-sizing: border-box; }
-.dash-lightbox img { max-width: calc(95vw - var(--pd-spinta, 0px)); max-height: 95vh; border-radius: 8px; }
+/* La foto ingrandita: il resto lo disegna il lettore (fotoRitocco.css). */
+.dash-lightbox { position: fixed; inset: 0; display: none; z-index: 1000; }
+.dash-lightbox.open { display: block; }
 
 /* Le scelte a livelli nell'intervista, autonomia (#1188) e privacy (#1589): i livelli come pillole con le tacche di
    una carica; sotto, la frase del livello su cui si passa (o di quello scelto). */
@@ -2001,19 +2038,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 .dash-action-btn.dash-term-proposta-esegui { padding: 3px 12px; font-size: 12.5px; }
 
-.dash-skeleton {
-  display: inline-block;
-  width: 60%;
-  height: 1em;
-  background: var(--dash-line);
-  border-radius: 4px;
-  animation: dash-pulse calc(1.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
-}
-@keyframes dash-pulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
-}
-
 
 /* Recap dopo un aggiornamento. Vive nella pagina home perché lì non c'è la WebContentsView, che
    copre l'area pagina solo sui siti. */
@@ -2033,8 +2057,8 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   position: relative;
   display: flex;
   flex-direction: column;
-  width: min(460px, calc(100vw - 48px));
-  max-height: calc(100vh - 64px);
+  width: min(460px, calc(100vw / var(--sn-zoom, 1) - 48px));
+  max-height: calc(100vh / var(--sn-zoom, 1) - 64px);
   background: var(--dash-card);
   color: var(--dash-ink);
   border: 1px solid var(--dash-line-strong);
@@ -2092,20 +2116,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   padding: 16px 24px 4px;
   overflow-y: auto;
 }
-.dash-recap-section { margin-bottom: 16px; }
-.dash-recap-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 8px;
-  color: var(--dash-ink-mute);
-}
-.dash-recap-features .dash-recap-section-title { color: var(--dash-accent); }
-.dash-recap-fixes .dash-recap-section-title { color: var(--dash-green); }
 .dash-recap-list {
   list-style: none;
-  margin: 0;
+  margin: 0 0 16px;
   padding: 0;
 }
 .dash-recap-list li {
@@ -2123,11 +2136,10 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: currentColor;
-  opacity: 0.45;
+  background: var(--dash-accent);
+  opacity: 0.7;
 }
-.dash-recap-features .dash-recap-list li::before { background: var(--dash-accent); opacity: 0.7; }
-.dash-recap-fixes .dash-recap-list li::before { background: var(--dash-green); opacity: 0.7; }
+.dash-recap-footer[hidden] { display: none; }
 .dash-recap-footer {
   display: flex;
   gap: 10px;
@@ -2173,25 +2185,44 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   .dash-recap-overlay, .dash-recap-box { animation: none; }
 }
 
-.dash-thanks-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
 .dash-thanks-item {
   padding: 12px 0;
   border-bottom: 1px solid var(--dash-line);
 }
 .dash-thanks-item:last-child { border-bottom: none; }
-.dash-thanks-item-head {
+.dash-thanks-azioni {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 10px;
-  margin-bottom: 5px;
+  margin-top: 12px;
 }
+.dash-thanks-no {
+  background: transparent;
+  color: var(--dash-ink-soft);
+  border-color: var(--dash-line-strong);
+}
+.dash-thanks-no:hover { background: var(--dash-line); color: var(--dash-ink); }
+.dash-thanks-azioni .dash-recap-btn:disabled { opacity: 0.5; cursor: default; }
+.dash-thanks-campo {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 10px;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--dash-ink);
+  background: var(--dash-paper);
+  border: 1px solid var(--dash-line-strong);
+  border-radius: 8px;
+}
+.dash-thanks-campo:focus { outline: none; border-color: var(--dash-accent); }
+.dash-thanks-errore { margin-top: 6px; font-size: 12.5px; color: var(--dash-accent); }
+.dash-thanks-errore:empty { display: none; }
 .dash-thanks-item-title {
+  margin-bottom: 5px;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -2225,18 +2256,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-riassunto-chiusa-titolo { font-size: 13.5px; font-weight: 600; color: var(--dash-ink-soft); overflow-wrap: anywhere; }
 .dash-riassunto-chiusa-quando { font-size: 12px; color: var(--dash-ink-mute); }
 .dash-riassunto-chiusa-testo { font-size: 13px; line-height: 1.5; color: var(--dash-ink-soft); white-space: pre-line; overflow-wrap: anywhere; }
-/* #818 — l'avviso dei crediti: la frase e sotto i rimedi, uno per riga col suo pulsante a destra. */
-.dash-crediti-avviso .sn-crediti-rimedi { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.dash-crediti-avviso .sn-crediti-rimedio {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding-top: 8px; border-top: 1px solid var(--dash-line);
-}
-.dash-crediti-avviso .sn-crediti-rimedio-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.dash-crediti-avviso .sn-crediti-rimedio-cifra { font-size: 12.5px; color: var(--dash-ink-soft); }
-.dash-crediti-avviso .sn-crediti-rimedio-dettaglio { font-size: 12px; color: var(--dash-ink-mute); }
-.dash-crediti-avviso .sn-crediti-rimedio-esito { font-size: 12px; color: var(--dash-ink-mute); }
-.dash-crediti-avviso .sn-crediti-rimedio-btn { flex-shrink: 0; transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease; }
-.dash-crediti-avviso .sn-crediti-rimedio[data-applicato="1"] .sn-crediti-rimedio-testo { color: var(--dash-ink-soft); }
 
 /* La riga che dice una risposta interrotta: stessa voce delle note, dentro la bolla. */
 .dash-bubble-interrotta { font-size: 12px; color: var(--dash-ink-mute); }

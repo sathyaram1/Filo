@@ -1,6 +1,7 @@
 // Anteprime delle schede per la carta al passaggio sulla barra (#430): si fotografano PRIMA che servano,
 // così la carta non aspetta mai. Non decide cosa mostrare né dove: quello è di popup-anteprima.js e della shell.
-// Regole: patterns/l-anteprima-di-una-scheda-si-scatta-prima-che-serva.md
+
+const { schedaPassword } = require('../services/handlers/origine');
 
 const LARGHEZZA = 720;
 const QUALITA = 78;
@@ -140,7 +141,8 @@ class AnteprimeSchede {
     if (!vivo(tab)) return;
     // Anche da spenta: riaccesa, il congedo di una pagina appena arrivata sa che è ancora vuota.
     tab._anteprimaArrivata = Date.now();
-    if (this.spento || tab.id === this.m.activeId) return;
+    // Una scheda in giudizio non è «di dietro»: svegliata coprirebbe la pagina che l'utente guarda (#3254).
+    if (this.spento || tab._giudizio || tab.id === this.m.activeId) return;
     if (inPagina) { this._segui(tab, { sporca: true }); return; }
     this.nataDietro(tab);
     try { tab.view.setVisible?.(true); } catch (_) {}
@@ -340,6 +342,8 @@ class AnteprimeSchede {
   _salva(tab, dato) {
     if (!dato || this.spento) return false;
     if (!this.m.tabs.some((t) => t.id === tab.id)) return false;
+    // Una password scoperta non resta in una carta: di quella pagina non c'è foto, nemmeno quella di dov'era prima (#1762).
+    if (vivo(tab) && schedaPassword(tab.view.webContents)) { this.foto.delete(tab.id); return false; }
     this.foto.set(tab.id, dato);
     try { this.suNuova(tab.id, dato); } catch (_) {}
     return true;

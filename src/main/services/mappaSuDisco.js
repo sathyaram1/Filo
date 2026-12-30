@@ -5,13 +5,10 @@
 
 const fsp = require('node:fs/promises');
 const fs = require('node:fs');
-const Disco = require('./scritturaAtomica');
+const Righe = require('./righeSuDisco');
 
-const riga = (o) => `${JSON.stringify(o)}\n`;
+const { riga } = Righe;
 const byte = (s) => Buffer.byteLength(s, 'utf8');
-const cedi = () => new Promise((r) => setImmediate(r));
-// Ogni tante righe lette si lascia girare il resto del processo: un file di decine di MB non ferma schede e menu.
-const RIGHE_PER_TURNO = 500;
 
 /**
  * Righe: `{k, v}` mette, `{x: [k…]}` toglie, `{u: {k: campi}}` aggiorna dei campi (l'ultimo uso). `file: null` tiene
@@ -27,15 +24,8 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
   let sporco = false;
   let attesa = '';
   const toccate = new Map();
-  let coda = Promise.resolve();
-  let inVolo = 0;
+  const fila = Righe.creaFila();
   let caricamento = null;
-
-  const inCoda = (fn) => {
-    const p = coda.then(async () => { inVolo++; try { return await fn(); } finally { inVolo--; } });
-    coda = p.then(() => {}, () => {});
-    return p;
-  };
 
   function mettiInMemoria(k, v, peso) {
     vivi += peso - (pesi.get(k) || 0);
@@ -66,24 +56,14 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
     if (!caricamento) {
       caricamento = (async () => {
         if (!file) return;
-        Disco.togliTemporaneiUnaVolta(file);
-        let buf;
-        try { buf = await Disco.leggi(file); } catch (e) {
+        try {
+          const letto = await Righe.leggi(file, applica);
+          if (!letto) return;
+          pesoFile = letto.byte;
+          if (letto.guasto) sporco = true;
+        } catch (e) {
           scrivibile = false;
           console.warn('[mappa su disco] non letta, resta in memoria:', e?.message || e);
-          return;
-        }
-        if (!buf || !buf.length) return;
-        pesoFile = buf.length;
-        const testo = Disco.togliBom(buf.toString('utf8'));
-        if (!testo.endsWith('\n')) sporco = true;
-        const righe = testo.split('\n');
-        for (let i = 0; i < righe.length; i++) {
-          if (i && i % RIGHE_PER_TURNO === 0) await cedi();
-          if (!righe[i]) continue;
-          let o = null;
-          try { o = JSON.parse(righe[i]); } catch (_) { o = null; }
-          if (!applica(o)) sporco = true;
         }
       })();
     }
@@ -92,19 +72,20 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
 
   async function rifai() {
     if (!scrivibile) return false;
-    const parti = [];
     let totale = 0;
-    for (const [k, v] of voci) {
-      const r = riga({ k, v });
-      const p = byte(r);
-      pesi.set(k, p);
-      totale += p;
-      parti.push(r);
+    // Fra una fetta e l'altra le voci possono cambiare: il peso si corregge voce per voce, e la riga del cambio è già in attesa.
+    function* vive() {
+      for (const [k, v] of voci) {
+        const r = riga({ k, v });
+        const p = byte(r);
+        vivi += p - (pesi.get(k) || 0);
+        pesi.set(k, p);
+        totale += p;
+        yield r;
+      }
     }
-    vivi = totale;
-    const testo = parti.join('');
     try {
-      await Disco.scrivi(file, testo, { mode: modo });
+      await Righe.riscrivi(file, vive(), { mode: modo });
       pesoFile = totale;
       sporco = false;
       return true;
@@ -132,7 +113,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
     const n = byte(testo);
     if (sporco || pesoFile + n > tetto) return rifai();
     try {
-      await fsp.appendFile(file, testo, { mode: modo });
+      await Righe.accoda(file, [testo], { mode: modo });
       pesoFile += n;
       return true;
     } catch (e) {
@@ -146,7 +127,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
   function programma() {
     if (programmata) return;
     programmata = true;
-    inCoda(() => { programmata = false; return svuotaAttesa(); });
+    fila.metti(() => { programmata = false; return svuotaAttesa(); });
   }
 
   /** In memoria subito; sul disco le righe partono insieme, in fila. */
@@ -175,7 +156,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
     attesa = '';
     toccate.clear();
     if (!file) return Promise.resolve(true);
-    return inCoda(rifai);
+    return fila.metti(rifai);
   }
 
   function svuota() {
@@ -185,7 +166,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
     attesa = '';
     vivi = 0;
     if (!file || !scrivibile) return Promise.resolve();
-    return inCoda(async () => {
+    return fila.metti(async () => {
       await fsp.rm(file, { force: true });
       pesoFile = 0;
       sporco = false;
@@ -194,7 +175,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
 
   // Alla chiusura, dove non si aspetta: le righe in attesa, se nessuna scrittura è in volo e il file è sano.
   function chiudiSync() {
-    if (!file || !scrivibile || sporco || inVolo) return;
+    if (!file || !scrivibile || sporco || fila.occupata()) return;
     const testo = prendiAttesa();
     if (!testo || pesoFile + byte(testo) > tetto) return;
     try { fs.appendFileSync(file, testo, { mode: modo }); pesoFile += byte(testo); } catch (_) {}
@@ -213,7 +194,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
     pesoVivo: () => vivi,
     pesoFile: () => pesoFile,
     /** Quando le scritture chieste fin qui sono finite: true se il file è allineato alla memoria. */
-    scritto: () => inCoda(async () => !file || (scrivibile && !sporco)),
+    scritto: () => fila.metti(async () => !file || (scrivibile && !sporco)),
   };
 }
 

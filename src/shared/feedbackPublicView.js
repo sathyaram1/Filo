@@ -29,8 +29,6 @@
     'resolvedAt',        // data di chiusura (ISO)
     'clientIdTag',       // impronta di QUESTA scheda per chi l'ha segnalata (vedi sotto)
     'userNote',          // la frase per chi ha segnalato (l'unico dei due testi in chiaro)
-    // Sempre 0: le segnalazioni non hanno più premi (#3148); il campo resta perché le schede già pubblicate lo hanno.
-    'reward',
     'publishedAt',       // quando questa scheda è stata scritta (diagnostica)
   ]);
 
@@ -43,8 +41,11 @@
   const SERVER_FIELDS = Object.freeze(['publicText']);
   // Il tetto delle regole: è quello del testo del feedback, quindi non taglia una segnalazione vera.
   const PUBLIC_TEXT_MAX = 10000;
+  // Il testo per chi ha segnalato, com'è nelle regole. Server e scheda tagliano senza dirlo: il canale delle routine
+  // rifiuta prima un testo più lungo.
+  const FRASE_MAX = 500;
 
-  // `archived` c'è perché il popup ricompense premia anche ciò che l'owner ha archiviato.
+  // `archived` c'è perché l'avviso a chi ha segnalato vale anche per ciò che l'owner ha archiviato.
   // Gli stati terminali della sicurezza non sono qui, e il guard sotto li rifiuta comunque.
   const PUBLISHABLE_STATUSES = Object.freeze(['done', 'archived']);
 
@@ -115,8 +116,9 @@
     return false;
   }
 
-  // Null se non deve averne una. Chi chiama passa il feedback già decifrato.
-  function cardFor(fb) {
+  // Null se non deve averne una. Chi chiama passa il feedback già decifrato, e in `tutti` (elenco o indice per id) i
+  // documenti fra cui cercare il pacchetto di un originale assorbito.
+  function cardFor(fb, tutti) {
     if (isFlagged(fb)) return null;
     // #908: il lavoro locale dell'owner è una pratica interna, non un fix da mostrare (decisione owner); un utente approvato no (#913).
     if (MR().isPrivateLocalWork(fb)) return null;
@@ -124,11 +126,12 @@
     if (!PUBLISHABLE_STATUSES.includes(status)) return null;
     // Un originale assorbito in un pacchetto (#2270) non è chiuso per chi l'ha mandato: la scheda nasce quando la
     // fusione del pacchetto lo porta a risolto, con la frase, e l'avviso è «risolta» invece di un «chiusa» muto.
-    if (status === 'archived' && MR().assorbito(fb)) return null;
+    if (status === 'archived' && MR().assorbito(fb, tutti)) return null;
 
     const publicMap = FS().PUBLIC_MAP || {};
     const card = {
-      name: str(fb.name, 200),
+      // Il titolo ripulito dal server (#3794); quello originale solo finché lui non è arrivato.
+      name: str(fb.titoloPubblico || fb.name, 200),
       seq: int(fb.seq, 1000000),
       subSeq: int(fb.subSeq, 100000),
       status,
@@ -138,8 +141,7 @@
       resolvedAt: str(fb.resolvedAt, 40),
       // Impronta di QUESTA scheda, non dell'installazione: vedi feedbackClientIdHash.js.
       clientIdTag: CIH().cardTagSync(fb._id, fb.clientIdHash),
-      userNote: str(fb.userNote, 500),
-      reward: 0,
+      userNote: str(fb.userNote, FRASE_MAX),
     };
     // Un titolo rimasto cifrato non si pubblica: meglio senza nome che un blob in bacheca.
     if (MR().valueUnreadable && MR().valueUnreadable(card.name)) card.name = '';
@@ -168,10 +170,11 @@
     }
     const upsert = [];
     const wanted = new Set();
+    const perId = new Map((Array.isArray(feedbacks) ? feedbacks : []).filter((f) => f && f._id).map((f) => [String(f._id), f]));
     for (const fb of Array.isArray(feedbacks) ? feedbacks : []) {
       const id = fb && fb._id ? String(fb._id) : '';
       if (!id) continue;
-      const card = cardFor(fb);
+      const card = cardFor(fb, perId);
       if (!card) continue;
       wanted.add(id);
       const before = now.get(id);
@@ -221,6 +224,7 @@
     USER_FIELDS,
     SERVER_FIELDS,
     PUBLIC_TEXT_MAX,
+    FRASE_MAX,
     PUBLISHABLE_STATUSES,
     isFlagged,
     cardFor,

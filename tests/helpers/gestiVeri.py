@@ -2,7 +2,7 @@
 # prova. Lo usa tests/helpers/gestiVeri.mjs; fuori da Linux con X non serve.
 #   gestiVeri.py trascina x1 y1 x2 y2 [x3 y3 …]   premi, scorri a piccoli passi per ogni tappa, rilascia
 #   gestiVeri.py scrivi parola            lettere minuscole, una per tasto
-#   gestiVeri.py clic x y [ms]            un clic, col tasto giù per ms (di serie 50)
+#   gestiVeri.py clic x y [ms] [tasto]    un clic, col tasto giù per ms (di serie 50); tasto 1 sinistro, 3 destro
 import ctypes, sys, time
 
 X = ctypes.cdll.LoadLibrary('libX11.so.6')
@@ -22,8 +22,8 @@ def muovi(x, y):
     X.XFlush(d)
 
 
-def tasto(giu):
-    T.XTestFakeButtonEvent(d, 1, 1 if giu else 0, 0)
+def tasto(giu, quale=1):
+    T.XTestFakeButtonEvent(d, quale, 1 if giu else 0, 0)
     X.XFlush(d)
 
 
@@ -43,12 +43,12 @@ if cosa == 'trascina':
     muovi(x2 + 1, y2); time.sleep(0.2)
     tasto(False); time.sleep(0.3)
 elif cosa == 'clic':
-    # clic x y [ms]: premi e rilascia lì; ms è quanto resta giù (per un tasto tenuto premuto)
     x, y = int(sys.argv[2]), int(sys.argv[3])
     giu = int(sys.argv[4]) / 1000 if len(sys.argv) > 4 else 0.05
+    quale = int(sys.argv[5]) if len(sys.argv) > 5 else 1
     muovi(x, y); time.sleep(0.1)
-    tasto(True); time.sleep(giu)
-    tasto(False); time.sleep(0.15)
+    tasto(True, quale); time.sleep(giu)
+    tasto(False, quale); time.sleep(0.15)
 elif cosa == 'scrivi':
     for ch in sys.argv[2]:
         kc = X.XKeysymToKeycode(d, X.XStringToKeysym(ch.encode()))

@@ -3,9 +3,27 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../../src/shared/chatErrors.js';
 import '../../src/shared/deckChat.js';
 
 const C = globalThis.SN_DECK_CHAT;
+const CE = globalThis.SN_CHAT_ERRORS;
+
+test('la richiesta di «Continua» non si mostra come domanda, ma il modello la riceve, anche da una chat già salvata (#1302.1)', () => {
+  const chat = C.cleanChat([
+    { who: 'user', text: 'che ne pensi?' },
+    { who: 'bot', turn: 't1', reply: `Servono più\n${CE.rispostaInterrotta('length')}` },
+    { who: 'user', text: CE.CHIEDI_SEGUITO },
+    // Il tetto finito prima di una parola: la risposta è solo la riga, e si continua ancora.
+    { who: 'bot', turn: 't2', reply: CE.rispostaInterrotta('tetto_ragionamento') },
+    { who: 'user', text: CE.CHIEDI_SEGUITO },
+    { who: 'bot', turn: 't3', reply: 'pescate.' },
+    { who: 'user', text: CE.CHIEDI_SEGUITO },
+  ]);
+  // L'ultima è scritta a mano sotto una risposta intera: è dell'utente, e resta.
+  assert.deepEqual(chat.map((_, i) => C.eSeguito(chat, i)), [false, false, true, false, true, false, false]);
+  assert.equal(C.historyFor(chat).filter((m) => m.content === CE.CHIEDI_SEGUITO).length, 3);
+});
 
 const conversazione = () => [
   { who: 'user', text: 'draghi rossi' },
@@ -39,7 +57,7 @@ test('riletta, la chat dà al modello lo stesso storico di prima', () => {
   // Ogni risposta porta la lista che ha mostrato, anche senza parole: il modello la rilegge (#976).
   assert.deepEqual(C.historyFor(dopo), [
     { role: 'user', content: 'draghi rossi' },
-    { role: 'assistant', content: 'Eccone due, guarda [[Shivan Dragon]].', cardIds: ['a', 'b'] },
+    { role: 'assistant', content: 'Eccone due, guarda [[Shivan Dragon]].', cardIds: ['a', 'b'], query: 't:dragon c:r' },
     { role: 'user', content: 'importa 37 Forest' },
     { role: 'assistant', content: '', cardIds: ['f'] },
     { role: 'user', content: 'e adesso?' },
@@ -49,6 +67,32 @@ test('riletta, la chat dà al modello lo stesso storico di prima', () => {
 test('lo storico porta l\'ordine e il titolo della lista, quelli che vede l\'utente', () => {
   const h = C.historyFor([{ who: 'bot', reply: 'Eccole.', cardIds: ['a', 'b'], sort: 'price', title: 'carte veloci' }]);
   assert.deepEqual(h, [{ role: 'assistant', content: 'Eccole.', cardIds: ['a', 'b'], sort: 'price', title: 'carte veloci' }]);
+});
+
+test('la ricerca esatta di ogni risposta arriva al modello, anche quando la lista è vuota (#1269)', () => {
+  const h = C.historyFor([
+    { who: 'bot', reply: 'Eccole.', cardIds: ['a'], query: 'o:haste id<=R' },
+    { who: 'bot', reply: 'Nessuna.', query: 't:dragon id<=R' },
+    { who: 'bot', pending: true, cardIds: ['b'], query: 'x:y' },
+  ]);
+  assert.deepEqual(h, [
+    { role: 'assistant', content: 'Eccole.', cardIds: ['a'], query: 'o:haste id<=R' },
+    { role: 'assistant', content: 'Nessuna.', query: 't:dragon id<=R' },
+  ]);
+});
+
+test('le scartate si conservano, e le carte già arrivate restano in una risposta fermata o caduta (#1269)', () => {
+  const lista = { cardIds: ['a'], query: 'o:haste', title: 'veloci', discardedIds: ['x', 'a', 'y'] };
+  const [intera, fermata, caduta] = C.cleanChat([
+    { who: 'bot', reply: 'Eccola.', ...lista }, { who: 'bot', stopped: true, ...lista }, { who: 'bot', error: 'rete', ...lista },
+  ]);
+  for (const m of [intera, fermata, caduta]) {
+    assert.deepEqual(m.cardIds, ['a']);
+    assert.deepEqual(m.discardedIds, ['x', 'y'], 'una carta in lista non è anche fra le scartate');
+    assert.equal(m.query, 'o:haste');
+  }
+  assert.equal(fermata.stopped, true);
+  assert.equal(caduta.error, 'rete');
 });
 
 // #1372: la bolla riaperta ridisegna il suo filo dell'attesa da qui, quindi si tiene intero; il resto non entra.

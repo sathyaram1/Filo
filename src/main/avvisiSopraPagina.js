@@ -82,13 +82,12 @@ function pulisci(stato) {
   }
   const viste = (Array.isArray(stato && stato.viste) ? stato.viste : carte)
     .filter((c) => c && typeof c === 'object' && c.id && !c.chiusa)
-    .map((c) => ({ id: testo(c.id), testo: testo(c.testo), indirizzo: sito(c.indirizzo) }));
+    .map((c) => ({ id: testo(c.id), testo: testo(c.testo), indirizzo: sito(c.indirizzo), tipo: testo(c.tipo) }));
   return { carte, altre, aperta, tema: { vars }, colonna, viste };
 }
 
-// #1288 — fra la pila e la riga per scrivere che la spinge resta un respiro (uno solo, in SN_AVVISI: la home ci fa
-// partire il volo delle carte); sotto l'altezza di una carta la pila spinta non si vede più e aspetta. Una pagina dice al massimo ZONE_MAX zone.
-const MARGINE_ZONE = condiviso('SN_AVVISI', 'avvisiTempo.js').MARGINE_SOPRA_RIGA;
+// #1288 — fra la pila e la riga per scrivere che la spinge resta un respiro; sotto l'altezza di una carta la pila spinta non si vede più e aspetta. Una pagina dice al massimo ZONE_MAX zone.
+const MARGINE_ZONE = 8;
 const CARTA_MINIMA = 72;
 const ZONE_MAX = 32;
 function zoneValide(zone) {
@@ -113,9 +112,11 @@ function homeDi(win) {
 class AvvisiSopraPagina {
   // schedaAttiva: la WebContentsView della scheda in primo piano (o null). sottoIlVuoto: quello che l'utente vede
   // sotto (l'avviso del sito quando la copre), dove vanno i gesti del vuoto.
-  // dopoInCima: chi deve restare sopra anche agli avvisi (la conferma aperta) ci torna.
-  constructor(win, { alto = () => 0, restituisciTastiera = () => {}, schedaAttiva = () => null, sottoIlVuoto = null, dopoInCima = () => {} } = {}) {
+  // dopoInCima: chi deve restare sopra anche agli avvisi (la conferma aperta) ci torna. zoneSopra: i pannelli del menu
+  // nello strato sopra la scheda, in px della finestra ({ x, y, w, h }).
+  constructor(win, { alto = () => 0, restituisciTastiera = () => {}, schedaAttiva = () => null, sottoIlVuoto = null, dopoInCima = () => {}, zoneSopra = () => [] } = {}) {
     this.win = win;
+    this.zoneSopra = zoneSopra;
     this.sottoIlVuoto = sottoIlVuoto;
     this.dopoInCima = dopoInCima;
     this.alto = alto;
@@ -126,6 +127,8 @@ class AvvisiSopraPagina {
     this.stato = { carte: [], altre: 0, aperta: false, tema: { vars: {} }, colonna: [] };
     this.firmaColonna = '[]';
     this.misura = { w: 0, h: 0 };
+    this.posti = new Map();
+    this.partenze = new Map();
     this.altezza = 0;
     this.larghezza = 0;
     this.riserve = new WeakMap();
@@ -145,6 +148,7 @@ class AvvisiSopraPagina {
 
   aggiorna(stato) {
     this.stato = pulisci(stato);
+    this._partenze();
     this._nelFilo(this.stato.viste);
     this._allaHome();
     if (!this.stato.carte.length) {
@@ -153,6 +157,34 @@ class AvvisiSopraPagina {
     }
     if (!this._vista()) return;
     this._invia();
+  }
+
+  // Da dove vola una carta che passa nella colonna della home (#3927): il posto e la misura che ha adesso sullo schermo,
+  // nei punti della scheda davanti. Si legge una volta, prima che la pila si richiuda; una carta che non si vedeva non ne
+  // ha uno, e non vola.
+  _partenze() {
+    const ora = new Map();
+    for (const c of this.stato.colonna) {
+      if (!this.partenze.has(c.id)) ora.set(c.id, c.vola ? this._postoNellaScheda(c.id) : null);
+      else ora.set(c.id, this.partenze.get(c.id));
+      const da = ora.get(c.id);
+      if (da) c.da = da;
+    }
+    this.partenze = ora;
+  }
+
+  _postoNellaScheda(id) {
+    const p = this.posti.get(id);
+    const scheda = this._schedaViva();
+    if (!p || !p.w || !p.h || !this.altezza || !this.vista || !scheda) return null;
+    const v = this.vista.getBounds();
+    const s = scheda.getBounds();
+    let z = 1;
+    try { z = scheda.webContents.getZoomFactor() || 1; } catch (_) { z = 1; }
+    const x = v.x + v.width - p.dx - p.w;
+    // In una pila più alta della finestra la carta può stare oltre la cima che si vede.
+    const y = Math.max(v.y, v.y + v.height - p.dy - p.h);
+    return { x: (x - s.x) / z, y: (y - s.y) / z, w: p.w / z, h: p.h / z };
   }
 
   // #2390 — la colonna della home è della finestra: ogni sua home la riceve quando cambia.
@@ -203,7 +235,7 @@ class AvvisiSopraPagina {
       if (c.chiusa) continue;
       ora.set(c.id, c.testo);
       if (prima.get(c.id) === c.testo) continue;
-      try { require('./services/accaduti').avvisoInCornice(c.testo, { incognito: !!(this.win && this.win._filoIncognito), url: c.indirizzo }); } catch (_) {}
+      try { require('./services/accaduti').avvisoInCornice(c.testo, { incognito: !!(this.win && this.win._filoIncognito), url: c.indirizzo, tipo: c.tipo }); } catch (_) {}
     }
     this.viste = ora;
   }
@@ -401,11 +433,14 @@ class AvvisiSopraPagina {
   }
 
   _zoneInFinestra() {
+    let menu = [];
+    try { menu = zoneValide(this.zoneSopra()); } catch (_) { menu = []; }
+    const sopra = menu.map((q) => ({ x: q.x, y: q.y, r: q.x + q.w, b: q.y + q.h, modo: 'copre' }));
     const v = this._schedaViva();
     const tutte = v ? this.zone.get(v.webContents) : null;
-    if (!tutte) return [];
+    if (!tutte) return sopra;
     const b = v.getBounds();
-    return [...tutte.pagina, ...tutte.strato].map((q) => ({ x: b.x + q.x, y: b.y + q.y, r: b.x + q.r, b: b.y + q.b, modo: q.modo }));
+    return [...tutte.pagina, ...tutte.strato].map((q) => ({ x: b.x + q.x, y: b.y + q.y, r: b.x + q.r, b: b.y + q.b, modo: q.modo })).concat(sopra);
   }
 
   _mostraSuggerimento(dati) {
@@ -467,7 +502,11 @@ class AvvisiSopraPagina {
     collegaScorciatoie(wc, this.win);
     wc.on('ipc-message', (_e, canale, dati) => {
       if (canale === 'avvisi:misura') {
-        this.misura = { w: lato(dati && dati.w), h: lato(dati && dati.h) };
+        const misura = { w: lato(dati && dati.w), h: lato(dati && dati.h) };
+        const posti = Array.isArray(dati && dati.posti) ? dati.posti : [];
+        this.posti = new Map(posti.filter((p) => p && p.id).map((p) => [testo(p.id), { dx: coord(p.dx), dy: coord(p.dy), w: lato(p.w), h: lato(p.h) }]));
+        if (misura.w === this.misura.w && misura.h === this.misura.h) return;
+        this.misura = misura;
         this.posa();
       } else if (canale === 'avvisi:clic') {
         const id = testo(dati && dati.id);

@@ -16,6 +16,7 @@ const Permessi = require('../services/permessiPagine');
 const Downloads = require('../services/downloads');
 const ReteDiCasa = require('../services/homeNetwork');
 const FileDelComputer = require('../services/fileDelComputer');
+const FotoFile = require('../services/fotoFile');
 const { paginaNonDiFilo } = require('../services/handlers/origine');
 const AzioniContate = require('../services/azioniContate');
 const Strade = require('../services/contatoriStrade');
@@ -27,6 +28,7 @@ const VociMenuUsate = require('../services/vociMenuUsate');
 const Arrivo = require('./arrivoPagina');
 const FingerprintWorker = require('../services/fingerprintWorker');
 const SfondoDelTema = require('../sfondoDelTema');
+const CacheCodice = require('../cacheCodice');
 
 // Le pagine web girano nella sandbox di Chromium: il loro preload è page-preload.js impacchettato in un file (#834).
 const { percorsoDelPreload } = require('../preloadPacchetto');
@@ -37,20 +39,25 @@ const { percorsoDelPreload } = require('../preloadPacchetto');
 // riportare l'utente sulla scheda esistente, non crearne un doppione. L'unica
 // pagina filo:// NON singleton è la nuova scheda (`filo://newtab/`): di quella
 // se ne vogliono quante se ne aprono. La chiave d'identità è host+path (query
-// e hash esclusi: un ?highlight non rende la pagina "un'altra pagina").
+// e hash esclusi: un ?highlight non rende la pagina "un'altra pagina"). Nel lettore ogni file è una scheda sua.
 function filoSingletonKey(url) {
   const s = String(url || '');
   if (!s.startsWith('filo://')) return null;
   let u;
   try { u = new URL(s); } catch (_) { return null; }
   if (u.hostname === 'newtab') return null;
-  return u.hostname + u.pathname;
+  // Due foto sono due cose: aprirne una seconda non deve prendere il posto della prima, a metà di un ritocco (#3489).
+  if (u.hostname === 'foto') return u.hostname + u.pathname + u.search + u.hash;
+  // Due documenti sono due pagine (#3494): lì il file fa parte dell'identità.
+  if (u.hostname === 'documento') return `${u.hostname}?${u.searchParams.get('f') || ''}`;
+  const file = u.hostname === 'editor' && u.pathname === '/codice.html' ? u.searchParams.get('f') : '';
+  return u.hostname + u.pathname + (file ? `?f=${file}` : '');
 }
 const INTERNAL_PRELOAD = path.join(__dirname, '..', '..', 'preload', 'internal-preload.js');
 function idInUso(id) {
   for (const w of BrowserWindow.getAllWindows()) {
     const tm = w && !w.isDestroyed?.() && w._filoTabs;
-    if (tm && Array.isArray(tm.tabs) && tm.tabs.some((t) => t.id === id)) return true;
+    if (tm && Array.isArray(tm.tabs) && tm._schedaPerId(id)) return true;
   }
   return false;
 }
@@ -144,7 +151,7 @@ class AperturaSchede {
       // sandbox nemmeno quel mondo ha Node.
       // Il costo si paga solo dove serve: nei sottoframe page-preload.js
       // carica i content script alla PRIMA interazione, non al caricamento.
-      ...(isInternal ? {} : { nodeIntegrationInSubFrames: true }),
+      ...(isInternal ? { additionalArguments: CacheCodice.perLePagine() } : { nodeIntegrationInSubFrames: true }),
       ...(partition ? { partition } : {}),
     };
     // #145 — le schede ripristinate non devono far ripartire i media da sole. Lo blocca il
@@ -155,6 +162,8 @@ class AperturaSchede {
         '--filo-suppress-autoplay',
       ];
     }
+    // #1986 — la pagina costruita prima del clic: il preload la tiene ferma finché nessuno la guarda.
+    if (opts.alBuio && !isInternal) webPreferences.additionalArguments = [...(webPreferences.additionalArguments || []), '--filo-al-buio'];
     return webPreferences;
   }
 
@@ -168,7 +177,8 @@ class AperturaSchede {
   // `fileCome`: la concessione della scheda di un file da cui viene, se quella lo legge (FileDelComputer.concedi).
   // `fileBase`: il file da cui la scheda chiusa aveva la concessione (FileDelComputer.baseDi).
   // `mittente`: il webContents del sito che chiede l'apertura; un invito da lì vuole un gesto dell'utente (#1527).
-  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false, fileCome = null, fileBase = null, mittente = null, dopoDi = null } = {}) {
+  // `inGiudizio`: i dati di _daGiudicare; la scheda nasce e carica nascosta, e compare o si chiude dopo (schedeInGiudizio.js).
+  openTab(url = 'filo://newtab/', { activate = true, restoreScrollPct = null, restoreZoomLevel = null, suppressAutoplay = false, allowDuplicate = false, openedByLink = false, apriComunque = false, permessoRichieste = false, bloccoInPagina = false, daGesto = false, adotta = null, rinvia = false, invio = null, origine = null, azioneMisurata = null, idRimessa = null, fileDelComputer = false, fileCome = null, fileBase = null, mittente = null, dopoDi = null, inGiudizio = null } = {}) {
     // #252 — INDIRIZZO UNICO per le pagine interne: riporta l'eventuale forma
     // legacy `filo://src/pages/<page>/<file>` (dallo shim getURL) alla forma
     // canonica `filo://<page>/<file>` che usa il menu. Così tutti i punti di
@@ -176,6 +186,12 @@ class AperturaSchede {
     if (typeof url === 'string' && url.startsWith('filo://')) url = canonicalizeFiloUrl(url);
     // Un indirizzo nudo («sito.com/pagina», «localhost:3000», come a volte lo manda il modello) caricato così resta bianco.
     else if (typeof url === 'string') url = indirizzoDaCaricare(url);
+    // Una foto del computer si apre nel lettore da qualunque strada (chat, «Apri con», scaricamenti, sessione ripresa);
+    // non da una pagina locale che la collega: lì decide la concessione di quella pagina.
+    if (fileDelComputer && !fileCome && !adotta && /^file:/i.test(String(url || ''))) {
+      const foto = FotoFile.registra(FileDelComputer.percorsoDi(url), { privata: !!this.incognito });
+      if (foto) url = FotoFile.indirizzo(foto);
+    }
 
     // Aprire una pagina di Filo è un'azione contata da qualunque strada ci si arrivi (#1461): menu, carte, barra dei
     // menu, link. Chi l'ha già aperta come gesto suo la misura lui; il ripristino apre dietro e non è un gesto.
@@ -190,6 +206,9 @@ class AperturaSchede {
       const opzioni = arguments[1];
       return AzioniContate.azione(azionePagina, () => this.openTab(url, opzioni), { incognito: this.incognito });
     }
+
+    const davanti = activate;
+    if (inGiudizio) activate = false;
 
     // #252 — solo per le aperture in primo piano volute dall'utente: chi chiede
     // una copia (Duplica) o apre in sottofondo vuole una scheda vera.
@@ -208,7 +227,7 @@ class AperturaSchede {
     }
     // SICUREZZA (#247) — un loadURL programmatico non emette will-navigate: qui convergono
     // TUTTI gli handler IPC che aprono una scheda, e il cammino IPC → file:// va tenuto chiuso.
-    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome, base: fileBase }) : null;
+    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome, base: fileBase, finestra: this.partition }) : null;
     if (!fileConcesso && isWebUnsafeNav(url)) {
       // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato; l'invito chiesto da un sito senza gesto resta fermo.
       fermaNavigazione(url, { win: this.win, wc: mittente || null });
@@ -216,7 +235,6 @@ class AperturaSchede {
     }
     const bloccata = apriComunque ? null : this._decisioneBlocco(null, url);
     if (bloccata && !bloccoInPagina) {
-      FileDelComputer.revoca(fileConcesso);
       this._notifyBlocked(bloccata);
       this._contaBloccato(bloccata);
       return null;
@@ -273,7 +291,7 @@ class AperturaSchede {
       // Zoom da ripristinare in una copia (0 = 100%), una volta a fine carico.
       restoreZoomLevel: typeof restoreZoomLevel === 'number' ? restoreZoomLevel : null,
       partition,
-      // La sessione del file che questa scheda ha aperto: vale finché la scheda vive (FileDelComputer.revoca).
+      // La sessione della cartella del file che questa scheda ha aperto (FileDelComputer.concedi).
       _fileConcesso: fileConcesso || null,
       partitionSite: isInternal ? null : (adotta && adotta.sito) || Cookies.registrableOf(url),
       // Proxy per-tab ("Apri da un altro paese"): { country, tier } finché la
@@ -302,21 +320,25 @@ class AperturaSchede {
       _catDaSito: !!(origine && origine.daSito === true),
     };
 
+    if (inGiudizio) this._iniziaGiudizio(tab, inGiudizio, davanti);
     this._wireEvents(tab);
     this._applySecurity(tab);
     // Anche la riserva, che è già figlia della finestra: aggiungerla di nuovo la porta in cima, come una vista nuova.
     this.win.contentView.addChildView(view);
-    // `dopoDi`: nasce subito dopo quella scheda, già al suo posto alla prima trasmissione (#2975); sparita, in fondo.
-    const dopo = dopoDi ? this.tabs.findIndex((t) => t.id === dopoDi) : -1;
-    if (dopo >= 0) this.tabs.splice(dopo + 1, 0, tab);
-    else this.tabs.push(tab);
-    if (pronta) this._daRiserva(tab, pronta);
-    // Le schede rimesse alla riapertura di Filo non sono aperte adesso: erano già aperte (#1561).
-    if (!this._restoring) this._nelFilo('schedaAperta', tab, { davanti: !!activate });
+    if (!inGiudizio) {
+      // `dopoDi`: nasce subito dopo quella scheda, già al suo posto alla prima trasmissione (#2975); sparita, in fondo.
+      const dopo = dopoDi ? this.tabs.findIndex((t) => t.id === dopoDi) : -1;
+      if (dopo >= 0) this.tabs.splice(dopo + 1, 0, tab);
+      else this.tabs.push(tab);
+      if (pronta) this._daRiserva(tab, pronta);
+      // Le schede rimesse alla riapertura di Filo non sono aperte adesso: erano già aperte (#1561).
+      if (!this._restoring) this._nelFilo('schedaAperta', tab, { davanti: !!activate });
+    }
 
     // setBounds PRIMA di loadURL: con dimensione 0x0 il compositor non alloca
     // un display surface valido e le capturePage successive falliscono.
-    if (activate) {
+    if (inGiudizio) this._nascondiInGiudizio(tab);
+    else if (activate) {
       this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
       this.activeId = id;
       // Davanti senza passare da activate(): la home già pronta non naviga, e chi c'era se ne va adesso (#1468).
@@ -370,6 +392,7 @@ class AperturaSchede {
     // #152 — born proxied: se il dominio ha una regola persistente, la scheda
     // nasce instradata da quel paese (ricrea la view nella partition proxata).
     if (!bloccata && !rinviata) this._maybeApplyDomainRule(tab, url);
+    if (inGiudizio) { this._giudicaScheda(tab); return id; }
     this._broadcast();
     this.riserva.prepara(pronta && pronta.daRiserva === this.riserva ? { fra: 0 } : undefined);
     return id;
@@ -455,7 +478,7 @@ class AperturaSchede {
 
   // Una scheda che c'è, o la riserva che lo diventerà con questo id: quello che la pagina dice di sé vale per tutte e due.
   _perScheda(id) {
-    const tab = id ? this.tabs.find((t) => t.id === id) : null;
+    const tab = this._schedaPerId(id);
     if (tab) return tab;
     for (const r of riserveDi(this)) { const c = r.campiPer(id); if (c) return c; }
     return null;

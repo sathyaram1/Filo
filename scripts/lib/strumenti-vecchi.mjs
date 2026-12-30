@@ -2,7 +2,7 @@
 // Guarda soltanto (scarica main, non tocca la cartella): decide chi chiama. Una sessione vecchia non prende lavoro
 // nuovo, e un ruolo che non conosce non è un guasto da dichiarare (#1796). Prove: tests/unit/strumentiVecchi.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { TOOLS_ROOT, pinnedCommit, lavoroGiaPreso } from './tools-pin.mjs';
 
 // Il contratto fra server e strumenti sta qui: un cambio altrove (l'app, le note di versione) non fa vecchia una sessione.

@@ -51,7 +51,13 @@ globalThis.SN_SCRYFALL = {
   isTimeout: (e) => !!(e && e.code === 'SCRYFALL_TIMEOUT'),
 };
 globalThis.SN_DECK_OPINIONS_SVC = {
-  filterSearch: async ({ cardIds }) => ({ keepIds: cardIds, unverifiedIds: [], judgedCount: 0, error: null }),
+  filterStream: () => {
+    const ids = [];
+    return {
+      add: (l) => ids.push(...l.map((c) => c.id)),
+      end: async () => ({ keepIds: [...new Set(ids)], unverifiedIds: [], discardedIds: [], judgedCount: 0, error: null }),
+    };
+  },
 };
 
 const db = new Map();

@@ -127,5 +127,5 @@ export function partiServerInSospeso(ramo, { cartellaServer = '', git = gitIn } 
 }
 
 function gitIn(cwd, args) {
-  try { return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (_) { return null; }
+  try { return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }); } catch (_) { return null; }
 }

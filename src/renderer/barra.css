@@ -180,7 +180,7 @@ html.accanto .pannello {
 @media (prefers-color-scheme: dark) {
   .ico.risposta::after { box-shadow: 0 0 0 2px var(--tab-bg, var(--tab-active)); }
 }
-/* Il cassetto di «Altro…»: una linea sopra lo separa dalle icone in vista, la freccia si gira quando è aperto. */
+/* Il cassetto di «Altro…»: una linea sopra lo separa dalle icone in vista. */
 .ico.altro { height: 26px; margin-top: 2px; }
 .ico.altro::before {
   content: "";
@@ -191,8 +191,7 @@ html.accanto .pannello {
   height: 1px;
   background: var(--border);
 }
-.ico.altro svg { width: 16px; height: 16px; transition: transform calc(var(--dur) * var(--sn-motion, 1)) ease; }
-.ico.altro[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ico.altro svg { width: 16px; height: 16px; }
 .ico.altro.mira, .ico.altro.mira:hover { color: var(--accent); background: rgba(var(--accent-rgb), 0.12); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.55); }
 .ico.nuova { animation: posa calc(320ms * var(--sn-motion, 1)) cubic-bezier(0.4, 0, 0.2, 1); }
 .ico.trascinata { opacity: 0.3; }

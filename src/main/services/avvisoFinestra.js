@@ -59,6 +59,7 @@ function avvisoNellaFinestra(testo, { chiave, durataSec = 0, azioni, errore = ''
       if (soloIn && win !== soloIn) continue;
       if (typeof incognito === 'boolean' && !!win._filoIncognito !== incognito) continue;
       try { if (allaCornice(win.webContents, { text: testo, opts }, visto)) dette++; } catch (_) {}
+      if (errore) { try { win._filoTabs.barra.errore(); } catch (_) {} }
     }
   } catch (_) {}
   return dette > 0;

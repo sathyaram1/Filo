@@ -5,8 +5,15 @@
 (function (global) {
   'use strict';
 
-  const LIMITI_DI_RISERVA = Object.freeze({ immagini: 5, file: 5, byte: 4 * 1024 * 1024 });
-  const limiti = () => (global.SN_FEEDBACK_ATTACH && global.SN_FEEDBACK_ATTACH.LIMITI) || LIMITI_DI_RISERVA;
+  const tipi = () => {
+    if (!global.SN_FEEDBACK_ATTACH && typeof require === 'function') { try { require('./feedbackAttachTypes.js'); } catch (_) {} }
+    return global.SN_FEEDBACK_ATTACH;
+  };
+  const limiti = () => tipi().LIMITI;
+  const coda = () => {
+    if (!global.SN_RIFERIMENTI_CHAT && typeof require === 'function') { try { require('./riferimentiChat.js'); } catch (_) {} }
+    return global.SN_RIFERIMENTI_CHAT;
+  };
 
   const lista = (v) => (Array.isArray(v) ? v : (v == null || v === '' ? [] : [v]));
 
@@ -36,27 +43,33 @@
 
   // Le immagini e i file che l'utente ha mandato nella conversazione, nell'ordine. Le immagini si contano tutte
   // (anche quelle che il main non ha più in memoria), così il numero resta quello che vede il modello.
-  // `fotoDi(m)`: i data URL ancora in memoria di quel messaggio, o null.
+  // `fotoDi(m)`: i data URL ancora in memoria di quel messaggio, o null. `foto`: i percorsi delle immagini in memoria,
+  // con le immagini del messaggio che per ordine possono venire da quel percorso (senzaDoppioni): una sola se ognuna ha
+  // il suo file, qualcuna in più se accanto ce n'è di incollate, che un percorso non l'hanno.
   function inventario(messaggi, fotoDi) {
     const immagini = [];
     const file = [];
+    const foto = [];
     let n = 0;
     for (const m of Array.isArray(messaggi) ? messaggi : []) {
       if (!m || m.role !== 'user' || m.daModello) continue;
       const quante = Math.max(0, Math.floor(Number(m.images) || 0));
       const urls = quante && typeof fotoDi === 'function' ? (fotoDi(m) || []) : [];
+      const sue = [];
       for (let i = 0; i < quante; i++) {
         n += 1;
         const u = urls[i];
-        if (typeof u === 'string' && /^data:image\//i.test(u)) immagini.push({ numero: n, dataUrl: u });
+        if (typeof u === 'string' && /^data:image\//i.test(u)) sue.push({ numero: n, dataUrl: u });
       }
-      for (const riga of String(m.text == null ? '' : m.text).split('\n')) {
-        const r = /^File: (.+)$/.exec(riga.trim());
-        const p = r ? r[1].trim() : '';
-        if (p && !file.includes(p)) file.push(p);
-      }
+      immagini.push(...sue);
+      const letto = coda().separaFile(m.text, sue.length);
+      // Con un'immagine del messaggio persa dalla memoria l'ordine non dice più niente: nessuna candidata.
+      const intere = sue.length === quante;
+      const incollate = sue.length - letto.foto.length;
+      letto.foto.forEach((p, i) => foto.push({ percorso: p, candidate: intere ? sue.slice(i, i + incollate + 1) : [] }));
+      for (const p of [...letto.file, ...letto.foto]) if (!file.includes(p)) file.push(p);
     }
-    return { immagini, file };
+    return { immagini, file, foto };
   }
 
   // Le voci da allegare: solo quelle che esistono nella conversazione. Le altre finiscono in `scartati`, mai inventate.
@@ -71,8 +84,10 @@
       else scartati.push(`immagine ${n}`);
     }
     for (const p of r.file) {
-      if (inv && Array.isArray(inv.file) && inv.file.includes(p)) voci.push({ id: `file:${p}`, tipo: 'file', percorso: p, nome: nomeDi(p) });
-      else scartati.push(nomeDi(p));
+      if (inv && Array.isArray(inv.file) && inv.file.includes(p)) {
+        const foto = (inv.foto || []).filter((f) => f.percorso === p).map((f) => f.candidate);
+        voci.push({ id: `file:${p}`, tipo: 'file', percorso: p, nome: nomeDi(p), ...(foto.length ? { fotoDi: foto } : {}) });
+      } else scartati.push(nomeDi(p));
     }
     if (r.schermata) {
       if (schermata && typeof schermata.dataUrl === 'string' && /^data:image\//i.test(schermata.dataUrl)) {
@@ -80,6 +95,27 @@
       } else scartati.push('schermata');
     }
     return { voci, scartati };
+  }
+
+  // Una foto dal disco sta nella chat due volte, come immagine e come percorso: indicata in tutti e due i modi parte una
+  // volta. La chat tiene i byte del file, salvo un formato ridisegnato: lì è doppia solo se fra le immagini che possono
+  // venire da quel file una sola può esserne il ridisegno (`ridisegno(dataUrl immagine, dataUrl file)`), ed è quella
+  // indicata. Nel dubbio partono tutte e due: una foto in più si toglie nel riquadro, una sparita non la vede nessuno.
+  function senzaDoppioni(voci, ridisegno = () => false) {
+    const corpo = (u) => String(u || '').slice(String(u || '').indexOf(',') + 1);
+    const immagini = voci.filter((v) => String(v.id).startsWith('immagine:'));
+    const ridisegnoIndicato = (v) => v.fotoDi.some((candidate) => {
+      const tornano = candidate.filter((im) => ridisegno(im.dataUrl, v.dataUrl));
+      return tornano.length === 1 && immagini.some((im) => im.id === `immagine:${tornano[0].numero}`);
+    });
+    return voci.filter((v) => !(v.fotoDi && v.dataUrl && v.byte <= limiti().byte
+      && (immagini.some((im) => corpo(im.dataUrl) === corpo(v.dataUrl))
+        || (immagini.length && !lettaDallaChat(v.dataUrl) && ridisegnoIndicato(v)))));
+  }
+  // I formati che la chat tiene come sono: gli altri li ridisegna, e i byte non sono più quelli del file.
+  function lettaDallaChat(dataUrl) {
+    if (!global.SN_IMMAGINI_CHAT && typeof require === 'function') { try { require('./immaginiChat.js'); } catch (_) {} }
+    return global.SN_IMMAGINI_CHAT.LETTA.test(dataUrl);
   }
 
   // Gli id che il riquadro di conferma rimanda indietro tornano nei campi dell'azione: il main li ricerca da capo.
@@ -132,16 +168,26 @@
     return '';
   }
 
-  // Le voci oltre i tetti del riquadro «Invia feedback»: la frase col numero, '' se ci stanno. Chi manda sceglie cosa togliere.
-  function oltreIlimiti(voci) {
-    const L = limiti();
-    const buone = (Array.isArray(voci) ? voci : []).filter((v) => !problemaDi(v));
-    const im = buone.filter((v) => v.tipo === 'immagine').length;
-    const fi = buone.filter((v) => v.tipo === 'file').length;
+  // Le voci oltre i tetti del riquadro «Invia feedback»: la frase col numero, '' se ci stanno. Chi manda sceglie cosa
+  // togliere. Il conto è uno solo: lo chiedono il riquadro di conferma, con le voci tenute, e l'invio (oltreIlimiti).
+  function fraseDeiTetti(voci, L = limiti()) {
+    const quante = (tipo) => voci.filter((v) => v.tipo === tipo).length;
+    const im = quante('immagine');
+    const fi = quante('file');
     const frasi = [];
     if (im > L.immagini) frasi.push(`${im} immagini, ne partono al massimo ${L.immagini}: togline ${im - L.immagini}`);
     if (fi > L.file) frasi.push(`${fi} file, ne partono al massimo ${L.file}: togline ${fi - L.file}`);
     return frasi.join('; ');
+  }
+  function oltreIlimiti(voci) {
+    return fraseDeiTetti((Array.isArray(voci) ? voci : []).filter((v) => !problemaDi(v)));
+  }
+
+  // Il conto di chi aspetta, nel riquadro «Invia feedback» e nella conferma: `foto` sono solo quelle da preparare, con
+  // `attesa` finché non sono pronte. '' se nessuna manca. PURA.
+  function contoFoto(foto) {
+    const pronte = foto.filter((v) => !v.attesa).length;
+    return pronte < foto.length ? `Preparo le foto: ${pronte + 1} di ${foto.length}` : '';
   }
 
   // Il payload di SN_FEEDBACK.submit con gli allegati. Mai un taglio: una voce che non può partire o un tetto superato
@@ -168,23 +214,46 @@
     }));
   }
 
-  // Dall'Aiuto (#1664): le immagini indicate per numero che l'utente ha tenuto nel riquadro ({ id: dataUrl }), solo nei
-  // formati che si leggono e sotto il tetto. File e schermata lì non ci sono.
-  function vociAiuto(action, immagini) {
+  // Un'immagine già pronta per il deposito: in un formato dell'elenco unico (feedbackAttachTypes.js), lo stesso che
+  // guarda chi la prepara, così quello che la conferma mostra è quello che parte.
+  function formatoAmmesso(u) {
+    const m = typeof u === 'string' ? /^data:([^;,]+);base64,/i.exec(u) : null;
+    return !!m && tipi().RASTER_IMAGE_MIME.has(m[1].toLowerCase());
+  }
+
+  // Le miniature della conferma aperta dall'Aiuto: `date`, le immagini della conversazione nell'ordine; `ferma(dataUrl)`,
+  // l'avviso di una GIF che lì è già rimasta a un fotogramma, o ''. File e schermata l'Aiuto non li ha.
+  function confermaAiuto(action, date, ferma = () => '') {
+    const r = richiesti(action);
+    const c = (n) => typeof date[n - 1] === 'string';
+    return {
+      allegati: r.immagini.filter(c).map((n) => {
+        const avviso = ferma(date[n - 1]);
+        return { id: `immagine:${n}`, tipo: 'immagine', nome: `immagine ${n}`, anteprima: date[n - 1], ...(avviso ? { avviso } : {}) };
+      }),
+      scartati: [...r.immagini.filter((n) => !c(n)).map((n) => `immagine ${n}`), ...r.file.map(nomeDi), ...(r.schermata ? ['schermata'] : [])],
+      limiti: limiti(),
+    };
+  }
+
+  // Le voci che partono dall'Aiuto (#1664): le immagini indicate che l'utente ha tenuto ({ id: dataUrl }). `eraData(u)`
+  // dice se l'utente l'aveva data all'Aiuto. Una che non va resta col suo problema, e `payload` la rifiuta dicendolo.
+  function vociAiuto(action, immagini, eraData) {
     const im = immagini && typeof immagini === 'object' ? immagini : {};
-    const buona = (u) => typeof u === 'string' && PREPARATA.test(u) && byteDi(u) <= limiti().byte;
-    return richiesti(action).immagini.filter((n) => Object.prototype.hasOwnProperty.call(im, `immagine:${n}`) && buona(im[`immagine:${n}`]))
-      .map((n) => ({ id: `immagine:${n}`, tipo: 'immagine', nome: `immagine ${n}.${estensione(im[`immagine:${n}`])}`, dataUrl: im[`immagine:${n}`] }));
+    return richiesti(action).immagini.map((n) => [n, `immagine:${n}`]).filter(([, id]) => Object.prototype.hasOwnProperty.call(im, id)).map(([n, id]) => {
+      const u = im[id];
+      const problema = !formatoAmmesso(u) ? 'formato non ammesso' : (!eraData(u) ? 'non è fra quelle che hai dato all’Aiuto' : '');
+      return { id, tipo: 'immagine', nome: `immagine ${n}.${estensione(u)}`, dataUrl: u, ...(problema ? { problema } : {}) };
+    });
   }
 
   // Le immagini che il riquadro ha ridisegnato ({ id: dataUrl }) al posto di quelle da preparare: solo per le voci
-  // segnate dal main, solo nei formati che si leggono e sotto il tetto.
-  const PREPARATA = /^data:image\/(png|jpeg|webp|gif);base64,/i;
+  // segnate dal main, solo nei formati ammessi e sotto il tetto.
   function conPreparati(voci, preparati) {
     const p = preparati && typeof preparati === 'object' ? preparati : {};
     return (Array.isArray(voci) ? voci : []).map((v) => {
       const u = v && v.daPreparare && Object.prototype.hasOwnProperty.call(p, v.id) ? p[v.id] : null;
-      if (typeof u !== 'string' || !PREPARATA.test(u) || byteDi(u) > limiti().byte) return v;
+      if (!formatoAmmesso(u) || byteDi(u) > limiti().byte) return v;
       const pronta = { ...v, dataUrl: u };
       delete pronta.problema;
       delete pronta.daPreparare;
@@ -211,7 +280,8 @@
   }
 
   global.SN_ALLEGATI_SEGNALAZIONE = {
-    richiesti, haAllegati, inventario, scegli, soloQuesti, problemaDi, oltreIlimiti, payload, anteprime, conPreparati, vociAiuto,
+    richiesti, haAllegati, inventario, scegli, senzaDoppioni, soloQuesti, problemaDi, fraseDeiTetti, oltreIlimiti, payload, anteprime, conPreparati,
+    confermaAiuto, vociAiuto, contoFoto,
     nomeDi, limiti, campi, fumetto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

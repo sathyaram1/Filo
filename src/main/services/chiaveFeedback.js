@@ -1,5 +1,5 @@
 // La chiave privata dei feedback cifrati (S1.3): dove la si trova sul computer dell'owner. Non esce mai dal main, e
-// sul disco sta solo cifrata col portachiavi di sistema, mai in chiaro (#1042). La leggono il triage (handlers/auth.js)
+// sul disco sta solo cifrata col portachiavi di sistema, mai in chiaro (#1042). La leggono il triage (handlers/gestione/)
 // e i segreti custoditi (#1507). Prove: tests/unit/chiaveFeedback.test.mjs, tests/manage-accesso-chiave.spec.mjs.
 'use strict';
 

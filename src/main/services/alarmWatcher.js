@@ -1,6 +1,6 @@
 // Watcher delle scadenze di timer e sveglie nel PROCESSO MAIN (#322).
 // Nessuna pagina è garantita aperta, quindi è qui che le scadenze vengono
-// marcate; chi le rende percepibili lo dice il pattern «farsi sentire ovunque».
+// marcate.
 //
 // Ogni pochi secondi: gcTimers() marca `ringing`, ogni scadenza NUOVA fa un
 // avviso (la forma la sceglie la shell), e broadcastLiveUpdate() sveglia le superfici aperte —

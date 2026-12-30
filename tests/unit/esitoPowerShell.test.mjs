@@ -11,18 +11,13 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { POWERSHELL, ENV_POWERSHELL as ENV } from '../helpers/powershell.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const T = require(join(ROOT, 'src', 'main', 'services', 'terminal.js'));
 const S = require(join(ROOT, 'src', 'main', 'services', 'shell.js'));
 
-const ENV = { ...process.env, TERM: 'dumb', POWERSHELL_TELEMETRY_OPTOUT: '1' };
-const POWERSHELL = (() => {
-  const nome = process.platform === 'win32' ? 'powershell.exe' : 'pwsh';
-  const r = spawnSync(nome, ['-NoProfile', '-NonInteractive', '-Command', '1'], { env: ENV, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
-  return r.status === 0 ? nome : null;
-})();
 const salta = POWERSHELL ? false : 'nessuna PowerShell su questa macchina';
 
 const TMP = cartellaTemporanea('filo-esito-ps-');

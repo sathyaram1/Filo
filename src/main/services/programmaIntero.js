@@ -15,16 +15,19 @@ const DI_SISTEMA = {
 
 const unFile = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
 
+// Una voce vuota o relativa è di nuovo la cartella di lavoro.
+function cartelleDelPath(env) {
+  return String(env.PATH || env.Path || '').split(path.delimiter)
+    .map((d) => d.trim().replace(/^"(.*)"$/, '$1')).filter((d) => d && path.isAbsolute(d));
+}
+
 // null se il programma non sta in nessuna cartella del PATH né fra quelle di sistema: chi chiama non lo avvia per nome.
 function programmaIntero(nome, { env = process.env } = {}) {
   const n = String(nome || '');
   if (process.platform !== 'win32' || !n || /[\\/]/.test(n) || path.isAbsolute(n)) return n;
   // Come la ricerca di Windows: il nome com'è se ha un'estensione, poi .com e .exe.
   const nomi = /\.[^.]+$/.test(n) ? [n, `${n}.com`, `${n}.exe`] : [`${n}.com`, `${n}.exe`];
-  const cartelle = String(env.PATH || env.Path || '').split(path.delimiter)
-    // Una voce vuota o relativa è di nuovo la cartella di lavoro.
-    .map((d) => d.trim().replace(/^"(.*)"$/, '$1')).filter((d) => d && path.isAbsolute(d));
-  for (const d of cartelle) {
+  for (const d of cartelleDelPath(env)) {
     for (const x of nomi) {
       const p = path.join(d, x);
       if (unFile(p)) return p;
@@ -35,4 +38,22 @@ function programmaIntero(nome, { env = process.env } = {}) {
   return sistema && radice ? path.join(radice, ...sistema, n) : null;
 }
 
-module.exports = { programmaIntero };
+// Come lo cerca cmd, che prova anche gli script (PATHEXT). null se nel PATH non c'è, o se il primo trovato non si sa
+// aprire da qui (gli alias delle app dello Store): in quel caso sceglierne un altro cambierebbe il programma.
+function programmaDiCmd(nome, { env = process.env } = {}) {
+  const n = String(nome || '');
+  if (!n || /[\\/:*?"<>|]/.test(n)) return null;
+  const chiave = Object.keys(env).find((k) => k.toUpperCase() === 'PATHEXT');
+  const estensioni = String((chiave && env[chiave]) || '.COM;.EXE;.BAT;.CMD').toLowerCase().split(';').map((e) => e.trim()).filter(Boolean);
+  const nomi = [...(/\.[^.]+$/.test(n) ? [n] : []), ...estensioni.map((e) => n + e)];
+  for (const d of cartelleDelPath(env)) {
+    for (const x of nomi) {
+      const p = path.join(d, x);
+      if (unFile(p)) return p;
+      try { if (!fs.lstatSync(p).isDirectory()) return null; } catch (_) {}
+    }
+  }
+  return null;
+}
+
+module.exports = { programmaIntero, programmaDiCmd };

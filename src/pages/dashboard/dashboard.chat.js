@@ -149,14 +149,21 @@ function eventoFromUrl() {
   catch (_) { return null; }
 }
 
+// `?evento=` porta anche l'id di una conversazione: filo(vai) chiesto da un'altra app apre una home nuova lì (#3031).
 async function vaiAlEvento(id) {
   const r = await send({ type: MSG.FILO_DOVE, id });
   const d = r && r.ok ? r.dove : null;
-  if (!d || d.tipo !== 'messaggio') return false;
-  const trovato = await Coda.vaiA({ chat: d.chat, i: d.i, app: !!d.app, ts: d.ts });
-  if (trovato) goThread();
+  if (!d || !(d.tipo === 'messaggio' || (d.tipo === 'chat' && !d.nascosta))) return false;
+  return vaiAlPunto(d);
+}
+
+let ultimoSalto = 0;
+async function vaiAlPunto(d) {
+  const trovato = await Coda.vaiA({ chat: d.chat, i: d.i ?? null, app: !!d.app, ts: d.ts });
+  if (trovato) { ultimoSalto = Date.now(); goThread(); }
   return trovato;
 }
+const saltatoDopo = (t) => ultimoSalto >= t;
 
 // Le bolle di una serie di messaggi del filo, com'erano: testo, immagini (quelle ancora in memoria), le righe delle
 // azioni e il segno dei cambi. `storia`, se c'è, riceve lo storico che il turno dopo manda al main.
@@ -191,6 +198,8 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
         b.dataset.osservataDa = m.osservataDove ? `${m.osservataDove} · ${m.osservata}` : `da ${m.osservata}`;
       }
       if (archiviati.righe) b.appendChild(archiviati.righe);
+      if (!isUser && m.uscitaRifiuto) uscitaDelRifiuto(b, m.uscitaRifiuto);
+      if (!isUser && m.inArrivo) aggiornamentoInArrivo(b, m.inArrivo);
       if (m.spontaneo) b.dataset.spontaneo = '1';
       fotoViste.forEach((src, i) => {
         const img = document.createElement('img');
@@ -234,8 +243,9 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
         const nota = document.createElement('div');
         nota.className = 'dash-bubble-note';
         nota.dataset.replay = '1';
-        if (riga.parti) Att.conRiquadri(nota, [`${riga.icona} `, ...riga.parti]);
-        else nota.textContent = `${riga.icona} ${riga.testo}`;
+        const testo = document.createElement('span');
+        Att.conRiquadri(testo, riga.parti || [riga.testo]);
+        nota.append(Att.segnoRiga(riga.icona), testo);
         if (riga.fumetto || riga.title) nota.title = riga.fumetto || riga.title;
         metti(nota);
       }
@@ -378,10 +388,9 @@ function scriviNelCampo(testo) {
 }
 
 // ===== Suggerimenti =====
-// Quello che l'utente ha scritto in questa chat: un codice scritto da lui può uscire (#810). Il testo di un
-// suggerimento della home no, l'ha scritto un modello.
+// Quello che l'utente ha scritto in questa chat: un codice scritto da lui può uscire (#810).
 function paroleUtente() {
-  return threadHistory.filter((m) => m && m.role !== 'filo' && !m.daModello).map((m) => String(m.text || ''));
+  return window.SN_PAROLE_UTENTE.testi(threadHistory);
 }
 
 // Un indirizzo web che un modello ha proposto qui si apre solo dal main, dopo la porta delle uscite, con
@@ -421,6 +430,51 @@ function notaFermata(frase, vicino) {
   if (li) li.appendChild(nota);
   else if (dopo) dopo.insertAdjacentElement('afterend', nota);
   else bubblesEl.appendChild(nota);
+}
+
+// #2923 — la riga sotto un rifiuto (src/shared/rigaRifiuto.js). L'indirizzo nasce dalle parole dell'utente, e si apre
+// come scritto da lui nella barra.
+function uscitaDelRifiuto(bolla, dato) {
+  window.SN_RIGA_RIFIUTO.metti(bolla, dato, {
+    classe: 'dash-action-btn',
+    chat: () => bolla.closest('[data-chat]')?.dataset.chat || chatId || '',
+    apri: async (u, d, btn) => {
+      const r = await send({ type: MSG.OPEN_URL, url: u.url, parole: [d.parole], via: 'rifiuto_modello' });
+      if (r && r.aperto === false && r.frase) notaFermata(r.frase, btn);
+    },
+  });
+}
+
+// #3487 — sotto «Arriva con l'aggiornamento»: il tasto che aggiorna. Se serve lo dice il main ogni volta: una chat riaperta
+// dopo l'aggiornamento non lo mostra più.
+async function aggiornamentoInArrivo(bolla, dato) {
+  if (!bolla || !dato || bolla.querySelector('.dash-aggiorna')) return;
+  let p = null;
+  try { p = await send({ type: MSG.AGGIORNAMENTO_PULSANTE, versione: dato.versione }); } catch (_) {}
+  if (!p || !p.serve || bolla.querySelector('.dash-aggiorna')) return;
+  const fila = document.createElement('div');
+  fila.className = 'dash-bubble-actions dash-aggiorna';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'dash-action-btn dash-action-btn-primary';
+  btn.textContent = p.etichetta;
+  const esito = document.createElement('div');
+  esito.className = 'dash-aggiorna-esito';
+  esito.setAttribute('role', 'status');
+  btn.addEventListener('click', async () => {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    let r = null;
+    try {
+      r = p.pagina
+        ? await send({ type: MSG.OPEN_URL, url: p.pagina })
+        : await send({ type: MSG.AGGIORNAMENTO_INSTALLA, daChat: true });
+    } catch (_) {}
+    esito.textContent = (r && r.frase) || (p.pagina && r && r.aperto !== false ? '' : 'Non ci sono riuscito. Riprova fra poco.');
+    btn.disabled = false;
+  });
+  fila.append(btn, esito);
+  bolla.appendChild(fila);
 }
 
 // L'icona di un sito la cerca il main, mai un servizio di terzi (#848). Si ricorda solo quella trovata:
@@ -499,15 +553,21 @@ async function onSuggestionClick(s, vicino = null, posizione = null) {
 function richiestaNelCampo(testo) {
   const t = testo.trim();
   if (!t) return;
-  // La bozza dell'utente resta; lo stesso suggerimento cliccato due volte non si ripete.
-  if (!inputEl.value.includes(t)) {
+  // La bozza dell'utente resta; lo stesso suggerimento cliccato due volte non si ripete, un altro prende il posto del
+  // primo. Una richiesta ritoccata dall'utente è bozza sua, e resta.
+  if (!testoDelModello) richiestaMessa = '';
+  const prima = richiestaMessa && richiestaMessa !== t ? inputEl.value.lastIndexOf(richiestaMessa) : -1;
+  if (prima >= 0) {
+    inputEl.setRangeText(t, prima, prima + richiestaMessa.length, 'end');
+    richiestaMessa = t;
+  } else if (!inputEl.value.includes(t)) {
     const fine = inputEl.value.length;
     const spazio = inputEl.value && !/\s$/.test(inputEl.value) ? ' ' : '';
     inputEl.setRangeText(`${spazio}${t}`, fine, fine, 'end');
+    richiestaMessa = t;
   }
   testoDelModello = true;
-  if (richiesteDelModello.size > 200) richiesteDelModello.clear();
-  richiesteDelModello.add(self.SN_TESTO_DI_ALTRI.impronta(inputEl.value));
+  richiesteDelModello.ricorda(inputEl.value);
   inputEl.focus();
   autoGrowInput();
   aggiornaTasto();
@@ -535,7 +595,7 @@ async function refreshLive() {
 
 // ===== Suggerimenti, e la frase quando Filo non ha un modello =====
 // Aprendosi la home non chiama il modello (#869): i suggerimenti sono quelli dell'ultima volta che Filo ha scritto.
-// Senza un modello servibile la frase che dice perché, con la strada ai Crediti, sta in fondo al filo.
+// Senza un modello servibile la frase che dice perché, con la strada alla pagina dell'uso, sta in fondo al filo.
 // `spiega`: la parola della frase che porta il perché al passaggio (la configurazione dei modelli non arrivata, #3305).
 // `configAssente`: la frase dice «riprova», quindi accanto c'è il tasto che rilegge subito la configurazione.
 function mostraSenzaModello(testo, spiega = null, configAssente = false) {

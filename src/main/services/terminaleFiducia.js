@@ -31,22 +31,40 @@ async function scrivi(dati) {
   await Storage().setRaw(chiave(), { fidati: dati.fidati.slice(-FIDATI_MAX), arrivati: dati.arrivati.slice(-ARRIVATI_MAX) });
 }
 
-// Il segreto in un file che il comando spedirebbe: la regola è quella delle uscite (SN_AUTONOMIA.segreto).
-function segretoIn(percorso) {
+function inizioDi(percorso) {
   let fd = null;
   try {
     // Solo un file vero: una coda con nome (FIFO) o un dispositivo bloccherebbero il main all'apertura.
-    if (!fs.statSync(percorso).isFile()) return false;
+    if (!fs.statSync(percorso).isFile()) return '';
     fd = fs.openSync(percorso, 'r');
     const buf = Buffer.alloc(SEGRETO_LETTI_MAX);
     const n = fs.readSync(fd, buf, 0, SEGRETO_LETTI_MAX, 0);
-    const A = globalThis.SN_AUTONOMIA;
-    return !!(A && A.segreto(buf.subarray(0, n).toString('utf8')));
+    return buf.subarray(0, n).toString('utf8');
   } catch (_) {
-    return false;
+    return '';
   } finally {
     if (fd != null) { try { fs.closeSync(fd); } catch (_) {} }
   }
+}
+
+// Il segreto in un file che il comando spedirebbe: la regola è quella delle uscite (SN_AUTONOMIA.segreto).
+const conSegreto = (testo, letti = null) => {
+  try { return !!globalThis.SN_AUTONOMIA.segreto(testo, { letti }); } catch (_) { return false; }
+};
+const segretoIn = (percorso) => conSegreto(inizioDi(percorso));
+
+// La sonda per un comando: un primo conto del costo dice quali file spedirebbe, e il thread li legge prima del conto vero,
+// che chiede qui più volte. Un file da 1 MB nel processo principale lo fermerebbe per secondi (#2926).
+async function sondaPer(comando, perimetro) {
+  const spediti = new Set();
+  Object.defineProperty(perimetro, 'segretoIn', { value: (p) => { spediti.add(p); return false; }, configurable: true });
+  try { globalThis.SN_CMD_CLASSIFY.costoDettaglio(comando, perimetro); } catch (_) {}
+  const letti = new Map();
+  for (const p of spediti) {
+    const testo = inizioDi(p);
+    if (testo) try { letti.set(p, conSegreto(testo, await require('./pavimentoIsolato').leggi('uscita', testo))); } catch (_) {}
+  }
+  return (p) => (letti.has(p) ? letti.get(p) : segretoIn(p));
 }
 
 // I pacchetti noti della configurazione remota (config/models, pacchettiNoti): si rileggono quando cambiano.
@@ -60,13 +78,13 @@ function aggiornaPacchettiNoti() {
 }
 
 // Il perimetro del comando con quello che serve al costo: chi è fidato, cosa è arrivato, la sonda dei segreti.
-async function nelPerimetro(perimetro) {
+async function nelPerimetro(perimetro, comando = '') {
   if (!perimetro || typeof perimetro !== 'object') return perimetro;
   aggiornaPacchettiNoti();
   const d = await leggi();
   perimetro.fidati = d.fidati;
   perimetro.arrivati = d.arrivati.map(({ percorso, autore, cartella }) => ({ percorso, autore, cartella }));
-  Object.defineProperty(perimetro, 'segretoIn', { value: segretoIn, configurable: true });
+  Object.defineProperty(perimetro, 'segretoIn', { value: comando ? await sondaPer(comando, perimetro) : segretoIn, configurable: true });
   return perimetro;
 }
 
@@ -76,7 +94,8 @@ async function primaDiLanciare(comando, perimetro, { trashItem = null } = {}) {
   let d = null;
   try { d = C.costoDettaglio(String(comando || ''), perimetro); } catch (_) { d = null; }
   if (!d) return { ok: true, dettaglio: null, cestinati: [] };
-  const cestina = trashItem || ((p) => require('electron').shell.trashItem(p));
+  const Cestino = require('./cestino');
+  const lotto = Cestino.nuovoLotto();
   const cestinati = [];
   for (const f of d.cestino) {
     try {
@@ -85,7 +104,7 @@ async function primaDiLanciare(comando, perimetro, { trashItem = null } = {}) {
       // Senza una delle sue sorgenti (un nome sbagliato) la copia fallisce: il file resta dov'è, non va nel cestino.
       const servono = (d.servono && d.servono[f]) || [];
       if (servono.some((s) => !fs.existsSync(s))) continue;
-      await cestina(f);
+      await Cestino.cestina(f, { lotto, trashItem });
       cestinati.push(f);
     } catch (_) {
       return { ok: false, dettaglio: d, cestinati, errore: `Non sono riuscito a spostare nel cestino «${path.basename(f)}», che il comando avrebbe sostituito: il comando non è partito. Puoi spostarlo tu e riprovare.` };

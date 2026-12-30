@@ -7,9 +7,8 @@
 **Un'app la impari. Filo impara come lo usi.**
 
 > **Filo è in alpha.** Funziona, ma è giovane: qualcosa si romperà e molto
-> cambierà in fretta. Si scarica da [filo.red](https://filo.red). Per avere
-> crediti per l'AI, o per qualsiasi altra domanda:
-> [hello@filo.red](mailto:hello@filo.red).
+> cambierà in fretta. Si scarica da [filo.red](https://filo.red). Per qualsiasi
+> domanda: [hello@filo.red](mailto:hello@filo.red).
 >
 > Quali protezioni sono già attive e quali in arrivo lo dice
 > [`SECURITY.md`](SECURITY.md).
@@ -97,8 +96,8 @@ npm run test:importanti # i cammini principali su un avvio solo, rossi sopra i 4
 npm run finish:check   # in locale: unit test + prove importanti + spec delle aree toccate dal ramo
 ```
 
-Le prove importanti decidono la pubblicazione: ogni sei ore esce il commit più
-nuovo di main che le ha verdi. La suite completa gira solo in GitHub. Come
+Le prove importanti decidono la pubblicazione: ogni notte esce il commit più
+nuovo di main che le ha verdi, e una priorità 3 esce appena le passa. La suite completa gira solo in GitHub. Come
 girano le due corse e cosa succede a un rosso lo racconta
 [`docs/sviluppo.md`](docs/sviluppo.md); le regole per chi lavora stanno in
 `CLAUDE.md`, § Verifica.
@@ -122,7 +121,7 @@ scripts/          strumenti di sviluppo, rilascio e routine
 docs/             le spec e i documenti di lavoro, con l'indice in docs/README.md
 transparency/     i documenti di trasparenza, sorgente unica
 site/             pagine web: la trasparenza generata da transparency/, le approvazioni
-patterns/         il racconto delle convenzioni indicizzate in PATTERNS.md
+patterns/         le convenzioni, una per file, al massimo 150 parole
 routines/         i ruoli degli agenti che lavorano su Filo in cloud
 assets/           le icone dell'app
 build/            i file che accompagnano i pacchetti
@@ -136,7 +135,8 @@ elencati in [`docs/README.md`](docs/README.md).
 Le istruzioni per gli agenti che lavorano su Filo stanno in `CLAUDE.md`. Le
 routine in cloud ricevono il loro ruolo da `scripts/dispatch.mjs`, che lo
 prende da `routines/roles/`. Le convenzioni della UI stanno in `PATTERNS.md`,
-una riga per regola, col racconto di ognuna in `patterns/<slug>.md`.
+quelle di sicurezza e privacy in `PATTERNS-SICUREZZA.md`: una riga per regola,
+ognuna col suo file in `patterns/<slug>.md`.
 
 ### Com'è fatto il codice
 

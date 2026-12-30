@@ -1,6 +1,6 @@
-// L'azione LEGGI_PAGINA: il testo visibile di una pagina web, dalla scheda di Filo se è già aperta, se no aperta in una
-// vista che nessuno vede (paginaResa.js, #757); scaricata solo quello che non si rende (PDF, file). Niente rete locale,
-// niente siti pericolosi. Cosa è contenuto lo decide pageText.js; prove in tests/unit/pageRead.test.mjs e tests/leggi-pagina*.spec.mjs.
+// L'azione LEGGI_PAGINA: il testo visibile di una pagina, dalla scheda se è aperta, se no da una vista nascosta (paginaResa.js);
+// scaricata solo per PDF, file e il seguito di una lettura a metà (seguitoPagina.js). Niente rete locale, niente siti pericolosi.
+// Cosa è contenuto lo decide pageText.js; prove in tests/unit/pageRead.test.mjs e tests/leggi-pagina*.spec.mjs.
 
 'use strict';
 
@@ -25,7 +25,8 @@ const TEMPO_ESTRAZIONE_MS = 20000;
 // una pagina enorme su una macchina lenta tiene occupata la scheda per decine di secondi, e scaduta non arriva niente.
 const TEMPO_SCHEDA_MS = 6000;
 const SCADENZA_SCHEDA_MS = 30000;
-const tempi = { scheda: TEMPO_SCHEDA_MS, scadenzaScheda: SCADENZA_SCHEDA_MS };
+// `attesaSeguito`: quanto un pezzo già letto aspetta la copia, per dire quanto è lunga la pagina intera (seguitoPagina.js).
+const tempi = { scheda: TEMPO_SCHEDA_MS, scadenzaScheda: SCADENZA_SCHEDA_MS, attesaSeguito: 2000 };
 // Quello che Filo ha letto dove l'utente ha fatto l'accesso (la sua scheda, un documento, un comando), per il freno.
 const RISERVATE_TTL_MS = 60 * 60 * 1000;
 const RISERVATE_MAX = 20;
@@ -37,6 +38,10 @@ const UA_RIPIEGO = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 // `pubblico` è il controllo della rete locale di chi rende la pagina; `rendi` la vista nascosta, assente fuori da Electron.
 const dip = {
   scarica: safeFetch,
+  // Dalla rete della scheda (il suo paese, il suo incognito) e senza cookie: il sito non deve vedere l'utente da un'altra parte.
+  scaricaPerScheda: (wc, url, { signal, headers } = {}) => require('./perContoDellaScheda').perContoDellaScheda(
+    { wc, url: wc.getURL() }, url, { signal, accetta: headers && headers.Accept, lanSeLaPaginaCiSta: true },
+  ),
   pubblico: assertPublicHost,
   rendi: (url, opz) => require('./paginaResa').rendi(url, opz),
 };
@@ -235,6 +240,11 @@ function pericoloso(url, analizza = null) {
   return v && v.livello === 'pericoloso' ? { motivo: v.messaggio } : null;
 }
 
+function sospettoDi(url, analizza = null) {
+  const v = verdetto(url, analizza);
+  return v && v.livello === 'sospetto' ? (v.messaggio || 'sito sospetto') : '';
+}
+
 function intestazioni() {
   let ua = '';
   let lingua = 'it-IT,it;q=0.9,en;q=0.8';
@@ -340,13 +350,13 @@ function dettaglioHttp(stato) {
   return `il sito ha risposto ${stato}`;
 }
 
-async function scaricaPagina(url) {
+async function scaricaPagina(url, scarica = dip.scarica) {
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), TIMEOUT_MS);
   try {
     let res;
     try {
-      res = await dip.scarica(url, { signal: ac.signal, headers: intestazioni() });
+      res = await scarica(url, { signal: ac.signal, headers: intestazioni() });
     } catch (e) { return { ok: false, ...esitoErroreRete(e) }; }
     const finale = (res && res.url) || url;
     if (!res.ok) {
@@ -393,9 +403,9 @@ async function scaricaPagina(url) {
 
 // La pagina aperta nella vista nascosta (paginaResa.js) e letta col visibile. → l'esito, o null per scaricarla: senza
 // Electron, un indirizzo che la vista rifiuta (la rete locale la rifiuta anche lo scaricamento), un PDF, un file.
-async function rendiPagina(url) {
+async function rendiPagina(url, { senzaAccessi = false } = {}) {
   let r = null;
-  try { r = typeof dip.rendi === 'function' ? await dip.rendi(url) : null; } catch (_) { r = null; }
+  try { r = typeof dip.rendi === 'function' ? await dip.rendi(url, { senzaAccessi }) : null; } catch (_) { r = null; }
   if (!r || r.nonResa) return null;
   if (!r.ok) {
     const stato = Number(r.stato) || 0;
@@ -408,9 +418,16 @@ async function rendiPagina(url) {
   if (solo) return { ok: false, url: r.url || url, ...solo };
   return {
     ok: true, fonte: 'resa', url: r.url || url, titolo: e.titolo, descrizione: e.descrizione, lingua: e.lingua, testo: e.testo,
-    soloJavaScript: false, lettaInParte: !!r.tagliata,
+    soloJavaScript: false, lettaInParte: !!r.tagliata, finePrincipale: e.finePrincipale,
   };
 }
+
+const conSeguito = require('./seguitoPagina').crea({
+  scarica: (url, wc) => scaricaPagina(normalizzaUrl(url).url, wc ? (u, o) => dip.scaricaPerScheda(wc, u, o) : dip.scarica),
+  attacca: (prima, copia) => inDisparte('seguito', [prima, copia]),
+  continua: (testo, da) => porzione(testo, Number(da)).troncata,
+  attesa: () => tempi.attesaSeguito,
+});
 
 // Sotto questa misura, oltre a quello che copre la pagina, non c'è una pagina da leggere.
 const MIN_TESTO_PAGINA = 200;
@@ -466,7 +483,7 @@ function porzione(testo, da) {
  * `schede`: le schede aperte in cui cercarla prima di scaricarla, come [{ wc, url }].
  * Esito sempre nella stessa forma: chi lo formatta per il modello non deve indovinare niente.
  */
-async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {}) {
+async function leggiPagina(input, { da = 0, schede = [], analizza = null, senzaAccessi = false } = {}) {
   const richiesto = String(input == null ? '' : input).trim();
   const vuoto = {
     pageRead: richiesto, ok: false, url: '', titolo: '', testo: '', fonte: '', da: 0, fino: 0, totale: 0,
@@ -504,18 +521,22 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     // La scheda dell'utente non si tocca: se mostra solo un avviso, Filo lo dice invece di rispondere su quello.
     const solo = esito && !(Number(da) > 0) ? soloAvviso(await coperture(scheda.wc), esito.testo) : null;
     if (solo) return { ...vuoto, pageRead: richiesto, url: esito.url || url, fonte: 'scheda', ...solo };
+    if (esito) esito = await conSeguito(esito, da, { wc: scheda.wc, pericolo });
   }
   if (!esito) {
     // La copia tenuta da parte serve al seguito di una pagina lunga; una lettura da capo è fresca, come dalla scheda.
-    esito = Number(da) > 0 ? daCache(url) : null;
+    // Le due copie, coi login e senza, non si scambiano.
+    const copia = senzaAccessi ? `anonima|${url}` : url;
+    esito = Number(da) > 0 ? daCache(copia) : null;
     if (!esito) {
       // #757 — la pagina si apre com'è per l'utente; si scarica solo quello che non si rende (PDF, file).
-      esito = (await rendiPagina(url)) || (await scaricaPagina(url));
+      esito = (await rendiPagina(url, { senzaAccessi })) || (await scaricaPagina(url));
       if (esito.ok) {
         esito = await conTrascrizione(esito, null);
-        inCache(url, esito);
+        inCache(copia, esito);
       }
     }
+    esito = await conSeguito(esito, da, { pericolo });
     if (esito.ok && esito.fonte) fonte = esito.fonte;
     if (schedaVuota && (!esito.ok || !String(esito.testo || '').trim())) { esito = schedaVuota; fonte = 'scheda'; }
   }
@@ -526,18 +547,20 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
   if (!esito.ok) return { ...vuoto, ...esito, pageRead: richiesto, url: esito.url || url, schedaNonRisponde };
   const dopo = pericolo(esito.url);
   if (dopo) return dopo;
-  const v = verdetto(esito.url, analizza);
   return letturaCompiuta(vuoto, esito, da, {
     fonte,
     tipo: esito.tipo || '',
     pagine: esito.pagine || 0,
     scaricataInParte: !!esito.scaricataInParte,
     lettaInParte: !!esito.lettaInParte,
+    seguitoDa: Number.isFinite(esito.seguitoDa) ? esito.seguitoDa : null,
+    seguitoInArrivo: !!esito.seguitoInArrivo,
+    seguitoMancato: esito.seguitoMancato || '',
     schedaNonRisponde,
     copiaScaricata,
     schedaInParte,
     soloJavaScript: !!esito.soloJavaScript,
-    sospetto: v && v.livello === 'sospetto' ? (v.messaggio || 'sito sospetto') : '',
+    sospetto: sospettoDi(esito.url, analizza),
     video: esito.video || null,
   });
 }
@@ -550,7 +573,8 @@ async function leggiLaScheda(wc, chiave, url, da, completa = async (x) => x) {
   const r = await leggiDallaScheda(wc);
   if (!r) return null;
   const e = await estraiInDisparte(r.html, r.url || url);
-  const letto = { ok: true, url: r.url || url, titolo: e.titolo, testo: e.testo, soloJavaScript: false, lettaInParte: !!r.tagliata };
+  const { titolo, testo, finePrincipale } = e;
+  const letto = { ok: true, url: r.url || url, titolo, testo, finePrincipale, soloJavaScript: false, lettaInParte: !!r.tagliata };
   if (!e.testo.trim()) return { vuota: letto };
   return { esito: ricordaLaScheda(chiave, await completa(letto)) };
 }
@@ -629,20 +653,25 @@ async function conTrascrizione(letto, wc) {
 // di Filo, e se non finisce si abbandona dicendolo. Il codice viaggia come testo, così vale anche dentro l'asar.
 let codiceEstrattore = '';
 function estraiInDisparte(html, url) {
+  return inDisparte('estrai', [String(html == null ? '' : html), { url: String(url || '') }]);
+}
+
+// Una funzione di pageText.js, per nome, nel suo thread.
+function inDisparte(funzione, argomenti) {
   if (!codiceEstrattore) {
-    const src = require('fs').readFileSync(require.resolve('./pageText'), 'utf8');
-    codiceEstrattore = `const module = { exports: {} };\n(function (module, exports) {\n${src}\n})(module, module.exports);\n`
+    const leggi = (file) => require('fs').readFileSync(file, 'utf8');
+    codiceEstrattore = `${leggi(require.resolve('../../shared/entitaHtml.js'))}\nconst module = { exports: {} };\n(function (module, exports) {\n${leggi(require.resolve('./pageText'))}\n})(module, module.exports);\n`
       + 'const { parentPort, workerData } = require(\'worker_threads\');\n'
-      + 'parentPort.postMessage(module.exports.estrai(workerData.html, { url: workerData.url }));\n';
+      + 'parentPort.postMessage(module.exports[workerData.funzione](...workerData.argomenti));\n';
   }
   return new Promise((ok, no) => {
     let w;
     try {
       const { Worker } = require('worker_threads');
-      w = new Worker(codiceEstrattore, { eval: true, workerData: { html: String(html == null ? '' : html), url: String(url || '') } });
+      w = new Worker(codiceEstrattore, { eval: true, workerData: { funzione, argomenti } });
     } catch (_) {
       // Senza thread (un ambiente che non li dà) si estrae qui: lento su una pagina enorme, ma la lettura riesce.
-      try { ok(PT.estrai(html, { url })); } catch (e) { no(e); }
+      try { ok(PT[funzione](...argomenti)); } catch (e) { no(e); }
       return;
     }
     let finito = false;
@@ -803,6 +832,9 @@ function annotaAzione(ctx, azione) {
     annotaLink(ctx, out.url);
     annotaLink(ctx, out.pageRead);
     annotaLink(ctx, out.testo, { ripete: true });
+  } else if (globalThis.SN_CONTESTO_AZIONI.paginaAgita(tipo)) {
+    annotaLink(ctx, out.url);
+    annotaLink(ctx, globalThis.SN_CONTESTO_AZIONI.testoDelSito(azione, out), { ripete: true });
   } else if (tipo === 'LEGGI_DOCUMENTO' && out.ok) {
     annotaLink(ctx, out.text, { ripete: true });
   } else if (tipo === 'VEDI_SCHERMO' && !out.filo) {
@@ -823,12 +855,15 @@ function annotaRicerca(ctx, url, parole) {
 }
 
 // Il nome del sito l'ha scritto l'utente: «ikea» nelle sue parole vale per www.ikea.com e per la sua home, senza
-// sottodomini (un sottodominio è il primo posto dove mettere dati).
+// sottodomini (un sottodominio è il primo posto dove mettere dati), a meno che il dominio intero l'abbia scritto lui.
 function homeNominata(url, parole) {
   const { u } = analizzaUrl(url);
   if (!u || u.username || u.password || u.port || u.search || u.hash.length > 1) return false;
   if (!/^\/(?:[a-z]{2}(?:[-_][a-z]{2})?\/){0,2}$/i.test(u.pathname)) return false;
-  const pezzi = u.hostname.toLowerCase().replace(/^www\./, '').split('.');
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  const scritti = String(parole || '').toLowerCase().match(/[a-z0-9-]+(?:\.[a-z0-9-]+)+/g) || [];
+  if (scritti.some((d) => d.replace(/^www\./, '') === host)) return true;
+  const pezzi = host.split('.');
   if (pezzi.length < 2 || pezzi.length > 3 || (pezzi.length === 3 && !/^(?:co|com|gov|org|net|ac)$/.test(pezzi[1]))) return false;
   const nome = pezzi[0];
   if (nome.length < 3) return false;
@@ -956,6 +991,7 @@ const api = {
   estraiInDisparte,
   trovaScheda,
   pericoloso,
+  sospettoDi,
   normalizzaUrl,
   chiaveConfronto,
   porzione,

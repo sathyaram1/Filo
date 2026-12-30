@@ -198,6 +198,9 @@
   const nomiDi = (fasce) => Object.freeze(fasce.map(([k]) => k));
   const ND_ETA = 'nd';
   const conNd = (fasce) => Object.freeze([...nomiDi(fasce), ND_ETA]);
+  const COSE_COMPITI = Object.freeze(['acceso', 'giro', 'aperto']);
+  const TIPI_COMPITO = Object.freeze(['bonus', 'utente']);
+  const FASCE_MOSTRATI = Object.freeze([['n1', 1], ['n2_5', 5], ['n6_20', 20], ['oltre', Infinity]]);
   // Per misura, le forme possibili della combinazione: ogni forma è l'elenco chiuso di ogni sua parte.
   const DIMENSIONI_ATTIVITA = Object.freeze({
     aiuto: [[ESITI_AIUTO, nomiDi(FASCE_PASSI), nomiDi(FASCE_PASSI), nomiDi(FASCE_TROVATI), nomiDi(FASCE_TROVATI)]],
@@ -211,8 +214,12 @@
     riaperte: [[CHIUSE_DA, nomiDi(ETA_RIAPERTA)]],
     home: [[ESITI_HOME]],
     suggerimenti: [[TIPO_SUGGERIMENTO, nomiDi(POSIZIONI_SUGGERIMENTO), conNd(ETA_HOME)]],
+    // I compiti ricorrenti (#3452): quanti, e se è il cerca bonus. Mai cosa cercano né un dato del profilo.
+    compiti: [[COSE_COMPITI, TIPI_COMPITO], [['mostrati'], TIPI_COMPITO, nomiDi(FASCE_MOSTRATI)]],
   });
   const MISURE_ATTIVITA = Object.freeze(Object.keys(DIMENSIONI_ATTIVITA));
+  // Nate dopo la versione 1: una copia vecchia non le manda, e le regole la lasciano passare senza.
+  const ATTIVITA_AGGIUNTE = Object.freeze(['compiti']);
   const CAMPI_ATTIVITA = Object.freeze(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', ...MISURE_ATTIVITA]);
   // Le combinazioni diverse di una misura in un'ora: oltre, la nuova si somma in «altro», e il conto non perde niente.
   const TETTO_VOCI_ATTIVITA = 100;
@@ -312,11 +319,16 @@
     'memory-eviction', 'altro']);
   // Il guasto che una persona legge in una risposta: i tipi delle chiamate più i rifiuti che non sono guasti di rete.
   const TIPI_ERRORE_VISTO = Object.freeze([...ERRORI, 'senza_chiave', 'limite_spesa', 'senza_modello', 'senza_pesi_aperti',
-    'dati_fornitore', 'risposta_tagliata', 'tetto_risposta', 'modello_assente', 'moderazione', 'troppe_richieste', 'altro']);
+    'dati_fornitore', 'risposta_tagliata', 'tetto_risposta', 'modello_assente', 'moderazione', 'troppe_richieste', 'altro',
+    // I rifiuti del servizio che prima finivano tutti in «fornitore» (#3444); quello generico porta lo status per seconda chiave.
+    'credito_fornitore', 'parametro_rifiutato', 'richiesta_rifiutata']);
+  // 408 e 429 non ci arrivano: sono «tempo» e «troppe_richieste».
+  const STATI_RIFIUTATI = Object.freeze(['400', '404', '413', '422', 'altro']);
   // Gli avvisi d'errore dei content script, per chiave del testo: mai il testo (tests/unit/contatoriAgganci.test.mjs).
-  const AVVISI_ERRORE = Object.freeze(['toast_paste_failed', 'err_no_selection', 'toast_save_failed', 'toast_image_save_failed',
+  const AVVISI_ERRORE = Object.freeze(['toast_paste_failed', 'err_no_selection', 'toast_save_failed', 'toast_image_save_failed', 'toast_image_copy_failed',
     'toast_video_save_failed', 'toast_audio_save_failed', 'toast_file_save_failed', 'toast_pip_failed', 'err_provider_failed',
-    'err_color_picker_failed', 'err_color_not_copied', 'qr_error', 'toast_page_translate_failed', 'tts_model_fallback_reason',
+    'err_color_picker_failed', 'err_color_not_copied', 'err_color_picker_permesso', 'toast_color_solo_pagina',
+    'toast_color_solo_pagina_permesso', 'qr_error', 'toast_page_translate_failed', 'tts_model_fallback_reason',
     'toast_cannot_paste_image', 'toast_not_an_address', 'toast_media_stream_only', 'streaming_non_riuscito', 'tts_not_supported',
     'menu_dictate_not_supported', 'toast_transcribe_empty', 'download_failed',
     'toast_media_transcribe_failed', 'toast_media_avvio_fallito', 'appunti_non_scritti', 'toast_cut_failed',
@@ -647,12 +659,13 @@
   // Le pagine di Filo aperte da un gesto (una voce del menu «App», un'icona, la barra): l'azione è la pagina che si
   // apre, da qualunque strada ci si arrivi.
   const AZIONE_DI_PAGINA = Object.freeze({
-    'filo://editor/': 'editor', 'filo://manage/': 'feedback', 'filo://feedback/': 'feedback', 'filo://options/options.html': 'options-models',
+    'filo://editor/': 'editor', 'filo://documento/': 'documento-word', 'filo://manage/': 'feedback', 'filo://feedback/': 'feedback', 'filo://options/options.html': 'options-models',
     'filo://options/': 'preferences', 'filo://preferences/': 'preferences', 'filo://history/': 'history',
     'filo://downloads/': 'downloads-list', 'filo://board/': 'board', 'filo://redteam/': 'red-team',
     'filo://home/': 'open-for-later', 'filo://credits/': 'credits', 'filo://quaderno/': 'filo-memory',
     'filo://decks/': 'deck-builder', 'filo://security/': 'security', 'filo://transparency/': 'transparency-docs',
     'filo://spellcheck/': 'spellcheck-manage', 'filo://novita/': 'patch-notes', 'filo://scacchissimi/': 'scacchissimi',
+    'filo://password/': 'gestore-password', 'filo://ricorrenti/': 'compiti-ricorrenti',
   });
   function azioneDiPagina(url) {
     const u = String(url || '');
@@ -762,7 +775,10 @@
     if (a === 'crash') return DOVE_CRASH.includes(b) && MOTIVI_CRASH.includes(c) ? s : '';
     if (a === 'bloccata') return DOVE_CRASH.includes(b) && c === undefined ? s : '';
     if (a === 'rete') return /^(-\d{1,4}|bloccato)$/.test(b || '') && c === undefined ? s : '';
-    if (a === 'chat' || a === 'modello') return TIPI_ERRORE_VISTO.includes(b) && c === undefined ? s : '';
+    if (a === 'chat' || a === 'modello') {
+      const stato = c === undefined || (b === 'richiesta_rifiutata' && STATI_RIFIUTATI.includes(c));
+      return TIPI_ERRORE_VISTO.includes(b) && stato && s.split(':').length <= 3 ? s : '';
+    }
     if (a === 'avviso') return AVVISI_ERRORE.includes(b) && c === undefined ? s : '';
     if (a === 'config') return motiviConfig().includes(b) && c === undefined ? s : '';
     return '';
@@ -779,12 +795,17 @@
     NO_OPEN_WEIGHTS_MODEL: 'senza_pesi_aperti', NO_ALLOWED_HOST: 'nessun_host', NO_PROVIDER_ALLOWED: 'nessun_host',
     NO_TOOL_HOST: 'nessun_host', PARAMETRI_HOST: 'nessun_host', DATA_POLICY: 'dati_fornitore', RISPOSTA_TAGLIATA: 'risposta_tagliata',
     TETTO_RISPOSTA: 'tetto_risposta', MODEL_UNAVAILABLE: 'modello_assente',
+    CREDITO_FORNITORE: 'credito_fornitore', PARAMETRO_RIFIUTATO: 'parametro_rifiutato',
   });
   function tipoErroreVisto(err) {
     if (!err) return '';
     const code = String(err.code || err.errorCode || '');
     if (err.name === 'AbortError' || code === 'ABORT_ERR') return '';
     if (has(CODICI_VISTI, code)) return CODICI_VISTI[code];
+    if (code === 'RICHIESTA_RIFIUTATA' || code === 'FILE_NON_LETTO') {
+      const st = String(Number(err.status) || '');
+      return `richiesta_rifiutata:${STATI_RIFIUTATI.includes(st) ? st : ALTRO}`;
+    }
     const st = Number(err.status) || 0;
     if (st === 429) return 'troppe_richieste';
     if (/moderat/i.test(code) || /moderat/i.test(String(err.message || ''))) return 'moderazione';
@@ -846,13 +867,14 @@
     const code = String(err.code || '');
     if (err.name === 'AbortError' || code === 'ABORT_ERR') return null;
     if (MAI_PARTITE.has(code)) return null;
-    // Un modello che i crediti di Filo non pagano (#830) non è partito: conta solo la chiave propria che è stata rifiutata.
+    // Un modello che la chiave di Filo non paga (#830) non è partito: conta solo la chiave propria che è stata rifiutata.
     if (code === 'NO_ALLOWED_HOST' && err.reason === 'crediti') return err.chiaveRifiutata ? 'chiave' : null;
     // Il produttore che non risponde (#829) porta il codice del «nessun host», ma è un guasto del servizio: si conta per status.
     if (SENZA_HOST.has(code) && err.reason !== 'produttore') return 'nessun_host';
     const W = global.SN_WALLET;
     const st = Number(err.status) || 0;
-    if (st === 402 || (W && typeof W.isOutOfCredits === 'function' && W.isOutOfCredits(err))) return 'crediti';
+    // Il credito finito detto da chi fa girare il modello, con un 400 (#3444), è lo stesso guasto.
+    if (st === 402 || code === 'CREDITO_FORNITORE' || (W && typeof W.isTettoRaggiunto === 'function' && W.isTettoRaggiunto(err))) return 'crediti';
     if (st === 401 || (W && typeof W.keyRefusalOf === 'function' && W.keyRefusalOf(err))) return 'chiave';
     if (err.name === 'TimeoutError' || st === 408 || st === 504 || st === 524) return 'tempo';
     if (!st) {
@@ -1747,6 +1769,7 @@
       case 'riaperte': return [o.chiusaDa, fasciaIn(ETA_RIAPERTA, o.etaMs)];
       case 'home': return [o.esito];
       case 'suggerimenti': return [tipoSuggerimento(o.tipo), posizioneSuggerimento(o.posizione), fasciaEtaNd(ETA_HOME, o.etaMs)];
+      case 'compiti': return o.cosa === 'mostrati' ? [o.cosa, o.tipo, fasciaIn(FASCE_MOSTRATI, quanti(o.quanti))] : [o.cosa, o.tipo];
       default: return null;
     }
   }
@@ -2739,7 +2762,7 @@
     VERSIONE_NAVIGAZIONE, COLLEZIONE_NAVIGAZIONE, CAMPI_NAVIGAZIONE, MISURE_NAVIGAZIONE, NAVIGAZIONE, NAV, CODICI_RETE, FONTI_GEO,
     CLASSI_GEO, MOTIVI_GEO, PAESI_PROXY, TIER_PROXY, LISTE, ESITI_LISTA, FASCE_ETA, FASCE_DOMINI, ORIGINI_BLOCCO, ESITI_BANNER,
     ESITI_PULIZIA, SERVIZI_RIQUADRO, EVENTI_RIQUADRO, ESITI_SCARICAMENTO, FASCE_MB_SCARICAMENTO, FASCE_DURATA, CLASSI_PROGRAMMA, EVENTI_PROGRAMMA,
-    VERSIONE_ATTIVITA, COLLEZIONE_ATTIVITA, CAMPI_ATTIVITA, MISURE_ATTIVITA, DIMENSIONI_ATTIVITA, TIPO_SUGGERIMENTO,
+    VERSIONE_ATTIVITA, COLLEZIONE_ATTIVITA, CAMPI_ATTIVITA, MISURE_ATTIVITA, ATTIVITA_AGGIUNTE, DIMENSIONI_ATTIVITA, TIPO_SUGGERIMENTO,
     TETTO_VOCI_ATTIVITA, ESITI_AIUTO, DA_RICERCA, FORNITORI_RICERCA, MOTIVI_DETTATURA, INVII_DETTATURA, VOCI_LETTURA,
     CODICI_LETTURA, MOTIVI_LETTURA, FINO_LETTURA, ESITI_COMPATTAZIONE, VIE_MEMORIA, OPERAZIONI_MEMORIA, RIGHE_MEMORIA,
     TRIGGER_PULIZIA, CHIUSE_DA, ESITI_HOME,

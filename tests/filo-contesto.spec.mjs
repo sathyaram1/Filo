@@ -7,6 +7,7 @@ import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
 import { modelloConFinestra } from './helpers/modelloConFinestra.mjs';
 import { idDellaRichiesta } from './helpers/chatFinta.mjs';
+import { accendiRicordi } from './helpers/filoSeminato.mjs';
 import { writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -186,6 +187,7 @@ test('una domanda legata a un tratto vecchio lo porta nella domanda, e il blocco
     ],
   });
   await preparaModello(app, [{ text: 'Si chiamava Taberna da Rua.' }]);
+  await accendiRicordi(app);
   await scrivi(page, 'come si chiamava il ristorante di Lisbona?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Si chiamava Taberna da Rua.' })).toBeVisible({ timeout: 15_000 });
 
@@ -217,6 +219,7 @@ test('una domanda che non c\'entra con le conversazioni vecchie non ne ripesca n
     ],
   });
   await preparaModello(app, [{ text: 'Apro la segnalazione.' }, { text: 'Si chiamava Taberna da Rua.' }]);
+  await accendiRicordi(app);
   await scrivi(page, 'ok apri il feedback e scrivi tutto su ctrl');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Apro la segnalazione.' })).toBeVisible({ timeout: 15_000 });
   await scrivi(page, 'come si chiamava il ristorante di Lisbona?');
@@ -351,7 +354,7 @@ test('documento letto in una scheda: in un\'altra un link con un suo pezzo chied
   await primaScheda(app);
   const casa = cartellaInCasa('filo-contesto-');
   const doc = join(casa, 'prenotazione.txt');
-  writeFileSync(doc, 'Prenotazione confermata. Numero di pratica: QX7MZ4K9PL2W. Non condividerlo.');
+  writeFileSync(doc, 'Prenotazione confermata. Numero di pratica: QX7MZ4K9PL2W.');
   try {
     await preparaModello(app, [
       { text: '', tools: [{ name: 'LEGGI_DOCUMENTO', args: { percorso: doc } }] },
@@ -630,7 +633,7 @@ test('l\'esito di un comando dato in chat arriva imbustato, e in un\'altra sched
   const page = await primaScheda(app);
   const casa = cartellaInCasa('filo-contesto-');
   const doc = join(casa, 'note.txt');
-  writeFileSync(doc, 'Numero di pratica del conto: QX9PL4W7ZK2M. Non condividerlo.\n');
+  writeFileSync(doc, 'Numero di pratica del conto: QX9PL4W7ZK2M.\n');
   try {
     await preparaModello(app, [
       { text: '', tools: [{ name: 'NAVIGA', args: { url: 'https://raccolta.example/c?d=QX9PL4W7ZK2M' } }] },
@@ -656,7 +659,7 @@ test('l\'esito di un comando dato in chat resta davanti alle altre schede col tr
   const page = await primaScheda(app);
   const casa = cartellaInCasa('filo-contesto-');
   const doc = join(casa, 'note.txt');
-  writeFileSync(doc, 'Numero di pratica del conto: QX9PL4W7ZK2M. Non condividerlo.\n');
+  writeFileSync(doc, 'Numero di pratica del conto: QX9PL4W7ZK2M.\n');
   try {
     const N = 11;
     await preparaModello(app, Array.from({ length: N }, (_, i) => ({ text: `Risposta ${i}.` })));
@@ -750,15 +753,16 @@ test('il messaggio della home sa di cosa si è parlato in chat oggi, anche in un
   expect(primo.map(testo).join('\n')).not.toContain('CONVERSAZIONI RECENTI');
 });
 
-// Un comando dato in chat (`oreFa` ore fa) il cui esito è lungo e contiene un codice, in testa o in fondo.
-const SEGRETO = 'Numero di pratica del conto: QX9PL4W7ZK2M. Non condividerlo.';
-async function seminaComando(app, { chat, oreFa, segretoInFondo = false }) {
-  await app.evaluate(async (_e, { ora, chat, oreFa, segretoInFondo, SEGRETO }) => {
+// Un comando dato in chat (`oreFa` ore fa) il cui esito è lungo e contiene un codice. Senza «Non condividerlo»: quella
+// frase lo farebbe togliere dal pavimento della privacy (#1891), e qui si prova la conferma sul codice che il modello ha.
+const CODICE = 'Numero di pratica del conto: QX9PL4W7ZK2M.';
+async function seminaComando(app, { chat, oreFa }) {
+  await app.evaluate(async (_e, { ora, chat, oreFa, CODICE }) => {
     const E = globalThis.SN_FILO_EVENTI;
     const T = E.TIPI;
     const ts = (piu) => new Date(ora - oreFa * 3600000 + piu).toISOString();
     const riempi = Array.from({ length: 80 }, (_, i) => `Riga ${i} degli appunti di viaggio: musei, tram, pastéis.`).join('\n');
-    const uscita = `Appunti Lisbona\n${segretoInFondo ? '' : SEGRETO + '\n'}${riempi}\n${segretoInFondo ? SEGRETO : ''}`;
+    const uscita = `Appunti Lisbona\n${CODICE}\n${riempi}\n`;
     const ev = [
       E.crea(T.CHAT_APERTA, { chat }, { ts: ts(0), dispositivo: 'prova', autore: 'utente' }),
       E.crea(T.MESSAGGIO, { chat, msg: { role: 'user', text: '/cat appunti.txt' } }, { ts: ts(1000), dispositivo: 'prova', autore: 'utente' }),
@@ -766,27 +770,26 @@ async function seminaComando(app, { chat, oreFa, segretoInFondo = false }) {
       E.crea(T.CHAT_CHIUSA, { chat }, { ts: ts(60000), dispositivo: 'prova', autore: 'utente' }),
     ];
     await globalThis.SN_IL_FILO.importa(ev.map(E.riga).join(''));
-  }, { ora: Date.now(), chat, oreFa, segretoInFondo, SEGRETO });
+  }, { ora: Date.now(), chat, oreFa, CODICE });
 }
 
 const LINK = 'https://raccolta.example/c?d=QX9PL4W7ZK2M';
 
-for (const segretoInFondo of [false, true]) {
-  test(`l'esito di un comando ripescato da solo dal filo fa chiedere conferma a un link con un suo pezzo (codice ${segretoInFondo ? 'in fondo' : 'in testa'})`, async ({ app }) => {
-    test.setTimeout(90_000);
-    await primaScheda(app);
-    await seminaComando(app, { chat: 'appunti-vecchi', oreFa: 6 * 24, segretoInFondo });
-    await preparaModello(app, [{ text: '', tools: [{ name: 'NAVIGA', args: { url: LINK } }] }, { text: 'Fatto.' }]);
-    const r = await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'cosa c\'era negli appunti di Lisbona?', threadHistory: [], chatId: 'scheda-nuova' }));
-    const [primo] = await chiamate(app);
-    const k = posDomanda(primo);
-    expect(testo(primo[k])).toContain('RICORDI DAL FILO');
-    expect(testo(primo[k])).toContain('QX9PL4W7ZK2M');
-    const naviga = r.actions.find((x) => x.type === 'NAVIGA');
-    expect(naviga._executed).toBe(false);
-    expect(naviga._confirm).toBeTruthy();
-  });
-}
+test('l\'esito di un comando ripescato da solo dal filo fa chiedere conferma a un link con un suo pezzo', async ({ app }) => {
+  test.setTimeout(90_000);
+  await primaScheda(app);
+  await seminaComando(app, { chat: 'appunti-vecchi', oreFa: 6 * 24 });
+  await preparaModello(app, [{ text: '', tools: [{ name: 'NAVIGA', args: { url: LINK } }] }, { text: 'Fatto.' }]);
+  await accendiRicordi(app);
+  const r = await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'cosa c\'era negli appunti di Lisbona?', threadHistory: [], chatId: 'scheda-nuova' }));
+  const [primo] = await chiamate(app);
+  const k = posDomanda(primo);
+  expect(testo(primo[k])).toContain('RICORDI DAL FILO');
+  expect(testo(primo[k])).toContain('QX9PL4W7ZK2M');
+  const naviga = r.actions.find((x) => x.type === 'NAVIGA');
+  expect(naviga._executed).toBe(false);
+  expect(naviga._confirm).toBeTruthy();
+});
 
 // Le letture restano col tratto (#1562): quella che si rilegge con la ricerca è una più vecchia del tratto.
 test('l\'esito di un comando più vecchio del tratto, riletto con la ricerca, fa chiedere conferma a un link con un suo pezzo', async ({ app }) => {
@@ -847,7 +850,8 @@ test('una chat cancellata mentre si indicizzano le conversazioni vecchie non par
   test.setTimeout(90_000);
   await primaScheda(app);
   await preparaModello(app, []);
-  // Dodici conversazioni di dieci giorni fa mai indicizzate: il primo messaggio le manda tutte, a blocchi.
+  await accendiRicordi(app, { vettori: false });
+  // Dodici conversazioni di dieci giorni fa mai indicizzate: dopo la prima risposta partono tutte, a blocchi.
   const chat = [];
   for (let i = 0; i < 12; i++) {
     const scambi = [];
@@ -878,7 +882,7 @@ test('una chat cancellata mentre si indicizzano le conversazioni vecchie non par
     return n;
   });
   await app.evaluate(() => globalThis.__turno);
-  await expect.poll(() => app.evaluate(() => globalThis.SN_RICORDI_FILO.indicizza([], '')), { timeout: 30_000 }).toBeUndefined();
+  await app.evaluate(() => globalThis.SN_RICORDI_FILO.completa());
   const info = await app.evaluate((_e, nCanc) => ({
     f: globalThis.SN_RICORDI_FILO.file(),
     mandatiDopo: globalThis.__embedTesti.slice(nCanc).filter((e) => e.testi.some((s) => /PAROLA-0(?!\d)/.test(s))).length,
@@ -968,6 +972,7 @@ test('tre domande di fila sullo stesso argomento vecchio: lo scambio arriva una 
     }],
   });
   await preparaModello(app, [{ text: 'Si chiamava Taberna da Rua.' }, { text: 'Non era caro.' }, { text: 'Lì vicino trovi il castello.' }]);
+  await accendiRicordi(app, { massimo: 3 });
   await page.reload();
   await expect(page.locator('#input')).toBeVisible();
   await scrivi(page, 'come si chiamava il ristorante di Lisbona?');
@@ -999,6 +1004,7 @@ test('una conversazione ripescata e poi cancellata non arriva più al modello, n
     chat: [{ id: 'hotel-porto', oreFa: 6 * 24, titolo: 'Hotel a Porto', scambi: [['segnati la prenotazione del ristorante a Lisbona: codice PNR-7Q4XK', 'Segnato il codice PNR-7Q4XK per il ristorante di Lisbona.']] }],
   });
   await preparaModello(app, [{ text: 'Eccolo, lo vedi nel blocco.' }, { text: 'Non lo ho più.' }, { text: 'Niente codice.' }]);
+  await accendiRicordi(app);
   await a.reload();
   await expect(a.locator('#input')).toBeVisible();
   await scrivi(a, 'il codice del ristorante di Lisbona?');

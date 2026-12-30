@@ -18,6 +18,8 @@ require('../../shared/spesaGiudici.js');
 const FsDoc = require('./firestoreDoc');
 const { FIRESTORE_BASE, API_KEY, toFsValue, fromFsValue, leggiDoc } = FsDoc;
 const Arrivo = require('./configModelliArrivo');
+const Limiti = require('./limitiRoutine');
+const Partenze = require('./partenze');
 
 const MODELS_DOC = 'config/models';
 const SECRETS_DOC = 'config/secrets';
@@ -124,6 +126,10 @@ async function refresh() {
     // Il «non ti riguarda» detto a un token vero è definitivo, e spegne la copia.
     if (secrets.risposto) remoteSecrets = secrets.doc;
     risposto = risposto && secrets.risposto;
+  } else if (isAdminUser()) {
+    // L'accesso è arrivato mentre questa lettura era in volo (quella dell'avvio): le chiavi le ha
+    // lette, o le leggerà, la rilettura dell'accesso, e spegnerle qui lasciava l'owner senza.
+    risposto = false;
   } else {
     // Chi non è admin non ha override; il cancello che conta sta in `get()`,
     // qui si libera solo la copia in memoria.
@@ -144,7 +150,8 @@ async function refresh() {
   let dopoJson = null;
   try { dopoJson = JSON.stringify(dopo); } catch (_) { dopoJson = null; }
   if (prima !== dopoJson) {
-    for (const fn of ascoltatori) { try { fn(dopo); } catch (_) {} }
+    const eraPrima = prima ? JSON.parse(prima) : {};
+    for (const fn of ascoltatori) { try { fn(dopo, eraPrima); } catch (_) {} }
   }
   return dopo;
 }
@@ -227,6 +234,7 @@ function get() {
     provider: C.DEFAULT_PROVIDER || 'openrouter',
     models: { ...buildModels().models },
     modelRegistry: { ...buildModels().registry },
+    ...(globalThis.SN_IMMAGINI_MODELLI ? globalThis.SN_IMMAGINI_MODELLI.conPartenza({ models: { ...buildModels().models }, modelRegistry: { ...buildModels().registry } }, remoteModels) : {}),
     // Politica sui fornitori: regola in constants.js (DEFAULT_EXCLUDED_PROVIDERS).
     // La lista remota SOSTITUISCE quella di build: l'owner deve poterla svuotare per intero.
     excludedProviders: [ ...(C.DEFAULT_EXCLUDED_PROVIDERS || []) ],
@@ -289,6 +297,9 @@ function get() {
     if (remoteModels.profiloLeggero && typeof remoteModels.profiloLeggero === 'object') {
       out.profiloLeggero = PL() ? PL().normalizza(remoteModels.profiloLeggero) : {};
     }
+    // #3072 — le partenze delle altre impostazioni: chi ascolta `onChanged` sa così che una è cambiata.
+    const partenze = Partenze.daDocumento(remoteModels).valide;
+    if (Object.keys(partenze).length) out.partenze = partenze;
     if (Array.isArray(remoteModels.modelRegistryDeleted)) {
       for (const nick of remoteModels.modelRegistryDeleted) {
         if (typeof nick !== 'string' || !nick) continue;
@@ -611,57 +622,12 @@ async function setLavoriServer(on, idToken) {
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 /** La forma di risposta coi bilanci tutti a `null`: un campo che nel documento non c'è resta vuoto. */
 function capsVuoti() {
-  const out = { fixInstructions: '', tettoVerifiche: null, costiTettoGiorno: null, treAttesaMinuti: null };
-  for (const k of CAP_KEYS) out[k] = null;
+  const out = { fixInstructions: '', tettoVerifiche: null };
+  for (const k of [...CAP_KEYS, ...Object.keys(Limiti.FACOLTATIVI)]) out[k] = null;
   return out;
 }
 
-/**
- * I minuti che una priorità 3 fuori dall'ordine aspetta il manutentore (#2970), nell'intervallo di
- * SN_FB_TRANSITIONS.TRE_ATTESA; null se non è un numero. Assente sul server vale la partenza: lo dice la pagina.
- */
-function clampTreAttesa(n) {
-  const T = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.TRE_ATTESA) || { min: 0, max: 1440 };
-  const v = Math.round(Number(n));
-  if (n === '' || n === null || n === undefined || typeof n === 'boolean' || !Number.isFinite(v)) return null;
-  return Math.min(T.max, Math.max(T.min, v));
-}
-
-/** Il tetto giornaliero della spesa a consumo in dollari interi (#3116), nel suo intervallo; null se non è un numero. */
-function clampCostiTetto(n) {
-  const A = (globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION) || {};
-  const min = Number.isFinite(A.COSTI_TETTO_MIN) ? A.COSTI_TETTO_MIN : 1;
-  const max = Number.isFinite(A.COSTI_TETTO_MAX) ? A.COSTI_TETTO_MAX : 100000;
-  const v = Math.round(Number(n));
-  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
-  return Math.min(max, Math.max(min, v));
-}
-
-/** Il tetto totale delle verifiche nel suo intervallo, o null se non è un numero (#2338). */
-function clampTetto(n) {
-  // L'intervallo è quello che il server incorpora (verifierRound.js): un posto solo.
-  if (!globalThis.SN_VERIFIER_ROUND) require('../../shared/verifierRound.js');
-  const { TETTO_MIN: min, TETTO_MAX: max } = globalThis.SN_VERIFIER_ROUND;
-  const v = Math.round(Number(n));
-  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
-  return Math.min(max, Math.max(min, v));
-}
 const FIX_INSTRUCTIONS_MAX = Number(globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION && globalThis.SN_CONST.AUTOMATION.FIX_INSTRUCTIONS_MAX) || 8000;
-
-function automationRange() {
-  const A = (globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION) || {};
-  return {
-    min: Number.isFinite(A.CAP_MIN) ? A.CAP_MIN : 0,
-    max: Number.isFinite(A.CAP_MAX) ? A.CAP_MAX : 10,
-  };
-}
-
-function clampCap(n) {
-  const { min, max } = automationRange();
-  const v = Math.round(Number(n));
-  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
-  return Math.min(max, Math.max(min, v));
-}
 
 async function getRoutineCaps(idToken) {
   // SOLO config/routines: è il documento che il server legge davvero. Un
@@ -672,11 +638,10 @@ async function getRoutineCaps(idToken) {
   if (doc === null) throw new Error('Impostazioni del giro di verifica non raggiungibili.');
   const out = capsVuoti();
   for (const k of CAP_KEYS) {
-    if (doc && doc[k] != null) out[k] = clampCap(doc[k]);
+    if (doc && doc[k] != null) out[k] = Limiti.cap(doc[k]);
   }
-  if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = clampTetto(doc.tettoVerifiche);
-  if (doc && typeof doc.costiTettoGiorno === 'number' && doc.costiTettoGiorno > 0) out.costiTettoGiorno = clampCostiTetto(doc.costiTettoGiorno);
-  if (doc && doc.treAttesaMinuti != null) out.treAttesaMinuti = clampTreAttesa(doc.treAttesaMinuti);
+  if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = Limiti.tettoVerifiche(doc.tettoVerifiche);
+  for (const [k, f] of Object.entries(Limiti.FACOLTATIVI)) if (doc && doc[k] != null) out[k] = f.letto(doc[k]);
   if (doc && typeof doc.fixInstructions === 'string') out.fixInstructions = doc.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX);
   return out;
 }
@@ -688,7 +653,7 @@ async function setRoutineCaps(patch, idToken) {
   const mask = [];
   for (const k of CAP_KEYS) {
     if (p[k] == null) continue;
-    const v = clampCap(p[k]);
+    const v = Limiti.cap(p[k]);
     // Un bilancio non numerico non si scrive: non c'è un default con cui
     // sostituirlo, e un campo assente ferma la verifica con un errore chiaro.
     if (v === null) throw new Error(`${k}: serve un numero (0 compreso), non «${String(p[k])}».`);
@@ -696,26 +661,20 @@ async function setRoutineCaps(patch, idToken) {
     mask.push(k);
   }
   if (p.tettoVerifiche != null) {
-    const v = clampTetto(p.tettoVerifiche);
+    const v = Limiti.tettoVerifiche(p.tettoVerifiche);
     if (v === null) throw new Error(`tettoVerifiche: serve un numero, non «${String(p.tettoVerifiche)}».`);
     fields.tettoVerifiche = toFsValue(v);
     mask.push('tettoVerifiche');
   }
-  // Facoltativo: `false` lo toglie (il campo nella maschera senza valore si cancella), un numero lo scrive.
-  if (p.costiTettoGiorno === false) mask.push('costiTettoGiorno');
-  else if (p.costiTettoGiorno != null) {
-    const v = clampCostiTetto(p.costiTettoGiorno);
-    if (v === null) throw new Error(`costiTettoGiorno: serve un numero di dollari, non «${String(p.costiTettoGiorno)}».`);
-    fields.costiTettoGiorno = toFsValue(v);
-    mask.push('costiTettoGiorno');
-  }
-  // Come il tetto: `false` lo toglie e torna la partenza del server (#2970).
-  if (p.treAttesaMinuti === false) mask.push('treAttesaMinuti');
-  else if (p.treAttesaMinuti != null) {
-    const v = clampTreAttesa(p.treAttesaMinuti);
-    if (v === null) throw new Error(`treAttesaMinuti: serve un numero di minuti, non «${String(p.treAttesaMinuti)}».`);
-    fields.treAttesaMinuti = toFsValue(v);
-    mask.push('treAttesaMinuti');
+  for (const [k, f] of Object.entries(Limiti.FACOLTATIVI)) {
+    if (p[k] == null) continue;
+    // `false` lo toglie: il campo nella maschera senza valore si cancella.
+    if (p[k] !== false) {
+      const v = f.nel(p[k]);
+      if (v === null) throw new Error(`${k}: serve un numero ${f.unita}, non «${String(p[k])}».`);
+      fields[k] = toFsValue(v);
+    }
+    mask.push(k);
   }
   if (typeof p.fixInstructions === 'string') {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
@@ -729,9 +688,9 @@ async function setRoutineCaps(patch, idToken) {
     if (!mask.length) throw e;
     const scritto = capsVuoti();
     for (const k of mask) {
-      scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : k === 'tettoVerifiche' ? clampTetto(p[k])
-        : k === 'costiTettoGiorno' ? (p[k] === false ? null : clampCostiTetto(p[k]))
-          : k === 'treAttesaMinuti' ? (p[k] === false ? null : clampTreAttesa(p[k])) : clampCap(p[k]);
+      // `false` in un facoltativo esce null da `nel`: il campo tolto.
+      scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : k === 'tettoVerifiche' ? Limiti.tettoVerifiche(p[k])
+        : Limiti.FACOLTATIVI[k] ? Limiti.FACOLTATIVI[k].nel(p[k]) : Limiti.cap(p[k]);
     }
     return scritto;
   }
@@ -790,6 +749,11 @@ async function setRoutineSessions(patch, idToken) {
   for (const [k, v] of Object.entries(esito.valori)) {
     fields[k] = toFsValue(v);
     mask.push(k);
+  }
+  // L'ora dell'accensione sta accanto all'interruttore: `fila migrazione` del manutentore la legge da qui (#3394).
+  if (esito.valori.filaAccesa === true) {
+    fields.filaAccesaMs = toFsValue(Date.now());
+    mask.push('filaAccesaMs');
   }
   if (mask.length) await patchDoc(ROUTINES_DOC, fields, mask, idToken);
   // La scrittura è andata: se la rilettura che la segue non riesce, dirlo è
@@ -925,47 +889,14 @@ async function setJudgeBudget(patch, idToken) {
     // Scritto ma non riletto: tornano i soli campi scritti, gli altri restano ignoti.
     const scritto = SG.leggiImpostazioni(esito.valori);
     const out = { spesa: null, oraMs: adesso(), letto: false };
-    if (SG.CAMPI.tetto in esito.valori) out.tettoUsd = scritto.tettoUsd;
-    if (SG.CAMPI.caratteri in esito.valori) out.maxCaratteri = scritto.maxCaratteri;
+    for (const [tipo, chiave] of Object.entries(SG.CHIAVI)) if (SG.CAMPI[tipo] in esito.valori) out[chiave] = scritto[chiave];
     return out;
   }
 }
 
-// Log dei worker delle routine (config/automation, campo `workerLog`): elenco
-// delle ultime esecuzioni di scripts/dispatch.mjs, ciascuna { role, startedAt,
-// num }. Lo scrive dispatch a ogni worker spawnato; qui lo LEGGIAMO soltanto
-// (owner-gated) per la tab "Log" della dashboard. Ritorna le voci più recenti
-// PRIMA (ordine decrescente per istante d'avvio), già normalizzate. Documento o
-// campo assente / lettura fallita ⇒ lista vuota (mai un errore per un log).
-// `severo`: una lettura fallita lancia invece di valere «registro vuoto» (il giro
-// della Gestione deve distinguere «non lo so» da «niente di nuovo», #676.1).
-async function getWorkerLog(idToken, { severo = false } = {}) {
-  // Il giro della Gestione lo chiede ogni minuto: il resto del documento (bilanci, manopole) non serve (#2470).
-  const letto = await leggiDoc(AUTOMATION_DOC, idToken, { campi: ['workerLog'] });
-  if (severo && (!letto.risposto || !letto.doc)) throw new Error('registro dei worker non letto');
-  const doc = letto.doc;
-  const raw = doc && Array.isArray(doc.workerLog) ? doc.workerLog : [];
-  const entries = raw
-    .filter((e) => e && typeof e === 'object')
-    .map((e) => ({
-      role: typeof e.role === 'string' ? e.role : '',
-      startedAt: typeof e.startedAt === 'string' ? e.startedAt : '',
-      num: e.num == null ? '' : String(e.num),
-    }))
-    // Più recenti prima: dispatch le accoda in ordine cronologico.
-    .sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
-  return entries;
-}
-
-// Lo stato dei giudici fermi (#906) che il server scrive in config/automation: { risposto, raw }. Il campo assente con
-// la lettura riuscita vuol dire «giudici a posto»; una lettura non riuscita non dice niente (services/giudiciFermi.js).
-async function getGiudiciFermi(idToken) {
-  const campi = ['causa', 'da', 'ultimoErrore', 'inAttesa'].map((c) => `giudiciFermi.${c}`);
-  const letto = await leggiDoc(AUTOMATION_DOC, idToken, { campi });
-  return { risposto: letto.risposto && !!letto.doc, raw: (letto.doc && letto.doc.giudiciFermi) || null };
-}
-
 module.exports = {
+  ...require('./registriAutomazione'),
+  documentoModelli: () => { assicuraCopia(); return remoteModels; },
   tettiContesto,
   tettiRisposte,
   get,
@@ -977,6 +908,7 @@ module.exports = {
   getSubito,
   rileggiSeMai,
   configNonArrivata,
+  ultimaLetturaRiuscita: () => !ultimaLettura.motivo,
   fonteModelli: () => fonteModelli,
   DEFAULT_MAX_AGE_MS,
   TIMEOUT_LETTURA_MS: FsDoc.TIMEOUT_LETTURA_MS,
@@ -1013,6 +945,4 @@ module.exports = {
   setRedteamOpen,
   getApertoATutti,
   setApertoATutti,
-  getWorkerLog,
-  getGiudiciFermi,
 };

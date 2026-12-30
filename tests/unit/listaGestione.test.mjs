@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { discoRighe } from '../helpers/discoRighe.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -19,7 +21,7 @@ function mondo(n = 2000) {
   const docs = new Map();
   for (let i = 0; i < n; i += 1) docs.set(`d${i}`, { _id: `d${i}`, name: `n${i}`, _updateTime: iso(ora - 86400e3), updatedAt: iso(ora - 86400e3) });
   const letture = { tutti: 0, documenti: 0, cambiati: 0, conti: 0 };
-  let disco = null;
+  const file = discoRighe(LG.daVecchio);
   const deps = {
     adesso: () => ora,
     leggiTutti: async ({ fields }) => {
@@ -34,14 +36,12 @@ function mondo(n = 2000) {
       return { rows, complete: true, readTime: iso(ora) };
     },
     conta: async () => { letture.conti += 1; letture.documenti += Math.ceil(docs.size / 1000); return docs.size; },
-    leggiFile: () => disco,
-    scriviFile: (t) => { disco = t; scritture += 1; },
-    togliFile: () => { disco = null; },
+    get disco() { return file.disco; },
   };
-  let scritture = 0;
   // Il riallineamento a versioni: id e `_updateTime` di tutti, poi i soli documenti diversi.
   const conVersioni = {
     ...deps,
+    get disco() { return file.disco; },
     leggiVersioni: async () => {
       letture.versioni += 1;
       return { versions: [...docs.values()].map((d) => ({ _id: d._id, _updateTime: d._updateTime })), complete: true, readTime: iso(ora) };
@@ -56,14 +56,14 @@ function mondo(n = 2000) {
   letture.righe = 0;
   return {
     deps, conVersioni, letture, docs,
-    disco: () => disco,
-    scritture: () => scritture,
+    file,
+    disco: () => file.testo(),
+    scritture: () => file.scritture(),
     avanza: (ms) => { ora += ms; },
     scrivi: (id, extra = {}) => { ora += 1; docs.set(id, { ...(docs.get(id) || { _id: id }), ...extra, _updateTime: iso(ora), updatedAt: iso(ora) }); },
   };
 }
 
-const attendi = () => new Promise((r) => setImmediate(r));
 
 test('la seconda apertura, anche dopo un riavvio, legge i soli cambiati più il conto', async () => {
   const m = mondo();
@@ -71,7 +71,7 @@ test('la seconda apertura, anche dopo un riavvio, legge i soli cambiati più il 
   const prima = await lista.carica({ chi: 'owner@x', campi: CAMPI });
   assert.equal(prima.rows.length, 2000);
   assert.equal(m.letture.tutti, 1);
-  await attendi();
+  await m.file.scritto();
   assert.ok(m.disco(), 'la copia resta sul disco');
 
   m.avanza(3600e3);
@@ -144,23 +144,56 @@ test('#3129: un\'apertura senza cambi non riscrive il file della copia', async (
   const m = mondo(30);
   const lista = LG.creaLista(m.deps);
   await lista.carica({ chi: 'owner@x', campi: CAMPI });
-  await attendi();
+  await m.file.scritto();
   assert.equal(m.scritture(), 1);
   m.avanza(60e3);
   await lista.carica({ chi: 'owner@x', campi: CAMPI });
-  await attendi();
+  await m.file.scritto();
   assert.equal(m.scritture(), 1, 'niente di cambiato, niente scrittura');
   m.scrivi('d4', { name: 'nuovo nome' });
   await lista.carica({ chi: 'owner@x', campi: CAMPI });
-  await attendi();
+  await m.file.scritto();
   assert.equal(m.scritture(), 2);
+});
+
+test('#3413: un cambio aggiunge al file la sua riga, non riscrive le altre; una cancellazione resta dopo il riavvio', async () => {
+  const m = mondo(1500);
+  const lista = LG.creaLista(m.conVersioni);
+  await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  await m.file.scritto();
+  const intero = m.file.byte();
+  m.scrivi('d4', { name: 'nuovo nome' });
+  await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  await m.file.scritto();
+  assert.ok(m.file.byte() - intero < 1000, `una riga cambiata ha scritto ${m.file.byte() - intero} byte su ${intero}`);
+  m.docs.delete('d9');
+  await lista.carica({ chi: 'owner@x', campi: CAMPI });
+  await m.file.scritto();
+  assert.ok(m.file.byte() - intero < 2000);
+  const { righe } = await m.file.riletto();
+  assert.equal(righe.size, 1499);
+  assert.equal(righe.get('d4').name, 'nuovo nome');
+  assert.ok(!righe.has('d9'));
+});
+
+test('#3413: la copia di una versione prima si legge e si converte, senza rileggere i feedback', async () => {
+  const m = mondo(20);
+  const readTime = new Date(m.deps.adesso()).toISOString();
+  writeFileSync(m.file.file, JSON.stringify({
+    v: 1, chi: 'owner@x', campi: LG.firma(CAMPI), readTime, pienoAt: m.deps.adesso(), rows: [...m.docs.values()],
+  }));
+  const r = await LG.creaLista(m.deps).carica({ chi: 'owner@x', campi: CAMPI });
+  assert.equal(m.letture.tutti, 0);
+  assert.equal(r.rows.length, 20);
+  await m.file.scritto();
+  assert.equal(m.file.testo().split('\n').filter(Boolean).length, 21, 'una testa e una riga per feedback');
 });
 
 test('all\'uscita dall\'account la copia sparisce dal disco', async () => {
   const m = mondo(5);
   const lista = LG.creaLista(m.deps);
   await lista.carica({ chi: 'owner@x', campi: CAMPI });
-  await attendi();
+  await m.file.scritto();
   assert.ok(m.disco());
   lista.dimentica();
   assert.equal(m.disco(), null);
@@ -195,8 +228,11 @@ function schede(n = 1200) {
 
 test('le schede: tutte una volta, poi le sole cambiate; le scritture del main aggiornano la copia', async () => {
   const s = schede();
-  const S = LG.creaSchede(s.deps);
+  const file = discoRighe(LG.daVecchio);
+  const S = LG.creaSchede({ ...s.deps, disco: file.disco });
   assert.equal((await S.tutte()).length, 1200);
+  await file.scritto();
+  const intero = file.byte();
   assert.equal((await S.tutte()).length, 1200);
   assert.equal(s.letture.tutte, 1, 'la seconda domanda di fila risponde con quello che c\'è');
   s.avanza(60e3);
@@ -210,6 +246,12 @@ test('le schede: tutte una volta, poi le sole cambiate; le scritture del main ag
   assert.ok(!ora.some((c) => c._id === 'c9'));
   assert.equal(ora.find((c) => c._id === 'c10').name, 'riscritta');
   assert.ok(s.letture.documenti < 1210, `letture: ${s.letture.documenti}`);
+  // #3413: ogni cartellino pubblicato riscriveva il file intero, e con migliaia in fila il main moriva di memoria.
+  await file.scritto();
+  assert.ok(file.byte() - intero < 1000, `tre cartellini toccati hanno scritto ${file.byte() - intero} byte`);
+  const riavviata = LG.creaSchede({ ...s.deps, disco: file.disco });
+  assert.equal((await riavviata.tutte()).length, 1199);
+  assert.equal(s.letture.tutte, 1, 'dopo un riavvio bastano le cambiate');
   s.avanza(LG.PIENO_MS + 1);
   await S.tutte();
   assert.equal(s.letture.tutte, 2, 'ogni sei ore tutte di nuovo');

@@ -4,7 +4,7 @@
 
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
-import { home, ripristina, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
+import { home, ripristina, modelloFinto, chiedi, rigaDellaChat } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
@@ -31,8 +31,9 @@ const NUOVI = [
   { indirizzo: SONY, nome: 'WH-1000XM4', le: false, segnale: -45, classe: 0x240404 },
 ];
 
-// `codice`: il dispositivo nuovo chiede di confermare un codice. `cercaMs`: quanto dura la ricerca dei nuovi.
-async function computerFinto(app, { abbinati = ABBINATI, nuovi = NUOVI, codice = null, cercaMs = 0 } = {}) {
+// `codice`: il dispositivo nuovo chiede di confermare un codice. `cercaMs`: quanto dura la ricerca dei nuovi. `acceso`:
+// la radio alla partenza; spenta, la ricerca e l'elenco lo dicono e non trovano niente, come il computer vero.
+async function computerFinto(app, { abbinati = ABBINATI, nuovi = NUOVI, codice = null, cercaMs = 0, acceso = true } = {}) {
   await app.evaluate(async (_, a) => {
     globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
     globalThis.__pcChiamate = [];
@@ -41,11 +42,14 @@ async function computerFinto(app, { abbinati = ABBINATI, nuovi = NUOVI, codice =
     const traccia = (nome, p) => globalThis.__pcChiamate.push([nome, p || {}]);
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
       async radio(p) { traccia('radio', p); globalThis.__pc.bluetooth = { acceso: p.acceso, dispositivi: [] }; return { ok: true, acceso: p.acceso }; },
-      async btElenco() { traccia('btElenco'); return { ok: true, acceso: true, dispositivi: disp.map((d) => ({ ...d })) }; },
+      async btElenco() { traccia('btElenco'); return { ok: true, acceso: globalThis.__pc.bluetooth.acceso, dispositivi: disp.map((d) => ({ ...d })) }; },
       async btCerca() {
         traccia('btCerca');
-        await new Promise((r) => setTimeout(r, a.cercaMs));
-        return { ok: true, acceso: true, dispositivi: nuovi.map((d) => ({ ...d })) };
+        // Quello che trova lo decide la radio alla partenza: spenta a metà, la ricerca riporta lo stesso chi aveva visto.
+        const accesa = globalThis.__pc.bluetooth.acceso;
+        if (accesa) await new Promise((r) => setTimeout(r, a.cercaMs));
+        globalThis.__pcRicercheFinite = (globalThis.__pcRicercheFinite || 0) + 1;
+        return { ok: true, acceso: accesa, dispositivi: accesa ? nuovi.map((d) => ({ ...d })) : [] };
       },
       async btAbbina(p, { chiedi }) {
         traccia('btAbbina', p);
@@ -69,7 +73,7 @@ async function computerFinto(app, { abbinati = ABBINATI, nuovi = NUOVI, codice =
       async btDimentica(p) { traccia('btDimentica', p); return { ok: true }; },
     });
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
-  }, { stato: PARTENZA, abbinati, nuovi, codice, cercaMs });
+  }, { stato: { ...PARTENZA, bluetooth: { ...PARTENZA.bluetooth, acceso } }, abbinati, nuovi, codice, cercaMs });
 }
 
 const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate);
@@ -286,6 +290,126 @@ test('#2396 trascinata in chat, una riga del Bluetooth porta il nome e lo stato 
   await expect(nuovo(page, 'JBL Go 3')).toBeVisible({ timeout: 8_000 });
   await nuovo(page, 'JBL Go 3').dragTo(page.locator('#input'));
   await expect(page.locator('#input')).toHaveValue(/JBL Go 3.*da abbinare/);
+});
+
+const cercaAltri = (page) => appBt(page).locator('.dash-bt-cerca');
+const radioBt = (page, testo) => appBt(page).locator('.sn-select-option', { hasText: testo });
+const cerche = async (app) => (await chiamate(app)).filter((c) => c[0] === 'btCerca').length;
+
+test('#2396.1 a Bluetooth spento «Cerca altri dispositivi» non c\'è; riacceso dall\'app, i nuovi si cercano da soli e la voce torna', async ({ app }) => {
+  await computerFinto(app, { acceso: false });
+  const page = await home(app);
+  await expect(voce(page)).toHaveAttribute('title', /spento/i, { timeout: 8_000 });
+  await apri(page);
+  const titolo = appBt(page).locator('.dash-bt-titolo');
+  await expect(titolo).toHaveText('Col Bluetooth spento non si vedono dispositivi nuovi', { timeout: 8_000 });
+  await expect(titolo.locator('.dash-sis-rotella')).toHaveCount(0);
+  await expect(cercaAltri(page)).toBeHidden();
+  await expect(radioBt(page, 'Accendi il Bluetooth')).toBeVisible();
+  // Le frecce saltano la voce che non c'è.
+  await radioBt(page, 'Accendi il Bluetooth').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(cercaAltri(page)).not.toBeFocused();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(SHOTS, '3710-bluetooth-spento.png') });
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: join(SHOTS, '3710-bluetooth-spento-scuro.png') });
+
+  const prima = await cerche(app);
+  const t0 = Date.now();
+  await radioBt(page, 'Accendi il Bluetooth').click();
+  await expect(nuovo(page, 'WH-1000XM4')).toBeVisible({ timeout: 8_000 });
+  test.info().annotations.push({ type: 'dall\'accensione ai nuovi in vista', description: `${Date.now() - t0} ms` });
+  await expect(titolo).toHaveText('Nuovi in vista');
+  await expect(cercaAltri(page)).toBeVisible();
+  expect(await cerche(app)).toBe(prima + 1);
+  await cercaAltri(page).click();
+  await expect.poll(() => cerche(app)).toBe(prima + 2);
+  await expect(nuovo(page, 'WH-1000XM4')).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, '3710-bluetooth-riacceso.png') });
+});
+
+test('#2396.1 spento dall\'app, i nuovi se ne vanno, anche quelli di una ricerca ancora in corso', async ({ app }) => {
+  await computerFinto(app, { cercaMs: 1200 });
+  const page = await home(app);
+  await apri(page);
+  const titolo = appBt(page).locator('.dash-bt-titolo');
+  await expect(nuovo(page, 'JBL Go 3')).toBeVisible({ timeout: 8_000 });
+  await radioBt(page, 'Spegni il Bluetooth').click();
+  await expect(appBt(page).locator('.dash-bt-nuovo')).toHaveCount(0, { timeout: 5_000 });
+  await expect(titolo).toHaveText('Col Bluetooth spento non si vedono dispositivi nuovi');
+  await expect(cercaAltri(page)).toBeHidden();
+
+  // Riacceso e spento di nuovo a ricerca partita: quello che trova arriva a radio spenta, e non vale.
+  const finite = () => app.evaluate(() => globalThis.__pcRicercheFinite || 0);
+  const prima = await finite();
+  await radioBt(page, 'Accendi il Bluetooth').click();
+  await expect(titolo).toHaveText('Cerco dispositivi nuovi…', { timeout: 5_000 });
+  await radioBt(page, 'Spegni il Bluetooth').click();
+  await expect(titolo).toHaveText('Col Bluetooth spento non si vedono dispositivi nuovi', { timeout: 5_000 });
+  await expect.poll(finite, { timeout: 8_000 }).toBeGreaterThan(prima);
+  await page.waitForTimeout(500);
+  await expect(appBt(page).locator('.dash-bt-nuovo')).toHaveCount(0);
+  await expect(titolo).toHaveText('Col Bluetooth spento non si vedono dispositivi nuovi');
+  await expect(cercaAltri(page)).toBeHidden();
+});
+
+test('#2396.1 il nome dei nuovi: il modello lo sceglie, e la riga già in vista prende nome e icona senza un clic', async ({ app }) => {
+  await app.evaluate(async () => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.BT_DISPOSITIVO]: 'gemma' }, modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.__nomiChiesti = [];
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
+      const tutto = messages.map((m) => String(m.content || '')).join('\n');
+      const vero = (/Nome vero: ([^\n]+)/.exec(tutto) || [])[1];
+      const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+      if (!vero) return { ...base, text: '' };
+      globalThis.__nomiChiesti.push({ vero, nuovo: /mai abbinato/.test(tutto) });
+      if (!vero.includes('WH-1000XM4')) return { ...base, text: 'non so' };
+      // La risposta resta in sospeso finché la riga col nome vero non è in vista.
+      await new Promise((r) => { globalThis.__rispondi = r; });
+      return { ...base, text: '{"icona":"cuffie","nome":"Cuffie Sony","nomeNuovo":"Cuffie Sony nuove"}' };
+    };
+  });
+  await computerFinto(app, { abbinati: [], nuovi: [NUOVI[1]] });
+  const page = await home(app);
+  await apri(page);
+  const riga1 = appBt(page).locator(`.dash-bt-nuovo[data-indirizzo="${SONY}"]`);
+  await expect(riga1.locator('.dash-sis-disp-nome')).toHaveText('WH-1000XM4', { timeout: 8_000 });
+  await expect.poll(() => app.evaluate(() => typeof globalThis.__rispondi), { timeout: 8_000 }).toBe('function');
+  expect(await app.evaluate(() => globalThis.__nomiChiesti)).toEqual([{ vero: 'WH-1000XM4', nuovo: true }]);
+  await app.evaluate(() => globalThis.__rispondi());
+  await expect(riga1.locator('.dash-sis-disp-nome')).toHaveText('Cuffie Sony', { timeout: 8_000 });
+  await expect(riga1.locator('.dash-sis-disp-vero')).toHaveText('WH-1000XM4');
+  await expect(riga1).toHaveAttribute('aria-label', 'Cuffie Sony (WH-1000XM4), nuovo');
+  await appBt(page).screenshot({ path: join(SHOTS, '3710-bluetooth-nome-del-modello.png') });
+});
+
+test('#2396.1 la riga di un abbinamento nella chat si annulla: «Dimentica il dispositivo» dimentica proprio quello', async ({ app }) => {
+  test.setTimeout(90_000);
+  await computerFinto(app);
+  const page = await home(app);
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'a1', name: 'BLUETOOTH', arguments: JSON.stringify({ dispositivo: 'JBL Go 3', abbina: true }) }] },
+    { text: 'Abbinata.' },
+  ]);
+  await chiedi(page, 'abbina la cassa jbl');
+  await expect.poll(() => confirmText(page), { timeout: 20_000 }).toContain('JBL Go 3');
+  await clickConfirm(page, 'ok');
+  await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'btAbbina').length, { timeout: 20_000 }).toBe(1);
+  const riga2 = await rigaDellaChat(page, 'JBL Go 3');
+  await riga2.click({ button: 'right' });
+  await menuDi(page).voce('Annulla · Dimentica il dispositivo').first().click();
+  await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'btDimentica').map((c) => c[1].indirizzo), { timeout: 8_000 }).toEqual([JBL]);
+  // Annullato una volta, non si offre più.
+  await riga2.click({ button: 'right' });
+  await expect(menuDi(page).voce('Apri il riquadro di sistema').first()).toBeVisible();
+  await expect(menuDi(page).voce('Annulla · Dimentica il dispositivo')).toHaveCount(0);
 });
 
 test('#2396 a parole: «cerca dispositivi nuovi» li elenca; abbinare dalla chat chiede conferma, e il codice compare nell\'app', async ({ app }) => {

@@ -261,6 +261,11 @@ function accettabile(dettato, pulito, nomi = []) {
   const dette = parole(d);
   const forme = formeDette(dette);
   const uscite = parole(p);
+  // Una frase vera di cui non resta nessuna parola non è il detto ripulito ma una risposta al detto («ok», «Sì, certo»,
+  // #3087): entra com'è. I numeri no, sono il detto scritto in cifre («ventitré» → «23»).
+  const lettere = uscite.filter((w) => !/^\p{N}+$/u.test(w));
+  const resta = (w) => dette.some((x) => pari(x, w)) || (w.length >= 4 && somiglia(w, forme));
+  if (lettere.length && dette.some((w) => !riempitivo(w)) && !lettere.some(resta)) return { ok: false, motivo: 'estranea' };
   const ammessi = new Set((Array.isArray(nomi) ? nomi : []).flatMap(parole));
   let di = null;
   const nuove = [];

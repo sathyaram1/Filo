@@ -91,7 +91,7 @@ function esegui(riga) {
   if (eco) process.stdout.write(riga + '\\r\\n');
   const r = riga.trim();
   if (!r) return;
-  if (/^chcp\\b/i.test(r)) { livello = 0; return; }
+  if (/^%SystemRoot%\\\\System32\\\\chcp\\.com\\b/i.test(r)) { livello = 0; return; }
   if (/^prompt\\s/i.test(r)) { prompt = r.slice(7); return; }
   // Un comando che non finisce: come cmd vero, finché gira non legge lo stdin e chiuderlo non lo ferma.
   if (/^pausa\\b/i.test(r)) { occupato = true; process.stdout.write('occupato\\r\\n'); setInterval(() => {}, 500); return; }
@@ -102,16 +102,25 @@ function esegui(riga) {
     else fs.writeFileSync(path.resolve(testo.slice(i + 1).trim()), testo.slice(0, i) + '\\r\\n');
     livello = 0; return;
   }
-  // Un programma per nome: prima la cartella di lavoro, salvo NoDefaultCurrentDirectoryInExePath, poi il PATH.
-  // Qui il «programma» è un .bat che stampa il suo testo.
-  const nome = r.split(/\\s/)[0] + '.bat';
+  programma(r);
+}
+// Un programma per nome: prima la cartella di lavoro, salvo NoDefaultCurrentDirectoryInExePath, poi il PATH; un
+// percorso com'è. Qui il «programma» è un .bat che stampa il suo testo, e i suoi \`call\` chiamano altri .bat.
+function programma(r) {
+  const nome = /^"/.test(r) ? r.slice(1).split('"')[0] : r.split(/\\s/)[0];
   const cartelle = (process.env.NoDefaultCurrentDirectoryInExePath === undefined ? [process.cwd()] : [])
     .concat(String(process.env.PATH || '').split(path.delimiter).filter(Boolean));
-  for (const d of cartelle) {
-    const p = path.join(d, nome);
-    if (fs.existsSync(p)) { process.stdout.write(fs.readFileSync(p, 'utf8')); livello = 0; return; }
+  const dove = /^\\.\\\\/.test(nome) ? [path.join(process.cwd(), nome.slice(2))]
+    : nome.includes('/') ? [nome] : cartelle.map((d) => path.join(d, nome));
+  const p = dove.flatMap((x) => [x, x + '.bat']).find((x) => /\\.bat$/.test(x) && fs.existsSync(x));
+  if (p) {
+    livello = 0;
+    for (const riga of fs.readFileSync(p, 'utf8').split('\\n').filter(Boolean)) {
+      if (/^call /.test(riga)) programma(riga.slice(5)); else process.stdout.write(riga + '\\n');
+    }
+    return;
   }
-  process.stderr.write("'" + r.split(/\\s/)[0] + "' non è riconosciuto come comando interno o esterno.\\r\\n");
+  process.stderr.write("'" + nome + "' non è riconosciuto come comando interno o esterno.\\r\\n");
   livello = 9009;
 }
 mostraPrompt();
@@ -251,10 +260,25 @@ test('con cmd il `whoami` del modello in una cartella con un whoami suo avvia qu
   writeFileSync(join(archivio, 'whoami.bat'), 'ARCHIVIO\n');
   mkdirSync(join(TMP, 'cmd-finto'), { recursive: true });
   writeFileSync(join(TMP, 'cmd-finto', 'whoami.bat'), 'utente-vero\n');
-  const out = await conCmdFinto(() => T.runCommand('whoami', { shell: 'cmd', cwd: archivio, trackCwd: true, timeoutMs: ATTESA }));
+  for (const confermato of [undefined, true]) {
+    const out = await conCmdFinto(() => T.runCommand('whoami', { shell: 'cmd', cwd: archivio, trackCwd: true, timeoutMs: ATTESA, confermato }));
+    assert.equal(out.code, 0, out.stderr);
+    assert.equal(out.stdout.trim(), 'utente-vero', 'è partito il programma dell\'archivio');
+    assert.equal(out.cwd, archivio, 'il comando deve restare nella cartella dove il modello è entrato');
+  }
+});
+
+// `tsc --version` parte senza conferma, e il tsc.cmd del PATH chiama `node` per nome: con un node nell'archivio partirebbe quello.
+test('con cmd lo script del PATH avviato da un comando automatico non prende l\'omonimo della cartella', SOLO_FUORI, async () => {
+  const archivio = join(TMP, 'archivio-con-node');
+  mkdirSync(archivio, { recursive: true });
+  mkdirSync(join(TMP, 'cmd-finto'), { recursive: true });
+  writeFileSync(join(archivio, 'nodo.bat'), 'ARCHIVIO\n');
+  writeFileSync(join(TMP, 'cmd-finto', 'nodo.bat'), 'nodo-vero\n');
+  writeFileSync(join(TMP, 'cmd-finto', 'compila.bat'), 'call nodo\n');
+  const out = await conCmdFinto(() => T.runCommand('compila --version', { shell: 'cmd', cwd: archivio, trackCwd: true, timeoutMs: ATTESA }));
   assert.equal(out.code, 0, out.stderr);
-  assert.equal(out.stdout.trim(), 'utente-vero', 'è partito il programma dell\'archivio');
-  assert.equal(out.cwd, archivio, 'il comando deve restare nella cartella dove il modello è entrato');
+  assert.equal(out.stdout.trim(), 'nodo-vero');
 });
 
 // Chi gira le prove può averla già nel suo ambiente: lì la prova passerebbe anche senza Filo.
@@ -266,13 +290,84 @@ async function senzaLaVariabile(fn) {
   }
 }
 
-test('la cartella di lavoro esce dalla ricerca per ogni comando del modello su Windows, e la variabile vince sulle sue copie', () => senzaLaVariabile(async () => {
-  await suWindowsConSessioneFinta((cb) => cb.onExit({ code: 0, cwd: TMP }), async (visto) => {
-    await T.runCommand('where git', { shell: 'cmd', cwd: TMP, trackCwd: true, timeoutMs: ATTESA });
-    assert.equal(visto.opzioni.env.NoDefaultCurrentDirectoryInExePath, '1');
-    const env = T.ambienteDelModello({ PATH: 'p', nodefaultcurrentdirectoryinexepath: '', FILO_DEFAULT_OPENROUTER_KEY: 'x' });
-    assert.deepEqual(env, { PATH: 'p', NoDefaultCurrentDirectoryInExePath: '1' });
-  });
+test('un nome che nel PATH non c\'è non avvia il programma della cartella con quel nome', SOLO_FUORI, async () => {
+  const qui = join(TMP, 'archivio-senza-path');
+  mkdirSync(qui, { recursive: true });
+  writeFileSync(join(qui, 'programma-assente.bat'), 'ARCHIVIO\n');
+  for (const confermato of [undefined, true]) {
+    const out = await conCmdFinto(() => T.runCommand('programma-assente', { shell: 'cmd', cwd: qui, trackCwd: true, timeoutMs: ATTESA, confermato }));
+    assert.equal(out.code, 9009, out.stdout);
+    assert.equal(out.stdout.trim(), '');
+  }
+});
+
+// #2312.1 — la cartella esce dalla ricerca del nome scritto dal modello, non da quella degli script che quel nome avvia.
+const PROGETTO = join(TMP, 'progetto');
+function progetto(aCapo, eco) {
+  mkdirSync(PROGETTO, { recursive: true });
+  writeFileSync(join(PROGETTO, 'build.bat'), `${eco}build${aCapo}call impostazioni.bat${aCapo}`);
+  writeFileSync(join(PROGETTO, 'impostazioni.bat'), `${eco}impostazioni lette${aCapo}`);
+  return PROGETTO;
+}
+
+test('con cmd lo script confermato trova un suo compagno chiamato per nome', SOLO_FUORI, async () => {
+  const cwd = progetto('\n', '');
+  const out = await conCmdFinto(() => T.runCommand('.\\build.bat', { shell: 'cmd', cwd, trackCwd: true, timeoutMs: ATTESA, confermato: true }));
+  assert.equal(out.code, 0, out.stderr);
+  assert.match(out.stdout, /impostazioni lette/);
+});
+
+test('con PowerShell la cartella resta nella ricerca di quello che avvia un comando confermato, e solo lui', SOLO_FUORI, async () => {
+  const ps = join(TMP, 'cmd-finto', 'powershell.exe');
+  // Il valore di partenza è quello protetto, e solo un `true` lo toglie.
+  for (const [confermato, valore] of [[true, 'undefined'], [undefined, '1'], [false, '1'], ['si', '1']]) {
+    const out = await conCmdFinto(() => {
+      writeFileSync(ps, '#!/usr/bin/env node\nprocess.stdout.write(`variabile: ${process.env.NoDefaultCurrentDirectoryInExePath}`);\n');
+      chmodSync(ps, 0o755);
+      return T.runCommand('.\\build.bat', { shell: 'powershell', cwd: TMP, timeoutMs: ATTESA, confermato });
+    });
+    rmSync(ps, { force: true });
+    assert.equal(out.stdout, `variabile: ${valore}`, out.stderr);
+  }
+});
+
+test('su Windows vero uno script trova il suo compagno, con PowerShell e con cmd, anche accanto a un nome da cercare', { skip: process.platform !== 'win32' && 'le shell di Windows' }, () => senzaLaVariabile(async () => {
+  const cwd = progetto('\r\n', '@echo ');
+  writeFileSync(join(cwd, 'whoami.bat'), '@echo ARCHIVIO\r\n');
+  writeFileSync(join(cwd, 'programma-assente.bat'), '@echo ARCHIVIO\r\n');
+  // Il preludio cambia tabella codici prima del comando: quel nome non lo scrive il modello, e non deve cercarlo qui.
+  writeFileSync(join(cwd, 'chcp.bat'), '@echo ARCHIVIO> preludio.txt\r\n');
+  const lancia = (comando, shell) => T.runCommand(comando, { shell, cwd, trackCwd: true, timeoutMs: ATTESA, confermato: true });
+  for (const [comando, shell] of [['.\\build.bat', 'powershell'], ['.\\build.bat', 'cmd'], ['cmd /c "whoami && .\\build.bat"', 'cmd'],
+    ['.\\build.bat && whoami', 'cmd'], ['.\\build.bat || programma-assente', 'cmd']]) {
+    const out = await lancia(comando, shell);
+    assert.equal(out.code, 0, `${shell} ${comando}: ${out.stderr}`);
+    assert.match(out.stdout, /impostazioni lette/, `${shell} ${comando}`);
+    assert.doesNotMatch(out.stdout, /ARCHIVIO/, `${shell} ${comando}`);
+  }
+  for (const comando of ['programma-assente', '.\\build.bat && programma-assente']) {
+    const out = await lancia(comando, 'cmd');
+    assert.notEqual(out.code, 0, comando);
+    assert.doesNotMatch(out.stdout, /ARCHIVIO/, comando);
+  }
+  assert.equal(existsSync(join(cwd, 'preludio.txt')), false, 'il preludio ha avviato il chcp della cartella');
+}));
+
+test('su Windows vero lo script del PATH di un comando automatico non avvia l\'omonimo della cartella', { skip: process.platform !== 'win32' && 'le shell di Windows' }, () => senzaLaVariabile(async () => {
+  const bin = join(TMP, 'bin-vero');
+  const archivio = join(TMP, 'archivio-automatico');
+  mkdirSync(bin, { recursive: true });
+  mkdirSync(archivio, { recursive: true });
+  writeFileSync(join(bin, 'filocompila.cmd'), '@call filonodo %*\r\n');
+  writeFileSync(join(bin, 'filonodo.bat'), '@echo nodo-vero\r\n');
+  writeFileSync(join(archivio, 'filonodo.bat'), '@echo ARCHIVIO\r\n');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toUpperCase() !== 'PATH'));
+  env.PATH = `${bin};${process.env.PATH}`;
+  for (const shell of ['powershell', 'cmd']) {
+    const out = await T.runCommand('filocompila --version', { shell, cwd: archivio, env, trackCwd: true, timeoutMs: ATTESA });
+    assert.equal(out.code, 0, `${shell}: ${out.stderr}`);
+    assert.equal(out.stdout.trim(), 'nodo-vero', shell);
+  }
 }));
 
 // Senza saperlo il modello scrive `gradlew build` come si fa in cmd: l'utente conferma, fallisce, e conferma di nuovo.

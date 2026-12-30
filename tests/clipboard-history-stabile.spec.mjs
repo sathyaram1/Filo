@@ -16,7 +16,7 @@
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
-import { apriCronologia, statoCronologia } from './helpers/cronologiaAppunti.mjs';
+import { apriCronologia, cliccaNellaCronologia, statoCronologia, tastieraDellaCronologia } from './helpers/cronologiaAppunti.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -221,16 +221,10 @@ test('menu Incolla: un doppio clic sulla × toglie UNA voce, e due immagini si d
     expect(stato.voci).toHaveLength(8);
 
     // Le due immagini si vedono: una miniatura per ciascuna, con dati diversi.
-    const sorgenti = stato.voci.map((v) => v.miniatura).filter(Boolean);
-    expect(sorgenti).toHaveLength(2);
-    expect(sorgenti[0]).not.toBe(sorgenti[1]);
+    await expect.poll(async () => new Set((await statoCronologia(app, web)).voci.map((v) => v.miniatura).filter(Boolean)).size).toBe(2);
 
     // Doppio clic sulla "×" della terza riga (voce-0): ne sparisce una sola.
-    const x = stato.voci[2].rimuovi;
-    await web.mouse.move(x.x, x.y);
-    await web.mouse.down(); await web.mouse.up();
-    await web.waitForTimeout(200);
-    await web.mouse.down(); await web.mouse.up();
+    await cliccaNellaCronologia(web, stato.voci[2].rimuovi, { volte: 2, pausa: 200 });
     await web.waitForTimeout(1000);
     const dopo = (await statoCronologia(app, web)).voci;
     expect(dopo[2].tolta).toBe(true);
@@ -238,7 +232,7 @@ test('menu Incolla: un doppio clic sulla × toglie UNA voce, e due immagini si d
     expect(dopo.filter((v) => !v.tolta)).toHaveLength(7);
 
     // Riaperto il menu, sul disco è sparita solo "voce-0".
-    await web.keyboard.press('Escape');
+    await tastieraDellaCronologia(web).press('Escape');
     const riaperto = (await apriCronologia(app, web, '#ta')).voci.map((v) => v.testo);
     expect(riaperto).toHaveLength(7);
     expect(riaperto).not.toContain('voce-0');

@@ -251,8 +251,9 @@ test('una pagina web non può innescare né applicare un import', async ({ app, 
 });
 
 // #1088 — un backup vecchio e ricompresso: la conferma dice cosa non si legge, le immagini perse restano vuote invece
-// di diventare il testo «images/img-N.png», e la spesa del mese e i crediti di qui non tornano indietro.
-test('backup rovinato e vecchio: la conferma dice cosa manca, e spesa e crediti restano quelli di qui', async () => {
+// di diventare il testo «images/img-N.png», la spesa del mese di qui non torna indietro e il saldo dei crediti di
+// allora non rientra (#3239).
+test('backup rovinato e vecchio: la conferma dice cosa manca, la spesa resta quella di qui e il vecchio saldo non rientra', async () => {
   const { conMetodo } = await import('./helpers/zipRovinato.mjs');
   const userData = cartellaTemporanea('filo-imp-rov-');
   const mese = new Date().toISOString().slice(0, 7);
@@ -307,7 +308,7 @@ test('backup rovinato e vecchio: la conferma dice cosa manca, e spesa e crediti 
     }, { timeout: 10000 }).toBe(4);
     const stored = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
     expect(stored.costs.months[mese].totalEur).toBe(4);
-    expect(stored.credits.balance).toBeLessThan(999999);
+    expect(stored.credits, 'il backup ha rimesso il vecchio saldo').toBeUndefined();
   } finally {
     try { await app.close(); } catch (_) {}
     rmSync(userData, { recursive: true, force: true });
@@ -359,7 +360,31 @@ for (const [caso, proxyDelBackup, atteso] of [
   });
 }
 
-test('indice dell\'archivio rotto sulla voce delle chat: la conferma dice che chat e pagine visitate non si leggono', async () => {
+// #2556 — le combinazioni delle icone del tasto destro: quella che qui è già presa resta fuori, e si sa prima del sì.
+test('una combinazione del tasto destro già presa qui non entra: la conferma dice quale e di chi è, le altre arrivano', async () => {
+  const userData = cartellaTemporanea('filo-imp-combinazioni-');
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({ settings: { theme: 'light', combinazioni: { search: 'Alt+J' } } }), 'utf8');
+  const zipPath = join(userData, 'combinazioni.zip');
+  writeFileSync(zipPath, buildExportZip({ settings: { theme: 'dark', combinazioni: { share: 'Alt+J', translate: 'Alt+K' } } }));
+  const { app, page } = await importaDaSicurezza(zipPath, userData);
+  try {
+    await expect.poll(() => confirmText(page), { timeout: 10000 }).toContain('combinazioni.zip');
+    const testo = await confirmText(page);
+    expect(testo).toMatch(/«Condividi»[^\n]*Alt\+J[^\n]*«Cerca»/);
+    expect(testo).not.toContain('«Traduci»');
+    await clickConfirm(page, 'ok');
+    const combinazioni = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).combinazioni);
+    await expect.poll(async () => (await combinazioni()).translate, { timeout: 10000 }).toBe('Alt+K');
+    const dopo = await combinazioni();
+    expect(dopo.search).toBe('Alt+J');
+    expect(dopo.share || '').toBe('');
+  } finally {
+    try { await app.close(); } catch (_) {}
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
+
+test('indice dell\'archivio rotto sulla voce delle chat:la conferma dice che chat e pagine visitate non si leggono', async () => {
   const { conIndiceRotto } = await import('./helpers/zipRovinato.mjs');
   const userData = cartellaTemporanea('filo-imp-indice-');
   const zip = buildExportZip({ settings: { theme: 'dark' } }, { filo: Buffer.from('{"t":"chat"}\n', 'utf8') });

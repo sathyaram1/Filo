@@ -2,8 +2,9 @@
 // del biglietto nell'URL riscritto, mai in argv, nel clone o a video (#1233); in cloud col proxy della sessione, che
 // autentica da sé i repository agganciati (#1761). Sentinella: tests/unit/gitServer.test.mjs.
 
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { dentroIlRepo } from './dentro-il-repo.mjs';
 import { sessioneCloud } from './sessione-cloud.mjs';
 
 export const URL_SERVER = 'https://github.com/sathyaram1/filo-security.git';
@@ -18,13 +19,6 @@ export function stradaGitServer(env = {}) {
 /** L'ambiente del git figlio sulla strada del proxy: quello della sessione, aiutanti compresi, senza prompt. PURA. */
 export function ambienteViaProxy(base) {
   return { ...(base || {}), GIT_TERMINAL_PROMPT: '0' };
-}
-
-/** Il clone cade dentro il checkout di Filo? L'hook di salvataggio lo pubblicherebbe intero. PURA. */
-export function cloneDentroIlRepo(clone, root) {
-  const norm = (p) => (process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p));
-  const r = relative(norm(root), norm(clone));
-  return r === '' || (!r.startsWith('..') && !isAbsolute(r));
 }
 
 /** Le voci che decidono con quali credenziali e verso dove parla git: quelle del proxy non valgono per filo-security. PURA. */
@@ -127,14 +121,14 @@ export function ambienteGitServer(base, token, url = URL_SERVER) {
 }
 
 /**
- * Cosa lanciare per `git-server <azione> <cartella> [<ramo>]`. `clonato`: la cartella ha già un `.git`. PURA.
+ * Cosa lanciare per `git-server <azione> <cartella> [<ramo>]`. `clonato`: la cartella ha già un `.git`. Non lancia e non scrive niente.
  * → { errore } | { argv, dir, controllaOrigin, nota? }
  */
 export function pianoGitServer({ azione, cartella, ramo, root, clonato = false } = {}) {
   if (!AZIONI_GIT_SERVER.includes(azione)) return { errore: `git-server vuole un'azione fra ${AZIONI_GIT_SERVER.join(', ')}.` };
   if (!String(cartella || '').trim()) return { errore: 'git-server vuole la cartella del clone di filo-security, fuori dal checkout di Filo.' };
   const dir = resolve(String(cartella));
-  if (root && cloneDentroIlRepo(dir, root)) {
+  if (root && dentroIlRepo(dir, root)) {
     return { errore: `la cartella ${dir} sta dentro il checkout di Filo (${resolve(root)}), che si pubblica: il clone va fuori.` };
   }
   const r = String(ramo || '').trim();

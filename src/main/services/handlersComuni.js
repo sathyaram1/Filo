@@ -94,17 +94,7 @@ async function bannerDellaScheda(elenco, sender) {
   return !!(r && r.ok);
 }
 
-// Il nome di una scheda come lo vede il modello in TAB APERTE: il titolo, e di una pagina delicata solo il sito (#1004).
-async function nomeDellaScheda() {
-  let delicata = () => null;
-  try { if (globalThis.SN_DELICATE) delicata = await globalThis.SN_DELICATE.filtro(); } catch (_) {}
-  return (t) => {
-    let sito = '';
-    try { sito = new URL(t.url || '').hostname.replace(/^www\./, ''); } catch (_) {}
-    if (delicata(t.url || '')) return `${sito || 'sito'} (pagina delicata)`;
-    return String(t.title || '').replace(/\s+/g, ' ').trim().slice(0, 80) || sito || 'scheda senza titolo';
-  };
-}
+const { nomeDellaScheda } = require('./nomeDellaScheda');
 
 // Risincronizza la cache delle regole proxy in TUTTE le finestre dopo un
 // cambio (la scrittura su storage è condivisa, le cache in-memory no).
@@ -116,6 +106,14 @@ function refreshProxyRulesAllWindows() {
       }
     }
   } catch (_) {}
+}
+
+// Una home nuova nella finestra di chi chiede, coi parametri dati (?evento=…): una pagina di Filo, non un'uscita.
+function apriHome(sender, parametri) {
+  const win = winOf(sender);
+  if (!win || !win._filoTabs) return false;
+  win._filoTabs.openTab(`filo://newtab/?${new URLSearchParams(parametri)}`);
+  return true;
 }
 
 module.exports = {
@@ -131,4 +129,5 @@ module.exports = {
   bannerDellaScheda,
   nomeDellaScheda,
   refreshProxyRulesAllWindows,
+  apriHome,
 };

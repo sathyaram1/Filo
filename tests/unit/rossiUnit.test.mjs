@@ -8,7 +8,6 @@ import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { leggiWorkflow } from '../helpers/workflowInVigore.mjs';
 import { annotazioni } from '../../scripts/annotazioni-github.mjs';
 import { rossiDelRegistro, righeDeiRossi, dovePerLaRiga, rigaRossaDelLanciatore, MAX_ERRORE } from '../../scripts/rossi-unit.mjs';
 import { chiaviDelRegistroUnit } from '../../scripts/build-alarm.mjs';
@@ -175,7 +174,7 @@ test('il file scritto accanto al rosso è quello della chiave con cui il feedbac
 
 test('i workflow leggono i rossi degli unit dallo script, non da un filtro che butta via i messaggi', () => {
   for (const wf of ['importanti.yml', 'release.yml']) {
-    const testo = leggiWorkflow(wf);
+    const testo = readFileSync(join(RADICE, '.github', 'workflows', wf), 'utf8');
     assert.doesNotMatch(testo, /grep[^\n]*not ok\|location/, `${wf}: il filtro teneva solo nome e posizione`);
     assert.match(testo, /node scripts\/rossi-unit\.mjs (esiti-unit\/)?unit\.log/, wf);
   }

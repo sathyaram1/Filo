@@ -106,8 +106,7 @@
   });
 
   // ── suggerimenti ─────────────────────────────────────────────────────────
-  // L'etichetta vive quanto il puntatore sull'icona, a barra aperta e con l'icona ferma (#1201):
-  // patterns/un-riquadro-che-si-riempie-dopo-va-rimisurato-dopo-la-posa.md.
+  // L'etichetta vive quanto il puntatore sull'icona, a barra aperta e con l'icona ferma (#1201).
   let suggTimer = null;
   let suggDi = null;
   // `ridetto`: lo stesso puntatore, l'icona cambiata dal clic; per i contatori non è un nome letto di nuovo.
@@ -167,6 +166,7 @@
       b.dataset.icona = it.icona;
       b.innerHTML = svg(it.icona, 18);
     }
+    SN_MOTO.inCorso(b, it.inCorso === true);
   }
 
   function bottoneIcona(it, animaNuove, prima) {
@@ -196,9 +196,10 @@
     b.setAttribute('aria-label', 'Altro…');
     b.setAttribute('aria-expanded', altroAperto ? 'true' : 'false');
     b.hidden = !quante;
-    b.innerHTML = svg('caretDown', 18);
+    b.innerHTML = svg(altroAperto ? 'collapse' : 'caretDown', 18);
     b.addEventListener('click', (e) => {
       if (!e.isTrusted) return;
+      const freccia = b.querySelector('svg');
       const avevaFuoco = document.activeElement === b;
       altroAperto = !altroAperto;
       if (altroAperto) api.altroAperto();
@@ -206,6 +207,8 @@
       disegnaIcone(Array.isArray(stato.icone) ? stato.icone : [], false);
       const nuovo = nav.querySelector('[data-altro]');
       if (avevaFuoco && nuovo) nuovo.focus();
+      // Il tasto è rifatto per intero: lo scambio della freccia non lo vede nessun osservatore.
+      if (nuovo) SN_MOTO.passa(freccia, nuovo.querySelector('svg'));
       // Aperto, il cassetto si porta in vista fino all'ultima icona, senza far uscire sé stesso dall'alto.
       const ultima = nav.lastElementChild;
       if (altroAperto && nuovo && ultima) {
@@ -485,6 +488,8 @@
     if (prima) nav.insertBefore(segnoMira, prima);
     else nav.appendChild(segnoMira);
   }
+
+  api.onErrore(() => SN_MOTO.errore());
 
   // ── lo stato dal main ────────────────────────────────────────────────────
   api.onStato((s) => {

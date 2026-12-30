@@ -36,6 +36,7 @@
     aiutoStato: () => Sidebar?.stato?.(),
     aiutoAcceso: () => aiutoAcceso(),
     aspetto: () => aspettoDelMenu(),
+    chiedi: () => chiediDellAzione(),
   });
   TTS.init({
     getSettings: () => settings,
@@ -334,8 +335,8 @@
       // Il campo dentro un componente chiuso lo vede solo la regola intera (src/shared/campoTesto.js).
       if (self.SN_CAMPO_TESTO && self.SN_CAMPO_TESTO.scriveQui(document) === true) return;
       // Una pagina di Filo in cui l'utente ha dato Ctrl+Z a un suo comando (un
-      // modulo dell'Editor) se lo tiene: vince la scelta esplicita (#545).
-      if (PAGINA_DI_FILO && document.documentElement.dataset.filoCtrlZ === 'pagina') return;
+      // modulo dell'Editor) se lo tiene: vince la scelta esplicita (#545). Lo stesso con una foto in mano (#3489).
+      if (PAGINA_DI_FILO && (document.documentElement.dataset.filoCtrlZ === 'pagina' || document.documentElement.dataset.filoFoto)) return;
       e.preventDefault();
       e.stopPropagation();
       // `daAnnulla`: subito dopo un'azione di Filo è anche il suo annullo, per i contatori (#1461).
@@ -363,6 +364,11 @@
       const datoPrima = self.__snTastoDestroInAttesa?.();
       if (datoPrima) alMenuDiFilo(datoPrima);
     }
+    self.SN_COMBINAZIONI_PAGINA?.init({
+      bloccato: () => isBlocked() && !PAGINA_DI_FILO,
+      sotto: (x, y) => deepElementsFromPoint(x, y)[0] || null,
+      tastoDestro: (e) => onContextMenu(e),
+    }, settings);
     // Prefetch "Spiega" appena l'utente seleziona del testo, così quando apre il
     // menu il risultato è già in cache. Debounce + dedup gestiti dallo scheduler.
     document.addEventListener('selectionchange', Actions.schedulePrefetchExplain);
@@ -506,10 +512,7 @@
       const tag = t.tagName.toUpperCase();
       if (tag === 'TEXTAREA') return t;
       if (tag === 'INPUT') return TIPI_DI_TESTO.test(String(t.type || 'text').toLowerCase()) ? t : null;
-      if (!t.isContentEditable) return null;
-      // Col documento tutto modificabile (designMode) il testo dell'utente è il corpo: sopra stanno gli strati di Filo.
-      while (t.parentElement && t.parentElement.isContentEditable && t !== t.ownerDocument.body) t = t.parentElement;
-      return t;
+      return globalThis.SN_CAMPO_TESTO.radiceModificabile(t);
     }
     // Una ricerca non è una bozza: si riscrive in un attimo, e quella dal vivo ha già
     // dato i risultati senza un invio da riconoscere. Senza la regola, nel dubbio è un messaggio.
@@ -549,11 +552,7 @@
       if (area.isContentEditable) return area.textContent || '';
       return area.innerText || area.textContent || '';
     }
-    // Gli editor ricchi lasciano spazi a larghezza zero anche quando sono vuoti.
-    const pulito = (s) => String(s).replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g, '');
-    // Solo lettere e cifre minuscole, come il main riduce il testo delle richieste: il sito pu\u00F2
-    // averlo mandato in Markdown, in HTML o con le maiuscole sue.
-    const essenziale = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+    const { compatto: pulito, essenziale, porta } = globalThis.SN_TESTO_SCRITTO;
     // Casella a pi\u00F9 righe \u2192 il suo testo all'ultima richiesta riuscita che lo portava al sito.
     const ricevuti = new WeakMap();
     // Campo di una riga \u2192 il suo testo dopo l'ultima scrittura dell'utente: se la pagina lo cambia
@@ -646,12 +645,6 @@
     }
     // Ricevuto = una richiesta riuscita ne porta ogni riga. Una casella a più righe protegge finché il
     // testo è lì (un'anteprima lo porta come un salvataggio); tolta dalla pagina, non lascia un orfano.
-    function porta(inviato, t, righe) {
-      const tutto = essenziale(t);
-      if (tutto && inviato.includes(tutto)) return true;
-      const r = righe.map(essenziale).filter(Boolean);
-      return r.length > 0 && r.every((x) => inviato.includes(x));
-    }
     // Un campo di una riga ancora pieno protegge come una casella anche dopo una richiesta riuscita: il sito l'ha
     // ricevuto, non per forza tenuto (#824.1, scelta B dell'owner). Restano fuori l'accesso e la ricerca chiesta a mano.
     function partito(inviato, lettura) {
@@ -1161,10 +1154,11 @@
   }
 
   // Token estetici scelti dall'utente per le superfici Filo nella pagina (#146.1).
-  // Idempotente, quindi innocuo anche sulle pagine filo://, dove ci pensa pageBootstrap.
+  // Idempotente, quindi innocuo anche sulle pagine filo://, dove ci pensa pageBootstrap: lì scrive come lui, coi token
+  // delle sole pagine di Filo, o toglierebbe l'immagine della home (#2649).
   function applyThemeTokens(tokens) {
     const reg = self.SN_THEME_TOKENS;
-    if (reg) reg.applyToDocument(document, tokens || {});
+    if (reg) reg.applyToDocument(document, tokens || {}, { filo: location.protocol === 'filo:' });
     // I riquadri chiusi sui siti non leggono --sn-font dal documento (lo scrive anche il sito): il carattere glielo
     // diciamo da qui, e la famiglia generica la sceglie SN_FILO_UI (#1342).
     self.SN_FILO_UI?.carattereScelto?.(tokens && tokens.font);
@@ -1279,7 +1273,6 @@
 
   // `conMaiusc`: sui siti dove il tasto destro apre il loro menu, Shift porta qui (#975).
   async function onContextMenu(e, opzioni) {
-    if (Actions.tastoDestroSulContagocce?.(e)) return;
     // Il tasto destro su un'icona del menu aperto è il menu dell'icona (#2555), non un menu nuovo.
     if (Menu.tastoDestroDentro?.(e)) { e.stopPropagation(); return; }
     // Se l'utente tiene Shift premuto, lascia passare il menu nativo (escape hatch); Shift+F10 è la tastiera che chiede il nostro.
@@ -1351,7 +1344,7 @@
   }
 
   // Su che cosa si apre il box (#1468): bandiere da un elenco chiuso; la chiave, o «misto», la fa il main.
-  function contaContesto(bandiere) { Popup.conta({ misura: 'contesto-box', bandiere }); }
+  function contaContesto(bandiere) { if (!MenuIcons.raccoglie()) Popup.conta({ misura: 'contesto-box', bandiere }); }
   // «livelli»: l'elemento trovato sotto un altro che lo copre (i `*Under` ci sono solo senza quello diretto).
   function bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }) {
     const b = [];
@@ -1411,32 +1404,33 @@
     return el === target || (el.contains && target && el.contains(target)) ? el : null;
   }
 
+  // Che cosa c'è sotto il tasto destro e dove incollerà «Incolla»: lo leggono da qui il menu normale e quello del
+  // correttore, prima di ogni attesa. `target`: l'elemento, quando il clic cade su un segno fuori dal suo campo.
+  function leggiIlPunto(mouse, target = realTarget(mouse)) {
+    // window.getSelection() non vede la selezione dentro <input>/<textarea>: la dà il nodo, per Taglia e Copia.
+    const selInfo = Extract.getSelectionWithSentence(target) || getInputSelectionInfo(target);
+    const contesto = detectContext(target, mouse.clientX, mouse.clientY);
+    const ospite = contesto.editable ? null : ospiteSigillato(target);
+    if (ospite) pasteContext = { kind: 'sigillato', el: ospite };
+    else if (contesto.editable) capturePasteContext(target);
+    else pasteContext = null;
+    return {
+      ...contesto, target, mouse,
+      editable: contesto.editable || !!ospite,
+      selInfo: selezioneSottoIlMouse(selInfo, mouse, contesto),
+    };
+  }
+
   async function openNormalMenuAt(e, sito = null) {
     // Timestamp del click destro: serve a onNextNativeSuggestion per decidere
     // se il broadcast `_spell:native` arrivato durante l'await sotto è già
     // pertinente a questa apertura del menu (altrimenti lo perdevamo).
     const openedAt = Date.now();
-    const target = realTarget(e);
-    let selInfo = Extract.getSelectionWithSentence(target);
-    // window.getSelection() non vede la selezione dentro <input>/<textarea>:
-    // recuperiamola dal nodo stesso così Taglia/Copia compaiono nel menu.
-    if (!selInfo) selInfo = getInputSelectionInfo(target);
-    const contesto = detectContext(target, e.clientX, e.clientY);
-    const {
-      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers,
-    } = contesto;
-    let { editable } = contesto;
-    selInfo = selezioneSottoIlMouse(selInfo, e, { imgEl, linkEl, mediaEl });
-    const ospite = editable ? null : ospiteSigillato(target);
-    if (ospite) editable = true;
-    if (ospite) pasteContext = { kind: 'sigillato', el: ospite };
-    else if (editable) capturePasteContext(target);
-    else pasteContext = null;
-    const clipboardHistory = await primaDelMenu(sito);
-    contaContesto(bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }));
-    const items = buildMenuItems({
-      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, sito, mouse: e,
-    });
+    const punto = leggiIlPunto(e);
+    const { selInfo, target } = punto;
+    const clipboardHistory = await primaDelMenu(sito, target);
+    contaContesto(bandiereDelContesto(punto));
+    const items = buildMenuItems({ ...punto, clipboardHistory, sito });
 
     // Slot riservato per la correzione ortografica nativa: nascosto finché
     // Electron non ci notifica via broadcast la parola misspelled e i
@@ -1521,10 +1515,10 @@
   // Quello che il menu chiede al main prima di aprirsi, insieme: la cronologia degli appunti (solo nello strato dei
   // riquadri, getClipboardHistory) e lo stato delle icone della finestra portate nella fila (Indietro spento senza dove
   // tornare).
-  async function primaDelMenu(sito = null) {
+  async function primaDelMenu(sito = null, target = null) {
     const [cronologia] = await Promise.all([
       Actions.getClipboardHistory(), Promise.resolve(MenuIcons?.prepara?.()).catch(() => {}), chiediIconaDelSito(sito),
-      chiediEccezioniDelSito(),
+      chiediEccezioniDelSito(), self.SN_CREDENZIALI?.primaDelMenu(target),
     ]);
     return cronologia;
   }
@@ -1555,7 +1549,7 @@
         end: inputEl.selectionEnd ?? inputEl.value.length,
       };
     }
-    const ceEl = target.closest?.('[contenteditable=""], [contenteditable="true"]');
+    const ceEl = target.closest?.('[contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]');
     if (ceEl) {
       const sel = window.getSelection();
       let range = null;
@@ -1858,8 +1852,10 @@
     // Il collegamento lo può dire il DOM (la copertina adottata sta dentro un
     // <a>) prima ancora della pila di strati.
     const linkUnder = linkEl ? null : findLinkUnder(view, target, mediaUnder || imgUnder);
-    // Un lettore disegnato dal sito (#1660): solo dove niente altro risponde, come ogni ripiego.
-    const delLettore = (mediaEl || mediaUnder || imgEl || linkEl || imgUnder || linkUnder) ? null : Actions.mediaDelLettore(target);
+    // Un lettore disegnato dal sito (#1660): solo dove niente altro risponde, come ogni ripiego, e col freno del #444:
+    // un filmato sepolto sotto un pannello opaco non è il lettore che l'utente sta guardando (#3052).
+    let delLettore = (mediaEl || mediaUnder || imgEl || linkEl || imgUnder || linkUnder) ? null : Actions.mediaDelLettore(target);
+    if (delLettore && hiddenBehindForeignPaint(delLettore, view)) delLettore = null;
     return {
       linkEl,
       imgEl,
@@ -1960,23 +1956,12 @@
     }
   }
 
-  async function buildBaseItemsAt(mouseEvent, { senzaValuta = false, sito = null, minimoCorreggi = 1, scritte = [] } = {}) {
-    const target = realTarget(mouseEvent);
-    let selInfo = Extract.getSelectionWithSentence(target);
-    if (!selInfo) selInfo = getInputSelectionInfo(target);
-    const {
-      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable,
-    } = detectContext(target, mouseEvent.clientX, mouseEvent.clientY);
-    selInfo = selezioneSottoIlMouse(selInfo, mouseEvent, { imgEl, linkEl, mediaEl });
-    // Il contesto d'incolla si cattura anche per i menu di correzione: senza, «Incolla»
-    // usava un contesto stantio e incollava all'inizio del campo.
-    if (editable) capturePasteContext(target);
-    else pasteContext = null;
-    const clipboardHistory = await primaDelMenu(sito);
-    return buildMenuItems({
-      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, senzaValuta,
-      sito, mouse: mouseEvent, minimoCorreggi, scritte,
-    });
+  // Le voci del menu normale per i menu del correttore. Il valore di un segnaposto sta sopra il campo, fuori da lui (#3436).
+  async function buildBaseItemsAt(editableEl, mouseEvent, { sito = null, ...opzioni } = {}) {
+    const cliccato = realTarget(mouseEvent);
+    const punto = leggiIlPunto(mouseEvent, editableEl.contains(cliccato) ? cliccato : editableEl);
+    const clipboardHistory = await primaDelMenu(sito, punto.target);
+    return buildMenuItems({ ...punto, clipboardHistory, sito, ...opzioni });
   }
 
   // Le voci del correttore (#2555): proposte e spiegazioni restano testo in cima, le azioni («Ignora», «Aggiungi al
@@ -2225,7 +2210,7 @@
     // «Correggi tutto» serve solo se c'è un altro errore oltre a questo, contato sul segno com'è quando la griglia si disegna.
     const correggibile = (s) => s && !s.dubbio && (s.segno === 'errore' || (s.tipo === 'segnaposto' && !s.cercando && s.correzioni?.length));
     const minimoCorreggi = () => 1 + [vivo.errore, vivo.suggerimento].filter(correggibile).length;
-    const items = await buildBaseItemsAt(mouseEvent, { senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni });
+    const items = await buildBaseItemsAt(editableEl, mouseEvent, { senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni });
     // La griglia in cima, poi le proposte e le spiegazioni del segno.
     const griglia = items.findIndex((it) => it && it.type === 'row');
     items.splice(griglia + 1, 0, ...testo);
@@ -2236,7 +2221,7 @@
   // chiesto adesso, che quando dice che è un errore mette la sua correzione in cima. Se non è un errore la riga resta
   // nascosta, o la proposta del dizionario se il dizionario non la conosce.
   async function openSpellWordMenu(editableEl, wordCtx, mouseEvent, sito = null) {
-    const items = await buildBaseItemsAt(mouseEvent, { sito });
+    const items = await buildBaseItemsAt(editableEl, mouseEvent, { sito });
     // Con la lingua del campo riconosciuta, le proposte del dizionario di Filo in quella lingua (#2756).
     const lingua = SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, wordCtx.start) : '';
     let native = (!lingua && SpellCheck.getNativeSuggestions?.(wordCtx.word)) || [];
@@ -2332,8 +2317,10 @@
     Object.assign(contesto, { mouse, minimoCorreggi });
     // Solo a chi ha un codice Red Team (#991), e in pausa (#896) solo se lo vede. Si richiede a ogni apertura: vale dalla successiva.
     refreshVoceAttacco();
-    const fila = filaContestuale(contesto, { selInfo, target, clipboardHistory, sito, scritte: [...scritte, ...vociDellaPagina(target)] });
-    if (fila) items.unshift(fila);
+    // Una voce della pagina che ripete il verbo di un'icona sulla stessa cosa (`dato`) resta scritta, sotto la griglia.
+    const proprie = vociDellaPagina(target);
+    const fila = filaContestuale(contesto, { selInfo, target, clipboardHistory, sito, scritte: [...scritte, ...proprie.filter((v) => !v.dato)] });
+    items.unshift(...(fila ? [fila] : []), ...proprie.filter((v) => v.dato).map((v) => ({ ...v, type: 'item' })));
     return items;
   }
 
@@ -2552,11 +2539,15 @@
       if (!isEditable(campo) || Extract.campoSegreto?.(campo)) return null;
       const tipo = String(campo.getAttribute('type') || '').toLowerCase();
       if (campo.tagName === 'INPUT' && !['', 'text', 'search'].includes(tipo)) return null;
-    } else {
-      for (let el = target.nodeType === 1 ? target : target.parentElement; el && el.isContentEditable; el = el.parentElement) campo = el;
-    }
+    } else campo = globalThis.SN_CAMPO_TESTO.radiceModificabile(target);
+    if (campo) campo = self.SN_CAMPO_VALUTATO.da(campo);
     // Il testo vero si legge al clic: qui basta sapere che non è vuoto, senza misurare ogni riga del campo.
     return campo && String(campo.value ?? campo.textContent ?? '').trim() ? campo : null;
+  }
+
+  function valutaCampo(campo) {
+    const Campo = self.SN_CAMPO_VALUTATO;
+    Sidebar.valuta({ campo, testo: Campo.testo(campo), blocchi: Campo.aBlocchi(campo) });
   }
 
   function buildValutaItem(campo) {
@@ -2565,7 +2556,7 @@
       label: I18n.t('menu_valuta'),
       onClick: () => {
         if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
-        if (!IS_SUBFRAME) { Sidebar.valuta({ campo, testo: SpellCheck.testoDelCampo(campo) }); return; }
+        if (!IS_SUBFRAME) { valutaCampo(campo); return; }
         // Il campo lo ritrova la pagina dal fuoco: il ponte fra i riquadri non porta elementi.
         try { campo.focus({ preventScroll: true }); } catch (_) {}
         openSurface('valuta', () => {});
@@ -2588,7 +2579,7 @@
       while (el && /^(IFRAME|FRAME)$/.test(el.tagName)) el = self.SN_RIQUADRI_IN_ARRIVO?.documento(el)?.activeElement || null;
     } catch (_) { el = null; }
     const campo = el && el.ownerDocument !== document ? campoDaValutare(el) : null;
-    if (campo) Sidebar.valuta({ campo, testo: SpellCheck.testoDelCampo(campo) });
+    if (campo) valutaCampo(campo);
   }
 
   // Un'azione della griglia su un oggetto (#2555): lo stesso verbo su più oggetti è un'icona sola, e l'ordine degli
@@ -2607,7 +2598,7 @@
     suOggetto(azioni, 'copy', 'immagine', { label: I18n.t('menu_copy_image'), onClick: a.copy, azione: 'copy-download-image' });
     suOggetto(azioni, 'edit', 'immagine', { label: I18n.t('menu_edit_image'), onClick: a.edit, azione: 'foto-ritocco' });
     suOggetto(azioni, 'share', 'indirizzoImmagine', { label: I18n.t('menu_share_image_link'), onClick: a.shareLink, azione: 'share-copy-link' });
-    suOggetto(azioni, 'search', 'immagine', { label: I18n.t('menu_search_image'), onClick: a.search, azione: 'search-image' });
+    suOggetto(azioni, 'search', 'immagine', { label: I18n.t('menu_search_image'), onClick: a.search, azione: 'search-image', schedaNuova: true });
     suOggetto(azioni, 'transcribe', 'immagine', { label: I18n.t('menu_transcribe'), onClick: a.transcribe, azione: 'ocr' });
     if (aiutoAcceso()) suOggetto(azioni, 'help', 'immagine', { label: I18n.t('fila_ask_image'), onClick: a.ask });
   }
@@ -2622,7 +2613,7 @@
         onClick: () => { chrome.runtime.sendMessage({ type: MSG.WALLET_INVITE_OPEN, link: a.indirizzo }).catch(() => {}); },
       });
     }
-    suOggetto(azioni, 'openTab', 'link', { label: I18n.t('menu_open_in_new_tab'), onClick: a.openTab });
+    suOggetto(azioni, 'openTab', 'link', { label: I18n.t('menu_open_in_new_tab'), onClick: a.openTab, schedaNuova: true });
     if (Actions.isDownloadableLink(linkEl)) suOggetto(azioni, 'save', 'file', { label: I18n.t('menu_save_file'), onClick: a.download, azione: 'download-progress' });
     suOggetto(azioni, 'saveForLater', 'link', { label: I18n.t('menu_save_link_for_later'), onClick: a.saveForLater, azione: 'save-link' });
     suOggetto(azioni, 'share', 'link', { label: I18n.t('menu_share_link'), onClick: a.share, azione: 'share-copy-link' });
@@ -2632,14 +2623,29 @@
   // la stessa cosa. Un'immagine senza un indirizzo del web (creata da Filo, #2272) non ha indirizzo da copiare o cercare.
   function azioniDellImmagine(imgEl) {
     const fuori = Actions.indirizzoDellImmagine(imgEl);
+    const intera = (fa) => () => fotoFinita(imgEl, fa);
     return {
-      copy: () => Actions.copyImage(imgEl),
-      save: () => Actions.downloadImage(imgEl),
-      ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true }), search: () => Actions.searchImageOnWeb(imgEl) } : {}),
-      transcribe: () => Actions.transcribeImage(imgEl),
-      ask: () => chiediDellImmagine(imgEl),
+      copy: intera(() => Actions.copyImage(imgEl)),
+      save: intera(() => Actions.downloadImage(imgEl)),
+      ...(fuori ? { shareLink: () => Actions.copiaIndirizzoImmagine(fuori, { condividi: true, imgEl }), search: intera(() => Actions.searchImageOnWeb(imgEl)) } : {}),
+      transcribe: intera(() => Actions.transcribeImage(imgEl)),
+      ask: intera(() => chiediDellImmagine(imgEl)),
       edit: () => modificaFoto(imgEl),
     };
+  }
+  // Subito dopo una copertura la foto a schermo può essere ancora quella di prima (shared/fotoRitocco.js, segnaAttesa):
+  // da qui escono i suoi byte, e si aspetta quella giusta. Se non arriva non esce niente.
+  function fotoFinita(imgEl, fa) {
+    const manca = () => location.protocol === 'filo:' && imgEl.hasAttribute('data-foto-attesa');
+    if (!manca()) return fa();
+    document.dispatchEvent(new CustomEvent('filo-foto-finisci'));
+    return new Promise((ok) => {
+      const fine = () => { clearTimeout(tempo); osserva.disconnect(); ok(manca() ? Popup.showToast(I18n.t('menu_image_unreadable')) : fa()); };
+      const osserva = new MutationObserver(() => { if (!manca()) fine(); });
+      const tempo = setTimeout(fine, 8000);
+      osserva.observe(imgEl, { attributes: true, attributeFilter: ['data-foto-attesa'] });
+      if (!manca()) fine();
+    });
   }
 
   // «Modifica» su una foto (#2347): una pagina di Filo che ha già gli strumenti per lei (la home ingrandita, l'Editor) la
@@ -2715,6 +2721,7 @@
     const di = (nome, campi = {}) => Object.assign(contesto, { nome, editable, valutaQui, clipboardHistory, ...campi });
     const valutaQui = editable && !senzaValuta ? campoDaValutare(target) : null;
     const spiega = (it) => { items.push(it); };
+    const diMedia = (media, link) => di(Actions.eUnFilmatino(media, link) ? 'filmatino' : 'media', { media, link });
 
     if (selInfo && editable) {
       di(contestoDelCampo(selInfo, target), { segreto: !!selInfo.segreto });
@@ -2733,7 +2740,7 @@
     // una sola, nessuna seconda chiamata AI.
     if (mediaEl) {
       const link = linkEl || linkUnder;
-      di('media', { media: mediaEl, link });
+      diMedia(mediaEl, link);
       if (link) spiega(Actions.buildInlineExplainLink(link));
       return items;
     }
@@ -2766,7 +2773,7 @@
       // oppure a occuparne la superficie. Un video di sfondo che si ritrova per
       // caso un link sopra non deve intrufolarsi nel menu di quel link.
       const mediaInLink = belongsTo(mediaUnder, linkEl, layers) ? mediaUnder : null;
-      if (mediaInLink) di('media', { media: mediaInLink, link: linkEl });
+      if (mediaInLink) diMedia(mediaInLink, linkEl);
       // Stessa storia con la copertina ferma: le schede la coprono con un velo che regge il
       // titolo, e il clic arriva lì invece che sull'<img> (#444).
       const imgInLink = (!mediaInLink && belongsTo(imgUnder, linkEl, layers)) ? imgUnder : null;
@@ -2786,7 +2793,7 @@
     // le sue azioni che l'utente cerca. Due cose prese entrambe da sotto devono stare insieme anche fra loro (#444).
     if (mediaUnder) {
       const linkDelMedia = belongsTo(mediaUnder, linkUnder, layers) ? linkUnder : null;
-      di('media', { media: mediaUnder, link: linkDelMedia });
+      diMedia(mediaUnder, linkDelMedia);
       if (linkDelMedia) spiega(Actions.buildInlineExplainLink(linkUnder));
       return items;
     }
@@ -2835,10 +2842,8 @@
   // Il campo dove si scrive con la formattazione (il foglio dell'Editor, un campo ricco di un sito): lì la fila mette
   // grassetto e corsivo. Un campo «solo testo» non ne ha, e resta una casella.
   function campoRicco(target) {
-    let el = target && (target.nodeType === 1 ? target : target.parentElement);
-    if (!el || !el.isContentEditable) return null;
-    while (el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
-    return String(el.getAttribute('contenteditable') || '').toLowerCase() === 'plaintext-only' ? null : el;
+    const el = globalThis.SN_CAMPO_TESTO.radiceModificabile(target);
+    return !el || String(el.getAttribute('contenteditable') || '').toLowerCase() === 'plaintext-only' ? null : el;
   }
 
   // Un comando di formattazione sulla selezione catturata al tasto destro: il clic sulla fila non sposta il fuoco, il
@@ -2892,7 +2897,8 @@
     if (gia) return U.collegamentoScritto(gia.getAttribute('href')) || '';
     const dallaSelezione = U.collegamentoScritto(selInfo && selInfo.selection);
     if (dallaSelezione || !PAGINA_DI_FILO) return dallaSelezione;
-    const ultima = Array.isArray(clipboardHistory) ? clipboardHistory.find((e) => e && e.type === 'text') : null;
+    const copie = clipboardHistory && Array.isArray(clipboardHistory.items) ? clipboardHistory.items : [];
+    const ultima = copie.find((e) => e && e.type === 'text');
     return (ultima && U.collegamentoScritto(ultima.text)) || '';
   }
 
@@ -2906,6 +2912,8 @@
     const daSel = (verbo, k, spec = {}) => { if (sel[k]) suOggetto(azioni, verbo, 'selezione', { onClick: sel[k], ...spec }); };
     const scrittura = nome === 'scrivibile' || nome === 'campo' || nome === 'cursore';
     if (scrittura) {
+      const { verbo, ...salvata } = self.SN_CREDENZIALI?.azioneDelCampo() || {};
+      if (verbo) azioni[verbo] = { ...salvata, azione: 'gestore-password' };
       if (nome !== 'cursore') {
         daSel('cut', 'cut', { label: I18n.t('menu_cut'), azione: 'copy-cut' });
         daSel('copy', 'copy', { label: I18n.t('menu_copy'), azione: 'copy-cut' });
@@ -2913,7 +2921,11 @@
       const incolla = Actions.buildPasteItem(clipboardHistory);
       azioni.paste = {
         label: incolla.label, onClick: incolla.onClick, azione: incolla.azione, tasti: incolla.shortcut || '',
-        cronologia: { history: incolla.history, onPick: incolla.onPickHistory, onRemove: incolla.onRemoveHistory, onClear: incolla.onClearHistory },
+        cronologia: {
+          campo: incolla.campo, forme: incolla.forme, onForma: incolla.onForma,
+          history: incolla.history, onPick: incolla.onPickHistory, onRemove: incolla.onRemoveHistory,
+          onRestore: incolla.onRestoreHistory, onClear: incolla.onClearHistory,
+        },
       };
       // Il modello della dettatura si sceglie dal menu dell'icona: i modelli sono le sue varianti.
       const detta = TTS.buildDictateItem(target);
@@ -2936,7 +2948,7 @@
         if (annulla) azioni.annullaCorrezione = { label: annulla.label, onClick: annulla.onClick };
       }
       if (nome !== 'cursore' && !contesto.segreto) {
-        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web' });
+        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web', schedaNuova: true });
         const leggi = TTS.buildReadAloudItem(testo);
         if (leggi) suOggetto(azioni, 'readAloud', 'selezione', { label: leggi.label, onClick: leggi.onClick, azione: leggi.azione });
         suOggetto(azioni, 'edit', 'selezione', { label: I18n.t('menu_edit_selection'), onClick: () => EditBox.openEditBox(selInfo.selection) });
@@ -2961,7 +2973,7 @@
     } else if (nome === 'testo') {
       daSel('copy', 'copy', { label: I18n.t('menu_copy'), azione: 'copy-cut' });
       if (!contesto.segreto) {
-        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web' });
+        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web', schedaNuova: true });
         suOggetto(azioni, 'translate', 'selezione', { label: I18n.t('fila_translate'), onClick: () => Actions.triggerExplainOrTranslate(ACTIONS.TRANSLATE_SELECTION, selInfo, selectionAnchor()) });
         const leggi = TTS.buildReadAloudItem(testo);
         if (leggi) suOggetto(azioni, 'readAloud', 'selezione', { label: leggi.label, onClick: leggi.onClick, azione: leggi.azione });
@@ -2971,7 +2983,7 @@
       if (contesto.link) azioniPerLink(contesto.link, azioni);
     } else if (nome === 'link' && contesto.link) {
       azioniPerLink(contesto.link, azioni);
-    } else if (nome === 'media' && contesto.media) {
+    } else if (contesto.media) {
       const m = Actions.azioniDelMedia(contesto.media, contesto.link || null);
       // `azione`: quella del catalogo delle capacità, che il menu misura dal clic alla fine (#1461).
       const comandi = { azione: 'video-audio-controls' };
@@ -3011,7 +3023,11 @@
     if (selInfo) {
       const campo = target && target.closest ? target.closest('input, textarea') : null;
       let righe = null;
-      if (!campo) {
+      if (campo) {
+        righe = SpellCheck?.righeNellaCasella?.(campo, campo.selectionStart, campo.selectionEnd) || null;
+        // Il campo intero al posto della sua selezione si contorna: sbiadito, direbbe che si taglia tutto.
+        out.selezioneImprecisa = !righe;
+      } else {
         try {
           const g = window.getSelection();
           if (g && g.rangeCount) righe = [...g.getRangeAt(0).getClientRects()].filter((r) => r.width > 1 && r.height > 1)
@@ -3043,13 +3059,23 @@
     const rifai = () => azioniDelContesto(contesto, { selInfo, target, clipboardHistory, sito });
     const Riposo = self.SN_RIGA_A_RIPOSO;
     const oggetti = Riposo ? Riposo.oggettiDel(contesto) : {};
+    const { selezioneImprecisa, ...bersagli } = bersagliDel(contesto, selInfo, target);
     return MenuIcons.fila(nome, rifai(), {
-      bersagli: bersagliDel(contesto, selInfo, target), oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
+      bersagli, oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
+      sfondo: selezioneImprecisa ? '' : self.SN_PAGE_COLOR?.coloreSotto(target, { fuori: !selInfo }) || '',
       oggetto: Riposo ? Riposo.perIlContesto(contesto, { selInfo, target }) : '',
     });
   }
   function aspettoDelMenu() {
     return self.SN_CONST?.opzioniMenuIcone ? self.SN_CONST.opzioniMenuIcone(settings && settings.menuIcone) : {};
+  }
+  // «Altro» nel menu di un'icona: la chat si apre con quell'azione come contesto. Senza Aiuto la voce non c'è.
+  function chiediDellAzione() {
+    if (!aiutoAcceso()) return null;
+    return ({ nome = '', oggetto = '', spiegazione = '' } = {}) => {
+      const intero = [nome, oggetto].filter(Boolean).join(' ');
+      chiediAiuto({ riferimento: { titolo: intero || 'Azione', testo: `Azione «${intero}» del tasto destro. ${spiegazione}`.trim() } });
+    };
   }
 
 
@@ -3078,7 +3104,11 @@
   // #2259 — l'Aiuto è la chat della home accanto alla pagina; dove il main dice di no (home, Editor) resta il pannello.
   function chiediAiuto(context) {
     if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
-    Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CHAT_ACCANTO, op: 'apri' })).catch(() => null)
+    const riferimento = context && context.riferimento;
+    // La home è già la chat: il riferimento lo prende lei.
+    if (riferimento && location.protocol === 'filo:'
+      && !document.dispatchEvent(new CustomEvent('filo-riferimento', { cancelable: true, detail: riferimento }))) return;
+    Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CHAT_ACCANTO, op: 'apri', ...(riferimento ? { riferimento } : {}) })).catch(() => null)
       .then((r) => { if (!(r && r.ok)) Sidebar.open(context); });
   }
   // Le immagini lasciate sulla pagina (#1623): il pannello vive nel frame principale, o nello strato sopra il sito, che
@@ -3131,6 +3161,13 @@
       if (voci.length) chrome.runtime.sendMessage({ type: MSG.BARRA_ETICHETTE, voci }).catch?.(() => {});
     } catch (_) {}
   }
+  // La traduzione comincia e finisce anche senza che la barra lo chieda (dal tasto, dalla chat): l'icona segue lei.
+  try {
+    TranslatePage?.suTraduzione?.(() => {
+      rispondiEtichetteBarra(['translate']);
+      if (Menu?.isOpen?.()) MenuIcons.aggiorna?.();
+    });
+  } catch (_) {}
 
   function onRuntimeMessage(msg, sender, sendResponse) {
     // #1813.1 — i riquadri nascosti cambiati altrove, o quello incorporato da togliere nel punto del tasto destro.
@@ -3148,9 +3185,13 @@
       Popup.menuInUnRiquadro?.(msg.aperto === true);
       return;
     }
+    if (msg?.type === MSG.COMBINAZIONE_ESEGUI) {
+      self.SN_COMBINAZIONI_PAGINA?.esegui(msg);
+      return;
+    }
     // #871, #1434 — la disposizione delle icone è cambiata altrove, o un'icona arriva dalla barra laterale.
     if (msg?.type === MSG.ICON_LAYOUT_CHANGED) {
-      try { MenuIcons.layoutCambiato?.(msg.layout); } catch (_) {}
+      try { MenuIcons.layoutCambiato?.(msg.layout, { ordine: msg.ordine === true }); } catch (_) {}
       return;
     }
     if (msg?.type === MSG.BARRA_FUORI) {
@@ -3230,6 +3271,7 @@
       applyThemeTokens(settings.themeTokens);
       self.SN_AVVISI?.imposta(settings.notifications);
       Tasti.usaScorciatoieFilo(settings.scorciatoie);
+      self.SN_COMBINAZIONI_PAGINA?.impostazioni(settings);
       // Colore identità delle tab: i parametri di estrazione possono essere
       // cambiati (a voce o nelle Preferenze). Ricalcola il colore del favicon
       // coi nuovi parametri così la tinta della tab si aggiorna live.

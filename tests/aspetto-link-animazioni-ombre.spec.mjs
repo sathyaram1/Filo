@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { menuAperto, barraPage } from './helpers/barra.mjs';
 import { home as homeChat, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 
 const SHOTS = join(dirname(fileURLToPath(import.meta.url)), '.shots');
 
@@ -21,6 +21,19 @@ const stile = (page, sel, prop) => page.evaluate(([s, p]) => {
   return el ? getComputedStyle(el)[p] : null;
 }, [sel, prop]);
 const alfa = (ombra) => Number((/rgba\(0, 0, 0, ([0-9.]+)\)/.exec(String(ombra)) || [])[1]);
+
+// Apre il menu del tasto destro sulla frase, ne legge uno stile e lo richiude: colori, ombre e durate gli arrivano
+// all'apertura.
+async function stileDelMenu(app, sito, prop) {
+  await davanti(app, sito);
+  const menu = menuDi(sito);
+  await sito.locator('#frase').click({ button: 'right' });
+  await expect(menu.principale).toBeVisible();
+  const valore = await menu.principale.evaluate((m, p) => getComputedStyle(m)[p], prop);
+  await menu.tastiera.press('Escape');
+  await expect(menu.pannelli).toHaveCount(0);
+  return valore;
+}
 
 const SITO = `<!doctype html><html><body style="padding:40px;font:16px 'Courier New', monospace">
   <p id="frase">Una frase con <a id="link" href="#x">un link del sito</a>.</p>
@@ -90,10 +103,7 @@ test('«togli le animazioni»: menu del tasto destro, schede e pagine di Filo no
   // Le pagine di Filo.
   await expect.poll(() => stile(home, '.dash-carta', 'transitionDuration')).toMatch(/^0s(, 0s)*$/);
   // Il menu del tasto destro sulla pagina...
-  await sito.locator('#frase').click({ button: 'right' });
-  await expect(menuDi(sito).locator('.sn-menu').first()).toBeVisible();
-  expect(await menuDi(sito).locator('.sn-menu').first().evaluate((m) => getComputedStyle(m).animationDuration)).toBe('0s');
-  await sito.keyboard.press('Escape');
+  expect(await stileDelMenu(app, sito, 'animationDuration')).toBe('0s');
   // ...e quello della scheda, che vive in una finestra sua.
   await shell.evaluate(() => {
     const el = document.querySelector('.tab.active') || document.querySelector('.tab');
@@ -122,31 +132,26 @@ test('«togli le animazioni»: menu del tasto destro, schede e pagine di Filo no
   expect((await tokensSalvati(app)).motion).toBeUndefined();
   await expect.poll(() => stile(shell, '.tab', 'transitionDuration')).toBe('0.1s');
   await expect.poll(() => stile(home, '.dash-carta', 'transitionDuration')).toMatch(/^0\.18s/);
-  await sito.locator('#frase').click({ button: 'right' });
-  await expect(menuDi(sito).locator('.sn-menu').first()).toBeVisible();
-  expect(await menuDi(sito).locator('.sn-menu').first().evaluate((m) => getComputedStyle(m).animationDuration)).toBe('0.1s');
+  expect(await stileDelMenu(app, sito, 'animationDuration')).toBe('0.1s');
 });
 
 test('«ombre più leggere»: menu, schede e pagine schiariscono l\'ombra in proporzione', async ({ app, shell, openTab, testServer }) => {
   const sito = await testServer.openReady(openTab, SITO);
-  await sito.locator('#frase').click({ button: 'right' });
-  const menuSito = menuDi(sito).locator('.sn-menu').first();
-  await expect(menuSito).toBeVisible();
-  const prima = alfa(await menuSito.evaluate((m) => getComputedStyle(m).boxShadow));
-  expect(prima).toBeCloseTo(0.18, 2);
+  const ombraDelMenu = async () => alfa(await stileDelMenu(app, sito, 'boxShadow'));
+  expect(await ombraDelMenu()).toBeCloseTo(0.18, 2);
   const tabPrima = alfa(await stile(shell, '.tab.active', 'boxShadow'));
 
   await azione(app, { token: 'shadow', valore: '0.09' });
-  await expect.poll(async () => alfa(await menuSito.evaluate((m) => getComputedStyle(m).boxShadow))).toBeCloseTo(0.09, 2);
+  await expect.poll(ombraDelMenu).toBeCloseTo(0.09, 2);
   // Un'ombra scritta a mano nella shell scende della stessa proporzione.
   await expect.poll(async () => alfa(await stile(shell, '.tab.active', 'boxShadow'))).toBeCloseTo(tabPrima / 2, 2);
   const barra = await barraPage(app);
   await expect.poll(async () => alfa(await stile(barra, '.pannello', 'boxShadow'))).toBeCloseTo(0.08, 2);
 
   await azione(app, { token: 'shadow', valore: '0' });
-  await expect.poll(async () => alfa(await menuSito.evaluate((m) => getComputedStyle(m).boxShadow))).toBe(0);
+  await expect.poll(ombraDelMenu).toBe(0);
   await azione(app, { token: 'shadow', valore: 'predefinito' });
-  await expect.poll(async () => alfa(await menuSito.evaluate((m) => getComputedStyle(m).boxShadow))).toBeCloseTo(0.18, 2);
+  await expect.poll(ombraDelMenu).toBeCloseTo(0.18, 2);
 });
 
 test('il riquadro di ritocco della durata usa il cursore e mostra il pallino a 0 e a 2', async ({ openTab }) => {

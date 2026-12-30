@@ -25,7 +25,11 @@ module.exports = function register(on, ctx) {
   NomiFile.collega({
     chiamaModello: (messages) => ctx.modelGate.text({ action: A.FILE_NAME, messages }),
     lingua,
-    dopoRinomina: (da, a) => { try { DL().rinominato(da, a); } catch (_) {} },
+    dopoRinomina: (da, a) => {
+      try { DL().rinominato(da, a); } catch (_) {}
+      require('../fogli').spostato(da, a).catch(() => {});
+      require('../documentiAperti').rinominato(da, a).catch(() => {});
+    },
   });
 
   // La voce «Dai un nome sensato» compare solo se può funzionare: c'è un modello per farlo.
@@ -64,6 +68,35 @@ module.exports = function register(on, ctx) {
     const esiti = await NomiFile.rimetti(coppie, dallaRisposta(msg));
     return { ok: esiti.length > 0 && esiti.every((e) => e.ok), esiti };
   }));
+  on(MSG.FILE_RIMETTI_DAL_CESTINO, soloFilo(async (msg, sender) => {
+    const { perimetroLettura, motivoEliminazione } = require('../porteUscita');
+    const perimetro = perimetroLettura(sender);
+    const file = (Array.isArray(msg.file) ? msg.file : [])
+      .filter((f) => f && typeof f.percorso === 'string' && path.isAbsolute(f.percorso))
+      .map((f) => ({
+        percorso: f.percorso, nome: path.basename(f.percorso),
+        ino: /^\d{1,20}$/.test(String(f.ino)) ? String(f.ino) : '', quando: Number(f.quando) || 0,
+      }));
+    const esiti = [];
+    for (const f of file) {
+      const m = motivoEliminazione(f.percorso, perimetro);
+      esiti.push(m ? { ok: false, nome: f.nome, perche: m } : null);
+    }
+    const fatti = await require('../cestino').rimetti(file.filter((f, i) => !esiti[i]));
+    for (let i = 0; i < esiti.length; i++) if (!esiti[i]) esiti[i] = fatti.shift();
+    const rimessi = esiti.filter((e) => e.ok);
+    const no = esiti.find((e) => !e.ok);
+    if (file.length) {
+      try {
+        const Accaduti = require('../accaduti');
+        // La riga porta i soli nomi: da dove vengono i file lo dice il percorso intero.
+        const delFile = Accaduti.provenienzaDelFile({ percorsi: file.map((f) => f.percorso) });
+        Accaduti.azioneDalPunto('RIMETTI_FILE', { percorsi: file.map((f) => f.nome) },
+          rimessi.length ? { eseguita: true, fatto: `Rimessi dal cestino ${rimessi.length} su ${file.length}` } : { eseguita: false, errore: no.perche }, { ...dallaRisposta(msg), delFile });
+      } catch (_) {}
+    }
+    return { ok: !!esiti.length && !no, esiti };
+  }));
   on(MSG.DOWNLOAD_RIMETTI_NOME, soloFilo(async (msg, sender) => {
     // Il nome proposto da Filo rifiutato (#1470): si conta col luogo, mai il nome.
     const F = require('../contatoriFinestra');
@@ -78,20 +111,30 @@ module.exports = function register(on, ctx) {
   const esiste = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
   // L'apertura entra nel filo da qui, com'è andata (#1561), con la chat della risposta che ha il bottone (#1561.7).
   const dallaRisposta = (msg) => (msg && typeof msg.chat === 'string' ? { chat: msg.chat, conversazione: true } : {});
-  on(MSG.FILE_APRI, soloFilo(async (msg) => {
+  on(MSG.FILE_APRI, soloFilo(async (msg, sender) => {
     const p = await percorsoDi(msg);
-    const r = await apriDalBottone(p);
+    const colProgramma = !!(msg && msg.colProgramma);
+    const nelLettore = !colProgramma && p && esiste(p) && await require('../fileDelComputer').apriNelLettore(p, require('../../mittente').finestraPerMittente(sender), { prova: false });
+    const r = nelLettore ? { ok: true } : await apriDalBottone(p, sender && sender.win, colProgramma);
     const chiesto = p || (typeof msg?.percorso === 'string' ? msg.percorso.trim() : '');
     if (chiesto) { try { require('../accaduti').fileAperto({ percorso: chiesto }, r, dallaRisposta(msg)); } catch (_) {} }
     return r;
   }));
-  async function apriDalBottone(p) {
+  async function apriDalBottone(p, win, colProgramma) {
     if (!p) return senza(p);
-    // Il tipo si guarda sul nome, prima di chiedere niente al disco.
-    if (!apribile(p)) {
+    // Il tipo si guarda sul nome, prima di chiedere niente al disco. Un foglio con le macro (.xlsm) si apre nel lettore,
+    // che non le fa partire; fuori di lì no, perché il percorso può averlo scritto un modello.
+    const Fogli = require('../fogli');
+    const foglio = await Fogli.inFilo(p);
+    if (!foglio && !apribile(p)) {
       return { ok: false, errore: 'tipo', frase: 'Da qui Filo apre solo documenti e immagini: questo file aprilo dalla sua cartella' };
     }
     if (!esiste(p)) return nonTrovato();
+    if (foglio && await Fogli.apriInSchede([p], win)) return { ok: true };
+    if (!apribile(p)) return { ok: false, errore: 'sistema', frase: 'Filo non è riuscito ad aprire questo file: riprova' };
+    // Un documento Word o LibreOffice si legge in Filo (#3494); nel suo programma, se lo si chiede.
+    const Doc = require('../documentiAperti');
+    if (!colProgramma && Doc.eDocumento(p)) return Doc.apriDaBottone(p, Doc.finestraPer(win));
     try {
       const errore = await electron().shell.openPath(p);
       return errore ? { ok: false, errore: 'sistema', frase: 'Il computer non ha un programma per aprire questo file' } : { ok: true };
@@ -124,16 +167,9 @@ module.exports = function register(on, ctx) {
   }));
 
   // #947.3 — l'Aiuto di una scheda: aperti ai siti, perché l'Aiuto parla come la pagina. Il sì e le chiavi li tiene
-  // aiutoDocumenti; qui solo la porta: una scheda, e dal suo documento principale (un riquadro è un altro sito).
+  // aiutoDocumenti.
   const AiutoDoc = require('../aiutoDocumenti');
-  const daScheda = (fn) => async (msg, sender) => {
-    const wc = sender && sender.wc;
-    const frame = sender && sender.frame;
-    let principale = false;
-    try { principale = !!wc && !wc.isDestroyed() && (!frame || !frame.parent); } catch (_) { principale = false; }
-    if (!principale) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    return fn(msg || {}, sender, wc);
-  };
+  const { daScheda } = require('../portaScheda');
   on(MSG.AIUTO_CERCA_DOCUMENTI, daScheda(async (msg, sender, wc) => {
     const origine = String(sender.tab?.url || sender.url || '');
     const r = await AiutoDoc.cerca(wc, {
@@ -158,6 +194,7 @@ module.exports = function register(on, ctx) {
   }));
   on(MSG.AIUTO_DOCUMENTI_FERMA, daScheda(async (_msg, _sender, wc) => ({ ok: AiutoDoc.ferma(wc) })));
   on(MSG.AIUTO_APRI_FILE, daScheda(async (msg, sender, wc) => AiutoDoc.apri(wc, msg.chiave, { chat: ctx.chatAiutoDi(sender), conversazione: true })));
+  on(MSG.AIUTO_COPIA_PRONTA, daScheda(async (_msg, _sender, wc) => AiutoDoc.copiaPronta(wc)));
   on(MSG.AIUTO_MOSTRA_FILE, daScheda(async (msg, _sender, wc) => AiutoDoc.mostra(wc, msg.chiave)));
   // Il trascinamento parte dove l'utente ha preso il bottone: lo strato, se l'Aiuto sta lì.
   on(MSG.AIUTO_TRASCINA_FILE, daScheda(async (msg, sender, wc) => AiutoDoc.trascina(wc, msg.chiave, sender.strato || wc)));

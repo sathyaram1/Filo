@@ -14,6 +14,7 @@ import { test, expect, aspettaFinestra, argomentiScala, chiudiApp } from './fixt
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { voceDellaBarra } from './helpers/barraDeiMenu.mjs';
+import { accantoAperta } from './helpers/chatAccanto.mjs';
 
 const require = createRequire(import.meta.url);
 const ELECTRON = require('electron');
@@ -242,10 +243,9 @@ const rifatta = (app) => app.evaluate(({ BrowserWindow }) => {
   const a = t.tabs.find((s) => s.id === t.activeId);
   return {
     barra: !!t.barra.aperta, bloccata: !!t.barra.opzioni.bloccata, schermoPieno: !!t.contentFullscreen,
-    aiuto: (a && a.aiuto && a.aiuto.pannello) || 'chiuso', richieste: globalThis.__richieste2031 || [],
-    zoom: a ? a.view.webContents.getZoomLevel() : null,
+    richieste: globalThis.__richieste2031 || [], zoom: a ? a.view.webContents.getZoomLevel() : null,
   };
-});
+}).then(async (r) => r && { ...r, aiuto: await accantoAperta(app) });
 
 const spiaRichieste = (app) => app.evaluate(({ BrowserWindow }) => {
   globalThis.__richieste2031 = [];
@@ -272,7 +272,7 @@ async function chiudiAncheLaFinestrella(app) {
 const voci = [
   ['Cronologia AI', null, false],
   ['Barra laterale', (r) => expect(r.barra, 'la barra laterale non si è aperta').toBe(true), false],
-  ['Assistente laterale', (r) => expect(r.aiuto, 'l\'Aiuto non si è aperto').toBe('aperto'), false],
+  ['Assistente laterale', (r) => expect(r.aiuto, 'la chat accanto alla pagina non si è aperta').toBe(true), false],
   ['Pannello degli strumenti', (r) => expect(r.richieste, 'il pannello non è stato chiesto alla scheda davanti').toContain('comandaDavanti:commuta'), false],
   ['Tieni aperta o sblocca la barra laterale', (r, prima) => expect(r.bloccata, 'il lucchetto della barra non è cambiato').toBe(!prima.bloccata), false],
   ['Ricarica', null, true],

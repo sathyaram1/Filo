@@ -9,7 +9,8 @@
   // I nomi in grassetto di routines/roles/_criteri-verifica.md, nell'ordine: la sentinella li confronta col file.
   const CRITERI = Object.freeze([
     'La lamentela', 'Strade equivalenti', 'Stress', 'Sicurezza funzionale', 'Aspetto',
-    'Completezza', 'Pattern', 'Miglioramenti', 'Una causa, tutte le porte', 'Oggetti e tipi', 'Prove importanti',
+    'Completezza', 'Pattern', 'Miglioramenti', 'Una causa, tutte le porte', 'Oggetti e tipi', 'Prove',
+    'Chi decide',
   ].map((nome, i) => Object.freeze({ n: i + 1, nome })));
   const ESITI = Object.freeze(['fatto', 'non si applica']);
   // In ordine di gravità: la classe finale è la più alta fra la dichiarata e il minimo.
@@ -26,33 +27,42 @@
     + 'funziona funzionano funzionante correttamente regolarmente va vanno nessun nessuno problema problemi errore errori '
     + 'manualmente già anche sempre come atteso previsto passa passano verde verdi').split(' '));
 
-  // Le sei zone dell'irreparabile, riconosciute da ciò che il ramo tocca: elenco STRETTO, le prove non contano mai.
+  // Le sei zone dell'irreparabile, riconosciute da ciò che il ramo tocca: elenco STRETTO, le prove non contano mai. Una voce
+  // per file (o famiglia): la sentinella vuole un file vero per ognuna, nell'app e nel clone del server (#2505.1).
   const r = (s) => new RegExp(s);
+  const nomi = (prima, elenco, dopo) => elenco.map((n) => r(`${prima}${n}${dopo}`));
   const ZONE = Object.freeze([
     { chiave: 'dati', nome: 'formato dei dati salvati e migrazioni',
-      app: [r('^src/(shared|main/shim)/storage\\.js$'), r('^src/main/services/scritturaAtomica\\.js$'), r('(^|/)[^/]*Migrazione\\.js$'),
-        r('^scripts/[^/]*-migra\\.mjs$'), r('^src/main/cancellaTutto\\.js$'), r('^(firestore|storage)\\.rules$')],
-      server: [r('(^|/)[^/]*Migrazione\\.js$'), r('(^|/)(firestore|storage)\\.rules$')] },
+      app: [...nomi('^src/', ['shared/storage', 'main/shim/storage', 'main/services/scritturaAtomica', 'main/cancellaTutto'], '\\.js$'),
+        r('(^|/)[^/]*Migrazione\\.js$'), r('^scripts/[^/]*-migra\\.mjs$'), ...nomi('^', ['firestore', 'storage'], '\\.rules$')],
+      server: [r('(^|/)[^/]*Migrazione\\.js$')] },
+    // Il classificatore dei comandi e il registro delle azioni sono divisi in parti: ognuna decide livelli e conferme.
     { chiave: 'conferme', nome: 'conferme prima di un\'azione o di un comando',
-      app: [r('^src/shared/(autonomia|cmdClassify|actionLevels|confirmUi|confermaSulPosto|eseguibili)\\.js$'),
+      app: [...nomi('^src/shared/', ['autonomia', 'cmd[A-Z]\\w*', 'actionLevels\\w*', 'confirmUi', 'confermaSulPosto', 'eseguibili'], '\\.js$'),
         r('^src/main/confermeSopraPagina\\.js$')],
       server: [] },
     { chiave: 'uscite', nome: 'cosa esce dalla macchina',
-      app: [r('^src/shared/(urlExfil|livelliPrivacy|campiSegreti|feedbackSanitizer|feedbackCrypto|feedbackPublicKey)\\.js$'),
-        r('^src/main/services/(segretiCustoditi|segretiLetti|testoInviato|safe-fetch)\\.js$'), r('^src/main/services/segreto/')],
-      server: [r('^functions/src/feedback(Crypto|Decrypt)\\.js$')] },
+      app: [...nomi('^src/shared/', ['urlExfil', 'livelliPrivacy', 'campiSegreti', 'feedbackCrypto', 'feedbackPublicKey'], '\\.js$'),
+        ...nomi('^src/main/services/', ['segretiCustoditi', 'segretiLetti', 'testoInviato', 'safe-fetch'], '\\.js$'), r('^src/main/services/segreto/')],
+      server: nomi('^functions/src/', ['feedbackCrypto', 'feedbackDecrypt'], '\\.js$') },
+    // L'identità dell'installazione porta crediti e chiave personale: se non si rilegge, quelli di prima non tornano.
     { chiave: 'crediti', nome: 'crediti',
-      app: [r('^src/shared/wallet\\.js$'), r('^src/main/services/(creditStore|costTracker)\\.js$')],
+      app: [...nomi('^src/', ['shared/wallet', 'main/services/costTracker', 'main/auth/anon-auth', 'main/auth/wallet-store'], '\\.js$')],
       server: [r('^functions/src/wallet/'), r('^functions/src/routine/crediti\\.js$')] },
     { chiave: 'aggiornamento', nome: 'aggiornamento e installatore',
-      app: [r('^src/main/(updater|aggiornamentoRegole|ancoraRilascio)\\.js$'), r('^scripts/(after-pack[^/]*\\.js|release-[^/]*\\.mjs)$'),
-        r('^electron-builder\\.'), r('^build/'), r('^\\.github/workflows/release[^/]*\\.ya?ml$')],
+      app: [...nomi('^src/main/', ['updater', 'aggiornamentoRegole', 'aggiornamentoDisco', 'ancoraRilascio', 'sostitutaRilascio', 'services/versioniRitirate'], '\\.js$'), r('^src/shared/versioniRitirate\\.js$'), r('^scripts/after-pack[^/]*\\.js$'),
+        r('^scripts/release-[^/]*\\.mjs$'), r('^build/'), r('^\\.github/workflows/release[^/]*\\.ya?ml$')],
       server: [] },
+    // Anche chi decide se una correzione salta la seconda verifica (#4245), questo elenco compreso: o si toglierebbe da sé.
     { chiave: 'fusione', nome: 'chi può fondere o è fidato',
-      app: [r('^src/shared/(mergeApprovals|mittenti|ambiti)\\.js$'), r('^src/main/services/(mergeApprovalSignal|cancelloOwner)\\.js$'),
-        r('^scripts/(fiducia-[^/]*|finish-local|branch-integrity|merge-gate)\\.mjs$'), r('^\\.github/workflows/')],
-      server: [r('^functions/src/(fiducia[^/]*|fermoFiducia|autoApprove|ambitiApprovati)\\.js$'), r('^functions/src/l5/'),
-        r('^functions/src/routine/(mergeGate|ownerMerge|mergeApprovals|fusioneServer|ownerFiducia|fiduciaSessione)\\.js$'),
+      app: [...nomi('^src/shared/', ['mergeApprovals', 'mittenti', 'ambiti', 'consegna'], '\\.js$'),
+        ...nomi('^src/main/services/', ['mergeApprovalSignal', 'cancelloOwner'], '\\.js$'),
+        ...nomi('^scripts/', ['fiducia-[^/]*', 'finish-local', 'lib/branch-integrity', 'lib/owner-merge'], '\\.mjs$'), r('^\\.github/workflows/')],
+      // Anche chi decide la fiducia di un feedback o di una risposta (alla nascita, dalle radici, dalla conferma) e chi
+      // decide se il controllo di sicurezza si salta (#2508).
+      server: [...nomi('^functions/src/', ['fiducia[^/]*', 'fermoFiducia', 'autoApprove', 'ambitiApprovati', 'nascita', 'mittente', 'fidatoDallOwner', 'radici[^/]*'], '\\.js$'),
+        ...nomi('^functions/src/domande/', ['modello', 'fiduciaAperte', 'conferma'], '\\.js$'), r('^functions/src/l5/'),
+        ...nomi('^functions/src/routine/', ['mergeGate', 'ownerMerge', 'mergeApprovals', 'fusioneServer', 'ownerFiducia', 'fiduciaSessione', 'deliver', 'correzioneDiretta', 'consegna(?:Condivisa)?', 'classiVerifica', 'controlloSicurezza', 'regolaDelServer'], '\\.js$'),
         r('^\\.github/workflows/')] },
   ].map((z) => Object.freeze(z)));
 
@@ -90,6 +100,18 @@
 
   const testo = (v) => (typeof v === 'string' ? v.trim() : '');
   const vaga = (t) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).every((p) => PAROLE_VAGHE.has(p));
+  // Una prova porta qualcosa che un altro controlla (#2505.1): un percorso o un file, un comando, un nome fra virgolette,
+  // un elenco di almeno due voci (dopo i due punti, o a righe). Le parole comuni («tutto a posto») non bastano mai.
+  const FILE_O_PERCORSO = /[\w.-]\/[\w.-]|\b[\w-]+\.(?:[cm]?js|ts|json|png|jpe?g|webp|md|html|css|txt|ya?ml)\b/i;
+  const COMANDO = /\b(?:npm|npx|node|git)\s+\S/;
+  const NOME = /«[^»]{3,}»|"[^"]{3,}"|“[^”]{3,}”/;
+  const voci = (t) => t.split(/[,;\n]/).map((v) => v.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter((v) => v && !vaga(v));
+  const elenco = (t) => {
+    const dopo = t.indexOf(':') >= 0 ? t.slice(t.indexOf(':') + 1) : '';
+    const righe = t.split('\n').filter((r) => /^\s*(?:[-*•]|\d+[.)])\s+\S/.test(r));
+    return voci(dopo).length >= 2 || righe.length >= 2;
+  };
+  const controllabile = (t) => FILE_O_PERCORSO.test(t) || COMANDO.test(t) || NOME.test(t) || elenco(t);
 
   /**
    * I motivi per cui una consegna non è buona (vuoto = buona), ognuno con la riga che li ha. `interfaccia`: i percorsi
@@ -113,7 +135,7 @@
         }
         const prova = testo(riga.prova);
         if (!prova) m.push(`${chi}: manca la prova («prova»: il nome di un test, una schermata, un elenco)`);
-        else if (prova.length < MIN_PROVA || vaga(prova)) m.push(`${chi}: «${prova.slice(0, 40)}» non è una prova: scrivi cosa un altro controlla senza rifare il lavoro (il nome di un test, una schermata, un elenco)`);
+        else if (prova.length < MIN_PROVA || vaga(prova) || !controllabile(prova)) m.push(`${chi}: «${prova.slice(0, 40)}» non è una prova: scrivi cosa un altro controlla senza rifare il lavoro (il nome di un test, una schermata, un elenco)`);
       }
       const doppie = righe.filter((x, i) => x && righe.findIndex((y) => y && Number(y.criterio) === Number(x.criterio)) !== i);
       if (doppie.length) m.push(`criterio ${Number(doppie[0].criterio)}: la riga c'è due volte`);
@@ -136,6 +158,12 @@
     } else if (ui.length) {
       m.push(`lavoro sull'interfaccia (tocca ${ui.slice(0, 3).join(', ')}${ui.length > 3 ? '…' : ''}): manca l'elenco degli elementi nuovi («elementi»)`);
     }
+    // Le differenze dalla pagina di disegno (#3488): le legge chi verifica, quindi una senza motivo non copre niente.
+    if (c.scostamenti !== undefined && !Array.isArray(c.scostamenti)) m.push('«scostamenti» è un elenco ([{ «cosa», «perche» }])');
+    else (c.scostamenti || []).forEach((s, i) => {
+      if (!testo(s && s.cosa)) m.push(`scostamento ${i + 1}: manca dove il lavoro si stacca dalla pagina («cosa»)`);
+      if (testo(s && s.perche).length < MIN_PROVA) m.push(`scostamento ${i + 1}: manca il motivo («perche»)`);
+    });
     const cl = c.classe;
     if (!cl || typeof cl !== 'object') m.push(`manca la classe di rischio («classe»: { «valore»: ${CLASSI.map((x) => `«${x}»`).join(', ')}, «motivo» })`);
     else {
@@ -155,8 +183,23 @@
     return c.con !== 'verde' ? 'non verde col lavoro' : '';
   }
 
-  // Cosa parte dopo la consegna, per classe (#2506): una verifica col mandato corto chiusa da controlli stretti, o la
-  // catena di verifiche piene di sempre. Lo sguardo è spento finché il suo esito non arriva da un biglietto che chi lavora
+  // Il contratto fra strumenti e server (#2905): ogni campo che il canale attacca da sé, con la versione da cui lo manda.
+  // Il server ne pretende solo quelli scritti qui, nella copia di main che incorpora al deploy. Un campo nuovo: CONTRATTO + 1.
+  const CONTRATTO = 1;
+  const CAMPI_DEGLI_STRUMENTI = Object.freeze({ sha: 1, consegna: 1, provaTest: 1 });
+
+  /**
+   * Un campo degli strumenti che manca dalla consegna: '' se il server non lo chiede ancora, 'strumenti_vecchi' se chi
+   * consegna dichiara un contratto di prima (nessuno = 0), 'incompleta' se lo strumento sapeva mandarlo. PURA.
+   */
+  function campoMancante(campo, dichiarato) {
+    const da = Object.prototype.hasOwnProperty.call(CAMPI_DEGLI_STRUMENTI, campo) ? CAMPI_DEGLI_STRUMENTI[campo] : 0;
+    if (!da) return '';
+    return (Number.isInteger(dichiarato) && dichiarato > 0 ? dichiarato : 0) < da ? 'strumenti_vecchi' : 'incompleta';
+  }
+
+  // Cosa parte dopo la consegna, per classe (#2506): una verifica sola col mandato corto (unaVerificaSola), o la catena
+  // di verifiche piene di sempre. Lo sguardo è spento finché il suo esito non arriva da un biglietto che chi lavora
   // non ha: un «sì» registrabile da chi lavora è un'autoapprovazione. Lo sforzo per classe sta in routineModelli.js.
   const PARTI = Object.freeze(['verifica', 'catena']);
   const CAMPO_CLASSI = 'classiVerifica';
@@ -209,8 +252,19 @@
   }
 
   /**
-   * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto e dopo una correzione parte il
-   * controllo stretto sui rilievi (chiusura); la catena verifica sempre da capo. `ultima`: il tipo dell'ultima consegna
+   * Il giro ha una verifica sola: la correzione dei rilievi va dritta al controllo di sicurezza (deciso il 27/12/2026,
+   * #4245). Mai per un lavoro irreparabile, qualunque parte abbia, né per uno senza classe; se il lavoro è fidato lo
+   * guarda il server (correzioneDiretta.js). `giro`: regolaDelGiro. PURA.
+   */
+  function unaVerificaSola(giro) {
+    const g = giro && typeof giro === 'object' ? giro : {};
+    return classeDelLavoro(g.classe) !== 'irreparabile' && g.parte === 'verifica';
+  }
+
+  /**
+   * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto, e una correzione che torna in
+   * verifica lo stesso ha il controllo stretto sui rilievi (chiusura): un irreparabile a cui l'owner ha dato una verifica,
+   * un lavoro non fidato, una classe non calcolabile, il giro locale. La catena verifica sempre da capo. `ultima`: il tipo dell'ultima consegna
    * `fixed` ('correzione', 'riallineamento', …). Il riallineamento lo decide prima chi chiama. PURA.
    */
   function ambitoDellaVerifica(parte, ultima) {
@@ -246,7 +300,8 @@
     VERSIONE, CRITERI, ESITI, CLASSI, AZIONI, ZONE, MAX_BYTE,
     PARTI, CAMPO_CLASSI, CAP_CLASSE, CAP_MIN, CAP_MAX, PARTENZA_CLASSI,
     validaConsegna, lavoroDiInterfaccia, minimoDaiPercorsi, classeFinale, casoSegnalato,
-    regoleClassi, classeDelLavoro, regolaDelGiro, ambitoDellaVerifica,
+    CONTRATTO, CAMPI_DEGLI_STRUMENTI, campoMancante,
+    regoleClassi, classeDelLavoro, regolaDelGiro, unaVerificaSola, ambitoDellaVerifica,
     CAMPI_CLASSE, validaSceltaClasse, percorsoClasse,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

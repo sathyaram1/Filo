@@ -578,7 +578,6 @@
     const out = {};
     for (const [k, v] of Object.entries(doc.fields || {})) out[k] = fromFsValue(v);
     out._id = doc.name?.split('/').pop() || '';
-    out._createTime = doc.createTime || null;
     // È il segno con cui la dashboard riconosce cosa è cambiato senza rileggere tutto.
     out._updateTime = doc.updateTime || null;
     return out;
@@ -1057,8 +1056,12 @@
     'updatedAt', 'waitsFor', 'walletPseudonym', 'workingResets', 'workingSince',
     // Li scrive solo il server (#2270): il pacchetto e il rimando dei suoi originali, che le liste non contano.
     'unisce', 'unitoIn',
+    // Lo scrive solo il server (#3794): chi pubblica la scheda dalla lista senza di lui rimetterebbe fuori il nome originale.
+    'titoloPubblico',
     // Li scrive solo il server alla fusione: le Statistiche contano le fusioni del giorno (#3115).
     'fusoIl', 'fusioneSha',
+    // Le scrive solo il server (#1918): lo scudo di un non fidato dice da dove viene (#4388).
+    'radici',
     // Li scrive solo il server (SPEC-FILA § 2.1, § 2.7): Gestione ne legge il posto e il fermo di ogni riga.
     ...campiFila(),
   ];
@@ -1472,6 +1475,19 @@
     const bridge = pageBridge();
     if (bridge) return marcaProiezione(await readViaMain(bridge, { op: 'getMany', ids: wanted, timeoutMs, fields }), fields);
     return batchGetDirect(COLLECTION, wanted, { timeoutMs, idToken, fields });
+  }
+
+  // Le righe leggere della Gestione (SN_RIGHE_RIDOTTE) lasciano il testo e il giudizio interi nel main: qui si
+  // richiedono a lui, senza letture. Fuori da una pagina non c'è a chi chiederli.
+  async function interiDalMain(ids) {
+    const bridge = pageBridge();
+    return bridge ? readViaMain(bridge, { op: 'interi', ids: ids.map(String) }) : [];
+  }
+  /** Per chi cerca: { id: { testo, parole } } (SN_MANAGE_SEARCH.nelTesto). */
+  async function cercaNelMain(ids, query) {
+    const bridge = pageBridge();
+    if (!bridge || !ids.length) return {};
+    return (await replyViaMain(bridge, { op: 'cerca', ids: ids.map(String), query: String(query || '') })).testi || {};
   }
 
   // Le SCHEDE pubbliche indicate, in una richiesta sola. È la domanda «mi
@@ -2383,6 +2399,7 @@
     listChangedSince,
     listChangedDirect,
     getMany,
+    interiDalMain, cercaNelMain,
     versionsOf,
     idDelNumero, unicoDelNumero,
     submissionCount,

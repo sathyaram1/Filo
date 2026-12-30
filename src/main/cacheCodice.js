@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const Module = require('node:module');
 const path = require('node:path');
+const Pagine = require('../preload/codice-compilato.js');
 
 // Accanto alle sottocartelle del motore: il percorso dell'app per cui vale la cache.
 const SEGNO = 'percorso-app.txt';
@@ -54,9 +55,12 @@ function scrivi() {
     const radice = attuale ? path.dirname(attuale) : '';
     if (!cartella || path.resolve(radice) !== path.resolve(cartella)) return;
     for (const nome of fs.readdirSync(radice)) {
-      if (nome !== path.basename(attuale) && nome !== SEGNO) fs.rmSync(path.join(radice, nome), { recursive: true, force: true });
+      if (nome !== path.basename(attuale) && nome !== SEGNO && nome !== Pagine.NOME) fs.rmSync(path.join(radice, nome), { recursive: true, force: true });
     }
   } catch (_) {}
 }
 
-module.exports = { accendi, scrivi, accesa: () => accesa, percorsoCheCambia };
+// Spenta qui, spenta anche nelle pagine interne: stessa cartella, stesse condizioni.
+const perLePagine = () => (accesa && cartella ? [Pagine.ARGOMENTO + cartella] : []);
+
+module.exports = { accendi, scrivi, accesa: () => accesa, perLePagine, percorsoCheCambia };

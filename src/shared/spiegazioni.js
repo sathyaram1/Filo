@@ -42,7 +42,7 @@
     return { x: Math.round(x), y: Math.round(y) };
   }
 
-  // opzioni: chiedi(testo, parola) manda la domanda alla chat da cui viene la parola; puoChiedere(parola) dice se lì
+  // opzioni: chiedi(testo, parola, termine) manda la domanda alla chat da cui viene la parola; puoChiedere(parola) dice se lì
   // c'è una chat; copia(testo); apriLink(url) per i collegamenti dentro il riquadro.
   function attacca(radice, opzioni = {}) {
     if (!radice || typeof radice.addEventListener !== 'function') return () => {};
@@ -119,13 +119,13 @@
       catena.forEach((c, i) => {
         if (!c.parola.isConnected) return;
         c.rect = c.parola.getBoundingClientRect();
+        const P = global.SN_PUNTI_FINESTRA;
         const p = posizione({
           parola: c.rect,
           padre: i ? catena[i - 1].box.getBoundingClientRect() : null,
-          w: c.box.offsetWidth, h: c.box.offsetHeight, vw: win.innerWidth, vh: win.innerHeight,
+          ...P.misura(c.box), vw: win.innerWidth, vh: win.innerHeight,
         });
-        c.box.style.left = p.x + 'px';
-        c.box.style.top = p.y + 'px';
+        P.posa(c.box, p.x, p.y, MARGINE);
       });
     }
 
@@ -186,8 +186,11 @@
       };
     }
 
+    // La strada comune dei Copia delle chat: il main scrive appunti e cronologia, senza il permesso della pagina.
     async function copia(testo) {
       if (typeof opzioni.copia === 'function') return opzioni.copia(testo);
+      const A = global.SN_AZIONI_MESSAGGIO;
+      if (A && typeof A.copiaTesto === 'function') return A.copiaTesto(testo);
       try { await win.navigator.clipboard.writeText(testo); return; } catch (_) {}
       const ta = doc.createElement('textarea');
       ta.value = testo;
@@ -205,14 +208,15 @@
       const da = origine(parola);
       const chiedi = typeof opzioni.chiedi === 'function'
         && (typeof opzioni.puoChiedere !== 'function' || opzioni.puoChiedere(da) !== false);
-      if (chiedi) voci.push(['Spiegami di più', 'piu', () => opzioni.chiedi(`Spiegami di più su «${termine}».`, da)]);
+      if (chiedi) voci.push(['Spiegami di più', 'piu', () => opzioni.chiedi(`Spiegami di più su «${termine}».`, da, termine)]);
       if (spiegazione) voci.push(['Copia la spiegazione', 'copia', () => copia(spiegazione)]);
       if (!voci.length) return;
-      // Nel documento della pagina il menu è quello a icone di Filo (#2555), con la parola contornata.
-      const I = doc === global.document ? global.SN_MENU_ICONS : null;
+      // Nel documento della pagina il menu è quello a icone di Filo (#2555), con la parola contornata; dentro un menu
+      // già aperto (la spiegazione del tasto destro) quello nuovo lo sostituirebbe: lì resta il menu piccolo accanto.
+      const I = doc === global.document && !da.closest('.sn-menu') ? global.SN_MENU_ICONS : null;
       if (I && I.apriVoci && I.apriVoci({ x, y, elemento: parola, sopra: true, voci: voci.map(([label, , fa]) => ({ label, onClick: () => { try { fa(); } catch (_) {} } })) })) return;
-      menuScorso =(doc === global.document && global.SN_MENU?.fotoDelloScorrimento?.(x, y)) || (() => true);
       menu = doc.createElement('div');
+      menuScorso = (doc === global.document && global.SN_MENU?.fotoDelloScorrimento?.(x, y, menu)) || (() => true);
       menu.className = 'filo-spiega-menu';
       menu.setAttribute('role', 'menu');
       for (const [etichetta, chiave, fa] of voci) {
@@ -233,10 +237,7 @@
       }
       try { global.SN_FILO_UI && global.SN_FILO_UI.mark && global.SN_FILO_UI.mark(menu); } catch (_) {}
       strato().appendChild(menu);
-      const w = menu.offsetWidth;
-      const h = menu.offsetHeight;
-      menu.style.left = Math.max(MARGINE, Math.min(x, win.innerWidth - w - MARGINE)) + 'px';
-      menu.style.top = Math.max(MARGINE, Math.min(y, win.innerHeight - h - MARGINE)) + 'px';
+      global.SN_PUNTI_FINESTRA.posa(menu, x, y, MARGINE);
       const primo = menu.querySelector('button');
       try { primo && primo.focus({ preventScroll: true }); } catch (_) {}
     }

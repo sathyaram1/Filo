@@ -63,20 +63,24 @@
     // Fra quei segni le virgolette ad angolo che aprono il valore («password: 「Mela!Verde77」»): chi taglia il valore le
     // stacca prima, o il valore resta vuoto. Corpo di una classe di caratteri.
     const APRE_VALORE = '「『';
-    // In più, le forme dei nomi di campo: «pass word», «pass_code», «parola d'ordine» con un apostrofo qualunque.
-    const PAROLE_SEGRETE = new RegExp([...(etichette ? [etichette] : []), 'pass ?word', 'passwd', 'pwd', 'passcode', 'pass_code',
-      'passwort', 'kennwort', 'contrase[ñn]a', 'mot de passe', '\\bsenha\\b', 'parola d.ordine',
-      '(^|[^a-z])(pin|otp|cvv2?|cvc2?|csc)([^a-z]|$)', ETICHETTE_NON_LATINE, CODICI_ACCESSO,
+    // Come i siti chiamano un campo password: «pass word», «pass_code», «parola d'ordine» con un apostrofo qualunque. Lo
+    // legge anche chi salva e propone le password (campoCredenziali.js): un nome nuovo si aggiunge solo qui.
+    const NOMI_PASSWORD = ['pass ?word', 'passwd', 'pwd', 'passcode', 'pass_code', 'passphrase', 'passwort', 'kennwort',
+      'contrase[ñn]a', 'mot de passe', '\\bsenha\\b', 'parola d.ordine', '(?:^|[^a-z])pass(?:[^a-z]|$)', ETICHETTE_NON_LATINE].join('|');
+    const PAROLE_SEGRETE = new RegExp([...(etichette ? [etichette] : []), NOMI_PASSWORD,
+      '(^|[^a-z])(pin|otp|cvv2?|cvc2?|csc)([^a-z]|$)', CODICI_ACCESSO,
       '(^|[^a-z])cc[-_ ]?(num|number|no|csc|cvv|cvc)', 'codice (di )?(sicurezza|verifica)', 'security code',
       'verification code', 'carta di (credito|debito)', 'numero (della |di )?carta', 'credit ?card', 'debit ?card',
       'card ?number', 'card_number', 'cardnumber', 'n[uú]mero de (la )?tarjeta', 'tarjeta de (cr[eé]dito|d[eé]bito)',
       'num[eé]ro de (la )?carte', 'carte (bancaire|de cr[eé]dit)', 'kartennummer', 'kreditkarte',
-      '(^|[^a-z])pass([^a-z]|$)', '(^|[^a-z])iban([^a-z]|$)', 'expir', 'scadenza (della )?carta'].join('|'), 'i');
+      '(^|[^a-z])iban([^a-z]|$)', 'expir', 'scadenza (della )?carta'].join('|'), 'i');
 
-    // Il testo di un'etichetta senza i campi che contiene: un <select> dentro la <label> porterebbe tutte le voci.
+    // Il testo di un'etichetta senza i campi che contiene: un <select> dentro la <label> porterebbe tutte le voci, un
+    // riquadro in cui si scrive quello che l'utente ci ha scritto.
     function testoSenzaCampi(nodo) {
       let out = '';
       const giu = (n) => {
+        if (n.isContentEditable) return;
         for (const c of n.childNodes || []) {
           if (c.nodeType === 3) out += c.nodeValue;
           else if (c.nodeType === 1 && !/^(SELECT|TEXTAREA|SCRIPT|STYLE|TEMPLATE)$/.test(c.tagName)) giu(c);
@@ -156,15 +160,25 @@
       } catch (_) {}
     }
 
+    // Un campo che ha riempito Filo resta riservato qualunque nome o tipo prenda dopo (#1762). Lo sa chi ci ha scritto
+    // (campiDelModulo.js), e chi legge può stare in un altro mondo isolato: glielo chiede l'evento RIEMPITO.
+    function riempitoDaFilo(el) {
+      try { return el.dispatchEvent(new win.Event('filo:riempito', { cancelable: true, composed: true })) === false; } catch (_) { return false; }
+    }
+
     // Un numero con la forma di una carta anche se sbagliato: l'utente chiede aiuto proprio quando il sito lo rifiuta.
     // Dalle 14 cifre in su e con la prima di un circuito, per lasciare fuori telefoni e codici a barre.
+    // Vale anche con la scadenza subito dopo, ed eventualmente il codice dietro («4111 … 1111 12/27 123»).
     function formaDiCarta(valore) {
-      const t = String(valore || '').trim();
-      if (!/^\d[\d\s-]*$/.test(t)) return false;
-      const cifre = t.replace(/\D/g, '');
-      if (cifre.length < 12 || cifre.length > 19) return false;
-      if (typeof cartaValida === 'function' && cartaValida(t)) return true;
-      return cifre.length >= 14 && /^[2-6]/.test(cifre);
+      const intero = String(valore || '').trim();
+      const numero = intero.replace(/[\s-]*(?:0[1-9]|1[0-2]|\b[1-9])\s?[/. -]?\s?(?:20)?\d{2}(?:\s+\d{3,4})?$/, '');
+      return [intero, numero].some((t) => {
+        if (!/^\d[\d\s-]*$/.test(t)) return false;
+        const cifre = t.replace(/\D/g, '');
+        if (cifre.length < 12 || cifre.length > 19) return false;
+        if (typeof cartaValida === 'function' && cartaValida(t)) return true;
+        return cifre.length >= 14 && /^[2-6]/.test(cifre);
+      });
     }
 
     // Lo dice il tipo, l'autocompletamento, i puntini, il nome che il sito gli dà, o il valore stesso quando ha la
@@ -173,12 +187,21 @@
       if (!el || el.nodeType !== 1 || !CAMPO_CON_VALORE.test(el.tagName)) return false;
       const tipo = String(el.getAttribute('type') || '').toLowerCase();
       if (el.tagName === 'INPUT' && INPUT_BOTTONE.test(tipo)) return false;
-      if (copertoAschermo(el) || eranoCoperti.has(el)) return true;
+      return eranoCoperti.has(el) || nomeSegreto(el, [etichettaVicina(el)]) || formaDiCarta(el.value);
+    }
+
+    function nomeSegreto(el, altri = []) {
+      if (copertoAschermo(el)) return true;
       if (AUTOCOMPLETE_SEGRETO.test(String(el.getAttribute('autocomplete') || ''))) return true;
       const nomi = ['aria-label', 'placeholder', 'name', 'id', 'title'].map((a) => el.getAttribute(a) || '');
-      nomi.push(etichettaCollegata(el), etichettaVicina(el));
-      if (PAROLE_SEGRETE.test(nomi.join(' ').replace(/([a-z])([A-Z])/g, '$1 $2'))) return true;
-      return formaDiCarta(el.value);
+      nomi.push(etichettaCollegata(el), ...altri);
+      return PAROLE_SEGRETE.test(nomi.join(' ').replace(/([a-z])([A-Z])/g, '$1 $2'));
+    }
+
+    // Un editor del sito (contenteditable) che si chiama come un campo segreto, o che ha dentro un numero di carta. Il
+    // testo scritto subito prima non è il suo nome: in una chat è il messaggio sopra.
+    function editorSegreto(el, testo) {
+      return formaDiCarta(testo) || nomeSegreto(el, ['aria-placeholder', 'data-placeholder'].map((a) => el.getAttribute(a) || ''));
     }
 
     // Le caselle corte vicine sono un campo solo diviso in pezzi (carta in quattro, codice in sei): l'etichetta e
@@ -201,7 +224,10 @@
       return [];
     }
 
-    function campoSegreto(el) {
+    const campoSegreto = (el) => (!!el && CAMPO_CON_VALORE.test(el.tagName) && riempitoDaFilo(el)) || segretoDiSuo(el);
+
+    // Per quello che il campo è, chiunque l'abbia scritto: è il giudizio di chi decide se Filo può scriverci.
+    function segretoDiSuo(el) {
       if (segretoDaSe(el)) return true;
       const sorelle = caselleSorelle(el);
       if (sorelle.length < 2) return false;
@@ -250,16 +276,24 @@
       return out;
     }
 
-    return { campoSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
-      CODICI_ACCESSO, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
+    // Una casella di testo compilata, segreta o no: solo allora serve sapere se un tempo era una password.
+    function caselleCompilate(radice = doc) {
+      return tuttiICampi(radice).some((el) => el.tagName === 'INPUT' && el.value && !INPUT_BOTTONE.test(String(el.getAttribute('type') || '')));
+    }
+
+    return { campoSegreto, segretoDiSuo, riempitoDaFilo, editorSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, caselleCompilate, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
+      NOMI_PASSWORD, CODICI_ACCESSO, PAROLE_SEGRETE, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
   }
 
-  // Il testo delle regole delle etichette e dei nomi del CVV del pavimento, da passare a `crea`: una lista sola per
-  // campi e testo.
+  // Ripetuto dentro `crea`, che non vede niente di qui (sentinella in tests/unit/campiSegreti.test.mjs).
+  const RIEMPITO = 'filo:riempito';
+
+  // Il testo delle regole delle etichette e dei nomi del CVV, da passare a `crea`: una lista sola per campi e testo. Mai
+  // dal pavimento intero: ogni pagina la chiede all'apertura, e il pavimento ferma la pagina mentre si carica (#3183).
   function etichette() {
-    if (!global.SN_PAVIMENTO && typeof require === 'function') { try { require('./pavimento.js'); } catch (_) {} }
-    const P = global.SN_PAVIMENTO || {};
-    return [P.ETICHETTE, P.NOMI_CVV, P.CVV_ALTRE_LINGUE].filter(Boolean).join('|');
+    if (!global.SN_ETICHETTE_SEGRETE && typeof require === 'function') { try { require('./etichetteSegrete.js'); } catch (_) {} }
+    const E = global.SN_ETICHETTE_SEGRETE || {};
+    return [E.ETICHETTA_NUDA, E.NOMI_CVV, E.CVV_ALTRE_LINGUE].filter(Boolean).join('|');
   }
 
   // Il testo a schermo che ripete il valore di un campo segreto (#810.16), come l'anteprima della carta che si compone
@@ -354,5 +388,13 @@
     return out;
   }
 
-  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, etichette };
+  // Cosa coprire in un riquadro lasciato in vista (#2116.3): i campi e il testo che ripete il loro valore o quello degli
+  // `altri` (valori di documenti della stessa origine). `qui`: un `crea` di questo documento. Autosufficiente.
+  function misuraConRipetuti(win, qui, ripetutiIn, altri = []) {
+    const valori = [...qui.valoriSegreti(), ...altri];
+    const ripetuti = valori.length ? ripetutiIn(win, valori) : [];
+    return { campi: qui.campiInVista(), ripetuti, compilate: qui.caselleCompilate() };
+  }
+
+  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, misuraConRipetuti, etichette, RIEMPITO };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -206,7 +206,7 @@ const GIRI_JS = [
 const SEGNO_ATTESA_JS = /\|\|\s*2\.5\b/;
 
 export function giriCheLeggonoIlMoto(js) {
-  if (!/motionFactor\(|prefers-reduced-motion|--sn-motion/.test(js)) return [];
+  if (!/motionFactor\(|durataAnimazione\(|animazioniTolte\(|prefers-reduced-motion|--sn-motion/.test(js)) return [];
   const nomi = new Set([...js.matchAll(/requestAnimationFrame\(\s*([A-Za-z_$][\w$]*)\s*\)/g)].map((m) => m[1]));
   return [...nomi].filter((n) => new RegExp(`function\\s+${n}\\s*\\(|(?:const|let)\\s+${n}\\s*=`).test(js));
 }

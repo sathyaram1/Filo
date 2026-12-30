@@ -35,7 +35,7 @@
     }));
   }
 
-  // L'interruttore della chiave propria (#962) segue la chiave SALVATA, da qui o da Crediti: senza non ha effetto.
+  // L'interruttore della chiave propria (#962) segue la chiave SALVATA, da qui o da Uso di Filo: senza non ha effetto.
   function mostraChiavePropria(settings) {
     $('sec-own-key-providers').hidden = !window.SN_CONST.hasOwnOpenrouterKey(settings);
   }
@@ -77,10 +77,10 @@
     $('h-models').textContent = I18n.t('options_models');
     $('h-costs').textContent = I18n.t('options_costs');
     // Le chiavi si vedono anche coi predefiniti, senza le righe che le spiegano: il nome del servizio porta la spiegazione al
-    // passaggio, in corsivo (patterns/il-corsivo-di-filo-e-solo-delle-spiegazioni-al-passaggio.md).
+    // passaggio, in corsivo.
     etichettaChiave('apiKey', 'OpenRouter', 'options_api_key_openrouter_spiega');
     etichettaChiave('apiKeyTavily', 'Tavily', 'options_api_key_tavily_spiega');
-    window.SN_SPIEGAZIONI?.attacca($('sec-provider'));
+    for (const id of ['sec-provider', 'sec-default-models', 'sec-model-registry']) window.SN_SPIEGAZIONI?.attacca($(id));
 
     $('lbl-limit').textContent = I18n.t('options_monthly_limit');
     $('lbl-spent').textContent = I18n.t('options_current_spent');
@@ -559,9 +559,36 @@
     row.appendChild(modelEl);
     row.appendChild(testBtn);
     row.appendChild(status);
+    row.appendChild(notaVuota());
     row._test = defaultModelTests[nick] || null;
     renderRowTest(row);
+    notaRagionaSempre(row);
     return row;
+  }
+
+  // L'ordine degli host di «Più veloce» accanto a ogni modello (#1371).
+  const hostMisurati = window.SN_ORDINE_HOST.collega({
+    righe: () => document.querySelectorAll('.sn-model-row:not(.sn-model-row-head)'),
+    conf: configurazioneRiga,
+    chiedi: () => chrome.runtime.sendMessage({ type: MSG.HOST_VELOCITA }),
+  });
+
+  // I modelli che hanno rifiutato il ragionamento spento (#3445): li dice il main insieme alle stime.
+  let ragionaSempre = [];
+  function notaVuota() {
+    const nota = document.createElement('div');
+    nota.className = 'sn-model-row-nota';
+    nota.hidden = true;
+    return nota;
+  }
+  function notaRagionaSempre(row) {
+    const c = configurazioneRiga(row);
+    window.SN_RAGIONA_SEMPRE?.aggiorna(row.querySelector('.sn-model-row-nota'), c.model, c.reasoning, ragionaSempre);
+  }
+  function rinfrescaNoteRagionaSempre() {
+    for (const id of ['defaultModelsList', 'modelRegistryList']) {
+      for (const row of $(id).querySelectorAll('.sn-model-row:not(.sn-model-row-head)')) notaRagionaSempre(row);
+    }
   }
 
   async function runDefaultModelTest(nickname, row, btn) {
@@ -598,7 +625,7 @@
     }
   }
 
-  // Accanto al limite la spesa che il limite conta (#591.4); il totale coi crediti all'hover. Si rilegge anche dopo un
+  // Accanto al limite la spesa che il limite conta (#591.4); il totale con la parte pagata da Filo all'hover. Si rilegge anche dopo un
   // backup importato, che porta la spesa più alta fra adesso e il backup (#1256.1).
   async function caricaSpesa() {
     try {
@@ -736,10 +763,12 @@
   function configurazioneRiga(row) {
     const campo = row.querySelector('.sn-model-id');
     const e = row._entry || {};
+    const model = campo ? campo.value.trim() : (e.model || '');
     return {
-      model: campo ? campo.value.trim() : (e.model || ''),
+      model,
       reasoning: e.reasoning,
       sort: sortDellaRiga(row, e.sort),
+      quality: window.SN_CONST.dichiarazioniPerModello(e, model).quality,
     };
   }
 
@@ -761,6 +790,7 @@
     statusEl.textContent = vale
       ? formatTestResult(row._test) + giornoMisura(row._test.at)
       : I18n.t('options_model_untested');
+    hostMisurati.riga(row);
   }
 
   function makeModelRow(nick, entry) {
@@ -805,7 +835,7 @@
     idIn.addEventListener('focus', () => ensureProviderModels(provSel.value));
     // Riscritto il modello, la misura di prima non riguarda più questa riga:
     // sparisce mentre si scrive, non al ricaricamento.
-    idIn.addEventListener('input', () => renderRowTest(row));
+    idIn.addEventListener('input', () => { renderRowTest(row); notaRagionaSempre(row); });
     if (window.SN_COMBOBOX) {
       window.SN_COMBOBOX.attach(idWrap, idIn, {
         readOptions: () => readProviderOptions(provSel.value),
@@ -844,7 +874,9 @@
     row.appendChild(test);
     row.appendChild(status);
     row.appendChild(msg);
+    row.appendChild(notaVuota());
     renderRowTest(row);
+    notaRagionaSempre(row);
     return row;
   }
 
@@ -880,22 +912,24 @@
   }
 
   // ── Il costo accanto a ogni modello e nella tendina (#819) ─────────────────
-  // Listino, saldo, tariffa e token medi li dà il main; la stima è quella di SN_STIMA_COSTO, la stessa della chat.
+  // Listino, chi paga e token medi li dà il main; la stima è quella di SN_STIMA_COSTO, la stessa della chat.
   // Registro e soglia si leggono dalla pagina, così una riga appena scritta ha già il suo costo.
   let stimaCtx = null;
   let stimaGiro = 0;
   let chiaveDelleStime = null;
   async function caricaStime(opts) {
     const mio = ++stimaGiro;
+    hostMisurati.rileggi();
     if (!stimaCtx && modelChains) ModelChain.aggiornaCosti(modelChains);
     let ctx = null;
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_MODELLI, forzaListino: Boolean(opts && opts.forza) });
       if (r && r.ok && r.contesto) ctx = r.contesto;
+      if (mio === stimaGiro && r && Array.isArray(r.ragionaSempre)) { ragionaSempre = r.ragionaSempre.map(String); rinfrescaNoteRagionaSempre(); }
     } catch (_) { ctx = null; }
     if (mio !== stimaGiro) return;
     // Il main non ha risposto: niente stima inventata, le righe lo dicono.
-    stimaCtx = ctx || { modo: 'crediti', listino: null, registro: {}, predefiniti: {}, saldo: null };
+    stimaCtx = ctx || { pagaFilo: false, listino: null, registro: {}, predefiniti: {} };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
     ModelChain.aggiornaCosti(sceltaChains);
   }
@@ -986,7 +1020,7 @@
       statusEl.textContent = I18n.t('options_model_no_id');
       return;
     }
-    // Senza una chiave scritta qui la prova usa quella con cui la funzione pagherebbe, i crediti di Filo (#830).
+    // Senza una chiave scritta qui la prova usa quella con cui la funzione pagherebbe, quella di Filo (#830).
     const apiKey = providerKey(providerId);
     statusEl.textContent = `${providerId} · ${modelId} — ${I18n.t('options_test_running')}`;
     btn.disabled = true;
@@ -1003,6 +1037,7 @@
         model: modelId,
         sort: conf.sort || '',
         reasoning: conf.reasoning || '',
+        quality: conf.quality || '',
       });
       if (!res?.ok && res?.code === 'NO_API_KEY') {
         statusEl.textContent = I18n.t('options_test_no_key');
@@ -1064,20 +1099,11 @@
     populateDatalist('openrouter', byProv.openrouter);
   }
 
-  // Il catalogo OpenRouter è PUBBLICO: la chiave non serve (metadati, niente inferenza). Il
-  // catalogo «semplice» elenca i soli modelli di testo: le altre modalità si chiedono a parte.
-  const OR_CATALOG_QUERIES = ['', '?output_modalities=speech', '?output_modalities=transcription', '?output_modalities=embeddings'];
   async function fetchOpenRouterModels(key) {
-    const headers = key ? { Authorization: `Bearer ${key}` } : {};
-    const lists = await Promise.all(OR_CATALOG_QUERIES.map(async (q) => {
-      const res = await fetch('https://openrouter.ai/api/v1/models' + q, { headers });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      return (data.data || []).map((m) => ({ id: m.id, meta: m })).filter((it) => it.id);
-    }));
+    const lista = await window.SN_MODEL_CAPS.catalogoDelRouter(key ? { Authorization: `Bearer ${key}` } : {});
     // Gli avvisi di questa pagina riconoscono i pesi aperti come il main, che legge lo stesso catalogo.
-    try { window.SN_CONST.registraCatalogoPesi(lists.flat().map((it) => it.meta)); } catch (_) {}
-    return lists.flat();
+    try { window.SN_CONST.registraCatalogoPesi(lista.map((it) => it.meta)); } catch (_) {}
+    return lista;
   }
 
   // Gli id che il catalogo non conosce restano in tendina: toglierli farebbe sparire quello
@@ -1166,7 +1192,7 @@
   }
 
   // Quello che la pagina ha mostrato o spedito l'ultima volta: si spedisce solo ciò che l'utente ha cambiato da allora,
-  // così un valore cambiato altrove (la chat, la pagina Crediti) non torna indietro col primo tocco qui (#1275).
+  // così un valore cambiato altrove (la chat, la pagina Uso di Filo) non torna indietro col primo tocco qui (#1275).
   let mostrata = null;
   const cambiatiDa = (ora, prima) => Object.keys(ora).filter((k) => !prima || JSON.stringify(ora[k]) !== JSON.stringify(prima[k]));
   // Quello che l'utente ha cambiato qui e non è ancora partito resta da spedire anche dopo un riallineamento.
@@ -1181,7 +1207,7 @@
     mostrata = ora;
 
     if (Object.keys(partial).length) await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: partial });
-    // La chiave messa o tolta qui decide crediti o dollari accanto ai modelli.
+    // La chiave messa o tolta qui decide chi paga, e quindi quali avvisi stanno accanto ai modelli.
     if (apiKey !== chiaveDelleStime) { chiaveDelleStime = apiKey; caricaStime(); }
 
     populateNicknames(registry);
@@ -1238,7 +1264,7 @@
   caselle.registra('pagina', (avvisi) => save({ avvisi }));
   const CASELLA = /^(text|password|number|search|url|email)$/;
 
-  // La chiave OpenRouter si mette e si toglie anche dalla pagina Crediti
+  // La chiave OpenRouter si mette e si toglie anche dalla pagina Uso di Filo
   // (#629), e questa pagina risalva TUTTO il modulo a ogni modifica: con la
   // fotografia di quando è stata aperta, un cambio qualunque qui riportava la
   // chiave a com'era prima (o la cancellava, se all'apertura non c'era). Al
@@ -1252,8 +1278,8 @@
       if (msg && (msg.type === MSG.IN_PAUSA_CAMBIATO || msg.type === MSG.AUTH_CHANGED)) seguiAppAperte();
     });
     chrome.runtime.onMessage.addListener((msg) => {
-      // Il saldo è cambiato (una chiamata, la quota del giorno): i messaggi che bastano si ricontano.
-      if (msg && msg.type === MSG.CREDITS_CHANGED) { caricaStime(); return; }
+      // Il posto o la chiave sono cambiati: può cambiare chi paga.
+      if (msg && msg.type === MSG.USO_CAMBIATO) { caricaStime(); return; }
       if (!msg || msg.type !== MSG.SETTINGS_UPDATED || !msg.settings) return;
       const pendenti = nonPartiti();
       const toccati = window.SN_VOCI_IMPOSTAZIONI.riallineaPagina('options', msg.settings, {
@@ -1267,7 +1293,7 @@
       if (toccati.includes('useDefaultModels')) applyDefaultModelsVisibility();
       mostraChiavePropria(msg.settings);
       if (toccati.length) renderOpenWeightsImpact();
-      // Una chiave messa o tolta cambia crediti e dollari; la soglia cambia gli avvisi.
+      // Una chiave messa o tolta cambia chi paga; la soglia cambia gli avvisi.
       if (toccati.includes('apiKey') || toccati.includes('useDefaultModels')) caricaStime();
       else if (toccati.includes('costWarnRatio')) ModelChain.aggiornaCosti(modelChains || {});
       if (toccati.includes('monthlyLimit')) spiegaLimite();

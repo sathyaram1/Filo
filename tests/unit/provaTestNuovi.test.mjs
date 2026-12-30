@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { apriCopia, corriFile, esitiDaPlaywright, esitiDaTap, esitoCoiModuli, esitoDelCaso, provaTestNuovi, testNuoviDelRamo, testoDellaProva } from '../../scripts/lib/prova-test-nuovi.mjs';
+import { apriCopia, cartellaDelleDipendenze, corriFile, esitiDaPlaywright, esitiDaTap, esitoCoiModuli, esitoDelCaso, provaTestNuovi, testNuoviDelRamo, testoDellaProva } from '../../scripts/lib/prova-test-nuovi.mjs';
 import { cloneDellUltimaProva, esitoSalvato, provaDelRamo } from '../../scripts/prova-test-nuovi.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -187,6 +187,77 @@ test('uno spec Playwright nuovo si trova anche dove lo spec non risolve il colle
   }
 });
 
+// #2505.15: un worktree locale e la copia del controllo di fine lavoro hanno le dipendenze nella cartella sopra il repo;
+// le due copie della prova devono trovarle come node, risalendo, o ogni caso che le usa esce «non trovato» col lavoro.
+function ramoConDipendenzeSopra() {
+  const padre = cartellaTemporanea('filo-prova-nuovi-sopra-');
+  const root = join(padre, 'repo');
+  mkdirSync(root);
+  const g = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim();
+  const scrivi = (f, t) => { mkdirSync(join(root, f, '..'), { recursive: true }); writeFileSync(join(root, f), t); };
+  g('init', '-q', '-b', 'main');
+  g('config', 'user.email', 'prova@example.invalid');
+  g('config', 'user.name', 'prova');
+  g('config', 'core.hooksPath', join(root, '.git', 'nessun-gancio'));
+  scrivi('src/somma.mjs', 'export const somma = (a, b) => a - b;\n');
+  g('add', '-A'); g('commit', '-qm', 'base');
+  const base = g('rev-parse', 'HEAD');
+  g('checkout', '-qb', 'lavoro');
+  scrivi('src/somma.mjs', 'export const somma = (a, b) => a + b;\n');
+  return { padre, root, base, g, scrivi };
+}
+
+test('dipendenze nella cartella sopra il repo: un unit che usa un pacchetto esce rosso senza il lavoro e verde con', () => {
+  const { padre, root, base, g, scrivi } = ramoConDipendenzeSopra();
+  try {
+    mkdirSync(join(padre, 'node_modules', 'pacchetto-finto'), { recursive: true });
+    writeFileSync(join(padre, 'node_modules', 'pacchetto-finto', 'package.json'), '{ "name": "pacchetto-finto", "main": "index.js" }\n');
+    writeFileSync(join(padre, 'node_modules', 'pacchetto-finto', 'index.js'), 'module.exports = { cinque: 5 };\n');
+    scrivi('tests/unit/somma.test.mjs', [
+      "import { test } from 'node:test';",
+      "import assert from 'node:assert/strict';",
+      "import finto from 'pacchetto-finto';",
+      "import { somma } from '../../src/somma.mjs';",
+      "test('la somma col pacchetto', () => { assert.equal(somma(2, 3), finto.cinque); });",
+      '',
+    ].join('\n'));
+    g('add', '-A'); g('commit', '-qm', 'lavoro');
+    assert.equal(cartellaDelleDipendenze(root, 'node_modules'), join(padre, 'node_modules'));
+    const p = provaTestNuovi({ root, base, head: g('rev-parse', 'HEAD') });
+    assert.deepEqual(p.casi, [{ file: 'tests/unit/somma.test.mjs', caso: 'la somma col pacchetto', senza: 'rosso', con: 'verde' }]);
+  } finally { togliCartella(padre); }
+});
+
+test('dipendenze nella cartella sopra il repo: uno spec Playwright nuovo esce rosso senza il lavoro e verde con', () => {
+  const { padre, root, base, g, scrivi } = ramoConDipendenzeSopra();
+  const { corri, uscita } = conUscita();
+  try {
+    symlinkSync(MODULI, join(padre, 'node_modules'), 'junction');
+    scrivi('tests/somma.spec.mjs', [
+      "import { test, expect } from '@playwright/test';",
+      "import { somma } from '../src/somma.mjs';",
+      "test('la somma nello spec', () => { expect(somma(2, 3)).toBe(5); });",
+      '',
+    ].join('\n'));
+    g('add', '-A'); g('commit', '-qm', 'lavoro');
+    const p = provaTestNuovi({ root, base, head: g('rev-parse', 'HEAD'), corri });
+    assert.deepEqual(p.casi, [{ file: 'tests/somma.spec.mjs', caso: 'la somma nello spec', senza: 'rosso', con: 'verde' }], uscita());
+  } finally { togliCartella(padre); }
+});
+
+test('le dipendenze del server si cercano risalendo da functions, e vince la più vicina', () => {
+  const padre = cartellaTemporanea('filo-prova-nuovi-cerca-');
+  try {
+    mkdirSync(join(padre, 'repo', 'functions'), { recursive: true });
+    mkdirSync(join(padre, 'node_modules'));
+    assert.equal(cartellaDelleDipendenze(join(padre, 'repo'), 'functions/node_modules'), join(padre, 'node_modules'));
+    mkdirSync(join(padre, 'repo', 'node_modules'));
+    assert.equal(cartellaDelleDipendenze(join(padre, 'repo'), 'functions/node_modules'), join(padre, 'repo', 'node_modules'));
+    mkdirSync(join(padre, 'repo', 'functions', 'node_modules'));
+    assert.equal(cartellaDelleDipendenze(join(padre, 'repo'), 'functions/node_modules'), join(padre, 'repo', 'functions', 'node_modules'));
+  } finally { togliCartella(padre); }
+});
+
 test('la copia nasce nella forma lunga del percorso: con la temporanea corta di Windows Playwright non trova i casi', () => {
   const { root, base } = ramoDiProva();
   const copia = apriCopia(root, base);
@@ -251,6 +322,61 @@ test('in un lavoro server la prova rifatta dopo un commit di codice tiene la par
     const dopo = provaDelRamo(app.root, { server: cloneDellUltimaProva(app.root), log: () => {} });
     assert.deepEqual(dopo.server.casi.map((c) => [c.caso, c.senza, c.con]), [['due più tre nel server', 'rosso', 'verde']]);
   } finally { togliCartella(app.root); togliCartella(srv.root); }
+});
+
+// #2505.1: un .md che un file provato legge (la sentinella dei criteri) cambia l'esito; la prova di prima non vale più.
+test('l\'esito salvato non si riprende dopo un .md che un test della prova nomina; dopo un altro .md sì', () => {
+  const { root } = ramoDiProva();
+  const g = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim();
+  const vecchio = process.env.FILO_SERVER_CLONE;
+  process.env.FILO_SERVER_CLONE = join(root, 'nessun-server');
+  try {
+    g('update-ref', 'refs/remotes/origin/main', 'main');
+    writeFileSync(join(root, 'REGOLE.md'), 'uno\n');
+    writeFileSync(join(root, 'ALTRO.md'), 'altro\n');
+    writeFileSync(join(root, 'tests', 'unit', 'regole.test.mjs'), "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\ntest('le regole dicono uno', () => { assert.match(readFileSync(new URL('../../REGOLE.md', import.meta.url), 'utf8'), /uno/); });\n");
+    g('add', '-A'); g('commit', '-qm', 'regole');
+    provaDelRamo(root, { log: () => {} });
+    writeFileSync(join(root, 'ALTRO.md'), 'altro cambiato\n');
+    g('add', '-A'); g('commit', '-qm', 'altro');
+    assert.ok(esitoSalvato(root), 'un .md che nessuna prova nomina: si riprende');
+    writeFileSync(join(root, 'REGOLE.md'), 'due\n');
+    g('add', '-A'); g('commit', '-qm', 'regole cambiate');
+    assert.equal(esitoSalvato(root), null, 'il .md che la prova legge: si rifà');
+  } finally {
+    if (vecchio === undefined) delete process.env.FILO_SERVER_CLONE; else process.env.FILO_SERVER_CLONE = vecchio;
+    togliCartella(root);
+  }
+});
+
+// #3157: le prove del server che leggono il checkout di Filo si saltano senza FILO_PUBLIC_REPO; la prova glielo passa.
+test('in un lavoro server le prove del server ricevono il checkout dell\'app in FILO_PUBLIC_REPO', () => {
+  const app = ramoDiProva();
+  const srv = ramoDiProva();
+  const ga = (...a) => execFileSync('git', a, { cwd: app.root, encoding: 'utf8' }).trim();
+  const gs = (...a) => execFileSync('git', a, { cwd: srv.root, encoding: 'utf8' }).trim();
+  const vecchio = process.env.FILO_PUBLIC_REPO;
+  delete process.env.FILO_PUBLIC_REPO;
+  try {
+    ga('update-ref', 'refs/remotes/origin/main', 'main');
+    gs('checkout', '-q', 'main');
+    mkdirSync(join(srv.root, 'functions', 'src'), { recursive: true });
+    mkdirSync(join(srv.root, 'functions', 'test'), { recursive: true });
+    writeFileSync(join(srv.root, 'functions', 'package.json'), '{ "name": "f", "private": true }\n');
+    writeFileSync(join(srv.root, 'functions', 'src', 'filo.js'), "module.exports = () => false;\n");
+    gs('add', '-A'); gs('commit', '-qm', 'base del server');
+    gs('update-ref', 'refs/remotes/origin/main', 'main');
+    gs('checkout', '-q', 'lavoro');
+    gs('merge', '-q', 'main', '-m', 'main');
+    writeFileSync(join(srv.root, 'functions', 'src', 'filo.js'), "const { existsSync } = require('node:fs');\nconst { join } = require('node:path');\nmodule.exports = (repo) => existsSync(join(repo, 'src', 'somma.mjs'));\n");
+    writeFileSync(join(srv.root, 'functions', 'test', 'filo.test.js'), "const { test } = require('node:test');\nconst assert = require('node:assert/strict');\ntest('vede il sorgente di Filo', { skip: !process.env.FILO_PUBLIC_REPO && 'senza FILO_PUBLIC_REPO' }, () => { assert.equal(require('../src/filo')(process.env.FILO_PUBLIC_REPO), true); });\n");
+    gs('add', '-A'); gs('commit', '-qm', 'il server legge Filo');
+    const e = provaDelRamo(app.root, { server: srv.root, log: () => {} });
+    assert.deepEqual(e.server.casi.map((c) => [c.caso, c.senza, c.con]), [['vede il sorgente di Filo', 'rosso', 'verde']]);
+  } finally {
+    if (vecchio === undefined) delete process.env.FILO_PUBLIC_REPO; else process.env.FILO_PUBLIC_REPO = vecchio;
+    togliCartella(app.root); togliCartella(srv.root);
+  }
 });
 
 test('i rapporti: TAP di node --test e JSON di Playwright, saltati esclusi', () => {

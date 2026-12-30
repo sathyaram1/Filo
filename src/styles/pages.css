@@ -41,6 +41,7 @@ html, body {
 .sn-page input[type="password"],
 .sn-page input[type="number"],
 .sn-page input[type="search"],
+.sn-page input[type="time"],
 .sn-page select,
 .sn-page textarea {
   width: 100%;
@@ -53,6 +54,8 @@ html, body {
   font-family: inherit;
   font-size: 13px;
 }
+/* L'orologio del campo ora lo disegna il browser: senza, nel tema scuro resta nero. */
+:root[data-sn-theme="dark"] .sn-page input[type="time"] { color-scheme: dark; }
 
 .sn-page textarea {
   resize: vertical;
@@ -176,6 +179,10 @@ html, body {
   column-gap: 8px;
   padding: 3px 0;
 }
+/* Le righe del movimento delle icone: stesse righe dei token, coi nomi a parole nel carattere della pagina. */
+.sn-page .sn-token-voci .sn-token-row { grid-template-columns: minmax(0, 420px) 150px 28px; padding: 5px 0; }
+.sn-page .sn-token-voci label.sn-token-name { white-space: normal; }
+.sn-page .sn-token-voci .sn-token-error { grid-column: 1 / -1; }
 .sn-page .sn-token-swatch {
   width: 13px;
   height: 13px;
@@ -192,7 +199,7 @@ html, body {
   text-overflow: ellipsis;
   cursor: default;
 }
-.sn-page input.sn-token-input {
+.sn-page :is(input, select).sn-token-input {
   font-family: inherit;
   font-size: inherit;
   padding: 3px 6px;
@@ -205,7 +212,7 @@ html, body {
   color: var(--sn-accent);
   font-weight: 600;
 }
-.sn-page .sn-token-row.sn-token-modified input.sn-token-input {
+.sn-page .sn-token-row.sn-token-modified :is(input, select).sn-token-input {
   border-color: var(--sn-accent);
 }
 .sn-page .sn-token-row.sn-token-invalid input.sn-token-input {
@@ -486,6 +493,15 @@ section:has(#rifiutateList) .sn-spell-add-row {
   color: var(--sn-error);
 }
 .sn-model-row-warn[hidden] { display: none; }
+/* Un modello che non lascia spegnere il ragionamento (#3445) e l'ordine degli host (#1371): informazioni, non errori. */
+.sn-model-row-nota,
+.sn-model-row-host {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--sn-muted);
+}
+.sn-model-row-nota[hidden],
+.sn-model-row-host[hidden] { display: none; }
 /* Quando una riga è stata scartata l'indicatore prende il colore d'allerta: un "Salvato" verde
    affermerebbe un salvataggio totale che non c'è stato. */
 .sn-page .sn-saved-indicator.sn-hint-warn { color: var(--sn-error); }
@@ -824,12 +840,24 @@ em, i, cite, dfn, var, address { font-style: normal; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Da dove viene la voce: più piano del testo, e su una riga stretta è lei ad accorciarsi. */
+.sn-page .sn-clip-da {
+  flex: 0 1 auto;
+  max-width: 40%;
+  font-size: 12px;
+  color: var(--sn-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* Voce tolta col puntatore sulla lista: resta barrata al suo posto finché esce,
    o le righe sotto salirebbero e il clic dopo colpirebbe la voce sbagliata. */
 .sn-page .sn-clip-gone { opacity: 0.5; }
 .sn-page .sn-clip-gone .sn-clip-text { text-decoration: line-through; }
 .sn-page .sn-clip-gone .sn-clip-copy { cursor: default; }
 .sn-page .sn-clip-gone .sn-clip-copy:hover { background: transparent; }
+/* Una voce nascosta si riconosce fra le altre senza leggere i tasti; il corsivo no, in Filo promette una spiegazione. */
+.sn-page .sn-clip-hidden-item .sn-clip-text { color: var(--sn-muted); }
 .sn-page .sn-clip-pending { margin-top: 8px; font-size: 13px; }
 /* Il tasto per voce prende il tema come ogni altro controllo di Filo: lasciato
    al bottone di serie del browser restava bianco su una pagina scura. */
@@ -850,8 +878,6 @@ em, i, cite, dfn, var, address { font-style: normal; }
 }
 .sn-page .sn-clip-remove:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* Ricerca fra le voci copiate: la cronologia arriva a cinquanta voci e nel
-   riquadro se ne vedono sette per volta. */
 .sn-page .sn-clip-search { margin: 8px 0; }
 .sn-page .sn-clip-search input {
   width: 100%;

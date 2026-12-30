@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const radice = fileURLToPath(new URL('../../', import.meta.url));
-const SEGNO_DI_OGGI = /modelli stretti/;
+const SEGNO_DI_OGGI = /modelli che creano immagini/;
 
 test('ogni copia della politica sui modelli in radice è la versione di oggi, non una superata', () => {
   assert.match(readFileSync(join(radice, 'transparency', 'models.md'), 'utf8'), SEGNO_DI_OGGI);

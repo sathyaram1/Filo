@@ -13,11 +13,32 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { promisify } from 'node:util';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { SEGNALAZIONI_MAX, applicaNovita, chiediNovita, impronta, leggiNote, main } from '../../scripts/release-novita.mjs';
+import { CHIAVE_ALLARME, PUNTI_MAX, SEGNALAZIONI_MAX, segnalazioneValida, applicaNovita, chiediNovita, impronta, leggiNote, main } from '../../scripts/release-novita.mjs';
 
 const note = (testo) => (leggiNote(testo) || {}).note;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+// #3367: la pubblicazione porta una copia della forma (gira da sola sull'albero di un tag): risponde come la regola
+// del registro e del server, SN_NOVITA_FUSIONE.segnalazioneValida, su ogni forma e al tetto.
+test('la forma del numero della pubblicazione è quella della regola sola, caso per caso', () => {
+  createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'novitaFusione.js'));
+  const NF = globalThis.SN_NOVITA_FUSIONE;
+  assert.equal(SEGNALAZIONI_MAX, NF.SEGNALAZIONI_MAX);
+  const serie = (n, da = 1) => Array.from({ length: n }, (_, i) => i + da);
+  const casi = [
+    1, 1956, 0, -3, 1.5, NaN, Infinity, '12', '#12', null, undefined, true, {}, [],
+    [1], [1956, 1960], [1956, 1956], [0], [-1], [1.5], ['12'], [1, '2'], [null], [[1]],
+    serie(NF.SEGNALAZIONI_MAX), serie(NF.SEGNALAZIONI_MAX + 1), serie(NF.SEGNALAZIONI_MAX - 1, 100),
+  ];
+  createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'patchNotes.js'));
+  const PN = globalThis.SN_PATCH_NOTES;
+  for (const c of casi) {
+    assert.equal(segnalazioneValida(c), NF.segnalazioneValida(c), `pubblicazione: ${JSON.stringify(c)}`);
+    assert.equal(PN.segnalazioneValida(c), NF.segnalazioneValida(c), `registro: ${JSON.stringify(c)}`);
+  }
+  assert.equal(PN.SEGNALAZIONI_MAX, NF.SEGNALAZIONI_MAX);
+});
 const FILE = join(ROOT, 'src', 'shared', 'patchNotes.js');
 // In cima un blocco della prova, con tre righe: quello di main appena aperto ne ha una o nessuna, e senza righe
 // già lette non c'è riscrittura parziale da provare (verifica #1959 giro 6).
@@ -78,6 +99,24 @@ describe('applicaNovita sul registro vero', () => {
     }
   });
 
+  test('i punti scelti si aggiungono al blocco e le righe dei worker restano com’erano; più di cinque non entrano', () => {
+    createRequire(import.meta.url)(FILE);
+    assert.equal(PUNTI_MAX, globalThis.SN_PATCH_NOTES.PUNTI_MAX, 'il tetto della pubblicazione è quello del registro');
+    const conApri = SORGENTE.replace("segnalazione: 1956 }],\n      fixes: ['Una correzione", "segnalazione: 1956, apri: 'filo://board/board.html' }],\n      fixes: ['Una correzione");
+    assert.notEqual(conApri, SORGENTE);
+    const punti = [{ testo: 'La più grossa.', segnalazione: 1956 }, 'Un’altra.'];
+    const r = applicaNovita(conApri, [{ versione: TOP.version, features: [], fixes: [], punti, originali: righeDi(TOP).map(impronta) }]);
+    assert.equal(r.ok, true, r.reason);
+    const dopo = note(r.testo);
+    assert.deepEqual(dopo[0], { ...note(conApri)[0], punti });
+    assert.equal(dopo[0].features[1].apri, 'filo://board/board.html');
+    assert.deepEqual(dopo.slice(1), NOTE.slice(1));
+    assert.deepEqual(note(applicaNovita(SORGENTE, [{ versione: TOP.version, punti: [] }]).testo)[0].punti, [], 'giornata senza niente da usare');
+    const sei = applicaNovita(SORGENTE, [{ versione: TOP.version, punti: ['1', '2', '3', '4', '5', '6'] }]);
+    assert.deepEqual(sei.applicate, []);
+    assert.equal(sei.testo, SORGENTE);
+  });
+
   test('le versioni vecchie tornano riscritte a ogni costruzione; senza impronte la riscrittura copre il blocco', () => {
     const r = applicaNovita(SORGENTE, [{ versione: VECCHIO.version, features: ['Vecchia, riscritta.'], fixes: [] }]);
     assert.equal(r.ok, true, r.reason);
@@ -134,7 +173,7 @@ describe('chiediNovita', () => {
 
   test('esiti con un nome, mai un’eccezione', async () => {
     const tutte = [{ versione: TOP.version, features: ['a'], fixes: [] }];
-    assert.deepEqual(await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: true, novita: tutte[0], tutte }) }), { outcome: 'done', novita: tutte[0], tutte, troncato: 0 });
+    assert.deepEqual(await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: true, novita: tutte[0], tutte }) }), { outcome: 'done', novita: tutte[0], tutte, troncato: 0, redattoreAcceso: false });
     assert.deepEqual((await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: true, novita: tutte[0] }) })).tutte, tutte, 'un server di prima manda solo la sua');
     assert.equal((await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: false, reason: 'bad_passphrase' }) })).outcome, 'denied');
     assert.equal((await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(404, {}) })).outcome, 'not_deployed');
@@ -174,7 +213,7 @@ describe('come la lancia la pubblicazione', () => {
     const dir = progetto();
     const strumenti = cartellaTemporanea('strumenti-');
     try {
-      copyFileSync(join(ROOT, 'scripts', 'release-novita.mjs'), join(strumenti, 'release-novita.mjs'));
+      for (const f of ['release-novita.mjs', 'build-alarm.mjs']) copyFileSync(join(ROOT, 'scripts', f), join(strumenti, f));
       const { stdout } = await promisify(execFile)(process.execPath, [join(strumenti, 'release-novita.mjs'), `v${TOP.version}`], {
         cwd: dir, env: { ...process.env, FILO_ROUTINE_API: s.url, FILO_BUILD_PASSPHRASE: 'parola' },
       });
@@ -191,19 +230,47 @@ describe('come la lancia la pubblicazione', () => {
     const righe = [];
     const log = console.log;
     console.log = (t) => righe.push(String(t));
+    const allarmi = [];
+    const allarme = async (...a) => { allarmi.push(a); };
     try {
-      assert.equal(await main([TOP.version], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p' }, url: s.url }), 0);
-      assert.equal(await main([TOP.version], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p' }, url: 'http://127.0.0.1:9/releaseNovita' }), 0);
-      assert.equal(await main([TOP.version], { cwd: dir, env: {}, url: s.url }), 0);
-      assert.equal(await main(['vecchia'], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p' }, url: s.url }), 0);
+      assert.equal(await main([TOP.version], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: ' p\n' }, url: s.url, allarme }), 0);
+      assert.equal(await main([TOP.version], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p' }, url: 'http://127.0.0.1:9/releaseNovita', allarme }), 0);
+      assert.equal(await main([TOP.version], { cwd: dir, env: {}, url: s.url, allarme }), 0);
+      assert.equal(await main(['vecchia'], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p' }, url: s.url, allarme }), 0);
     } finally { console.log = log; await s.chiudi(); }
     try {
+      assert.deepEqual(s.corpi, [{ passphrase: 'p', versione: TOP.version }], 'gli spazi ai bordi della parola non la rendono sbagliata (#3487)');
+      assert.equal(allarmi.length, 4, 'ogni guasto apre un allarme');
+      for (const [, testo, chiavi] of allarmi) { assert.deepEqual(chiavi, [CHIAVE_ALLARME]); assert.match(testo, /punti scelti dal redattore/); }
       assert.equal(readFileSync(join(dir, 'src', 'shared', 'patchNotes.js'), 'utf8'), SORGENTE);
       assert.equal(righe.length, 4);
       for (const r of righe) assert.match(r, /^::warning::novità: .*Escono le righe dei worker\.$/);
       assert.match(righe[0], /parola d’ordine/);
       assert.match(righe[2], /manca FILO_BUILD_PASSPHRASE/);
     } finally { togliCartella(dir); }
+  });
+
+  test('di notte, col redattore acceso, i punti che mancano aprono un allarme; di giorno, da spento o coi punti no', async () => {
+    let risposta = {};
+    const s = await server(() => [200, { ok: true, novita: null, tutte: [], ...risposta }]);
+    const dir = progetto();
+    const log = console.log;
+    console.log = () => {};
+    const prova = async (r, evento) => {
+      risposta = r;
+      const allarmi = [];
+      assert.equal(await main([TOP.version], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p', GITHUB_EVENT_NAME: evento }, url: s.url, allarme: async (...a) => { allarmi.push(a); } }), 0);
+      return allarmi.length;
+    };
+    try {
+      assert.equal(await prova({ redattoreAcceso: true }, 'schedule'), 1);
+      assert.equal(await prova({ redattoreAcceso: true }, 'workflow_dispatch'), 0, 'un rilascio urgente non aspetta il redattore');
+      assert.equal(await prova({ redattoreAcceso: false }, 'schedule'), 0);
+      const punti = { versione: TOP.version, features: [], fixes: [], punti: [], originali: [] };
+      assert.equal(await prova({ redattoreAcceso: true, novita: punti, tutte: [punti] }, 'schedule'), 0, 'zero punti è una scelta');
+      const troppi = { ...punti, punti: ['1', '2', '3', '4', '5', '6'] };
+      assert.equal(await prova({ redattoreAcceso: true, novita: troppi, tutte: [troppi] }, 'schedule'), 1, 'una consegna inusabile è un guasto');
+    } finally { console.log = log; await s.chiudi(); togliCartella(dir); }
   });
 
   test('la riscrittura della versione che esce non si mette e il server lo sa, così non torna in una costruzione dopo', async () => {
@@ -248,6 +315,7 @@ describe('release.yml', () => {
       assert.match(corpo, /FILO_BUILD_PASSPHRASE: \$\{\{ secrets\.FILO_BUILD_PASSPHRASE \}\}/);
       assert.ok(corpo.includes(`VERSIONE: \${{ ${numero} }}`), 'il numero entra come variabile');
       assert.doesNotMatch(corpo.slice(corpo.indexOf('run:')).replaceAll('${{ runner.temp }}', ''), /\$\{\{/, 'nello script non si incolla niente: un numero scritto a mano diventerebbe un comando, accanto alla parola');
+      if (nome !== 'release') assert.match(l, /cp [^\n]*scripts\/release-novita\.mjs[^\n]*scripts\/build-alarm\.mjs[^\n]*strumenti\/"/, 'senza build-alarm.mjs accanto lo strumento non parte');
       if (nome !== 'release') assert.match(l, /cp [^\n]*scripts\/release-novita\.mjs[^\n]*"\$\{\{ runner\.temp \}\}\/strumenti\/"/);
     });
   }

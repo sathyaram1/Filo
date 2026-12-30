@@ -4,6 +4,7 @@
 'use strict';
 
 const Foto = require('./fotoDellaPagina');
+const { paginaDiFilo } = require('./fotoPerAssistente');
 const { interseca } = require('./campiNeiRiquadri');
 const Fonti = require('./fontiSchermo');
 
@@ -555,7 +556,9 @@ function crea({ sistema = null } = {}) {
       const scatta = () => Foto.fotoPerModello(w.wc);
       const r = w.dietro && typeof s.fotografa === 'function' ? await s.fotografa(w, scatta) : await scatta();
       if (!r.ok && r.code !== 'vuota') return { errore: `la foto non è partita: ${Foto.perche(r.code)}` };
-      return immagineDa(r.ok ? r.img : null);
+      // `diFilo`: la foto è di una pagina di Filo prima e dopo lo scatto, non di un sito aperto intanto nella stessa scheda.
+      const dopo = s.finestreFilo().find((x) => x.id === f.id);
+      return { ...immagineDa(r.ok ? r.img : null), diFilo: paginaDiFilo(w.url) && !!dopo && paginaDiFilo(dopo.url) };
     }
     if (f.tipo === SELETTORE || f.tipo === 'schermo') return catturaConFilo(f);
     const trovata = (await fontiVere('window', latoCattura())).find((x) => x.id === f.id);
@@ -656,7 +659,7 @@ function crea({ sistema = null } = {}) {
     const cosa = String(action.domanda || '').trim();
     let testo = '';
     try {
-      testo = String(await leggi({ dataUrl: img.dataUrl, finestra: nome, domanda: String(domanda || '').trim(), cosa }) || '').trim();
+      testo = String(await leggi({ dataUrl: img.dataUrl, finestra: nome, domanda: String(domanda || '').trim(), cosa, diFilo: img.diFilo === true }) || '').trim();
     } catch (e) {
       const frase = (fraseErrore && fraseErrore(e)) || 'il modello che legge le immagini non ha risposto';
       return { executed: false, kept: false, output: { finestra: nome, tipo: f.tipo, filo: !!f.filo, errore: frase } };

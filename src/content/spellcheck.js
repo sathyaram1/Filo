@@ -242,15 +242,45 @@
 
   // La lingua di ogni frase di un testo, calcolata qui sola per il dizionario, il menu, il modello e ciò che Filo impara
   // (#2756): le righe che le parole grammaticali non decidono le decide il dizionario, poi la lingua della pagina.
+  function linguaDellaPagina() {
+    try { return document.documentElement.lang || ''; } catch (_) { return ''; }
+  }
   let ultimeLingue = { testo: null, tratti: [] };
   function lingueDelCampo(testo) {
     const s = String(testo ?? '');
     if (ultimeLingue.testo === s) return ultimeLingue.tratti;
-    let pagina = '';
-    try { pagina = document.documentElement.lang || ''; } catch (_) {}
-    const tratti = R().lingueDelTesto(s, { sbagliate: sbagliateNelDizionario, pagina });
+    const tratti = R().lingueDelTesto(s, { sbagliate: sbagliateNelDizionario, pagina: linguaDellaPagina() });
     ultimeLingue = { testo: s, tratti };
     return tratti;
+  }
+
+  // Dove cominciano le parole attaccate dal punto che non sono un indirizzo: «sono stnaco.no grazie» (#1690.1). La lingua si
+  // chiede al testo senza di loro: «it» in «guarda pincopallo.it» farebbe inglese la frase. `null` finché il main non sa.
+  const pareriAttaccati = new Map();
+  function puntiAttaccati(testo) {
+    const D = global.SN_DIZIONARIO;
+    const punti = R().puntiStretti(testo);
+    if (!punti.length || !D || typeof D.nonIndirizzi !== 'function') return null;
+    let resto = '';
+    let da = 0;
+    for (const p of punti) { resto += testo.slice(da, p.start) + ' '.repeat(p.end - p.start); da = p.end; }
+    const tratti = R().lingueDelTesto(resto + testo.slice(da), { sbagliate: sbagliateNelDizionario, pagina: linguaDellaPagina() });
+    const nuovi = new Map();
+    for (const p of punti) {
+      const lingua = R().linguaIn(tratti, p.start) || 'it';
+      p.chiave = chiaveParere(p.nome, lingua);
+      if (pareriAttaccati.has(p.chiave)) continue;
+      if (!nuovi.has(lingua)) nuovi.set(lingua, new Set());
+      nuovi.get(lingua).add(p.nome);
+    }
+    for (const [lingua, nomi] of nuovi) {
+      const lista = [...nomi];
+      const v = D.nonIndirizzi(lista, lingua);
+      if (!Array.isArray(v)) continue;
+      if (pareriAttaccati.size >= DIZIONARIO_MAX) pareriAttaccati.clear();
+      lista.forEach((n, i) => pareriAttaccati.set(chiaveParere(n, lingua), v[i] === true));
+    }
+    return new Set(punti.filter((p) => pareriAttaccati.get(p.chiave)).map((p) => p.start));
   }
 
   // Una parola che il dizionario dice giusta, solo a dizionario carico: prima ogni parola risulta giusta.
@@ -267,9 +297,20 @@
   // La lingua del campo nel punto `pos` (coordinate del testo del campo), per il menu e per ciò che Filo impara.
   function linguaNelCampo(el, pos) {
     try {
-      const testo = getEditableText(el);
-      return R().linguaIn(lingueDelCampo(testo), Number(pos) || 0) || '';
+      return R().linguaIn(lingueInCampo(el), Number(pos) || 0) || '';
     } catch (_) { return ''; }
+  }
+  // Le lingue sulle posizioni del testo del campo, decise sul testo coi suoi a capo: senza, i paragrafi di un campo
+  // modificabile diventano una riga sola, e una frase sola dove il punto tocca la parola dopo.
+  function lingueInCampo(el) {
+    if (campoDiTesto(el)) return lingueDelCampo(getEditableText(el));
+    const d = testoDaControllare(el);
+    const tratti = lingueDelCampo(d.testo);
+    if (d.tratti !== tratti) {
+      d.tratti = tratti;
+      d.trattiNelCampo = tratti.map((x) => ({ ...x, start: d.aCampo(x.start), end: d.aCampo(x.end) }));
+    }
+    return d.trattiNelCampo;
   }
 
   // Autocorrect
@@ -661,7 +702,7 @@
     const parola = w.parola;
     if (parola.replace(/['’-]/g, '').length < 2 || isInDictionary(parola) || nomeNoto(parola)) return;
     if (state.contate.some((x) => x.start === w.start && x.end === w.end)) return;
-    if (!parolaImparabile(parola, R().linguaIn(lingueDelCampo(testo), w.start))) return;
+    if (!parolaImparabile(parola, R().linguaIn(lingueInCampo(state.el), w.start))) return;
     state.contate = [...state.contate, { id: ++progressivo, start: w.start, end: w.end, segment: parola }].slice(-AUTOMATICHE_MAX);
     const inizioFrase = A().inizioDiFrase(testo, w.start);
     impara({ passo: 'riscritta', parola, inizioFrase }, (r) => {
@@ -706,6 +747,7 @@
       d.style.width = `${right - left}px`;
       d.style.height = `${bottom - top}px`;
       radice.appendChild(d);
+      global.SN_PUNTI_FINESTRA.annulla(d);
       const via = () => d.remove();
       d.addEventListener('animationend', via, { once: true });
       setTimeout(via, 11000);
@@ -792,14 +834,13 @@
   }
 
   // Dove il sito chiede di non correggere: spellcheck="false" (anche da un antenato), il segno per Grammarly e simili,
-  // e gli editor di codice. Niente elenchi di siti.
+  // e gli editor di codice (elenco in editorDelSito.js). Niente elenchi di siti.
   const NON_CORREGGERE = '[data-gramm="false"], [data-gramm_editor="false"], [data-enable-grammarly="false"]';
-  const EDITOR_DI_CODICE = '.CodeMirror, .cm-editor, .monaco-editor, .ace_editor, .ace_text-input, pre, code';
   function campoEscluso(el) {
     try {
-      if (el.spellcheck === false) return true;
+      if (el.spellcheck === false || global.SN_EDITOR_SITO.diCodice(el)) return true;
       for (let e = el; e && e.nodeType === 1;) {
-        if (e.closest(NON_CORREGGERE) || e.closest(EDITOR_DI_CODICE)) return true;
+        if (e.closest(NON_CORREGGERE)) return true;
         const r = e.getRootNode();
         e = r && r.host ? r.host : null;
       }
@@ -1128,7 +1169,9 @@
     state.overlay = o;
   }
 
+  // In px dello specchio: `sporgenza` la dà in punti della finestra, come i rettangoli misurati.
   const SPORGENZA_SEGNI = 8;
+  const sporgenza = (state) => SPORGENZA_SEGNI * global.SN_PUNTI_FINESTRA.zoom(state.overlay);
 
   function syncOverlay(state) {
     const o = state.overlay;
@@ -1139,11 +1182,11 @@
     const r = el.getBoundingClientRect();
     state.riquadro = { left: r.left, top: r.top, width: r.width, height: r.height };
 
+    const z = global.SN_PUNTI_FINESTRA.zoom(o);
     o.style.position = 'fixed';
-    o.style.left = r.left + 'px';
-    o.style.top = r.top + 'px';
-    o.style.width = r.width + 'px';
-    o.style.height = r.height + 'px';
+    o.style.left = r.left / z + 'px';
+    o.style.top = r.top / z + 'px';
+    o.style.width = r.width / z + 'px';
     o.style.zIndex = '2147483646';
     o.style.pointerEvents = 'none';
     o.style.overflow = 'hidden';
@@ -1167,7 +1210,7 @@
     if (barraV) o.style.setProperty(latoBarra, `${px(latoBarra) + barraV}px`);
     // Sotto l'ultima riga di una casella piena c'è solo il suo margine interno: i segni stanno qualche pixel più giù del
     // testo, e lo specchio li lascia sporgere sotto il bordo invece di tagliarli (altezza e margine crescono insieme).
-    o.style.height = (r.height + SPORGENZA_SEGNI) + 'px';
+    o.style.height = (r.height / z + SPORGENZA_SEGNI) + 'px';
     o.style.setProperty('padding-bottom', `${px('padding-bottom') + barraO + SPORGENZA_SEGNI}px`);
 
     renderOverlayContent(state);
@@ -1201,7 +1244,8 @@
       if (state.valori && state.ritaglioValori) { state.ritaglioValori = ''; state.valori.style.clipPath = ''; }
       return;
     }
-    const box = { l: u.left, t: u.top, r: u.left + u.width, b: u.top + u.height + SPORGENZA_SEGNI };
+    const box = { l: u.left, t: u.top, r: u.left + u.width, b: u.top + u.height + sporgenza(state) };
+    const P = global.SN_PUNTI_FINESTRA;
     const v = { ...box };
     let vuoto = false;
     const radiceDoc = document.documentElement;
@@ -1217,10 +1261,11 @@
       const y = cs.overflowY !== 'visible';
       if ((x || y) && (fuga !== 'absolute' || posato)) {
         const q = p.getBoundingClientRect();
-        const l = q.left + p.clientLeft;
-        const t = q.top + p.clientTop;
-        if (x) { v.l = Math.max(v.l, l); v.r = Math.min(v.r, l + p.clientWidth); }
-        if (y) { v.t = Math.max(v.t, t); v.b = Math.min(v.b, t + p.clientHeight); }
+        const zp = P.zoom(p);
+        const l = q.left + p.clientLeft * zp;
+        const t = q.top + p.clientTop * zp;
+        if (x) { v.l = Math.max(v.l, l); v.r = Math.min(v.r, l + p.clientWidth * zp); }
+        if (y) { v.t = Math.max(v.t, t); v.b = Math.min(v.b, t + p.clientHeight * zp); }
         vuoto = v.r <= v.l || v.b <= v.t;
       }
       if (cs.position === 'fixed') break;
@@ -1236,16 +1281,16 @@
     }
     const n = (k) => Math.round(k * 10) / 10;
     // Lo specchio sta sul campo, lo strato dei valori nell'angolo della finestra: lo stesso ritaglio, da due origini.
-    const percorso = (x, y) => (!pezzi ? '' : pezzi.length
-      ? `path('${pezzi.map((p) => `M${n(p.l - x)} ${n(p.t - y)}H${n(p.r - x)}V${n(p.b - y)}H${n(p.l - x)}Z`).join('')}')`
+    const percorso = (x, y, z) => (!pezzi ? '' : pezzi.length
+      ? `path('${pezzi.map((p) => `M${n((p.l - x) / z)} ${n((p.t - y) / z)}H${n((p.r - x) / z)}V${n((p.b - y) / z)}H${n((p.l - x) / z)}Z`).join('')}')`
       : 'inset(50%)');
-    const clip = percorso(box.l, box.t);
+    const clip = percorso(box.l, box.t, P.zoom(o));
     if (clip !== state.ritaglio) {
       state.ritaglio = clip;
       o.style.clipPath = clip;
     }
     if (state.valori) {
-      const clipValori = valori ? percorso(0, 0) : '';
+      const clipValori = valori ? percorso(0, 0, P.zoom(valori)) : '';
       if (clipValori !== (state.ritaglioValori || '')) {
         state.ritaglioValori = clipValori;
         state.valori.style.clipPath = clipValori;
@@ -1447,36 +1492,54 @@
   // su cui si disegna e si corregge, e `verso` porta una posizione del campo in quel testo.
   function testoDaControllare(el) {
     if (campoDiTesto(el)) return { testo: getEditableText(el), riporta: (lista) => lista, verso: (p) => p, aCampo: (p) => p };
-    let testo = '';
+    const campo = getEditableText(el);
+    const giaLetto = lettureDelCampo.get(el);
+    if (giaLetto && giaLetto.campo === campo && !giaLetto.osserva.takeRecords().length && !giaLetto.sporco) return giaLetto.d;
+    // Pezzi in fila e l'ultimo carattere a parte: chiedere a un testo cresciuto col + come finisce lo ricopia ogni volta,
+    // e su un documento di migliaia di paragrafi ogni tasto costava secondi (#810.26).
+    const pezzi = [];
+    let lungo = 0;
+    let ultimo = '';
     let pos = 0;
     let serveACapo = false;
     const bordi = [0];
     const aCapi = new Map();
-    const aCapo = () => { testo += '\n'; bordi.push(pos); serveACapo = false; };
+    const aCapo = () => { pezzi.push('\n'); lungo++; ultimo = '\n'; bordi.push(pos); serveACapo = false; };
+    const vista = el.ownerDocument.defaultView || window;
+    // I paragrafi che la pagina dichiara di altri (un contratto aperto in Filo) non si segnano e non vanno a un modello.
+    const diAltri = PAGINA_DI_FILO ? el.dataset.snDiAltri : '';
     const visita = (n) => {
+      if (diAltri && n.nodeType === 1 && n.matches(diAltri)) {
+        pos += n.textContent.length;
+        if (!lungo || ultimo === '\n') bordi[bordi.length - 1] = pos;
+        serveACapo = true;
+        return;
+      }
       if (n.nodeType === 3) {
         const v = n.nodeValue;
         if (!v) return;
-        if (serveACapo && testo && !testo.endsWith('\n')) aCapo();
+        if (serveACapo && lungo && ultimo !== '\n') aCapo();
         serveACapo = false;
         for (let i = 0; i < v.length; i++) { pos++; bordi.push(pos); }
-        testo += v;
+        pezzi.push(v);
+        lungo += v.length;
+        ultimo = v[v.length - 1];
         return;
       }
       if (n.nodeType !== 1) return;
       if (n.tagName === 'BR') {
-        if (serveACapo && testo && !testo.endsWith('\n')) aCapo();
-        aCapi.set(testo.length, n);
+        if (serveACapo && lungo && ultimo !== '\n') aCapo();
+        aCapi.set(lungo, n);
         aCapo();
         return;
       }
-      const blocco = !/^inline/.test((n.ownerDocument.defaultView || window).getComputedStyle(n).display);
+      const blocco = !/^inline/.test(vista.getComputedStyle(n).display);
       if (blocco) serveACapo = true;
       for (const c of n.childNodes) visita(c);
       if (blocco) serveACapo = true;
     };
     for (const c of el.childNodes) visita(c);
-    const campo = getEditableText(el);
+    const testo = pezzi.join('');
     const riporta = (lista) => lista.map((it) => {
       const start = bordi[it.start];
       const end = bordi[it.end];
@@ -1500,7 +1563,28 @@
       return !testo && p === 0 ? { node: el, offset: 0 } : null;
     };
     const aCampo = (p) => bordi[Math.max(0, Math.min(p, bordi.length - 1))];
-    return { testo, riporta, verso, punto, aCampo };
+    const d = { testo, riporta, verso, punto, aCampo };
+    ricordaLettura(el, campo, d);
+    return d;
+  }
+  // La lettura vale finché il campo non cambia: a ogni tasto la chiedono in tanti (codice, controlli, lingua), e
+  // un a capo che sposta solo i paragrafi lascia uguale il testo, per questo si guarda anche l'albero.
+  const lettureDelCampo = new WeakMap();
+  function ricordaLettura(el, campo, d) {
+    let l = lettureDelCampo.get(el);
+    if (!l) {
+      try {
+        const nuova = { sporco: true };
+        nuova.osserva = new MutationObserver(() => { nuova.sporco = true; });
+        nuova.osserva.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
+        l = nuova;
+        lettureDelCampo.set(el, l);
+      } catch (_) { return; }
+    }
+    l.osserva.takeRecords();
+    l.campo = campo;
+    l.d = d;
+    l.sporco = false;
   }
 
   function renderOverlayContent(state) {
@@ -1707,8 +1791,8 @@
     let tot = 0;
     for (let n = w.nextNode(); n; n = w.nextNode()) { nodi.push({ n, da: tot }); tot += n.nodeValue.length; }
     const base = o.getBoundingClientRect();
-    const ox = base.left + o.clientLeft;
-    const oy = base.top + o.clientTop;
+    const z = global.SN_PUNTI_FINESTRA.zoom(o);
+    const origine = { x: base.left + o.clientLeft * z, y: base.top + o.clientTop * z, z };
     const range = document.createRange();
     const frag = document.createDocumentFragment();
     const bordi = [...new Set(segni.flatMap((s) => [s.da, s.a]))].sort((x, y) => x - y);
@@ -1721,7 +1805,7 @@
         const fine = da + n.nodeValue.length;
         if (fine <= a || da >= b) continue;
         for (const riga of righeDelPezzo(range, n, Math.max(a, da) - da, Math.min(b, fine) - da)) {
-          frag.appendChild(riquadroDelSegno(n, riga, coprono, ox, oy, ora));
+          frag.appendChild(riquadroDelSegno(n, riga, coprono, origine, ora));
         }
       }
     }
@@ -1752,12 +1836,12 @@
     return righe;
   }
 
-  function riquadroDelSegno(n, riga, coprono, ox, oy, ora) {
+  function riquadroDelSegno(n, riga, coprono, { x, y, z }, ora) {
     const cs = window.getComputedStyle(n.parentElement);
     const box = document.createElement('div');
     // L'interlinea alta quanto il testo: il pezzo sta dove sta la parola, senza mezza interlinea sopra.
-    box.style.cssText = `position:absolute;left:${riga.left - ox}px;top:${riga.top - oy}px;margin:0;padding:0;border:0;`
-      + `white-space:pre;text-indent:0;text-align:left;line-height:${riga.height}px;`;
+    box.style.cssText = `position:absolute;left:${(riga.left - x) / z}px;top:${(riga.top - y) / z}px;margin:0;padding:0;border:0;`
+      + `white-space:pre;text-indent:0;text-align:left;line-height:${riga.height / z}px;`;
     const testo = document.createElement('span');
     // Anche sul pezzo: una regola della pagina sugli span non deve cambiargli il font.
     for (const p of FONT_DEL_TESTO) for (const e of [box, testo]) e.style.setProperty(p, cs.getPropertyValue(p));
@@ -1929,14 +2013,15 @@
   function aggiornaCodice(state, { senzaDisegno = false } = {}) {
     const el = state.el;
     if (!senzaDisegno && getEditableText(el).length > LUNGO) {
-      if (!state.timerCodice) {
-        state.timerCodice = setTimeout(() => {
-          state.timerCodice = null;
-          if (!state.attivo) return;
-          if (calcolaCodice(state) && state.timerRapido) programmaRapido(state, { subito: true });
-          renderOverlayContent(state);
-        }, RICALCOLO_LUNGO_MS);
-      }
+      // Su un testo lungo il ricalcolo intero aspetta la pausa: rifatto ogni tanto mentre si scrive, fermava la pagina
+      // a metà parola (#810.26).
+      if (state.timerCodice) clearTimeout(state.timerCodice);
+      state.timerCodice = setTimeout(() => {
+        state.timerCodice = null;
+        if (!state.attivo) return;
+        if (calcolaCodice(state) && state.timerRapido) programmaRapido(state, { subito: true });
+        renderOverlayContent(state);
+      }, RICALCOLO_LUNGO_MS);
       renderOverlayContent(state);
       return false;
     }
@@ -2191,7 +2276,7 @@
   // nel costo qualunque cosa dica il dizionario. Per il dizionario (`ripetute` falso), fra le parole trovate entrando
   // una ripetuta conta una volta: mille copie della stessa non moltiplicano la differenza.
   function soloDellUtente(state, d, { ripetute = true } = {}) {
-    if (PAGINA_DI_FILO || radiceDi(state.el) || (!state.diSito.length && !state.visti.length)) return d.testo;
+    if (PAGINA_DI_FILO || radiceDi(state.el) || (!state.diSito.length && (ripetute || !state.visti.length))) return d.testo;
     const n = d.testo.length;
     const sito = new Uint8Array(n);
     const visto = new Uint8Array(n);
@@ -2236,11 +2321,13 @@
     const libero = (c) => !segnaposti.some((s) => c.start < s.end && c.end > s.start);
     const perDizionario = soloDellUtente(state, d, { ripetute: false });
     const sbagliata = erroriAttivi() ? pareriDelTesto(perDizionario) : null;
+    const attaccati = sbagliata ? puntiAttaccati(testo) : null;
     const errori = sbagliata ? Rg.senzaSovrapposti([
-      ...Rg.erroriFissi(testo),
+      ...Rg.erroriFissi(testo, { attaccati }),
       ...(ripetizioniAttive() ? Rg.ripetizioni(testo) : []),
       ...Rg.candidatiDizionario(perDizionario, {
         sbagliata,
+        attaccati,
         nota: (p) => isInDictionary(p) || nomeNoto(p) || verdetto(state, { fonte: 'dizionario', segment: p })?.stato === 'scartato',
       }),
     ]).filter(libero) : [];
@@ -2331,7 +2418,7 @@
       ...codice.filter((c) => c.segno === k && (c.dubbio || c.svanisce)),
     ].filter(tieni);
     return [
-      ...(erroriAttivi() ? Rg.senzaSovrapposti(ordina('errore')).map(nellaSuaLingua(testo)) : []),
+      ...(erroriAttivi() ? Rg.senzaSovrapposti(ordina('errore')).map(nellaSuaLingua(el)) : []),
       ...Rg.senzaSovrapposti(ordina('suggerimento').filter((x) => (x.tipo === 'segnaposto' ? segnapostiAttivi() : suggerimentiAttivi()))),
     ];
   }
@@ -2343,10 +2430,11 @@
     const n = [...String(scritta || '')].length;
     return !!A() && A().distanza(String(scritta || '').toLowerCase(), c.toLowerCase()) <= (n > 4 ? 2 : 1);
   };
-  function nellaSuaLingua(testo) {
-    const tratti = lingueDelCampo(testo);
+  function nellaSuaLingua(el) {
+    let tratti = null;
     return (x) => {
       if (!Array.isArray(x.correzioni) || !x.correzioni.length) return x;
+      if (!tratti) tratti = lingueInCampo(el);
       const lingua = R().linguaIn(tratti, x.start);
       const altre = R().LINGUE.filter((l) => l !== lingua);
       if (!R().LINGUE.includes(lingua)) return x;
@@ -2963,7 +3051,8 @@
     }
     const v = strato(state);
     v.dataset.snTheme = document.documentElement.dataset.snTheme || '';
-    const corpo = parseFloat(window.getComputedStyle(state.el).fontSize) || 16;
+    global.SN_PUNTI_FINESTRA.annulla(v);
+    const corpo = (parseFloat(window.getComputedStyle(state.el).fontSize) || 16) * global.SN_PUNTI_FINESTRA.zoom(state.el);
     v.style.setProperty('--sn-valore-corpo', `${corpo}px`);
     const usati = new Set();
     for (const s of valori) {
@@ -3003,7 +3092,7 @@
       const posto = postoDelValore(state, b, r, tr);
       const accanto = posto.accanto != null;
       if (accanto) b.style.left = `${posto.accanto}px`;
-      b.style.top = `${accanto ? r.top + r.height / 2 : posto.sotto ? r.bottom + SPORGENZA_SEGNI : r.top}px`;
+      b.style.top = `${accanto ? r.top + r.height / 2 : posto.sotto ? r.bottom + sporgenza(state) : r.top}px`;
       b.classList.toggle('sn-sotto', posto.sotto);
       b.classList.toggle('sn-accanto', accanto);
       b.classList.toggle('sn-sopra-testo', posto.velato);
@@ -3039,7 +3128,7 @@
     const sopra = x.top - 1 - h;
     if (sopra >= q.top) return { sotto: false, velato: copre(sopra, Math.max(0, tr.a - 1000), tr.a) };
     // Sotto, il valore lascia vedere i puntini delle x, che scendono oltre la riga.
-    const sotto = x.bottom + SPORGENZA_SEGNI;
+    const sotto = x.bottom + sporgenza(state);
     if (sotto + h <= q.top + q.height) return { sotto: true, velato: copre(sotto, tr.b, tr.b + 1000) };
     // Accanto, prima dopo le x e poi prima; velato se copre parole della riga. Senza posto nemmeno lì, sulle x.
     const cy = x.top + x.height / 2;
@@ -3222,7 +3311,7 @@
     if (!res || !res.ok || typeof res.text !== 'string') return null;
     const { segni } = R().segniDaRisposta(res.text, testo, { fonte: 'rapido', nuovo: { start: wordCtx.start, end: wordCtx.end } });
     const trovato = segni.find((s) => s.start < wordCtx.end && s.end > wordCtx.start);
-    const e = trovato && nellaSuaLingua(testo)(trovato);
+    const e = trovato && nellaSuaLingua(el)(trovato);
     if (!e) return { errore: false };
     // Il modello va ai contatori del correttore, con la proposta che ne esce (#1461).
     return { errore: true, start: e.start, end: e.end, segment: e.segment, correzione: e.correzioni[0] ?? '', motivo: e.motivo, modello: String(res.model || '') };
@@ -3319,6 +3408,34 @@
       else hi = mid;
     }
     return Math.max(0, Math.min(text.length, lo));
+  }
+
+  // Le righe che il pezzo [start, end) occupa a schermo, tagliate al campo: il browser non dice dove sta una selezione
+  // dentro una casella. Null dove non si sa misurare.
+  function righeNellaCasella(el, start, end) {
+    try {
+      const r = el.getBoundingClientRect();
+      let righe = null;
+      if (el.tagName === 'INPUT') {
+        if (getComputedStyle(el).direction === 'rtl' || /center|right|end/.test(getComputedStyle(el).textAlign)) return null;
+        const cs = getComputedStyle(el);
+        inputCharOffset(el, 0);
+        const ctx = inputCharOffset._canvas.getContext('2d');
+        const inizio = r.left + parseFloat(cs.borderLeftWidth || 0) + parseFloat(cs.paddingLeft || 0) - (el.scrollLeft || 0);
+        const x = (n) => inizio + ctx.measureText(el.value.slice(0, n)).width;
+        const alta = Math.min(r.height, parseFloat(cs.fontSize) * 1.4);
+        righe = [{ left: x(start), right: x(end), top: r.top + (r.height - alta) / 2, bottom: r.top + (r.height + alta) / 2 }];
+      } else {
+        const state = monitored.get(el);
+        if (!state) return null;
+        righe = [...rangeDelTesto(state, start, end).getClientRects()];
+      }
+      const dentro = righe.map((q) => ({
+        x: Math.max(q.left, r.left), y: Math.max(q.top, r.top),
+        w: Math.min(q.right, r.right) - Math.max(q.left, r.left), h: Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top),
+      })).filter((q) => q.w > 1 && q.h > 1);
+      return dentro.length ? dentro : null;
+    } catch (_) { return null; }
   }
 
   function expandToWord(text, idx) {
@@ -3463,8 +3580,9 @@
     if (!text) return 0;
     const cs = window.getComputedStyle(el);
     const r = el.getBoundingClientRect();
-    const px = clientX - r.left + el.scrollLeft - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.borderLeftWidth || 0);
-    const py = clientY - r.top + el.scrollTop - parseFloat(cs.paddingTop || 0) - parseFloat(cs.borderTopWidth || 0);
+    const z = global.SN_PUNTI_FINESTRA.zoom(el);
+    const px = (clientX - r.left) / z + el.scrollLeft - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.borderLeftWidth || 0);
+    const py = (clientY - r.top) / z + el.scrollTop - parseFloat(cs.paddingTop || 0) - parseFloat(cs.borderTopWidth || 0);
 
     const lineHeight = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.2);
     const innerWidth = el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
@@ -3669,7 +3787,7 @@
       for (const c of a.querySelectorAll('input, textarea, [contenteditable]')) {
         if (c === el || el.contains(c) || c.contains(el)) continue;
         if (!(c.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
-        if (c.tagName === 'INPUT' ? !TIPI_TITOLO.has(c.type) : (c.tagName !== 'TEXTAREA' && (!c.isContentEditable || (c.parentElement && c.parentElement.isContentEditable)))) continue;
+        if (c.tagName === 'INPUT' ? !TIPI_TITOLO.has(c.type) : (c.tagName !== 'TEXTAREA' && global.SN_CAMPO_TESTO.radiceModificabile(c) !== c)) continue;
         if (typeof c.checkVisibility === 'function' && !c.checkVisibility({ visibilityProperty: true })) continue;
         ultimo = c;
       }
@@ -3920,70 +4038,23 @@
     try { return el && el.isConnected ? testoDaControllare(el).testo : ''; } catch (_) { return ''; }
   }
 
-  // Un modello riscrive apostrofi, virgolette, lineette e spazi: se il pezzo esatto non c'è, si cerca con quei segni
-  // resi uguali. `da[k]` è la posizione nel testo vero del carattere k del testo piegato.
-  const PIEGA = {
-    '‘': "'", '’': "'", '‚': "'", 'ʼ': "'", '′': "'",
-    '“': '"', '”': '"', '„': '"', '«': '"', '»': '"',
-    '–': '-', '—': '-', '…': '...',
-  };
-  function piega(s) {
-    let out = '';
-    const da = [];
-    let spazio = false;
-    for (let i = 0; i < s.length; i++) {
-      const c = s[i];
-      if (/[­​-‏⁠﻿]/.test(c)) continue;
-      if (/\s/.test(c)) {
-        if (!spazio) { out += ' '; da.push(i); }
-        spazio = true;
-        continue;
-      }
-      spazio = false;
-      for (const ch of PIEGA[c] || c) { out += ch; da.push(i); }
-    }
-    return { out, da };
-  }
-
-  // Fra due pezzi uguali vince quello più vicino a `vicinoA`: lì l'aveva visto il modello, o lì era stato scritto.
-  function cercaPezzo(testo, pezzo, vicinoA) {
-    const tutte = (h, n) => {
-      const r = [];
-      for (let i = n ? h.indexOf(n) : -1; i >= 0; i = h.indexOf(n, i + 1)) r.push(i);
-      return r;
-    };
-    const vicina = (lista) => lista.reduce((m, r) => (Math.abs(r.start - vicinoA) < Math.abs(m.start - vicinoA) ? r : m));
-    const esatte = tutte(testo, pezzo).map((i) => ({ start: i, end: i + pezzo.length }));
-    if (esatte.length) return vicina(esatte);
-    const t = piega(testo);
-    const p = piega(pezzo).out;
-    const piegate = tutte(t.out, p).map((j) => ({ start: t.da[j], end: t.da[j + p.length - 1] + 1 }));
-    return piegate.length ? vicina(piegate) : null;
-  }
-
   // Scrive `dopo` al posto di `prima` come la correzione del menu (Ctrl+Z la annulla). `{ dove }` è l'inizio del pezzo
   // nuovo nel testo del campo; `{ manca }` se `prima` non c'è più, `{ fermo }` se il campo non si è lasciato scrivere.
-  // Un pezzo tolto senza niente al suo posto torna anche com'era (`tolto`) e col testo che gli resta attorno (`sx`, `dx`):
-  // è da lì che rimettiNelCampo lo rimette (#1449.3).
+  // Un pezzo tolto senza niente al suo posto torna anche com'era (`tolto`), per rimetterlo uguale (#1449.3).
   function sostituisciNelCampo(el, prima, dopo, vicinoA = 0) {
     if (!el || !el.isConnected) return { manca: true };
     const pezzo = String(prima || '');
     if (!pezzo) return { manca: true };
     const nuovo = String(dopo == null ? '' : dopo);
     const { testo, riporta } = testoDaControllare(el);
-    const trovato = cercaPezzo(testo, pezzo, Number(vicinoA) || 0);
+    const trovato = global.SN_PEZZO_NEL_TESTO.cerca(testo, pezzo, Number(vicinoA) || 0);
     const r = trovato ? riporta([trovato])[0] : null;
     if (!r) return { manca: true };
     const campo = getEditableText(el);
     const tolto = campo.slice(r.start, r.end);
     // Il fuoco sta nell'Aiuto: la selezione di un campo modificabile vale per il browser solo nel campo a fuoco.
     if (!campoDiTesto(el)) { try { el.focus({ preventScroll: true }); } catch (_) {} }
-    return quandoScritto(el, campo, applyFix(el, r, nuovo, { expectedSegment: tolto }), () => {
-      if (nuovo) return { dove: trovato.start };
-      const ora = testoDaControllare(el).testo;
-      const p = trovato.start;
-      return { dove: p, tolto, sx: ora.slice(Math.max(0, p - INTORNO_TOLTO), p), dx: ora.slice(p, p + INTORNO_TOLTO) };
-    });
+    return quandoScritto(el, campo, applyFix(el, r, nuovo, { expectedSegment: tolto }), () => (nuovo ? { dove: trovato.start } : { dove: trovato.start, tolto }));
   }
 
   // L'esito di una scrittura chiesta all'editor (`fix` di applyFix): Slate ridisegna dal modello solo al giro dopo, e
@@ -4002,8 +4073,6 @@
     });
   }
 
-  // Abbastanza da ritrovare il punto anche se il campo è cambiato altrove, poco da fallire se si è scritto proprio lì.
-  const INTORNO_TOLTO = 16;
   const altoSurrogato = (c) => /[\uD800-\uDBFF]/.test(c || '');
   const bassoSurrogato = (c) => /[\uDC00-\uDFFF]/.test(c || '');
 
@@ -4016,12 +4085,8 @@
     dx = String(dx || '');
     if (!pezzo) return { manca: true };
     const { testo, riporta, punto } = testoDaControllare(el);
-    const posti = [];
-    if (sx + dx) for (let i = testo.indexOf(sx + dx); i >= 0; i = testo.indexOf(sx + dx, i + 1)) posti.push(i + sx.length);
-    else if (!testo) posti.push(0);
-    if (!posti.length) return { manca: true };
-    const vicino = Number(vicinoA) || 0;
-    const p = posti.reduce((m, q) => (Math.abs(q - vicino) < Math.abs(m - vicino) ? q : m));
+    const p = global.SN_PEZZO_NEL_TESTO.postoFra(testo, sx, dx, Number(vicinoA) || 0);
+    if (p < 0) return { manca: true };
     const campo = getEditableText(el);
     const accanto = [];
     if (p < testo.length) accanto.push({ start: p, end: p + (altoSurrogato(testo[p]) ? 2 : 1), dopo: true });
@@ -4157,6 +4222,7 @@
     contestoDelCampo,
     getWordAt,
     getInputWordAt,
+    righeNellaCasella,
     applyFix,
     propostaMostrata,
     esitoProposta,

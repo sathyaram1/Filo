@@ -40,6 +40,7 @@ export async function configureModel(app) {
 // chiamata degli strumenti resta a metà finché lo stop non la interrompe. `prima`: attesa prima di qualunque cosa.
 // `trattieni: ['pensa', 'strumenti']`: il passo si ferma dopo il ragionamento o dopo aver chiamato gli strumenti finché
 // la prova non chiama `lascia`: uno stato intermedio dura finché la prova l'ha letto, su qualunque macchina (#1678).
+// `comincia`: l'inizio di `testo`, scritto subito; il resto aspetta il cancello 'testo'. `errore`: la chiamata fallisce.
 export async function copione(app, passi) {
   await chiudiLaRete(app);
   await app.evaluate(async (_, passiJson) => {
@@ -81,8 +82,11 @@ export async function copione(app, passi) {
         if (p.testo) { try { onDelta && onDelta(p.testo); } catch (_) {} }
         return { ...base, text: p.testo || '', toolCalls: p.strumenti, finishReason: 'tool_calls' };
       }
+      if (p.errore) throw new Error(p.errore);
       const testo = p.testo || 'Fatto.';
-      try { onDelta && onDelta(testo); } catch (_) {}
+      const inizio = p.comincia || '';
+      if (inizio) { try { onDelta && onDelta(inizio); } catch (_) {} await aspetta('testo'); }
+      try { onDelta && onDelta(testo.slice(inizio.length)); } catch (_) {}
       return { ...base, text: testo, toolCalls: [], finishReason: 'stop' };
     };
   }, JSON.stringify(passi));

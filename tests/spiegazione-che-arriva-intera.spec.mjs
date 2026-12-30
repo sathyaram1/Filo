@@ -1,9 +1,7 @@
 // #663 — la frase che spiega perché Filo non può rispondere è scritta una
 // volta sola e deve arrivare INTERA a ogni superficie, con la strada per
-// toglierlo di mezzo. Prima ogni riquadro decideva per conto suo: la chat
-// della home la mostrava col tasto «Apri Crediti», il riquadro della
-// spiegazione su una pagina web stampava la riga grezza del servizio
-// («OpenRouter 402: {…}»), e l'Aiuto nominava la pagina Crediti senza portarci.
+// toglierlo di mezzo (il tasto che apre Uso di Filo), mai la riga grezza del
+// servizio («OpenRouter 402: {…}»).
 
 import { test, expect } from './fixtures/electron.mjs';
 import { statoDi, clicca, paginaDellAiuto } from './helpers/riquadri.mjs';
@@ -32,8 +30,7 @@ async function configModelli(app, chiave) {
   }, chiave);
 }
 
-// Il fornitore risponde 402: i crediti del giorno sono finiti, che capita a
-// chiunque usi Filo coi crediti di Filo.
+// Il fornitore risponde 402: il credito della chiave propria è finito.
 async function creditiFiniti(app) {
   await app.evaluate(async () => {
     const P = globalThis.SN_PROVIDER_OPENROUTER;
@@ -73,28 +70,28 @@ async function comandoAllaPagina(app, msg) {
   }, msg);
 }
 
-test('crediti finiti: il riquadro della spiegazione lo dice, non mostra la riga grezza del servizio', async ({ app, openTab, testServer }) => {
+test('credito della chiave finito: il riquadro della spiegazione lo dice, non mostra la riga grezza del servizio', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   await configModelli(app, 'k-test');
   await creditiFiniti(app);
   const page = await testServer.openReady(openTab, PAGINA);
   await chiediSpiegazione(app, page);
 
-  await expect.poll(() => testoBolla(app, page), { timeout: 40_000 }).toMatch(/crediti/i);
+  await expect.poll(() => testoBolla(app, page), { timeout: 40_000 }).toMatch(/non ha più credito/i);
   expect(await testoBolla(app, page)).not.toContain('402');
   expect(await testoBolla(app, page)).not.toMatch(/insufficient/i);
-  // La frase nomina la pagina Crediti: da un sito qualunque ci si deve poter
+  // Il rimedio sta in Uso di Filo: da un sito qualunque ci si deve poter
   // andare, come fa la chat della home.
   await expect.poll(() => rimedioVisibile(app, page), { timeout: 10_000 }).toBe(true);
 });
 
-test('nessuna chiave: il riquadro della spiegazione dice cosa manca e porta ai Crediti', async ({ app, openTab, testServer }) => {
+test('nessuna chiave: il riquadro della spiegazione dice cosa manca e porta a Uso di Filo', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   await configModelli(app, '');
   const page = await testServer.openReady(openTab, PAGINA);
   await chiediSpiegazione(app, page);
 
-  await expect.poll(() => testoBolla(app, page), { timeout: 40_000 }).toMatch(/invito|crediti/i);
+  await expect.poll(() => testoBolla(app, page), { timeout: 40_000 }).toMatch(/il tuo accesso|in lista/i);
 
   // Il tasto non descrive il problema: lo toglie. Cliccarlo apre la pagina.
   await expect.poll(() => rimedioVisibile(app, page), { timeout: 10_000 }).toBe(true);
@@ -108,7 +105,7 @@ test('nessuna chiave: il riquadro della spiegazione dice cosa manca e porta ai C
   ).toBe(true);
 });
 
-test('senza chiave, l’Aiuto su una pagina web dice cosa manca e porta ai Crediti', async ({ app, openTab, testServer }) => {
+test('senza chiave, l’Aiuto su una pagina web dice cosa manca e porta a Uso di Filo', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   await configModelli(app, '');
   const page = await testServer.openReady(openTab, PAGINA);
@@ -120,9 +117,9 @@ test('senza chiave, l’Aiuto su una pagina web dice cosa manca e porta ai Credi
 
   const bolla = aiuto.locator('.sn-sidebar-msg-error').last();
   await expect(bolla).toBeVisible({ timeout: 30_000 });
-  await expect(bolla).toContainText(/invito|crediti/i, { timeout: 15_000 });
+  await expect(bolla).toContainText(/il tuo accesso|in lista/i, { timeout: 15_000 });
 
-  const via = aiuto.locator('.sn-sidebar-choice').filter({ hasText: /crediti/i });
+  const via = aiuto.locator('.sn-sidebar-choice').filter({ hasText: /uso di filo/i });
   await expect(via.first()).toBeVisible({ timeout: 10_000 });
   await via.first().click();
   await expect.poll(

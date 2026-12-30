@@ -15,7 +15,8 @@ const PNG_ROSSO = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4Y
 const PNG_BLU = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQCDgBAAHkAUEYgvCnAAAAAElFTkSuQmCC';
 const dato = (b64) => `data:image/png;base64,${b64}`;
 
-// sito-con-icona.test ha solo /favicon.ico; scheda.test dichiara la sua icona in un altro indirizzo; senza-icona.test niente.
+// sito-con-icona.test ha solo /favicon.ico; scheda.test e altrove.test dichiarano la loro icona in un altro indirizzo;
+// senza-icona.test niente.
 async function sitiFinti(app) {
   await chiudiLaRete(app);
   await app.evaluate(({ session }, { rosso, blu }) => {
@@ -32,6 +33,8 @@ async function sitiFinti(app) {
       if (u.hostname === 'sito-con-icona.test' && u.pathname === '/favicon.ico') return png(rosso);
       if (u.hostname === 'scheda.test' && u.pathname === '/icona-della-scheda.png') return png(blu);
       if (u.hostname === 'scheda.test') return html('<link rel="icon" href="/icona-della-scheda.png">');
+      if (u.hostname === 'altrove.test' && u.pathname === '/statico/logo.png') return png(blu);
+      if (u.hostname === 'altrove.test') return html('<link rel="icon" href="/statico/logo.png">');
       if (/\.test$/.test(u.hostname) && !/\.(ico|png)$/.test(u.pathname)) return html('');
       return new Response('<!doctype html><title>404</title>', { status: 404, headers: { 'content-type': 'text/html' } });
     });
@@ -106,6 +109,25 @@ test('la home e la chat mostrano l\'icona dei siti senza chiedere niente a Googl
   }
 });
 
+// #2950 — un sito mai aperto che tiene l'icona fuori da /favicon.ico prima restava col globo.
+test('la chat mostra l\'icona che la home di un sito dichiara, quando /favicon.ico non c\'è', async ({ app, openTab }) => {
+  await sitiFinti(app);
+  const home = await openTab(NEWTAB);
+  const riga = await rigaDiChat(home, 'riga-altrove', 'https://altrove.test/una/pagina');
+  await expect(riga.locator('img')).toHaveAttribute('src', dato(PNG_BLU), { timeout: 10000 });
+  await expect(riga.locator('img')).toBeVisible();
+  await expect(riga).toContainText('altrove.test');
+  // La home arriva due volte: la seconda è la domanda su dove porta un rimando, che la fetch di Electron non dice.
+  const alSito = async () => (await richieste(app)).filter((r) => r.startsWith('altrove.test'));
+  const prime = await alSito();
+  expect([...new Set(prime)]).toEqual(['altrove.test/favicon.ico', 'altrove.test/', 'altrove.test/statico/logo.png']);
+  const seconda = await rigaDiChat(home, 'riga-altrove-2', 'https://altrove.test/altro');
+  await expect(seconda.locator('img')).toHaveAttribute('src', dato(PNG_BLU));
+  expect(await alSito(), 'trovata, non si richiede').toEqual(prime);
+  mkdirSync(SHOTS, { recursive: true });
+  await riga.screenshot({ path: join(SHOTS, 'icone-dei-siti-chat-altrove.png') });
+});
+
 test('l\'icona viene dalla scheda aperta e, chiusa la scheda, dalla copia dell\'archivio: senza nessuna richiesta', async ({ app, openTab }) => {
   await sitiFinti(app);
   // La pagina aperta scarica da sé la sua icona per il colore della scheda: quella richiesta è sua, non della riga, e su
@@ -159,6 +181,8 @@ test('la riga di un sito che si sta aprendo prende l\'icona appena la scheda la 
       if (u.hostname.replace(/^www\./, '') !== 'lento.test') return globalThis.__reteChiusa.resto(req);
       if (u.pathname === '/icona.png') return new Response(Buffer.from(blu, 'base64'), { headers: { 'content-type': 'image/png' } });
       if (u.pathname === '/favicon.ico') return new Response('no', { status: 404 });
+      // La home non dichiara l'icona (#2950): qui deve arrivare dalla scheda.
+      if (u.pathname === '/') return new Response('<!doctype html><title>Lento</title>', { headers: { 'content-type': 'text/html; charset=utf-8' } });
       // La pagina arriva dopo un attimo, come un sito vero: la riga della chat è già disegnata.
       return new Promise((ok) => setTimeout(() => ok(new Response(
         '<!doctype html><html><head><meta charset="utf-8"><title>Lento</title><link rel="icon" href="/icona.png"></head><body>s</body></html>',
@@ -176,7 +200,7 @@ test('la riga di un sito che si sta aprendo prende l\'icona appena la scheda la 
   });
   expect(await iconaDellaScheda(), 'la riga va disegnata prima che la scheda abbia l\'icona').toBe('');
   await riga.evaluate((el) => { el.__primaDellIcona = true; });
-  // Il sito non ha /favicon.ico: la prima ricerca torna senza niente, e il posto dell'icona si nasconde.
+  // Il sito non ha /favicon.ico né la dichiara nella home: la prima ricerca torna senza niente, e il posto dell'icona si nasconde.
   await expect(riga.locator('img')).toBeHidden({ timeout: 2500 });
 
   await expect(riga.locator('img')).toHaveAttribute('src', dato(PNG_BLU), { timeout: 15000 });

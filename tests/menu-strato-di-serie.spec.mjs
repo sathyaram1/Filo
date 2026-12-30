@@ -351,7 +351,7 @@ test.describe('chiuso prima di comparire', () => {
 });
 
 // Quanto ci mette il menu dal tasto destro a comparire nello strato (criterio 7 di #1055): i numeri finiscono in
-// tests/.shots/1055/ e nel pattern.
+// tests/.shots/1055/.
 test('i tempi: nello strato il menu compare ben prima del tetto del guasto', async ({ app, openTab, testServer }) => {
   const { page } = await sitoColRiquadro(openTab, testServer);
   const vista = await strato(app);

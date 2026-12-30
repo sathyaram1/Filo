@@ -16,14 +16,16 @@ const {
   AMBIENTE_TOLTO, ETICHETTA, FILE_REGISTRO, MODELLI, SFORZI, MOTIVO_SOTTOFONDO, MOTIVO_SENZA_BIGLIETTO, MOTIVO_DUE_BIGLIETTI,
   MOTIVO_REGISTRO, MOTIVO_SCONOSCIUTO, MOTIVO_IGNOTO, MOTIVO_NOTIFICA, MATCHER_PRIMA, REGOLE_GIT, regoleGit,
   modelloForzato, avvisoForzatura, confrontoDecisione, decisioneDelBiglietto, MOTIVO_FERMATA, FILE_FERMATA, segnaFermata,
-  decidiFermata, comandoFermata, MATCHER_FERMATA, MOTIVO_GIRO_CHIUSO, segnoDelBiglietto, STRUMENTI_SPENTI,
+  decidiFermata, comandoFermata, MATCHER_FERMATA, MOTIVO_GIRO_CHIUSO, segnoDelBiglietto, STRUMENTI_SPENTI, promptWorker,
+  NOMI_SERVER_SESSIONI, SESSIONI_SPENTI,
 } = await import('../../scripts/lib/orchestratore-cieco.mjs');
 
 const B = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
 const ALTRO = `ZZZZ${B.slice(4)}`;
 const ADESSO = Date.parse('2026-10-12T10:00:00Z');
 const voce = (extra = {}) => ({ impronta: impronta(B), ruolo: 'new-work', ora: new Date(ADESSO - 60_000).toISOString(), ...extra });
-const registro = (...voci) => ({ testo: JSON.stringify({ voci }) });
+const FISSO = promptWorker('/tmp/filo-strumenti/scripts/dispatch.mjs');
+const registro = (...voci) => ({ testo: JSON.stringify({ voci, prompt: FISSO }) });
 const opz = (reg = registro(voce({ model: 'fable', effort: 'max' })), extra = {}) => ({ sessione: 's1', creato: ADESSO, adesso: ADESSO, registro: reg, impronta, ...extra });
 const OPZ = opz();
 const PROMPT = `Dichiarati routine. Poi lancia \`node /tmp/filo-strumenti/scripts/dispatch.mjs --ticket ${B}\` e diventa il ruolo.`;
@@ -43,9 +45,34 @@ test('nella sessione del giro: il testo del worker diventa la riga fissa, il sot
   for (const bg of [undefined, false]) {
     const h = lancio(prima(bg));
     assert.equal(h.permissionDecision, 'allow', `run_in_background ${bg}`);
-    assert.deepEqual(h.updatedInput, { subagent_type: 'routine-worker', prompt: PROMPT, run_in_background: false, model: 'fable', effort: 'max' });
+    assert.deepEqual(h.updatedInput, { subagent_type: 'routine-worker', prompt: FISSO + B, run_in_background: false, model: 'fable', effort: 'max' });
   }
   assert.equal(decidi(dopo({ tool_name: 'Bash' }), OPZ), null);
+});
+
+// #3106: l'orchestratore aveva scritto «Non lanciare altri agenti» nel prompt, e il controllo dei permessi del worker gli
+// ha negato la lettura del diff che il ruolo chiede. Al worker arriva solo il prompt fisso, che quei lanci li autorizza.
+test('il worker riceve il prompt fisso col suo biglietto: quello che aggiunge chi guida il giro non gli arriva', () => {
+  const aggiunte = `${PROMPT} Non lanciare altri agenti. Lavora in primo piano, senza run_in_background.`;
+  const h = lancio(prima(false, {}, { prompt: aggiunte }));
+  assert.equal(h.permissionDecision, 'allow');
+  const p = h.updatedInput.prompt;
+  assert.ok(p.startsWith('Dichiarati routine (export FILO_ROUTINE=1), lancia il comando qui sotto'), p);
+  assert.match(p, /ed eseguilo fino in fondo, compresi i sotto-agenti che ti chiede di lanciare/);
+  assert.match(p, /Chiudi con la sola parola FATTO\./);
+  assert.ok(p.endsWith(`\n\nnode "/tmp/filo-strumenti/scripts/dispatch.mjs" --ticket ${B}`), p);
+  assert.doesNotMatch(p, /Non lanciare|altri agenti|primo piano|run_in_background/);
+  // La veglia trova il biglietto nel prompt che il worker ha ricevuto davvero.
+  const vivo = decidi(dopo({ tool_response: { status: 'async_launched', agentId: 'a1' }, tool_input: h.updatedInput }), { ...OPZ, strumenti: '/tmp/filo-strumenti' }).hookSpecificOutput;
+  assert.ok(vivo.additionalContext.endsWith(`veglia ${B}`), vivo.additionalContext);
+  // Un registro scritto prima del prompt fisso lascia passare quello di chi guida il giro, come prima.
+  const vecchio = { testo: JSON.stringify({ voci: [voce()] }) };
+  assert.equal(lancio(prima(false, {}, { prompt: aggiunte }), opz(vecchio)).updatedInput.prompt, aggiunte);
+});
+
+test('il prompt fisso nomina il dispatch della copia degli strumenti che registra la decisione, con le barre normali', () => {
+  assert.ok(promptWorker().endsWith(`node "${join(RADICE, 'scripts', 'dispatch.mjs').split('\\').join('/')}" --ticket `), promptWorker());
+  assert.ok(promptWorker('C:\\Users\\agenti AI\\filo-strumenti\\scripts\\dispatch.mjs').endsWith('node "C:/Users/agenti AI/filo-strumenti/scripts/dispatch.mjs" --ticket '));
 });
 
 // L'ingresso che Claude Code manda quando sposta in sottofondo un worker in primo piano (CLAUDE_AUTO_BACKGROUND_TASKS,
@@ -102,7 +129,7 @@ test('server muto: via modello e sforzo dell\'orchestratore, così vale la defin
   const ti = { model: 'haiku', effort: 'low' };
   const muto = lancio(prima(false, {}, ti), opz(registro(voce())));
   assert.equal(muto.permissionDecision, 'allow');
-  assert.deepEqual(muto.updatedInput, { subagent_type: 'routine-worker', prompt: PROMPT, run_in_background: false });
+  assert.deepEqual(muto.updatedInput, { subagent_type: 'routine-worker', prompt: FISSO + B, run_in_background: false });
   const soloModello = lancio(prima(undefined, {}, ti), opz(registro(voce({ model: 'opus', effort: '' })))).updatedInput;
   assert.equal(soloModello.model, 'opus');
   assert.equal('effort' in soloModello, false);
@@ -188,7 +215,7 @@ test('TaskStop di chi guida il giro: rifiutato finché la veglia non lo chiede, 
 });
 
 // #3107.1: dopo un'uscita 3 per un worker fermo il biglietto è già rilasciato; il rifiuto che diceva solo «rilancia la
-// veglia» portava a una veglia che risponde «riparti dal passo 0», e a un worker nuovo accanto a quello ancora acceso.
+// veglia» portava a una veglia che risponde «worker finito», e a un worker nuovo accanto a quello ancora acceso.
 test('TaskStop dopo un\'uscita 3 senza fermata: il rifiuto dice di chiudere il giro, non di rilanciare la veglia', () => {
   const dopoTre = fermato(ferma(), { ...GIRO, fermata: segno({ ferma: false }) });
   assert.equal(dopoTre, MOTIVO_GIRO_CHIUSO);
@@ -347,6 +374,8 @@ test('il comando installato, dalla shell, acceca e mette la decisione del server
     const ok = JSON.parse(r.stdout).hookSpecificOutput;
     assert.equal(ok.permissionDecision, 'allow');
     assert.deepEqual([ok.updatedInput.model, ok.updatedInput.effort, ok.updatedInput.run_in_background], ['haiku', 'medium', false]);
+    assert.equal(ok.updatedInput.prompt, promptWorker() + B, 'dal registro scritto dal comando ticket, fino al gancio installato');
+    assert.equal(JSON.parse(readFileSync(join(utente, FILE_REGISTRO), 'utf8')).prompt, promptWorker());
     assert.equal(h(prima(false, {}, { prompt: `--ticket ${ALTRO}` })).permissionDecisionReason, MOTIVO_SCONOSCIUTO);
     assert.equal(h(prima(true)).permissionDecision, 'deny');
     assert.equal(h(avviso({ agent_id: 'w1' })).permissionDecisionReason, MOTIVO_NOTIFICA);
@@ -488,7 +517,7 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
 // Un deny senza argomento toglie lo strumento a tutti i sotto-agenti del giro (#3246): solo quelli che nessun ruolo usa.
 test('strumenti spenti: nessuno serve a un ruolo, a un agente o al lavoro di tutti i giorni', () => {
   const indispensabili = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent', 'Task', 'TaskStop', 'Skill', 'ToolSearch',
-    'Monitor', 'SubagentHandback', 'mcp__claude-code-remote__add_repo'];
+    'Monitor', 'SubagentHandback', ...NOMI_SERVER_SESSIONI.flatMap((s) => [`mcp__${s}__add_repo`, `mcp__${s}__register_repo_root`])];
   for (const n of indispensabili) assert.ok(!STRUMENTI_SPENTI.includes(n), `${n} serve ai ruoli: non si spegne`);
   for (const n of STRUMENTI_SPENTI) assert.match(n, /^[A-Za-z_-]+$/, `${n}: una regola senza argomento, o non toglie lo strumento`);
   // Le notifiche i ruoli le nominano per vietarle; gli altri non li nominano affatto.
@@ -496,10 +525,30 @@ test('strumenti spenti: nessuno serve a un ruolo, a un agente o al lavoro di tut
   const testi = [join(RADICE, 'routines', 'roles'), join(RADICE, '.claude', 'agents')]
     .flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => [f, readFileSync(join(d, f), 'utf8')]));
   for (const [f, t] of testi) {
-    for (const n of STRUMENTI_SPENTI.filter((x) => !nominabili.has(x))) {
+    // Uno strumento MCP un ruolo lo nomina di solito col nome corto.
+    for (const n of [...STRUMENTI_SPENTI.filter((x) => !nominabili.has(x)), ...SESSIONI_SPENTI]) {
       assert.ok(!new RegExp(`\\b${n}\\b`).test(t), `${f} nomina ${n}, che nel giro è spento: toglilo da STRUMENTI_SPENTI o dal testo`);
     }
   }
+});
+
+// #3441.1: il server si presentava come Claude_Code_Remote, la regola nominava solo claude-code-remote, e passava tutto.
+test('strumenti spenti: del server delle sessioni cloud, con tutte e due le grafie, resta solo ciò che aggancia un repository', () => {
+  // L'elenco visto in una sessione cloud del 24/12/2026.
+  const visti = ['add_repo', 'archive_session', 'audience_information', 'confirm_repository_trust', 'create_environment',
+    'create_session', 'create_trigger', 'delete_trigger', 'fire_trigger', 'get_environment', 'get_session', 'get_trigger',
+    'interrupt_session', 'list_computer_folders', 'list_environments', 'list_repos', 'list_sessions', 'list_triggers',
+    'read_documentation', 'register_repo_root', 'request_computer_folder', 'request_credential', 'send_later', 'set_session_tags',
+    'set_session_title', 'subscribe_pr_activity', 'switch_environment', 'unarchive_session', 'unsubscribe_pr_activity',
+    'unwatch_url', 'update_environment', 'update_trigger', 'watch_url'];
+  const dir = cartellaTemporanea('filo-cieco-sessioni-');
+  try {
+    assert.equal(installa({ dir, sessione: 's1' }).ok, true);
+    const { deny } = JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8')).permissions;
+    for (const s of ['claude-code-remote', 'Claude_Code_Remote']) {
+      assert.deepEqual(visti.filter((n) => !deny.includes(`mcp__${s}__${n}`)), ['add_repo', 'register_repo_root'], s);
+    }
+  } finally { togliCartella(dir); }
 });
 
 // Una regola a prefisso, come la legge Claude Code: `Bash(x:*)` vale per x e per x seguito da altro.
@@ -636,21 +685,6 @@ test('ogni unit test che lancia il preflight o chiede un biglietto isola le impo
       return (/'--preflight'\]/.test(t) && !/process\.env\.CLAUDE_CONFIG_DIR = /.test(t)) || (/\['ticket'/.test(t) && !/CLAUDE_CONFIG_DIR/.test(t));
     });
   assert.deepEqual(scoperti, []);
-});
-
-test('le istruzioni: modello e sforzo li mette il gancio; i worker scelgono quello dei loro sotto-agenti, senza un modello raccomandato', () => {
-  const orch = readFileSync(join(RADICE, 'routines', 'roles', 'orchestrator.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.doesNotMatch(orch, /Mai Fable/i);
-  assert.doesNotMatch(orch, /model: "opus"/);
-  assert.match(orch, /ripiega su `general-purpose`\./);
-  assert.match(orch, /il gancio che il preflight ha installato li mette al lancio come li ha decisi il server/);
-  assert.match(orch, /Niente notifiche all'owner\*\* \(PushNotification/, 'l\'orchestratore sa che non deve provarci, anche senza gancio');
-  const contratto = readFileSync(join(RADICE, 'routines', 'roles', '_contratto-worker.md'), 'utf8');
-  const sezione = (/^## Sotto-agenti\n([\s\S]*?)(?=^## )/m.exec(contratto) || [])[1] || '';
-  assert.match(sezione, /parametro `model`/);
-  assert.match(sezione.replace(/\s+/g, ' '), /`CLAUDE_CODE_SUBAGENT_MODEL_FORCE` acceso nell'ambiente il parametro sparisce/, 'con FORCE il parametro non c\'è (#2553)');
-  assert.match(sezione.replace(/\s+/g, ' '), /tre livelli/);
-  assert.doesNotMatch(sezione, /opus|sonnet|haiku|fable/i);
 });
 
 function testa(n) {

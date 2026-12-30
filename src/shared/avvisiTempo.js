@@ -363,12 +363,8 @@
     return null;
   }
 
-  // Il respiro fra la pila della barra e la riga per scrivere che la spinge in su (#1288): lo usano chi posa la pila e
-  // la home, che fa partire da lì il volo di una carta verso la sua colonna.
-  const MARGINE_SOPRA_RIGA = 8;
-
   global.SN_AVVISI = {
-    STANDARD_SEC, RIPRESA_MS, CONFERMA_MS, PULSANTE_MS, MAX_SEC, MARGINE_SOPRA_RIGA,
+    STANDARD_SEC, RIPRESA_MS, CONFERMA_MS, PULSANTE_MS, MAX_SEC,
     imposta, durata, classe, eCopia, conAnnulla, esempi, tempoConferma, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo, conferma,
     inAttesa, PILA, pila, pilaDi, attesa,
   };

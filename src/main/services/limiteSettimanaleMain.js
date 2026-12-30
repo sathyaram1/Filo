@@ -15,7 +15,7 @@ const LEGGERA_DETTA_KEY = 'limiteLeggeraDetta';
 const LIMITE_VISTO_KEY = 'limiteVisto';
 
 // `deps`: { MSG, broadcastToFiloPages, coda, mandaAvviso(messaggio), chiavePropria: async () => bool,
-//   inAttesa: () => bool, rileggiServer: async () => void }.
+//   inAttesa: () => bool, rileggiServer: async () => void, chiaveRifiutata: async (chiave), chiaveAccettata: async () }.
 function crea(deps) {
   const L = globalThis.SN_LIMITE_SETTIMANALE;
   const eventi = new EventEmitter();
@@ -25,6 +25,7 @@ function crea(deps) {
   let chiave = null;      // la risposta di GET /api/v1/key
   let lettaIl = null;
   let errore = '';
+  let rifiutata = '';     // la chiave personale che OpenRouter ha rifiutato (401) all'ultima lettura
   let server = null;
   let limiteVisto = null;
   let propria = false;
@@ -55,7 +56,8 @@ function crea(deps) {
 
   // Lo stato per le pagine: quello del modulo puro più quando è stato letto e se l'ultima lettura è caduta.
   function perLePagine() {
-    return { ...stato(), lettoIl: lettaIl, errore, personale: Boolean(walletStore.personalKey()) };
+    const key = walletStore.personalKey();
+    return { ...stato(), lettoIl: lettaIl, errore, personale: Boolean(key), rifiutata: Boolean(key) && rifiutata === key };
   }
 
   // Accesa adesso: si ricalcola sull'ora, così all'azzeramento si spegne anche senza una lettura nuova.
@@ -124,18 +126,23 @@ function crea(deps) {
         const res = await globalThis.fetch(KEY_ENDPOINT, {
           headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(TEMPO_LETTURA_MS),
         });
+        rifiutata = res.status === 401 ? key : '';
         if (!res.ok) throw new Error(`OpenRouter ${res.status}`);
         const j = await res.json();
         if (walletStore.personalKey() !== key) return;
         chiave = j && typeof j === 'object' ? j : null;
         lettaIl = ora();
         errore = '';
+        if (deps.chiaveAccettata) await deps.chiaveAccettata();
       } catch (e) {
         errore = String((e && e.message) || e).slice(0, 200);
         console.info('[limite] lettura della settimana non riuscita:', errore);
       }
     })();
     try { await inVolo; } finally { inVolo = null; }
+    // Chi torna dopo una pausa ritrova il posto già all'avvio, non alla prima domanda (#3460). Con una chiave propria no:
+    // prenderebbe un posto che non usa, e se servirà lo chiederà il ripiego.
+    if (rifiutata === key && !propria && deps.chiaveRifiutata) { try { await deps.chiaveRifiutata(key); } catch (_) {} }
     return aggiorna();
   }
 
@@ -164,6 +171,7 @@ function crea(deps) {
   async function chiavePropriaCambiata() {
     try { propria = Boolean(await deps.chiavePropria()); } catch (_) {}
     aggiorna();
+    if (!propria && rifiutata) await leggi({ forza: true });
   }
 
   function avvia() {

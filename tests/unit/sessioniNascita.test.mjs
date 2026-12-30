@@ -23,6 +23,7 @@ function sessioneFinta(nome) {
   s.setPermissionCheckHandler = () => {};
   s.setDisplayMediaRequestHandler = () => {};
   s.clearData = async () => { s.pulita = true; };
+  s.setProxy = async (c) => { s.regoleProxy = c.proxyRules; };
   s.clearAuthCache = async () => {};
   s.closeAllConnections = async () => {};
   return s;
@@ -345,10 +346,32 @@ test('ogni partizione di incognito nasce marcata, e solo il controllo profondo c
   // Col marchio va la finestra incognito a cui la sessione appartiene (#1805.2): chi la cerca la chiede a lui.
   assert.match(file('src/main/window.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\), partition\)/);
   assert.match(file('src/main/services/cookies.js'), /diIncognito\(\(\) => session\.fromPartition\(partition\), finestra\)/);
-  assert.match(sorgenteSchede(), /this\.incognito \? Sessioni\.diIncognito\(crea, this\.partition\)/, 'il proxy di una finestra incognito segue il profilo normale');
+  // Il proxy di una scheda nasce in proxyTab.instrada (il marchio lo prova il caso qui sotto): la scheda gli dà la finestra.
+  assert.match(file('src/main/tabs/proxy.js'), /ProxyTab\.instrada\(partition, resolved, \{ scope: this\.incognito \? this\.partition : '' \}\)/,
+    'il proxy di una finestra incognito segue il profilo normale');
+  assert.doesNotMatch(file('src/main/tabs/proxy.js'), /fromPartition\(/, 'la sessione del proxy di una scheda si crea solo in proxyTab.instrada');
   const usano = MAIN.filter((f) => f.rel !== 'src/main/services/sessioni.js' && /diServizio\s*\(/.test(f.testo)).map((f) => f.rel);
   // paginaResa.js: le pagine che Filo apre per leggerle senza i login dell'utente (#757).
   assert.deepEqual(usano.sort(), ['src/main/services/paginaResa.js', 'src/main/services/safebrowse/sandbox.js'], 'una sessione di servizio è una scelta: va motivata e aggiunta qui');
+});
+
+test('la sessione che esce da un altro paese nasce della finestra incognito di chi la chiede, per una scheda e per un file rifatto', async () => {
+  const ProxyTab = require(join(ROOT, 'src', 'main', 'services', 'proxyTab.js'));
+  const { sessionePerRifare } = require(join(ROOT, 'src', 'main', 'services', 'uscitaRifacimento.js'));
+  const resolved = { country: 'fr', tier: 'datacenter', proxyRules: 'http://p.test:1' };
+  const rifai = async (scope) => (await sessionePerRifare({ url: 'https://sito.test/f.pdf', scope, scelta: async () => ({ resolved }) })).ses;
+  const finestra = 'filo-incognito-p1';
+  for (const [strada, crea] of [
+    ['scheda', (scope) => ProxyTab.instrada(`proxy:p1${scope}`, resolved, { scope })],
+    ['file rifatto', rifai],
+  ]) {
+    const inc = await crea(finestra);
+    assert.equal(Sessioni.finestraIncognito(inc), finestra, `${strada}: senza il marchio dell'incognito`);
+    assert.equal(inc.regoleProxy, 'http://p.test:1', strada);
+    const normale = await crea('');
+    assert.notEqual(normale, inc, strada);
+    assert.equal(Sessioni.eDiIncognito(normale), false, `${strada}: una finestra normale marcata incognito`);
+  }
 });
 
 test('il punto di nascita è installato prima di ogni sessione, e GPC non torna al dom-ready', () => {

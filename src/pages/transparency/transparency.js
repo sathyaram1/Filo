@@ -106,16 +106,40 @@
     const body = $('doc-body');
     // `doc.html` è generato in fase di build dai markdown del repo, con escape
     // applicato al testo: non è contenuto d'utente né di rete.
-    body.innerHTML = doc.html;
+    const scritto = window.SN_CORSIA_VELOCE.NEL_DOCUMENTO;
+    body.innerHTML = doc.html.split(scritto).join(`<span data-corsia-nome>${scritto}</span>`);
+    nomeDellaCorsia(body, scritto);
 
     renderNav(id);
     UI.applyGlossary(body, T.GLOSSARY);
     UI.mountGlossaryUi(body, $('gloss-pop'));
+    nominaModelli(doc, body);
 
     // Il browser non salta all'ancora se il contenuto è arrivato dopo il load.
     if (window.location.hash) {
       const target = document.getElementById(window.location.hash.slice(1));
       if (target) target.scrollIntoView();
+    }
+  }
+
+  // Il classificatore si cambia dalla configurazione, il documento no: qui si legge quello in uso (#3273).
+  async function nomeDellaCorsia(body, scritto) {
+    const punti = body.querySelectorAll('[data-corsia-nome]');
+    if (!punti.length) return;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.CORSIA_NOME_IN_USO });
+      if (r && r.ok && r.nome && r.nome !== scritto) for (const p of punti) p.textContent = r.nome;
+    } catch (_) { /* resta quello scritto nel documento */ }
+  }
+
+  // Il documento nomina il modello che una funzione usa di serie: qui si dice quello che usa davvero.
+  async function nominaModelli(doc, body) {
+    if (!(doc.modelli || []).length) return;
+    const r = await chrome.runtime.sendMessage({ type: MSG.TRASPARENZA_MODELLI, doc: doc.id }).catch(() => null);
+    if (!r || !r.ok) return;
+    for (const el of body.querySelectorAll('[data-modello]')) {
+      const voce = doc.modelli.find((m) => m.funzione === el.dataset.modello && m.nome === el.textContent);
+      if (voce) el.textContent = T.nomeModello(voce, r.inUso[voce.funzione]);
     }
   }
 

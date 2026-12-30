@@ -2,7 +2,7 @@
 // prossima versione: il gesto meccanico di ogni riallineamento (#2057). Tocca solo quel file, e non scrive mai un
 // registro che, rieseguito, non dia esattamente i dati attesi. Sentinella: tests/unit/novitaInCima.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

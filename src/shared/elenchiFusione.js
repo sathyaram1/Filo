@@ -1,11 +1,11 @@
 // Gli elenchi dove ogni lavoro aggiunge una riga, uniti tenendo le righe dei due lati (#3036): la stessa regola per driver
-// del rebase, prova degli unit e server, che la incorpora (bake). Nessuna dipendenza; i testi uniti non si eseguono né si
-// compilano: le loro sentinelle le corre la prova sull'unione. Sentinella: tests/unit/elenchiFusione.test.mjs.
+// del rebase, finish:check e server, che la incorpora (bake). Nessuna dipendenza; i testi uniti non si eseguono né si
+// compilano. Sentinella: tests/unit/elenchiFusione.test.mjs.
 
 (function (global) {
   'use strict';
 
-  const FILE = Object.freeze(['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md']);
+  const FILE = Object.freeze(['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md', 'PATTERNS-SICUREZZA.md']);
   // Righe diverse fra un lato e la base oltre le quali l'unione non si tenta (resta un conflitto, col motivo): il conto
   // tiene in memoria circa il quadrato di questo numero, e anche un ramo vecchio di settimane ne cambia poche centinaia.
   const TETTO_DIFFERENZE = 3000;

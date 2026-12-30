@@ -7,8 +7,8 @@
   const {
     TRE, unquote, SEGNAPOSTO, shellPosix, programOf, PS_READ, SPOSTAMENTI, LEVEL1, LEVEL1_MUTATES, dequote, FONTI_NOTE,
     CALCOLANO, nomiVariabili, VAR_INNOCUE, peggiore, due, MOTIVI, APICE_TESTO, VIRGOLETTE_TESTO, contesto, segniInterni,
-    forsePowerShell, PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, forseDash, APICE_CHE_DASH_CHIUDE, splitSafeSequence, UNO, classifyOneDet,
-    spostati, chiaveCwd, splitSafePipeline, segmentIsRead, LETTI_DAL_TUBO, PERCORSO_DAL_TUBO, CERCANO_NOME, argomenti,
+    forsePowerShell, PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, forseDash, APICE_CHE_DASH_CHIUDE, sequenzaDiTubi, UNO, classifyOneDet,
+    gitAltrove, spostati, chiaveCwd, segmentIsRead, LETTI_DAL_TUBO, PERCORSO_DAL_TUBO, CERCANO_NOME, argomenti,
     parametro, ELENCA_OGGETTI, PS_PIPE_ONLY, perimetroDi, CHAIN_RE, SEGNO_GRUPPO, graffe, mascheraSeparatori, rimettiSeparatori,
     LEVEL1_ESEGUE, tre,
   } = P;
@@ -680,15 +680,6 @@
     return s.replace(/'[^']*'|(?<!\$|\]\s*)\$\{([A-Za-z_]\w*)\}/g, (m, nome) => (nome ? `$($${nome})` : m));
   }
 
-  // Istruzioni in fila con dei tubi (`$f | Measure-Object` dopo `$f = gci`, #1314), dove la shell è PowerShell: ognuna
-  // per sé. Con un cambio di cartella no: la cartella di ogni istruzione la segue solo la sequenza senza tubi.
-  function istruzioniConTubi(s, c) {
-    if (!psCerta(c) || /[`<>]|\$\(|\$\{|\r|\n/.test(s)) return null;
-    const parti = s.split(/\s*(?:&&|\|\||;)\s*/).filter(Boolean);
-    const sposta = (p) => p.split('|').some((x) => SPOSTAMENTI.has(programOf(dequote(x.trim()))));
-    return parti.length < 2 || parti.some((p) => p.includes('&') || sposta(p)) ? null : parti;
-  }
-
   // Il perché di un 3 nato da un segno che qui non si legge (CHAIN_RE), dal più grave.
   function motivoDeiSegni(s) {
     if (/[\r\n]/.test(s)) return MOTIVI.righe;
@@ -701,16 +692,55 @@
     return MOTIVI.unisce;
   }
 
+  const sposta = (pezzo) => SPOSTAMENTI.has(programOf(dequote(pezzo)));
+
+  // Pipeline di sole letture → 1: incanalare una lettura in un'altra non produce niente in
+  // più. Basta un segmento non riconosciuto, o uno scriptblock che invochi, e si torna a 3.
+  function classificaTubo(tubo, c) {
+    const progs = tubo.map((p) => programOf(dequote(p)));
+    const cp = progs.some((x) => SPOSTAMENTI.has(x)) ? { ...c, cwd: null } : c;
+    // `git -C <cartella>` si misura come da solo: il comando senza `-C`, nella sua cartella (#1994.5).
+    const pezzi = tubo.map((p) => gitAltrove(p, cp) || { det: UNO, raw: p, c: cp });
+    if (!pezzi.every((p) => segmentIsRead(p.raw, true, p.c))) return P.costoDeiPezzi(tubo, c, tre(MOTIVI.unisce));
+    let det = UNO;
+    let elenco = false;
+    let noto = true;
+    pezzi.forEach(({ det: prima, raw: p, c: cg }, i) => {
+      det = peggiore(det, prima);
+      if (elenco && LETTI_DAL_TUBO.has(progs[i])) det = peggiore(det, due(MOTIVI.ignoto));
+      // Testo letto da un file, dato come percorso, può portare in rete (#1072).
+      if (!noto && PERCORSO_DAL_TUBO.has(progs[i])) det = peggiore(det, due(MOTIVI.ignoto));
+      // Un nome dal tubo si risolve contro la cartella di lavoro: in rete lo riceve il remoto (#1072.4).
+      if (i > 0 && (PERCORSO_DAL_TUBO.has(progs[i]) || CERCANO_NOME.has(progs[i])) && cp.cwd && cp.cwd.rete) det = peggiore(det, due(MOTIVI.rete));
+      // Join-Path/Split-Path sul valore del tubo compongono ciò che nessun argomento scrive (`'\\' | Join-Path`):
+      // chi lo riceve come percorso chiede (noto), e Join-Path -Resolve lo apre da sé.
+      if (i > 0 && progs[i] === 'join-path' && argomenti(p, c).some((a) => parametro(a.testo, 'resolve', 1))) det = peggiore(det, due(MOTIVI.ignoto));
+      if (!FONTI_NOTE.has(progs[i]) || (i > 0 && CALCOLANO.has(progs[i])) || (c.valoriIgnoti && p.includes(SEGNAPOSTO))) noto = false;
+      if (ELENCA_OGGETTI.has(progs[i]) || p.includes(SEGNAPOSTO)) elenco = true;
+      const cs = { ...cg, dalTubo: i > 0, stampaLibera: cp.stampaLibera && i === tubo.length - 1 };
+      if (PS_PIPE_ONLY.has(progs[i])) return;
+      det = peggiore(det, perimetroDi(p, cs));
+      // Il costo è quello del pezzo da solo (#1994.5). Chi filtra soltanto ciò che riceve non apre niente: in
+      // `ls -a | grep .env` quel nome è testo cercato, non un file.
+      if (i === 0 || !P.filtroDelTubo(tubo[i], c)) det = peggiore(det, P.costoPezzo(tubo[i], c, UNO));
+    });
+    return det;
+  }
+
+  // Pezzi con un `$_` che non si conosce: valgono 3, e il costo di ognuno si misura lo stesso (`sudo x $_` resta 4).
+  const nonSiSa = (pezzi, c) => P.costoDeiPezzi(pezzi, c, TRE);
+
   // Un comando senza gruppi: sequenze, pipeline e comandi singoli.
   function classificaPiatta(trimmed, c) {
     if (!trimmed) return TRE;
     // Ogni passo che spezza o cerca separatori guarda il testo mascherato; i pezzi tornano col testo vero (#2986).
     const mascherato = mascheraSeparatori(trimmed, famigliaDi(c));
-    const pezziVeri = (parti) => parti && parti.map(rimettiSeparatori);
 
-    // Sequenza pura → livello massimo dei pezzi. Vale anche con UN solo pezzo: `git checkout .;`
-    // va classificato sul comando vero, non sul token `.;` che non somiglia a niente di noto.
-    const seq = pezziVeri(splitSafeSequence(mascherato));
+    // Sequenza pura → livello massimo dei pezzi, tubi compresi, ognuno nella cartella in cui parte. Vale anche con UN
+    // solo pezzo: `git checkout .;` va classificato sul comando vero, non sul token `.;` che non somiglia a niente di noto.
+    // Per cmd `;` separa argomenti, non comandi: accanto a un tubo la riga resta da chiedere.
+    const letta = sequenzaDiTubi(mascherato);
+    const seq = letta && c.shell === 'cmd' && mascherato.includes(';') && letta.some((t) => t.length > 1) ? null : letta;
     if (seq && seq.length) {
       let cands = [c];
       let det = UNO;
@@ -719,12 +749,25 @@
       let primo = true;
       let ignoto = false;
       let misure = 0;
-      for (const part of seq) {
+      for (const tubo of seq) {
+        if (tubo.length > 1) {
+          const misura = tubo.some((p) => usaUltimoArg(p, c)) ? nonSiSa : classificaTubo;
+          for (const cc of cands) det = peggiore(det, misura(tubo, cc));
+          // Quale pezzo di un tubo giri nella shell stessa dipende dalla shell: `$_` e un suo `cd` dopo non si sanno.
+          primo = false;
+          ignoto = true;
+          if (tubo.some(sposta) && cands.every((x) => x.cwd)) cands = [...cands, { ...c, cwd: null }];
+          continue;
+        }
+        const part = tubo[0];
         let forme = [part];
         if (usaUltimoArg(part, c)) {
           misure += valori.size;
-          if (primo || ignoto || valori.size > ULTIMI_MAX || misure > MISURE_MAX) return TRE;
-          forme = [...valori].map((v) => part.replace(ULTIMO_ARG_RE, () => comeParola(v)));
+          if (primo || ignoto || valori.size > ULTIMI_MAX || misure > MISURE_MAX) {
+            for (const cc of cands) det = peggiore(det, nonSiSa(tubo, cc));
+            ignoto = true;
+            forme = [];
+          } else forme = [...valori].map((v) => part.replace(ULTIMO_ARG_RE, () => comeParola(v)));
         }
         for (const f of forme) {
           for (const cc of cands) det = peggiore(det, classifyOneDet(f, cc));
@@ -734,7 +777,7 @@
           if (u) u.forEach((v) => valori.add(v));
           else ignoto = true;
         }
-        if (!SPOSTAMENTI.has(programOf(dequote(part)))) continue;
+        if (!sposta(part)) continue;
         const visti = new Map();
         for (const cc of cands.concat(cands.map((x) => spostati(part, x)))) visti.set(chiaveCwd(cc), cc);
         cands = [...visti.values()];
@@ -742,38 +785,8 @@
       }
       return det;
     }
-    const istruzioni = seq ? null : pezziVeri(istruzioniConTubi(mascherato, c));
-    if (istruzioni) return istruzioni.map((p) => classificaPiatta(p, c)).reduce(peggiore);
 
-    // Pipeline di sole letture → 1: incanalare una lettura in un'altra non produce niente in
-    // più. Basta un segmento non riconosciuto, o uno scriptblock che invochi, e si torna a 3.
-    const pipe = pezziVeri(splitSafePipeline(mascherato));
-    if (pipe) {
-      if (usaUltimoArg(trimmed, c)) return TRE;
-      if (!pipe.every((p) => segmentIsRead(p, true, c))) return P.costoDeiPezzi(pipe, c, tre(MOTIVI.unisce));
-      const progs = pipe.map((p) => programOf(dequote(p)));
-      const cp = progs.some((x) => SPOSTAMENTI.has(x)) ? { ...c, cwd: null } : c;
-      let det = UNO;
-      let elenco = false;
-      let noto = true;
-      pipe.forEach((p, i) => {
-        if (elenco && LETTI_DAL_TUBO.has(progs[i])) det = peggiore(det, due(MOTIVI.ignoto));
-        // Testo letto da un file, dato come percorso, può portare in rete (#1072).
-        if (!noto && PERCORSO_DAL_TUBO.has(progs[i])) det = peggiore(det, due(MOTIVI.ignoto));
-        // Un nome dal tubo si risolve contro la cartella di lavoro: in rete lo riceve il remoto (#1072.4).
-        if (i > 0 && (PERCORSO_DAL_TUBO.has(progs[i]) || CERCANO_NOME.has(progs[i])) && cp.cwd && cp.cwd.rete) det = peggiore(det, due(MOTIVI.rete));
-        // Join-Path/Split-Path sul valore del tubo compongono ciò che nessun argomento scrive (`'\\' | Join-Path`):
-        // chi lo riceve come percorso chiede (noto), e Join-Path -Resolve lo apre da sé.
-        if (i > 0 && progs[i] === 'join-path' && argomenti(p, c).some((a) => parametro(a.testo, 'resolve', 1))) det = peggiore(det, due(MOTIVI.ignoto));
-        if (!FONTI_NOTE.has(progs[i]) || (i > 0 && CALCOLANO.has(progs[i])) || (c.valoriIgnoti && p.includes(SEGNAPOSTO))) noto = false;
-        if (ELENCA_OGGETTI.has(progs[i]) || p.includes(SEGNAPOSTO)) elenco = true;
-        const cs = { ...cp, dalTubo: i > 0, stampaLibera: cp.stampaLibera && i === pipe.length - 1 };
-        if (!PS_PIPE_ONLY.has(progs[i])) det = peggiore(det, perimetroDi(p, cs));
-      });
-      return det;
-    }
-
-    // Pipe / background / redirezioni / sostituzioni: non riconoscibili → 3.
+    // Background / redirezioni / sostituzioni: non riconoscibili → 3.
     if (!seq && CHAIN_RE.test(mascherato)) {
       return P.costoDeiPezzi(mascherato.split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), c, tre(motivoDeiSegni(mascherato)));
     }

@@ -99,7 +99,7 @@ test.describe('la X degli avvisi (#1677)', () => {
 });
 
 test.describe('il carattere dei riquadri sui siti (#1342)', () => {
-  test('cronologia, spiegazione, feedback e Modifica nel documento del sito prendono la generica del carattere scelto, e lo seguono senza ricaricare', async ({ app, shell, openTab, testServer }) => {
+  test('spiegazione, feedback e Modifica nel documento del sito prendono la generica del carattere scelto, la cronologia nello strato quello intero, e lo seguono senza ricaricare', async ({ app, shell, openTab, testServer }) => {
     for (const t of ['un testo qualsiasi', SEGRETO]) {
       await shell.evaluate((x) => window.filoShell.message({ type: 'push_clipboard_entry', entry: { type: 'text', text: x } }), t);
     }
@@ -108,8 +108,9 @@ test.describe('il carattere dei riquadri sui siti (#1342)', () => {
 
     await apriCronologia(app, page, '#campo');
     await expect.poll(() => testiCronologia(app, page)).toContain(SEGRETO);
-    await expect.poll(() => carattereCronologia(app, page)).toBe('serif');
-    await page.keyboard.press('Escape');
+    // La cronologia sta nello strato sopra la scheda, fuori dal documento del sito: lì resta il carattere scelto.
+    await expect.poll(() => carattereCronologia(app, page)).toBe(GEORGIA.replace(/'/g, '"'));
+    await menuDi(page).tastiera.press('Escape');
     await expect(menuDi(page).pannelli).toHaveCount(0);
 
     // Dove lo strato sopra la scheda non c'è (un riquadro incorporato, una finestra senza schede) i riquadri restano nel
@@ -177,7 +178,7 @@ ${FAMIGLIE_SPIA.flatMap((fam) => [...ALFABETO].map((c) => {
 
     await apriCronologia(app, page, '#campo');
     await expect.poll(() => testiCronologia(app, page)).toContain(SEGRETO);
-    expect(await carattereCronologia(app, page)).toBe('serif');
+    expect(await carattereCronologia(app, page)).toBe(GEORGIA.replace(/'/g, '"'));
     await page.waitForTimeout(800);
     const visti = await page.evaluate(() => window.caratteriVisti());
     for (const c of ['5', '8', '9', 'S']) {

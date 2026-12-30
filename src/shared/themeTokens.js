@@ -133,6 +133,48 @@
       shellCss: ['--sn-motion'],
       default: '1',
     },
+    // Le icone che si muovono (#3136): le legge il motore, src/shared/iconeMoto.js. `sistema` segue il «riduci il
+    // movimento» del computer; i tre moltiplicatori valgono 1 alle durate decise, e si moltiplicano per `motion`.
+    // In Preferenze `voce` è il nome sotto il titolo della sezione, che dice già «delle icone», e `aiuto` l'hover.
+    'icone.movimento': {
+      label: 'Movimento delle icone',
+      voce: 'Si muovono',
+      aiuto: 'Le icone si muovono mentre una cosa è in corso, quando le premi e quando cambiano stato. «Come il sistema» le tiene ferme se il computer è impostato per ridurre le animazioni. Da ferme cambiano disegno di colpo, e mentre aspetti torna la rotella.',
+      type: 'scelta',
+      scelte: Object.freeze([
+        { valore: 'sistema', nome: 'Come il sistema' }, { valore: 'acceso', nome: 'Acceso' }, { valore: 'spento', nome: 'Spento' },
+      ]),
+      css: '--sn-icone-movimento',
+      shellCss: ['--sn-icone-movimento'],
+      default: 'sistema',
+    },
+    'icone.corso.durata': {
+      label: 'Durata del movimento delle icone mentre una cosa è in corso',
+      voce: 'Durata mentre una cosa è in corso',
+      aiuto: 'Quanto dura un giro dell\'icona mentre una cosa è in corso: 1 è la durata di serie, 2 il doppio, con 0 resta ferma.',
+      type: 'factor',
+      css: '--sn-icone-corso',
+      shellCss: ['--sn-icone-corso'],
+      default: '1',
+    },
+    'icone.clic.durata': {
+      label: 'Durata del movimento delle icone al clic',
+      voce: 'Durata al clic',
+      aiuto: 'Quanto dura la conferma di un\'icona appena premuta: 1 è la durata di serie, 2 il doppio, con 0 resta ferma. L\'azione parte comunque subito.',
+      type: 'factor',
+      css: '--sn-icone-clic',
+      shellCss: ['--sn-icone-clic'],
+      default: '1',
+    },
+    'icone.stato.durata': {
+      label: 'Durata del passaggio delle icone fra due stati',
+      voce: 'Durata fra due stati',
+      aiuto: 'Quanto ci mette un\'icona a passare da uno stato all\'altro, come acceso e spento: 1 è la durata di serie, 2 il doppio, con 0 cambia di colpo.',
+      type: 'factor',
+      css: '--sn-icone-stato',
+      shellCss: ['--sn-icone-stato'],
+      default: '1',
+    },
     // Alfa dell'ombra di menu e popup; le altre ombre ne seguono la proporzione (--sn-ombra in theme.css).
     shadow: {
       label: 'Intensità delle ombre',
@@ -196,6 +238,14 @@
       css: '--sn-filo-nodo',
       dashCss: ['--dash-filo-nodo'],
       default: '450ms',
+    },
+    // I segni dei nodi per tipo (#1374): senza scelta prendono l'accento, come il filo.
+    'filo.segno.colore': {
+      label: 'Colore dei segni sui nodi del filo in chat',
+      type: 'color',
+      css: '--sn-filo-segno',
+      dashCss: ['--dash-filo-segno'],
+      category: 'accent',
     },
     // Il campo della home che si allarga fino a diventare l'Editor, e il ritorno (#2389): a 0 si apre senza animazione.
     'editor.campo.durata': {
@@ -271,6 +321,32 @@
       css: '--sn-home-lato-destro',
       dashCss: ['--dash-lato-destra'],
       default: '14px',
+    },
+    // L'immagine sotto la home (#2649): un rimando a una copia nella cartella dati, mai un indirizzo del web. Esce solo
+    // sulle pagine di Filo: sull'<html> di un sito il suo nome direbbe chi sei a ogni sito che lo legge.
+    'home.sfondo': {
+      label: 'Immagine di sfondo della home',
+      type: 'immagine',
+      css: '--sn-home-sfondo',
+      dashCss: ['--dash-sfondo'],
+      soloFilo: true,
+      ritocco: 'home.sfondo.opacita',
+      // Il valore CSS di «nessuna immagine»: si mostra, non si scrive (validate accetta solo una copia).
+      default: 'none',
+    },
+    'home.sfondo.opacita': {
+      label: 'Quanto si vede l\'immagine di sfondo della home',
+      type: 'opacity',
+      css: '--sn-home-sfondo-opacita',
+      dashCss: ['--dash-sfondo-opacita'],
+      default: '0.6',
+    },
+    'home.sfondo.dissolvenza': {
+      label: 'Durata del passaggio da uno sfondo della home all\'altro',
+      type: 'time',
+      css: '--sn-home-sfondo-dissolvenza',
+      dashCss: ['--dash-sfondo-dissolvenza'],
+      default: '1200ms',
     },
     // #1448 — il valore trovato per un segnaposto, sopra le x: la sua grandezza rispetto al testo del campo.
     'correttore.segnaposti.scala': {
@@ -358,6 +434,11 @@
   // Moltiplicatore senza unità: finisce dentro calc(), quindi solo cifre e un punto.
   const RE_FACTOR = /^(?:\d(?:\.\d{1,3})?|\.\d{1,3})$/;
   const FACTOR_MAX = 3;
+  // Un'immagine è solo una copia di Filo (filo://icone, src/main/services/copieIcone.js): finisce dentro url("…").
+  const RE_IMMAGINE = /^filo:\/\/icone\/[0-9a-f]{40}\.(?:png|jpg|gif|webp|avif|bmp)$/;
+  const eImmagine = (v) => typeof v === 'string' && RE_IMMAGINE.test(v);
+  // Le parole con cui la chat chiede il valore di serie (#949): le leggono l'azione e la frase della conferma.
+  const chiedeIlPredefinito = (v) => /^(predefinit[oa]|default|di serie|originale|ripristina(lo|la)?)$/i.test(String(v ?? '').trim());
 
   // I numeri si scrivono come li scrive un italiano («1,5») o arrivano come numero dalla chat: la forma
   // canonica col punto è l'unica che si salva e finisce nel CSS.
@@ -374,6 +455,7 @@
       if (typeof value === 'number') return Number.isFinite(value) ? String(value) : value;
       if (typeof value === 'string') return value.trim().replace(/^(\d*),(\d+)$/, '$1.$2');
     }
+    if (t && t.type === 'scelta' && typeof value === 'string') return value.trim().toLowerCase();
     return typeof value === 'string' ? value.trim() : value;
   }
 
@@ -392,8 +474,10 @@
       case 'size': return RE_SIZE.test(v);
       case 'font': return RE_FONT.test(v);
       case 'linea': return STILI_LINEA.includes(v);
+      case 'scelta': return t.scelte.some((s) => s.valore === v);
       case 'time': return durataMs(v) >= 0;
       case 'factor': return RE_FACTOR.test(v) && Number(v) <= FACTOR_MAX;
+      case 'immagine': return eImmagine(v);
       case 'pixel': {
         const m = v.match(/^(\d{1,4})px$/);
         return Boolean(m) && Number(m[1]) >= t.min && Number(m[1]) <= t.max;
@@ -421,8 +505,10 @@
       case 'time': return 'Durata non valida: millisecondi o secondi fino a 10 s, es. 450ms o 0.8s.';
       case 'font': return 'Font non valido: solo nomi di famiglie separati da virgola.';
       case 'linea': return 'Stile non valido: dotted, dashed, wavy, solid o double.';
+      case 'scelta': return `Valore non valido: ${t.scelte.map((s) => s.valore).join(', ')}.`;
       case 'factor': return `Valore non valido: un numero fra 0 e ${FACTOR_MAX}, es. 0 (nessuna animazione), 1 (normale) o 1,5.`;
       case 'pixel': return `Misura non valida: pixel interi fra ${t.min} e ${t.max}, es. ${t.default}.`;
+      case 'immagine': return 'Immagine non valida: sceglila nelle Preferenze, alla voce «Sfondo della home», o allegala in chat.';
       default: return t ? 'Valore non valido.' : 'Token sconosciuto.';
     }
   }
@@ -438,24 +524,27 @@
       return Number.isFinite(n) ? Math.min(FACTOR_MAX, Math.max(0, n)) : 1;
     } catch (_) { return 1; }
   }
+  // Le animazioni sono tolte? La risposta sta solo qui: lo dicono le Preferenze o il sistema operativo, le due cose che
+  // fermano anche quelle CSS (#2786.2, #3927). Chi dice «sto lavorando» non si ferma e guarda motionFactor (#1270).
+  function animazioniTolte(doc) {
+    if (!motionFactor(doc)) return true;
+    try {
+      const w = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
+      return !!w && typeof w.matchMedia === 'function' && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (_) { return false; }
+  }
   function motionMs(ms, doc) {
-    return Math.round(Number(ms) * motionFactor(doc)) || 0;
+    return animazioniTolte(doc) ? 0 : Math.round(Number(ms) * motionFactor(doc)) || 0;
   }
   // Un token di tempo letto dal CSS per un'animazione fatta in JS: formato e tetto di durataMs, moltiplicatore di
-  // motionFactor. Quello che le Preferenze non accetterebbero vale `base`.
+  // motionMs. Quello che le Preferenze non accetterebbero vale `base`.
   function durataAnimazione(valore, base, doc) {
     const ms = durataMs(String(valore == null ? '' : valore));
     return motionMs(Number.isFinite(ms) ? ms : base, doc);
   }
-  // Lo scorrimento morbido è un'animazione anche lui: si salta con le animazioni tolte nelle Preferenze o nel sistema
-  // operativo, le due cose che fermano anche le animazioni CSS (#2786.2).
+  // Lo scorrimento morbido è un'animazione anche lui.
   function scrollBehavior(doc) {
-    if (!motionFactor(doc)) return 'auto';
-    try {
-      const w = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
-      if (w && typeof w.matchMedia === 'function' && w.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'auto';
-    } catch (_) {}
-    return 'smooth';
+    return animazioniTolte(doc) ? 'auto' : 'smooth';
   }
 
   // Tiene solo gli override validi: { clean, rejected: [nomi] }.
@@ -583,11 +672,13 @@
 
   // Emette SOLO le variabili sovrascritte: i default restano in theme.css e l'eredità la fa
   // la catena var(). html[data-sn-theme] (0,1,1) vince a prescindere dall'ordine dei fogli.
-  function declsFor(overrides, { shell = false } = {}) {
+  function declsFor(overrides, { shell = false, filo = false } = {}) {
     const { clean } = sanitize(overrides);
     const decls = [];
-    for (const [name, value] of Object.entries(clean)) {
+    for (const [name, grezzo] of Object.entries(clean)) {
       const t = TOKENS[name];
+      if (t.soloFilo && (shell || !filo)) continue;
+      const value = t.type === 'immagine' ? `url("${grezzo}")` : grezzo;
       if (shell) {
         for (const v of t.shellCss || []) decls.push(`${v}: ${value};`);
         if (t.shellRgbCss) {
@@ -609,9 +700,10 @@
     return decls;
   }
 
-  // CSS per le superfici a tema --sn-* (pagine filo:// e pagine web esterne).
-  function pageCss(overrides) {
-    const decls = declsFor(overrides);
+  // CSS per le superfici a tema --sn-* (pagine filo:// e pagine web esterne). `filo`: solo le pagine di Filo, che
+  // ricevono anche i token `soloFilo`.
+  function pageCss(overrides, { filo = false } = {}) {
+    const decls = declsFor(overrides, { filo });
     if (!decls.length) return '';
     const regole = Object.keys(sanitize(overrides).clean).map((n) => TOKENS[n].regola).filter(Boolean);
     return [`html[data-sn-theme] {\n  ${decls.join('\n  ')}\n}`, ...regole].join('\n');
@@ -626,17 +718,23 @@
   // Idempotente: la stessa funzione serve pageBootstrap, i content script e — con
   // shell:true — la shell.
   const STYLE_ID = 'sn-theme-tokens';
-  function applyToDocument(doc, overrides, { shell = false } = {}) {
+  function applyToDocument(doc, overrides, { shell = false, filo = false } = {}) {
     try {
-      const css = shell ? shellCss(overrides) : pageCss(overrides);
+      const css = shell ? shellCss(overrides) : pageCss(overrides, { filo });
       let el = doc.getElementById(STYLE_ID);
-      if (!css) { if (el) el.remove(); return; }
-      if (!el) {
-        el = doc.createElement('style');
-        el.id = STYLE_ID;
-        (doc.head || doc.documentElement).appendChild(el);
+      if (!css && !el) return;
+      if (!css) el.remove();
+      else {
+        if (!el) {
+          el = doc.createElement('style');
+          el.id = STYLE_ID;
+          (doc.head || doc.documentElement).appendChild(el);
+        }
+        if (el.textContent === css) return;
+        el.textContent = css;
       }
-      if (el.textContent !== css) el.textContent = css;
+      // Dal descrittore: sui siti il motore si carica alla prima richiesta, e uno non ancora chiesto non ha niente da fermare.
+      Object.getOwnPropertyDescriptor(global, 'SN_MOTO')?.value?.aggiorna();
     } catch (_) {}
   }
 
@@ -646,10 +744,12 @@
     names,
     get,
     validate,
+    eImmagine,
     normalize,
     errorMessage,
     durataMs,
     motionFactor,
+    animazioniTolte,
     motionMs,
     durataAnimazione,
     scrollBehavior,
@@ -657,6 +757,7 @@
     sanitize,
     conModifica,
     defaultValue,
+    chiedeIlPredefinito,
     effectiveValue,
     toRgbTriplet,
     relativeLuminance,

@@ -252,9 +252,9 @@
   // Così il testo arrivato in una scheda osservata (#2876), che il filo tiene come messaggio della sua conversazione.
   const osservataIl = (m) => !!m && m.role === 'user' && typeof m.osservata === 'string' && !!m.osservata;
   const ESTERNO_OSSERVA = 'da una scheda che Filo osserva, scritto da altri';
-  // Una frase che l'utente ha scritto lui, nella chat di Filo: non un suggerimento scritto da un modello, non l'Aiuto sopra
-  // un sito, non una scheda osservata. Fuori dal recinto va solo questa (#592.10).
-  const fraseDellUtente = (m) => !!m && m.role === 'user' && !m.daModello && !daPaginaIl(m) && !osservataIl(m);
+  // Fuori dal recinto va solo una frase che l'utente ha scritto lui (#592.10): la regola sta in paroleDellUtente.js.
+  if (!global.SN_PAROLE_UTENTE && typeof require === 'function') require('./paroleDellUtente.js');
+  const fraseDellUtente = (m) => global.SN_PAROLE_UTENTE.scritta(m);
   // Le pagine visitate davanti al modello della chat (#1299): mai dall'incognito; altrimenti spente solo da un no esplicito.
   function pagineAlModello(settings, { incognito = false } = {}) {
     if (incognito) return false;
@@ -286,23 +286,9 @@
   // dove comincia il commento di ogni citazione; una senza `pos` (quelle di sempre) apre il messaggio.
   function conCitazioni(testo, citate) {
     const t = String(testo == null ? '' : testo);
-    const lista = (Array.isArray(citate) ? citate : citate ? [citate] : []).filter((c) => c && typeof c === 'object');
-    if (!lista.length) return t;
-    const ordinate = lista
-      .map((c, k) => ({ c, k, pos: Math.min(Number.isInteger(c.pos) && c.pos > 0 ? c.pos : 0, t.length) }))
-      .sort((x, y) => x.pos - y.pos || x.k - y.k);
-    const out = [];
-    let da = 0;
-    for (const { c, pos } of ordinate) {
-      const prima = t.slice(da, pos).trim();
-      if (prima) out.push(prima);
-      const nota = notaRisposta(c);
-      if (nota) out.push(nota);
-      da = pos;
-    }
-    const resto = t.slice(da).trim();
-    if (resto) out.push(resto);
-    return out.join('\n');
+    const { testa, pezzi } = citate ? global.SN_RISPOSTA_A.disponi(t, citate) : { pezzi: [] };
+    if (!pezzi.length) return t;
+    return [testa, ...pezzi.flatMap(({ c, commento }) => [notaRisposta(c), commento])].filter(Boolean).join('\n');
   }
 
   // Una risposta di Filo riletta altrove vale la classe peggiore che la sua chat aveva letto (#1508); una salvata prima
@@ -340,7 +326,7 @@
     const msgs = A ? A.conProvenienza(chat) : (Array.isArray(chat && chat.messages) ? chat.messages : []);
     return {
       daFuori: daFuoriDi(msgs),
-      parole: msgs.filter((m) => m && m.role === 'user' && !m.daModello && !daPaginaIl(m)).map((m) => String(m.text || '')).join('\n'),
+      parole: global.SN_PAROLE_UTENTE.testi(msgs).join('\n'),
       classeLetta: classeDelleRisposte(msgs, chat && chat.fonti),
     };
   }
@@ -374,7 +360,8 @@
       // Chat e mittenti (#2984) li scrivono altri: sotto il segno, col testo.
       const dove = osservataIl(m) && typeof m.osservataDove === 'string' && m.osservataDove ? `${m.osservataDove}\n` : '';
       const corpo = O && intero ? O.cornice(m.osservata, conCitazioni(testo, m.rispostaA), m.osservataDove || '')
-        : (osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n${dove}` : '') + conCitazioni(testo, m.rispostaA);
+        : osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n${global.SN_ESTERNO.neutralizza(dove + conCitazioni(testo, m.rispostaA))}`
+          : conCitazioni(testo, m.rispostaA);
       const pre = String(preambolo || '').trim();
       const detto = pre
         ? `${intestazione(m.ts, m.chat)}\n${pre}\n${corpo}`.trim()
@@ -662,10 +649,11 @@
   }
 
   const SOGLIA_RICORDO = 0.45;
-  const MAX_RICORDI = 3;
+  // Un ricordo sbagliato in coda costa più di uno mancato: di partenza ne entra uno (`ricordi.massimo`, 0 = nessuno).
+  const MAX_RICORDI = 1;
   const CARATTERI_RICORDO = 3000;
 
-  // Tiene i più vicini alla domanda sopra la soglia, al massimo tre: un ricordo sbagliato in coda costa più di uno mancato.
+  // Tiene i più vicini alla domanda sopra la soglia.
   function scegliRicordi(punteggi, { soglia = SOGLIA_RICORDO, max = MAX_RICORDI } = {}) {
     return (Array.isArray(punteggi) ? punteggi : [])
       .filter((p) => p && p.tratto && Number(p.score) >= soglia)
@@ -676,23 +664,48 @@
 
   // Due frasi qualunque nella stessa lingua stanno già a 0,4-0,6 di coseno, e quanto dipende dal modello (#2369): un
   // ricordo vale se si stacca dalla mediana della domanda su tutti gli scambi. Sotto gli 8 confronti la mediana non
-  // dice il rumore: null, e decide il ricordo per parole. Misure: patterns/il-ricordo-si-stacca-dal-rumore.md.
+  // dice il rumore: null, e decide il ricordo per parole.
   const MARGINE_RICORDO = 0.25;
   const MIN_CONFRONTI_RICORDO = 8;
-  function ricordiPerVicinanza(punteggi) {
+  function ricordiPerVicinanza(punteggi, { max = MAX_RICORDI } = {}) {
     const validi = (Array.isArray(punteggi) ? punteggi : []).filter((p) => p && p.tratto && Number.isFinite(Number(p.score)));
     if (validi.length < MIN_CONFRONTI_RICORDO) return null;
     const ordinati = validi.map((p) => Number(p.score)).sort((a, b) => a - b);
     const meta = ordinati.length >> 1;
     const fondo = ordinati.length % 2 ? ordinati[meta] : (ordinati[meta - 1] + ordinati[meta]) / 2;
-    return scegliRicordi(validi, { soglia: Math.max(SOGLIA_RICORDO, fondo + MARGINE_RICORDO) });
+    return scegliRicordi(validi, { soglia: Math.max(SOGLIA_RICORDO, fondo + MARGINE_RICORDO), max });
   }
 
+  // Quanto, non di che cosa (#3269): «timer 10 minuti» ripescava la bottarga perché «la pasta cuoce 10 minuti».
+  const PAROLE_DI_MISURA = new Set([
+    'secondo', 'secondi', 'minuto', 'minuti', 'min', 'ore', 'giorno', 'giorni', 'settimane', 'mese', 'mesi', 'anno', 'anni',
+    'mezzo', 'mezza', 'mezzora', 'quarto', 'quarti', 'grammo', 'grammi', 'gr', 'kg', 'chilo', 'chili', 'etto', 'etti', 'mg', 'ml', 'cl',
+    'litro', 'litri', 'mm', 'cm', 'km', 'metri', 'centimetri', 'millimetri', 'chilometri', 'gradi', 'percento', 'cento',
+    'second', 'seconds', 'minute', 'minutes', 'hour', 'hours', 'day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years',
+  ]);
+  const quantita = (p) => {
+    const C = global.SN_CORSIA_VELOCE;
+    return PAROLE_DI_MISURA.has(p) || /^\d+\p{L}{0,3}$/u.test(p) || !!(C && C.numeroDetto && !Number.isNaN(C.numeroDetto(p)));
+  };
+  // Le parole di un comando che si esegue da solo. Contano come argomento se la frase domanda o rimanda a qualcosa di già
+  // detto («cosa mi avevi detto del timer?»); il tema no, perché «il tema chiaro» può essere di un vecchio discorso.
+  const PAROLE_DI_COMANDO = new Set([
+    'timer', 'sveglia', 'sveglie', 'svegliami', 'volume', 'zoom', 'audio', 'muto', 'conto', 'rovescia', 'metti', 'mettimi',
+    'imposta', 'impostami', 'avvia', 'avviami', 'partire', 'punta', 'alza', 'abbassa', 'ingrandisci', 'rimpicciolisci',
+    'domani', 'domattina', 'stamattina', 'mattina', 'mattino', 'pomeriggio', 'sera', 'stasera', 'notte', 'stanotte',
+    'favore', 'subito', 'adesso', 'set', 'start', 'alarm', 'please', 'tomorrow', 'morning', 'tonight',
+  ]);
+  const RIMANDA_A_PRIMA = /\?|(?:^|[^\p{L}])(?:avev|dett|dicev|ricord|parl|ieri|scors|solit|altra volta|l'altr)/iu;
+
   // «ciao», «ok grazie»: senza un argomento non c'è niente da ripescare, e i vettori avvicinerebbero l'ultimo saluto.
+  // Un comando secco («timer 10 minuti») nemmeno; un numero lungo da solo sì: «il 730», «il 2019».
   function domandaConArgomento(domanda) {
     const CA = global.SN_CHAT_ARCHIVE;
     if (!CA) return true;
-    return CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).some((p) => !diCortesia(p));
+    const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p));
+    const comando = parole.some((p) => PAROLE_DI_COMANDO.has(p)) && !RIMANDA_A_PRIMA.test(String(domanda || ''));
+    if (parole.some((p) => !quantita(p) && !(comando && PAROLE_DI_COMANDO.has(p)))) return true;
+    return !comando && !parole.some((p) => PAROLE_DI_MISURA.has(p)) && parole.some((p) => /^\d{3,}$/.test(p));
   }
 
   // Senza vettori il ricordo va per parole, che è una prova debole: servono almeno due parole della domanda nello stesso
@@ -713,12 +726,12 @@
     'ahahah', 'haha', 'hahaha', 'thanks', 'thank', 'great', 'cool', 'sure',
   ]);
   const diCortesia = (p) => PAROLE_DI_CORTESIA.has(String(p).replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, ''));
-  function ricordiPerParole(domanda, tratti) {
+  function ricordiPerParole(domanda, tratti, { max = MAX_RICORDI } = {}) {
     const CA = global.SN_CHAT_ARCHIVE;
     const lista = Array.isArray(tratti) ? tratti : [];
-    if (!CA || !lista.length) return [];
+    if (!CA || !lista.length || !(max > 0)) return [];
     const pagliai = lista.map((t) => CA.pagliaio(`${t.titolo || ''} ${t.testo || ''}`));
-    const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p));
+    const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p) && !quantita(p));
     const pesi = CA.pesiDelleParole(parole, pagliai, (i) => lista[i].chat);
     if (pesi.size < MIN_PAROLE_RICORDO) return [];
     const presenti = [...pesi.keys()];
@@ -729,7 +742,7 @@
     const migliore = punti.reduce((m, n) => Math.max(m, n), 0);
     if (!migliore) return [];
     const presi = lista.filter((_t, i) => punti[i] >= migliore - 1e-9);
-    return scegliRicordi(presi.slice(-MAX_RICORDI).map((t) => ({ tratto: t, score: 1 })));
+    return scegliRicordi(presi.slice(-max).map((t) => ({ tratto: t, score: 1 })), { max });
   }
 
   // ── La finestra del modello ───────────────────────────────────────────────
@@ -822,10 +835,13 @@
 
   // Ciò che l'utente ha cancellato non torna al modello dalle copie che ricerche e ricordi avevano messo nelle risposte
   // di altre conversazioni (#868.1): `chat(id)` e `pagina(p)` dicono se esiste ancora. Il resto dell'azione resta.
-  function senzaCancellati(azioni, { chat = null, pagina = null } = {}) {
+  // `ricordi(a)`: l'azione senza le righe di memoria cancellate per sempre, o la stessa se non ne porta (#3267).
+  function senzaCancellati(azioni, { chat = null, pagina = null, ricordi = null } = {}) {
     if (!Array.isArray(azioni)) return azioni;
     let cambiate = 0;
     const out = azioni.map((a) => {
+      const pulita = typeof ricordi === 'function' ? ricordi(a) : a;
+      if (pulita !== a) { cambiate++; return pulita; }
       const o = a && String(a.type || '').toUpperCase() === 'CERCA_CHAT' ? a._output : null;
       if (!o || typeof o !== 'object') return a;
       if ('chatRead' in o) {
@@ -933,6 +949,13 @@
     if (action === C.ACTIONS.SPELLCHECK_SEMANTIC || action === C.ACTIONS.SPELLCHECK_CONTEXT) {
       const sys = messages[0];
       return sys && sys.role === 'system' && haTesto(sys) && messages.length > 1 ? { punti: [{ indice: 0 }] } : null;
+    }
+    // La riflessione (#3450): le regole, uguali per ogni argomento, e la giornata, riletta a ogni giro dello stesso. In un
+    // compito (#3452) quello che si rilegge sono le pagine: il punto sta anche sull'ultimo messaggio.
+    if (action === C.ACTIONS.RIFLESSIONE || action === C.ACTIONS.COMPITO_RICORRENTE) {
+      const ultimo = messages.length - 1;
+      const pieni = messages.map((m, indice) => ({ m, indice })).filter(({ m, indice }) => (indice < 2 || (indice === ultimo && action === C.ACTIONS.COMPITO_RICORRENTE)) && haTesto(m));
+      return { punti: pieni.map(({ indice }) => ({ indice })) };
     }
     if (action !== C.ACTIONS.FILO_CHAT) return null;
     const punti = [];

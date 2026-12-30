@@ -46,7 +46,7 @@
         lastAccessed: t.lastAccessed || null,
         zoomPercent: typeof t.zoomPercent === 'number' ? t.zoomPercent : null,
         delicata: fuori(t.url || '') || null,
-        suona: !!t.audible,
+        suona: !!t.suona,
         audioAt: t.audioAt || null,
         bloccata: !!t.bloccata,
       }));
@@ -76,23 +76,31 @@
   }
 
   // L'uso della settimana (#3148): Filo risponde a «quanto mi resta questa settimana?» con la percentuale e il giorno
-  // dell'azzeramento della pagina Uso di Filo. Un turno di chat aspetta una lettura al più un secondo e mezzo.
-  async function readSettimana({ fresco = false } = {}) {
+  // dell'azzeramento della pagina Uso di Filo. `subito`: l'ultimo valore, e la lettura nuova parte dietro (#3271).
+  // `fresco`: la lettura nuova, aspettata al più ATTESA_SETTIMANA_MS.
+  const ATTESA_SETTIMANA_MS = 5000;
+  async function readSettimana({ subito = false, fresco = false } = {}) {
     const M = global.SN_LIMITE_MAIN;
     if (!M || typeof M.perLePagine !== 'function') return null;
-    if (fresco && typeof M.leggi === 'function') {
-      try { await Promise.race([Promise.resolve(M.leggi()).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); } catch (_) {}
+    if ((subito || fresco) && typeof M.leggi === 'function') {
+      try {
+        const lettura = Promise.resolve(M.leggi(fresco ? { forza: true } : {})).catch(() => {});
+        if (fresco) await Promise.race([lettura, new Promise((r) => setTimeout(r, ATTESA_SETTIMANA_MS))]);
+      } catch (_) {}
     }
     let posto = null;
     try { posto = global.SN_INGRESSO_MAIN?.posto() || null; } catch (_) {}
     try { return { ...M.perLePagine(), posto }; } catch (_) { return null; }
   }
 
-  // Batteria, rete e Bluetooth di adesso (#873): li legge il main, senza modello. `undefined` dove il lettore
-  // non c'è (una pagina), `null` se c'è e non ha risposto.
-  async function readSistema() {
+  // Batteria, rete e Bluetooth (#873): li legge il main, senza modello. `undefined` dove il lettore non c'è (una
+  // pagina), `null` se c'è e non ha risposto, o con `subito` non ha ancora letto niente.
+  async function readSistema({ subito = false } = {}) {
     const M = global.SN_SISTEMA_MAIN;
     if (!M || typeof M.statoPerChat !== 'function') return undefined;
+    if (subito && typeof M.statoSubito === 'function') {
+      try { return M.statoSubito() || null; } catch (_) { return null; }
+    }
     try { return (await M.statoPerChat()) || null; } catch (_) { return null; }
   }
 
@@ -154,24 +162,26 @@
   // `sistema: false`: il messaggio della home resta in cache per ore, e una batteria citata lì invecchierebbe.
   // `conversazioni`: i messaggi del filo, per chi non li ha già davanti (vedi conversazioniRecenti).
   // `soloSiti`: delle schede aperte arriva il nome del sito, non il titolo che scrive la pagina (#1297, benvenuto).
-  // `creditiFreschi`: la chiede un turno di chat, che non aspetta il saldo ma ne fa rileggere uno vecchio (#1353).
+  // `subito`: lo chiede un turno di chat (#3271). Settimana e computer sono l'ultima lettura, con la sua ora, e la nuova
+  // parte in sottofondo; il valore di adesso lo chiede il modello con computer(stato).
   // `finestra` e `schedaChat` (#413): le schede elencate sono quelle della finestra della chat, e la sua è segnata;
   // alla chat arrivano nell'ordine della barra, il solo in cui «la seconda» vuol dire quello che intende l'utente.
-  async function assemble({ creditiFreschi = false, sistema: conSistema = true, conversazioni = null, soloSiti = false, finestra = null, schedaChat = null } = {}) {
+  async function assemble({ subito = false, sistema: conSistema = true, conversazioni = null, soloSiti = false, finestra = null, schedaChat = null } = {}) {
     const Mem = global.SN_FILO_MEMORY;
     const now = new Date();
-    // Le due letture che possono far aspettare un turno (computer e saldo): i loro tempi vanno nella cronologia (#1097.1).
+    // Le due letture che possono far aspettare un turno (computer e settimana): i loro tempi vanno nella cronologia
+    // (#1097.1). `saldoMs` è il nome salvato nelle voci di prima di #3239: cambiarlo le lascerebbe senza quel tempo.
     const attese = {};
     const cronometra = (nome, p) => { const t = Date.now(); return p.finally(() => { attese[nome] = Date.now() - t; }); };
-    const [tabsLette, session, timers, notifications, dashboardCache, credits, cambi, sistema, autonomia, sempreAperte] = await Promise.all([
+    const [tabsLette, session, timers, notifications, dashboardCache, settimana, cambi, sistema, autonomia, sempreAperte] = await Promise.all([
       listTabs({ windowId: finestra, barra: schedaChat != null }),
       Mem.getSession(),
       Mem.listTimers(),
       Mem.listNotifications(),
       Mem.getDashboardCache(),
-      cronometra('saldoMs', readSettimana({ fresco: creditiFreschi })),
+      cronometra('saldoMs', readSettimana({ subito })),
       readCambi(),
-      conSistema ? cronometra('sistemaMs', readSistema()) : Promise.resolve(undefined),
+      conSistema ? cronometra('sistemaMs', readSistema({ subito })) : Promise.resolve(undefined),
       readAutonomia(),
       readSempreAperte(Mem),
     ]);
@@ -212,8 +222,10 @@
           endsAt: t.endsAt,
           paused: !!t.paused,
           remainingSec: Math.max(0, Math.round((new Date(t.endsAt).getTime() - Date.now()) / 1000)),
+          // Chi suona adesso resta: «posponi», «fermalo», «rifallo partire» parlano di lui (#2097).
+          suona: !!t.ringing,
         }))
-        .filter((t) => t.paused || t.remainingSec > 0),
+        .filter((t) => t.paused || t.remainingSec > 0 || t.suona),
       notifications: notifications.map((n) => ({
         id: n.id,
         ts: n.ts,
@@ -224,7 +236,7 @@
       cambi: cambi ? { righe: cambi.righe || [], tolti: cambi.tolti || 0 } : null,
       conversazioni: Array.isArray(conversazioni) ? conversazioniRecenti(conversazioni, now.getTime()) : null,
       dashboard: dashboardCache,
-      settimana: credits,
+      settimana,
       sistema,
       autonomia,
     };
@@ -253,7 +265,11 @@
   function righeSettimana(s) {
     const p = s.posto;
     if (p && p.stato === 'attesa') {
-      return [`L'utente è in lista d'attesa${p.posizione ? ` (posizione ${p.posizione})` : ''}: Filo è al completo e lo avvisa appena c'è posto. Intanto può usare una sua chiave OpenRouter.`];
+      const perche = p.ritorno ? 'non usava Filo da un po\' e il suo posto si è liberato; Filo' : 'Filo è al completo e';
+      return [`L'utente è in lista d'attesa${p.posizione ? ` (posizione ${p.posizione})` : ''}: ${perche} lo avvisa appena c'è posto. Intanto può usare una sua chiave OpenRouter.`];
+    }
+    if (p && p.stato === 'fermo') {
+      return ['L\'accesso di questa installazione ai modelli di Filo è stato sospeso da chi gestisce Filo: non c\'è una settimana da misurare. L\'utente può usare una sua chiave OpenRouter.'];
     }
     if (!s.personale) {
       return [s.chiavePropria
@@ -280,12 +296,15 @@
   }
 
   // Le righe le scrive Filo; il nome del Wi-Fi e dei dispositivi li sceglie chi li gestisce, e vanno in busta (`nomi`,
-  // come li legge il modello).
-  function righeSistema(sistema) {
-    const out = ['SISTEMA (letto dal computer adesso, senza modello: «quanta batteria ho?», «sono online?», «il Bluetooth è acceso?» si rispondono da qui)'];
+  // come li legge il modello). Alla chat arriva l'ultima lettura, con la sua ora: la prima riga la dice.
+  function righeSistema(sistema, { perChat = false } = {}) {
+    const out = [perChat
+      ? `SISTEMA (${sistema && sistema.letto ? `letto dal computer ${oraAssoluta(sistema.letto)}` : 'mai letto finora'}; se la domanda riguarda uno di questi dati rileggilo con computer(stato), se no non serve)`
+      : 'SISTEMA (letto dal computer adesso, senza modello: «quanta batteria ho?», «sono online?», «il Bluetooth è acceso?» si rispondono da qui)'];
     const Sis = global.SN_SISTEMA;
     if (!sistema || !Sis) {
-      out.push('(il computer non ha risposto: batteria, rete e Bluetooth adesso non li sai, non tirare a indovinare)');
+      out.push(perChat ? '(batteria, rete e Bluetooth sono sconosciuti: non tirare a indovinare)'
+        : '(il computer non ha risposto: batteria, rete e Bluetooth adesso non li sai, non tirare a indovinare)');
       return { righe: out, nomi: [] };
     }
     const { righe, nomi } = Sis.righePrompt(sistema);
@@ -336,14 +355,16 @@
       aggiungi('TEMPO', righe);
     }
     if (state.sistema !== undefined) {
-      // Torna alla chat a ogni cambio, batteria compresa: la sezione dice di rispondere da qui a «quanta batteria ho?».
-      const { righe, nomi } = righeSistema(state.sistema);
-      aggiungi('SISTEMA', righe, null, daFuori(nomi, 'dai nomi di reti e dispositivi'));
+      // Torna alla chat a ogni cambio di un valore, non dell'ora della lettura.
+      const { righe, nomi } = righeSistema(state.sistema, { perChat });
+      aggiungi('SISTEMA', righe, perChat ? righe.slice(1).join('\n') : null, nomi.length ? daFuori(nomi, global.SN_SISTEMA.fonteNomi('BLUETOOTH')) : null);
     }
     // USO DELLA SETTIMANA — a «quanto mi resta?» si risponde da qui. Torna alla chat quando cambia la cifra o lo stato.
     if (state.settimana) {
       const s = state.settimana;
-      aggiungi('USO DELLA SETTIMANA', ['USO DELLA SETTIMANA', ...righeSettimana(s)], JSON.stringify({
+      const letta = perChat && s.personale
+        ? ` (${s.lettoIl ? `letto ${oraAssoluta(s.lettoIl)}` : 'mai letto finora'}; se la domanda riguarda questo rileggilo con computer(stato), cosa: settimana)` : '';
+      aggiungi('USO DELLA SETTIMANA', [`USO DELLA SETTIMANA${letta}`, ...righeSettimana(s)], JSON.stringify({
         pct: s.testoPercentuale || null, stato: s.stato || null, posto: (s.posto && s.posto.stato) || null, propria: !!s.chiavePropria,
       }));
     }
@@ -425,6 +446,7 @@
       if (!state.timers.length) righe.push('(nessuno)');
       else {
         voci = state.timers.map((t) => {
+          if (t.suona) return `- ${t.kind === 'alarm' ? 'Sveglia' : 'Timer'}${t.label ? ` "${t.label}"` : ''}: STA SUONANDO adesso`;
           if (t.kind === 'alarm') {
             // Le sveglie si descrivono con l'orario assoluto: a ore di distanza un countdown
             // confonde.
@@ -441,6 +463,7 @@
           return `- Timer "${t.label}": ${t.paused ? '(in pausa)' : `${resto} rimanenti`}`;
         });
         righe.push(salvati(voci));
+        if (state.timers.some((t) => t.suona)) righe.push('«Posponi» e «rifallo partire» detti senza un nome valgono per chi sta suonando: promemoria(modifica) con posponi (minuti) o riparti, senza etichetta.');
       }
       aggiungi('PROCESSI ATTIVI', righe, null, daFuori(pulite(voci), 'dai nomi di timer e sveglie'));
     }
@@ -513,5 +536,5 @@
     return out.join('\n');
   }
 
-  global.SN_FILO_STATE = { assemble, renderForPrompt, sezioni, oraAssoluta, formatRelativeTime, formatDate, conversazioniRecenti, testoConversazioni, listTabs, SCHEDE_ELENCATE, SCHEDE_NUMERATE_CHAT };
+  global.SN_FILO_STATE = { assemble, readSettimana, righeSettimana, renderForPrompt, sezioni, oraAssoluta, formatRelativeTime, formatDate, conversazioniRecenti, testoConversazioni, listTabs, SCHEDE_ELENCATE, SCHEDE_NUMERATE_CHAT };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

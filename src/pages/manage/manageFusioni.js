@@ -8,7 +8,7 @@
   function init(pagina) {
     const {
       mgSideBody, FB, MR, sendToMain, descriviFeedbackDi, apriFeedbackDi, updateSezioniCounts, segnaArrivi,
-      ridisegnaListaAlSuoPosto,
+      ridisegnaListaPresto,
     } = pagina;
 
     const MERGE_APPROVALS_GET = (window.SN_MSG?.MSG?.MERGE_APPROVALS_GET) || 'merge_approvals_get';
@@ -16,7 +16,7 @@
     const MERGE_APPROVAL_APPROVE = (window.SN_MSG?.MSG?.MERGE_APPROVAL_APPROVE) || 'merge_approval_approve';
     const MERGE_APPROVAL_DISCARD = (window.SN_MSG?.MSG?.MERGE_APPROVAL_DISCARD) || 'merge_approval_discard';
 
-    // ── Fusioni in attesa del via libera (docs/SPEC-RIDISEGNO-MAX.md §10) ─────────
+    // ── Fusioni in attesa del via libera ─────────
     //
     // UNA FUSIONE FERMA È UNA SEGNALAZIONE COL QUADRATO ROSSO (contratto
     // 2026-09-13). Prima viveva in un riquadro suo, in cima ai Ricevuti: due
@@ -96,7 +96,7 @@
     // Una richiesta che parte, arriva o viene decisa cambia lista, quadrato in cima e testo del pannello insieme: un
     // segno rimasto indietro direbbe «bloccato» su una fusione in volo.
     function statoFusioniCambiato() {
-      if (pagina.dataLoaded) ridisegnaListaAlSuoPosto();
+      if (pagina.dataLoaded) ridisegnaListaPresto();
       const fb = pagina.selectedId && pagina.allFeedbacks.find((f) => f._id === pagina.selectedId);
       if (fb) pagina.LIVELLI.renderLivelliRow(fb);
       pagina.LIVELLI.aggiornaTestoQuadrato();
@@ -237,8 +237,13 @@
         pagina.LIVELLI.renderLivelliRow(fb);
         ridisegnaPannelloAperto();
       }
-      if (pagina.dataLoaded) ridisegnaListaAlSuoPosto();
+      // Ogni apertura di Ricevuti, Automazioni e Log rilegge gli elenchi: di solito sono quelli di prima (#3413).
+      const impronta = JSON.stringify([fusioni, fusioniOk]);
+      if (impronta === improntaInLista) return;
+      improntaInLista = impronta;
+      if (pagina.dataLoaded) ridisegnaListaPresto();
     }
+    let improntaInLista = '';
 
     // Il pannello aperto su un livello si riempie di nuovo: se era il quadrato,
     // dentro c'è una richiesta che potrebbe non esistere più, o che sta fondendo.

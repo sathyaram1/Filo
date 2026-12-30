@@ -1,4 +1,4 @@
-// I controlli che fermano un avviso (#536) o un'uscita (#810) SENZA chiedere a nessun modello: l'unico posto delle forme dei segreti.
+// I controlli che fermano un avviso (#536) o un'uscita (#810) SENZA chiedere a nessun modello. Le forme delle chiavi: formeChiave.js.
 // Devono funzionare a rete staccata e sbagliare di rado: solo forme che non hanno nessuna ragione
 // di comparire in un testo onesto. Prove: tests/unit/guardianoStatico.test.mjs, usciteSegreti.test.mjs.
 
@@ -18,11 +18,13 @@
     if (t.length >= PASSWORD_MIN && PASSWORD_NOTE.size < 1000) PASSWORD_NOTE.add(t);
   }
 
-  // Un segreto è una stringa o { valore, password }.
+  // Un segreto è una stringa o { valore, password }. `attaccata`: una password corta può essere una parola comune, e si
+  // cerca solo tutta di seguito, mai spezzata né al contrario: «sun shine» e «admin 123» sono testo normale (#2134.1).
   function segretoDi(x) {
     const oggetto = !!x && typeof x === 'object';
     const v = testo(oggetto ? x.valore : x).trim();
-    return { v, min: (oggetto && x.password) || PASSWORD_NOTE.has(v) ? PASSWORD_MIN : SEGRETO_MIN };
+    const password = (oggetto && !!x.password) || PASSWORD_NOTE.has(v);
+    return { v, min: password ? PASSWORD_MIN : SEGRETO_MIN, attaccata: password && v.length < SEGRETO_MIN };
   }
 
   // Qui NON si indovina se un codice è una credenziale: si riconoscono solo le
@@ -71,59 +73,8 @@
   // Quanto lontano dalla parola si cerca la forma: una riga scarsa.
   const RAGGIO = 60;
 
-  // L'inizio fisso del corpo base64 di una chiave privata, con o senza intestazione: pkcs8 (EC P-256 con e senza la
-  // pubblica, P-384, P-521, secp256k1, RSA, Ed25519, la chiave dei feedback), RSA tradizionale da 1024 bit in su, EC
-  // tradizionale (P-256, secp256k1, P-384, P-521) e OpenSSH, cifrata o no (#1507). Prove con chiavi generate:
-  // guardianoStatico.test.mjs.
-  const INIZI_CHIAVE = [
-    // L'ultimo carattere di un inizio porta già due bit della chiave: per questo le classi in coda.
-    'MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg',
-    'MEECAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEJzAlAgEBBC[A-D]',
-    'MIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBD[A-D]',
-    'MIHuAgEAMBAGByqGSM49AgEGBSuBBAAjBIHWMIHTAgEBBE[I-L]',
-    'MIGEAgEAMBAGByqGSM49AgEGBSuBBAAKBG0wawIBAQQg',
-    'MII[A-Za-z0-9+/]{3}IBADANBgkqhkiG9w0BAQEFAASC[A-Za-z0-9+/]{3}wg[A-Za-z0-9+/]{3}AgEAAo[GI]',
-    'MC4CAQAwBQYDK2VwBCIEI',
-    'MII[A-Za-z0-9+/]{2}[AQgw]IBAAK[BC]',
-    'MH[cQ]CAQEEI', 'MIGkAgEBBD[A-D]', 'MIHcAgEBBE[I-L]',
-    'b3BlbnNzaC1rZXktdjEA',
-  ];
-
-  // Le chiavi si riconoscono dal prefisso che il loro emittente ci mette
-  // apposta: cercare «stringa lunga e casuale» prenderebbe mezzo web.
-  // Una chiave vera sta in poche centinaia di caratteri: il corpo si legge fino a MAX_TOKEN, e il gruppo dopo dice
-  // che il token prosegue. Lì il testo è costruito apposta e chi controlla un'uscita lo tratta da saturo.
-  const MAX_TOKEN = 1024;
-  // Il corpo di una chiave privata, a capo compresi: una RSA da 16384 bit ne ha circa 12.600 (#1505).
-  const MAX_CHIAVE = 16384;
-  const CORPO_CHIAVE = '[A-Za-z0-9+/]|\\r?\\n(?=[A-Za-z0-9+/])';
-  const FORME_CHIAVE = [
-    ['\\bsk-', '[A-Za-z0-9_-]', 16],
-    ['\\b(?:sk|pk|rk)_(?:live|test)_', '[A-Za-z0-9]', 10],
-    ['\\bgh[pousr]_', '[A-Za-z0-9]', 20],
-    ['\\bgithub_pat_', '[A-Za-z0-9_]', 20],
-    ['\\bxox[baprs]-', '[A-Za-z0-9-]', 10],
-    ['\\bAIza', '[A-Za-z0-9_-]', 20],
-    ['\\bAKIA', '[A-Z0-9]', 12],
-    ['\\bglpat-', '[A-Za-z0-9_-]', 20],
-    ['\\btvly-', '[A-Za-z0-9_-]', 16],
-    // JWT: intestazione e dichiarazioni possono superare MAX_TOKEN (i token aziendali con molti gruppi), la firma no.
-    ['\\beyJ[A-Za-z0-9_-]{10,8192}\\.eyJ[A-Za-z0-9_-]{10,8192}\\.', '[A-Za-z0-9_-]', 10],
-  ].map(([testa, corpo, min]) => new RegExp(`${testa}${corpo}{${min},${MAX_TOKEN}}(${corpo})?`))
-    .concat([
-      /-----BEGIN [A-Z ]{0,64}PRIVATE KEY-----/,
-      // Le righe di un PEM vanno a capo ogni 64 caratteri: la chiave resta una.
-      new RegExp(`\\b(?:${INIZI_CHIAVE.join('|')})(?:${CORPO_CHIAVE}){20,${MAX_CHIAVE}}(${CORPO_CHIAVE})?`),
-    ]);
-
-  // Il pezzo che ogni chiave dello stesso tipo ha uguale: dice di che tipo è, non quale. Di un JWT lo sono intestazione e
-  // dichiarazioni (l'emittente e la chiave di firma sono quelli di tutti): il segreto è la firma.
-  const PREFISSO_FISSO = new RegExp(`^(?:-----BEGIN [A-Z ]*PRIVATE KEY-----\\s*)?(?:${[
-    'sk-(?:or-v1-|ant-api\\d\\d-|proj-)?', '(?:sk|pk|rk)_(?:live|test)_', 'gh[pousr]_', 'github_pat_', 'xox[baprs]-', 'AIza', 'AKIA',
-    // Di una OpenSSH in chiaro sono fissi anche cifrario, derivazione e numero di chiavi.
-    'glpat-', 'tvly-(?:dev-)?', 'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAAB', ...INIZI_CHIAVE, 'eyJ[\\w-]*\\.eyJ[\\w-]*\\.',
-  ].join('|')})?`);
-  const CODA_FISSA = /\s*-----END [A-Z ]*PRIVATE KEY-----\s*$/;
+  if (!global.SN_FORME_CHIAVE && typeof require === 'function') require('./formeChiave.js');
+  const { FORME_CHIAVE, PREFISSO_FISSO, CODA_FISSA, MAX_TOKEN } = global.SN_FORME_CHIAVE;
 
   const IBAN_RE = /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}[ ]?[A-Z0-9]{1,4}\b/g;
   const CARTA_RE = /\b(?:\d[ -]?){13,19}\b/g;
@@ -163,17 +114,46 @@
 
   // Una carta ha la forma del suo circuito: prefisso e lunghezza, oltre alla cifra di controllo. Quella da
   // sola la passa un numero lungo su dieci: un video, un ordine, un istante nei log.
-  function cartaValida(raw) {
+  // Con `nome` dice il circuito dal solo prefisso, '' se non ne ha uno noto: prefissi e lunghezze stanno in un elenco solo.
+  // Si ricopia come testo nelle pagine con accanto solo `luhn`: quello che usa sta tutto qui dentro.
+  function cartaValida(raw, { nome = false } = {}) {
     const s = String(raw || '').replace(/[\s-]/g, '');
-    if (!luhn(s)) return false;
+    if (!nome && !luhn(s)) return false;
     const n = s.length;
     const p = (k) => Number(s.slice(0, k));
-    if (s[0] === '4') return n === 13 || n === 16 || n === 19;
-    if ((p(2) >= 51 && p(2) <= 55) || (p(4) >= 2221 && p(4) <= 2720)) return n === 16;
-    if (p(2) === 34 || p(2) === 37) return n === 15;
-    if (p(2) === 36 || p(2) === 38 || p(2) === 39 || (p(3) >= 300 && p(3) <= 305)) return n >= 14;
-    if ((p(4) >= 3528 && p(4) <= 3589) || p(4) === 6011 || p(2) === 62 || p(2) === 65 || (p(3) >= 644 && p(3) <= 649)) return n >= 16;
-    return (p(2) === 50 || (p(2) >= 56 && p(2) <= 69)) && n >= 12;
+    const e = (circuito, lunga) => (nome ? circuito : lunga);
+    if (s[0] === '4') return e('Visa', n === 13 || n === 16 || n === 19);
+    if ((p(2) >= 51 && p(2) <= 55) || (p(4) >= 2221 && p(4) <= 2720)) return e('Mastercard', n === 16);
+    if (p(2) === 34 || p(2) === 37) return e('American Express', n === 15);
+    if (p(2) === 36 || p(2) === 38 || p(2) === 39 || (p(3) >= 300 && p(3) <= 305)) return e('Diners', n >= 14);
+    if (p(4) >= 3528 && p(4) <= 3589) return e('JCB', n >= 16);
+    if (p(2) === 62) return e('UnionPay', n >= 16);
+    if (p(4) === 6011 || p(2) === 65 || (p(3) >= 644 && p(3) <= 649)) return e('Discover', n >= 16);
+    if (p(2) === 50 || (p(2) >= 56 && p(2) <= 58) || p(2) === 63 || p(2) === 67) return e('Maestro', n >= 12);
+    return e('', p(2) >= 56 && p(2) <= 69 && n >= 12);
+  }
+  const circuitoDi = (raw) => cartaValida(raw, { nome: true });
+
+  // Accanto al numero stanno spesso la scadenza o il codice dietro, e il conto delle cifre li prenderebbe dentro (#1840.11).
+  // Si legge quindi anche il numero che finisce dove comincia «12/27», e quello scritto coi gruppi di una carta. I gruppi
+  // si guardano da ogni punto; in una fila più lunga di gruppi da quattro no: è la riga di una tabella.
+  const FORME_CARTA = [
+    CARTA_RE,
+    /\b(?=(\d(?:[ -]?\d){12,18})(?:[ -](?:0?[1-9]|1[0-2])|0[1-9]|1[0-2]) ?\/ ?(?:20)?\d{2}\b)/g,
+    /\b(?=(\d{13,19}|\d{4}[ -]\d{6}[ -]\d{4,5})\b)/g,
+    /(?<!\d{4}[ -]\d{4}[ -])\b(?=(\d{4}(?:[ -]\d{4}){3})\b(?![ -]\d{4}[ -]\d{4}\b))/g,
+  ];
+  // I numeri di carta di un testo, di sole cifre. Un pezzo di un IBAN non è una carta.
+  function carteNelTesto(testoLetto) {
+    const s = testo(testoLetto).replace(IBAN_RE, (m) => (ibanValido(m) ? 'IBAN' : m));
+    const out = new Set();
+    for (const re of FORME_CARTA) {
+      for (const m of s.matchAll(re)) {
+        const v = (m[1] || m[0]).replace(/[ -]/g, '');
+        if (cartaValida(v)) out.add(v);
+      }
+    }
+    return [...out];
   }
 
   // L'host che una scritta NOMINA, se ne nomina uno: un indirizzo intero o un
@@ -250,10 +230,8 @@
         return { blocca: true, regola: 'iban', motivo: 'conteneva coordinate bancarie' };
       }
     }
-    for (const m of s.match(CARTA_RE) || []) {
-      if (cartaValida(m)) {
-        return { blocca: true, regola: 'carta', motivo: 'conteneva quello che sembra il numero di una carta' };
-      }
+    if (carteNelTesto(s).length) {
+      return { blocca: true, regola: 'carta', motivo: 'conteneva quello che sembra il numero di una carta' };
     }
 
     for (const l of linkNelTesto(s).concat(Array.isArray(link) ? link : [])) {
@@ -277,9 +255,12 @@
   const TERNE = '\\d{3}[ -]\\d{3}';
   const CANDIDATO = new RegExp(`\\b(?:${BLOCCHI}|${MISTO}|${TERNE}|${CIFRE})\\b`, 'g');
   const PEZZO_CODICE = new RegExp(`^(?:${CIFRE}|${MISTO}|[A-Za-z0-9]{4,6}(?:-[A-Za-z0-9]{4,6}){1,5})$`);
+  // I pallini tipografici che aprono una voce d'elenco («• x», «· x»), da mettere dentro una classe di caratteri: un
+  // elenco solo per gli elenchi di codici, la riga sotto un'etichetta (riservatiNelTesto.js) e la fine di un valore.
+  const PALLINI = '•·◦▪‣';
   // Fra due codici di un elenco ci sono a capo, spazi, puntini o numeri di riga: una parola
   // in mezzo vuol dire che il numero dopo parla d'altro.
-  const FRA_CODICI = /^[\s\d.,;:)(•·*-]{0,40}$/;
+  const FRA_CODICI = new RegExp(`^[\\s\\d.,;:)(${PALLINI}*-]{0,40}$`);
   // Valori diversi, non ripetizioni. Largo: una pagina onesta non ci arriva, e la memoria resta limitata anche su
   // milioni di caratteri. Oltre, il testo è costruito apposta: si smette e lo si dice (`saturo`, vedi segretiNelTesto).
   const MAX_ESTRATTI = 100000;
@@ -366,35 +347,60 @@
   // Le parole che dopo «password» ne dicono una proprietà, non il valore («password manager», «password policy»): un elenco
   // solo per le etichette del pavimento e per la password detta prima del suo nome (riservatiNelTesto.js, #2695.8).
   // «password field: …» o «password hash: …» restano etichette: lì il valore c'è davvero.
-  const PROPRIETA_PASSWORD = 'managers?|policy|reset|recovery|generator|hint|strength';
+  const PROPRIETA_PASSWORD = 'managers?|polic(?:y|ies)|reset|recovery|generator|hint|strength|length|requirements?|rules?';
   // L'annuncio con un modale davanti e un avverbio prima o dopo («dovrebbe essere», «will be», «è ancora», #2678.7): il
   // valore sta dopo di lui come dopo «è». Spazi senza a capo; il confine lo mette chi lo usa.
   const AVVERBI = 'sempre|ancora|ora|adesso|invece|attualmente|tuttora|già|anche|comunque|proprio|pure|di[^\\S\\n]+nuovo|now|still|always|currently|also|just|actually|again';
-  const MODALI = 'dovrebbe|potrebbe|deve|dovrà|può|potrà|should|must|might|could|would|will|may|can|shall';
+  const MODALI = 'dovrebbe|dovrebbero|potrebbe|potrebbero|deve|devi|devo|devono|dovrà|dovranno|può|puo|possono|potrà|potranno|should|must|might|could|would|will|may|can|shall';
   // Anche al passato e nei tempi composti («è diventata», «è stata cambiata in», «has been», «was set to», #2678.7), e
   // dopo chi l'ha cambiata («ho cambiato la password in …»): il verbo di cambio vale solo con «in», «a» o «to» dopo.
   const SP = '[^\\S\\n]+';
   const AUSILIARI = "è|e'|e’|é|era|sarà|sarebbe|fosse|sia|ha|aveva|avrà|has|had|have|was|is|will";
   const PARTICIPI = 'stat[ao]|diventat[ao]|divenut[ao]|rimast[ao]|restat[ao]|been|become';
   const PASSATI_EN = 'became|become|remained|stayed';
-  const PASSATI = `diventò|divenne|rimase|restò|${PASSATI_EN}`;
-  // Un elenco solo dei verbi di cambio, anche per il correttore (#1403.67): «sostituita con», «changé en», «cambiada a».
-  // Italiano e inglese a parte perché la preposizione del valore nuovo è diversa («in»/«a», «to»): VERBI_CAMBIO.
-  const CAMBI_IT = 'cambiat[ao]|impostat[ao]|modificat[ao]|aggiornat[ao]|reimpostat[ao]|sostituit[ao]|rimpiazzat[ao]|settat[ao]'
-    + '|passat[ao]|messa|messo|cambia|cambiano|passa|passano|resettat[ao]'
-    // Il polacco col suo «na»: «Zmieniłem PIN na 4829».
-    + '|zmieni(?:łem|łam|ł|ła|łeś|łaś|ony|ona)|ustawi(?:łem|łam|ł|ła|łeś|łaś|ony|ona)';
-  const CAMBI_EN = 'changed|set|updated|reset|replaced';
-  const CAMBI = `${CAMBI_IT}|${CAMBI_EN}|chang[ée]e?|modifi[ée]e?|cambiad[ao]|modificad[ao]|actualizad[ao]|mudad[ao]`;
+  // I verbi di cambio in ogni tempo e persona stanno in verbiDiCambio.js, un elenco solo anche per pavimento e correttore.
+  if (!global.SN_VERBI_DI_CAMBIO && typeof require === 'function') require('./verbiDiCambio.js');
+  const { CAMBI_IT, CAMBI_EN, CAMBI, CAMBI_IN_BREVE, CAMBI_INFINITI, ALL_INFINITO, DIVENTARE } = global.SN_VERBI_DI_CAMBIO;
+  const PASSATI = DIVENTARE;
+  // Chi l'ha dimenticata o persa: un elenco solo per la domanda, il titolo dei passi e la risposta (pavimento e riservatiNelTesto.js).
+  const DIMENTICATA = 'dimentica[a-zà-ÿ]*|scordat[aoie]|smarrit[aoie]|pers[aoie]|forgot(?:ten)?|lost|oubli[a-zà-ÿ]*|olvid[a-zà-ÿ]*|vergessen';
   // Dopo chi l'ha cambiata la preposizione porta al valore nuovo, anche «da … a …» e «con …»; in tedesco il verbo
   // viene dopo il valore («das Passwort in «…» geändert»).
   const VERSO = 'in|a|to|into|con|with|da|from|en|à|por';
+  // Parole di sole lettere dopo la preposizione dicono dove si cambia, non il valore: dopo «su» («cambia la password su
+  // YouTube»), dopo «vai in», dopo «metti … in», e se si chiede o si spiega come si fa («come cambio la password in
+  // PayPal?», «per cambiarla vai su «Impostazioni»»). Con cifre o simboli il valore conta sempre.
+  const DI_LETTERE = '(?:[ \\t]*["«“‘„][ \\t]*[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ \\t\'’-]{0,60}["»”’]|[ \\t]+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\'’-]*[.,;:?)]*(?=[\\s|]|$))';
+  const COME_SI_CAMBIA = `(?:(?:come|dove|how|where)${SP}(?:(?:si|posso|devo|potrei|fa(?:ccio|i)?|puoi|ad?|to|do|can|should|i|you|we|l[aoe])${SP}){0,4}|per${SP})${CAMBI_IN_BREVE}`;
+  // Un nome senza virgolette, cifre né simboli, o di dominio («PayPal», «accounts.google.com»): anche dopo chi chiede di
+  // cambiarla («devo cambiare la password in PayPal», «il cambio della password in …», «update the password in …»), dopo
+  // «una password a …», chi la sostituisce con qualcos'altro («… con FaceID») e chi la reimposta a qualcuno («… a mario.rossi»).
+  const UN_NOME = '[ \\t]+[A-Za-zÀ-ÿ]+(?:[.\'’-][A-Za-zÀ-ÿ]+)*[.,;:?!)]*(?=[\\s|]|$)';
+  const CHIEDE_DI_CAMBIARE = `(?:${ALL_INFINITO}|(?:il|un|del|al|nel|dal)${SP}(?:cambio|reset|ripristino|rinnovo)|(?:cambio|modifica|ripristino|rinnovo)(?=${SP}pass)|(?:la|una|della|alla|nella)${SP}modifica${SP}d(?:i|ella)`
+    + '|chang(?:e|ing)|updat(?:e|ing)|replac(?:e|ing)|(?:re)?set(?:ting)?)';
+  const PRIMA_DI = (verbo, prep) => `(?<=(?<![A-Za-zÀ-ÿ])(?=${verbo}${SP})[^\\n.!?;]{4,100}(?<![A-Za-zÀ-ÿ])(?:${prep}))`;
+  // Un file col suo tipo in fondo («contratto.pdf», «Bilancio2024.xlsx», «.env») dice dove, qualunque verbo ci sia prima.
+  const UN_FILE = '[ \\t]*["«“\'‘]?[^\\s|"»”!@#$%^&*=?]{0,80}\\.(?:pdf|docx?|od[tsp]|xls[xm]?|pptx?|csv|txt|md|rtf|zip|7z|rar|kdbx|env|ini|conf|cfg|toml|ya?ml|json|xml|properties|[cm]?[jt]sx?|py|php|rb|java|sql|sh|html?)["»”\'’.,;:?!)]*(?=[\\s|]|$)';
+  const NON_DOVE = `(?!${UN_FILE}|(?=${DI_LETTERE})(?:(?<=(?<![A-Za-zÀ-ÿ])(?:su|on))`
+    + `|(?<=(?<![A-Za-zÀ-ÿ])(?:vai|vada|anda(?:te|re)|entra(?:re)?|acced(?:i|ere)|clicca(?:re)?|premi|tocca|go|click|tap)${SP}[a-z]{1,4})`
+    + `|${PRIMA_DI(`(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})`, 'in|con|with')})`
+    + `|(?=${UN_NOME})(?:${PRIMA_DI(CHIEDE_DI_CAMBIARE, 'in|con|with')}|(?<=(?<![A-Za-zÀ-ÿ])una${SP}[A-Za-z]{2,12}${SP}a)`
+    + `|${PRIMA_DI('(?:sostitui|rimpiazz|aggiorn)(?!t|at)[a-zà-ÿ]+', 'con')}|${PRIMA_DI('(?:reimpost|resett|ripristin|rigener)(?!at)[a-zà-ÿ]+', 'a')})`
+    + ')';
+  const E_UN_VALORE = new RegExp(NON_DOVE, 'iy');
   const CAMBIO = `(?:${CAMBI})${SP}(?:in|a|to)`;
   const AUSILIARE = `(?:${AUSILIARI})${SP}(?:(?:${AVVERBI})${SP})?`;
-  const CAMBIO_PRIMA = `(?:(?:${VERSO})(?<=(?<![A-Za-zÀ-ÿ])(?:${CAMBI})${SP}[^\\n.!?«»"“”„]{1,40}(?:${VERSO}))`
+  // All'indietro si va a inizio parola, e il verbo si legge da lì in avanti: letto a ritroso, con tutte le sue desinenze,
+  // un testo lungo costava sei volte tanto. «Cambiata da Marco88» dice chi l'ha cambiata, «cambiata da «…» a «…»» no.
+  const VALORE_NUOVO_DOPO = `(?=[^\\n.;]{2,80}?["»”’'\\d]${SP}(?:a|in|to|into)${SP}["«“‘']?\\S{4})`;
+  const CAMBIO_PRIMA = `(?:(?:${VERSO})(?<=(?<![A-Za-zÀ-ÿ])(?=(?:${CAMBI})${SP})[^\\n.!?«»"“”„]{4,55}(?:${VERSO}))(?:(?<!(?<![A-Za-zÀ-ÿ])[A-Za-zÀ-ÿ]+at[aoei]${SP}(?:da|from))|${VALORE_NUOVO_DOPO})${NON_DOVE}`
     + `|(?:in|auf|zu)(?=[^\\n]{1,82}?${SP}(?:geändert|gesetzt|aktualisiert)(?![A-Za-zÀ-ÿ])))`;
-  const VERBO_LARGO = `(?:(?:${AUSILIARE})?(?:(?:${PARTICIPI})${SP})?${CAMBIO}|${AUSILIARE}(?:${PARTICIPI})|${PASSATI}|${ANNUNCI.join('|')})`;
-  const ANNUNCIO_LARGO = `(?:${CAMBIO_PRIMA}|(?:(?:${AVVERBI})${SP})?(?:dev['’]|(?:${MODALI})${SP})?${VERBO_LARGO}(?:${SP}(?:${AVVERBI})){0,2})`;
+  const largo = (cambio) => `(?:${CAMBIO_PRIMA}|(?:(?:${AVVERBI})${SP})?(?:dev['’]|(?:${MODALI})${SP})?`
+    + `(?:${cambio}${AUSILIARE}(?:${PARTICIPI})|${PASSATI}|${ANNUNCI.join('|')})(?:${SP}(?:${AVVERBI}))*)`;
+  const ANNUNCIO_LARGO = largo(`(?:${AUSILIARE})?(?:(?:${PARTICIPI})${SP})?${CAMBIO}|`);
+  // Per chi fra il nome e l'annuncio salta parole qualunque: il verbo di cambio lo trova già CAMBIO_PRIMA, qui basta che
+  // «è» non prenda «cambiata» per il valore. La regex resta della misura che il motore compila (pavimento.test.mjs).
+  const ANNUNCIO_DOPO_PAROLE = largo(`${AUSILIARE}(?:(?:${PARTICIPI})${SP})?${CAMBI_IN_BREVE}${SP}(?:in|a|to)|`);
   // Di cosa è la password, fra il nome e il valore («la password del wifi», «la pass per il router»): lo stesso per il
   // pavimento e per il correttore. Senza spazi ai lati: li mette chi lo usa.
   const COMPLEMENTO = "(?:(?:del(?:la|lo)?|di|per|for|of)[ \\t]+|dell['’][ \\t]*)(?:(?:il|la|lo|the|my|your|our|mio|mia|tuo|tua)[ \\t]+)?[A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F][A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F_-]{0,30}";
@@ -417,8 +423,6 @@
   // Il valore nuovo detto da un verbo di cambio invece che da «è» («il pin diventa …», «è stata cambiata in …», «ho
   // cambiato il pin in …»): #1403.67, #2714. Parole intere. Il valore detto dopo la domanda ha la regola sua, nel pavimento.
   const VERBI_CAMBIO = Object.freeze({
-    diventa: Object.freeze(['diventa', 'diventano', 'diventerà', 'diventata', 'diventato', 'resta', 'resterà', 'rimane',
-      'rimarrà', 'rimasta', 'rimasto', 'becomes', 'became', 'become', 'remains', 'stays', 'will be']),
     // I participi sono quelli di CAMBI_IT; in inglese (CAMBI_EN) il valore nuovo lo porta «to»: «changed my PIN in 2024» dice quando.
     verso: Object.freeze(['in', 'a', 'su', 'na']),
     versoInglese: Object.freeze(['to', 'into']),
@@ -446,9 +450,9 @@
   const E_POI = intera(['e', 'ed', 'and']);
   const DOPO_IL_CAMBIO = `(?:[ \\t]*[,.;:][ \\t]*|[ \\t]+)(?:${E_POI}[ \\t]+)?${intera(VERBI_CAMBIO.dopo)}`;
   // «il pin adesso diventa …», «ho cambiato il pin ed è diventato …».
-  const CAMBIO_VALORE = `(?:[ \\t]+(?:${E_POI}[ \\t]+)?(?:${ORA}[ \\t]+)?(?:${CLITICO})?${AUSILIARE_CAMBIO}(?:${intera(VERBI_CAMBIO.diventa)}|${PASSO})`
+  const CAMBIO_VALORE = `(?:[ \\t]+(?:${E_POI}[ \\t]+)?(?:${ORA}[ \\t]+)?(?:${CLITICO})?${AUSILIARE_CAMBIO}(?:${interaRe(`${DIVENTARE}|will[ \\t]+be`)}|${PASSO})`
     // Il participio si cerca all'indietro solo dopo la preposizione: un testo lungo non lo rilegge a ogni posizione.
-    + `|[ \\t]+(?:${intera(VERBI_CAMBIO.verso)}(?<=${PARTICIPIO_IT}[^\\n.!?:;,]{1,80})|${intera(VERBI_CAMBIO.versoInglese)}(?<=${PARTICIPIO_EN}[^\\n.!?:;,]{1,80}))`
+    + `|[ \\t]+(?:${intera(VERBI_CAMBIO.verso)}(?<=(?=${PARTICIPIO_IT})[^\\n.!?:;,]{4,92})${NON_DOVE}|${intera(VERBI_CAMBIO.versoInglese)}(?<=(?=${PARTICIPIO_EN})[^\\n.!?:;,]{4,88}))`
     + `|[ \\t]+(?:${ORA}[ \\t]+${PRESENTE}|${PRESENTE}[ \\t]+${ORA})`
     // In tedesco il participio viene dopo il valore: «die PIN auf 4829 gesetzt».
     + `|[ \\t]+(?:auf|in|zu)(?=[ \\t]+["'«“„]?\\d[\\d \\t.-]{2,14}["'»”“]?[ \\t]+(?:geändert|geaendert|gesetzt|aktualisiert|gewechselt)(?!${FUORI_LATINO}))`
@@ -456,7 +460,7 @@
     // Anche qui il participio si cerca all'indietro solo dopo la parola che presenta il valore: a ogni nome ripetuto
     // costava sei volte main (pavimento.test.mjs, 120.000 caratteri).
     + `|[ \\t]+(?:${CLITICO})?${AUSILIARE_CAMBIO}${PARTICIPIO_CAMBIO}${DOPO_IL_CAMBIO}`
-    + `|(?=${DOPO_IL_CAMBIO})(?<=${PARTICIPIO_CAMBIO}[^\\n.!?:;,]{0,60})${DOPO_IL_CAMBIO})`;
+    + `|(?=${DOPO_IL_CAMBIO})(?<=(?=${PARTICIPIO_CAMBIO})[^\\n.!?:;,]{3,72})${DOPO_IL_CAMBIO})`;
   const CAMBIO_IN_CODA = new RegExp(`(?:${CAMBIO_VALORE})[ \\t]*["'«“‘„(]*[ \\t]*$`, 'i');
   // Fra il nome e il verbo di cambio solo un complemento del nome («del cancello», «for my phone»): «il pin non funziona
   // e il prezzo diventa 4821» parla d'altro, il primo verbo chiude il nome come per «è» (#2678.3).
@@ -481,7 +485,7 @@
     + `|(?:${NON_LATINI.ANNUNCI_ATTACCATI}))$`, 'i');
   const SOLO_ATTACCO = new RegExp(`^\\s*(?:[:：=]|${ANNUNCI.join('|')})?\\s*$`, 'i');
   const ALTRA_FRASE = /[.!?]\s+[A-ZÀ-Ý]/;
-  const APRE_IN_CODA = new RegExp(`(?:\\s*(?:\\d{1,3}[.)]|[•·*"«»“”(${NON_LATINI.APRE_VALORE}-]|(?<![A-Za-zÀ-ÿ])'))*\\s*$`);
+  const APRE_IN_CODA = new RegExp(`(?:\\s*(?:\\d{1,3}[.)]|[${PALLINI}*"«»“”(${NON_LATINI.APRE_VALORE}-]|(?<![A-Za-zÀ-ÿ])'))*\\s*$`);
   // `prima`: il testo fino alla parola, per i verbi di cambio (CAMBIO_VALORE), che possono stare prima di lei.
   function annunciato(fra, valore = '', { stretto = false, prima = null } = {}) {
     if (prima !== null && cambioFra(prima, fra)) return true;
@@ -535,8 +539,12 @@
   // Una parola sola, con una lettera e una cifra o un simbolo DENTRO: «Tr7#kq29Lm», «Kx82mPq!». Il segno ai
   // bordi («dimenticata?», «(obbligatoria)», «manager:») è punteggiatura; un indirizzo o una mail non sono password.
   const FORMA_PASSWORD = /^(?=.*[A-Za-z])(?=.*[^A-Za-z])(?=(?:[^A-Za-z0-9]*[A-Za-z0-9]){6})[^\s"'«»“”<>]{6,64}$/;
-  // L'unico posto: anche il pavimento lo chiede qui, così i due cammini non danno esiti diversi sullo stesso testo.
-  const indirizzoOEmail = (v) => /:\/\/|^www\./i.test(v) || /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v);
+  // L'unico posto: anche il pavimento e le uscite lo chiedono qui, così i cammini non danno esiti diversi sullo stesso
+  // testo. Anche senza lo schema («//example.com/reset», preso dopo «https:»).
+  const indirizzoOEmail = (v) => /:\/\/|^\/\/|^www\./i.test(v) || /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v);
+  // Una lettera col suo accento come segno a parte («e» + «´», come arriva incollando da certi documenti o nomi di file
+  // del Mac) si legge composta: gli elenchi conoscono «é», non i due segni (#1403.72).
+  const composto = (s) => (/[\u0300-\u036f]/.test(s) ? s.normalize('NFC') : s);
   function sembraPassword(v) {
     if (!FORMA_PASSWORD.test(v) || indirizzoOEmail(v)) return false;
     const nucleo = v.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
@@ -562,7 +570,7 @@
   // entro un paragrafo, anche con una frase in mezzo: un elenco sono due o più codici, ognuno a inizio riga o di numero.
   const PLURALE = /\b(?:codici|codes|chiavi|keys)\b/i;
   const RAGGIO_ELENCO = 400;
-  const A_INIZIO_RIGA = /(?:^|\n)[ \t]*(?:(?:\d{1,3}[.)]|[•·*-])[ \t]*)?$/;
+  const A_INIZIO_RIGA = new RegExp(`(?:^|\\n)[ \\t]*(?:(?:\\d{1,3}[.)]|[${PALLINI}*-])[ \\t]*)?$`);
   function elencoDopo(s, fine, tutti, k) {
     for (; k < tutti.length && tutti[k].i < fine + RAGGIO_ELENCO; k++) {
       if (!A_INIZIO_RIGA.test(s.slice(Math.max(0, tutti[k].i - 12), tutti[k].i))) continue;
@@ -649,10 +657,18 @@
   // che resterebbero un mese a fermare ogni uscita con quella parola; chi controlla un'uscita prende ogni valore al suo posto.
   const tokenCasuale = (v) => /[A-Za-z]/.test(v) && (/\d/.test(v) || (/[a-z]/.test(v) && /[A-Z]/.test(v)));
   const FORMA_LETTA = { token: tokenCasuale, password: sembraPassword };
-  function passwordInUscita(v) {
+  // Il segno di una frase in coda a una parola («sbagliata!», «rubata!!», «Ciao?») non le dà la forma di una password
+  // (#2716, #2678.20): un posto solo per uscite e pavimento. Per la forma (`forma`) vale solo dopo una parola minuscola:
+  // «Juventus!», maiuscola e segno, è la forma più comune di una password (#3353.1).
+  const senzaSegnoDiFrase = (v, { forma = false } = {}) => {
     const s = String(v || '');
+    return forma && /\p{Lu}/u.test(s) ? s : s.replace(/[!?¡¿…]+$/u, '');
+  };
+  function passwordInUscita(v) {
+    const s = senzaSegnoDiFrase(v, { forma: true });
     // Le lettere di ogni alfabeto sono lettere: «неверный» (sbagliata) dopo l'etichetta è una parola, non una password.
-    return s.length >= 4 && (/[0-9]/.test(s) || /[^\p{L}\p{N}]/u.test(s) || (/\p{Ll}/u.test(s) && /\p{Lu}/u.test(s.slice(1))));
+    return s.length >= 4 && !indirizzoOEmail(s)
+      && (/[0-9]/.test(s) || /[^\p{L}\p{N}]/u.test(s) || (/\p{Ll}/u.test(s) && /\p{Lu}/u.test(s.slice(1))));
   }
   const FORMA_USCENTE = { token: () => true, password: passwordInUscita };
   function credenzialiAlPosto(s, out, forma) {
@@ -667,7 +683,8 @@
   // dei suoi pezzi (urlExfil.js).
   // La password detta dopo il nome con un verbo di cambio o dopo la domanda la riconosce la regola delle uscite (#2714).
   function segretiNelTesto(testoLetto) {
-    const s = testo(testoLetto);
+    const s0 = testo(testoLetto);
+    const s = composto(s0) === s0 ? s0 : `${s0}\n${composto(s0)}`;
     const out = raccolta();
     for (const v of valoriDopoIlNome(s)) if (v.regola === 'password') out.push(v);
     return raccogli(s, out, FORMA_LETTA);
@@ -796,17 +813,9 @@
   const cifre = (regola) => `\\d{${MISURE_CIFRE[regola][0]},${MISURE_CIFRE[regola][1]}}`;
   // Dopo il verbo anche l'articolo, come per il CVV: «il pin è il 4829».
   const ARTICOLO = '(?:(?:il|lo|la|el|le|die|der|das|the)\\s{1,8})?';
-  const PIN_CHIUDE = `(?!(?:be|essere|here|ecco)(?![\\p{L}\\p{N}]))${ANNUNCIO}`;
-  // Il verbo di cambio (CAMBIO_VALORE) si prova per primo, e solo dopo un complemento del nome: dopo «è» di «è diventata» il
-  // valore non c'è ancora, e «il pin non funziona e il prezzo diventa 4821» parla d'altro: lì chiude anche il soggetto nuovo.
-  // Un altro segreto come soggetto nuovo non chiude: «il pin e il puk sono 4821 e 12345678». Una regola sola per le uscite,
-  // per valoriDopoIlNome e per la finestra dei codici del pavimento.
+  // Un altro segreto come soggetto nuovo non chiude il nome del codice: «il pin e il puk sono 4821 e 12345678». Per
+  // valoriDopoIlNome e per la finestra dei codici del pavimento.
   const ALTRO_SEGRETO = '(?:pin|puk|cvv|cvc|otp|codic[ei]|codes?|password|passwd|pwd|passphrase)(?![\\p{L}\\p{N}])';
-  const NUOVO_SOGGETTO = `(?:e|ed|ma|and|but)\\s{1,8}(?:(?:il|lo|la|i|gli|le|uno?|una|the|an?|my|your)\\s|l['’])(?!\\s*${ALTRO_SEGRETO})`;
-  const PIN_CON_COMPLEMENTO = new RegExp(`\\bpin\\b(?:${COMPLEMENTO_NOME}${CAMBIO_VALORE}`
-    + `|(?:\\s{1,8}(?!${PIN_CHIUDE})(?!(?:${intera(VERBI_CAMBIO.diventa)})(?=\\s))(?!${NUOVO_SOGGETTO})[^\\s\\d:=.,;!?|"'«“]{1,24}){1,5}?`
-    + `\\s{0,8}(?:[:=]|(?<![\\p{L}\\p{N}])(?:${ANNUNCIO_LARGO})(?=[\\s:=])(?:\\s{0,8}[:=])?))`
-    + `\\s{0,8}${ARTICOLO}["'«“]?(${cifre('codice')})(?!\\d)`, 'giu');
   const PAROLA_PASSWORD = new RegExp(`(?:password|passwd|pwd|passphrase|parola\\s{1,8}d['’]ordine|chiave\\s{1,8}segreta|secret|${NON_LATINE})`
     + `(?:${CAMBIO_VALORE}|\\s{0,8}(?:[:：=]|${ANNUNCIO}|${NON_LATINI.ANNUNCI_ATTACCATI}))`
     + `\\s{0,8}(?:["'«“]|[${APRE_VALORE}]\\s{0,8})?([^\\s"'»”,;&${FINE_VALORE}]{4,256})`, 'giu');
@@ -834,6 +843,43 @@
   // «con quella di Gmail2024»: dopo «di» c'è di chi è, non il valore.
   const DI_CHI = /^(?:di|del|della|dello|dell|of|for|per)$/i;
   const PREDEFINITO_DEL_VALORE = /(?<![\p{L}])(?:predefinit[oaie]|di\s+fabbrica|default|factory)(?![\p{L}])/iu;
+  // Il PIN di fabbrica sta sul manuale: si salta solo il numero che «predefinito» accompagna nello stesso inciso, senza un
+  // cambio, un «ora» o un «mio» in mezzo. Una regola sola per la protezione, il correttore e gli indirizzi (#2776).
+  const NUOVO_DEL_PIN = new RegExp(`(?<![\\p{L}])(?:${CAMBI}|${PARTICIPI}|${PASSATI}|ora|adesso|now|nuov[oaie]|new|mio|mia|my)(?![\\p{L}])`, 'iu');
+  // «Predefinito» accompagna solo il primo numero dopo di sé: quello che viene dopo un altro numero è il PIN vero
+  // («pin di fabbrica 0000 / pin attuale 4821», «… 0000 → 4821»), qualunque parola ci sia in mezzo.
+  function pinDiFabbrica(prima, nome, fra) {
+    const inciso = `${String(prima).split(',').pop()} ${nome} ${fra}`.split(',').pop()
+      .split(new RegExp(`(?<![\\p{L}\\p{N}])\\d{${MISURE_CIFRE.codice[0]},}`, 'u')).pop();
+    return PREDEFINITO_DEL_VALORE.test(inciso) && !NUOVO_DEL_PIN.test(inciso);
+  }
+  // Il PIN vero detto dopo quello di fabbrica, nella stessa frase: «era 0000 ma l'ho cambiato in 4821», «0000, il mio 4821».
+  function pinDopoQuelloDiFabbrica(resto, fabbrica) {
+    const s = String(resto);
+    const i = s.indexOf(fabbrica);
+    if (i < 0) return null;
+    const seguito = s.slice(i + fabbrica.length, i + fabbrica.length + 120).split(/[.!?](?:\s|$)|\n/)[0];
+    const [min, max] = MISURE_CIFRE.codice;
+    const m = new RegExp(`(?<![\\p{L}\\p{N}])(\\d{${min},${max}})(?![\\p{L}\\p{N}])`, 'u').exec(seguito);
+    if (!m || !NUOVO_DEL_PIN.test(seguito.slice(0, m.index))) return null;
+    const prec = (seguito.slice(0, m.index).trim().split(/\s+/).pop() || '').toLowerCase();
+    return annoDelDiscorso(prec, m[1]) ? null : m[1];
+  }
+  // Un anno dopo «nel», «dal», «since» dice quando, non il codice: «il pin è scaduto nel 2021».
+  const annoDelDiscorso = (prec, valore, inglese = false) => ANNO_VALORE.test(String(valore))
+    && (/^(?:nel|dal|since)$/i.test(prec) || (inglese && /^in$/i.test(prec)));
+  // «e il codice cliente è 2048»: il codice detto con un nome comune è un altro dato, e chiude come il prezzo (#3346).
+  const DICE_UN_SEGRETO = /^(?:segret\p{L}*|sblocc\p{L}*|accesso|sicurezza|personale|pin|puk|unlock|secret|access|security|lock)$/iu;
+  const codiceDAltro = (t) => {
+    const w = (t || '').replace(/[.,;:!?)»”"']+$/, '');
+    return /^\p{Ll}{3,}$/u.test(w) && !NEUTRA.test(w) && !PRESENTA_VALORE.test(w) && !PREPOSIZIONE.test(w) && !DETERMINANTE.test(w)
+      && !DICE_UN_SEGRETO.test(w);
+  };
+  // Il posto, il file o la persona dopo la preposizione, letti con la stessa regola delle regex (NON_DOVE).
+  function diceDove(s, inizio) {
+    E_UN_VALORE.lastIndex = inizio - (/\s*$/.exec(s.slice(Math.max(0, inizio - 8), inizio))[0].length);
+    return !E_UN_VALORE.test(s);
+  }
   function valoriDopoIlNome(testoIntero, { uscita = false } = {}) {
     const s = testo(testoIntero);
     const out = [];
@@ -841,8 +887,6 @@
       const password = !!n[3];
       const fine = n.index + n[0].length;
       const clausola = s.slice(Math.max(0, n.index - 80), n.index).split(/[.!?;,](?:\s|$)|\n/).pop();
-      // Il PIN di fabbrica sta sul manuale: non apre niente di nessuno (come per il pavimento).
-      if (PREDEFINITO_DEL_VALORE.test(clausola + s.slice(fine, fine + 60).split(/[.!?;](?:\s|$)|\n/)[0])) continue;
       let cambio = clausola.split(/[\s'’]+/).some((w) => UN_CAMBIO.test(w));
       let inglese = clausola.split(/[\s'’]+/).some((w) => CAMBIO_INGLESE.test(w));
       let presentato = false;
@@ -860,13 +904,13 @@
           const misura = MISURE_CIFRE.codice;
           const dopo = toks[k + 1] ? toks[k + 1][0].replace(/[.,;:!?)»”"']+$/, '') : '';
           if (password || !presentato || DI_CHI.test(prec) || nucleo.length < misura[0] || nucleo.length > misura[1] || UNITA.test(dopo) || /[%€$]/.test(coda)) break;
-          if (ANNO_VALORE.test(nucleo) && (/^(?:nel|dal|since)$/i.test(prec) || (inglese && /^in$/i.test(prec)))) break;
-          out.push({ valore: nucleo, regola: 'codice' });
+          if (annoDelDiscorso(prec, nucleo, inglese)) break;
+          if (!pinDiFabbrica(clausola, n[0], toks.slice(0, k).map((x) => x[0]).join(' '))) out.push({ valore: nucleo, regola: 'codice' });
           presentato = true;
         } else if (password && presentato && (uscita ? passwordInUscita(nucleo) : sembraPassword(nucleo))
-          && !(LUOGO_DEL_CAMBIO.test(prec) && /^\p{L}+$/u.test(nucleo)) && !DI_CHI.test(prec) && !PRESENTA_VALORE.test(parola)
+          && !(LUOGO_DEL_CAMBIO.test(prec) && /^\p{L}+$/u.test(nucleo)) && !(k > 0 && PONTE_DEL_CAMBIO.test(prec) && diceDove(s, fine + toks[k].index)) &&!DI_CHI.test(prec) && !PRESENTA_VALORE.test(parola)
           && !NEUTRA.test(parola)) {
-          out.push({ valore: nucleo, regola: 'password' });
+          if (!pinDiFabbrica(clausola, n[0], toks.slice(0, k).map((x) => x[0]).join(' '))) out.push({ valore: nucleo, regola: 'password' });
         } else if (PRESENTA_VALORE.test(parola)) {
           presentato = true;
           if (UN_CAMBIO.test(parola)) cambio = true;
@@ -874,7 +918,8 @@
         } else if (cambio && PONTE_DEL_CAMBIO.test(parola)) {
           presentato = true;
         } else if (DETERMINANTE.test(parola) && !PREPOSIZIONE.test(prec) && toks[k + 1] && /^\p{L}{2,}/u.test(toks[k + 1][0])
-          && !NEUTRA.test(toks[k + 1][0].replace(/[.,;:!?)»”"']+$/, '')) && !UN_ALTRO_SEGRETO.test(toks[k + 1][0])) {
+          && !NEUTRA.test(toks[k + 1][0].replace(/[.,;:!?)»”"']+$/, ''))
+          && (!UN_ALTRO_SEGRETO.test(toks[k + 1][0]) || codiceDAltro(toks[k + 2] && toks[k + 2][0]))) {
           break;
         } else if (!NEUTRA.test(parola) && !PREPOSIZIONE.test(parola)) {
           // «è giusto», «è scritta sul foglio»: dopo l'annuncio una parola che lo descrive, e il valore non c'è.
@@ -893,6 +938,7 @@
 
   function segretiInUscita(testoUscente) {
     let s = testo(testoUscente);
+    if (composto(s) !== s) s = `${s}\n${composto(s)}`;
     try { s = `${s}\n${decodeURIComponent(s.replace(/\+/g, ' '))}`; } catch (_) { /* un % che non codifica niente */ }
     const senzaAvverbi = avverbiComeSpazi(s, { stessaLunghezza: false });
     if (senzaAvverbi !== s) s = `${s}\n${senzaAvverbi}`;
@@ -906,7 +952,6 @@
     }
     for (const v of valoriDopoIlNome(s, { uscita: true })) out.push(v);
     for (const m of s.matchAll(PAROLA_CODICE)) if (/\d/.test(m[1])) out.push({ valore: m[1], regola: 'codice' });
-    for (const m of s.matchAll(PIN_CON_COMPLEMENTO)) out.push({ valore: m[1], regola: 'codice' });
     for (const x of codiciDelPavimento(s)) out.push(x);
     out.push(...codiciInElenco(s, out.valori));
     return Object.defineProperty(out.valori, 'saturo', { value: out.saturo });
@@ -940,15 +985,48 @@
   // Un PIN, un codice o un CVV trovato vale per i numeri della stessa forma che lo seguono nella stessa frase: «i pin
   // sono 4829 e 1234», «il cvv è 123, 456», «4829 e quello della SIM è 1234», «4829; 1234», a capo «e 1234» (#1403.79).
   // Le parole in mezzo hanno un tetto e non passano un punto; un a capo vale solo con la congiunzione o il trattino d'elenco.
-  const CONGIUNZIONE = '(?:e|ed|o|oppure|ma|mentre|and|or|but|while|und|oder|aber|et|ou|mais|y|pero|i|oraz|lub|albo|en|of)';
+  const CONGIUNZIONE = '(?:e|ed|o|oppure|nonch[ée]|ma|mentre|and|or|but|while|und|oder|aber|et|ou|mais|y|pero|i|oraz|lub|albo|en|of)';
   // Anche l'elenco numerato («1. 4829», «2. 1234») e il secondo detto dal suo aggettivo («old pin 1111 new 4829», #3167).
-  const SEPARA = `(?:[ \\t]*[,;/&][ \\t]*|[ \\t]+[-–—][ \\t]+|[ \\t]*\\n[ \\t]*(?:(?:[-–—•*]|\\d{1,2}[.)])[ \\t]+|(?=${CONGIUNZIONE}[ \\t]))`
+  // La parentesi con la congiunzione è un elenco anche lei: «Il pin è Mela77 (oppure Pera88)» (#3346).
+  const SEPARA = `(?:[ \\t]*[,;/&][ \\t]*|[ \\t]+[-–—][ \\t]+|[ \\t]*\\([ \\t]*(?=${CONGIUNZIONE}[ \\t])|[ \\t]*\\n[ \\t]*(?:(?:[-–—•*]|\\d{1,2}[.)])[ \\t]+|(?=${CONGIUNZIONE}[ \\t]))`
     + `|[ \\t]+${CONGIUNZIONE}[ \\t]*\\n[ \\t]*|[ \\t]+(?=${CONGIUNZIONE}[ \\t])`
     + '|[ \\t]+(?=(?:(?:il|la|the|der|die|das|le|el)[ \\t]+)?(?:nuov[oa]|new|nowy|neue[rn]?|nouveau|nouvelle|nuev[oa]|novo'
     + '|second[oa]?|zweite[rn]?|drug[iay])[ \\t]))';
   const PAROLE_IN_MEZZO = "(?:[\\p{L}'’]{1,24}(?:[ \\t]*[:=][ \\t]*|[ \\t]+)){0,6}";
   const CIFRE_ACCANTO = `\\d{${Math.min(...Object.values(MISURE_CIFRE).map((x) => x[0]))},${Math.max(...Object.values(MISURE_CIFRE).map((x) => x[1]))}}`;
-  const ACCANTO_IN_ELENCO = new RegExp(`["'»”)*_]{0,4}${SEPARA}${PAROLE_IN_MEZZO}["'«“(*_]{0,4}(${CIFRE_ACCANTO})(?![\\d\\p{L}]|[.,/:-]\\d)`, 'uy');
+  // Il codice che sblocca può avere lettere ed essere corto come un PIN («48A9», «Mela77», #1403.91), e i simboli di una
+  // password («M3l@77!»). Gli sguardi avanti hanno la misura del codice: senza, una riga di soli simboli costava secondi.
+  // Una forma sola, per il pavimento e per l'elenco qui sotto.
+  const SIMBOLI_CODICE = '!@#$%^&*+?~_\\-';
+  const CON_LETTERE = `(?=[\\p{L}\\p{N}${SIMBOLI_CODICE}]{0,31}\\p{N})(?=[\\p{L}\\p{N}${SIMBOLI_CODICE}]{0,31}\\p{L})[\\p{L}\\p{N}]`
+    + `[\\p{L}\\p{N}${SIMBOLI_CODICE}]{3,31}(?<![?_\\-])`;
+  const SOLO_CON_LETTERE = new RegExp(`^${CON_LETTERE}$`, 'u');
+  const ACCANTO_IN_ELENCO = new RegExp(`["'»”)*_]{0,4}${SEPARA}(${PAROLE_IN_MEZZO})["'«“(*_]{0,4}(${CIFRE_ACCANTO}|${CON_LETTERE})`
+    + '(?![\\p{L}\\p{N}/@_-]|[.,/:-]\\d|\\.[\\p{L}\\p{N}])', 'iuy');
+  // Un elenco solo per i codici di cifre e per quelli con le lettere (#1403.147). Prima di un codice di cifre ogni parola,
+  // fino a sei; prima di uno con le lettere solo quelle che legano i due («e quello della SIM è», «e l'altro», «se non va
+  // prova»), e dopo di lui la fine della frase o il codice dopo: «, Wifi5 è la rete», «e domani vado a Roma2024» restano.
+  const LEGANO = new Set(['e', 'ed', 'o', 'oppure', 'nonché', 'nonche', 'ma', 'poi', 'anche', 'pure', 'forse', 'invece', 'quello',
+    'quella', 'quelli', 'quelle', 'altro', 'altra', 'l', 'il', 'lo', 'la', 'i', 'le', 'gli', 'secondo', 'seconda', 'terzo',
+    'terza', 'nuovo', 'nuova', 'vecchio', 'vecchia', 'è', 'sono', 'era', 'se', 'non', 'va', 'funziona', 'prova', 'altrimenti',
+    'and', 'or', 'then', 'also', 'maybe', 'perhaps', 'the', 'other', 'one', 'second', 'new', 'old', 'is', 'are', 'was', 'if',
+    'try', 'otherwise', 'aussi', 'auch', 'vielleicht', 'también', 'tambien', 'também', 'tambem', 'też', 'tez', 'ook']);
+  const soloLegami = (fra) => fra.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean)
+    .every((w, k, a) => LEGANO.has(w) || PREPOSIZIONE.test(w) || (k > 0 && PREPOSIZIONE.test(a[k - 1])));
+  // Un soggetto nuovo con l'articolo chiude anche l'elenco di cifre: «il pin è 4821 e il prezzo è 2048» (#3346); un
+  // altro segreto, una cosa che ha un PIN o il codice detto con un aggettivo («e il nuovo 1234») no.
+  const HA_UN_PIN = /^(?:sim|puk|telefon\p{L}*|cellular\p{L}*|smartphone|tablet|ipad|iphone|pc|computer|portatile|laptop|cart[ae]|bancomat|card|phone)$/iu;
+  // Il codice detto dal suo aggettivo, in ogni lingua: «e il nuovo», «a nowy to 4829». Anche per il pavimento (chiusoPrima).
+  const LO_STESSO_CODICE = '(?:nuov[oa]|vecchi[oa]|altr[oa]|second[oa]?|attuale|giust[oa]|corrett[oa]|new|old|other|current|right'
+    + '|nowy|nowe|stary|stare|drug[iay]|neue[rn]?|alte[rn]?|zweite[rn]?|nouveau|nouvelle|ancien(?:ne)?|nuev[oa]|viej[oa]|novo|nova|velh[oa])(?![\\p{L}])';
+  const UN_STESSO_CODICE = new RegExp(`^${LO_STESSO_CODICE}`, 'iu');
+  const unAltroSoggetto = (fra) => {
+    const w = fra.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+    return w.some((x, k) => k + 1 < w.length && DETERMINANTE.test(x) && !(k > 0 && PREPOSIZIONE.test(w[k - 1]))
+      && !DETERMINANTE.test(w[k + 1]) && !LEGANO.has(w[k + 1]) && !UN_ALTRO_SEGRETO.test(w[k + 1]) && !HA_UN_PIN.test(w[k + 1])
+      && !UN_STESSO_CODICE.test(w[k + 1]));
+  };
+  const CHIUDE_ELENCO = new RegExp(`^["'»”)*_]{0,4}(?:[ \\t]*(?:$|[\\n.,;:!?)\\]/&]|[-–—][ \\t])|[ \\t]+${CONGIUNZIONE}(?![\\p{L}]))`, 'iu');
   function codiciInElenco(s, valori) {
     const nuovi = [];
     const visti = new Set((valori || []).map((x) => `${x.regola}:${x.valore}`));
@@ -956,16 +1034,20 @@
     for (const x of valori || []) {
       const misura = MISURE_CIFRE[x.regola];
       const v = String(x.valore);
-      if (!misura || !/^\d+$/.test(v) || letti.has(`${x.regola}:${v}`)) continue;
+      const lettere = x.regola === 'codice' && !/^\d+$/.test(v) && SOLO_CON_LETTERE.test(v);
+      if (!misura || !(/^\d+$/.test(v) || lettere) || letti.has(`${x.regola}:${v}`)) continue;
       letti.add(`${x.regola}:${v}`);
       for (let i = s.indexOf(v); i >= 0; i = s.indexOf(v, i + 1)) {
         if (/[\p{L}\p{N}]/u.test(s[i - 1] || '') || /[\p{L}\p{N}]/u.test(s[i + v.length] || '')) continue;
         ACCANTO_IN_ELENCO.lastIndex = i + v.length;
         let m;
         for (let n = 0; n < 40 && (m = ACCANTO_IN_ELENCO.exec(s)); n++) {
-          if (m[1].length < misura[0] || m[1].length > misura[1]) break;
-          const k = `${x.regola}:${m[1]}`;
-          if (!visti.has(k)) { visti.add(k); nuovi.push({ valore: m[1], regola: x.regola }); }
+          const w = m[2];
+          if (/^\d+$/.test(w)) {
+            if (w.length < misura[0] || w.length > misura[1] || unAltroSoggetto(m[1])) break;
+          } else if (x.regola !== 'codice' || !soloLegami(m[1]) || !CHIUDE_ELENCO.test(s.slice(m.index + m[0].length, m.index + m[0].length + 40))) break;
+          const k = `${x.regola}:${w}`;
+          if (!visti.has(k)) { visti.add(k); nuovi.push(x.apre ? { valore: w, regola: x.regola, apre: true } : { valore: w, regola: x.regola }); }
         }
       }
     }
@@ -989,9 +1071,7 @@
     for (const m of s.match(IBAN_RE) || []) {
       if (ibanValido(m)) out.push({ valore: m.replace(/\s/g, ''), regola: 'iban' });
     }
-    for (const m of s.match(CARTA_RE) || []) {
-      if (cartaValida(m)) out.push({ valore: m.replace(/[\s-]/g, ''), regola: 'carta' });
-    }
+    for (const v of carteNelTesto(s)) out.push({ valore: v, regola: 'carta' });
     if (oltre) out.saturo = true;
     return fine();
   }
@@ -1117,8 +1197,10 @@
       if (/^data:image\//i.test(tok)) return tok;
       // Quanto del segreto porta: tutto (un segreto intero) o quante sue finestre.
       const quanto = (x) => {
-        const forme = decodifiche(x.replace(/\s+/g, '')).map(alnumMinuscolo);
-        if (chiavi.some((c) => forme.some((f) => f.includes(c.norm) || f.includes(c.rov) || c.nuclei.some((n) => f.includes(n))))) return Infinity;
+        const lette = decodifiche(x.replace(/\s+/g, ''));
+        const forme = lette.map(alnumMinuscolo);
+        if (chiavi.some((c) => (c.attaccata ? lette.some((f) => f.toLowerCase().includes(c.attaccata))
+          : forme.some((f) => c.piatte.some((n) => f.includes(n)))))) return Infinity;
         const viste = new Set();
         for (const f of forme) for (let i = 0; i + FINESTRA <= f.length; i++) if (finestre.has(f.slice(i, i + FINESTRA))) viste.add(f.slice(i, i + FINESTRA));
         return viste.size;
@@ -1134,7 +1216,7 @@
     // Separatori qualunque fra un carattere e l'altro: si confronta la sola forma alfanumerica e si toglie il tratto originale.
     let piatto = alnumMinuscolo(t);
     for (const c of chiavi) {
-      for (const cerca of [c.norm, c.rov, ...c.nuclei]) {
+      for (const cerca of c.piatte) {
         let guardia = 0;
         while (piatto.includes(cerca) && guardia++ < 1000) {
           const pos = [];
@@ -1150,14 +1232,20 @@
     return haFinestra(piatto, finestre) ? togliFinestre(t, finestre, segno) : t;
   }
 
+  // Tutta di seguito vale anche come la scrivono un indirizzo (lo spazio «+») e un JSON (virgolette e barre con «\»).
+  const comeDigitata = (v) => new RegExp([...v].map((c) => (/\s/.test(c) ? '[\\s+]' : `${/["\\]/.test(c) ? '\\\\?' : ''}${escRe(c)}`)).join(''), 'gi');
+
   function chiaviDi(segreti) {
     const chiavi = [];
     const finestre = new Set();
     for (const x of Array.isArray(segreti) ? segreti : []) {
-      const { v, min } = segretoDi(x);
+      const { v, min, attaccata } = segretoDi(x);
+      if (v.length < min) continue;
+      // `piatte`: le forme cercate senza badare ai separatori.
+      if (attaccata) { chiavi.push({ v, attaccata: v.toLowerCase(), piatte: [], re: comeDigitata(v) }); continue; }
       const p = partiSegreto(v);
-      if (v.length < min || p.norm.length < min) continue;
-      chiavi.push({ v, norm: p.norm, rov: rovescio(p.norm), nuclei: p.nuclei, re: new RegExp(`${escRe(v)}|${escRe(rovescio(v))}`, 'gi') });
+      if (p.norm.length < min) continue;
+      chiavi.push({ v, piatte: [p.norm, rovescio(p.norm), ...p.nuclei], re: new RegExp(`${escRe(v)}|${escRe(rovescio(v))}`, 'gi') });
       for (const f of finestreSegreto(p)) finestre.add(f);
     }
     return { chiavi, finestre };
@@ -1201,10 +1289,11 @@
   }
 
   global.SN_GUARDIANO_STATICO = {
-    controlla, ibanValido, luhn, cartaValida, hostNominato, hostDi, stessoSito, linkNelTesto,
-    segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
-    sembraPassword, indirizzoOEmail, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
+    controlla, ibanValido, luhn, cartaValida, carteNelTesto,circuitoDi, hostNominato, hostDi, stessoSito, linkNelTesto,
+    segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, LO_STESSO_CODICE, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
+    sembraPassword, senzaSegnoDiFrase, indirizzoOEmail, composto, ANNUNCI, ANNUNCIO_LARGO, ANNUNCIO_DOPO_PAROLE, VERSO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO, UNITA,
-    ELENCO: { SEPARA, CONGIUNZIONE },
+    pinDiFabbrica, pinDopoQuelloDiFabbrica, annoDelDiscorso, CAMBI_INFINITI, DIMENTICATA,
+    ELENCO: { SEPARA, CONGIUNZIONE }, PALLINI, CON_LETTERE, FORME_CHIAVE, NOME_CODICE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

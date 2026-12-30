@@ -3,7 +3,7 @@
 // rete Wi-Fi si dimentica; il volume ha i valori pronti. Il computer è finto (comandiSistema e lettore del main).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, chiedi, rigaDellaChat } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 
@@ -57,20 +57,6 @@ const riquadro = (page) => page.locator('.dash-sis-box');
 const righe = (page) => riquadro(page).locator('.dash-sis-elenco .sn-select-option');
 const opzione = (page, testo) => riquadro(page).locator('.sn-select-option', { hasText: testo });
 const etichette = (page) => menuDi(page).voci.evaluateAll((vs) => vs.map((v) => v.textContent.trim()));
-
-// La riga di un'azione nel blocco della chat, srotolato come farebbe l'utente. Il blocco è quello che ha la riga, non
-// l'ultimo: dopo un OK la ripresa del turno apre un blocco suo, che compare e se ne va mentre si cerca (#2849).
-async function rigaDellaChat(page, testo) {
-  await expect(page.locator('#bubbles .dash-activity:not([data-phase="done"])')).toHaveCount(0, { timeout: 20_000 });
-  const conRiga = { has: page.locator('.dash-activity-row', { hasText: testo }) };
-  const blocco = page.locator('#bubbles .dash-activity').filter(conRiga).last();
-  await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
-  if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
-  const riga = blocco.locator('.dash-activity-row', { hasText: testo }).first();
-  if (!(await riga.isVisible())) await blocco.locator('.dash-activity-seg').filter(conRiga).last().locator('.dash-activity-seg-head').click();
-  await expect(riga).toBeVisible();
-  return riga;
-}
 
 test.afterEach(async ({ app }) => {
   await app.evaluate(() => {
@@ -187,7 +173,7 @@ test('le voci «Impostazioni … del sistema» aprono il pannello giusto di Wind
       await expect.poll(aperti).toEqual([attesi[1]]);
       await page.keyboard.press('Escape');
 
-      await voce(page, 'volume').click();
+      await voce(page, 'volume').click({ button: 'right' });
       await riquadro(page).locator('.dash-sis-cursore').click({ button: 'right' });
       await menuDi(page).voce('Impostazioni audio del sistema').first().click();
       await expect.poll(aperti).toEqual([attesi[2]]);
@@ -267,7 +253,7 @@ test('una rete Wi-Fi: Collegati e Dimentica la rete; il volume: valori pronti e 
   expect((await chiamate(app)).filter((c) => c[0] === 'wifiDimentica').map((c) => c[1].rete)).toEqual(['Albergo']);
   await page.keyboard.press('Escape');
 
-  await voce(page, 'volume').click();
+  await voce(page, 'volume').click({ button: 'right' });
   await riquadro(page).locator('.dash-sis-cursore input').click({ button: 'right' });
   const delVolume = await etichette(page);
   for (const v of ['Volume allo 0%', 'Volume al 25%', 'Volume al 50%', 'Volume al 100%', 'Metti muto']) expect(delVolume).toContain(v);
@@ -344,7 +330,7 @@ test('le voci di comando del tasto destro fanno quello che dicono: Collega, Togl
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiCollega').map((c) => c[1].rete)).toEqual(['Albergo']);
   await page.keyboard.press('Escape');
 
-  await voce(page, 'volume').click();
+  await voce(page, 'volume').click({ button: 'right' });
   await riquadro(page).locator('.dash-sis-cursore input').click({ button: 'right' });
   await menuDi(page).voce('Metti muto').first().click();
   await expect.poll(() => app.evaluate(() => globalThis.__pc.volume.muto)).toBe(true);

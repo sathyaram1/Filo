@@ -656,7 +656,8 @@ test('#1072.1 — il comando dell\'assistente si giudica con la shell delle Pref
   const src = sorgenteHandlers();
   const prepara = src.slice(src.indexOf('async function preparaEseguiComando('));
   assert.match(prepara.slice(0, prepara.indexOf('\n}\n')), /\n {2}action\._perimetro\.shell = await shellDeiComandi\(\);\n/);
-  const esegui = src.slice(src.indexOf('async function azioneEseguiComando(')).slice(0, 1500);
+  const da = src.indexOf('async function azioneEseguiComando(');
+  const esegui = src.slice(da, src.indexOf('\n}\n', da));
   assert.match(esegui, /const shell = \(action\._perimetro && action\._perimetro\.shell\) \|\| await shellDeiComandi\(\);/);
   assert.match(esegui, /runCommand\(cmd, \{ shell,/);
 });

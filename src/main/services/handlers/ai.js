@@ -14,6 +14,7 @@ module.exports = function register(on, ctx) {
   require('../fontiSegnaposto');
   const ContatoriSicurezza = require('../contatoriSicurezza');
   const ContatoriServizio = require('../contatoriServizio');
+  const AnticipiSospesi = require('../anticipiSospesi').condivisa;
   const { daPaginaNonDiFilo, daUnSito } = require('./origine');
   const { richiestaAIDaUnSito } = require('../impostazioniPerOrigine');
   // Ogni blocco della porta si conta fra le uscite fermate (#1474), qualunque porta arrivi da ctx.
@@ -209,74 +210,7 @@ module.exports = function register(on, ctx) {
   const tettoAutomatiche = require('../tettoAutomatiche').crea();
   const fermataDalTetto = (msg, sender) => tettoAutomatiche.ferma(msg, sender && sender.wc);
 
-  // #1448 — la ricerca di un segnaposto del correttore: le fonti le prende il main (Wikipedia e Wikidata, poi il web se
-  // è acceso), il modello del controllo ragionato ne legge il valore, e la riga torna con la fonte vera. Da una pagina
-  // delicata, o con un dato riservato nella ricerca, non si cerca. Regole: tests/unit/fontiSegnaposto.test.mjs.
-  const SENZA_VALORE = '[][][][nessuno]';
-  function segnapostoDaPagina(payload) {
-    const s = payload && payload.segnaposto;
-    if (!s || typeof s !== 'object') return null;
-    const R = require('../correttoreRiservati');
-    const testo = (v, max) => R.oscura(typeof v === 'string' ? v : '').slice(0, max);
-    const dove = typeof s.dove === 'string' && /^(?:web|wiki:[a-z]{2,3})$/.test(s.dove) ? s.dove : 'wiki:en';
-    const g = s.giaLette && typeof s.giaLette === 'object' ? s.giaLette : null;
-    const giaLette = g && typeof g.domanda === 'string' && typeof g.dove === 'string' ? { domanda: testo(g.domanda, 200), dove: g.dove } : null;
-    return { pezzo: testo(s.pezzo, 40), frase: testo(s.frase, 2000), domanda: testo(s.domanda, 200), dove, suRichiesta: s.suRichiesta === true, giaLette };
-  }
-  // Le fonti da cui un segnaposto ha avuto il suo valore, per sito e domanda: la stessa x richiesta con altre parole, o
-  // precisata, si rilegge prima lì e ripaga la ricerca solo se lì il dato non c'è. Dati che cambiano: durano mezz'ora.
-  const FONTI_LETTE_MAX = 200;
-  const FONTI_LETTE_MS = 30 * 60 * 1000;
-  const fontiLette = new Map();
-  const chiaveLette = (sito, domanda, dove) => [sito, dove, String(domanda).toLowerCase().replace(/\s+/g, ' ').trim()].join('\u0000');
-  async function cercaSegnaposto(sp, { sender, origin, delicata }) {
-    const settings = await getEffectiveSettings();
-    const corr = settings.correttore || {};
-    if (corr.segnaposti === false) return { ok: false, code: 'SEGNAPOSTI_SPENTI' };
-    const R = require('../correttoreRiservati');
-    if (!sp.domanda.trim()) return { text: SENZA_VALORE };
-    // Una ricerca non fatta non è un dato che non c'è: la pagina dice perché. Da una pagina delicata parte solo col
-    // clic di chi scrive; con un dato riservato, o fermata dalla porta delle uscite, non parte mai.
-    if (sp.domanda.includes(R.SEGNAPOSTO)) return { ok: false, code: 'RICERCA_BLOCCATA' };
-    if (delicata && !sp.suRichiesta) return { ok: false, code: 'PAGINA_DELICATA' };
-    const u = await controllaUscita({ type: 'CERCA_WEB', query: sp.domanda }, { sender });
-    if (u.blocca) return { ok: false, code: 'RICERCA_BLOCCATA' };
-    const F = globalThis.SN_FONTI_SEGNAPOSTO;
-    const sito = sitoDi(String(sender?.tab?.url || sender?.url || ''));
-    const ricorda = (fonti) => {
-      const k = chiaveLette(sito, sp.domanda, sp.dove);
-      fontiLette.delete(k);
-      fontiLette.set(k, { fonti, alle: Date.now() });
-      while (fontiLette.size > FONTI_LETTE_MAX) fontiLette.delete(fontiLette.keys().next().value);
-    };
-    const lette = sp.giaLette && fontiLette.get(chiaveLette(sito, sp.giaLette.domanda, sp.giaLette.dove));
-    if (lette && Date.now() - lette.alle < FONTI_LETTE_MS) {
-      const r = await handleAIRequest({ action: SN_CONST.ACTIONS.SPELLCHECK_CONTEXT, payload: { segnaposto: sp, fonti: lette.fonti }, origin });
-      const riga = F.ricomponi(r && r.text, lette.fonti);
-      if (riga) { ricorda(lette.fonti); return { ...r, text: riga }; }
-    }
-    let ultima = null;
-    let fallita = '';
-    for (const giro of F.giri(sp.dove, corr.segnapostiWeb !== false)) {
-      let fonti = [];
-      try {
-        fonti = giro === 'web'
-          ? await F.web(sp.domanda, settings.apiKeys?.tavily || '')
-          : await F.wikipedia(sp.domanda, giro.replace(/^wiki:/, ''));
-      } catch (e) {
-        fallita = String(e?.message || e);
-        console.warn('[SN] segnaposto, fonti:', fallita);
-      }
-      if (!fonti.length) continue;
-      const r = await handleAIRequest({ action: SN_CONST.ACTIONS.SPELLCHECK_CONTEXT, payload: { segnaposto: sp, fonti }, origin });
-      ultima = r;
-      const riga = F.ricomponi(r && r.text, fonti);
-      if (riga) { ricorda(fonti); return { ...r, text: riga }; }
-    }
-    // Fonti che non hanno risposto non dicono che il dato non c'è: la ricerca è fallita, e si può rifare.
-    if (!ultima && fallita) return { ok: false, code: 'FONTI_NON_RAGGIUNTE', error: fallita };
-    return { ...(ultima || {}), text: SENZA_VALORE };
-  }
+  const { segnapostoDaPagina, cercaSegnaposto } = require('../segnapostoCorrettore')({ getEffectiveSettings, handleAIRequest, controllaUscita, sitoDi });
 
   // L'Aiuto (#578.1): il suo turno riceve il ragionamento in diretta e il quadrato lo interrompe. La chiave è del
   // mittente vero (lo strato, se l'Aiuto sta lì): un'altra pagina non ferma né ascolta un turno che non è suo.
@@ -291,7 +225,7 @@ module.exports = function register(on, ctx) {
     return wc && typeof wc.id === 'number' && t ? `${wc.id}:${t}` : '';
   }
   function direttaAiuto(msg, sender) {
-    const chiave = msg && msg.action === SN_CONST.ACTIONS.HELP ? chiaveTurno(sender, msg.turno) : '';
+    const chiave = msg && (msg.action === SN_CONST.ACTIONS.HELP || msg.type === MSG.AIUTO_COMMENTI) ? chiaveTurno(sender, msg.turno) : '';
     if (!chiave) return null;
     const controller = new AbortController();
     if (fermatiPrima.delete(chiave)) controller.abort();
@@ -301,10 +235,14 @@ module.exports = function register(on, ctx) {
       // Intero anche nella risposta: gli eventi in diretta possono arrivare dopo di lei e la coda andrebbe persa (#1321).
       ragionamento: '',
       signal: controller.signal,
+      manda: (dati) => {
+        if (controller.signal.aborted) return;
+        try { dest.send('filo:broadcast', { ...dati, turno: msg.turno }); } catch (_) {}
+      },
       onReasoning: (testo) => {
         if (!testo || controller.signal.aborted) return;
         diretta.ragionamento += String(testo);
-        try { dest.send('filo:broadcast', { type: MSG.AIUTO_RAGIONAMENTO, turno: msg.turno, testo: String(testo) }); } catch (_) {}
+        diretta.manda({ type: MSG.AIUTO_RAGIONAMENTO, testo: String(testo) });
       },
       fine: () => { if (turniAiuto.get(chiave) === controller) turniAiuto.delete(chiave); },
     };
@@ -355,11 +293,14 @@ module.exports = function register(on, ctx) {
       return { ok: false, code: 'CHIEDI_PRIMA', motivo };
     }
     if (await descrizioneSpenta(msg)) return { ok: false, code: 'DESCRIZIONE_SPENTA' };
+    // Un anticipo dopo un rifiuto che non passa da solo non riparte: lo chiede l'utente (#3444).
+    const anticipo = Boolean(msg && (msg.anticipo === true || msg.anticipata === true));
+    if (anticipo && AnticipiSospesi.sospesa(msg.action)) return AnticipiSospesi.risposta();
     const fermata = fermataDalTetto(msg, sender);
     if (fermata) return fermata;
     const senzaContesto = await senzaPaginaDelicata(msg, sender);
     await contestoDellaDettatura(msg, sender);
-    const segnaposto = msg && msg.action === SN_CONST.ACTIONS.SPELLCHECK_CONTEXT ? segnapostoDaPagina(msg.payload) : null;
+    const segnaposto = msg && msg.action === SN_CONST.ACTIONS.SPELLCHECK_CONTEXT ? await segnapostoDaPagina(msg.payload) : null;
     if (segnaposto) {
       const Cont = globalThis.SN_CONTATORI_MAIN;
       const giro = () => cercaSegnaposto(segnaposto, { sender, origin, delicata: senzaContesto });
@@ -368,7 +309,7 @@ module.exports = function register(on, ctx) {
     }
     // Chiavi, password e carte scritte nel campo restano sul computer (#1446); il sito lo dice chi ha mandato, non la pagina.
     if (msg && DEL_CORRETTORE.has(msg.action) && msg.payload && typeof msg.payload === 'object') {
-      msg.payload = require('../correttoreRiservati').richiestaSenzaRiservati(msg.payload);
+      msg.payload = await require('../correttoreRiservati').preparaRichiesta(msg.payload);
       const sito = sitoDi(String(sender?.tab?.url || sender?.url || ''));
       msg.payload.luogo = { ...(msg.payload.luogo && typeof msg.payload.luogo === 'object' ? msg.payload.luogo : {}), sito };
     }
@@ -384,11 +325,12 @@ module.exports = function register(on, ctx) {
       msg.payload.schedaApertaIl = (sender && sender.tab && sender.tab.openedAt) || null;
       msg.payload.paginaDal = (sender && sender.tab && sender.tab.paginaDal) || null;
       msg.payload.paginaIgnota = !!(sender && sender.tab && sender.tab.paginaIgnota === true);
-      // Il documento dell'Editor (#1433) entra nel prompt come testo dell'utente solo se lo manda l'Editor: da un sito
-      // sarebbe testo di fuori presentato per suo.
-      if ('documento' in msg.payload && !/^filo:\/\/editor\//i.test(String(origin || ''))) delete msg.payload.documento;
+      // Il documento aperto (#1433, #3494) entra nel prompt solo se lo mandano l'Editor o la pagina dei documenti: da un
+      // sito sarebbe testo di fuori con le istruzioni per cambiarlo.
+      if ('documento' in msg.payload && !/^filo:\/\/(editor|documento)\//i.test(String(origin || ''))) delete msg.payload.documento;
       msg.payload.percorsiNoti = !(await chiedePrima(msg, sender, 'testo'));
       try { segnaPaginaDiFiloNellAiuto && segnaPaginaDiFiloNellAiuto(sender); } catch (_) {}
+      require('../autonomiaFonti').segnaImmaginiNellAiuto(sender, msg.payload.history);
     }
     // Quello che l'assistente di pagina ha davanti resta noto alla porta delle uscite (#810),
     // anche se poi la pagina cambia. Si legge mentre il modello risponde.
@@ -396,28 +338,30 @@ module.exports = function register(on, ctx) {
       ? ricordaLettoDallAiuto(sender, msg.payload).catch(() => {})
       : null;
     // `diceRipiego`: la superficie scrive da sé la riga del ripiego sotto la risposta (#662).
-    // La spiegazione partita da sola alla selezione si conta a parte nel diario dei crediti (#818).
-    const AC = globalThis.SN_AVVISO_CREDITI_MAIN;
-    const daSola = msg && msg.action === SN_CONST.ACTIONS.EXPLAIN && msg.suRichiesta !== true && AC && AC.comeAnticipata;
-    // Il correttore ripete una volta la domanda la cui risposta era illeggibile (#1580): la cache la ridarebbe uguale.
+    // Il correttore ripete una volta la domanda la cui risposta era illeggibile (#1580), e così la ricerca dei dati in una
+    // foto (#3489): la cache la ridarebbe uguale.
     // «Rigenera titolo» e «Rigenera riassunto» dell'Editor vogliono una risposta nuova anche a documento uguale (#1433).
     const rigenera = msg && msg.rigenera === true && [SN_CONST.ACTIONS.EDITOR_TITLE, SN_CONST.ACTIONS.EDITOR_SUMMARY].includes(msg.action);
-    const noCache = Boolean(msg && ((msg.riprova === true && DEL_CORRETTORE.has(msg.action)) || rigenera));
+    const noCache = Boolean(msg && ((msg.riprova === true && (DEL_CORRETTORE.has(msg.action) || msg.action === SN_CONST.ACTIONS.PHOTO_DATA)) || rigenera));
     const valuta = msg && msg.action === SN_CONST.ACTIONS.HELP && msg.payload && msg.payload.valuta === true;
     // `intera`: la pagina usa la risposta come dato (un riassunto salvato, un nome, una traduzione, una scelta) e un
     // pezzo fermato dal tetto torna come errore che lo dice, mai come risposta (#1302).
     const intera = msg && msg.intera === true;
     // `conSeguito`: la pagina ha «Continua» sotto la risposta, e una tagliata senza testo le arriva con la nota (#1302).
     const conSeguito = !intera && msg && msg.conSeguito === true;
-    const chiedi = daSola
-      ? () => AC.comeAnticipata(() => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, intera, conSeguito, daUnSito: diretta.daUnSito === true }))
-      : valuta ? () => chiediValuta(msg.payload, origin, sender, diretta)
-        : () => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, noCache, intera, conSeguito, ...diretta });
+    const chiedi = valuta ? () => chiediValuta(msg.payload, origin, sender, diretta)
+      : () => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, noCache, intera, conSeguito, ...diretta });
     const K = globalThis.SN_WALLET_MAIN;
     const conRipiego = () => (msg && msg.diceRipiego === true && K && K.conRipiegoDetto ? K.conRipiegoDetto(chiedi) : chiedi());
     // `parteDiUnUso`: un anticipo o un pezzo di una richiesta già contata; per i contatori vale solo se si guasta (#969).
     const Cont = globalThis.SN_CONTATORI_MAIN;
-    const r = await (msg && msg.parteDiUnUso === true && Cont && Cont.parteDiUnUso ? Cont.parteDiUnUso(msg.action, conRipiego) : conRipiego());
+    let r;
+    try {
+      r = await (msg && msg.parteDiUnUso === true && Cont && Cont.parteDiUnUso ? Cont.parteDiUnUso(msg.action, conRipiego) : conRipiego());
+    } catch (e) {
+      if (anticipo) AnticipiSospesi.fallita(msg.action, e);
+      throw e;
+    }
     // `anticipo`: la risposta preparata prima che la persona la chieda è pronta; se la apre lo dice la pagina (#1461).
     if (msg && msg.anticipo === true && r && typeof r.text === 'string' && Cont && Cont.anticipoPronto) Cont.anticipoPronto(msg.action);
     if (lettura) {
@@ -816,7 +760,7 @@ module.exports = function register(on, ctx) {
       const reasoningRiga = typeof msg.reasoning === 'string' ? msg.reasoning : (rowEntry && rowEntry.reasoning);
       const kind = modelKind(provider, model, rowEntry);
       if (kind !== 'text') {
-        return await probeNonText({ settings: s, kind, provider, apiKey, model, routing, nickname: msg.nickname || '' });
+        return await probeNonText({ settings: s, kind, provider, apiKey, model, routing, nickname: msg.nickname || '', quality: typeof msg.quality === 'string' ? msg.quality : (rowEntry && rowEntry.quality) });
       }
       const messages = [{ role: 'user', content: 'Conta da 1 a 20 separando con virgole, senza testo extra.' }];
       const startMs = performance.now();
@@ -918,16 +862,17 @@ module.exports = function register(on, ctx) {
     if (caps.outputs.includes('embedding')) return 'embedding';
     if (caps.outputs.includes('audio')) return 'tts';
     if (!caps.uncertain && caps.inputs.includes('audio') && !caps.inputs.includes('image')) return 'stt';
+    if ((caps.outputs.includes('image') && !caps.outputs.includes('text')) || SN_CONST.imageProducerRule(model)) return 'image';
     return 'text';
   }
 
   // Le prove sono chiamate vere, pagate: passano dal cancello come le funzioni (limite, costo, chi ha servito).
   // La prova misura la chiave che l'utente ha davanti: se OpenRouter la
   // rifiuta lo deve dire, non rispondere coi crediti di Filo (#662).
-  function probe({ settings, provider, apiKey, model, routing, reasoning, method, args }) {
+  function probe({ settings, provider, apiKey, model, routing, reasoning, quality, method, args }) {
     const call = () => modelGate.call({
       action: SN_CONST.ACTIONS.PROVIDER_TEST, settings,
-      attempt: { provider, apiKey, model, providerRouting: routing, ...(reasoning ? { reasoning } : {}) }, method, args,
+      attempt: { provider, apiKey, model, providerRouting: routing, ...(reasoning ? { reasoning } : {}), ...(quality ? { quality } : {}) }, method, args,
     });
     const K = globalThis.SN_WALLET_MAIN;
     return K && typeof K.senzaRipiego === 'function' ? K.senzaRipiego(call) : call();
@@ -945,8 +890,8 @@ module.exports = function register(on, ctx) {
     return e?.message || String(e);
   }
 
-  async function probeNonText({ settings, kind, provider, apiKey, model, routing, nickname }) {
-    const via = (method, args) => probe({ settings, provider, apiKey, model, routing, method, args });
+  async function probeNonText({ settings, kind, provider, apiKey, model, routing, nickname, quality = '' }) {
+    const via = (method, args) => probe({ settings, provider, apiKey, model, routing, quality: SN_CONST.normalizeQuality(quality), method, args });
     const startMs = performance.now();
     const done = (extra) => ({
       ok: true, provider, model, nickname, kind,
@@ -979,6 +924,11 @@ module.exports = function register(on, ctx) {
       const wav = Seg.pcm16ToWav(new Int16Array(16000), 16000); // un secondo di silenzio
       const r = await via('transcribe', { audioBase64: Seg.bytesToBase64(wav), format: 'wav' });
       if (!r || typeof r.text !== 'string') return { ok: false, error: 'Il modello non ha risposto' };
+      return done({});
+    }
+    if (kind === 'image') {
+      const r = await via('complete', { messages: [{ role: 'user', content: 'Una mela rossa su un tavolo.' }], modalities: ['image', 'text'] });
+      if (!r || !r.images || !r.images.length) return { ok: false, error: 'Il modello ha risposto senza immagini' };
       return done({});
     }
     return { ok: false, error: 'Tipo di modello non riconosciuto' };
@@ -1044,7 +994,7 @@ module.exports = function register(on, ctx) {
         ? providerRouting({ ...eff, providerSort: '' }, explicitModel ? tuning.sort : sortDelClic, pesi)
         : providerRouting(eff, SN_CONST.ordinamentoPerUtente(eff.ordineHost, tuning.sort, ''), pesi);
       if (kind !== 'text') {
-        return await probeNonText({ settings: eff, kind, provider, apiKey, model, routing, nickname });
+        return await probeNonText({ settings: eff, kind, provider, apiKey, model, routing, nickname, quality: regEntry ? regEntry.quality : msg.quality });
       }
       const messages = [{ role: 'user', content: 'Conta da 1 a 20 separando con virgole, senza testo extra.' }];
       const startMs = performance.now();
@@ -1089,18 +1039,8 @@ module.exports = function register(on, ctx) {
       const provider = 'openrouter';
       try { await Defaults.refreshIfStale(); } catch (_) {}
       const apiKey = await defaultKeyFor(provider, Defaults.get());
-      // Il catalogo OpenRouter è pubblico: la chiave è facoltativa. La lista semplice ha solo
-      // i modelli di testo; voce, dettatura e indicizzazione si chiedono per modalità.
-      const headers = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
-      const queries = ['', '?output_modalities=speech', '?output_modalities=transcription', '?output_modalities=embeddings'];
-      const lists = await Promise.all(queries.map(async (q) => {
-        const res = await fetch('https://openrouter.ai/api/v1/models' + q, { headers });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        return (data.data || []).map((m) => ({ id: m.id, meta: m })).filter((it) => it.id);
-      }));
-      const raw = lists.flat();
       const Caps = globalThis.SN_MODEL_CAPS;
+      const raw = await Caps.catalogoDelRouter(apiKey ? { Authorization: `Bearer ${apiKey}` } : {});
       const items = Caps.sortByRecency(raw.map((it) => ({ ...it, provider })))
         .map((it) => ({ id: it.id, label: Caps.categoryLabel(provider, it.id, it.meta) }));
       return { ok: true, provider, items };
@@ -1109,13 +1049,28 @@ module.exports = function register(on, ctx) {
     }
   }));
 
+  on(MSG.CORSIA_NOME_IN_USO, soloFilo(async () => ({ ok: true, nome: await require('../corsiaVeloce').nomeInUso() })));
+
   // Le stime di costo accanto ai modelli (#819): la pagina le calcola col contesto che solo il main ha.
+  // `ragionaSempre`: i modelli che hanno rifiutato il ragionamento spento (#3445), per la nota accanto alla voce.
   on(MSG.STIMA_COSTO_MODELLI, soloFilo(async (msg) => {
+    const G = globalThis.SN_MODEL_GATE;
+    const ragionaSempre = G && typeof G.modelliCheRagionanoSempre === 'function' ? G.modelliCheRagionanoSempre() : [];
     try {
       const contesto = await require('../costoModelli').contesto({
         Defaults, forzaListino: Boolean(msg && msg.forzaListino), perPredefiniti: Boolean(msg && msg.perPredefiniti),
       });
-      return { ok: true, contesto };
+      return { ok: true, contesto, ragionaSempre };
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e), ragionaSempre };
+    }
+  }));
+
+  // L'ordine misurato degli host accanto a ogni modello (#1371). Da sola: le stime aspettano il listino dalla rete.
+  on(MSG.HOST_VELOCITA, soloFilo(async () => {
+    try {
+      const s = await getEffectiveSettings();
+      return { ok: true, modelli: await globalThis.SN_VELOCITA_HOST.perPagina(SN_CONST.providerRoutingFor(s, 'throughput')) };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }
@@ -1126,11 +1081,15 @@ module.exports = function register(on, ctx) {
     try {
       const action = String((msg && msg.action) || '');
       if (!Object.values(SN_CONST.ACTIONS).includes(action)) return { ok: false, error: 'funzione sconosciuta' };
-      return { ok: true, stima: await require('../costoModelli').stimaFunzione(action, { Defaults }) };
+      return { ok: true, stima: await require('../costoModelli').stimaFunzione(action, {
+        Defaults, risoluzione: msg.sfondo === true ? globalThis.SN_IMMAGINI_MODELLI.RISOLUZIONE_SFONDO : undefined,
+      }) };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }
   }));
+
+  on(MSG.TRASPARENZA_MODELLI, soloFilo(async (msg) => ({ ok: true, inUso: await require('../costoModelli').modelliNominati(msg && msg.doc) })));
 
   // Fornitori che lo smistatore conosce: riempiono il menu dei fornitori
   // esclusi e fanno scoprire un nome che non esclude nessuno (un refuso).
@@ -1179,6 +1138,29 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: e.message || String(e), results: [] };
     }
   });
+
+  // #3063 — l'indirizzo è quello della scheda, mai uno scritto dalla pagina: da qui non si legge un altro sito.
+  on(MSG.AIUTO_COMMENTI, require('../portaScheda').daScheda(async (msg, sender) => {
+    const diretta = direttaAiuto(msg, sender);
+    if (!diretta) return { ok: false, dettaglio: 'richiesta non valida' };
+    try {
+      if (diretta.signal.aborted) return { ok: false, code: 'FERMATO' };
+      let url = '';
+      try { url = sender.wc.getURL(); } catch (_) {}
+      const s = await getEffectiveSettings();
+      if (s && s.aiutoCommenti && s.aiutoCommenti.enabled === false) return { ok: false, dettaglio: 'la lettura dei commenti è spenta nelle Preferenze' };
+      const r = await require('../osservazioniPerModello').tuttiICommenti(url, {
+        sender, wc: sender.wc, domanda: String((msg && msg.domanda) || ''), segnale: diretta.signal, origin: url,
+        avanzamento: (raccolti, dichiarati, fase) => diretta.manda({ type: MSG.AIUTO_COMMENTI_AVANZAMENTO, raccolti, dichiarati, riassunto: !!fase }),
+      });
+      if (diretta.signal.aborted) return { ok: false, code: 'FERMATO' };
+      const azione = { type: 'LEGGI_PAGINA', url, commenti: true };
+      ctx.azioneDellAiuto(azione, { executed: !!r.ok, output: r }, sender);
+      if (!r.ok) return { ok: false, dettaglio: r.dettaglio || 'commenti non raccolti' };
+      segnaLetturaAiuto(sender, { ...azione, _output: r });
+      return { ok: true, raccolti: r.commenti.raccolti, nota: r.commenti.nota, commenti: { titolo: r.titolo, testo: r.testo } };
+    } finally { diretta.fine(); }
+  }));
 
   // Non ha potere: dice solo, su un indirizzo che chi chiede ha già davanti, se una risposta
   // servirebbe a qualcosa. Risponde la stessa porta della raccolta (#584).

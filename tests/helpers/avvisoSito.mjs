@@ -2,7 +2,8 @@
 // cosa copre e si scrive come scrive la tastiera vera, nel webContents che ha il fuoco.
 // Regole: patterns/un-avviso-su-una-pagina-non-sta-dentro-la-pagina.md
 
-export async function vistaAvviso(app, ms = 8000) {
+// Il tetto è una guardia, non una misura: su un Windows lento la vista è arrivata dopo più di sette secondi (#1326).
+export async function vistaAvviso(app, ms = 30_000) {
   const fine = Date.now() + ms;
   while (Date.now() < fine) {
     const p = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/avviso-sito.html'); } catch (_) { return false; } });

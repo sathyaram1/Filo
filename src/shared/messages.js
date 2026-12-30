@@ -7,7 +7,6 @@
   const MSG = {
     // Da content -> background
     AI_REQUEST: 'ai_request',                     // { action, payload }
-    AI_REQUEST_STREAM_START: 'ai_request_stream', // streaming via port
     // Sintesi vocale via modello: senza provider/modello TTS torna { ok:false } e il chiamante
     // ripiega sulla voce del browser. { text, lang? } — la lingua sceglie la voce.
     TTS_SYNTH: 'tts_synth',                        // → { ok, audioBase64, mimeType } | { ok:false, error }
@@ -77,7 +76,7 @@
     ICONA_SITO: 'icona_sito',
     // Main → pagine di Filo dello stesso ambito: la prima icona che una scheda trova per il suo sito. { sito, dato }
     ICONA_SCHEDA: 'icona_scheda',
-    // Deck builder Commander (docs/DECK-BUILDER-SPEC.md): CRUD dei mazzi, storage
+    // Deck builder Commander: CRUD dei mazzi, storage
     // locale nel main (deckStore). Usati dalla pagina filo://decks.
     DECKS_LIST: 'decks_list',
     DECKS_GET: 'decks_get',             // { id }
@@ -87,20 +86,20 @@
     DECKS_UPDATE: 'decks_update',
     DECKS_DELETE: 'decks_delete',       // { id }
     DECKS_DUPLICATE: 'decks_duplicate', // { id }
-    // Imposta il commander di un mazzo (§8.4): il main risolve la carta via
+    // Imposta il commander di un mazzo: il main risolve la carta via
     // Scryfall e scrive commander + commanderMeta (nome, identity, art crop).
     DECKS_SET_COMMANDER: 'decks_set_commander', // { id, scryfallId }
-    // Chat unificata del Builder (§3-§4) sul motore a strumenti (#976, src/main/services/chatDeiMazzi.js), solo dalle
+    // Chat unificata del Builder sul motore a strumenti (#976, src/main/services/chatDeiMazzi.js), solo dalle
     // pagine filo://. { deckId, text, history?, lastResults?, reasoningReqId? } → { ok, reply, cardIds, cards, query,
     // deck?, clearChat?, attivita } | { ok:false, stopped:true, attivita }. `history` porta con ogni risposta la lista
-    // che ha mostrato (cardIds, sort, title); `lastResults` sono gli id dell'ultima CardList (§6.1); `clearChat`: l'utente
+    // che ha mostrato (cardIds, sort, title); `lastResults` sono gli id dell'ultima CardList; `clearChat`: l'utente
     // ha chiesto a parole di svuotare la chat, la pagina chiede conferma. Il lavoro arriva in diretta col reqId sui canali
     // della chat principale (filo:reasoning, filo:answer, filo:action), e `attivita` lo riassume giro per giro.
     DECKS_CHAT: 'decks_chat',
     // «Ferma» sulla chat dei mazzi (#792): { reqId } (il reasoningReqId del turno) → { ok, fermato }. Solo dalle
     // superfici di Filo e solo dalla scheda che ha avviato il turno.
     DECKS_CHAT_STOP: 'decks_chat_stop',
-    // La chat salvata di un mazzo (§3.2), solo dalle pagine filo://. EDIT applica UNA modifica alla chat salvata
+    // La chat salvata di un mazzo, solo dalle pagine filo://. EDIT applica UNA modifica alla chat salvata
     // (SN_DECK_CHAT.applyEdit: op 'append' | 'fill' | 'drop' | 'names') e rifiuta un mazzo che non esiste più, una
     // chat oltre il tetto (error 'too_many', max) o un turno che non c'è più (error 'gone').
     DECKS_CHAT_GET: 'decks_chat_get',     // { deckId } → { ok, messages }
@@ -130,7 +129,7 @@
     SCACCHISSIMI_PARTITA: 'scacchissimi_partita',                  // { partita: { avversario, turni } | null } → { ok }
     SCACCHISSIMI_PARTITA_GET: 'scacchissimi_partita_get',          // {} → { ok, partita: { avversario, turni, aggiornata } | null }
     SCACCHISSIMI_PARTITA_CAMBIATA: 'scacchissimi_partita_cambiata', // broadcast { partita }
-    // Parere LLM carta-vs-mazzo (§6). { deckId, cardIds, compute?, refresh? } →
+    // Parere LLM carta-vs-mazzo. { deckId, cardIds, compute?, refresh? } →
     // { ok, opinions: { cardId → { text, versione, stale } } }.
     // compute=false: solo cache (mai LLM). refresh=true: ricalcola anche i freschi.
     DECKS_OPINION: 'decks_opinion',
@@ -139,29 +138,27 @@
     DECKS_IMPORT_PREVIEW: 'decks_import_preview', // { id, text } → { ok, entries:[{name,qty,card}], commander:{name,card}|null, dirtyLines }
     DECKS_IMPORT_APPLY: 'decks_import_apply',     // { id, entries:[{scryfallId,qty}], commanderId? } → { ok, deck, addedCount, updatedCount }
     DECKS_EXPORT: 'decks_export',                 // { id } → { ok, text } (stesso formato testuale dell'import)
-    // Client Scryfall (§13.2), tutto nel main (rate limit + cache condivisi).
+    // Client Scryfall, tutto nel main (rate limit + cache condivisi).
     SCRYFALL_SEARCH: 'scryfall_search',   // { query, deckId? } → identity auto dal commander
     SCRYFALL_NAMED: 'scryfall_named',     // { name } (risoluzione fuzzy)
-    SCRYFALL_CARDS: 'scryfall_cards',     // { ids, freshPrices?, cacheOnly? } → mappa id → carta
+    SCRYFALL_CARDS: 'scryfall_cards',     // { ids, freshPrices?, cacheOnly?, query? } → mappa id → carta (`query`: la ricerca da cui vengono)
     SCRYFALL_SYMBOLS: 'scryfall_symbols', // {} → mappa '{U}' → svg_uri
     SCRYFALL_PRINTS: 'scryfall_prints',   // { name } → { ok, prints } (n. stampe, cache permanente)
     GET_COSTS: 'get_costs',
-    // Le stime di costo dei modelli (#819): {} → { ok, contesto } (listino, saldo, tariffa, token medi, predefiniti).
+    // Le stime di costo dei modelli (#819): {} → { ok, contesto } (listino, token medi, predefiniti).
     STIMA_COSTO_MODELLI: 'stima_costo_modelli',
+    // Gli host misurati (#1371): {} → { ok, modelli: { [modello]: { tipici, ordine, contati } } }.
+    HOST_VELOCITA: 'host_velocita',
     // La stima di una funzione col modello che usa adesso: { action } → { ok, stima } (quella di SN_STIMA_COSTO.stima).
     STIMA_COSTO_FUNZIONE: 'stima_costo_funzione',
-    // Crediti (gamification): saldo + consumo aggregato per tipo d'uso, per la
-    // pagina Crediti del profilo. NON espone mai il costo in €. Vedi creditStore.
-    GET_CREDITS: 'get_credits',
-    // Broadcast main→renderer quando il saldo cambia (consumo, refill, ricompensa): la shell
-    // aggiorna l'icona, la pagina il grafico.
-    CREDITS_CHANGED: 'credits_changed',
-    // La riga «ho usato i crediti di Filo» è a schermo (#662): l'avviso che la
+    // Il modello che usa adesso ogni funzione nominata in un documento di trasparenza: { doc } → { ok, inUso: { azione: id } }.
+    TRASPARENZA_MODELLI: 'trasparenza_modelli',
+    // Broadcast main→pagine filo:// quando cambia con cosa Filo paga le risposte, o quanto resta: chi lo mostra rilegge.
+    //   { ownKeyUsed?, walletNotice?: { kind, text } }
+    USO_CAMBIATO: 'uso_cambiato',
+    // La riga «ho risposto con la chiave di Filo» è a schermo (#662): l'avviso che la
     // ripeterebbe non parte. Da ogni superficie, siti compresi. { } → { ok }.
     KEY_FALLBACK_SHOWN: 'key_fallback_shown',
-    // Ricompensa crediti per un feedback inviato (+5 subito). { } → { ok, credits, balance }.
-    // Con un portafoglio (#816) non accredita: { ok, wallet: true, credits: 0, inArrivo, senzaPremio }.
-    CREDITS_AWARD_FEEDBACK: 'credits_award_feedback',
     // Recap aggiornamento: le note delle versioni saltate dall'ultima vista.
     // Al primo avvio marca la versione come vista e non torna note: niente popup a sorpresa.
     GET_UPDATE_RECAP: 'get_update_recap',
@@ -170,13 +167,9 @@
     // Pagina Novità (#1956): tutte le versioni uscite fino a quella installata. Solo da Filo.
     // { } → { ok, current, versioni:[{ version, date, features:[{ testo, segnalazione }], fixes }] }.
     NOVITA_ELENCO: 'novita_elenco',
-    // Feedback dell'utente passati a `done` da quando non guardava (C5): il main
-    // cerca su Firestore i feedback inviati da questo client, accredita la
-    // ricompensa per priorità (50/100/200/300) una volta sola per feedback, e
-    // ritorna l'elenco da ringraziare. { } → { ok, rewards:[{num,name,explanation,
-    // status:'done'|'closed',credits}], totalCredits }. Con un portafoglio (#816)
-    // la cifra è il movimento del server (0 = chiusa senza premio) e il conteggio
-    // locale non si muove. La home mostra un popup e anima i crediti ricevuti.
+    // Feedback dell'utente chiusi da quando non guardava (C5): il main cerca su Firestore quelli inviati da qui e
+    // torna, una volta sola per ognuno, l'elenco da ringraziare nel riquadro della home.
+    // { } → { ok, rewards:[{ id, num, name, explanation, status:'done'|'closed' }] }
     GET_FEEDBACK_REWARDS: 'get_feedback_rewards',
     // Bacheca — voto funziona/non-funziona. Vota chi ha il posto, con l'identità dell'installazione (l'owner con la
     // sua, #1076); il token non arriva al renderer. { id, vote } → { ok, uid, votes } | { ok:false, code?, error }
@@ -199,41 +192,31 @@
     SEGNALAZIONI_MIE_TOGLI: 'segnalazioni_mie_togli',
     // Segnale BROADCAST main→pagine filo:// (mai incognito): l'elenco è cambiato. Senza dati: si rilegge con LIST.
     SEGNALAZIONI_MIE_CAMBIATE: 'segnalazioni_mie_cambiate',
-    // Broadcast main→renderer: l'utente corrente ha ricevuto crediti in regalo
-    // (#210.4). { amount } → la home mostra un popup una volta sola.
-    GIFT_NOTICE: 'gift_notice',
-    // La home che vuole raccontare il regalo lo prende (#664): alla domanda
-    //   dopo non c'è più, così una home sola lo mostra. { } → { ok, amount }
-    GIFT_NOTICE_CLAIM: 'gift_notice_claim',
-    // === Crediti sul server e chiave personale (#598) =======================
+    // === Il posto sul server e la chiave personale (#598, #3148) ============
     // ORIGINE: tutti i WALLET_* sono riservati alle pagine filo:// e alla
-    // shell (leggono saldo e codici, riscattano, fanno emettere una chiave):
+    // shell (leggono stato e codici, riscattano, fanno emettere una chiave):
     // da una pagina web rispondono { ok:false, error:'forbidden' }.
-    // WALLET_STATE: stato del portafoglio dell'INSTALLAZIONE (identità anonima
-    //   Firebase, non l'account Google): saldo letto dal server (tetto della
-    //   chiave OpenRouter personale meno consumo), pseudonimo, codici d'invito
-    //   propri, se c'è la chiave personale, se l'utente usa una chiave sua.
+    // WALLET_STATE: stato del posto dell'INSTALLAZIONE (identità anonima
+    //   Firebase, non l'account Google): pseudonimo, se c'è la chiave
+    //   personale, se l'utente usa una chiave sua.
     //   { } → { ok, identity:{ok,error?}, hasPersonalKey, pseudonym, usingOwnKey,
-    //   server:{ hasWallet, balance:{credits,…}, invites:[…], dailyCredits,
-    //   canInvite, invitesLocked:'need_google'|'google_used'|null, … }|null, error? }
+    //   server:{ hasWallet, … }|null, posto, limite, error? }
     WALLET_STATE: 'wallet_state',
-    // WALLET_SALDO_PREPARA (#1353): chi scrive nella chat della home manderà presto un turno: il main rilegge il
-    //   saldo in sottofondo se l'ultima lettura ha più di un minuto. Non aspetta la lettura. { } → { ok }
-    WALLET_SALDO_PREPARA: 'wallet_saldo_prepara',
     // LIMITE_SETTIMANALE_STATO (#3148): la settimana della chiave personale, letta da OpenRouter (GET /api/v1/key) con
     //   una cache di mezzo minuto; `forza` la rilegge adesso. Solo pagine filo:// e shell.
     //   { forza? } → { ok, percentuale|null, testoPercentuale, azzeraIl, giorno, stato:'normale'|'leggera'|'limite'|
     //   'attesa'|'sconosciuto', sogliaLeggera, limite, chiavePropria, leggera:{ accesa, perche:'soglia'|'freno'|null,
-    //   fino }, lettoIl, errore, personale, posto:{ stato:'ok'|'attesa'|'prepara', posizione?, motivo?, riapreIl? } }
+    //   fino }, lettoIl, errore, personale, rifiutata, posto:{ stato:'ok'|'attesa'|'prepara'|'fermo', posizione?, motivo?,
+    //   riapreIl?, ritorno? } }
     LIMITE_SETTIMANALE_STATO: 'limite_settimanale_stato',
     // Broadcast main→pagine filo:// quando stato, percentuale o modalità leggera cambiano: { stato: <come sopra, senza posto> }.
     LIMITE_SETTIMANALE_CAMBIATO: 'limite_settimanale_cambiato',
     // WALLET_REDEEM: riscatta un codice d'invito. Il server crea la chiave
     //   personale e la consegna UNA volta: il main la salva cifrata.
-    //   { code } → { ok, status, message, credits?, inviteCodes?, invitesLocked?, state? }
+    //   { code } → { ok, status, message, state? }
     WALLET_REDEEM: 'wallet_redeem',
-    // Il portafoglio c'è sul server ma la chiave personale non è su questo computer: il server
-    // ne emette un'altra, la vecchia si spegne e il saldo resta. { } → { ok, status, message }
+    // Il posto c'è sul server ma la chiave personale non è su questo computer: il server
+    // ne emette un'altra, la vecchia si spegne. { } → { ok, status, message }
     WALLET_REISSUE: 'wallet_reissue',
     // WALLET_RESET_IDENTITY: l'identità dell'installazione è annullata sul
     //   server o illeggibile qui (il portafoglio legato a essa non si
@@ -242,32 +225,14 @@
     //   { confermato: true } → { ok, state } | { ok:false, status:'needs_confirm'|'identity_ok'|'not_reachable' }
     WALLET_RESET_IDENTITY: 'wallet_reset_identity',
     // WALLET_OWN_KEY_INFO (#629): spesa e residuo che OpenRouter dichiara per
-    //   la chiave OpenRouter scritta dall'utente (la pagina Crediti li mostra;
+    //   la chiave OpenRouter scritta dall'utente (la pagina dell'uso li mostra;
     //   la chiave resta nel main). { } → { ok, limit|null, usage,
     //   limit_remaining|null, line } oppure { ok:false, status, message }
     WALLET_OWN_KEY_INFO: 'wallet_own_key_info',
-    // === L'avviso prima che i crediti finiscano (#818) =======================
-    // ORIGINE: solo pagine filo:// e la shell (come i WALLET_*).
-    // CREDITS_WARNING: spinta del main alle pagine filo:// quando scatta l'avviso. { id }
-    //   La home con una conversazione aperta lo prende con CREDITS_WARNING_CLAIM; se nessuna lo prende, diventa una
-    //   notifica nella cornice che apre la pagina Crediti.
-    CREDITS_WARNING: 'credits_warning',
-    // CREDITS_WARNING_CLAIM: { id } → { ok, avviso:{ id, testo, rimedi:[…] } } solo alla prima che lo chiede.
-    CREDITS_WARNING_CLAIM: 'credits_warning_claim',
-    // CREDITS_WARNING_STATE: l'avviso com'è adesso, per la pagina Crediti. { } → { ok, mostra, avviso|null }
-    CREDITS_WARNING_STATE: 'credits_warning_state',
-    // CREDITS_REMEDY_APPLY / _UNDO: un rimedio con un clic, e com'era con un altro. Il main ricalcola il rimedio da
-    //   sé: dalla pagina arriva solo l'id. { id: 'modello'|'automatiche' } → { ok, frase, avviso }
-    CREDITS_REMEDY_APPLY: 'credits_remedy_apply',
-    CREDITS_REMEDY_UNDO: 'credits_remedy_undo',
-    // SPIEGAZIONE_ANTICIPATA_USATA: la spiegazione preparata alla selezione è stata aperta col tasto destro. Anche dai
-    //   siti (content script): serve solo a non contarla fra quelle che spegnere farebbe risparmiare. { } → { ok }
-    SPIEGAZIONE_ANTICIPATA_USATA: 'spiegazione_anticipata_usata',
-    // WALLET_NOTICE_SEEN (#651): l'avviso di benvenuto («Sei entrato con un
-    //   invito: hai N crediti») è stato mostrato da una superficie. Lo dicono
-    //   la home e la pagina Crediti, ognuna per sé: chi l'ha già visto in
-    //   home non se lo ritrova addosso a ogni apertura di Crediti, e
-    //   viceversa. { where: 'home'|'credits' } → { ok }
+    // WALLET_NOTICE_SEEN (#651): l'avviso di benvenuto («L'invito ha
+    //   funzionato») è stato mostrato da una superficie. Lo dicono la home e
+    //   la pagina dell'uso, ognuna per sé: chi l'ha già visto in una non se
+    //   lo ritrova addosso a ogni apertura dell'altra. { where: 'home'|'credits' } → { ok }
     WALLET_NOTICE_SEEN: 'wallet_notice_seen',
     // WALLET_NOTICE_PENDING (#651): l'avviso di benvenuto che questa
     //   superficie non ha ancora mostrato. L'avviso si SPINGE appena il
@@ -280,21 +245,16 @@
     WALLET_NOTICE_PENDING: 'wallet_notice_pending',
     // WALLET_INVITE_OPEN (#664): un collegamento d'invito portato dentro Filo
     //   da un gesto vero dell'utente in una pagina (clic, tasto destro). Si
-    //   riscatta e si apre Crediti, come dal collegamento arrivato da fuori.
+    //   riscatta e si apre la pagina dell'uso, come dal collegamento arrivato da fuori.
     //   Il preload delle pagine lo manda col valore letterale.
     //   { link } → { ok }
     WALLET_INVITE_OPEN: 'wallet_invite_open',
     // Riservati all'owner (auth.isAdmin()), col token dell'account Google.
     // WALLET_OWNER_OVERVIEW: { } → { ok, overview } (#3148): { config, limiteProposto, budgetSettimanaUsd,
     //   posti:{attivi,totali,massimi,inAttesa}, giro:{at,errori}, credito, freno, guardrail, users, ownerInvites }.
-    //   Una riga di users: { pseudonym, createdAt, entrata, limiteUsd, limitePersonaleUsd, usoSettimanaUsd,
+    //   Una riga di users: { pseudonym, createdAt, entrata, tipo:'computer'|'telefono', limiteUsd, limitePersonaleUsd, usoSettimanaUsd,
     //   ultimoUsoAt, attivo, chiaveDaRitirare, disabled } (userView nel server).
     WALLET_OWNER_OVERVIEW: 'wallet_owner_overview',
-    // WALLET_OWNER_ALARM_PENDING (#820): gli allarmi del conto OpenRouter da dire all'owner all'avvio, una volta
-    //   finché la situazione resta quella. Chi non è owner non fa partire nessuna lettura. La risposta arriva quando
-    //   gli avvisi della home nati dalla stessa lettura (#855) sono già fra le notifiche.
-    //   { } → { ok, alarm: { title, text } | null }
-    WALLET_OWNER_ALARM_PENDING: 'wallet_owner_alarm_pending',
     // WALLET_OWNER_LIMITE_PERSONALE (#3148): { pseudonym, usd: numero | null (torna al limite di tutti) }
     //   → { ok, result: { ok, limiteUsd, applicato } | { ok:false, reason } }
     WALLET_OWNER_LIMITE_PERSONALE: 'wallet_owner_limite_personale',
@@ -345,13 +305,17 @@
     // WALLET_OWNER_USER_DETAIL: la riga di UNA persona, come in WALLET_OWNER_OVERVIEW.
     //   { pseudonym } → { ok, detail } (detail.found false se lo pseudonimo non ha più un posto).
     WALLET_OWNER_USER_DETAIL: 'wallet_owner_user_detail',
-    // WALLET_OWNER_SERVED_BY (#542): chi ha servito le ultime richieste pagate coi crediti, dal registro d'uso.
-    //   { } → { ok, servito: { limite, letti, dal, al, conti: [{ host, modello, n }] } }; lo raggruppa chiHaServito in wallet.js.
-    WALLET_OWNER_SERVED_BY: 'wallet_owner_served_by',
     // Le due foto (pagina e barra) vanno solo alla pagina in vista, che inquadra sé stessa: services/fotoDellaPagina.js.
     // { leggera? } → { ok, dataUrl? } (leggera: JPEG ai pixel che si vedono); { perModello } → JPEG leggero coperto, o
-    // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }.
+    // { code: 'coperture', motivo }; { copiaPerModello } → { dataUrl, perModello: PNG coperta o null }; { perSegnalazione }
+    // (feedback, #2116.3) → PNG coi soli password e carta coperti, anche dentro i riquadri di altri siti, o lo stesso `code`.
     CAPTURE_VISIBLE_TAB: 'capture_visible_tab',
+    // Main→un solo riquadro: cosa copriresti qui dentro? Risponde extractContext.js, che ricorda le password rese visibili.
+    RIQUADRO_SEGRETI: 'riquadro_segreti',           // { id }
+    RIQUADRO_SEGRETI_QUI: 'riquadro_segreti_qui',   // { id, campi, ripetuti } (rettangoli nel riquadro, mai un valore) → { ok }
+    // Il contagocce su tutto lo schermo, o sulla pagina che chiede quando lo schermo non si fotografa (src/main/contagocce.js).
+    // → { ok, hex ('' = rinuncia), nota? } | { ok: false, code }.
+    CONTAGOCCE: 'contagocce',
     // "Salva immagine come…" dal menu contestuale. Instradato dal main
     // (session download + will-download) perché l'attributo `download` di un
     // <a> lato pagina è onorato da Chromium SOLO per URL same-origin/blob:/
@@ -414,6 +378,7 @@
     DOWNLOADS_CLEAR: 'downloads_clear',
     // Rimuove UNA voce dalla cronologia. { id } → { ok, items }
     DOWNLOAD_REMOVE: 'download_remove',
+    DOWNLOAD_RIMETTI: 'download_rimetti',
     // Apre il file scaricato col programma di sistema. Su un PROGRAMMA (#588)
     // risponde { ok:false, needsConfirm:true, text } finché non arriva
     // { id, confirmed:true }: aprirlo lo esegue, e chi lo fa deve saperlo.
@@ -449,6 +414,8 @@
     FILE_RINOMINA: 'file_rinomina',
     // { coppie: [{ attuale, prima }] } → { ok, esiti }
     FILE_RIMETTI_NOMI: 'file_rimetti_nomi',
+    // #1909.2 — dal cestino al posto di prima: { file: [{ percorso, ino, quando }], chat } → { ok, esiti }
+    FILE_RIMETTI_DAL_CESTINO: 'file_rimetti_dal_cestino',
     // #947 — il bottone di un file in chat: aprirlo col programma del sistema (solo documenti e immagini: un programma
     // aperto è un programma eseguito) e mostrarlo nella sua cartella. Toccano il sistema: solo da Filo (soloFilo).
     // { percorso } → { ok } | { ok:false, errore, frase }
@@ -501,11 +468,39 @@
     AIUTO_RAGIONAMENTO: 'aiuto_ragionamento',
     // { turno } → { ok }: interrompe la chiamata di quel turno; vale solo per chi l'ha chiesta, anche se arriva prima.
     AIUTO_FERMA: 'aiuto_ferma',
+    // #3063 — tutti i commenti della pagina che chiede (l'indirizzo lo sa il main); si ferma con AIUTO_FERMA.
+    // { turno, domanda } → { ok, raccolti, nota, commenti: { titolo, testo } } | { ok:false, dettaglio }
+    AIUTO_COMMENTI: 'aiuto_commenti',
+    // main → l'Aiuto che ha chiesto: { turno, raccolti, dichiarati, riassunto } mentre arrivano (solo numeri).
+    AIUTO_COMMENTI_AVANZAMENTO: 'aiuto_commenti_avanzamento',
     // { chiave } → { ok } | { ok:false, frase }: apre il documento, lo mostra nella cartella, o ne avvia il trascinamento
     // vero (un file che la pagina riceve al rilascio, come da una cartella).
     AIUTO_APRI_FILE: 'aiuto_apri_file',
     AIUTO_MOSTRA_FILE: 'aiuto_mostra_file',
     AIUTO_TRASCINA_FILE: 'aiuto_trascina_file',
+    // #3494 — «Rimanda a…»: la scheda d'origine apre l'Aiuto (spinta, vuota) e chi lo disegna chiede la copia pronta.
+    AIUTO_MOSTRA_COPIA: 'aiuto_mostra_copia',
+    AIUTO_COPIA_PRONTA: 'aiuto_copia_pronta',     // {} → { ok, chiave, nome, testo } | { ok: false }
+    // I documenti Word e LibreOffice, solo da filo://documento/. Regole: src/main/services/documentiAperti.js.
+    DOCUMENTO_LEGGI: 'documento_leggi',           // { id } → { ok, nome, bytes, hash, stato, da, cambiato, sparito } | { ok: false, motivo }
+    DOCUMENTO_SALVA: 'documento_salva',           // { id, stato } → { ok }: ciò che l'utente ha fatto, mai l'originale
+    DOCUMENTO_IMPRONTA: 'documento_impronta',     // { id } → { ok, hash }: per accorgersi che è cambiato fuori
+    DOCUMENTO_COPIA: 'documento_copia',           // { id, nome, bytes } → { ok, nome, percorso } | { ok: false, annullata, motivo }
+    DOCUMENTO_PRONTA: 'documento_pronta',         // { id, nome, bytes } → { ok, chiave }: la copia da trascinare
+    DOCUMENTO_TRASCINA: 'documento_trascina',     // { chiave } → { ok }
+    DOCUMENTO_PDF: 'documento_pdf',               // {} → { ok, bytes }
+    DOCUMENTO_STAMPA: 'documento_stampa',         // {} → { ok }
+    DOCUMENTO_DESTINAZIONE: 'documento_destinazione', // { id } → { ok, nome, titolo, aperta }
+    DOCUMENTO_RIMANDA: 'documento_rimanda',       // { id, chiave, testo } → { ok }
+    DOCUMENTO_APRI_FUORI: 'documento_apri_fuori', // { id, chiave? } → { ok, frase? }: la copia, o l'originale, nel suo programma
+    DOCUMENTO_MOSTRA: 'documento_mostra',         // { id, percorso? } → { ok }: nella sua cartella
+    DOCUMENTO_FIRME: 'documento_firme',           // { firme? } → { ok, firme: [{ id, png, w, h }] }: le legge, o le riscrive
+    DOCUMENTO_APRI: 'documento_apri',             // { percorsi } → { ok, errori }: un file lasciato sul foglio
+    // { voci? } → { ok, voci: [{ chiave, nome, valore, volte }] }: i dati scritti nei moduli; coi `voci` li ricorda.
+    DOCUMENTO_RICORDI: 'documento_ricordi',
+    // Dalle Preferenze: { cosa?: 'documento'|'dato'|'firma', id? } → { ok, documenti, dati, firme }; con `cosa` prima toglie.
+    DOCUMENTI_APERTI_STATO: 'documenti_aperti_stato',
+    DOCUMENTO_CAMBIATO: 'documento_cambiato',    // spinta → { id }: le modifiche sono cambiate in un'altra scheda
     // Segnale BROADCAST main→superfici: "la cronologia scaricamenti è cambiata"
     // (parte/avanza/finisce un download). VOLUTAMENTE contentless (nessun nome
     // file né percorso): la pagina filo://downloads lo riceve e ri-legge la
@@ -532,7 +527,6 @@
 
     OPEN_HOME: 'open_home',
     GO_HOME: 'go_home',                             // naviga la scheda corrente alla home (filo://newtab/)
-    OPEN_HISTORY: 'open_history',
     OPEN_OPTIONS: 'open_options',
     OPEN_SPELLCHECK_PAGE: 'open_spellcheck_page',
     // #1447 — un passo di quello che il correttore impara, o del dizionario personale (src/main/services/correttoreImpara.js).
@@ -545,7 +539,8 @@
     APERTURA_FERMATA: 'apertura_fermata',           // main → assistente sulla pagina: { callId, host, reason, url } (#590)
     QUIT_APP: 'quit_app',
     // #1039 — «Riavvia e aggiorna»: chiude Filo e lancia l'installatore, quindi solo dalle superfici di Filo (soloFilo).
-    AGGIORNAMENTO_INSTALLA: 'aggiornamento_installa', // → { ok } | { ok:false, frase }
+    AGGIORNAMENTO_INSTALLA: 'aggiornamento_installa', // { avvisa? | daChat? } → { ok } | { ok:false, frase }; daChat: l'esito di «aggiornati»
+    AGGIORNAMENTO_PULSANTE: 'aggiornamento_pulsante', // { versione } → { ok, serve, etichetta?, pagina? }: sotto «Arriva con l'aggiornamento» (#3487)
     NAV_BACK: 'nav_back',
     NAV_FORWARD: 'nav_forward',
     NAV_RELOAD: 'nav_reload',
@@ -556,11 +551,16 @@
     BARRA_ETICHETTE: 'barra_etichette',             // dalla scheda davanti { voci: [{ id, etichetta, icona }] } → { ok }
     // La fila del tasto destro (#1434): il menu di una scheda legge e sposta le icone, solo per id e zona.
     ICON_LAYOUT_GET: 'icon_layout_get',             // → { ok, layout }
-    ICON_LAYOUT_DROP: 'icon_layout_drop',           // { id, target, beforeId, source: menu|bar } → { ok, layout }
+    ICON_LAYOUT_DROP: 'icon_layout_drop',           // { id, target, beforeId | scambiaCon, source: menu|bar } → { ok, layout }
+    ICONA_USATA: 'icona_usata',                     // { contesto, id }: un'icona del tasto destro scelta, per l'ordine dall'uso (#2556) → { ok }
+    USI_ICONE_AZZERA: 'usi_icone_azzera',           // dalle Preferenze { rimetti? } → { ok, prima }: i conti di prima, per rimetterli
+    // Le combinazioni di tasti delle icone (#2556): la pagina dice dove stanno fuoco e puntatore, il main ascolta i tasti.
+    COMBINAZIONI_STATO: 'combinazioni_stato',       // { inizio?, fuoco?: campo|altrove|libero|via, puntatore?: bool, presa?: n, manca?: true, campo? } → { ok, letti? }: gli appunti, alla ricevuta di Incolla
+    COMBINAZIONE_ESEGUI: 'combinazione_esegui',     // spinta al frame col puntatore → { azione, n, x?, y? }: la ricevuta è `presa: n`
     ICON_LAYOUT_CHANGED: 'icon_layout_changed',     // spinta alle schede → { layout }
     BARRA_TRASCINA: 'barra_trascina',               // dal menu della scheda davanti { fase: inizio|sopra|posa|fine, id, menuSinistra, y } → { ok, larghezza }
     BARRA_FUORI: 'barra_fuori',                     // spinta alla scheda davanti → { fase: muovi|rilascia|annulla, id, x, y }
-    FILA_FINESTRA: 'fila_finestra',                 // dalla scheda davanti → { ok, icone: { id: { icona, etichetta, tasto, spenta, accesa } } }
+    FILA_FINESTRA: 'fila_finestra',                 // dalla scheda davanti → { ok, icone: { id: { icona, etichetta, tasto, spenta, accesa, inCorso } } }
     FILA_FINESTRA_ESEGUI: 'fila_finestra_esegui',   // dalla scheda davanti { id }: un'icona della finestra premuta nella fila → { ok }
     // Aperti ai siti (#1432): ci scrive il content script dell'Aiuto, e toccano solo la scheda che li manda.
     AIUTO_STATO: 'aiuto_stato',                     // { pannello: chiuso|ridotto|aperto, voce, spento: ''|aiuto|sito|pagina } → { ok }
@@ -579,17 +579,29 @@
     GETTONE_SCHEDA: 'gettone_scheda',
     // Il pannello di destra delle app di Filo (#1433): solo dalle pagine di Filo (`soloFilo`), un sito non ha un pannello.
     PANNELLO_APP_LEGGI: 'pannello_app_leggi',       // { app } → { ok, stato: { elementi, config } }
-    PANNELLO_APP_MODIFICA: 'pannello_app_modifica', // { app, op: posa|togli|configura|migra, id, primaDi?, config? } → { ok, stato }
+    PANNELLO_APP_MODIFICA: 'pannello_app_modifica', // { app, op: posa|togli|scambia|rimetti|configura|migra, id, primaDi?, con?, config? } → { ok, stato }
     PANNELLO_APP_STATO: 'pannello_app_stato',       // { app, aperto, dentro } → { ok }: la scheda ha il pannello, e com'è
     PANNELLO_APP_CAMBIATO: 'pannello_app_cambiato', // spinta → { app, stato }: gli elementi o la loro configurazione
-    PANNELLO_APP_COMANDO: 'pannello_app_comando',   // spinta alla scheda → { azione: apri|chiudi|commuta|bordo, motivo, acceso }
+    PANNELLO_APP_COMANDO: 'pannello_app_comando',   // spinta alla scheda → { azione: apri|chiudi|commuta|bordo|foto, motivo, acceso, richiesta, gettone }
     // Una foto da ritoccare (#2347): dal tasto destro di un'immagine, dopo la scelta nel menu, si apre nella pagina delle foto.
     FOTO_APRI: 'foto_apri',                         // { dataUrl, nome } → { ok, gettone } | { ok: false, frase }
-    FOTO_LEGGI: 'foto_leggi',                       // solo pagine di Filo: { gettone } → { ok, dataUrl, nome }
+    // Solo pagine di Filo: { gettone } → { ok, dataUrl, nome, storia }, o { id } di un file del computer → { ok, byte, tipo, nome, storia, copia, copiaStato }.
+    FOTO_LEGGI: 'foto_leggi',
+    // Solo pagine di Filo (#3489): { op, id, … } → { ok, … }. `prepara` ({ byte, nome } → { gettone }) e `trascina`
+    // ({ gettone }) portano fuori la foto;
+    // `anticipo` ({ byte }) → { si }: la foto può andare a un modello senza chiederlo; `limite` → { maxByte, formati, host } | null;
+    // `presa` ({ gettone, esito: si|quale|niente }) risponde al comando `foto` di PANNELLO_APP_COMANDO;
+    // dalla sola pagina delle foto: conserva (i passi), scrivi (la copia accanto), sostituisci, rimetti, vicina, mostra, dati,
+    // mia ({ si }: nessun'altra scheda ha aperto lo stesso file dopo; se no scrivere è rifiutato con motivo 'altrove').
+    FOTO_FILE: 'foto_file',
+    FOTO_FINISCI: 'foto_finisci',                   // spinta: la scheda si chiude, la foto finisca di scrivere la sua copia
+    SFONDO_HOME_IMPOSTA: 'sfondo_home_imposta',     // solo pagine di Filo (#2649): { dataUrl } o { voce } (un'immagine che Filo mostra già: src e chi è) → { ok, rif } | { ok, superata } | { ok: false, frase }
+    SFONDO_CAROSELLO: 'sfondo_carosello',           // solo pagine di Filo (#3498): { fai: aggiungi|togli|spegni, voce, src } → { ok, immagini, ogni, inMoto } | { ok: false, frase }
+    SFONDO_A_PAROLE: 'sfondo_a_parole',             // solo pagine di Filo (#3498): { testo } o { azione } confermata → { ok, immagini, avviso } | { conferma, azione } | { ok: false, frase, immagini }
     TOGGLE_FULLSCREEN: 'toggle_fullscreen',
     EXIT_FULLSCREEN: 'exit_fullscreen',             // idempotente (Esc)
     FULLSCREEN_CHANGED: 'fullscreen_changed',       // broadcast → { fullscreen: bool }
-    WINDOW_AT_SCREEN_EDGE: 'window_at_screen_edge', // spinta alla shell della finestra → { alBordo }: massimizzata o a schermo intero
+    WINDOW_AT_SCREEN_EDGE: 'window_at_screen_edge', // spinta alla shell della finestra → { alBordo, massimizzata }: alBordo anche a schermo intero
     // Lo stato a tutto schermo CHIESTO dalla pagina appena si monta: chi nasce a modalità già
     // accesa non sentirebbe mai l'annuncio. Aperto anche alle pagine web. → { ok, fullscreen }
     FULLSCREEN_STATE: 'fullscreen_state',
@@ -626,10 +638,11 @@
     TAB_IN_VISTA_GET: 'tab_in_vista_get',            // {} → { ok, inVista }
     TAB_IN_VISTA: 'tab_in_vista',                    // broadcast { inVista }
     // Una pagina filo:// ha caselle scritte e non ancora spedite (SN_CASELLE): chiudere la sua scheda aspetta che spedisca.
-    CASELLE_IN_SOSPESO: 'caselle_in_sospeso',        // { inSospeso } → { ok }
+    // Con `motivo: 'foto'` è la copia di una foto modificata che si sta ancora scrivendo.
+    CASELLE_IN_SOSPESO: 'caselle_in_sospeso',        // { inSospeso, motivo? } → { ok }
     // Incolla di Filo: gli appunti li legge il main, la pagina non riceve il permesso (#586); da fuori Filo solo lo
     // strato dei riquadri (#1056).
-    APPUNTI_DI_FILO: 'appunti_di_filo',              // {} → { ok, testo, immagine (data URL png) }
+    APPUNTI_DI_FILO: 'appunti_di_filo',              // { campo, forma? } → { ok, testo, html, immagine (data URL) }: la forma di quel campo (#2557, SN_FORME)
     // Il menu del tasto destro nello strato sopra la scheda (#1054): il content script lo descrive, lo strato lo disegna.
     STRATO_MENU_APRI: 'strato_menu_apri',            // { id, menu: { items, keepOnScroll } } → { ok }
     STRATO_MENU_AGGIORNA: 'strato_menu_aggiorna',    // { id, cosa: riga|collegamento-apri|fuori|correzione|inline, … }
@@ -653,7 +666,7 @@
     AIUTO_ALLA_PAGINA: 'aiuto_alla_pagina',          // solo dallo strato: { op, args } → { ok, esito }
     AIUTO_DALLO_STRATO: 'aiuto_dallo_strato',        // main → frame principale della pagina { rid, op, args }
     AIUTO_ESITO: 'aiuto_esito',                      // solo dal frame principale della pagina: { rid, esito } → { ok }
-    AIUTO_ALLO_STRATO: 'aiuto_allo_strato',          // solo dalla pagina: { comando: passo|chiudi|evita|azione, … } → { ok }
+    AIUTO_ALLO_STRATO: 'aiuto_allo_strato',          // solo dalla pagina: { comando: passo|chiudi|posa|azione|campo, … } → { ok }
     // Le risposte ai permessi dei siti che restano fra un avvio e l'altro: la pagina Sicurezza le elenca e le toglie.
     PERMESSI_SITI_GET: 'permessi_siti_get',          // {} → { ok, scelte: [{ origine, parte, si, sotto, dominio }] }
     PERMESSI_SITI_TOGLI: 'permessi_siti_togli',      // { origine, parte } → { ok }
@@ -668,7 +681,7 @@
     FORM_RECHECK: 'form_recheck',
     // Main → frame dello stesso sito: una richiesta della scheda ha portato fuori questo testo
     // (senza spazi, in più forme). Le righe dell'utente che ci stanno dentro sono partite.
-    // { testo, respinto?, lettura?: la richiesta era una GET o una HEAD }
+    // { testo, partita: quando è partita, respinto?, lettura?: la richiesta era una GET o una HEAD }
     FORM_SENT: 'form_sent',
 
     // §2.1 — pulizia/riordino su richiesta esplicita dell'utente (lo invoca
@@ -695,7 +708,9 @@
 
     // Invio feedback → Firestore/Storage. Passa dal main perché le CSP delle pagine ospiti
     // bloccano i fetch diretti dal preload.
-    SUBMIT_FEEDBACK: 'submit_feedback',           // { payload, rileggi? } — con rileggi passa da L0 (#1403)
+    SUBMIT_FEEDBACK: 'submit_feedback',           // { payload, rileggi?, senzaRiquadro? } — con rileggi passa da L0 (#1403); senzaRiquadro: { mancano, totale } (#1664.2)
+    // Broadcast { testo } al solo sito dove è stato scritto: il riquadro aperto altrove che lo mostra si svuota (#1681.1).
+    FEEDBACK_BOZZA_PARTITA: 'feedback_bozza_partita',
     FEEDBACK_DIAGNOSI: 'feedback_diagnosi',       // → { versioni, errori, testo }: cosa parte col feedback (#2117)
     // L0 (#1403): la rilettura del testo parte mentre si scrive, così all'invio è già pronta. { testo }
     FEEDBACK_L0_ANTICIPA: 'feedback_l0_anticipa',
@@ -773,6 +788,8 @@
     DEFAULT_MODELS_PUBLIC: 'default_models_public',
     // Broadcast alle pagine filo:// quando la config condivisa letta in sottofondo è cambiata (#1094): si richiede la PUBLIC.
     DEFAULT_MODELS_CHANGED: 'default_models_changed',
+    // Il classificatore della corsia veloce in uso, come lo nomina la pagina sulla privacy. → { ok, nome }
+    CORSIA_NOME_IN_USO: 'corsia_nome_in_uso',
     // Config «modelli di supporto» (admin-only): un campo per slot, valore = stringa catena, più
     // `judgeRegistry`. La chiave OpenRouter dei giudici è separata: GET dice solo se c'è.
     SUPPORT_MODELS_GET: 'support_models_get',      // → { ok, models } | { ok:false, error }
@@ -806,17 +823,17 @@
     AUTOMATION_CLASSI_SET: 'automation_classi_set', // { classe, campo, valore }
     // Come partono le sessioni delle routine (doc config/routines):
     //   maxSessions      il freno d'emergenza: il massimo di sessioni insieme
-    //                    (intero 1–20; campo assente = 20), sopra la N del manutentore;
+    //                    (intero 1–40; campo assente = 20), sopra la N del manutentore;
     //   priorityAccount  da quale account si parte sempre finché regge:
     //                    'A', 'B', oppure '' = si alternano (campo assente);
     //   accountAOff / accountBOff  account escluso: da lì non parte nessuna
     //                    sessione nuova (campo assente = in uso);
     //   riservatiOff / riservatiTetto  la routine riservati di ogni account (#2069):
-    //                    spenta, e quante sessioni sue insieme (1–20; assente = 20).
+    //                    spenta, e quante sessioni sue insieme (1–40; assente = 20).
     // Le legge il SERVER quando accende le sessioni. Owner-only.
     //   manutentoreAcceso il pacemaker accende il manutentore (campo assente = spento).
-    AUTOMATION_SESSIONS_GET: 'automation_sessions_get', // → { ok, maxSessions, priorityAccount, accountAOff, accountBOff, manutentoreAcceso, riservatiOff, riservatiTetto, unitWindows } | { ok:false, error }
-    AUTOMATION_SESSIONS_SET: 'automation_sessions_set', // { maxSessions?, priorityAccount?, accountAOff?, accountBOff?, manutentoreAcceso?, riservatiOff?, riservatiTetto?, unitWindows? } → come sopra | { ok:false, error }
+    AUTOMATION_SESSIONS_GET: 'automation_sessions_get', // → { ok, maxSessions, priorityAccount, accountAOff, accountBOff, manutentoreAcceso, riservatiOff, riservatiTetto } | { ok:false, error }
+    AUTOMATION_SESSIONS_SET: 'automation_sessions_set', // { maxSessions?, priorityAccount?, accountAOff?, accountBOff?, manutentoreAcceso?, riservatiOff?, riservatiTetto? } → come sopra | { ok:false, error }
     // I numeri dell'owner sui crediti delle routine (ownerCrediti sul server, regole in src/shared/routineCrediti.js):
     // riserva di A, tetto di B, taratura, rinnovi; `null` toglie un numero. Lo stato dice per account percentuale,
     // limite, passo del giorno e rinnovo. Owner-only.
@@ -824,6 +841,8 @@
     // Il recap del manutentore, un foglio al giorno dal più nuovo, e la sua N sotto il freno (ownerManutentore,
     // SPEC-MANUTENTORE § 9). Sola lettura, owner-only. `stato: null` = N non letta (il recap resta).
     MANUTENTORE_RECAP_GET: 'manutentore_recap_get', // → { ok, recap: [{ giorno, testo, at }], stato: { parallelismo, parallelismoEffettivo, freno, ordine } | null } | { ok:false, error }
+    // La stima del conto Google che il server scrive ogni mattina (#2824). Un numero che non si sa è null. Owner-only.
+    COSTI_GOOGLE_GET: 'costi_google_get', // → { ok, stima: { giorno, euro, piuCare:[{ nome, euro }], trenta:{ euro, giorni }, raccoltaMs, errori:[{ cosa, motivo, comando }] } } | { ok:false, error }
     // Gli strumenti dell'owner che vivevano solo da terminale (#1926), owner-only, regole in src/shared: l'ordine del
     // manutentore (ownerManutentore), le parole d'ordine (routineKeys), la domanda di fine sessione
     // (routineClosingAdmin), lo storico dei giri, «segna fidati» in blocco (ownerFiducia, uno per feedback).
@@ -842,6 +861,13 @@
     // prima» su una funzione. Owner-only. `campo`: models.<funzione> | profiloLeggero.<funzione>.
     MODELLI_CAMBI_GET: 'modelli_cambi_get', // → { ok, righe: [{ id, campo, tipo, chi, atMs, prima, dopo, motivo, misura }] } | { ok:false, error }
     MODELLI_CAMBI_ANNULLA: 'modelli_cambi_annulla', // { campo } → { ok, campo, prima, dopo } | { ok:false, error }
+    // Quanto ha speso il server coi modelli, per slot (#3431). Owner-only. Un periodo: { chiamate, spesa|null, senzaCosto }.
+    COSTI_MODELLI_GET: 'costi_modelli_get', // → { ok, righe: [{ slot, nome, ieri, settimana, prima, modelli }] } | { ok:false, error }
+    // Le partenze delle altre impostazioni (#3072). Owner-only, solo pagine di Filo (handlers/partenze.js).
+    PARTENZE_GET: 'partenze_get', // { inMemoria? } →{ ok, gruppi, scartate } | { ok:false, error }
+    PARTENZE_CAMBIA: 'partenze_cambia', // { voce, valore } (senza `valore`: quello del codice) → { ok, id?, invariato? } | { ok:false, error }
+    PARTENZE_REGISTRO: 'partenze_registro', // { pagina? } → { ok, righe, dopo } | { ok:false, error }
+    PARTENZE_ANNULLA: 'partenze_annulla', // { id } → { ok, id?, invariato? } | { ok:false, error }
     // Il taccuino che il manutentore fidato non legge (#3016): il testo di adesso se non è fidato, quello messo da
     // parte, le indicazioni mandate con una chiave. L'owner lo rimette dal suo canale (fidato) o scarta le indicazioni.
     MANUTENTORE_TACCUINO_GET: 'manutentore_taccuino_get', // → { ok, attuale: { testo, at, vuotoArrivatoAt?, versione } | null, messoDaParte: { testo, il, fiducia, segno } | null, indicazioniNonFidate: [{ id, giorno, testo }] } | { ok:false, error }
@@ -854,7 +880,9 @@
     // Le pause in corso di A, B, delle routine server e di quelle riservati, col motivo del rifiuto (#996), e
     // l'ultima decisione del pacemaker sulla riservati (#2069): sola lettura, dal server (routineLog op:'pause').
     // Owner-only, solo pagine di Filo.
-    AUTOMATION_PAUSE_GET: 'automation_pause_get', // → { ok, pause: { A?, B?, serverA?, serverB?, riservatiA?, riservatiB? }, voci: { riservati? }, oraMs } | { ok:false, error }
+    AUTOMATION_PAUSE_GET: 'automation_pause_get', // → { ok, pause: { A?, B?, serverA?, serverB?, riservatiA?, riservatiB? }, voci: { riservati?, server?: { fermo? } }, oraMs } | { ok:false, error }
+    // Toglie a mano la pausa di una voce (#2560): colpi a zero, riprova al giro dopo. `gia` = non era più in pausa.
+    AUTOMATION_PAUSE_TOGLI: 'automation_pause_togli', // { voce: 'A'|'serverB'|… } → { ok, voce, gia? } | { ok:false, error }
     // I lavori server che restano locali, dall'indice che scrive il server (#2826). Owner-only, solo pagine di Filo.
     ROUTINE_LOCALI_GET: 'routine_locali_get', // → { ok, lavori: { <id>: { motivi, ruolo, atMs, cause } } | null (indice assente) } | { ok:false, error }
     // Modello e sforzo del worker per fase (doc config/routines, campo
@@ -878,9 +906,9 @@
     // che qualcuno ha manipolato un lavoratore) e i CONFRONTI fra la scelta del
     // cammino su git e quella del server. Vivono in collezioni che nessun client
     // può leggere: si passa dalla callable owner-only del backend di sicurezza.
-    ROUTINE_LOG_GET: 'routine_log_get',            // → { ok, rejections:[…], comparisons:[…], proveFusione:{ righe, riepilogo }|null } | { ok:false, error }
+    ROUTINE_LOG_GET: 'routine_log_get',            // → { ok, rejections:[…], comparisons:[…] } | { ok:false, error }
     // Fusioni bloccate dai controlli di sicurezza del server, in attesa
-    // dell'owner (docs/SPEC-RIDISEGNO-MAX.md §10): il server apre una richiesta che
+    // dell'owner: il server apre una richiesta che
     // aspetta il suo sì in Gestione (un lavoro locale provato non la apre: #908).
     // Vivono in una collezione che nessun client può leggere: si passa dalla
     // callable owner-only del backend di sicurezza.
@@ -900,7 +928,7 @@
     // Stessa origine e stesso cancello delle approvazioni di fusione: solo
     // pagine `filo://`, solo il proprietario. `mosso`/`senza_controllo`: la punta non è la versione letta da
     // verifica e audit, o non si sa quale fosse (#1040.1): niente fusione, niente richiesta.
-    LIVELLO4_SALTA: 'livello4_salta',  // { feedbackId, sha } → { ok, esito:'attesa_unit'|'riverifica'|'ricontrollo'|'fuso'|'bloccato'|'conflitto'|'ramo_assente'|'attesa_server'|'server_al_pc'|'rimandato'|'all_owner'|'mosso'|'senza_controllo', requestId? } | { ok:false, error }
+    LIVELLO4_SALTA: 'livello4_salta',  // { feedbackId, sha } → { ok, esito:'riverifica'|'ricontrollo'|'fuso'|'bloccato'|'conflitto'|'ramo_assente'|'attesa_server'|'attesa_domanda'|'server_al_pc'|'rimandato'|'all_owner'|'mosso'|'senza_controllo', requestId? } | { ok:false, error }
     // Il segno di mittente pericoloso di chi ha mandato quel feedback (#922), dalla callable ownerSenderFlag.
     // `clear` toglie il segno solo con la frase della conferma, che la pagina manda dopo il sì dell'owner.
     // Solo pagine `filo://`, solo il proprietario.
@@ -920,6 +948,8 @@
     DOMANDA_RIAPRI: 'domanda_riapri',       // { id } → { ok, domanda } (un'archiviata senza azioni o una risposta automatica) | { ok:false, error }
     DOMANDA_ANNULLA: 'domanda_annulla',     // { id } → { ok, domanda } (una risposta registrata da una sessione: riaperta, feedback com'erano prima) | { ok:false, error }
     DOMANDA_FIDUCIA: 'domanda_fiducia',     // { id, fidata?: false per toglierla } → { ok, fiducia, domanda } (aperta o chiusa, #2078, #2982) | { ok:false, error }
+    // Il link di un passo (`passi`, #1972) nel browser del computer: solo dalla Gestione, solo http e https.
+    DOMANDA_APRI_PASSO: 'domanda_apri_passo', // { link } → { ok } | { ok:false, error }
     // Il rimedio di #2982: le domande abbassate solo dal guasto della fiducia, e il gesto che le segna fidate.
     DOMANDE_RIMEDIO: 'domande_rimedio',     // {} → { ok, voci: [{ id, titolo, stato, cause, principi, nonConfermati, lavori }] } | { ok:false, error }
     DOMANDE_RIMEDIO_SANA: 'domande_rimedio_sana', // { ids } → { ok, sanate, saltate: [{ id, perche }] } | { ok:false, error }
@@ -936,6 +966,8 @@
     FIDUCIA_RADICI: 'fiducia_radici', // { feedbackId | domandaId } → { ok, fiducia, radici:[{ radice, tipo, valore, timbrata, testoUtente, daLeggere, timbrabile }] } | { ok:false, error }
     // Ramo e note di un lavoro dichiarati fidati com'erano (#2258): `prova` dice cosa, `visto` è la sua risposta.
     FIDUCIA_DICHIARA: 'fiducia_dichiara', // { feedbackId, prova?:true } → { ok, rami, stato, visto } | { ok, niente } ; { feedbackId, visto } → { ok } | { ok:false, error }
+    // I non fidati di prima di #4388 (SPEC-DOMANDE.md §1.9), un gesto solo che si annulla: li giudica e li scrive il server.
+    FIDUCIA_ARRETRATO: 'fiducia_arretrato', // { op:'elenco' } → { ok, fidati:[{ id, impronta, perche:[…] }], ignoti:[…] } ; { op:'segna', righe:[{ id, impronta }] } → { ok, il, segnati:[id], saltati:[{ id, perche }] } ; { op:'annulla', ids, il } → { ok, annullati:[id] } | { ok:false, error }
     // I compiti delle routine (SPEC-DOMANDE.md §6), dalla callable ownerCompiti: quelli delle fasi li scrive solo il
     // server; a mano se ne crea e annulla uno senza feedback. Solo pagine `filo://`, solo il proprietario.
     COMPITI_ELENCO: 'compiti_elenco',   // { storico?:<n>, prima?:<ms> } → { ok, aperti:[…], storico:[…], altri, adesso } | { ok:false, error }
@@ -1033,14 +1065,18 @@
     // Aperti alle pagine web di proposito: il content script chiede se i link a schermo possono partire adesso
     // (interruttore, scaricamenti in corso, spina staccata) e quali link a schermo fanno un'azione. Il giudizio spende:
     // il main lo nega in incognito, sulle pagine che i livelli di privacy tengono a casa e oltre il tetto per scheda.
-    PRECARICO_STATO: 'precarico_stato',             // {} → { ok, visibili, giudizio, motivo }
+    PRECARICO_STATO: 'precarico_stato',             // {} → { ok, visibili, giudizio, motivo, pagina }
+    // #1986 — il link su cui il mouse è fermo: il main ne costruisce la pagina nascosta. `url` vuoto: la butta.
+    // `clic`: l'utente ha cliccato quel link (true), o con quel clic sta partendo un modulo (false).
+    PRECARICO_PAGINA: 'precarico_pagina',           // { url, clic? } → { ok, motivo }
     PRECARICO_GIUDICA: 'precarico_giudica',         // { links: [{ url, testo }] } → { ok, giudizi: ['pagina'|'azione'|null], motivo }
 
     // === Pubblicità dei video da saltare (#737, src/content/adSkip.js) ===
     // Aperti alle pagine web di proposito: li chiede il content script di ogni frame, e non portano dati dell'utente.
     // `clicVero` dice se questo frame può chiedere il clic vero: il frame principale di una scheda su YouTube, o il
     // lettore di YouTube incorporato (lì il clic parte quando ogni frame sopra di lui ha confermato il punto).
-    AD_SKIP_CONFIG: 'ad_skip_config',               // {} → { ok, enabled, clicVero }
+    // `veloce` è il selettore del lettore in pubblicità, da mandare avanti veloce: solo su YouTube, altrove vuoto.
+    AD_SKIP_CONFIG: 'ad_skip_config',               // {} → { ok, enabled, clicVero, veloce }
     // Il «Salta» premuto dal main con un clic vero nel punto dato (px CSS del frame); il main ricontrolla
     // interruttore, frame e sito, e ne dà uno ogni 800 ms per scheda. Dal lettore incorporato porta anche il suo tag.
     AD_SKIP_CLICK: 'ad_skip_click',                 // { x, y, tag? } → { ok, code? }
@@ -1051,23 +1087,41 @@
     // Broadcast main→content quando l'interruttore cambia: il content rilegge la config.
     AD_SKIP_CONFIG_UPDATE: 'ad_skip_config_update',
 
-    // === L'email dell'account proposta nei campi di accesso (#1124, src/content/propostaEmail.js) ===
-    // Aperto ai siti di proposito: lo manda il content script del frame dove l'utente è entrato in un campo email o
-    // nome utente. Porta il campo (misure in px CSS della scheda, valore) e non riceve mai l'email: la proposta la
-    // disegna il main in una vista sopra la scheda (src/main/propostaEmail.js). `segui:false` = qui non si propone.
+    // === La proposta sotto un campo: email dell'account (#1124) e dati salvati (#1762), src/content/propostaEmail.js ===
+    // Aperto ai siti di proposito: lo manda il content script del frame dove l'utente è entrato in un campo. Porta il
+    // campo (tipo di SN_CAMPO_CREDENZIALI, misure in px CSS della scheda, valore; di una password solo `pieno`) e non
+    // riceve mai cosa si propone: lo disegna il main in una vista sopra la scheda. `segui:false` = qui non si propone.
     // Dentro un riquadro di un'altra origine `ancora` è il segno mandato al documento sopra, che risponde con 'riquadro'.
-    PROPOSTA_EMAIL: 'proposta_email',               // { fase:'campo', campo, motivo, x, y, w, h, valore, digitato, ancora } | { fase:'via', campo } | { fase:'riquadro', ancora, x, y, s, su } → { ok, segui }
-    // Main→il solo frame del campo, dopo la scelta dell'utente (clic o Invio sulla proposta): l'unico momento in cui
-    // l'email arriva alla pagina.
-    PROPOSTA_EMAIL_RIEMPI: 'proposta_email_riempi', // { campo, email }
+    PROPOSTA_EMAIL: 'proposta_email',               // { fase:'campo', campo, tipo, forma, utente, motivo, x, y, w, h, valore, digitato, pieno, ancora } | { fase:'via', campo } | { fase:'riquadro', ancora, x, y, s, su } → { ok, segui }
+    // Main→il solo frame del campo, dopo la scelta dell'utente (clic o Invio sulla proposta): l'unico momento in cui il
+    // valore arriva alla pagina, e solo quello di quel campo. `poi`: i tipi di campo dove portare il fuoco dopo.
+    PROPOSTA_EMAIL_RIEMPI: 'proposta_email_riempi', // { campo, valori, poi }
+
+    // === Password, indirizzi e carte salvati (#1762, src/main/services/cassaforte.js) ===
+    // Aperti ai siti: la risposta non porta mai niente di salvato, solo se è andata, quante voci ci sono e se il sito è escluso.
+    CREDENZIALI_INVIATE: 'credenziali_inviate',   // { fase:'inviato', accessi, indirizzi, carte } | { fase:'esito', andati, pagina }
+    CREDENZIALI_STATO: 'credenziali_stato',       // { tipo } → { ok, genere, quante, escluso }
+    CREDENZIALI_SITO: 'credenziali_sito',         // { fai:'apri'|'aggiungi'|'mai'|'riammetti', tipo } → { ok }
+    // Main→pagina: c'è una proposta in attesa, il modulo è ancora lì? Risponde con CREDENZIALI_INVIATE fase 'esito'.
+    CREDENZIALI_ESITO: 'credenziali_esito',
+    // La risposta all'avviso della barra: solo dalla barra.
+    CREDENZIALI_PROPOSTA: 'credenziali_proposta', // { id, fai:'salva'|'mai' }
+    // Solo da filo://password/ (handlers/credenziali.js): l'unica porta da cui un segreto arriva a una pagina di Filo.
+    PASSWORD_PAGINA: 'password_pagina',           // { op, … } → { ok, … }
+    PASSWORD_CAMBIATE: 'password_cambiate',       // broadcast {} alle pagine di Filo: rileggete
 
     // === Il testo dei campi che non si perde (#2378, src/content/testoDeiCampi.js) ===
     // Aperto ai siti di proposito: lo manda il content script del frame, e la pagina la ricava il main dal frame che
     // parla, mai dal messaggio. `segui:false` = qui non si conserva niente. `valore` vuoto toglie il campo.
     // 'sospeso': testo scritto e non ancora spedito, la chiusura della scheda lo aspetta; 'ce': c'è testo per questo frame?
-    TESTO_CAMPI: 'testo_campi',                     // { fase:'leggi' } → { ok, segui, campi:[{ firma, valore }] } | { fase:'scrivi', campi:[{ firma, valore }] } → { ok, segui, troppo } | { fase:'sospeso' } → { ok, segui } | { fase:'ce' } → { ok, ce }
-    // Dalle Preferenze (solo Filo): quanti testi ci sono, e via tutti.
+    // 'partito': il messaggio è stato inviato e la pagina è già un'altra, o si scopre dopo; con `valore` solo se è ancora quel testo.
+    // Con `attesa` { da, testo, mandato, tolto } lo dice la risposta del sito: riuscita lo toglie, un no lo rimette se `tolto`.
+    TESTO_CAMPI: 'testo_campi',                     // { fase:'partito', pagina, firme, valore, attesa } → { ok } | { fase:'leggi' } → { ok, segui, campi:[{ firma, valore }] } | { fase:'scrivi', campi:[{ firma, valore }] } → { ok, segui, troppo } | { fase:'sospeso' } → { ok, segui } | { fase:'ce' } → { ok, ce }
+    // Dalle Preferenze (solo Filo): quanti testi ci sono, quali, via uno (e il suo annullo) o tutti.
     TESTO_CAMPI_STATO: 'testo_campi_stato',         // {} → { ok, pagine, campi }
+    TESTO_CAMPI_ELENCO: 'testo_campi_elenco',       // {} → { ok, pagine, campi, testi: [{ pagina, firma, valore, t }] }
+    TESTO_CAMPI_TOGLI: 'testo_campi_togli',         // { pagina, firma } → { ok, tolto, pagine, campi }
+    TESTO_CAMPI_RIMETTI: 'testo_campi_rimetti',     // { pagina, firma, valore } → { ok, rimesso, pagine, campi }
     TESTO_CAMPI_CANCELLA: 'testo_campi_cancella',   // {} → { ok, pagine, campi }
 
     // === Il menu che un sito si disegna da sé (#975, src/preload/menu-del-sito.js) ===
@@ -1104,14 +1158,17 @@
 
     // Clipboard history (per il menu "Incolla"). Chi legge e chi scrive da un sito: services/appuntiDaiSiti.js. L'elenco
     // lo dà solo GET; le scritture rispondono { ok } e basta.
-    GET_CLIPBOARD_HISTORY: 'get_clipboard_history',
-    PUSH_CLIPBOARD_ENTRY: 'push_clipboard_entry',     // { entry }
-    COPY_TEXT_TO_CLIPBOARD: 'copy_text_to_clipboard', // { text } → { ok }: appunti di sistema e cronologia, dal «Copia» delle risposte (#846); cancello di PUSH
-    SHARE_ADDRESS: 'share_address', // { url } → { ok, esito, avviso }: Condividi (services/condividi.js); cancello di PUSH
-    COPY_IMAGE_TO_CLIPBOARD: 'copy_image_to_clipboard', // { dataUrl png } → { ok }: solo appunti di sistema, la pagina può non avere il fuoco (#1343); cancello di PUSH
+    GET_CLIPBOARD_HISTORY: 'get_clipboard_history',   // { campo? } → { ok, items, nascoste?, forme? }: le nascoste solo alla pagina Sicurezza; `forme` di «Incolla come» per quel campo (#2557)
+    PUSH_CLIPBOARD_ENTRY: 'push_clipboard_entry',     // { entry, via?: 'paste' | 'cronologia' }
+    COPY_TEXT_TO_CLIPBOARD: 'copy_text_to_clipboard', // { text, html? } → { ok }: appunti di sistema e cronologia, dal «Copia» delle risposte (#846); cancello di PUSH
+    SHARE_ADDRESS: 'share_address', // { url, nome? } → { ok, esito, avviso }: Condividi (services/condividi.js); cancello di PUSH
+    COPY_IMAGE_TO_CLIPBOARD: 'copy_image_to_clipboard', // { dataUrl png, src?, alt?, dentro? } → { ok }: solo appunti di sistema, coi due indirizzi; la pagina può non avere il fuoco (#1343); cancello di PUSH
     UPDATE_CLIPBOARD_DESCRIPTION: 'update_clipboard_description', // { dataUrl, description }
     REMOVE_CLIPBOARD_ENTRY: 'remove_clipboard_entry', // { entry }
-    CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history',
+    PUT_BACK_CLIPBOARD_ENTRY: 'put_back_clipboard_entry', // { entry, posto }: quella appena tolta dal menu, dov'era (#2556)
+    RIMETTI_APPUNTO: 'rimetti_appunto',               // { entry } → { ok }: una voce della cronologia torna negli appunti di sistema, con tutte le sue forme; solo pagine di Filo
+    RESTORE_CLIPBOARD_ENTRY: 'restore_clipboard_entry', // { entry }: una nascosta torna in vista; solo dalle pagine di Filo
+    CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history', // { ancheNascoste? }
     // Broadcast alle sole pagine filo:// quando la cronologia appunti cambia
     // (copia nuova, voce tolta, svuotamento, descrizione di un'immagine
     // arrivata). Non porta le voci con sé: chi lo riceve rilegge la cronologia
@@ -1133,6 +1190,9 @@
     // Risposta: { ok, text, actions: [...], model, costEur }
     // Solo dalle pagine di Filo: la risposta porta quello che Filo ha letto (pagine, documenti, comandi).
     FILO_CHAT: 'filo_chat',
+    // La bozza nel campo della home, a ogni pausa (#3271): { testo } si prepara la risposta della corsia veloce, vuoto la
+    // butta. Niente si esegue o si archivia prima di FILO_CHAT con lo stesso testo. Solo pagine di Filo. → { ok, pronta }
+    FILO_BOZZA: 'filo_bozza',
     // Ferma il turno di chat in corso (#578): { reqId } è il `reasoningReqId` del turno. Solo pagine di Filo, e solo
     // la scheda che l'ha avviato. Le azioni già partite finiscono, nessuna nuova parte. → { ok, fermato }
     FILO_CHAT_STOP: 'filo_chat_stop',
@@ -1140,6 +1200,10 @@
     // dopo → { ok, accolto }; { reqId, id, togli: true } lo ritira se il modello non l'ha ancora letto → { ok, tolto, letto }.
     // Solo pagine di Filo, solo la scheda del turno.
     FILO_CHAT_SEGUITO: 'filo_chat_seguito',
+    // La home ricaricata mentre Filo lavora (#1700.1). { chatId } → { ok, turno: { reqId, richiesta } | null, arrivata }:
+    // il turno di questa scheda che la pagina di prima ha lasciato, o se la sua risposta è già nella conversazione.
+    // { reqId } → rimanda la diretta dall'inizio e risponde come FILO_CHAT. Solo pagine di Filo, solo la scheda del turno.
+    FILO_CHAT_RIAGGANCIA: 'filo_chat_riaggancia',
     // Filo State: assembla stato programmatico (tab aperte, tempo, processi).
     // Risposta: { ok, state: {...}, stateText: "..." }
     FILO_GET_STATE: 'filo_get_state',
@@ -1152,9 +1216,9 @@
     // main → pagine filo:// (#2395): l'elenco Bluetooth ridecorato senza rileggerlo (un sondaggio, un nome nuovo).
     // { cosa: 'bluetooth', r } con `r` come la risposta di SISTEMA_COMANDA con elenca.
     SISTEMA_ELENCO: 'sistema_elenco',
-    // Volume, Bluetooth e Wi-Fi a comando (#874), solo dalle pagine di Filo: aziona il sistema operativo, e a un sito
-    // non si dà. La stessa porta dell'azione della chat. { richiesta: { cosa: 'volume'|'bluetooth'|'wifi', … } }
-    // → { ok, cosa, … } oppure { ok: false, errore, frase, dove?, apri? }
+    // Volume, Bluetooth, Wi-Fi e batteria a comando (#874, #2407), solo dalle pagine di Filo: aziona il sistema
+    // operativo, e a un sito non si dà. La stessa porta dell'azione della chat.
+    // { richiesta: { cosa: 'volume'|'bluetooth'|'wifi'|'batteria', … } } → { ok, cosa, … } oppure { ok: false, errore, frase, dove?, apri? }
     SISTEMA_COMANDA: 'sistema_comanda',
     // main → pagine filo:// (#2396): un abbinamento Bluetooth in corso. { giro, fase: 'inizio'|'chiede'|'fine', nome,
     // indirizzo, tipo?, pin?, ok? }; con 'chiede' il dispositivo vuole un codice (ConfirmPinMatch, ProvidePin, DisplayPin).
@@ -1261,9 +1325,6 @@
 
     // CRUD memoria/contenuti dashboard
     FILO_GET_MEMORY: 'filo_get_memory',
-    // Compattazione FORZATA della memoria senza aspettare la soglia: a fine intervista le
-    // lezioni devono essere in memoria quando Filo genera la prima home. Solo filo://.
-    FILO_COMPACT_MEMORY: 'filo_compact_memory',
     // La memoria come la legge l'utente nelle Preferenze (#592): moduli divisi
     // in righe e lezioni ancora da riordinare. Solo pagine filo://.
     // Risposta: { ok, moduli: [{ nome, righe }], lezioni: [{ ts, text }] }
@@ -1277,8 +1338,14 @@
     FILO_LEZIONI_IMPARATE: 'filo_lezioni_imparate',
     // Il quaderno delle memorie (#872): righe con data e fonti risolte nel filo, lezioni, siti tenuti aperti e
     // righe nascoste. Solo pagine filo://.
-    // Risposta: { ok, moduli: [{ nome, righe: [{ testo, via, nata, corretta, fonti: [{ id, ts, chat?, i? }] }] }], lezioni, sempreAperte, nascoste }
+    // Risposta: { ok, moduli: [{ nome, righe: [{ testo, via, nata, corretta, fonti: [{ id, ts, chat?, i? }] }] }], lezioni, sempreAperte, nascoste,
+    //   diario: { ore, giorni, nascoste } } (le righe della compattazione, con `id` e le stesse fonti risolte)
     FILO_QUADERNO: 'filo_quaderno',
+    // Una riga del diario (#1563): { id, cosa: 'correggi' | 'togli' | 'rimetti' | 'per_sempre', testo? }. Risponde come il
+    // gesto gemello sulla memoria. Solo pagine filo://.
+    FILO_DIARIO_RIGA: 'filo_diario_riga',
+    // Main → sole pagine filo://: il diario è cambiato, senza contenuto: chi lo mostra lo richiede.
+    FILO_DIARIO_CAMBIATO: 'filo_diario_cambiato',
     // La correzione di una riga: { via: { modulo, riga } | { lezione }, testo }. Risposta: { ok, corretta } o { ok:false, error }.
     FILO_MEMORY_EDIT: 'filo_memory_edit',
     // Una riga nascosta torna in memoria: { id, da?, lezione?, fonti? }. Risposta: { ok, rimessa, ricordata? } (con
@@ -1292,8 +1359,11 @@
     // Quanto costa e quanto fa aspettare una soglia di compattazione: { soglia }. Risposta: { ok, testo } (la frase
     // accanto al campo). Solo pagine filo://.
     FILO_STIMA_SOGLIA: 'filo_stima_soglia',
-    // Dov'è un evento del filo, per saltarci dalla home (#872): { id }. Risposta: { ok, dove: { tipo, chat, i, ts, app } | null }.
+    // Dov'è un evento del filo o una conversazione, per saltarci dalla home (#872, #3031): { id }. Risposta:
+    // { ok, dove: { tipo: 'messaggio' | 'chat' | 'pagina', chat, i, ts, app } | null }.
     FILO_DOVE: 'filo_dove',
+    // Main → la sola home che ha chiesto filo(vai) (#3031): { chat, i, app, ts }, come FILO_DOVE. La home ci va e apre.
+    FILO_VAI_A: 'filo_vai_a',
     // Main → sole pagine filo://: la memoria è cambiata. Porta { moduli, lezioni }
     // come FILO_MEMORY_VIEW, così chi la mostra non la richiede.
     FILO_MEMORY_CHANGED: 'filo_memory_changed',
@@ -1321,9 +1391,12 @@
     FILO_GET_TIMERS: 'filo_get_timers',
     FILO_ADD_TIMER: 'filo_add_timer',              // { label, seconds }
     FILO_DELETE_TIMER: 'filo_delete_timer',        // { id }
+    FILO_RESTORE_TIMER: 'filo_restore_timer',      // { id } — rimette l'ultimo tolto, com'era
     FILO_PAUSE_TIMER: 'filo_pause_timer',          // { id } — mette in pausa un timer (congela il conto alla rovescia)
     FILO_RESUME_TIMER: 'filo_resume_timer',        // { id } — riprende un timer in pausa
     FILO_STOP_TIMER_ALARM: 'filo_stop_timer_alarm', // { id } — silenzia/rimuove un timer che sta suonando
+    FILO_SNOOZE_TIMER: 'filo_snooze_timer',        // { id, minuti } — #2097: smette di suonare e risuona fra `minuti`
+    FILO_REPEAT_TIMER: 'filo_repeat_timer',        // { id } — #2097: il timer riparte con la sua durata
     FILO_GET_NOTIFICATIONS: 'filo_get_notifications',
     FILO_DISMISS_NOTIFICATION: 'filo_dismiss_notification', // { id }
     // #811 — «Non dirmelo più» sull'avviso che consiglia un livello di autonomia: lo spegne e chiude l'avviso. { id } → { ok }
@@ -1355,6 +1428,16 @@
     BARRA_SITI_MODIFICA: 'barra_siti_modifica',   // { mossa } → { ok, voci, voce? } | { ok:false, error, voci }
     BARRA_SITI_AVVIA: 'barra_siti_avvia',         // { id } → { ok } | { ok:false, error }
     BARRA_SITI_CAMBIATA: 'barra_siti_cambiata',   // broadcast { voci }
+    // La riflessione (#3450), solo pagine filo://. `cosa`: 'stato' → { ok, argomenti: [{ id, titolo }] }; 'fallo' e 'no',
+    // con { giorno, voce, confermato? }, rispondono a una proposta → { ok } | { ok:false, error, digita? }: con `digita`
+    // va scritta la parola, e poi si rimanda con `confermato`.
+    FILO_RIFLESSIONE: 'filo_riflessione',
+    // I compiti ricorrenti (#3452), solo pagine filo://. `cosa` e i suoi campi: handlers/compitiRicorrenti.js.
+    COMPITI_RICORRENTI: 'compiti_ricorrenti',
+    COMPITI_RICORRENTI_CAMBIATI: 'compiti_ricorrenti_cambiati', // broadcast {}
+    // Una ricerca o un comando della barra della home, com'è andato: entra nel filo di chi l'ha scritto, mai nei contatori.
+    // `chat`: la conversazione in cui un comando sconosciuto è partito come messaggio.
+    FILO_BARRA: 'filo_barra',                     // { testo, dove: 'filo' | 'comando', risultati, chat? } → { ok }
     // I lavori lunghi in corso (una risposta di Filo, un comando del terminale): la home li mostra a sinistra.
     LAVORI_IN_CORSO: 'lavori_in_corso',           // {} → { ok, lavori: [{ id, tipo, chat, testo, iniziato }] }
     LAVORI_CAMBIATI: 'lavori_cambiati',           // broadcast { lavori }
@@ -1363,12 +1446,31 @@
     CODICE_SCEGLI: 'codice_scegli',               // { qui } → { ok, primo, aperti, errori: [{ motivo, nome, frase }] }
     CODICE_APRI_PERCORSI: 'codice_apri_percorsi', // { percorsi, qui } → come CODICE_SCEGLI
     CODICE_LEGGI: 'codice_leggi',                 // { id } → { ok, nome, percorso, testo, formato, mtimeMs } | { ok: false, motivo }
-    CODICE_SCRIVI: 'codice_scrivi',               // { id, testo, formato } → { ok, mtimeMs, formato } | { ok: false, motivo }
-    CODICE_STATO: 'codice_stato',                 // { id } → { ok, mtimeMs, byte } | { ok: false, motivo }
+    // `mtimeMs`: il file com'era letto. `altra`: sul disco era cambiato, e quella è la versione che lo tiene.
+    CODICE_SCRIVI: 'codice_scrivi',               // { id, testo, formato, mtimeMs } → { ok, mtimeMs, formato, altra? } | { ok: false, motivo }
+    // Il file com'era prima che Filo lo scrivesse, e le versioni di mezzo (originaliFile.js).
+    CODICE_ORIGINALE: 'codice_originale',         // { id } → { ok, originale: { quando, testo } | null, versioni: [{ id, quando, byte, come }] }
+    CODICE_VERSIONE: 'codice_versione',           // { id, versione } → { ok, testo }
+    CODICE_DIMENTICA: 'codice_dimentica',         // { id } → { ok }: via originale e versioni, il file resta
+    CODICE_SALVA_COPIA: 'codice_salva_copia',     // { id, testo, formato, nome? } | { id, originale: true } → { ok, nome } | { annullato }
+    CODICE_APRI_VICINO: 'codice_apri_vicino',     // { id, relativo } → { ok }: un file nominato da quello aperto, da un clic
+    CODICE_APRI_FUORI: 'codice_apri_fuori',       // { id } → { ok }: col programma del sistema, mai un tipo che si esegue
+    CODICE_TRASCINA: 'codice_trascina',           // { id } → { ok }: il file sotto il puntatore, verso un sito o una cartella
+    SCHEDA_FILE: 'scheda_file',                   // barra → { tabId, cosa: 'cartella' | 'percorso' | 'codice' } → { ok }: il file di una scheda
+    CODICE_SEGRETI_DETTI: 'codice_segreti_detti', // { parole } → { ok, segreti: [valore] }: quelli che il modello non vede
+    CODICE_RISERVATI: 'codice_riservati',         // { testo } → { ok, tratti: [[inizio, fine]] }: dove il cancello dei modelli toglie
+    CODICE_STATO: 'codice_stato',                // { id } → { ok, mtimeMs, byte } | { ok: false, motivo }
     CODICE_ELENCO: 'codice_elenco',               // {} → { ok, file: [{ id, nome, percorso, apertoAlle }] }
     CODICE_TOGLI: 'codice_togli',                 // { id } → { ok, voce }: esce dall'elenco, il file resta sul disco
     CODICE_RIMETTI: 'codice_rimetti',             // { voce } → { ok }: l'«Annulla» del togli
     CODICE_MOSTRA_NELLA_CARTELLA: 'codice_mostra_nella_cartella', // { id } → { ok }
+    // Il lettore dei fogli di calcolo (#3495), solo da filo://foglio/ e solo per i file del suo elenco (services/fogli.js).
+    FOGLIO_LEGGI: 'foglio_leggi',                 // { id } → { ok, nome, percorso, mtimeMs, vista, diTesto, dati | testo } | { ok: false, motivo }
+    FOGLIO_STATO: 'foglio_stato',                 // { id } → { ok, mtimeMs } | { ok: false, motivo }
+    FOGLIO_TIENI_VISTA: 'foglio_tieni_vista',     // { id, vista } → { ok }: filtri, ordine e punto, per la prossima apertura
+    FOGLIO_COL_PROGRAMMA: 'foglio_col_programma', // { id } → { ok } | { ok: false, motivo }
+    FOGLIO_NELLA_CARTELLA: 'foglio_nella_cartella', // { id } → { ok }
+    FOGLIO_COME_TESTO: 'foglio_come_testo',       // { id } → { ok }: un CSV nella vista codice dell'Editor
     // I documenti dell'Editor dal più recente, per la sua carta nella home. Solo pagine filo://.
     EDITOR_RECENTI: 'editor_recenti',            // {} → { ok, totale, file: [{ id, titolo, modificato }] }
     EDITOR_DOCUMENTI_CAMBIATI: 'editor_documenti_cambiati', // broadcast {}: la collezione è cambiata, si rilegge
@@ -1386,6 +1488,9 @@
     FILO_CONFIRM_ACTION: 'filo_confirm_action',
     // L'utente ha detto no alla stessa conferma: non parte niente, lo contano solo i contatori (#1461). { action }
     FILO_CONFIRM_RIFIUTATA: 'filo_confirm_rifiutata',
+    // ANNUNCIO (main → pagine di Filo): una conferma ha avuto risposta in una home, e le altre che ne mostrano il bottone
+    // si aggiornano (#1685.2). { chat, pagina, voci } con com'è andata, o { alla, pagina, inCorso } appena il sì è preso.
+    FILO_CONFERMA_RISPOSTA: 'filo_conferma_risposta',
     // Le miniature di quello che una segnalazione della chat allegherebbe (#1668), prese dalla conversazione. Solo
     // pagine filo://. { action, chatId } → { allegati: [{ id, tipo, nome, anteprima?, problema? }], scartati, limiti }
     FILO_FEEDBACK_ALLEGATI: 'filo_feedback_allegati',
@@ -1410,6 +1515,7 @@
     // livelli di sicurezza della chat dashboard. Torna { executed, kept,
     // needsConfirm, describe }: se needsConfirm il client mostra il popup di
     // conferma e poi rimanda l'azione via FILO_CONFIRM_ACTION. { action }
+    // `rifiuto` = da «Segnala» sotto un rifiuto, con `chatId` se la conversazione è della home.
     // Da un sito visitato (con FILO_CONFIRM_ACTION) torna senza `output`: quello che l'azione ha letto resta a Filo.
     FILO_RUN_ACTION: 'filo_run_action',
     // #530 — l'agente "Aiuto" chiede se una sua azione sulla pagina (copia, cerca,
@@ -1442,7 +1548,9 @@
     // conoscere l'albero dei frame — una postMessage la saprebbe scrivere anche il sito.
     TRANSLATE_FRAMES: 'translate_frames',
     // Il riquadro riferisce a chi lo ospita: `ack` che si è fatto vivo, `end` quanto è rimasto
-    // in lingua originale. Senza, l'avviso finale non saprebbe se una parte è rimasta fuori.
+    // in lingua originale. Senza, l'avviso finale non saprebbe se una parte è rimasta fuori. `aperta`: lì dentro l'utente
+    // ha aperto una sezione, e la pagina indice un altro giro (#1290.5). Fuori da un giro, `nuovo` e `fatto`: il sito ha
+    // scritto altro testo lì dentro, e non ce n'è più; lì `runId` è la chiave del riquadro.
     FRAME_TRANSLATE_DONE: 'frame_translate_done',
 
     // Da background -> content (broadcast)
@@ -1457,10 +1565,10 @@
     // mouse non attraversano il confine di un iframe, e i due resterebbero aperti insieme.
     CLOSE_OTHER_MENUS: 'close_other_menus',
     // Contropartita di TRANSLATE_FRAMES: arriva a ogni riquadro della scheda e
-    // gli fa tradurre (o riportare all'originale) se stesso. { mode, runId }
+    // gli fa tradurre (o riportare all'originale) se stesso. { mode, runId, daSola }
     FRAME_TRANSLATE: 'frame_translate',
     // Contropartita di FRAME_TRANSLATE_DONE: arriva al SOLO frame principale e
-    // gli porta il resoconto di un riquadro. { runId, phase, frames, applied, left }
+    // gli porta il resoconto di un riquadro. { runId, phase, frames, n, caricato, applied, left }
     FRAME_TRANSLATE_REPORT: 'frame_translate_report',
     // Broadcast da background -> dashboard: lo stato live è cambiato
     // (nuovo timer, notifica, ecc.) e va re-renderizzato.
@@ -1542,6 +1650,13 @@
     //   GET { nome } → { ok, openToAll, letto } · SET { nome, openToAll } → { ok, openToAll } | { ok:false, error }.
     IN_PAUSA_GET: 'in_pausa_get',
     IN_PAUSA_SET: 'in_pausa_set',
+    // Broadcast main → pagine di Filo: { scheda } dopo un'impostazione di Gestione cambiata dalla chat (#2249).
+    GESTIONE_CAMBIATA: 'gestione_cambiata',
+    // Le versioni di Filo ritirate (#2120, SOLO owner, solo da Filo).
+    //   GET { } → { ok, ritirate:[v], pubblicate:[v]|null } · SET { versione, ritirata } → { ok, versione, ritirate, ultima }
+    //   (`ultima`: è l'ultima pubblicata) | { ok:false, error }.
+    VERSIONI_RITIRATE_GET: 'versioni_ritirate_get',
+    VERSIONI_RITIRATE_SET: 'versioni_ritirate_set',
   };
 
   // Port-based streaming

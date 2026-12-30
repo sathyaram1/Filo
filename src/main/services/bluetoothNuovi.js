@@ -5,11 +5,13 @@
 
 const { spawn } = require('node:child_process');
 
+if (!globalThis.SN_SISTEMA) require('../../shared/sistema.js');
+const { CODICE_BT, codiceDaMostrare, codiceScritto } = globalThis.SN_SISTEMA;
+
 // Quanto si aspetta la risposta dell'utente a un codice: il dispositivo di solito rinuncia da sé dopo trenta secondi.
 const RISPOSTA_MS = 60 * 1000;
 // L'ultima ricerca vale per «abbina» detto a parole finché il dispositivo è ancora in modalità abbinamento.
 const RICERCA_VALE_MS = 5 * 60 * 1000;
-const TIPI_CODICE = ['ConfirmPinMatch', 'ProvidePin', 'DisplayPin'];
 
 // ── Gli script: li monta comandiSistema.js con le sue parti comuni (una sola copia delle intestazioni) ──
 
@@ -274,9 +276,9 @@ function richiestaAgente(riga) {
   if (!m) return null;
   const s = m[1];
   let x;
-  if ((x = /Confirm passkey\s+(\d{1,6})/i.exec(s))) return { tipo: 'ConfirmPinMatch', pin: x[1].padStart(6, '0') };
-  if (/Enter (PIN code|passkey)/i.test(s)) return { tipo: 'ProvidePin', pin: '' };
-  if ((x = /(?:Passkey|PIN code):\s*(\S{1,16})/i.exec(s))) return { tipo: 'DisplayPin', pin: x[1] };
+  if ((x = /Confirm passkey\s+(\d{1,6})/i.exec(s))) return { tipo: CODICE_BT.CONFERMA, pin: x[1].padStart(6, '0') };
+  if (/Enter (PIN code|passkey)/i.test(s)) return { tipo: CODICE_BT.SCRIVI, pin: '' };
+  if ((x = /(?:Passkey|PIN code):\s*(\S{1,16})/i.exec(s))) return { tipo: CODICE_BT.MOSTRA, pin: x[1] };
   if (/Authorize service|Accept pairing/i.test(s)) return { tipo: 'ConfirmOnly', pin: '' };
   return null;
 }
@@ -363,11 +365,9 @@ function eseguiInterattivo(comando, p, { suVoce, suTesto, scadenzaMs }) {
   });
 }
 
-// Il computer vero. `chiedi({ tipo, pin })` → Promise<{ si, pin? }>: lo passa chi abbina (la domanda va alla home).
-async function abbinaSulComputer(p, { chiedi }) {
-  const C = require('./comandiSistema');
-  const piattaforma = process.platform;
-  if (piattaforma === 'darwin') return interpretaAbbina(await C.eseguiScript('bt-abbina', { indirizzo: p.indirizzo }), piattaforma);
+// La conversazione col sistema durante l'abbinamento: le sue domande vanno a `chiedi`, le risposte su `ingresso`. La
+// piattaforma è un argomento perché le prove girano su un sistema solo.
+function dialogo(piattaforma, chiedi) {
   const stato = { annullato: false, scaduto: false };
   const rispondi = async (c, ingresso, risposta) => {
     const r = await chiedi(c);
@@ -378,14 +378,14 @@ async function abbinaSulComputer(p, { chiedi }) {
   let tipo = '';
   let testo = '';
   let finito = false;
-  const u = await eseguiInterattivo('bt-abbina', { indirizzo: p.indirizzo, ...(piattaforma === 'win32' ? { le: p.le === true } : {}) }, {
-    scadenzaMs: 120 * 1000,
+  return {
+    stato,
     suVoce: (k, v, ingresso) => {
       if (k === 'chiede') tipo = v;
-      if (k !== 'pin' || piattaforma !== 'win32' || !TIPI_CODICE.includes(tipo)) return;
+      if (k !== 'pin' || piattaforma !== 'win32' || !codiceDaMostrare(tipo)) return;
       const c = { tipo, pin: v };
-      if (tipo === 'DisplayPin') { chiedi(c); return; }
-      rispondi(c, ingresso, (r, i) => i.scrivi(r && r.si ? (tipo === 'ProvidePin' ? `pin:${r.pin}` : 'si') : 'no'));
+      if (c.tipo === CODICE_BT.MOSTRA) { chiedi(c); return; }
+      rispondi(c, ingresso, (r, i) => i.scrivi(r && r.si ? (c.tipo === CODICE_BT.SCRIVI ? `pin:${r.pin}` : 'si') : 'no'));
     },
     suTesto: (pezzo, ingresso) => {
       if (piattaforma !== 'linux' || finito) return;
@@ -398,12 +398,21 @@ async function abbinaSulComputer(p, { chiedi }) {
         const c = r === aMeta && !DOMANDA_FINITA.test(r) ? null : richiestaAgente(r);
         if (c && r === aMeta) testo = '';
         if (c && c.tipo === 'ConfirmOnly') ingresso.scrivi('yes');
-        else if (c && c.tipo === 'DisplayPin') chiedi(c);
-        else if (c) rispondi(c, ingresso, (x, i) => i.scrivi(x && x.si ? (c.tipo === 'ProvidePin' ? x.pin : 'yes') : 'no'));
+        else if (c && c.tipo === CODICE_BT.MOSTRA) chiedi(c);
+        else if (c) rispondi(c, ingresso, (x, i) => i.scrivi(x && x.si ? (c.tipo === CODICE_BT.SCRIVI ? x.pin : 'yes') : 'no'));
         if (FINE_LINUX.test(r)) { finito = true; ingresso.chiudi(); break; }
       }
     },
-  });
+  };
+}
+
+// Il computer vero. `chiedi({ tipo, pin })` → Promise<{ si, pin? }>: lo passa chi abbina (la domanda va alla home).
+async function abbinaSulComputer(p, { chiedi }) {
+  const C = require('./comandiSistema');
+  const piattaforma = process.platform;
+  if (piattaforma === 'darwin') return interpretaAbbina(await C.eseguiScript('bt-abbina', { indirizzo: p.indirizzo }), piattaforma);
+  const { stato, suVoce, suTesto } = dialogo(piattaforma, chiedi);
+  const u = await eseguiInterattivo('bt-abbina', { indirizzo: p.indirizzo, ...(piattaforma === 'win32' ? { le: p.le === true } : {}) }, { scadenzaMs: 120 * 1000, suVoce, suTesto });
   return interpretaAbbina(u, piattaforma, stato);
 }
 
@@ -429,7 +438,7 @@ function annuncia(dati) {
 function chiediCodice(giro, d, c) {
   const nome = d.mostrato || d.nome;
   annuncia({ giro, fase: 'chiede', tipo: c.tipo, pin: String(c.pin || ''), nome, indirizzo: d.indirizzo });
-  if (c.tipo === 'DisplayPin') return Promise.resolve({ si: true });
+  if (c.tipo === CODICE_BT.MOSTRA) return Promise.resolve({ si: true });
   return new Promise((resolve) => {
     const timer = setTimeout(() => { inAttesa.delete(giro); resolve({ si: false, scaduto: true }); }, RISPOSTA_MS);
     if (timer.unref) timer.unref();
@@ -443,9 +452,9 @@ function risposta(msg) {
   const a = inAttesa.get(giro);
   if (!a) return { ok: false };
   if (msg.si !== true) { a.fatto({ si: false }); return { ok: true }; }
-  if (a.tipo === 'ProvidePin') {
-    const pin = String(msg.pin == null ? '' : msg.pin).trim();
-    if (!/^[0-9A-Za-z]{1,16}$/.test(pin)) return { ok: false, motivo: 'codice' };
+  if (a.tipo === CODICE_BT.SCRIVI) {
+    const pin = codiceScritto(msg.pin);
+    if (!pin) return { ok: false, motivo: 'codice' };
     a.fatto({ si: true, pin });
     return { ok: true };
   }
@@ -540,5 +549,5 @@ const _perProve = {
 
 module.exports = {
   CS_ASCOLTO, RISPOSTA_MS, script, interpretaCerca, interpretaAbbina, richiestaAgente, rssi,
-  cerca, abbina, risposta, trovaNuovo, cercaSulComputer, abbinaSulComputer, eseguiInterattivo, _perProve,
+  cerca, abbina, risposta, trovaNuovo, cercaSulComputer, abbinaSulComputer, eseguiInterattivo, dialogo, _perProve,
 };

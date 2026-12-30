@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ControlloRotto, FORSE_SEGRETI, RIMEDIO_SEGRETO, elencoSegreti, segretiDaSpedire, segretiFra } from './segreti-nel-lavoro.mjs';
 
 // Dati finti per le prove: l'unico posto del repo dove una copia è ammessa.
 export const CARTELLA_FINTI = 'tests/fixtures/';
@@ -397,7 +398,7 @@ function copieFra(root, file) {
   return trovate;
 }
 
-const elencoGit = (root, args) => execFileSync('git', [...args, '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+const elencoGit = (root, args) => execFileSync('git', [...args, '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true })
   .split('\0').filter(Boolean);
 
 /** I file tracciati da git in `root` che sono copie di dati del server, fuori dalla cartella dei dati finti. */
@@ -410,7 +411,7 @@ export function copieInScena(root) {
   return copieFra(root, elencoGit(root, ['diff', '--cached', '--name-only', '--diff-filter=ACMR']));
 }
 
-const gitTesto = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+const gitTesto = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
 
 /**
  * Le copie nei commit che spedire `rif` porterebbe su origin (quelli che nessun ramo di origin conosce),
@@ -430,7 +431,7 @@ export function copieDaSpedire(root, rif = 'HEAD', { giaLa = ['--remotes=origin'
       if (!file || file.startsWith(CARTELLA_FINTI)) continue;
       const blob = meta[3];
       if (!lette.has(blob)) {
-        const byte = execFileSync('git', ['cat-file', 'blob', blob], { cwd: root, maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+        const byte = execFileSync('git', ['cat-file', 'blob', blob], { cwd: root, maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
         lette.set(blob, motivoContenuto(file, byte));
       }
       if (lette.get(blob)) trovate.push({ commit: c, file, motivo: lette.get(blob) });
@@ -441,19 +442,38 @@ export function copieDaSpedire(root, rif = 'HEAD', { giaLa = ['--remotes=origin'
 
 /**
  * Prima di spedire: se i commit da spedire portano copie, le toglie dalla loro storia rifacendoli in un commit solo
- * (sono solo locali; il resto del lavoro resta e parte). { stato: 'pulito'|'riparato'|'fermo', avviso }: con 'fermo'
- * (una fusione in mezzo, il primo commit del repo) non si spedisce, e l'avviso dice come toglierle a mano.
+ * (sono solo locali; il resto del lavoro resta e parte). Lo stesso per un segreto che i file non hanno più: finché ce
+ * l'hanno non si tocca niente, o il ramo partirebbe senza quel lavoro (#3154). { stato: 'pulito'|'riparato'|'fermo',
+ * avviso }: con 'fermo' (anche per una fusione in mezzo, il primo commit del repo, o un controllo che non riesce a guardare)
+ * non si spedisce, e l'avviso dice cosa fare.
  */
-export function spedibileSenzaCopie(root, { nome = 'claude-local', email = 'claude@local' } = {}) {
+export function spedibileSenzaCopie(root, chi = {}) {
+  try { return ripulisciPerSpedire(root, chi); } catch (e) { return { stato: 'fermo', avviso: fermoPerControlloRotto(e) }; }
+}
+
+function fermoPerControlloRotto(e) {
+  if (!(e instanceof ControlloRotto)) throw e;
+  return `NON spedisco il ramo: ${e.message}.`;
+}
+
+function ripulisciPerSpedire(root, { nome = 'claude-local', email = 'claude@local' } = {}) {
   const copie = copieDaSpedire(root);
-  if (!copie.length) return { stato: 'pulito', avviso: '' };
-  const fermo = { stato: 'fermo', avviso: avvisoSpedizione(copie) };
+  const segreti = segretiDaSpedire(root);
+  if (!copie.length && !segreti.length) return { stato: 'pulito', avviso: '' };
   const g = (args) => gitTesto(root, args).trim();
-  const primo = copie[0].commit;
+  const colpiti = new Set([...copie, ...segreti].map((c) => c.commit));
+  const primo = g(['rev-list', '--reverse', 'HEAD', '--not', '--remotes=origin']).split('\n').find((c) => colpiti.has(c));
+  const fermo = { stato: 'fermo', avviso: [copie.length && avvisoSpedizione(copie), segreti.length && avvisoSegreti(segreti)].filter(Boolean).join('\n') };
   let base;
   try { base = g(['rev-parse', '--verify', '-q', `${primo}~1`]); } catch (_) { return fermo; }
   if (g(['rev-list', '--merges', `${base}..HEAD`])) return fermo;
-  const soggetti = g(['log', '--reverse', '--format=%s', `${base}..HEAD`]).split('\n').filter(Boolean);
+  if (segreti.length) {
+    const ancora = segretiFra(root, base);
+    if (ancora.length) return { stato: 'fermo', avviso: avvisoSegretiNeiFile(ancora) };
+  }
+  // Il messaggio del commit rifatto riprende quelli di prima: un segreto scritto lì non ci torna.
+  const soggetti = segreti.reduce((s, x) => s.replaceAll(x.valore, '…'), g(['log', '--reverse', '--format=%s', `${base}..HEAD`]))
+    .split('\n').filter(Boolean);
   const file = [...new Set(copie.map((c) => c.file))];
   const testa = g(['rev-parse', 'HEAD']);
   try {
@@ -461,7 +481,7 @@ export function spedibileSenzaCopie(root, { nome = 'claude-local', email = 'clau
     // Solo i file che in cima sono ancora copie tornano come alla base: uno corretto dopo resta com'è adesso.
     const restano = file.filter((f) => {
       try {
-        return motivoContenuto(f, execFileSync('git', ['show', `${testa}:${f}`], { cwd: root, maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }));
+        return motivoContenuto(f, execFileSync('git', ['show', `${testa}:${f}`], { cwd: root, maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }));
       } catch (_) { return false; }
     });
     if (restano.length) g(['reset', '-q', base, '--', ...restano]);
@@ -469,20 +489,46 @@ export function spedibileSenzaCopie(root, { nome = 'claude-local', email = 'clau
     let vuoto = true;
     try { g(['diff', '--cached', '--quiet']); } catch (_) { vuoto = false; }
     if (!vuoto) {
-      g(['-c', `user.name=${nome}`, '-c', `user.email=${email}`, 'commit', '-q', '-m',
-        `${soggetti.join(' + ').slice(0, 200)} (senza la copia dei dati: ${file.join(', ')})`]);
+      const senza = [file.length && `la copia dei dati: ${file.join(', ')}`, segreti.length && 'un segreto finito nei commit'].filter(Boolean).join(' e ');
+      g(['-c', `user.name=${nome}`, '-c', `user.email=${email}`, 'commit', '-q', '-m', `${soggetti.join(' + ').slice(0, 200)} (senza ${senza})`]);
     }
   } catch (_) {
     try { g(['reset', '-q', '--soft', testa]); } catch (__) { /* resta il messaggio */ }
     return fermo;
   }
-  if (copieDaSpedire(root).length) return fermo;
-  return {
-    stato: 'riparato',
-    avviso: `${file.join(', ')} ha la forma di una copia dei dati del server (${copie[0].motivo}) e il repo e' pubblico: `
+  if (copieDaSpedire(root).length || segretiDaSpedire(root).length) return fermo;
+  const avvisi = [];
+  if (copie.length) {
+    avvisi.push(`${file.join(', ')} ha la forma di una copia dei dati del server (${copie[0].motivo}) e il repo e' pubblico: `
       + `l'ho tolto dai commit non ancora spediti, rifatti in uno solo (il lavoro resta), e il ramo parte senza. `
-      + `La copia resta nella cartella, invisibile a git: spostala nella cartella temporanea del sistema (os.tmpdir()).`,
-  };
+      + `La copia resta nella cartella, invisibile a git: spostala nella cartella temporanea del sistema (os.tmpdir()).`);
+  }
+  if (segreti.length) {
+    avvisi.push(`Nei commit non ancora spediti c'era un segreto: ${elencoSegreti(segreti)}. Il repo e' pubblico: li ho rifatti in uno solo senza, `
+      + `coi file come sono adesso, e il ramo parte.`);
+  }
+  return { stato: 'riparato', avviso: avvisi.join('\n') };
+}
+
+const avvisoSegretiNeiFile = (segreti) => `NON spedisco il ramo: ${elencoSegreti(segreti)}, e il repo e' pubblico: una volta spedito resta nella `
+  + `storia anche se tolto dopo. ${RIMEDIO_SEGRETO}: al salvataggio dopo lo tolgo anche dai commit e il ramo parte.`;
+
+/** Cosa dire a chi spedisce quando segretiDaSpedire ha trovato qualcosa e la storia va rifatta a mano. */
+export function avvisoSegreti(segreti) {
+  const primo = segreti[0].commit.slice(0, 10);
+  return `NON spedisco il ramo: nei commit c'e' un segreto, ${elencoSegreti(segreti)} (dal commit ${primo}), e il repo e' pubblico: una volta `
+    + `spedito resta nella storia anche se tolto dopo. ${RIMEDIO_SEGRETO}, poi rifa' in un commit solo i commit da li' in poi (il lavoro resta): `
+    + `git reset --soft ${primo}~1 && git add -A && git commit -m "lavoro senza il segreto". Poi il salvataggio spedisce.`;
+}
+
+/** Perché i commit fino a `rif` non possono partire, '' se possono: per chi non deve riscrivere la storia. */
+export function motivoNonSpedibile(root, rif = 'HEAD', opzioni = {}) {
+  const copie = copieDaSpedire(root, rif, opzioni);
+  if (copie.length) return avvisoSpedizione(copie);
+  try {
+    const segreti = segretiDaSpedire(root, rif, opzioni);
+    return segreti.length ? avvisoSegreti(segreti) : '';
+  } catch (e) { return fermoPerControlloRotto(e); }
 }
 
 const citaShell = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -518,11 +564,11 @@ export function escludiInLocale(root, file) {
 const VUOTO = /^0+$/;
 
 /**
- * Il controllo di git prima di ogni push (hook pre-push): `righe` è ciò che git passa su stdin. Le copie nei commit che
- * il push porterebbe dove non sono ancora; [] se non ce ne sono. È l'unica regola che vale per ogni strada che spedisce.
+ * Il controllo di git prima di ogni push (hook pre-push): `righe` è ciò che git passa su stdin. Il perché il push non può
+ * partire (una copia o un segreto nei commit che porterebbe dove non sono ancora), '' se può. È l'unica regola che vale
+ * per ogni strada che spedisce.
  */
-export function copieNelPush(root, righe) {
-  const trovate = [];
+export function motivoDelPush(root, righe) {
   for (const riga of String(righe || '').split(/\r?\n/)) {
     const [, locale, , remoto] = riga.trim().split(/\s+/);
     if (!locale || VUOTO.test(locale)) continue;
@@ -530,9 +576,10 @@ export function copieNelPush(root, righe) {
     if (remoto && !VUOTO.test(remoto)) {
       try { gitTesto(root, ['cat-file', '-e', `${remoto}^{commit}`]); giaLa.push(remoto); } catch (_) { /* non l'abbiamo: conta --remotes */ }
     }
-    trovate.push(...copieDaSpedire(root, locale, { giaLa }));
+    const motivo = motivoNonSpedibile(root, locale, { giaLa });
+    if (motivo) return motivo;
   }
-  return trovate;
+  return '';
 }
 
 // Il segno che riconosce il pre-push di Filo. Quello di prima si riconosce ancora, per sostituirlo; il nuovo non lo porta,
@@ -568,16 +615,20 @@ fi
 
 const PRE_PUSH = `#!/bin/sh
 # ${SEGNO_PRE_PUSH}: su ogni strada che spinge, anche un git push a mano, accoda le spinte col biglietto di chi spinge (#1362)
-# e ferma una copia dei dati del server (#1108). Lo scrive scripts/lib/copie-di-dati.mjs; le spinte le accoda lo script
-# di chi l'ha installato, il controllo delle copie è quello della cartella che spedisce.
+# e ferma una copia dei dati del server (#1108) o un segreto (#3154). Lo scrive scripts/lib/copie-di-dati.mjs; le spinte le
+# accoda lo script di chi l'ha installato, il controllo è quello della cartella che spedisce.
 ${bloccoSpinte('app')}controllo="$radice/scripts/copie-in-scena.mjs"
 [ -f "$controllo" ] || controllo=${tra(RISERVA)}
 [ -f "$controllo" ] || exit 0
-# Il controllo delle copie si chiama solo se i commit da spedire portano qualcosa che non e' codice o immagine.
+# Il controllo si chiama solo se i commit da spedire portano qualcosa che non e' codice o immagine, o che puo' essere un segreto.
 dati=$(printf '%s\\n' "$righe" | while read -r _ locale _ _; do
   case "$locale" in *[!0]*) ;; *) continue ;; esac
   git log --format= --name-only --diff-filter=ACMR "$locale" --not --remotes 2>/dev/null
 done | grep -vE '\\.(js|mjs|cjs|ts|css|html|sh|ps1|png|jpe?g|gif|webp|svg|ico)$' | grep -m1 .)
+[ -n "$dati" ] || dati=$(printf '%s\\n' "$righe" | while read -r _ locale _ _; do
+  case "$locale" in *[!0]*) ;; *) continue ;; esac
+  git log --format=%B --cc -U0 --text --no-color --no-ext-diff "$locale" --not --remotes 2>/dev/null | tr -d '\\000' | LC_ALL=C grep -qE '${FORSE_SEGRETI}' && echo si
+done)
 [ -n "$dati" ] || exit 0
 printf '%s\\n' "$righe" | node "$controllo" --pre-push "$radice"
 `;

@@ -158,10 +158,10 @@ test('nell\'app lo storico lo legge solo l\'owner dal main: nessuna regola lo ap
   for (const f of file) {
     if (!/\.(m?js|html)$/.test(f)) continue;
     const t = readFileSync(f, 'utf8');
-    if (f === join(ROOT, 'src', 'main', 'services', 'handlers', 'auth.js')) continue;
+    if (f === join(ROOT, 'src', 'main', 'services', 'handlers', 'gestione', 'automazioni.js')) continue;
     assert.ok(!/routine-giri|routineStateAdmin/.test(t), `${f} legge lo storico dei giri`);
   }
-  const auth = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'auth.js'), 'utf8');
+  const auth = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'gestione', 'automazioni.js'), 'utf8');
   assert.ok(!/routine-giri/.test(auth), 'il main non legge la collezione: passa dalla callable');
   const chiamate = auth.match(/'routineStateAdmin',[^)]*/g) || [];
   assert.equal(chiamate.length, 1, 'una sola chiamata allo stato delle routine nel main');

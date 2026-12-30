@@ -21,10 +21,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { readFileSync, existsSync } from 'node:fs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
-import { leggiWorkflow } from '../helpers/workflowInVigore.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -81,7 +80,7 @@ test("la finestra di Filo si riconosce nella barra delle applicazioni", () => {
   // Senza `StartupWMClass` la finestra aperta non viene associata all'icona da
   // cui è partita: nella barra compaiono due voci, una col nome giusto e una
   // generica. È il difetto Linux più visibile e costa una riga.
-  assert.ok(pkg.build.linux.desktop?.StartupWMClass,
+  assert.equal(pkg.build.linux.desktop?.entry?.StartupWMClass, 'Filo',
     'sparito StartupWMClass: su Linux la finestra non si aggancia più alla sua icona nella barra');
   assert.ok(pkg.build.linux.category,
     'sparita la categoria: senza, Filo non compare fra le applicazioni del menu di sistema');
@@ -268,7 +267,7 @@ test('il pacchetto costruito, se c\'è, ha il lanciatore al posto giusto', () =>
 
 // ── La pubblicazione automatica ─────────────────────────────────────────────
 
-const WORKFLOW = leggiWorkflow('release.yml');
+const WORKFLOW = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
 const linuxJob = () => {
   const i = WORKFLOW.search(/^\s{2}release-linux:/m);
   assert.notEqual(i, -1, 'il lavoro che costruisce la versione Linux è sparito dalla pubblicazione automatica');
@@ -348,8 +347,8 @@ test('il foglietto del primo avvio su Linux esiste e dice le tre cose che servon
 test('il foglietto dice cosa fare quando il link d\'invito non apre Filo', () => {
   const testo = readFileSync(join(ROOT, 'build', FOGLIETTO), 'utf8');
   assert.match(testo, /invito/i,
-    'il foglietto non nomina l\'invito: su Linux il link non apre Filo e il tester resta fermo lì, senza crediti');
-  assert.match(testo, /Crediti/,
+    'il foglietto non nomina l\'invito: su Linux il link non apre Filo e il tester resta fermo lì, senza un posto');
+  assert.match(testo, /Uso di Filo/,
     'il foglietto non dice dove si incolla il link d\'invito quando il clic non apre niente');
 });
 
@@ -401,8 +400,7 @@ test('la versione Linux si costruisce dallo stesso codice di quella Windows', ()
     'il lavoro Linux non prende più il codice dal passo che lo sceglie');
   assert.match(linuxJob(), /COMMIT_APPENA_USCITO:\s*\$\{\{\s*needs\.release\.outputs\.sha\s*\}\}/,
     'il lavoro Linux non parte dal commit costruito per Windows: due file con lo stesso numero di versione e dentro codice diverso');
-  assert.match(linuxJob(), /CODICE="\$CHIESTA"/,
-    'riattaccando a mano si deve costruire il codice DI QUELLA versione, non main');
+  // A mano il codice è quello del tag chiesto: tests/unit/releaseBersaglio.test.mjs.
 });
 
 test('esiste un modo di provare la build Linux senza bruciare una versione', () => {
@@ -448,6 +446,19 @@ test('il lavoro che apre davvero il pacchetto riparte se si tocca il pezzo che l
   for (const f of ['scripts/lib/fusibili-pacchetto.js', 'scripts/lib/fusibili-electron.js', 'scripts/controlla-fusibili.mjs', 'src/shared/fusibiliDelPacchetto.js']) {
     assert.ok(copre(linux, f), `«Verifica build Linux» non riparte quando cambia ${f}`);
     assert.ok(copre(osservati('verifica-mac.yml'), f), `«Verifica build Mac» non riparte quando cambia ${f}`);
+  }
+  // Un pezzo nuovo della ricetta entra negli elenchi da sé: si seguono i require dai ganci di package.json (#3455).
+  const { beforePack, afterPack } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).build;
+  const ricetta = new Set([beforePack, afterPack]);
+  for (const f of ricetta) {
+    for (const [, spec] of readFileSync(join(ROOT, f), 'utf8').matchAll(/require\(\s*'(\.[^']+)'\s*\)/g)) {
+      ricetta.add(relative(ROOT, require.resolve(join(ROOT, dirname(f), spec))).replace(/\\/g, '/'));
+    }
+  }
+  assert.ok(ricetta.has('scripts/lib/lanci-nascosti.cjs'), 'la ricetta si segue fino a chi lancia i programmi');
+  for (const [nome, altroSistema] of [['verifica-linux.yml', 'scripts/after-pack-mac.js'], ['verifica-mac.yml', 'scripts/after-pack-linux.js']]) {
+    const scoperti = [...ricetta].filter((f) => f !== altroSistema && !copre(osservati(nome), f));
+    assert.deepEqual(scoperti, [], `${nome} non riparte quando cambiano questi pezzi della ricetta`);
   }
 });
 

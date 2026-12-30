@@ -1,8 +1,8 @@
-// Statistiche del Builder (task 7, docs/DECK-BUILDER-SPEC.md §9): stato di riposo
+// Statistiche del Builder (task 7): stato di riposo
 // del pannello destro con le card verticali (curva CMC, colori richiesti/
 // prodotti, composizione per tipo, totale /100, legalità), modulo budget
-// (§9.2: tetto dallo switcher E via chat, totale/residuo visibili) e
-// calcolatore di probabilità Monte Carlo (§9.3: sotto-pannello + via chat).
+// (tetto dallo switcher E via chat, totale/residuo visibili) e
+// calcolatore di probabilità Monte Carlo (sotto-pannello + via chat).
 // Scryfall e provider LLM mockati nel main (niente rete), ma i messaggi
 // viaggiano sul cammino IPC reale. Si asserisce il SUCCESSO: i numeri delle
 // statistiche sono quelli GIUSTI per il mazzo seminato (non "compare qualcosa"),
@@ -57,8 +57,8 @@ async function mockScryfall(app) {
 }
 
 // Provider LLM finto per la chat: "budget" → intenzione budget (il TETTO lo
-// applica il sistema, §9.2); "probabilità" → richiesta prob (la simulazione
-// gira nel main, §9.3).
+// applica il sistema); "probabilità" → richiesta prob (la simulazione
+// gira nel main).
 async function mockProvider(app) {
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
@@ -131,7 +131,7 @@ test('le card statistiche mostrano i numeri giusti: curva, colori, composizione,
   await expect(page.locator('#stateStats')).toBeVisible();
   await expect(page.locator('#statsBody')).toBeVisible();
 
-  // Curva di mana (§9.1): Bolt a 1, Dragon a 6; la TERRA non entra in curva.
+  // Curva di mana: Bolt a 1, Dragon a 6; la TERRA non entra in curva.
   await expect(page.locator('.dk-curve-col[data-cmc="1"]')).toHaveAttribute('data-n', '1');
   await expect(page.locator('.dk-curve-col[data-cmc="6"]')).toHaveAttribute('data-n', '1');
   await expect(page.locator('.dk-curve-col[data-cmc="0"]')).toHaveAttribute('data-n', '0');
@@ -149,12 +149,12 @@ test('le card statistiche mostrano i numeri giusti: curva, colori, composizione,
   await expect(page.locator('.dk-type-row[data-type="Terre"] .dk-type-n')).toHaveText('1');
   await expect(page.locator('#statTotal')).toContainText('3/100');
 
-  // Legalità (§9.1): tutte e tre le righe in verde (singleton/identity/banned).
+  // Legalità: tutte e tre le righe in verde (singleton/identity/banned).
   for (const check of ['singleton', 'identity', 'banned']) {
     await expect(page.locator(`.dk-leg-row[data-check="${check}"]`)).toHaveAttribute('data-ok', '1');
   }
 
-  // Budget (§9.2) senza tetto: totale 1,50+0,90+0,10 = 2,50 €, niente residuo.
+  // Budget senza tetto: totale 1,50+0,90+0,10 = 2,50 €, niente residuo.
   await expect(page.locator('.dk-budget-row[data-b="total"] .dk-budget-n')).toHaveText('2,50 €');
   await expect(page.locator('.dk-budget-row[data-b="cap"]')).toHaveCount(0);
 });
@@ -195,7 +195,7 @@ test('il calcolatore di probabilità nel sotto-pannello: caso deterministico al 
   await page.waitForLoadState('domcontentloaded');
   await seedDeck(page);
 
-  // La categoria implicita "terre" esiste perché il mazzo ha una terra (§9.3).
+  // La categoria implicita "terre" esiste perché il mazzo ha una terra.
   const terreInput = page.locator('#probNeeds input[data-tag="terre"]');
   await expect(terreInput).toBeVisible();
 
@@ -330,7 +330,7 @@ test('budget e probabilità via chat: il sistema applica il tetto e risponde con
   await page.waitForLoadState('domcontentloaded');
   await seedDeck(page);
 
-  // "budget 40 euro" in chat (§9.2): il tetto lo applica IL SISTEMA — la
+  // "budget 40 euro" in chat: il tetto lo applica IL SISTEMA — la
   // conferma è nella bolla e header + card Budget si aggiornano davvero.
   await page.fill('#chatInput', 'budget 40 euro');
   await page.press('#chatInput', 'Enter');
@@ -338,7 +338,7 @@ test('budget e probabilità via chat: il sistema applica il tetto e risponde con
   await expect(page.locator('#commanderLine')).toContainText('Budget: 40 €');
   await expect(page.locator('.dk-budget-row[data-b="cap"] .dk-budget-n')).toHaveText('40,00 €');
 
-  // "che probabilità…" in chat (§9.3): la simulazione gira in locale e il
+  // "che probabilità…" in chat: la simulazione gira in locale e il
   // risultato (caso certo: 1 terra al turno 1 con 3 carte viste) è nella bolla.
   await page.fill('#chatInput', 'che probabilità ho di avere 1 terra al turno 1?');
   await page.press('#chatInput', 'Enter');

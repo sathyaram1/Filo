@@ -15,7 +15,7 @@ const {
 } = require('../porteUscita');
 const { dallaChat } = require('../autonomiaFonti');
 
-async function azioneEseguiComando(action, { sender }) {
+async function azioneEseguiComando(action, { sender, confirmed, daChiedere }) {
   // Si esegue il comando ESATTO classificato: mai una divergenza fra valutato e lanciato.
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim();
   if (!cmd) return { executed: false, kept: true, output: { command: '', blocked: 'empty' } };
@@ -28,28 +28,35 @@ async function azioneEseguiComando(action, { sender }) {
   const Fiducia = require('../terminaleFiducia');
   const prima = await Fiducia.primaDiLanciare(cmd, action._perimetro);
   if (!prima.ok) return { executed: false, kept: true, output: { command: cmd, stdout: '', stderr: prima.errore, code: 1 } };
+  const AL = globalThis.SN_ACTION_LEVELS;
+  // `confirmed` da solo lo scrive chi manda: vale se il main avrebbe chiesto. Una lettura (costo 0) non ha compagni da
+  // trovare nella cartella, nemmeno dopo un sì (#2312.1).
+  const confermato = confirmed === true && daChiedere === true && AL.costoFor(action) > 0;
   // Le lettere di rete che il comando collega sono di Filo e continueranno a chiedere un OK (#1072.3).
-  const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true }));
+  const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true, confermato }));
   try { await Fiducia.dopoIlLancio(prima.dettaglio, { riuscito: out.code === 0 }); } catch (_) {}
   // Il modello lo dice all'utente: quel file si ritrova nel cestino del sistema.
   if (prima.cestinati.length) out.cestinati = prima.cestinati;
   if (out.cwd) setAssistantCwd(sender, out.cwd);
   PageRead.ricordaLetturaRiservata(`${out.stdout || ''}\n${out.stderr || ''}`);
   // La classe di ciò che ha letto si misura qui, col perimetro in mano: l'azione che torna dalla pagina non lo porta (#2987).
-  const AL = globalThis.SN_ACTION_LEVELS;
-  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}  return { executed: out.code === 0, kept: true, output: out };
+  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}
+  return { executed: out.code === 0, kept: true, output: out };
 }
 
-async function azioneVediSchermo(action, { sender, chatId, segnale, domanda }) {
-  // L'immagine va solo al modello di «Descrivi immagine», senza cronologia né cache: al giro torna testo (#778).
+async function azioneVediSchermo(action, { sender, chatId, segnale, domanda, mostraFoto }) {
+  // L'immagine va al modello di «Descrivi immagine», senza cronologia né cache, e nell'esito torna testo (#778). Quella
+  // di una pagina di Filo va anche a chi l'ha chiesta, per `mostraFoto`: nell'esito arriverebbe alla scheda (#2363.1).
   // In memoria resta l'ultima della chat, che l'utente può allegare a una segnalazione (#1668).
   const CE = globalThis.SN_CHAT_ERRORS;
   let foto = null;
+  let ancheAllAssistente = false;
   const visto = await Schermo.guarda(action, {
     chiave: chiaveSchermo(sender),
     domanda,
-    leggi: ({ dataUrl, finestra, domanda: chiesta, cosa }) => {
+    leggi: ({ dataUrl, finestra, domanda: chiesta, cosa, diFilo }) => {
       foto = { dataUrl, nome: finestra };
+      ancheAllAssistente = diFilo === true;
       return Gate.text({
         action: ACTIONS.DESCRIBE_IMAGE,
         messages: PROMPTS.leggiSchermo({ dataUrl, finestra, domanda: chiesta, cosa }),
@@ -60,6 +67,7 @@ async function azioneVediSchermo(action, { sender, chatId, segnale, domanda }) {
   });
   const chatDellaFoto = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
   if (visto && visto.executed && foto && chatDellaFoto) ContestoFilo.ricordaSchermata(chatDellaFoto, foto);
+  if (visto && visto.executed && ancheAllAssistente && typeof mostraFoto === 'function') mostraFoto(foto);
   return visto;
 }
 
@@ -95,11 +103,23 @@ async function azioneVolumeBluetoothWifi(action, { type }) {
   return { executed: !!r.ok, kept: false, output: r };
 }
 
+// #2407 — la porta dell'app Batteria della home; a parole si misura sempre, «cosa consuma?» vuole l'adesso.
+async function azioneBatteria(action, { type }) {
+  const r = await require('../comandiSistema').comanda({ ...richiestaDaEseguire(type, action), misura: true });
+  return { executed: !!r.ok, kept: false, output: r };
+}
+
 // #2377 — la stessa porta della lettera B del doppio Ctrl.
 async function azioneBloccaPc(action) {
   const B = require('../bloccaComputer');
   const r = await B.blocca();
   return { executed: !!r.ok, kept: false, output: r.ok ? { bloccato: true } : { error: B.frase(r.errore) } };
+}
+
+// #2871 — «apri gli html con Filo»: Windows sceglie il predefinito solo per mano dell'utente, la chat lo porta lì.
+async function azioneProgrammaPredefinito(action) {
+  const r = await require('../../aperturaDalSistema').portaAllaScelta();
+  return { executed: !!r.ok, kept: false, output: r.ok ? { aperta: 'app_predefinite', frase: r.frase } : { motivo: r.motivo, frase: r.frase, error: r.frase } };
 }
 
 // #2373 — la stessa porta dell'icona della barra e della lettera R del doppio Ctrl.
@@ -123,11 +143,12 @@ async function azioneOrdinaDesktop(action) {
 }
 
 async function azioneComandoFinestra(action, { sender }) {
-  // #419 — l'agente della home aziona i controlli del browser Filo (schermo
-  // intero, riduci a icona, menu Impostazioni/App/Account, home): prima poteva
-  // solo spiegare a parole come cliccarli. "close" è escluso di proposito.
+  // #419 — l'agente della home aziona i controlli del browser Filo, invece di spiegare a parole come cliccarli.
   const { COMANDI_CHAT } = require('../../barraLaterale');
-  const allowed = ['home', 'settings', 'apps', 'account', 'minimize', 'fullscreen', 'aiuto', 'tastiera', 'tastiera_chiudi', ...Object.keys(COMANDI_CHAT)];
+  const Finestra = require('../comandiFinestra');
+  const Scaricamenti = require('../scaricamentiAParole');
+  const allowed = ['home', 'settings', 'apps', 'account', 'minimize', 'fullscreen', 'aiuto', 'tastiera', 'tastiera_chiudi',
+    ...Object.keys(COMANDI_CHAT), ...Finestra.COMANDI, ...Object.keys(Scaricamenti.COMANDI)];
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim().toLowerCase();
   if (!allowed.includes(cmd)) {
     return { executed: false, kept: false, output: { window: 'invalid', command: cmd } };
@@ -139,6 +160,20 @@ async function azioneComandoFinestra(action, { sender }) {
   // chiude la conversazione lo mette la chat).
   if (cmd === 'home' && /^filo:\/\/(newtab|dashboard)\b/i.test(String(sender?.tab?.url || sender?.url || ''))) {
     return { executed: true, kept: true, output: { window: 'home', already: true } };
+  }
+  // #2097 — le voci del tasto destro sulla fila e sugli scaricamenti, dette a parole.
+  if (cmd === 'close' || cmd === 'quit') {
+    // Dopo la risposta: chiusa subito, la chat che l'ha chiesto non saprebbe com'è andata.
+    setImmediate(() => { try { Finestra.esegui(win, cmd); } catch (_) {} });
+    return { executed: true, kept: false, output: { window: cmd } };
+  }
+  if (Finestra.COMANDI.includes(cmd)) {
+    const r = Finestra.esegui(win, cmd);
+    return { executed: r.ok, kept: false, output: { window: cmd, ...(r.gia ? { gia: true } : {}) } };
+  }
+  if (Scaricamenti.COMANDI[cmd]) {
+    const r = Scaricamenti.esegui(win, cmd, action.cerca);
+    return { executed: r.ok, kept: false, output: { window: cmd, ...(r.ok ? {} : { error: r.error }), ...(r.fra > 1 ? { fra: r.fra } : {}) } };
   }
   // Da quale strada (#1468): l'Aiuto lo conta chi lo apre.
   const Strade = require('../contatoriStrade');
@@ -210,9 +245,10 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
   try { action._perimetro.scaricati = require('../downloads').downloadsDir() || ''; } catch (_) {}
   // #810.14 — la cartella dati di Filo è un confine fisso: qui, prima del gate, a ogni livello e anche alla conferma.
   const DatiFilo = require('../datiFilo');
-  if (DatiFilo.comandoLaTocca(cmd, action._perimetro)) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd });
+  const come = DatiFilo.comeComandoLaTocca(cmd, action._perimetro);
+  if (come) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd }, come);
   // Chi è fidato e cosa è arrivato da fuori: il costo del codice altrui (#1313).
-  await require('../terminaleFiducia').nelPerimetro(action._perimetro);
+  await require('../terminaleFiducia').nelPerimetro(action._perimetro, cmd);
   return null;
 }
 
@@ -281,6 +317,31 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
   return null;
 }
 
+// #2407 — il nome vero del programma o della scheda si trova prima, come per reti e dispositivi: la conferma lo dice.
+async function preparaBatteria(action, { sender, confirmed, type }) {
+  const Batteria = require('../batteria');
+  if (!confirmed) delete action._nomeTrovato;
+  const richiesta = richiestaDiSistema(type, action);
+  const q = Batteria.normalizza(richiesta);
+  if (q.errore) return { executed: false, kept: false, output: { ok: false, cosa: 'batteria', ...Batteria.frasi(q.errore) } };
+  let nome = '';
+  if (q.chiudi || q.sospendi) {
+    nome = q.nome;
+    const visti = confirmed ? bersagliMostrati(sender, action) : null;
+    if (visti && typeof visti.nome === 'string' && visti.nome) nome = visti.nome;
+    else if (!confirmed) {
+      const trovato = await require('../comandiSistema').risolviNome(richiesta);
+      if (trovato.esito) return { executed: false, kept: false, output: trovato.esito };
+      if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
+      if (trovato.nome) nome = trovato.nome;
+    }
+  }
+  action._richiestaSistema = { ...q, ...(nome ? { nome } : {}) };
+  if (nome) action._nomeSistema = nome;
+  else delete action._nomeSistema;
+  return null;
+}
+
 // #1039 — «aggiornati» riavvia Filo solo se una versione è già pronta: lo dice l'updater, mai il modello.
 async function preparaInstallaAggiornamento(action) {
   // «non installare l'aggiornamento» (#786.1): l'unico valore di `operazione` che questa azione conosce.
@@ -293,12 +354,17 @@ async function preparaInstallaAggiornamento(action) {
   action._conBarra = action._riavvio && st.piattaforma === 'win32';
 }
 
+async function azioneLeggiComputer(action) {
+  return { executed: true, kept: true, output: await require('../letturaComputer').leggi(action) };
+}
+
 const PREPARA = {
   ESEGUI_COMANDO: preparaEseguiComando,
   VEDI_SCHERMO: preparaVediSchermo,
   VOLUME: preparaComandoDiSistema,
   BLUETOOTH: preparaComandoDiSistema,
   WIFI: preparaComandoDiSistema,
+  BATTERIA: preparaBatteria,
   INSTALLA_AGGIORNAMENTO: preparaInstallaAggiornamento,
 };
 
@@ -309,8 +375,11 @@ module.exports = {
   VOLUME: azioneVolumeBluetoothWifi,
   BLUETOOTH: azioneVolumeBluetoothWifi,
   WIFI: azioneVolumeBluetoothWifi,
+  BATTERIA: azioneBatteria,
+  LEGGI_COMPUTER: azioneLeggiComputer,
   ORDINA_DESKTOP: azioneOrdinaDesktop,
   BLOCCA_PC: azioneBloccaPc,
+  PROGRAMMA_PREDEFINITO: azioneProgrammaPredefinito,
   REGISTRA_SCHERMO: azioneRegistraSchermo,
   COMANDO_FINESTRA: azioneComandoFinestra,
   prepara: PREPARA,

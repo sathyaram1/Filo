@@ -6,7 +6,8 @@
 //   2. un giorno senza fotografia non ha barra, uno con la fotografia a zero ha la tacca;
 //   3. «percentuali» porta ogni barra a 100, ripremuto torna ai numeri, e la scelta resta alla riapertura;
 //   4. una lettura fallita lo dice e «Riprova» rilegge;
-//   5. si legge su chiaro e su scuro (schermate in tests/.shots/), e il disegno si misura.
+//   5. si legge su chiaro e su scuro (schermate in tests/.shots/), e il disegno si misura;
+//   6. un giorno degli arrivi si apre sulle segnalazioni che conta (#3115.3), al posto del vecchio grafico degli arrivi.
 //
 // COME
 //   La lista dei feedback si inietta con `__mgTest.setFsData`, come nelle altre prove della scheda; le fotografie del
@@ -14,6 +15,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const URL = 'filo://manage/manage.html';
 
@@ -198,6 +200,81 @@ test('#3115 — una lettura fallita lo dice in parole sue, e «Riprova» rilegge
   await expect(hint).toBeHidden();
 });
 
+// #3115.3: il vecchio grafico «Quando sono arrivati» se n'è andato, e il suo clic è passato agli arrivi giorno per giorno.
+test('#3115 — un giorno degli arrivi si apre sulle segnalazioni che conta: col clic, da tastiera e col tasto destro', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await prepara(page);
+  await mostra(page);
+  await expect(page.locator('#mgFsTrend')).toHaveCount(0);
+  await expect(page.locator('#mgFsBody h3', { hasText: 'Quando sono arrivati' })).toHaveCount(0);
+
+  const giorno = (n) => page.evaluate((n) => window.SN_FEEDBACK_ANDAMENTO.giornoDi(Date.now() - n * 864e5), n);
+  const ieri = await giorno(1);
+  const oggi = await giorno(0);
+  const colonna = (g) => page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${g}"]`);
+  const titolo = page.locator('#mgFsDrillTitle');
+  const righe = page.locator('#mgFsDrillList .mg-fs-drill-row');
+
+  // Il pezzo di barra apre la sua origine: ieri due utenti.
+  const t0 = await page.evaluate(() => performance.now());
+  await colonna(ieri).locator('.mg-and-seg[data-voce="utenti"]').click();
+  await expect(righe).toHaveCount(2);
+  console.log(`[3115.3] elenco aperto in ${Math.round((await page.evaluate(() => performance.now())) - t0)} ms dal clic`);
+  await expect(titolo).toContainText('· Utenti');
+  await expect(page.locator('#mgFsDrillList')).toContainText('#1');
+  await expect(page.locator('#mgFsDrillList')).toContainText('#2');
+
+  // Sopra la barra, nella colonna, si apre il giorno intero: oggi uno dell'audit.
+  const box = await colonna(oggi).boundingBox();
+  await colonna(oggi).click({ position: { x: Math.max(0, box.width / 2 - 0.5), y: 3 } });
+  await expect(righe).toHaveCount(1);
+  await expect(titolo).toHaveText(/^Arrivate il \d{1,2}\/\d{1,2}\/\d{4} · 1 segnalazione$/);
+  await expect(page.locator('#mgFsDrillList')).toContainText('#5');
+
+  // Il tasto destro sopra un'origine offre anche il giorno intero, e tutte e due le cose si aprono.
+  await colonna(ieri).locator('.mg-and-seg[data-voce="owner"]').click({ button: 'right' });
+  const voci = (await menuDi(page).vociScritte()).join('\n');
+  expect(voci).toContain('Mostra la segnalazione contata');
+  expect(voci).toContain('Mostra tutte le arrivate quel giorno (4)');
+  expect(voci).toContain('Restringi la finestra a questo giorno');
+  await menuDi(page).scegli('Mostra tutte le arrivate quel giorno');
+  await expect(righe).toHaveCount(4);
+
+  // Da tastiera: una fermata sola per il grafico, le frecce fra i giorni con arrivi, Invio apre, Esc chiude e il fuoco torna.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#mgFsDrill')).toBeHidden();
+  await expect(page.locator('[data-and="arrivi"] [role="button"][tabindex="0"]')).toHaveCount(1);
+  await colonna(oggi).focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(colonna(ieri)).toBeFocused();
+  await page.locator('[data-and="arrivi"]').screenshot({ path: 'tests/.shots/3115-3-arrivi-fuoco.png' });
+  await page.keyboard.press('Enter');
+  await expect(righe).toHaveCount(4);
+  await page.locator('#mgFsDrill').screenshot({ path: 'tests/.shots/3115-3-elenco-del-giorno.png' });
+  await page.keyboard.press('Escape');
+  await expect(colonna(ieri)).toBeFocused();
+
+  // Un giorno a zero non finge di aprirsi.
+  const vuoto = await giorno(10);
+  await colonna(vuoto).click();
+  await expect(page.locator('#mgFsDrill')).toBeHidden();
+  await expect(colonna(vuoto)).not.toHaveAttribute('role', 'button');
+});
+
+test('#3115 — il filtro per mittente vale anche per l\'elenco che apre un giorno', async ({ openTab }) => {
+  const page = await openTab(URL);
+  await prepara(page);
+  await mostra(page);
+  // La pasticca del mittente dell'owner, qualunque nome abbia nella barra.
+  const kind = await page.evaluate((f) => window.SN_FEEDBACK_STATS.creatoreDi(f), feedbacks()[2]);
+  await page.locator(`[data-fs-creator="${kind}"]`).click();
+  const ieri = await page.evaluate(() => window.SN_FEEDBACK_ANDAMENTO.giornoDi(Date.now() - 864e5));
+  await expect(page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${ieri}"]`)).toHaveAttribute('data-totale', '1');
+  await page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${ieri}"]`).click();
+  await expect(page.locator('#mgFsDrillList .mg-fs-drill-row')).toHaveCount(1);
+  await expect(page.locator('#mgFsDrillList')).toContainText('#3');
+});
+
 test('#3115 — i grafici giorno per giorno si leggono su scuro e su chiaro, in numeri e in percentuali', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.evaluate(() => { try { localStorage.removeItem('filo_manage_andamento_pct'); } catch (_) {} });
@@ -230,6 +307,8 @@ test('#3115 — i grafici giorno per giorno si leggono su scuro e su chiaro, in 
     expect(pallino).toBe(colori[0]);
     await sezione.scrollIntoViewIfNeeded();
     await sezione.screenshot({ path: `tests/.shots/3115-andamento-numeri-${tema}.png` });
+    // La scheda intera, per contare cosa c'è prima e dopo un cambio (spec-su-main).
+    await page.locator('#mgFsBody').screenshot({ path: `tests/.shots/3115-scheda-${tema}.png` });
     await page.locator('[data-and-pct="priorita"]').click();
     await page.locator('[data-and-pct="arrivi"]').click();
     await sezione.screenshot({ path: `tests/.shots/3115-andamento-percentuali-${tema}.png` });

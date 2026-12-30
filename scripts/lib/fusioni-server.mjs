@@ -13,8 +13,7 @@ const SEGUITO_APP = { blocked: 'L5 l’ha fermata: la richiesta è nei Ricevuti'
 
 /**
  * dep: { attese() → [{ feedbackId, seq, subSeq, branch, parti }] o { pratiche, deployDaActions }, fondiApp(feedbackId) →
- *        { result, sha, reason, detail } (lancia), filoDiMain() → { dir, togli() } | null, esegui(cmd, args, { cwd,
- *        timeoutMs, env }), pubblica() → { code, out }, fineAttesa(feedbackId, { soloApp, riallinea }), log(riga), radice }.
+ *        { result, sha, reason, detail } (lancia), esegui(cmd, args, { cwd, timeoutMs }), pubblica() → { code, out }, fineAttesa(feedbackId, { soloApp, riallinea }), log(riga), radice }.
  * → { fuse: [{ num, id, app, appPrima }], soloApp, riallineate, ferme: [{ num, motivo }], pubblicato, daGitHub }
  */
 export async function fusioniServer(dep, { prova = false } = {}) {
@@ -56,8 +55,8 @@ export async function fusioniServer(dep, { prova = false } = {}) {
     daFondere.push({ num, id: p.feedbackId, ramo, app, appFusa: false });
   }
 
-  const fondi = (x, extra, env) => dep.esegui('node', ['scripts/server-fondi-pratica.mjs', x.ramo, '--feedback', x.id, ...extra],
-    Object.assign({ cwd: dep.radice, timeoutMs: 60 * 60_000 }, env ? { env } : {}));
+  const fondi = (x, extra) => dep.esegui('node', ['scripts/server-fondi-pratica.mjs', x.ramo, '--feedback', x.id, ...extra],
+    { cwd: dep.radice, timeoutMs: 60 * 60_000 });
   // Gli esiti di server:fondi che non sono una fusione. → true se la pratica è sistemata qui.
   const fermaSe = (x, r, prima = '') => {
     if (r.code === USCITA_SOLO_APP && x.app > 0 && !x.appFusa) {
@@ -115,24 +114,12 @@ export async function fusioniServer(dep, { prova = false } = {}) {
     x.sistemata = true;
   }
 
-  // Le prove del server leggono Filo: main appena letto, con le parti dell'app appena fuse, non il checkout di questo PC.
-  const restano = daFondere.filter((x) => !x.sistemata && (x.appFusa || x.app === 0 || vecchioOrdine));
-  let filo = null;
-  if (restano.some((x) => x.appFusa)) {
-    try { filo = await dep.filoDiMain(); } catch (e) { filo = null; }
-    if (!filo) dep.log('main di Filo non si legge in una cartella sua: le prove del server leggono il checkout di questo PC');
-  }
-  try {
-    for (const x of restano) {
-      const env = filo ? Object.assign({}, process.env, { FILO_PUBLIC_REPO: filo.dir }) : null;
-      dep.log(`#${x.num} server:fondi ${x.ramo}${x.appFusa ? ' (la parte dell’app è già su main)' : x.app ? ` (la parte dell’app, ${x.app} commit, torna alle routine dopo il deploy)` : ' (solo server)'}`);
-      // Con la parte dell'app già su main server:fondi chiude la pratica da sé: è l'ultima parte.
-      const r = await fondi(x, x.app ? [] : ['--solo-server'], env);
-      if (fermaSe(x, r, x.appFusa ? 'la parte dell’app è già su main di Filo, il server no: ' : '')) continue;
-      fuse.push({ num: x.num, id: x.id, app: x.app, appPrima: x.appFusa });
-    }
-  } finally {
-    if (filo) await filo.togli();
+  for (const x of daFondere.filter((y) => !y.sistemata && (y.appFusa || y.app === 0 || vecchioOrdine))) {
+    dep.log(`#${x.num} server:fondi ${x.ramo}${x.appFusa ? ' (la parte dell’app è già su main)' : x.app ? ` (la parte dell’app, ${x.app} commit, torna alle routine dopo il deploy)` : ' (solo server)'}`);
+    // Con la parte dell'app già su main server:fondi chiude la pratica da sé: è l'ultima parte.
+    const r = await fondi(x, x.app ? [] : ['--solo-server']);
+    if (fermaSe(x, r, x.appFusa ? 'la parte dell’app è già su main di Filo, il server no: ' : '')) continue;
+    fuse.push({ num: x.num, id: x.id, app: x.app, appPrima: x.appFusa });
   }
 
   for (const s of riallineate) {

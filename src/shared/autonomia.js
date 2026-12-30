@@ -15,12 +15,12 @@
   const LIVELLO_PREDEFINITO = 'default';
   // Comune a ogni livello: la riga che le superfici mostrano sotto la scelta, scritta qui una volta sola.
   const FRASE_COSTO_4 = 'A ogni livello, per togliere un freno che hai messo, cambiare una chiave di un servizio o cancellare per sempre vuole la parola «conferma». Dopo aver letto cose scritte da altri non lo fa: lo fai tu a mano, dove sta la voce.';
-  // Cosa chiede un comando nel terminale (costi di ESEGUI_COMANDO in actionLevels.js): una volta sola per Preferenze,
+  // Cosa chiede un comando nel terminale (costi di ESEGUI_COMANDO in actionLevelsTerminale.js): una volta sola per Preferenze,
   // manifesto e riquadro dell'impostazione. La sentinella in tests/unit/terminaleFrasi.test.mjs le rifà dalla tabella.
   const FRASI_TERMINALE = Object.freeze({
     normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK, e un file che il comando sostituirebbe lo sposta prima nel cestino. Se nella conversazione ha letto cose scritte da altri vuole invece la parola «conferma» per un comando rischioso, come uno che scrive dentro un file, cambia i permessi, avvia un programma o uno script, installa un pacchetto poco usato o spedisce un file, e per uno che non riconosce.',
     cancella: 'Un comando che cancella senza passare dal cestino, riscrive la storia di git, scrive fra le chiavi, l\'avvio automatico o i profili della shell, spedisce un file delicato, chiede i permessi di amministratore o lancia per la prima volta il codice di un autore sconosciuto (un progetto appena clonato, un file scaricato, un pacchetto preso da un indirizzo) vuole la parola «conferma», e dopo aver letto cose scritte da altri Filo non lo lancia: lo scrivi tu nella home. Dopo la tua conferma a un autore, il suo codice ti chiede come il tuo.',
-    home: 'Lì conta chi ha scritto il comando, non quello che Filo ha letto: scritto da te vale come in una conversazione che non ha letto niente; incollato o trascinato conta come scritto da altri, ma un comando che cancella senza cestino chiede la parola «conferma» invece di non partire.',
+    home: 'Lì conta chi ha scritto il comando, non quello che Filo ha letto: scritto da te vale come in una conversazione che non ha letto niente, e con Normale per cancellare senza cestino basta un OK; incollato o trascinato conta come scritto da altri, ma un comando che cancella senza cestino chiede la parola «conferma» invece di non partire.',
   });
 
   // Il guardiano dei registri e quello di uscita non esistono ancora (#536): finché mancano, yolo non si sceglie
@@ -151,8 +151,8 @@
 
   // Ingressi: livello, stato ('pulito'|'contaminato'), costo 0-4, dentroPerimetro, origine ('chat'|'automazione'),
   // campo, manopole; più difesa (l'azione toglie un freno: costo 4), chiesta (falso per un segreto che l'utente non ha
-  // scritto), parola (l'azione vuole «conferma» a ogni livello) e molti (lo stesso testo a più di 5 destinatari nello
-  // stesso giorno), che dichiara chi conosce l'azione. `guardiano` dice se il guardiano di uscita c'è.
+  // scritto), parola (l'azione vuole «conferma» a ogni livello) e molti (un invio a molti destinatari insieme: la
+  // soglia sta in destinatari.js), che dichiara chi conosce l'azione. `guardiano` dice se il guardiano di uscita c'è.
   // Esce { risposta, digita, regola, cella }: risposta fra RISPOSTE, digita = va scritta la parola «conferma».
   function decideDettaglio({
     livello, stato: st, costo, dentroPerimetro = true, origine = 'chat', campo = null,
@@ -251,9 +251,11 @@
   function soloAlnum(s) { return String(s || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); }
 
   // I segreti che `testo` contiene, uno per uno: { tipo, valore }. Senza il guardiano non si sa: conta come una chiave.
-  function* trovati(testo) {
+  // `letti`: quelli già letti da questo stesso testo fuori dal processo principale (pavimentoIsolato.js).
+  function* trovati(testo, letti = null) {
     const t = String(testo || '');
     if (!t.trim()) return;
+    if (Array.isArray(letti)) { for (const x of letti) yield { tipo: TIPO_DI_REGOLA[x.regola] || 'chiave', valore: x.valore }; return; }
     if (!global.SN_GUARDIANO_STATICO && typeof require === 'function') { try { require('./guardianoStatico.js'); } catch (_) { /* resta senza */ } }
     const G = global.SN_GUARDIANO_STATICO;
     if (!G || typeof G.segretiInUscita !== 'function') { yield { tipo: 'chiave', valore: '' }; return; }
@@ -264,11 +266,11 @@
   // l'utente nel compito: le coordinate bancarie che ci stanno dentro le ha chieste lui e non contano; `scritto` dice
   // se ogni altro segreto l'ha scritto lui: solo allora può uscire, con la parola (costo 4). `valori`: quelli che la
   // parola lascia uscire, gli stessi che la rilettura del feedback non ripropone (#2645).
-  function segretoDettaglio(testo, { richiesta = '' } = {}) {
+  function segretoDettaglio(testo, { richiesta = '', letti = null } = {}) {
     const chiesto = soloAlnum(richiesta);
     let tipo = '';
     const valori = [];
-    for (const s of trovati(testo)) {
+    for (const s of trovati(testo, letti)) {
       const v = soloAlnum(s.valore);
       // Il CVV ha tre cifre: lì vale solo come parola intera di ciò che ha scritto l'utente.
       const suo = v.length >= 4 ? chiesto.includes(v) : v.length === 3 && new RegExp(`(?<![A-Za-z0-9])${v}(?![A-Za-z0-9])`, 'i').test(richiesta);

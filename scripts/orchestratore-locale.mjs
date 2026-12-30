@@ -3,7 +3,7 @@
 // Uso: npm run orchestra -- aggiungi <N>… | avvia [opzioni] [--dry-run] | stato | riprendi <N> ["risposta"] | togli <N>
 //      | fusioni-server [--dry-run] (i lavori server passati in cloud: fusione e deploy dal PC, #1159; li fa anche avvia)
 
-import { spawn, spawnSync, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from './lib/lanci-nascosti.cjs';
 import {
   existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
@@ -11,12 +11,12 @@ import { cpus, freemem, homedir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  OPZIONI_BASE, apriDerivatiDi, coda, creaMotore, modoDerivati, nuovaPratica, oraLocale, rigaStato, riprendi, slugDi, togliWorktree,
+  OPZIONI_BASE, apriDerivatiDi, apriTuttoDi, coda, creaMotore, modoDerivati, nuovaPratica, oraLocale, rigaStato, riprendi, slugDi, togliWorktree,
 } from './lib/orchestratore.mjs';
+import { daAprire } from './lib/domande-locali.mjs';
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { ENV_FILE as ENV_BIGLIETTO, attesePcConStato, fineAttesa, fondiApp, percorsoDiChiLancia, rigaSporco } from './lib/biglietto-locale.mjs';
 import { fusioniServer } from './lib/fusioni-server.mjs';
-import { REGOLE_DEI_SOTTOAGENTI } from './lib/letture-esterne.mjs';
 import { MODELLI, SFORZI } from './lib/orchestratore-cieco.mjs';
 import { preparaCopia } from './lib/prepara-copia.mjs';
 import { VIETATI_A_CHI_LEGGE } from './lib/sola-lettura.mjs';
@@ -159,7 +159,7 @@ export function percorsi(env = process.env, root = ROOT) {
   const funzioni = cartellaDelServer(radice);
   const serverRadice = funzioni ? dirname(funzioni) : '';
   const note = resolve(env.FILO_ORCH_DIR || join(radice, '..', 'orchestratore-locale'));
-  const fileRegole = join(radice, '..', REGOLE_DEI_SOTTOAGENTI);
+  const fileRegole = join(radice, '..', 'SOTTOAGENTI-LOCALI.md');
   return {
     radice,
     serverRadice,
@@ -411,20 +411,6 @@ async function automazioneSuMain(P, file) {
   return (await esegui('git', ['cat-file', '-e', `refs/remotes/origin/main:.github/workflows/${file}`], { cwd: P.serverRadice })).code === 0;
 }
 
-/**
- * main di Filo appena letto da origin, in una cartella sua fuori dal repo (un worktree staccato): le prove di server:fondi
- * lo leggono con le parti dell'app appena fuse (#1222). → { dir, togli() } | null.
- */
-async function filoDiMain(P) {
-  const f = await esegui('git', ['fetch', '--quiet', 'origin', '+refs/heads/main:refs/remotes/origin/main'], { cwd: P.radice });
-  if (f.code !== 0) return null;
-  const dir = join(P.note, `filo-main-${Date.now()}`);
-  mkdirSync(P.note, { recursive: true });
-  const w = await esegui('git', ['worktree', 'add', '--detach', '--quiet', dir, 'refs/remotes/origin/main'], { cwd: P.radice });
-  if (w.code !== 0) return null;
-  return { dir, togli: () => esegui('git', ['worktree', 'remove', '--force', dir], { cwd: P.radice }) };
-}
-
 function depVere(P, opz, log) {
   const bin = trovaClaude();
   if (!bin) throw new Error('Claude Code non trovato: imposta FILO_CLAUDE_BIN col percorso del binario');
@@ -570,7 +556,8 @@ async function main(argv) {
     if (!(s.coda || []).length) console.log('Coda vuota.');
     // Le domande le scrivono i lavoratori, che leggono testo d'utente: chi le legge si sporca prima (#1148).
     const conDomande = (s.coda || []).filter((n) => s.pratiche[n] && s.pratiche[n].fermo && s.pratiche[n].fermo.domanda);
-    if (conDomande.length) console.log(await rigaSporco(`stato dei lavori locali (${conDomande.map((n) => `#${n}`).join(', ')})`, ['domande scritte dai lavoratori']));
+    if (conDomande.length) console.log(await rigaSporco(`stato dei lavori locali (${conDomande.map((n) => `#${n}`).join(', ')})`, ['domande scritte dai lavoratori'],
+      { letti: conDomande.map((n) => s.pratiche[n].feedbackId).filter(Boolean).map((id) => ({ tipo: 'feedback', id })) }));
     for (const n of s.coda || []) if (s.pratiche[n]) console.log(rigaStato(s.pratiche[n]));
     return 0;
   }
@@ -607,13 +594,17 @@ async function main(argv) {
     if (pid) throw new Error(`#${n} è in ${p.fase} e la sta guidando l’orchestratore in corso (pid ${pid}): si toglie da ferma, in coda o fusa`);
     // Il registro della verifica sta nel worktree e se ne va con lui: esterni e messi da parte diventano feedback prima.
     const giaAperti = (p.derivatiAperti || []).length;
-    if (p.fase !== 'fuso' && existsSync(P.wt(p.slug))) {
+    if (existsSync(P.wt(p.slug))) {
       verifyLocal = await import('./verify-local.mjs');
       const depTogli = { esegui, percorsi: P, verifica: (wt) => (existsSync(wt) ? verifyLocal.verdictForCurrentBranch(wt) : {}) };
-      const falliti = await apriDerivatiDi(depTogli, p, { derivati: modoDerivati(p), salva: (q) => { s.pratiche[n] = q; store.scrivi(s); } });
+      const salva = (q) => { s.pratiche[n] = q; store.scrivi(s); };
+      const come = { derivati: modoDerivati(p), salva };
+      const falliti = p.fase === 'fuso' ? await apriTuttoDi(depTogli, p, come) : await apriDerivatiDi(depTogli, p, come);
       if (falliti) {
-        throw new Error(`#${n} non tolta: ${falliti === 1 ? 'un rilievo non si è aperto' : `${falliti} rilievi non si sono aperti`} come feedback, e col worktree se ne andrebbe:\n${p.avvisi.filter((a) => a.startsWith('feedback non aperto')).join('\n')}\nRiprova togli: quelli già aperti non si riaprono.`);
+        throw new Error(`#${n} non tolta: ${falliti === 1 ? 'un rilievo o una domanda non si è aperta' : `${falliti} fra rilievi e domande non si sono aperti`}, e col worktree se ne andrebbe:\n${p.avvisi.filter((a) => /^(feedback non aperto|domanda per l’owner non aperta)/.test(a)).join('\n')}\nRiprova togli: quelli già aperti non si riaprono.`);
       }
+      const { corretti } = p.fase === 'fuso' ? { corretti: [] } : daAprire(depTogli.verifica(P.wt(p.slug)).entry);
+      if (corretti.length) console.log(`  lavoro non fuso: all’owner non arrivano le domande sui rilievi corretti (${corretti.map((f) => `«${f.domanda.titolo}»`).join(', ')})`);
     }
     delete s.pratiche[n];
     s.coda = (s.coda || []).filter((x) => x !== n);
@@ -629,7 +620,7 @@ async function main(argv) {
   // I lavori server passati in cloud aspettano il PC (#1159): prima la parte dell'app, poi il server, poi il deploy.
   const depFusioni = (log) => ({
     attese: () => attesePcConStato(), fineAttesa: (id, opz) => fineAttesa(id, opz), esegui, pubblica: () => pubblicaDavvero(P),
-    fondiApp: (id) => fondiApp(id), filoDiMain: () => filoDiMain(P), log, radice: P.radice,
+    fondiApp: (id) => fondiApp(id), log, radice: P.radice,
   });
   const righeFerme = (esito) => esito.ferme.map((f) => `#${f.num} fermo: ${f.motivo}`);
 

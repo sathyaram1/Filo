@@ -316,6 +316,7 @@
   // spazi è UNO) e `variabile` segna un'espansione che può portare un segreto:
   // fuori da `echo` finisce comunque stampata nei messaggi d'errore.
   // Su Windows `\` prima di uno spazio è la fine di un percorso (`src\ \\host\x` sono due operandi), non un escape.
+  // `citato`: le virgolette cominciano prima di un `:`, e PowerShell non legge quella parola come un parametro (`testiDi`).
   function argomenti(raw, c) {
     const win = c.win;
     const posix = shellPosix(c);
@@ -327,15 +328,16 @@
     let q = '';
     let aperto = false;
     let ignoto = false;
+    let citato = false;
     const chiudi = () => {
       if (cur || aperto) {
         // `%NOME%` si espande in cmd anche fra virgolette; `+%H:%M` è il formato di `date`.
         const nomi = nomiVariabili(espande, { percento: false })
           .concat(cur.startsWith('+') ? [] : nomiVariabili(cur, { dollaro: false }));
         const variabile = nomi.some((n) => !VAR_INNOCUE.has(n)) || (powershell && variabilePowerShell(espande));
-        out.push({ testo: cur, variabile, ignoto });
+        out.push({ testo: cur, variabile, ignoto, citato });
       }
-      cur = ''; espande = ''; aperto = false; ignoto = false;
+      cur = ''; espande = ''; aperto = false; ignoto = false; citato = false;
     };
     for (let i = 0; i < s.length; i++) {
       const ch = s[i];
@@ -358,7 +360,7 @@
       }
       if (ch === '$' && (s[i + 1] === '\'' || s[i + 1] === '"')) { aperto = true; continue; }
       if (c.vuote && ch === '$' && espansione(s, i + 1)) { i += espansione(s, i + 1); continue; }
-      if (ch === '"' || ch === '\'') { q = ch; aperto = true; espande += ' '; continue; }
+      if (ch === '"' || ch === '\'') { q = ch; aperto = true; citato = citato || !cur.includes(':'); espande += ' '; continue; }
       if (posix && ch === '\\' && i + 1 < s.length) { cur += s[i + 1]; espande += ch + s[i + 1]; i += 1; continue; }
       if (!win && ch === '\\' && /\s/.test(s[i + 1] || '')) { cur += s[i + 1]; i += 1; continue; }
       if (/\s/.test(ch)) { chiudi(); continue; }

@@ -2,7 +2,7 @@
 // (#2113) o dalla fine della sessione (#3108: fra due sessioni viaggia nel piano). Mai committata.
 // Regole: tests/unit/finishRipresaSpec.test.mjs e tests/unit/limiteSessione.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';

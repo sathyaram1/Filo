@@ -27,7 +27,7 @@
   }
 
   // #1097.3 — un 429 o un 5xx è un servizio che risponde: prima del ripiego si riprova una volta lo stesso tentativo,
-  // dopo l'attesa che chiede (Retry-After) o una breve. Mai un 402 (crediti finiti), mai dopo che il testo ha
+  // dopo l'attesa che chiede (Retry-After) o una breve. Mai un 402 (tetto della chiave raggiunto), mai dopo che il testo ha
   // cominciato ad arrivare; un'attesa più lunga del tetto non si fa: c'è il ripiego apposta.
   const RETRY_SERVIZIO_MAX = 1;
   const ATTESA_SERVIZIO_MS = 1000;
@@ -71,12 +71,12 @@
     }
   }
 
-  // Crediti finiti: il router risponde 402 finché il tetto non sale. Non si ritenta e non si
+  // Tetto della chiave raggiunto: il router risponde 402 finché non si azzera o non sale. Non si ritenta e non si
   // passa al tentativo dopo, che userebbe la stessa chiave: si avvisa una volta e si esce.
-  function stopOnOutOfCredits(err) {
+  function fermaAlTetto(err) {
     const W = global.SN_WALLET;
-    if (!W || !W.isOutOfCredits(err)) return false;
-    try { global.SN_WALLET_MAIN?.outOfCreditsNotice(err); } catch (_) {}
+    if (!W || !W.isTettoRaggiunto(err)) return false;
+    try { global.SN_WALLET_MAIN?.tettoRaggiunto(err); } catch (_) {}
     return true;
   }
 
@@ -84,8 +84,9 @@
   // e `onToolCall` (una chiamata appena il modello ne pronuncia il nome, in
   // streaming) passano tali e quali al provider.
   // `cache`: il piano dei punti di cache (SN_FILO_CONTESTO.pianoDellaCache); ogni fornitore lo scrive nel suo formato.
-  async function complete({ provider, apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities }) {
-    return getProvider(provider).complete({ apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities });
+  // `quality` (del modello), `proporzioni` e `risoluzione` (della richiesta) servono solo a chi disegna (#3497).
+  async function complete({ provider, apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities, quality, proporzioni, risoluzione }) {
+    return getProvider(provider).complete({ apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities, quality, proporzioni, risoluzione });
   }
 
   async function streamComplete({ provider, apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, onDelta, onReasoning, onToolCall, signal }) {
@@ -107,7 +108,7 @@
     try { fn(err, { modello: aModel, host: (err && err.hostFallito) || '', provider }); } catch (_) {}
   }
 
-  async function completeWithFallback({ attempts, model, messages, cache, tools, toolChoice, signal, onFallback, onTentativoFallito, modalities }) {
+  async function completeWithFallback({ attempts, model, messages, cache, tools, toolChoice, signal, onFallback, onTentativoFallito, modalities, proporzioni, risoluzione }) {
     let lastErr = null;
     for (let i = 0; i < attempts.length; i++) {
       const a = attempts[i];
@@ -116,6 +117,7 @@
         const r = await withNetworkRetry(() => getProvider(a.provider).complete({
           apiKey: a.apiKey, model: aModel, reasoning: a.reasoning, maxTokens: a.maxTokens,
           providerRouting: a.providerRouting, messages, cache, tools, toolChoice, signal, modalities,
+          ...(a.quality ? { quality: a.quality } : {}), ...(proporzioni ? { proporzioni } : {}), ...(risoluzione ? { risoluzione } : {}),
         }), null, signal);
         // `...r` porta con sé `servedBy` (chi ha davvero servito, se il provider
         // lo riporta): il chiamante lo usa per registrare e verificare la politica.
@@ -124,7 +126,7 @@
       } catch (err) {
         lastErr = err;
         tentativoFallito(onTentativoFallito, err, aModel, a.provider);
-        if (stopOnOutOfCredits(err)) throw err;
+        if (fermaAlTetto(err)) throw err;
         console.warn(`[SN] provider ${a.provider} fallito (${i + 1}/${attempts.length}):`, err.message || err);
         if (onFallback && i + 1 < attempts.length) {
           try { onFallback({ failed: a.provider, next: attempts[i + 1].provider, error: err }); } catch (_) {}
@@ -142,6 +144,10 @@
   // fallito aveva già emesso qualcosa (delta o reasoning) e c'è un attempt dopo.
   async function streamCompleteWithFallback({ attempts, model, messages, cache, tools, toolChoice, signal, onDelta, onReasoning, onToolCall, onFallback, onReset, onTentativoFallito }) {
     let lastErr = null;
+    // Il tempo speso prima della partenza che ha risposto: non è dell'host che poi serve (#1371).
+    const inizio = Date.now();
+    let partenze = 0;
+    let ritentativiMs = 0;
     // I tentativi rotti dopo che il modello aveva già scritto: il fornitore li fa pagare, chi tiene il conto li deve vedere.
     const broken = [];
     // La risposta ricominciata a metà: un tentativo aveva già scritto, o si è rotto dopo essere partito (#1464).
@@ -159,13 +165,16 @@
         // Ritentativo sui guasti di rete passeggeri: se lo stream era partito il buffer va azzerato
         // prima di ricominciare. Se il chiamante non sa farlo, non si ritenta.
         const r = await withNetworkRetry(
-          () => Promise.resolve(getProvider(a.provider).streamComplete({
-            apiKey: a.apiKey, model: aModel, reasoning: a.reasoning, maxTokens: a.maxTokens,
-            providerRouting: a.providerRouting, messages, cache, tools, toolChoice, signal,
-            onDelta: onDelta ? (d) => { emitted = true; onDelta(d); } : onDelta,
-            onReasoning: onReasoning ? (t) => { emitted = true; onReasoning(t); } : onReasoning,
-            onToolCall: onToolCall ? (c) => { emitted = true; onToolCall(c); } : onToolCall,
-          })).catch((err) => { noteBroken(err, a, aModel); throw err; }),
+          () => {
+            ritentativiMs = partenze++ ? Date.now() - inizio : 0;
+            return Promise.resolve(getProvider(a.provider).streamComplete({
+              apiKey: a.apiKey, model: aModel, reasoning: a.reasoning, maxTokens: a.maxTokens,
+              providerRouting: a.providerRouting, messages, cache, tools, toolChoice, signal,
+              onDelta: onDelta ? (d) => { emitted = true; onDelta(d); } : onDelta,
+              onReasoning: onReasoning ? (t) => { emitted = true; onReasoning(t); } : onReasoning,
+              onToolCall: onToolCall ? (c) => { emitted = true; onToolCall(c); } : onToolCall,
+            })).catch((err) => { noteBroken(err, a, aModel); throw err; });
+          },
           (tipo) => {
             if (!emitted) return true;
             if (tipo !== 'rete' || !onReset) return false;
@@ -179,6 +188,7 @@
         return {
           ...r, provider: a.provider, model: aModel, tentativo: i + 1, ricominciata: ricominciata || broken.length > 0,
           ...(broken.length ? { brokenAttempts: broken } : {}),
+          ...(ritentativiMs ? { ritentativiMs } : {}),
         };
       } catch (err) {
         lastErr = err;
@@ -186,7 +196,7 @@
         // Porta le chiavi usate: non enumerabile, un errore si stampa e si serializza.
         if (broken.length && err && typeof err === 'object') Object.defineProperty(err, 'brokenAttempts', { value: broken, enumerable: false, configurable: true });
         tentativoFallito(onTentativoFallito, err, aModel, a.provider);
-        if (stopOnOutOfCredits(err)) throw err;
+        if (fermaAlTetto(err)) throw err;
         console.warn(`[SN] provider ${a.provider} streaming fallito (${i + 1}/${attempts.length}):`, err.message || err);
         const hasNext = i + 1 < attempts.length;
         if (onReset && hasNext && emitted) {

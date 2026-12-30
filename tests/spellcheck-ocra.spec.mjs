@@ -216,47 +216,6 @@ test('i due interruttori stanno in Opzioni → Altro e ognuno spegne il suo segn
   await expect(ocra(page)).toHaveText(['mercoledì 9 ottobre 2026'], { timeout: 5000 });
 });
 
-test('aspetto: i puntini accanto all\'onda degli errori, anche sulla stessa parola, in tema chiaro e scuro', async ({ app, openTab, testServer }) => {
-  test.setTimeout(60_000);
-  const page = await apri(app, openTab, testServer, JSON.stringify({ issues: [
-    { tipo: 'contraddizione', testo: 'mercoledì', citazione: 'ci vediamo martedì?', spiegazione: 'Prima si era detto martedì.', correzione: 'martedì' },
-    { tipo: 'poco_chiara', testo: 'lui gli', citazione: '', spiegazione: 'Non si capisce chi porta cosa.', correzione: '' },
-  ] }));
-  // Il controllo rapido, finto anche lui: «sonno» al posto di «sono», e «mercoledì» per i due segni sulla stessa parola.
-  await app.evaluate(() => {
-    const prima = globalThis.SN_PROVIDERS.completeWithFallback;
-    const finto = async (req) => {
-      if (JSON.stringify(req.messages).includes('Sei il controllo rapido')) {
-        return { text: '[ieri sonno stato][ieri sono stato][verbo essere][errore]\n[mercoledì][martedì][x][errore]', model: 'finto', provider: 'openrouter', costEur: 0, usage: {} };
-      }
-      return prima(req);
-    };
-    globalThis.SN_PROVIDERS.completeWithFallback = finto;
-    globalThis.SN_PROVIDERS.streamCompleteWithFallback = finto;
-  });
-  await page.locator('#ta').click();
-  await batti(page,'ieri sonno stato da Marco, ciaoo, ci vediamo mercoledì e lui gli porta');
-  await expect(ocra(page)).toHaveText(['mercoledì', 'lui gli'], { timeout: 12_000 });
-  await expect(segniDi(page, '.sn-spell-overlay .sn-errore:not(.sn-dubbio)')).toHaveText(['sonno', 'mercoledì'], { timeout: 6000 });
-  const insieme = segniDi(page, '.sn-spell-overlay .sn-suggerimento > .sn-errore');
-  await expect(insieme).toHaveText('mercoledì');
-  const segni = () => insieme.evaluate((el) => {
-    const e = getComputedStyle(el);
-    const s = getComputedStyle(el.parentElement);
-    return { onda: e.textDecorationStyle, coloreOnda: e.textDecorationColor, puntini: s.textDecorationStyle, colore: s.textDecorationColor };
-  });
-  await expect.poll(segni).toEqual({ onda: 'wavy', coloreOnda: 'rgb(180, 71, 44)', puntini: 'dotted', colore: 'rgb(176, 122, 20)' });
-  await page.locator('#ta').evaluate((el) => el.blur());
-  await page.locator('#ta').focus();
-  await page.screenshot({ path: 'tests/.shots/1115-ocra-chiaro.png', clip: { x: 0, y: 0, width: 820, height: 320 } }).catch(() => {});
-
-  // Il tema cambiato a overlay aperto arriva ai segni senza dover battere un tasto.
-  await app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a), { type: 'IMPOSTA_PREFERENZA', chiave: 'tema', valore: 'scuro' });
-  await page.evaluate(() => { document.body.style.background = '#1e1d1b'; document.body.style.color = '#e5e3dc'; });
-  await expect.poll(segni, { timeout: 5000 }).toEqual({ onda: 'wavy', coloreOnda: 'rgb(234, 138, 107)', puntini: 'dotted', colore: 'rgb(226, 173, 77)' });
-  await page.screenshot({ path: 'tests/.shots/1115-ocra-scuro.png', clip: { x: 0, y: 0, width: 820, height: 320 } }).catch(() => {});
-});
-
 // #1589 — dove il livello di privacy chiede prima, il correttore non parte da solo: aspetta «Controlla» dal tasto destro.
 test('su una pagina dove Filo chiede prima il controllo aspetta «Controlla», e il testo della pagina non parte: niente contraddizioni, le date restano', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);

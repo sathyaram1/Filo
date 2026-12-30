@@ -105,14 +105,14 @@ async function testoDocumento(percorso) {
     const m = /<dc:title>([^<]*)<\/dc:title>/.exec(core || '');
     return m ? testoDaXml(m[1], /$^/) : '';
   };
-  if (ext === '.odt' || ext === '.ods' || ext === '.odp') {
+  const scritto = N().estensioneScritto(percorso);
+  if (/^\.o/.test(scritto || ext)) {
     const v = vociZip(buf, (n) => n === 'content.xml' || n === 'meta.xml');
     const corpo = testoDaXml(v['content.xml'] || '', /<\/text:(p|h)>|<\/table:table-row>/g);
     const titolo = titoloDi(v['meta.xml']);
     return [titolo, corpo].filter(Boolean).join('\n');
   }
-  const cerca = {
-    '.docx': (n) => n === 'word/document.xml',
+  const cerca = scritto ? (n) => n === 'word/document.xml' : {
     '.pptx': (n) => /^ppt\/slides\/slide[1-3]\.xml$/.test(n),
     '.xlsx': (n) => n === 'xl/sharedStrings.xml' || n === 'xl/workbook.xml',
   }[ext];
@@ -120,7 +120,7 @@ async function testoDocumento(percorso) {
   const v = vociZip(buf, (n) => cerca(n) || n === 'docProps/core.xml');
   const titolo = titoloDi(v['docProps/core.xml']);
   let corpo = '';
-  if (ext === '.docx') corpo = testoDaXml(v['word/document.xml'] || '', /<\/w:p>/g);
+  if (scritto) corpo = testoDaXml(v['word/document.xml'] || '', /<\/w:p>/g);
   if (ext === '.pptx') {
     corpo = Object.keys(v).filter((n) => n.startsWith('ppt/slides/')).sort()
       .map((n) => testoDaXml(v[n], /<\/a:p>/g)).join('\n');
@@ -414,13 +414,13 @@ async function sposta(da, a) {
 // «Annulla», Filo da sé (`daSola`). Dalla chat lo scrive la sua azione, coi file tutti insieme. `chat` e
 // `conversazione`: «Rimetti i nomi» dentro una risposta, che se ne va con la sua chat (#1561.7).
 async function rinomina(percorso, nome, { esatto = false, daSola, chat, conversazione = false } = {}) {
-  let url = '';
-  try { url = require('./accaduti').indirizzoDelFile({ percorso: String(percorso || '') }); } catch (_) {}
+  let delFile;
+  try { delFile = require('./accaduti').provenienzaDelFile({ percorso: String(percorso || '') }); } catch (_) {}
   const r = await rinominaFile(percorso, nome, { esatto });
   if (!r.invariato) {
     const parametri = { file: path.basename(String(r.da || percorso || '')), nome: String(r.ok ? r.nome : (nome || '')) };
     const esito = r.ok ? { eseguita: true, fatto: `«${parametri.file}» ora si chiama «${r.nome}»` } : { eseguita: false, errore: r.frase || r.errore || 'non riuscito' };
-    try { require('./accaduti').azioneDalPunto('RINOMINA_FILE', parametri, esito, { daSola, url, chat, conversazione }); } catch (_) {}
+    try { require('./accaduti').azioneDalPunto('RINOMINA_FILE', parametri, esito, { daSola, delFile, chat, conversazione }); } catch (_) {}
   }
   return r;
 }
@@ -442,13 +442,22 @@ async function rinominaFile(percorso, nome, { esatto = false } = {}) {
     voluto = base + ext;
   }
   if (voluto === vecchio) return { ok: true, invariato: true, da, a: da, nome: vecchio, prima: vecchio };
-  const dir = path.dirname(da);
-  const { base: radice, ext: coda } = N().scomponi(voluto);
+  const r = await spostaLibero(da, path.dirname(da), voluto);
+  if (!r.ok) return { ok: false, errore: codiceDi(r.causa), frase: frase(codiceDi(r.causa)) };
+  try { deps.dopoRinomina(da, r.a); } catch (_) {}
+  // Una cattura aperta mentre il modello le dà il nome tiene passi e copia.
+  try { require('./fotoFile').rinominata(da, r.a); } catch (_) {}
+  return { ok: true, da, a: r.a, nome: r.nome, prima: vecchio, cambiato: r.nome !== voluto };
+}
+
+// Sposta `da` in `dir` col nome voluto, o col primo numero libero: mai sopra un altro file. Lo usa anche il cestino.
+async function spostaLibero(da, dir, voluto, { cartella = false } = {}) {
+  const { base: radice, ext: coda } = cartella ? { base: voluto, ext: '' } : N().scomponi(voluto);
   // Un altro file che prende il nome nell'istante in mezzo fa ripartire dal primo numero libero, poche volte.
   for (let giro = 0; giro < 4; giro++) {
     let finale = voluto;
     for (let n = 2; await occupato(dir, finale, da); n++) {
-      if (n > 9999) return { ok: false, errore: 'non_riuscito', frase: frase('non_riuscito') };
+      if (n > 9999) return { ok: false, causa: null };
       finale = `${radice} (${n})${coda}`;
     }
     const a = path.join(dir, finale);
@@ -456,12 +465,11 @@ async function rinominaFile(percorso, nome, { esatto = false } = {}) {
       await sposta(da, a);
     } catch (e) {
       if (e && e.code === 'EEXIST') continue;
-      return { ok: false, errore: codiceDi(e), frase: frase(codiceDi(e)) };
+      return { ok: false, causa: e };
     }
-    try { deps.dopoRinomina(da, a); } catch (_) {}
-    return { ok: true, da, a, nome: finale, prima: vecchio, cambiato: finale !== voluto };
+    return { ok: true, a, nome: finale };
   }
-  return { ok: false, errore: 'non_riuscito', frase: frase('non_riuscito') };
+  return { ok: false, causa: null };
 }
 
 // Rimette com'erano più file: `coppie` = [{ attuale, prima }] dove `prima` è il nome (non il percorso) di allora.
@@ -475,7 +483,7 @@ async function rimetti(coppie, { chat, conversazione = false } = {}) {
 }
 
 module.exports = {
-  collega, proponi, rinomina, rimetti, contenuto, messaggi,
+  collega, proponi, rinomina, rimetti, spostaLibero, contenuto, messaggi,
   // il testo dei documenti di Office e LibreOffice lo legge anche l'indice dei documenti
   testoDocumento,
   // per gli unit test

@@ -82,3 +82,13 @@ test('il main numera ogni cambio visto dalle superfici e lo mette nelle risposte
   const html = fs.readFileSync(join(ROOT, 'src', 'renderer', 'shell.html'), 'utf8');
   assert.ok(html.indexOf('elencoScaricamenti.js') > 0 && html.indexOf('elencoScaricamenti.js') < html.indexOf('shell/shell.js'));
 });
+
+test('la pagina Download prende ogni elenco dalla stessa regola, «Svuota» compreso (#2307.1)', () => {
+  const fs = require('node:fs');
+  const cartella = join(ROOT, 'src', 'pages', 'downloads');
+  const pagina = fs.readFileSync(join(cartella, 'downloads.js'), 'utf8');
+  assert.deepEqual(pagina.match(/(?<![\w.])items = [^;]*/g), ['items = []', 'items = Array.from(statoElenco.voci.values())'],
+    'un elenco arrivato va passato ad applica(), non messo al posto di quello in mano');
+  const html = fs.readFileSync(join(cartella, 'downloads.html'), 'utf8');
+  assert.ok(html.indexOf('elencoScaricamenti.js') > 0 && html.indexOf('elencoScaricamenti.js') < html.indexOf('src="downloads.js"'));
+});

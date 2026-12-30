@@ -1,5 +1,5 @@
-// Menu tasto destro su tab — voce "Apri da un altro paese" + indicatore (#148,
-// spec in docs/proxy-per-tab-spec.md §3). I test esercitano il flusso UI reale:
+// Menu tasto destro su tab — voce "Apri da un altro paese" + indicatore (#148).
+// I test esercitano il flusso UI reale:
 //
 //   - con un endpoint configurato, il right-click sulla tab mostra la voce
 //     "Apri da un altro paese" (mai le parole VPN/proxy); il click diretto
@@ -86,13 +86,13 @@ async function rightClickTab(shell) {
 // ripete (ri)aprendo il menu finché l'esito non si verifica.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Lettura non bloccante: testo del popup che contiene `needle`, o null se assente.
+// Lettura non bloccante: le voci del popup che ha `needle` fra le sue, o null se assente. Solo le voci: nel documento
+// del menu c'è anche il sorgente del suo script.
 async function readMenuOnce(app, needle) {
   for (const w of app.windows()) {
     try {
-      const t = await w.evaluate((n) =>
-        (document.body && document.body.textContent.includes(n)) ? document.body.textContent : null, needle);
-      if (t != null) return t;
+      const t = await w.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.textContent).join('\n'));
+      if (t.includes(needle)) return t;
     } catch (_) {}
   }
   return null;
@@ -162,7 +162,7 @@ test('dal menu si proxa col default, l\'indicatore appare, "Torna in Italia" lo 
   test.setTimeout(120_000);
   const socks = await startSocks5();
   try {
-    const url = testServer.html('<title>MENU_PROXY</title><h1 id="ok">pagina</h1>');
+    const url = testServer.html('<title>MENU_PAESE</title><h1 id="ok">pagina</h1>');
     const page = await openTab(url);
     await page.waitForSelector('#ok');
     await configureProvider(app, socks.port);

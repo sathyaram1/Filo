@@ -10,7 +10,6 @@ import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { cartellaTemporanea, togliCartella, collegaCartella } from '../helpers/percorsi.mjs';
-import { leggiWorkflow } from '../helpers/workflowInVigore.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PKG = createRequire(resolve(ROOT, 'package.json'))('./package.json');
@@ -298,7 +297,7 @@ describe('Mac e Linux scrivono la stessa pagina nello stesso momento', () => {
 
   test('l\'attesa prima di rileggere supera la finestra in cui l\'altro lavoro può ancora scrivere', () => {
     // Lettura e scrittura altrui stanno ognuna sotto il tetto di gh: oltre, gh viene fermato e si rilegge da capo.
-    const yml = leggiWorkflow('release.yml');
+    const yml = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
     const valori = [...yml.matchAll(/--verifica-dopo (\d+)/g)].map((m) => Number(m[1]));
     assert.equal(valori.length, 2, 'Mac e Linux rileggono entrambi');
     for (const s of valori) assert.ok(s * 1000 > 2 * M.GH_TETTO_MS, `${s} s non bastano: l'altro può scrivere dopo la rilettura`);
@@ -332,13 +331,13 @@ describe('i file scaricabili', () => {
   });
 });
 
-// Il workflow lancia una COPIA, da sola, fuori dalla copia di lavoro e dietro un collegamento: deve lavorare lo stesso.
-test('la copia dello script, da sola e dietro un collegamento, scrive pagina e riassunto', { skip: process.platform === 'win32' && 'il gh finto è uno script POSIX' }, () => {
+// Il workflow lancia una COPIA, fuori dalla copia di lavoro e dietro un collegamento: deve lavorare lo stesso.
+test('la copia dello script, dietro un collegamento, scrive pagina e riassunto', { skip: process.platform === 'win32' && 'il gh finto è uno script POSIX' }, () => {
   const base = cartellaTemporanea('filo-impronte-cli-');
   try {
     const vero = join(base, 'vero');
     mkdirSync(vero, { recursive: true });
-    copyFileSync(join(ROOT, 'scripts', 'release-impronte.mjs'), join(vero, 'release-impronte.mjs'));
+    for (const f of ['release-impronte.mjs', 'release-pagina.mjs']) copyFileSync(join(ROOT, 'scripts', f), join(vero, f));
     collegaCartella(vero, join(base, 'link'));
     const bin = join(base, 'bin');
     mkdirSync(bin);

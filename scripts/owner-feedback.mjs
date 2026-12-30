@@ -99,11 +99,11 @@ import '../src/shared/feedbackStatus.js';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/manageReview.js';
 import { getDoc, statoAttuale, toFsValue } from './lib/feedback-doc.mjs';
-import { chiLoAspetta, segnaAttese, spostaAttese } from './lib/attese-feedback.mjs';
+import { chiLoAspetta, rifiutoSostituzione, rispostaAttese, segnaAttese, spostaAttese } from './lib/attese-feedback.mjs';
 import { MOTIVO_RITIRO, notaRitiro, ritiroVietato, sostitutoVietato, statoDopoFiduciaTolta } from './lib/ritiro.mjs';
 
-export { statoAttuale };
-export { segnaAttese, rifiutoSostituzione, rispostaAttese } from './lib/attese-feedback.mjs';
+// Mai `export { … } from`: non crea il nome in questo file, e i comandi in fondo lo usano (#3410).
+export { statoAttuale, segnaAttese, rifiutoSostituzione, rispostaAttese };
 
 const THREAD = globalThis.SN_FEEDBACK_THREAD;
 const FS = globalThis.SN_FB_STATUS;
@@ -662,7 +662,7 @@ export const sessione = {
 
 /** Perché il biglietto di chi scrive non è pulito; '' se lo è. Assente, sporco, in attesa o illeggibile non lo sono. PURA. */
 export function bigliettoNonPulito(b) {
-  if (b && b.inAttesa) return 'il biglietto ha una lettura esterna che il server non ha ancora ricevuto';
+  if (b && b.inAttesa) return 'la sessione ha letto un testo forse non fidato, e il server non ha ancora ricevuto l’avviso';
   if (b && b.errore) return `il biglietto non si legge (${b.errore})`;
   if (!b || !b.fp) return 'questa sessione non ha un biglietto';
   if (b.fiducia !== 'fidato') return 'il biglietto della sessione è sporco';
@@ -977,17 +977,17 @@ export function righeRitiro(rif, r) {
   if (dip.length && r.sostituto) {
     righe.push(`${r.dryRun ? 'Passerebbero' : 'Passate'} a #${r.sostituto.num} le attese di ${ATT.testoAttese(dip)}: ${r.dryRun ? 'aspetterebbero' : 'aspettano'} il sostituto invece di ${n}.`);
   } else if (dip.length) {
-    righe.push(`ATTENZIONE: lo ${r.dryRun ? 'aspettano' : 'aspettavano'} ${ATT.testoAttese(dip)}. Un archiviato non si fonde: il server li porta nei Ricevuti («un feedback che aspettava si è chiuso senza fusione»). Se c’è un sostituto, ritiralo con --sostituito-da <numero>.`);
+    righe.push(`ATTENZIONE: lo ${r.dryRun ? 'aspettano' : 'aspettavano'} ${ATT.testoAttese(dip)}. Un archiviato non si fonde: il server toglie l’attesa e partono senza aspettarlo. Se c’è un sostituto, ritiralo con --sostituito-da <numero>.`);
   }
   if (r.senzaBiglietto) righe.push('Il feedback non registra la sessione che l’ha aperto: lo poteva ritirare qualunque sessione locale.');
   return righe;
 }
 
-/** Chi aspetta un feedback appena archiviato a mano, detto (#3137): da solo resterebbe fermo su un archiviato. PURA. */
+/** Chi aspetta un feedback appena archiviato a mano, detto (#3137): parte senza aspettarlo. PURA. */
 export function rigaAttesiArchiviato(rif, dipendenti) {
   if (!dipendenti || !dipendenti.length) return '';
   const n = String(rif).replace(/^#+/, '');
-  return `ATTENZIONE: #${n} lo aspettano ${globalThis.SN_FB_ATTESE.testoAttese(dipendenti)}. Un archiviato non si fonde: il server li porta nei Ricevuti («un feedback che aspettava si è chiuso senza fusione»). Per farli aspettare un altro: npm run feedback -- <numero> --aspetta-anche <altro>.`;
+  return `ATTENZIONE: #${n} lo aspettano ${globalThis.SN_FB_ATTESE.testoAttese(dipendenti)}. Un archiviato non si fonde: il server toglie l’attesa e partono senza aspettarlo. Per farli aspettare un altro: npm run feedback -- <numero> --aspetta-anche <altro>.`;
 }
 
 // ─── CLI ─────────────────────────────────────────────────────────────────────

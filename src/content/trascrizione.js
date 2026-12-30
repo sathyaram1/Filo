@@ -108,6 +108,7 @@
     const barra = el('div', 'sn-tr-barra');
     const stato = el('span', 'sn-tr-stato');
     stato.append(el('span', 'sn-rinomina-rotella'), el('span', '', t('trascrivi_leggo')));
+    global.SN_MOTO.alPosto(stato.firstChild, 'transcribe', 16);
     barra.append(stato);
     radice.append(scena, barra);
 
@@ -161,6 +162,7 @@
   // del doppio. La barra va sotto, sopra se sotto non c'è posto, o dentro l'immagine in fondo.
   function posa(a) {
     if (!a.nat) return;
+    global.SN_PUNTI_FINESTRA.annulla(a.radice);
     const vw = innerWidth;
     const vh = innerHeight;
     const r = a.rect;

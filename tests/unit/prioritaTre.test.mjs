@@ -4,9 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { sorgenteManutentore } from '../helpers/sorgenteManutentore.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -60,9 +60,25 @@ test('archiviare una 3 dentro un lavoro che continua a 3 la sposta, non la togli
   assert.equal(P.archiviazione(null, { continuaA: null }).errore, 'ignota');
 });
 
+// #3405: senza il campo non c'è niente, quindi nemmeno una 3; un valore presente ma storto resta ignoto.
+test('una priorità mai scritta si assegna e si archivia; una presente ma storta resta ignota', () => {
+  const mai = { maiScritta: true };
+  for (const assente of [null, undefined, '']) {
+    for (const nuova of [0, 1, 2]) assert.deepEqual(P.scrittura(assente, nuova, mai), { ok: true, valore: nuova });
+    assert.deepEqual(P.archiviazione(assente, mai), { ok: true });
+  }
+  for (const storta of ['FENC1:abc', 7, 2.5, 'alta']) {
+    assert.equal(P.scrittura(storta, 1, mai).errore, 'ignota', `attuale ${String(storta)}`);
+    assert.equal(P.archiviazione(storta, mai).errore, 'ignota', `attuale ${String(storta)}`);
+  }
+  assert.equal(P.scrittura(3, 1, mai).errore, 'tre', 'una 3 letta vince sul segno');
+  assert.equal(P.scrittura(null, 1, { maiScritta: 'true' }).errore, 'ignota', 'solo il vero');
+  assert.equal(P.scrittura(null, 4, mai).errore, 'valore');
+});
+
 test('il manutentore non tiene una copia sua della regola', () => {
-  const src = readFileSync(join(ROOT, 'scripts', 'manutentore.mjs'), 'utf8');
-  assert.match(src, /import '\.\.\/src\/shared\/prioritaTre\.js'/);
+  const src = sorgenteManutentore(ROOT);
+  assert.match(src, /import '(?:\.\.\/)+src\/shared\/prioritaTre\.js'/);
   assert.match(src, /PRIORITA_TRE\.scrittura\(/);
   assert.match(src, /PRIORITA_TRE\.archiviazione\(/);
   assert.doesNotMatch(src, /Number\(attuale\) === 3/);

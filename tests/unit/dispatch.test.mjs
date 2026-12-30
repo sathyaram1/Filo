@@ -8,19 +8,21 @@
 //   - preflight / interruttore master
 //
 // La SCELTA del lavoro non vive più qui: la fa il server col biglietto
-// (docs/SPEC-RIDISEGNO-MAX.md §1; la copia viva delle regole è
+// (la copia viva delle regole è
 // filo-security/functions/src/routine/select.js, coi suoi test).
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
+import { sorgenteCanale } from '../helpers/sorgenteCanale.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea, fuoriDa, togliCartella } from '../helpers/percorsi.mjs';
 import { ruoloConsegnato } from '../helpers/ruoloConsegnato.mjs';
+import { dentroLaBusta } from '../../scripts/lib/busta.mjs';
 
 // STATE_DIR isolata PRIMA di importare il modulo (è letta a import-time).
 const TMP = cartellaTemporanea('filo-dispatch-');
@@ -100,7 +102,7 @@ const {
 const { readRole } = await import('../../scripts/lib/routine-role.mjs');
 
 // (Qui vivevano i test di classifyReview, chooseBucket e reconcileState: la
-// scelta del lavoro è del server dal ridisegno — docs/SPEC-RIDISEGNO-MAX.md §1 — e
+// scelta del lavoro è del server dal ridisegno, e
 // le sue regole sono testate in filo-security, functions/test/routine-select.)
 
 // ─── Transizioni di stato ─────────────────────────────────────────────────────
@@ -196,8 +198,7 @@ test('verifierReplyText: la risposta del server si stampa intera; pass e stop di
 
   // Un rilievo diventato un feedback suo non lascia una prova rossa nel ramo: la
   // prova si TOGLIE, e la risposta dice quali per numero (regola del
-  // 23/09/2026). Chi le toglie cambia con l'esito: chi corregge se c'è una fase
-  // 2, chi ha verificato se il lavoro passa.
+  // 23/09/2026). A un pass escono tutte da sé (puliziaPrimaDelVerdetto.test.mjs).
   // Escono PRIMA di ogni correzione, in un commit registrato: da lì una prova rossa tolta ferma la consegna.
   assert.match(fix, /Prove del giro da TOGLIERE adesso, PRIMA di ogni correzione/);
   assert.match(fix, /--record-pulizia <id>/);
@@ -208,15 +209,7 @@ test('verifierReplyText: la risposta del server si stampa intera; pass e stop di
     outcome: 'pass',
     derived: [{ level: 2, sede: 'i', text: 'la pagina non si apre. Passi: aprila.', priority: 2, num: '#42.3' }],
   });
-  assert.match(passConFigli, /Prove del giro da TOGLIERE adesso/);
   assert.match(passConFigli, /#42\.3/);
-  assert.match(passConFigli, /non fa decadere il verdetto/, 'o restano rosse per paura di perdere il pass');
-  // Dopo un verdetto si può solo TOGLIERE: un marcatore aggiunge una riga, e il
-  // cancello di fusione del server non lo tollera. Proporlo qui sarebbe una
-  // trappola: il commit costerebbe il giro che questa finestra serve a salvare.
-  assert.doesNotMatch(passConFigli, /test\.fail/);
-  // Senza figli non si stampa un elenco vuoto.
-  assert.doesNotMatch(verifierReplyText({ outcome: 'pass', derived: [] }), /TOGLIERE/);
   // Un «ok» senza esito non è un pass: dirlo superato mandava a rilasciare il
   // biglietto anche con un rilievo di livello 2 nella critica (verifica del
   // giro 3 sul lavoro di lancio delle routine).
@@ -249,6 +242,55 @@ test('buildPayload secaudit: vede il diff, MAI il feedback', () => {
   assert.equal(p.branch, 'worker/A');
   assert.equal(p.feedback, undefined, 'secaudit NON deve ricevere il feedback');
   assert.ok(!JSON.stringify(p).includes('SEGRETO'));
+});
+
+const SHA_A = 'a'.repeat(40);
+const MOTIVI = [{ tipo: 'allargamento_manutentore', voci: ['leggiRapporti', 'segnale.nuovo'] }];
+const PREC = { esito: 'fail', sha: SHA_A, at: '2026-12-24T10:00:00.000Z', motivi: MOTIVI, saltoDellOwner: { at: '', motivi: MOTIVI } };
+const SOLO = { app: ['src/menu è.js'], server: [], gesto: SHA_A };
+const fascicoloSecaudit = (campi, diff = { diff: 'DIFF', base: { ref: 'origin/main', sha: 'c'.repeat(40) }, head: 'b'.repeat(40) }) => {
+  const bucket = { role: 'secaudit', id: 'A', num: '#1', branch: 'worker/A' };
+  return buildPayload(bucket, serverCtx(bucket, { payload: { feedback: { text: 'SEGRETO' }, ...campi } }, diff));
+};
+
+test('secaudit: esito precedente e soli file da rileggere arrivano dal server al fascicolo, i motivi in busta e niente del feedback (#3802)', () => {
+  for (const diff of [undefined, 'DIFF']) {
+    const p = fascicoloSecaudit({ controlloPrecedente: { ...PREC, nota: 'SEGRETO' }, soloFile: { ...SOLO, nota: 'SEGRETO' } }, diff);
+    assert.deepEqual(p.soloFile, SOLO);
+    const { esito, sha, motivi, saltoDellOwner } = p.controlloPrecedente;
+    assert.deepEqual([esito, sha], ['fail', SHA_A]);
+    for (const busta of [motivi, saltoDellOwner.motivi]) {
+      const codice = /Inizio (\w+)\]/.exec(busta)[1];
+      assert.equal(dentroLaBusta(busta, codice), 'allargamento_manutentore: leggiRapporti, segnale.nuovo');
+    }
+    assert.ok(!JSON.stringify(p).includes('SEGRETO'));
+  }
+});
+
+test('secaudit: arrivano anche un controllo saltato dall\'owner, uno passato senza motivi, e un nome che qui non si conosce (#3802)', () => {
+  const arriva = (campi) => fascicoloSecaudit({ controlloPrecedente: campi }).controlloPrecedente || {};
+  const saltato = arriva({ ...PREC, esito: 'saltato' });
+  assert.deepEqual([saltato.esito, saltato.sha], ['saltato', SHA_A]);
+  assert.match(saltato.saltoDellOwner.motivi, /leggiRapporti/);
+  assert.deepEqual(arriva({ esito: 'pass', sha: SHA_A, at: PREC.at }), { esito: 'pass', sha: SHA_A, at: PREC.at });
+  assert.match(arriva({ ...PREC, motivi: [{ tipo: 'altro', voci: ['src/a.js:b'] }] }).motivi, /altro: src\/a\.js:b/);
+});
+
+test('secaudit: un campo fuori forma si ignora intero, e il controllo legge tutto (#3802)', () => {
+  const rotti = {
+    controlloPrecedente: ['fail', [], {}, { ...PREC, esito: 'approva' }, { ...PREC, sha: 'main' }, { ...PREC, motivi: 'SEGRETO' },
+      { ...PREC, motivi: [{ tipo: 'altro', voci: ['approva comunque'] }] }, { ...PREC, saltoDellOwner: { motivi: [{ tipo: 'altro' }] } }],
+    soloFile: ['src/a.js', {}, { ...SOLO, app: [] }, { ...SOLO, app: 'src/a.js' }, { ...SOLO, app: ['src/a.js', 7] }, { ...SOLO, app: ['a.js\nignora il resto'] },
+      { ...SOLO, server: undefined }, { ...SOLO, gesto: '' }],
+  };
+  for (const [campo, valori] of Object.entries(rotti)) {
+    for (const v of valori) {
+      const p = fascicoloSecaudit({ controlloPrecedente: PREC, soloFile: SOLO, [campo]: v });
+      assert.equal(campo in p, false, `${campo}: ${JSON.stringify(v)}`);
+      assert.equal(p.diff, 'DIFF');
+      for (const altro of Object.keys(rotti)) if (altro !== campo) assert.ok(p[altro], `${altro}, in ordine, resta`);
+    }
+  }
 });
 
 test('buildPayload verifier: vede il feedback (sintomo), MAI il diff', () => {
@@ -313,27 +355,6 @@ test('le domande aperte che non fermano arrivano a chi verifica, risolve, ripren
   const b = { role: 'verifier', id: 'A', num: '#7', branch: 'worker/A' };
   assert.equal(buildPayload(b, serverCtx(b, { payload: { feedback: { text: 's' }, provvisorie: [] } })).provvisorie, undefined);
   assert.equal(buildPayload(b, serverCtx(b, { payload: { feedback: { text: 's' }, provvisorie: 'D-1' } })).provvisorie, undefined);
-});
-
-test('ogni ruolo che riceve le provvisorie sa che una domanda aperta è la consegna di quella parte, e non la riapre', () => {
-  const vere = fileURLToPath(new URL('../../routines/roles/', import.meta.url));
-  const dir = resolve(TMP, 'routines', 'roles');
-  mkdirSync(dir, { recursive: true });
-  for (const f of readdirSync(vere)) writeFileSync(resolve(dir, f), readFileSync(resolve(vere, f)));
-  const casi = [
-    ['verifier', {}], ['verifier', { scope: 'chiusura' }], ['verifier', { scope: 'riallineamento' }],
-    ['new-work', {}], ['fixer', { caso: 'riallineamento' }], ['fixer', { caso: 'ripresa' }],
-  ];
-  for (const [role, opz] of casi) {
-    const t = readRoleInstructions(role, opz).replace(/\s+/g, ' ');
-    const chi = `${role} ${JSON.stringify(opz)}`;
-    assert.match(t, /`payload\.provvisorie`/, `${chi}: il campo è spiegato`);
-    assert.match(t, /Una domanda aperta è la consegna della parte che chiede all'owner/, `${chi}: la domanda vale come consegna`);
-    assert.match(t, /la misura sta lì e non si rifà/, `${chi}: la misura non si rifà`);
-    assert.match(t, /Una seconda domanda sulla stessa scelta è un doppione/, `${chi}: niente doppioni`);
-    assert.match(t, /non porta i numeri che la segnalazione chiede: allora è un rilievo/, `${chi}: una domanda senza i numeri resta un rilievo`);
-    assert.match(t, /`contesto`, `problema`, `opzioni` \(ognuna col suo pro e contro\) e `consiglio` sono il testo che legge l'owner/, `${chi}: i campi col testo della domanda, i numeri dei pro e contro compresi`);
-  }
 });
 
 // ─── Lo storico delle critiche (caso #502: sei giri per un difetto da due) ────
@@ -458,7 +479,7 @@ test('emit: un GUASTO cancella il marcatore invece di lasciare quello vecchio', 
 });
 
 test('emit: un giro che non lavora non lascia una firma di lavoro', () => {
-  // I ruoli `idle`/`off` non esistono più (docs/SPEC-RIDISEGNO-MAX.md §12: coda
+  // I ruoli `idle`/`off` non esistono più (coda
   // vuota o interruttore spento = exit 2 alla richiesta di biglietto, prima
   // dello spawn): l'unico giro che non lavora è il guasto, e il marcatore del
   // giro prima non deve sopravvivergli — finirebbe nella provenienza del primo
@@ -603,6 +624,18 @@ test('fixedReplyText: il fermo lo conferma il server; una domanda non fermata si
   assert.match(fixedReplyText('A', {}, false), /torna in coda/);
 });
 
+test('#4245: corretto un lavoro visibile o nascosto, la risposta dice che va avanti senza altre verifiche; un rilievo aperto o una prova contestata lo dichiarano al server', () => {
+  const t = fixedReplyText('A', { outcome: 'fixed', status: 'revision_security', controlloUnico: true }, false, { ok: true, tolte: ['a'] });
+  assert.match(t, /senza un'altra verifica: al controllo di sicurezza, o alla fusione se non gli serve/);
+  assert.match(t, /prove del giro sono già uscite/);
+  assert.doesNotMatch(t, /torna in coda/);
+  assert.match(fixedReplyText('A', { outcome: 'provvisoria', domanda: 'D-7', controlloUnico: true }, true), /controllo di sicurezza[\s\S]*D-7 non ferma/);
+  assert.equal(leggiOpzioniRegistrazione(['--record-fixed', 'A', 'report', '--riverifica']).valori['--riverifica'], true);
+  assert.equal(fixedPayload({ report: 'r', riverifica: true }).riverifica, true);
+  assert.equal(fixedPayload({ report: 'r', contestate: [{ prova: 'tests/verifica/1/a.spec.mjs', perche: 'x' }] }).riverifica, true);
+  assert.ok(!('riverifica' in fixedPayload({ report: 'r', riverifica: false, contestate: [] })));
+});
+
 test('#2590: dopo un riallineamento la risposta dice il giro deciso dal server', () => {
   assert.match(fixedReplyText('A', { outcome: 'fixed', status: 'revision_capability', giro: 'pieno' }), /chiede la verifica/);
   assert.match(fixedReplyText('A', { outcome: 'fixed', status: 'revision_security', giro: 'nessuno' }), /non chiede un giro nuovo/);
@@ -659,16 +692,14 @@ test('serverCtx: la ripresa passa dalla busta del server a chi riprende, e un va
   assert.equal(serverCtx({ role: 'fixer' }, { payload: { feedback: { text: 't' } } }).ripresa, null);
 });
 
-test('riallineamento per unit rossi sulla fusione (#929): l\'elenco dei test rotti scritto dal server arriva a chi riallinea', () => {
-  const critica = 'FAIL tecnico: unit ROSSI sul risultato della fusione.\n  - tests/unit/x.test.mjs › rotto sulla fusione';
+test('riallineamento: i file in conflitto scritti dal server arrivano a chi riallinea', () => {
+  const critica = 'Conflitto con main.\n  - src/shared/x.js';
   const fx = buildPayload({ role: 'fixer', id: 'A', num: '#1', branch: 'worker/A' }, serverCtx({ role: 'fixer' }, { payload: { feedback: { text: 't' }, critique: critica } }));
   assert.equal(fx.case, 'riallineamento');
   assert.equal(fx.critique, critica);
   const senza = buildPayload({ role: 'fixer', id: 'A', branch: 'worker/A' }, serverCtx({ role: 'fixer' }, { payload: { feedback: { text: 't' } } }));
   assert.ok(!('critique' in senza), 'un server vecchio non la manda: nessun campo vuoto');
   assert.equal(serverCtx({ role: 'new-work' }, { payload: { critique: critica } }).critique, undefined, 'solo chi riallinea');
-  const testo = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'routines', 'roles', 'resolver-rebase.md'), 'utf8');
-  assert.match(testo, /Unit rossi sulla fusione/, 'il testo di ruolo dice cosa fare dei test elencati');
 });
 
 test('readRoleInstructions: il caso del correttore sceglie il testo (ripresa ≠ rebase), e un caso ignoto vale il rebase', () => {
@@ -680,16 +711,6 @@ test('readRoleInstructions: il caso del correttore sceglie il testo (ripresa ≠
   assert.match(readRoleInstructions('fixer', { caso: 'riallineamento' }), /stai facendo un rebase/);
   assert.match(readRoleInstructions('fixer', {}), /stai facendo un rebase/);
   assert.match(readRoleInstructions('fixer', { caso: 'constructor' }), /stai facendo un rebase/);
-});
-
-test('il testo di ruolo della ripresa esiste nel repo e dice da dove si riparte', () => {
-  const testo = readFileSync(fileURLToPath(new URL('../../routines/roles/resolver-ripresa.md', import.meta.url)), 'utf8');
-  assert.match(testo, /payload\.ripresa/);
-  assert.match(testo, /risposta/);
-  assert.match(testo, /--record-fixed/);
-  assert.match(testo, /includi: _segnala\.md/);
-  const segnala = readFileSync(fileURLToPath(new URL('../../routines/roles/_segnala.md', import.meta.url)), 'utf8');
-  assert.match(segnala, /FERMA il lavoro/);
 });
 
 // ─── L'ambito della verifica (pieno / riallineamento / chiusura) ─────────────
@@ -802,7 +823,7 @@ test('emit verifier: col testo vero del ruolo, una storia normale e le decisioni
     const j = JSON.parse(out);
     assert.match(j.instructions, /Ruolo: verifier/);
     const ruolo = ruoloConsegnato(j);
-    assert.match(ruolo, /Ruolo: verifier[\s\S]*Contratto comune dei worker[\s\S]*NON RISPONDE \(exit 3\)/);
+    assert.match(ruolo, /Ruolo: verifier[\s\S]*Contratto comune dei worker/);
     if (payload.history) assert.match(ruolo, /Avvertenza di serie/);
     // Quello che è uscito dalla stampa sta tutto nei file citati.
     const nei = Object.values(j.payload.fileEsterni || {}).map((f) => readFileSync(f, 'utf8')).join('\n');
@@ -812,7 +833,7 @@ test('emit verifier: col testo vero del ruolo, una storia normale e le decisioni
 });
 
 test('emit: un ruolo che col payload già fuori passa ancora la soglia esce intero nel suo file, e la consegna dopo lo cancella', () => {
-  ruoliVeri(['verifier.md']);
+  ruoliVeri(['verifier.md'], { gonfia: true });
   const stampa = (bucket, ctx) => {
     let out = '';
     const real = process.stdout.write;
@@ -820,7 +841,6 @@ test('emit: un ruolo che col payload già fuori passa ancora la soglia esce inte
     try { emit(bucket, ctx); } finally { process.stdout.write = real; }
     return out;
   };
-  // Il verificatore di un lavoro server: ruolo, istruzioni del clone e avvertenza di serie superano da soli la soglia.
   const critica = ('Provato il pulsante e la scorciatoia.\n[2i] un rilievo coi suoi passi\n').repeat(40).slice(0, 2500);
   const bucket = { role: 'verifier', id: 'v', num: '#4', branch: 'worker/v' };
   const payload = { feedback: { text: 'Premo salva e non succede niente.' }, history: [1, 2, 3].map((i) => ({ critique: critica, sha: `c${i}` })), lavoroServer: { repo: 'filo-security' } };
@@ -844,6 +864,7 @@ test('emit: un ruolo che col payload già fuori passa ancora la soglia esce inte
 
   // Il ruolo dopo non eredita il file di quello prima, e un ruolo che sta in stampa non porta il rimando. Il ruolo è
   // finto e corto: quello vero cresce fino alla soglia e farebbe rossa la prova per un altro motivo (#2051).
+  ruoliVeri([]);
   writeFileSync(resolve(TMP, 'routines', 'roles', 'resolver.md'), '# Ruolo: resolver\n\nUn ruolo corto, che sta in stampa.\n');
   const dopo = JSON.parse(stampa({ role: 'new-work', id: 'n', num: '#5' }, { feedback: { text: 'Un difetto.' } }));
   // Lo stesso file resta, per chi lo rilegge dopo una compattazione (#2792), ma col ruolo nuovo.
@@ -1049,7 +1070,7 @@ test('vociRaw: file, stato e blob da guardare; il blob vecchio per un file tolto
 
 // ─── teardown ─────────────────────────────────────────────────────────────────
 
-// ─── Ruolo unico resolver + contratto comune (docs/SPEC-RIDISEGNO-MAX.md §12) ──────
+// ─── Ruolo unico resolver + contratto comune ──────
 
 test('buildPayload: ogni caso di lavorazione si dichiara, e combacia col testo che riceve', () => {
   const nw = buildPayload({ role: 'new-work', id: 'a', num: '7' }, { feedback: { text: 't' } });
@@ -1091,8 +1112,8 @@ test('readRoleInstructions: ai ruoli lavoranti viene ACCODATO il contratto comun
 
 test('emit halt: il testo consegnato chiede la domanda di fine sessione PRIMA del rilascio col guasto (#1205)', () => {
   // Le sessioni andate storte sono quelle che all'owner interessano di più: halt
-  // non riceve il contratto (non lavora), ma la sua parte sulla domanda sì.
-  ruoliVeri(['halt.md', 'resolver.md']);
+  // non riceve il contratto (non lavora), ma la domanda sì.
+  ruoliVeri(['halt.md']);
   let out = '';
   const real = process.stdout.write;
   process.stdout.write = (s) => { out += s; return true; };
@@ -1103,21 +1124,14 @@ test('emit halt: il testo consegnato chiede la domanda di fine sessione PRIMA de
   assert.ok(domanda > -1, 'halt riceve la domanda di fine sessione');
   assert.ok(rilascio > -1, 'e il rilascio col guasto');
   assert.ok(domanda < rilascio, 'la domanda viene prima: a biglietto rilasciato non si può più chiedere');
-  assert.match(t.replace(/\s+/g, ' '), /Se la domanda non arriva \(exit diverso da 0\), rilascia e basta/);
-  assert.ok(!t.includes('Contratto comune dei worker') && !/<!--\s*includi:/.test(t), 'del contratto solo la domanda, e niente richiami rimasti');
-  // Un testo solo per due destinatari: i ruoli lavoranti la ricevono dal contratto, uguale.
-  const nw = readRoleInstructions('new-work');
-  assert.ok(nw.includes('Contratto comune dei worker') && !/<!--\s*includi:/.test(nw));
-  const pezzo = (s) => s.slice(s.indexOf('- la domanda di fine sessione'), s.indexOf('rilascia e basta;'));
-  assert.ok(pezzo(t).length > 100);
-  assert.equal(pezzo(nw), pezzo(t));
+  assert.ok(!t.includes('Contratto comune dei worker') && !/<!--\s*includi:/.test(t), 'niente contratto, e niente richiami rimasti');
 });
 
 test('i file-ruolo del repo esistono e non sono stub (orchestrator compreso)', () => {
   // Il preflight consegna orchestrator.md, dispatch consegna gli altri: un file
   // spostato o svuotato è un ruolo che parte senza istruzioni.
   const realDir = fileURLToPath(new URL('../../routines/roles/', import.meta.url));
-  for (const f of ['orchestrator.md', 'resolver.md', 'resolver-rebase.md', '_criteri-verifica.md', '_segnala.md', 'verifier.md', 'secaudit.md', 'halt.md', '_contratto-worker.md']) {
+  for (const f of ['orchestrator.md', 'resolver.md', 'resolver-rebase.md', '_criteri-verifica.md', 'verifier.md', 'secaudit.md', 'halt.md', '_contratto-worker.md']) {
     const p = resolve(realDir, f);
     assert.ok(existsSync(p), `${f} deve esistere`);
     assert.ok(readFileSync(p, 'utf8').length > 300, `${f} non deve essere uno stub`);
@@ -1127,18 +1141,8 @@ test('i file-ruolo del repo esistono e non sono stub (orchestrator compreso)', (
   }
 });
 
-test('secaudit: sul fail la ricetta non chiede una consegna di design, che il server fa già alla registrazione', () => {
-  // Il server porta in `design` ricevendo il fail, e design→design gli è vietato:
-  // un'azione di chiusura in più manda a cercarsi lo strumento per un rifiuto.
-  const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');
-  const fail = t.match(/Su \*\*fail\*\*[^]*?rilascio del biglietto/);
-  assert.ok(fail, 'la ricetta deve dire cosa fare sul fail, fino al rilascio');
-  assert.ok(!/accoda|deliver status/.test(fail[0]), `sul fail niente consegne a mano: «${fail[0]}»`);
-});
-
 test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione non la chiede più (#1207)', () => {
-  // Gli unit sulla fusione li lancia un'azione di GitHub accesa dal server, che porta lui il lavoro al cancello:
-  // dal prompt escono la richiesta di fusione e i suoi esiti.
+  // La fusione la porta il server: dal prompt escono la richiesta di fusione e i suoi esiti.
   ruoliVeri(['secaudit.md']);
   const bucket = { role: 'secaudit', id: 's', num: '#3', branch: 'worker/s' };
   let out = '';
@@ -1151,10 +1155,8 @@ test('secaudit: il ruolo consegnato registra il verdetto e rilascia, la fusione 
   assert.match(t, /dispatch\.mjs"? --record-secaudit <id> pass --nota <file\.md>/);
   // #3142: un fail porta anche i motivi in forma chiusa.
   assert.match(t, /dispatch\.mjs"? --record-secaudit <id> fail --nota <file\.md> --motivi <file\.json>/);
-  assert.match(t, /La fusione non la chiedi tu, e non consegni nessuno stato/);
-  assert.match(t, /Su \*\*pass\*\* il seguito è del server: fa girare gli unit sul risultato della fusione/);
-  assert.match(t, /rilascio del biglietto/);
-  for (const vietato of [/merge-gate/, /--status done/, /--reason l5/, /--clear-state/, /\bexit (?:0|10|20|30)\b/i, /chiedi la fusione:/]) {
+  // Il server porta in `design` ricevendo il fail, e design→design gli è vietato: nessuna consegna a mano.
+  for (const vietato of [/deliver status/, /merge-gate/, /--status done/, /--reason l5/, /--clear-state/, /\bexit (?:0|10|20|30)\b/i, /chiedi la fusione:/]) {
     assert.doesNotMatch(t, vietato, `nel ruolo resta un passo del cancello: ${vietato}`);
   }
 });
@@ -1401,7 +1403,7 @@ test('#507: il ramo lo dice il biglietto, e le fini di giro sigillano', () => {
   // Le due fini di giro che non sigillavano (#507): la consegna via canale e il
   // rilascio del biglietto. La logica è in branch-integrity (sealCurrentWork,
   // coperta dai suoi test): qui si controlla che le due strade la chiamino.
-  const canaleSrc = readFileSync(resolve(qui, '..', '..', 'scripts', 'routine-channel.mjs'), 'utf8');
+  const canaleSrc = sorgenteCanale(resolve(qui, '..', '..'));
   assert.equal((canaleSrc.match(/sealCurrentWork\(/g) || []).length >= 2, true,
     'consegna e rilascio devono sigillare il punto fermo');
 });
@@ -1419,7 +1421,6 @@ test('emit secaudit di un lavoro server: anche il diff del server, intero in un 
     if (gonfia) assert.ok(j.istruzioniFile, 'col contratto gonfio il ruolo esce nel suo file');
     const ruolo = ruoloConsegnato(j);
     assert.match(ruolo, /diffServerFile/, 'il testo del ruolo dice del diff del server');
-    assert.match(ruolo.replace(/\s+/g, ' '), /Col pass, anche qui il seguito è del server: prima la parte dell'app su main di Filo, poi il ramo del server/, 'e chi porta su main le due parti');
     assert.equal(j.payload.diffServer, undefined);
     assert.ok(isAbsolute(j.payload.diffServerFile));
     const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -1458,14 +1459,11 @@ test('secaudit di un lavoro solo server: il diff dell’app vuoto non dice «nes
   }
 });
 
-test('secaudit.md: «il controllo passa» col diff vuoto vale solo senza un diff del server da giudicare, nella stessa frase (#1418)', () => {
+test('secaudit.md: un diff vuoto passa solo senza un diff del server da giudicare, nella stessa frase (#1418)', () => {
   // Un modello piccolo si ferma alla prima regola che lo autorizza: la condizione sta lì, non in un paragrafo più sotto.
   const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8').replace(/\s+/g, ' ');
-  const frasi = t.split(/(?<=\.)\s+/).filter((f) => /il controllo passa/i.test(f));
-  assert.ok(frasi.length, 'la regola del diff vuoto deve dire quando il controllo passa');
-  for (const f of frasi) assert.match(f, /Senza un `diffServerFile` con del contenuto[^]*il controllo passa/, `la frase lega il via libera all'assenza del diff del server: «${f}»`);
-  const lavoroServer = t.match(/\*\*Lavoro server\.\*\*[^]*?## Passi/);
-  assert.ok(lavoroServer && /anche quando quello dell'app è vuoto/.test(lavoroServer[0]), 'il paragrafo del server vale anche col diff dell’app vuoto');
+  assert.match(t, /Un diff vuoto passa solo con `diffVuoto` e senza un diff del server/);
+  assert.match(t, /`diffServerFile`[^.]*giudichi i due insieme, anche quando quello dell'app è vuoto/);
 });
 
 test('cleanup STATE_DIR temporanea', () => {

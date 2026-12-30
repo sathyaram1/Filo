@@ -1,5 +1,5 @@
 // Le pubblicità di YouTube tolte prima che partano (#1974): scarica ogni giorno le liste di uAssets, ne tiene le regole
-// di iniezione per YouTube e le dà al preload di ogni frame di YouTube. Quando non reggono, la scheda torna al solo «Salta».
+// di iniezione per YouTube e le dà al preload di ogni frame di YouTube. Quando non reggono, la scheda torna al solo «Salta»; alla seconda, tutte.
 // Interruttore: settings.security.youtubeAds.enabled. Regole: tests/unit/bloccoYouTube.test.mjs.
 'use strict';
 
@@ -27,8 +27,14 @@ let giro = null;
 let timer = null;
 // Le schede dove il blocco non regge: tornano al blocco quando le regole cambiano.
 const spente = new Map();
-// Le schede che hanno ricevuto regole nel documento di adesso: solo loro possono dirle rotte.
-const conRegole = new Set();
+// Le schede che hanno ricevuto regole nel documento di adesso, e quali: solo loro possono dirle rotte.
+const conRegole = new Map();
+// Le schede che hanno visto rompersi le regole di adesso, anche se poi chiuse. Una può essere la rete lenta; alla
+// seconda il blocco si spegne per tutte, fino alle regole nuove (decisione dell'owner, #1974.2).
+const rotte = new Set();
+const SCHEDE_PER_TUTTE = 2;
+let versioneSpenta = '';
+const spentoPerTutte = () => !!versione && versioneSpenta === versione;
 
 function attivo(settings) {
   return settings?.security?.youtubeAds?.enabled !== false;
@@ -44,9 +50,15 @@ function usa(nuovo, quando) {
   aggiornateIl = quando;
   if (v !== versione) {
     versione = v;
-    spente.clear();
+    dimenticaRotture();
     offri();
   }
+}
+
+function dimenticaRotture() {
+  spente.clear();
+  rotte.clear();
+  versioneSpenta = '';
 }
 
 // ─── schede aperte ──────────────────────────────────────────────────────────
@@ -66,13 +78,16 @@ function cimeYouTube(wc) {
   return frameDi(wc).filter((f) => suYouTube(f) && !suYouTube(padre(f)));
 }
 
-// Ai frame di YouTube rimasti senza regole: ce ne sono di nuove. Chi le ha già le ignora.
-function offri() {
-  if (!acceso) return;
+function aiFrameDiYouTube(canale) {
   for (const wc of schede.tutte()) {
     if (!viva(wc)) continue;
-    for (const f of frameDi(wc)) if (suYouTube(f)) { try { f.send(R.CANALE_PRONTE); } catch (_) {} }
+    for (const f of frameDi(wc)) if (suYouTube(f)) { try { f.send(canale); } catch (_) {} }
   }
+}
+
+// Ai frame di YouTube rimasti senza regole: ce ne sono di nuove. Chi le ha già le ignora.
+function offri() {
+  if (acceso) aiFrameDiYouTube(R.CANALE_PRONTE);
 }
 
 // Nei test gli scaricamenti a tempo restano spenti, tranne quando la prova dà le liste da un server suo: così quelli
@@ -96,17 +111,23 @@ async function caricaCache() {
     const d = JSON.parse(await fsp.readFile(fileCache(), 'utf8'));
     if (d && d.formato === FORMATO && d.insieme && Array.isArray(d.insieme.regole)) {
       usa({ regole: d.insieme.regole, eccezioni: d.insieme.eccezioni || [], ignote: d.insieme.ignote || [] }, Number(d.aggiornateIl) || 0);
+      versioneSpenta = String(d.versioneSpenta || '');
       return true;
     }
   } catch (_) {}
   return false;
 }
 
-async function salvaCache() {
-  try {
-    await fsp.mkdir(path.dirname(fileCache()), { recursive: true });
-    await fsp.writeFile(fileCache(), JSON.stringify({ formato: FORMATO, aggiornateIl, versione, insieme }), 'utf8');
-  } catch (_) {}
+// Una scrittura alla volta: lo spegnimento per tutte e lo scaricamento che lo segue scrivono lo stesso file.
+let scrittura = Promise.resolve();
+function salvaCache() {
+  scrittura = scrittura.then(async () => {
+    try {
+      await fsp.mkdir(path.dirname(fileCache()), { recursive: true });
+      await fsp.writeFile(fileCache(), JSON.stringify({ formato: FORMATO, aggiornateIl, versione, versioneSpenta, insieme }), 'utf8');
+    } catch (_) {}
+  });
+  return scrittura;
 }
 
 // ─── scaricamento ───────────────────────────────────────────────────────────
@@ -160,7 +181,13 @@ async function init(settings) {
 function configureFromSettings(settings) {
   const era = acceso;
   acceso = attivo(settings);
-  if (acceso && !era) offri();
+  if (acceso && !era) {
+    // Chi lo riaccende vuole riprovare adesso: è l'uscita da due falsi allarmi, senza aspettare le regole nuove.
+    const suDisco = spentoPerTutte();
+    dimenticaRotture();
+    if (suDisco) salvaCache();
+    offri();
+  }
   if (inTest() || !acceso || era) return;
   seguiOgniGiorno();
   if (!aggiornateIl || Date.now() - aggiornateIl >= OGNI_MS) inSottofondo().catch(() => {});
@@ -173,20 +200,23 @@ function regolePer(href, wc) {
   const host = R.hostDi(href);
   if (!acceso || !R.hostYouTube(host)) return [];
   const id = wc && typeof wc.id === 'number' ? wc.id : null;
-  if (id !== null && spente.get(id) === versione) {
-    // Tornata su YouTube, la scheda spenta riprende ad aspettare le regole nuove.
-    if (!inTest()) ricontrolla();
+  const perTutte = spentoPerTutte();
+  if (perTutte || (id !== null && spente.get(id) === versione)) {
+    // Tornata su YouTube, la scheda spenta riprende ad aspettare le regole nuove. Spento per tutte, magari da prima di
+    // un riavvio, nessuno le stava cercando: si chiedono subito.
+    if (!inTest()) { if (perTutte) cercaRegoleNuove(); ricontrolla(); }
     return [];
   }
   const out = R.perHost(insieme, host);
-  if (out.length && id !== null) conRegole.add(id);
+  if (out.length && id !== null) conRegole.set(id, versione);
   return out;
 }
 
 /**
  * Il preload di un frame di YouTube vede il video rotto. La scheda torna al solo «Salta» finché le regole non cambiano;
  * si ricaricano una volta tutti i suoi frame di YouTube, perché hanno le stesse regole (due video in un articolo), e
- * l'articolo che li contiene no. Ritorna cosa ha fatto, per i test e per chi chiama.
+ * l'articolo che li contiene no. Alla seconda scheda il blocco si spegne per tutte, e da lì chi si ricarica non avvisa
+ * più. Ritorna cosa ha fatto, per i test e per chi chiama.
  */
 function rotto(wc, frame, motivo, { avvisa = avvisoDiRipiego, ricarica = ricaricaFrame } = {}) {
   const id = wc && typeof wc.id === 'number' ? wc.id : null;
@@ -195,18 +225,31 @@ function rotto(wc, frame, motivo, { avvisa = avvisoDiRipiego, ricarica = ricaric
   let url = '';
   try { url = String(frame && frame.url); } catch (_) { url = ''; }
   if (!R.hostYouTube(R.hostDi(url))) return { fatto: false, perche: 'non_youtube' };
-  spente.set(id, versione);
+  const giaPerTutte = spentoPerTutte();
+  // Il guasto è di regole già sostituite, o lo spegnimento per tutte è rientrato: la scheda riparte con quelle di adesso.
+  const superato = conRegole.get(id) !== versione || (motivo === 'spento' && !giaPerTutte);
   conRegole.delete(id);
-  try { avvisa(motivo); } catch (_) {}
+  if (!superato) {
+    spente.set(id, versione);
+    rotte.add(id);
+    if (!giaPerTutte) { try { avvisa(motivo); } catch (_) {} }
+  }
   const cime = cimeYouTube(wc);
   for (const f of cime.length ? cime : [frame]) { try { ricarica(wc, f); } catch (_) {} }
+  if (superato) return { fatto: true, perche: 'regole_superate' };
+  if (!giaPerTutte && rotte.size >= SCHEDE_PER_TUTTE) {
+    versioneSpenta = versione;
+    salvaCache();
+    aiFrameDiYouTube(R.CANALE_SPENTE);
+  }
   if (!inTest()) { cercaRegoleNuove(); ricontrolla(); }
   return { fatto: true };
 }
 
-// Aspettano le regole nuove solo le schede spente ancora aperte su YouTube: una chiusa esce, una andata altrove resta
-// spenta ma non fa scaricare niente finché non ci torna.
+// Aspettano le regole nuove solo le schede spente ancora aperte su YouTube (tutte, se è spento per tutte): una chiusa
+// esce, una andata altrove resta spenta ma non fa scaricare niente finché non ci torna.
 function inAttesa() {
+  if (spentoPerTutte()) return schede.tutte().filter((wc) => viva(wc) && frameDi(wc).some(suYouTube)).length;
   let su = 0;
   for (const id of [...spente.keys()]) {
     const wc = schede.daId(id);
@@ -246,7 +289,7 @@ function ricaricaFrame(wc, frame) {
 }
 
 function status() {
-  return { enabled: acceso, regole: insieme.regole.length, ignote: insieme.ignote.slice(), versione, aggiornateIl, spente: spente.size };
+  return { enabled: acceso, regole: insieme.regole.length, ignote: insieme.ignote.slice(), versione, aggiornateIl, spente: spente.size, perTutte: spentoPerTutte() };
 }
 
 // Solo per i test: le liste come se fossero arrivate dalla rete, senza rete.

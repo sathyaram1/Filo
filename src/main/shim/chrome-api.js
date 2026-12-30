@@ -3,6 +3,8 @@
 // I content script vedono un `chrome` diverso, iniettato da src/preload/page-preload.js.
 
 const storage = require('./storage');
+require('../../shared/audioState');
+const Audio = globalThis.SN_AUDIO_STATE;
 
 // La finestra con le schede, non la prima della lista: menu, suggerimento e carta d'anteprima sono finestre figlie
 // senza schede e possono stare in testa (con loro chrome.tabs rispondeva «nessuna scheda»). Del tipo di chi chiede
@@ -106,8 +108,8 @@ const chromeShim = {
         // «ingrandisci un po'» Filo non sapeva da dove partire.
         zoomPercent: zoomDi(t),
         // #1397 — chi suona e chi ha suonato: «rimettimi la musica» riprende quella, non ne cerca una nuova.
-        audible: !!t.audible,
-        audioAt: t.audioAt || null,
+        suona: Audio.suonaAdesso(t),
+        audioAt: Audio.ultimoSuono(t) || null,
         // #2092.1 — «sblocca quella che avevo bloccato» trova la scheda solo se la chat sa quali sono bloccate.
         bloccata: !!t.bloccata,
       }));

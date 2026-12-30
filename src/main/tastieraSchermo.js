@@ -1,6 +1,6 @@
 // La tastiera su schermo (#1982): una finestra figlia per finestra madre che non prende mai il fuoco, così il campo in
 // cui l'utente scriveva lo tiene; i tasti li manda il main alla vista giusta con sendInputEvent. Disposizioni, misure e
-// impostazioni: src/shared/tastieraSchermo.js. Regole: patterns/la-tastiera-su-schermo-non-prende-il-fuoco.md
+// impostazioni: src/shared/tastieraSchermo.js.
 
 const { BrowserWindow, webContents: WebContents } = require('electron');
 const path = require('node:path');
@@ -194,6 +194,7 @@ function doveSiScrive(parent, wc) {
   if (tabs.tabs.some((t) => t.view && t.view.webContents === wc)) return wc;
   // La chat della home accanto alla pagina (#2259): è l'Aiuto di un sito.
   if (tabs.chatAccanto && tabs.chatAccanto.possiede(wc)) return wc;
+  if (tabs.barraIndirizzo && tabs.barraIndirizzo.possiede(wc)) return wc;
   try {
     const sotto = require('./stratoDeiRiquadri').paginaDelloStrato(wc);
     if (sotto && tabs.tabs.some((t) => t.view && t.view.webContents === sotto.wc)) return wc;

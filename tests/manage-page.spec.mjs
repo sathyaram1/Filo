@@ -47,8 +47,9 @@ test('le tab esistono col testo corretto e "Ricevuti" e\' attiva di default (DB1
   // «Statistiche feedback» (#496) in più, «Modelli di supporto» dentro Automazioni (#1110), i lavori server nella
   // scheda del loro stato (#1575); più le cinque della sezione Domande (#1150, #1791), «Aspettano» (#903), «Crediti»
   // (#1356) e «Compiti» (#1196) fra le Routine, le pagine dell'owner entrate in Gestione, «Inviti e utenti» e
-  // «Modelli predefiniti» (#1414), «Contatori» accanto a «Inviti e utenti» (#1462) e «Compiti ricorrenti» (#1153).
-  await expect(page.locator('.mg-tab')).toHaveCount(20);
+  // «Modelli predefiniti» (#1414), «Contatori» accanto a «Inviti e utenti» (#1462) e «Compiti ricorrenti» (#1153),
+  // «Altre impostazioni» accanto ai modelli (#3072).
+  await expect(page.locator('.mg-tab')).toHaveCount(21);
   // Con i feedback caricati (qui: nessuno) le sei schede-lista dicono
   // quante ne contengono, le altre no (#495).
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
@@ -72,6 +73,7 @@ test('le tab esistono col testo corretto e "Ricevuti" e\' attiva di default (DB1
   await expect(page.locator('.mg-tab[data-tab="utenti"]')).toHaveText('Inviti e utenti');
   await expect(page.locator('.mg-tab[data-tab="contatori"]')).toHaveText('Contatori');
   await expect(page.locator('.mg-tab[data-tab="predefiniti"]')).toHaveText('Modelli predefiniti');
+  await expect(page.locator('.mg-tab[data-tab="partenze"]')).toHaveText('Altre impostazioni');
 
   // La vecchia tab "Revisione" non esiste più (assorbita in "In coda").
   await expect(page.locator('.mg-tab[data-tab="review"]')).toHaveCount(0);
@@ -413,9 +415,10 @@ test('a routine spente un bilancio e le istruzioni si modificano e restano salva
   await expect(page.locator('#mgLavoriServer')).toBeChecked();
 
   // Riletti dalla config, i valori nuovi sono quelli che la pagina mostra.
+  // Vuoti come a pagina appena aperta: svuotati e basta sarebbero una bozza, che resta (#2249).
   await page.evaluate(() => {
-    document.getElementById('mgCap3').value = '';
-    document.getElementById('mgFixInstructions').value = '';
+    window.SN_MANAGE_BOZZE.segna(document.getElementById('mgCap3'), '');
+    window.SN_MANAGE_BOZZE.segna(document.getElementById('mgFixInstructions'), '');
   });
   await page.evaluate(() => window.__mgTest.loadCaps());
   await expect(page.locator('#mgCap3')).toHaveValue('6');
@@ -502,13 +505,14 @@ test('le sessioni in parallelo si leggono dalla config e il salvataggio manda il
   await expect(campo).toBeEnabled();
   await expect(campo).toHaveValue('6');
   // I limiti vengono dal registro, non dall'HTML.
-  await expect(campo).toHaveAttribute('max', '20');
+  await expect(campo).toHaveAttribute('max', '40');
 
-  await campo.fill('12');
+  await campo.fill('40');
   await page.locator('#mgMaxSessionsSave').click();
   await expect(page.locator('#mgMaxSessionsMsg')).toHaveText('Salvato.');
-  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ maxSessions: 12 }]);
-  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(12);
+  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ maxSessions: 40 }]);
+  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(40);
+  await expect(campo).toHaveValue('40');
 
   // Invio salva come il pulsante: due strade, una cosa sola.
   await campo.fill('3');
@@ -522,17 +526,17 @@ test('un numero di sessioni fuori intervallo non parte, e il rifiuto dice l\'int
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadSessions());
 
-  for (const storto of ['0', '21', '']) {
+  for (const storto of ['0', '41', '']) {
     await page.locator('#mgMaxSessions').fill(storto);
     await page.locator('#mgMaxSessionsSave').click();
-    await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+    await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 40');
   }
   // Un campo numerico con dentro delle lettere risponde `value === ''`: se lo
   // si leggesse così, a chi ha scritto «tre» si direbbe che il campo è vuoto.
   await page.locator('#mgMaxSessions').fill('');
   await page.locator('#mgMaxSessions').pressSequentially('tre');
   await page.locator('#mgMaxSessionsSave').click();
-  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 40');
   // Niente è partito: sul server è rimasto il valore di prima.
   expect(await page.evaluate(() => window.__sessionsSets)).toEqual([]);
   expect(await page.evaluate(() => window.__sessions.maxSessions)).toBe(4);
@@ -1020,13 +1024,22 @@ test('ri-valuta i non filtrati uno alla volta (una chiamata per feedback) con an
         // Misura le card animate nell'istante della chiamata (valutazione in corso).
         const n = document.querySelectorAll('.mg-item--evaluating').length;
         if (n > window.__maxEvaluatingDuringCall) window.__maxEvaluatingDuringCall = n;
+        // La lista si ridisegna a metà valutazione, con la riga di turno cambiata: il segno animato resta suo.
+        window.__mgTest.setData(window.__whites.map((f) => ({ ...f, name: `${f.name} riletto` })));
+        window.__dopoRidisegno.push(Array.from(document.querySelectorAll('.mg-item--evaluating'), (el) => (
+          `${el.dataset.id} ${el.querySelectorAll('.mg-eval-dots').length} ${/riletto/.test(el.textContent)}`)));
         return { ok: true, reevaluated: 1, results: [{ ok: true, changed: true, recovered: 1, attempted: 1 }] };
       }
       return orig(msg);
     };
   });
 
-  await page.evaluate((fbs) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(fbs); }, whites);
+  await page.evaluate((fbs) => {
+    window.__whites = fbs;
+    window.__dopoRidisegno = [];
+    window.__mgTest.setAdmin(true);
+    window.__mgTest.setData(fbs);
+  }, whites);
   await expect(page.locator('.mg-item--unfiltered')).toHaveCount(3);
   await expect(page.locator('#mgReevalBtn')).toContainText('3');
 
@@ -1042,6 +1055,7 @@ test('ri-valuta i non filtrati uno alla volta (una chiamata per feedback) con an
   // Durante le chiamate al massimo una card era in valutazione (uno alla volta).
   const maxDuring = await page.evaluate(() => window.__maxEvaluatingDuringCall);
   expect(maxDuring).toBe(1);
+  expect(await page.evaluate(() => window.__dopoRidisegno)).toEqual(calls.map(([id]) => [`${id} 1 true`]));
 });
 
 // Il bug riportato: l'owner clicca "Ri-valuta", i giudici continuano a NON
@@ -1945,29 +1959,29 @@ test('#1034 — In coda: «Segna fidato» al clic resta premuto sulla stessa rig
   expect(Math.round(stellaDopo.x)).toBe(Math.round(stella.x));
 });
 
-// La riga non va mai a capo: con tanti tasti (spam, file sospetto, «Segna fidato») o con la colonna stretta i tasti
-// si stringono e restano dentro la riga.
+// Coi tanti tasti (spam, file sospetto, «Segna fidato») o con la colonna stretta la fila va a capo (D-31): ogni tasto è
+// in vista senza scorrere, col nome su una riga.
 const RIGA_BASE = { text: 'Testo.', name: 'Prova', seq: 12, subSeq: 0, createdAt: '2026-06-22T10:00:00Z', images: [] };
 // [nome, sezione, feedback, tasti visibili almeno].
 const RIGA_CASI = [
   ['spam', 'inbox', { ...RIGA_BASE, _id: 'riga-spam', status: 'spam', clientId: 'tester@example.com' }, 5],
   ['proprio non fidato', 'inbox', { ...RIGA_BASE, _id: 'riga-mio', status: 'new', clientId: 'owner:abc' }, 5],
-  ['file sospetto, non fidato', 'inbox', { ...RIGA_BASE, _id: 'riga-file', status: 'suspicious_file', clientId: 'owner:abc' }, 5],
+  ['file sospetto, non fidato', 'inbox', { ...RIGA_BASE, _id: 'riga-file', status: 'suspicious_file', clientId: 'owner:abc' }, 8],
   ['in coda, da segnare fidato', 'queue', { ...RIGA_BASE, _id: 'riga-coda', status: 'todo', reviewDecision: 'accepted', clientId: 'tester@example.com' }, 4],
   ['in coda, segnato fidato da te', 'queue', { ...RIGA_BASE, _id: 'riga-fidato', status: 'todo', reviewDecision: 'accepted', clientId: 'tester@example.com',
     fiducia: 'fidato', fiduciaDa: { by: 'owner', at: Date.parse('2026-09-13T07:30:00.000Z') } }, 4],
 ];
-for (const larghezza of [1280, 960]) {
-  for (const [nome, tab, fb, minimo] of RIGA_CASI) {
-    test(`#1034 — finestra ${larghezza}, ${nome}: i tasti restano su una riga e dentro la colonna`, async ({ openTab, app }) => {
-      const page = await openTab(URL);
-      await page.waitForLoadState('domcontentloaded');
-      await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
-      await app.evaluate(({ BrowserWindow }, w) => {
-        const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-        win.setSize(w, win.getSize()[1]);
-      }, larghezza);
-      await page.waitForFunction((w) => Math.abs(window.outerWidth - w) < 40, larghezza);
+test('#1034.1 — finestra a 1280, 1000 e 800: i tasti di ogni pratica sono tutti in vista, senza scorrere', async ({ openTab, app }) => {
+  const page = await openTab(URL);
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
+  for (const larghezza of [1280, 1000, 800]) {
+    await app.evaluate(({ BrowserWindow }, w) => {
+      const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      win.setSize(w, win.getSize()[1]);
+    }, larghezza);
+    await page.waitForFunction((w) => Math.abs(window.outerWidth - w) < 40, larghezza);
+    for (const [nome, tab, fb, minimo] of RIGA_CASI) await test.step(`${larghezza}, ${nome}`, async () => {
       await page.evaluate(([f, t]) => {
         window.__mgTest.setAdmin(true);
         window.__mgTest.setData([f]);
@@ -1978,29 +1992,34 @@ for (const larghezza of [1280, 960]) {
       const m = await page.evaluate(() => {
         const vis = (el) => el && !el.hidden && el.getClientRects().length > 0;
         const riga = document.querySelector('#mgOwnerBar .mg-owner-row').getBoundingClientRect();
-        const scatola = document.querySelector('#mgOwnerBar .mg-owner-tasti');
         const tasti = [...document.querySelectorAll('#mgOwnerBar .mg-owner-row button')].filter(vis).map((b) => {
           const r = b.getBoundingClientRect();
-          // Raggiungibile = portato in vista (la riga stretta scorre), sta dentro la colonna.
-          b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-          const v = b.getBoundingClientRect();
-          return { id: b.id || b.dataset.actionKey, centro: r.top + r.height / 2, destra: v.right, sinistra: v.left, largo: r.width };
+          // Sotto gli angoli c'è il tasto stesso: né tagliato né coperto da un altro.
+          const inVista = [[r.left + 6, r.top + 6], [r.right - 6, r.bottom - 6]]
+            .every(([x, y]) => b.contains(document.elementFromPoint(x, y)));
+          return { id: b.id || b.dataset.actionKey, inVista, alto: r.height, su: r.top, sinistra: r.left, destra: r.right };
         });
-        return { sinistraRiga: riga.left, destraRiga: riga.right, destraScatola: scatola.getBoundingClientRect().right, tasti };
+        return { sinistraRiga: riga.left, destraRiga: riga.right, tasti };
       });
       expect(m.tasti.length).toBeGreaterThanOrEqual(minimo);
-      expect(m.destraScatola).toBeLessThanOrEqual(m.destraRiga + 1);
+      const righe = [];
       for (const t of m.tasti) {
-        expect(Math.abs(t.centro - m.tasti[0].centro), t.id).toBeLessThan(6);
-        expect(t.destra, t.id).toBeLessThanOrEqual(m.destraRiga + 2);
-        expect(t.sinistra, t.id).toBeGreaterThanOrEqual(m.sinistraRiga - 2);
-        expect(t.largo, t.id).toBeGreaterThan(24);
+        expect(t.inVista, t.id).toBe(true);
+        expect(t.destra, t.id).toBeLessThanOrEqual(m.destraRiga + 1);
+        expect(t.sinistra, t.id).toBeGreaterThanOrEqual(m.sinistraRiga - 1);
+        expect(t.alto, t.id).toBeLessThan(45);
+        const r = righe.at(-1);
+        if (r && t.su < r.fondo) { r.destra = t.destra; } else {
+          // Va a capo solo chi non entra: un gruppo intero spostato lascerebbe un buco nella riga prima.
+          if (r) expect(r.destra + (t.destra - t.sinistra), `${t.id} a capo`).toBeGreaterThan(m.destraRiga - 12);
+          righe.push({ fondo: t.su + t.alto, destra: t.destra });
+        }
       }
     });
   }
-}
+});
 
-test('#1034 — riga stretta: la rotella la fa scorrere fino all’ultimo tasto', async ({ openTab, app }) => {
+test('#1034.1 — fila a capo: «Segna fidato» premuto resta sotto il puntatore', async ({ openTab, app }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
@@ -2022,17 +2041,24 @@ test('#1034 — riga stretta: la rotella la fa scorrere fino all’ultimo tasto'
   }, fb);
   const ultimo = page.locator('#mgFiduciaBtn');
   await expect(ultimo).toBeVisible();
-  const dentro = () => page.evaluate(() => {
-    const s = document.querySelector('#mgOwnerBar .mg-owner-tasti').getBoundingClientRect();
-    const b = document.getElementById('mgFiduciaBtn').getBoundingClientRect();
-    return b.right <= s.right + 2;
+  // La fila larga quanto basta a «🤝 Fidato» nella riga sopra, ma non a «🤝 Segna fidato».
+  await page.evaluate(() => {
+    const fila =document.querySelector('#mgOwnerBar .mg-owner-tasti');
+    const b = document.getElementById('mgFiduciaBtn');
+    fila.style.width = '2000px';
+    fila.style.flex = 'none';
+    fila.style.width = `${Math.ceil(b.getBoundingClientRect().right - fila.getBoundingClientRect().left) - 4}px`;
   });
-  expect(await dentro()).toBe(false);
-  await page.locator('#mgOwnerBar .mg-owner-tasti').hover();
-  await page.mouse.wheel(0, 600);
-  await expect.poll(dentro).toBe(true);
+  const posto = () => page.evaluate(() => {
+    const fila = document.querySelector('#mgOwnerBar .mg-owner-tasti').getBoundingClientRect();
+    const b = document.getElementById('mgFiduciaBtn').getBoundingClientRect();
+    return { x: Math.round(b.left - fila.left), y: Math.round(b.top - fila.top), w: Math.round(b.width) };
+  });
+  const prima = await posto();
+  expect(prima.y).toBeGreaterThan(20);
   await ultimo.click();
-  await expect(ultimo).toHaveAttribute('aria-pressed', 'true');
+  await expect(ultimo).toHaveText('🤝 Fidato');
+  expect(await posto()).toEqual(prima);
 });
 
 // ── Priorità visibile + modificabile dalla coda ─────────────────────────────
@@ -2197,7 +2223,7 @@ const FAKE_SUPPORT_MODELS = {
   judge3:       'flash',
   judgeDynamic: 'flash',
   judgeRedTeam: 'flash',
-  judgePriority: '',
+  judgeDesign: 'opusAlto',
 };
 
 // Stub IPC: intercetta support_models_get e support_models_update senza rete.
@@ -2235,7 +2261,7 @@ test('DD1: i Modelli di supporto (in Automazioni) renderizzano tutti gli slot co
   // Attendi che l'editor sia visibile (caricamento IPC completato).
   await expect(page.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
 
-  // 10 slot presenti nel DOM (sanitizer + 3 giudici fissi + dinamico + red-team + priorità + riassunto, #3226,
+  // 10 slot presenti nel DOM (sanitizer + 3 giudici fissi + dinamico + design, #3431, + red-team + riassunto, #3226,
   // la ricerca fra i feedback spostata qui dalle Opzioni, #465, e il suo classificatore, #1118).
   await expect(page.locator('.mg-sm-slot')).toHaveCount(10);
   await expect(page.locator('[data-slot="summary"] label')).toHaveText('Riassunto');
@@ -2247,7 +2273,9 @@ test('DD1: i Modelli di supporto (in Automazioni) renderizzano tutti gli slot co
   await expect(page.locator('[data-slot="judge3"]')).toBeVisible();
   await expect(page.locator('[data-slot="judgeDynamic"]')).toBeVisible();
   await expect(page.locator('[data-slot="judgeRedTeam"]')).toBeVisible();
-  await expect(page.locator('[data-slot="judgePriority"]')).toBeVisible();
+  await expect(page.locator('[data-slot="judgeDesign"]')).toBeVisible();
+  await expect(page.locator('[data-slot="judgeDesign"] label')).toHaveText('Giudice di design');
+  await expect(page.locator('#mgSmChain-judgeDesign .sn-chain-input')).toHaveValue('opusAlto');
   // Il vecchio slot unico non deve più esistere.
   await expect(page.locator('[data-slot="judgeL2"]')).toHaveCount(0);
 

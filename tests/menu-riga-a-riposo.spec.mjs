@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { accantoAperta } from './helpers/chatAccanto.mjs';
 import { statoDi } from './helpers/riquadri.mjs';
 import { tastoDestro, rigaDelNome } from './helpers/menuLinguetta.mjs';
 import { barraPage, comandaBarra } from './helpers/barra.mjs';
@@ -367,7 +368,7 @@ test('Copia è la cosa stessa, Condividi il suo indirizzo: filmato, collegamento
   expect(await appunti()).toBe(await page.locator('#foto').evaluate((el) => el.currentSrc || el.src));
 });
 
-test('«Chiedi a Filo» ha la f del logo e apre lo stesso Aiuto di prima', async ({ app, openTab, testServer }) => {
+test('«Chiedi a Filo» ha la f del logo e apre la chat accanto alla pagina', async ({ app, openTab, testServer }) => {
   const page = await apri(openTab, testServer);
   const menu = menuDi(page);
   await page.locator('#vuoto').click({ button: 'right' });
@@ -377,10 +378,10 @@ test('«Chiedi a Filo» ha la f del logo e apre lo stesso Aiuto di prima', async
   expect(await chiedi.locator('svg').innerHTML()).toContain('M14.6 5.4c-1.2-1-3-.6-3.6 1.3');
   expect(await chiedi.locator('svg').innerHTML()).not.toContain('M9.2 9.3a2.8 2.8 0 0 1 5.4 1');
   await chiedi.click();
-  await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 });
 
-test('su un\'immagine «Chiedi a Filo» senza l\'immagine sta nel menu dell\'icona e apre l\'Aiuto', async ({ app, openTab, testServer }) => {
+test('su un\'immagine «Chiedi a Filo» senza l\'immagine sta nel menu dell\'icona e apre la chat accanto alla pagina', async ({ app, openTab, testServer }) => {
   const page = await apri(openTab, testServer);
   const menu = menuDi(page);
   await page.locator('#foto').click({ button: 'right' });
@@ -390,5 +391,5 @@ test('su un\'immagine «Chiedi a Filo» senza l\'immagine sta nel menu dell\'ico
   const senza = menu.locator('.sn-menu-sub .sn-menu-item', { hasText: 'Chiedi a Filo senza l\'immagine' });
   await expect(senza).toBeVisible();
   await senza.click();
-  await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 });

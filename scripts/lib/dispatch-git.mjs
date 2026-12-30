@@ -2,7 +2,7 @@
 // Non decide niente sul lavoro: dà i fatti del repo agli altri pezzi di dispatch.
 // Il contratto di dispatch sta nell'intestazione di scripts/dispatch.mjs, che riesporta ogni nome di qui.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { assicuraStoria, refspecMain, TETTO_STORIA_MS } from './unit-sulla-fusione.mjs';
 import { MAIN_BRANCH, ROOT } from './dispatch-config.mjs';
 

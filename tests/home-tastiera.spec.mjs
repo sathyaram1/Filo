@@ -118,6 +118,43 @@ test('con la ricerca aperta il clic su un punto vuoto rimette il fuoco nella ric
   await page.keyboard.press('Escape');
 });
 
+// #2372.2 — il clic su un messaggio al centro (che il fuoco lo prende) non porta la battitura nella chat.
+test('con la ricerca aperta, dopo un clic su un messaggio al centro le lettere vanno ancora nella ricerca', async ({ app }) => {
+  const page = await casa(app);
+  await modelloFinto(app, [{ text: 'Le orche cacciano in branco.' }]);
+  await page.locator('#input').fill('dimmi delle orche');
+  await page.keyboard.press('Enter');
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Le orche cacciano in branco.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await page.locator('#altro .dash-altro-app[data-id="cerca"]').click();
+  await page.keyboard.type('orc');
+  await bolla.click();
+  await page.keyboard.type('he');
+  await expect(page.locator('#cercaInput')).toHaveValue('orche');
+  await expect(page.locator('#input')).toHaveValue('');
+});
+
+// #2372.2 — cos'è un campo di testo lo decide la regola comune (campoTesto.js): in uno in sola lettura non si scrive.
+test('una lettera battuta su un campo in sola lettura va nella chat; in un campo vero o su un elenco a tendina resta lì', async ({ app }) => {
+  const page = await casa(app);
+  const campo = page.locator('#input');
+  await page.evaluate(() => {
+    document.getElementById('right').insertAdjacentHTML('afterbegin',
+      '<input id="provaVero"><input id="provaLettura" readonly value="fisso"><select id="provaElenco"><option>alfa</option><option>beta</option></select>');
+  });
+  await page.locator('#provaVero').focus();
+  await page.keyboard.type('qui');
+  await expect(page.locator('#provaVero')).toHaveValue('qui');
+  await page.locator('#provaElenco').focus();
+  await page.keyboard.type('b');
+  await expect(page.locator('#provaElenco')).toHaveValue('beta');
+  await expect(campo).toHaveValue('');
+  await page.locator('#provaLettura').focus();
+  await page.keyboard.type('ciao');
+  await expect(campo).toHaveValue('ciao');
+  await expect(page.locator('#provaLettura')).toHaveValue('fisso');
+});
+
 test('una lettera ridata a un’altra cosa dice cosa apriva prima, dalle Preferenze e dal tasto destro', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const urlDi = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).doppioTocco.lettere.map((v) => v.url || v.tasto).join());

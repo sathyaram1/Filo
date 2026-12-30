@@ -149,7 +149,7 @@ test('l’avvio della sessione locale mette il controllo prima della spinta nel 
     const app = join(casa, 'Filo');
     const server = join(casa, 'filo-security');
     mkdirSync(join(server, 'functions', 'tools'), { recursive: true });
-    writeFileSync(join(server, 'functions', 'tools', 'server-fondi.js'), '\n');
+    writeFileSync(join(server, 'functions', 'tools', 'server-pubblica.js'), '\n');
     g(casa, ['init', '-q', server]);
     g(casa, ['init', '-q', app]);
     const prese = [];

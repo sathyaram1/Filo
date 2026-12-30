@@ -35,11 +35,11 @@ module.exports = function register(on, ctx) {
   });
 
   // «Incolla» di Filo legge qui, e il sito resta senza permesso; chi può chiederlo lo decide appuntiDaiSiti.js (#1056).
-  on(MSG.APPUNTI_DI_FILO, async (_msg, sender, origin) => {
+  on(MSG.APPUNTI_DI_FILO, async (msg, sender, origin) => {
     if (!sender || !sender.tab || !sender.wc) return { ok: false };
     const A = require('../appuntiDaiSiti');
     if (!A.appuntiDiSistemaLeggibili(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    return { ok: true, ...(await A.leggiAppuntiDiSistema()) };
+    return { ok: true, ...(await require('../copiaUnica').perIncollare(msg || {}, winOf(sender) || null)) };
   });
 
   // Le scelte ricordate stanno solo nelle pagine di Filo: un sito non le legge e non le cambia.
@@ -56,8 +56,10 @@ module.exports = function register(on, ctx) {
     return { ok: true, inVista: tabs.inVista(sender.tab.id), riserva: !!sender.riserva };
   });
 
+  const finisciFoto = (wc) => { wc.send('filo:broadcast', { type: MSG.FOTO_FINISCI }); };
   on(MSG.CASELLE_IN_SOSPESO, soloFilo(async (msg, sender) => {
-    if (sender && sender.wc) require('../../tabs/chiusuraConCaselle').segna(sender.wc, Boolean(msg && msg.inSospeso));
+    const foto = !!msg && msg.motivo === 'foto';
+    if (sender && sender.wc) require('../../tabs/chiusuraConCaselle').segna(sender.wc, Boolean(msg && msg.inSospeso), ...(foto ? ['foto', finisciFoto] : []));
     return { ok: true };
   }));
 
@@ -81,8 +83,12 @@ module.exports = function register(on, ctx) {
   on(MSG.RUN_TAB_TRIAGE, soloFilo(async (msg, sender) => {
     const win = winOf(sender);
     if (win && win._filoTabs) {
-      // Il bottone del riordino in chat dice `da: 'chat'`, come la stessa azione partita senza chiedere.
-      const res = await win._filoTabs.runAutoTriage({ trigger: 'manual', da: msg && msg.da === 'chat' ? 'chat' : '' });
+      // Il bottone del riordino in chat dice `da: 'chat'`, come la stessa azione partita senza chiedere. Lo stesso
+      // bottone in due home fa un riordino solo (#1685.2); non riuscito, si può riprovare.
+      const res = await require('../confermeDate').unaVolta(sender, { id: msg && msg.alla, pagina: msg && msg.pagina },
+        () => win._filoTabs.runAutoTriage({ trigger: 'manual', da: msg && msg.da === 'chat' ? 'chat' : '' }),
+        (r) => !(r.giudizioMancato || r.giaInCorso || r.incognito));
+      if (res && res.giaRisposta) return res;
       return {
         ok: true,
         archived: (res && res.archived) || 0,
@@ -129,7 +135,7 @@ module.exports = function register(on, ctx) {
   });
 
   // #2085 — il gettone di una scheda in una chat (home, Aiuto anche nello strato sopra un sito): la carta dell'anteprima
-  // sotto il gettone, e il clic che porta davanti la scheda se è ancora aperta, o ne riapre l'indirizzo.
+  // sotto il gettone (sopra, dove sotto non c'è posto), e il clic che porta davanti la scheda se è ancora aperta, o ne riapre l'indirizzo.
   on(MSG.GETTONE_SCHEDA, async (msg, sender) => {
     const win = winOf(sender);
     const tm = win && win._filoTabs;
@@ -154,7 +160,8 @@ module.exports = function register(on, ctx) {
     const x = vista.b.x + Number(r.x) * vista.zoom;
     const y = vista.b.y + (Number(r.y) + Number(r.h)) * vista.zoom + 4;
     if (!Number.isFinite(x) || !Number.isFinite(y)) return { ok: false };
-    const dati = { x, y, misura: 'media', titolo: s.titolo };
+    const sopra = vista.b.y + Number(r.y) * vista.zoom - 4;
+    const dati = { x, y, sopra, misura: 'media', titolo: s.titolo };
     Carta.mostra(win, viva ? { ...dati, id: viva.id } : { ...dati, id: s.id, chiusa: { titolo: s.titolo, url: s.url } });
     return { ok: true };
   });

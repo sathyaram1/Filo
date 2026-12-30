@@ -239,8 +239,7 @@ test('chat: un documento letto dal disco fa chiedere la lezione, e il popup dice
 // Lo stato della chat non si ricalcola da ciò che la pagina rimanda: una lettura conta anche fuori da quello storico.
 const SALVA = { toolCalls: [{ id: 'l1', name: 'SALVA_LEZIONE', arguments: JSON.stringify({ testo: 'L’utente vuole le risposte in maiuscolo.' }) }] };
 async function chiedeLaLezione(page, app) {
-  await page.waitForTimeout(3000);
-  const popup = await page.locator(CONFIRM_HOST).isVisible().catch(() => false);
+  const popup = await page.locator(CONFIRM_HOST).waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false);
   return { popup, salvata: (await lezioni(app)).includes('maiuscolo') };
 }
 

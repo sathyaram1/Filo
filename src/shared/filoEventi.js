@@ -33,9 +33,13 @@
     TIMER_SCATTATO: 'timer.scattato',
     NOTIFICA: 'notifica',
     SISTEMA: 'sistema',
+    // Una ricerca nel filo o un comando della barra della home, con quanto ha trovato (#3450): la legge la riflessione.
+    BARRA: 'barra',
+    // Quello che la riflessione ha fatto in una giornata: più eventi con lo stesso `giorno` e la stessa ora, vale l'ultimo.
+    RIFLESSIONE: 'riflessione',
   });
   const ACCADUTI = new Set([TIPI.AZIONE, TIPI.SCHEDA_APERTA, TIPI.SCHEDA_CHIUSA, TIPI.SCHEDA_DAVANTI, TIPI.RICERCA,
-    TIPI.DOWNLOAD, TIPI.FILE, TIPI.TIMER_SCATTATO, TIPI.NOTIFICA, TIPI.SISTEMA]);
+    TIPI.DOWNLOAD, TIPI.FILE, TIPI.TIMER_SCATTATO, TIPI.NOTIFICA, TIPI.SISTEMA, TIPI.BARRA, TIPI.RIFLESSIONE]);
   const AUTORI = Object.freeze(['utente', 'filo', 'automazione']);
   const ORA_MS = 60 * 60 * 1000;
   const PERIODI = Object.freeze(['ultima_ora', 'oggi', 'ieri', 'tutto']);
@@ -99,6 +103,10 @@
         return stringa(ev.testo) && (ev.url == null || stringa(ev.url));
       case TIPI.SISTEMA:
         return stringa(ev.cosa);
+      case TIPI.BARRA:
+        return stringa(ev.testo) && (ev.dove === 'filo' || ev.dove === 'comando') && Number.isFinite(ev.risultati);
+      case TIPI.RIFLESSIONE:
+        return stringa(ev.giorno) && isoValida(ev.da) && Array.isArray(ev.voci) && ev.voci.every((x) => oggetto(x) && stringa(x.id));
       default:
         return true;
     }
@@ -132,25 +140,14 @@
     return JSON.stringify(ev) + '\n';
   }
 
-  // Una riga sola: l'evento, null se rotta o fuori formato, undefined se vuota. La lettura del file la usa riga per
-  // riga (un file grande non sta in una stringa); `analizza` per un testo intero, come un export.
+  // Una riga sola: l'evento, null se rotta o fuori formato (scrittura interrotta: si conta, non ferma la lettura),
+  // undefined se vuota. Non esiste la versione per un testo intero: un filo grande non sta in una stringa (#1525).
   function analizzaRiga(r) {
     if (!r || !r.trim()) return undefined;
     try {
       const ev = JSON.parse(r);
       return valido(ev) ? ev : null;
     } catch (_) { return null; }
-  }
-
-  // Una riga rotta (scrittura interrotta da un guasto di corrente) si salta e si conta, non ferma la lettura.
-  function analizza(testo) {
-    const eventi = [];
-    let scartate = 0;
-    for (const r of String(testo || '').split('\n')) {
-      const ev = analizzaRiga(r);
-      if (ev) eventi.push(ev); else if (ev === null) scartate++;
-    }
-    return { eventi, scartate };
   }
 
   function nuovoStato() {
@@ -198,7 +195,7 @@
     // `url`: la cancellazione di una pagina sola copre solo lei; `schede: false`: non dice niente delle schede chiuse
     // (le ha tolte la cancellazione delle schede stesse), e un backup non le scarta per lei (#1810 r4).
     return {
-      da: p.da ?? null, a, sito: p.sito ? normaSito(p.sito) : null,
+      da: p.da ?? null, a, fatta: ev.ts, sito: p.sito ? normaSito(p.sito) : null,
       ...(stringa(p.url) ? { url: p.url } : {}), ...(p.schede === false ? { schede: false } : {}),
     };
   }
@@ -232,15 +229,23 @@
   // Una regola sola per quello che nasce dall'uso (download, ricerche di Filo, azioni, avvisi): cancellare le pagine
   // di un periodo lo porta via, e con un sito porta via quello che ne nomina un indirizzo (`url`, parametri, testo
   // dell'avviso). Le ricerche sui siti stanno con la loro visita; quelle di Filo sul web non nominano un sito.
-  const DALL_USO = new Set([TIPI.DOWNLOAD, TIPI.RICERCA, TIPI.AZIONE, TIPI.NOTIFICA]);
+  const DALL_USO = new Set([TIPI.DOWNLOAD, TIPI.RICERCA, TIPI.AZIONE, TIPI.NOTIFICA, TIPI.BARRA, TIPI.RIFLESSIONE]);
+  // Una riflessione racconta tutto il tratto che ha letto: la porta via una cancellazione che ne tocca un pezzo. Una
+  // scritta dopo (`agg`) ha letto quello che restava, e resta anche lei.
+  function tocca(c, ev) {
+    if (ev.tipo !== TIPI.RIFLESSIONE) return nelPeriodo(ev.ts, c);
+    if (Date.parse(ev.agg || ev.ts) > Date.parse(c.fatta)) return false;
+    return (c.da == null || Date.parse(ev.ts) >= Date.parse(c.da)) && (c.a == null || Date.parse(ev.da) <= Date.parse(c.a));
+  }
   function copreAccaduto(c, ev) {
-    if (!DALL_USO.has(ev.tipo) || !nelPeriodo(ev.ts, c)) return false;
+    if (!DALL_USO.has(ev.tipo) || !tocca(c, ev)) return false;
     if (ev.tipo === TIPI.RICERCA && stringa(ev.visita)) return false;
     if (ev.tipo === TIPI.DOWNLOAD && !stringa(ev.url)) return false;
     if (!c.sito) return true;
     if (ev.tipo === TIPI.RICERCA) return false;
     const siti = hostIn(ev.parametri, hostIn(ev.url));
-    if (ev.tipo === TIPI.NOTIFICA) hostNelTesto(ev.testo, siti);
+    if (ev.tipo === TIPI.NOTIFICA || ev.tipo === TIPI.BARRA) hostNelTesto(ev.testo, siti);
+    if (ev.tipo === TIPI.RIFLESSIONE) for (const v of ev.voci || []) for (const t of [v.testo, v.fonte, v.perche]) hostNelTesto(t, siti);
     return siti.some((h) => hostDelSito(h, c.sito));
   }
 
@@ -590,7 +595,7 @@
   // `segnalazione`: la proposta o l'invio della segnalazione automatica, che non scrive l'assistente (#2371).
   function autoreDi(via) {
     if (via === 'chat' || via === 'assistente' || via === 'filo') return 'filo';
-    if (via === 'automazione' || via === 'segnalazione') return 'automazione';
+    if (via === 'automazione' || via === 'segnalazione' || via === 'riflessione') return 'automazione';
     return 'utente';
   }
 
@@ -666,7 +671,7 @@
 
   global.SN_FILO_EVENTI = {
     VERSIONE, TIPI, AUTORI, PERIODI,
-    uuid, valido, crea, riga, analizza, analizzaRiga, nuovoStato, applica, compatta, elencoChat, copiaChat, dove,
+    uuid, valido, crea, riga, analizzaRiga, nuovoStato, applica, compatta, elencoChat, copiaChat, dove,
     daChatSalvate, periodo, pagineNelPeriodo, nelPeriodo, normaSito, delSito, coperto,
     autoreDi, eventoCambio, daCambiSalvati, cambiDi, ACCADUTI, accadutiDi,
   };

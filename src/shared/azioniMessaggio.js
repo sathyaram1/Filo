@@ -14,6 +14,12 @@
   const AZIONI = Object.freeze({
     copia: Object.freeze({ icona: 'copy', etichetta: 'Copia', voce: 'Copia il messaggio' }),
     rispondi: Object.freeze({ icona: 'reply', etichetta: 'Rispondi', voce: 'Rispondi' }),
+    // Solo dal tasto destro: la bolla d'errore ha già il suo «Riprova» a schermo (#2750).
+    riprova: Object.freeze({ icona: 'retry', etichetta: 'Riprova', voce: 'Riprova', soloMenu: true }),
+  });
+  // La voce «Riprova» per chi non usa `attacca` (il riquadro): la stessa forma, la stessa icona.
+  const voceRiprova = (elemento, fai) => ({
+    type: 'item', icon: icona(AZIONI.riprova.icona, 16), label: AZIONI.riprova.voce, elemento, onClick: () => { fai(); },
   });
   // Le azioni che citano: con del testo selezionato nel messaggio citano quello.
   const CITANO = new Set(['rispondi', 'cita']);
@@ -28,17 +34,37 @@
     return b;
   }
 
-  // Gli appunti li scrive il main, che mette il testo anche nella cronologia degli appunti come il Copia del tasto
-  // destro; se dice no (o il canale non c'è), ci prova la pagina.
-  async function copiaTesto(testo) {
+  // La forma formattata di una risposta (il markdown com'è scritto), per chi incolla dove ci sta. Il corsivo di Filo è
+  // un segno suo, le spiegazioni: fuori da qui non vuol dire niente.
+  function htmlDi(scritto) {
+    const Md = global.SN_MARKDOWN;
+    const F = global.SN_FORME;
+    if (!scritto || !Md || !F) return '';
+    try { return F.pulisci(Md.render(Md.senzaSpiegazioni(scritto))); } catch (_) { return ''; }
+  }
+
+  // La copia di un messaggio, e di ogni voce del tasto destro (SN_ACTIONS): tutte le forme insieme (#2557). `scritto`: il
+  // markdown di cui `testo` è la lettura; `html` per chi la forma formattata ce l'ha già. Gli appunti li scrive il main,
+  // che li mette anche in cronologia: la pagina può non averne il permesso o il fuoco (#1343). Se il main dice no (o il
+  // canale non c'è) ci prova la pagina, e la voce in cronologia la chiede lei.
+  async function copiaTesto(testo, { scritto = '', html = '' } = {}) {
     const MSG = global.SN_MSG && global.SN_MSG.MSG;
+    const formattato = html || htmlDi(scritto);
+    const voce = { text: testo, ...(formattato ? { html: formattato } : {}) };
+    const alMain = async (m) => (MSG && global.chrome && global.chrome.runtime ? global.chrome.runtime.sendMessage(m) : null);
     try {
-      const r = MSG && global.chrome && global.chrome.runtime
-        ? await global.chrome.runtime.sendMessage({ type: MSG.COPY_TEXT_TO_CLIPBOARD, text: testo })
-        : null;
+      const r = await alMain({ type: MSG.COPY_TEXT_TO_CLIPBOARD, ...voce });
       if (r && r.ok) return true;
     } catch (_) {}
-    try { await navigator.clipboard.writeText(testo); return true; } catch (_) { return false; }
+    try {
+      if (formattato && typeof ClipboardItem === 'function') {
+        await navigator.clipboard.write([new ClipboardItem({
+          'text/plain': new Blob([testo], { type: 'text/plain' }), 'text/html': new Blob([formattato], { type: 'text/html' }),
+        })]);
+      } else await navigator.clipboard.writeText(testo);
+    } catch (_) { return false; }
+    alMain({ type: MSG && MSG.PUSH_CLIPBOARD_ENTRY, entry: { type: 'text', ...voce } }).catch(() => {});
+    return true;
   }
 
   // La citazione che apre il messaggio dopo, come nelle email: una riga che comincia con «>», che il modello legge. In un
@@ -64,6 +90,15 @@
     try { campo.setSelectionRange(campo.value.length, campo.value.length); } catch (_) {}
   }
 
+  // Ciò che una bolla mostra senza che il messaggio l'abbia scritto: le etichette delle fonti, le immagini, i tasti.
+  const NON_SCRITTO = '.filo-fonte, .filo-galleria, button';
+  // Le parole di un pezzo di bolla, senza ciò che non è scritto.
+  function parole(range) {
+    const f = range.cloneContents();
+    for (const n of f.querySelectorAll(NON_SCRITTO)) n.remove();
+    return f.textContent;
+  }
+
   // La parte della selezione che sta nel messaggio `el` (`testo`), e quello che la precede in `el` (`prima`); `null` se
   // non ne tocca niente. Dentro un'ombra (l'Aiuto sui siti) la selezione è della sua radice.
   function selezioneIn(el) {
@@ -78,33 +113,39 @@
     tutto.selectNodeContents(el);
     if (r.compareBoundaryPoints(Range.START_TO_START, tutto) < 0) r.setStart(tutto.startContainer, tutto.startOffset);
     if (r.compareBoundaryPoints(Range.END_TO_END, tutto) > 0) r.setEnd(tutto.endContainer, tutto.endOffset);
-    const testo = r.toString();
+    const testo = parole(r);
     if (!testo.trim()) return null;
     const prima = document.createRange();
     prima.setStart(tutto.startContainer, tutto.startOffset);
     prima.setEnd(r.startContainer, r.startOffset);
-    return { testo, prima: prima.toString() };
+    return { testo, prima: parole(prima) };
   }
 
-  // `o`: { messaggio (selettore), testo(el), ruolo(el) → 'user'|'filo', pronto(el)?, rispondi(el, testo)?,
-  // copia(testo, el)?, azioni(el)? → ['copia', …], extra? { id: { icona, etichetta, voce, fai(el, testo, sel) } },
-  // classi? }. Rispondi con del testo selezionato nel messaggio cita quello (#2346). Dà `voci(target)` per il tasto destro.
+  // `o`: { messaggio (selettore), testo(el), scritto(el)? → il markdown di una risposta, ruolo(el) → 'user'|'filo',
+  // pronto(el)?, rispondi(el, testo)?, copia(testo, el)?,riprova(el)? → la funzione che rifà il turno fallito, o null, azioni(el)? → ['copia', …],
+  // extra? { id: { icona, etichetta, voce, fai(el, testo, sel) } }, classi? }. Rispondi con del testo selezionato nel
+  // messaggio cita quello (#2346). Dà `voci(target)` per il tasto destro.
   function attacca(contenitore, o) {
     if (!contenitore || !o || !o.messaggio) return { voci: () => [] };
     const testoDi = (el) => String((o.testo ? o.testo(el) : el.textContent) || '').trim();
-    const copia = typeof o.copia === 'function' ? o.copia : copiaTesto;
+    const copia = typeof o.copia === 'function' ? o.copia : (testo, el) => copiaTesto(testo, { scritto: o.scritto ? o.scritto(el) : '' });
     const cl = { ...CLASSI, ...(o.classi || {}) };
+    const riprovaDi = (m) => (typeof o.riprova === 'function' ? o.riprova(m) : null);
     const DEF = {
       copia: AZIONI.copia,
       ...(typeof o.rispondi === 'function' ? { rispondi: { ...AZIONI.rispondi, fai: (m, t, sel) => o.rispondi(m, t, sel) } } : {}),
+      ...(typeof o.riprova === 'function' ? { riprova: { ...AZIONI.riprova, fai: (m) => { const f = riprovaDi(m); if (typeof f === 'function') f(); } } } : {}),
       ...(o.extra || {}),
     };
     let barra = null;
 
+    // «Riprova» va per primo: su un errore è la cosa che si vuole fare.
     const azioniDi = (m) => {
       const a = typeof o.azioni === 'function' ? o.azioni(m) : (testoDi(m) ? ['copia', ...(DEF.rispondi ? ['rispondi'] : [])] : []);
-      return a.filter((x) => DEF[x]);
+      const conRiprova = DEF.riprova && typeof riprovaDi(m) === 'function' ? ['riprova', ...a.filter((x) => x !== 'riprova')] : a.filter((x) => x !== 'riprova');
+      return conRiprova.filter((x) => DEF[x]);
     };
+    const nellaBarra = (m) => azioniDi(m).filter((x) => !DEF[x].soloMenu);
     const messaggioDi = (target) => {
       const el = elDi(target);
       const m = el && el.closest ? el.closest(o.messaggio) : null;
@@ -160,9 +201,10 @@
       return el;
     }
     function metti(m) {
+      const volute = nellaBarra(m);
+      if (!volute.length) return;
       if (!barra) barra = creaBarra();
       if (barra.parentElement === m) return;
-      const volute = azioniDi(m);
       if (volute.join() !== [...barra.children].map((t) => t.dataset.azione).join()) barra.replaceChildren(...volute.map(tastoDi));
       for (const t of barra.querySelectorAll(`.${cl.tasto}`)) esito(t, null);
       if (cl.destra) barra.classList.toggle(cl.destra, o.ruolo ? o.ruolo(m) === 'user' : false);
@@ -191,5 +233,5 @@
     return { voci, vociMenu, messaggioDi };
   }
 
-  global.SN_AZIONI_MESSAGGIO = { attacca, tasto, AZIONI, citazione, citaNelCampo, copiaTesto, selezioneIn, CITA_MAX };
+  global.SN_AZIONI_MESSAGGIO = { attacca, tasto, AZIONI, voceRiprova, citazione, citaNelCampo, copiaTesto, htmlDi, selezioneIn, NON_SCRITTO, CITA_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

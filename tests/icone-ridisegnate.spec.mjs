@@ -6,8 +6,13 @@ import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+globalThis.self = globalThis.self || globalThis;
+createRequire(import.meta.url)('../src/shared/icons.js');
+const ICONS = globalThis.SN_ICONS;
 
 const SHOTS = resolve(dirname(fileURLToPath(import.meta.url)), '.shots');
 mkdirSync(SHOTS, { recursive: true });
@@ -82,18 +87,27 @@ test('nella barra il contagocce si chiama Contagocce e ha il disegno nuovo, come
   await barra.screenshot({ path: resolve(SHOTS, 'icone-ridisegnate-barra.png') });
 });
 
-test('nel menu Impostazioni Preferenze ha l\'ingranaggio, non più il contagocce', async ({ app, shell }) => {
+test('nel menu Impostazioni Preferenze ha l\'ingranaggio, Altro i cursori, e nessuna icona si ripete', async ({ app, shell }) => {
   await shell.evaluate(() => document.getElementById('nav-settings').click());
   let popup = null;
   await expect.poll(async () => {
     popup = app.windows().find((w) => { try { return w.url().startsWith('data:text/html'); } catch (_) { return false; } }) || null;
     return popup ? popup.locator('.menu').count().catch(() => 0) : 0;
   }, { timeout: 8000 }).toBeGreaterThan(0);
-  const icone = await popup.evaluate(() => Object.fromEntries([...document.querySelectorAll('.item')]
-    .map((b) => [b.textContent.trim(), (b.querySelector('svg') || {}).innerHTML || ''])));
-  const preferenze = Object.entries(icone).find(([k]) => k.startsWith('Preferenze'));
-  const altro = Object.entries(icone).find(([k]) => k.startsWith('Altro'));
-  expect(preferenze && preferenze[1], 'Preferenze ha un\'icona').toBeTruthy();
-  expect(preferenze[1], 'Preferenze e Regola sono la stessa idea: l\'ingranaggio').toBe(altro[1]);
+  const icone = await popup.evaluate(() => [...document.querySelectorAll('.item')]
+    .map((b) => [b.textContent.trim(), (b.querySelector('svg') || {}).innerHTML || '']));
+  const di = (nome) => (icone.find(([k]) => k.startsWith(nome)) || [])[1];
+  // Il disegno della libreria, passato dallo stesso DOM perché il confronto sia sul testo.
+  const cursori = await popup.evaluate((s) => {
+    const t = document.createElement('div');
+    t.innerHTML = s;
+    return t.querySelector('svg').innerHTML;
+  }, ICONS.sliders(16));
+  // Il mozzo al centro: c'è in tutte e due le forme dell'ingranaggio, la copia del popup e la libreria.
+  expect(di('Preferenze'), 'Preferenze e Regola sono la stessa idea: l\'ingranaggio').toContain('<circle cx="12" cy="12"');
+  expect(di('Altro'), 'Altro ha i cursori, non lo stesso ingranaggio (#3131.1)').toBe(cursori);
+  const disegni = icone.map(([, d]) => d);
+  expect(disegni.every(Boolean), 'ogni voce ha la sua icona').toBe(true);
+  expect(new Set(disegni).size, 'due voci dello stesso menu non hanno la stessa icona').toBe(disegni.length);
   await popup.screenshot({ path: resolve(SHOTS, 'icone-ridisegnate-impostazioni.png') });
 });

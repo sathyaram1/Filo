@@ -1,10 +1,10 @@
 // Unit test per src/shared/deckOpinions.js — pareri LLM e auto-tag del deck
-// builder (docs/DECK-BUILDER-SPEC.md §6-§7). Invarianti sotto test:
+// builder. Invarianti sotto test:
 // - un parere è stantio quando `deck.versione` supera la versione su cui è
-//   stato calcolato (§6.2), e MAI prima;
+//   stato calcolato, e MAI prima;
 // - il parsing delle risposte batch è tollerante (fence, testo attorno) e
 //   scarta id/pareri vuoti;
-// - i tag context-free sono cacheabili cross-mazzo, i contestuali mai (§7);
+// - i tag context-free sono cacheabili cross-mazzo, i contestuali mai;
 // - il piano di tagging salta l'LLM per le carte interamente coperte dalla
 //   cache e la cache si aggiorna SOLO con le carte davvero giudicate;
 // - applicare la membership tocca il mazzo UNA volta (versione +1) e solo se
@@ -31,7 +31,7 @@ test('deckOpinions si registra su globalThis con la sua API', () => {
   }
 });
 
-// ── Staleness per versione (§6.2) ───────────────────────────────────────────
+// ── Staleness per versione ───────────────────────────────────────────
 
 test('isStale: il parere resta fresco finché il mazzo non cambia, stantio dopo', () => {
   const entry = { text: 'ok', versione: 3 };
@@ -88,7 +88,7 @@ test('parseTagBatch: mappa id → tag normalizzati; lista vuota è informazione'
   assert.deepEqual(r2, { a1: ['removal'] });
 });
 
-// ── Tag context-free vs contestuali (§7) ────────────────────────────────────
+// ── Tag context-free vs contestuali ────────────────────────────────────
 
 test('isContextFreeTag: "ramp"/"draw"/"payoff self-mill" sì, sinergie col mazzo no', () => {
   for (const t of ['ramp', 'draw', 'removal', 'payoff self-mill', 'terre']) {
@@ -173,7 +173,7 @@ test('applyTagMembership: carte non giudicate e giudizi identici non toccano il 
   assert.deepEqual(r.deck.carte[1].tags, ['x'], 'carta non giudicata intatta');
 });
 
-// ── Filtro semantico dei risultati di ricerca (§4.1) ────────────────────────
+// ── Filtro semantico dei risultati di ricerca ────────────────────────
 // La query Scryfall è larga (sinonimi); un LLM economico decide carta-per-carta
 // se rispetta il criterio, con cache (carta, criterio) permanente cross-ricerca.
 
@@ -259,6 +259,12 @@ test('searchFilterNote: scartate mai mostrate in silenzio, non controllate sempr
   assert.match(all, /Motivo: problema di rete\./);
   assert.match(O.searchFilterNote({ found: 5, kept: 3, unverified: 1, criterion: 'x' }), /^Una delle carte qui sotto, segnata con \?/);
   assert.match(O.searchFilterNote({ found: 90, kept: 60, unverified: 40, criterion: 'x' }), /^40 delle carte qui sotto, segnate con \?/);
+});
+
+test('searchDiscardNote: dice quante carte sono state scartate, e tace se nessuna (#1269)', () => {
+  assert.equal(O.searchDiscardNote(0), '');
+  assert.equal(O.searchDiscardNote(1), 'Ho scartato 1 carta che non rispetta la richiesta.');
+  assert.equal(O.searchDiscardNote(1038), 'Ho scartato 1.038 carte che non rispettano la richiesta.');
 });
 
 test('searchFilterNote: le carte trovate oltre quelle arrivate al giudice si dichiarano col numero (#382)', () => {

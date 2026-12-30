@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const radice = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const Defaults = require(join(radice, 'src', 'main', 'services', 'defaultsStore.js'));
+require(join(radice, 'src', 'shared', 'consegna.js'));
 const RM = globalThis.SN_ROUTINE_MODELLI;
 
 const risposta = (fields) => ({ ok: true, status: 200, async json() { return { fields }; }, async text() { return ''; } });

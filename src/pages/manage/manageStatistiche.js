@@ -35,8 +35,7 @@
     // I colori delle fette: un gradino per quanto è costato il lavoro, dal verde
     // di «passato subito» al rosso di «fermato, decidi tu» — lo stesso rosso con
     // cui la coda segna quello che aspetta l'owner. Palette fissa e non token di
-    // tema: servono cinque colori distinguibili su chiaro e su scuro
-    // (patterns/grafici-chart-svg-generato-a-mano-niente-librerie-esterne.md).
+    // tema: servono cinque colori distinguibili su chiaro e su scuro.
     const FS_COLORI = {
       g0: '#3bbf7a', g1: '#c9a13b', g2: '#c45a3b', g3: '#8a4fc4', fermati: '#c0392b',
     };
@@ -58,10 +57,7 @@
     const mgFsPieVuoto = document.getElementById('mgFsPieVuoto');
     const mgFsLegend   = document.getElementById('mgFsLegend');
     const mgFsEsiti    = document.getElementById('mgFsEsiti');
-    const mgFsTrend    = document.getElementById('mgFsTrend');
-    const mgFsTrendAxis = document.getElementById('mgFsTrendAxis');
-    const mgFsTrendHint = document.getElementById('mgFsTrendHint');
-    const mgFsAltro    = document.getElementById('mgFsAltro');
+    const mgFsAltro   = document.getElementById('mgFsAltro');
     const mgFsDrill      = document.getElementById('mgFsDrill');
     const mgFsDrillTitle = document.getElementById('mgFsDrillTitle');
     const mgFsDrillList  = document.getElementById('mgFsDrillList');
@@ -133,6 +129,8 @@
         return;
       }
       if (!fsCaricato) { mgFsLoading.hidden = false; mgFsBody.hidden = true; }
+      else if (fsIndietro) renderFs();
+      fsIndietro = false;
       // Le due letture non dipendono l'una dall'altra: partono insieme.
       const [lista, log] = await Promise.all([
         (async () => {
@@ -192,6 +190,7 @@
     // quando l'aveva aperta: proprio mentre le routine lavorano, che è quando li
     // si guarda. I documenti freschi li ha già letti il giro della pagina, quindi
     // si applicano; dalla rete si legge solo una segnalazione nuova, intera.
+    let fsIndietro = false;
     async function fsSegueLive(fresh, removed) {
       if (!fsCaricato || !Array.isArray(fsFeedbacks)) return;
       const via = new Set(Array.isArray(removed) ? removed : []);
@@ -217,6 +216,8 @@
           if (r && r.ok !== false) { fsLog = r.entries || []; fsLogOk = true; }
         } catch (_) { /* il registro resta quello di prima: la nota lo dice già */ }
       }
+      // A scheda chiusa i conti di tutti i feedback non li guarda nessuno: si rifanno all'apertura (#3413).
+      if (!fsPannelloAperto()) { fsIndietro = true; return; }
       renderFs();
       if (aperto && !fsRipiego) fsCompletaRighe().then((fatto) => { if (fatto) renderFs(); }).catch(() => {});
     }
@@ -253,11 +254,10 @@
       return !!(p && p.classList.contains('mg-panel--active'));
     }
 
-    // Barre, nota, riquadri, torta, andamento e tempi: manageStatisticheDisegni.js.
+    // Barre, nota, riquadri, torta e tempi: manageStatisticheDisegni.js; il giorno per giorno: manageAndamento.js.
     const DISEGNI = window.SN_MANAGE_STATISTICHE_DISEGNI.init({
       pagina, roleLabel, esc, FS, FS_COLORI, mgFsRangeBar, mgFsCustom, mgFsFinestra, mgFsFrom, mgFsTo, mgFsCreators,
-      mgFsNota, mgFsTiles, mgFsPie, mgFsPieMid, mgFsPieHint, mgFsPieVuoto, mgFsLegend, mgFsEsiti, mgFsTrend,
-      mgFsTrendAxis, mgFsTrendHint, mgFsAltro,
+      mgFsNota, mgFsTiles, mgFsPie, mgFsPieMid, mgFsPieHint, mgFsPieVuoto, mgFsLegend, mgFsEsiti, mgFsAltro,
       get fsRangeKey() { return fsRangeKey; },
       get fsCustom() { return fsCustom; },
       get fsCreators() { return fsCreators; },
@@ -293,8 +293,12 @@
       if (bar) return { tipo: 'bar', chiave: bar.dataset.fsBar, gruppo: bar.dataset.fsBargroup };
       const gruppo = el.closest('[data-group]');
       if (gruppo) return { tipo: 'fetta', chiave: gruppo.dataset.group };
-      const punto = el.closest('[data-fs-punto]');
-      if (punto) return { tipo: 'punto', chiave: punto.dataset.fsPunto };
+      // Un giorno degli arrivi (manageAndamento.js): il pezzo di barra apre la sua origine, il resto il giorno intero.
+      const arrivo = el.closest('[data-and-arrivo]');
+      if (arrivo) {
+        const seg = el.closest('.mg-and-seg[data-voce]');
+        return { tipo: 'arrivo', chiave: arrivo.dataset.andArrivo, gruppo: seg ? seg.dataset.voce : '' };
+      }
       const esito = el.closest('[data-fs-esito]');
       if (esito) return { tipo: 'esito', chiave: esito.dataset.fsEsito };
       const tile = el.closest('[data-fs-id]');
@@ -325,7 +329,7 @@
         else if (desc.gruppo === 'stati') v = trova(fsStat.lavorati.stati, chiave);
         else if (desc.gruppo === 'audit') {
           const ids = (fsStat.auditIds && fsStat.auditIds[chiave]) || [];
-          const nomi = { pass: 'Controllo di sicurezza passato', fail: 'Controllo di sicurezza bocciato', saltato: 'Controllo di sicurezza saltato da te' };
+          const nomi = { pass: 'Controllo di sicurezza passato', fail: 'Controllo di sicurezza bocciato', saltato: 'Controllo di sicurezza saltato da te', non_richiesto: 'Controllo di sicurezza non richiesto' };
           v = ids.length ? { label: nomi[chiave] || chiave, ids } : null;
         }
         if (!v) return null;
@@ -343,10 +347,17 @@
         return { ...desc, titolo: f.label, ids: f.ids, critiche: f.key === 'g3' ? f.critiche : null };
       }
 
-      if (desc.tipo === 'punto') {
-        const p = (fsStat.ricevuti.serie.punti || []).find((x) => x.chiave === chiave);
-        if (!p || !p.ids || !p.ids.length) return null;
-        return { ...desc, titolo: `Arrivate il ${p.label}`, ids: p.ids, punto: p };
+      if (desc.tipo === 'arrivo') {
+        // Lo stesso conto che disegna la barra, sulla stessa lista e lo stesso filtro.
+        const A = window.SN_FEEDBACK_ANDAMENTO;
+        const giorno = A.arriviIds(fsFeedbacks || [], [chiave], fsCreators)[chiave];
+        if (!giorno) return null;
+        const origine = A.ORIGINI.find((o) => o.key === desc.gruppo);
+        const ids = origine
+          ? (giorno[origine.key] || [])
+          : A.ORIGINI.reduce((tutti, o) => tutti.concat(giorno[o.key] || []), []);
+        if (!ids.length) return null;
+        return { ...desc, titolo: `Arrivate il ${A.etichettaGiorno(chiave)}${origine ? ` · ${origine.label}` : ''}`, ids };
       }
 
       if (desc.tipo === 'esito') {
@@ -495,12 +506,12 @@
       fsChiudiMenu();
       e.stopPropagation();
     }
-    function fsApriMenu(x, y, voci) {
+    function fsApriMenu(x, y, voci, elemento) {
       fsChiudiMenu();
       if (!voci.length) return;
       // A icone come il tasto destro di Filo (#2555).
       const I = window.SN_MENU_ICONS;
-      if (I && I.apriVoci && I.apriVoci({ x, y, voci: voci.map((v) => ({ label: v.label, onClick: () => v.run() })) })) return;
+      if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci: voci.map((v) => ({ label: v.label, onClick: () => v.run() })) })) return;
       const menu = document.createElement('div');
       menu.className = 'sn-select-pop mg-ctxmenu';
       menu.setAttribute('role', 'menu');
@@ -621,15 +632,14 @@
       // Nome e numero della cosa sotto il dito, pronti da incollare altrove.
       const testo = fsTestoRiga(el, src);
       if (testo) voci.push({ label: 'Copia riga e numero', run: () => fsCopia(testo) });
-      const punto = el.closest('[data-fs-punto]');
-      if (punto && fsStat) {
-        const p = (fsStat.ricevuti.serie.punti || []).find((x) => x.chiave === punto.dataset.fsPunto);
-        if (p) {
-          voci.push({
-            label: 'Restringi la finestra a questo periodo',
-            run: () => fsRestringi(p),
-          });
+      const arrivo = el.closest('[data-and-arrivo]');
+      if (arrivo) {
+        // Sopra un'origine, il giorno intero resta a un passo; e anche un giorno vuoto si guarda da vicino.
+        const giorno = src && src.gruppo ? fsRisolvi({ tipo: 'arrivo', chiave: arrivo.dataset.andArrivo, gruppo: '' }) : null;
+        if (giorno) {
+          voci.push({ label: `Mostra tutte le arrivate quel giorno (${DISEGNI.fsNum(giorno.ids.length)})`, run: () => fsApriDrill(giorno) });
         }
+        voci.push({ label: 'Restringi la finestra a questo giorno', run: () => fsRestringi(arrivo.dataset.andArrivo) });
       }
       return voci;
     }
@@ -659,8 +669,8 @@
         }
         if (src) return `${src.titolo}: ${DISEGNI.fsNum(src.ids.length + ((src.mancanti || []).length))}`;
       }
-      const punto = el.closest('[data-fs-punto]');
-      if (punto) return punto.getAttribute('title') || '';
+      const arrivo = el.closest('[data-and-arrivo]');
+      if (arrivo && !src) return `Arrivate il ${window.SN_FEEDBACK_ANDAMENTO.etichettaGiorno(arrivo.dataset.andArrivo)}: 0`;
       const tile = el.closest('[data-fs-id]');
       if (tile) {
         const n = tile.querySelector('.mg-tile-n');
@@ -694,19 +704,10 @@
       renderFs();
     }
 
-    // Dal gruppo di una colonna alla finestra scritta a mano che lo contiene.
-    function fsRestringi(p) {
-      const passo = fsStat.ricevuti.serie.passo;
-      const inizio = new Date(p.t);
-      const fine = new Date(p.t);
-      // Un passo per riga, e l'anno va scritto come gli altri: finché mancava,
-      // restringere su una colonna che valeva un anno dava il primo gennaio e
-      // basta, e le segnalazioni che la colonna aveva appena contato sparivano.
-      if (passo === 'anno') fine.setMonth(11, 31);
-      else if (passo === 'mese') fine.setMonth(fine.getMonth() + 1, 0);
-      else if (passo === 'settimana') fine.setDate(fine.getDate() + 6);
+    // Da un giorno del grafico degli arrivi alla finestra scritta a mano di quel giorno.
+    function fsRestringi(giorno) {
       fsRangeKey = 'custom';
-      fsCustom = { da: FS.giornoDi(inizio.getTime()), a: FS.giornoDi(fine.getTime()) };
+      fsCustom = { da: giorno, a: giorno };
       if (mgFsFrom) mgFsFrom.value = fsCustom.da;
       if (mgFsTo) mgFsTo.value = fsCustom.a;
       fsSalvaScelta();
@@ -726,7 +727,7 @@
     // Si ricorda la RIGA, non il nodo: il nodo dopo il ridisegno non esiste più.
     const FS_ANCORE = [
       'data-fs-open', 'data-fs-range', 'data-fs-creator', 'data-fs-tile',
-      'data-fs-esito', 'data-fs-punto', 'data-group', 'data-fs-bar', 'data-fs-id',
+      'data-fs-esito', 'data-and-arrivo', 'data-group', 'data-fs-bar', 'data-fs-id',
     ];
     function fsFuocoOra() {
       const el = document.activeElement;
@@ -804,7 +805,6 @@
       DISEGNI.renderFsTiles(stat);
       DISEGNI.renderFsPie(stat);
       DISEGNI.renderFsEsiti(stat);
-      DISEGNI.renderFsTrend(stat);
       DISEGNI.renderFsAltro(stat);
       // Il giorno per giorno (#3115): stessa finestra e stessa lista, disegnato da manageAndamento.js.
       if (window.__mgAndamento) window.__mgAndamento.disegna({ range: fsRange(), feedbacks: fsFeedbacks || [], creatori: fsCreators.slice() });
@@ -868,7 +868,7 @@
       // di legenda e gli esiti): stessa funzione, dalla tastiera.
       document.getElementById('mgFsRoot').addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
-        const el = e.target.closest('[data-group], [data-fs-esito]');
+        const el = e.target.closest('[data-group], [data-fs-esito], [data-and-arrivo]');
         if (!el || el.tagName === 'BUTTON') return;
         const src = fsSorgente(el);
         if (!src) return;
@@ -897,7 +897,7 @@
         const voci = fsVociMenu(e.target);
         if (!voci.length) return;
         e.preventDefault();
-        fsApriMenu(e.clientX, e.clientY, voci);
+        fsApriMenu(e.clientX, e.clientY, voci, e.target.closest('[data-fs-open], [data-fs-tile], [data-group], [data-fs-esito], [data-and-arrivo]') || e.target);
       });
 
       const suDate = () => {

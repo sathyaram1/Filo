@@ -1,4 +1,4 @@
-// Calcolatore di probabilità del pannello statistiche dei mazzi (docs/DECK-BUILDER-SPEC.md §9.3): modulo, partita e
+// Calcolatore di probabilità del pannello statistiche dei mazzi: modulo, partita e
 // simulazione a giri. Non legge il mazzo da sé: glielo passa decks.js con `crea`. La logica pura sta in SN_DECK_STATS.
 
 (function (global) {

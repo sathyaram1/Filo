@@ -29,7 +29,7 @@ test('derivatiAperti: i rilievi con lo stesso numero sono UN feedback, col tipo 
   assert.equal(derivatiAperti({ num: '#42.1' }).length, 1);
 });
 
-test('verifierReplyText: il feedback dei rimasti si stampa una volta, coi suoi rilievi e una prova da togliere per rilievo', () => {
+test('verifierReplyText: il feedback dei rimasti si stampa una volta, coi suoi rilievi', () => {
   const pass = verifierReplyText({
     outcome: 'pass',
     derived: [
@@ -43,8 +43,6 @@ test('verifierReplyText: il feedback dei rimasti si stampa una volta, coi suoi r
   // L'esterno esce senza livello né priorità: lo classifica chi classifica gli altri feedback.
   assert.match(pass, /- r2 \[e\] Altrove\.\n {2}→ feedback #7\.1, esterno, senza livello/);
   assert.doesNotMatch(pass, /priorità (null|0)/);
-  // Ogni rilievo accorpato ha le sue prove, riconosciute dal suo numero nella critica.
-  assert.match(pass, /· le prove con r1 nel nome, per #7\.3: Non salva\.\n {2}· le prove con r3 nel nome, per #7\.3: Bordo storto\./);
   assert.match(pass, /il rilievo interno di livello 2 rimasto non ferma il lavoro ed entra nel feedback dei rimasti/);
 });
 
@@ -72,13 +70,15 @@ test('verify-local: un esterno lasciato lì non ferma il lavoro, e un vicino nel
   const s = VL.withRequest({}, 'r', { request: 'x', sha: SHA });
   const r = VL.withCritique(s, 'r', { critique: 'Provato tutto il resto: regge.\n[1i] lieve\n[e] grave in un file che il ramo modifica', sha: SHA, caps });
   assert.equal(r.outcome, 'fix');
-  const c = VL.withFixed(r.state, 'r', { report: 'niente di nuovo', sha: SHA });
-  assert.equal(c.outcome, 'pass', 'nessun commit nuovo e solo un 1i in sospeso: non si ferma');
+  assert.match(VL.withFixed(r.state, 'r', { report: 'niente di nuovo', sha: SHA }).reason, /nessun commit nuovo/);
+  const NUOVO = 'b'.repeat(40);
+  const c = VL.withFixed(r.state, 'r', { report: 'lieve corretto', sha: NUOVO });
+  assert.equal(c.outcome, 'fixed', 'l\'esterno rimasto lì non ferma');
   // Lo stato scritto prima del #2339 con un vicino di livello 3 in sospeso: si legge esterno, e non ferma.
   const vecchio = JSON.parse(JSON.stringify(r.state));
   vecchio.r.pending.findings = [...vecchio.r.pending.findings, f(3, 'v', 'grave nel file vicino')];
-  const v = VL.withFixed(vecchio, 'r', { report: 'niente di nuovo', sha: SHA });
-  assert.equal(v.outcome, 'pass');
+  const v = VL.withFixed(vecchio, 'r', { report: 'lieve corretto', sha: NUOVO });
+  assert.equal(v.outcome, 'fixed');
 });
 
 test('i rifiuti di formato spiegano la scala a tre livelli, e il perimetro della chiusura scrive gli esterni senza livello', () => {

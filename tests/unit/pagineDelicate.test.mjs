@@ -35,6 +35,25 @@ test('le aree riservate della pubblica amministrazione sono delicate di serie', 
   assert.equal(PD.classifica('https://www.comune.esempio.it/', { elenco: PD.elenco({ pa: ['comune.esempio.it'] }) }), 'pa');
 });
 
+// #1589.7 — la sanità chiede prima di serie solo dove Filo la riconosce: fascicoli regionali, ASL, ospedali e MyChart.
+test('la sanità si riconosce anche dal nome del sito, senza scambiarla per altro', () => {
+  const siti = ['fascicolosanitario.regione.toscana.it', 'www.salutepiemonte.it', 'fse.sardegnasalute.it', 'salute.regione.veneto.it',
+    'sinfonia.regione.campania.it', 'www.sanita.puglia.it', 'www.fascicolo.basilicata.it', 'fse.regione.molise.it',
+    'fascicolosanitario.liguria.it', 'sanita.regione.abruzzo.it', 'sesamo.sanita.fvg.it', 'www.aslroma1.it', 'asl.vt.it',
+    'www.ausl.bologna.it', 'www.aulss2.veneto.it', 'www.uslcentro.toscana.it', 'www.asst-monza.it', 'www.asp.messina.it',
+    'aou-careggi.toscana.it', 'sportello.asppalermo.org', 'www.ospedaleniguarda.it', 'referti.policlinico.pa.it',
+    'www.policlinicogemelli.it', 'mychart.clevelandclinic.org', 'epicmychart.nychhc.org', 'www.uchospitals.edu', 'www.nhs.uk'];
+  for (const s of siti) assert.equal(PD.classifica(`https://${s}/area`), 'sanita', s);
+  assert.equal(PD.classifica('https://www.salute-donna.example.org/MyChart/Authentication/Login'), 'sanita');
+  // Vale anche se l'owner cambia l'elenco da remoto, e l'eccezione dell'utente vince.
+  assert.equal(PD.classifica('https://www.aslroma1.it/', { elenco: PD.elenco({ sanita: ['altro.example'] }) }), 'sanita');
+  assert.equal(PD.classifica('https://www.aslroma1.it/', { sitiUtente: ['aslroma1.it'] }), 'utente');
+  const altri = ['www.sanitairwinkel.nl', 'sanitaer-shop.de', 'arredosanitari.it', 'nissanitalia.it', 'hospitalityclub.org',
+    'salutemilitary.com', 'aslpro.com', 'comune.ospedaletti.im.it', 'comune.courmayeur.ao.it','cupraofficial.it', 'worldcup.it', 'asp.net', 'www.ciao.it'];
+  for (const s of altri) assert.equal(PD.classifica(`https://${s}/`), null, s);
+  assert.equal(PD.classifica('https://www.google.com/search?q=/mychart/ospedale'), null);
+});
+
 test('un nome che contiene quello di una banca non è la banca, e una pagina qualunque non è delicata', () => {
   assert.equal(PD.classifica('https://notpaypal.com/'), null);
   assert.equal(PD.classifica('https://paypal.com.truffa.example/'), null);

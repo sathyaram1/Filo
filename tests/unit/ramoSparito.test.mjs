@@ -32,7 +32,7 @@ test('fermata registrata: halt «ramo_perso», che si rilascia senza guasto', ()
   assert.equal(h.kind, HALT_RAMO_PERSO);
   assert.equal(h.message, MESSAGGIO);
   const testo = readRoleInstructions('halt', { caso: HALT_RAMO_PERSO }).replace(/\s+/g, ' ');
-  assert.match(testo, /release <biglietto> --role halt ```/, 'il rilascio senza --guasto');
+  assert.match(testo, /release <biglietto> --role halt`/, 'il rilascio senza --guasto');
   assert.doesNotMatch(testo, /--role halt --guasto/);
   assert.ok(testo.indexOf('domanda --biglietto <biglietto>') < testo.indexOf('release <biglietto> --role halt'), 'la domanda di fine sessione prima del rilascio');
   assert.notEqual(readRoleInstructions('halt', { caso: HALT_RAMO_PERSO }), readRoleInstructions('halt', { caso: 'permanent' }));

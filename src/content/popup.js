@@ -55,11 +55,30 @@
 
   // Un errore dell'AI mostrato in un riquadro: la frase e, sotto, la strada per togliere l'ostacolo. Viaggiano
   // insieme da qui perché ogni superficie che scriveva solo la frase lasciava l'utente senza strada (#663).
+  // `riprova`: chi l'ha chiesta la rifà da qui (#3444). `interrotta` e `da`: una trascrizione ferma a metà (#1815).
   function scriviErrore(host, res, opts) {
     if (!host) return null;
     conta({ misura: 'errore-modello', code: String((res && (res.code || res.errorCode)) || ''), status: Number(res && res.status) || 0 });
-    host.textContent = frasePerLUtente(res);
-    return mostraRimedio(host, res, opts);
+    host.textContent = [opts && opts.interrotta, frasePerLUtente(res)].filter(Boolean).join(' ');
+    const rimedio = mostraRimedio(host, res, opts);
+    tastoRiprova(host, opts && opts.riprova, opts && opts.da);
+    return rimedio;
+  }
+  function tastoRiprova(host, riprova, da = '') {
+    if (!host || typeof riprova !== 'function') return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sn-msg-riprova';
+    btn.textContent = da ? I18n.t('popup_transcribe_resume') : I18n ? I18n.t('msg_riprova') : 'Riprova';
+    btn.title = da ? I18n.t('popup_transcribe_resume_hint', da) : I18n ? I18n.t('msg_riprova_hint') : '';
+    btn.addEventListener('click', (e) => {
+      // Riprovare spende: un clic finto del sito non la rifà.
+      const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
+      if (!vero) return;
+      e.stopPropagation();
+      riprova();
+    });
+    host.appendChild(btn);
   }
 
   // z-index iniziale e step per stacking deterministico
@@ -276,8 +295,9 @@
       if (top + h > vh) top = vh - h;
       if (left < 0) left = 0;
       if (top < 0) top = 0;
-      root.style.left = left + 'px';
-      root.style.top = top + 'px';
+      const z = global.SN_PUNTI_FINESTRA.zoom(root);
+      root.style.left = left / z + 'px';
+      root.style.top = top / z + 'px';
     }
     function onUp() {
       dragging = false;
@@ -371,15 +391,17 @@
     const roomBelow = () => window.innerHeight - (ayFondo() + POSE_GAP) - POSE_MARGIN;
     const roomAbove = () => ayCima() - POSE_GAP - POSE_MARGIN;
 
-    // La compensazione zoom mette una `scale()` sul riquadro: il tetto è in px di layout, lo
-    // spazio sullo schermo in px visibili, e senza la scala sarebbe sbagliato del fattore zoom.
+    // I conti sono in punti della finestra, lo stile in px di layout: col testo ingrandito dalle Preferenze un px vale
+    // `zoom()` punti, e la compensazione dello zoom della pagina ci aggiunge una `scale()`.
+    const zoom = () => global.SN_PUNTI_FINESTRA.zoom(root);
+    const inPx = (punti) => `${Math.round(punti) / zoom()}px`;
     function scale() {
       try {
         const t = getComputedStyle(root).transform;
-        if (!t || t === 'none') return 1;
+        if (!t || t === 'none') return zoom();
         const m = new DOMMatrixReadOnly(t);
-        return m.a > 0 ? m.a : 1;
-      } catch (_) { return 1; }
+        return (m.a > 0 ? m.a : 1) * zoom();
+      } catch (_) { return zoom(); }
     }
 
     // `max-height` misura il CONTENUTO quando il box è content-box: bordi e imbottitura stanno
@@ -551,20 +573,20 @@
       let left = ax();
       if (left + w + POSE_MARGIN > vw) left = vw - w - POSE_MARGIN;
       if (left < POSE_MARGIN) left = POSE_MARGIN;
-      root.style.left = `${Math.round(left)}px`;
+      root.style.left = inPx(left);
       if (side === 'dentro') {
         // Il punto ancorato non era onorabile: il riquadro si appoggia in cima alla finestra e il
         // tetto lo tiene dentro. Anche questa coordinata resta costante.
         root.style.bottom = 'auto';
-        root.style.top = `${POSE_MARGIN}px`;
+        root.style.top = inPx(POSE_MARGIN);
       } else if (side === 'above') {
         // Il fondo resta incollato sopra la CIMA della selezione (non sopra il
         // suo fondo, o il riquadro coprirebbe la parola) e la crescita va in su.
         root.style.top = 'auto';
-        root.style.bottom = `${Math.round(vh - (ayCima() - POSE_GAP))}px`;
+        root.style.bottom = inPx(vh - (ayCima() - POSE_GAP));
       } else {
         root.style.bottom = 'auto';
-        root.style.top = `${Math.round(ayFondo() + POSE_GAP)}px`;
+        root.style.top = inPx(ayFondo() + POSE_GAP);
       }
     }
 
@@ -588,14 +610,14 @@
           if (next < cur) { root.style.maxHeight = `${Math.floor(next)}px`; }
           r = root.getBoundingClientRect();
         }
-        let left = parseFloat(root.style.left) || 0;
-        let top = parseFloat(root.style.top) || 0;
+        let left = (parseFloat(root.style.left) || 0) * zoom();
+        let top = (parseFloat(root.style.top) || 0) * zoom();
         if (top + r.height > vh) top = vh - r.height;
         if (left + r.width > vw) left = vw - r.width;
         if (top < 0) top = 0;
         if (left < 0) left = 0;
-        root.style.left = `${Math.round(left)}px`;
-        root.style.top = `${Math.round(top)}px`;
+        root.style.left = inPx(left);
+        root.style.top = inPx(top);
         return;
       }
       const vh = window.innerHeight;
@@ -621,7 +643,7 @@
       // il punto ancorato che restare fuori dallo schermo, dove non si clicca.
       const top = Math.max(0, Math.min(vh - r.height, r.top));
       root.style.bottom = 'auto';
-      root.style.top = `${Math.round(top)}px`;
+      root.style.top = inPx(top);
     }
 
     function refresh() { place(); guard(); }
@@ -667,7 +689,7 @@
         // automatica il riquadro verrebbe stirato fra i due bordi.
         const r = root.getBoundingClientRect();
         root.style.bottom = 'auto';
-        root.style.top = `${Math.round(r.top)}px`;
+        root.style.top = inPx(r.top);
         // Cambiato il bordo ancorato cambia anche il punto da cui scala la compensazione zoom:
         // si anticipa qui, o passa un fotogramma in cui i conti parlano di un posto sbagliato.
         root.style.transformOrigin = 'top left';
@@ -830,7 +852,6 @@
         messaggio: '.sn-msg-user',
         testo: (el) => el.querySelector('.sn-msg-text')?.textContent || '',
         ruolo: () => 'user',
-        copia: (t) => copiaTesto(t),
         rispondi: (_el, t) => A.citaNelCampo(popup.inputEl, t),
       });
     }
@@ -863,7 +884,7 @@
   }
 
   // Il corpo si aggiorna senza strappare la lettura: si segue il fondo solo se l'utente ci
-  // era rimasto — patterns/liste-chat-che-si-ricostruiscono-in-streaming-auto-follow.md.
+  // era rimasto.
   const POPUP_FOLLOW_PX = 48;
   function scrollaConservando(popup, muta, vaiInFondo) {
     const el = popup?.bodyEl;
@@ -952,22 +973,15 @@
   }
 
   // «Copia» sotto ogni risposta: una traduzione si chiede quasi sempre per usarla altrove (#846). Nasce a risposta
-  // finita, quindi non copia mai un pezzo, e copia il testo come si legge, senza marcature né note sotto.
+  // finita, quindi non copia mai un pezzo, e copia ciò che si legge, senza marcature né note sotto. Come le altre chat:
+  // SN_AZIONI_MESSAGGIO.copiaTesto.
   const tempoCopiato = () => global.SN_AVVISI.tempoConferma();
-  // Gli appunti li scrive il main, che mette il testo anche in cronologia come il «Copia» del tasto destro: in un
-  // riquadro incorporato di un altro sito la pagina non ne ha il permesso. Se il main dice no, ci prova la pagina.
-  async function copiaTesto(testo) {
-    try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.COPY_TEXT_TO_CLIPBOARD, text: testo });
-      if (r && r.ok) return true;
-    } catch (_) {}
-    try { await navigator.clipboard.writeText(testo); return true; } catch (_) { return false; }
-  }
   const iconaCopia = (nome) => (global.SN_ICONS && typeof global.SN_ICONS[nome] === 'function' ? global.SN_ICONS[nome](14) : '');
   function tastoCopia(wrap, sorgente, alClic = null) {
     const Md = global.SN_MARKDOWN;
+    const A = global.SN_AZIONI_MESSAGGIO;
     const testo = Md && Md.testo ? Md.testo(sorgente) : String(sorgente || '');
-    if (!wrap || !testo.trim()) return null;
+    if (!wrap || !A || !testo.trim()) return null;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sn-msg-tasto sn-msg-copia';
@@ -987,7 +1001,7 @@
     btn.addEventListener('click', async (e) => {
       if (!e.isTrusted) return;
       if (typeof alClic === 'function') { try { alClic(); } catch (_) {} }
-      const ok = await copiaTesto(testo);
+      const ok = await A.copiaTesto(testo, { scritto: sorgente });
       clearTimeout(timer);
       mostra(ok ? 'ok' : 'no');
       timer = setTimeout(() => mostra(null), tempoCopiato());
@@ -1030,13 +1044,29 @@
     try { popup.activePort?.disconnect(); } catch (_) {}
     // «Continua» vale solo sotto l'ultima risposta: un turno nuovo spegne quelli sotto le vecchie (#1302).
     popup.root.querySelectorAll('.sn-risposta-interrotta .sn-msg-rimedio').forEach((b) => b.remove());
+    // Lo stesso per «Riprova» sotto un errore (#2750): rifatto dopo un turno nuovo, arriverebbe fuori posto.
+    popup.root.querySelectorAll('.sn-msg-riprova').forEach((b) => b.remove());
+    popup.root.querySelectorAll('.sn-msg-error').forEach((w) => { delete w._riprova; });
 
     const bubble = appendBubble(popup, 'assistant');
-    const loading = document.createElement('span');
-    loading.className = 'sn-msg-loading';
     // Trascrizione (#1660): le domande sul testo, anche fermato a metà, vanno a un modello che risponde.
     const trascrizione = popup.action === ACTIONS.TRANSCRIBE_AUDIO;
     const domandeSulTesto = () => { popup.action = ACTIONS.EXPLAIN_DEEP; };
+    // Una trascrizione ripresa (#1815): il testo che c'era resta a schermo finché non torna dal main, e un nuovo
+    // errore prima di allora non lo perde.
+    let ferma = (opts && opts.ferma) || { testo: '' };
+    let inConversazione = false;
+    // Il turno fallito si rifà uguale: la domanda è già in conversazione, e il testo a metà ne esce.
+    const riprova = () => {
+      if (popup.activePort || !bubble.wrap.isConnected) return;
+      bubble.wrap.remove();
+      if (inConversazione) popup.conversation.pop();
+      if (trascrizione) popup.action = ACTIONS.TRANSCRIBE_AUDIO;
+      startTurn(popup, popup.conversation, onAssistantDone, trascrizione ? { ...opts, ferma } : opts);
+    };
+    if (ferma.testo) bubble.text.innerHTML = renderMarkdown(ferma.testo);
+    const loading = document.createElement('span');
+    loading.className = 'sn-msg-loading';
     loading.textContent = I18n.t(trascrizione ? 'popup_transcribe_reading' : 'popup_loading');
     bubble.text.appendChild(loading);
     let durata = '';
@@ -1047,7 +1077,9 @@
     } catch (_) {
       popup.primaRisposta = true;
       bubble.text.textContent = I18n.t('err_provider_failed');
+      tastoRiprova(bubble.text, riprova);
       bubble.wrap.classList.add('sn-msg-error');
+      bubble.wrap._riprova = riprova;
       return;
     }
     popup.activePort = port;
@@ -1067,6 +1099,7 @@
       if (m.type === 'meta' && m.avanzamento && !m.model) {
         const r = global.SN_TRASCRIVI_MEDIA_PAGINA?.avanzamento(m.avanzamento, durata) || {};
         durata = r.durata || durata;
+        if (r.interrotta) ferma = { ...ferma, interrotta: r.interrotta, da: r.da };
         if (r.meta) setMeta(popup, r.meta);
         if (r.riga && firstDelta && loading.isConnected) loading.textContent = r.riga;
       } else if (m.type === 'meta') {
@@ -1084,7 +1117,7 @@
       } else if (m.type === 'delta') {
         popup.primaRisposta = true;
         if (firstDelta) {
-          bubble.text.innerHTML = '';
+          if (!ferma.testo) bubble.text.innerHTML = '';
           firstDelta = false;
         }
         buf += m.delta;
@@ -1143,13 +1176,19 @@
         // E va letto in italiano: la riga grezza del servizio («OpenRouter 402:
         // {…}») non dice niente a chi ha finito i crediti (#663).
         // Una trascrizione fermata a metà tiene il testo scritto, con l'errore sotto.
-        const resta = trascrizione && buf.trim();
+        const testo = trascrizione ? (buf.trim() ? buf : ferma.testo) : '';
+        ferma = { ...ferma, testo };
+        // Un file oltre i limiti, o che non c'è più, riprovando non passa.
+        const daRifare = /^MEDIA_(TROPPO|SCADUTO)$/.test(String(m.code || '')) ? null : riprova;
+        // Ferma, la riga in basso non dice più che lavora: il minuto raggiunto sta accanto al motivo.
+        if (trascrizione) setMeta(popup, durata || (popup.model ? `${I18n.t('popup_model')}: ${popup.model}` : ''));
         scrollaConservando(popup, () => {
-          if (resta) { bubble.text.innerHTML = renderMarkdown(buf); tastoCopia(bubble.wrap, buf); }
-          scriviErrore(resta ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m);
-          if (!resta) bubble.wrap.classList.add('sn-msg-error');
+          if (testo) { bubble.text.innerHTML = renderMarkdown(testo); tastoCopia(bubble.wrap, testo); }
+          scriviErrore(testo ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m,
+            { riprova: daRifare, interrotta: ferma.interrotta, da: ferma.da });
+          if (!testo) { bubble.wrap.classList.add('sn-msg-error'); if (daRifare) bubble.wrap._riprova = daRifare; }
         }, true);
-        if (resta) { domandeSulTesto(); try { onAssistantDone && onAssistantDone(buf); } catch (_) {} }
+        if (testo) { domandeSulTesto(); inConversazione = true; try { onAssistantDone && onAssistantDone(testo); } catch (_) {} }
         popup.activePort = null;
       }
     });
@@ -1558,12 +1597,16 @@
     }
     // `segnala`: la segnalazione già scritta da Filo (#1478). Un avviso che dice «Segnalalo» porta il tasto per farlo.
     const segnala = typeof opts.segnala === 'string' && opts.segnala.trim() && global.SN_FEEDBACK_UI ? opts.segnala : '';
-    if (segnala) {
-      const apri = () => { try { global.SN_FEEDBACK_UI?.open({ testo: segnala }); } catch (_) {} close(); };
+    // `azione`: { etichetta, fa } di chi mostra l'avviso (la foto copiata coi dati che si leggono ancora, #3489).
+    const tasti = [];
+    if (opts.azione && typeof opts.azione.fa === 'function') tasti.push({ label: String(opts.azione.etichetta || ''), fa: opts.azione.fa });
+    if (segnala) tasti.push({ label: I18n.t('toast_segnala'), fa: () => { try { global.SN_FEEDBACK_UI?.open({ testo: segnala }); } catch (_) {} } });
+    for (const { label, fa } of tasti) {
+      const apri = () => { close(); fa(); };
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sn-msg-rimedio';
-      btn.textContent = I18n.t('toast_segnala');
+      btn.textContent = label;
       btn.addEventListener('click', (e) => {
         const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
         if (!vero) return;
@@ -1571,7 +1614,7 @@
         apri();
       });
       t.appendChild(btn);
-      azioni = [...(azioni || []), { label: I18n.t('toast_segnala'), fn: apri }];
+      azioni = [...(azioni || []), { label, fn: apri }];
       if (durata) durata = Math.max(durata, DURATA_CON_RIMEDIO_MS);
     }
     global.SN_AVVISI.chiudibile(t, close, azioni);
@@ -1599,6 +1642,7 @@
 
   // Un gesto contato dove la persona lo fa (#1461): solo nomi da elenchi chiusi e numeri, li controlla il main.
   function conta(evento) {
+    if (evento.misura === 'avviso' || evento.misura === 'errore-modello') { try { global.SN_MOTO.errore(); } catch (_) {} }
     try {
       const r = chrome.runtime.sendMessage({ ...evento, type: MSG.CONTATORI_EVENTO });
       if (r && typeof r.catch === 'function') r.catch(() => {});
@@ -1621,6 +1665,17 @@
 
   // close API legacy: chiude il topmost (compatibilità con codice che chiamava SN_POPUP.close())
   function close() { closeTopmost(); }
+
+  // «Riprova» anche dal tasto destro sulla risposta fallita (#2750), sulle pagine di Filo: sui siti il menu non legge
+  // le voci della pagina, e resta il tasto a schermo.
+  function vociRiprova(target) {
+    const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
+    const w = el && el.closest ? el.closest('.sn-msg-error') : null;
+    const A = global.SN_AZIONI_MESSAGGIO;
+    return w && A && typeof w._riprova === 'function' ?[A.voceRiprova(w, w._riprova)] : [];
+  }
+  global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
+  if (!global.SN_VOCI_PAGINA.includes(vociRiprova)) global.SN_VOCI_PAGINA.push(vociRiprova);
 
   global.SN_POPUP = {
     toastErrore,

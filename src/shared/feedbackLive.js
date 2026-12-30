@@ -1,7 +1,6 @@
 // Aggiornamento continuo di Gestione: la logica pura (confronto, fusione,
 // quando girare, cosa è arrivato, dove tenere lo scorrimento), senza rete; il giro della pagina sta in feedbackLivePagina.js.
-// Le regole: patterns/dati-che-cambiano-altrove-cloud-si-chiede-la-versione.md
-// e patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md (#676).
+// Le regole: patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md (#676).
 
 (function (global) {
   'use strict';
@@ -25,7 +24,7 @@
   const FERMA_DOPO_MS = 3 * POLL_MS;
 
   // Chi sta puntando la lista non se la vede rimescolare sotto il cursore
-  // (patterns/un-clic-una-scheda-nessuna-azione-ricompone-la-lista.md).
+  // (patterns/una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md).
   const LISTA_IN_USO_MS = 1500;
 
   // Il riallineamento completo, raro: è l'unica domanda che vede le scritture di chi non firma `updatedAt`.
@@ -119,12 +118,17 @@
     if (!vecchio || !nuovo || !nuovo._proiezione) return nuovo;
     const fuso = { ...vecchio, ...nuovo };
     for (const k of campiTolti(vecchio, nuovo)) delete fuso[k];
+    const stessa = !!vecchio._updateTime && vecchio._updateTime === nuovo._updateTime;
+    if (!nuovo._ridotta) delete fuso._ridotta;
+    else if (stessa && !vecchio._ridotta) {
+      // La ricarica porta righe leggere (#3413): alla stessa versione l'intero già in mano resta.
+      global.SN_RIGHE_RIDOTTE.riporta(fuso, vecchio);
+    }
     if (!vecchio._proiezione) {
       // Il documento c'è, ma sul server è cambiato: si mostra questo e si
       // rilegge quando serve, invece di svuotare il pannello adesso. Alla
       // stessa versione non è cambiato niente, e non si rilegge (#1332).
       delete fuso._proiezione;
-      const stessa = !!vecchio._updateTime && vecchio._updateTime === nuovo._updateTime;
       if (!stessa) fuso._dettaglioVecchio = true;
     }
     // Una lettura che non è tornata resta tale finché non è l'utente a

@@ -136,3 +136,33 @@ test('replaceFile aggiorna il contenuto mantenendo l\'id', () => {
   assert.equal(col.files[0].id, id, 'id invariato');
   assert.equal(col.files[0].content.content[0].content[0].text, 'nuovo testo');
 });
+
+// #3436 — il foglio che l'editor apre da sé si salva solo quando qualcuno ci ha messo qualcosa.
+const foglio = (extra = {}) => ({ id: 'f', meta: { title: S.DEFAULT_TITLE }, content: { type: 'doc', content: [{ type: 'paragraph', content: [] }] }, comments: [], modules: [], ...extra });
+
+test('foglioIntatto: righe vuote sì; testo, immagine, elenco, commento, nome o strumento no', () => {
+  const con = (...content) => foglio({ content: { type: 'doc', content } });
+  assert.equal(S.foglioIntatto(foglio()), true);
+  assert.equal(S.foglioIntatto(con({ type: 'paragraph', content: [{ type: 'hardBreak' }, { type: 'text', text: '  ' }] })), true);
+  assert.equal(S.foglioIntatto(con({ type: 'paragraph', content: [{ type: 'text', text: 'a' }] })), false);
+  assert.equal(S.foglioIntatto(con({ type: 'paragraph', content: [{ type: 'image', attrs: {} }] })), false);
+  assert.equal(S.foglioIntatto(con({ type: 'bulletList', content: [] })), false);
+  assert.equal(S.foglioIntatto(foglio({ comments: [{ id: 'c' }] })), false);
+  assert.equal(S.foglioIntatto(foglio({ meta: { title: 'Ricette' } })), false);
+  assert.equal(S.foglioIntatto(foglio({ modules: [{ id: 'm' }] })), false);
+  assert.equal(S.foglioIntatto(null), false);
+});
+
+test('daSalvare: il foglio intatto resta fuori, un bianco voluto dall\'utente resta, e scritto una volta è un documento per sempre', () => {
+  const fogli = new Set(['f']);
+  const col = { version: 2, activeId: 'f', files: [foglio(), foglio({ id: 'voluto' })] };
+  const salvata = S.daSalvare(col, fogli);
+  assert.deepEqual(salvata.files.map((f) => f.id), ['voluto']);
+  assert.equal(salvata.activeId, null, 'il foglio non salvato non è il documento aperto di nessuno');
+  assert.equal(col.files.length, 2, 'la collezione in memoria non cambia');
+
+  S.replaceFile(col, 'f', foglio({ content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'ciao' }] }] } }));
+  assert.equal(S.daSalvare(col, fogli), col);
+  S.replaceFile(col, 'f', foglio());
+  assert.deepEqual(S.daSalvare(col, fogli).files.map((f) => f.id), ['f', 'voluto'], 'svuotato dopo averci scritto, resta dell\'utente');
+});

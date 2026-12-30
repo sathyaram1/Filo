@@ -1,5 +1,5 @@
 // Scacchissimi in Filo: al posto di Firebase. Le chiamate del gioco ai modelli vanno al cancello di Filo
-// (MSG.SCACCHISSIMI_CHIEDI); accesso e partite online non ci sono. Senza rete, senza crediti o dopo un errore che non
+// (MSG.SCACCHISSIMI_CHIEDI); accesso e partite online non ci sono. Senza rete, senza una chiave o dopo un errore che non
 // passa da solo la sfida ai modelli si spegne col motivo, e il resto del gioco resta com'è. La partita salvata la
 // riassume per la carta della home (MSG.SCACCHISSIMI_PARTITA).
 
@@ -11,7 +11,7 @@ const TEMPI = 'scacchissimi.tempiPerModello';
 
 const FRASI = {
     rete: 'Senza rete i modelli non rispondono: puoi giocare con l\'AI locale.',
-    chiave: 'Per sfidare un modello servono i crediti di Filo: li trovi nella pagina Crediti.',
+    chiave: 'Per sfidare un modello serve la chiave di Filo o una tua: nella pagina Uso di Filo c\'è scritto cosa manca.',
     modelli: 'Nessuno dei modelli di Filo può giocare adesso: li scegli nella pagina Modelli.',
 };
 
@@ -119,7 +119,7 @@ window.filoScacchissimi = {
     /** La pagina di Filo dove si rimedia ({ href, testo }), o null: la rete e gli errori del modello non ne hanno. */
     rimedio() {
         if (navigator.onLine === false || motivoErrore) return null;
-        if (motivoServer === 'chiave') return { href: 'filo://credits/credits.html', testo: 'Apri i Crediti' };
+        if (motivoServer === 'chiave') return { href: 'filo://credits/credits.html', testo: 'Apri Uso di Filo' };
         if (motivoServer === 'modelli') return { href: 'filo://options/options.html', testo: 'Apri i Modelli' };
         return null;
     },
@@ -133,9 +133,9 @@ window.filoScacchissimi.pronto = rileggiStato();
 
 window.addEventListener('online', () => { motivoErrore = ''; rileggiStato(); });
 window.addEventListener('offline', avvisa);
-// Crediti o chiave cambiati altrove (la pagina Crediti, un'altra scheda): si rilegge.
+// Uso o chiave cambiati altrove (la pagina Uso di Filo, un'altra scheda): si rilegge.
 chrome.runtime.onMessage?.addListener?.((msg) => {
-    if (msg && (msg.type === MSG.CREDITS_CHANGED || msg.type === MSG.SETTINGS_UPDATED)) {
+    if (msg && (msg.type === MSG.USO_CAMBIATO || msg.type === MSG.SETTINGS_UPDATED)) {
         motivoErrore = '';
         modelliSpenti.clear();
         rileggiStato();

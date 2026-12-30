@@ -15,6 +15,7 @@ import zlib from 'node:zlib';
 import { join } from 'node:path';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
+import { chatAccanto } from './helpers/chatAccanto.mjs';
 
 const RIGA = '.sn-menu-origine';
 
@@ -327,7 +328,20 @@ test('un’immagine vera di ChatGPT si dice generata con l’AI da OpenAI, ricon
   const esito = await app.evaluate((_e, a) => globalThis.__filoFirmatariC2pa.aggiorna({ forza: true, ...a }), { url, urlProvvisorio });
   expect(esito.ok).toBe(true);
   const { riga } = await rigaSu(testServer, openTab, fixture('chatgpt-2025-vera.png'), 'image/png');
-  await expect(riga).toHaveAttribute('aria-label', /^Generata con l’AI secondo OpenAI.*elenco provvisorio del C2PA\.$/, { timeout: 15000 });
+  // #946.5: il certificato di quel file è scaduto, e la riga non lo fa passare per un difetto delle credenziali.
+  await expect(riga).toHaveAttribute('aria-label', FRASE_PROVV, { timeout: 15000 });
+  await expect(riga).toBeVisible();
+  await riga.page().screenshot({ path: 'tests/.shots/provenienza-chatgpt-vera.png' }).catch(() => {});
+});
+
+test('in chat, un’immagine vera di ChatGPT porta al modello la stessa frase, senza «incomplete»', async ({ app, testServer }) => {
+  await configuraModello(app);
+  const url = testServer.asset(elencoPem(RADICE), 'text/plain');
+  const urlProvvisorio = testServer.asset(fixture('elenco-provvisorio-truepic.pem'), 'text/plain');
+  const esito = await app.evaluate((_e, a) => globalThis.__filoFirmatariC2pa.aggiorna({ forza: true, ...a }), { url, urlProvvisorio });
+  expect(esito.ok).toBe(true);
+  const prompt = await promptConImmagine(app, 'questa foto è fatta con l’AI?', dataUrl(fixture('chatgpt-2025-vera.png')));
+  expect(prompt).toContain(FRASE_PROVV);
 });
 
 // La prova di #946: la STESSA immagine firmata, ricompressa come fa un salvataggio
@@ -412,7 +426,7 @@ async function modelloFinto(app) {
 }
 
 async function chiediAllAiuto(app, page, domanda) {
-  await menuDi(page).locator('.sn-menu').getByText('Aiuto', { exact: true }).click();
+  await menuDi(page).locator('.sn-menu').getByText('Chiedi a Filo', { exact: true }).click();
   // Su un sito l'Aiuto sta nello strato sopra la scheda (#1509.3).
   const aiuto = await paginaDellAiuto(app, page);
   await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
@@ -610,7 +624,7 @@ test('tasto destro su un’immagine con testi compressi enormi: Filo non si chiu
   await expect(menu.locator(RIGA)).toHaveAttribute('aria-label', /secondo il file stesso \(Stable Diffusion\)/, { timeout: 10000 });
 });
 
-test('una domanda qualsiasi all’Aiuto, con l’immagine ripetitiva visibile: Filo resta reattivo', async ({ app, openTab, testServer }) => {
+test('una domanda qualsiasi all’Aiuto, con l’immagine ripetitiva visibile: Filo resta reattivo', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   await modelloFinto(app);
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;min-height:600px">
@@ -618,12 +632,23 @@ test('una domanda qualsiasi all’Aiuto, con l’immagine ripetitiva visibile: F
     <p id="testo" style="margin-top:200px">Un paragrafo qualsiasi.</p></body></html>`);
   await page.waitForFunction(() => document.getElementById('foto').naturalWidth > 0);
   await page.locator('#testo').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu').getByText('Aiuto', { exact: true }).click();
+  await menuDi(page).locator('.sn-menu').getByText('Chiedi a Filo', { exact: true }).click();
+  // Dal menu della pagina si apre la chat accanto (#2259), da quello di un'immagine il pannello dell'Aiuto.
+  const chat = await chatAccanto(app);
+  await chat.locator('#input').fill('riassumi la pagina');
+  await chat.locator('#sendBtn').click();
+  expect(await rispostaPiuLenta(app)).toBeLessThan(1000);
+  await expect(chat.locator('.dash-bubble-filo').first()).toBeVisible({ timeout: 20_000 });
+
+  // Le etichette delle immagini visibili le legge solo il pannello dell'Aiuto.
+  await shell.evaluate(async () => window.filoShell.tabs.help((await window.filoShell.tabs.snapshot()).activeId));
   const aiuto = await paginaDellAiuto(app, page);
   await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
-  await aiuto.fill('.sn-sidebar-input textarea', 'riassumi la pagina');
+  await aiuto.fill('.sn-sidebar-input textarea', 'riassumi il paragrafo');
   await aiuto.press('.sn-sidebar-input textarea', 'Enter');
   expect(await rispostaPiuLenta(app)).toBeLessThan(1000);
+  await expect.poll(() => app.evaluate(() => globalThis.__turniOrigine.some((t) => t.includes('"role":"system"') && t.includes('riassumi il paragrafo'))),
+    { timeout: 20_000, message: 'la domanda non è arrivata al modello' }).toBe(true);
 });
 
 // Il download per conto della scheda usa i cookie dell'utente: restituisce solo immagini.

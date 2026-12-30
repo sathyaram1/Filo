@@ -37,6 +37,8 @@ function custoditi({ impostazioni = [], chiaveFeedback = null, env = process.env
   da('../auth/google-auth', 'segreti', 'accesso');
   da('../auth/anon-auth', 'segreti', 'identita');
   da('./parolaOwner', 'segreti', 'chiave');
+  // Le password e le carte salvate dall'utente (#1762): qui solo per fermarle e oscurarle.
+  da('./cassaforte', 'segreti', 'cassaforte');
   metti(chiaveFeedback, 'feedback');
   const C = costanti();
   let dalAmbiente = null;

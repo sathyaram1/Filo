@@ -10,7 +10,7 @@ import { GESTIONE, apriScheda, ricaricaSu } from './helpers/gestione.mjs';
 
 const SHOTS = 'tests/.shots';
 const IMPOSTAZIONI_DI_TUTTI = ['Modelli', 'Altro', 'Sicurezza', 'Trasparenza', 'Novità', 'Preferenze'];
-const APP_DI_TUTTI = ['Editor', 'Deck builder MTG', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca'];
+const SOLO_OWNER = ['Gestione', 'Modelli predefiniti', 'Inviti e utenti', 'Feedback'];
 
 const popupAperti = (app) => app.windows().filter((w) => { try { return !w.isClosed() && w.url().startsWith('data:text/html'); } catch (_) { return false; } });
 
@@ -49,20 +49,20 @@ async function apriIndirizzo(app, shell, url) {
 
 test('da owner il menu Impostazioni non ha più Modelli predefiniti e il menu App porta a Gestione; per gli altri i menu sono quelli di prima', async ({ app, shell }) => {
   expect(await vociDelMenu(app, shell, 'nav-settings')).toEqual(IMPOSTAZIONI_DI_TUTTI);
-  expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual(APP_DI_TUTTI);
+  // Le app di tutti le decide la shell (ne arrivano di nuove): qui si prova che l'owner ha in più solo Gestione.
+  const appDiTutti = await vociDelMenu(app, shell, 'nav-apps');
+  expect(appDiTutti).toContain('Editor');
+  for (const fuori of SOLO_OWNER) expect(appDiTutti).not.toContain(fuori);
 
   await shellDaOwner(app, true);
   expect(await vociDelMenu(app, shell, 'nav-settings')).toEqual(IMPOSTAZIONI_DI_TUTTI);
-  const appOwner = await vociDelMenu(app, shell, 'nav-apps');
-  expect(appOwner.slice(0, APP_DI_TUTTI.length)).toEqual(APP_DI_TUTTI);
-  expect(appOwner).toContain('Gestione');
   // «Feedback» era la vecchia posta, tolta (#1051): Gestione la sostituisce.
-  for (const fuori of ['Modelli predefiniti', 'Inviti e utenti', 'Feedback']) expect(appOwner).not.toContain(fuori);
+  expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual([...appDiTutti, 'Gestione']);
 
   // Tornato utente comune, tutto come prima.
   await shellDaOwner(app, false);
   expect(await vociDelMenu(app, shell, 'nav-settings')).toEqual(IMPOSTAZIONI_DI_TUTTI);
-  expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual(APP_DI_TUTTI);
+  expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual(appDiTutti);
 });
 
 test('i vecchi indirizzi di Modelli predefiniti e di Inviti e utenti aprono Gestione sulla sezione giusta', async ({ app, shell }) => {

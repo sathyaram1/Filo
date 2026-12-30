@@ -35,9 +35,11 @@ function fontiDelCompito(sender, contesto, fontiLette = null, assistente = false
 
 // #953 — la segnalazione che Filo scrive e l'owner conferma è sua (fidata, senza giudici) solo se il compito non ha
 // letto testo di altri: lo stato dei livelli di autonomia, mai più largo della classe 2; dall'Aiuto di un sito mai.
-function compitoSenzaTestoDiAltri(sender, { contesto = null, fontiLette = null, assistente = false, impostazioni = null } = {}) {
+// Nemmeno da «Segnala» sotto un rifiuto (`delRifiuto`): il motivo del no può averlo dettato una pagina, e la chat dei
+// Mazzi e una chat compattata non sanno più dire cosa hanno letto.
+function compitoSenzaTestoDiAltri(sender, { contesto = null, fontiLette = null, assistente = false, impostazioni = null, delRifiuto = false } = {}) {
   try {
-    if (daPaginaNonDiFilo(sender)) return false;
+    if (delRifiuto || daPaginaNonDiFilo(sender)) return false;
     const A = globalThis.SN_AUTONOMIA;
     const aut = (impostazioni && impostazioni.autonomia) || {};
     const attivo = A.livelloAttivo(aut.livello);
@@ -64,7 +66,7 @@ function segnalazioneConfermataPulita(sender, action) {
   return !!scade && scade > Date.now();
 }
 
-// Chi è l'utente per la rete delle segnalazioni (#1669): l'account Google e il nome che la memoria ricorda.
+// Chi è l'utente per la rete delle segnalazioni (#1669): l'account Google, il nome che la memoria ricorda e la cartella personale.
 async function identitaDellUtente() {
   const nomi = [];
   const email = [];
@@ -79,7 +81,9 @@ async function identitaDellUtente() {
     const ricordo = Object.values(mem || {}).filter((t) => typeof t === 'string').join('\n');
     nomi.push(...globalThis.SN_SEGNALAZIONE_ANONIMA.nomiDalRicordo(ricordo));
   } catch (_) {}
-  return { nomi, email };
+  let cartella = '';
+  try { cartella = require('node:os').homedir() || ''; } catch (_) {}
+  return { nomi, email, cartella };
 }
 // Riscrive la segnalazione PRIMA del riquadro: l'utente approva il testo che parte, e la richiesta e la conferma la
 // riscrivono uguale, così la firma della conferma combacia anche quando il client rimanda il testo del modello.
@@ -125,6 +129,14 @@ async function segnaFonte(chatId, fontiLette, f) {
     try { await FiloChats.segnaFonti(chatId, [voce]); } catch (e) { console.warn('[Filo] fonte della chat non archiviata:', e?.message || e); }
   }
 }
+// La lettura che porta un messaggio con del testo di altri, che parta col turno o resti a scheda chiusa: un'immagine
+// l'ha fatta qualcun altro (#1312), così un testo incollato o un suggerimento scritto da un modello (#1840).
+function fonteDelMessaggio({ immagini = [], daFuori = false, daModello = false } = {}) {
+  if (immagini.length) return { classe: 5, campo: null, chiave: 'chat:immagine', motivo: 'ho guardato un\'immagine che hai incollato' };
+  if (daFuori === true) return { classe: 5, campo: null, chiave: 'chat:testo-di-altri', motivo: 'è entrato in chat un testo che non hai scritto tu' };
+  if (daModello === true) return { classe: 5, campo: null, chiave: 'chat:suggerimento', motivo: 'hai mandato un suggerimento scritto da un modello' };
+  return null;
+}
 
 // Ciò che l'Aiuto ha letto (#530) vale per la sua conversazione, come per la chat: il pannello che si apre ne
 // comincia una nuova, e così una pagina nuova. Su una pagina di Filo l'indirizzo non sporca, la ricerca sì.
@@ -136,7 +148,28 @@ function fontiDellAiuto(sender) {
 }
 function nuovaConversazioneAiuto(sender) {
   const wc = sender && sender.wc;
-  if (wc) { fontiPerAiuto.delete(wc); chatAiutoPer.delete(wc); lettureGettoniAiuto.delete(wc); }
+  if (wc) { fontiPerAiuto.delete(wc); chatAiutoPer.delete(wc); lettureGettoniAiuto.delete(wc); immaginiPerAiuto.delete(wc); }
+}
+// Le immagini che i messaggi dell'utente hanno già portato al modello nell'Aiuto di quella scheda (#1664.2), come
+// impronte: con una segnalazione partono solo queste, non una che compare per la prima volta alla conferma.
+const immaginiPerAiuto = new WeakMap();
+const impronta = (u) => require('crypto').createHash('sha256').update(u).digest('base64');
+function segnaImmaginiNellAiuto(sender, history) {
+  const wc = sender && sender.wc;
+  if (!wc || !Array.isArray(history)) return;
+  for (const m of history) {
+    if (!m || m.role !== 'user' || !Array.isArray(m.content)) continue;
+    for (const p of m.content) {
+      const u = p && p.type === 'image_url' && p.image_url && p.image_url.url;
+      if (typeof u !== 'string' || !u.startsWith('data:image/')) continue;
+      if (!immaginiPerAiuto.has(wc)) immaginiPerAiuto.set(wc, new Set());
+      immaginiPerAiuto.get(wc).add(impronta(u));
+    }
+  }
+}
+function immagineDataAllAiuto(sender, dataUrl) {
+  const date = sender && sender.wc && immaginiPerAiuto.get(sender.wc);
+  return !!date && typeof dataUrl === 'string' && date.has(impronta(dataUrl));
 }
 function segnaLetturaAiuto(sender, action) {
   const wc = sender && sender.wc;
@@ -205,7 +238,7 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
   const st = statoPer(costo);
   const ingressi = {
     livello, stato: st.stato, costo: ing.costo, campo: ing.campo, manopole: aut.manopole,
-    difesa: ing.difesa, chiesta: chiesta && ing.chiesta !== false, parola: !!ing.parola, origine, dentroPerimetro, guardiano: false,
+    difesa: ing.difesa, chiesta: chiesta && ing.chiesta !== false, parola: !!ing.parola, molti: !!ing.molti, origine, dentroPerimetro, guardiano: false,
   };
   const d = A.decideDettaglio(ingressi);
   let nuovaUguale = false;
@@ -220,6 +253,7 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
     const daPulito = st.stato === 'contaminato' ? A.decide({ ...ingressi, stato: 'pulito', guardiano: true }) : d.risposta;
     if (ing.segreto) perche = A.fraseSegreto(ing.segreto);
     else if (daPulito !== d.risposta) perche = A.frasePerche(st.fonte);
+    else if (d.regola === 'molti') perche = globalThis.SN_DESTINATARI.PERCHE;
     // Una difesa abbassata vuole sempre la parola: il motivo lo dice già l'`avviso` del box, una volta sola.
     else if (d.regola === 'perimetro') perche = ing.perchePerimetro || 'Te lo chiedo perché non me l\'hai chiesto tu: è una mia proposta.';
   }
@@ -258,18 +292,22 @@ async function decisioneAzionePagina({ costo, campo = 'web', sender = null } = {
 // e con la shell della sessione che lo eseguirà. L'ha scritto la persona: niente di letto sporca il compito.
 // Una riga incollata o trascinata l'ha scritta qualcun altro (un sito che dice «scrivi questo in Filo», #892.1):
 // vale come testo d'autore ignoto, e con Normale una cancellazione vuole la parola «conferma».
+// `daFuori` ha tre valori: true incollata, false scritta a mano, assente quando chi chiede non lo sa. L'OK per
+// cancellare vale solo col false dichiarato: una porta nuova che se ne scorda chiede la parola, non un OK (#1909.7).
 const FONTE_COMANDO_DA_FUORI = Object.freeze({ classe: 5, campo: null, chiave: 'comando:incollato', motivo: 'il comando l\'hai incollato o trascinato, non scritto tu' });
 
-async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = false } = {}) {
+async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } = {}) {
   const Levels = globalThis.SN_ACTION_LEVELS;
   const cmd = String(comando || '').trim();
   let impostazioni = {};
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
   const action = { type: 'ESEGUI_COMANDO', comando: cmd, _perimetro: Object.assign(perimetroLettura(null, cwd), { shell }) };
   try { action._perimetro.scaricati = require('./downloads').downloadsDir() || ''; } catch (_) {}
-  await require('./terminaleFiducia').nelPerimetro(action._perimetro);
+  await require('./terminaleFiducia').nelPerimetro(action._perimetro, cmd);
   // Battuto a mano, il comando sono parole dell'utente: un segreto dentro l'ha scritto lui. Incollato no (#1840).
-  const ing = Levels ? Levels.ingressi(action, { impostazioni, richiesta: daFuori === true ? '' : cmd }) : null;
+  const contesto = { impostazioni, richiesta: daFuori === true ? '' : cmd, aMano: daFuori === false };
+  contesto.uscitaLetta = await require('./pavimentoIsolato').uscitaLetta(action);
+  const ing = Levels ? Levels.ingressi(action, contesto) : null;
   if (!cmd || !ing) return { risposta: 'no', digita: false, no: 'Questo comando non lo lancio.' };
   let d = decisioneAutonomia(ing, { impostazioni, fontiLette: daFuori === true ? [FONTE_COMANDO_DA_FUORI] : null });
   // Il terminale della home è la strada «lo fai tu»: una riga incollata che cancella per sempre vuole la parola, non il
@@ -285,12 +323,12 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   // Chi incolla una riga da un sito non legge il comando: la domanda dice a parole cosa rischia, con lo stesso perché
   // del riquadro della chat (#2986). Senza un perché, la frase generica.
   let motivo = '';
-  try { motivo = Levels.motivoFor(action); } catch (_) {}
+  try { motivo = Levels.motivoFor(action, contesto); } catch (_) {}
   const C = globalThis.SN_CMD_CLASSIFY;
   if (!motivo && (!C || C.classify(cmd, action._perimetro) >= 3)) motivo = 'questo comando può cancellare o cambiare dei file, oppure Filo non sa dire cosa fa.';
   const dove = Levels.cartellaInFrase(displayCwd(cartellaDelComando(cwd)));
   const parti = [
-    daFuori === true ? 'Il comando da lanciare nel terminale:\n' : 'Il comando che hai scritto, nel terminale:\n', { citazione: cmd, nuda: true },
+    daFuori === false ? 'Il comando che hai scritto, nel terminale:\n' : 'Il comando da lanciare nel terminale:\n', { citazione: cmd, nuda: true },
     ...(dove ? ['\nCartella di lavoro:\n', dove] : []),
     ...(Levels.partiDelComando ? Levels.partiDelComando(action) : []),
     ...Levels.percheDelComando(action, motivo),
@@ -394,7 +432,7 @@ function dallaChat() {
 async function executeFiloAction(action, opzioni = {}) {
   const raccolti = [];
   // Chi è stato lo dice chi manda (#1561): un tasto della home che usa la porta dell'Aiuto resta un gesto dell'utente.
-  const via = opzioni.via === 'interfaccia' ? 'interfaccia' : (opzioni.assistente ? 'assistente' : 'chat');
+  const via = opzioni.via === 'interfaccia' || opzioni.via === 'riflessione' ? opzioni.via : (opzioni.assistente ? 'assistente' : 'chat');
   // `chat`: quello che l'azione fa nascere nel filo (una ricerca) se ne va con la sua chat.
   const chat = typeof opzioni.chatId === 'string' && opzioni.chatId ? opzioni.chatId : '';
   // `segnoAzione`: la porta di volume, Wi-Fi e Bluetooth scrive l'azione da sé, come per i tasti della home.
@@ -402,24 +440,26 @@ async function executeFiloAction(action, opzioni = {}) {
   // Quello che l'Aiuto fa se ne va con la sua conversazione, come quello della chat con la sua.
   const chatNelFilo = chat || (typeof opzioni.chatNelFilo === 'string' && opzioni.chatNelFilo ? opzioni.chatNelFilo : '')
     || (via === 'assistente' ? chatAiutoDi(opzioni.sender) : '');
-  // Il sito del file scaricato si chiede prima: rinominato, il file non ha più il percorso chiesto.
-  let url = '';
-  try { url = require('./accaduti').indirizzoDelFile(globalThis.SN_FILO_ACCADUTI.parametriAzione(action)); } catch (_) {}
-  const res = await Registro.con({ via, raccolti, segnoAzione, ...(chatNelFilo ? { chat: chatNelFilo } : {}) }, () => eseguiAzioneFilo(action, opzioni));
+  // Da dove viene il file si chiede prima: rinominato, non ha più il percorso chiesto.
+  let delFile;
+  try { delFile = require('./accaduti').provenienzaDelFile(globalThis.SN_FILO_ACCADUTI.parametriAzione(action)); } catch (_) {}
+  // `ricorrente`: un giro di un compito ricorrente (#3452), che nel filo lascia solo quello che ha trovato.
+  const ricorrente = opzioni.ricorrente === true;
+  const res = await Registro.con({ via, raccolti, segnoAzione, ricorrente, ...(chatNelFilo ? { chat: chatNelFilo } : {}) }, () => eseguiAzioneFilo(action, opzioni));
   // Un «annulla» o Ctrl/Cmd+Z subito dopo disfa quest'azione: i contatori la ricordano coi suoi cambi (#1461).
   if (res && res.executed) contaSe('azioneDiFilo', String((action && action.type) || '').toUpperCase(), raccolti.map((v) => v.id));
   const finale = raccolti.length && res && typeof res === 'object' ? { ...res, cambi: raccolti } : res;
   // Nel registro il clic sulla conferma è dell'utente, e la proposta della segnalazione automatica non è
   // dell'assistente (#2371): `nelFilo` cambia solo chi la riga nomina, non la strada dell'azione.
   const viaNelFilo = opzioni.nelFilo === 'conferma' || opzioni.nelFilo === 'segnalazione' ? opzioni.nelFilo : via;
-  if (!segnoAzione.scritta) azioneNelFilo(action, finale, { via: viaNelFilo, chatId: chatNelFilo, incognito: require('../shim/storage').inIncognito(), url });
+  if (!segnoAzione.scritta && !ricorrente) azioneNelFilo(action, finale, { via: viaNelFilo, chatId: chatNelFilo, incognito: require('../shim/storage').inIncognito(), delFile });
   return finale;
 }
 
 // Ogni azione di Filo entra nel filo con parametri ed esito (#1561), da qui sola: chat, Aiuto e conferme passano da
 // executeFiloAction; le porte dell'Aiuto che non ci passano (ricerca web, documenti, barra) chiamano azioneDellAiuto.
 // Non ferma la risposta: il filo la scrive dopo.
-function azioneNelFilo(action, res, { via, chatId, incognito, url, conversazione = false }) {
+function azioneNelFilo(action, res, { via, chatId, incognito, delFile, conversazione = false }) {
   (async () => {
     const Levels = globalThis.SN_ACTION_LEVELS;
     let fatto = '';
@@ -430,7 +470,7 @@ function azioneNelFilo(action, res, { via, chatId, incognito, url, conversazione
     } catch (_) {}
     let segreti = [];
     try { segreti = await segretiCustoditi(); } catch (_) {}
-    await require('./accaduti').azione(action, res, { via, chatId: typeof chatId === 'string' ? chatId : '', fatto, segreti, incognito, url, conversazione });
+    await require('./accaduti').azione(action, res, { via, chatId: typeof chatId === 'string' ? chatId : '', fatto, segreti, incognito, delFile, conversazione });
   })().catch((e) => console.warn('[Filo] azione non entrata nel filo:', e?.message || e));
 }
 
@@ -478,10 +518,13 @@ module.exports = {
   fontiDellaChat,
   segnaFonteLetta,
   segnaFonte,
+  fonteDelMessaggio,
   nuovaConversazioneAiuto,
   segnaLetturaAiuto,
   segnaTestoNellAiuto,
   segnaPaginaDiFiloNellAiuto,
+  segnaImmaginiNellAiuto,
+  immagineDataAllAiuto,
   classeLettaDelCompito,
   fileScaricato,
   decisioneAutonomia,

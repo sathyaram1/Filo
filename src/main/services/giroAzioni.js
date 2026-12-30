@@ -33,13 +33,31 @@ async function eseguiGiro(azioni, { contesto, fonti, avvia, dopo, fermo = () => 
 //   esiti     → [{ action, res, rendered }] nell'ordine del giro
 //   daLeggere → vero se l'esito porta al modello qualcosa da leggere
 //   testo     → quello che il modello ha scritto insieme alle azioni
-//   messaggio → quello che ha scritto l'utente: se c'è anche una domanda, l'azione secca non le risponde (#2349)
-function chiudeIlTurno(esiti, { daLeggere = () => false, testo = '', messaggio = '' } = {}) {
+//   messaggio → quello che ha scritto l'utente: se chiede anche altro, le azioni fatte non bastano (#2349, #3760)
+//   cose      → quante cose chiede il messaggio secondo la corsia (SN_DOMANDE_TURNO), o null
+function chiudeIlTurno(esiti, { daLeggere, testo, messaggio = '', cose = null } = {}) {
+  return parlanoDaSe(esiti, { daLeggere, testo }) && !restaAltro(esiti, { messaggio, cose, testo });
+}
+
+const inAttesaDellOk = (esiti) => esiti.some((e) => e && e.res && e.res.needsConfirm);
+
+// Il classificatore dove è sicuro; la regola sulle parole, che ha una coda di frasi che non conosce, solo senza di lui.
+// Eccezione a filo_design.txt § CHI DECIDE, per la latenza: richiamare il modello dopo un comando costa secondi.
+function restaAltro(esiti, { messaggio = '', cose = null, testo = '' } = {}) {
+  // Il passo dopo di un'azione che aspetta l'OK lo fa il giro che riparte con la conferma (#1373).
+  const azioni = inAttesaDellOk(esiti) ? Infinity : esiti.filter((e) => !(e && e.res && e.res.ripetuta)).length || 1;
+  // A una domanda risponde l'azione che mostra la cosa cercata o che aspetta l'OK, o la risposta scritta con l'azione.
+  const L = globalThis.SN_ACTION_LEVELS;
+  const risponde = inAttesaDellOk(esiti) || esiti.some((e) => L.mostraLaCosa(e && e.action && e.action.type))
+    || (!notaDiLavoro(testo, esiti) && !!rispostaFraLeNote([testo], ''));
+  const D = globalThis.SN_DOMANDE_TURNO;
+  return !!D && D.resta(cose, messaggio, { azioni, risponde });
+}
+
+function parlanoDaSe(esiti, { daLeggere = () => false, testo = '' } = {}) {
   const L = globalThis.SN_ACTION_LEVELS;
   if (!L || !Array.isArray(esiti) || !esiti.length) return false;
-  const AF = globalThis.SN_AUTO_FEEDBACK;
-  if (AF && AF.domandaOltreAlComando(messaggio)) return false;
-  if (String(testo || '').trim() && esiti.some((e) => e && e.res && e.res.needsConfirm)) return false;
+  if (String(testo || '').trim() && inAttesaDellOk(esiti)) return false;
   return esiti.every((e) => {
     const res = e && e.res;
     if (!res || res.rejected || res.no || res.domanda || (res.output && res.output.blocked) || daLeggere(e)) return false;
@@ -129,11 +147,35 @@ const perIlModello = (a) => String((a && (a._idModello || a._callId)) || '');
 // 90% della nota, le battute sole sotto il 15%; le note di lavoro vere («Guardo il documento…») sotto i 100 caratteri.
 const NOTA_DA_RISPOSTA = 150;
 const FINALE_CHE_NON_LA_RIPORTA = 1 / 2;
-function rispostaFraLeNote(note, finale) {
-  const lunga = (Array.isArray(note) ? note : []).map((n) => String(n || '').trim())
+//   diLavoro → vero per l'indice di una nota scritta aspettando un esito (notaDiLavoro): lunga o no, resta una nota
+function rispostaFraLeNote(note, finale, { diLavoro = () => false } = {}) {
+  const lunga = (Array.isArray(note) ? note : []).map((n, i) => (diLavoro(i) ? '' : String(n || '').trim()))
     .reduce((a, n) => (n.length > a.length ? n : a), '');
   if (lunga.length < NOTA_DA_RISPOSTA) return '';
-  return String(finale || '').trim().length < lunga.length * FINALE_CHE_NON_LA_RIPORTA ? lunga : '';
+  if (String(finale || '').trim().length < lunga.length * FINALE_CHE_NON_LA_RIPORTA) return lunga;
+  return globalThis.SN_RISPOSTA_A_PEZZI?.riprendeDallaCoda(lunga, finale) ? lunga : '';
 }
 
-module.exports = { eseguiGiro, chiudeIlTurno, rispostaFraLeNote, RIPETUTA, proposteInAttesa, idDelleChiamate, perIlModello };
+// Chi scrive «mancano i tempi di spedizione, leggo anche le condizioni…» sta lavorando, non rispondendo (#1921.4). Lo
+// dice il testo, che annuncia il passo dopo, o il giro, fatto solo di azioni con un esito ancora da leggere. I documenti
+// di Filo fanno eccezione: il modello li apre anche mentre risponde, per conferma.
+const VERBI_DEL_LAVORO = '(?:leggo|rileggo|cerco|guardo|controllo|verifico|apro|riapro|provo|riprovo|confronto|procedo|proseguo|scarico|clicco|premo|compilo|recupero|approfondisco|trascrivo|passo a|do un[’\']occhiata)';
+const ANNUNCIA_UN_PASSO = new RegExp(
+  `(?<!\\p{L})(?:(?:ora|adesso|intanto|poi|subito) (?:(?:mi|ti|ne|ci|li|le|lo|la) )?${VERBI_DEL_LAVORO}`
+  + `|(?<!(?:un|il|di|sotto) )${VERBI_DEL_LAVORO} (?:anche|ancora|subito|ora|adesso|meglio)`
+  + '|(?<!non (?:\\p{L}+ )?)sto (?:leggendo|cercando|controllando|guardando|verificando|aprendo|scaricando)'
+  + '|(?:devo|mi manca da|resta da) (?:ancora )?\\p{L}+(?:re|rl[oaie])|fammi \\p{L}+re'
+  + '|let me|now i|i still need to)(?!\\p{L})', 'iu');
+const DOCUMENTI_DI_FILO = new Set(['LEGGI_TRASPARENZA', 'CAPACITA_DETTAGLIO']);
+function notaDiLavoro(testo, esiti, { daLeggere = () => false } = {}) {
+  const ultima = (String(testo || '').trim().split(/(?<=[.!?…])\s+|\n+/).filter((x) => x.trim()).pop() || '').trim();
+  if (/:[*_]*$/.test(ultima)) return true;
+  // Una domanda o un'offerta all'utente («se vuoi controllo anche…») non annuncia un passo di questo turno.
+  const allUtente = /\?[*_»"”)]*$/.test(ultima) || /(?<!\p{L})(?:se vuoi|se ti serve|se preferisci|quando vuoi|if you)(?!\p{L})/iu.test(ultima);
+  if (!allUtente && ANNUNCIA_UN_PASSO.test(ultima)) return true;
+  const vere = (Array.isArray(esiti) ? esiti : []).filter(Boolean);
+  return vere.length > 0 && vere.every((e) => !DOCUMENTI_DI_FILO.has(String((e.action && e.action.type) || '').toUpperCase())
+    && (!!(e.res && e.res.rejected) || daLeggere(e)));
+}
+
+module.exports = { eseguiGiro, chiudeIlTurno, parlanoDaSe, rispostaFraLeNote, notaDiLavoro, RIPETUTA, proposteInAttesa, idDelleChiamate, perIlModello };

@@ -90,7 +90,8 @@ test('withFixed: una correzione solo sul server è una correzione (#715), e il g
   assert.deepEqual(soloServer.state.r.chiusura.shaPrimaServer, S1);
   assert.match(perimetroNote('chiusura', soloServer.state.r.chiusura), /ramo del server claude\/x: nel checkout di filo-security il diff è `git diff 1{40}\.\.claude\/x`/);
   const niente = VL.withFixed(fix.state, 'r', { report: 'niente', sha: A, server: ora() });
-  assert.equal(niente.outcome, 'stop', 'nessun commit nuovo da nessuna parte: il 2 resta aperto');
+  assert.equal(niente.ok, false, 'nessun commit nuovo da nessuna parte: la consegna è respinta, come nelle routine');
+  assert.match(niente.reason, /consegna non registrata/);
   const nato = VL.withFixed(VL.withCritique(VL.withRequest({}, 'r', { request: 'X', sha: A }), 'r', { critique: 'Provato.\n[2i] manca il server', sha: A, caps: CAPS }).state,
     'r', { report: 'aggiunto il server', sha: A, server: ora() });
   assert.equal(nato.outcome, 'fixed', 'un ramo del server nato con la correzione è un commit nuovo');
@@ -146,7 +147,7 @@ function scenario() {
   g(server, 'init', '-q', '-b', 'main');
   identita(server);
   g(server, 'remote', 'add', 'origin', srvOrigin);
-  commit(server, 'functions/tools/server-fondi.js', '// finto\n', 'server');
+  commit(server, 'functions/tools/server-pubblica.js', '// finto\n', 'server');
   commit(server, 'functions/index.js', 'uno\n', 'index');
   g(server, 'push', '-q', 'origin', 'refs/heads/main:refs/heads/main');
   g(server, 'checkout', '-q', '-b', RAMO);
@@ -226,7 +227,7 @@ test('un commit sul ramo del server dopo il verdetto lo fa decadere: status, fin
   const k = await esegui([RAMO, '--feedback', '910'], {
     env: {}, radice: sc.work, funzioni: join(sc.server, 'functions'), bearer: 'finto', base: 'http://127.0.0.1:9/nessuno',
     log: (x) => righe.push(String(x)), err: (x) => righe.push(String(x)),
-    lancia: () => { throw new Error('il server non doveva partire'); },
+    chiediAlCancello: () => { throw new Error('al cancello non si doveva chiedere'); },
   });
   assert.equal(k, 1, righe.join('\n'));
   assert.match(righe.join('\n'), /la sua verifica non regge: il ramo del server claude\/prova si è mosso dopo la verifica/);
@@ -358,7 +359,7 @@ function spintoDaFuori(sc) {
   return sha;
 }
 
-/** server:fondi dal comando vero; lo strumento del server finto fa come quello vero: fetch, e main sulla punta su origin del ramo che riceve. */
+/** server:fondi dal comando vero; il cancello finto porta main, su origin, sullo sha che gli si chiede. */
 async function fondi(sc, radice, primaDelServer = () => {}, argv = [RAMO, '--feedback', 'p']) {
   const { esegui } = await import('../../scripts/server-fondi-pratica.mjs');
   const vero = globalThis.fetch;
@@ -373,16 +374,12 @@ async function fondi(sc, radice, primaDelServer = () => {}, argv = [RAMO, '--fee
       env: {}, radice, funzioni: join(sc.server, 'functions'), bearer: 'finto', base: FIRESTORE_BASE, ramiAperti: () => [],
       // Un lavoro locale di prima del registro dei rami (#1159): vale la verifica, come qui si prova.
       lavoroDelRamo: async () => ({ ok: true, registro: false, lavoroFidato: false, attesa: '' }),
-      registraMain: async () => ({ outcome: 'registrato' }),
       log: (x) => righe.push(String(x)), err: (x) => righe.push(String(x)),
-      lancia: (_cartella, args) => {
+      chiediAlCancello: async ({ sha }) => {
         primaDelServer();
-        passati.push(args[0]);
-        // Come lo strumento vero: origin/… e refs/heads/… valgono il ramo.
-        const ramo = args[0].replace(/^refs\/heads\//, '').replace(/^(refs\/remotes\/)?origin\//, '');
-        g(sc.server, 'fetch', '-q', 'origin');
-        g(sc.server, 'push', '-q', 'origin', `${g(sc.server, 'rev-parse', `refs/remotes/origin/${ramo}`)}:refs/heads/main`);
-        return 0;
+        passati.push(sha);
+        g(sc.srvOrigin, 'update-ref', 'refs/heads/main', sha);
+        return { outcome: 'merged', sha };
       },
     });
     return { k, passati, testo: righe.join('\n') };
@@ -401,9 +398,7 @@ test('un push sul ramo del server mentre server:fondi parla con la pratica non e
   assert.equal(r.k, 0, r.testo);
   assert.equal(mainDelServer(sc), v, r.testo);
   assert.equal(dentroDi(sc.server, estraneo, v), false);
-  assert.deepEqual(r.passati, [`${RAMO}-verificato-${v.slice(0, 12)}`]);
-  assert.equal(g(sc.srvOrigin, 'branch', '--list', `${RAMO}-verificato-*`), '', 'il ramo fermo si toglie da origin');
-  assert.doesNotMatch(r.testo, /Attenzione/);
+  assert.deepEqual(r.passati, [v]);
 });
 
 test('tolto il worktree dell\'app, server:fondi trova ancora il verdetto: rifiuta un server mosso, fonde quello verificato', async () => {
@@ -457,7 +452,7 @@ test('una verifica senza commit del server: server:fondi non fonde la punta che 
   commit(altro, 'functions/nuovo.js', 'mai verificato\n', 'spinto da fuori');
   const r = await fondi(sc, sc.work, () => g(altro, 'push', '-q', 'origin', `refs/heads/${RAMO}:refs/heads/${RAMO}`));
   assert.equal(r.k, 1, r.testo);
-  assert.deepEqual(r.passati, [], 'lo strumento del server non parte');
+  assert.deepEqual(r.passati, [], 'al cancello non si chiede');
   assert.match(r.testo, /la sua verifica non comprende commit del server[\s\S]*Non ho toccato niente/);
   assert.equal(mainDelServer(sc), prima);
 });

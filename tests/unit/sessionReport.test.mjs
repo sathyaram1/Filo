@@ -141,17 +141,20 @@ test('Opus 5.5 ha la sua tariffa: 4/20, lettura della cache 0,20 $/M', async () 
 
 // Opus 5.5 era passato per Opus 5 senza nota: il prossimo modello di una
 // famiglia nota paga la tariffa di oggi, ma il rapporto lo dice.
-test('una versione che il listino non conosce per nome lascia la nota, col costo di prima', async () => {
+test('una versione che il listino non conosce per nome lascia la nota, e paga come la versione nota più vicina', async () => {
   const letture = { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 1000000, output_tokens: 0 };
   for (const [model, tariffa, costo] of [
-    ['claude-opus-6', 'Opus 5', 0.5], ['claude-opus-5-6', 'Opus 5', 0.5], ['claude-opus-4-1', 'Opus 5', 0.5],
-    ['claude-sonnet-6', 'Sonnet 5', 0.2], ['claude-fable-6', 'Fable 5.1', 0.25],
+    ['claude-opus-6', 'Opus 5.5', 0.2], ['claude-opus-5-7', 'Opus 5.5', 0.2], ['claude-opus-4-1', 'Opus 5', 0.5],
+    ['claude-sonnet-6', 'Sonnet 5.5', 0.1], ['claude-sonnet-5-7', 'Sonnet 5.5', 0.1], ['claude-sonnet-3-7', 'Sonnet 4.6', 0.3],
+    ['claude-fable-6', 'Fable 5.2', 0.2], ['claude-mythos-5-3', 'Fable 5.2', 0.2],
+    // Senza numero di versione, o con una data al suo posto: la tariffa di sempre della famiglia.
+    ['claude-opus', 'Opus 5', 0.5], ['claude-sonnet-20260101', 'Sonnet 5', 0.2], ['claude-3-opus-20240229', 'Opus 5', 0.5],
     // Una Haiku di quinta generazione o dopo: listino di 5.5, e il milione di token letti passa la soglia.
     ['claude-haiku-5', 'Haiku 5.5', 0.05], ['claude-haiku-5-6', 'Haiku 5.5', 0.05], ['claude-haiku-6', 'Haiku 5.5', 0.05],
   ]) {
     const rep = await analizzaRighe([assistant('n', model, letture, [], T('00:00'))]);
     assert.equal(rep.costUsd, costo, model);
-    assert.ok(rep.notes.some((n) => n.includes(`«${model}»`) && n.includes(tariffa)), `${model}: ${JSON.stringify(rep.notes)}`);
+    assert.deepEqual(rep.notes, [`modello sconosciuto «${model}»: costo calcolato a tariffa ${tariffa}`], model);
   }
   for (const model of [
     'claude-opus-5-5', 'claude-opus-5-5[1m]', 'us.anthropic.claude-opus-5-5-v1:0', 'claude-opus-5', 'claude-opus-4-8',
@@ -161,6 +164,22 @@ test('una versione che il listino non conosce per nome lascia la nota, col costo
   ]) assert.equal(famigliaPrezzo(model).known, true, model);
 });
 
+// #3441.1: Opus 5.6 rileggeva la cache a 0,50 $/M, la tariffa di Opus 5.
+test('i modelli del listino di dicembre 2026 hanno ingresso, uscita e lettura della cache loro, senza nota', async () => {
+  const uso = (campo) => ({ input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0, [campo]: 1000000 });
+  for (const [model, ingresso, uscita, lettura] of [
+    ['claude-opus-5-6', 4, 20, 0.2], ['claude-opus-5-6[1m]', 4, 20, 0.2], ['us.anthropic.claude-opus-5-6-v1:0', 4, 20, 0.2],
+    ['claude-sonnet-5-6', 2, 10, 0.1], ['claude-sonnet-5-5', 2, 10, 0.1], ['claude-sonnet-5', 2, 10, 0.2],
+    ['claude-fable-5-2', 8, 40, 0.2], ['claude-mythos-5-2', 8, 40, 0.2], ['claude-fable-5-1', 10, 50, 0.25],
+  ]) {
+    for (const [campo, atteso] of [['input_tokens', ingresso], ['output_tokens', uscita], ['cache_read_input_tokens', lettura]]) {
+      const rep = await analizzaRighe([assistant('d', model, uso(campo), [], T('00:00'))]);
+      assert.equal(rep.costUsd, atteso, `${model} ${campo}`);
+      assert.deepEqual(rep.notes, [], model);
+    }
+  }
+});
+
 // #883: un turno veloce contato a tariffa normale faceva dire al rapporto la metà del costo vero.
 const UN_MILIONE = (speed) => ({
   input_tokens: 1e6, cache_creation_input_tokens: 2e6,
@@ -168,8 +187,8 @@ const UN_MILIONE = (speed) => ({
   cache_read_input_tokens: 1e6, output_tokens: 1e6, ...(speed === undefined ? {} : { speed }),
 });
 
-test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.5, Opus 5 e Opus 4.8, senza nota', async () => {
-  for (const [model, normale] of [['claude-opus-5-5', 37.2], ['claude-opus-5-5[1m]', 37.2], ['claude-opus-5', 46.75], ['claude-opus-4-8', 46.75]]) {
+test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.6, 5.5, 5 e 4.8 e su Fable 5.2, senza nota', async () => {
+  for (const [model, normale] of [['claude-opus-5-6', 37.2], ['claude-fable-5-2', 74.2], ['claude-mythos-5-2', 74.2], ['claude-opus-5-5', 37.2], ['claude-opus-5-5[1m]', 37.2], ['claude-opus-5', 46.75], ['claude-opus-4-8', 46.75]]) {
     const veloce = await analizzaRighe([assistant('v', model, UN_MILIONE('fast'), [], T('00:00'))]);
     assert.equal(veloce.costUsd, normale * 2, model);
     assert.deepEqual(veloce.notes, [], model);
@@ -189,8 +208,8 @@ test('un turno in modalità veloce costa la sua tariffa: il doppio su Opus 5.5, 
 
 test('modalità veloce che il listino non conosce per quel modello: il doppio, e la nota come per un modello sconosciuto', async () => {
   for (const [model, tariffa, normale] of [
-    ['claude-opus-4-7', 'Opus 5', 46.75], ['claude-sonnet-5-5', 'Sonnet 5', 18.7], ['claude-haiku-4-5', 'Haiku 4.5', 9.35],
-    ['claude-fable-5-1', 'Fable 5.1', 92.75], ['claude-opus-6', 'Opus 5', 46.75],
+    ['claude-opus-4-7', 'Opus 5', 46.75], ['claude-sonnet-5-5', 'Sonnet 5.5', 18.6], ['claude-haiku-4-5', 'Haiku 4.5', 9.35],
+    ['claude-fable-5-1', 'Fable 5.1', 92.75], ['claude-opus-5-7', 'Opus 5.5', 37.2], ['claude-opus-6', 'Opus 5.5', 37.2],
   ]) {
     const rep = await analizzaRighe([
       assistant('v', model, UN_MILIONE('fast'), [], T('00:00')),
@@ -211,11 +230,11 @@ test('Haiku 5.5 e Sonnet 5.5 si riconoscono per nome, ognuno col suo listino e s
   for (const [model, key] of [
     ['claude-haiku-5-5', 'haiku-5-5'], ['claude-haiku-5-5-20261001', 'haiku-5-5'], ['anthropic.claude-haiku-5-5', 'haiku-5-5'],
     ['claude-haiku-4-5', 'haiku'], ['claude-haiku-4-5-20251001', 'haiku'], ['claude-3-5-haiku-20241022', 'haiku'],
-    ['claude-sonnet-5-5', 'sonnet'], ['claude-sonnet-5', 'sonnet'], ['claude-sonnet-4-6', 'sonnet-4'],
+    ['claude-sonnet-5-5', 'sonnet-5-5'], ['claude-sonnet-5', 'sonnet'], ['claude-sonnet-4-6', 'sonnet-4'],
   ]) assert.equal(famigliaPrezzo(model).key, key, model);
   const u = { input_tokens: 1000000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 };
   const sonnet = await analizzaRighe([assistant('s', 'claude-sonnet-5-5', { ...u, input_tokens: 0, cache_read_input_tokens: 1000000, output_tokens: 1000000 }, [], T('00:00'))]);
-  assert.equal(sonnet.costUsd, 10.2, 'Sonnet 5.5: lettura 0,20 e output 10 $/M, nessuna soglia');
+  assert.equal(sonnet.costUsd, 10.1, 'Sonnet 5.5: lettura 0,10 e output 10 $/M, nessuna soglia');
   assert.deepEqual(sonnet.notes, []);
   assert.deepEqual(sonnet.oltreSoglia, {});
   const haiku = await analizzaRighe([assistant('h', 'claude-haiku-5-5', { ...u, input_tokens: 90000, output_tokens: 10000 }, [], T('00:00'))]);
@@ -253,7 +272,7 @@ test('Haiku 5.5: sotto i 100.000 token di prompt il listino basso, sopra TUTTA l
   // L'output non è prompt.
   assert.equal(valutaUso(uso(1000, 0, 0, 0, 500000), H55).oltreSoglia, false);
   // Solo dove il listino la prevede: Opus 5.5, Sonnet 5.5 e Haiku 4.5 restano lineari a qualunque misura.
-  for (const [model, atteso] of [['claude-opus-5-5', 500000 * 0.2], ['claude-sonnet-5-5', 500000 * 0.2], ['claude-haiku-4-5', 500000 * 0.1]]) {
+  for (const [model, atteso] of [['claude-opus-5-5', 500000 * 0.2], ['claude-sonnet-5-5', 500000 * 0.1], ['claude-haiku-4-5', 500000 * 0.1]]) {
     v = valutaUso(uso(0, 0, 0, 500000, 0), model);
     vicino(v.costo, atteso / 1e6, model);
     assert.equal(v.oltreSoglia, false, model);
@@ -568,7 +587,7 @@ test('una scrittura in cache a un\'ora è prezzata a 2× l\'input, quella a cinq
   const d = await analizzaRighe(storto);
   assert.equal(d.costUsd, Math.round((40000 * 10 + 60000 * 6.25) / 1e6 * 10000) / 10000);
   assert.equal(d.tokens.cacheWrite, 100000);
-  for (const k of ['opus', 'opus-5-5', 'sonnet', 'sonnet-4', 'haiku', 'haiku-5-5', 'fable', 'fable-5']) {
+  for (const k of Object.keys(PREZZI)) {
     assert.equal(PREZZI[k].cacheWrite1h, PREZZI[k].input * 2, `${k}: la scrittura a un'ora è 2× l'input`);
     if (PREZZI[k].oltre) assert.equal(PREZZI[k].oltre.cacheWrite1h, PREZZI[k].oltre.input * 2, `${k}: anche oltre la soglia`);
   }
@@ -810,8 +829,8 @@ test('orchestratore su Haiku 5.5: prezzato col suo listino, e le sue richieste o
     // A tariffa Haiku 4.5 sarebbe uscito 0,0186.
     assert.equal(o.costUsd, 0.0077);
     assert.deepEqual(o.oltreSoglia, { 'claude-haiku-5-5': 1 });
-    // w1: 110.000·0,625 + 10·2,50 = 68.775; w2 (Sonnet 5.5, lineare): 150.000·0,2 + 10·10 = 30.100.
-    assert.equal(rep.costUsd, Math.round(((68775 + 30100) / 1e6) * 10000) / 10000);
+    // w1: 110.000·0,625 + 10·2,50 = 68.775; w2 (Sonnet 5.5, lineare): 150.000·0,1 + 10·10 = 15.100.
+    assert.equal(rep.costUsd, Math.round(((68775 + 15100) / 1e6) * 10000) / 10000);
     assert.deepEqual(rep.oltreSoglia, { 'claude-haiku-5-5': 1 });
     assert.ok(!rep.notes.some((n) => /sconosciuto/.test(n)), JSON.stringify(rep.notes));
     assert.match(riassunto(rep)[3], /orchestratore \$0\.0077 \([^)]*oltre soglia: claude-haiku-5-5 1\)/);
@@ -844,7 +863,7 @@ test('orchestratore in modalità veloce: costa la sua tariffa, e la nota di una 
     assert.equal(rep.costUsd, 40, 'un milione in uscita su Opus 5.5 veloce: 40 $');
     assert.equal(rep.orchestrator.costUsd, 60, 'Sonnet 5.5 veloce, non a listino, al doppio (20 $) più Opus 5.5 veloce (40 $)');
     assert.deepEqual(rep.notes.filter((n) => /velocità/.test(n)),
-      ['orchestratore: velocità «fast» non a listino per «claude-sonnet-5-5»: 1 turno calcolato a 2× la tariffa Sonnet 5']);
+      ['orchestratore: velocità «fast» non a listino per «claude-sonnet-5-5»: 1 turno calcolato a 2× la tariffa Sonnet 5.5']);
     assert.match(riassunto(rep)[4], /note: .*orchestratore: velocità «fast»/);
     // Il rapporto non dice i modelli dell'orchestratore: la sua divisione arriva al conto del mattino solo dalla nota (#2123.1).
     assert.ok(rep.notes.includes('orchestratore: spesa per modello: claude-sonnet-5-5 20.0000 $ in 1 turni; claude-opus-5-5 40.0000 $ in 1 turni'), JSON.stringify(rep.notes));
@@ -884,8 +903,8 @@ test('worker in sottofondo: la finestra va dalla notifica del worker di prima a 
   const secondo = finestraOrchestratore(SOTTOFONDO);
   assert.deepEqual(ids(secondo), ['s4', 's5', 's6', 's7']);
   assert.equal(secondo.attesaPrimaS, 5410, 'da s3 a s4: un\'ora e mezza ferma, la cache a un\'ora è scaduta');
-  assert.equal(secondo.continua, true);
-  const r = await analizzaRighe(secondo.righe, { role: 'orchestrator', continua: secondo.continua });
+  assert.equal(secondo.contestoPrima, 30500, 'il contesto di s3');
+  const r = await analizzaRighe(secondo.righe, { role: 'orchestrator', contestoPrima: secondo.contestoPrima });
   assert.equal(r.rewarmTurns, 1, 's4 riscrive la cache');
   // Il lancio in primo piano, a parità di passi, dà la stessa finestra.
   const primoPiano = SOTTOFONDO.filter((l) => !l.includes('Async agent') && !l.includes('task-notification'));
@@ -1014,7 +1033,7 @@ test('ogni rapporto porta la versione del listino, e un prezzo cambiato senza nu
   const { LISTINO, VERSIONI, VELOCE, VELOCE_RIPIEGO } = await import('../../scripts/session-report.mjs');
   const { createHash } = await import('node:crypto');
   // Cambiando PREZZI, VERSIONI o i moltiplicatori della modalità veloce: LISTINO va alla data del nuovo listino, e qui si aggiunge la sua impronta.
-  const IMPRONTE = { '2026-10-06': '13fddb51dfc48202' };
+  const IMPRONTE = { '2026-10-06': '13fddb51dfc48202', '2026-12-10': '1b7e98a0125b66a9', '2026-12-27': 'c0860170b0893072' };
   const impronta = createHash('sha256').update(JSON.stringify({ p: PREZZI, v: VERSIONI, f: VELOCE, fr: VELOCE_RIPIEGO })).digest('hex').slice(0, 16);
   assert.equal(IMPRONTE[LISTINO], impronta, `listino cambiato (impronta ${impronta}) senza una versione nuova in LISTINO`);
   assert.equal(rapportoVuoto().listino, LISTINO);
@@ -1350,7 +1369,7 @@ test('#2869 rewarm: per ogni turno riscaldato cosa ha preceduto l\'attesa, quant
     JSON.stringify({ type: 'user', sessionId: 'sess-1', timestamp: H2869('13:00'), message: { role: 'user', content: notifica } }),
     assistant('r3', OPUS, uso(32000, 0), [usa('g1', 'Agent', { description: 'cerca chi legge il rapporto', prompt: 'x' })], H2869('13:02')),
     result('g1', 'trovato', H2869('13:30')),
-    // Non è scaduta: il contesto è cresciuto in un colpo più di quanto se ne leggeva.
+    // Non è scaduta: il contesto è cresciuto in un colpo più di quanto se ne leggeva, e non è un rewarm.
     assistant('r4', OPUS, uso(40000, 32000), [{ type: 'text', text: 'scrivo' }], H2869('13:31')),
     JSON.stringify({ type: 'system', subtype: 'compact_boundary', sessionId: 'sess-1', timestamp: H2869('14:00') }),
     assistant('r5', OPUS, uso(25000, 0), [{ type: 'text', text: 'riassunto' }], H2869('14:01')),
@@ -1358,26 +1377,46 @@ test('#2869 rewarm: per ogni turno riscaldato cosa ha preceduto l\'attesa, quant
     assistant('r6', OPUS, uso(26000, 0), [{ type: 'text', text: 'riprendo' }], H2869('25:05')),
   ];
   const rep = await analizzaRighe(righe);
-  assert.equal(rep.rewarmTurns, 5);
+  assert.equal(rep.rewarmTurns, 4);
   const per = rep.rewarm.perCausa;
-  // Opus 5.5: scrittura della cache a 5 $/M.
-  assert.deepEqual(per.Bash, { turni: 1, tok: 31000, usd: 0.155, s: 420, scaduti: 1, scadutiUsd: 0.155 });
-  assert.deepEqual(per.notifica, { turni: 1, tok: 32000, usd: 0.16, s: 355, scaduti: 1, scadutiUsd: 0.16 });
-  assert.deepEqual(per.Agent, { turni: 1, tok: 40000, usd: 0.2, s: 28, scaduti: 0, scadutiUsd: 0 });
+  // Opus 5.5: scrittura della cache a 5 $/M, sui soli token che il turno prima aveva già.
+  assert.deepEqual(per.Bash, { turni: 1, tok: 30000, usd: 0.15, s: 420, scaduti: 1, scadutiUsd: 0.15 });
+  assert.deepEqual(per.notifica, { turni: 1, tok: 31000, usd: 0.155, s: 355, scaduti: 1, scadutiUsd: 0.155 });
+  assert.equal(per.Agent, undefined);
   assert.deepEqual(per.compattazione, { turni: 1, tok: 25000, usd: 0.125, s: 29, scaduti: 0, scadutiUsd: 0 });
-  assert.deepEqual(per.messaggio, { turni: 1, tok: 26000, usd: 0.13, s: 659, scaduti: 1, scadutiUsd: 0.13 });
+  assert.deepEqual(per.messaggio, { turni: 1, tok: 25000, usd: 0.125, s: 659, scaduti: 1, scadutiUsd: 0.125 });
   const somma = Object.values(per).reduce((t, g) => t + g.turni, 0);
   assert.equal(somma, rep.rewarmTurns, 'il conto per causa copre ogni rewarm');
   // Le voci dalla più cara, col comando senza il `cd` e il sommario della notifica.
   assert.deepEqual(rep.rewarm.voci, [
-    { strumento: 'Agent', cosa: 'cerca chi legge il rapporto', s: 28, tok: 40000, usd: 0.2 },
-    { strumento: 'notifica', cosa: 'Background command "npm test" completed (exit code 0)', s: 355, tok: 32000, usd: 0.16 },
-    { strumento: 'Bash', cosa: 'npm run finish:check', s: 420, tok: 31000, usd: 0.155 },
-    { strumento: 'messaggio', s: 659, tok: 26000, usd: 0.13 },
+    { strumento: 'notifica', cosa: 'Background command "npm test" completed (exit code 0)', s: 355, tok: 31000, usd: 0.155 },
+    { strumento: 'Bash', cosa: 'npm run finish:check', s: 420, tok: 30000, usd: 0.15 },
     { strumento: 'compattazione', s: 29, tok: 25000, usd: 0.125 },
+    { strumento: 'messaggio', s: 659, tok: 25000, usd: 0.125 },
   ]);
-  assert.match(riassunto(rep)[5], /rewarm per causa: Agent 1 \(\$0\.20, 28s\), notifica 1 \(\$0\.16, 355s\), Bash 1 \(\$0\.1[56], 420s\), messaggio 1/);
+  assert.match(riassunto(rep)[5], /rewarm per causa: notifica 1 \(\$0\.1[56], 355s\), Bash 1 \(\$0\.15, 420s\), compattazione 1 \([^)]*\), messaggio 1/);
   assert.equal(SCADENZA_CACHE_S, 300);
+});
+
+test('#3507 la prima lettura di un testo lungo non è un rewarm; il contesto riscritto dopo otto minuti sì, senza il testo nuovo', async () => {
+  const righe = [
+    assistant('p1', OPUS, uso(3000, 17000), [usa('l1', 'Read', { file_path: '/x/ruolo.md' })], H2869('00:00')),
+    result('l1', 'il ruolo', H2869('00:01')),
+    assistant('p2', OPUS, uso(50000, 20000), [usa('l2', 'Bash', { command: 'npm run test:unit' })], H2869('00:05')),
+    result('l2', 'verde', H2869('08:05')),
+    // Resta il prefisso comune (17.000): 53.000 sono riscritti, 10.000 sono nuovi.
+    assistant('p3', OPUS, uso(63000, 17000), [{ type: 'text', text: 'fatto' }], H2869('08:06')),
+  ];
+  const prima = await analizzaRighe(righe.slice(0, 3));
+  assert.equal(prima.rewarmTurns, 0);
+  assert.equal(prima.cache.rewarmUsd, 0);
+  const rep = await analizzaRighe(righe);
+  assert.equal(rep.rewarmTurns, 1);
+  assert.deepEqual(rep.rewarm.voci, [{ strumento: 'Bash', cosa: 'npm run test:unit', s: 480, tok: 53000, usd: 0.265 }]);
+  assert.equal(rep.rewarmTokens, 53000);
+  // Opus 5.5: scritta a 5 $/M, letta a 0,2 $/M.
+  assert.equal(rep.cache.rewarmUsd, 0.265);
+  assert.equal(rep.cache.risparmioOraUsd, 0.2544);
 });
 
 test('#2869 rewarm: lo strumento più lento fra quelli in parallelo, l\'attesa del fornitore, il tratto vuoto', () => {
@@ -1559,7 +1598,7 @@ test('#2123 le istruzioni del ruolo si riconoscono anche dentro la stampa JSON d
   assert.equal((await analizzaRighe(conRuolo('# Ruolo: compito — esegui'))).contestoIniziale.ruolo, 3001);
   assert.equal((await analizzaRighe(conRuolo('routines/roles/compito.md:1:# Ruolo: compito'))).contestoIniziale.ruolo, 0, 'un grep sui ruoli non è il ruolo');
   // Una finestra che continua una sessione non parte da capo: la sua prima richiesta non è un contesto iniziale.
-  assert.equal((await analizzaRighe(conRuolo('ok'), { continua: true })).contestoIniziale.primo, 0);
+  assert.equal((await analizzaRighe(conRuolo('ok'), { contestoPrima: 900 })).contestoIniziale.primo, 0);
 });
 
 test('#2123 i sotto-agenti sommano la loro spesa per modello; il contesto iniziale resta quello del filo principale', () => {

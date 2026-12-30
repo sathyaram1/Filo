@@ -79,6 +79,162 @@ test('un suono senza lettore in corsa (una notifica, un video muto) non fa di un
     .find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.title === 'Posta').audioAt || null)).toBeNull();
 });
 
+// #1686.2 — dove una pagina può tenere il lettore: nel documento, o dove `document.querySelectorAll` non lo trova.
+const LETTORI = {
+  'fuori dal documento': 'const a = new Audio();',
+  'in un componente chiuso': `const a = document.createElement('audio');
+    document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'closed' }).appendChild(a);`,
+  'nel documento': 'const a = document.body.appendChild(document.createElement(\'audio\'));',
+};
+const conLettore = (dove, { titolo = 'Musica', dur = 30, loop = true } = {}) => MUSICA
+  .replace('<title>Musica</title><audio id="a" loop></audio>', `<title>${titolo}</title>`)
+  .replace('const dur = 30', `const dur = ${dur}`)
+  .replace('const a = document.getElementById(\'a\');', `${LETTORI[dove]} a.loop = ${loop};`);
+
+const scheda = (app, titolo) => app.evaluate(({ BrowserWindow }, t) => {
+  const tab = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.title === t);
+  return { lettori: Number(tab._mediaInCorso) || 0, ultimoSuono: globalThis.SN_AUDIO_STATE.ultimoSuono(tab) };
+}, titolo);
+
+// I casi hanno titolo intero e funzione propria, non composti: la prova dei test nuovi li ritrova dal sorgente.
+function avvisoDopoLaMusica(dove) {
+  return async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    const chat = await home(app);
+    const musica = await testServer.openReady(openTab, MUSICA);
+    const url = musica.url();
+    await ascoltataEFermata(app, musica, url);
+    const posta = await testServer.openReady(openTab, conLettore(dove, { titolo: 'Posta', dur: 0.5, loop: false }));
+    await suona(app, 'Posta', true);
+    await posta.evaluate(() => a.play());
+    await expect.poll(async () => (await scheda(app, 'Posta')).ultimoSuono > 0, { intervals: [50] }).toBe(true);
+    await expect.poll(() => posta.evaluate(() => a.ended)).toBe(true);
+    await expect.poll(() => scheda(app, 'Posta')).toEqual({ lettori: 0, ultimoSuono: 0 });
+    await suona(app, 'Posta', false);
+    await tornaAllaHome(shell);
+
+    await modelloFinto(app, [
+      { text: '', toolCalls: [{ id: 'v1', name: 'RIPRENDI_AUDIO', arguments: '{}' }] },
+      { text: 'Questa frase arriva solo da un secondo giro.' },
+    ]);
+    await chiedi(chat, 'rimettimi la musica');
+    await expect.poll(() => inPausa(app, url), { timeout: 15_000 }).toBe(false);
+    await expect(chat.locator('.dash-activity').last()).toContainText('Musica', { timeout: 10_000 });
+    const prompt = JSON.stringify((await chiamateAlModello(app))[0]);
+    expect(prompt).toContain('[AUDIO FERMO] Musica');
+    expect(prompt).not.toContain('[AUDIO FERMO] Posta');
+    await ripristina(app);
+  };
+}
+test('un avviso di mezzo secondo in un\'altra scheda, da un lettore fuori dal documento, non prende il posto della musica in pausa', async ({ app, shell, openTab, testServer }) => {
+  await avvisoDopoLaMusica('fuori dal documento')({ app, shell, openTab, testServer });
+});
+test('un avviso di mezzo secondo in un\'altra scheda, da un lettore nel documento, non prende il posto della musica in pausa', async ({ app, shell, openTab, testServer }) => {
+  await avvisoDopoLaMusica('nel documento')({ app, shell, openTab, testServer });
+});
+
+function pausaERipresa(dove) {
+  return async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    const chat = await home(app);
+    const musica = await testServer.openReady(openTab, conLettore(dove));
+    const url = musica.url();
+    await musica.evaluate(() => { a.currentTime = 5; return a.play(); });
+    await expect.poll(() => lettoreInCorsa(app)).toBe(true);
+    await suona(app, 'Musica', true);
+    await tornaAllaHome(shell);
+
+    await modelloFinto(app, [
+      { text: '', toolCalls: [{ id: 'l1', name: 'PAUSA_AUDIO', arguments: '{}' }] },
+      { text: 'Questa frase arriva solo da un secondo giro.' },
+    ]);
+    await chiedi(chat, 'metti in pausa la musica');
+    await expect.poll(() => inPausa(app, url), { timeout: 15_000 }).toBe(true);
+    await expect(chat.locator('.dash-activity').last()).toContainText('In pausa', { timeout: 10_000 });
+    await suona(app, 'Musica', false);
+
+    await modelloFinto(app, [
+      { text: '', toolCalls: [{ id: 'l2', name: 'RIPRENDI_AUDIO', arguments: '{}' }] },
+      { text: 'Questa frase arriva solo da un secondo giro.' },
+    ]);
+    await chiedi(chat, 'rimettimi la musica');
+    // Prima della cura: dodici secondi, poi «non è ripartita».
+    await expect.poll(() => inPausa(app, url), { timeout: 5_000 }).toBe(false);
+    expect(await musica.evaluate(() => a.currentTime)).toBeGreaterThanOrEqual(5);
+    await expect(chat.locator('.dash-activity').last()).toContainText('Ripartita', { timeout: 10_000 });
+    await ripristina(app);
+  };
+}
+test('il lettore fuori dal documento si mette in pausa e riparte da dov\'era', async ({ app, shell, openTab, testServer }) => {
+  await pausaERipresa('fuori dal documento')({ app, shell, openTab, testServer });
+});
+test('il lettore in un componente chiuso si mette in pausa e riparte da dov\'era', async ({ app, shell, openTab, testServer }) => {
+  await pausaERipresa('in un componente chiuso')({ app, shell, openTab, testServer });
+});
+
+test('un avviso accanto alla musica che suona non la fa credere ferma', async ({ app, openTab, testServer }) => {
+  await home(app);
+  const musica = await testServer.openReady(openTab, conLettore('fuori dal documento'));
+  await suona(app, 'Musica', true);
+  await musica.evaluate(() => a.play());
+  await expect.poll(async () => (await scheda(app, 'Musica')).lettori).toBe(1);
+  await musica.evaluate(() => { window.b = new Audio(a.src); return b.play(); });
+  await expect.poll(async () => (await scheda(app, 'Musica')).lettori).toBe(2);
+  await musica.evaluate(() => b.pause());
+  await expect.poll(async () => (await scheda(app, 'Musica')).lettori).toBe(1);
+  expect(Date.now() - (await scheda(app, 'Musica')).ultimoSuono).toBeLessThan(5000);
+  // Cambiata pagina, i lettori di quella di prima non restano nel conto.
+  await musica.goto(testServer.html('<title>Lettura</title><p>lettura'));
+  await expect.poll(async () => (await scheda(app, 'Lettura')).lettori).toBe(0);
+});
+
+test('«suona» è una regola sola: un video muto e un suono senza lettore non sono la musica, né per la pausa né per il modello', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const chat = await home(app);
+  const musica = await testServer.openReady(openTab, MUSICA);
+  const url = musica.url();
+  await musica.evaluate(() => document.getElementById('a').play());
+  await expect.poll(() => lettoreInCorsa(app)).toBe(true);
+  await suona(app, 'Musica', true);
+  const muto = await testServer.openReady(openTab, conLettore('nel documento', { titolo: 'Anteprima' }));
+  await muto.evaluate(() => { a.muted = true; return a.play(); });
+  await expect.poll(async () => (await scheda(app, 'Anteprima')).lettori).toBe(1);
+  await openTab(testServer.html('<title>Gioco</title><p>gioco'));
+  await suona(app, 'Gioco', true);
+  await tornaAllaHome(shell);
+
+  await modelloFinto(app, [
+    { text: '', toolCalls: [{ id: 'm9', name: 'PAUSA_AUDIO', arguments: '{}' }] },
+    { text: 'Questa frase arriva solo da un secondo giro.' },
+  ]);
+  await chiedi(chat, 'metti in pausa la musica');
+  await expect.poll(() => inPausa(app, url), { timeout: 15_000 }).toBe(true);
+  const riga = chat.locator('.dash-activity').last();
+  await expect(riga).toContainText('Musica', { timeout: 10_000 });
+  await expect(riga).not.toContainText('Anteprima');
+  expect(await muto.evaluate(() => a.paused)).toBe(false);
+  const prompt = JSON.stringify((await chiamateAlModello(app))[0]);
+  expect(prompt).toContain('[SUONA] Musica');
+  expect(prompt).not.toMatch(/\[(SUONA|AUDIO FERMO)\] (Gioco|Anteprima)/);
+  await ripristina(app);
+
+  // Ctrl, Ctrl, P: col video muto ancora in corsa niente suona, quindi rimette la musica.
+  await suona(app, 'Musica', false);
+  await app.evaluate(async ({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const wc = tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
+    for (let i = 0; i < 2; i += 1) {
+      wc.sendInputEvent({ type: 'keyDown', keyCode: 'Control', modifiers: ['control'] });
+      await new Promise((r) => setTimeout(r, 40));
+      wc.sendInputEvent({ type: 'keyUp', keyCode: 'Control' });
+    }
+    wc.sendInputEvent({ type: 'keyDown', keyCode: 'p' });
+    wc.sendInputEvent({ type: 'keyUp', keyCode: 'p' });
+  });
+  await expect.poll(() => inPausa(app, url), { timeout: 15_000 }).toBe(false);
+  expect(await muto.evaluate(() => a.paused)).toBe(false);
+});
+
 test('la scheda in pausa riparte, dietro, senza aprirne una nuova; il modello la vede segnata', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const chat = await home(app);

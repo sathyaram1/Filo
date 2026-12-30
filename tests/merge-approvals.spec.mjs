@@ -1,4 +1,4 @@
-// L'AVVISO DELLE FUSIONI IN ATTESA — docs/SPEC-RIDISEGNO-MAX.md §10.
+// L'AVVISO DELLE FUSIONI IN ATTESA.
 //
 // COSA DEVE ESSERE VERO
 //   I controlli deterministici del server fermano le fusioni che toccano le
@@ -159,28 +159,6 @@ test('Automazioni: una fusione ferma senza segnalazione c’è, e dice ramo, com
   // Nei Ricevuti non c'è più niente del genere: le tre aree non hanno più
   // niente sopra che le schiacci.
   await expect(page.locator('#panel-list .sn-mac')).toHaveCount(0);
-});
-
-// ── 1ter. Su quale main sono girati gli unit della fusione (#929) ───────────
-//
-// Al clic, anche giorni dopo, nessuno rifà gli unit sul risultato della fusione: la scheda dice quando sono girati.
-
-test('la scheda dice su quale main sono girati gli unit della fusione, e che approvando non si rifanno', async ({ openTab }) => {
-  const page = await openTab(MANAGE);
-  const prova = { esito: 'verde', mainSha: 'c0ffee00'.repeat(5), atMs: Date.now() - 3 * 60 * 60 * 1000 };
-  await apriGestione(page, { pending: [richiesta({ provaUnit: prova })] });
-
-  const riga = page.locator('#mgMergeApprovalsOrphans .sn-mac .sn-mac-prova');
-  await expect(riga).toHaveText('Unit verdi sulla fusione con main di 3 ore fa', { timeout: 8_000 });
-  await expect(riga).toHaveAttribute('title', /c0ffee00.*non si rifanno/);
-  await page.locator('#mgMergeApprovalsOrphans .sn-mac').first().screenshot({ path: 'tests/.shots/merge-approvals-prova-unit.png' }).catch(() => {});
-});
-
-test('una richiesta di prima, senza la prova, non dice niente degli unit', async ({ openTab }) => {
-  const page = await openTab(MANAGE);
-  await apriGestione(page, { pending: [richiesta()] });
-  await expect(page.locator('#mgMergeApprovalsOrphans .sn-mac')).toBeVisible({ timeout: 8_000 });
-  await expect(page.locator('#mgMergeApprovalsOrphans .sn-mac-prova')).toHaveCount(0);
 });
 
 // ── 1bis. Un sì già dato che non ha prodotto niente resta in vista ──────────
@@ -472,7 +450,7 @@ test('#1497: la richiesta di un ramo del server lo dice, e il sì racconta che l
   await btn.click();
   await btn.click();
   const status = page.locator('#mgMergeApprovalsOrphans .sn-mac-status');
-  await expect(status).toContainText(/Approvata: il server riprende/, { timeout: 8_000 });
+  await expect(status).toContainText(/Approvata: il server porta il lavoro su main/, { timeout: 8_000 });
   await expect(status).not.toContainText(/inatteso|nessuna fusione/i);
   await page.locator('#mgMergeApprovalsOrphans .sn-mac').first().screenshot({ path: 'tests/.shots/merge-approvals-server-1497-dopo.png' }).catch(() => {});
 });

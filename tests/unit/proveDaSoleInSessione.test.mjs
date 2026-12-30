@@ -5,13 +5,13 @@
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IDENTITA_SESSIONE, ambientePerITest, fileArgs, flagsConAvanzamento, lanciaSorvegliato, testoFermo, testoFileChiusi } from '../../scripts/run-unit-tests.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 import { chiaviDelRegistroUnit } from '../../scripts/build-alarm.mjs';
 
 const QUI = dirname(fileURLToPath(import.meta.url));
@@ -93,7 +93,7 @@ test('una sessione al lavoro nel suo clone di filo-security non fa rosso chi pro
   const clone = join(casa, 'filo-security');
   mkdirSync(clone);
   // La suite del server che il worker fa girare in sottofondo, nel clone dove `aspetta` guarda.
-  const suite = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { cwd: clone, detached: true, stdio: 'ignore' });
+  const suite = figlioDiProva(['-e', 'setInterval(() => {}, 1000)'], { cwd: clone, detached: true, stdio: 'ignore' });
   suite.unref();
   try {
     const r = await daSoli(conAspetta.map((f) => join(QUI, f)), { FILO_SERVER_CLONE: clone }, { casa });

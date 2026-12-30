@@ -87,6 +87,9 @@ export function aggiornaCampione(prec, {
     // Senza un tetto dei comandi il riferimento è la RAM della macchina.
     tettoMb: mb(Number.isFinite(m.tettoMb) ? m.tettoMb : m.totaleMb),
     alberoMb: mb(alberoMb),
+    // Dopo una ripartenza del contenitore i contatori sono da zero: le uccisioni di prima le dice solo l'ultimo campione (#4028).
+    uccisioniSistema: mb(m.uccisioniSistema),
+    uccisioniComandi: mb(m.uccisioniComandi),
     fase: String(fase || ''),
     spec: (Array.isArray(spec) ? spec : []).map(String),
   };
@@ -125,10 +128,15 @@ export function passoDelCampione(fileCorsa, {
   const inCorso = leggiJson(accanto(fileCorsa, FILE_IN_CORSO));
   const fresco = !!(inCorso && Array.isArray(inCorso.spec) && Date.parse(inCorso.ora) >= Date.parse(segno.faseDa));
   const file = accanto(fileCorsa, FILE_CAMPIONE);
-  return scriviJson(file, aggiornaCampione(leggiJson(file), {
+  const scritto = scriviJson(file, aggiornaCampione(leggiJson(file), {
     pid, inizio: segno.inizio, ora: ora(), memoria: memoria(), alberoMb: albero(pid), fase: segno.fase,
     spec: fresco ? inCorso.spec : [], campionatore, ogniMs,
   }));
+  // La corsa può finire durante la lettura della memoria e togliere il campione prima di questa scrittura: senza
+  // riguardare il segno il file rinato resterebbe per sempre (#3527). L'uscita toglie il segno per primo.
+  if (campioneDellaCorsa(fileCorsa, leggiJson(fileCorsa))) return scritto;
+  if (campioneDellaCorsa(fileCorsa, segno)) { try { unlinkSync(file); } catch (_) { /* già tolto */ } }
+  return false;
 }
 
 const QUI = fileURLToPath(import.meta.url);

@@ -13,12 +13,15 @@
     SVEGLIA: 'alarm',
     CANCELLA_SVEGLIA: 'alarmOff',
     MODIFICA_SVEGLIA: 'alarmShift',
+    COMPITO_RICORRENTE: 'repeat',
     SALVA_APPUNTO: 'note',
     SALVA_LEZIONE: 'pin',
     INVIA_FEEDBACK: 'feedback',
     CERCA_WEB: 'searchWeb',
     IMMAGINI_WEB: 'image',
     GENERA_IMMAGINE: 'image',
+    CERCA_FOTO: 'image',
+    CAROSELLO: 'image',
     // #525 — rileggere le conversazioni di prima: l'icona è quella della
     // cronologia, che è esattamente quello che sta facendo.
     CERCA_CHAT: 'history',
@@ -51,6 +54,8 @@
     CERCA_DOCUMENTI: 'search',
     LEGGI_TRASPARENZA: 'transparency',
     LEGGI_IMPOSTAZIONI: 'options',
+    LEGGI_GESTIONE: 'options',
+    IMPOSTA_GESTIONE: 'options',
     TOGLI_PERMESSO_SITO: 'eraser',
     EVENTO_CALENDARIO: 'calendar',
     PULISCI_TAB: 'broom',
@@ -60,12 +65,17 @@
     DIMENTICA: 'eraser',
     TOGLI_CHAT: 'trash',
     ELIMINA_FILE: 'trash',
+    RIMETTI_FILE: 'restore',
     RIMETTI_CHAT: 'restore',
+    TOGLI_APPUNTI: 'trash',
+    RIMETTI_APPUNTI: 'restore',
+    VAI_ALLA_CHAT: 'filoLogo',
     CORREGGI_MEMORIA: 'pencil',
     LEGGI_MEMORIA: 'readDocument',
     CANCELLA_PAGINE: 'eraser',
     SVUOTA_CACHE: 'eraser',
     IMPOSTA_PREFERENZA: 'options',
+    PARTENZA_PER_TUTTI: 'options',
     IMPOSTA_ESTETICA: 'palette',
     ESEGUI_COMANDO: 'run',
     PROXY_TAB: 'globe',
@@ -80,7 +90,6 @@
     SPOSTA_ICONA: 'pin',
     PANNELLO_APP: 'apps',
     INSTALLA_AGGIORNAMENTO: 'download',
-    RIMEDIO_CREDITI: 'credits',
     PULSANTE_PREFERENZE: 'options',
     CARTA_HOME: 'home',
     BARRA_SITI: 'pin',
@@ -89,8 +98,11 @@
     VOLUME: 'volume',
     BLUETOOTH: 'bluetooth',
     WIFI: 'wifi',
+    BATTERIA: 'battery',
+    LEGGI_COMPUTER: 'desktopIcons',
     ORDINA_DESKTOP: 'desktopIcons',
     BLOCCA_PC: 'lock',
+    PROGRAMMA_PREDEFINITO: 'options',
     REGISTRA_SCHERMO: 'record',
     STILE_PAGINA: 'brush',
     RIPRISTINA_STILE_PAGINA: 'undo',
@@ -133,6 +145,28 @@
     FATTO: 'check',
     AVVISO: 'warning',
     BLOCCATO: 'blocked',
+    CHIESTO: 'question',
+    FERMATA: 'blocked',
+    // Righe che non nascono da un'azione del modello: il ricordo ripescato da solo, la lezione scritta dopo il turno.
+    RICORDO_FILO: 'history',
+    LEZIONE_IMPARATA: 'memory',
+  };
+
+  // Gli strumenti della chat dei Mazzi (chatDeiMazziStrumenti.js): stesso blocco della home, azioni di un altro motore.
+  const MAZZI = {
+    CERCA_CARTE: 'search',
+    CARTE_DEI_MAZZI: 'decks',
+    IMPOSTA_COMMANDER: 'user',
+    IMPORTA_LISTA: 'clipboard',
+    AGGIUNGI_CARTE: 'plus',
+    IMPOSTA_BUDGET: 'credits',
+    CALCOLA_PROBABILITA: 'repeat',
+    TAGGA_CARTE: 'pin',
+    VALUTA_CARTE: 'checklist',
+    ORDINA_LISTA: 'list',
+    SVUOTA_CHAT: 'broom',
+    CARTE_MOSTRATE: 'history',
+    APRI_RICERCA: 'openTab',
   };
 
   // Aprire un'app mostra l'icona di QUELL'app: la griglia resta per le app non censite qui.
@@ -158,7 +192,7 @@
       const app = String(azione.app ?? azione.id ?? azione.nome ?? azione.name ?? '').trim().toLowerCase();
       if (Object.prototype.hasOwnProperty.call(APP, app)) return APP[app];
     }
-    return AZIONI[k] || PREVISTE[k] || STATI[k] || RIPIEGO;
+    return AZIONI[k] || PREVISTE[k] || STATI[k] || MAZZI[k] || RIPIEGO;
   }
 
   // Stringa SVG pronta per innerHTML: mai input utente, quindi sicura.
@@ -169,5 +203,5 @@
     return typeof fn === 'function' ? fn(size || 14) : '';
   }
 
-  global.SN_ACTION_ICONS = { AZIONI, PREVISTE, STATI, APP, RIPIEGO, nome, svg };
+  global.SN_ACTION_ICONS = { AZIONI, PREVISTE, STATI, MAZZI, APP, RIPIEGO, nome, svg };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

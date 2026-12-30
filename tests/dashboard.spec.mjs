@@ -56,7 +56,7 @@ test.describe('dashboard', () => {
     await expect(page.locator(TASTO('cerca'))).toBeVisible();
   });
 
-  test('senza API key la home indica il codice d\'invito (non una chiave da mettere)', async ({ app, shell }) => {
+  test('senza API key la home dice che l\'accesso è in preparazione, prima della chiave propria', async ({ app, shell }) => {
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     const page = await newtabPage(app);
     // Il messaggio "Filo non è attivo" è quello prodotto dal main quando non c'è
@@ -111,6 +111,22 @@ test.describe('dashboard', () => {
     await page.evaluate((id) => new Promise((resolve) => {
       chrome.runtime.sendMessage({ type: 'filo_delete_timer', id }, (r) => resolve(r));
     }), created.timer.id);
+  });
+
+  // #2556 — dal tasto destro un timer se ne va subito, ma l'avviso lo rimette com'era.
+  test('un timer tolto col tasto destro si rimette dall\'avviso, con la sua scadenza', async ({ openTab }) => {
+    const page = await openTab('filo://newtab/');
+    const timer = (await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_add_timer', label: 'Pasta', seconds: 600 }))).timer;
+    const carta = page.locator('.dash-carta', { hasText: 'Pasta' });
+    await expect(carta).toHaveCount(1);
+    await carta.click({ button: 'right' });
+    await menuDi(page).scegli('Togli il timer');
+    await expect(carta).toHaveCount(0);
+    await page.locator('#dashFlash button', { hasText: 'Rimetti' }).click();
+    await expect(carta).toHaveCount(1);
+    const { timers } = await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_get_timers' }));
+    expect(timers.find((t) => t.id === timer.id)?.endsAt).toBe(timer.endsAt);
+    await page.evaluate((id) => chrome.runtime.sendMessage({ type: 'filo_delete_timer', id }), timer.id);
   });
 
   // Gli appunti non hanno più un archivio proprio da leggere/scrivere via

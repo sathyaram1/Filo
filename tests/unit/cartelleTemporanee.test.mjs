@@ -32,10 +32,14 @@ const TESTS = join(__dirname, '..');
 // Il file che DEFINISCE l'helper è l'unico che può costruirla a mano.
 const AMMESSO = join(TESTS, 'helpers', 'percorsi.mjs');
 
+// Le prove dei giri girano solo nel contenitore Linux e si cancellano: queste trappole sono di Windows e dell'owner,
+// e una prova usa e getta rimasta su main fermerebbe la pubblicazione (#4325).
+const GIRI = join(TESTS, 'verifica');
+
 function fileDiTest(dir = TESTS, out = [], estensioni = /\.mjs$/) {
   for (const nome of readdirSync(dir)) {
-    if (nome.startsWith('.') || nome === 'node_modules') continue;
     const p = join(dir, nome);
+    if (nome.startsWith('.') || nome === 'node_modules' || p === GIRI) continue;
     if (statSync(p).isDirectory()) fileDiTest(p, out, estensioni);
     else if (estensioni.test(nome)) out.push(p);
   }
@@ -86,7 +90,6 @@ test('nessun test o script ricava un percorso dal pathname di un URL di file', (
 
 // `import()` di un percorso su Windows legge la lettera di disco come schema (`d:`) e lancia
 // ERR_UNSUPPORTED_ESM_URL_SCHEME: verde su Linux, rosso solo al cancello (#2223). Si passa `pathToFileURL(p).href`.
-// Le prove dei giri (tests/verifica) girano solo nel contenitore Linux e si cancellano.
 const IMPORT_DI_PERCORSO = /\bimport\(\s*(?:path\.)?(?:join|resolve)\s*\(/;
 
 test('la trappola dell\'import di un percorso si riconosce', () => {
@@ -98,11 +101,10 @@ test('la trappola dell\'import di un percorso si riconosce', () => {
 
 test('nessun test o script importa un percorso invece di un URL di file', () => {
   const RADICE = join(TESTS, '..');
-  const VERIFICA = join(TESTS, 'verifica');
   const colpevoli = [];
   for (const cartella of ['tests', 'scripts']) {
     for (const p of fileDiTest(join(RADICE, cartella), [], /\.(mjs|cjs|js)$/)) {
-      if (p === fileURLToPath(import.meta.url) || !fuoriDa(VERIFICA, p)) continue;
+      if (p === fileURLToPath(import.meta.url)) continue;
       if (IMPORT_DI_PERCORSO.test(readFileSync(p, 'utf8'))) colpevoli.push(relative(RADICE, p));
     }
   }

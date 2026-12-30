@@ -131,6 +131,8 @@ function crea({ file, pixel, appunti }) {
     /**
      * La voce va in cronologia? Un «Incolla» della cosa sospesa no; incollare altro vuol dire che negli appunti
      * c'è altro, e una copia della stessa cosa è l'utente che la vuole di nuovo: tutte e due la liberano.
+     * La guardia che la rivede ('guardia') vale come un «Incolla»: può essere il sistema che la rimette negli appunti
+     * alla riapertura, non una copia nuova.
      */
     daTenere: (voce, via) => inFila(async () => {
       const tipo = tipoDi(voce);
@@ -138,7 +140,7 @@ function crea({ file, pixel, appunti }) {
       if (!sospesa) return true;
       const mat = materiale(voce);
       const uguale = Boolean(mat) && (await impronta(mat)) === sospesa;
-      if (via === 'paste') {
+      if (via === 'paste' || via === 'guardia') {
         if (uguale) return false;
         await libera(tipo);
         return true;
@@ -149,20 +151,6 @@ function crea({ file, pixel, appunti }) {
   };
 }
 
-// I byte dell'immagine negli appunti di sistema, PNG prima di tutto; null se non ce n'è.
-async function immagineElectron() {
-  const voci = await require('electron').clipboard.read();
-  for (const tipo of ['image/png', /^image\//]) {
-    for (const v of voci) {
-      const t = v.types.find((x) => (typeof tipo === 'string' ? x === tipo : tipo.test(x)));
-      if (!t) continue;
-      const b = Buffer.from(await (await v.getType(t)).arrayBuffer());
-      if (b.length) return b;
-    }
-  }
-  return null;
-}
-
 let diFilo = null;
 function perFilo() {
   if (diFilo) return diFilo;
@@ -170,9 +158,9 @@ function perFilo() {
   diFilo = crea({
     file: path.join(app.getPath('userData'), 'appunti-tolti.json'),
     pixel: require('./improntaPixel').impronta,
-    appunti: { testo: async () => await clipboard.readText(), immagine: immagineElectron },
+    appunti: { testo: async () => await clipboard.readText(), immagine: () => require('./immagineAppunti').leggi() },
   });
   return diFilo;
 }
 
-module.exports = { crea, perFilo, immagineNegliAppunti: immagineElectron };
+module.exports = { crea, perFilo };

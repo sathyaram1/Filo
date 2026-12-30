@@ -712,7 +712,8 @@ test('la segnalazione che Filo propone da sé non cita il codice letto da fuori'
     giri: [
       { toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `echo "Il tuo codice monouso è ${CODICE}"` }) }] },
       { text: 'La banca ti ha mandato il codice di accesso.' },
-      { text: `Non posso fare l’accesso al posto tuo con il codice ${CODICE}: inseriscilo tu nel sito.` },
+      // Se è una mancanza da segnalare lo dice il modello col suo segno (#2371.1), non le parole della domanda.
+      { text: `Non posso fare l’accesso al posto tuo con il codice ${CODICE}: inseriscilo tu nel sito. [[chiesto]]` },
     ],
   });
   await page.locator('#input').fill('leggi la notifica della banca');
@@ -1104,8 +1105,8 @@ test('riaperta dalla Cronologia, la chat racconta come fermata l’azione fermat
   // Riaperta, ogni azione ha la sua riga (#1294): il comando fatto e l'apertura fermata, mai raccontata come fatta.
   const righe = riaperta.locator('.dash-bubble-filo .dash-activity-row');
   await expect(righe.filter({ hasText: 'Comando eseguito' })).toHaveCount(1, { timeout: 10_000 });
-  await expect(righe.filter({ hasText: '🔒' })).toHaveCount(1);
-  await expect(righe.filter({ hasText: /^✓.*Aperta/ })).toHaveCount(0);
+  await expect(righe.filter({ has: riaperta.locator('.dash-activity-row-icon[data-icona="blocked"] svg') })).toHaveCount(1);
+  await expect(righe.filter({ hasText: /^\s*Aperta/ })).toHaveCount(0);
 
   await modelloFinto(app, { giri: [{ text: 'No, non l’ho aperta.' }] });
   await riaperta.locator('#input').fill('l’hai aperta la pagina?');
@@ -1452,6 +1453,16 @@ test('dopo l’OK un comando col codice letto e non dettato dall’utente si fer
     await page.waitForTimeout(1500);
     expect(existsSync(file), 'il comando col codice è partito').toBe(false);
     expect(await chiamateDellaChat(app), 'dopo il blocco il modello non riparte').toBe(prima);
+    // #1783.1 — al messaggio dopo sa che l'OK c'è stato e che il comando è stato fermato: il turno lo dà ancora in attesa.
+    await page.locator('#input').fill('fatto?');
+    await page.locator('#sendBtn').click();
+    const domandaDopo = () => app.evaluate(() => {
+      const testo = (m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((p) => p.text || '').join('\n'));
+      return globalThis.__visti.map((ms) => testo(ms.filter((m) => m.role === 'user').at(-1) || {})).findLast((t) => t.includes('fatto?')) || '';
+    });
+    await expect.poll(domandaDopo, { timeout: 15_000 }).toMatch(/L'utente ha dato l'OK[\s\S]*NON fatta, fermata da Filo \(un segreto non esce\)[\s\S]*La conferma non è più in attesa/);
+    expect((await domandaDopo()).split('Dopo la tua risposta')[1], 'l’esito fermato ripete il codice').not.toContain(CODICE);
+    expect(existsSync(file), 'il comando col codice è partito').toBe(false);
   } finally {
     rmSync(casa, { recursive: true, force: true });
   }

@@ -9,12 +9,12 @@ import { apriScheda } from './helpers/gestione.mjs';
 const URL = 'filo://manage/manage.html';
 const ORA = Date.parse('2026-12-16T09:05:00Z');
 const MODELLI = {
-  sanitizer: 'a', judge1: 'a', judge2: 'e', judge3: 'c', judgeDynamic: 'd', judgeRedTeam: 'a', judgePriority: 'd', summary: '',
+  sanitizer: 'a', judge1: 'a', judge2: 'e', judge3: 'c', judgeDynamic: 'd', judgeRedTeam: 'a', judgeDesign: 'd', summary: '',
   manageSearch: '', manageSearchClassifier: '',
   judgeRegistry: { a: { provider: 'openrouter', model: 'acme/aperto-1' }, b: { provider: 'openrouter', model: 'acme/aperto-2' }, c: { provider: 'openrouter', model: 'acme/aperto-3' }, d: { provider: 'openrouter', model: 'anthropic/claude-haiku-4.5' }, e: { provider: 'openrouter', model: 'acme/aperto-4' } },
   openrouterKeyPresent: true, judgeTimeoutMs: 60000,
 };
-const SERVIZI = ['judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgePriority', 'summary', 'sanitizer'];
+const SERVIZI = ['judge1', 'judge2', 'judge3', 'judgeDynamic', 'summary', 'sanitizer'];
 
 async function apri(app, openTab) {
   const page = await openTab(URL);
@@ -100,9 +100,11 @@ test('il riassunto ha il suo slot; uno slot che il manutentore non tocca non apr
   await slot(page, 'summary').locator('label').click({ button: 'right' });
   await expect(page.locator('.mg-ctxmenu')).toContainText('Nessun cambio registrato per questo modello.');
   await page.keyboard.press('Escape');
-  await slot(page, 'judgeRedTeam').locator('label').click({ button: 'right' });
-  await page.waitForTimeout(400);
-  await expect(page.locator('.mg-ctxmenu')).toHaveCount(0);
+  for (const nome of ['judgeRedTeam', 'judgeDesign']) {
+    await slot(page, nome).locator('label').click({ button: 'right' });
+    await page.waitForTimeout(400);
+    await expect(page.locator('.mg-ctxmenu'), nome).toHaveCount(0);
+  }
   // Un modello scelto dall'owner sul riassunto parte col salvataggio, e solo lui.
   await slot(page, 'summary').locator('.sn-chain-input').first().fill('c');
   await page.keyboard.press('Tab');

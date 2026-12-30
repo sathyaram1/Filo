@@ -4,6 +4,7 @@
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { confirmState, clickConfirm, fillConfirmInput } from './helpers/confirm.mjs';
 import { writeFileSync, readFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -38,7 +39,7 @@ test('apre un .js dal disco, colorato coi numeri di riga; una modifica arriva al
   console.log(`[misura] dal clic alla vista codice: ${ms} ms`);
   expect(ms).toBeLessThan(5000);
 
-  await expect(page.locator('#docTitle')).toHaveText('somma.js');
+  await expect(page).toHaveTitle('somma.js — Filo');
   await expect(page.locator('.cd-colori .tk-k').first()).toHaveText('const');
   await expect(page.locator('.cd-colori .tk-s').first()).toHaveText('"ciao"');
   await expect(page.locator('.cd-colori .tk-f').first()).toHaveText('somma');
@@ -99,20 +100,22 @@ test('dal sistema: il file si apre in una scheda sua; Tab e Invio fanno i rientr
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe('def conta(x):\r\n    y = 1\r\n    return x\r\n');
 });
 
-test('Ctrl+F porta Cerca e sostituisci nel pannello; «Tutto» cambia il file e l\'Annulla lo rimette', async ({ app, openTab }) => {
+test('Ctrl+F apre Cerca a fianco, il tasto destro aggiunge Sostituisci; «Tutto» cambia il file e l\'Annulla lo rimette', async ({ app, openTab }) => {
   const dir = cartellaTemporanea('filo-codice-');
   const file = join(dir, 'nomi.js');
   writeFileSync(file, 'let nome = 1;\nnome = nome + 1;\n');
   const { page } = await apriDalMenu(app, openTab, file);
   await page.locator('.cd-testo').focus();
   await page.keyboard.press('Control+f');
-  const cerca = page.locator('.pd-pannello [data-sr="find"]');
+  const cerca = page.locator('#fianco [data-sr="find"]');
   await expect(cerca).toBeFocused();
   await cerca.fill('nome');
-  await expect(page.locator('.pd-pannello [data-sr="count"]')).toHaveText(/\/3$/);
+  await expect(page.locator('#fianco [data-sr="count"]')).toHaveText(/\/3$/);
   await expect(page.locator('.cd-colori .cd-segno')).toHaveCount(3);
-  await page.locator('.pd-pannello [data-sr="repl"]').fill('valore');
-  await page.locator('.pd-pannello [data-sr="all"]').click();
+  await page.locator('#colonna [data-elemento="search-replace"]').click({ button: 'right' });
+  await menuDi(page).scegli('Sostituisci');
+  await page.locator('#fianco [data-sr="repl"]').fill('valore');
+  await page.locator('#fianco [data-sr="all"]').click();
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe('let valore = 1;\nvalore = valore + 1;\n');
   await scatta(page, 'editor-codice-cerca');
   await page.locator('.ed-toast .ed-toast-action').click();
@@ -139,7 +142,7 @@ test('un file cambiato fuori da Filo si ricarica, e l\'Aiuto lo cambia con una m
   // Un pezzo che compare due volte, o non c'è, non si tocca.
   expect(await page.evaluate((id) => window.SN_AIUTO_APP.applica([{ op: 'sostituisci', cerca: 'a', con: 'z' }], id), letto.id)).toBe(0);
   expect(await page.evaluate(() => window.SN_AIUTO_APP.applica([{ op: 'sostituisci', cerca: 'x', con: 'y' }], 'un-altro-file'))).toBe(null);
-  await page.locator('.ed-toast', { hasText: 'Filo ha cambiato il file' }).locator('.ed-toast-action').click();
+  await page.locator('.ed-toast', { hasText: 'return a - b;' }).locator('.ed-toast-action').click();
   await expect.poll(() => leggi(file), { timeout: 5000 }).toBe(fuori);
 });
 
@@ -175,8 +178,7 @@ test('testo semplice senza numeri né colori; un file che non è testo si rifiut
   const png = join(dir, 'foto.png');
   writeFileSync(png, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 1, 2, 3]));
   await conDialogo(app, [png]);
-  await page.click('#docSwitch');
-  await page.getByText('Apri un file dal computer…').click();
+  await page.keyboard.press('Control+o');
   await expect(page.locator('.ed-toast', { hasText: '«foto.png» non è un file di testo' })).toBeVisible();
   await expect(page).toHaveURL(/codice\.html/);
   await expect(page.locator('.cd-testo')).toHaveValue('pane\nlatte\n');
@@ -187,8 +189,8 @@ test('Esegui lancia il file dalla sua cartella e mostra quello che scrive', asyn
   const file = join(dir, 'ciao.js');
   writeFileSync(file, 'console.log("ciao da " + require("node:path").basename(process.cwd()));\n');
   const { page } = await apriDalMenu(app, openTab, file);
-  await page.evaluate(() => window.__filoCodice.pannello().apri('clic'));
-  const pannello = page.locator('.pd-pannello');
+  await page.locator('#colonna [data-elemento="esegui"]').click();
+  const pannello = page.locator('#fianco');
   await expect(pannello.locator('.cd-comando')).toHaveValue(/^node ["']ciao\.js["']$/);
   const t0 = Date.now();
   await pannello.locator('[data-c="via"]').click();
@@ -203,6 +205,62 @@ test('Esegui lancia il file dalla sua cartella e mostra quello che scrive', asyn
   await expect(pannello.locator('.cd-esito')).toHaveText('Finito.');
   console.log(`[misura] Esegui, dal clic alla fine: ${Date.now() - t0} ms`);
   await scatta(page, 'editor-codice-esegui');
+});
+
+// #1909.7 — un comando che cancella chiede un OK se lo si scrive qui a mano; incollato vuole la parola «conferma», anche
+// riaprendo il file, perché il comando resta salvato con lui.
+test('Esegui: una cancellazione scritta a mano chiede un OK, incollata la parola, anche dopo aver riaperto il file', async ({ app, openTab }) => {
+  const dir = cartellaTemporanea('filo-codice-');
+  const file = join(dir, 'ciao.js');
+  writeFileSync(file, 'console.log("ciao");\n');
+  const bersaglio = join(dir, 'via');
+  mkdirSync(bersaglio);
+  const comando = process.platform === 'win32' ? 'Remove-Item -Recurse -Force "via"' : 'rm -r "via"';
+  const { page } = await apriDalMenu(app, openTab, file);
+  const cmd = page.locator('#fianco .cd-comando');
+  const apriEsegui = async () => {
+    await page.evaluate(() => window.__filoCodice.colonna().apri('esegui'));
+    await expect(cmd).toBeVisible({ timeout: 8000 });
+  };
+  const domanda = async () => {
+    await cmd.press('Enter');
+    await expect.poll(() => confirmState(page), { timeout: 10000 }).toBeTruthy();
+    return confirmState(page);
+  };
+  const incolla = async () => {
+    await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), comando);
+    await cmd.fill('');
+    await cmd.focus();
+    await page.keyboard.press('ControlOrMeta+V');
+    await expect(cmd).toHaveValue(comando);
+  };
+
+  await apriEsegui();
+  await incolla();
+  const incollato = await domanda();
+  expect(incollato.hasInput, `incollato: ${incollato.text}`).toBe(true);
+  expect(incollato.text, 'non dice «hai scritto» a chi ha incollato').toMatch(/^Il comando da lanciare nel terminale/);
+  await clickConfirm(page, 'cancel');
+
+  await page.reload();
+  await page.waitForSelector('.cd-testo');
+  await apriEsegui();
+  await expect(cmd, 'il comando resta salvato col file').toHaveValue(comando);
+  expect((await domanda()).hasInput, 'riaperto il file, resta incollato').toBe(true);
+  await clickConfirm(page, 'cancel');
+  expect(existsSync(bersaglio)).toBe(true);
+
+  await cmd.fill('');
+  await cmd.pressSequentially(comando);
+  const aMano = await domanda();
+  expect(aMano.hasInput, `scritto a mano: ${aMano.text}`).toBe(false);
+  await clickConfirm(page, 'cancel');
+  await page.reload();
+  await page.waitForSelector('.cd-testo');
+  await apriEsegui();
+  expect((await domanda()).hasInput, 'riaperto il file, resta scritto a mano').toBe(false);
+  await clickConfirm(page, 'ok');
+  await expect.poll(() => existsSync(bersaglio), { timeout: 15000 }).toBe(false);
 });
 
 test('le porte del disco rispondono solo all\'Editor', async ({ app, openTab }) => {

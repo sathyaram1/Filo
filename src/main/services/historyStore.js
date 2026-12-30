@@ -32,6 +32,8 @@
     if (!input || typeof input !== 'object') return input || {};
     const out = { ...input };
     delete out.screenshot;
+    // «Non salva l'immagine» (#778) vale anche qui: delle pagine di Filo guardate resta quante erano.
+    if (Array.isArray(out.fotoGuardate)) out.fotoGuardate = out.fotoGuardate.length;
     // Il tratto del filo davanti alla chat (#868) è fino a 100.000 token, ed è già nel filo: qui ne resta la misura.
     if (Array.isArray(out.filoTratto)) {
       const caratteri = out.filoTratto.reduce((n, m) => n + testoDi(m && m.content).length, 0);
@@ -105,6 +107,7 @@
 
   // Si apre fuori dall'incognito anche se a chiederlo è una sua finestra: lì la vista di storage.json è vuota.
   let apertura = null;
+  let aperto = null;
   function apri() {
     if (!apertura) {
       apertura = (async () => {
@@ -114,6 +117,7 @@
         });
         await d.carica();
         await Disco.fuoriDaIncognito(() => migra(d));
+        aperto = d;
         return d;
       })();
       apertura.catch(() => { apertura = null; });
@@ -323,6 +327,15 @@
     return Disco.inIncognito() ? Promise.resolve() : apri().then(() => {});
   }
 
+  // Le voci da cui si misurano gli host (#1371), le stesse da ogni finestra: da un incognito se ne leggono tempi e
+  // token, mai un testo. `vociPronte` non aspetta: null finché i file non sono letti.
+  function vociPronte() {
+    if (aperto) return aperto.tutti();
+    apri().catch(() => {});
+    return null;
+  }
+  const vociMisurate = async () => (await apri()).tutti();
+
   // La pagina mostra dell'ingresso un estratto (gli stessi campi di formatInput in pages/history/history.js):
   // il testo della pagina e i messaggi interi non attraversano l'IPC.
   const ESTRATTO = 1000;
@@ -357,6 +370,6 @@
 
   global.SN_HISTORY = {
     list, listaPagina, dettaglio, append, patch, remove, clear, redigi, importa, prepara, resetIncognito, vistaPagina, cartella,
-    memoriaDi, senzaMemoria,
+    memoriaDi, senzaMemoria, vociPronte, vociMisurate,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

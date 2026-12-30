@@ -63,6 +63,8 @@ export const VERIFIER_ROUND = (() => {
     groupLabel(g) { return g.tipo; },
     RILIEVI_CHE_FERMANO: 'Rilievi interni che non si possono correggere da soli: decide l\'owner.',
     dueDaParteRiga() { return ''; },
+    // Senza il modulo la consegna arriva al server, che applica la stessa regola.
+    consegnaSenzaCommit() { return ''; },
   };
 })();
 

@@ -23,6 +23,7 @@ const patch = [];
 let applicate = 0;
 const limitiChiesti = [];
 let limitePersonale = null;
+let limiti = null; // il tetto della somma dei limiti (#3460); fattore < 1 = abbassati
 
 function b64url(s) { return Buffer.from(s).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); }
 function jwt(uid, extra = {}) {
@@ -59,7 +60,8 @@ const budget = (c) => Math.round(c.chiaviAnthropic.reduce((a, k) => a + k.import
 const proposto = (c) => Math.round(budget(c) * c.moltiplicatore / c.postiMassimi * 100) / 100;
 
 function righe() {
-  const lim = limitePersonale == null ? configDoc.limiteSettimanaleUsd : limitePersonale;
+  const f = limiti ? limiti.fattore : 1;
+  const lim = Math.floor((limitePersonale == null ? configDoc.limiteSettimanaleUsd : limitePersonale) * f * 100) / 100;
   return [
     { pseudonym: P1, createdAt: '2026-12-01T08:00:00.000Z', entrata: 'libero', limiteUsd: lim, limitePersonaleUsd: limitePersonale,
       usoSettimanaUsd: lim * 0.4, ultimoUsoAt: '2026-12-14T10:00:00.000Z', attivo: true, chiaveDaRitirare: false, disabled: false },
@@ -99,7 +101,7 @@ test.beforeAll(async () => {
       if (url === '/walletOverview') {
         return json(res, 200, { result: {
           config: configDoc, limiteProposto: proposto(configDoc), budgetSettimanaUsd: budget(configDoc),
-          posti: { attivi: 1, totali: 2, massimi: configDoc.postiMassimi, inAttesa: 4 },
+          posti: { attivi: 1, totali: 2, massimi: configDoc.postiMassimi, inAttesa: 4 }, limiti,
           giro: { at: '2026-12-15T09:00:00.000Z', errori: ['limite 0123456789abcdef: openrouter 503'] },
           credito: { totaleUsd: 400, rimastoUsd: 230, prossimoRinnovo: '2026-12-20T00:00:00.000Z', chiavi: [
             { importoUsd: 200, rinnovo: '2026-12-13', prossimo: '2027-01-13', spesoUsd: 20, rimastoUsd: 180 },
@@ -145,6 +147,7 @@ test.beforeEach(() => {
   applicate = 0;
   limitiChiesti.length = 0;
   limitePersonale = null;
+  limiti = null;
 });
 
 async function simulaOwner(app) {
@@ -238,6 +241,33 @@ test('un valore fuori regola si rifiuta col motivo e non arriva al server, né d
   expect(r.error).toMatch(/Chiave 1, giorno di rinnovo: fra 1 e 31/);
   expect(patch).toEqual([]);
   expect(applicate).toBe(0);
+});
+
+test('limiti abbassati perché insieme superano il tetto: il numero dei posti lo dice, e la scheda dice da quanto (#3460)', async ({ app }) => {
+  limiti = { sommaUsd: 550, tettoUsd: 275, fattore: 0.5 };
+  limitePersonale = 30;
+  const page = await apriOwner(app);
+  const riquadro = page.locator('#ownerNumeri .sn-wallet-numero', { hasText: 'con un posto' });
+  await expect(riquadro.locator('.sn-wallet-numero-nota')).toHaveText('limiti abbassati al 50%');
+  await expect(riquadro).toHaveAttribute('title', /sommano 550 \$ e il tetto è 275 \$/);
+  await riquadro.click({ button: 'right' });
+  await expect(menuDi(page).locator('text=/abbassa tutti in proporzione/').first()).toBeVisible({ timeout: 5000 });
+  await page.keyboard.press('Escape');
+  await page.locator(`#ownerUsers tr.sn-wallet-user[data-pseudonym="${P1}"]`).click();
+  const scheda = page.locator(`#ownerUsers tr.sn-wallet-user-detail[data-pseudonym="${P1}"]`);
+  await expect(scheda).toContainText('15 $, personale (abbassato da 30 $)');
+  mkdirSync(join(process.cwd(), 'tests', '.shots'), { recursive: true });
+  for (const tema of ['light', 'dark']) {
+    await page.evaluate((t) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: t } }), tema);
+    await page.waitForTimeout(600);
+    await page.locator('#ownerSection').screenshot({ path: join(process.cwd(), 'tests', '.shots', `3460-gestione-${tema}.png`) });
+  }
+
+  // Sotto il tetto non c'è niente da dire.
+  limiti = { sommaUsd: 41, tettoUsd: 275, fattore: 1 };
+  await ricaricaSu(page, 'utenti');
+  await expect(riquadro).toBeVisible({ timeout: 15_000 });
+  await expect(riquadro.locator('.sn-wallet-numero-nota')).toHaveCount(0);
 });
 
 test('i posti mostrano la settimana in percentuale (trattino se ignota) e il limite personale si mette e si toglie', async ({ app }) => {

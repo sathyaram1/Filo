@@ -31,7 +31,7 @@ const ORIGINE = {
 
 function git(root, args, input) {
   return execFileSync('git', args, {
-    cwd: root, encoding: 'utf8', stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024,
+    cwd: root, encoding: 'utf8', stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024, windowsHide: true,
     ...(input === undefined ? {} : { input }),
   });
 }

@@ -17,7 +17,7 @@ const IMMAGINE = globalThis.SN_IMMAGINI_CHAT.INTERA;
 // L'Aiuto nello strato lavora sulla pagina sotto (#1509.3): cosa può chiederle e quanto aspetta la risposta. Un'azione
 // può aspettare il sì dell'utente; le altre sono letture o tocchi che finiscono in pochi secondi.
 const OP_PAGINA = Object.freeze({ stato: 5000, leggi: 60000, azione: 600000, evidenzia: 15000, accetta: 15000, auto: 15000, pulisci: 15000, campo: 15000 });
-const COMANDI_AIUTO = new Set(['passo', 'chiudi', 'posa', 'azione']);
+const COMANDI_AIUTO = new Set(['passo', 'chiudi', 'posa', 'azione', 'campo']);
 const AIUTO_CHIUSO = Object.freeze({ pannello: 'chiuso', voce: 'pronto', nonLetta: false });
 // Abbondanti: una selezione da spiegare o un testo da modificare possono essere lunghi quanto la pagina. Oltre, la
 // richiesta si rifiuta col numero, mai tagliata.
@@ -27,6 +27,8 @@ const PUNTATORE_MS = 15000;
 const ID_MAX = 80;
 // Uno strato rimasto vuoto resta pronto per il riquadro dopo, poi se ne va: ogni strato è un processo.
 const VUOTO_MS = 60000;
+// Quanto si aspetta l'ultimo messaggio di uno strato buttato: di norma arriva in pochi ms, una foto a metà lo ritarda.
+const ADDIO_MS = 5000;
 const RITORNO_MS = 50;
 // Un riquadro che si chiude entro questo tempo da un gesto sullo strato l'ha chiuso quel gesto.
 const GESTO_CHIUSURA_MS = 2000;
@@ -116,7 +118,7 @@ function allegatiPuliti(a) {
   const conta = (n) => Math.max(0, Math.min(1e6, Math.floor(Number(n) || 0)));
   const immagini = (Array.isArray(a.immagini) ? a.immagini : [])
     .filter((im) => im && typeof im.dataUrl === 'string' && /^data:image\//i.test(im.dataUrl))
-    .map((im) => ({ dataUrl: im.dataUrl, nome: typeof im.nome === 'string' ? im.nome.slice(0, 500) : '' }));
+    .map((im) => ({ dataUrl: im.dataUrl, nome: typeof im.nome === 'string' ? im.nome.slice(0, 500) : '', ...(Number(im.ferma) > 0 ? { ferma: Number(im.ferma) } : {}) }));
   const lotto = typeof a.lotto === 'string' && /^[\w-]{1,64}$/.test(a.lotto) ? a.lotto : '';
   const out = {
     immagini, grandi: conta(a.grandi), rotte: conta(a.rotte), altri: conta(a.altri), nonScaricate: conta(a.nonScaricate),
@@ -237,9 +239,13 @@ class StratoDeiRiquadri {
       const v = dati.valuta && typeof dati.valuta === 'object' ? dati.valuta : null;
       const campo = v ? testo(v.campo) : '';
       return {
-        invocazione: c ? { source: testo(c.source), title: testo(c.title), url: testo(c.url) } : null,
+        // `riferimento`: l'azione da cui si è chiesto (#2556). La scrive la pagina: l'Aiuto la imbusta.
+        invocazione: c ? {
+          source: testo(c.source), title: testo(c.title), url: testo(c.url),
+          riferimento: c.riferimento && typeof c.riferimento === 'object' ? { testo: testo(c.riferimento.testo) } : null,
+        } : null,
         // «Valuta» (#1449): il testo del campo e il numero con cui lo strato lo ritrova nella pagina.
-        valuta: campo && campo.length <= ID_MAX && testo(v.testo).trim() ? { campo, testo: testo(v.testo) } : null,
+        valuta: campo && campo.length <= ID_MAX && testo(v.testo).trim() ? { campo, testo: testo(v.testo), blocchi: v.blocchi === true } : null,
         allegati: allegatiPuliti(dati.allegati),
       };
     }
@@ -376,14 +382,19 @@ class StratoDeiRiquadri {
   }
 
   // AIUTO_ALLO_STRATO dalla pagina: l'icona Aiuto premuta di nuovo, l'Aiuto spento, dove sta il bersaglio del passo
-  // (la sua nota e il pannello da scostare), il gesto dell'utente sul passo indicato. Senza un Aiuto vivo nello strato non va da nessuna parte.
+  // (la sua nota e il pannello da scostare), il gesto dell'utente sul passo indicato, il campo valutato che cambia. Senza un Aiuto vivo nello strato non va da nessuna parte.
   comandoAiuto(sender, d) {
     const s = sender && !sender.strato ? this.strati.get(sender.wc) : null;
     const comando = String((d && d.comando) || '');
     if (!s || !s.pronta || !s.aiuto || !COMANDI_AIUTO.has(comando) || !vivo(s.vista.webContents)) return { ok: false };
-    // Il passo e la sua cornice stanno nel documento principale: un riquadro incorporato non li ha.
-    if ((comando === 'posa' || comando === 'azione') && !principaleDi(sender)) return { ok: false };
+    // Il passo, la sua cornice e i campi valutati stanno nel documento principale: un riquadro incorporato non li ha.
+    if (['posa', 'azione', 'campo'].includes(comando) && !principaleDi(sender)) return { ok: false };
     const out = { comando };
+    if (comando === 'campo') {
+      // Il campo valutato è cambiato (#1449.1): solo quale, il testo lo richiede lo strato.
+      out.id = String(d.id == null ? '' : d.id);
+      if (!/^c\d{1,9}$/.test(out.id)) return { ok: false };
+    }
     if (comando === 'chiudi') out.davvero = !!d.davvero;
     if (comando === 'posa') {
       // Il bersaglio del passo, in px della pagina: nello strato, a zoom 1, in px della vista. null: non c'è più.
@@ -428,6 +439,10 @@ class StratoDeiRiquadri {
         // Un riquadro che copre la pagina, tornato a vedersi, riprende la tastiera: dietro di lui non si scrive. Così chi
         // scriveva nello strato prima di cambiare scheda: i tasti dopo il ritorno sono suoi, non del sito.
         if (s.modale || s.scriveQui) s.vuoleTastiera = true;
+      } else if (s.scriveQui && !WebContents.getFocusedWebContents()) {
+        // La finestra stretta di colpo ha lasciato fuori la cornice per un attimo, e Chromium ha tolto la tastiera allo
+        // strato senza darla a nessuno: chi ci scriveva continua a scrivere lì.
+        s.vuoleTastiera = true;
       }
       if (s.vuoleTastiera) {
         s.vuoleTastiera = false;
@@ -486,7 +501,10 @@ class StratoDeiRiquadri {
   // La vista è grande quanto la scheda, così i riquadri si posano come nella pagina; la cornice la ritaglia alla zona
   // dove c'è qualcosa, e fuori la pagina riceve i suoi gesti veri: trascinamenti, file dal computer, dita.
   _bordi(s, area) {
-    const z = s.zona;
+    // Stretta la finestra, la zona può restarne tutta fuori: ritagliato lì, lo strato non si ridisegna e non può più dire
+    // dove il riquadro si sposta. Finché non lo ridice, la cornice è la scheda intera.
+    const vede = (r) => r.x < area.width && r.y < area.height && r.x + r.width > 0 && r.y + r.height > 0;
+    const z = s.zona && vede(s.zona) ? s.zona : null;
     const x = z ? Math.max(0, z.x) : 0;
     const y = z ? Math.max(0, z.y) : 0;
     const w = z ? Math.min(area.width, z.x + z.width) - x : area.width;
@@ -743,7 +761,9 @@ class StratoDeiRiquadri {
       try { require('./services/permessiPagine').gestoNelloStrato(s.wc, input); } catch (_) {}
       try { if (vivo(s.wc)) this.suInput(s.wc, input); } catch (_) {}
     });
+    v.once('destroyed', () => perVista.delete(v));
     v.on('ipc-message', (_e, canale, dati) => {
+      if (s.buttato) { if (canale === 'riquadri:addio') this._chiudiVista(s); return; }
       if (/^riquadri:(stato|in-pagina|vuoto|lascia-passare)$/.test(canale)) this._dalloStrato(s, canale, dati);
     });
     v.on('ipc-message-sync', (e, canale) => {
@@ -780,6 +800,7 @@ class StratoDeiRiquadri {
   }
 
   _butta(s) {
+    if (s.buttato) return;
     clearTimeout(s.timerVuoto);
     clearInterval(s.timerRitorno);
     this._rilascia(s, s.wc, false);
@@ -793,19 +814,35 @@ class StratoDeiRiquadri {
     }
     const aveva = s.visibile && this._haTastiera(s);
     s.visibile = false;
-    const v = s.vista;
-    try { perVista.delete(v.webContents); } catch (_) {}
     try { if (this.win && !this.win.isDestroyed()) this.win.contentView.removeChildView(s.cornice); } catch (_) {}
-    try { if (vivo(v.webContents)) v.webContents.close(); } catch (_) {}
+    s.buttato = true;
+    // Chiusa di colpo, la vista non riceve il pagehide e perde ciò che stava mandando (#1664.2): glielo dice il main. Il
+    // gesto vero dato ai suoi riquadri resta suo: la pagina d'arrivo non lo eredita, e senza l'invio sarebbe rifiutato.
+    if (s.pronta) {
+      s.pronta = false;
+      s.vista.webContents._filoGestoUiAlle = s.gestoAlle || 0;
+      this._manda(s, 'riquadri:addio');
+      setTimeout(() => this._chiudiVista(s), ADDIO_MS).unref?.();
+    } else this._chiudiVista(s);
     if (aveva) this._restituisci(s, { forza: true });
+  }
+
+  _chiudiVista(s) {
+    try { if (vivo(s.vista.webContents)) s.vista.webContents.close(); } catch (_) {}
   }
 }
 
 // Chi sta sotto uno strato: la pagina per cui parla. null se il webContents non è uno strato dei riquadri.
 function paginaDelloStrato(wc) {
   const r = wc ? perVista.get(wc) : null;
-  if (!r || !vivo(r.s.wc)) return null;
+  if (!r || r.s.buttato || !vivo(r.s.wc)) return null;
   return { wc: r.s.wc, win: r.strato.win };
+}
+
+// La finestra di uno strato, anche mentre se ne va e la sua pagina non c'è già più: da lì l'ultimo messaggio resta
+// incognito, se la finestra lo è.
+function finestraDelloStrato(wc) {
+  return perVista.get(wc)?.strato.win || null;
 }
 
 // Lo strato pronto sopra una pagina: le spinte che vanno alla pagina vanno anche a lui, ritagliate per lei.
@@ -831,8 +868,8 @@ function stratoDaFotografare(wc) {
 // AIUTO_ALLA_PAGINA: solo uno strato chiede, e solo alla sua pagina.
 function aiutoAllaPagina(stratoWc, op, args) {
   const r = stratoWc ? perVista.get(stratoWc) : null;
-  if (!r || !vivo(r.s.wc)) return Promise.resolve({ ok: false });
+  if (!r || r.s.buttato || !vivo(r.s.wc)) return Promise.resolve({ ok: false });
   return r.strato._allaPagina(r.s, String(op || ''), args);
 }
 
-module.exports = { StratoDeiRiquadri, paginaDelloStrato, stratoDellaPagina, stratoDaFotografare, aiutoAllaPagina, ancoraNellaVista, scrive, modifica, INDIRIZZO, TIPI, OP_PAGINA };
+module.exports = { StratoDeiRiquadri, paginaDelloStrato, finestraDelloStrato, stratoDellaPagina, stratoDaFotografare, aiutoAllaPagina, ancoraNellaVista, scrive, modifica, INDIRIZZO, TIPI, OP_PAGINA };

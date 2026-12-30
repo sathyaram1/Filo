@@ -18,6 +18,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { senzaSessione } from '../helpers/sessione.mjs';
+import { sorgenteCanale } from '../helpers/sorgenteCanale.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const mod = await import('../../scripts/routine-channel.mjs');
@@ -25,7 +26,7 @@ const { rapportoVuoto, slugProgetto } = await import('../../scripts/session-repo
 const { ambientePerITest } = await import('../../scripts/run-unit-tests.mjs');
 
 test('il rapporto di ripiego, quando generarlo fallisce, porta la stessa versione di quello vero', () => {
-  const src = readFileSync(resolve(REPO, 'scripts', 'routine-channel.mjs'), 'utf8');
+  const src = sorgenteCanale(REPO);
   const m = src.match(/rapporto = \{ v: (\d+), role: ruolo/);
   assert.ok(m, 'il rapporto di ripiego c\'è ancora');
   assert.equal(Number(m[1]), rapportoVuoto().v);
@@ -589,6 +590,33 @@ describe('release da riga di comando', () => {
       assert.match(g2.so, /guasto dichiarato/);
       assert.equal(ricevute.filter((x) => x.url.includes('routineRelease')).length, 1);
     } finally { srv.close(); }
+  });
+
+  // #2017: con uscita 0 chi rilascia crede il semaforo libero e se ne va, e il lavoro resta fermo fino alla scadenza.
+  test('rilascio non andato: 4 se il server rifiuta, 3 se il canale è giù, mai 0, e la riga dice cosa fare', async () => {
+    const { work } = scena();
+    const nudo = ['release', 'tkt-cli', '--role', 'resolver', '--senza-push', '--senza-rapporto'];
+    const casi = [
+      { status: 401, reply: { ok: false, reason: 'dead_ticket' }, code: 4, so: /rilascio non riuscito \(dead_ticket\)/, se: /RIFIUTATO dal server: .*già tornato in coda.*chiudi/ },
+      { status: 429, reply: { ok: false, reason: 'rate_limited', detail: 'aspetta 40 s' }, code: 4, so: /rilascio non riuscito \(rate_limited: aspetta 40 s\)/, se: /RIFIUTATO dal server: il biglietto NON è rilasciato/ },
+      { status: 403, reply: {}, code: 4, so: /rilascio non riuscito \(http_403\)/, se: /RIFIUTATO dal server/ },
+      { status: 503, reply: { ok: false, reason: 'server_error' }, code: 3, so: /rilascio non riuscito \(server_error\)/, se: /guasto: il canale non ha risposto/ },
+    ];
+    for (const c of casi) {
+      const { srv, port } = await fintoServer(() => c);
+      try {
+        const r = await cli(nudo, { FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_REPO_ROOT: work, FILO_NO_BEAT: '1' });
+        assert.equal(r.code, c.code, `${c.status}: ${r.so}${r.se}`);
+        assert.match(r.so, c.so);
+        assert.match(r.se, c.se);
+        assert.doesNotMatch(r.so, /OK: biglietto rilasciato/);
+      } finally { srv.close(); }
+    }
+  });
+
+  test('canale irraggiungibile o risposta illeggibile: il rilascio è un guasto (3), non un rifiuto', () => {
+    assert.equal(mod.rilascioFallito({ status: 0, reason: 'network', body: { ok: false, reason: 'network' } }).uscita, 3);
+    assert.equal(mod.rilascioFallito({ status: 200, reason: 'malformed_response', body: { ok: false, reason: 'malformed_response' } }).uscita, 3);
   });
 
   test('--senza-push e --senza-rapporto: rilascio nudo, come prima', async () => {

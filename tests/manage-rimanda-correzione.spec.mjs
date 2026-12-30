@@ -74,7 +74,7 @@ test('a casella vuota un avviso sul posto ferma il primo clic; il secondo sullo 
   await apri(page, [pratica()]);
   const tasto = page.locator('#mgAcceptBtn');
   const prima = await tasto.boundingBox();
-  // Sul bordo dalla parte del vicino, dove sbaglia l'utente (patterns/una-conferma-sul-posto-tiene-ferma-la-sua-scatola.md).
+  // Sul bordo dalla parte del vicino, dove sbaglia l'utente.
   const bordo = { x: prima.width - 3, y: prima.height / 2 };
 
   await tasto.click({ position: bordo });

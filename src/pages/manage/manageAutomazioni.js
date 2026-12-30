@@ -9,6 +9,7 @@
     const {
       mgLavoriServer, TH, sendToMain, renderList, alignedFeedbacks,
     } = pagina;
+    const BOZZE = window.SN_MANAGE_BOZZE;
 
     const mgAutoSwitch = document.getElementById('mgAutoSwitch');
     const mgAutoToggle = document.getElementById('mgAutoToggle');
@@ -54,10 +55,10 @@
     const mgCostiTetto     = document.getElementById('mgCostiTetto');
     const mgCostiTettoSave = document.getElementById('mgCostiTettoSave');
     const mgCostiTettoMsg  = document.getElementById('mgCostiTettoMsg');
-    // Quanto una priorità 3 fuori dall'ordine aspetta il manutentore (#2970).
-    const mgTreAttesa     = document.getElementById('mgTreAttesa');
-    const mgTreAttesaSave = document.getElementById('mgTreAttesaSave');
-    const mgTreAttesaMsg  = document.getElementById('mgTreAttesaMsg');
+    // La soglia del conto Google, euro al giorno (#2824).
+    const mgGoogleSoglia     = document.getElementById('mgGoogleSoglia');
+    const mgGoogleSogliaSave = document.getElementById('mgGoogleSogliaSave');
+    const mgGoogleSogliaMsg  = document.getElementById('mgGoogleSogliaMsg');
     const mgFixInstructions     = document.getElementById('mgFixInstructions');
     const mgFixInstructionsSave = document.getElementById('mgFixInstructionsSave');
     const mgFixInstructionsMsg  = document.getElementById('mgFixInstructionsMsg');
@@ -69,8 +70,6 @@
     const mgMaxSessionsMsg  = document.getElementById('mgMaxSessionsMsg');
     const mgPriorityAccountMsg = document.getElementById('mgPriorityAccountMsg');
     const mgPriorityRadios  = Array.from(document.querySelectorAll('input[name="mgPriorityAccount"]'));
-    const mgUnitWindowsMsg  = document.getElementById('mgUnitWindowsMsg');
-    const mgUnitWindowsRadios = Array.from(document.querySelectorAll('input[name="mgUnitWindows"]'));
     const mgAccountA        = document.getElementById('mgAccountA');
     const mgAccountB        = document.getElementById('mgAccountB');
     const mgAccountsMsg     = document.getElementById('mgAccountsMsg');
@@ -85,6 +84,7 @@
     const mgJudgeCampi = {
       tettoUsd: ['mgJudgeBudget', 'mgJudgeBudgetSave', 'mgJudgeBudgetRimetti', 'mgJudgeBudgetMsg'],
       maxCaratteri: ['mgJudgeChars', 'mgJudgeCharsSave', 'mgJudgeCharsRimetti', 'mgJudgeCharsMsg'],
+      settimanaUsd: ['mgModelBudget', 'mgModelBudgetSave', 'mgModelBudgetRimetti', 'mgModelBudgetMsg'],
     };
     for (const k of Object.keys(mgJudgeCampi)) mgJudgeCampi[k] = mgJudgeCampi[k].map((id) => document.getElementById(id));
 
@@ -98,7 +98,6 @@
     const CAP1_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_CAP1) || 'filo_automation_cap1';
     const TETTO_KEY = (window.SN_CONST?.STORAGE_KEYS?.AUTOMATION_TETTO_VERIFICHE) || 'filo_automation_tetto_verifiche';
     const AUTOMATION = window.SN_CONST?.AUTOMATION || { CAP_MIN: 0, CAP_MAX: 10 };
-    const TRE_ATTESA = window.SN_FB_TRANSITIONS?.TRE_ATTESA || { minuti: 30, min: 0, max: 1440 };
     // Nessun default dei bilanci nel codice: i numeri stanno solo nel documento del server; un
     // campo che lì non c'è si mostra vuoto, e lo si dice.
 
@@ -340,9 +339,9 @@
       if (mgLavoriServerSwitch) mgLavoriServerSwitch.classList.toggle('mg-switch--disabled', !pagina.isAdmin);
       if (mgRiservatiSwitch) mgRiservatiSwitch.classList.toggle('mg-switch--disabled', !pagina.isAdmin);
       for (const el of [mgCap3, mgCap3Save, mgCap2, mgCap2Save, mgCap1, mgCap1Save, mgTettoVerifiche, mgTettoVerificheSave, mgCostiTetto, mgCostiTettoSave,
-        mgTreAttesa, mgTreAttesaSave, mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgMaxSessions, mgMaxSessionsSave,
+        mgGoogleSoglia, mgGoogleSogliaSave, mgFixInstructions, mgFixInstructionsSave, mgLavoriServer, mgMaxSessions, mgMaxSessionsSave,
         mgRiservati, mgRiservatiTetto, mgRiservatiTettoSave,
-        mgAccountA, mgAccountB, mgManutentoreAcceso, ...mgPriorityRadios, ...mgUnitWindowsRadios, ...roleSelects.values(), ...classiCampi.values(), mgJudgeTimeout, mgJudgeTimeoutSave, ...Object.values(mgAutoApprove),
+        mgAccountA, mgAccountB, mgManutentoreAcceso, ...mgPriorityRadios,...roleSelects.values(), ...classiCampi.values(), mgJudgeTimeout, mgJudgeTimeoutSave, ...Object.values(mgAutoApprove),
         ...Object.values(mgJudgeCampi).flatMap(([input, salva, rimetti]) => [input, salva, rimetti])]) {
         if (el) el.disabled = !pagina.isAdmin;
       }
@@ -357,13 +356,15 @@
     //         a una critica (vuoto = il testo del server).
     // Li applica il SERVER quando registra la critica; chrome.storage.local è
     // solo una CACHE per mostrare subito un valore (e un ripiego offline).
-    // Nel range, o null se non è un numero (un campo vuoto non è uno zero).
-    function clampCap(n, min = AUTOMATION.CAP_MIN, max = AUTOMATION.CAP_MAX) {
-      if (n === '' || n === null || n === undefined) return null;
-      n = Math.round(Number(n));
+    // Nel range, o null se non è un numero (un campo vuoto non è uno zero). `decimali`: scritto anche con la virgola.
+    function clampCap(n, { min = AUTOMATION.CAP_MIN, max = AUTOMATION.CAP_MAX, decimali = 0 } = {}) {
+      if (n === null || n === undefined || !String(n).trim()) return null;
+      const perUno = 10 ** decimali;
+      n = Math.round(Number(decimali ? String(n).trim().replace(',', '.') : n) * perUno) / perUno;
       if (!Number.isFinite(n)) return null;
       return Math.min(max, Math.max(min, n));
     }
+    const scritto = (f, v) => (f.decimali ? String(v).replace('.', ',') : String(v));
 
     const CAPS_GET = (window.SN_MSG?.MSG?.AUTOMATION_CAPS_GET) || 'automation_caps_get';
     const CAPS_SET = (window.SN_MSG?.MSG?.AUTOMATION_CAPS_SET) || 'automation_caps_set';
@@ -384,10 +385,11 @@
         input: mgCostiTetto, save: mgCostiTettoSave, msg: mgCostiTettoMsg, cacheKey: 'filo_automation_costi_tetto',
         min: AUTOMATION.COSTI_TETTO_MIN, max: AUTOMATION.COSTI_TETTO_MAX, facoltativo: true,
       },
-      // Facoltativo anche lui (#2970): vuoto vale la partenza del server, che il segnaposto mostra.
-      treAttesaMinuti: {
-        input: mgTreAttesa, save: mgTreAttesaSave, msg: mgTreAttesaMsg, cacheKey: 'filo_automation_tre_attesa',
-        min: TRE_ATTESA.min, max: TRE_ATTESA.max, facoltativo: true, tolto: `Tolto: vale la partenza, ${TRE_ATTESA.minuti} minuti.`,
+      // Facoltativa (#2824): senza, la riga del conto Google dice che non c'è allarme.
+      googleSogliaGiorno: {
+        input: mgGoogleSoglia, save: mgGoogleSogliaSave, msg: mgGoogleSogliaMsg, cacheKey: 'filo_automation_google_soglia',
+        min: AUTOMATION.GOOGLE_SOGLIA_MIN, max: AUTOMATION.GOOGLE_SOGLIA_MAX, decimali: 2, facoltativo: true, tolto: 'Tolta.',
+        dopo: (v) => window.SN_MANAGE_COSTI_GOOGLE?.soglia(v),
       },
     };
 
@@ -417,24 +419,25 @@
         if (!f.input) continue;
         let val = null;
         if (remote[field] != null) {
-          val = clampCap(remote[field], f.min, f.max);
+          val = clampCap(remote[field], f);
           if (val !== null) chrome.storage.local.set({ [f.cacheKey]: val }).catch(() => {});
         } else if (!lettoDalServer) {
           // Ripiego sulla cache locale (non admin / offline).
           try {
             const data = await chrome.storage.local.get(f.cacheKey);
-            if (data[f.cacheKey] != null) val = clampCap(data[f.cacheKey], f.min, f.max);
+            if (data[f.cacheKey] != null) val = clampCap(data[f.cacheKey], f);
           } catch (_) {}
         }
         if (!ancoraVera(foto, field)) continue;
         // Sul server manca: si mostra vuoto e si dice. Senza questo numero la
         // verifica (server e locale) si ferma con un errore, non usa un default.
-        f.input.value = val === null ? '' : String(val);
+        if (f.dopo) f.dopo(lettoDalServer ? val : undefined);
+        if (!BOZZE.mostra(f.input, val === null ? '' : scritto(f, val))) continue;
         if (val === null && lettoDalServer && f.facoltativo) setCapMsg(field, '', null);
         else if (val === null && lettoDalServer) setCapMsg(field, `Non impostato sul server: scrivi un numero${f.min === 0 ? ' (0 compreso)' : ''} e salva.`, 'err');
         else if (val !== null) setCapMsg(field, '', null);
       }
-      if (mgFixInstructions && typeof remote.fixInstructions === 'string' && ancoraVera(foto, 'fixInstructions')) mgFixInstructions.value = remote.fixInstructions;
+      if (mgFixInstructions && typeof remote.fixInstructions === 'string' && ancoraVera(foto, 'fixInstructions')) BOZZE.mostra(mgFixInstructions, remote.fixInstructions);
       // I bilanci generali sono il valore di una casella vuota per classe: la sua scritta grigia li segue.
       pagina.FASI.aggiornaSegnaposto();
     }
@@ -445,13 +448,15 @@
       // Un campo vuoto non è uno zero (per il livello 3 lo 0 ferma il lavoro
       // al primo rilievo) e non è nemmeno «torno al default»: un default non
       // c'è più (2026-09-16). Vuoto = non si salva, e la scritta lo dice.
-      const val = clampCap(f.input.value, f.min, f.max);
+      const val = clampCap(f.input.value, f);
       if (val === null && f.facoltativo && !String(f.input.value).trim()) {
         return salvaAuto(field, async (ultima) => {
           let r = null;
           try { r = await sendToMain({ type: CAPS_SET, [field]: false }); } catch (err) { console.error(`[manage] salvataggio ${field} fallito:`, err); }
           if (r && r.ok) chrome.storage.local.remove(f.cacheKey).catch(() => {});
           if (!ultima()) return;
+          if (r && r.ok) BOZZE.salvato(f.input, '', '');
+          if (r && r.ok && f.dopo) f.dopo(null);
           if (r && r.ok) setCapMsg(field, f.tolto || 'Tolto: nessun tetto.', 'ok');
           else setCapMsg(field, 'Salvataggio fallito.', 'err');
         });
@@ -462,7 +467,7 @@
         setCapMsg(field, `Vuoto o non numerico: non salvato. Scrivi un numero${f.min === 0 ? ', 0 compreso' : ''}.`, 'err');
         return;
       }
-      f.input.value = String(val); // normalizza eventuali fuori-range
+      f.input.value = scritto(f, val); // normalizza eventuali fuori-range
       return salvaAuto(field, async (ultima) => {
         // Scrive su Firestore (la config che il server della critica legge); il main applica il gate
         // admin e ri-clampa, quindi si usa il valore confermato.
@@ -473,12 +478,12 @@
           if (ultima()) setCapMsg(field, 'Salvataggio fallito.', 'err');
           return;
         }
-        const confermato = clampCap(r[field] != null ? r[field] : val, f.min, f.max);
+        const confermato = clampCap(r[field] != null ? r[field] : val, f);
         const saved = confermato === null ? val : confermato;
         if (!ultima()) return;
         chrome.storage.local.set({ [f.cacheKey]: saved }).catch(() => {});
-        // Un numero riscritto dopo il clic resta di chi lo scrive.
-        if (f.input.value === String(val)) f.input.value = String(saved);
+        BOZZE.salvato(f.input, scritto(f, val), scritto(f, saved));
+        if (f.dopo) f.dopo(saved);
         setCapMsg(field, 'Salvato.', 'ok');
         pagina.FASI.aggiornaSegnaposto();
       });
@@ -504,14 +509,11 @@
           return;
         }
         if (!ultima()) return;
-        // Un testo ripreso dopo il clic resta di chi lo scrive.
-        if (typeof r.fixInstructions === 'string' && mgFixInstructions.value === text) mgFixInstructions.value = r.fixInstructions;
+        BOZZE.salvato(mgFixInstructions, text, typeof r.fixInstructions === 'string' ? r.fixInstructions : text);
         setCapMsg('fixInstructions', text.trim() ? 'Salvato.' : 'Salvato: vale il testo del server.', 'ok');
       });
     }
 
-    // Il segnaposto è la partenza del server: vuoto vale quella (#2970).
-    if (mgTreAttesa) Object.assign(mgTreAttesa, { placeholder: String(TRE_ATTESA.minuti), min: String(TRE_ATTESA.min), max: String(TRE_ATTESA.max) });
     for (const [field, f] of Object.entries(CAP_FIELDS)) {
       if (f.save) f.save.addEventListener('click', () => saveCap(field));
       // Digitando si azzera l'esito precedente; Invio salva come il pulsante.
@@ -532,12 +534,13 @@
     const SESSIONS_GET = (window.SN_MSG?.MSG?.AUTOMATION_SESSIONS_GET) || 'automation_sessions_get';
     const SESSIONS_SET = (window.SN_MSG?.MSG?.AUTOMATION_SESSIONS_SET) || 'automation_sessions_set';
     const RS = window.SN_ROUTINE_SESSIONI;
-    // I limiti del campo vengono dal registro, non dall'HTML: scritti in due
+    // I limiti dei due campi vengono dal registro, non dall'HTML: scritti in due
     // posti divergono e vince quello sbagliato.
-    if (mgMaxSessions && RS) {
+    for (const campo of RS ? [mgMaxSessions, mgRiservatiTetto] : []) {
+      if (!campo) continue;
       const { min, max } = RS.limiti();
-      mgMaxSessions.min = String(min);
-      mgMaxSessions.max = String(max);
+      campo.min = String(min);
+      campo.max = String(max);
     }
 
     let sessionsState = RS ? RS.leggiDoc({}) : null;
@@ -553,15 +556,12 @@
     const sessionsFermo = {};
     // Scelte partite e non ancora confermate: stanno sopra ogni risposta che le precede.
     const sessionsInAttesa = [];
-    // Numero scritto e non ancora salvato: una risposta su un altro campo non lo cancella.
-    let maxInScrittura = false;
-    let tettoInScrittura = false;
 
     // Righe che dicono di non aver riletto il resto, col testo che resta quando
     // un documento intero arriva: da lì in poi l'avviso sarebbe falso (#675).
     const avvisiLettura = new Map();
     const righeSessions = [[mgMaxSessionsMsg, ['maxSessions']], [mgPriorityAccountMsg, ['priorityAccount']], [mgAccountsMsg, ['accountAOff', 'accountBOff']], [mgManutentoreMsg, ['manutentoreAcceso']],
-      [mgRiservatiMsg, ['riservatiOff']], [mgRiservatiTettoMsg, ['riservatiTetto']], [mgUnitWindowsMsg, ['unitWindows']]];
+      [mgRiservatiMsg, ['riservatiOff']], [mgRiservatiTettoMsg, ['riservatiTetto']]];
     // Ultimo esito di ogni riga; l'avviso «non letto» non è un esito: lo decide mostraSessionsMsg.
     const esitiSessions = new Map();
     const sceltePendenti = () => Object.assign({}, ...sessionsInAttesa.map((s) => s.valori));
@@ -617,14 +617,13 @@
       if (!RS) return;
       const vista = RS.leggiDoc(Object.assign({}, sessionsState, sceltePendenti()));
       const noto = notoSessions;
-      if (mgMaxSessions && !maxInScrittura) mgMaxSessions.value = noto('maxSessions') ? String(vista.maxSessions) : '';
+      if (mgMaxSessions) BOZZE.mostra(mgMaxSessions, noto('maxSessions') ? String(vista.maxSessions) : '');
       for (const r of mgPriorityRadios) r.checked = noto('priorityAccount') && r.value === vista.priorityAccount;
-      for (const r of mgUnitWindowsRadios) r.checked = noto('unitWindows') && r.value === vista.unitWindows;
       if (mgAccountA) mgAccountA.checked = !vista.accountAOff;
       if (mgAccountB) mgAccountB.checked = !vista.accountBOff;
       if (mgManutentoreAcceso) mgManutentoreAcceso.checked = noto('manutentoreAcceso') && vista.manutentoreAcceso;
       if (mgRiservati) mgRiservati.checked = !vista.riservatiOff;
-      if (mgRiservatiTetto && !tettoInScrittura) mgRiservatiTetto.value = noto('riservatiTetto') ? String(vista.riservatiTetto) : '';
+      if (mgRiservatiTetto) BOZZE.mostra(mgRiservatiTetto, noto('riservatiTetto') ? String(vista.riservatiTetto) : '');
       // Esclusi tutti e due non parte niente; escluso il solo prioritario si
       // lavora sull'altro. Due stati che a guardare gli interruttori non si
       // capiscono, quindi si scrivono.
@@ -669,8 +668,9 @@
         setSessionsMsg(msgEl, esito.testo, 'err');
         return Promise.resolve(false);
       }
-      if ('maxSessions' in esito.valori) maxInScrittura = false;
-      if ('riservatiTetto' in esito.valori) tettoInScrittura = false;
+      // Partito, il numero non è più una bozza: un salvataggio fallito rimette quello del server.
+      if ('maxSessions' in esito.valori && mgMaxSessions) BOZZE.segna(mgMaxSessions, String(esito.valori.maxSessions));
+      if ('riservatiTetto' in esito.valori && mgRiservatiTetto) BOZZE.segna(mgRiservatiTetto, String(esito.valori.riservatiTetto));
       const scelta = { valori: esito.valori, msgEl };
       sessionsInAttesa.push(scelta);
       // In coda dietro un'altra richiesta può aspettare: si vede che è partita.
@@ -722,10 +722,7 @@
       const letto = () => (mgMaxSessions.validity && mgMaxSessions.validity.badInput ? 'NaN' : mgMaxSessions.value);
       const salva = () => saveSessions({ maxSessions: letto() }, mgMaxSessionsMsg);
       if (mgMaxSessionsSave) mgMaxSessionsSave.addEventListener('click', salva);
-      mgMaxSessions.addEventListener('input', () => {
-        maxInScrittura = true;
-        setSessionsMsg(mgMaxSessionsMsg, '', null);
-      });
+      mgMaxSessions.addEventListener('input', () => setSessionsMsg(mgMaxSessionsMsg, '', null));
       mgMaxSessions.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || mgMaxSessions.disabled) return;
         e.preventDefault();
@@ -737,13 +734,6 @@
       radio.addEventListener('change', () => {
         if (!radio.checked) return;
         saveSessions({ priorityAccount: radio.value }, mgPriorityAccountMsg);
-      });
-    }
-
-    for (const radio of mgUnitWindowsRadios) {
-      radio.addEventListener('change', () => {
-        if (!radio.checked) return;
-        saveSessions({ unitWindows: radio.value }, mgUnitWindowsMsg);
       });
     }
 
@@ -763,10 +753,7 @@
       const letto = () => (mgRiservatiTetto.validity && mgRiservatiTetto.validity.badInput ? 'NaN' : mgRiservatiTetto.value);
       const salva = () => saveSessions({ riservatiTetto: letto() }, mgRiservatiTettoMsg);
       if (mgRiservatiTettoSave) mgRiservatiTettoSave.addEventListener('click', salva);
-      mgRiservatiTetto.addEventListener('input', () => {
-        tettoInScrittura = true;
-        setSessionsMsg(mgRiservatiTettoMsg, '', null);
-      });
+      mgRiservatiTetto.addEventListener('input', () => setSessionsMsg(mgRiservatiTettoMsg, '', null));
       mgRiservatiTetto.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || mgRiservatiTetto.disabled) return;
         e.preventDefault();
@@ -775,7 +762,7 @@
     }
 
     // ── Le pause in corso (#996) ───────────────────────────────────────────────
-    // Sola lettura dal server: A, B, le routine server o quelle riservati fermi dopo un'accensione rifiutata, col
+    // Dal server: A, B, le routine server o quelle riservati fermi dopo un'accensione rifiutata, col
     // motivo. Nessun tetto giornaliero: è la pausa a fermare un account, quindi si vede qui, accanto a chi la subisce.
     const PAUSE_GET = (window.SN_MSG?.MSG?.AUTOMATION_PAUSE_GET) || 'automation_pause_get';
     const mgAccountsPausa = document.getElementById('mgAccountsPausa');
@@ -795,6 +782,60 @@
       return p;
     }
 
+    // La pausa di una voce tolta a mano (#2560): il server azzera i colpi, il pacemaker riprova al giro dopo.
+    const PAUSE_TOGLI = (window.SN_MSG?.MSG?.AUTOMATION_PAUSE_TOGLI) || 'automation_pause_togli';
+    // Per voce: { inCorso } | { ok: true, gia } | { error }. Vale fino alla prossima apertura della scheda.
+    const pauseTolte = new Map();
+
+    async function togliPausa(voce) {
+      if ((pauseTolte.get(voce) || {}).inCorso) return;
+      pauseTolte.set(voce, { inCorso: true });
+      reflectPause();
+      let r = null;
+      try { r = await sendToMain({ type: PAUSE_TOGLI, voce }); } catch (err) { r = { ok: false, error: String((err && err.message) || err) }; }
+      if (r && r.ok) {
+        // Una lettura partita prima della scrittura riporterebbe la pausa.
+        pauseTick += 1;
+        if (pauseLette && pauseLette.pause) delete pauseLette.pause[voce];
+        pauseTolte.set(voce, { ok: true, gia: r.gia === true });
+      } else {
+        pauseTolte.set(voce, { error: String((r && r.error) || 'Il server non ha risposto: riprova.') });
+      }
+      reflectPause();
+    }
+
+    // La riga di una voce: la sua pausa col tasto per toglierla o, appena tolta, l'esito al suo posto. null senza niente da dire.
+    function rigaVoce(chi, voce, p) {
+      const tolta = pauseTolte.get(voce) || {};
+      if (!p && !tolta.ok) return null;
+      const riga = document.createElement('div');
+      riga.className = 'mg-pausa-riga';
+      riga.dataset.voce = voce;
+      if (!p) {
+        riga.append(rigaPausa('mg-action-msg mg-ok', tolta.gia ? `${chi} non era più in pausa.` : `${chi}: pausa tolta, riprova entro dieci minuti.`));
+        return riga;
+      }
+      const togli = document.createElement('button');
+      togli.type = 'button';
+      togli.className = 'sn-btn sn-btn-secondary';
+      togli.textContent = 'Togli la pausa';
+      togli.title = 'Riprova al prossimo giro, entro dieci minuti';
+      togli.disabled = tolta.inCorso === true;
+      togli.addEventListener('click', () => { togliPausa(voce); });
+      riga.append(rigaPausa('mg-auto-warn', tolta.error ? `${p.testo} Pausa non tolta. ${tolta.error}` : p.testo, p.dettaglio), togli);
+      riga.addEventListener('contextmenu', (e) => {
+        const menu = window.SN_MANAGE_MENU;
+        if (!menu) return;
+        e.preventDefault();
+        e.stopPropagation();
+        menu.apri(e.clientX, e.clientY, [
+          { testo: 'Togli la pausa', titolo: togli.title, azione: () => { togliPausa(voce); } },
+          { testo: 'Rileggi dal server', azione: () => { loadPause(); } },
+        ], { spiegazione: p.dettaglio });
+      });
+      return riga;
+    }
+
     function reflectPause() {
       if (!RS) return;
       clearTimeout(pauseTimer);
@@ -803,30 +844,29 @@
       const righeServer = [];
       const righeRiservati = [];
       let prossima = Infinity;
-      const leggi = (chi, voce, opzioni) => {
-        if (!voce || typeof voce !== 'object') return null;
-        const v = Object.assign({}, voce, { finoMs: Number(voce.finoMs) + pauseLette.scartoMs });
-        const p = RS.pausaInParole(chi, v, ora, opzioni);
+      const metti = (dove, chi, nome, opzioni) => {
+        const voce = pauseLette.pause[nome];
+        const v = voce && typeof voce === 'object' ? Object.assign({}, voce, { finoMs: Number(voce.finoMs) + pauseLette.scartoMs }) : null;
+        const p = v && RS.pausaInParole(chi, v, ora, opzioni);
         if (p) prossima = Math.min(prossima, v.finoMs);
-        return p;
+        const riga = rigaVoce(chi, nome, p);
+        if (riga) dove.push(riga);
+        return !!p;
       };
       if (pauseLette && pauseLette.errore) {
         righe.push(rigaPausa('mg-auto-block-desc', 'Non ho potuto leggere dal server se un account è in pausa.'));
       } else if (pauseLette) {
-        for (const k of ['A', 'B']) {
-          const p = leggi(`Account ${k}`, pauseLette.pause[k]);
-          if (p) righe.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
-        }
+        for (const k of ['A', 'B']) metti(righe, `Account ${k}`, k);
         // Una routine server per account (#1426): ognuna ha la sua pausa.
-        for (const k of ['A', 'B']) {
-          const p = leggi(`La routine server dell'account ${k}`, pauseLette.pause[`server${k}`]);
-          if (p) righeServer.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
-        }
+        const inPausa = ['A', 'B'].map((k) => metti(righeServer, `La routine server dell'account ${k}`, `server${k}`, { primaCorta: true }));
+        // Tutte ferme con lavoro pronto (#2560): cosa aspetta sta in cima, i motivi nelle righe sotto. Tolta una pausa si riparte.
+        const fermo = pauseLette.voci.server && pauseLette.voci.server.fermo;
+        const tolta = ['serverA', 'serverB'].some((v) => (pauseTolte.get(v) || {}).ok);
+        const aspettano = fermo && inPausa.some(Boolean) && !tolta
+          ? RS.fermoInParole(Object.assign({}, fermo, { ripresaMs: Number(fermo.ripresaMs) + pauseLette.scartoMs }), ora) : '';
+        if (aspettano) righeServer.unshift(rigaPausa('mg-auto-warn', aspettano));
         // Una routine riservati per account (#2069): conta le accensioni sue, manutentore compreso.
-        for (const k of ['A', 'B']) {
-          const p = leggi(`La routine riservati dell'account ${k}`, pauseLette.pause[`riservati${k}`], { contoDi: 'routine' });
-          if (p) righeRiservati.push(rigaPausa('mg-auto-warn', p.testo, p.dettaglio));
-        }
+        for (const k of ['A', 'B']) metti(righeRiservati, `La routine riservati dell'account ${k}`, `riservati${k}`, { contoDi: 'routine' });
       }
       // Cosa ha deciso il pacemaker su di lei all'ultimo giro: senza, «accesa» sull'interruttore non dice se parte.
       if (mgRiservatiStato) {
@@ -874,7 +914,9 @@
 
     // A ogni apertura di Automazioni: una pausa nasce e scade mentre la pagina resta aperta.
     document.addEventListener('mg-scheda', (e) => {
-      if (e.detail.tab === 'automation') loadPause();
+      if (e.detail.tab !== 'automation') return;
+      for (const [voce, t] of pauseTolte) if (!t.inCorso) pauseTolte.delete(voce);
+      loadPause();
     });
 
     return {

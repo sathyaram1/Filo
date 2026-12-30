@@ -3,10 +3,15 @@
 // la ritrova con un bottone che la apre e la toglie dalla lista, «aprila» fa lo stesso, e se non c'è lo si dice.
 // Senza il lavoro di #845 ogni prova è rossa: gli strumenti e l'azione dell'Aiuto non esistevano.
 
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { test, expect } from './helpers/reteFinta.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { condividiComeSuMac } from './helpers/condividiComeSuMac.mjs';
 
 // Le tre pagine salvate stanno sulla rete finta: aprirle carica una pagina vera, non una d'errore.
 function pagineDi(rete) {
@@ -29,6 +34,9 @@ const semina = (app, pagine) => app.evaluate(async (_e, p) => {
 const salvate = (app) => app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).map((p) => p.id));
 const schedaAperta = (shell, url) => shell.evaluate(async (u) => (await window.filoShell.tabs.snapshot()).tabs.some((t) => t.url === u), url);
 const esitoDelloStrumento = (messaggi) => (messaggi || []).filter((m) => m.role === 'tool').map((m) => String(m.content || '')).join('\n');
+// #533 — aprire e togliere vengono dopo una lettura di titoli scritti dai siti: la richiesta li dichiara prima di
+// leggere, come li deduce Filo dalle parole dell'utente (#3269), e il messaggio dopo ne eredita il perimetro.
+const DICHIARA = { id: 'dich', name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'dichiara', uscite: ['scheda'] }) };
 
 test('dalla chat: la ricetta salvata torna col suo bottone, che la apre e la toglie dalla lista', async ({ app, shell, rete }) => {
   test.setTimeout(90_000);
@@ -59,12 +67,14 @@ test('dalla chat: la ricetta salvata torna col suo bottone, che la apre e la tog
     expect(esito).toContain('(2 su 3)');
     await page.screenshot({ path: 'tests/.shots/salvate-chat-bottone.png' });
 
-    // «Copia link» passa da Condividi (#3069.1): l'indirizzo negli appunti, detto.
+    // «Copia link» copia e lo dice anche su Mac, senza il riquadro di condivisione (#3069.2).
+    const riquadri = await condividiComeSuMac(app);
     await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
     await bottone.click({ button: 'right' });
     await menuDi(page).scegli('Copia link');
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(RICETTA);
     await expect(page.locator('.sn-toast').filter({ hasText: 'Copiato negli appunti' }).last()).toBeVisible();
+    expect(await riquadri()).toEqual([]);
 
     // Tasto destro: si apre tenendola in lista, come dal menu di «Aperti per dopo».
     await bottone.click({ button: 'right' });
@@ -93,7 +103,7 @@ test('«aprila» al turno dopo: la pagina trovata si apre e lascia la lista; con
   await semina(app, SALVATE);
   try {
     await modelloFinto(app, [
-      { toolCalls: [{ id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
+      { toolCalls: [DICHIARA, { id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
       { text: 'Hai salvato «Campeggio sul lago di Bolsena: le piazzole».' },
       { toolCalls: [{ id: 'a1', name: 'APRI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
       { text: 'Fatto.' },
@@ -199,7 +209,7 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
   await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
   try {
     await modelloFinto(app, [
-      { toolCalls: [{ id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
+      { toolCalls: [DICHIARA, { id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
       { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
       { text: 'Tolta.' },
       // Al primo giro togliere parla da sé (la riga col suo «Annulla»): il turno si chiude senza richiamare il modello.
@@ -253,7 +263,8 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
   await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
   try {
     await modelloFinto(app, [
-      { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
+      { toolCalls: [DICHIARA, { id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
+      { text: 'Tolta.' },
       { toolCalls: [{ id: 't2', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
       // Rimetterla di nuovo a parole: è già in lista, e lo strumento lo dice riuscito.
       { toolCalls: [{ id: 't3', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
@@ -583,6 +594,28 @@ test('dall\'Aiuto «salvala per dopo» fa la voce del menu, senza l\'Aiuto nella
   expect(scuri, `pixel scuri nella miniatura: ${scuri}`).toBeLessThan(50);
   // Il modello sa che quest'azione esiste e che chiude la scheda.
   expect(await app.evaluate(() => globalThis.__aiutoSistema)).toContain('"save_page"');
+});
+
+// #2371.1: la stessa regola di Alt+S e della chat, la lista non riaprirebbe un file.
+test('dall\'Aiuto su un file del computer «salvala» dice perché no, e la scheda resta aperta', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  const file = join(cartellaTemporanea('salva-'), 'appunti.html');
+  writeFileSync(file, '<!doctype html><title>Appunti</title><h1>Appunti</h1>');
+  const url = pathToFileURL(file).href;
+  await app.evaluate((_e, u) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url: u }, { parole: `aprimi ${u}` }), file);
+  let page = null;
+  await expect.poll(() => { page = app.windows().find((w) => w.url() === url) || null; return !!page; }, { timeout: 10_000 }).toBe(true);
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 10_000 });
+  await aiutoCheSalva(app);
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await shell.evaluate((t) => window.filoShell.tabs.help(t), id);
+  const aiuto = await paginaDellAiuto(app, page);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', 'salvala per dopo');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  await expect(aiuto.locator('.sn-sidebar-log').last()).toContainText('per dopo si salvano solo le pagine web', { timeout: 15_000 });
+  expect(await salvate(app)).toEqual([]);
+  expect(await schedaAperta(shell, url)).toBe(true);
 });
 
 test('dall\'Aiuto su una pagina di Filo «salvala» non salva e non chiude niente', async ({ app, openTab }) => {

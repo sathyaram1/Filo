@@ -1,6 +1,5 @@
 // Le immagini lasciate dove la pagina non accoglie il rilascio vanno alla chat di Filo (#1623); dove la pagina lo
 // accoglie (un sito che carica file) vince lei, come in Chromium. Solo eventi veri: la pagina non fa leggere niente.
-// Regole: patterns/un-file-lasciato-dove-la-pagina-non-lo-vuole-va-alla-chat.md
 
 'use strict';
 
@@ -104,10 +103,7 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   win.addEventListener('paste', (e) => {
     if (!e.isTrusted || !delPannello(e)) return;
     let files = [];
-    try {
-      files = Array.from((e.clipboardData && e.clipboardData.items) || [])
-        .filter((it) => it.kind === 'file' && /^image\//i.test(it.type || '')).map((it) => it.getAsFile()).filter(Boolean);
-    } catch (_) { files = []; }
+    try { files = globalThis.SN_FORME?.immaginiIncollate(e.clipboardData) || []; } catch (_) { files = []; }
     if (!files.length) return;
     e.preventDefault();
     e.stopImmediatePropagation();

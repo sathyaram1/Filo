@@ -20,6 +20,17 @@ function campo(attr = {}, valore = '') {
   };
 }
 
+test('l’evento che chiede se un campo l’ha riempito Filo è uno solo, anche dove `crea` lo ripete', () => {
+  assert.ok(String(S.crea).includes(`'${S.RIEMPITO}'`));
+  assert.equal(readFileSync(new URL('../../src/content/campiDelModulo.js', import.meta.url), 'utf8').includes(`'${S.RIEMPITO}'`), true);
+  class Evento { constructor(tipo) { this.type = tipo; } }
+  const via = { ...campo({ name: 'street' }, 'Via Roma'), dispatchEvent: (e) => e.type !== S.RIEMPITO };
+  const s = S.crea({ Event: Evento, document: {}, getComputedStyle: () => ({}) }, G.cartaValida);
+  assert.equal(s.campoSegreto(via), true);
+  assert.equal(s.segretoDiSuo(via), false, 'riempito da Filo non vuol dire che Filo non ci possa scrivere');
+  assert.equal(s.campoSegreto({ ...via, dispatchEvent: () => true }), false);
+});
+
 // Lo stesso testo che il main manda nei riquadri, valutato in un contesto vuoto: niente SN_*, niente globali di Filo.
 function creaIsolata() {
   const finestra = { document: { querySelectorAll: () => [], getElementById: () => null }, getComputedStyle: () => ({}) };
@@ -35,6 +46,17 @@ test('l\'IBAN, la scadenza della carta e il campo «pass» sono segreti qui, nel
   }
   assert.equal(s.campoSegreto(campo({ name: 'passaporto' })), false);
   assert.equal(s.campoSegreto(campo({ name: 'nome' })), false);
+});
+
+test('un editor che si chiama come un campo segreto, o con un numero di carta, è segreto; il messaggio che ha sopra no (#2378.2)', () => {
+  const s = creaIsolata();
+  const editor = (attr) => ({ ...campo(attr), tagName: 'DIV', value: undefined });
+  for (const attr of [{ 'aria-label': 'PIN' }, { 'data-placeholder': 'Codice di sicurezza' }, { 'aria-placeholder': 'Password' }, { id: 'iban' }]) {
+    assert.equal(s.editorSegreto(editor(attr), 'qualcosa'), true, JSON.stringify(attr));
+  }
+  assert.equal(s.editorSegreto(editor({ 'aria-label': 'Commento' }), '4111 1111 1111 1111'), true);
+  const sotto = { ...editor({ 'aria-label': 'Rispondi' }), previousSibling: { nodeType: 3, nodeValue: 'Qual è la password del wifi?' } };
+  assert.equal(s.editorSegreto(sotto, 'te la mando dopo'), false);
 });
 
 test('crea gira da sola, come nel riquadro di un altro sito', () => {
@@ -56,6 +78,9 @@ test('il numero di carta si riconosce dal valore, qualunque nome abbia il campo'
   assert.equal(s.campoSegreto(campo({ name: 'number' }, '4111 1111 1111 1111')), true);
   assert.equal(s.campoSegreto(campo({ id: 'n' }, '5500-0000-0000-0004')), true);
   assert.equal(s.campoSegreto(campo({ id: 'n' }, '4111 1111 1111 1112')), true, 'con una cifra sbagliata resta una carta');
+  for (const v of ['4111 1111 1111 1111 12/27', '411111111111111112/27', '4111 1111 1111 1111 12/2027 123']) {
+    assert.equal(s.campoSegreto(campo({ id: 'n' }, v)), true, `${v}: con la scadenza resta una carta (#1840.11)`);
+  }
   assert.equal(s.campoSegreto(campo({ id: 'n' }, '333 123 4567')), false, 'un telefono non è una carta');
   assert.equal(s.campoSegreto(campo({ id: 'n' }, '8001234567890')), false, 'un codice a barre non è una carta');
   assert.equal(s.campoSegreto(campo({ id: 'n' }, '0039 333 1234567')), false);
@@ -80,6 +105,16 @@ test('un campo con l’etichetta della password in un’altra lingua è segreto,
   for (const nome of ['haslo', 'user_haslo', 'wachtwoord', 'wachtwoordVeld', 'loginPassphrase']) {
     assert.equal(s.campoSegreto(campo({ name: nome })), true, nome);
   }
+});
+
+test('dal nome legato a un campo resta fuori quello che ci si scrive, anche in un riquadro modificabile (#3254)', () => {
+  const s = creaIsolata();
+  const testo = (nodeValue) => ({ nodeType: 3, nodeValue });
+  const nodo = (tagName, figli, altro = {}) => ({ nodeType: 1, tagName, childNodes: figli, ...altro });
+  const note = nodo('DIV', [testo('il mio segreto')], { isContentEditable: true });
+  const scelta = nodo('SELECT', [nodo('OPTION', [testo('Roma')])]);
+  const legato = { ...campo({}), labels: [nodo('LABEL', [testo('Note '), note, scelta]), nodo('LABEL', [testo('per il corriere')])] };
+  assert.equal(s.etichettaCollegata(legato), 'Note per il corriere');
 });
 
 test('le etichette dei campi sono le stesse del filtro del testo: ognuna nasconde il valore in tutti e due', () => {

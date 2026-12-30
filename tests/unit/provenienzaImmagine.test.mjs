@@ -396,7 +396,8 @@ test('un’immagine vera di ChatGPT è generata con l’AI, e con l’elenco pro
   assert.equal(r.origine, 'ai');
   assert.equal(r.dichiarante, 'OpenAI');
   assert.equal(r.firmatario, 'provvisorio');
-  assert.match(P.frase(r), /^Generata con l’AI secondo OpenAI/);
+  // #946.5: il suo certificato è scaduto e non c'è marca, come in ogni immagine di ChatGPT di allora: non è un difetto.
+  assert.equal(P.frase(r), 'Generata con l’AI, lo dichiara OpenAI nelle credenziali firmate. Il firmatario è riconosciuto dall’elenco provvisorio del C2PA.');
   assert.equal(conElenco(byte).origine, 'ai', 'anche senza elenco provvisorio');
 });
 
@@ -524,6 +525,32 @@ test('certificato scaduto, marcato prima del congelamento da un’autorità dell
   assert.equal(P.frase(r), 'Generata con l’AI, lo dichiara OpenAI nelle credenziali firmate. Il firmatario è riconosciuto dall’elenco provvisorio del C2PA.');
   // La stessa marca non vale per chi passa dall'elenco ufficiale: le sue autorità di marcatura sono le ufficiali.
   assert.ok(conProvvisorio(pngFirmato({ ...scaduto(), marca: { tsa: tsa(RADICE_TSA_PROVV), ora: new Date(Date.now() - 5 * GIORNO) } }), provvisorio).avvisi.includes('certificato_scaduto'));
+});
+
+// #946.5: l'elenco provvisorio riguarda solo firme passate, quindi quasi ogni suo certificato è già scaduto.
+const SCADUTO_PROVV = { da: new Date(P.CONGELAMENTO_PROVVISORIO - 400 * GIORNO), a: new Date(P.CONGELAMENTO_PROVVISORIO - 30 * GIORNO) };
+
+test('elenco provvisorio, certificato scaduto senza una marca che dica quando: la scadenza non si segnala', () => {
+  const ammesso = certificato({ organizzazione: 'OpenAI', nomeComune: 'Ammesso', ...SCADUTO_PROVV });
+  const estranea = tsa(certificato({ organizzazione: 'Marcatura di prova', ca: true }));
+  const casi = {
+    'senza marca': [pngFirmato(daOpenAi(SCADUTO_PROVV)), PROVV],
+    'marca di un’autorità fuori elenco': [pngFirmato({ ...daOpenAi(SCADUTO_PROVV), marca: { tsa: estranea, ora: new Date(P.CONGELAMENTO_PROVVISORIO - 10 * GIORNO) } }), PROVV],
+    'firmatario ammesso per impronta': [pngFirmato({ cert: ammesso }), { ancore: [], ammessi: P.ammessiDaPem(elencoPem(ammesso)) }],
+  };
+  for (const [caso, [byte, elenco]] of Object.entries(casi)) {
+    const r = conProvvisorio(byte, elenco);
+    assert.equal(r.firmatario, 'provvisorio', caso);
+    assert.deepEqual(r.avvisi, [], caso);
+    assert.equal(P.frase(r), 'Generata con l’AI, lo dichiara OpenAI nelle credenziali firmate. Il firmatario è riconosciuto dall’elenco provvisorio del C2PA.', caso);
+  }
+});
+
+test('elenco provvisorio, una marca riconosciuta prova che la firma è di dopo la scadenza: resta «incomplete»', () => {
+  const r = conProvvisorio(pngFirmato({ ...daOpenAi(SCADUTO_PROVV), marca: { tsa: tsa(), ora: new Date(P.CONGELAMENTO_PROVVISORIO - 10 * GIORNO) } }));
+  assert.equal(r.firmatario, 'provvisorio');
+  assert.deepEqual(r.avvisi, ['certificato_scaduto']);
+  assert.match(P.frase(r), /secondo OpenAI, ma le sue credenziali sono incomplete/);
 });
 
 test('un firmatario ammesso per nome nell’elenco provvisorio vale col suo certificato esatto, non con un altro uguale', () => {

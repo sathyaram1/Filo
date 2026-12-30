@@ -46,6 +46,7 @@
   function sezioniUtente({
     sistema, capacita = '', stile = '', modelName = '', profilo = '', preferenze = '', espansioni = '',
     statoSezioni = null, stato = '', cambi = '', files = '', filesList = null, filo = '', terminale = null,
+    versione = null,
   } = {}) {
     const out = [];
     const metti = (chiave, testo, extra = {}) => {
@@ -53,6 +54,7 @@
       if (t) out.push({ chiave, testo: t, ...extra });
     };
     metti('COMPUTER', P().filoChatComputer(sistema, terminale));
+    metti('VERSIONE', versione ? P().filoChatVersione(versione) : '', { rifai: true });
     metti('CAPACITA', capacita ? P().filoChatCapacita(capacita) : '', { rifai: true });
     // Lo stile cambia di rado e vale per ogni risposta: cambiato, si rifà la fotografia invece di dirlo in un messaggio.
     // `dati`: quello che la sezione porta dell'utente, il corpus che la porta delle uscite riconosce (#533, datiDellUtente).
@@ -219,10 +221,31 @@
   }
 
   const DI_UNA_CHAT = new Set(['azione', 'ricerca']);
-  // Gli eventi di ogni messaggio dell'utente (chiave → eventi in ordine), quelli dopo il messaggio dell'utente prima,
-  // di qualunque chat, e fino al suo. `da`: da dove parte il primo. Un seguito (#1296) sta dentro il turno che segue.
-  function eventiPerMessaggi(lista, eventi, { da = null, chiave = (m) => `${m.chat}|${m.ts}` } = {}) {
-    const out = new Map();
+  // I messaggi che portano in testa le cose successe, con da dove le contano: dal messaggio dell'utente prima, di qualunque
+  // chat, ma non oltre il limite dei giorni di quando sono partiti. L'inizio dipende solo dal messaggio, mai da chi chiede
+  // né da quando: la chat e la compattazione devono contare uguale (#1563.9). Un seguito (#1296) sta nel turno che segue.
+  function portatori(lista, giorni) {
+    let prima = -Infinity;
+    const out = [];
+    for (const m of Array.isArray(lista) ? lista : []) {
+      if (!m || m.riga || m.role !== 'user' || m.seguito) continue;
+      const t = Date.parse(m.ts);
+      if (!Number.isFinite(t)) continue;
+      out.push({ m, t, da: Math.max(prima, giorni == null ? -Infinity : global.SN_FILO_CONTESTO.taglio(t, giorni)) });
+      prima = t;
+    }
+    return out;
+  }
+  // Da quando leggere il filo per avere tutto quello che portano i messaggi da `dal` (ms) in poi.
+  function inizioEventi(lista, { dal, giorni = null }) {
+    const primo = portatori(lista, giorni).find((x) => x.t >= dal);
+    return primo ? Math.min(dal, primo.da) : dal;
+  }
+  // Gli eventi in testa a ogni messaggio dell'utente. `dal` (ms): i messaggi prima non ne ricevono. → { perMessaggio:
+  // chiave → eventi in ordine, saltati: gli eventi oltre il limite dei giorni, che nessun messaggio ha mai portato }.
+  function eventiPerMessaggi(lista, eventi, { dal = -Infinity, giorni = null, chiave = (m) => `${m.chat}|${m.ts}` } = {}) {
+    const perMessaggio = new Map();
+    const saltati = new Set();
     const turni = turniDi(lista);
     const nelTurno = (ev, t) => DI_UNA_CHAT.has(ev.tipo) && stringa(ev.chat)
       && (turni.get(ev.chat) || []).some(([u, r]) => t >= u && t <= r);
@@ -230,19 +253,16 @@
       .map((ev, i) => ({ ev, i, t: Date.parse(ev && ev.ts) }))
       .filter((x) => x.ev && Number.isFinite(x.t) && !nelTurno(x.ev, x.t))
       .sort((a, b) => (a.t - b.t) || (a.i - b.i));
-    let prec = da == null ? -Infinity : Date.parse(da);
-    if (!Number.isFinite(prec)) prec = -Infinity;
     let k = 0;
-    while (k < ordinati.length && ordinati[k].t <= prec) k++;
-    for (const m of Array.isArray(lista) ? lista : []) {
-      if (!m || m.riga || m.role !== 'user' || m.seguito) continue;
-      const t = Date.parse(m.ts);
-      if (!Number.isFinite(t)) continue;
+    for (const { m, t, da } of portatori(lista, giorni)) {
       const presi = [];
-      while (k < ordinati.length && ordinati[k].t <= t) presi.push(ordinati[k++].ev);
-      out.set(chiave(m), presi);
+      for (; k < ordinati.length && ordinati[k].t <= t; k++) {
+        if (t < dal) continue;
+        if (ordinati[k].t <= da) saltati.add(ordinati[k].ev); else presi.push(ordinati[k].ev);
+      }
+      perMessaggio.set(chiave(m), presi);
     }
-    return out;
+    return { perMessaggio, saltati };
   }
 
   const MAX_RIGHE_EVENTI = 60;
@@ -319,6 +339,7 @@
       }
       case 'ricerca':
         if (stringa(ev.visita)) return null;
+        if (ev.fallita === true) return `ricerca sul web «${campo(ev.testo)}» (non riuscita)`;
         return `ricerca sul web «${campo(ev.testo)}»${Number.isFinite(ev.risultati) ? ` (${ev.risultati} risultati)` : ''}`;
       case 'download': return `scaricamento «${campo(ev.file || ev.scaricamento)}»: ${campo(ev.stato, 40)}`;
       case 'file': {
@@ -445,8 +466,22 @@
     };
   }
 
-  // Il testo di altri nella riga di un evento, con la sua fonte (#2305): lo stesso pezzo che la riga mostra. Un avviso
-  // di Filo no: le sue parole le scrive Filo (le notifiche salvate, che può scrivere un modello, le dice lo STATO).
+  // Il nome scelto da altri in un'azione o in un avviso (`nomiDi`, SN_FILO_ACCADUTI): come lo chiama chi lo legge.
+  // Volume, batteria, Bluetooth e Wi-Fi hanno la fonte dei loro esiti: SN_SISTEMA.fonteNomi.
+  const FONTE_DEI_NOMI = {
+    scaricati: 'dai nomi dei file scaricati', pagine: 'dalle pagine visitate', etichette: 'dalle pagine visitate',
+    timer: 'dai nomi di timer e sveglie',
+  };
+  function fonteDeiNomi(k) {
+    if (Object.hasOwn(FONTE_DEI_NOMI, k)) return FONTE_DEI_NOMI[k];
+    if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+    return global.SN_SISTEMA.fonteNomi(k) || 'dalle cose successe';
+  }
+  const foglie = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object'
+    ? Object.entries(v).flatMap(([k, x]) => (k === 'scaricamento' || k === 'indirizzo' ? [] : foglie(x))) : []);
+
+  // Il testo di altri nella riga di un evento, con la sua fonte (#2305): lo stesso pezzo che la riga mostra. Azioni e
+  // avvisi solo quando chi li ha scritti dice di chi è il nome (#3462): il resto sono parole di Filo o di chi ha chiesto.
   // Vale anche per le righe del filo riletto (filo(espandi)): lì una pagina è una riga sua, col titolo e la ricerca.
   function daFuoriDi(ev) {
     const g = (testi, fonte) => [{ testi: testi.filter(Boolean), fonte }];
@@ -459,11 +494,26 @@
       case 'file': return g([campo(ev.titolo || ev.file), stringa(ev.prima) ? campo(ev.prima) : ''], 'dai file dell\'editor');
       case 'timer.scattato': return g([campo(ev.nome || '')], 'dai nomi di timer e sveglie');
       case 'sistema':
-        if (ev.cosa === 'rete' && ev.online && stringa(ev.nome)) return g([campo(ev.nome, 80)], 'dai nomi di reti e dispositivi');
-        if (ev.cosa === 'bluetooth') return g([campo(ev.dispositivo, 80)], 'dai nomi di reti e dispositivi');
+        if (ev.cosa === 'rete' && ev.online && stringa(ev.nome)) return g([campo(ev.nome, 80)], fonteDeiNomi('wifi'));
+        if (ev.cosa === 'bluetooth') return g([campo(ev.dispositivo, 80)], fonteDeiNomi('bluetooth'));
         return [];
+      case 'azione': {
+        if (!stringa(ev.nomiDi)) return [];
+        const e = ev.esito || {};
+        // Titolo e pulsante di una pagina li nomina l'esito: i parametri li ha scritti chi ha chiesto l'azione.
+        const chiesti = ev.nomiDi === 'pagine' || ev.nomiDi === 'etichette' ? [] : foglie(ev.parametri);
+        return g([...chiesti, e.fatto, e.errore].filter(stringa).map((t) => campo(t)), fonteDeiNomi(ev.nomiDi));
+      }
+      case 'notifica': return stringa(ev.nomiDi) ? g([campo(ev.testo, 400)], fonteDeiNomi(ev.nomiDi)) : [];
       default: return [];
     }
+  }
+
+  // Una pagina sola, da una voce di contestoFilo.vociDiPagine: delicate e di casa arrivano già senza titolo.
+  function frasePagina(ev) {
+    if (ev.casa) return 'una pagina della rete di casa';
+    if (ev.delicata) return `una pagina di ${ev.sito}`;
+    return `pagina di ${ev.sito || 'un file'}${ev.titolo ? `: «${ev.titolo}»` : ''}${ev.cercato ? ` (cercato «${ev.cercato}»)` : ''}`;
   }
 
   // filo(espandi): messaggi, pagine e cose successe fra due istanti, una riga ciascuna, in ordine. Il testo di altri lo
@@ -494,9 +544,7 @@
       const t = dentro(ev && ev.ts);
       if (t == null) continue;
       if (ev.tipo === 'navigazione') {
-        const riga = ev.casa ? 'una pagina della rete di casa'
-          : (ev.delicata ? `una pagina di ${ev.sito}` : `pagina di ${ev.sito || 'un file'}${ev.titolo ? `: «${ev.titolo}»` : ''}${ev.cercato ? ` (cercato «${ev.cercato}»)` : ''}`);
-        voci.push({ t, riga, fuori: conTesto(ev) });
+        voci.push({ t, riga: frasePagina(ev), fuori: conTesto(ev) });
         continue;
       }
       const r = rigaDi(ev);
@@ -530,7 +578,7 @@
   }
 
   global.SN_TRATTO_VIVO = {
-    MAX_RIGHE_EVENTI, MAX_SITI, MAX_TITOLI, sezioniUtente, datiDellUtente, INGRESSI_CON_DATI, parteUtente, confronta, rendiCambiate, turniDi, eventiPerMessaggi,
-    rendiEventi, rendiPagine, rigaDi, daFuoriDi, rileggi, RILETTO_MAX_CARATTERI, preambolo, righeMemoria, unisciDaFuori,
+    MAX_RIGHE_EVENTI, MAX_SITI, MAX_TITOLI, sezioniUtente, datiDellUtente, INGRESSI_CON_DATI, parteUtente, confronta, rendiCambiate, turniDi, inizioEventi, eventiPerMessaggi,
+    rendiEventi, rendiPagine, rigaDi, daFuoriDi, frasePagina, rileggi, RILETTO_MAX_CARATTERI, preambolo, righeMemoria, unisciDaFuori,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

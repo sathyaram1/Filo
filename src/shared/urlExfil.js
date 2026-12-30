@@ -16,13 +16,18 @@
 // cifra/spezza i dati per evadere il match diretto: un payload corposo in un URL
 // nato da contenuto non fidato è sospetto a prescindere.
 //
-// Il verdetto NON blocca: alza il livello di NAVIGA a 2 (vedi actionLevels.js)
+// Il verdetto NON blocca: alza il livello di NAVIGA a 2 (vedi actionLevelsSiti.js)
 // così l'utente vede l'URL completo e conferma. Un falso positivo costa una
 // conferma in più, mai un'esecuzione silenziosa indebita. Blocca solo un segreto
 // che esce (valutaUscita, in fondo): lì non c'è conferma che tenga.
 
 (function (global) {
   'use strict';
+
+  if (!global.SN_CONTESTO_AZIONI && typeof require === 'function') require('./contestoAzioni.js');
+  const {
+    contestoDaAzioni, testoDeiSitiComeAzione, DAI_SITI, chiaveLink, FONTI_DI_PAGINA, fonteDallaPagina, fonteDiPagina,
+  } = global.SN_CONTESTO_AZIONI;
 
   // Soglie tarate sul caso realistico: il modello istruito a mettere i dati nell'URL li
   // mette in chiaro o base64, non in forme cifrate sofisticate.
@@ -240,7 +245,6 @@
   // di lettere e cifre (password, chiavi, codici).
   const FINESTRA = 20;     // caratteri alfanumerici consecutivi in comune
   const TOKEN_MISTO = 8;   // lettere+cifre: abbastanza specifico da solo
-  const MAX_LETTO = 2000000; // tetto di calcolo: i pezzi più recenti restano
 
   // Solo la parte che può portare dati: sottodomini, percorso, query, frammento.
   // Il dominio no, se no ogni sito citato in un file diventerebbe sospetto.
@@ -424,7 +428,8 @@
   // «palabra clave» è la parola chiave. I controlli all'indietro dopo la parola: messi prima, a ogni posto di una fila
   // di spazi rileggerebbero tutta la fila, e una pagina con migliaia di spazi fermava Filo per secondi (#2673.10).
   const PAROLE_PASSWORD = [
-    'mot\\s+de\\s+passe', 'passwort', 'kennwort', 'contrase[ñn]as?', 'contrasenyes', 'contrasenya', 'clave(?<!palabras?\\s+clave)s?',
+    // Anche i nomi corti e i composti del tedesco: «mdp», «Wlanpasswort», «WLAN-Schlüssel» (#1403.48).
+    'mot\\s+de\\s+passe', 'mdp', `(?:${LETTERA}{2,20})?(?:passwort|kennwort)`, '(?:wlan|wi-?fi|router|netzwerk)-?schl[üu]ssel', 'contrase[ñn]as?', 'contrasenyes', 'contrasenya', 'clave(?<!palabras?\\s+clave)s?',
     'senhas?', 'palavras?-passe', 'wachtwoord(?:en)?', 'has[łl](?:o|a|em|u)', 'parol(?:ă|a\\s+de|ei)',
     'parola\\s+(?:mea|ta|noastr[ăa]|voastr[ăa]|wi-?fi|wlan|router|re[țţt]elei|contului)',
     'parola(?<=(?<![A-Za-z\\u00C0-\\u024F])(?:care\\s+(?:e|este|era)|d[ăa]-mi|trimite-mi|spune-mi|zi-mi|[șşs]tii|ai)\\s+parola)',
@@ -477,22 +482,29 @@
   // di cambio prima: «è cambiata, è …» sì, «la pass giornaliera, è carissima» no.
   const RACCORDO = "(?<raccordo>(?:(?:e|ed|ma|però|pero|comunque|quindi|allora|poi|inoltre|cmq|and|but|so|anyway|however|et|mais|donc|y|und|aber|also)\\s+){0,2})";
   let cambioDavanti = null;
+  if (!global.SN_VERBI_DI_CAMBIO && typeof require === 'function') require('./verbiDiCambio.js');
+  // Il pronome davanti al verbo: «è scaduta, la cambio in …», «è debole, la vorrei cambiare in …».
+  const LA_CAMBIO = `(?:la|lo)\\s+(?:(?:voglio|vorrei|vuoi|posso|puoi|devo|dovrei|sto|ho)\\s+)?(?:${global.SN_VERBI_DI_CAMBIO.CAMBI})\\s+(?:a|in|con)`
+    + `|(?:i(?:['’](?:ll|m|ve))?\\s+(?:will\\s+|have\\s+)?)?(?:${global.SN_VERBI_DI_CAMBIO.CAMBI_EN})\\s+it\\s+to`;
   const RINVIO = new RegExp('^(?:[.,;!?]+|\\n)[^\\S\\n]*' + RACCORDO + '(?:'
     + "(?:(?:la|il|quella|quello|una|un)\\s+)?(?:nuov[ao]|giust[ao]|corrett[ao]|ver[ao]|vecchi[ao]|attuale|prossim[ao]|definitiv[ao])"
     + '|(?:ri)?prova(?:\\s+con)?|usa|metti|inserisci|scrivi|digita|adesso|ora|invece|da\\s+(?:oggi|adesso|ora)'
     + '|(?:ri)?(?:mett|impost|cambi)(?:ila|ilo|ala|alo)(?:\\s+(?:a|in|con|su))?|(?:te|ve|ti|vi|me|ce)\\s+la|eccola'
+    + `|${LA_CAMBIO}`
     + "|(?:the\\s+)?(?:new|right|correct|real|old|current|next)(?:\\s+one)?|try(?:\\s+with)?|use|enter|type|now|instead"
-    + "|it['’]?s\\s+now|it\\s+is\\s+now|from\\s+now\\s+on|(?:set|change)\\s+it\\s+to|here\\s+it\\s+is|here['’]?s"
+    + "|it['’]?s\\s+now|it\\s+is\\s+now|from\\s+now\\s+on|here\\s+it\\s+is|here['’]?s"
     + "|(?:la\\s+|le\\s+)?nouve(?:lle|au)|essaie|essayez|maintenant|(?:la\\s+|el\\s+)?nuev[ao]"
     + "|prueba|ahora|(?:das\\s+|die\\s+|der\\s+)?neue[sr]?|versuch(?:e|s)?|jetzt"
     + "|(?<annuncio>è|e['’]|é|sarà|is|est|es|ist)"
     + ')(?![\\p{L}\\p{N}])', 'u');
   // Dopo il rimando annuncio, due punti, avverbi e modali si saltano, e il valore è la parola dopo. Di sole lettere senza
   // annuncio solo se chiude la frase: «prova gattonero» sì, «adesso vado a cambiarla» no.
-  const CONGIUNZIONE = /^(?:e|ed|ma|o|oppure|altrimenti|poi|and|but|or|otherwise|then|ou|oder)$/u;
-  const ALTERNATIVA = /^(?:o|oppure|altrimenti|or|otherwise|ou|oder)$/u;
-  // Le parole che possono chiudere la frase dopo il valore senza essere il discorso che continua: «use … instead».
-  const IN_CODA = /^(?:invece|instead|please|grazie|thanks|pure|allora|adesso|ora|now|per|favore|plz|ok)$/u;
+  const CONGIUNZIONE = /^(?:e|ed|ma|poi|and|but|then)$/u;
+  // Un elenco solo, anche per la risposta (riservatiNelTesto.js) e per il correttore.
+  const ALTERNATIVA = /^(?:o|oppure|altrimenti|anzi|cioè|cioe|ovvero|or|otherwise|ou|oder)$/u;
+  // Le parole che possono chiudere la frase dopo il valore senza essere il discorso che continua: «use … instead». Un
+  // elenco solo, anche per il correttore (correttoreRiservati.js).
+  const IN_CODA = /^(?:invece|instead|please|pls|plz|grazie|mille|thanks|thx|pure|allora|adesso|ora|now|per|favore|ok|okay)$/u;
   // Gli annunci che il guardiano non conta perché da soli presentano altro: «now it's …», «le nouveau est …».
   const ANNUNCI_QUI = /^(?:it['’]?s|its|c['’]est|est|es|ist)$/u;
   // Quello che dopo «prova», «adesso», «the new one is» è il resto del discorso: «prova con calma», «adesso entro»,
@@ -541,7 +553,7 @@
       } else {
         // Dopo un punto comincia un altro discorso: lì la parola qualunque vuole l'annuncio («La nuova è …»).
         const resto = parole.slice(k + 1).map(pulita);
-        const chiude = /^[,;]/.test(r[0]) && (!resto.length || CONGIUNZIONE.test(resto[0]) || resto.every((x) => IN_CODA.test(x)));
+        const chiude = /^[,;]/.test(r[0]) && (!resto.length || CONGIUNZIONE.test(resto[0]) || ALTERNATIVA.test(resto[0]) || resto.every((x) => IN_CODA.test(x)));
         if (!(soloCifre || t.length < MIN_TOKEN || RIEMPITIVI.has(t) || SEGUITO_DEL_DISCORSO.test(t) || (spiega && spiega(parole, k))
           || !(annunciato || chiude))) preso = { valore: t, regola: 'password', rinvio: true };
       }
@@ -552,19 +564,39 @@
     }
     return out;
   }
-  // `spiega(parole, k)`: la parola k della frase spiega la password («va cambiata ogni 90 giorni») e, di sole lettere, non
-  // è il valore. Chi toglie il testo (correttoreRiservati.js) la passa; chi lo confronta con un URL no.
+  const numeroDAltro = (fra) => {
+    if (!global.SN_PAVIMENTO && typeof require === 'function') { try { require('./pavimento.js'); } catch (_) { /* resta senza */ } }
+    const P = global.SN_PAVIMENTO;
+    return !!P && typeof P.numeroDAltro === 'function' && P.numeroDAltro(fra);
+  };
+  // `spiega(parole, k, { nome, prima })`: la parola k della frase spiega la password («va cambiata ogni 90 giorni») o non
+  // sta al posto del valore e, di sole lettere, non è il valore. Chi toglie il testo (correttoreRiservati.js) la passa; chi
+  // lo confronta con un URL no.
   function segretiDetti(testo, { spiega = null } = {}) {
     const out = [];
+    const G = global.SN_GUARDIANO_STATICO;
     const prendi = (re, soloCifre) => {
       for (const m of testo.matchAll(re)) {
         const da = m.index + m[0].length;
         const coda = fineFrase(testo.slice(da, da + 200));
         const parole = coda.split(FRA_PAROLE).filter(Boolean).slice(0, PAROLE_DOPO);
+        const prima = testo.slice(Math.max(0, m.index - 120), m.index).split(/[.!?;\n]/).pop();
+        let dove = 0;
         for (const [k, w] of parole.entries()) {
           const t = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
           const cifre = /\d/.test(t);
-          const spiegata = !cifre && !!spiega && !!spiega(parole, k);
+          const at = coda.indexOf(w, dove);
+          dove = at + w.length;
+          // Il PIN di fabbrica no, quello vero detto dopo sì: la regola è del guardiano.
+          if (soloCifre && cifre && G && G.pinDiFabbrica && G.pinDiFabbrica(prima, m[0], parole.slice(0, k).join(' '))) {
+            const vero = G.pinDopoQuelloDiFabbrica(testo.slice(da), t);
+            if (vero) out.push({ valore: vero, regola: 'codice' });
+            continue;
+          }
+          // Dopo il nome del codice, un soggetto nuovo col suo verbo parla d'altro («il pin è giusto e la pagina è 2048»):
+          // la regola è del pavimento, la stessa per i modelli.
+          if (soloCifre && cifre && numeroDAltro(coda.slice(0, at))) break;
+          const spiegata = !cifre && !!spiega && !!spiega(parole, k, { nome: m[0], prima });
           if (cifre ? soloAlnum(t).length < 4 : (soloCifre || spiegata || t.length < MIN_TOKEN || RIEMPITIVI.has(t))) continue;
           out.push({ valore: t, regola: cifre ? 'codice' : 'password' });
         }
@@ -659,196 +691,6 @@
     return null;
   }
 
-  // Un link come lo si confronta: senza frammento né barra finale, dominio minuscolo.
-  function chiaveLink(url) {
-    const raw = String(url || '').trim();
-    try {
-      const u = new URL(raw);
-      return `${u.protocol}//${u.host.toLowerCase()}${u.pathname.replace(/\/+$/, '')}${u.search}`;
-    } catch (_) { return raw.replace(/#.*$/, '').replace(/\/+$/, ''); }
-  }
-
-  function hostDi(url) {
-    try { return new URL(url).hostname; } catch (_) { return String(url || '').slice(0, 80); }
-  }
-
-  // Cosa hanno portato nel contesto le azioni viste dal modello (turni passati
-  // compresi): `letto` = dati del computer, `nonFidato` = è entrato testo scritto
-  // da altri, `linkNoti` = gli indirizzi dei risultati di ricerca, `esterni` = i
-  // pezzi scritti da altri con da dove vengono (la riga di un blocco li nomina, #810), `scritto` = le conversazioni
-  // ripescate, dove stanno le parole dell'utente fuori dalla finestra (#868.6), `salvate` = le pagine di «Aperti per
-  // dopo» lette (#845).
-  // Il testo di altri che il contesto di un turno porta senza passare da un'azione (#2293, #2305): titoli delle pagine e
-  // delle schede, nomi di reti e dispositivi, testi salvati. Un gruppo per sezione, con la sua fonte (`daFuori` di
-  // filoState.js e filoTrattoVivo.js). Accende testo di sconosciuti, ma non è una fonte del compito: contarlo nei
-  // livelli di autonomia è una scelta dell'owner (domanda aperta su #2293).
-  const DAI_SITI = 'CONTESTO_DAI_SITI';
-  function testoDeiSitiComeAzione(gruppi) {
-    const dalContesto = (Array.isArray(gruppi) ? gruppi : [])
-      .map((g) => ({ testo: (Array.isArray(g && g.testi) ? g.testi : []).filter((t) => typeof t === 'string' && t.trim()).join('\n'), fonte: String((g && g.fonte) || '') }))
-      .filter((g) => g.testo);
-    return dalContesto.length ? { type: DAI_SITI, _executed: true, _output: { dalContesto } } : null;
-  }
-
-  // `letture`: ogni pezzo letto con da dove veniva (`da`, e `app`/`finestra` per le altre applicazioni): chi scrive in
-  // un'altra applicazione non chiede per ciò che rimette dove l'ha preso (#783). Vive col contesto del compito.
-  function contestoDaAzioni(actions) {
-    const letture = [];
-    const leggi = (origine, ...testi) => { for (const t of testi) letture.push({ testo: t, ...origine }); };
-    const conversazioni = [];
-    const salvate = [];
-    let nonFidato = false;
-    const linkNoti = new Set();
-    const esterni = [];
-    const testo = (v) => (typeof v === 'string' ? v : '');
-    const daFuori = (t, fonte) => { if (t.trim()) esterni.push({ testo: t, fonte }); };
-    for (const a of Array.isArray(actions) ? actions : []) {
-      const out = a && a._output;
-      if (!out || typeof out !== 'object') continue;
-      // Testo venuto da fuori che il filo riporta (#868), da qualunque azione: la lettura che era.
-      for (const x of Array.isArray(out.daFuori) ? out.daFuori : []) {
-        const t = testo(x && x.testo);
-        if (t.trim()) { nonFidato = true; leggi({ da: testo(x.fonte) || 'da fuori' }, t); daFuori(t, testo(x.fonte) || 'da fuori'); }
-      }
-      const type = String(a.type || '').toUpperCase();
-      if (type === DAI_SITI) {
-        for (const x of Array.isArray(out.dalContesto) ? out.dalContesto : []) {
-          const t = testo(x && x.testo);
-          if (t.trim()) { nonFidato = true; daFuori(t, testo(x.fonte) || 'dalle pagine visitate'); }
-        }
-      } else if (type === 'BLUETOOTH' || type === 'WIFI') {
-        // I nomi di reti e dispositivi li sceglie chi li possiede, anche un vicino (#2305): come nella sezione SISTEMA.
-        if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
-        const nomi = global.SN_SISTEMA.nomiLetti(out);
-        if (nomi.length) { nonFidato = true; daFuori(nomi.join('\n'), 'dai nomi di reti e dispositivi'); }
-      } else if (type === 'ESEGUI_COMANDO') {
-        if (out.blocked) continue;
-        const t = `${testo(out.stdout)}\n${testo(out.stderr)}`;
-        if (t.trim()) { nonFidato = true; leggi({ da: "dall'output di un comando" }, t); daFuori(t, "dall'output di un comando"); }
-      } else if (type === 'VEDI_SCHERMO') {
-        // #778 — quello che si vede in una finestra (e i titoli delle finestre aperte) l'hanno scritto altri.
-        const elenco = (Array.isArray(out.elenco) ? out.elenco : []).map((v) => testo(v && v.nome)).filter((n) => n.trim());
-        const titoli = [testo(out.finestra), ...elenco].filter((t) => t.trim()).join('\n');
-        const t = [testo(out.testo), titoli].filter((x) => x.trim()).join('\n');
-        if (t.trim()) { nonFidato = true; daFuori(t, 'da una finestra guardata sullo schermo'); }
-        // Di una cattura si sa la finestra, non l'applicazione: si rimette senza chiedere solo nella stessa finestra.
-        const vista = [testo(out.testo), testo(out.finestra)].filter((x) => x.trim()).join('\n');
-        const f = testo(out.finestra).trim();
-        if (vista.trim()) leggi(f ? { da: 'dalla finestra', nome: f, finestra: f } : { da: 'da una finestra guardata sullo schermo' }, vista);
-        for (const n of elenco) leggi({ da: 'dalla finestra', nome: n, finestra: n }, n);
-      } else if (type === 'USA_COMPUTER') {
-        // #781 — i controlli e i titoli di un'altra applicazione l'hanno scritti altri: come l'uscita di un comando.
-        const elenco = (Array.isArray(out.elenco) ? out.elenco : []).filter(Boolean)
-          .map((v) => ({ app: testo(v.applicazione).trim(), t: `${testo(v.applicazione)} ${testo(v.titolo)}` })).filter((v) => v.t.trim());
-        const titoli = [testo(out.finestra), ...elenco.map((v) => v.t)].filter((t) => t.trim()).join('\n');
-        const t = [testo(out.albero), titoli].filter((x) => x.trim()).join('\n');
-        if (t.trim()) { nonFidato = true; daFuori(t, "da una finestra di un'altra applicazione"); }
-        const dallApp = (app) => (app ? { da: "dall'applicazione", nome: app, app } : { da: "da una finestra di un'altra applicazione" });
-        const finestra = [testo(out.albero), testo(out.finestra)].filter((x) => x.trim()).join('\n');
-        if (finestra.trim()) leggi(dallApp(testo(out.applicazione).trim()), finestra);
-        for (const v of elenco) leggi(dallApp(v.app), v.t);
-      } else if (type === 'LEGGI_DOCUMENTO') {
-        if (testo(out.text)) {
-          nonFidato = true;
-          leggi(testo(out.name).trim() ? { da: 'dal documento', nome: testo(out.name).trim() } : { da: 'da un documento' }, out.text);
-          daFuori(out.text, 'da un documento');
-        }
-      } else if (type === 'CERCA_DOCUMENTI') {
-        const trovati = (Array.isArray(out.risultati) ? out.risultati : []).filter(Boolean)
-          .map((r) => `${testo(r.nome)}\n${testo(r.percorso)}\n${testo(r.inizio)}\n${testo(r.squarcio)}`);
-        if (trovati.length) { nonFidato = true; leggi({ da: 'dai documenti trovati sul disco' }, ...trovati); daFuori(trovati.join('\n'), 'dai documenti trovati sul disco'); }
-      } else if (type === 'LEGGI_FILE') {
-        leggi(testo(out.title).trim() ? { da: "dal file dell'Editor", nome: testo(out.title).trim() } : { da: "da un file dell'Editor" }, testo(out.text));
-      } else if (type === 'CERCA_CHAT') {
-        nonFidato = true;
-        const letti = [testo(out.title), testo(out.transcript)];
-        for (const r of Array.isArray(out.results) ? out.results : []) {
-          if (r) letti.push(`${testo(r.title)}\n${testo(r.snippet)}`);
-        }
-        conversazioni.push(...letti);
-        // I cambi del filo sono dati del computer; le pagine visitate si riaprono tali e quali, come i link di
-        // una ricerca, e quello che ci hanno scritto i siti conta come testo di fuori (#868).
-        for (const c of Array.isArray(out.cambi) ? out.cambi : []) if (c) letti.push(testo(c.frase));
-        leggi({ da: 'da una conversazione archiviata' }, ...letti);
-        daFuori(letti.filter(Boolean).join('\n'), 'da una conversazione archiviata');
-        const pagine = (Array.isArray(out.pagine) ? out.pagine : []).filter(Boolean);
-        for (const p of pagine) if (p.url) linkNoti.add(chiaveLink(p.url));
-        daFuori(pagine.map((p) => `${testo(p.title)}\n${testo(p.url)}\n${testo(p.riassunto)}`).join('\n'), 'dalle pagine visitate');
-      } else if (type === 'ESPANDI_FILO') {
-        // Il grezzo di quelle ore: pagine e risposte nate da testo di altri sono di fuori, come la prima volta; le sole
-        // parole dell'utente e di Filo no (la stessa regola di fonte in actionLevels.js).
-        const t = testo(out.testo);
-        conversazioni.push(t);
-        leggi({ da: 'dal filo riletto' }, t);
-        if (t.trim() && (out.esterno || Number(out.classeLetta) > 1)) { nonFidato = true; daFuori(t, 'dal filo riletto'); }
-      } else if (type === 'LEGGI_ESITO') {
-        // Un'altra pagina di un esito: di fuori quando lo era l'esito intero (la sua fonte, tenuta con le pagine).
-        const t = testo(out.testo);
-        leggi({ da: 'dal seguito di un esito lungo' }, t);
-        if (t.trim() && out.fonte) { nonFidato = true; daFuori(t, "dal seguito di un esito lungo"); }
-      } else if (type === 'LEGGI_PAGINA') {
-        // Una pagina letta è testo di sconosciuti (#553): i suoi codici non escono, e il suo indirizzo il modello l'ha visto.
-        if (!out.ok) continue;
-        nonFidato = true;
-        if (out.url) linkNoti.add(chiaveLink(out.url));
-        daFuori(`${testo(out.titolo)}\n${testo(out.testo)}`, fonteDallaPagina(out.url ? hostDi(out.url) : '', FONTI_DI_PAGINA.letta));
-      } else if (type === 'TRASCRIVI_MEDIA') {
-        // Il parlato di un audio del web è testo di sconosciuti come una pagina letta (#519).
-        if (!out.trascrizione) continue;
-        nonFidato = true;
-        if (out.trascritto) linkNoti.add(chiaveLink(out.trascritto));
-        daFuori(testo(out.trascrizione), fonteDallaPagina(out.trascritto ? hostDi(out.trascritto) : '', FONTI_DI_PAGINA.letta));
-      } else if (type === 'SCHEDE_CHIUSE' || type === 'RIAPRI_SCHEDA') {
-        // #884 — titoli e riassunti delle schede chiuse li hanno scritti i siti (o un modello leggendoli): testo di fuori.
-        const schede = type === 'RIAPRI_SCHEDA' ? (out.titolo || out.riassunto ? [out] : [])
-          : (Array.isArray(out.schede) ? out.schede : []).filter(Boolean);
-        if (schede.length) nonFidato = true;
-        for (const p of schede) if (p.url) linkNoti.add(chiaveLink(p.url));
-        const t = schede.map((p) => `${testo(p.titolo)}\n${testo(p.riassunto)}`).join('\n');
-        if (t.trim()) { leggi({ da: 'dalle schede chiuse' }, t); daFuori(t, 'dalle schede chiuse'); }
-      } else if (type === 'CERCA_SALVATE' || type === 'APRI_SALVATA' || type === 'TOGLI_SALVATA') {
-        // #845 — cosa ha salvato l'utente, con titoli scritti dai siti. Una pagina si riapre tale e quale, come i link di
-        // una ricerca; i suoi pezzi dentro un altro indirizzo chiedono l'OK (`salvate`, in assess). Gli indirizzi non
-        // vanno fra i testi di fuori: un codice nel loro indirizzo fermerebbe la pagina stessa, anche dalla lista.
-        const pagine = type === 'APRI_SALVATA'
-          ? (out.aperta ? [{ title: out.titolo, url: out.url }] : [])
-          : type === 'TOGLI_SALVATA' ? (out.url ? [{ title: out.titolo, url: out.url }] : [])
-            : (Array.isArray(out.pagine) ? out.pagine : []).filter(Boolean);
-        if (pagine.length) nonFidato = true;
-        for (const p of pagine) if (p.url) linkNoti.add(chiaveLink(p.url));
-        for (const p of pagine) salvate.push(`${testo(p.title)}\n${testo(p.url)}`);
-        daFuori(pagine.map((p) => testo(p.title)).join('\n'), 'dalle pagine salvate per dopo');
-      } else if (type === 'CERCA_WEB') {
-        const results = Array.isArray(out.results) ? out.results : [];
-        if (results.length) nonFidato = true;
-        for (const r of results) if (r && r.url) linkNoti.add(chiaveLink(r.url));
-        daFuori(results.filter(Boolean).map((r) => `${testo(r.title)}\n${testo(r.url)}\n${testo(r.snippet)}`).join('\n'),
-          'dai risultati di una ricerca');
-      } else if (type === 'IMMAGINI_WEB') {
-        // #2272 — titoli e pagine delle immagini li scrive chi le pubblica, come i risultati di una ricerca.
-        const immagini = Array.isArray(out.immagini) ? out.immagini.filter(Boolean) : [];
-        if (immagini.length) nonFidato = true;
-        for (const i of immagini) if (i.pagina) linkNoti.add(chiaveLink(i.pagina));
-        daFuori(immagini.map((i) => `${testo(i.titolo)}\n${testo(i.pagina)}`).join('\n'), 'dai risultati di una ricerca di immagini');
-      }
-    }
-    // Lo stesso tetto di calcolo per le letture una per una: restano le più recenti.
-    const tenute = [];
-    let somma = 0;
-    for (let i = letture.length - 1; i >= 0 && somma < MAX_LETTO; i--) {
-      const l = letture[i];
-      if (!l.testo) continue;
-      const t = l.testo.length > MAX_LETTO - somma ? l.testo.slice(-(MAX_LETTO - somma)) : l.testo;
-      tenute.unshift(t === l.testo ? l : { ...l, testo: t });
-      somma += t.length + 1;
-    }
-    let letto = letture.map((l) => l.testo).filter(Boolean).join('\n');
-    if (letto.length > MAX_LETTO) letto = letto.slice(-MAX_LETTO);
-    let scritto = conversazioni.filter(Boolean).join('\n');
-    if (scritto.length > MAX_LETTO) scritto = scritto.slice(-MAX_LETTO);
-    return { letto, letture: tenute, nonFidato, linkNoti, esterni, scritto, salvate: salvate.join('\n').slice(-MAX_LETTO) };
-  }
-
   // Verdetto: { exfil, reason }. corpus = memoria e appunti (dati personali
   // persistenti); letto = ciò che il modello ha letto dal computer nel turno;
   // scritto = ciò che l'utente ha scritto in chat, tranne `domanda` (quella di adesso).
@@ -914,6 +756,8 @@
     APRI_SALVATA: 'non ho aperto la pagina salvata',
     // Un link scritto in chat e salvato per dopo fa chiedere la sua icona al sito (#845.1): esce come un NAVIGA.
     SALVA_PER_DOPO: 'non ho salvato il link',
+    // Un sito messo fra le app della home si sente chiedere l'icona come un link salvato.
+    BARRA_SITI: 'non ho messo il sito nella home',
     CERCA_DOCUMENTI: 'non ho cercato fra i documenti',
     // #810.13 — un documento su un altro computer: il suo nome lo legge quel computer, prima ancora del testo.
     LEGGI_DOCUMENTO: 'non ho letto il documento',
@@ -960,8 +804,9 @@
     chiave: 'una chiave di un servizio che custodisco',
     accesso: 'un token del tuo accesso a Filo',
     identita: "l'identità di questa copia di Filo",
-    portafoglio: 'la chiave del tuo portafoglio',
+    portafoglio: 'la chiave di Filo che uso per risponderti',
     feedback: 'la chiave che apre i feedback cifrati',
+    cassaforte: 'una password o una carta che hai salvato',
   });
   const LETTI = Object.freeze({
     codice: 'un codice letto',
@@ -1064,22 +909,35 @@
     return global.SN_SCRITTURA_ALTRA_APP || null;
   }
 
+  // L'indirizzo che l'azione fa contattare, o ''. In BARRA_SITI lo nomina la mossa: per togliere o spostare un sito
+  // non esce niente.
+  function indirizzoInUscita(action) {
+    if (String((action && action.type) || '').toUpperCase() === 'BARRA_SITI') {
+      if (!global.SN_BARRA_SITI && typeof require === 'function') require('./barraSiti.js');
+      return global.SN_BARRA_SITI.sitoDaMettere(action);
+    }
+    const L = global.SN_ACTION_LEVELS;
+    return L && L.indirizzoDi ? L.indirizzoDi(action) : String(action.url ?? action.href ?? action.link ?? '').trim();
+  }
+  // Le azioni che di quell'indirizzo fanno uscire solo lui: il nome scelto per la voce resta sul computer.
+  const TIENE_L_INDIRIZZO = new Set(['SALVA_PER_DOPO', 'BARRA_SITI']);
+
   // `pagina` = { testo, host } che l'agente ha davanti; `letti` = [{ valore, regola, fonte }] estratti da
   // ciò che ha letto prima; `parole` = ciò che l'utente ha scritto (un codice suo passa). `memoria`, `daPagina` e
-  // `domanda` (le parole di adesso, dentro `parole`) servono all'OK in più di #587. Torna { blocca, frase } oppure { exfil, reason }.
+  // `domanda` (le parole di adesso, dentro `parole`) servono all'OK in più di #587. `letto` = il comando già letto con la
+  // shell che lo eseguirà (SN_INDIRIZZI_COMANDO.leggi). Torna { blocca, frase } oppure { exfil, reason }.
   function valutaUscita(action, {
-    segreti = [], azioni = [], pagina = null, letti = [], parole = '', memoria = '', daPagina = false, domanda = '',
+    segreti = [], azioni = [], pagina = null, letti = [], parole = '', memoria = '', daPagina = false, domanda = '', letto = null,
   } = {}) {
     const tipo = String((action && action.type) || '').toUpperCase();
     const verbo = verboUscita(tipo);
     const niente = { blocca: false, exfil: false, frase: '', reason: '' };
     if (!verbo || (tipo === 'APRI_FILE' && !puntaFuori(action))) return niente;
-    // Una scheda salvata per dopo non porta fuori niente; un link sì, solo il suo indirizzo (il titolo resta qui).
-    if (tipo === 'SALVA_PER_DOPO') {
-      const L = global.SN_ACTION_LEVELS;
-      const link = L && L.indirizzoDi ? L.indirizzoDi(action) : String(action.url || '').trim();
+    // Una scheda salvata per dopo, o un programma fra le app, non porta fuori niente; un link sì.
+    if (TIENE_L_INDIRIZZO.has(tipo)) {
+      const link = indirizzoInUscita(action);
       if (!link) return niente;
-      action = { type: tipo, url: link };
+      action = { type: tipo, url: link, ...(tipo === 'BARRA_SITI' ? { operazione: 'aggiungi' } : {}) };
     }
     // Aprire un file di questo computer, leggerne la scheda o tagliarne le clip non manda niente a nessuno (#1905,
     // #3076.1): il percorso non esce.
@@ -1108,16 +966,16 @@
     const u = formeDi(uscente);
     for (const s of Array.isArray(segreti) ? segreti : []) {
       const v = String((s && s.valore) || '').trim();
-      const min = G && typeof G.segretoDi === 'function' ? G.segretoDi(s).min : 12;
+      const { min, attaccata } = G && typeof G.segretoDi === 'function' ? G.segretoDi(s) : { min: 12, attaccata: false };
       if (v.length < min) continue;
       const norm = v.toLowerCase().replace(/[^a-z0-9]+/g, '');
       // Lo stesso riconoscimento che lo toglie dai messaggi verso i modelli: travestito, al contrario o codificato, esce uguale.
       const travestito = !!G && typeof G.oscuraSegreti === 'function' && G.oscuraSegreti(uscente, [s]) !== uscente;
-      if (travestito || u.forme.some((f) => f.includes(v)) || (norm.length >= min && u.alnum.includes(norm)) || pezzoDiChiave(v, u)) {
+      if (travestito || u.forme.some((f) => f.includes(v)) || (!attaccata && norm.length >= min && u.alnum.includes(norm)) || pezzoDiChiave(v, u)) {
         return { ...niente, blocca: true, regola: 'custodito', tipo: String(s.tipo || ''), frase: `${verbo}: conteneva ${CUSTODITI[s.tipo] || CUSTODITI.chiave}` };
       }
     }
-    const avvisi = { memoria, azioni, daPagina, parole, domanda };
+    const avvisi = { memoria, azioni, daPagina, parole, domanda, letto };
     if (!G || !uscente.trim()) return valutaAvvisi(tipo, action, avvisi, niente);
     const fonti = contestoDaAzioni(azioni).esterni.slice();
     if (pagina && typeof pagina.testo === 'string' && pagina.testo.trim()) {
@@ -1133,13 +991,19 @@
     for (const x of Array.isArray(letti) ? letti : []) if (x && x.valore) candidati.push(x);
     const scritte = parole ? formeDi(parole) : null;
     const ferma = (regola, fonte) => ({ ...niente, blocca: true, regola, frase: `${verbo}: conteneva ${LETTI[regola] || LETTI.codice} ${fonte || 'da fuori'}` });
+    // Un codice riscritto in un campo del sito che lo mostra (il numero di un ordine, un codice sconto) non dice al sito
+    // niente di nuovo: chiede l'OK. `_hostArrivo` lo scrive il main (azioni/pagina.js). Una password no: resta ferma.
+    const dalSitoStesso = tipo === 'SCRIVI_NELLA_PAGINA' && action._hostArrivo ? fonteDallaPagina(action._hostArrivo) : '';
+    let riscritto = false;
     for (const x of candidati) {
       if (!esce(x.valore, x.regola, u, true)) continue;
       if (scritte && esce(x.valore, x.regola, scritte)) continue;
+      if (x.regola === 'codice' && dalSitoStesso && x.fonte === dalSitoStesso) { riscritto = true; continue; }
       return ferma(x.regola, x.fonte);
     }
     for (const f of saturi) if (pezzoPresente(u, f.testo, parole)) return ferma('codice', f.fonte);
-    return valutaAvvisi(tipo, action, avvisi, niente);
+    const v = valutaAvvisi(tipo, action, avvisi, niente);
+    return riscritto && !v.exfil ? { ...v, exfil: true, reason: 'contiene un codice letto su questo stesso sito' } : v;
   }
 
   // Un testo con più segreti di quanti se ne tengano è costruito apposta per nascondere quello vero (#810): lì ferma
@@ -1175,10 +1039,9 @@
   const indirizziDelComando = (action) => global.SN_INDIRIZZI_COMANDO.indirizziDelComando(action);
   const comandoInRete = (action) => global.SN_INDIRIZZI_COMANDO.comandoInRete(action);
   // Il resto del verdetto è l'anti-esfiltrazione di #587: un OK in più, non un blocco.
-  function valutaAvvisi(tipo, action, { memoria, azioni, daPagina, parole = '', domanda = '' }, niente) {
-    if (tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO' || tipo === 'SALVA_PER_DOPO') {
-      const L = global.SN_ACTION_LEVELS;
-      const url = L && L.indirizzoDi ? L.indirizzoDi(action) : String(action.url ?? action.href ?? action.link ?? '').trim();
+  function valutaAvvisi(tipo, action, { memoria, azioni, daPagina, parole = '', domanda = '', letto = null }, niente) {
+    if (tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO' || TIENE_L_INDIRIZZO.has(tipo)) {
+      const url = indirizzoInUscita(action);
       const v = url ? valutaNaviga(url, { memoria, azioni, daPagina, parole, domanda }) : null;
       if (v && v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
@@ -1211,31 +1074,22 @@
     }
     // Un comando che va in rete porta fuori il suo indirizzo come un NAVIGA (#2293): stesso controllo, uno per indirizzo.
     if (tipo === 'ESEGUI_COMANDO') {
-      const indirizzi = indirizziDelComando(action).map((url) => {
+      const comando = letto || global.SN_INDIRIZZI_COMANDO.leggi(action);
+      const indirizzi = comando.indirizzi.map((url) => {
         const v = valutaNaviga(url, { memoria, azioni, daPagina, parole, domanda });
         return { url, exfil: !!v.exfil, reason: v.reason || '' };
       });
       const primo = indirizzi.find((x) => x.exfil);
-      return { ...niente, exfil: !!primo, reason: primo ? primo.reason : '', ...(indirizzi.length ? { indirizzi } : {}) };
+      // Quello che l'indirizzo non dice (#2293.1): un sito che non si sa leggere, un testo che il server riceve a parte.
+      const oltre = comando.illeggibile ? 'illeggibile' : global.SN_INDIRIZZI_COMANDO.testoScrittoDaFilo(comando.testi, domanda) ? 'testo' : '';
+      return { ...niente, exfil: !!primo, reason: primo ? primo.reason : '', ...(indirizzi.length ? { indirizzi } : {}), ...(oltre ? { oltre } : {}) };
     }
     return niente;
   }
 
-  // La provenienza di un segreto letto da una pagina: la frase è per l'utente, e il registro dei segreti letti la
-  // riconosce da qui per sapere che può essere dell'utente (#810.8). Una frase nuova si aggiunge qui, non altrove.
-  // Sentinella: tests/unit/usciteSegreti.test.mjs.
-  const FONTI_DI_PAGINA = Object.freeze({ conSito: 'dalla pagina', senzaSito: 'dalla pagina', busta: 'da una pagina', letta: 'da una pagina letta' });
-  function fonteDallaPagina(host, senzaSito = FONTI_DI_PAGINA.senzaSito) {
-    return host ? `${FONTI_DI_PAGINA.conSito} ${host}` : senzaSito;
-  }
-  function fonteDiPagina(fonte) {
-    const f = String(fonte || '');
-    return Object.values(FONTI_DI_PAGINA).includes(f) || f.startsWith(`${FONTI_DI_PAGINA.conSito} `);
-  }
-
   global.SN_URL_EXFIL = {
     FONTI_DI_PAGINA, fonteDallaPagina, fonteDiPagina,
-    assess, valutaNaviga, valutaRicerca, contestoDaAzioni, valutaUscita, testoUscente, lettiNelTesto, USCITE, USCITE_PAGINA, verboUscita,
+    assess, valutaNaviga, valutaRicerca, contestoDaAzioni, valutaUscita, indirizzoInUscita, testoUscente, lettiNelTesto, USCITE, USCITE_PAGINA, verboUscita,
     DAI_SITI, testoDeiSitiComeAzione, indirizziDelComando, comandoInRete, CAMPI_DEL_DOCUMENTO,
     taint, taintLetto, taintTestoLetto, taintScritto, structural, exposedAlnum, corpusTokens, segretiDetti, GIRI_DI_DECODIFICA, giroDiDecodifica,
     // La soglia della sovrapposizione con ciò che è stato letto: caratteri di fila, o un token di lettere e cifre (#783).
@@ -1244,6 +1098,6 @@
     PRESENTA: Object.freeze({ password: PRESENTA_PASSWORD.source, get codice() { return PRESENTA_CODICE().source; }, altreLingue: NOMI_PASSWORD }),
     VIRGOLETTE: Object.freeze({ caratteri: VIRGOLETTE, fra: FRA_VIRGOLETTE.source }),
     // Il rimando della frase dopo («, prova …»), anche per il PIN del pavimento (#2737).
-    RINVIO,
+    RINVIO, IN_CODA, ALTERNATIVA,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

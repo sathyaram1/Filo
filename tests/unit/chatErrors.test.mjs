@@ -100,7 +100,9 @@ test('429/5xx del provider → sovraccarico, riprova più tardi', () => {
 test('400 del provider riconosciuto anche senza marcatore strutturato', () => {
   const out = CE.friendly(new Error('OpenRouter 400: invalid model'));
   assert.ok(!/400/.test(out), out);
-  assert.match(out, /modello/i);
+  // Il modello lo nomina solo a chi l'ha scelto (#3444).
+  assert.equal(out, 'Filo non è riuscito a rispondere. Riprova tra poco.');
+  assert.match(CE.friendly(Object.assign(new Error('OpenRouter 400: invalid model'), { modelloScelto: true })), /modello/i);
 });
 
 // ── Errori applicativi già scritti per l'utente ───────────────────────────────

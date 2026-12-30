@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fileDellaPagina, sorgentePagina } from '../helpers/sorgentePreferenze.mjs';
 
 const require = createRequire(import.meta.url);
 globalThis.self = globalThis;
@@ -49,7 +50,12 @@ function foglie(o, base = '', out = []) {
 }
 const CAMPIONI = ['scuro', 'grande', 'sì', 'no', '12', '0,5', '1', 'privacy', 'automatico', 'off', 'openrouter',
   'sk-or-v1-abcdefgh1234', '20 euro', 'più vivaci', 'delicata', 'media', 'powershell', 'Rispondi breve.', 'automatica',
-  'aggiungi esempio.it', 'nessuno', 'Excel: usa', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor'];
+  'aggiungi esempio.it', 'nessuno', 'Excel: usa', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor',
+  'non guardare più le ricerche della home', 'bollette = enel energia', 'settimana', 'Condividi: nessuna'];
+// Gli argomenti della riflessione li conosce il processo principale, che ne legge i testi.
+const ARGOMENTI = path.join(radice, 'src', 'argomenti');
+globalThis.SN_RIFLESSIONE.conosci(fs.readdirSync(ARGOMENTI).filter((f) => f.endsWith('.txt'))
+  .map((f) => globalThis.SN_RIFLESSIONE.leggiArgomento(f.slice(0, -4), fs.readFileSync(path.join(ARGOMENTI, f), 'utf8'))));
 // Anche con le impostazioni di adesso: il modello di una funzione va altrove coi Modelli predefiniti accesi (#1602).
 function percorsiScrittiDa(setter) {
   const out = new Set();
@@ -92,11 +98,8 @@ test('nessuna voce punta a un controllo che la pagina non ha più', () => {
 // Una sezione che la pagina costruisce da dati suoi (i permessi dei siti) non ha controlli nell'HTML: la si vede dai
 // canali che la pagina usa. Ognuno ha lo strumento della chat che fa lo stesso, o dice perché non serve.
 const JS = {
-  // #2400 — i preferiti Bluetooth e i nomi dati stanno in un file loro, caricato dalla stessa pagina; così il
-  // componente delle altre applicazioni (#779).
-  preferences: ['src/pages/preferences/preferences.js', 'src/pages/preferences/preferences-dispositivi.js',
-    'src/pages/preferences/preferences-altreApp.js'],
-  security: 'src/pages/security/security.js',
+  preferences: [...fileDellaPagina(), 'src/shared/sfondoProposte.js'],
+  security: ['src/pages/security/security.js', 'src/pages/security/security-appunti.js'],
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',
 };
@@ -194,6 +197,8 @@ const FUORI_DALLA_CHAT = {
   bluetoothNomi: 'i nomi dei dispositivi Bluetooth si danno dalla chat con l\'azione BLUETOOTH (rinomina), che trova l\'indirizzo vero dal nome detto (#2395)',
   wifiNomi: 'i nomi delle reti Wi-Fi si danno dalla chat con l\'azione WIFI (rinomina), che trova il nome vero della rete da quello detto (#2400)',
   bluetoothAccesiPer: 'la scelta all\'accensione di un dispositivo solo si dà dalla chat con l\'azione BLUETOOTH (accensione), che trova l\'indirizzo vero dal nome detto (#2398)',
+  'caroselloSfondo.immagini': 'le immagini del carosello si mettono e si tolgono dalla chat con l\'azione CAROSELLO, che conosce quelle trovate nel filo (#3498)',
+  'documenti.proposteNo': 'le proposte rifiutate col tasto destro in un documento Word: si rimettono una per una in Preferenze, «Documenti Word e LibreOffice» (#3494)',
   themeTokens: 'i token dell\'aspetto li scrive IMPOSTA_ESTETICA, con la sua descrizione e la sua sentinella',
   'security.safeBrowse.safeBrowsingKey': 'la chiave di Google Safe Browsing arriva con la configurazione di Filo e nessuna pagina la mostra',
   'security.cookies.bozza': 'è il testo a metà nella casella dei siti fidati: diventa una scelta quando entra nell\'elenco',
@@ -299,10 +304,18 @@ test('lettura: la segnalazione automatica mai scritta vale attiva, come la mostr
 });
 
 test('la pagina Preferenze salva esattamente le voci della fonte unica', () => {
-  const src = fs.readFileSync(path.join(radice, 'src/pages/preferences/preferences.js'), 'utf8');
-  assert.ok(src.includes("SN_VOCI_IMPOSTAZIONI.campi('preferences')"), 'la pagina non prende più i suoi campi dalla fonte unica');
-  const corpo = src.slice(src.indexOf('function valoreDelCampo'), src.indexOf('function valoreSalvato'));
+  assert.ok(sorgentePagina().includes("SN_VOCI_IMPOSTAZIONI.campi('preferences')"), 'la pagina non prende più i suoi campi dalla fonte unica');
+  // Ogni parte della pagina conosce i suoi campi: si uniscono i loro elenchi di lettura.
+  const corpo = fileDellaPagina().map((f) => {
+    const src = fs.readFileSync(path.join(radice, f), 'utf8');
+    return src.includes('function valoreSalvato') ? src.slice(src.indexOf('function valoreDelCampo'), src.indexOf('function valoreSalvato')) : '';
+  }).join('\n');
   const salvati = new Set([...corpo.matchAll(/case '([a-zA-Z.]+)': return /g)].map((m) => m[1]));
+  // Le voci del lettore dei file (#3493) le salva la sua parte di pagina, dallo stesso elenco.
+  assert.match(sorgentePagina(), /const CAMPI = \[.*\bLettore\b.*\];/);
+  const lettore = fs.readFileSync(path.join(radice, 'src/pages/preferences/preferences-lettore.js'), 'utf8');
+  for (const m of lettore.match(/const CAMPI = .*/)[0].matchAll(/k: '([a-zA-Z.]+)'/g)) salvati.add(m[1]);
+  for (const x of globalThis.SN_PREFERENZE_LETTORE.VOCI) salvati.add(x.k);
   const voci = new Set(Object.values(V.campi('preferences')));
   assert.deepEqual([...voci].filter((p) => !salvati.has(p)), [], 'voci che la pagina non sa salvare');
   assert.deepEqual([...salvati].filter((p) => !voci.has(p)), [], 'campi della pagina senza voce');
@@ -419,6 +432,36 @@ test('una chiave detta a metà che indica più voci è un rifiuto con le chiavi,
   }
 });
 
+const CODICE = /=>|\$\{|function|undefined|\[object/;
+
+test('#1921.2 ogni voce del catalogo ha un nome da leggere, anche quando si parla di tutte insieme («base.*»)', () => {
+  const nomi = Object.keys(K.VOCI).map((k) => {
+    const { nome } = K.voce(k);
+    assert.equal(typeof nome, 'string', `${k}: il nome non è un testo`);
+    assert.ok(nome.trim() && !CODICE.test(nome), `${k}: «${nome}»`);
+    return nome;
+  });
+  assert.equal(new Set(nomi).size, nomi.length, 'due voci con lo stesso nome');
+  // La singola resta col suo.
+  assert.match(K.voce('models.filo_chat').nome, /^modello per «.+»$/);
+});
+
+test('#1921.2 il rifiuto di una chiave a metà e di un valore dice i nomi, mai il codice', () => {
+  const nomi = (chiave) => P.buildPreferencePartial(chiave, 'x').rifiuto;
+  assert.match(nomi('modello'), /«modello di una funzione»/);
+  assert.match(nomi('applicazioni'), /«cosa può fare Filo in ogni applicazione del computer»/);
+  for (const s of P.PREF_SETTERS) {
+    for (const parola of s.keys.flatMap((k) => k.split(/[ _]/))) {
+      const r = P.buildPreferencePartial(parola, 'x');
+      if (r && r.rifiuto) assert.doesNotMatch(r.rifiuto, CODICE, parola);
+    }
+    assert.doesNotMatch(P.spiegaNonValida(s.keys[0], 'x').rifiuto, CODICE, s.keys[0]);
+  }
+  assert.match(P.spiegaNonValida('modello_funzione', '').rifiuto, /che «modello di una funzione» accetta/);
+  // Il nome mostrato vale come la chiave.
+  assert.ok(P.buildPreferencePartial('cosa può fare Filo in ogni applicazione del computer', 'Excel: usa').partial.altreApp);
+});
+
 test('le voci di lettura tornano automatiche con «predefinita», «di serie» o un no, invece di salvarle come nome', () => {
   for (const v of ['predefinita', 'predefinito', 'di serie', 'automatica', 'nessuna', false, 'no']) {
     assert.equal(P.buildPreferencePartial('voce_modello', v).partial.tts.modelVoice, '', `voce naturale «${v}»`);
@@ -530,6 +573,22 @@ test('#1804.2 chi legge il modello di una funzione col suo solo nome riceve anch
     assert.ok(trovati.includes('registroModelli'), `«${cerca}» non porta il registro`);
     assert.match(V.righePerModello({}, { cerca, altrove }).righe.join('\n'), /registro dei modelli[^\n]*kimi → moonshotai\/kimi-k2/);
   }
+});
+
+// #3254 — la stessa stima sta accanto all'interruttore e nella descrizione che la chat legge.
+test('il costo al mese detto in chat è quello scritto accanto all\'interruttore', () => {
+  const COSTO = /circa ([\d,.]+) \$ al mese/;
+  const html = fs.readFileSync(path.join(radice, HTML.preferences), 'utf8');
+  let quante = 0;
+  for (const s of P.PREF_SETTERS) {
+    const [, detto] = COSTO.exec(s.aiuto) || [];
+    const id = detto && Object.entries(V.PAGINE.preferences.campi).find(([, p]) => (s.scrive || []).includes(p))?.[0];
+    if (!id) continue;
+    const riga = html.slice(html.indexOf(`id="${id}"`)).split('</label>')[0];
+    assert.equal((COSTO.exec(riga) || [])[1], detto, `${id}: in chat «${detto} $», nella pagina un'altra cifra`);
+    quante += 1;
+  }
+  assert.ok(quante >= 2, 'nessuna stima trovata: la prova non guarda più niente');
 });
 
 // #1117 — il livello di autonomia è una voce di Preferenze come le altre: la chat lo legge con nome e frase, e la chiave

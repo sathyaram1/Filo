@@ -50,6 +50,7 @@ src/shared/capabilities.js merge=elenchi
 src/shared/constants.js merge=elenchi
 src/shared/messages.js merge=elenchi
 PATTERNS.md merge=elenchi
+PATTERNS-SICUREZZA.md merge=elenchi
 
 # Binari: niente conversione, nemmeno per sbaglio. `text=auto` li riconosce da
 # solo, ma scriverlo evita che un file "quasi testo" ci finisca dentro.

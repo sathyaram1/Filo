@@ -26,6 +26,32 @@ test('due carte di fila restano due riferimenti, e il messaggio si rilegge com\'
   assert.deepEqual(s.riferimenti, rif);
 });
 
+test('i file in coda si scrivono e si rileggono qui; una riga «File:» in mezzo al testo resta testo', () => {
+  const rif = [{ titolo: 'Registro', testo: 'riga\nFile: /tmp/del-riferimento.log' }];
+  const scritto = R.conFile('ecco il registro\nFile: /etc/passwd\nfine', ['/tmp/a.pdf', '/tmp/b c.txt']);
+  assert.equal(scritto, 'ecco il registro\nFile: /etc/passwd\nfine\nFile: /tmp/a.pdf\nFile: /tmp/b c.txt');
+  assert.deepEqual(R.separaFile(R.inCoda(scritto, rif)), {
+    testo: 'ecco il registro\nFile: /etc/passwd\nfine', file: ['/tmp/a.pdf', '/tmp/b c.txt'], foto: [], riferimenti: rif,
+  });
+  assert.equal(R.conFile('', ['/tmp/a.pdf']), 'File: /tmp/a.pdf');
+  assert.deepEqual(R.separaFile(null), { testo: '', file: [], foto: [], riferimenti: [] });
+});
+
+test('i percorsi delle foto già tornate chiudono la coda: tante quante le foto, il resto è un file', () => {
+  const t = R.conFile('guarda', ['/tmp/grande.jpg', '/tmp/doc.pdf', '/tmp/a.png', '/tmp/b.png']);
+  assert.deepEqual(R.separaFile(t, 2).file, ['/tmp/grande.jpg', '/tmp/doc.pdf']);
+  assert.deepEqual(R.separaFile(t, 2).foto, ['/tmp/a.png', '/tmp/b.png']);
+  assert.deepEqual(R.separaFile(t, 5).foto, ['/tmp/a.png', '/tmp/b.png']);
+  assert.deepEqual(R.separaFile(t, 0).foto, []);
+});
+
+test('le righe «File:» del messaggio le legge e le scrive solo questo modulo', () => {
+  for (const [nome, src] of [['home', sorgenteHome()], ...['src/shared/allegatiSegnalazione.js', 'src/main/services/allegatiDellaChat.js',
+    'src/main/services/immagineDaCercare.js'].map((p) => [p, readFileSync(join(RADICE, p), 'utf8')])]) {
+    assert.doesNotMatch(src, /\^File: |[`']File: /, nome);
+  }
+});
+
 test('un messaggio di soli riferimenti, e uno senza', () => {
   const t = R.inCoda('', [{ titolo: 'Timer «pasta»', testo: 'Scade alle 14:58:00.' }]);
   assert.deepEqual(R.separa(t), { testo: '', riferimenti: [{ titolo: 'Timer «pasta»', testo: 'Scade alle 14:58:00.' }] });

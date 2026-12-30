@@ -13,6 +13,7 @@ const GeoBlockRules = require('../services/geoBlockRules');
 const { installZoom, zoomDaTasto } = require('./tabZoom');
 const Permessi = require('../services/permessiPagine');
 const FileDelComputer = require('../services/fileDelComputer');
+const GuardiaAppunti = require('../services/guardiaAppunti');
 const ErroreSenzaRete = require('./erroreSenzaRete');
 const MenuDiRiserva = require('../menuDiRiserva');
 const TestoPagina = require('./testoPagina');
@@ -21,7 +22,8 @@ const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
 const Strade = require('../services/contatoriStrade');
 require('../../shared/audioState');
-const { audibleFromEvent } = globalThis.SN_AUDIO_STATE;
+const Audio = globalThis.SN_AUDIO_STATE;
+const Lettori = require('./lettoriDellaPagina');
 require('../../shared/authPopup');
 const { isAuthPopup } = globalThis.SN_AUTH_POPUP;
 require('../../shared/urlNav');
@@ -31,7 +33,9 @@ const { indiceSaltoScheda, comandoNavigazione, comandoNavigazioneFuoriDalCampo }
 const { collegaScorciatoie, staRegistrandoTasti } = require('../shortcuts');
 const RisposteInAttesa = require('../risposteInAttesa');
 const { recuperaScheda } = require('./recuperoCrash');
+const LogPagine = require('./logPagine');
 const EscAiPezziDiFilo = require('../escAiPezziDiFilo');
+const PaginaPrecostruita = require('./paginaPrecostruita');
 const ZoomPerSito = require('./zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
@@ -87,12 +91,18 @@ const PAGE_SELECTION_CSS = `
 [data-sn-theme] ::-moz-selection { background-color: var(--sn-selection-bg, rgba(196, 90, 59, 0.30)) !important; }
 `;
 
-// Una regola sola per «suona adesso»: un lettore in corsa E il motore che lo sente, qualunque dei due arrivi per ultimo.
 // Dopo una pausa breve o un cambio di brano il motore non ridice «suona» (#1686): lo stato si ricalcola a ogni evento.
 function aggiornaSuono(tab) {
-  const ora = !!(tab.audible && tab._mediaInCorso);
-  if (ora || tab._suonaOra) tab.audioAt = Date.now();
-  tab._suonaOra = ora;
+  const breve = Audio.aggiorna(tab);
+  if (!breve) return;
+  Lettori.eraUnAvviso(tab.view && tab.view.webContents, breve.da).catch(() => false)
+    .then((avviso) => Audio.giudicato(tab, breve, avviso));
+}
+
+// Gli eventi arrivano uno per lettore: un avviso che finisce accanto alla musica non deve farla credere ferma.
+function lettori(tab, quanti) {
+  tab._mediaInCorso = Math.max(0, (Number(tab._mediaInCorso) || 0) + quanti);
+  aggiornaSuono(tab);
 }
 
 function nodoDi(pid, rid) {
@@ -114,11 +124,13 @@ class EventiSchede {
 
   _wireEvents(tab) {
     const wc = tab.view.webContents;
+    if (tab._giudizio) this._vistaInGiudizio(tab);
     // Tasti dello zoom e gesti dei riquadri: li tiene il main, non la pagina (#686.1).
     installZoom(wc);
     this._registraPermessoRichieste(tab);
     try { wc.once('destroyed', () => this.visite.chiusa(wc)); } catch (_) {}
     this._seguiPercorso(tab, wc);
+    PaginaPrecostruita.seguiScheda(this, tab, wc);
     const update = (patch) => {
       Object.assign(tab, patch);
       this._broadcast();
@@ -188,11 +200,15 @@ class EventiSchede {
       this.setContentFullscreen(false);
     });
     collegaScorciatoie(wc, () => this.win);
-    wc.on('input-event', (_e, input) => { if (input.type === 'mouseDown') this._fineGiro({ annulla: true }); });
+    wc.on('input-event', (_e, input) => {
+      if (input.type !== 'mouseDown') return;
+      this._fineGiro({ annulla: true });
+      this.barraIndirizzo.clicFuori();
+    });
     this._sbGuardiaTastiera(tab, wc);
     // Una scheda di dietro che si carica si prende la tastiera da sola (#871.5): torna a quella davanti.
     wc.on('focus', () => setImmediate(() => {
-      if (tab.id !== this.activeId && tab.view.webContents === wc && this.tabs.includes(tab)) this._tastieraAllaSchedaAttiva();
+      if (tab.id !== this.activeId && tab.view.webContents === wc && this._viva(tab)) this._tastieraAllaSchedaAttiva();
     }));
     this._sbSeguiPuntatore(tab, wc);
     this.riquadri.segui(wc);
@@ -201,7 +217,7 @@ class EventiSchede {
       // #514 — si segna qui perché questo evento arriva PRIMA che il documento
       // veda il tasto, ed è dentro quel giro che la pagina chiede lo schermo.
       tab._ultimoInputEsc = String(input.key || '') === 'Escape' || String(input.code || '') === 'Escape';
-      Strade.misura('inputScheda', tab, input);
+      if (this.barraIndirizzo.rilascio(input)) { event.preventDefault(); return; }
       if (staRegistrandoTasti(wc)) return;
       if (this.strato.tasto(input)) {
         event.preventDefault();
@@ -334,7 +350,7 @@ class EventiSchede {
         event.preventDefault();
         this._sbOrigineDelSalto(tab, wc, event);
         this._recreateView(tab, url, { nuova: true });
-      }
+      } else if (PaginaPrecostruita.tentaScambio(this, tab, wc, url, event)) return;
       // #152 — niente preventDefault: la navigazione prosegue e l'instradamento
       // arriva dopo, così senza proxy configurato la pagina resta diretta.
       this._maybeApplyDomainRule(tab, url);
@@ -347,7 +363,11 @@ class EventiSchede {
         if (tab.isInternal === false) this._esternoDallaPagina(wc, tab.id, url, undefined, { navigazione: true });
         else fermaNavigazione(url, { win: this.win, wc });
         // Una scheda nata per un collegamento che rimbalza sull'invito o sulla posta resterebbe bianca (#664 giro 2).
-        if (event.isMainFrame !== false && !tab._everNavigated && !tab.isInternal) setImmediate(() => this._dropTab(tab));
+        if (event.isMainFrame !== false && !tab._everNavigated && !tab.isInternal) {
+          // Nascosta, se ne va dopo che l'app è stata chiesta: buttata prima porterebbe via anche la richiesta (#3254).
+          if (wc._filoInGiudizio) wc._filoInGiudizio.aspetta(() => this._dropTab(tab), null, { senzaPagina: true });
+          else setImmediate(() => this._dropTab(tab));
+        }
         return;
       }
       // #590 — un redirect è un cambio d'indirizzo come gli altri: senza, un
@@ -372,19 +392,13 @@ class EventiSchede {
         // torna la pagina di prima, com'è quando la vista resta la stessa.
         const prima = tab._vistaNuova.prima;
         setImmediate(() => {
-          if (!this.tabs.includes(tab) || tab.view.webContents !== wc) return;
+          if (!this._viva(tab) || tab.view.webContents !== wc) return;
           if (prima) this._recreateView(tab, prima, { ritorno: true });
           else this._mostraPaginaBloccata(tab, url, fermata);
         });
       }
     });
-    if (process.env.NODE_ENV !== 'production') {
-      wc.on('console-message', ({ level, message, lineNumber, sourceId }) => {
-        const tag = { warning: 'warn', error: 'error', info: 'log' }[level] || level || 'log';
-        const src = sourceId ? ` (${sourceId}:${lineNumber})` : '';
-        console.log(`[tab:${tab.id.slice(0, 6)}:${tag}] ${message}${src}`);
-      });
-    }
+    LogPagine.ripeti(wc, `tab:${tab.id.slice(0, 6)}`);
     // Gli errori della pagina partono col feedback mandato da qui (#2117).
     wc.on('console-message', (d) => {
       if (d && d.level === 'error') require('../services/diagnosiFeedback').erroreDellaPagina(wc, d);
@@ -392,9 +406,7 @@ class EventiSchede {
     // #327 — senza questo una navigazione fallita lascia la scheda bianca su chrome-error://:
     // si carica la pagina d'errore interna. -3 (ERR_ABORTED) si ignora, è uno stop voluto.
     wc.on('did-fail-load', (_e, code, desc, failedUrl, isMainFrame, pid, rid) => {
-      if (process.env.NODE_ENV !== 'production') {
-        console.error(`[tab:${tab.id.slice(0, 6)}] did-fail-load`, code, desc, failedUrl);
-      }
+      console.error(`[tab:${tab.id.slice(0, 6)}] did-fail-load`, code, desc, failedUrl);
       // Fallito l'invio di un modulo, non un collegamento seguito dopo dalla pagina che gli ha risposto.
       if (isMainFrame && code !== -3 && (tab._invioPagina || (tab._invioRespinto && !tab._invioRespinto.caricata))) tab._invioFallito = true;
       if (!isMainFrame && code !== -3 && (tab._inviiRiquadri || tab._respintiRiquadri)) this._rispostaDelRiquadro(tab, nodoDi(pid, rid), failedUrl, 0, true);
@@ -442,6 +454,9 @@ class EventiSchede {
       if (!tab._nomeNonTrovato || !details || details.isMainFrame === false || details.isSameDocument) return;
       if (!/^chrome-error:/i.test(String(details.url || ''))) tab._nomeNonTrovato = null;
     });
+    wc.on('did-start-navigation', (details) => {
+      if (details && details.isMainFrame !== false && !details.isSameDocument) GuardiaAppunti.lasciata(this.win, tab);
+    });
     // L'esito di «Riprova» lo dà solo il viaggio verso il sito ritentato: Indietro, Avanti o un'altra pagina lo annullano.
     wc.on('did-start-navigation', (details) => {
       const r = tab._riprova;
@@ -461,9 +476,7 @@ class EventiSchede {
     // #327 — renderer morto (crash/oom): stessa scheda bianca, stessa cura.
     // loadURL su un webContents col renderer morto ne rilancia uno nuovo.
     wc.on('render-process-gone', (_e, details) => {
-      if (process.env.NODE_ENV !== 'production') {
-        console.error(`[tab:${tab.id.slice(0, 6)}] render-process-gone`, details);
-      }
+      console.error(`[tab:${tab.id.slice(0, 6)}] render-process-gone`, details);
       // Il pannello Aiuto è morto con la pagina (#1432).
       if (tab.view && tab.view.webContents === wc) {
         tab.aiuto = null;
@@ -482,7 +495,7 @@ class EventiSchede {
       // nuovo quando c'è un preload, e si entra in un giro senza fine.
       setTimeout(() => {
         try {
-          if (!this.tabs.some((t) => t.id === tab.id)) return; // scheda chiusa nel frattempo
+          if (!this._viva(tab)) return; // scheda chiusa nel frattempo
           // Rinata intanto per un gesto fatto dopo il crollo (_passoDallaCaduta): quella navigazione vince.
           if (tab.view.webContents !== wc) return;
           this._recreateView(tab, current, { loadUrl: NE.buildUrl(current, NE.CRASH_CODE, reason) });
@@ -743,16 +756,16 @@ class EventiSchede {
     // §2.1 — una scheda che suona NON si archivia mai. La forma dell'evento cambia da una
     // versione di Electron all'altra: audibleFromEvent le normalizza tutte.
     wc.on('audio-state-changed', (e, arg) => {
-      const audible = audibleFromEvent(e, arg);
+      const audible = Audio.audibleFromEvent(e, arg);
       // Quando ha suonato un lettore della pagina: «rimettimi la musica» riprende questa, anche chiusa o dopo un riavvio
-      // (#1397). Un suono di notifica o un video muto non contano: serve un lettore in corsa che si sente.
+      // (#1397).
       const cambia = tab.audible !== audible;
       tab.audible = audible;
       aggiornaSuono(tab);
       if (cambia) this._broadcast();
     });
-    wc.on('media-started-playing', () => { tab._mediaInCorso = true; aggiornaSuono(tab); });
-    wc.on('media-paused', () => { tab._mediaInCorso = false; aggiornaSuono(tab); });
+    wc.on('media-started-playing', () => lettori(tab, 1));
+    wc.on('media-paused', () => lettori(tab, -1));
 
     // #151 — un video via proxy brucia GB in fretta: dopo un po' una nota discreta, una volta
     // per sessione. Soglia e regola in geoBlockRules.shouldNoteVideoData; qui solo l'accumulo.
@@ -833,6 +846,10 @@ class EventiSchede {
         }).catch(() => {});
         return { action: 'deny' };
       }
+      if (wc._filoInGiudizio) {
+        wc._filoInGiudizio.aspetta(() => this._notifyPopupBlocked(tab.id, url, wc));
+        return { action: 'deny' };
+      }
       // Come per i salti: da una pagina del computer il web solo col clic, in una scheda normale (#1905.12).
       if (FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
         this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url, referrer), sfondo: disposition === 'background-tab' });
@@ -873,6 +890,7 @@ class EventiSchede {
       const accesso = tab.isInternal === false && isAuthPopup(url);
       // Si legge prima che la finestra la spenda (perUnaFinestra).
       const scelta = tab.isInternal === false && Permessi.sceltaDallUtente(wc, url);
+      const dichiarata = Permessi.aperturaDichiarata(wc, url);
       // Anche la finestra di un accesso vero nasce da un clic su «Accedi con…»: l'indirizzo lo sceglie la pagina.
       const riaperta = accesso && this._riaperturaDiAccesso(tab, url);
       // Una finestra senza barra dell'indirizzo la apre solo il clic, anche a blocco spento: da sola la pagina
@@ -909,9 +927,11 @@ class EventiSchede {
       };
       // Un blob: aperto dalla pagina si giudica come lei (src/main/tabs/tabSafebrowse.js).
       const daLei = (aperta) => {
-        const nuova = this.tabs.find((t) => t.id === aperta);
+        const nuova = this._schedaPerId(aperta);
         if (nuova) nuova._sbApertaDa = tab._urlNavigato;
       };
+      const inGiudizio = tab.isInternal ? null : this._daGiudicare(wc, url, { gesto, dichiarata, accesso, scheda: tab.id });
+      if (inGiudizio === 'pubblicita') { this._notifyPopupBlocked(tab.id, url, wc, { delClic: true }); return { action: 'deny' }; }
       // #965 — un link da avviso non si apre prima dell'avviso, sulla pagina da cui parte; confermato, in una scheda.
       if (this._sbPrimaDelClic(tab, url, (segna) => {
         const id = this.openTab(url, { ...opzioni, invio: details.postBody || null });
@@ -935,17 +955,17 @@ class EventiSchede {
           overrideBrowserWindowOptions: { webPreferences: this._preferenzeWeb('about:blank', partition) },
           createWindow: (options) => {
             // Un collegamento (Maiuscolo+clic, target=_blank) non dà una finestra da tenere: la scheda carica da sé.
-            if (!options.webContents) { daLei(this.openTab(url, opzioni)); return undefined; }
-            const id = this.openTab(url || 'about:blank', { ...opzioni, adotta: { webContents: options.webContents, partition, sito: tab.partitionSite } });
+            if (!options.webContents) { daLei(this.openTab(url, { ...opzioni, inGiudizio })); return undefined; }
+            const id = this.openTab(url || 'about:blank', { ...opzioni, inGiudizio, adotta: { webContents: options.webContents, partition, sito: tab.partitionSite } });
             daLei(id);
-            const tenuta = this.tabs.find((t) => t.id === id);
+            const tenuta = this._schedaPerId(id);
             if (tenuta) Object.assign(tenuta, { _nomeFinestra: details.frameName || '', _apertaPer: url || 'about:blank', _chiestaDa: wc, _adottataAlle: Date.now() });
             if (tenuta && opzioni.origine.daSito && this._catDaCoprire(tenuta, url)) tenuta._catAdotta = true;
             return options.webContents;
           },
         };
       }
-      daLei(this.openTab(url, opzioni));
+      daLei(this.openTab(url, { ...opzioni, inGiudizio }));
       return { action: 'deny' };
     });
 

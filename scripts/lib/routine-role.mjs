@@ -25,7 +25,7 @@
 //   generica che una sbagliata.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { resolve } from 'node:path';
 import { leggiMarcatoreBiglietto, ticketFile } from './routine-ticket.mjs';
 import { pinnedRepoRoot, repoMarkFile } from './tools-pin.mjs';

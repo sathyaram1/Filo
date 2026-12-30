@@ -14,6 +14,16 @@
   }
 
   /**
+   * Ignota: non si legge e non è certo che manchi. `opts.maiScritta` (il documento non ha il campo, #3405) dice che
+   * non c'è niente, quindi nemmeno una 3; vale solo con `attuale` assente: un valore presente ma storto resta ignoto.
+   */
+  function ignota(attuale, opts) {
+    if (leggi(attuale) !== null) return false;
+    const assente = attuale === undefined || attuale === null || attuale === '';
+    return !(assente && opts && opts.maiScritta === true);
+  }
+
+  /**
    * La scrittura `attuale` → `nuova`. Senza `owner`, una 3 non scende, e nemmeno una priorità ignota: chi scrive alla
    * cieca sotto la 3 può star togliendo una 3. Alzare a 3 resta sempre aperto.
    * @returns {{ ok: true, valore: number } | { ok: false, errore: 'valore'|'tre'|'ignota', motivo: string }}
@@ -23,9 +33,8 @@
     const v = leggi(nuova);
     if (v === null) return no('valore', 'la priorità è 0, 1, 2 o 3');
     if (owner || v === 3) return { ok: true, valore: v };
-    const a = leggi(attuale);
-    if (a === 3) return no('tre', 'una priorità 3 non si abbassa: la toglie solo l\'owner');
-    if (a === null) return no('ignota', 'non so la priorità di adesso, e potrebbe essere una 3: la toglie solo l\'owner');
+    if (leggi(attuale) === 3) return no('tre', 'una priorità 3 non si abbassa: la toglie solo l\'owner');
+    if (ignota(attuale, opts)) return no('ignota', 'non so la priorità di adesso, e potrebbe essere una 3: la toglie solo l\'owner');
     return { ok: true, valore: v };
   }
 
@@ -37,9 +46,8 @@
   function archiviazione(attuale, opts) {
     if (opts && opts.owner) return { ok: true };
     if (opts && leggi(opts.continuaA) === 3) return { ok: true };
-    const a = leggi(attuale);
-    if (a === 3) return no('tre', 'un feedback a priorità 3 non si archivia: lo toglie solo l\'owner');
-    if (a === null) return no('ignota', 'non so la priorità di adesso, e potrebbe essere una 3: un feedback a priorità 3 lo toglie solo l\'owner');
+    if (leggi(attuale) === 3) return no('tre', 'un feedback a priorità 3 non si archivia: lo toglie solo l\'owner');
+    if (ignota(attuale, opts)) return no('ignota', 'non so la priorità di adesso, e potrebbe essere una 3: un feedback a priorità 3 lo toglie solo l\'owner');
     return { ok: true };
   }
 

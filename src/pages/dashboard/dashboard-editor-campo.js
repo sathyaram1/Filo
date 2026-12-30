@@ -16,7 +16,6 @@
   const CORREZIONE_MS = 160;
 
   function durata() {
-    try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0; } catch (_) {}
     const T = global.SN_THEME_TOKENS;
     let v = '';
     try { v = getComputedStyle(document.documentElement).getPropertyValue('--dash-editor-campo'); } catch (_) {}
@@ -41,20 +40,25 @@
   }
   const css = (c) => `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${Math.round(c[3] * 1000) / 1000})`;
 
+  // Il velo ragiona in punti della finestra: col testo ingrandito le misure degli stili valgono `zoom` volte tanto.
+  const zoom = () => global.SN_PUNTI_FINESTRA.zoom(document.body);
+
   // Lo stato del velo nel campo: il riquadro del campo e il testo dove lo mostra la textarea.
   function nelCampo() {
+    const z = zoom();
+    const px = (v, base = 0) => (parseFloat(v) || base) * z;
     const f = d.form.getBoundingClientRect();
     const i = d.input.getBoundingClientRect();
     const cf = getComputedStyle(d.form);
     const ci = getComputedStyle(d.input);
-    const pl = parseFloat(ci.paddingLeft) || 0;
-    const pr = parseFloat(ci.paddingRight) || 0;
+    const pl = px(ci.paddingLeft);
+    const pr = px(ci.paddingRight);
     return {
-      box: { left: f.left, top: f.top, width: f.width, height: f.height, raggio: parseFloat(cf.borderTopLeftRadius) || 0 },
+      box: { left: f.left, top: f.top, width: f.width, height: f.height, raggio: px(cf.borderTopLeftRadius) },
       sfondo: parseRgba(cf.backgroundColor),
       bordo: parseRgba(cf.borderTopColor),
-      testo: { left: i.left + pl, top: i.top + (parseFloat(ci.paddingTop) || 0) - d.input.scrollTop, width: Math.max(0, i.width - pl - pr) },
-      font: { size: parseFloat(ci.fontSize) || 15, lineHeight: parseFloat(ci.lineHeight) || 21, spazio: 0, colore: parseRgba(ci.color), famiglia: ci.fontFamily },
+      testo: { left: i.left + pl, top: i.top + px(ci.paddingTop) - d.input.scrollTop * z, width: Math.max(0, i.width - pl - pr) },
+      font: { size: px(ci.fontSize, 15), lineHeight: px(ci.lineHeight, 21), spazio: 0, colore: parseRgba(ci.color), famiglia: ci.fontFamily },
       colonna: null,
     };
   }
@@ -69,12 +73,13 @@
     if (g && (g.vw !== vw || g.vh !== vh)) g = null;
     const fondo = rgba('var(--sn-bg, #f8f6f0)');
     if (!g) {
-      const pannello = vw - 384;
-      const largo = Math.max(200, Math.min(720, pannello - 127));
+      const z = zoom();
+      const pannello = vw - 384 * z;
+      const largo = Math.max(200 * z, Math.min(720 * z, pannello - 127 * z));
       g = {
-        testo: { left: Math.max(56, (pannello - largo) / 2), top: 32, width: largo },
-        font: { size: 16, lineHeight: 27.2, spazio: 11.2 },
-        colonna: { left: vw - 376, top: 16, width: 360, height: vh - 32 },
+        testo: { left: Math.max(56 * z, (pannello - largo) / 2), top: 32 * z, width: largo },
+        font: { size: 16 * z, lineHeight: 27.2 * z, spazio: 11.2 * z },
+        colonna: { left: vw - 376 * z, top: 16 * z, width: 360 * z, height: vh - 32 * z },
       };
     }
     const f = g.font || {};
@@ -117,6 +122,7 @@
     // sul bottone non lo deve interrompere.
     el.addEventListener('pointerdown', () => { if (velo && velo.stato === 'aperto') togli(); });
     document.body.appendChild(el);
+    el.style.zoom = String(1 / zoom());
     return { el, colonna, scritto };
   }
 

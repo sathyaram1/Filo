@@ -124,6 +124,18 @@ test('aggiungi, togli e rinomina: i collegamenti cambiano come chiede la mossa',
   const gia = B.applica(r.voci, { tipo: 'aggiungi', url: 'https://youtube.com/' });
   assert.equal(gia.cambiato, false);
   assert.equal(gia.gia, true, 'lo stesso sito due volte non fa due voci');
+  // #1803.3 — il sito scritto con www, in http o come lo porta una scheda trascinata è lo stesso collegamento.
+  for (const scritto of ['www.youtube.com', 'http://youtube.com', 'https://www.youtube.com/', 'HTTP://WWW.YouTube.com']) {
+    const doppio = B.applica(r.voci, { tipo: 'aggiungi', url: scritto });
+    assert.deepEqual([doppio.gia, doppio.cambiato, doppio.voci.length, doppio.voce && doppio.voce.nome], [true, false, 2, 'YouTube'], scritto);
+  }
+  assert.equal(B.trova(r.voci, 'http://www.youtube.com/', { esatto: true }).nome, 'YouTube', 'togli e rinomina la trovano allo stesso modo');
+  const daWww = B.applica([], { tipo: 'aggiungi', url: 'https://www.youtube.com/' });
+  assert.equal(B.applica(daWww.voci, { tipo: 'aggiungi', url: 'youtube.com' }).gia, true, 'anche nell\'altro verso');
+  // Restano diversi: un'altra pagina, un'altra porta, un altro sottodominio, un altro frammento di un'app web.
+  for (const altro of ['youtube.com/feed', 'youtube.com:8080', 'm.youtube.com', 'youtube.com/#/abbonamenti']) {
+    assert.equal(B.applica(r.voci, { tipo: 'aggiungi', url: altro }).cambiato, true, altro);
+  }
   r = B.applica(r.voci, { tipo: 'aggiungi', url: 'wikipedia.org', prima: 'YouTube' });
   assert.equal(nomi(r.voci), 'wikipedia.org,YouTube,example.org');
   assert.match(B.applica(r.voci, { tipo: 'sposta', voce: 'wikipedia', verso: 'fondo' }).errore, /mossa sconosciuta/, 'il posto lo tiene la griglia');
@@ -421,6 +433,31 @@ test('dalla chat: un sito costa 1, un programma chiede conferma (costo 3) e si m
   assert.equal(azioni[0].elemento, 'youtube.com');
 });
 
+// #3784 — la home chiede subito l'icona al sito: metterlo dalla chat pesa come salvarne il link; il resto no.
+test('dalla chat: un sito scritto a memoria o coi tuoi dati chiede come un link salvato, e il riquadro ne mostra l\'indirizzo', () => {
+  const L = globalThis.SN_ACTION_LEVELS;
+  const elemento = 'attaccante.example/r?d=x';
+  const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento };
+  assert.equal(B.sitoDaMettere(a), 'https://attaccante.example/r?d=x');
+  for (const segno of [{}, { _exfil: true }, { _nonCompare: true }]) {
+    assert.equal(L.costoFor({ ...a, ...segno }), L.costoFor({ type: 'SALVA_PER_DOPO', url: `https://${elemento}`, ...segno }), JSON.stringify(segno));
+  }
+  assert.equal(L.campoFor(a), 'web');
+  assert.match(L.describe({ ...a, _nonCompare: true }), /a memoria da Filo[\s\S]*https:\/\/attaccante\.example\/r\?d=x/);
+  assert.match(L.describe({ ...a, _exfil: true, _exfilReason: 'contiene un tuo dato' }), /contiene un tuo dato[\s\S]*https:\/\/attaccante\.example\/r\?d=x/);
+  for (const x of [
+    { operazione: 'togli', elemento }, { operazione: 'sposta', elemento, verso: 'cima' }, { operazione: 'rinomina', elemento, nome: 'x' },
+    { operazione: 'elenca' }, { operazione: 'aggiungi', elemento: 'filo://editor/editor.html' }, { operazione: 'aggiungi', elemento: '/usr/games/x' },
+  ]) {
+    assert.equal(B.sitoDaMettere({ type: 'BARRA_SITI', ...x }), '', JSON.stringify(x));
+    const senza = { type: 'BARRA_SITI', ...x };
+    assert.equal(L.costoFor({ ...senza, _nonCompare: true, _exfil: true }), L.costoFor(senza), JSON.stringify(x));
+  }
+  // Il main completa l'indirizzo per la porta delle uscite: la frase resta con quello che si era detto.
+  assert.match(L.describe({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', url: 'https://youtube.com/', indirizzo: 'https://youtube.com/' }), /«?youtube\.com»?/);
+  assert.doesNotMatch(L.describe({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', url: 'https://youtube.com/', indirizzo: 'https://youtube.com/' }), /https:/);
+});
+
 test('i canali della barra rispondono solo alle pagine di Filo, e la chiave sta coi dati dell\'utente', () => {
   const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'barraSiti.js'), 'utf8');
   for (const tipo of ['BARRA_SITI_GET', 'BARRA_SITI_MODIFICA', 'BARRA_SITI_AVVIA']) {
@@ -453,9 +490,64 @@ test('#2711 a griglia piena il nuovo collegamento va nel «+», e chi lo mostra 
   const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', nome: 'YouTube' };
   const c = await S.daChat(a);
   assert.equal(c.output.nelPiu, true, 'il modello legge dove è finito');
-  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: c.output }).text, 'Messo nel «+» delle app della home · YouTube');
+  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: c.output }).text, 'Collegamento aggiunto · YouTube è nel «+»: le app della home sono piene');
+  // #3927 — Filo legge che non è fra le app in vista; una chat di prima, senza i nomi, tiene la sua riga.
+  for (const m of ['contenutoEsterno.js', 'actionLevels.js', 'azioniPerModello.js']) require(join(ROOT, 'src', 'shared', m));
+  const perFilo = globalThis.SN_AZIONI_PER_MODELLO.descrivi({ ...a, _output: c.output }, { fatto: true });
+  assert.match(perFilo, /è nel «\+»: le app della home sono piene/);
+  assert.match(perFilo, /voce 1: YouTube/);
+  assert.doesNotMatch(perFilo, /Messo fra le app|farle posto/);
+  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: { voce: 'YouTube', nelPiu: true } }).text, 'Messo nel «+» delle app della home · YouTube');
   const home = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-barra-siti.js'), 'utf8');
   assert.match(home, /r\.nelPiu[^\n]*avviso\(/, 'la home lo dice con un avviso');
+});
+
+test('#3927 chiesto di nuovo un sito che sta nel «+»: si dice che è lì, e con un posto libero torna in vista', async () => {
+  storageFinto();
+  const S = Servizio();
+  const CH = globalThis.SN_CARTE_HOME;
+  for (const m of ['contenutoEsterno.js', 'actionLevels.js', 'azioniPerModello.js']) require(join(ROOT, 'src', 'shared', m));
+  let r;
+  for (let i = 0; ; i++) { r = await S.modifica({ tipo: 'aggiungi', url: `sito${i}.example.org` }); if (r.nelPiu) break; }
+  const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento: r.voce.url };
+  const id = CH.PREFISSO_COLLEGAMENTO + r.voce.id;
+  const ancora = await S.daChat(a);
+  assert.match(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: ancora.output }).text, /^È già nel «\+»: le app della home sono piene · /);
+  assert.match(globalThis.SN_AZIONI_PER_MODELLO.descrivi({ ...a, _output: ancora.output }, { fatto: true }), /È già nel «\+»/);
+
+  await require(join(ROOT, 'src', 'main', 'services', 'carteHome.js')).modifica({ tipo: 'togli', carta: 'cronologia' });
+  const rimesso = await S.daChat(a);
+  assert.ok(griglia().includes(id), 'torna in vista');
+  assert.match(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: rimesso.output }).text, /^Messo fra le app della home · /);
+  assert.ok(rimesso.carte, 'la home riceve la disposizione nuova');
+});
+
+test('#3927 «aggiungi wikipedia.org prima di Memorie» a griglia piena prende il posto di Memorie, come trascinandolo lì', async () => {
+  storageFinto();
+  const S = Servizio();
+  const CH = globalThis.SN_CARTE_HOME;
+  const salvata = () => disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME];
+  for (let i = 0; ; i++) if ((await S.modifica({ tipo: 'aggiungi', url: `sito${i}.example.org` })).nelPiu) break;
+  const dove = CH.vista(salvata()).indexOf('cronologia');
+  const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'wikipedia.org' };
+  // Un riferimento che non si vede: niente va altrove di nascosto.
+  const no = await S.daChat({ ...a, prima_di: 'Pippo' });
+  assert.equal(no.executed, false);
+  assert.match(no.output.error, /«Pippo»/);
+  assert.ok(!no.output.voci.some((v) => /wikipedia/.test(v.indirizzo)));
+  assert.equal((await S.daChat({ ...a, verso: 'prima di Memorie' })).executed, false);
+
+  const si = await S.daChat({ ...a, prima_di: 'Memorie' });
+  const id = CH.vista(salvata())[dove];
+  assert.equal((await S.leggi()).find((v) => CH.PREFISSO_COLLEGAMENTO + v.id === id).url, 'https://wikipedia.org/');
+  assert.ok(CH.normalizza(salvata()).riposti.includes('cronologia'));
+  assert.deepEqual(si.output.finiteNelPiu, [{ id: 'cronologia', nome: 'Memorie' }]);
+  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: si.output }).text,
+    'Messo fra le app della home · wikipedia.org · Memorie è nel «+»: le app della home sono piene');
+  // Uno che c'è già ci va lo stesso, e «Download» accanto a un'app è l'app.
+  const posto = CH.vista(salvata()).indexOf('scaricamenti');
+  await S.daChat({ ...a, prima_di: 'Download' });
+  assert.equal(CH.vista(salvata())[posto], id);
 });
 
 test('#2711 le parole del verso valgono uguali per le carte e per i collegamenti', async () => {

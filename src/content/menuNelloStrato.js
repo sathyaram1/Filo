@@ -32,7 +32,7 @@
   // Nella griglia a icone (#2555) Incolla e la sua cronologia li fa il main con lo strato: l'icona arriva senza le
   // funzioni della pagina, col segno che lo strato riconosce.
   const perLoStrato = (lista) => (Array.isArray(lista) ? lista : []).map((x) => (x && x.cronologia
-    ? { ...x, onClick: null, cronologia: null, $incolla: true } : x));
+    ? { ...x, onClick: null, cronologia: null, $incolla: true, $campo: x.cronologia.campo || '' } : x));
 
   function nuovoId() {
     contatore += 1;
@@ -84,6 +84,9 @@
     if (it.subject) el.dataset.subject = String(it.subject);
     if (it.content) el.textContent = String(it.content);
     radice.appendChild(el);
+    // Attaccata finché il menu è aperto: chi scrive la riga del ripiego guarda `isConnected` per dirla a schermo (#662).
+    doc.body.appendChild(radice);
+    m.pulizie.push(() => radice.remove());
     m.inline.set(n, el);
     let inAttesa = false;
     const spedisci = () => {
@@ -196,7 +199,7 @@
     let tastiera = false;
     try { tastiera = Menu.daTastiera() === true; } catch (_) {}
     const selezione = opzioni && opzioni.selezione ? contornoDellaSelezione() : null;
-    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera, ...(selezione ? { selezione } : {}) } })
+    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera, ...(selezione ? { selezione } : {}), ...(opzioni && opzioni.premi ? { premi: String(opzioni.premi) } : {}) } })
       // Un no (chiuso prima di comparire, tasto destro non visto dal main, strato guasto che il main ricrea e dice
       // all'utente): il menu finisce qui.
       .then((r) => {
@@ -230,6 +233,11 @@
     if (!m || msg.id !== m.id) return;
     if (msg.inline != null) {
       const el = m.inline.get(Number(msg.inline));
+      // «Spiegami di più» su una parola della spiegazione (#2388): lo fa la sezione, che sa da quale selezione viene.
+      if (typeof msg.piu === 'string') {
+        if (el && typeof el._filoSpiegaDiPiu === 'function') { try { el._filoSpiegaDiPiu(msg.piu); } catch (e) { console.error(e); } }
+        return;
+      }
       const b = el && D.trova(el, msg.cammino);
       // Un collegamento scritto dal modello lo apre la porta delle uscite, come nella pagina: qui non c'è una finestra
       // che lo segua.
@@ -260,7 +268,10 @@
     await fuocoPronto();
     try {
       if (msg.voce && typeof msg.voce === 'object') await A.pasteHistoryEntry(msg.voce, { giaInCima: true });
-      else await A.pasteFromClipboard({ testo: String(msg.testo || ''), immagine: String(msg.immagine || '') });
+      else {
+        const testo = (k) => String(msg[k] || '');
+        await A.pasteFromClipboard({ testo: testo('testo'), html: testo('html'), immagine: testo('immagine'), descrivi: msg.descrivi === true });
+      }
     } catch (e) { console.error(e); }
   }
 

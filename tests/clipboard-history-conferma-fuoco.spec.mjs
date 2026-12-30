@@ -22,7 +22,7 @@
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
-import { apriCronologia, statoCronologia } from './helpers/cronologiaAppunti.mjs';
+import { apriCronologia, statoCronologia, tastieraDellaCronologia } from './helpers/cronologiaAppunti.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -206,21 +206,22 @@ test('menu Incolla: da tastiera, tolta una voce il fuoco passa alla "x" successi
     const stato = await apriCronologia(app, web, '#ta');
     expect(stato.voci).toHaveLength(4);
     const voci = async () => (await statoCronologia(app, web)).voci;
+    const tasti = tastieraDellaCronologia(web);
 
     // Il pannello sta in uno shadow root chiuso: dalla ricerca, che ha il fuoco ed è dopo la lista, si risale col tabulatore.
-    for (let i = 0; i < 12 && !(await voci())[1].fuocoRimuovi; i++) await web.keyboard.press('Shift+Tab');
+    for (let i = 0; i < 12 && !(await voci())[1].fuocoRimuovi; i++) await tasti.press('Shift+Tab');
     expect((await voci())[1].fuocoRimuovi).toBe(true);
-    await web.keyboard.press('Enter');
+    await tasti.press('Enter');
     await expect.poll(async () => (await voci())[1].tolta).toBe(true);
     // Il fuoco è sulla "x" della voce dopo: un altro Invio toglie quella, non
     // niente. (Prima il bottone disabilitato buttava fuori il fuoco.)
-    await web.keyboard.press('Enter');
+    await tasti.press('Enter');
     await expect.poll(async () => (await voci())[2].tolta).toBe(true);
     await expect.poll(async () => (await voci()).filter((v) => !v.tolta).length).toBe(2);
 
     // E sul disco sono sparite proprio quelle due: riaperto il menu ne restano
     // due, la prima e l'ultima.
-    await web.keyboard.press('Escape');
+    await tasti.press('Escape');
     const dopo = await apriCronologia(app, web, '#ta');
     expect(dopo.voci.map((v) => v.testo)).toEqual(['voce-0', 'voce-3']);
   } finally {

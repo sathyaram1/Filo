@@ -23,6 +23,7 @@ import vm from 'node:vm';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { fileDelleAttivita, sorgenteDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIR = join(ROOT, 'src', 'pages', 'dashboard');
@@ -30,6 +31,37 @@ const DIR = join(ROOT, 'src', 'pages', 'dashboard');
 const parti = readdirSync(DIR).filter((f) => /^dashboard-.+\.js$/.test(f)).sort();
 const html = readFileSync(join(DIR, 'dashboard.html'), 'utf8');
 const dashJs = readFileSync(join(DIR, 'dashboard.js'), 'utf8');
+// Le attività (#3521): i pezzi si servono l'uno dell'altro nell'ordine degli <script>, e li inizializza
+// dashboard-attivita.js al posto di dashboard.js.
+const ATTIVITA = fileDelleAttivita();
+const PEZZI = ATTIVITA.slice(0, -1);
+
+// Carica una parte in un contesto SENZA document e SENZA window: se tocca il DOM mentre si carica, qui esplode. È tutto
+// il punto del controllo. Ritorna i globali SN_DASH_* che aggiunge lei e il contesto.
+function carica(f) {
+  const sandbox = {
+    SN_MSG: { MSG: new Proxy({}, { get: (_, k) => String(k) }) },
+    SN_CONST: { STORAGE_KEYS: new Proxy({}, { get: (_, k) => String(k) }) },
+    SN_ONBOARDING: { RESUME_NOTE: '' },
+    SN_RIGHE_ATTIVITA: {},
+  };
+  sandbox.self = sandbox;
+  vm.createContext(sandbox);
+  const esegui = (n) => vm.runInContext(readFileSync(join(DIR, n), 'utf8'), sandbox, { filename: n });
+  for (const prima of ATTIVITA.includes(f) ? ATTIVITA.slice(0, ATTIVITA.indexOf(f)) : []) esegui(prima);
+  const cera = new Set(Object.keys(sandbox));
+  esegui(f);
+  return { sandbox, nuovi: Object.keys(sandbox).filter((k) => k.startsWith('SN_DASH_') && !cera.has(k)) };
+}
+
+test('i pezzi delle attività stanno in ogni pagina che le usa, nell\'ordine in cui si servono', () => {
+  assert.deepEqual([...PEZZI].sort(), parti.filter((f) => f.startsWith('dashboard-attivita-')), 'un pezzo nella cartella è dichiarato in PEZZI');
+  for (const p of ['dashboard/dashboard.html', 'decks/decks.html']) {
+    const pagina = readFileSync(join(DIR, '..', p), 'utf8');
+    const caricati = [...pagina.matchAll(/<script src="(?:filo:\/\/newtab\/)?(dashboard-attivita[\w-]*\.js)"/g)].map((m) => m[1]);
+    assert.deepEqual(caricati, ATTIVITA, p);
+  }
+});
 
 test('ogni parte della home è fra gli <script> della pagina, prima di dashboard.js', () => {
   assert.ok(parti.length >= 4, `mi aspetto almeno 4 parti, trovate ${parti.length}`);
@@ -47,41 +79,28 @@ test('ogni parte della home è fra gli <script> della pagina, prima di dashboard
 
 test('una parte si carica senza toccare il DOM e registra il suo SN_DASH_*', () => {
   for (const f of parti) {
-    // Un contesto SENZA document e SENZA window: se il modulo tocca il DOM
-    // mentre si carica, qui esplode. È tutto il punto del controllo.
-    const sandbox = {
-      SN_MSG: { MSG: new Proxy({}, { get: (_, k) => String(k) }) },
-      SN_CONST: { STORAGE_KEYS: new Proxy({}, { get: (_, k) => String(k) }) },
-      SN_ONBOARDING: { RESUME_NOTE: '' },
-      SN_RIGHE_ATTIVITA: {},
-    };
-    sandbox.self = sandbox;
-    vm.createContext(sandbox);
+    let r = null;
     assert.doesNotThrow(
-      () => vm.runInContext(readFileSync(join(DIR, f), 'utf8'), sandbox, { filename: f }),
+      () => { r = carica(f); },
       `${f} non si carica in un contesto senza DOM: al caricamento un modulo registra e basta, `
       + 'il DOM lo tocca dentro init()',
     );
-    const nuovi = Object.keys(sandbox).filter((k) => k.startsWith('SN_DASH_'));
+    const { sandbox, nuovi } = r;
     assert.equal(nuovi.length, 1, `${f} deve registrare esattamente un globale SN_DASH_*, ne ha ${nuovi.length}`);
     const mod = sandbox[nuovi[0]];
+    // Un pezzo delle attività che non riceve niente dalla home non ha init.
+    if (PEZZI.includes(f) && !mod.init) {
+      assert.doesNotMatch(readFileSync(join(DIR, f), 'utf8'), /\bdeps\b|\bsend\b/, `${f} usa una dipendenza della home senza riceverla`);
+      continue;
+    }
     assert.equal(typeof mod.init, 'function',
       `${nuovi[0]} non espone init(deps): è così che riceve le sue dipendenze dalla home`);
   }
 });
 
 test('dashboard.js inizializza tutte le parti che carica', () => {
-  for (const f of parti) {
-    const sandbox = {
-      SN_MSG: { MSG: new Proxy({}, { get: (_, k) => String(k) }) },
-      SN_CONST: { STORAGE_KEYS: new Proxy({}, { get: (_, k) => String(k) }) },
-      SN_ONBOARDING: { RESUME_NOTE: '' },
-      SN_RIGHE_ATTIVITA: {},
-    };
-    sandbox.self = sandbox;
-    vm.createContext(sandbox);
-    vm.runInContext(readFileSync(join(DIR, f), 'utf8'), sandbox, { filename: f });
-    const nome = Object.keys(sandbox).find((k) => k.startsWith('SN_DASH_'));
+  for (const f of parti.filter((x) => !PEZZI.includes(x))) {
+    const nome = carica(f).nuovi[0];
     // dashboard.js prende il modulo (`self.SN_DASH_X`) e lo inizializza: senza
     // la init, le dipendenze restano nulle e salta fuori solo all'uso.
     assert.ok(dashJs.includes(`self.${nome}`),
@@ -93,10 +112,25 @@ test('dashboard.js inizializza tutte le parti che carica', () => {
   }
 });
 
+test('dashboard-attivita.js passa a ogni pezzo le dipendenze che riceve dalla home', () => {
+  const { sandbox } = carica('dashboard-attivita.js');
+  const ricevute = new Map();
+  for (const n of Object.keys(sandbox).filter((k) => k.startsWith('SN_DASH_ATT_') && sandbox[k].init)) {
+    sandbox[n].init = (deps) => ricevute.set(n, deps);
+  }
+  const deps = { send: () => {}, archiviaAzione: () => {}, pagina: () => 'p', chatAttuale: () => 'c' };
+  sandbox.SN_DASH_ATTIVITA.init(deps);
+  assert.ok(ricevute.size >= 7, `pezzi inizializzati: ${[...ricevute.keys()].join(', ')}`);
+  for (const [n, r] of ricevute) {
+    for (const k of ['send', 'pagina', 'chatAttuale']) assert.equal(r[k], deps[k], `${n}: ${k}`);
+    for (const k of ['archiviaAzione', 'proseguiQuandoLibero']) assert.equal(typeof r[k], 'function', `${n}: ${k}`);
+  }
+});
+
 test('il blocco di attività si crea con un contenitore esplicito', () => {
   // Il contratto con la home (#635): chi disegna un blocco dice DOVE va,
   // invece di scoprire a posteriori che finisce sempre nelle bolle.
-  const att = readFileSync(join(DIR, 'dashboard-attivita.js'), 'utf8');
+  const att = sorgenteDelleAttivita();
   // Il secondo argomento sono solo le opzioni di chi usa il blocco fuori dalla home (i verbi dei Mazzi, #1372).
   assert.match(att, /function createActivity\(container(?:, \{ verbi = null \} = \{\})?\)/,
     'createActivity deve ricevere il contenitore, non pescarlo da una variabile di pagina');
@@ -112,13 +146,12 @@ test('l\'aggancio dei test della home non cambia forma', () => {
   // Gli spec della chat (filo-action-levels, filo-open-background-tab,
   // dashboard-command, audit-notes-visibility…) disegnano azioni da qui senza
   // pilotare l'LLM: è la superficie che la divisione doveva lasciare identica.
-  // `ricompenseAvvio` la aspetta feedback-resolved-reward al posto di un tempo fisso (#1212);
-  // `allarmeOwnerChiesto` wallet-owner-conto, prima di far diventare owner chi c'è (#820).
+  // `ricompenseAvvio` la aspetta feedback-resolved-reward al posto di un tempo fisso (#1212).
   // `scriveUtente` filo-action-levels, le parole che la conferma di un costo 4 rimanda (#1312).
   const hook = dashJs.match(/window\.__filoDashActions = \{([\s\S]*?)\};/)?.[1];
   assert.ok(hook, 'non trovo window.__filoDashActions in dashboard.js');
   const chiavi = [...hook.matchAll(/^\s*(\w+)[,:]/gm)].map((m) => m[1]).sort();
-  assert.deepEqual(chiavi, ['allarmeOwnerChiesto', 'applyCommandCwd', 'getCwd', 'refreshAccountControl', 'renderActions', 'ricompenseAvvio', 'scriveUtente'],
+  assert.deepEqual(chiavi, ['applyCommandCwd', 'getCwd', 'refreshAccountControl', 'renderActions', 'ricompenseAvvio', 'scriveUtente'],
     'la superficie dell\'aggancio è cambiata: gli spec che la usano si romperebbero tutti insieme');
 });
 

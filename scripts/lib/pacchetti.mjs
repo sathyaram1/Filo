@@ -105,7 +105,7 @@ export function electronInUso(base, { platform = process.platform, apri = openSy
 /** `--no-save`: il lock è quello del ramo e non si riscrive. Il binario di Electron lo scarica il primo avvio. */
 export function npmInstall(radice, extra = []) {
   const r = spawnSync('npm', ['install', '--no-save', '--no-audit', '--no-fund', '--prefer-offline', ...extra], {
-    cwd: radice, stdio: 'inherit', shell: process.platform === 'win32', timeout: TETTO_INSTALLAZIONE_MS,
+    cwd: radice, stdio: 'inherit', shell: process.platform === 'win32', timeout: TETTO_INSTALLAZIONE_MS, windowsHide: true,
   });
   return { codice: r.status === null ? 1 : r.status, errore: r.error ? String(r.error.message || r.error) : '' };
 }

@@ -5,7 +5,6 @@ const { BrowserWindow } = require('electron');
 const Disco = require('../shim/storage');
 const ContatoriSicurezza = require('./contatoriSicurezza');
 const ContestoFilo = require('./contestoFilo');
-const RicordiFilo = require('./ricordiFilo');
 const { SN_CONST, SN_MSG } = globalThis;
 const { ACTIONS } = SN_CONST;
 const { MSG } = SN_MSG;
@@ -293,12 +292,11 @@ async function unaCitazione(p, chatId) {
   if (p.chat && !chat) return { ref: null, citata: { manca: true, ...pos } };
   const i = chat ? RispostaA.posto(chat, { i: p.i, testo: p.testo, role: p.role }) : -1;
   // `da`/`a` contano sul testo che la pagina manda; senza testo (una citazione riletta dal filo) sul messaggio stesso.
-  const passo = p.a != null ? p.testo.slice(p.da, p.a) : '';
+  const passo = RispostaA.passo(p.testo, p);
   let segni = p.a != null ? { da: p.da, a: p.a } : {};
-  if (i >= 0 && passo.trim() && String(chat.messages[i].text || '') !== p.testo) {
+  if (i >= 0 && passo && String(chat.messages[i].text || '') !== p.testo) {
     // Ritrovato per posto con un testo un po' diverso: il passo si rimisura sul testo dell'archivio.
-    const t = RispostaA.trovaPasso(String(chat.messages[i].text || ''), passo);
-    segni = t && !t.tutto ? { da: t.da, a: t.a } : {};
+    segni = RispostaA.portaPasso(p.testo, p, { scritto: chat.messages[i].text }) || {};
   }
   const ref = i >= 0
     ? RispostaA.riferimento({ chat: chat.id, i, ts: chat.messages[i].ts, ...segni, ...pos })
@@ -655,11 +653,11 @@ const Indice = require('./indiceArchivio').creaIndice({
   coda: globalThis.SN_CODA_ADATTIVA,
   inArricchimento,
   incognito: () => Disco.inIncognito(),
-  crediti: (err) => Boolean(globalThis.SN_WALLET && globalThis.SN_WALLET.isOutOfCredits(err)),
-  // Crediti finiti: l'avviso di sempre. Limite di spesa: l'ha scelto l'utente, e lo dice già chi lo fa rispettare.
+  crediti: (err) => Boolean(globalThis.SN_WALLET && globalThis.SN_WALLET.isTettoRaggiunto(err)),
+  // Limite della settimana (402): l'avviso di sempre. Limite di spesa: l'ha scelto l'utente, e lo dice già chi lo fa rispettare.
   avvisa: (motivo, err, modello) => {
     console.warn('[SN] indice delle schede chiuse fermo:', motivo, (err && err.message) || err);
-    if (motivo === 'crediti') { globalThis.SN_WALLET_MAIN?.outOfCreditsNotice(err); return; }
+    if (motivo === 'crediti') { globalThis.SN_WALLET_MAIN?.tettoRaggiunto(err); return; }
     avvisoIndice(motivo, modello, err).then((text) => { if (text) avvisoDiFilo({ text, duration: 8000, tipo: 'indice_chiuse_fermo' }); }).catch(() => {});
   },
 });
@@ -974,7 +972,9 @@ function casaPertinente(parole, it) {
 // Ogni destinatario riceve il messaggio ritagliato sul PROPRIO indirizzo (frame
 // per frame): a un sito arrivano solo i tipi che il codice di Filo lì ascolta.
 // Quello che serve al registro dei cambi per rimettere le cose com'erano, e per dirlo alle pagine.
-RicordiFilo.collega({ vettori: (texts) => embedTexts(texts), quantizza: quantizeEmbedding, coseno: cosineInt });
+require('./ricordiNellApp').collega({
+  vettori: (texts) => embedTexts(texts), quantizza: quantizeEmbedding, coseno: cosineInt, tentativo: (settings) => embedAttempt(settings),
+});
 
 module.exports = {
   filtroDelicate,

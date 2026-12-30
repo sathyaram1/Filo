@@ -94,6 +94,25 @@ const copie = (app, testo) => app.evaluate(async (_e, t) => {
   };
 }, testo);
 
+// Da qui in poi le richieste della chat si tengono: `scriviEAscolta` manda un messaggio e ritorna quello che il modello riceve.
+async function ascolta(app) {
+  await app.evaluate(() => {
+    globalThis.__visti = [];
+    const P = globalThis.SN_PROVIDERS;
+    const vero = P.streamCompleteWithFallback;
+    P.streamCompleteWithFallback = (o) => { globalThis.__visti.push(JSON.stringify(o.messages)); return vero(o); };
+  });
+}
+async function scriviEAscolta(app, page, testo, risposta) {
+  await app.evaluate(() => { globalThis.__visti = []; });
+  await page.locator('#input').fill(testo);
+  await page.locator('#sendBtn').click();
+  const visti = () => app.evaluate(() => globalThis.__visti.join('\n'));
+  await expect.poll(visti, { timeout: 30_000 }).toContain(testo);
+  await expect(page.locator('.dash-bubble-filo', { hasText: risposta }).last()).toBeVisible({ timeout: 15_000 });
+  return visti();
+}
+
 test.beforeEach(async ({ app }) => { await app.evaluate((_e, d) => { globalThis.__detto = d; }, DETTO); });
 
 test('«dimentica per sempre che sono vegetariano»: la riga se ne va da Cronologia AI e cache, la chat tiene il messaggio', async ({ app, shell }) => {
@@ -120,17 +139,10 @@ test('«dimentica per sempre che sono vegetariano»: la riga se ne va da Cronolo
   expect((await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO).toBe('Si chiama Marta');
 
   // Il resoconto dell'azione non riporta la riga (#1872): il turno dopo non la manda al modello né in Cronologia AI.
-  await app.evaluate(() => {
-    globalThis.__visti = [];
-    const P = globalThis.SN_PROVIDERS;
-    const vero = P.streamCompleteWithFallback;
-    P.streamCompleteWithFallback = (o) => { globalThis.__visti.push(JSON.stringify(o.messages)); return vero(o); };
-  });
-  await page.locator('#input').fill('Che tempo fa domani?');
-  await page.locator('#sendBtn').click();
-  await expect.poll(() => app.evaluate(() => globalThis.__visti.join('\n')), { timeout: 30_000 }).toContain('Che tempo fa domani?');
-  await expect(page.locator('.dash-bubble-filo').last()).toBeVisible();
-  expect(await app.evaluate(() => globalThis.__visti.join('\n')), 'la riga cancellata non torna al modello').not.toContain(RIGA);
+  await ascolta(app);
+  const visto = await scriviEAscolta(app, page, 'Che tempo fa domani?', 'Dimenticato.');
+  expect(visto, 'la riga cancellata non torna al modello').not.toContain(RIGA);
+  expect(visto, 'il modello sa che la cancellazione è fatta').toContain('Cancellato per sempre dalla memoria: una riga');
   await expect.poll(async () => (await copie(app, RIGA)).file, { timeout: 5_000 }).toEqual([]);
   await expect(page.locator('.dash-bubble-filo', { hasText: RIGA })).toHaveCount(0);
 });
@@ -161,12 +173,45 @@ test('«Cancella per sempre» dal quaderno toglie la riga anche dalle copie; il 
   await expect.poll(() => copie(app, RIGA), { timeout: 15_000 }).toEqual({ file: [], voci: [], cache: [], cacheChat: 1, messaggio: true });
 });
 
+// #3267 — la memoria riletta in un turno resta davanti al modello nei turni dopo: la cancellazione la toglie anche da lì,
+// da qualunque strada arrivi.
+test('una riga riletta in chat e poi cancellata dal quaderno non torna al modello al messaggio dopo; il resto della memoria sì', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await configura(app, [{ toolCalls: [{ id: 'l1', name: 'LEGGI_MEMORIA', arguments: '{}' }] }, { text: 'Ecco cosa so di te.' }, { text: 'Va bene.' }]);
+  await semina(app);
+  await ascolta(app);
+  expect(await scriviEAscolta(app, page, 'cosa sai di me?', 'Ecco cosa so di te.'), 'prima il modello la vede').toContain(RIGA);
+
+  const quaderno = await openTab(QUADERNO);
+  const riga = () => quaderno.locator('.qd-riga').filter({ has: quaderno.locator('.qd-testo', { hasText: /^È vegetariano$/ }) });
+  await riga().hover();
+  await riga().locator('.qd-tasto[aria-label="Togli dalla memoria"]').click();
+  await quaderno.locator('.qd-nascoste').evaluate((d) => { d.open = true; });
+  await riga().hover();
+  await quaderno.locator('.qd-gruppo[data-gruppo="nascoste"] .qd-tasto[aria-label="Cancella per sempre"]').click();
+  await clickConfirm(quaderno, 'ok');
+  await expect(quaderno.locator('.qd-gruppo[data-gruppo="nascoste"]')).toHaveCount(0, { timeout: 5_000 });
+
+  await shell.locator('.tab').first().click();
+  const visto = await scriviEAscolta(app, page, 'E adesso?', 'Va bene.');
+  expect(visto, 'la riga cancellata non torna al modello').not.toContain(RIGA);
+  expect(visto.split('Si chiama Marta').length - 1, 'il resto resta nel CONTESTO e nella rilettura').toBeGreaterThanOrEqual(2);
+  expect(visto).toContain('[ricordo cancellato]');
+});
+
 test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro e la cache perde le uscite di chi la scriveva', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
-  await configura(app, [{ toolCalls: [{ id: 'c1', name: 'CANCELLA_MEMORIA', arguments: '{}' }] }, { text: 'Fatto.' }]);
+  await configura(app, [
+    { toolCalls: [{ id: 'l1', name: 'LEGGI_MEMORIA', arguments: '{}' }] }, { text: 'Ecco cosa so di te.' },
+    { toolCalls: [{ id: 'c1', name: 'CANCELLA_MEMORIA', arguments: '{}' }] }, { text: 'Fatto.' },
+  ]);
   await semina(app);
+  await ascolta(app);
+  await scriviEAscolta(app, page, 'cosa sai di me?', 'Ecco cosa so di te.');
   await page.locator('#input').fill('dimentica tutto di me');
   await page.locator('#sendBtn').click();
   const bottone = page.locator('button.dash-action-btn', { hasText: 'Eliminare DEFINITIVAMENTE' });
@@ -183,4 +228,6 @@ test('«dimentica tutto»: nessuna voce tiene la memoria in chiaro e la cache pe
   const tracce = await app.evaluate(async () => (await globalThis.SN_HISTORY.list())
     .filter((it) => ['filo_compact', 'filo_lesson'].includes(it.action)).map((it) => [it.output, typeof it.input.profilo, typeof it.input.moduli]));
   expect(tracce.sort()).toEqual([['', 'object', 'undefined'], ['', 'undefined', 'object']]);
+  const visto = await scriviEAscolta(app, page, 'E adesso?', 'Fatto.');
+  for (const t of [RIGA, 'Si chiama Marta', 'Risposte brevi']) expect(visto, 'la memoria cancellata non torna al modello').not.toContain(t);
 });

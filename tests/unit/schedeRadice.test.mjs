@@ -58,10 +58,13 @@ test('dalla copia fissata l\'agente delle schede parte nel clone, e il clone è 
   const riga = String(r.stdout || '').split('\n').find((l) => l.startsWith('VISTI '));
   assert.ok(riga, `l'agente non è partito:\n${r.stdout}\n${r.stderr}`);
   const visti = JSON.parse(riga.slice('VISTI '.length));
-  assert.equal(visti.length, 1);
-  assert.equal(resolve(visti[0].cwd), clone, 'l\'agente parte nel clone del lavoro');
-  assert.notEqual(resolve(visti[0].cwd), resolve(copia));
-  assert.ok(visti[0].input.includes(`Radice del repo: ${clone}`), 'il testo dell\'agente nomina il clone come radice del repo');
+  // La risposta finta non è una scheda: torna una volta all'agente per la correzione (#3169), dalla stessa radice.
+  assert.equal(visti.length, 2);
+  for (const v of visti) {
+    assert.equal(resolve(v.cwd), clone, 'l\'agente parte nel clone del lavoro');
+    assert.notEqual(resolve(v.cwd), resolve(copia));
+    assert.ok(v.input.includes(`Radice del repo: ${clone}`), 'il testo dell\'agente nomina il clone come radice del repo');
+  }
 });
 
 test('dalla copia fissata il no alle schede dentro il repo pubblico guarda il clone', () => {

@@ -16,6 +16,8 @@
   const T_ACCESSO = MSG.COOKIES_ACCESSO || 'cookies_accesso';
   const T_ANSWER_BASE = MSG.COOKIES_ANSWER_BASE || 'cookies_answer_base';
 
+  const { CLICKABLE, pinned, isRejectText, leavesPage, aboutConsent, looksLikeConsent, reopenLink } = global.SN_COOKIE_RICONOSCI;
+
   const IS_TOP = (() => { try { return window.top === window.self; } catch (_) { return false; } })();
 
   const chrome = global.chrome;
@@ -295,16 +297,6 @@
     },
   ];
 
-  // Frasi di rifiuto (fallback testuale, multilingua) — usate SOLO dentro
-  // contenitori che sembrano un banner cookie, per non premere pulsanti a caso.
-  const REJECT_PHRASES = [
-    'reject all', 'reject', 'decline all', 'decline', 'refuse all', 'refuse',
-    'deny', 'rifiuta tutto', 'rifiuta', 'rifiuto', 'non accetto', 'continua senza accettare',
-    'continue without accepting', 'tout refuser', 'refuser', 'ablehnen', 'alle ablehnen',
-    'rechazar', 'rechazar todo', 'reject non-essential', 'only necessary', 'solo necessari',
-    'non acconsento', 'do not consent',
-  ];
-
   const HAND_HIDE = CMPS.flatMap((c) => c.hide || []);
   // Un CMP scritto a mano che monta il suo banner. Non «Impostazioni cookie» né l'involucro: restano in pagina dopo la risposta.
   const HAND_SIGN = CMPS.flatMap((c) => [
@@ -314,45 +306,6 @@
   function carriesCmp(root) {
     try { return !!pick(root, HAND_SIGN); } catch (_) { return false; }
   }
-  // Container che hanno l'aria di un consenso cookie (per limitare il fallback).
-  const CONSENT_HINT = /(cookie|consent|gdpr|cmp|privacy|consenso|cmpwrapper|didomi|onetrust|cybot|qc-cmp|sp_message|usercentrics|iubenda|truste)/i;
-
-  function looksLikeConsent(el) {
-    let n = el;
-    for (let i = 0; i < 6 && n && n !== document.body; i++) {
-      const id = (n.id || '') + ' ' + (typeof n.className === 'string' ? n.className : '');
-      if (CONSENT_HINT.test(id)) return true;
-      n = n.parentElement;
-    }
-    return false;
-  }
-
-  // «Rifiuta e abbonati» porta alla pagina dell'abbonamento: non è un rifiuto, è l'altra metà di un banner da nascondere.
-  const NOT_A_REJECT = /(abbona|abbonati|subscri|abonn|suscri|assin|premium|paga|pay|acquista|compra|buy|accedi|login|log in|sign in|registr)/i;
-
-  // I due controlli in testa scartano senza normalizzare i link che avvolgono un intero blocco (un post, una scheda).
-  function isRejectText(el) {
-    if (el.childElementCount > 3) return false;
-    const raw = el.textContent || '';
-    if (raw.length > 120) return false;
-    const txt = raw.trim().toLowerCase().replace(/\s+/g, ' ');
-    if (!txt || txt.length > 40) return false;
-    if (!REJECT_PHRASES.some((p) => txt === p || txt.startsWith(p))) return false;
-    return !NOT_A_REJECT.test(txt);
-  }
-
-  // Un «rifiuta» che porta a un'altra pagina non è il tasto del banner: premerlo porterebbe via l'utente.
-  function leavesPage(a) {
-    if (a.target === '_blank') return true;
-    const href = (a.getAttribute('href') || '').trim();
-    if (!href || href[0] === '#' || /^javascript:/i.test(href)) return false;
-    try {
-      const u = new URL(href, location.href);
-      return u.origin !== location.origin || u.pathname !== location.pathname || u.search !== location.search;
-    } catch (_) { return true; }
-  }
-
-  const CLICKABLE = 'button, a[role="button"], [role="button"], a, input[type="button"], input[type="submit"]';
 
   // Un button/link con testo di rifiuto. Dentro `root` qualsiasi; nel resto della pagina solo se
   // sta in un contenitore di consenso. Conservativo per costruzione.
@@ -606,28 +559,6 @@
     return false;
   }
 
-  // Il collegamento per riaprire le preferenze resta in pagina dopo la risposta, e la lista lo nomina: non è un banner,
-  // né da nascondere né da contare (#1279.4). Per forma: un comando solo, senza una scritta fuori da lui.
-  const REOPEN = [
-    '.ot-sdk-show-settings', '#ot-sdk-btn', '.optanon-show-settings', '#cookie-law-info-again', '#cookie_hdr_showagain',
-    '.cky-btn-revisit-wrapper', '.cmplz-manage-consent', '#CookiebotWidget', '.iubenda-tp-btn',
-  ].join(',');
-
-  function flat(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
-
-  function reopenLink(el) {
-    try { if (el.matches(REOPEN)) return true; } catch (_) {}
-    let text = '';
-    try { text = flat(el.innerText); } catch (_) {}
-    if (text.length > 60) return false;
-    let btns = [];
-    try { btns = el.matches(CLICKABLE) ? [el] : [...el.querySelectorAll(CLICKABLE)].slice(0, 2); } catch (_) {}
-    if (btns.length !== 1) return false;
-    let own = '';
-    try { own = flat(btns[0].innerText); } catch (_) {}
-    return own === text;
-  }
-
   function bannerTick(knownCmp) {
     const B = global.SN_COOKIE_BANNERS;
     if (!IS_TOP || !B || !B.isRunning() || reported.has('rejected')) return;
@@ -647,16 +578,6 @@
       if (B.hide(el)) noteHidden();
     }
     if (recheck) scheduleScanIn(recheck);
-  }
-
-  // Le regole riconoscono un banner dalla forma, e la stessa forma porta anche l'avviso adblock o il limite di
-  // articoli gratuiti: si nasconde solo un messaggio che parla di cookie o di consenso.
-  const CONSENT_TEXT = /cookie|\bconsent\b|consenso|consentement|consentimiento|consentimento|einwilligung|zustimmung|toestemming|samtycke|samtykke|eväste/i;
-
-  function aboutConsent(el) {
-    let t = '';
-    try { t = (el && (el.innerText || el.textContent)) || ''; } catch (_) {}
-    return CONSENT_TEXT.test(t);
   }
 
   // ─── banner senza «rifiuta» dentro un riquadro: lo nasconde la pagina ───────
@@ -703,10 +624,6 @@
       x.hash = ''; y.hash = '';
       return x.href === y.href;
     } catch (_) { return false; }
-  }
-
-  function pinned(el) {
-    try { const p = getComputedStyle(el).position; return p === 'fixed' || p === 'sticky'; } catch (_) { return false; }
   }
 
   // Il velo che porta il riquadro: l'antenato fisso più esterno senza contenuto suo, o il riquadro se è fisso lui.
