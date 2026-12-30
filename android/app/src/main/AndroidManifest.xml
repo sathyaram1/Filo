@@ -25,6 +25,12 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- I promemoria suonano al minuto, e tornano dopo un riavvio. Android 12 vuole il primo, che lì è già dato; dal 13 il
+         secondo vale senza domanda per chi, come Filo, ha una funzione che è una sveglia. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Un telefono senza uno di questi installa Filo lo stesso. -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
