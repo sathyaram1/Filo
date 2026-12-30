@@ -337,6 +337,19 @@ class PostoTest {
     }
 
     @Test
+    fun `persa la chiave, un «fra poco» del server costa un quarto d'ora e non un giorno`() = conPosto {
+        server.posto = "si"
+        server.noAllaNuova = "too_soon"
+        apri()
+        aspetta("la chiave richiesta") { server.quante("walletReissue") == 1 }
+        server.noAllaNuova = null
+        ora += 16 * 60_000
+        ricontrolla()
+        dentro()
+        assertEquals(CHIAVE, posto.chiave())
+    }
+
+    @Test
     fun `chi risponde e non doveva viene segnalato all'owner, e la segnalazione non porta altro`() = conPosto {
         server.config = """{"fields":{"excludedProviders":{"arrayValue":{"values":[{"stringValue":"Escluso Inventato"}]}}}}"""
         apri()
