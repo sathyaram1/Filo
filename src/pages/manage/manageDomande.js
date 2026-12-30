@@ -616,14 +616,6 @@
     return head;
   }
 
-  // Riscritta per l'owner dal compito che la smista (§3.5): il testo di chi chiedeva resta intero nelle note per gli
-  // agenti. Non lo è una uscita com'era (smistamento fallito), né una chiusa prima di arrivare all'owner.
-  function riscritta(d) {
-    const e = d.esito && typeof d.esito === 'object' ? d.esito : {};
-    return !!String(d.notePerAgenti || '').trim() && !d.illeggibile && d.stato !== 'in_smistamento' && d.smistamento !== 'fallito'
-      && !d.soloOwner && !e.automatica && !e.smistata;
-  }
-
   // L'owner risponde anche mentre la smista un agente: la sua risposta chiude lo smistamento (#2702).
   function daRispondere(d) {
     return d.stato === 'aperta' || d.stato === 'in_smistamento';
