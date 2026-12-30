@@ -1083,10 +1083,8 @@ describe('rimettere i file di una piattaforma su una versione già uscita', () =
       assert.match(testo, new RegExp(`inputs\\.ripubblica_${piattaforma}`), 'la casella dell\'avvio a mano non fa partire niente');
       assert.match(testo, /needs\.release\.result == 'success'/,
         'sulla strada automatica si parte solo se la metà Windows è andata bene: attaccarsi a una release che non è uscita apre un feedback per niente');
-      assert.match(testo, /avvio a mano senza il numero della versione/, 'senza numero il lavoro deve fermarsi, non indovinare');
-      assert.match(testo, /CODICE="\$CHIESTA"/, 'a mano si deve ricostruire il codice della versione a cui ci si attacca');
-      assert.match(testo, /tr -d '\[:space:\]'/, 'uno spazio incollato per sbaglio nel numero non deve costare un giro a vuoto');
-      assert.match(testo, /CHIESTA="v\$\{CHIESTA\}"/, 'la «v» dimenticata davanti al numero non deve costare un giro a vuoto');
+      // Quale versione e quale codice lo decide lo script, provato in tests/unit/releaseBersaglio.test.mjs.
+      assert.match(testo, /VERSIONE_A_MANO: \$\{\{ inputs\.ripubblica_versione \}\}/, 'il numero scritto nella casella non arriva allo script');
       const passiJob = testo.slice(testo.indexOf('    steps:'));
       const occorrenze = (passiJob.match(/needs\.release\.outputs\.version/g) || []).length;
       assert.equal(occorrenze, 1,
