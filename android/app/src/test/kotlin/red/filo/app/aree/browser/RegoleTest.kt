@@ -90,7 +90,8 @@ class RegoleTest {
         }
         val posta = delicata("https://mail.google.com/mail")
         assertEquals(listOf(false, true, true), Livello.entries.map { chiedePrima(it, posta, password = false, incognito = false) })
-        assertEquals(listOf(false, false, true), Livello.entries.map { chiedePrima(it, delicata("https://notintesasanpaolo.com"), password = false, incognito = false) })
+        for (sito in listOf("https://notintesasanpaolo.com", "https://arredosanitari.it", "https://salute.example.com", "https://hospitalityclub.org"))
+            assertEquals(sito, listOf(false, false, true), Livello.entries.map { chiedePrima(it, delicata(sito), password = false, incognito = false) })
     }
 
     @Test
