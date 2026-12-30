@@ -13,6 +13,10 @@ che l'owner ha già deciso. Sei già sul ramo: non cambiarlo, e non fondere su `
   - `segreto_nel_diff`: togli la riga che i `rilievi` indicano e non copiarne mai il valore. Se può essere una chiave
     vera, dillo nel report: va sostituita.
 - `sblocco`: il lavoro era fermo per un guasto. Non è una risposta dell'owner.
+- `riallinea`: prima di tutto rifai la base, o la consegna è rifiutata: `git fetch origin main`, poi `git rebase
+  origin/main`, ognuno da solo nella sua chiamata, tenendo nei conflitti tutte e due le intenzioni. Poi applichi la
+  risposta. Il lavoro aveva passato la verifica: ogni riga che cambi oltre a questo la fa ripartire. Nel report, dove
+  erano i conflitti e quali file hai cambiato per la risposta.
 
 <!-- includi: _ripresa-bocciatura.md -->
 
