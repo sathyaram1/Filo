@@ -12,6 +12,7 @@ import java.util.UUID
 import kotlinx.coroutines.launch
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.siPuoPrendere
 
 /** «Allega» su un sito: la scelta è quella del telefono, con la fotocamera accanto se il sito vuole una foto. */
 internal class AllegatiAlSito(private val pagine: Pagine) {
