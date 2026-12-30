@@ -150,8 +150,7 @@
 /* ── A destra: la colonna, e ciò che si apre da lei ── */
 .lv-destra { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: flex-start; justify-content: flex-end; }
 .lv-destra > * { pointer-events: auto; }
-.lv-colonna, .lv-altri { width: 56px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.lv-altri { background: var(--lv-rialzo); border-radius: 0 0 var(--sn-radius, 10px) var(--sn-radius, 10px); }
+.lv-destra .cs-colonna { align-self: stretch; }
 .lv-senza-video .lv-destra { display: none; }
 .lv-icona {
   all: unset;
