@@ -2759,8 +2759,7 @@
     const sentences = words ? (text.match(/[.!?]+(\s|$)/g) || []).length || 1 : 0;
     // Conta solo i blocchi con contenuto reale: il <p> vuoto iniziale del
     // contenteditable non è un paragrafo.
-    const paragraphs = Array.from(docEl.querySelectorAll('p, h1, h2, h3, li, blockquote'))
-      .filter((el) => (el.textContent || '').trim()).length;
+    const paragraphs = INCOLLA.blocchiScritti();
     // Nessuna parola → nessun tempo di lettura (niente minimo forzato a 1 min).
     const readingMin = words ? Math.max(1, Math.round(words / 200)) : 0;
     return { words, chars, sentences, paragraphs, readingMin };
