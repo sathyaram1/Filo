@@ -57,7 +57,7 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
         val istruzioni = if (conAllegati && REGOLA_DEGLI_ARGOMENTI !in richiesta.istruzioni) "${richiesta.istruzioni}\n\n$REGOLA_DEGLI_ARGOMENTI".trim() else richiesta.istruzioni
         val scritti = tokenDi(istruzioni + strumenti.joinToString("")) + richiesta.messaggi.map { it.peso() }.somma()
         var strada: Strada? = null
-        qui.chiamata.manda(modello, richiesta.perche, (scritti + pesati).alMassimo) { s -> strada = s; corpo(s, istruzioni, strumenti, messaggi, richiesta.sforzo ?: s.sforzo, richiesta.subito) }.collect { arrivo ->
+        qui.chiamata.manda(modello, richiesta.perche, (scritti + pesati).alMassimo, cede = richiesta.cede) { s -> strada = s; corpo(s, istruzioni, strumenti, messaggi, richiesta.sforzo ?: s.sforzo, richiesta.subito) }.collect { arrivo ->
             when (arrivo) {
                 is Arrivo.Testo -> emit(Pezzo.Testo(arrivo.testo))
                 is Arrivo.Fine -> finisci(strada!!, arrivo)
