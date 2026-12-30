@@ -471,9 +471,8 @@ class FinestreDellaPagina {
     if (this._fileDaFile(tab, url)) {
       try { tab.view.webContents.loadURL(url); } catch (_) {}
     } else {
-      const nuova = FileDelComputer.concedi(url, { come: davanti._fileConcesso });
+      const nuova = FileDelComputer.concedi(url, { come: davanti._fileConcesso, finestra: this.partition });
       if (!nuova) return null;
-      FileDelComputer.revoca(tab._fileConcesso);
       tab._fileConcesso = nuova;
       this._recreateView(tab, url, { nuova: true });
     }
