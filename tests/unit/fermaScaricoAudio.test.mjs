@@ -16,6 +16,7 @@ class FinestraFinta {
   constructor() {
     this.chiusa = false;
     this.webContents = {
+      once() {},
       executeJavaScript: async (codice) => {
         if (codice.includes('T.decodifica')) return { secondi: 40, pezzi: 2, inizi: [0, 30] };
         return codice.includes('wavDelPezzo(window') ? 'AAAA' : 0;
