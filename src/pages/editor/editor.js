@@ -2316,8 +2316,7 @@
 
   docEl.addEventListener('input', (e) => {
     if (ancorePiantate) togliAncore();
-    // Annulla e Ripeti che rimettono «# » non riconvertono: il Ripeti rifaceva la conversione e perdeva il resto della storia.
-    if (!/^history/.test(e.inputType || '')) handleMarkdownBlock();
+    righe.dopoInput(e);
     onDocInput();
   });
   window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
