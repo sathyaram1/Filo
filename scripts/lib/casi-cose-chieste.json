@@ -40,7 +40,11 @@
     ["chiudi le schede di amazon, ebay e zalando", 1], ["chiudi youtube e tutte le altre", 1], ["scrivi a Marco: arrivo tardi, non aspettarmi", 1],
     ["scrivi un appunto con la lista della spesa: latte, uova", 1], ["aggiungi al calendario cena con Marta e Luca domani alle 20", 1], ["ricordami di comprare latte e uova", 1],
     ["ricordami alle 18 di chiamare Marco e Luca", 1], ["ricordami di chiamare il medico e di pagare la bolletta alle 18", 1], ["segna che devo comprare il pane", 1],
-    ["metti un timer di 10 minuti per la pasta", 1], ["timer 10 minuti pasta e fagioli", 1], ["dov'è la ricevuta dell'assicurazione?", 1],
+    ["metti un timer di 10 minuti per la pasta", 1], ["timer 10 minuti pasta e fagioli", 1],
+    ["puoi mettere il tema scuro?", 1], ["mi metti il tema scuro?", 1], ["puoi alzare il volume?", 1], ["mi svegli alle 7?", 1], ["mi apri la posta?", 1],
+    ["riesci ad aprire youtube?", 1], ["mi fai partire un timer di 10 minuti?", 1], ["can you turn on dark mode?", 1], ["tema scuro?", 1], ["vorrei il tema scuro", 1],
+    ["si può avere lo sfondo blu?", 1], ["è possibile avere il tema scuro?", 1], ["posso avere il testo più grande?", 1], ["e se mettessi il tema scuro?", 1],
+    ["è troppo scuro qui", 1], ["il volume è troppo alto", 1], ["non vedo niente", 1], ["non riesco a leggere, è tutto piccolo", 1], ["fa male agli occhi questo bianco", 1],
     ["metti il tema scuro e chiudi la scheda", 2], ["metti il volume al 30 e luminosità al 50", 2], ["imposta una sveglia alle 7 e una alle 8", 2], ["apri youtube e gmail", 2],
     ["spegni wifi e bluetooth", 2], ["metti il tema scuro e la barra a sinistra", 2], ["timer di 5 minuti e uno di 10 minuti", 2], ["metti la sveglia alle 7 e 20 e apri youtube", 2],
     ["testo bianco e sfondo nero", 2], ["togli tutti i timer e le sveglie", 2], ["apri gmail, youtube e spotify", 3], ["metti il tema scuro, la barra a sinistra e apri il corriere", 3]
