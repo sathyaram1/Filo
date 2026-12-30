@@ -625,7 +625,8 @@
     const nudo = senzaCortesia(norm);
     const testo = nudo !== norm && chiedeAzione(nudo) ? nudo : norm;
     const comanda = frasiDi(testo).some((f) => COMANDO_RE.test(f));
-    return HOWTO_QUESTION_RE.test(comanda ? testo.replace(CONSTATAZIONE_RE, ' ') : testo);
+    return HOWTO_QUESTION_RE.test(comanda ? testo.replace(CONSTATAZIONE_RE, ' ') : testo)
+      || (!comanda && DOMANDA_IN_PRIMA_PERSONA_RE.test(testo));
   }
 
   // Match puro coi titoli e le descrizioni del manifesto: l'id stabile della voce, o null.
