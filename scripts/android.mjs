@@ -353,25 +353,39 @@ async function conImmagini(qui, versioni, compiti) {
   console.log(`✓ ${png.length} ${png.length === 1 ? 'immagine' : 'immagini'} da guardare in ${dir}`);
 }
 
-/** Le tracce, nell'app appena costruita, del modulo che usa le altre app. `dove`: la sua cartella sotto app/build. */
-async function tracceNellApp({ jar }, dove = '') {
-  const temp = mkdtempSync(join(PROGETTO, 'app', 'build', 'mani-'));
+const DEBUG = join('outputs', 'apk', 'debug', 'app-debug.apk');
+const PLAY = join('play', 'outputs', 'bundle', 'release', 'app-release.aab');
+
+/** Le tracce, nel pacchetto `file` sotto app/build, di ciò che il Play Store non ammette. */
+async function tracceIn({ jar }, file) {
+  const temp = mkdtempSync(join(PROGETTO, 'app', 'build', 'tracce-'));
   try {
-    const apk = join(PROGETTO, 'app', 'build', dove, 'outputs', 'apk', 'debug', 'app-debug.apk');
-    const r = await lancia(jar, ['xf', apk], { cwd: temp });
-    if (!r.ok) throw new Fermo(`Non riesco ad aprire ${apk}: ${coda(r.uscita, 30)}`);
-    return tracceDelleMani(temp);
+    const pacchetto = join(PROGETTO, 'app', 'build', file);
+    const r = await lancia(jar, ['xf', pacchetto], { cwd: temp });
+    if (!r.ok) throw new Fermo(`Non riesco ad aprire ${pacchetto}: ${coda(r.uscita, 30)}`);
+    return tracceVietate(temp);
   } finally {
     rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
 
-/** L'app costruita senza il modulo che usa le altre app non ne ha traccia. Quella che ce l'ha dice se la ricerca sa trovarlo. */
-function senzaMani({ con, senza }) {
-  const nonViste = TRACCE.filter((t) => !con.some((v) => v.startsWith(`${t} in `)));
-  if (nonViste.length) throw new Fermo(`Nell'app intera non trovo ${nonViste.join(', ')}: la ricerca delle tracce non vale più (scripts/lib/android-senza-mani.mjs).`);
-  if (senza.length) throw new Fermo(`L'app costruita con -PfiloSenzaMani tiene tracce del modulo che usa le altre app:\n${senza.join('\n')}`);
-  console.log('✓ Senza il modulo che usa le altre app non ne resta traccia');
+function senzaTracce(trovate) {
+  if (trovate.length) throw new Fermo(`L'edizione per il Play Store tiene tracce di ciò che Google non ammette:\n${trovate.join('\n')}`);
+}
+
+/** L'edizione da file, che ce le ha, dice se la ricerca delle tracce sa trovarle. */
+function ricercaBuona(trovate) {
+  const nonViste = TRACCE.filter((t) => !trovate.some((v) => v.startsWith(`${t} in `)));
+  if (nonViste.length) throw new Fermo(`Nell'app intera non trovo ${nonViste.join(', ')}: la ricerca delle tracce non vale più (scripts/lib/android-edizioni.mjs).`);
+  console.log('✓ Nell\'edizione per il Play Store non resta traccia di ciò che Google non ammette');
+}
+
+/** Il pacchetto da caricare nel Play Store, non firmato: la firma e il caricamento sono dell'owner (android/play/GUIDA.md). */
+async function perIlPlayStore(qui, versioni, args) {
+  await offline(qui, versioni, ['-PfiloEdizione=play', ':app:bundleRelease', ...args]);
+  senzaTracce(await tracceIn(qui, PLAY));
+  const file = join(PROGETTO, 'app', 'build', PLAY);
+  console.log(`✓ ${file}: ${(statSync(file).size / 1e6).toFixed(1).replace('.', ',')} MB, da firmare e caricare (android/play/GUIDA.md)`);
 }
 
 const COMANDI = {
