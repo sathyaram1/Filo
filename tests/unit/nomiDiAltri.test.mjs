@@ -83,9 +83,9 @@ test('l\'azione porta il nome di altri solo se la sua riga lo mostra', () => {
   assert.equal(di({ nome: 'WIFI', parametri: { collega: true }, esito: {}, esitoSistema: { ok: true, nome: 'Casa' } }), 'wifi');
   assert.equal(di({ nome: 'VOLUME', parametri: { livello: 40 }, esito: {}, esitoSistema: { ok: true, volume: 40 } }), '');
   // Un nome mai usato pesa come uno sconosciuto anche quando si rilegge fra le cose successe (#3848).
-  for (const [nome, chiave] of [['WIFI', 'rete'], ['BLUETOOTH', 'nome']]) {
+  for (const [nome, chiave, segno] of [['WIFI', 'rete', 'nuova'], ['BLUETOOTH', 'dispositivo', 'nuovo']]) {
     for (const ok of [true, false]) {
-      const nomiDi = di({ nome, parametri: { nome: 'Bar' }, esito: {}, esitoSistema: { ok, [chiave]: 'Bar', nuova: true } });
+      const nomiDi = di({ nome, parametri: { nome: 'Bar' }, esito: {}, esitoSistema: { ok, [chiave]: 'Bar', [segno]: true } });
       assert.equal(fonteDiAccaduto({ tipo: 'azione', nomiDi }).classe, 5, `${nome} ${ok}`);
       const noto = di({ nome, parametri: { nome: 'Casa' }, esito: {}, esitoSistema: { ok, [chiave]: 'Casa' } });
       assert.equal(fonteDiAccaduto({ tipo: 'azione', nomiDi: noto }).classe, 3, `${nome} ${ok}`);
