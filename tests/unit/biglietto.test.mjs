@@ -38,7 +38,9 @@ function server(biglietti = {}, { rompi = false, status = 200 } = {}) {
       n += 1;
       const ticket = SEGRETO(String.fromCharCode(96 + n));
       const fp = FP(String(n % 10));
-      biglietti[ticket] = { fiducia: data.sporco ? 'non_fidato' : 'fidato', chiuso: false };
+      // Chi continua prende dal padre ciò che toglie la fiducia; senza padre resta fidato, ma non vale come owner (#4388).
+      const padre = data.padre && biglietti[data.padre];
+      biglietti[ticket] = { fiducia: padre && padre.fiducia === 'non_fidato' ? 'non_fidato' : 'fidato', lettureEsterne: !!data.sporco && !padre, chiuso: false };
       return ris({ ok: true, ticket, fp, fiducia: biglietti[ticket].fiducia });
     }
     const b = biglietti[data.ticket];
