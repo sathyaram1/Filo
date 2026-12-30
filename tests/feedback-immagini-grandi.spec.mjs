@@ -219,7 +219,7 @@ test('riquadro: una GIF animata oltre i 4 MB entra ferma, e non parte finché ch
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     window.__gif = new Blob([u], { type: 'image/gif' });
   }, gif.toString('base64'));
-  // «Invia» arriva prima che Filo sappia che la GIF è ferma.
+  // «Invia» arriva prima che l'avviso della GIF si possa leggere.
   await rilascia(page, '__gif', 'difetto.gif', 'image/gif');
   await page.locator('.sn-fb-send').click();
   const stato = page.locator('.sn-fb-status');
