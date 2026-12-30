@@ -648,6 +648,7 @@ function crea({ sistema = null } = {}) {
     let img;
     try { img = await cattura(f); } catch (e) { img = { errore: `la cattura non è riuscita (${(e && e.message) || e})` }; }
     const nome = img.nome || f.nome;
+    if (img.vietata) vietata(img.vietata);
     if (img.errore) {
       const s = S();
       if (img.nera && !f.filo && s.piattaforma() === 'darwin') {
