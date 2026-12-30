@@ -1,7 +1,10 @@
 package red.filo.app.aree.browser
 
 import android.Manifest
+import android.app.Activity
 import android.app.Application
+import android.app.DownloadManager
+import android.content.Intent
 import android.net.Uri
 import android.net.http.SslCertificate
 import android.net.http.SslError
