@@ -52,7 +52,7 @@ internal fun DomandeAFilo.vociDiPagina(): List<VoceDiPagina> {
                     VoceDiMenu("Togli la chiave") { chiave.togli() },
                 )
             },
-            visibile = ceNeUna,
+            siVede = ceNeUna,
         ) { if (chiave.tua) incollaChiave() else chiave.mettiDaParte(false) },
         VoceDiPagina(
             Posto.MODELLO, "Speso questo mese",
