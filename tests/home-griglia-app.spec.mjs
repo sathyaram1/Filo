@@ -285,13 +285,45 @@ test('un adattatore Bluetooth attaccato a griglia piena sta nel «+»: nessuna a
   await expect(page.locator('#dashFlash')).toContainText('griglia');
   await expect(nelPiu).toBeVisible();
   await page.screenshot({ path: join(SHOTS, '3927-bluetooth-nel-piu.png') });
-  const ultimo = page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-collegamento]').last();
-  await ultimo.click({ button: 'right' });
-  await menuDi(page).scegli('Metti nel «+»');
+  await liberaUnPosto(page);
   await nelPiu.click({ button: 'right' });
   await menuDi(page).scegli('Rimetti in vista');
   await expect(cella(page, 'bluetooth')).toHaveCount(1);
   await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toHaveCount(0);
+});
+
+// #3927 — la stessa voce chiesta a Filo, che la mostra dall'impostazione (già accesa).
+test('«mostra il Bluetooth nella home»: a griglia piena Filo dice che è nel «+», con un posto libero lo rimette in vista', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { page, nelPiu } = await bluetoothNelPiu(app);
+  const mostralo = async () => {
+    await modelloFinto(app, [{ toolCalls: [{ id: 'c1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"bluetooth_home","valore":"true"}' }] }, { text: 'Risposta.' }]);
+    await page.locator('#input').fill('mostra il Bluetooth nella home');
+    await page.locator('#sendBtn').click();
+    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBe(2);
+    return [...(await chiamateAlModello(app))[1]].reverse().find((m) => m.role === 'tool').content;
+  };
+  expect(String(await mostralo())).toContain('Bluetooth è nel «+»');
+  await expect(page.locator('.dash-activity').last()).toContainText('Bluetooth è nel «+»');
+  await expect(nelPiu).toBeVisible();
+  await liberaUnPosto(page);
+  await mostralo();
+  await expect(cella(page, 'bluetooth')).toHaveCount(1);
+});
+
+// #3927 — il riferimento si trova allo stesso modo per un sito e per un'app di Filo.
+test('«prima di Wikipedia» trova il collegamento «Wikipedia italiana» anche spostando un\'app di Filo', async ({ app }) => {
+  test.setTimeout(60_000);
+  await homeIntera(app);
+  const page = await home(app);
+  await app.evaluate(() => chrome.storage.local.set({ filo_barra_siti: [{ id: 'wiki', tipo: 'sito', url: 'https://it.wikipedia.org/', nome: 'Wikipedia italiana' }] }));
+  await page.reload();
+  await expect(cella(page, 'sito:wiki')).toHaveCount(1, { timeout: 10_000 });
+  const dove = await posto(page, 'sito:wiki');
+  await modelloFinto(app, [{ toolCalls: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"Cronologia","prima_di":"Wikipedia"}' }] }, { text: 'Fatto.' }]);
+  await page.locator('#input').fill('metti la cronologia prima di Wikipedia');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => posto(page, 'cronologia'), { timeout: 15_000 }).toBe(dove);
 });
 
 // #2781.3 — ieri l'utente ha messo le Impostazioni nell'ultimo posto prima del «+». Su un computer fisso le voci che il
