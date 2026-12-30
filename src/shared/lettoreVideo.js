@@ -194,6 +194,16 @@
       if (v === null) return { ok: false, frase: `La velocità va da ${VELOCITA[0]} a ${VELOCITA[VELOCITA.length - 1]}.` };
       out.valore = v;
     }
+    // Lo stato che si vuole, non «il contrario di adesso»: ripetere il comando non lo disfa.
+    const detto = String(c.valore ?? '').trim();
+    const si = !/^(no|false|0|off|spent[oa]|togli)$/i.test(detto);
+    if (cosa === 'specchia') out.valore = si;
+    if (cosa === 'audio' && detto) out.valore = si;
+    if (cosa === 'ruota' && detto) {
+      const gradi = num(detto.replace(/\s*(°|gradi)$/i, ''), -270, 360);
+      if (gradi === null || gradi % 90 !== 0) return { ok: false, frase: 'Il video si ruota a 0, 90, 180 o 270 gradi.' };
+      out.valore = (gradi + 360) % 360;
+    }
     if (cosa === 'ripeti' && c.valore != null) out.valore = num(c.valore, 0, 60) || 0;
     if (cosa === 'salva_pezzo') out.valore = /^vert/i.test(String(c.valore || '')) ? 'verticale' : 'originale';
     return { ok: true, comando: out };
