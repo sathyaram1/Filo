@@ -544,6 +544,7 @@ module.exports = {
   ePagina, idDi, apri, apriFile, daScheda, perLaPagina, salva, dimenticaConAnnulla, rimetti, vietato, vietati, improntaDeiByte, improntaDelFile, elencoCartella, salvaCartella, vicino, rinomina,
   leggiIndice, salvaIndice, daPartire,
   _perProve: {
+    chiave,
     usaCartella(c) { cartellaDiProva = c; indice = null; stati.clear(); effimere.clear(); },
     finito: () => Promise.all([...code.values()]),
   },
