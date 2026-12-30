@@ -159,6 +159,34 @@ class AvvisiSopraPagina {
     this._invia();
   }
 
+  // Da dove vola una carta che passa nella colonna della home (#3927): il posto e la misura che ha adesso sullo schermo,
+  // nei punti della scheda davanti. Si legge una volta, prima che la pila si richiuda; una carta che non si vedeva non ne
+  // ha uno, e non vola.
+  _partenze() {
+    const ora = new Map();
+    for (const c of this.stato.colonna) {
+      if (!this.partenze.has(c.id)) ora.set(c.id, c.vola ? this._postoNellaScheda(c.id) : null);
+      else ora.set(c.id, this.partenze.get(c.id));
+      const da = ora.get(c.id);
+      if (da) c.da = da;
+    }
+    this.partenze = ora;
+  }
+
+  _postoNellaScheda(id) {
+    const p = this.posti.get(id);
+    const scheda = this._schedaViva();
+    if (!p || !p.w || !p.h || !this.altezza || !this.vista || !scheda) return null;
+    const v = this.vista.getBounds();
+    const s = scheda.getBounds();
+    let z = 1;
+    try { z = scheda.webContents.getZoomFactor() || 1; } catch (_) { z = 1; }
+    const x = v.x + v.width - p.dx - p.w;
+    // In una pila più alta della finestra la carta può stare oltre la cima che si vede.
+    const y = Math.max(v.y, v.y + v.height - p.dy - p.h);
+    return { x: (x - s.x) / z, y: (y - s.y) / z, w: p.w / z, h: p.h / z };
+  }
+
   // #2390 — la colonna della home è della finestra: ogni sua home la riceve quando cambia.
   _allaHome() {
     const firma = JSON.stringify(this.stato.colonna);
