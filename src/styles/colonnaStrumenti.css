@@ -64,7 +64,8 @@
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  background: var(--sn-hover);
+  /* Piena anche dove l'hover è un velo: sopra un video l'icona presa sparirebbe nei colori. */
+  background: linear-gradient(var(--sn-hover), var(--sn-hover)) var(--sn-bg);
   color: var(--sn-accent);
   box-shadow: var(--sn-shadow);
   pointer-events: none;
