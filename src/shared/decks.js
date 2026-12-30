@@ -150,6 +150,16 @@
     return { deck: touch({ ...deck, carte }), removed: true };
   }
 
+  // Toglie `n` copie; quando finiscono la carta esce dal mazzo.
+  function removeCopies(deck, scryfallId, n) {
+    const entry = deck.carte.find((c) => c.scryfall_id === scryfallId);
+    const via = Math.floor(Number(n));
+    if (!entry || !(via > 0)) return { deck, removed: 0 };
+    if (via >= entry.qty) return { deck: removeCard(deck, scryfallId).deck, removed: entry.qty };
+    const carte = deck.carte.map((c) => (c === entry ? { ...c, qty: c.qty - via } : c));
+    return { deck: touch({ ...deck, carte }), removed: via };
+  }
+
   // Rimette una carta tolta con le sue copie, tag e gruppo; rientrata nel frattempo da un'altra strada, resta quella.
   function restoreCard(deck, voce, posto) {
     const id = String((voce && voce.scryfall_id) || '').trim();
