@@ -540,7 +540,7 @@
     d.className = 'ct-solo';
     d.append(...nodi);
     corpo.replaceChildren(d);
-    if (colonna) colonna.nodo.hidden = true;
+    fila.hidden = true;
   }
 
   function password(sbagliata, poi = null) {
