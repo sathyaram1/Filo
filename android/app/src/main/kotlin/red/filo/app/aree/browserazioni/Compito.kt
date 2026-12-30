@@ -275,7 +275,8 @@ internal class Compito(
             }
             when (val e = errore) {
                 null -> { tetto.conta(speso); return testo.toString() to chieste }
-                ErroreModello.RETE -> {
+                ErroreModello.RETE if guasti < 10 -> {
+                    guasti++
                     if (pausa == null) lavora("Senza rete. Riparto da solo appena torna")
                     attrezzi.tornaLaRete.first()
                     delay(ANCORA)
