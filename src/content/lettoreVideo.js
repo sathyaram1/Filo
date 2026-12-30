@@ -160,25 +160,27 @@
     casella.append(chat);
     basso.append(sopra, barra.barra, casella);
 
-    const strumenti = L.STRUMENTI.filter((x) => (!x.taglia || info.taglia) && (x.id !== 'mobile' || Azioni().mediaPipAvailable(v)) && (x.id !== 'copia' || info.taglia || info.dalWeb || info.percorso));
-    const colonna = global.SN_COLONNA_STRUMENTI.crea({
-      radice, strumenti, disposizione: info.disposizione, aspetto, clic: usa, cambiaAperta: () => muovi(),
-      sposta: (id, su) => disponiStrumenti('disponi', { id, su }),
-    });
-    destra.append(colonna.altri, colonna.colonna);
+    const strumenti = L.STRUMENTI.filter((x) => (x.id !== 'pezzo' || info.taglia) && (x.id !== 'mobile' || Azioni().mediaPipAvailable(v)));
+    const nomeDi = (id) => aspetto(id).nome || global.SN_PANNELLI_APP.nome('video', id);
+    const icone = el('div');
+    destra.append(icone);
     quadro.append(basso, destra, nota, centro);
     radice.append(quadro);
     document.documentElement.append(host);
-
-    async function disponiStrumenti(quale, dati = {}) {
-      const prima = info.disposizione;
-      // Il posto nuovo si vede subito; se il main dice di no, torna quello di prima.
-      const nuova = quale === 'rimetti' ? L.disposizione(null) : L.sposta(prima, dati.id, dati.su);
-      info.disposizione = nuova;
-      colonna.disponi(nuova);
-      const r = await op(quale, dati);
-      if (!r || !r.ok) { info.disposizione = prima; colonna.disponi(prima); }
-    }
+    const colonna = global.SN_COLONNA_STRUMENTI.crea({
+      app: 'video', colonna: icone, radice, vale: (e) => e.isTrusted,
+      memoria: { stato: info.strumenti, mossa: async ({ op: mossa, id, con }) => ((await op('disponi', { mossa, id, con })) || {}).stato },
+      vesti: (b, id) => {
+        b.dataset.tip = b.title;
+        b.removeAttribute('title');
+        if (id) b.dataset.strumento = id; else b.classList.add('lv-piu');
+      },
+      strumenti: Object.fromEntries(strumenti.map((x) => [x.id, {
+        icona: x.icona, clic: () => usa(x.id), pronto: () => !aspetto(x.id).nascosto, acceso: () => !!aspetto(x.id).acceso,
+        nome: () => nomeDi(x.id), hover: () => (x.tasto ? `${nomeDi(x.id)} (${x.tasto})` : nomeDi(x.id)),
+        ...(x.id === 'velocita' ? { testo: () => scriviVelocita(s.velocita) } : {}),
+      }])),
+    });
 
     // ── In vista o no ──────────────────────────────────────────────────────
     let timerFermo = null;
