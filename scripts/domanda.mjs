@@ -403,6 +403,8 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbi
   if (x.contesto) righe.push('', 'Contesto', rientro(x.contesto));
   if (x.problema) righe.push('', 'Problema', rientro(x.problema));
   const opzioni = Array.isArray(x.opzioni) ? x.opzioni : [];
+  // Le opzioni riscritte da un non fidato, accanto a quelle che riceverà chi lavora; non allineate, l'originale è nelle note.
+  const diPartenza = (x.stato === 'aperta' && D.testiPerChiLavora(x) || { testi: [] }).testi;
   if (opzioni.length) {
     righe.push('', 'Opzioni');
     opzioni.forEach((o, i) => {
