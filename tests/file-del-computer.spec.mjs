@@ -37,7 +37,7 @@ function preparaReport() {
     <h1 id="t">Riquadro di conferma</h1><img id="i" src="foto.png" width="120"><img id="o" src="${href(fuori, 'privata.png')}" width="10">
     <p><a id="due" href="pagina2.html">seconda</a></p>
     <script>document.body.dataset.js = 'si';</script></body></html>`);
-  writeFileSync(join(dir, 'lettera.docx'), 'PK finto');
+  writeFileSync(join(dir, 'conti.pptx'), 'PK finto');
   return { file: join(dir, REPORT), dir, fuori };
 }
 
