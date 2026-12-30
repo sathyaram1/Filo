@@ -135,6 +135,12 @@ jobs:
         with:
           node-version: ${{ steps.versione-node.outputs.versione }}
 
+      # Prima della scelta, che puo' fermare il lavoro: l'avviso che Electron e' indietro non dipende da cosa esce oggi.
+      - name: Electron e' all'ultima patch della sua major?
+        env:
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+        run: node scripts/motore-ultima-patch.mjs || echo "::warning::non so se Electron e' indietro, il controllo non e' riuscito"
+
       - name: L'ultimo commit di main con le prove importanti verdi
         id: scelta
         env:
