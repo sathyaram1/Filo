@@ -138,7 +138,7 @@ test('sporca: il biglietto della sessione, col motivo, e nessun altro; senza big
     scriviBiglietto(dir, 'b', SEGRETO('b'), FP('2'));
     const r = await B.sporca('letto #8', { letti: LETTI,env: sessA, cwd: dir, deps: s.deps });
     assert.equal(r.sporcati, 1);
-    assert.deepEqual(s.chiamate.filter((c) => c.op === 'sporca').map((c) => [c.ticket, c.motivo]), [[SEGRETO('a'), 'pagina web']]);
+    assert.deepEqual(s.chiamate.filter((c) => c.op === 'sporca').map((c) => [c.ticket, c.motivo]), [[SEGRETO('a'), 'letto #8']]);
     assert.equal(s.biglietti[SEGRETO('a')].fiducia, 'non_fidato');
     assert.equal(s.biglietti[SEGRETO('b')].fiducia, 'fidato', 'l’altra sessione aperta non ha letto niente: resta pulita');
     assert.deepEqual(await B.sporca('letto #8', { letti: LETTI,env: {}, cwd: dir, deps: s.deps }), { sporcati: 0, errori: [], senzaBiglietto: true }, 'senza il nome della sessione non sporca le altre');
