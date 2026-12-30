@@ -33,11 +33,11 @@ suspend fun Servizi.esegui(azione: Azione, argomenti: JSONObject, daFuori: Boole
 }
 
 /** Solo per chi porta `domande`: ha già deciso se può partire, e la riga la scrive lui, all'ora della domanda. */
-suspend fun Azione.fai(argomenti: JSONObject, scritta: Long): EsitoAzione = prova(puliti(argomenti, scritta))
+suspend fun Azione.fai(argomenti: JSONObject, scritta: Long, pulita: Boolean = false): EsitoAzione = prova(puliti(argomenti, scritta, pulita))
 
-/** Solo i parametri dichiarati: gli altri li usano i seguiti, e chi scrive da fuori non deve poterli dare. */
-fun Azione.puliti(argomenti: JSONObject, scritta: Long): JSONObject {
-    val puliti = JSONObject().put(SCRITTA, scritta)
+/** Solo i parametri dichiarati: gli altri li usano i seguiti, e chi scrive da fuori non deve poterli dare. [pulita]: vedi [PULITA]. */
+fun Azione.puliti(argomenti: JSONObject, scritta: Long, pulita: Boolean = false): JSONObject {
+    val puliti = JSONObject().put(SCRITTA, scritta).put(PULITA, pulita)
     for (p in parametri) argomenti.opt(p.nome)?.takeIf { it != JSONObject.NULL }?.let { puliti.put(p.nome, it) }
     return puliti
 }
