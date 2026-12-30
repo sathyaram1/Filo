@@ -4,6 +4,7 @@
 
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import './lib/uscita-intera.mjs';
 import './lib/freno-letture.mjs';
 import '../src/shared/feedback.js';
 import '../src/shared/storicoGiri.js';
