@@ -714,7 +714,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
   };
   const righe = [['#diapo', 'tasto destro'], ['#diapo', `${CTRL}+clic`], ['#diapo', 'clic centrale'], ['#capitoli', 'clic centrale'], ['#diapo', 'clic'], ['#capitoli', 'clic']];
   for (const [sel, strada] of righe) {
-    const arrivati = await prova(sel, strada, sel === '#lettera' ? WORD : CARTELLA);
+    const arrivati = await prova(sel, strada, sel === '#diapo' ? DIAPO : CARTELLA);
     expect(arrivati.filter((a) => /bloccat/.test(a.text)), `${sel}, ${strada}: niente «bloccato per sicurezza»`).toEqual([]);
     expect((arrivati.at(-1).opts?.actions || []).map((a) => a.label), 'solo il Word ha un programma da offrire').toEqual(sel === '#lettera' ? ['Apri col suo programma'] : []);
   }
