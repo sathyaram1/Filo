@@ -130,9 +130,10 @@ class Giudice(private val servizi: Servizi) {
 
     /**
      * [righe] con ciò che serve per giudicarle. Una notifica può aver aspettato il suo turno per un minuto: ciò che l'utente ha
-     * detto intanto si rilegge per ultimo, un attimo prima di mandare fuori.
+     * detto intanto si rilegge per ultimo, un attimo prima di mandare fuori. [soloDel]: chi ha promesso di mandare un giorno solo
+     * non porta fuori gli altri nemmeno come esempi, o come conti.
      */
-    suspend fun prepara(righe: List<RigaNotifica>): DaChiedere {
+    suspend fun prepara(righe: List<RigaNotifica>, soloDel: String? = null): DaChiedere {
         val recenti = righe.map { it.pacchetto }.distinct().associateWith { app -> servizi.archivio.notifiche().ultimeDi(app, STORIA) }
         val vive = servizi.aree.registroNotifiche?.comeSono(righe.map { it.id }).orEmpty()
         val regole = Regole(servizi.archivio.fonti().tutte().first())
