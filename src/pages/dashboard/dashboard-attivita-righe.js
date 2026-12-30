@@ -234,7 +234,7 @@
   }
 
   global.SN_DASH_ATT_RIGHE = {
-    init, segnaSistema, segnoRiga, makeActivityRow, conRiquadri, activityRowFor, tellActionInActivity, spiegazioneDi, notaPrimaVolta,
+    init, segnaSistema, segnoRiga, makeActivityRow, rigaColTrascritto, conRiquadri, activityRowFor, tellActionInActivity, spiegazioneDi, notaPrimaVolta,
     renderCommandResult, stepTrace,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
