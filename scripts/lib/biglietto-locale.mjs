@@ -877,7 +877,7 @@ export function avviaInSottofondo(argomenti, { cwd = process.cwd(), env = proces
 }
 
 /**
- * Il gancio SessionEnd: Claude Code gli lascia poco tempo, quindi passa la chiusura a un processo in sottofondo.
+ * Il gancio SessionEnd: Claude Code gli lascia poco tempo, quindi passa la consegna a un processo in sottofondo.
  * @returns {boolean} se l'ha lanciata
  */
 export function avviaFine({ input = {}, env = process.env, avvia = avviaInSottofondo } = {}) {
