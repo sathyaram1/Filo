@@ -73,11 +73,10 @@ object Impegni : Area {
             VoceDiPagina(
                 Posto.COSA_VEDE_FILO, "Proponi promemoria dai messaggi",
                 "Cerca un impegno con un'ora nelle notifiche, e lo propone nella riga della casa. Ad Anthropic manda solo quelle che manda già per togliere il rumore: con quello spento, nessuna.",
-                valore = combine(servizi.impostazioni.flusso(MESSAGGI), registro.alGiorno, servizi.impostazioni.flusso(MODELLO), servizi.archivio.spesa().di(RigaSpesa.DEGLI_IMPEGNI, inizioDelMese())) { acceso, quante, _, speso ->
+                valore = combine(servizi.impostazioni.flusso(MESSAGGI), registro.alGiorno, servizi.impostazioni.flusso(MODELLO)) { acceso, quante, _ ->
                     alGiorno = quante
-                    pezzi.speso = speso
                     if (!acceso) "Spento" else if (servizi.aree.filtro?.riguarda("") == true) "Acceso" else "Fermo: le notifiche non vanno ad Anthropic"
-                },
+                }.onEach { pezzi.speso = servizi.archivio.spesa().di(RigaSpesa.DEGLI_IMPEGNI, LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).millis) },
                 stato = { "Questo mese ha speso ${dollari(pezzi.speso)}." },
                 menu = {
                     val scelto = servizi.impostazioni.leggi(MODELLO)
