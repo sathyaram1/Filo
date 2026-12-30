@@ -114,7 +114,7 @@ class CompitoTest {
         var esito: EsitoAzione? = null
         servizi.ambito.launch {
             val domanda = filo.aggiungi(CosaNelFilo.Domanda(parole), tempo.currentTime + 1)
-            esito = servizi.aree.azioni.single { it.nome == LavoraNelSito.NOME }.esegui(JSONObject().put("fare", fare).put("compito", compito).put("indirizzo", indirizzo).put(SCRITTA, domanda.quando))
+            esito = servizi.aree.azioni.single { it.nome == LavoraNelSito.NOME }.esegui(JSONObject().put("fare", fare).put("compito", compito).put("indirizzo", indirizzo).put(SCRITTA, domanda.quando).put(PULITA, pulita))
         }
         avanti()
         return esito!!
