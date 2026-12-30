@@ -191,7 +191,7 @@
   // Senza «?» vale «come …» da solo o retto da chi lo chiede: «vorrei la pagina grande, come dico io» è un paragone.
   const IN_PRIMA_PERSONA = `(?:come|dove) (?:(?:${PRONOMI}) |l')?[a-z]+o(?![a-z])`;
   const DOMANDA_IN_PRIMA_PERSONA_RE = new RegExp(`(?:^|[,;:.!?\\n] ?)${TESTA}(?:${IN_PRIMA_PERSONA}`
-    + `|(?:(?:${PRONOMI}) )?(?:possiamo|posso|si (?:riesce|riuscirebbe) a|si potrebbe) (?!chieder|domandar)${INFINITO}(?![a-z]))(?=[^.!;\\n?]{0,300}\\?)`
+    + `|(?:(?:${PRONOMI}) )?(?:possiamo|posso|si (?:riesce|riuscirebbe) a|si potrebbe) (?!aver|chieder|domandar)${INFINITO}(?![a-z]))(?=[^.!;\\n?]{0,300}\\?)`
     + `|^${TESTA}${IN_PRIMA_PERSONA}[^.!;:,\\n?]*$|(?<=\\b${CHI_LO_CHIEDE} )${IN_PRIMA_PERSONA}`);
   // Accanto a un comando «c'è un pulsante ma non lo trovo» racconta, non chiede.
   const CONSTATAZIONE_RE = new RegExp(`(?<=[,;:.!?\\n] ?)(?:(?:e|ma|so che|lo so che) )*${C_E_UN_MODO}(?![^.!?;\\n]{0,300}\\?)[^,;:.!?\\n]*`, 'g');
