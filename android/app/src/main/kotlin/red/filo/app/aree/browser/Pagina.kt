@@ -161,7 +161,26 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     /** Una che suona non si richiude. Dentro i riquadri di altri siti Filo non vede: lì basta che il telefono stia suonando. */
     val suona get() = stato.suona || stato.riquadri && pagine.contesto.getSystemService(AudioManager::class.java).isMusicActive
 
+    /** Filo ci sta lavorando da sé: chi avvisare se l'utente ci mette le mani. */
+    private var guida: (() -> Unit)? = null
+
+    /** → ciò che la lascia andare. Finché è presa resta viva anche dietro. */
+    internal fun prendi(alTocco: () -> Unit): () -> Unit {
+        guida = alTocco
+        prepara().onResume()
+        return {
+            if (guida === alTocco) {
+                guida = null
+                togli(GUIDA)
+                if (!davanti && !suona) _vista.value?.onPause()
+            }
+        }
+    }
+
+    internal fun toccata() { guida?.invoke() }
+
     private val dita = object : Dita {
+        override fun toccata() = this@Pagina.toccata()
         override fun tira(quanto: Float) { schermo?.tira(quanto) }
         override fun ricarica() = this@Pagina.ricarica()
         override fun qualcosaECambiato() {
