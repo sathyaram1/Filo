@@ -121,19 +121,39 @@ test('riquadro: una foto grande incollata entra anche lei', async ({ app, shell 
   expect(m.size).toBeLessThanOrEqual(TETTO);
 });
 
-// Una GIF di due fotogrammi gonfiata oltre il tetto da un commento: animata e valida, come una registrazione dello schermo.
-function gifAnimataGrande() {
-  const fotogramma = [0x21, 0xf9, 0x04, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0x00, 0x02, 0x02, 0x44, 0x01, 0x00];
-  const blocchi = Math.ceil((TETTO + 64 * 1024) / 255);
-  const commento = Buffer.alloc(2 + blocchi * 256 + 1, 0x41);
-  commento[0] = 0x21; commento[1] = 0xfe;
-  for (let k = 0; k < blocchi; k++) commento[2 + k * 256] = 255;
-  commento[commento.length - 1] = 0;
-  return Buffer.concat([
-    Buffer.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 0xff, 0xff, 0xff]),
-    commento, Buffer.from(fotogramma), Buffer.from(fotogramma), Buffer.from([0x3b]),
-  ]);
-}
+// #1664.2 — «Invia» premuto subito dopo aver lasciato le foto: prima partiva il solo testo, senza dirlo.
+test('riquadro: «Invia» premuto mentre le foto si preparano le aspetta, e partono tutte', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await app.evaluate(() => {
+    globalThis.__depositati = [];
+    globalThis.SN_FEEDBACK.submit = async (p) => { globalThis.__depositati.push(JSON.parse(JSON.stringify(p))); return { id: 'fb-1' }; };
+  });
+  const page = await newtabPage(app);
+  await page.evaluate(() => window.SN_FEEDBACK_UI.open());
+  await page.locator('.sn-fb-text').fill('Il foglio si è stampato male.');
+  await preparaFoto(page);
+  // Una foto tolta mentre si prepara non parte; le altre sì.
+  const subito = await page.evaluate(() => {
+    const dt = new DataTransfer();
+    for (const n of ['a.jpg', 'b.jpg', 'c.jpg']) dt.items.add(new File([window.__foto], n, { type: 'image/jpeg' }));
+    document.querySelector('.sn-fb-modal').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    const posti = Array.from(document.querySelectorAll('.sn-fb-thumb--attesa'));
+    const nomi = posti.map((p) => p.title);
+    posti[1].click();
+    return nomi;
+  });
+  expect(subito).toEqual(['a.jpg', 'b.jpg', 'c.jpg']);
+  await page.locator('.sn-fb-send').click();
+  await expect(page.locator('.sn-fb-status')).toContainText(/Preparo le foto: \d di 2/);
+  await page.screenshot({ path: 'tests/.shots/feedback-preparo-le-foto.png' });
+
+  await expect(page.locator('.sn-toast', { hasText: 'con 2 immagini' })).toHaveCount(1, { timeout: 30_000 });
+  const [p] = await app.evaluate(() => globalThis.__depositati);
+  expect(p.text).toContain('Il foglio si è stampato male.');
+  expect(p.images.map((i) => i.name)).toEqual(['a.jpg', 'c.jpg']);
+  for (const im of p.images) expect(im.dataUrl).toMatch(/^data:image\/(jpeg|png);base64,/);
+});
 
 test('riquadro: una GIF animata oltre i 4 MB entra ferma, e il riquadro lo dice', async ({ app, shell }) => {
   test.setTimeout(90_000);
