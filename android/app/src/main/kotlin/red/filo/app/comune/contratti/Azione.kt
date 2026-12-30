@@ -77,7 +77,7 @@ sealed interface EsitoAzione {
     /** Ciò che si legge nel filo, e che il modello riceve come esito. */
     val frase: String
 
-    /** Con [ricevuta] l'azione si può annullare. [annulla] e [dopo]: vedi [Disfa]. [tocco], [seguiti] e [soloQui]: vedi [CosaNelFilo.Azione]. */
+    /** Con [ricevuta] l'azione si può annullare. [annulla] e [dopo]: vedi [Disfa]. [tocco], [seguiti] e [soloQui]: vedi [CosaNelFilo.Azione]. [diAltri]: questa volta [frase] riporta parole scritte da altri, come con [Azione.portaDentro]. */
     data class Fatta(
         override val frase: String,
         val ricevuta: String? = null,
