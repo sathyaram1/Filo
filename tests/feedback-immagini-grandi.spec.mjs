@@ -3,6 +3,7 @@
 // che non si apre (HEIC) si rifiuta dicendo cosa fare.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { gifAnimataGrande } from './helpers/gifGrande.mjs';
 
 const TETTO = 4 * 1024 * 1024;
 
