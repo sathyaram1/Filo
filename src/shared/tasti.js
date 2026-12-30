@@ -725,7 +725,8 @@
     const r = rifiutoDiForma(testo, esplicita);
     if (r) return r;
     const nome = etichettaScritta(testo, esplicita);
-    if (delSistema(testo, esplicita)) return { tipo: 'sistema', nome };
+    const delSo = presaDalSistema(testo, esplicita);
+    if (delSo) return { tipo: 'sistema', nome, cosa: delSo };
     const f = forma(testo);
     const cosa = chiLaPrende(testo, esplicita, opzioni) || (USATI_IN_OGNI_PAGINA.find(([x]) => forma(x) === f) || [])[1];
     if (cosa) return { tipo: 'presa', nome, cosa };
