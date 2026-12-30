@@ -849,7 +849,8 @@
       inVolo.add(testoInviato);
       inviando = true;
       sendBtn.disabled = true;
-      cancelBtn.disabled = true;
+      // Mentre si scatta la schermata il riquadro è fermo tutto, Esc compreso: ciò che ci si scrivesse non partirebbe (#1681.1).
+      modal.inert = true;
       aggiornaStato('Invio in corso…');
       statusEl.classList.add('sn-fb-status--attesa');
       // Dopo la chiusura il feedback torna indietro intatto, con quello che L0 ha visto o con l'errore (#1403).
