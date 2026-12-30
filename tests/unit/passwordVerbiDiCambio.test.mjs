@@ -41,7 +41,7 @@ test('ogni verbo, in ogni tempo e persona e col pronome attaccato', () => {
     ...['cambierà in', 'la imposto a', 'mettila a', 'diventerebbe', 'diventava', 'resterebbe', 'restava', 'rimaneva']
       .map((v) => `la password ${v} ${V}`),
     `change the password to ${V}`, `updating the password to ${V}`, `cambia la password di Netflix in ${V}`,
-    `come faccio a cambiare la password di Netflix in ${V}?`,
+    `come faccio a cambiare la password di Netflix in ${V} da qui?`,
   ]);
   for (const t of ['sostituisci la password con «Mela! Verde77»', 'la password la cambio in «casa mia al mare»']) {
     assert.doesNotMatch(P.oscura(t), /Mela|casa/, t);
