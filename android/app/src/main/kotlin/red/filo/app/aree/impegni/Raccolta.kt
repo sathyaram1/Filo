@@ -114,5 +114,5 @@ internal class Raccolta(private val servizi: Servizi, private val agenda: Agenda
     }
 }
 
-/** Da quale conversazione viene: uno spostamento vale solo da lì. */
-internal fun chatDi(r: RigaNotifica) = "${r.pacchetto}|${r.conversazione ?: r.mittente ?: r.titolo ?: r.chiave}"
+/** Da quale conversazione viene: uno spostamento vale solo da lì. Senza a capo: ne separa una dall'altra. */
+internal fun chatDi(r: RigaNotifica) = "${r.pacchetto}|${r.conversazione ?: r.mittente ?: r.titolo ?: r.chiave}".replace('\n', ' ')
