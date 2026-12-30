@@ -99,14 +99,15 @@
 
   // ── cosa arriva ───────────────────────────────────────────────────────────
   // I file accessori che il programma riscrive da capo. L'archivio dei cookie che lo stesso comando legge no: si aggiorna,
-  // e spostarlo prima farebbe perdere i cookie da mandare; così le memorie di hsts e alt-svc, sempre lette e riscritte.
+  // e spostarlo prima farebbe perdere i cookie da mandare. Le memorie di hsts e alt-svc sì: di un file che non è una di
+  // loro tengono solo due righe di commento, e una vera si rifà da sé.
   const ACCESSORI = {
-    curl: new Set(['dump-header', 'cookie-jar', 'etag-save', 'trace', 'trace-ascii', 'stderr', 'libcurl']),
-    wget: new Set(['output-file', 'save-cookies', 'rejected-log', 'warc-file']),
+    curl: new Set(['dump-header', 'cookie-jar', 'etag-save', 'trace', 'trace-ascii', 'stderr', 'libcurl', 'hsts', 'alt-svc']),
+    wget: new Set(['output-file', 'save-cookies', 'rejected-log', 'warc-file', 'hsts-file']),
   };
   const LETTI_E_RISCRITTI = new Set(['cookie', 'load-cookies', 'etag-compare']);
   // Le opzioni che fanno atterrare qualcosa sul disco, o lo possono fare da un file di configurazione.
-  const SALVANO = new Set([...ACCESSORI.curl, 'output', 'remote-name', 'remote-name-all', 'remote-header-name', 'hsts', 'alt-svc', 'metalink', 'config']);
+  const SALVANO = new Set([...ACCESSORI.curl, 'output', 'remote-name', 'remote-name-all', 'remote-header-name', 'metalink', 'config']);
   // `%output{file}` nel formato di stampa scrive un file, e può arrivarci da una variabile di curl: si cerca in ogni parola.
   const curlSalva = (testi) => testi.some((t) => /%output\{/i.test(t)) || opzioniRete('curl', testi).opzioni.some(({ nome }) => SALVANO.has(nome));
 
