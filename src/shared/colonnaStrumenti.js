@@ -247,10 +247,11 @@
         disegna();
       }
     });
-    manda({ type: M().PANNELLO_APP_LEGGI, app }).then((r) => { if (r && r.ok && r.stato) stato = P.normalizza(app, r.stato); disegna(true); });
+    if (memoria) disegna(true);
+    else manda({ type: M().PANNELLO_APP_LEGGI, app }).then((r) => { if (r && r.ok && r.stato) stato = P.normalizza(app, r.stato); disegna(true); });
 
     return {
-      apri, chiudi, usa, aggiorna: () => { disegna(); if (vivo && vivo.aggiorna) vivo.aggiorna(); },
+      apri, chiudi, usa, apriPiu, delPosto, piuAperto: () => piu, aggiorna: () => { disegna(); if (vivo && vivo.aggiorna) vivo.aggiorna(); },
       aperto: () => aperto, elementi: () => stato.elementi.slice(), visibili: inColonna,
     };
   }
