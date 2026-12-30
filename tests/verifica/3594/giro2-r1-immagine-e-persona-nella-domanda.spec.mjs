@@ -29,6 +29,7 @@ test('r1 l\'immagine del riquadro della rubrica è quella che l\'app mostra oggi
 test('r1 una persona portata in una domanda parte: i testi non dicono che escono solo quelle chiamate o a cui si scrive', () => {
   // Una riga dei risultati si trascina e ha «Chiedi a Filo», salvo le `soloQui`: una persona non lo è.
   if (!/voce\.soloQui\) null else CosaTrascinabile/.test(leggi('android/app/src/main/kotlin/red/filo/app/aree/ricerca/MenuDelleRighe.kt'))) return;
-  expect.soft(leggi('android/play/permessi.md')).not.toMatch(/When the user calls or writes to a person with Filo, that person's name and number stay(?:(?!question about|adds? (?:a|that) person)[^\n])*Nothing else from the address book leaves the phone/);
-  expect.soft(leggi('transparency/privacy-completa.md')).not.toMatch(/Escono solo il nome e il numero di chi chiami, o a cui scrivi, con Filo: restano/);
+  expect.soft(leggi('android/play/permessi.md').match(/^> .*address book.*$/m)[0]).toMatch(/(?:in|to) a question/);
+  const privacy = leggi('transparency/privacy-completa.md').match(/^- \*\*Contatti\.\*\*.*$/m)[0];
+  expect.soft(privacy).toMatch(/in una domanda|alla domanda/);
 });
