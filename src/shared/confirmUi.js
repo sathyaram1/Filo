@@ -574,33 +574,48 @@
         t.type = 'button';
         t.className = 'sn-confirm-allegato';
         t.dataset.id = String(v.id || '');
-        if (typeof v.anteprima === 'string' && /^data:image\//i.test(v.anteprima)) {
-          const img = doc.createElement('img');
-          img.src = v.anteprima;
-          img.alt = String(v.nome || '');
-          t.appendChild(img);
-        } else {
-          const n = doc.createElement('span');
-          n.className = 'sn-confirm-allegato-nome';
-          n.textContent = String(v.nome || 'allegato');
-          t.appendChild(n);
-        }
         const segno = doc.createElement('span');
         segno.className = 'sn-confirm-allegato-segno';
         t.appendChild(segno);
+        const contenuto = () => {
+          if (typeof v.anteprima === 'string' && /^data:image\//i.test(v.anteprima)) {
+            const img = doc.createElement('img');
+            img.src = v.anteprima;
+            img.alt = String(v.nome || '');
+            return img;
+          }
+          const n = doc.createElement('span');
+          n.className = 'sn-confirm-allegato-nome';
+          n.textContent = String(v.nome || 'allegato');
+          return n;
+        };
+        const rotta = () => !v.attesa && !!v.problema;
         const mostra = () => {
           t.classList.toggle('sn-tolto', !v.tieni);
+          t.classList.toggle('sn-attesa', !!v.attesa);
           segno.textContent = v.tieni ? '×' : '+';
-          t.title = v.problema ? `${v.nome}: ${v.problema}` : `${v.nome}: ${v.tieni ? 'parte, clic per toglierlo' : 'tolto, clic per rimetterlo'}`;
+          t.title = rotta() ? `${v.nome}: ${v.problema}` : `${v.nome}: ${v.tieni ? 'parte, clic per toglierlo' : 'tolto, clic per rimetterlo'}`;
+          t.setAttribute('aria-label', t.title);
           t.setAttribute('aria-pressed', v.tieni ? 'true' : 'false');
+          if (rotta()) t.setAttribute('aria-disabled', 'true');
         };
-        if (v.problema) t.setAttribute('aria-disabled', 'true');
         t.addEventListener('click', () => {
-          if (v.problema) return;
+          if (rotta()) return;
           v.tieni = !v.tieni;
           mostra();
           onCambio();
         });
+        const pronta = (r) => {
+          delete v.attesa;
+          delete v.problema;
+          Object.assign(v, r);
+          if (v.problema) v.tieni = false;
+          t.insertBefore(contenuto(), segno);
+          mostra();
+          onCambio();
+        };
+        if (v.attesa) v.attesa.then(pronta, () => pronta({ problema: 'non si legge' }));
+        else t.insertBefore(contenuto(), segno);
         mostra();
         fila.appendChild(t);
       }
