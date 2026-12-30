@@ -69,7 +69,8 @@
       if (r && !r.executed && r.output && r.output.rilettura) return false;
     }
     if (r && r.executed) return true;
-    await avvisa((r && r.output && r.output.frase) || GUASTO);
+    const o = (r && r.output) || {};
+    await avvisa(o.frase || (o.rifiuto && o.error) || GUASTO);
     return false;
   }
 
