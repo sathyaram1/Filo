@@ -409,13 +409,18 @@ async function indirizzoDelMedia(action, sender, schedeViste) {
     if (!t) return { esito: { executed: false, kept: true, output: { errore: 'scheda', frase: `Nell'elenco delle schede non c'è la numero ${numero}.` } } };
     url = t.url || '';
   }
-  if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = PageRead.normalizzaUrl(url).url || url;
+  const file = globalThis.SN_URL_NAV.fileDiQuestoComputer(url);
+  if (file) url = file;
+  else if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = PageRead.normalizzaUrl(url).url || url;
   return { url };
 }
 
-async function azioneTrascriviMedia(action, { sender, schedeViste, segnale = null, avanzamento = null }) {
+async function azioneTrascriviMedia(action, { sender, schedeViste, assistente, segnale = null }) {
   const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
+  if (assistente && globalThis.SN_URL_NAV.fileDiQuestoComputer(url)) {
+    return fermoDellAssistente(url, { errore: 'file', frase: 'Dall\'assistente di una pagina i file del computer non si toccano: chiedilo nella chat di Filo.' });
+  }
   const da = Number(action.da ?? action.offset ?? 0) || 0;
   const incognito = !!winOf(sender)?._filoTabs?.incognito;
   return require('../trascriviMedia').perLaChat({
