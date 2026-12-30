@@ -92,11 +92,13 @@ test('la stessa chiave aggiunta dai due lati resta un conflitto, anche col valor
   assert.match(r.motivo, /NUOVO/);
 });
 
-test('nei messaggi anche lo stesso valore con due nomi è una voce doppia', () => {
+test('nei messaggi anche lo stesso valore con due nomi è una voce doppia, nelle parti come nell\'entrata', () => {
   const base = messaggi(["A: 'a'"]);
-  const r = E.uniscaElenco({ file: MSG, base, main: messaggi(["A: 'a'", "UNO: 'stesso'"]), ramo: messaggi(["A: 'a'", "DUE: 'stesso'"]) });
-  assert.equal(r.ok, false);
-  assert.match(r.motivo, /stesso/);
+  for (const file of [MSG, PARTE]) {
+    const r = E.uniscaElenco({ file, base, main: messaggi(["A: 'a'", "UNO: 'stesso'"]), ramo: messaggi(["A: 'a'", "DUE: 'stesso'"]) });
+    assert.equal(r.ok, false, file);
+    assert.match(r.motivo, /stesso/);
+  }
 });
 
 test('lo stesso nome dichiarato dai due lati nello stesso punto resta un conflitto: il file non si leggerebbe più', () => {
