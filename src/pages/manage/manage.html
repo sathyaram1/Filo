@@ -1624,6 +1624,8 @@
       transition: background calc(0.1s * var(--sn-motion, 1)), border-color calc(0.1s * var(--sn-motion, 1));
     }
     .mg-star-btn:hover { background: var(--sn-hover); }
+    /* Solo icona: alto quanto i vicini, che l'altezza la prendono dal testo. */
+    .mg-sicurezza-btn { display: inline-flex; align-items: center; align-self: stretch; }
     .mg-star-btn[aria-pressed="true"] {
       border-color: #e0a30b; color: #b9770a;
       background: color-mix(in srgb, #e0a30b 12%, var(--sn-bg, transparent));
