@@ -363,6 +363,8 @@ class FiltroTest {
             RigaNotifica(chiave = "$i", pacchetto = "finta.chat", app = "Chat", canale = "Messaggi", conversazione = "Calcetto", mittente = "Marco Finto", titolo = null, testo = testo, coperta = false, quando = i * 1000L, giorno = "$ieri", suonata = true),
         )
         servizi.archivio.notifiche().aggiungi(RigaNotifica(chiave = "b", pacchetto = "finta.banca", app = "Banca", canale = null, conversazione = null, mittente = null, titolo = null, testo = null, coperta = true, riservata = Riservata.BANCA, quando = 9_000, giorno = "$ieri", suonata = true))
+        // Un altro giorno non esce, nemmeno come esempio di una correzione: il tasto dice «solo quelle di ieri».
+        servizi.archivio.notifiche().aggiungi(RigaNotifica(chiave = "v", pacchetto = "finta.chat", app = "Chat", canale = "Messaggi", conversazione = "Calcetto", mittente = "Marco Finto", titolo = null, testo = "segreto di tre giorni fa", coperta = false, quando = 0, giorno = "${ieri.minusDays(3)}", suonata = true, giudizio = Giudizio.DOVEVA_SUONARE))
         val guarda = Guarda(servizi)
         modello.guasto = ErroreModello.RETE
         guarda.comincia()
