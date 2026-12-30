@@ -82,9 +82,8 @@
   // Il posto del campo, per R.stessoPosto: abbastanza da comprendere il nome in cima a una conversazione ancora vuota.
   // La navigazione a fianco è la stessa per tutti; la testata del sito anche, ma in una chat può portare il nome.
   const LATO = 'nav, aside, [role="navigation"], [role="complementary"]';
-  const POSTO_LETTERE = 200;
   const diTestata = (p) => { const t = p.closest('header, [role="banner"]'); return !!t && !t.closest('main, article, section, [role="main"], [role="region"], [role="dialog"]'); };
-  const postoDi = (el, tetto = POSTO_LETTERE) => livelliDi(el, tetto, { basta: tetto, posto: true });
+  const postoDi = (el) => livelliDi(el, SOPRA_LETTERE, { basta: SOPRA_LETTERE, posto: true });
 
   // Il gesto dopo cui è comparsa la casella, 0 se è nata con la pagina: aperta dopo, può essere la risposta a un messaggio,
   // e il suo nome da solo non dice quale (#3377).
