@@ -781,6 +781,10 @@ async function finalizeBucket(bucket, fromServer) {
   });
   if (server && server.guasto) return emitHalt('transient', server.guasto);
   if (server) bucket.serverPronto = server.esito;
+  // I tentativi trovati solo sul server le istruzioni li nominano: porta-ramo li deve accettare (#2433.1).
+  if (server && server.esito.ok) {
+    writeExpectation(ROOT, { branch: bucket.branch, id: bucket.id, tentativi: server.esito.stato.ripartenze.map((r) => r.ramo) });
+  }
 
   // Il semaforo è del SERVER: l'ha preso lui rilasciando il biglietto, e vale
   // per un feedback solo. Il lucchetto su git non esiste più — era il modo che
