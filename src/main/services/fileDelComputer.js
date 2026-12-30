@@ -423,9 +423,9 @@ async function apriDalSistema(percorsi, win) {
       const r = await perIlLettore(g) ? await require('./fileCodice').apriInSchede([p], win, { avvisa: false }) : null;
       if (r && r.aperti.length) continue;
       // Il sistema l'ha già dato a Filo: il resto si riconosce dal contenuto, e va alla pagina che lo spiega invece che
-      // a un rimando al suo programma.
+      // a un rimando al suo programma. Un vecchio .doc ha già il suo avviso, che dice cosa apre Filo (#3494).
       if (siMostra(p)) await apriDaUnClic(win, indirizzoDi(p));
-      else await apriOAvvisa(win, g, { forza: true });
+      else await apriOAvvisa(win, g, { forza: !require('./indirizzoFermato').fraseFormatoVecchio(p) });
     } catch (e) { console.warn('[Filo] file dal sistema non aperto:', e?.message || e); }
   }
 }
