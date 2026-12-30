@@ -16,4 +16,4 @@ function scalda(leggi) {
   for (let i = 0; i < GIRI; i++) for (const s of FRASI) { try { leggi(s); } catch (_) {} }
 }
 
-module.exports = { FRASI, scalda };
+module.exports = { FRASI, GIRI, scalda };
