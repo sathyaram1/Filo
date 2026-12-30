@@ -263,6 +263,7 @@ class Registro(
             }
         }
         if (apri != null) aperture[a.chiave] = apri
+        risposte.arrivata(a)
         if (a.sms && a.pacchetto !in conSms()) memoria.edit { putStringSet(SMS, conSms() + a.pacchetto) }
         vediSeTolto(a.quando.giorno().toString())
         val nuove = if (a.chat) scriviChat(a) else listOfNotNull(scriviUna(a))
