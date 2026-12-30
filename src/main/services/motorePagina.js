@@ -75,7 +75,8 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       const t = lb.split(/\s+/).map((id) => { const x = el.ownerDocument.getElementById(id); return x ? x.textContent : ''; }).join(' ');
       if (t.trim()) return t;
     }
-    if (el.labels && el.labels.length) return Array.from(el.labels).map(senzaVoci).join(' ');
+    // Una tendina dentro la sua etichetta non è parte del nome: «Persone», non «Persone Scegli124».
+    if (el.labels && el.labels.length) return Array.from(el.labels).map((l) => (S.segreti ? S.segreti.testoSenzaCampi(l) : l.textContent)).join(' ');
     const t = tag(el);
     if (t === 'input' && /^(submit|button|reset)$/.test(tipoDi(el))) return el.value || '';
     if (!campo(el)) {
