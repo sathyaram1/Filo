@@ -36,6 +36,8 @@ android {
 
     buildFeatures.compose = true
     testOptions.unitTests.isIncludeAndroidResources = true
+    // Il controllo di Google sulle costruzioni definitive vuole librerie sue, fuori da quelle con l'impronta.
+    lint.checkReleaseBuilds = false
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
 }
 
