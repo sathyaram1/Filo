@@ -246,7 +246,7 @@ class PaginaApertaTest {
             aspetta(nome) { p.pagine.scarichi.avvisi(false).value.firstOrNull()?.testo?.startsWith(nome) == true }
         }
         scarica("manuale.pdf")
-        shadowOf(gestore.getRequest(1)).setStatus(DownloadManager.STATUS_SUCCESSFUL)
+        shadowOf(gestore.getRequest(gestore.requestCount - 1L)).setStatus(DownloadManager.STATUS_SUCCESSFUL)
         aspetta("arrivato") { p.pagine.scarichi.avvisi(false).value.first().testo == "manuale.pdf · Apri" }
         scarica("bolletta.pdf")
         passa()
