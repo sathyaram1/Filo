@@ -104,7 +104,7 @@
     menu: (f, x, y, n) => A.menu(x, y, [
       { label: 'Correggi', icona: 'pencil', onClick: () => testo.modifica(f) },
       { label: 'Copia col minuto', icona: 'copy', onClick: () => A.copia(L.citazione(f, titolo())) },
-      { label: 'Metti un segno', icona: 'pin', onClick: () => segno(f.da) },
+      { label: 'Metti un segno', icona: 'pin', onClick: () => segni.segno(f.da) },
       { label: traduzioni.has(f.da) ? 'Togli la traduzione' : 'Traduci sotto', icona: 'translate', onClick: () => traduci(f) },
     ], n),
   });
