@@ -72,6 +72,7 @@ class Registro(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) = size > 1000
     }
     private val aperture = Ultime<PendingIntent>()
+    private val risposte = Risposte(contesto, adesso)
 
     /** Com'era ogni notifica l'ultima volta, senza i numeri: solo impronte, e solo in memoria. */
     private class Vista(val quando: Long, val siAggiorna: Boolean, titolo: String?, testo: String?) {
