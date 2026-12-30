@@ -23,7 +23,10 @@ const VISIBILI = new Set([
 ]);
 // Fra questi, quelli che hanno il loro posto nel lettore (#3493): la scheda li mostra solo se il lettore non li regge.
 const TESTI_IN_SCHEDA = new Set(['txt', 'log', 'json', 'xml']);
-// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, audio, video, fogli e documenti nel loro lettore.
+// Archivi e documenti firmati: la loro pagina è quella del contenuto (#3496).
+const CONTENITORI = Object.freeze(['zip', '7z', 'rar', 'p7m']);
+// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, audio, video, fogli e
+// documenti nel loro lettore, i contenitori nella pagina del contenuto.
 const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'docx', 'odt',
   ...AUDIO, ...VIDEO, ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
 
