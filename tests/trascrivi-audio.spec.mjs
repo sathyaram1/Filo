@@ -870,6 +870,12 @@ test('in chat: una trascrizione oltre un tratto arriva tutta, a tratti, e il seg
     expect(tutto).toContain(`PEZZO-${n}-FINE`);
   }
   expect(await app.evaluate(() => globalThis.__pezzi.length), 'il seguito viene dalla trascrizione già fatta').toBe(3);
+  // Chi riapre la conversazione la ritrova intera, una volta sola.
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'FATTO' })).toBeVisible({ timeout: 30_000 });
+  await chat.reload();
+  const testo = chat.locator('.dash-esito-trascritto .dash-activity-trascritto');
+  await expect(testo).toHaveCount(1, { timeout: 20_000 });
+  await expect(testo).toContainText('PEZZO-3-FINE');
 });
 
 // Un sito segnalato pericoloso non si scarica per la chat, come nella lettura delle pagine: né l'indirizzo chiesto né il
