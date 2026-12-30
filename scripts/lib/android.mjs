@@ -11,7 +11,7 @@ import { dentroIlRepo } from './dentro-il-repo.mjs';
 
 export const CARTELLA = 'android';
 // Anche lo strumento che le lancia: un suo errore si vedrebbe solo al prossimo lavoro su android/.
-const STRUMENTI = ['scripts/android.mjs', 'scripts/lib/android.mjs', 'scripts/lib/android-deposito.mjs', 'scripts/lib/android-riavvio.mjs', 'scripts/lib/android-senza-mani.mjs'];
+const STRUMENTI = ['scripts/android.mjs', 'scripts/lib/android.mjs', 'scripts/lib/android-deposito.mjs', 'scripts/lib/android-riavvio.mjs', 'scripts/lib/android-edizioni.mjs'];
 
 /**
  * Le prove Android nei controlli di chiusura: partono se il ramo tocca android/, e sul PC dell'owner si saltano con la
