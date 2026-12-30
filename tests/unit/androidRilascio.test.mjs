@@ -84,7 +84,7 @@ describe('la release Android', () => {
   });
 
   test('il telefono cerca la versione dove si pubblica, e legge i campi che si scrivono', () => {
-    const area = 'android/app/src/main/kotlin/red/filo/app/aree/aggiornamenti';
+    const area = 'android/app/src/soloFile/kotlin/red/filo/app/aree/aggiornamenti';
     const motore = leggi(`${area}/Motore.kt`);
     const scheda = leggi(`${area}/Scheda.kt`);
     const costante = (nome) => new RegExp(`const val ${nome} = "([^"]+)"`).exec(motore)?.[1];
