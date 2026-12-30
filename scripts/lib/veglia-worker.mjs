@@ -368,7 +368,7 @@ export function tracceSottoAgenti({ dir = '', dopoMs = -Infinity } = {}) {
   const lancio = piuRecente(lette.map((l) => lancioInAttesa(l.righe)).filter(Boolean));
   const elenco = lette.map(({ f, righe }) => ({ nome: nomeTraccia(f.p), ms: f.m, ...ultimoPasso(righe) })).sort((a, b) => b.ms - a.ms);
   // Il worker è la traccia lanciata da chi guida il giro (senza lanciatore nel meta); i suoi figli ne hanno uno.
-  const worker = lette.filter(({ f }) => { const m = leggiMeta(f.p); return !(m && typeof m.parentAgentId === 'string' && m.parentAgentId.trim()); })
+  const worker = lette.filter(({ f }) => !idLanciatore(leggiMeta(f.p)))
     .reduce((a, b) => (!a || b.f.m >= a.f.m ? b : a), null);
   const fini = elenco.map((e) => (e.attesa ? e.attesa.finoMs : NaN)).filter(Number.isFinite);
   return {
