@@ -119,6 +119,15 @@
     };
   }
 
+  // Un vento cupo, quasi tutto toni bassi, somiglia a una nota: a spettro spianato torna un rumore, e una nota resta nota.
+  function spiana(y) {
+    let r0 = 1e-12;
+    let r1 = 0;
+    for (let k = 1; k < y.length; k++) { r0 += y[k] * y[k]; r1 += y[k] * y[k - 1]; }
+    for (let k = y.length - 1; k > 0; k--) y[k] -= (r1 / r0) * y[k - 1];
+    y[0] = 0;
+  }
+
   // Quanto è un brusio (0-1) il suono dei momenti più quieti: un rumore non si ripete mai uguale, una nota tenuta sì.
   const FINESTRA_S = 0.04;
   const FINESTRE_QUIETE = 60;
