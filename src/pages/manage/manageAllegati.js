@@ -159,10 +159,17 @@
       casella.dataset.mgAllegati = '1';
       const k = () => (typeof chiave === 'function' ? chiave() : chiave);
       casella.addEventListener('paste', (e) => {
-        const files = fileDi(e.clipboardData);
+        const files = window.SN_FORME ? window.SN_FORME.fileIncollati(e.clipboardData) : fileDi(e.clipboardData);
         if (!files.length || !k()) return;
         e.preventDefault();
         aggiungi(k(), files);
+      });
+      // «Incolla» del tasto destro: un'immagine si allega come con Ctrl+V, invece di lasciare il suo indirizzo.
+      casella.addEventListener('filo:paste-image', (e) => {
+        const blob = e.detail && e.detail.blob;
+        if (!blob || !k() || casella.disabled) return;
+        e.preventDefault();
+        aggiungi(k(), [new File([blob], 'immagine.png', { type: blob.type || 'image/png' })]);
       });
       casella.addEventListener('dragover', (e) => {
         if (!portaFile(e.dataTransfer) || casella.disabled) return;
