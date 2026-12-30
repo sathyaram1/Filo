@@ -276,6 +276,15 @@ test('#3279 giro vero: il ruolo arriva col clone del server già sul suo ramo, e
   });
 });
 
+test('#2433.1 giro vero: il ramo dell\'app è vuoto, ma le istruzioni nominano il lavoro di prima rimasto sul server', async () => {
+  const prima = 'worker/fid-3279-20261101T000000Z';
+  await conGiro(bustaServer({ repo: 'sathyaram1/filo-security' }), {}, async (r) => {
+    assert.equal(r.json && r.json.role, 'new-work', `${r.se}`);
+    assert.equal(r.json.payload.ripartenza, undefined, 'dal lato dell\'app non riparte da niente');
+    assert.ok(r.istruzioni.includes(`Tentativo di prima \`${prima}\`: ha una parte server`), r.istruzioni.slice(-1500));
+  }, [prima]);
+});
+
 test('#3279 giro vero: il clone che fallisce ferma il lavoro server con un guasto che porta il messaggio esatto', async () => {
   const esito = "fatal: unable to access 'https://github.com/sathyaram1/filo-security.git/': CONNECT tunnel failed, response 403";
   await conGiro(bustaServer({ repo: 'sathyaram1/filo-security' }), { FINTO_ESITO: esito }, async (r) => {
