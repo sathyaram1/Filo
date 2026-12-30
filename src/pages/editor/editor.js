@@ -3874,9 +3874,19 @@
     const nome = TASTI.etichettaScritta(c.nome, TASTI.piattaforma());
     const t = TASTI_EDITOR.find((x) => prendeIlTasto(x, e));
     if (t && t.suo !== m.type) return `${nome} nell'Editor ${t.cosa}, quindi questo strumento non partirebbe mai`;
-    const altro = elementiConScorciatoia().find((x) => x.id !== m.type && stessoTasto(c, x.c));
-    if (altro) return `${nome} è già la scorciatoia di «${nomeElemento(altro.id)}», e partirebbe solo quello`;
     return '';
+  }
+  // Il tasto è già di un altro strumento? Quella che questo strumento ha già conta solo se a partire è l'altro.
+  function rifiutoPerUnAltro(c, m) {
+    const tutti = elementiConScorciatoia();
+    const altro = tutti.find((x) => x.id !== m.type && stessoTasto(c, x.c));
+    if (!altro) return null;
+    const mia = tutti.find((x) => x.id === m.type);
+    const nome = nomeElemento(altro.id);
+    if (!mia || mia.c.nome !== c.nome || (mia.c.tasto || '') !== (c.tasto || '')) {
+      return { tipo: 'presa', altro: nome, motivo: `${TASTI.etichettaScritta(c.nome, TASTI.piattaforma())} è già la scorciatoia di «${nome}», e partirebbe solo quello` };
+    }
+    return tutti.indexOf(altro) < tutti.indexOf(mia) ? { tipo: 'presa', altro: nome, salvata: true } : null;
   }
   // Perché una scorciatoia (un candidato, vedi `candidatoDi`) non si salva su questo modulo, o null. La
   // stessa regola rifiuta al salvataggio, avvisa all'apertura e sceglie gli
