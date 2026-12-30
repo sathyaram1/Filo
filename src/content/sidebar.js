@@ -2015,7 +2015,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         const qui = inviaFeedback ? opts.allegati.filter((v) => v.tieni !== false) : [];
         const tenute = inviaFeedback ? Object.fromEntries(qui.map((v) => [v.id, v.anteprima])) : null;
         const conferma = {
-          type: MSG.FILO_CONFIRM_ACTION, action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute } : {}),
+          type: MSG.FILO_CONFIRM_ACTION, action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute, allegatiFermi: qui.filter((v) => v.avviso).map((v) => v.id) } : {}),
         };
         c = await chrome.runtime.sendMessage(conferma);
         // La rilettura L0 (#1403.1) ha fermato la segnalazione: il riquadro lo dice, e un secondo sì la manda.
