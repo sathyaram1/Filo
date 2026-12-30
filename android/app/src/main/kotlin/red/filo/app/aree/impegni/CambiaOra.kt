@@ -23,7 +23,7 @@ class CambiaOra : ComponentActivity() {
             val r = mosse.agenda.leggi(chiave) ?: return@launch finish()
             val ora = (r.nuovo ?: r.quando).locale()
             orologio = TimePickerDialog(this@CambiaOra, { _, h, m ->
-                servizi.ambito.launch { if (!mosse.cambiaOra(chiave, LocalTime.of(h, m))) runOnUiThread { Toast.makeText(applicationContext, "È già passata", Toast.LENGTH_LONG).show() } }
+                servizi.ambito.launch { if (!mosse.cambiaOra(chiave, LocalTime.of(h, m))) passata(applicationContext) }
             }, ora.hour, ora.minute, true).apply { setOnDismissListener { finish() }; show() }
         }
     }
