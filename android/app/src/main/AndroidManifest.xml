@@ -62,6 +62,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/regole_dati"
         android:fullBackupContent="false"
+        android:icon="@mipmap/icona"
         android:label="@string/nome_app"
         android:supportsRtl="true"
         android:theme="@style/TemaFilo"
