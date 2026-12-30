@@ -100,6 +100,10 @@ test('la ricetta del Mac dichiara gli stessi tipi dell\'elenco unico, come progr
   assert.deepEqual(codice.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), a.ext.slice().sort());
   assert.ok(!(pkg.build.nsis && pkg.build.nsis.fileAssociations) && !pkg.build.fileAssociations,
     'l\'installatore non associa niente: lo fa la scelta in Preferenze');
+  require(join(ROOT, 'src', 'shared', 'lettoreAudio.js'));
+  const audio = tipiDoc.filter((t) => t.CFBundleTypeName.startsWith('Audio'));
+  assert.deepEqual(audio.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), [...globalThis.SN_LETTORE_AUDIO.ESTENSIONI].sort(),
+    'gli audio che il Mac offre a Filo sono quelli che il lettore apre');
 });
 
 test('con la scelta spenta e mai accesa il sistema non si tocca; accesa e poi spenta, sì', async () => {
