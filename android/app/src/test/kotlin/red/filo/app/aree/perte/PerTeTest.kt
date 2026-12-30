@@ -89,6 +89,7 @@ class PerTeTest {
     fun prepara() {
         schermo.activity.getSharedPreferences("perte", 0).edit().clear().commit()
         PerTe.con(servizi, motore)
+        servizi.aree.registroNotifiche
         servizi.impostazioni.scrivi(PerTe.RISPOSTE, true)
         motore.avvia()
         finche("il conto comincia") { motore.segni.value.inizio != null }
