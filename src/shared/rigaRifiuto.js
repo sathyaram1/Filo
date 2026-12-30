@@ -143,7 +143,7 @@
       if (!gesto(e) || s.disabled) return;
       s.disabled = true;
       let partita = false;
-      try { partita = await segnala(d, bozza); } catch (_) {}
+      try { partita = await segnala(d, bozza, chat()); } catch (_) {}
       if (partita) { ricorda(d); fatta(); } else s.disabled = false;
     });
     fila.appendChild(s);
