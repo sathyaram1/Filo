@@ -63,7 +63,7 @@
       const r = el.getBoundingClientRect();
       if (rect.right <= r.left || rect.left >= r.right || rect.bottom <= r.top || rect.top >= r.bottom) return;
       const aDestra = (rect.left + rect.right) / 2 > window.innerWidth / 2;
-      metti(el, aDestra ? MARGINE : window.innerWidth - el.offsetWidth - MARGINE, scelto && scelto.el === el ? scelto.bottom : MARGINE);
+      metti(el, aDestra ? MARGINE : window.innerWidth - P.misura(el).w - MARGINE, scelto && scelto.el === el ? scelto.bottom : MARGINE * P.zoom(el));
     }
 
     window.addEventListener('mousemove', (e) => {
