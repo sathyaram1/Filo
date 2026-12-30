@@ -655,8 +655,8 @@
       destra: l.destra.map((id) => carta(id).titolo),
       // I posti della griglia dal primo, tre per riga: null è un posto vuoto.
       griglia: vistaDi(l).map((id) => (id && !via.includes(id) ? nome(id) : null)),
-      // Nel «+»: quello che l'utente ci ha messo.
-      altro: unici([...l.riposti, ...via]).map(nome),
+      // Nel «+»: quello che l'utente ci ha messo o non aveva posto. Una voce che il computer non dice non si vede.
+      altro: unici([...l.riposti.filter((id) => !l.assenti.includes(id)), ...via]).map(nome),
     };
   }
 
