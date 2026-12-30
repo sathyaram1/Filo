@@ -97,6 +97,30 @@ module.exports = function creaChatDeiMazzi(ctx) {
     return withId ? `  - ${name} [id: ${entry.scryfall_id}]${tags}` : `  - ${name}${tags}`;
   }
 
+  // Le carte del mazzo aperto, con ciò che serve a scegliere «quelle sopra i 6 mana» o «le creature» (#977): copie, costo
+  // e tipo. Il gruppo solo dove l'utente l'ha cambiato.
+  function rigaMazzo(entry, card, vista) {
+    const D = globalThis.SN_DECKS;
+    const copie = entry.qty > 1 ? `${entry.qty}× ` : '';
+    const dati = card ? ` · costo ${Number(card.cmc) || 0} · ${D.tipoOf(card)}` : '';
+    const spostata = entry.gruppo_override && entry.gruppo_override[vista] ? ` · nel gruppo «${entry.gruppo_override[vista]}»` : '';
+    return `  - ${copie}${(card && card.name) || entry.scryfall_id}${dati}${spostata}${entry.tags.length ? ` — tag: ${entry.tags.join(', ')}` : ''}`;
+  }
+
+  // Cosa ha davanti l'utente, detto dalla pagina: serve a «questa», «chiudi le terre», «il drago che sto guardando».
+  function quelloCheVede(deck, vista, known) {
+    const D = globalThis.SN_DECKS;
+    const v = vista && typeof vista === 'object' ? vista : {};
+    const nomi = globalThis.SN_DECK_MODIFICHE.NOMI_VISTA;
+    const chiusi = (Array.isArray(v.gruppiChiusi) ? v.gruppiChiusi : []).filter((x) => typeof x === 'string');
+    const gruppi = D.groupDeck(deck, known).map((x) => `${x.name}${chiusi.includes(x.name) ? ' (chiuso)' : ''}`);
+    const carta = known[v.carta];
+    return [
+      `Elenco raggruppato per ${nomi[deck.raggruppamento]}: ${gruppi.join(', ') || 'nessun gruppo'}`,
+      carta ? `Carta che sta guardando: ${carta.name}` : '',
+    ].filter(Boolean).join('\n');
+  }
+
   // La stessa strada del tasto destro sulla lista: la porta delle uscite, poi una scheda nuova.
   async function apriScheda(url, sender) {
     const win = ctx.winOf && ctx.winOf(sender);
