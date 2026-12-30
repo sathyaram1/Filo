@@ -97,7 +97,7 @@ internal class CambiaPromemoria(private val mosse: Mosse) : Azione {
     override val nome = NOME
     override val descrizione = "Sposta o toglie un promemoria di Filo che c'è già, o ne cambia l'avviso. Se non sai quali ci sono, prima chiama elenca_promemoria."
     override val parametri = listOf(
-        Parametro("quale", "L'id dato da elenca_promemoria, o le parole con cui l'utente lo nomina"),
+        Parametro("quale", "Com'è scritto in elenca_promemoria («Ritiro alle 16:30»), o le parole con cui l'utente lo nomina"),
         Parametro("impegno", "La nuova ora della cosa, $COME", obbligatorio = false),
         Parametro("avviso", "Quando avvisare, $COME, se deve cambiare", obbligatorio = false),
         Parametro("togli", "Vero per toglierlo", Tipo.SI_NO, obbligatorio = false),
