@@ -110,9 +110,15 @@ object Sonda {
 
     val TESTO = "(function(){ return document.body ? document.body.innerText.slice(0, ${TESTO_MASSIMO + 1}) : ''; })()"
 
+    /**
+     * Gira prima di toccare ciò che viene da [di]: fra il lancio e l'arrivo dello script la vista può essere passata a un altro
+     * sito. `location` è l'unico nome che una pagina non può sostituire.
+     */
+    private fun soloSu(di: String, altrimenti: String) = "if (location.origin !== ${js(origineNelSito(di))}) return '$altrimenti';"
+
     /** Porta al [punto]. → «si» se c'è, «no» se per ora quelle parole non ci sono. */
-    fun vaiA(punto: Punto): String = """
-        (function(){ var f = ${js(punto.frase)};
+    fun vaiA(punto: Punto, di: String): String = """
+        (function(){ ${soloSu(di, "no")} var f = ${js(punto.frase)};
           if (!f) { scrollTo(0, ${punto.y}); return Math.abs(scrollY - ${punto.y}) < 40 ? 'si' : 'no'; }
           var g = Array.from(document.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6,td,dd,dt,blockquote,pre,div,span')).filter(function(e){
             return (e.textContent || '').length < 20000 && (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120) === f; });
