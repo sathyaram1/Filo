@@ -64,7 +64,8 @@
 //   node scripts/routine-channel.mjs veglia <biglietto>
 //       → chi guida il giro, su un worker spostato in sottofondo (#1797): aspetta al massimo una fetta (lib/veglia-worker.mjs).
 //         Exit 0 = ha rilasciato il biglietto, 5 = lavora ancora (si rilancia), 3 = fermo da 20 minuti senza segni di
-//         vita: biglietto già rilasciato con un guasto dichiarato, il giro si chiude.
+//         vita: biglietto già rilasciato con un guasto dichiarato, il giro si chiude. 3 subito, senza aspettare, col
+//         contenitore ripartito sotto il worker: il lavoro torna in coda, o è un guasto se la memoria c'entra (#4028).
 //
 //   node scripts/routine-channel.mjs aspetta <biglietto>
 //       → il worker che ha solo da aspettare i suoi comandi e sotto-agenti in sottofondo (#2185, #2304), al massimo una
@@ -73,6 +74,7 @@
 //
 //   node scripts/routine-channel.mjs release <biglietto> --role <ruolo> [--guasto "motivo"] [--processo "domanda"] [--ripresa "dove"] [--forza]
 //       → `--ripresa`: la sessione si spegne prima della fine del lavoro (#3108); il lavoro torna in coda dal ramo e dal piano.
+//         `--se-ripetuta "guasto"` accanto la scrive solo la veglia: il guasto che vale se è la seconda ripartenza di fila.
 //       → `--processo`: un dubbio di processo (strumento, ordine, cosa fare di un rilievo) per il manutentore, non per
 //         l'owner: il lavoro resta fermo finché lui non risponde con una nota (SPEC-MANUTENTORE § 4).
 //       → exit 5, e niente rilasciato, se nella cartella lavora ancora qualcuno (#1480): per l'orchestratore un
@@ -157,6 +159,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { repoDelLavoro, absolutizeOutput, segnaLavoroPreso } from './lib/tools-pin.mjs';
 import { sessioneDaChiudere } from './lib/strumenti-vecchi.mjs';
 import { rigaPerGuasto } from './lib/riga-del-guasto.mjs';
+import { campoRiavvio, leggiRipresa, notaRipresa } from './lib/rilascio-ripresa.mjs';
 import { ATTESA_LIMITE_MS, campiDellAttesa, githubNonRisponde, limiteDiGithub, pausaDelLimite, rigaDelLimite, testoDelLimite, testoVerificaAzzerata } from './lib/motivi-del-server.mjs';
 import {
   isProtectedBranch, headSha, guardiaConsegna, azzeraRifiuti, escalationNote, IDENTITY_REJECT_LIMIT, lavoroVivo, testoLavoroVivo,
@@ -657,6 +660,8 @@ export async function release(t, fault = '', opts, report = null, spedito = null
   const processo = String((opts && opts.processo) || '').trim();
   if (processo) payload.domandaProcesso = processo;
   if (opts && opts.oltreTetto) payload.oltreTetto = opts.oltreTetto;
+  // Il contenitore ripartito sotto il worker (#4028): il server lo rimette in coda, e il guasto vale se è la seconda di fila.
+  if (opts && opts.riavvio) payload.riavvio = opts.riavvio;
   if (spedito && typeof spedito.branch === 'string' && spedito.branch && /^[0-9a-f]{40}$/.test(String(spedito.sha || ''))) {
     payload.branch = spedito.branch;
     payload.sha = spedito.sha;
@@ -706,13 +711,6 @@ const ATTESA_SOPRA_S = 30;
 export const PROCESSO_MAX = 4000;
 // I ruoli il cui biglietto non porta un feedback (server: guasti.domandaDiProcesso lo vuole).
 export const RUOLI_SENZA_FEEDBACK = Object.freeze(['compito', 'risposta', 'smistamento', 'manutentore', 'orchestrator']);
-// Il dove-sono-arrivato di `release --ripresa` (#3108): il racconto sta nel piano, qui basta una riga per chi guarda.
-export const RIPRESA_MAX = 1000;
-
-/** La nota del rapporto per un rilascio alla fine della sessione. PURA. */
-export function notaRipresa(testo) {
-  return `ripresa: la sessione si spegne prima della fine del lavoro, rilascio senza esito per chi riprende dal ramo e dal piano. Dove sono arrivato: ${String(testo || '').trim()}`;
-}
 
 /** «131.2:120» (spesi e tetto, in dollari) → { usd, tettoUsd } per il server (#2303), o null se non si legge. PURA. */
 export function leggiOltreTetto(v) {
@@ -1978,7 +1976,7 @@ export const CAMPI_DELLA_RIGA = Object.freeze([
   'branch', 'sha', 'verdict', 'critique', 'summary', 'findings', 'report',
   'userNote', 'priority', 'guasto', 'loop', 'name', 'json',
   'segnala', 'senza-push', 'senza-rapporto', 'role', 'stop', 'biglietto', 'ticket', 'domanda', 'forza',
-  'feedback', 'piano', 'pagina', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'parziale',
+  'feedback', 'piano', 'pagina', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'se-ripetuta', 'parziale',
   'nota', ...CAMPI_PERIZIA,
 ]);
 
@@ -2023,7 +2021,7 @@ if (isMain) {
   const CAMPI_TESTO = new Set([
     'notes', 'frase', 'text', 'title', 'critique', 'summary', 'report',
     'userNote', 'guasto', 'reason', 'branch', 'sha', 'status', 'segnala', 'role', 'domanda',
-    'feedback', 'piano', 'pagina', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'nota', ...CAMPI_PERIZIA,
+    'feedback', 'piano', 'pagina', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'se-ripetuta', 'nota', ...CAMPI_PERIZIA,
   ]);
   // E quelli che un valore non lo vogliono MAI: sono interruttori. Senza
   // questo elenco `--json` finiva fra i campi con valore, spariva dai
@@ -2157,7 +2155,7 @@ if (isMain) {
         : data.fusione !== undefined && !(cmd === 'deliver' && intentoDi() === 'status') ? '--fusione vale solo con deliver status --status done --reason gia_risolto'
           : data['doppione-di'] !== undefined && !(cmd === 'deliver' && intentoDi() === 'status') ? '--doppione-di vale solo con deliver status --status done --reason gia_risolto --fusione <sha>'
             : data.prova !== undefined && !(cmd === 'deliver' && INTENTI_CON_PROVA.includes(intentoDi())) ? `--prova vale solo con deliver ${INTENTI_CON_PROVA.join(', ')}`
-              : data.ripresa !== undefined && cmd !== 'release' ? '--ripresa vale solo con release'
+              : (data.ripresa !== undefined || data['se-ripetuta'] !== undefined) && cmd !== 'release' ? `--${data.ripresa !== undefined ? 'ripresa' : 'se-ripetuta'} vale solo con release`
                 : data.parziale !== undefined && cmd !== 'rapporto' ? '--parziale vale solo con rapporto'
                   : '';
     if (fuori) { console.error(`${fuori}: non ho fatto niente.`); process.exit(1); }
@@ -2349,14 +2347,15 @@ if (isMain) {
       const ok = r.status === 0 && /OK: biglietto rilasciato/.test(String(r.stdout || ''));
       if (!ok) stopBeat(ROOT, { ticket });
       const motivo = ok ? '' : (String(r.stdout || '').match(/rilascio non riuscito \(([^)]{1,80})\)/) || [])[1] || `uscita ${r.status}`;
-      return { ok, motivo };
+      return { ok, motivo, ripresa: ok && /rilasciato per la ripresa/.test(String(r.stdout || '')) };
     };
     const esito = await veglia({
       fetta: Number.isFinite(fetta) && fetta >= 0 ? Math.min(fetta, FETTA_MS) : FETTA_MS,
       leggi: () => segniDiVita({ root: ROOT, ticket }),
       autopsia: (s) => autopsiaDelWorker(ROOT, s),
       // Il quadro del fermo va al rilascio per ambiente, non come opzione: finisce nelle note del rapporto (#2182).
-      rilascia: (guasto, mio, quadro) => rilascioForzato(['--guasto', guasto], mio, { [ENV_QUADRO_FERMO]: String(quadro || '') }),
+      rilascia: (guasto, mio, quadro, ripresa) => rilascioForzato(ripresa ? ['--ripresa', ripresa, '--se-ripetuta', guasto] : ['--guasto', guasto],
+        mio, { [ENV_QUADRO_FERMO]: String(quadro || '') }),
       // Il tetto di costo di un compito (#2303): i dollari dei transcript del worker dal biglietto, col listino del rapporto.
       costo: misuraDelTetto,
       rilasciaOltre: (oltre, mio) => rilascioForzato(['--oltre-tetto', `${oltre.usd}:${oltre.tettoUsd}`], mio),
@@ -2415,12 +2414,8 @@ if (isMain) {
     }
     // `--ripresa "<dove sono arrivato>"`: la sessione si spegne prima della fine del lavoro (#3108). Non è un guasto: il
     // lavoro torna in coda dal ramo e dal piano, e il rapporto dice a chi guarda perché il rilascio è senza esito.
-    const ripresa = typeof data.ripresa === 'string' ? data.ripresa.trim() : '';
-    const erroreRipresa = data.ripresa === undefined ? ''
-      : !ripresa ? '--ripresa vuole dove sei arrivato: --ripresa "…".'
-        : ripresa.length > RIPRESA_MAX ? `--ripresa ha ${ripresa.length} caratteri, il massimo è ${RIPRESA_MAX}: accorcialo (il resto va nel piano).`
-          : guasto || processo ? '--ripresa non va con --guasto o --processo: la sessione al limite non è un guasto né una domanda.'
-            : '';
+    // Con `--se-ripetuta "<guasto>"` è la veglia che rilascia per un contenitore ripartito (#4028).
+    const { ripresa, seRipetuta, errore: erroreRipresa } = leggiRipresa({ ...data, guasto, processo });
     if (erroreRipresa) {
       console.error(`${erroreRipresa} Non ho rilasciato niente.`);
       process.exit(1);
@@ -2503,7 +2498,7 @@ if (isMain) {
         // dei biglietti prima.
         const { readTicketSince } = await import('./lib/routine-ticket.mjs');
         rapporto = await generaRapporto({ role: ruolo, ticket: args[0], cwd: ROOT, since: readTicketSince(ROOT, { ticket: args[0] }) });
-        if (guasto && process.env[ENV_QUADRO_FERMO]) {
+        if ((guasto || seRipetuta) && process.env[ENV_QUADRO_FERMO]) {
           const { notaDelFermo } = await import('./lib/veglia-worker.mjs');
           const nota = notaDelFermo(process.env[ENV_QUADRO_FERMO]);
           if (nota) rapporto.notes = [...(Array.isArray(rapporto.notes) ? rapporto.notes : []), nota];
@@ -2513,7 +2508,7 @@ if (isMain) {
         rapporto = { v: 3, role: ruolo, ticket: args[0], notes: [`rapporto non generato: ${String((e && e.message) || e)}`] };
       }
     }
-    if (ripresa) {
+    if (ripresa && !seRipetuta) {
       const nota = notaRipresa(ripresa);
       rapporto = rapporto
         ? { ...rapporto, notes: [...(Array.isArray(rapporto.notes) ? rapporto.notes : []), nota] }
@@ -2523,8 +2518,10 @@ if (isMain) {
       ...(chiRilascia !== 'orchestrator' && cartellaSua ? { domandaAlRilascio: true } : {}),
       ...(processo ? { processo } : {}),
       ...(oltreTetto ? { oltreTetto } : {}),
+      ...(seRipetuta ? { riavvio: campoRiavvio(ripresa, cartellaSua && !finito ? ROOT : '') } : {}),
     };
-    const r = await releaseConRapporto(args[0], guasto, rapporto, Object.keys(opzioniRilascio).length ? opzioniRilascio : undefined, spedito);
+    // Il guasto di riserva parte sempre: un server che non conosce il campo si comporta come prima.
+    const r = await releaseConRapporto(args[0], guasto || seRipetuta, rapporto, Object.keys(opzioniRilascio).length ? opzioniRilascio : undefined, spedito);
     if (r.avviso) console.error(r.avviso);
     // Col biglietto muore anche il battito. Ci arriverebbe da solo al giro dopo
     // (il server risponde `dead_ticket` e il ciclo esce), ma spegnerlo adesso
@@ -2564,7 +2561,7 @@ if (isMain) {
       console.error(testo);
       process.exit(uscita);
     }
-    console.log(guasto ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? 'OK: biglietto rilasciato per la ripresa: il lavoro torna in coda dal ramo e dal piano.' : 'OK: biglietto rilasciato.');
+    console.log(guasto || (seRipetuta && !(r.body && r.body.riavvio === 'in_coda')) ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? 'OK: biglietto rilasciato per la ripresa: il lavoro torna in coda dal ramo e dal piano.' : 'OK: biglietto rilasciato.');
     const domandaDopo = testoDomandaAlRilascio(r.body, resolve(fileURLToPath(import.meta.url)).split('\\').join('/'), args[0]);
     if (domandaDopo) console.log(`\n${domandaDopo}`);
   } else if (cmd === 'deliver') {

@@ -700,6 +700,8 @@ export function serverCtx(bucket, fromServer, diff = '') {
       ...(role !== 'verifier' && typeof (payload && payload.piano) === 'string' ? { piano: payload.piano } : {}),
       ...(typeof (payload && payload.pagina) === 'string' ? { pagina: payload.pagina } : {}),
       ...(role === 'verifier' && Array.isArray(payload && payload.scostamenti) ? { scostamenti: payload.scostamenti } : {}),
+      // Il contenitore ripartito sotto chi lavorava prima (#4028): dov'era e i controlli già verdi.
+      ...(payload && payload.riavvio && typeof payload.riavvio === 'object' ? { riavvio: payload.riavvio } : {}),
       ...(role === 'new-work' && Array.isArray(payload && payload.suMain) ? { suMain: payload.suMain } : {}),
       ...(role === 'new-work' ? { ...conCommitProvato(payload), ...conRossoDaCorsa(payload) } : {}),
       ...(role !== 'verifier' ? conFusoRiaperto(payload) : {}),
@@ -759,13 +761,15 @@ async function finalizeBucket(bucket, fromServer) {
       }
       return emitHalt('transient', pos.message, { vivo: !!pos.vivo });
     }
-    // I controlli già verdi di una sessione finita arrivano solo nel piano: la sua macchina non c'è più (#3108).
-    const piano = fromServer && fromServer.payload && fromServer.payload.piano;
-    if (typeof piano === 'string' && piano) {
+    // I controlli già verdi di una sessione finita arrivano solo nel piano (#3108), o nel testo di un contenitore ripartito
+    // (#4028): la sua macchina non c'è più.
+    const { piano, riavvio } = (fromServer && fromServer.payload) || {};
+    for (const [da, testo] of [['dal piano', piano], ['da prima della ripartenza del contenitore', riavvio && riavvio.testo]]) {
+      if (typeof testo !== 'string' || !testo) continue;
       try {
         const { seminaVerdiDalPiano } = await import('./spec-verdi.mjs');
-        const n = seminaVerdiDalPiano(ROOT, piano);
-        if (n) process.stderr.write(`[dispatch] ${bucket.id}: ${n} spec già verdi su questo contenuto, dal piano: finish:check non li rifà\n`);
+        const n = seminaVerdiDalPiano(ROOT, testo);
+        if (n) process.stderr.write(`[dispatch] ${bucket.id}: ${n} spec già verdi su questo contenuto, ${da}: finish:check non li rifà\n`);
       } catch (_) { /* senza i verdi i controlli si rifanno tutti, come prima */ }
     }
   }

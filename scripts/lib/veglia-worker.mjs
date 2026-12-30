@@ -10,8 +10,10 @@ import { lavoroVivo, timbroFile, comandoLeggibile, cartelleDelLavoro, processiIn
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
 import { dirImpostazioniUtente, FILE_REGISTRO, impronta } from './orchestratore-cieco.mjs';
 import { attesaDichiarata, codiceUscita, costoDeiFile, leggiMeta, rigaSintetica } from '../session-report.mjs';
-import { corsaInterrotta, guastoDellaCorsa, oraUtc as ora, PREFISSO_CORSA, pulito, sessioneDellaCorsa, testoUcciso } from './corsa-controlli.mjs';
-import { letturaMemoria } from './memoria-contenitore.mjs';
+import {
+  avviatoDopo, corsaInterrotta, guastoDellaCorsa, memoriaCEntra, oraUtc as ora, PREFISSO_CORSA, pulito, sessioneDellaCorsa, testoRipartenza, testoUcciso,
+} from './corsa-controlli.mjs';
+import { identitaContenitore, letturaMemoria } from './memoria-contenitore.mjs';
 
 // Un sotto-agente vivo scrive il suo transcript almeno a ogni chiamata, e la più lunga (un comando in primo piano) ne
 // dura dieci: il doppio, senza processi nella sua cartella, è silenzio vero.
@@ -128,7 +130,8 @@ const nomeSicuro = (t) => String(t || '').replace(/[^A-Za-z0-9._:-]/g, '').slice
 
 /**
  * L'ultimo passo di un transcript, senza il testo del worker: lo strumento chiamato per ultimo (ora, risposta avuta),
- * di che tipo è l'ultima riga, il modello dell'ultimo turno e l'attesa dichiarata che finisce più tardi. PURA.
+ * di che tipo è l'ultima riga, il modello dell'ultimo turno, l'attesa dichiarata che finisce più tardi e l'ora dell'ultima
+ * riga non scritta da Claude Code al posto del modello (`rigaMs`). PURA.
  */
 export function ultimoPasso(righe) {
   const nomi = new Map();
@@ -137,11 +140,14 @@ export function ultimoPasso(righe) {
   let passo = null;
   let modello = '';
   let attesa = null;
+  let rigaMs = NaN;
   for (const r of righe) {
     let o;
     try { o = typeof r === 'string' ? JSON.parse(r) : r; } catch (_) { continue; }
     if (!o || typeof o !== 'object') continue;
     const ms = Date.parse(String(o.timestamp || ''));
+    // Una riga scritta da Claude Code al posto del modello (una richiesta interrotta) non è un passo del worker (#4028).
+    if (Number.isFinite(ms) && !(o.type === 'assistant' && rigaSintetica(o.message)) && !(ms < rigaMs)) rigaMs = ms;
     const c = o.message && Array.isArray(o.message.content) ? o.message.content : [];
     const dichiarata = attesaDichiarata(o);
     if (dichiarata && (!attesa || dichiarata.finoMs >= attesa.finoMs)) attesa = dichiarata;
@@ -183,6 +189,7 @@ export function ultimoPasso(righe) {
     passo,
     modello,
     attesa,
+    rigaMs,
   };
 }
 
@@ -249,9 +256,12 @@ export function quadroDelFermo({ tracce = null, processiLetti = false, comandi =
 export const NOTA_FERMO = 'fermo dalla veglia:';
 export const notaDelFermo = (quadro) => (String(quadro || '').trim() ? `${NOTA_FERMO} ${pulito(quadro).trim()}` : '');
 
-/** Il guasto da dichiarare per un worker fermo, col gruppo davanti e il quadro prima della coda. PURA. */
+/**
+ * Il guasto da dichiarare per un worker fermo, col gruppo davanti e il quadro prima della coda. `passoMs`, se c'è, è
+ * l'ultimo passo prima di una ripartenza provata del contenitore: lo strumento senza risposta non è un permesso. PURA.
+ */
 export function testoGuasto({
-  fermoMs = 0, attesa = null, tracceViste = true, quadro = '', chiusoMs = NaN, ultimo = null, corsa = null, memoria = null,
+  fermoMs = 0, attesa = null, tracceViste = true, quadro = '', chiusoMs = NaN, ultimo = null, corsa = null, memoria = null, passoMs = NaN,
 } = {}) {
   const minuti = Math.round(fermoMs / 60000);
   const segni = tracceViste ? 'niente commit, salvataggi, processi o passi nel suo transcript' : 'niente commit, salvataggi o processi; transcript non visibile';
@@ -265,12 +275,13 @@ export function testoGuasto({
   const ultimoMs = attesa && Number.isFinite(attesa.ms) ? attesa.ms : ultimo && Number.isFinite(ultimo.ms) ? ultimo.ms : NaN;
   const ripartita = sessioneDellaCorsa(memoria, corsa && corsa.memoria, ultimoMs) === 'ripartita';
   const ucciso = !attesa && ultimo && ultimo.risposta && ultimo.uscita >= UCCISO_DA;
-  if (ripartita || ucciso) {
-    const dopo = `${ucciso ? `Il suo ultimo strumento è uscito ${ultimo.uscita} e da lì` : 'Da lì'} il worker non dà segni di vita da ${minuti} minuti (${segni}): ${ripartita ? 'la sua sessione non è tornata' : 'col comando si è fermato anche il worker, il sotto-agente che girava nella sessione'}. ${coda}`;
+  const contenitore = Number.isFinite(passoMs);
+  if (contenitore || ripartita || ucciso) {
+    const dopo = `${ucciso ? `Il suo ultimo strumento è uscito ${ultimo.uscita} e da lì` : 'Da lì'} il worker non dà segni di vita da ${minuti} minuti (${segni}): ${contenitore ? 'col contenitore si è fermato anche lui' : ripartita ? 'la sua sessione non è tornata' : 'col comando si è fermato anche il worker, il sotto-agente che girava nella sessione'}. ${coda}`;
     if (corsa) return guastoDellaCorsa(corsa, memoria, dopo);
     const quale = attesa || ultimo;
-    const programma = attesa ? (attesa.nome === 'Bash' ? programmaDi(attesa.comando) : attesa.nome) : ultimo.programma || ultimo.nome;
-    return testoUcciso({ programma, cosa: `${quale.nome} delle ${ora(ultimoMs)}`, codice: ucciso ? ultimo.uscita : NaN, memoria, daMs: ultimoMs, coda: dopo });
+    const programma = attesa ? (attesa.nome === 'Bash' ? programmaDi(attesa.comando) : attesa.nome) : quale ? ultimo.programma || ultimo.nome : '';
+    return testoUcciso({ programma, cosa: quale ? `${quale.nome} delle ${ora(ultimoMs)}` : '', codice: ucciso ? ultimo.uscita : NaN, memoria, daMs: contenitore ? passoMs : ultimoMs, coda: dopo });
   }
   if (attesa) {
     const cosa = attesa.comando ? `${attesa.nome} «${comandoLeggibile(attesa.comando)}»` : attesa.nome;
@@ -281,6 +292,25 @@ export function testoGuasto({
   // Una corsa interrotta senza un'uscita di segnale può averla fermata il worker stesso: è un fatto del quadro, non il fermo.
   const primaCorsa = corsa ? `Prima: ${guastoDellaCorsa(corsa, memoria).slice(PREFISSO_CORSA.length)} ` : '';
   return pulito(`guasto: strumento worker: worker fermo da ${minuti} minuti (${segni}), senza uno strumento in attesa: forse un permesso, forse il modello. ${primaCorsa}${coda}`);
+}
+
+// La frase fissa delle note del rapporto da cui si contano le ripartenze (manutentore-rapporti), guasto o ripresa che sia.
+export const NOTA_RIPARTENZA = 'contenitore ripartito alle';
+
+/**
+ * Il contenitore è ripartito sotto il worker (#4028)? L'ora dell'ultimo passo del worker, o NaN se la prova manca: il
+ * contenitore deve essere un altro da quello in cui è nato il biglietto (una pausa della macchina sposta solo l'orologio)
+ * e avviato dopo ogni segno del worker, sotto-agenti compresi. La prova è l'avvio della macchina, mai della sessione
+ * (#2571.3). PURA.
+ */
+export function ripartitoSottoIlWorker(s, memoria) {
+  const elenco = s && s.tracce && s.tracce.viste && Array.isArray(s.tracce.elenco) ? s.tracce.elenco : [];
+  if (!s || !s.mio || s.finito || Number.isFinite(s.chiusoMs) || s.altroContenitore !== true || !elenco.length) return NaN;
+  // Una traccia senza righe leggibili vale la sua ultima scrittura.
+  const righe = elenco.map((e) => (Number.isFinite(e.rigaMs) ? e.rigaMs : e.ms)).filter(Number.isFinite);
+  const passoMs = Math.max(...righe);
+  const segni = [...righe, ...(s.segniPropri || []).filter(Number.isFinite)];
+  return avviatoDopo(memoria, Math.max(...segni)) ? passoMs : NaN;
 }
 
 /** Le righe degli ultimi 512 KB di un transcript: la prima può essere tagliata, e si salta. Illeggibile: nessuna. */
@@ -408,7 +438,7 @@ function mtime(p) {
  * I segni di vita del worker che tiene `ticket` in `root`. Un processo nella sua cartella lo tiene vivo anche col
  * transcript fermo: chi aspetta un comando in sottofondo (una verifica lunga) non scrive niente finché quello non esce.
  */
-export function segniDiVita({ root, ticket, sessione = process.env.CLAUDE_CODE_SESSION_ID, configDir = '', leggiProcessi } = {}) {
+export function segniDiVita({ root, ticket, sessione = process.env.CLAUDE_CODE_SESSION_ID, configDir = '', leggiProcessi, contenitore = identitaContenitore } = {}) {
   const m = leggiMarcatoreBiglietto(root);
   const mio = !!(m && String(m.ticket || '') === String(ticket || ''));
   const dalRegistro = inizioDalRegistro(ticket, configDir ? { dir: configDir } : {});
@@ -422,6 +452,9 @@ export function segniDiVita({ root, ticket, sessione = process.env.CLAUDE_CODE_S
   const partenze = [dalRegistro, dalMarcatore].filter(Number.isFinite);
   const dopoMs = partenze.length ? Math.min(...partenze) : -Infinity;
   const tracce = tracceSottoAgenti({ dir: cartellaSottoAgenti({ sessione, configDir }), dopoMs });
+  const segniPropri = [...tempi];
+  const natoIn = mio ? String(m.macchina || '') : '';
+  const adessoIn = natoIn ? contenitore() : '';
   if (tracce.viste) tempi.push(tracce.ultimoMs);
   // Un'attesa dichiarata dal fornitore vale come un passo fino alla sua fine: il segno di vita sta nel futuro.
   if (Number.isFinite(tracce.fornitoreFinoMs)) tempi.push(tracce.fornitoreFinoMs);
@@ -432,6 +465,8 @@ export function segniDiVita({ root, ticket, sessione = process.env.CLAUDE_CODE_S
   return {
     mio, finito: mio && bigliettoFinito(m), tempi, processi: vivo ? vivo.segni.length : 0, comandi, processiLetti: !!(vivo && vivo.processiVisti), tracce,
     chiusoMs: tracce.viste ? tracce.chiusoMs : NaN,
+    // I segni diversi dai transcript, e se il contenitore non è più quello in cui è nato il biglietto (ripartitoSottoIlWorker).
+    segniPropri, altroContenitore: !!natoIn && !!adessoIn && natoIn !== adessoIn,
     ...(Number.isFinite(tetto) && tetto > 0 ? { tettoUsd: tetto, dalMs: dopoMs } : {}),
   };
 }
@@ -524,7 +559,9 @@ export const TESTO_GIA_OLTRE = 'La veglia è già uscita con 3 per questo worker
 
 /**
  * Veglia per una fetta: torna appena il worker ha finito o risulta fermo (e allora `rilascia(guasto, mio, quadro)`
- * dichiara il guasto), altrimenti alla fine della fetta. Un compito col tetto di costo (#2303) si misura con `costo(s)`
+ * dichiara il guasto), altrimenti alla fine della fetta. Col contenitore ripartito sotto il worker e nessuno più al lavoro
+ * non aspetta la soglia, e se la memoria non lo spiega `rilascia` riceve anche `ripresa`, il testo per chi prosegue
+ * (#4028): il guasto vale allora solo se il server risponde che è la seconda di fila (`r.ripresa` falso). Un compito col tetto di costo (#2303) si misura con `costo(s)`
  * una volta per fetta, e oltre il tetto `rilasciaOltre(oltre, mio)` lo ferma e `segnaFermata()` lascia al gancio il
  * permesso di TaskStop; ogni altra uscita 3 lascia `segnaFermata({ ferma: false })`, e `giaUscita()` ("ferma",
  * "chiudi" o "") la ripete a una veglia rilanciata. I testi sono fissi: niente del worker arriva a chi guida il giro.
@@ -562,24 +599,34 @@ export async function veglia({
       }
     }
     const minuti = Math.round(g.fermoMs / 60000);
-    if (g.stato === 'fermo' || g.stato === 'chiuso') {
-      const chiuso = g.stato === 'chiuso';
-      const quadro = quadroDelFermo(s);
-      const a = (!chiuso && autopsia(s)) || {};
+    const chiuso = g.stato === 'chiuso';
+    const fermo = g.stato === 'fermo' || chiuso;
+    const morto = s && s.altroContenitore === true && !(s.processi > 0) && !chiuso ? autopsia(s) || {} : null;
+    const passoMs = morto ? ripartitoSottoIlWorker(s, morto.memoria) : NaN;
+    const ripartito = Number.isFinite(passoMs);
+    // Prima della soglia si rilascia solo sapendo che nella cartella non lavora nessuno.
+    if (fermo || (ripartito && s.processiLetti)) {
+      const visto = quadroDelFermo(s);
+      const a = morto || (!chiuso && autopsia(s)) || {};
+      const quadro = ripartito ? `${NOTA_RIPARTENZA} ${ora(a.memoria.avvioS * 1000)}. ${visto}` : visto;
+      const ripresa = ripartito && !memoriaCEntra(a.memoria, a.corsa || null) ? testoRipartenza({ memoria: a.memoria, corsa: a.corsa || null, passoMs }) : '';
       const guasto = testoGuasto({
         fermoMs: g.fermoMs, attesa: chiuso ? null : s.tracce && s.tracce.attesa, tracceViste: !!(s.tracce && s.tracce.viste), quadro, chiusoMs: chiuso ? s.chiusoMs : NaN,
-        ultimo: ultimoStrumento(s.tracce), corsa: a.corsa || null, memoria: a.memoria || null,
+        ultimo: ultimoStrumento(s.tracce), corsa: a.corsa || null, memoria: a.memoria || null, passoMs,
       });
-      const r = rilascia(guasto, s.mio, quadro);
+      const r = rilascia(guasto, s.mio, quadro, ripresa);
       if (segnaFermata) segnaFermata({ ferma: false });
-      const esito = r && r.ok
-        ? 'biglietto rilasciato con un guasto dichiarato'
-        : `rilascio non riuscito (${(r && r.motivo) || 'motivo ignoto'}): battito spento, il biglietto scade da solo`;
-      const cosa = chiuso ? 'Worker chiuso senza rilasciare il biglietto' : `Worker fermo da ${minuti} minuti senza segni di vita`;
+      const inCoda = !!(ripresa && r && r.ok && r.ripresa);
+      const esito = !(r && r.ok)
+        ? `rilascio non riuscito (${(r && r.motivo) || 'motivo ignoto'}): battito spento, il biglietto scade da solo`
+        : inCoda ? 'biglietto rilasciato per la ripresa, il lavoro torna in coda' : 'biglietto rilasciato con un guasto dichiarato';
+      const cosa = chiuso ? 'Worker chiuso senza rilasciare il biglietto'
+        : ripartito ? 'Worker fermato da una ripartenza del contenitore' : `Worker fermo da ${minuti} minuti senza segni di vita`;
       return {
         uscita: USCITA_FERMO,
         guasto,
-        testo: `${cosa}: ${esito}. Chiudi il giro come dopo un guasto: non chiedere biglietti e non lanciare altri worker.`,
+        ...(ripresa ? { ripresa } : {}),
+        testo: `${cosa}: ${esito}. Chiudi il giro${inCoda ? '' : ' come dopo un guasto'}: non chiedere biglietti e non lanciare altri worker.`,
       };
     }
     if (adesso() + passo >= fine) {

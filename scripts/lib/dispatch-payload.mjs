@@ -401,6 +401,12 @@ function conPagina(ctx) {
   return typeof ctx.pagina === 'string' && ctx.pagina.trim() ? { pagina: ctx.pagina } : {};
 }
 
+// Dov'era il worker di prima quando il suo contenitore è ripartito, coi controlli già verdi (#4028). Lo conserva il server
+// fino al primo esito; il ruolo lo spiega in _contratto-worker.md.
+function conRiavvio(ctx) {
+  return ctx.riavvio && typeof ctx.riavvio === 'object' ? { riavvio: ctx.riavvio } : {};
+}
+
 // Un allarme della suite: il commit su cui ha dato il rosso, scritto dal server (FEEDBACK-STATES.md, Già risolto su main).
 export function conCommitProvato(ctx) {
   const c = String((ctx && ctx.commitProvato) || '').toLowerCase();
@@ -483,7 +489,7 @@ export function buildPayload(bucket, ctx = {}) {
         ...conPagina(ctx),
         ...(Array.isArray(ctx.scostamenti) && ctx.scostamenti.length ? { scostamenti: ctx.scostamenti } : {}),
         ...(ctx.perimetro && typeof ctx.perimetro === 'object' ? { perimetro: ctx.perimetro } : {}),
-        ...conRamoVuoto(ctx),
+        ...conRamoVuoto(ctx), ...conRiavvio(ctx),
       };
     case 'fixer': {
       // La ripresa dopo la risposta dell'owner: il lavoro si era fermato su una
@@ -493,7 +499,7 @@ export function buildPayload(bucket, ctx = {}) {
       if (rip) {
         return {
           case: 'ripresa', branch: bucket.branch, id: bucket.id, num: bucket.num,
-          ...conBusta(ctx), feedback: ctx.feedback || null, ripresa: rip, ...conDecisioni(ctx), ...conImmagini(ctx), ...conPagina(ctx), ...conPiano(ctx), ...conFusoRiaperto(ctx),
+          ...conBusta(ctx), feedback: ctx.feedback || null, ripresa: rip, ...conDecisioni(ctx), ...conImmagini(ctx), ...conPagina(ctx), ...conPiano(ctx), ...conRiavvio(ctx), ...conFusoRiaperto(ctx),
           history: Array.isArray(ctx.history) ? ctx.history : [],
           historyDropped: Number(ctx.historyDropped) || 0,
         };
@@ -510,7 +516,7 @@ export function buildPayload(bucket, ctx = {}) {
         ...(typeof ctx.critique === 'string' && ctx.critique.trim() ? { critique: ctx.critique } : {}),
         ...conDecisioni(ctx),
         ...conImmagini(ctx),
-        ...conRamoVuoto(ctx),
+        ...conRamoVuoto(ctx), ...conRiavvio(ctx),
       };
     }
     case 'new-work': {
@@ -520,7 +526,7 @@ export function buildPayload(bucket, ctx = {}) {
       if (ctx.ripresa && typeof ctx.ripresa === 'object') out.ripresa = ctx.ripresa;
       if (bucket.ripartenza) out.ripartenza = bucket.ripartenza;
       if (bucket.ripartenzaPersa) out.ripartenzaPersa = { ...bucket.ripartenzaPersa, nota: testoRipartenzaPersa(bucket.ripartenzaPersa) };
-      return { ...out, ...conPagina(ctx), ...conPiano(ctx), ...(Array.isArray(ctx.suMain) && ctx.suMain.length ? { suMain: ctx.suMain } : {}), ...conCommitProvato(ctx), ...conFusoRiaperto(ctx), ...conRossoDaCorsa(ctx) };
+      return { ...out, ...conPagina(ctx), ...conPiano(ctx), ...conRiavvio(ctx), ...(Array.isArray(ctx.suMain) && ctx.suMain.length ? { suMain: ctx.suMain } : {}), ...conCommitProvato(ctx), ...conFusoRiaperto(ctx), ...conRossoDaCorsa(ctx) };
     }
     case 'perizia':
       return { case: 'perizia', id: bucket.id, num: bucket.num, ...conBusta(ctx), feedback: ctx.feedback || null, ...conImmagini(ctx) };
