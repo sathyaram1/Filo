@@ -157,7 +157,8 @@ describe('il salvataggio automatico', () => {
       writeFileSync(join(work, 'scripts', 'copie-in-scena.mjs'), '// un controllo di prima\n');
     });
     writeFileSync(join(s.work, 'b.js'), `const t = '${s.ticket}';\n`);
-    const r = spawnSync('bash', [join(ROOT, '.claude', 'hooks', 'auto-commit-merge.sh')], {
+    // Il percorso come lo scrive il gancio vero, `$CLAUDE_PROJECT_DIR/.claude/…`: `join` su Windows ne darebbe uno senza barre normali.
+    const r = spawnSync('bash', [`${ROOT}/.claude/hooks/auto-commit-merge.sh`], {
       cwd: s.work, encoding: 'utf8', input: stdinEdit(join(s.work, 'b.js')), env: { ...process.env, CLAUDE_PROJECT_DIR: s.work },
     });
     assert.match(r.stdout, /NON committo e NON spedisco b\.js/);
