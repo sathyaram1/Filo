@@ -134,7 +134,7 @@
       btn.className = 'mg-star-btn mg-fiducia-btn';
       btn.id = 'mgDichiaraBtn';
       btn.textContent = '🤝 Dichiara fidato com’è';
-      btn.title = TITOLO_DICHIARA;
+      btn.title = suo ? TITOLO_DICHIARA : TITOLO_DICHIARA_UNITA;
       btn.addEventListener('click', () => guardaDichiara(fb._id, posto, btn));
       posto.appendChild(btn);
       mgWorkState.appendChild(posto);
