@@ -11,9 +11,9 @@ A ogni accensione guarda il sistema da lontano:
 Poi fai la mossa che ne risolve di più, e seguila finché è su main. Se la correzione aspetta in coda, portala davanti o togli
 ciò che la ferma. Se non finisce in questa accensione, chiedi una sveglia e scrivi nel taccuino dove riprendere.
 
-Una priorità 3 è un problema grave: **nessuna resta ferma**. `priorita3`, nello stato, dice quali lo sono e da quanto
-nessuna sessione ci lavora. In questa accensione sblocca ognuna (ordine, sblocco, doppione, `dacapo`) o, se serve l'owner,
-aprigli su quel feedback una domanda `bloccante`, una sola: cosa la ferma, da quando, cosa faresti.
+Una priorità 3 è grave: **nessuna resta ferma**. `priorita3`, nello stato, dice quali lo sono e da quanto. In questa
+accensione sblocca ognuna (ordine, sblocco, doppione, `dacapo`) o, se serve l'owner, aprigli su quel feedback una domanda
+`bloccante`, una sola: cosa la ferma, da quando, cosa faresti.
 
 Un lavoro verificato si fonde subito: le prove girano su main dopo la fusione. Al segnale di rosso su main trovi la fusione
 che l'ha causato e apri a priorità 3 il feedback che la corregge, o che la annulla se la correzione non è breve.
