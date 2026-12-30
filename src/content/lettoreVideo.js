@@ -115,6 +115,8 @@
       html.lv-fermo { cursor: none !important; } html.lv-fermo video { cursor: none !important; }`);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, stile];
     document.title = info.nome || document.title;
+    // Il minuto vale adesso: riaperta la scheda, si riparte da dove eri.
+    if (info.minuto !== null) { try { history.replaceState(history.state, '', location.href.replace(/#.*$/, '')); } catch (_) {} }
 
     const { host, radice } = UI.stratoChiuso('position:fixed;inset:0;pointer-events:none;z-index:2147483640;', UI.fogliChiusi(['theme.css', 'lettore.css']));
     const quadro = el('div', 'lv-quadro');
