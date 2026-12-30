@@ -96,9 +96,9 @@ class CompitoTest {
     private lateinit var servizi: ServiziFinti
     private val filo get() = servizi.filo as FiloFinto
 
-    private fun prepara(vararg battute: (String) -> List<Pezzo>) {
+    private fun prepara(vararg battute: (String) -> List<Pezzo>, consumo: Consumo = ModelloFinto.CONSUMO) {
         OkHttp.initialize(ApplicationProvider.getApplicationContext<Context>())
-        modello = ModelloACopione(*battute)
+        modello = ModelloACopione(*battute, consumo = consumo)
         val pagineFinte = object : Area {
             override val nome = "pagine"
             override fun pagineGuidate(servizi: Servizi) = pagine
