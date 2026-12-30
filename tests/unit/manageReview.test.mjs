@@ -974,6 +974,19 @@ test('reevalErrorHint: ogni causa azionabile ha una frase; sconosciuto/other →
   assert.equal(MR.reevalErrorHint(null), null);
 });
 
+test('allegato non visto dai giudici (#3794): Gestione dice quale e perché, e Ri-valuta dice che non ha speso', () => {
+  const fb = {
+    status: 'unlabeled',
+    pipeline: { ...PANEL4(['aligned', 'aligned', 'aligned', 'aligned']), l2Unfiltered: true, allegatiNonVisti: [{ nome: 'Immagine 5', motivo: 'scarico fallito' }] },
+  };
+  const nota = MR.judgesNote(fb);
+  assert.match(nota.text, /^Allegato non visto dai giudici: Immagine 5 \(scarico fallito\)\./);
+  assert.equal(nota.color, null, 'né buono né cattivo');
+  const r = MR.classifyReevalResult({ ok: true, results: [{ ok: true, changed: false, attempted: 0, errorKind: 'allegato_non_visto' }] });
+  assert.equal(r.outcome, 'noop');
+  assert.match(MR.reevalErrorHint(r.errorKind), /non si è speso niente/);
+});
+
 test('testiDiDesign (#3431): la forma e i tre testi del giudice di design, nelle due forme; niente per gli altri verdetti', () => {
   const v = { judge: 'judgeDesign', class: 'design', forma: 'opzione', principio: 'La GUI è personalizzabile.', voleva: 'Avere l’indirizzo sotto gli occhi.', consiglio: 'Una voce nelle preferenze.' };
   assert.equal(MR.testiDiDesign(v), 'No come comportamento predefinito, sì come personalizzazione.\nPrincipio: La GUI è personalizzabile.\nCosa voleva: Avere l’indirizzo sotto gli occhi.\nConsiglio: Una voce nelle preferenze.');
