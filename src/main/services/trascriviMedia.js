@@ -324,7 +324,7 @@ async function audioDalloStreaming(url, { wc = null, signal = null, avanza = () 
   let r;
   try { r = await conSegnale(_dip.audioInStreaming({ url, webContents: wc, signal, avanza }), signal); } catch (e) { seFermata(signal); throw e; }
   if (r && r.byte) {
-    if (r.byte.length > T.MAX_BYTE) throw T.troppoGrande(r.byte.length);
+    if (r.byte.length > T.MAX_BYTE_INTERO) throw T.troppoGrande(r.byte.length, T.MAX_BYTE_INTERO);
     return r.byte;
   }
   if (r && r.annullato) throw FERMATA();
