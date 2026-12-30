@@ -57,7 +57,7 @@ private fun stessoPosto(uno: String?, altro: String?): Boolean {
 
 private val VUOTE = setOf(
     "per", "con", "del", "dei", "della", "delle", "dello", "dal", "dalla", "alla", "alle", "allo", "nel", "nella", "una", "uno", "gli", "sul", "sulla",
-    "ore", "chiamare", "chiamata", "prendere", "portare", "andare", "incontro", "appuntamento", "riunione", "visita",
+    "via", "viale", "piazza", "corso", "largo", "ore", "chiamare", "chiamata", "prendere", "portare", "andare", "incontro", "appuntamento", "riunione", "visita",
 )
 
 /**
