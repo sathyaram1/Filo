@@ -191,6 +191,11 @@ test('il telefono chiede il posto allo stesso server del computer, ed esclude gl
   assert.ok(ingresso('Inviti').includes(leggi('src/shared/wallet.js').match(/CODE_ALPHABET = '(\w+)'/)[1]));
 });
 
+test('una risposta segnalata dal telefono la può aprire chi apre i feedback del PC', () => {
+  const [, chiave] = leggi('src/shared/feedbackPublicKey.js').match(/SN_FEEDBACK_PUBKEY = "([\w-]+)"/);
+  assert.ok(leggi('android/app/src/main/kotlin/red/filo/app/aree/edizioni/Lucchetto.kt').includes(`CHIAVE_DI_FILO = "${chiave}"`));
+});
+
 test('file e foto si leggono su ogni Android: prima il permesso vecchio, dal 13 quello delle immagini', () => {
   const manifesto = leggi('android/app/src/soloFile/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
