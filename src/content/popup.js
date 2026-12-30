@@ -578,7 +578,7 @@
         // Il punto ancorato non era onorabile: il riquadro si appoggia in cima alla finestra e il
         // tetto lo tiene dentro. Anche questa coordinata resta costante.
         root.style.bottom = 'auto';
-        root.style.top = `${POSE_MARGIN}px`;
+        root.style.top = inPx(POSE_MARGIN);
       } else if (side === 'above') {
         // Il fondo resta incollato sopra la CIMA della selezione (non sopra il
         // suo fondo, o il riquadro coprirebbe la parola) e la crescita va in su.
