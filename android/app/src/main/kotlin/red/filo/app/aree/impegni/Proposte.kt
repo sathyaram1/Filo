@@ -84,7 +84,7 @@ internal class Proposte(private val servizi: Servizi, private val agenda: Agenda
     private suspend fun prossima(): Long {
         val adesso = adesso()
         val mezzanotte = adesso.locale().toLocalDate().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).millis
-        val ore = agenda.tutti.first().flatMap { r -> listOfNotNull(r.quando, r.nuovo).flatMap { listOf(it - UN_GIORNO, it - UN_ORA, it) } } + oggi.value.flatMap { listOf(it.inizio - UN_ORA, it.inizio) }
+        val ore = agenda.tutti.first().flatMap { r -> listOfNotNull(r.quando, r.nuovo).flatMap { listOf(it - UN_GIORNO, it - UN_ORA, it) } + altre(r, adesso).map { it.quando } } + oggi.value.flatMap { listOf(it.inizio - UN_ORA, it.inizio) }
         return (ore + mezzanotte).filter { it > adesso }.min()
     }
 
