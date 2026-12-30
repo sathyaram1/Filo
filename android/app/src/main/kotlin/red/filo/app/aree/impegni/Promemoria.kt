@@ -76,7 +76,7 @@ internal class MettiPromemoria(private val mosse: Mosse) : Azione {
         val r = riga(argomenti, ore[0].quando, ore[1].quando) ?: return NonRiuscita("Cosa ti ricordo, e quando?")
         if (!mosse.possoAvvisare(argomenti)) return mancaIlPermesso(nome, argomenti)
         val (messo, proposta) = agenda.metti(r.cosa, r.quando, r.suona!!, r.luogo)
-        return Fatta(ricordo(messo, adesso, agenda.suono.esatte()), ricevuta = proposta?.inTesto() ?: messo.chiave, seguiti = seguitiDelPromemoria(messo), soloQui = !agenda.esce(messo))
+        return Fatta(ricordo(messo, adesso, agenda.suono.esatte()), ricevuta = proposta?.inTesto() ?: messo.chiave, seguiti = seguitiDelPromemoria(messo), soloQui = !agenda.esce(messo), diAltri = messo.diAltri)
     }
 
     // La ricevuta è la chiave del promemoria, o la proposta che c'era prima, per intero.
