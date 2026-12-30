@@ -396,7 +396,7 @@ internal class Compito(
     private val negati = mutableSetOf<String>()
 
     private suspend fun altrove(dove: String): Boolean {
-        if (!si("Vado su un altro sito, ${sitoDi(dove)}. L'indirizzo intero è ${intero(dove)}. Va bene?")) return false
+        if (!confini.nominato(dove) && !si("Vado su un altro sito, ${sitoDi(dove)}. L'indirizzo intero è ${intero(dove)}. Va bene?")) return false
         confini.permetti(dove)
         return true
     }
