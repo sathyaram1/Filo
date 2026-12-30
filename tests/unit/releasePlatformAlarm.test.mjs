@@ -446,8 +446,26 @@ test('fermo alle impronte: dice che i file ci sono e manca la sezione «Verifica
     assert.doesNotMatch(titolo, /incompleta|non è nella release/);
     assert.match(testo, /sezione «Verifica»/);
     assert.match(testo, /actions\/runs\/42/);
-    assert.ok(testo.includes(casella(piattaforma)), 'il rimedio è la casella dell\'avvio a mano');
+    assert.ok(!testo.includes(casella(piattaforma)), 'ricostruiti a mano avrebbero altre impronte da quelle registrate');
     assert.doesNotMatch(testo, /risponde 404|non è riuscito a farlo/);
+  }
+});
+
+test('fermo alla registrazione delle impronte: dice che chi ha già Filo non aggiorna, con una chiave sua', () => {
+  const S = (outcome) => ({ outcome });
+  for (const piattaforma of ['Windows', 'Mac', 'Linux']) {
+    // La pagina può essersi rotta prima: il guasto da dire resta quello che ferma gli aggiornamenti.
+    const esiti = { controllo: S('success'), impronte: S('failure'), ancora: S('failure') };
+    const passo = passoFallito(esiti);
+    const allegati = [...WIN, ...TUTTI_MAC, ...TUTTI_LINUX];
+    const { titolo, testo } = componiAllarme({ piattaforma, versione: 'v0.4.1', passo, esiti, pagina: { esiste: true, allegati } });
+    assert.match(titolo, new RegExp(`Chi ha già Filo per ${piattaforma} non riceve la v0\\.4\\.1`));
+    assert.match(testo, /non ha registrato le loro impronte/);
+    assert.doesNotMatch(testo, /chi aggiorna li trova|mancano|404/);
+    if (piattaforma === 'Windows') assert.match(testo, /prossima versione/);
+    else assert.ok(testo.includes(casella(piattaforma)));
+    assert.deepEqual(chiaviAllarme(piattaforma, { versione: 'v0.4.1', rilasci: [R('v0.4.1', allegati)], passo }),
+      [`piattaforma:${piattaforma.toLowerCase()}:ancora`]);
   }
 });
 
