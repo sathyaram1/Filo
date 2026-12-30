@@ -622,13 +622,11 @@ test('fine della sessione: lo sporco si chiude sul server e il file sparisce; il
     const pulita = await nasce('pulita', { transcript_path: tr });
     const sporca = await nasce('sporca');
     await B.sporca('letto #8', { letti: LETTI, env: { CLAUDE_CODE_SESSION_ID: 'sporca' }, cwd: dir, deps: s.deps });
-    const ticketSporco = B.leggiFile(sporca.path).ticket;
-    assert.deepEqual(await fine('sporca'), { esito: 'chiuso' });
-    assert.equal(existsSync(sporca.path), false);
-    assert.equal(s.biglietti[ticketSporco].chiuso, true);
-    assert.deepEqual(await fine('pulita'), { esito: 'pulito' });
-    assert.equal(existsSync(pulita.path), true, 'una sessione pulita si può riprendere: il suo biglietto resta');
-    assert.deepEqual(s.chiamate.filter((c) => c.op === 'chiudi').map((c) => c.ticket), [ticketSporco]);
+    for (const [nome, p] of [['sporca', sporca.path], ['pulita', pulita.path]]) {
+      assert.deepEqual(await fine(nome), { esito: 'consegnato' });
+      assert.equal(existsSync(p), true, 'la sessione si può riprendere: il suo biglietto resta');
+    }
+    assert.equal(s.chiamate.filter((c) => c.op === 'chiudi').length, 0);
     assert.match((await B.avvio({ input: { session_id: 'pulita', source: 'resume', transcript_path: tr }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale })).riga, /: pulito/);
     const ripresa = await B.avvio({ input: { session_id: 'sporca', source: 'resume' }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
     assert.match(ripresa.riga, /: sporco/, 'da sporco non si torna');
