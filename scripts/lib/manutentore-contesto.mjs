@@ -10,6 +10,7 @@ import { righePause, righeSegnale, righeMancate, righeAvvii, righeBiglietti } fr
 import { righeAttese, righeCompitiAttese } from './stato-attese.mjs';
 import { rigaFermiStato } from './manutentore-fermi-costi.mjs';
 import { righeFusioni } from './manutentore-fusioni.mjs';
+import { righeTre } from './manutentore-tre.mjs';
 import { eCompito, unaRiga } from './manutentore-argomenti.mjs';
 import { chiama, rifiuto } from './manutentore-canale.mjs';
 import '../../src/shared/feedbackAttese.js';
