@@ -40,3 +40,24 @@ test('dalla chat, muovere il video non chiede niente; lasciare un file nei Downl
   for (const c of globalThis.SN_LETTORE_VIDEO.COMANDI) assert.equal(costo(c), /salva|fotogramma|condividi/.test(c) ? 1 : 0, c);
   assert.equal(costo('Salva pezzo'), 1, 'scritto diverso resta quel comando');
 });
+
+test('la chat sa com’è girato il video, chiede lo stato che vuole, e il minuto cliccato ritrova quel video', () => {
+  const L = globalThis.SN_LETTORE_VIDEO;
+  const detto = L.contesto({ nome: 'festa.mp4', percorso: '/casa/festa.mp4' }, { t: 65, durata: 600, specchio: true, ruota: 90 });
+  assert.match(detto, /Si vede allo specchio e ruotato di 90°/);
+  assert.deepEqual(L.delContesto(detto), { dove: '/casa/festa.mp4', durata: 600 });
+  assert.equal(L.delContesto('Percorso sul computer: /casa/altro.mp4'), null);
+  // Ripetuto non torna indietro: chi non sa com'era prima ottiene lo stesso ciò che ha chiesto.
+  for (const [chiesto, valore] of [[{ cosa: 'specchia', valore: 'sì' }, true], [{ cosa: 'specchia', valore: 'no' }, false], [{ cosa: 'specchia' }, true], [{ cosa: 'ruota', valore: '180' }, 180]]) {
+    assert.equal(L.comando(chiesto).comando.valore, valore, JSON.stringify(chiesto));
+  }
+});
+
+test('la riga in chat dice dov’è il file, non «salvato» mentre si prepara o si chiede ancora dove metterlo', () => {
+  for (const m of ['capabilities', 'constants', 'esitoAzione', 'righeAttivita']) require(join(ROOT, 'src', 'shared', `${m}.js`));
+  const riga = (cosa, uscita) => globalThis.SN_RIGHE_ATTIVITA.riga({ type: 'COMANDA_VIDEO', cosa, _executed: true, _output: { ok: true, cosa, uscita } }).text;
+  for (const u of ['preparo', 'chiede']) assert.doesNotMatch(riga('salva_copia', u), /salvata/i, u);
+  assert.doesNotMatch(riga('salva_pezzo', 'preparo'), /salvato/i);
+  assert.match(riga('salva_pezzo', 'salvato'), /salvato nei Download/);
+  for (const u of ['appunti', 'cartella']) assert.doesNotMatch(riga('condividi', u), /condiviso|condividere/i, u);
+});
