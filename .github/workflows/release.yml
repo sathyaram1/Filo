@@ -207,53 +207,101 @@ jobs:
 
       # Il commit provato dalla suite può essere più vecchio dello script che ritenta: lì resta il `npm ci` semplice.
       - name: Install dipendenze
+        if: steps.check.outputs.should_release == 'true'
         shell: bash
         run: if [ -f scripts/npm-ci-ritenta.mjs ]; then node scripts/npm-ci-ritenta.mjs; else npm ci; fi
 
-      # ─── CANCELLO PRIMA DELLA PUBBLICAZIONE ──────────────────────────────
-      # Fino al 2026-08-07 questo lavoro prendeva il ramo principale COSI' COM'E'
-      # ogni 6 ore, lo costruiva e lo pubblicava agli utenti SENZA eseguire un
-      # solo test. Qualunque errore — di una routine o di una sessione locale —
-      # arrivava a tutti senza incontrare nessun controllo lungo la strada; e
-      # siccome le modifiche atterrano sul ramo principale una per una, la
-      # fotografia poteva cogliere un lavoro a meta'.
-      #
-      # Gira PRIMA del bump di versione: se e' rosso non si consuma un numero di
-      # versione e non si sporca la storia.
       - name: Controlli automatici (cancello di pubblicazione)
+        if: steps.check.outputs.should_release == 'true'
         id: gate
         continue-on-error: true
         shell: bash
-        run: |
-          node scripts/unit-con-riprova.mjs --registro unit.log
-          echo "unit_ok=1" >> "$GITHUB_OUTPUT"
+        run: node scripts/unit-con-riprova.mjs --registro unit.log
 
-      # Rosso = NON si pubblica, e il guasto diventa un feedback in coda: al
-      # prossimo giro una routine lo prende in carico come qualsiasi altro
-      # lavoro, capisce cosa non funziona e lo risolve. Senza questo passo un
-      # fallimento si limiterebbe a bloccare le pubblicazioni in silenzio.
-      - name: Controlli falliti - apri un feedback e fermati
-        if: steps.check.outputs.should_release == 'true' && steps.gate.outcome == 'failure'
+      # Il commit provato e' a volte giorni indietro: se ogni rosso e' gia' verde sulla punta, il feedback chiederebbe un
+      # lavoro fatto e si riaprirebbe a ogni chiusura (#1185). Anche questo fa girare prove, quindi sta qui: ad
+      # `avviso-cancello` arrivano solo file da leggere.
+      - name: I rossi sono gia' verdi sulla punta di main?
+        if: steps.gate.outcome == 'failure'
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p esiti-cancello
+          cp unit.log esiti-cancello/ 2>/dev/null || true
+          # La copia della punta sta dentro il repo: i suoi test trovano node_modules risalendo.
+          if git fetch --quiet origin main && [ "$(git rev-parse FETCH_HEAD)" != "$(git rev-parse HEAD)" ] \
+            && git worktree add --quiet --detach .punta-main FETCH_HEAD; then
+            git rev-parse --short FETCH_HEAD > esiti-cancello/punta
+            if node .punta-main/scripts/rossi-sulla-punta.mjs unit.log > esiti-cancello/gia-verdi; then
+              echo si > esiti-cancello/tutti-gia-verdi
+            fi
+            git worktree remove --force .punta-main || true
+          fi
+
+      - name: Conserva il registro del cancello per l'avviso (7 giorni)
+        if: ${{ !cancelled() && steps.gate.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cancello-registro
+          path: esiti-cancello/
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Rosso = NON si pubblica: `release` parte solo con questo lavoro verde.
+      - name: Controlli falliti - la corsa resta rossa
+        if: ${{ !cancelled() && steps.gate.outcome == 'failure' }}
+        shell: bash
+        run: |
+          echo "::error::Controlli automatici rossi: pubblicazione annullata. Il feedback lo apre il lavoro avviso-cancello."
+          ROSSI=$(node scripts/rossi-unit.mjs unit.log --max-caratteri 100000 2>/dev/null || true)
+          printf '%s\n' "${ROSSI:-(nessuna riga not ok: guarda il passo dei controlli)}"
+          exit 1
+
+  # Il feedback di un cancello rosso: senza, le pubblicazioni si fermerebbero in silenzio. La parola d'ordine sta qui,
+  # lontano da npm ci e dalle prove, e cio' che arriva dal cancello si legge e si spedisce, non si esegue.
+  avviso-cancello:
+    needs: [scegli, cancello]
+    if: ${{ always() && !cancelled() && needs.cancello.outputs.unit == 'failure' }}
+    runs-on: ubuntu-latest
+    environment: rilascio
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout del commit provato (per lo strumento dell'allarme)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: ${{ needs.scegli.outputs.sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ needs.scegli.outputs.node }}
+
+      # Un registro che manca non ferma l'avviso: il testo lo dice.
+      - name: Registro del cancello
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: cancello-registro
+          path: esiti-cancello
+
+      - name: Controlli falliti - apri un feedback
         env:
           FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
         shell: bash
         run: |
-          echo "::error::Controlli automatici rossi: pubblicazione annullata."
-          # Il commit provato e' l'ultimo di main con le prove importanti verdi, a volte giorni indietro: se ogni rosso e' gia' verde
-          # sulla punta, il feedback chiederebbe un lavoro fatto e si riaprirebbe a ogni chiusura (#1185). Nel dubbio si apre.
           PROVATO=$(git rev-parse --short HEAD)
-          GIA_VERDI=""
-          # La copia della punta sta dentro il repo: i suoi test trovano node_modules risalendo.
-          if git fetch --quiet origin main && [ "$(git rev-parse FETCH_HEAD)" != "$(git rev-parse HEAD)" ] \
-            && git worktree add --quiet --detach .punta-main FETCH_HEAD; then
-            PUNTA=$(git rev-parse --short FETCH_HEAD)
-            if GIA_VERDI=$(node .punta-main/scripts/rossi-sulla-punta.mjs unit.log); then
-              git worktree remove --force .punta-main || true
-              echo "::warning::I rossi del commit provato ${PROVATO} sono gia' verdi sulla punta di main (${PUNTA}): nessun feedback. La versione esce col primo commit di main con le prove importanti verdi."
-              { echo "## Rossi gia' corretti su main"; echo; echo "Rossi su ${PROVATO}, verdi sulla punta ${PUNTA}:"; printf -- '- %s\n' $GIA_VERDI; } >> "$GITHUB_STEP_SUMMARY"
-              exit 1
-            fi
-            git worktree remove --force .punta-main || true
+          GIA_VERDI=$(cat esiti-cancello/gia-verdi 2>/dev/null || true)
+          # Lo sha finisce in un'annotazione: dal cancello si prende solo come esadecimale.
+          PUNTA=$(tr -cd '0-9a-f' < esiti-cancello/punta 2>/dev/null || true)
+          PUNTA=${PUNTA:0:40}
+          if [ -f esiti-cancello/tutti-gia-verdi ] && [ -n "$GIA_VERDI" ]; then
+            echo "::warning::I rossi del commit provato ${PROVATO} sono gia' verdi sulla punta di main (${PUNTA}): nessun feedback. La versione esce col primo commit di main con le prove importanti verdi."
+            { echo "## Rossi gia' corretti su main"; echo; echo "Rossi su ${PROVATO}, verdi sulla punta ${PUNTA}:"; printf -- '- %s\n' $GIA_VERDI; } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           SULLA_PUNTA=""
           if [ -n "$GIA_VERDI" ]; then
