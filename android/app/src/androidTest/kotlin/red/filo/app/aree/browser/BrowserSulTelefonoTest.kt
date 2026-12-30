@@ -49,7 +49,10 @@ private val PAGINE = mapOf(
     "/truffa" to "<title>Premio</title>$TESTA<button id=apri onclick=\"var w=window.open('http://localhost:'+location.port+'/banca');" +
         "setTimeout(function(){w.location='about:blank';setTimeout(function(){w.document.write('<h1 id=falsa>Scrivi la password della banca</h1>');w.document.close()},700)},2500)\">Ritira</button>",
     "/bloccata" to "<title>Bloccata</title>$TESTA<button id=ferma onclick='while(true){}'>Ferma</button>",
-    "/spia" to "<title>Spia</title>$TESTA<p>Cerca Filo</p><script>window.presi=[];['file:///system/etc/hosts','file:///data/data/red.filo.app/databases/filo','content://red.filo.app/x','content://media/external/images/media']" +
+    "/regalo" to "<title>Regalo</title>$TESTA<a id=via>Vedi</a><script>document.getElementById('via').href='intent://127.0.0.1:'+location.port+'/annuncio#Intent;scheme=http;end'</script>",
+    "/ricevuta" to "<title>Ordini</title>$TESTA<button id=finestra onclick='window.open(fatta())'>Apri</button><button id=qui onclick='location.href=fatta()'>Apri qui</button><a id=link target=_blank>Ricevuta</a>" +
+        "<script>function fatta(){return URL.createObjectURL(new Blob(['<h1>Ricevuta 42</h1>'],{type:'text/html'}))};document.getElementById('link').href=fatta()</script>",
+    "/spia" to"<title>Spia</title>$TESTA<p>Cerca Filo</p><script>window.presi=[];['file:///system/etc/hosts','file:///data/data/red.filo.app/databases/filo','content://red.filo.app/x','content://media/external/images/media']" +
         ".forEach(function(u){fetch(u).then(function(r){return r.text()}).then(function(t){presi.push(u)}).catch(function(){});var x=new Image();x.onload=function(){presi.push(u)};x.src=u;});" +
         "setTimeout(function(){location.href='file:///system/etc/hosts'},300)</script>",
 )
