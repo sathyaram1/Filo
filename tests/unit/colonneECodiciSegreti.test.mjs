@@ -11,6 +11,9 @@ require('../../src/shared/guardianoStatico.js');
 require('../../src/shared/urlExfil.js');
 const P = require('../../src/shared/pavimento.js');
 const R = require('../../src/main/services/correttoreRiservati.js');
+require('../../src/shared/contenutoEsterno.js');
+require('../../src/shared/filoContesto.js');
+const FC = globalThis.SN_FILO_CONTESTO;
 const alCorrettore = (campo) => R.richiestaSenzaRiservati({ prima: '', nuovo: campo, dopo: '', campo, campoDa: 0 }).nuovo;
 
 function via(testo, segreti) {
