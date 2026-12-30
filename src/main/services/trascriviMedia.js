@@ -574,9 +574,7 @@ function interrotta(url, e, stato) {
     errore: e.code || 'trascrizione',
     frase: ferma ? e.message : motivo || 'La trascrizione non è riuscita.',
     ...(stato.secondi > 0 ? {
-      trascritto: url, fermata: durata(stato.secondi), durata: durata(stato.durata), motivo,
-      trascrizione: stato.testo.slice(0, max),
-      ...(stato.testo.length > max ? { mancano: stato.testo.length - max } : {}),
+      trascritto: url, fermata: durata(stato.secondi), durata: durata(stato.durata), motivo, trascrizione: stato.testo,
     } : {}),
   };
 }
