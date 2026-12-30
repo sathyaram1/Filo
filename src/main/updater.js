@@ -17,6 +17,7 @@ const ARGOMENTI_INSTALLATORE = ['--updated', '--force-run'];
 // La carta della versione nuova che aspetta «Installa», con «Installa gli aggiornamenti da solo» spento (#786).
 const TIPO_DISPONIBILE = 'aggiornamento-disponibile';
 const FRASE_RIFIUTATA = 'C\'è una versione nuova pubblicata, ma non supera il controllo di sicurezza e non la scarico.';
+const FRASE_NON_PRONTA = 'C\'è una versione nuova, ma non è ancora pronta da scaricare. Riprova fra poco.';
 
 function electronApp() { return require('electron').app; }
 
