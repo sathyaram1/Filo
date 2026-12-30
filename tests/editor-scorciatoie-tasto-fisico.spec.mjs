@@ -2,7 +2,7 @@
 // regolazioni che il main conserva per il pannello (#1433). Le tastiere si simulano: getLayoutMap finto, e gli eventi
 // col key e il code che quella tastiera produce. Le regole stanno in src/shared/tasti.js (tests/unit/tastoFisico.test.mjs).
 import { test, expect } from './fixtures/electron.mjs';
-import { EDITOR, apriDocConStrumenti, apriImpostazioni, strumentiSalvati } from './helpers/strumentiEditor.mjs';
+import { EDITOR, FR, IT, US, apriDocConStrumenti, apriImpostazioni, premi, sistema, strumentiSalvati, tastiera } from './helpers/strumentiEditor.mjs';
 
 const WC = 'word-count';
 const COMMENT = 'comment';
