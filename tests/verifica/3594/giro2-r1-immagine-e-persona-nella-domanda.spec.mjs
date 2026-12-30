@@ -3,7 +3,6 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { leggiPng } from '../../../scripts/lib/icone-logo.mjs';
 import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
 import { ROOT } from './aiuto.mjs';
 
