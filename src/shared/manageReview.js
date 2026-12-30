@@ -972,6 +972,7 @@
   // Da dove viene la fiducia, in una riga per il dettaglio. '' per un non fidato: lì parla il tasto.
   const FIDUCIA_DA = Object.freeze({
     owner: 'Fidato: l’hai segnato tu',
+    owner_blocco: 'Fidato: l’hai segnato insieme agli altri che oggi nascerebbero fidati',
     nascita: 'Fidato: scritto da te o da una sessione pulita',
     migrazione: 'Fidato: mittente provato o già approvato da te',
     server: 'Fidato: aperto dal server o da un lavoro fidato',
