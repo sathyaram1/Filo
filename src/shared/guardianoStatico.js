@@ -1099,9 +1099,7 @@
     for (const m of s.match(IBAN_RE) || []) {
       if (ibanValido(m)) out.push({ valore: m.replace(/\s/g, ''), regola: 'iban' });
     }
-    for (const m of s.match(CARTA_RE) || []) {
-      if (cartaValida(m)) out.push({ valore: m.replace(/[\s-]/g, ''), regola: 'carta' });
-    }
+    for (const v of carteNelTesto(s)) out.push({ valore: v, regola: 'carta' });
     if (oltre) out.saturo = true;
     return fine();
   }
