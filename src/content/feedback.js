@@ -275,7 +275,7 @@
         const saved = inVolo.has(r?.[DRAFT_KEY]) ? '' : r?.[DRAFT_KEY];
         const rimessa = RIMESSA_KEY && typeof r?.[RIMESSA_KEY] === 'string' ? r[RIMESSA_KEY].trim() : '';
         if (activeRoot !== root) return;
-        if (saved && !textEl.value) textEl.value = saved;
+        if (saved && !textEl.value) { textEl.value = saved; bozzaVista = saved; }
         else if (saved && proposta && textEl.value === proposta) {
           // La bozza che contiene già la proposta resta intera: salvare la sola proposta ne butterebbe il resto.
           textEl.value = saved.includes(proposta) ? saved : `${saved}\n\n${proposta}`;
