@@ -62,9 +62,9 @@ test('l’avviso dice che «Segna fidato» lo fa fidato, e perché nasce non fid
   assert.match(a, /Segna fidato» lo fa fidato/);
 });
 
-test('il perché: senza biglietto, con lo sporco rimasto sul PC, con più letture di quante se ne dicono', () => {
-  assert.match(perche(null), /non trovo il biglietto/);
-  assert.match(perche({ fp: 'f'.repeat(64), inAttesa: 1 }), /non l’ha ancora ricevuta/);
+test('il perché: senza biglietto, con la lettura rimasta sul PC, con più letture di quante se ne dicono', () => {
+  assert.equal(perche(null), '');
+  assert.match(perche({ fp: 'f'.repeat(64), inAttesa: 1 }), /non ha ancora ricevuto/);
   const tante = sporco(['a', 'b', 'c', 'd', 'e'].map((m) => ({ motivo: `letto ${m}`, radici: [] })));
   assert.match(perche(tante), /«letto e»; «letto d»; «letto c» e altre 2 cose$/);
   const lungo = perche(sporco([{ motivo: 'x'.repeat(400), radici: [] }]));
