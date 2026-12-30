@@ -121,7 +121,8 @@
     if (op === 'elenca') return fatto ? 'Letti i collegamenti della home' : 'Leggere i collegamenti della home';
     // Dell'esito si leggono solo i segni: il nome resta quello detto nella richiesta.
     const B = fatto ? barraSiti() : null;
-    const gia = B && B.giaCosi && a && a._output ? B.giaCosi(op, { gia: !!a._output.gia, invariata: !!a._output.invariata }) : '';
+    const o = (a && a._output) || {};
+    const gia = B && B.giaCosi ? B.giaCosi(op, { gia: !!o.gia, nelPiu: !!o.nelPiu, invariata: !!o.invariata }) : '';
     if (gia) {
       const chi = op === 'aggiungi' ? (percorso ? cit(percorso, true) : sito ? cit(sito) : '') : (voce ? cit(voce) : '');
       return frase(chi ? [`${gia} `, chi] : [gia]);
