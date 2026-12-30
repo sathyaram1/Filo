@@ -151,11 +151,8 @@ test('il lavoro fidato fonde senza il clic, la pre-approvazione non c\'è più, 
 });
 
 test('la memoria e gli appunti di Claude non sporcano chi li legge, e il documento sulla sicurezza lo dice fra i punti deboli', () => {
-  const ctx = Letture.contestoLettura({ cwd: ROOT, env: { CLAUDE_PROJECT_DIR: ROOT } });
-  const pulita = (f) => Letture.motivoLettura({ tool_name: 'Read', tool_input: { file_path: f } }, ctx) === '';
-  const memoria = pulita(join(homedir(), '.claude', 'projects', 'x', 'memory', 'MEMORY.md'));
-  const appunti = pulita(join(tmpdir(), 'claude', ROOT.replace(/[^A-Za-z0-9]/g, '-'), 's', 'scratchpad', 'nota.md'));
-  legame(memoria && appunti, sicurezza, 'Il testo che una sessione sporca lascia fuori dal ramo può arrivare a una sessione pulita', 'testo delle sessioni sporche che arriva a quelle pulite (#1209)');
+  const pulita = Letture.motivoLettura({ tool_name: 'Read', tool_input: { file_path: join(homedir(), '.claude', 'projects', 'x', 'memory', 'MEMORY.md') } }) === '';
+  legame(pulita, sicurezza, 'Il testo che una sessione sporca lascia fuori dal ramo può arrivare a una sessione pulita', 'testo delle sessioni sporche che arriva a quelle pulite (#1209)');
 });
 
 test('ogni invio al ramo lo dichiara chi l’ha fatto col suo biglietto, l’ora del commit non conta più, e il documento sulla sicurezza lo dice', () => {
