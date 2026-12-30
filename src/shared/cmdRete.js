@@ -56,7 +56,7 @@
         const k = t.indexOf('=');
         const scritto = t.slice(2, k < 0 ? undefined : k);
         const r = nomeIntero(tab, scritto);
-        if (!r) { out.ignota = true; out.ignote.push(scritto.toLowerCase()); out.tutte.push({ nome: scritto.toLowerCase(), valore: null, i, scritta: t }); continue; }
+        if (!r) { out.ignota = true; out.ignote.push(scritto.toLowerCase()); out.tutte.push({ nome: scritto.toLowerCase(), valore: null, i, scritta: t, ignota: true }); continue; }
         const valore = !tab.valore.has(r.nome) ? null : k >= 0 ? t.slice(k + 1) : String(testi[++i] ?? '');
         // Una `{{variabile}}` di curl vale come una della shell: cosa contiene non si sa.
         opzione(r.nome, r.no, r.espande ? valore.replace(/\{\{[^{}]*\}\}/g, '$ignota') : valore);
