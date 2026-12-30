@@ -253,15 +253,8 @@
   // campo l'ha già letto chi chiama (`ultimo`).
   function prendi(ultimo = '') {
     if (!citate.length) return null;
-    let testo = '';
-    const lista = citate.map((c, k) => {
-      const parole = String(k === citate.length - 1 ? ultimo : c.commento || '').trim();
-      if (parole && testo) testo += '\n';
-      const pos = testo.length;
-      testo += parole;
-      const { commento, ...resto } = c;
-      return { ...resto, pos };
-    });
+    const { testo, posti } = R().componi(citate.map((c, k) => (k === citate.length - 1 ? ultimo : c.commento)));
+    const lista = citate.map(({ commento, ...resto }, k) => ({ ...resto, pos: posti[k] }));
     const daFuori = fuori;
     citate = [];
     fuori = false;
