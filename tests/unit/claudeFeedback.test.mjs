@@ -513,6 +513,39 @@ test('#914 la create admin porta priorità cifrata e priorityManual; la create a
   assert.equal('priority' in anonimo.body.fields, false, 'il create anonimo non la ammette');
 });
 
+test('#3790 --sicurezza: il segno nasce col documento e l\'uscita lo conferma; col token rifiutato non parte niente', async () => {
+  const corpi = [];
+  const origFetch = globalThis.fetch;
+  const origLog = console.log;
+  const uscita = [];
+  let rifiuta = false;
+  globalThis.fetch = async (url, init = {}) => {
+    if (init.method === 'POST' && /:commit\?/.test(String(url))) {
+      corpi.push(JSON.parse(init.body).writes[0].update.fields);
+      if (rifiuta) return { ok: false, status: 403, json: async () => ({}), text: async () => '' };
+      return { ok: true, status: 200, json: async () => ({ writeResults: [{}] }), text: async () => '' };
+    }
+    return { ok: false, status: 404, json: async () => ({}), text: async () => '' };
+  };
+  const lancia = async (...extra) => {
+    uscita.length = 0;
+    console.log = (...a) => uscita.push(a.join(' '));
+    try { return await SCRIPT.main(['T', 'X', '--non-locale', ...extra]); } finally { console.log = origLog; }
+  };
+  try {
+    assert.equal(await lancia('--sicurezza'), SCRIPT.EXIT.FATTO);
+    assert.equal(corpi[0].sicurezza.booleanValue, true);
+    assert.match(uscita.join('\n'), /problema di sicurezza/);
+    assert.equal(await lancia(), SCRIPT.EXIT.FATTO);
+    assert.equal('sicurezza' in corpi[1], false);
+    assert.doesNotMatch(uscita.join('\n'), /problema di sicurezza/);
+    // Da anonimo il segno si perderebbe, e alla chiusura il testo andrebbe in bacheca.
+    rifiuta = true;
+    await conStderr(async () => { assert.equal(await lancia('--sicurezza'), SCRIPT.EXIT.RIFIUTATO); });
+    assert.equal(corpi.length, 3, 'nessun secondo tentativo senza segno');
+  } finally { globalThis.fetch = origFetch; console.log = origLog; }
+});
+
 test('#1211 un biglietto con una lettura esterna annotata solo in locale non firma il feedback: il server lo crederebbe pulito', async () => {
   const fp = 'e'.repeat(64);
   await conSubmit(async () => ({ id: 'doc2', seq: 7, senderProof: 'admin' }), async (visti) => {
