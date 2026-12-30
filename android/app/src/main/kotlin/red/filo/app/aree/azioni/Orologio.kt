@@ -11,6 +11,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.json.JSONObject
+import red.filo.app.comune.alle
 import red.filo.app.comune.contratti.Anteprima
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
