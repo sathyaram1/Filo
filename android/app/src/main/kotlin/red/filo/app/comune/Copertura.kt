@@ -43,10 +43,10 @@ class Copertura(regole: JSONObject) {
     private val annunci = uno(nominati + codici.testi("altri"))
     private val daRefuso = lunghe(nominati)
     private val passwordDaRefuso = lunghe(codici.testi("password"))
-    private val nonCodice = codici.testi("nonSonoIlCodice")
-    private val dopoLaPassword = uno(codici.testi("dopoLaPassword"))
-    private val sigle = codici.testi("sigleInnocue").toSet()
-    private val unita = Regex("(?<![\\d.,])\\d+(?:[.,]\\d+)*+\\s?${uno(codici.testi("unita")).pattern}", RegexOption.IGNORE_CASE)
+    internal val nonCodice = codici.testi("nonSonoIlCodice")
+    internal val dopoLaPassword = uno(codici.testi("dopoLaPassword"))
+    internal val sigle = codici.testi("sigleInnocue").toSet()
+    internal val unita =Regex("(?<![\\d.,])\\d+(?:[.,]\\d+)*+\\s?${uno(codici.testi("unita")).pattern}", RegexOption.IGNORE_CASE)
     private val aParole = codici.testi("cifreAParole").joinToString("|").let { Regex("$PRIMA(?:$it)$DOPO(?:[\\s,.\\-]{1,3}(?:$it)$DOPO){2,}+") }
 
     /** «Il codice di accesso è …», «PIN: …»: finisce dove comincia il codice. */
