@@ -20,6 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import red.filo.app.AttivitaPrincipale
+import red.filo.app.comune.PER_IL_PLAY_STORE
 import red.filo.app.comune.archivio.RigaImparata
 import red.filo.app.comune.archivio.RigaNotte
 import red.filo.app.comune.componenti.AmbienteFilo
