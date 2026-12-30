@@ -52,6 +52,7 @@ for (const [nome, messaggi, opz] of [
     const page = await testServer.openReady(openTab, DISCUSSIONE(messaggi, opz));
     await rispondi(page, 'carla', 'questa è per Carla', page.keyboard);
     await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+    await page.evaluate((p) => { localStorage.piace = p; }, opz.piace || '');
     await ricarica(page);
     await page.locator('#anna .rispondi').click();
     await page.waitForTimeout(ATTESA);
