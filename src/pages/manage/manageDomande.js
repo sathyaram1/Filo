@@ -1164,7 +1164,9 @@
       const ul = el('ul', 'mg-dom-conferma-lista');
       for (const r of righe) {
         const li = el('li');
-        li.append(el('span', 'mg-domanda-num', r.id), el('span', '', r.testo));
+        const cosa = el('span', '', r.testo);
+        if (r.chiLavora) cosa.appendChild(rigaChiLavora(r.chiLavora));
+        li.append(el('span', 'mg-domanda-num', r.id), cosa);
         ul.appendChild(li);
       }
       return ul;
