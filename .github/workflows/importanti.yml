@@ -348,15 +348,16 @@ jobs:
           [ "$ESITO_IMPORTANTI" = "success" ] || ROSSI+=(importanti)
           [ "$ESITO_CATENA" = "success" ] || ROSSI+=(aggiornamenti)
           DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo "${ROSSI[@]}" || true)
+          # Gli errori prima dell'elenco dei commit: oltre il tetto del feedback si taglia in fondo, e l'elenco resta nel registro.
           TESTO="${PREMESSA}
-
-          ${DOPO_VERDE:-(commit entrati dopo l ultimo verde non letti: guarda il registro di questa esecuzione)}
 
           Coda delle prove importanti:
           ${CODA_IMP:-(verdi, o senza registro)}
 
           Coda della catena degli aggiornamenti:
-          ${CODA_CAT:-(verde, o senza registro)}"
+          ${CODA_CAT:-(verde, o senza registro)}
+
+          ${DOPO_VERDE:-(commit entrati dopo l ultimo verde non letti: guarda il registro di questa esecuzione)}"
           node scripts/build-alarm.mjs "Prove importanti rosse su main: commit non pubblicabile" "$TESTO" "${CHIAVI[@]}" --commit "$COMMIT_PROVATO" || { echo "::error::Allarme delle prove importanti non consegnato: nessun feedback per questo rosso."; exit 1; }
 
       - name: Registro degli unit su Windows
