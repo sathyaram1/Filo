@@ -248,9 +248,6 @@ test('un adattatore Bluetooth staccato non lascia il suo posto vuoto, e riattacc
 // #3927 — la voce che il computer comincia a dire quando la griglia è piena si trova nel «+», e da lì si rimette.
 test('un adattatore Bluetooth attaccato a griglia piena sta nel «+»: nessuna app si sposta, e liberato un posto si rimette in vista', async ({ app }) => {
   test.setTimeout(60_000);
-  await app.evaluate(async () => {
-    await chrome.storage.local.set({ filo_barra_siti: Array.from({ length: 12 }, (_, i) => ({ id: `v${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}` })) });
-  });
   const leggi = (l) => app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, l);
   await app.evaluate(async (_, l) => {
     globalThis.__sistemaFinto = l;
