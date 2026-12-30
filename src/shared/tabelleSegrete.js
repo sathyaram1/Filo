@@ -192,8 +192,6 @@
       if (!storta || !interrotta || sotto.some(conLaForma)) return 'riga';
       return celle.length > tab.n ? 'fine' : 'altro';
     }
-    // Le righe d'altro di seguito dopo cui la tabella è finita comunque: due titoli e una nota ci stanno.
-    const MAX_ALTRE = 3;
     // A due colonne il valore senza la forma di una password conta solo coi nomi di campo conosciuti, o con almeno due
     // righe sotto, e celle attaccate alla virgola («Password,Manager» e «Bitwarden,gratis» sono due parole e una frase); la
     // prima colonna, coi nomi di campo.
