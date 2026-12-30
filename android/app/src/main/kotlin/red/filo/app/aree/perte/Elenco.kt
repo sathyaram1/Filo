@@ -297,8 +297,8 @@ private fun Rimessa(detto: String, alRimetti: () -> Unit) = MessaggioDelFilo(Cos
 
 /** Una messa da parte, dentro il suo mucchio aperto. */
 @Composable
-private fun Messa(servizi: Servizi, motore: Motore, vista: Vista, riga: RigaNotifica, vivo: Quadro) {
-    if (riga.id !in vivo.ci) return
+private fun Messa(servizi: Servizi, motore: Motore, vista: Vista, vista0: RigaNotifica, vivo: Quadro) {
+    val riga = vivo.ci[vista0.id] ?: return
     val ambito = rememberCoroutineScope()
     val chiave = "messa ${riga.id}"
     val chat = remember(riga) { comeChat(listOf(riga)) }
