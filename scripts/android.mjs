@@ -413,6 +413,8 @@ const COMANDI = {
     const dir = await conImmagini(qui, versioni, [...(play ? ['-PfiloEdizione=play'] : []), 'updateDebugScreenshotTest', '--rerun', ...(prima && !play ? [prima] : []), ...altri], play ? 'play' : '');
     if (!play) return;
     const dove = join(PROGETTO, 'play', 'immagini');
+    // Solo qui: porta con sé chi disegna le icone, e gli altri comandi non ne hanno bisogno.
+    const { portaVetrina } = await import('./lib/android-vetrina.mjs');
     try {
       console.log(`✓ Per la pagina del Play Store, in ${dove}: ${portaVetrina(dir, dove).join(', ')}`);
     } catch (e) { throw new Fermo(e.message); }
