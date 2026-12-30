@@ -1223,6 +1223,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     for (const [im, s] of posti) {
       const dataUrl = await leggiVoce({ prendi: async () => Immagini?.blobDa(im.dataUrl) || null }, conti);
       if (!root) return true;
+      if (im.ferma) Immagini?.segnaFermata(dataUrl, im.ferma);
       riempi(s, dataUrl);
     }
     if (chiude) {
