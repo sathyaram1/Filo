@@ -160,8 +160,8 @@
   const SCRIVONO_CHI_NOMINANO = new Set([MOTIVI.modifica, MOTIVI.sistemaCambia, MOTIVI.cancella, MOTIVI.imposta, MOTIVI.forza]);
   const GIT_SOLO_REGISTRO = new Set(['add', 'commit', 'push', 'fetch', 'tag', 'branch', 'remote', 'notes', 'gc', 'prune', 'reflog', 'reset']);
   const GIT_NON_QUI = new Set(['clone', 'init', 'config', 'worktree', 'rm']);
-  // Chi sposta, rinomina o comprime cambia anche il file che nomina per primo.
-  const TOLGONO = /^(?:mv|move|move-item|mi|ren|rename|rename-item|rni|gzip|gunzip)$/;
+  // Fra chi posa, questi cambiano o creano anche il file che nominano per primo.
+  const NOMINANO_IL_LORO = /^(?:mv|move|move-item|mi|ren|rename|rename-item|rni|gzip|gunzip|new-item|ni)$/;
   const PERCORSO_SCRITTO = /^(?:[~/\\$%]|\.{1,2}(?:[\\/]|$)|[A-Za-z]:)/;
   // I pacchetti vanno in una cartella del sistema, o in quella del progetto in cui ci si trova?
   function pacchettiQui(prog, parole) {
