@@ -198,7 +198,6 @@
         if ((W - fw * k) / 2 < COLONNA_PX) x = (W - COLONNA_PX) / 2;
         y = Math.min(H / 2, H - alto - (fh * k) / 2);
       }
-      nota.style.bottom = `${vista && !lato ? basso.offsetHeight + 8 : 24}px`;
       v.style.width = `${vw * pieno}px`;
       v.style.height = `${vh * pieno}px`;
       v.style.transform = `translate(${x - (vw * pieno) / 2}px, ${y - (vh * pieno) / 2}px) scale(${k / pieno})${s.specchio ? ' scaleX(-1)' : ''} rotate(${s.ruota}deg)`;
