@@ -4,6 +4,7 @@
 (function (global) {
   'use strict';
   if (!global.SN_RIFIUTO_MODELLO && typeof require === 'function') require('./rifiutoModello.js');
+  if (!global.SN_DECK_MODIFICHE && typeof require === 'function') { require('./decks.js'); require('./deckModifiche.js'); }
 
   // Tetto di sicurezza, non di uso: 2500 scambi su un mazzo solo. Oltre, si rifiuta il salvataggio e la pagina
   // lo dice; niente rotazione delle bolle vecchie.
