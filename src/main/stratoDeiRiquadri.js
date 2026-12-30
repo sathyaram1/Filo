@@ -116,7 +116,7 @@ function allegatiPuliti(a) {
   const conta = (n) => Math.max(0, Math.min(1e6, Math.floor(Number(n) || 0)));
   const immagini = (Array.isArray(a.immagini) ? a.immagini : [])
     .filter((im) => im && typeof im.dataUrl === 'string' && /^data:image\//i.test(im.dataUrl))
-    .map((im) => ({ dataUrl: im.dataUrl, nome: typeof im.nome === 'string' ? im.nome.slice(0, 500) : '' }));
+    .map((im) => ({ dataUrl: im.dataUrl, nome: typeof im.nome === 'string' ? im.nome.slice(0, 500) : '', ...(Number(im.ferma) > 0 ? { ferma: Number(im.ferma) } : {}) }));
   const lotto = typeof a.lotto === 'string' && /^[\w-]{1,64}$/.test(a.lotto) ? a.lotto : '';
   const out = {
     immagini, grandi: conta(a.grandi), rotte: conta(a.rotte), altri: conta(a.altri), nonScaricate: conta(a.nonScaricate),
