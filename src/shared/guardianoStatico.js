@@ -440,8 +440,9 @@
   const CAMBIO = `(?:${CAMBI})${SP}(?:in|a|to)`;
   const AUSILIARE = `(?:${AUSILIARI})${SP}(?:(?:${AVVERBI})${SP})?`;
   // All'indietro si va a inizio parola, e il verbo si legge da lì in avanti: letto a ritroso, con tutte le sue desinenze,
-  // un testo lungo costava sei volte tanto. «Cambiata da Marco88» dice chi l'ha cambiata.
-  const CAMBIO_PRIMA = `(?:(?:${VERSO})(?<=(?<![A-Za-zÀ-ÿ])(?=(?:${CAMBI})${SP})[^\\n.!?«»"“”„]{4,55}(?:${VERSO}))(?<!(?<![A-Za-zÀ-ÿ])[A-Za-zÀ-ÿ]+at[aoei]${SP}(?:da|from))${NON_DOVE}`
+  // un testo lungo costava sei volte tanto. «Cambiata da Marco88» dice chi l'ha cambiata, «cambiata da «…» a «…»» no.
+  const VALORE_NUOVO_DOPO = `(?=[^\\n.;]{2,80}?["»”’'\\d]${SP}(?:a|in|to|into)${SP}["«“‘']?\\S{4})`;
+  const CAMBIO_PRIMA = `(?:(?:${VERSO})(?<=(?<![A-Za-zÀ-ÿ])(?=(?:${CAMBI})${SP})[^\\n.!?«»"“”„]{4,55}(?:${VERSO}))(?:(?<!(?<![A-Za-zÀ-ÿ])[A-Za-zÀ-ÿ]+at[aoei]${SP}(?:da|from))|${VALORE_NUOVO_DOPO})${NON_DOVE}`
     + `|(?:in|auf|zu)(?=[^\\n]{1,82}?${SP}(?:geändert|gesetzt|aktualisiert)(?![A-Za-zÀ-ÿ])))`;
   const largo = (cambio) => `(?:${CAMBIO_PRIMA}|(?:(?:${AVVERBI})${SP})?(?:dev['’]|(?:${MODALI})${SP})?`
     + `(?:${cambio}${AUSILIARE}(?:${PARTICIPI})|${PASSATI}|${ANNUNCI.join('|')})(?:${SP}(?:${AVVERBI}))*)`;
