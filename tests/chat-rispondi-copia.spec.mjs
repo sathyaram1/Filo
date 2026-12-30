@@ -249,7 +249,7 @@ test('una risposta citata mentre Filo lavora aspetta la fine del lavoro e parte 
   expect(detta.trim().endsWith('anche la domenica?')).toBe(true);
 });
 
-test('#2346: più citazioni scritte mentre Filo lavora: fermato tornano nel campo coi loro commenti, e poi partono in ordine', async ({ app, openTab }) => {
+test('#2346.1: più citazioni scritte mentre Filo lavora partono in ordine alla fine, e fermato tornano nel campo coi loro commenti', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   await preparaModello(app, [
     { text: RISPOSTA },
