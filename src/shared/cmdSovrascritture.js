@@ -421,20 +421,18 @@
     }
     if (!cartelle.length || i >= t.length) return null;
     const resto = String(raw).trim().slice(new RegExp(String.raw`^(?:\S+\s+){${i}}`).exec(String(raw).trim())[0].length);
-    return { cartelle, raw: `${tenute.join(' ')} ${resto}` };
+    let det = { level: 1, motivo: '' };
+    let cc = c;
+    for (const d of cartelle) {
+      det = peggiore(det, classifyOneDet(`cd ${d}`, cc));
+      cc = spostati(`cd ${d}`, cc);
+    }
+    return { det, raw: `${tenute.join(' ')} ${resto}`, c: cc };
   }
 
   function classifyOneDet(raw, c) {
     const altrove = gitAltrove(raw, c);
-    if (altrove) {
-      let det = { level: 1, motivo: '' };
-      let cc = c;
-      for (const d of altrove.cartelle) {
-        det = peggiore(det, classifyOneDet(`cd ${d}`, cc));
-        cc = spostati(`cd ${d}`, cc);
-      }
-      return peggiore(det, classifyOneDet(altrove.raw, cc));
-    }
+    if (altrove) return peggiore(altrove.det, classifyOneDet(altrove.raw, altrove.c));
     const det = classifyOneLetto(raw, c);
     const base = det.level;
     // git cambia le sue impostazioni con `git config`, che misura la chiave.
