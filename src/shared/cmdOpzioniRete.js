@@ -126,8 +126,34 @@
   for (const n of ['irm', 'invoke-webrequest', 'invoke-restmethod']) FILE_NEGLI_ALTRI[n] = FILE_NEGLI_ALTRI.iwr;
   const TABELLE = { curl: CURL, wget: WGET, git: GIT, 'git clone': GIT_CLONE };
 
-  // `--user-ag=x`: questi programmi accettano un nome accorciato. Fra più nomi possibili vale quello che esce dal computer,
-  // e il valore di un'opzione che non si conosce può essere un computer.
+  // Curl non guarda le maiuscole, e `--expand-X` fa quello che fa `--X`, con le variabili `{{nome}}` dentro il valore.
+  CURL.espande = true;
+  for (const T of [CURL, WGET]) T.valore = new Set(T.lunghe.keys());
+  // Il nome intero di un'opzione lunga scritta com'è, accorciata o negata (`--no-…`): null se non è di una sola. `tab` dice
+  // quali prendono un `valore` e quali `senza`. L'unico posto che scioglie i nomi, per chiunque legga queste opzioni.
+  function nomeIntero(tab, scritto) {
+    if (tab.espande) {
+      const minuscolo = scritto.toLowerCase();
+      if (!minuscolo.startsWith('expand-')) scritto = minuscolo;
+      else {
+        const r = nomeIntero(tab, minuscolo.slice('expand-'.length));
+        return r && tab.valore.has(r.nome) ? { ...r, espande: true } : null;
+      }
+    }
+    const tutti = tab.tutti || (tab.tutti = [...tab.valore, ...tab.senza]);
+    const cerca = (n) => {
+      if (tab.valore.has(n) || tab.senza.has(n)) return n;
+      const trovati = tutti.filter((x) => x.startsWith(n));
+      return trovati.length === 1 ? trovati[0] : null;
+    };
+    const diretto = cerca(scritto);
+    if (diretto) return { nome: diretto, no: false };
+    const base = /^no-/.test(scritto) ? cerca(scritto.slice(3)) : null;
+    return base && tab.senza.has(base) ? { nome: base, no: true } : null;
+  }
+
+  // Un nome accorciato che può essere di più opzioni: vale quella che esce dal computer, e il valore di un'opzione che non
+  // si conosce può essere un computer.
   const accorciata = (T, nome) => {
     const classi = [...T.lunghe].filter(([n]) => n.startsWith(nome)).map(([, c]) => c);
     return classi.find((c) => c === 'testo' || c === 'sito') || classi.find((c) => c === 'nome') || classi[0] || 'nome';
