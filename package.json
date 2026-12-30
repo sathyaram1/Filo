@@ -157,6 +157,12 @@
             "CFBundleTypeRole": "Viewer",
             "LSHandlerRank": "Alternate",
             "CFBundleTypeExtensions": ["mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "weba"]
+          },
+          {
+            "CFBundleTypeName": "Archivio",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["zip", "7z", "rar", "p7m"]
           }
         ],
         "NSBluetoothAlwaysUsageDescription": "Filo usa il Bluetooth quando gli chiedi di accenderlo, di spegnerlo o di collegare un dispositivo.",
