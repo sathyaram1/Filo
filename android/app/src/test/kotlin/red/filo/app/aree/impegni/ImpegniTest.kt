@@ -71,7 +71,7 @@ class ImpegniTest {
     /** Arriva un messaggio, e il modello ci legge [impegni]. */
     private fun messaggio(testo: String, vararg impegni: String, chat: String = "Bruni", quando: Long = t.ora) {
         t.arriva(testo, chat, quando = quando)
-        modello.pezzi = listOf(Pezzo.Testo("""{"n":1,"perche":"","impegni":[${impegni.joinToString(",")}]}"""), Pezzo.Fine(ModelloFinto.CONSUMO))
+        modello.pezzi = listOf(Pezzo.Testo("""{"perche":"","impegni":[${impegni.joinToString(",")}]}"""), Pezzo.Fine(ModelloFinto.CONSUMO))
         t.leggi()
     }
 
@@ -214,7 +214,7 @@ class ImpegniTest {
         val riga = t.arriva("domani alle 9", "Ivo")
         prefs.edit().putString("fusi", "${riga.id} Europe/Rome").commit()
         qui("America/New_York")
-        modello.pezzi = listOf(Pezzo.Testo("""{"n":1,"impegni":[${letto("Riunione", "domani", "09:00")}]}"""), Pezzo.Fine(ModelloFinto.CONSUMO))
+        modello.pezzi = listOf(Pezzo.Testo("""{"impegni":[${letto("Riunione", "domani", "09:00")}]}"""), Pezzo.Fine(ModelloFinto.CONSUMO))
         t.leggi()
         assertEquals(il("2026-12-29T03:00"), t.impegni().single().quando)
     }
@@ -381,7 +381,7 @@ class ImpegniTest {
         modello.pezzi = listOf(Pezzo.Errore(ErroreModello.RETE))
         t.leggi()
         t.ora = il("2026-12-28T11:00")
-        modello.pezzi = listOf(Pezzo.Testo("""{"n":1,"impegni":[${letto("Ada", "oggi", "18:00")}]}"""), Pezzo.Fine(ModelloFinto.CONSUMO))
+        modello.pezzi = listOf(Pezzo.Testo("""{"impegni":[${letto("Ada", "oggi", "18:00")}]}"""), Pezzo.Fine(ModelloFinto.CONSUMO))
         t.leggi()
         assertEquals(listOf("Ada alle 18:00 · Ricordamelo"), testi())
     }
