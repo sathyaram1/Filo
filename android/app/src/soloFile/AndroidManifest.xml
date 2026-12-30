@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Ciò che l'edizione per il Play Store non può avere (patterns/android-aree-e-contratti.md, «Le due edizioni»): tutti i file
-     e le foto, gli aggiornamenti da sé, la domanda sulla batteria, il calendario che per ora nessuno legge. -->
+     e le foto, gli aggiornamenti da sé, la domanda sulla batteria, le sveglie al minuto, il calendario. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
