@@ -1314,8 +1314,8 @@ async function lineeDi(file) {
 
 async function rapportoOrchestratore(principale, note = []) {
   if (!existsSync(principale)) return null;
-  const { righe, attesaPrimaS, continua } = finestraOrchestratore(await lineeDi(principale));
-  const r = await analizzaRighe(righe, { role: 'orchestrator', continua });
+  const { righe, attesaPrimaS, contestoPrima } = finestraOrchestratore(await lineeDi(principale));
+  const r = await analizzaRighe(righe, { role: 'orchestrator', contestoPrima });
   // Le sue note (una tariffa di ripiego) vanno nel rapporto: il suo costo è stimato quanto quello del worker.
   // La sua spesa per modello viaggia così, «orchestratore: spesa per modello: …» (#2123).
   const modelli = notaModelli(perModelloDi(r));
