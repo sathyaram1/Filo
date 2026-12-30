@@ -107,9 +107,11 @@
       b.setAttribute('aria-label', detto);
       const acceso = aperto === id || !!(s.acceso && s.acceso());
       if (acceso) b.setAttribute('aria-pressed', 'true');
-      const scritta = !conNome && s.scritta ? s.scritta() : '';
-      if (scritta) { const t = document.createElement('span'); t.className = 'cs-scritta'; t.textContent = scritta; b.appendChild(t); } else b.innerHTML = icona(typeof s.icona === 'function' ? s.icona() : s.icona, 20);
-      if (conNome) { const n = document.createElement('span'); n.className = 'cs-nome'; n.textContent = nomeDi(id); b.appendChild(n); }
+      const scritta = (classe, testo) => { const n = document.createElement('span'); n.className = classe; n.textContent = testo; b.appendChild(n); };
+      if (s.testo) scritta('cs-testo', s.testo());
+      else b.innerHTML = icona(typeof s.icona === 'function' ? s.icona() : s.icona, 20);
+      if (conNome) scritta('cs-nome', nomeDi(id));
+      vesti(b, id);
       return b;
     }
 
