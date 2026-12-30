@@ -15,7 +15,7 @@ const PERCORSO = /^[^\p{C}\p{Zl}\p{Zp}]{1,2000}$/u;
 
 const oggetto = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const elencoDi = (x, re) => Array.isArray(x) && x.every((v) => typeof v === 'string' && re.test(v));
-const data = (x) => x === undefined || (typeof x === 'string' && DATA.test(x));
+const data = (x) => x == null ||(typeof x === 'string' && DATA.test(x));
 
 const motiviBuoni = (x) => Array.isArray(x) && x.every((m) => oggetto(m) && typeof m.tipo === 'string' && NOME.test(m.tipo) && elencoDi(m.voci, NOME));
 
