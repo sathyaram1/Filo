@@ -775,38 +775,8 @@
       }
       return det;
     }
-    const istruzioni = seq ? null : pezziVeri(istruzioniConTubi(mascherato, c));
-    if (istruzioni) return istruzioni.map((p) => classificaPiatta(p, c)).reduce(peggiore);
 
-    // Pipeline di sole letture → 1: incanalare una lettura in un'altra non produce niente in
-    // più. Basta un segmento non riconosciuto, o uno scriptblock che invochi, e si torna a 3.
-    const pipe = pezziVeri(splitSafePipeline(mascherato));
-    if (pipe) {
-      if (usaUltimoArg(trimmed, c)) return TRE;
-      if (!pipe.every((p) => segmentIsRead(p, true, c))) return P.costoDeiPezzi(pipe, c, tre(MOTIVI.unisce));
-      const progs = pipe.map((p) => programOf(dequote(p)));
-      const cp = progs.some((x) => SPOSTAMENTI.has(x)) ? { ...c, cwd: null } : c;
-      let det = UNO;
-      let elenco = false;
-      let noto = true;
-      pipe.forEach((p, i) => {
-        if (elenco && LETTI_DAL_TUBO.has(progs[i])) det = peggiore(det, due(MOTIVI.ignoto));
-        // Testo letto da un file, dato come percorso, può portare in rete (#1072).
-        if (!noto && PERCORSO_DAL_TUBO.has(progs[i])) det = peggiore(det, due(MOTIVI.ignoto));
-        // Un nome dal tubo si risolve contro la cartella di lavoro: in rete lo riceve il remoto (#1072.4).
-        if (i > 0 && (PERCORSO_DAL_TUBO.has(progs[i]) || CERCANO_NOME.has(progs[i])) && cp.cwd && cp.cwd.rete) det = peggiore(det, due(MOTIVI.rete));
-        // Join-Path/Split-Path sul valore del tubo compongono ciò che nessun argomento scrive (`'\\' | Join-Path`):
-        // chi lo riceve come percorso chiede (noto), e Join-Path -Resolve lo apre da sé.
-        if (i > 0 && progs[i] === 'join-path' && argomenti(p, c).some((a) => parametro(a.testo, 'resolve', 1))) det = peggiore(det, due(MOTIVI.ignoto));
-        if (!FONTI_NOTE.has(progs[i]) || (i > 0 && CALCOLANO.has(progs[i])) || (c.valoriIgnoti && p.includes(SEGNAPOSTO))) noto = false;
-        if (ELENCA_OGGETTI.has(progs[i]) || p.includes(SEGNAPOSTO)) elenco = true;
-        const cs = { ...cp, dalTubo: i > 0, stampaLibera: cp.stampaLibera && i === pipe.length - 1 };
-        if (!PS_PIPE_ONLY.has(progs[i])) det = peggiore(det, perimetroDi(p, cs));
-      });
-      return det;
-    }
-
-    // Pipe / background / redirezioni / sostituzioni: non riconoscibili → 3.
+    // Background / redirezioni / sostituzioni: non riconoscibili → 3.
     if (!seq && CHAIN_RE.test(mascherato)) {
       return P.costoDeiPezzi(mascherato.split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), c, tre(motivoDeiSegni(mascherato)));
     }
