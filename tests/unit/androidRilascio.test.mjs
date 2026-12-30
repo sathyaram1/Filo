@@ -83,6 +83,21 @@ describe('la release Android', () => {
     assert.ok(s.url.endsWith(`/download/${TAG}/${s.file}`));
   });
 
+  test('il telefono cerca la versione dove si pubblica, e legge i campi che si scrivono', () => {
+    const area = 'android/app/src/soloFile/kotlin/red/filo/app/aree/aggiornamenti';
+    const motore = leggi(`${area}/Motore.kt`);
+    const scheda = leggi(`${area}/Scheda.kt`);
+    const costante = (nome) => new RegExp(`const val ${nome} = "([^"]+)"`).exec(motore)?.[1];
+    assert.equal(`${costante('INDIRIZZO')}/${costante('SCHEDA')}`, `https://github.com/${REPO}/releases/download/${TAG}/${SCHEDA}`);
+    assert.equal(/val file get\(\) = "([^"]+)"/.exec(scheda)?.[1].replace('$versione', '7'), nomeApk(7));
+
+    const daTesto = scheda.slice(scheda.indexOf('fun daTesto('), scheda.indexOf('}.getOrNull()'));
+    const letti = [...daTesto.matchAll(/j\.(?:get|opt)\w+\("(\w+)"/g)].map((m) => m[1]);
+    assert.ok(letti.includes('versione') && letti.includes('sha256') && letti.includes('firma'), `campi letti: ${letti}`);
+    const scritta = /const scheda = \{([\s\S]*?)\n {4}\};/.exec(leggi('scripts/release-android.mjs'))[1];
+    for (const campo of letti) assert.match(scritta, new RegExp(`(^|[\\s,])${campo}\\s*[:,]`), `chi pubblica non scrive «${campo}»`);
+  });
+
   test('le versioni dopo: stessa release, scheda nuova, e del vecchio resta un file solo', async () => {
     const gh = new GitHubFinto();
     for (const v of [2, 9, 10, 11]) await esci(gh, v);
@@ -186,15 +201,20 @@ describe('la release Android', () => {
 
 // ── Il telefono finto ──
 
-/** Un Android in memoria: tiene l'app, la sua firma e i suoi dati. `file`: percorso → { versione, firma, siApre }. */
-function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false } = {}) {
-  let app = null; let utente = 10000;
+/**
+ * Un Android in memoria: tiene l'app, la sua firma e i suoi dati. `file`: percorso → { versione, firma, siApre, vecchia }.
+ * `davanti`: cosa si vede quando Filo ha una versione pronta, dalla riga alla conferma.
+ */
+function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false } = {}) {
+  let app = null; let tolta = null; let utente = 10000; let pronta = null; let davanti = 'casa';
+  const VISTE = { casa: ['Telefono', ''], riga: ['Filo nuovo pronto · Installa', ''], conferma: ['Aggiorna', 'android:id/button1'] };
+  const aggiorna = () => { app = { ...app, ...pronta, aggiornata: true }; pronta = null; davanti = 'casa'; };
   const ok = (uscita = '') => ({ ok: true, uscita });
   const no = (uscita) => ({ ok: false, uscita });
   const adb = (args) => {
     const [cosa] = args;
     if (cosa === 'devices') return ok(`List of devices attached\n${nome}\tdevice\n${altri}`);
-    if (cosa === 'uninstall') { app = null; return ok('Success'); }
+    if (cosa === 'uninstall') { tolta = app ?? tolta; app = null; return ok('Success'); }
     if (cosa === 'install') {
       const f = file[args.at(-1)];
       if (app && f.firma !== app.firma && !accettaTutto) return no('adb: failed to install: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match]');
@@ -202,10 +222,18 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
       app = app && !dimentica ? { ...app, ...f } : { ...f, utente: utente += 1, nata: `giorno ${utente}`, dati: null };
       return ok('Success');
     }
+    if (cosa === 'push') { pronta = file[args[1]]; return ok(); }
     if (cosa !== 'shell') return ok();
     const c = args[1];
     if (c === 'id -u') return ok('0\n');
-    if (c.startsWith('dumpsys')) return ok(app ? `    userId=${app.utente}\n    versionCode=${app.versione} minSdk=26\n    firstInstallTime=${app.nata}\n` : '');
+    if (c.startsWith('sha256sum')) return ok(`${'a'.repeat(64)}  file\n`);
+    if (c.startsWith('stat')) return ok('9\n');
+    if (c.startsWith('mkdir')) { app.dati = 'dati di prima'; davanti = 'riga'; return ok(); }
+    if (c.includes('uiautomator')) return ok(`<hierarchy><node text="${VISTE[davanti][0]}" resource-id="${VISTE[davanti][1]}" bounds="[0,10][100,30]" /></hierarchy>`);
+    if (c === 'input tap 50 20') { if (davanti === 'conferma' || senzaConferma) aggiorna(); else davanti = 'conferma'; return ok(); }
+    if (c.includes('grep -i resumedactivity')) return ok(davanti === 'conferma' ? 'com.google.android.packageinstaller/.Conferma' : 'red.filo.app/.CasaDelTelefono');
+    if (c.includes('Ora hai Filo 0.0.7')) return app.aggiornata && !senzaNota ? ok() : no('');
+    if (c.startsWith('dumpsys')) return ok(app ? `    userId=${app.utente}\n    versionCode=${app.versione} minSdk=26\n    firstInstallTime=${app.nata}\n${app.vecchia ? '' : '  red.filo.app/.aree.aggiornamenti.EsitoInstallazione\n'}` : '');
     if (c.startsWith('cmd package resolve-activity')) return ok(app?.senzaIcona ? 'No activity found\n' : 'priority=0 preferredOrder=0\nred.filo.app/.AttivitaPrincipale\n');
     if (c.startsWith('am start')) return ok(c.endsWith('-n red.filo.app/.AttivitaPrincipale') ? 'Status: ok\nComplete\n' : 'Error: Activity not started\n');
     if (c.startsWith('pidof'))return app?.siApre ? ok('4242\n') : no('');
@@ -213,7 +241,8 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
     if (c.startsWith('cat')) return app?.dati ? ok(`${app.dati}\n`) : no('No such file or directory');
     return ok();
   };
-  return { adb, get app() { return app; } };
+  // La prova alla fine la toglie: conta com'era allora.
+  return { adb, get app() { return app ?? tolta; } };
 }
 const FILE = {
   prima: { versione: 6, firma: 'una', siApre: true },
@@ -237,6 +266,14 @@ describe('la prova d\'aggiornamento', () => {
     await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, senzaIcona: true } })), /la versione nuova: non ha un'icona/);
     await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, firma: 'terza' } })), /non si installa sopra/);
     await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, versione: 6 } })), /doveva essere la 7/);
+  });
+
+  test('dalla riga: rossa se si aggiorna senza conferma, se nel filo non resta scritto, o se la nuova non sa più aggiornarsi', async () => {
+    await assert.rejects(provaSu(telefono(FILE, { senzaConferma: true })), /la conferma di Android non si apre|senza la conferma/);
+    await assert.rejects(provaSu(telefono(FILE, { senzaNota: true })), /nel filo non c'è scritto/);
+    await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, vecchia: true } })), /non sa aggiornarsi/);
+    // Quella di prima può non saperlo fare ancora: lì la riga non si prova, e la versione esce lo stesso.
+    await provaSu(telefono({ ...FILE, prima: { ...FILE.prima, vecchia: true }, nuova: { ...FILE.nuova, vecchia: false } }));
   });
 
   test('non tocca un telefono vero: disinstallerebbe l\'app di chi lo usa', async () => {
@@ -267,6 +304,23 @@ describe('.github/workflows/android.yml', () => {
     assert.ok(posti.every((p, i) => p > (posti[i - 1] ?? 0)), JSON.stringify(posti));
     assert.doesNotMatch(c, /continue-on-error/);
     assert.match(lavoro('pubblica'), /needs: costruisci\n {4}if: \$\{\{ success\(\) && github\.ref == 'refs\/heads\/main'/);
+  });
+
+  test('schermata e registri restano da vedere anche quando una prova è rossa', () => {
+    const passi = lavoro('costruisci').split(/^ {6}- name: /m);
+    const passo = passi.find((p) => p.startsWith('Schermata e registri'));
+    assert.ok(passo, 'manca il passo che li salva');
+    assert.match(passo, /^ {8}if: always\(\) && /m, 'dopo un rosso GitHub salta i passi senza always()');
+    assert.match(passo, /name: android-prove-\$\{\{ github\.run_attempt \}\}/, 'due tentativi della stessa corsa non possono avere lo stesso nome');
+    for (const p of ['outputs/connected_android_test_additional_output/', 'outputs/androidTest-results/', 'reports/']) assert.ok(passo.includes(`android/app/build/${p}`), p);
+    assert.match(passo, /^ {12}emulatore\.log$/m);
+    assert.ok(passi.findIndex((p) => p.includes('android:prova-telefono')) < passi.indexOf(passo));
+    const registro = passi.find((p) => p.startsWith('Registro dell\'emulatore'));
+    assert.match(registro, /if: failure\(\)[\s\S]*'<failure' androidTest-results/, 'chi non scarica gli artefatti legge qui perché è rossa');
+    assert.match(lavoro('avviso'), /android-prove/, 'chi riceve l\'avviso deve sapere che ci sono');
+    // Una prova rossa si ferma all'asserzione: la schermata si prende dopo, qualunque sia l'esito.
+    const prova = leggi('android/app/src/androidTest/kotlin/red/filo/app/AvvioSulTelefonoTest.kt');
+    assert.match(prova, /@After\s+fun \w+\(\) \{\s+takeScreenshot\(\)/);
   });
 
   test('la chiave la vede solo «pubblica», che non costruisce niente', () => {

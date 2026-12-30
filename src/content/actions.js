@@ -19,6 +19,8 @@
   // Il nome di una scorciatoia si chiede qui, mai scritto a mano: regola in CLAUDE.md § Mac.
   const Tasti = global.SN_TASTI;
   const LinkSospetto = global.SN_LINK_SOSPETTO;
+  // Chiesto a ogni uso: su una pagina web il primo che lo legge lo carica.
+  const forme = () => global.SN_FORME;
   // I pezzi che questo file mette nel documento del sito vanno avanti solo per un tasto o un clic dell'utente: lo script
   // della pagina li raggiunge e ci fabbrica sopra eventi (#592.16). Chiudere resta aperto a tutti.
   const gestoVero = (e) => !!global.SN_FILO_UI?.gestoVero(e);
@@ -30,26 +32,8 @@
     getLastMouseEvent: () => ({ clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 }),
   };
 
-  // Gli appunti li scrive prima il main (anche in cronologia): la pagina può non avere il fuoco, come col visore PDF
-  // o dopo un clic nella barra laterale (#1343). Se il main dice no, ci prova la pagina.
   // `html`: la stessa selezione con la sua formattazione, come la mette il Copia del sistema.
-  async function scriviNegliAppunti(text, html = '') {
-    const conHtml = typeof html === 'string' && html ? { html } : {};
-    try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.COPY_TEXT_TO_CLIPBOARD, text, ...conHtml });
-      if (r && r.ok) return true;
-    } catch (_) {}
-    try {
-      if (conHtml.html && typeof ClipboardItem === 'function') {
-        await navigator.clipboard.write([new ClipboardItem({
-          'text/plain': new Blob([text], { type: 'text/plain' }),
-          'text/html': new Blob([conHtml.html], { type: 'text/html' }),
-        })]);
-      } else await navigator.clipboard.writeText(text);
-    } catch (_) { return false; }
-    pushClipboardEntry({ type: 'text', text });
-    return true;
-  }
+  const scriviNegliAppunti = (text, html) => global.SN_AZIONI_MESSAGGIO.copiaTesto(text, typeof html === 'string' ? { html } : {});
 
   // Una copia del menu non è mai muta: anche quando né il main né la pagina riescono a scrivere gli appunti (#589.9).
   async function copyToClipboard(text, html = '') {
@@ -121,7 +105,8 @@
   }
   const paginaDErrore = () => indirizzoDellaPagina() !== String(location.href || '');
 
-  const copiaIndirizzo = (url) => copyToClipboard(url);
+  // Un indirizzo copiato puntandolo porta anche il collegamento con le sue parole, per chi incolla dove ci sta (#2557).
+  const copiaIndirizzo = (url, nome = '') => copyToClipboard(forme().nudo(url), forme().diLink(url, nome));
 
   // Un'immagine scritta nella pagina (data:image/…) non ha un indirizzo, ma la sua stringa la ricrea ovunque: si copia
   // intera e l'avviso dice cos'è e quanto è lunga (#456). Gli altri data: restano «non è un indirizzo».
@@ -132,36 +117,48 @@
     return true;
   }
 
-  function copyUrlToClipboard(url) {
+  function copyUrlToClipboard(url, nome = '') {
     if (!isAddress(url)) {
       Popup.toastErrore('toast_not_an_address');
       return false;
     }
-    copiaIndirizzo(String(url).trim());
+    copiaIndirizzo(String(url).trim(), nome);
     return true;
   }
 
-  // «Copia URL immagine» e la sua variante in Condividi: un indirizzo vero si copia o condivide; un'immagine data: si copia.
-  function copiaIndirizzoImmagine(src, { condividi = false } = {}) {
+  // «Copia URL immagine» e la sua variante in Condividi: un indirizzo vero si copia o condivide; un'immagine data: si
+  // copia. Con l'elemento, la copia porta anche l'immagine e il collegamento che la contiene.
+  function copiaIndirizzoImmagine(src, { condividi = false, imgEl = null } = {}) {
     const s = String(src || '').trim();
     if (IMMAGINE_SCRITTA.test(s)) { copiaImmagineScritta(s); return true; }
-    if (condividi) { condividiIndirizzo(s); return isAddress(s); }
-    return copyUrlToClipboard(s);
+    if (condividi) { condividiIndirizzo(s, datiDellImmagine(imgEl).alt); return isAddress(s); }
+    const { alt, dentro } = datiDellImmagine(imgEl);
+    const html = imgEl && isAddress(s) ? forme().diImmagine(s, alt, dentro) : '';
+    if (!html) return copyUrlToClipboard(s);
+    copyToClipboard(s, html);
+    return true;
+  }
+
+  // Ciò che una copia dell'immagine porta oltre ai pixel: i suoi due indirizzi e la sua descrizione.
+  function datiDellImmagine(imgEl) {
+    const src = indirizzoDellImmagine(imgEl);
+    const a = imgEl && imgEl.closest ? imgEl.closest(SELETTORE_COLLEGAMENTO) : null;
+    return { src: /^https?:/i.test(src) ? src : '', alt: String(imgEl?.getAttribute?.('alt') || '').trim(), dentro: a ? indirizzoDelLink(a) : '' };
   }
 
   // Solo per le voci che si chiamano Condividi: una che dice «Copia» usa copyUrlToClipboard (#3069.2). Cosa fare lo
   // decide il main (services/condividi.js); se non risponde o non ce la fa, la copia da qui, detta uguale.
-  async function condividiIndirizzo(url) {
+  async function condividiIndirizzo(url, nome = '') {
     if (!isAddress(url)) { Popup.toastErrore('toast_not_an_address'); return false; }
     const href = String(url).trim();
     try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.SHARE_ADDRESS, url: href });
+      const r = await chrome.runtime.sendMessage({ type: MSG.SHARE_ADDRESS, url: href, nome });
       if (r && r.ok && r.esito !== 'fallito') {
         if (r.avviso) Popup.showToast(I18n.t(r.avviso));
         return true;
       }
     } catch (_) {}
-    return copiaIndirizzo(href);
+    return copiaIndirizzo(href, nome);
   }
 
   // Il testo esatto selezionato nel campo dove si scrive. Una casella per l'email o per un numero non espone
@@ -233,324 +230,24 @@
     } catch (_) { return null; }
   }
 
-  // Descrizione provvisoria per un'immagine prima che arrivi quella generata
-  // dall'AI (o il perché non arriverà: vedi imagePlaceholderLabel).
-  async function describeImage(_blob) {
-    return imagePlaceholderLabel();
-  }
-
   // ------------------------------------------------------------
   // Incolla (da clipboard e da cronologia)
   // ------------------------------------------------------------
-  // Ciò che scriviamo noi in un campo di un riquadro di Filo lo deve sentire anche il riquadro, che ai finti è chiuso.
-  const nostro = (ev) => (global.SN_FILO_UI?.nostro ? global.SN_FILO_UI.nostro(ev) : ev);
+  // Tutto in incolla.js: qui le porte che gli altri moduli chiedono a SN_ACTIONS.
+  const {
+    pasteFromClipboard, pasteHistoryEntry, insertTextAtSelection, insertDictatedText, campoDellaDettatura, buildPasteItem, getClipboardHistory,
+  } = global.SN_INCOLLA;
+  global.SN_INCOLLA.init({
+    getPasteContext: () => deps.getPasteContext(),
+    restorePasteContext: () => deps.restorePasteContext(),
+    blobDaDataUrl, scriviNellaCasella, descriptionToFilename, requestImageDescription,
+  });
 
-  // Incolla dagli appunti, prima l'immagine poi il testo. Li legge il main, e la pagina non riceve nessun permesso (#586).
-  // `letti`: quelli che il main ha letto dopo il clic su «Incolla» nello strato del menu (#1054). Senza, li chiede solo
-  // il menu dello strato dei riquadri (l'Aiuto): al content script di una pagina il main dice no (#1056).
-  async function pasteFromClipboard(letti = null) {
-    deps.restorePasteContext();
-    let appunti = null;
-    if (letti && typeof letti === 'object') appunti = { ok: true, testo: letti.testo, immagine: letti.immagine };
-    else try { appunti = await chrome.runtime.sendMessage({ type: MSG.APPUNTI_DI_FILO }); } catch (_) { appunti = null; }
-    if (!appunti || !appunti.ok) { Popup.toastErrore('toast_paste_failed'); return; }
-    const text = typeof appunti.testo === 'string' ? appunti.testo : '';
-    let blob = null;
-    if (appunti.immagine) blob = blobDaDataUrl(appunti.immagine);
-    if (blob) {
-      const dataUrl = appunti.immagine;
-      deps.restorePasteContext();
-      const ctx = deps.getPasteContext();
-      const targetKind = ctx?.kind;
-      // Una casella del blocco sigillato (#471) prende il testo, come una fuori; un campo ricco l'immagine.
-      if (targetKind === 'input' || (targetKind === 'sigillato' && !sigillatoRicco(ctx))) {
-        // input/textarea non supportano immagini: prova a delegare ad
-        // un handler custom (es. il modal feedback) via evento bubbling.
-        if (targetKind === 'input') {
-          const pasteEvt = nostro(new CustomEvent('filo:paste-image', {
-            bubbles: true, cancelable: true, detail: { blob },
-          }));
-          if (ctx.el && ctx.el.dispatchEvent(pasteEvt) === false) return;
-        }
-        if (text) {
-          insertTextAtSelection(text);
-          pushClipboardEntry({ type: 'text', text }, 'paste');
-        } else {
-          Popup.toastErrore('toast_cannot_paste_image');
-        }
-        return;
-      }
-      if (targetKind !== 'ce' && targetKind !== 'sigillato') {
-        // Nessun target editabile valido per un'immagine.
-        Popup.toastErrore('toast_cannot_paste_image');
-        return;
-      }
-      if (!insertImageInEditable(blob, dataUrl)) {
-        Popup.toastErrore('toast_paste_failed');
-        return;
-      }
-      const description = await describeImage(blob);
-      pushClipboardEntry({ type: 'image', dataUrl, description }, 'paste');
-      Popup.showToast(I18n.t('toast_pasted_image'));
-      return;
-    }
-    if (!text) return;
-    deps.restorePasteContext();
-    insertTextAtSelection(text);
-    pushClipboardEntry({ type: 'text', text }, 'paste');
-  }
-
-  // `giaInCima`: scelta nello strato, il main l'ha già riportata in cima (#1054).
-  async function pasteHistoryEntry(entry, { giaInCima = false } = {}) {
-    if (!entry) return;
-    // Riporta in cima alla cronologia: il background fa dedup e promuove.
-    // Non passiamo per pushClipboardEntry() per evitare di ri-richiedere
-    // all'AI la descrizione di un'immagine già descritta.
-    if (!giaInCima) chrome.runtime.sendMessage({ type: MSG.PUSH_CLIPBOARD_ENTRY, entry }).catch(() => {});
-    deps.restorePasteContext();
-    const ctx = deps.getPasteContext();
-    if (entry.type === 'image') {
-      // Le immagini in cronologia sono offline (dataUrl in storage): niente provider.
-      let blob = null;
-      try { blob = await (await fetch(entry.dataUrl)).blob(); } catch (_) {}
-
-      // input e textarea non accettano <img>: si delega con l'evento 'filo:paste-image' a chi
-      // ha un handler dedicato, o l'incolla dalla cronologia fallisce su ogni immagine.
-      if (ctx?.kind === 'input' && blob) {
-        const pasteEvt = nostro(new CustomEvent('filo:paste-image', {
-          bubbles: true, cancelable: true, detail: { blob },
-        }));
-        if (ctx.el.dispatchEvent(pasteEvt) === false) {
-          Popup.showToast(I18n.t('toast_pasted_image'));
-          return;
-        }
-        Popup.toastErrore('toast_cannot_paste_image');
-        return;
-      }
-      if (ctx?.kind !== 'ce' && !sigillatoRicco(ctx)) {
-        Popup.toastErrore('toast_cannot_paste_image');
-        return;
-      }
-      const ok = insertImageInEditable(blob, entry.dataUrl, descriptionToFilename(entry.description));
-      if (ok) Popup.showToast(I18n.t('toast_pasted_image'));
-      else Popup.toastErrore('toast_paste_failed');
-      return;
-    }
-    insertTextAtSelection(entry.text || '');
-  }
-
-  // Il campo del blocco sigillato (#471) prende un'immagine? Lo dice il browser dove sta il cursore, finché il fuoco è lì.
-  function sigillatoRicco(ctx) {
-    if (!ctx || ctx.kind !== 'sigillato' || !ctx.el || document.activeElement !== ctx.el) return false;
-    try { return document.queryCommandEnabled('insertImage'); } catch (_) { return false; }
-  }
-
-  // Tre strategie: evento paste sintetico (gli editor moderni hanno un handler paste e
-  // ignorano il resto), poi execCommand insertImage, infine inserimento via Range.
-  // Nel blocco sigillato dentro non si entra: resta insertImage dove sta il cursore.
-  function insertImageInEditable(blob, dataUrl, fileName) {
-    const ctx = deps.getPasteContext();
-    if (sigillatoRicco(ctx)) {
-      try { return document.execCommand('insertImage', false, dataUrl); } catch (_) { return false; }
-    }
-    if (!ctx || ctx.kind !== 'ce') return false;
-    const el = ctx.el;
-    if (!el || !el.isConnected) return false;
-    el.focus();
-    const sel = window.getSelection();
-    if (ctx.range) {
-      try {
-        sel.removeAllRanges();
-        sel.addRange(ctx.range);
-      } catch (_) {}
-    }
-
-    if (blob) {
-      try {
-        const dt = new DataTransfer();
-        const file = new File([blob], fileName || 'image.png', { type: blob.type || 'image/png' });
-        dt.items.add(file);
-        const evt = new ClipboardEvent('paste', {
-          clipboardData: dt,
-          bubbles: true,
-          cancelable: true,
-        });
-        const notCancelled = el.dispatchEvent(evt);
-        if (!notCancelled) return true;
-      } catch (_) {}
-    }
-
-    try {
-      if (document.execCommand('insertImage', false, dataUrl)) return true;
-    } catch (_) {}
-
-    try {
-      let range = sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
-      if (!range || !el.contains(range.startContainer)) {
-        range = document.createRange();
-        range.selectNodeContents(el);
-        range.collapse(false);
-      }
-      const img = document.createElement('img');
-      img.src = dataUrl;
-      range.deleteContents();
-      range.insertNode(img);
-      range.setStartAfter(img);
-      range.collapse(true);
-      sel.removeAllRanges();
-      sel.addRange(range);
-      ctx.range = range.cloneRange();
-      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
-      return true;
-    } catch (_) {}
-
-    return false;
-  }
-
-  function insertTextAtSelection(text) {
-    const ctx = deps.getPasteContext();
-    if (!ctx) return;
-    const { kind, el } = ctx;
-    if (!el || !el.isConnected) return;
-    // Incolla e dettatura li ha chiesti l'utente a Filo, fuori dalla pagina: il correttore li tratta come scritti a mano.
-    try { global.SN_GESTO?.segna([global.SN_GESTO.CHIUDE], { el, x: null, y: null, tasto: '' }); } catch (_) {}
-    try { global.SN_SPELLCHECK?.scriveFilo?.(el, text); } catch (_) {}
-    if (kind === 'input') {
-      const start = ctx.start ?? el.value.length;
-      const end = ctx.end ?? el.value.length;
-      // Un incolla vero: chi ascolta il campo lo distingue da quello che l'utente scrive (#592.2).
-      scriviNellaCasella(el, { start, end }, text, 'insertFromPaste');
-      const caret = start + text.length;
-      try { el.setSelectionRange(caret, caret); } catch (_) {}
-      ctx.start = caret;
-      ctx.end = caret;
-    } else if (kind === 'sigillato') {
-      // Il campo di un blocco sigillato (#471) non si raggiunge: si scrive dove sta il fuoco, come la correzione di #438.
-      if (document.activeElement !== el) { Popup.toastErrore('toast_paste_failed'); return; }
-      try { document.execCommand('insertText', false, text); } catch (_) {}
-    } else if (kind === 'ce') {
-      el.focus();
-      // La selezione va ripristinata PRIMA di inserire: il click sul bottone sposta il fuoco,
-      // e sugli editor moderni execCommand inseriva a fine testo invece che al caret.
-      const sel = window.getSelection();
-      if (ctx.range && el.contains(ctx.range.startContainer)) {
-        try {
-          sel.removeAllRanges();
-          sel.addRange(ctx.range);
-        } catch (_) {}
-      }
-      // Gli editor controllati tengono la loro selezione anche dopo il blur e inseriscono nel
-      // punto giusto; execCommand lì finiva in coda.
-      global.SN_EDITOR_SITO.scrivi(el, text);
-    }
-  }
-
-  // Riallinea il punto d'incolla a dov'è il cursore ADESSO: la dettatura dura a lungo, e
-  // il testo atterrerebbe dove si era aperto il menu, spaccando quanto digitato.
-  function refreshPasteContextLive() {
-    const ctx = deps.getPasteContext();
-    if (!ctx) return;
-    const { kind, el } = ctx;
-    if (!el || !el.isConnected) return;
-    if (kind === 'input') {
-      // selectionStart/End di input/textarea persistono anche dopo il blur:
-      // riflettono l'ultima posizione scelta dall'utente nel campo.
-      const start = el.selectionStart;
-      const end = el.selectionEnd;
-      if (start != null && end != null) { ctx.start = start; ctx.end = end; }
-    } else if (kind === 'ce') {
-      const sel = window.getSelection();
-      if (sel && sel.rangeCount > 0) {
-        const r = sel.getRangeAt(0);
-        // Solo se la selezione viva è ancora dentro il nostro campo: se il
-        // focus è finito altrove, teniamo il range catturato come fallback.
-        if (el.contains(r.startContainer)) ctx.range = r.cloneRange();
-      }
-    }
-  }
-
-  // Dove andrà la frase dettata (#1369): i segni del campo e il testo prima del cursore. Il main li riprende dal sito
-  // giusto e li toglie dove Filo chiede prima; in un campo password la frase non si ripulisce.
-  function campoDellaDettatura() {
-    refreshPasteContextLive();
-    const ctx = deps.getPasteContext();
-    const el = ctx && ctx.el;
-    if (!el || !el.isConnected || (ctx.kind !== 'input' && ctx.kind !== 'ce')) return null;
-    if (el.tagName === 'INPUT' && String(el.type).toLowerCase() === 'password') return null;
-    const attr = (n) => el.getAttribute(n) || '';
-    const etichetta = attr('aria-label') || (el.labels && el.labels[0] ? el.labels[0].textContent : '') || attr('title');
-    let prima = '';
-    try {
-      if (ctx.kind === 'input') prima = String(el.value || '').slice(0, ctx.start ?? 0);
-      else if (ctx.range) {
-        const r = document.createRange();
-        r.selectNodeContents(el);
-        r.setEnd(ctx.range.startContainer, ctx.range.startOffset);
-        prima = r.toString();
-      }
-    } catch (_) { prima = ''; }
-    const R = global.SN_RICERCA_CAMPO;
-    let ricerca = false;
-    try { ricerca = !!R && R.eRicerca(R.trattiDi(el)); } catch (_) {}
-    return {
-      campo: {
-        type: el.tagName === 'INPUT' ? String(el.type || 'text') : '',
-        ricerca,
-        name: attr('name'), id: el.id || '',
-        placeholder: attr('placeholder') || attr('aria-placeholder') || attr('data-placeholder'),
-        etichetta: String(etichetta || '').trim(), titolo: document.title || '',
-        multiriga: el.tagName === 'TEXTAREA' || ctx.kind === 'ce',
-      },
-      prima: prima.slice(-2000),
-    };
-  }
-
-  // La dettatura arriva molto dopo il click: vedi refreshPasteContextLive.
-  function insertDictatedText(text) {
-    refreshPasteContextLive();
-    deps.restorePasteContext();
-    insertTextAtSelection(text);
-  }
-
-  function buildPasteItem(clipboardHistory) {
-    return {
-      type: 'paste',
-      azione: 'paste-clipboard',
-      label: I18n.t('menu_paste'),
-      shortcut: Tasti.etichetta('Ctrl+V'),
-      history: clipboardHistory,
-      onClick: () => pasteFromClipboard(),
-      onPickHistory: (entry) => pasteHistoryEntry(entry),
-      onRemoveHistory: (entry) => removeClipboardEntry(entry),
-      onClearHistory: () => clearClipboardHistory(),
-    };
-  }
-
-  function removeClipboardEntry(entry) {
-    chrome.runtime.sendMessage({ type: MSG.REMOVE_CLIPBOARD_ENTRY, entry }).catch(() => {});
-  }
-
-  function clearClipboardHistory() {
-    chrome.runtime.sendMessage({ type: MSG.CLEAR_CLIPBOARD_HISTORY }).catch(() => {});
-  }
-
-  // La cronologia la chiede solo il menu dello strato dei riquadri, che si disegna da sé: quello di una pagina la riceve
-  // nello strato del menu dal main, e alla pagina non arriva (#1056).
-  async function getClipboardHistory() {
-    if (global.SN_FILO_UI?.nelloStrato !== true) return [];
-    try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.GET_CLIPBOARD_HISTORY });
-      return r?.items || [];
-    } catch (_) { return []; }
-  }
-
-  // `via: 'paste'` dice a chi tiene la cronologia che la voce viene da un
-  // incolla, non da una copia scelta: una voce appena tolta non rientra così.
-  function pushClipboardEntry(entry, via) {
-    const spinta = chrome.runtime.sendMessage({ type: MSG.PUSH_CLIPBOARD_ENTRY, entry, via }).catch(() => null);
-    // Un'immagine che l'utente ha tolto dalla cronologia non torna a un modello per farsi descrivere.
+  function pushClipboardEntry(entry) {
+    const spinta = chrome.runtime.sendMessage({ type: MSG.PUSH_CLIPBOARD_ENTRY, entry }).catch(() => null);
+    // Un'immagine che la cronologia non tiene, o ha già descritto, non torna a un modello per farsi descrivere.
     if (entry?.type === 'image' && entry.dataUrl) {
-      spinta.then((r) => { if (r?.tenuta !== false) requestImageDescription(entry.dataUrl).catch(() => {}); });
+      spinta.then((r) => { if (r?.tenuta !== false && !r?.descritta) requestImageDescription(entry.dataUrl).catch(() => {}); });
     }
   }
 
@@ -567,18 +264,19 @@
   // «Descrizione…» solo finché può davvero arrivare: un'attesa che non finirà mai è una
   // bugia, meglio dire che manca il modello.
   let imageDescNoModel = false;
+  const { SEGNAPOSTO } = global.SN_CLIPBOARD;
   // L'ultima immagine che non avrà descrizione, e perché: il livello di privacy della pagina o descrizione spenta (#1589, #1274).
   let ultimaSenza = { dataUrl: null, etichetta: '' };
   const senzaDescrizione = (res) => {
     if (!res) return '';
-    if (res.code === 'DESCRIZIONE_SPENTA') return 'clipboard_image_senza_descrizione';
+    if (res.code === 'DESCRIZIONE_SPENTA') return SEGNAPOSTO.SENZA;
     if (res.code !== 'CHIEDI_PRIMA') return '';
     // Ferma da «Chiedi sempre» o dall'incognito la pagina non è delicata: è il livello a dire di aspettare.
-    return res.motivo === 'sempre' || res.motivo === 'incognito' || res.motivo === 'leggera' ? 'clipboard_image_senza_descrizione' : 'clipboard_image_delicata';
+    return res.motivo === 'sempre' || res.motivo === 'incognito' || res.motivo === 'leggera' ? SEGNAPOSTO.SENZA : SEGNAPOSTO.DELICATA;
   };
   function imagePlaceholderLabel(dataUrl) {
     if (dataUrl && dataUrl === ultimaSenza.dataUrl) return I18n.t(ultimaSenza.etichetta);
-    return I18n.t(imageDescNoModel ? 'clipboard_image_no_model' : 'clipboard_image_pending');
+    return I18n.t(imageDescNoModel ? SEGNAPOSTO.NESSUN_MODELLO : SEGNAPOSTO.ATTESA);
   }
 
   // `originale`: la foto che l'utente tiene, quando al modello va una copia coperta.
@@ -627,9 +325,9 @@
         imageDescNoModel = true;
         if (!modelConfigWarned.has(res.error)) Popup.conta({ misura: 'errore-modello', code: String(res.code || ''), status: 0 });
         warnModelConfigOnce(res.error, res);
-        nonArrivera('clipboard_image_no_model');
+        nonArrivera(SEGNAPOSTO.NESSUN_MODELLO);
       } else {
-        nonArrivera('clipboard_image_non_descritta');
+        nonArrivera(SEGNAPOSTO.NON_ARRIVATA);
       }
       console.warn('[SN] descrizione immagine non eseguita:', res?.error || 'errore sconosciuto');
       return null;
@@ -637,7 +335,7 @@
     imageDescNoModel = false;
     if (!res.text || !res.text.replace(/\s+/g, ' ').trim()) {
       console.warn('[SN] descrizione immagine: risposta vuota');
-      nonArrivera('clipboard_image_non_descritta');
+      nonArrivera(SEGNAPOSTO.NON_ARRIVATA);
       return null;
     }
     const description = res.text.replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -855,12 +553,8 @@
         if (pre.fermata) return chiedi(primaApertura ? fermata() : '');
         if (stato) anticipo(stato);
         if (pre.fallita) return chiedi();
-        // Preparata e aperta: per i crediti non è una chiamata sprecata (#818). Una fermata non è partita.
         const primaVolta = !!pre.anticipata && !pre.usata;
-        if (primaVolta) {
-          pre.usata = true;
-          Promise.resolve(chrome.runtime.sendMessage({ type: MSG.SPIEGAZIONE_ANTICIPATA_USATA })).catch(() => {});
-        }
+        if (primaVolta) pre.usata = true;
         // Per i contatori un anticipo è aperto una volta sola, e solo se era pronto: riaperto o fallito non conta (#1461).
         return { ...res, giaChiesta: true, anticipata: primaVolta && !!res && !res.errore && !!res.text };
       });
@@ -1583,12 +1277,12 @@
       }
       const dataUrl = await blobToDataUrl(pngBlob);
       // Dal menu nello strato la pagina non ha il fuoco (#3082): scrive il main, come per il testo.
-      if (!(await immagineNegliAppunti(dataUrl, async () => pngBlob))) throw new Error('appunti');
+      const dati = datiDellImmagine(imgEl);
+      if (!(await immagineNegliAppunti(dataUrl, async () => pngBlob, dati))) throw new Error('appunti');
       // Dopo la scrittura: il main legge gli appunti per riconoscere la copia quando torna incollata.
       chrome.runtime.sendMessage({ type: MSG.IMAGE_COPIED, originale, copia: dataUrl }).catch(() => {});
       Popup.showToast(I18n.t('toast_copied'));
-      const description = await describeImage(pngBlob);
-      pushClipboardEntry({ type: 'image', dataUrl, description });
+      pushClipboardEntry({ type: 'image', dataUrl, description: imagePlaceholderLabel(), html: forme().diImmagine(dati.src, dati.alt, dati.dentro) });
     } catch (_) {
       Popup.toastErrore('toast_image_copy_failed');
     }
@@ -1688,12 +1382,12 @@
   }
 
   async function shareCurrentPage() {
-    await condividiIndirizzo(indirizzoDellaPagina());
+    await condividiIndirizzo(indirizzoDellaPagina(), document.title);
   }
 
   // L'indirizzo deve essere apribile: vale il discorso di «Copia URL» (#437).
   async function shareLink(linkEl) {
-    await condividiIndirizzo(indirizzoDelLink(linkEl));
+    await condividiIndirizzo(indirizzoDelLink(linkEl), nomeDelLink(linkEl));
   }
 
   // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
@@ -1702,7 +1396,7 @@
     const src = mediaSrc(el);
     const dalLink = link ? indirizzoDelLink(link) : '';
     const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
-    await condividiIndirizzo(url);
+    await condividiIndirizzo(url, url === dalLink ? nomeDelLink(link) : '');
   }
 
   // Il costruttore sta in urlNav, dove la conferma riconosce la stessa ricerca (#1840).
@@ -1993,9 +1687,11 @@
   const aiutiMedia = { isAudioEl, mediaSrc, politicheReferrer, indirizzoDelVideo, ultimoMouse: () => deps.getLastMouseEvent() };
   const trascriviMedia = (el, link = null) => global.SN_TRASCRIVI_MEDIA_PAGINA.trascrivi(el, aiutiMedia, link);
   const mediaDelLettore = (target) => global.SN_TRASCRIVI_MEDIA_PAGINA?.mediaDelLettore(target, aiutiMedia) || null;
+  // «Trascrivi il vocale della scheda N» in chat: lo chiede il main (services/trascriviMedia.js).
+  const vocaleDellaScheda = (opz) => global.SN_TRASCRIVI_MEDIA_PAGINA?.perLaChat(aiutiMedia, opz) || null;
   let ultimoClic = null;
   document.addEventListener('pointerdown', (e) => {
-    if (e.isTrusted) ultimoClic = { el: (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target, t: Date.now() };
+    if (e.isTrusted) ultimoClic = { vie: e.composedPath().filter((n) => n.nodeType === 1).slice(0, 12), t: Date.now() };
   }, true);
   if (global.SN_MEDIA_STACCATI) {
     window.addEventListener(global.SN_MEDIA_STACCATI, (e) => global.SN_TRASCRIVI_MEDIA_PAGINA?.suonato(e.detail, ultimoClic));
@@ -2023,24 +1719,37 @@
     apriInSchedaNuova(url);
   }
 
-  // Come copyToClipboard: prima il main, che non chiede il fuoco alla pagina; se dice no, la pagina. `blobPng()` → Blob.
-  async function immagineNegliAppunti(dataUrl, blobPng) {
+  // Come copyToClipboard: prima il main, che non chiede il fuoco alla pagina; se dice no, la pagina. `blobPng()` → Blob;
+  // `dati`: vedi datiDellImmagine.
+  async function immagineNegliAppunti(dataUrl, blobPng, dati = {}) {
     if (/^data:image\/png;base64,/.test(String(dataUrl || ''))) {
       try {
-        const r = await chrome.runtime.sendMessage({ type: MSG.COPY_IMAGE_TO_CLIPBOARD, dataUrl });
+        const r = await chrome.runtime.sendMessage({ type: MSG.COPY_IMAGE_TO_CLIPBOARD, dataUrl, ...dati });
         if (r && r.ok) return true;
       } catch (_) {}
     }
     try {
       const pngBlob = await blobPng();
       if (!pngBlob || !navigator.clipboard?.write) return false;
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+      const html = forme().diImmagine(dati.src, dati.alt, dati.dentro);
+      const scritta = (s, type) => new Blob([s], { type });
+      await navigator.clipboard.write([new ClipboardItem({
+        'image/png': pngBlob, ...(html ? { 'text/plain': scritta(dati.src, 'text/plain'), 'text/html': scritta(html, 'text/html') } : {}),
+      })]);
       return true;
     } catch (_) { return false; }
   }
 
+  // I dati personali nel testo della pagina, letti nel momento dello scatto (#3489): il lettore delle foto propone di coprirli.
+  function datiInVista() {
+    try { return global.SN_DATI_PERSONALI && window.top === window ? global.SN_DATI_PERSONALI.inPagina(window) : []; } catch (_) { return []; }
+  }
+  const comeCattura = (dati, vista, pezzo = null) => ({ dati: global.SN_DATI_PERSONALI ? global.SN_DATI_PERSONALI.inFrazioni(dati, vista, pezzo) : [] });
+
   async function takeScreenshot() {
     try {
+      const dati = datiInVista();
+      const vista = { w: window.innerWidth, h: window.innerHeight };
       const cap = await captureVisibleTab();
       if (!cap?.dataUrl) {
         Popup.toastErrore('err_provider_failed');
@@ -2054,6 +1763,7 @@
         chrome.runtime.sendMessage({
           type: MSG.PUSH_CLIPBOARD_ENTRY,
           entry: { type: 'image', dataUrl: cap.dataUrl, description: desc || imagePlaceholderLabel(cap.dataUrl) },
+          cattura: comeCattura(dati, vista),
         }).catch(() => {});
       } catch (_) {}
       const a = document.createElement('a');
@@ -2076,6 +1786,7 @@
   // Risolve con { dataUrl, rect } — ritaglio PNG e rettangolo in pixel CSS — o null se
   // l'utente annulla. Gli errori escono come reject, non loggati.
   async function selectScreenRegion() {
+    const dati = datiInVista();
     const cap = await captureVisibleTab();
     if (!cap?.dataUrl) throw new Error('capture failed');
 
@@ -2128,6 +1839,7 @@
         position: 'absolute', left: '50%', top: '12px', transform: 'translateX(-50%)',
         background: 'rgba(0,0,0,0.75)', color: '#fff', font: '12px/1.4 system-ui, sans-serif',
         padding: '6px 10px', borderRadius: '6px', pointerEvents: 'none', cursor: cursorRule,
+        zoom: global.SN_PUNTI_FINESTRA.zoom(document.documentElement), // la scritta resta ingrandita
       });
       overlay.appendChild(hint);
 
@@ -2166,7 +1878,7 @@
         canvas.toBlob((blob) => {
           if (!blob) { resolve(null); return; }
           const r = new FileReader();
-          r.onload = () => resolve({ dataUrl: r.result, blob, rect, vista, perModello: cap.perModello });
+          r.onload = () => resolve({ dataUrl: r.result, blob, rect, vista, dati, perModello: cap.perModello });
           r.onerror = () => resolve(null);
           r.readAsDataURL(blob);
         }, 'image/png');
@@ -2200,6 +1912,7 @@
       document.addEventListener('keydown', onKey, true);
 
       document.documentElement.appendChild(overlay);
+      global.SN_PUNTI_FINESTRA.annulla(overlay);
     });
   }
 
@@ -2216,6 +1929,7 @@
         chrome.runtime.sendMessage({
           type: MSG.PUSH_CLIPBOARD_ENTRY,
           entry: { type: 'image', dataUrl, description: desc || imagePlaceholderLabel(dataUrl) },
+          cattura: comeCattura(region.dati, region.vista, region.rect),
         }).catch(() => {});
       } catch (_) {}
       const a = document.createElement('a');
@@ -2248,33 +1962,10 @@
       if (!dataUrl) { Popup.showToast(I18n.t('menu_image_unreadable')); return; }
       const r = imgEl.getBoundingClientRect();
       const rect = soloNelFramePrincipale({ x: r.left, y: r.top, w: r.width, h: r.height });
-      await global.SN_TRASCRIZIONE.apri({ dataUrl, rect, fondo: coloreSotto(imgEl) });
+      await global.SN_TRASCRIZIONE.apri({ dataUrl, rect, fondo: global.SN_PAGE_COLOR.coloreSotto(imgEl) });
     } catch (_) {
       Popup.toastErrore('err_provider_failed');
     }
-  }
-
-  // Il colore che la pagina mostra sotto un elemento ('#rrggbb'): i fondi dell'elemento e dei suoi antenati, sovrapposti
-  // con la loro trasparenza; senza un fondo pieno sotto, il bianco della pagina.
-  function coloreSotto(el) {
-    const strati = [];
-    for (let n = el, i = 0; n && n.nodeType === 1 && i < 64; i++) {
-      let c = null;
-      try { c = /rgba?\(([^)]+)\)/.exec(getComputedStyle(n).backgroundColor); } catch (_) { c = null; }
-      const v = c ? c[1].split(/[\s,/]+/).filter(Boolean).map(Number) : [];
-      const alfa = v.length >= 4 ? v[3] : 1;
-      if (v.length >= 3 && alfa > 0) {
-        strati.push({ rgb: v.slice(0, 3), alfa });
-        if (alfa >= 0.99) break;
-      }
-      n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
-    }
-    let rgb = [255, 255, 255];
-    for (let i = strati.length - 1; i >= 0; i--) {
-      const { rgb: s, alfa } = strati[i];
-      rgb = rgb.map((x, j) => x * (1 - alfa) + s[j] * alfa);
-    }
-    return `#${rgb.map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, '0')).join('')}`;
   }
 
   // Lo strato è grande quanto la scheda: un punto di un riquadro incorporato lì non cade dove sta, e si va al centro.
@@ -2531,6 +2222,8 @@
     copyUrlToClipboard,
     copiaIndirizzoImmagine,
     scriviNegliAppunti,
+    // Senza avviso: per le pagine che hanno il loro.
+    scriviIndirizzo: (url, nome = '') => scriviNegliAppunti(forme().nudo(url), forme().diLink(url, nome)),
     isAddress,
     cutSelection,
     prendiLaSelezioneDiAdesso,
@@ -2582,6 +2275,7 @@
     // video / audio
     azioniDelMedia,
     eUnFilmatino,
+    vocaleDellaScheda,
     downloadMedia,
     copyMediaUrl,
     mediaSrc,

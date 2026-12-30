@@ -1,5 +1,5 @@
-// #3497 — le immagini si creano coi crediti di Filo: «disegnami un gatto» mostra l'attesa e poi l'immagine, il costo
-// scala dai crediti; crediti finiti o disegno non riuscito danno una frase e «Riprova»; si spegne dalle Preferenze.
+// #3497 — le immagini si creano con la chiave di Filo: «disegnami un gatto» mostra l'attesa e poi l'immagine, il costo
+// scala dalla settimana; limite raggiunto o disegno non riuscito danno una frase e «Riprova»; si spegne dalle Preferenze.
 // OpenRouter e la configurazione condivisa sono un HTTP locale: nessuna chiamata vera, nessuna spesa.
 
 import { createServer } from 'node:http';
@@ -113,8 +113,8 @@ test.afterAll(async () => {
   await new Promise((r) => server.close(r));
 });
 
-// Come un profilo vero: i modelli della configurazione condivisa, che per le immagini non dice niente, e la chiave dei
-// crediti. Il registro di prova si toglie, o deciderebbe lui il modello che disegna.
+// Come un profilo vero: i modelli della configurazione condivisa, che per le immagini non dice niente, e la chiave
+// di Filo. Il registro di prova si toglie, o deciderebbe lui il modello che disegna.
 async function coiCrediti(app, impostazioni = {}) {
   stato.doc = await app.evaluate(() => {
     const T = globalThis.SN_TEST_MODELS;
@@ -125,10 +125,6 @@ async function coiCrediti(app, impostazioni = {}) {
     delete globalThis.SN_TEST_MODELS;
     const vero = globalThis.fetch;
     globalThis.fetch = (url, init) => vero(String((url && url.url) || url).replace(/^https:\/\/openrouter\.ai/, base), init);
-    // Le righe che il registro d'uso manda al server, viste prima della rete.
-    globalThis.__usi = [];
-    const registra = globalThis.SN_WALLET_MAIN.recordUsage;
-    globalThis.SN_WALLET_MAIN.recordUsage = (u) => { globalThis.__usi.push(u); return registra(u); };
     const Module = process.getBuiltinModule('module');
     const path = process.getBuiltinModule('path');
     Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'))('./auth/wallet-store').save({ key: chiave, pseudonym: 'prova3497' });
@@ -139,7 +135,7 @@ async function coiCrediti(app, impostazioni = {}) {
 const settimana = (h) => h.evaluate(async () => (await window.filo.message({ type: 'limite_settimanale_stato', forza: true })).percentuale);
 const foto = (h) => h.locator('.dash-bubble-filo .filo-galleria-img[data-generata="1"]');
 
-test('«disegnami un gatto» coi crediti: l\'attesa, poi l\'immagine, e il costo scala dalla settimana', async ({ app }) => {
+test('«disegnami un gatto» con la chiave di Filo: l\'attesa, poi l\'immagine, e il costo scala dalla settimana', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   await coiCrediti(app);
   const h = await home(app);
@@ -163,14 +159,15 @@ test('«disegnami un gatto» coi crediti: l\'attesa, poi l\'immagine, e il costo
   expect(r.provider.allow_fallbacks).toBe(false);
   expect(r.provider.ignore).toContain('Google');
   expect(stato.chiavi).toEqual([CHIAVE]);
-  // Il costo vero della risposta: nella settimana dei crediti e nel registro d'uso, con chi ha servito.
+  // La settimana scala del costo vero, e Uso di Filo lo mostra.
   expect(prima).toBe(0);
-  expect(Math.round(await settimana(h))).toBe(Math.round((COSTO / LIMITE) * 100));
-  const usi = await app.evaluate(() => globalThis.__usi.filter((u) => u.action === 'image_gen'));
-  expect(usi.map((u) => [u.model, u.servedBy, u.usage.costUsd, u.usage.keySource])).toEqual([[FLUX, 'Black Forest Labs', COSTO, 'personal']]);
+  const atteso = (COSTO / LIMITE) * 100;
+  expect(await settimana(h)).toBeCloseTo(atteso, 5);
+  const uso = await openTab('filo://credits/credits.html');
+  await expect(uso.locator('body')).toContainText(`${Math.floor(atteso)}%`, { timeout: 15_000 });
 });
 
-test('crediti finiti: la frase e «Riprova», che ridisegna quando tornano', async ({ app }) => {
+test('limite della settimana raggiunto: la frase e «Riprova», che ridisegna quando tornano', async ({ app }) => {
   test.setTimeout(120_000);
   await coiCrediti(app);
   const h = await home(app);
@@ -178,10 +175,10 @@ test('crediti finiti: la frase e «Riprova», che ridisegna quando tornano', asy
   await chiedi(h, 'disegnami un gatto');
   const bolla = h.locator('.dash-bubble-filo').last();
   await expect(bolla).toContainText('hai raggiunto il limite di questa settimana', { timeout: 30_000, ignoreCase: true });
-  await expect(bolla).not.toContainText(/403|Key limit/);
+  await expect(bolla).not.toContainText(/403|Key limit|crediti/);
   const riprova = h.getByRole('button', { name: 'Riprova' });
   await expect(riprova).toHaveCount(1);
-  expect(stato.immagini, 'coi crediti finiti non si prova il modello di riserva').toHaveLength(1);
+  expect(stato.immagini, 'al limite non si prova il modello di riserva').toHaveLength(1);
   await h.screenshot({ path: join(SHOTS, '3497-crediti-finiti.png') });
   await h.emulateMedia({ colorScheme: 'dark' });
   await h.screenshot({ path: join(SHOTS, '3497-crediti-finiti-scuro.png') });
@@ -260,7 +257,7 @@ test('due immagini in una richiesta, una sola riuscita: «Riprova» c\'è e rif�
   expect(stato.immagini.slice(prima).map((r) => r.prompt)).toEqual(['un gatto']);
 });
 
-test('una scelta che coi crediti non può disegnare: il motivo e dove si cambia, senza «Riprova»', async ({ app }) => {
+test('una scelta che con la chiave di Filo non può disegnare: il motivo e dove si cambia, senza «Riprova»', async ({ app }) => {
   test.setTimeout(120_000);
   await coiCrediti(app, { modelliScelti: { image_gen: 'openai/gpt-image-2' } });
   const h = await home(app);
@@ -311,14 +308,14 @@ test('nelle Preferenze costo e attesa sono quelli del modello che disegna adesso
   const h = await home(app);
   const pref = await openTab('filo://preferences/preferences.html');
   const stima = pref.locator('#creaImmaginiStima');
-  const crediti = async () => Number(((/([\d.]+) crediti al mese con una al giorno, ognuna in 5-8 s/.exec(await stima.textContent()) || [])[1] || '').replace(/\./g, ''));
   const cambia = (settings) => h.evaluate((s) => window.filo.message({ type: 'update_settings', settings: s }), settings);
-  await expect.poll(crediti, { timeout: 15_000 }).toBeGreaterThan(0);
-  const veloce = await crediti();
+  await expect(stima).toHaveText(/^\(circa 0,34 \$ al mese con una al giorno, ognuna in 5-8 s\)$/, { timeout: 15_000 });
   await cambia({ modelliScelti: { image_gen: 'flux-alta' } });
-  await expect.poll(async () => (await crediti()) / veloce, { timeout: 10_000 }).toBeCloseTo(2, 1);
-  // Con la chiave propria paga l'utente, in dollari.
-  await cambia({ apiKeys: { openrouter: 'sk-or-v1-mia' } });
+  await expect(stima).toHaveText(/^\(circa 0,6[78] \$ al mese con una al giorno, ognuna in 5-8 s\)$/, { timeout: 10_000 });
+  // Chi paga decide se il modello si può usare: uno che Filo non paga lo dice, con la chiave propria il prezzo torna.
+  await cambia({ modelliScelti: { image_gen: 'openai/gpt-image-2' } });
+  await expect(stima).toHaveText('(costo al mese —: solo con la tua chiave)', { timeout: 10_000 });
+  await cambia({ apiKeys: { openrouter: 'sk-or-v1-mia' }, modelliScelti: { image_gen: 'flux-alta' } });
   await expect(stima).toHaveText(/^\(circa 0,6[78] \$ al mese con una al giorno, ognuna in 5-8 s\)$/, { timeout: 10_000 });
   await pref.locator('#creaImmagini').scrollIntoViewIfNeeded();
   await pref.screenshot({ path: join(SHOTS, '3497-preferenze-stima.png') });
@@ -331,7 +328,7 @@ test('in Opzioni ogni modello che disegna porta costo e attesa', async ({ app, o
   await expect(o.locator('#aggiungiScelta')).toBeVisible({ timeout: 20_000 });
   await o.locator('#aggiungiScelta').selectOption('image_gen');
   const riga = o.locator('.sn-scelta-row[data-action="image_gen"]');
-  await expect(riga).toContainText(/crediti · 5-8 s/, { timeout: 15_000 });
+  await expect(riga).toContainText('≈ 0,011 $ · 5-8 s', { timeout: 15_000 });
   await riga.scrollIntoViewIfNeeded();
   await o.screenshot({ path: join(SHOTS, '3497-opzioni.png') });
   await riga.locator('.sn-chain-input').first().fill('flux-klein');

@@ -1,6 +1,6 @@
 // #1582: una chiamata servita con la chiave del fornitore che l'owner ha dato a OpenRouter (BYOK) costa la commissione
 // del router più quello che il fornitore fa pagare a parte; è quel totale che il tetto della chiave personale conta, e
-// quindi quello che la riga del registro d'uso deve dire. Senza il segno BYOK il costo resta quello del router.
+// quindi quello che la spesa del mese deve dire. Senza il segno BYOK il costo resta quello del router.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +16,6 @@ for (const f of ['constants', 'tasti', 'modelUsage', 'wallet', 'capabilities', '
 require(join(ROOT, 'src', 'main', 'services', 'modelGate.js'));
 require(join(ROOT, 'src', 'main', 'services', 'providers', 'openrouter.js'));
 const OR = globalThis.SN_PROVIDER_OPENROUTER;
-const W = globalThis.SN_WALLET;
 
 const CLAUDE = 'anthropic/claude-haiku-4.5';
 const vicino = (a, b) => Math.abs(a - b) < 1e-12;
@@ -41,14 +40,11 @@ for (const metodo of ['complete', 'streamComplete']) {
     : new Response(sse([{ provider: 'Anthropic', choices: [{ delta: { content: 'ok' }, finish_reason: 'stop' }] }, { choices: [], usage }, '[DONE]']), { status: 200 }));
   const chiama = (usage) => withFetch(async () => risposta(usage), () => OR[metodo]({ apiKey: 'k', model: CLAUDE, messages: [{ role: 'user', content: 'ciao' }] }));
 
-  test(`${metodo}: con la chiave dell'owner il costo è commissione più fornitore, e la riga d'uso lo porta`, async () => {
+  test(`${metodo}: con la chiave dell'owner il costo è commissione più fornitore`, async () => {
     const r = await chiama(BYOK);
     assert.ok(vicino(r.usage.costUsd, 0.002), String(r.usage.costUsd));
     const conCommissione = await chiama({ ...BYOK, cost: 0.0001 });
     assert.ok(vicino(conCommissione.usage.costUsd, 0.0021), String(conCommissione.usage.costUsd));
-    const riga = W.usageRow({ pseudonym: 'p', action: 'filo-chat', model: CLAUDE, usage: conCommissione.usage, costUsd: conCommissione.usage.costUsd });
-    assert.ok(vicino(riga.costUsd, 0.0021));
-    assert.ok(W.creditsForUsd(riga.costUsd, { eurPerCredit: 0.0007, eurUsd: 1.2 }) > 2, 'la chiamata scala crediti veri');
   });
 
   test(`${metodo}: senza il totale del fornitore valgono le sue due parti; senza il segno BYOK resta il costo del router`, async () => {

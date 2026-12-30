@@ -105,11 +105,17 @@ let impostazioniHome = null;
 let testoDaFuori = false;
 // #592.12 — nel campo c'è la richiesta di un suggerimento: all'Invio parte come testo del modello, mai come comando.
 let testoDelModello = false;
-// Svuotato e riportato con Annulla, il campo torna del modello: si tengono le impronte, non i testi.
-const richiesteDelModello = new Set();
-// #892.5 — svuotato e riportato con Annulla, un testo incollato lo resta: la regola è dell'Aiuto e della home insieme.
+// L'ultima richiesta messa da un suggerimento: quella dopo prende il suo posto (#1705.1).
+let richiestaMessa = '';
+// #892.5 — svuotato e riportato con Annulla, un testo incollato o di un suggerimento lo resta: la regola è dell'Aiuto e
+// della home insieme.
+const richiesteDelModello = self.SN_TESTO_DI_ALTRI.crea({ incolla: false });
 const testiDiAltri = self.SN_TESTO_DI_ALTRI.crea();
-const ricordaDaFuori = (s) => testiDiAltri.ricorda(s);
+// Per il testo messo nel campo da qui: segno e ricordo insieme, o con Annulla un incollato passa per scritto a mano (#1909.7).
+function segnaDaFuori(daFuori = true) {
+  testoDaFuori = daFuori;
+  if (daFuori) testiDiAltri.ricorda(inputEl.value);
+}
 // Il testo del Ctrl+V nativo: l'evento `input` che segue non lo porta con sé (#968).
 let testoIncollato = null;
 const percorsiImmagini = new Map();
@@ -132,6 +138,8 @@ const percorsiImmagini = new Map();
 //   SN_DASH_COLONNA     la colonna destra presa da un'app: entrata e uscite comuni (#2396)
 //   SN_DASH_BLUETOOTH   l'app Bluetooth della colonna: abbinati, nuovi, gestione (#2396)
 //   SN_DASH_WIFI        l'app Wi-Fi della colonna: conosciute, nuove con la password, gestione (#2400)
+//   SN_DASH_BATTERIA    l'app Batteria della colonna: durata, consumi, modalità, salute (#2407)
+//   SN_DASH_VOLUME      l'app Volume della colonna: uscite, chi suona, microfono (#2406)
 //   SN_DASH_TASTIERA   un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
 // Lo stato che due parti condividono non si copia: si chiede a chi lo
@@ -210,9 +218,12 @@ Rispondi.init({
   modificabile: (b) => composizioni.has(b),
   modifica: (b) => modificaMessaggio(b),
   campoCambiato: () => aggiornaTasto(),
-  daFuori: () => testoDaFuori,
-  segnaDaFuori: () => { testoDaFuori = true; ricordaDaFuori(inputEl.value); },
+  // La richiesta di un suggerimento spostata sotto una citazione resta testo di altri.
+  daFuori: () => testoDaFuori || testoDelModello,
+  segnaDaFuori,
 });
+const Riflessione = self.SN_DASH_RIFLESSIONE;
+Riflessione.init({ send, impostazioni: () => impostazioniHome });
 // La coda del filo al centro (#869) e il campo per cercarci dentro.
 const Coda = self.SN_DASH_CODA;
 const lasciateConRighe = new Set();
@@ -285,6 +296,10 @@ Bluetooth.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat:
 // #2400 — il Wi-Fi allo stesso modo, dalla voce della rete.
 const Wifi = self.SN_DASH_WIFI;
 Wifi.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
+const Batteria = self.SN_DASH_BATTERIA;
+Batteria.init({ send, MSG, ICONS: self.SN_ICONS, host: $('batteriaApp'), chat: inputEl, chiedi: (t, opz) => chiediDallaColonna(t, opz) });
+const Volume = self.SN_DASH_VOLUME;
+Volume.init({ ICONS: self.SN_ICONS, host: $('volumeApp'), chat: inputEl });
 Term.init({
   dashDir,
   inputEl,
@@ -294,6 +309,7 @@ Term.init({
   updateInputClass: () => Comandi.updateInputClass(),
   archiviaRiga,
   chatDellaRiga,
+  segnaDaFuori,
 });
 Comandi.init({
   send,
@@ -315,8 +331,7 @@ Comandi.init({
   rimettiNellaBarra: (testo, incollato) => {
     if (inputEl.value.trim()) return;
     inputEl.value = testo;
-    testoDaFuori = !!incollato;
-    if (incollato) ricordaDaFuori(testo);
+    segnaDaFuori(incollato !== false);
     autoGrowInput();
     Comandi.updateInputClass();
     inputEl.focus();
@@ -375,23 +390,23 @@ Accoglienza.init({
   // La scheda ha davanti una conversazione aperta: «Riprendiamola» non la sostituisce con l'intervista (#1297). La
   // home no: è il filo, che si rilegge intero quando l'intervista finisce.
   chatInCorso: () => sending || body.dataset.state === 'thread',
-  // Filo può rispondere: la frase su perché non poteva se ne va, e coi suggerimenti la carta dei Crediti (#869: senza
+  // Filo può rispondere: la frase su perché non poteva se ne va, e coi suggerimenti la carta dell'uso (#869: senza
   // modello chiamato, la home li rilegge e basta).
   allApertura: () => { mostraSenzaModello(''); loadDashboard().catch(() => {}); },
   // Solo le bolle: nel filo ci sono anche i segni dei giorni e le righe delle azioni (#869).
-  soloRisposteSenzaCrediti: () => {
+  soloRisposteSenzaChiave: () => {
     const bolle = [...bubblesEl.querySelectorAll('.dash-bubble')];
-    return bolle.some((b) => b.dataset.senzaCrediti === '1')
-      && bolle.every((b) => b.dataset.senzaCrediti === '1' || b.classList.contains('dash-bubble-user'));
+    return bolle.some((b) => b.dataset.senzaChiave === '1')
+      && bolle.every((b) => b.dataset.senzaChiave === '1' || b.classList.contains('dash-bubble-user'));
   },
   // Arrivato il modello, l'ultima domanda rimasta senza risposta parte come col suo «Riprova» (#1692.1): quello che
-  // l'utente ha scritto non si perde. Le altre risposte «senza crediti» non sono più vere e se ne vanno.
-  riprovaSenzaCrediti: () => {
-    const bolle = [...bubblesEl.querySelectorAll('.dash-bubble[data-senza-crediti="1"]')];
-    const ultima = bolle.filter((b) => typeof b._riprovaConICrediti === 'function').at(-1);
+  // l'utente ha scritto non si perde. Le altre risposte «non posso rispondere» non sono più vere e se ne vanno.
+  riprovaSenzaChiave: () => {
+    const bolle = [...bubblesEl.querySelectorAll('.dash-bubble[data-senza-chiave="1"]')];
+    const ultima = bolle.filter((b) => typeof b._riprovaConLaChiave === 'function').at(-1);
     if (!ultima) return false;
     for (const b of bolle) if (b !== ultima) b.remove();
-    ultima._riprovaConICrediti();
+    ultima._riprovaConLaChiave();
     return true;
   },
   // Arrivano col messaggio appena scritto: la loro età parte da adesso.
@@ -477,7 +492,9 @@ const testoSenzaRiferimenti = (text) => self.SN_RIFERIMENTI_CHAT.separa(text).te
 // L'etichetta di una fonte apre la pagina sulla frase dalla stessa porta dei collegamenti della chat (#2383).
 self.SN_FONTI_CITATE?.aggancia(document, (url, el) => apriProposta(url, el));
 // Le immagini delle risposte (#2272): clic per ingrandire, il carosello scorre, la pagina d'origine dalla stessa porta.
-self.SN_IMMAGINI_RISPOSTA?.aggancia(document, { apriPagina: (url, el) => apriProposta(url, el), ingrandisci: (src, _img, fila) => openLightbox(src, fila) });
+const ingrandisciFoto = (src, _img, fila) => openLightbox(src, fila);
+self.SN_IMMAGINI_RISPOSTA?.aggancia(document, { apriPagina: (url, el) => apriProposta(url, el), ingrandisci: ingrandisciFoto, sfondo: self.SN_SFONDO_PROPOSTE.metti });
+self.SN_SFONDO_PROPOSTE.init({ ingrandisci: ingrandisciFoto });
 
 bubblesEl.addEventListener('click', (e) => {
   const a = e.target && e.target.closest && e.target.closest('a.filo-md-link');
@@ -498,7 +515,7 @@ self.SN_SPIEGAZIONI?.attacca(document.body, {
 });
 
 // L'esito del riscatto da dire in chat, o `null` se il messaggio non portava un invito: «non esiste» su una frase
-// qualsiasi («Cara Sara, come va?») vuol dire solo che non era un codice, e resta la risposta senza crediti.
+// qualsiasi («Cara Sara, come va?») vuol dire solo che non era un codice, e resta la risposta di sempre.
 const NON_ERA_UN_INVITO = new Set(['invalid_code', 'bad_code', 'not_reachable', 'no_identity', 'internal']);
 // Quello che un messaggio dell'utente aveva nel campo quando è partito: «Modifica» lo rimette lì (#2096).
 const composizioni = new WeakMap();
@@ -538,17 +555,10 @@ const nomeDaPercorso = (p) => String(p || '').split(/[\\/]/).pop() || String(p |
 let immaginiInFila = Promise.resolve();
 inputForm.addEventListener('paste', (e) => {
   testoIncollato = e.target === inputEl ? (e.clipboardData?.getData('text/plain') ?? null) : null;
-  const items = e.clipboardData?.items;
-  if (!items) return;
-  // Incolla TUTTE le immagini presenti negli appunti (non solo la prima).
-  let found = false;
-  for (const item of items) {
-    if (item.type.startsWith('image/')) {
-      found = true;
-      handleImageFile(item.getAsFile());
-    }
-  }
-  if (found) e.preventDefault();
+  const immagini = window.SN_FORME.immaginiIncollate(e.clipboardData);
+  if (!immagini.length) return;
+  e.preventDefault();
+  for (const f of immagini) handleImageFile(f);
 });
 // Immagini da «Incolla → cronologia» del menu Filo: Ctrl+V passa dal listener 'paste' qui
 // sopra, il menu dispatcha invece questo evento custom.
@@ -625,23 +635,11 @@ inputForm.addEventListener('drop', (e) => {
 let lightboxEl = null;
 // `fila`: le foto dello stesso carosello (#2272), che le frecce della tastiera scorrono restando ingrandite.
 let filaLightbox = [];
+// Esc e frecce li gestisce il lettore finché la foto si legge; una foto che non si apre deve chiudersi lo stesso.
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && lightboxEl?.classList.contains('open')) {
-    // Esc chiude prima gli strumenti della foto aperti sopra di lei, poi la foto.
-    const p = fotoLightbox && fotoLightbox.pannello();
-    if (p && p.aperto() && !p.bloccato()) return;
-    e.preventDefault();
-    closeLightbox();
-    return;
-  }
-  // Le frecce su un cursore degli strumenti lo muovono, non cambiano foto.
-  if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
-  if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && filaLightbox.length && lightboxEl?.classList.contains('open')) {
-    e.preventDefault();
-    const n = filaLightbox.length;
-    const i = filaLightbox.indexOf(srcLightbox());
-    openLightbox(filaLightbox[(Math.max(0, i) + (e.key === 'ArrowRight' ? 1 : n - 1)) % n], filaLightbox);
-  }
+  if (e.key !== 'Escape' || e.defaultPrevented || !lightboxEl?.classList.contains('open')) return;
+  e.preventDefault();
+  closeLightbox();
 });
 // «Modifica la foto» dal tasto destro su una foto della chat o su quella ingrandita (#2347): ingrandita qui, con gli strumenti.
 document.addEventListener('filo-ritocca', (e) => {
@@ -649,8 +647,19 @@ document.addEventListener('filo-ritocca', (e) => {
   if (!img || img.tagName !== 'IMG' || !img.closest('.dash-bubble, #lightbox')) return;
   e.preventDefault();
   if (!img.closest('#lightbox')) openLightbox(img.currentSrc || img.src);
-  const p = fotoLightbox && fotoLightbox.pannello();
-  if (p) p.apri('tasto');
+});
+// Chiesta in chat, la modifica va alla foto ingrandita o all'ultima della conversazione. Le icone dei siti non sono foto.
+self.SN_FOTO_PROPOSTE?.daChat(() => {
+  if (!lightboxEl?.classList.contains('open')) {
+    const ultima = [...document.querySelectorAll('.dash-bubble img')].filter((i) => i.naturalWidth >= 96 && i.naturalHeight >= 96).pop();
+    if (!ultima) return null;
+    openLightbox(ultima.currentSrc || ultima.src);
+  }
+  return fotoLightbox.proposte;
+});
+// «Altro: chiedi a Filo» dal menu di un'icona (#2556): qui la chat è già aperta, e l'azione ci entra come riferimento.
+document.addEventListener('filo-riferimento', (e) => {
+  if (aggiungiRiferimento(e.detail)) e.preventDefault();
 });
 
 // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.
@@ -703,15 +712,14 @@ new ResizeObserver(() => {
   larghezzaCampo = w;
   if (inputEl.value) autoGrowInput();
 }).observe(inputEl);
-inputEl.addEventListener('focus', () => { Sistema.scrive({ entra: true }); preparaSaldo(); });
+inputEl.addEventListener('focus', () => { Sistema.scrive({ entra: true }); });
 
 // Evidenziazione live mentre si scrive: arancione = comando Filo (o sito),
 // azzurro = comando shell (solo in modalità terminale).
 inputEl.addEventListener('input', (e) => {
   testoDaFuori = testiDiAltri.dopoInput(e.inputType, inputEl.value, testoDaFuori);
-  if (!inputEl.value) testoDelModello = false;
-  else if (/^history(?:Undo|Redo)$/.test(e.inputType) && richiesteDelModello.has(self.SN_TESTO_DI_ALTRI.impronta(inputEl.value))) testoDelModello = true;
-  Comandi.updateInputClass(); autoGrowInput(); Sistema.scrive(); preparaSaldo(); aggiornaTasto();
+  testoDelModello = richiesteDelModello.dopoInput(e.inputType, inputEl.value, testoDelModello);
+  Comandi.updateInputClass(); autoGrowInput(); Sistema.scrive(); aggiornaTasto();
   // Ctrl+V porta il testo nell'evento `paste`, l'Incolla del menu di Filo in `data`.
   if (e.inputType === 'insertFromPaste') {
     const incollato = typeof e.data === 'string' ? e.data : testoIncollato;
@@ -726,17 +734,9 @@ window.SN_VOCE_CHAT?.collega({
   campo: inputEl, contenitore: inputForm, prima: sendBtn, ambito: document,
   invia: () => (inputForm.requestSubmit ? inputForm.requestSubmit() : inputForm.dispatchEvent(new Event('submit'))),
 });
-let esitoInChat = null;
-const opzRimediInChat = {
-  invia: send, classeBottone: 'dash-action-btn',
-  apriChiave: () => chrome.tabs.create({ url: 'filo://credits/credits.html#chiave' }),
-  onEsito: (id, frase) => { esitoInChat = frase ? { id, frase } : null; },
-};
 
 chrome.runtime.onMessage.addListener((msg) => {
-  if (msg?.type === MSG.CREDITS_WARNING && msg.id) {
-    avvisoCrediti(String(msg.id)).catch(() => {});
-  } else if (msg?.type === MSG.CHAT_ALLEGA && msg.dove === 'casa') {
+  if (msg?.type === MSG.CHAT_ALLEGA && msg.dove === 'casa') {
     // Le immagini lasciate sulla fila delle schede o sulla barra (#1623), già lette dal main. Un lotto arriva in due
     // tempi (#1623.4): prima quante sono, che hanno subito il loro segnaposto, poi le immagini.
     const lotto = typeof msg.lotto === 'string' ? msg.lotto.slice(0, 64) : '';
@@ -861,7 +861,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     // che lo aspettava parte qui, non alla prossima scheda.
     Accoglienza.maybeOpenOnboardingLater().catch(() => {});
   } else if (msg?.type === MSG.SETTINGS_UPDATED) {
-    if (msg.settings) impostazioniHome = msg.settings;
+    if (msg.settings) { impostazioniHome = msg.settings; Comandi.impara(msg.settings.paroleBarra); }
     applySavedTheme().catch(() => {});
     if (msg.settings) Sistema.applicaImpostazioni(msg.settings);
     if (msg.settings && msg.settings.terminal) Term.applySettings(msg.settings.terminal);
@@ -878,13 +878,12 @@ chrome.runtime.onMessage.addListener((msg) => {
     // disponibile, Filo si presenta subito invece di rimandare alla prossima
     // scheda nuova.
     if (msg.signedIn) Accoglienza.maybeOpenOnboardingLater();
-  } else if (msg?.type === MSG.CREDITS_CHANGED) {
-    if (msg.avvisoCrediti) riallineaRimediInChat().catch(() => {});
+  } else if (msg?.type === MSG.USO_CAMBIATO) {
     // Un invito riscattato da fuori (#651): il link aperto da un'altra
     // applicazione, o l'invito che aspettava questa installazione al primo
     // avvio. La spinta arriva a tutte le home: lo racconta chi lo prende.
     inCodaPopup(chiediBenvenuto);
-    // Con i crediti arriva anche il modo di rispondere: l'accoglienza che
+    // Con l'invito arriva anche il modo di rispondere: l'accoglienza che
     // aspettava parte adesso, come già fa all'accesso. Senza, chi entrava con
     // un invito la vedeva solo alla scheda dopo (#663).
     Accoglienza.maybeOpenOnboardingLater();
@@ -894,9 +893,6 @@ chrome.runtime.onMessage.addListener((msg) => {
     // rete dopo l'avvio, restava sul cartello «non posso rispondere» fino a
     // un ricaricamento (#663).
     risvegliaHome().catch(() => {});
-  } else if (msg?.type === MSG.GIFT_NOTICE) {
-    // L'owner ci ha regalato dei crediti (#210.4): la spinta arriva a ogni home, lo racconta chi lo prende (#664).
-    inCodaPopup(chiediRegalo);
   }
 });
 
@@ -920,9 +916,6 @@ chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === MSG.TAB_IN_VISTA && msg.inVista) segnaHomeVista();
 });
 if (!ACCANTO) send({ type: MSG.TAB_IN_VISTA_GET }).then((r) => { if (!r || (r.inVista && !r.riserva)) segnaHomeVista(); }, () => segnaHomeVista());
-// Si scioglie quando questa home ha avuto risposta sull'allarme del conto: gli spec la aspettano prima di cambiare chi è owner.
-let fineAllarmeOwner = () => {};
-const allarmeOwnerChiesto = new Promise((ok) => { fineAllarmeOwner = ok; });
 
 // I popup dell'avvio si incatenano, mai sovrapposti: l'avviso dell'invito
 // arriva quando arriva (quattro secondi dopo l'avvio), e può cadere in mezzo
@@ -959,6 +952,7 @@ if (ACCANTO) avviaAccanto();
   try {
     const settings = await self.SN_STORAGE?.getSettings?.();
     impostazioniHome = settings || null;
+    Comandi.impara(settings?.paroleBarra);
     Sistema.applicaImpostazioni(settings);
     Term.setEnabled(!!settings?.terminal?.enabled);
     Term.setShell(settings?.terminal?.shell || 'powershell');
@@ -997,10 +991,7 @@ if (ACCANTO) avviaAccanto();
   if (ACCANTO) { fineRicompenseAvvio(); return; }
   richiestaDellAvviso(!!onbState).catch((e) => console.warn('[Filo] richiesta dall\'avviso', e));
   riprendiSeguitiOrfani().catch((e) => console.warn('[Filo] seguiti della pagina di prima', e));
-  // Popup all'avvio, in sequenza per non sovrapporsi: prima il recap
-  // aggiornamento (solo se c'è una versione precedente vista e note nuove),
-  // POI il ringraziamento per i feedback risolti (C5). Se il recap non compare,
-  // il ringraziamento parte subito. Passano dalla stessa coda del benvenuto
+  // Popup all'avvio, in fila (`raccontaAvvio`), dalla stessa coda del benvenuto
   // di un invito (#651), che arriva quando arriva. Con l'intervista di
   // benvenuto a schermo (#524) non parte niente: un popup sopra l'accoglienza
   // è la prima cosa che l'utente vedrebbe di Filo.
@@ -1014,12 +1005,8 @@ if (ACCANTO) avviaAccanto();
   inCodaPopup(async () => {
     // Recap e ringraziamento non li prende la home pronta per la scheda nuova: si consumerebbero dove nessuno li guarda.
     await quandoVisibile();
-    try {
-      const shown = await maybeShowUpdateRecap(() => maybeShowFeedbackRewards());
-      if (!shown) await maybeShowFeedbackRewards();
-    } catch (_) {}
+    await raccontaAvvio();
   });
-  inCodaPopup(chiediAllarmeOwner);
 })();
 
 // Hook per i test Playwright: rende azioni come farebbe una bolla di chat, senza l'LLM.
@@ -1031,5 +1018,4 @@ window.__filoDashActions = {
   getCwd: Term.getCwd,
   refreshAccountControl,
   ricompenseAvvio: () => ricompenseAvvio,
-  allarmeOwnerChiesto: () => allarmeOwnerChiesto,
 };

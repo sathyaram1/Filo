@@ -121,7 +121,7 @@ test('coi crediti un modello fuori categoria non parte: codice e frase condivisi
     await assert.rejects(OR.complete({ apiKey: key, model: CHIUSO, messages: [] }), (e) => {
       assert.equal(e.code, 'NO_ALLOWED_HOST');
       assert.ok(CE.CODICI_GIA_SCRITTI.includes(e.code), 'la frase passa invariata');
-      assert.equal(e.message, CE.fraseNessunHost({ modello: CHIUSO, motivo: CE.MOTIVO_CREDITI, rimedio: CE.rimedioCrediti('opzioni') }));
+      assert.equal(e.message, CE.fraseNessunHost({ modello: CHIUSO, motivo: CE.MOTIVO_CHIAVE_DI_FILO, rimedio: CE.rimedioChiaveDiFilo('opzioni') }));
       assert.match(e.message, /con la chiave di Filo questo modello non si usa/);
       assert.match(e.message, /tua chiave OpenRouter nella pagina Uso di Filo/);
       assert.match(e.message, /Opzioni → Modelli per azione/);

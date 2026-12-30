@@ -9,6 +9,147 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.67', date: '2026-12-30',
+      features: [
+        { testo: 'Filo arriva fino al passo dopo: scrivi solo il titolo di un film e ti dice dove vederlo, chiedi di spendere meno e ti dice cosa cambiare. Se riceve un no, sotto la risposta leggi se il limite è di Filo o del modello, e con «Segnala» puoi dire che è sbagliato.', segnalazione: 2187 },
+      ],
+      fixes: [
+        { testo: 'Se in chat chiedi una cosa che Filo non sa fare, come «si potrebbero mettere le schede in basso?» o «mi apri una finestra anonima?», trovi sotto la risposta la segnalazione già scritta, da mandare con un OK. Prima mancava quando Filo ti diceva di no con parole insolite.', segnalazione: 2371 },
+        { testo: 'Nell\'Editor, se incolli un testo lungo a metà di una riga e lo annulli, il cursore torna dov\'era e puoi continuare a scrivere: prima la prima lettera cancellava il resto della riga. Incollato in una tabella, un testo lungo non tocca più la cella accanto.', segnalazione: 3380, apri: 'filo://editor/editor.html' },
+        { testo: 'Se hai «Invia feedback» aperto in due schede e mandi il testo da una, l\'altra si svuota da sola: prima lo ritrovavi lì e rischiavi di mandarlo due volte. Se nell\'altra scheda l\'avevi cambiato, resta.', segnalazione: 1681 },
+      ],
+    },
+    {
+      version: '0.3.66', date: '2026-12-30',
+      fixes: [
+        { testo: 'In «Invia feedback» puoi lasciare le foto e premere subito «Invia»: Filo finisce di prepararle, ti dice a quale è arrivato e poi le manda. Prima partiva solo il testo. Se una GIF animata pesa troppo e parte ferma, ora lo leggi prima dell\'OK anche nella chat e nell\'Aiuto.', segnalazione: 1664 },
+        { testo: 'Filo riconosce come siti di sanità anche i fascicoli sanitari delle altre regioni, le ASL, gli ospedali e i portali MyChart: lì, di serie, chiede prima di mandare un\'immagine o un testo a un modello. Se per un sito preferisci che faccia tutto da solo, scrivigli «su questo sito manda tutto».', segnalazione: 1589 },
+        { testo: 'Se nella home clicchi un suggerimento e poi un altro, nel campo resta solo il secondo. Quello che avevi scritto tu non si tocca.', segnalazione: 1705 },
+        { testo: 'Quando chiedi a Filo di cambiare una password in una nuova, come in «cambia la password di Netflix in …» o «vorrei impostare la password a …», la password nuova non arriva ai modelli, con qualunque tempo del verbo. In «come cambio la password su YouTube?» il nome del sito arriva.', segnalazione: 2678 },
+        { testo: 'Se affianchi la finestra di Filo a mezzo schermo mentre scrivi nell\'Aiuto, in una traduzione o in «Invia feedback», il riquadro resta in vista e continui a scriverci. Prima finiva fuori dalla finestra.', segnalazione: 1509 },
+        { testo: 'Se in chat fai una domanda, come «cos\'è il tema scuro?», e Filo cambia un\'impostazione o apre una pagina, la risposta arriva lo stesso. Prima a volte vedevi solo l\'azione.', segnalazione: 2593 },
+        { testo: 'Col testo ingrandito, i riquadri della home (volume, Bluetooth, indirizzo di un sito, spiegazioni) si aprono accanto a ciò che clicchi. Se le app in vista sono al completo, una voce nuova del computer la trovi nel «+», e in chat Filo ti dice quali app sono finite lì.', segnalazione: [2786, 3102], apri: 'filo://newtab/' },
+      ],
+    },
+    {
+      version: '0.3.65', date: '2026-12-30',
+      features: [
+        { testo: 'Nel tasto destro le icone che usi di più si avvicinano al clic, e quelle che trascini restano dove le metti. Col tasto destro su un\'icona leggi cosa fa e le dai una combinazione di tasti, che vale sulla cosa sotto il puntatore. Passandoci sopra vedi prima cosa farebbe, e in Preferenze puoi spegnerlo.', segnalazione: 2556 },
+      ],
+      fixes: [
+        { testo: 'Nel quaderno delle memorie, se togli una riga proprio mentre Filo la sposta in un altro argomento, la riga se ne va davvero. Prima leggevi «Non c\'era più» e la ritrovavi nell\'altro argomento.', segnalazione: 3202 },
+        { testo: 'Se in chat chiedi di togliere una pagina da «Aperti per dopo», come in «togli dalle pagine salvate quella del campeggio», Filo la toglie subito. Prima a volte ti chiedeva un OK in più. Lo stesso quando chiedi di aprirla o di rimetterla.', segnalazione: 3204 },
+        { testo: 'Nel tema scuro la parte vuota dei cursori (volume, voce, suonerie, ritocco delle foto) non è più bianca: segue i colori del tema. Nel tasto destro sul volume «Metti muto» ha l\'altoparlante barrato, e i volumi pronti si distinguono dal disegno.', segnalazione: 2406 },
+        { testo: 'Mentre Filo trascrive un audio in chat vedi a che minuto è, leggi il testo già scritto aprendo la riga del lavoro e lo fermi con Stop: da lì non spendi più. Se la richiedi riparte da dove era. Ora si trascrivono anche i video pesanti, fino a 3 ore.', segnalazione: 1815 },
+        { testo: 'Le celle copiate da un foglio di calcolo si incollano come testo anche con Ctrl+V nella chat, nell\'Aiuto e nelle segnalazioni. Un indirizzo email copiato da un collegamento entra pulito nel campo email, e «Incolla» del tasto destro scrive anche nei campi di solo testo.', segnalazione: 2557 },
+        { testo: 'Se in chat chiedi di segnare un evento che finisce a mezzanotte, come «la festa sabato dalle 20 a mezzanotte», il bottone «Aggiungi al calendario» compare sempre. Prima a volte mancava.', segnalazione: 567 },
+        { testo: 'Nell\'editor, un solo Annulla dopo «# », «- », «1. » o «> » ti ridà i caratteri scritti, col cursore subito dopo. E queste scorciatoie funzionano anche dopo aver cancellato l\'ultima riga del foglio, e sotto una tabella.', segnalazione: 2279 },
+        { testo: 'Una pagina HTML del tuo computer che salva quello che ci scrivi, come un blocco di note o una lista, lo ritrova quando la riapri, anche dopo aver chiuso Filo. Prima ripartiva vuota a ogni scheda.', segnalazione: 1905 },
+        'Se in un messaggio o in una pagina il numero di una carta ha accanto la scadenza («… 1111 12/27»), Filo lo copre prima di mandare il testo a un modello, come quando il numero è scritto da solo.',
+        { testo: 'Quando Filo legge dal terminale una cartella diversa e accorcia o filtra il risultato, per esempio gli ultimi 20 cambiamenti di un tuo progetto, lo fa subito. Prima dovevi scrivere «conferma» anche se non cambiava niente.', segnalazione: 1994 },
+        { testo: 'Togliere una pagina dal filo o una voce dalla Cronologia AI ora chiede conferma, come togliere una segnalazione dal tuo elenco o dimenticare un sito. Un testo tolto dagli appunti si rimette dalla stessa riga; un timer, uno scaricamento o una riga della memoria dall\'avviso che compare.', segnalazione: 2556 },
+        { testo: 'Se in chat rispondi a un pezzo della risposta di Filo che ha un link o una fonte in mezzo, la citazione riporta tutte le parole che avevi selezionato: prima si fermava al link. E il clic su una citazione presa da una conversazione dell\'Editor, dei Mazzi o dell\'Aiuto seleziona il testo citato.', segnalazione: 2346 },
+        { testo: 'La risposta lasciata a metà su un sito torna solo sotto il suo messaggio o nella sua chat, anche quando i messaggi sono di una parola sola. Se l\'hai riscritta, torna l\'ultima versione.', segnalazione: [3377, 3727] },
+        { testo: 'Se in chat chiedi a Filo come si fa una cosa, con qualunque verbo («sapresti farmi il QR code?», «vorrei sapere come catturare lo schermo»), Filo ti risponde e basta. Prima a volte ti proponeva anche una segnalazione.', segnalazione: 1830 },
+      ],
+    },
+    {
+      version: '0.3.64', date: '2026-12-30',
+      features: [
+        { testo: 'I documenti Word (.docx) e LibreOffice (.odt) si aprono in una scheda di Filo: li leggi con le loro pagine, li correggi, compili i moduli passando da un campo all\'altro con Tab, li firmi. Il file resta com\'era, e la copia con le modifiche la trascini nella mail, la salvi o ne fai un PDF. Si aprono anche lasciandoli sulla fila delle schede, come gli altri file del computer. Si spegne in Preferenze, alla voce «Documenti Word e LibreOffice».', segnalazione: 3494 },
+      ],
+      fixes: [
+        { testo: 'In chat, «trascrivi il vocale della scheda 3» funziona anche con WhatsApp Web: Filo prende il vocale che hai ascoltato per ultimo o, se non ne hai ascoltati, l\'ultimo in basso, che WhatsApp segna come ascoltato. Puoi chiederne un altro, per esempio il penultimo.', segnalazione: 3199 },
+      ],
+    },
+    {
+      version: '0.3.62', date: '2026-12-29',
+      features: [
+        { testo: 'La chat della home risponde prima: capisce i comandi mentre li scrivi e non aspetta più i dati che non servono al tuo messaggio. A «quanta batteria ho?» rilegge il computer in quel momento. La preparazione mentre scrivi si spegne nelle Preferenze avanzate, o chiedendolo a Filo.', segnalazione: 3271 },
+      ],
+    },
+    {
+      version: '0.3.61', date: '2026-12-29',
+      features: [
+        { testo: 'I file di testo e di codice si aprono nella forma in cui si leggono: Markdown impaginato, JSON a voci, log dall\'ultima riga; un CSV aperto dall\'Editor è una tabella che si modifica. In fondo chiedi al file cosa dice o cosa cambiare, «Cosa è cambiato» elenca ogni modifica e «Torna com\'era» rimette l\'originale. Ci arrivi anche dai Download e trascinando il file sulle schede.', segnalazione: 3493 },
+        { testo: 'Le righe copiate da una tabella e incollate nell\'Editor restano una tabella, con le sue colonne.', segnalazione: 3493 },
+      ],
+    },
+    {
+      version: '0.3.60', date: '2026-12-29',
+      features: [
+        { testo: 'Fermi il mouse su un link e la sua pagina si apre già di nascosto: al clic è lì, senza attesa. Col portatile lo fa quando la spina è attaccata; nelle Preferenze, sotto «Prepara i link prima del clic», «Niente attesa» lo fa sempre e «Mai» lo spegne.', segnalazione: 1986 },
+      ],
+    },
+    {
+      version: '0.3.55', date: '2026-12-28',
+      fixes: [
+        { testo: 'Se in chat chiedi due comandi insieme, come «metti il tema scuro e chiudi la scheda», Filo li fa tutti e due o ti dice cosa non ha fatto. «Svegliami alle 7 e un quarto» finisce appena la sveglia è messa, senza secondi di attesa in più.', segnalazione: 2371 },
+      ],
+    },
+    {
+      version: '0.3.54', date: '2026-12-28',
+      features: [
+        { testo: 'Apri una foto e hai accanto gli strumenti per mandarla: copri i dati, metti una freccia con due parole, ritaglia, ruota. Filo propone da sé di raddrizzarla, schiarirla, coprire email e IBAN o stare nel limite del sito, e nella casella sotto la foto glielo chiedi a parole. L\'originale non cambia.', segnalazione: 3489 },
+        { testo: 'Ora puoi chiedere a Filo uno sfondo a parole: lo cerca, lo crea o lo prende dalle tue foto.', segnalazione: 3498 },
+      ],
+      fixes: [
+        { testo: 'Un messaggio o un commento già inviato non ricompare più nella casella del sito. Uno mai arrivato lo ritrovi, anche se il sito ti manda alla pagina di accesso o se chiudi il riquadro e lo riapri. Negli editor col testo formattato torna solo nella conversazione in cui l\'hai scritto.', segnalazione: 2378 },
+        { testo: '«Cancella tutto quello che sai di me» svuota anche il diario delle tue giornate. Se correggi una cosa di un giorno il resto rimane, e l\'errore non torna quando cancelli o nascondi una conversazione di quel giorno.', segnalazione: 1563 },
+      ],
+    },
+    {
+      version: '0.3.53', date: '2026-12-28',
+      features: [
+        { testo: 'I fogli di calcolo e i CSV si aprono in Filo come tabella: clic su un titolo per ordinare, filtro per valore, ricerca in tutti i fogli del file, e di quello che scegli vedi subito somma e media. Il file originale non cambia. Si spegne in Preferenze, Impostazioni avanzate, Funzioni.', segnalazione: 3495 },
+        { testo: 'Un clic sulla batteria nella home apre la sua app: fino a che ora dura con quello che stai facendo, cosa la consuma adesso (con un tasto per chiudere un programma che non usi più, sospendere una scheda o abbassare lo schermo), la modalità e la salute. Puoi anche chiederlo a Filo: «quanto mi dura?», «metti il risparmio».', segnalazione: 2407 },
+      ],
+    },
+    {
+      version: '0.3.51', date: '2026-12-27',
+      features: [
+        { testo: 'Nella pagina nuova «Ricorrenti» Filo tiene d\'occhio per te quello che gli scrivi («ogni settimana guarda se escono concerti a Torino») e ti dice solo le novità, col link. C\'è già un cerca bonus: trova bonus e agevolazioni di stato, regione e comune e ti dice quali ti spettano o cosa manca da verificare. I tuoi dati sono cifrati sul computer e li cancelli con un tasto.', segnalazione: 3452 },
+      ],
+    },
+    {
+      version: '0.3.50', date: '2026-12-27',
+      fixes: [
+        'Nel filo che racconta il lavoro di Filo in chat, «Verso l\'esterno» compare solo sui comandi che si collegano fuori dal computer. Prima compariva su tutti i comandi riusciti.',
+        { testo: 'Nella chat di Filo e in quella dei Mazzi le azioni che Filo fa mentre risponde hanno le icone disegnate di Filo: prima erano emoji del sistema, diverse fra Windows, Mac e Linux.', segnalazione: 1103 },
+      ],
+    },
+    {
+      version: '0.3.49', date: '2026-12-27',
+      features: [
+        { testo: 'Ctrl+L (Cmd+L su Mac) fa comparire in alto, sopra la pagina, la barra con l\'indirizzo già selezionato: con Ctrl+C lo copi, oppure ne scrivi un altro e premi Invio. Esc o un clic nella pagina la chiudono.', segnalazione: 1476 },
+        { testo: 'Se chiedi a Filo una cosa che c\'è già in una versione più nuova, te lo dice («Arriva con l\'aggiornamento») e ti dà il pulsante per aggiornare, invece di preparare una segnalazione.', segnalazione: 3487 },
+        { testo: 'Quando una tua segnalazione è risolta, il riquadro all\'avvio ti dice cosa puoi fare adesso, con «Provalo» e «Non mi convince» per rispondere subito.', segnalazione: 3487 },
+        { testo: 'Il riquadro delle novità dice al massimo cinque cose, quelle che puoi usare subito. Tutte le altre restano nella pagina Novità.', segnalazione: 3487 },
+        { testo: 'Le schede pubblicitarie che un sito apre quando clicchi, per esempio su «Play», non compaiono più: Filo le riconosce e le chiude, con un avviso da cui le apri se le volevi. Pagamenti, documenti e link che clicchi si aprono come prima. Si spegne in Preferenze, Impostazioni avanzate.', segnalazione: 3254 },
+        { testo: 'Se una versione di Filo si rivela difettosa e viene ritirata, Filo non la installa più, anche se l\'aveva già scaricata. Se è quella che hai, ti avvisa e prende la versione che la sostituisce appena c\'è.', segnalazione: 2120 },
+        { testo: 'Nelle Preferenze, col tasto destro su una voce, «Torna alla partenza» la riporta al valore che ha chi non l\'ha mai toccata. In chat: «riporta il tema alla partenza».', segnalazione: 3072 },
+        { testo: 'Filo salva password, indirizzi e carte e te li propone sotto il campo quando ci clicchi. Restano cifrati sul tuo computer, e il sito li riceve solo se li scegli. Li gestisci in Impostazioni, Password, dove importi anche quelli di Chrome.', segnalazione: 1762 },
+      ],
+      fixes: [
+        { testo: 'Se chiedi a Filo che versione è, risponde con quella che stai usando.', segnalazione: 3487 },
+        { testo: 'Se chiedi a Filo di trascrivere un audio da un indirizzo e il sito non lo manda, o lo manda pianissimo, Ferma chiude subito la richiesta. Se non premi niente, dopo mezzo minuto di silenzio Filo smette da solo e ti dice perché.', segnalazione: [1528, 3784] },
+      ],
+    },
+    {
+      version: '0.3.48', date: '2026-12-27',
+      features: [
+        { testo: 'La sera, mentre non usi il computer, Filo rilegge le ricerche della home che non hanno trovato niente e impara cosa volevi dire: il giorno dopo la stessa ricerca lo trova. Nella home una riga dice cosa ha imparato, e ogni cosa si annulla. Si spegne in Preferenze, alla voce Riflessione.', segnalazione: 3450 },
+        { testo: 'Copi una volta e Filo incolla la forma giusta per il campo: le parole col loro collegamento in una mail o nell\'Editor, solo l\'indirizzo dove serve un indirizzo. Le altre forme sono col tasto destro sull\'icona Incolla.', segnalazione: 2557 },
+        { testo: 'La cronologia degli appunti ora tiene 200 copie, anche quelle fatte negli altri programmi mentre Filo è aperto, e dice da dove vengono. Le password segnate dal tuo gestore di password restano fuori, e da Sicurezza la limiti a Filo o la spegni.', segnalazione: 2557 },
+        { testo: 'Un clic sul volume, nella home, apre l\'app Volume nella colonna destra: un cursore per ogni programma e ogni scheda che suona, da dove esce l\'audio e quale microfono è in uso. Vale anche in chat: «abbassa Spotify», «metti YouTube sulle cuffie».', segnalazione: 2406 },
+      ],
+      fixes: [
+        { testo: 'Se il motore di ricerca rifiuta una ricerca di Filo, Filo riprova da solo, e se non basta ti dice che la ricerca non è riuscita. Prima poteva risponderti che sul web non c\'era niente.', segnalazione: 3130 },
+        { testo: 'Un comando che cancella, se lo scrivi tu nella home, chiede di nuovo solo un OK. Se lo incolli vuole ancora la parola «conferma».', segnalazione: 1909 },
+        { testo: 'Se chiedi a Filo «quanto mi resta questa settimana?» risponde con la percentuale e il giorno in cui si azzera. Nelle Opzioni il costo di ogni modello è scritto in dollari: i crediti non ci sono più.', segnalazione: 3239 },
+      ],
+    },
+    {
       version: '0.3.47', date: '2026-12-26',
       features: [
         { testo: 'Col tasto destro sul filmatino muto che parte passando su un video di un elenco, le prime icone aprono, salvano e condividono quel video; i comandi del filmato vengono dopo.', segnalazione: 501 },
@@ -2968,12 +3109,30 @@
     return Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0)
       && new Set(s).size === s.length;
   }
+  // `apri`: la pagina di Filo dove la cosa si prova («Provalo» nel riquadro di chi l'ha segnalata). Solo pagine di Filo.
+  const APRI = /^filo:\/\/[a-z][a-z0-9-]*(?:\/[a-z0-9_\-./?=&#%]*)?$/i;
+  function apriValido(v) { return typeof v === 'string' && v.length <= 200 && APRI.test(v); }
   function riga(r) {
-    if (r && typeof r === 'object') return { testo: String(r.testo || ''), segnalazioni: segnalazioniDi(r.segnalazione) };
+    if (r && typeof r === 'object') {
+      return { testo: String(r.testo || ''), segnalazioni: segnalazioniDi(r.segnalazione), ...(apriValido(r.apri) ? { apri: r.apri } : {}) };
+    }
     return { testo: String(r == null ? '' : r), segnalazioni: [] };
   }
   function testo(r) { return riga(r).testo; }
   function soloTesto(n) { return { ...n, features: (n.features || []).map(testo), fixes: (n.fixes || []).map(testo) }; }
+
+  // Dove si prova ciò che ha chiuso la segnalazione `numero` (anche «3487.1», che nel registro sta sotto 3487), o ''.
+  function apriDi(numero) {
+    const n = parseInt(String(numero == null ? '' : numero).replace(/^#/, ''), 10);
+    if (!(n > 0)) return '';
+    for (const b of NOTES) {
+      for (const r of [...(b.features || []), ...(b.fixes || [])]) {
+        const x = riga(r);
+        if (x.apri && x.segnalazioni.includes(n)) return x.apri;
+      }
+    }
+    return '';
+  }
 
   // FNV-1a: riconosce una riga già mostrata senza doverne salvare il testo.
   function impronta(r) {
@@ -3008,5 +3167,65 @@
       .filter((n) => n.features.length || n.fixes.length);
   }
 
-  global.SN_PATCH_NOTES = { NOTES, SEGNALAZIONI_MAX, cmpVersion, since, countBehind, latestVersion, segnalazioniDi, segnalazioneValida, riga, testo, impronta, fotografia, recap };
+  // I punti della home (#3487): `punti` è la scelta del redattore nel blocco, accanto alle righe di chi ha lavorato;
+  // [] vuol dire che quel giorno non c'è niente da raccontare. Un blocco senza scelta mostra le sue prime righe.
+  const PUNTI_MAX = 5;
+  const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre',
+    'novembre', 'dicembre'];
+  const eMinor = (v) => /^\d+\.\d+\.0$/.test(String(v));
+
+  // La minor esce il primo del mese e racconta quello appena finito; uscita più avanti, il suo.
+  function meseDi(iso) {
+    const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    return m ? MESI[(Number(m[1]) - (Number(m[2]) <= 15 ? 2 : 1) + 12) % 12] : '';
+  }
+
+  // La minor senza la sua scelta: il primo punto di ogni giorno, dal più recente, fino alla minor prima.
+  function puntiDelMese(minor) {
+    const out = [];
+    for (const n of NOTES.filter((x) => cmpVersion(x.version, minor) < 0).sort((x, y) => cmpVersion(y.version, x.version))) {
+      if (Array.isArray(n.punti) && n.punti.length) out.push(n.punti[0]);
+      if (eMinor(n.version)) break;
+    }
+    return out;
+  }
+
+  // Cosa mostra la home a chi passa da `lastSeen` a `current` → { punti, mese }. Con più versioni saltate si prende il
+  // primo punto di ognuna, poi i secondi: il più importante di ogni giorno passa prima dei dettagli dell'ultimo.
+  function riquadro(lastSeen, current, foto) {
+    const nuovi = recap(lastSeen, current, foto);
+    if (!lastSeen || cmpVersion(current, lastSeen) <= 0) return { punti: [], mese: '' };
+    const blocchi = NOTES.filter((n) => cmpVersion(n.version, current) <= 0).sort((x, y) => cmpVersion(y.version, x.version));
+    const file = [];
+    for (const n of blocchi) {
+      const nuovo = cmpVersion(n.version, lastSeen) > 0;
+      if (nuovo && Array.isArray(n.punti)) { file.push(n.punti); continue; }
+      if (nuovo && eMinor(n.version)) {
+        const mese = puntiDelMese(n.version);
+        if (mese.length) { file.push(mese); continue; }
+      }
+      const suoi = nuovi.find((x) => x.version === n.version);
+      if (suoi) {
+        const testi = new Set([...suoi.features, ...suoi.fixes]);
+        file.push([...(n.features || []), ...(n.fixes || [])].filter((r) => testi.has(testo(r))));
+      }
+    }
+    const punti = [];
+    const visti = new Set();
+    for (let i = 0; punti.length < PUNTI_MAX && file.some((f) => i < f.length); i++) {
+      for (const f of file) {
+        const r = i < f.length ? riga(f[i]) : null;
+        if (!r || !r.testo || visti.has(r.testo) || punti.length >= PUNTI_MAX) continue;
+        visti.add(r.testo);
+        punti.push(r);
+      }
+    }
+    const minor = eMinor(current) ? blocchi.find((n) => n.version === String(current)) : null;
+    return { punti, mese: punti.length && minor ? meseDi(minor.date) : '' };
+  }
+
+  global.SN_PATCH_NOTES = {
+    NOTES, SEGNALAZIONI_MAX, PUNTI_MAX, cmpVersion, since, countBehind, latestVersion, segnalazioniDi, segnalazioneValida,
+    apriValido, apriDi, riga, testo, impronta, fotografia, recap, riquadro,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

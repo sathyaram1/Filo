@@ -11,6 +11,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { aspettaChe } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 import { claudeConSottoAgenti } from '../helpers/sottoAgenti.mjs';
 import {
   segniDiLavoroVivo, questoProcesso, comandoLeggibile, testoLavoroVivo, lavoroVivo, sottoCartella, timbroFile,
@@ -148,7 +149,7 @@ function cartellaSulRamo() {
 
 // Un processo che vive in un'altra sessione, come un comando lanciato in sottofondo da chi lavora.
 function processoVivo(cwd) {
-  const p = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { cwd, detached: true, stdio: 'ignore' });
+  const p = figlioDiProva(['-e', 'setInterval(() => {}, 1000)'], { cwd, detached: true, stdio: 'ignore' });
   p.unref();
   return p;
 }
@@ -395,7 +396,8 @@ test('il rilascio di un worker aspetta i suoi sotto-agenti in sottofondo', async
     const r = await rilascio(vivo);
     assert.equal(r.code, USCITA_LAVORO_VIVO, r.se);
     assert.match(r.se, /LAVORO VIVO.*sotto-agente Explore «scettico» al lavoro/);
-    assert.match(r.se, /un sotto-agente con lo strumento TaskStop/);
+    // Fermato con TaskStop, un figlio resta senza `finished` e blocca il rilascio fino alla soglia (#2304.2).
+    assert.match(r.se, /a un sotto-agente chiedi con SendMessage di chiudere subito/);
     assert.ok(!chiamate.some((u) => u.endsWith('/routineRelease')));
     const ok = await rilascio(chiuso);
     assert.equal(ok.code, 0, ok.se);

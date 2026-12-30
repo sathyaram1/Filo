@@ -366,7 +366,7 @@ class GuardieSchede {
     clearTimeout(tab._listaTimer);
     tab._listaTimer = null;
     const NE = globalThis.SN_NET_ERROR;
-    if (!NE || !this.tabs.includes(tab)) return;
+    if (!NE || !this._viva(tab)) return;
     let grezzo = '';
     try { grezzo = tab.view.webContents.getURL() || ''; } catch (_) { return; }
     let passo = null;
@@ -388,7 +388,7 @@ class GuardieSchede {
   // Il sito della pagina «Sito bloccato» messa dal main, se adesso la lista lo lascia aprire.
   _daRiaprire(tab) {
     const NE = globalThis.SN_NET_ERROR;
-    if (!NE || !tab._pagineBloccate || !this.tabs.includes(tab)) return null;
+    if (!NE || !tab._pagineBloccate || !this._viva(tab)) return null;
     let grezzo = '';
     try { grezzo = tab.view.webContents.getURL() || ''; } catch (_) { return null; }
     if (!NE.isBlockedPageUrl(grezzo)) return null;

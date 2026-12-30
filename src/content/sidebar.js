@@ -122,13 +122,13 @@
   // main ne tiene l'ultimo stato, e la conta lui se la scheda si chiude (chiudere non dà alla pagina nessun evento).
   function contaSessione() {
     const s = session;
-    if (!s || s.contata) return;
+    if (!s || s.contata || (inCasella() && !s.rawUserMessages.length)) return;
     s.contata = true;
     try { Popup?.conta?.({ misura: 'aiuto', ...datiSessione(s) }); } catch (_) {}
   }
   function segnaSessione() {
     const s = session;
-    if (!s || s.contata) return;
+    if (!s || s.contata || (inCasella() && !s.rawUserMessages.length)) return;
     try { Popup?.conta?.({ misura: 'in-corso', cosa: 'aiuto', ...datiSessione(s) }); } catch (_) {}
   }
   try { window.addEventListener('pagehide', () => contaSessione()); } catch (_) {}
@@ -160,11 +160,16 @@
     const a = location.protocol === 'filo:' ? global.SN_AIUTO_APP : null;
     return a && typeof a.documento === 'function' ? a : null;
   }
+  // Nei lettori di Filo (#3493, #3494) la chat è la casella in fondo al file: sempre lì, si allarga solo quando c'è qualcosa da
+  // leggere, e finché nessuno ha chiesto niente non è una sessione.
+  const inCasella = () => !!(appDellaPagina() || {}).casella;
+  const mutaInCasella = () => inCasella() && !!session && !session.rawUserMessages.length && !history.some((h) => h && h.kind === 'real');
 
   // `davvero`: anche con una risposta in arrivo (l'Aiuto spento in Preferenze).
   function close({ davvero = false } = {}) {
     if (!root) return;
-    if (!davvero && inVolo > 0) {
+    // La casella di una pagina non si nasconde: chiusa da un'altra strada che la sua × si ferma e ricomincia da vuota.
+    if (!davvero && inVolo > 0 && !inCasella()) {
       if (session) { session.chiusaPrima = true; segnaSessione(); }
       if (!nascosto) nascondi();
       return;
@@ -224,12 +229,32 @@
     if (session && session.chiusaPrima) { session.chiusaPrima = false; segnaSessione(); }
     root.classList.remove('sn-sidebar-nascosta');
     expand({ ai: false });
+    posto.rientra();
     try { root.querySelector('.sn-sidebar-input textarea')?.focus(); } catch (_) {}
     cambiato();
   }
 
+  // Chiesto dal menu di un'icona (#2556): la domanda che arriva è su quell'azione. Il suo nome può contenere quello che
+  // il sito si dà, quindi sta nella busta e mai nella nota.
+  function ricordaAzione(context) {
+    const testo = context && context.riferimento && context.riferimento.testo;
+    if (!testo) return;
+    history.push({
+      role: 'user', kind: 'action',
+      content: PROMPTS.turnoAutomaticoAiuto({
+        nota: 'l\'utente chiede dell\'azione del menu del tasto destro descritta qui sotto. Aspetta la sua domanda',
+        dati: { azioneDelMenu: String(testo) },
+        perCronologia: true,
+      }),
+    });
+  }
+
   function apri(context) {
-    if (apertoQui()) { mostra(); return; }
+    apriPannello(context);
+    if (context && context.source === 'copia') copiaDaRimandare();
+  }
+  function apriPannello(context) {
+    if (apertoQui()) { ricordaAzione(context); mostra(); return; }
     if (root) close({ davvero: true });
     facciata.attiva = false;
     history = [];
@@ -239,7 +264,7 @@
     ripiegoDetto = false;
     ripiegoDaDire = '';
     collapsed = false;
-    aiPrefersOpen = true;
+    aiPrefersOpen = !inCasella();
     passiDaSolo = 0;
     continuaAperto = null;
     seguitoAperto = null;
@@ -277,7 +302,8 @@
         }),
       });
     }
-    root = document.createElement('div');
+    ricordaAzione(context);
+    root =document.createElement('div');
     root.className = 'sn-sidebar';
     global.SN_FILO_UI?.mark(root);
     // Fonte di invocazione osservabile per i test: c'è solo se aperta dal menu di una scheda.
@@ -305,9 +331,14 @@
     // Con uno z-index fisso altissimo finiva sopra al modale feedback, aperto dopo di lei.
     stackEntry = Popup?.registerStack?.(root) || null;
 
-    root.querySelector('.sn-sidebar-close').addEventListener('click', close);
+    root.querySelector('.sn-sidebar-close').addEventListener('click', () => {
+      if (!inCasella()) { close(); return; }
+      if (inVolo > 0) { collapse({ ai: false }); return; }
+      close();
+      apri({ source: 'casella' });
+    });
     root.querySelector('.sn-sidebar-collapse').addEventListener('click', () => collapse({ ai: false }));
-    makeDraggable(root.querySelector('.sn-sidebar-header'));
+    if (!inCasella()) posto.trascinabile(root.querySelector('.sn-sidebar-header'));
     const form = root.querySelector('.sn-sidebar-input');
     const ta = form.querySelector('textarea');
     // #2085 — una scheda lasciata sul campo diventa un gettone; all'invio il main ne legge la pagina.
@@ -357,8 +388,7 @@
     // Ctrl+V di un'immagine e un'immagine lasciata sul pannello entrano come quelle lasciate sulla pagina: solo dall'utente.
     ta.addEventListener('paste', (e) => {
       if (!e.isTrusted) return;
-      const files = Array.from(e.clipboardData?.items || []).filter((it) => it.kind === 'file' && /^image\//i.test(it.type || ''))
-        .map((it) => it.getAsFile()).filter(Boolean);
+      const files = global.SN_FORME?.immaginiIncollate(e.clipboardData) || [];
       if (!files.length) return;
       e.preventDefault();
       allega(files);
@@ -433,17 +463,19 @@
     docClickHandler = (e) => {
       if (!root || collapsed || nascosto) return;
       if (root.contains(e.target)) return;
-      if (aiPrefersOpen) return;
+      // In fondo alla pagina copre il foglio: toccarlo vuol dire volerlo vedere.
+      if (aiPrefersOpen && !inCasella()) return;
       collapse({ ai: false });
     };
     document.addEventListener('mousedown', docClickHandler, true);
 
-    ta.focus();
+    if (inCasella()) { root.dataset.spostata = '1'; collapsed = true; root.classList.add('sn-sidebar-casella', 'sn-sidebar-collapsed'); }
+    if (!context || context.source !== 'casella') ta.focus();
     cambiato();
   }
 
   function expand({ ai = false } = {}) {
-    if (!root) return;
+    if (!root || mutaInCasella()) return;
     // La scelta dell'utente vince su quella del modello: la risposta resta da aprire, e la barra la annuncia.
     if (ai && (ridottoDallUtente || nascosto)) { aiPrefersOpen = true; return; }
     collapsed = false;
@@ -609,7 +641,10 @@
   function open(context) {
     if (nelloStrato || root) { apri(context); return; }
     const invocazione = context && typeof context === 'object'
-      ? { source: String(context.source || ''), title: String(context.title || ''), url: String(context.url || '') }
+      ? {
+        source: String(context.source || ''), title: String(context.title || ''), url: String(context.url || ''),
+        riferimento: context.riferimento ? { testo: String(context.riferimento.testo || '') } : null,
+      }
       : null;
     if (global.SN_RIQUADRI_SOPRA?.apri('aiuto', { invocazione }, () => apri(context))) { facciata.attiva = true; return; }
     apri(context);
@@ -683,91 +718,20 @@
   function posaDelPasso(id, rect) {
     if (!id || id !== passoQui) return;
     if (!rect) { togliNotaPasso(); return; }
-    ensureNotOverTarget(rect);
+    posto.scosta(rect);
     if (!notaPasso || notaPasso.id !== id) return;
     const tip = notaPasso.el;
-    tip.style.maxWidth = `${Math.min(360, window.innerWidth - 16)}px`;
-    const alto = tip.offsetHeight || 24;
-    let top = rect.top - alto - 6;
+    const P = global.SN_PUNTI_FINESTRA;
+    const z = P.zoom(tip);
+    tip.style.maxWidth = `${Math.min(360, window.innerWidth / z - 16)}px`;
+    let top = rect.top - P.misura(tip).h - 6;
     if (top < 4) top = rect.bottom + 6;
-    tip.style.left = `${Math.max(4, rect.left)}px`;
-    tip.style.top = `${top}px`;
+    tip.style.left = `${Math.max(4, rect.left) / z}px`;
+    tip.style.top = `${top / z}px`;
     tip.style.visibility = '';
   }
 
-  // ---------- Drag header ----------
-
-  // Anche spostato, nell'angolo degli avvisi della barra (carte larghe al più 392px) il pannello sta sopra di
-  // loro (--filo-avvisi-barra, #588.5); altrove resta dove l'hanno messo.
-  const ANGOLO_PX = 400;
-  const bassoPer = (px, left, w) => (left + w > window.innerWidth - ANGOLO_PX
-    ? `max(${Math.round(px)}px, var(--filo-avvisi-barra, 0px))`
-    : `${Math.round(px)}px`);
-
-  // Drag dall'header. Mantiene l'ancoraggio al BOTTOM (la barra input resta
-  // dov'è quando il pannello si collassa, anche dopo un drag manuale).
-  function makeDraggable(handleEl) {
-    if (!handleEl || !root) return;
-    handleEl.classList.add('sn-sidebar-drag');
-    let dragging = false;
-    let startX = 0, startY = 0, startLeft = 0, startBottom = 0;
-    handleEl.addEventListener('mousedown', (e) => {
-      if (e.target.closest('button')) return;
-      const rect = root.getBoundingClientRect();
-      dragging = true;
-      startX = e.clientX; startY = e.clientY;
-      startLeft = rect.left;
-      startBottom = window.innerHeight - rect.bottom;
-      root.style.left = `${rect.left}px`;
-      root.style.bottom = bassoPer(startBottom, rect.left, rect.width);
-      root.style.right = 'auto';
-      root.style.top = 'auto';
-      root.dataset.spostata = '1';
-      cambiato();
-      e.preventDefault();
-    });
-    window.addEventListener('mousemove', (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      const w = root.offsetWidth, h = root.offsetHeight;
-      const maxLeft = Math.max(0, window.innerWidth - w);
-      const maxBottom = Math.max(0, window.innerHeight - h);
-      const newLeft = Math.min(maxLeft, Math.max(0, startLeft + dx));
-      // muovendo il mouse in basso (dy > 0) il bottom deve diminuire.
-      const newBottom = Math.min(maxBottom, Math.max(0, startBottom - dy));
-      root.style.left = `${newLeft}px`;
-      root.style.bottom = bassoPer(newBottom, newLeft, w);
-    });
-    window.addEventListener('mouseup', () => { dragging = false; });
-  }
-
-  // Sposta la sidebar di lato se copre il rettangolo: cambia solo X, il bottom resta.
-  function ensureNotOverTarget(rect) {
-    if (!root || !rect) return;
-    const sr = root.getBoundingClientRect();
-    const intersects = !(rect.right <= sr.left || rect.left >= sr.right
-                       || rect.bottom <= sr.top || rect.top >= sr.bottom);
-    if (!intersects) return;
-
-    const w = root.offsetWidth;
-    const margin = 16;
-    const targetCenter = (rect.left + rect.right) / 2;
-    const newLeft = targetCenter > window.innerWidth / 2
-      ? margin
-      : Math.max(0, window.innerWidth - w - margin);
-
-    // Mantieni l'ancoraggio bottom: se è già fissato in stile inline tengo quella
-    // distanza, altrimenti uso il default 16px.
-    const fissato = /^(?:max\()?(-?\d+(?:\.\d+)?)px/.exec(root.style.bottom || '');
-    const currentBottom = fissato ? Number(fissato[1]) : 16;
-    root.style.left = `${newLeft}px`;
-    root.style.right = 'auto';
-    root.style.top = 'auto';
-    root.style.bottom = bassoPer(currentBottom, newLeft, w);
-    root.dataset.spostata = '1';
-    cambiato();
-  }
+  const posto = global.SN_POSTO_PANNELLO.crea({ pannello: () => root, suSposta: () => cambiato() });
 
   // ---------- Allegati (#1623) ----------
 
@@ -1133,7 +1097,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (voci.length) alloStrato({ lotto, attese: voci.length });
       for (const v of voci) {
         const dataUrl = await leggiVoce(v, conti);
-        if (dataUrl) alloStrato({ lotto, immagini: [{ dataUrl, nome: v.nome }] });
+        if (dataUrl) alloStrato({ lotto, immagini: [{ dataUrl, nome: v.nome, ferma: Immagini.pesoFermata(dataUrl) }] });
       }
       alloStrato({ lotto, fine: true, ...conti });
       return true;
@@ -1194,7 +1158,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (n) alloStrato({ lotto: qui, attese: n });
       for (const im of buone) {
         const dataUrl = await leggiVoce({ prendi: async () => Immagini?.blobDa(im.dataUrl) || null }, conti);
-        if (dataUrl) alloStrato({ lotto: qui, immagini: [{ dataUrl, nome: nome(im) }] });
+        if (dataUrl) alloStrato({ lotto: qui, immagini: [{ dataUrl, nome: nome(im), ferma: Immagini.pesoFermata(dataUrl) }] });
       }
       if (chiude) alloStrato({ lotto: qui, fine: true, ...conti });
       return true;
@@ -1207,6 +1171,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     for (const [im, s] of posti) {
       const dataUrl = await leggiVoce({ prendi: async () => Immagini?.blobDa(im.dataUrl) || null }, conti);
       if (!root) return true;
+      if (im.ferma) Immagini?.segnaFermata(dataUrl, im.ferma);
       riempi(s, dataUrl);
     }
     if (chiude) {
@@ -1283,6 +1248,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     azioniConv.set(conv, A.attacca(conv, {
       messaggio: '.sn-sidebar-msg-user, .sn-sidebar-msg-assistant',
       testo: (el) => (el.classList.contains('sn-sidebar-msg-assistant') && Md && Md.testo ? Md.testo(el._scritto || '') : el._scritto || ''),
+      scritto: (el) => (el.classList.contains('sn-sidebar-msg-assistant') ? el._scritto || '' : ''),
       ruolo: (el) => (el.classList.contains('sn-sidebar-msg-user') ? 'user' : 'filo'),
       rispondi: (_el, testo) => A.citaNelCampo(root && root.querySelector('.sn-sidebar-input textarea'), testo),
       riprova: (el) => (el._riprovaPronto && el._riprovaPronto() ? el._riprova : null),
@@ -1379,6 +1345,22 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       wrap.appendChild(b);
     }
     afterEl.insertAdjacentElement('afterend', wrap);
+    const conv = convEl();
+    if (conv) conv.scrollTop = conv.scrollHeight;
+  }
+
+  // #2187 — sotto un rifiuto, la stessa riga della chat della home (src/shared/rigaRifiuto.js).
+  async function mettiRigaRifiuto(el, uscita) {
+    if (!el || !uscita || !global.SN_RIGA_RIFIUTO) return;
+    const parole = paroleUtente();
+    await global.SN_RIGA_RIFIUTO.metti(el, uscita, {
+      classe: 'sn-sidebar-choice',
+      gesto: gestoVero,
+      apri: async (u) => {
+        const r = await chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: u.url, parole, via: 'rifiuto_modello' });
+        if (r && r.aperto === false && r.frase) logFermata(r.frase);
+      },
+    });
     const conv = convEl();
     if (conv) conv.scrollTop = conv.scrollHeight;
   }
@@ -1967,45 +1949,34 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     // Livello ≥ 2: il main non ha eseguito e manda la spiegazione per il popup; solo dopo l'OK
     // l'azione riparte, riclassificata di nuovo nel main.
     if (res.needsConfirm) {
-      const Ui = global.SN_CONFIRM_UI;
+      const Conferma = global.SN_CONFERMA_AZIONE;
       const opts = { title: 'Filo chiede conferma', text: res.describe || '', parti: res.parti, avviso: res.avviso || '' };
       // #1664 — le immagini date all'Aiuto che la segnalazione indica, in miniatura come nella chat della home: partono
-      // quelle tenute, e il main le accetta solo se erano davvero arrivate al modello.
+      // quelle tenute, e il main le accetta solo se erano già arrivate al modello con un messaggio dell'utente.
       const AS = global.SN_ALLEGATI_SEGNALAZIONE;
       const inviaFeedback = String(action.type || '').toUpperCase() === 'INVIA_FEEDBACK' && AS && AS.haAllegati(action);
       if (inviaFeedback) {
         const date = history.filter((m) => m && m.role === 'user' && Array.isArray(m.immagini)).flatMap((m) => m.immagini);
-        const r = AS.richiesti(action);
-        const voci = r.immagini.filter((n) => typeof date[n - 1] === 'string')
-          .map((n) => ({ id: `immagine:${n}`, tipo: 'immagine', nome: `immagine ${n}`, anteprima: date[n - 1] }));
-        const scartati = [...r.immagini.filter((n) => typeof date[n - 1] !== 'string').map((n) => `immagine ${n}`),
-          ...r.file.map(AS.nomeDi), ...(r.schermata ? ['schermata'] : [])];
-        Object.assign(opts, { allegati: voci, scartati, limiti: AS.limiti() });
+        Object.assign(opts, AS.confermaAiuto(action, date, (u) => {
+          const peso = Immagini ? Immagini.pesoFermata(u) : 0;
+          return peso ? Immagini.avvisoFerma(peso) : '';
+        }));
       }
-      let ok = false;
-      try {
-        ok = Ui
-          ? await (res.needsConfirm >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts))
-          : global.confirm(opts.text);
-      } catch (_) { ok = false; }
-      if (!ok) {
-        try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.FILO_CONFIRM_RIFIUTATA, action })).catch(() => {}); } catch (_) {}
+      const manda = (m) => chrome.runtime.sendMessage(m);
+      let risposta = 'no';
+      try { risposta = await Conferma.chiedi({ livello: res.needsConfirm, opts, action, manda }); } catch (_) {}
+      if (risposta !== 'si') {
         appendActionLog(`${label}: annullata`);
         return false;
       }
       let c = null;
       try {
         // Una miniatura tolta nel riquadro ha `tieni` falso; le altre partono.
-        const tenute = inviaFeedback ? Object.fromEntries(opts.allegati.filter((v) => v.tieni !== false).map((v) => [v.id, v.anteprima])) : null;
-        const conferma = {
-          type: MSG.FILO_CONFIRM_ACTION, action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute } : {}),
-        };
-        c = await chrome.runtime.sendMessage(conferma);
-        // La rilettura L0 (#1403.1) ha fermato la segnalazione: il riquadro lo dice, e un secondo sì la manda.
-        if (c && !c.executed && c.output && c.output.rilettura && Ui && typeof Ui.dopoRilettura === 'function'
-          && await Ui.dopoRilettura(c.output.rilettura)) {
-          c = await chrome.runtime.sendMessage({ ...conferma, senzaRilettura: true });
-        }
+        const qui = inviaFeedback ? opts.allegati.filter((v) => v.tieni !== false) : [];
+        const tenute = inviaFeedback ? Object.fromEntries(qui.map((v) => [v.id, v.anteprima])) : null;
+        c = await Conferma.manda(manda, {
+          action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute, allegatiFermi: qui.filter((v) => v.avviso).map((v) => v.id) } : {}),
+        });
       } catch (_) {}
       if (c && c.output && c.output.blocked === 'segreto') {
         fermata(c.output.frase || `${label}: fermata`);
@@ -2177,6 +2148,22 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const conv = convEl();
     if (conv) conv.scrollTop = conv.scrollHeight;
   }
+
+  // #3494 — un documento corretto o compilato in Filo torna alla pagina da cui veniva: qui compaiono la copia da
+  // trascinare e due righe da incollare. L'invio lo fa l'utente. Nome e testo li dà il main, e al sito non arrivano.
+  async function copiaDaRimandare() {
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.AIUTO_COPIA_PRONTA }); } catch (_) { r = null; }
+    if (!r || !r.ok || !root) return;
+    const msg = appendChatMessage('assistant', 'La copia è pronta: trascinala nella risposta.', { nelFilo: false });
+    if (msg) mostraFile(msg, [{ nome: r.nome, chiave: r.chiave }]);
+    if (r.testo) appendChatMessage('assistant', r.testo, { nelFilo: false });
+  }
+  try {
+    chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === MSG.AIUTO_MOSTRA_COPIA && !nelloStrato && window === window.top && !chiuso()) open({ source: 'copia' });
+    });
+  } catch (_) {}
 
   // Un rifiuto spiegato dal main (uno stile oltre il tetto) arriva all'utente col
   // suo perché, come nel diario della chat: «non riuscita» e basta non dice cosa
@@ -2478,6 +2465,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     // Nell'Editor il documento viaggia intero fino al tetto (#1475), e il main lo accetta solo da una pagina di Filo.
     // Aperto un altro documento a metà conversazione, il modello lo sa prima della domanda nuova.
     const appPagina = appDellaPagina();
+    // Una domanda arrivata mentre un documento lungo finisce di caricarsi lo aspetta: senza, Filo direbbe «fatto» a vuoto.
+    if (appPagina?.pronta) { await appPagina.pronta(); if (finito(mia)) return; }
     let letto = null;
     try { letto = appPagina ? appPagina.documento() : null; } catch (_) { letto = null; }
     if (letto && letto.id) {
@@ -2514,6 +2503,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // Salva il messaggio raw per il "judge" lato server (vedi pathsCollector).
       // Niente userAction qui: quelli sono note di sistema, non input dell'utente.
       if (session && scritto) session.rawUserMessages.push(scritto);
+      if (collapsed && inCasella()) expand({ ai: false });
+      if (!seguito) catena.scritto = scritto;
     }
     if (testoCampo !== null) {
       const tetto = global.SN_CONST.VALUTA_MAX_CARATTERI;
@@ -2535,6 +2526,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     ricordaPagina(letta);
     const payload = buildPayload(userMessage, userAction, esterno, letta, catena.domanda);
     if (catena.valutazione) payload.valuta = true;
+    // Il documento va già intero, coi segni dei suoi campi: il testo della pagina sarebbe lo stesso pagato due volte.
+    if (letto && letto.tipo === 'word') delete payload.commenti;
     // #2085 — le schede lasciate nel messaggio: le legge il main, con la cornice delle pagine lette.
     if (schede.length && userMessage) payload.schede = schede;
     const conDocumento = () => {
@@ -2544,6 +2537,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           ...(letto.selezione ? { selezione: letto.selezione, selezioneTagliata: !!letto.selezioneTagliata } : {}),
           // #1435 — un file di codice ha il suo prompt (prompts.js, fileCodiceAiuto).
           ...(letto.tipo === 'codice' ? { tipo: 'codice', lingua: String(letto.lingua || '').slice(0, 40) } : {}),
+          // #3494 — un documento Word o LibreOffice (promptsAiutoEditor.js, documentoWordAiuto).
+          ...(letto.tipo === 'word' ? { tipo: 'word', cambiato: !!letto.cambiato } : {}),
         };
       }
     };
@@ -2596,6 +2591,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         ripiegoDetto = false;
       }
       const parsed = parseAssistantOutput(res.text, res.finishReason);
+      // Il segno di un rifiuto non si mostra né torna al modello; scritto fuori dall'involucro si legge lo stesso.
+      const Rifiuto = global.SN_RIFIUTO_MODELLO;
+      const uscita = Rifiuto ? [parsed.display, res.text].map((t) => Rifiuto.leggi(t, { parole: catena.scritto }).uscita).find(Boolean) : null;
+      if (Rifiuto && parsed.display) parsed.display = Rifiuto.nascondi(parsed.display);
       // Una ricerca chiesta dal modello è un turno a metà: il seguito lo dice il turno dopo.
       if (session) {
         session.esito = parsed.status === 'done' && !['web_search', 'documenti', 'commenti'].includes(parsed.kind) ? 'fatto' : null;
@@ -2638,12 +2637,14 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
             logFermata(r.frase || 'non ho fatto la ricerca');
             esitoVuoto = 'la ricerca web che avevi chiesto NON è partita: la domanda conteneva un codice, una password, una chiave o dati bancari letti fuori dalla conversazione, e Filo non li lascia uscire a nessun livello. Non riprovarla in altra forma; dillo all\'utente in una riga (se vuole la fa lui a mano)';
           } else {
-            appendActionLog(`ricerca web: "${parsed.query}"`, catena);
+            appendActionLog(`ricerca web${r?.ok ? '' : ' non riuscita'}: "${parsed.query}"`, catena);
           }
           if (r?.ok && Array.isArray(r.results) && r.results.length) {
             ricercaWeb = { query: parsed.query, provider: r.provider || '', results: r.results };
           } else if (!esitoVuoto) {
-            esitoVuoto = 'la ricerca web che avevi chiesto non ha dato nessun risultato';
+            esitoVuoto = r?.ok
+              ? 'la ricerca web che avevi chiesto non ha dato nessun risultato'
+              : `ricerca web che avevi chiesto: ${PROMPTS.ricercaWebNonRiuscita(r?.reason || r?.error)}`;
           }
         } catch (_) {
           if (finito(mia)) return;
@@ -2768,7 +2769,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'filo_action') {
         attesa?.fine();
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display, { catena });
+          mettiRigaRifiuto(appendChatMessage('assistant', parsed.display, { catena }), uscita);
           ricorda({ role: 'assistant', content: parsed.display });
         }
         await runFiloAction(parsed.filoAction);
@@ -2780,7 +2781,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'page_action') {
         attesa?.fine();
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display, { catena });
+          mettiRigaRifiuto(appendChatMessage('assistant', parsed.display, { catena }), uscita);
           ricorda({ role: 'assistant', content: parsed.display });
         }
         const ok = await runPageAction(parsed.page);
@@ -2803,8 +2804,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const conFormati = !!(appPagina && typeof appPagina.applica === 'function' && parsed.formatta && parsed.formatta.length);
       let toccati = 0;
       if (conFormati) {
-        try { toccati = appPagina.applica(parsed.formatta, (letto && letto.id) || ''); } catch (_) { toccati = 0; }
-        if (toccati === null) parsed.display = `Nel frattempo hai aperto un altro documento: la modifica era per «${(letto && letto.titolo) || 'il documento di prima'}», e non l'ho fatta. Tornaci e chiedimelo di nuovo.`;
+        try { toccati = await appPagina.applica(parsed.formatta, (letto && letto.id) || ''); } catch (_) { toccati = 0; }
+        if (typeof toccati === 'string') { parsed.display = toccati; toccati = 0; } else if (toccati === null) parsed.display = `Nel frattempo hai aperto un altro documento: la modifica era per «${(letto && letto.titolo) || 'il documento di prima'}», e non l'ho fatta. Tornaci e chiedimelo di nuovo.`;
+        // Un'app con strumenti suoi dice lei cosa non le è riuscito, tutto o in parte.
+        else if (typeof appPagina.nonFatto === 'function' && appPagina.nonFatto()) parsed.display = [toccati ? parsed.display : '', appPagina.nonFatto()].filter(Boolean).join('\n\n');
         else if (!toccati && parsed.formatta.some((a) => a && a.op === 'sostituisci')) parsed.display = 'Non ho cambiato il file: il pezzo da sostituire non c\'è più com\'era, o c\'è più di una volta. Chiedimelo di nuovo.';
         else if (!toccati && parsed.formatta.some((a) => a && a.op === 'riscrivi')) parsed.display = 'Non ho cambiato il testo: la parte selezionata non è più com\'era. Selezionala di nuovo e chiedimelo.';
         else if (!toccati) parsed.display = 'Non ho trovato testo a cui applicare la formattazione.';
@@ -2830,6 +2833,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
       const displayText = parsed.display || (parsed.highlight ? '→ passo evidenziato sulla pagina' : (daMostrare.length ? 'Eccolo:' : (interrotta ? '…' : '(risposta vuota)')));
       assistantEl = appendChatMessage('assistant', displayText, { nelFilo: !!parsed.display, catena });
+      mettiRigaRifiuto(assistantEl, uscita);
       // Quanta parte di un documento troppo lungo ha letto, sotto la risposta (#1475).
       if (letto && letto.tagliato && letto.nota) appendActionLog(letto.nota, catena);
       if (interrotta) appendActionLog(interrotta, catena);
@@ -3054,7 +3058,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   }
 
   global.SN_SIDEBAR = {
-    open, close: chiudi, isOpen, ensureNotOverTarget, paroleUtente, notaFermata, fileSotto, passo, stato, allega, allegaDaFuori, valuta, rilascio,
+    open, close: chiudi, isOpen, ensureNotOverTarget: posto.scosta, paroleUtente, notaFermata, fileSotto, passo, stato, allega, allegaDaFuori, valuta, rilascio,
     suCambio: (fn) => { ascoltaCambi = typeof fn === 'function' ? fn : null; },
     // Un'immagine lasciata dove la pagina non la vuole è dell'Aiuto, salvo dove Filo è spento.
     accoglieRilascio: () => chiuso() !== 'sito',

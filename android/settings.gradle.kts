@@ -28,3 +28,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "filo-android"
 include(":app")
+include(":prova")

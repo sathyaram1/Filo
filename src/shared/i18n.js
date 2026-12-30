@@ -29,6 +29,12 @@
     // #889 — la riga viene da un marchio nei pixel, non da un'etichetta del file.
     menu_origin_hint_mark: 'Il programma che ha generato l’immagine ha scritto questo marchio nei pixel. Un ritaglio o un ridimensionamento lo cancellano, e molti generatori non lo mettono.',
     menu_explain_deep: 'Approfondisci',
+    // #2557 — «Incolla come»: le altre forme di ciò che è negli appunti.
+    incolla_come_testo: 'Solo testo',
+    incolla_come_indirizzo: 'Solo indirizzo',
+    incolla_come_indirizzo_link: 'Solo indirizzo del collegamento',
+    incolla_come_parentesi: 'Testo con l\'indirizzo fra parentesi',
+    incolla_come_immagine: 'Immagine',
     menu_paste_search: 'Cerca…',
     menu_paste_no_results: 'Nessun risultato',
     menu_paste_remove: 'Rimuovi dalla cronologia',
@@ -36,7 +42,7 @@
     menu_paste_clear_confirm_one: 'Vuoi svuotare la cronologia degli appunti? Sparisce l\'unica voce copiata finora, e non si può riavere.',
     menu_paste_clear_confirm_n: 'Vuoi svuotare la cronologia degli appunti? Spariscono tutte e %d le voci copiate finora, e non si possono riavere.',
     menu_paste_clear_confirm_hidden: 'La ricerca che hai scritto ne mostra %d: spariscono anche le altre.',
-    menu_paste_removed: 'Rimossa',
+    menu_paste_restore: 'Rimetti',
     // #1056 — lo strato del menu non ha risposto: Filo lo rimette in piedi, e il tasto destro dopo funziona.
     menu_strato_guasto: 'Il menu del tasto destro non si è aperto. L\'ho già sistemato: riprova.',
     menu_explain_loading: 'Spiegazione…',
@@ -291,7 +297,10 @@
     popup_transcribe_audio_title: 'Trascrizione dell\'audio',
     popup_transcribe_video_title: 'Trascrizione del video',
     popup_transcribe_reading: 'Leggo l\'audio…',
-    popup_transcribe_progress: 'Trascrivo: %s di %s',
+    popup_transcribe_progress: 'Trascrivo · %s di %s',
+    popup_transcribe_stopped: 'Interrotta a %s di %s.',
+    popup_transcribe_resume: 'Riprendi',
+    popup_transcribe_resume_hint: 'Riprendi da %s',
     popup_transcribe_fetching: 'Prendo l\'audio dal sito… %s',
     popup_transcribe_duration: 'Durata %s',
     popup_transcribe_empty: 'Nell\'audio non si sente parlato.',
@@ -410,6 +419,8 @@
       'Da questa pagina sono partiti più di %s controlli dei link in un minuto. Li fermo per un minuto: i link si aprono lo stesso, appena li clicchi.',
     toast_tetto_traduzione:
       'Da questa pagina sono partite da sole più di %s richieste di traduzione in un minuto. Le fermo: per tradurre il resto premi Traduci nella barra laterale.',
+    toast_tetto_schede:
+      'Questa pagina ha aperto più di %s siti diversi in un minuto. Per un minuto non controllo se le sue schede sono pubblicità: si aprono tutte.',
     toast_pasted_image: 'Immagine incollata',
     toast_image_saved: 'Immagine salvata',
     toast_image_save_failed: 'Non sono riuscito a salvare l\'immagine',
@@ -423,6 +434,9 @@
     // sbaglio: senza un'etichetta diventa una riga vuota che non si capisce.
     clipboard_only_spaces: 'Spazi vuoti (%d caratteri)',
     clipboard_empty_entry: 'Voce vuota',
+    // #2557 — da dove viene una voce, e la copia che non ci sta.
+    clipboard_da_programma: 'un altro programma',
+    clipboard_troppo_grande: 'Questa copia è troppo grande per la cronologia degli appunti (%s: il massimo è %m). Negli appunti c\'è, intera.',
     clipboard_image_no_model: 'Immagine (nessun modello per la descrizione)',
     clipboard_image_delicata: 'Immagine da una pagina delicata',
     clipboard_image_senza_descrizione: 'Immagine',
@@ -492,6 +506,8 @@
     options_action_commenti_riassunto: 'Riassunto di tutti i commenti di una pagina',
     options_action_describe_image: 'Descrizione immagini (cronologia incolla, finestre guardate dalla chat)',
     options_action_transcribe_image: 'Trascrizione (OCR) di una regione dello schermo',
+    options_action_photo_data: 'Foto: dati personali da coprire',
+    options_action_photo_edit: 'Foto: modifiche a parole',
     options_action_transcribe_audio: 'Dettatura (trascrizione audio dal microfono)',
     options_action_dictation_cleanup: 'Dettatura ripulita (toglie le esitazioni, scrive giusti i tuoi nomi)',
     options_action_tts: 'Lettura ad alta voce (sintesi vocale)',
@@ -564,9 +580,13 @@
     options_action_file_name: 'Nome sensato ai file (legge l\'inizio del file o una miniatura)',
     options_action_bluetooth_device: 'Icona e nome dei dispositivi Bluetooth (una volta per dispositivo)',
     options_action_wifi_network: 'Icona e nome delle reti Wi-Fi (una volta per rete)',
+    options_action_riflessione: 'Riflessione sulla giornata (una volta al giorno)',
+    options_action_compito_ricorrente: `Compiti ricorrenti e cerca bonus${global.SN_CONST ? ` (circa ${global.SN_CONST.COMPITO_CHIAMATE} chiamate a giro)` : ''}`,
+    options_action_battery_advice: 'Suggerimento dell\'app Batteria (ad app aperta, al più ogni 5 minuti)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
     options_action_image_gen: 'Immagini create in chat (un modello che disegna)',
     options_action_prefetch_link_judge: 'Link che fanno un\'azione, da non precaricare (una volta per link)',
+    options_action_page_tab_judge: 'Schede aperte dalle pagine: volute o pubblicità (una volta per coppia di siti)',
     // Elenco (di sola lettura) degli altri punti in cui Filo usa un modello:
     // quelli che girano sui server di Filo e quelli che un modello non lo usano.
     options_h_model_usage: 'Dove altro Filo usa un modello',
@@ -629,24 +649,10 @@
     admin_defaults_excluded_kind_producer: 'Produce i modelli',
     admin_defaults_excluded_kind_unreliable: 'Serve male',
     admin_defaults_excluded_note: 'Nota (quando, cosa è successo)',
-    // Chi ha servito le ultime richieste dei crediti (#542)
-    admin_defaults_servito_attesa: 'Leggo chi ha servito le ultime richieste…',
-    admin_defaults_servito_ultime: 'Chi ha servito le ultime %s richieste pagate coi crediti di Filo, dal %s:',
-    admin_defaults_servito_tutte: 'Chi ha servito le %s richieste pagate coi crediti di Filo, dal %s:',
-    admin_defaults_servito_vuoto: 'Nessuna richiesta pagata coi crediti di Filo per ora: qui comparirà chi le serve.',
-    admin_defaults_servito_errore: 'Non riesco a leggere chi ha servito le ultime richieste (%s).',
-    admin_defaults_servito_nessuna_risposta: 'nessuna risposta',
-    admin_defaults_servito_non_detto: 'non detto',
-    admin_defaults_servito_non_owner: 'il server non ti riconosce come owner, rifai l’accesso',
-    admin_defaults_servito_guasto: 'il server ha dato un errore',
-    admin_defaults_servito_riprova: 'Riprova',
-    admin_defaults_servito_rileggi: 'Rileggi dal server',
-    admin_defaults_servito_escludi: 'Escludi %s',
-    admin_defaults_servito_escludi_titolo: 'Lo aggiunge alla lista qui sopra: vale dopo il salvataggio',
     // Pagine delicate (#1004)
     admin_defaults_delicate: 'Pagine delicate',
     admin_defaults_delicate_desc:
-      'I siti di posta, banche, sanità e pubblica amministrazione da cui le funzioni automatiche non mandano niente ai modelli. Uno per riga; un dominio vale anche per i suoi sottodomini. Vale per tutti gli utenti: una categoria salvata qui sostituisce quella scritta nel codice, una lasciata com\'è segue il codice.',
+      'I siti di posta, banche, sanità e pubblica amministrazione da cui le funzioni automatiche non mandano niente ai modelli. Uno per riga; un dominio vale anche per i suoi sottodomini. Vale per tutti gli utenti: una categoria salvata qui sostituisce quella scritta nel codice, una lasciata com\'è segue il codice. I siti con la sanità nel nome (fascicolo, salute, ASL, ospedale, MyChart) Filo li riconosce anche fuori da qui.',
     admin_defaults_delicate_posta: 'Posta',
     admin_defaults_delicate_banche: 'Banche',
     admin_defaults_delicate_sanita: 'Sanità',
@@ -952,9 +958,16 @@
     security_clipboard_title: 'Cronologia appunti',
     security_clipboard_desc:
       'Quello che hai copiato di recente: Filo lo tiene da parte per riproportelo ' +
-      'quando incolli. Se ci è finita una password o un testo privato, toglilo da qui ' +
-      'o chiedilo a Filo. Spenta, quello che copi da quel momento non ci entra più.',
+      'quando incolli, solo su questo computer. Le copie che un gestore di password segna come riservate non entrano. ' +
+      'Se ci è finita un\'altra password o un testo privato, toglilo da qui o chiedilo a Filo. ' +
+      'Ci stanno %d voci e %t in tutto, poi escono le più vecchie; una copia sola arriva a %m. ' +
+      'Spenta, quello che copi da quel momento non ci entra più.',
     security_clipboard_tieni: 'Tieni la cronologia degli appunti',
+    // #2557 — da dove si riempie.
+    security_clipboard_scelta: 'Cosa ci finisce',
+    security_clipboard_scelta_tutti: 'Le copie fatte in Filo e negli altri programmi',
+    security_clipboard_scelta_filo: 'Solo le copie fatte in Filo',
+    security_clipboard_da: 'Copiata da %s',
     security_clipboard_empty: 'Non c\'è niente: nessun testo o immagine copiato di recente.',
     security_clipboard_empty_off: 'La cronologia è spenta: quello che copi non resta qui.',
     security_clipboard_hidden: 'Nascosta',
@@ -1056,6 +1069,8 @@
     security_import_pages_out: 'Pagine salvate che non entrano: %1. L’elenco ne tiene %2, le più recenti.',
     security_import_pages_out_mine: 'Fra queste, pagine che hai salvato adesso: %1. Dopo l’importazione non ci saranno più.',
     security_import_appunti_out: 'Appunti copiati che non entrano: %1. L’elenco ne tiene %2, i più recenti.',
+    // Quando a fermarli è il peso: %2 = quanto ne tiene l'elenco
+    security_import_appunti_peso_out: 'Appunti copiati che non entrano: %1. L’elenco tiene i più recenti, fino a %2 in tutto.',
     security_import_appunti_out_mine: 'Fra questi, appunti che hai adesso: %1. Dopo l’importazione non ci saranno più.',
     security_import_download_out: 'Download che non entrano nell’elenco: %1. L’elenco ne tiene %2, i più recenti.',
     security_import_download_out_mine: 'Fra questi, download che hai adesso nell’elenco: %1. Escono dall’elenco, ma i file restano sul computer.',
@@ -1129,6 +1144,9 @@
     home_tolte_empty: 'Nessuna pagina tolta di recente.',
     home_rimetti: 'Rimetti in lista',
     home_menu_dimentica: 'Togli per sempre',
+    home_dimentica_title: 'Togliere per sempre?',
+    home_dimentica_prima: 'La pagina',
+    home_dimentica_dopo: 'sparisce anche dalle tolte di recente, con la sua anteprima, e non si può riavere.',
     home_rimessa: '«%s» è di nuovo in lista.',
     home_rimessa_gia: '«%s» era già in lista.',
     home_rimetti_failed: 'Non si è rimessa: riprova.',
@@ -1139,6 +1157,8 @@
     history_filter_all: 'Tutte',
     history_clear: 'Cancella tutto',
     history_remove: 'Rimuovi',
+    history_remove_confirm_title: 'Rimuovere dalla cronologia?',
+    history_remove_confirm: 'La domanda e la risposta spariscono dalla Cronologia AI, e non si possono riavere.',
     history_remove_title: 'Rimuovi questa voce dalla cronologia',
     // Quanta parte del testo mandato al modello è stata riusata da una richiesta
     // precedente invece che rielaborata da capo (costa meno e risponde prima).
@@ -1153,7 +1173,7 @@
     history_timing: 'ragiona %s · scrive %s · fine %s',
     history_timing_title: 'Dalla partenza della richiesta: primo pezzo di ragionamento, prima parola (o prima azione), fine della risposta.',
     history_timing_prep: 'prepara %s · ',
-    history_timing_prep_title: 'Prima della richiesta il turno ha aspettato %s, di cui stato del computer %s e saldo %s.',
+    history_timing_prep_title: 'Prima della richiesta il turno ha aspettato %s, di cui stato del computer %s e limite della settimana %s.',
     history_clear_confirm: 'Cancellare definitivamente tutta la cronologia AI?',
     history_empty: 'Nessuna interazione AI registrata.',
     history_no_results: 'Nessun risultato per la ricerca.',

@@ -323,9 +323,9 @@ test('con le caselle numerate in ordine, un messaggio nuovo in cima non porta la
 });
 
 test('in una chat con una casella sola il testo torna anche se intanto sono arrivati messaggi nuovi', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px;font-family:sans-serif"><p id="ultimo"></p>
+  const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px;font-family:sans-serif"><p>Buonasera, come posso aiutarla con il suo ordine di ieri?</p><p id="ultimo"></p>
     <textarea name="messaggio" style="width:420px;height:60px"></textarea>
-    <script>document.getElementById('ultimo').textContent = localStorage.ultimo || 'Buonasera, come posso aiutarla con il suo ordine di ieri?';</script></body>`);
+    <script>document.getElementById('ultimo').textContent = localStorage.ultimo || '';</script></body>`);
   await page.locator('textarea').click();
   await page.keyboard.type('Il pacco è arrivato rotto');
   await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
@@ -343,6 +343,8 @@ test('chiusa e riscritta la stessa risposta, alla ricarica torna l\'ultima', asy
   await page.evaluate(() => { localStorage.ora = 'un minuto fa'; for (const o of document.querySelectorAll('.ora')) o.textContent = localStorage.ora; });
   await page.waitForTimeout(2500);
   await page.locator('.rispondi').nth(2).click();
+  await expect.poll(() => risposta(page, 2).inputValue(), { timeout: 4000 }).toBe('prima bozza');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('seconda bozza');
   await page.waitForTimeout(1500);
   await ricarica(page);

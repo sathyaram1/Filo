@@ -10,6 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dentroIlRepo } from './lib/dentro-il-repo.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
+import { casiDellaSuite, conSuite } from './lib/giro-suite.mjs';
+import { leggiCorse } from './rossi-della-suite.mjs';
 import { argomentiAgente, blocchiDelGiro, controlloDaRisposta, doppioniDelGiro, envAgente, testiDelFlusso } from './lib/giro-agente.mjs';
 import '../src/shared/feedbackTransitions.js';
 import '../src/shared/schede.js';
@@ -54,6 +56,10 @@ export function leggiJson(f) {
   try { return JSON.parse(readFileSync(f, 'utf8')); } catch (_) { return null; }
 }
 
+const leggiTesto = (f) => { try { return readFileSync(f, 'utf8'); } catch (_) { return ''; } };
+
+const haFileServer = (g) => Array.isArray(g.fileServer) && g.fileServer.length > 0;
+
 /** Il testo per l'agente: il ruolo, poi il blocco del giro coi percorsi relativi alla sua cartella. PURA. */
 export function promptGiro(ruolo, { giro }) {
   const dati = { conteggi: giro.conteggi, fusioniAlGiorno: giro.fusioniAlGiorno, config: giro.config, posti: giro.posti, candidati: giro.candidati,
@@ -62,7 +68,8 @@ export function promptGiro(ruolo, { giro }) {
     ruolo.trim(), '',
     '## Il giro', '',
     'Nella tua cartella: `testi/<N>.md` il testo di ogni feedback, `schede/<N>.json` la scheda di una lettura di prima (se c\'è), '
-      + '`git/<N>.txt` le fusioni di main che lo citano, `main/` il codice di main.',
+      + '`git/<N>.txt` le fusioni di main che lo citano, `main/` il codice di main'
+      + `${haFileServer(giro) ? ', `server-file.txt` i nomi dei file del server' : ''}.`,
     'Un numero che non si conosce vale null.', '',
     '```json', JSON.stringify(dati, null, 1), '```',
   ].join('\n');
@@ -130,6 +137,14 @@ export function righeGiro(g) {
       + `${cand.filter((x) => x.ultimaLettura).length} già letti).`,
     `Feedback a 3: ${trattino(c.tre)}, a 2: ${trattino(c.due)}, a 1 da giudicare: ${trattino(c.unoDaGiudicare)}, a 1 fermi: ${trattino(c.unoFermo)}, `
       + `a 0: ${trattino(c.zero)}; fusioni al giorno: ${trattino(g.fusioniAlGiorno)}; posti sotto il tetto di ${trattino(cfg.tetto)}: ${trattino(g.posti)}.`,
+  ];
+}
+
+/** Chi va in fila o a catalogo per la suite (#3411). Solo in sola lettura: in un giro vero sta nella nota del feedback. PURA. */
+export function righeSuite(dec) {
+  return [
+    ...(dec.rosse.length ? [`In fila perché ancora rossi su main: ${dec.rosse.map((x) => `#${x.numero} (corsa ${x.corsa})`).join(', ')}.`] : []),
+    ...(dec.verdi.length ? [`A catalogo perché verdi nelle ultime corse della suite: ${elenco(dec.verdi)}.`] : []),
   ];
 }
 
@@ -303,8 +318,8 @@ function schedeDelGiro(cartella, numeri) {
 
 /**
  * Il giro, nel compito. `chiama(op, dati)` parla col server col biglietto del compito; `materiale(cartella, giro)`
- * scrive testi, schede di prima, fusioni e codice di main (e rende chi lo toglie); `lancio` sostituisce i pezzi di
- * orchestratore-locale nelle prove; `env` è l'ambiente da cui si toglie tutto prima dell'agente. → codice d'uscita.
+ * scrive testi, schede di prima, fusioni e codice di main (e rende chi lo toglie); `corse()` dà le corse della suite;
+ * `lancio` sostituisce i pezzi di orchestratore-locale nelle prove; `env` è l'ambiente da cui si toglie tutto prima dell'agente. → codice d'uscita.
  */
 /** I promossi che l'esito porterebbe in fila, con le regole del giro (decidiGiro). PURA. */
 function promossiDi(esito, g) {
@@ -337,7 +352,7 @@ async function cercaDoppioni(cartella, g, esito, claude) {
   return { doppioni: dp, consumo: a.consumo, righe: righeDoppioni(v) };
 }
 
-export async function giro(argv, { chiama = null, materiale = null, lancio = null, env = process.env } = {}) {
+export async function giro(argv, { chiama = null, materiale = null, corse = () => leggiCorse({ root: ROOT }), lancio = null, env = process.env } = {}) {
   const soloLettura = argv.includes('--solo-lettura') || argv.includes('--a-secco');
   const migrazione = argv.includes('--migrazione');
   const catalogo = !migrazione && argv.includes('--catalogo');
@@ -369,13 +384,17 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
     }
   } else {
     const togli = materiale ? await materiale(cartella, g) : null;
+    if (!haFileServer(g)) console.log('I nomi dei file del server non sono arrivati: le schede stimano solo i file dell\'app.');
     try {
       const claude = await preparaClaude(cartella, lancio, env);
       if (!claude.ok) { console.error(`GUASTO: ${claude.errore}. Niente consegnato.`); return 3; }
       const h = await lanciaControlli(g.candidati, claude);
       const nulli = [...h.valori].filter(([, v]) => !v).map(([n]) => n);
       if (h.valori.size) console.log(`Controlli di Haiku: ${h.valori.size}${nulli.length ? `, non riusciti (valgono «ancora valido»): ${elenco(nulli)}` : ''}.`);
-      const daLeggere = { ...g, candidati: g.candidati.map((c) => (c.controllo ? { ...c, haiku: h.valori.get(c.numero) || null } : c)) };
+      const s = casiDellaSuite(g.candidati, { leggi: corse, main: join(cartella, 'main'), testo: (n) => leggiTesto(join(cartella, 'testi', `${n}.md`)) });
+      if (s.guasto) console.log(s.guasto);
+      if (soloLettura && s.righe.length) console.log(s.righe.join('\n'));
+      const daLeggere = { ...g, candidati: g.candidati.map((c) => ({ ...c, ...(c.controllo ? { haiku: h.valori.get(c.numero) || null } : {}), ...s.casi.get(c.numero) })) };
       const a = await claude.lancia(MODELLO, 'giro di lettura', promptGiro(ruoloDi('giro-lettura.md'), { giro: daLeggere }), TIMEOUT_MS, { flusso: true });
       let consumo = sommaConsumi(a.consumo, h.consumo);
       scriviBlocchi(cartella, blocchiDelGiro(testiDelFlusso(a.stdout)));
@@ -384,7 +403,7 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
         console.error(`GUASTO: ${a.errore}. Niente consegnato; quello che ha scritto resta in ${cartella}.`);
         return 3;
       }
-      esito = conControlli(leggiJson(join(cartella, 'esito.json')), g.candidati, h.valori);
+      esito = conSuite(conControlli(leggiJson(join(cartella, 'esito.json')), g.candidati, h.valori), s.casi);
       if (esito) {
         writeFileSync(join(cartella, 'esito.json'), `${JSON.stringify(esito, null, 1)}\n`);
         const d = await cercaDoppioni(cartella, g, esito, claude);
@@ -408,7 +427,7 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
   const dec = SS.decidiGiro(esito, g.candidati, { maxFila: g.config.maxFila, posti: g.posti === null ? Infinity : g.posti, conDomanda: new Set(Object.keys(domande)) });
   const giudicati = esito.voci.map((x) => SS.numeroPulito(String(x.numero)));
   const schede = schedeDelGiro(cartella, giudicati);
-  console.log(righeDecisione(dec).join('\n'));
+  console.log([...righeDecisione(dec), ...(soloLettura ? righeSuite(dec) : [])].join('\n'));
   console.log(`Schede complete: ${schede.buone.size} su ${giudicati.length}${schede.male.length ? `; mancanti o da rifare: ${elenco(schede.male)}` : ''}.`);
   if (righeD.length) console.log(righeD.join('\n'));
   if (soloLettura) { console.log(`Sola lettura: niente consegnato. Schede, domande ed esito restano in ${cartella}.`); return 0; }
@@ -465,6 +484,8 @@ export function materialeVero(ticket, { root = ROOT, leggiTesto = null, leggiSch
         writeFileSync(join(cartella, 'fila', 'testi', `${n}.md`), t ? `# ${String(t.name || '')}\n\n${String(t.text || '')}\n` : 'Testo non arrivato: decidi sulla scheda.\n');
       }
     }
+    // Del server chi legge testo non fidato vede solo i nomi dei file (D-422), scritti come li vuole `file_probabili`.
+    if (haFileServer(g)) writeFileSync(join(cartella, 'server-file.txt'), g.fileServer.map((f) => `filo-security/${f}\n`).join(''));
     const main = join(cartella, 'main');
     execFileSync('git', ['-C', root, 'worktree', 'add', '--detach', main, 'origin/main'], { stdio: 'ignore' });
     return () => {

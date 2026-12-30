@@ -7,6 +7,7 @@ const FileDelComputer = require('../services/fileDelComputer');
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
 const { AvvisoSchermoPieno, partiDellAvviso } = require('../avvisoSchermoPieno');
 const Finestrelle = require('../finestrelle');
+const { schede } = require('../schedaDellaPagina');
 const EscAiPezziDiFilo = require('../escAiPezziDiFilo');
 
 // #514 — quanto aspettiamo la pagina prima di uscire dallo schermo intero per
@@ -83,9 +84,7 @@ class CorniceSchede {
     this.cookieMode = Cookies.getMode({ security: { cookies } });
     this.trustedSites = Cookies.getTrustedSites({ security: { cookies } });
     this._connessoImpostazioni(cookies);
-    for (const tab of this.tabs) {
-      this._applySecurity(tab);
-    }
+    for (const tab of schede(this)) this._applySecurity(tab);
   }
 
   // Idempotente: si può richiamare quante volte serve.
@@ -400,7 +399,7 @@ class CorniceSchede {
     const tab = this.tabs.find((t) => t.id === this.activeId);
     if (!tab || this.win.isDestroyed() || !this.win.isFocused()) return;
     const avviso = this.avvisoSito.coperta() === tab ? this.avvisoSito.webContents() : null;
-    const dest = avviso || this.riquadri.tastieraPer(tab.view.webContents) || tab.view.webContents;
+    const dest = this.barraIndirizzo.webContents() || avviso || this.riquadri.tastieraPer(tab.view.webContents) || tab.view.webContents;
     const col = require('electron').webContents.getFocusedWebContents();
     if ((col === this.win.webContents && !ancheDallaShell) || col === dest) return;
     try { dest.focus(); } catch (_) {}

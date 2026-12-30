@@ -766,8 +766,8 @@
   }
 
   // La nota per la chat del feedback: zero rilievi = superata; altrimenti l'elenco, e cosa
-  // ne è stato fatto.
-  function roundNote({ summary, findings, decision } = {}) {
+  // ne è stato fatto. `unaVerificaSola`: la correzione non torna in verifica (SN_CONSEGNA.unaVerificaSola, #4245).
+  function roundNote({ summary, findings, decision, unaVerificaSola } = {}) {
     const list = normalizeFindings(findings);
     const s = String(summary || '').trim();
     if (!list.length) return s ? `Verifica superata. ${s}` : 'Verifica superata.';
@@ -786,7 +786,7 @@
       const sospesi = Array.isArray(d.sospesi) ? d.sospesi.length : 0;
       if (sospesi) parts.push(`${sospesi === 1 ? 'Un altro rilievo interno resta' : `Altri ${sospesi} rilievi interni restano`} davanti a chi riprende dopo la risposta.`);
     } else if (Array.isArray(d.fix) && d.fix.length) {
-      parts.push(`La correzione riguarda ${d.fix.length === list.length ? 'tutti i rilievi' : `${d.fix.length} su ${list.length}`}; poi un'altra verifica ricontrolla.`);
+      parts.push(`La correzione riguarda ${d.fix.length === list.length ? 'tutti i rilievi' : `${d.fix.length} su ${list.length}`}; poi ${unaVerificaSola ? 'il lavoro va avanti senza un\'altra verifica' : 'un\'altra verifica ricontrolla'}.`);
       const pagato = bilancioPagato(d);
       if (pagato) parts.push(pagato);
     } else {
@@ -931,7 +931,7 @@
   }
 
   // ── Gli incroci fra una richiesta e un lavoro vivo (#2680.1) ──
-  // Una regola sola per il server (le priorità 3 che si aspettano) e per il manutentore (`incroci`): due conti diversi
+  // Una regola sola per il server (la fila, gli esterni di un giro) e per il manutentore (`incroci`): due conti diversi
   // lasciavano partire insieme sugli stessi file due lavori che l'altro teneva separati.
   const PROVE_GIRO = 'tests/verifica/';
   const PROVA_GIRO_SERVER = /^functions\/test\/verifica-\d+(?:[.-]\d+)?-giro\d+(?:-r[1-9]\d*)+(?:-[^/]*)?\.test\.js$/;

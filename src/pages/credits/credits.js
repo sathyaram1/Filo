@@ -383,7 +383,7 @@
         rilettura.mostrata();
         return;
       }
-      if (msg.type !== MSG.CREDITS_CHANGED) return;
+      if (msg.type !== MSG.USO_CAMBIATO) return;
       if (msg.ownKeyUsed) spesaChiaveVecchia = true;
       rilettura.cambiato();
     });

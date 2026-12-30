@@ -3,6 +3,7 @@
 // livelli di privacy tengono la pagina a casa e oltre il tetto per scheda. Regole: src/shared/precarico.js.
 
 const Giudizio = require('../precaricoGiudizio');
+const PaginaPrecostruita = require('../../tabs/paginaPrecostruita');
 
 // La spina la sa il lettore dello stato del sistema, che su Linux la legge dai file.
 function sullaBatteria() {
@@ -34,21 +35,43 @@ module.exports = function register(on, ctx) {
     try { return await Storage.getSettings(); } catch (_) { return null; }
   }
 
-  on(MSG.PRECARICO_STATO, async (msg, sender) => {
-    const s = await impostazioni();
+  async function condizioni(sender) {
     let scaricando = false;
     try { scaricando = require('../downloads').scaricaInCorso(); } catch (_) {}
     let aBatteria = false;
     try { aBatteria = sullaBatteria(); } catch (_) {}
-    const { incognito, dietro } = schedaDi(sender);
-    const motivo = P().motivoFermoVisibili({ impostazioni: s, incognito, scaricando, aBatteria, dietro });
-    const giudizio = P().giudizioPermesso({ impostazioni: s, incognito, dietro });
-    const out = { ok: true, visibili: !motivo, giudizio, motivo };
+    return { impostazioni: await impostazioni(), scaricando, aBatteria, ...schedaDi(sender) };
+  }
+  const fermoPagina = async (sender) => (PaginaPrecostruita.accesa() ? P().motivoFermoPagina(await condizioni(sender)) : 'spento');
+
+  on(MSG.PRECARICO_STATO, async (msg, sender) => {
+    const c = await condizioni(sender);
+    const motivo = P().motivoFermoVisibili(c);
+    const pagina = PaginaPrecostruita.accesa() && !P().motivoFermoPagina(c) ? P().modoPagina(c.impostazioni) : '';
+    if (pagina) PaginaPrecostruita.segnaInUso();
+    const out = { ok: true, visibili: !motivo, giudizio: P().giudizioPermesso(c), motivo, pagina };
     if (msg && msg.azioni === true) {
       const pagina = paginaDi(sender);
       try { out.azioni = await Giudizio.azioniNote((u) => P().stessoSitoDi(u, pagina)); } catch (_) { out.azioni = []; }
     }
     return out;
+  });
+
+  // La pagina intera del link sotto il mouse (#1986). Le regole fisse si riguardano qui: l'indirizzo lo manda una pagina.
+  on(MSG.PRECARICO_PAGINA, async (msg, sender) => {
+    const wc = sender && sender.wc;
+    const win = winOf(sender);
+    const tm = win && win._filoTabs;
+    const tab = tm && Array.isArray(tm.tabs) ? tm.tabs.find((t) => t && t.view && t.view.webContents === wc) : null;
+    if (!tab || (sender.frame && sender.frame.frameTreeNodeId !== wc.mainFrame.frameTreeNodeId)) return { ok: false, motivo: 'scheda' };
+    const url = msg && typeof msg.url === 'string' ? msg.url : '';
+    // Prima di ogni attesa: la navigazione del clic arriva subito dietro.
+    if (msg && typeof msg.clic === 'boolean') { PaginaPrecostruita.cliccata(wc, url, msg.clic); return { ok: true, motivo: '' }; }
+    if (!url) { PaginaPrecostruita.lascia(wc); return { ok: true, motivo: '' }; }
+    const no = P().motivoEscluso({ href: url }, wc.getURL()) || await fermoPagina(sender);
+    if (no) return { ok: false, motivo: no };
+    const motivo = await PaginaPrecostruita.chiedi(tm, tab, wc, url, { fermo: () => fermoPagina(sender) });
+    return { ok: !motivo, motivo };
   });
 
   on(MSG.PRECARICO_GIUDICA, async (msg, sender) => {

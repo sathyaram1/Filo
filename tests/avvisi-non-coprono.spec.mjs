@@ -114,17 +114,6 @@ test('sotto il menu un avviso che scade aspetta, e chiuso il menu torna e poi sc
   await expect(shell.locator('.shell-notif'), 'tornato visibile, l’avviso non scade più').toHaveCount(0, { timeout: 6000 });
 });
 
-// Il respiro sopra la riga per scrivere lo legge anche la home, per il volo delle carte: una fonte sola.
-test('la home legge il respiro della pila sopra la riga per scrivere dalla stessa fonte del main', async ({ app }) => {
-  let home = null;
-  await expect.poll(() => { home = app.windows().find((w) => { try { return w.url().startsWith('filo://newtab'); } catch (_) { return false; } }); return !!home; }, { timeout: 10_000 }).toBe(true);
-  await home.waitForLoadState('domcontentloaded');
-  const nellaHome = await home.evaluate(() => globalThis.SN_AVVISI && globalThis.SN_AVVISI.MARGINE_SOPRA_RIGA);
-  const nelMain = await app.evaluate(() => globalThis.SN_AVVISI && globalThis.SN_AVVISI.MARGINE_SOPRA_RIGA);
-  expect(Number.isFinite(nellaHome)).toBe(true);
-  expect(nellaHome).toBe(nelMain);
-});
-
 // Le zone le dicono solo le pagine di Filo e il menu che Filo ha disegnato: un sito non nasconde gli avvisi di Filo.
 test('un sito che si segna come zona di Filo non nasconde né sposta gli avvisi', async ({ app, shell, openTab, testServer, avvisi }) => {
   // menu-dal-sito: è il sito finto a travestirsi da menu di Filo, nessuno cerca il menu vero.

@@ -16,11 +16,12 @@ const SCADENZA_MS = 20000;
 const ATTESA_MAX_MS = 20000;
 const ATTESA_NAVIGAZIONE_MS = 15000;
 
-// Le regole fisse e le due regole comuni sui campi (è una ricerca? è l'utente di un accesso?), ricopiate come testo.
+// Le regole fisse, quelle comuni sui campi (è una ricerca? è l'utente di un accesso? è l'editor intero?) e a chi va un
+// invio, ricopiate come testo.
 let sorgenteRegole = null;
 function regole() {
   if (sorgenteRegole == null) {
-    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js']
+    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js', 'campoTesto.js', 'destinatari.js']
       .map((f) => fs.readFileSync(path.join(__dirname, '..', '..', 'shared', f), 'utf8')).join('\n;');
   }
   return sorgenteRegole;
@@ -58,7 +59,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     if (t === 'button' || t === 'select' || t === 'textarea' || t === 'summary' || t === 'video' || t === 'audio') return true;
     if (t === 'input') return tipoDi(el) !== 'hidden';
     if (RUOLI.test(String(el.getAttribute('role') || ''))) return true;
-    if (el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable)) return true;
+    if (globalThis.SN_CAMPO_TESTO.radiceModificabile(el) === el) return true;
     return el.hasAttribute('onclick');
   };
   const campo = (el) => {
@@ -85,7 +86,8 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     return el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('alt') || '';
   };
-  const segreto = (c) => { try { return !!(S.segreti && S.segreti.campoSegreto(c)); } catch (_) { return false; } };
+  const segreto = (c) => { try { return !!(S.segreti && S.segreti.segretoDiSuo(c)); } catch (_) { return false; } };
+  const riempitoDaFilo = (c) => { try { return !!(S.segreti && S.segreti.riempitoDaFilo(c)); } catch (_) { return false; } };
   const datiCampo = (c) => {
     const acc = ACC.trattiDi(c);
     return {
@@ -231,6 +233,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       campiPagina,
       riquadri: Array.from(document.querySelectorAll('iframe')).map((f) => String(f.src || '')).filter(Boolean).slice(0, 40),
       url: location.href,
+      destinatari: (() => { try { return globalThis.SN_DESTINATARI.nellaPagina(el); } catch (_) { return null; } })(),
       prezzi: prezzi(el),
       valutaPagina: metaValuta ? String(metaValuta.getAttribute('content') || '').toUpperCase().slice(0, 3) : '',
       articolo: corto((document.querySelector('meta[property="og:title"]') || {}).content
@@ -273,6 +276,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       if (t === 'video' || t === 'audio') {
         return `[${r} ${t === 'video' ? 'video' : 'audio'}: ${!el.paused && !el.ended ? 'in riproduzione' : 'fermo'} ${durata(el.currentTime)} di ${durata(el.duration)}]`;
       }
+      if (/^(input|select|textarea)$/.test(t) && riempitoDaFilo(el)) return `[${r} campo riservato «${et}»: l'ha riempito Filo coi dati dell'utente, il valore non si legge]`;
       if (t === 'select') {
         const voci = Array.from(el.options || []).slice(0, 30).map((o) => `${corto(o.text, 40)}${o.selected ? ' (scelta)' : ''}`).join(' | ');
         return `[${r} tendina${et ? ` «${et}»` : ''}: ${voci}]`;

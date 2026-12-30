@@ -1,4 +1,4 @@
-// Chiusura di un lavoro locale — docs/SPEC-RIDISEGNO-MAX.md §10
+// Chiusura di un lavoro locale.
 //
 // Logica pura di `scripts/finish-local.mjs`. Tre cose:
 //
@@ -112,7 +112,9 @@ describe('quali spec lanciare', () => {
     // #600.1: il costo di «dimentica» cambiò nel registro (#872) e lo spec dell'autonomia arrivò rosso su main.
     test('il registro dei costi delle azioni porta lo spec dell’autonomia, che ne prova le conseguenze', () => {
       const conAutonomia = [...tracked, 'tests/autonomia.spec.mjs'];
-      assert.ok(specsForChangedFiles(['src/shared/actionLevels.js'], conAutonomia).includes('tests/autonomia'));
+      const registro = readdirSync(resolve(ROOT, 'src/shared')).filter((f) => /^actionLevels\w*\.js$/.test(f));
+      assert.ok(registro.length > 1, 'il registro è in più file: senza i pezzi qui non si guarda niente');
+      for (const f of registro) assert.ok(specsForChangedFiles([`src/shared/${f}`], conAutonomia).includes('tests/autonomia'), f);
       assert.ok(!specsForChangedFiles(['src/shared/actionLevels.js'], tracked).includes('tests/autonomia'),
         'con l’elenco non si inventa uno spec che non c’è');
       assert.deepEqual(specsForChangedFiles(['src/shared/constructor.js', 'src/shared/toString.js'], conAutonomia), []);
@@ -151,7 +153,7 @@ describe('quali spec lanciare', () => {
     // giudica un comando scritto a mano nella home.
     test('chi decide il livello di un comando del terminale porta le prove del terminale, sui file veri', () => {
       chiDecideLancia(['filo-terminal-command', 'terminale-a-mano', 'terminale-sovrascrive'],
-        ['src/shared/cmdSovrascritture.js', 'src/shared/actionLevels.js', 'src/main/services/autonomiaFonti.js'],
+        ['src/shared/cmdSovrascritture.js', 'src/shared/actionLevelsTerminale.js', 'src/main/services/autonomiaFonti.js'],
         (f, s) => /global\.SN_CMD_(?:CLASSIFY\s*=|PARTI\b)/.test(s)
           || (s.includes('SN_CMD_CLASSIFY') && /\.classify(?:Detail)?\(/.test(s)));
     });
@@ -235,10 +237,6 @@ describe('quali spec lanciare', () => {
 
     test('senza l’elenco il comportamento resta quello di prima', () => {
       assert.deepEqual(specsForChangedFiles(['src/pages/options/options.js']), ['tests/options']);
-    });
-
-    test('la chiamata vera passa l’elenco degli spec tracciati', () => {
-      assert.match(SORGENTE, /specsForChangedFiles\(\w[^,]*, \[\.\.\.tracked\]\)/);
     });
   });
 });
@@ -371,7 +369,7 @@ describe('la guardia sul ramo rimasto indietro (caso #500)', () => {
     // Meglio 5 secondi di errore chiaro che 15 minuti di controlli seguiti da
     // un conflitto. lastIndexOf: si guarda la CHIAMATA, non la definizione.
     const guardia = SORGENTE.lastIndexOf('behindMainStop(');
-    const controlli = SORGENTE.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+    const controlli = SORGENTE.indexOf("'run-unit-tests.mjs')");
     assert.ok(guardia > 0 && controlli > 0);
     assert.ok(guardia < controlli, 'il conflitto di fusione va scoperto prima di pagare i controlli');
   });
@@ -673,7 +671,7 @@ test('--check: un unit rosso del ramo non salta gli spec delle aree, e l\'esito 
   assert.match(finish.messaggio, /tests\/unit\/x\.test\.mjs › rotto/, 'si dice quale test ha rotto il ramo');
 
   const codice = SORGENTE.split('\n').filter((r) => !/^\s*\/\//.test(r)).join('\n');
-  const unit = codice.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+  const unit = codice.indexOf("'run-unit-tests.mjs')");
   const spec = codice.indexOf('runSpecsALotti(blocking');
   assert.ok(unit > 0 && spec > unit, 'gli spec delle aree vengono dopo gli unit');
   const fraIDue = codice.slice(unit, spec);
@@ -715,8 +713,10 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
       assert.doesNotMatch(esitoUnitDelRamo({ checkOnly: false, prova }).messaggio, /parte da main/, JSON.stringify(prova));
     }
     assert.match(esitoUnitDelRamo({ checkOnly: false, prova: { esito: 'rosso_anche_su_main', mainSha: M } }).messaggio, /anche su main da solo/);
-    const instabili = esitoUnitDelRamo({ checkOnly: false, prova: { esito: 'verde', mainSha: M, instabili: ['tests/unit/a.test.mjs › lento'] } });
-    assert.match(instabili.messaggio, /tests\/unit\/a\.test\.mjs › lento/, 'gli instabili si nominano');
+    for (const esito of ['verde', 'rosso_anche_su_main']) {
+      const e = esitoUnitDelRamo({ checkOnly: false, prova: { esito, mainSha: M, nonRipetuti: ['tests/unit/a.test.mjs › lento'] } });
+      assert.match(e.messaggio, /tests\/unit\/a\.test\.mjs › lento/, 'un rosso tornato verde da solo si nomina');
+    }
   });
 
   test('rossi anche sulla fusione e verdi su main, o una prova che non si è potuta fare: si ferma come prima, col motivo', () => {
@@ -742,10 +742,10 @@ describe('unit rossi sul ramo da solo: decide la prova come arriverebbero su mai
 
   test('il rosso del ramo da solo passa dalla prova sul ramo vero, anche quando contiene già main', () => {
     const codice = SORGENTE.split('\n').filter((r) => !/^\s*\/\//.test(r)).join('\n');
-    const unit = codice.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+    const unit = codice.indexOf("'run-unit-tests.mjs')");
     const esito = codice.indexOf('esitoUnitDelRamo({ checkOnly, prova })', unit);
     assert.ok(unit > 0 && esito > unit);
-    assert.match(codice.slice(unit, esito), /provaUnitSullaFusione\(\{ root: ROOT, punta: shaProvato \}\);/);
+    assert.match(codice.slice(unit, esito), /provaUnitSullaFusione\(\{ root: ROOT, punta: shaProvato, /);
     assert.match(codice.slice(esito, codice.indexOf('runSpecsALotti(blocking', esito)), /unitRossi = esito\.rosso;/);
   });
 });
@@ -784,7 +784,7 @@ test('senza pratica la chiusura si ferma e dice come aprirla; --check e una prat
 
 // La durata dei controlli cresce con gli spec scelti (#2178): chi li aspetta la legge prima che partano, non da un
 // intervallo fisso nei ruoli che un ramo largo supera.
-import { stimaDurataControlli } from '../../scripts/finish-local.mjs';
+import { stimaDurataControlli } from '../../scripts/lib/tetto-controlli.mjs';
 
 test('la durata prevista cresce con gli spec, e un ramo largo passa l’ora', () => {
   const largo = stimaDurataControlli(192);
@@ -805,7 +805,7 @@ test('la durata prevista si stampa dopo la scelta degli spec e prima degli unit'
   const src = readFileSync(resolve(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
   const main = src.slice(src.indexOf('async function main('));
   const scelta = main.indexOf('specDellaScelta({ changed');
-  const stima = main.indexOf('stimaDurataControlli([blocking.length, informative.length]');
+  const stima = main.indexOf('stimaDelLancio([blocking, informative]');
   const unit = main.indexOf("'run-unit-tests.mjs'");
   assert.ok(scelta > 0 && stima > scelta && unit > stima, `scelta ${scelta}, stima ${stima}, unit ${unit}`);
 });

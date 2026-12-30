@@ -35,8 +35,8 @@
   let nienteInCorso = null;
   let chatInCorso = null;
   let allApertura = null;
-  let soloRisposteSenzaCrediti = null;
-  let riprovaSenzaCrediti = null;
+  let soloRisposteSenzaChiave = null;
+  let riprovaSenzaChiave = null;
   let setSuggestions = null;
   let loadDashboard = null;
   let rispondi = null;
@@ -486,16 +486,16 @@
   // A intervista già fatta, quando arriva il modello la risposta senza crediti se ne va (#751) e la domanda scritta
   // prima riceve la sua risposta (#1692.1): sola sullo schermo, senza risposta, sembrerebbe ignorata.
   function tentativoSuperato() {
-    if (!modelloPronto || onboardingActive || isSending() || !soloRisposteSenzaCrediti || !soloRisposteSenzaCrediti()) return;
-    if (!(riprovaSenzaCrediti && riprovaSenzaCrediti())) goHome();
+    if (!modelloPronto || onboardingActive || isSending() || !soloRisposteSenzaChiave || !soloRisposteSenzaChiave()) return;
+    if (!(riprovaSenzaChiave && riprovaSenzaChiave())) goHome();
     loadDashboard().catch(() => {});
   }
 
-  // Una chat in cui Filo ha solo risposto «servono i crediti» non è una conversazione in corso: chi ha scritto
-  // prima di averli deve vedere Filo presentarsi, non la stessa risposta ferma.
+  // Una chat in cui Filo ha solo detto perché non può rispondere non è una conversazione in corso: chi ha scritto
+  // prima di avere una chiave deve vedere Filo presentarsi, non la stessa risposta ferma.
   function nienteDaInterrompere() {
     if (nienteInCorso && nienteInCorso()) return true;
-    return Boolean(soloRisposteSenzaCrediti && soloRisposteSenzaCrediti());
+    return Boolean(soloRisposteSenzaChiave && soloRisposteSenzaChiave());
   }
 
   // Chiusura: l'ultimo atto non è un "fatto", è il risultato — la prima home
@@ -667,8 +667,8 @@
     nienteInCorso = deps.nienteInCorso;
     chatInCorso = deps.chatInCorso || null;
     allApertura = deps.allApertura;
-    soloRisposteSenzaCrediti = deps.soloRisposteSenzaCrediti;
-    riprovaSenzaCrediti = deps.riprovaSenzaCrediti || null;
+    soloRisposteSenzaChiave = deps.soloRisposteSenzaChiave;
+    riprovaSenzaChiave = deps.riprovaSenzaChiave || null;
     setSuggestions = deps.setSuggestions;
     loadDashboard = deps.loadDashboard;
     rispondi = deps.rispondi || null;

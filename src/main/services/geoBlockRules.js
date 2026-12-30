@@ -1,4 +1,4 @@
-// Regole d'azione sul geo-block, livello decisionale (docs/proxy-per-tab-spec.md §5, #151).
+// Regole d'azione sul geo-block, livello decisionale (#151).
 // L'azione è automatica solo quando non può costare nulla: altrimenti Filo PROPONE.
 // Logica pura; il wiring che raccoglie gli input e agisce è in tabs.js (_geoActOnDetected).
 
@@ -13,7 +13,7 @@ const ACTIONS = {
 
 const TIERS = { DATACENTER: 'datacenter', RESIDENTIAL: 'residential' };
 
-// Stadi del retry, «mai loop di retry» (§5 d): dopo un datacenter fallito con segnali di
+// Stadi del retry, «mai loop di retry»: dopo un datacenter fallito con segnali di
 // IP-block si concede UN SOLO tentativo residenziale, e per ogni altro caso non si riprova.
 const STAGES = {
   INITIAL: 'initial',

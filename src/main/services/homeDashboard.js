@@ -298,12 +298,13 @@ async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
   let message = '';
   let suggestions = [];
   if (parsed && typeof parsed === 'object') {
-    message = String(parsed.message || '').trim();
+    const { nascondi } = globalThis.SN_RIFIUTO_MODELLO;
+    message = nascondi(parsed.message || '').trim();
     if (Array.isArray(parsed.suggestions)) {
       suggestions = parsed.suggestions
         .map((s) => ({
           icon: String(s.icon || 'link').toLowerCase(),
-          text: String(s.text || '').trim(),
+          text: nascondi(s.text || '').trim(),
           action: s.action && typeof s.action === 'object' ? s.action : null,
           importance: Number(s.importance) || 2,
         }))

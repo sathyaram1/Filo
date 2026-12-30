@@ -93,6 +93,7 @@ const DURATE = {
   'barraLaterale.uscitaMs': ['mezzo secondo', (p) => p.barraLaterale.uscitaMs, 500],
   'pannelloDestro.attesaMs': ['mezzo secondo', (p) => p.pannelloDestro.attesaMs, 500],
   'pannelloDestro.uscitaMs': ['mezzo secondo', (p) => p.pannelloDestro.uscitaMs, 500],
+  'menuIcone.anteprimaMs': ['mezzo secondo', (p) => p.menuIcone.anteprimaMs, 500],
   'avvisoSchermoPieno.durataMs': ['due secondi e mezzo', (p) => p.avvisoSchermoPieno.durataMs, 2500],
   'zoomPagina.riquadroMs': ['un secondo e mezzo', (p) => p.zoomPagina.riquadroMs, 1500],
   'osserva.attesaMs': ['due secondi e mezzo', (p) => p.osserva.attesaMs, 2500],
@@ -109,8 +110,8 @@ const DURATE = {
   'contestoFilo.giorni': ['due settimane', (p) => p.contestoFilo.giorni, 14],
   'testoDeiCampi.giorni': ['una settimana', (p) => p.testoDeiCampi.giorni, 7],
   'filoParla.downloadOgniMin': ['un\'ora', (p) => p.filoParla.downloadOgniMin, 60],
-  'avvisoCrediti.giorni': ['una settimana e mezza', (p) => p.avvisoCrediti.giorni, 10.5],
   'aggiornamenti.ogniOre': ['un giorno', (p) => p.aggiornamenti.ogniOre, 24],
+  'riflessione.pausaMin': ['un\'ora e mezza', (p) => p.riflessione.pausaMin, 90],
 };
 
 const aiutoDi = (s) => { try { return typeof s.aiuto === 'function' ? String(s.aiuto({}) || '') : String(s.aiuto || ''); } catch (_) { return ''; } };

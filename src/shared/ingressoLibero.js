@@ -20,11 +20,13 @@
     return RITENTA_MS[Math.min(n, RITENTA_MS.length - 1)];
   }
 
-  // In lista per la rete: si richiede dopo l'ora detta dal server; in lista perché è pieno, ogni quarto d'ora.
+  // Ogni quarto d'ora, anche in lista per la rete: il posto può arrivare prima dell'ora detta dal server, se l'owner alza
+  // il tetto. Se quell'ora è più vicina, si aspetta quella.
   function attesaDa(r, ora) {
     const riapreIl = istante(r && r.riapreIl);
     const motivo = r && r.motivo === 'rete' ? 'rete' : 'pieno';
-    const tra = motivo === 'rete' && riapreIl != null && riapreIl > ora ? Math.max(MINUTO_MS, riapreIl - ora + 30 * 1000) : RICONTROLLO_MS;
+    const tra = motivo === 'rete' && riapreIl != null && riapreIl > ora
+      ? Math.min(RICONTROLLO_MS, Math.max(MINUTO_MS, riapreIl - ora + 30 * 1000)) : RICONTROLLO_MS;
     return { azione: 'attesa', posizione: intero(r && r.posizione), motivo, riapreIl, ricontrollaTra: tra };
   }
 

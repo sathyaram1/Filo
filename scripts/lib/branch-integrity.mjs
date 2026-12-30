@@ -1,6 +1,6 @@
 // branch-integrity.mjs — l'integrità del ramo su cui lavorano le routine.
 //
-// PERCHÉ ESISTE (spec: docs/ROUTINE-BRANCH-INTEGRITY.md)
+// PERCHÉ ESISTE
 //   Fino al 2026-08-07 il branch su cui un'istanza doveva lavorare era solo una
 //   FRASE nel file-ruolo ("fai `git checkout <branch>`"). Niente lo imponeva e
 //   niente lo verificava: il 24 luglio un verifier ha giudicato `main` invece
@@ -36,7 +36,7 @@ import { installaControlloSpedizione } from './copie-di-dati.mjs';
 import { preparaCopia } from './prepara-copia.mjs';
 import { senzaToken } from './git-server.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
-import { idNelRamo, leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
+import { baseDopoIlDaCapo, idNelRamo, leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
 import { fileInConflitto, fusioniSuMain, lineaPrincipale, numeroFeedback } from './su-main.mjs';
 
 // ─── git minimale (best-effort, mai eccezioni) ───────────────────────────────
@@ -135,14 +135,14 @@ export function stampoDelTentativo(ramo, id) {
  * di consegnare non è legato al feedback, e chi riparte da main lo rifà e lo lascia lì per sempre (#2152). `scelto` è
  * il più recente fra quelli che nessun altro contiene, `altri` quelli che lui non contiene; `superati` quelli che la
  * regola dei tentativi dà per morti, che non si riprendono. Un no di origin è un «non so», non un «non ce ne sono» (#1632).
- * `num`, se c'è, aggiunge alla regola la fusione del feedback letta su main.
+ * `num`, se c'è, aggiunge alla regola la fusione del feedback letta su main. `daCapoMs`: i nati prima non si guardano.
  */
-export function tentativiPrecedenti({ root, id, num = '', mainBranch = 'main', escludi = '' }) {
+export function tentativiPrecedenti({ root, id, num = '', mainBranch = 'main', escludi = '', daCapoMs = 0 }) {
   const safe = idNelRamo(id);
   if (!safe) return { ok: true, scelto: null, altri: [], superati: [] };
   const elenco = tentativiSuOrigin(root, `refs/heads/worker/${safe}-*`);
   if (!elenco.ok) return elenco;
-  const rami = elenco.rami.filter((t) => t.ramo !== escludi && stampoDelTentativo(t.ramo, id));
+  const rami = elenco.rami.filter((t) => t.ramo !== escludi && stampoDelTentativo(t.ramo, id) && baseDopoIlDaCapo(t.ramo, daCapoMs));
   if (!rami.length) return { ok: true, scelto: null, altri: [], superati: [] };
   const g = gitIn(root);
   const f = scaricaTentativi(g, mainBranch, rami);
@@ -245,7 +245,7 @@ export function allineaAMain({ root, mainBranch = 'main' }) {
 
 // (Qui viveva preferredBase: col "Modello B" i pezzi #N.M di una feature
 // spezzata nascevano da `feature/N` invece che da main. I sotto-feedback sono
-// aboliti — docs/SPEC-RIDISEGNO-MAX.md §1 — e la base di un lavoro nuovo è SEMPRE
+// aboliti, e la base di un lavoro nuovo è SEMPRE
 // la linea principale.)
 
 /**
@@ -996,7 +996,7 @@ export function guardiaConsegna(root, { dichiarato = '', escalate } = {}) {
  * Il testo che l'owner legge in dashboard quando la lavorazione automatica
  * viene sospesa per disallineamento ripetuto. Vive qui, accanto alla soglia che
  * lo fa scattare, ed è scritto per l'OWNER: niente branch, niente
- * SHA, niente nomi di file (vedi CLAUDE.md § Tono dei report).
+ * SHA, niente nomi di file (vedi CLAUDE.md § Consegna).
  */
 export function escalationNote(count = IDENTITY_REJECT_LIMIT) {
   return `La lavorazione automatica si è disallineata ${count} volte di seguito: chi doveva registrare l'esito stava guardando una versione del codice diversa da quella in lavorazione, quindi il risultato non sarebbe attendibile. Ho sospeso i tentativi automatici invece di insistere; serve una tua decisione su come procedere.`;

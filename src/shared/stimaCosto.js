@@ -18,6 +18,8 @@
     testo: { prompt: 3000, completion: 500 },
     breve: { prompt: 1500, completion: 150 },
     immagine: { prompt: 3000, completion: 500 },
+    // La foto, gli strumenti e cosa c'è già sopra; il modello ragiona sulle posizioni prima di rispondere.
+    foto: { prompt: 5000, completion: 1200 },
     vettori: { prompt: 2000, completion: 0 },
     // Un'immagine creata: i modelli che disegnano la contano come circa 1.300 token d'uscita al prezzo delle immagini.
     generazione: { prompt: 400, completion: 100, immagini: 1300 },
@@ -26,6 +28,13 @@
     mossa: { prompt: 8000, completion: 2500 },
     // Un pezzo da 60.000 caratteri di commenti; una raccolta da 1.700 commenti ne ha quattro o cinque.
     commenti: { prompt: 17000, completion: 1500 },
+    // Una chiamata della riflessione: la giornata letta e un modello che ragiona a lungo prima di decidere.
+    riflessione: { prompt: 14000, completion: 3000 },
+    // Una chiamata di un compito ricorrente: le pagine lette restano nella conversazione, e a metà giro sono due o tre.
+    compito: { prompt: 20000, completion: 800 },
+    // La corsia veloce: le domande chiuse pesano più del messaggio, e un modello di decisione non scrive. Fra 3.100 e
+    // 3.900 token sul banco (patterns/il-ricordo-si-stacca-dal-rumore.md).
+    decisione: { prompt: 3800, completion: 0 },
   });
 
   const U = (s, p) => ({ s, p });
@@ -68,13 +77,19 @@
     [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],
     [A.PROVIDER_TEST]: ['breve', U('prova', 'prove')],
     [A.MANAGE_SEARCH_CLASSIFY]: ['breve', U('giro', 'giri')],
-    [A.FILO_CHAT_CORSIA]: ['breve', U('messaggio', 'messaggi')],
+    [A.FILO_CHAT_CORSIA]: ['decisione', U('messaggio', 'messaggi')],
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.TRANSCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
+    [A.PHOTO_DATA]: ['immagine', U('foto', 'foto')],
+    [A.PHOTO_EDIT]: ['foto', U('passo', 'passi')],
     [A.FILE_NAME]: ['immagine', U('file', 'file')],
     [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
     [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
+    [A.BATTERIA_CONSIGLIO]: ['breve', U('suggerimento', 'suggerimenti')],
     [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
+    [A.RIFLESSIONE]: ['riflessione', U('passo', 'passi')],
+    [A.COMPITO_RICORRENTE]: ['compito', U('passo', 'passi')],
+    [A.SCHEDA_PAGINA]: ['breve', U('scheda', 'schede')],
     [A.EMBED_COOKIE_CHECK]: ['immagine', U('riquadro', 'riquadri')],
     [A.IMAGE_GEN]: ['generazione', U('immagine', 'immagini')],
     [A.ARCHIVE_EMBED]: ['vettori', U('scheda', 'schede')],
@@ -209,37 +224,29 @@
   function it(n, decimali) {
     return Number(n).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 0, maximumFractionDigits: decimali });
   }
-  function cifraCrediti(v) {
-    if (v < 0.1) return { testo: 'meno di 0,1 crediti', circa: false };
-    const r = v < 10 ? Math.round(v * 10) / 10 : Math.round(v);
-    return { testo: `${it(r, 1)} ${r === 1 ? 'credito' : 'crediti'}`, circa: true };
-  }
   function cifraDollari(v) {
     if (v < 0.0001) return { testo: 'meno di 0,0001 $', circa: false };
     const r = Number(v.toPrecision(2));
     return { testo: `${it(r, 6)} $`, circa: true };
   }
-  // Una stima per uso moltiplicata per gli usi di un mese, nella sua moneta: «circa 0,12 $ al mese». null senza stima.
+  // Una stima per uso moltiplicata per gli usi di un mese: «circa 0,12 $ al mese». null senza stima.
   function alMese(s, usi) {
     if (!s || !s.ok || !(Number(usi) > 0)) return null;
-    const v = Number(s.valore) * Number(usi);
-    const c = s.modo === 'dollari' ? cifraDollari(v) : cifraCrediti(v);
-    return `${c.circa ? 'circa ' : ''}${c.testo} al mese`;
+    return `${quanto(Number(s.usd) * Number(usi))} al mese`;
   }
-  // Quanti usi: interi sotto i cento, poi due cifre significative per difetto (1.234 → 1.200).
-  function quanti(n) {
-    if (n < 100) return Math.floor(n);
-    const mag = Math.pow(10, Math.floor(Math.log10(n)) - 1);
-    return Math.floor(n / mag) * mag;
+  // Una cifra in dollari a parole: «circa 0,12 $».
+  function quanto(usd) {
+    const c = cifraDollari(usd);
+    return `${c.circa ? 'circa ' : ''}${c.testo}`;
   }
 
-  // Coi crediti un modello fuori dalla loro regola non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
-  // (#1694.1): `modo` 'crediti' vuol dire che paga Filo, deciso nel main da modelloParte.pagaFiloPer; i pesi valgono
-  // se il registro condiviso li conferma (SN_CONST.pesiConfermati); `catalogoPesi` è il catalogo letto dal main.
+  // Con la chiave di Filo un modello fuori politica non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
+  // (#1694.1): `pagaFilo` lo decide nel main modelloParte.pagaFiloPer; i pesi valgono se il registro condiviso li
+  // conferma (SN_CONST.pesiConfermati); `catalogoPesi` è il catalogo letto dal main.
   let catalogoVisto = null;
-  function creditiNonPagano(entry, c) {
+  function filoNonLoPaga(entry, c) {
     const C = global.SN_CONST;
-    if (c.modo !== 'crediti' || !C || typeof C.creditsAllowModel !== 'function') return false;
+    if (c.pagaFilo !== true || !C || typeof C.creditsAllowModel !== 'function') return false;
     if (Array.isArray(c.catalogoPesi) && c.catalogoPesi !== catalogoVisto && typeof C.registraCatalogoPesi === 'function') {
       C.registraCatalogoPesi(c.catalogoPesi);
       catalogoVisto = c.catalogoPesi;
@@ -249,11 +256,23 @@
 
   // Una al giorno: nessuno le ha ancora contate, e il conto al mese serve a confrontare due modelli.
   const IMMAGINI_AL_MESE = 30;
+  // Gli sfondi creati si chiedono più di rado delle immagini in chat (#3498).
+  const SFONDI_AL_MESE = 10;
+
+  // La corsia veloce (#3271): 30 messaggi al giorno, e un messaggio scritto nella home con la bozza accesa è letto a
+  // ogni pausa, circa cinque volte. Preferenze e Opzioni prendono il conto da qui.
+  const MESSAGGI_AL_MESE = 900;
+  const LETTURE_CON_BOZZA = 5;
+  // `s`: la stima di un messaggio, con dentro le letture che la pagina ha contato (`s.chiamate`).
+  function corsiaAlMese(s, { bozza }) {
+    return alMese(s, (MESSAGGI_AL_MESE * (bozza ? LETTURE_CON_BOZZA : 1)) / ((s && s.chiamate) || 1));
+  }
 
   // ── La stima ─────────────────────────────────────────────────────────────
-  // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro, parteFissaChat }
+  // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta, risoluzione?,
+  // chiamatePerUso?: { [action]: n } per una funzione che a ogni uso chiama il modello più volte }
   // entry: la voce del registro dei modelli ({ provider, model }).
-  // → { ok: true, usd, valore, modo, unita, fonte, breve, testo } oppure { ok: false, motivo, breve, testo }.
+  // → { ok: true, usd, pagaFilo, unita, fonte, breve, perUso, testo } oppure { ok: false, motivo, breve, testo }.
   function stima(action, entry, ctx) {
     const c = ctx || {};
     const { unita } = funzione(action);
@@ -263,11 +282,12 @@
     const nonNota = (motivo, testo) => ({ ok: false, motivo, unita, breve: BREVI[motivo] || 'prezzo non noto', testo });
     if (!model) return null;
     if (provider !== 'openrouter') return nonNota('fornitore', 'Questo fornitore non pubblica un listino: Filo non stima il costo.');
-    if (creditiNonPagano(entry, c)) {
-      return { ok: false, motivo: 'crediti', unita, breve: 'solo con la tua chiave', testo: 'Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.' };
+    if (filoNonLoPaga(entry, c)) {
+      return { ok: false, motivo: 'politica', unita, breve: 'solo con la tua chiave', testo: 'Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.' };
     }
     let usd = null;
     let fonte = '';
+    const chiamate = Math.max(1, Number(c.chiamatePerUso && c.chiamatePerUso[action]) || 1);
     if (aConsumo(action)) {
       const m = c.registro && c.registro[action] && c.registro[action].modelli && c.registro[action].modelli[model];
       if (!m || !(Number(m.usd) > 0)) {
@@ -282,33 +302,38 @@
       const C = global.SN_CONST;
       if (funzione(action).tipo === 'generazione' && IM && ((prezzo && prezzo.immagini) || (C && C.imageProducerRule && C.imageProducerRule(model)))) {
         // Si paga a immagine: il prezzo a token del catalogo è quello della variante più economica, e mentirebbe.
-        usd = IM.prezzoImmagine(prezzo && prezzo.immagini, IM.qualitaPer(model, entry.quality));
+        usd = IM.prezzoImmagine(prezzo && prezzo.immagini, IM.qualitaPer(model, entry.quality), c.risoluzione);
         if (usd == null) return nonNota('modello', 'Il prezzo per immagine di questo modello non è arrivato da OpenRouter: Filo non stima il costo senza.');
         fonte = 'immagine';
       } else {
         if (!prezzo) return nonNota('modello', 'OpenRouter non elenca un prezzo per questo modello: Filo non stima il costo senza.');
-        const token = tokenTipici(action, c.registro, c.parteFissaChat);
-        if (!token) return nonNota('consumo', 'Filo non sa ancora quanti token usa questa funzione: non stima il costo senza.');
-        usd = costoUsd(prezzo, token);
-        fonte = token.fonte;
+        const tipici = tokenTipici(action, c.registro, c.parteFissaChat);
+        if (!tipici) return nonNota('consumo', 'Filo non sa ancora quanti token usa questa funzione: non stima il costo senza.');
+        // La richiesta vera, quando si sa: sue la grandezza e lo scaglione del listino; la risposta resta quella tipica.
+        const token = c.prompt > 0 ? { ...tipici, prompt: c.prompt } : tipici;
+        usd = costoUsd(c.prompt > 0 ? prezzoPer(prezzo, c.prompt) : prezzo, token) * chiamate;
+        fonte = tipici.fonte;
       }
     }
-    const dollari = c.modo === 'dollari';
-    const valore = dollari ? usd : usd * (Number(c.creditiPerDollaro) || 0);
-    const cifra = dollari ? cifraDollari(valore) : cifraCrediti(valore);
+    const cifra = cifraDollari(usd);
     const perUso = `${cifra.circa ? 'circa ' : ''}${cifra.testo} per ${unita.s}`;
     const da = fonte === 'registro' ? `dal listino di OpenRouter e dai token medi dei tuoi ultimi ${unita.p}`
-      : fonte === 'misura' ? 'da quanto ti è costato in media con questo modello'
+      : fonte === 'misura' ? 'da quanto è costato in media con questo modello'
         : fonte === 'immagine' ? 'dal prezzo di oggi su OpenRouter'
           : 'dal listino di OpenRouter e da una media prudente per questa funzione (non l\'hai ancora usata abbastanza)';
     const s = {
-      ok: true, usd, valore, modo: dollari ? 'dollari' : 'crediti', unita, fonte,
+      ok: true, usd, pagaFilo: c.pagaFilo === true, unita, fonte,
       breve: `${cifra.circa ? '≈ ' : ''}${cifra.testo}`,
       perUso,
       testo: `${perUso.charAt(0).toUpperCase()}${perUso.slice(1)}, ${da}.`,
     };
+    if (action === A.FILO_CHAT_CORSIA) {
+      const letture = { ...s, chiamate };
+      const bozza = chiamate > 1;
+      return { ...letture, testo: `${s.testo}${bozza ? ` Un messaggio scritto nella home è letto circa ${chiamate} volte, perché Filo si prepara mentre scrivi.` : ''} Con 30 messaggi al giorno, ${corsiaAlMese(letture, { bozza })}.` };
+    }
     if (fonte !== 'immagine') return s;
-    const attesa = global.SN_IMMAGINI_MODELLI.attesa(model);
+    const attesa = global.SN_IMMAGINI_MODELLI.attesa(model, c.risoluzione);
     return {
       ...s,
       attesa,
@@ -326,27 +351,18 @@
     return Math.min(SOGLIA_MAX, n);
   }
 
-  // L'avviso accanto a una scelta: solo coi crediti di Filo, solo se il modello costa più di `soglia` volte quello
-  // predefinito per la funzione. Informa e basta: la scelta resta salvata. '' quando non c'è niente da dire.
+  // L'avviso accanto a una scelta: solo se paga Filo (il limite della settimana finisce prima), solo se il modello costa
+  // più di `soglia` volte quello predefinito per la funzione. Informa e basta: la scelta resta salvata.
   // `scelta` e `predefinita` sono esiti di `stima`; `nome` è come l'utente chiama il modello.
-  function avviso({ scelta, predefinita, soglia: s, saldo, nome } = {}) {
-    if (!scelta || !scelta.ok || scelta.modo !== 'crediti') return '';
+  function avviso({ scelta, predefinita, soglia: s, nome } = {}) {
+    if (!scelta || !scelta.ok || !scelta.pagaFilo) return '';
     if (!predefinita || !predefinita.ok || !(predefinita.usd > 0)) return '';
     const limite = Number(s);
     if (!(limite > 0)) return '';
     const volte = scelta.usd / predefinita.usd;
     if (!(volte > limite)) return '';
     const chi = nome ? `Con ${nome}` : 'Con questo modello';
-    const u = scelta.unita;
-    const tot = Number(saldo);
-    if (Number.isFinite(tot) && tot > 0 && scelta.valore > 0) {
-      const n = tot / scelta.valore;
-      const saldoTesto = `${it(Math.floor(tot), 0)} ${Math.floor(tot) === 1 ? 'credito' : 'crediti'}`;
-      if (n < 1) return `${chi} ogni ${u.s} costa ${cifraCrediti(scelta.valore).testo}: più dei ${saldoTesto} che hai.`;
-      const q = quanti(n);
-      return `${chi} i tuoi ${saldoTesto} bastano per circa ${it(q, 0)} ${q === 1 ? u.s : u.p}.`;
-    }
-    return `${chi} ogni ${u.s} costa circa ${it(Math.round(volte), 0)} volte quello del modello predefinito.`;
+    return `${chi} il limite della settimana finisce prima: ogni ${scelta.unita.s} costa circa ${it(Math.round(volte), 0)} volte quello del modello predefinito.`;
   }
 
   // Il modello dietro un nome della catena: la voce del registro, o un id grezzo del router (con «/» o «:»).
@@ -372,7 +388,7 @@
     const s = stima(action, voceDi(ref, registry), c);
     if (!s) return null;
     const p = c.predefiniti && c.predefiniti[action] ? stima(action, c.predefiniti[action], c) : null;
-    return { ...s, avviso: avviso({ scelta: s, predefinita: p, soglia: c.soglia, saldo: c.saldo, nome }) };
+    return { ...s, avviso: avviso({ scelta: s, predefinita: p, soglia: c.soglia, nome }) };
   }
 
   // Il modello nuovo contro quello che la funzione usa adesso, per il primo della catena (#1346): la frase che l'OK
@@ -395,8 +411,8 @@
   }
 
   global.SN_STIMA_COSTO = {
-    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE,
+    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE, SFONDI_AL_MESE, LETTURE_CON_BOZZA, corsiaAlMese,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
-    stima, soglia, avviso, voceDi, valuta, confronto, alMese,
+    stima, soglia, avviso, voceDi, valuta, confronto, alMese, quanto, cifraDollari,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

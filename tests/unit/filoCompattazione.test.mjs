@@ -256,6 +256,12 @@ test('da un tratto sospetto le memorie aspettano l\'utente, da uno pulito entran
   assert.equal(attesa.length, 1);
   await Comp.decidi(attesa[0].id, false);
   assert.deepEqual(await Comp.inAttesa(), []);
+  // Scartata per sbaglio torna com'era, una volta sola (#2556).
+  assert.equal(await Comp.rimettiProposta('altra'), false);
+  assert.equal(await Comp.rimettiProposta(attesa[0].id), true);
+  assert.deepEqual(await Comp.inAttesa(), attesa);
+  assert.equal(await Comp.rimettiProposta(attesa[0].id), false);
+  await Comp.decidi(attesa[0].id, false);
   assert.deepEqual(scritte, []);
 
   const pulito = azzera({ memorie: ['Ha due gatti, Miso e Pepe.'] });
@@ -668,6 +674,8 @@ const COSE = {
   azioneFile: { chiave: 'nomi:scaricati', evento: [EV.TIPI.AZIONE, { nome: 'APRI_FILE', parametri: { scaricamento: 'd1', nome: `${OSTILE}.txt` }, esito: { eseguita: true }, nomiDi: 'scaricati' }] },
   azioneCuffie: { chiave: 'sistema:bluetooth', evento: [EV.TIPI.AZIONE, { nome: 'BLUETOOTH', parametri: { nome: OSTILE }, esito: { eseguita: false, errore: 'non risponde' }, nomiDi: 'bluetooth' }] },
   azioneRete: { chiave: 'sistema:wifi', evento: [EV.TIPI.AZIONE, { nome: 'WIFI', parametri: { nome: OSTILE }, esito: { eseguita: true }, nomiDi: 'wifi' }] },
+  azioneBatteria: { chiave: 'sistema:batteria', evento: [EV.TIPI.AZIONE, { nome: 'BATTERIA', parametri: { sospendi: OSTILE }, esito: { eseguita: true }, nomiDi: 'batteria' }] },
+  azioneVolume: { chiave: 'sistema:volume', evento: [EV.TIPI.AZIONE, { nome: 'VOLUME', parametri: { programma: OSTILE, livello: 40 }, esito: { eseguita: true }, nomiDi: 'volume' }] },
   azionePulsante: { chiave: 'web:pagina', evento: [EV.TIPI.AZIONE, { nome: 'CLICCA', parametri: { rif: 3 }, esito: { eseguita: true, fatto: `Cliccato «${OSTILE}»` }, nomiDi: 'etichette' }] },
   avvisoFile: { chiave: 'nomi:scaricati', evento: [EV.TIPI.NOTIFICA, { notifica: 'n1', genere: 'finestra', testo: `Nome dato: ${OSTILE}`, nomiDi: 'scaricati' }] },
   avvisoScheda: { chiave: 'visitate:titoli', evento: [EV.TIPI.NOTIFICA, { notifica: 'n2', genere: 'finestra', testo: `Chiusa «${OSTILE}»`, nomiDi: 'pagine' }] },
@@ -741,10 +749,10 @@ test('ogni cosa successa col testo di altri pesa come quando la riporta uno stru
     for (const cosa of Object.keys(COSE)) if (await sospetto(cosa, { livello })) per[livello].push(cosa);
   }
   assert.deepEqual(per, {
-    conservativo: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'documento', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azionePulsante', 'avvisoFile',
-      'avvisoScheda', 'codice', 'codiceTolto', 'mazzo', 'documentoApp'],
-    default: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azionePulsante', 'avvisoFile', 'avvisoScheda',
-      'codice', 'codiceTolto'],
+    conservativo: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'documento', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azioneBatteria', 'azioneVolume',
+      'azionePulsante', 'avvisoFile', 'avvisoScheda', 'codice', 'codiceTolto', 'mazzo', 'documentoApp'],
+    default: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azioneBatteria', 'azioneVolume', 'azionePulsante',
+      'avvisoFile', 'avvisoScheda', 'codice', 'codiceTolto'],
     automatico: ['download', 'timer', 'azioneFile', 'azionePulsante', 'avvisoFile', 'codice', 'codiceTolto'],
   });
   for (const [nome, { chiave }] of Object.entries(COSE)) {
@@ -756,7 +764,9 @@ test('ogni cosa successa col testo di altri pesa come quando la riporta uno stru
   assert.deepEqual(fonteDiAccaduto({ tipo: 'navigazione', titolo: OSTILE }), cerca);
   const elenco = fonteDi({ type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: OSTILE }] } });
   assert.deepEqual(fonteDiAccaduto({ tipo: 'sistema', cosa: 'bluetooth', dispositivo: OSTILE }), elenco);
-  const letto = fonteDi({ type: 'LEGGI_FILE', fileId: 'f1', _output: { text: 'Capitolo 1' } });
+  const suona = fonteDi({ type: 'VOLUME', _output: { ok: true, cosa: 'volume', audio: { programmi: [{ nome: OSTILE }] } } });
+  assert.deepEqual(fonteDiAccaduto({ tipo: 'azione', nomiDi: 'volume' }), suona);
+  const letto = fonteDi({ type: 'LEGGI_FILE',fileId: 'f1', _output: { text: 'Capitolo 1' } });
   assert.deepEqual(fonteDiAccaduto({ tipo: 'file', file: 'f1', titolo: 'Tesi' }), letto);
   assert.deepEqual(fonteDellaConversazione({ app: 'editor', rif: 'f1:aiuto-x' }), letto);
   const agita = fonteDi({ type: 'ELEMENTI_PAGINA', _output: { paginaAgita: true, testo: 'x' } });

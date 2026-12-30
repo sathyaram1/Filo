@@ -264,7 +264,7 @@ test('mentre scrivi in una modifica in linea che si chiude all\'uscita, resta ap
       e.addEventListener('blur', () => { h.textContent = e.innerText; e.replaceWith(h); });
       h.replaceWith(e); e.focus();
     });`;
-  const page = await testServer.openReady(openTab, paginaTardiCon('<h2 id="titolo" style="width:600px;border:1px dashed #999">Titolo</h2>', script));
+  const page = await testServer.openReady(openTab, paginaTardiCon('<p>Appunti della riunione di oggi</p><h2 id="titolo" style="width:600px;border:1px dashed #999">Titolo</h2>', script));
   await ricaricaColTesto(page, 'commento salvato');
 
   await page.locator('#titolo').click();

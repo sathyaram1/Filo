@@ -79,12 +79,60 @@
     return valido ? i : -1;
   }
 
-  // Il passo scritto del messaggio, se il riferimento ne ha uno che sta ancora nel testo.
-  function passoDi(testo, r) {
+  // Lo scritto di un messaggio come sta a schermo e come si legge, lungo uguale: di una risposta di Filo il velo copre ciò
+  // che la bolla non mostra (src/shared/filoMarkdown.js). Le parole dell'utente si vedono come sono scritte.
+  function comeSiVede(testo, role) {
     const t = testoDi(testo);
-    if (r.a == null || r.da >= t.length) return null;
-    const p = t.slice(r.da, Math.min(r.a, t.length));
-    return p.trim() ? p : null;
+    const Md = global.SN_MARKDOWN;
+    return role === 'user' || !Md || !Md.velato ? { schermo: t, letto: t } : Md.velato(t);
+  }
+  const senzaVelo = (s) => (global.SN_MARKDOWN && global.SN_MARKDOWN.senzaVelo ? global.SN_MARKDOWN.senzaVelo(s) : s);
+
+  // Il passo di un messaggio come si legge, per chi scrive e per il modello; `null` se il riferimento non ne ha uno che
+  // sta ancora nel testo. È l'unico posto che lo ritaglia.
+  function passoDi(testo, r, role = r && r.role) {
+    const { da, a } = segni(r || {});
+    if (a == null) return null;
+    const p = senzaVelo(comeSiVede(testo, role).letto.slice(da, a)).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return p || null;
+  }
+  // La misura sullo scritto del passo selezionato a schermo (`testo`, e `prima` quello che lo precede nella bolla); `null`
+  // se è il messaggio intero o non si trova.
+  function misuraPasso(scritto, { testo = '', prima = '' } = {}, role) {
+    const t = trovaPasso(comeSiVede(scritto, role).schermo, testo, lettere(prima));
+    return t && !t.tutto ? { da: t.da, a: t.a } : null;
+  }
+  // Lo stesso passo in un altro testo: la bolla a schermo, o il messaggio com'è nell'archivio (`scritto`, da velare).
+  function portaPasso(scritto, r, { schermo = '', scritto: altro = null } = {}, role = r && r.role) {
+    const mio = comeSiVede(scritto, role).schermo;
+    const t = trovaPasso(altro == null ? schermo : comeSiVede(altro, role).schermo, mio.slice(r.da, r.a), lettere(mio.slice(0, r.da)));
+    return t && !t.tutto ? { da: t.da, a: t.a } : null;
+  }
+
+  // ── Dove sta ogni citazione fra le parole dell'utente ───────────────────────
+  // I commenti di seguito fanno il messaggio, e `posti` dice dove comincia ognuno: diventa il `pos` della sua citazione.
+  function componi(commenti) {
+    let testo = '';
+    const posti = commenti.map((c) => {
+      const parole = testoDi(c).trim();
+      if (parole && testo) testo += '\n';
+      const pos = testo.length;
+      testo += parole;
+      return pos;
+    });
+    return { testo, posti };
+  }
+  // Il verso opposto: le citazioni nell'ordine in cui si leggono, ognuna col posto e col suo commento; `testa` sono le
+  // parole prima della prima. Senza `pos` una citazione apre il messaggio, oltre la fine sta in fondo.
+  function disponi(testo, citate) {
+    const t = testoDi(testo);
+    const ord = lista(citate).filter((c) => c && typeof c === 'object')
+      .map((c, k) => ({ c, k, pos: Math.min(intero(c.pos) || 0, t.length) }))
+      .sort((x, y) => x.pos - y.pos || x.k - y.k);
+    return {
+      testa: t.slice(0, ord.length ? ord[0].pos : t.length).trim(),
+      pezzi: ord.map(({ c, pos }, j) => ({ c, pos, commento: t.slice(pos, j + 1 < ord.length ? ord[j + 1].pos : t.length).trim() })),
+    };
   }
 
   // La citazione come la vede chi la legge: `trovaChat(id)` dà la chat dal filo. Una chat che il filo non ha più (tolta o
@@ -98,11 +146,15 @@
     try { c = typeof trovaChat === 'function' ? trovaChat(r.chat) : null; } catch (_) { c = null; }
     const m = c && Array.isArray(c.messages) ? c.messages[r.i] : null;
     if (!m) return { ...r, manca: true };
-    const passo = passoDi(m.text, r);
+    const role = m.role === 'user' ? 'user' : 'filo';
+    const passo = passoDi(m.text, r, role);
+    // Uno scambio di un'altra app sta nel filo come una riga all'ora in cui è cominciato: è lì che porta il clic.
+    const inizio = c.app && c.messages[0] && typeof c.messages[0].ts === 'string' ? c.messages[0].ts : '';
     return {
       chat: r.chat, i: r.i, ts: typeof m.ts === 'string' ? m.ts : (r.ts || ''),
-      role: m.role === 'user' ? 'user' : 'filo',
+      role,
       testo: taglia(passo != null ? passo : m.text, max),
+      ...(inizio ? { inizio } : {}),
       ...(passo != null ? { passo: true, da: r.da, a: r.a } : {}),
       ...pos,
       ...(typeof m.esterno === 'string' && m.esterno ? { esterno: m.esterno } : {}),
@@ -193,17 +245,29 @@
     }
     let inizio = D.idx[da];
     let fine = D.idx[a - 1] + 1;
-    // La punteggiatura ai capi del passo (un punto finale, le virgolette) resta sua, se c'è anche nell'altro testo.
-    const pulito = testoDi(cosa).trim();
+    // La punteggiatura ai capi del passo (un punto finale, le virgolette) resta sua, se c'è anche nell'altro testo, oltre
+    // quello che il velo copre.
+    const pulito = senzaVelo(testoDi(cosa)).trim();
     const testa = (/^[^\p{L}\p{N}]*/u.exec(pulito) || [''])[0];
     const coda = (/[^\p{L}\p{N}]*$/u.exec(pulito) || [''])[0];
-    if (testa && dove.slice(inizio - testa.length, inizio) === testa) inizio -= testa.length;
-    if (coda && dove.startsWith(coda, fine)) fine += coda.length;
+    const velo = global.SN_MARKDOWN ? global.SN_MARKDOWN.VELO : '';
+    const oltre = (k, segno, passo) => {
+      let p = k;
+      for (const c of passo > 0 ? segno.split('') : segno.split('').reverse()) {
+        while (velo && dove[p] === velo) p += passo;
+        if (dove[p] !== c) return k;
+        p += passo;
+      }
+      return p;
+    };
+    inizio = oltre(inizio - 1, testa, -1) + 1;
+    fine = oltre(fine, coda, 1);
     return { da: inizio, a: fine, tutto: da === 0 && a === D.s.length };
   }
 
   global.SN_RISPOSTA_A = {
     ANTEPRIMA, PER_IL_MODELLO, PER_CERCARE, MAX_CITAZIONI,
     riferimento, daSalvare, lista, posto, risolvi, risolviTutte, daPagina, daPaginaTutte, taglia, trovaPasso, lettere,
+    passo: passoDi, misuraPasso, portaPasso, componi, disponi,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

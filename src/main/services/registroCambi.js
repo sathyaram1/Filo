@@ -5,6 +5,7 @@
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { randomUUID } = require('node:crypto');
 const Disco = require('../shim/storage');
+require('../../shared/partenze.js');
 
 const provenienze = new AsyncLocalStorage();
 const K = () => globalThis.SN_CAMBI;
@@ -114,7 +115,7 @@ function osserva(changes, { incognito }) {
   // Una scrittura che toglie le impostazioni intere è la cancellazione dei dati (ESCLUSIONI.azzeramento).
   if (s && s.newValue && typeof s.newValue === 'object') {
     const cambi = K().cambiImpostazioni(s.oldValue, s.newValue, globalThis.SN_STORAGE.normalizza);
-    registra({ tipo: 'impostazioni', cambi }, { incognito });
+    registra({ tipo: 'impostazioni', cambi: globalThis.SN_PARTENZE.segnaCambi(cambi, s.oldValue, s.newValue) }, { incognito });
   }
   const t = changes[C.FILO_TIMERS];
   if (t && Array.isArray(t.newValue)) registra({ tipo: 'timer', cambi: K().cambiTimer(t.oldValue, t.newValue, adesso) }, { incognito });
@@ -147,7 +148,7 @@ function daRimettere(e, lista) {
   if (!e || !e.annulla || (Array.isArray(e.cambi) && e.cambi.length)) return e;
   const originale = lista.find((x) => x.id === e.annulla);
   if (!originale) return e;
-  const rovescio = (c) => ({ ...c, prima: c.dopo, dopo: c.prima, vuotoPrima: c.vuotoDopo, vuotoDopo: c.vuotoPrima, ...('testoDopo' in c ? { testoPrima: c.testoDopo, testoDopo: c.testoPrima } : {}) });
+  const rovescio = (c) => ({ ...c, prima: c.dopo, dopo: c.prima, vuotoPrima: c.vuotoDopo, vuotoDopo: c.vuotoPrima, seguivaPrima: c.seguivaDopo, seguivaDopo: c.seguivaPrima, ...('testoDopo' in c ? { testoPrima: c.testoDopo, testoDopo: c.testoPrima } : {}) });
   return { ...e, tipo: originale.tipo, cambi: originale.cambi.map(rovescio) };
 }
 
@@ -290,8 +291,9 @@ async function annullaOra(id, prov = {}) {
     if (e.tipo === 'impostazioni') {
       const correnti = await globalThis.SN_STORAGE.getSettings();
       const parziale = K().annulloImpostazioni(e, correnti, globalThis.SN_STORAGE.REPLACE_KEYS);
-      if (app.applicaImpostazioni) await app.applicaImpostazioni(parziale);
-      else await globalThis.SN_STORAGE.updateSettings(parziale);
+      const scelte = globalThis.SN_PARTENZE.scelteDellAnnullo(e.cambi, parziale);
+      if (app.applicaImpostazioni) await app.applicaImpostazioni(parziale, scelte);
+      else await globalThis.SN_STORAGE.updateSettings(parziale, scelte);
     } else if (e.tipo === 'timer') {
       const FM = globalThis.SN_FILO_MEMORY;
       const r = K().annulloTimer(e, await FM.listTimers());

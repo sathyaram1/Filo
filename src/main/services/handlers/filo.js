@@ -4,7 +4,7 @@
 module.exports = function register(on, ctx) {
   const {
     MSG, winOf, broadcastLiveUpdate, handleFiloChat, fermaFiloChat, seguitoFiloChat, handleFiloGenerateDashboard, contaHomeVista,
-    executeFiloAction, controllaUscita: portaUscite, apriDaFilo, SCHEMI_USCITA, ricordaLettoInChat, ricordaVerdettiArchiviati, riordinaMemoria, closeAndTriageChat,
+    executeFiloAction, controllaUscita: portaUscite, apriDaFilo, SCHEMI_USCITA, ricordaLettoInChat, ricordaVerdettiArchiviati, closeAndTriageChat,
     archiviaCongedoAccoglienza, decisioneAzionePagina, segnaLetturaAiuto, segnaTestoNellAiuto, nuovaConversazioneAiuto,
     saveOnboarding, finishOnboarding, claimOnboardingResume, chiaveConferma, ricominciaIntervista,
   } = ctx;
@@ -12,6 +12,7 @@ module.exports = function register(on, ctx) {
   const controllaUscita = require('../contatoriSicurezza').contaUscite(portaUscite);
   const contatori = () => globalThis.SN_CONTATORI_MAIN || null;
   const { soloFilo: soloSuperficiDiFilo } = require('./origine');
+  const { fontiDellaChat } = require('../autonomiaFonti');
   const { SN_CONST } = globalThis;
   const FiloMem = globalThis.SN_FILO_MEMORY;
   const FiloState = globalThis.SN_FILO_STATE;
@@ -45,6 +46,8 @@ module.exports = function register(on, ctx) {
   // Il segno di fine della diretta (#1321) e il turno ripreso dalla pagina ricaricata (#1700.1) stanno in turniVivi.js.
   const TurniVivi = require('../turniVivi');
   on(MSG.FILO_CHAT, soloFilo((msg, sender) => TurniVivi.conduci(msg, sender && sender.wc, () => turnoDellaChat(msg, sender))));
+  on(MSG.FILO_BOZZA, soloFilo(async (msg, sender) => (
+    { ok: true, pronta: await require('../bozzaChat').prepara(sender && sender.wc, msg && msg.testo) })));
   on(MSG.FILO_CHAT_RIAGGANCIA, soloFilo(async (msg, sender) => {
     const wc = sender && sender.wc;
     if (!(msg && msg.reqId)) return { ok: true, ...(await TurniVivi.trova(wc, msg && msg.chatId)) };
@@ -123,12 +126,18 @@ module.exports = function register(on, ctx) {
     if (a && String(a.type || '').toUpperCase() === 'INVIA_FEEDBACK' && AS && AS.haAllegati(a) && msg.assistente === true) {
       // #1664 — dall'Aiuto: le immagini che l'utente gli ha dato e ha tenuto nel riquadro, che sta nello strato di Filo e
       // non nel sito. L'azione resta com'era, perché la conferma da un sito combacia con la richiesta solo così.
-      azione = { ...a, _allegatiIndicati: true, _immaginiAiuto: msg.immaginiAiuto && typeof msg.immaginiAiuto === 'object' ? msg.immaginiAiuto : {} };
+      // Una conferma che le immagini non le ha elencate non fa partire il solo testo: l'Aiuto ha detto che le allegava.
+      if (!msg.immaginiAiuto || typeof msg.immaginiAiuto !== 'object') {
+        const error = 'non sono riuscito ad allegare le immagini. Riprova, o mandala da «Invia feedback»';
+        return { ok: true, executed: false, output: { error, avviso: error } };
+      }
+      azione = { ...a, _allegatiIndicati: true, _immaginiAiuto: msg.immaginiAiuto };
     } else if (a && String(a.type || '').toUpperCase() === 'INVIA_FEEDBACK' && AS && AS.haAllegati(a)) {
       azione = { ...AS.soloQuesti(a, isFilo(origin) && Array.isArray(msg.allegatiScelti) ? msg.allegatiScelti : []), _allegatiIndicati: true };
       // #1664 — le immagini che solo il riquadro sa ridisegnare: valgono per le voci che il main ha segnato da preparare.
       if (isFilo(origin) && msg.allegatiPreparati && typeof msg.allegatiPreparati === 'object') azione._allegatiPreparati = msg.allegatiPreparati;
     }
+    if (azione !== msg.action && Array.isArray(msg.allegatiFermi)) azione._allegatiFermi = msg.allegatiFermi;
     const r = await executeFiloAction(azione, { confirmed: true, sender, assistente: msg.assistente === true, parole: paroleDa(msg), domanda: domandaDa(msg), chatNelFilo: chatId, nelFilo: 'conferma', senzaRilettura });
     if (r && r.output && msg.assistente === true) segnaLetturaAiuto(sender, { ...msg.action, _output: r.output });
     // Dopo l'OK il pulsante dice la cosa fatta, non quella proposta («Filo vuole…»): il testo lo dà il registro,
@@ -145,7 +154,9 @@ module.exports = function register(on, ctx) {
 
   on(MSG.FILO_FEEDBACK_ALLEGATI, soloFilo(async (msg) => {
     const chatId = msg && typeof msg.chatId === 'string' ? msg.chatId : '';
-    return { ok: true, ...(await require('../allegatiDellaChat').anteprima(msg && msg.action, chatId)) };
+    const Allegati = require('../allegatiDellaChat');
+    if (msg && typeof msg.ridisegna === 'string') return { ok: true, dataUrl: await Allegati.daRidisegnare(msg.action, chatId, msg.ridisegna) };
+    return { ok: true, ...(await Allegati.anteprima(msg && msg.action, chatId)) };
   }));
 
   // L'utente ha detto no a una conferma: l'azione non parte e non lo sa nessuno, se non i contatori (#1461).
@@ -181,8 +192,13 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_RUN_ACTION, async (msg, sender, origin) => {
     // Lo usa anche la home per un tasto dell'utente (il riordino): lo dice lei, e solo da una pagina di Filo.
     const via = isFilo(origin) && msg.interfaccia === true ? 'interfaccia' : undefined;
-    const r = await executeFiloAction(msg.action, { sender, assistente: true, via, parole: paroleDa(msg), domanda: domandaDa(msg) });
-    if (r && r.output) segnaLetturaAiuto(sender, { ...msg.action, _output: r.output });
+    // «Segnala» sotto un rifiuto (#2187): dalla home il compito è quello della chat, con le sue letture, non dell'Aiuto.
+    const delRifiuto = msg.rifiuto === true;
+    const chat = delRifiuto && isFilo(origin) && typeof msg.chatId === 'string' ? msg.chatId : '';
+    const r = await executeFiloAction(msg.action, {
+      sender, assistente: !chat, fontiLette: chat ? await fontiDellaChat(chat) : null, delRifiuto, via, parole: paroleDa(msg), domanda: domandaDa(msg),
+    });
+    if (r && r.output && !chat) segnaLetturaAiuto(sender, { ...msg.action, _output: r.output });
     return { ok: true, ...r };
   });
 
@@ -293,6 +309,8 @@ module.exports = function register(on, ctx) {
     // Una volta anche dopo una pausa lunga: il turno lo chiederebbe comunque, e lo aspetterebbe (#1097.1).
     if (msg && msg.perChat === true) {
       Sistema.perLaChat(msg, davanti);
+      // Anche i cambi del giorno, che il turno non aspetta (#3271).
+      globalThis.SN_FX.get().catch(() => {});
       return { ok: true, stato: Sistema.stato() };
     }
     Sistema.richiedi({ davanti, chi: sender && sender.wc, segue });
@@ -519,7 +537,7 @@ module.exports = function register(on, ctx) {
     const fonti = Array.isArray(msg.fonti) ? msg.fonti.filter((x) => typeof x === 'string') : [];
     const l = correzioneDa(msg.testo);
     if (l.error) return l;
-    const com = await FiloMem.descriviRiga(msg.via);
+    const com = await FiloMem.descriviRiga(msg.via, { fonti });
     if (!l.testo) {
       const id = await FiloMem.hideLine(msg.via, { fonti });
       if (id) contatori()?.memoriaCorretta('quaderno', 'togli', com);
@@ -532,6 +550,8 @@ module.exports = function register(on, ctx) {
 
   on(MSG.FILO_MEMORY_RESTORE, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    if (msg && typeof msg.sempreAperta === 'string') return { ok: true, rimessa: !!(await FiloMem.addKeepOpen(msg.sempreAperta, msg.ts)) };
+    if (msg && typeof msg.proposta === 'string') return { ok: true, rimessa: await require('../compattazioneFilo').rimettiProposta(msg.proposta) };
     if (!msg || typeof msg.id !== 'string') return { ok: false, error: 'bad_request' };
     const com = await FiloMem.descriviNascosta(msg.id);
     const rimessa = await FiloMem.restoreHidden(msg.id);
@@ -560,17 +580,6 @@ module.exports = function register(on, ctx) {
     if (!msg || typeof msg.id !== 'string' || !msg.id) return { ok: false, error: 'bad_request' };
     return { ok: true, dove: await IlFilo().dove(msg.id) };
   }));
-
-  // Riordino a mano delle memorie (SPEC-CONTESTO § Le memorie): sposta i dettagli di chi è e delle preferenze in memorie
-  // per argomento anche sotto i tetti.
-  on(MSG.FILO_COMPACT_MEMORY, async (msg, sender, origin) => {
-    if (!isFilo(origin) && !sender?.isShell) return { ok: false, error: 'forbidden' };
-    let fatto;
-    try { fatto = await riordinaMemoria({ forza: true, rilancia: true }); } catch (e) {
-      return { ok: false, error: (e && e.message) || String(e), code: (e && e.code) || 'UNKNOWN', ...globalThis.SN_CHAT_ERRORS.dettagliDelTetto(e) };
-    }
-    return { ok: true, compacted: !!(fatto && (fatto.spostate || fatto.unite)), memory: await FiloMem.getMemory() };
-  });
 
   // ── Archivio delle chat con Filo (#525) ──────────────────────────────────
   //
@@ -929,6 +938,12 @@ module.exports = function register(on, ctx) {
     const list = await FiloMem.deleteTimer(msg.id);
     broadcastLiveUpdate();
     return { ok: true, timers: list };
+  }));
+
+  on(MSG.FILO_RESTORE_TIMER, soloFilo(async (msg) => {
+    const list = await FiloMem.rimettiTimer(msg.id);
+    broadcastLiveUpdate();
+    return { ok: list.some((t) => t.id === msg.id), timers: list };
   }));
 
   on(MSG.FILO_PAUSE_TIMER, soloFilo(async (msg) => {

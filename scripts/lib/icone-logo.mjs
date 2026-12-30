@@ -16,6 +16,13 @@ export const PNG = [
   { lato: 16 }, { lato: 32 }, { lato: 48 }, { lato: 128 }, { lato: 256 }, { lato: 1024, margine: 100 },
 ];
 export const ICO = [16, 24, 32, 48, 64, 128, 256];
+// Il telefono ritaglia l'icona nella sua forma: il disegno sta nel cerchio di 66 su 108 che nessuna forma tocca, e il fondo
+// (res/values/icona.xml) è a parte. Il Play Store la vuole di 512 px, quadrata e piena, e gli angoli li taglia lui.
+export const FONDO = '#2A241D';
+export const TELEFONO = [
+  { nome: '../../android/app/src/main/res/drawable-xxxhdpi/icona_filo.png', lato: 432, margine: 86 },
+  { nome: '../../android/play/immagini/icona-512.png', lato: 512, margine: 52, fondo: FONDO },
+];
 
 const ATTRIBUTI = new Set(['xmlns', 'xmlns:xlink', 'version', 'id', 'viewBox', 'width', 'height', 'transform', 'fill',
   'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'cx', 'cy', 'r', 'd']);
@@ -361,7 +368,18 @@ export function leggiPng(buf) {
   return { w, h, pixel };
 }
 
-/** Tutti i file di assets/icons/ che nascono dai due SVG: nome, dati e, per confrontarli, i pixel di ogni misura. PURA. */
+/** I pixel RGBA posati su un colore pieno: non resta niente di trasparente. */
+function su(pixel, fondo) {
+  const c = colore(fondo, 'fondo').map((v) => v * 255);
+  const out = Buffer.alloc(pixel.length, 255);
+  for (let o = 0; o < pixel.length; o += 4) {
+    const a = pixel[o + 3] / 255;
+    for (let i = 0; i < 3; i++) out[o + i] = Math.round(pixel[o + i] * a + c[i] * (1 - a));
+  }
+  return out;
+}
+
+/** Tutti i file che nascono dai due SVG: nome (da assets/icons/), dati e, per confrontarli, i pixel di ogni misura. PURA. */
 export function fileDelleIcone(svgDi) {
   const fatti = new Map();
   const pixel = (lato, margine = 0) => {
@@ -375,5 +393,9 @@ export function fileDelleIcone(svgDi) {
   });
   const voci = ICO.map((lato) => ({ lato, pixel: pixel(lato) }));
   file.push({ nome: 'icon.ico', dati: inIco(voci.map((v) => ({ lato: v.lato, png: inPng(v.lato, v.pixel) }))), misure: voci });
+  for (const { nome, lato, margine, fondo } of TELEFONO) {
+    const px = fondo ? su(pixel(lato, margine), fondo) : pixel(lato, margine);
+    file.push({ nome, dati: inPng(lato, px), misure: [{ lato, pixel: px }] });
+  }
   return file;
 }

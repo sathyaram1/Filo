@@ -113,6 +113,7 @@
     renderNav(id);
     UI.applyGlossary(body, T.GLOSSARY);
     UI.mountGlossaryUi(body, $('gloss-pop'));
+    nominaModelli(doc, body);
 
     // Il browser non salta all'ancora se il contenuto è arrivato dopo il load.
     if (window.location.hash) {
@@ -129,6 +130,17 @@
       const r = await chrome.runtime.sendMessage({ type: MSG.CORSIA_NOME_IN_USO });
       if (r && r.ok && r.nome && r.nome !== scritto) for (const p of punti) p.textContent = r.nome;
     } catch (_) { /* resta quello scritto nel documento */ }
+  }
+
+  // Il documento nomina il modello che una funzione usa di serie: qui si dice quello che usa davvero.
+  async function nominaModelli(doc, body) {
+    if (!(doc.modelli || []).length) return;
+    const r = await chrome.runtime.sendMessage({ type: MSG.TRASPARENZA_MODELLI, doc: doc.id }).catch(() => null);
+    if (!r || !r.ok) return;
+    for (const el of body.querySelectorAll('[data-modello]')) {
+      const voce = doc.modelli.find((m) => m.funzione === el.dataset.modello && m.nome === el.textContent);
+      if (voce) el.textContent = T.nomeModello(voce, r.inUso[voce.funzione]);
+    }
   }
 
   // I link alle fonti sono verso l'esterno: aprono una scheda, non portano via

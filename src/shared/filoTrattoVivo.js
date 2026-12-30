@@ -46,6 +46,7 @@
   function sezioniUtente({
     sistema, capacita = '', stile = '', modelName = '', profilo = '', preferenze = '', espansioni = '',
     statoSezioni = null, stato = '', cambi = '', files = '', filesList = null, filo = '', terminale = null,
+    versione = null,
   } = {}) {
     const out = [];
     const metti = (chiave, testo, extra = {}) => {
@@ -53,6 +54,7 @@
       if (t) out.push({ chiave, testo: t, ...extra });
     };
     metti('COMPUTER', P().filoChatComputer(sistema, terminale));
+    metti('VERSIONE', versione ? P().filoChatVersione(versione) : '', { rifai: true });
     metti('CAPACITA', capacita ? P().filoChatCapacita(capacita) : '', { rifai: true });
     // Lo stile cambia di rado e vale per ogni risposta: cambiato, si rifà la fotografia invece di dirlo in un messaggio.
     // `dati`: quello che la sezione porta dell'utente, il corpus che la porta delle uscite riconosce (#533, datiDellUtente).
@@ -337,6 +339,7 @@
       }
       case 'ricerca':
         if (stringa(ev.visita)) return null;
+        if (ev.fallita === true) return `ricerca sul web «${campo(ev.testo)}» (non riuscita)`;
         return `ricerca sul web «${campo(ev.testo)}»${Number.isFinite(ev.risultati) ? ` (${ev.risultati} risultati)` : ''}`;
       case 'download': return `scaricamento «${campo(ev.file || ev.scaricamento)}»: ${campo(ev.stato, 40)}`;
       case 'file': {
@@ -464,11 +467,16 @@
   }
 
   // Il nome scelto da altri in un'azione o in un avviso (`nomiDi`, SN_FILO_ACCADUTI): come lo chiama chi lo legge.
+  // Volume, batteria, Bluetooth e Wi-Fi hanno la fonte dei loro esiti: SN_SISTEMA.fonteNomi.
   const FONTE_DEI_NOMI = {
-    scaricati: 'dai nomi dei file scaricati', bluetooth: 'dai nomi di reti e dispositivi', wifi: 'dai nomi di reti e dispositivi',
-    pagine: 'dalle pagine visitate', etichette: 'dalle pagine visitate', timer: 'dai nomi di timer e sveglie',
+    scaricati: 'dai nomi dei file scaricati', pagine: 'dalle pagine visitate', etichette: 'dalle pagine visitate',
+    timer: 'dai nomi di timer e sveglie',
   };
-  const fonteDeiNomi = (k) => (Object.hasOwn(FONTE_DEI_NOMI, k) ? FONTE_DEI_NOMI[k] : 'dalle cose successe');
+  function fonteDeiNomi(k) {
+    if (Object.hasOwn(FONTE_DEI_NOMI, k)) return FONTE_DEI_NOMI[k];
+    if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+    return global.SN_SISTEMA.fonteNomi(k) || 'dalle cose successe';
+  }
   const foglie = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object'
     ? Object.entries(v).flatMap(([k, x]) => (k === 'scaricamento' || k === 'indirizzo' ? [] : foglie(x))) : []);
 
@@ -486,8 +494,8 @@
       case 'file': return g([campo(ev.titolo || ev.file), stringa(ev.prima) ? campo(ev.prima) : ''], 'dai file dell\'editor');
       case 'timer.scattato': return g([campo(ev.nome || '')], 'dai nomi di timer e sveglie');
       case 'sistema':
-        if (ev.cosa === 'rete' && ev.online && stringa(ev.nome)) return g([campo(ev.nome, 80)], 'dai nomi di reti e dispositivi');
-        if (ev.cosa === 'bluetooth') return g([campo(ev.dispositivo, 80)], 'dai nomi di reti e dispositivi');
+        if (ev.cosa === 'rete' && ev.online && stringa(ev.nome)) return g([campo(ev.nome, 80)], fonteDeiNomi('wifi'));
+        if (ev.cosa === 'bluetooth') return g([campo(ev.dispositivo, 80)], fonteDeiNomi('bluetooth'));
         return [];
       case 'azione': {
         if (!stringa(ev.nomiDi)) return [];
@@ -499,6 +507,13 @@
       case 'notifica': return stringa(ev.nomiDi) ? g([campo(ev.testo, 400)], fonteDeiNomi(ev.nomiDi)) : [];
       default: return [];
     }
+  }
+
+  // Una pagina sola, da una voce di contestoFilo.vociDiPagine: delicate e di casa arrivano già senza titolo.
+  function frasePagina(ev) {
+    if (ev.casa) return 'una pagina della rete di casa';
+    if (ev.delicata) return `una pagina di ${ev.sito}`;
+    return `pagina di ${ev.sito || 'un file'}${ev.titolo ? `: «${ev.titolo}»` : ''}${ev.cercato ? ` (cercato «${ev.cercato}»)` : ''}`;
   }
 
   // filo(espandi): messaggi, pagine e cose successe fra due istanti, una riga ciascuna, in ordine. Il testo di altri lo
@@ -529,9 +544,7 @@
       const t = dentro(ev && ev.ts);
       if (t == null) continue;
       if (ev.tipo === 'navigazione') {
-        const riga = ev.casa ? 'una pagina della rete di casa'
-          : (ev.delicata ? `una pagina di ${ev.sito}` : `pagina di ${ev.sito || 'un file'}${ev.titolo ? `: «${ev.titolo}»` : ''}${ev.cercato ? ` (cercato «${ev.cercato}»)` : ''}`);
-        voci.push({ t, riga, fuori: conTesto(ev) });
+        voci.push({ t, riga: frasePagina(ev), fuori: conTesto(ev) });
         continue;
       }
       const r = rigaDi(ev);
@@ -566,6 +579,6 @@
 
   global.SN_TRATTO_VIVO = {
     MAX_RIGHE_EVENTI, MAX_SITI, MAX_TITOLI, sezioniUtente, datiDellUtente, INGRESSI_CON_DATI, parteUtente, confronta, rendiCambiate, turniDi, inizioEventi, eventiPerMessaggi,
-    rendiEventi, rendiPagine, rigaDi, daFuoriDi, rileggi, RILETTO_MAX_CARATTERI, preambolo, righeMemoria, unisciDaFuori,
+    rendiEventi, rendiPagine, rigaDi, daFuoriDi, frasePagina, rileggi, RILETTO_MAX_CARATTERI, preambolo, righeMemoria, unisciDaFuori,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

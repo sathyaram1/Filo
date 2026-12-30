@@ -234,7 +234,7 @@
       return err;
     }
     const DAL_ROUTER = new Set(['complete', 'streamComplete', 'embed']);
-    // La ritenzione zero (#831) e la regola dei crediti (#830) hanno la frase condivisa su ogni strada; le altre frasi
+    // La ritenzione zero (#831) e la regola su cosa paga Filo (#830) hanno la frase condivisa su ogni strada; le altre frasi
     // di voce e dettatura restano loro.
     const condivisa = (err) => Boolean(err && /^(zdr|crediti$)/.test(String(err.reason || '')));
     const conLaFrase = (err, s, action, method) => (DAL_ROUTER.has(method) || condivisa(err) ? conLaFunzione(err, s, action) : err);
@@ -277,11 +277,10 @@
       if (await costs.isOverLimit(settings && settings.monthlyLimitEur)) throw limitError();
     }
 
-    // `servedBy` a parte: solo testo e streaming lo mettono dentro usage, e la riga del registro d'uso senza resta «non detto» (#542).
-    async function recordCost(settings, action, provider, model, usage, servedBy) {
+    async function recordCost(settings, action, provider, model, usage) {
       try {
         const eur = await costs.record({
-          action, provider, model, usage: usage || {}, servedBy: servedBy || (usage && usage.servedBy) || '',
+          action, provider, model, usage: usage || {},
           pricing: (settings.pricing && settings.pricing[model]) || null,
           usdToEur: settings.usdToEur,
         });
@@ -313,7 +312,7 @@
       const provider = res.provider || (chain[0] && chain[0].provider);
       const model = res.model || (chain[0] && chain[0].model);
       const { servedBy, violation } = noteServed(s, action, { ...res, model });
-      const costEur = await recordCost(s, action, provider, model, res.usage, servedBy);
+      const costEur = await recordCost(s, action, provider, model, res.usage);
       // Una risposta tornata senza conto (interrotta dopo aver scritto, #1302) si è pagata: il costo lo dice il router dopo.
       if (res.generationId && !carriesCost(res.usage)) {
         const keySource = (res.usage && res.usage.keySource) || '';
@@ -334,13 +333,13 @@
       } catch (e) { m.fine(false); maiPartita(opts.action, e); throw e; }
     }
 
-    async function completeMisurato({ action, settings, attempts, messages, tools, toolChoice, signal, onFallback, modalities, proporzioni } = {}, m) {
+    async function completeMisurato({ action, settings, attempts, messages, tools, toolChoice, signal, onFallback, modalities, proporzioni, risoluzione } = {}, m) {
       const { s, chain } = await chainFor({ action, settings, attempts, messages });
       let r;
       try {
         const daMandare = await senzaSegreti(messages, action);
         r = await providers().completeWithFallback({
-          attempts: chain, messages: daMandare, cache: pianoCache(action, daMandare, s), tools, toolChoice, signal, onFallback, onTentativoFallito: m.errore, modalities, proporzioni,
+          attempts: chain, messages: daMandare, cache: pianoCache(action, daMandare, s), tools, toolChoice, signal, onFallback, onTentativoFallito: m.errore, modalities, proporzioni, risoluzione,
         });
       } catch (e) {
         throw conLaFunzione(e, s, action);
@@ -416,7 +415,7 @@
         try { r = await P.lookupServedBy({ apiKey, generationId }); } catch (_) { r = null; }
         if (r && !costDone && Number.isFinite(r.costUsd) && r.costUsd > 0) {
           costDone = true;
-          const eur = await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' }, r.servedBy);
+          const eur = await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' });
           m.tardiva(model, r.costUsd);
           if (typeof onCosto === 'function' && eur > 0) { try { onCosto(eur); } catch (_) {} }
         }
@@ -477,7 +476,7 @@
       const costNow = carriesCost(usage) || (!later && Boolean(usage));
       const keySourceUsata = r.keySource || (usage && usage.keySource) || '';
       // Chi ha pagato decide se il costo conta per il limite di spesa (#591.4): la voce lo dice fuori da `usage`.
-      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, { ...usage, keySource: keySourceUsata }, servedBy) : 0;
+      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, { ...usage, keySource: keySourceUsata }) : 0;
       m.chiamata(chiamataDi(r, r.model || a.model, { spesa: costNow ? spesaDi(s, a.model, usage) : null }));
       contaServizio('servita', action, { modello: r.model || a.model, provider: a.provider, keySource: keySourceUsata, ignota: !servedBy && !later });
       if (later) {
@@ -496,11 +495,11 @@
       return { ...r, servedBy, violation, costEur };
     }
 
-    // Crediti finiti: lo stesso avviso delle chat, una volta, e nessun altro tentativo con la stessa chiave.
-    function fineCrediti(err) {
+    // Tetto della chiave raggiunto: lo stesso avviso delle chat, una volta, e nessun altro tentativo con la stessa chiave.
+    function tettoRaggiunto(err) {
       const W = global.SN_WALLET;
-      if (!W || typeof W.isOutOfCredits !== 'function' || !W.isOutOfCredits(err)) return false;
-      try { global.SN_WALLET_MAIN?.outOfCreditsNotice(err); } catch (_) {}
+      if (!W || typeof W.isTettoRaggiunto !== 'function' || !W.isTettoRaggiunto(err)) return false;
+      try { global.SN_WALLET_MAIN?.tettoRaggiunto(err); } catch (_) {}
       return true;
     }
 
@@ -578,10 +577,10 @@
         let costEur = 0;
         if (risposte) {
           seen = noteServed(s, action, { servedBy, model: a.model, keySource: somma.keySource });
-          costEur = await recordCost(s, action, a.provider, a.model, somma, seen.servedBy);
+          costEur = await recordCost(s, action, a.provider, a.model, somma);
         }
         if (esito.fermo) conLaFrase(esito.fermo, s, action, 'decisions');
-        if (esito.fermo && fineCrediti(esito.fermo) && !risposte) throw esito.fermo;
+        if (esito.fermo && tettoRaggiunto(esito.fermo) && !risposte) throw esito.fermo;
         if (esito.fermo && !risposte && !esito.interrotto) {
           ultimo = esito.fermo;
           continue;

@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
 import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 import { fileDellaHome } from '../helpers/home.mjs';
+import { fileDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -152,7 +153,7 @@ test('ogni strada ha chi la conta, e le chiusure delle schede hanno la loro', ()
     'src/main/barraLaterale.js', 'src/main/ipc.js', ...percorsiDiHandlers(), 'src/main/services/handlers/nav.js',
     'src/main/services/handlers/contatori.js', 'src/renderer/shell.js', 'src/renderer/fila-schede.js', 'src/content/content.js', 'src/content/actions.js',
     'src/preload/page-preload.js', 'src/pages/dashboard/dashboard-comandi.js', 'src/pages/dashboard/dashboard-carte.js',
-    'src/pages/dashboard/dashboard-attivita.js', ...fileDellaHome()].map(leggi).join('\n');
+    ...fileDelleAttivita().map((n) => `src/pages/dashboard/${n}`), ...fileDellaHome()].map(leggi).join('\n');
   // La riga di icone del tasto destro non c'è più (#1246): resta nell'elenco e nelle regole, e nessuno la conta.
   const morte = ['tasto_destro_riga'];
   for (const v of [...S.VIE_AZIONE, ...S.VIE_CRONOLOGIA, ...S.VIE_PAGINA, ...S.VIE_AIUTO, ...S.MOTIVI_A_VUOTO]) {
@@ -320,33 +321,13 @@ test('Ctrl+Shift+T: la scheda data chiusa entro dieci secondi senza navigare con
   assert.deepEqual((await dellOra(b)).tasto_da_browser, { 'aspettativa_mancata:ctrl_shift_t': 1 });
 });
 
-test('Ctrl+L: la home lasciata entro dieci secondi senza scrivere conta, una volta; scritta o tenuta no', async () => {
+test('Ctrl+L: la barra dell\'indirizzo lasciata entro dieci secondi conta; tenuta di più, in incognito o un nome che non c\'è no', async () => {
   const b = banco();
-  const finestra = {};
-  const home = { url: 'filo://newtab/' };
-  const altra = { url: 'https://altra.example/' };
-  b.m.inVista(finestra, home, home.url);
-  b.m.attesa(home, 'ctrl_l');
-  b.t += 2000;
-  b.m.inVista(finestra, altra, altra.url);
-  b.m.inVista(finestra, home, home.url);
-  b.m.inVista(finestra, altra, altra.url);
-  // Scritta: anche solo Invio o un incolla.
-  b.m.inVista(finestra, home, home.url);
-  b.m.attesa(home, 'ctrl_l');
-  b.m.inputScheda(home, tasto('v', { control: true }));
-  b.m.inVista(finestra, altra, altra.url);
-  // Tenuta oltre i dieci secondi, poi chiusa.
-  b.m.inVista(finestra, home, home.url);
-  b.m.attesa(home, 'ctrl_l');
-  b.t += 12_000;
-  b.m.chiusa(finestra, home);
-  // Lasciata navigando altrove nella stessa scheda, senza scrivere.
-  const stessa = { url: 'filo://newtab/' };
-  b.m.inVista(finestra, stessa, stessa.url);
-  b.m.attesa(stessa, 'ctrl_l');
-  b.m.inputScheda(stessa, tasto('Control', { control: true }));
-  b.m.inVista(finestra, stessa, 'https://indietro.example/');
+  b.m.mancata('ctrl_l', 2000);
+  b.m.mancata('ctrl_l', 10_000);
+  b.m.mancata('ctrl_l', 12_000);
+  b.m.mancata('ctrl_t', 10);
+  b.m.mancata('ctrl_l', 10, { incognito: true });
   assert.deepEqual((await dellOra(b)).tasto_da_browser, { 'aspettativa_mancata:ctrl_l': 2 });
 });
 

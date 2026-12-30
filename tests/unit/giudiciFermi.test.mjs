@@ -42,7 +42,7 @@ test('il primo 402 dei giudici: barra con la cosa da fare e il tasto per Ri-valu
   await f.g.colpo('avvio');
   assert.equal(f.barre.length, 1);
   assert.match(f.barre[0].testo, /senza credito/);
-  assert.match(f.barre[0].testo, /Ricarica il credito della chiave dei giudici, poi in Gestione premi «Ri-valuta i non filtrati»/);
+  assert.match(f.barre[0].testo, /Ricarica il credito della chiave dei giudici\. Le segnalazioni in attesa ripartono da sole entro un’ora, o subito con «Ri-valuta i non filtrati»/);
   assert.deepEqual(f.barre[0].opts.azioni, [{ label: 'Apri Ri-valuta', apriFilo: 'filo://manage/manage.html#rivaluta' }]);
   assert.equal(f.barre[0].opts.durataSec, undefined, 'la barra resta finché l\'owner non la chiude');
   assert.equal(f.barre[0].opts.chiave, 'giudici-fermi');
@@ -61,7 +61,7 @@ const GIORNO = 24 * 60 * 60 * 1000;
 test('chiave al suo tetto di spesa: la causa vera, e cosa fare è alzarlo, non reimpostare la chiave', async () => {
   const f = finti({ letture: [{ risposto: true, raw: { ...EP1, causa: 'key_limit' } }] });
   await f.g.colpo('avvio');
-  assert.match(f.barre[0].testo, /ha raggiunto il suo tetto di spesa.*Alza il tetto della chiave su OpenRouter/);
+  assert.match(f.barre[0].testo, /ha raggiunto il suo tetto di spesa.*Alza il tetto della chiave su OpenRouter.*ripartono da sole entro un’ora/);
   assert.doesNotMatch(f.barre[0].testo, /Reimposta|rifiutata/);
   assert.equal(f.vive()[0].action.titolo, 'La chiave dei giudici ha raggiunto il suo tetto di spesa');
   assert.equal(f.vive()[0].action.apri, 'filo://manage/manage.html#rivaluta');

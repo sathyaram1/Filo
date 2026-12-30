@@ -54,20 +54,20 @@
   //              da qui se la riga d'uso va scritta;
   //   keyFallback { status } se il ripiego è avvenuto, altrimenti null.
   // Se anche la riserva rifiuta, l'errore che risale è il SUO (con la
-  // personale un 402 sono i crediti finiti), e il rifiuto della chiave
-  // propria resta comunque registrato: la pagina Crediti lo mostra.
+  // personale un 402 è il limite della settimana), e il rifiuto della chiave
+  // propria resta comunque registrato: la pagina dell'uso lo mostra.
   // La prova di una chiave non ripiega (SN_WALLET_MAIN.senzaRipiego).
   // `makeInit(chiave, { own })` riceve anche se quella chiave è la propria: con l'interruttore della chiave propria
-  // (#962) il corpo cambia lista di esclusione, e il ripiego sui crediti riparte con l'intera. `ripiegoAmmesso`, se
-  // c'è, decide prima del ripiego se i crediti ammettono la chiamata: dove il router non applica la lista (voce,
-  // dettatura) la si controlla qui, e se non la ammettono il rifiuto della chiave propria risale com'è.
-  // `model` e `providerRouting` servono alla regola dei crediti (#830): coi crediti la richiesta di un modello fuori
-  // politica non parte, e la chiave propria rifiutata non ripiega su di loro.
+  // (#962) il corpo cambia lista di esclusione, e il ripiego sulla personale riparte con l'intera. `ripiegoAmmesso`, se
+  // c'è, decide prima del ripiego se la personale ammette la chiamata: dove il router non applica la lista (voce,
+  // dettatura) la si controlla qui, e se non la ammette il rifiuto della chiave propria risale com'è.
+  // `model` e `providerRouting` servono alla politica (#830): con la chiave di Filo la richiesta di un modello fuori
+  // politica non parte, e la chiave propria rifiutata non ripiega su quella.
   // `tettoPagabile`: la chiamata ha un tetto della risposta (`makeInit` riceve anche `tetto`), e un 402 «can only afford N»
   // la rifà con la stessa chiave a N prima di qualunque ripiego: il credito regge una risposta normale (#1302.2).
   async function fetchWithKey(url, apiKey, makeInit, { ripiegoAmmesso = null, model = '', providerRouting = null, tettoPagabile = false, tettoChiesto = null } = {}) {
     const startSource = await keySourceOf(apiKey);
-    if (PAGA_FILO.has(startSource) && !(await ammessoCoiCrediti(model, providerRouting))) throw erroreCrediti(model);
+    if (PAGA_FILO.has(startSource) && !(await ammessoDallaPolitica(model, providerRouting))) throw erroreFuoriPolitica(model);
     let tettoSceso = null;
     let keyUsed = apiKey;
     // Un 401 sulla chiave personale: è stata spenta mentre Filo stava fermo. Chi tiene le chiavi ne chiede una nuova e
@@ -105,10 +105,10 @@
       if (W.isKeyRefusal(res.status, detail)) {
         try { alt = await K.alternativeKeyFor(apiKey); } catch (_) { alt = null; }
       }
-      if (alt && alt.key && !(await ammessoCoiCrediti(model, providerRouting))) {
+      if (alt && alt.key && !(await ammessoDallaPolitica(model, providerRouting))) {
         try { await K.noteOwnKeyRefusal({ status: res.status, detail, served: false }); } catch (_) {}
         contaRipiego(res.status, 'non_ammesso');
-        throw erroreCrediti(model, { chiaveRifiutata: res.status });
+        throw erroreFuoriPolitica(model, { chiaveRifiutata: res.status });
       }
       if (alt && alt.key && typeof ripiegoAmmesso === 'function') {
         let ammesso = false;
@@ -121,8 +121,8 @@
       }
       if (alt && alt.key) {
         const refused = { status: res.status, detail };
-        // Il rifiuto si annota DOPO il ripiego: Crediti dice che Filo ha
-        // usato i crediti solo se la personale ha risposto davvero.
+        // Il rifiuto si annota DOPO il ripiego: la pagina dell'uso dice che ha
+        // risposto la chiave di Filo solo se la personale ha risposto davvero.
         let ripiego = null;
         keyUsed = alt.key;
         try {
@@ -145,7 +145,7 @@
     }
     const keySource = keyUsed === apiKey ? startSource : await keySourceOf(keyUsed);
     // La chiave propria ha appena servito una chiamata: il rifiuto ricordato
-    // in Crediti (se c'era) non vale più, e spesa e residuo sono cambiati.
+    // nella pagina dell'uso (se c'era) non vale più, e spesa e residuo sono cambiati.
     if (res.ok && keySource === 'own' && K && typeof K.noteOwnKeySuccess === 'function') {
       try { K.noteOwnKeySuccess().catch(() => {}); } catch (_) {}
     }
@@ -165,20 +165,20 @@
     return Number(chiesto) > 0 && n >= Number(chiesto) ? null : Math.floor(n);
   }
 
-  // Il ripiego dalla chiave propria ai crediti, per status ed esito: lo contano i contatori del servizio (#1472).
+  // Il ripiego dalla chiave propria alla personale, per status ed esito: lo contano i contatori del servizio (#1472).
   function contaRipiego(status, esito) {
     try { require('../contatoriServizio').misura('ripiegoChiave', status, esito); } catch (_) {}
   }
 
-  // Chiavi che spendono i crediti di Filo. Una chiave di provenienza ignota ('') è quella dei test senza portafoglio.
+  // Chiavi che paga Filo. Una chiave di provenienza ignota ('') è quella dei test senza portafoglio.
   const PAGA_FILO = new Set(['personal', 'factory']);
-  async function ammessoCoiCrediti(model, routing) {
+  async function ammessoDallaPolitica(model, routing) {
     const C = global.SN_CONST;
     if (!model || !C || typeof C.creditsAllowModelLetto !== 'function') return true;
     return C.creditsAllowModelLetto(model, routing && routing.weights);
   }
   // Il codice e la frase del «nessun host ammesso» (#828); chi conosce la funzione la ricompone (modelGate).
-  function erroreCrediti(model, { chiaveRifiutata = 0 } = {}) {
+  function erroreFuoriPolitica(model, { chiaveRifiutata = 0 } = {}) {
     const CE = global.SN_CHAT_ERRORS;
     const err = new Error(`NO_ALLOWED_HOST ${model}`);
     err.code = 'NO_ALLOWED_HOST';
@@ -187,11 +187,11 @@
     err.model = model;
     err.hosts = [];
     if (chiaveRifiutata) err.chiaveRifiutata = chiaveRifiutata;
-    if (CE && typeof CE.motivoCrediti === 'function') {
-      err.motivo = CE.motivoCrediti(!!chiaveRifiutata);
-      err.message = CE.fraseNessunHost({ modello: model, motivo: err.motivo, rimedio: CE.rimedioCrediti('opzioni', !!chiaveRifiutata) });
+    if (CE && typeof CE.motivoChiaveDiFilo === 'function') {
+      err.motivo = CE.motivoChiaveDiFilo(!!chiaveRifiutata);
+      err.message = CE.fraseNessunHost({ modello: model, motivo: err.motivo, rimedio: CE.rimedioChiaveDiFilo('opzioni', !!chiaveRifiutata) });
     }
-    console.warn(`[Filo policy] "${model}" non è fra i modelli dei crediti di Filo: ${chiaveRifiutata ? 'niente ripiego dalla chiave propria' : 'richiesta non partita'}`);
+    console.warn(`[Filo policy] "${model}" non è fra i modelli che la chiave di Filo paga: ${chiaveRifiutata ? 'niente ripiego dalla chiave propria' : 'richiesta non partita'}`);
     return err;
   }
 
@@ -203,7 +203,7 @@
   }
 
   // La lista di esclusione di una chiamata (#962): pagata con la chiave propria a interruttore acceso vale la sua
-  // (`ownKeyIgnore`), pagata coi crediti di Filo, anche dopo un ripiego, sempre l'intera.
+  // (`ownKeyIgnore`), pagata con la chiave di Filo, anche dopo un ripiego, sempre l'intera.
   function excludedFor(routing, ownKey) {
     const r = routing && typeof routing === 'object' ? routing : {};
     const list = ownKey && Array.isArray(r.ownKeyIgnore) ? r.ownKeyIgnore : r.ignore;
@@ -269,7 +269,8 @@
       delete p.sort;
       p.allow_fallbacks = false;
     }
-    if (zdrApplies(model, ownKey)) p.zdr = true;
+    // `zdr` chiesta da chi chiama (i dati del cerca bonus, #3452): vale anche con la chiave propria.
+    if (r.zdr === true || zdrApplies(model, ownKey)) p.zdr = true;
     return Object.keys(p).length ? p : null;
   }
 
@@ -580,10 +581,10 @@
   const Immagini = require('./openrouterImmagini')({ fetchWithKey, buildHeaders, payloadFor, httpError });
 
   // `modalities`: ['image', 'text'] per un modello che disegna (#2272); le immagini tornano in `images` come data: URL.
-  // `quality` e `proporzioni` valgono solo per chi fa solo immagini.
-  async function complete({ apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities, quality, proporzioni }) {
+  // `quality`, `proporzioni` e `risoluzione` valgono solo per chi fa solo immagini.
+  async function complete({ apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities, quality, proporzioni, risoluzione }) {
     if (Array.isArray(modalities) && modalities.includes('image') && await Immagini.soloImmagini(model)) {
-      return Immagini.disegna({ apiKey, model, messages, providerRouting, signal, quality, proporzioni });
+      return Immagini.disegna({ apiKey, model, messages, providerRouting, signal, quality, proporzioni, risoluzione });
     }
     // usage.include: OpenRouter aggiunge alla risposta il costo in dollari
     // della chiamata (`usage.cost`), quello che conta sul tetto della chiave
@@ -742,7 +743,7 @@
   // Errore HTTP con status e provider strutturati (come per le chat, #331).
   // Porta con sé anche da quale chiave si era partiti e se il ripiego sulla
   // personale c'è stato e ha fallito (fetchWithKey li lascia sulla risposta):
-  // un 402 «la tua chiave» e un 402 «anche i crediti di Filo» sono due frasi
+  // un 402 «la tua chiave» e un 402 «anche quella di Filo» sono due frasi
   // diverse per l'utente.
   // Quanto chiede di aspettare un 429 o un 5xx: Retry-After in secondi o come data, o l'istante in cui il tetto riparte.
   function attesaChiesta(res, ora = Date.now()) {
@@ -858,7 +859,10 @@
   // parametri, il tetto non c'entra. Sull'errore `tettoRetto` è il tetto con cui rifarla (vedi tettoDaRiprovare).
   async function httpError(res, { tools = false, maxTokens = null, apiKey = '', model = '', providerRouting = null, tettoProvato = null } = {}) {
     const errText = await res.text().catch(() => '');
-    const err = new Error(`OpenRouter ${res.status}: ${errText.slice(0, 300)}`);
+    // Un rifiuto può ripetere la richiesta (`flagged_input` della moderazione). L'errore finisce nei log e nella diagnosi di un
+    // feedback: di una richiesta a ritenzione zero chiesta da chi chiama (i dati del cerca bonus, #3452) resta il numero.
+    const riservata = !!providerRouting && providerRouting.zdr === true;
+    const err = new Error(`OpenRouter ${res.status}: ${riservata ? 'risposta non riportata, la richiesta era riservata' : errText.slice(0, 300)}`);
     err.status = res.status;
     err.provider = 'openrouter';
     const host = hostDelGuasto(errText);
@@ -971,7 +975,7 @@
   // Lo dice il catalogo; senza, solo un rifiuto che la nomina. Il codice è quello di #828: la frase ha un punto solo.
   const RIFIUTI_SENZA_HOST = ['DATA_POLICY', 'NO_PROVIDER_ALLOWED', 'PARAMS'];
   async function nessunHostZdr(err, { apiKey, model, providerRouting, ownKey, errText }) {
-    if (!zdrApplies(model, ownKey)) return false;
+    if (!(providerRouting && providerRouting.zdr === true) && !zdrApplies(model, ownKey)) return false;
     const nomina = /zero data retention|\bzdr\b/i.test(String(errText || ''));
     if (!nomina && !RIFIUTI_SENZA_HOST.includes(routerRefusal(errText))) return false;
     let zdr = null;
@@ -1170,15 +1174,15 @@
     throw err;
   }
 
-  // Voce, dettatura e classificatori: il controllo degli host con la lista della chiave di partenza, e il ripiego sui
-  // crediti solo se chi serve il modello lo ammette anche la loro (#962).
+  // Voce, dettatura e classificatori: il controllo degli host con la lista della chiave di partenza, e il ripiego sulla
+  // personale solo se chi serve il modello lo ammette anche la sua (#962).
   async function hostCheckedFetch(url, { apiKey, model, providerRouting, body, signal }) {
     const source = await keySourceOf(apiKey);
-    // Prima degli host: un modello che i crediti non pagano non arriva a chiedere chi lo serve.
-    if (PAGA_FILO.has(source) && !(await ammessoCoiCrediti(model, providerRouting))) throw erroreCrediti(model);
+    // Prima degli host: un modello che la chiave di Filo non paga non arriva a chiedere chi lo serve.
+    if (PAGA_FILO.has(source) && !(await ammessoDallaPolitica(model, providerRouting))) throw erroreFuoriPolitica(model);
     const own = source === 'own' && !!providerRouting && Array.isArray(providerRouting.ownKeyIgnore);
     await ensureAllowedHost({ apiKey, model, providerRouting, ownKey: own, filoPays: source !== 'own' });
-    // Il ripiego sui crediti cambia chi paga: lista intera e ritenzione zero.
+    // Il ripiego cambia chi paga: lista intera e ritenzione zero.
     const ripiegoAmmesso = source === 'own'
       ? async () => (await hostVerdict({ apiKey, model, providerRouting, ownKey: false, filoPays: true })).ok
       : null;
@@ -1324,7 +1328,7 @@
 
   // ─── Cosa sa OpenRouter di una chiave ─────────────────────────────────────
   // `GET /auth/key` con la chiave come Bearer: etichetta, tetto (null = nessun
-  // tetto), spesa, residuo. La pagina Crediti lo mostra per la chiave propria.
+  // tetto), spesa, residuo. La pagina dell'uso lo mostra per la chiave propria.
   // Nessun ripiego qui: la domanda è proprio su QUELLA chiave.
   //
   // Il tetto su una chiave è facoltativo e di solito non c'è: allora quello

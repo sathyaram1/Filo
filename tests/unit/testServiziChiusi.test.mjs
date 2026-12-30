@@ -135,6 +135,8 @@ test('in modalità test si chiudono tutte le porte, fuori no', () => {
   assert.deepEqual(eventi, {});
 
   const prima = globalThis.fetch;
+  const letture = require(join(ROOT, 'src', 'main', 'services', 'safe-fetch.js'))._dip;
+  const trasporto = letture.trasporto;
   try {
     assert.equal(S.chiudiServiziNeiTest({ inTest: true, app, cookies, avvisa: () => {} }), true);
     assert.equal(filtro, S.hostChiuso);
@@ -142,8 +144,10 @@ test('in modalità test si chiudono tutte le porte, fuori no', () => {
     eventi['session-created'](nuova);
     assert.deepEqual(agganciate, [nuova], 'una sessione nata dopo (incognito, privacy) va chiusa anche lei');
     assert.equal(globalThis.fetch.__filoServiziChiusi, true, 'anche il fetch del main');
+    assert.equal(letture.trasporto.__filoServiziChiusi, true, 'e le letture che non passano da fetch');
   } finally {
     globalThis.fetch = prima;
+    letture.trasporto = trasporto;
   }
 });
 

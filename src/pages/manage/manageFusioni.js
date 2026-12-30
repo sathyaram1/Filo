@@ -16,7 +16,7 @@
     const MERGE_APPROVAL_APPROVE = (window.SN_MSG?.MSG?.MERGE_APPROVAL_APPROVE) || 'merge_approval_approve';
     const MERGE_APPROVAL_DISCARD = (window.SN_MSG?.MSG?.MERGE_APPROVAL_DISCARD) || 'merge_approval_discard';
 
-    // ── Fusioni in attesa del via libera (docs/SPEC-RIDISEGNO-MAX.md §10) ─────────
+    // ── Fusioni in attesa del via libera ─────────
     //
     // UNA FUSIONE FERMA È UNA SEGNALAZIONE COL QUADRATO ROSSO (contratto
     // 2026-09-13). Prima viveva in un riquadro suo, in cima ai Ricevuti: due

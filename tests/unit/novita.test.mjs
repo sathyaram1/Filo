@@ -112,7 +112,7 @@ test('ogni riga del registro è testo, o un oggetto con testo e numero (o elenco
       if (typeof r === 'string') continue;
       assert.equal(typeof r.testo, 'string', `${n.version}: riga senza testo`);
       assert.ok(PN.segnalazioneValida(r.segnalazione), `${n.version}: «${r.testo.slice(0, 60)}» ha un numero di segnalazione non valido`);
-      assert.deepEqual(Object.keys(r).sort(), ['segnalazione', 'testo'], `${n.version}: campi in più`);
+      assert.deepEqual(Object.keys(r).filter((k) => k !== 'apri').sort(), ['segnalazione', 'testo'],`${n.version}: campi in più`);
     }
   }
 });
@@ -123,11 +123,4 @@ test('una parte vera delle righe uscite si apre sulla sua segnalazione', () => {
   const righe = N.uscite(null, pkg.version).flatMap((v) => [...v.features, ...v.fixes]);
   const collegate = righe.filter((r) => r.segnalazioni.length);
   assert.ok(collegate.length >= Math.ceil(righe.length / 10), `${collegate.length} righe collegate su ${righe.length}`);
-});
-
-// Le righe nuove prendono il numero solo se chi scrive il changelog lo sa (decisione D-252 sul #1956).
-test('le istruzioni comuni, dove spiegano la riga di changelog, chiedono il numero della segnalazione', () => {
-  const consegna = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8').split('## Consegna')[1].split('\n## ')[0];
-  const punto = consegna.slice(consegna.indexOf('**Riga di changelog**'));
-  assert.match(punto.split('\n\n')[0], /segnalazione: <num>/);
 });

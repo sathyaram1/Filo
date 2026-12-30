@@ -54,10 +54,15 @@ import { ATTESA_BLOCCANTE_MAX_S, aspettaNelComando } from './lib/attesa-in-primo
 import { contoMessaggi, rigaBlocchi } from './lib/attese-messaggio.mjs';
 import { RIGA_COSA_MAX, RISULTATO_SPOSTATO, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, testoDi } from './lib/righe-rapporto.mjs';
 export { RISULTATO_SPOSTATO, SEGNO_SPOSTATA, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, segnoAspetta } from './lib/righe-rapporto.mjs';
+import { agentIdDi, eSottoAgente, idLanciatore, lanciatoreDi, leggiMeta } from './lib/meta-sotto-agente.mjs';
+import { TOK_PER_CARATTERE, misuraRisultato, taraturaContesto } from './lib/token-risultati.mjs';
+export { TARATURA_MIN_CARATTERI, TOK_PER_CARATTERE, misuraRisultato, taraturaContesto, tokImmagine } from './lib/token-risultati.mjs';
 import { LISTINO, NOMI_TARIFFA, valutaUso } from './lib/listino-modelli.mjs';
 export {
-  LISTINO, NOMI_TARIFFA, PREZZI, VELOCE, VELOCE_RIPIEGO, VERSIONI, famigliaPrezzo, scrittureCache, valutaUso, velocitaPrezzo,
+  LISTINO, NOMI_TARIFFA, PREZZI, VELOCE, VELOCE_RIPIEGO, VERSIONI, confrontaVersioni, famigliaPrezzo, scrittureCache, ultimaVersione, valutaUso,
+  velocitaPrezzo,
 } from './lib/listino-modelli.mjs';
+import { NOTA_RETE, chiamaLaRete, leggiNotaRete, notaRete, programmaDiRete } from './routine-rete-shell.mjs';
 import { marcatoreWorker } from './lib/dati-worker.mjs';
 import { confrontoDecisione, decisioneDelBiglietto, dirImpostazioniUtente, modelloForzato } from './lib/orchestratore-cieco.mjs';
 
@@ -71,37 +76,9 @@ export function slugProgetto(percorso) {
 
 // I comandi della shell che scaricano da un indirizzo, contati in `tools.byName` sotto questo nome (#2337).
 export const STRUMENTO_RETE = 'Bash_rete';
-// L'elenco del classificatore dei comandi (PROGRAMMI_RETE di src/shared/cmdClassify.js), qui senza importarlo: un
-// modulo dell'app raggiunto da uno script dell'owner vorrebbe il suo sì a ogni modifica. La sentinella in
-// tests/unit/perizia.test.mjs li tiene uguali. In più gh, e un interprete che apre un indirizzo; git solo con un indirizzo.
-const RE_PROGRAMMA_RETE = /^(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|aria2c|lynx|w3m|links|nc|ncat|netcat|telnet|ssh|scp|sftp|ftp|rsync|http|https|xh|ping|nslookup|dig|host|resolve-dnsname|test-netconnection|start-bitstransfer|certutil|bitsadmin|tracert|traceroute|whois|socat|smbclient|git)(?:\.exe)?\b/i;
-const RE_SOLO_QUI = /^gh(?:\.exe)?\b/i;
-const RE_INTERPRETE = /^(?:node|nodejs|deno|bun|python[0-9.]*|py|perl|ruby|php|pwsh|powershell)(?:\.exe)?\b/i;
-const RE_INDIRIZZO = /\b(?:https?|ftp):\/\//i;
-// I prefissi che lasciano il programma dopo (#2337.3): anche «timeout 30», le variabili («LANG=C»), nice e simili.
-// Anche le parole dei cicli e delle condizioni («do curl …», «then wget …»).
-const RE_PREFISSI = /^(?:(?:sudo|command|exec|nohup|time|setsid|unbuffer|chronic|do|then|else|elif|if|while|until|!|\{|nice(?:\s+-n\s*\S+|\s+-\S+)*|ionice(?:\s+-\S+)*|stdbuf(?:\s+-\S+)*|timeout(?:\s+-[ks]\s+\S+|\s+--?\S+)*\s+\d\S*|env(?:\s+-\S+)*(?:\s+\S+=\S*)*|xargs(?:\s+-\S+)*|[A-Za-z_][A-Za-z0-9_]*=\S*)\s+)+/i;
-// Il comando passato a una shell figlia o a eval, fra virgolette o no: si guarda come un comando suo (#2337.3).
-const RE_SHELL_FIGLIA = /(?:^|[\s;&|(`])(?:(?:[^\s"']*[\\/])?(?:bash|sh|zsh|dash|ksh|fish)(?:\.exe)?(?:\s+-[A-Za-z]+)*\s+-[A-Za-z]*c|eval)\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+))/g;
-
-/** Il comando chiama la rete? Ogni pezzo in posizione di comando, anche col percorso intero del programma. PURA. */
-export function chiamaLaRete(comando, profondita = 0) {
-  const tutto = String(comando || '');
-  if (profondita < 4) {
-    for (const m of tutto.matchAll(RE_SHELL_FIGLIA)) {
-      const dentro = m[1] !== undefined ? m[1].replace(/\\(.)/g, '$1') : (m[2] !== undefined ? m[2] : m[3]);
-      if (dentro && chiamaLaRete(dentro, profondita + 1)) return true;
-    }
-  }
-  for (const pezzo of tutto.split(/[;&|\n`()]|\$\(/)) {
-    const s = pezzo.trim().replace(RE_PREFISSI, '').replace(/^["']?(?:[^\s"']*[\\/])?/, '');
-    const m = RE_PROGRAMMA_RETE.exec(s);
-    if (m && (!/^git\b/i.test(m[0]) || RE_INDIRIZZO.test(s))) return true;
-    // Il codice di un interprete sta fra virgolette e parentesi, che spezzano il comando: l'indirizzo si cerca in tutto.
-    if (RE_SOLO_QUI.test(s) || (RE_INTERPRETE.test(s) && RE_INDIRIZZO.test(tutto))) return true;
-  }
-  return false;
-}
+export { chiamaLaRete };
+/** { curl: 2, gh: 1 }: quale programma ha fatto scattare il conto (#3500). Viaggia nella nota NOTA_RETE, come i rifiuti. */
+export const reteDi = (rep) => campoNascosto(rep, 'retePerNome', () => ({}));
 
 // Le letture a mano dei rami dei worker (commit, file, differenze), che il ruolo vieta al manutentore (#2337.5): il
 // server le conta come uno strumento fuori dall'elenco pulito. Elencare i rami (branch, ls-remote, fetch) non legge.
@@ -133,8 +110,8 @@ export function rapportoVuoto({ role = '', ticket = '' } = {}) {
     durationS: 0,
     turns: 0,
     coldTurns: 0,
-    // Cache scaduta anche solo in parte (scrive più di quanto legge): i
-    // sotto-agenti hanno la cache a 5 minuti, un comando lungo la fa scadere.
+    // I turni che riscrivono contesto già del turno prima, e i token riscritti (tokRiscritti): i sotto-agenti hanno la
+    // cache a 5 minuti, un comando lungo la fa scadere.
     rewarmTurns: 0,
     rewarmTokens: 0,
     maxContextTokens: 0,
@@ -333,11 +310,6 @@ export function leggiNotaRifiuti(nota) {
 }
 
 // ─── Cosa riempie il contesto, e cosa ha fatto scadere la cache (#2869) ─────
-// I token dei risultati si stimano dai caratteri, al rapporto misurato nella sessione stessa (taraturaContesto); senza
-// una misura vale questo: 2,06 caratteri a token sui risultati di un worker vero (dicembre 2026, codice e italiano).
-export const TOK_PER_CARATTERE = 0.485;
-// Sotto questi caratteri misurati la taratura della sessione non regge, e vale TOK_PER_CARATTERE.
-export const TARATURA_MIN_CARATTERI = 5000;
 export const CONTESTO_PRIMI = 5;
 const RIGA_CONTESTO_MAX = 80;
 // Le voci dei rewarm stanno nel rapporto (64 KB sul server): i conti interi restano in `rewarm.perCausa`.
@@ -346,11 +318,11 @@ export const REWARM_MAX_BYTE = 10_000;
 // La durata della cache dei sotto-agenti: un'attesa che la supera fa riscrivere il contesto al turno dopo (#2121).
 export const SCADENZA_CACHE_S = 300;
 export { ATTESA_BLOCCANTE_MAX_S };
+// Da quanti token riscritti un turno è un rewarm. Con la cache intera al turno prima mancano 2-4 token; quando scade
+// resta solo il prefisso comune a ogni sessione, e manca tutto il resto.
+export const REWARM_MIN_TOK = 20_000;
 // Le cause di un rewarm che non sono uno strumento.
 export const CAUSA = Object.freeze({ compattazione: 'compattazione', notifica: 'notifica', messaggio: 'messaggio', ignota: '_' });
-// Un'immagine di cui non si leggono le misure vale quanto la più grande che il modello riceve (1568 px di lato, ~1,15 MP).
-const IMMAGINE_TOK_MAX = 1600;
-const IMMAGINE_LATO_MAX = 1568;
 // Le note sui tagli si rifanno sui conti interi: chi le trova in un rapporto da sommare le salta.
 export const NOTE_DEI_TAGLI = /^(strumenti falliti|attese oltre|messaggi fermi|rewarm elencati)/;
 
@@ -375,36 +347,20 @@ function osservaPrimaDelBiglietto(p, e, riga) {
 function contestoDellaPrima(p, contesto) {
   if (!p.u) return contesto;
   if (p.altroRuolo) return 0;
-  const { input, cacheWrite, cacheRead } = valutaUso(p.u, p.model);
-  return input + cacheWrite + cacheRead;
+  return contestoDi(valutaUso(p.u, p.model));
 }
+
+/** Il contesto di una richiesta: ingresso, cache scritta e cache letta. PURA. */
+const contestoDi = ({ input, cacheWrite, cacheRead }) => input + cacheWrite + cacheRead;
+
+/**
+ * I token di cache scritti che il turno prima aveva già, 0 se non ne aveva (`contestoPrima` 0). Il testo nuovo entrato
+ * in questo turno non conta (#3507). PURA.
+ */
+const tokRiscritti = (contestoPrima, { cacheWrite, cacheRead }) => Math.min(cacheWrite, Math.max(0, contestoPrima - cacheRead));
+
 export const contestoVuoto = () => ({ tokPerCar: TOK_PER_CARATTERE, misurata: false, tok: 0, perStrumento: {}, bash: [], risultati: [] });
 export const rewarmVuoto = () => ({ perCausa: {}, voci: [] });
-
-/** I token di un blocco immagine: dalle misure scritte in testa a un PNG, o il massimo. PURA. */
-export function tokImmagine(blocco) {
-  const data = blocco && blocco.source && typeof blocco.source.data === 'string' ? blocco.source.data : '';
-  let w = 0;
-  let h = 0;
-  const testa = Buffer.from(data.slice(0, 32), 'base64');
-  if (testa.length >= 24 && testa.readUInt32BE(0) === 0x89504e47) { w = testa.readUInt32BE(16); h = testa.readUInt32BE(20); }
-  if (!(w > 0 && h > 0)) return IMMAGINE_TOK_MAX;
-  const scala = Math.min(1, IMMAGINE_LATO_MAX / Math.max(w, h));
-  return Math.min(IMMAGINE_TOK_MAX, Math.ceil((w * scala * h * scala) / 750));
-}
-
-/** I caratteri di testo e i token delle immagini di un tool_result. PURA. */
-export function misuraRisultato(content) {
-  if (typeof content === 'string') return { car: content.length, img: 0 };
-  let car = 0;
-  let img = 0;
-  for (const c of Array.isArray(content) ? content : []) {
-    if (typeof c === 'string') car += c.length;
-    else if (c && c.type === 'image') img += tokImmagine(c);
-    else if (c && typeof c.text === 'string') car += c.text.length;
-  }
-  return { car, img };
-}
 
 /**
  * Di cosa parla una chiamata, per gli elenchi del contesto: il comando senza il `cd` d'apertura (ogni worker comincia
@@ -423,21 +379,6 @@ export function etichettaChiamata(input) {
     s = stringa(i.pattern) || stringa(i.description) || stringa(i.url) || stringa(i.query) || stringa(i.prompt);
   }
   return rigaPulita(s, RIGA_CONTESTO_MAX);
-}
-
-/**
- * Token per carattere misurati nella sessione: fra due turni che hanno in mezzo solo risultati di testo, il contesto
- * cresce dell'output del primo più i risultati. `tratti`: [{ car, token }] già filtrati. PURA.
- */
-export function taraturaContesto(tratti) {
-  let car = 0;
-  let tok = 0;
-  // Su un tratto corto l'output del turno prima (il ragionamento) pesa più dei risultati: la misura sarebbe rumore.
-  for (const t of Array.isArray(tratti) ? tratti : []) {
-    if (Number(t.car) >= 1000 && Number(t.token) > 0) { car += Number(t.car); tok += Number(t.token); }
-  }
-  const r = car >= TARATURA_MIN_CARATTERI ? tok / car : NaN;
-  return Number.isFinite(r) && r > 0.05 && r < 2 ? { tokPerCar: Math.round(r * 1000) / 1000, misurata: true } : { tokPerCar: TOK_PER_CARATTERE, misurata: false };
 }
 
 /**
@@ -484,7 +425,7 @@ export function causaDelTratto(t) {
 
 /**
  * Una voce di rewarm nel conto per causa: turni, token, dollari, secondi d'attesa, e quanti e quanto dopo un'attesa oltre
- * la durata della cache (gli altri sono contesto cresciuto in un colpo). Muta `perCausa`. PURA.
+ * la durata della cache (gli altri hanno riscritto senza che scadesse, come una compattazione). Muta `perCausa`. PURA.
  */
 function sommaCausa(perCausa, causa, v) {
   const k = chiaveSicura(causa);
@@ -521,9 +462,11 @@ export function stringiElenchi(rep) {
   rep.rewarm = rep.rewarm || rewarmVuoto();
   const voci = (Array.isArray(rep.rewarm.voci) ? rep.rewarm.voci : []).slice().sort((a, b) => (Number(b.usd) || 0) - (Number(a.usd) || 0));
   rep.rewarm.voci = dentroBudget(voci, REWARM_MAX_BYTE, REWARM_MAX_VOCI);
-  rep.notes = (rep.notes || []).filter((n) => !NOTE_DEI_TAGLI.test(n) && !n.startsWith(`${NOTA_RIFIUTI}:`));
+  rep.notes = (rep.notes || []).filter((n) => !NOTE_DEI_TAGLI.test(n) && !n.startsWith(`${NOTA_RIFIUTI}:`) && !n.startsWith(`${NOTA_RETE}:`));
   const rifiuti = notaRifiuti(rep.rifiutiScrittura);
   if (rifiuti) rep.notes.push(rifiuti);
+  const rete = notaRete(rep.retePerNome);
+  if (rete) rep.notes.push(rete);
   const errori = Math.max(Number(rep.tools && rep.tools.errors) || 0, falliti.length);
   if (errori > rep.falliti.length) rep.notes.push(`strumenti falliti ${errori}, elencati i primi ${rep.falliti.length}`);
   const lunghe = Math.max(Number(rep.atteseOltre30) || 0, attese.length);
@@ -553,45 +496,6 @@ export function checkoutPrincipale(cwd) {
   } catch (_) {
     return '';
   }
-}
-
-/** Un transcript è quello di un sotto-agente se sta in `<sessione>/subagents/`. PURA. */
-export function eSottoAgente(file) {
-  return basename(dirname(file)) === 'subagents';
-}
-
-/** L'id di un sotto-agente dal nome del suo transcript (`agent-<id>.jsonl`). PURA. */
-export function agentIdDi(file) {
-  return basename(file, '.jsonl').replace(/^agent-/, '');
-}
-
-/**
- * Il meta di un sotto-agente: Claude Code scrive accanto a ogni transcript
- * `agent-<id>.meta.json` con `parentAgentId` (chi lo ha lanciato) e
- * `toolUseId` (la chiamata Agent che lo ha lanciato). È il legame vero
- * figlio → lanciatore; il tempo è solo un ripiego (giro 6 della verifica del
- * 16/09/2026). Torna null se il file manca o non è JSON.
- */
-export function leggiMeta(file) {
-  const p = file.replace(/\.jsonl$/, '.meta.json');
-  try {
-    const m = JSON.parse(readFileSync(p, 'utf8'));
-    return m && typeof m === 'object' ? m : null;
-  } catch (_) {
-    return null;
-  }
-}
-
-/** Il transcript del lanciatore dichiarato dal meta, se sta nella stessa cartella; altrimenti ''. */
-function lanciatoreDi(file) {
-  const meta = leggiMeta(file);
-  const pid = meta && typeof meta.parentAgentId === 'string' ? meta.parentAgentId.trim() : '';
-  if (!pid) return '';
-  for (const nome of [`agent-${pid}.jsonl`, `${pid}.jsonl`]) {
-    const p = join(dirname(file), nome);
-    if (existsSync(p) && resolve(p) !== resolve(file)) return p;
-  }
-  return '';
 }
 
 /**
@@ -734,9 +638,10 @@ export function trovaTranscript({ explicit = '', env = process.env, cwd = proces
  * id. Turno freddo = cache letta 0 e cache scritta ≥ 20.000, escluso il
  * primo. `timeouts` = tool_result col testo «timed out»; `subagents` =
  * tool_use di nome Agent o Task; `longestToolS` = distanza massima fra un
- * tool_use e il suo tool_result.
+ * tool_use e il suo tool_result. `contestoPrima` = il contesto del turno
+ * prima di queste righe, 0 se cominciano con la sessione.
  */
-export async function analizzaRighe(righe, { role = '', ticket = '', since = '', finestreAgent = null, continua = false } = {}) {
+export async function analizzaRighe(righe, { role = '', ticket = '', since = '', finestreAgent = null, contestoPrima = 0 } = {}) {
   const rep = rapportoVuoto({ role, ticket });
   // L'usage di ogni messaggio, per id: un messaggio su più righe (pensa, poi
   // chiama uno strumento) porta sulla PRIMA riga un output parziale (2, 5, 7
@@ -850,15 +755,21 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         perMessaggio.chiamata(id, ms, { aspetta: info.aspetta > 0 });
         const ordine = rep.tools.total;
         const conta = (n) => { rep.tools.byName[n] = (rep.tools.byName[n] || 0) + 1; };
+        const contaRete = (programma) => {
+          conta(STRUMENTO_RETE);
+          const per = reteDi(rep);
+          per[programma] = (per[programma] || 0) + 1;
+        };
         // Monitor lancia un comando come la shell, o apre un indirizzo da sé (#2337.1).
         if ((b.name === 'Bash' || b.name === 'PowerShell' || b.name === 'Monitor') && typeof input.command === 'string') {
           comandi.push(input.command);
           ultimaShell = ordine;
           // Il server ritira la fiducia del manutentore a ogni strumento fuori dall'elenco pulito (#2337): la rete della shell conta a parte.
-          if (chiamaLaRete(input.command)) conta(STRUMENTO_RETE);
+          const programma = programmaDiRete(input.command, { powershell: b.name === 'PowerShell' });
+          if (programma) contaRete(programma);
           if (leggeIRamiDeiWorker(input.command)) conta(STRUMENTO_RAMI);
         }
-        if (b.name === 'Monitor' && input.ws && typeof input.ws === 'object' && input.ws.url) conta(STRUMENTO_RETE);
+        if (b.name === 'Monitor' && input.ws && typeof input.ws === 'object' && input.ws.url) contaRete('Monitor');
         const file = percorsoNorma(typeof input.file_path === 'string' ? input.file_path : input.notebook_path).join('/');
         if (file && (b.name === 'Read' || STRUMENTI_SCRITTURA.includes(b.name))) {
           Object.assign(info, { file, ordine });
@@ -937,32 +848,35 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   const misure = [];
   let turnoPrima = null;
   for (const [id, { u, model, effort }] of usi) {
-    const { input, cacheWrite: cw, cacheRead: cr, output: out, fam, costo: c, cache, oltreSoglia, velocita } = valutaUso(u, model);
+    const valutata = valutaUso(u, model);
+    const { input, cacheWrite: cw, cacheRead: cr, output: out, fam, costo: c, cache, oltreSoglia, velocita } = valutata;
     const t = tratti.get(id);
-    const contesto = input + cw + cr;
+    const contesto = contestoDi(valutata);
+    const riscritti = tokRiscritti(turnoPrima ? turnoPrima.contesto : contestoPrima, valutata);
     if (turnoPrima && t && t.pulito && t.car > 0) misure.push({ car: t.car, token: contesto - turnoPrima.contesto - turnoPrima.out });
     turnoPrima = { contesto, out };
     rep.turns += 1;
     if (oltreSoglia) rep.oltreSoglia[chiaveSicura(model)] = (rep.oltreSoglia[chiaveSicura(model)] || 0) + 1;
     if (effort) rep.effort[chiaveSicura(effort)] = (rep.effort[chiaveSicura(effort)] || 0) + 1;
-    if ((rep.turns > 1 || continua) && cr === 0 && cw >= 20000) rep.coldTurns += 1;
+    if ((rep.turns > 1 || contestoPrima) && cr === 0 && cw >= 20000) rep.coldTurns += 1;
     dollariCache.scrittaUsd += cache.scritta;
     dollariCache.sovrapprezzoOraUsd += cache.sovrapprezzoOra;
     dollariCache.risparmioSeTuttoUsd += cache.risparmioOra;
-    if ((rep.turns > 1 || continua) && cw >= 20000 && cw > cr) {
-      rep.rewarmTurns += 1; rep.rewarmTokens += cw;
-      dollariCache.rewarmUsd += cache.scritta;
-      dollariCache.risparmioOraUsd += cache.risparmioOra;
+    if (riscritti >= REWARM_MIN_TOK) {
+      const usd = cache.scritta * (riscritti / cw);
+      rep.rewarmTurns += 1; rep.rewarmTokens += riscritti;
+      dollariCache.rewarmUsd += usd;
+      dollariCache.risparmioOraUsd += cache.risparmioOra * (riscritti / cw);
       const causa = causaDelTratto(t);
       const s = t && Number.isFinite(t.aMs) && Number.isFinite(t.daMs) ? Math.max(0, Math.round((t.aMs - t.daMs) / 1000)) : 0;
-      const voce = { strumento: causa.strumento, ...(causa.cosa ? { cosa: causa.cosa } : {}), s, tok: cw, usd: Math.round(cache.scritta * 10000) / 10000 };
+      const voce = { strumento: causa.strumento, ...(causa.cosa ? { cosa: causa.cosa } : {}), s, tok: riscritti, usd: Math.round(usd * 10000) / 10000 };
       rep.rewarm.voci.push(voce);
       const scaduta = s >= SCADENZA_CACHE_S;
-      sommaCausa(rep.rewarm.perCausa, causa.strumento, { turni: 1, tok: cw, usd: voce.usd, s, scaduti: scaduta ? 1 : 0, scadutiUsd: scaduta ? voce.usd : 0 });
+      sommaCausa(rep.rewarm.perCausa, causa.strumento, { turni: 1, tok: riscritti, usd: voce.usd, s, scaduti: scaduta ? 1 : 0, scadutiUsd: scaduta ? voce.usd : 0 });
     }
-    rep.maxContextTokens = Math.max(rep.maxContextTokens, input + cw + cr);
+    rep.maxContextTokens = Math.max(rep.maxContextTokens, contesto);
     const ci = contestoInizialeDi(rep);
-    if (rep.turns === 1 && !continua) ci.primo = contestoDellaPrima(primaDelBiglietto, contesto);
+    if (rep.turns === 1 && !contestoPrima) ci.primo = contestoDellaPrima(primaDelBiglietto, contesto);
     if (id === idDopoRuolo) ci.ruolo = contesto;
     const perModello = perModelloDi(rep);
     const pm = perModello[chiaveSicura(model)] || (perModello[chiaveSicura(model)] = { usd: 0, turni: 0 });
@@ -1108,9 +1022,7 @@ export function figliDelSottoAgente(file, finestre, note = []) {
     if (!n.endsWith('.jsonl')) continue;
     const p = join(dir, n);
     if (resolve(p) === resolve(file)) continue;
-    const meta = leggiMeta(p);
-    const parent = meta && typeof meta.parentAgentId === 'string' ? meta.parentAgentId.trim() : '';
-    fratelli.push({ p, id: agentIdDi(p), parent });
+    fratelli.push({ p, id: agentIdDi(p), parent: idLanciatore(leggiMeta(p)) });
   }
   const out = [];
   // Dal meta: figli, poi i figli dei figli, finché non se ne trovano più.
@@ -1177,13 +1089,16 @@ export function sommaSottoAgente(rep, sub) {
   for (const m of Array.isArray(sub.models) ? sub.models : []) if (!rep.models.includes(m)) rep.models.push(m);
   for (const n of Array.isArray(sub.notes) ? sub.notes : []) {
     // Le note sui tagli degli elenchi si rifanno qui sotto sui conti sommati.
-    if (NOTE_DEI_TAGLI.test(n) || n.startsWith(`${NOTA_RIFIUTI}:`) || NOTE_DEI_CONTI.test(n)) continue;
+    if (NOTE_DEI_TAGLI.test(n) || n.startsWith(`${NOTA_RIFIUTI}:`) || n.startsWith(`${NOTA_RETE}:`) || NOTE_DEI_CONTI.test(n)) continue;
     const nota = `sotto-agente: ${n}`;
     if (!rep.notes.includes(nota)) rep.notes.push(nota);
   }
   const rifiuti = rifiutiDi(rep);
   const suoi = sub.rifiutiScrittura || leggiNotaRifiuti((sub.notes || []).find((n) => String(n).startsWith(`${NOTA_RIFIUTI}:`))) || rifiutiVuoti();
   for (const parte of ['nonLetto', 'modificato']) for (const k of Object.keys(rifiuti[parte])) rifiuti[parte][k] += Number(suoi[parte] && suoi[parte][k]) || 0;
+  const rete = reteDi(rep);
+  const suaRete = sub.retePerNome || leggiNotaRete((sub.notes || []).find((n) => String(n).startsWith(`${NOTA_RETE}:`))) || {};
+  for (const [nome, n] of Object.entries(suaRete)) rete[nome] = (rete[nome] || 0) + (Number(n) || 0);
   rep.falliti = [...(rep.falliti || []), ...(Array.isArray(sub.falliti) ? sub.falliti : [])];
   rep.attese = [...(rep.attese || []), ...(Array.isArray(sub.attese) ? sub.attese : [])];
   rep.atteseOltre30 = (Number(rep.atteseOltre30) || 0) + (Number(sub.atteseOltre30) || 0);
@@ -1249,7 +1164,7 @@ export function finestraOrchestratore(linee) {
     const blocchi = Array.isArray(msg.content) ? msg.content : [];
     if (e.type === 'assistant') {
       // Una richiesta fallita («<synthetic>», usage a zero) non ha toccato la cache: non accorcia l'attesa.
-      if (msg.usage && !rigaSintetica(msg)) turni.push(ms);
+      if (msg.usage && !rigaSintetica(msg)) turni.push({ ms, u: msg.usage, model: msg.model });
       for (const b of blocchi) {
         if (!b || b.type !== 'tool_use') continue;
         if (b.name === 'Agent' || b.name === 'Task') chiamate.set(b.id, { inizio: ms, fine: NaN });
@@ -1291,17 +1206,17 @@ export function finestraOrchestratore(linee) {
     messaggi.set(id, { primo: Math.min(m.primo, ms), ultimo: Math.max(m.ultimo, ms) });
   }
   for (const { primo, ultimo } of messaggi.values()) if (primo <= inizio && ultimo > inizio) inizio = ultimo;
-  const prima = turni.filter((t) => t <= inizio);
-  const dentro = turni.filter((t) => t > inizio);
+  const prima = turni.filter((t) => t.ms <= inizio).reduce((m, t) => (!m || t.ms >= m.ms ? t : m), null);
+  const dentro = turni.filter((t) => t.ms > inizio).map((t) => t.ms);
   return {
     inizioMs: inizio,
     righe: voci.filter((v) => Number.isFinite(v.ms) && v.ms > inizio).map((v) => v.l),
     // Quanto è rimasto fermo il thread principale prima del primo turno: oltre
     // un'ora la sua cache (a un'ora) è scaduta e il turno riscrive tutto.
-    attesaPrimaS: prima.length && dentro.length ? Math.round((Math.min(...dentro) - Math.max(...prima)) / 1000) : 0,
-    // Il primo turno della finestra non è il primo della sessione: se riscrive
-    // la cache dopo l'attesa, conta come riscaldata.
-    continua: prima.length > 0,
+    attesaPrimaS: prima && dentro.length ? Math.round((Math.min(...dentro) - prima.ms) / 1000) : 0,
+    // Il contesto del turno prima della finestra, 0 se comincia con la sessione: se il suo primo turno lo riscrive
+    // dopo l'attesa, conta come riscaldata.
+    contestoPrima: prima ? contestoDi(valutaUso(prima.u, prima.model)) : 0,
   };
 }
 
@@ -1313,8 +1228,8 @@ async function lineeDi(file) {
 
 async function rapportoOrchestratore(principale, note = []) {
   if (!existsSync(principale)) return null;
-  const { righe, attesaPrimaS, continua } = finestraOrchestratore(await lineeDi(principale));
-  const r = await analizzaRighe(righe, { role: 'orchestrator', continua });
+  const { righe, attesaPrimaS, contestoPrima } = finestraOrchestratore(await lineeDi(principale));
+  const r = await analizzaRighe(righe, { role: 'orchestrator', contestoPrima });
   // Le sue note (una tariffa di ripiego) vanno nel rapporto: il suo costo è stimato quanto quello del worker.
   // La sua spesa per modello viaggia così, «orchestratore: spesa per modello: …» (#2123).
   const modelli = notaModelli(perModelloDi(r));
@@ -1343,7 +1258,7 @@ export async function nascitaBiglietto(principale, ticket) {
   return '';
 }
 
-/** Il confine della finestra dell'orchestratore prima di `since`: { since: ISO, o '' = dall'inizio; continua }. */
+/** Il confine della finestra dell'orchestratore prima di `since`: { since: ISO, o '' = dall'inizio; contestoPrima }. */
 async function inizioFinestraPrima(principale, since) {
   const sinceMs = Date.parse(String(since));
   if (!Number.isFinite(sinceMs)) {
@@ -1357,16 +1272,16 @@ async function inizioFinestraPrima(principale, since) {
       const blocchi = e && e.type === 'assistant' && e.message && Array.isArray(e.message.content) ? e.message.content : [];
       if (blocchi.some((b) => b && b.type === 'tool_use' && b.input && eRilascio(b.input.command))) { ultimo = i; break; }
     }
-    const { inizioMs, continua } = finestraOrchestratore(linee.slice(0, ultimo));
-    return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', continua, senzaBiglietto: true };
+    const { inizioMs, contestoPrima } = finestraOrchestratore(linee.slice(0, ultimo));
+    return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', contestoPrima, senzaBiglietto: true };
   }
   const prima = (await lineeDi(principale)).filter((l) => {
     let ms = NaN;
     try { ms = Date.parse(JSON.parse(l).timestamp); } catch (_) { /* riga illeggibile: la scarta finestraOrchestratore */ }
     return !Number.isFinite(ms) || ms < sinceMs;
   });
-  const { inizioMs, continua } = finestraOrchestratore(prima);
-  return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', continua };
+  const { inizioMs, contestoPrima } = finestraOrchestratore(prima);
+  return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', contestoPrima };
 }
 
 /**
@@ -1390,9 +1305,9 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
     // rilasciato, nato nel transcript: il marcatore può essere del worker di prima, già contato (giro 5).
     const perMorto = !sottoAgente && role === 'orchestrator';
     const sinceBiglietto = perMorto ? ((await nascitaBiglietto(trovato.file, ticket)) || since) : since;
-    const finestra = perMorto ? await inizioFinestraPrima(trovato.file, sinceBiglietto) : { since, continua: false };
+    const finestra = perMorto ? await inizioFinestraPrima(trovato.file, sinceBiglietto) : { since, contestoPrima: 0 };
     const sinceFigli = perMorto ? (sinceBiglietto || finestra.since) : since;
-    const rep = await analizzaRighe(righeDelFile(trovato.file), { role, ticket, since: finestra.since, continua: finestra.continua, finestreAgent: finestre });
+    const rep = await analizzaRighe(righeDelFile(trovato.file), { role, ticket, since: finestra.since, contestoPrima: finestra.contestoPrima, finestreAgent: finestre });
     if (!rep.turns) rep.notes.push(`nessun turno nel transcript ${trovato.file}`);
     if (finestra.senzaBiglietto) rep.notes.push('momento del biglietto non trovato: contato dalla fine dell\'ultimo worker');
     if (sottoAgente) rep.notes.push(`sotto-agente della sessione ${basename(dirname(dirname(trovato.file)))}`);

@@ -19,11 +19,21 @@ async function riscattaDallaChat(testo) {
 }
 
 // `daModello`: il testo viene da un suggerimento della home, non dalle dita dell'utente (#810).
-// `soloTesto`: parte solo `text`, e la bozza nella barra (testo, allegati, citazione) resta dov'è.
-async function submitMessage(text, { daModello = false, soloTesto = false } = {}) {
+// `soloTesto`: parte solo `text`, e la bozza nella barra (testo, allegati, citazione) resta dov'è. `daFuori`: quel
+// testo porta un nome scelto da altri.
+async function submitMessage(text, { daModello = false, soloTesto = false, daFuori = false } = {}) {
   if ((!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && (soloTesto || !Rispondi.commenti())) || sending) return;
-  const c = soloTesto && text ? composizione(text) : prendiComposizione(text);
+  const c = soloTesto && text ? composizione(text, { daFuori }) :prendiComposizione(text);
   await inviaComposto(c, { daModello });
+}
+// Una domanda nata da un'app della colonna (#2407): mentre Filo risponde aspetta nel campo, se è vuoto.
+function chiediDallaColonna(testo, { daFuori = false } = {}) {
+  if (!sending) { submitMessage(testo, { soloTesto: true, daFuori }); return; }
+  if (inputEl.value.trim()) { try { self.SN_POPUP?.showToast?.('Filo sta rispondendo: chiediglielo appena finisce.'); } catch (_) {} return; }
+  inputEl.value = testo;
+  inputEl.dispatchEvent(new Event('input'));
+  if (daFuori) { testoDaFuori = true; ricordaDaFuori(testo); }
+  inputEl.focus();
 }
 // Quello che parte col messaggio, preso dalla barra che si svuota. `scritto`, `file` e `percorsi` servono a
 // rimetterlo nella barra com'era (un seguito che non parte, #1296).
@@ -54,6 +64,7 @@ function prendiComposizione(text) {
   if (rif.length) text = self.SN_RIFERIMENTI_CHAT.inCoda(text, rif);
   // Svuota subito la textarea: la bolla utente è già visibile, niente attesa.
   inputEl.value = '';
+  bozzaPartita();
   autoGrowInput();
   const citata = conCitate ? conCitate.citate : null;
   const schede = Gettoni ? Gettoni.schede() : [];
@@ -92,7 +103,7 @@ function composizioneDalFilo(m, foto) {
   if (foto.length && scritto.trim() === DOMANDA_SOLO_IMMAGINI) scritto = '';
   const citate = Rispondi.dalFilo(m.rispostaA).filter((c) => !c.manca);
   const schede = Array.isArray(m.schede) ? m.schede : [];
-  return composizione(m.text, { scritto, immagini: foto.slice(), file, citata: citate.length ? citate : null, schede, riferimenti: letto.riferimenti });
+  return composizione(m.text, { scritto, daModello: !!m.daModello, immagini: foto.slice(), file, citata: citate.length ? citate : null, schede, riferimenti: letto.riferimenti });
 }
 // Il messaggio già nel campo (un secondo clic, un doppio clic) non si rimette una seconda volta: ci si torna sopra.
 let rimesso = null;
@@ -106,8 +117,13 @@ function modificaMessaggio(b) {
   rimesso = { bolla: b, valore: inputEl.value };
   return true;
 }
+// Il comando sconosciuto che sta per partire come messaggio: si segna nel filo con la conversazione in cui finisce, così
+// se ne va con lei (#3450).
+let comandoIgnoto = '';
 // `bolla`: quella del seguito che era in attesa, che diventa la bolla del messaggio.
 async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
+  const ignoto = comandoIgnoto;
+  comandoIgnoto = '';
   daModello = daModello || !!c.daModello;
   sending = true;
   scrittoQui = true;
@@ -134,6 +150,7 @@ async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
   Coda.segnaGiorni();
   bubblesEl.scrollTop = bubblesEl.scrollHeight;
   await prendiIlFilo();
+  if (ignoto) Comandi.segnaNelFilo(ignoto, 0, ensureChatId());
   threadHistory.push(riga);
 
   await runTurnAndContinue({ userMessage: domanda, images: c.immagini, daModello, daFuori: c.daFuori, ...(rispostaA ? { rispostaA } : {}), composizione: c });
@@ -223,6 +240,7 @@ async function retryTurn(errBubble, args, rileggiConfig = false) {
 // Mentre Filo lavora il posto dell'invio lo prende un quadrato, e Invio da tastiera fa la stessa cosa. Fermato, lo
 // stesso posto offre di riprendere finché l'utente non scrive altro.
 function aggiornaTasto() {
+  preparaBozza();
   const vuoto = !inputEl.value.trim() && !pendingImages.length && !pendingFiles.length && !inArrivo.length
     && !riferimenti.length && !Rispondi.commenti();
   const quadrato = sending || (ripresa && vuoto && appenaFermato());
@@ -258,8 +276,11 @@ function vociAttesa(target) {
   const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
   const blocco = el && el.closest('.dash-activity');
   const tasto = el && el.closest('#stopBtn, #sendBtn');
-  if (!blocco && !tasto) return [];
+  const nodo = el && el.closest('.dash-activity-seg, .dash-esito-trascritto');
+  const trascritto = nodo && nodo.querySelector('.dash-activity-trascritto');
+  if (!blocco && !tasto && !trascritto) return [];
   const voci = [];
+  if (trascritto) voci.push({ type: 'item', label: 'Copia la trascrizione', onClick: () => window.SN_AZIONI_MESSAGGIO.copiaTesto(trascritto.textContent) });
   const t = turnoVivo;
   if (t && !t.fermato && (tasto || t.attivita.el === blocco)) voci.push({ type: 'item', label: 'Ferma', onClick: () => fermaTurno() });
   if (ripresa && !sending && (tasto || ripresa.blocco === blocco)) voci.push({ type: 'item', label: 'Riprendi da dove si era fermato', onClick: () => riprendi() });
@@ -464,9 +485,12 @@ async function partiSeguito() {
     bolla = null;
     // Il comando svuota la casella: quello che l'utente sta scrivendo intanto resta suo.
     const bozza = inputEl.value;
+    const bozzaDaFuori = testoDaFuori;
     const fatto = await comandoLocale(s.c.text, { incollato: !!s.c.incollato });
     if (bozza && inputEl.value !== bozza) {
       inputEl.value = inputEl.value ? `${inputEl.value}\n${bozza}` : bozza;
+      // Il comando tornato nella barra col suo segno non toglie quello della bozza.
+      if (bozzaDaFuori) segnaDaFuori();
       autoGrowInput(); Comandi.updateInputClass();
     }
     if (fatto) { if (seguiti.length && !sending) await partiSeguito(); return; }
@@ -499,8 +523,8 @@ function rimettiNellaCasella(tornati) {
   const bozza = inputEl.value.trim() ? [inputEl.value] : [];
   inputEl.value = [...testi, ...bozza].join('\n');
   if (Gettoni) Gettoni.riporta(tornati.flatMap((c) => c.schede || []));
-  if (tornati.some((c) => c.incollato)) { testoDaFuori = true; ricordaDaFuori(inputEl.value); }
-  if (tornati.some((c) => c.daModello)) testoDelModello = true;
+  if (tornati.some((c) => c.incollato)) segnaDaFuori();
+  if (tornati.some((c) => c.daModello)) { testoDelModello = true; richiesteDelModello.ricorda(inputEl.value); }
   // Gli allegati della bozza, come il suo testo, vanno dopo quelli che tornano.
   const bozzaImmagini = pendingImages.map((d) => [d, percorsiImmagini.get(d)]);
   const bozzaFile = pendingFiles.map((f) => f.percorso);
@@ -583,6 +607,7 @@ function chiudiTurnoFermato(r, { entry, host, nota, parziale }, { pending, shown
     host.hidden = false;
     setBubbleText(host, r.text, true, r.fonti, r.immagini);
     if (r.uscitaRifiuto) uscitaDelRifiuto(host, r.uscitaRifiuto);
+    if (r.inArrivo) aggiornamentoInArrivo(host, r.inArrivo);
     nota.remove();
     if (ripresa && ripresa.nota === nota) { ripresa = null; aggiornaTasto(); }
   }

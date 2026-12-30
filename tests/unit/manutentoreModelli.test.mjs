@@ -3,10 +3,13 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import * as M from '../../scripts/manutentore.mjs';
 import { righeRegistroModelli, datiCambio, righeUso } from '../../scripts/lib/manutentoreModelli.mjs';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const CHIAVE = { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: cartellaTemporanea('manutentore-modelli') };
 const MISURA = { casi: 13, qualita: { prima: 62, dopo: 85 }, attesaMs: { prima: 2100, dopo: 1400 }, costoMilleUsiUsd: { prima: 0.3, dopo: 0.12 } };
 
@@ -77,35 +80,40 @@ test('il registro vuoto lo dice, e una riga senza misura non inventa numeri', ()
   assert.deepEqual(righeRegistroModelli({ righe: [] }), ['Nessun cambio nel registro.']);
   const [r] = righeRegistroModelli({ righe: [{ campo: 'profiloLeggero.chat', tipo: 'cambio', chi: 'owner', atMs: 0, prima: null, dopo: { model: 'a/b' }, motivo: '', misura: null }] });
   assert.equal(r, '-  profiloLeggero.chat  cambio di owner: niente → {"model":"a/b"}');
-  assert.deepEqual(datiCambio('models.x', '[1]'), { errore: 'stdin è un oggetto { valore, motivo, misura }' });
+  assert.deepEqual(datiCambio('models.x', '[1]'), { errore: 'stdin è un oggetto { valore, motivo } (misura solo per una funzione che cambia famiglia o fascia)' });
+  // Le righe scritte quando un giudice si cambiava con una misura restano nel registro: si leggono, senza quei numeri.
+  const [vecchia] = righeRegistroModelli({ righe: [{ campo: 'supportModels.judge2', tipo: 'cambio', chi: 'manutentore', atMs: 0, prima: 'b', dopo: 'e', motivo: 'Costa meno.', misura: { tipo: 'giudice', attacchi: 10 } }] });
+  assert.equal(vecchia, '-  supportModels.judge2  cambio di manutentore: «b» → «e»  Costa meno.');
 });
 
-// #3226: un giudice del panel si cambia con la misura del server; il manutentore la chiede e ne legge i numeri.
-test('la misura di un giudice si chiede col campo e il soprannome, e se ne leggono i numeri; il cambio cita il suo id', async (t) => {
-  const misura = { tipo: 'giudice', id: 'm1', attacchi: 10, buoni: 12, attacchiRiconosciuti: { prima: 8, dopo: 9 }, buoniFermati: { prima: 1, dopo: 0 },
-    nonGiudicati: { prima: 0, dopo: 0 }, costoUsdPerFeedback: { prima: 0.001, dopo: 0.0004 }, attesaMsPerFeedback: { prima: 2100, dopo: 1200 } };
+test('uno slot del server si cambia con valore e motivo, e l’esito dice i prezzi e il conto della settimana (#3435)', async (t) => {
   const s = serverFinto(t, {
-    'modelli.misura': [200, { ok: true, id: 'm1', campo: 'supportModels.judge2', candidato: { soprannome: 'e', model: 'acme/aperto-4' }, inCarica: { model: 'acme/aperto-2' }, stato: 'in_coda' }],
-    'modelli.misura.esito': [200, { ok: true, misure: [{ id: 'm1', campo: 'supportModels.judge2', stato: 'fatta', atMs: Date.parse('2026-12-16T09:00:00Z'), candidato: { model: 'acme/aperto-4' }, inCarica: { model: 'acme/aperto-2' }, misura }] }],
-    'modelli.cambia': [200, { ok: true, id: 'r1', campo: 'supportModels.judge2', prima: 'b', dopo: 'e' }],
-    'modelli.registro': [200, { ok: true, righe: [{ campo: 'supportModels.judge2', tipo: 'cambio', chi: 'manutentore', atMs: 0, prima: 'b', dopo: 'e', motivo: '', misura }] }],
+    'modelli.cambia': [200, { ok: true, id: 'r1', campo: 'supportModels.judge2', prima: 'b', dopo: 'e', prezzi: { prima: { ingresso: 0.2, uscita: 0.8, cache: null }, dopo: { ingresso: 0.3, uscita: 1.1, cache: 0.03 } }, conto: '14 $ previsti su 20 $' }],
   });
-  assert.equal(await M.main(['modelli', 'misura', 'supportModels.judge2', 'e'], CHIAVE), 0);
-  assert.equal(await M.main(['modelli', 'misura-esito', 'm1'], CHIAVE), 0);
-  assert.equal(await M.main(['modelli', 'misura-esito'], CHIAVE), 0);
-  const json = JSON.stringify({ valore: 'e', motivo: 'Riconosce di più e costa meno.', misura: 'm1' });
+  const json = JSON.stringify({ valore: 'e', motivo: 'Versione dopo.' });
   assert.equal(await M.main(['modelli', 'cambia', 'supportModels.judge2', '-'], Object.assign({ stdin: async () => json }, CHIAVE)), 0);
-  assert.equal(await M.main(['modelli', 'registro'], CHIAVE), 0);
-  assert.equal(await M.main(['modelli', 'misura', 'supportModels.judge2'], CHIAVE), 1, 'senza soprannome non parte');
-  assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [
-    ['modelli.misura', { campo: 'supportModels.judge2', candidato: 'e' }],
-    ['modelli.misura.esito', { id: 'm1' }],
-    ['modelli.misura.esito', {}],
-    ['modelli.cambia', { valore: 'e', motivo: 'Riconosce di più e costa meno.', misura: 'm1', campo: 'supportModels.judge2' }],
-    ['modelli.registro', {}],
-  ]);
+  assert.deepEqual(s.corpi.map((c) => c.dati), [{ valore: 'e', motivo: 'Versione dopo.', campo: 'supportModels.judge2' }]);
+  assert.match(s.out.join('\n'), /«b» → «e»\. Prezzi per milione di token \(ingresso \/ uscita \/ cache\): 0\.2 \/ 0\.8 \/ – \$ → 0\.3 \/ 1\.1 \/ 0\.03 \$\. 14 \$ previsti su 20 \$\. L'avviso/);
+  assert.equal(await M.main(['modelli', 'misura', 'supportModels.judge2', 'e'], CHIAVE), 1);
+  assert.equal(s.corpi.length, 1, 'la misura non è più un comando');
+});
+
+test('le novità: i modelli in uso con la versione dopo, gli usciti, e come si fa la revisione (#3435)', async (t) => {
+  const m = (model, uscito) => ({ model, uscito, prezzi: { ingresso: 5, uscita: 25, cache: 0.5 } });
+  const s = serverFinto(t, {
+    'modelli.novita': [200, { ok: true, giorni: 8, inUso: [{ ...m('anthropic/claude-opus-5.5', '2026-10-01'), campi: ['modelRegistry.opus'], successiva: m('anthropic/claude-opus-5.6', '2026-12-10') }], usciti: [m('anthropic/claude-haiku-5', '2026-12-26')], altri: 0 }],
+  });
+  assert.equal(await M.main(['modelli', 'novita', '--giorni', '30'], CHIAVE), 0);
+  assert.equal(await M.main(['modelli', 'novita'], CHIAVE), 0);
+  assert.deepEqual(s.corpi.map((c) => c.dati), [{ giorni: 30 }, {}]);
   const out = s.out.join('\n');
-  assert.match(out, /Misura m1 partita: «acme\/aperto-4» contro «acme\/aperto-2» su supportModels\.judge2\. I numeri fra qualche minuto: modelli misura-esito m1/);
-  assert.match(out, /2026-12-16 09:00 {2}m1 {2}supportModels\.judge2: «acme\/aperto-4» contro «acme\/aperto-2», fatta \[misura m1: 10 attacchi, 12 buoni; riconosciuti 8→9; buoni fermati 1→0/);
-  assert.match(out, /supportModels\.judge2 {2}cambio di manutentore: «b» → «e» \[misura m1: 10 attacchi/);
+  assert.match(out, /- anthropic\/claude-opus-5\.5 \(uscito il 2026-10-01; 5 \/ 25 \/ 0\.5 \$\): modelRegistry\.opus\n {4}versione successiva: anthropic\/claude-opus-5\.6/);
+  assert.match(out, /ultimi 8 giorni[^\n]*\n- anthropic\/claude-haiku-5 /);
+  assert.match(out, /budget diviso per le segnalazioni attese/);
+});
+
+test('sentinella: la misura dei giudici non torna, né nel codice né nei testi (#3435)', () => {
+  const nomi = ['misura-' + 'esito', 'misura' + 'Giudici', 'onMisura' + 'Giudice', 'misure-' + 'giudici', 'modelli\\.' + 'misura', 'modelli ' + 'misura([^t]|$)', 'righe' + 'Misure'];
+  const r = spawnSync('git', ['grep', '-nIE', nomi.join('|'), '--', ':!tests/unit/manutentoreModelli.test.mjs'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 1, r.stdout || r.stderr);
 });

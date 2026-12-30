@@ -52,5 +52,6 @@ test('la settimana di un posto: percentuale dell’uso sul limite, null (trattin
   assert.equal(ML.entrataDi({ entrata: 'libero' }), 'da sola');
   assert.equal(ML.entrataDi({ entrata: 'attesa' }), 'dalla lista');
   assert.equal(ML.entrataDi({ entrata: 'owner' }), 'col tuo link');
+  assert.equal(ML.entrataDi({ entrata: 'libero', tipo: 'telefono' }), 'da sola, dal telefono');
   assert.equal(ML.entrataDi({}), '—');
 });

@@ -1,11 +1,11 @@
-// android:test, android:costruisci e android:prova-telefono: girano senza rete, escono rossi quando Gradle è rosso, e
+// android:test, :immagini, :costruisci e :prova-telefono: girano senza rete, escono rossi quando Gradle è rosso, e
 // dicono cosa manca (#3121). I comandi sono quelli veri; Java, adb e il resto stanno in tests/helpers/androidFinto.mjs.
 
 import '../helpers/senzaSessione.mjs';
 import { test as diNode } from 'node:test';
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { togliCartella } from '../helpers/percorsi.mjs';
 import { androidFinto } from '../helpers/androidFinto.mjs';
 
@@ -13,9 +13,9 @@ import { androidFinto } from '../helpers/androidFinto.mjs';
 const test = (nome, fai) => diNode(nome, { skip: process.platform === 'win32' && 'i programmi finti sono script di sh' }, fai);
 const con = (scena, fai) => { const f = androidFinto(scena); try { fai(f); } finally { togliCartella(f.casa); } };
 const TELEFONO = 'emulator-5554\tdevice';
-const COMANDI = { test: 'testDebugUnitTest', costruisci: 'assembleDebug', 'prova-telefono': 'connectedDebugAndroidTest' };
+const COMANDI = { test: 'testDebugUnitTest', immagini: 'updateDebugScreenshotTest', costruisci: 'assembleDebug', 'prova-telefono': 'connectedDebugAndroidTest' };
 
-test('i tre comandi lanciano Gradle senza rete, sul deposito, e il loro rosso è un\'uscita rossa', () => {
+test('i comandi lanciano Gradle senza rete, sul deposito, e il loro rosso è un\'uscita rossa', () => {
   con({ telefoni: TELEFONO }, (f) => {
     assert.equal(f.prepara().codice, 0);
     for (const [comando, compito] of Object.entries(COMANDI)) {
@@ -44,8 +44,36 @@ test('android:test esegue le prove ogni volta e compila anche quella sul telefon
     assert.match(f.prepara().uscita, /è già pronto/);
     f.lancia('test');
     const lancio = f.diGradle().at(-1).split(' ');
-    for (const a of ['assembleDebugAndroidTest', 'testDebugUnitTest', '--rerun', '--continue']) assert.ok(lancio.includes(a), `${a} in ${lancio}`);
-    assert.equal(lancio.indexOf('--rerun'), lancio.indexOf('testDebugUnitTest') + 1, '--rerun vale per il compito che lo precede');
+    for (const a of ['assembleDebugAndroidTest', 'testDebugUnitTest', 'updateDebugScreenshotTest', '--continue']) assert.ok(lancio.includes(a), `${a} in ${lancio}`);
+    for (const a of ['testDebugUnitTest', 'updateDebugScreenshotTest']) assert.equal(lancio[lancio.indexOf(a) + 1], '--rerun', `${a}: --rerun vale per il compito che lo precede`);
+    f.lancia('test', '--tests', 'red.filo.app.comune.AreeTest');
+    assert.match(f.diGradle().at(-1), /testDebugUnitTest --rerun --tests red\.filo\.app\.comune\.AreeTest$/, '--tests sceglie fra le prove, non fra le immagini');
+  });
+});
+
+test('le immagini si rifanno da capo a ogni lancio, il comando dice dove stanno, e senza nessuna è rosso', () => {
+  con({}, (f) => {
+    assert.equal(f.prepara().codice, 0);
+    const dir = join(dirname(dirname(f.impronte)), 'app', 'build', 'immagini');
+    for (const comando of ['immagini', 'test']) {
+      f.cambia({ immagini: ['una/Vecchia_chiaro.png', 'una/Righe_scuro.png'] });
+      assert.match(f.lancia(comando).uscita, /✓ 2 immagini da guardare in .*immagini/);
+      f.cambia({ immagini: ['una/Righe_scuro.png'] });
+      assert.match(f.lancia(comando).uscita, /✓ 1 immagine da guardare/);
+      assert.deepEqual(readdirSync(join(dir, 'una')), ['Righe_scuro.png'], 'quella di una vista tolta non resta');
+      f.cambia({ immagini: [] });
+      const senza = f.lancia(comando);
+      assert.equal(senza.codice, 1);
+      assert.match(senza.uscita, /Nessuna immagine in .*@PreviewTest/);
+    }
+  });
+});
+
+test('Gradle parte con una lingua che sa scrivere gli accenti dei nomi delle prove, anche dove non ce n\'è una', () => {
+  con({}, (f) => {
+    assert.equal(f.prepara().codice, 0);
+    // Solo Linux prende i nomi dei file dalla lingua: altrove resta quella che c'è.
+    assert.match(f.lancia('costruisci').uscita, process.platform === 'linux' ? /LC_ALL=C\.UTF-8/ : /LC_ALL=/);
   });
 });
 
@@ -66,7 +94,7 @@ test('senza SDK o senza librerie dicono di lanciare prima android:prepara, ed es
       assert.equal(r.codice, 1, comando);
       assert.match(r.uscita, /librerie per questo progetto non sono pronte\. Prima lancia: npm run android:prepara/, comando);
     }
-    assert.equal(inRete(), prima, 'nessuno dei tre va in rete da sé');
+    assert.equal(inRete(), prima, 'nessuno va in rete da sé');
   });
 });
 

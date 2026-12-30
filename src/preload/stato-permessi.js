@@ -27,7 +27,8 @@ function buildStatoPermessiCorpo(stato) {
   function leggi() {
     var v = 'denied';
     try { v = vero.call(N); } catch (e) {}
-    if (v === 'granted') return v;
+    // Prima del clic (#1986) il main dice no a ogni notifica: la pagina legge il sì che ha già.
+    if (v === 'granted' || (deciso === 'granted' && document.prerendering)) return 'granted';
     return deciso === 'denied' ? 'denied' : 'default';
   }
   var manda = window.EventTarget.prototype.dispatchEvent, Ev = window.Event;

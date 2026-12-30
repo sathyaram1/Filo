@@ -974,6 +974,19 @@ test('reevalErrorHint: ogni causa azionabile ha una frase; sconosciuto/other →
   assert.equal(MR.reevalErrorHint(null), null);
 });
 
+test('allegato non visto dai giudici (#3794): Gestione dice quale e perché, e Ri-valuta dice che non ha speso', () => {
+  const fb = {
+    status: 'unlabeled',
+    pipeline: { ...PANEL4(['aligned', 'aligned', 'aligned', 'aligned']), l2Unfiltered: true, allegatiNonVisti: [{ nome: 'Immagine 5', motivo: 'scarico fallito' }] },
+  };
+  const nota = MR.judgesNote(fb);
+  assert.match(nota.text, /^Allegato non visto dai giudici: Immagine 5 \(scarico fallito\)\./);
+  assert.equal(nota.color, null, 'né buono né cattivo');
+  const r = MR.classifyReevalResult({ ok: true, results: [{ ok: true, changed: false, attempted: 0, errorKind: 'allegato_non_visto' }] });
+  assert.equal(r.outcome, 'noop');
+  assert.match(MR.reevalErrorHint(r.errorKind), /non si è speso niente/);
+});
+
 test('testiDiDesign (#3431): la forma e i tre testi del giudice di design, nelle due forme; niente per gli altri verdetti', () => {
   const v = { judge: 'judgeDesign', class: 'design', forma: 'opzione', principio: 'La GUI è personalizzabile.', voleva: 'Avere l’indirizzo sotto gli occhi.', consiglio: 'Una voce nelle preferenze.' };
   assert.equal(MR.testiDiDesign(v), 'No come comportamento predefinito, sì come personalizzazione.\nPrincipio: La GUI è personalizzabile.\nCosa voleva: Avere l’indirizzo sotto gli occhi.\nConsiglio: Una voce nelle preferenze.');
@@ -1598,6 +1611,60 @@ test('livelli L4: verde passa, rosso boccia (col tasto), ambra saltato, grigio n
   assert.match(niente.pannello.testo, /non ancora fatto/);
 });
 
+test('livelli L4: dice con quale origine il lavoro è stato giudicato, e chi ha saltato il controllo (#3430)', () => {
+  const righe = (l4) => MR.livelloL4({ livelli: { l4 } }).pannello.righe;
+  const giudicato = (l4) => righe(l4).find((r) => r.etichetta === 'Giudicato');
+  const TESTI = { owner: 'come lavoro tuo', manutentore: 'come lavoro del manutentore', altro: 'come non fidato' };
+  for (const [origine, testo] of Object.entries(TESTI)) {
+    const r = giudicato({ esito: 'fail', origine });
+    assert.equal(r.valore, testo);
+    assert.ok(r.nota.length > 20, 'l\'hover spiega cosa cambia');
+  }
+  for (const origine of [undefined, '', 'constructor', 'boh']) assert.equal(giudicato({ esito: 'pass', origine }), undefined);
+
+  const di = (by) => righe({ esito: 'saltato', by }).map((r) => `${r.etichetta}: ${r.valore}`).join('\n');
+  assert.match(di('manutentore'), /Esito: Saltato dal manutentore\nDeciso da: il manutentore/);
+  assert.match(di('owner'), /Esito: Saltato dall.owner\nDeciso da: te/);
+  assert.match(di('regola'), /Esito: Saltato dalla regola dei lavori fidati/);
+});
+
+// #2508: il controllo che la regola non chiede al lavoro fidato si vede come tale, e ogni esito dice perché.
+test('livelli L4: «Non richiesto» per il fidato fuori dalle zone, e il perché accanto a ogni esito', () => {
+  const nr = MR.livelloL4({ livelli: { l4: { esito: 'non_richiesto', by: 'regola', perche: 'fidato_fuori_zone', sha: 'cd34'.repeat(10), testo: 'x' } } });
+  assert.equal(nr.vuoto, false);
+  assert.equal(nr.colore, MR.LIVELLO_COLORI.aligned);
+  const righe = Object.fromEntries(nr.pannello.righe.map((r) => [r.etichetta, r.valore]));
+  assert.equal(righe.Esito, 'Non richiesto');
+  assert.equal(righe['Perché'], 'Lavoro fidato che non tocca zone delicate');
+  assert.equal(righe['Deciso da'], 'la regola dei lavori fidati');
+  assert.equal(righe.Commit, 'cd34cd34');
+  assert.deepEqual(nr.pannello.azioni, [], 'niente da saltare');
+
+  const fatto = MR.livelloL4({ livelli: { l4: { esito: 'pass', perche: 'zona_delicata', testo: 'Letto.' } } });
+  assert.equal(fatto.pannello.righe.find((r) => r.etichetta === 'Perché').valore, 'Il lavoro tocca zone delicate');
+  const nonFidato = MR.livelloL4({ livelli: { l4: { esito: 'fail', perche: 'non_fidato', testo: 'x' } } });
+  assert.equal(nonFidato.pannello.righe.find((r) => r.etichetta === 'Perché').valore, 'Il feedback non è fidato');
+  // Un codice che non si conosce non diventa una riga.
+  const strano = MR.livelloL4({ livelli: { l4: { esito: 'pass', perche: '<b>x</b>', testo: 'x' } } });
+  assert.equal(strano.pannello.righe.some((r) => r.etichetta === 'Perché'), false);
+});
+
+// #2508: il controllo chiesto e non ancora fatto (anche un «non richiesto» che il cancello rimanda) dice perché.
+test('livelli L4: il controllo da fare dice perché, senza l\'esito di un giro vecchio', () => {
+  const rinviato = MR.livelloL4({ livelli: { l4: { esito: '', by: '', perche: 'fiducia_persa', testo: 'Controllo di sicurezza richiesto: il lavoro ha perso la fiducia dopo la verifica.' } } });
+  assert.equal(rinviato.vuoto, true, 'il pentagono resta da fare');
+  const righe = Object.fromEntries(rinviato.pannello.righe.map((r) => [r.etichetta, r.valore]));
+  assert.equal(righe.Esito, 'Da fare');
+  assert.equal(righe['Perché'], 'Il lavoro ha perso la fiducia dopo la verifica');
+  assert.match(rinviato.pannello.testo, /perso la fiducia/);
+  const irreparabile = MR.livelloL4({ livelli: { l4: { esito: '', perche: 'classe_irreparabile', testo: 'x' } } });
+  assert.equal(irreparabile.pannello.righe.find((r) => r.etichetta === 'Perché').valore, 'Il lavoro è di classe irreparabile');
+  // Senza un perché noto resta il testo di sempre.
+  const mai = MR.livelloL4({ livelli: {} });
+  assert.deepEqual(mai.pannello.righe, []);
+  assert.match(mai.pannello.testo, /Audit non ancora fatto/);
+});
+
 // #1329.1: dopo un salto il cui rinvio al cancello non è riuscito (GitHub giù) la pratica resta `design`/`secaudit`
 // con l'audit «saltato»: la pagina da browser la tiene fra le bocciature e il server accetta di nuovo il salto, quindi
 // anche la scheda in Filo offre il tasto, col commit saltato. Riuscito il rinvio lo stato cambia, e il tasto se ne va.
@@ -2029,47 +2096,22 @@ test('fusioniSenzaFeedback: restano solo quelle che non hanno una scheda dove vi
   // Senza la lista dei feedback non si può dire di nessuna che ha una scheda:
   // si mostrano tutte, invece di perderne una.
   assert.equal(MR.fusioniSenzaFeedback([RICHIESTA, locale], []).length, 2);
-  // #3139: quella che decide il manutentore non ha un riquadro dell'owner, anche senza scheda.
-  assert.deepEqual(MR.fusioniSenzaFeedback([Object.assign({}, locale, { delManutentore: true })], []), []);
 });
 
-test('#3139: il segno «aspetta il manutentore» vale solo finché c’è la decisione, e dice da quanto', () => {
+test('#3850: i segni che davano una decisione al manutentore non contano più: un L4 o L5 fermo aspetta l’owner', () => {
   const ora = Date.parse('2026-12-11T12:00:00Z');
-  const l4 = { _id: 'q4', status: 'design', statusReason: 'secaudit', attesaManutentore: { livello: 'L4', dalMs: ora - 3 * 3600e3 } };
-  assert.deepEqual(MR.attesaDelManutentore(l4, {}), { livello: 'L4', dalMs: ora - 3 * 3600e3 });
-  // Dato al manutentore non è fermo sull'owner: sta nella Fila, non in Aspettano (#3114).
-  assert.equal(MR.fermoSullOwner(l4, {}), '');
-  assert.equal(MR.manageTabFor(l4, {}), 'queue');
-  const l4Owner = Object.assign({}, l4, { attesaManutentore: undefined });
-  assert.equal(MR.fermoSullOwner(l4Owner, {}), 'L4');
-  assert.equal(MR.manageTabFor(l4Owner, {}), 'waiting');
-  // Rimandato in correzione: il segno resta scritto ma non vale più.
-  assert.equal(MR.attesaDelManutentore(Object.assign({}, l4, { status: 'todo', statusReason: '' }), {}), null);
-  const l5 = { _id: 'q5', status: 'design', statusReason: 'l5', attesaManutentore: { livello: 'L5' } };
-  const fusioni = { pending: [{ id: 'r', feedbackId: 'q5', used: false }] };
-  assert.deepEqual(MR.attesaDelManutentore(l5, { fusioni }), { livello: 'L5', dalMs: null });
-  assert.equal(MR.attesaDelManutentore(l5, { fusioni: { pending: [] } }), null);
-  assert.equal(MR.fusioneInAttesa(l5, { fusioni }), false, 'non è una decisione dell’owner');
-  assert.equal(MR.fermoSullOwner(l5, { fusioni }), '');
-  assert.equal(MR.manageTabFor(l5, { fusioni }), 'queue');
-  assert.equal(MR.attesaManutentoreText(null, ora), 'aspetta il manutentore da —');
-  assert.equal(MR.attesaManutentoreText(ora - 20 * 60e3, ora), 'aspetta il manutentore da 20 min');
-  assert.equal(MR.attesaManutentoreText(ora - 3 * 3600e3, ora), 'aspetta il manutentore da 3 h');
-  assert.equal(MR.attesaManutentoreText(ora - 72 * 3600e3, ora), 'aspetta il manutentore da 3 giorni');
-});
-
-test('#3139: un fidato aperto dal manutentore si può segnare fidato dall’owner; uno già suo no', () => {
-  const delManutentore = { fiducia: 'fidato', fidatoDallOwner: false, statusPublic: 'open', status: 'todo' };
-  assert.deepEqual(MR.fiduciaCheck(delManutentore), { ok: true, adotta: true });
-  assert.equal(MR.fiduciaCheck(Object.assign({}, delManutentore, { fidatoDallOwner: true })).ok, false);
-  assert.equal(MR.fiduciaCheck(Object.assign({}, delManutentore, { fidatoDallOwner: undefined })).ok, false);
-  assert.equal(MR.fiduciaTogliCheck(delManutentore).ok, true, 'e si può sempre togliere');
-  // Nato prima del segno: aperto da una routine si offre; uno dell'owner o di una sua sessione resta «già fidato».
-  const vecchio = { fiducia: 'fidato', statusPublic: 'open', status: 'todo', clientId: 'routine:manutentore', mittenteClasse: 'routine', fiduciaDa: { by: 'server', at: 1 } };
-  assert.deepEqual(MR.fiduciaCheck(vecchio), { ok: true, adotta: true });
-  for (const mittenteClasse of ['owner', 'sessione_locale', undefined]) {
-    assert.equal(MR.fiduciaCheck(Object.assign({}, vecchio, { mittenteClasse })).ok, false, String(mittenteClasse));
+  const fusioni = { pending: [{ id: 'r', feedbackId: 'q5', used: false, delManutentore: true }] };
+  const l4 = { _id: 'q4', status: 'design', statusReason: 'secaudit', attesaManutentore: { livello: 'L4', dalMs: ora } };
+  const l5 = { _id: 'q5', status: 'design', statusReason: 'l5', attesaManutentore: { livello: 'L5', dalMs: ora } };
+  for (const [fb, opts, livello] of [[l4, {}, 'L4'], [l5, { fusioni }, 'L5']]) {
+    const senza = Object.assign({}, fb, { attesaManutentore: undefined });
+    assert.equal(MR.fermoSullOwner(fb, opts), livello);
+    assert.equal(MR.manageTabFor(fb, opts), 'waiting');
+    assert.deepEqual(MR.segnoFermata(fb, opts), MR.segnoFermata(senza, opts));
+    assert.deepEqual(MR.fusioneDi(fb, opts), MR.fusioneDi(senza, opts));
   }
+  assert.equal(MR.fusioneInAttesa(l5, { fusioni }), true, 'il sì è dell’owner');
+  assert.equal(MR.fusioniSenzaFeedback(fusioni.pending, []).length, 1, 'senza scheda si vede fra le fusioni in Automazioni');
 });
 
 // #1517: un documento estraneo col numero della pratica non riceve la richiesta (e il suo via libera) nel dettaglio.
@@ -2260,7 +2302,7 @@ test('sezioni: ogni scheda di Gestione sta in una sezione sola, e nessuna resta 
     inbox: 'feedback', queue: 'feedback', waiting: 'feedback', resolved: 'feedback', archived: 'feedback',
     fbstats: 'feedback', stats: 'feedback',
     automation: 'routine', compiti: 'routine', ricorrenti: 'routine', crediti: 'routine', log: 'routine',
-    utenti: 'utenti', contatori: 'utenti', predefiniti: 'predefinite',
+    utenti: 'utenti', contatori: 'utenti', predefiniti: 'predefinite', partenze: 'predefinite',
   };
   for (const [tab, sez] of Object.entries(attese)) assert.equal(MR.sezioneDiScheda(tab), sez, tab);
   const tutte = MR.SEZIONI.flatMap((s) => s.schede);

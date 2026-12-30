@@ -18,7 +18,7 @@ const MR = globalThis.SN_MANAGE_REVIEW;
 const FATTO = { testo: 'Fatto', azione: { tipo: 'riprendi', feedbackId: 'f1' } };
 const daFare = (extra = {}) => ({
   tipo: 'da_fare', titolo: 'Permessi di Claude Code dal tuo PC', priorita: 'importante',
-  contesto: 'In cloud il classificatore ferma le modifiche ai permessi.', problema: 'Apri una sessione sul PC e approva la modifica.',
+  contesto: 'In cloud il classificatore ferma le modifiche ai permessi.', passi: [{ testo: 'Apri una sessione sul PC.' }, { testo: 'Approva la modifica.' }],
   opzioni: [FATTO], blocca: true, ...extra,
 });
 
@@ -33,7 +33,7 @@ test('un «da fare» passa con un\'opzione sola, senza pro né contro e senza co
 });
 
 test('una domanda vera con un\'opzione sola resta rifiutata, e il rifiuto indica il «da fare»', () => {
-  const vera = daFare({ tipo: undefined, consiglio: { opzione: 0, perche: 'x' } });
+  const vera = daFare({ tipo: undefined, passi: undefined, consiglio: { opzione: 0, perche: 'x' } });
   const r = D.validaDomanda(vera);
   assert.equal(r.ok, false);
   assert.equal(r.errore, 'opzioni_insufficienti');
@@ -124,16 +124,19 @@ test('il numero nelle azioni ha la forma delle attese: «#1736.0» vale #1736, c
   assert.equal(t.domanda.opzioni[0].azione.feedbackId, 'E5JpkNp9q3adMJb1zikU');
 });
 
-test('un «da fare» senza i passi, o coi soli spazi, si rifiuta col campo «problema» (#2229.3)', () => {
-  for (const problema of [undefined, '', '   \n\t ']) {
-    const r = D.validaDomanda(daFare({ problema }));
-    assert.equal(r.ok, false, JSON.stringify(problema));
-    assert.equal(r.errore, 'problema_mancante');
-    assert.equal(r.campo, 'problema');
+test('un «da fare» senza la guida si rifiuta col campo «passi», anche coi passi scritti nel problema (#2229.3, #1972)', () => {
+  for (const passi of [undefined, null, []]) {
+    const r = D.validaDomanda(daFare({ passi, problema: 'Apri una sessione sul PC e approva la modifica.' }));
+    assert.equal(r.ok, false, JSON.stringify(passi));
+    assert.equal(r.errore, 'passi_mancanti');
+    assert.equal(r.campo, 'passi');
   }
+  const vuoto = D.validaDomanda(daFare({ passi: [{ testo: '  \n ' }] }));
+  assert.equal(vuoto.errore, 'passi_non_validi');
+  assert.equal(vuoto.campo, 'passi[0].testo');
   // Anche la domanda che il server apre per il compito, e quella riscritta dallo smistamento, passano da qui.
-  assert.equal(D.validaDomanda(daFare({ problema: ' ' }), { conOrigine: false, perOwner: false }).errore, 'problema_mancante');
-  // Una domanda da decidere senza problema resta com'era.
+  assert.equal(D.validaDomanda(daFare({ passi: [] }), { conOrigine: false, perOwner: false }).errore, 'passi_mancanti');
+  // Una domanda da decidere senza problema né passi resta com'era.
   const vera = D.validaDomanda({ titolo: 'Che fare', priorita: 'importante', consiglio: { opzione: 0, perche: 'x' },
     opzioni: [{ testo: 'a', pro: 'p', contro: 'c', azione: { tipo: 'archivia', feedbackId: 'f1' } }, { testo: 'b', pro: 'p', contro: 'c', azione: { tipo: 'riprendi', feedbackId: 'f1' } }], blocca: true });
   assert.equal(vera.ok, true, vera.dettaglio);

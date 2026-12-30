@@ -1,9 +1,10 @@
 // `rapporti` del manutentore (#2083): costo dei lavori, cache e attese, Edit e Write rifiutati, insieme delle sessioni.
 // Funzioni pure sui rapporti che il server manda. Prove: tests/unit/manutentoreRapporti.test.mjs e sessionReport.test.mjs.
 
-import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA } from '../session-report.mjs';
+import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, confrontaVersioni, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA, ultimaVersione } from '../session-report.mjs';
 import { cosaDelBlocco } from './attese-messaggio.mjs';
 import { numeroDi, opzione, senzaOpzioni, unaRiga } from './manutentore-argomenti.mjs';
+import { NOTA_FERMO, NOTA_RIPARTENZA } from './veglia-worker.mjs';
 
 const GIORNO_MS = 24 * 60 * 60 * 1000;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
@@ -337,11 +338,14 @@ export function contoSessioni(rapporti) {
   const out = {
     biglietti: 0, conRapporto: 0, nonFidati: 0, usd: 0,
     perModello: [], senzaDettaglio: { usd: 0, parti: 0 },
+    // #3502: i worker girati su un Opus più vecchio dell'ultimo a listino (l'alias «opus» segue il Claude Code installato).
+    opusVecchi: { ultima: ultimaVersione('opus'), biglietti: 0, perVersione: {} },
     falliti: { elencati: 0, dichiarati: 0, biglietti: 0, perCausa: [], perStrumento: [] },
     lente: [], attese: 0, contestoIniziale: [],
     // #3262: i messaggi dove più chiamate in fila hanno sommato le attese, e i biglietti le cui attese sommate superano
     // la loro durata (lo stesso tempo contato più volte). Solo numeri: il nome lo rifà cosaDelBlocco.
     fermi: [], fermiTotali: 0, oltreDurata: 0,
+    ripartenze: { inCoda: 0, guasti: 0 },
   };
   const fermi = [];
   const modelli = new Map();
@@ -387,7 +391,12 @@ export function contoSessioni(rapporti) {
       // Spesa per modello e contesto iniziale viaggiano nelle note (il server rifiuta i campi che non conosce).
       const note = Array.isArray(rep.notes) ? rep.notes.map(String) : [];
       const daNota = (leggi, prefisso) => { for (const n of note) if (n.startsWith(prefisso)) { const v = leggi(n); if (v) return v; } return null; };
-      dividi({ ...rep, perModello: rep.perModello || daNota(leggiNotaModelli, `${NOTA_MODELLI}:`) }, Number(rep.costUsd) || 0, ticket);
+      const perModello = rep.perModello || daNota(leggiNotaModelli, `${NOTA_MODELLI}:`);
+      dividi({ ...rep, perModello }, Number(rep.costUsd) || 0, ticket);
+      const vecchi = new Set([...(Array.isArray(rep.models) ? rep.models : []), ...Object.keys(perModello || {})].map(famigliaPrezzo)
+        .filter((f) => f.famiglia === 'opus' && f.versione && confrontaVersioni(f.versione, out.opusVecchi.ultima) < 0).map((f) => f.versione));
+      if (vecchi.size) out.opusVecchi.biglietti += 1;
+      for (const v of vecchi) out.opusVecchi.perVersione[v] = (out.opusVecchi.perVersione[v] || 0) + 1;
       if (rep.orchestrator && typeof rep.orchestrator === 'object') {
         dividi({ ...rep.orchestrator, perModello: rep.orchestrator.perModello || daNota(leggiNotaModelli, `orchestratore: ${NOTA_MODELLI}:`) }, Number(rep.orchestrator.costUsd) || 0, ticket);
       }
@@ -399,6 +408,12 @@ export function contoSessioni(rapporti) {
         for (const k of ['primo', 'ruolo']) if (Number(ci[k]) > 0) c[k].push({ quando, tok: Number(ci[k]) });
         contesti.set(ruolo, c);
       }
+    }
+    // Il contenitore ripartito sotto il worker (#4028): lo dice il server, o la nota della veglia quando la memoria lo spiega
+    // e il guasto è partito da solo.
+    const inCoda = !!b.riavvio && b.riavvio.inCoda === true;
+    if (b.riavvio || (rep && Array.isArray(rep.notes) && rep.notes.some((n) => String(n).startsWith(`${NOTA_FERMO} ${NOTA_RIPARTENZA}`)))) {
+      out.ripartenze[inCoda ? 'inCoda' : 'guasti'] += 1;
     }
     const falliti = Array.isArray(b.strumentiFalliti) ? b.strumentiFalliti : [];
     if (falliti.length) out.falliti.biglietti += 1;
@@ -470,6 +485,11 @@ export function righeSessioni(conto, finestra = null) {
   out.push(...c.perModello.map((x) => `  ${nomeModello(x.modello)}: ${dollari(x.usd)} (${pct(x.usd, c.usd)}) in ${x.biglietti} biglietti`));
   if (c.senzaDettaglio.usd > 0) out.push(`  senza la divisione per modello (rapporti nati prima, con più modelli): ${dollari(c.senzaDettaglio.usd)} (${pct(c.senzaDettaglio.usd, c.usd)}) in ${c.senzaDettaglio.parti} parti`);
   if (!c.perModello.length && !(c.senzaDettaglio.usd > 0)) out.push('  nessuna spesa nei rapporti');
+  if (c.opusVecchi.biglietti) {
+    const punto = (v) => v.replace('-', '.');
+    const versioni = Object.entries(c.opusVecchi.perVersione).sort((x, y) => confrontaVersioni(y[0], x[0])).map(([v, n]) => `Opus ${punto(v)} in ${n}`);
+    out.push(`  worker su un Opus più vecchio di ${punto(c.opusVecchi.ultima)}: ${c.opusVecchi.biglietti} biglietti (${versioni.join(', ')})`);
+  }
   const f = c.falliti;
   const dichiarati = f.dichiarati > f.elencati ? `; i rapporti ne dichiarano ${f.dichiarati}, gli elenchi si fermano a ${ELENCO_MAX_VOCI} per biglietto` : '';
   out.push(`Chiamate fallite per causa, ${f.elencati} in ${f.biglietti} biglietti${dichiarati}:`);
@@ -487,6 +507,8 @@ export function righeSessioni(conto, finestra = null) {
   out.push(`Messaggi fermi per più chiamate in fila, i più lunghi (su ${Number(c.fermiTotali) || 0}; biglietti con attese sommate oltre la loro durata: ${Number(c.oltreDurata) || 0}):`);
   out.push(...fermi.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${cosaDelBlocco(x)}`));
   if (!fermi.length) out.push('  nessuno');
+  const r = c.ripartenze;
+  out.push(`Contenitori ripartiti da soli sotto un worker: ${r.inCoda + r.guasti} (${r.inCoda} col lavoro subito in coda, ${r.guasti} finiti in guasto)`);
   const misura = (m) => (m ? `${ktok(m.media)} su ${m.n}${m.primaMeta !== undefined ? ` (${ktok(m.primaMeta)} → ${ktok(m.secondaMeta)})` : ''}` : '-');
   out.push('Contesto iniziale per ruolo, media in token (metà più vecchia → più nuova della finestra):');
   out.push(...c.contestoIniziale.map((x) => `  ${x.ruolo}: prima richiesta ${misura(x.primo)} · dopo le istruzioni del ruolo ${misura(x.conIlRuolo)}`));

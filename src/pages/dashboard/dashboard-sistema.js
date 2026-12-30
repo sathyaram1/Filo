@@ -1,5 +1,5 @@
-// Ora, batteria, rete, Bluetooth e volume come app della griglia della home (#873, #2781): dal loro riquadro, e Bluetooth e
-// Wi-Fi dalla loro app della colonna (#2396, #2400), si comandano (#874). Non legge né comanda il computer (il main), non
+// Ora, batteria, rete, Bluetooth e volume come app della griglia della home (#873, #2781): dal loro riquadro, e tutte tranne
+// l'ora dalla loro app della colonna (#2396, #2400, #2406, #2407), si comandano (#874). Non legge né comanda il computer (il main), non
 // sceglie le parole (src/shared/sistema.js) né il posto (dashboard-carte.js): disegna le voci senza rifare i nodi.
 (function (global) {
   'use strict';
@@ -105,6 +105,7 @@
   function aggiornato(nuovo) {
     stato = nuovo && typeof nuovo === 'object' ? nuovo : null;
     disegna();
+    if (global.SN_DASH_BATTERIA) global.SN_DASH_BATTERIA.batteriaCambiata(stato && stato.batteria);
   }
 
   // Una voce del computer che ricompare si legge subito; l'ultima che sparisce lascia dormire il lettore.
@@ -155,54 +156,17 @@
   }
   const contaVoce = (voce, come) => contaGesto({ gesto: 'riquadro_sistema', voce, come });
 
-  // La voce ha la forma di un'app della griglia: il disegno (l'ora, per l'orologio) e sotto il valore.
   function creaVoce(v) {
-    const el = document.createElement('div');
-    el.className = 'dash-altro-app dash-sis-voce';
-    el.dataset.voce = v;
-    el.dataset.id = v;
-    el.tabIndex = 0;
-    el.setAttribute('role', 'button');
-    el.draggable = true;
-    el.hidden = true;
-    const icona = document.createElement('span');
-    icona.className = 'dash-sis-icona';
-    const testo = document.createElement('span');
-    testo.className = 'dash-sis-testo dash-altro-nome';
-    el.append(icona, testo);
-    // #2396, #2400 — Bluetooth e Wi-Fi sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
-    const app = { bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI }[v];
-    const apriVoce = () => (app ? app.apri() : apriBox(v, el));
-    el.addEventListener('click', () => { contaVoce(v, 'clic'); apriVoce(); });
-    el.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      contaVoce(v, 'tasto_destro');
-      apriBox(v, el, { x: e.clientX, y: e.clientY });
+    // #2396, #2400, #2406, #2407 — queste sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
+    const app = { bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI, batteria: global.SN_DASH_BATTERIA, volume: global.SN_DASH_VOLUME }[v];
+    return P().creaVoce(v, {
+      apri: (el) => (app ? app.apri() : apriBox(v, el)),
+      riquadro: (el, punto) => apriBox(v, el, punto),
+      passa: v === 'batteria' && app && app.precarica,
+      frase: () => (descrizione()[v] || {}).copia,
+      conta: (come) => contaVoce(v, come),
+      gesto: contaGesto,
     });
-    el.addEventListener('keydown', (e) => {
-      const menu = e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10');
-      if (menu || e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        contaVoce(v, 'tastiera');
-        if (menu) apriBox(v, el);
-        else apriVoce();
-      }
-    });
-    // Trascinata in una chat, la voce porta la sua frase: «Batteria al 42%, in carica».
-    el.addEventListener('dragstart', (e) => {
-      const d = descrizione()[v];
-      if (!d || !e.dataTransfer) { e.preventDefault(); return; }
-      e.dataTransfer.setData('text/plain', d.copia);
-      e.dataTransfer.effectAllowed = 'copy';
-      global.SN_GESTI?.marca(e.dataTransfer, 'voce_sistema');
-    });
-    // Presa da una chat, la voce è trascinata in chat; lasciata dove nessuno la prende, un trascinamento a vuoto.
-    el.addEventListener('dragend', (e) => {
-      const ev = global.SN_GESTI && global.SN_GESTI.fine(e, 'voce_sistema');
-      if (ev) contaGesto(ev);
-      else if (global.SN_GESTI) contaVoce(v, 'trascina_in_chat');
-    });
-    return { el, icona, testo, chiaveIcona: null };
   }
 
   function svgDi(d, px = ICONA_PX) {
@@ -247,6 +211,7 @@
       if (perInterruttori) perInterruttori();
     }
     for (const q of viste()) aggiornaVista(q, d);
+    global.SN_DASH_VOLUME?.statoNuovo(d.volume);
   }
 
   // ── Il riquadro della voce: tasto destro, clic, Invio. Dice tutto quello che la voce sa, e la toglie ──
@@ -275,17 +240,10 @@
   }
   function tasto(e) {
     if (!box) return;
-    // Il campo di Rinomina usa da sé Esc, le frecce e Invio.
+    // Il campo di Rinomina usa da sé Esc e Invio.
     if (e.target && e.target.classList && e.target.classList.contains('dash-sis-rinomina')) return;
     if (e.key === 'Escape') { e.preventDefault(); const da = box.ancora; chiudiBox(); if (da && da.isConnected) da.focus(); return; }
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    if (e.target && e.target.type === 'range') return;
-    const opzioni = [...box.el.querySelectorAll('.sn-select-option:not([aria-disabled="true"]):not([hidden])')];
-    if (!opzioni.length) return;
-    e.preventDefault();
-    const i = opzioni.indexOf(document.activeElement);
-    const passo = e.key === 'ArrowDown' ? 1 : -1;
-    opzioni[(i + passo + opzioni.length) % opzioni.length].focus();
+    global.SN_DASH_SIS_PEZZI.frecce(e, box.el);
   }
 
   function righeInfo(contenitore, d) {
@@ -310,11 +268,7 @@
 
   // ── I comandi nel riquadro (#874): la stessa porta dell'azione della chat, quindi lo stesso risultato ──
 
-  // Il volume chiesto mentre un altro sta ancora partendo: vale l'ultimo, gli altri non si mettono in fila.
-  let volumeVoluto = null;
-  let volumeInVolo = false;
-
-  // L'opzione, l'attesa e l'errore sono gli stessi nell'app Bluetooth della colonna: dashboard-sistema-pezzi.js.
+  // L'opzione, l'attesa e l'errore sono gli stessi nelle app della colonna: dashboard-sistema-pezzi.js.
   const P = () => global.SN_DASH_SIS_PEZZI;
   const creaOpzione = (...a) => P().creaOpzione(...a);
   const inAttesa = (...a) => P().inAttesa(...a);
@@ -350,24 +304,6 @@
     if (r.ok && dopo) dopo(r);
   }
 
-  async function chiediVolume(livello) {
-    volumeVoluto = livello;
-    if (volumeInVolo) return;
-    volumeInVolo = true;
-    const questo = box;
-    if (questo && questo.cursoreRiga) questo.cursoreRiga.classList.add('dash-sis-occupato');
-    while (volumeVoluto != null) {
-      const n = volumeVoluto;
-      volumeVoluto = null;
-      const r = await comanda({ cosa: 'volume', livello: n });
-      if (r.ok) contaVoce('volume', 'comando_dato');
-      if (box && box === questo) mostraErrore(questo.errore, r.ok ? null : r);
-      if (!r.ok) volumeVoluto = null;
-    }
-    volumeInVolo = false;
-    if (questo && questo.cursoreRiga) questo.cursoreRiga.classList.remove('dash-sis-occupato');
-  }
-
   const radioAccesa = (voce, x) => P().radioAccesa(voce, x);
   const etichettaRadioWifi = (x) => P().etichettaRadioWifi(x);
 
@@ -393,6 +329,7 @@
       const u = ultimiElenchi[cosa];
       if (visibili[voce] !== false && (!u || Date.now() - u.quando > ELENCO_FRESCO_MS)) leggiElenco(cosa, { precarica: true }).catch(() => {});
     }
+    if (visibili.volume !== false) global.SN_DASH_VOLUME?.precarica().catch(() => {});
   }
 
   // #2396 — i nuovi dell'app Bluetooth (`inserto`, un nodo dell'app) stanno sotto i conosciuti in vista e sopra «Non in
@@ -719,13 +656,7 @@
 
   // Il volume e gli interruttori del riquadro: valori pronti, muto, e il pannello del sistema.
   function vociComandi(q, el) {
-    if (q.voce === 'volume') {
-      const muto = !!(q.ultimo && q.ultimo.muto);
-      const out = [0, 25, 50, 100].map((n) => voceMenu(`Volume ${Sis().alPercento(n)}`, n ? 'volume' : 'volumeMute', () => chiediVolume(n)));
-      out.push(voceMenu(muto ? 'Togli il muto' : 'Metti muto', muto ? 'volume' : 'volumeMute', () => esegui(q.muto, { cosa: 'volume', muto: !muto })));
-      if (pannelli.includes('audio')) out.push(voceMenu('Impostazioni audio del sistema', 'options', () => apriPannello('audio')));
-      return out;
-    }
+    if (q.voce === 'volume') return global.SN_DASH_VOLUME.vociRiquadro(q);
     if (!q.radio || !q.radio.contains(el)) return [];
     const wifi = q.voce === 'rete';
     const out = [];
@@ -737,7 +668,7 @@
   }
 
   // Letto da src/content/content.js: le voci del tasto destro sulle righe del riquadro aperto.
-  // Una riga di sistema nella chat (dashboard-attivita.js, segnaSistema): il riquadro della sua voce, e il comando che
+  // Una riga di sistema nella chat (dashboard-attivita-righe.js, segnaSistema): il riquadro della sua voce, e il comando che
   // la disfa dove c'è. I preferiti no: sono un'impostazione, e il filo ha già il suo Annulla per quel cambio.
   function vociRigaChat(riga) {
     const s = riga._sistema;
@@ -776,26 +707,8 @@
     if (v !== 'volume' && v !== 'bluetooth' && v !== 'rete') return null;
     const wrap = document.createElement('div');
     wrap.className = 'dash-sis-comandi';
-    if (v === 'volume') {
-      const riga = document.createElement('div');
-      riga.className = 'dash-sis-cursore';
-      const ico = document.createElement('span');
-      ico.className = 'dash-sis-icona';
-      const cursore = document.createElement('input');
-      cursore.type = 'range';
-      cursore.min = '0';
-      cursore.max = '100';
-      cursore.step = '1';
-      cursore.setAttribute('aria-label', 'Volume del computer');
-      const valore = document.createElement('span');
-      valore.className = 'dash-sis-valore';
-      cursore.addEventListener('input', () => { valore.textContent = `${cursore.value}%`; });
-      cursore.addEventListener('change', () => chiediVolume(Number(cursore.value)));
-      riga.append(ico, cursore, valore);
-      const muto = creaOpzione('', (o) => esegui(o, { cosa: 'volume', muto: !(questo.ultimo && questo.ultimo.muto) }));
-      wrap.append(riga, muto);
-      Object.assign(questo, { cursore, valore, muto, icoVolume: ico, cursoreRiga: riga });
-    } else {
+    if (v === 'volume') global.SN_DASH_VOLUME.comandiRiquadro(questo, wrap);
+    else {
       const radio = creaOpzione('', (o) => {
         const x2 = questo.ultimo || {};
         const acceso = v === 'rete' ? (o.dataset.accendi === '1') : radioAccesa('bluetooth', x2) !== true;
@@ -818,16 +731,7 @@
   function aggiornaComandi(q, x) {
     if (!q || !q.comandi) return;
     q.ultimo = x;
-    if (q.voce === 'volume') {
-      const fermo = !volumeInVolo && volumeVoluto == null && document.activeElement !== q.cursore;
-      if (fermo) {
-        q.cursore.value = String(Math.min(100, x.livello));
-        q.valore.textContent = `${x.livello}%`;
-      }
-      q.icoVolume.innerHTML = svgDi(x, 14);
-      if (!q.muto.classList.contains('dash-sis-occupato')) q.muto.textContent = x.muto ? 'Togli il muto' : 'Metti muto';
-      return;
-    }
+    if (q.voce === 'volume') { global.SN_DASH_VOLUME.aggiornaRiquadro(q, x); return; }
     const firma = firmaRadio(q.voce, x);
     if (firma !== null && q.firma !== undefined && q.firma !== firma && elencoDaLeggere(q.voce, x)) {
       caricaElenco(q, { daCapo: true });
@@ -911,7 +815,7 @@
     // #2394 — niente «Copia» del riquadro: la frase la porta chi trascina la voce in chat, il nome lo copia il tasto destro.
     const azioni = [[`Nascondi ${NOMI[v]}`, () => { chiudiBox(); imposta(v, false); }]];
     for (const altra of nelPiu()) {
-      if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); imposta(altra, true); }]);
+      if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); global.SN_DASH_CARTE.rimettiVoce(altra); }]);
     }
     const altre = document.createElement('div');
     altre.className = 'dash-sis-altre';
@@ -967,7 +871,7 @@
     disegna();
     // Un rifiuto non è muto: la frase del main, e dove si rimedia.
     if (!r.ok) {
-      try { global.SN_POPUP?.showToast?.([r.frase || NON_RISPOSTO, r.dove].filter(Boolean).join(' ')); } catch (_) {}
+      try { global.SN_POPUP?.showToast?.([r.frase || P().NON_RISPOSTO, r.dove].filter(Boolean).join(' ')); } catch (_) {}
     }
     return r;
   }
@@ -984,8 +888,9 @@
     dice: (v) => !!descrizione()[v],
     visibili: () => ({ ...visibili }),
     quandoCambia: (fn, piu) => { cambiate = fn; if (piu) nelPiu = piu; },
-    // #2396, #2400 — per le app Bluetooth e Wi-Fi della colonna (dashboard-bluetooth.js, dashboard-wifi.js).
+    // #2396, #2400, #2406 — per le app della colonna (dashboard-bluetooth.js, dashboard-wifi.js, dashboard-volume.js).
     vistaInColonna, lasciaColonna, vociRiga, nomeDi, trascinabile, comanda, mostraErrore, esegui,
+    contaVoce, voceMenu, apriPannello, copiaNome, viva, haPannello: (p) => pannelli.includes(p), descritto: (v) => descrizione()[v],
     ricarica: () => { if (app) caricaElenco(app); },
     ricaricaVista: (q) => { if (viva(q)) caricaElenco(q); },
   };

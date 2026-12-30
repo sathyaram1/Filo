@@ -75,7 +75,7 @@
       const p = document.createElement('p');
       p.className = 'mg-auto-warn';
       const dietro = x.dietro && x.dietro.length ? `: lo aspettano ${x.dietro.map((k) => `#${k}`).join(', ')}` : '';
-      p.textContent = `#${x.numero} tiene i suoi file da ${Q.conta(x.ore, 'ora', 'ore')}${dietro}.`;
+      p.textContent = `#${x.numero} tiene i suoi file da ${Q.conta(x.ore, 'ora', 'ore')}${x.perche ? ` (${x.perche})` : ''}${dietro}.`;
       incagliati.appendChild(p);
     }
     incagliati.hidden = !lista.length;

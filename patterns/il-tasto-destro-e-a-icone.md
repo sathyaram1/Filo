@@ -10,6 +10,7 @@ in `CONTESTI` se è del tasto destro.
 - Il nome sta nella riga fissa del menu, senza ritardo e senza spostare le icone.
 - Scelte alla pari non si nascondono fra le varianti. Un nome o una parola resta scritto (`dato: true`), un
   numero va nel disegno (`posponi5`).
+- Un'icona messa a mano resta ferma. L'anteprima disegna sopra la pagina.
 
 **Perché.** Due elenchi danno alla stessa azione due nomi e due disegni.
 

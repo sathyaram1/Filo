@@ -38,7 +38,7 @@
       el.appendChild(s);
       righe.set(el.dataset.slot, s);
     }
-    // Le chiamate del server che non hanno uno slot (la misura di un giudice, il menu di filo.red), o il guasto.
+    // Le chiamate del server che non hanno uno slot (il red team, il menu di filo.red), o il guasto.
     const sotto = document.createElement('div');
     sotto.className = 'mg-sm-spesa-altro';
     sotto.setAttribute('role', 'status');

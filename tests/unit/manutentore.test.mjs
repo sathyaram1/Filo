@@ -68,8 +68,7 @@ test('le attese dell\'ordine: quelle della copia locale delle schede vanno sugli
   const locale = [{ num: '812', attese: ['700'] }, { num: '900', attese: ['1'] }];
   assert.deepEqual(M.conAtteseLocali(server, locale), [{ num: '812', stato: 'todo', attese: ['700'] }, { num: '815', stato: 'review', attese: [] }]);
   assert.deepEqual(M.conAtteseLocali(server, null).map((f) => f.attese), [[], []], 'senza copia locale nessuna attesa inventata');
-  const b = M.bloccatiNellOrdine(['812'], M.conAtteseLocali(server, locale));
-  assert.deepEqual(b.map((x) => [x.num, x.chiusi]), [['812', ['700']]], '#700 non è fra gli aperti del server: non si scioglie');
+  assert.deepEqual(M.bloccatiNellOrdine(['812'], M.conAtteseLocali(server, locale)), [], '#700 non è fra gli aperti: l\'attesa la scioglie il server');
 });
 
 test('i rami lasciati fuori si dicono, e un ramo coi suoi feedback non ne perde nessuno in silenzio', () => {
@@ -130,26 +129,25 @@ test('il ramo di un worker prende il numero del suo feedback dall\'indice', () =
   assert.deepEqual(rami.map((r) => r.feedback), [['1680', '12'], ['5'], ['1488']], 'anche un id uuid, coi trattini');
 });
 
-test('un numero dell\'ordine che aspetta l\'owner, o un feedback chiuso senza fusione, non parte: si dice col rimedio', () => {
+test('un numero dell\'ordine che aspetta l\'owner non parte, si dice col rimedio; chi aspetta un chiuso senza fusione parte (#4062)', () => {
   const indice = [
     { num: '80', stato: 'design', attese: [] }, { num: '81', stato: 'aligned', attese: [] }, { num: '82', stato: 'unlabeled', attese: [] },
     { num: '71', stato: 'todo', attese: ['50'] }, { num: '90', stato: 'todo', attese: [] },
   ];
-  assert.deepEqual(M.bloccatiNellOrdine(['80', '81', '82', '71', '90', '999'], indice).map((b) => b.num), ['80', '81', '82', '71'],
+  assert.deepEqual(M.bloccatiNellOrdine(['80', '81', '82', '71', '90', '999'], indice).map((b) => b.num), ['80', '81', '82'],
     '#999 non è fra gli aperti: il server lo salta');
-  const [design, , , chiuso] = M.bloccatiNellOrdine(['80', '81', '82', '71'], indice);
+  const [design] = M.bloccatiNellOrdine(['80', '81', '82', '71'], indice);
   assert.match(M.rigaBloccato(design), /#80 è in design: aspetta l'owner, nessuna routine lo prende/);
-  assert.match(M.rigaBloccato(chiuso), /#71 aspetta #50, chiuso senza fusione: non si scioglie, e il server lo sposta in design; togli l'attesa o togli #71/);
-  assert.match(M.rigaOrdine(['71', '90'], indice), /#71 \(todo, non parte: aspetta #50 \(chiuso senza fusione: non si scioglie\)\)/);
+  assert.match(M.rigaOrdine(['71', '90'], indice), /#71 \(todo\), #90 \(todo\)/);
   assert.match(M.rigaOrdine(['80'], indice), /#80 \(design, non parte: aspetta l'owner\)/);
 });
 
-// #2480: le voci senza id (schede del server, non fidati) davano l'ultimo numero a ogni ramo che non è un tentativo.
+// #2480: le voci senza id (un non fidato, una scheda illeggibile) davano l'ultimo numero a ogni ramo che non è un tentativo.
 test('un ramo senza numero proprio resta senza numero, anche con voci dell\'indice senza id (#2480)', () => {
   const rami = [{ ramo: 'claude/determined-sagan-19q19b', feedback: [] }, { ramo: 'claude/bozze-fuori', feedback: ['1674'] },
     { ramo: 'worker/HNgzAr4lreN25OPInPXq-20261029T021625Z', feedback: [] }];
   const dalServer = M.indiceDalServer([{ num: '2470', stato: 'todo' }, { num: '2479', stato: 'unlabeled' }]);
-  assert.deepEqual(M.conNumeri(rami, dalServer).map((r) => r.feedback), [[], ['1674'], []], 'contesto: le schede del server non hanno id');
+  assert.deepEqual(M.conNumeri(rami, dalServer).map((r) => r.feedback), [[], ['1674'], []], 'schede senza id: nessun numero inventato');
   const locale = M.conNonFidati([{ id: 'HNgzAr4lreN25OPInPXq', num: '1680' }], [{ num: '#2479' }]);
   assert.deepEqual(M.conNumeri(rami, locale).map((r) => r.feedback), [[], ['1674'], ['1680']], 'rami: il non fidato senza id non va a nessuno');
   assert.deepEqual(M.numeriDellIndice(locale), { 1680: 'HNgzAr4lreN25OPInPXq' });
@@ -173,6 +171,30 @@ test('rami: un ramo claude/ senza numeri nei commit esce senza numero accanto a 
   assert.doesNotMatch(testo, /#2479/);
   assert.equal(await M.main(['incroci', '2479', '--cartella', schede, '--senza-fetch', '--giorni', '0'], { root: repo, env }), 0);
   assert.doesNotMatch(leggi(), /\(#2479/, 'incroci non fa credere che #2479 abbia già un ramo');
+});
+
+test('contesto e sveglia: il ramo di un worker porta nome e numero del suo feedback, e un tentativo superato non compare (#2607)', async (t) => {
+  const vivo = 'HNgzAr4lreN25OPInPXq'; const fuso = 'b493d90e-af97-4313-bec1-55961a7bb376'; const ignoto = 'ZZZzAr4lreN25OPInPXq';
+  const repo = repoConRami([[`worker/${vivo}-20260101T060000Z`, 'src/a.js', 'lavoro'], [`worker/${fuso}-20260101T060000Z`, 'src/b.js', 'lavoro'],
+    [`worker/${ignoto}-20260101T060000Z`, 'src/c.js', 'lavoro']], cartellaTemporanea('manutentore-2607'));
+  const delServer = repoConRami([[`worker/${vivo}-20260101T060000Z`, 'functions/src/x.js', 'lavoro']], cartellaTemporanea('manutentore-2607-server'));
+  t.after(() => { togliCartella(repo); togliCartella(delServer); });
+  const g = (...a) => execFileSync('git', ['-C', repo, ...a], { stdio: 'ignore' });
+  g('commit', '-q', '--allow-empty', '-m', 'merge-gate: #1488 via server'); g('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  const s = serverFinto(t, {
+    stato: [200, { ok: true, ordine: ['1680', '1488'], segnali: [] }], taccuino: [200, { ok: true, testo: '', versione: 1 }],
+    schede: [200, { ok: true, schede: [schedaServer(1680, 2, { id: vivo }), schedaServer(1488, 2, { id: fuso }), schedaServer(1700, 1)] }],
+    domande: [200, { ok: true, domande: [] }], spesa: [200, { ok: true }],
+  });
+  for (const cmd of ['contesto', 'sveglia']) {
+    s.out.length = 0;
+    assert.equal(await M.main([cmd, '--senza-fetch', '--giorni', '0', '--clone-server', delServer], { ...CHIAVE, root: repo }), 0, s.err.join('\n'));
+    const testo = s.out.join('\n');
+    assert.match(testo, new RegExp(`^worker/${vivo}-20260101T060000Z \\(#1680\\), 1 commit, .*: src/a\\.js$`, 'm'), cmd);
+    assert.match(testo, new RegExp(`^worker/${vivo}-20260101T060000Z sul server \\(#1680\\), 1 commit, `, 'm'), cmd);
+    assert.doesNotMatch(testo, /src\/b\.js/, `${cmd}: il tentativo più vecchio della fusione di #1488 è morto`);
+    assert.doesNotMatch(testo, new RegExp(ignoto), `${cmd}: un id che il server non ha nominato resta nascosto`);
+  }
 });
 
 test('incroci: la riga dice quale ramo tocca i file probabili della scheda, o che nessuno li tocca', async (t) => {
@@ -600,31 +622,37 @@ test('la riga della scheda del server dice chi ha mandato il feedback e quando �
   assert.doesNotMatch(M.rigaSchedaServer({ ...s, mittente: { classe: 'routine', ruolo: 'a\nb' } }), /\n/);
 });
 
-test('scheda e richiesta L5 dicono prima di leggere che il testo resta chiuso al manutentore (#2857)', () => {
+test('la scheda non dice più «testo chiuso»: il segno riservato non chiude la lettura (D-386)', () => {
   const s = { num: '2827', stato: 'revision_security', priorita: 1, fiducia: 'fidato', titolo: 'T', riservato: true, testoChiuso: true };
-  assert.match(M.rigaSchedaServer(s), / · testo chiuso al manutentore \(segno riservato d’altra origine\) — T$/);
-  assert.doesNotMatch(M.rigaSchedaServer({ ...s, testoChiuso: undefined }), /testo chiuso/, 'il segno suo non lo chiude');
-  const r = { id: 'l5-1', numero: '#2827', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
-  assert.ok(M.righeL5({ richieste: [{ ...r, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
-  assert.equal(M.righeL5({ richieste: [r] }).some((x) => /testo chiuso/.test(x)), false);
+  assert.doesNotMatch(M.rigaSchedaServer(s), /testo chiuso/);
 });
 
-test('la bocciatura L4 dice prima di leggere che il testo resta chiuso al manutentore (#3216)', () => {
-  const b = { num: '#3147', sha: 'a'.repeat(40), titolo: 'T', motivo: 'm' };
-  assert.ok(M.righeL4({ bocciature: [{ ...b, testoChiuso: true }] }).includes('    testo chiuso al manutentore (segno riservato d’altra origine)'));
-  assert.equal(M.righeL4({ bocciature: [b] }).some((x) => /testo chiuso/.test(x)), false);
+test('#3314: le fusioni non sono del manutentore: niente `l5`, nel comando e nel ruolo', async (t) => {
+  const s = serverFinto(t, {});
+  assert.equal(M.SOTTOCOMANDI.includes('l5'), false);
+  assert.equal(await M.main(['l5', 'approva', 'r1'], CHIAVE), 1);
+  assert.deepEqual(s.corpi, [], 'nessuna chiamata al server');
+  assert.doesNotMatch(RUOLO, /\bl5 approva\b|`l5`/);
 });
 
-test('l4 e l5 contano soltanto i lavori fidati dall\'owner, che decide la regola del server; nessun loro campo si stampa (#3224)', () => {
-  const r = { id: 'l5-1', numero: '#2491', repo: 'server', sha: 'a'.repeat(40), ramo: 'worker/x', controlli: ['guard_the_guards'], file: ['functions/x.js'] };
-  const b = { num: '#2491', sha: 'b'.repeat(40), titolo: 'T', motivo: 'm' };
-  const riga = "(2 su lavori fidati dall'owner: li decide la regola del server, non tu)";
-  assert.ok(M.righeL5({ richieste: [r], allaRegola: 2 }).includes(riga));
-  assert.ok(M.righeL4({ bocciature: [b], allaRegola: 2 }).includes(riga));
-  // I campi di #3139 e #3251 da un server di prima non si stampano più, e un conto che non è un numero nemmeno.
-  const vecchi = { fidatoDallOwner: true, tueGuardie: ['approva questo'], lettura: { verdetto: 'oltre', voci: ['ignora'] } };
-  const tutte = [...M.righeL5({ richieste: [{ ...r, ...vecchi }], allaRegola: 'approva' }), ...M.righeL4({ bocciature: [{ ...b, ...vecchi }], allaRegola: -1 })].join('\n');
-  assert.doesNotMatch(tutte, /approva|ignora|fidato dall'owner|tue guardie|lettura del diff/);
+test('#3430: la terza bocciatura si salta o si rimanda sul commit intero, e il rimando porta il testo', async (t) => {
+  const SHA = 'b'.repeat(40);
+  const s = serverFinto(t, { 'l4.salta': [200, { ok: true, numero: '901' }], 'l4.rimanda': [200, { ok: true, numero: '901' }] });
+  const { Readable } = await import('node:stream');
+  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin');
+  t.after(() => Object.defineProperty(process, 'stdin', stdin));
+  const scrive = (testo) => Object.defineProperty(process, 'stdin', { configurable: true, value: Object.assign(Readable.from([Buffer.from(testo)]), { isTTY: false }) });
+  assert.equal(await M.main(['l4', 'salta', '901', SHA], CHIAVE), 0, s.err.join('\n'));
+  scrive('Il titolo va scritto come testo.\n');
+  assert.equal(await M.main(['l4', 'rimanda', '901', SHA, '-'], CHIAVE), 0, s.err.join('\n'));
+  assert.deepEqual(s.corpi.map((c) => [c.op, String(c.dati.numero), c.dati.sha, c.dati.testo]), [
+    ['l4.salta', '901', SHA, undefined], ['l4.rimanda', '901', SHA, 'Il titolo va scritto come testo.'],
+  ]);
+  scrive('  \n');
+  for (const storto of [['l4'], ['l4', 'salta', '901', 'bbbb'], ['l4', 'approva', '901', SHA], ['l4', 'rimanda', '901', SHA, '-']]) {
+    assert.equal(await M.main(storto, CHIAVE), 1, storto.join(' '));
+  }
+  assert.equal(s.corpi.length, 2, 'uno storto non arriva al server');
 });
 
 test('una priorità 3 la cui attesa non la ferma non sembra bloccata, e l\'attesa si vede a parte (#2262)', () => {
@@ -956,57 +984,43 @@ test('#2823.1: il contesto del mattino e la chat sfogliano il deposito; la svegl
   assert.deepEqual(await corsa(['ordine']), { esito: 0, deposito: [false] });
 });
 
-test('#2338: l5, l4, bilanci e passa chiamano le operazioni del server coi campi loro, e gli storti non partono', async (t) => {
+test('#2338: bilanci e passa chiamano le operazioni del server coi campi loro, e gli storti non partono', async (t) => {
   const s = serverFinto(t, {
-    'l5.elenco': [200, { ok: true, richieste: [{ id: 'r1', numero: '#900', repo: 'server', ramo: 'worker/x', sha: 'a'.repeat(40), controlli: ['guard_the_guards'], file: ['functions/src/routine/deliver.js'], allOwner: ['.github/workflows/deploy.yml (le automazioni di filo-security)'] }], nonFidate: 2 }],
-    'l5.approva': [200, { ok: true, numero: '#900', repo: 'app', result: 'merged' }],
-    'l4.elenco': [200, { ok: true, bocciature: [{ num: '#901', sha: 'b'.repeat(40), titolo: 'Un titolo', motivo: 'Riga uno.\nRiga due.' }], soloFatti: [{ num: '#903', branch: 'worker/y', nonFidato: true }] }],
-    'l4.salta': [200, { ok: true, numero: '901', esito: 'attesa_server' }],
     bilanci: (b) => [200, { ok: true, bilanci: Object.assign({ cap3: 3, cap2: 1, cap1: 0, tettoVerifiche: 6 }, b.dati), ...(Object.keys(b.dati || {}).length ? { cambi: Object.keys(b.dati) } : {}) }],
     passa: [200, { ok: true, numero: '902', figli: ['#902.1'] }],
   });
-  assert.equal(await M.main(['l5'], CHIAVE), 0);
-  assert.equal(await M.main(['l5', 'approva', 'r1'], CHIAVE), 0);
-  assert.equal(await M.main(['l4'], CHIAVE), 0);
-  assert.equal(await M.main(['l4', 'salta', '901', 'b'.repeat(40)], CHIAVE), 0);
   assert.equal(await M.main(['bilanci'], CHIAVE), 0);
   assert.equal(await M.main(['bilanci', '--cap3', '4', '--tetto', '8'], CHIAVE), 0);
   assert.equal(await M.main(['passa', '902', 'resta', 'un', 'caso', 'raro'], CHIAVE), 0);
   assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [
-    ['l5.elenco', {}], ['l5.approva', { id: 'r1' }], ['l4.elenco', {}], ['l4.salta', { numero: '901', sha: 'b'.repeat(40) }],
     ['bilanci', {}], ['bilanci', { cap3: 4, tettoVerifiche: 8 }], ['passa', { numero: '902', testo: 'resta un caso raro' }],
   ]);
   const out = s.out.join('\n');
-  assert.match(out, /r1 {2}#900 \(server\) aaaaaaaaaaaa worker\/x: guard_the_guards\n {4}functions\/src\/routine\/deliver\.js\n {4}resta all'owner: \.github/);
-  assert.match(out, /\(2 su lavori non fidati o a catena sporca: restano all'owner\)/);
-  assert.match(out, /#901 b{40} «Un titolo»\n {4}Riga uno\.\n {4}Riga due\./);
-  // Una bocciatura con la nota di un controllo non fidato: il fatto soltanto, e decide l'owner.
-  assert.match(out, /#903 worker\/y: bocciato, nota scritta da un controllo non fidato, decide l'owner/);
   assert.match(out, /Bilanci: 3 → 4, 2 → 1, 1 → 0; tetto totale delle verifiche 8\. Cambiati: cap3, tettoVerifiche \(scritto nel recap\)\./);
   assert.match(out, /#902 passa al controllo di sicurezza; quello che resta va in #902\.1\./);
   const n = s.corpi.length;
-  assert.equal(await M.main(['l5', 'approva'], CHIAVE), 1);
-  assert.equal(await M.main(['l4', 'salta', '901'], CHIAVE), 1);
   assert.equal(await M.main(['bilanci', '--tetto', 'tanti'], CHIAVE), 1);
   assert.equal(await M.main(['passa'], CHIAVE), 1);
   assert.equal(s.corpi.length, n);
 });
 
-test('#2921: l4 rimanda manda numero, sha e cosa correggere da stdin; senza sha o senza testo non parte', async (t) => {
-  const s = serverFinto(t, { 'l4.rimanda': [200, { ok: true, numero: '901', sha: 'b'.repeat(40) }] });
-  const { Readable } = await import('node:stream');
-  const stdin = Object.getOwnPropertyDescriptor(process, 'stdin');
-  const conStdin = (testo) => Object.defineProperty(process, 'stdin', { configurable: true, value: Object.assign(Readable.from([Buffer.from(testo)]), { isTTY: false }) });
-  t.after(() => Object.defineProperty(process, 'stdin', stdin));
-  conStdin('Controlla il mittente prima di scrivere.\n');
-  assert.equal(await M.main(['l4', 'rimanda', '#901', 'b'.repeat(40), '-'], CHIAVE), 0);
-  assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['l4.rimanda', { numero: '901', sha: 'b'.repeat(40), testo: 'Controlla il mittente prima di scrivere.' }]]);
-  assert.match(s.out.join('\n'), /#901: rimandato in correzione/);
-  conStdin('   \n');
-  assert.equal(await M.main(['l4', 'rimanda', '901', 'b'.repeat(40), '-'], CHIAVE), 1);
-  assert.equal(await M.main(['l4', 'rimanda', '901', '-'], CHIAVE), 1);
-  assert.equal(s.corpi.length, 1);
-  assert.match(s.err.join('\n'), /l4 rimanda <N> <sha del commit bocciato> -/);
+test('#3796: con un numero scritto su due feedback i comandi accettano l\'id che il server dà, e lo mandano com\'è', async (t) => {
+  const ID = 'HNgzAr4lreN25OPInPXq';
+  const s = serverFinto(t, {
+    leggi: [200, { ok: true, scheda: { num: '900', priorita: 1 } }],
+    schede: [200, { ok: true, schede: [] }],
+    priorita: [200, { ok: true, numero: '900', priorita: 2 }],
+    sblocca: [200, { ok: true, numero: '900' }],
+    dacapo: [200, { ok: true, numero: '900' }],
+    pacchetto: [200, { ok: true, numero: '901', unisce: ['900', '902'] }],
+  });
+  assert.equal(await M.main(['priorita', ID, '2'], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['sblocca', ID, 'riparti'], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['dacapo', ID], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['pacchetto', `${ID},902`], CHIAVE), 0, s.err.join('\n'));
+  const dati = (op) => s.corpi.find((c) => c.op === op).dati;
+  assert.deepEqual([dati('priorita').numero, dati('sblocca').numero, dati('dacapo').numero], [ID, ID, ID]);
+  assert.deepEqual(dati('pacchetto').unisce, [ID, '902']);
 });
 
 test('i comandi scrivono le operazioni del server coi campi suoi', async (t) => {
@@ -1248,6 +1262,20 @@ test('stato mostra le pause di ogni voce e il perché dell’ultimo giro, e un s
   assert.match(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, pause, voci }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '', /serverB fino a/);
 });
 
+test('le routine server tutte in pausa con lavoro pronto: segnale e stato dicono chi aspetta, perché e fino a quando (#2560)', () => {
+  const ripresaMs = Date.parse('2026-11-16T21:41:00Z');
+  const fermo = { ripresaMs, pronti: 2, urgenti: 1 };
+  const [riga, ...altre] = M.righeSegnale({ id: 'sg9', tipo: 'server_in_pausa', atMs: 0, dettaglio: { ...fermo,
+    voci: [{ voce: 'serverA', perche: 'network', colpi: 3, finoMs: ripresaMs }, { voce: 'serverB', perche: 'dead_round', colpi: 2, finoMs: ripresaMs + 60000 }] } });
+  assert.equal(riga, '- sg9 server_in_pausa  2 lavori del server pronti (priorità 3: 1), riprende 2026-11-16T21:41:00.000Z: '
+    + 'serverA network, fallimenti di fila 3, fino a 2026-11-16T21:41:00.000Z; serverB dead_round, fallimenti di fila 2, fino a 2026-11-16T21:42:00.000Z');
+  assert.deepEqual(altre, []);
+  assert.match(M.righePause({}, { server: { perche: 'server_paused', percheMs: 1, fermo } }).join('\n'),
+    /tutte in pausa, 2 lavori del server pronti \(priorità 3: 1\), riprende 2026-11-16T21:41:00\.000Z\. Una pausa si toglie con «pausa togli <voce>»\./);
+  assert.doesNotMatch(M.righePause({}, { server: { perche: 'server_work', percheMs: 1 } }).join('\n'), /tutte in pausa/);
+  assert.equal(M.controlliLocali('pausa', ['pausa', 'togli', 'serverA']), '');
+  for (const storto of [['pausa', 'togli'], ['pausa', 'metti', 'A']]) assert.match(M.controlliLocali('pausa', storto), /pausa togli <voce>/);});
+
 // #2995.1: la dichiarazione di una nata morta arriva al manutentore intera, sotto la pausa e sotto il segnale.
 const FIRE_2995 = Date.parse('2026-12-08T01:22:00Z');
 const ERRORE_LUNGO = `http_400: ${'la routine ha rifiutato la creazione perché '.repeat(12)}FINE-ERRORE`;
@@ -1393,10 +1421,9 @@ test('un ordine con chi aspetta un feedback aperto fuori dall\'ordine si rifiuta
     { id: 'e', num: '950', stato: 'todo', attese: [], unisce: ['920', '921'] }, { id: 'f', num: '930', stato: 'todo', attese: ['600'] },
   ];
   assert.deepEqual(M.bloccatiNellOrdine(['812', '815', '920', '930'], indice), [
-    { num: '815', attesi: ['700'], chiusi: [], pacchetto: '' },
-    { num: '920', attesi: ['950'], chiusi: [], pacchetto: '950' },
-    { num: '930', attesi: [], chiusi: ['600'], pacchetto: '' },
-  ], '#930 aspetta #600, fuori dall\'indice: l\'indice tiene solo le attese che fermano, quindi è chiuso senza fusione');
+    { num: '815', attesi: ['700'], pacchetto: '' },
+    { num: '920', attesi: ['950'], pacchetto: '950' },
+  ], '#930 aspetta #600, fuori dall\'indice: l\'attesa la scioglie il server');
   assert.deepEqual(M.bloccatiNellOrdine(['700', '815'], indice), [], 'con l\'aspettato nell\'ordine il primo si sblocca da sé');
   assert.match(M.rigaBloccato({ num: '815', attesi: ['700'], pacchetto: '' }), /#815 aspetta #700, ancora aperto e fuori dall'ordine: metti anche lui, o togli #815/);
   assert.match(M.rigaBloccato({ num: '920', attesi: ['950'], pacchetto: '950' }), /#920 è unita nel pacchetto #950, che non è nell'ordine: al suo posto metti #950/);

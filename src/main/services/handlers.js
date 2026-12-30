@@ -8,8 +8,9 @@ const { fillMovedSlots } = require('./resolveSupportModel');
 const {
   azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, indirizziDelMittente, rispostaPerUnSito,
 } = require('./impostazioniPerOrigine');
-const { origineDi, daUnSito } = require('./handlers/origine');
+const { origineDi, daUnSito, vietatoAllaPassword } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
+const { uscitaLetta } = require('./pavimentoIsolato');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
 const ConversazioniApp = require('./conversazioniApp');
@@ -68,7 +69,7 @@ async function eseguiAzioneFilo(action, {
   confirmed = false, sender = null, contesto = null, provenienza = null, fontiLette = null, assistente = false, parole = '', avanzamento = null,
   chatId = null, richiesta = '', origine = 'chat', dentroPerimetro = true, chiesta = true, accoglienza = false, segnale = null, nascostiDellaChat = null,
   domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false, chatNelFilo = '',
-  turnoDellUtente = false, compito = null, via = '', mostraFoto = null,
+  turnoDellUtente = false, compito = null, via = '', mostraFoto = null, delRifiuto = false,
 } = {}) {
   if (!action || typeof action !== 'object') return { executed: false, kept: false };
   const type = String(action.type || '').toUpperCase();
@@ -130,7 +131,7 @@ async function eseguiAzioneFilo(action, {
   let impostazioni = {};
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
   // Alla conferma la richiesta non viaggia: valgono le parole dell'utente che la pagina rimanda, come per la porta delle uscite.
-  const ing = Levels ? Levels.ingressi(action, { richiesta: richiesta || parole, impostazioni }) : null;
+  const ing = Levels ? Levels.ingressi(action, { richiesta: richiesta || parole, impostazioni, uscitaLetta: await uscitaLetta(action) }) : null;
   if (!ing) {
     console.warn('[Filo] azione non registrata o senza costo, rifiutata:', type);
     return { executed: false, kept: false, rejected: true };
@@ -141,7 +142,7 @@ async function eseguiAzioneFilo(action, {
   const P = globalThis.SN_PERIMETRO;
   const compitoVivo = await Perimetro.compitoPer(action, { compito, via, assistente, sender, confirmed, contesto, fontiLette });
   // Proporre (costo 0, il costo di QUESTA azione) resta nel perimetro; un freno tolto non è una proposta.
-  const vp = compitoVivo ? P.verdetto(compitoVivo, type, { costo: ing.difesa ? null : ing.costo }) : { dentro: true };
+  const vp = compitoVivo ? P.verdetto(compitoVivo, action, { costo: ing.difesa ? null : ing.costo }) : { dentro: true };
   const fuoriCompito = !vp.dentro;
   const opzioniDecisione = { sender, contesto, fontiLette, assistente, origine, chiesta, impostazioni };
   let decisione = decisioneAutonomia(ing, { ...opzioniDecisione, dentroPerimetro: dentroPerimetro && ing.dentroPerimetro });
@@ -215,7 +216,7 @@ async function eseguiAzioneFilo(action, {
     contaSe('confermaChiesta', pendingConfirmKey(sender, action), type, contati);
     // #811 — quanto ci mette l'utente a rispondere: chi conferma tutto al volo riceve una volta il consiglio di un livello.
     ConsiglioAutonomia.chiesta(pendingConfirmKey(sender, action), { tipo: type, action, decisione });
-    if (type === 'INVIA_FEEDBACK') ricordaSegnalazione(sender, action, compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni }));
+    if (type === 'INVIA_FEEDBACK') ricordaSegnalazione(sender, action, compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni, delRifiuto }));
     return sospesa();
   }
   // #250 — Un'azione che RICHIEDE conferma non può arrivare `confirmed` da una
@@ -234,7 +235,7 @@ async function eseguiAzioneFilo(action, {
   }
   if (!soloConferma && !confirmed) {
     if (!daChiedere) contaSe('confermaDecisa', type, contati, 'automatica');
-    // Il pannello chiede lui: la risposta della persona arriva da lì (dashboard-attivita.js, `chiediSecondoRegola`).
+    // Il pannello chiede lui: la risposta della persona arriva da lì (dashboard-attivita-schede.js, `chiediSecondoRegola`).
     else if (hasBespokeConfirm) contaSe('confermaChiesta', `pannello:${type}`, type, contati);
   }
 
@@ -244,7 +245,7 @@ async function eseguiAzioneFilo(action, {
     const res = await esegui(action, {
       confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
       domanda, capRilettura, schedeViste, intervista, type, ...perEsecuzione, impostazioni,
-      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, compito: compitoVivo, mostraFoto,
+      decisione, daChiedere, sospesa, delRifiuto, senzaRilettura: senzaRilettura === true, compito: compitoVivo, mostraFoto,
       // I segreti per cui l'utente ha appena scritto «conferma»: il riquadro lo diceva, e non si richiede (#2645).
       segretiConfermati: confirmed && daChiedere && decisione.digita && ing.segreto && Array.isArray(ing.segreti) ? ing.segreti : [],
     });
@@ -354,7 +355,6 @@ const handlerCtx = {
   chatAiutoDi,
   fileScaricato,
   nuovaConversazioneAiuto,
-  riordinaMemoria,
   // Archivio delle chat (#525)
   closeAndTriageChat,
   sweepPendingChats,
@@ -395,6 +395,7 @@ async function handleMessage(msg, sender = {}) {
   const origin = origineDi(sender);
   const sito = daUnSito(origin, sender);
   if (sito && !ammessaDaUnSito(msg, sender)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+  if (vietatoAllaPassword(origin, msg && msg.type)) return { ok: false, code: 'forbidden', error: 'forbidden' };
   const fn = registry.get(msg && msg.type);
   if (fn && sito) return rispostaPerUnSito(msg.type, await fn(msg, sender, origin), indirizziDelMittente(sender));
   if (fn) return fn(msg, sender, origin);
@@ -403,7 +404,7 @@ async function handleMessage(msg, sender = {}) {
 
 Registro.collega({
   // Annullare un cambio è una scelta come farlo: in incognito arriva al disco come il cambio (#590.13).
-  applicaImpostazioni: (parziale) => applySettingsUpdate(parziale, { scelta: true }),
+  applicaImpostazioni: (parziale, scelte) => applySettingsUpdate(parziale, { scelta: true, ...scelte }),
   aggiornaVivo: () => broadcastLiveUpdate(),
   aggiornaRegoleProxy: () => refreshProxyRulesAllWindows(),
   // Lo zoom di un sito vale per la sua sessione: un annullo dell'incognito non tocca le finestre normali.
@@ -525,6 +526,8 @@ require('./riquadriRotti').usaModello((messages) => Gate.text({ action: ACTIONS.
 require('./dispositiviVicini').usaModello((messages) => Gate.text({ action: ACTIONS.BT_DISPOSITIVO, messages }));
 // #2400 — icona e nome di una rete Wi-Fi, una volta per rete.
 require('./retiWifi').usaModello((messages) => Gate.text({ action: ACTIONS.WIFI_RETE, messages }));
+// #2407 — il suggerimento dell'app Batteria, solo ad app aperta.
+require('./batteria').usaModello((messages, signal) => Gate.text({ action: ACTIONS.BATTERIA_CONSIGLIO, messages, signal }));
 // #984, #985 — la categoria scritta e le pagine sconosciute: ognuna col suo modello, scelto fra i Modelli predefiniti.
 require('./categorieSiti').usaModello((action, messages, signal) => Gate.text({ action, messages, signal }));
 globalThis.SN_CATEGORIE_MAIN = require('./categorieSiti');
@@ -578,6 +581,7 @@ module.exports = {
   broadcastToFiloPages,
   annunciaIconaScheda,
   handleAIRequest,
+  riordinaMemoria,
   wireSafebrowse,
   runTabTriageDecision,
   executeFiloAction,

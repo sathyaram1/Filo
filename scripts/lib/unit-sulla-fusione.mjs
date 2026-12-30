@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path, { basename, dirname, join, resolve, win32 } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-import { sommaRiepiloghi, perLaRiga, SOLO } from '../run-unit-tests.mjs';
+import { sommaRiepiloghi, perLaRiga, collectTestFiles, isTestFile, SOLO } from '../run-unit-tests.mjs';
 import { gitIn, refspecMain } from './git-main.mjs';
 
 // Lo stesso di SN_NOVITA_FUSIONE.FILE: lo controlla tests/unit/unitSullaFusione.test.mjs.
@@ -164,6 +164,14 @@ export function testoElenchi(elenchi) {
   return `▸ Elenchi: il conflitto su ${quali.join(', ')} risolto tenendo le aggiunte dei due lati. La fusione vera farà lo stesso.`;
 }
 
+/** I rossi della corsa intera tornati verdi coi soli loro file: non fermano, ma non spariscono. PURA. */
+export function righeNonRipetuti(p) {
+  const chi = Array.isArray(p.nonRipetuti) ? p.nonRipetuti : [];
+  if (!chi.length) return [];
+  return ['  Rossi nella corsa intera, verdi rifacendo solo i loro file: corretti da main, instabili, o rotti solo insieme ad altri. Li riprova la suite di main:',
+    ...chi.map((r) => `    ~ ${r}`)];
+}
+
 /** Cosa si stampa dopo la prova. PURA. */
 export function testoProva(prova) {
   const p = prova || {};
@@ -172,12 +180,7 @@ export function testoProva(prova) {
   if (p.saltata) return `▸ Unit sulla fusione: non provati (${p.motivo}).`;
   if (p.errore) return `▸ Unit sulla fusione: prova non riuscita (${p.errore}).`;
   switch (p.esito) {
-    case 'verde': {
-      const ins = Array.isArray(p.instabili) ? p.instabili : [];
-      if (!ins.length) return `▸ Unit ${dove}: verdi.`;
-      return [`▸ Unit ${dove}: verdi. Rossi al primo giro, verdi da soli e rifacendo la suite intera, quindi instabili e non ${p.contenuto ? 'del ramo' : 'della fusione'}:`,
-        ...ins.map((r) => `    ~ ${r}`)].join('\n');
-    }
+    case 'verde': return [`▸ Unit ${dove}: verdi.`, ...righeNonRipetuti(p)].join('\n');
     case 'conflitto': return `▸ Unit sulla fusione con main ${m}: non provati, la fusione va in conflitto${p.file && p.file.length ? ` su ${p.file.join(', ')}` : ''}.`;
     case 'rosso_anche_su_main':
       return `▸ Unit ${dove}: rossi, ma rossi anche su main da solo e senza test rotti in più. Non è colpa del ramo.`;
@@ -354,6 +357,28 @@ export function fileDellaChiave(chiave) {
   return f && f !== '?' && !assoluto(f) && !f.split('/').includes('..') ? f : '';
 }
 
+/** I flag che scrivono in `dest` ogni prova conclusa, lasciando a stdout quello che si guarda. PURA. */
+export const flagDelRegistro = (dest, visibile = 'spec') => [
+  `--test-reporter=${visibile}`, '--test-reporter-destination=stdout', `--test-reporter=${REPORTER}`, `--test-reporter-destination=${dest}`,
+];
+
+/**
+ * I rossi di una corsa intera nell'albero `dir`, dal suo registro, e i file da rifare per giudicarli (#4168). `file` è
+ * null quando non bastano, e la prova rifà la suite: nessun rosso registrato, un rosso fuori dai file di prova, o un
+ * file senza esito (corsa interrotta), che nessuno avrebbe provato. `attesi`: i file della suite. PURA.
+ */
+export function rossiDellaCorsa(righe, dir, attesi) {
+  const di = (r) => fileDellaChiave(chiaveTest(r, dir));
+  const rossi = rossiDa(righe, dir);
+  const visti = new Set(righe.map(di));
+  const file = [...new Set(rossi.map(fileDellaChiave))];
+  const bastano = file.length > 0 && file.every(isTestFile) && attesi.every((f) => visti.has(perLaRiga(f, dir)));
+  return { rossi, file: bastano ? file : null };
+}
+
+/** rossiDellaCorsa sul registro scritto in `dest` da una corsa dell'albero `dir`. */
+export const leggiRossiDellaCorsa = (dest, dir) => rossiDellaCorsa(leggiRighe(dest), dir, collectTestFiles(join(dir, 'tests', 'unit')));
+
 /**
  * `npm run test:unit` dell'albero provato, con l'uscita su file; con `file`, solo quei file (la riprova dei rossi).
  * { ok, rossi, coda } | { errore }.
@@ -370,7 +395,7 @@ export function lanciaUnit(dir, base, nome, { file = null } = {}) {
   env.FILO_UNIT_LONTANE = '0';
   let r;
   try {
-    const reporter = ['--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${REPORTER}`, `--test-reporter-destination=${dest}`];
+    const reporter = flagDelRegistro(dest);
     // Nessun tempo d'orologio qui sopra: un file fermo lo chiude la guardia del lanciatore, anche nella riprova (#1063).
     const args = file ? [runner, ...reporter, SOLO, ...file] : [runner, ...reporter];
     r = spawnSync(process.execPath, args, { cwd: dir, env, stdio: ['ignore', fd, fd], windowsHide: true });
@@ -382,10 +407,11 @@ export function lanciaUnit(dir, base, nome, { file = null } = {}) {
 
 /**
  * La prova. { esito, mainSha, rossi?, rossiMain?, file?, coda?, contenuto? } | { saltata, motivo } | { errore, mainSha? }.
- * `contenuto`: main è già dentro il ramo, e si è provato il ramo stesso. `lancia` è iniettabile solo per i test.
+ * `contenuto`: main è già dentro il ramo, e si è provato il ramo stesso. `corsa`: i rossi della corsa intera sul ramo
+ * (rossiDellaCorsa), per rifare solo i loro file. `lancia` è iniettabile solo per i test.
  */
 export function provaUnitSullaFusione({
-  root, punta, git = gitIn(root), gitStoria = gitIn(root, TETTO_STORIA_MS), lancia = lanciaUnit, scrivi = (s) => console.log(s),
+  root, punta, corsa = null, git = gitIn(root), gitStoria = gitIn(root, TETTO_STORIA_MS), lancia = lanciaUnit, scrivi = (s) => console.log(s),
 } = {}) {
   const remoti = git(['remote']);
   if (!remoti.ok) return { errore: `git non risponde (${primaRiga(remoti.out)})` };
@@ -399,7 +425,7 @@ export function provaUnitSullaFusione({
   const storia = assicuraStoria({ git: gitStoria, mainSha, punta });
   if (storia.errore) return { errore: storia.errore, mainSha };
   if (storia.storia.superficiale) scrivi(testoStoria(storia.storia));
-  return provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha });
+  return provaSullaStoria({ root, punta, corsa, git, lancia, scrivi, mainSha });
 }
 
 // Su un clone del solo ramo questo download porta tutta la storia di main (#958): il tetto è quello della storia.
@@ -453,7 +479,7 @@ export function testoStoria(s) {
   return '▸ Clone poco profondo, ma la base comune con main c\'era già.';
 }
 
-function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha }) {
+function provaSullaStoria({ root, punta, corsa, git, lancia, scrivi, mainSha }) {
   // Con main già dentro, il risultato della fusione è il ramo stesso: si prova lui.
   const contenuto = git(['merge-base', '--is-ancestor', mainSha, punta]).ok;
   // La base del ramo va detta: chi riprova un rosso «su main da solo» partendo da lì vede main di prima (#1580.1).
@@ -508,46 +534,44 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha }) {
       }
       if (n && n.ok && (n.novita.righe || !soloElenchi)) scrivi(testoNovita(n.novita));
     }
-    scrivi(contenuto
-      ? `▸ Unit sul ramo, che contiene già main ${mainSha.slice(0, 8)} (l'uscita completa resta in una cartella temporanea)`
-      : `▸ Unit sul risultato della fusione con main ${mainSha.slice(0, 8)} (l'uscita completa resta in una cartella temporanea)`);
-    let fusione = lancia(a.dir, base, 'fusione');
-    if (fusione.errore) return { errore: fusione.errore, mainSha };
-    // Un rosso si riprova prima di giudicarlo: i test a tempo cedono con la macchina carica, e un instabile non è
-    // colpa della fusione. Si rilanciano solo i loro file, sullo stesso albero.
-    let instabili = [];
-    const daRiprovare = [...new Set((fusione.ok ? [] : fusione.rossi).map(fileDellaChiave).filter(Boolean))];
-    if (daRiprovare.length) {
-      scrivi(`▸ Unit rossi ${sulla} (${fusione.rossi.length}): riprovo i loro file da soli`);
-      const ri = lancia(a.dir, base, 'riprova', { file: daRiprovare });
-      let ancora = ri.errore || ri.ok ? [] : fusione.rossi.filter((k) => ri.rossi.includes(k));
-      if (!ri.errore && (ri.ok || ancora.length)) {
-        let forse = fusione.rossi.filter((k) => !ancora.includes(k));
-        if (forse.length) {
-          // Verde da solo non vuol dire instabile: due test che si pestano i piedi solo girando insieme passano sempre
-          // da soli (verifica #929 giro 3). Instabile è solo ciò che torna verde rifacendo la suite intera.
-          scrivi(`▸ Verdi da soli (${forse.length}): rifaccio la suite intera ${sulla} per distinguere un instabile da due test che si rompono solo insieme`);
-          const di = lancia(a.dir, base, 'di-nuovo');
-          if (di.errore) return { errore: di.errore, mainSha };
-          const ripetuti = !di.ok && !di.rossi.length ? forse : forse.filter((k) => di.rossi.includes(k));
-          ancora = [...ancora, ...ripetuti];
-          forse = forse.filter((k) => !ripetuti.includes(k));
-        }
-        instabili = forse;
-        fusione = ancora.length ? { ...fusione, rossi: ancora } : { ...fusione, ok: true, rossi: [] };
+    const cE = (dir) => (f) => existsSync(join(dir, ...f.split('/')));
+    // Un file rosso che main ha tolto o rinominato non si può rifare da solo: la fusione si prova intera.
+    let prima = corsa && corsa.file && corsa.file.every(cE(a.dir)) ? corsa : null;
+    const dove = contenuto ? `sul ramo, che contiene già main ${mainSha.slice(0, 8)}` : `sul risultato della fusione con main ${mainSha.slice(0, 8)}`;
+    scrivi(`▸ Unit ${dove}${prima ? `, solo i file rossi (${prima.file.length}): ${prima.file.join(', ')}` : ' (l\'uscita completa resta in una cartella temporanea)'}`);
+    let fusione = null;
+    if (!prima) {
+      fusione = lancia(a.dir, base, 'fusione');
+      if (fusione.errore) return { errore: fusione.errore, mainSha };
+      const file = [...new Set((fusione.ok ? [] : fusione.rossi).map(fileDellaChiave))];
+      if (file.length && file.every((f) => isTestFile(f) && cE(a.dir)(f))) {
+        scrivi(`▸ Unit rossi ${sulla} (${fusione.rossi.length}): riprovo i loro file da soli`);
+        prima = { rossi: fusione.rossi, file };
       }
+    }
+    // I rossi della corsa intera si rifanno coi soli loro file: chi torna verde si nomina e non ferma, main lo riprova
+    // con la suite. Rifare la suite per distinguere un instabile da due test che si pestano i piedi costava mezz'ora (#4168).
+    let nonRipetuti = [];
+    if (prima) {
+      const ri = lancia(a.dir, base, 'riprova', { file: prima.file });
+      if (ri.errore) return { errore: ri.errore, mainSha };
+      // Rossa senza un rosso registrato: non assolve nessuno, restano quelli della corsa intera.
+      fusione = ri.ok || ri.rossi.length ? ri : { ...ri, rossi: prima.rossi };
+      nonRipetuti = prima.rossi.filter((k) => !fusione.rossi.includes(k));
     }
     let d = decidiEsito({ fusione });
     if (d.serveMain) {
-      scrivi(`▸ Unit rossi ${sulla} (${fusione.rossi.length}): li riprovo su main da solo`);
       const b = apriAlbero(git, base, 'main', mainSha);
       if (b.dir) alberi.push(b.dir);
       if (b.errore) return { errore: b.errore, mainSha };
-      const main = lancia(b.dir, base, 'main');
+      // Un file che su main non c'è è del ramo: lanciato lì sarebbe un rosso di main, e assolverebbe il ramo.
+      const suMain = prima && prima.file.filter((f) => fusione.rossi.some((k) => fileDellaChiave(k) === f) && cE(b.dir)(f));
+      scrivi(`▸ Unit rossi ${sulla} (${fusione.rossi.length}): li riprovo su main da solo${suMain ? `, solo i loro file (${suMain.length})` : ''}`);
+      const main = suMain && !suMain.length ? { ok: true, rossi: [] } : lancia(b.dir, base, 'main', suMain ? { file: suMain } : {});
       if (main.errore) return { errore: main.errore, mainSha };
       d = decidiEsito({ fusione, main });
     }
-    return { ...d, mainSha, ...segno, ...(instabili.length ? { instabili } : {}), ...(d.esito === 'rosso_sulla_fusione' ? { coda: fusione.coda } : {}) };
+    return { ...d, mainSha, ...segno, ...(nonRipetuti.length ? { nonRipetuti } : {}), ...(d.esito === 'rosso_sulla_fusione' ? { coda: fusione.coda } : {}) };
   } finally {
     const collegamento = togliCollegamento(join(base, 'node_modules'));
     const rimasti = [...alberi.map((dir) => chiudiAlbero(git, dir)), collegamento].filter((r) => !r.ok);

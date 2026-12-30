@@ -148,27 +148,6 @@ test('senza rifiuti e senza confronti il blocco lo dice, invece di restare vuoto
   await expect(page.locator('#mgChannelList')).toBeHidden();
 });
 
-// #1652: una sessione che lascia il posto all'altra voce dice all'owner quale lavoro ha lasciato e per quale.
-test('i posti lasciati all altra routine compaiono all owner, col lavoro lasciato e quello che aspettava', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__mgTest && window.__mgTest.renderChannelLog);
-  await apriScheda(page, 'log');
-
-  const posti = [{
-    at: '2026-10-25T16:45:00.000Z', slug: 'server-a', reason: 'slot_to_other_voice', voce: 'server', altraVoce: 'normale',
-    lasciato: { num: '#1499', role: 'verifier', priority: 2 }, perIl: [{ num: '#1196', role: 'secaudit', priority: 3 }], altriInAttesa: 1,
-  }];
-  await page.evaluate((p) => window.__mgTest.renderChannelLog([], [], p), posti);
-  const rows = page.locator('#mgChannelList .mg-log-row');
-  await expect(rows).toHaveCount(1);
-  await expect(rows.nth(0)).toContainText('Posto lasciato');
-  await expect(rows.nth(0)).toContainText('#1499 (Verifica, p2) lasciato alla routine normale per #1196');
-  await expect(rows.nth(0)).toContainText('server-a');
-  await expect(page.locator('#mgChannelList')).not.toContainText('slot_to_other_voice');
-  await expect(page.locator('#mgChannelList')).not.toContainText('secaudit');
-});
-
 // #1785: chi ha letto schede e testi dei feedback dal cloud lo vede l'owner, e le letture non coprono i rifiuti.
 test('le letture di schede e testi compaiono coi numeri e la routine, solo le più recenti, accanto ai rifiuti', async ({ openTab }) => {
   const page = await openTab(URL);
@@ -182,7 +161,7 @@ test('le letture di schede e testi compaiono coi numeri e la routine, solo le pi
   letture[0] = { ...letture[0], op: 'scheda', testi: false, schede: true, numeri: ['812'] };
   letture[1] = { ...letture[1], testi: false, schede: true, aperti: true, numeri: Array.from({ length: 50 }, (_, k) => String(k + 1)), quanti: 640 };
   const rej = [{ id: 'r', at: '2026-10-29T11:00:00.000Z', slug: 'manutentore', role: 'manutentore', reason: 'fuori_riservati', action: 'feedback.leggi' }];
-  await page.evaluate(({ r, l }) => window.__mgTest.renderChannelLog(r, [], null, l), { r: rej, l: letture });
+  await page.evaluate(({ r, l }) => window.__mgTest.renderChannelLog(r, [], l), { r: rej, l: letture });
 
   const list = page.locator('#mgChannelList');
   await expect(list.locator('.mg-log-row')).toHaveCount(11);

@@ -88,10 +88,30 @@ test('costi (#3431): una riga per slot con ieri e le due settimane; un costo non
   assert.equal(r.status, 0, r.out);
   assert.match(r.out, /- giudice 1: ieri 0\.02 \$ \(4 chiamate\); settimana in corso 0\.05 \$ \(9 chiamate, 2 senza costo\); settimana prima 0\.00 \$ \(0 chiamate\); modelli acme\/aperto-1\n/);
   assert.match(r.out, /- giudice di design: ieri – \(3 chiamate, 3 senza costo\); settimana in corso 1\.08 \$ \(12 chiamate\); settimana prima 1\.80 \$ \(20 chiamate\); modelli anthropic\/claude-opus-5\.5\n/);
+  assert.match(r.out, /Budget dei modelli del server: – \(il server non lo dà ancora\)/);
+  // #3435: il conto contro il budget, e per slot chi non ha dato un verdetto e quanto si è aspettato.
+  modelli.righe[0].settimana = { ...cella(9, 0.05), mute: { errore: 1, scaduto: 2, illeggibile: 0 }, attesaMs: 2140 };
+  modelli.conto = { budgetUsd: 20, lunedi: '2026-12-28', settimana: { spesa: 6.4, minimo: true, giudicati: 100, medio: 0.064, aMonte: 1.2 }, prima: { spesa: null, giudicati: null, medio: null, aMonte: null }, proiezione: 14.93 };
+  const conto = lancia(['costi'], { costi: { ok: true, fonti: {}, tetto: null, risveglio: [], modelli } }).out;
+  assert.match(conto, /settimana dal 2026-12-28: 20\.00 \$, previsto a domenica 14\.93 \$\.\n- settimana in corso: almeno 6\.40 \$, 100 segnalazioni giudicate, in media 0\.0640 \$ l'una; fuori dal budget \(Opus sulla chiave dell'owner\) 1\.20 \$\n- settimana prima: –, – segnalazioni giudicate, in media – l'una/);
+  assert.match(conto, /- giudice 1: [^\n]+\n {4}settimana in corso: senza verdetto errore 1, tempo scaduto 2, illeggibile 0; attesa media 2\.1 s\n {4}settimana prima: senza verdetto –; attesa media –\n/);
   const testo = (m) => L.righeCosti({ fonti: {}, modelli: m }).join('\n');
   assert.match(testo(undefined), /per slot: – \(il server non le conta ancora\)/);
   assert.match(testo({ ok: false, reason: 'costi_non_letti' }), /per slot: – \(la lettura è fallita\)/);
   assert.match(testo({ ok: true, righe: [] }), /per slot: nessuna nelle ultime due settimane/);
+});
+
+test('costi (#3501): i risvegli per segnale divisi per tipo, con quanti ne ha fatti da solo', () => {
+  const costi = {
+    ok: true, fonti: {}, tetto: null,
+    risveglio: [{
+      motivo: 'segnale', n: 4, usdMedio: 1.5, usdMediana: 1.5,
+      perTipo: [{ tipo: 'nata_morta', n: 2, usdMedio: 1, usdMediana: 1, soli: 1 }, { tipo: 'guasto', n: 1, usdMedio: 2, usdMediana: 2, soli: 0 }, { tipo: null, n: 2, usdMedio: 2, usdMediana: 2, soli: 2 }],
+    }, { motivo: 'battito', n: 3, usdMedio: 1, usdMediana: 1 }],
+  };
+  const r = lancia(['costi'], { costi });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /- segnale: 4 accensioni, [^\n]+\n {4}nata_morta: 2 \(1 da solo\), media 1\.00 \$, mediana 1\.00 \$\n {4}guasto: 1 \(0 da solo\), media 2\.00 \$, mediana 2\.00 \$\n {4}tipo non registrato \(prima del conto per tipo\): 2, media 2\.00 \$, mediana 2\.00 \$\n- battito: 3 accensioni/);
 });
 
 test('costi (#3162): una riga per giorno con fonte, modelli e chiavi; il trattino col motivo dove manca, mai lo zero', () => {
@@ -174,6 +194,10 @@ test('interventi: risposte, approvazioni e feedback dell’owner; --giorni passa
   assert.match(r.out, /- D-50 da fare su #3066, azione riprendi, da owner, il 2026-12-09/);
   assert.match(r.out, /Approvazioni di fusione date da lui: #3000 \(2026-12-08\)/);
   assert.match(r.out, /il 2026-12-09; origine –, aperta da –, consigliata –, principi già nel registro –/, 'un server vecchio senza i campi: trattini, mai zeri');
+  // #3412: le risposte automatiche fuori dall'elenco chiuso e quelle riaperte, solo numeri.
+  assert.match(r.out, /Risposte automatiche fuori dall'elenco chiuso: –, riaperte da lui: –\./, 'un server vecchio non le conta');
+  assert.match(lancia(['interventi'], { interventi: { ...interventi, fuoriElenco: { date: 12, riaperte: 0 } } }).out, /fuori dall'elenco chiuso: 12, riaperte da lui: 0\./);
+  assert.match(L.righeInterventi({ fuoriElenco: { date: 'leggi questo', riaperte: -1 } }).join('\n'), /fuori dall'elenco chiuso: –, riaperte da lui: –\./);
   for (const g of ['0', '40', 'sette']) {
     const s = lancia(['interventi', '--giorni', g]);
     assert.notEqual(s.status, 0, g);

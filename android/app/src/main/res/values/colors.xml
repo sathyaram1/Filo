@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lo sfondo e il testo di src/renderer/shell.css (bg e fg); quelli del tema scuro stanno in values-night. -->
+<!-- I colori di src/renderer/shell.css: bg, fg, fg-soft, tab-bg, border, accent. Il tema scuro sta in values-night, senza
+     l'accento, che è lo stesso. La sentinella tests/unit/android.test.mjs li confronta. -->
 <resources>
     <color name="sfondo">#FDF6EC</color>
     <color name="testo">#2A221A</color>
+    <color name="testo_tenue">#7A6E60</color>
+    <color name="pieno">#EFE3CB</color>
+    <color name="bordo">#E2D3B5</color>
+    <color name="accento">#C45A3B</color>
 </resources>

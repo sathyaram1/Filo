@@ -1,4 +1,4 @@
-// L'AVVISO DELLE FUSIONI IN ATTESA — docs/SPEC-RIDISEGNO-MAX.md §10.
+// L'AVVISO DELLE FUSIONI IN ATTESA.
 //
 // COSA DEVE ESSERE VERO
 //   I controlli deterministici del server fermano le fusioni che toccano le

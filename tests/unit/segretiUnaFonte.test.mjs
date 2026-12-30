@@ -37,6 +37,12 @@ const CASI = [
   ['password con --user', 'curl --user "admin:Ponte9Grigio" https://api.example/dati', 'Ponte9Grigio', 'password'],
   ['IBAN', 'IBAN IT60 X054 2811 1010 0000 0123 456', 'IT60X0542811101000000123456', 'banca'],
   ['carta', 'carta 4111 1111 1111 1111', '4111111111111111', 'banca'],
+  ['carta e scadenza', 'paga con 4111 1111 1111 1111 12/27', '4111111111111111', 'banca'],
+  ['carta attaccata e scadenza', '4111111111111111 12/27', '4111111111111111', 'banca'],
+  ['carta e scadenza senza spazio', '411111111111111112/27', '4111111111111111', 'banca'],
+  ['carta, scadenza e codice senza barra', '4111-1111-1111-1111 12 27 123', '4111111111111111', 'banca'],
+  ['scadenza prima della carta', '12/2027 4111 1111 1111 1111', '4111111111111111', 'banca'],
+  ['American Express e scadenza', '3782 822463 10005 09/28', '378282246310005', 'banca'],
 ];
 
 test('#1840.5: ogni forma che ferma un\'uscita chiesta in chat la tiene anche il registro dei segreti letti', () => {

@@ -1,12 +1,16 @@
-// Le stime di costo dei modelli (#819): listino di OpenRouter, saldo e tariffa dei crediti, registro d'uso. Solo main.
+// Le stime di costo dei modelli (#819): listino di OpenRouter, chi paga, token medi per funzione. Solo main.
 // Non inventa prezzi: senza listino la stima dice che non c'è. Il listino non porta chiavi (il catalogo è pubblico).
 // Le regole della stima stanno in src/shared/stimaCosto.js.
 
 require('../../shared/immaginiModelli');
+require('../../shared/livelliPrivacy');
 
 const CATALOGO = 'https://openrouter.ai/api/v1/models';
-// Le liste del catalogo: le stesse da cui il server giudica i crediti di un cambio dei predefiniti (#3180).
+// Le liste del catalogo: le stesse da cui il server giudica un cambio dei predefiniti (#3180).
 const LISTE = () => globalThis.SN_POLITICA_MODELLI.CATALOGHI_DEI_CREDITI;
+// I modelli di decisione (la corsia veloce) il catalogo li elenca solo a chiederli. Servono al prezzo e basta: il giudizio
+// sui crediti resta sulle liste che ha anche il server.
+const DECISIONI = '?output_modalities=decisions';
 const FRESCO_MS = 6 * 60 * 60 * 1000;
 const RIPROVA_MS = 60 * 1000;
 const ATTESA_MS = 15 * 1000;
@@ -17,17 +21,18 @@ let inVolo = null;
 
 async function scarica() {
   const S = globalThis.SN_STIMA_COSTO;
-  const liste = await Promise.allSettled(LISTE().map(async (q) => {
+  const tutte = await Promise.allSettled([...LISTE(), DECISIONI].map(async (q) => {
     const res = await globalThis.fetch(CATALOGO + q, { signal: AbortSignal.timeout(ATTESA_MS) });
     if (!res.ok) throw new Error(`listino ${res.status}`);
     const data = await res.json();
     return Array.isArray(data && data.data) ? data.data : [];
   }));
   // Senza la lista principale (quella dei modelli di testo) il listino non c'è: le altre da sole sarebbero un buco.
-  if (liste[0].status !== 'fulfilled') throw liste[0].reason;
+  if (tutte[0].status !== 'fulfilled') throw tutte[0].reason;
+  const liste = tutte.slice(0, -1);
   const voci = liste.flatMap((l) => (l.status === 'fulfilled' ? l.value : []));
   try { globalThis.SN_CONST.registraCatalogoPesi(voci); } catch (_) {}
-  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci), testo: testoDaCatalogo(liste[0].value) };
+  return { listino: S.listinoDaCatalogo([...voci, ...(tutte.at(-1).value || [])]), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci), testo: testoDaCatalogo(liste[0].value) };
 }
 
 // I modelli di testo come li elenca il catalogo, per chi li fa scegliere per nome (la Chat pura, #1381).
@@ -36,7 +41,7 @@ function testoDaCatalogo(voci) {
     .map((m) => ({ id: m.id, name: m.name, created: m.created, pricing: m.pricing, architecture: m.architecture, hugging_face_id: m.hugging_face_id }));
 }
 
-// Le voci a pesi aperti del catalogo, nella forma di registraCatalogoPesi: le pagine giudicano la regola dei crediti
+// Le voci a pesi aperti del catalogo, nella forma di registraCatalogoPesi: le pagine giudicano cosa paga Filo
 // come il main (#830.3).
 function pesiDaCatalogo(voci) {
   return (Array.isArray(voci) ? voci : [])
@@ -98,28 +103,6 @@ async function catalogoTesto() {
   return (ultimo && ultimo.testo) || [];
 }
 
-// I crediti di chi usa Filo: quelli del portafoglio sul server, o il conteggio locale senza portafoglio. Se non paga
-// Filo (modelloParte.pagaFiloPer, lo stesso giudizio dell'avviso sotto la catena) paga l'utente a OpenRouter: dollari.
-async function moneta(pagaFilo) {
-  const WM = globalThis.SN_WALLET_MAIN;
-  const W = globalThis.SN_WALLET;
-  if (!pagaFilo) return { modo: 'dollari', creditiPerDollaro: null, saldo: null };
-  if (WM && WM.haPortafoglio && WM.haPortafoglio()) {
-    let saldo = null;
-    try {
-      const s = await WM.saldoPerChat({ fresco: false });
-      saldo = s && Number.isFinite(Number(s.balance)) && s.balance != null ? Number(s.balance) : null;
-    } catch (_) { saldo = null; }
-    return { modo: 'crediti', creditiPerDollaro: W.creditsPerUsd(WM.tariffaCrediti ? WM.tariffaCrediti() : {}), saldo };
-  }
-  const C = globalThis.SN_CREDITS;
-  let saldo = null;
-  try { const p = C ? await C.getPublic() : null; saldo = p && Number.isFinite(Number(p.balance)) ? Number(p.balance) : null; } catch (_) {}
-  let usdToEur = 0.92;
-  try { usdToEur = Number((await globalThis.SN_STORAGE.getSettings()).usdToEur) || 0.92; } catch (_) {}
-  return { modo: 'crediti', creditiPerDollaro: C && C.creditiPerDollaro ? C.creditiPerDollaro(usdToEur) : null, saldo };
-}
-
 // Il primo modello della catena predefinita di ogni funzione: è il metro dell'avviso.
 function predefiniti(d) {
   const S = globalThis.SN_STIMA_COSTO;
@@ -134,9 +117,9 @@ function predefiniti(d) {
   return out;
 }
 
-// Tutto quello che serve a stimare, in una volta: { modo, creditiPerDollaro, saldo, soglia, registro, listino,
-// predefiniti, listinoAt, parteFissaChat (gli strumenti della chat li ha solo il main) }. `Defaults` è il deposito della
-// configurazione condivisa; `perPredefiniti` la pagina dei Modelli predefiniti, che sceglie per chi paga coi crediti.
+// Tutto quello che serve a stimare, in una volta: { pagaFilo, soglia, registro, listino, predefiniti, listinoAt,
+// parteFissaChat (gli strumenti della chat li ha solo il main) }. `Defaults` è il deposito della configurazione
+// condivisa; `perPredefiniti` la pagina dei Modelli predefiniti, che sceglie per chi usa la chiave di Filo.
 async function contesto({ Defaults, forzaListino = false, perPredefiniti = false } = {}) {
   const S = globalThis.SN_STIMA_COSTO;
   let settings = {};
@@ -146,18 +129,19 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
   let d = {};
   try { if (Defaults) { await (Defaults.getSubito || Defaults.refreshIfStale)().catch(() => {}); d = Defaults.get() || {}; } } catch (_) { d = {}; }
   const pagaFilo = await require('./modelloParte').pagaFiloPer(eff, { predefiniti: perPredefiniti });
-  const [m, l, registro] = await Promise.all([
-    moneta(pagaFilo),
+  const [l, registro] = await Promise.all([
     listino({ forza: forzaListino }),
     globalThis.SN_COSTS && globalThis.SN_COSTS.registroToken ? globalThis.SN_COSTS.registroToken().catch(() => ({})) : {},
   ]);
   const idInCatena = globalThis.SN_CONST.parseModelRefs(((eff && eff.models) || {})[globalThis.SN_IMMAGINI_MODELLI.FUNZIONE] || '').map((model) => ({ model }));
   await conPrezziPerImmagine(l, [d.modelRegistry, eff && eff.modelRegistry, settings.modelRegistry, idInCatena]);
   return {
-    ...m,
+    pagaFilo: pagaFilo === true,
     soglia: S.soglia(settings),
     registro: registro || {},
     listino: l,
+    // I predefiniti si scelgono per chi tiene la preparazione accesa, com'è di serie.
+    chiamatePerUso: { [globalThis.SN_CONST.ACTIONS.FILO_CHAT_CORSIA]: perPredefiniti || require('./bozzaChat').siPrepara(eff) ? S.LETTURE_CON_BOZZA : 1 },
     listinoAt: ultimo ? new Date(ultimo.at).toISOString() : null,
     catalogoPesi: ultimo ? ultimo.pesi : null,
     pesiCondivisi: globalThis.SN_CONST.pesiDelCondiviso(d.modelRegistry),
@@ -200,13 +184,26 @@ function righeDiPrezzo(data) {
 
 // La stima di un uso di `action` col primo modello della catena che la funzione usa adesso (scelte dell'utente comprese):
 // la stessa cifra della pagina Modelli, per un'opzione che la mostra altrove. null se la funzione non ha un modello.
-async function stimaFunzione(action, { Defaults } = {}) {
-  const S = globalThis.SN_STIMA_COSTO;
-  const C = globalThis.SN_CONST;
+async function stimaFunzione(action, { Defaults, risoluzione, prompt } = {}) {
+  const voce = await voceInUso(action);
+  if (!voce) return null;
+  return globalThis.SN_STIMA_COSTO.stima(action, voce, { ...await contesto({ Defaults }), ...(risoluzione ? { risoluzione } : {}), ...(prompt ? { prompt } : {}) });
+}
+async function voceInUso(action) {
   const eff = await require('./impostazioniEffettive').getEffectiveSettings();
-  const ref = C.parseModelRefs(((eff && eff.models) || {})[action] || '')[0];
-  if (!ref) return null;
-  return S.stima(action, S.voceDi(ref, (eff && eff.modelRegistry) || {}), await contesto({ Defaults }));
+  const ref = globalThis.SN_CONST.parseModelRefs(((eff && eff.models) || {})[action] || '')[0];
+  return ref ? globalThis.SN_STIMA_COSTO.voceDi(ref, (eff && eff.modelRegistry) || {}) : null;
+}
+// L'id del modello che usa adesso ogni funzione nominata in un documento di trasparenza: { funzione: id }, senza quelle
+// che non ne hanno uno. La pagina e la chat lo dicono al posto del nome scritto nel documento.
+async function modelliNominati(doc) {
+  const d = globalThis.SN_TRANSPARENCY && globalThis.SN_TRANSPARENCY.get(doc);
+  const out = {};
+  for (const { funzione } of (d && d.modelli) || []) {
+    const voce = await voceInUso(funzione).catch(() => null);
+    if (voce && voce.model) out[funzione] = voce.model;
+  }
+  return out;
 }
 
 // Un cambio di modello chiesto in chat (#819), prima della conferma: deve poter partire come dalla griglia delle
@@ -388,7 +385,6 @@ async function nonPartonoSubito(registry) {
 }
 const LISTINO_IN_RITARDO = 'Il listino di OpenRouter non è arrivato in tempo: Filo non stima il costo senza. Lo trovi in Opzioni, accanto al modello.';
 
-// «Circa 133 crediti per messaggio. Con questo modello i tuoi 4.300 crediti bastano per circa 32 messaggi.»
 // Frase del popup: il nome scelto dal modello sta solo nel riquadro sopra, qui il modello si chiama per posto (#592.21).
 const ORDINALI = ['primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo', 'nono', 'decimo'];
 // `soloAvvisi`: le cifre le ha già dette il confronto col modello di adesso.
@@ -405,4 +401,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, conPrezziPerImmagine, stimaFunzione, stimaPredefinito, listino, catalogoTesto, finestra, modalita, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };
+module.exports = { contesto, conPrezziPerImmagine, stimaFunzione, modelliNominati, stimaPredefinito, listino, catalogoTesto, finestra, modalita, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };

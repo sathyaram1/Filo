@@ -5,7 +5,7 @@
 import { spawnSync } from './lanci-nascosti.cjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { ARGOMENTI_NPM_CI, allineaPacchetti, elencoCloni, preparaClone } from './clone-worker.mjs';
+import { ARGOMENTI_NPM_CI_CLONE,allineaPacchetti, elencoCloni, preparaClone } from './clone-worker.mjs';
 import { marcatoreWorker } from './dati-worker.mjs';
 import { pinnedDir, pinnedDirWorker, pinnedRepoRoot } from './tools-pin.mjs';
 import { ticketFile } from './routine-ticket.mjs';
@@ -52,9 +52,12 @@ export function preparaPerIlGiro(root, giro, { prepara = preparaClone, avvisa = 
   return prepara(root, giro.indice, { strumentiDa: giro.toolsDir, basePin: giro.toolsDir, soloCollegati: true, installa: false, avvisa });
 }
 
-// Ruoli che non aprono Filo e non lanciano prove: non pagano un'installazione, e se un pacchetto serve se lo installano.
-export const RUOLI_SENZA_PACCHETTI = Object.freeze(['manutentore', 'smistamento', 'perizia', 'risposta', 'halt']);
-const COMANDO_PACCHETTI = `npm ${ARGOMENTI_NPM_CI.join(' ')} && node scripts/ensure-electron.mjs`;
+// Leggono e basta. Il ramo può averlo dettato un feedback ostile, e nel clone c'è il biglietto: codice del ramo eseguito
+// qui consegnerebbe un esito a nome di chi lo giudica (#2302). Quindi niente installazione, nemmeno suggerita.
+export const RUOLI_SOLA_LETTURA = Object.freeze(['secaudit', 'smistamento', 'perizia', 'risposta', 'halt']);
+// Non apre Filo e non lancia prove: non paga un'installazione, e se un pacchetto gli serve se lo installa.
+const RUOLI_SENZA_PACCHETTI = Object.freeze(['manutentore']);
+const COMANDO_PACCHETTI = `npm ${ARGOMENTI_NPM_CI_CLONE.join(' ')}&& node scripts/ensure-electron.mjs`;
 
 /** Lo stesso comando, dalla copia degli strumenti del clone. Restituisce l'exit del figlio. */
 export function rilancia(strumenti, script, args, { env = process.env, spawn = spawnSync } = {}) {
@@ -83,7 +86,8 @@ export function cloneDelBiglietto(root, ticket, { toolsDir = pinnedDir() } = {})
 
 /**
  * Nel clone, a ramo posizionato e biglietto preso: pacchetti collegati a quelli della cartella della sessione, o
- * installati se il `ruolo` li usa, e le righe che aprono le istruzioni del worker. '' fuori da un clone di worker.
+ * installati se il `ruolo` li usa (chi legge e basta non li riceve), e le righe che aprono le istruzioni del worker.
+ * '' fuori da un clone di worker.
  */
 export function preparaIntestazione(root, {
   allinea = allineaPacchetti, strumenti = '', delGiro = pinnedDir(), ruolo = '', avvisa = avvisoDelGiro,
@@ -91,7 +95,8 @@ export function preparaIntestazione(root, {
   const m = marcatoreWorker(root);
   if (!m) return '';
   const dir = resolve(root);
-  const p = allinea(dir, m.principale, { soloCollegati: true, installa: !RUOLI_SENZA_PACCHETTI.includes(ruolo), avvisa });
+  const soloLegge = RUOLI_SOLA_LETTURA.includes(ruolo);
+  const p = soloLegge ? null : allinea(dir, m.principale, { soloCollegati: true, installa: !RUOLI_SENZA_PACCHETTI.includes(ruolo), avvisa });
   // Il prompt del lancio nomina la copia di chi guida il giro, queste istruzioni quella del worker: senza dire chi vince
   // il worker perdeva turni a capirlo (#2236).
   const copia = strumenti && resolve(strumenti) !== resolve(delGiro)
@@ -110,6 +115,11 @@ export function preparaIntestazione(root, {
     `Dove il prompt con cui sei partito e queste istruzioni dicono cose diverse, valgono queste.${copia}`,
     'Il «primo piano» che il prompt chiede vale per il tuo lancio, non per i tuoi comandi: quelli lunghi vanno in sottofondo.',
   ];
+  if (soloLegge) {
+    righe.push('', '**Nel clone non si esegue niente del ramo**: né npm, né i suoi script, né le prove. Si legge, e si lanciano solo gli',
+      'strumenti che queste istruzioni nominano col percorso intero.');
+    return righe.join('\n');
+  }
   if (!p.ok) righe.push('', `Pacchetti non pronti (${p.why}): prima di provare, \`cd "${dir}" && ${COMANDO_PACCHETTI}\` in sottofondo.`);
   else if (p.daInstallare) {
     righe.push('', `I pacchetti del progetto qui non sono installati: al tuo ruolo di solito non servono. Se ti servono,`,

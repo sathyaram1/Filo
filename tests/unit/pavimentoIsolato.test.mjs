@@ -44,7 +44,7 @@ test('toglie quello che toglie il pavimento letto sul posto, e lascia gli stessi
 });
 
 test('senza risposta del thread, o con una risposta storta, il pavimento si legge nel processo', async () => {
-  for (const thread of [async () => null, async () => ['una sola'], async () => { throw new Error('rotto'); }, async (t) => t.map(() => 42)]) {
+  for (const thread of [async () => null, async () => ['una sola'], async () => { throw new Error('rotto'); }, async (_lettura, t) => t.map(() => 42)]) {
     const m = messaggi();
     const fuori = await Isolato.oscuraTutto(m, { thread });
     assert.deepEqual(fuori, P.oscuraTutto(m));

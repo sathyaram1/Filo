@@ -1,5 +1,5 @@
-// Velocità e tempo che resta di uno scaricamento (#1287): il main misura, le superfici (pannello, pagina Download,
-// carte della home) scrivono le stesse parole. Logica pura, niente DOM. Regole: tests/unit/scaricamentiAvanzamento.test.mjs.
+// Peso, percentuale, stato, velocità e tempo che resta di uno scaricamento (#1287): il main misura, le superfici (pannello,
+// pagina Download, carte della home) scrivono le stesse parole. Logica pura, niente DOM. Regole: tests/unit/scaricamentiAvanzamento.test.mjs.
 
 (function (global) {
   'use strict';
@@ -48,6 +48,19 @@
     return global.SN_NUMERI.byte(n);
   }
 
+  // Null se il totale non si sa (il server non lo dice): la barra resta indeterminata.
+  function percentuale(r) {
+    if (!r || !(r.totalBytes > 0)) return null;
+    return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
+  }
+
+  const STATI = {
+    completed: 'Completato', cancelled: 'Annullato', interrupted: 'Interrotto', paused: 'In pausa', pending: 'In attesa di conferma',
+  };
+  function statoAParole(r) {
+    return (r && Object.hasOwn(STATI, r.state)) ? STATI[r.state] : 'In corso';
+  }
+
   function testoVelocita(bps) {
     const v = Number(bps) || 0;
     return v > 0 ? `${peso(v)}/s` : '';
@@ -76,6 +89,6 @@
   }
 
   global.SN_SCARICAMENTI_AVANZAMENTO = {
-    FINESTRA_MS, campiona, velocita, restano, peso, testoVelocita, testoResto, velocitaEResto,
+    FINESTRA_MS, campiona, velocita, restano, peso, percentuale, statoAParole, testoVelocita, testoResto, velocitaEResto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

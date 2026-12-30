@@ -25,7 +25,7 @@
     const area = s.bolla.parentElement;
     if (!area) return;
     const spazio = s.bolla.getBoundingClientRect().top - area.getBoundingClientRect().top;
-    s.bolla.classList.toggle('dash-cambi-sotto', spazio < s.pop.offsetHeight + 16);
+    s.bolla.classList.toggle('dash-cambi-sotto', spazio < global.SN_PUNTI_FINESTRA.misura(s.pop).h + 16);
   }
 
   function crea(bolla) {

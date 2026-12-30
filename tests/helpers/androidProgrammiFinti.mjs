@@ -55,7 +55,8 @@ function gradle() {
     writeFileSync(scena.fileImpronte, scena.impronte);
     if (scena.impronteRosse) esce(1, 'e: errore a metà\n');
   }
-  esce(0, 'BUILD SUCCESSFUL\n');
+  if (args.includes('updateDebugScreenshotTest')) for (const nome of scena.immagini || ['Righe_chiaro.png']) scrivi(join('app', 'build', 'immagini', nome), 'png');
+  esce(0, `BUILD SUCCESSFUL\nLC_ALL=${process.env.LC_ALL || ''}\n`);
 }
 
 function curl() {
@@ -71,7 +72,8 @@ function curl() {
   let uscita = '';
   voci.forEach(([, url, qui], i) => {
     segna(`curl ${url}`);
-    const risposta = prossima(url.replaceAll('/', '_'), scena.rete[basename(url)]) || (url in scena.pubblicati ? 'ok' : '404');
+    const risposta = url.startsWith(`${scena.indirizzoCopia}/`) ? scena.copia[basename(url)] || '404'
+      : prossima(url.replaceAll('/', '_'), scena.rete[basename(url)]) || (url in scena.pubblicati ? 'ok' : '404');
     if (risposta === 'ok') writeFileSync(qui, scena.pubblicati[url]);
     if (risposta === 'altro file') writeFileSync(qui, 'non sono io');
     uscita += {

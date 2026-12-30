@@ -27,6 +27,18 @@ test('sentinella: ogni azione del registro dei livelli è uno strumento, e vicev
   assert.deepEqual(tools, levels, 'registro dei livelli e strumenti divergono');
 });
 
+test('#3450 — un argomento della riflessione vede solo le sue azioni, e di una preferenza solo le voci che dichiara', () => {
+  require('../../src/shared/preferences.js');
+  const altri = { fonte: { type: 'string' }, perche: { type: 'string' } };
+  const defs = Tools.definizioniDi([{ tipo: 'IMPOSTA_PREFERENZA', solo: ['paroleBarra'] }, { tipo: 'NON_ESISTE' }], altri);
+  assert.equal(defs.length, 1);
+  const p = defs[0].function.parameters.properties;
+  assert.deepEqual(p.azione.enum, ['imposta']);
+  assert.deepEqual(p.chiave.enum, ['parole_barra']);
+  assert.ok(p.fonte && p.perche);
+  assert.deepEqual(Tools.definizioniDi([]), []);
+});
+
 test('le definizioni sono una decina di strumenti generali, ognuno con la sua azione (SPEC-CONTESTO § Gli strumenti)', () => {
   const defs = Tools.definitions();
   assert.ok(defs.length >= 8 && defs.length <= 12, `strumenti: ${defs.length}`);

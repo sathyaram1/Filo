@@ -7,7 +7,7 @@
 const NOMI = Object.freeze([
   'FILO_IDENTITY_ENDPOINT', 'FILO_SECURE_TOKEN_ENDPOINT', 'FILO_FUNCTIONS_BASE', 'FILO_USER_DATA',
   'FILO_DOWNLOAD_DIR', 'FILO_DOCUMENTI_DIR', 'FILO_SCRIVANIA_DIR', 'FILO_SCRYFALL_BASE', 'FILO_SMOKE',
-  'FILO_FIRESTORE_BASE',
+  'FILO_FIRESTORE_BASE', 'FILO_IMMAGINI_DIR', 'FILO_CAROSELLO_MS',
 ]);
 
 // Fuori da Electron (i test di unità in Node) non c'è un pacchetto: vale l'ambiente.
@@ -28,4 +28,4 @@ function variabileDiProva(nome, { env = process.env, pacchetto = impacchettato()
 // I moduli di src/shared non chiedono a Electron: ricevono la lettura dal main, su globalThis.
 globalThis.SN_VARIABILE_DI_PROVA = (nome) => variabileDiProva(nome);
 
-module.exports = { NOMI, variabileDiProva };
+module.exports = { NOMI, variabileDiProva, impacchettato };

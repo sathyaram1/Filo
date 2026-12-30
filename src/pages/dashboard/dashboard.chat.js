@@ -199,6 +199,7 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
       }
       if (archiviati.righe) b.appendChild(archiviati.righe);
       if (!isUser && m.uscitaRifiuto) uscitaDelRifiuto(b, m.uscitaRifiuto);
+      if (!isUser && m.inArrivo) aggiornamentoInArrivo(b, m.inArrivo);
       if (m.spontaneo) b.dataset.spontaneo = '1';
       fotoViste.forEach((src, i) => {
         const img = document.createElement('img');
@@ -242,8 +243,9 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
         const nota = document.createElement('div');
         nota.className = 'dash-bubble-note';
         nota.dataset.replay = '1';
-        if (riga.parti) Att.conRiquadri(nota, [`${riga.icona} `, ...riga.parti]);
-        else nota.textContent = `${riga.icona} ${riga.testo}`;
+        const testo = document.createElement('span');
+        Att.conRiquadri(testo, riga.parti || [riga.testo]);
+        nota.append(Att.segnoRiga(riga.icona), testo);
         if (riga.fumetto || riga.title) nota.title = riga.fumetto || riga.title;
         metti(nota);
       }
@@ -430,37 +432,49 @@ function notaFermata(frase, vicino) {
   else bubblesEl.appendChild(nota);
 }
 
-// #2923 — sotto un rifiuto del modello: la riga che dice di chi è il limite e il bottone che l'utente preme da sé.
-// L'indirizzo nasce dalle sue parole (src/shared/rifiutoModello.js), e si apre come scritto da lui nella barra.
+// #2923 — la riga sotto un rifiuto (src/shared/rigaRifiuto.js). L'indirizzo nasce dalle parole dell'utente, e si apre
+// come scritto da lui nella barra.
 function uscitaDelRifiuto(bolla, dato) {
-  const R = self.SN_RIFIUTO_MODELLO;
-  const u = R && dato ? R.uscita(dato.parole) : null;
-  if (!bolla || !u || bolla.querySelector('.dash-rifiuto')) return;
-  const box = document.createElement('div');
-  box.className = 'dash-rifiuto';
-  const riga = document.createElement('div');
-  riga.className = 'dash-rifiuto-riga';
-  riga.textContent = R.RIGA;
+  window.SN_RIGA_RIFIUTO.metti(bolla, dato, {
+    classe: 'dash-action-btn',
+    chat: () => bolla.closest('[data-chat]')?.dataset.chat || chatId || '',
+    apri: async (u, d, btn) => {
+      const r = await send({ type: MSG.OPEN_URL, url: u.url, parole: [d.parole], via: 'rifiuto_modello' });
+      if (r && r.aperto === false && r.frase) notaFermata(r.frase, btn);
+    },
+  });
+}
+
+// #3487 — sotto «Arriva con l'aggiornamento»: il tasto che aggiorna. Se serve lo dice il main ogni volta: una chat riaperta
+// dopo l'aggiornamento non lo mostra più.
+async function aggiornamentoInArrivo(bolla, dato) {
+  if (!bolla || !dato || bolla.querySelector('.dash-aggiorna')) return;
+  let p = null;
+  try { p = await send({ type: MSG.AGGIORNAMENTO_PULSANTE, versione: dato.versione }); } catch (_) {}
+  if (!p || !p.serve || bolla.querySelector('.dash-aggiorna')) return;
   const fila = document.createElement('div');
-  fila.className = 'dash-bubble-actions';
+  fila.className = 'dash-bubble-actions dash-aggiorna';
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.className = 'dash-action-btn dash-rifiuto-btn';
-  btn.dataset.uscita = u.tipo;
-  btn.textContent = u.etichetta;
-  btn.title = u.titolo;
-  // Un doppio clic apre una scheda sola; chiusa quella, il bottone riapre.
+  btn.className = 'dash-action-btn dash-action-btn-primary';
+  btn.textContent = p.etichetta;
+  const esito = document.createElement('div');
+  esito.className = 'dash-aggiorna-esito';
+  esito.setAttribute('role', 'status');
   btn.addEventListener('click', async () => {
     if (btn.disabled) return;
     btn.disabled = true;
     let r = null;
-    try { r = await send({ type: MSG.OPEN_URL, url: u.url, parole: [dato.parole], via: 'rifiuto_modello' }); } catch (_) {}
-    if (r && r.aperto === false && r.frase) notaFermata(r.frase, btn);
-    setTimeout(() => { btn.disabled = false; }, 1500);
+    try {
+      r = p.pagina
+        ? await send({ type: MSG.OPEN_URL, url: p.pagina })
+        : await send({ type: MSG.AGGIORNAMENTO_INSTALLA, daChat: true });
+    } catch (_) {}
+    esito.textContent = (r && r.frase) || (p.pagina && r && r.aperto !== false ? '' : 'Non ci sono riuscito. Riprova fra poco.');
+    btn.disabled = false;
   });
-  fila.appendChild(btn);
-  box.append(riga, fila);
-  bolla.appendChild(box);
+  fila.append(btn, esito);
+  bolla.appendChild(fila);
 }
 
 // L'icona di un sito la cerca il main, mai un servizio di terzi (#848). Si ricorda solo quella trovata:
@@ -539,15 +553,21 @@ async function onSuggestionClick(s, vicino = null, posizione = null) {
 function richiestaNelCampo(testo) {
   const t = testo.trim();
   if (!t) return;
-  // La bozza dell'utente resta; lo stesso suggerimento cliccato due volte non si ripete.
-  if (!inputEl.value.includes(t)) {
+  // La bozza dell'utente resta; lo stesso suggerimento cliccato due volte non si ripete, un altro prende il posto del
+  // primo. Una richiesta ritoccata dall'utente è bozza sua, e resta.
+  if (!testoDelModello) richiestaMessa = '';
+  const prima = richiestaMessa && richiestaMessa !== t ? inputEl.value.lastIndexOf(richiestaMessa) : -1;
+  if (prima >= 0) {
+    inputEl.setRangeText(t, prima, prima + richiestaMessa.length, 'end');
+    richiestaMessa = t;
+  } else if (!inputEl.value.includes(t)) {
     const fine = inputEl.value.length;
     const spazio = inputEl.value && !/\s$/.test(inputEl.value) ? ' ' : '';
     inputEl.setRangeText(`${spazio}${t}`, fine, fine, 'end');
+    richiestaMessa = t;
   }
   testoDelModello = true;
-  if (richiesteDelModello.size > 200) richiesteDelModello.clear();
-  richiesteDelModello.add(self.SN_TESTO_DI_ALTRI.impronta(inputEl.value));
+  richiesteDelModello.ricorda(inputEl.value);
   inputEl.focus();
   autoGrowInput();
   aggiornaTasto();
@@ -575,7 +595,7 @@ async function refreshLive() {
 
 // ===== Suggerimenti, e la frase quando Filo non ha un modello =====
 // Aprendosi la home non chiama il modello (#869): i suggerimenti sono quelli dell'ultima volta che Filo ha scritto.
-// Senza un modello servibile la frase che dice perché, con la strada ai Crediti, sta in fondo al filo.
+// Senza un modello servibile la frase che dice perché, con la strada alla pagina dell'uso, sta in fondo al filo.
 // `spiega`: la parola della frase che porta il perché al passaggio (la configurazione dei modelli non arrivata, #3305).
 // `configAssente`: la frase dice «riprova», quindi accanto c'è il tasto che rilegge subito la configurazione.
 function mostraSenzaModello(testo, spiega = null, configAssente = false) {

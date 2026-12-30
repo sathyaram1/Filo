@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('avvisi', {
   onStato: (fn) => {
     ipcRenderer.on('avvisi:stato', (_event, stato) => { try { fn(stato); } catch (_) {} });
   },
-  misura: (w, h) => ipcRenderer.send('avvisi:misura', { w, h }),
+  misura: (w, h, posti) => ipcRenderer.send('avvisi:misura', { w, h, posti }),
   clic: (id, azione) => ipcRenderer.send('avvisi:clic', { id, azione }),
   // Testo vuoto lo nasconde.
   suggerimento: (testo, x, y) => ipcRenderer.send('avvisi:suggerimento', { testo: testo || '', x, y }),

@@ -107,6 +107,26 @@ test('la riga del servizio entra nella diagnosi dei feedback, ripulita come le a
   }
 });
 
+// Il rifiuto della moderazione ripete un pezzo della richiesta: coi dati del cerca bonus non deve finire in una segnalazione.
+test('di una richiesta riservata il rifiuto non riporta il testo né nell’errore né nella diagnosi di un feedback (#3452)', async () => {
+  Diagnosi.azzera();
+  const prima = globalThis.SN_FEEDBACK_DIAGNOSI;
+  globalThis.SN_FEEDBACK_DIAGNOSI = Diagnosi;
+  try {
+    const corpo = JSON.stringify({ error: { code: 403, message: 'flagged', metadata: { reasons: ['health'], flagged_input: 'mio figlio ha una disabilità grave' } } });
+    for (const status of [403, 400, 404, 429, 500]) {
+      const err = await OR.httpError(new Response(corpo, { status }), { model: 'deepseek/x', providerRouting: { zdr: true } });
+      assert.doesNotMatch(`${err.message} ${JSON.stringify({ ...err })}`, /disabilit/, String(status));
+      assert.match(err.message, new RegExp(`OpenRouter ${status}`));
+    }
+    const { testo } = await Diagnosi.componi({}, { pulisci: async (t) => t });
+    assert.doesNotMatch(testo, /disabilit/);
+  } finally {
+    globalThis.SN_FEEDBACK_DIAGNOSI = prima;
+    Diagnosi.azzera();
+  }
+});
+
 test('contatore: le tre classi nuove, il rifiuto generico con lo status da elenco chiuso, mai il testo', async () => {
   const conto = async (corpo, status) => {
     const err = await errore(corpo, status);

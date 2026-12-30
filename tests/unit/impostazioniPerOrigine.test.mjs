@@ -133,7 +133,10 @@ test('sentinella: ogni azione di Filo che la barra d\'aiuto chiede è fra quelle
   const tutto = sorgenteDeiPrompt();
   const soloEditor = /\n {4}documentoEditorAiuto: \(documento\) => \{[\s\S]*?\n {4}\},\n/.exec(tutto);
   assert.ok(soloEditor, 'la sentinella non trova più la parte del prompt dell\'Aiuto riservata all\'Editor');
-  const src = tutto.replace(soloEditor[0], '\n');
+  // Lo stesso vale per la parte del lettore dei documenti Word (#3494), che la domanda porta solo da filo://documento/.
+  const soloWord = /\n {4}documentoWordAiuto: \(documento\) => \{[\s\S]*?\n {4}\},\n/.exec(tutto);
+  assert.ok(soloWord, 'la sentinella non trova più la parte del prompt dell\'Aiuto riservata ai documenti Word');
+  const src = tutto.replace(soloEditor[0], '\n').replace(soloWord[0], '\n');
   const descritte = [...src.matchAll(/"action":\s*"filo",\s*"filo":\s*\{\s*"type":\s*"([A-Z_]+)"/g)].map((m) => m[1]);
   assert.ok(descritte.includes('INVIA_FEEDBACK'), 'la sentinella non vede più le azioni del prompt della barra d\'aiuto');
   const siti = scriptDeiSiti().map((x) => x.src).join('\n');

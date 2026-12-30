@@ -11,7 +11,7 @@ const { ricordaLettoInChat } = require('./porteUscita');
 const { segnaFonteLetta, executeFiloAction } = require('./autonomiaFonti');
 const PerimetroCompiti = require('./perimetroCompiti');
 const {
-  esitoNonDisponibile, SOLLECITO_DOPO_RIFIUTO, giroDiSoliBottoni, RISPOSTA_FRA_LE_NOTE, unisciTesti, ARGOMENTI_TAGLIATI,
+  esitoNonDisponibile, SOLLECITO_DOPO_RIFIUTO, giroDiSoliBottoni, RISPOSTA_FRA_LE_NOTE, RESTA_ALTRO, unisciTesti, ARGOMENTI_TAGLIATI,
   observationsForPrompt, LEGACY_CONTINUE_NUDGE, toolResultText,
 } = require('./osservazioniPerModello');
 const { handleAIRequest } = require('./chiamateModello');
@@ -209,9 +209,9 @@ async function eseguiGiri(T) {
         : executeFiloAction(a, {
           sender, contesto, provenienza, parole: T.paroleUtente, domanda: T.domandaDiAdesso, chatId, fontiLette: fonti, richiesta: T.richiesta, accoglienza, intervista: onbActive, nascostiDellaChat: T.nascostiDellaChat, capRilettura, schedeViste, turnoDellUtente, compito,
           // Le azioni lunghe dicono a che punto sono: la riga d'attesa le conta.
-          avanzamento: canPush ? (fatti, totali, dettaglio) => push('filo:action', {
+          avanzamento: canPush ? (fatti, totali, dettaglio, testo) => push('filo:action', {
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
-            ...(dettaglio ? { dettaglio: String(dettaglio) } : {}),
+            ...(dettaglio ? { dettaglio: String(dettaglio) } : {}), ...(testo ? { testo: String(testo) } : {}),
           }) : null,
           segnale: turno.ctrl.signal, mostraFoto: fotoTurno.arriva,
         }));
@@ -237,9 +237,12 @@ async function eseguiGiri(T) {
         conto.strumento(a.type, globalThis.SN_CONTATORI.esitoStrumento({ argomenti: a._argsError, tagliati: a._argsError === ARGOMENTI_TAGLIATI }, res));
         // Fermata (#810): l'archivio la salva come tale.
         if (res.output && res.output.blocked === 'segreto') a._output = res.output;
+        // Il segno del nodo (#1374) si decide qui, prima di togliere il perimetro: la pagina non ha il classificatore dei
+        // comandi, e da sola direbbe «Verso l'esterno» anche di un `echo`.
+        const natura = globalThis.SN_ACTION_LEVELS.natura(a);
         delete a._perimetro;
         delete a._cartella;
-        const rendered = { ...a };
+        const rendered = { ...a, _natura: natura };
         delete rendered._argsError;
         // Azione sospesa in attesa di conferma (#146.2): il client renderizza il
         // bottone che apre il popup/box e poi manda MSG.FILO_CONFIRM_ACTION.
@@ -282,12 +285,12 @@ async function eseguiGiri(T) {
       // #3269 — quello che l'utente ha chiesto lo dicono le sue parole, lette da chi non ha davanti testo di altri: il
       // comando della corsia dichiara la sua famiglia, per gli altri rispondono le domande sul messaggio.
       const SP = globalThis.SN_PERIMETRO;
-      if (r.corsia) SP.daMessaggio(compito, actions.map((a) => SP.classeDi(a.type).famiglia));
+      if (r.corsia) SP.daMessaggio(compito, actions.map((a) => SP.classeDi(a).famiglia));
       await famiglie.primaDi(compito, actions);
       const partite =await GiroAzioni.eseguiGiro(actions, {
         contesto: azioniViste, fonti: fontiLette, ...proposte.passi({ avvia, dopo, ritira }), fermo: () => turno.fermato,
         apertura: (a) => !!a && !a._argsError && String(a.type || '').toUpperCase() === 'NAVIGA',
-        lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a.type),
+        lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a),
       });
       idChiamate.chiudiGiro();
       if (partite.fermato) { fermato = true; break; }
@@ -301,10 +304,12 @@ async function eseguiGiri(T) {
       // A qualunque giro, uno che ripropone modifiche già in attesa e per il resto rifà letture con lo stesso esito chiude:
       // il testo l'ha scritto sapendo che aspettano l'OK, e richiamarlo non gli darebbe niente di nuovo.
       const senzaNovita = proposte.senzaNovita(results, (x) => toolResultText(x, { risposta: false }));
-      const chiude = !seguitoSenzaRisposta && (senzaNovita || (passi === 1 && !onbActive
-        && GiroAzioni.chiudeIlTurno(results, {
-          testo: text, messaggio: internal ? '' : userMessage, daLeggere: (x) => !!observationsForPrompt([x.rendered]),
-        })));
+      const daLeggere = (x) => !!observationsForPrompt([x.rendered]);
+      const secco = !seguitoSenzaRisposta && !senzaNovita && passi === 1 && !onbActive && GiroAzioni.parlanoDaSe(results, { testo: text, daLeggere });
+      const chiude = !seguitoSenzaRisposta && (senzaNovita || (secco
+        && GiroAzioni.chiudeIlTurno(results, { testo: text, messaggio: internal ? '' : userMessage, daLeggere, cose: await comando.cose() })));
+      // Riuscito tutto ma non chiude: il messaggio chiede anche altro (#3760).
+      const restaAltro = secco && !chiude && !results.some((x) => x.res && x.res.needsConfirm);
       // Il testo scritto in un giro con azioni è una nota di lavoro («cerco il
       // meteo…»), non la risposta: la scheda lo sposta nel blocco di attività.
       // Quello di un giro di soli bottoni, o dell'ultimo, invece resta nella bolla.
@@ -335,21 +340,22 @@ async function eseguiGiri(T) {
       }
       seguitiConGiro = seguitiLetti.length;
       if (legacy) {
-        // Formato vecchio: si prosegue se un esito deve tornare e niente attende conferma, o se un seguito aspetta.
+        // Formato vecchio: si prosegue se un esito deve tornare e niente attende conferma, o se aspetta un seguito o il
+        // resto del messaggio.
         const obs = observationsForPrompt(roundRendered);
         const soloPerSeguito = !obs || roundRendered.some((x) => x._confirm);
-        if (soloPerSeguito && !seguitoSenzaRisposta) { exhausted = false; break; }
+        if (soloPerSeguito && !seguitoSenzaRisposta && !restaAltro) { exhausted = false; break; }
         // Per il seguito anche l'esito senza dati torna, con la riga di ogni azione (fatta, in attesa di conferma…).
         const esiti = soloPerSeguito ? results.map((x) => testoDellEsito(x, { risposta: diRisposta })).join('\n\n') : esitiNelTetto(roundRendered);
         threadMessages.push({ role: 'assistant', content: r.text });
-        threadMessages.push({ role: 'user', content: `${esiti}\n\n${LEGACY_CONTINUE_NUDGE}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
+        threadMessages.push({ role: 'user', content: `${esiti}\n\n${LEGACY_CONTINUE_NUDGE}${restaAltro ? `\n\n${RESTA_ALTRO}` : ''}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
         await fotoTurno.registra(threadMessages.length - 1);
         continue;
       }
       threadMessages.push(Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }));
       results.forEach((x, i) => {
         const giro = { risposta: diRisposta };
-        const coda = fraLeNote && i === results.length - 1 ? ` ${RISPOSTA_FRA_LE_NOTE}` : '';
+        const coda = i === results.length - 1 ? `${restaAltro ? ` ${RESTA_ALTRO}` : ''}${fraLeNote ? ` ${RISPOSTA_FRA_LE_NOTE}` : ''}` : '';
         threadMessages.push(Tools.toolMessage(GiroAzioni.perIlModello(x.action), `${testoDellEsito(x, giro)}${coda}`));
         const o = x.res && x.res.output;
         if (o && o.chatRead && o.found && typeof o.transcript === 'string') riletture.push({ x, i: threadMessages.length - 1, giro, coda });

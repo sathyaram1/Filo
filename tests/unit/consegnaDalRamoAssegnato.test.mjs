@@ -1,4 +1,4 @@
-// Le consegne mandate direttamente dal canale partono solo dal ramo assegnato (#772, docs/ROUTINE-BRANCH-INTEGRITY.md § C).
+// Le consegne mandate direttamente dal canale partono solo dal ramo assegnato (#772).
 // Rosso senza la modifica: dalla cartella sul ramo sbagliato la consegna arriva al server, col ramo dichiarato.
 // La guardia vive in lib/branch-integrity (guardiaConsegna); qui la strada intera della riga di comando.
 
@@ -12,6 +12,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { fileConsegna } from '../helpers/consegnaDiProva.mjs';
+import '../../src/shared/consegna.js';
 
 const {
   writeBranchState, withCheckpoint, writeExpectation, readBranchState, ensureSessionExcludes,
@@ -355,7 +356,7 @@ test('il contatore è quello delle registrazioni: alla soglia parte solo la sosp
     const nuove = consegne(ricevuti).slice(prima);
     assert.equal(nuove.length, 1, 'alla soglia parte la sospensione, non la consegna');
     assert.equal(nuove[0].body.intent, 'status');
-    assert.deepEqual(nuove[0].body.data, { status: 'design', reason: 'loop', notes: escalationNote() });
+    assert.deepEqual(nuove[0].body.data, { status: 'design', reason: 'loop', notes: escalationNote(), contratto: globalThis.SN_CONSEGNA.CONTRATTO });
     assert.equal(readBranchState(work, ID), null, 'come per dispatch, lo stato del lavoro sospeso si azzera');
   } finally { srv.close(); togliCartella(base); }
 });

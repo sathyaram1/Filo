@@ -258,4 +258,4 @@ function esegui(id, da) {
   } catch (e) { console.warn('[Filo] doppio Ctrl', id, e && e.message ? e.message : e); }
 }
 
-module.exports = { configura, tasto, mouse, esegui, AZIONI, PORTATA, _perProve: { fase: () => tocchi.fase(), dimenticaUsate() { usate = null; } } };
+module.exports = { configura, tasto, mouse, esegui, spentoSu, AZIONI, PORTATA, _perProve: { fase: () => tocchi.fase(), dimenticaUsate() { usate = null; } } };

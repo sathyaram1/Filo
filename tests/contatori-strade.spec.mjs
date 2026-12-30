@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { batti, CTRL_C, CTRL_L, statoBarraIndirizzo, tastieraAllaPagina } from './helpers/barraIndirizzo.mjs';
 import { scegli } from './helpers/menuLinguetta.mjs';
 import { barraPage, comandaBarra, pannelloFermo, premiNellaBarra, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
 
@@ -75,7 +76,7 @@ test('i tasti di un altro browser per nome, la scheda nuova dalla scorciatoia; l
   expect(s.tasto_da_browser).toEqual({ ctrl_j: 1, f5: 1, ctrl_t: 1 });
 });
 
-test('Ctrl+Shift+T che ridà una scheda chiusa subito senza navigarci, e Ctrl+L che porta alla home lasciata senza scrivere', async ({ app, openTab, testServer }) => {
+test('Ctrl+Shift+T che ridà una scheda chiusa subito senza navigarci, e la barra di Ctrl+L chiusa senza usarla', async ({ app, openTab, testServer }) => {
   const url = testServer.html('<title>UNO</title><h1 id="ok">1</h1>');
   await openTab(testServer.html('<title>RESTA</title><h1>r</h1>'));
   const page = await openTab(url);
@@ -88,14 +89,21 @@ test('Ctrl+Shift+T che ridà una scheda chiusa subito senza navigarci, e Ctrl+L 
   await expect.poll(() => voce(app, 'tasto_da_browser', 'aspettativa_mancata:ctrl_shift_t')).toBe(1);
   expect(await voce(app, 'tasto_da_browser', 'ctrl_shift_t')).toBe(1);
 
-  // Ctrl+L da un sito porta la home nella stessa scheda; Ctrl+Tab la lascia senza averci scritto.
+  // La barra dell'indirizzo copiata è servita; lasciata con Ctrl+Tab senza usarla no, una volta sola.
   const sito = await openTab(testServer.html('<title>DUE</title><h1 id="ok">2</h1>'));
   await sito.waitForSelector('#ok');
-  await premi(app, 'L', ['control']);
-  await expect.poll(() => attiva(app).then((a) => a.url)).toMatch(/^filo:\/\/newtab\//);
+  const barra = async () => expect.poll(() => statoBarraIndirizzo(app).then((s) => s.pronta && s.tastiera), { timeout: 10_000 }).toBe('barra');
+  await tastieraAllaPagina(app);
+  await batti(app, [CTRL_L, CTRL_C]);
+  await barra();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(sito.url());
+  await batti(app, ['Escape']);
+  await batti(app, [CTRL_L]);
+  await barra();
   await ctrlTab(app);
   await expect.poll(() => voce(app, 'tasto_da_browser', 'aspettativa_mancata:ctrl_l')).toBe(1);
   expect(await voce(app, 'tasto_da_browser', 'ctrl_tab')).toBe(1);
+  expect(await voce(app, 'tasto_da_browser', 'ctrl_l')).toBe(2);
 });
 
 test('il pulsante della scheda nuova, la barra dei menu e la pagina di Filo col suo tempo davanti, l\'Aiuto dal menu', async ({ app, shell, openTab, testServer }) => {

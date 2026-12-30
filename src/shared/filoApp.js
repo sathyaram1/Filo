@@ -9,6 +9,7 @@
   const APP = Object.freeze({
     editor: Object.freeze({ nome: 'Editor', nel: "nell'Editor", icona: 'editor' }),
     mazzi: Object.freeze({ nome: 'Mazzi', nel: 'nei Mazzi', icona: 'decks' }),
+    documento: Object.freeze({ nome: 'Documento', nel: 'in un documento', icona: 'readDocument' }),
     aiuto: Object.freeze({ nome: 'Aiuto', nel: "nell'Aiuto", icona: 'question' }),
   });
   // Oltre un'ora di silenzio quello che si scrive nella stessa chat dell'app è una conversazione nuova: una riga sua.

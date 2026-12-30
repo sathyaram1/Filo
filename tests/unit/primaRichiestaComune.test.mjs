@@ -7,8 +7,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 const RADICE = resolve(import.meta.dirname, '..', '..');
-// 30.650 caratteri il 16/12, dopo la potatura di #3246: il margine regge una regola corta, non un racconto.
-const TETTO = 31000;
+// 26.500 caratteri coi principi di § Consegna e il loro esempio (#3487): il margine regge una regola corta, non un racconto.
+const TETTO = 27500;
 // Token per carattere misurati con Haiku 5.5 sul testo di Filo (8.842 token per 31.079 caratteri): solo per il messaggio.
 const TOKEN_PER_CARATTERE = 0.285;
 // Come Claude Code: un import è una riga che è solo `@percorso`, fuori dai blocchi di codice, fino a cinque salti.
@@ -58,7 +58,7 @@ function sopraIlTetto(file, tetto = TETTO) {
   const lunghe = sezioni(file).slice(0, 4).map((s) => `${s.dove} (${s.n})`).join(', ');
   return `CLAUDE.md e i suoi import fanno ${n} caratteri (circa ${Math.round(n * TOKEN_PER_CARATTERE)} token a ogni turno), `
     + `il tetto è ${tetto}: togline almeno ${n - tetto}. Le parti più lunghe: ${lunghe}. Una convenzione va in patterns/<slug>.md `
-    + `(una riga in PATTERNS.md), una regola che si controlla a macchina in una sentinella sotto tests/unit/; `
+    + `(una riga in PATTERNS.md); `
     + 'in CLAUDE.md resta una riga col rimando.';
 }
 

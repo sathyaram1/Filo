@@ -139,6 +139,12 @@ function costanti() {
   if (!globalThis.SN_CONST) require('../../shared/constants.js');
   return globalThis.SN_CONST;
 }
+function compitiRicorrenti() {
+  costanti();
+  if (!globalThis.SN_URL_NAV) require('../../shared/urlNav.js');
+  if (!globalThis.SN_COMPITI_RICORRENTI) require('../../shared/compitiRicorrenti.js');
+  return globalThis.SN_COMPITI_RICORRENTI;
+}
 function guardiano() {
   if (!globalThis.SN_GUARDIANO_STATICO) require('../../shared/guardianoStatico.js');
   return globalThis.SN_GUARDIANO_STATICO;
@@ -146,17 +152,25 @@ function guardiano() {
 const campiSegreti = (settings) => costanti().campiSegreti(settings);
 const haSegreti = (storageData) => costanti().haSegreti(storageData && storageData.settings);
 
-function sostituisci(testo, segreti) {
+// Lo stesso carattere scritto in una forma formattata (la copia di un testo, #2557) o dentro una riga del filo in JSON.
+const SCRITTI_ALTRIMENTI = {
+  '&': '(?:&amp;|&#38;|&#x26;|&)', '<': '(?:&lt;|&#60;|&#x3[cC];|<)', '>': '(?:&gt;|&#62;|&#x3[eE];|>)',
+  '"': '(?:&quot;|&#34;|&#x22;|\\\\?")', "'": "(?:&#0?39;|&#x27;|&apos;|')", '\\': '\\\\{1,2}', '\u00a0': '(?:&nbsp;|&#160;|&#x[aA]0;|\u00a0)',
+};
+const cercatori = (segreti) => segreti.map((s) => new RegExp(
+  Array.from(s, (c) => SCRITTI_ALTRIMENTI[c] || c.replace(/[.*+?^${}()|[\]/]/g, '\\$&')).join(''), 'g'));
+
+function sostituisci(testo, trova) {
   let t = testo;
-  for (const s of segreti) if (t.includes(s)) t = t.split(s).join(SEGRETO_TOLTO);
+  for (const re of trova) t = t.replace(re, SEGRETO_TOLTO);
   return t;
 }
 
-function oscura(nodo, segreti) {
+function oscura(nodo, trova) {
   if (Array.isArray(nodo) || isPlainObject(nodo)) {
     for (const k of Object.keys(nodo)) {
-      if (typeof nodo[k] === 'string') nodo[k] = sostituisci(nodo[k], segreti);
-      else oscura(nodo[k], segreti);
+      if (typeof nodo[k] === 'string') nodo[k] = sostituisci(nodo[k], trova);
+      else oscura(nodo[k], trova);
     }
   }
 }
@@ -192,11 +206,12 @@ function togliSegreti(dati, filo) {
   const G = guardiano();
   const daTogliere = [...segreti.values()].map((x) => G.segretoDi(x)).filter((x) => x.v.length >= x.min)
     .map((x) => x.v).sort((a, b) => b.length - a.length);
-  if (daTogliere.length) oscura(dati, daTogliere);
   if (!daTogliere.length) return { filo, proxy };
+  const trova = cercatori(daTogliere);
+  oscura(dati, trova);
   const pulito = (blocco) => {
     const testo = blocco.toString('utf8');
-    const senza = sostituisci(testo, daTogliere);
+    const senza = sostituisci(testo, trova);
     return senza === testo ? blocco : Buffer.from(senza, 'utf8');
   };
   return { filo: filo.map(pulito), proxy };
@@ -511,7 +526,13 @@ const istante = (v) => {
 function unisciAppunti(local, imported, tetto) {
   const qui = Array.isArray(local) ? local : [];
   const tutte = mergeClipboardHistory(qui, Array.isArray(imported) ? imported : []);
-  return entroIlTetto(tutte, qui, { quando: (x) => istante(x && x.ts), chiave: chiaveAppunto, tetto });
+  const quando = (x) => istante(x && x.ts);
+  // Il tetto è anche di peso (#2557): diventa un numero di voci, così chi resta fuori si conta allo stesso modo.
+  const inOrdine = tutte.slice().sort((a, b) => quando(b) - quando(a));
+  const max = tetto > 0 ? tetto : Infinity;
+  const ciStanno = globalThis.SN_CLIPBOARD.entroITetti(inOrdine, { max, byte: costanti().CLIPBOARD_HISTORY_MAX_BYTE }).length;
+  // `perPeso`: la conferma non può dire «ne tiene 200» se le ha fermate il peso.
+  return { ...entroIlTetto(tutte, qui, { quando, chiave: chiaveAppunto, tetto: ciStanno }), perPeso: ciStanno < Math.min(max, inOrdine.length) };
 }
 
 function unisciDownload(local, imported, tetto) {
@@ -555,7 +576,6 @@ const REGOLE_IMPORT = {
   DECK_CHATS: 'contenuto',
   CHAT_PURA: 'contenuto',
   COSTS: 'spesa',
-  CREDITS: 'stato',
   FEEDBACK_OUTBOX: 'stato',
   FEEDBACK_SYNC_AT: 'stato',
   PATHS_OUTBOX: 'stato',
@@ -570,6 +590,7 @@ const REGOLE_IMPORT = {
   // Un elenco di siti con un conto: dice dove si è scritto, come i cookie.
   CORRETTORE_STILI: 'stato',
   ICON_LAYOUT: 'contenuto',
+  ICON_USI: 'contenuto',
   OPEN_TABS: 'stato',
   FILO_RAW_LOG: 'stato',
   FILO_LESSONS_BUFFER: 'contenuto',
@@ -579,6 +600,7 @@ const REGOLE_IMPORT = {
   FILO_DASHBOARD_CACHE: 'stato',
   // #533 — cosa potevano fare le richieste di QUESTO profilo: un backup non lo riscrive.
   FILO_COMPITI: 'stato',
+  FILO_RICORRENTI: 'ricorrenti',
   FILO_NOTES: 'contenuto',
   FILO_TIMERS: 'sveglie',
   FILO_NOTIFICATIONS: 'stato',
@@ -586,6 +608,7 @@ const REGOLE_IMPORT = {
   // Il riflesso della partita che il gioco tiene da sé, e che non viaggia nel backup.
   SCACCHISSIMI_PARTITA: 'stato',
   FILO_BARRA_SITI: 'contenuto',
+  SFONDO_CAROSELLO: 'stato',
   FILO_SESSION: 'stato',
   FILO_WELCOMED: 'stato',
   FILO_ONBOARDING: 'stato',
@@ -618,12 +641,14 @@ const REGOLE_ALTRE_CHIAVI = {
   walletOwnKeyRefusal: 'stato',
   walletNotice: 'stato',
   walletPendingInvite: 'stato',
-  walletUsageQueue: 'stato',
-  walletUsageLog: 'stato',
+  segnalazioniAnnunciate: 'stato',
   // I contatori di questa copia di Filo (#969): portati su un'altra, la stessa copia conterebbe due volte.
   contatoriGiornalieri: 'stato',
-  // Il diario dei crediti spesi su questa copia: lo tiene in memoria chi avvisa, e il backup non lo riavvolge.
-  walletConsumo: 'stato',
+  // Percorsi di questo computer, con le modifiche in file accanto: l'elenco di un altro staccherebbe le une dagli altri.
+  sn_documenti_aperti: 'stato',
+  // Le chiavi del motore dei crediti tolto con #3239: un backup di prima non le rimette.
+  ...Object.fromEntries(require('./chiaviRitirate').map((k) => [k, 'stato'])),
+  avvisoCreditiRimedi: 'stato',
   avvisoChiaviInChiaro: 'stato',
   'filo.editor.notesMigrated': 'stato',
   sn_qr_in_primary_migrated: 'stato',
@@ -747,7 +772,7 @@ function mergeImportedData(current, imported, opzioni = {}) {
   const merged = { ...cur };
   const stats = {
     added: 0, updated: 0, unchanged: 0, restano: 0,
-    pagineFuori: 0, pagineMieFuori: 0, appuntiFuori: 0, appuntiMieFuori: 0, downloadFuori: 0, downloadMieFuori: 0,
+    pagineFuori: 0, pagineMieFuori: 0, appuntiFuori: 0, appuntiMieFuori: 0, appuntiPerPeso: false, downloadFuori: 0, downloadMieFuori: 0,
     tettoSpesa: null, tettoSceso: null,
   };
   const tetti = {
@@ -764,12 +789,14 @@ function mergeImportedData(current, imported, opzioni = {}) {
     let next;
     if (regola === 'spesa') next = piuAlto(cur[k], imp[k]);
     else if (regola === 'sveglie') next = unisciSveglie(cur[k], imp[k], opzioni.prossimaSveglia, adesso);
+    else if (regola === 'ricorrenti') next = compitiRicorrenti().conBackup(cur[k], imp[k]);
     else if (unisci[regola]) {
       if (!Array.isArray(imp[k])) { stats.unchanged++; continue; }
       const r = unisci[regola](cur[k], imp[k], tetti[regola]);
       next = r.lista;
       stats[`${regola}Fuori`] = r.fuori;
       stats[`${regola}MieFuori`] = r.mieFuori;
+      if (r.perPeso) stats[`${regola}PerPeso`] = true;
     } else next = k in cur ? mergeValue(cur[k], imp[k]) : imp[k];
     if (k === IMPOSTAZIONI && isPlainObject(next) && isPlainObject(imp[k]) && 'monthlyLimitEur' in imp[k]) {
       const t = tettoSpesa(isPlainObject(cur[k]) ? cur[k].monthlyLimitEur : undefined, imp[k].monthlyLimitEur);

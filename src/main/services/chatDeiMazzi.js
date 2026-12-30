@@ -74,7 +74,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
         : String((meta && meta.name) || '');
       if (body) out.push(`Il commander del mazzo è ${body}`);
     }
-    // Stesso metro dei tag contestuali (§7): la lista entra solo se serve, perché ogni carta aggiunta la cambia.
+    // Stesso metro dei tag contestuali: la lista entra solo se serve, perché ogni carta aggiunta la cambia.
     const asks = [criterion, ...previousAsks].join(' ');
     if (deckNames.length && !globalThis.SN_DECK_OPINIONS.isContextFreeTag(asks)) {
       out.push(`Carte già nel mazzo: ${deckNames.join(', ')}`);
@@ -235,7 +235,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
         const calls = Array.isArray(r.toolCalls) ? r.toolCalls : [];
         if (!calls.length || ultimo) { finale = r; break; }
         messages.push(Tools.assistantMessage({ text: r.text, toolCalls: calls, reasoningDetails: r.reasoningDetails }));
-        giro.nota = String(r.text || '').trim();
+        giro.nota = globalThis.SN_RIFIUTO_MODELLO.nascondi(r.text).trim();
         // In fila: l'esito di uno può decidere gli argomenti del successivo, anche nello stesso giro.
         for (const c of calls) {
           let e;
@@ -260,7 +260,9 @@ module.exports = function creaChatDeiMazzi(ctx) {
       if (st.clearChat) {
         return { ok: true, reply: 'Svuoto la chat di questo mazzo? Il mazzo resta com\'è.', cardIds: [], cards: {}, query: '', clearChat: true, attivita: attivita() };
       }
-      const testo = finale ? String(finale.text || '').trim() : '';
+      // Un rifiuto (#2187) porta sotto la stessa riga della chat della home: qui si legge il segno, la pagina la disegna.
+      const letta = globalThis.SN_RIFIUTO_MODELLO.leggi(finale ? finale.text : '', { parole: text });
+      const testo = letta.testo.trim();
       // Una ricerca rifiutata che il modello non ha corretto non resta muta, e la bolla tiene Riprova.
       if (st.ricercaFallita && !st.lista) {
         st.retryable = true;
@@ -295,6 +297,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
         ...(sort && ((L && L.cardIds.length) || hadList) ? { sort } : {}),
         ...(L && L.uncheckedIds.length ? { uncheckedIds: L.uncheckedIds } : {}),
         ...(scartate && scartate.ids.length ? { discardedIds: scartate.ids, discardedCards: scartate.cards } : {}),
+        ...(testo && letta.uscita ? { rifiuto: letta.uscita } : {}),
         ...(st.retryable ? { retryable: true } : {}),
         ...(st.rimedio ? { rimedio: st.rimedio } : {}),
         ...(deckOut ? { deck: deckOut } : {}),

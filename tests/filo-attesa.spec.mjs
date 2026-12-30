@@ -534,12 +534,11 @@ test('K — fermato mentre Filo prepara ancora la richiesta: niente parte, e lo 
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   await configureModel(app);
-  // Prima del modello si leggono saldo, batteria e rete: su una macchina vera anche mezzo secondo. Qui 800 ms.
+  // Prima del modello si raccoglie lo STATO: qui ci mette 800 ms.
   await app.evaluate(() => {
-    const S = globalThis.SN_SISTEMA_MAIN;
-    const orig = S && S.statoPerChat;
-    const lento = async (...a) => { await new Promise((ok) => setTimeout(ok, 800)); return orig ? orig.apply(S, a) : null; };
-    if (S) S.statoPerChat = lento; else globalThis.SN_SISTEMA_MAIN = { statoPerChat: lento };
+    const S = globalThis.SN_FILO_STATE;
+    const orig = S.assemble;
+    S.assemble = async (...a) => { await new Promise((ok) => setTimeout(ok, 800)); return orig.apply(S, a); };
   });
   await copione(app, [
     { pensa: ['Avvio il timer. '], ogni: 100, dopoStrumenti: 100, strumenti: [{ id: 'k1', name: 'TIMER', arguments: '{"secondi":77,"etichetta":"Mai"}' }] },

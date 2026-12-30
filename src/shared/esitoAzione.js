@@ -65,9 +65,17 @@
   // Partita e finita male (un comando uscito con errore): non si racconta come «non eseguita».
   function partita(a) {
     const o = a && a._output;
+    if (aMeta(a)) return true;
     return !!o && String(a.type || '').toUpperCase() === 'ESEGUI_COMANDO' && !o.blocked && !o.no
       && (o.timedOut === true || (typeof o.code === 'number' && o.code !== 0));
   }
+  // Una trascrizione fermata con del testo già scritto (#1815.1).
+  const aMeta = (a) => String((a && a.type) || '').toUpperCase() === 'TRASCRIVI_MEDIA' && !!(a._output && a._output.fermata);
+  // Il testo di una trascrizione per chi legge la chat: tutto, sotto la prima richiesta. I seguiti (`da`) sono del modello.
+  const testoTrascritto = (a) => {
+    const o = String((a && a.type) || '').toUpperCase() === 'TRASCRIVI_MEDIA' && a._output;
+    return o && !o.da ? String(o.intero || o.trascrizione || '') : '';
+  };
 
   // Un esito che il riassunto può nominare. «Conferma chiesta» e i fallimenti
   // hanno la loro riga nel diario, ma in cima non si contano: «Ha cambiato
@@ -182,6 +190,8 @@
       if (o.nessuna) return ['nessuna finestra ', { citazione: pulito(o.richiesta) }];
       if (o.errore) return [...(o.finestra ? [{ citazione: pulito(o.finestra) }, ': '] : []), pulito(o.errore)];
     }
+    if (aMeta(a)) return `${o.motivo ? 'interrotta' : 'fermata'} a ${o.fermata} di ${o.durata}${o.motivo ? `: ${pulito(o.motivo)}` : ''}`;
+    if (tipo === 'TRASCRIVI_MEDIA' && o.errore) return pulito(o.frase);
     // #781 — il perché di un gesto non fatto è una frase di Filo, senza i nomi scritti dall'altra applicazione.
     if (tipo === 'USA_COMPUTER' && o.perche) return pulito(o.perche);
     // Un indirizzo fermato dice quale, come lo dice al modello (#1318).
@@ -387,8 +397,6 @@
     }
     return ev.data && ev.titolo ? ev : null;
   }
-  // L'icona della riga in diretta (🏠, 📌): un simbolo, mai parole o un testo che passi per un'icona.
-  const icona = (s) => typeof s === 'string' && /^[^\p{L}\p{N}\p{Z}\p{C}]{1,3}$/u.test(s);
   function senzaVuoti(v) {
     const out = { type: v.type, esito: v.esito };
     if (v.riga) out.riga = v.riga;
@@ -402,13 +410,12 @@
     if (v.salvate) out.salvate = v.salvate;
     if (v.proposta) out.proposta = v.proposta;
     if (v.evento) out.evento = v.evento;
+    // Il testo di una trascrizione è costato: riaperta, la chat lo ridà (#1815.1). Il tetto è tre ore di parlato fitto.
+    if (v.type === 'TRASCRIVI_MEDIA' && typeof v.trascritto === 'string' && v.trascritto) out.trascritto = v.trascritto.slice(0, 400000);
     if (v.partita) out.partita = true;
     if (v.riprova) out.riprova = true;
     if (v.no) out.no = true;
-    if (v.senzaEffetto && v.esito === FALLITO) {
-      out.senzaEffetto = true;
-      if (icona(v.icona)) out.icona = v.icona;
-    }
+    if (v.senzaEffetto && v.esito === FALLITO) out.senzaEffetto = true;
     if (v.azione && v.conferma) { out.azione = v.azione; out.conferma = v.conferma; }
     if (v.ridisegno) out.ridisegno = v.ridisegno;
     if (typeof v.alPostoDi === 'string' && /^[0-9a-f]{8}$/.test(v.alPostoDi)) out.alPostoDi = v.alPostoDi;
@@ -421,6 +428,8 @@
       out.allegati = v.allegati;
       const persi = (Array.isArray(v.allegatiNonSaliti) ? v.allegatiNonSaliti : []).filter((n) => typeof n === 'string' && n.trim());
       if (persi.length) out.allegatiNonSaliti = persi.map((n) => breve(n, MAX_RIGA));
+      const fermi = (Array.isArray(v.allegatiFermi) ? v.allegatiFermi : []).filter((n) => typeof n === 'string' && n.trim());
+      if (fermi.length) out.allegatiFermi = fermi.map((n) => breve(n, MAX_RIGA));
     }
     return out;
   }
@@ -431,13 +440,15 @@
     const persi = v.allegatiNonSaliti || [];
     const n = Math.max(0, v.allegati - persi.length);
     const partiti = n === 0 ? 'partita senza allegati' : n === 1 ? 'partita con 1 allegato' : `partita con ${n} allegati`;
-    return ` (${partiti}${persi.length ? `; non caricati: ${persi.map((x) => campo(x)).join(', ')}` : ''})`;
+    // Senza, direbbe di aver mandato la registrazione: è partita un'immagine ferma (#1664.2).
+    const fermi = (v.allegatiFermi || []).filter((x) => !persi.includes(x));
+    return ` (${partiti}${persi.length ? `; non caricati: ${persi.map((x) => campo(x)).join(', ')}` : ''}${fermi.length ? `; GIF partita ferma, solo il primo fotogramma: ${fermi.map((x) => campo(x)).join(', ')}` : ''})`;
   }
   // Titolo e testo di una segnalazione restano con la sua voce, confermata, rifiutata o in attesa (#2371): l'assistente
   // deve poterla spiegare anche dopo un no, e la chat riaperta mostrarla nel fumetto della riga (#1704.1).
   function segnalazioneDi(type, x, giaFatta) {
     if (type !== 'INVIA_FEEDBACK' || !x) return {};
-    const conto = ({ allegati, allegatiNonSaliti }) => ({ allegati, allegatiNonSaliti });
+    const conto = ({ allegati, allegatiNonSaliti, allegatiFermi }) => ({ allegati, allegatiNonSaliti, allegatiFermi });
     if (giaFatta) return { segnalazione: x.segnalazione, titoloSegnalazione: x.titoloSegnalazione, ...conto(x) };
     const S = moduloSegnalazione();
     const c = S ? S.campi(x) : { titolo: '', testo: '' };
@@ -508,6 +519,9 @@
   const SENZA_BOTTONE_RIAPERTA = ['CANCELLA_ARCHIVIO'];
   function bottoneDi(voce, type, azione, conferma, domanda) {
     if (!siRisponde(voce) || SENZA_BOTTONE_RIAPERTA.includes(type)) return {};
+    // Il testo degli appunti non si scrive su disco, e senza l'OK non saprebbe cosa ha mostrato: resta la riga (#1762).
+    const x = (azione && azione._altraApp) || {};
+    if (typeof x.appunti === 'string' && x.appunti) return {};
     const a = azioneDi(azione, { mostrati: true });
     const c = confermaDi(conferma, domanda);
     return a && c ? { azione: a, conferma: c } : {};
@@ -663,8 +677,8 @@
         proposta: generica ? '' : breve(x.proposta, MAX_RIGA),
         evento: type === 'EVENTO_CALENDARIO' && x.esito === PROPOSTO && x.evento ? eventoDi(x.evento) : null,
         partita: x.esito === FALLITO && x.partita === true, riprova: x.esito === FALLITO && x.riprova === true,
-        no: x.esito === FALLITO && x.no === true, senzaEffetto: x.senzaEffetto === true, icona: x.icona,
-        autore: x.autore, ...segnalazioneDi(type, x, true),
+        no: x.esito === FALLITO && x.no === true, senzaEffetto: x.senzaEffetto === true,
+        trascritto: x.trascritto, autore: x.autore, ...segnalazioneDi(type, x, true),
         ...(generica ? {} : bottoneDi(x, type, x.azione, x.conferma)),
         ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi, alla: x.alla,
         turno: typeof x.turno === 'string' && x.turno.length <= 40 && !Number.isNaN(Date.parse(x.turno)) ? x.turno : '',
@@ -692,7 +706,7 @@
       const d = vuota.parti ? rigaDellaDomanda({ text: vuota.text, parti: vuota.parti }) : { riga: primaRiga(vuota.text), parti: null };
       const perche = motivo(x);
       return senzaVuoti({
-        type, esito, riga: breve(d.riga || vuota.text, MAX_RIGA), parti: d.parti, senzaEffetto: true, icona: vuota.icon,
+        type, esito, riga: breve(d.riga || vuota.text, MAX_RIGA), parti: d.parti, senzaEffetto: true,
         motivo: perche && pulito(perche) !== pulito(vuota.text) ? breve(perche, MAX_MOTIVO) : '',
         ...segnalazioneDi(type, x),
       });
@@ -731,7 +745,7 @@
     return conRidisegno(senzaVuoti({
       type, esito, riga: breve(riga, MAX_RIGA), parti, file, link, salvate, evento,
       ...(pm && pm.parti ? { motivo: pm.riga, motivoParti: pm.parti } : { motivo: breve(perche, MAX_MOTIVO) }),
-      partita: esito === FALLITO && partita(x),
+      partita: esito === FALLITO && partita(x), trascritto: testoTrascritto(x),
       // Un no della regola di autonomia: riaperta, la riga dice «Non dimenticato» come il diario in diretta.
       no: esito === FALLITO && !!(o && o.no),
       // La proposta della segnalazione automatica (#360) non l'ha scritta l'assistente: il modello lo deve sapere (#2371).
@@ -768,7 +782,7 @@
       return senzaVuoti({
         type: v.type, esito: FALLITO, riga: breve(perche === testo ? m : testo, MAX_RIGA),
         parti: nome ? [`${testo} · `, { citazione: nome, nuda: true }] : null,
-        motivo: perche === testo ? '' : breve(m, MAX_MOTIVO), senzaEffetto: true, icona: d.icon,
+        motivo: perche === testo ? '' : breve(m, MAX_MOTIVO), senzaEffetto: true,
       });
     }
     return v;
@@ -858,7 +872,8 @@
     return { resto, toccati };
   }
 
-  // La riga che la chat riaperta mostra per una voce: la stessa forma del diario in diretta. `fumetto`: titolo e testo di
+  // La riga che la chat riaperta mostra per una voce: la stessa forma del diario in diretta (`icona` è una chiave di
+  // SN_ACTION_ICONS). `fumetto`: titolo e testo di
   // una segnalazione, come la riga in diretta; una voce salvata senza titolo non ne riceve uno di ripiego, che non era partito.
   function rigaDellaVoce(v) {
     const r = rigaSenzaFumetto(v);
@@ -870,15 +885,15 @@
     if (!voce || !voce.type) return null;
     const v = comeInDiretta(voce);
     const riga = pulito(v.riga);
-    if (v.type === 'FERMATA') return { icona: '🔒', testo: riga || 'Fermata: avrebbe portato fuori un segreto', fallita: true };
+    if (v.type === 'FERMATA') return { icona: 'FERMATA', testo: riga || 'Fermata: avrebbe portato fuori un segreto', fallita: true };
     // La riga a pezzi, se il testo altrui c'è: chi disegna lo mette nel suo riquadro (#592.25).
     const parti = partiDellaRiga(v.parti, riga);
     // Conferma da dare e azione non riuscita: le righe le compone il diario in diretta, una forma sola (#1685.5).
     const R = righe();
-    const comeNelDiario = (r) => ({ icona: r.icon, testo: r.text, fallita: true, ...(r.parti ? { parti: r.parti } : {}), ...(r.title ? { title: r.title } : {}) });
+    const comeNelDiario = (r) => ({ icona: r.icona, testo: r.text, fallita: true, ...(r.parti ? { parti: r.parti } : {}), ...(r.title ? { title: r.title } : {}) });
     if (v.esito === CHIESTO) return R ? comeNelDiario(R.rigaConfermaChiesta({ text: riga, parti }, v.type)) : null;
     if (v.esito === FALLITO && v.senzaEffetto === true) {
-      return { icona: icona(v.icona) ? v.icona : '•', testo: riga || 'Era già così', fallita: true, ...(parti ? { parti } : {}) };
+      return { icona: v.type, testo: riga || 'Era già così', fallita: true, ...(parti ? { parti } : {}) };
     }
     if (v.esito === FALLITO) {
       const perche = pulito(v.motivo);
@@ -888,7 +903,7 @@
       return R ? comeNelDiario(R.rigaNonRiuscita(v.type, { no, partita: v.partita === true, perche: pezziPerche || perche })) : null;
     }
     if (!riga) return null;
-    return { icona: '✓', testo: riga, fallita: false, ...(parti ? { parti } : {}) };
+    return { icona: 'FATTO', testo: riga, fallita: false, ...(parti ? { parti } : {}) };
   }
 
   // Il testo di una segnalazione partita o proposta a nome dell'utente, come lo legge il modello (#2371): intero fino a un
@@ -967,7 +982,7 @@
   global.SN_ESITO = {
     ripartenza,
     daRaccontare,
-    esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
+    esitoAzione, senzaEffetto, nomiFatti, successa, partita, trascrittaAMeta: aMeta, testoTrascritto, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
     perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, conBottone, siRisponde, idConferma, firmaRidisegno, domandaDi, mostratiDi, soloNo,
     unisciDopo, rispostaDelTurno, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MAX_RIGA, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };

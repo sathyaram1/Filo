@@ -385,7 +385,7 @@
         prev.pagine ? conta(prev.pagine, 'pagina visitata', 'pagine visitate') : '',
       ].filter(Boolean).join(' e ');
       // Quello che del file non entra si dice prima del sì, col numero (#1088), lista per lista col suo tetto (#1256).
-      const fuori = (n, tetto, mie, chiave) => (n ? I18n.t(`security_import_${chiave}_out`)
+      const fuori = (n, tetto, mie, chiave, frase = chiave) => (n ? I18n.t(`security_import_${frase}_out`)
         .replace('%1', String(n))
         .replace('%2', String(tetto || ''))
         + (mie ? ' ' + I18n.t(`security_import_${chiave}_out_mine`).replace('%1', String(mie)) : '') : '');
@@ -400,7 +400,8 @@
         prev.immaginiPerse ? I18n.t('security_import_images_lost').replace('%1', String(prev.immaginiPerse)) : '',
         prev.filoPerso ? I18n.t('security_import_filo_lost') : '',
         fuori(prev.pagineFuori, prev.tettoPagine, prev.pagineMieFuori, 'pages'),
-        fuori(prev.appuntiFuori, prev.tettoAppunti, prev.appuntiMieFuori, 'appunti'),
+        prev.pesoAppunti ? fuori(prev.appuntiFuori, window.SN_NUMERI.byte(prev.pesoAppunti), prev.appuntiMieFuori, 'appunti', 'appunti_peso')
+          : fuori(prev.appuntiFuori, prev.tettoAppunti, prev.appuntiMieFuori, 'appunti'),
         fuori(prev.downloadFuori, prev.tettoDownload, prev.downloadMieFuori, 'download'),
         tetto ? I18n.t(tetto.backup > 0 ? 'security_import_tetto_backup' : 'security_import_tetto_senza')
           .replace('%1', () => euro(tetto.tenuto))

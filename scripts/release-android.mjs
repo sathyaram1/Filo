@@ -10,8 +10,8 @@ import { setTimeout as pausa } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { SEGRETO, creaFirma, leggiFirma } from './lib/android-firma.mjs';
 import {
-  NOVITA, TAG, clienteGitHub, difettoApk, improntaDi, leggiEtichetta, nomeApk, nomeVersione, prossimaVersione, provaAggiornamento, pubblica,
-  rigaNovita, statoPubblicato,
+  NOVITA, TAG, clienteGitHub, difettoApk, improntaDi, leggiEtichetta, nomeApk, nomeVersione, novitaScritte, prossimaVersione, provaAggiornamento,
+  pubblica, rigaNovita, statoPubblicato,
 } from './lib/android-rilascio.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -88,7 +88,8 @@ const COMANDI = {
     }
     const versione = prossimaVersione(scheda?.versione, c.env.GITHUB_RUN_NUMBER);
     mkdirSync(cartella, { recursive: true });
-    writeFileSync(join(cartella, 'versione.json'), JSON.stringify({ versione, novita: novitaDa(c, scheda), commit }));
+    const novita = novitaDa(c, scheda);
+    writeFileSync(join(cartella, 'versione.json'), JSON.stringify({ versione, novita, scritte: novitaScritte({ versione, novita }, scheda), commit }));
     if (scheda) {
       const suo = release.assets.find((a) => a.name === scheda.file);
       if (!suo) throw new Error(`nella release «${TAG}» manca ${scheda.file}, il file che la scheda nomina`);
@@ -138,7 +139,7 @@ const COMANDI = {
       c.riassunto('## Non pubblicata: manca la chiave\n\nLa crea l\'owner dal suo PC: `npm run android:chiave -- <cartella dove tenere la copia>`');
       return;
     }
-    const { versione, novita, commit } = JSON.parse(readFileSync(join(cartella, 'versione.json'), 'utf8'));
+    const { versione, novita, scritte, commit } = JSON.parse(readFileSync(join(cartella, 'versione.json'), 'utf8'));
     const file = nomeApk(versione);
     const impronta = firma(c, join(cartella, 'nuova.apk'), join(cartella, file), pem);
     const e = etichettaDi(c, join(cartella, file));
@@ -148,7 +149,7 @@ const COMANDI = {
     const repo = c.env.GITHUB_REPOSITORY;
     const scheda = {
       versione, nome: e.nome, file, url: `https://github.com/${repo}/releases/download/${TAG}/${file}`, sha256: improntaDi(apk), dimensione: apk.length,
-      firma: impronta, androidMinimo: e.androidMinimo, novita, commit, data: new Date().toISOString(),
+      firma: impronta, androidMinimo: e.androidMinimo, novita, scritte, commit, data: new Date().toISOString(),
     };
     await pubblica({ chiama: c.github(), scheda, apk, istruzioni: readFileSync(join(c.radice, 'docs', 'filo-sul-telefono.md'), 'utf8'), attendi: c.attendi, log: c.log });
     c.riassunto(`## Filo per Android ${scheda.nome}\n\n${novita}\n\nhttps://github.com/${repo}/releases/tag/${TAG}`);

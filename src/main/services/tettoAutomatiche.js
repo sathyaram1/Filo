@@ -6,15 +6,17 @@ const FINESTRA_MS = 60 * 1000;
 // Dimensionati sul caso peggiore di chi usa Filo davvero, col doppio di margine: una selezione al secondo per un
 // minuto intero; chi scrive a 100 parole al minuto, con un controllo per parola e quelli dopo ogni pausa; chi scorre
 // un elenco fermandosi ogni due secondi, con un giudizio dei link a ogni fermata (#1985); chi apre venti sezioni di una
-// pagina tradotta, due richieste l'una, più una lunga da venti (#3463).
+// pagina tradotta, due richieste l'una, più una lunga da venti (#3463); chi apre dalla stessa pagina una scheda ogni
+// quattro secondi, ognuna di un sito mai giudicato (#3254).
 const GRUPPI = Object.freeze({
   explain: 'spiegazioni',
   spellcheck_semantic: 'correttore',
   spellcheck_context: 'correttore',
   prefetch_link_judge: 'precarico',
   translate_page: 'traduzione',
+  page_tab_judge: 'schede',
 });
-const TETTI = Object.freeze({ spiegazioni: 120, correttore: 300, precarico: 60, traduzione: 120 });
+const TETTI = Object.freeze({ spiegazioni: 120, correttore: 300, precarico: 60, traduzione: 120, schede: 30 });
 // La pagina intera la chiede l'utente: conta solo la sezione aperta, che si traduce da sola e lo dichiara (`daSola`).
 const SOLO_DICHIARATE = new Set(['traduzione']);
 

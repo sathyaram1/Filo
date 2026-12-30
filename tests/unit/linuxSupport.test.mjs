@@ -347,8 +347,8 @@ test('il foglietto del primo avvio su Linux esiste e dice le tre cose che servon
 test('il foglietto dice cosa fare quando il link d\'invito non apre Filo', () => {
   const testo = readFileSync(join(ROOT, 'build', FOGLIETTO), 'utf8');
   assert.match(testo, /invito/i,
-    'il foglietto non nomina l\'invito: su Linux il link non apre Filo e il tester resta fermo lì, senza crediti');
-  assert.match(testo, /Crediti/,
+    'il foglietto non nomina l\'invito: su Linux il link non apre Filo e il tester resta fermo lì, senza un posto');
+  assert.match(testo, /Uso di Filo/,
     'il foglietto non dice dove si incolla il link d\'invito quando il clic non apre niente');
 });
 
@@ -400,8 +400,7 @@ test('la versione Linux si costruisce dallo stesso codice di quella Windows', ()
     'il lavoro Linux non prende più il codice dal passo che lo sceglie');
   assert.match(linuxJob(), /COMMIT_APPENA_USCITO:\s*\$\{\{\s*needs\.release\.outputs\.sha\s*\}\}/,
     'il lavoro Linux non parte dal commit costruito per Windows: due file con lo stesso numero di versione e dentro codice diverso');
-  assert.match(linuxJob(), /CODICE="\$CHIESTA"/,
-    'riattaccando a mano si deve costruire il codice DI QUELLA versione, non main');
+  // A mano il codice è quello del tag chiesto: tests/unit/releaseBersaglio.test.mjs.
 });
 
 test('esiste un modo di provare la build Linux senza bruciare una versione', () => {

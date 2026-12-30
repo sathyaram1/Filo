@@ -39,6 +39,17 @@ module.exports = function register(on, ctx) {
       perche: r ? T.testoRifiutoFilo(r) : '',
     }));
   }
+  // Lo stesso per le combinazioni delle icone del tasto destro (#2556).
+  async function combinazioniCheNonEntrano(combinazioni) {
+    const C = globalThis.SN_COMBINAZIONI;
+    if (!C || !combinazioni || typeof combinazioni !== 'object') return [];
+    const attuali = ((await Storage.getSettings()) || {}).combinazioni;
+    return C.daScrivere(combinazioni, attuali).rifiutate.map(([id, r]) => ({
+      azione: C.nome(id),
+      resta: C.etichetta(attuali && attuali[id]) || 'com’era',
+      perche: C.testoRifiuto(r),
+    }));
+  }
 
   // ── canali interni per lo shim chrome.* nel renderer ──────────────────
   // L'origine vera del riquadro che chiede (anche un about:blank ha quella di chi l'ha aperto): la bozza per sito.
@@ -47,12 +58,18 @@ module.exports = function register(on, ctx) {
   on('_storage:get', async (msg, sender, origin) => {
     const chiavi = chiaviStoragePerOrigine(msg.keys ?? null, origin, origineRiquadro(sender));
     const value = await globalThis.chrome.storage.local.get(chiavi);
+    // Le pagine non sanno delle partenze (#3072): ricevono le impostazioni già intere.
+    if (SETTINGS_KEY in value) value[SETTINGS_KEY] = Storage.normalizza(value[SETTINGS_KEY]);
     return { ok: true, value: storagePerOrigine(senzaChiaviSoloMain(value), origin, SETTINGS_KEY, indirizziDelMittente(sender)) };
   });
 
   on('_storage:set', async (msg, sender, origin) => {
-    const obj = msg.obj || {};
+    const obj = { ...(msg.obj || {}) };
     if (!scritturaStorageAmmessa(Object.keys(obj), origin, origineRiquadro(sender))) return vietato;
+    if (obj[SETTINGS_KEY] && typeof obj[SETTINGS_KEY] === 'object') {
+      const salvate = (await globalThis.chrome.storage.local.get(SETTINGS_KEY))[SETTINGS_KEY];
+      obj[SETTINGS_KEY] = globalThis.SN_PARTENZE.daSalvare(salvate, Storage.normalizza(salvate), obj[SETTINGS_KEY]);
+    }
     await globalThis.chrome.storage.local.set(obj);
     return { ok: true };
   });
@@ -83,7 +100,9 @@ module.exports = function register(on, ctx) {
     // preparare la spiegazione della selezione.
     const win = winOf(sender);
     const incognito = !!(win && (win._filoIncognito || (win._filoTabs && win._filoTabs.incognito)));
-    return { ok: true, pageUrl, incognito, settings: impostazioniPerOrigine(settings, origin, indirizziDelMittente(sender)) };
+    // «Torna alla partenza» (src/shared/menuImpostazioni.js) dice cosa si perde guardando la partenza dell'owner (#3072).
+    const partenze = isFilo(origin) ? { partenze: globalThis.SN_PARTENZE.owner() } : {};
+    return { ok: true, pageUrl, incognito, ...partenze, settings: impostazioniPerOrigine(settings, origin, indirizziDelMittente(sender)) };
   });
 
   on(MSG.UPDATE_SETTINGS, async (msg, sender, origin) => {
@@ -100,7 +119,9 @@ module.exports = function register(on, ctx) {
     // Tutta la propagazione (broadcast, tema nativo, sicurezza, fingerprint,
     // safebrowse, cookie) vive in applySettingsUpdate: stesso percorso usato
     // quando Filo cambia una preferenza via chat. Da una pagina di impostazioni è una scelta, che vale anche in incognito.
-    const merged = await applySettingsUpdate(incoming, { mentreScrive: msg.mentreScrive === true, scelta: isFilo(origin) });
+    // `partenza`: le voci che tornano a seguire la partenza (#3072). Quelle chiuse prendono il valore mandato.
+    const partenza = isFilo(origin) && Array.isArray(msg.partenza) ? msg.partenza.map(String) : [];
+    const merged = await applySettingsUpdate(incoming, { mentreScrive: msg.mentreScrive === true, scelta: isFilo(origin), partenza });
     return { ok: true, settings: impostazioniPerOrigine(merged, origin, indirizziDelMittente(sender)) };
   });
 
@@ -213,6 +234,8 @@ module.exports = function register(on, ctx) {
         appuntiFuori: stats.appuntiFuori,
         appuntiMieFuori: stats.appuntiMieFuori,
         tettoAppunti: SN_CONST.CLIPBOARD_HISTORY_MAX,
+        // Presente se a fermarli è stato il peso, non il numero.
+        pesoAppunti: stats.appuntiPerPeso ? SN_CONST.CLIPBOARD_HISTORY_MAX_BYTE : 0,
         downloadFuori: stats.downloadFuori,
         downloadMieFuori: stats.downloadMieFuori,
         tettoDownload: opzioniFusione().tettoDownload,
@@ -222,7 +245,8 @@ module.exports = function register(on, ctx) {
         pagine: filo.pagine,
         chiavi: haSegreti(parsed.data),
         proxySenzaCredenziali: proxyDaCompletare(merged, parsed.proxySenzaCredenziali).length > 0,
-        scorciatoieScartate: scorciatoieCheNonEntrano((merged[SETTINGS_KEY] || {}).scorciatoie),
+        scorciatoieScartate: [...scorciatoieCheNonEntrano((merged[SETTINGS_KEY] || {}).scorciatoie),
+          ...await combinazioniCheNonEntrano((merged[SETTINGS_KEY] || {}).combinazioni)],
       };
     } catch (e) {
       // «Non è un archivio di Filo» si distingue dall'errore generico: la pagina lo dice con
@@ -351,7 +375,12 @@ module.exports = function register(on, ctx) {
         // Appunti e cache delle risposte hanno file loro (#1258): la fusione col backup è già fatta, entrano intere.
         if (scritte.has(CLIPBOARD_KEY)) await require('../cronologiaAppunti').importa(merged[CLIPBOARD_KEY]);
         if (cambiata(AI_CACHE_KEY)) await globalThis.SN_AI_CACHE.importa(merged[AI_CACHE_KEY]);
-        if (settings && typeof settings === 'object') await applySettingsUpdate(await require('../sfondoHome').daImportare(settings));
+        if (settings && typeof settings === 'object') {
+          // Una voce che nel backup nessuno aveva toccato segue la partenza anche qui: non diventa una scelta (#3072).
+          const P = globalThis.SN_PARTENZE;
+          const detti = P.toccate(settings);
+          await applySettingsUpdate(await require('../sfondoHome').daImportare(P.compatta(settings, detti)), { detti });
+        }
       });
       // Un backup di prima delle memorie per argomento porta lezioni: diventano preferenze come all'avvio (#1565).
       try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo import] lezioni del backup:', e?.message || e); }
@@ -383,12 +412,16 @@ module.exports = function register(on, ctx) {
   // La lista ha un file suo, non storage.json (#1258): services/cronologiaAppunti.js.
   const Appunti = () => require('../cronologiaAppunti');
   const chiaveAppunto = (x) => globalThis.SN_CLIPBOARD.chiave(x);
+  // Le parole di un collegamento o la descrizione di un'immagine: oltre non è più un nome.
+  const NOME_MAX = 2000;
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
+    // `campo`: il menu che apre «Incolla» su un campo vuole anche le altre forme degli appunti di adesso (#2557).
+    const forme = typeof msg.campo === 'string' ? { forme: await CopiaUnica().altreForme(msg.campo) } : {};
     const tutte = await Appunti().leggi();
     const items = Appunti().inVista(tutte);
     // Le nascoste solo alla pagina che le può rimettere: il menu «Incolla» è un'altra vista della cronologia.
-    return dallaSicurezza(origin) ? { ok: true, items, nascoste: tutte.filter((x) => x.nascosta) } : { ok: true, items };
+    return { ok: true, items, ...(dallaSicurezza(origin) ? { nascoste: tutte.filter((x) => x.nascosta) } : {}), ...forme };
   });
 
   // La cronologia appunti cambia da dovunque: una copia in una scheda qualsiasi,
@@ -400,17 +433,31 @@ module.exports = function register(on, ctx) {
   // L'avviso NON porta con sé le voci — chi lo riceve rilegge la cronologia — e
   // va alle sole pagine filo://: ciò che l'utente ha copiato non deve arrivare
   // da solo a una scheda aperta su un sito qualunque.
-  const clipboardChanged = () => {
-    try { ctx.broadcastToFiloPages?.({ type: MSG.CLIPBOARD_HISTORY_UPDATED }); } catch (_) {}
-  };
+  const clipboardChanged = () => Appunti().annuncia();
+
+  const CopiaUnica = () => require('../copiaUnica');
+  const inCronologia = (voce, sender, via) => Appunti().aggiungi(voce, {
+    via: via === 'paste' || via === 'cronologia' ? via : '',
+    // L'origine la dice il main dalla scheda, mai la pagina; un incolla non è una copia fatta lì.
+    da: via === 'paste' ? '' : require('../guardiaAppunti').origineDi(sender && (sender.tab ? sender.tab.url : sender.url)),
+  });
 
   // Tolta o svuotata mentre è ancora negli appunti di sistema, una voce non rientra dal primo «Incolla» (#256.2).
   const Tolti = () => require('../appuntiTolti').perFilo();
 
   on(MSG.PUSH_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, msg.entry)) return vietato;
-    return inCronologia(msg.entry, msg.via);
+    if (msg.cattura && msg.entry && msg.entry.type === 'image') require('../catture').segna(msg.entry.dataUrl, msg.cattura.dati);
+    return inCronologia(msg.entry, sender, msg.via);
   });
+
+  // Dalla pagina Sicurezza: la scrive il main, così la guardia sa che è la voce di prima e non una copia nuova (#2557).
+  on(MSG.RIMETTI_APPUNTO, soloFilo(async (msg, sender) => {
+    const c = CopiaUnica().daVoce(msg.entry);
+    if (!c || !(await CopiaUnica().scrivi(c))) return { ok: false, error: 'clipboard' };
+    await inCronologia(msg.entry, sender, 'cronologia');
+    return { ok: true };
+  }));
 
   on(MSG.COPY_TEXT_TO_CLIPBOARD, async (msg, sender, origin) => {
     const text = typeof msg.text === 'string' ? msg.text : '';
@@ -419,16 +466,8 @@ module.exports = function register(on, ctx) {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, entry)) return vietato;
     // Con `html` la formattazione della selezione, come la scrive il Copia del sistema (#1434.2).
     const html = typeof msg.html === 'string' ? msg.html : '';
-    try {
-      const { clipboard, ClipboardItem } = require('electron');
-      if (html) {
-        await clipboard.write([new ClipboardItem({
-          'text/plain': new Blob([text], { type: 'text/plain' }),
-          'text/html': new Blob([html], { type: 'text/html' }),
-        })]);
-      } else await clipboard.writeText(text);
-    } catch (_) { return { ok: false, error: 'clipboard' }; }
-    await inCronologia(entry);
+    if (!(await CopiaUnica().scrivi({ testo: text, html }))) return { ok: false, error: 'clipboard' };
+    await inCronologia({ ...entry, html }, sender);
     return { ok: true };
   });
 
@@ -438,8 +477,13 @@ module.exports = function register(on, ctx) {
     try { new URL(url); } catch (_) { return { ok: false, error: 'not_an_address' }; }
     const entry = { type: 'text', text: url };
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, entry)) return vietato;
-    const { clipboard } = require('electron');
-    const scrivi = async (u) => { clipboard.writeText(u); await inCronologia(entry); return true; };
+    // `nome`: le parole del collegamento, per chi incolla dove ci sta un testo formattato (#2557).
+    const scrivi = async (u) => {
+      const c = CopiaUnica().link(u, typeof msg.nome === 'string' ? msg.nome.slice(0, NOME_MAX) : '');
+      if (!(await CopiaUnica().scrivi(c))) return false;
+      await inCronologia({ type: 'text', text: c.testo, html: c.html }, sender);
+      return true;
+    };
     const r = await require('../condividi').condividi(url, { win: (sender && winOf(sender)) || null, scrivi });
     return { ok: true, ...r };
   });
@@ -449,31 +493,13 @@ module.exports = function register(on, ctx) {
     const dataUrl = typeof msg.dataUrl === 'string' && msg.dataUrl.startsWith('data:image/png;base64,') ? msg.dataUrl : '';
     if (!dataUrl) return { ok: false, error: 'empty' };
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, { type: 'image', dataUrl })) return vietato;
-    try {
-      const { clipboard, ClipboardItem, nativeImage } = require('electron');
-      const png = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
-      // Un PNG che non si decodifica, write lo accetta e lascia gli appunti vuoti: un «sì» qui sarebbe un Copiato falso.
-      if (!png.length || nativeImage.createFromBuffer(png).isEmpty()) return { ok: false, error: 'image' };
-      await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
-    } catch (_) { return { ok: false, error: 'clipboard' }; }
-    return { ok: true };
+    const png = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+    // Un PNG che non si decodifica, write lo accetta e lascia gli appunti vuoti: un «sì» qui sarebbe un Copiato falso.
+    try { if (!png.length || require('electron').nativeImage.createFromBuffer(png).isEmpty()) return { ok: false, error: 'image' }; } catch (_) { return { ok: false, error: 'image' }; }
+    const stringa = (v) => (typeof v === 'string' ? v : '');
+    const copia = CopiaUnica().immagine(png, { src: stringa(msg.src), alt: stringa(msg.alt).slice(0, NOME_MAX), dentro: stringa(msg.dentro) });
+    return (await CopiaUnica().scrivi(copia)) ? { ok: true } : { ok: false, error: 'clipboard' };
   });
-
-  async function inCronologia(e, via) {
-    if (!e) return { ok: true };
-    // `tenuta: false` dice alla pagina di non far descrivere a un modello un'immagine che la cronologia non tiene.
-    if (!(await Tolti().daTenere(e, via))) return { ok: true, tenuta: false };
-    // «Tieni la cronologia degli appunti» spento (#1257): Copia e Incolla passano tutti di qui, e non aggiungono niente.
-    if (((await Storage.getSettings()).security || {}).cronologiaAppunti === false) return { ok: true, tenuta: false };
-    const nuova = chiaveAppunto(e);
-    await Appunti().cambia((voci) => {
-      const viste = new Set([nuova]);
-      const resto = voci.filter((x) => { const k = chiaveAppunto(x); if (viste.has(k)) return false; viste.add(k); return true; });
-      return [{ ...e, ts: Date.now(), nascosta: undefined }, ...resto];
-    });
-    clipboardChanged();
-    return { ok: true };
-  }
 
   on(MSG.UPDATE_CLIPBOARD_DESCRIPTION, async (msg) => {
     const scritta = await Appunti().cambia((voci) => {
@@ -494,6 +520,24 @@ module.exports = function register(on, ctx) {
     const target = chiaveAppunto(e);
     if (target) await Tolti().voceTolta(e);
     if (await Appunti().togli([target])) clipboardChanged();
+    return { ok: true };
+  });
+
+  // Quella appena tolta dal menu Incolla torna dov'era: `posto` non conta le nascoste, che il menu non mostra.
+  on(MSG.PUT_BACK_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
+    if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
+    const e = msg.entry;
+    const chiave = e ? chiaveAppunto(e) : '';
+    if (!chiave) return { ok: true };
+    // Come una copia: la rimozione che la teneva fuori dal prossimo «Incolla» finisce.
+    await Tolti().daTenere(e);
+    const scritta = await Appunti().cambia((voci) => {
+      if (voci.some((x) => chiaveAppunto(x) === chiave)) return null;
+      const dopo = Appunti().inVista(voci)[Math.max(0, Math.floor(Number(msg.posto)) || 0)];
+      const posto = dopo ? voci.indexOf(dopo) : voci.length;
+      return [...voci.slice(0, posto), { ...e, ts: Number(e.ts) || Date.now() }, ...voci.slice(posto)];
+    });
+    if (scritta) clipboardChanged();
     return { ok: true };
   });
 
@@ -546,6 +590,8 @@ module.exports = function register(on, ctx) {
     await History.clear();
     // I giudizi del precarico portano i link delle pagine visitate (#1985).
     try { await require('../precaricoGiudizio').dimentica(); } catch (_) {}
+    // Le coppie di siti giudicate dicono dove si è stati (#3254).
+    try { await require('../schedeGiudizio').dimentica(); } catch (_) {}
     return { ok: true };
   });
 

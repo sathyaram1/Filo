@@ -50,6 +50,13 @@
       });
     },
 
+    // Una ricerca fallita non è una ricerca senza risultati: la chat e l'Aiuto lo dicono al modello con queste parole. Il
+    // motivo può essere il corpo della risposta di un servizio: passa dalla pulizia del canale di sistema.
+    ricercaWebNonRiuscita: (motivo) => {
+      const perche = esterno().perCanaleSistema(motivo || '');
+      return `non riuscita${perche ? ` (${perche})` : ''}. Non vuol dire che non ci siano risultati: di' all'utente in una riga, con parole semplici, che la ricerca non è riuscita e perché; se rispondi con quello che sai già, di' che non l'hai verificato sul web`;
+    },
+
     // #593 — la busta di un elemento della pagina nominato da una nota di
     // sistema. L'etichetta la scrive il sito, il selettore lo propone il
     // modello leggendo il sito: nessuno dei due è una frase di Filo, quindi
@@ -207,6 +214,7 @@
       if (dati && dati.commenti && typeof dati.commenti === 'object') buste.push(PROMPTS.commentiRaccolti(dati.commenti));
       if (dati && dati.elementoPagina) buste.push(PROMPTS.elementoPaginaImbustato(dati.elementoPagina));
       if (dati && dati.scheda) buste.push(PROMPTS.schedaImbustata(dati.scheda));
+      if (dati && dati.azioneDelMenu) buste.push(esterno().imbustaCampi({ tipo: 'ELEMENTO_PAGINA', campi: { 'Azione del menu': dati.azioneDelMenu } }));
       const pulite = buste.filter(Boolean);
       if (!nota) return pulite.join('\n\n');
       const coda = perCronologia

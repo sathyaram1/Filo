@@ -19,7 +19,7 @@ function daFs(v) {
 }
 const segmenti = (p) => [...p.matchAll(/`([^`]*)`|([^.`]+)/g)].map((m) => m[1] ?? m[2]);
 
-const VARIABILI = ['FILO_FUNCTIONS_BASE', 'FILO_IDENTITY_ENDPOINT', 'FILO_SECURE_TOKEN_ENDPOINT', 'FILO_ADMIN_EMAILS'];
+const VARIABILI = ['FILO_FIRESTORE_BASE', 'FILO_FUNCTIONS_BASE', 'FILO_IDENTITY_ENDPOINT', 'FILO_SECURE_TOKEN_ENDPOINT', 'FILO_ADMIN_EMAILS'];
 
 export async function serverDiGestione() {
   const s = { documenti: {}, patch: [], callable: [] };
@@ -107,7 +107,8 @@ export async function serverDiGestione() {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   s.base = `http://127.0.0.1:${server.address().port}`;
-  Object.assign(process.env, { FILO_FUNCTIONS_BASE: s.base, FILO_IDENTITY_ENDPOINT: `${s.base}/accounts:signUp`, FILO_SECURE_TOKEN_ENDPOINT: `${s.base}/token`, FILO_ADMIN_EMAILS: OWNER_EMAIL });
+  // Le versioni ritirate si leggono dalla rete dell'aggiornamento, che non passa da globalThis.fetch.
+  Object.assign(process.env, { FILO_FIRESTORE_BASE: `${s.base}/v1/projects/filo-prova/databases/(default)/documents`, FILO_FUNCTIONS_BASE: s.base, FILO_IDENTITY_ENDPOINT: `${s.base}/accounts:signUp`, FILO_SECURE_TOKEN_ENDPOINT: `${s.base}/token`, FILO_ADMIN_EMAILS: OWNER_EMAIL });
   s.chiudi = async () => {
     for (const k of VARIABILI) delete process.env[k];
     await new Promise((r) => server.close(r));

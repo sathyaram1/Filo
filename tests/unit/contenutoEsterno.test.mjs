@@ -491,7 +491,7 @@ test('un tipo che lascia i ═ non entra nella chat di Filo', () => {
   // Solo i prompt fuori dalla chat, uno per uno, e la dettatura: un tipo `comeScritto` in un esito o nello STATO
   // riaprirebbe la porta. Le parti dei prompt della chat restano vietate, quindi l'elenco non si prende da PARTI.
   const tipi = Object.keys(E.TIPI).filter((t) => E.TIPI[t].comeScritto);
-  assert.deepEqual(tipi.sort(), ['DOCUMENTO_EDITOR', 'TESTO_IN_PAGINA']);
+  assert.deepEqual(tipi.sort(), ['DOCUMENTO_APERTO', 'DOCUMENTO_EDITOR', 'TESTO_IN_PAGINA']);
   const ammessi = [
     ...['promptsAiuto.js', 'promptsAiutoEditor.js', 'promptsCorrettore.js', 'promptsSelezione.js', 'contenutoEsterno.js'].map((f) => join('shared', f)),
     join('services', 'dettaturaPulita.js'),

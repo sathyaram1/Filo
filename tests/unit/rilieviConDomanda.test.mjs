@@ -87,18 +87,6 @@ test('--domanda della critica: una domanda o un elenco, ognuna controllata con l
   } finally { togliCartella(dir); }
 });
 
-// La sentinella della spec: il ruolo di chi verifica descrive il JSON della domanda di un rilievo col «?».
-test('chi verifica, in ogni giro, legge che un rilievo col «?» porta la sua domanda in JSON, e come si passa', async () => {
-  const { readRoleInstructions } = await import('../../scripts/dispatch.mjs');
-  for (const scope of ['pieno', 'chiusura', 'riallineamento']) {
-    const t = readRoleInstructions('verifier', { scope }).replace(/\s+/g, ' ');
-    assert.match(t, /Ogni rilievo col `\?` porta la sua domanda\*\*, lo stesso JSON di `domanda\.mjs chiedi` con almeno due opzioni/, scope);
-    assert.match(t, /con più rilievi `\?` ha un elenco JSON di domande, una per rilievo, nell'ordine in cui stanno nella critica/, scope);
-    assert.match(t, /--record-verifier <id> "Provato: …/, scope);
-    assert.doesNotMatch(t, /--segnala|la fa nascere dal server/, scope);
-  }
-});
-
 test('«blocca» su una domanda di rilievo si rifiuta col numero: se il lavoro si ferma lo decidono livello e segno (#1202.2)', async () => {
   const f = V.parseFindings('Provato.\n[3i?] A o B? Consiglio A.\n[1i?] Bordo caldo?\n[2i?!] Formato salvato: vecchio o nuovo?').findings;
   const dir = cartellaTemporanea('filo-rilievi-blocca-');
@@ -120,19 +108,5 @@ test('«blocca» su una domanda di rilievo si rifiuta col numero: se il lavoro s
     assert.ok(senza.findings.every((x) => !x.domanda || !('blocca' in x.domanda)));
   } finally {
     togliCartella(dir);
-  }
-});
-
-test('il ruolo di chi verifica non spiega «blocca» come una scelta sua senza dire che sul rilievo non si scrive', async () => {
-  const { readFileSync } = await import('node:fs');
-  const { espandiInclusioni } = await import('../../scripts/lib/role-text.mjs');
-  const dir = join(ROOT, 'routines', 'roles');
-  for (const nome of ['verifier.md', 'verifier-chiusura.md', 'verifier-riallineamento.md']) {
-    // Come lo consegna dispatch: il ruolo e, in coda, il contratto comune dei worker.
-    const ruolo = espandiInclusioni(`${readFileSync(join(dir, nome), 'utf8')}\n\n${readFileSync(join(dir, '_contratto-worker.md'), 'utf8')}`, dir);
-    // Ogni paragrafo che insegna a scegliere «blocca» porta con sé l'eccezione del rilievo.
-    const paragrafi = ruolo.split(/\n\s*\n/).filter((p) => /senza `blocca` blocca|lo decidi tu quando un'opzione lo riprende/.test(p));
-    assert.ok(paragrafi.length >= 2, `${nome}: le due regole generali su «blocca» ci sono`);
-    for (const p of paragrafi) assert.match(p.replace(/\s+/g, ' '), /rilievo[^.]*`blocca` non|`blocca` non si scrive/, `${nome}: «${p.slice(0, 80)}…»`);
   }
 });

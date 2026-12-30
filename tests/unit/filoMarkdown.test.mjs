@@ -354,6 +354,22 @@ test('#846 testo e render leggono gli stessi blocchi: ogni blocco disegnato ha l
   assert.equal(testo(sorgente).split('\n\n').length, blocchiDisegnati);
 });
 
+test('#2346.1 il velo copre quello che la bolla non mostra, e nient\'altro: il testo velato è quello disegnato', () => {
+  const { velato, senzaVelo, disescapa } = globalThis.SN_MARKDOWN;
+  const sorgente = [
+    '## Orari & prezzi', 'Ne parla la [guida *ufficiale*](https://x.it/g?a=1&b=2) e poi il **forum**, vedi https://nudo.it/a*b*.',
+    '- voce con `co*di*ce` e {{DNS|la rubrica di **rete**}}', '12. [non sicuro](filo://settings) e {{pagina: Roma|https://r.it}}',
+    '', '```js', 'x = [a](https://b.it) {{c|d}}', '```', '<svg a="1">', '<text>ciao</text></svg> 5 * 3 {{aperto|che arriva',
+  ].join('\n');
+  const v = velato(sorgente);
+  assert.equal(v.schermo.length, sorgente.length);
+  assert.equal(v.letto.length, sorgente.length);
+  const disegnato = disescapa(render(sorgente).replace(/<template[\s\S]*<\/template>/, '').replace(/<[^>]*>/g, ''));
+  const stretto = (s) => s.replace(/\s+/g, '');
+  assert.equal(stretto(senzaVelo(v.schermo)), stretto(disegnato));
+  assert.match(senzaVelo(v.letto), /^• voce con co\*di\*ce e DNS\n12\. non sicuro e Roma$/m, 'pallini e numeri si leggono');
+});
+
 test('#2388.1 fuori dalla bolla il marcatore lascia il solo termine, anche annidato; il codice e le graffe senza barra restano', () => {
   const { senzaSpiegazioni } = globalThis.SN_MARKDOWN;
   assert.equal(senzaSpiegazioni('Il {{DNS|Traduce il nome di un sito nel suo {{indirizzo IP|…}}.}} risponde subito.'),

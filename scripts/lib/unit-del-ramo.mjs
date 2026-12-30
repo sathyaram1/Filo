@@ -1,7 +1,7 @@
 // Gli unit rossi del ramo in finish:check: di chi sono, dalla prova sulla fusione con main (unit-sulla-fusione.mjs).
 // Prove: tests/unit/finishLocal.test.mjs, tests/unit/finishUnitSulRamo.test.mjs.
 
-import { testoProva, unitProseguono } from './unit-sulla-fusione.mjs';
+import { righeNonRipetuti, testoProva, unitProseguono } from './unit-sulla-fusione.mjs';
 
 /**
  * Unit rossi sul ramo da solo: li giudica la prova sulla fusione con main, perché su main arriva la fusione (#1009).
@@ -11,7 +11,6 @@ import { testoProva, unitProseguono } from './unit-sulla-fusione.mjs';
 export function esitoUnitDelRamo({ checkOnly, prova }) {
   const p = prova || {};
   const m = String(p.mainSha || '').slice(0, 8);
-  const ins = Array.isArray(p.instabili) && p.instabili.length;
   if (unitProseguono(p)) {
     let perche;
     if (p.esito === 'rosso_anche_su_main') perche = 'sono rossi uguali anche su main da solo, senza test rotti in più';
@@ -19,9 +18,9 @@ export function esitoUnitDelRamo({ checkOnly, prova }) {
     else perche = `sul risultato della fusione con main ${m}, che è ciò che arriva su main, sono verdi`;
     const b = p.esito === 'verde' && !p.contenuto ? String(p.baseRamo || '').slice(0, 8) : '';
     const base = b
-      ?` Il ramo parte da main ${b}, più vecchio: i commit arrivati dopo su main li rendono verdi. Per riprovarli su main da solo si usa ${m}, non la base del ramo.`
+      ?` Il ramo parte da main ${b}, più vecchio: possono averli corretti i commit arrivati dopo. Per riprovarli su main da solo si usa ${m}, non la base del ramo.`
       : '';
-    const righe = [...(ins ? [testoProva(p)] : []), `▸ Controlli di logica rossi sul ramo da solo, ma ${perche}: non sono del ramo, proseguo.${base}`];
+    const righe = [...righeNonRipetuti(p), `▸ Controlli di logica rossi sul ramo da solo, ma ${perche}: non sono del ramo, proseguo.${base}`];
     return { ferma: false, rosso: false, messaggio: righe.join('\n') };
   }
   let motivo;

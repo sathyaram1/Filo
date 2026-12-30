@@ -1,7 +1,9 @@
 # Release automatica di Filo (Windows + Mac + Linux).
 #
 # COSA FA
-#   Ogni sei ore (cron) il job `scegli` prende il commit PIU' NUOVO di `main`
+#   Ogni notte (cron), con una corsa di riserva che non fa niente se la prima ha
+#   pubblicato, e subito dopo la fusione di una priorita' 3
+#   (rilascio-subito.yml), il job `scegli` prende il commit PIU' NUOVO di `main`
 #   con le prove importanti verdi (cammini principali e catena degli
 #   aggiornamenti su Linux, unit su Windows, a ogni fusione, in importanti.yml;
 #   la suite completa non decide piu' niente, #2501). Se e' piu' nuovo
@@ -15,7 +17,7 @@
 #   Ogni meta' scrive nella pagina della versione la sezione «Verifica» (commit,
 #   corsa, SHA-256 dei suoi file): scripts/release-impronte.mjs.
 #
-# QUESTO LAVORO NON SCRIVE SU `main` (SPEC-RIDISEGNO-MAX.md §10)
+# QUESTO LAVORO NON SCRIVE SU `main`
 #   Fino al 18/08/2026 alzava la patch version da sé e la pushava. Su `main`
 #   adesso scrive UNA SOLA identità, quella del server di sicurezza: la ruleset
 #   non lascia passare nessun altro, e questo lavoro gira su una macchina
@@ -31,8 +33,8 @@
 #     job che ne legge uno lo dichiara, cosi' un workflow spinto su un ramo
 #     non li vede (#1073, tests/unit/catenaPubblicazione.test.mjs).
 #   · GITHUB_TOKEN effimero di Actions: crea la bozza e allega i file. I
-#     permessi li dichiara questo file: le impostazioni del repo possono
-#     restare su sola lettura.
+#     permessi li dichiara questo file, scrittura solo ai tre lavori che
+#     caricano: le impostazioni del repo possono restare su sola lettura.
 #   · L'app di pubblicazione, se nell'ambiente c'e' la variabile
 #     `FILO_PUBLISH_APP_ID` (chiave privata nel segreto `FILO_PUBLISH_APP_KEY`):
 #     i nomi che la guida fa creare all'owner, li segue il codice (#1406).
@@ -49,16 +51,22 @@
 #   Si puo' lanciare a mano dalla tab "Actions" del repo (Run workflow),
 #   utile per pubblicare subito senza aspettare il cron. Attenzione: il server
 #   ha un freno anti-raffica sull'aumento di versione (un aumento ogni ~20
-#   minuti, al massimo 12 al giorno), quindi due avvii a mano ravvicinati
+#   minuti, al massimo 8 al giorno), quindi due avvii a mano ravvicinati
 #   trovano un rifiuto — voluto, non un guasto.
 
 name: Release Filo (Windows + Mac + Linux)
 
 on:
   schedule:
-    - cron: '0 */6 * * *'   # ogni 6 ore (UTC); modificabile
+    # UTC: le 2 o le 3 di notte in Italia. Fuori dai minuti tondi, dove GitHub ritarda o salta le corse.
+    - cron: '7 1 * * *'
+    - cron: '7 5 * * *'      # la riserva: ultima-suite-verde.mjs la chiude subito se stanotte e' gia' uscita
   workflow_dispatch:         # pulsante "Run workflow" manuale
     inputs:
+      solo_urgenti:
+        description: "Pubblica solo se c'e' una priorita' 3 non ancora uscita (lo usa rilascio-subito.yml)"
+        type: boolean
+        default: false
       # RIMETTERE I FILE DI UNA PIATTAFORMA SU UNA VERSIONE GIA' USCITA
       #   Se la meta' Mac o Linux fallisce, la release esce senza i suoi file e
       #   il collegamento del sito risponde 404. Rilanciare la pubblicazione non
@@ -76,12 +84,14 @@ on:
         type: boolean
         default: false
       ripubblica_versione:
-        description: 'La versione a cui riattaccarli, per esempio v0.2.229'
+        description: "La versione a cui riattaccarli, per esempio v0.2.229. Se i suoi file hanno gia' le impronte registrate la corsa si ferma: serve una versione nuova"
         type: string
         default: ''
 
+# La scrittura (creare la Release, allegarle i file) la dichiarano solo i tre lavori che la fanno, e nessun checkout
+# lascia il token sul disco, dove l'installazione e le prove lo leggerebbero (#3779).
 permissions:
-  contents: write            # creare e pubblicare la Release (non serve piu' per scrivere su main)
+  contents: read
 
 concurrency:
   group: filo-release
@@ -91,7 +101,7 @@ jobs:
   # ─── PRIMA DI TUTTO: QUALE COMMIT SI PUBBLICA ──────────────────────────────
   # Le prove importanti girano a ogni fusione (importanti.yml): si pubblica il loro ultimo verde, non la punta di main.
   # Ferma da piu' di 48 ore con codice nuovo: feedback, qualunque sia il motivo. Senza verdi la corsa e' rossa;
-  # con un verde che da piu' di 12 ore non esce si prova lo stesso a pubblicarlo: il guasto a valle puo' essere passato.
+  # con un verde che da piu' di 30 ore non esce si prova lo stesso a pubblicarlo: il guasto a valle puo' essere passato.
   scegli:
     # Riallegare i file di una versione gia' uscita non sceglie niente: il
     # codice e' quello di un tag, gia' provato.
@@ -106,8 +116,9 @@ jobs:
       node: ${{ steps.versione-node.outputs.versione }}
     steps:
       - name: Checkout di main (con storia e tag completi)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: main
           fetch-depth: 0
 
@@ -120,15 +131,22 @@ jobs:
           echo "versione=$V" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ steps.versione-node.outputs.versione }}
+
+      # Prima della scelta, che puo' fermare il lavoro: l'avviso che Electron e' indietro non dipende da cosa esce oggi.
+      - name: Electron e' all'ultima patch della sua major?
+        env:
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+        run: node scripts/motore-ultima-patch.mjs || echo "::warning::non so se Electron e' indietro, il controllo non e' riuscito"
 
       - name: L'ultimo commit di main con le prove importanti verdi
         id: scelta
         env:
           GH_TOKEN: ${{ github.token }}
           FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          SOLO_URGENTI: ${{ inputs.solo_urgenti }}
         run: node scripts/ultima-suite-verde.mjs
 
   release:
@@ -138,19 +156,23 @@ jobs:
     if: ${{ success() && needs.scegli.outputs.sha != '' }}
     runs-on: windows-latest
     environment: rilascio
+    permissions:
+      contents: write
     outputs:
       should_release: ${{ steps.check.outputs.should_release }}
       version: ${{ steps.bump.outputs.version }}
       sha: ${{ steps.applica.outputs.sha }}
+      stabile: ${{ steps.stabile.outputs.segnata }}
     steps:
       - name: Checkout del commit provato (con storia e tag completi)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: ${{ needs.scegli.outputs.sha }}
           fetch-depth: 0
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ needs.scegli.outputs.node }}
 
@@ -298,7 +320,7 @@ jobs:
       - name: Token dell'app di pubblicazione (se configurata)
         id: app
         if: steps.check.outputs.should_release == 'true' && vars.FILO_PUBLISH_APP_ID != ''
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.12.0
         with:
           app-id: ${{ vars.FILO_PUBLISH_APP_ID }}
           private-key: ${{ secrets.FILO_PUBLISH_APP_KEY }}
@@ -393,6 +415,20 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"   # app non firmata: salta la ricerca certificati
         run: npm run release
+
+      # Cosa porta questa versione, letto dalle copie più vecchie: a chi chiede una cosa che c'è già, Filo risponde «Arriva
+      # con l'aggiornamento» (#3487). Se manca, la chat risponde come prima: non ferma la pubblicazione.
+      - name: Le novità allegate per le copie più vecchie
+        if: steps.check.outputs.should_release == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
+          VERSIONE: ${{ steps.bump.outputs.version }}
+        run: |
+          if [ ! -f scripts/release-allegato-novita.mjs ]; then echo "versione senza l'allegato delle novità"; exit 0; fi
+          { node scripts/release-allegato-novita.mjs "$VERSIONE" "${RUNNER_TEMP}/novita.json" \
+            && gh release upload "$VERSIONE" "${RUNNER_TEMP}/novita.json" --clobber --repo "${{ github.repository }}"; } \
+            || echo "::warning::novita.json non allegato a $VERSIONE: le copie più vecchie non sapranno cosa porta"
 
       # Le pagine web girano in sandbox col preload impacchettato (src/main/preloadPacchetto.js, scritto da
       # build.beforePack): senza quel file nell'asar, o con uno vecchio, ogni sito resterebbe senza Filo. La bozza
@@ -504,9 +540,51 @@ jobs:
         # conta da li').
         run: gh release edit "${{ steps.bump.outputs.version }}" --draft=false --latest --target "${{ steps.applica.outputs.sha }}"
 
+      # Le impronte che Filo confronta prima di installare le tiene il server (#1501), che rifiuta le bozze: quindi dopo
+      # la pubblicazione. Un rifiuto non ferma il lavoro: con lui rosso Mac e Linux non partirebbero.
+      - name: Registra le impronte dei file sul server
+        if: steps.check.outputs.should_release == 'true'
+        id: ancora
+        continue-on-error: true
+        env:
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          VERSIONE: ${{ steps.bump.outputs.version }}
+        shell: bash
+        run: |
+          set -e
+          git show "${GITHUB_SHA}:scripts/release-ancora.mjs" > "${RUNNER_TEMP}/release-ancora.mjs"
+          node "${RUNNER_TEMP}/release-ancora.mjs" --piattaforma Windows --cartella dist --versione "$VERSIONE"
+
+      # Negli esiti c'e' solo il passo fallito: per intero porterebbero anche il token dell'app di pubblicazione.
+      - name: Impronte non registrate - apri un feedback (la release resta)
+        if: steps.check.outputs.should_release == 'true' && steps.ancora.outcome == 'failure'
+        continue-on-error: true
+        env:
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          PIATTAFORMA: Windows
+          VERSIONE: ${{ steps.bump.outputs.version }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ESECUZIONE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ESITI: '{"ancora":{"outcome":"failure"}}'
+        shell: bash
+        run: |
+          set -e
+          git show "${GITHUB_SHA}:scripts/release-platform-alarm.mjs" > "${RUNNER_TEMP}/release-platform-alarm.mjs"
+          git show "${GITHUB_SHA}:scripts/build-alarm.mjs" > "${RUNNER_TEMP}/build-alarm.mjs"
+          git show "${GITHUB_SHA}:scripts/release-pagina.mjs" > "${RUNNER_TEMP}/release-pagina.mjs"
+          git show "${GITHUB_SHA}:scripts/release-impronte.mjs" > "${RUNNER_TEMP}/release-impronte.mjs"
+          for ATTESA in 15 30 0; do
+            if node "${RUNNER_TEMP}/release-platform-alarm.mjs"; then exit 0; fi
+            if [ "$ATTESA" -gt 0 ]; then sleep "$ATTESA"; fi
+          done
+          echo "::error::le impronte di ${VERSIONE} per Windows non sono registrate e l'avviso non e' partito: chi ha gia' Filo non riceve questa versione."
+          exit 1
+
       # La suite completa di questo commit già verde: la versione esce segnata «stabile» (#2501). Altrimenti la segna
       # suite.yml, con la corsa che chiede `suite-della-versione`. Un segno che non riesce non tocca una versione già uscita.
       - name: Segna stabile, se la suite completa di questo commit e' verde
+        id: stabile
         if: steps.check.outputs.should_release == 'true'
         continue-on-error: true
         env:
@@ -522,29 +600,24 @@ jobs:
         shell: bash
         run: echo "Pubblicata ${{ steps.bump.outputs.version }}"
 
-  # La versione appena uscita ha la sua corsa della suite (#2501): la suite gira su circa metà delle fusioni (le altre si
-  # raccolgono nella corsa dopo), e senza questa il segno «stabile» arriverebbe per caso. In un lavoro a sé: il permesso
+  # La versione uscita senza segno ha la sua corsa della suite (#2501): la suite gira su circa metà delle fusioni (le altre
+  # si raccolgono nella corsa dopo), e senza questa il segno «stabile» arriverebbe per caso. In un lavoro a sé: il permesso
   # di avviare un workflow non sta dove si costruisce.
   suite-della-versione:
     needs: release
-    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.should_release == 'true' && needs.release.outputs.sha != '' }}
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.should_release == 'true' && needs.release.outputs.sha != '' && needs.release.outputs.stabile != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       actions: write
       contents: read
     steps:
-      - name: Chiedi la suite completa sul commit pubblicato, se non e' gia' verde
+      - name: Chiedi la suite completa sul commit pubblicato
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ needs.release.outputs.sha }}
         shell: bash
         run: |
-          VERDI=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/suite.yml/runs?head_sha=${COMMIT}&status=success&per_page=1" --jq '.total_count')
-          if [ "${VERDI:-0}" != "0" ]; then
-            echo "La suite di ${COMMIT:0:10} e' gia' verde: la versione e' uscita segnata."
-            exit 0
-          fi
           gh workflow run suite.yml --repo "${GITHUB_REPOSITORY}" --ref main -f commit="${COMMIT}"
           echo "Chiesta la suite completa su ${COMMIT:0:10}: se e' verde, la versione si segna stabile."
 
@@ -582,6 +655,8 @@ jobs:
     if: ${{ !cancelled() && (inputs.ripubblica_mac || (needs.release.result == 'success' && needs.release.outputs.should_release == 'true' && needs.release.outputs.version != '')) }}
     runs-on: macos-latest
     environment: rilascio
+    permissions:
+      contents: write
     continue-on-error: true
     outputs:
       allarme: ${{ steps.allarme.outputs.esito }}
@@ -598,7 +673,10 @@ jobs:
       #   che ritenta, che un tag vecchio non ha.
       - name: Il codice di questa corsa (porta lo strumento dell'avviso)
         id: strumento
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0          # il passo del bersaglio cerca il tag e la storia di main
 
       - name: Gli strumenti di questa corsa al riparo dalla copia di lavoro
         id: riparo
@@ -608,9 +686,10 @@ jobs:
           mkdir -p "${{ runner.temp }}/allarme/scripts" "${{ runner.temp }}/strumenti"
           cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs scripts/release-pagina.mjs scripts/release-impronte.mjs "${{ runner.temp }}/allarme/scripts/"
           cp scripts/npm-ci-ritenta.mjs "${{ runner.temp }}/strumenti/"
-          cp scripts/release-novita.mjs "${{ runner.temp }}/strumenti/"
+          cp scripts/release-novita.mjs scripts/build-alarm.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-impronte.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-pagina.mjs "${{ runner.temp }}/strumenti/"
+          cp scripts/release-ancora.mjs "${{ runner.temp }}/strumenti/"
           # Il Node di questa corsa: un tag vecchio il file non ce l'ha (#2207).
           V=$(tr -d '[:space:]' < .node-version)
           [ -n "$V" ] || { echo "::error::.node-version e' vuoto"; exit 1; }
@@ -621,48 +700,29 @@ jobs:
       # Windows, e il codice e' il COMMIT che ha costruito lei, non il tag (il
       # tag nasce alla pubblicazione e punta a dove sta main in quel momento).
       # A mano: il numero lo scrive chi avvia, e il codice e' quel tag, che e'
-      # esattamente quello che gli utenti hanno gia'.
+      # esattamente quello che gli utenti hanno gia'. Lo script ferma qui, prima
+      # di installare qualunque cosa, un codice che non e' una versione uscita.
       - name: A quale versione ci si attacca
         id: bersaglio
-        shell: bash
         env:
+          PIATTAFORMA: Mac
           A_MANO: ${{ inputs.ripubblica_mac }}
           VERSIONE_A_MANO: ${{ inputs.ripubblica_versione }}
           VERSIONE_APPENA_USCITA: ${{ needs.release.outputs.version }}
           COMMIT_APPENA_USCITO: ${{ needs.release.outputs.sha }}
-        run: |
-          set -e
-          if [ "$A_MANO" = "true" ]; then
-            # Il numero lo scrive una persona in una casella: spazi incollati
-            # per sbaglio e la "v" dimenticata non devono costare un giro a
-            # vuoto (il tag e' sempre vX.Y.Z).
-            CHIESTA=$(printf '%s' "$VERSIONE_A_MANO" | tr -d '[:space:]')
-            case "$CHIESTA" in v*) ;; ?*) CHIESTA="v${CHIESTA}" ;; esac
-            # Senza numero non si sa dove attaccare: fermarsi e' meglio che
-            # allegare i file alla versione sbagliata.
-            if [ -z "$CHIESTA" ]; then
-              echo "::error::avvio a mano senza il numero della versione: scrivilo nella casella (per esempio v0.2.229)."
-              exit 1
-            fi
-            VERSIONE="$CHIESTA"
-            CODICE="$CHIESTA"
-          else
-            VERSIONE="$VERSIONE_APPENA_USCITA"
-            CODICE="$COMMIT_APPENA_USCITO"
-          fi
-          echo "versione=${VERSIONE}" >> "$GITHUB_OUTPUT"
-          echo "codice=${CODICE}" >> "$GITHUB_OUTPUT"
-          echo "Ci si attacca a ${VERSIONE}, costruendo ${CODICE}."
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/release-bersaglio.mjs
 
       - name: Checkout del codice di questa versione
         id: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: ${{ steps.bersaglio.outputs.codice }}
 
       - name: Setup Node
         id: node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ steps.riparo.outputs.node }}
 
@@ -678,10 +738,11 @@ jobs:
       - name: Il codice qui e' davvero quello di questa versione
         id: versione
         shell: bash
+        env:
+          ATTESA: ${{ steps.bersaglio.outputs.versione }}
+          CODICE: ${{ steps.bersaglio.outputs.codice }}
         run: |
           set -e
-          ATTESA="${{ steps.bersaglio.outputs.versione }}"
-          CODICE="${{ steps.bersaglio.outputs.codice }}"
           # Il commit provato dalla suite porta ancora il numero vecchio: il
           # nuovo sta solo nel commit del server sulla punta di main (#641), e
           # si applica qui in locale. Lo script si ferma se non e' piu' alto.
@@ -764,10 +825,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALLARME: ${{ runner.temp }}/allarme/scripts
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
         shell: bash
         run: |
           set -e
-          ELENCO=$(gh release view "${{ steps.bersaglio.outputs.versione }}" \
+          ELENCO=$(gh release view "$VERSIONE" \
             --repo "${{ github.repository }}" --json assets \
             --jq '.assets[].name')
           echo "Allegati nella release:"
@@ -783,7 +845,7 @@ jobs:
           # feedback deve sapere quanto manca, non scoprirlo un file alla volta.
           echo "mancanti=${MANCANTI% }" >> "$GITHUB_OUTPUT"
           if [ -n "$MANCANTI" ]; then
-            echo "::error::mancano nella release ${{ steps.bersaglio.outputs.versione }}: ${MANCANTI% }"
+            echo "::error::mancano nella release ${VERSIONE}:${MANCANTI% }"
             exit 1
           fi
 
@@ -801,6 +863,17 @@ jobs:
           node "${{ runner.temp }}/strumenti/release-impronte.mjs" --piattaforma Mac --cartella dist \
             --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY" --commit "$(git rev-parse HEAD)" \
             --corsa "$CORSA" --verifica-dopo 45
+
+      # Senza, chi ha gia' Filo non installa questa versione. Una pagina che non si scrive non toglie l'aggiornamento:
+      # si registra comunque, basta che i file siano nella release.
+      - name: Registra le impronte dei file sul server
+        if: ${{ !cancelled() && steps.controllo.outcome == 'success' }}
+        id: ancora
+        env:
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
+        shell: bash
+        run: node "${{ runner.temp }}/strumenti/release-ancora.mjs" --piattaforma Mac --cartella dist --versione "$VERSIONE"
 
       # `continue-on-error` sul lavoro tiene in piedi la release Windows, e fin
       # qui e' giusto; il prezzo era il silenzio: dal 20/09 al 26/09 nessuno si
@@ -882,6 +955,8 @@ jobs:
     if: ${{ !cancelled() && (inputs.ripubblica_linux || (needs.release.result == 'success' && needs.release.outputs.should_release == 'true' && needs.release.outputs.version != '')) }}
     runs-on: ubuntu-latest
     environment: rilascio
+    permissions:
+      contents: write
     continue-on-error: true
     outputs:
       allarme: ${{ steps.allarme.outputs.esito }}
@@ -892,7 +967,10 @@ jobs:
       # cui ci si attacca, e prima di qualunque passo che possa fallire.
       - name: Il codice di questa corsa (porta lo strumento dell'avviso)
         id: strumento
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0          # il passo del bersaglio cerca il tag e la storia di main
 
       - name: Gli strumenti di questa corsa al riparo dalla copia di lavoro
         id: riparo
@@ -902,9 +980,10 @@ jobs:
           mkdir -p "${{ runner.temp }}/allarme/scripts" "${{ runner.temp }}/strumenti"
           cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs scripts/release-pagina.mjs scripts/release-impronte.mjs "${{ runner.temp }}/allarme/scripts/"
           cp scripts/npm-ci-ritenta.mjs "${{ runner.temp }}/strumenti/"
-          cp scripts/release-novita.mjs "${{ runner.temp }}/strumenti/"
+          cp scripts/release-novita.mjs scripts/build-alarm.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-impronte.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-pagina.mjs "${{ runner.temp }}/strumenti/"
+          cp scripts/release-ancora.mjs "${{ runner.temp }}/strumenti/"
           # Il Node di questa corsa: un tag vecchio il file non ce l'ha (#2207).
           V=$(tr -d '[:space:]' < .node-version)
           [ -n "$V" ] || { echo "::error::.node-version e' vuoto"; exit 1; }
@@ -915,48 +994,29 @@ jobs:
       # Windows, e il codice e' il COMMIT che ha costruito lei, non il tag (il
       # tag nasce alla pubblicazione e punta a dove sta main in quel momento).
       # A mano: il numero lo scrive chi avvia, e il codice e' quel tag, che e'
-      # esattamente quello che gli utenti hanno gia'.
+      # esattamente quello che gli utenti hanno gia'. Lo script ferma qui, prima
+      # di installare qualunque cosa, un codice che non e' una versione uscita.
       - name: A quale versione ci si attacca
         id: bersaglio
-        shell: bash
         env:
+          PIATTAFORMA: Linux
           A_MANO: ${{ inputs.ripubblica_linux }}
           VERSIONE_A_MANO: ${{ inputs.ripubblica_versione }}
           VERSIONE_APPENA_USCITA: ${{ needs.release.outputs.version }}
           COMMIT_APPENA_USCITO: ${{ needs.release.outputs.sha }}
-        run: |
-          set -e
-          if [ "$A_MANO" = "true" ]; then
-            # Il numero lo scrive una persona in una casella: spazi incollati
-            # per sbaglio e la "v" dimenticata non devono costare un giro a
-            # vuoto (il tag e' sempre vX.Y.Z).
-            CHIESTA=$(printf '%s' "$VERSIONE_A_MANO" | tr -d '[:space:]')
-            case "$CHIESTA" in v*) ;; ?*) CHIESTA="v${CHIESTA}" ;; esac
-            # Senza numero non si sa dove attaccare: fermarsi e' meglio che
-            # allegare i file alla versione sbagliata.
-            if [ -z "$CHIESTA" ]; then
-              echo "::error::avvio a mano senza il numero della versione: scrivilo nella casella (per esempio v0.2.229)."
-              exit 1
-            fi
-            VERSIONE="$CHIESTA"
-            CODICE="$CHIESTA"
-          else
-            VERSIONE="$VERSIONE_APPENA_USCITA"
-            CODICE="$COMMIT_APPENA_USCITO"
-          fi
-          echo "versione=${VERSIONE}" >> "$GITHUB_OUTPUT"
-          echo "codice=${CODICE}" >> "$GITHUB_OUTPUT"
-          echo "Ci si attacca a ${VERSIONE}, costruendo ${CODICE}."
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/release-bersaglio.mjs
 
       - name: Checkout del codice di questa versione
         id: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: ${{ steps.bersaglio.outputs.codice }}
 
       - name: Setup Node
         id: node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ steps.riparo.outputs.node }}
 
@@ -972,10 +1032,11 @@ jobs:
       - name: Il codice qui e' davvero quello di questa versione
         id: versione
         shell: bash
+        env:
+          ATTESA: ${{ steps.bersaglio.outputs.versione }}
+          CODICE: ${{ steps.bersaglio.outputs.codice }}
         run: |
           set -e
-          ATTESA="${{ steps.bersaglio.outputs.versione }}"
-          CODICE="${{ steps.bersaglio.outputs.codice }}"
           # Il commit provato dalla suite porta ancora il numero vecchio: il
           # nuovo sta solo nel commit del server sulla punta di main (#641), e
           # si applica qui in locale. Lo script si ferma se non e' piu' alto.
@@ -1061,10 +1122,11 @@ jobs:
         id: istruzioni
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
         shell: bash
         run: |
           set -e
-          gh release upload "${{ steps.bersaglio.outputs.versione }}" \
+          gh release upload "$VERSIONE" \
             "build/Se-Filo-non-si-apre-Linux.txt" \
             --repo "${{ github.repository }}" --clobber
 
@@ -1077,10 +1139,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALLARME: ${{ runner.temp }}/allarme/scripts
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
         shell: bash
         run: |
           set -e
-          ELENCO=$(gh release view "${{ steps.bersaglio.outputs.versione }}" \
+          ELENCO=$(gh release view "$VERSIONE" \
             --repo "${{ github.repository }}" --json assets \
             --jq '.assets[].name')
           echo "Allegati nella release:"
@@ -1096,7 +1159,7 @@ jobs:
           # feedback deve sapere quanto manca, non scoprirlo un file alla volta.
           echo "mancanti=${MANCANTI% }" >> "$GITHUB_OUTPUT"
           if [ -n "$MANCANTI" ]; then
-            echo "::error::mancano nella release ${{ steps.bersaglio.outputs.versione }}: ${MANCANTI% }"
+            echo "::error::mancano nella release ${VERSIONE}:${MANCANTI% }"
             exit 1
           fi
 
@@ -1114,6 +1177,16 @@ jobs:
           node "${{ runner.temp }}/strumenti/release-impronte.mjs" --piattaforma Linux --cartella dist \
             --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY" --commit "$(git rev-parse HEAD)" \
             --corsa "$CORSA" --verifica-dopo 45
+
+      # Stesso passo della meta' Mac, e per lo stesso motivo.
+      - name: Registra le impronte dei file sul server
+        if: ${{ !cancelled() && steps.controllo.outcome == 'success' }}
+        id: ancora
+        env:
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
+        shell: bash
+        run: node "${{ runner.temp }}/strumenti/release-ancora.mjs" --piattaforma Linux --cartella dist --versione "$VERSIONE"
 
       # `continue-on-error` sul lavoro tiene in piedi la release Windows, e fin
       # qui e' giusto; il prezzo era il silenzio: dal 20/09 al 26/09 nessuno si

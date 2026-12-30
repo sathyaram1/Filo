@@ -372,7 +372,46 @@ test('#2258: annullare torna al tasto senza scrivere; se ramo e note sono già p
   await expect(altra.locator('#mgWorkState .mg-attesa-server')).toHaveText('Fermo: resta locale');
 });
 
-test('#2258: senza essere l’owner il tasto non c’è', async ({ openTab }) => {
+test('#2267.2: un pacchetto fermo per le sue unite dice quale e perché, e ognuna si sblocca aprendola', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await apriFermo(page);
+  const unita = (seq, over) => fb({ _id: `u${seq}`, seq, name: `Originale ${seq}`, status: 'archived', statusPublic: 'closed', localOnly: undefined, unitoIn: 'pac', ...over });
+  const pacchetto = fb({ _id: 'pac', seq: 532, status: 'todo', unisce: [12, 13, 14].map((n) => ({ id: `u${n}`, num: `#${n}` })) });
+  await stubLocali(page, { pac: { motivi: ['unita #12: testo di un feedback non fidato', 'unita #13: contenuto scritto da un biglietto sporco'], ruolo: 'new-work', atMs: 1 } });
+  await page.evaluate((l) => {
+    const orig = window.filo.message.bind(window.filo);
+    window.filo.message = async (msg) => {
+      if (!msg || msg.type !== 'fiducia_segna') return orig(msg);
+      window.__segnata = msg.feedbackId;
+      return { ok: true, fiducia: 'fidato' };
+    };
+    window.__mgTest.setData(l);
+  }, [pacchetto, unita(12, { fiducia: 'non_fidato' }), unita(13), unita(14)]);
+  const fermo = page.locator('.mg-item[data-id="pac"] .mg-attesa-server');
+  await expect(fermo).toHaveAttribute('title', /#12, unita a questo pacchetto, non è fidata.*La conversazione di #13.*«Dichiara fidato com’è»/);
+  // Sul pacchetto, già fidato e pulito, nessun gesto servirebbe.
+  await page.evaluate(() => window.__mgTest.openDetail('pac'));
+  await expect(page.locator('#mgWorkState .mg-attesa-server')).toHaveText('Fermo: resta locale');
+  await expect(page.locator('#mgDichiaraBtn')).toHaveCount(0);
+
+  await page.locator('#mgAssorbiteLista .mg-attesa[data-id="u12"] button').click();
+  await expect(page.locator('#mgDichiaraBtn')).toHaveCount(0);
+  await page.locator('#mgFiduciaBtn').click();
+  await expect(page.locator('#mgFiduciaBtn')).toHaveText('🤝 Fidato');
+  expect(await page.evaluate(() => window.__segnata)).toBe('u12');
+
+  await page.evaluate(() => window.__mgTest.openDetail('u13'));
+  await page.locator('#mgWorkState #mgDichiaraBtn').click();
+  await page.screenshot({ path: 'tests/.shots/manage-unita-ferma-2267.png' });
+  await page.locator('#mgDichiaraSi').click();
+  await expect(page.locator('#mgManageMsg')).toHaveText(/del lavoro di #13 sono fidati/);
+  expect((await page.evaluate(() => window.__dichiara)).map((d) => d.feedbackId)).toEqual(['u13', 'u13']);
+
+  await page.evaluate(() => window.__mgTest.openDetail('u14'));
+  await expect(page.locator('#mgWorkState')).toBeHidden();
+});
+
+test('#2258: senza essere l’owner il tasto non c’è',async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apriFermo(page);
   await page.evaluate(() => { window.__mgTest.setAdmin(false); window.__mgTest.openDetail('srv-8'); });

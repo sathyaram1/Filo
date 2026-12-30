@@ -129,7 +129,8 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     // Di un evento servono solo i campi che decidono cosa copre una cancellazione, non il testo dei messaggi.
     const sottile = (ev) => ({
       id: ev.id, tipo: ev.tipo, ts: ev.ts, chat: ev.chat, url: ev.url, visita: ev.visita, pagine: ev.pagine, parametri: ev.parametri,
-      testo: ev.tipo === E().TIPI.NOTIFICA ? ev.testo : undefined,
+      testo: ev.tipo === E().TIPI.NOTIFICA || ev.tipo === E().TIPI.BARRA ? ev.testo : undefined,
+      ...(ev.tipo === E().TIPI.RIFLESSIONE ? { da: ev.da, agg: ev.agg, voci: ev.voci } : {}),
     });
     try {
       await perRiga(fileEventi(), (r, i) => {
@@ -570,6 +571,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
           try { await globalThis.SN_DELICATE?.dimentica(v.pagine); } catch (_) {}
           // I giudizi del precarico portano indirizzi e testi dei link di quelle pagine (#1985).
           try { await globalThis.SN_PRECARICO_GIUDIZIO?.dimentica(v.pagine); } catch (_) {}
+          try { await globalThis.SN_SCHEDE_GIUDIZIO?.dimentica(v.pagine); } catch (_) {}
         }
         if (schedeChiuse) {
           try {

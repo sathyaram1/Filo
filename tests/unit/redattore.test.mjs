@@ -1,11 +1,11 @@
-// Il redattore delle novità (scripts/redattore.mjs, SPEC-MANUTENTORE § 8): cosa legge, cosa rifiuta prima del server, e con
-// quale operazione consegna. Il server è finto; git è vero, su un repo di prova.
+// Il redattore delle novità come comando (scripts/redattore.mjs, SPEC-MANUTENTORE § 8): da quale commit legge, cosa non
+// parte, e con quale operazione consegna. I punti: redattoreNovita.test.mjs. Il server è finto; git è vero.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
@@ -24,7 +24,8 @@ function repoDiProva(t, { version = '0.2.256', uscita = '0.2.255', righe = ['Rig
   const g = (...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8' }).stdout.trim();
   g('init', '-q', '-b', 'main');
   g('config', 'user.email', 't@t'); g('config', 'user.name', 't');
-  mkdirSync(join(dir, 'src', 'shared'), { recursive: true });
+  // Il manifesto delle capacità legge i moduli accanto a sé.
+  cpSync(join(RADICE, 'src', 'shared'), join(dir, 'src', 'shared'), { recursive: true });
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ version: uscita }));
   writeFileSync(join(dir, 'src', 'shared', 'patchNotes.js'), notes(version, righe));
   g('add', '-A'); g('commit', '-qm', 'verde');
@@ -36,7 +37,7 @@ function repoDiProva(t, { version = '0.2.256', uscita = '0.2.255', righe = ['Rig
 }
 
 /** Lancia il comando col verde dato e il server finto: → { esito, out, err, consegnate }. */
-async function lancia(argv, { dir, verde, server = (n) => ({ outcome: 'ok', body: { versione: n.versione, righe: n.features.length + n.fixes.length } }) }) {
+async function lancia(argv, { dir, verde, server = (n) => ({ outcome: 'ok', body: { versione: n.versione, righe: n.punti.length } }) }) {
   const out = []; const err = []; const consegnate = [];
   const [log, errore] = [console.log, console.error];
   console.log = (...a) => out.push(a.join(' '));
@@ -44,11 +45,14 @@ async function lancia(argv, { dir, verde, server = (n) => ({ outcome: 'ok', body
   try {
     const esito = await R.main(argv, {
       root: dir, verde: async () => ({ sha: verde }),
+      mese: async () => { throw new Error('il mese lo chiede solo una minor'); },
       consegna: async (n, ticket) => { consegnate.push({ novita: n, ticket }); return server(n); },
     });
     return { esito, out: out.join('\n'), err: err.join('\n'), consegnate };
   } finally { console.log = log; console.error = errore; }
 }
+
+const PUNTO = { testo: 'Zooma la pagina: chiedilo a Filo.', da: [1, 2], capacita: 'page-zoom' };
 
 test('senza argomenti stampa le righe del commit verde, non quelle ancora in prova, e il comando per consegnarle', async (t) => {
   const { dir, verde } = repoDiProva(t);
@@ -62,119 +66,58 @@ test('senza argomenti stampa le righe del commit verde, non quelle ancora in pro
   assert.deepEqual(r.consegnate, []);
 });
 
-test('niente da riscrivere: una riga sola, nessuna, o una versione già uscita', async (t) => {
-  const una = repoDiProva(t, { righe: ['Riga uno.'] });
-  assert.match((await lancia([], una)).out, /^NIENTE DA RISCRIVERE: la 0\.2\.256 ha una riga sola\. Chiudi col rapporto\.$/);
+test('niente da scegliere: nessuna riga, o una versione già uscita; una riga sola può diventare un punto, e una minor ha il mese', async (t) => {
+  const vuota = repoDiProva(t, { righe: [] });
+  assert.match((await lancia([], vuota)).out, /^NIENTE DA SCEGLIERE: la 0\.2\.256 non ha nessuna riga\. Chiudi col rapporto\.$/);
   const uscita = repoDiProva(t, { uscita: '0.2.256' });
-  assert.match((await lancia([], uscita)).out, /^NIENTE DA RISCRIVERE: la 0\.2\.256 è già uscita/);
-  assert.match(R.nienteDaRiscrivere({ version: '0.2.256' }), /nessuna riga/);
-  assert.equal(R.nienteDaRiscrivere({ version: '0.2.256', features: ['A.'], fixes: ['B.'] }, '0.2.255'), '');
-  assert.equal(R.nienteDaRiscrivere({ version: '0.10.0', features: ['A.', 'B.'] }, '0.9.9'), '', 'le versioni si confrontano per numeri');
+  assert.match((await lancia([], uscita)).out, /^NIENTE DA SCEGLIERE: la 0\.2\.256 è già uscita/);
+  assert.equal(R.nienteDaScegliere({ version: '0.2.256', features: ['A.'] }, '0.2.255'), '');
+  assert.equal(R.nienteDaScegliere({ version: '0.3.0' }, '0.2.256'), '');
+  assert.equal(R.nienteDaScegliere({ version: '0.10.1', features: ['A.'] }, '0.9.9'), '', 'le versioni si confrontano per numeri');
 });
 
-test('la consegna arriva al server con le righe e le impronte di quelle lette, anche se main è andato avanti', async (t) => {
+test('la consegna arriva al server coi punti e le impronte delle righe lette, anche se main è andato avanti', async (t) => {
   const { dir, verde } = repoDiProva(t);
   const file = join(dir, 'consegna.json');
-  writeFileSync(file, JSON.stringify({ versione: '0.2.256', commit: verde, features: [{ testo: 'Riga uno e due insieme.', da: [1, 2] }], fixes: [] }));
+  writeFileSync(file, JSON.stringify({ versione: '0.2.256', commit: verde, punti: [PUNTO] }));
   const r = await lancia(['consegna', file, '--ticket', 'B-1'], { dir, verde: 'f'.repeat(40) });
   assert.equal(r.esito, 0, r.err);
-  assert.deepEqual(r.consegnate, [{
-    novita: { versione: '0.2.256', features: ['Riga uno e due insieme.'], fixes: [], originali: ['Riga uno.', 'Riga due.'].map(impronta) },
-    ticket: 'B-1',
-  }]);
-  assert.match(r.out, /Novità della 0\.2\.256 accettate dal server \(1 righe\)/);
+  const righe = ['Riga uno.', 'Riga due.'].map(impronta);
+  assert.deepEqual(r.consegnate, [{ novita: { versione: '0.2.256', punti: [PUNTO.testo], fonti: [{ righe }], originali: righe }, ticket: 'B-1' }]);
+  assert.match(r.out, /Punti della 0\.2\.256 accettati dal server \(1\)/);
+  writeFileSync(file, JSON.stringify({ versione: '0.2.256', commit: verde, punti: [] }));
+  assert.match((await lancia(['consegna', file], { dir, verde })).out, /il riquadro delle novità non compare/);
 });
 
 test('una consegna storta non parte, e un no del server o il server giù si vedono dall\'uscita', async (t) => {
   const repo = repoDiProva(t);
   const file = join(repo.dir, 'consegna.json');
   const scrivi = (x) => writeFileSync(file, typeof x === 'string' ? x : JSON.stringify({ versione: '0.2.256', commit: repo.verde, ...x }));
-  scrivi({ features: ['Presto anche i PDF.'] });
+  scrivi({ punti: [{ ...PUNTO, testo: 'Presto anche i PDF.' }] });
   const storta = await lancia(['consegna', file], repo);
   assert.equal(storta.esito, 1);
-  assert.match(storta.err, /non dice da quali righe dei worker nasce/);
+  assert.match(storta.err, /promette qualcosa/);
   assert.deepEqual(storta.consegnate, []);
   scrivi('non è JSON');
   assert.equal((await lancia(['consegna', file], repo)).esito, 1);
   assert.equal((await lancia(['consegna'], repo)).esito, 1);
   assert.equal((await lancia(['novita'], repo)).esito, 1);
 
-  scrivi({ features: ['Riga uno.', 'Riga due.'] });
+  scrivi({ punti: [PUNTO] });
   const no = await lancia(['consegna', file], { ...repo, server: () => ({ outcome: 'refused', reason: 'fuori_ambiente', detail: 'dai riservati no' }) });
   assert.equal(no.esito, 4);
   assert.match(no.err, /RIFIUTATO dal server: fuori_ambiente: dai riservati no/);
   assert.equal((await lancia(['consegna', file], { ...repo, server: () => ({ outcome: 'fault', reason: 'giù' }) })).esito, 3);
 });
 
-test('il redattore consegna con un\'operazione che vale solo fuori dall\'ambiente dei riservati, e non legge schede né feedback (#2184)', () => {
+test('il redattore usa solo le operazioni del suo ambito, che vale fuori dall\'ambiente dei riservati, e non legge schede né feedback (#2184)', () => {
   const src = readFileSync(join(RADICE, 'scripts', 'redattore.mjs'), 'utf8');
-  const op = /operazione\(biglietto, '([^']+)'/.exec(src)[1];
+  const usate = [...src.matchAll(/operazione\(biglietto, '([^']+)'/g)].map((m) => m[1]).sort();
   const A = globalThis.SN_AMBITI;
-  assert.deepEqual([...A.INIZIALI.novita.puo], [op], 'consegna e basta');
+  assert.deepEqual([...A.INIZIALI.novita.puo].sort(), usate, 'consegna, e legge le impronte del mese');
   assert.equal(A.pubblicoDi(A.INIZIALI.novita.puo), true);
+  assert.equal(A.riservatoDi(A.INIZIALI.novita.puo), false);
   assert.doesNotMatch(src, /manutentore\.mjs|schede\.mjs|tutteLeSchede/);
-});
-
-test('un link nuovo e una versione diversa si rifiutano', () => {
-  const blocco = { version: '0.2.255', features: ['Le schede si trascinano. Guida su https://filo.app/guida'], fixes: ['Il menu si apre.'] };
-  const base = { versione: '0.2.255', features: [{ testo: 'Le schede si trascinano (guida su https://filo.app/guida).', da: [1] }], fixes: ['Il menu si apre.'] };
-  assert.equal(R.controllaNovita(base, { blocco }).ok, true);
-  const link = R.controllaNovita({ ...base, fixes: [{ testo: 'Il menu si apre: vedi www.altro.example/x', da: [2] }] }, { blocco });
-  assert.match(link.errori.join('\n'), /link che le righe dei worker non avevano: www\.altro\.example\/x/);
-  assert.match(R.controllaNovita({ ...base, versione: '0.2.254' }, { blocco }).errori[0], /il blocco in cima è 0\.2\.255/);
-  assert.match(R.controllaNovita({ versione: '0.2.255' }, { blocco }).errori.join('\n'), /almeno una riga/);
-});
-
-test('una promessa si riconosce dal non avere fonte, e le parole fanno da rete sulle righe che una fonte la dichiarano', () => {
-  const blocco = { version: '0.2.256', features: ['Le schede si trascinano fra le finestre.', 'Il menu si apre più in fretta.'], fixes: ['Il download non si blocca.'] };
-  const prova = (righe, b = blocco) => R.controllaNovita({ versione: '0.2.256', features: righe }, { blocco: b });
-  for (const riga of ['Tra poco potrai allegare i PDF.', 'Il supporto ai PDF è quasi pronto.', 'I PDF sono il prossimo passo.', 'Coming soon: audio.']) {
-    assert.match(prova([riga]).errori.join('\n'), /non dice da quali righe dei worker nasce/, riga);
-  }
-  for (const testo of ['I formati audio arriveranno con il prossimo aggiornamento.', 'Nella prossima versione: i formati audio.', 'Stiamo preparando i formati audio.',
-    'In futuro anche i formati audio.', 'Verrà aggiunto il supporto ai PDF.', 'Lavoriamo per portare le schede sul telefono.', 'Domani arriva la chat condivisa.',
-    'Le schede si trascinano, e presto anche fra i dispositivi.']) {
-    assert.match(prova([{ testo, da: [1] }]).errori.join('\n'), /promette qualcosa che le sue righe non dicono/, testo);
-  }
-  // Se la parola sta già nella riga del worker non è una promessa del redattore.
-  const domani = { version: '0.2.256', features: ['Il calendario mostra gli impegni di domani.'], fixes: [] };
-  assert.equal(prova([{ testo: 'Gli impegni di domani nel calendario.', da: [1] }], domani).ok, true);
-  assert.equal(prova([{ testo: 'Ora il prossimo video parte da solo.', da: [1] }]).ok, true);
-  // Una riga copiata uguale ha già la sua fonte; una riscritta la cita, features e fixes contati di seguito.
-  assert.equal(prova(['Il menu si apre più in fretta.']).ok, true);
-  const buona = prova([{ testo: 'Schede trascinabili fra le finestre, e un download che non si blocca.', da: [1, 3] }]);
-  assert.equal(buona.ok, true, (buona.errori || []).join('\n'));
-  assert.deepEqual(buona.novita.features, ['Schede trascinabili fra le finestre, e un download che non si blocca.']);
-  for (const da of [[], [0], [4], ['1'], 1.5]) {
-    assert.match(prova([{ testo: 'Schede trascinabili.', da }]).errori.join('\n'), /da sono i numeri delle righe dei worker da cui nasce, da 1 a 3/, JSON.stringify(da));
-  }
-  assert.match(R.contestoRedattore({ blocco }), /Novità:\n1\. Le schede si trascinano fra le finestre\.\n2\. Il menu si apre più in fretta\.\n\nCorrezioni:\n3\. Il download non si blocca\./);
-});
-
-test('una riga tiene la segnalazione delle righe lette, e la consegna porta le impronte di quelle righe', () => {
-  const blocco = { version: '0.2.255', features: [{ testo: 'Le novità in una pagina.', segnalazione: 1956 }, 'Il menu si apre.'], fixes: ['Download più veloci.'] };
-  const base = { versione: '0.2.255', features: [{ testo: 'Tutte le novità in una pagina, e il menu si apre.', segnalazione: 1956, da: [1, 2] }], fixes: ['Download più veloci.'] };
-  const buona = R.controllaNovita(base, { blocco });
-  assert.equal(buona.ok, true, (buona.errori || []).join('\n'));
-  assert.deepEqual(buona.novita.features, [{ testo: 'Tutte le novità in una pagina, e il menu si apre.', segnalazione: 1956 }]);
-  assert.deepEqual(buona.novita.originali, ['Le novità in una pagina.', 'Il menu si apre.', 'Download più veloci.'].map(impronta));
-  const errori = (features, b = blocco) => R.controllaNovita({ versione: '0.2.255', features }, { blocco: b }).errori.join('\n');
-  assert.match(errori([{ testo: 'Altro.', segnalazione: 42 }]), /la segnalazione 42 non sta fra le righe dei worker/);
-  assert.match(errori([{ testo: 'Altro.', segnalazione: 'tanti' }]), /segnalazione è il numero intero/);
-  assert.match(errori([{ testo: '   ', segnalazione: 1956 }]), /riga vuota/);
-  assert.match(R.contestoRedattore({ blocco }), /1\. \[segnalazione 1956\] Le novità in una pagina\./);
-  // Dimenticata dal redattore, la segnalazione viene dalle righe d'origine (citate in da, o copiate uguali).
-  const dimenticata = R.controllaNovita({ ...base, features: [{ testo: 'Novità e menu.', da: [1, 2] }, 'Le novità in una pagina.'] }, { blocco });
-  assert.deepEqual(dimenticata.novita.features, [{ testo: 'Novità e menu.', segnalazione: 1956 }, { testo: 'Le novità in una pagina.', segnalazione: 1956 }]);
-  // #2270: da righe con segnalazioni diverse la riga le tiene tutte, come la riga di un pacchetto.
-  const due = { version: '0.2.255', features: [{ testo: 'A.', segnalazione: 1956 }, { testo: 'B.', segnalazione: 1960 }], fixes: [] };
-  const righe = (features) => R.controllaNovita({ versione: '0.2.255', features }, { blocco: due }).novita.features;
-  assert.deepEqual(righe([{ testo: 'A e B.', da: [1, 2] }]), [{ testo: 'A e B.', segnalazione: [1956, 1960] }]);
-  assert.deepEqual(righe([{ testo: 'A e B.', da: [1, 2], segnalazione: 1960 }]), [{ testo: 'A e B.', segnalazione: 1960 }]);
-  assert.deepEqual(righe([{ testo: 'A e B.', da: [1, 2], segnalazione: [1956, 1960] }]), [{ testo: 'A e B.', segnalazione: [1956, 1960] }]);
-  assert.match(errori([{ testo: 'A.', segnalazione: [1956, 42] }], due), /la segnalazione 42 non sta/);
-  assert.match(errori([{ testo: 'A.', segnalazione: [1956, 1956] }], due), /l'elenco dei numeri/);
-  assert.match(R.contestoRedattore({ blocco: { version: '0.2.255', features: [{ testo: 'A e B.', segnalazione: [1956, 1960] }], fixes: [] } }), /1\. \[segnalazioni 1956, 1960\] A e B\./);
 });
 
 test('il verde è quello che la pubblicazione costruirà, e senza GitHub lo dice', async (t) => {
@@ -184,7 +127,7 @@ test('il verde è quello che la pubblicazione costruirà, e senza GitHub lo dice
     ? { jobs: [{ name: 'unit-windows', conclusion: 'success' }] }
     : { workflow_runs: [{ id: 7, head_sha: verde, conclusion: 'success', status: 'completed', event: 'push', head_branch: 'main' }] });
   assert.deepEqual(await R.ultimoVerde({ root: dir, git, gh }), { sha: verde });
-  assert.deepEqual(R.bloccoAlCommit(dir, verde).features, ['Riga uno.', 'Riga due.']);
+  assert.deepEqual(R.noteAlCommit(dir, verde)[0].features, ['Riga uno.', 'Riga due.']);
   const senza = await R.ultimoVerde({ root: dir, git, gh: async () => { throw new Error('GitHub 403'); } });
   assert.match(senza.motivo, /GitHub 403/);
   assert.match(R.contestoRedattore({ blocco: { version: '0.2.256', features: [], fixes: [] }, motivo: senza.motivo }), /Non so quale commit costruirà la pubblicazione/);

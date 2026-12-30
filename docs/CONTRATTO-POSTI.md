@@ -38,7 +38,8 @@ Chi era entrato col codice dell'owner rientra anche ad alpha piena, senza consum
 
 Il server legge `config/models.profiloLeggero`: un oggetto `{ <funzione>: "<modello OpenRouter>" | "spenta" }`
 (o `{ model }` al posto della stringa). I modelli che compaiono sono quelli ammessi a credito Anthropic finito; senza
-profilo vale `anthropic/claude-haiku-4.5`.
+profilo valgono `anthropic/claude-haiku-5.5`, la partenza dell'app, e `anthropic/claude-haiku-4.5`, quella delle app
+non ancora aggiornate.
 
 ## Manopole (Gestione → Utenti)
 
@@ -53,6 +54,9 @@ Solo owner, in più: `walletLimitePersonale { pseudonym, usd | null }`; `walletO
 fattore }` (sotto 1 i limiti delle chiavi, personali compresi, sono abbassati di tanto), `credito`, `freno`,
 `guardrail`, `users[]` (`pseudonym`, `entrata`, `limiteUsd`, `limitePersonaleUsd`, `usoSettimanaUsd`, `ultimoUsoAt`,
 `attivo`, `chiaveDaRitirare`, `disabled`) e `ownerInvites`. `walletUserDetail` dà la riga di una persona.
+`guardrail` è la restrizione che ogni chiave porta su OpenRouter, o null: `id`, `at`, `sulleChiavi`, `assegnato`
+(credito Anthropic finito: valgono solo i modelli leggeri) e `politica` (`modelli`, il numero di quelli ammessi;
+`fornitori` esclusi; `at`, l'ultima lettura riuscita). La riscrive il giro a orario.
 
 Tolti dal server: `walletGrant`, `walletAckOffPolicy`, i premi dei feedback, il registro d'uso (la regola rifiuta le
 righe), la giornaliera e la riconciliazione.

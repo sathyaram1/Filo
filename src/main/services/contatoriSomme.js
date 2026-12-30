@@ -213,7 +213,7 @@ const MOTIVI = Object.freeze({
   altro: 'altro motivo',
 });
 const GUASTI = Object.freeze({
-  rete: 'rete', tempo: 'tempo scaduto', crediti: 'crediti finiti', chiave: 'chiave rifiutata',
+  rete: 'rete', tempo: 'tempo scaduto', crediti: 'limite o credito finito', chiave: 'chiave rifiutata',
   nessun_host: 'nessun fornitore ammesso', fornitore: 'errore del fornitore', senza_chiave: 'manca la chiave',
   limite_spesa: 'tetto di spesa raggiunto', senza_modello: 'nessun modello scelto', senza_pesi_aperti: 'nessun modello a pesi aperti',
   dati_fornitore: 'regole sui dati del fornitore', risposta_tagliata: 'risposta tagliata', tetto_risposta: 'tetto della risposta',

@@ -165,7 +165,7 @@ function ramoConProve(prove) {
   mkdirSync(resolve(casa, 'stato'), { recursive: true });
   mkdirSync(resolve(casa, 'stato', 'fuori'), { recursive: true });
   writeFileSync(resolve(casa, 'stato', 'fid-901.json'), JSON.stringify({
-    id: 'fid-901', branch: 'worker/901', verifierVerdict: null, checkpoints: [{ sha: avvio, by: 'checkout' }],
+    id: 'fid-901', num: '901', branch: 'worker/901', verifierVerdict: null, checkpoints: [{ sha: avvio, by: 'checkout' }],
   }), 'utf8');
   return { casa, avvio, g };
 }
@@ -201,8 +201,8 @@ const esegui = (argv, casa, port) => new Promise((r) => {
   }, (err, so, se) => r({ code: err ? (err.code ?? 1) : 0, out: String(so || '') + String(se || '') }));
 });
 
-test('la prova di un esterno ancora nel ramo ferma la critica prima del server; tolta, il pass non chiede altri commit', async (t) => {
-  const { casa, g } = ramoConProve(['tests/verifica/901/giro2-r1-esterno.spec.mjs']);
+test('la prova di un esterno ancora nel ramo ferma la critica prima del server; tolta, il pass fa uscire le prove del giro e solo quelle', async (t) => {
+  const { casa, g } = ramoConProve(['tests/verifica/901/giro2-r1-esterno.spec.mjs', 'tests/verifica/901/giro2-porta chiusa.spec.mjs']);
   t.after(() => togliCartella(casa));
   const { srv, ricevuti, port } = await fintoServer();
   t.after(() => srv.close());
@@ -217,9 +217,12 @@ test('la prova di un esterno ancora nel ramo ferma la critica prima del server; 
   const ok = await esegui(['--record-verifier', 'fid-901', critica], casa, port);
   assert.equal(ok.code, 0, ok.out);
   assert.match(ok.out, /verifica superata/);
-  assert.doesNotMatch(ok.out, /TOGLIERE/, 'nessun commit dopo il verdetto');
-  assert.match(ok.out, /il ramo non si tocca più/);
-  assert.equal(g('rev-parse', 'HEAD'), tip);
+  // Il commit delle prove del giro è l'unico dopo il verdetto: una riga in più lo farebbe decadere (#3419).
+  assert.equal(g('rev-parse', 'HEAD~1'), tip);
+  assert.deepEqual(g('diff', '--name-status', tip, 'HEAD').split('\n').sort(), [
+    'D\ttests/verifica/901/giro1-r1-vecchia.spec.mjs', 'D\ttests/verifica/901/giro2-porta chiusa.spec.mjs',
+  ]);
+  assert.equal(g('status', '--porcelain'), '');
 });
 
 const domandaDi = (titolo, blocca) => ({
@@ -299,16 +302,19 @@ test('#1555.1 una prova che copre un interno e un esterno perde prima del verdet
   assert.doesNotMatch(ok.out, /TOGLIERE/, 'il caso dell\'esterno è già uscito: dopo il verdetto non c\'è niente da togliere');
 });
 
-test('dopo un pass si tolgono solo le prove dei rilievi che il bilancio ha messo da parte', () => {
+test('prima di correggere si tolgono solo le prove dei rilievi che il bilancio ha messo da parte', () => {
   const testo = verifierReplyText({
-    outcome: 'pass',
-    derived: [
-      { level: null, sede: 'e', text: 'esterno.', priority: null, n: 1, num: '#42.1' },
-      { level: 1, sede: 'i', text: 'domanda.', decision: true, n: 2, num: '#42.2' },
-      { tipo: 'rimasti', num: '#42.3', findings: [{ level: 1, sede: 'i', text: 'rimasto.', n: 3 }] },
-    ],
+    outcome: 'fix',
+    phase2: {
+      findings: [{ level: 2, sede: 'i', text: 'da correggere.', n: 4 }],
+      derived: [
+        { level: null, sede: 'e', text: 'esterno.', priority: null, n: 1, num: '#42.1' },
+        { level: 1, sede: 'i', text: 'domanda.', decision: true, n: 2, num: '#42.2' },
+        { tipo: 'rimasti', num: '#42.3', findings: [{ level: 1, sede: 'i', text: 'rimasto.', n: 3 }] },
+      ],
+    },
   });
   assert.match(testo, /TOGLIERE/);
   assert.match(testo, /le prove con r3 nel nome/);
-  assert.doesNotMatch(testo, /le prove con r[12] nel nome/);
+  assert.doesNotMatch(testo, /le prove con r[124] nel nome/);
 });

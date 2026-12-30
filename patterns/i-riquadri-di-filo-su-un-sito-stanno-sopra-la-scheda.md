@@ -10,6 +10,7 @@ strato non si può fare: meglio lì che spariti.
 - Fuori dai riquadri clic, rotella e trascinamenti tornano alla pagina, solo se veri.
 - Quello che tocca la pagina lo fa il suo frame principale (`src/content/aiutoPagina.js`).
 - Nasce al primo gesto vero, così il riquadro non fa aspettare, e se ne va con la pagina.
+- Chiuso dal main non riceve `pagehide`: ciò che non si deve perdere si salva in `onAddio` (`riquadri-preload.js`).
 
 **Perché.** Anche in uno shadow root chiuso il sito legge ciò che l'utente scrive o seleziona.
 

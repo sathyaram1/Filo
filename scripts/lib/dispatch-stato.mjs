@@ -40,7 +40,7 @@ export function defaultState(id, branch) {
 
 // (Qui vivevano classifyReview, reconcileState e chooseBucket: il "vecchio
 // cervello" che leggeva la coda e sceglieva il lavoro da questa macchina. È
-// stato smontato col ridisegno (docs/SPEC-RIDISEGNO-MAX.md §1): il lavoro arriva
+// stato smontato col ridisegno: il lavoro arriva
 // SOLO dal server col biglietto, e la copia viva di quelle regole è
 // filo-security/functions/src/routine/select.js.)
 
@@ -190,8 +190,6 @@ export const OPZIONI_REGISTRAZIONE = {
   '--nota': { tipo: 'file', comandi: ['--record-secaudit'] },
   // I motivi di un fail in forma chiusa (#3142, lib/motiviSecaudit.mjs).
   '--motivi': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-secaudit'] },
-  // Il tipo di un fail (#2628): «difetto» torna da solo in correzione, «decisione» va all'owner (lib/motiviSecaudit.mjs).
-  '--tipo': { tipo: 'testo', comandi: ['--record-secaudit'], manca: 'il tipo della bocciatura (difetto o decisione)' },
   '--frase': { tipo: 'testo', comandi: ['--record-fixed'], manca: 'la riga per chi ha segnalato' },
   // Perché il correttore è stato chiamato (SPEC-RIDISEGNO-LAVORO.md §3, regola 4): senza, la consegna non parte.
   '--motivo': { tipo: 'testo', comandi: ['--record-fixed'], manca: 'il motivo della correzione ("conflitto: <file>", "ripresa" o "altro: <testo>")' },
@@ -202,6 +200,8 @@ export const OPZIONI_REGISTRAZIONE = {
   '--consegna': { tipo: 'file', forma: ' <file.json>', comandi: ['--record-fixed'] },
   // Una prova del giro che chi corregge dichiara sbagliata: resta com'era e la giudica chi verifica dopo (#1553).
   '--contesta': { tipo: 'coppia', forma: ' <prova> "<perché>"', comandi: ['--record-fixed'], manca: 'la prova del giro e, fra virgolette, perché controlla la cosa sbagliata' },
+  // Un rilievo resta aperto: un'altra verifica anche dove basterebbe una (#4245). Una contestazione lo chiede da sé.
+  '--riverifica': { tipo: 'bandiera', comandi: ['--record-fixed'] },
   // La sessione accesa per UN feedback (SPEC-RIDISEGNO-LAVORO.md § 2): riceve il ruolo della sessione, non dell'orchestratore.
   '--feedback': { tipo: 'testo', comandi: ['--preflight'], manca: 'il numero del feedback' },
 };
@@ -269,14 +269,16 @@ export function leggiOpzioniRegistrazione(list) {
 
 /**
  * Il payload della consegna «corretto», con la domanda se c'è. `sha`: la punta della cartella, che il registro del
- * ramo confronta con quella che troverà dopo (#1148; senza, il server segna il buco). PURA.
+ * ramo confronta con quella che troverà dopo (#1148; senza, il server segna il buco). `contestate`: le prove del giro
+ * contestate, che da sole chiedono un'altra verifica (#4245). PURA.
  */
-export function fixedPayload({ report, frase, branch, ferma, sha, domanda, motivo, riallineamento, prova, consegna } = {}) {
+export function fixedPayload({ report, frase, branch, ferma, sha, domanda, motivo, riallineamento, prova, consegna, riverifica, contestate } = {}) {
   const p = { report: String(report || ''), userNote: String(frase || ''), branch: String(branch || '') };
   if (domanda && typeof domanda === 'object') p.domanda = domanda;
   if (prova && typeof prova === 'object') p.prova = prova;
   if (consegna && typeof consegna === 'object') p.consegna = consegna;
   if (ferma === true) p.stop = true;
+  if (riverifica === true || (Array.isArray(contestate) && contestate.length)) p.riverifica = true;
   if (/^[0-9a-f]{40}$/.test(String(sha || ''))) p.sha = String(sha);
   if (motivo && typeof motivo === 'object' && motivo.tipo) p.motivo = motivo;
   // Il confronto fatto qui è un'indicazione: il server rifà il suo prima di decidere se serve un giro nuovo.
@@ -381,11 +383,10 @@ export function fermaSenzaDomanda(ferma, domanda) {
  * Il campo c'è sempre: un verdetto senza il commit controllato non si
  * distingue da uno dato su un contenuto qualunque.
  */
-export function secauditPayload({ verdict, branch, testo, sha, motivi, tipo } = {}) {
+export function secauditPayload({ verdict, branch, testo, sha, motivi } = {}) {
   const p = { verdict: String(verdict || ''), branch: String(branch || ''), sha: String(sha || '') };
   if (String(testo || '').trim()) p.testo = String(testo).trim();
   if (Array.isArray(motivi) && motivi.length) p.motivi = motivi;
-  if (tipo) p.bocciatura = String(tipo);
   return p;
 }
 

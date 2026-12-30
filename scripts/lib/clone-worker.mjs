@@ -162,13 +162,15 @@ function esegui(comando, args, cartella, env) {
 // --prefer-offline: la cache di npm l'ha già riempita l'ambiente cloud coi pacchetti del lock di main (#2127). Lo stesso
 // comando sta nel setup dei ruoli (routines/roles/_setup-ambiente.md): sentinella in tests/unit/setupAmbiente.test.mjs.
 export const ARGOMENTI_NPM_CI = Object.freeze(['ci', '--prefer-offline', '--no-audit', '--no-fund']);
+// Il package.json e il lock di un clone li ha scritti il ramo: gli script d'installazione che nomina non girano (#2302).
+export const ARGOMENTI_NPM_CI_CLONE = Object.freeze([...ARGOMENTI_NPM_CI, '--ignore-scripts']);
 
 function npmCiDavvero(cartella) {
-  const ci = esegui('npm', [...ARGOMENTI_NPM_CI], cartella, { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' });
+  const ci = esegui('npm', [...ARGOMENTI_NPM_CI_CLONE], cartella, { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' });
   if (!ci.ok) return { ok: false, why: `npm ci ${ci.why}` };
   const el = resolve(cartella, 'scripts', 'ensure-electron.mjs');
   if (!existsSync(el)) return { ok: true, why: '' };
-  // Senza il binario di Electron i pacchetti servono lo stesso (smistamento, unit): lo dice, non ferma il worker.
+  // Senza il binario di Electron i pacchetti servono lo stesso (gli unit): lo dice, non ferma il worker.
   const r = esegui(process.execPath, [el], cartella, process.env);
   return r.ok ? { ok: true, why: '' } : { ok: true, why: '', electron: `ensure-electron ${r.why}` };
 }

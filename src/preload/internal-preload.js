@@ -88,7 +88,10 @@ if (IS_FILO_ORIGIN) {
 
 // #2444 — il menu di Filo qui lo monta content.js a fine init, dopo le impostazioni: l'ultimo tasto destro dato prima
 // si tiene, e content.js lo passa appena ascolta dalla stessa porta dei tasti destri dati dopo.
-if (IS_FILO_ORIGIN) {
+// #1762 — la pagina delle password non ha i content script: selezione, Aiuto, correttore e lettura ad alta voce portano a
+// un modello quello che c'è scritto. Il tasto destro se lo disegna lei. Sentinella: tests/unit/cassaforteConfine.test.mjs.
+const shouldInjectContentScripts = () => location.hostname !== 'password';
+if (IS_FILO_ORIGIN && shouldInjectContentScripts()) {
   try {
     const attesa = require('./menu-del-sito.js').tastoDestroInAttesa(window);
     let menuInAscolto = false;
@@ -102,10 +105,9 @@ if (IS_FILO_ORIGIN) {
   } catch (e) { console.error('[Filo internal] tasto destro in attesa', e); }
 }
 
-// I content script si iniettano su TUTTE le pagine filo://: il tasto destro di
+// I content script si iniettano sulle altre pagine filo://: il tasto destro di
 // Filo deve funzionare ovunque, pagine interne comprese.
 const path = require('node:path');
-const shouldInjectContentScripts = () => true;
 function injectContentScriptStyles() {
   const STYLES = ['theme.css', 'menu.css', 'popup.css', 'sidebar.css', 'voce.css',
     'highlight.css', 'spellcheck.css', 'feedback.css', 'redteam-attack.css'];
@@ -146,12 +148,15 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'fontGenerico.js'), 'SN_FONT_GENERICO');
   safe(path.join(SHARED, 'i18n.js'), 'SN_I18N');
   safe(path.join(SHARED, 'clipboardHistory.js'), 'SN_CLIPBOARD'); // #256 — cronologia appunti: chiave e testi uguali da ogni parte
+  safe(path.join(SHARED, 'formeAppunti.js'), 'SN_FORME'); // #2557 — le forme di una copia: PRIMA di menu.js, incolla.js e actions.js
   safe(path.join(SHARED, 'messages.js'), 'SN_MSG');
   safe(path.join(SHARED, 'tasti.js'), 'SN_TASTI'); // nomi delle scorciatoie per il sistema di chi legge: PRIMA di menu/actions/content
   safe(path.join(SHARED, 'disposizioneIcone.js'), 'SN_DISPOSIZIONE_ICONE'); // dove sta ogni icona globale: PRIMA di menuIcons
   safe(path.join(SHARED, 'gestiContati.js'), 'SN_GESTI'); // #1471 — segno dei trascinamenti e nome letto su un'icona: PRIMA di menu.js
   safe(path.join(SHARED, 'campoTesto.js'), 'SN_CAMPO_TESTO'); // "si sta scrivendo qui?": PRIMA di content.js, che ci decide Ctrl+Z
+  safe(path.join(SHARED, 'testoScritto.js'), 'SN_TESTO_SCRITTO'); // #2378.4 — PRIMA di editorDelSito.js e content.js
   safe(path.join(SHARED, 'schedeInChat.js'), 'SN_SCHEDE_IN_CHAT'); // #2085 — gettoni delle schede: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'puntiFinestra.js'), 'SN_PUNTI_FINESTRA'); // #3927 — la posa di riquadri e cornici col testo ingrandito: PRIMA di chi li disegna
   safe(path.join(SHARED, 'schedaTrascinata.js'), 'SN_SCHEDA_TRASCINATA'); // #2084 — la scheda lasciata qui: PRIMA di sidebar.js
   safe(path.join(SHARED, 'trascinoInterno.js'), 'SN_TRASCINO_INTERNO'); // #2300 — il gettone dei trascinamenti interni: PRIMA di sidebar.js
   safe(path.join(SHARED, 'testoDiAltri.js'), 'SN_TESTO_DI_ALTRI'); // #1840 — il testo incollato è di altri: PRIMA di sidebar.js
@@ -168,6 +173,8 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'themeTokens.js'), 'SN_THEME_TOKENS');
   safe(path.join(SHARED, 'suggerimento.js'), 'SN_SUGGERIMENTO'); // #2095 — il fumetto di Filo al posto del title nativo: DOPO themeTokens
   safe(path.join(SHARED, 'confirmUi.js'), 'SN_CONFIRM_UI');
+  safe(path.join(SHARED, 'rifiutoModello.js'), 'SN_RIFIUTO_MODELLO'); // #2187 — un rifiuto nell'Aiuto: DOPO urlNav, PRIMA di sidebar.js
+  safe(path.join(SHARED, 'rigaRifiuto.js'), 'SN_RIGA_RIFIUTO');
   safe(path.join(SHARED, 'chatErrors.js'), 'SN_CHAT_ERRORS'); // #360 — errori tecnici → frasi per l'utente
   safe(path.join(SHARED, 'icons.js'), 'SN_ICONS_UTIL');
   safe(path.join(SHARED, 'iconeMoto.js'), 'SN_MOTO');
@@ -175,6 +182,8 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'calcMarkers.js'), 'SN_CALC'); // #724 — calcolatrice e marker [[calc:]]: PRIMA di popup.js
   safe(path.join(SHARED, 'overlayPlacement.js'), 'SN_PLACE'); // #500 — geometria di menu e riquadro risposta: PRIMA di popup.js e menu.js
   safe(path.join(SHARED, 'guardianoStatico.js'), 'SN_GUARDIANO_STATICO'); // #810.7 — la forma di un numero di carta: PRIMA di extractContext
+  safe(path.join(SHARED, 'pathsSafety.js'), 'SN_PATHS_SAFETY'); // #3489 — la forma del codice fiscale, per datiPersonali.js
+  safe(path.join(SHARED, 'datiPersonali.js'),'SN_DATI_PERSONALI'); // #3489 — DOPO guardianoStatico.js, PRIMA di actions.js
   safe(path.join(SHARED, 'campiSegreti.js'), 'SN_CAMPI_SEGRETI'); // #810.7 — campi che non vanno al modello: PRIMA di extractContext
   safe(path.join(CONTENT, 'testoDellaSelezione.js'), 'SN_TESTO_SELEZIONE'); // #2633 — PRIMA di extractContext
   safe(path.join(CONTENT, 'comandoDellaSezione.js')); // #1290.5 — PRIMA di extractContext
@@ -197,6 +206,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'campoValutato.js')); // #1449.1 — PRIMA di aiutoPagina.js e sidebar.js
   safe(path.join(CONTENT, 'correzioniValuta.js')); // #1449.1 — PRIMA di sidebar.js
   safe(path.join(CONTENT, 'aiutoPagina.js')); // #1509.3 — quello che l'Aiuto fa sulla pagina: DOPO highlight.js
+  safe(path.join(CONTENT, 'postoDelPannello.js')); // PRIMA di sidebar.js
   safe(path.join(CONTENT, 'sidebar.js'));
   safe(path.join(CONTENT, 'coerenza.js')); // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
   safe(path.join(CONTENT, 'correttoreRegole.js')); // #1446 — candidati e risposte del correttore: PRIMA di spellcheck.js
@@ -210,6 +220,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'feedback.js'));
   safe(path.join(CONTENT, 'redteamAttack.js'));
   safe(path.join(SHARED, 'tabColor.js'), 'SN_TAB_COLOR');
+  safe(path.join(SHARED, 'aStileFatto.js'), 'SN_A_STILE_FATTO'); // #3423.1 — PRIMA di pageColor
   safe(path.join(CONTENT, 'pageColor.js'));
   safe(path.join(CONTENT, 'riquadriDaTradurre.js')); // #1290.5 — PRIMA di translatePage
   safe(path.join(CONTENT, 'blocchiTradotti.js'));
@@ -229,8 +240,10 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'editBox.js'));
   safe(path.join(SHARED, 'trascrizioneRighe.js'), 'SN_TRASCRIZIONE_RIGHE');
   safe(path.join(CONTENT, 'trascrizione.js'));
+  safe(path.join(CONTENT, 'incolla.js')); // #2557 — PRIMA di actions.js, che lo prepara
   safe(path.join(CONTENT, 'actions.js'));
   safe(path.join(CONTENT, 'menuIcons.js'));
+  safe(path.join(CONTENT, 'combinazioni.js'));
   safe(path.join(CONTENT, 'rigaARiposo.js'));
   safe(path.join(CONTENT, 'content.js'));
   try {

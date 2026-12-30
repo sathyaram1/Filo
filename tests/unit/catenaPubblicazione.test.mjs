@@ -111,6 +111,84 @@ test('ogni workflow dichiara i propri permessi: il predefinito del repo può sta
   }
 });
 
+describe('chi costruisce la versione non tiene in mano più del necessario (#3779)', () => {
+  const rel = WORKFLOW.find((w) => w.nome === 'release.yml').testo;
+  const lavori = Object.fromEntries(jobs(rel).map((j) => [j.nome, j.testo]));
+  const SCRIVONO = ['release', 'release-linux', 'release-mac'];
+  const valore = (p, chiave) => (p.match(new RegExp(`^ {8}${chiave}:\\s*(.*)$`, 'm')) || [])[1];
+  const comando = (p) => p.slice(p.search(/^ {8}run:/m));
+  const idDi = (n) => passi(lavori[n]).map((p) => valore(p, 'id') || '');
+
+  test('il token non resta sul disco dopo un checkout, e scrive solo dove si caricano i file', () => {
+    const checkout = Object.values(lavori).flatMap(passi).filter((p) => /uses:\s*actions\/checkout@/.test(p));
+    assert.ok(checkout.length >= 6);
+    for (const p of checkout) assert.match(p, /^ {10}persist-credentials: false$/m, p);
+    assert.match(senzaCommenti(rel.split(/^jobs:/m)[0]), /^permissions:\n {2}contents: read\s*$/m);
+    const scrivono = Object.entries(lavori).filter(([, t]) => /^ {6}contents: write\s*$/m.test(senzaCommenti(t))).map(([n]) => n);
+    assert.deepEqual(scrivono.sort(), SCRIVONO);
+  });
+
+  test('ogni azione che gira nell\'ambiente rilascio è fissata a un commit intero, con la versione accanto', () => {
+    const usate = WORKFLOW.flatMap((w) => jobs(w.testo).filter((j) => ambiente(j.testo) === AMBIENTE)
+      .flatMap((j) => [...senzaCommenti(j.testo).matchAll(/uses:\s*(.*)$/gm)].map((m) => `${w.nome}, ${j.nome}: ${m[1]}`)));
+    assert.ok(usate.length >= 20, 'non trovo più le azioni');
+    assert.deepEqual(usate.filter((u) => !/: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(u)), [],
+      'un tag come @v4 si sposta: chi lo sposta gira accanto ai segreti del rilascio');
+  });
+
+  test('a ogni scelta si guarda se Electron è indietro, e un errore del controllo non ferma la scelta', () => {
+    const ps = passi(lavori.scegli);
+    const i = ps.findIndex((p) => /node scripts\/motore-ultima-patch\.mjs \|\| echo "::warning::/.test(p));
+    assert.ok(i >= 0, 'nessuno lancia il controllo: Electron resta indietro in silenzio');
+    assert.ok(i < ps.findIndex((p) => /ultima-suite-verde\.mjs/.test(p)), 'la scelta può fermare il lavoro prima');
+    assert.match(ps[i], /FILO_BUILD_PASSPHRASE:\s*\$\{\{\s*secrets\.FILO_BUILD_PASSPHRASE\s*\}\}/);
+  });
+
+  // La prima impronta registrata accende il controllo per tutti: una piattaforma senza il passo non aggiornerebbe più.
+  test('Windows registra le impronte subito dopo la pubblicazione, senza fermare il lavoro ma avvisando', () => {
+    const ps = passi(lavori.release);
+    const i = ps.findIndex((p) => valore(p, 'id') === 'ancora');
+    assert.ok(i > 0, 'nessun passo registra le impronte');
+    assert.match(ps[i - 1], /gh release edit[^\n]*--draft=false/, 'il server rifiuta le bozze');
+    assert.match(ps[i], /git show "\$\{GITHUB_SHA\}:scripts\/release-ancora\.mjs"/);
+    assert.match(ps[i], /release-ancora\.mjs" --piattaforma Windows --cartella dist --versione "\$VERSIONE"/);
+    assert.match(ps[i], /FILO_BUILD_PASSPHRASE:/);
+    assert.equal(valore(ps[i], 'continue-on-error'), 'true', 'con Windows rosso Mac e Linux non partono');
+    assert.match(valore(ps[i + 1], 'if'), /steps\.ancora\.outcome == 'failure'/);
+    assert.match(ps[i + 1], /release-platform-alarm\.mjs"/);
+    assert.equal(valore(ps[i + 1], 'continue-on-error'), 'true');
+    assert.doesNotMatch(ps[i + 1], /toJSON\(\s*steps/, 'negli esiti c\'è il token dell\'app di pubblicazione');
+  });
+
+  for (const [n, piattaforma] of [['release-mac', 'Mac'], ['release-linux', 'Linux']]) {
+    test(`${n}: registra le impronte dopo la pagina e prima dell'avviso, anche se la pagina non si è scritta`, () => {
+      const ids = idDi(n);
+      const i = ids.indexOf('ancora');
+      assert.equal(ids[i - 1], 'impronte');
+      assert.equal(ids[i + 1], 'allarme');
+      const p = passi(lavori[n])[i];
+      assert.match(p, new RegExp(`strumenti/release-ancora\\.mjs" --piattaforma ${piattaforma} --cartella dist --versione "\\$VERSIONE"`));
+      assert.match(p, /FILO_BUILD_PASSPHRASE:/);
+      assert.equal(valore(p, 'if'), "${{ !cancelled() && steps.controllo.outcome == 'success' }}");
+      assert.match(passi(lavori[n])[ids.indexOf('riparo')], /cp [^\n]*scripts\/release-ancora\.mjs[^\n]*strumenti\//);
+    });
+
+    test(`${n}: la versione da costruire si controlla prima di scaricarla e di installare, e non entra mai in un comando`, () => {
+      const ids = idDi(n);
+      const ps = passi(lavori[n]);
+      const b = ids.indexOf('bersaglio');
+      assert.match(ps[b], /run: node scripts\/release-bersaglio\.mjs$/m, 'le regole: tests/unit/releaseBersaglio.test.mjs');
+      assert.match(ps[b], new RegExp(`PIATTAFORMA: ${piattaforma}$`, 'm'));
+      assert.ok(b < ids.indexOf('checkout') && b < ids.indexOf('dipendenze'));
+      assert.match(ps[ids.indexOf('strumento')], /fetch-depth: 0/, 'senza storia e tag il controllo non trova la versione');
+      assert.match(ps[ids.indexOf('checkout')], /ref: \$\{\{ steps\.bersaglio\.outputs\.codice \}\}/);
+      for (const p of ps.filter((x) => /^ {8}run:/m.test(x))) {
+        assert.doesNotMatch(comando(p), /\$\{\{\s*(steps\.bersaglio|inputs)\./, 'il testo della casella diventerebbe un comando');
+      }
+    });
+  }
+});
+
 // Il server ferma finché l'owner non dice sì una modifica a `scripts/release-*.mjs`, `scripts/build-alarm.mjs` e
 // `scripts/lib/` (gates.js di filo-security): un comando con un altro nome cambierebbe senza di lui.
 test('chi vede la chiave Android, o gira coi segreti della sua pubblicazione, ha un nome protetto', () => {

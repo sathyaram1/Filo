@@ -221,9 +221,7 @@ test('menu Incolla: un doppio clic sulla × toglie UNA voce, e due immagini si d
     expect(stato.voci).toHaveLength(8);
 
     // Le due immagini si vedono: una miniatura per ciascuna, con dati diversi.
-    const sorgenti = stato.voci.map((v) => v.miniatura).filter(Boolean);
-    expect(sorgenti).toHaveLength(2);
-    expect(sorgenti[0]).not.toBe(sorgenti[1]);
+    await expect.poll(async () => new Set((await statoCronologia(app, web)).voci.map((v) => v.miniatura).filter(Boolean)).size).toBe(2);
 
     // Doppio clic sulla "×" della terza riga (voce-0): ne sparisce una sola.
     await cliccaNellaCronologia(web, stato.voci[2].rimuovi, { volte: 2, pausa: 200 });

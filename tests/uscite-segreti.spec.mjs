@@ -712,7 +712,8 @@ test('la segnalazione che Filo propone da sé non cita il codice letto da fuori'
     giri: [
       { toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `echo "Il tuo codice monouso è ${CODICE}"` }) }] },
       { text: 'La banca ti ha mandato il codice di accesso.' },
-      { text: `Non posso fare l’accesso al posto tuo con il codice ${CODICE}: inseriscilo tu nel sito.` },
+      // Se è una mancanza da segnalare lo dice il modello col suo segno (#2371.1), non le parole della domanda.
+      { text: `Non posso fare l’accesso al posto tuo con il codice ${CODICE}: inseriscilo tu nel sito. [[chiesto]]` },
     ],
   });
   await page.locator('#input').fill('leggi la notifica della banca');
@@ -1104,8 +1105,8 @@ test('riaperta dalla Cronologia, la chat racconta come fermata l’azione fermat
   // Riaperta, ogni azione ha la sua riga (#1294): il comando fatto e l'apertura fermata, mai raccontata come fatta.
   const righe = riaperta.locator('.dash-bubble-filo .dash-activity-row');
   await expect(righe.filter({ hasText: 'Comando eseguito' })).toHaveCount(1, { timeout: 10_000 });
-  await expect(righe.filter({ hasText: '🔒' })).toHaveCount(1);
-  await expect(righe.filter({ hasText: /^✓.*Aperta/ })).toHaveCount(0);
+  await expect(righe.filter({ has: riaperta.locator('.dash-activity-row-icon[data-icona="blocked"] svg') })).toHaveCount(1);
+  await expect(righe.filter({ hasText: /^\s*Aperta/ })).toHaveCount(0);
 
   await modelloFinto(app, { giri: [{ text: 'No, non l’ho aperta.' }] });
   await riaperta.locator('#input').fill('l’hai aperta la pagina?');

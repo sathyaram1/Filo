@@ -44,12 +44,20 @@
       case 'tasto': {
         // Un incolla mostra quello che arriva al campo, come una scrittura (#783).
         if (typeof x.appunti === 'string' && x.appunti) return ['Incollare ', ...con('in', c), ' questo testo:\n', cit(x.appunti, true)];
+        if (x.appunti === true) return ['Incollare ', ...con('in', c), ' il testo che l\'utente ha negli appunti'];
         const mod = Array.isArray(a && a.modificatori) ? a.modificatori.map(String) : [];
         return ['Premere ', cit([...mod, String((a && a.tasto) ?? '')].join('+'), true), ' ', ...con(dentro ? 'in' : 'su', c)];
       }
       default: return ['Un gesto su ', ...c];
     }
   }
+  // Gli appunti li vede l'utente nel riquadro, mai un modello né l'archivio: possono essere una password appena copiata,
+  // e una corta nessun filtro la riconosce (#1762). Al loro posto resta il fatto che ci sono.
+  function senzaAppunti(a) {
+    const x = altraApp(a);
+    return x && typeof x.appunti === 'string' && x.appunti ? { ...a, _altraApp: { ...x, appunti: true } } : a;
+  }
+
   function descrivi(a) {
     const x = altraApp(a);
     if (!x || x.elenco) return 'Leggere quali finestre sono aperte sul computer';
@@ -65,7 +73,8 @@
       ? ['\n\nCon OK Filo potrà usare questa applicazione anche le prossime volte; i gesti che cambiano qualcosa te li chiede '
         + 'comunque. Lo cambi in Preferenze, alla voce Altre applicazioni.']
       : [];
-    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), ...perche, ...prima];
+    if (!global.SN_DESTINATARI && typeof require === 'function') require('./destinatari.js');
+    return [...g, ...(dove.length ? ['\n\n', ...dove] : []), ...global.SN_DESTINATARI.parti(x.destinatari), ...perche, ...prima];
   }
   // `x.da` (#783): da dove viene il testo, [{ testo, nome? }] scritto dal main con le provenienze della porta delle uscite.
   // I nomi (applicazione, finestra, file) li ha scritti altri: stanno in una citazione, come applicazione e finestra.
@@ -103,5 +112,5 @@
     return 'Gesto non fatto';
   }
 
-  global.SN_RIQUADRO_ALTRA_APP = { altraApp, costo, descrivi, descriviFatto };
+  global.SN_RIQUADRO_ALTRA_APP = { altraApp, costo, descrivi, descriviFatto, senzaAppunti };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

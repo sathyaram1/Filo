@@ -10,6 +10,7 @@ import { espandiInclusioni } from './role-text.mjs';
 import { perimetroNote as perimetroNoteBase, VERIFIER_SCOPE_FILE, verifierScope } from './verifier-scope.mjs';
 import { absolutizeRecipe, TOOLS_ROOT } from './tools-pin.mjs';
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lockfile-del-commit.mjs';
+import { contestoSecaudit } from './contesto-secaudit.mjs';
 import { sottoLaCartella } from './dentro-il-repo.mjs';
 import { cartellaCloneServer } from './git-server.mjs';
 import { attesePerLaConsegna, filaPerLaConsegna } from './consegna-manutentore.mjs';
@@ -374,16 +375,16 @@ function conImmagini(ctx) {
 function testoDiffVuoto({ commitPropri = null, soloMedia = 0 } = {}, diffServer = '') {
   if (soloMedia > 0) {
     const media = `Il diff di testo è vuoto: il ramo cambia solo ${soloMedia === 1 ? 'un file multimediale' : `${soloMedia} file multimediali`}, binari davvero, elencati in diffMedia.`;
-    return diffServer ? `${media} Il diff del server (diffServerFile) resta da giudicare intero, come dice il paragrafo «Lavoro server».` : media;
+    return diffServer ? `${media} Il diff del server (diffServerFile) resta da giudicare intero.` : media;
   }
   const perche = commitPropri === 0
     ? 'il ramo non ha commit propri rispetto a main'
     : `il ramo ${commitPropri > 0 ? `ha ${commitPropri} commit propri, ma ` : ''}ha lo stesso contenuto della sua base comune con main (modifiche che si annullano a vicenda)`;
-  if (diffServer) return `Il diff dell'app è vuoto davvero, ma è vuoto solo lui: ${perche}. Il diff del server (diffServerFile) porta le modifiche del lavoro e resta da giudicare intero, come dice il paragrafo «Lavoro server»: il diff dell'app vuoto non fa passare il controllo.`;
+  if (diffServer) return `Il diff dell'app è vuoto davvero, ma è vuoto solo lui: ${perche}. Il diff del server (diffServerFile) porta le modifiche del lavoro e resta da giudicare intero: il diff dell'app vuoto non fa passare il controllo.`;
   return commitPropri === 0 ? `Il diff è vuoto davvero: ${perche}, quindi non porta nessuna modifica.` : `Il diff è vuoto davvero: ${perche}.`;
 }
 
-// Il fatto sta nel payload, cosa farne nel ruolo (§ «Un ramo che non porta niente», _ramo-vuoto.md).
+// Il fatto sta nel payload, cosa farne nel ruolo (§ «Un ramo che non porta niente», _cornice-feedback.md).
 export const TESTO_RAMO_VUOTO = 'Il ramo non porta nessuna modifica rispetto a main: vale la sezione «Un ramo che non porta niente» delle tue istruzioni.';
 function conRamoVuoto(ctx) {
   return ctx && ctx.ramoVuoto === true ? { ramoVuoto: TESTO_RAMO_VUOTO } : {};
@@ -395,10 +396,34 @@ function conPiano(ctx) {
   return typeof ctx.piano === 'string' && ctx.piano.trim() ? { piano: ctx.piano } : {};
 }
 
+// La pagina di disegno del primo lavoro (#3488): a chi la riprende e a chi verifica, mai a chi riallinea.
+function conPagina(ctx) {
+  return typeof ctx.pagina === 'string' && ctx.pagina.trim() ? { pagina: ctx.pagina } : {};
+}
+
+// Dov'era il worker di prima quando il suo contenitore è ripartito, coi controlli già verdi (#4028). Lo conserva il server
+// fino al primo esito; il ruolo lo spiega in _contratto-worker.md.
+function conRiavvio(ctx) {
+  return ctx.riavvio && typeof ctx.riavvio === 'object' ? { riavvio: ctx.riavvio } : {};
+}
+
 // Un allarme della suite: il commit su cui ha dato il rosso, scritto dal server (FEEDBACK-STATES.md, Già risolto su main).
 export function conCommitProvato(ctx) {
   const c = String((ctx && ctx.commitProvato) || '').toLowerCase();
   return /^[0-9a-f]{40}$/.test(c) ? { commitProvato: c } : {};
+}
+
+// Un fuso che una risposta ha riaperto (#2233): la fusione che lo chiude ancora, se la risposta chiede quello che porta.
+export function conFusoRiaperto(ctx) {
+  const r = (ctx && ctx.fusoRiaperto) || {};
+  const fusione = String(r.fusione || '').toLowerCase();
+  return /^[0-9a-f]{40}$/.test(fusione) ? { fusoRiaperto: { domanda: /^D-\d+$/.test(String(r.domanda)) ? r.domanda : '', fusione } } : {};
+}
+
+// Un «rosso su main» messo in fila dal giro di lettura (#3411): l'indirizzo della corsa della suite in cui è rosso.
+export function conRossoDaCorsa(ctx) {
+  const u = String((ctx && ctx.rossoDaCorsa) || '');
+  return /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d{1,16}$/.test(u) ? { rossoDaCorsa: u } : {};
 }
 
 /**
@@ -433,7 +458,7 @@ export function buildPayload(bucket, ctx = {}) {
         diffServerBase: ctx.diffServer.base || null,
         diffServerHead: String(ctx.diffServer.head || ''),
       } : {};
-      // NESSUN campo del feedback: solo branch + diff, con la base e la punta su cui è calcolato.
+      // Nessun TESTO del feedback: solo id e numero, che servono a registrare il verdetto, e l'origine in forma chiusa.
       return {
         branch: bucket.branch, diff: ctx.diff || '', id: bucket.id, num: bucket.num,
         ...(ctx.diffBase && ctx.diffBase.sha ? {
@@ -444,6 +469,7 @@ export function buildPayload(bucket, ctx = {}) {
         ...(Array.isArray(ctx.diffBinari) ? { diffBinari: ctx.diffBinari } : {}),
         ...server,
         ...(ctx.diffVuoto ? { diffVuoto: testoDiffVuoto(ctx.diffVuoto, server.diffServer) } : {}),
+        ...contestoSecaudit(ctx),
       };
     }
     case 'verifier':
@@ -460,8 +486,10 @@ export function buildPayload(bucket, ctx = {}) {
         history: Array.isArray(ctx.history) ? ctx.history : [],
         historyDropped: Number(ctx.historyDropped) || 0,
         scope: verifierScope(ctx.scope).scope,
+        ...conPagina(ctx),
+        ...(Array.isArray(ctx.scostamenti) && ctx.scostamenti.length ? { scostamenti: ctx.scostamenti } : {}),
         ...(ctx.perimetro && typeof ctx.perimetro === 'object' ? { perimetro: ctx.perimetro } : {}),
-        ...conRamoVuoto(ctx),
+        ...conRamoVuoto(ctx), ...conRiavvio(ctx),
       };
     case 'fixer': {
       // La ripresa dopo la risposta dell'owner: il lavoro si era fermato su una
@@ -471,7 +499,7 @@ export function buildPayload(bucket, ctx = {}) {
       if (rip) {
         return {
           case: 'ripresa', branch: bucket.branch, id: bucket.id, num: bucket.num,
-          ...conBusta(ctx), feedback: ctx.feedback || null, ripresa: rip, ...conDecisioni(ctx), ...conImmagini(ctx), ...conPiano(ctx),
+          ...conBusta(ctx), feedback: ctx.feedback || null, ripresa: rip, ...conDecisioni(ctx), ...conImmagini(ctx), ...conPagina(ctx), ...conPiano(ctx), ...conRiavvio(ctx), ...conFusoRiaperto(ctx),
           history: Array.isArray(ctx.history) ? ctx.history : [],
           historyDropped: Number(ctx.historyDropped) || 0,
         };
@@ -488,7 +516,7 @@ export function buildPayload(bucket, ctx = {}) {
         ...(typeof ctx.critique === 'string' && ctx.critique.trim() ? { critique: ctx.critique } : {}),
         ...conDecisioni(ctx),
         ...conImmagini(ctx),
-        ...conRamoVuoto(ctx),
+        ...conRamoVuoto(ctx), ...conRiavvio(ctx),
       };
     }
     case 'new-work': {
@@ -498,7 +526,7 @@ export function buildPayload(bucket, ctx = {}) {
       if (ctx.ripresa && typeof ctx.ripresa === 'object') out.ripresa = ctx.ripresa;
       if (bucket.ripartenza) out.ripartenza = bucket.ripartenza;
       if (bucket.ripartenzaPersa) out.ripartenzaPersa = { ...bucket.ripartenzaPersa, nota: testoRipartenzaPersa(bucket.ripartenzaPersa) };
-      return { ...out, ...conPiano(ctx), ...(Array.isArray(ctx.suMain) && ctx.suMain.length ? { suMain: ctx.suMain } : {}), ...conCommitProvato(ctx) };
+      return { ...out, ...conPagina(ctx), ...conPiano(ctx), ...conRiavvio(ctx), ...(Array.isArray(ctx.suMain) && ctx.suMain.length ? { suMain: ctx.suMain } : {}), ...conCommitProvato(ctx), ...conFusoRiaperto(ctx), ...conRossoDaCorsa(ctx) };
     }
     case 'perizia':
       return { case: 'perizia', id: bucket.id, num: bucket.num, ...conBusta(ctx), feedback: ctx.feedback || null, ...conImmagini(ctx) };

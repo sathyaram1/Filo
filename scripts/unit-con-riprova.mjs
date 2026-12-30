@@ -7,6 +7,7 @@ import { createWriteStream, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chiaviDelRegistroUnit } from './build-alarm.mjs';
+import { rigaRossaDelLanciatore } from './rossi-unit.mjs';
 import { SOLO } from './run-unit-tests.mjs';
 
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,7 +19,7 @@ export function fileRossi(registro, radice) {
 }
 
 /**
- * Perché la prima corsa non ha detto tutto ('' se l'ha detto): un file appeso, un gruppo interrotto o rosso senza
+ * Perché una corsa non ha detto tutto ('' se l'ha detto): un file appeso, un gruppo interrotto o rosso senza
  * colpevole, node non partito, un riepilogo mancante. Lì i rossi con un file non sono tutti i rossi, e rifare solo
  * quelli scagionerebbe test mai riportati (#1184). Le frasi sono quelle del lanciatore: la sentinella le prende da lui. PURA.
  */
@@ -35,16 +36,6 @@ export function corsaIncompleta(registro) {
   const gruppi = testo.match(/^\[test:unit\] gruppo \d+ di \d+/gm)?.length || 1;
   const riepiloghi = testo.match(/^# fail \d+/gm)?.length || 0;
   return riepiloghi < gruppi ? 'manca il riepilogo di node: la corsa non è arrivata in fondo' : '';
-}
-
-/**
- * I rossi della prima corsa passati alla riprova. Una riprova rossa senza file riconoscibili (lancio fallito, tetto
- * di tempo) non scagiona nessuno. PURA.
- */
-export function ripassati(rossi, { codice, rossiRiprova }) {
-  if (codice !== 0 && !rossiRiprova.length) return [];
-  const ancora = new Set(rossiRiprova);
-  return rossi.filter((f) => !ancora.has(f));
 }
 
 /** Il lanciatore degli unit, con l'uscita sia qui sia nel registro. */
@@ -76,8 +67,18 @@ export async function unitConRiprova(registro, { lanciatore = process.env.FILO_U
   writeFileSync(registro.replace(/(\.\w+)?$/, '-prima$1'), prima.testo);
   console.log(`\n[unit] riprova dei soli file rossi, una volta: ${rossi.join(', ')}`);
   const riprova = await corsa([SOLO, ...rossi], registro, lanciatore);
+  if (riprova.codice === 0) return { codice: 0, rossi: [], flaky: rossi };
   const rossiRiprova = fileRossi(riprova.testo, RADICE);
-  return { codice: riprova.codice, rossi: riprova.codice === 0 ? [] : rossiRiprova, flaky: ripassati(rossi, { codice: riprova.codice, rossiRiprova }) };
+  const aMeta = corsaIncompleta(riprova.testo) || (rossiRiprova.length ? '' : 'è rossa senza un file riconoscibile');
+  if (aMeta) {
+    // Un file bloccato alla riprova può non comparire fra i rossi: non è ripassato, e l'allarme deve nominarlo (#1184.4).
+    // Al registro tornano i rossi della prima corsa, con le righe del lanciatore che dicono chi si è fermato.
+    console.log(`\n[unit] la riprova non dice chi è ripassato: ${aMeta}. Restano rossi tutti i file della prima corsa.`);
+    const fermi = riprova.testo.split(/\r?\n/).filter(rigaRossaDelLanciatore);
+    writeFileSync(registro, [prima.testo, '[unit] alla riprova:', ...fermi, ''].join('\n'));
+    return { codice: riprova.codice, rossi, flaky: [] };
+  }
+  return { codice: riprova.codice, rossi: rossiRiprova, flaky: rossi.filter((f) => !rossiRiprova.includes(f)) };
 }
 
 async function main() {

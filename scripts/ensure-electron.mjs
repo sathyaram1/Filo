@@ -25,8 +25,10 @@
 //      uno zip di un'altra versione non si usa mai (#2127).
 //   5. `FILO_ELECTRON_URL=https://…` — un mirror esplicito dell'owner.
 //   6. URL ufficiale su github.com (curl): nell'ambiente «filo» passa, e lo usa anche la cache.
-//   7. Mirror npmmirror (override con ELECTRON_MIRROR), per un ambiente che nega github: qui il proxy lo
-//      respinge con 403, e provato prima costava un tentativo a ogni sessione (#3406).
+//   7. Il mirror di `ELECTRON_MIRROR`, solo se la variabile c'è: per un ambiente che nega github.
+//
+//   Ogni zip, da qualunque sorgente, si estrae solo se ha l'impronta scritta nel pacchetto npm (checksums.json), che il
+//   lockfile inchioda: mai una presa dal sito dello zip (#3779). Uno alterato si scarta e si prova la sorgente dopo.
 //
 //   Il criterio di "già installato" (dist/version == versione del package,
 //   path.txt ESATTO, binario presente) sta in scripts/lib/motore-electron.mjs.
@@ -36,6 +38,7 @@
 
 import { existsSync, readFileSync, writeFileSync, chmodSync, mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
@@ -89,11 +92,26 @@ if (isInstalled()) {
 const ZIP_NAME = `electron-v${version}-linux-x64.zip`;
 const tmpZip = join(os.tmpdir(), ZIP_NAME);
 
+let attesa = '';
+try { attesa = String(JSON.parse(readFileSync(join(ELECTRON_DIR, 'checksums.json'), 'utf8'))[ZIP_NAME] || ''); } catch { /* lo dice il controllo qui sotto */ }
+if (!/^[0-9a-f]{64}$/.test(attesa)) {
+  log(`il pacchetto electron non dice l'impronta di ${ZIP_NAME} (checksums.json): senza, nessuno zip si estrae. Rifai \`npm ci\`.`);
+  process.exit(1);
+}
+
+/** Lo zip in `file` se ha l'impronta attesa, altrimenti null. */
+function seIntegro(file, label) {
+  const vera = createHash('sha256').update(readFileSync(file)).digest('hex');
+  if (vera === attesa) return file;
+  log(`SCARTATO lo zip da ${label}: l'impronta è ${vera}, quella del pacchetto npm ${attesa}.`);
+  return null;
+}
+
 function curlTo(url, dest, label) {
   log(`scarico Electron v${version} da ${label} con curl…`);
   try {
     execFileSync('curl', ['-sSL', '--fail', '--max-time', '300', '-o', dest, url], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
-    return dest;
+    return seIntegro(dest, label);
   } catch (e) {
     log(`  download da ${label} fallito: ${e && e.message ? e.message : e}`);
     return null;
@@ -104,14 +122,16 @@ function curlTo(url, dest, label) {
 // uniche affidabili quando la policy blocca github), poi quelle di rete.
 function resolveZip() {
   const envZip = process.env.FILO_ELECTRON_ZIP;
-  if (envZip) {
-    if (existsSync(envZip)) { log(`uso lo zip da FILO_ELECTRON_ZIP: ${envZip}`); return envZip; }
-    log(`FILO_ELECTRON_ZIP="${envZip}" non esiste — provo le altre sorgenti.`);
+  if (envZip && !existsSync(envZip)) log(`FILO_ELECTRON_ZIP="${envZip}" non esiste — provo le altre sorgenti.`);
+  for (const [file, label] of [
+    [envZip, 'FILO_ELECTRON_ZIP'],
+    [join(ROOT, 'vendor', 'electron', ZIP_NAME), 'vendor/electron'],
+    [join(process.env.FILO_CACHE_DIR || '/opt/filo-cache', ZIP_NAME), 'cache dell\'ambiente'],
+  ]) {
+    if (!file || !existsSync(file) || !seIntegro(file, label)) continue;
+    log(`uso lo zip da ${label}: ${file}`);
+    return file;
   }
-  const vendored = join(ROOT, 'vendor', 'electron', ZIP_NAME);
-  if (existsSync(vendored)) { log(`uso lo zip vendored nel repo: ${vendored}`); return vendored; }
-  const cache = join(process.env.FILO_CACHE_DIR || '/opt/filo-cache', ZIP_NAME);
-  if (existsSync(cache)) { log(`uso lo zip della cache dell'ambiente: ${cache}`); return cache; }
   if (process.env.FILO_ELECTRON_URL) {
     const got = curlTo(process.env.FILO_ELECTRON_URL, tmpZip, 'FILO_ELECTRON_URL');
     if (got) return got;
@@ -119,15 +139,15 @@ function resolveZip() {
   const ghUrl = `https://github.com/electron/electron/releases/download/v${version}/${ZIP_NAME}`;
   const ghGot = curlTo(ghUrl, tmpZip, 'github.com');
   if (ghGot) return ghGot;
-  const mirror = (process.env.ELECTRON_MIRROR || 'https://npmmirror.com/mirrors/electron/').replace(/\/*$/, '/');
-  return curlTo(`${mirror}v${version}/${ZIP_NAME}`, tmpZip, 'npmmirror');
+  if (!process.env.ELECTRON_MIRROR) return null;
+  return curlTo(`${process.env.ELECTRON_MIRROR.replace(/\/*$/, '/')}v${version}/${ZIP_NAME}`, tmpZip, 'ELECTRON_MIRROR');
 }
 
 const zip = resolveZip();
 if (!zip) {
   log('IMPOSSIBILE procurare il binario Electron da nessuna sorgente.');
-  log("La network policy dell'ambiente blocca il download da github (403) e non");
-  log('esiste uno zip locale/vendored. Opzioni per l\'owner (fuori sessione):');
+  log('Se sopra c\'è uno zip SCARTATO, quella sorgente dà un file alterato o interrotto. Altrimenti la network policy');
+  log('blocca github (403) e non c\'è uno zip locale/vendored. Opzioni per l\'owner (fuori sessione):');
   log('  a) allowlist di github.com / objects.githubusercontent.com nella network policy;');
   log(`  b) vendoring: committa lo zip in vendor/electron/${ZIP_NAME} dal tuo PC (arriva col fetch git);`);
   log('  c) esporta FILO_ELECTRON_ZIP=/path/…zip oppure FILO_ELECTRON_URL=<mirror allowlistato>.');

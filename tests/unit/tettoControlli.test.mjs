@@ -10,9 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 import {
   MINUTI_ANDROID, MINUTI_DOPO_GLI_SPEC, MINUTI_PREPARA_ANDROID, MINUTI_UNIT, SECONDI_PER_SPEC, SPEC_PER_LOTTO, TETTO_COMANDO_MIN, TETTO_LANCIO_MIN, USCITA_A_META,
-  VAR_TETTO, apriTetto, lanciPrevisti, minutiDelTetto, minutiPreparaAndroid, testoAMeta, uscitaAlTetto,
+  VAR_TETTO, apriTetto, lanciPrevisti, minutiDelTetto, minutiPreparaAndroid, stimaDelLancio, stimaDurataControlli, testoAMeta, uscitaAlTetto,
 } from '../../scripts/lib/tetto-controlli.mjs';
-import { stimaDurataControlli } from '../../scripts/finish-local.mjs';
 import { exitCodeForOwnerMerge } from '../../scripts/lib/owner-merge.mjs';
 import { classificaFinish } from '../../scripts/lib/orchestratore.mjs';
 
@@ -130,6 +129,28 @@ test('le prove Android entrano nella durata prevista e nei lanci promessi, se gi
   assert.ok(diversi > 0, 'su qualche ramo largo i minuti di Android chiedono un lancio in più');
 });
 
+test('al rilancio con SDK e librerie già scaricati i lanci promessi sono quelli che servono, non uno di più (#2430.1)', () => {
+  const pronto = { android: true, androidPronto: true };
+  // 205 spec: il primo lancio ne lascia 105, e il rilancio li finisce da solo.
+  assert.equal(stimaDurataControlli(105, TETTO_LANCIO_MIN, pronto).lanci, 1);
+  assert.doesNotMatch(stimaDurataControlli(105, TETTO_LANCIO_MIN, pronto).testo, /Servono fino a/);
+  const sbagliati = [];
+  let diversi = 0;
+  for (let n = 0; n <= 1000; n += 1) {
+    const stima = stimaDurataControlli(n, TETTO_LANCIO_MIN, pronto).lanci;
+    const veri = Math.max(1, lanciVeri([n], TETTO_LANCIO_MIN, [MINUTI_ANDROID[0], MINUTI_ANDROID[0]]));
+    if (stima !== veri) sbagliati.push(`${n} spec: stimati ${stima}, servono ${veri}`);
+    if (stima !== stimaDurataControlli(n, TETTO_LANCIO_MIN, { android: true }).lanci) diversi += 1;
+  }
+  assert.deepEqual(sbagliati.slice(0, 5), []);
+  assert.ok(diversi > 0);
+  const nomi = Array.from({ length: 205 }, (_, i) => `tests/a${i}`);
+  const rilancio = stimaDelLancio([nomi, []], new Set(nomi.slice(0, 100)), TETTO_LANCIO_MIN, pronto);
+  assert.equal(rilancio.lanci, 1);
+  assert.match(rilancio.testo, /prove Android \(circa 1 minuto: SDK e librerie ci sono già\)/);
+  assert.equal(rilancio.a - stimaDelLancio([nomi, []], new Set(nomi.slice(0, 100)), TETTO_LANCIO_MIN).a, MINUTI_ANDROID[0]);
+});
+
 test('la preparazione di Android dura al più quanto è annunciato, e mai oltre il tetto del lancio', () => {
   assert.ok(MINUTI_PREPARA_ANDROID < MINUTI_ANDROID[1], 'nei minuti annunciati stanno anche le prove');
   const dopo = (minuti, tetto = TETTO_LANCIO_MIN) => minutiPreparaAndroid(apriTetto(tetto, { inizio: 0, ora: () => minuti * 60_000 }));
@@ -151,6 +172,33 @@ test('la stima conta aree toccate e rossi noti come gruppi, come li lancia finis
   }
   assert.deepEqual(sbagliati.slice(0, 5), []);
   assert.deepEqual(stimaDurataControlli([334, 0], TETTO_LANCIO_MIN), stimaDurataControlli(334, TETTO_LANCIO_MIN));
+});
+
+test('al rilancio la stima conta solo gli spec che restano, non i già verdi (#2777.1)', () => {
+  const nomi = (n, p) => Array.from({ length: n }, (_, i) => `tests/${p}${i}`);
+  const [aree, rossiNoti] = [nomi(334, 'a'), nomi(3, 'r')];
+  const stima = (verdi) => stimaDelLancio([aree, rossiNoti], verdi, TETTO_LANCIO_MIN);
+  assert.deepEqual(stima(null), stimaDurataControlli([334, 3], TETTO_LANCIO_MIN), 'senza memoria contano tutti');
+  // Un lancio dopo l'altro, coi verdi che ognuno lascia: i lanci promessi scendono fino all'ultimo.
+  const visti = [];
+  const verdi = new Set();
+  while (verdi.size < 337) {
+    const s = stima(verdi);
+    visti.push(s.lanci);
+    if (verdi.size) assert.match(s.testo, new RegExp(`unit più ${337 - verdi.size} spec.*; ${verdi.size} già verdi`));
+    [...aree, ...rossiNoti].filter((x) => !verdi.has(x)).slice(0, 160).forEach((x) => verdi.add(x));
+  }
+  assert.deepEqual(visti, [3, 2, 1]);
+  assert.ok(stima(new Set(aree.slice(0, 160))).a < stima(null).a, 'anche la durata scende');
+  const tutti = stima(verdi);
+  assert.match(tutti.testo, /solo unit: gli spec scelti \(337\) sono già verdi/);
+  assert.equal(tutti.lanci, 1);
+  // Con le prove Android i minuti loro restano, gli spec già verdi no.
+  const conAndroid = stimaDelLancio([aree, rossiNoti], verdi, TETTO_LANCIO_MIN, { android: true });
+  assert.match(conAndroid.testo, /unit, prove Android \(.*\): gli spec scelti \(337\) sono già verdi/);
+  assert.equal(conAndroid.a - tutti.a, MINUTI_ANDROID[1]);
+  // I verdi di un altro ramo, fuori dalla scelta, non tolgono niente.
+  assert.deepEqual(stima(new Set(['tests/altro'])), stima(null));
 });
 
 test('il tetto ferma al primo lotto che non sta e tutti quelli dopo, senza saltarne', () => {
@@ -200,7 +248,8 @@ test('finish:check passa il tetto a ogni lancio di spec ed esce a metà prima de
   assert.ok(ferma < main.lastIndexOf('testoCheckPassato('), 'un lancio a metà non dice mai «passati»');
   assert.match(main, /uscitaAlTetto\(\{[^}]*unitRossi \}\)/, 'la fermata sa se i controlli di logica sono già rossi');
   assert.doesNotMatch(main, /process\.exit\(USCITA_A_META\)/, 'nessuna strada esce a metà senza passare dalla regola');
-  assert.match(main, /stimaDurataControlli\(\[blocking\.length, informative\.length\], tetto \? tetto\.minuti : 0, \{ android: provaAndroid \}\)/);
+  assert.match(main, /stimaDelLancio\(\[blocking, informative\], memoria && memoria\.verdi, tetto \? tetto\.minuti : 0, \{ android: provaAndroid, androidPronto \}\)/);
+  assert.match(main, /const androidPronto = provaAndroid && existsSync\(segnoDiPronta\(join\(albero\.dir, 'android'\)\)\)/, 'lo dice il segno di prepara, non i verdi: quelli viaggiano nel piano su una macchina vuota');
   // La stima e la fermata dividono gli spec con la stessa regola.
   const lotti = src.slice(src.indexOf('export function runSpecsALotti('), src.indexOf('export { leggiSpecVerdi'));
   assert.match(lotti, /aLotti\(restano, tetto\.specPerLotto\)/);
@@ -211,12 +260,4 @@ test('l\'orchestratore rilancia un finish fermato a metà invece di fermarsi', (
   assert.equal(classificaFinish({ code: USCITA_A_META, out: 'Controlli a metà' }), 'a-meta');
   const src = senzaCommenti('scripts/lib/orchestratore.mjs');
   assert.match(src, /if \(k === 'a-meta'\) \{.*continue; \}/);
-});
-
-test('i ruoli dicono di rilanciare un finish:check fermato a metà', () => {
-  for (const f of ['_contratto-worker.md', '_critica-e-livelli.md']) {
-    const testo = readFileSync(resolve(ROOT, 'routines', 'roles', f), 'utf8');
-    assert.match(testo, new RegExp(`a metà[^]{0,200}${USCITA_A_META}|${USCITA_A_META}[^]{0,200}a metà`), f);
-    assert.match(testo, /rilancia/i, f);
-  }
 });

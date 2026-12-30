@@ -133,6 +133,25 @@ test('isLocalHost copre loopback, *.localhost e gli IP privati', () => {
   assert.equal(isLocalHost('example.com'), false);
 });
 
+test('un indirizzo di casa scritto come IPv6 è di casa anche come lo riscrive URL (#1528)', () => {
+  const { isLanAddress, questoComputer } = globalThis.SN_URL_NAV;
+  const host = (ip) => new URL(`http://[${ip}]/`).hostname;
+  for (const ip of ['::ffff:192.168.1.1', '64:ff9b::192.168.1.1', '2002:c0a8:101::1', 'fe90::1', 'fec0::1', 'fd12::3']) {
+    assert.equal(isLocalHost(host(ip)), true, ip);
+    assert.equal(isLanAddress(host(ip)), true, ip);
+    assert.equal(questoComputer(host(ip)), false, ip);
+  }
+  for (const ip of ['::ffff:127.0.0.1', '::1']) {
+    assert.equal(isLocalHost(host(ip)), true, ip);
+    assert.equal(questoComputer(host(ip)), true, ip);
+    assert.equal(isLanAddress(host(ip)), false, `${ip}: il computer stesso non è un altro apparecchio`);
+  }
+  for (const ip of ['::ffff:8.8.8.8', '64:ff9b::8.8.8.8', '2001:db8::1']) {
+    assert.equal(isLocalHost(host(ip)), false, ip);
+    assert.equal(isLanAddress(host(ip)), false, ip);
+  }
+});
+
 // ─── #433: i nomi della rete di casa sono host LOCALI ────────────────────────
 //
 // nas.lan, raspberrypi.local, fritz.box non esistono nel DNS pubblico: li

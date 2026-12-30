@@ -148,7 +148,7 @@
     return { deck: touched, changed: true, taggedCount };
   }
 
-  // ── Filtro semantico dei risultati di ricerca (§4.1) ───────────────────────
+  // ── Filtro semantico dei risultati di ricerca ───────────────────────
   // La chat produce una query Scryfall LARGA (con sinonimi) + un "criterio" in
   // linguaggio naturale; il sistema tiene solo le carte che, giudicate da un
   // LLM economico, rispettano quel criterio. Cache: { carta come l'ha vista il giudice → { critKey → bool } }; chi la
@@ -233,7 +233,7 @@
     return next;
   }
 
-  // Riga della risposta in chat dopo il giudice (§4.1): una scartata non si mostra mai, una non controllata si dichiara
+  // Riga della risposta in chat dopo il giudice: una scartata non si mostra mai, una non controllata si dichiara
   // (la lista la segna con ?), e le carte trovate oltre quelle arrivate al giudice (`total` > `found`) pure (#382).
   // `broken`: le pagine dopo `found` non sono arrivate per un guasto, non per un tetto; si riprova, non si restringe.
   function searchFilterNote({ found, kept, unverified, criterion, why, total = 0, broken = false }) {

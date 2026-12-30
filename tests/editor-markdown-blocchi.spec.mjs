@@ -179,13 +179,38 @@ test('Annulla e Ripeti anche da un titolo, da una citazione e da una voce di ele
     const finale = `<p>sopra</p>${dopo}<p>sotto</p>`;
     expect(await html(page), seq).toBe(finale);
     const scritto = `<p>sopra</p>${vuoto.replace('<br>', seq)}<p>sotto</p>`;
-    const premi = async (tasto, atteso) => {
-      for (let i = 0; i < 10 && (await html(page)).replaceAll('&nbsp;', ' ') !== atteso; i++) await page.keyboard.press(tasto);
+    // Due passi: la X, e la conversione intera.
+    const premi = async (tasto) => {
+      for (let i = 0; i < 2; i++) await page.keyboard.press(tasto);
       return (await html(page)).replaceAll('&nbsp;', ' ');
     };
-    expect(await premi('Control+Z', scritto), `annulla ${dove} ${seq}`).toBe(scritto);
-    expect(await premi('Control+Shift+Z', finale), `ripeti ${dove} ${seq}`).toBe(finale);
+    expect(await premi('Control+Z'), `annulla ${dove} ${seq}`).toBe(scritto);
+    expect(await premi('Control+Shift+Z'), `ripeti ${dove} ${seq}`).toBe(finale);
+    // Chi annulla per tenere il segno come testo continua a scrivere dopo il segno.
+    await premi('Control+Z');
+    await page.keyboard.type('tenuto');
+    expect((await html(page)).replaceAll('&nbsp;', ' '), `scrivi dopo l'annulla ${dove} ${seq}`).toBe(scritto.replace(seq, `${seq}tenuto`));
   }
+});
+
+test('cancellata l\'ultima riga del foglio, e sotto una tabella, le scorciatoie di riga funzionano ancora e si salvano', async ({ openTab }) => {
+  const page = await apriFoglioNuovo(openTab);
+  for (const segno of ['# ', '> ', '- ']) {
+    await mettiFoglio(page, '<p><br></p>', 'p');
+    await page.keyboard.type(segno);
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
+    await page.keyboard.type('# Titolo');
+    expect(await html(page), segno).toBe('<h1>Titolo</h1>');
+  }
+  const tabella = '<table><tbody><tr><td>a</td></tr></tbody></table>';
+  await mettiFoglio(page, tabella, 'td');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.type('# Sotto');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('testo');
+  await salvaERicarica(page);
+  await expect(page.locator('#doc > table + h1')).toHaveText('Sotto');
+  await expect(page.locator('#doc > h1 + p')).toHaveText('testo');
 });
 
 test('in una riga vuota fra due paragrafi la scorciatoia cambia quella riga, non il paragrafo dopo', async ({ openTab }) => {

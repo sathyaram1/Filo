@@ -20,6 +20,7 @@
   <!-- #256 — cronologia appunti: chiave di una voce, etichetta e testo della
        conferma, gli stessi che usa il menu "Incolla" del tasto destro. -->
   <script src="filo://shared/clipboardHistory.js"></script>
+  <script src="filo://shared/numeri.js"></script>
   <!-- Icone di Filo: serve il ripiego dell'immagine copiata che non si riesce a
        disegnare, lo stesso che usa il menu "Incolla". -->
   <script src="filo://shared/icons.js"></script>
@@ -419,6 +420,10 @@
             <span id="sec-clip-tieni-label"></span>
           </label>
           <span class="sn-muted" id="sec-clip-desc"></span>
+        </div>
+        <div class="sn-privacy-riga" id="sec-clip-scelta-riga" style="margin-bottom:12px">
+          <label class="sn-muted" id="sec-clip-scelta-label" for="sec-clip-scelta"></label>
+          <select id="sec-clip-scelta"></select>
         </div>
         <div class="sn-muted" id="sec-clip-empty" style="display:none"></div>
         <div class="sn-clip-search" id="sec-clip-search-row" style="display:none">

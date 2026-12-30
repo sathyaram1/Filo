@@ -8,7 +8,7 @@
     console.error('[Filo shell] filoShell non disponibile (preload non caricato?)');
     return;
   }
-  window.SN_RILASCIO_VISTA?.ascolta(document, { percorsoDi: api.percorsoDelFile, manda: api.rilascioNellaChat });
+  window.SN_RILASCIO_VISTA?.ascolta(document, { percorsoDi: api.percorsoDelFile, manda: api.rilascioNellaChat, apri: api.fileSullaFila });
 
   // Il nome del tasto si compone qui, non nell'HTML: regola in CLAUDE.md § Mac.
   const TASTI = window.SN_TASTI;
@@ -16,7 +16,8 @@
 
   const tabsEl = document.getElementById('tabs');
   const newBtn = document.getElementById('tab-new');
-  window.SN_LINK_SU_SCHEDA?.ascolta(document, { fila: tabsEl.closest('.tab-row'), schede: tabsEl, nuova: newBtn, manda: api.linkSuScheda });
+  const segnoDelPosto = window.SN_LINK_SU_SCHEDA?.ascolta(document, { fila: tabsEl.closest('.tab-row'), schede: tabsEl, nuova: newBtn, manda: api.linkSuScheda });
+  api.onPostoScheda?.((on) => segnoDelPosto?.posto(on));
   window.SN_SCHEDA_SOTTO?.ascolta(document, { schede: tabsEl, apri: (id) => api.tabs.activate(id) });
   if (newBtn) newBtn.dataset.tip = window.SN_FILA_SCHEDE.nomeNuova();
   // #871 — la maniglia apre e chiude la barra laterale; un clic altrove nella fila la chiude.
@@ -201,6 +202,7 @@
       { label: 'Aperti per dopo', icon: 'saveForLater', url: 'filo://home/home.html' },
       { label: 'Download', icon: 'download', url: 'filo://downloads/downloads.html' },
       { label: 'Memorie', icon: 'memory', url: 'filo://quaderno/quaderno.html' },
+      { label: 'Ricorrenti', icon: 'repeat', url: 'filo://ricorrenti/ricorrenti.html' },
       { type: 'separator' },
       inPausaVisibili.bacheca
         ? { label: 'Bacheca', icon: 'board', url: 'filo://board/board.html' }
@@ -219,6 +221,7 @@
       { label: 'Modelli', icon: 'models', url: 'filo://options/options.html' },
       { label: 'Altro', icon: 'sliders', url: 'filo://options/altro.html' },
       { label: 'Sicurezza', icon: 'lock', url: 'filo://security/security.html' },
+      { label: 'Password', icon: 'key', url: 'filo://password/password.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
       { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html' },
@@ -870,7 +873,6 @@
     premuta: startTabDrag,
     ridisegnata: () => { try { ANTEPRIMA.ridisegnata(); } catch (_) {} },
     dopo: () => {
-      // Non c'è un campo URL: l'indirizzo si scrive dalla home.
       const a = activeTab();
       backBtn.disabled = !(a && a.canBack);
       fwdBtn.disabled = !(a && a.canFwd);
@@ -1008,6 +1010,7 @@
   async function dimenticaSito(id) {
     let r = null;
     try { r = await api.tabs.dimenticaSito(id); } catch (_) { r = null; }
+    if (r && r.annullato) return;
     if (!r || !r.ok) {
       showToast('Filo non è riuscito a dimenticare il sito. Riprova dal tasto destro sulla scheda.', 'sito_dimenticato');
       return;
@@ -1094,6 +1097,7 @@
       else if (action === 'tab-pubblicita-si' || action === 'tab-pubblicita-no') {
         api.message({ type: 'eccezione_sito', chi: 'pubblicita', dentro: action === 'tab-pubblicita-si', tabId: id }).catch(() => {});
       } else if (action === 'tab-blocca-sito') api.message({ type: 'eccezione_sito', chi: 'bloccati', dentro: true, tabId: id }).catch(() => {});
+      else if (action.startsWith('tab-file-')) api.message({ type: 'scheda_file', tabId: id, cosa: action.slice('tab-file-'.length) }).catch(() => {});
       else if (action.startsWith(PERMESSO)) togliPermesso(id, action.slice(PERMESSO.length));
       else if (action.startsWith('tab-proxy-go:')) proxyTab(id, action.slice('tab-proxy-go:'.length));
     });
@@ -1136,7 +1140,7 @@
     let davanti = true;
     let eraHome = null;
     const inHome = () => { const a = activeTab(); return isHomeUrl(a ? a.url : null); };
-    const riduci = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+    const riduci = () => ThemeTokens.animazioniTolte(document);
     const luogo = (c) => c.dataset.luogo || 'angolo';
     // Le parcheggiate per il sistema senza durata aspettano il ritorno; oltre questo numero le più vecchie restano solo lì.
     const FUORI_MAX = 30;
@@ -1620,6 +1624,11 @@
             const { id, fai } = a.btAcceso;
             return { label: a.label, verbo: a.verbo, onClick: () => api.message({ type: 'bluetooth_acceso', id: String(id), fai: String(fai) }).catch(() => {}) };
           }
+          // #1762 — «Salva» una password appena usata: qui passa solo quale proposta, la conferma la manda il main.
+          if (a && a.credenziale && !a.onClick) {
+            const { id, fai } = a.credenziale;
+            return { label: a.label, onClick: () => api.message({ type: 'credenziali_proposta', id: String(id), fai: String(fai) }).catch(() => {}) };
+          }
           // #975 — la proposta del menu del sito: «Sì» lo mette al primo posto su quel sito, «Annulla» lo toglie.
           if (a && a.menuDelSito && !a.onClick) {
             const { sito, attivo } = a.menuDelSito;
@@ -1701,6 +1710,15 @@
               onClick: () => api.downloads.rimettiNome(id, 'notifica').then((r) => {
                 if (r && r.ok) NOTIFS.show(r.cambiato ? `Il nome di prima era occupato: ora è «${r.nome}»` : `Nome di prima rimesso: ${r.nome}`, { tipo: 'nome_rimesso', indirizzo: r.indirizzo || '' });
                 else avvisoErrore((r && r.frase) || 'Non sono riuscito a rimettere il nome di prima', 'nome_non_rimesso');
+              }).catch(() => {}),
+            };
+          }
+          if (a && a.rimettiDownloadId && !a.onClick && api.downloads && api.downloads.rimetti) {
+            const id = a.rimettiDownloadId;
+            return {
+              label: a.label,
+              onClick: () => api.downloads.rimetti(id).then((r) => {
+                if (r && r.ok === false) avvisoErrore(r.error || 'Non sono riuscito a rimetterlo', 'download_failed');
               }).catch(() => {}),
             };
           }
@@ -1786,21 +1804,7 @@
     const ACTIVE = new Set(['progressing', 'paused']);
     const isActive = (r) => r && ACTIVE.has(r.state);
 
-    function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
-    function pct(r) {
-      if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
-      return null; // indeterminato (server senza Content-Length)
-    }
-    function stateLabel(r) {
-      switch (r.state) {
-        case 'completed': return 'Completato';
-        case 'cancelled': return 'Annullato';
-        case 'interrupted': return 'Interrotto';
-        case 'paused': return 'In pausa';
-        case 'pending': return 'In attesa di conferma';
-        default: return 'In corso';
-      }
-    }
+    const { peso: fmtBytes, percentuale: pct, statoAParole: stateLabel } = window.SN_SCARICAMENTI_AVANZAMENTO;
 
     // Un elenco svuotato non lascia aperto un pannello che direbbe solo «Nessun download».
     function aggiornaPannello() {
@@ -2291,11 +2295,9 @@
       e.preventDefault();
       const a = activeTab(); if (a) api.tabs.close(a.id, 'ctrl_w');
     } else if (meta && e.key.toLowerCase() === 'l') {
-      // L'indirizzo si digita dalla home: la stessa porta del tasto premuto in una pagina.
+      // La stessa porta del tasto premuto in una pagina: src/main/barraIndirizzo.js.
       e.preventDefault();
-      const a = activeTab();
-      if (a) api.tabs.scriviIndirizzo(a.id);
-      else api.tabs.open('filo://newtab/');
+      api.tabs.scriviIndirizzo();
     } else if (meta && e.key.toLowerCase() === 'r') {
       e.preventDefault();
       const a = activeTab(); if (a) api.tabs.reload(a.id, e.repeat ? '' : 'scorciatoia');
@@ -2461,7 +2463,8 @@
           if (msg && msg.textContent !== testo) msg.textContent = testo;
           return;
         }
-        if (prima.chiusa || !dopoUnaPausa) return;
+        // Una scheda fermata dal giudizio nasce da un clic dell'utente (#3254): tacere vorrebbe dire un clic che non fa niente.
+        if (!info.delClic && (prima.chiusa || !dopoUnaPausa)) return;
       }
       const voce = { pagina, url: info.url, carta: null, ultimo: ora, chiusa: false };
       popupAvvisati.set(tabId, voce);

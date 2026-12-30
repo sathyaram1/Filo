@@ -57,7 +57,7 @@ const conRighe = (righe) => () => ({ status: 200, body: { result: { ok: true, ri
 
 test('la spesa per slot arriva alla pagina; un costo non detto resta sconosciuto, mai zero', async () => {
   rispondi = conRighe([
-    { slot: 'judge1', nome: 'giudice 1', ieri: { chiamate: 4, spesa: 0.12, senzaCosto: 0, tokenIn: 9 }, settimana: { chiamate: 9, spesa: 0.8, senzaCosto: 1 }, prima: { chiamate: 0, spesa: 0 }, modelli: ['acme/aperto-1', 7] },
+    { slot: 'judge1', nome: 'giudice 1', ieri: { chiamate: 4, spesa: 0.12, senzaCosto: 0, tokenIn: 9 }, settimana: { chiamate: 9, spesa: 0.8, chiave: 0.8, senzaCosto: 1 }, prima: { chiamate: 0, spesa: 0 }, modelli: ['acme/aperto-1', 7] },
     { slot: 'judgeDesign', nome: 'giudice di design', ieri: { chiamate: 2, spesa: null, senzaCosto: 2 } },
     { slot: '<b>x</b>', nome: 'storto' },
   ]);
@@ -66,8 +66,14 @@ test('la spesa per slot arriva alla pagina; un costo non detto resta sconosciuto
   assert.equal(r.ok, true);
   assert.deepEqual(r.righe.map((x) => x.slot), ['judge1', 'judgeDesign']);
   assert.deepEqual(r.righe[0], {
-    slot: 'judge1', nome: 'giudice 1', ieri: { chiamate: 4, spesa: 0.12, senzaCosto: 0 }, settimana: { chiamate: 9, spesa: 0.8, senzaCosto: 1 },
-    prima: { chiamate: 0, spesa: 0, senzaCosto: 0 }, modelli: ['acme/aperto-1'],
+    slot: 'judge1', nome: 'giudice 1', ieri: { chiamate: 4, spesa: 0.12, chiave: null, senzaCosto: 0 }, settimana: { chiamate: 9, spesa: 0.8, chiave: 0.8, senzaCosto: 1 },
+    prima: { chiamate: 0, spesa: 0, chiave: null, senzaCosto: 0 }, modelli: ['acme/aperto-1'],
+  });
+  assert.equal(r.conto, null, 'un server che non dà il conto della settimana');
+  rispondi = () => ({ status: 200, body: { result: { ok: true, righe: [], conto: { budgetUsd: 20, settimana: { spesa: 6.4, minimo: true, giudicati: 100, medio: 0.064, aMonte: '<b>' }, proiezione: 14.9 } } } });
+  assert.deepEqual((await chiama()).conto, {
+    settimana: { spesa: 6.4, minimo: true, giudicati: 100, medio: 0.064, aMonte: null },
+    prima: { spesa: null, minimo: false, giudicati: null, medio: null, aMonte: null }, proiezione: 14.9,
   });
   assert.equal(r.righe[1].ieri.spesa, null);
   assert.equal(r.righe[1].settimana.spesa, null, 'un periodo che il server non manda non è una spesa di zero');

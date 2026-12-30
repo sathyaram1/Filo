@@ -107,7 +107,9 @@ test('sui feedback degli utenti, e su un locale già fidato, il tasto e la voce 
 // #3225: il server mette in coda già col «Segna fidato», e la pratica che lo chiedeva non lo chiede più dopo.
 test('chi chiede la fiducia: un tasto solo, anche col tasto destro, e in Fila non dice più che aspetta il tuo sì', async ({ openTab }) => {
   const page = await openTab(MANAGE);
+  // Aperta da una routine (#3225.2): il gesto non dipende da chi l'ha aperta.
   const fb = pratica({
+    clientId: 'routine:verifier', senderProof: 'server',
     status: 'design', statusReason: 'chiede_fiducia', fiducia: 'non_fidato',
     pipeline: { stage: 'nascita', action: 'human_review', skipped: 'chiede_fiducia', reasons: ['chiede_fiducia', 'chiede_fiducia'] },
   });
@@ -120,6 +122,7 @@ test('chi chiede la fiducia: un tasto solo, anche col tasto destro, e in Fila no
   await expect(page.locator('#mgDetail')).toContainText('aspetta il tuo «Segna fidato»');
   await expect(page.locator('#mgFidatoInCodaBtn')).toBeVisible();
   await expect(page.locator('#mgFiduciaBtn')).toBeHidden();
+  await page.screenshot({ path: 'tests/.shots/fidato-e-in-coda-routine.png' });
   await page.locator(`.mg-item[data-id="${fb._id}"]`).click({ button: 'right' });
   const menu = menuDi(page);
   await expect(menu.principale).toBeVisible();
@@ -138,6 +141,53 @@ test('chi chiede la fiducia: un tasto solo, anche col tasto destro, e in Fila no
   await expect(page.locator('#mgDetail')).not.toContainText('aspetta il tuo «Segna fidato»');
   await expect(page.locator('#mgDetail')).not.toContainText('chiede di renderlo fidato');
   await page.screenshot({ path: 'tests/.shots/fidato-e-in-coda-3225-fila.png' });
+});
+
+// #3917: la fiducia mette in coda senza passare da «→ Fila», e il commento scritto sopra i tasti si perdeva.
+const COMMENTO = 'Usa il blu, non il verde.';
+const CHIEDE = { clientId: 'routine:verifier', senderProof: 'server', status: 'design', statusReason: 'chiede_fiducia', fiducia: 'non_fidato' };
+async function conRisposte(page, fb, { fiducia = {}, commentoErr = '' } = {}) {
+  await apri(page, [fb]);
+  await page.evaluate((cfg) => {
+    window.__scritti = [];
+    const prima = window.filo.message;
+    window.filo.message = async (msg) => {
+      if (msg && msg.type === 'fiducia_segna') { window.__scritti.push('fiducia'); return Object.assign({ ok: true, fiducia: 'fidato' }, cfg.fiducia); }
+      if (msg && msg.type === 'feedback_update') { window.__scritti.push(msg.reviewComment); return cfg.commentoErr ? { ok: false, error: cfg.commentoErr } : { ok: true }; }
+      return prima(msg);
+    };
+  }, { fiducia, commentoErr });
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+  await page.locator('#mgAcceptComment').fill(COMMENTO);
+}
+const scritti = (page) => page.evaluate(() => window.__scritti);
+
+for (const [nome, over, tasto] of [
+  ['Fidato e in coda', CHIEDE, '#mgFidatoInCodaBtn'],
+  ['Segna fidato', { clientId: 'tester@esempio', senderProof: '' }, '#mgFiduciaBtn'],
+]) {
+  test(`il commento scritto prima di «${nome}» si salva, e poi si legge nella pratica`, async ({ openTab }) => {
+    const page = await openTab(MANAGE);
+    const fb = pratica(over);
+    await conRisposte(page, fb, { fiducia: { inCoda: true } });
+    await page.locator(tasto).click();
+    await expect(page.locator('#mgFiduciaBtn')).toHaveText('🤝 Fidato');
+    expect(await scritti(page)).toEqual([COMMENTO, 'fiducia']);
+    await expect(page.locator('#mgDetail')).toContainText(COMMENTO);
+  });
+}
+
+test('se la pratica resta ferma il commento resta nella casella; se il commento non si salva, il gesto non parte', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await conRisposte(page, pratica(CHIEDE), { fiducia: { fiducia: 'non_fidato' } });
+  await page.locator('#mgFidatoInCodaBtn').click();
+  await expect(page.locator('#mgActionMsg')).toContainText('Resta non fidato');
+  await expect(page.locator('#mgAcceptComment')).toHaveValue(COMMENTO);
+  await conRisposte(page, pratica(CHIEDE), { commentoErr: 'Il testo è troppo lungo.' });
+  await page.locator('#mgFidatoInCodaBtn').click();
+  await expect(page.locator('#mgActionMsg')).toContainText('il commento non si è salvato. Il testo è troppo lungo.');
+  await expect(page.locator('#mgAcceptComment')).toHaveValue(COMMENTO);
+  expect(await scritti(page)).toEqual([COMMENTO]);
 });
 
 test('dal tasto destro sulla scheda fa la stessa cosa del tasto', async ({ openTab }) => {

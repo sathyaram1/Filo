@@ -202,4 +202,8 @@ test('i file che il server ha trovato in conflitto o riscritti stanno nel perime
   assert.match(n, /in conflitto con `main`: `src\/menu\.js`/);
   assert.match(n, /cambiate dal riallineamento: `src\/a\.js`$/m);
   assert.doesNotMatch(perimetroNote('riallineamento', { shaVerificato: VERIFICATO }), /Guarda solo questi file/);
+  // #4341: una correzione che sta solo nel server si vede, col comando che la mostra.
+  const s = perimetroNote('riallineamento', { shaVerificato: VERIFICATO, server: { shaVerificato: RIALLINEATO, codice: ['functions/src/a.js'] } });
+  assert.ok(s.includes(`git diff ${RIALLINEATO}..HEAD -- <file>`), s);
+  assert.match(s, /cambiate dal riallineamento: `functions\/src\/a\.js`$/m);
 });

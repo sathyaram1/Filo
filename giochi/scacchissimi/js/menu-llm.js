@@ -34,7 +34,7 @@ function scriviStima(button, testo, spiegazione) {
 }
 
 // Il costo dal listino di Filo, il tempo dalle tue partite; un numero che non si conosce resta un trattino, e
-// l'hover dice perché. Un modello che i crediti non pagano resta, spento, col motivo.
+// l'hover dice perché. Un modello che la chiave di Filo non usa resta, spento, col motivo.
 async function aggiornaStime(llmMenu) {
     const F = window.filoScacchissimi;
     if (!F) return;
@@ -43,7 +43,7 @@ async function aggiornaStime(llmMenu) {
         const voce = stime[button.dataset.model];
         if (!voce) continue;
         const s = voce.stima;
-        button.dataset.nonPaga = s && !s.ok && s.motivo === 'crediti' ? s.testo : '';
+        button.dataset.nonPaga = s && !s.ok && s.motivo === 'politica' ? s.testo : '';
         const costo = s && s.ok ? s.breve : '–';
         const tempo = voce.secondi != null ? `${voce.secondi} s` : '– s';
         const quanto = voce.secondi != null
@@ -55,7 +55,7 @@ async function aggiornaStime(llmMenu) {
     aggiornaSpento(llmMenu);
 }
 
-// Senza rete o senza crediti i modelli si spengono col motivo; l'AI locale resta.
+// Senza rete o senza una chiave i modelli si spengono col motivo; l'AI locale resta.
 function aggiornaSpento(llmMenu) {
     const F = window.filoScacchissimi;
     const motivo = F ? F.motivoSpento() : '';

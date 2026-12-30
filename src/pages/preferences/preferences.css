@@ -37,6 +37,7 @@
   background: var(--sn-hover);
 }
 .sc-piu { color: var(--sn-muted); font-size: 11px; }
+.sc-passo { display: inline-flex; align-items: center; gap: 4px; }
 .sc-riga.sc-registra .sc-tasti {
   border-color: var(--sn-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sn-accent) 22%, transparent);
@@ -137,6 +138,8 @@
 .tc-aperta .tc-testo { display: block; -webkit-line-clamp: unset; line-clamp: none; }
 .tc-riga a { color: inherit; }
 .tc-riga a:hover { color: var(--sn-accent, inherit); }
+/* La firma è inchiostro scuro: sta su carta anche col tema scuro. */
+.dw-firma { display: block; height: 44px; max-width: 220px; object-fit: contain; background: #fff; border-radius: 6px; padding: 4px 8px; }
 /* In prova (#3073): la domanda e accanto lo stesso comando di Avanzate; «Vai all'impostazione» lo accende un attimo. */
 .prova-riga { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
 .prova-riga + .prova-riga { margin-top: 12px; }
@@ -149,3 +152,18 @@
 #sfondoHomeScegli[aria-busy="true"] { cursor: progress; opacity: 0.7; }
 #sec-sfondo-home.sfondo-home-sopra { outline: 2px dashed var(--sn-accent); outline-offset: 4px; border-radius: var(--sn-radius); }
 .sfondo-home-errore { color: var(--sn-error); font-size: 12px; margin: 6px 0 0; }
+/* Lo sfondo a parole (#3498): il campo prende la riga, le proposte e il carosello stanno sotto. */
+.sfondo-home-richiesta { margin-top: 10px; flex-wrap: nowrap; }
+.sfondo-home-richiesta input { flex: 1 1 auto; min-width: 0; }
+.sfondo-home-richiesta .sn-btn { flex: 0 0 auto; }
+.sfondo-home-stato { display: flex; align-items: center; gap: 7px; color: var(--sn-muted); font-size: 12px; margin: 8px 0 0; }
+.sfondo-home-giro { margin-top: 12px; }
+.sfondo-home-giro select { width: auto; }
+.sfondo-home-immagini { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; max-height: 260px; overflow-y: auto; }
+.sfondo-home-voce { position: relative; flex: 0 0 auto; }
+.sfondo-home-voce img { display: block; width: 112px; height: 70px; object-fit: cover; border-radius: var(--sn-radius); cursor: pointer; background: var(--sn-hover); outline: 2px solid transparent; outline-offset: -2px; transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, outline-color calc(0.15s * var(--sn-motion, 1)) ease; }
+.sfondo-home-voce img:hover { opacity: 0.85; }
+.sfondo-home-voce img:focus-visible, .sfondo-home-voce img[aria-pressed="true"] { outline-color: var(--sn-accent); }
+.sfondo-home-voce button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: var(--sn-bg); color: var(--sn-fg); font-size: 14px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease; }
+.sfondo-home-voce:hover button, .sfondo-home-voce:focus-within button { opacity: 0.95; }
+.sfondo-home-voce button:hover, .sfondo-home-voce button:focus-visible { color: var(--sn-error); }

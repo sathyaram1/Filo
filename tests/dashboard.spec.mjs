@@ -113,6 +113,22 @@ test.describe('dashboard', () => {
     }), created.timer.id);
   });
 
+  // #2556 — dal tasto destro un timer se ne va subito, ma l'avviso lo rimette com'era.
+  test('un timer tolto col tasto destro si rimette dall\'avviso, con la sua scadenza', async ({ openTab }) => {
+    const page = await openTab('filo://newtab/');
+    const timer = (await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_add_timer', label: 'Pasta', seconds: 600 }))).timer;
+    const carta = page.locator('.dash-carta', { hasText: 'Pasta' });
+    await expect(carta).toHaveCount(1);
+    await carta.click({ button: 'right' });
+    await menuDi(page).scegli('Togli il timer');
+    await expect(carta).toHaveCount(0);
+    await page.locator('#dashFlash button', { hasText: 'Rimetti' }).click();
+    await expect(carta).toHaveCount(1);
+    const { timers } = await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_get_timers' }));
+    expect(timers.find((t) => t.id === timer.id)?.endsAt).toBe(timer.endsAt);
+    await page.evaluate((id) => chrome.runtime.sendMessage({ type: 'filo_delete_timer', id }), timer.id);
+  });
+
   // Gli appunti non hanno più un archivio proprio da leggere/scrivere via
   // messaggi: Filo li scrive nei file dell'editor. Il percorso vero è coperto da
   // audit-notes-visibility.spec.mjs (Filo scrive → il testo compare nell'editor) e

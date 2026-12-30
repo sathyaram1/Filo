@@ -1,14 +1,21 @@
-// L'email dell'account Filo proposta sotto un campo di accesso di un sito (#1124), in una vista sopra la scheda: la
-// pagina non la legge e non la preme. L'email va al frame del campo solo alla scelta (clic, Invio, tasto destro).
-// Regole: patterns/una-conferma-su-un-sito-sta-fuori-dal-suo-documento.md
+// La proposta sotto un campo di un sito: l'email dell'account (#1124), accessi, indirizzi e carte salvati (#1762), in una
+// vista sopra la scheda che la pagina non legge e non preme. Il valore va al frame del campo solo alla scelta, e solo per quel
+// campo. Le righe: proposteCredenziali.js. Regole: patterns/una-conferma-su-un-sito-sta-fuori-dal-suo-documento.md
 
 const path = require('node:path');
 const { BrowserWindow, webContents: WebContents } = require('electron');
 const { collegaScorciatoie } = require('./shortcuts');
 const ContatoriHomePagina = require('./services/contatoriHomePagina');
+const Righe = require('./proposteCredenziali');
+const { cassaforte } = require('./services/cassaforte');
 require('../shared/campoAccesso.js');
 
 const C = globalThis.SN_CAMPO_ACCESSO;
+const K = globalThis.SN_CAMPO_CREDENZIALI;
+// Dopo una scelta il fuoco passa al campo dopo con la stessa voce già evidenziata: più tardi di così non è più lo stesso gesto.
+const CATENA_MS = 10000;
+const SVELTO_MS = 300;
+const FORMA = /^(lungo|corto)\/?$|^(mese|via|sigla)$/;
 // Ogni scelta (clic, tastiera, menu) vale quando la proposta è ferma sotto il campo da mezzo secondo: la pagina sceglie
 // quando farla comparire, sotto il cursore o un attimo prima dei tasti che chiede all'utente (#1536).
 const ARMA_MS = 500;
@@ -43,12 +50,10 @@ function emailAccount() {
 
 function opzioni(s) {
   const p = (s && s.propostaEmail) || {};
-  return { attiva: p.attiva !== false, incognito: p.incognito === true };
+  return { attiva: p.attiva !== false, incognito: p.incognito === true, cose: Righe.opzioni(s) };
 }
 
-function origineDi(frame) {
-  try { return String(frame.origin || ''); } catch (_) { return ''; }
-}
+const { origineDi } = Righe;
 
 function frameVivo(frame) {
   try { return !!frame && !frame.isDestroyed() && !frame.detached; } catch (_) { return false; }
@@ -65,6 +70,16 @@ function antenato(a, frame) {
     for (let i = 0; p && i < 32; i++, p = p.parent) if (p.processId === a.pid && p.routingId === a.rid) return true;
   } catch (_) {}
   return false;
+}
+
+const emailAmmessa = (o, incognito) => o.attiva && (!incognito || o.incognito);
+
+// L'account, le voci salvate e l'origine di adesso, non quelli di quando il campo ha parlato.
+function righeDi(c, o) {
+  if (!frameVivo(c.frame)) return [];
+  const email = emailAmmessa(o, c.incognito) ? emailAccount() : '';
+  const origine = Righe.origineAmmessa(c.frame);
+  try { return Righe.righePer({ ...c, origine: origine === c.origine ? origine : '' }, { email, opzioni: o.cose }); } catch (_) { return []; }
 }
 
 const istanze = new Set();
@@ -95,6 +110,7 @@ class PropostaEmail {
     this.numeri = new Map();
     // Per segno: dove sta, nel documento sopra, il riquadro di un'altra origine che contiene il campo.
     this.ancore = new Map();
+    this.catena = null;
     istanze.add(this);
     if (win && typeof win.once === 'function') {
       win.once('closed', () => { istanze.delete(this); this._butta(); });
@@ -117,19 +133,26 @@ class PropostaEmail {
     return !!c && c.wc === wc && c.frame === frame && c.campo === campo;
   }
 
-  campo(wc, frame, d, { email, tema, incognito = false }) {
+  campo(wc, frame, d, { opz, tema, incognito = false }) {
     if (this._vecchio(d)) return;
     if (!this._suo(wc, frame, d.campo)) {
       this._lascia(this.c);
-      this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: false, evidenziataA: 0, armataDa: 0, incognito };
+      this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: -1, evidenziataA: 0, armataDa: 0, scia: '', incognito };
       this._segui(wc);
+      const k = this.catena;
+      if (k && k.wc === wc && Date.now() < k.fino && k.origine === this.c.origine) this.c.catena = k.riga;
+      this.catena = null;
     }
     const c = this.c;
+    this.opz = opz;
     // Dopo Esc la ripropongono il rientro nel campo, un clic sul campo e lo scrivere dell'utente, come in Chrome.
     if ((d.motivo === 'focus' && !this._toccata()) || d.motivo === 'clic' || d.motivo === 'scrive') c.chiusa = false;
     // Chi scrive dopo aver evidenziato con la freccia vuole il suo testo: il prossimo Invio è della pagina.
-    if (d.motivo === 'input' || d.motivo === 'scrive') c.evidenziata = false;
-    Object.assign(c, { x: d.x, y: d.y, w: d.w, h: d.h, ancora: d.ancora, valore: d.valore, digitato: d.digitato, email, lasciato: false });
+    if (d.motivo === 'input' || d.motivo === 'scrive') { c.evidenziata = -1; c.catena = null; c.scia = ''; }
+    Object.assign(c, {
+      x: d.x, y: d.y, w: d.w, h: d.h, ancora: d.ancora, valore: d.valore, digitato: d.digitato, lasciato: false,
+      tipo: d.tipo, forma: d.forma, pieno: d.pieno, utente: d.utente,
+    });
     this.tema = tema;
     this.posa();
   }
@@ -205,16 +228,25 @@ class PropostaEmail {
     const c = this.c;
     if (!c) { this._nascondi(); return; }
     if (c.wc.isDestroyed()) { this.fine(); return; }
-    // L'account di adesso, non quello di quando il campo ha parlato: tornando alla scheda può essere cambiato.
-    c.email = emailAccount();
+    const prima = (c.righe || [])[c.evidenziata];
+    c.righe = c.chiusa ? [] : this._righe(c);
+    // L'evidenza segue la sua voce, non il posto: un elenco cambiato sotto non sposta la scelta dell'utente.
+    const scelta = prima || c.catena;
+    if (scelta) c.evidenziata = c.righe.findIndex((r) => r.tipo === scelta.tipo && r.id === scelta.id);
+    // Dopo una scelta la proposta nel campo dopo l'ha fatta comparire l'utente, non la pagina: finché sta ferma la
+    // tastiera vale subito. Se si sposta la voce resta evidenziata (un Invio manderebbe il modulo a metà) e aspetta la pausa.
+    if (!prima && c.catena && c.evidenziata >= 0) c.scia = 'ferma';
+    if (c.righe.length) c.catena = null;
     let a = null;
-    if (!c.chiusa && C.daProporre(c.valore, c.email, c.digitato)) {
+    if (c.righe.length) {
       try { a = this.area(c.wc); } catch (_) { a = null; }
     }
     const b = a ? this._dove(a, c) : null;
     if (!b) { this._nascondi(); return; }
     this._mostra(b);
   }
+
+  _righe(c) { return righeDi(c, this.opz || opzioni(null)); }
 
   // Sotto il campo, largo almeno quanto lui; sopra se sotto non c'è posto. Fuori dall'area della pagina, niente.
   _dove(a, c) {
@@ -239,7 +271,10 @@ class PropostaEmail {
 
   _stato() {
     const c = this.c;
-    return { email: c.email, evidenziata: !!c.evidenziata, tema: this.tema || { theme: 'system', tokens: {} } };
+    return {
+      righe: c.righe.map(({ tipo, icona, testo: t, dettaglio }) => ({ tipo, icona, testo: t, dettaglio })),
+      evidenziata: c.evidenziata, tema: this.tema || { theme: 'system', tokens: {} },
+    };
   }
 
   _mostra(b) {
@@ -249,8 +284,12 @@ class PropostaEmail {
     // Una proposta che si sposta o si allarga riarma la pausa, e la freccia data prima non vale più (#1536). Si confronta
     // col posto di quando la pausa è partita: a passi piccoli la misura di un attimo prima non se ne accorge (#1819).
     const spostata = this.mostrata && (!c.armata || LATI.some((k) => Math.abs(c.armata[k] - b[k]) > 4));
-    if (spostata) c.evidenziata = false;
+    if (spostata) {
+      if (c.scia) c.scia = 'mossa';
+      else c.evidenziata = -1;
+    }
     const s = this._stato();
+    if (this.mostrata && c.righe.some((r) => r.tipo === 'email')) this._contaMostrata(c);
     const chiave = JSON.stringify(s);
     if (chiave !== this.inviato && this.pronta) {
       this.inviato = chiave;
@@ -265,7 +304,7 @@ class PropostaEmail {
       vista.setVisible(true);
       this.mostrata = true;
       this._arma(b);
-      this._contaMostrata(c);
+      if (c.righe.some((r) => r.tipo === 'email')) this._contaMostrata(c);
     } else if (spostata) this._arma(b);
   }
 
@@ -278,25 +317,30 @@ class PropostaEmail {
   _finestraSpostata() {
     if (!this.mostrata || !this.c) return;
     this._arma(this.c.armata);
-    this._evidenzia(false);
+    if (this.c.scia) this.c.scia = 'mossa';
+    else this._evidenzia(-1);
   }
 
   _armata() {
     return !!this.c && this.mostrata && Date.now() - this.c.armataDa >= ARMA_MS;
   }
 
+  _tastieraPronta() {
+    return this._armata() || (!!this.c && this.mostrata && this.c.scia === 'ferma');
+  }
+
   _nascondi() {
     this.mostrata = false;
-    if (this.c) this.c.evidenziata = false;
+    if (this.c) { this.c.evidenziata = -1; this.c.scia = ''; }
     const vista = this.vista;
     if (!vista || vista.webContents.isDestroyed()) return;
     vista.setVisible(false);
     vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
   }
 
-  _evidenzia(on) {
-    if (!this.c || this.c.evidenziata === on) return;
-    this.c.evidenziata = on;
+  _evidenzia(i) {
+    if (!this.c || this.c.evidenziata === i) return;
+    this.c.evidenziata = i;
     this.posa();
   }
 
@@ -305,36 +349,55 @@ class PropostaEmail {
     if (!input) return false;
     const k = String(input.key || '');
     if (input.type === 'keyUp') return this.ingoiati.delete(k);
+    // Fra una scelta e la proposta nel campo dopo passa un attimo: un secondo Invio svelto spedirebbe il modulo a metà.
+    if (k === 'Enter' && input.type === 'keyDown' && !this.mostrata && this.sceltaA && Date.now() - this.sceltaA < SVELTO_MS) {
+      this.ingoiati.add(k);
+      return true;
+    }
     if (input.type !== 'keyDown' || !this.mostrata || !this.c || this.c.wc !== wc) return false;
     if (k === 'Tab') { this.c.chiusa = true; this.posa(); return false; }
     if (input.control || input.alt || input.meta || input.shift) return false;
+    const i = this.c.evidenziata;
     // Dentro la pausa, o tenuta premuta da prima, la freccia è della pagina: un tasto ingoiato sarebbe perso per l'utente.
     if (k === 'ArrowDown') {
-      if (input.isAutoRepeat || !this._armata()) {
-        if (!this.c.evidenziata) return false;
+      if (i < 0 && input.isAutoRepeat) return false;
+      if (!this._tastieraPronta()) {
+        if (i < 0) return false;
       } else {
         this.c.evidenziataA = Date.now();
-        this._evidenzia(true);
+        if (this.c.scia === 'mossa') this.c.scia = '';
+        this._evidenzia(Math.min(i + 1, this.c.righe.length - 1));
       }
-    } else if (k === 'ArrowUp' && this.c.evidenziata) this._evidenzia(false);
-    else if (k === 'Enter' && this.c.evidenziata) this._scegli('tastiera');
-    else if (k === 'Escape') { this._contaRisposta(this.c, 'rifiutata'); this.c.chiusa = true; this.posa(); } else return false;
+    } else if (k === 'ArrowUp' && i >= 0) this._evidenzia(i - 1);
+    // Un Invio tenuto premuto sceglierebbe da solo anche nel campo dopo.
+    else if (k === 'Enter' && i >= 0) {
+      if (!input.isAutoRepeat) this._scegli('tastiera', undefined, i);
+    } else if (k === 'Escape') { this._contaRisposta(this.c, 'rifiutata'); this.c.chiusa = true; this.posa(); } else return false;
     this.ingoiati.add(k);
     return true;
   }
 
-  _scegli(come, giro) {
+  _scegli(come, giro, i) {
     const c = this.c;
-    if (!c || !this._armata()) return;
+    if (!c || !(come === 'tastiera' ? this._tastieraPronta() : this._armata())) return;
     if (giro !== undefined && giro !== this.giro) return;
-    if (come === 'tastiera' && !(c.evidenziata && c.evidenziataA - c.armataDa >= ARMA_MS)) return;
-    const email = emailAccount();
-    if (!email || email !== c.email) { this.fine(); return; }
-    if (!frameVivo(c.frame) || origineDi(c.frame) !== c.origine) { this.fine(); return; }
-    try { c.frame.send('filo:broadcast', { type: RIEMPI(), campo: c.campo, email }); } catch (_) { this.fine(); return; }
-    this._contaRisposta(c, 'accettata', come);
-    c.valore = email;
-    c.digitato = true;
+    if (come === 'tastiera' && !c.scia && c.evidenziataA - c.armataDa < ARMA_MS) return;
+    const riga = c.righe[i];
+    if (!riga) return;
+    const uguale = (r) => r.tipo === riga.tipo && r.id === riga.id && r.testo === riga.testo;
+    if (!frameVivo(c.frame) || origineDi(c.frame) !== c.origine || !this._righe(c).some(uguale)) { this.fine(); return; }
+    const valori = Righe.valoriDi(riga, c);
+    if (!valori.length) { this.fine(); return; }
+    // I tipi che la voce sa riempire dicono solo dove portare il fuoco: gli altri valori non partono.
+    const poi = Righe.tipiDi(riga).filter((t) => t !== c.tipo);
+    try { c.frame.send('filo:broadcast', { type: RIEMPI(), campo: c.campo, valori, poi: riga.tipo === 'email' ? [] : poi }); } catch (_) { this.fine(); return; }
+    if (riga.tipo === 'email') this._contaRisposta(c, 'accettata', come);
+    else {
+      this.sceltaA = Date.now();
+      this.catena = { wc: c.wc, origine: c.origine, riga: { tipo: riga.tipo, id: riga.id }, fino: Date.now() + CATENA_MS };
+      if (!c.incognito) { try { cassaforte().usata(riga.tipo, riga.id); } catch (_) {} }
+    }
+    c.chiusa = true;
     this.posa();
     try { this.restituisci(c.wc); } catch (_) {}
   }
@@ -344,17 +407,28 @@ class PropostaEmail {
     if (!c || !this.mostrata || !this.vista || Number(d && d.giro) !== this.giro) return;
     const b = this.vista.getBounds();
     const Menu = require('./popup-menu');
+    const i = Number(d.i);
+    const riga = c.righe[i];
+    if (!riga) return;
     this.menuPer = c;
+    const v = VOCI_MENU[riga.tipo];
+    const email = riga.tipo === 'email';
     // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico. Dentro la pausa inserire non
     // potrebbe funzionare, e la voce non c'è.
     Menu.showPopupMenu(this.win, [
-      { type: 'griglia', oggetto: 'email' },
-      ...(this._armata() ? [{ label: 'Inserisci l\'email', verbo: 'insertEmail', action: 'proposta-email:inserisci' }] : []),
-      { label: 'Non propormela più', verbo: 'switchOff', action: 'proposta-email:spegni' },
+      { type: 'griglia', oggetto: email ? 'email' : 'credenziale' },
+      ...(this._armata() ? [{ label: v.inserisci, verbo: email ? 'insertEmail' : 'fill', action: 'proposta-email:inserisci' }] : []),
+      ...(email ? [] : [{ label: v.modifica, verbo: 'edit', action: 'proposta-email:modifica' }]),
+      { label: v.spegni, verbo: 'switchOff', action: 'proposta-email:spegni' },
     ], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       this.menuPer = null;
-      if (scelta === '@action:proposta-email:inserisci' && this.c === c) this._scegli('menu');
-      else if (scelta === '@action:proposta-email:spegni') { this._contaRisposta(c, 'spenta_per_sempre'); spegni(this.win); }
+      const j = c.righe.findIndex((r) => r.tipo === riga.tipo && r.id === riga.id);
+      if (scelta === '@action:proposta-email:inserisci' && this.c === c) this._scegli('menu', undefined, j);
+      else if (scelta === '@action:proposta-email:modifica') apriPassword(this.win, `voce=${encodeURIComponent(riga.id)}`);
+      else if (scelta === '@action:proposta-email:spegni') {
+        if (riga.tipo === 'email') this._contaRisposta(c, 'spenta_per_sempre');
+        spegni(this.win, riga.tipo);
+      }
     });
     Menu.quandoChiuso(this.win, () => {
       if (this.menuPer !== c) return;
@@ -425,7 +499,7 @@ class PropostaEmail {
         this.posa();
       } else if (canale === 'proposta-email:scegli') {
         this.toccataA = Date.now();
-        this._scegli('clic', Number(dati && dati.giro));
+        this._scegli('clic', Number(dati && dati.giro), Number(dati && dati.i));
       } else if (canale === 'proposta-email:menu') {
         this.toccataA = Date.now();
         this._menu(dati);
@@ -455,18 +529,31 @@ function finestraConLaBarra(win) {
   return BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w._filoTabs) || null;
 }
 
+const VOCI_MENU = {
+  email: { inserisci: 'Inserisci l\'email', spegni: 'Non propormela più', parziale: { propostaEmail: { attiva: false } }, detto: 'la tua email' },
+  accessi: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più password', parziale: { compilazione: { password: false } }, detto: 'le password salvate' },
+  indirizzi: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più indirizzi', parziale: { compilazione: { indirizzi: false } }, detto: 'i tuoi indirizzi' },
+  carte: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più carte', parziale: { compilazione: { carte: false } }, detto: 'le tue carte' },
+};
+
+function apriPassword(win, ancora = '') {
+  const w = finestraConLaBarra(win);
+  if (w) w._filoTabs.openTab(`filo://password/password.html${ancora ? `#${ancora}` : ''}`);
+}
+
 // «Non propormela più» è un gesto della persona (via `interfaccia`); in incognito resta all'incognito.
-function spegni(win) {
+function spegni(win, tipo) {
+  const voce = VOCI_MENU[tipo];
   try {
     const { applySettingsUpdate } = require('./services/handlers');
-    const scrivi = () => require('./services/registroCambi').con({ via: 'interfaccia' }, () => applySettingsUpdate({ propostaEmail: { attiva: false } }));
+    const scrivi = () => require('./services/registroCambi').con({ via: 'interfaccia' }, () => applySettingsUpdate(voce.parziale));
     Promise.resolve(win && win._filoIncognito ? require('./shim/storage').runIncognito(scrivi) : scrivi()).catch(() => {});
   } catch (_) {}
   const w = finestraConLaBarra(win);
   if (!w) return;
   try {
     w.webContents.send('shell:toast', {
-      text: 'Non ti propongo più la tua email nei siti. La riaccendi in Preferenze, nelle impostazioni avanzate.',
+      text: `Non ti propongo più ${voce.detto} nei siti. Lo riaccendi in Preferenze, nelle impostazioni avanzate.`,
       opts: { durationSec: 8, key: 'proposta-email', tipo: 'proposta_email_spenta' },
     });
   } catch (_) {}
@@ -499,14 +586,11 @@ function propostaDi(wc, { crea = false } = {}) {
   return p || null;
 }
 
-// Si propone su una pagina web http(s), con l'interruttore acceso, e in incognito solo se l'utente l'ha chiesto.
-function ammessa(sender, s) {
-  const o = opzioni(s);
-  if (!o.attiva) return false;
+// Si propone su una pagina web http(s): su cosa, lo dicono gli interruttori (_righe).
+function paginaWeb(sender) {
   let url = '';
   try { url = String(sender.frame.url || ''); } catch (_) { url = ''; }
-  if (!/^https?:\/\//i.test(url) || String(sender.url || '').startsWith('filo:')) return false;
-  return !inIncognito(sender) || o.incognito;
+  return /^https?:\/\//i.test(url) && !String(sender.url || '').startsWith('filo:');
 }
 
 // Il segno lo dà mittente.js, l'unico posto: anche per un popup di accesso o per il jar di un sito in Privacy.
@@ -528,9 +612,11 @@ function pulisci(msg) {
   const campo = testo(msg.campo);
   if (!CAMPO.test(campo)) return null;
   const d = { campo, istanza: testo(msg.istanza).slice(0, 64), n: Number.isSafeInteger(msg.n) && msg.n > 0 ? msg.n : 0 };
-  if (msg.fase === 'via') return d;
+  if (msg.fase === 'via' || msg.fase === 'rifiutata') return d;
   if (!MOTIVI.has(msg.motivo) || ![msg.x, msg.y, msg.w, msg.h].every(numero) || typeof msg.valore !== 'string') return null;
+  if (!K.TIPI.has(msg.tipo) || (msg.forma && !FORMA.test(testo(msg.forma)))) return null;
   return {
+    tipo: msg.tipo, forma: testo(msg.forma), pieno: msg.pieno === true, utente: testo(msg.utente).slice(0, C.VALORE_MAX),
     ...d, ancora, motivo: msg.motivo, x: msg.x, y: msg.y, w: Math.max(0, msg.w), h: Math.max(0, msg.h),
     valore: msg.valore.slice(0, C.VALORE_MAX + 1), digitato: msg.digitato === true,
   };
@@ -560,17 +646,36 @@ async function daContenuto(msg, sender) {
     if (p) p.via(wc, frame, d);
     return { ok: true };
   }
+  // Il sito non ha tenuto il valore scelto: detto nella barra, senza dire quale.
+  if (msg.fase === 'rifiutata') {
+    const p = propostaDi(wc);
+    const w = p && finestraConLaBarra(p.win);
+    const text = msg.tendina === true ? 'In questo elenco non trovo la voce giusta. Scegliila tu.' : 'Il sito ha cambiato quello che ho scritto. Controlla il campo.';
+    try { if (w) w.webContents.send('shell:toast', { text, opts: { tipo: 'dati_salvati', key: 'credenziali-campo', durationSec: 8 } }); } catch (_) {}
+    return { ok: true };
+  }
   let s = null;
   try { s = (await globalThis.SN_STORAGE.getSettings()) || {}; } catch (_) { s = {}; }
-  const email = emailAccount();
-  const si = !!email && ammessa(sender, s);
+  const opz = opzioni(s);
+  const incognito = inIncognito(sender);
+  // A campo vuoto non c'è niente da proporre: il content script smette di misurarlo finché l'utente non ci rientra.
+  const si = paginaWeb(sender) && righeDi({ frame, origine: origineDi(frame), incognito, ...d, valore: '', pieno: false }, opz).length > 0;
   const p = propostaDi(wc, { crea: si });
   if (!si || !p) {
     if (p) p.via(wc, frame, d, { subito: true });
     return { ok: true, segui: false };
   }
-  p.campo(wc, frame, d, { email, tema: temaDi(s), incognito: inIncognito(sender) });
+  p.campo(wc, frame, d, { opz, tema: temaDi(s), incognito });
   return { ok: true, segui: true };
+}
+
+// Quante voci ci sono per questo campo, per il tasto destro della pagina: mai quali.
+async function quante(sender, tipo) {
+  if (!K.TIPI.has(tipo) || !paginaWeb(sender)) return 0;
+  let s = null;
+  try { s = (await globalThis.SN_STORAGE.getSettings()) || {}; } catch (_) { s = {}; }
+  const frame = sender.frame;
+  return righeDi({ frame, origine: origineDi(frame), incognito: inIncognito(sender), tipo, forma: '', valore: '', digitato: false, pieno: false, utente: '' }, opzioni(s)).length;
 }
 
 // Una proposta a schermo segue le impostazioni di adesso, da dovunque cambino: spenta (anche solo in incognito) va
@@ -578,10 +683,10 @@ async function daContenuto(msg, sender) {
 function impostazioni(merged) {
   const o = opzioni(merged);
   for (const p of istanze) {
-    if (!o.attiva || (p.c && p.c.incognito && !o.incognito)) { p.fine(); continue; }
+    p.opz = o;
     p.tema = temaDi(merged);
     if (p.c) p.posa();
   }
 }
 
-module.exports = { PropostaEmail, daContenuto, impostazioni, _test: { opzioni, ammessa, pulisci, ARMA_MS } };
+module.exports = { PropostaEmail, daContenuto, impostazioni, quante, inIncognito, paginaWeb, propostaDi, finestraConLaBarra, apriPassword, _test: { ammessa: (sender, s) => paginaWeb(sender) && emailAmmessa(opzioni(s), inIncognito(sender)), pulisci, ARMA_MS } };

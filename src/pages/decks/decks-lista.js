@@ -28,7 +28,7 @@
     }
 
     // Le righe di una lista chiusa non si disegnano: una chat salvata cresce di sessione in sessione, e il ridisegno
-    // gira a ogni pezzo di ragionamento. Senza una scelta dell'utente è aperta solo l'ultima (§3.3).
+    // gira a ogni pezzo di ragionamento. Senza una scelta dell'utente è aperta solo l'ultima.
     function html(m, isLast) {
       if (!tenute(m).length) return scartateHtml(m);
       const label = Chat.listLabel(m.cardIds.length, m.title);

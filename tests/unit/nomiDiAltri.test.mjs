@@ -32,7 +32,7 @@ const SCRITTI_DA_FILO = `avviso_crediti invito_prodotti_google prodotti_google_r
   appunti_non_scritti toast_cut_failed toast_not_an_address_save crediti_finiti tetto_automatiche pesi_aperti_violati
   fornitore_escluso non_dal_produttore accesso_non_riuscito mazzi_non_riuscito dati_illeggibili dati_non_salvati
   segnalazione_non_partita aggiornamento_non_avviato scheda_da_altro_paese editor_non_salvato titolo_non_generato
-  comando_sistema_non_riuscito tts_model_fallback tts_model_fallback_nokey`.split(/\s+/);
+  comando_sistema_non_riuscito tts_model_fallback tts_model_fallback_nokey combinazione_non_qui copia_troppo_grande`.split(/\s+/);
 
 test('ogni tipo di avviso dice se la sua frase porta un nome scelto da altri', () => {
   const tipi = globalThis.SN_CONTATORI_FINESTRA.tipiNotifica();
@@ -40,6 +40,12 @@ test('ogni tipo di avviso dice se la sua frase porta un nome scelto da altri', (
   assert.deepEqual(nonDetti, [], 'tipi nuovi: in AVVISI_COI_NOMI (src/shared/filoAccaduti.js) o qui sopra');
   assert.deepEqual(SCRITTI_DA_FILO.filter((t) => A.nomiNellAvviso(t)), [], 'dichiarati due volte');
   assert.deepEqual([...Object.keys(A.AVVISI_COI_NOMI), ...SCRITTI_DA_FILO].filter((t) => !tipi.includes(t)), [], 'tipi che non esistono più');
+});
+
+test('la domanda di salvare un indirizzo può ripetere un campo compilato dal sito: pesa come testo di una pagina (#1762)', () => {
+  const ev = { tipo: 'notifica', testo: 'Salvo l\'indirizzo Via Roma 1, Forlì. Parole del sito?', nomiDi: A.nomiNellAvviso('dati_salvati') };
+  assert.deepEqual(TV.daFuoriDi(ev), [{ testi: [ev.testo], fonte: 'dalle pagine visitate' }]);
+  assert.equal(fonteDiAccaduto(ev).campo, 'web');
 });
 
 test('ogni parola di `nomiDi` ha un peso suo e una fonte per le uscite, nell\'azione e nell\'avviso', () => {
@@ -75,8 +81,16 @@ test('l\'azione porta il nome di altri solo se la sua riga lo mostra', () => {
   assert.equal(di({ nome: 'BLUETOOTH', parametri: { acceso: false }, esito: {} }), '');
   assert.equal(di({ nome: 'BLUETOOTH', parametri: { nome: 'Cuffie' }, esito: {} }), 'bluetooth');
   assert.equal(di({ nome: 'WIFI', parametri: { collega: true }, esito: {}, esitoSistema: { ok: true, nome: 'Casa' } }), 'wifi');
+  assert.equal(di({ nome: 'VOLUME', parametri: { livello: 40 }, esito: {}, esitoSistema: { ok: true, volume: 40 } }), '');
+  for (const k of ['programma', 'uscita', 'microfono']) {
+    assert.equal(di({ nome: 'VOLUME', parametri: { [k]: 'evil' }, esito: {} }), 'volume', k);
+    assert.equal(di({ nome: 'VOLUME', parametri: {}, esito: {}, esitoSistema: { ok: true, [k]: 'evil' } }), 'volume', k);
+  }
   assert.equal(di({ nome: 'CHIUDI_SCHEDA', parametri: {}, esito: { fatto: 'Chiusa «Listino»' }, titolo: 'Listino' }), 'pagine');
   assert.equal(di({ nome: 'CHIUDI_SCHEDA', parametri: {}, esito: { fatto: 'Chiusa la scheda' }, titolo: 'Listino' }), '');
   assert.equal(di({ nome: 'APRI_CHAT', parametri: {}, esito: { fatto: 'Aperta «Gatti»' }, titolo: 'Gatti' }), '', 'il titolo di una conversazione non è di un sito');
   assert.equal(di({ nome: 'CLICCA',parametri: {}, esito: { fatto: 'Cliccato «Accetta»' }, etichetta: 'Accetta' }), 'etichette');
+  assert.equal(di({ nome: 'BATTERIA', parametri: { chiudi: 'Teams' }, esito: { eseguita: true } }), 'batteria');
+  assert.equal(di({ nome: 'BATTERIA', parametri: { sospendi: 'Listino' }, esito: { errore: 'no' } }), 'batteria');
+  assert.equal(di({ nome: 'BATTERIA', parametri: { modalita: 'risparmio' }, esito: { eseguita: true } }), '');
 });

@@ -100,7 +100,8 @@ test('negli script di Linux e Mac un parametro si cita solo fra virgolette, e ne
         const dentroApplescript = /system attribute "$/.test(script.slice(0, m.index));
         assert.ok(prima === '"' || dentroApplescript, `${piattaforma}/${comando}: ${m[0]} senza virgolette`);
       }
-      assert.ok(!/\beval\b|\bsh -c\b|\bbash -c\b|\bsource\b|(^|\s)\.\s/m.test(script), `${piattaforma}/${comando}: esegue testo`);
+      // `source` come comando: per pactl è anche il nome di un microfono.
+      assert.ok(!/\beval\b|\bsh -c\b|\bbash -c\b|(^|[;&|({]|\b(then|do|else)\b)\s*source\b|(^|\s)\.\s/m.test(script), `${piattaforma}/${comando}: esegue testo`);
     }
   }
   for (const [comando, script] of Object.entries(C.SCRIPT.win32)) {
@@ -607,7 +608,7 @@ esac`,
 // #2394 — ogni codice che uno script o un interprete può scrivere ha la sua frase, non quella di riserva: lo
 // sentinella legge i codici dal sorgente, così uno nuovo senza frase fa rosso qui.
 test('ogni codice d\'errore dei comandi e degli elenchi ha una frase propria, diversa da quella di riserva', () => {
-  const sorgenti = ['comandiSistema.js', 'statoSistema.js', 'bluetoothNuovi.js'].map((f) => readFileSync(join(ROOT, 'src', 'main', 'services', f), 'utf8')).join('\n');
+  const sorgenti = ['comandiSistema.js', 'statoSistema.js', 'bluetoothNuovi.js', 'audioSistema.js', 'audioComandi.js', 'audioSchede.js'].map((f) => readFileSync(join(ROOT, 'src', 'main', 'services', f), 'utf8')).join('\n');
   const codici = new Set();
   for (const re of [/Dice 'errore' '([a-z][a-z-]*)'/g, /dice errore ([a-z][a-z-]*)/g, /FILO:errore=([a-z][a-z-]*)/g,
     /errore: '([a-z][a-z-]*)'/g, /errore = '([a-z][a-z-]*)'/g, /fallito\('([a-z][a-z-]*)'/g,

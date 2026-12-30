@@ -21,6 +21,10 @@ function provenienza() {
   } catch (_) { return null; }
 }
 
+function ricorrente() {
+  try { return !!require('./registroCambi').corrente()?.ricorrente; } catch (_) { return false; }
+}
+
 // La conversazione dentro cui gira la richiesta: la chat più vicina e se una chat o un Aiuto l'ha chiesta, anche
 // attraverso i contesti annidati (un dettaglio scritto dentro un'azione della chat). `conversazione`: una porta
 // dell'Aiuto che non cambia la provenienza (la ricerca web) ma dice da dove viene.
@@ -45,6 +49,8 @@ const CON_LA_CHAT = new Set(['azione', 'ricerca']);
 // `daSola`: chi l'ha fatto quando nessuno l'ha chiesto (il riordino delle schede che parte da sé). `conversazione`: un
 // tasto dentro una risposta, che viene da una chat anche quando la provenienza è l'interfaccia.
 function annota(tipo, campi, { incognito, via, autore, daSola, id, ts, conversazione = false } = {}) {
+  // Le ricerche e le letture di un compito ricorrente non sono uso dell'utente, e quelle dei bonus dicono dove vive.
+  if (tipo !== T().RIFLESSIONE && ricorrente()) return Promise.resolve(null);
   const incog = incognito == null ? Disco.inIncognito() : !!incognito;
   const v = via === undefined ? provenienza() : via;
   const chi = autore || (v ? E().autoreDi(v) : (daSola || 'utente'));
@@ -133,7 +139,7 @@ function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito,
 
 // Volume, Wi-Fi e Bluetooth nascono nella porta che la chat e i tasti della home condividono (#874): lo stesso evento
 // per le due strade. `segnoAzione` dice a executeFiloAction che l'azione nel filo c'è già.
-const NOMI_SISTEMA = { volume: 'VOLUME', wifi: 'WIFI', bluetooth: 'BLUETOOTH' };
+const NOMI_SISTEMA = { volume: 'VOLUME', wifi: 'WIFI', bluetooth: 'BLUETOOTH', batteria: 'BATTERIA' };
 function comandoSistema(richiesta, r) {
   const q = richiesta && typeof richiesta === 'object' ? richiesta : {};
   const { cosa, ...parametri } = A().parametriAzione(q);
@@ -197,11 +203,12 @@ function schedaDavanti(tab, { incognito } = {}) {
 // Una ricerca che Filo fa sul web, per la chat o per l'Aiuto: le parole vengono dalla chat, e se ne vanno con lei
 // (la chat la mette annota dal contesto).
 // Quelle sui siti le scrive la visita (ilFilo.js).
-function ricerca({ testo, motore, risultati }) {
+function ricerca({ testo, motore, risultati, fallita }) {
   const q = String(testo || '').trim();
   if (!q) return Promise.resolve(null);
   return annota(T().RICERCA, {
     testo: q, dove: 'web', motore: stringa(motore) ? motore : undefined, risultati: Number.isFinite(risultati) ? risultati : undefined,
+    fallita: fallita === true ? true : undefined,
   });
 }
 
@@ -269,6 +276,21 @@ function sistema(prima, dopo) {
   return Promise.all(cambi.map((c) => annota(T().SISTEMA, c, { incognito: false, via: null, autore: 'automazione' })));
 }
 
+// Una ricerca nel filo o un comando della barra della home, com'è andata (#3450): la riflessione impara da quelle a vuoto.
+// `chat`: un comando sconosciuto parte anche come messaggio, e la sua copia qui se ne va con quella conversazione.
+function barra({ testo, dove, risultati, chat }) {
+  const q = String(testo || '').replace(/\s+/g, ' ').trim();
+  if (!q || !Number.isFinite(risultati)) return Promise.resolve(null);
+  // Un testo lungo incollato nel campo non è una parola da imparare.
+  if (q.length > 200) return Promise.resolve(null);
+  return annota(T().BARRA, { testo: q, dove: dove === 'comando' ? 'comando' : 'filo', risultati, ...(stringa(chat) ? { chat } : {}) }, { via: null, autore: 'utente' });
+}
+
+// La riga della riflessione: riscritta a ogni passo e a ogni risposta dell'utente, sempre con l'ora della prima volta.
+function riflessione({ ts, ...campi }) {
+  return annota(T().RIFLESSIONE, { ...campi, agg: new Date().toISOString() }, { incognito: false, via: null, autore: 'automazione', ts });
+}
+
 // I documenti dell'editor si scrivono tutti nella sua collezione: la scrittura dice cosa è stato aperto, scritto,
 // creato, rinominato o tolto, chiunque l'abbia fatta (l'editor, Filo con un appunto).
 const raffiche = { normale: new Map(), incognito: new Map() };
@@ -289,6 +311,6 @@ function attesa() {
 }
 
 module.exports = {
-  annota, azione, provenienzaDelFile, comandoSistema, azioneFatta, azioneDalPunto, fileAperto, schedaAperta, schedaChiusa, schedaDavanti, ricerca, download, timerScattato, notifica, avviso, avvisoInCornice, sistema, avvia, attesa,
+  annota, azione, provenienzaDelFile, comandoSistema, azioneFatta, azioneDalPunto, fileAperto, schedaAperta, schedaChiusa, schedaDavanti, ricerca, download, timerScattato, notifica, avviso, avvisoInCornice, sistema, barra, riflessione, avvia, attesa,
 };
 globalThis.SN_ACCADUTI = module.exports;

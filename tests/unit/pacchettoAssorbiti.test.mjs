@@ -25,6 +25,21 @@ const DATI = [
   fb('p6', 'done', { unisce: [{ id: 'c5', num: '#5' }], resolvedInVersion: '0.0.1' }),
 ];
 
+test('un assorbito si segna fidato, o no, finché il suo pacchetto è aperto, anche annidato (#2267.2)', () => {
+  const dati = [
+    fb('p1', 'todo', { statusPublic: 'open', unisce: [{ id: 'p2', num: '#2' }] }),
+    fb('p2', 'archived', { statusPublic: 'closed', unitoIn: 'p1', unisce: [{ id: 'a3', num: '#3' }] }),
+    fb('a3', 'archived', { statusPublic: 'closed', unitoIn: 'p2' }),
+  ];
+  assert.equal(MR.fiduciaCheck(dati[2], dati).ok, true);
+  assert.equal(MR.fiduciaTogliCheck({ ...dati[2], fiducia: 'fidato' }, dati).ok, true);
+  const chiuso = [{ ...dati[0], status: 'done', statusPublic: 'closed', resolvedInVersion: '0.0.1' }, dati[1], dati[2]];
+  assert.equal(MR.fiduciaCheck(dati[2], chiuso).ok, false, 'pacchetto fuso: nessun lavoro verrà');
+  // Due che si dicono uno dentro l'altro non fanno un giro senza fine.
+  const giro = [fb('g1', 'archived', { statusPublic: 'closed', unitoIn: 'g2', unisce: [{ id: 'g2', num: '#2' }] }), fb('g2', 'archived', { statusPublic: 'closed', unitoIn: 'g1', unisce: [{ id: 'g1', num: '#1' }] })];
+  assert.equal(MR.fiduciaCheck(giro[0], giro).ok, false);
+});
+
 test('un assorbito (archiviato o chiuso col rimando) non sta in nessuna lista né conteggio; rimesso in coda dall’owner sì', () => {
   assert.equal(MR.assorbito(DATI[1], DATI), true);
   assert.equal(MR.assorbito(DATI[4], DATI), true);

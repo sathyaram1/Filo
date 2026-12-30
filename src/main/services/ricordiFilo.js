@@ -1,6 +1,6 @@
-// I pezzi vecchi del filo (#868): ogni scambio più vecchio della finestra ha un vettore, fatto una volta sola dal
-// modello d'indicizzazione della Cronologia (ARCHIVE_EMBED, stessa politica sui modelli). Una domanda ripesca i più
-// vicini. I vettori stanno in un file accanto al filo e se ne vanno con la loro chat; l'incognito non ne fa.
+// I pezzi vecchi del filo (#868): ogni scambio più vecchio della finestra ha un vettore, fatto una volta sola e in
+// sottofondo dal modello d'indicizzazione della Cronologia (ARCHIVE_EMBED). Una domanda ripesca i più vicini e non aspetta
+// quelli che mancano. I vettori stanno in un file accanto al filo e se ne vanno con la loro chat; l'incognito non ne fa.
 
 'use strict';
 
@@ -12,11 +12,9 @@ const FC = () => globalThis.SN_FILO_CONTESTO;
 const FILE = 'ricordi.jsonl';
 const BLOCCO = 32;
 const IN_PARALLELO = 3;
-// Quanto la domanda aspetta l'indice degli scambi appena usciti dalla finestra; il resto continua dietro.
-const ATTESA_INDICE_MS = 1500;
-
-// Quello che serve dal resto dell'app (handlers.js): i vettori passano dal router come per la Cronologia.
-const app = { vettori: null, quantizza: null, coseno: null };
+// Quello che serve dal resto dell'app (archivioChat.js): i vettori passano dal router come per la Cronologia.
+// `modello()`: quello in uso, '' se i ricordi automatici sono spenti; `vecchi()`: i messaggi fuori dalla finestra.
+const app = { vettori: null, quantizza: null, coseno: null, modello: null, vecchi: null };
 function collega(f) { Object.assign(app, f || {}); }
 
 function file() {
@@ -123,47 +121,66 @@ function indicizza(tratti, modello, e0 = epoca) {
   return corsa;
 }
 
-// Senza un modello d'indicizzazione, o con troppo pochi scambi per misurare il rumore, vale per parole (regola in
-// src/shared/filoContesto.js).
-function perParole(domanda, tratti) {
-  return FC().ricordiPerParole(domanda, tratti);
+const mancaIl = (modello) => (t) => { const v = indice.get(t.chiave); return !v || v.m !== modello; };
+
+// I vettori mancanti, letti dal filo di adesso: dopo una risposta e all'avvio (#3271). Un guasto non si dice: la risposta
+// dopo riprova, e intanto il ricordo va per parole.
+async function completa() {
+  if (!app.modello || !app.vecchi) return;
+  const modello = await app.modello();
+  if (!modello) return;
+  while (corsa) await corsa.catch(() => {});
+  const e0 = epoca;
+  const vecchi = await app.vecchi();
+  await carica();
+  const mancano = FC().tratti(vecchi).filter(mancaIl(modello));
+  if (mancano.length) await indicizza(mancano, modello, e0);
+}
+let timer = null;
+function programma(ritardoMs = 0) {
+  if (Disco.inIncognito()) return;
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    timer = null;
+    completa().catch((e) => console.warn('[Filo] vettori degli scambi vecchi:', e?.message || e));
+  }, ritardoMs);
+  if (timer.unref) timer.unref();
+}
+
+// Il vettore della domanda, chiesto prima di sapere se serve: parte insieme alla corsia o alla bozza. Null se i vettori
+// non deciderebbero (pochi scambi indicizzati, nessun argomento) o se la chiamata fallisce.
+async function vettoreDi(domanda) {
+  const q = String(domanda || '').trim();
+  if (!q || Disco.inIncognito() || !app.vettori || !FC().domandaConArgomento(q)) return null;
+  try {
+    if ((await carica()).size < FC().MIN_CONFRONTI_RICORDO) return null;
+    if (app.modello && !(await app.modello())) return null;
+    const emb = await app.vettori([q]);
+    const v = emb && emb.vectors && emb.vectors[0];
+    return Array.isArray(v) && v.length ? { v, modello: emb.model } : null;
+  } catch (_) { return null; }
 }
 
 // `vecchi`: i messaggi del filo più vecchi della finestra. `davanti`: quelli che il modello ha già, che non si ripescano;
 // `esiti`: le azioni i cui esiti ha davanti, con i pezzi già ripescati e le conversazioni rilette intere (#868.1).
-async function cerca(domanda, { vecchi = [], davanti = [], esiti = [] } = {}) {
+// `vettore`: la promessa di `vettoreDi` già partita per questa domanda. Senza vettori il ricordo va per parole.
+async function cerca(domanda, { vecchi = [], davanti = [], esiti = [], max, vettore = null } = {}) {
   const q = String(domanda || '').trim();
-  const e0 = epoca;
-  if (!q || Disco.inIncognito() || !vecchi.length || !FC().domandaConArgomento(q)) return [];
+  if (!q || max === 0 || Disco.inIncognito() || !vecchi.length || !FC().domandaConArgomento(q)) return [];
+  const perParole = (lista) => FC().ricordiPerParole(q, lista, { max });
   const gia = new Set(davanti.map((m) => `${m.chat}|${m.ts}`));
   const giaRipescati = FC().giaDavanti(esiti);
   const tratti = FC().tratti(vecchi).filter((t) => !gia.has(t.chiave) && !giaRipescati.chiavi.has(t.chiave) && !giaRipescati.chat.has(t.chat));
   if (!tratti.length) return [];
-  // Con meno confronti di quanti ne vuole la vicinanza i vettori non decidono: aspettarli faceva scadere l'attesa del
-  // turno su una macchina lenta, e il ricordo che le parole trovano subito non arrivava (#3005).
-  if (tratti.length < FC().MIN_CONFRONTI_RICORDO) return perParole(q, tratti);
-  let emb = null;
-  try { emb = app.vettori ? await app.vettori([q]) : null; } catch (_) { emb = null; }
-  const qv = emb && emb.vectors && emb.vectors[0];
-  if (!Array.isArray(qv) || !qv.length) return perParole(q, tratti);
+  // Con meno confronti di quanti ne vuole la vicinanza i vettori non decidono (#3005).
+  if (tratti.length < FC().MIN_CONFRONTI_RICORDO) return perParole(tratti);
+  const emb = await (vettore || vettoreDi(q));
+  if (!emb) return perParole(tratti);
   await carica();
-  const modello = emb.model;
-  const mancano = tratti.filter((t) => { const v = indice.get(t.chiave); return !v || v.m !== modello; });
-  if (mancano.length) {
-    let timer = null;
-    await Promise.race([
-      indicizza(mancano, modello, e0).catch(() => {}),
-      new Promise((ok) => { timer = setTimeout(ok, ATTESA_INDICE_MS); }),
-    ]);
-    clearTimeout(timer);
-  }
-  const vq = app.quantizza(qv);
-  const punteggi = [];
-  for (const t of tratti) {
-    const v = indice.get(t.chiave);
-    if (v && v.m === modello) punteggi.push({ tratto: t, score: app.coseno(vq, v.v) });
-  }
-  return FC().ricordiPerVicinanza(punteggi) || perParole(q, tratti);
+  const vq = app.quantizza(emb.v);
+  const senza = mancaIl(emb.modello);
+  const punteggi = tratti.filter((t) => !senza(t)).map((t) => ({ tratto: t, score: app.coseno(vq, indice.get(t.chiave).v) }));
+  return FC().ricordiPerVicinanza(punteggi, { max }) || perParole(tratti);
 }
 
 // Per le prove: il file e la memoria ripartono da zero.
@@ -172,5 +189,5 @@ function azzera() {
   caricando = null;
 }
 
-module.exports = { collega, cerca, dimentica, indicizza, carica, azzera, file };
+module.exports = { collega, cerca, vettoreDi, completa, programma, dimentica, indicizza, carica, azzera, file };
 globalThis.SN_RICORDI_FILO = module.exports;

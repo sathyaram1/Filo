@@ -1,4 +1,4 @@
-// release-platform-alarm.mjs — la metà Mac o Linux di una pubblicazione è fallita: apre un feedback, la release Windows resta.
+// release-platform-alarm.mjs — la metà Mac o Linux di una pubblicazione, o la registrazione delle impronte, è fallita: apre un feedback.
 // Legge le release (mai le scrive) per dire cosa manca e per la chiave; `--attesi <piattaforma>` stampa i file che devono esserci.
 // Regole: patterns/mac-e-linux-si-rompono-in-silenzio.md; sentinelle tests/unit/releasePlatformAlarm.test.mjs e releaseSuite.test.mjs.
 
@@ -34,7 +34,7 @@ export const PIATTAFORME = {
 export const PASSI = {
   strumento: 'il prelievo del codice di questa corsa, quello che porta lo strumento di questo avviso',
   riparo: "la copia degli strumenti di questa corsa (questo avviso, l'installazione che ritenta, le impronte) fuori dalla copia di lavoro",
-  bersaglio: 'la scelta della versione a cui attaccarsi e del codice da costruire',
+  bersaglio: 'la scelta della versione a cui attaccarsi e del codice da costruire: deve essere una versione pubblicata, passata da main, senza impronte già registrate per questi file',
   checkout: 'il prelievo del codice di questa versione',
   node: 'la preparazione di Node',
   dipendenze: "l'installazione delle dipendenze (npm ci)",
@@ -47,7 +47,7 @@ export const PASSI = {
   istruzioni: 'il caricamento del foglietto del primo avvio',
   controllo: 'il controllo che i file siano davvero nella release',
   impronte: 'la scrittura delle impronte SHA-256 dei file nella sezione «Verifica» della pagina della versione',
-  ancora: "la richiesta al server di ancorare le impronte dei file (#1501): senza, Filo con l'àncora accesa non installa questa versione",
+  ancora: 'la registrazione sul server delle impronte dei file, che Filo confronta prima di installare (#1501)',
 };
 
 const numeri = (tag) => {
@@ -178,12 +178,14 @@ export function ultimaPubblicata(rilasci) {
  * impronte), e conta come uscita solo una versione che ha anche quelle: se no
  * ogni versione rotta così sarebbe «uscita» e aprirebbe un feedback suo.
  * Senza release, o impronte, lette la chiave è della versione: un doppione è
- * meglio di un guasto inghiottito. PURA.
+ * meglio di un guasto inghiottito. Il passo `ancora` ha una chiave sua e fissa: nelle
+ * release non c'è traccia di quando ha funzionato l'ultima volta. PURA.
  */
-export function chiaviAllarme(piattaforma, { versione, rilasci, impronteLette = true } = {}) {
+export function chiaviAllarme(piattaforma, { versione, rilasci, impronteLette = true, passo = '' } = {}) {
   const nome = String(piattaforma || '').trim().toLowerCase();
   if (!nome) return ['piattaforma'];
   const base = `piattaforma:${nome}`;
+  if (passo === 'ancora') return [`${base}:ancora`];
   const v = String(versione || '').trim();
   const pezzo = v.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 60);
   if (!v) return [`${base}:senza-versione`];
@@ -201,10 +203,12 @@ export function chiaviAllarme(piattaforma, { versione, rilasci, impronteLette = 
 /**
  * L'id del primo passo fallito, letto da `toJSON(steps)` di Actions (che li
  * elenca nell'ordine in cui sono girati). Stringa vuota se non si capisce
- * quale sia: l'allarme parte lo stesso, dirlo è meglio che tacere. PURA.
+ * quale sia: l'allarme parte lo stesso, dirlo è meglio che tacere. `ancora` vince
+ * sul resto: gira anche dopo un guasto della pagina, e ferma gli aggiornamenti. PURA.
  */
 export function passoFallito(esiti) {
   const passi = esiti && typeof esiti === 'object' ? esiti : {};
+  if (passi.ancora?.outcome === 'failure') return 'ancora';
   for (const [id, stato] of Object.entries(passi)) {
     if (stato && typeof stato === 'object' && stato.outcome === 'failure') return String(id);
   }
@@ -259,12 +263,29 @@ export function componiAllarme({ piattaforma, versione, passo, esecuzione, repo,
     return {
       titolo: `Il lavoro che attacca Filo per ${nome} a una release si è fermato subito${coda}`,
       testo: [
-        `Il lavoro che costruisce Filo per ${nome} si è fermato prima di sapere a quale release attaccarsi: nessuna release è stata toccata, e nessun file è andato perso. Succede quando lo si avvia a mano senza scrivere il numero della versione nella sua casella.`,
+        `Il lavoro che costruisce Filo per ${nome} si è fermato prima di sapere a quale release attaccarsi: nessuna release è stata toccata, e nessun file è andato perso. Succede quando lo si avvia a mano senza scrivere il numero della versione nella sua casella, o scrivendolo male.`,
         '',
         rigaPasso(p, 'Passo fallito: non identificato. Il registro dell\'esecuzione dice quale si è fermato.'),
         ...registro,
         '',
         `Cosa fare: riavvia a mano il lavoro di pubblicazione con la casella «${casella(nome)}» e il numero della versione scritto per intero.`,
+      ].join('\n'),
+    };
+  }
+
+  // Fermo all'àncora: i file ci sono e si scaricano, ma chi ha già Filo rimanda finché il server non ne ha le impronte.
+  if (p === 'ancora') {
+    return {
+      titolo: `Chi ha già Filo per ${nome} non riceve la ${v}: le sue impronte non sono registrate${coda}`,
+      testo: [
+        `I file per ${nome} sono nella release ${v} e chi li scarica dal sito li trova. Il server però non ha registrato le loro impronte: Filo, che le confronta prima di installare, rimanda l'aggiornamento e resta alla versione di prima.`,
+        '',
+        `Passo fallito: «${p}» — ${PASSI[p]}.`,
+        ...registro,
+        '',
+        `Cosa fare: il registro dell'esecuzione dice perché il server non ha registrato (parola d'ordine, server fermo, file diversi da quelli costruiti): correggi quello. ${conf
+          ? `Poi avvia a mano il lavoro di pubblicazione con la casella «${casella(nome)}» e ${v} nel numero di versione: ricostruisce i file, li riattacca e ne registra le impronte. Se si ferma perché le impronte ci sono già, la ${v} è a posto o serve una versione nuova.`
+          : `La prossima versione registra le sue: la ${v} si salta, non va ricostruita.`}`,
       ].join('\n'),
     };
   }
@@ -296,7 +317,7 @@ export function componiAllarme({ piattaforma, versione, passo, esecuzione, repo,
         `Passo fallito: «${p}» — ${PASSI[p]}.`,
         ...registro,
         '',
-        `Cosa fare: capisci perché il passo si è fermato, poi avvia a mano il lavoro di pubblicazione con la casella «${casella(nome)}» e ${v} nel numero di versione. Ricostruisce i file per ${nome}, li riattacca alla stessa release e ne riscrive le righe nella sezione, senza toccare quelle delle altre piattaforme.`,
+        `Cosa fare: capisci perché il passo si è fermato e correggilo: la prossima versione scrive le sue. I file della ${v} non vanno ricostruiti: avrebbero altre impronte da quelle registrate sul server, e Filo non li installerebbe.`,
       ].join('\n'),
     };
   }
@@ -307,7 +328,7 @@ export function componiAllarme({ piattaforma, versione, passo, esecuzione, repo,
     return {
       titolo: `Il lavoro che attacca Filo per ${nome} alla release ${v} si è fermato, ma i file ci sono${coda}`,
       testo: [
-        `Nella release ${v} ci sono tutti i file per ${nome} (${conf.attesi.join(', ')}): chi scarica e chi aggiorna li trova. La versione per Windows è uscita ed è valida.`,
+        `Nella release ${v} ci sono tutti i file per ${nome} (${conf.attesi.join(', ')}): chi scarica li trova. La versione per Windows è uscita ed è valida.`,
         '',
         rigaPasso(p, 'Passo fallito: non identificato — gli esiti dei passi non sono arrivati leggibili. Il registro dell\'esecuzione dice quale si è fermato.'),
         ...registro,
@@ -383,10 +404,11 @@ async function main() {
   const versione = String(process.env.VERSIONE || '').trim();
   const impronteDi = versione ? await lettoreImpronte() : null;
   const rilasci = versione ? await leggiRilasci({ repo: process.env.REPO, token: process.env.GH_TOKEN, impronteDi }) : null;
+  const passo = passoFallito(esiti);
   const { titolo, testo } = componiAllarme({
     piattaforma,
     versione,
-    passo: passoFallito(esiti),
+    passo,
     esecuzione: process.env.ESECUZIONE,
     repo: process.env.REPO,
     mancanti: process.env.MANCANTI,
@@ -394,7 +416,7 @@ async function main() {
     pagina: paginaDellaVersione(rilasci, versione),
     ultima: ultimaPubblicata(rilasci),
   });
-  await inviaAllarme(titolo, testo, chiaviAllarme(piattaforma, { versione, rilasci, impronteLette: !!impronteDi }));
+  await inviaAllarme(titolo, testo, chiaviAllarme(piattaforma, { versione, rilasci, impronteLette: !!impronteDi, passo }));
 }
 
 // Il workflow lancia una COPIA di questo file, fuori dalla copia di lavoro: se

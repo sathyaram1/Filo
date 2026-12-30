@@ -122,6 +122,8 @@ const strato = {
   onCursore: (fn) => { ipcRenderer.on('riquadri:cursore', (_e, forma) => { try { fn(forma); } catch (_) {} }); },
   onApri: (fn) => { ipcRenderer.on('riquadri:apri', (_e, d) => { try { fn(d); } catch (e) { console.error('[Filo riquadri] apri', e); } }); },
   onEsc: (fn) => { ipcRenderer.on('riquadri:esc', () => { try { fn(); } catch (_) {} }); },
+  // La pagina sotto se n'è andata: ciò che `fn` manda parte prima della risposta, e alla risposta il main chiude lo strato.
+  onAddio: (fn) => { ipcRenderer.on('riquadri:addio', () => { try { fn(); } catch (_) {} ipcRenderer.send('riquadri:addio'); }); },
   // Dalla pagina sotto all'Aiuto che sta qui (#1509.3): icona premuta di nuovo, Aiuto spento, passo da scoprire, gesto sul passo.
   onAiuto: (fn) => { ipcRenderer.on('riquadri:aiuto', (_e, d) => { try { fn(d); } catch (e) { console.error('[Filo riquadri] aiuto', e); } }); },
   // La pagina sotto: indirizzo, origine e titolo, per la bozza e il feedback. Chiesta una volta, prima dei moduli.
@@ -175,12 +177,15 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'fontGenerico.js')); } catch (e) { console.error('[Filo riquadri] fontGenerico.js', e); }
   try { require(path.join(SHARED_DIR, 'i18n.js')); } catch (e) { console.error('[Filo riquadri] i18n.js', e); }
   try { require(path.join(SHARED_DIR, 'clipboardHistory.js')); } catch (e) { console.error('[Filo riquadri] clipboardHistory.js', e); }
+  try { require(path.join(SHARED_DIR, 'formeAppunti.js')); } catch (e) { console.error('[Filo riquadri] formeAppunti.js', e); }
   try { require(path.join(SHARED_DIR, 'messages.js')); } catch (e) { console.error('[Filo riquadri] messages.js', e); }
   try { require(path.join(SHARED_DIR, 'tasti.js')); } catch (e) { console.error('[Filo riquadri] tasti.js', e); }
   try { require(path.join(SHARED_DIR, 'disposizioneIcone.js')); } catch (e) { console.error('[Filo riquadri] disposizioneIcone.js', e); }
   try { require(path.join(SHARED_DIR, 'gestiContati.js')); } catch (e) { console.error('[Filo riquadri] gestiContati.js', e); }
   try { require(path.join(SHARED_DIR, 'campoTesto.js')); } catch (e) { console.error('[Filo riquadri] campoTesto.js', e); }
+  try { require(path.join(SHARED_DIR, 'testoScritto.js')); } catch (e) { console.error('[Filo riquadri] testoScritto.js', e); }
   try { require(path.join(SHARED_DIR, 'schedeInChat.js')); } catch (e) { console.error('[Filo riquadri] schedeInChat.js', e); }
+  try { require(path.join(SHARED_DIR, 'puntiFinestra.js')); } catch (e) { console.error('[Filo riquadri] puntiFinestra.js', e); }
   try { require(path.join(SHARED_DIR, 'schedaTrascinata.js')); } catch (e) { console.error('[Filo riquadri] schedaTrascinata.js', e); }
   try { require(path.join(SHARED_DIR, 'testoDiAltri.js')); } catch (e) { console.error('[Filo riquadri] testoDiAltri.js', e); }
   try { require(path.join(SHARED_DIR, 'ricercaCampo.js')); } catch (e) { console.error('[Filo riquadri] ricercaCampo.js', e); }
@@ -196,6 +201,7 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'themeTokens.js')); } catch (e) { console.error('[Filo riquadri] themeTokens.js', e); }
   try { require(path.join(SHARED_DIR, 'suggerimento.js')); } catch (e) { console.error('[Filo riquadri] suggerimento.js', e); }
   try { require(path.join(SHARED_DIR, 'confirmUi.js')); } catch (e) { console.error('[Filo riquadri] confirmUi.js', e); }
+  try { require(path.join(SHARED_DIR, 'rifiutoModello.js')); require(path.join(SHARED_DIR, 'rigaRifiuto.js')); } catch (e) { console.error('[Filo riquadri] rigaRifiuto.js', e); }
   try { require(path.join(SHARED_DIR, 'chatErrors.js')); } catch (e) { console.error('[Filo riquadri] chatErrors.js', e); }
   try { require(path.join(SHARED_DIR, 'icons.js')); } catch (e) { console.error('[Filo riquadri] icons.js', e); }
   try { require(path.join(SHARED_DIR, 'iconeMoto.js')); } catch (e) { console.error('[Filo riquadri] iconeMoto.js', e); }
@@ -223,6 +229,7 @@ function loadContentScripts() {
   try { require(path.join(CONTENT_DIR, 'campoValutato.js')); } catch (e) { console.error('[Filo riquadri] campoValutato.js', e); }
   try { require(path.join(CONTENT_DIR, 'correzioniValuta.js')); } catch (e) { console.error('[Filo riquadri] correzioniValuta.js', e); }
   try { require(path.join(CONTENT_DIR, 'aiutoPagina.js')); } catch (e) { console.error('[Filo riquadri] aiutoPagina.js', e); }
+  try { require(path.join(CONTENT_DIR, 'postoDelPannello.js')); } catch (e) { console.error('[Filo riquadri] postoDelPannello.js', e); }
   try { require(path.join(CONTENT_DIR, 'sidebar.js')); } catch (e) { console.error('[Filo riquadri] sidebar.js', e); }
   try { require(path.join(CONTENT_DIR, 'coerenza.js')); } catch (e) { console.error('[Filo riquadri] coerenza.js', e); }
   try { require(path.join(CONTENT_DIR, 'correttoreRegole.js')); } catch (e) { console.error('[Filo riquadri] correttoreRegole.js', e); }
@@ -251,6 +258,7 @@ function loadContentScripts() {
   try { require(path.join(CONTENT_DIR, 'editBox.js')); } catch (e) { console.error('[Filo riquadri] editBox.js', e); }
   try { require(path.join(SHARED_DIR, 'trascrizioneRighe.js')); } catch (e) { console.error('[Filo riquadri] trascrizioneRighe.js', e); }
   try { require(path.join(CONTENT_DIR, 'trascrizione.js')); } catch (e) { console.error('[Filo riquadri] trascrizione.js', e); }
+  try { require(path.join(CONTENT_DIR, 'incolla.js')); } catch (e) { console.error('[Filo riquadri] incolla.js', e); }
   try { require(path.join(CONTENT_DIR, 'actions.js')); } catch (e) { console.error('[Filo riquadri] actions.js', e); }
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo riquadri] menuIcons.js', e); }
   try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo riquadri] rigaARiposo.js', e); }

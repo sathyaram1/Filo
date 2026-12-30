@@ -367,7 +367,7 @@ test('#1803.2 una mossa a parole che lascia le app com\'erano: né la riga, né 
   for (const [, , riga] of turni.slice(0, 3)) {
     const r = page.locator('.dash-esiti-archiviati .dash-activity-row', { hasText: riga });
     await expect(r).toHaveCount(1);
-    await expect(r.locator('.dash-activity-row-icon')).toHaveText('📌');
+    await expect(r.locator('.dash-activity-row-icon:has(svg)')).toHaveAttribute('data-icona', 'pin');
     await expect(r).not.toContainText(/non riuscit|⚠/i);
   }
   const testo = await page.locator('#bubbles').innerText();

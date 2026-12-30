@@ -210,74 +210,7 @@ module.exports = function register(on, ctx) {
   const tettoAutomatiche = require('../tettoAutomatiche').crea();
   const fermataDalTetto = (msg, sender) => tettoAutomatiche.ferma(msg, sender && sender.wc);
 
-  // #1448 — la ricerca di un segnaposto del correttore: le fonti le prende il main (Wikipedia e Wikidata, poi il web se
-  // è acceso), il modello del controllo ragionato ne legge il valore, e la riga torna con la fonte vera. Da una pagina
-  // delicata, o con un dato riservato nella ricerca, non si cerca. Regole: tests/unit/fontiSegnaposto.test.mjs.
-  const SENZA_VALORE = '[][][][nessuno]';
-  function segnapostoDaPagina(payload) {
-    const s = payload && payload.segnaposto;
-    if (!s || typeof s !== 'object') return null;
-    const R = require('../correttoreRiservati');
-    const testo = (v, max) => R.oscura(typeof v === 'string' ? v : '').slice(0, max);
-    const dove = typeof s.dove === 'string' && /^(?:web|wiki:[a-z]{2,3})$/.test(s.dove) ? s.dove : 'wiki:en';
-    const g = s.giaLette && typeof s.giaLette === 'object' ? s.giaLette : null;
-    const giaLette = g && typeof g.domanda === 'string' && typeof g.dove === 'string' ? { domanda: testo(g.domanda, 200), dove: g.dove } : null;
-    return { pezzo: testo(s.pezzo, 40), frase: testo(s.frase, 2000), domanda: testo(s.domanda, 200), dove, suRichiesta: s.suRichiesta === true, giaLette };
-  }
-  // Le fonti da cui un segnaposto ha avuto il suo valore, per sito e domanda: la stessa x richiesta con altre parole, o
-  // precisata, si rilegge prima lì e ripaga la ricerca solo se lì il dato non c'è. Dati che cambiano: durano mezz'ora.
-  const FONTI_LETTE_MAX = 200;
-  const FONTI_LETTE_MS = 30 * 60 * 1000;
-  const fontiLette = new Map();
-  const chiaveLette = (sito, domanda, dove) => [sito, dove, String(domanda).toLowerCase().replace(/\s+/g, ' ').trim()].join('\u0000');
-  async function cercaSegnaposto(sp, { sender, origin, delicata }) {
-    const settings = await getEffectiveSettings();
-    const corr = settings.correttore || {};
-    if (corr.segnaposti === false) return { ok: false, code: 'SEGNAPOSTI_SPENTI' };
-    const R = require('../correttoreRiservati');
-    if (!sp.domanda.trim()) return { text: SENZA_VALORE };
-    // Una ricerca non fatta non è un dato che non c'è: la pagina dice perché. Da una pagina delicata parte solo col
-    // clic di chi scrive; con un dato riservato, o fermata dalla porta delle uscite, non parte mai.
-    if (sp.domanda.includes(R.SEGNAPOSTO)) return { ok: false, code: 'RICERCA_BLOCCATA' };
-    if (delicata && !sp.suRichiesta) return { ok: false, code: 'PAGINA_DELICATA' };
-    const u = await controllaUscita({ type: 'CERCA_WEB', query: sp.domanda }, { sender });
-    if (u.blocca) return { ok: false, code: 'RICERCA_BLOCCATA' };
-    const F = globalThis.SN_FONTI_SEGNAPOSTO;
-    const sito = sitoDi(String(sender?.tab?.url || sender?.url || ''));
-    const ricorda = (fonti) => {
-      const k = chiaveLette(sito, sp.domanda, sp.dove);
-      fontiLette.delete(k);
-      fontiLette.set(k, { fonti, alle: Date.now() });
-      while (fontiLette.size > FONTI_LETTE_MAX) fontiLette.delete(fontiLette.keys().next().value);
-    };
-    const lette = sp.giaLette && fontiLette.get(chiaveLette(sito, sp.giaLette.domanda, sp.giaLette.dove));
-    if (lette && Date.now() - lette.alle < FONTI_LETTE_MS) {
-      const r = await handleAIRequest({ action: SN_CONST.ACTIONS.SPELLCHECK_CONTEXT, payload: { segnaposto: sp, fonti: lette.fonti }, origin });
-      const riga = F.ricomponi(r && r.text, lette.fonti);
-      if (riga) { ricorda(lette.fonti); return { ...r, text: riga }; }
-    }
-    let ultima = null;
-    let fallita = '';
-    for (const giro of F.giri(sp.dove, corr.segnapostiWeb !== false)) {
-      let fonti = [];
-      try {
-        fonti = giro === 'web'
-          ? await F.web(sp.domanda, settings.apiKeys?.tavily || '')
-          : await F.wikipedia(sp.domanda, giro.replace(/^wiki:/, ''));
-      } catch (e) {
-        fallita = String(e?.message || e);
-        console.warn('[SN] segnaposto, fonti:', fallita);
-      }
-      if (!fonti.length) continue;
-      const r = await handleAIRequest({ action: SN_CONST.ACTIONS.SPELLCHECK_CONTEXT, payload: { segnaposto: sp, fonti }, origin });
-      ultima = r;
-      const riga = F.ricomponi(r && r.text, fonti);
-      if (riga) { ricorda(fonti); return { ...r, text: riga }; }
-    }
-    // Fonti che non hanno risposto non dicono che il dato non c'è: la ricerca è fallita, e si può rifare.
-    if (!ultima && fallita) return { ok: false, code: 'FONTI_NON_RAGGIUNTE', error: fallita };
-    return { ...(ultima || {}), text: SENZA_VALORE };
-  }
+  const { segnapostoDaPagina, cercaSegnaposto } = require('../segnapostoCorrettore')({ getEffectiveSettings, handleAIRequest, controllaUscita, sitoDi });
 
   // L'Aiuto (#578.1): il suo turno riceve il ragionamento in diretta e il quadrato lo interrompe. La chiave è del
   // mittente vero (lo strato, se l'Aiuto sta lì): un'altra pagina non ferma né ascolta un turno che non è suo.
@@ -367,7 +300,7 @@ module.exports = function register(on, ctx) {
     if (fermata) return fermata;
     const senzaContesto = await senzaPaginaDelicata(msg, sender);
     await contestoDellaDettatura(msg, sender);
-    const segnaposto = msg && msg.action === SN_CONST.ACTIONS.SPELLCHECK_CONTEXT ? segnapostoDaPagina(msg.payload) : null;
+    const segnaposto = msg && msg.action === SN_CONST.ACTIONS.SPELLCHECK_CONTEXT ? await segnapostoDaPagina(msg.payload) : null;
     if (segnaposto) {
       const Cont = globalThis.SN_CONTATORI_MAIN;
       const giro = () => cercaSegnaposto(segnaposto, { sender, origin, delicata: senzaContesto });
@@ -376,9 +309,7 @@ module.exports = function register(on, ctx) {
     }
     // Chiavi, password e carte scritte nel campo restano sul computer (#1446); il sito lo dice chi ha mandato, non la pagina.
     if (msg && DEL_CORRETTORE.has(msg.action) && msg.payload && typeof msg.payload === 'object') {
-      const Riservati = require('../correttoreRiservati');
-      const lessico = await Riservati.lessicoPer(msg.payload);
-      msg.payload = Riservati.richiestaSenzaRiservati(msg.payload, { lessico });
+      msg.payload = await require('../correttoreRiservati').preparaRichiesta(msg.payload);
       const sito = sitoDi(String(sender?.tab?.url || sender?.url || ''));
       msg.payload.luogo = { ...(msg.payload.luogo && typeof msg.payload.luogo === 'object' ? msg.payload.luogo : {}), sito };
     }
@@ -394,11 +325,12 @@ module.exports = function register(on, ctx) {
       msg.payload.schedaApertaIl = (sender && sender.tab && sender.tab.openedAt) || null;
       msg.payload.paginaDal = (sender && sender.tab && sender.tab.paginaDal) || null;
       msg.payload.paginaIgnota = !!(sender && sender.tab && sender.tab.paginaIgnota === true);
-      // Il documento dell'Editor (#1433) entra nel prompt come testo dell'utente solo se lo manda l'Editor: da un sito
-      // sarebbe testo di fuori presentato per suo.
-      if ('documento' in msg.payload && !/^filo:\/\/editor\//i.test(String(origin || ''))) delete msg.payload.documento;
+      // Il documento aperto (#1433, #3494) entra nel prompt solo se lo mandano l'Editor o la pagina dei documenti: da un
+      // sito sarebbe testo di fuori con le istruzioni per cambiarlo.
+      if ('documento' in msg.payload && !/^filo:\/\/(editor|documento)\//i.test(String(origin || ''))) delete msg.payload.documento;
       msg.payload.percorsiNoti = !(await chiedePrima(msg, sender, 'testo'));
       try { segnaPaginaDiFiloNellAiuto && segnaPaginaDiFiloNellAiuto(sender); } catch (_) {}
+      require('../autonomiaFonti').segnaImmaginiNellAiuto(sender, msg.payload.history);
     }
     // Quello che l'assistente di pagina ha davanti resta noto alla porta delle uscite (#810),
     // anche se poi la pagina cambia. Si legge mentre il modello risponde.
@@ -406,23 +338,19 @@ module.exports = function register(on, ctx) {
       ? ricordaLettoDallAiuto(sender, msg.payload).catch(() => {})
       : null;
     // `diceRipiego`: la superficie scrive da sé la riga del ripiego sotto la risposta (#662).
-    // La spiegazione partita da sola alla selezione si conta a parte nel diario dei crediti (#818).
-    const AC = globalThis.SN_AVVISO_CREDITI_MAIN;
-    const daSola = msg && msg.action === SN_CONST.ACTIONS.EXPLAIN && msg.suRichiesta !== true && AC && AC.comeAnticipata;
-    // Il correttore ripete una volta la domanda la cui risposta era illeggibile (#1580): la cache la ridarebbe uguale.
+    // Il correttore ripete una volta la domanda la cui risposta era illeggibile (#1580), e così la ricerca dei dati in una
+    // foto (#3489): la cache la ridarebbe uguale.
     // «Rigenera titolo» e «Rigenera riassunto» dell'Editor vogliono una risposta nuova anche a documento uguale (#1433).
     const rigenera = msg && msg.rigenera === true && [SN_CONST.ACTIONS.EDITOR_TITLE, SN_CONST.ACTIONS.EDITOR_SUMMARY].includes(msg.action);
-    const noCache = Boolean(msg && ((msg.riprova === true && DEL_CORRETTORE.has(msg.action)) || rigenera));
+    const noCache = Boolean(msg && ((msg.riprova === true && (DEL_CORRETTORE.has(msg.action) || msg.action === SN_CONST.ACTIONS.PHOTO_DATA)) || rigenera));
     const valuta = msg && msg.action === SN_CONST.ACTIONS.HELP && msg.payload && msg.payload.valuta === true;
     // `intera`: la pagina usa la risposta come dato (un riassunto salvato, un nome, una traduzione, una scelta) e un
     // pezzo fermato dal tetto torna come errore che lo dice, mai come risposta (#1302).
     const intera = msg && msg.intera === true;
     // `conSeguito`: la pagina ha «Continua» sotto la risposta, e una tagliata senza testo le arriva con la nota (#1302).
     const conSeguito = !intera && msg && msg.conSeguito === true;
-    const chiedi = daSola
-      ? () => AC.comeAnticipata(() => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, intera, conSeguito, daUnSito: diretta.daUnSito === true }))
-      : valuta ? () => chiediValuta(msg.payload, origin, sender, diretta)
-        : () => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, noCache, intera, conSeguito, ...diretta });
+    const chiedi = valuta ? () => chiediValuta(msg.payload, origin, sender, diretta)
+      : () => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, noCache, intera, conSeguito, ...diretta });
     const K = globalThis.SN_WALLET_MAIN;
     const conRipiego = () => (msg && msg.diceRipiego === true && K && K.conRipiegoDetto ? K.conRipiegoDetto(chiedi) : chiedi());
     // `parteDiUnUso`: un anticipo o un pezzo di una richiesta già contata; per i contatori vale solo se si guasta (#969).
@@ -1153,11 +1081,15 @@ module.exports = function register(on, ctx) {
     try {
       const action = String((msg && msg.action) || '');
       if (!Object.values(SN_CONST.ACTIONS).includes(action)) return { ok: false, error: 'funzione sconosciuta' };
-      return { ok: true, stima: await require('../costoModelli').stimaFunzione(action, { Defaults }) };
+      return { ok: true, stima: await require('../costoModelli').stimaFunzione(action, {
+        Defaults, risoluzione: msg.sfondo === true ? globalThis.SN_IMMAGINI_MODELLI.RISOLUZIONE_SFONDO : undefined,
+      }) };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }
   }));
+
+  on(MSG.TRASPARENZA_MODELLI, soloFilo(async (msg) => ({ ok: true, inUso: await require('../costoModelli').modelliNominati(msg && msg.doc) })));
 
   // Fornitori che lo smistatore conosce: riempiono il menu dei fornitori
   // esclusi e fanno scoprire un nome che non esclude nessuno (un refuso).

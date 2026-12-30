@@ -9,12 +9,14 @@ const { testoDellaRichiesta, corpoDa, LIMITE_CORPO } = require('../services/test
 const EditorDalCampo = require('../services/editorDalCampo');
 const { installZoom, zoomDaTasto } = require('./tabZoom');
 const Permessi = require('../services/permessiPagine');
+const GuardiaAppunti = require('../services/guardiaAppunti');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const Strade = require('../services/contatoriStrade');
 const TempiRisposta = require('../services/contatoriTempi');
 require('../../shared/tasti');
 const { indiceSaltoScheda, comandoNavigazione, comandoNavigazioneFuoriDalCampo } = globalThis.SN_TASTI;
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
+const PaginaPrecostruita = require('./paginaPrecostruita');
 const ZoomPerSito = require('./zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
@@ -25,6 +27,7 @@ class AttivazioneSchede {
     if (!tab) return;
     const cambiata = this.activeId !== id;
     const prima = cambiata ? (this.tabs.find((t) => t.id === this.activeId) || this._chiusaOra || null) : null;
+    if (cambiata && prima && !this._restoring) GuardiaAppunti.lasciata(this.win, prima);
     if (cambiata) this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
     this.anteprime.mostrata(tab);
     this.activeId = id;
@@ -131,12 +134,14 @@ class AttivazioneSchede {
     this.riquadri.posa();
     this.schermoPieno.posa();
     this.propostaEmail.posa();
+    this.barraIndirizzo.posa();
     this.strato.posa();
     if (this.chatAccanto) this.chatAccanto.posa();
   }
 
   // Solo la scheda davanti si vede; una aperta dietro resta «visibile» a 0×0 finché non ha l'anteprima (#430).
   _visibile(t) {
+    if (t._giudizio) return false;
     return t.id === this.activeId || this.anteprime.tieneSveglia(t) || t.id === this._editorSotto;
   }
 
@@ -195,6 +200,7 @@ class AttivazioneSchede {
       }
     }
     for (const r of riserveDi(this)) r.posa();
+    PaginaPrecostruita.posa(this);
     // L'ordine conta: l'avviso del sito sta sopra la scheda, gli avvisi della barra sopra di lui.
     this.avvisoSito.posa();
     this.riquadri.posa();
@@ -203,6 +209,7 @@ class AttivazioneSchede {
     if (this.filaSchermoIntero) this.filaSchermoIntero.posa();
     this.propostaEmail.posa();
     this.conferme.posa();
+    this.barraIndirizzo.posa();
     this.barra.posa();
     this.strato.posa();
     if (this.chatAccanto) this.chatAccanto.posa();

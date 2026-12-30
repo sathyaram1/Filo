@@ -8,7 +8,9 @@ A installazione finita puoi spegnere di nuovo il permesso del browser: Impostazi
 
 ### Aggiornare
 
-Installa il file nuovo sopra quello vecchio, con gli stessi passi. I dati restano. **Non disinstallare Filo per aggiornarlo**: disinstallando si perdono i dati.
+Filo si aggiorna da sé: quando una versione nuova è pronta lo scrive sopra le quattro app, e basta toccare «Installa». La prima volta Android chiede di permettere a Filo di installare app.
+
+Da questa pagina: installa il file nuovo sopra quello vecchio, con gli stessi passi. I dati restano. **Non disinstallare Filo per aggiornarlo**: disinstallando si perdono i dati.
 
 Se Android dice «App non installata» o parla di un conflitto, sul telefono c'è un Filo firmato con un'altra chiave, per esempio uno costruito per prova. Per passare a questo va disinstallato, e i dati che ha dentro si perdono.
 

@@ -25,6 +25,7 @@
   // la dà la pagina quando l'utente lancia il comando, non quando l'esito arriva.
   let archiviaRiga = () => {};
   let chatDellaRiga = () => null;
+  let segnaDaFuori = () => {};
 
   // ===== Stato del terminale (fonte unica) =====
   let terminalMode = false;          // attivabile da Preferenze
@@ -223,7 +224,7 @@
 
   // #968 — un comando scritto a mano è fallito: se aveva un percorso con spazi senza virgolette, sotto l'errore
   // compare la versione con le virgolette, da lanciare con un clic. Parte solo quello che c'è scritto lì.
-  async function proponiVirgolette({ command, cwd, shell, out, chat, daFuori = false }) {
+  async function proponiVirgolette({ command, cwd, shell, out, chat, daFuori }) {
     let r = null;
     try { r = await window.filo?.shellPropostaVirgolette?.({ comando: command, shell, cwd }); } catch (_) { r = null; }
     const p = r && r.proposta;
@@ -253,6 +254,7 @@
     };
     const nellaBarra = () => {
       inputEl.value = `/${p.comando}`;
+      segnaDaFuori(daFuori !== false);
       inputEl.dispatchEvent(new Event('input', { bubbles: true }));
       inputEl.focus();
       inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
@@ -283,9 +285,9 @@
 
   // #892.1 — prima di partire il comando passa dai livelli di autonomia, come quelli di Filo: la risposta la dà il main,
   // che la richiede quando il comando parte. Torna false se la persona ha detto no e non è partito niente.
-  async function chiediPrimaDiLanciare(command, { cwd, shell, daFuori = false }) {
+  async function chiediPrimaDiLanciare(command, { cwd, shell, daFuori }) {
     let v = null;
-    try { v = await window.filo?.shellVaglia?.({ command, cwd, shell, daFuori: daFuori === true }); } catch (_) { v = null; }
+    try { v = await window.filo?.shellVaglia?.({ command, cwd, shell, daFuori }); } catch (_) { v = null; }
     if (!v || !v.ok) return { via: true };
     if (v.risposta === 'si') return { via: true };
     if (v.risposta === 'no') return { via: true, no: v.no || 'Questo comando non lo lancio.' };
@@ -296,8 +298,9 @@
     return { via: true, gettone: v.gettone };
   }
 
-  // `daFuori`: la riga è stata incollata o trascinata, e conta come scritta da altri (#892.1).
-  async function runShellCommand(command, chat, { daFuori = false } = {}) {
+  // `daFuori`: true se la riga è stata incollata o trascinata, e conta come scritta da altri (#892.1); false se l'ha
+  // scritta la persona. Chi non lo sa non lo dice: un valore di serie farebbe passare per scritta a mano una incollata.
+  async function runShellCommand(command, chat, { daFuori } = {}) {
     if (!command) return false;
     // La conversazione a cui il comando e il suo esito appartengono è questa,
     // anche se l'esito arriva fra dieci secondi e intanto l'utente se n'è andato.
@@ -503,6 +506,7 @@
     if (deps.updateInputClass) updateInputClass = deps.updateInputClass;
     if (deps.archiviaRiga) archiviaRiga = deps.archiviaRiga;
     if (deps.chatDellaRiga) chatDellaRiga = deps.chatDellaRiga;
+    if (deps.segnaDaFuori) segnaDaFuori = deps.segnaDaFuori;
   }
 
   global.SN_DASH_TERMINALE = {

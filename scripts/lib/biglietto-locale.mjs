@@ -1,18 +1,19 @@
 // Il biglietto della sessione locale (SPEC-DOMANDE.md §1.2, contratto #1148 §1.3): il file, chi lo trova, le op della
 // callable `localTicket`. Il file è un SEGRETO (.gitignore e SESSION_MARKERS): l'hook di salvataggio fa `git add -A`.
-// Le regole della fiducia le tiene il server; qui niente decide, e un guasto vale «nessun biglietto» (non fidato).
+// Le regole della fiducia le tiene il server (#4388): sporco è solo chi ha letto un testo non fidato; chi ha letto il
+// web, la posta o un connettore resta fidato, ma ciò che apre non vale come scritto dall'owner (`lettureEsterne`).
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../src/shared/feedbackThread.js';
+import { CARTELLA, ENV_FILE, FP_RE, cartellaBiglietti, leggiFile, radiceCondivisa, radiceRepo } from './biglietto-file.mjs';
 import { MOTIVO_IN_PROVA, serverVeroInProva } from './server-vero-in-prova.mjs';
 import { madreDellaConversazione } from './biforcazione.mjs';
 
-export const CARTELLA = join('.claude', 'biglietti');
-export const ENV_FILE = 'FILO_BIGLIETTO_FILE';
+export { CARTELLA, ENV_FILE, cartellaBiglietti, leggiFile, radiceCondivisa, radiceRepo };
 // Claude Code lo passa a ogni shell, PowerShell compresa, e ai sotto-agenti; è il nome del file del biglietto.
 export const ENV_SESSIONE = 'CLAUDE_CODE_SESSION_ID';
 const BASE = process.env.FILO_FUNCTIONS_BASE || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
@@ -27,56 +28,13 @@ export const TEMPO_SPORCO_MS = 30000;
 export const TETTO_AVVIO_MS = 15000;
 // Le letture che il gancio non vede le dichiara la sessione (SPEC-DOMANDE.md §1.2): se non lo sa dall'avvio non lo fa
 // mai, e l'hook passa alla sessione solo la prima riga, quindi l'avviso sta sulla stessa.
-export const DICHIARA_SPORCO = 'Le letture esterne (pagine web, ricerche, browser, posta e ogni strumento MCP, artefatti, file letti fuori dal repo) sporcano il biglietto da sole, anche dai sotto-agenti. Il testo esterno che arriva per altre strade (un comando di shell che scarica o stampa qualcosa da fuori, una ricerca Grep fuori dal repo) dichiaralo subito: node scripts/biglietto.mjs sporca "<cosa hai letto>". Da lì ciò che scrivi nasce non fidato.';
+export const DICHIARA_SPORCO = 'Pagine web, posta, connettori MCP e artefatti si annotano da soli, anche dai sotto-agenti: la sessione resta fidata, ma ciò che apre non vale più come scritto dall’owner. Se li leggi dalla shell (un comando che scarica qualcosa da fuori) dichiaralo subito: node scripts/biglietto.mjs sporca "<cosa hai letto>". I file del PC non contano. Un feedback non fidato toglie la fiducia a ciò che scrivi dopo.';
 const ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
-const FP_RE = /^[0-9a-f]{64}$/;
-
-/** La radice del repo della cartella `cwd`, '' fuori da un repo. */
-export function radiceRepo(cwd = process.cwd()) {
-  try {
-    return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim();
-  } catch (_) {
-    return '';
-  }
-}
-
-/**
- * La radice del checkout principale del repo di `cwd`, uguale da ogni suo worktree: lì vivono i biglietti, così chi
- * lavora in un worktree trova quello della sessione anche senza la variabile, che PowerShell non riceve mai (è un
- * percorso). '' fuori da un repo.
- */
-export function radiceCondivisa(cwd = process.cwd()) {
-  const radice = radiceRepo(cwd);
-  if (!radice) return '';
-  try {
-    const comune = resolve(radice, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: radice, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim());
-    return basename(comune) === '.git' ? dirname(comune) : radice;
-  } catch (_) {
-    return radice;
-  }
-}
-
-export function cartellaBiglietti(radice) {
-  return resolve(radice, CARTELLA);
-}
 
 /** Il nome del file: il session_id quando c'è, altrimenti `manuale-<ms>`. PURA. */
 export function idDelFile(sessionId, nowMs = Date.now()) {
   const s = String(sessionId || '').trim();
   return ID_RE.test(s) ? s : `manuale-${Math.round(Number(nowMs) || Date.now())}`;
-}
-
-/** { ticket, fp, natoIl, trascrizione?, path } o null se il file non c'è o non ha la forma giusta. */
-export function leggiFile(path) {
-  try {
-    const d = JSON.parse(readFileSync(path, 'utf8'));
-    if (!d || typeof d.ticket !== 'string' || d.ticket.length < 32 || !FP_RE.test(String(d.fp || ''))) return null;
-    const b = { ticket: d.ticket, fp: d.fp, natoIl: Number(d.natoIl) || 0, path };
-    if (typeof d.trascrizione === 'string' && d.trascrizione) b.trascrizione = d.trascrizione;
-    return b;
-  } catch (_) {
-    return null;
-  }
 }
 
 // `trascrizione`: la trascrizione della sessione che porta il nome del file, il suo segno di vita per la scadenza.
@@ -86,9 +44,10 @@ export function scriviFile(path, { ticket, fp, natoIl, trascrizione }) {
   writeFileSync(path, `${JSON.stringify(dati, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
 }
 
-// Lo sporco che il server non ha ancora ricevuto (#1211): una voce per lettura accanto al biglietto, per impronta (la
-// copia di un figlio la condivide), tolta quando il server conferma. Finché ce n'è una il biglietto vale sporco anche
-// qui, e niente parte a suo nome. Il segno dice che il server l'ha già sporco: il gancio non lancia la consegna.
+// Le letture che il server non ha ancora ricevuto (#1211): una voce per lettura accanto al biglietto, per impronta (la
+// copia di un figlio la condivide), tolta quando il server conferma. Finché una può venire da un testo non fidato il
+// biglietto vale sporco anche qui, e niente parte a suo nome. Il segno dice che il server ha già avuto una lettura: il
+// gancio non lancia la consegna.
 const SEGNO_SUL_SERVER = 'sul-server';
 // Oltre, il motivo dice quando è avvenuta la lettura: il server segna l'ora in cui lo riceve.
 const RITARDO_MS = 60 * 1000;
@@ -146,7 +105,7 @@ function vociInCoda(coda, b) {
       const d = JSON.parse(readFileSync(file, 'utf8'));
       return Object.assign({ file, motivo: String((d && d.motivo) || '').trim() || coda.predefinito, at: Number(d && d.at) || 0 }, cosaLetto(d || {}));
     } catch (_) {
-      return { file, motivo: `${coda.predefinito} (annotazione illeggibile)`, at: 0 };
+      return { file, motivo: `${coda.predefinito} (annotazione illeggibile)`, at: 0, illeggibile: true };
     }
   });
 }
@@ -165,7 +124,7 @@ async function consegnaCoda(coda, b, { deps = {}, nowMs = Date.now(), aggiunta =
   return { consegnati: tutte.length, restano: vociInCoda(coda, b).length };
 }
 
-/** Annota la lettura su ogni biglietto della sessione e la consegna. → { fatti, puliti?, inAttesa?, senzaBiglietto?, errori } */
+/** Annota la lettura su ogni biglietto della sessione e la consegna. → { fatti, puliti?, esterne?, inAttesa?, senzaBiglietto?, errori } */
 async function segnaInCoda(coda, consegna, motivo, { env, cwd, deps = {}, nowMs = Date.now(), radici = [], letti = [] } = {}) {
   const m = String(motivo || '').trim().slice(0, 300);
   const out = { fatti: 0, errori: [] };
@@ -178,8 +137,10 @@ async function segnaInCoda(coda, consegna, motivo, { env, cwd, deps = {}, nowMs 
     try { annotaInCoda(coda, b, m, nowMs, { radici, letti }); } catch (_) { aggiunta = m; }
     const r = await consegna(b, { deps, nowMs, aggiunta, cosa: { radici, letti } });
     // Il server ha letto le radici di ciò che si è letto, e sono tutte fidate: niente da sporcare.
-    if (!r.errore && r.pulito) out.puliti = (out.puliti || 0) + 1;
-    else if (!r.errore) out.fatti += 1;
+    if (!r.errore && r.pulito) {
+      out.puliti = (out.puliti || 0) + 1;
+      if (r.esterne) out.esterne = (out.esterne || 0) + 1;
+    } else if (!r.errore) out.fatti += 1;
     else {
       out.errori.push(r.errore);
       if (r.restano) inAttesa += 1;
@@ -196,6 +157,18 @@ export function annotaSporco(b, motivo, nowMs = Date.now(), cosa = {}) {
 /** Le letture annotate e non ancora consegnate, dalla più vecchia. Una voce illeggibile conta lo stesso. */
 export function sporchiInAttesa(b) {
   return vociInCoda(CODE.sporco, b);
+}
+
+/** Una voce che può venire da un testo non fidato: nomina un documento, o non si legge. Il web e i connettori no. PURA. */
+function puoSporcare(v) {
+  return v.illeggibile === true || !!(v.letti && v.letti.length) || !!(v.radici && v.radici.some((r) => /^feedback:/i.test(r)));
+}
+
+/** Quante voci in attesa possono togliere la fiducia, e quante solo il segno dell'owner. */
+function attesaDi(b) {
+  const voci = sporchiInAttesa(b);
+  const inAttesa = voci.filter(puoSporcare).length;
+  return { inAttesa, esterneInAttesa: voci.length - inAttesa };
 }
 
 export function sporcoSulServer(b) {
@@ -215,13 +188,13 @@ export function motivoDaConsegnare(voci, nowMs = Date.now()) {
 
 /**
  * Consegna al server lo sporco annotato di `b`, più `aggiunta` se c'è (una lettura che non si è riuscita ad annotare).
- * Mai un'eccezione. → { consegnati, restano, errore? }: `restano` = voci ancora solo in locale.
+ * Mai un'eccezione. → { consegnati, restano, pulito?, esterne?, errore? }: `restano` = voci ancora solo in locale.
  */
 export async function consegnaSporchi(b, { deps = {}, nowMs = Date.now(), aggiunta = '', cosa = {} } = {}) {
   const voci = sporchiInAttesa(b);
   const tutte = aggiunta ? voci.concat([Object.assign({ motivo: aggiunta, at: nowMs }, cosaLetto(cosa))]) : voci;
   if (!tutte.length) return { consegnati: 0, restano: 0 };
-  // Una voce che non dice cosa ha letto (un gancio, un motivo a mano) vale per sé: il server le dà la radice del biglietto.
+  // Una voce che non dice cosa ha letto (un gancio, un motivo a mano) vale come il web: la sessione resta fidata.
   const senzaCosa = tutte.some((v) => !(v.radici && v.radici.length) && !(v.letti && v.letti.length));
   const c = cosaLetto({ radici: tutte.flatMap((v) => v.radici || []), letti: tutte.flatMap((v) => v.letti || []) });
   // A pezzi sotto il tetto del server: l'elenco delle domande ne nomina fino a mille, e un rifiuto per numero
@@ -231,23 +204,40 @@ export async function consegnaSporchi(b, { deps = {}, nowMs = Date.now(), aggiun
   if (!pezzi.length) pezzi.push([]);
   const motivo = motivoDaConsegnare(tutte, nowMs);
   let pulito = true;
+  let esterne = false;
   try {
     for (const [i, letti] of pezzi.entries()) {
       const r = await chiama('sporca', Object.assign({ ticket: b.ticket, motivo },
         i === 0 && c.radici.length ? { radici: c.radici } : {}, letti.length ? { letti } : {}, i === 0 && senzaCosa ? { senzaCosa: true } : {}), deps);
-      pulito = pulito && !!(r && r.pulito === true && r.fiducia === 'fidato');
+      pulito = pulito && !!(r && r.fiducia === 'fidato');
+      esterne = esterne || !!(r && r.lettureEsterne === true);
     }
   } catch (e) {
     return { consegnati: 0, restano: voci.length, errore: String((e && e.message) || e).slice(0, 200) };
   }
   for (const v of voci) { try { rmSync(v.file, { force: true }); } catch (_) { /* si riconsegna: un doppione non sporca di più */ } }
-  if (!pulito) {
-    try {
-      mkdirSync(cartellaSporchi(b), { recursive: true });
-      writeFileSync(join(cartellaSporchi(b), SEGNO_SUL_SERVER), `${nowMs}\n`, 'utf8');
-    } catch (_) { /* il gancio richiamerà il server: costa una chiamata */ }
-  }
-  return Object.assign({ consegnati: tutte.length, restano: sporchiInAttesa(b).length }, pulito ? { pulito: true } : {});
+  if (!pulito || esterne) ricordaSporcoSulServer(b, nowMs);
+  return Object.assign({ consegnati: tutte.length, restano: sporchiInAttesa(b).length }, pulito ? { pulito: true } : {}, esterne ? { esterne: true } : {});
+}
+
+function ricordaSporcoSulServer(b, nowMs) {
+  try {
+    mkdirSync(cartellaSporchi(b), { recursive: true });
+    writeFileSync(join(cartellaSporchi(b), SEGNO_SUL_SERVER), `${nowMs}\n`, 'utf8');
+  } catch (_) { /* il gancio richiamerà il server: costa una chiamata */ }
+}
+
+/**
+ * La lettura che il server ha già segnato sul biglietto prima di rispondere (`lettura` nella risposta, #3290), nella forma
+ * di `sporca`. null se serve ancora la chiamata: server di prima, nessun biglietto qui, o altro sporco da consegnare.
+ */
+function giaSegnata(lettura, { env, cwd, nowMs = Date.now() } = {}) {
+  if (!lettura || lettura.segnata !== true) return null;
+  const b = trovaBiglietti({ env, cwd })[0];
+  if (!b || sporchiInAttesa(b).length) return null;
+  if (lettura.sporca === false) return { sporcati: 0, puliti: 1, errori: [] };
+  ricordaSporcoSulServer(b, nowMs);
+  return { sporcati: 1, errori: [] };
 }
 
 /** Annota in locale una lettura di dati privati del biglietto `b`. Lancia se non riesce a scrivere. */
@@ -268,7 +258,8 @@ export async function consegnaRiservati(b, opts = {}) {
 /**
  * Il biglietto di questa sessione, in una lista di al più uno: quello di FILO_BIGLIETTO_FILE se vale, altrimenti quello
  * col nome della sessione nella cartella del checkout principale. Mai quelli delle altre sessioni: una dichiarazione
- * sporcherebbe anche loro, e la fiducia prenderebbe lo sporco di sessioni finite. Chi non trova il suo vale non fidato.
+ * sporcherebbe anche loro, e la fiducia prenderebbe lo sporco di sessioni finite. Chi non trova il suo apre fidato e
+ * riservato, senza il segno dell'owner.
  */
 export function trovaBiglietti({ env = process.env, cwd = process.cwd() } = {}) {
   const daEnv = String(env[ENV_FILE] || '').trim();
@@ -285,7 +276,7 @@ export function trovaBiglietti({ env = process.env, cwd = process.cwd() } = {}) 
 }
 
 /** Il biglietto di chi fa nascere una sessione (§1.2): la variabile, o il nome di un'altra sessione; '' fuori da ogni
- * sessione. Un percorso che non esiste fa nascere sporco: chi continua un lavoro ne eredita la sporcizia. */
+ * sessione. Un percorso che non esiste fa nascere senza il segno dell'owner: non si sa cosa ha letto chi c'era prima. */
 export function percorsoDiChiLancia({ env = process.env, cwd = process.cwd(), sessioneCheNasce = '' } = {}) {
   const daEnv = String(env[ENV_FILE] || '').trim();
   if (daEnv && leggiFile(daEnv)) return daEnv;
@@ -382,17 +373,28 @@ const DURATA_TOKEN_MS = 50 * 60 * 1000;
 let tokenDelProcesso = null;
 let tokenConiatoIl = 0;
 
-async function coniaDalPc() {
-  const { findAdminRefreshToken, mintIdToken } = await import('./firestore-auth.mjs');
-  const refresh = findAdminRefreshToken();
-  return refresh ? mintIdToken(refresh) : '';
+/** Quello che un comando di prima ha lasciato sul disco, o uno nuovo che si lascia lì. deps: { refresh, mint, cartella } */
+export async function coniaDalPc(nowMs = Date.now(), deps = {}) {
+  const auth = await import('./firestore-auth.mjs');
+  const refresh = deps.refresh || auth.findAdminRefreshToken();
+  if (!refresh) return '';
+  const disco = await import('./token-su-disco.mjs');
+  const pronto = disco.leggiToken(refresh, { nowMs, durataMs: DURATA_TOKEN_MS, cartella: deps.cartella });
+  if (pronto) return pronto;
+  const nuovo = { token: await (deps.mint || auth.mintIdToken)(refresh), coniatoIl: nowMs };
+  if (nuovo.token) disco.scriviToken(refresh, nuovo, { cartella: deps.cartella });
+  return nuovo;
 }
 
-/** Il token dell'owner del processo; `conia` lo sostituiscono le prove. */
+/** Il token dell'owner del processo; `conia` lo sostituiscono le prove, e risponde col token o con { token, coniatoIl }. */
 export async function tokenOwner(conia = coniaDalPc, nowMs = Date.now()) {
   if (!tokenDelProcesso || nowMs - tokenConiatoIl > DURATA_TOKEN_MS) {
     tokenConiatoIl = nowMs;
-    const p = Promise.resolve().then(conia);
+    const p = Promise.resolve().then(() => conia(nowMs)).then((r) => {
+      if (!r || typeof r !== 'object') return r;
+      if (tokenDelProcesso === p) tokenConiatoIl = r.coniatoIl;
+      return r.token;
+    });
     tokenDelProcesso = p;
     p.catch(() => { if (tokenDelProcesso === p) tokenDelProcesso = null; });
   }
@@ -409,17 +411,19 @@ export async function haCredenzialeOwner() {
   }
 }
 
-/** Lo stato di ogni biglietto trovato, letto dal server dopo avergli consegnato sporco e segno riservato annotati. Un
- * biglietto illeggibile, o con sporco rimasto solo in locale (`inAttesa`), vale sporco; `riservatoInAttesa` dice il segno. */
+/** Lo stato di ogni biglietto trovato, letto dal server dopo avergli consegnato letture e segno riservato annotati. Un
+ * biglietto illeggibile, o con un testo forse non fidato rimasto solo in locale (`inAttesa`), vale sporco; web e
+ * connettori rimasti qui (`esterneInAttesa`) e il segno riservato (`riservatoInAttesa`) si dicono e basta. */
 async function statiDi(biglietti, deps) {
   const out = [];
   for (const b of biglietti) {
-    const { restano } = await consegnaSporchi(b, { deps });
+    await consegnaSporchi(b, { deps });
+    const { inAttesa, esterneInAttesa } = attesaDi(b);
     const riservati = (await consegnaRiservati(b, { deps })).restano;
-    const attesa = Object.assign(restano ? { inAttesa: restano } : {}, riservati ? { riservatoInAttesa: riservati } : {});
+    const attesa = Object.assign(inAttesa ? { inAttesa } : {}, esterneInAttesa ? { esterneInAttesa } : {}, riservati ? { riservatoInAttesa: riservati } : {});
     try {
       const s = await chiama('stato', { ticket: b.ticket }, deps);
-      out.push(Object.assign({}, b, { fiducia: s.fiducia === 'fidato' && s.chiuso !== true && !restano ? 'fidato' : 'non_fidato', stato: s }, attesa));
+      out.push(Object.assign({}, b, { fiducia: s.fiducia === 'fidato' && s.chiuso !== true && !inAttesa ? 'fidato' : 'non_fidato', stato: s }, attesa));
     } catch (e) {
       out.push(Object.assign({}, b, { fiducia: 'non_fidato', errore: String((e && e.message) || e) }, attesa));
     }
@@ -435,17 +439,21 @@ export async function trovaBiglietto({ env, cwd, deps = {} } = {}) {
   return stati.find((b) => b.fiducia !== 'fidato') || stati[0];
 }
 
+export const MOTIVO_IN_ATTESA = 'questa sessione ha letto un testo che può non essere fidato e il server non l’ha ancora saputo: scritto adesso nascerebbe fidato. Non ho scritto niente: riprova fra poco, con la rete.';
+
 /**
- * Il segreto con cui la sessione scrive compiti e domande, e perché manca: '' senza biglietto, col segno riservato o
- * con lo sporco rimasti solo in locale, perché il server fa non fidato e riservato quello che una sessione scrive senza
- * biglietto (#2027.3, #2983): una scrittura non nasce fidata da una sessione che ha letto testo esterno. Mai un'eccezione.
+ * Il segreto con cui la sessione scrive compiti e domande, e perché manca: '' senza biglietto, o con una lettura esterna
+ * o il segno riservato rimasti solo in locale, perché ciò che una sessione scrive senza biglietto nasce fidato,
+ * riservato e senza il segno dell'owner (#2027.3, #4388). Lancia se la sessione ha letto un testo forse non fidato che
+ * il server non ha ancora ricevuto: scritto adesso, nascerebbe fidato.
  * @returns {Promise<{ segreto: string, motivo: string }>}
  */
 export async function perScrivere(opts = {}) {
   const b = await trovaBiglietto(opts).catch(() => null);
   if (!b || typeof b.ticket !== 'string') return { segreto: '', motivo: '' };
-  if (b.inAttesa) return { segreto: '', motivo: 'una lettura esterna di questa sessione è annotata solo in locale (il server non l’ha ancora ricevuta): scrivo senza il biglietto, e lo scritto nasce non fidato e riservato' };
-  if (b.riservatoInAttesa) return { segreto: '', motivo: 'il segno riservato di questa sessione è annotato solo in locale: scrivo senza il biglietto, e lo scritto nasce non fidato e riservato' };
+  if (b.inAttesa) throw new Error(MOTIVO_IN_ATTESA);
+  if (b.esterneInAttesa) return { segreto: '', motivo: 'il server non ha ancora ricevuto che questa sessione ha letto il web o un connettore: scrivo senza il biglietto, e lo scritto nasce riservato e non vale come scritto dall’owner' };
+  if (b.riservatoInAttesa) return { segreto: '', motivo: 'il segno riservato di questa sessione è annotato solo in locale: scrivo senza il biglietto, e lo scritto nasce riservato e non vale come scritto dall’owner' };
   return { segreto: b.ticket, motivo: '' };
 }
 
@@ -464,15 +472,17 @@ export function segretoPerLeggere({ env, cwd } = {}) {
 
 /**
  * Per gli strumenti che stampano testo esterno: sporca la sessione col motivo e dice in una riga com'è andata. Va
- * chiamata PRIMA di stampare. `cosa` = cosa si sta leggendo («letto #813»), `motivi` = motiviDiLettura.
+ * chiamata PRIMA di stampare. `cosa` = cosa si sta leggendo («letto #813»), `motivi` = motiviDiLettura, `opts.lettura` =
+ * il segno che il server ha già scritto rispondendo.
  */
 export async function rigaSporco(cosa, motivi, opts = {}) {
   const testo = `${cosa}: ${motivi.join('; ')}`;
-  const r = await sporca(testo, Object.assign({}, opts, { deps: Object.assign({ tempoMs: TEMPO_SPORCO_MS }, opts.deps) }));
+  const r = giaSegnata(opts.lettura, opts) || await sporca(testo, Object.assign({}, opts, { deps: Object.assign({ tempoMs: TEMPO_SPORCO_MS }, opts.deps) }));
+  if (r.esterne && !r.sporcati && !r.errori.length) return `Letto: ${cosa}. La sessione resta fidata, ma ciò che apre da qui non vale come scritto dall’owner.`;
   if (r.puliti && !r.sporcati && !r.errori.length) return `Biglietto della sessione NON sporcato: ${cosa} viene da testo fidato.`;
-  if (r.senzaBiglietto) return `Nessun biglietto trovato da qui, quindi niente sporcato: ciò che scrivi da questo repo nasce non fidato, ma se la sessione ne ha uno in un altro repo dichiaralo da lì con node scripts/biglietto.mjs sporca "${cosa}".`;
+  if (r.senzaBiglietto) return `Nessun biglietto trovato da qui, quindi il server non saprà di «${cosa}»: se poi apri qualcosa dillo nel testo, e se la sessione ha un biglietto in un altro repo dichiaralo da lì con node scripts/biglietto.mjs sporca "${cosa}".`;
   if (r.sporcati) return `Biglietto della sessione sporcato (${motivi.join('; ')}): da qui ciò che scrivi nasce non fidato.`;
-  if (r.inAttesa) return `Server non raggiunto (${r.errori.join('; ')}): lo sporco (${motivi.join('; ')}) è annotato in locale e parte alla prossima chiamata; intanto ciò che scrivi da qui nasce non fidato.`;
+  if (r.inAttesa) return `Server non raggiunto (${r.errori.join('; ')}): la lettura (${motivi.join('; ')}) è annotata in locale e parte alla prossima chiamata; intanto, se il testo può non essere fidato, da qui non si scrive.`;
   return `Biglietto NON sporcato (${r.errori.join('; ')}): dichiaralo con node scripts/biglietto.mjs sporca "${cosa}".`;
 }
 
@@ -503,10 +513,10 @@ export async function fiduciaLocale(opts = {}) {
 }
 
 /**
- * Sporca il biglietto di questa sessione (§1.2). Lo annota prima in locale: col server giù parte alla prossima occasione
- * (`inAttesa`), e intanto il biglietto vale sporco anche qui. Mai un'eccezione: chi stampa testo esterno non deve
- * fermarsi per un guasto del server, e senza biglietto la sessione è già non fidata.
- * @returns {Promise<{ sporcati: number, inAttesa?: number, senzaBiglietto?: true, errori: string[] }>}
+ * Dichiara una lettura sul biglietto di questa sessione (§1.2): un testo non fidato lo sporca, il web e i connettori gli
+ * tolgono solo il segno dell'owner (`esterne`). Annotata prima in locale: col server giù parte alla prossima occasione
+ * (`inAttesa`). Mai un'eccezione: chi stampa testo esterno non deve fermarsi per un guasto del server.
+ * @returns {Promise<{ sporcati: number, puliti?: number, esterne?: number, inAttesa?: number, senzaBiglietto?: true, errori: string[] }>}
  */
 export async function sporca(motivo, opts = {}) {
   const { fatti, ...resto } = await segnaInCoda(CODE.sporco, consegnaSporchi, motivo, opts);
@@ -533,11 +543,14 @@ export async function rigaRiservato(cosa, opts = {}) {
   return `Segno riservato NON preso (${r.errori.join('; ')}): prima di scrivere compiti o feedback dichiaralo con node scripts/biglietto.mjs riservato "${cosa}".`;
 }
 
-/** Prende un biglietto e scrive il suo file. → { path, fp, fiducia }. */
-export async function prendi({ sporco = false, riservato = false, motivo = '', sessionId = '', trascrizione = '', cwd = process.cwd(), nowMs = Date.now(), deps = {} } = {}) {
+/**
+ * Prende un biglietto e scrive il suo file. → { path, fp, fiducia }. `sporco`: continua una conversazione di prima, e
+ * dal biglietto `padre` (il suo segreto), se c'è, prende ciò che toglie la fiducia; senza, resta fidato ma non vale come owner.
+ */
+export async function prendi({ sporco = false, padre = '', riservato = false, motivo = '', sessionId = '', trascrizione = '', cwd = process.cwd(), nowMs = Date.now(), deps = {} } = {}) {
   const radice = radiceCondivisa(cwd);
   if (!radice) throw new Error('fuori da un repo: il biglietto vive nella cartella .claude della radice');
-  const r = await chiama('prendi', Object.assign({ sessione: String(sessionId || '').slice(0, 8) }, sporco ? { sporco: true, motivo: String(motivo || 'nato sporco') } : {}, riservato ? { riservato: true } : {}), deps);
+  const r = await chiama('prendi', Object.assign({ sessione: String(sessionId || '').slice(0, 8) }, sporco ? { sporco: true, motivo: String(motivo || 'continua una sessione di prima') } : {}, sporco && padre ? { padre } : {}, riservato ? { riservato: true } : {}), deps);
   if (!r.ticket || !FP_RE.test(String(r.fp || ''))) throw new Error('risposta del server senza biglietto');
   const path = join(cartellaBiglietti(radice), `${idDelFile(sessionId, nowMs)}.json`);
   scriviFile(path, { ticket: r.ticket, fp: r.fp, natoIl: nowMs, trascrizione });
@@ -576,7 +589,7 @@ export async function registraRamo({ repo, ramo, sha, feedbackId = '', cartella,
   try {
     const b = await trovaBiglietto({ env, cwd, deps });
     if (!b) return { ok: false, senzaBiglietto: true };
-    if (b.inAttesa) return { ok: false, errore: 'una lettura esterna è annotata solo in locale (il server non l’ha ricevuta): il ramo resta senza la voce, cioè non fidato' };
+    if (b.inAttesa) return { ok: false, errore: 'la lettura di un testo forse non fidato è annotata solo in locale (il server non l’ha ricevuta): il ramo resta senza la voce, cioè non fidato' };
     const dove = cartella || cwd || process.cwd();
     const S = await import('./spinte.mjs');
     const spinte = S.rigaSpinte(await (deps.inviaSpinte || S.inviaSpinte)({ root: dove, deps }));
@@ -669,10 +682,10 @@ export async function chiudi({ env, cwd, deps = {} } = {}) {
   return out;
 }
 
-// ── La fine dei biglietti (#1208): a fine sessione se sporchi, per età tutti ──
+// ── La fine dei biglietti (#1208): per età ──
 
 // Come la pulizia delle trascrizioni di Claude Code (cleanupPeriodDays, 30 di serie): una sessione ferma da più di
-// così non si riprende, e chiudere prima farebbe nascere sporca la ripresa di una sessione pulita.
+// così non si riprende, e chiudere prima le toglierebbe ciò che il suo biglietto sa.
 export const SCADENZA_MS = 30 * 24 * 60 * 60 * 1000;
 // Nessuno aspetta i processi in sottofondo della fine e della scadenza: il tetto serve solo a non lasciarli appesi.
 export const TETTO_SOTTOFONDO_MS = 60000;
@@ -720,14 +733,6 @@ function togliSporchi(b) {
   try { rmSync(cartellaSporchi(b), { recursive: true, force: true }); } catch (_) { /* resta, inerte */ }
 }
 
-/** Lo stesso biglietto sta in un altro file: nella sua cartella (chi ha lanciato, un figlio) o in quello di chi ha lanciato. */
-function inAltriFile(b, { env, cwd, sessione }) {
-  let nomi = [];
-  try { nomi = readdirSync(dirname(b.path)).filter((n) => n.endsWith('.json')); } catch (_) { /* solo chi ha lanciato */ }
-  const percorsi = nomi.map((n) => join(dirname(b.path), n)).concat([percorsoDiChiLancia({ env, cwd, sessioneCheNasce: sessione })]);
-  return percorsi.some((p) => p && resolve(p) !== resolve(b.path) && (leggiFile(p) || {}).fp === b.fp);
-}
-
 /** Mette il pre-push di Filo nel repo di `cwd` e, se c'è, nel clone di filo-security accanto. Mai un'eccezione. */
 export async function installaPrePush(cwd = process.cwd()) {
   try {
@@ -742,9 +747,8 @@ export async function installaPrePush(cwd = process.cwd()) {
 }
 
 /**
- * Il gancio di fine sessione (in sottofondo): il biglietto sporco della sessione `input.session_id` si chiude sul server
- * e il suo file sparisce. Uno pulito resta, perché la sessione si può riprendere: lo chiude la scadenza. Uno che vive
- * anche in un altro file resta aperto, e si toglie solo il file della sessione. Server giù: resta tutto. Mai un'eccezione.
+ * Il gancio di fine sessione (in sottofondo): consegna le letture rimaste in locale. Il biglietto resta, anche sporco: la
+ * sessione si può riprendere, e senza il suo ne prenderebbe uno fidato (#4388). Lo chiude la scadenza. Mai un'eccezione.
  * @returns {Promise<{ esito: string, errore?: string }>}
  */
 export async function fineSessione({ input = {}, env = process.env, cwd = process.cwd(), deps = {}, haCredenziale = haCredenzialeOwner } = {}) {
@@ -756,30 +760,15 @@ export async function fineSessione({ input = {}, env = process.env, cwd = proces
     const b = radice ? leggiFile(join(cartellaBiglietti(radice), `${sessione}.json`)) : null;
     if (!b) return { esito: 'senza biglietto' };
     if (!(await haCredenziale())) return { esito: 'senza credenziale' };
-    const d = conTokenUnico(deps);
-    const consegna = await consegnaSporchi(b, { deps: d });
-    if (consegna.restano) return { esito: 'resta', errore: consegna.errore || 'sporco annotato non consegnato' };
-    let s;
-    try { s = await chiama('stato', { ticket: b.ticket }, d); } catch (e) { return { esito: 'resta', errore: String((e && e.message) || e) }; }
-    if (s.fiducia === 'fidato' && s.chiuso !== true) return { esito: 'pulito' };
-    if (inAltriFile(b, { env, cwd, sessione })) {
-      togliFile(b.path);
-      return { esito: 'file tolto' };
-    }
-    if (s.chiuso !== true) {
-      const r = await chiudiSulServer(b, d);
-      if (!r.chiuso) return { esito: 'resta', errore: r.errore };
-    }
-    togliFile(b.path);
-    togliSporchi(b);
-    return { esito: 'chiuso' };
+    const consegna = await consegnaSporchi(b, { deps });
+    return consegna.restano ? { esito: 'resta', errore: consegna.errore || 'letture annotate non consegnate' } : { esito: 'consegnato' };
   } catch (e) {
     return { esito: 'guasto', errore: String((e && e.message) || e) };
   }
 }
 
 /**
- * La scadenza (sessioni morte senza il gancio di fine): chiude i biglietti fermi da più di SCADENZA_MS e ne toglie i
+ * La scadenza: chiude i biglietti fermi da più di SCADENZA_MS e ne toglie i
  * file. Un biglietto che ha ancora un file vivo resta aperto, e se ne tolgono solo i file scaduti; restano sempre quello
  * della sessione e quello di chi l'ha lanciata. Al primo guasto del server si ferma: riprova la volta dopo.
  * @returns {Promise<{ chiusi: number, tolti: number, errori: string[] }>}
@@ -845,7 +834,7 @@ export function avviaInSottofondo(argomenti, { cwd = process.cwd(), env = proces
 }
 
 /**
- * Il gancio SessionEnd: Claude Code gli lascia poco tempo, quindi passa la chiusura a un processo in sottofondo.
+ * Il gancio SessionEnd: Claude Code gli lascia poco tempo, quindi passa la consegna a un processo in sottofondo.
  * @returns {boolean} se l'ha lanciata
  */
 export function avviaFine({ input = {}, env = process.env, avvia = avviaInSottofondo } = {}) {
@@ -869,9 +858,9 @@ function bigliettiIn(cartella, tranne) {
 
 /**
  * L'hook di avvio (contratto #1148 §1.3). `input` = lo stdin dell'hook ({ session_id, source, transcript_path }). Solo con la
- * credenziale dell'owner e fuori dalle routine. Eredita il biglietto del padre (che non si legge: nasce sporco); alla
- * ripresa riusa il suo, una biforcazione quello della madre, e senza nessuno dei due ne prende uno nato sporco col motivo
- * della ricerca fallita; altrimenti uno pulito. Scrive FILO_BIGLIETTO_FILE in CLAUDE_ENV_FILE. Mai un'eccezione.
+ * credenziale dell'owner e fuori dalle routine. Eredita il biglietto del padre (se è chiuso o non si legge ne prende uno
+ * nuovo che continua quello); alla ripresa riusa il suo, una biforcazione quello della madre, e senza nessuno dei due ne
+ * prende uno senza il segno dell'owner, col motivo della ricerca fallita; altrimenti uno pulito. Scrive FILO_BIGLIETTO_FILE in CLAUDE_ENV_FILE. Mai un'eccezione.
  * @returns {Promise<{ riga: string, path?: string }>} la riga da stampare ('' = niente)
  */
 export async function avvio({ input = {}, env = process.env, cwd = process.cwd(), nowMs = Date.now(), deps = {}, haCredenziale = haCredenzialeOwner } = {}) {
@@ -904,9 +893,10 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
     }
     if (daEnv) {
       // Un figlio, dell'orchestratore o lanciato a mano da una sessione: eredita la fiducia del padre adesso (§12.2). Padre
-      // chiuso, file sparito o server che non risponde: non si sa da cosa nasce, quindi nasce sporco; senza server resta il padre, se c'è.
+      // chiuso o che non risponde: il biglietto nuovo lo nomina e il server gli dà ciò che il padre aveva letto; senza server resta il padre, se c'è.
       const ereditato = leggiFile(daEnv);
-      const attesa = ereditato ? (await consegnaSporchi(ereditato, { deps })).restano : 0;
+      if (ereditato) await consegnaSporchi(ereditato, { deps });
+      const attesa = ereditato ? attesaDi(ereditato).inAttesa : 0;
       const s = ereditato ? await chiama('stato', { ticket: ereditato.ticket }, deps).catch(() => null) : null;
       if (s && s.chiuso !== true) {
         path = ereditato.path;
@@ -915,8 +905,9 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
         const motivo = !ereditato ? `file del biglietto ${di} illeggibile` : s ? `biglietto ${di} chiuso` : `biglietto ${di} illeggibile`;
         // La conversazione del padre ha forse letto dati privati: il segno riservato segue, e senza il padre si presume (#2027).
         const riservato = !s || s.riservato === true;
-        const p = await prendi({ sporco: true, riservato, motivo, sessionId, trascrizione, cwd, nowMs, deps }).catch(() => null);
-        if (!p && !ereditato) throw new Error(`${motivo}, e il server non dà un biglietto nato sporco`);
+        // Con una lettura del padre ancora solo qui il biglietto nuovo non la saprebbe: resta il suo.
+        const p = attesa ? null : await prendi({ sporco: true, padre: ereditato ? ereditato.ticket : '', riservato, motivo, sessionId, trascrizione, cwd, nowMs, deps }).catch(() => null);
+        if (!p && !ereditato) throw new Error(`${motivo}, e il server non ne dà uno nuovo`);
         path = p ? p.path : ereditato.path;
         fiducia = p ? p.fiducia : 'non_fidato';
       }
@@ -926,12 +917,13 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
       const ereditatoOra = copia && resolve(copia) !== resolve(path) ? leggiFile(path) : null;
       if (ereditatoOra) { try { scriviFile(copia, Object.assign({}, ereditatoOra, { trascrizione })); } catch (_) { /* resta la variabile, per Bash */ } }
     }
-    // Senza il proprio biglietto né la madre non si sa cosa la conversazione ha letto: nasce sporca, e il motivo dice la ricerca.
+    // Senza il proprio biglietto né la madre non si sa cosa la conversazione ha letto: resta senza il segno dell'owner, e il motivo dice la ricerca.
     if (!path && ripresa) {
       if (suo) {
         path = suo.path;
         segnaVivo(suo, trascrizione);
-        const attesa = (await consegnaSporchi(suo, { deps })).restano;
+        await consegnaSporchi(suo, { deps });
+        const attesa = attesaDi(suo).inAttesa;
         const s = await chiama('stato', { ticket: suo.ticket }, deps).catch(() => null);
         fiducia = s && s.fiducia === 'fidato' && s.chiuso !== true && !attesa ? 'fidato' : 'non_fidato';
       } else {

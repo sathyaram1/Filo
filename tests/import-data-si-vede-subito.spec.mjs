@@ -120,9 +120,30 @@ test('le schede già aperte mostrano subito le voci del backup, e i download imp
   }
 });
 
-test('50 appunti più 20 del backup: la conferma dice quanti escono, e dopo una copia non sparisce altro', async () => {
+test('appunti pesanti che non entrano: la conferma dice il peso che la lista tiene, non duecento voci', async () => {
+  test.setTimeout(120_000);
+  const userData = cartellaTemporanea('filo-imp-peso-');
+  const MB = 1024 * 1024;
+  const voce = (chi, i, ts) => ({ type: 'text', text: `${chi} ${i} ${'x'.repeat(15 * MB)}`, ts });
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({ clipboardHistory: [voce('mio', 0, 10), voce('mio', 1, 9)] }), 'utf8');
+  const zipPath = join(userData, 'peso.zip');
+  writeFileSync(zipPath, buildExportZip({ clipboardHistory: [0, 1, 2].map((i) => voce('backup', i, 1000 - i)) }));
+  const { app, shell } = await lancia(userData);
+  try {
+    const page = await apri(app, shell, 'filo://security/security.html');
+    const testo = await apriConferma(app, page, zipPath, 'peso.zip');
+    expect(testo).toContain('Appunti copiati che non entrano: 2. L’elenco tiene i più recenti, fino a 60,0 MB in tutto.');
+    expect(testo).toContain('Fra questi, appunti che hai adesso: 2.');
+    expect(testo).not.toContain('L’elenco ne tiene 200');
+  } finally {
+    try { await app.close(); } catch (_) {}
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
+
+test('200 appunti più 20 del backup: la conferma dice quanti escono, e dopo una copia non sparisce altro', async () => {
   const userData = cartellaTemporanea('filo-imp-appunti-');
-  const mie = Array.from({ length: 50 }, (_, i) => ({ type: 'text', text: `mio ${i}`, ts: Date.UTC(2026, 0, 1) - i * 1000 }));
+  const mie = Array.from({ length: 200 },(_, i) => ({ type: 'text', text: `mio ${i}`, ts: Date.UTC(2026, 0, 1) - i * 1000 }));
   writeFileSync(join(userData, 'storage.json'), JSON.stringify({ clipboardHistory: mie }), 'utf8');
   const delBackup = Array.from({ length: 20 }, (_, i) => ({ type: 'text', text: `backup ${i}`, ts: Date.UTC(2026, 5, 1) - i * 1000 }));
   const zipPath = join(userData, 'appunti.zip');
@@ -132,7 +153,7 @@ test('50 appunti più 20 del backup: la conferma dice quanti escono, e dopo una 
   try {
     const page = await apri(app, shell, 'filo://security/security.html');
     const testo = await apriConferma(app, page, zipPath, 'appunti.zip');
-    expect(testo).toContain('Appunti copiati che non entrano: 20. L’elenco ne tiene 50, i più recenti.');
+    expect(testo).toContain('Appunti copiati che non entrano: 20. L’elenco ne tiene 200, i più recenti.');
     expect(testo).toContain('Fra questi, appunti che hai adesso: 20.');
     expect(testo).toContain('Di ciò che hai ora escono solo gli appunti copiati più vecchi');
     expect(testo).not.toContain('Nulla di ciò che hai ora viene cancellato');
@@ -141,7 +162,7 @@ test('50 appunti più 20 del backup: la conferma dice quanti escono, e dopo una 
 
     await expect.poll(() => appunti(userData).filter((x) => x.text.startsWith('backup')).length, { timeout: 10000 }).toBe(20);
     const dopo = appunti(userData);
-    expect(dopo).toHaveLength(50);
+    expect(dopo).toHaveLength(200);
     expect(dopo.filter((x) => x.text.replace(/\s+/g, ' ').trim() === 'mio 0')).toHaveLength(1);
 
     // Una copia da Filo: entra in cima, ed esce solo il più vecchio, che la conferma aveva già contato.
@@ -149,7 +170,7 @@ test('50 appunti più 20 del backup: la conferma dice quanti escono, e dopo una 
     await expect.poll(() => appunti(userData)[0]?.text, { timeout: 10000 }).toBe('copiato adesso');
     const finale = appunti(userData);
     expect(finale.filter((x) => x.text.startsWith('backup'))).toHaveLength(20);
-    expect(finale).toHaveLength(50);
+    expect(finale).toHaveLength(200);
   } finally {
     try { await app.close(); } catch (_) {}
     rmSync(userData, { recursive: true, force: true });

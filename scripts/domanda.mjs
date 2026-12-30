@@ -11,6 +11,7 @@ import { absolutizeOutput } from './lib/tools-pin.mjs';
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { testoTestataDomande } from './lib/testata-feedback.mjs';
 import { formattaPrimaIlManutentore, testoDelloSmistamento } from './lib/domanda-smistamento.mjs';
+import { sporcaPerLeDomande } from './lib/domande-lette.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -47,10 +48,14 @@ const USO = [
   'Col biglietto del compito che gestisce una domanda appena nata (la domanda la dice il biglietto):',
   '  smista mostra                         rilegge la domanda, il feedback da cui viene e il registro',
   '  smista guasto --chiave "<strumento>: <prima riga del rifiuto>" --titolo "…" --testo "…" | - --resoconto "…"',
-  '                                        è un guasto: feedback del difetto aperto o riusato, il lavoro fermo lo aspetta',
+  '                                        è un guasto, o un «da fare» che può fare un agente: feedback aperto o riusato, il lavoro fermo lo aspetta;',
+  '                                        se ce ne sono di aperti nelle ultime 24 ore prima li elenca, e si rilancia con',
+  '                                        --visti N,M (nessuno copre la causa) o come qui sotto',
+  '  smista guasto --di N --resoconto "…"  la causa la copre già il feedback N: il lavoro fermo aspetta quello',
   '  smista doppione --di D-k --testo "…" | -   chiede la stessa scelta di D-k, ancora viva: si chiude lì',
   '  smista ricevuti --richiesta fiducia|permesso --testo "…" | -   serve l\'owner: il lavoro va nei Ricevuti',
   '  smista automatica --scelta N --principio D-k --testo "…" | -   risponde il principio di D-k con l\'opzione N',
+  '  smista consiglio --testo "…" | - [--scelta N]   fuori dall\'elenco chiuso (SPEC-DOMANDE § 3.1): vale il consiglio; --scelta solo se manca',
   '  smista manutentore --testo "…" | - [--principio D-k]   c\'è già un principio sul tema, o è un rilievo: risponde il',
   '                                        manutentore. --principio lo nomina quando il server non ne ha trovato uno',
   `  smista pubblica <file.json | -> [--tocca ${Object.keys(D.TOCCA_OWNER).join(',')}]`,
@@ -64,16 +69,18 @@ const TESTO_SERVE = Object.freeze(['chiarimento', 'chiudi']);
 // Quelli del compito «Gestisci la domanda» (#1790, §3.5): hanno un verbo loro, perché il biglietto non dice il ruolo.
 const DELLO_SMISTAMENTO = Object.freeze({
   mostra: { ammesse: [], servono: [] },
-  guasto: { ammesse: ['chiave', 'titolo', 'testo', 'resoconto'], servono: ['chiave', 'titolo', 'testo', 'resoconto'] },
+  guasto: { ammesse: ['chiave', 'titolo', 'testo', 'resoconto', 'di', 'visti'], servono: ['chiave', 'titolo', 'testo', 'resoconto'] },
   doppione: { ammesse: ['di', 'testo'], servono: ['di', 'testo'] },
   ricevuti: { ammesse: ['richiesta', 'testo'], servono: ['richiesta', 'testo'] },
   automatica: { ammesse: ['scelta', 'principio', 'testo'], servono: ['scelta', 'principio', 'testo'] },
+  consiglio: { ammesse: ['scelta', 'testo'], servono: ['testo'] },
   manutentore: { ammesse: ['testo', 'principio'], servono: ['testo'] },
   pubblica: { ammesse: ['tocca'], servono: [] },
 });
 const RICHIESTE = Object.freeze(['fiducia', 'permesso']);
 // I tetti dei campi del compito sono quelli del server (D.TETTI_SMISTAMENTO): oltre si rifiuta col numero; il testo lungo va da stdin.
 const tettoSmista = (op, k) => (k === 'testo' ? D.tettoTestoSmistamento(op) : D.TETTI_SMISTAMENTO[k]);
+const nonUnaRiga = (op, testo) => op === 'consiglio' && typeof testo === 'string' && D.righeDi(testo) > 1;
 export const MAX_PAROLE_REGISTRO = 200;
 // I testi delle domande non fidate li stampa solo chi lo chiede (#2983); la seconda forma è per il registro, dove il
 // testo è anche il principio.
@@ -199,7 +206,9 @@ function argomentiDelloSmistamento(resto) {
     if (v === undefined) return { errore: `--${m[1]} vuole un valore.` };
     out[m[1]] = v;
   }
-  const mancano = spec.servono.filter((k) => out[k] === undefined || (out[k] !== '-' && !String(out[k]).trim()));
+  // Col feedback già scelto (#3737) non se ne apre uno: chiave, titolo e testo non servono.
+  const sceltoGia = op === 'guasto' && out.di !== undefined;
+  const mancano = (sceltoGia ? ['resoconto'] : spec.servono).filter((k) => out[k] === undefined || (out[k] !== '-' && !String(out[k]).trim()));
   if (mancano.length) return { errore: `smista ${op} vuole ${mancano.map((k) => `--${k}`).join(', ')}.\n${USO}` };
   const daStdin = Object.keys(out).filter((k) => out[k] === '-');
   if (daStdin.some((k) => k !== 'testo')) return { errore: 'da stdin arriva solo --testo: gli altri campi si scrivono sulla riga.' };
@@ -208,7 +217,8 @@ function argomentiDelloSmistamento(resto) {
     if (typeof out[k] === 'string' && out[k] !== '-' && out[k].length > max) return { errore: `--${k} è lungo ${out[k].length} caratteri, il massimo è ${max}.` };
   }
   if (op === 'ricevuti' && !RICHIESTE.includes(out.richiesta)) return { errore: `--richiesta è ${RICHIESTE.join(' o ')}: la fiducia da dare al lavoro, o un permesso (anche una chiave) che solo l'owner scrive.` };
-  if (op === 'automatica') {
+  if (nonUnaRiga(op, out.testo)) return { errore: '--testo di smista consiglio è una riga sola per l\'owner: togli gli a capo.' };
+  if (out.scelta !== undefined) {
     const n = Number(out.scelta);
     if (!Number.isInteger(n) || n < 1) return { errore: `--scelta vuole il numero dell'opzione (da 1), non "${String(out.scelta).slice(0, 20)}".` };
     out.scelta = n - 1;
@@ -216,6 +226,19 @@ function argomentiDelloSmistamento(resto) {
   if (out.principio !== undefined) {
     if (D.numeroDi(out.principio) === null) return { errore: `--principio vuole la domanda chiusa da cui viene il principio, nella forma D-12.` };
     out.principio = out.principio.trim();
+  }
+  if (op === 'guasto') {
+    const numero = (v) => globalThis.SN_FB_ATTESE.normalizzaNumero(v);
+    if (sceltoGia) {
+      if (!numero(out.di)) return { errore: '--di vuole il numero di uno dei feedback recenti, nella forma 3699 o 3699.2.' };
+      if (out.visti !== undefined) return { errore: '--di e --visti non vanno insieme: --di se quel feedback copre la causa, --visti se non la copre nessuno.' };
+      out.di = numero(out.di);
+    }
+    if (out.visti !== undefined) {
+      const visti = String(out.visti).split(/[\s,]+/).filter(Boolean).map(numero);
+      if (!visti.length || visti.some((n) => !n)) return { errore: '--visti vuole i numeri dei feedback recenti già guardati, separati da virgole: 3699,3700.' };
+      out.visti = visti;
+    }
   }
   if (op === 'doppione') {
     if (D.numeroDi(out.di) === null) return { errore: '--di vuole la domanda ancora viva che chiede la stessa scelta, nella forma D-12.' };
@@ -237,7 +260,8 @@ export function leggiDomandaJson(testo, { conOrigine = true, formaOwner = false 
   } catch (e) {
     return { errore: `JSON malformato: ${String(e?.message || e).slice(0, 200)}. Non ho mandato niente.` };
   }
-  const v = D.validaDomanda(grezza, { conOrigine });
+  // La bozza qui è ancora un file su disco (la carica lib/bozze.mjs); chi riscrive nomina quella di un'opzione di partenza.
+  const v = D.validaDomanda(grezza, { conOrigine, bozze: formaOwner ? 'numero' : 'file' });
   if (!v.ok) return { errore: rifiutoDomanda(v) };
   // La riscrittura del compito «Gestisci la domanda» ha in più la forma corta per l'owner (§3.5).
   const forma = formaOwner ? D.controllaFormaOwner(v.domanda) : null;
@@ -321,6 +345,7 @@ export function esitoRisposta(esito, riferimenti = {}, { conScelta = false } = {
   // «Riprendi» rimette in coda solo un lavoro fermo (#1482): sugli altri la decisione si accoda e lo stato non cambia.
   if (e.accodata) {
     const num = riferimenti?.[e.azione.feedbackId]?.num || 'il lavoro';
+    if (e.chiedeFiducia) return { riga: `accodata: ${azione} (${visibile(num)} è nei Ricevuti, e parte quando l'owner lo segna fidato)`, avviso: '' };
     const aspetta = Array.isArray(e.aspetta) ? e.aspetta.map(visibile).join(', ') : '';
     if (aspetta) return { riga: `accodata: ${azione} (${visibile(num)} resta fermo anche su ${aspetta}, e riparte con la risposta a quella)`, avviso: '' };
     const stato = typeof e.statoLavoro === 'string' && e.statoLavoro ? `: è ${visibile(e.statoLavoro)}` : '';
@@ -342,24 +367,39 @@ const inSmistamento = (r) => (r && (r.stato === 'in_smistamento' || r.domanda?.s
 const rientro = (s, pre = '  ') => pre + visibile(s).replace(/\n/g, `\n${pre}`);
 const fiduciaDetta = (f) => (f === 'fidato' ? 'fidata' : 'non fidata');
 
+/** Le assorbite (§3.6), ognuna col titolo; quella che non arriva dice perché, e un server senza titoli dà i soli numeri. */
+function righeAssorbite(ids, voci) {
+  const mute = [['nonFidata', 'non fidata: chi legge pulito non ne riceve il titolo'], ['riservata', 'riservata: il titolo arriva solo a chi gira nei riservati'],
+    ['illeggibile', 'illeggibile: il server non l\'ha potuta aprire']];
+  const di = new Map((Array.isArray(voci) ? voci : []).filter((v) => v && v.id).map((v) => [String(v.id), v]));
+  if (!di.size) return [`assorbe: ${ids.map(visibile).join(', ')}`];
+  return ['assorbe:', ...ids.map((id) => {
+    const v = di.get(String(id)) || {};
+    const muta = mute.find(([k]) => v[k]);
+    if (muta) return `  ${visibile(id)} [${muta[1]}]`;
+    return v.titolo ? `  ${visibile(id)} ${visibile(v.titolo)} [${fiduciaDetta(v.fiducia)}]` : `  ${visibile(id)}`;
+  })];
+}
+
 /** La domanda intera per il terminale: ogni testo d'agente coi caratteri di controllo resi visibili. PURA. */
-export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) {
+export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbite = null } = {}) {
   const x = d || {};
   const righe = [`${visibile(x.id || '?')} · ${D.daFare(x) ? 'da fare · ' : ''}${visibile(x.priorita || '?')} · ${visibile(x.stato || '?')} · ${fiduciaDetta(x.fiducia)}`];
   righe.push(visibile(x.titolo || '(senza titolo)'));
   righe.push(`creata il ${quando(x.creataIl)} · modificata il ${quando(x.modificataIl)}${x.gruppo ? ` · gruppo «${visibile(x.gruppo)}»` : ''}`);
   if (x.origine && x.origine.tipo) righe.push(`origine: ${visibile(x.origine.tipo)} ${visibile(x.origine.id || '')}`.trimEnd());
-  if (x.stato === 'in_smistamento') righe.push('la sta smistando un agente: arriva all\'owner riscritta, o si chiude da sola se è un guasto, se ripete una domanda ancora viva o se un principio la copre');
+  if (x.stato === 'in_smistamento') righe.push('la sta smistando un agente: arriva all\'owner riscritta, o si chiude da sola se è un guasto, se ripete una domanda ancora viva, se un principio la copre o se è fuori dall\'elenco chiuso');
   if (x.smistamento === 'fallito') righe.push('non riscritta: il compito che la smista non ci è riuscito, ed è uscita come l\'aveva scritta chi chiedeva');
   if (x.legata) righe.push(`${x.blocca ? 'ferma' : 'non ferma'} il lavoro di ${visibile(riferimenti?.[x.legata]?.num || x.legata)}`);
   if (Array.isArray(x.collegamenti) && x.collegamenti.length) {
     righe.push(`collegamenti: ${x.collegamenti.map((c) => `${visibile(c.tipo)} ${visibile(c.id)}`).join(', ')}`);
   }
   // L'assorbimento della revisione (§3.6) lega le domande nei due sensi.
-  if (Array.isArray(x.assorbite) && x.assorbite.length) righe.push(`assorbe: ${x.assorbite.map(visibile).join(', ')}`);
+  if (Array.isArray(x.assorbite) && x.assorbite.length) righe.push(...righeAssorbite(x.assorbite, assorbite));
   const dentro = D.assorbitaIn(x);
   if (dentro) righe.push(`assorbita in ${visibile(dentro)}`);
   else if (x.stato === 'superata' && x.esito && x.esito.superataDa) righe.push(`superata da ${visibile(x.esito.superataDa)}`);
+  if (x.proposta) righe.push('', 'Proposta per tutti i casi', rientro(x.proposta));
   if (x.contesto) righe.push('', 'Contesto', rientro(x.contesto));
   if (x.problema) righe.push('', 'Problema', rientro(x.problema));
   const opzioni = Array.isArray(x.opzioni) ? x.opzioni : [];
@@ -373,8 +413,11 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) 
       righe.push(`  ${i + 1}. ${visibile(o.testo)}  [${segni.join(' · ')}]`);
       if (o.pro) righe.push(rientro(`Pro: ${o.pro}`, '     '));
       if (o.contro) righe.push(rientro(`Contro: ${o.contro}`, '     '));
+      if (o.bozza) righe.push('     Bozza: ha una schermata, che l\'owner vede in Gestione');
     });
   }
+  const guida = D.righePassi(x);
+  if (guida.length) righe.push('', D.INTESTAZIONE_PASSI, ...guida.map((r) => rientro(r)));
   if (x.consiglio && Number.isInteger(x.consiglio.opzione)) {
     righe.push('', `Consiglio: opzione ${x.consiglio.opzione + 1}`, rientro(x.consiglio.perche || ''));
   }
@@ -396,7 +439,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) 
     const cosa = e.azione ? (D.etichettaAzione(e.azione, riferimenti) || visibile(e.azione.tipo || '')) : 'risposta a parole';
     righe.push('', `Esito: ${cosa} · ${e.ok ? 'applicato' : `non applicato${e.errore ? ` (${visibile(e.errore)})` : ''}`}`
       + `${e.compito ? ` · compito ${visibile(e.compito.stato || '')}` : ''}`
-      + `${e.automatica ? ' · risposta automatica' : ''}${e.smistata ? ` · smistata: ${visibile(e.smistata)}` : ''}`);
+      + `${e.automatica ? ` · risposta automatica${e.fuoriElenco ? ' fuori dall\'elenco chiuso' : ''}` : ''}${e.smistata ? ` · smistata: ${visibile(e.smistata)}` : ''}`);
   }
   if (x.principio) righe.push('', 'Principio', rientro(x.principio));
   if (x.notePerAgenti) righe.push('', 'Note per gli agenti', rientro(x.notePerAgenti));
@@ -430,7 +473,7 @@ export function formattaFascicolo(f) {
   if (x.affidata === false) {
     return `La risposta non è più affidata a te${x.motivo ? ` (${visibile(x.motivo)})` : ''}: non c'è niente da fare, rilascia il biglietto.`;
   }
-  return [formattaDomanda(x.domanda, x.riferimenti), '', formattaRegistro(x.registro)].join('\n');
+  return [formattaDomanda(x.domanda, x.riferimenti, { assorbite: x.assorbite }), '', formattaRegistro(x.registro)].join('\n');
 }
 
 /** Il feedback da cui viene la domanda, per il compito che la smista: testi d'agente e d'utente resi visibili. PURA. */
@@ -480,12 +523,15 @@ export function formattaVive(vive, { altre = 0, conFeedback = true } = {}) {
       continue;
     }
     righe.push(`  ${visibile(d.id || '?')} ${visibile(d.titolo || '(senza titolo)')}  [${segni.join(' · ')}]`);
+    if (d.proposta) righe.push(rientro(`Proposta per tutti i casi: ${d.proposta}`, '    '));
     if (d.contesto) righe.push(rientro(`Contesto: ${d.contesto}`, '    '));
     if (d.problema) righe.push(rientro(`Problema: ${d.problema}`, '    '));
     (Array.isArray(d.opzioni) ? d.opzioni : []).forEach((o, i) => {
       const consigliata = d.consiglio && d.consiglio.opzione === i ? '  [consigliata]' : '';
       righe.push(rientro(`${i + 1}. ${o && o.testo ? o.testo : ''}${consigliata}`, '    '));
     });
+    const guida = D.righePassi(d);
+    if (guida.length) righe.push(`    ${D.INTESTAZIONE_PASSI}:`, ...guida.map((r) => rientro(r, '    ')));
   }
   return righe.join('\n');
 }
@@ -509,6 +555,7 @@ export function testoDelCompito(cmd, reply = {}) {
   if (cmd === 'note') return 'OK: note per gli agenti scritte.';
   if (cmd === 'principio') return 'OK: principio scritto.';
   const dove = reply.gia ? ' (c\'era già: niente di nuovo)'
+    : reply.chiedeFiducia ? ' (il lavoro è nei Ricevuti: parte quando l\'owner lo segna fidato)'
     : reply.accodata ? ' (il lavoro era già in coda o in mano a qualcuno: la prende il prossimo giro)' : reply.rimandata ? ' (il lavoro torna in verifica)' : '';
   return `OK: ${visibile(reply.azione || 'azione')} applicata${dove}. Quando hai finito, chiudi o chiedi un chiarimento.`;
 }
@@ -643,7 +690,7 @@ async function consegnaRegistro(biglietto, data) {
   return deliver(biglietto, 'registro', data);
 }
 
-/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, il server la fa non fidata e riservata. */
+/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, la domanda nasce riservata e non vale come scritta dall'owner. */
 async function segretoLocale() {
   const { perScrivere } = await import('./lib/biglietto-locale.mjs');
   return perScrivere();
@@ -658,33 +705,6 @@ async function segretoLettura() {
 async function sporcaSessione(cosa, motivi, opts = {}) {
   const { rigaSporco } = await import('./lib/biglietto-locale.mjs');
   return rigaSporco(cosa, motivi, opts);
-}
-
-/** Le domande lette, per le radici che il server legge su ognuna (#1918). PURA. */
-export function lettiDi(ids) {
-  return (Array.isArray(ids) ? ids : []).filter((id) => /^D-\d{1,9}$/.test(String(id))).map((id) => ({ tipo: 'domanda', id: String(id) }));
-}
-
-/**
- * Le domande stampate si nominano tutte: quali radici restano alla sessione (anche da una fidata per timbri, perché un
- * timbro tolto la raggiunga) lo decide il server, con la sua regola sola (#1918). → la riga da stampare, o ''.
- */
-async function sporcaPerLeDomande(sporca, cosa, domande) {
-  const ids = (Array.isArray(domande) ? domande : []).filter(Boolean).map((d) => String(d.id || '?'));
-  if (!ids.length) return '';
-  const nf = nonFidate(domande);
-  return sporca(cosa, [nf.length ? motivoNonFidate(nf) : 'domande lette'], { letti: lettiDi(ids) });
-}
-
-/** Gli id delle domande il cui testo non è fidato (fiducia assente compresa). PURA. */
-export function nonFidate(domande) {
-  return (Array.isArray(domande) ? domande : []).filter((d) => d && d.fiducia !== 'fidato').map((d) => String(d.id || '?'));
-}
-
-/** Il motivo per cui chi stampa queste domande si sporca, entro i 300 caratteri del server. PURA. */
-export function motivoNonFidate(ids) {
-  const primi = ids.slice(0, 10).map((x) => visibile(x).slice(0, 20));
-  return `${ids.length === 1 ? 'testo di una domanda non fidata' : `testo di ${ids.length} domande non fidate`} (${primi.join(', ')}${ids.length > primi.length ? ', …' : ''})`;
 }
 
 async function leggiStdin() {
@@ -704,7 +724,7 @@ export async function esegui(argv, io = {}) {
     registroCanale = consegnaRegistro, biglietto = bigliettoDelGiro,
     bigliettoLocale = segretoLocale, bigliettoLettura = segretoLettura, sporca = sporcaSessione,
     credenziale = credenzialeDelloAmbiente, chiamaChiave = chiamaConChiave, registroChiave = registroConChiave,
-    leggiFile = (p) => readFileSync(p, 'utf8'), stdin = leggiStdin,
+    leggiFile = (p) => readFileSync(p, 'utf8'), stdin = leggiStdin, caricaBozza,
     scrivi = (s) => console.log(s), errore = (s) => console.error(s),
   } = io;
   if (argv.some((x) => x === '--help' || x === '-h')) { scrivi(USO); return 0; }
@@ -722,8 +742,8 @@ export async function esegui(argv, io = {}) {
   };
   const conChiave = () => cred && cred.tipo !== 'admin';
   const parla = (data) => (conChiave() ? chiamaChiave(data, cred.passphrase) : chiama(data));
-  // Ogni scrittura prende il biglietto da qui, che lo nega a una sessione con sporco o segno rimasti in locale e dice
-  // perché (#2983): la sentinella domandaElencoPulito.test.mjs lo controlla comando per comando.
+  // Ogni scrittura prende il biglietto da qui: lo nega, e dice perché, a una sessione con letture rimaste in locale, e
+  // ferma la scrittura se una può essere di un testo non fidato (#2983, #4388): la sentinella domandaElencoPulito.test.mjs lo controlla comando per comando.
   const perScrivere = async () => {
     const p = await bigliettoLocale();
     if (!p || typeof p !== 'object') return String(p || '');
@@ -747,7 +767,9 @@ export async function esegui(argv, io = {}) {
       }
       if (!(await conCredenziale())) return 1;
       const segreto = await perScrivere();
-      const r = await chiama(Object.assign({ op: 'chiedi', domanda: letta.domanda, sessione: true }, segreto ? { biglietto: segreto } : {}));
+      const bozze = await (await import('./lib/bozze.mjs')).conBozzeCaricate({ domanda: letta.domanda }, caricaBozza ? { carica: caricaBozza } : {});
+      if (!bozze.ok) { errore(`RIFIUTATO: ${bozze.errore}`); return 1; }
+      const r = await chiama(Object.assign({ op: 'chiedi', domanda: bozze.data.domanda, sessione: true }, segreto ? { biglietto: segreto } : {}));
       scrivi(`OK: domanda ${visibile(r.id || '')} aperta (${fiduciaDetta(r.fiducia)})${inSmistamento(r)}.`);
       return 0;
     }
@@ -806,12 +828,13 @@ export async function esegui(argv, io = {}) {
           data.provvisoria = p;
         }
       }
-      for (const k of ['chiave', 'titolo', 'resoconto', 'richiesta', 'scelta', 'principio', 'di', 'tocca']) if (a[k] !== undefined) data[k] = a[k];
+      for (const k of ['chiave', 'titolo', 'resoconto', 'richiesta', 'scelta', 'principio', 'di', 'tocca', 'visti']) if (a[k] !== undefined) data[k] = a[k];
       if (a.testo !== undefined) data.testo = a.testo === '-' ? await stdin() : a.testo;
       if (data.testo !== undefined && !String(data.testo).trim()) { errore(`RIFIUTATO: smista ${a.op} vuole un testo che non sia vuoto. Non ho mandato niente.`); return 1; }
       if (typeof data.testo === 'string' && data.testo.length > tettoSmista(a.op, 'testo')) {
         errore(`RIFIUTATO: il testo è lungo ${data.testo.length} caratteri, il massimo è ${tettoSmista(a.op, 'testo')}. Non ho mandato niente.`); return 1;
       }
+      if (nonUnaRiga(a.op, data.testo)) { errore('RIFIUTATO: il testo di smista consiglio è una riga sola per l\'owner. Non ho mandato niente.'); return 1; }
       const r = await smistamento(t, data);
       if (r.outcome === 'ok') { scrivi(a.op === 'mostra' ? formattaFascicoloSmistamento(r.reply) : testoDelloSmistamento(a.op, r.reply || {})); return 0; }
       if (r.outcome === 'refused') { errore(`RIFIUTATO dal server: ${visibile(r.reason)}${r.detail ? `: ${visibile(r.detail)}` : ''}`); return 1; }
@@ -844,7 +867,7 @@ export async function esegui(argv, io = {}) {
       const stampate = conTesti ? voci : voci.filter((v) => v && v.fiducia === 'fidato');
       const tenuti = tenutiDalServer(r);
       if (!tenuti && stampate.length < voci.length) errore(SERVER_DI_PRIMA);
-      const riga = await sporcaPerLeDomande(sporca, `registro per «${visibile(a.parole).slice(0, 60)}»`, tenuti ? stampate : voci);
+      const riga = await sporcaPerLeDomande(sporca, `registro per «${visibile(a.parole).slice(0, 60)}»`, tenuti ? stampate : voci, r.lettura);
       if (riga) errore(riga);
       const tolte = conTesti ? 0 : (Number(r.nonFidateTolte) || 0) + voci.length - stampate.length;
       scrivi(formattaRegistro(Object.assign({}, r, { voci: stampate, nonFidateTolte: tolte }), {
@@ -854,12 +877,14 @@ export async function esegui(argv, io = {}) {
       return 0;
     }
     if (!(await conCredenziale())) return 1;
-    // Il testo di una domanda non fidata è testo esterno: la sessione si sporca PRIMA di stamparlo (#1148).
+    // Il testo di una domanda non fidata è testo esterno: la sessione si sporca PRIMA di stamparlo (#1148). Di solito
+    // l'ha già segnata il server prima di rispondere, e lo dice (`r.lettura`): niente seconda chiamata (#3290).
     if (a.cmd === 'mostra') {
       const r = await lettura({ op: 'mostra', id: a.id });
-      const riga = await sporcaPerLeDomande(sporca, `letta ${visibile(a.id)}`, [r.domanda]);
+      const dentro = (Array.isArray(r.assorbite) ? r.assorbite : []).filter((x) => x && x.senzaTesto !== true);
+      const riga = await sporcaPerLeDomande(sporca, `letta ${visibile(a.id)}`, [r.domanda, ...dentro], r.lettura);
       if (riga) errore(riga);
-      scrivi(formattaDomanda(r.domanda, r.riferimenti));
+      scrivi(formattaDomanda(r.domanda, r.riferimenti, { assorbite: r.assorbite }));
       return 0;
     }
     if (a.cmd === 'elenco' && a.testata) {
@@ -879,7 +904,7 @@ export async function esegui(argv, io = {}) {
       const senzaTitolo = viste.filter((d) => d && d.senzaTesto === true).length;
       const tenuti = tenutiDalServer(r);
       if (!tenuti && tutte.some((d) => d && d.fiducia !== 'fidato' && d.senzaTesto !== true)) errore(SERVER_DI_PRIMA);
-      const riga = await sporcaPerLeDomande(sporca, 'elenco delle domande', tenuti ? viste.filter((d) => d && d.senzaTesto !== true) : tutte);
+      const riga = await sporcaPerLeDomande(sporca, 'elenco delle domande', tenuti ? viste.filter((d) => d && d.senzaTesto !== true) : tutte, r.lettura);
       if (riga) errore(riga);
       scrivi(formattaConteggi(conteggiDi(viste, r.conteggi)));
       scrivi('');
@@ -923,6 +948,10 @@ export async function esegui(argv, io = {}) {
       const stato = (r.domanda && r.domanda.stato) || '?';
       scrivi(`OK: ${a.id} è ${visibile(stato)}; ${detto.riga}.`);
       if (stato === 'aperta' && a.scelta === undefined) scrivi(`Le opzioni restano da scegliere: node scripts/domanda.mjs rispondi ${a.id} --scelta N (queste parole arrivano a chi riprende il lavoro).`);
+      const dentro = r.domanda && Array.isArray(r.domanda.assorbite) ? r.domanda.assorbite : [];
+      if (stato === 'chiusa' && a.scelta !== undefined && dentro.length) {
+        scrivi(`La scelta vale solo per questa domanda: ${dentro.map(visibile).join(', ')}, che assorbe, ${dentro.length === 1 ? 'resta chiusa' : 'restano chiuse'} senza una risposta (node scripts/domanda.mjs riapri D-n).`);
+      }
       if (detto.avviso) errore(detto.avviso);
       return 0;
     }
@@ -944,7 +973,7 @@ export async function esegui(argv, io = {}) {
       // Ogni esito si dice come quello della risposta singola (#1790.1): una ripresa accodata non è «fatto».
       for (const e of Array.isArray(r.esiti) ? r.esiti : []) {
         const detto = e.ok && e.esito && typeof e.esito === 'object' ? esitoRisposta(e.esito, riferimentiDi[e.id] || {}, { conScelta: true }).riga : '';
-        scrivi(`${visibile(e.id)}: ${e.ok ? (detto || `fatto${e.etichetta ? `, ${visibile(e.etichetta)}` : ''}`) : `non applicato (${visibile(e.errore || '?')})`}`);
+        scrivi(`${visibile(e.id)}: ${e.ok ? (detto || `fatto${e.etichetta ? `, ${visibile(e.etichetta)}` : ''}`) : `non applicato (${visibile(e.errore || '?')}${e.dettaglio ? `: ${visibile(e.dettaglio)}` : ''})`}`);
       }
       return rifiutate ? 1 : 0;
     }

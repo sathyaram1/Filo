@@ -8,6 +8,8 @@ const terminale = require('./terminal');
 
 const PIATTAFORME = ['win32', 'linux', 'darwin'];
 const PASSO_VOLUME = 10;
+const Audio = require('./audioSistema');
+const ComandiAudio = require('./audioComandi');
 // Un SSID sta in 32 byte e un nome Bluetooth in 248: oltre non è un nome, e si dice invece di tagliare.
 const NOME_MAX = 256;
 // Il nome che l'utente dà a un dispositivo nella home (#2395): un'etichetta da riga, rifiutata col numero se più lunga.
@@ -298,6 +300,7 @@ namespace FiloCuffie {
 // Le reti Wi-Fi (#2400): CS_WLAN, gli script e le letture stanno in wifiSistema.js.
 const Wifi = require('./wifiSistema');
 const { CS_WLAN } = Wifi;
+const BatteriaSistema = require('./batteriaSistema');
 
 // Compilare costa secondi: dentro il lettore della home, che resta acceso, una classe si compila una volta sola. Due
 // sorgenti diversi vogliono quindi due nomi (CS_WLAN_ELENCO).
@@ -635,7 +638,11 @@ if "$B" --paired --format json 2>/dev/null | grep -qi "$I"; then dice dimenticat
   for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p], reti[p]);
   // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js.
   const uscita = require('./uscitaAudio').script({ PS_INIZIO, SH_INIZIO, psCompila });
-  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p]);
+  // #2407 — consumi, modalità di alimentazione e salute della batteria: batteriaSistema.js.
+  const batteria = BatteriaSistema.script({ PS_INIZIO, SH_INIZIO, psCompila });
+  // #2406 — uscite, microfoni e programmi che suonano: audioSistema.js.
+  const suoni = Audio.script({ PS_INIZIO, SH_INIZIO, psCompila });
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p], batteria[p], suoni[p]);
 }
 
 // ── Richiesta → script + ambiente ────────────────────────────────────────────
@@ -653,6 +660,8 @@ const AMBIENTE = {
   'bt-cerca': [],
   'bt-abbina': ['INDIRIZZO', 'LE'],
   'bt-uscita': ['INDIRIZZO', 'NOME'],
+  ...BatteriaSistema.AMBIENTE,
+  ...Audio.AMBIENTE,
 };
 
 const INDIRIZZO = {
@@ -746,7 +755,8 @@ function parametri(comando, p, piattaforma) {
     fuori.RETE = q.rete;
     fuori.SICUREZZA = q.sicurezza;
     if (q.sicurezza !== 'aperta') fuori.PAROLA = q.password;
-  }
+  } else if (BatteriaSistema.AMBIENTE[comando]) Object.assign(fuori, BatteriaSistema.parametri(comando, q, piattaforma, nomeValido));
+  else if (Audio.AMBIENTE[comando]) Object.assign(fuori, Audio.parametri(comando, q, piattaforma, { nomeValido }));
   const ammessi = AMBIENTE[comando];
   for (const k of Object.keys(fuori)) if (!ammessi.includes(k)) throw new Error(`parametro ${k} non previsto`);
   return fuori;
@@ -970,6 +980,7 @@ const TEMPI_MS = {
   'bt-dimentica': 60000, 'wifi-dimentica': 60000,
   // Due ricerche da 25 s su Windows (classici e LE); su Mac l'abbinamento aspetta la conferma nella finestra di macOS.
   'bt-cerca': 70000, 'bt-abbina': 120000, 'bt-uscita': 30000,
+  ...BatteriaSistema.TEMPI_MS, ...Audio.TEMPI_MS,
 };
 
 // Un PowerShell nuovo ha preso da solo fino a 45 secondi (#2394.2): il tempo di un comando non deve finire prima che
@@ -978,7 +989,8 @@ const AVVIO_POWERSHELL_MS = 60 * 1000;
 
 // I comandi che su Windows esegue il PowerShell del lettore della home. Fuori: gli elenchi (hanno la loro strada), la
 // ricerca dei dispositivi nuovi, che per un minuto terrebbe fermi gli altri, e l'abbinamento, che parla mentre gira.
-const NEL_LETTORE = new Set(['volume', 'radio', 'bt-collega', 'bt-dimentica', 'bt-uscita', 'wifi-collega', 'wifi-nuova', 'wifi-dimentica']);
+const NEL_LETTORE = new Set(['volume', 'radio', 'bt-collega', 'bt-dimentica', 'bt-uscita', 'wifi-collega', 'wifi-nuova', 'wifi-dimentica',
+  ...Object.keys(BatteriaSistema.AMBIENTE), ...Object.keys(Audio.AMBIENTE)]);
 
 let computerFinto = null;
 let coda = Promise.resolve();
@@ -1056,6 +1068,9 @@ const COMPUTER = {
   async btCerca() { return require('./bluetoothNuovi').cercaSulComputer(); },
   async btAbbina(p, aiuti) { return require('./bluetoothNuovi').abbinaSulComputer(p, aiuti); },
   async btUscita(p) { return require('./uscitaAudio').interpretaUscita(await eseguiScript('bt-uscita', p)); },
+  async audioElenco() { return Audio.interpretaElenco(await eseguiScript('audio-elenco', {}), process.platform); },
+  async audioProgramma(p) { return Audio.interpretaProgramma(await eseguiScript('audio-programma', p), process.platform, p.flussi); },
+  async audioUscita(p) { return Audio.interpretaSpostamento(await eseguiScript('audio-uscita', p)); },
 };
 const computer = () => computerFinto || COMPUTER;
 
@@ -1103,33 +1118,7 @@ function normalizzaRichiesta(r) {
   const q = r && typeof r === 'object' ? r : {};
   const cosa = String(q.cosa || '').toLowerCase();
   const testo = (v) => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim());
-  if (cosa === 'volume') {
-    const out = { cosa };
-    const livello = q.livello ?? q.percentuale ?? q.valore;
-    if (livello != null && livello !== '') {
-      const n = Number(String(livello).replace('%', '').trim());
-      if (!Number.isFinite(n)) return { errore: 'livello del volume non capito: un numero da 0 a 100' };
-      out.livello = Math.round(Math.max(0, Math.min(100, n)));
-      out.limitato = n < 0 || n > 100;
-    }
-    const verso = testo(q.verso ?? q.direzione).toLowerCase();
-    if (verso) {
-      if (!['su', 'giu', 'giù', 'alza', 'abbassa'].includes(verso)) return { errore: 'verso del volume non capito: su o giu' };
-      out.passo = /^(su|alza)$/.test(verso) ? PASSO_VOLUME : -PASSO_VOLUME;
-    }
-    if (q.passo != null && out.passo == null) {
-      const n = Number(q.passo);
-      if (Number.isInteger(n) && n !== 0 && Math.abs(n) <= 100) out.passo = n;
-    }
-    if (q.muto != null && q.muto !== '') {
-      const b = booleano(q.muto);
-      if (b === null) return { errore: 'muto non capito: true o false' };
-      out.muto = b;
-    }
-    if (out.livello == null && out.passo == null && out.muto == null) return { errore: 'niente da cambiare: passa livello, verso o muto' };
-    if (out.livello != null) delete out.passo;
-    return out;
-  }
+  if (cosa === 'volume') return ComandiAudio.normalizza(q, { booleano, vero, nomeValido, passoVolume: PASSO_VOLUME });
   if (cosa === 'bluetooth' || cosa === 'wifi') {
     const out = { cosa };
     if (vero(q.elenca)) { out.elenca = true; if (q.precarica === true) out.precarica = true; return out; }
@@ -1195,12 +1184,7 @@ function normalizzaRichiesta(r) {
   return { errore: 'comando del sistema sconosciuto' };
 }
 
-async function volume(q) {
-  const r = await computer().volume({ livello: q.livello, passo: q.passo, muto: q.muto });
-  if (!r.ok) return fallito(r.errore, q);
-  annunciaCambio({ volume: { livello: r.volume, muto: r.muto } });
-  return { ok: true, cosa: 'volume', volume: r.volume, muto: r.muto, prima: r.prima, limitato: !!q.limitato };
-}
+const volume = (q) => ComandiAudio.esegui(q, { computer: computer(), fallito, annunciaCambio, piattaforma: process.platform });
 
 async function radio(q) {
   const r = await computer().radio({ radio: q.cosa, acceso: q.acceso });
@@ -1325,7 +1309,7 @@ const wifi = (q) => Wifi.wifi(q, { computer, fallito, radio, radioLetta, annunci
 // La porta unica dei due cammini (chat e tasti): stessa richiesta, stesso risultato.
 // Ogni comando (non le letture degli elenchi) entra nel filo da qui, da qualunque strada arrivi (#1561).
 function nelFilo(richiesta, r) {
-  try { require('./accaduti').comandoSistema(richiesta, r); } catch (_) {}
+  try { require('./accaduti').comandoSistema(richiesta.cosa === 'volume' ? ComandiAudio.perIlFilo(richiesta, r) : richiesta, r); } catch (_) {}
   return r;
 }
 
@@ -1338,7 +1322,15 @@ async function precaricabile(cosa, piattaforma = process.platform) {
   return cosa === 'wifi' && piattaforma === 'win32' && require('./retiWifi').lettaPrima();
 }
 
+// #2407 — la batteria ha la sua porta (batteria.js): qui solo la fila, che su Windows è quella del lettore.
+const COMPUTER_BATTERIA = BatteriaSistema.computer(eseguiScript);
+const batteriaInFila = Object.fromEntries(Object.entries(COMPUTER_BATTERIA)
+  .map(([k, fn]) => [k, (...a) => (process.platform === 'win32' && k !== 'davanti' ? inFila(() => fn(...a)) : fn(...a))]));
+
 function comanda(richiesta) {
+  if (richiesta && String(richiesta.cosa || '').toLowerCase() === 'batteria') {
+    return require('./batteria').comanda(richiesta, { computer: batteriaInFila, nelFilo });
+  }
   const q = normalizzaRichiesta(richiesta);
   if (q.errore) {
     const { password, ...detta } = richiesta && typeof richiesta === 'object' ? richiesta : {};
@@ -1363,13 +1355,14 @@ function comanda(richiesta) {
   if (q.cerca) return inLettura('bt-cerca', esegui);
   // La password di una rete nuova serve allo script e basta: nel filo non entra.
   const { password, ...detta } = q;
-  return q.elenca ? inLettura(q.cosa, esegui) : inFila(esegui).then((r) => nelFilo(detta, r));
+  return q.elenca ? inLettura(q.cosa, esegui) : inFila(esegui).then((r) => (q.intanto ? r : nelFilo(detta, r)));
 }
 
 // Il nome vero di una rete o di un dispositivo detto a parole, letto prima di chiedere conferma: { nome, gia } se ce
 // n'è uno solo (`gia`: è già come lo si chiede; per il Bluetooth anche `indirizzo`, che la conferma fissa), { esito }
 // (l'errore con l'elenco) se nessuno o più d'uno, {} se l'elenco non si legge.
 async function risolviNome(richiesta) {
+  if (richiesta && String(richiesta.cosa || '').toLowerCase() === 'batteria') return require('./batteria').risolvi(richiesta, { computer: batteriaInFila });
   const q = normalizzaRichiesta(richiesta);
   if (q.errore || !q.nome || (q.cosa !== 'wifi' && q.cosa !== 'bluetooth')) return {};
   // #2396 — da abbinare è uno dei nuovi in vista, non degli abbinati.
@@ -1409,7 +1402,7 @@ const _perProve = {
   usaPiattaformaPannelli(p) { piattaformaPannelli = p || null; },
 };
 
-const api = { comanda, normalizzaRichiesta, risolviNome, uriImpostazioni, pannelliImpostazioni, normalizzaIndirizzo, _perProve };
+const api = { comanda, normalizzaRichiesta, risolviNome, uriImpostazioni, pannelliImpostazioni, normalizzaIndirizzo, computerBatteria: batteriaInFila, _perProve };
 globalThis.SN_COMANDI_SISTEMA = api;
 
 module.exports = {

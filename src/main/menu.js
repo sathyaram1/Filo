@@ -217,12 +217,9 @@ const avanti = contata('navigate-back-forward', (_voce, _win, ev) => muovi('avan
 
 const vaiAScrivereUnIndirizzo = contata('address-bar', async (_voce, _win, ev) => {
   strada('', ev, 'ctrl_l');
-  const { win, nascita } = await finestraPerAgire();
+  const { win } = await finestraPerAgire();
   if (!win) return;
-  // Rinata con le sue schede, quella davanti è appena tornata: la home si apre accanto invece di prenderle il posto.
-  const c = nascita && nascita.ripristinata ? null : schedaAttiva(win);
-  if (c) { try { c.tabs.vaiAScrivereUnIndirizzo(c.tab.id, { tasto: dalTasto(ev) ? 'ctrl_l' : '' }).catch(() => {}); } catch (_) {} return; }
-  try { win._filoTabs.openTab('filo://newtab/'); } catch (_) {}
+  try { win._filoTabs.vaiAScrivereUnIndirizzo({ tasto: dalTasto(ev) ? 'ctrl_l' : '' }); } catch (_) {}
 });
 
 // Stessa porta di Ctrl+rotella (src/preload/wheel-zoom.js): lo zoom è della
@@ -289,6 +286,25 @@ async function assistenteLaterale() {
   try { if (win) require('./shortcuts').dispatch('open-help-sidebar', win, 'menu_app'); } catch (_) {}
 }
 
+// Una foto aperta in una pagina di Filo si prende Annulla e Ripeti: la pagina non vede il tasto, glielo si chiede (#3489).
+async function eraPerLaFoto(wc, verso) {
+  try {
+    if (!/^filo:/i.test(wc.getURL())) return false;
+    return await wc.executeJavaScript(`!!(window.SN_FOTO_RITOCCO && window.SN_FOTO_RITOCCO.daMenu(${JSON.stringify(verso)}))`);
+  } catch (_) { return false; }
+}
+
+// Una pagina di Filo con una storia sua (i documenti Word, #3494) riceve il tasto: su Mac la barra glielo toglierebbe, e
+// l'annulla del browser lì non sa niente. true se l'ha preso lei.
+const tastoAllaPagina = (ripete) => `(() => {
+  const a = document.activeElement || document.body;
+  if (location.protocol !== 'filo:' || document.documentElement.dataset.filoCtrlZ !== 'pagina' || a.matches('input, textarea')) return false;
+  return !a.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, shiftKey: ${ripete}, bubbles: true, cancelable: true }));
+})()`;
+async function annullaLaPagina(wc, ripete) {
+  try { return /^filo:/.test(wc.getURL()) && (await wc.executeJavaScript(tastoAllaPagina(ripete), false)) === true; } catch (_) { return false; }
+}
+
 // Ctrl/Cmd+Z: nel campo di testo annulla, fuori torna indietro. Stessa regola di
 // src/content/content.js, che vale quando il tasto arriva alla pagina.
 async function annulla() {
@@ -296,8 +312,10 @@ async function annulla() {
   if (!finestrellaDavanti()) portalaDavanti(finestra());
   const wc = contenutoAFuoco();
   if (!wc) return;
+  if (await eraPerLaFoto(wc, 'indietro')) return;
   const win = finestra();
   const incognito = !!(win && win._filoIncognito);
+  if (await annullaLaPagina(wc, false)) return;
   if (await staScrivendo(wc)) {
     // Un campo vuoto non ha niente da disfare: è l'azione di Filo appena fatta (src/content/content.js, stessa regola).
     if (await campoVuoto(wc)) { try { globalThis.SN_CONTATORI_MAIN && globalThis.SN_CONTATORI_MAIN.tastoAnnulla({ incognito }); } catch (_) {} }
@@ -318,7 +336,8 @@ async function annulla() {
 // tasto, e una voce che non fa niente è meglio di una che sorprende.
 async function ripeti() {
   const wc = contenutoAFuoco();
-  if (!wc) return;
+  if (!wc || await eraPerLaFoto(wc, 'avanti')) return;
+  if (await annullaLaPagina(wc, true)) return;
   if (await staScrivendo(wc)) { try { wc.redo(); } catch (_) {} }
 }
 

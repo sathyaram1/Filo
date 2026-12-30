@@ -8,9 +8,7 @@ const path = require('node:path');
 // Largo: una cartella Documenti piena su un disco lento. Scaduto, l'esito lo dice (mai un «non c'è» falso).
 const TETTO_MS = 10_000;
 
-function stessoNome(a, b) {
-  return process.platform === 'win32' || process.platform === 'darwin' ? a.toLowerCase() === b.toLowerCase() : a === b;
-}
+const { stessoPercorso: stessoNome } = require('./stessoPercorso');
 
 // `radici`: [{ dir, nome }], `nome` è come l'utente chiama quella cartella («Documenti»). `dimensione` 0 = non nota:
 // basta il nome. Risolve { trovato: percorso, dove: «Documenti/Bollette» } o { trovato: '', scaduto }.

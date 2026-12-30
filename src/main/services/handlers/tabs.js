@@ -35,11 +35,11 @@ module.exports = function register(on, ctx) {
   });
 
   // «Incolla» di Filo legge qui, e il sito resta senza permesso; chi può chiederlo lo decide appuntiDaiSiti.js (#1056).
-  on(MSG.APPUNTI_DI_FILO, async (_msg, sender, origin) => {
+  on(MSG.APPUNTI_DI_FILO, async (msg, sender, origin) => {
     if (!sender || !sender.tab || !sender.wc) return { ok: false };
     const A = require('../appuntiDaiSiti');
     if (!A.appuntiDiSistemaLeggibili(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    return { ok: true, ...(await A.leggiAppuntiDiSistema()) };
+    return { ok: true, ...(await require('../copiaUnica').perIncollare(msg || {}, winOf(sender) || null)) };
   });
 
   // Le scelte ricordate stanno solo nelle pagine di Filo: un sito non le legge e non le cambia.
@@ -56,8 +56,10 @@ module.exports = function register(on, ctx) {
     return { ok: true, inVista: tabs.inVista(sender.tab.id), riserva: !!sender.riserva };
   });
 
+  const finisciFoto = (wc) => { wc.send('filo:broadcast', { type: MSG.FOTO_FINISCI }); };
   on(MSG.CASELLE_IN_SOSPESO, soloFilo(async (msg, sender) => {
-    if (sender && sender.wc) require('../../tabs/chiusuraConCaselle').segna(sender.wc, Boolean(msg && msg.inSospeso));
+    const foto = !!msg && msg.motivo === 'foto';
+    if (sender && sender.wc) require('../../tabs/chiusuraConCaselle').segna(sender.wc, Boolean(msg && msg.inSospeso), ...(foto ? ['foto', finisciFoto] : []));
     return { ok: true };
   }));
 

@@ -21,6 +21,14 @@ test('una password annunciata, una carta e il suo CVV diventano il segnaposto', 
   assert.ok(t.includes('scade 12/28'), 'il resto della frase resta');
 });
 
+test('#1840.11: il numero di carta con la scadenza subito dopo non arriva al modello, la riga di una tabella e l\'IBAN sì', () => {
+  for (const [scritto, atteso] of [
+    ['4111 1111 1111 1111 12/27', `${S} 12/27`], ['4111111111111111 12/27', `${S} 12/27`],
+    ['411111111111111112/27', `${S}12/27`], ['12/27 4111 1111 1111 1111', `12/27 ${S}`],
+  ]) assert.equal(P.oscura(scritto), atteso);
+  for (const resta of ['2020 4111 1111 1111 1111 2022 2023 2024', 'DE95 4111 1111 1111 1111 00']) assert.equal(P.oscura(resta), resta);
+});
+
 test('il CVV si toglie anche in una cella, dopo una parentesi o con altre parole prima del separatore; la frase che lo nomina resta', () => {
   for (const [riga, v] of [
     ['CVV | 592', '592'], ['CVV\t592', '592'], ['Codice di sicurezza (CVV): 847', '847'], ['CVV code: 739', '739'],

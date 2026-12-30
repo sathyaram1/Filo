@@ -3,6 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -15,6 +16,18 @@ require(join(ROOT, 'src', 'shared', 'scacchissimi.js'));
 
 const S = globalThis.SN_SCACCHISSIMI;
 const A = globalThis.SN_CONST.ACTIONS;
+
+// Il gioco è un modulo a parte: un nome cambiato in Filo e non lì lo lascia fermo in silenzio (#3239).
+test('i messaggi e il motivo che il gioco aspetta da Filo esistono', () => {
+  require(join(ROOT, 'src', 'shared', 'messages.js'));
+  const gioco = (f) => readFileSync(join(ROOT, 'giochi', 'scacchissimi', 'js', f), 'utf8');
+  const nomi = [...new Set([...gioco('filo.js').matchAll(/\bMSG\.([A-Z_]+)/g)].map((m) => m[1]))];
+  assert.ok(nomi.length >= 5, nomi.join());
+  for (const n of nomi) assert.ok(globalThis.SN_MSG.MSG[n], `MSG.${n}`);
+  const chiuso = globalThis.SN_STIMA_COSTO.stima(A.SCACCHISSIMI, { provider: 'openrouter', model: 'openai/gpt-5' }, { pagaFilo: true, listino: {}, registro: {} });
+  assert.equal(chiuso.ok, false);
+  assert.ok(gioco('menu-llm.js').includes(`s.motivo === '${chiuso.motivo}'`), chiuso.motivo);
+});
 
 test('una mossa vuole il modello sfidato; l’aiuto può lasciarlo a Filo', () => {
   const base = { sistema: 'regole', utente: 'stato' };
@@ -120,7 +133,7 @@ test('la stima del gioco è per mossa, con le regole e lo stato della partita co
   const t = E.tokenTipici(A.SCACCHISSIMI, {});
   assert.ok(t.prompt >= 5000 && t.completion >= 1000, JSON.stringify(t));
   const s = E.stima(A.SCACCHISSIMI, { provider: 'openrouter', model: 'x/y' }, {
-    modo: 'dollari', listino: { 'x/y': { prompt: 0.04e-6, completion: 0.2e-6 } }, registro: {},
+    listino: { 'x/y': { prompt: 0.04e-6, completion: 0.2e-6 } }, registro: {},
   });
   assert.equal(s.ok, true);
   assert.match(s.perUso, /per mossa$/);

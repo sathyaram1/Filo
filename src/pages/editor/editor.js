@@ -723,12 +723,14 @@
     const aiuto = document.querySelector('html > .sn-sidebar:not(.sn-sidebar-nascosta)');
     const ra = aiuto && aiuto.getBoundingClientRect();
     const ca = aiuto && getComputedStyle(aiuto);
+    // Tutto in punti della finestra: col testo ingrandito le misure degli stili valgono lo zoom dell'elemento.
+    const px = (v, el) => parseFloat(v) * (Number(el.currentCSSZoom) || 1);
     return {
       vw: window.innerWidth, vh: window.innerHeight,
       testo: { left: col.left, top: rp.top, width: col.width, height: rp.height },
-      font: { size: parseFloat(cs.fontSize), lineHeight: parseFloat(cs.lineHeight), spazio: parseFloat(cs.marginBottom), famiglia: cs.fontFamily, colore: cs.color },
+      font: { size: px(cs.fontSize, p), lineHeight: px(cs.lineHeight, p), spazio: px(cs.marginBottom, p), famiglia: cs.fontFamily, colore: cs.color },
       sfondo: getComputedStyle(document.body).backgroundColor,
-      colonna: ra && ra.width ? { left: ra.left, top: ra.top, width: ra.width, height: ra.height, sfondo: ca.backgroundColor, bordo: ca.borderTopColor, raggio: parseFloat(ca.borderTopLeftRadius) } : null,
+      colonna: ra && ra.width ? { left: ra.left, top: ra.top, width: ra.width, height: ra.height, sfondo: ca.backgroundColor, bordo: ca.borderTopColor, raggio: px(ca.borderTopLeftRadius, aiuto) } : null,
     };
   }
 
@@ -1383,7 +1385,8 @@
     }
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci })) return;
+    const elemento = file ? docPopEl && docPopEl.querySelector(`.ed-doc-item[data-id="${CSS.escape(file.id)}"]`) : docSwitchBtn;
+    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci })) return;
     const menu = document.createElement('div');
     titleMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop ed-title-ctxmenu';
@@ -1624,16 +1627,19 @@
   // src (+ alt), così nessun handler sopravvive al round-trip. Src: data:, http(s), blob:.
   const IMG_SRC_OK = /^(data:image\/|https?:|blob:)/i;
   function imgToPM(el) {
-    // Mentre la foto si ritocca (#2347) si vede un'anteprima che muore con la pagina: si salva l'ultima versione finita.
-    const src = (el.dataset.fotoSalvata || el.getAttribute('src') || '').trim();
+    const src = (el.getAttribute('src') || '').trim();
     if (!IMG_SRC_OK.test(src)) return null;
     const alt = el.getAttribute('alt') || '';
-    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}) } };
+    const a = el.closest('a[href]');
+    const href = a ? String(a.getAttribute('href')).trim() : '';
+    // L'originale e i passi di una foto modificata (#3489): solo nel documento salvato, mai nella pagina.
+    const foto = window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.daSalvare(el) : null;
+    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}), ...(LINK_OK.test(href) ? { href } : {}), ...(foto ? { foto } : {}) } };
   }
 
-  // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: solo indirizzi del
-  // web e della posta, e un colore scritto come colore.
-  const LINK_OK = /^(https?:|mailto:)/i;
+  // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: ogni indirizzo che
+  // Filo copia (#2557) meno le sue pagine interne, e un colore scritto come colore.
+  const LINK_OK = { test: (u) => window.SN_FORME.eIndirizzo(u) && !/^filo:/i.test(u) };
   const COLORE_OK = /^(#[0-9a-f]{3,8}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+%?\s*)?\)|[a-z]{3,20})$/i;
   const SENZA_COLORE = /^(transparent|initial|inherit|unset|rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\))$/i;
   function coloreDi(v) {
@@ -1643,7 +1649,8 @@
 
   // Le marche sono { type, attrs? }: i tag B/I/U/S danno marche semplici; il font-size, che è
   // stile inline, diventa una marca con attrs.size così sopravvive al round-trip.
-  const ANCORA = String.fromCharCode(0x200b);
+  const { ANCORA } = window.SN_EDITOR_INCOLLA;
+  const INCOLLA = window.SN_EDITOR_INCOLLA.crea({ docEl });
   function inlineToPM(parent, marks) {
     const out = [];
     parent.childNodes.forEach((node) => {
@@ -1684,6 +1691,7 @@
     return ['left', 'center', 'right', 'justify'].includes(a) ? a : '';
   }
 
+  const TABELLA = window.SN_EDITOR_TABELLA;
   function htmlToPM(container) {
     const content = [];
     container.childNodes.forEach((node) => {
@@ -1711,6 +1719,8 @@
         content.push({ type: 'paragraph', ...(align ? { attrs: { align } } : {}), content: inlineToPM(el, []) });
       } else if (tag === 'PRE') {
         content.push({ type: 'codeBlock', content: inlineToPM(el, []) });
+      } else if (tag === 'TABLE') {
+        content.push(TABELLA.inPM(el, inlineToPM));
       } else if (tag === 'IMG') {
         // contenteditable lascia spesso l'immagine incollata fuori da qualsiasi paragrafo:
         // incapsularla dà al modello un blocco che la contiene.
@@ -1733,7 +1743,10 @@
       if (n.type === 'hardBreak') return '<br>';
       if (n.type === 'image' && n.attrs && IMG_SRC_OK.test(String(n.attrs.src || '').trim())) {
         const alt = n.attrs.alt ? ` alt="${escapeHtml(n.attrs.alt)}"` : '';
-        return `<img src="${escapeHtml(String(n.attrs.src).trim())}"${alt}>`;
+        const foto = window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.daSalvata(n.attrs) : '';
+        const img = `<img src="${escapeHtml(String(n.attrs.src).trim())}"${alt}${foto ? ` data-foto="${escapeHtml(foto)}"` : ''}>`;
+        const href = String(n.attrs.href || '').trim();
+        return LINK_OK.test(href) ? `<a href="${escapeHtml(href)}">${img}</a>` : img;
       }
       if (n.type !== 'text') return '';
       let html = escapeHtml(n.text);
@@ -1781,6 +1794,7 @@
         }
         // Il primo a capo dopo <pre> l'HTML lo butta via: ce ne va uno, o si perderebbe quello dell'utente.
         case 'codeBlock': return `<pre>\n${inner}</pre>`;
+        case 'table': return TABELLA.inHtml(b, inlineToHtml);
         default: return `<p${alignStyle}>${inner}</p>`;
       }
     }).join('') || '<p></p>';
@@ -1789,8 +1803,8 @@
   function renderDocBody() {
     docEl.innerHTML = pmToHtml(doc.content);
     // Documento vuoto → paragrafo con <br> così il caret ha dove posarsi. Un foglio con la sola
-    // immagine NON è vuoto: senza il controllo sull'<img> verrebbe azzerato e l'immagine persa.
-    if (!docEl.firstChild || (!docEl.textContent.trim() && !docEl.querySelector('img'))) docEl.innerHTML = '<p><br></p>';
+    // immagine o una tabella da riempire NON è vuoto: azzerarlo le perderebbe.
+    if (!docEl.firstChild || (!docEl.textContent.trim() && !docEl.querySelector('img, table'))) docEl.innerHTML = '<p><br></p>';
     refreshCollapseToggles();
     applyCommentHighlights();
   }
@@ -1818,6 +1832,8 @@
   function exec(cmd, val) {
     docEl.focus();
     document.execCommand(cmd, false, val);
+    // Dentro l'input di un comando Chromium ne rifiuta un altro: dal pulsante la conversione si finisce di annullare qui.
+    if (cmd === 'undo' || cmd === 'redo') RIGHE.finoInFondo(cmd);
     onDocInput();
   }
   // Forza il CSS inline per i comandi che vogliamo serializzare puliti (allineamento,
@@ -1869,8 +1885,8 @@
     bold:      { glyph: '<b>B</b>', title: conTasto('Grassetto', 'Ctrl+B'), act: () => exec('bold') },
     italic:    { glyph: '<i>I</i>', title: conTasto('Corsivo', 'Ctrl+I'), act: () => exec('italic') },
     underline: { glyph: '<u>U</u>', title: conTasto('Sottolineato', 'Ctrl+U'), act: () => exec('underline') },
-    undo:      { glyph: ICONS.back ? ICONS.back(16) : '↶', title: 'Indietro (annulla)', act: () => exec('undo') },
-    redo:      { glyph: ICONS.forward ? ICONS.forward(16) : '↷', title: 'Avanti (ripeti)', act: () => exec('redo') },
+    undo:      { glyph: ICONS.back ? ICONS.back(16) : '↶', title: 'Indietro (annulla)', act: () => { if (!fotoScelta || !fotoScelta.annulla('indietro')) exec('undo'); } },
+    redo:      { glyph: ICONS.forward ? ICONS.forward(16) : '↷', title: 'Avanti (ripeti)', act: () => { if (!fotoScelta || !fotoScelta.annulla('avanti')) exec('redo'); } },
   };
   function renderSimpleFormat(host, type) {
     const pad = document.createElement('div');
@@ -2176,78 +2192,7 @@
     host.appendChild(pad);
   }
 
-  function bloccoAlCursore() {
-    let b = window.getSelection().anchorNode;
-    while (b && b !== docEl && !/^(P|DIV|H1|H2|H3|LI|BLOCKQUOTE)$/.test(b.tagName || '')) b = b.parentNode;
-    return b && b !== docEl ? b : null;
-  }
-  // Il salvataggio legge un blocco solo per volta: un elenco DENTRO un paragrafo, un titolo o una citazione, dove lo
-  // mette insertUnorderedList di Chromium, tornava testo. La riga già vuotata si sostituisce con l'elenco, in passi che
-  // l'Annulla conosce (#2279, #2604).
-  function apriElenco(cmd) {
-    const tag = cmd === 'insertOrderedList' ? 'ol' : 'ul';
-    const eTipo = (n) => !!n && n.nodeName === tag.toUpperCase();
-    let block = bloccoAlCursore();
-    const elenco = block && block.tagName === 'LI' ? block.parentNode : null;
-    // In una voce dello stesso elenco il comando la butterebbe fuori: è già quello che si è chiesto.
-    if (eTipo(elenco)) return;
-    // L'unica voce di un elenco dell'altro tipo, sotto un elenco del tipo chiesto: Chromium li unisce e lascia il cursore
-    // nella voce sbagliata (#2604.2). Tornata riga, prende la strada di ogni riga.
-    if (elenco && elenco.parentNode === docEl && elenco.children.length === 1 && eTipo(elenco.previousElementSibling)) {
-      document.execCommand(tag === 'ol' ? 'insertUnorderedList' : 'insertOrderedList');
-      document.execCommand('formatBlock', false, 'P');
-      block = bloccoAlCursore();
-    }
-    // Solo un <p> si lascia sostituire: negli altri blocchi l'elenco incollato resterebbe dentro.
-    if (block && block.parentNode === docEl && block.tagName !== 'P') { document.execCommand('formatBlock', false, 'P'); block = bloccoAlCursore(); }
-    // Con un elenco dello stesso tipo subito sotto, l'HTML incollato ci finirebbe annidato e il salvataggio lo perderebbe:
-    // lì il comando di Chromium unisce la riga all'elenco, senza paragrafo intorno.
-    if (!block || block.parentNode !== docEl || eTipo(block.nextSibling)) { exec(cmd); return; }
-    // Al solo cursore: selezionato il blocco, Chromium fonde quello dopo (un elenco si mangiava il nuovo al salvataggio).
-    exec('insertHTML', `<${tag}><li><br></li></${tag}>`);
-  }
-
-  // Una voce di elenco esce prima dall'elenco: formatBlock metterebbe l'elenco dentro il titolo (#2604).
-  function apriBlocco(tag) {
-    const block = bloccoAlCursore();
-    if (block && block.tagName === 'LI') document.execCommand('outdent');
-    exec('formatBlock', tag);
-  }
-
-  // Shortcut markdown a livello blocco
-  function handleMarkdownBlock() {
-    const sel = window.getSelection();
-    if (!sel || !sel.isCollapsed || !sel.anchorNode) return false;
-    const block = bloccoAlCursore();
-    if (!block) return false;
-    // Un'immagine è contenuto quanto il testo: accanto a lei il segno resta scritto, o la riga si svuoterebbe (#2604.1).
-    if (block.querySelector('img')) return false;
-    const text = block.textContent;
-    const map = [
-      [/^#\s$/, () => apriBlocco('H1')],
-      [/^##\s$/, () => apriBlocco('H2')],
-      [/^###\s$/, () => apriBlocco('H3')],
-      [/^>\s$/, () => apriBlocco('BLOCKQUOTE')],
-      [/^[-*]\s$/, () => apriElenco('insertUnorderedList')],
-      [/^1\.\s$/, () => apriElenco('insertOrderedList')],
-    ];
-    for (const [re, fn] of map) {
-      if (re.test(text)) {
-        // Svuotato a mano il blocco restava senza segnaposto: il cursore scivolava nel blocco dopo, che diventava lui
-        // il titolo, e un <p></p> alto zero si salvava (#2279). La cancellazione dell'editor tiene il <br> e l'Annulla.
-        const r = document.createRange();
-        r.selectNodeContents(block);
-        sel.removeAllRanges();
-        sel.addRange(r);
-        document.execCommand('delete');
-        // Con la freccia dentro, formatBlock spezza il titolo e il cursore finisce nel blocco dopo: la rimette onDocInput.
-        bloccoAlCursore()?.querySelectorAll('.ed-collapse-toggle').forEach((b) => b.remove());
-        fn();
-        return true;
-      }
-    }
-    return false;
-  }
+  const RIGHE = window.SN_EDITOR_RIGHE.crea({ docEl, exec });
 
   // Titoli collassabili
   function headingLevel(el) {
@@ -2376,27 +2321,47 @@
   }
 
   docEl.addEventListener('input', (e) => {
-    if (ancorePiantate) togliAncore();
-    // Annulla e Ripeti che rimettono «# » non riconvertono: il Ripeti rifaceva la conversione e perdeva il resto della storia.
-    if (!/^history/.test(e.inputType || '')) handleMarkdownBlock();
+    INCOLLA.dopoInput(e);
+    RIGHE.dopoInput(e);
     onDocInput();
   });
-  // ── Incolla come testo semplice ─────────────────────────────────────
-  // Di default il foglio è un documento "pulito": incollare da una pagina web
-  // portava dietro sfondi/colori/font della sorgente (la lamentela: il testo
-  // incollato aveva uno sfondo colorato). Intercettiamo il paste e inseriamo
-  // solo il testo. `insertText` passa per il normale stack di undo e dispatcha
-  // un input event, così onDocInput()/markDirty() partono da soli.
+  window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
+  window.SN_VOCI_PAGINA.push(TABELLA.vociMenu(docEl));
+  // ── Incolla: testo coi suoi collegamenti, una tabella, o un'immagine ─────────────
+  // Il foglio è un documento pulito: sfondi, colori e font della sorgente restano fuori, i collegamenti entrano (#2557).
+  // `insertText` e `insertHTML` passano dall'annulla e mandano l'input che salva.
   docEl.addEventListener('paste', (e) => {
-    const cd = e.clipboardData || window.clipboardData;
+    const cd = e.clipboardData;
     if (!cd) return;
-    // Se negli appunti c'è un'immagine (nessun testo), lascia il default:
-    // non vogliamo bloccare l'incolla di immagini.
-    const text = cd.getData('text/plain');
-    if (!text) return;
+    const file = [...cd.files].find((f) => f.type.startsWith('image/'));
+    const d = window.SN_FORME.leggi({ testo: cd.getData('text/plain'), html: cd.getData('text/html'), immagine: !!file });
+    if (d.cosa === 'immagine' && (file || d.immagini.length)) { e.preventDefault(); incollaImmagine(file, d); return; }
+    if (!d.testo && !d.letto) return;
     e.preventDefault();
-    incollaTesto(text);
+    if (TABELLA.incolla(docEl, cd.getData('text/html'), { buono: (u) => LINK_OK.test(u), avviso: showEditorToast })) return;
+    if (!d.collegamenti.some((c) => LINK_OK.test(c.url))) { INCOLLA.incollaTesto(d.testo || d.letto); return; }
+    const righe = window.SN_FORME.conCollegamenti(d.html, { rendi: window.SN_EDITOR_INCOLLA.spaziVisibili,buono: (u) => LINK_OK.test(u) });
+    if (righe.length === 1) document.execCommand('insertHTML', false, righe[0]);
+    else INCOLLA.incollaLungo(righe, { giaHtml: true });
   });
+  // Nel documento restano i pixel, non l'indirizzo del sito: l'immagine c'è anche quando il sito non c'è più.
+  async function incollaImmagine(file, d) {
+    const sel = window.getSelection();
+    const punto = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    const { src = '', alt = '' } = d.immagini[0] || {};
+    const pixel = file ? await new Promise((ok) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result || ''));
+      r.onerror = () => ok('');
+      r.readAsDataURL(file);
+    }) : '';
+    const quale = pixel || src;
+    if (!IMG_SRC_OK.test(quale)) return;
+    if (punto && docEl.contains(punto.startContainer)) { docEl.focus(); sel.removeAllRanges(); sel.addRange(punto); }
+    const img = `<img src="${escapeHtml(quale)}"${alt ? ` alt="${escapeHtml(alt)}"` : ''}>`;
+    const link = d.collegamenti.length && LINK_OK.test(d.collegamenti[0].url) ? d.collegamenti[0].url : '';
+    document.execCommand('insertHTML', false, link ? `<a href="${escapeHtml(link)}">${img}</a>` : img);
+  }
   // Un riferimento di Filo lasciato sul foglio (il gomitolo della chat, #1394) entra come il suo testo semplice, nel punto
   // del rilascio e per la strada dell'incolla: si annulla in un passo e si salva da solo.
   docEl.addEventListener('drop', (e) => {
@@ -2408,210 +2373,8 @@
     docEl.focus();
     const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
     if (r && docEl.contains(r.startContainer)) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
-    incollaTesto(text);
+    INCOLLA.incollaTesto(text);
   });
-  // Il testo semplice nel foglio, nel punto della selezione: una strada sola per l'incolla e per il rilascio.
-  function incollaTesto(text) {
-    const righe = text.split(/\r\n?|\n/);
-    if (righe.length < INCOLLA_A_RIGHE) document.execCommand('insertText', false, text);
-    else incollaLungo(righe);
-  }
-  // insertText paga ogni a capo e mille righe fermavano la pagina per minuti (#1475). L'incolla lungo è UN insertHTML,
-  // così si annulla in un passo (#1475.2). Chrome lo paga al quadrato quando l'HTML finisce DENTRO un paragrafo (un
-  // blocco vuoto, o una selezione a metà testo): ogni strada qui sotto lo fa entrare al bordo di un blocco con del testo.
-  const INCOLLA_A_RIGHE = 50;
-  const BLOCCO = /^(P|DIV|H[1-6]|LI|BLOCKQUOTE|PRE|TD|TH)$/;
-  function bloccoDi(nodo) {
-    let b = nodo;
-    while (b && b !== docEl && !(b.nodeType === 1 && BLOCCO.test(b.tagName))) b = b.parentNode;
-    return b && b !== docEl ? b : null;
-  }
-  function htmlDi(range) {
-    const box = document.createElement('div');
-    box.appendChild(range.cloneContents());
-    return box.innerHTML;
-  }
-  // Qualcosa dell'utente, testo o immagine, in questo pezzo di blocco.
-  function pieno(range) {
-    return !!range.toString().length || !!range.cloneContents().querySelector('img');
-  }
-  // Dopo l'incolla il cursore sta in fondo a quello che è entrato: si riporta prima di ciò che c'era dopo.
-  function cursoreIndietro(caratteri) {
-    const sel = window.getSelection();
-    if (!caratteri || !sel || !sel.rangeCount) return;
-    const blocco = bloccoDi(sel.anchorNode);
-    if (!blocco) return;
-    const prima = document.createRange();
-    prima.setStart(blocco, 0);
-    prima.setEnd(sel.anchorNode, sel.anchorOffset);
-    let resta = Math.max(0, prima.toString().length - caratteri);
-    const w = document.createTreeWalker(blocco, NodeFilter.SHOW_TEXT);
-    for (let t = w.nextNode(); t; t = w.nextNode()) {
-      if (resta <= t.nodeValue.length) { sel.collapse(t, resta); return; }
-      resta -= t.nodeValue.length;
-    }
-  }
-  function riga(r) { return r ? spaziVisibili(r) : '<br>'; }
-  // Il segno con cui Chrome stesso dice che quello copiato comincia o finisce con un a capo: la riga accanto non si unisce.
-  const A_CAPO = '<br class="Apple-interchange-newline">';
-  // Una riga che si unisce al testo di un blocco `tag`: solo in queste forme Chrome non le fissa addosso lo stile del
-  // paragrafo (#1697.4).
-  function unita(tag, t) {
-    return tag === 'blockquote' ? `<blockquote><p>${t}</p></blockquote>` : `<${tag}>${t}</${tag}>`;
-  }
-  function incollaLungo(righe) {
-    const sel = window.getSelection();
-    const r = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
-    const ultima = righe.length - 1;
-    // `primo` è il tag della prima riga: in una citazione ogni riga resta citazione, come con l'incolla corto. `dopo` è
-    // quello che seguiva la selezione nel suo blocco, e chiude l'ultima riga. `testa` e `coda` sono il blocco al cui testo
-    // si uniscono la prima e l'ultima riga: una riga vuota non si unisce, e resterebbe in più (#1697.4). In testa la regge
-    // l'ancora, perché l'«a capo» dopo una selezione fra due blocchi lascia un blocco vuoto.
-    const frammento = (primo, { dopo = '', testa = '', coda = '' } = {}) => righe.map((x, i) => {
-      if (testa && i === 0) return unita(testa, x ? spaziVisibili(x) : ANCORA);
-      if (coda && i === ultima) return x ? unita(coda, spaziVisibili(x)) : A_CAPO;
-      const t = i === 0 || primo === 'blockquote' ? primo : 'p';
-      return `<${t}>${i === ultima && dopo ? spaziVisibili(x) + dopo : riga(x)}</${t}>`;
-    }).join('');
-    const scegli = (range) => { sel.removeAllRanges(); sel.addRange(range); };
-    const inserisci = (html) => document.execCommand('insertHTML', false, html);
-    if (!r) { document.execCommand('insertText', false, righe.join('\n')); return; }
-    const dentro = (n, giu) => {
-      while (n && n.nodeType === 1 && !BLOCCO.test(n.tagName) && (giu ? n.firstElementChild : n.lastElementChild)) n = giu ? n.firstElementChild : n.lastElementChild;
-      return n;
-    };
-    // Il cursore posato sul foglio fra due blocchi (un clic nel vuoto) va dentro il blocco accanto.
-    if (r.collapsed && r.startContainer === docEl) {
-      const prima = docEl.childNodes[r.startOffset - 1];
-      const accanto = dentro(prima || docEl.childNodes[r.startOffset], !prima);
-      if (accanto && accanto.nodeType === 1 && BLOCCO.test(accanto.tagName)) {
-        r.selectNodeContents(accanto);
-        // In un blocco vuoto si sta prima del suo segnaposto <br>, non dopo: dopo, il <br> diventerebbe una riga in più.
-        r.collapse(!prima || !pieno(r));
-      }
-    }
-    // Una selezione appoggiata al foglio (tutto il documento, o fino a un'immagine in fondo) parte e finisce nei blocchi.
-    if (!r.collapsed && r.startContainer === docEl && docEl.childNodes[r.startOffset]) {
-      const b = dentro(docEl.childNodes[r.startOffset], true);
-      const w = b.nodeType === 1 ? document.createTreeWalker(b, NodeFilter.SHOW_TEXT) : null;
-      let t = w ? w.nextNode() : b;
-      while (t && w && t.parentNode.closest('[contenteditable="false"]')) t = w.nextNode();
-      r.setStart(t || b, 0);
-    }
-    if (!r.collapsed && r.endContainer === docEl && r.endOffset > 0) {
-      const b = dentro(docEl.childNodes[r.endOffset - 1], false);
-      r.setEnd(b, b.nodeType === 3 ? b.length : b.childNodes.length);
-    }
-    const blocco = bloccoDi(r.startContainer);
-    const bloccoFine = bloccoDi(r.endContainer);
-    if (!blocco || !bloccoFine) {
-      // Un foglio senza blocchi e senza testo prende l'HTML così com'è; altrove, fuori da un blocco, riga per riga.
-      if (!docEl.textContent.split(ANCORA).join('').trim() && !docEl.querySelector('img')) inserisci(frammento('p'));
-      else document.execCommand('insertText', false, righe.join('\n'));
-      return;
-    }
-    const prima = document.createRange();
-    prima.setStart(blocco, 0);
-    prima.setEnd(r.startContainer, r.startOffset);
-    const dopo = document.createRange();
-    dopo.setStart(r.endContainer, r.endOffset);
-    dopo.setEnd(bloccoFine, bloccoFine.childNodes.length);
-    // Nel codice le righe restano codice (#1697.5): entrano come testo, coi loro a capo. L'ultimo a capo di un blocco di
-    // codice non si vede: una riga vuota in fondo ne vuole uno in più, dopo il cursore.
-    const codice = blocco.closest('pre');
-    if (codice) {
-      const inFondo = !righe[ultima] && !dopo.toString();
-      let html = esc(righe.join('\n')) + (inFondo ? '\n' : '');
-      let indietro = inFondo ? 1 : 0;
-      // Una selezione che finisce fuori dal codice: si riscrive tutto, o l'ultima riga resterebbe fuori.
-      if (!codice.contains(r.endContainer)) {
-        const testa = document.createRange();
-        testa.setStart(codice, 0);
-        testa.setEnd(r.startContainer, r.startOffset);
-        indietro += dopo.toString().length;
-        html = (pieno(testa) ? htmlDi(testa) : '') + html + (pieno(dopo) ? htmlDi(dopo) : '');
-        r.setStart(codice, 0);
-        r.setEnd(bloccoFine, bloccoFine.childNodes.length);
-      }
-      scegli(r);
-      inserisci(html);
-      // Si conta dalla fine del blocco: in fondo a una riga vuota Chrome il cursore l'ha già messo un a capo prima.
-      const scritto = indietro ? bloccoDi(sel.anchorNode) : null;
-      if (scritto) { sel.collapse(scritto, scritto.childNodes.length); cursoreIndietro(indietro); }
-      return;
-    }
-    // Quello che seguiva si legge prima dell'incolla: un Range segue il foglio, e dopo non dice più cosa seguiva. Le righe
-    // di codice che finiscono in un altro blocco restano righe.
-    const daCodice = !!bloccoFine.closest('pre');
-    const restoDopo = (daCodice ? dopo.toString().replace(/\n/g, '') : dopo.toString()).length;
-    const htmlDopo = !pieno(dopo) ? ''
-      : daCodice ? htmlDi(dopo).replace(/(^|>)([^<]+)/g, (_, a, t) => a + t.split('\n').map(spaziFissi).join('<br>'))
-        : htmlDi(dopo);
-    const finoInFondo = () => { const f = r.cloneRange(); f.setEnd(bloccoFine, bloccoFine.childNodes.length); return f; };
-
-    // In una voce di elenco le righe diventano voci: la prima continua la voce, l'ultima si porta dietro il resto, anche
-    // quando la selezione finisce in un'altra voce o fuori dall'elenco. Le voci entrano senza l'elenco intorno: un elenco
-    // intero Chrome lo travasa voce per voce e lo paga al quadrato (4.000 righe, 5 s contro 0,1).
-    if (blocco.tagName === 'LI') {
-      const davanti = pieno(prima) ? htmlDi(prima) : '';
-      const voci = righe.map((x, i) => `<li>${i === 0 ? davanti : ''}${(i === 0 && davanti) || (i === ultima && htmlDopo) ? spaziVisibili(x) : riga(x)}${i === ultima ? htmlDopo : ''}</li>`).join('');
-      const tutta = finoInFondo();
-      tutta.setStart(blocco, 0);
-      scegli(tutta);
-      inserisci(voci);
-      cursoreIndietro(restoDopo);
-      return;
-    }
-    const tag = /^(H[1-6]|BLOCKQUOTE|DIV)$/.test(blocco.tagName) ? blocco.tagName.toLowerCase() : 'p';
-    // Testo prima della selezione: la si porta in fondo al blocco, così l'HTML entra dopo di lui e la prima riga si unisce
-    // al testo; quello che seguiva chiude l'ultima riga.
-    if (pieno(prima)) {
-      scegli(finoInFondo());
-      if (!righe[0]) ancorePiantate = true;
-      inserisci(frammento(tag, { dopo: htmlDopo, testa: tag }));
-      if (!righe[0]) togliAncore();
-      cursoreIndietro(restoDopo);
-      return;
-    }
-    // Testo solo dopo, nello stesso blocco: l'HTML entra prima, e l'ultima riga si unisce al testo che resta.
-    if (pieno(dopo) && blocco === bloccoFine) {
-      scegli(r);
-      inserisci(frammento(tag, { coda: tag }));
-      return;
-    }
-    // Il blocco resterebbe vuoto, o resta la fine di un altro, che chiude l'ultima riga (lasciata in un elenco, Chrome ci
-    // metteva accanto dei paragrafi, e il salvataggio li perdeva: #1697.4). Un carattere invisibile, in un paragrafo suo
-    // piantato prima e fuori dall'annulla, tiene il posto finché l'HTML non è entrato, poi se ne va (#1697.2). A quel
-    // paragrafo si unisce una seconda ancora, così la prima riga resta un blocco suo.
-    const z = document.createTextNode(ANCORA);
-    ancorePiantate = true;
-    const suo = document.createElement('p');
-    suo.appendChild(z);
-    if (/^T[DH]$/.test(blocco.tagName)) blocco.insertBefore(suo, blocco.firstChild);
-    else blocco.parentNode.insertBefore(suo, blocco);
-    const fino = finoInFondo();
-    fino.setStart(z, 1);
-    scegli(fino);
-    inserisci(unita('p', ANCORA) + frammento(tag, { dopo: htmlDopo }));
-    if (suo.isConnected && !suo.textContent.split(ANCORA).join('') && !suo.querySelector('img')) suo.remove();
-    // Chrome tiene il nodo dell'ancora per l'annulla, che lo rimetterebbe pieno.
-    if (!z.isConnected) z.data = '';
-    togliAncore();
-    cursoreIndietro(restoDopo);
-  }
-  // L'ancora che un annulla o un ripeti rimettono nel foglio se ne va al primo input. Solo in coda al suo nodo: lì
-  // toglierla non sposta niente di quello che l'annulla ricorda.
-  let ancorePiantate = false;
-  function togliAncore() {
-    const w = document.createTreeWalker(docEl, NodeFilter.SHOW_TEXT);
-    for (let t = w.nextNode(); t; t = w.nextNode()) {
-      while (t.data.endsWith(ANCORA)) t.deleteData(t.data.length - 1, 1);
-    }
-  }
-  // L'HTML stringe gli spazi: quelli in fila e in testa restano visibili come li vedeva chi ha copiato.
-  function spaziVisibili(s) { return spaziFissi(esc(s.replace(/\t/g, '    '))); }
-  function spaziFissi(html) { return html.replace(/ {2,}/g, (m) => ` ${'&nbsp;'.repeat(m.length - 1)}`).replace(/^ /, '&nbsp;'); }
-  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
   // ── Zoom del foglio ─────────────────────────────────────────────────
   // Pinch sul trackpad e Ctrl+rotella generano wheel events con ctrlKey=true;
@@ -2735,6 +2498,8 @@
         } else if (child.nodeType === 1) {
           if (child.tagName === 'BR') { out += '\n'; continue; }
           const block = BLOCK.test(child.tagName);
+          // Le celle di una riga restano divise: attaccate, due numeri ne farebbero uno.
+          if (/^T[DH]$/.test(child.tagName) && child.previousElementSibling) out += '\t';
           walk(child);
           if (block && !out.endsWith('\n')) out += '\n';
         }
@@ -2790,8 +2555,7 @@
     const sentences = words ? (text.match(/[.!?]+(\s|$)/g) || []).length || 1 : 0;
     // Conta solo i blocchi con contenuto reale: il <p> vuoto iniziale del
     // contenteditable non è un paragrafo.
-    const paragraphs = Array.from(docEl.querySelectorAll('p, h1, h2, h3, li, blockquote'))
-      .filter((el) => (el.textContent || '').trim()).length;
+    const paragraphs = INCOLLA.blocchiScritti();
     // Nessuna parola → nessun tempo di lettura (niente minimo forzato a 1 min).
     const readingMin = words ? Math.max(1, Math.round(words / 200)) : 0;
     return { words, chars, sentences, paragraphs, readingMin };
@@ -4244,7 +4008,7 @@
       const settings = await (window.SN_STORAGE?.getSettings?.());
       if (!settings) return;
       // I tasti di Spiega, Traduci, Salva e Aiuto li sceglie l'utente: la vecchia si libera per i moduli, la nuova è presa (#842).
-      TASTI.usaScorciatoieFilo(settings.scorciatoie);
+      TASTI.usaScorciatoieFilo(settings.scorciatoie, settings.combinazioni || {});
       window.SN_PAGE_THEME = settings.theme || 'system';
       let theme = settings.theme || 'system';
       if (theme === 'system') theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -4309,13 +4073,14 @@
     scorrimento: () => docWrap,
     ...PANNELLO_EDITOR,
   }) : null;
-  // Una foto del documento scelta con un clic porta i suoi strumenti nel pannello (#2347).
+  // Una foto del documento scelta con un clic porta i suoi strumenti al posto del pannello (#2347).
   fotoScelta = pannello && window.SN_EDITOR_FOTO ? window.SN_EDITOR_FOTO.init({
-    docEl, pannello,
+    docEl, docWrap, pannello,
     editor: { elementi: ELEMENTI, extra: PANNELLO_EDITOR },
     segnaCambio: () => markDirty(),
-    avviso: (t) => showEditorToast(t),
+    avviso: (t, o) => showEditorToast(t, o && o.azione ? { label: o.azione.etichetta, onClick: o.azione.fa } : null),
     nome: () => (doc && doc.meta && doc.meta.title) || '',
+    archivi: [COLLECTION_KEY, VERSIONS_KEY],
   }) : null;
 
   // L'Aiuto in questa pagina è la chat del documento (#1433): lo legge intero, e ne cambia la formattazione con le

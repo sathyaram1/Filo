@@ -27,6 +27,8 @@ export function righePause(pause, voci) {
       + `fallimenti di fila ${Number(p && p.strikes) || 0}${p && p.dettaglio ? `: ${conTetto(p.dettaglio, DETTAGLIO_PAUSA_MAX)}` : ''}`);
     if (p && p.nataMorta && typeof p.nataMorta === 'object') righe.push(...righeSessioniDelGiro(p.nataMorta.sessioni, p.nataMorta));
   }
+  const fermo = voci && voci.server && voci.server.fermo;
+  if (fermo) righe.push(`Routine server tutte in pausa, ${rigaFermo(fermo)}. Una pausa si toglie con «pausa togli <voce>».`);
   const perche = Object.entries(voci || {}).filter(([, v]) => v && v.perche);
   righe.push(`Ultimo giro per voce: ${perche.map(([voce, v]) => `${unaRiga(voce)} ${unaRiga(v.perche)} dal ${istanteIso(v.percheMs)}`).join('; ') || 'nessuno scritto'}.`);
   for (const [voce, v] of perche) {
@@ -34,6 +36,15 @@ export function righePause(pause, voci) {
     righe.push(...righeStoriaDellaVoce(voce, v.storia, v.storiaTolte));
   }
   return righe;
+}
+
+const rigaFermo = (f) => `${Number(f.pronti) || 0} lavori del server pronti (priorità 3: ${Number(f.urgenti) || 0}), riprende ${istanteIso(f.ripresaMs)}`;
+
+/** Il segnale `server_in_pausa` (#2560) a parole: chi aspetta, da quando si riparte, e di ogni voce motivo e colpi. PURA. */
+function dettaglioServerInPausa(d) {
+  const voci = (Array.isArray(d.voci) ? d.voci : []).filter((v) => v && typeof v === 'object')
+    .map((v) => `${unaRiga(v.voce) || '?'} ${unaRiga(v.perche) || '?'}, fallimenti di fila ${Number(v.colpi) || 0}, fino a ${istanteIso(v.finoMs)}`);
+  return `${rigaFermo(d)}${voci.length ? `: ${voci.join('; ')}` : ''}`;
 }
 
 /**
@@ -73,7 +84,7 @@ export function righeSegnale(x) {
     resto = Object.assign({}, d);
     delete resto.sessioni;
   }
-  const testo = resto && (typeof resto !== 'object' || Object.keys(resto).length) ? ` ${conTetto(JSON.stringify(resto), SEGNALE_MAX)}` : '';
+  const testo = x && x.tipo === 'server_in_pausa' && d && typeof d === 'object' ? ` ${conTetto(dettaglioServerInPausa(d), SEGNALE_MAX)}` : resto && (typeof resto !== 'object' || Object.keys(resto).length) ? ` ${conTetto(JSON.stringify(resto), SEGNALE_MAX)}` : '';
   const crollo = x && x.tipo === 'taratura' && d && d.crollo === true
     ? ['  ATTENZIONE: la taratura è scesa di oltre la metà in una volta. Prima di crederci controlla che la nata morta non sia un avvio lento.'] : [];
   return [`- ${unaRiga(x && x.id)} ${unaRiga(x && x.tipo)} ${x && x.atMs ? new Date(x.atMs).toISOString() : ''}${testo}`, ...crollo,
@@ -101,6 +112,17 @@ export function righeStoriaDellaVoce(voce, storia, tolte = 0) {
 }
 
 /**
+ * Le accensioni mancate mentre l'account funzionava (#3617): non mettono pause e non svegliano, si leggono solo qui. Un
+ * server che non le manda lo dice. PURA.
+ */
+export function righeMancate(mancate) {
+  if (mancate === undefined) return ['Accensioni mancate con l\'account che funziona: il server non le elenca ancora.'];
+  if (!Array.isArray(mancate)) return ['Accensioni mancate con l\'account che funziona: non lette.'];
+  return [`Accensioni mancate con l'account che funziona, ultimi due giorni (nessuna pausa): ${mancate.length}`,
+    ...mancate.flatMap((m) => [`- ${unaRiga(m && m.voce) || '?'}`, ...righeSessioniDelGiro(m && m.sessioni, m || {})])];
+}
+
+/**
  * I tempi d'avvio della settimana per voce, dall'accensione alla prima richiesta del biglietto, contro la soglia
  * della nata morta (#3368): un massimo vicino alla soglia è la soglia da rialzare. Un server che non li manda lo dice. PURA.
  */
@@ -108,10 +130,15 @@ export function righeAvvii(avvii) {
   if (avvii === undefined) return ['Tempi d\'avvio: il server non li misura ancora.'];
   if (!avvii || typeof avvii !== 'object' || avvii.nonLetti) return ['Tempi d\'avvio: non letti.'];
   const min = (x) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? '-' : `${Number(x)} min`);
+  const conti = (v) => `accese ${Number(v && v.accese) || 0}, arrivate ${Number(v && v.arrivate) || 0}, `
+    + `mediana ${min(v && v.mediana)}, massimo ${min(v && v.massimo)}, oltre la soglia ${Number(v && v.oltreSoglia) || 0}`;
   const voci = Object.entries(avvii.voci || {});
+  const insieme = Array.isArray(avvii.insieme) ? avvii.insieme.filter((f) => f && typeof f === 'object') : [];
+  const quante = (f) => (f.a === null || f.a === undefined ? `da ${Number(f.da) || '-'} in su` : `da ${Number(f.da) || '-'} a ${Number(f.a) || '-'}`);
   return [`Tempi d'avvio negli ultimi ${Number(avvii.giorni) || '-'} giorni, dall'accensione alla prima richiesta del biglietto (soglia della nata morta ${min(avvii.sogliaMin)}):`,
-    ...(voci.length ? voci.map(([k, v]) => `- ${unaRiga(k)}: accese ${Number(v && v.accese) || 0}, arrivate ${Number(v && v.arrivate) || 0}, `
-      + `mediana ${min(v && v.mediana)}, massimo ${min(v && v.massimo)}, oltre la soglia ${Number(v && v.oltreSoglia) || 0}`) : ['- nessuna accensione registrata']),
+    ...(voci.length ? voci.map(([k, v]) => `- ${unaRiga(k)}: ${conti(v)}`) : ['- nessuna accensione registrata']),
+    ...(insieme.length ? ['Gli stessi, per quante sessioni ha acceso il giro (#4034):',
+      ...insieme.map((f) => `- ${quante(f)}, giri ${Number(f.giri) || 0}: ${conti(f)}, respinte per troppe richieste al minuto ${Number(f.respinte) || 0}`)] : []),
   ];
 }
 

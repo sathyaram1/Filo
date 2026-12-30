@@ -215,7 +215,7 @@ test('TaskStop di chi guida il giro: rifiutato finché la veglia non lo chiede, 
 });
 
 // #3107.1: dopo un'uscita 3 per un worker fermo il biglietto è già rilasciato; il rifiuto che diceva solo «rilancia la
-// veglia» portava a una veglia che risponde «riparti dal passo 0», e a un worker nuovo accanto a quello ancora acceso.
+// veglia» portava a una veglia che risponde «worker finito», e a un worker nuovo accanto a quello ancora acceso.
 test('TaskStop dopo un\'uscita 3 senza fermata: il rifiuto dice di chiudere il giro, non di rilanciare la veglia', () => {
   const dopoTre = fermato(ferma(), { ...GIRO, fermata: segno({ ferma: false }) });
   assert.equal(dopoTre, MOTIVO_GIRO_CHIUSO);
@@ -685,21 +685,6 @@ test('ogni unit test che lancia il preflight o chiede un biglietto isola le impo
       return (/'--preflight'\]/.test(t) && !/process\.env\.CLAUDE_CONFIG_DIR = /.test(t)) || (/\['ticket'/.test(t) && !/CLAUDE_CONFIG_DIR/.test(t));
     });
   assert.deepEqual(scoperti, []);
-});
-
-test('le istruzioni: modello e sforzo li mette il gancio; i worker scelgono quello dei loro sotto-agenti, senza un modello raccomandato', () => {
-  const orch = readFileSync(join(RADICE, 'routines', 'roles', 'orchestrator.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.doesNotMatch(orch, /Mai Fable/i);
-  assert.doesNotMatch(orch, /model: "opus"/);
-  assert.match(orch, /ripiega su `general-purpose`\./);
-  assert.match(orch, /il gancio che il preflight ha installato li mette al lancio come li ha decisi il server/);
-  assert.match(orch, /Niente notifiche all'owner\*\* \(PushNotification/, 'l\'orchestratore sa che non deve provarci, anche senza gancio');
-  const contratto = readFileSync(join(RADICE, 'routines', 'roles', '_contratto-worker.md'), 'utf8');
-  const sezione = (/^## Sotto-agenti\n([\s\S]*?)(?=^## )/m.exec(contratto) || [])[1] || '';
-  assert.match(sezione, /parametro `model`/);
-  assert.match(sezione.replace(/\s+/g, ' '), /`CLAUDE_CODE_SUBAGENT_MODEL_FORCE` acceso nell'ambiente il parametro sparisce/, 'con FORCE il parametro non c\'è (#2553)');
-  assert.match(sezione.replace(/\s+/g, ' '), /tre livelli/);
-  assert.doesNotMatch(sezione, /opus|sonnet|haiku|fable/i);
 });
 
 function testa(n) {

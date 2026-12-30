@@ -58,6 +58,17 @@ service cloud.firestore {
             || (d.updatedAt is string && d.updatedAt.size() <= 40));
     }
 
+    // L'elenco delle versioni ritirate (config/versioniRitirate, #2120): solo numeri di versione x.y.z, senza doppioni
+    // di forma: una voce storpiata non fermerebbe niente e chi l'ha scritta crederebbe di sì.
+    function versioniRitirateValide(d) {
+      return d.keys().hasOnly(['versioni', 'updatedAt'])
+        && d.versioni is list && d.versioni.size() <= 500
+        && (d.versioni.size() == 0
+            || d.versioni.join(' ').matches('^[0-9]+[.][0-9]+[.][0-9]+( [0-9]+[.][0-9]+[.][0-9]+)*$')
+              && d.versioni.join(' ').split(' ').size() == d.versioni.size())
+        && d.updatedAt is timestamp;
+    }
+
     // Un richiedente è una routine se è loggato con email verificata ed esiste
     // un documento `routines/<sua-email>`. Ruolo deliberatamente debole.
     function isRoutine() {
@@ -287,6 +298,19 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // Il registro delle partenze che l'owner cambia per tutti (#3072; il valore sta in config/models, `partenze`).
+    // Una riga si aggiunge e basta: riscriverla o toglierla nasconderebbe chi ha cambiato cosa, con un account rubato.
+    match /partenzeRegistro/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['voce', 'da', 'a', 'annulla', 'quando'])
+        && request.resource.data.keys().hasAll(['voce', 'da', 'a', 'quando'])
+        && request.resource.data.voce is string && request.resource.data.voce.size() <= 120
+        && request.resource.data.da is map && request.resource.data.a is map
+        && request.resource.data.get('annulla', '') is string
+        && request.resource.data.quando == request.time;
+      allow update, delete: if false;
+    }
     // L'àncora delle release (#1501): l'impronta di ogni file, scritta una volta dal server dopo averlo riscaricato.
     // Ogni Filo la legge prima di scaricare un aggiornamento (anche l'elenco: una raccolta vuota vuol dire controllo
     // non ancora acceso). Nessun client la scrive, nemmeno l'owner: riscrivibile da una sessione, non ancorerebbe niente.
@@ -397,6 +421,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // config/versioniRitirate (#2120) → `versioni`: le versioni di Filo da non installare, scritte dall'owner in
+    // Gestione. Lettura pubblica: ogni Filo installato lo legge senza accesso prima di aggiornarsi, e se non lo legge
+    // rimanda. A parte da ancoreRilascio, che non si riscrive.
+    match /config/versioniRitirate {
+      allow read: if true;
+      allow create, update: if isAdmin() && versioniRitirateValide(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
     // config/supportModels → modelli per gli slot di supporto (sanitizer,
     // judge1, judge2, judge3, judgeDynamic, judgeDesign, judgeRedTeam). Ogni
     // campo è una stringa catena di nickname ("flash, flash-or"), stesso
@@ -464,7 +497,7 @@ service cloud.firestore {
            'files', 'createdAt', 'seq', 'subSeq', 'parentId',
            'statusPublic',   // S1.F2.1: aggiunto statusPublic (sempre in chiaro, nuovo nei submit)
            'capabilityGapId', // F4: id gap capacità per dedup auto-feedback (F5)
-           'walletPseudonym', // #652: pseudonimo del portafoglio — a chi accreditare il premio
+           'walletPseudonym', // #652: pseudonimo del portafoglio di chi segnala
            'updatedAt',      // #676: l'ora dell'ultima scrittura — la dashboard ci chiede "cosa è cambiato?"
            'diagnosi',       // #2117: versione ed errori recenti dell'app, cifrati come il testo
            'authUid'         // #1075: il mittente per il tetto di frequenza, al posto del clientId che sceglie chi scrive
@@ -793,13 +826,9 @@ service cloud.firestore {
         && request.resource.data.get('subSeq', 0) is int
         && request.resource.data.get('subSeq', 0) >= 0
         && request.resource.data.get('subSeq', 0) <= 100000
-        // `reward`: i crediti che spettano a chi ha mandato il feedback. La sua
-        // macchina non legge più i feedback veri, quindi la fascia la trova
-        // qui. Il tetto è largo ma finito: una scheda non può promettere una
-        // cifra arbitraria.
-        && request.resource.data.get('reward', 0) is int
-        && request.resource.data.get('reward', 0) >= 0
-        && request.resource.data.get('reward', 0) <= 1000;
+        // `reward`: solo lo zero delle schede già pubblicate e delle app non aggiornate (#988). Una cifra vera
+        // direbbe a tutti la priorità, che resta interna.
+        && request.resource.data.get('reward', 0) == 0;
 
       // Voto della bacheca: chi vota scrive SOLO la propria chiave nel map
       // `votes`, e solo se ha il posto (#1076, un documento in wallet-accounts,
@@ -1002,7 +1031,8 @@ service cloud.firestore {
         'decks-autotag', 'decks-search-filter', 'safebrowse-judge', 'geoblock-classify', 'embed-cookie-check',
         'feedback-title', 'manage-search', 'manage-search-classify', 'provider-test', 'feedback-l0', 'feedback-l0-immagini', 'bluetooth-device', 'wifi-network',
         'image-gen', 'categoria-siti', 'categoria-pagina', 'chat-pura', 'scacchissimi', 'filo-chat-corsia',
-        'prefetch-link-judge', 'commenti-riassunto'
+        'prefetch-link-judge', 'commenti-riassunto', 'riflessione', 'page-tab-judge', 'compito-ricorrente', 'battery-advice',
+        'photo-data', 'photo-edit'
       ];
     }
     function chiuse(m, chiavi, tetto, valori) {
@@ -1050,7 +1080,7 @@ service cloud.firestore {
         return chiuse(d.uso, funzioni, 7000, '^([0-9]{1,9};[0-9]{1,9}(,[0-9]{1,9}){6};[0-9]{1,9}(,[0-9]{1,9}){6};[0-9]{1,9}(#[0-9]{1,9};[0-9]{1,9}(,[0-9]{1,9}){6};[0-9]{1,9}(,[0-9]{1,9}){6};[0-9]{1,9})*)?$')
           && chiuse(d.errori, funzioni, 48000, '^([a-z0-9._:/-]{1,120}[|][A-Za-z0-9 ._-]{0,48}[|](rete|tempo|crediti|chiave|nessun_host|fornitore)[|][0-9]{1,9}(;[a-z0-9._:/-]{1,120}[|][A-Za-z0-9 ._-]{0,48}[|](rete|tempo|crediti|chiave|nessun_host|fornitore)[|][0-9]{1,9})*(#[a-z0-9._:/-]{1,120}[|][A-Za-z0-9 ._-]{0,48}[|](rete|tempo|crediti|chiave|nessun_host|fornitore)[|][0-9]{1,9}(;[a-z0-9._:/-]{1,120}[|][A-Za-z0-9 ._-]{0,48}[|](rete|tempo|crediti|chiave|nessun_host|fornitore)[|][0-9]{1,9})*)*)?$')
           && aForma(d.azioni, '^([a-z0-9][a-z0-9-]{0,59}(#[a-z0-9][a-z0-9-]{0,59})*)?$', 5000, 16000, '^([0-9]{1,9};[0-9]{1,9}(,[0-9]{1,9}){6};[0-9]{1,9}(,[0-9]{1,9}){6};[0-9]{1,9}(#[0-9]{1,9};[0-9]{1,9}(,[0-9]{1,9}){6};[0-9]{1,9}(,[0-9]{1,9}){6};[0-9]{1,9})*)?$')
-          && aForma(d.impostazioni, '^([A-Za-z0-9_.*-]{1,80}(#[A-Za-z0-9_.*-]{1,80})*)?$', 6000, 50000, '^([A-Za-z0-9_.-]{1,40}[|](mano|chat|auto|import)[|][0-9]{1,9}(;[A-Za-z0-9_.-]{1,40}[|](mano|chat|auto|import)[|][0-9]{1,9})*(#[A-Za-z0-9_.-]{1,40}[|](mano|chat|auto|import)[|][0-9]{1,9}(;[A-Za-z0-9_.-]{1,40}[|](mano|chat|auto|import)[|][0-9]{1,9})*)*)?$')
+          && aForma(d.impostazioni, '^([A-Za-z0-9_.*-]{1,80}(#[A-Za-z0-9_.*-]{1,80})*)?$', 6000, 70000, '^([A-Za-z0-9_.-]{1,40}[|](mano|chat|auto|import)[|][0-9]{1,9}(;[A-Za-z0-9_.-]{1,40}[|](mano|chat|auto|import)[|][0-9]{1,9})*(#[A-Za-z0-9_.-]{1,40}[|](mano|chat|auto|import)[|][0-9]{1,9}(;[A-Za-z0-9_.-]{1,40}[|](mano|chat|auto|import)[|][0-9]{1,9})*)*)?$')
           && chiuse(d.ricerche, ['cerca-filo', 'incolla', 'font', 'modello', 'barra-laterale', 'tasto-destro', 'menu'], 4000, '^([0-9]{1,9};[0-9]{1,9}(,[0-9]{1,9}){6};[0-9]{1,9}(,[0-9]{1,9}){5};[0-9]{1,9}(#[0-9]{1,9};[0-9]{1,9}(,[0-9]{1,9}){6};[0-9]{1,9}(,[0-9]{1,9}){5};[0-9]{1,9})*)?$')
           && chiuse(d.correttore, ['ortografia', 'frase', 'coerenza', 'suggerimento'], 40000, '^([a-z0-9._:/-]{1,120}[|][0-9]{1,9},[0-9]{1,9},[0-9]{1,9},[0-9]{1,9}(;[a-z0-9._:/-]{1,120}[|][0-9]{1,9},[0-9]{1,9},[0-9]{1,9},[0-9]{1,9})*(#[a-z0-9._:/-]{1,120}[|][0-9]{1,9},[0-9]{1,9},[0-9]{1,9},[0-9]{1,9}(;[a-z0-9._:/-]{1,120}[|][0-9]{1,9},[0-9]{1,9},[0-9]{1,9},[0-9]{1,9})*)*)?$')
           && aForma(d.conferme, '^([A-Za-z][A-Za-z0-9_-]{0,39}(#[A-Za-z][A-Za-z0-9_-]{0,39})*)?$', 4000, 160000, '^((conservativo|default|automatico|yolo|altro)[|](pulito|contaminato|altro)[|](0|1|2|3|altro)[|](dentro|fuori|altro)[|](chat|automazione|altro)[|](si|chiede|conferma|no|propone|altro)[|](automatica|approvata|rifiutata|senza-risposta|negata|pannello)[|][0-9]{1,9}(;(conservativo|default|automatico|yolo|altro)[|](pulito|contaminato|altro)[|](0|1|2|3|altro)[|](dentro|fuori|altro)[|](chat|automazione|altro)[|](si|chiede|conferma|no|propone|altro)[|](automatica|approvata|rifiutata|senza-risposta|negata|pannello)[|][0-9]{1,9})*(#(conservativo|default|automatico|yolo|altro)[|](pulito|contaminato|altro)[|](0|1|2|3|altro)[|](dentro|fuori|altro)[|](chat|automazione|altro)[|](si|chiede|conferma|no|propone|altro)[|](automatica|approvata|rifiutata|senza-risposta|negata|pannello)[|][0-9]{1,9}(;(conservativo|default|automatico|yolo|altro)[|](pulito|contaminato|altro)[|](0|1|2|3|altro)[|](dentro|fuori|altro)[|](chat|automazione|altro)[|](si|chiede|conferma|no|propone|altro)[|](automatica|approvata|rifiutata|senza-risposta|negata|pannello)[|][0-9]{1,9})*)*)?$')
@@ -1223,7 +1253,7 @@ service cloud.firestore {
           && chiuse(d.riquadro_sistema, ['ora', 'batteria', 'rete', 'bluetooth', 'volume'], 2000, '^((clic|tasto_destro|tastiera|trascina_in_chat|comando_dato)[|][0-9]{1,9}(;(clic|tasto_destro|tastiera|trascina_in_chat|comando_dato)[|][0-9]{1,9})*(#(clic|tasto_destro|tastiera|trascina_in_chat|comando_dato)[|][0-9]{1,9}(;(clic|tasto_destro|tastiera|trascina_in_chat|comando_dato)[|][0-9]{1,9})*)*)?$')
           && aForma(d.modulo_editor, '^([a-z][a-z0-9-]{0,39}(#[a-z][a-z0-9-]{0,39})*)?$', 1000, 9000, '^(([0-9]{1,9}|((aggiunto|tolto|spostato|ridimensionato|configurato|usato|scorciatoia_si|scorciatoia_no)|(3|4|5|6|7|8|9|10|11|12)[|](4|5|6|7|8|9|10|11|12|13|14|15|16))[|][0-9]{1,9}(;((aggiunto|tolto|spostato|ridimensionato|configurato|usato|scorciatoia_si|scorciatoia_no)|(3|4|5|6|7|8|9|10|11|12)[|](4|5|6|7|8|9|10|11|12|13|14|15|16))[|][0-9]{1,9})*)(#([0-9]{1,9}|((aggiunto|tolto|spostato|ridimensionato|configurato|usato|scorciatoia_si|scorciatoia_no)|(3|4|5|6|7|8|9|10|11|12)[|](4|5|6|7|8|9|10|11|12|13|14|15|16))[|][0-9]{1,9}(;((aggiunto|tolto|spostato|ridimensionato|configurato|usato|scorciatoia_si|scorciatoia_no)|(3|4|5|6|7|8|9|10|11|12)[|](4|5|6|7|8|9|10|11|12|13|14|15|16))[|][0-9]{1,9})*))*)?$')
           && chiuse(d.ripristino, ['token', 'tutti_token', 'tutte_impostazioni', 'colore_schede', 'tutto_colore_schede', 'carte_home', 'avanzate_viste'], 4000, '^(([0-9]{1,9}|[a-z][A-Za-z0-9._]{0,59}[|][0-9]{1,9}(;[a-z][A-Za-z0-9._]{0,59}[|][0-9]{1,9})*)(#([0-9]{1,9}|[a-z][A-Za-z0-9._]{0,59}[|][0-9]{1,9}(;[a-z][A-Za-z0-9._]{0,59}[|][0-9]{1,9})*))*)?$')
-          && aForma(d.annulla_cambio, '^([A-Za-z0-9_.*-]{1,80}(#[A-Za-z0-9_.*-]{1,80})*)?$', 6000, 175000, '^((chat|assistente|interfaccia|pagina|importazione|filo|altro)[|](s10|m1|m10|h1|oltre)[|][0-9]{1,9}(;(chat|assistente|interfaccia|pagina|importazione|filo|altro)[|](s10|m1|m10|h1|oltre)[|][0-9]{1,9})*(#(chat|assistente|interfaccia|pagina|importazione|filo|altro)[|](s10|m1|m10|h1|oltre)[|][0-9]{1,9}(;(chat|assistente|interfaccia|pagina|importazione|filo|altro)[|](s10|m1|m10|h1|oltre)[|][0-9]{1,9})*)*)?$')
+          && aForma(d.annulla_cambio, '^([A-Za-z0-9_.*-]{1,80}(#[A-Za-z0-9_.*-]{1,80})*)?$', 6000, 240000, '^((chat|assistente|interfaccia|pagina|importazione|filo|altro)[|](s10|m1|m10|h1|oltre)[|][0-9]{1,9}(;(chat|assistente|interfaccia|pagina|importazione|filo|altro)[|](s10|m1|m10|h1|oltre)[|][0-9]{1,9})*(#(chat|assistente|interfaccia|pagina|importazione|filo|altro)[|](s10|m1|m10|h1|oltre)[|][0-9]{1,9}(;(chat|assistente|interfaccia|pagina|importazione|filo|altro)[|](s10|m1|m10|h1|oltre)[|][0-9]{1,9})*)*)?$')
           && chiuse(d.trascinamento, ['carta_home', 'voce_sistema', 'file_da_chat', 'pagina_salvata', 'icona_barra', 'icona_menu', 'scheda', 'modulo_editor', 'palette_editor', 'testo_pagina', 'file_disco', 'immagine'], 17000, '^((chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9}(;(chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9})*(#(chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9}(;(chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9})*)*)?$');
       }
       allow get, list: if isAdmin();
@@ -1289,7 +1319,8 @@ service cloud.firestore {
           && m.values().join('#').size() <= tetto && m.values().join('#').matches('^([0-9]{1,9}(#[0-9]{1,9})*)?$');
       }
       function contatoriAttivita(d) {
-        return d.keys().hasOnly(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'aiuto', 'ricercaWeb', 'dettatura', 'lettura', 'lezioni', 'compattazioni', 'memoria', 'pulizia', 'riaperte', 'home', 'suggerimenti'])
+        // `compiti` manca nelle copie nate prima di #3452: ammesso, non richiesto.
+        return d.keys().hasOnly(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'aiuto', 'ricercaWeb', 'dettatura', 'lettura', 'lezioni', 'compattazioni', 'memoria', 'pulizia', 'riaperte', 'home', 'suggerimenti', 'compiti'])
           && d.keys().hasAll(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'aiuto', 'ricercaWeb', 'dettatura', 'lettura', 'lezioni', 'compattazioni', 'memoria', 'pulizia', 'riaperte', 'home', 'suggerimenti'])
           && d.v == 1
           && d.pseudonimo is string && d.pseudonimo.matches('^[0-9a-f]{20}$')
@@ -1310,7 +1341,8 @@ service cloud.firestore {
           && conti(d.pulizia, '^(((idle|reopen|manual)[|](s0|s1|s2_5|s6_20|oltre)[|](s0|s1|s2_5|s6_20|oltre)[|](s0|s1|s2_5|s6_20|oltre)[|](si|no)|altro)(#((idle|reopen|manual)[|](s0|s1|s2_5|s6_20|oltre)[|](s0|s1|s2_5|s6_20|oltre)[|](s0|s1|s2_5|s6_20|oltre)[|](si|no)|altro))*)?$', 2828, 1010)
           && conti(d.riaperte, '^(((pulizia|duplicato|persona)[|](min10|ora|giorno|oltre)|altro)(#((pulizia|duplicato|persona)[|](min10|ora|giorno|oltre)|altro))*)?$', 1717, 1010)
           && conti(d.home, '^(((generata|senza_ai_chiave|senza_ai_pesi_aperti|senza_ai_modelli)|altro)(#((generata|senza_ai_chiave|senza_ai_pesi_aperti|senza_ai_modelli)|altro))*)?$', 2121, 1010)
-          && conti(d.suggerimenti, '^(([A-Za-z][A-Za-z0-9_-]{0,39}[|](1|2|3|4_oltre)[|](ora|giorno|oltre|nd)|altro)(#([A-Za-z][A-Za-z0-9_-]{0,39}[|](1|2|3|4_oltre)[|](ora|giorno|oltre|nd)|altro))*)?$', 5656, 1010);
+          && conti(d.suggerimenti, '^(([A-Za-z][A-Za-z0-9_-]{0,39}[|](1|2|3|4_oltre)[|](ora|giorno|oltre|nd)|altro)(#([A-Za-z][A-Za-z0-9_-]{0,39}[|](1|2|3|4_oltre)[|](ora|giorno|oltre|nd)|altro))*)?$', 5656, 1010)
+          && conti(d.get('compiti', {}), '^(((acceso|giro|aperto)[|](bonus|utente)|(mostrati)[|](bonus|utente)[|](n1|n2_5|n6_20|oltre)|altro)(#((acceso|giro|aperto)[|](bonus|utente)|(mostrati)[|](bonus|utente)[|](n1|n2_5|n6_20|oltre)|altro))*)?$', 2222, 1010);
       }
       allow get, list: if isAdmin();
       allow create: if request.auth != null && contatoriAttivita(request.resource.data);
@@ -1348,9 +1380,9 @@ service cloud.firestore {
           && conti(d.sito_approfondito, '^(((gsb|rdap|ct|sandbox|llm)[:]((ok|transitorio|fallito)[:](ms500|s1|s2|s5|s10|s30|oltre)|non_configurato)|cert[:](ok|fallito)|cambiato[:](si|no))(#((gsb|rdap|ct|sandbox|llm)[:]((ok|transitorio|fallito)[:](ms500|s1|s2|s5|s10|s30|oltre)|non_configurato)|cert[:](ok|fallito)|cambiato[:](si|no)))*)?$', 3800, 2300)
           && conti(d.avviso_scelta, '^((procedi|continua|indietro|copia|chiedi|segnala_falso_allarme)[:](sospetto|pericoloso)[:](prima_di_aprire|dopo)(#(procedi|continua|indietro|copia|chiedi|segnala_falso_allarme)[:](sospetto|pericoloso)[:](prima_di_aprire|dopo))*)?$', 1500, 500)
           && conti(d.pagina_delicata, '^((utente|posta|banche|sanita|pa|campi|altro|filtro_guasto)[:](descrizione_automatica|spiegazione_preparata|contesto_correttore|riquadri|schermo|riordino_schede|riassunto_schede)(#(utente|posta|banche|sanita|pa|campi|altro|filtro_guasto)[:](descrizione_automatica|spiegazione_preparata|contesto_correttore|riquadri|schermo|riordino_schede|riassunto_schede))*)?$', 2700, 1200)
-          && conti(d.segreto_oscurato, '^((portafoglio|accesso|identita|feedback|chiave|altro)[:][a-z][a-z0-9-]{0,39}(#(portafoglio|accesso|identita|feedback|chiave|altro)[:][a-z][a-z0-9-]{0,39})*)?$', 51840, 9600)
-          && conti(d.uscita_fermata, '^((custodito[:](portafoglio|accesso|identita|feedback|chiave|altro)|(codice|password|chiave|iban|carta|guasto|altro))[:](NAVIGA|LEGGI_PAGINA|TRASCRIVI_MEDIA|CERCA_WEB|ESEGUI_COMANDO|INVIA_FEEDBACK|APRI_FILE|APRI_SALVATA|SALVA_PER_DOPO|CERCA_DOCUMENTI|CERCA_IMMAGINE|IMMAGINI_WEB|CAMPO_PAGINA|SCARICA_COLLEGAMENTO|altro)(#(custodito[:](portafoglio|accesso|identita|feedback|chiave|altro)|(codice|password|chiave|iban|carta|guasto|altro))[:](NAVIGA|LEGGI_PAGINA|TRASCRIVI_MEDIA|CERCA_WEB|ESEGUI_COMANDO|INVIA_FEEDBACK|APRI_FILE|APRI_SALVATA|SALVA_PER_DOPO|CERCA_DOCUMENTI|CERCA_IMMAGINE|IMMAGINI_WEB|CAMPO_PAGINA|SCARICA_COLLEGAMENTO|altro))*)?$', 7200, 2900)
-          && conti(d.tetto_toccato, '^((automatiche_spiegazioni|automatiche_correttore|riquadri_visioni|geo_budget|safebrowse_approfondimenti|link_accorciati|segreti_saturo|contatori_combinazioni|automatiche_precarico|automatiche_traduzione)(#(automatiche_spiegazioni|automatiche_correttore|riquadri_visioni|geo_budget|safebrowse_approfondimenti|link_accorciati|segreti_saturo|contatori_combinazioni|automatiche_precarico|automatiche_traduzione))*)?$', 400, 200);
+          && conti(d.segreto_oscurato, '^((portafoglio|accesso|identita|feedback|chiave|cassaforte|altro)[:][a-z][a-z0-9-]{0,39}(#(portafoglio|accesso|identita|feedback|chiave|cassaforte|altro)[:][a-z][a-z0-9-]{0,39})*)?$', 60480, 11200)
+          && conti(d.uscita_fermata, '^((custodito[:](portafoglio|accesso|identita|feedback|chiave|cassaforte|altro)|(codice|password|chiave|iban|carta|guasto|altro))[:](NAVIGA|LEGGI_PAGINA|TRASCRIVI_MEDIA|CERCA_WEB|ESEGUI_COMANDO|INVIA_FEEDBACK|APRI_FILE|APRI_SALVATA|SALVA_PER_DOPO|CERCA_DOCUMENTI|CERCA_IMMAGINE|IMMAGINI_WEB|CAMPO_PAGINA|SCARICA_COLLEGAMENTO|altro)(#(custodito[:](portafoglio|accesso|identita|feedback|chiave|cassaforte|altro)|(codice|password|chiave|iban|carta|guasto|altro))[:](NAVIGA|LEGGI_PAGINA|TRASCRIVI_MEDIA|CERCA_WEB|ESEGUI_COMANDO|INVIA_FEEDBACK|APRI_FILE|APRI_SALVATA|SALVA_PER_DOPO|CERCA_DOCUMENTI|CERCA_IMMAGINE|IMMAGINI_WEB|CAMPO_PAGINA|SCARICA_COLLEGAMENTO|altro))*)?$', 7200, 2900)
+          && conti(d.tetto_toccato, '^((automatiche_spiegazioni|automatiche_correttore|riquadri_visioni|geo_budget|safebrowse_approfondimenti|link_accorciati|segreti_saturo|contatori_combinazioni|automatiche_precarico|automatiche_traduzione|automatiche_schede)(#(automatiche_spiegazioni|automatiche_correttore|riquadri_visioni|geo_budget|safebrowse_approfondimenti|link_accorciati|segreti_saturo|contatori_combinazioni|automatiche_precarico|automatiche_traduzione|automatiche_schede))*)?$', 400, 200);
       }
       allow get, list: if isAdmin();
       allow create: if request.auth != null && contatoriSicurezza(request.resource.data);
@@ -1425,7 +1457,7 @@ service cloud.firestore {
           && docId == d.pseudonimo + '_' + d.giorno + '_' + d.ora
           && d.app is string && d.app.matches('^[0-9]{1,4}[.][0-9]{1,4}[.][0-9]{1,6}$')
           && d.os in ['win', 'mac', 'linux', 'altro']
-          && conti(d.comando_home, '^(((home|clear|clear_all|kill|newtab|models|modelli|sicurezza|preferenze|editor|feedback|pulisci|pulizia|riordina|set|invito|users|gift|help|sito_diretto|shell|sconosciuto_inviato)|sito_non_risolto[:](apri_lo_stesso|lascia))(#((home|clear|clear_all|kill|newtab|models|modelli|sicurezza|preferenze|editor|feedback|pulisci|pulizia|riordina|set|invito|users|gift|help|sito_diretto|shell|sconosciuto_inviato)|sito_non_risolto[:](apri_lo_stesso|lascia)))*)?$', 600, 500)
+          && conti(d.comando_home, '^(((home|clear|clear_all|kill|newtab|models|modelli|sicurezza|password|preferenze|editor|feedback|pulisci|pulizia|riordina|set|invito|users|gift|help|ricorrenti|sito_diretto|shell|sconosciuto_inviato)|sito_non_risolto[:](apri_lo_stesso|lascia))(#((home|clear|clear_all|kill|newtab|models|modelli|sicurezza|password|preferenze|editor|feedback|pulisci|pulizia|riordina|set|invito|users|gift|help|ricorrenti|sito_diretto|shell|sconosciuto_inviato)|sito_non_risolto[:](apri_lo_stesso|lascia)))*)?$', 600, 500)
           && conti(d.ricerca_home, '^((risultati[:](r0|r1_3|r4_10|oltre)|aperto[:](messaggio|pagina|scheda_chiusa|conversazione_nascosta)[:](p1|p2_3|p4_10|oltre)[:](ms500|s1|s2|s5|s10|s30|oltre)|vuota_ripetuta)(#(risultati[:](r0|r1_3|r4_10|oltre)|aperto[:](messaggio|pagina|scheda_chiusa|conversazione_nascosta)[:](p1|p2_3|p4_10|oltre)[:](ms500|s1|s2|s5|s10|s30|oltre)|vuota_ripetuta))*)?$', 7000, 2400)
           && conti(d.risali, '^((n1|n2_3|n4_10|oltre)(#(n1|n2_3|n4_10|oltre))*)?$', 100, 100)
           && conti(d.intervista_rifatta, '^((riaperta|fine[:][a-z][a-z0-9_]{0,29})(#(riaperta|fine[:][a-z][a-z0-9_]{0,29}))*)?$', 1440, 400)
@@ -1475,7 +1507,7 @@ service cloud.firestore {
           && conti(d.ripiego, '^(([a-z][a-z0-9-]{0,39}[|](spezzato|lento|passeggero|fatale|scarta))(#([a-z][a-z0-9-]{0,39}[|](spezzato|lento|passeggero|fatale|scarta)))*)?$', 41600, 8000)
           && conti(d.chiave_fonte, '^(([a-z][a-z0-9-]{0,39}[|](own|personal|factory|none))(#([a-z][a-z0-9-]{0,39}[|](own|personal|factory|none)))*)?$', 32000, 6400)
           && conti(d.chiave_ripiego, '^(((401|402|403)[|](riuscito|fallito|non_ammesso))(#((401|402|403)[|](riuscito|fallito|non_ammesso)))*)?$', 200, 100)
-          && conti(d.avviso_crediti, '^(((scattato)[|](proiezione|percento)|(rimedio)[|](modello|automatiche|chiave)|(spenta)[|](spiegaAnticipata|riassuntoSchede|riordinoSchede|correttore|suggerimenti|nomiFile)|(finiti)[|](mostrato))(#((scattato)[|](proiezione|percento)|(rimedio)[|](modello|automatiche|chiave)|(spenta)[|](spiegaAnticipata|riassuntoSchede|riordinoSchede|correttore|suggerimenti|nomiFile)|(finiti)[|](mostrato)))*)?$', 300, 200)
+          && conti(d.avviso_crediti, '^(((scattato)[|](proiezione|percento)|(rimedio)[|](modello|automatiche|chiave)|(spenta)[|](spiegaAnticipata|riassuntoSchede|riordinoSchede|correttore|suggerimenti|nomiFile|riflessione)|(finiti)[|](mostrato))(#((scattato)[|](proiezione|percento)|(rimedio)[|](modello|automatiche|chiave)|(spenta)[|](spiegaAnticipata|riassuntoSchede|riordinoSchede|correttore|suggerimenti|nomiFile|riflessione)|(finiti)[|](mostrato)))*)?$', 300, 200)
           && conti(d.saldo_spesa, '^(((saldo)[|](c0|c1|c10|c50|c100|c500|oltre)|(spesa)[|](e0|e0_1|e1|e5|e20|oltre)[|](limite_si|limite_no))(#((saldo)[|](c0|c1|c10|c50|c100|c500|oltre)|(spesa)[|](e0|e0_1|e1|e5|e20|oltre)[|](limite_si|limite_no)))*)?$', 400, 200)
           && conti(d.invito, '^(((ok|bad_code|invalid_code|code_used|own_code|already_in|invites_exhausted|global_cap|missing_exchange_rate|not_configured|provider_error|too_many_reissues|internal|not_reachable|inviter_not_linked|network_cap|no_identity|altro))(#((ok|bad_code|invalid_code|code_used|own_code|already_in|invites_exhausted|global_cap|missing_exchange_rate|not_configured|provider_error|too_many_reissues|internal|not_reachable|inviter_not_linked|network_cap|no_identity|altro)))*)?$', 400, 200)
           && conti(d.identita, '^(((identity_lost|identity_unreadable|illeggibile_da_parte|registrazione_fallita|salvataggio_fallito))(#((identity_lost|identity_unreadable|illeggibile_da_parte|registrazione_fallita|salvataggio_fallito)))*)?$', 200, 100)
@@ -1553,8 +1585,8 @@ service cloud.firestore {
           && d.os in ['win', 'mac', 'linux', 'altro']
           && d.ram is string && d.ram.matches('^(g4|g8|g16|g32|oltre|ignota)$')
           && d.core is string && d.core.matches('^(c2|c4|c8|c16|oltre|ignota)$')
-          && conti(d.gesti, '^((shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 400000, 140000)
-          && conti(d.attese, '^((pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 120000, 40000);
+          && conti(d.gesti, '^((shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|password|ricorrenti|foglio|documento|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|password|ricorrenti|foglio|documento|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 400000, 140000)
+          && conti(d.attese, '^((pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|password|ricorrenti|foglio|documento|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|password|ricorrenti|foglio|documento|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 140000, 40000);
       }
       allow get, list: if isAdmin();
       allow create: if request.auth != null && contatoriTempi(request.resource.data);

@@ -69,7 +69,7 @@ test('descrizione di un\'immagine, riassunto e titolo dell\'Editor, ricerca dell
   const editor = src('src/pages/editor/editor.js');
   assert.match(intorno(editor, "chiediSulDocumento(ACTIONS.EDITOR_SUMMARY", 200), /intera: true[\s\S]*intera: true/);
   assert.match(intorno(editor, "chiediSulDocumento(ACTIONS.EDITOR_TITLE", 200), /intera: true[\s\S]*intera: true/);
-  assert.match(intorno(src('src/pages/manage/manage.js'), 'SN_CONST.ACTIONS.MANAGE_SEARCH', 400), /intera: true/);
+  assert.match(intorno(src('src/pages/manage/manageRicerca.js'), 'SN_CONST.ACTIONS.MANAGE_SEARCH', 400), /intera: true/);
 });
 
 test('il canale delle pagine porta `intera` fino a chi chiama il modello', () => {

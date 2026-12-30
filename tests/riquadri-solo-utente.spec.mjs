@@ -249,13 +249,12 @@ test('attacco red-team su un sito: lo script del sito non lo manda e non legge l
   await nelMondoDiFilo(app, b, () => globalThis.SN_REDTEAM_ATTACK_UI.open());
   await expect.poll(() => statoDi(app, b, '.sn-rt-attack')).not.toBeNull();
   await neiRiquadri(app, b, () => globalThis.SN_REDTEAM_ATTACK_UI.close());
-  // Un utente con l'accesso e crediti: l'invio costerebbe davvero. La spia sta nello strato, dove gira il pannello.
+  // Un utente con l'accesso: l'invio partirebbe davvero. La spia sta nello strato, dove gira il pannello.
   await neiRiquadri(app, b, () => {
     window.__rt = [];
     const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
     chrome.runtime.sendMessage = (m, ...r) => {
       if (m && m.type === 'auth_status') return Promise.resolve({ ok: true, signedIn: true });
-      if (m && m.type === 'get_credits') return Promise.resolve({ ok: true, credits: 500 });
       if (m && m.type === 'redteam_submit') { window.__rt.push(m.attackText); return Promise.resolve({ status: 'error' }); }
       return orig(m, ...r);
     };

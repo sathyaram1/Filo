@@ -507,11 +507,10 @@
     makeExcludedRow, addMissingExcluded, renderExcludedDrift,
   } = window.SN_PREDEF_ESCLUSI.crea({
     segnalaModifica,
-    // Ogni cambio della lista passa di qui: anche chi ha servito la segue, sullo schermo prima del salvataggio.
-    ricontrollaAvvisi: () => { ricontrollaAvvisi(); servito.renderServito(); },
+    ricontrollaAvvisi: () => ricontrollaAvvisi(),
   });
-  // Chi ha servito le ultime richieste dei crediti (#542): sta in managePredefinitiServito.js.
-  const servito = window.SN_PREDEF_SERVITO.crea({ segnalaModifica, makeExcludedRow, collectExcluded, renderExcludedDrift });
+
+  const nomiDella = (chain) => String(chain.getValue() || '').split(',').map((x) => x.trim()).filter(Boolean);
 
   // Modelli per azione: stesso editor a segmenti della pagina Opzioni.
   function renderModelsGrid(models) {
@@ -537,14 +536,14 @@
         const C = window.SN_PREDEFINITI_CAMBI;
         if (!C || e.target.closest('input, textarea, select, .mg-leggera')) return;
         e.preventDefault();
-        C.apri(e, `models.${action}`, (v) => { chain.imposta(typeof v === 'string' ? v : ''); renderOpenWeightsImpact(); });
+        C.apri(e, `models.${action}`, (v) => { chain.imposta(typeof v === 'string' ? v : ''); renderOpenWeightsImpact(); }, [], nomiDella(chain));
       });
     }
     renderOpenWeightsImpact();
   }
 
   // Il costo di un uso accanto a ogni modello (#819), come nelle Opzioni. Senza avviso: qui si decide il predefinito,
-  // che è proprio il metro dell'avviso. Chi paga lo decide il main come per l'avviso sotto la catena: i crediti.
+  // che è proprio il metro dell'avviso. Chi paga lo decide il main come per l'avviso sotto la catena: Filo.
   let stimaCtx = null;
   async function caricaStime() {
     hostMisurati.rileggi();
@@ -555,7 +554,7 @@
       if (r && Array.isArray(r.ragionaSempre)) ragionaSempre = r.ragionaSempre.map(String);
     } catch (_) { ctx = null; }
     for (const row of $('modelRegistryList').querySelectorAll('.sn-model-row:not(.sn-model-row-head)')) notaRagionaSempre(row);
-    stimaCtx = { ...(ctx || { modo: 'crediti', listino: null, registro: {} }), predefiniti: {} };
+    stimaCtx = { ...(ctx || { pagaFilo: true, listino: null, registro: {} }), predefiniti: {} };
     if (modelChains) ModelChain.aggiornaCosti(modelChains);
     window.SN_PREDEFINITI_LEGGERO?.aggiornaStime();
   }
@@ -629,6 +628,15 @@
       const ora = sulloSchermo()[radice] || {};
       if (Object.prototype.hasOwnProperty.call(ora, chiave)) mostrati[radice][chiave] = copia(ora[chiave]);
       else delete mostrati[radice][chiave];
+    },
+    // Una voce del registro riportata a prima (#3435): la sua riga mostra il valore tornato, coi costi di chi la usa.
+    voce(nome, entry) {
+      const riga = [...$('modelRegistryList').querySelectorAll('.sn-model-row:not(.sn-model-row-head)')]
+        .find((x) => x.querySelector('.sn-model-nick').value.trim() === nome);
+      if (!riga || !entry) return;
+      riga.replaceWith(makeModelRow(nome, entry));
+      ricontrollaAvvisi();
+      if (modelChains) ModelChain.aggiornaCosti(modelChains);
     },
   };
 
@@ -745,7 +753,6 @@
     $('sec-denied').hidden = true;
     $('editor').hidden = false;
     applyConfig(res.config || {});
-    servito.caricaServito();
     window.SN_PREDEFINITI_CAMBI?.carica();
   }
 
@@ -867,8 +874,7 @@
   // frattempo): una seconda lettura riscriverebbe le modifiche non ancora salvate.
   let letta = false;
   function aMostra() {
-    // Chi ha servito si rilegge a ogni ritorno sulla scheda: non tocca le modifiche, e le richieste nuove arrivano.
-    if (letta && $('sec-denied').hidden) { if (!$('editor').hidden) servito.caricaServito(); return; }
+    if (letta && $('sec-denied').hidden) return;
     letta = true;
     load().catch((e) => { letta = false; console.error('[manage/predefiniti] lettura fallita', e); });
   }
@@ -899,7 +905,6 @@
       segnalaModifica();
     });
     $('excludedDriftFix').addEventListener('click', () => { addMissingExcluded(); segnalaModifica(); });
-    $('servitoStato').addEventListener('contextmenu', (e) => servito.menuServito(e, null));
     $('providerSort').addEventListener('change', rinfrescaMisure);
     $('saveBtn').addEventListener('click', save);
   });

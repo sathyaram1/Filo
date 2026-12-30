@@ -1,19 +1,21 @@
-// Il rifiuto del modello (#2923): riconosce la risposta in cui il modello non fa una cosa per un limite suo, e prepara
-// la riga che lo dice e l'uscita (cercare o aprire da sé). PURA: non apre niente, il clic è dell'utente.
+// Il rifiuto (#2923, #2187): legge il segno con cui il modello dice che non fa una cosa e di chi è il limite, suo o di
+// Filo, e prepara l'uscita e la segnalazione. PURA: la riga sotto la risposta la disegna rigaRifiuto.js.
 // Prove: tests/unit/rifiutoModello.test.mjs, tests/rifiuto-modello.spec.mjs.
 
 (function (global) {
   'use strict';
 
-  // Il segno che il prompt chiede al modello in fondo a un rifiuto (prompts.js, filoChatStatic): non si mostra mai.
-  // Con lui [[chiesto]] e [[discusso]] (#2371.1): se davanti a una mancanza l'utente voleva la cosa o ne ragionava.
-  const SEGNO = /[ \t]*\[\[\s*(?:rifiuto|chiesto|discusso)\s*\]\][ \t]*/gi;
-  const UN_SEGNO = /\[\[\s*(?:rifiuto|chiesto|discusso)\s*\]\]/i;
+  // I segni che il prompt chiede in fondo a un rifiuto (PRINCIPI in prompts.js): [[limite: motivo]] è un limite di Filo,
+  // [[rifiuto: motivo]] del modello. Non si mostrano mai; un segno rimasto aperto in fondo è una risposta tagliata.
+  // Con loro [[chiesto]] e [[discusso]] (#2371.1): se davanti a una mancanza l'utente voleva la cosa o ne ragionava.
+  const SEGNO = /[ \t]*\[\[\s*(?:(?:rifiuto|limite)\s*(?::(?:(?!\]\])[\s\S])*)?|(?:chiesto|discusso)\s*)\]\][ \t]*/gi;
+  const UN_RIFIUTO = /\[\[\s*(rifiuto|limite)\s*(?::((?:(?!\]\])[\s\S])*))?(?:\]\]|\]?$)/i;
   const RICHIESTA = /\[\[\s*(chiesto|discusso)\s*\]\]/gi;
-  const RIGA = 'Questo limite viene dal modello in uso, non da una regola di Filo.';
+  const NOMI = ['rifiuto', 'limite', 'chiesto', 'discusso'];
+  const DI = Object.freeze({ limite: 'filo', rifiuto: 'modello' });
 
-  // Senza il segno, un rifiuto si riconosce da un «non posso» insieme al suo motivo di regola: un «non posso» da solo è
-  // quasi sempre una cosa che Filo non sa fare, e quella resta una segnalazione (autoFeedback.js).
+  // Senza il segno la riga non c'è: di chi è il limite lo dice solo il modello. Le parole («non posso» col suo motivo di
+  // regola) servono a non far partire da sola la segnalazione di una mancanza su un rifiuto, che può parlare di una persona.
   const NEGA = new RegExp([
     '\\bnon (?:ti |vi )?(?:posso|possiamo|potrei|riesco a|sono in grado di|mi e (?:possibile|consentito|permesso)|mi sento di|e qualcosa che posso)\\b',
     '\\bpreferisco non\\b', '\\bevito di\\b',
@@ -26,26 +28,36 @@
 
   const MAX_ETICHETTA = 60;
   const MAX_PAROLE = 2000;
+  const MAX_MOTIVO = 600;
 
   function norma(t) {
     return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[\u2018\u2019\u02bc]/g, '\'').toLowerCase().replace(/\s+/g, ' ');
   }
 
-  const HA_SEGNO = /\[\[\s*rifiuto\s*\]\]/i;
-
-  // Mentre la risposta scorre il segno arriva a pezzi: «[[chies» in coda si vedrebbe per un attimo.
+  // Mentre la risposta scorre il segno arriva a pezzi: «[[chies» o «[[limite: chiedev» in coda si vedrebbe per un attimo.
   function senzaSegnoAMeta(t) {
-    const m = /[ \t]*\[\[\s*([a-z]+)\s*\]?$/i.exec(t.slice(-40));
-    if (!m || !['rifiuto', 'chiesto', 'discusso'].some((s) => s.startsWith(m[1].toLowerCase()))) return t;
-    return t.slice(0, t.length - m[0].length);
+    const da = t.lastIndexOf('[[');
+    if (da < 0) return t;
+    const m = /^\[\[\s*([a-z]+)\s*(:(?:(?!\]\])[\s\S])*|\]?)$/i.exec(t.slice(da));
+    const nome = m ? m[1].toLowerCase() : '';
+    if (!m || !(m[2].startsWith(':') ? !!DI[nome] : NOMI.some((s) => s.startsWith(nome)))) return t;
+    return t.slice(0, da).replace(/[ \t]+$/, '');
   }
 
   // Un testo senza il segno resta identico: le posizioni di fonti e immagini contano i caratteri.
   function nascondi(testo) {
     const t = senzaSegnoAMeta(String(testo == null ? '' : testo));
-    if (!UN_SEGNO.test(t)) return t;
-    return t.replace(SEGNO, ' ').replace(/[ \t]+(\n|$)/g, '$1').replace(/^[ \t]+/, '').replace(/\s+$/, '');
+    const senza = t.replace(SEGNO, ' ');
+    return senza === t ? t : senza.replace(/[ \t]+(\n|$)/g, '$1').replace(/^[ \t]+/, '').replace(/\s+$/, '');
+  }
+
+  const pulito = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
+
+  // Di chi è il limite e perché, detto dal modello: { di: 'filo'|'modello', motivo }, o null.
+  function dichiarato(testo) {
+    const m = UN_RIFIUTO.exec(String(testo == null ? '' : testo));
+    return m ? { di: DI[m[1].toLowerCase()], motivo: pulito(m[2], MAX_MOTIVO) } : null;
   }
 
   // 'chiesto', 'discusso' o '' se il modello non l'ha scritto o si contraddice: decidono le regole di autoFeedback.js.
@@ -56,7 +68,7 @@
 
   function eRifiuto(testo) {
     const t = String(testo == null ? '' : testo);
-    if (HA_SEGNO.test(t)) return true;
+    if (dichiarato(t)) return true;
     const n = norma(t);
     return NEGA.test(n) && MOTIVO.test(n);
   }
@@ -105,18 +117,32 @@
   }
 
   // Una risposta finita: `parole` è il messaggio che l'utente ha scritto lui ('' se il turno non nasce da lui).
-  // Torna { testo, rifiuto, uscita }: il testo senza il segno, se era un rifiuto, e cosa mettere sotto ({ parole }).
+  // Torna { testo, rifiuto, uscita }: il testo senza il segno, se era un rifiuto, e cosa serve alla riga sotto.
   function leggi(testo, { parole = '' } = {}) {
-    const rifiuto = eRifiuto(testo);
-    const pulite = String(parole == null ? '' : parole).replace(/\s+/g, ' ').trim().slice(0, MAX_PAROLE);
-    return { testo: nascondi(testo), rifiuto, uscita: rifiuto && pulite ? { parole: pulite } : null };
+    const d = dichiarato(testo);
+    return { testo: nascondi(testo), rifiuto: eRifiuto(testo), uscita: d ? perIlDisco({ ...d, parole }) : null };
   }
 
-  // Quello che l'archivio conserva: solo le parole, l'indirizzo lo ricalcola chi disegna.
+  // Quello che si conserva: le parole dell'utente, di chi è il limite e il motivo. L'indirizzo lo ricalcola chi disegna.
+  // Una riga di prima, con le sole parole, è di un limite del modello.
   function perIlDisco(v) {
-    const p = v && typeof v.parole === 'string' ? v.parole.replace(/\s+/g, ' ').trim().slice(0, MAX_PAROLE) : '';
-    return p ? { parole: p } : null;
+    const parole = v && typeof v.parole === 'string' ? pulito(v.parole, MAX_PAROLE) : '';
+    if (!parole) return null;
+    const motivo = typeof v.motivo === 'string' ? pulito(v.motivo, MAX_MOTIVO) : '';
+    return { parole, ...(v.di === 'filo' ? { di: 'filo' } : {}), ...(motivo ? { motivo } : {}) };
   }
 
-  global.SN_RIFIUTO_MODELLO = { RIGA, nascondi, eRifiuto, richiesta, uscita, leggi, perIlDisco, indirizzoScritto };
+  // La segnalazione di un no che l'utente trova sbagliato. Ci entra il motivo scritto dal modello, in generale, e non le
+  // parole dell'utente, che possono nominare una persona.
+  function segnalazione(v) {
+    const d = perIlDisco(v) || {};
+    const chi = d.di === 'filo' ? 'per un limite di Filo' : 'per una regola del modello in uso, non di Filo';
+    return {
+      type: 'INVIA_FEEDBACK',
+      titolo: d.di === 'filo' ? 'Un no di Filo che mi sembra sbagliato' : 'Un no del modello che mi sembra sbagliato',
+      testo: `In chat ho ricevuto un no ${chi}, e secondo me è un errore.\n\n${d.motivo ? `Cosa era stato chiesto e perché no: ${d.motivo}` : 'Il motivo del no non è stato scritto.'}`,
+    };
+  }
+
+  global.SN_RIFIUTO_MODELLO = { nascondi, eRifiuto, richiesta, uscita, leggi, perIlDisco, segnalazione, indirizzoScritto };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

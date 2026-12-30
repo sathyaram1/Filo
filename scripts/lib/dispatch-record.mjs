@@ -5,11 +5,13 @@
 import { clearExpectation, clearRejects, escalationNote, guardTransition, headSha, withCheckpoint } from './branch-integrity.mjs';
 import { readMarker, readRole } from './routine-role.mjs';
 import { fileRiscritti } from './su-main.mjs';
-import { baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, controllaPulizia, esceInOgniEsito, numeraRilievi, proveDaToglierePrimaDelVerdetto, proveDeiGiriPassatiCambiate, proveScritteDa, puliziaDelPass, rigaGiriPassati, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO, testiDelleProve, testoProvePrimaDelVerdetto } from './prove-tolte.mjs';
+import { baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, controllaPulizia, esceInOgniEsito, numeraRilievi, proveDaToglierePrimaDelVerdetto, proveDeiGiriPassatiCambiate, proveScritteDa, puliziaDelPass, rigaGiriPassati, rigaNumerata, rilieviMessiDaParte, riferimentoPrincipale, ROSSO_ATTESO_CHIUSO, testiDelleProve, testoProvePrimaDelVerdetto } from './prove-tolte.mjs';
+import { PROVE_GIRO, testoProveUscite, togliProveDelGiro } from './solo-tolte.mjs';
+import { cosaRestaAperto } from './resta-aperto.mjs';
 import { registraContestazioni, testoContestate, USO_CONTESTA } from './dichiarazioni-del-giro.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { readTicket as readRoutineTicket } from './routine-ticket.mjs';
-import { limiteDiGithub, testoVerificaAzzerata } from './motivi-del-server.mjs';
+import { causaDelLimite, limiteDiGithub, testoVerificaAzzerata } from './motivi-del-server.mjs';
 import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } from './dirty-tree.mjs';
 import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './codice-fermo.mjs';
 import { criticaTroppoLunga, reportTroppoLungo } from './tetto-critica.mjs';
@@ -132,7 +134,7 @@ export async function deliverToChannel(intent, data, { rifiutoAtteso = null } = 
 /** La riga d'esito di una consegna di dispatch rimasta senza esito o fermata da GitHub. PURA. */
 export function rigaConsegnaSospesa(r) {
   return r && r.guastoGithub
-    ? `${limiteDiGithub(r.reason) ? 'GitHub ha finito le richieste del server' : 'GitHub non risponde al server'} (${motivoRifiuto(r)}): la decisione NON è stata registrata`
+    ? `${limiteDiGithub(r.reason) ? causaDelLimite(r) : 'GitHub non risponde al server'} (${motivoRifiuto(r)}): la decisione NON è stata registrata`
     : `esito ignoto (${motivoRifiuto(r) || 'nessuna risposta'}): la decisione può essere registrata o no`;
 }
 
@@ -347,11 +349,19 @@ export async function recordVerifier(id, testoScritto, domande = []) {
     ? { sha: shaProvato, n: daParte.reduce((k, d) => k + d.rilievi.length, 0), numeri: daParte.flatMap((d) => d.rilievi.map((f) => f.n)).filter(Number.isInteger), avvio: avvio || '' }
     : null;
   next.criticaNelGiro = true;
+  // Un server che non lo dice: le prove rimaste si rilanciano alla consegna, nel dubbio.
+  next.unaVerificaSola = reply.phase2 ? reply.phase2.unaVerificaSola : undefined;
   next.verifierShaServer = (gemello && gemello.sha) || '';
   sealTransition(next, `verifier:${outcome}`);
   next.reply = reply;
+  if (outcome === 'pass') next.proveDelGiro = togliProveDi(base.num);
   return next;
 }
+
+/** Le prove del giro escono quando nessuna verifica le rilancia più: dopo un pass, o una correzione che va al controllo di sicurezza. */
+const togliProveDi = (num) => togliProveDelGiro({
+  root: ROOT, cartella: num ? `${PROVE_GIRO}${String(num).replace(/^#/, '')}` : '', principale: riferimentoPrincipale(ROOT),
+});
 
 /** Il ramo gemello nel clone del server (statoRamoServer), null se non c'è: una correzione può stare solo lì. */
 const ramoGemello = (ramo) => statoRamoServer(ramo, { cartellaServer: cartellaDelServer(ROOT) });
@@ -412,19 +422,20 @@ export { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText };
 // Il testo della fase 2 lo scrive l'owner e può non nominarla: la regola che
 // ferma la dice lo strumento, o chi corregge non la scopre mai.
 export const FERMA_NOTE = [
-  'Se un rilievo non si può correggere senza una decisione dell\'owner (un trade-off vero, una scelta di',
-  'prodotto), scrivi la domanda in JSON (titolo, almeno due opzioni con pro e contro, consiglio) e consegna',
+  'Se un rilievo non si può correggere senza una decisione dell\'owner (l\'elenco chiuso di',
+  'SPEC-DOMANDE § 3.1), scrivi la domanda in JSON (titolo, almeno due opzioni con pro e contro, consiglio) e consegna',
   'quello che hai fatto:',
   '  node scripts/dispatch.mjs --record-fixed <id> "<report>" --domanda <file.json>',
   'Una domanda che blocca FERMA il lavoro: non torna in verifica, aspetta l\'owner, e riprende da lì quando ha',
-  'risposto. Senza domanda torna in coda per un\'altra verifica. Un difetto non è una domanda.',
+  'risposto. Senza domanda il lavoro prosegue da sé. Un difetto non è una domanda.',
 ].join('\n');
 
 // Il testo della fase 2 sta sul server e può non nominarla: senza, chi trova una prova sbagliata resta fermo (#1553).
 export const CONTESTA_NOTE = [
   'Se una prova del giro controlla la cosa sbagliata e non la porta del rilievo, non toglierla e non cambiarla: lasciala',
   `com'era e contestala alla consegna con ${USO_CONTESTA} (ripetibile, solo per le prove della cartella del giro`,
-  'di questo feedback). Non ferma la consegna, e la giudica chi verifica dopo: se la porta era ancora aperta, torna rilievo.',
+  'di questo feedback). Non ferma la consegna, che però torna sempre in verifica: la giudica chi verifica dopo, e se la porta',
+  'era ancora aperta torna rilievo.',
 ].join('\n');
 
 // Un 2 col «?» da correggere: la regola la dice lo strumento, perché il testo della fase 2 può essere dell'owner.
@@ -516,7 +527,7 @@ export function rispostaSuFile(scrivi) {
   }
 }
 
-export function verifierReplyText(reply, id = '<id>') {
+export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
   const r = reply && typeof reply === 'object' ? reply : {};
   const fmt = (list) => (Array.isArray(list) && list.length ? list.map((f) => rigaNumerata(f, VERIFIER_ROUND.formatFinding)).join('\n') : '  (nessuno)');
   const b = (r.phase2 && r.phase2.budgets) || r.budgets;
@@ -551,7 +562,7 @@ export function verifierReplyText(reply, id = '<id>') {
       daTogliere ? 'Prove del giro da TOGLIERE adesso, PRIMA di ogni correzione, in un commit che toglie solo queste (quelle degli esterni e delle domande sono già uscite col commit della critica). Una prova che porta anche il numero di un rilievo da correggere resta: le si toglie solo il caso di questi, e il suo caso resta rosso (la registrazione la rilancia, e anche quelle che usano un aiuto a cui hai tolto righe).' : null,
       daTogliere || null,
       daTogliere ? `  Se ne hai tolte, poi \`git add -A && git commit -m "pulizia del giro"\` e \`node scripts/dispatch.mjs --record-pulizia ${id}\`: da quel commit parte il confronto della consegna.` : null,
-      'Una prova del giro ancora rossa non si toglie e non si cambia mai: la consegna la rilancia com\'era e si ferma. Si toglie solo verde, insieme alla prova durevole che la sostituisce.',
+      'Una prova del giro ancora rossa non si toglie e non si cambia mai: la consegna la rilancia com\'era e si ferma. Si toglie solo verde, se la prova durevole che la sostituisce c\'è; se no resta, ed esce da sé quando il lavoro passa.',
       CONTESTA_NOTE,
       ROSSO_ATTESO_CHIUSO,
       dueRiga,
@@ -592,15 +603,9 @@ export function verifierReplyText(reply, id = '<id>') {
       derivati.length ? `Rilievi non corretti, diventati feedback derivati (esterni e domande uno per rilievo, gli altri insieme nel feedback dei rimasti):\n${derivatiRighe(derivati)}` : 'Nessun rilievo da mettere da parte.',
       dueRiga,
       budgets ? `Bilanci: ${budgets}` : null,
-      daTogliere ? 'Prove del giro da TOGLIERE adesso, prima di rilasciare il biglietto (quelle degli esterni e delle domande sono già uscite col commit della critica):' : null,
-      daTogliere || null,
-      // Solo TOGLIERE: una riga aggiunta dopo il verdetto lo fa decadere.
-      daTogliere ? '  Poi `git add -A && git commit`, senza push a mano (lo spedisce il rilascio): quel commit non fa decadere il verdetto, finché lì si TOGLIE' : null,
-      daTogliere ? '  e non si aggiunge niente. Una prova che copre anche un caso ancora aperto non si cancella: toglile il caso' : null,
-      daTogliere ? '  che se ne va, e lascia il resto.' : null,
-      // Dopo il verdetto il ramo si muove solo col rilascio, che registra la punta (#1555, #2021).
-      daTogliere ? null : 'Dopo il verdetto il ramo non si tocca più: niente commit e niente file nuovi nella cartella.',
-      'Il lavoro prosegue verso il controllo di sicurezza: rilascia il biglietto.',
+      // Il commit che le toglie lo spedisce il rilascio, che registra la punta (#1555, #2021).
+      testoProveUscite(proveDelGiro),
+      'Il lavoro prosegue verso il controllo di sicurezza, o la fusione se non gli serve: rilascia il biglietto.',
     ].filter((l) => l !== null).join('\n');
   }
   // Il server ha accettato la critica ma non ha detto l'esito: non è un pass,
@@ -612,13 +617,20 @@ export function verifierReplyText(reply, id = '<id>') {
   ].join('\n');
 }
 /**
- * Cosa si stampa a consegna accettata: il lavoro si è fermato, o torna in
- * verifica. `conDomanda` = la consegna portava una domanda (o il
+ * Cosa si stampa a consegna accettata: il lavoro si è fermato, torna in
+ * verifica o va al controllo di sicurezza. `conDomanda` = la consegna portava una domanda (o il
  * vecchio --ferma), quindi DOVEVA fermarsi. PURA.
  */
-export function fixedReplyText(id, reply, conDomanda = false) {
+export function fixedReplyText(id, reply, conDomanda = false, proveDelGiro = null) {
   const fermato = reply && reply.outcome === 'stop';
   if (fermato) return `stato ${id}: lavoro FERMATO, in attesa dell'owner (la domanda è consegnata). Rilascia il biglietto.`;
+  if (reply && reply.chiuso) return `stato ${id}: consegnato; il lavoro non porta più niente su main e il server l'ha chiuso. Rilascia il biglietto.`;
+  // Lavoro visibile o nascosto (#4245): la verifica era una sola, e lo decide il server sulla classe ricalcolata.
+  if (reply && reply.controlloUnico) {
+    const domanda = reply.outcome === 'provvisoria' ? ` La domanda ${reply.domanda || ''} non ferma il lavoro: vale la consigliata finché l'owner non risponde.`
+      : conDomanda ? ' ATTENZIONE: la consegna portava una domanda ma il server non ha fermato il lavoro; la domanda è consegnata lo stesso.' : '';
+    return [`stato ${id}: consegnato, va avanti senza un'altra verifica: al controllo di sicurezza, o alla fusione se non gli serve.${domanda}`, testoProveUscite(proveDelGiro)].filter(Boolean).join('\n');
+  }
   // «blocca»: false (#1577): la domanda è aperta e la correzione va in verifica con la consigliata.
   if (reply && reply.outcome === 'provvisoria') return `stato ${id}: consegnato, torna in coda per la verifica. La domanda ${reply.domanda || ''} non ferma il lavoro: vale la consigliata finché l'owner non risponde.`;
   // Un server che non ferma su una domanda che blocca rimette in coda: dirlo, o chi ha chiesto crede di essersi fermato.
@@ -628,7 +640,7 @@ export function fixedReplyText(id, reply, conDomanda = false) {
   if (reply && reply.giro === 'pieno') return `stato ${id}: consegnato; il server chiede la verifica del riallineamento, torna in coda per la verifica`;
   return `stato ${id}: consegnato, torna in coda per la verifica`;
 }
-export async function recordFixed(id, scritto = '', frase = '', ferma = false, domanda = null, motivo = null, cartellaProva = '', consegna = null, contestate = []) {
+export async function recordFixed(id, scritto = '', frase = '', ferma = false, domanda = null, motivo = null, cartellaProva = '', consegna = null, contestate = [], riverifica = false) {
   let report = scritto;
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
@@ -697,6 +709,15 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
     });
     if (niente) return { rejected: true, formatRejected: true, message: `consegna non registrata: ${niente}` };
   }
+  const siFerma = ferma || !!(domanda && domanda.blocca !== false);
+  if (!riverifica && !contese.length && !siFerma && !readMarker(ROOT)?.dal) {
+    const aperto = cosaRestaAperto({ cartella: num ? `${PROVE_GIRO}${num.replace(/^#/, '')}` : '', base: baseTolte, root: ROOT, rilancia: guard.state?.unaVerificaSola !== false });
+    if (aperto) {
+      riverifica = true;
+      report = `${report}\n\nServe un'altra verifica: ${aperto}.`;
+      process.stderr.write(`La consegna chiede un'altra verifica: ${aperto}.\n`);
+    }
+  }
   const next = applyFixed({ ...(guard.state || defaultState(id, '')), id });
   next.id = id;
 
@@ -722,13 +743,14 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
     if (sped.avviso) process.stderr.write(`${sped.avviso}\n`);
     process.stderr.write(`Ramo '${sped.branch}' su origin a ${sped.punta.slice(0, 9)}, sopra origin/main ${sped.main.slice(0, 9)}.\n`);
     report = reportDelRiallineamento(report, { dal: marcatore.dal, punta: sped.punta });
-  } else if (ferma || domanda) {
-    // Una consegna che si ferma lascia il ramo a chi riprende: prima su origin (#2516).
+  } else {
+    // Il ramo prima su origin: chi riprende una fermata lo prende da lì (#2516), e il server ci legge cosa tocca la
+    // correzione, da cui dipende se serve un'altra verifica (#4245).
     const canale = ch || await import('../routine-channel.mjs');
     const { readTicket } = await import('./routine-ticket.mjs');
     const sped = canale.spedisciPrimaDellaFermata(ROOT, readTicket(ROOT));
     for (const riga of sped.righe || []) process.stderr.write(`${riga}\n`);
-    if (!sped.ok) return { rejected: true, nonSpedito: true, message: `consegna non registrata: si ferma, e il ramo${sped.branch ? ` '${sped.branch}'` : ''} non è su origin (${sped.reason}). Chi riprende cercherebbe il lavoro su un ramo che non lo ha: sistema la causa e rilancia lo stesso comando, o dichiaralo come guasto nel rilascio.` };
+    if (!sped.ok) return { rejected: true, nonSpedito: true, message: `consegna non registrata: ${siFerma ? 'si ferma, e ' : ''}il ramo${sped.branch ? ` '${sped.branch}'` : ''} non è su origin (${sped.reason}). ${siFerma ? 'Chi riprende' : 'Chi lavora dopo'} cercherebbe il lavoro su un ramo che non lo ha: sistema la causa e rilancia lo stesso comando, o dichiaralo come guasto nel rilascio.` };
   }
   // Per ultima, come sul canale: le schermate salgono nel deposito solo per una consegna che parte.
   const pa = cartellaProva ? await import('./prova-allegata.mjs') : null;
@@ -736,7 +758,7 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   if (prova && !prova.ok) return { rejected: true, formatRejected: true, message: prova.errore };
   const sent = await deliverToChannel('fixed', fixedPayload({
     report, frase, branch: next.branch || '', ferma, sha: puntaDellaCartella(), domanda, motivo, riallineamento: esito.riallineamento,
-    prova: prova && prova.prova, consegna,
+    prova: prova && prova.prova, consegna, riverifica, contestate: contese,
   }));
   if (prova && sent.outcome === 'ok') process.stderr.write(`${pa.testoProvaConsegnata(prova.prova, sent.prova)}\n`);
   if (sent.outcome === 'refused') {
@@ -755,6 +777,7 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   if (reply.outcome === 'stop') next.verifierVerdict = 'stop';
   sealTransition(next, `${readRole(ROOT) || 'fixer'}:${reply.outcome === 'stop' ? 'ferma' : 'consegna'}`);
   next.reply = reply;
+  if (reply.controlloUnico) next.proveDelGiro = togliProveDi(num);
   return next;
 }
 export async function recordPulizia(id) {
@@ -780,7 +803,7 @@ export async function recordPulizia(id) {
   sealTransition(r.state, 'pulizia');
   return { ...r.state, files: r.files, sha: controllo.sha, dopo: !!controllo.dopo };
 }
-export async function recordSecaudit(id, verdict, testo = '', motivi = [], tipo = '') {
+export async function recordSecaudit(id, verdict, testo = '', motivi = []) {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
   // Un pass senza nota si ferma QUI, prima del server (che comunque lo
@@ -808,7 +831,7 @@ export async function recordSecaudit(id, verdict, testo = '', motivi = [], tipo 
   // Il server prima dello stato locale: vedi il commento in recordVerifier.
   // La nota (L4) va nel payload: il server la cifra in `livelli.l4`, anche su
   // pass, così il pentagono in dashboard ha qualcosa da mostrare.
-  const sent = await deliverToChannel('secaudit', secauditPayload({ verdict, branch: next.branch || '', testo, sha: shaControllato, motivi, tipo }));
+  const sent = await deliverToChannel('secaudit', secauditPayload({ verdict, branch: next.branch || '', testo, sha: shaControllato, motivi }));
   if (sent.outcome === 'refused') {
     return { rejected: true, fromChannel: true, message: `verdetto non accettato (${motivoRifiuto(sent)})` };
   }

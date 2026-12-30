@@ -55,6 +55,8 @@
     const ripetuta = ultimaVuota > 0 && c.t - ultimaVuota <= H().RIPETUTA_MS;
     ultimaVuota = c.n === 0 ? c.t : 0;
     contaHome('ricerca-home', { risultati: c.n, ...(ripetuta ? { ripetuta: true } : {}) });
+    // Con le parole, ma nel filo di chi le ha scritte (#3450): da quelle a vuoto la riflessione impara.
+    try { Promise.resolve(d.send({ type: MSG.FILO_BARRA, testo: c.q, dove: 'filo', risultati: c.n })).catch(() => {}); } catch (_) {}
   }
   // `n`: i risultati a schermo. La stessa ricerca ridisegnata (il fuoco che torna nel campo) non è una ricerca nuova.
   function nuovaCorrente(q, n) {
@@ -249,9 +251,17 @@
   }
 
   async function togli(r) {
+    if (!(await d.coda.confermaTogliPagine(1))) return;
     const res = await d.send({ type: MSG.FILO_CODA_TOGLI_PAGINE, url: r.url });
     if (!res || !res.ok) return;
     if (d.coda.togliIndirizzo) d.coda.togliIndirizzo(r.url);
+    if (!pannello.hidden) await cerca();
+  }
+
+  // Come la crocetta di Preferenze → Riflessione: lascia il suo cambio nel filo, e si annulla da lì.
+  async function dimentica({ chiave }) {
+    const ora = (await global.SN_STORAGE.getSettings()).paroleBarra;
+    await d.send({ type: MSG.UPDATE_SETTINGS, settings: { paroleBarra: global.SN_PAROLE_BARRA.senza(ora, chiave) } });
     if (!pannello.hidden) await cerca();
   }
 
@@ -318,6 +328,12 @@
       if (altri > 0) pannello.append(el('div', 'dash-cerca-niente', `e altri ${altri}: aggiungi una parola per trovarli`));
       if (res.allargata && Array.isArray(res.termini)) {
         pannello.insertBefore(el('div', 'dash-cerca-niente', `Niente con tutte le parole: ecco cosa c'è con «${res.termini.join(' ')}»`), pannello.firstChild);
+      }
+      // Senza questa riga chi cerca «bollette» non capirebbe perché vede altro (#3450); il tasto destro la dimentica.
+      for (const v of [...(Array.isArray(res.imparate) ? res.imparate : [])].reverse()) {
+        const nota = el('div', 'dash-cerca-niente dash-cerca-imparata', `«${v.parola}» trova anche «${v.a}»`);
+        nota._imparata = v;
+        pannello.insertBefore(nota, pannello.firstChild);
       }
     }
     const nascoste = Array.isArray(res.nascoste) ? res.nascoste : [];
@@ -404,6 +420,8 @@
     if (e && e.closest && e.closest('.dash-cerca-campo')) {
       return [{ type: 'item', icon: icona('eyeOff', 16), label: 'Mostra le conversazioni nascoste', azione: 'chat-archive', onClick: () => { mostraNascoste().catch(() => {}); } }];
     }
+    const nota = e && e.closest ? e.closest('.dash-cerca-imparata') : null;
+    if (nota) return [{ type: 'item', icon: icona('trash', 16), label: 'Dimentica questa parola', onClick: () => { dimentica(nota._imparata).catch(() => {}); } }];
     const b = e && e.closest ? e.closest('.dash-cerca-voce') : null;
     if (!b || !b._risultato) return [];
     const r = b._risultato;
@@ -419,7 +437,7 @@
       const dove = global.SN_FILO_CODA.daAprire(r);
       return [
         { type: 'item', icon: icona('globe', 16), label: dove && dove.sito ? 'Apri il sito' : 'Riapri la pagina', onClick: () => { usa(r).catch(() => {}); } },
-        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', onClick: () => { global.SN_ACTIONS.copyUrlToClipboard(dove && dove.sito ? dove.url : r.url); } },
+        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', onClick: () => { global.SN_ACTIONS.copyUrlToClipboard(...(dove && dove.sito ? [dove.url] : [r.url, r.titolo])); } },
         { type: 'item', icon: icona('trash', 16), label: 'Togli dal filo', onClick: () => { togli(r).catch(() => {}); } },
       ];
     }
@@ -430,11 +448,12 @@
   }
 
   // L'estratto coi puntini è l'anteprima della riga: negli appunti va il messaggio intero (#869.2).
-  // Una risposta di Filo come la copia il Copia della sua bolla: il testo che si legge.
+  // Una risposta di Filo come la copia il Copia della sua bolla.
   function copiaIntero(r) {
     const intero = typeof r.intero === 'string' && r.intero ? r.intero : r.testo;
     const Md = global.SN_MARKDOWN;
-    navigator.clipboard.writeText(r.role === 'filo' && Md && Md.testo ? Md.testo(intero) : intero).catch(() => {});
+    const diFilo = r.role === 'filo' && Md && Md.testo;
+    global.SN_AZIONI_MESSAGGIO.copiaTesto(diFilo ? Md.testo(intero) : intero, { scritto: diFilo ? intero : '' });
   }
 
   function init(deps) {

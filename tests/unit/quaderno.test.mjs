@@ -194,3 +194,27 @@ test('una riga corretta in niente si toglie anche se intanto è stata spostata: 
   assert.deepEqual(n.fonti, ['ev-u1', 'ev-f1']);
   assert.equal(await M.hideLine({ modulo: 'PREFERENZE', riga: 'È vegetariano' }, { fonti: ['ev-u1'] }), null, 'tolta una volta, non ce n’è un’altra');
 });
+
+test('chi ha visto la riga prima del riordino la toglie, la corregge e la conta dov’è adesso, anche senza fonti (#3202)', async () => {
+  disco();
+  await M.setMemory({ PROFILO: '', PREFERENZE: 'È vegetariano\nAma il mare' });
+  const cibo = { modulo: 'PREFERENZE', riga: 'È vegetariano' };
+  await M.applicaRiordino({ sposta: [{ ...cibo, argomento: 'Cibo' }], unisci: [] });
+  assert.equal((await M.descriviRiga(cibo)).modulo, 'Cibo');
+  assert.equal(await M.editLine(cibo, 'È vegano'), true);
+  assert.deepEqual(await M.getMemory(), { PROFILO: '', PREFERENZE: 'Ama il mare', Cibo: 'È vegano' });
+  const id = await M.hideLine({ modulo: 'PREFERENZE', riga: 'È vegano' });
+  assert.ok(id);
+  assert.equal((await M.quaderno()).nascoste[0].modulo, 'Cibo');
+  assert.deepEqual(await M.getMemory(), { PROFILO: '', PREFERENZE: 'Ama il mare', Cibo: '' });
+  // Un argomento unito a un altro sparisce: la riga vista lì si ritrova in quello che l'ha presa.
+  await M.setMemory({ PROFILO: '', PREFERENZE: '', Cucina: 'Ama le spezie', Cibo: 'Cena tardi' });
+  await M.applicaRiordino({ sposta: [], unisci: [{ da: 'Cucina', in: 'Cibo' }] });
+  assert.equal(await M.editLine({ modulo: 'Cucina', riga: 'Ama le spezie' }, 'Ama il piccante'), true);
+  assert.equal((await M.getMemory()).Cibo, 'Cena tardi\nAma il piccante');
+  // La stessa riga in due posti diversi da quello visto: quale sia non si indovina.
+  await M.setMemory({ PROFILO: 'Ama il tè', PREFERENZE: '', Cibo: 'Ama il tè' });
+  assert.equal(await M.hideLine({ modulo: 'Cucina', riga: 'Ama il tè' }), null);
+  assert.ok(await M.hideLine({ modulo: 'Cibo', riga: 'Ama il tè' }), 'dove l’ha vista c’è: è quella');
+  assert.equal((await M.getMemory()).PROFILO, 'Ama il tè');
+});

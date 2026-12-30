@@ -64,6 +64,8 @@
   // Dalla pagina sotto al suo Aiuto, che sta qui (#1509.3).
   S.onAiuto?.((d) => global.SN_SIDEBAR?.dallaPagina?.(d));
 
+  S.onAddio?.(() => global.SN_FEEDBACK_UI?.paginaVia());
+
   // Esc premuto sulla pagina: si chiude il riquadro più in alto, come se il tasto fosse arrivato qui.
   S.onEsc(() => {
     const radici = [...document.querySelectorAll(RADICI)].filter(visibile);

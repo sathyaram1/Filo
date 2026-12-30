@@ -244,28 +244,18 @@
     return inPipeline && classifyOneLetto(seg, c).level === 1;
   }
 
-  // Pura pipeline (solo `|`), senza sequenze, background, redirezioni o sostituzioni:
-  // i segmenti, altrimenti null. `||` produce un segmento vuoto e non passa di qui.
-  function splitSafePipeline(cmd) {
-    if (/[`<>;&]|\$\(|\$\{|\r|\n/.test(cmd)) return null;
-    if (cmd.indexOf('|') === -1) return null;
-    const parts = cmd.split('|').map((p) => p.trim());
-    if (parts.length < 2 || parts.some((p) => !p)) return null;
-    return parts;
-  }
-
-  // Sequenza pura (`&&`/`||`/`;`) senza pipe, background, redirezioni o sostituzioni → i
-  // singoli comandi: si prende il massimo, concatenare due letture non le rende un'azione.
-  function splitSafeSequence(cmd) {
-    // Metacaratteri che non sono sequenziamento: redirezioni, sostituzioni, backtick, newline.
-    if (/[`<>]|\$\(|\$\{|\r|\n/.test(cmd)) return null;
-    const parts = cmd.split(/\s*(?:&&|\|\||;)\s*/).filter(Boolean);
-    // Un `&` o `|` solitario rimasto dopo aver tolto `&&`/`||`/`;` è background o pipe:
-    // non è una sequenza sicura.
-    for (const p of parts) {
-      if (/[&|]/.test(p)) return null;
+  // Una riga (già mascherata) in sequenze (`&&`, `||`, `;`) di tubi: [[pezzo, …], …]; un comando solo è un tubo di un
+  // pezzo. null davanti a redirezioni, sostituzioni, a capo, `&` da solo e pezzi vuoti: non è una sequenza sicura.
+  function sequenzaDiTubi(riga) {
+    if (/[`<>]|\$\(|\$\{|\r|\n/.test(riga)) return null;
+    const out = [];
+    for (const p of riga.split(/\s*(?:&&|\|\||;)\s*/).filter(Boolean)) {
+      if (p.includes('&')) return null;
+      const segs = p.split('|').map((s) => rimettiSeparatori(s.trim()));
+      if (segs.some((s) => !s)) return null;
+      out.push(segs);
     }
-    return parts;
+    return out;
   }
 
   // Flag che alzano a 3 un comando altrimenti ≤2.
@@ -411,7 +401,7 @@
   Object.assign(P, {
     CHAIN_RE, CANCELLANO, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, LEVEL1, LEVEL1_MUTATES, LEVEL1_ESEGUE,
     treeUscita, opzioneLunga, uniqUscita, LEVEL2, PS_READ, PS_PIPE_ONLY, eWhereExe, qualeWhere, SENZA_CONTESTO,
-    segmentIsRead, splitSafePipeline, splitSafeSequence, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,
+    segmentIsRead, sequenzaDiTubi, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,
     CURL_OUTPUT_RE, CURL_DUMP_RE, CURL_ACCESSORY_WRITE_RE, CURL_WRITE_OUT_FILE_RE, CURL_CONFIG_RE, curlCambiaIlServer,
     tokens, unquote, dequote, programOf, isBareName, subcommandOf, SEGNI_SEPARATORI, stringheChiuse, mascheraSeparatori,
     rimettiSeparatori,

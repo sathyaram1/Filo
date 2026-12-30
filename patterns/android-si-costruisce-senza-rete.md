@@ -9,11 +9,12 @@ rete va un comando solo, che insiste, e gli altri girano su ciò che ha portato:
 | Comando | Cosa fa |
 |---|---|
 | `npm run android:prepara` | installa l'SDK, riempie il deposito delle librerie e prova che senza rete tutto si compila; a deposito pieno esce in un secondo |
-| `npm run android:test` | prove sulla JVM (Robolectric), e compila quella sul telefono; offline |
-| `npm run android:costruisci` | l'APK di debug, offline |
-| `npm run android:prova-telefono` | le prove su un telefono o un emulatore collegato |
+| `npm run android:test` | prove sulla JVM (Robolectric), disegna le viste, e compila le prove sul telefono; offline |
+| `npm run android:immagini` | solo le viste, in PNG da guardare; offline. Con `-- play` rifà anche quelle per la pagina del Play Store |
+| `npm run android:costruisci` | l'APK di debug, offline. Con `-- play <numero>` il pacchetto per il Play Store |
+| `npm run android:prova-telefono` | le prove su un telefono o un emulatore collegato; sull'emulatore anche il percorso intero con un riavvio in mezzo, che scrive le misure (righe `MISURA`) |
 
-I nomi sono un contratto col cancello: non cambiano. Serve Java 21, anche in
+I nomi li chiamano `finish:check` e `.github/workflows/android.yml`: non cambiano. Serve Java 21, anche in
 GitHub Actions, e curl 7.84. L'SDK va in `ANDROID_HOME`, o dove lo mette Android
 Studio; mai nel repo.
 
@@ -46,10 +47,10 @@ Le versioni stanno solo in `android/gradle/libs.versions.toml`, SDK compreso, e
 una libreria non prevista ferma la costruzione. Dopo un cambio:
 
 1. `npm run android:prepara -- --aggiorna-verifica` riscrive le impronte da
-   capo, con aapt2 per tutti e tre i sistemi. Parte da un deposito vuoto: Gradle
-   dice cosa cerca, uno strato di dipendenze per lancio (sono una quarantina), e
-   il comando glielo porta, dal deposito di prima se ce l'ha. Dura circa undici
-   minuti. `--write-verification-metadata` di Gradle da solo non basta: salta
+   capo, con aapt2 e layoutlib per tutti e tre i sistemi. Parte da un deposito
+   vuoto: Gradle dice cosa cerca, uno strato di dipendenze per lancio (sono una
+   sessantina), e il comando glielo porta, dal deposito di prima se ce l'ha. Dura
+   circa diciotto minuti. `--write-verification-metadata` di Gradle da solo non basta: salta
    metà dei `.pom`, e un altro contenitore si ferma su quelli. E «riesce» non vuol
    dire «ha tutto»: il `.pom` di una versione che perde contro una più nuova, se
    manca, Gradle non lo nomina, ma dove c'è lo legge e lo vuole fra le impronte.
@@ -72,6 +73,9 @@ lo lancia dal suo jar. Sta in `$GRADLE_USER_HOME/filo-android/gradle-<versione>`
 Se Android Studio rimette quei file, git li ignora; la sentinella è in
 `tests/unit/android.test.mjs`.
 
+Su Linux i comandi girano con `LC_ALL=C.UTF-8`: senza, Java non sa scrivere un file
+con un accento nel nome, e i nomi delle prove li hanno.
+
 Una dipendenza che i comandi usano ma che non è fra gli ingressi di un task
 (come gli archivi di Robolectric) si aggiunge a `scaldaCache` in
 `app/build.gradle.kts`, o `android:prepara` dice pronto e la prova offline no.
@@ -85,6 +89,7 @@ un indirizzo è vietato, si aprono questi:
 |---|---|
 | `dl.google.com` | l'SDK e le librerie di Google |
 | `repo.maven.apache.org` | Kotlin, Robolectric e il resto |
+| `maven-central.storage-download.googleapis.com` | la copia di Maven Central tenuta da Google, per ciò che l'originale rifiuta; se è chiusa si va avanti senza |
 | `services.gradle.org`, che rimanda a `github.com` e a `release-assets.githubusercontent.com` | Gradle 9.9.4 |
 
 L'owner ha aperto anche `plugins.gradle.org`: oggi non lo usa nessuno, perché i
@@ -103,18 +108,28 @@ Il rifiuto vale per tutta la connessione, e quella dopo può andare: ogni giro i
 comando apre poche connessioni nuove con molti file l'una, e in quattro o cinque
 giri gli arriva quasi tutto. Una connessione per file espone ogni file al rifiuto.
 
-I file grandi vengono rifiutati più a lungo. L'archivio di Android per Robolectric
-(249 MB) il 23/12 è arrivato dopo 5, 7 e 11 minuti di giri, ed è indispensabile. La
-libreria grafica nativa di Robolectric (`nativeruntime-dist-compat`, 165 MB) ha
-preso 60 rifiuti su 60: è esclusa in `app/build.gradle.kts`, perché alle prove di adesso non
-serve. Torna, togliendo l'esclusione e riscrivendo le impronte, quando una prova
-userà un database (Room, SQLite) o guarderà un'immagine disegnata
-(`captureToImage`). Prima di aggiungere un altro file grande si guarda se una prova
-lo usa davvero.
+I file grandi vengono rifiutati più a lungo, e insistere può non bastare: il 26/12 su
+GitHub Actions l'archivio di Android per Robolectric (249 MB, indispensabile) ha preso
+60 rifiuti in 28 minuti, e la versione Android non è uscita. Per questo un file
+previsto che viene rifiutato si chiede, nello stesso giro, alla **copia di Maven
+Central tenuta da Google**. Vale solo per i file con un'impronta: la riscrittura
+delle impronte, che le crea, si fida solo dei depositi originali e può ancora
+aspettare. La copia segue l'originale: ciò che le manca si riprova da Central.
+
+La libreria grafica nativa di Robolectric (`nativeruntime-dist-compat`, 165 MB) è
+esclusa in `app/build.gradle.kts`, e le prove fanno senza: il database usa lo SQLite
+che sta nell'app, le immagini le disegna layoutlib, che arriva da Google. Sotto
+Robolectric `captureToImage` e lo SQLite di Android non funzionano. Prima di
+aggiungere un altro file grande si guarda se una prova lo usa davvero.
 
 `repo1.maven.org` rispondeva sempre 429: è lì che Robolectric cercherebbe da sé
 gli archivi `android-all`. Per questo sono una dipendenza di Gradle, e
 Robolectric gira in modalità offline.
+
+Robolectric prova comunque a preparare il suo SQLite nativo, e 4.18.1 non trova il
+proprio archivio se la cartella del progetto ha uno spazio nel nome: rossa la prima
+prova di ogni lancio, «Unable to load Robolectric native runtime library». Per questo
+le prove partono con `robolectric.sqliteMode` a `LEGACY`, e quella parte non si carica.
 
 ## Rete, vietato o errore vero
 
@@ -149,16 +164,30 @@ d'uso: in cloud quegli indirizzi sono chiusi.
   senza rete 90–100 s. SDK 0,5 GB, deposito 0,5 GB, cartella di Gradle intera
   1,4 GB. A deposito pieno 0,2 s; con le librerie già lì ma un progetto cambiato,
   15–25 s.
+- 27/12, da una cartella di Gradle vuota con Maven Central del tutto irraggiungibile: la copia porta tutto in 16 s, un giro.
 - Riscrittura delle impronte: 11–12 minuti, 41 lanci; 25 in una sera di molti rifiuti. Rifatta a libreria ferma dà
   le stesse 799 impronte.
+- 26/12, con le librerie di tutti i pezzi e layoutlib (1.107 file con l'impronta): da cartelle vuote, SDK già
+  installato, 2 minuti e 43 s (3 giri, 31 s di scaricamento, prova senza rete 127 s). Deposito 1,0 GB, cartella di
+  Gradle intera 2,2 GB. `android:test` a caldo 50 s. Riscrittura delle impronte: 18 minuti, 57 lanci.
 - L'emulatore su GitHub Actions parte in 43 s.
 
-## Cosa in routine non si verifica
+## Le prove sul telefono finto girano in GitHub
 
-L'ambiente non ha KVM, quindi niente emulatore. Una prova sotto `androidTest` si
-scrive, si compila (lo fa `android:test`) e nel report si dichiara
-«implementata ma non verificata: manca l'emulatore». Lo screenshot che salva
-torna in `android/app/build/outputs/connected_android_test_additional_output/`.
+L'ambiente delle routine non ha KVM, quindi niente emulatore. Prima della fusione
+il server non prova niente (#4058): chi tocca `android/` lancia la corsa dal suo
+ramo già spedito, prima di consegnare. Dura circa sette minuti e non pubblica.
+
+- parte con `gh workflow run android.yml --ref <ramo>`;
+- l'esito sta in `gh api 'repos/sathyaram1/Filo/actions/workflows/android.yml/runs?branch=<ramo>'`;
+- la schermata dell'app e i registri stanno nell'artefatto `android-prove-<tentativo>`
+  della corsa, anche quando è rossa. Da una routine non si scarica (la rete lo rifiuta):
+  lì si legge il registro del lavoro (`gh api repos/sathyaram1/Filo/actions/jobs/<id>/logs`),
+  che porta la prova fallita col suo perché e l'elenco dei file salvati.
+
+Dopo la fusione la stessa corsa riparte su main: con un rosso la versione non esce
+e nasce un feedback. Se da un ramo la corsa non si riesce a lanciare, nel report si
+dichiara «implementata ma non verificata sul telefono finto», col perché.
 
 `finish:check` lancia `android:prepara` e `android:test` se il ramo tocca
 `android/` o gli strumenti che la provano; sul PC dell'owner li salta e lo dice.

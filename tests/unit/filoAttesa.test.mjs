@@ -32,7 +32,7 @@ test('la pagina lo carica prima del blocco di attività che lo usa', () => {
   const html = readFileSync(join(DIR, 'dashboard.html'), 'utf8');
   const filo = html.indexOf('src="filo-attesa.js"');
   assert.ok(filo > 0, 'dashboard.html non carica filo-attesa.js');
-  assert.ok(filo < html.indexOf('src="dashboard-attivita.js"'), 'filo-attesa.js va caricato prima di dashboard-attivita.js');
+  assert.ok(filo < html.indexOf('src="dashboard-attivita-blocco.js"'), 'filo-attesa.js va caricato prima di dashboard-attivita-blocco.js');
 });
 
 test('una azione: il nome dell\'azione e il suo dettaglio', () => {

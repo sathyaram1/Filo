@@ -23,8 +23,8 @@
 
   // Le radici modificabili della pagina di `el`, in ordine; una che ne contiene un'altra è il contenitore, non un blocco.
   function radici(el) {
-    const tutte = Array.from(el.getRootNode().querySelectorAll('[contenteditable]')).filter((x) => x.isContentEditable
-      && !(x.parentElement && x.parentElement.isContentEditable) && !global.SN_FILO_UI?.inside?.(x));
+    const tutte = Array.from(el.getRootNode().querySelectorAll('[contenteditable]'))
+      .filter((x) => global.SN_CAMPO_TESTO.radiceModificabile(x) === x && !global.SN_FILO_UI?.inside?.(x));
     return tutte.filter((x) => !tutte.some((y) => y !== x && x.contains(y)));
   }
 

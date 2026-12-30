@@ -215,10 +215,12 @@ async function azioneSvuotaCache(action) {
   return { executed: ok, kept: false, output: ok ? { svuotata: true } : { errore: 'la cache non si è svuotata del tutto' } };
 }
 
-async function azioneCancellaMemoria(action) {
-  // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria, memorie per argomento comprese.
-  // Irreversibile.
+async function azioneCancellaMemoria(action, { chatId, chatNelFilo } = {}) {
+  // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria, memorie per argomento comprese, e il
+  // diario delle conversazioni. Irreversibile.
   try {
+    // Per primo: ferma anche la compattazione in corso, che riscriverebbe righe e memorie dopo lo svuotamento.
+    const diario = await Diario().svuota({ chat: chatId || chatNelFilo || null });
     // Lette prima di svuotare: servono a toglierle dalle copie dei turni passati (#3267).
     const cerano = [
       ...Object.values(await FiloMem.getMemory()).filter((v) => typeof v === 'string').flatMap((v) => v.split(/\r?\n/)),
@@ -229,7 +231,7 @@ async function azioneCancellaMemoria(action) {
     await FiloMem.svuotaQuaderno();
     // E le interviste di benvenuto conservate: sono quello che l'utente gli ha raccontato di sé (#1297).
     if (Onboarding) await saveOnboarding(Onboarding.dimentica(await FiloMem.getOnboarding()));
-    await FiloChats.dimenticaMemoria(null, { cerano }).catch((e) => console.warn('[Filo] copie della memoria cancellata:', e?.message || e));
+    await FiloChats.dimenticaMemoria(null, { cerano, diario }).catch((e) => console.warn('[Filo] copie della memoria cancellata:', e?.message || e));
     try { globalThis.SN_CONTATORI_MAIN?.memoriaCorretta('chat', 'svuota', null); } catch (_) {}
     broadcastLiveUpdate();
     return { executed: true, kept: false };
@@ -242,18 +244,18 @@ async function azioneCancellaMemoria(action) {
 // Le righe del diario delle conversazioni (#1563.2), con la forma di quelle della memoria: a parole si toccano come nel
 // quaderno. Si guardano solo se nella memoria non ce n'è nessuna: la riga che dura vince.
 const Diario = () => require('../compattazioneFilo');
-// `pezzi`: anche le ore dei giorni già riassunti, per togliere solo quello che la frase nomina.
-async function righeDelDiario(pezzi) {
-  return (await Diario().aParole()).filter((r) => pezzi || !r.giorno)
-    .map((r) => ({ testo: r.testo, via: { diario: r.id }, giorno: r.giorno || null, ore: r.ore ?? null }));
+// Anche le ore dei giorni già riassunti, per toccare solo quello che la frase nomina.
+async function righeDelDiario() {
+  return (await Diario().aParole()).map((r) => ({ testo: r.testo, via: { diario: r.id }, giorno: r.giorno || null, ore: r.ore ?? null }));
 }
 const eDelDiario = (r) => !!(r && r.via && typeof r.via.diario === 'string');
 
-// Di un giorno trovato si tolgono le ore che la frase nomina, e il resto rimane. Intero se le nomina tutte, se è lui la
-// frase, o se nessuna la dice con quelle parole: lì `altro`, e si chiede (#1563.2).
-function pezziDeiGiorni(trovate, frase) {
+// Di un giorno trovato si toccano le ore che la frase nomina, e il resto rimane. Intero se è lui la frase, o se nessuna la
+// dice con quelle parole: lì `altro`, e si chiede (#1563.2). Tolte tutte, se ne va il giorno; corrette no (`uno`), il testo
+// nuovo è di una sola.
+function pezziDeiGiorni(trovate, frase, uno = false) {
   const sue = (id) => trovate.filter((r) => r.giorno === id).length;
-  const intero = (g) => sue(g.via.diario) === 0 || sue(g.via.diario) === g.ore;
+  const intero = (g) => sue(g.via.diario) === 0 || (!uno && sue(g.via.diario) === g.ore);
   const giorni = new Map(trovate.filter((r) => r.ore != null && intero(r)).map((r) => [r.via.diario, r]));
   const dice = (s) => global.SN_QUADERNO.norma(globalThis.SN_FILO_COMPATTAZIONE.senzaTesta(s));
   return trovate.filter((r) => (r.ore != null ? giorni.has(r.via.diario) : !giorni.has(r.giorno)))
@@ -261,18 +263,19 @@ function pezziDeiGiorni(trovate, frase) {
 }
 
 // Le righe che la richiesta indica; all'OK quelle che il popup ha mostrato e ci sono ancora.
-async function righeIndicate(action, { sender, confirmed, pezzi = false }, buona = () => true) {
+async function righeIndicate(action, { sender, confirmed, uno = false }, buona = () => true) {
   if (confirmed) {
     const visti = bersagliMostrati(sender, action);
     const testi = visti && Array.isArray(visti.righe) ? visti.righe : [];
     const trovate = (await FiloMem.linesWithText(testi)).filter(buona);
-    return trovate.length ? trovate : (await righeDelDiario(pezzi)).filter((r) => testi.includes(r.testo));
+    if (trovate.length) return trovate;
+    const delDiario = (await righeDelDiario()).filter((r) => testi.includes(r.testo));
+    return uno ? pezziDeiGiorni(delDiario, testi[0], true) : delDiario;
   }
   const frase = action.testo ?? action.text ?? action.riga ?? '';
   const trovate = (await FiloMem.findLines(frase)).filter(buona);
   if (trovate.length) return trovate;
-  const delDiario = FiloMem.cercaFra(await righeDelDiario(pezzi), frase);
-  return pezzi ? pezziDeiGiorni(delDiario, frase) : delDiario;
+  return pezziDeiGiorni(FiloMem.cercaFra(await righeDelDiario(), frase), frase, uno);
 }
 
 async function azioneCorreggiMemoria(action, { rigaDaCorreggere }) {
@@ -285,7 +288,7 @@ async function azioneCorreggiMemoria(action, { rigaDaCorreggere }) {
   }
   if (delDiario) {
     const testo = await Diario().correggiRiga(rigaDaCorreggere.via.diario, l.testo);
-    return { executed: !!testo, kept: false, output: testo ? { corretta: testo, prima: rigaDaCorreggere.testo } : { corrette: 0, trovate: 0 } };
+    return { executed: !!testo, kept: false, output: testo ? { corretta: testo, prima: rigaDaCorreggere.testo, ...(rigaDaCorreggere.giorno ? { pezzo: true } : {}) } : { corrette: 0, trovate: 0 } };
   }
   const com = await FiloMem.descriviRiga(rigaDaCorreggere.via);
   const ok = await FiloMem.editLine(rigaDaCorreggere.via, l.testo);
@@ -410,7 +413,7 @@ async function preparaDimentica(action, { sender, confirmed, perEsecuzione }) {
   const negata = memoriaNegataAlSito(sender);
   if (negata) return negata;
   let righeDaDimenticare = [];
-  try { righeDaDimenticare = await righeIndicate(action, { sender, confirmed, pezzi: true }); } catch (_) {}
+  try { righeDaDimenticare = await righeIndicate(action, { sender, confirmed }); } catch (_) {}
   action._righe = righeDaDimenticare.map((r) => r.testo);
   delete action._larga;
   // Una parola comune prende più righe del diario, e un giorno dice anche altro: l'utente vede cosa se ne va, e decide.
@@ -426,11 +429,28 @@ async function preparaCorreggiMemoria(action, { sender, confirmed, perEsecuzione
   const negata = memoriaNegataAlSito(sender);
   if (negata) return negata;
   let trovate = [];
-  try { trovate = await righeIndicate(action, { sender, confirmed }, (r) => r.via && typeof r.via.sempreAperta !== 'string'); } catch (_) {}
+  try {
+    trovate = await righeIndicate(action, { sender, confirmed, uno: true }, (r) => r.via && typeof r.via.sempreAperta !== 'string');
+    // Il testo nuovo comincia col giorno («24/12: …»): è la riga del giorno riscritta, e in un'ora sola direbbe tutto due volte.
+    if (trovate.length === 1 && trovate[0].giorno) {
+      const g = (await righeDelDiario()).find((r) => r.via.diario === trovate[0].giorno);
+      const testa = g.testo.slice(0, g.testo.length - globalThis.SN_FILO_COMPATTAZIONE.senzaTesta(g.testo).length).trim();
+      if (testa && String(action.nuovo ?? '').trim().startsWith(`${testa} `)) trovate = [g];
+    }
+  } catch (_) {}
   action._righe = trovate.map((r) => r.testo);
   const una = trovate.length === 1 ? trovate[0] : null;
   delete action._max;
-  if (eDelDiario(una)) action._max = globalThis.SN_FILO_COMPATTAZIONE.RIGA_MAX;
+  delete action._giorno;
+  // Un giorno che dice anche altro non si sostituisce con un pezzo, e le ore sotto un giorno il modello non le ha davanti:
+  // gli si danno le righe, e richiama con quella intera.
+  if ((una && una.altro) || (trovate.length > 1 && trovate.every(eDelDiario))) {
+    return { executed: false, kept: false, output: { corrette: 0, trovate: trovate.length, righe: action._righe } };
+  }
+  if (eDelDiario(una)) {
+    action._max = globalThis.SN_FILO_COMPATTAZIONE.RIGA_MAX;
+    if (una.ore != null) action._giorno = true;
+  }
   perEsecuzione.rigaDaCorreggere = una;
   return null;
 }

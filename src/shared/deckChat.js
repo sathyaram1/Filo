@@ -1,8 +1,9 @@
-// Chat del banco di lavoro di un mazzo (docs/DECK-BUILDER-SPEC.md §3.2): cosa di una bolla si conserva e come si
+// Chat del banco di lavoro di un mazzo: cosa di una bolla si conserva e come si
 // rilegge. Logica pura: l'I/O sta in src/main/services/deckChats.js. Prove: tests/unit/deckChat.test.mjs.
 
 (function (global) {
   'use strict';
+  if (!global.SN_RIFIUTO_MODELLO && typeof require === 'function') require('./rifiutoModello.js');
 
   // Tetto di sicurezza, non di uso: 2500 scambi su un mazzo solo. Oltre, si rifiuta il salvataggio e la pagina
   // lo dice; niente rotazione delle bolle vecchie.
@@ -10,7 +11,7 @@
 
   function str(v) { return typeof v === 'string' ? v : ''; }
 
-  // Ordinamenti di una lista della chat; il primo è il default (§3.4), e non si salva.
+  // Ordinamenti di una lista della chat; il primo è il default, e non si salva.
   const SORTS = ['cmc', 'name', 'price'];
 
   function idList(v) {
@@ -101,7 +102,7 @@
   }
 
   // Solo DATI: lo stato di vista (lista aperta, ragionamento aperto, «già aggiunte» che si ricava dal mazzo di
-  // adesso) non si conserva, così alla riapertura le liste vecchie sono chiuse e l'ultima aperta (§3.3). Il turno
+  // adesso) non si conserva, così alla riapertura le liste vecchie sono chiuse e l'ultima aperta. Il turno
   // (`turn`) è l'identità di una risposta: chi la completa, la riprova o ne salva i nomi la ritrova da lì. Una
   // risposta in volo senza turno non ha nessuno che la aspetti: è interrotta.
   function cleanMessage(m) {
@@ -131,6 +132,8 @@
     if (m.error) return { ...out, error: str(m.error) || 'nessuna risposta', ...listaDi(m) };
     const reply = str(m.reply);
     if (reply) out.reply = reply;
+    const rifiuto = global.SN_RIFIUTO_MODELLO ? global.SN_RIFIUTO_MODELLO.perIlDisco(m.rifiuto) : null;
+    if (rifiuto) out.rifiuto = rifiuto;
     // «Svuota la chat» chiesto a parole: la bolla tiene il suo tasto, così la richiesta sopravvive ad Annulla e ai cambi di mazzo.
     if (m.clearChat === true) out.clearChat = true;
     // Turno andato solo in parte: il tasto Riprova resta anche riaprendo la chat.

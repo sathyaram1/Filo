@@ -6,7 +6,7 @@ import { readFileSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { gitIn } from './branch-integrity.mjs';
 import {
-  accanto, avviaCampionatore, campioneDellaCorsa, FILE_CAMPIONE, OGNI_MS, passoDelCampione, QUOTA_VICINA, scriviJson,
+  accanto, avviaCampionatore, campioneDellaCorsa, FILE_CAMPIONE, FILE_IN_CORSO, leggiJson, OGNI_MS, passoDelCampione, QUOTA_VICINA, scriviJson,
 } from './campione-memoria.mjs';
 import { gb, leggiFile, letturaMemoria, ripartito, testoMemoria, uccisiPerMemoria } from './memoria-contenitore.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
@@ -89,6 +89,30 @@ export function corsaInterrotta(root, { file = fileCorsa(root), viva = corsaViva
   return viva(s.pid) ? null : { ...s, campione: campioneDellaCorsa(file, s) };
 }
 
+/**
+ * La corsa di questo ramo per il battito (#3248): processo e se vive, fase e da quando, partenza, lo spec in corso da più
+ * tempo (un percorso solo: il server accetta solo quella forma) e quanti altri. null senza un segno del ramo. Il guasto
+ * della corsa lo scrive solo chi sopravvive: questo arriva anche se muore tutto.
+ */
+export function corsaPerBattito(root, { file = fileCorsa(root), viva = corsaViva, ramo = () => ramoDi(root) } = {}) {
+  const s = file ? leggiJson(file) : null;
+  if (!s || typeof s !== 'object' || !Number.isInteger(s.pid)) return null;
+  if (s.ramo && s.ramo !== ramo()) return null;
+  const ms = (t) => { const n = Date.parse(String(t || '')); return Number.isFinite(n) ? n : undefined; };
+  const out = { pid: s.pid, fase: String(s.fase || ''), faseDaMs: ms(s.faseDa), inizioMs: ms(s.inizio), viva: !!viva(s.pid) };
+  const inCorso = leggiJson(accanto(file, FILE_IN_CORSO));
+  // Gli spec scritti in una fase di prima sono di un lotto già finito.
+  if (inCorso && Array.isArray(inCorso.spec) && inCorso.spec.length && ms(inCorso.ora) >= (out.faseDaMs || 0)) {
+    const daDi = (n) => ms(inCorso.da && inCorso.da[n]);
+    const spec = inCorso.spec.map(String).sort((a, b) => (daDi(a) ?? Infinity) - (daDi(b) ?? Infinity));
+    out.spec = spec[0];
+    out.specDaMs = daDi(spec[0]);
+    if (spec.length > 1) out.specAltri = spec.length - 1;
+  }
+  for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
+  return out;
+}
+
 const dove = (p) => (p.spec && p.spec.length ? ` durante ${p.spec.map(pulito).join(', ')}` : p.fase ? ` in fase ${pulito(p.fase)}` : '');
 const usata = (p) => (Number.isFinite(p.usataMb) ? `${gb(p.usataMb)}${Number.isFinite(p.tettoMb) ? ` su ${gb(p.tettoMb)}` : ''}` : 'memoria non letta');
 
@@ -128,12 +152,39 @@ export function testoCampione(c) {
 // Due avvii più vicini di così sono lo stesso: i tick di /proc e l'arrotondamento al secondo.
 const SCARTO_MS = 5000;
 
+/** L'avvio del contenitore, dalla lettura di adesso, viene dopo `daMs`? PURA. */
+export function avviatoDopo(memoria, daMs) {
+  return !!memoria && Number.isFinite(memoria.avvioS) && Number.isFinite(daMs) && memoria.avvioS * 1000 > daMs + SCARTO_MS;
+}
+
 /** Il contenitore è ripartito dopo `daMs`, o fra `prima` e `memoria`? PURA. */
 function contenitoreRipartito(memoria, prima, daMs) {
   const avvio = memoria && memoria.avvioS;
   if (!Number.isFinite(avvio)) return false;
   if (prima && Number.isFinite(prima.avvioS)) return Math.abs(avvio - prima.avvioS) * 1000 > SCARTO_MS;
-  return Number.isFinite(daMs) && avvio * 1000 > daMs + SCARTO_MS;
+  return avviatoDopo(memoria, daMs);
+}
+
+/**
+ * La memoria spiega la fermata (#4028)? Sì con processi uccisi, prima (dall'ultimo campione) o dopo la ripartenza, o con
+ * l'ultimo campione vicino al tetto. I contatori ripartiti da zero contano dal nuovo avvio. PURA.
+ */
+export function memoriaCEntra(memoria, corsa = null) {
+  const prima = (corsa && corsa.memoria) || null;
+  const ultimo = (corsa && corsa.campione && corsa.campione.ultimo) || null;
+  const uccisi = uccisiPerMemoria(memoria, prima && ripartito(memoria, prima) ? null : prima) === true
+    || (!!prima && uccisiPerMemoria(ultimo, prima) === true);
+  return uccisi || vicinaAlTetto(ultimo);
+}
+
+/**
+ * Dov'era il lavoro quando il contenitore è ripartito, per chi lo riprende (#4028): l'ora, la fase dei controlli e com'era
+ * la memoria. PURA.
+ */
+export function testoRipartenza({ memoria, corsa = null, passoMs = NaN } = {}) {
+  const visto = corsa ? testoCampione(corsa.campione) : '';
+  return pulito(`Il contenitore è ripartito da solo alle ${oraUtc(memoria.avvioS * 1000)}, dopo l'ultimo passo del worker (${oraUtc(passoMs)}), e la memoria non lo spiega. `
+    + `${corsa ? `finish:check era in ${doveDellaCorsa(corsa)}; ${visto || 'nessun campione della memoria'}.` : 'finish:check non girava: nessun campione della memoria.'}`);
 }
 
 /**

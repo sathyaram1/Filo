@@ -16,7 +16,7 @@
     const v = P() ? P().sceltaDi(P().PARTENZA, action) : '';
     if (v === 'spenta') return 'Di partenza spenta: parte da sola e non serve a rispondere. Vicino al limite si risparmia lei per prima.';
     if (v === 'meno') return 'Di partenza lo stesso modello col ragionamento più basso: è già un modello piccolo, cambiarlo non farebbe risparmiare.';
-    if (v) return 'Di partenza Haiku: la chiedi tu, quindi resta accesa, con un modello che costa circa un quinto.';
+    if (v) return 'Di partenza Haiku: la chiedi tu, quindi resta accesa, col modello Claude che costa meno.';
     return 'Di partenza come il normale: protegge te o i tuoi dati, o serve un modello speciale (voce, immagini).';
   }
 

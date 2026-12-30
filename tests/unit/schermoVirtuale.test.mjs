@@ -15,6 +15,7 @@ import {
 } from '../../scripts/lib/schermo-virtuale.mjs';
 import { datiWorker } from '../../scripts/lib/dati-worker.mjs';
 import { aspettaChe, TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 import { shaDelRiallineamento, cambiatiPerLaScelta } from '../../scripts/lib/confronto-con-main.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -67,7 +68,7 @@ test('finish-local lancia gli spec passando dal lancio preparato, e controlla pr
   // Nella cartella staccata dei controlli (#1480) Playwright si chiama dal node_modules collegato, sempre dal lancio preparato.
   assert.match(src, /preparaLancioElectron\(process\.execPath, \[join\(albero\.moduli, '@playwright', 'test', 'cli\.js'\), 'test'/);
   const controllo = src.indexOf("preparaLancioElectron('npx', [])");
-  const unit = src.indexOf("'run-unit-tests.mjs')], 'Controlli di logica'");
+  const unit = src.indexOf("'run-unit-tests.mjs')");
   assert.ok(controllo > 0 && controllo < unit, 'senza xvfb ci si ferma prima degli unit test, non dopo');
 });
 
@@ -255,7 +256,7 @@ test('accendiSchermo senza xvfb si ferma con la riga che dice cosa manca', async
 });
 
 test('accendiSchermo: uno xvfb-run che esce o risponde storto si dice, col suo messaggio, e l\'ambiente resta com\'era', async () => {
-  const finto = (codice) => (_cmd, _args, opzioni) => spawn(process.execPath, ['-e', codice], opzioni);
+  const finto = (codice) => (_cmd, _args, opzioni) => figlioDiProva(['-e', codice], opzioni);
   const env = { PATH: process.env.PATH };
   await assert.rejects(
     accendiSchermo({ platform: 'linux', env, haXvfb: () => true, worker: null, lancia: finto('process.stderr.write("xvfb-run: error: xauth command not found\\n"); process.exit(3)') }),
@@ -338,7 +339,7 @@ const xvfbFinto = (primo = 110) => {
   const lancia = (_cmd, args, opzioni) => {
     lanci.push(args);
     const d = n++;
-    return spawn(process.execPath, ['-e', `process.stdout.write(":${d}\\n/x/auth${d}\\n"); process.stdin.resume(); process.stdin.on("end", () => process.exit(0))`], opzioni);
+    return figlioDiProva(['-e', `process.stdout.write(":${d}\\n/x/auth${d}\\n"); process.stdin.resume(); process.stdin.on("end", () => process.exit(0))`], opzioni);
   };
   return { lancia, lanci };
 };
@@ -388,7 +389,7 @@ test('accendiSchermi sotto lo xvfb-run dei nostri script ne accende uno per lavo
 
 test('accendiSchermi: se uno degli schermi non si accende spegne gli altri e dice perché', async () => {
   let k = 0;
-  const lancia = (_cmd, _args, opzioni) => spawn(process.execPath, ['-e', k++ === 1
+  const lancia = (_cmd, _args, opzioni) => figlioDiProva(['-e', k++ === 1
     ? 'process.stderr.write("Xvfb failed to start\\n"); process.exit(1)'
     : 'process.stdout.write(":110\\n/x\\n"); process.stdin.resume(); process.stdin.on("end", () => process.exit(0))'], opzioni);
   const env = { PATH: process.env.PATH };

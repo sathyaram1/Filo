@@ -341,6 +341,13 @@
       dashCss: ['--dash-sfondo-opacita'],
       default: '0.6',
     },
+    'home.sfondo.dissolvenza': {
+      label: 'Durata del passaggio da uno sfondo della home all\'altro',
+      type: 'time',
+      css: '--sn-home-sfondo-dissolvenza',
+      dashCss: ['--dash-sfondo-dissolvenza'],
+      default: '1200ms',
+    },
     // #1448 — il valore trovato per un segnaposto, sopra le x: la sua grandezza rispetto al testo del campo.
     'correttore.segnaposti.scala': {
       label: 'Grandezza del valore che il correttore propone sopra un segnaposto, rispetto al testo',
@@ -429,6 +436,7 @@
   const FACTOR_MAX = 3;
   // Un'immagine è solo una copia di Filo (filo://icone, src/main/services/copieIcone.js): finisce dentro url("…").
   const RE_IMMAGINE = /^filo:\/\/icone\/[0-9a-f]{40}\.(?:png|jpg|gif|webp|avif|bmp)$/;
+  const eImmagine = (v) => typeof v === 'string' && RE_IMMAGINE.test(v);
   // Le parole con cui la chat chiede il valore di serie (#949): le leggono l'azione e la frase della conferma.
   const chiedeIlPredefinito = (v) => /^(predefinit[oa]|default|di serie|originale|ripristina(lo|la)?)$/i.test(String(v ?? '').trim());
 
@@ -469,7 +477,7 @@
       case 'scelta': return t.scelte.some((s) => s.valore === v);
       case 'time': return durataMs(v) >= 0;
       case 'factor': return RE_FACTOR.test(v) && Number(v) <= FACTOR_MAX;
-      case 'immagine': return RE_IMMAGINE.test(v);
+      case 'immagine': return eImmagine(v);
       case 'pixel': {
         const m = v.match(/^(\d{1,4})px$/);
         return Boolean(m) && Number(m[1]) >= t.min && Number(m[1]) <= t.max;
@@ -516,24 +524,27 @@
       return Number.isFinite(n) ? Math.min(FACTOR_MAX, Math.max(0, n)) : 1;
     } catch (_) { return 1; }
   }
+  // Le animazioni sono tolte? La risposta sta solo qui: lo dicono le Preferenze o il sistema operativo, le due cose che
+  // fermano anche quelle CSS (#2786.2, #3927). Chi dice «sto lavorando» non si ferma e guarda motionFactor (#1270).
+  function animazioniTolte(doc) {
+    if (!motionFactor(doc)) return true;
+    try {
+      const w = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
+      return !!w && typeof w.matchMedia === 'function' && w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (_) { return false; }
+  }
   function motionMs(ms, doc) {
-    return Math.round(Number(ms) * motionFactor(doc)) || 0;
+    return animazioniTolte(doc) ? 0 : Math.round(Number(ms) * motionFactor(doc)) || 0;
   }
   // Un token di tempo letto dal CSS per un'animazione fatta in JS: formato e tetto di durataMs, moltiplicatore di
-  // motionFactor. Quello che le Preferenze non accetterebbero vale `base`.
+  // motionMs. Quello che le Preferenze non accetterebbero vale `base`.
   function durataAnimazione(valore, base, doc) {
     const ms = durataMs(String(valore == null ? '' : valore));
     return motionMs(Number.isFinite(ms) ? ms : base, doc);
   }
-  // Lo scorrimento morbido è un'animazione anche lui: si salta con le animazioni tolte nelle Preferenze o nel sistema
-  // operativo, le due cose che fermano anche le animazioni CSS (#2786.2).
+  // Lo scorrimento morbido è un'animazione anche lui.
   function scrollBehavior(doc) {
-    if (!motionFactor(doc)) return 'auto';
-    try {
-      const w = (doc && doc.defaultView) || (typeof window !== 'undefined' ? window : null);
-      if (w && typeof w.matchMedia === 'function' && w.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'auto';
-    } catch (_) {}
-    return 'smooth';
+    return animazioniTolte(doc) ? 'auto' : 'smooth';
   }
 
   // Tiene solo gli override validi: { clean, rejected: [nomi] }.
@@ -733,10 +744,12 @@
     names,
     get,
     validate,
+    eImmagine,
     normalize,
     errorMessage,
     durataMs,
     motionFactor,
+    animazioniTolte,
     motionMs,
     durataAnimazione,
     scrollBehavior,

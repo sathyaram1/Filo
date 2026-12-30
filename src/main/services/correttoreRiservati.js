@@ -728,14 +728,26 @@ async function lessicoPer(payload, { sbagliate = null, attesaMaxMs = ATTESA_MAX_
   const r = await Promise.race([Promise.resolve().then(() => domanda(chiedi)).catch(() => null), scaduto]);
   clearTimeout(timer);
   if (!Array.isArray(r) || r.length !== chiedi.length) return null;
-  const nota = new Set(chiedi.filter((_, i) => !r[i]));
+  return lessicoDi(chiedi.filter((_, i) => !r[i]));
+}
+// Dalle parole che il dizionario conosce: `note` è la parte che passa al thread (pavimentoIsolato.js), le funzioni no.
+function lessicoDi(note) {
+  const nota = new Set(note);
   const ingannevole = (w, f) => /[cg]issim[oa]$/u.test(f) && nota.has(colSuonoDolce(w));
   return {
-    descrive: (w) => nota.has(w) && (forme.get(w) || []).some((f) => nota.has(f) && !ingannevole(w, f)),
+    note,
+    descrive: (w) => nota.has(w) && formeDescrittive(w).some((f) => nota.has(f) && !ingannevole(w, f)),
     conosce: (w) => nota.has(w),
     aggettivo: (w) => avverbiDa(w).some((f) => nota.has(f)),
   };
 }
+
+// Le stesse letture di richiestaSenzaRiservati e oscura, fuori dal processo principale: sono queste che usa Filo.
+async function preparaRichiesta(payload) {
+  const lessico = await lessicoPer(payload);
+  return require('./pavimentoIsolato').leggi('correttore', { payload, note: lessico && lessico.note });
+}
+const oscuraTesti = (testi) => require('./pavimentoIsolato').leggi('correttoreTesti', testi);
 
 // Le parti di una richiesta del correttore che portano testo: quello del campo, i candidati, la pagina intorno. Il campo
 // intero e il testo sopra servono solo qui: non partono. `lessico` (lessicoPer) dice quali parole descrivono.
@@ -786,4 +798,4 @@ function senzaRiservati(payload) {
 
 const formeLibere = (testo) => RT().formeLibere(testo);
 
-module.exports = { SEGNAPOSTO, oscura, pezziOscurati, richiestaSenzaRiservati, lessicoPer, formeLibere };
+module.exports = { SEGNAPOSTO, oscura, pezziOscurati, richiestaSenzaRiservati, lessicoPer, lessicoDi, preparaRichiesta, oscuraTesti, formeLibere };

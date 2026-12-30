@@ -269,12 +269,16 @@ app.whenReady().then(async () => {
   const passo = (nome, t0) => { try { contatori()?.passoAvvio(nome, Date.now() - t0); } catch (_) {} };
   try { contatori()?.passoAvvio('moduli_caricati', msModuli); } catch (_) {}
   let t = Date.now();
+  // #3072 — le partenze dell'owner, dalla copia già sul disco: valgono dalla prima lettura, senza aspettare la rete.
+  try { require('./services/partenze').collega(); } catch (e) { console.warn('[Filo] partenze:', e?.message || e); }
   // #1039 — un aggiornamento scaricato si installa qui, con la barra visibile, prima che si apra qualsiasi finestra.
   // Prima di ogni lettura delle impostazioni: le pagine leggono il file com'è, e un vecchio «Aiuto spento» di serie non si vede.
   try { await require('./services/interruttoreAiuto').migra(); } catch (e) { console.warn('[Filo] interruttore dell\'Aiuto:', e?.message || e); }
   try { await require('./services/correttoreMigrazione').migra(); } catch (e) { console.warn('[Filo] correttore a due segni:', e?.message || e); }
   try { await require('./services/privacyMigrazione').migra(); } catch (e) { console.warn('[Filo] livelli di privacy:', e?.message || e); }
   try { await require('./services/suoneriaMigrazione').migra(); } catch (e) { console.warn('[Filo] suoneria di serie:', e?.message || e); }
+  // Dopo le migrazioni, che cercano i valori vecchi nel file: da qui una voce non toccata non è più scritta.
+  try { await require('./services/registroCambi').con({ via: 'migrazione' }, () => globalThis.SN_STORAGE.segnaToccate()); } catch (e) { console.warn('[Filo] voci toccate:', e?.message || e); }
   try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo] lezioni nelle memorie:', e?.message || e); }
   let impostazioniAvvio = {};
   try { impostazioniAvvio = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
@@ -312,6 +316,7 @@ app.whenReady().then(async () => {
     // impostazioni (riusa le liste dell'ad-blocker + la blacklist dell'utente).
     try { require('./services/siteBlock').configureFromSettings(s); } catch (_) {}
     try { require('./services/eccezioniSiti').configureFromSettings(s); } catch (_) {}
+    try { require('./services/schedeGiudizio').configureFromSettings(s); } catch (_) {}
     try { require('./services/riquadriBloccati'); } catch (_) {}
     // Le scorciatoie scelte dall'utente (#842) valgono dal primo tasto premuto.
     try { require('./shortcuts').configura(s); } catch (_) {}
@@ -325,6 +330,8 @@ app.whenReady().then(async () => {
     try { require('./services/filoParla').configura(s); } catch (_) {}
     // #779 — il componente delle altre applicazioni segue l'impostazione: in sottofondo, l'avvio non lo aspetta.
     try { require('./services/altreApp').seguiImpostazioni(s); } catch (_) {}
+    // Le copie fatte negli altri programmi (#2557), da quando Filo è aperto.
+    try { require('./services/guardiaAppunti').seguiImpostazioni(s); } catch (_) {}
     // Le miniature grandi di «Aperti per dopo» (#839), qualche secondo dopo: l’avvio non le aspetta.
     setTimeout(() => { globalThis.SN_SAVED_PAGES?.rimpicciolisciMiniature?.().catch(() => {}); }, 3000);
     // Le icone delle voci rimaste senza copia (#1273), una volta sola e dopo l'avvio.
@@ -432,11 +439,15 @@ app.whenReady().then(async () => {
   try { require('./services/handlers').sweepPendingChats().catch(() => {}); } catch (_) {}
   // SPEC-CONTESTO fase 4: una volta al giorno le righe delle ore di ieri diventano la riga del giorno.
   try { require('./services/compattazioneFilo').avvia(); } catch (_) {}
+  // #3450 — la riflessione guarda da sé quando l'utente è fermo.
+  try { require('./services/riflessione').avvia(); } catch (e) { console.warn('[Filo] riflessione non avviata:', e?.message || e); }
 
   // #322 — le scadenze si controllano nel main: altrimenti una sveglia scatta
   // solo se la newtab è aperta.
   try { require('./services/alarmWatcher').start(); } catch (_) {}
   try { require('./services/correttoreSpinte').avvia(); } catch (_) {}
+  // #3498 — l'immagine di sfondo della home che cambia quando tocca, anche con la home chiusa.
+  try { require('./services/caroselloSfondo').avvia(); } catch (_) {}
 
   // Controlla le GitHub Releases e scarica in sottofondo; quando installare lo dice updater.js (no-op in dev/test).
   initAutoUpdater(impostazioniAvvio);
@@ -475,11 +486,11 @@ app.on('before-quit', () => {
 // L'ultimo istante dell'uscita: il segno «chiusa» con quanto è durata, letto dall'avvio dopo (#1466).
 app.on('will-quit', () => {
   try { contatori()?.fineChiusura(); } catch (_) {}
+  try { require('./services/documentiAperti').buttaPronte(); } catch (_) {}
 });
 
 // Uscire distrugge le schede senza chiudere le loro pagine: chi aveva caselle da spedire perdeva l'ultima modifica.
 // Si aspetta come alla chiusura di una scheda (chiusuraConCaselle), una volta sola.
-let congedoUscitaFatto = false;
 // Il tetto è largo (una scrittura in coda dura millisecondi): passato, l'uscita prosegue e il log lo dice.
 const TETTO_FILO_MS = 10_000;
 function filoSulDisco() {
@@ -492,9 +503,7 @@ function filoSulDisco() {
   const fermo = Promise.resolve().then(() => F.quandoFermo()).catch(() => {});
   return Promise.race([fermo, tetto]).finally(() => clearTimeout(timer));
 }
-app.on('before-quit', (e) => {
-  if (congedoUscitaFatto) return;
-  congedoUscitaFatto = true;
+require('./congedoUscita').trattieniUscita(app, () => {
   // Tutte le finestre: una che rifiuta di chiudersi mentre aspetta annullerebbe l'uscita (su Mac Filo resterebbe aperto).
   const { congedaSchede } = require('./tabs/chiusuraConCaselle');
   const attese = BrowserWindow.getAllWindows()
@@ -507,10 +516,9 @@ app.on('before-quit', (e) => {
   } catch (_) {}
   // Le pagine ancora in caricamento sono già visite, e il filo esce solo dopo averle scritte (#866.2).
   try { attese.push(filoSulDisco()); } catch (_) {}
-  if (!attese.length) return;
-  e.preventDefault();
-  const esci = () => { try { app.quit(); } catch (_) {} };
-  Promise.all(attese).then(esci, esci);
+  // Una versione ritirata non si installa alla chiusura (#2120): l'elenco si rilegge qui, col suo tetto.
+  try { attese.push(require('./updater').primaDellaChiusura()); } catch (_) {}
+  return attese;
 });
 
 // Wipe dei cookie-tracker all'uscita (modalità 'default'): i cookie funzionali e

@@ -46,12 +46,31 @@ class VisiteSchede {
     this.ultime = new WeakMap();
     this.voci = new WeakMap();
     this.freni = new WeakMap();
+    this.sospese = new WeakMap();
+  }
+
+  // Una scheda ancora nascosta (#3254) non è una visita: si tiene l'ultima pagina, e si scrive se la scheda compare.
+  sospendi(wc) { if (!this.sospese.has(wc)) this.sospese.set(wc, { pagina: null, titolo: '', caricata: false }); }
+
+  riprendi(wc) {
+    const s = this.sospese.get(wc);
+    this.sospese.delete(wc);
+    if (!s || !s.pagina) return;
+    this.navigata(wc, ...s.pagina);
+    this.titolo(wc, s.titolo);
+    if (s.caricata) this.caricata(wc);
   }
 
   // Ricaricare, o cambiare solo il frammento (#sezione), non è una pagina nuova. `gesto`: l'ultimo input vero sulla
   // scheda o l'ultima navigazione chiesta a Filo (barra, indietro, preferiti), in ms. `chiave`: l'oggetto della scheda,
   // che resta quando la sua vista si ricrea (privacy fra siti): il freno vale per la scheda, non per la vista.
   navigata(wc, scheda, url, { inPagina = false, gesto = 0, chiave = null } = {}) {
+    const sospesa = this.sospese.get(wc);
+    if (sospesa) {
+      // Un cambio dentro la pagina non ricomincia il caricamento.
+      Object.assign(sospesa, { pagina: [scheda, url, { gesto, chiave }] }, inPagina ? {} : { titolo: '', caricata: false });
+      return;
+    }
     const voce = voceAttiva(wc);
     const vocePrima = this.voci.get(wc);
     if (voce) this.voci.set(wc, voce); else this.voci.delete(wc);
@@ -127,6 +146,8 @@ class VisiteSchede {
 
   titolo(wc, titolo) {
     if (!titolo) return;
+    const sospesa = this.sospese.get(wc);
+    if (sospesa) { sospesa.titolo = String(titolo); return; }
     const v = this.inAttesa.get(wc);
     if (v) {
       v.titolo = String(titolo);
@@ -166,11 +187,14 @@ class VisiteSchede {
   }
 
   chiusa(wc) {
+    this.sospese.delete(wc);
     this.scrivi(wc, { titoloAttuale: false });
     this.lascia(wc);
   }
 
   caricata(wc) {
+    const sospesa = this.sospese.get(wc);
+    if (sospesa) { sospesa.caricata = true; return; }
     const v = this.inAttesa.get(wc);
     if (v && !v.inPagina) this.scrivi(wc);
   }
@@ -182,6 +206,8 @@ class VisiteSchede {
 
   // Una pagina coperta perché di una categoria bloccata (#985) non entra nel filo: la sua visita in attesa si butta.
   scarta(wc) {
+    const sospesa = this.sospese.get(wc);
+    if (sospesa) sospesa.pagina = null;
     const v = this.inAttesa.get(wc);
     if (!v) return;
     this.inAttesa.delete(wc);

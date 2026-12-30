@@ -34,6 +34,7 @@
     predefiniti: { type: 'DEFAULTS_GET' },
     supporto: { type: 'SUPPORT_MODELS_GET' },
     chiusura: { type: 'ROUTINE_CHIUSURA_GET' },
+    versioni: { type: 'VERSIONI_RITIRATE_GET' },
   });
 
   // ── Costruttori ─────────────────────────────────────────────────────────────
@@ -84,7 +85,6 @@
   }
 
   function bilanci() {
-    const T = global.SN_FB_TRANSITIONS.TRE_ATTESA;
     const num = (k, nome, min, max, aiuto, resto = {}) => ({
       gruppo: 'bilanci', sezione: 'automation', campo: k, chiave: k, nome, tipo: 'num', intero: true, unita: '', min, max, aiuto,
       ...campo('AUTOMATION_CAPS_SET', k, resto),
@@ -105,8 +105,6 @@
           // Il salvataggio arrotonda al centesimo: detto prima, non dopo il sì.
           valida: (x) => (Math.abs(x * 100 - Math.round(x * 100)) < 1e-6 ? { ok: true } : { ok: false, testo: 'Soglia Google: al massimo due decimali' }),
         }),
-      num('treAttesaMinuti','Attesa di una 3, minuti', T.min, T.max, 'Quanto una priorità 3 aspetta che il manutentore la metta nell\'ordine, poi parte da sola.',
-        { unita: 'minuti', vuoto: `di partenza (${T.minuti} minuti)`, vuotoSulFilo: false }),
       {
         gruppo: 'bilanci', sezione: 'automation', campo: 'fixInstructions', chiave: 'fixInstructions', nome: 'Istruzioni per chi corregge', tipo: 'testo', max: A().FIX_INSTRUCTIONS_MAX,
         // È un ordine agli agenti che scrivono il codice di Filo: chi lo cambia lo deve voler fare.
@@ -194,6 +192,16 @@
     return [
       uno('tettoUsd', R.tetto, 'Tetto di spesa dei giudici (dollari al giorno)', { unita: '$', intero: false, alias: ['tetto dei giudici', 'tetto di spesa dei giudici', 'tetto di spesa dei giudici al giorno'], aiuto: 'Quanto possono spendere in un giorno i giudici per i feedback di chi non è fidato.' }),
       uno('maxCaratteri', R.caratteri, 'Feedback più lungo che i giudici leggono (caratteri)', { unita: 'caratteri', intero: true, aiuto: 'Un feedback più lungo non passa dai giudici.' }),
+      uno('settimanaUsd', R.settimana, 'Budget dei modelli del server (dollari a settimana)', {
+        unita: '$', intero: false, alias: ['budget dei giudici', 'budget settimanale dei giudici', 'spesa dei giudici questa settimana', 'quanto hanno speso i giudici questa settimana'],
+        aiuto: 'Quanto possono costare in una settimana giudici, riassunto e pulizia del testo: un cambio di modello che porterebbe oltre viene rifiutato.',
+        // La spesa vera accanto al budget: un messaggio in più, chiesto solo quando la voce si legge da vicino.
+        numeri: { type: 'COSTI_MODELLI_GET', frase: (r, budget) => {
+          const SG = global.SN_SPESA_GIUDICI;
+          const riga = SG.rigaBudget(r.conto, budget);
+          return `${riga.speso}, ${riga.previsto}. ${(SG.perPosto(r.righe) || []).join('; ')}`.trim();
+        } },
+      }),
       {
         gruppo: 'tempoGiudici', sezione: 'automation', campo: 'judgeTimeoutMs', chiave: 'judgeTimeoutSecondi', nome: 'Timeout dei giudici (secondi)', tipo: 'num', intero: true, unita: 'secondi',
         min: A().JUDGE_TIMEOUT_MIN_S, max: A().JUDGE_TIMEOUT_MAX_S, fabbrica: A().JUDGE_TIMEOUT_DEFAULT_S, aiuto: 'Quanto Filo aspetta la risposta di ogni giudice.',
@@ -241,7 +249,7 @@
   function voci() {
     if (!elenco) {
       elenco = Object.freeze([
-        ...utenti(), ...interruttoriDellAutomazione(), ...sessioni(), ...bilanci(), ...classi(), ...fasi(), ...giudici(), ...crediti(), ...inPausa(),
+        ...utenti(), ...interruttoriDellAutomazione(), ...sessioni(), ...bilanci(), ...classi(), ...fasi(), ...giudici(), ...crediti(), ...inPausa(), global.SN_VERSIONI_RITIRATE.voce(),
         ...global.SN_IMPOSTAZIONI_GESTIONE_MODELLI.voci(),
       ].map((v) => Object.freeze(v)));
     }

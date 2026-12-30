@@ -326,15 +326,15 @@ test('i testi di ruolo chiedono la domanda, e il comando viene riscritto col per
   const base = resolve('/strumenti').split('\\').join('/');
   const orch = absolutizeRecipe(readFileSync(resolve(ROOT, 'routines', 'roles', 'orchestrator.md'), 'utf8'), '/strumenti', '/progetto');
   assert.ok(orch.includes(`node "${base}/scripts/routine-channel.mjs" domanda`), 'orchestratore: domanda');
-  assert.ok(orch.includes(`node "${base}/scripts/routine-channel.mjs" risposta "<parola-d-ordine>" <id> <<'FINE'`), 'orchestratore: risposta');
   const ruoli = resolve(ROOT, 'routines', 'roles');
   const testo = (f) => absolutizeRecipe(espandiInclusioni(readFileSync(resolve(ruoli, f), 'utf8'), ruoli), '/strumenti', '/progetto');
   // halt non riceve il contratto, ma la domanda sì (#1205): è proprio la sessione andata storta.
   for (const [chi, f] of [['worker', '_contratto-worker.md'], ['halt', 'halt.md']]) {
     const t = testo(f);
-    assert.ok(t.includes(`node "${base}/scripts/routine-channel.mjs" domanda --biglietto <biglietto>`), `${chi}: domanda`);
+    const domanda = t.indexOf(`node "${base}/scripts/routine-channel.mjs" domanda --biglietto <biglietto>`);
+    assert.ok(domanda > -1, `${chi}: domanda`);
     // Prima del rilascio: col biglietto già morto la domanda non si può più chiedere.
-    assert.ok(t.indexOf('domanda --biglietto') < t.indexOf('release <biglietto> --role'), `${chi}: la domanda viene prima del rilascio`);
+    assert.ok(domanda < t.lastIndexOf('release <biglietto> --role'), `${chi}: la domanda viene prima del rilascio`);
   }
 });
 

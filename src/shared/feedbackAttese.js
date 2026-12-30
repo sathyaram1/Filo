@@ -53,6 +53,9 @@
     return { ok: true, numeri };
   }
 
+  /** Un'attesa che il server scriveva da sé fra due 3 sugli stessi file: non ferma più, e chi legge la salta (#4062). */
+  const diIncrocio = (w) => !!w && typeof w === 'object' && w.da === 'incrocio';
+
   /** Le attese scritte su un feedback, ripulite: [{ id, num }] (id validi, senza doppioni). */
   function atteseDi(fb) {
     const raw = fb && fb[CAMPO];
@@ -60,6 +63,7 @@
     const out = [];
     const visti = new Set();
     for (const w of raw) {
+      if (diIncrocio(w)) continue;
       const id = String((w && typeof w === 'object' ? w.id : w) || '').trim();
       if (!ID_RE.test(id) || visti.has(id)) continue;
       visti.add(id);
@@ -275,29 +279,37 @@
     return p >= 1 && p <= 3 ? p : 0;
   }
 
-  /** La scrittura `prima` → `dopo` (prima null alla nascita) chiede l'eredità: priorità salita, o un'attesa nuova. */
+  /** La scrittura `prima` → `dopo` (prima null alla nascita) chiede l'eredità: priorità salita, un'attesa nuova, o chi aspetta reso fidato. */
   function scattaEredita(prima, dopo) {
     const p = prioritaDi(dopo);
     if (!p || !atteseDi(dopo).length) return false;
     const p0 = prima ? prioritaDi(prima) : 0;
     if (p0 === null || p > p0) return true;
+    if (dopo.fidato === true && prima && prima.fidato !== true) return true;
     const gia = new Set(atteseDi(prima).map((w) => w.id));
     return atteseDi(dopo).some((w) => !gia.has(w.id));
   }
 
+  // Perché un'eredità resta sospesa (#3587): chi è aspettato è fermo per volontà di qualcuno, o chi aspetta non è fidato.
+  const SOSPESA = Object.freeze({ FERMO: 'fermo', NON_FIDATO: 'non_fidato' });
+
   /**
-   * Chi sale quando `fonte` ({ id, num, priority, waitsFor }, in chiaro) ha la priorità o le attese nuove: ogni aspettato
-   * aperto sotto la sua priorità sale fino a lei, e a catena i suoi. Mai verso il basso; fusi, chiusi e cancellati restano.
-   * `leggi(ids)` → Map id → documento in chiaro ({ num, status, resolvedInVersion, priority, waitsFor }) o { missing: true }.
-   * `da` è chi lo aspetta direttamente (per `notaEredita`); `illeggibili` sono quelli saltati per stato o priorità non letti.
-   * @returns {Promise<{ ok: true, alzati: Array<{ id, num, prima, dopo, da: { id, num } }>, illeggibili: Array<{ id, num }> }
-   *   | { ok: false, motivo: string }>}
+   * Chi sale quando `fonte` ({ id, num, priority, waitsFor, fidato }, in chiaro) ha la priorità o le attese nuove: ogni
+   * aspettato aperto sotto la sua priorità sale fino a lei, e a catena i suoi. Mai verso il basso; fusi, chiusi e cancellati restano.
+   * Passa la priorità solo chi ha `fidato: true`, e un aspettato con `fermo: true` non sale: vanno in `sospesi`, col motivo.
+   * `leggi(ids)` → Map id → documento in chiaro ({ num, status, resolvedInVersion, priority, waitsFor, fidato, fermo }) o { missing: true }.
+   * `da` è chi lo aspetta direttamente (per le note); `illeggibili` sono quelli saltati per stato o priorità non letti.
+   * @returns {Promise<{ ok: true, alzati: Array<{ id, num, prima, dopo, da: { id, num } }>, sospesi: Array<{ id, num, prima, dopo, da, motivo }>,
+   *   illeggibili: Array<{ id, num }> } | { ok: false, motivo: string }>}
    */
   async function ereditaPriorita(fonte, leggi) {
     const p = prioritaDi(fonte);
     const alzati = [];
+    const sospesi = [];
     const illeggibili = [];
-    if (!p) return { ok: true, alzati, illeggibili };
+    const chiusa = [STATO.FUSO, STATO.CHIUSO, STATO.CANCELLATO].includes(statoAttesa(fonte));
+    if (!p || chiusa) return { ok: true, alzati, sospesi, illeggibili };
+    const fonteFidata = fonte.fidato === true;
     const fonteId = String((fonte && fonte.id) || '');
     const visti = new Set(fonteId ? [fonteId] : []);
     let frontiera = [{ id: fonteId, num: normalizzaNumero(fonte && fonte.num), attese: atteseDi(fonte) }];
@@ -327,18 +339,29 @@
         if (prima === null) { illeggibili.push({ id: w.id, num }); continue; }
         // Chi vale già quanto la fonte ha i suoi aspettati in regola: l'eredità li ha alzati quando è salito lui.
         if (prima >= p) continue;
-        alzati.push({ id: w.id, num, prima, dopo: p, da });
-        prossima.push({ id: w.id, num, attese: atteseDi(doc) });
+        const voce = { id: w.id, num, prima, dopo: p, da };
+        if (!fonteFidata) { sospesi.push({ ...voce, motivo: SOSPESA.NON_FIDATO }); continue; }
+        if (doc.fermo === true) { sospesi.push({ ...voce, motivo: SOSPESA.FERMO }); continue; }
+        alzati.push(voce);
+        // Un non fidato può salire, ma si ferma lì: quando sale, la sua scrittura rifà il conto con lui come fonte.
+        if (doc.fidato === true) prossima.push({ id: w.id, num, attese: atteseDi(doc) });
       }
       frontiera = prossima;
     }
-    return { ok: true, alzati, illeggibili };
+    return { ok: true, alzati, sospesi, illeggibili };
   }
 
   /** «priorità 3: la eredita da #1630, che lo aspetta». */
   function notaEredita(alzato) {
     const a = alzato || {};
     return `priorità ${a.dopo}: la eredita da ${etichetta(a.da)}, che lo aspetta`;
+  }
+
+  /** «priorità 3 da #3566, che lo aspetta: sospesa finché resta fermo». Solo numeri e motivo fisso: mai un testo altrui. */
+  function notaSospesa(sospeso) {
+    const s = sospeso || {};
+    const finche = s.motivo === SOSPESA.NON_FIDATO ? `${etichetta(s.da)} non è fidato` : 'resta fermo';
+    return `priorità ${s.dopo} da ${etichetta(s.da)}, che lo aspetta: sospesa finché ${finche}`;
   }
 
   // Fin dove scende la frase di un pacchetto nei pacchetti dentro: lo stesso tetto della chiusura (PROFONDITA_MAX sul server).
@@ -412,8 +435,8 @@
 
   global.SN_FB_ATTESE = {
     CAMPO, MAX, STATO, ETICHETTA, eCompito, PROFONDITA_PACCHETTI, uniteDelCampo, uniteDellaFrase, assorbito,
-    normalizzaNumero, leggiNumeri, atteseDi, statoAttesa, lavoroSuMain, statiDelleAttese, aspettaAncora, atteseDellaScheda, etichetta, testoAttese, valida,
+    normalizzaNumero, leggiNumeri, diIncrocio, atteseDi, statoAttesa, lavoroSuMain, statiDelleAttese, aspettaAncora, atteseDellaScheda, etichetta, testoAttese, valida,
     daScrivereSu, conflittoDiScrittura, scriviSullaLettura, RILETTURE,
-    prioritaDi, scattaEredita, ereditaPriorita, notaEredita,
+    prioritaDi, scattaEredita, ereditaPriorita, notaEredita, SOSPESA, notaSospesa,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

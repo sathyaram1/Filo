@@ -42,6 +42,8 @@ const varianti = [
   { type: 'RIPRENDI_AUDIO', _executed: true, _output: { titolo: F, nonPartita: true } },
   { type: 'BLUETOOTH', _executed: true, _output: { dispositivo: F, preferito: true } },
   { type: 'ELIMINA_FILE', _executed: true, _output: { eliminati: [F], falliti: ['x'] } },
+  { type: 'VOLUME', _executed: true, _output: { ok: true, cosa: 'volume', programma: F, uscita: F, volume: 30, muto: false } },
+  { type: 'VOLUME', _executed: true, _output: { ok: true, cosa: 'volume', microfono: F } },
 ];
 const tutte = () => [...Object.keys(AL.REGISTRY).map((t) => azione(t)), ...varianti];
 
@@ -91,7 +93,7 @@ test('la chat riaperta ritrova la riga fatta a pezzi, anche riletta dal disco', 
     const riletta = E.voceArchivio(JSON.parse(JSON.stringify(v)));
     assert.deepEqual(riletta.parti, v.parti, a.type);
     const riga = E.rigaDellaVoce(riletta);
-    assert.equal(riga.icona, '✓');
+    assert.equal(riga.icona, 'FATTO');
     assert.ok(Array.isArray(riga.parti), a.type);
     assert.doesNotMatch(paroleDiFilo(riga.parti), /verificato/, `${a.type}: ${JSON.stringify(riga.parti)}`);
     assert.equal(riga.testo, v.riga);

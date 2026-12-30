@@ -16,7 +16,10 @@
 
   // Una lista sola per «Spiega» e «Approfondisci»: il modello deve
   // riconoscere «rupie» come INR ovunque gli si chieda un cambio (#724.1).
-  const NOMI_VALUTE = 'rupie = INR, real = BRL, zloty = PLN, won = KRW, rand = ZAR, baht = THB, lira turca = TRY, fiorino = HUF, corona ceca = CZK, peso messicano = MXN, dollari = USD, sterline = GBP, franchi svizzeri = CHF, yen = JPY, yuan = CNY';
+  const nomiValute = () => {
+    if (!global.SN_CALC && typeof require === 'function') require('./calcMarkers.js');
+    return global.SN_CALC.nomiInsegnati();
+  };
   // Mai tre decimali dopo il punto: copiato nel conto, «1.609» si leggerebbe come lo scrive la conversazione, e
   // «1.610» come milleseicentodieci (calcMarkers.js, leggiNumero).
   const FATTORI_UNITA = '1 mi = 1.6093 km, 1 ft = 0.3048 m, 1 in = 2.54 cm, 1 yd = 0.9144 m, 1 mi² = 2.59 km², 1 acre = 4046.86 m², 1 lb = 0.4536 kg, 1 oz = 28.35 g, 1 gal (US) = 3.7854 L, 1 fl oz (US) = 29.57 mL, °C = (°F-32)*5/9';
@@ -56,7 +59,7 @@
       `Esempi (assumendo 1 EUR = 1.08 USD): "$50" → "$50 ([[calc: 50/1.08 | eur da USD]] €)"; "3 miles" → "3 miglia ([[calc: 3*1.6093]] km)"; "70°F" → "70°F ([[calc: (70-32)*5/9]] °C)"; "5 lb" → "5 lb ([[calc: 5*0.4536]] kg)". ` +
       `Fattori da usare: ${FATTORI_UNITA}. ` +
       (fxLine ? fxLine + ' ' + CONVERTI_IN_EURO +
-        'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + NOMI_VALUTE + '). ' +
+        'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + nomiValute() + '). ' +
         'Se la valuta NON è nell\'elenco non convertire e non inventare il tasso a memoria.\n' : '') +
       `Se non ci sono valute o unità da convertire, NON aggiungere nulla. Una sola conversione per importo, accanto al valore originale, senza spiegare la formula.\n\n` +
       STILE_RISPOSTE.trimEnd() +
@@ -76,7 +79,7 @@
       `\n\nConversioni: se compaiono importi in valute non-EUR o unità non metriche/non italiane, aggiungi tra parentesi l'equivalente in EUR/unità italiane usando [[calc: ...]]. ` +
       `Fattori: ${FATTORI_UNITA}. ` +
       (fxLine ? fxLine + ' ' + CONVERTI_IN_EURO +
-        'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + NOMI_VALUTE + '). ' +
+        'Vale per OGNI sigla dell\'elenco, anche quando la selezione la chiama col nome comune in italiano o in un\'altra lingua (' + nomiValute() + '). ' +
         'Se la valuta NON è nell\'elenco non convertire e non inventare il tasso a memoria.\n' : '') +
       `Una sola conversione per importo, accanto al valore originale, senza esibire la formula.\n\n` +
       STILE_RISPOSTE.trimEnd() +

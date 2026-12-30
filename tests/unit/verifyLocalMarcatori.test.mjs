@@ -25,9 +25,11 @@ import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
 const {
   checkVerdict, soloRigheTolte, soloProveTolte, dentroProveGiro,
-  diffDopoLaVerifica, verdictForCurrentBranch, writeState, testoProveDaCancellare,
+  diffDopoLaVerifica, verdictForCurrentBranch, writeState,
   vociNameStatus,
 } = await import('../../scripts/verify-local.mjs');
+
+const { togliProveDelGiro } = await import('../../scripts/lib/solo-tolte.mjs');
 
 const SHA = 'a'.repeat(40);
 const ALTRO_SHA = 'b'.repeat(40);
@@ -233,26 +235,6 @@ test('checkVerdict: la tolleranza non riapre le altre porte', () => {
   assert.equal(checkVerdict({ verdict: 'pass', sha: SHA }, '', false, soloMarc).ok, false);
 });
 
-test('chi verifica sa quali prove togliere, e cosa fa decadere il verdetto', () => {
-  const t = testoProveDaCancellare('claude/ripiego-crediti', [
-    { level: 1, sede: 'e', text: 'il riquadro non dice da dove arrivano i crediti. Passi: apri il riquadro.' },
-  ]);
-  assert.match(t, /tests\/verifica\/locale-ripiego-crediti/);
-  // I rilievi si riconoscono dal loro testo: qui un numero di feedback non c'è.
-  assert.match(t, /il riquadro non dice da dove arrivano i crediti/);
-  assert.match(t, /NON fa decadere questo verdetto/);
-  assert.match(t, /git commit/, 'un rm non lo salva nessun hook: il commit va chiesto');
-  assert.match(t, /aggiunta/, 'una prova nuova deve continuare a far decadere il verdetto');
-  // Dopo un verdetto si può solo TOGLIERE: il marcatore di rosso atteso aggiunge
-  // una riga, e il cancello del server non lo tollera. Proporlo qui sarebbe una
-  // trappola su una delle due strade.
-  assert.doesNotMatch(t, /test\.fail\(/);
-  // La chiusura le prove dei giri non le corre più: dire che una rossa la ferma è falso.
-  assert.doesNotMatch(t, /ferma la chiusura/);
-  // Senza rilievi in mano il testo rimanda all'elenco, non stampa una riga vuota.
-  assert.match(testoProveDaCancellare('claude/x', []), /elencati qui sopra/);
-});
-
 // ─── su un deposito git vero ────────────────────────────────────────────────
 //
 // Le funzioni pure qui sopra dicono cosa DECIDE il cancello; questo dice che
@@ -312,8 +294,8 @@ test('su un deposito vero: un caso tolto regge, un marcatore aggiunto no', () =>
 
 test('su un deposito vero: una prova del giro tolta dopo il verdetto non ferma la chiusura', () => {
   const { casa, git, verificato } = depositoConProva('filo-marcatori-tolta-');
-  git('rm', '-q', 'tests/verifica/locale-x/giro4.spec.mjs');
-  git('commit', '-qm', 'via la prova del rilievo uscito in un feedback suo');
+  // Con la funzione che le fa uscire a un pass (#3419): un commit fatto male da lei costerebbe un giro a ogni lavoro.
+  assert.deepEqual(togliProveDelGiro({ root: casa, cartella: 'tests/verifica/locale-x' }).tolte, ['tests/verifica/locale-x/giro4.spec.mjs']);
   const r = verdictForCurrentBranch(casa);
   assert.equal(r.ok, true, 'è la strada normale dal 23/09/2026: senza questo, svuotare la cartella costa un giro');
   assert.equal(r.tollerato, true);

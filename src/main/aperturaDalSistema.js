@@ -1,4 +1,4 @@
-// Filo fra i programmi che aprono pagine HTML, PDF e immagini (#2871): su Windows ProgID, voce di StartMenuInternet
+// Filo fra i programmi che aprono pagine HTML, PDF, immagini e fogli (#2871): su Windows ProgID, voce di StartMenuInternet
 // con le Capabilities e RegisteredApplications, sotto HKCU. Non sceglie il predefinito: Windows lo lascia solo
 // all'utente, e la chat lo porta alla pagina giusta. I tipi: OFFERTI_AL_SISTEMA in services/fileDelComputer.js.
 'use strict';
@@ -34,7 +34,7 @@ function regWindows({ eseguibile, argomenti = [], ext }) {
   righe.push(`[${CLIENTE}\\DefaultIcon]`, `@=${icona}`, '');
   righe.push(`[${CLIENTE}\\shell\\open\\command]`, `@=${s(cmd)}`, '');
   righe.push(`[${CLIENTE}\\Capabilities]`, `${s('ApplicationName')}=${s(NOME)}`,
-    `${s('ApplicationDescription')}=${s('Apre pagine HTML, PDF e immagini del computer in una scheda di Filo.')}`,
+    `${s('ApplicationDescription')}=${s('Apre pagine HTML, PDF, immagini e fogli di calcolo del computer in una scheda di Filo.')}`,
     `${s('ApplicationIcon')}=${icona}`, '');
   righe.push(`[${CLIENTE}\\Capabilities\\FileAssociations]`, ...ext.map((e) => `${s(`.${e}`)}=${s(PROGID)}`), '');
   righe.push(`[${CLIENTE}\\Capabilities\\StartMenu]`, `${s('StartMenuInternet')}=${s(NOME)}`, '');

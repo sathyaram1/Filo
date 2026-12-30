@@ -211,7 +211,7 @@
       if (fonti.length > 1) {
         const n = document.createElement('span');
         n.textContent = `${fonti.length} punti del filo`;
-        n.title = fonti.length > FONTI_IN_MENU ? 'Il tasto destro sulla riga elenca le conversazioni da cui viene' : 'Il tasto destro sulla riga li elenca tutti';
+        n.title = fonti.length > FONTI_IN_MENU ? 'Il tasto destro sulla riga elenca i principali' : 'Il tasto destro sulla riga li elenca tutti';
         meta.append(n);
       }
     } else if (it.nata && it.tipo !== 'sito') {
@@ -274,7 +274,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = 'Rimetti';
-      b.addEventListener('click', () => rimetti({ id, diario }));
+      b.addEventListener('click', () => (typeof id === 'function' ? id() : rimetti({ id, diario })));
       e.append(' · ', b);
     }
     e.hidden = false;
@@ -284,7 +284,7 @@
   async function decidi(it, tieni) {
     const r = await send({ type: MSG.FILO_MEMORIA_PROPOSTA, id: it.id, tieni });
     const perche = r && r.rifiuto ? r.rifiuto : 'somiglia a una riga che avevi tolto';
-    if (r && r.ok) esito(tieni ? (r.scritta ? 'Tenuta in memoria.' : `Non l'ho scritta: ${perche}.`) : 'Non la terrò.');
+    if (r && r.ok) esito(tieni ? (r.scritta ? 'Tenuta in memoria.' : `Non l'ho scritta: ${perche}.`) : 'Non la terrò.', tieni ? {} : { rimetti: () => rimettiCom({ proposta: it.id }) });
     else esito('Non ci sono riuscito: riprova.');
     await carica();
   }
@@ -295,14 +295,16 @@
     if (aperta && aperta.chiudi) await aperta.chiudi(false);
     const r = it.tipo === 'diario' ? await alDiario(it.id, 'togli')
       : await send(it.tipo === 'sito' ? { type: MSG.FILO_MEMORY_FORGET, sempreAperta: it.host } : { type: MSG.FILO_MEMORY_FORGET, ...it.via });
-    tolta(r, it.tipo === 'sito' ? `${it.host} non resta più aperto` : '', it.tipo === 'diario');
+    if (it.tipo === 'sito' && r && r.ok && r.tolta) {
+      esito(`${it.host} non resta più aperto`, { rimetti: () => rimettiCom({ sempreAperta: it.host, ts: it.nata }) });
+    } else tolta(r, it.tipo === 'diario');
     await carica();
   }
 
-  function tolta(r, testo = '', diario = false) {
+  function tolta(r, diario = false) {
     if (r && r.ok && r.tolta) {
       ultimaNascosta = r.id || null;
-      esito(testo || 'Tolta: non entra più nelle conversazioni', { rimetti: r.id || null, diario });
+      esito('Tolta: non entra più nelle conversazioni', { rimetti: r.id || null, diario });
     } else {
       esito(mancata(r));
     }
@@ -312,6 +314,13 @@
     const r = it.diario ? await alDiario(it.id, 'rimetti') : await send({ type: MSG.FILO_MEMORY_RESTORE, id: it.id });
     esito(r && r.ok && r.rimessa ? (it.diario ? 'Rimessa nel diario' : 'Rimessa in memoria') : mancata(r));
     if (ultimaNascosta === it.id) ultimaNascosta = null;
+    await carica();
+  }
+
+  // Una proposta scartata e un sito non più tenuto aperto non passano dalle nascoste: tornano al loro posto (#2556).
+  async function rimettiCom(cosa) {
+    const r = await send({ type: MSG.FILO_MEMORY_RESTORE, ...cosa });
+    esito(r && r.ok && r.rimessa ? 'Rimesso com\'era' : 'Non ci sono riuscito: riprova.');
     await carica();
   }
 
@@ -330,15 +339,17 @@
 
   // Dove una riga è nata: il primo messaggio dell'utente fra le sue fonti, se c'è (la risposta di Filo viene dopo).
   const nascita = (fonti) => fonti.find((f) => f.role === 'user') || fonti[0];
-  // Tante fonti (un giorno intero del diario): una per conversazione, o quella della sera resterebbe fuori. Ancora troppe:
-  // le prime dove la riga è nata, l'ultima dove è stata ripresa.
+  // Tante fonti (un giorno intero del diario): prima una per conversazione, o quella della sera resterebbe fuori; il posto
+  // che avanza va all'ultimo punto, dove la riga è stata ripresa, e poi ai primi.
   const FONTI_IN_MENU = 8;
   function fontiDaElencare(fonti) {
     if (fonti.length <= FONTI_IN_MENU) return fonti;
     const perChat = new Map();
     for (const f of fonti) perChat.set(f.chat, [...(perChat.get(f.chat) || []), f]);
     const punti = [...perChat.values()].map(nascita);
-    return punti.length > FONTI_IN_MENU ? [...punti.slice(0, FONTI_IN_MENU - 1), punti[punti.length - 1]] : punti;
+    const scelti = new Set(punti.length > FONTI_IN_MENU ? [...punti.slice(0, FONTI_IN_MENU - 1), punti[punti.length - 1]] : punti);
+    for (const f of [fonti[fonti.length - 1], ...fonti]) if (scelti.size < FONTI_IN_MENU) scelti.add(f);
+    return fonti.filter((f) => scelti.has(f));
   }
   // Con l'ora: i punti di un giorno del diario hanno tutti la stessa data.
   const nomeFonte = (f) => `${f.role === 'user' ? 'Vai al tuo messaggio' : 'Vai alla risposta di Filo'} · ${quando(f.ts, { conOra: true })}`;
@@ -417,7 +428,7 @@
         }
         smonta();
         if (inModifica === k) inModifica = null;
-        if ('tolta' in res) tolta(res, '', diario);
+        if ('tolta' in res) tolta(res, diario);
         else esito(res.corretta ? 'Corretta: vale dal prossimo messaggio' : 'Non c\'era più: ecco com\'è adesso');
         await carica();
         const dopo = res.testo ? [...nodi.values()].find((x) => x.it && x.it.testo === res.testo) : null;

@@ -1,6 +1,6 @@
 // L'AVVISO DELLE FUSIONI IN ATTESA — superficie dell'owner, un pezzo solo.
 //
-// PERCHÉ ESISTE (docs/SPEC-RIDISEGNO-MAX.md §10)
+// PERCHÉ ESISTE
 //   Il controllo deterministico di sicurezza del server blocca le fusioni che
 //   toccano le aree protette: le guardie, gli automatismi, le regole del
 //   database, le chiavi, l'aggiunta di dipendenze. È giusto per il lavoro delle
@@ -352,6 +352,7 @@
     bad_sha: 'il commit approvato non ha la forma di uno sha',
     github_unreachable: 'GitHub non rispondeva',
     github_limite: 'GitHub aveva finito le richieste concesse al server',
+    github_pausa: 'GitHub aveva chiesto al server una pausa per troppe richieste ravvicinate',
     github_no_token: 'il server non aveva la credenziale con cui scrive',
     github_404: 'GitHub non ha trovato il commit',
   };
@@ -360,12 +361,19 @@
     if (!r || String(r.reason || '') !== 'github_limite') return '';
     var d = new Date(Date.parse(String(r.riparteAlle || '')) + 59999); // al minuto dopo: ripremere prima darebbe lo stesso no
     var quando = isNaN(d) ? 'fra qualche minuto' : 'dopo le ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
-    return 'GitHub ha finito le richieste concesse al server: riprova ' + quando + '.';
+    // Il no per richieste troppo ravvicinate arriva anche a conto pieno (#3850): la causa la dice il server in `limiteTipo`.
+    var causa = r.limiteTipo === 'secondario'
+      ? 'GitHub ha chiesto al server una pausa per troppe richieste ravvicinate'
+      : 'GitHub ha finito le richieste concesse al server';
+    return causa + ': riprova ' + quando + '.';
   }
 
   function realignReasonText(reason) {
     // Il dettaglio del limite ripete la frase con l'ora in formato tecnico, e qui l'ora non serve: il lavoro riparte da sé.
-    var s = String(reason == null ? '' : reason).trim().replace(/\bgithub_limite \([^)]*\)/g, 'github_limite');
+    // Solo il dettaglio dice se era una pausa: questo motivo è una riga di testo, non porta `limiteTipo`.
+    var s = String(reason == null ? '' : reason).trim().replace(/\bgithub_limite \(([^)]*)\)/g, function (_, d) {
+      return /\bpausa\b/.test(d) ? 'github_pausa' : 'github_limite';
+    });
     if (!s) return '';
     return s.replace(/[a-z][a-z0-9_]*/g, function (tok) {
       return Object.prototype.hasOwnProperty.call(REALIGN_REASONS, tok) ? REALIGN_REASONS[tok] : tok;
@@ -419,7 +427,7 @@
   function rispostaPerCard(r, ripiego) {
     if (!r) return { ok: false, error: 'Il server non ha risposto.' };
     var limite = r.ok === false ? fraseDelLimite(r) : '';
-    if (limite) return { ok: false, error: limite, reason: String(r.reason), riparteAlle: String(r.riparteAlle || '') };
+    if (limite) return { ok: false, error: limite, reason: String(r.reason), riparteAlle: String(r.riparteAlle || ''), limiteTipo: String(r.limiteTipo || '') };
     if (r.ok === false) return { ok: false, error: String(r.detail || r.reason || ripiego || 'Non è riuscita.') };
     var out = { ok: true };
     // `detail` a esito riuscito è il seguito del sì (il comando da lanciare sul PC, #2199.10).
@@ -434,6 +442,8 @@
       };
     }
     if (Array.isArray(r.newBlocks)) out.newBlocks = r.newBlocks;
+    // Le domande che tengono fermo il lavoro dopo il sì (#3218.1): solo i loro numeri.
+    if (Array.isArray(r.aspetta)) out.aspetta = r.aspetta.map(String).filter(function (id) { return /^D-[1-9]\d{0,8}$/.test(id); });
     return out;
   }
 
@@ -491,7 +501,12 @@
     // Un lavoro locale il giro delle fusioni dal PC non lo prende: il server dice il comando da lanciare.
     // `resta`: è un passo dell'owner, la card non si rilegge via con la frase (#2199.10).
     if (r.result === 'server' && r.esito === 'al_pc') return chiusa({ kind: 'ok', resta: true, text: r.detail ? 'Approvata. ' + String(r.detail) : 'Approvata: il lavoro lo porta su main il tuo PC, alla prossima fusione dei lavori del server.' });
-    // Un'app che cambia regole del server entra in main solo insieme al server (#2199.2).
+    if (r.result === 'server' && r.esito === 'attesa_domanda') {
+      var domande = (r.aspetta || []).join(' e a ');
+      return chiusa({ kind: 'warn', text: 'Approvata, ma il lavoro è fermo finché non rispondi ' + (domande ? 'a ' + domande : 'alla domanda aperta su di lui')
+        + '. Dopo la risposta ripassa dalla verifica, e se la supera entra in main.' });
+    }
+    // L'app di un lavoro server delle routine entra in main solo insieme al server (#2199.2, #3218).
     if (r.result === 'server' && r.esito === 'rimandato') return chiusa({ kind: 'warn', text: 'Approvata, ma la parte del server non si può fondere adesso e l’app non entra da sola: il lavoro torna alle routine, poi entrano in main insieme.' });
     if (r.result === 'server' && r.esito === 'all_owner') return chiusa({ kind: 'warn', text: 'Approvata, ma il server non lo fonde ancora e l’app non entra da sola: la pratica torna a te, col motivo nella conversazione.' });
     if (r.result === 'server') return chiusa({ kind: 'ok', text: 'Approvata: il server porta il lavoro su main al prossimo giro.' });

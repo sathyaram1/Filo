@@ -15,7 +15,7 @@ const CHIAVE = 'sn_associazioni_codice';
 // Il ruolo «tutti» di LaunchServices (kLSRolesAll).
 const RUOLI_TUTTI = 0xFFFFFFFF;
 
-const tipi = () => globalThis.SN_LINGUAGGI_CODICE.associazioni();
+const tipi = (scelti) => globalThis.SN_LINGUAGGI_CODICE.associazioni(scelti);
 
 // ── Windows: un .reg solo, importato con reg.exe, sotto HKCU (niente permessi d'amministratore) ──────────────────
 const regStringa = (s) => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
@@ -59,7 +59,7 @@ function desktopLinux({ eseguibile, argomenti = [], mime }) {
     '[Desktop Entry]',
     'Type=Application',
     'Name=Filo',
-    'Comment=Apre il codice nell\'Editor di Filo',
+    'Comment=Apre in Filo i file di testo e di codice',
     `Exec=${[eseguibile, ...argomenti].map(desktopArg).join(' ')} %F`,
     'Terminal=false',
     'NoDisplay=true',
@@ -181,11 +181,10 @@ function lanciatore({ env = process.env, piattaforma = process.platform } = {}) 
 let coda = Promise.resolve();
 const registro = [];
 
-async function applica(acceso, { prima = {} } = {}) {
+async function applica(acceso, { prima = {}, t = tipi() } = {}) {
   const piattaforma = process.platform;
   const l = lanciatore();
   if (piattaforma === 'darwin' && !l.impacchettato && acceso) return { ok: false, motivo: 'sviluppo' };
-  const t = tipi();
   // Le prove non cambiano il sistema di chi le lancia, e non lo leggono: il piano si scrive e basta.
   const prova = process.env.NODE_ENV === 'test';
   const precedenti = acceso && !prova ? await leggiPrecedenti(piattaforma, t) : (prima.precedenti || {});
@@ -229,9 +228,20 @@ function sincronizza(settings) {
     const salvato = ((await storage.get([CHIAVE]))[CHIAVE]) || {};
     const chi = lanciatore();
     const firma = [chi.eseguibile, ...chi.argomenti].join('\u0000');
-    if (voluto && salvato.acceso && salvato.firma === firma) return { ok: true, fatto: false };
+    const e = (settings && settings.editorCodice) || {};
+    const t = tipi({ md: e.md, json: e.json, csv: e.csv, log: e.log, txt: e.txt });
+    // Chi l'aveva acceso prima dei tipi a scelta non li ha salvati: aveva quelli di serie.
+    const presi = salvato.tipi || tipi();
+    const stessi = JSON.stringify(presi) === JSON.stringify(t);
+    if (voluto && salvato.acceso && salvato.firma === firma && stessi) return { ok: true, fatto: false };
     if (!voluto && !salvato.acceso) return { ok: true, fatto: false };
-    const r = await applica(voluto, { prima: salvato });
+    let r = { ok: true };
+    // Cambiati i tipi si rimettono prima tutti i programmi di prima: un tipo tolto deve tornare al suo.
+    if (salvato.acceso && (!voluto || !stessi)) {
+      r = await applica(false, { prima: salvato, t: presi });
+      if (r.ok && voluto) { await storage.set({ [CHIAVE]: { acceso: false } }); salvato.acceso = false; }
+    }
+    if (r.ok && voluto) r = await applica(true, { prima: salvato, t });
     if (!r.ok) {
       if (r.motivo !== 'sviluppo') {
         avvisa(voluto
@@ -240,7 +250,7 @@ function sincronizza(settings) {
       }
       return r;
     }
-    await storage.set({ [CHIAVE]: voluto ? { acceso: true, firma, precedenti: salvato.acceso ? salvato.precedenti || {} : r.precedenti || {} } : { acceso: false } });
+    await storage.set({ [CHIAVE]: voluto ? { acceso: true, firma, tipi: t, precedenti: salvato.acceso ? salvato.precedenti || {} : r.precedenti || {} } : { acceso: false } });
     return { ok: true, fatto: true };
   });
   coda = giro.catch(() => {});

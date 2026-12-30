@@ -141,7 +141,23 @@ test('la soglia si chiede anche a Filo, e il registro dei cambi la nomina', () =
   assert.deepEqual(P.buildPreferencePartial('corsiaveloce.soglia', 'predefinito').partial, { corsiaVeloce: { soglia: null } });
   assert.equal(P.buildPreferencePartial('soglia della corsia veloce', '20'), null, 'fuori dai limiti: rifiutato, non stretto di nascosto');
   assert.match(globalThis.SN_CAMBI.fraseCambio({ chiave: 'corsiaVeloce.soglia', prima: null, dopo: 0.95 }), /95%/);
-  assert.deepEqual(K.DEFAULT_SETTINGS.corsiaVeloce, { soglia: null });
+  assert.deepEqual(K.DEFAULT_SETTINGS.corsiaVeloce, { soglia: null, bozza: true });
+});
+
+test('la preparazione mentre si scrive e i ricordi automatici si cambiano anche a parole (#3271)', () => {
+  const P = globalThis.SN_PREF;
+  const frase = (partial) => globalThis.SN_CAMBI.fraseCambio(partial);
+  assert.deepEqual(P.buildPreferencePartial('corsiaVeloce.bozza', 'no').partial, { corsiaVeloce: { bozza: false } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.soglia', '50').partial, { ricordi: { soglia: 0.5 } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.soglia', 'predefinito').partial, { ricordi: { soglia: null } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.massimo', '3').partial, { ricordi: { massimo: 3 } });
+  assert.deepEqual(P.buildPreferencePartial('ricordi.massimo', '0').partial, { ricordi: { massimo: 0 } });
+  assert.equal(P.buildPreferencePartial('ricordi.massimo', '50'), null);
+  assert.equal(P.buildPreferencePartial('ricordi.soglia', '2'), null);
+  assert.deepEqual(K.DEFAULT_SETTINGS.ricordi, { soglia: null, massimo: null });
+  for (const c of [{ chiave: 'corsiaVeloce.bozza', prima: true, dopo: false }, { chiave: 'ricordi.soglia', prima: null, dopo: 0.5 }, { chiave: 'ricordi.massimo', prima: null, dopo: 3 }]) {
+    assert.ok(frase(c) && !frase(c).includes(c.chiave), `${c.chiave}: una frase, non il nome interno`);
+  }
 });
 
 test('durate e orari in inglese (#3178)', () => {
@@ -160,6 +176,17 @@ test('durate e orari in inglese (#3178)', () => {
   // Le italiane restano com'erano.
   assert.deepEqual(v(C.candidati.orari('svegliami alle 7:30')), ['07:30']);
   assert.deepEqual(v(C.candidati.orari('sveglia alle 7 di sera')), ['19:00']);
+});
+
+// L'ora della riflessione detta in chat (#3450) si legge come quella di una sveglia.
+test('un’ora detta da sola, a cifre o a parole; più ore, o altro, non sono un’ora', () => {
+  for (const [v, a] of Object.entries({
+    22: '22:00', '22:30': '22:30', 'alle 21:30': '21:30', 'le 10 di sera': '22:00', 'alle 9 e mezza di sera': '21:30',
+    'alle dieci di sera': '22:00', 'dopo le 21': '21:00', mezzanotte: '00:00', '11 di notte': '23:00', 'le 2 di notte': '02:00', '12 di notte': '00:00',
+  })) assert.equal(C.oraSola(v), a, v);
+  for (const v of ['', null, '25', '22:75', 'tardi', '7 o 8', 'alle 22 il tema scuro']) assert.equal(C.oraSola(v), null, String(v));
+  assert.deepEqual(C.candidati.orari('sveglia alle 9 e mezza di sera').map((x) => x.valore), ['21:30']);
+  assert.deepEqual(globalThis.SN_PREF.buildPreferencePartial('ora_riflessione', 'alle dieci di sera').partial, { riflessione: { ora: '22:00' } });
 });
 
 test('i pezzi: un candidato solo si prende, più candidati li sceglie il classificatore', () => {
@@ -232,7 +259,8 @@ test('al classificatore vanno solo le parole scritte dall\'utente, da sole', () 
   // Il turno della chat la chiede con i suoi dati veri, e non parte per altre strade.
   const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
   assert.match(turno, /Corsia\.parte\(\{ turnoDellUtente, messaggioDaFuori, accoglienza: onbActive, gettoni, citazione \}\)/);
-  assert.equal((sorgenteDelTurno().match(/Corsia\.avvia\(/g) || []).length, 1);
+  assert.match(turno, /turno\.ctrl && soloParole && !ripresa\s*\? Bozza\.delTurno\(scheda, userMessage/);
+  assert.equal((sorgenteDelTurno().match(/Corsia\.avvia\(|Bozza\.delTurno\(/g) || []).length, 1);
 });
 
 test('in Opzioni il campo vuoto della corsia dice che è spenta', () => {
@@ -437,8 +465,8 @@ test('il classificatore che cade non rompe il turno, e la Cronologia AI lo regis
 });
 
 test('il turno della chat usa la corsia, con le dipendenze vere', () => {
-  const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
-  assert.match(turno, /Corsia\.avvia\(userMessage/);
+  const bozza = readFileSync(new URL('../../src/main/services/bozzaChat.js', import.meta.url), 'utf8');
+  assert.match(bozza, /const corsia = b \? b\.esito : Corsia\.avvia\(testo/);
   assert.match(pezzoDelTurno('turnoGiro.js'), /Corsia\.gareggia\(corsia, conRipiego/);
   const main = readFileSync(new URL('../../src/main/services/corsiaVeloce.js', import.meta.url), 'utf8');
   assert.match(main, /catena: Eff\.buildAttemptChain/, 'la catena vera: è lei che toglie il classificatore coi soli pesi aperti');

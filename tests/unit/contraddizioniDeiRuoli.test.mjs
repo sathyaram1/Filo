@@ -93,30 +93,9 @@ test('punto 1: l\'intestazione del worker dice che vale il ruolo, e quale copia 
   }
 });
 
-test('punto 1: il prompt minimo del worker scritto dall\'orchestratore dice che, dove differiscono, vale il ruolo', () => {
-  const prompt = ruolo('orchestrator.md').split('Prompt del worker (minimo):')[1].split('Il worker si lancia')[0];
-  assert.match(prompt, /Dove il ruolo dice altro da questo prompt \(percorsi degli strumenti compresi\), vale il ruolo/);
-});
-
-test('punto 2: chi riallinea sa cosa fare di un file generato in conflitto', () => {
-  const t = ruolo('resolver-rebase.md');
-  assert.match(t, /`functions\/tools\/l5-rigioco\.json`\) non si fonde a righe: tieni la versione di `main` e rilancia lo strumento che lo genera/);
-});
-
-test('punti 2 e 4: un ramo che non porta niente ha la sua regola per chi riallinea e per chi verifica', () => {
-  for (const f of ['resolver-rebase.md', 'verifier.md', 'verifier-riallineamento.md']) {
-    const t = ruolo(f);
-    assert.match(t, /## Un ramo che non porta niente/, f);
-    assert.match(t, /--motivo "altro: il lavoro è già tutto su main \(<sha della fusione>\)"/, f);
-    assert.match(t, /Chi verifica non cerca un diff: verifica la richiesta sul codice com'è, che è main/, f);
-  }
-  assert.ok(TESTO_RAMO_VUOTO.includes('«Un ramo che non porta niente»'), 'il payload rimanda alla sezione che esiste');
-});
-
-test('punti 2 e 3: il riallineamento di un lavoro server dice quale ramo col rebase e quale col merge', () => {
-  const t = ruolo('_lavoro-server.md');
-  assert.match(t, /Il ramo di Filo si riallinea col rebase del tuo ruolo, anche quando la critica parla solo del server/);
-  assert.match(t, /il divieto di `git merge` del ruolo vale per il ramo di Filo, non per questo/);
+test('punti 2 e 4: la sezione a cui rimanda il payload di un ramo che non porta niente esiste nei ruoli che lo ricevono', () => {
+  for (const f of ['resolver-rebase.md', 'verifier.md', 'verifier-riallineamento.md']) assert.match(ruolo(f), /## Un ramo che non porta niente/, f);
+  assert.ok(TESTO_RAMO_VUOTO.includes('«Un ramo che non porta niente»'));
 });
 
 test('punto 3: a chi verifica un riallineamento col commit verificato uguale alla punta si dice quale diff leggere', async () => {

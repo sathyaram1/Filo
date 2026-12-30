@@ -228,7 +228,7 @@ test('gesto: paga solo la cosa che ha toccato; il rilascio del mouse tocca anche
 
 test('tetto: le azioni contate sono quelle automatiche di SN_CONST', () => {
   const A = SN_CONST.ACTIONS;
-  assert.deepEqual(Object.keys(Tetto.GRUPPI).sort(), [A.EXPLAIN, A.SPELLCHECK_SEMANTIC, A.SPELLCHECK_CONTEXT, A.PRECARICO_LINK, A.TRANSLATE_PAGE].sort());
+  assert.deepEqual(Object.keys(Tetto.GRUPPI).sort(), [A.EXPLAIN, A.SPELLCHECK_SEMANTIC, A.SPELLCHECK_CONTEXT, A.PRECARICO_LINK, A.TRANSLATE_PAGE, A.SCHEDA_PAGINA].sort());
   for (const g of Object.values(Tetto.GRUPPI)) assert.ok(Tetto.TETTI[g] > 0, `il gruppo ${g} ha un tetto`);
 });
 
@@ -299,8 +299,8 @@ test('tetto: ogni gruppo toccato avvisa una volta per pausa dalla stessa strada,
   const avvisi = [];
   const t = Tetto.crea({ ora: orologio().ora, avvisa: (wc, fermo, frase) => avvisi.push({ id: wc.id, gruppo: fermo.gruppo, frase }) });
   const A = SN_CONST.ACTIONS;
-  for (const [action, gruppo] of [[A.EXPLAIN, 'spiegazioni'], [A.PRECARICO_LINK, 'precarico']]) {
-    const wc = wcFinto(gruppo === 'precarico' ? 21 : 20);
+  for (const [action, gruppo] of [[A.EXPLAIN, 'spiegazioni'], [A.PRECARICO_LINK, 'precarico'], [A.SCHEDA_PAGINA, 'schede']]) {
+    const wc = wcFinto(gruppo.length + 20);
     for (let i = 0; i < Tetto.TETTI[gruppo]; i += 1) assert.equal(t.ferma({ action }, wc), null);
     const r = t.ferma({ action }, wc);
     assert.equal(r.ok, false);
@@ -308,5 +308,5 @@ test('tetto: ogni gruppo toccato avvisa una volta per pausa dalla stessa strada,
     assert.ok(r.error.includes(String(Tetto.TETTI[gruppo])), r.error);
     assert.deepEqual(t.ferma({ action }, wc), r, 'oltre il tetto la risposta resta quella');
   }
-  assert.deepEqual(avvisi.map((a) => a.gruppo), ['spiegazioni', 'precarico']);
+  assert.deepEqual(avvisi.map((a) => a.gruppo), ['spiegazioni', 'precarico', 'schede']);
 });

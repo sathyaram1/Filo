@@ -13,8 +13,9 @@ const COMMANDS = Object.freeze(Object.fromEntries(globalThis.SN_TASTI.AZIONI_FIL
 
 // All'avvio e a ogni cambio delle impostazioni: da qui in poi valgono i tasti nuovi, e i vecchi tornano alla pagina.
 function configura(settings) {
-  globalThis.SN_TASTI.usaScorciatoieFilo(settings && settings.scorciatoie);
+  globalThis.SN_TASTI.usaScorciatoieFilo(settings && settings.scorciatoie, settings && settings.combinazioni);
   require('./lettereDiFilo').configura(settings);
+  require('./combinazioni').configura(settings);
 }
 
 // Le combinazioni degli elementi dei pannelli delle app (#1433): la chat e il salvataggio le confrontano con le quattro,
@@ -76,12 +77,14 @@ function collegaScorciatoie(wc, finestra) {
   if (!wc || typeof wc.on !== 'function') return;
   // Il doppio Ctrl (#2377) vede ogni tasto e ogni clic: i tocchi valgono da qualunque vista abbia il fuoco.
   const Lettere = require('./lettereDiFilo');
+  const Combinazioni = require('./combinazioni');
   wc.on('input-event', (_e, input) => { try { Lettere.mouse(wc, input); } catch (_) {} });
   wc.on('before-input-event', (event, input) => {
     if (staRegistrandoTasti(wc)) return;
     try { if (Lettere.tasto(wc, event, input, finestra)) return; } catch (e) { console.warn('[Filo] doppio Ctrl', e && e.message ? e.message : e); }
     if (tastoSchermoIntero(wc, event, input, finestra)) return;
     if (tastoTastiera(event, input, finestra)) return;
+    try { if (Combinazioni.tasto(wc, event, input, finestra)) return; } catch (e) { console.warn('[Filo] combinazione di tasti', e && e.message ? e.message : e); }
     const command = comandoDaTasto(input);
     if (!command) return;
     event.preventDefault();

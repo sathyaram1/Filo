@@ -14,20 +14,36 @@ function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Dat
     return classifica(messaggio, { signal }).catch(() => null);
   }
 
-  async function classifica(messaggio, { signal } = {}) {
+  // Su una bozza: la voce per la Cronologia AI aspetta `scrivi()`, perché una bozza mai inviata non si archivia.
+  function prepara(messaggio, { signal } = {}) {
+    let voce = null;
+    let inviata = false;
+    const esito = classifica(messaggio, { signal, archivia: (v) => { if (inviata) scriviVoce(v); else voce = v; } }).catch(() => null);
+    return { esito, scrivi() { inviata = true; if (voce) scriviVoce(voce); voce = null; } };
+  }
+
+  // Slot vuoto = corsia spenta. «Solo pesi aperti» toglie il classificatore dalla catena: la catena non si costruisce
+  // e nessuna chiamata parte.
+  function tentativi(s) {
+    const ref = modelloPer(s, ACTION());
+    if (!globalThis.SN_CONST.parseModelRefs(ref).length) return [];
+    try { return catena(s, ref, ACTION()) || []; } catch (_) { return []; }
+  }
+  const accesa = (s) => tentativi(s).length > 0;
+
+  function scriviVoce(voce) {
+    if (storia) Promise.resolve(storia.append(voce)).catch(() => {});
+  }
+
+  async function classifica(messaggio, { signal, archivia = scriviVoce } = {}) {
     const C = globalThis.SN_CORSIA_VELOCE;
     const D = globalThis.SN_DOMANDE_TURNO;
     const req = C && D && D.richiesta(messaggio);
     if (!req) return null;
     const s = await impostazioni();
     const action = ACTION();
-    const ref = modelloPer(s, action);
-    // Slot vuoto = corsia spenta. «Solo pesi aperti» toglie il classificatore dalla catena: la catena non si costruisce
-    // e nessuna chiamata parte.
-    if (!globalThis.SN_CONST.parseModelRefs(ref).length) return null;
-    let attempts;
-    try { attempts = catena(s, ref, action); } catch (_) { return null; }
-    if (!Array.isArray(attempts) || !attempts.length) return null;
+    const attempts = tentativi(s);
+    if (!attempts.length) return null;
     const t0 = ora();
     let answers = null;
     let r = null;
@@ -44,21 +60,20 @@ function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Dat
     let owner = null;
     try { owner = sogliaOwner(); } catch (_) {}
     const soglia = C.sogliaPer({ utente: s.corsiaVeloce && s.corsiaVeloce.soglia, owner, modello });
-    const esito = answers ? { ...C.leggi(req, answers, { soglia }), ...D.leggi(answers), soglia, modello, provider: (r && r.provider) || attempts[0].provider } : null;
+    const letto = D.leggi(answers, { ricordi: s.ricordi && s.ricordi.soglia });
+    const esito = answers ? { ...C.leggi(req, answers, { soglia }), ...letto, soglia, modello, provider: (r && r.provider) || attempts[0].provider } : null;
     // La Cronologia AI la mostra accanto al turno della chat, coi suoi tempi: è lì che si misura il guadagno.
-    if (storia) {
-      Promise.resolve(storia.append({
-        action, provider: (r && r.provider) || attempts[0].provider, model: (r && r.model) || attempts[0].model,
-        servedBy: r && r.servedBy, policyViolation: !!(r && r.violation),
-        input: { messaggio: req.state.messaggio }, origin: 'filo:chat', costEur: (r && r.costEur) || 0,
-        output: esito ? `${esito.intenzione}${esito.chiamata || esito.soloTesto ? ' (agisce)' : ''}` : `[${(errore && errore.message) || 'nessuna risposta'}]`,
-        timing: { totalMs: ora() - t0 },
-      })).catch(() => {});
-    }
+    archivia({
+      action, provider: (r && r.provider) || attempts[0].provider, model: (r && r.model) || attempts[0].model,
+      servedBy: r && r.servedBy, policyViolation: !!(r && r.violation),
+      input: { messaggio: req.state.messaggio }, origin: 'filo:chat', costEur: (r && r.costEur) || 0,
+      output: esito ? `${esito.intenzione}${esito.chiamata || esito.soloTesto ? ' (agisce)' : ''}` : `[${(errore && errore.message) || 'nessuna risposta'}]`,
+      timing: { totalMs: ora() - t0 },
+    });
     return esito;
   }
 
-  return { avvia, classifica, gareggia };
+  return { avvia, prepara, accesa, classifica, gareggia };
 }
 
 // Al classificatore vanno solo le parole scritte dall'utente, da sole: un testo da fuori (incollato, un'immagine, un
@@ -161,4 +176,6 @@ async function nomeInUso() {
 module.exports = {
   crea, gareggia, parte, giaPronta, NON_ANCORA, nomeInUso,
   avvia: (messaggio, opts) => app().avvia(messaggio, opts),
+  prepara: (messaggio, opts) => app().prepara(messaggio, opts),
+  accesa: (settings) => app().accesa(settings),
 };

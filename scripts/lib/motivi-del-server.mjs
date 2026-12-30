@@ -31,9 +31,23 @@ export function pausaDelLimite(body, restaMs, nowMs = Date.now()) {
 
 const oraDi = (alle) => (Number.isFinite(Date.parse(String(alle || ''))) ? ` Ripartono alle ${new Date(alle).toISOString().slice(11, 16)} UTC.` : '');
 
+// Il no per richieste troppo ravvicinate arriva anche a conto pieno: chi legge «finite» cercherebbe la causa sbagliata.
+const inPausa = (r) => !!r && r.limiteTipo === 'secondario';
+
+/** La causa del limite in una frase, senza punto. `r`: { limiteTipo } come arriva dal server. PURA. */
+export function causaDelLimite(r) {
+  return inPausa(r) ? 'GitHub ha chiesto al server una pausa per troppe richieste ravvicinate' : 'GitHub ha finito le richieste concesse al server';
+}
+
+/** I campi dell'attesa che una risposta del server porta, da copiare nell'esito: la sua ora e il suo tipo. PURA. */
+export function campiDellAttesa(body) {
+  const di = (k) => (body && body[k] ? { [k]: String(body[k]) } : {});
+  return { ...di('riparteAlle'), ...di('limiteTipo') };
+}
+
 /** La riga prima di aspettare la ripartenza. PURA. */
 export function rigaDelLimite(body, ms) {
-  return `GitHub ha finito le richieste concesse al server.${oraDi(body && body.riparteAlle)} Niente è registrato: riprovo da solo fra ${Math.ceil(ms / 1000)} s, non interrompere (se la chiamata passa in sottofondo, aspettala con «aspetta»).`;
+  return `${causaDelLimite(body)}.${oraDi(body && body.riparteAlle)} Niente è registrato: riprovo da solo fra ${Math.ceil(ms / 1000)} s, non interrompere (se la chiamata passa in sottofondo, aspettala con «aspetta»).`;
 }
 
 /**
@@ -45,11 +59,11 @@ export function testoVerificaAzzerata(r) {
   return 'La verifica è stata azzerata perché il contenuto è cambiato dopo il pass, e il lavoro è già tornato in verifica: rilascia il biglietto senza --guasto, non è un guasto.';
 }
 
-/** L'istruzione di chi si è fermato sul limite; '' se il motivo è un altro. `r`: { reason, riparteAlle }. PURA. */
+/** L'istruzione di chi si è fermato sul limite; '' se il motivo è un altro. `r`: { reason, riparteAlle, limiteTipo }. PURA. */
 export function testoDelLimite(r) {
   if (!limiteDiGithub(r && r.reason)) return '';
   return [
-    `GITHUB HA FINITO LE RICHIESTE DEL SERVER: il tuo lavoro non c'entra, e niente è stato registrato.${oraDi(r.riparteAlle)}`,
+    `${inPausa(r) ? 'GITHUB HA CHIESTO UNA PAUSA AL SERVER, troppe richieste ravvicinate' : 'GITHUB HA FINITO LE RICHIESTE DEL SERVER'}: il tuo lavoro non c'entra, e niente è stato registrato.${oraDi(r.riparteAlle)}`,
     'Rilascia il biglietto senza --guasto: il ramo resta com\'è, e il lavoro torna in coda da solo dopo quell\'ora.',
   ].join('\n');
 }

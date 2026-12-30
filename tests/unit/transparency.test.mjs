@@ -136,6 +136,25 @@ test('asText dà all\'agente il documento intero, e l\'indice se non sa quale ch
   }
 });
 
+// #3271: la privacy diceva un modello e il testo andava a un altro, cambiato fra i predefiniti senza toccare la pagina.
+test('il modello della corsia veloce si nomina dove il documento ne parla, e se quello in uso è un altro si dice l\'altro', () => {
+  const { T } = loadModules();
+  for (const id of ['models', 'privacy', 'privacy-completa']) {
+    const doc = T.get(id);
+    const voce = (doc.modelli || []).find((m) => m.funzione === 'filo_chat_corsia');
+    assert.ok(voce, `«${id}» non nomina il modello della corsia veloce`);
+    assert.ok(doc.html.includes(`data-modello="${voce.funzione}"`) && T.asText(id).includes(voce.nome));
+    assert.equal(T.asText(id, { filo_chat_corsia: voce.diSerie }), T.asText(id));
+    const altro = T.asText(id, { filo_chat_corsia: 'typesafe/jev-1.14' });
+    assert.ok(altro.includes('typesafe/jev-1.14') && !altro.includes(voce.nome), `«${id}» dice ancora ${voce.nome}`);
+    // Fuori da Filo non c'è un modello in uso da chiedere: resta il nome, senza segni.
+    const sito = readFileSync(join(ROOT, 'site', 'transparency', `${id}.html`), 'utf8');
+    assert.ok(sito.includes(voce.nome) && !sito.includes('data-modello'));
+  }
+  // Il nome scritto a mano accanto alla corsia è la porta da cui la pagina invecchia.
+  for (const id of ['privacy', 'privacy-completa']) assert.doesNotMatch(T.asText(id), /\bJev\b|TypeSafe/);
+});
+
 test('la pagina pubblica è autonoma: niente richieste a domini esterni per rendersi', () => {
   const p = join(ROOT, 'site', 'transparency', 'models.html');
   assert.ok(existsSync(p), 'la pagina pubblica non è stata generata');

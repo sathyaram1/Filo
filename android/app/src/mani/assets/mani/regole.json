@@ -1,0 +1,110 @@
+{
+  "spiegazione": "Quali app Filo non apre, e quanto pesa un gesto. Tutto in minuscolo e senza accenti, a parole intere. Le legge aree/mani/Regole.kt. Banche, pagamenti e salute stanno in assets/ascolto/regole.json, dove servono anche alle notifiche. «app»: l'identificativo, o come comincia; «pezzi»: parole del nome mostrato. «assensi» e «prosegue»: tasti che da soli non dicono cosa fanno, i primi vogliono sempre la conferma. «disdette»: con altre parole dietro vogliono dire cancellare. «premesse»: ciò che in una domanda sta prima del verbo. In «campi» le parole che indicano una password sono quelle del PC: le altre stanno nelle regole delle notifiche. I verbi comprendono quelli del PC (src/shared/targetClassify.js): lo controlla tests/unit/androidMani.test.mjs.",
+  "app": {
+    "PASSWORD": {
+      "app": [
+        "com.agilebits.onepassword", "com.onepassword", "com.x8bit.bitwarden", "com.lastpass", "com.dashlane", "com.callpod.android_apps.keeper", "io.enpass", "com.nordpass", "com.siber.roboform",
+        "proton.android.pass", "keepass2android", "com.kunzisoft.keepass", "com.keepassdroid", "com.samsung.android.samsungpass", "com.samsung.android.authfw", "com.kaspersky.passwordmanager",
+        "com.google.android.apps.authenticator2", "com.azure.authenticator", "com.authy.authy", "com.duosecurity.duomobile", "org.fedorahosted.freeotp", "com.beemdevelopment.aegis", "com.twofasapp", "org.shadowice.flocke.andotp",
+        "com.lastpass.authenticator", "com.yubico", "com.okta.android.auth", "it.ipzs.cieid", "posteitaliane.posteapp.appposteid", "it.aruba.spid", "it.sielte", "com.infocert", "it.infocert", "com.lepida", "it.namirial", "com.teamsystem.id"
+      ],
+      "pezzi": ["password", "passwords", "authenticator", "1password", "bitwarden", "keepass", "keepassdx", "lastpass", "dashlane", "nordpass", "enpass", "roboform", "proton pass", "samsung pass", "authy", "duo mobile", "freeotp", "aegis", "2fas", "posteid", "cieid", "spid", "myinfocert", "lepidaid", "otp", "portachiavi"]
+    },
+    "SICUREZZA": {
+      "app": [
+        "android", "com.android.settings", "com.android.permissioncontroller", "com.google.android.permissioncontroller", "com.android.systemui", "com.android.keychain", "com.android.certinstaller", "com.android.vpndialogs",
+        "com.google.android.gms", "com.google.android.gsf", "com.google.android.settings", "com.google.android.apps.adm", "com.google.android.safetycenter", "com.android.managedprovisioning", "com.android.credentialmanager",
+        "com.google.android.apps.work.clouddpc", "com.samsung.android.settings", "com.samsung.android.sm", "com.samsung.android.lool", "com.samsung.knox", "com.sec.knox", "com.samsung.android.biometrics", "com.samsung.accessibility",
+        "com.miui.securitycenter", "com.miui.securityadd", "com.miui.securitycore", "com.huawei.systemmanager", "com.coloros.safecenter", "com.oplus.safecenter", "com.oneplus.security", "com.oplus.securitypermission", "com.vivo.permissionmanager",
+        "com.iqoo.secure", "com.motorola.settings", "com.lge.settings", "com.asus.mobilemanager", "com.transsion.phonemaster"
+      ],
+      "pezzi": ["impostazioni", "settings", "sicurezza e privacy"]
+    },
+    "INSTALLAZIONE": {
+      "app": [
+        "com.android.vending", "com.android.packageinstaller", "com.google.android.packageinstaller", "com.samsung.android.packageinstaller", "com.miui.packageinstaller", "com.sec.android.app.samsungapps", "com.amazon.venezia",
+        "com.huawei.appmarket", "com.xiaomi.mipicks", "com.xiaomi.market", "com.heytap.market", "com.oppo.market", "com.bbk.appstore", "com.vivo.appstore", "org.fdroid", "com.aurora.store", "com.aurora.adroid", "com.apkpure", "com.uptodown",
+        "cm.aptoide", "com.apkmirror", "dev.imranr.obtainium", "com.looker.droidify", "com.machiav3lli.fdroid"
+      ],
+      "pezzi": ["play store", "galaxy store", "appgallery", "app store", "f-droid", "aurora store", "aptoide", "apkpure", "uptodown", "installazione app", "programma di installazione", "package installer"]
+    },
+    "INCONTRI": {
+      "app": [
+        "com.tinder", "com.bumble", "co.hinge.app", "com.okcupid", "com.badoo", "com.grindrapp", "com.pof", "com.match", "com.meetic", "com.ftw_and_co.happn", "com.happn", "com.ftwandco.happn", "com.once", "com.feeld", "com.jackd", "com.planetromeo",
+        "com.lovoo", "com.innercircle", "com.wapo", "com.taimi", "com.hily", "com.jaumo", "com.zoosk", "com.eharmony", "com.adultfriendfinder", "com.ashleymadison", "com.weareher.her", "com.hornet"
+      ],
+      "pezzi": ["tinder", "bumble", "hinge", "okcupid", "badoo", "grindr", "meetic", "happn", "feeld", "planetromeo", "lovoo", "dating", "incontri"]
+    },
+    "TELEFONO": {
+      "app": ["com.android.dialer", "com.google.android.dialer", "com.samsung.android.dialer", "com.samsung.android.incallui", "com.android.incallui", "com.android.phone", "com.android.server.telecom", "com.miui.voip", "com.coloros.phonemanager", "com.motorola.dialer"],
+      "pezzi": []
+    }
+  },
+  "indirizzo": ["url_bar", "url_field", "location_bar_edit_text", "mozac_browser_toolbar_url_view", "omnibartextinput", "addressbar_url", "addressbar_url_box", "url", "address_bar"],
+  "verbi": {
+    "MANDA": [
+      "invia", "inviare", "inviato", "inviata", "inviati", "inviate", "inviando", "invio", "inviarlo", "inviarla", "inviali", "spedisci", "spedire", "spedito", "spedita", "spediti", "manda", "mandare", "mandalo", "mandala",
+      "inoltra", "inoltrare", "inoltro", "rispondi a tutti", "rispondere a tutti", "condividi", "condividere", "condiviso", "condivisa", "condivisione", "condividendo", "invita", "invitare", "invitato", "invitata", "invitati", "invito",
+      "send", "sent", "sending", "share", "sharing", "forward", "submit", "invite", "invited", "inviting", "reply all", "reply to all",
+      "enviar", "compartir", "reenviar", "envoyer", "partager", "transferer", "senden", "absenden", "teilen", "weiterleiten"
+    ],
+    "PUBBLICA": ["pubblica", "pubblicare", "pubblicato", "pubblicata", "pubblicazione", "publish", "published", "publishing", "post", "tweet", "publicar", "publier", "veroffentlichen"],
+    "PAGA": [
+      "paga", "pagare", "pagamento", "paga ora", "procedi al pagamento", "acquista", "acquistare", "acquisto", "acquista ora", "compra", "comprare", "compra ora", "ordina", "abbonati", "abbonarsi", "abbonamento", "rinnova", "rinnovare", "rinnovo",
+      "pagando", "trasferisci", "trasferire", "transfer", "prenota", "prenotare", "prenotazione", "bonifico", "ricarica", "scommetti", "dona", "vai alla cassa",
+      "pay", "pay now", "payment", "buy", "buy now", "purchase", "purchasing", "checkout", "check out", "order now", "subscribe", "subscribing", "subscription", "renew", "renewal", "book now", "donate",
+      "pagar", "comprar", "payer", "acheter", "commander", "bezahlen", "zahlen", "kaufen", "bestellen"
+    ],
+    "CANCELLA": [
+      "elimina", "eliminare", "eliminato", "eliminata", "eliminati", "eliminate", "eliminando", "eliminazione", "elimino", "eliminera", "eliminerai", "eliminarlo", "eliminarla", "eliminarli", "eliminarle", "eliminalo", "eliminala", "eliminali",
+      "cancella", "cancellare", "cancellato", "cancellata", "cancellati", "cancellate", "cancellando", "cancellazione", "cancellera", "cancellarlo", "cancellarla", "cancellarli", "cancellarle",
+      "rimuovi", "rimuovere", "rimosso", "rimossa", "rimossi", "rimosse", "rimozione", "rimuovendo", "rimuovera", "rimuoverlo", "rimuoverla", "rimuoverli", "rimuoverle", "svuota", "svuotare", "svuotato", "svuotata", "svuotamento",
+      "formatta", "formattare", "formattato", "formattata", "formattazione", "impostazioni di fabbrica", "reimposta", "reimpostare", "reimpostazione", "reimposta questo pc", "disinstalla", "disinstallare", "disinstallato", "disinstallata", "disinstallazione",
+      "revoca", "revocare", "revocato", "revocata", "revocati", "disdici", "disdire", "disdetta", "abbandona", "esci dal gruppo", "blocca", "scarta", "scartare",
+      "delete", "deleted", "deleting", "deletion", "remove", "removed", "removing", "removal", "erase", "erased", "erasing", "empty", "format", "formatting", "reset", "factory reset", "factory settings", "uninstall", "uninstalled", "uninstalling",
+      "revoke", "revoked", "revoking", "discard", "leave group", "block", "unsubscribe",
+      "eliminar", "borrar", "supprimer", "effacer", "loschen", "entfernen"
+    ],
+    "CHIAMA": ["chiama", "chiamare", "richiama", "telefona", "telefonare", "videochiama", "videochiamata", "chiamata vocale", "chiamata", "call", "video call", "voice call", "dial", "llamar", "appeler", "anrufen"]
+  },
+  "ordine": {
+    "nomi": ["ordine", "ordini", "order", "orders"],
+    "verbi": [
+      "completa", "completare", "completi", "concludi", "concludere", "concluda", "effettua", "effettuare", "effettui", "procedi", "procedere", "proceda", "prosegui", "proseguire", "conferma", "confermare", "confermi", "invia", "inviare", "invii",
+      "inoltra", "inoltrare", "finalizza", "finalizzare", "place", "placing", "submit", "submitting", "complete", "completing", "confirm", "confirming", "finalize", "finalise", "finalizing", "proceed", "proceeding", "send"
+    ]
+  },
+  "soloEtichetta": ["empty", "format", "post", "ordina", "invito", "chiamata", "blocca", "block"],
+  "innocue": ["ordina per", "ordinato per", "ordinata per", "sort by", "in ordine"],
+  "rinunce": ["annulla", "cancel", "no", "no grazie", "no thanks", "chiudi", "close", "indietro", "back", "non ora", "not now", "torna indietro", "navigate up"],
+  "negazioni": ["non", "don t", "do not"],
+  "assensi": ["ok", "okay", "si", "yes", "conferma", "confermo", "confirm", "va bene", "d accordo", "accetta", "accetto", "accept", "agree", "i agree", "procedi", "proceed", "si procedi", "si conferma", "fatto", "done", "certo", "sure"],
+  "prosegue": ["continua", "continue", "avanti", "next", "prosegui", "si continua", "yes continue"],
+  "disdette": ["annulla", "annullare", "annullamento", "cancel", "canceling", "cancelling", "cancelar", "annuler", "stornare"],
+  "premesse": ["vuoi", "volete", "vuole", "desideri", "davvero", "veramente", "sei", "sicuro", "sicura", "di", "voler", "volere", "confermi", "stai", "per", "si", "are", "you", "sure", "do", "really", "want", "to", "yes"],
+  "mai": [
+    "elimina account", "elimina il tuo account", "elimina l account", "eliminare l account", "eliminare il tuo account", "eliminazione account", "eliminazione dell account", "cancella account", "cancella l account", "cancellare l account",
+    "chiudi account", "chiudi l account", "chiudi il tuo account", "chiudere l account", "elimina il mio account", "eliminare il mio account", "cancella il mio account", "chiudi il mio account", "elimina definitivamente l account",
+    "elimina definitivamente il tuo account", "delete account", "delete your account", "delete my account", "close account", "close your account", "close my account",
+    "svuota cestino", "svuota il cestino", "svuotare il cestino", "svuota definitivamente il cestino", "empty trash", "empty the trash", "empty bin", "empty the bin", "empty recycle bin",
+    "revoca accesso", "revoca l accesso", "revoca gli accessi", "revocare l accesso", "revocare gli accessi", "revoca autorizzazione", "revoca l autorizzazione", "revoke access", "revoke all access", "revoke authorization", "remove access",
+    "rimuovi accesso", "rimuovi l accesso", "rimuovere l accesso", "rimuovi gli accessi",
+    "captcha", "recaptcha", "hcaptcha", "non sono un robot", "i m not a robot", "im not a robot", "verify you are human", "verifica di essere umano", "verifica che sei umano", "turnstile"
+  ],
+  "campi": {
+    "PASSWORD": ["password", "passcode", "passphrase", "parola d ordine", "parola chiave", "chiave di accesso", "contrasena", "mot de passe", "passwort", "kennwort", "pwd"],
+    "CODICE": [
+      "otp", "codice otp", "one time password", "one time code", "codice di conferma", "codice di verifica", "verification code", "codice dispositivo", "codice pin", "pin code", "inserisci il pin", "enter pin", "pin", "puk", "3d secure", "3ds",
+      "codice di accesso", "codice temporaneo", "codice sms", "codice di sicurezza", "security code", "access code", "login code", "2fa", "codice a 6 cifre", "6 digit code"
+    ],
+    "CARTA": [
+      "numero carta", "numero della carta", "numero di carta", "carta di credito", "carta di debito", "card number", "credit card", "debit card", "cardnumber", "ccnumber", "cvv", "cvv2", "cvc", "cvc2", "scadenza carta", "scadenza della carta", "expiry date",
+      "card expiry", "mm aa", "mm yy", "intestatario carta", "titolare della carta", "name on card"
+    ],
+    "IBAN": ["iban", "bic", "swift", "codice swift", "coordinate bancarie", "numero di conto", "account number"]
+  },
+  "destinatario": ["a", "to", "destinatario", "destinatari", "recipient", "recipients", "per", "cc", "bcc", "ccn", "para", "an"],
+  "messaggio": ["messaggio", "message", "scrivi un messaggio", "scrivi", "testo", "commento", "comment", "risposta", "reply", "sms", "chat", "corpo", "compose", "body", "entry"],
+  "titolo": ["title", "titolo", "toolbar", "header", "contact", "contatto", "conversation", "conversazione", "subject"],
+  "totale": ["totale", "importo", "total", "amount", "da pagare", "somma"]
+}

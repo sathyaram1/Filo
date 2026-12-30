@@ -58,7 +58,8 @@
     'esperimento.consegna': op('consegnare l’esito di un esperimento, come dati', NON_ANCORA),
     'giudizio.consegna': op('consegnare il verdetto di un giudizio cieco', NON_ANCORA),
     'giro.consegna': op('consegnare l’esito a scelte fisse del giro di lettura, le schede e le domande dei fermi'),
-    'novita.consegna': op('consegnare le righe delle novità riscritte per la prossima pubblicazione', { pb: true }),
+    'novita.consegna': op('consegnare i punti delle novità scelti per la prossima pubblicazione', { pb: true }),
+    'novita.mese': op('leggere da quali righe sono nati i punti del mese, come impronte e numeri'),
   });
 
   // Le ha ogni biglietto (segnala) o ogni compito (rapporto), fuori dagli ambiti: non leggono e non escono.
@@ -100,7 +101,7 @@
     // Il giro di lettura (#3042): legge i testi fuori dal processo del manutentore, che ne applica solo l'esito.
     giro_lettura: ambito(['feedback.leggi', 'giro.consegna'],
       'cambiare priorità o archiviare (lo fa il manutentore dall’esito), aprire feedback, spingere rami'),
-    novita: ambito(['novita.consegna'],
+    novita: ambito(['novita.consegna', 'novita.mese'],
       'girare nell’ambiente dei riservati, leggere i feedback, cambiare codice o rami, chiedere fusioni'),
     opportunita: ambito(['web.cerca', 'posta.bozza'], 'ricevere la casella; mandare mail', { attivo: false }),
     posta: ambito(['posta.leggi', 'posta.bozza', 'feedback.apri'], 'uscire in rete; mandare mail; vedere le credenziali della casella', { attivo: false }),

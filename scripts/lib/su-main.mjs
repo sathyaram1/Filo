@@ -29,15 +29,22 @@ export function regexCitazione(num) {
   return condivisa().regexCitazione(num);
 }
 
+/** L'oggetto è di una fusione scritta dal server: «merge-gate: #N …» o «finish: <ramo> via server …». PURA. */
+function scrittaDalServer(oggetto) {
+  const num = /^merge-gate: #(\d+(?:\.\d+)?)/.exec(oggetto);
+  return (!!num && !!numeroFeedback(num[1]) && fusionePropria(oggetto, num[1])) || !!condivisa().ramoDiFinish(oggetto);
+}
+
 /**
  * Le fusioni sulla linea principale di `ref` che portano un commit che cita #N (la fusione stessa, o un commit del ramo
  * che ha fuso), dalla più nuova. `dopo` (ms) tiene solo le fusioni successive: una datata prima del rilievo non lo
- * chiude. `citazione`: l'oggetto del commit che cita, quando non è la fusione.
+ * chiude. `citazione`: lo sha del commit che cita, quando non è la fusione. `oggetto`: le parole solo di una fusione
+ * scritta dal server, per ogni altro commit lo sha (quel messaggio l'ha scritto chi lavorava).
  * → [{ sha, data, oggetto, citazione? }]
  */
 export function fusioniCheCitano(root, num, { ref = 'origin/main', dopo = 0, max = 20 } = {}) {
-  const citanti = git(root, ['log', ref, '-E', `--grep=${regexCitazione(num)}`, `-n${max * 10}`, '--format=%H%x09%s'])
-    .split('\n').filter(Boolean).map((r) => { const [sha, ...o] = r.split('\t'); return { sha, oggetto: o.join('\t') }; });
+  const citanti = git(root, ['log', ref, '-E', `--grep=${regexCitazione(num)}`, `-n${max * 10}`, '--format=%H'])
+    .split('\n').filter(Boolean).map((sha) => ({ sha }));
   if (!citanti.length) return [];
   // La linea principale dalla più nuova: la posizione dice quale fusione è venuta prima.
   const linea = new Map(git(root, ['rev-list', '--first-parent', ref]).split('\n').filter(Boolean).map((sha, i) => [sha, i]));
@@ -49,8 +56,9 @@ export function fusioniCheCitano(root, num, { ref = 'origin/main', dopo = 0, max
         .sort((a, b) => linea.get(b) - linea.get(a))[0];
     if (!fusione || perFusione.has(fusione)) continue;
     const [data, ...oggetto] = git(root, ['show', '-s', '--format=%cI%x09%s', fusione]).trim().split('\t');
-    const f = { sha: fusione, data, oggetto: oggetto.join('\t') };
-    if (fusione !== c.sha) f.citazione = c.oggetto;
+    const parole = oggetto.join('\t');
+    const f = { sha: fusione, data, oggetto: scrittaDalServer(parole) ? parole : fusione };
+    if (fusione !== c.sha) f.citazione = c.sha;
     perFusione.set(fusione, f);
   }
   return [...perFusione.values()].filter((f) => !dopo || Date.parse(f.data) > dopo)
@@ -69,8 +77,9 @@ export function fusionePropria(oggetto, num) {
 
 /**
  * Il lavoro di ogni feedback arrivato su `ref`, letto sulla linea principale: regge anche dopo la potatura del ramo
- * fuso. «finish: worker/<id>-<stampo>» nomina il tentativo; «merge-gate: #N» solo il numero, che `numeri`
- * ({ N: id }) traduce. → { id: stampo del più recente } per tentativiSuperati.
+ * fuso. «finish: worker/<id>-<stampo> via server» nomina il tentativo; «merge-gate: #N» solo il numero, che `numeri`
+ * ({ N: id }) traduce. La forma degli oggetti la legge la regola comune (src/shared/fusionePropria.js).
+ * → { id: stampo del più recente } per tentativiSuperati.
  */
 export function fusioniSuMain(root, { ref = 'origin/main', numeri = {} } = {}) {
   const perNumero = Object.entries(numeri || {}).filter(([n, id]) => numeroFeedback(n) && id);
@@ -80,7 +89,7 @@ export function fusioniSuMain(root, { ref = 'origin/main', numeri = {} } = {}) {
   for (const riga of righe.filter(Boolean)) {
     const [data, ...o] = riga.split('\t');
     const oggetto = o.join('\t');
-    const nominato = leggiTentativo((/^(?:merge-gate|finish): (\S+)/.exec(oggetto) || [])[1]);
+    const nominato = leggiTentativo(condivisa().ramoDiFinish(oggetto));
     if (nominato) { arriva(nominato.id, nominato.stampo); continue; }
     for (const [n, id] of perNumero) if (fusionePropria(oggetto, n)) arriva(id, stampoDi(Date.parse(data)));
   }

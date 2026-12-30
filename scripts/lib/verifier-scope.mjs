@@ -221,15 +221,23 @@ export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, 
 }
 
 // I file che il server ha confrontato da sé (#2344): la verifica si ferma lì, il resto del lavoro è identico a quello passato.
+// `p.server`: gli stessi elenchi per il ramo di filo-security, col suo commit verificato (#4341).
 function righeFileDelServer(p) {
   const nomi = (v) => (Array.isArray(v) ? v.map(unaRiga).filter(Boolean) : []);
-  const conflitto = nomi(p.fileInConflitto);
-  const codice = nomi(p.codice).filter((f) => !conflitto.includes(f));
-  if (!conflitto.length && !codice.length) return [];
+  const elenchi = (z) => {
+    const conflitto = nomi(z.fileInConflitto);
+    const codice = nomi(z.codice).filter((f) => !conflitto.includes(f));
+    return [
+      ...(conflitto.length ? [`- in conflitto con \`main\`: ${conflitto.map((f) => `\`${f}\``).join(', ')}`] : []),
+      ...(codice.length ? [`- con le modifiche del lavoro cambiate dal riallineamento: ${codice.map((f) => `\`${f}\``).join(', ')}`] : []),
+    ];
+  };
+  const app = elenchi(p);
+  const s = p.server && typeof p.server === 'object' ? p.server : {};
+  const server = elenchi(s);
+  const sha = soloSha(s.shaVerificato);
   return [
-    '',
-    'Il server ha confrontato le modifiche del lavoro prima e dopo il riallineamento. Guarda solo questi file: negli altri il lavoro è identico a quello che aveva passato la verifica.',
-    ...(conflitto.length ? [`- in conflitto con \`main\`: ${conflitto.map((f) => `\`${f}\``).join(', ')}`] : []),
-    ...(codice.length ? [`- con le modifiche del lavoro cambiate dal riallineamento: ${codice.map((f) => `\`${f}\``).join(', ')}`] : []),
+    ...(app.length ? ['', 'Il server ha confrontato le modifiche del lavoro prima e dopo il riallineamento. Guarda solo questi file: negli altri il lavoro è identico a quello che aveva passato la verifica.', ...app] : []),
+    ...(server.length ? ['', `Anche il ramo del server è cambiato dopo la verifica. Nel checkout di filo-security guarda solo questi file${sha ? `, con \`git diff ${sha}..HEAD -- <file>\`` : ''}: negli altri il lavoro è identico.`, ...server] : []),
   ];
 }

@@ -397,34 +397,11 @@ class RiaperturaSchede {
     try { globalThis.SN_CONTATORI_MAIN?.riaperta(e, { incognito: false }); } catch (_) {}
   }
 
-  // Ctrl/Cmd+L: l'indirizzo si scrive nel campo della home, la barra degli indirizzi non c'è. Già sulla home non la
-  // ricarica, che butterebbe via quello che c'è scritto: dà il fuoco al campo col testo selezionato, come un browser.
-  // Sentinella: tests/tab-browser-shortcuts.spec.mjs.
-  // `tasto`: Ctrl/Cmd+L premuto (#1468), per sapere se la home era quella che si voleva. Rende la scheda della home.
-  async vaiAScrivereUnIndirizzo(id, { tasto = '' } = {}) {
-    const home = await this._vaiAScrivere(id);
-    if (tasto && home) Strade.misura('attesa', this.tabs.find((t) => t.id === home), tasto, { incognito: this.incognito });
-    return home;
-  }
-
-  async _vaiAScrivere(id) {
-    const tab = this.tabs.find((t) => t.id === id);
-    if (!tab) return this.openTab('filo://newtab/');
-    let sullaHome = false;
-    if (/^filo:\/\/newtab\//.test(String(tab.url || '')) && !tab.loading) {
-      try {
-        tab.view.webContents.focus();
-        sullaHome = await tab.view.webContents.executeJavaScript(
-          "(()=>{const i=document.getElementById('input');if(!i||i.disabled||!i.offsetParent)return false;i.focus();i.select();return true;})()",
-          false,
-        ) === true;
-      } catch (_) {}
-    }
-    if (sullaHome) return tab.id;
-    // Il testo scritto e non inviato vive solo in quella pagina, e Indietro non lo rimette: la home si apre accanto.
-    if (this._testoNonInviato(tab)) return this.openTab('filo://newtab/');
-    this.navigate(tab.id, 'filo://newtab/');
-    return tab.id;
+  // Ctrl/Cmd+L da ogni strada: la barra dell'indirizzo compare sopra la scheda davanti (#1476.1), home compresa.
+  // `tasto`: 'ctrl_l' premuto (#1468), per il conto delle volte che se ne va senza essere servita.
+  vaiAScrivereUnIndirizzo({ tasto = '' } = {}) {
+    if (!this.tabs.some((t) => t.id === this.activeId)) this.openTab('filo://newtab/');
+    return this.barraIndirizzo.apri({ tasto });
   }
 
   // Lo stato vive sulla SCHEDA, non sul WebContents: deve sopravvivere a una

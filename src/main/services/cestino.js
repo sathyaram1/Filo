@@ -186,9 +186,7 @@ const PERCHE = {
 
 // ── Rimettere ───────────────────────────────────────────────────────────────
 
-const senzaMaiuscole = process.platform === 'win32' || process.platform === 'darwin';
-const comeIlDisco = (p) => (senzaMaiuscole ? String(p).toLowerCase() : String(p));
-const stessoPercorso = (a, b) => comeIlDisco(path.normalize(a)) === comeIlDisco(path.normalize(b));
+const stessoPercorso = (a, b) => require('./stessoPercorso').stessoPercorso(path.normalize(a), path.normalize(b));
 
 // Il numero di un file cancellato passa al prossimo che nasce: chi è nato dopo lo spostamento è un altro file.
 async function eLui(p, f) {

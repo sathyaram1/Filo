@@ -4,7 +4,6 @@
 const PageRead = require('./pageRead');
 const { consiglioPaginaNonLetta, avvisoLettaInParte, avvisoSeguito, avvisoCopiaScaricata } = require('./avvisiPagina');
 const { storiaAiuto } = require('./storiaAiuto');
-const ContatoriServizio = require('./contatoriServizio');
 const Registro = require('./registroCambi');
 const ContestoFilo = require('./contestoFilo');
 const CercaChiuse = require('./cercaSchedeChiuse');
@@ -18,6 +17,7 @@ const FiloState = globalThis.SN_FILO_STATE;
 const { cancelliAperti } = require('./broadcast');
 const { winOf, schedeLeggibili } = require('./handlersComuni');
 const { noteDellaVoce } = require('./schermo');
+const { immaginiForPrompt } = require('./osservazioniImmagini');
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { analizzaPer, chiamataPerModello, apriDaFilo, esitoSistemaPerModello } = require('./porteUscita');
 const { segnaLetturaAiuto, lettureGettoniAiuto } = require('./autonomiaFonti');
@@ -57,6 +57,10 @@ const NON_RIPETERE_LA_RISPOSTA = 'Il testo che hai scritto insieme a questa chia
   + 'annunciare il bottone. Se non hai altro da fare, chiudi senza scrivere altro.';
 const RISPOSTA_FRA_LE_NOTE = 'Il testo che hai scritto insieme a queste chiamate l\'utente lo vede fra le note di lavoro, non come risposta: '
   + `se conteneva la risposta, riscrivila per intero nel prossimo messaggio. ${RISCRIVI_SENZA_DIRLO}`;
+// Il comando è riuscito e il messaggio sembra chiedere anche altro: senza dirglielo, un modello richiamato per sbaglio ha
+// tolto e rimesso la stessa sveglia per 17 giri (#3760).
+const RESTA_ALTRO = '[Queste azioni sono già riuscite: non rifarle, non annullarle e non verificarle. Rileggi il messaggio dell\'utente: se chiede '
+  + 'anche altro, o una risposta che non gli hai dato, fallo o rispondi adesso; se una parte non la puoi fare, dillo. Se non manca niente, chiudi con una frase breve, senza altre azioni.]';
 const doveStaIlTesto = (giro) => (giro && giro.risposta ? ` ${NON_RIPETERE_LA_RISPOSTA}` : '');
 const unisciTesti = (parti) => parti.map((t) => String(t || '').trim()).filter(Boolean).join('\n\n');
 // L'esito al modello di un'azione che il tetto ha tagliato a metà degli argomenti.
@@ -64,7 +68,7 @@ const ARGOMENTI_TAGLIATI = 'la tua risposta ha raggiunto la lunghezza massima me
   + 'se l\'utente ti chiede di continuare, rifalla più corta o dividila in più azioni';
 // Letture (elenco in SN_ACTION_LEVELS.LETTURE): una che aspetta l'OK, o fermata per un segreto, ha già la sua parola
 // sotto la risposta.
-const soloLetture = (azioni) => azioni.every((a) => !a || a._auto || (globalThis.SN_ACTION_LEVELS.diSolaLettura(a.type)
+const soloLetture = (azioni) => azioni.every((a) => !a || a._auto || (globalThis.SN_ACTION_LEVELS.diSolaLettura(a)
   && !a._confirm && !a._domanda && !(a._output && a._output.blocked)));
 const fraseSenzaRisposta = (passi) => `Mi sono fermato dopo ${passi === 1 ? 'un passo' : `${passi} passi`} senza arrivare a una risposta.`;
 
@@ -210,55 +214,13 @@ function webSearchResultsForPrompt(actions) {
     const query = String(out.search || a.query || '').trim();
     const results = Array.isArray(out.results) ? out.results : [];
     if (!results.length) {
-      // Anche qui niente testo di fuori nella riga di Filo: il motivo può
-      // essere il corpo della risposta di un servizio remoto, e la query la
+      // Anche qui niente testo di fuori nella riga di Filo: la query la
       // scrive il modello ricopiando spesso qualcosa che ha letto.
-      const why = out.error || out.reason || 'nessun risultato';
-      blocks.push(`[Ricerca web "${E.perCanaleSistema(query)}": nessun risultato (${E.perCanaleSistema(why)})]`);
+      const why = out.error || out.reason;
+      blocks.push(`[Ricerca web "${E.perCanaleSistema(query)}": ${why ? PROMPTS.ricercaWebNonRiuscita(why) : 'nessun risultato'}]`);
       continue;
     }
     blocks.push(PROMPTS.ricercaWebImbustata({ query, provider: out.provider || '', results }));
-  }
-  return blocks.join('\n\n').trim();
-}
-
-// #2272 — le immagini trovate o create nel turno: l'id è di Filo, titolo e sito li scrive chi pubblica l'immagine (busta).
-function immaginiForPrompt(actions) {
-  if (!Array.isArray(actions)) return '';
-  const E = globalThis.SN_ESTERNO;
-  const blocks = [];
-  for (const a of actions) {
-    const tipo = String((a && a.type) || '').toUpperCase();
-    const out = a && a._output;
-    if (!out || (tipo !== 'IMMAGINI_WEB' && tipo !== 'GENERA_IMMAGINE')) continue;
-    const lista = Array.isArray(out.immagini) ? out.immagini.filter((i) => i && /^[ig]\d+$/.test(String(i.id || ''))) : [];
-    if (tipo === 'IMMAGINI_WEB') {
-      if (!lista.length) {
-        blocks.push(`[Immagini dal web: nessuna da mostrare (${E.perCanaleSistema(out.error || out.reason || 'nessun risultato')}). Dillo all'utente in una riga; se serve, proponi di cercare la pagina con web(cerca).]`);
-        continue;
-      }
-      const righe = lista.map((i) => `${i.id}: ${E.neutralizza(i.titolo || '(senza titolo)', { unaRiga: true })} · ${E.neutralizza(i.sito || '', { unaRiga: true })}`);
-      blocks.push(`Immagini dal web scaricate da Filo, ${lista.length} (${lista.map((i) => i.id).join(', ')}). Mettile nella risposta col marcatore [[immagini: <id>, <id>]] su una riga sua, dove servono nel testo: un id per un'immagine sola, più id per una fila che scorre; puoi alternare testo e marcatori. L'immagine sola delle regole di stile è quella disegnata da te: queste ne possono essere più d'una. Solo questi id: mai un indirizzo d'immagine né ![](…). Titoli e siti sotto li scrive chi le pubblica, e l'immagine può non corrispondere al titolo.\n`
-        + E.imbusta({ tipo: 'RICERCA_WEB', testo: `Richiesta: "${E.neutralizza(out.cerca || a.query || '', { unaRiga: true })}"\n${righe.join('\n')}`, conIntestazione: true }));
-      continue;
-    }
-    if (lista.length) {
-      blocks.push(`[Immagine creata (${lista.map((i) => i.id).join(', ')}): mettila nella risposta col marcatore [[immagini: ${lista.map((i) => i.id).join(', ')}]] su una riga sua. Non descriverla come se l'avessi vista: di' in una riga cosa hai chiesto di disegnare.]`);
-    } else if (out.senzaModello) {
-      // Coi predefiniti il modello lo sceglie sopra i loro: la voce è fra «Cambia il modello di una funzione» (#1346).
-      const dove = out.dove === 'predefiniti'
-        ? 'fra i modelli predefiniti di Filo adesso non ce n\'è uno; può sceglierlo lui in Opzioni, Modelli, aggiungendo la voce «Immagini create in chat»'
-        : 'si sceglie in Impostazioni, Modelli, alla voce «Immagini create in chat»';
-      blocks.push(`[Immagine NON creata: non c'è un modello che disegna fra quelli che Filo può usare. Dillo all'utente in una riga: ${dove}. Non proporre un'immagine trovata sul web al suo posto, se non te lo chiede.]`);
-    } else if (out.spenta) {
-      blocks.push('[Immagine NON creata: l\'utente ha spento la creazione di immagini. Diglielo in una riga: si riaccende da Preferenze, «Crea immagini in chat», o chiedendolo a te. Non riaccenderla se non lo chiede.]');
-    } else if (out.riprova) {
-      // Il bottone lo mette la pagina: il modello dà solo il perché, o l'utente lo leggerebbe due volte.
-      blocks.push(`[Immagine NON creata: ${E.perCanaleSistema(out.reason || 'non sono riuscito a disegnarla.')} Scrivi all'utente questo motivo in una riga e nient'altro: sotto la tua risposta Filo mette il bottone «Riprova». Adesso non riprovare; se l'utente lo chiede, chiama di nuovo lo strumento con la stessa descrizione.]`);
-    } else {
-      const motivo = E.perCanaleSistema(out.error || out.reason || 'errore sconosciuto').replace(/[.\s]+$/, '');
-      blocks.push(`[Immagine NON creata: ${motivo}. Dillo all'utente in una riga, compreso cosa può cambiare e dove se il motivo lo dice; non riprovare uguale.]`);
-    }
   }
   return blocks.join('\n\n').trim();
 }
@@ -592,15 +554,17 @@ function rilettura(chat, { da = null, cap }) {
 // frammento trovato dalla ricerca e anche il TITOLO, che lo scrive un modello
 // dopo aver letto quella stessa conversazione.
 // filo(espandi): messaggi, pagine e cose successe fra due istanti (il calcolo: SN_TRATTO_VIVO.rileggi). Le pagine
-// arrivano già col filtro delle delicate e della rete di casa (contestoFilo.vociDiPagine).
-async function espandiFilo(daRaw, aRaw) {
+// arrivano già col filtro delle delicate e della rete di casa (contestoFilo.vociDiPagine). `pagine: false`: chi rilegge
+// senza che l'utente l'abbia chiesto segue l'interruttore (SN_FILO_CONTESTO.pagineAlModello).
+async function espandiFilo(daRaw, aRaw, { max, pagine = true } = {}) {
   const t0 = Date.parse(String(daRaw ?? ''));
   if (!Number.isFinite(t0)) return { errore: '«da» non è un istante: scrivilo come 2026-11-12T20:24' };
   return globalThis.SN_TRATTO_VIVO.rileggi({
     da: daRaw, a: aRaw,
     chat: (await FiloChats.list()).map((c) => ({ ...c, title: c.title || ChatArchive.fallbackTitle(c.messages) })),
-    eventi: await ContestoFilo.eventiDa(new Date(t0).toISOString()),
+    eventi: await ContestoFilo.eventiDa(new Date(t0).toISOString(), undefined, { pagine, chiuse: true }),
     classeDelMessaggio: globalThis.SN_FILO_CONTESTO && globalThis.SN_FILO_CONTESTO.classeDelMessaggio,
+    ...(max ? { max } : {}),
   });
 }
 
@@ -920,8 +884,10 @@ function documentReadsForPrompt(actions) {
 // La lettura di LEGGI_PAGINA (#553): dalla scheda se è aperta, se no scaricata.
 async function leggiPaginaDa(url, da, sender) {
   let r = null;
+  // Un compito ricorrente (#3452) legge la pagina come la vede chiunque: né le schede dell'utente né i suoi login.
+  const anonima = !!Registro.corrente()?.ricorrente;
   try {
-    r = await PageRead.leggiPagina(url, { da, schede: schedeLeggibili(sender), analizza: analizzaPer(sender) });
+    r = await PageRead.leggiPagina(url, { da, schede: anonima ? [] : schedeLeggibili(sender), analizza: analizzaPer(sender), senzaAccessi: anonima });
   } catch (e) {
     console.warn('[Filo] lettura pagina fallita', e?.message || e);
   }
@@ -996,41 +962,6 @@ function notaDeiGettoni(letture) {
   if (!pagine) return '';
   return `[Nel messaggio l'utente ha lasciato ${letture.length === 1 ? 'una scheda' : `${letture.length} schede`} `
     + `(i nomi fra ⟦ ⟧): parla di ${letture.length === 1 ? 'questa pagina' : 'queste pagine'}. Eccone il testo.]\n${pagine}`;
-}
-
-// Il parlato trascritto con TRASCRIVI_MEDIA (#519): l'ha detto uno sconosciuto, entra imbustato come una pagina letta.
-// Un audio che non si legge torna col perché e l'alternativa, perché il modello non risponda vuoto né inventi.
-function trascrizioniForPrompt(actions) {
-  if (!Array.isArray(actions)) return '';
-  const E = globalThis.SN_ESTERNO;
-  const blocks = [];
-  for (const a of actions) {
-    if (!a || String(a.type || '').toUpperCase() !== 'TRASCRIVI_MEDIA') continue;
-    const out = a._output;
-    if (!out) continue;
-    const indirizzo = E.perCanaleSistema(tagliaInteri(String(out.trascritto || globalThis.SN_ACTION_LEVELS.indirizzoDi(a) || ''), 500));
-    if (out.errore) {
-      const frase = E.perCanaleSistema(String(out.frase || 'trascrizione non riuscita'));
-      const alternativa = out.alternativa ? ` ${E.perCanaleSistema(String(out.alternativa))}` : '';
-      blocks.push(`[Audio "${indirizzo}" NON trascritto: ${frase}${alternativa} Dillo all'utente; non inventare il contenuto.]`);
-      continue;
-    }
-    if (!out.trascrizione) {
-      blocks.push(`[Audio "${indirizzo}" trascritto (durata ${out.durata || '?'}): nell'audio non si sente parlato. Dillo all'utente.]`);
-      continue;
-    }
-    const seguito = Number.isFinite(out.seguito)
-      ? `\n[La trascrizione continua: il seguito con web(trascrivi), lo stesso url e da: ${out.seguito}.]` : '';
-    // I sottotitoli di YouTube (#1815) li ha scritti chi carica il video, o YouTube: non c'è una durata né dei pezzi.
-    const come = out.fonte === 'sottotitoli'
-      ? `presa dai sottotitoli della pagina: ${E.perCanaleSistema(String(out.sottotitoli || 'sottotitoli del video'))}, coi tempi fra quadre`
-      : `${out.fonte === 'scheda' ? 'dalla scheda aperta' : out.fonte === 'pagina' ? 'dal media della pagina' : 'scaricato'}, `
-        + `durata ${out.durata || '?'}, ${out.pezzi || 1} pezzi`;
-    blocks.push(`[Trascrizione del parlato di un audio o un video (${come})]\n`
-      + E.imbustaCampi({ tipo: 'PAGINA_WEB', campi: { Indirizzo: indirizzo }, corpo: String(out.trascrizione), conIntestazione: true, max: PageRead.MAX_TEXT_CHARS + 4000 })
-      + seguito);
-  }
-  return blocks.join('\n\n');
 }
 
 // Re-immissione del TESTO di una pagina web letta con LEGGI_PAGINA (#553). Lo scrive chi possiede il sito: entra
@@ -1365,7 +1296,7 @@ function observationsForPrompt(tutte) {
   const actions = Array.isArray(tutte) ? tutte.filter((a) => !(a && a._gettone)) : tutte;
   return [
     commandOutputsForPrompt(actions), capabilityDetailsForPrompt(actions), impostazioniLetteForPrompt(actions), memoriaLettaForPrompt(actions), webSearchResultsForPrompt(actions),
-    pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), trascrizioniForPrompt(actions), require('./clipVideo').esitiPerModello(actions),
+    pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), require('./trascrizioniPerModello').esitiPerModello(actions, tagliaInteri), require('./clipVideo').esitiPerModello(actions),
     fileReadsForPrompt(actions), documentReadsForPrompt(actions), documentSearchesForPrompt(actions), salvateTrovateForPrompt(actions),
     schedeChiuseForPrompt(actions), immaginiForPrompt(actions),
     vediSchermoForPrompt(actions), lettureDelComputerForPrompt(actions),
@@ -1499,6 +1430,7 @@ function dopoPulsante(o) {
     return ' Di\' in una frase che colori, caratteri e misure dell\'aspetto sono tornati di serie e che si rimettono com\'era '
       + 'con «annulla» sul segno accanto al messaggio dell\'utente, o chiedendolo a te.';
   }
+  if (o.usiAzzerati) return ' Di\' in una frase che le icone sono tornate nell\'ordine di partenza e che i conti si rimettono chiedendolo a te (rimetti_usi_icone).';
   if (o.aperta) return ' L\'intervista è in una home nuova, già davanti all\'utente; questa conversazione resta qui.';
   // #1268 — l'esportazione e l'importazione chieste a parole.
   if (o.percorso) return ` Il file è in ${o.percorso}: dillo all'utente. Le chiavi API sono rimaste fuori.`;
@@ -1684,7 +1616,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const perche = {
       assente: 'il file non esiste a quel percorso. Controlla maiuscole, cartella e nome; se non lo trovi chiedi all\'utente il percorso giusto',
       cartella: 'è una cartella, non un file: chiedi all\'utente quale file dentro aprire',
-      tipo: 'una scheda mostra solo pagine HTML, PDF, immagini, testo, audio e video. Per leggerlo usa file(leggi); per farlo aprire col suo programma, file(mostra)',
+      tipo: 'una scheda mostra solo pagine HTML, PDF, immagini, testo, fogli di calcolo (se l\'impostazione è accesa), audio e video. Per leggerlo usa file(leggi); per farlo aprire col suo programma, file(mostra)',
       assistente: 'l\'assistente sopra una pagina web non apre i file del computer: l\'utente può chiederlo dalla chat della home',
       rete: 'un percorso su un altro computer della rete non si apre in una scheda',
       incompleto: 'Filo non sa in quale cartella sta (manca il percorso intero). Trovalo con file(cerca) e riaprilo col percorso intero, o chiedilo all\'utente; non è un sito e non va cercato sul web',
@@ -1785,9 +1717,30 @@ function toolResultText({ action, res, rendered }, giro = null) {
   if (type === 'CANCELLA_SVEGLIA' && res.output && Array.isArray(res.output.removed)) {
     return res.output.removed.length ? `Tolte:\n${nomiSalvati(res.output.removed)}` : 'Nessuna sveglia o timer corrispondeva: niente da togliere. Non ripetere uguale: chiedi all\'utente quale intende.';
   }
+  if (type === 'COMPITO_RICORRENTE' && res.output && !res.needsConfirm) {
+    const o = res.output;
+    if (o.error) return `Niente di fatto: ${o.error}.${o.nomi ? (o.nomi.length ? ` Ci sono:\n${nomiSalvati(o.nomi)}` : ' Non ce ne sono.') : ''}`;
+    if (o.operazione === 'elenca') return `I compiti ricorrenti, con gli ultimi risultati:\n${globalThis.SN_ESTERNO.imbusta({ tipo: 'TESTO_SALVATO', testo: JSON.stringify(o, null, 1), max: Infinity })}`;
+    if (o.operazione === 'crea' || o.operazione === 'modifica') {
+      return `Salvato. Di' all'utente in due o tre righe cosa cercherà, dove e ogni quanto (${o.cadenza}${o.costo && o.costo !== '—' ? `, ${o.costo}` : ''}), che può correggerlo a parole, e che le novità arrivano nella home e nella pagina Ricorrenti (filo://ricorrenti/ricorrenti.html). ${o.daSolo ? 'Il primo giro lo fa stanotte: se lo vuole subito' : 'La riflessione è spenta, quindi da solo non parte: digli che la riaccende nelle impostazioni o che lo lancia lui. Se lo vuole adesso'}, promemoria(ricorrente) con operazione lancia.\n${nomiSalvati([o.titolo, o.testo])}`;
+    }
+    return o.operazione === 'lancia' ? `Partito: dura qualche minuto e lavora in sottofondo. Se trova qualcosa di nuovo compare nella home.\n${nomiSalvati([o.titolo])}` : `Fatto (${o.operazione}).\n${nomiSalvati([o.titolo])}`;
+  }
   if (type === 'CORREGGI_MEMORIA' && res.output) {
-    if (res.output.corretta) return `Corretta (vale dal prossimo messaggio; l'utente la rilegge nel quaderno delle memorie):\n${nomiSalvati([res.output.corretta])}`;
+    if (res.output.corretta) {
+      const com = `Corretta (vale dal prossimo messaggio; l'utente la rilegge nel quaderno delle memorie):\n${nomiSalvati([res.output.corretta])}`;
+      // Il modello aveva davanti la riga del giorno, non questa: qui vede cosa ha sostituito.
+      return res.output.pezzo
+        ? `${com}\nPrima diceva:\n${nomiSalvati([res.output.prima])}\nIl resto di quel giorno è rimasto. Se da questa riga è sparito altro che era giusto, correggila ancora scrivendola intera.`
+        : com;
+    }
     if (res.output.rifiuto) return `Non corretta: ${res.output.error}`;
+    if (res.output.righe && res.output.righe.length === 1) {
+      return `Non corretta: è la riga di un giorno intero, e «nuovo» la sostituirebbe tutta. Richiama subito memoria(correggi) con testo = questa riga e nuovo = la stessa riga intera, con solo l'errore corretto:\n${nomiSalvati(res.output.righe)}`;
+    }
+    if (res.output.righe) {
+      return `Più righe del diario corrispondono: non ne ho corretta nessuna. Richiama con testo = la riga giusta, copiata intera, o chiedi all'utente quale intende:\n${nomiSalvati(res.output.righe)}`;
+    }
     return res.output.trovate > 1
       ? 'Più righe della memoria corrispondono: non ne ho corretta nessuna. Copia la riga com\'è nella memoria, o chiedi all\'utente quale intende.'
       : 'Nella memoria nessuna riga corrispondeva: niente da correggere. Se è una cosa nuova, usa memoria(scrivi).';
@@ -1845,14 +1798,9 @@ function toolResultText({ action, res, rendered }, giro = null) {
   if (type === 'MODIFICA_SVEGLIA' && res.output && Array.isArray(res.output.updated)) {
     return require('./esitoSveglie').esitoPerModello(action, res.output, nomiSalvati);
   }
-  if ((type === 'VOLUME' || type === 'BLUETOOTH' || type === 'WIFI') && res.output) return esitoSistemaPerModello(res.output);
+  if (['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA'].includes(type) && res.output) return esitoSistemaPerModello(res.output);
+  if (type === 'LEGGI_COMPUTER' && res.output) return require('./letturaComputer').perModello(res.output);
   if (type === 'ORDINA_DESKTOP' && res.output) return require('./iconeDesktop').esitoPerModello(res.output);
-  if (type === 'RIMEDIO_CREDITI' && res.output) {
-    const o = res.output;
-    if (o.operazione === 'elenca') return o.testo ? `Situazione dei crediti e rimedi:\n${o.testo}` : 'Adesso non c\'è niente da proporre per i crediti: dillo in una riga.';
-    const det = Array.isArray(o.dettagli) && o.dettagli.length ? `\n${o.dettagli.join('\n')}` : '';
-    return `${o.frase || (res.executed ? 'Fatto.' : 'Non riuscito.')}${det}\nDillo all'utente in una riga, con parole tue; non ripetere l'azione.`;
-  }
   if ((type === 'INSTALLA_AGGIORNAMENTO' || type === 'ACCOUNT' || type === 'PROGRAMMA_PREDEFINITO') && res.output && res.output.frase) {
     return `${res.output.frase}\nDillo all'utente in una riga, con parole tue; non ripetere l'azione.`;
   }
@@ -1935,7 +1883,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   // Una mossa che ha lasciato i collegamenti com'erano: la frase viene dall'esito (solo i suoi segni), non dalla richiesta.
   if (type === 'BARRA_SITI' && res.executed && res.output && res.output.invariata) {
     let gia = '';
-    try { gia = descriviPerModello({ ...action, _output: { gia: !!res.output.gia, invariata: true } }, { fatto: true }); } catch (_) {}
+    try { gia = descriviPerModello({ ...action, _output: { gia: !!res.output.gia, nelPiu: !!res.output.nelPiu, invariata: true } }, { fatto: true }); } catch (_) {}
     return `Non cambiato niente: ${String(gia || 'le app della home erano già così').replace(/\.+\s*$/, '')}. Dillo all'utente in una riga, senza dire di averlo fatto.`;
   }
   if (res.executed) {
@@ -1943,10 +1891,11 @@ function toolResultText({ action, res, rendered }, giro = null) {
     // credere al modello che fosse ancora da fare.
     let done = '';
     // #2887.1 — l'app che una mossa a griglia piena ha mandato nel «+»: senza il suo nome Filo non lo può dire.
-    const nelPiu = res.output && Array.isArray(res.output.finiteNelPiu)
-      ? res.output.finiteNelPiu.map((x) => String((x && x.nome) || '').trim()).filter(Boolean) : [];
-    try { done = descriviPerModello(nelPiu.length ? { ...action, _nelPiu: nelPiu } : action, { fatto: true }); } catch (_) {}
+    const nelPiu = res.output && Array.isArray(res.output.finiteNelPiu) ? res.output.finiteNelPiu : [];
+    try { done = descriviPerModello(nelPiu.length ? { ...action, _output: { finiteNelPiu: nelPiu } } : action, { fatto: true }); } catch (_) {}
     done = String(done || describe()).replace(/\.+\s*$/, '');
+    // Le azioni della home dicono da sé chi è nel «+»; una voce del computer mostrata da un'impostazione no.
+    if (nelPiu.length && type === 'IMPOSTA_PREFERENZA') done += `. ${globalThis.SN_CARTE_HOME.fraseNelPiu(nelPiu.map((x) => x.nome))}`;
     if (nelPiu.length) return `Eseguita: ${done}. Diglielo nella risposta: senza, un'app che non vede più gli sembrerebbe sparita.`;
     // #949 — un cambio fatto da Filo dice cosa ha cambiato e come si torna indietro.
     if (type === 'IMPOSTA_PREFERENZA' || type === 'IMPOSTA_ESTETICA') {
@@ -2004,131 +1953,14 @@ function toolResultText({ action, res, rendered }, giro = null) {
   }
   // Un'icona che non riconosco: l'elenco è la strada per riprovare, non un motivo per fermarsi.
   if (type === 'SPOSTA_ICONA' && res.output && res.output.icone) {
+    if (res.output.piuDiUna) {
+      return `Icona NON cambiata: nel tasto destro ce n'è una con questo nome per ogni tipo di elemento. Riprova adesso con l'id di quella che intende l'utente, `
+        + `o una volta per ognuna se le intende tutte: ${res.output.icone}. Se da ciò che ha scritto non si capisce, chiediglielo.`;
+    }
     return `Icona NON spostata: «${globalThis.SN_ESTERNO.perCanaleSistema(String(res.output.id || ''))}» non è un'icona che conosco. Riprova adesso con l'id di quella che `
       + `intende l'utente, da questo elenco (id e nome): ${res.output.icone}. Se nessuna gli somiglia, chiediglielo.`;
   }
   return `Azione ${nome} non riuscita: ${describe()}${detail}. Non ripeterla uguale: se manca un dato chiedilo all'utente, altrimenti diglielo.`;
-}
-
-// #360 — Filo propone LUI la segnalazione quando ammette una mancanza.
-// Prima toccava all'utente accorgersene e chiedere ("mandane una segnalazione"):
-// se non lo faceva, il buco non arrivava a nessuno. Ora, quando la risposta dice
-// "non posso / non ho accesso a…" e Filo NON ha già emesso una segnalazione di
-// suo, gliela mettiamo in bocca noi: l'azione arriva in chat come segnalazione
-// già scritta col tasto di conferma (livello 2 → niente parte senza l'OK).
-//
-// Deterministico di proposito: il prompt chiede al modello di farlo da sé, ma un
-// invariante come questo non può dipendere dall'umore di un LLM.
-// `segnale`: se l'utente aveva chiesto la cosa o ne ragionava, detto dal modello (SN_RIFIUTO_MODELLO.richiesta); senza
-// il segno decidono le regole di autoFeedback.js.
-async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale = '', threadHistory, citaRisposta = true }) {
-  try {
-    const AF = globalThis.SN_AUTO_FEEDBACK;
-    if (!AF || typeof AF.composeProposal !== 'function') return null;
-    const isFeedbackAction = (a) => a && String(a.type || '').toUpperCase() === 'INVIA_FEEDBACK';
-    // Un turno in cui Filo AGISCE non è un turno in cui ammette una mancanza: la proposta va
-    // solo sulle risposte a mani vuote, e non interrompe le sequenze automatiche.
-    if (Array.isArray(rawActions) && rawActions.length) return null;
-    // Una proposta per conversazione: insistere trasformerebbe la chat in un modulo di reclami.
-    const prior = Array.isArray(threadHistory) ? threadHistory : [];
-    if (prior.some((m) => Array.isArray(m && m.actions) && m.actions.some(isFeedbackAction))) return null;
-    // L'utente ha appena chiesto lui una segnalazione: la gestisce già il turno normale.
-    if (/feedback|segnala/i.test(String(userMessage || ''))) return null;
-
-    const Caps = globalThis.SN_CAPABILITIES;
-    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, Caps ? Caps.all(cancelliAperti()) : [], { segnale });
-    if (!analysis || !analysis.kind) return null;
-    const identita = await require('./autonomiaFonti').identitaDellUtente();
-    const proposta = AF.composeProposal(analysis, { userMessage, textReply: citaRisposta ? textReply : '', identita });
-    // Il segno torna con la conferma: i contatori del servizio (#1472) la distinguono da una che il modello ha scritto.
-    // `_unaVolta`: la funzione per nome si segnala una volta per versione (#2371), col conto dell'invio anonimo: proposta
-    // (confermata o no) e invio sono la stessa segnalazione. Senza nome ogni richiesta è diversa.
-    return proposta ? { ...proposta, _proposta: true, ...(analysis.capabilityId ? { _unaVolta: AF.chiaveInvio(analysis) } : {}) } : null;
-  } catch (e) {
-    console.warn('[#360] proposta di segnalazione non composta:', e?.message || e);
-    return null;
-  }
-}
-
-// F4 — invia un feedback autonomo in background se la risposta segnala un gap
-// di capacità o una lamentela. Non blocca mai il flusso della chat.
-// Privacy: invia solo una descrizione GENERICA (nessun URL, nessun testo utente).
-// Parte quando si chiude il suo avviso: «Annulla» la ferma prima (autoFeedbackAttesa.js, #784.6).
-//
-// `proposed`: in questo turno Filo ha già messo in chat una segnalazione da
-// confermare (#360). In quel caso NON mandiamo anche quella anonima: sarebbero
-// due segnalazioni per lo stesso buco, e quella che l'utente autorizza è più
-// utile (dice cosa aveva chiesto) di quella generica.
-async function maybeAutoFeedback({ textReply, rawActions, userMessage, segnale = '', sender, proposed = false, chatId = '' }) {
-  try {
-    const AF = globalThis.SN_AUTO_FEEDBACK;
-    const FB = globalThis.SN_FEEDBACK;
-    if (!AF || !FB || typeof FB.submit !== 'function') return;
-    const Caps = globalThis.SN_CAPABILITIES;
-    const capabilities = Caps ? Caps.all(cancelliAperti()) : [];
-    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, capabilities, { segnale });
-    if (!analysis || !analysis.kind) return;
-    // I contatori del servizio (#1472): il tipo, la capacità e come finisce, con l'incognito della chat da cui nasce.
-    let incognito = null;
-    try { incognito = require('../shim/storage').inIncognito(); } catch (_) { incognito = null; }
-    const esito = (e) => ContatoriServizio.misura('f4', analysis.kind, analysis.capabilityId, e, { incognito });
-    if (proposed || (Array.isArray(rawActions)
-      && rawActions.some((a) => a && String(a.type || '').toUpperCase() === 'INVIA_FEEDBACK'))) { esito('sostituita'); return; }
-
-    // Setting autoFeedback, default ON se non impostato dall'utente.
-    const settings = await getEffectiveSettings().catch(() => ({}));
-    const autoEnabled = (settings && settings.security && settings.security.autoFeedback) === undefined
-      ? true
-      : !!(settings && settings.security && settings.security.autoFeedback);
-    if (!autoEnabled) { esito('spenta'); return; }
-
-    const payload = AF.compose(analysis);
-    if (!payload) return;
-
-    let versione = '';
-    try { versione = require('electron').app.getVersion(); } catch (_) {}
-    // Una per voce e per versione (#2371): la stessa mancanza la seconda volta non aggiunge niente.
-    if (!(await require('./autoFeedbackInviati').prenota(versione, AF.chiaveInvio(analysis)))) return;
-    const userAgent = versione ? `Filo desktop ${versione} auto` : 'Filo desktop auto';
-
-    // #953: dalla copia dell'owner parte con la sua prova, che dice da dove viene senza farla sua (non l'ha letta né
-    // confermata: il nome resta `auto:`). Senza un accesso valido aspetta in coda il suo rientro, come quella della chat:
-    // da anonima sembrerebbe di un estraneo, e buttata si perderebbe.
-    const Mittente = require('./feedbackMittente');
-    const voce = {
-      text: payload.text,
-      name: payload.name,
-      clientId: payload.clientId,
-      userAgent,
-      capabilityGapId: payload.capabilityGapId || undefined,
-    };
-    // Partita davvero (non annullata dall'avviso), entra nel filo come quella chiesta alla chat (#1561).
-    const nelFilo = (r) => {
-      const ok = !!r && r.ok !== false && !r.error;
-      const esito = ok ? { eseguita: true } : { eseguita: false, errore: (r && (r.error || r.errore)) || 'non partita' };
-      try { require('./accaduti').azioneDalPunto('INVIA_FEEDBACK', { titolo: voce.name, testo: voce.text }, esito, { daSola: 'automazione', via: 'segnalazione', chat: chatId }); } catch (_) {}
-      return r;
-    };
-    const spedisci = () => Promise.resolve(Mittente.dallOwner() ? Mittente.spedisciDallOwner(voce) : FB.submit(voce))
-      .then(nelFilo, (e) => { nelFilo({ ok: false, error: e?.message || String(e) }); throw e; });
-    const Attesa = require('./autoFeedbackAttesa');
-    const win = winOf(sender);
-    const biglietto = Attesa.trattieni(spedisci, win, { esito });
-    // Filo segnala da sé (#1473): «Annulla» sull'avviso la disfa (handlers/filo.js).
-    require('./contatoriHomePagina').misura('fatto', 'segnalazione_automatica', { incognito: !!(win && win._filoIncognito) });
-    try {
-      win.webContents.send('shell:toast', {
-        text: 'L\'ho segnalato a chi sviluppa Filo',
-        // La shell traduce `cancelAutoFeedback`: Annulla la ferma, la chiusura dell'avviso la fa partire.
-        opts: { durationSec: 8, tipo: 'segnalazione_automatica', actions: [{ label: 'Annulla', verbo: 'cancel', cancelAutoFeedback: biglietto }] },
-      });
-    } catch (_) {
-      // Nessun avviso a schermo: nessuno può dire no.
-      Attesa.parti(biglietto);
-    }
-  } catch (e) {
-    console.warn('[F4] maybeAutoFeedback errore:', e?.message || e);
-  }
 }
 
 // Riassunti dei file dell'editor come blocco pronto per il prompt (#379.5).
@@ -2155,6 +1987,7 @@ module.exports = {
   SOLLECITO_DOPO_RIFIUTO,
   giroDiSoliBottoni,
   RISPOSTA_FRA_LE_NOTE,
+  RESTA_ALTRO,
   unisciTesti,
   ARGOMENTI_TAGLIATI,
   soloLetture,
@@ -2185,7 +2018,5 @@ module.exports = {
   LEGACY_CONTINUE_NUDGE,
   contoRestano,
   toolResultText,
-  maybeProposeFeedbackAction,
-  maybeAutoFeedback,
   editorFileSummariesList,
 };

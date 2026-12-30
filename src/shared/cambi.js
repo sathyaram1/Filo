@@ -75,6 +75,19 @@
     const T = tastiDiFilo();
     return v ? (T ? T.etichettaFilo(v) : String(v)) : 'quella di serie';
   }
+  function combinazioniDiFilo() {
+    tastiDiFilo();
+    if (!global.SN_COMBINAZIONI && typeof require === 'function') require('./combinazioni.js');
+    return global.SN_COMBINAZIONI;
+  }
+  function nomeAzioneIcona(k) {
+    const C = combinazioniDiFilo();
+    return (C && C.nome(k)) || 'un\'azione del tasto destro';
+  }
+  function combinazioneLeggibile(v) {
+    const C = combinazioniDiFilo();
+    return v ? (C ? C.etichetta(v) : String(v)) : 'nessuna';
+  }
 
   // Un numero di token che può tornare ai predefiniti: tetti del contesto e lunghezze delle risposte lo dicono uguale.
   const tokenOPredefiniti = (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v)).toLocaleString('it-IT', { useGrouping: true })} token`);
@@ -106,6 +119,7 @@
     'terminal.enabled': { nome: 'modalità terminale', valore: ATTIVA, livello: 2 },
     'schermo.guarda': { nome: 'guardare lo schermo', valore: sino('acceso', 'spento'), livello: 2 },
     'schermo.fotoAllAssistente': { nome: 'foto delle pagine di Filo all\'assistente', valore: ATTIVA, livello: 1 },
+    'fogli.inFilo': { nome: 'fogli di calcolo aperti in Filo', valore: ATTIVO, livello: 1 },
     'nomiSensati.scaricamenti': { nome: 'nome sensato ai file scaricati', valore: ATTIVO, livello: 2 },
     'altreApp.enabled': { nome: 'uso delle altre applicazioni', valore: ATTIVO, livello: 2 },
     'altreApp.applicazioni.*': {
@@ -117,6 +131,10 @@
     'aggiornamenti.automatici': { nome: 'installazione automatica degli aggiornamenti', valore: ATTIVA, livello: 2 },
     'propostaEmail.attiva': { nome: 'email del tuo account proposta nei siti', valore: ATTIVA, livello: 1 },
     'propostaEmail.incognito': { nome: 'email proposta anche in incognito', valore: ATTIVA, livello: 1 },
+    'compilazione.password': { nome: 'password salvate proposte nei siti', valore: sino('attive', 'spente'), livello: 1 },
+    'compilazione.indirizzi': { nome: 'indirizzi salvati proposti nei siti', valore: sino('attivi', 'spenti'), livello: 1 },
+    'compilazione.carte': { nome: 'carte salvate proposte nei siti', valore: sino('attive', 'spente'), livello: 1 },
+    'compilazione.salva': { nome: 'domanda se salvare password, indirizzi e carte', valore: ATTIVA, livello: 1 },
     'consiglioAutonomia.attivo': { nome: 'consiglio sul livello di autonomia a chi conferma tutto al volo', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.attivo': { nome: 'testo dei campi che non si perde', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.giorni': { nome: 'durata del testo dei campi', valore: (v) => (Number(v) === 1 ? '1 giorno' : `${numero(v)} giorni`), livello: 1 },
@@ -187,6 +205,17 @@
       valore: (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v) * 100)}%`),
       livello: 2,
     },
+    'corsiaVeloce.bozza': { nome: 'preparazione della chat mentre scrivi nella home', valore: ATTIVA, livello: 1 },
+    'ricordi.soglia': {
+      nome: 'sicurezza che serve perché una vecchia conversazione entri da sola in un messaggio',
+      valore: (v) => (v == null || v === '' ? 'quella di partenza' : `${Math.round(Number(v) * 100)}%`),
+      livello: 2,
+    },
+    'ricordi.massimo': {
+      nome: 'vecchie conversazioni che entrano da sole in un messaggio',
+      valore: (v) => (v == null || v === '' ? 'come di partenza' : (Number(v) === 0 ? 'nessuna' : `al massimo ${numero(v)}`)),
+      livello: 2,
+    },
     'autoArchive.enabled': { nome: 'riordino automatico delle schede', valore: ATTIVO, livello: 1 },
     'autoArchive.onIdle': { nome: 'archiviazione quando Filo è inattivo', valore: ATTIVA, livello: 1 },
     'autoArchive.idleHours': { nome: 'ore di inattività prima di archiviare', valore: numero, livello: 1 },
@@ -201,6 +230,9 @@
     'menuIcone.colonne': { nome: 'icone per riga nel tasto destro', valore: numero, livello: 1 },
     'menuIcone.nome': { nome: 'riga del nome nel tasto destro', valore: (v) => (v === 'passaggio' ? 'solo al passaggio' : 'sempre'), livello: 1 },
     'menuIcone.chiusura': { nome: 'chiusura del menu del tasto destro', valore: (v) => (v === 'conferma' ? 'dopo la conferma' : 'subito'), livello: 1 },
+    'menuIcone.ordineUso': { nome: 'ordine dall\'uso delle icone del tasto destro', valore: ATTIVO, livello: 1 },
+    'menuIcone.anteprima': { nome: 'anteprima sulle icone del tasto destro', valore: ATTIVO, livello: 1 },
+    'menuIcone.anteprimaMs': { nome: 'attesa prima dell\'anteprima sulle icone del tasto destro', valore: millisecondi, livello: 1 },
     'tastieraSchermo.disposizione': { nome: 'disposizione della tastiera su schermo', valore: (v) => ({ it: 'italiana', en: 'inglese' })[v] || 'nella lingua di Filo', livello: 1 },
     'tastieraSchermo.tasto': { nome: 'dimensione dei tasti della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
     'tastieraSchermo.opacita': { nome: 'opacità della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))}%`, livello: 1 },
@@ -219,16 +251,33 @@
     'doppioCtrl.sogliaMs': { nome: 'tempo fra i due tocchi di Ctrl', valore: millisecondi, livello: 1 },
     'doppioCtrl.lettere': { nome: 'lettere del doppio Ctrl', valore: (l) => (global.SN_DOPPIO_CTRL ? global.SN_DOPPIO_CTRL.descrivi(l) : 'cambiate'), livello: 1 },
     'ricercaFilo.pausaMs': { nome: 'pausa prima che la ricerca nel filo porti al risultato', valore: millisecondi, livello: 1 },
+    'riflessione.acceso': { nome: 'riflessione di fine giornata', valore: ATTIVA, livello: 1 },
+    'riflessione.ora': { nome: 'ora della riflessione', valore: (v) => `dopo le ${v}`, livello: 1 },
+    'riflessione.pausaMin': { nome: 'pausa prima della riflessione', valore: (v) => `${numero(v)} min`, livello: 1 },
+    'riflessione.batteriaMin': { nome: 'batteria sotto la quale la riflessione aspetta', valore: (v) => `${numero(v)}%`, livello: 1 },
+    'riflessione.spesaMax': { nome: 'tetto di spesa di una riflessione', valore: (v) => `${numero(v)} $`, livello: 1 },
+    // Ogni argomento di src/argomenti/ ha la sua voce, così i contatori anonimi dicono quale si spegne; uno scritto
+    // dall'utente cade nella jolly, che non ne porta il nome. Sentinella: tests/unit/argomentiRiflessione.test.mjs.
+    'riflessione.argomenti.barra': { nome: 'riflessione su «Ricerche della home senza risposta»', valore: (v) => (v === false ? 'spenta' : 'attiva'), livello: 1 },
+    'riflessione.argomenti.*': { nome: 'argomento della riflessione', valore: (v) => (v === false ? 'spento' : 'attivo'), livello: 1 },
+    'paroleBarra.*': { nome: 'parola imparata per la home', valore: (v) => (v ? `peso ${v}` : 'nessuna'), livello: 1 },
     'riassuntoSchede.enabled': { nome: 'riassunto delle schede chiuse', valore: ATTIVO, livello: 1 },
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'precarico.visibili': { nome: 'link preparati prima del clic', valore: ATTIVI, livello: 1 },
+    'schedePagine.giudizio': { nome: 'riconoscimento delle schede pubblicitarie', valore: ATTIVO, livello: 1 },
+    'precarico.paginaPronta': {
+      nome: 'pagina già aperta sotto il mouse',
+      valore: (v) => ({ spina: 'con la spina attaccata', sempre: 'niente attesa, anche a batteria', mai: 'mai' })[global.SN_PRECARICO.modoPagina({ precarico: { paginaPronta: v } })],
+      livello: 1,
+    },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
     'menuNelloStrato.righeSelezione': {
       nome: 'distanza del tasto destro da un testo selezionato',
       valore: (v) => (Number(v) === 1 ? '1 riga' : `${numero(v)} righe`),
       livello: 1,
     },
+    batteriaSuggerimenti: { nome: 'suggerimenti dell\'app Batteria', valore: ATTIVI, livello: 1 },
     'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
     'commentiTutti.modo': {
       nome: 'raccolta di tutti i commenti di una pagina',
@@ -269,13 +318,20 @@
       valore: (v) => global.SN_CONST.ACCESI_DETTI[global.SN_CONST.sceltaAccesi(v)],
       livello: 1,
     },
+    // #2557 — «tutti» fa conservare anche ciò che si copia fuori da Filo.
+    appuntiDa: { nome: 'cosa entra nella cronologia degli appunti', valore: (v) => global.SN_CONST.APPUNTI_DETTI[global.SN_CONST.sceltaAppunti({ appuntiDa: v })], livello: 2 },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
     'creaImmagini.enabled': { nome: 'creazione di immagini in chat', valore: ATTIVA, livello: 1 },
-    'rifiutoModello.enabled': { nome: 'bottone sotto i rifiuti del modello', valore: ATTIVA, livello: 1 },
+    'creaImmagini.quattroProposte': { nome: 'quattro proposte per uno sfondo creato', valore: sino('attive', 'spente'), livello: 1 },
+    'caroselloSfondo.immagini': { nome: 'immagini del carosello dello sfondo', valore: (v) => { const k = Array.isArray(v) ? v.length : 0; return k ? `${k} ${k === 1 ? 'immagine' : 'immagini'}` : 'nessuna'; }, livello: 1 },
+    'caroselloSfondo.ogni': { nome: 'ogni quanto cambia lo sfondo del carosello', valore: (v) => `ogni ${global.SN_SFONDO_HOME ? global.SN_SFONDO_HOME.nomeOgni(v) : v}`, livello: 1 },
+    'rifiutoModello.enabled': { nome: 'riga sotto i rifiuti', valore: ATTIVA, livello: 1 },
+    'foto.proponiDati': { nome: 'proposta «Copri i dati personali» sulle foto', valore: ATTIVA, livello: 1 },
+    'foto.proponiLimite': { nome: 'proposta «Riduci al limite del sito» sulle foto', valore: ATTIVA, livello: 1 },
+    'foto.proponiRaddrizza': { nome: 'proposta «Raddrizza» sulle foto', valore: ATTIVA, livello: 1 },
+    'foto.proponiBordi': { nome: 'proposta «Taglia i bordi» sulle foto', valore: ATTIVA, livello: 1 },
+    'foto.proponiSchiarisci': { nome: 'proposta «Schiarisci» sulle foto', valore: ATTIVA, livello: 1 },
     'contatori.attivi': { nome: 'contatori anonimi d\'uso', valore: ATTIVI, livello: 2 },
-    'avvisoCrediti.attivo': { nome: 'avviso prima che i crediti finiscano', valore: ATTIVO, livello: 1 },
-    'avvisoCrediti.giorni': { nome: 'giorni dell\'avviso dei crediti', valore: numero, livello: 1 },
-    'avvisoCrediti.percento': { nome: 'percentuale dell\'avviso dei crediti', valore: (v) => `${numero(v)}%`, livello: 1 },
     'notifications.durationSec': { nome: 'durata delle notifiche', valore: (v) => (Number(v) ? `${numero(v)} s` : 'finché non la chiudi'), livello: 1 },
     'notifications.soundEnabled': { nome: 'suono delle notifiche', valore: ATTIVO, livello: 1 },
     'notifications.sound': { nome: 'suono scelto per le notifiche', valori: NOMI_TONI, livello: 1 },
@@ -298,6 +354,20 @@
     'featureFlags.help': { nome: 'Aiuto nelle pagine', valore: ATTIVO, livello: 1 },
     'strumentiSviluppo.enabled': { nome: 'strumenti per sviluppatori sui siti', valore: ATTIVI, livello: 2 },
     'editorCodice.predefinito': { nome: 'Filo come programma per i file di codice', valore: ATTIVO, livello: 2 },
+    'editorCodice.md': { nome: 'doppio clic sui Markdown con Filo', valore: ATTIVO, livello: 2 },
+    'editorCodice.json': { nome: 'doppio clic sui JSON con Filo', valore: ATTIVO, livello: 2 },
+    'editorCodice.csv': { nome: 'doppio clic sui CSV con Filo', valore: ATTIVO, livello: 2 },
+    'editorCodice.log': { nome: 'doppio clic sui log con Filo', valore: ATTIVO, livello: 2 },
+    'editorCodice.txt': { nome: 'doppio clic sui file di testo con Filo', valore: ATTIVO, livello: 2 },
+    'lettore.spiega': { nome: 'spiegazione dei file aperti in Filo', valori: { clic: 'solo quando la chiedi', livello: 'da sola, se il livello di privacy lo permette', mai: 'mai' }, livello: 1 },
+    'lettore.password': { nome: 'password coperte nei file', valore: sino('sì', 'no'), livello: 1 },
+    'lettore.aggiusta': { nome: 'proposta di aggiustare un file rotto', valore: ATTIVA, livello: 1 },
+    'lettore.spazio': { nome: 'proposta di togliere lo spazio incollato', valore: ATTIVA, livello: 1 },
+    'lettore.segui': { nome: 'log seguito mentre cresce', valore: ATTIVO, livello: 1 },
+    'lettore.markdown': { nome: 'Markdown aperto come pagina', valore: ATTIVO, livello: 1 },
+    'lettore.tabella': { nome: 'CSV aperto come tabella', valore: ATTIVO, livello: 1 },
+    'lettore.voci': { nome: 'JSON aperto a voci', valore: ATTIVO, livello: 1 },
+    'lettore.log': { nome: 'log aperto come registro', valore: ATTIVO, livello: 1 },
     blocklist: { nome: 'siti dove Filo è spento', elenco: true, livello: 1 },
     'menuDelSito.siti': { nome: 'siti dove il tasto destro apre il menu del sito', elenco: true, livello: 1 },
     bluetoothPreferiti: { nome: 'dispositivi Bluetooth preferiti', elenco: true, livello: 1 },
@@ -305,6 +375,10 @@
     'wifiNomi.*': { nome: 'nome di una rete Wi-Fi nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
     'bluetoothAccesiPer.*': { nome: 'scelta di un dispositivo Bluetooth acceso', valore: (v) => global.SN_CONST.ACCESI_DETTI[v] || 'come gli altri', livello: 1 },
     'documenti.cartelle': { nome: 'cartelle dove Filo cerca i documenti', elenco: true, livello: 2 },
+    'documenti.apriQui': { nome: 'documenti Word e LibreOffice aperti in Filo', valore: ATTIVO, livello: 1 },
+    'documenti.apriScaricati': { nome: 'documenti scaricati che si aprono da soli', valore: ATTIVO, livello: 1 },
+    'documenti.ricordaDati': { nome: 'dati dei moduli ricordati', valore: ATTIVO, livello: 1 },
+    'documenti.proposteNo': { nome: 'proposte rifiutate nei documenti', elenco: true, livello: 1 },
     provider: { nome: 'fornitore dei modelli', valori: { openrouter: 'OpenRouter' }, livello: 2 },
     useDefaultModels: { nome: 'modelli predefiniti', valore: sino('in uso', 'spenti'), livello: 2 },
     openWeightsOnly: { nome: 'solo modelli a pesi aperti', valore: sino('sì', 'no'), livello: 2 },
@@ -313,6 +387,7 @@
     'apiKeys.*': { nome: (k) => `chiave ${NOMI_CHIAVI[k] || 'di un servizio'}`, insieme: 'chiave di un servizio', segreto: true },
     'models.*': { nome: (k) => `modello per «${etichettaFunzione(k)}»`, insieme: 'modello di una funzione', valore: (v) => v || 'nessuno', livello: 2 },
     'scorciatoie.*': { nome: (k) => `scorciatoia di «${nomeAzioneFilo(k)}»`, insieme: 'scorciatoia di un\'azione di Filo', valore: scorciatoiaLeggibile, livello: 1 },
+    'combinazioni.*': { nome: (k) => `combinazione di tasti di «${nomeAzioneIcona(k)}»`, insieme: 'combinazione di tasti di un\'icona del tasto destro', valore: combinazioneLeggibile, livello: 1 },
     'modelliScelti.*': { nome: (k) => `modello scelto da te per «${etichettaFunzione(k)}»`, insieme: 'modello scelto da te per una funzione', valore: (v) => v || 'quello predefinito', livello: 2 },
     'modelRegistry.*': { nome: (k) => `modello «${k}»`, insieme: 'modello del registro', valore: (v) => (v && v.model ? v.model : 'non c\'è'), livello: 2 },
     monthlyLimitEur: {
@@ -695,6 +770,12 @@
       const chi = ['la rete Wi-Fi ', suo(breve(k.slice('wifiNomi.'.length), 40))];
       return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
     }
+    // #3450 — la chiave dice già la parola e a cosa risponde.
+    if (k.startsWith('paroleBarra.')) {
+      if (!global.SN_PAROLE_BARRA && typeof require === 'function') require('./paroleBarra.js');
+      const p = global.SN_PAROLE_BARRA && global.SN_PAROLE_BARRA.leggi(k.slice('paroleBarra.'.length));
+      if (p) return [p.comando ? 'il comando ' : 'la parola ', suo(breve(p.nome, 40)), !c.dopo ? ' non trova più ' : (p.comando ? ' vale ' : ' trova anche '), suo(breve(p.a, 60))];
+    }
     // #2398 — cosa fa Filo quando quel dispositivo si accende.
     if (k.startsWith('bluetoothAccesiPer.')) {
       const V = global.SN_DISPOSITIVI_VICINI;
@@ -764,11 +845,11 @@
   const PAGINE_FILO = {
     newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
     security: 'la pagina Sicurezza', credits: 'la pagina Uso di Filo', history: 'la Cronologia', downloads: 'i Download',
-    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto',
+    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto', foglio: 'il foglio di calcolo', documento: 'la pagina dei documenti',
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
-    redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
-    registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
+    password: 'la pagina Password', redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
+    ricorrenti: 'la pagina Ricorrenti', registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
   };
   const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
   // «da»/«di» + «la home» → «dalla home»/«della home».
@@ -803,6 +884,7 @@
       case 'chat': return 'dalla chat';
       case 'assistente': return 'dall\'assistente della pagina';
       case 'importazione': return 'dall\'importazione dei dati';
+      case 'riflessione': return 'dalla riflessione di fine giornata';
       case 'pagina': return 'da un menu di Filo in una pagina web';
       case 'interfaccia': return DOVE[e.dove] || 'dalle impostazioni';
       default: return 'da Filo';
@@ -829,7 +911,8 @@
     const cambi = ultimo.cambi.map((c) => {
       const n = perChiave.get(c.chiave);
       if (c.segreto) return { ...c, vuotoDopo: n.vuotoDopo };
-      return { ...c, dopo: n.dopo, ...('testoDopo' in n ? { testoDopo: n.testoDopo } : {}) };
+      const { seguivaDopo: _, ...primo } = c;
+      return { ...primo, dopo: n.dopo, ...('testoDopo' in n ? { testoDopo: n.testoDopo } : {}), ...('seguivaDopo' in n ? { seguivaDopo: n.seguivaDopo } : {}) };
     }).filter((c) => c.segreto || !uguale(c.prima, c.dopo));
     if (!cambi.length) return null;
     return { ...ultimo, cambi, agg: nuovo.ts };

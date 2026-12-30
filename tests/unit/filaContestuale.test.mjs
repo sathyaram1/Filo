@@ -119,7 +119,7 @@ test('a parole, una porta sola fra la parola e il posto: chi esegue, la conferma
   const caso = handlers.slice(handlers.indexOf('async function azioneSpostaIcona('), handlers.indexOf('async function azionePannelloApp('));
   assert.match(caso, /D\.zonaDellAzione\(action\)/);
   assert.doesNotMatch(caso, /=== 'menu'|zonaDaDove/);
-  assert.match(leggi('src', 'shared', 'actionLevels.js'), /function doveDellIcona\(a\) \{[\s\S]{0,160}D\.zonaDellAzione\(a\)/);
+  assert.match(leggi('src', 'shared', 'actionLevelsHome.js'), /function doveDellIcona\(a\) \{[\s\S]{0,160}D\.zonaDellAzione\(a\)/);
   const attivita = leggi('src', 'shared', 'righeAttivita.js');
   assert.match(attivita.slice(attivita.indexOf('SPOSTA_ICONA: (a) =>')), /^SPOSTA_ICONA: \(a\) => \{[\s\S]{0,300}D\.zonaDellAzione\(a\)/);
   const layout = leggi('src', 'main', 'services', 'layoutIcone.js');
@@ -130,8 +130,8 @@ test('a parole, una porta sola fra la parola e il posto: chi esegue, la conferma
 test('il trascinamento fra la fila e la barra è uno solo, nella pagina e nello strato del menu', async () => {
   const { readFileSync } = await import('node:fs');
   const leggi = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
-  // Chi installa il ponte dà solo la strada verso il main: quale icona può andare nella barra lo decide menu.js col catalogo.
-  assert.match(leggi('src', 'content', 'menu.js'), /function ponteVersoLaBarra\(trascina\) \{[\s\S]{0,700}SN_DISPOSIZIONE_ICONE\?\.noto\(id\)/);
+  // Chi installa il ponte dà solo la strada verso il main: quale icona può andare nella barra lo decide menuTrascina.js col catalogo.
+  assert.match(leggi('src', 'content', 'menuTrascina.js'),/function ponteVersoLaBarra\(trascina\) \{[\s\S]{0,700}SN_DISPOSIZIONE_ICONE\?\.noto\(id\)/);
   for (const f of [['src', 'content', 'menuIcons.js'], ['src', 'pages', 'menu', 'menu.js']]) {
     const t = leggi(...f);
     assert.match(t, /setPonteBarra\??\.?\(\(d(ati)?\) =>/, `${f.join('/')}: passa solo la strada`);
@@ -154,7 +154,7 @@ test('ogni tipo di elemento ha la sua fila: anche un filmato o un audio, e il ca
   // «Trascrivi» sta nella fila (#1660): la segnalazione la vuole al tasto destro, non dietro il «+».
   assert.deepEqual(D.filaDi(l, 'media').fila.slice(0, 7), ['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', 'media:openTab', 'media:share']);
   assert.deepEqual(D.filaDi(l, 'media').altro.slice(0, 3), ['media:loop', 'media:pip', 'media:controls']);
-  assert.deepEqual(D.filaDi(l, 'cursore').fila.slice(0, 2), ['cursore:paste', 'cursore:dictate']);
+  assert.deepEqual(D.filaDi(l, 'cursore').fila.slice(0, 4), ['cursore:fill', 'cursore:add', 'cursore:paste', 'cursore:dictate']);
   require(join(ROOT, 'src', 'shared', 'icons.js'));
   for (const id of Object.keys(D.AZIONI)) assert.equal(typeof globalThis.SN_ICONS[D.AZIONI[id].icona], 'function', `${id}: il disegno ${D.AZIONI[id].icona} non c'è`);
 });

@@ -441,7 +441,50 @@
     const JUDGE_BUDGET_SET = (window.SN_MSG?.MSG?.AUTOMATION_JUDGE_BUDGET_SET) || 'automation_judge_budget_set';
     const SG = window.SN_SPESA_GIUDICI;
     const giudiciCampi = new Map();
-    let giudiciLetto = null; // l'ultima risposta del main: { tettoUsd, maxCaratteri, spesa, oraMs }
+    let giudiciLetto = null; // l'ultima risposta del main: { tettoUsd, maxCaratteri, settimanaUsd, spesa, oraMs }
+
+    // Il budget della settimana (#3435): la spesa la conta il server, per posto. `costi`: { righe, conto } o { error }.
+    const COSTI_GET = (window.SN_MSG?.MSG?.COSTI_MODELLI_GET) || 'costi_modelli_get';
+    const budgetBlocco = document.getElementById('mgModelBudgetBlock');
+    let costi = null;
+
+    function mostraBudget() {
+      if (!budgetBlocco || !SG) return;
+      const riga = SG.rigaBudget(costi && costi.conto, giudiciLetto ? giudiciLetto.settimanaUsd : null);
+      const previsto = document.getElementById('mgModelBudgetPrevisto');
+      document.getElementById('mgModelBudgetSpeso').textContent = riga.speso;
+      previsto.textContent = riga.previsto;
+      previsto.classList.toggle('is-sopra', riga.sopra);
+      document.getElementById('mgModelBudgetSpesa').title = [costi && costi.error, riga.dettaglio].filter(Boolean).join(' ');
+    }
+
+    async function leggiCosti() {
+      let r = null;
+      try { r = await sendToMain({ type: COSTI_GET }); } catch (_) { r = null; }
+      // Una rilettura fallita non cancella i numeri che ci sono: dice solo che non sono freschi.
+      costi = r && r.ok ? r : { ...costi, error: (r && r.error) || 'Il server non ha dato la spesa dei modelli.' };
+      mostraBudget();
+    }
+
+    if (budgetBlocco && SG) {
+      budgetBlocco.addEventListener('contextmenu', (e) => {
+        const I = window.SN_MENU_ICONS;
+        const campo = giudiciCampi.get('settimanaUsd');
+        if (!campo || !I || !I.apriVoci || !pagina.isAdmin) return;
+        const fabbrica = SG.REGOLE.settimana.fabbrica;
+        const posti = SG.perPosto(costi && costi.righe);
+        const voci = [{ label: 'Rileggi la spesa', onClick: () => { leggiCosti(); } }];
+        if (giudiciLetto && giudiciLetto.settimanaUsd !== fabbrica) {
+          voci.unshift({ label: `Torna a ${fabbrica} $`, onClick: () => {
+            document.getElementById('mgModelBudget').value = String(fabbrica);
+            campo.salvaOra({ riprendiIlFuoco: false }).catch(() => {});
+          } });
+        }
+        const spiegazione = posti ? ['Questa settimana, posto per posto:', ...(posti.length ? posti : ['ancora nessuna spesa'])].join('\n')
+          : 'La spesa posto per posto non si è potuta leggere.';
+        if (I.apriVoci({ x: e.clientX, y: e.clientY, voci, elemento: budgetBlocco, spiegazione })) e.preventDefault();
+      });
+    }
 
     function mostraSpesaGiudici() {
       const box = document.getElementById('mgJudgeSpesa');
@@ -465,13 +508,14 @@
       if (!r || r.ok === false) return { ok: false, errore: String((r && r.error) || 'il server non ha risposto').replace(/\.\s*$/, '') };
       giudiciLetto = r.letto === false ? Object.assign({}, giudiciLetto, r) : r;
       mostraSpesaGiudici();
+      mostraBudget();
       return { ok: true, valore: r[chiave] };
     }
 
     if (SG && window.SN_CAMPO_NUMERO) {
       for (const [chiave, [input, salvaBtn, rimetti, msg]] of Object.entries(mgJudgeCampi)) {
         if (!input) continue;
-        const regole = chiave === 'tettoUsd' ? SG.REGOLE_CAMPO.tetto : SG.REGOLE_CAMPO.caratteri;
+        const regole = SG.REGOLE_CAMPO[Object.keys(SG.CHIAVI).find((k) => SG.CHIAVI[k] === chiave)];
         giudiciCampi.set(chiave, window.SN_CAMPO_NUMERO.collega({
           input, salvaBtn, rimetti, msg, regole, salva: (valore) => salvaGiudici(chiave, valore),
         }));
@@ -480,9 +524,12 @@
 
     async function loadJudgeBudget() {
       let r = null;
+      // Non si aspetta: il conto lo fa il server, e i campi si leggono anche senza.
+      if (budgetBlocco && pagina.isAdmin) leggiCosti();
       try { r = await sendToMain({ type: JUDGE_BUDGET_GET }); } catch (_) { r = null; }
       giudiciLetto = r && r.ok !== false ? r : null;
       mostraSpesaGiudici();
+      mostraBudget();
       for (const [chiave, campo] of giudiciCampi) {
         // Un numero scritto e non ancora partito resta sotto le dita di chi lo scrive.
         if (!campo.stato().pulito) continue;

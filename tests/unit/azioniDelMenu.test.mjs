@@ -131,7 +131,7 @@ test('le voci che le pagine di Filo scrivono per i loro menu si riconoscono, e d
     'Cancella la conversazione per sempre', 'Cancella dal filo per sempre', 'Annulla · tema scuro', 'Rifai · tema scuro', 'Salta l\'accoglienza', 'Riprendi dopo',
     'Rimetti nella casella', 'Ferma', 'Srotola', 'Riavvolgi', 'Annulla invio', '✓ Invia da solo', 'Lascia testo',
     'Riapri la pagina', 'Mostra le pagine', 'Chiudi lo scambio', 'Vai a questo punto del filo', 'Collega', 'Scollega',
-    'Dimentica la rete', 'Togli la chiave', 'Rimetti di serie', 'Spiega cosa fa', 'Cambia la scorciatoia di «Cerca»',
+    'Dimentica la rete', 'Togli la chiave', 'Torna alla partenza', 'Spiega cosa fa', 'Cambia la scorciatoia di «Cerca»',
     'Tienila', 'Non tenerla', 'Cancella per sempre', 'Mostra nella cartella', 'Metti nel messaggio', 'Rinomina',
     'Esegui', 'Avvia', 'Sposta', 'Aggiungi sito…', 'Rileggi dal server',
     'Tieni aperto il pannello', 'Sblocca il pannello', 'Regola il pannello…', 'Spiegami di più', 'Duplica', 'Esporta…',
@@ -203,7 +203,8 @@ test('un\'etichetta che nomina due azioni («Annulla») porta il suo verbo, scri
 test('una voce scritta prende il verbo che fa, non quello di una prima parola simile', () => {
   const ATTESI = {
     'Regala crediti a questa persona': 'gift', 'Ricarica il conto su OpenRouter': 'topUp', 'Imposta come commander': 'setAs',
-    'Metti nel «+»': 'move', 'Metti nel messaggio': 'put', 'Riprendi': 'resume', 'Riprendi dopo': 'later',
+    'Metti nel «+»': 'move', 'Metti nel messaggio': 'put',
+    'Metti muto': 'mute', 'Togli il muto': 'mute', 'Metti fra i preferiti': 'keep', 'Metti come sfondo': 'setAs', 'Metti in fila': 'move', 'Riprendi': 'resume', 'Riprendi dopo': 'later',
     'Riprendi da dove si era fermato': 'resume', 'Riprova': 'retry', 'Ri-scarica': 'redownload', 'Dai un nome sensato': 'rename',
     'Non rispondere': 'remove', 'Non tenerlo più aperto': 'remove', 'Avvia adesso': 'run', 'Nuovo compito': 'add',
     'Archivia senza azioni': 'archive', 'Segna fidata…': 'trust', '🤝 Segna fidato': 'trust', 'Applica il consiglio: Sì': 'apply',

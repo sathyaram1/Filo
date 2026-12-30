@@ -6,7 +6,7 @@ import { leggiTentativo } from './tentativi.mjs';
 import { righeFila } from './fila-stato.mjs';
 import { TIMBRATA, validaScheda } from '../schede.mjs';
 import { rigaRichiesteGithub } from './richieste-github.mjs';
-import { righePause, righeSegnale, righeAvvii, righeBiglietti } from './stato-pause.mjs';
+import { righePause, righeSegnale, righeMancate, righeAvvii, righeBiglietti } from './stato-pause.mjs';
 import { righeAttese, righeCompitiAttese } from './stato-attese.mjs';
 import { rigaFermiStato } from './manutentore-fermi-costi.mjs';
 import { righeFusioni } from './manutentore-fusioni.mjs';
@@ -51,7 +51,7 @@ export function avvisoScheda(s, f = {}) {
 }
 
 /**
- * id → numero dalle sole voci dell'indice che hanno l'id (le schede del server e i non fidati possono non averlo): una
+ * id → numero dalle sole voci dell'indice che hanno l'id (un non fidato o una scheda illeggibile possono non averlo): una
  * chiave `undefined` darebbe l'ultimo numero a ogni ramo che non è un tentativo (#2480). PURA.
  */
 export function numeroPerId(indice) {
@@ -207,11 +207,10 @@ const ASPETTANO_L_OWNER = ['design', 'aligned', 'unlabeled'];
 
 /**
  * I numeri dell'ordine che non possono partire, con la regola del server (un numero conta se ha un lavoro che una
- * routine prende adesso o che si sbloccherà da sé): in uno stato che aspetta l'owner (`stato`); in attesa di un
- * feedback chiuso senza fusione o cancellato, cioè fuori dall'indice (`chiusi`, il server lo sposta in design); in
- * attesa di uno aperto che nell'ordine non c'è (`attesi`; anche l'unita di un pacchetto nato prima del 30/10, che
- * aspetta il pacchetto). Nell'ordine occuperebbero un posto senza mai partire. Senza indice non si sa. PURA.
- * → [{ num, attesi, chiusi, pacchetto, stato? }]
+ * routine prende adesso o che si sbloccherà da sé): in uno stato che aspetta l'owner (`stato`); in attesa di uno
+ * aperto che nell'ordine non c'è (`attesi`; anche l'unita di un pacchetto nato prima del 30/10, che aspetta il
+ * pacchetto). Fuori dall'indice è chiuso, e il server scioglie l'attesa da sé. Senza indice non si sa. PURA.
+ * → [{ num, attesi, pacchetto, stato? }]
  */
 export function bloccatiNellOrdine(numeri, indice) {
   const perNum = new Map((indice || []).map((f) => [String(f.num), f]));
@@ -220,13 +219,10 @@ export function bloccatiNellOrdine(numeri, indice) {
   for (const n of (numeri || []).map(String)) {
     const f = perNum.get(n);
     if (!f) continue;
-    if (ASPETTANO_L_OWNER.includes(f.stato)) { out.push({ num: n, attesi: [], chiusi: [], pacchetto: '', stato: f.stato }); continue; }
-    // Un compito aspettato (#2269) non sta nell'indice delle schede: fuori dall'indice non vuol dire chiuso.
-    const attese = (f.attese || []).map(String).filter((w) => !eCompito(w));
-    const chiusi = attese.filter((w) => !perNum.has(w));
-    const attesi = attese.filter((w) => perNum.has(w) && !nellOrdine.has(w));
-    if (!attesi.length && !chiusi.length) continue;
-    out.push({ num: n, attesi, chiusi, pacchetto: attesi.find((w) => (perNum.get(w).unisce || []).map(String).includes(n)) || '' });
+    if (ASPETTANO_L_OWNER.includes(f.stato)) { out.push({ num: n, attesi: [], pacchetto: '', stato: f.stato }); continue; }
+    const attesi = (f.attese || []).map(String).filter((w) => perNum.has(w) && !nellOrdine.has(w));
+    if (!attesi.length) continue;
+    out.push({ num: n, attesi, pacchetto: attesi.find((w) => (perNum.get(w).unisce || []).map(String).includes(n)) || '' });
   }
   return out;
 }
@@ -244,26 +240,16 @@ export function rifiutatiNellOrdine(bloccati, vivi = null) {
 /** Un numero che non può partire, in una riga, col rimedio. PURA. */
 export function rigaBloccato(b) {
   if (b.stato) return `#${b.num} è in ${b.stato}: aspetta l'owner, nessuna routine lo prende; toglilo dall'ordine o decidi prima`;
-  const elenco = (l) => l.map((w) => `#${w}`).join(', ');
-  const pezzi = [];
-  if (b.chiusi && b.chiusi.length) {
-    const uno = b.chiusi.length === 1;
-    pezzi.push(`#${b.num} aspetta ${elenco(b.chiusi)}, chius${uno ? 'o' : 'i'} senza fusione: non si scioglie, e il server lo sposta in design; togli l'attesa o togli #${b.num}`);
-  }
-  if (b.pacchetto) pezzi.push(`#${b.num} è unita nel pacchetto #${b.pacchetto}, che non è nell'ordine: al suo posto metti #${b.pacchetto}`);
-  else if (b.attesi && b.attesi.length) {
-    const uno = b.attesi.length === 1;
-    pezzi.push(`#${b.num} aspetta ${elenco(b.attesi)}, ancora apert${uno ? 'o' : 'i'} e fuori dall'ordine: metti anche ${uno ? 'lui' : 'loro'}, o togli #${b.num}`);
-  }
-  return pezzi.join('; ');
+  if (b.pacchetto) return `#${b.num} è unita nel pacchetto #${b.pacchetto}, che non è nell'ordine: al suo posto metti #${b.pacchetto}`;
+  const attesi = b.attesi || [];
+  const uno = attesi.length === 1;
+  return `#${b.num} aspetta ${attesi.map((w) => `#${w}`).join(', ')}, ancora apert${uno ? 'o' : 'i'} e fuori dall'ordine: metti anche ${uno ? 'lui' : 'loro'}, o togli #${b.num}`;
 }
 
 /** Perché un numero dell'ordine non parte, in poche parole, per la riga dell'ordine. PURA. */
 function percheFermo(b) {
   if (b.stato) return 'aspetta l\'owner';
-  const chiusi = (b.chiusi || []).length;
-  const nota = chiusi ? ` (${chiusi === 1 ? 'chiuso' : 'chiusi'} senza fusione: non si scioglie)` : '';
-  return `aspetta ${[...(b.attesi || []), ...(b.chiusi || [])].map((w) => `#${w}`).join(', ')}${nota}`;
+  return `aspetta ${(b.attesi || []).map((w) => `#${w}`).join(', ')}`;
 }
 
 /**
@@ -308,7 +294,7 @@ export function righeDomandeFerme(domande, { indice = [], ordine = [], quando = 
   const voci = [];
   for (const d of Array.isArray(domande) ? domande : []) {
     if (!d || !STATI_CHE_FERMANO[d.stato] || d.blocca === false || !d.legata) continue;
-    // Il server la manda col numero del feedback (le schede non portano l'id); l'indice resta per chi non ce l'ha.
+    // Il server la manda col numero del feedback; l'indice resta per chi non ce l'ha.
     const aperti = new Set((indice || []).map((f) => String(f.num)));
     const num = d.num && aperti.has(String(d.num).replace(/^#/, '')) ? String(d.num).replace(/^#/, '') : numDi.get(d.legata);
     if (!num) continue;
@@ -352,7 +338,7 @@ export function schedeDelGiro(schede, perNum, { priorita = null, turno = null } 
  */
 export async function domandeFerme(cred, indice, ordine = []) {
   try {
-    const { nonFidate, motivoNonFidate } = await import('../domanda.mjs');
+    const { nonFidate, motivoNonFidate, lettiDi } = await import('./domande-lette.mjs');
     const r = await chiama(cred, 'domande');
     if (r.ok === false) return `Non so quali domande fermano un feedback: ${rifiuto(r)}.`;
     const righe = righeDomandeFerme(r.domande, { indice, ordine });
@@ -360,7 +346,7 @@ export async function domandeFerme(cred, indice, ordine = []) {
     const nf = nonFidate(ferme);
     if (nf.length) {
       const { rigaSporco } = await import('./biglietto-locale.mjs');
-      console.error(await rigaSporco('contesto del manutentore', [motivoNonFidate(nf)]));
+      console.error(await rigaSporco('contesto del manutentore', [motivoNonFidate(nf)], { letti: lettiDi(nf) }));
     }
     return righe;
   } catch (e) {
@@ -386,9 +372,6 @@ function testoFermo(f) {
   return `RESTA LOCALE (${motivi}${ora})`;
 }
 
-// Il segno riservato d'altra origine chiude il testo in ogni ambiente (#2857): riaccendere non lo apre.
-export const TESTO_CHIUSO = 'testo chiuso al manutentore (segno riservato d’altra origine)';
-
 /** La scheda del server in una riga, con la parte della scheda locale (area, riassunto, file) se c'è. PURA. */
 export function rigaSchedaServer(s, locale = null) {
   const numeri = (l) => (Array.isArray(l) ? l : []).map((n) => `#${unaRiga(n).replace(/^#/, '')}`).join(', ');
@@ -403,7 +386,6 @@ export function rigaSchedaServer(s, locale = null) {
     Array.isArray(s.domandeBloccanti) && s.domandeBloccanti.length ? `fermo sulle domande ${s.domandeBloccanti.map(unaRiga).join(', ')}` : '',
     s.inLavorazione ? 'in lavorazione' : '',
     s.lavoroServer ? 'lavoro server' : '',
-    s.testoChiuso ? TESTO_CHIUSO : '',
     s.fiducia && s.fiducia !== 'fidato' ? unaRiga(s.fiducia).replace(/_/g, ' ') : '',
     Array.isArray(s.unisce) && s.unisce.length ? `pacchetto di ${numeri(s.unisce)}` : '',
     ...pezziAttese(s.aspetta, s.aspettava, s.nonFermano),
@@ -434,7 +416,7 @@ export function rigaPerizia(s) {
 /** L'indice per le funzioni sulle schede locali (rigaOrdine, conNumeri, senzaChiusi) dalle schede del server. PURA. */
 export function indiceDalServer(schede) {
   return (schede || []).filter((s) => s && s.num).map((s) => ({
-    num: String(s.num), stato: s.stato || '', priorita: Number.isInteger(s.priorita) ? s.priorita : null,
+    num: String(s.num), ...(s.id ? { id: String(s.id) } : {}), stato: s.stato || '', priorita: Number.isInteger(s.priorita) ? s.priorita : null,
     unisce: s.unisce || [], attese: s.aspetta || [], aspettava: s.aspettava || [], nonFermano: s.nonFermano || [],
   }));
 }
@@ -481,6 +463,7 @@ export function righeStato(st) {
     `Sveglia chiesta: ${s.sveglia && s.sveglia.ms ? new Date(s.sveglia.ms).toISOString() : 'nessuna'}. Mattino: ${unaRiga(JSON.stringify(s.mattino ?? null))}.`,
     `Ultimo guasto: ${s.ultimoGuasto ? `${new Date(s.ultimoGuasto.ms).toISOString()}${s.ultimoGuasto.testo ? ` ${unaRiga(s.ultimoGuasto.testo).slice(0, 300)}` : ''}` : 'nessuno'}.`,
     ...righePause(s.pause, s.voci),
+    ...righeMancate(s.mancate),
     ...righeAvvii(s.avvii),
     ...righeBiglietti(s.biglietti),
     `Segnali non letti (${segnali.length}):`,
