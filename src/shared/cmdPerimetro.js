@@ -331,7 +331,10 @@
     let aperto = false;
     let ignoto = false;
     let citato = false;
-    const chiudi = () => {
+    let da = 0;
+    const chiudi = (k) => {
+      const scritta = s.slice(da, k);
+      da = k + 1;
       if (cur || aperto) {
         // `%NOME%` si espande in cmd anche fra virgolette; `+%H:%M` è il formato di `date`.
         const nomi = nomiVariabili(espande, { percento: false })
