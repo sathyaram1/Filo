@@ -185,8 +185,10 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     /** La vista c'è appena serve: quella di una finestra aperta da un sito la riempie lui. */
     internal fun prepara(): Vista = _vista.value ?: nuova().also { _vista.value = it }
 
-    fun vai(indirizzo: String) {
-        riparti(indirizzo)
+    fun vai(indirizzo: String) = vai(indirizzo, null)
+
+    private fun vai(indirizzo: String, nuova: Rimessa?) {
+        riparti(indirizzo, nuova)
         prepara().loadUrl(indirizzo)
     }
 
