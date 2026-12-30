@@ -32,7 +32,7 @@ function controlloPrecedente(x) {
   const conEsito = x.esito != null;
   if (!conEsito && salto === undefined) return null;
   // Un pass si consegna senza motivi: l'elenco assente non è un campo rotto.
-  const conMotivi = x.motivi !== undefined && x.motivi !== null;
+  const conMotivi = x.motivi != null;
   if (conEsito && !(ESITI.includes(x.esito) && SHA.test(String(x.sha)) && data(x.at) && (!conMotivi || motiviBuoni(x.motivi)))) return null;
   if (salto !== undefined && !(oggetto(salto) && data(salto.at) && motiviBuoni(salto.motivi))) return null;
   return {
