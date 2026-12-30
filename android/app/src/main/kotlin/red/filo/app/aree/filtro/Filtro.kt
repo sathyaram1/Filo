@@ -99,7 +99,7 @@ object Filtro : Area {
                 valore = combine(servizi.impostazioni.flusso(ACCESO), pezzi.motore.fermo, registro.alGiorno, servizi.impostazioni.flusso(MODELLO)) { acceso, fermo, quante, _ ->
                     alGiorno = quante
                     if (!acceso) "Spento" else if (fermo == null) "Acceso" else if (fermo == Motore.PIENO) "Acceso. $fermo" else "Acceso, ma adesso suona tutto. $fermo"
-                }.onEach { pezzi.speso = servizi.archivio.spesa().di(PERCHE_DELLA_SPESA, LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()) },
+                }.onEach { pezzi.speso = servizi.archivio.spesa().di(PERCHE_DELLA_SPESA, Mese(System.currentTimeMillis()).inizio) },
                 stato = { "Questo mese ha speso ${if (pezzi.speso == 0L) "0 $" else dollari(pezzi.speso)}." },
                 menu = {
                     val scelto = servizi.impostazioni.leggi(MODELLO)
