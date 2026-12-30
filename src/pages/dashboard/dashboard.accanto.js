@@ -33,7 +33,7 @@ function avviaAccanto() {
   });
 }
 
-// Accanto a un video (#3491) un minuto scritto in una risposta si clicca, e il video ci va.
+// Un minuto scritto in una risposta su un video (#3491) si clicca, e quel video ci va: chiuso, si riapre lì.
 const MINUTO = /(?<![\d:.,])(?:\d{1,2}:)?\d{1,3}:[0-5]\d(?![\d:])/g;
 function minutiCliccabili() {
   const L = self.SN_LETTORE_VIDEO;
@@ -41,8 +41,19 @@ function minutiCliccabili() {
     const m = e.target.closest?.('.dash-minuto');
     if (!m || !e.isTrusted || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
-    send({ type: MSG.LETTORE_VIDEO_VAI, t: m.textContent }).catch(() => {});
+    send({ type: MSG.LETTORE_VIDEO_VAI, t: m.textContent, video: m.dataset.video }).catch(() => {});
   };
+  const conRiferimento = (bolla) => self.SN_RIFERIMENTI_CHAT.separa(window.SN_DASH_RISPONDI.scritto(bolla) || '').riferimenti.map((r) => L.delContesto(r.testo)).find(Boolean) || '';
+  // Il video di una risposta: quello portato dalla domanda. Se la domanda non ne porta, quello davanti mentre la risposta
+  // arriva; in una conversazione riaperta, l'ultimo di cui si parlava.
+  function videoDi(bolla, davanti) {
+    const tutte = [...bubblesEl.querySelectorAll('.dash-bubble-user, .dash-bubble-md')];
+    const domande = tutte.slice(0, tutte.indexOf(bolla)).filter((b) => b.classList.contains('dash-bubble-user')).reverse();
+    const suo = domande.length ? conRiferimento(domande[0]) : '';
+    if (suo) return suo;
+    if (davanti && tutte[tutte.length - 1] === bolla) return davanti;
+    return domande.map(conRiferimento).find(Boolean) || '';
+  }
   bubblesEl.addEventListener('click', vai);
   bubblesEl.addEventListener('keydown', vai);
   async function segna() {
