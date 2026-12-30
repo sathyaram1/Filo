@@ -61,6 +61,7 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val accesso: Accesso? by lazy { unoSolo("l'accesso") { it.accesso(servizi) } }
     val registroNotifiche:RegistroDelleNotifiche? by lazy { unoSolo("il registro delle notifiche") { it.registroNotifiche(servizi) } }
     val filtro: FiltroDelleNotifiche? by lazy { unoSolo("il filtro delle notifiche") { it.filtro(servizi) } }
+    val pagineGuidate: PagineGuidate? by lazy { unoSolo("le pagine guidate") { it.pagineGuidate(servizi) } }
     val segnalazioni: Segnalazioni? by lazy { unoSolo("le segnalazioni") { it.segnalazioni(servizi) } }
     val copiaDeiDati: CopiaDeiDati? by lazy { unoSolo("la copia dei dati") { it.copiaDeiDati(servizi) } }
     val riquadro: RiquadroInCasa? by lazy { unoSolo("il riquadro di casa") { it.riquadro(servizi) } }
