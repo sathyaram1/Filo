@@ -314,6 +314,44 @@
     return a - da >= 2 && a - da <= 120 ? { da, a } : null;
   }
 
+  // ── Il punto, i segni, e ciò che si scarica ────────────────────────────────
+
+  /** Dov'è arrivato un ascolto raccontato `alle` (ms) al punto `t`. Chi ripete un pezzo non passa la sua fine. */
+  function puntoAdesso({ t = 0, alle = 0, suona = false, velocita = 1, durata = 0, ripeti = null }, ora = Date.now()) {
+    if (!suona) return t;
+    const fine = ripeti && t <= ripeti.a ? ripeti.a : Infinity;
+    return Math.min(durata || Infinity, fine, t + ((ora - alle) / 1000) * (velocita || 1));
+  }
+
+  // Un segno si mette e si toglie da solo: chi salvasse l'elenco intero cancellerebbe quelli messi da un'altra scheda.
+  const stessoSegno = (x, y) => x.t === y.t && x.nome === y.nome;
+  function conSegni(segni, { togli = [], metti = [] } = {}) {
+    const resto = (segni || []).filter((s) => !togli.some((x) => stessoSegno(x, s)));
+    return [...resto, ...metti.filter((s) => !resto.some((x) => stessoSegno(x, s)))].sort((x, y) => x.t - y.t);
+  }
+
+  // Una diretta non dice quanto è lunga e non finisce: chi la scaricasse per intero non smetterebbe più. Un file che non
+  // lo dice, invece, finisce.
+  const DIRETTA_MS = 4000;
+  async function byteDi(risposta, attesa = DIRETTA_MS) {
+    if (risposta.headers.get('content-length')) return new Uint8Array(await risposta.arrayBuffer());
+    const fonte = risposta.body.getReader();
+    const pezzi = [];
+    let tempo = null;
+    const scaduto = new Promise((_, no) => { tempo = setTimeout(() => no(Object.assign(new Error('diretta'), { diretta: true })), attesa); });
+    try {
+      for (;;) {
+        const { done, value } = await Promise.race([fonte.read(), scaduto]);
+        if (done) break;
+        pezzi.push(value);
+      }
+    } catch (e) { fonte.cancel().catch(() => {}); throw e; } finally { clearTimeout(tempo); }
+    const tutto = new Uint8Array(pezzi.reduce((n, p) => n + p.length, 0));
+    let o = 0;
+    for (const p of pezzi) { tutto.set(p, o); o += p.length; }
+    return tutto;
+  }
+
   // ── La cartella ────────────────────────────────────────────────────────────
 
   const collator = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
