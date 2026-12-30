@@ -76,9 +76,9 @@
 
   // Grassetto poi enfasi: l'ordine evita che ** venga letto come due *. L'enfasi esce dritta: in Filo il corsivo
   // è solo delle spiegazioni (#2388).
-  const enfasi = (s) => s
-    .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\*)/g, '$1$2');
+  const GRASSETTO = /\*\*([^*\n]+?)\*\*/g;
+  const ENFASI = /(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\*)/g;
+  const enfasi = (s) => s.replace(GRASSETTO, '<strong>$1</strong>').replace(ENFASI, '$1$2');
 
   // Un disegno del modello entra solo come <img> con data: (#2388): da immagine un SVG non esegue script e non
   // carica indirizzi esterni. Senza xmlns il browser non lo disegnerebbe.
