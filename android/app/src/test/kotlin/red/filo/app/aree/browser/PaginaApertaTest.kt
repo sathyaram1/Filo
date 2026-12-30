@@ -479,6 +479,22 @@ class PaginaApertaTest {
         assertEquals("la barra continua a dirlo", "Non sicura · scaduto.it", pagina.sullaBarra())
         assertEquals("un altro sito no", false, prova("https://www.intesasanpaolo.com/"))
         val altra = apri(p, "https://a.it/", "Un'altra pagina")
-        assertTrue("né un'altra pagina", altra.accettati.isEmpty())
+        assertTrue("né un'altra pagina", altra.certificatiAccettati.isEmpty())
+
+        // Lo stesso sito, segnalato come truffa: è un altro avviso, e vuole un altro sì.
+        fun segnalato(): Boolean {
+            var avanti = false
+            cliente.onSafeBrowsingHit(vista, AllaPagina("https://scaduto.it/"), WebViewClient.SAFE_BROWSING_THREAT_PHISHING, object : SafeBrowsingResponse() {
+                override fun showInterstitial(riferisci: Boolean) {}
+                override fun proceed(riferisci: Boolean) { avanti = true }
+                override fun backToSafety(riferisci: Boolean) {}
+            })
+            return avanti
+        }
+        assertFalse("il sì al certificato non vale per la truffa", segnalato())
+        assertEquals(Errore.NonSicuro("https://scaduto.it/", truffa = true), pagina.come.value.errore)
+        pagina.accetta()
+        passa()
+        assertTrue("dopo il suo sì", segnalato())
     }
 }
