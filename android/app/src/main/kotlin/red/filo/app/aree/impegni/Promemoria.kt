@@ -58,7 +58,7 @@ internal class MettiPromemoria(private val mosse: Mosse) : Azione {
     override fun cosaSuccede(argomenti: JSONObject): String {
         val (impegno, avviso) = quando(argomenti)
         val r = riga(argomenti, impegno, avviso) ?: return super.cosaSuccede(argomenti)
-        return "Ricordarti ${ricordo(r, agenda.adesso()).removePrefix("Ti ricordo ")}" + r.luogo?.let { ", $it" }.orEmpty()
+        return "Ricordarti ${ricordo(r.copy(cosa = argomenti.testo("cosa")!!), agenda.adesso()).removePrefix("Ti ricordo ")}" + r.luogo?.let { ", $it" }.orEmpty()
     }
 
     override suspend fun anteprima(argomenti: JSONObject) = quando(argomenti).let { (i, a) -> riga(argomenti, i, a) }?.let { Anteprima(cosaSuccede(argomenti), "Ricordamelo", argomenti) }
