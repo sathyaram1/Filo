@@ -1921,6 +1921,8 @@
     agentStyleLength,
     BARRA_LATERALE_LIMITI,
     VELOCITA_VIDEO,
+    velocitaAccanto,
+    scriviVelocita,
     ALLEGATI_CHAT,
     opzioniBarraLaterale,
     opzioniPannelloDestro,
