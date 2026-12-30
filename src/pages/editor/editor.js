@@ -4149,8 +4149,8 @@
   // Annulla e Ripeti premuti fuori da un campo di testo. Su Mac Cmd+Y non ripete.
   function versoAnnulla(e) {
     if (scriveIn(bersaglio(e))) return '';
-    if (TASTI.combacia(e, 'Ctrl+Z')) return 'indietro';
-    return TASTI.combacia(e, 'Ctrl+Shift+Z') || (!TASTI.suMac() && TASTI.combacia(e, 'Ctrl+Y')) ? 'avanti' : '';
+    const t = TASTI_EDITOR.find((x) => x.verso && !(TASTI.suMac() && x.tasti[0] === 'y') && combinaVoce(x, e));
+    return t ? t.verso : '';
   }
 
   // In un campo fuori dal foglio (l'Aiuto, Cerca) la scorciatoia di uno strumento è solo sua: il campo non la vede, o
