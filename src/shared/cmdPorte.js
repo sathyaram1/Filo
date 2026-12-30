@@ -30,12 +30,7 @@
     // La cartella Documenti vera, che Windows può tenere in OneDrive (#3782).
     if (c.documenti) for (const p of PORTE.profiliPs) out.push({ radice: c.documenti.radice, segs: [...c.documenti.segs.map(nomeNorm), p] });
     const radice = c.win ? (c.home || c.cwd || {}).radice : '/';
-    for (const p of PORTE.diSistema) {
-      if (DI_WINDOWS.has(p[0]) !== !!c.win) continue;
-      out.push({ radice, segs: p });
-      // Sul Mac /etc e /var sono collegamenti a /private/etc e /private/var.
-      if (p[0] === 'etc' || p[0] === 'var') out.push({ radice, segs: ['private', ...p] });
-    }
+    for (const p of PORTE.diSistema) if (DI_WINDOWS.has(p[0]) === !!c.win) out.push({ radice, segs: p });
     return out;
   }
 
