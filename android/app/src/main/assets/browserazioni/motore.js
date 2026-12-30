@@ -91,6 +91,9 @@
     return !!(m && Array.isArray(m.campi) && m.campi.some(campoPassword)) || paginaDiAccesso(t);
   }
 
+  // Scritto in una casella, la spegne: tutto il resto la accende. Lo leggono chi scrive nella pagina e chi decide se chiedere.
+  const spegne = (testo) => /^(no|false|0|togli|spegni)$/.test(norma(testo));
+
   // Un modulo che chiede solo una pagina: dichiarato ricerca, o mandato senza POST verso una pagina di risultati («cosa»
   // più «dove»), o coi campi scritti tutti da ricerca (`ricerca`, il giudizio di src/shared/ricercaCampo.js).
   function moduloDiRicerca(m) {
@@ -244,7 +247,7 @@
   global.SN_AGIRE_PAGINA = {
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
-    TETTO_MAX, tettoValido,
+    TETTO_MAX, tettoValido, spegne,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 
@@ -1053,7 +1056,7 @@
       return tuttiICampi(radice).some((el) => el.tagName === 'INPUT' && el.value && !INPUT_BOTTONE.test(String(el.getAttribute('type') || '')));
     }
 
-    return { campoSegreto, segretoDiSuo, riempitoDaFilo, editorSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, caselleCompilate, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
+    return { campoSegreto, segretoDiSuo, riempitoDaFilo, editorSegreto, copertoAschermo, testoSenzaCampi, etichettaCollegata, etichettaVicina,campiInVista, valoriSegreti, caselleCompilate, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
       NOMI_PASSWORD, CODICI_ACCESSO, PAROLE_SEGRETE, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
   };
 ;const ETICHETTE = "(?:(?:password|passwd|passcode|passphrase|parola\\s+d['’]ordine|pwd|pswd?|chiave\\s+(?:di\\s+)?(?:rete|sicurezza(?:\\s+di\\s+rete)?|wi-?fi|wpa2?|wlan)|(?:wpa[23]?(?:-psk)?|wi-?fi|wlan|network|security)\\s+key|codice\\s+(?:di\\s+)?(?:accesso|segreto))\\b|(?:(?<![A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u037D\\u037F-\\u0386\\u0388-\\u03FF\\u0400-\\u052F\\u1E00-\\u1FFF])(?:mot\\s+de\\s+passe|mdp|(?:[A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u037D\\u037F-\\u0386\\u0388-\\u03FF\\u0400-\\u052F\\u1E00-\\u1FFF]{2,20})?(?:passwort|kennwort)|(?:wlan|wi-?fi|router|netzwerk)-?schl[üu]ssel|contrase[ñn]as?|contrasenyes|contrasenya|clave(?<!palabras?\\s+clave)s?|senhas?|palavras?-passe|wachtwoord(?:en)?|has[łl](?:o|a|em|u)|parol(?:ă|a\\s+de|ei)|parola\\s+(?:mea|ta|noastr[ăa]|voastr[ăa]|wi-?fi|wlan|router|re[țţt]elei|contului)|parola(?<=(?<![A-Za-z\\u00C0-\\u024F])(?:care\\s+(?:e|este|era)|d[ăa]-mi|trimite-mi|spune-mi|zi-mi|[șşs]tii|ai)\\s+parola)|parool(?:i|e)?|l[öo]senord(?:et|en)?|passord(?:et|ene)?|adgangskode(?:n|r|rne)?|kodeord(?:et)?|salasan(?:a|an|aa|asi|ani)|jelsz(?:[óo]t?|av(?:a|ad|am|ak|at)?)|hesl(?:o|a|em|u|e)|gesl(?:o|a|om|u)|[şs][iİı]\\u0307?fre(?:si|yi|n|niz|nizi|ler|m|mi|min|miz|ni|nin)?|lozink(?:a|e|u|om|i)|slapta[žz]od(?:is|į|žio|i)|m[ậa]t\\s+kh[ẩa]u|kata\\s+(?:sandi|laluan))(?![A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u037D\\u037F-\\u0386\\u0388-\\u03FF\\u0400-\\u052F\\u1E00-\\u1FFF])|(?<![A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u037D\\u037F-\\u0386\\u0388-\\u03FF\\u0400-\\u052F\\u1E00-\\u1FFF])(?:(?:парол|лозинк)[A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u037D\\u037F-\\u0386\\u0388-\\u03FF\\u0400-\\u052F\\u1E00-\\u1FFF]*|(?:құпия\\s+сөз|нууц\\s+үг|сырсөз)(?![A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u037D\\u037F-\\u0386\\u0388-\\u03FF\\u0400-\\u052F\\u1E00-\\u1FFF]))|(?<![A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u037D\\u037F-\\u0386\\u0388-\\u03FF\\u0400-\\u052F\\u1E00-\\u1FFF])(?<!ταχυδρομικ\\S{0,3}\\s+)κωδικ(?:[ωώ]ν|[οό][υύιί]?[ςσ]?)(?![A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u037D\\u037F-\\u0386\\u0388-\\u03FF\\u0400-\\u052F\\u1E00-\\u1FFF])(?!\\s+(?:προ[ϊι][οό]ντ|πελ[αά]τ|παραγγελ|κρ[αά]τησ|αποστολ|παρακολο[υύ]θ|εκπτ|[εέ]κπτ|κουπον|προσφορ|ταχυδρομ|αφμ|ειδ|σφ[αά]λμ))|(?<![A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u037D\\u037F-\\u0386\\u0388-\\u03FF\\u0400-\\u052F\\u1E00-\\u1FFF])συνθηματικ[οόάαύυ]{1,2}(?![A-Za-z0-9\\u00C0-\\u024F\\u0370-\\u037D\\u037F-\\u0386\\u0388-\\u03FF\\u0400-\\u052F\\u1E00-\\u1FFF])|(?<![\\u0600-\\u06FF])[وفبلك]{0,2}(?:(?:كلمة|رمز)\\s+(?:ال)?(?:مرور|سر|عبور)|گذرواژه|پاس\\s?ورڈ)(?![\\u0600-\\u06FF])|סיסמ[הא]|पासवर्ड|รหัสผ่าน|密[码碼](?![学學])|口令|パスワード|パスフレーズ|暗証番号|비밀\\s*번호|패스워드|암호(?!화)|পাসও(?:\\u09DF|\\u09AF\\u09BC)ার্ড|પાસવર્ડ|கடவுச்சொல்|పాస్\\u200C?వర్డ్|ಪಾಸ್\\u200C?ವರ್ಡ್|പാസ്\\u200C?വേഡ്|මුරපදය|პაროლი|գաղտնաբառ|የይለፍ\\s?ቃል|စကားဝှက်|ពាក្យសម្ងាត់|ລະຫັດຜ່ານ)|(?<![A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F])(?:(?:ключ(?:а|ом|у)?|klucz(?:a|em|u)?)\\s+(?:сети|безопасности(?:\\s+сети)?|шифрования|sieci(?:\\s+bezprzewodowej)?|zabezpiecze[ńn]|wi-?fi|wlan|wpa[23]?(?:-psk)?)|сетевой\\s+ключ|(?:netwerk|beveiligings|wpa[23]?(?:-psk)?-?|wi-?fi-?|wlan-?)sleutel)(?![A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F])|密[钥鑰]|暗号化キー|セキュリティ\\s*キー|ネットワーク\\s*キー|事前共有キー|(?:네트워크\\s*)?보안\\s*키|(?:네트워크|무선|wpa[23]?(?:-psk)?|wi-?fi)\\s*키)(?!\\s*(?:(?:managers?|polic(?:y|ies)|reset|recovery|generator|hint|strength|length|requirements?|rules?)\\b|マネージャ|管理|관리))|(?:(?:card\\s+)?security\\s+code|card\\s+verification\\s+(?:code|value|number)|codice\\s+(?:di\\s+)?sicurezza|cryptogrammes?(?:\\s+visuels?)?|code\\s+(?:de\\s+)?s[ée]curit[ée]|c[óo]digos?\\s+(?:de\\s+)?segur(?:idad|an[çc]a)|(?:karten-?)?pr(?:ü|ue?)f(?:nummer|ziffern?|zahl|code)|(?:karten)?sicherheits-?(?:code|nummer)|(?:beveiligings|veiligheids)code|kaartverificatiecode|kod\\s+(?:zabezpieczaj[ąa]cy|bezpiecze[ńn]stwa)|код\\s+(?:безопасности|проверки))|cryptogramme|code[\\s_-]*(?:de[\\s_-]*)?s[ée]curit[ée]|c[óo]digo[\\s_-]*(?:de[\\s_-]*)?(?:seguridad|seguran[çc]a)|(?:karten)?pr(?:ü|ue|u)f(?:nummer|ziffer)|sicherheits[\\s_-]*code|beveiligings[\\s_-]*code|kod[\\s_-]*bezpiecze[ńn]stwa";
@@ -1088,13 +1091,6 @@
     return t === 'textarea' || t === 'select' || (t === 'input' && !/^(submit|button|reset|image|checkbox|radio|file|hidden|range|color)$/.test(tipoDi(el)))
       || /^(textbox|searchbox|combobox)$/.test(String(el.getAttribute('role') || '')) || !!el.isContentEditable;
   };
-  // Una tendina dentro la sua etichetta non è parte del nome: «Persone», non «Persone Scegli124».
-  const senzaVoci = (l) => {
-    if (!l.querySelector('select, textarea')) return l.textContent;
-    const c = l.cloneNode(true);
-    c.querySelectorAll('select, textarea').forEach((x) => x.remove());
-    return c.textContent;
-  };
   const etichettaDi = (el) => {
     const a = el.getAttribute('aria-label');
     if (a && a.trim()) return a;
@@ -1103,7 +1099,8 @@
       const t = lb.split(/\s+/).map((id) => { const x = el.ownerDocument.getElementById(id); return x ? x.textContent : ''; }).join(' ');
       if (t.trim()) return t;
     }
-    if (el.labels && el.labels.length) return Array.from(el.labels).map(senzaVoci).join(' ');
+    // Una tendina dentro la sua etichetta non è parte del nome: «Persone», non «Persone Scegli124».
+    if (el.labels && el.labels.length) return Array.from(el.labels).map((l) => (S.segreti ? S.segreti.testoSenzaCampi(l) : l.textContent)).join(' ');
     const t = tag(el);
     if (t === 'input' && /^(submit|button|reset)$/.test(tipoDi(el))) return el.value || '';
     if (!campo(el)) {
@@ -1114,7 +1111,23 @@
     }
     return el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('alt') || '';
   };
-  const segreto = (c) => { try { return !!(S.segreti && S.segreti.segretoDiSuo(c)); } catch (_) { return false; } };
+  const segretoDiSuo = (c) => { try { return !!(S.segreti && S.segreti.segretoDiSuo(c)); } catch (_) { return false; } };
+  // Due campi che da soli non dicono di essere riservati: la scadenza, se accanto c'è la carta, e la risposta di sicurezza.
+  const RISPOSTA_SEGRETA = /\b(risposta|domanda|answer|question|respuesta|pregunta|reponse)\b.{0,12}\b(sicurezza|segret[ao]|security|secret|seguridad|secreta|securite)\b|\b(security|secret)\b.{0,6}\b(answer|question)\b/;
+  const SCADENZA = /\b(scadenza|scade|exp|expir[a-z]*|mm ?[/-]? ?(aa|yy)([ay]{2})?|valid[ao]? (fino|thru|until)|ablauf[a-z]*|gultig bis|caducidad|vencimiento)\b/;
+  const MESE_O_ANNO = /^(mese|anno|month|year|mm|aa|yy|aaaa|yyyy|monat|jahr|mes|ano|mois|annee)\W*$/;
+  const segreto = (c) => {
+    if (segretoDiSuo(c)) return true;
+    if (!campo(c)) return false;
+    let vicina = '';
+    try { vicina = S.segreti ? S.segreti.etichettaVicina(c) : ''; } catch (_) {}
+    const detta = etichettaDi(c) || vicina;
+    const nomi = R.norma([detta, vicina, ...['name', 'id', 'placeholder'].map((a) => c.getAttribute(a) || '')].join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' '));
+    if (tag(c) !== 'select' && RISPOSTA_SEGRETA.test(nomi)) return true;
+    if (!SCADENZA.test(nomi) && !MESE_O_ANNO.test(R.norma(detta))) return false;
+    return Array.from((moduloDi(c) || document).querySelectorAll('input')).slice(0, 300)
+      .some((x) => x !== c && !/^(password|hidden)$/.test(tipoDi(x)) && segretoDiSuo(x));
+  };
   const riempitoDaFilo = (c) => { try { return !!(S.segreti && S.segreti.riempitoDaFilo(c)); } catch (_) { return false; } };
   const datiCampo = (c) => {
     const acc = ACC.trattiDi(c);
@@ -1546,7 +1559,7 @@
       if (!o) return { ok: false, errore: 'voce', voci: Array.from(el.options || []).slice(0, 30).map((x) => corto(x.text, 40)) };
       el.value = o.value;
     } else if (t === 'input' && /^(checkbox|radio)$/.test(tipoDi(el))) {
-      const vuole = !/^(no|false|0|togli|spegni)$/i.test(testo.trim());
+      const vuole = !R.spegne(testo);
       if (el.checked !== vuole) el.click();
       return { ok: true, valore: el.checked ? 'scelta' : 'non scelta' };
     } else if (el.isContentEditable && t !== 'input' && t !== 'textarea') {

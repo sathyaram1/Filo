@@ -14,8 +14,8 @@ import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.contratti.SottoIlMessaggio
 
-/** Pagine che sono come dice [risponde]: riceve l'indirizzo e lo script, e dà ciò che darebbe la pagina. */
-class PagineGuidateFinte(var chiedePrima: Boolean = false, var risponde: (PaginaGuidataFinta, String) -> String?) : PagineGuidate {
+/** Pagine che sono come dice [risponde]: riceve l'indirizzo e lo script, e dà ciò che darebbe la pagina. [copre]: vedi [PaginaGuidata.daMandare]. */
+class PagineGuidateFinte(var chiedePrima: Boolean = false, var copre: (String) -> String = { it }, var risponde: (PaginaGuidataFinta, String) -> String?) : PagineGuidate {
     val aperte = linkedMapOf<String, PaginaGuidataFinta>()
     var davanti: PaginaGuidataFinta? = null
 
