@@ -167,6 +167,19 @@
     SVUOTA_CHAT: 'broom',
     CARTE_MOSTRATE: 'history',
     APRI_RICERCA: 'openTab',
+    TOGLI_CARTE: 'trash',
+    SPOSTA_CARTE: 'move',
+    CAMBIA_TAG: 'pin',
+    ALTRO_MAZZO: 'decks',
+    TOGLI_COMMANDER: 'user',
+    CAMBIA_VISTA: 'eye',
+    RINOMINA_MAZZO: 'pencil',
+    ESPORTA_MAZZO: 'download',
+    ANNULLA_MODIFICA: 'undo',
+    DUPLICA_MAZZO: 'duplicate',
+    ELIMINA_MAZZO: 'trash',
+    APRI_CARTA: 'expand',
+    APRI_MAZZO: 'decks',
   };
 
   // Aprire un'app mostra l'icona di QUELL'app: la griglia resta per le app non censite qui.
