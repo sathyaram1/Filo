@@ -92,6 +92,8 @@
     // Una voce di elenco esce prima dall'elenco: formatBlock metterebbe l'elenco dentro il titolo (#2604).
     function apriBlocco(tag) {
       const block = bloccoAlCursore();
+      // Già così: il comando aggiungerebbe solo un passo vuoto all'Annulla.
+      if (block && block.tagName === tag) return;
       if (block && block.tagName === 'LI') passo('outdent');
       exec('formatBlock', tag);
     }
