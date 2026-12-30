@@ -62,7 +62,8 @@ class VistaCheVa : ShadowWebView() {
     @Implementation
     override fun loadUrl(url: String) {
         super.loadUrl(url)
-        if (url in Testi) vai(url)
+        val dove = Rimandi[url] ?: url
+        if (dove in Testi) vai(dove)
     }
 
     @Implementation override fun reload() = arriva(storia.last())
