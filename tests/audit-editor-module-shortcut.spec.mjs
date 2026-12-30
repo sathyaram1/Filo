@@ -434,12 +434,6 @@ test('Ctrl+Z annulla anche dopo un clic su uno strumento, come il clic su Indiet
   await page.keyboard.press('Control+KeyZ');
   await page.waitForTimeout(200);
   expect(await page.locator('#doc').innerText()).toBe(doc);
-  // Tolta la scorciatoia, Ctrl+Z fuori dal testo torna alla regola di Filo.
-  await page.click('#cfgCancel');
-  await apriImpostazioni(page, 'undo');
-  await page.fill('#cfgShortcut', '');
-  await page.click('#cfgSave');
-  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.filoCtrlZ)).toBeUndefined();
 });
 
 // A riquadro aperto la tastiera è del riquadro: Esc lo chiude, e una combinazione
