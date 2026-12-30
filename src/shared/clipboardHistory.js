@@ -78,6 +78,17 @@
     bitmap.close();
     return c.toDataURL('image/png');
   }
+  /**
+   * Le miniature di un elenco già a schermo, dall'alto e una alla volta: venti schermate intere tenevano ferma la pagina
+   * per secondi (#2557.1). `metti(src)` la mostra; se `posto` non è più nella pagina l'elenco è chiuso, e ci si ferma.
+   */
+  async function miniatureInFila(immagini) {
+    for (const { dataUrl, posto, metti } of immagini) {
+      await new Promise((r) => { setTimeout(r, 0); });
+      if (!posto.isConnected) return;
+      metti(await miniatura(dataUrl).catch(() => dataUrl));
+    }
+  }
 
   // Da dove viene una voce (#2557): 'sito:<host>', 'filo' o 'programma'. '' per le voci di prima, che non lo dicono.
   function origine(entry) {
