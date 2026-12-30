@@ -293,7 +293,7 @@
     },
     BARRA_SITI: {
       via: ['home', 'barra_siti'],
-      description: 'siti e programmi fra le app della home: elenca|aggiungi (prima_di)|togli (elimina)|rinomina|sposta (verso|prima_di)',
+      description: 'siti e programmi fra le app della home: elenca|togli (elimina)|rinomina|aggiungi e sposta (verso|prima_di)',
       properties: { operazione: S(), elemento: S(), nome: S() },
       required: ['operazione'],
       risultato: true,
