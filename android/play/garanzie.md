@@ -32,8 +32,9 @@ I file sono sotto `android/app/src/main/kotlin/red/filo/app/`, tranne quelli che
 | Un sito usa fotocamera, microfono e posizione solo dopo un sì a quel sito | permessi, dati, informativa | `aree/browser/Clienti.kt` | `consente` |
 | Del meteo nel riquadro di casa esce solo la zona della città detta, con un decimale | dati, informativa | `aree/riquadro/Descrizione.kt` | `lat.zona()` |
 | Meteo, cambi e criptovalute del riquadro vengono da MET Norway, Frankfurter e Coinbase, e solo da loro | informativa | `aree/riquadro/Fonti.kt` | `api.met.no`, `api.frankfurter.dev`, `api.coinbase.com` |
-| Il testo di una pagina esce solo con una domanda su di lei | dati, informativa | `aree/browser/Risposta.kt` | `SullaPagina` |
+| Il testo di una pagina esce solo con una domanda su di lei, o se si chiede a Filo di lavorarci | dati, informativa | `aree/browser/Risposta.kt`, `aree/browserazioni/Compito.kt` | `SullaPagina`, `siPuoLeggere` |
 | Su banche, sanità, pagine con una password e in incognito Filo chiede prima di mandarlo | informativa | `aree/browser/Delicate.kt` | `chiedePrima` |
+| Dentro un sito Filo non paga, manda, cancella o accetta niente senza un sì, e non scrive password, codici e carte | permessi | `aree/browserazioni/Compito.kt` | `tasto.chiede`, `tasto.riservato` |
 | La riga delle pagine viste non arriva al modello | dati, informativa | `aree/browser/Ricordo.kt` | `soloQui = true` |
 | Di banche, sanità, posta, enti pubblici e pagine con una password Filo tiene solo il titolo e l'indirizzo, dell'incognito niente | informativa | `aree/browser/Pagina.kt` | `soloIlNome`, `ricordo == null` |
 | Per leggere un codice QR la fotocamera resta accesa due secondi al più | permessi, informativa | `aree/qr/Occhio.kt` | `ACCESA_AL_PIU = 2_000L` |
