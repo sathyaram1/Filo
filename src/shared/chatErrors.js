@@ -434,6 +434,7 @@
       // Il messaggio viaggia accorciato: il tipo letto dal testo intero va con lui.
       ...(err.ingresso ? { ingresso: String(err.ingresso) } : {}),
       ...(err.modelloScelto ? { modelloScelto: true } : {}),
+      ...(err.audio ? { audio: String(err.audio) } : {}),
     };
   }
 
