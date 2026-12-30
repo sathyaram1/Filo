@@ -10,6 +10,7 @@ import { espandiInclusioni } from './role-text.mjs';
 import { perimetroNote as perimetroNoteBase, VERIFIER_SCOPE_FILE, verifierScope } from './verifier-scope.mjs';
 import { absolutizeRecipe, TOOLS_ROOT } from './tools-pin.mjs';
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lockfile-del-commit.mjs';
+import { contestoSecaudit } from './contesto-secaudit.mjs';
 import { sottoLaCartella } from './dentro-il-repo.mjs';
 import { cartellaCloneServer } from './git-server.mjs';
 import { attesePerLaConsegna, filaPerLaConsegna } from './consegna-manutentore.mjs';
@@ -451,7 +452,7 @@ export function buildPayload(bucket, ctx = {}) {
         diffServerBase: ctx.diffServer.base || null,
         diffServerHead: String(ctx.diffServer.head || ''),
       } : {};
-      // NESSUN campo del feedback: solo branch + diff, con la base e la punta su cui è calcolato.
+      // NESSUN campo del feedback: branch, diff con base e punta, e ciò che il controllo prima ha già giudicato.
       return {
         branch: bucket.branch, diff: ctx.diff || '', id: bucket.id, num: bucket.num,
         ...(ctx.diffBase && ctx.diffBase.sha ? {
@@ -462,6 +463,7 @@ export function buildPayload(bucket, ctx = {}) {
         ...(Array.isArray(ctx.diffBinari) ? { diffBinari: ctx.diffBinari } : {}),
         ...server,
         ...(ctx.diffVuoto ? { diffVuoto: testoDiffVuoto(ctx.diffVuoto, server.diffServer) } : {}),
+        ...contestoSecaudit(ctx),
       };
     }
     case 'verifier':
