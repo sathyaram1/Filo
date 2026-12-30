@@ -40,8 +40,13 @@
   }
   const css = (c) => `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${Math.round(c[3] * 1000) / 1000})`;
 
+  // Il velo ragiona in punti della finestra: col testo ingrandito le misure degli stili valgono `zoom` volte tanto.
+  const zoom = () => global.SN_PUNTI_FINESTRA.zoom(document.body);
+
   // Lo stato del velo nel campo: il riquadro del campo e il testo dove lo mostra la textarea.
   function nelCampo() {
+    const z = zoom();
+    const px = (v, base = 0) => (parseFloat(v) || base) * z;
     const f = d.form.getBoundingClientRect();
     const i = d.input.getBoundingClientRect();
     const cf = getComputedStyle(d.form);
