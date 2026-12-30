@@ -133,8 +133,7 @@
     for (const [k, lista] of Object.entries(categorie || {})) {
       if (Array.isArray(lista) && dentro(h, lista)) return k;
     }
-    const nelNome = dalNome(h, url);
-    if (nelNome) return nelNome;
+    if (sanitaNelNome(h, url)) return 'sanita';
     if (typeof campi === 'function' && campi(h) && !dentro(h, pulisci(tolti))) return 'campi';
     return null;
   }
