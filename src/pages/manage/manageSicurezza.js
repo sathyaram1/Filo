@@ -35,8 +35,9 @@
 
     function reflectSicurezza(fb) {
       const g = gesto(fb);
-      mgSicurezzaBtn.textContent = g.testo;
-      mgSicurezzaBtn.title = g.titolo;
+      mgSicurezzaBtn.innerHTML = window.SN_ICONS[segnata(fb) ? 'lock' : 'lockOpen'](15);
+      mgSicurezzaBtn.setAttribute('aria-label', g.testo);
+      mgSicurezzaBtn.title = `${g.testo}. ${g.titolo}`;
       const testata = document.getElementById('mgSicurezzaTestata');
       if (testata) testata.innerHTML = sicurezzaSegnoHtml(fb);
     }
