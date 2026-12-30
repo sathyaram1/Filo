@@ -27,7 +27,6 @@ test('r2: in blocco, il messaggio dice che sono nella Fila', async ({ openTab })
   await page.locator('#mgFiduciaFiltro').click();
   const tasto = page.locator('#mgFidatiBtn');
   await expect(tasto).toContainText('(2)');
-  console.log('titolo:', await tasto.getAttribute('title'));
   await tasto.click();
   await tasto.click();
   await expect(page.locator('#mgFidatiMsg')).toContainText('2 segnati fidati');
