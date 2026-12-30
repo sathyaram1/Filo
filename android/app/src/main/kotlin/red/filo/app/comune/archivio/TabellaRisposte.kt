@@ -109,6 +109,17 @@ interface TabellaRisposte {
     @Query("DELETE FROM risposte_pronte WHERE sua = 0 AND stato = 'PRONTA'")
     suspend fun togliNonToccate()
 
+    /** Il messaggio non c'è più: ciò che Filo ne aveva scritto se ne va con lui, tranne dove l'utente ha messo mano. */
+    @Query(
+        "DELETE FROM risposte_pronte WHERE (stato = 'RIFIUTATA' OR sua = 0 AND stato IN ('PRONTA', 'NIENTE')) " +
+            "AND fino NOT IN (SELECT id FROM notifiche WHERE nascosta = 0)",
+    )
+    suspend fun togliSenzaMessaggio()
+
+    /** [vive]: le impronte di chi aspetta ancora. Una frase su altri messaggi non si mostra più, e uno può averlo cancellato chi l'ha scritto. */
+    @Query("UPDATE risposte_pronte SET frase = NULL WHERE frase IS NOT NULL AND impronta NOT IN (:vive)")
+    suspend fun togliFrasi(vive: List<String>)
+
     /** Di una chiusa a metà di un invio non si sa se è partita. */
     @Query("UPDATE risposte_pronte SET stato = 'AFFIDATA' WHERE stato = 'IN_MANO'")
     suspend fun chiudiInMano()
