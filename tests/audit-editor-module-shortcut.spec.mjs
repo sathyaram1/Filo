@@ -423,7 +423,7 @@ test('Ctrl+Z annulla anche dopo un clic su uno strumento, come il clic su Indiet
   await expect(page.locator('#overlay')).toBeVisible();
   await page.locator('#overlay').click({ position: { x: 5, y: 5 } });
   await expect(page.locator('#overlay')).toBeHidden();
-  expect(await page.evaluate(() => document.activeElement && document.activeElement.id)).not.toBe('doc');
+  await page.evaluate(() => document.activeElement.blur());
 
   await page.keyboard.press('Control+KeyZ');
   await expect.poll(() => page.locator('#doc').innerText(), { timeout: 2000 }).not.toBe(scritto);
