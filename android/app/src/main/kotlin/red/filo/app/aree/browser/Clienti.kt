@@ -87,7 +87,7 @@ internal class Cliente(private val pagina: Pagina) : WebViewClient() {
 
     override fun onReceivedSslError(vista: WebView, risposta: SslErrorHandler, errore: SslError) {
         val ospite = ospiteDi(errore.url)
-        if (ospite in pagina.accettati) return risposta.proceed()
+        if (ospite in pagina.certificatiAccettati) return risposta.proceed()
         risposta.cancel()
         val pagine = inArrivo ?: pagina.indirizzo
         if (ospite == ospiteDi(pagine)) pagina.sbaglia(Errore.NonSicuro(errore.url, truffa = false))
