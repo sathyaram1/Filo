@@ -168,7 +168,8 @@ Le cose che non si vedono dal codice:
   l'app). Chi scrive un'azione dice anche `soloSubito` se in ritardo non ha senso (torcia,
   aprire un'app), `momento` se vale per un'ora precisa, `portaFuori` se partendo manda fuori dal telefono ciò
   che ha fra gli argomenti (un sito, una meta: con un testo di altri nel filo chiede sempre),
-  `portaDentro` se il suo esito è scritto da altri (ciò che viene dopo vale come quel testo),
+  `portaDentro` se il suo esito è scritto da altri (ciò che viene dopo vale come quel testo;
+  se dipende da cosa ha toccato, `Fatta.diAltri` in quell'esito),
   e in `anteprima` (o in `cosaSuccede`, se basta una frase) la domanda di conferma. Lì si
   legge tutto, a chi e quale testo per intero: la conferma non aggiunge altro. La
   `descrizione` di un parametro invece è per il modello, e non si mostra.
