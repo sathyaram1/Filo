@@ -138,7 +138,7 @@ async function cerca(query, { tavilyKey = '' } = {}) {
   const WS = globalThis.SN_WEB_SEARCH;
   const q = String(query || '').trim().slice(0, MAX_QUERY);
   if (!q) return { ok: false, immagini: [], reason: 'ricerca vuota' };
-  const pavimento = WS ? WS.riservata(query) : 'ricerca non disponibile';
+  const pavimento = WS ? await WS.riservata(query) : 'ricerca non disponibile';
   if (pavimento) return { ok: false, immagini: [], reason: pavimento, pavimento: true };
   let ricerca = null;
   let scarico = null;
@@ -212,7 +212,7 @@ async function cercaSfondi(query, { tavilyKey = '', quante = globalThis.SN_SFOND
   const WS = globalThis.SN_WEB_SEARCH;
   const q = String(query || '').trim().slice(0, MAX_QUERY);
   if (!q) return { ok: false, immagini: [], reason: 'ricerca vuota' };
-  const pavimento = WS ? WS.riservata(query) : 'ricerca non disponibile';
+  const pavimento = WS ? await WS.riservata(query) : 'ricerca non disponibile';
   if (pavimento) return { ok: false, immagini: [], reason: pavimento, pavimento: true };
   const Web = require('./sfondiDalWeb');
   const dimensioni = (buf) => {
