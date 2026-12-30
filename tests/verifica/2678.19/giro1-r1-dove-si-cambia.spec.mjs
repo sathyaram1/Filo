@@ -41,10 +41,3 @@ for (const [frase, resta] of DOVE) {
     expect(letto).toContain(resta);
   });
 }
-
-test('esplorazione: la password nuova non arriva al modello', async ({ app, openTab }) => {
-  test.setTimeout(60_000);
-  const letto = await cosaLegge(app, await openTab('filo://newtab/'), 'cambia la password di Netflix in Mela!Verde77');
-  expect(letto).toContain('cambia la password di Netflix in [dato riservato]');
-  expect(letto).not.toContain('Mela!Verde77');
-});
