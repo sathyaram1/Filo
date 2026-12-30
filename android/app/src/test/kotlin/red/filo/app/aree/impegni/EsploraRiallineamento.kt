@@ -23,10 +23,11 @@ class EsploraRiallineamento : ConUnTelefono() {
 
     @Test
     fun `il calendario c'è solo dove si può chiedere, e i promemoria ovunque`() {
-        val nomi = (app as FiloApp).servizi.aree.azioni.map { it.nome }
+        val azioni = Impegni.azioni((app as FiloApp).servizi)
+        val nomi = azioni.map { it.nome }
         assertTrue(nomi.toString(), nomi.containsAll(listOf("metti_promemoria", "cambia_promemoria")))
         assertEquals(!PER_IL_PLAY_STORE, "leggi_calendario" in nomi)
-        println("ESPLORA play=$PER_IL_PLAY_STORE che dicono leggi_calendario: " + (app as FiloApp).servizi.aree.azioni.filter { "leggi_calendario" in it.descrizione }.map { it.nome })
+        assertEquals("ESPLORA chi manda a leggi_calendario, play=$PER_IL_PLAY_STORE", emptyList<String>(), azioni.filter { "leggi_calendario" in it.descrizione }.map { it.nome })
     }
 
     @Test
