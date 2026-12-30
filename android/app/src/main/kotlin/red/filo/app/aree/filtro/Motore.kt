@@ -208,9 +208,10 @@ class Motore(
                 is Stato.Passa -> if (arrivo.disturba) scrivi(riga, Decisione(Esito.SUONA, stato.perche))
                 is Stato.Giudica -> Unit
             }
+            // Dopo aver scritto che suona: il giudizio, che arriva più tardi, ci aggiunge chi aspetta.
+            if (!urgente && daGiudicare.isNotEmpty()) lente.trySend(InCoda(arrivo, daGiudicare, null, insieme = suona))
         }
-        if (daGiudicare.isEmpty()) return
-        if (t == null || suona) lente.trySend(InCoda(arrivo, daGiudicare, null, insieme = suona)) else urgenti.trySend(InCoda(arrivo, daGiudicare, t, insieme = false))
+        if (urgente && daGiudicare.isNotEmpty()) urgenti.trySend(InCoda(arrivo, daGiudicare, t, insieme = false))
     }
 
     /** Se quella notifica porta con sé altri messaggi, oltre ai [giudicati], che l'utente non ha ancora letto e che non sono da parte: toglierla porterebbe via anche loro. */
