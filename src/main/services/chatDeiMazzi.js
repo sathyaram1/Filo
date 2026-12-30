@@ -217,7 +217,9 @@ module.exports = function creaChatDeiMazzi(ctx) {
         deckName: deck.nome,
         commanderName: deck.commanderMeta && deck.commanderMeta.name,
         identity: identity ? globalThis.SN_SCRYFALL_Q.identityCode(identity) : '',
-        deckCards: deck.carte.map((c) => cardLine(c, known[c.scryfall_id], false)).join('\n'),
+        deckCards: deck.carte.map((c) => rigaMazzo(c, known[c.scryfall_id], deck.raggruppamento)).join('\n'),
+        view: quelloCheVede(deck, vista, known),
+        changes: fatte.map((m, i) => `${i + 1}. ${m.annullata ? '(annullata) ' : ''}${racconti[i].replace(/\[\[|\]\]/g, '').replace(/\{\{([^|{}]*)\|([^{}]*)\}\}/g, '$2')}`).join('\n'),
         otherDecks: others.map((d) => (
           `Mazzo "${d.nome}"${d.commanderMeta && d.commanderMeta.name ? ` (commander: ${d.commanderMeta.name})` : ''}:\n` +
           (d.carte.length ? d.carte.map((c) => cardLine(c, known[c.scryfall_id], true)).join('\n') : '  (vuoto)')
