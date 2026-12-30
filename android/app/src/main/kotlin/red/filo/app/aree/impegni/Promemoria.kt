@@ -166,7 +166,7 @@ internal class CambiaPromemoria(private val mosse: Mosse) : Azione {
             Fai.RICORDA -> if (r.quando > agenda.adesso()) mosse.ricorda(chiave, vista) else return PASSATA
             Fai.SPOSTA -> mosse.sposta(chiave, vista)
             Fai.TOGLI -> mosse.togli(chiave)
-            Fai.ALLE -> if (!mosse.cambiaOra(chiave, leggiOra(quanto!!) ?: LocalTime.NOON)) return PASSATA
+            Fai.ALLE -> if (!mosse.altrimenti(chiave, quanto!!)) return PASSATA
             Fai.OROLOGIO -> mosse.orologio(chiave)
             Fai.ANTICIPI -> mosse.anticipi(chiave)
             Fai.MINUTI -> mosse.minutiPrima(chiave, quanto!!.toInt())
