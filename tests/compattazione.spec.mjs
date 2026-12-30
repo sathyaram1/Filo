@@ -139,10 +139,8 @@ test('la soglia si cambia nelle Preferenze, con la stima accanto, e la chat la u
   const page = await home(app);
   await modelloFinto(app, [{ text: 'Eccomi.' }]);
   try {
-    const primaDelMessaggio = await app.evaluate(async () => {
-      await globalThis.SN_FILO_MEMORY.patchMemory({ PROFILO: Array.from({ length: 400 }, (_, i) => `Appunto ${i} sulla sua vita`).join('\n') });
-      return globalThis.SN_FILO_COMPATTAZIONE.parteFissaDiOggi();
-    });
+    // Una memoria più lunga di quella tipica: la stima di prima del messaggio e la misura distano migliaia di token.
+    await app.evaluate(() => globalThis.SN_FILO_MEMORY.patchMemory({ PROFILO: Array.from({ length: 400 }, (_, i) => `Appunto ${i} sulla sua vita`).join('\n') }));
     await chiedi(page, 'ciao');
     await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 20000 }).toBeGreaterThan(0);
     const mandati = await tokenDi(app, (await chiamateAlModello(app))[0].filter((m) => m.role === 'system'));
