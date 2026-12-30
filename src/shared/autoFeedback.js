@@ -664,11 +664,20 @@
     return out;
   }
 
+  const hayOf = (t) => ` ${normalize(t).replace(/[^a-zà-ÿ0-9\s]/g, ' ')} `;
+  const RADICI_DI_COMANDO = new Set(VERBI_DI_COMANDO.map((v) => v.slice(0, 6)));
+
+  // L'utente la nomina da sé, con almeno due parole del titolo: una sola («schede») è di tante voci.
+  function nominataDallUtente(userText, cap) {
+    const hayUser = hayOf(userText);
+    return stems(cap.title || '').filter((s) => hayUser.includes(s)).length >= 2;
+  }
+
   // Servono almeno due radici in comune, di cui una lunga: una parola sola non identifica
   // niente. La RICHIESTA pesa il doppio: la risposta nomina di passaggio anche cose vicine.
+  // Il verbo del comando pesa solo a parità: «apri una finestra anonima» non è «Apri una nuova scheda».
   function matchCapabilityByWords(userText, replyText, capabilities) {
     if (!capabilities || !Array.isArray(capabilities)) return null;
-    const hayOf = (t) => ` ${normalize(t).replace(/[^a-zà-ÿ0-9\s]/g, ' ')} `;
     const hayUser = hayOf(userText);
     const hayReply = hayOf(replyText);
     let best = null;
