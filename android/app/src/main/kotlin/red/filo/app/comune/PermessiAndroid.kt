@@ -36,6 +36,7 @@ import red.filo.app.comune.contratti.Dichiarazione
 import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.dichiarazione
 
 /** I nomi che ha per Android, se si dà con un sì e non in una sua pagina: si chiedono insieme. «Cancella tutto» restituisce questi. */
 internal fun Permesso.diAndroid(): List<String> = when (this) {
