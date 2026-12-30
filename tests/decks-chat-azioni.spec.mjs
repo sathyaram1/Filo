@@ -8,6 +8,7 @@ import path from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { giriMazzi, giriVisti } from './helpers/mazziFinti.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
 
 const TASTO = process.platform === 'darwin' ? 'Meta' : 'Control';
 
