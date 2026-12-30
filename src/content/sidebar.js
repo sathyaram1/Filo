@@ -1964,7 +1964,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
       const manda = (m) => chrome.runtime.sendMessage(m);
       let risposta = 'no';
-      try { risposta = await Ui.chiediPerAzione({ livello: res.needsConfirm, opts, action, manda }); } catch (_) {}
+      try { risposta = await Conferma.chiedi({ livello: res.needsConfirm, opts, action, manda }); } catch (_) {}
       if (risposta !== 'si') {
         appendActionLog(`${label}: annullata`);
         return false;
