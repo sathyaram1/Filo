@@ -11,7 +11,7 @@ Chi lavora sui feedback legge testo scritto da sconosciuti. Per questo chiede, e
 5. **Nel dubbio ci si ferma.** Un giro saltato costa meno di uno senza controlli.
 6. **Una sessione, una fiducia.** I worker di un contenitore leggono i file l'uno dell'altro: se un biglietto si sporca, si sporcano i fratelli e la sessione non ne riceve altri.
 
-**Fidato e non fidato non si mescolano.** Chi riceve testo non fidato diventa non fidato, e lo diventa ciò che scrive. Lo decide il server prima di consegnare il testo.
+**Fidato e non fidato non si mescolano.** Chi riceve testo non fidato diventa non fidato, e lo diventa ciò che scrive. Lo decide il server prima di consegnare il testo. Web e posta tolgono la fiducia a una routine, non a una sessione sul PC dell'owner (`SPEC-DOMANDE.md` § 1.2).
 
 ## 3. Chi tiene cosa
 
