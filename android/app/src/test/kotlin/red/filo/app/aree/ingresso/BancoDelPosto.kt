@@ -168,6 +168,7 @@ internal class BancoDelPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_
             override val nome = "chiedi"
             override fun domande(servizi: Servizi) = this@BancoDelPosto.domande
         }),
+        ambito,
     )
     val posto get() = servizi.posto
     private val proposte = area.proposte(servizi).single()
