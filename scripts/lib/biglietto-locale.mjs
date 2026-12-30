@@ -301,7 +301,8 @@ export async function consegnaRiservati(b, opts = {}) {
 /**
  * Il biglietto di questa sessione, in una lista di al più uno: quello di FILO_BIGLIETTO_FILE se vale, altrimenti quello
  * col nome della sessione nella cartella del checkout principale. Mai quelli delle altre sessioni: una dichiarazione
- * sporcherebbe anche loro, e la fiducia prenderebbe lo sporco di sessioni finite. Chi non trova il suo vale non fidato.
+ * sporcherebbe anche loro, e la fiducia prenderebbe lo sporco di sessioni finite. Chi non trova il suo apre fidato e
+ * riservato, senza il segno dell'owner.
  */
 export function trovaBiglietti({ env = process.env, cwd = process.cwd() } = {}) {
   const daEnv = String(env[ENV_FILE] || '').trim();
