@@ -102,7 +102,7 @@ private class Frase(private val regole: Copertura, private val grezza: String) {
     /** Senza gli spazi attorno. Nullo se è vuota, o già coperta. */
     private fun suoPosto(): IntRange? {
         val da = testo.indexOfFirst { !it.isWhitespace() }
-        return if (da < 0 || buchi.isNotEmpty()) null else da..testo.indexOfLast { !it.isWhitespace() }
+        return if (da < 0 || resto[da] == '\u0001' || buchi.isNotEmpty()) null else da..testo.indexOfLast { !it.isWhitespace() }
     }
 
     fun fatta(): String {
