@@ -118,10 +118,11 @@
   // «Salute» in inglese è un saluto, e le sigle corte altrove vogliono dire altro: valgono solo sui siti italiani.
   // «ao» conta solo in testa: più avanti è la provincia di Aosta.
   const SANITA_ITALIANA = /salute|(?:^|[.-])(?:a?usl|asl|a?ulss)|^ao[.-]|(?:^|[.-])(?:asst|asp|aou|aorn|aosp|irccs|fse|cup)\d*[.-]/;
+  const SITO_ITALIANO = /\.(?:it|ch|sm)$/;
+  // Il portale MyChart di molti ospedali è una cartella del loro sito: https://ospedale.example/MyChart/.
+  const CARTELLA_MYCHART = /^https?:\/\/[^/?#]+\/mychart(?:[-_]?(?:prd|prod|web))?(?:[/?#]|$)/i;
   function sanitaNelNome(h, url) {
-    if (SANITA_NEL_NOME.test(h) || (/\.(?:it|ch|sm)$/.test(h) && SANITA_ITALIANA.test(h))) return true;
-    // Il portale MyChart di molti ospedali è una cartella del loro sito: https://ospedale.example/MyChart/.
-    return /^https?:\/\/[^/?#]+\/mychart(?:[-_]?(?:prd|prod|web))?(?:[/?#]|$)/i.test(String(url).trim());
+    return SANITA_NEL_NOME.test(h) || (SITO_ITALIANO.test(h) && SANITA_ITALIANA.test(h)) || CARTELLA_MYCHART.test(String(url).trim());
   }
 
   // Il motivo per cui una pagina è delicata ('utente', una categoria dell'elenco, 'campi'), o null. `campi(host)` dice se
