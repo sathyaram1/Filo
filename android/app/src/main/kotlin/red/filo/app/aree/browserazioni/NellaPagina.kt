@@ -42,7 +42,9 @@ internal sealed interface Esito {
 }
 
 /** Il motore del PC dentro la pagina del telefono, e le sue risposte. Ciò che torna l'ha scritto la pagina: è un dato. */
-internal class NellaPagina(private val motore: String) {
+internal class NellaPagina(motore: () -> String) {
+    private val motore by lazy(motore)
+
     /** → nullo se la pagina non risponde. */
     private suspend fun fai(pagina: PaginaGuidata, comando: JSONObject): JSONObject? {
         val chiama = "(function(N,C){var f=window[N];return typeof f==='function'?f(C):'$MANCA'})(\"$NOME\",$comando)"
