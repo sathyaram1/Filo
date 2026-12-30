@@ -56,7 +56,7 @@ function fraseRimessa(payload) {
   const p = payload && typeof payload === 'object' ? payload : {};
   if (!String(p.text || '').trim() || !chiaveRimessa(p.url)) return '';
   const u = new URL(String(p.url));
-  const dove = u.protocol === 'filo:' ? '' : u.protocol === 'file:' ? ' sulla pagina del tuo computer' : ` su ${u.hostname}`;
+  const dove = u.protocol === 'filo:' ? '' : u.protocol === 'file:' ? ' sulla pagina del tuo computer' : ` su ${new URL(u.origin).hostname}`;
   const allegati = (Array.isArray(p.images) ? p.images.length : 0) + (Array.isArray(p.files) ? p.files.length : 0);
   return `Quello che avevi scritto è di nuovo nel riquadro dei feedback${dove}, pronto da rimandare.`
     + `${allegati ? ' Gli allegati vanno rimessi.' : ''}`;
