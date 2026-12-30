@@ -103,7 +103,7 @@ La revisione può assorbire in una domanda quelle che sono casi dello stesso pro
 
 ## 7. Lavori server
 
-L'agente riceve un permesso di scrittura di un'ora, legato a un biglietto pulito e vivo, e lo perde se si sporca. Su main scrive solo il cancello, dopo verifica e controllo di sicurezza. Per `.github/` serve l'owner. Dettagli in `docs/ROUTINE-AUTH-SPEC.md` § 14.
+L'agente riceve un permesso di scrittura di un'ora, legato a un biglietto pulito e vivo, e lo perde se si sporca. Su main scrive solo il cancello, dopo la verifica e, quando serve (§ 1.5), il controllo di sicurezza. Per `.github/` serve l'owner. Dettagli in `docs/ROUTINE-AUTH-SPEC.md` § 14.
 
 ## 8. Crediti
 
