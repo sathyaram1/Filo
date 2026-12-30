@@ -431,7 +431,7 @@
     + '|chang(?:e|ing)|updat(?:e|ing)|replac(?:e|ing)|(?:re)?set(?:ting)?)';
   const PRIMA_DI = (verbo, prep) => `(?<=(?<![A-Za-zÀ-ÿ])(?=${verbo}${SP})[^\\n.!?;]{4,100}(?<![A-Za-zÀ-ÿ])(?:${prep}))`;
   // Un file col suo tipo in fondo («contratto.pdf», «Bilancio2024.xlsx», «.env») dice dove, qualunque verbo ci sia prima.
-  const UN_FILE = '[ \\t]*["«“\'‘]?[^\\s|"»”]{0,80}\\.(?:pdf|docx?|od[tsp]|xls[xm]?|pptx?|csv|txt|md|rtf|zip|7z|rar|kdbx|env|ini|conf|cfg|toml|ya?ml|json|xml|properties|[cm]?[jt]sx?|py|php|rb|java|sql|sh|html?)["»”\'’.,;:?!)]*(?=[\\s|]|$)';
+  const UN_FILE = '[ \\t]*["«“\'‘]?[^\\s|"»”!@#$%^&*=?]{0,80}\\.(?:pdf|docx?|od[tsp]|xls[xm]?|pptx?|csv|txt|md|rtf|zip|7z|rar|kdbx|env|ini|conf|cfg|toml|ya?ml|json|xml|properties|[cm]?[jt]sx?|py|php|rb|java|sql|sh|html?)["»”\'’.,;:?!)]*(?=[\\s|]|$)';
   const NON_DOVE = `(?!${UN_FILE}|(?=${DI_LETTERE})(?:(?<=(?<![A-Za-zÀ-ÿ])(?:su|on))`
     + `|(?<=(?<![A-Za-zÀ-ÿ])(?:vai|vada|anda(?:te|re)|entra(?:re)?|acced(?:i|ere)|clicca(?:re)?|premi|tocca|go|click|tap)${SP}[a-z]{1,4})`
     + `|${PRIMA_DI(`(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})`, 'in|con|with')})`
