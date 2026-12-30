@@ -800,7 +800,7 @@
 
     const hasNotCapable = NOT_CAPABLE_PHRASES.some((p) => replyNorm.includes(p));
     const hasComplaint = COMPLAINT_PHRASES.some((p) => replyNorm.includes(p));
-    if (segnale === 'chiesto' && (hasNotCapable || !hasComplaint)) return mancanzaDettaDalModello(user, reply, replyNorm, azione, capabilities);
+    if (segnale === 'chiesto' && (hasNotCapable || !hasComplaint)) return mancanzaDettaDalModello(user, reply, replyNorm, azione, capabilities, lette);
     if (hasNotCapable) {
       const capabilityId = guessCapabilityId(replyNorm, capabilities) || matchCapabilityByWords(user, reply, capabilities);
       const cap = capabilityId ? voceDi(capabilityId, capabilities) : null;
