@@ -1013,7 +1013,7 @@
     return null;
   }
   // Fuori vista, «rimetti» la riporta fra le app, nel primo posto libero; una carta di sinistra torna nella sua colonna.
-  // Una voce del computer si mostra con la sua impostazione: il posto glielo dà il main, come per ogni altra strada.
+  // Una voce del computer si mostra anche con la sua impostazione.
   function rimettiInVista(v) {
     if (v.sinistra) return muovi({ tipo: 'mostra', chiave: v.id });
     const mossa = { tipo: v.sistema ? 'aggiungi' : 'sposta', carta: v.id };
