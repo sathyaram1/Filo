@@ -287,6 +287,18 @@
     return deck.carte.reduce((n, c) => n + (Number(c.qty) || 1), 0);
   }
 
+  // Le carte col commander, che non sta nell'elenco: il numero da confrontare con 100.
+  function totale(deck) {
+    return deckCount(deck) + (deck.commander ? 1 : 0);
+  }
+
+  // Porta una carta in un altro mazzo coi suoi tag e le sue copie; con `sposta` esce da questo.
+  function portaCarta(da, a, scryfallId, { sposta = false } = {}) {
+    const entry = da.carte.find((c) => c.scryfall_id === scryfallId);
+    const r = mergeCard(a, scryfallId, entry ? { qty: entry.qty, tags: entry.tags } : {});
+    return { da: sposta ? removeCard(da, scryfallId).deck : da, a: r.deck, merged: r.merged };
+  }
+
   // Nuovo id e versione da 1: i pareri cacheati dell'originale non valgono per la copia.
   function duplicateDeck(deck) {
     const t = nowIso();
