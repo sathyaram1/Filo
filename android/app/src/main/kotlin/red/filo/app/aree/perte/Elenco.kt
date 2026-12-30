@@ -95,7 +95,7 @@ fun ElencoPerTe(servizi: Servizi, argomento: String?) {
 internal fun ConLaBarra(servizi: Servizi, sopra: @Composable () -> Unit) {
     val risultati = servizi.aree.risultati
     val scritto by servizi.bozza.contenuto.collectAsState()
-    val cerca = risultati != null && scritto.testo.isNotBlank()
+    val cerca = scritto.testo.isNotBlank()
     val fuoco = remember { FocusRequester() }
     var allegati by remember { mutableStateOf(scritto.allegati.size) }
     LaunchedEffect(scritto.allegati.size) {
