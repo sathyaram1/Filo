@@ -194,18 +194,25 @@ class PercorsoSulTelefonoTest {
         private fun Activity.alProssimoDisegno(fatto: () -> Unit) = window.decorView.run { viewTreeObserver.registerFrameCommitCallback(fatto); invalidate() }
 
         fun aspetta(fai: () -> Unit): Long {
-            val attesa = CountDownLatch(1).also { comparsa = it }
+            val attesa = CountDownLatch(1).also(comparsa::set)
             fai()
             assertTrue("la casa si disegna", attesa.await(20, TimeUnit.SECONDS))
             return quando
         }
 
-        fun disegnata() = aspetta { strumenti.runOnMainSync { attivita!!.alProssimoDisegno(::segna) } }
+        fun disegnata(): Long {
+            val attesa = CountDownLatch(1).also(comparsa::set)
+            // Un disegno che Android salta non avvisa nessuno: si chiede il prossimo.
+            repeat(20) {
+                strumenti.runOnMainSync { attivita!!.alProssimoDisegno(::segna) }
+                if (attesa.await(1, TimeUnit.SECONDS)) return quando
+            }
+            throw AssertionError("la casa si disegna dopo una lettera")
+        }
 
+        /** Prende l'attesa e la toglie insieme: tolta dopo, sarebbe a volte quella del giro seguente. */
         private fun segna() {
-            if (comparsa != null) quando = SystemClock.uptimeMillis()
-            comparsa?.countDown()
-            comparsa = null
+            comparsa.getAndSet(null)?.run { quando = SystemClock.uptimeMillis(); countDown() }
         }
 
         override fun onActivityResumed(activity: Activity) {
