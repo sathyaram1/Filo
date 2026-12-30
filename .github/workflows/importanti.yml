@@ -182,7 +182,7 @@ jobs:
         shell: bash
         run: node scripts/unit-con-riprova.mjs --registro unit.log
 
-      # Dalla cloud il registro non si scarica, le annotazioni sì: ogni rosso col suo errore, atteso e arrivato (#1429.2).
+      # Ogni rosso col suo errore, atteso e arrivato (#1429.2), senza scorrere le trentamila righe del registro.
       - name: Unit rossi come annotazioni
         if: always() && steps.unit.outcome == 'failure'
         continue-on-error: true
