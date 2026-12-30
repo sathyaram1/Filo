@@ -155,7 +155,7 @@ test('una scorciatoia salvata come testo si lega al tasto all\'apertura e parte 
   await tastiera(page, US);
   await apriDocConStrumenti(app, page, [WC, COMMENT], { [WC]: { shortcut: 'Ctrl+Shift+1' }, [COMMENT]: { shortcut: 'Ctrl+!' } });
   await expect.poll(() => salvata(app, WC)).toEqual({ shortcut: 'Ctrl+Shift+1', tasto: 'cs|Digit1' });
-  // «!» non ha un tasto suo: resta com'era, e le sue regolazioni lo dicono.
+  // «!» esce da un tasto già del Conteggio: resta com'era, e le sue regolazioni dicono che non parte e perché (#1264).
   expect(await salvata(app, COMMENT)).toEqual({ shortcut: 'Ctrl+!', tasto: '' });
 
   await page.click('#doc');
