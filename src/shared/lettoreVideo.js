@@ -208,6 +208,6 @@
   global.SN_LETTORE_VIDEO = Object.freeze({
     vista, USCITE, contesto, delContesto,
     pesoStimato, LEGGERA_KBPS, ESTENSIONI, get VELOCITA() { return velocita(); }, PAUSE_RIPETI, PROPOSTE, STRUMENTI, COMANDI, SCRIVONO, PEZZI_MAX, PEZZO_MIN_S, PEZZO_CORTO,
-    estensione, eVideo, tagliabile, inArrivo, tempo, secondi, riprendiDa, trattoRipetuto, proposteVere, disposizione, sposta, pezzoValido, daRicordare, comando,
+    estensione, eVideo, tagliabile, inArrivo, tempo, secondi, riprendiDa, trattoRipetuto, proposteVere, pezzoValido, daRicordare, comando,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
