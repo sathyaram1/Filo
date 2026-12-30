@@ -70,10 +70,11 @@ private object ChiRisponde : Area {
     var risposta = ""
 
     override fun domande(servizi: Servizi) = object : Domande {
-        override suspend fun manda(contenuto: Bozza.Contenuto) {
+        override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? {
             mandate += contenuto
             val domanda = servizi.filo.aggiungi(CosaNelFilo.Domanda(contenuto.testo, contenuto.allegati))
             servizi.filo.aggiungi(CosaNelFilo.Risposta(risposta, finita = true, domanda = domanda.id))
+            return domanda.id
         }
     }
 }
