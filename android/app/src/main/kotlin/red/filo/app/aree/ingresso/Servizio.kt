@@ -91,7 +91,7 @@ internal class Servizio(private val dove: Indirizzi, http: OkHttpClient, private
         campo("id_token", "idToken").also { gettone = it }
     }
 
-    private fun conChiave(dove: HttpUrl) = dove.newBuilder().addQueryParameter("key", CHIAVE_PUBBLICA).build()
+    private fun conChiave(dove: HttpUrl) = dove.newBuilder().addQueryParameter("key", CHIAVE_PUBBLICA_DEL_SERVER).build()
     private fun JSONObject.inCorpo(): RequestBody = toString().toRequestBody(JSON)
 
     private suspend fun manda(richiesta: Request): Risposta? = suspendCancellableCoroutine { attesa ->
