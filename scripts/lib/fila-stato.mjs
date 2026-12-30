@@ -61,8 +61,9 @@ export function righeFila(f, nowMs = Date.now()) {
     ...(partono.length ? [`- partono: ${partono.join(', ')}`] : []),
     ...ferme.map((l) => {
       const dati = [l.priorita === 3 ? '3' : '2', ...(l.filaDal ? [`in fila dal ${una(l.filaDal).slice(0, 16)}`] : []), ...(quantoManca(l) ? [quantoManca(l)] : [])];
-      return `- #${una(l.numero)} (${dati.join(', ')}): ${una(l.perche) || '?'}${l.prenota ? '; prenota i suoi file' : ''}`;
+      return `- #${una(l.numero)} (${dati.join(', ')}): ${una(l.perche) || '?'}${saltato(l)}${l.prenota ? '; prenota i suoi file' : ''}`;
     }),
+    ...fuoriFila,
     ...incagliati,
     ...fermi,
   ];
