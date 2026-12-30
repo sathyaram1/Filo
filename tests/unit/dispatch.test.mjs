@@ -278,6 +278,7 @@ test('secaudit: un campo fuori forma si ignora intero, e il controllo legge tutt
       const p = fascicoloSecaudit({ controlloPrecedente: PREC, soloFile: SOLO, [campo]: v });
       assert.equal(campo in p, false, `${campo}: ${JSON.stringify(v)}`);
       assert.equal(p.diff, 'DIFF');
+      for (const altro of Object.keys(rotti)) if (altro !== campo) assert.ok(p[altro], `${altro}, in ordine, resta`);
     }
   }
 });
