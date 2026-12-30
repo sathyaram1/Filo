@@ -324,8 +324,41 @@ jobs:
 
           ${TAIL}"
           # Una chiave per file di test rosso (`unit:<file>`): un guasto gia' in coda non riapre un feedback.
-          node scripts/build-alarm.mjs "Controlli automatici rossi: nessuna versione pubblicata" "$TESTO" --chiavi-unit unit.log || echo "::warning::allarme non consegnato"
-          exit 1
+          # Rosso solo se il feedback non parte: il rosso della corsa lo tiene gia' il cancello.
+          node scripts/build-alarm.mjs "Controlli automatici rossi: nessuna versione pubblicata" "$TESTO" --chiavi-unit esiti-cancello/unit.log \
+            || { echo "::error::Allarme del cancello non consegnato: nessun feedback per questo rosso."; exit 1; }
+
+  release:
+    needs: [scegli, cancello]
+    # Solo col cancello verde e qualcosa di nuovo da pubblicare. I suoi passi non hanno condizioni sul cancello: uno
+    # `steps.` di un altro lavoro vale vuoto e li salterebbe senza errore (tests/unit/passiDelLavoro.test.mjs).
+    if: ${{ success() && needs.cancello.outputs.should_release == 'true' && needs.cancello.outputs.unit == 'success' }}
+    runs-on: windows-latest
+    environment: rilascio
+    permissions:
+      contents: write
+    outputs:
+      should_release: ${{ needs.cancello.outputs.should_release }}
+      version: ${{ steps.bump.outputs.version }}
+      sha: ${{ steps.applica.outputs.sha }}
+      stabile: ${{ steps.stabile.outputs.segnata }}
+    steps:
+      - name: Checkout del commit provato (con storia e tag completi)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: ${{ needs.scegli.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ needs.scegli.outputs.node }}
+
+      # Il commit provato dalla suite può essere più vecchio dello script che ritenta: lì resta il `npm ci` semplice.
+      - name: Install dipendenze
+        shell: bash
+        run: if [ -f scripts/npm-ci-ritenta.mjs ]; then node scripts/npm-ci-ritenta.mjs; else npm ci; fi
 
       - name: Incastona le chiavi di default nel build (bake)
         # Chiede al server di sicurezza l'override admin più recente (con una
