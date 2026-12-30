@@ -156,7 +156,7 @@ internal class CambiaPromemoria(private val mosse: Mosse) : Azione {
             val spostato = if (impegno == null) r else with(mosse) { r.alle(impegno) }.copy(dedotta = false, parole = null, altre = "", zona = null)
             spostato.copy(suona = avviso ?: spostato.suona ?: quandoAvvisare(spostato.quando, spostato.luogo != null, adesso), suonato = null, via = false)
         } ?: return NonRiuscita("Non c'è più")
-        return Fatta(ricordo(dopo, adesso, agenda.suono.esatte()), ricevuta = prima.inTesto(), seguiti = seguitiDelPromemoria(dopo))
+        return Fatta(ricordo(dopo, adesso, agenda.suono.esatte()), ricevuta = prima.inTesto(), seguiti = seguitiDelPromemoria(dopo), soloQui = !agenda.esce(dopo))
     }
 
     /** La riga la riscrive l'agenda: qui si dice solo ciò che non si è potuto. */
