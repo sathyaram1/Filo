@@ -52,5 +52,3 @@ private class Guidata(private val pagina: Pagina) : PaginaGuidata {
         )
     }
 }
-
-private const val GUIDA = "guida"
