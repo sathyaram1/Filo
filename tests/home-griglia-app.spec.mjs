@@ -257,6 +257,11 @@ test('un adattatore Bluetooth attaccato a griglia piena sta nel «+»: nessuna a
   const page = await home(app);
   await page.reload();
   await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
+  await app.evaluate(async () => {
+    await chrome.storage.local.set({ filo_barra_siti: Array.from({ length: 8 }, (_, i) => ({ id: `v${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}` })) });
+  });
+  await page.reload();
+  await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
   await expect.poll(async () => (await posti(page)).filter(Boolean).length).toBe(20);
   const prima = await posti(page);
   await leggi(PIENO);
