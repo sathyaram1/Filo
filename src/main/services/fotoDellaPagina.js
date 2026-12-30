@@ -339,7 +339,7 @@ async function copertureIntorno(pagine, scatta, { riquadriInVista = false } = {}
   try { img = await scatta(); } catch (_) { img = null; }
   const [dopo, fuoriDopo] = img ? await Promise.all([misuraDentro(), riquadriInVista ? misuraFuori() : []]) : [[], []];
   const fuoriPrima = await fuori;
-  const passwordDopo = pagine.map(schedaPassword);
+  const maiDopo = pagine.map(mai);
   return {
     img,
     pagine: pagine.map((_, i) => {
