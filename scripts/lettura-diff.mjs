@@ -41,10 +41,13 @@ export function sezioneDiff({ base, head, file, caratteri, righe, conto, codice,
     `Il codice del ramo sta in \`${root}\`. La tua shell può ripartire da un'altra cartella: ogni comando comincia con \`cd "${root}" && …\`, e Read e Grep vogliono percorsi sotto \`${root}\`. Lì non scrivi niente.`,
     ...(punta && punta !== head ? [`Quella cartella ha davanti \`${punta.slice(0, 12)}\`, non la punta che leggi: il codice della punta si legge con \`git show ${head.slice(0, 12)}:<file>\`.`] : []),
   ] : [];
+  const tratto = `Dal punto in cui il ramo si stacca da main (\`${base.slice(0, 12)}\`) alla punta che leggi (\`${head.slice(0, 12)}\`), senza le prove dei giri di verifica (\`${FUORI_DAL_DIFF}\`)`;
   return [
     '## Il diff',
     '',
-    `Dal punto in cui il ramo si stacca da main (\`${base.slice(0, 12)}\`) alla punta che leggi (\`${head.slice(0, 12)}\`), senza le prove dei giri di verifica (\`${FUORI_DAL_DIFF}\`): è nel file ${file} (${caratteri} caratteri, ${righe} righe). Leggilo tutto.`,
+    caratteri
+      ? `${tratto}: è nel file ${file} (${caratteri} caratteri, ${righe} righe). Leggilo tutto.`
+      : `${tratto}, il diff è vuoto: vale «Un diff vuoto» del tuo ruolo.`,
     ...dove,
     ...(avviso ? ['', `Attenzione: ${avviso}.`] : []),
     '',
