@@ -9,7 +9,7 @@ import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs'
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { createServer } from 'node:http';
 
-const SANITA = 'sanita-di-prova.test';
+const SANITA = 'fascicolosanitario.regione-di-prova.test';
 const POSTA = 'posta-di-prova.test';
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
