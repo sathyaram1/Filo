@@ -125,8 +125,8 @@ async function spostaNellaGriglia(m) {
   const id = (x) => CH.PREFISSO_COLLEGAMENTO + x.id;
   // Le parole del verso le capisce la mossa della griglia, la stessa della strada delle carte.
   const verso = String(m.verso || '').trim() || undefined;
-  const rif = m.prima ? (B.trova(voci.filter((x) => x !== v), m.prima) || null) : null;
-  const esito = await require('./carteHome').modifica({ tipo: 'sposta', carta: id(v), ...(verso ? { verso } : {}), ...(m.prima ? { prima: rif ? id(rif) : m.prima } : {}) });
+  const prima = m.prima ? riferimento(voci.filter((x) => x !== v), m.prima) || m.prima : null;
+  const esito = await require('./carteHome').modifica({ tipo: 'sposta', carta: id(v), ...(verso ? { verso } : {}), ...(prima ? { prima } : {}) });
   if (esito.errore) return { voci, cambiato: false, errore: esito.errore };
   return { voci, cambiato: esito.cambiato, voce: v, ...(esito.cambiato ? { carte: esito.layout } : {}), ...(esito.spinte ? { spinte: esito.spinte } : {}) };
 }
