@@ -642,8 +642,13 @@ export function serverCtx(bucket, fromServer, diff = '') {
   // consegna da rispettare — senza chiave, il testo cifrato per lui è un blob.
   if (role === 'secaudit') {
     // Un lavoro server porta anche il diff del server: lo scarica il server, perché qui il clone non c'è (#1159 fase 2).
-    const server = payload && payload.diffServer && typeof payload.diffServer === 'object' ? { diffServer: payload.diffServer } : {};
-    if (diff && typeof diff === 'object') {
+    const server = {
+      ...(payload && payload.diffServer && typeof payload.diffServer === 'object' ? { diffServer: payload.diffServer } : {}),
+      // La forma la controlla buildPayload (contesto-secaudit.mjs), l'ultimo passo prima del fascicolo (#3802).
+      ...(payload && payload.controlloPrecedente ? { controlloPrecedente: payload.controlloPrecedente } : {}),
+      ...(payload && payload.soloFile ? { soloFile: payload.soloFile } : {}),
+    };
+    if (diff&& typeof diff === 'object') {
       return {
         diff: diff.diff || '', diffBase: diff.base || null, diffHead: diff.head || '',
         ...(diff.comando ? { diffComando: diff.comando } : {}),
