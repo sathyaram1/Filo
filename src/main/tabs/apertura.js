@@ -235,7 +235,6 @@ class AperturaSchede {
     }
     const bloccata = apriComunque ? null : this._decisioneBlocco(null, url);
     if (bloccata && !bloccoInPagina) {
-      FileDelComputer.revoca(fileConcesso);
       this._notifyBlocked(bloccata);
       this._contaBloccato(bloccata);
       return null;
