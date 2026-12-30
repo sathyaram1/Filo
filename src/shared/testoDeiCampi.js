@@ -136,7 +136,7 @@
   function scritteDi(livello) {
     const pezzi = String(livello || '').split(STACCO);
     // Un livello tenuto è tagliato in cima, spesso in mezzo a una parola.
-    if (pezzi.length > 1 && String(livello).length === TESTO_FIRMA) pezzi.shift();
+    if (pezzi.length > 1 && [TESTO_FIRMA, POSTO_CASELLA].includes(String(livello).length)) pezzi.shift();
     return pezzi.map((p) => ({ t: inFila(p), testata: p.trim().startsWith(TESTATA) })).filter((p) => p.t.length && !p.t.every((w) => TEMPO.test(w)))
       .map((p) => ({ ...p, n: p.t.join('').length, t: p.t.join(' ') }));
   }
