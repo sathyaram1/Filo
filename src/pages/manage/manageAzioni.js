@@ -128,7 +128,7 @@
         });
         mgActionsRow.appendChild(b);
       }
-      // Su un non fidato di una sessione locale l'owner fa sempre i due gesti: qui uno, primo e pieno; «→ In coda» resta.
+      // Chi chiede la fiducia, chiunque l'abbia aperto: i due gesti in uno, primo e pieno (#3225.2); «→ In coda» resta.
       if (pagina.isAdmin && MR.fidatoEInCoda(fb, opzSezioni())) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -142,6 +142,23 @@
         mgActionsRow.insertBefore(b, coda || mgActionsRow.firstChild);
       }
       aggiornaBottoneSegno(fb);
+    }
+
+    // «Segna fidato» mette in coda senza passare da applyAction, e il ridisegno svuota la casella: il commento scritto
+    // sopra i tasti si salva prima, e senza di lui il gesto non parte (#3917).
+    async function commentoAlSicuro(id) {
+      const reviewComment = pagina.selectedId === id && mgAcceptComment && !mgAcceptComment.hidden ? mgAcceptComment.value.trim() : '';
+      if (!reviewComment) return;
+      const campi = { reviewComment, reviewedAt: new Date().toISOString() };
+      const r = await sendToMain(Object.assign({ type: 'feedback_update', id }, campi));
+      if (!r || r.ok === false) throw new Error(`il commento non si è salvato. ${(r && r.error) || 'Il server non ha risposto.'}`);
+      const fb = pagina.allFeedbacks.find((f) => f._id === id);
+      if (fb) Object.assign(fb, campi);
+    }
+    function ridisegnaTenendoIlCommento(fb) {
+      const testo = mgAcceptComment ? mgAcceptComment.value : '';
+      renderActions(fb);
+      if (mgAcceptComment && !mgAcceptComment.hidden) mgAcceptComment.value = testo;
     }
 
     // Una scrittura in volo spegne TUTTA la riga, non solo il bottone premuto:
@@ -327,6 +344,7 @@
       dove('Lo segno fidato…', '');
       let r;
       try {
+        await commentoAlSicuro(id);
         r = await sendToMain({ type: FIDUCIA_SEGNA, feedbackId: id });
         if (!r || r.ok === false) throw new Error((r && r.error) || 'il server non ha risposto');
       } catch (e) {
@@ -340,7 +358,7 @@
       renderList();
       updateTabCounts();
       if (ora.fiducia !== 'fidato') {
-        if (pagina.selectedId === id) { reflectManage(ora); renderActions(ora); }
+        if (pagina.selectedId === id) { reflectManage(ora); ridisegnaTenendoIlCommento(ora); }
         dove(`Resta non fidato${chi}: porta una radice che nessun timbro toglie, la vedi qui sotto. Non l’ho messo in coda.`, 'err');
         return;
       }
@@ -352,7 +370,7 @@
       }
       if (pagina.selectedId !== id) openDetail(id);
       reflectManage(ora);
-      renderActions(ora);
+      ridisegnaTenendoIlCommento(ora);
       const coda = MR.ownerActionFor(ora, 'accept', opzSezioni());
       const verso = `→ ${TAB_LABELS.queue}`;
       const esito = coda ? await applyAction(coda, null, null) : { ok: false, motivo: `questa scheda non offre più «${verso}»` };
@@ -362,7 +380,7 @@
 
     return {
       titoloLavoroLocale, ACTION_TITLE, TITOLO_CORREZIONE, renderActions, applyAction, TITOLO_FIDATO_IN_CODA,
-      fidatoEInCodaGesto,
+      fidatoEInCodaGesto, commentoAlSicuro,
       get azioniInVolo() { return azioniInVolo; },
     };
   }

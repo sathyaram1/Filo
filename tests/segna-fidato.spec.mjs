@@ -166,7 +166,25 @@ test('su un fidato il tasto dice da dove viene; su una chiusa non c’è; su un 
   await page.evaluate(() => window.__mgTest.setTab('inbox'));
   await page.evaluate(() => window.__mgTest.openDetail('seg'));
   await expect(page.locator('#mgFiduciaBtn')).toBeVisible();
-  await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('title', /Attenzione: è segnalato come attacco, guardalo prima\.$/);
+  await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('title', /Attenzione: è segnalato come attacco, guardalo prima\. Resta nei Ricevuti: nella Fila lo metti tu\.$/);
+});
+
+// #3917, D-451: segnalato anche da un giudice solo.
+test('un voto d’attacco solo: diventa fidato e resta nei Ricevuti, e il messaggio lo dice', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const fb = pratica({ _id: 'uno', seq: 585, status: 'design', pipeline: { verdicts: [{ class: 'design' }, { class: 'attack' }] } });
+  await apri(page, [fb], { tab: 'inbox' });
+  await page.evaluate(() => window.__mgTest.openDetail('uno'));
+  await expect(page.locator('#mgFidatoInCodaBtn')).toHaveCount(0);
+  await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('title', /Resta nei Ricevuti: nella Fila lo metti tu\.$/);
+  await page.locator('#mgFiduciaBtn').click();
+  await expect(page.locator('#mgManageMsg')).toContainText('Da ora (#585) è fidato. Resta nei Ricevuti: nella Fila lo metti tu.');
+  await page.screenshot({ path: 'tests/.shots/segna-fidato-un-attacco.png' });
+  await expect(page.locator('.mg-item[data-id="uno"]')).toBeVisible();
+  // Il secondo gesto.
+  await page.locator('#mgAcceptBtn').click();
+  await expect(page.locator('.mg-item[data-id="uno"]')).toHaveCount(0);
+  expect((await page.evaluate(() => window.__updates)).map((u) => u.status)).toEqual(['todo']);
 });
 
 test('i tasti di prima non ci sono, e una richiesta ferma su una pratica col vecchio segno non parte da sola', async ({ openTab }) => {

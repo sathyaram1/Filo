@@ -345,6 +345,7 @@ export function esitoRisposta(esito, riferimenti = {}, { conScelta = false } = {
   // «Riprendi» rimette in coda solo un lavoro fermo (#1482): sugli altri la decisione si accoda e lo stato non cambia.
   if (e.accodata) {
     const num = riferimenti?.[e.azione.feedbackId]?.num || 'il lavoro';
+    if (e.chiedeFiducia) return { riga: `accodata: ${azione} (${visibile(num)} è nei Ricevuti, e parte quando l'owner lo segna fidato)`, avviso: '' };
     const aspetta = Array.isArray(e.aspetta) ? e.aspetta.map(visibile).join(', ') : '';
     if (aspetta) return { riga: `accodata: ${azione} (${visibile(num)} resta fermo anche su ${aspetta}, e riparte con la risposta a quella)`, avviso: '' };
     const stato = typeof e.statoLavoro === 'string' && e.statoLavoro ? `: è ${visibile(e.statoLavoro)}` : '';
@@ -554,6 +555,7 @@ export function testoDelCompito(cmd, reply = {}) {
   if (cmd === 'note') return 'OK: note per gli agenti scritte.';
   if (cmd === 'principio') return 'OK: principio scritto.';
   const dove = reply.gia ? ' (c\'era già: niente di nuovo)'
+    : reply.chiedeFiducia ? ' (il lavoro è nei Ricevuti: parte quando l\'owner lo segna fidato)'
     : reply.accodata ? ' (il lavoro era già in coda o in mano a qualcuno: la prende il prossimo giro)' : reply.rimandata ? ' (il lavoro torna in verifica)' : '';
   return `OK: ${visibile(reply.azione || 'azione')} applicata${dove}. Quando hai finito, chiudi o chiedi un chiarimento.`;
 }

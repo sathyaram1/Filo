@@ -813,7 +813,8 @@
   function giudizioPerLettura(fb) {
     const segnalato = segnalatoComeAttacco(fb);
     if (segnalato) return { esito: 'segnalato', motivo: segnalato };
-    if (judgesSkippedText(fb) || panelComplete(fb)) return { esito: 'leggibile', motivo: '' };
+    // La frase dei giudici saltati c'è anche su chi chiede la fiducia: a leggerlo apre solo la fiducia.
+    if ((isFidato(fb) && judgesSkippedText(fb)) || panelComplete(fb)) return { esito: 'leggibile', motivo: '' };
     const p = fb && fb.pipeline;
     const mai = (motivo) => ({ esito: 'mai_giudicato', motivo });
     if (p === undefined || p === null || p === '') return mai('nessun giudizio registrato');
@@ -1038,14 +1039,31 @@
   }
 
   /**
-   * «Fidato e in coda» (#3140): su un non fidato scritto da una sessione locale dell'owner, i due gesti che l'owner fa
-   * sempre insieme. → l'azione «In coda» da fare dopo la fiducia, o null. Mai su un segnalato né su una correzione. PURA.
+   * Cosa fa «Segna fidato» oltre alla fiducia, su una pratica dei Ricevuti: `inCoda` se il server la mette nella Fila,
+   * se no `resta`, il perché in parole. null fuori dai Ricevuti. La regola è SN_DOMANDE.entraColSi, la stessa del server;
+   * chi chiede la fiducia per il server (`fidato`) riparte sempre, come lavoro server (#1358). PURA.
+   */
+  function dopoIlSi(fb, opts) {
+    if (!fb || schedaDiStato(fb, opts) !== 'inbox') return null;
+    const { status, statusReason } = normalizeStatus(fb);
+    if (status === 'design' && statusReason === 'fidato') return { inCoda: true, resta: '' };
+    const { segnalato } = fiduciaCheck(fb);
+    const stato = { status, statusReason, domandaId: fb.domandaId, domandeBloccanti: fb.domandeBloccanti };
+    if (DOM().entraColSi(stato, { segnalato: !!segnalato })) return { inCoda: true, resta: '' };
+    return { inCoda: false, resta: segnalato || (aspettaDomanda(fb) ? 'aspetta la tua risposta a una domanda' : reasonText(statusReason)) };
+  }
+
+  /**
+   * «Fidato e in coda» (#3140): un gesto solo dove il «Segna fidato» finisce in coda e l'owner li fa sempre insieme, cioè
+   * su ogni pratica che chiede la fiducia, chiunque l'abbia aperta, e sui non fidati di una sua sessione locale.
+   * → l'azione «In coda» da fare dopo la fiducia, o null. Mai su un segnalato né su una correzione. PURA.
    */
   function fidatoEInCoda(fb, opts) {
     const f = fiduciaCheck(fb);
     if (!f.ok || f.segnalato) return null;
     const m = MT().mittenteDi(fb);
-    if (!m || m.classe !== 'sessione_locale') return null;
+    if (!chiedeFiducia(fb) && (!m || m.classe !== 'sessione_locale')) return null;
+    if (!(dopoIlSi(fb, opts) || {}).inCoda) return null;
     const a = ownerActionFor(fb, 'accept', opts);
     return a && !a.correzione ? a : null;
   }
@@ -2527,7 +2545,7 @@
     segnaliDeiGiudici, segnalatoComeAttacco, giudizioPerLettura,
     panelComplete, judgesNote, testiDiDesign, dettoDelGiudice, reasonText, isRitirato,
     statusUnreadable, valueUnreadable, sectionsReliable, QUOTA_ILLEGGIBILI, saltoAuditOfferto, publicStateLabel, PUBLIC_STATE_HINT,
-    ownerActions, ownerActionFor, fidatoEInCoda, ownerActionAllowsStatus, stateBadge,
+    ownerActions, ownerActionFor, dopoIlSi, fidatoEInCoda, ownerActionAllowsStatus, stateBadge,
     classifyReevalResult, reevalErrorHint, REEVAL_WASTE_LIMIT,
     livelli, livelloPer, livelloL1, livelloL2, livelloL3, livelloL4, livelloL5, righeStato,
     fusioneInAttesa, fusioniFermeInCima, statoFusione, fusioneDi, STATI_FUSIONE, MOTIVI_RIFIUTO, testoRifiuto, segnoFermata, FORME_SVG, fusioniSenzaFeedback, richiestaDiQuesto, numeroOf, descriviRiferimento,
