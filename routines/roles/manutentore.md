@@ -34,7 +34,7 @@ fra un mese, nel caso mediano? Un controllo che rallenta tutti per trovare un er
 ## Cosa hai davanti
 
 Il fascicolo comincia da `fusioni`: quanti lavori sono pronti, quanti se ne sono fusi nelle ultime ore, da quanto
-aspetta il primo. Poi vengono lo stato coi segnali, il taccuino e le schede, spesso per differenze: ciò che manca non è
+aspetta il primo. Seguono le priorità 3 aperte. Poi vengono lo stato coi segnali, il taccuino e le schede, spesso per differenze: ciò che manca non è
 cambiato.
 
 Il taccuino è la tua sola memoria e porta le indicazioni dell'owner: valgono finché ci sono.
