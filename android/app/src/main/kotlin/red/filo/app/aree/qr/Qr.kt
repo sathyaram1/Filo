@@ -105,6 +105,14 @@ object Qr : Area {
 
     internal fun permessoDi(quale: Impostazione<Boolean>) = if (quale == INQUADRATI) Permesso.FOTOCAMERA else Permesso.FOTO
 
+    /** Falso dove Filo non può avere le foto: lì si leggono solo quelle condivise, che non chiedono niente. */
+    internal fun leggeLeSchermate(servizi: Servizi) = servizi.permessi.esiste(Permesso.FOTO)
+
+    internal fun manca(servizi: Servizi, quale: Impostazione<Boolean>) =
+        permessoDi(quale).let { servizi.permessi.esiste(it) && servizi.permessi.stato(it) != StatoPermesso.DATO }
+
+    private fun nomeDelleSchermate(servizi: Servizi) = if (leggeLeSchermate(servizi)) "QR nelle schermate" else "QR nelle foto che condividi"
+
     override fun azioni(servizi: Servizi): List<Azione> = listOf(GuardaIQr(servizi))
 
     override fun proposte(servizi: Servizi): List<FonteDiProposte> = listOf(
