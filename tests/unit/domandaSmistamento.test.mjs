@@ -250,7 +250,8 @@ test('smista guasto: i feedback recenti si guardano prima di aprirne uno, e si r
   assert.match(testo, /#3699 Oltre 50 in attesa.*\n {2}La lettura\n {2}si ferma a 50\. \[…tagliato\]/);
   assert.match(testo, /#3700\.2 riservato/);
   assert.match(testo, /smista guasto --di <numero> --resoconto/);
-  assert.match(testo, /--visti 3699,3700\.2$/);
+  assert.match(testo, /#3701 non fidato/);
+  assert.match(testo, /--visti 3699,3700\.2,3701$/);
   assert.doesNotMatch(testo, /Hai finito/, 'il compito resta aperto');
   assert.ok(!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(testo));
 
