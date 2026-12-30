@@ -1039,6 +1039,8 @@
     .mg-fiducia-segno--fidata svg path { fill: currentColor; stroke: currentColor; }
     .mg-fiducia-segno--nonfidata { color: var(--mg-nonfidata-color); }
     .mg-fiducia-segno--nonfidata svg path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-dasharray: 3 2; }
+    /* Il segno di sicurezza (#3790): tinta spenta e non rossa, dice che il testo è protetto e non che c'è un allarme. */
+    .mg-sicurezza-segno { flex: 0 0 auto; align-self: center; display: inline-flex; vertical-align: -2px; color: var(--sn-muted); }
     .mg-item:hover { background: var(--sn-hover); }
     .mg-item--selected { background: var(--sn-hover); }
     /* Arrivata a pagina aperta: un punto caldo in testa finché non la si apre (con un ordinamento a scelta può
