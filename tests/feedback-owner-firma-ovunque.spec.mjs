@@ -117,12 +117,16 @@ test('«Segnala» sotto un rifiuto, in una chat che ha letto il web: resta di Fi
   await dash.keyboard.press('Shift+Tab');
   await dash.keyboard.press('Control+End');
   await dash.keyboard.type(' Corretto da me.');
-  for (let volta = 0; volta < 2; volta += 1) {
-    await expect.poll(() => confirmText(dash)).toContain('Corretto da me.');
-    await expect.poll(async () => (await confirmState(dash)).okDisabled).toBe(true);
-    await dash.evaluate(() => window.SN_CONFIRM_UI._test.fill('conferma'));
-    await clickConfirm(dash, 'ok');
-  }
+  await dash.screenshot({ path: 'tests/.shots/rifiuto-home-conferma-digitata.png' });
+  await dash.keyboard.press('Tab');
+  await dash.keyboard.type('conferma');
+  await scrollConfirmToEnd(dash);
+  await clickConfirm(dash, 'danger');
+  // Il testo corretto è un'altra azione: il main la guarda da capo.
+  await expect.poll(async () => (await confirmState(dash))?.citazioni.join() || '').toContain('Corretto da me.');
+  await fillConfirmInput(dash, 'conferma');
+  await scrollConfirmToEnd(dash);
+  await clickConfirm(dash, 'danger');
   await expect.poll(() => inviati(app)).toEqual([
     { clientId: 'filo:chat', name: 'Un no di Filo che mi sembra sbagliato', opts: { idToken: TOKEN, soloAdmin: true } },
   ]);
