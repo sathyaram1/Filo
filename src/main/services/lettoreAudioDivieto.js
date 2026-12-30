@@ -120,16 +120,31 @@ function* testiIn(x) {
   if (typeof x === 'string') { if (eTesto(x)) yield x; } else if (x && typeof x === 'object' && !ArrayBuffer.isView(x)) for (const y of Object.values(x)) yield* testiIn(y);
 }
 
-/** Solleva VIETATO se quello che sta per partire viene da un audio vietato: dalla sua pagina, o citato altrove. */
-function controlla(valore, action = '') {
-  const qui = dellaPagina(mittente.getStore());
-  if (qui && !senzaLaPagina(action)) throw errore(qui);
-  const vietati = Lettore.vietati().map((id) => ({ id, indice: indiceDi(id) })).filter((v) => v.indice.pezzi.size);
-  if (!vietati.length) return;
+function rifiuta(valore, vietati) {
   for (const t of testiIn(valore)) {
     const v = vietati.find((x) => cita(t, x.indice));
     if (v) throw errore(v.id);
   }
+}
+
+// Qui Filo rilegge per conto suo ciò che si è già detto: non c'è una domanda da rifiutare, e un no la fermerebbe per sempre.
+function rilegge(action) {
+  const A = globalThis.SN_CONST.ACTIONS;
+  return [A.FILO_COMPATTAZIONE, A.FILO_CHAT_TRIAGE, A.ARCHIVE_EMBED, A.FILO_DASHBOARD].includes(action);
+}
+
+/** Ciò che può partire: dal passato di una conversazione il testo di un audio vietato si toglie; se lo porta la domanda di
+ *  adesso, o la chiede la pagina dell'audio, solleva VIETATO. */
+function controlla(valore, action = '') {
+  const qui = dellaPagina(mittente.getStore());
+  if (qui && !senzaLaPagina(action)) throw errore(qui);
+  const vietati = Lettore.vietati().map((id) => ({ id, indice: indiceDi(id) })).filter((v) => v.indice.pezzi.size);
+  if (!vietati.length) return valore;
+  if (rilegge(action)) return pulito(valore, vietati);
+  const domanda = Array.isArray(valore) ? valore.findLastIndex((m) => m && m.role === 'user') : -1;
+  if (domanda < 0) { rifiuta(valore, vietati); return valore; }
+  rifiuta(valore[domanda], vietati);
+  return valore.map((m, i) => (i === domanda ? m : pulito(m, vietati)));
 }
 
 module.exports = { controlla, perConto, dellaPagina, dellaFoto, errore };
