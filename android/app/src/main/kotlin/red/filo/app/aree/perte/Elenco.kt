@@ -72,7 +72,10 @@ fun ElencoPerTe(servizi: Servizi, argomento: String?) {
     val quadri: Flow<Quadro> = remember(giorno) { giorno?.let(motore::delGiorno) ?: motore.quadro.filterNotNull() }
     val vivo by quadri.collectAsState(if (giorno == null) motore.quadro.value else null)
     DisposableEffect(motore) { onDispose(motore::chiude) }
-    vivo?.let { Elenco(servizi, motore, it, diAdesso = giorno == null, porta = argomento?.takeIf { a -> a.startsWith(PerTe.DI) }?.removePrefix(PerTe.DI)) }
+    // Si disegna quando si sa dove porta ogni tasto: comparsi dopo, sposterebbero le righe sotto il dito.
+    val viste = remember(giorno) { mutableMapOf<Long, RigaNotifica>() }
+    val strade = vivo?.let { v -> strade(servizi, remember(v) { v.conversazioni.forEach { viste[it.ultima.id] = it.ultima }; viste.values.toList() }, v) }
+    if (strade != null) vivo?.let { Elenco(servizi, motore, it, strade, diAdesso = giorno == null, porta = argomento?.takeIf { a -> a.startsWith(PerTe.DI) }?.removePrefix(PerTe.DI)) }
 }
 
 /** Cosa si è visto aprendo, e cosa si è fatto da allora. Ciò che arriva intanto non sposta niente: si aggiunge toccando «1 nuova». */
