@@ -231,6 +231,8 @@ test('riquadro: una GIF animata oltre i 4 MB entra ferma, e non parte finché ch
   await expect(stato).toContainText('«difetto.gif» parte ferma');
   expect(await app.evaluate(() => globalThis.__depositati)).toEqual([]);
 
+  // Il tempo di leggere: un clic attaccato all'avviso non vale come sì.
+  await page.waitForTimeout(1200);
   await page.locator('.sn-fb-send').click();
   await expect(page.locator('.sn-toast', { hasText: 'con 2 immagini' })).toHaveCount(1, { timeout: 30_000 });
   expect(await app.evaluate(() => globalThis.__depositati)).toEqual([['difetto.gif', 'schermata.webp']]);
