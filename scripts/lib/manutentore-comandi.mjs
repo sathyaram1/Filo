@@ -410,10 +410,10 @@ export const COMANDI = Object.freeze({
     valida: ([, a, b]) => rif(a, 'attesa') || (voceDi(b) || rifDi(b) ? '' : `attesa: chi aspetta: «${String(b ?? '').slice(0, 20)}» non è un numero di feedback né l'id di un compito (C-12)`),
     async esegui({ argv, arg, cred }) {
       const togli = argv.includes('--togli');
-      const atteso = voceDi(argv[2]);
-      const nome = (v) => globalThis.SN_FB_ATTESE.etichetta({ num: v });
-      const r = await chiama(cred, togli ? 'attesa.togli' : 'attesa', { numero: numeroDi(arg), aspetta: atteso });
-      return esito(r, (x) => (togli ? `#${x.numero} non aspetta più ${nome(x.tolta)}.` : x.gia ? `#${numeroDi(arg)} aspettava già ${nome(atteso)}.`
+      const atteso = voceDi(argv[2]) || rifDi(argv[2]);
+      const nome = (v) => (voceDi(v) ? globalThis.SN_FB_ATTESE.etichetta({ num: voceDi(v) }) : nomeRif(v));
+      const r = await chiama(cred, togli ? 'attesa.togli' : 'attesa', { numero: rifDi(arg), aspetta: atteso });
+      return esito(r, (x) => (togli ? `#${x.numero} non aspetta più ${nome(x.tolta)}.` : x.gia ? `${nomeRif(rifDi(arg))} aspettava già ${nome(atteso)}.`
         : [`#${x.numero} aspetta ${nome(x.aspetta)}${x.sbloccato ? ': il lavoro fermo riparte quando arriva' : eCompito(x.aspetta) ? ': parte quando il compito chiude' : ''}.`,
           ...righeProgramma(x.programma)].join('\n')));
     },
