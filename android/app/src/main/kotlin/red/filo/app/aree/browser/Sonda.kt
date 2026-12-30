@@ -112,7 +112,7 @@ object Sonda {
 
     /**
      * Gira prima di toccare ciò che viene da [di]: fra il lancio e l'arrivo dello script la vista può essere passata a un altro
-     * sito. `location` è l'unico nome che una pagina non può sostituire.
+     * sito. `location.origin` una pagina non lo può sostituire.
      */
     private fun soloSu(di: String, altrimenti: String) = "if (location.origin !== ${js(origineNelSito(di))}) return '$altrimenti';"
 
