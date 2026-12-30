@@ -62,7 +62,11 @@
     if (nome === 'BLUETOOTH' || nome === 'WIFI' || nome === 'VOLUME') {
       const p = { ...(oggetto(parametri) ? parametri : {}) };
       const r = oggetto(esitoSistema) ? esitoSistema : {};
-      return CAMPI_NOME.some((k) => stringa(p[k]) || stringa(r[k]) || (Array.isArray(r[k]) && r[k].length)) ? nome.toLowerCase() : '';
+      if (!CAMPI_NOME.some((k) => stringa(p[k]) || stringa(r[k]) || (Array.isArray(r[k]) && r[k].length))) return '';
+      // Riletto fra le cose successe, il nome di una rete mai usata è di uno sconosciuto come appena letto (#3782).
+      if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+      const nuovo = nome !== 'VOLUME' && global.SN_SISTEMA.nomiDiSconosciuti(r);
+      return nuovo ? { BLUETOOTH: 'bluetooth-nuovi', WIFI: 'wifi-nuove' }[nome] : nome.toLowerCase();
     }
     // Il programma chiuso o la scheda sospesa (#2407): nei parametri c'è già il nome vero, letto dal computer.
     if (nome === 'BATTERIA') return oggetto(parametri) && (parametri.chiudi || parametri.sospendi) ? 'batteria' : '';
