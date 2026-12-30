@@ -143,7 +143,7 @@ internal class Frasi(private val installate: AppInstallate) {
 
     private fun ripetizione(detta: String): String? {
         Regex("""dal (\w+) al (\w+)""").matchEntire(detta)?.let {
-            val (da, a) = it.groupValues.drop(1).map { g -> leggiGiornoDellaSettimana(g) ?: return null }
+            val (da, a) = it.groupValues.drop(1).map { g -> giornoDellaSettimana(g) ?: return null }
             return generateSequence(da) { g -> if (g == a) null else g.plus(1) }.joinToString(",") { g -> g.nome }
         }
         val giorni = DayOfWeek.entries.filter { chiave(it.nome) in detta.split(" ") }
