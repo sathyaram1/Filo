@@ -19,7 +19,7 @@ internal const val CERCA_SUL_WEB = "cerca_sul_web"
  * La ricerca la chiede il modello e la fa Filo, con una chiamata a parte che riceve solo la frase: così la frase si guarda prima che
  * esca ([HaDavanti.portaFuori]), e una pagina trovata non può far cercare altro. [arriva]: le fonti, e il guasto che ferma la domanda.
  */
-internal class CercaSulWeb(private val qui: DomandeAFilo, private val modello: ModelloClaude, private val arriva: (Arrivo) -> Unit) : Azione {
+internal class CercaSulWeb(private val qui: DomandeAFilo, private val modello: String?, private val arriva: (Arrivo) -> Unit) : Azione {
     override val nome = CERCA_SUL_WEB
     override val descrizione = "Cerca sul web e ti riporta cosa dicono le pagine, con gli indirizzi. Usala per ciò che può essere cambiato o che non sai di sicuro"
     override val parametri = listOf(
@@ -41,14 +41,15 @@ internal class CercaSulWeb(private val qui: DomandeAFilo, private val modello: M
             val fonti = LinkedHashSet<String>()
             var guasto: Arrivo.Guasto? = null
             var fine: Arrivo.Fine? = null
-            qui.chiamata.manda(modello, "chiedi", tokenDi(chiesto, altri = 2_000).alMassimo, RISERVE_PER_CERCARE) { r ->
-                corpo(modello, r, "", listOf(ricerca(r)), listOf(messaggio("user", listOf(testo(chiesto)))), sforzo = "low")
+            qui.chiamata.manda(modello, "chiedi", tokenDi(chiesto, altri = 2_000).alMassimo, RISERVE_PER_CERCARE) { strada ->
+                corpo(strada, "", listOf(ricerca(strada)), listOf(messaggio("user", listOf(testo(chiesto)))), sforzo = "low")
             }.collect {
                 when (it) {
                     is Arrivo.Testo -> testo.append(it.testo)
                     is Arrivo.Fonte -> fonti += it.indirizzo
                     is Arrivo.Guasto -> guasto = it
                     is Arrivo.Fine -> fine = it
+                    is Arrivo.Fuori -> arriva(it)
                     else -> Unit
                 }
             }
@@ -75,7 +76,7 @@ internal class CercaSulWeb(private val qui: DomandeAFilo, private val modello: M
         val NON_TROVA = EsitoAzione.NonRiuscita("Non sono riuscito a cercare sul web")
 
         /** Fermerebbero anche la risposta. Gli altri no: chi amministra la chiave può aver spento la ricerca, e si risponde senza. */
-        val FERMA_TUTTO = setOf(Causa.RETE, Causa.CREDITI, Causa.TETTO, Causa.OCCUPATO)
+        val FERMA_TUTTO = setOf(Causa.RETE, Causa.CREDITI, Causa.TETTO, Causa.OCCUPATO, Causa.COLLEGAMENTO, Causa.LISTA, Causa.LIMITE, Causa.SOSPESO)
     }
 }
 

@@ -32,10 +32,10 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import red.filo.app.FiloApp
-import red.filo.app.aree.AREE
 import red.filo.app.aree.casa.Casa
 import red.filo.app.aree.chiedi.Chiedi
 import red.filo.app.aree.ricerca.Ricerca
+import red.filo.app.comune.AREE_SENZA_INTERNET
 import red.filo.app.comune.FrasiAMeta
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Permesso
@@ -50,7 +50,7 @@ class ConCondividere : FiloApp() {
 
 /** Parte solo quella che accende la voce nel menu «Condividi». */
 class ConLeAltreFerme : FiloApp() {
-    override val elenco = AREE.map { if (it === Condividere) it else it.senzaAvvio() }
+    override val elenco = AREE_SENZA_INTERNET.map { if (it === Condividere) it else it.senzaAvvio() }
 }
 
 @RunWith(AndroidJUnit4::class)

@@ -304,6 +304,8 @@ class NotteTest {
         cerca("bolletta")
         lavora()
         val perche = modello.richieste.single().perche
+        assertTrue("quando resta poco della settimana si ferma lei", modello.richieste.single().daSola)
+        assertEquals("chi non paga le risposte non legge dollari", "Acceso", Riflessione.vociDiPagina(servizi).first().valore.first())
         suspend fun spendi(quando: Long, quanto: Long, conto: RigaSpesa.Conto = RigaSpesa.Conto.VERO) =
             servizi.archivio.spesa().aggiungi(RigaSpesa(quando = quando, modello = "finto", perche = perche, ingresso = 1, uscita = 1, microdollari = quanto, conto = conto))
         val adesso = System.currentTimeMillis()

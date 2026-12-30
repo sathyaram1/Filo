@@ -42,7 +42,9 @@ fun CasaDiRiserva() = AndroidView({ ElencoDiRiserva(it, {}) { Nude }.apply { mos
 @Composable
 private fun Voci(casa: String) = Column {
     RigaDiTesto("Filo è la casa", valore = casa) {}
-    RigaDiTesto("Chiave", valore = "—") {}
+    RigaDiTesto("Questa settimana", valore = "Usato il 62% · riparte lunedì") {}
+    RigaDiTesto("Modello", valore = "Opus 5.6") {}
+    RigaDiTesto("Usa una chiave tua") {}
     RigaDiTesto("Vede quali app usi", valore = "Acceso") {}
     RigaDiTesto("Legge le notifiche", valore = "Spento") {}
     RigaDiTesto("Cerca fra le persone", valore = "Spento") {}
@@ -78,7 +80,7 @@ private fun Righe(vararg testi: String) = Foglio { Column(verticalArrangement = 
 @Aspetti
 @Composable
 fun LaRigaDelPrimoAvvio() = Righe(
-    "Incolla la chiave di Filo", Permesso.USO_DELLE_APP.motivo, "${Permesso.USO_DELLE_APP.guida} · Apri", "Fatto: ora vedo quali app usi", Permesso.NOTIFICHE.motivo,
+    Permesso.USO_DELLE_APP.motivo, "${Permesso.USO_DELLE_APP.guida} · Apri", "Fatto: ora vedo quali app usi", Permesso.NOTIFICHE.motivo,
     "Forse Android tiene bloccata questa voce · Sblocca", "Tocca i tre puntini in alto a destra, poi «Consenti impostazioni con restrizioni» · Apri", Permesso.CASA.motivo,
 )
 

@@ -28,6 +28,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `argomenti` | chi apre, tiene e prepara per il modello ciò che si allega a una domanda: lo porta un'area sola |
 | `correzioni` | le notifiche su cui l'utente ha corretto il filtro, da cui di notte si ricavano preferenze: già senza ciò che non può uscire dal telefono. Lo porta il filtro |
 | `microfono` | chi ascolta dalla barra: la barra ne disegna lo stato e gli passa i tocchi. Lo porta un'area sola |
+| `accesso` | il posto di chi non ha una chiave sua: se c'è, quanto resta, i modelli scelti dall'owner. Lo porta un'area sola, e lo usa chi manda le domande |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
@@ -52,6 +53,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
   `assets/riflessione/`. Chi giudica le notifiche legge le preferenze da
   `archivio.riflessione().preferenze()`; una parola imparata sta nella tabella della ricerca
   con origine `MODELLO`, e non supera mai un nome vero.
+- **Una funzione che chiede un permesso pesante nasce spenta**, e lo dice `comune/Partenze.kt`:
+  chi la costruisce prende la partenza da lì.
 - **Un passo del primo avvio** è una voce con `passo`: testo, quando è fatto, conferma.
   L'ordine lo decide `PassoDiAvvio.Quale`, e la riga ne mostra uno per volta. Chi disegna
   la riga scrive il rifiuto fra le scelte (`Dove.RIGA`, `RIFIUTATA`, la `chiave` della
@@ -67,6 +70,11 @@ vera si scrive un'app con le aree che servono e la si nomina in
 `@Config(application = …)`: l'esempio è `ConAree` in `FinestraTest`. Senza, partono le
 aree vere e scrivono nelle stesse preferenze della prova: chi prova uno stato salvato
 nomina `SenzaAree`.
+
+**Una prova non fa partire l'area `ingresso` vera con Internet acceso**: chiederebbe un posto
+vero, e ne occuperebbe uno a ogni corsa. Chi vuole le aree vere usa `SenzaInternet` o
+`AREE_SENZA_INTERNET`; sul telefono finto lo fa già `FiloDiProva`, e gli script che aprono
+l'app vera spengono prima la rete.
 
 ## I contratti
 
@@ -129,7 +137,8 @@ Le cose che non si vedono dal codice:
   o lo rimette copia il `Contenuto` intero, o sotto la risposta manca «Ascolta».
 - **Ciò che era nella barra e si scrive in un file passa da `senzaLeChiavi()`** (un testo solo
   da `senzaChiavi`): una chiave, di qualunque servizio, può esserci stata incollata per sbaglio.
-- **Una chiave si salva chiusa con `Cifra`**, e ciò che si chiede al telefono (la rete che torna, se
+- **Una chiave si salva chiusa con `Cifra`**, in un'impostazione `segreta` (le altre finiscono nel
+  file dei dati), e ciò che si chiede al telefono (la rete che torna, se
   Filo è sullo schermo, gli appunti, un avviso breve) sta in `comune/AttornoAFilo.kt`.
 - **Tre conti si fanno in un posto solo**: cosa è una chiave (`comune/contratti/Chiavi.kt`), quanti
   token pesa un testo (`Token.kt`: `diSolito` per il costo, `alMassimo` dove un conto sotto il
@@ -149,6 +158,8 @@ Le cose che non si vedono dal codice:
   e in `anteprima` (o in `cosaSuccede`, se basta una frase) la domanda di conferma. Lì si
   legge tutto, a chi e quale testo per intero: la conferma non aggiunge altro. La
   `descrizione` di un parametro invece è per il modello, e non si mostra.
+- **Ciò che Filo chiede al modello di sua iniziativa porta `Richiesta.daSola`**: quando della
+  settimana resta poco si ferma quello, mai la domanda dell'utente.
 - **Sul web cerca Filo, non il modello** (`aree/chiedi/Ricerca.kt`): lo strumento di ricerca del
   servizio non sta mai nella chiamata con la conversazione, perché lì la frase esce prima che
   Filo la veda, e un testo di altri potrebbe metterci cose dell'utente. Il modello chiede la
@@ -238,7 +249,8 @@ Android 12 non il passaggio a un telefono nuovo, che vuole `res/xml/regole_dati.
 Sono dichiarati tutti nel manifesto, che le aree non toccano. I componenti (tasto casa,
 ascolto delle notifiche, «Condividi», testo selezionato, assistente, link) nascono
 spenti; `EsitoInstallazione` no, perché lo chiama solo Android quando Filo si aggiorna, e la
-prova dell'aggiornamento lo cerca per nome. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
+prova dell'aggiornamento lo cerca per nome. Nemmeno `AttivitaInvito`: chi tocca un invito non
+ha ancora usato Filo. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
 che ne dice il motivo, mai all'avvio. Chi guarda solo immagini chiede `FOTO`: `FOTO_E_FILE`
 apre tutti i file del telefono.
 

@@ -14,6 +14,7 @@ import red.filo.app.comune.componenti.primaDiAprire
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.ModelloDelPosto
 import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.VoceDiMenu
 
@@ -57,7 +58,7 @@ fun DovePortaUnLink() = Foglio {
 fun IModelliPerUnaDomanda() = Foglio {
     val voci = ModelloClaude.entries.map { m ->
         val tempo = if (m == ModelloClaude.OPUS) "2 s" else "— ${m.velocita}"
-        VoceDiMenu(voceDelModello(m, circa(m.costo(Uso(scritti = 3_000, uscita = 400))), tempo)) {}
+        VoceDiMenu(voceDelModello(m.nome, m.adatto, circa(m.costo(Uso(scritti = 3_000, uscita = 400))), tempo)) {}
     }
     MenuLungo(Menu("Chiedi a Filo", "Speso ${Speso(12_400_000, false, 20).suTetto} questo mese", voci), {}, {}, Modifier.padding(16.dp))
 }
@@ -66,7 +67,25 @@ fun IModelliPerUnaDomanda() = Foglio {
 @Aspetti
 @Composable
 fun IlModelloDiSempre() = Foglio {
-    SceltaDelModello(ModelloClaude.entries.map { RigaModello(it, if (it == ModelloClaude.OPUS) "2 s" else "— ${it.velocita}", it.costo(Uso(scritti = 900_000, uscita = 250_000))) }, ModelloClaude.OPUS) {}
+    SceltaDelModello(ModelloClaude.entries.map { it.riga(if (it == ModelloClaude.OPUS) "2 s" else "— ${it.velocita}", it.costo(Uso(scritti = 900_000, uscita = 250_000))) }, ModelloClaude.OPUS.name, SPIEGA_CHI_PAGA) {}
+}
+
+private val DelPosto = listOf(ModelloDelPosto("anthropic/claude-opus-5.6"), ModelloDelPosto("anthropic/claude-sonnet-5.5"), ModelloDelPosto("anthropic/claude-haiku-5.5"))
+private fun tempo(m: ModelloDelPosto) = if (m == DelPosto[0]) "2 s" else "—"
+
+@PreviewTest
+@Aspetti
+@Composable
+fun IModelliColPosto() = Foglio {
+    val voci = DelPosto.map { VoceDiMenu(voceDelModello(it.nome, ModelloClaude.di(it.id)?.adatto, it.consumo, tempo(it))) {} }
+    MenuLungo(Menu("Chiedi a Filo", voci = voci), {}, {}, Modifier.padding(16.dp))
+}
+
+@PreviewTest
+@Aspetti
+@Composable
+fun IlModelloDiSempreColPosto() = Foglio {
+    SceltaDelModello(DelPosto.map { RigaModello(it.id, it.nome, ModelloClaude.di(it.id)?.adatto, it.consumo, tempo(it)) }, DelPosto[0].id, SPIEGA_COL_POSTO) {}
 }
 
 @PreviewTest

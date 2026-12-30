@@ -37,6 +37,7 @@ import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.SCRITTA
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.contratti.USA_UNA_CHIAVE
 import red.filo.app.comune.contratti.tokenDi
 
 /** Una domanda dalla barra alla risposta, con un server finto: ciò che arriva, ciò che cade, ciò che costa. */
@@ -251,7 +252,7 @@ class DomandeTest {
             assertEquals(emptyList<Any>(), aperte())
             assertEquals(2, cose().count { it is CosaNelFilo.Risposta && it.copy(domanda = null) == CosaNelFilo.Risposta("Va bene.", finita = true) })
         }
-        val punti = listOf<suspend Banco.() -> Unit>({ domande.vociDiPagina()[0].alTocco() }, { proposte().single { "mi serve la chiave" in it.testo }.alTocco() })
+        val punti = listOf<suspend Banco.() -> Unit>({ domande.vociDiPagina().single { it.testo == USA_UNA_CHIAVE }.alTocco() }, { proposte().single { "mi serve la chiave" in it.testo }.alTocco() })
         for (dove in punti) conBanco {
             domande.chiave.togli()
             chiediEAspetta("come si spurga una caldaia")
@@ -393,7 +394,7 @@ class DomandeTest {
     @Test
     fun `ogni errore ha la sua frase, senza numeri, e un tocco rimanda la domanda`() {
         val casi = listOf(
-            rifiuto(401, "authentication_error") to "Per rispondere mi serve la chiave · Incolla",
+            rifiuto(401, "authentication_error") to "La tua chiave non funziona più",
             rifiuto(402, "billing_error") to "Filo ha finito i crediti · Riprova",
             rifiuto(400, "invalid_request_error", "Your credit balance is too low") to "Filo ha finito i crediti · Riprova",
             rifiuto(404, "not_found_error") to "Questo modello non c'è più · Scegline un altro",
@@ -410,7 +411,7 @@ class DomandeTest {
                 "chiave" in frase -> copiato = "ecco: ${ServerFinto.BUONA}"
                 "modello" in frase -> servizi.impostazioni.scrivi(MODELLO, ModelloClaude.SONNET)
             }
-            tocca("")
+            tocca(if ("chiave" in frase) "Cambia chiave" else "")
             if ("Prova a chiederlo" in frase) {
                 tocca("")
                 assertEquals("torna nella barra una volta sola, da riscrivere", "come si spurga una caldaia", servizi.bozza.contenuto.value.testo)

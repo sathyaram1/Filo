@@ -3,6 +3,7 @@ package red.filo.app.comune
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import red.filo.app.comune.contratti.Accesso
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CorrezioniDelleNotifiche
@@ -53,6 +54,9 @@ interface Area {
 
     /** Chi ascolta dalla barra: lo porta un'area sola. */
     fun microfono(servizi: Servizi): Microfono? = null
+
+    /** Il posto con cui chiede chi non ha una chiave sua: lo porta un'area sola. */
+    fun accesso(servizi: Servizi): Accesso? = null
 
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null

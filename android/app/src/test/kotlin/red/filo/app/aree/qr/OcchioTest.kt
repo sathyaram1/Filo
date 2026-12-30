@@ -40,7 +40,7 @@ private const val TOLTO = "Non posso più leggere i QR · Riattiva"
 @Config(application = SenzaAree::class)
 class OcchioTest {
     private val app = ApplicationProvider.getApplicationContext<Application>().conIDomini()
-    private val servizi = ServiziFinti(app, listOf(Qr))
+    private val servizi = ServiziFinti(app, listOf(Qr)).conIQrAccesi()
     private val fotocamera = FotocameraFinta()
     private val corpo = CorpoFinto()
     private val sguardo = Sguardo()

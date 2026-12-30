@@ -55,15 +55,19 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     private val scrittura = Mutex()
     private val apertura = Mutex()
     private val scritto = MutableStateFlow(testo)
-    private val azioni = servizi.aree.azioni + listOfNotNull(ModelloClaude.di(dati.modello)?.let { CercaSulWeb(qui, it, ::daUnaRicerca) })
+    private val azioni = servizi.aree.azioni + CercaSulWeb(qui, dati.modello, ::daUnaRicerca)
     private var davanti: HaDavanti? = null
 
     /** Una ricerca si è fermata per un motivo che ferma anche la risposta. */
     private var guastoCercando: Causa? = null
 
+    /** Chi ha lavorato alla risposta senza doverlo fare: si dice una volta, sotto di lei. */
+    private var fuori: String? = null
+
     private fun daUnaRicerca(arrivo: Arrivo) = when (arrivo) {
         is Arrivo.Fonte -> if (arrivo.indirizzo !in dati.fonti) dati = dati.copy(fonti = dati.fonti + arrivo.indirizzo) else Unit
         is Arrivo.Guasto -> guastoCercando = arrivo.causa
+        is Arrivo.Fuori -> fuori = arrivo.chi
         else -> Unit
     }
 
@@ -87,7 +91,10 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         segno.cancelAndJoin()
         scrittore.cancelAndJoin()
         guardia.cancelAndJoin()
-        withContext(NonCancellable) { esito?.let { ferma(it) } ?: concludi() }
+        withContext(NonCancellable) {
+            esito?.let { ferma(it) } ?: concludi()
+            fuori?.let { filo.aggiungi(CosaNelFilo.Nota("A questa risposta ha lavorato $it, che Filo non usa. L'ho segnalato a chi lo gestisce"), domanda.quando) }
+        }
     }
 
     private suspend fun tolta() = filo.leggi(domanda.id) == null || dati.risposta?.let { filo.leggi(it) == null } == true
@@ -118,7 +125,6 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     /** → perché si ferma, o niente se ha finito. */
     private suspend fun parla(): Stop? {
         if (capita()) return if (dati.conferme.isNotEmpty()) Stop(Fermo.CONFERMA) else null
-        val modello = ModelloClaude.di(dati.modello) ?: return Stop(Fermo.MODELLO)
         try {
             qui.contesto.controlla(domanda.cosa as CosaNelFilo.Domanda)
         } catch (e: NonSiManda) {
@@ -134,7 +140,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         var caduta = 0
         var soloAccettati = false
         repeat(GIRI) {
-            val arrivata = chiama(modello, pronto)
+            val arrivata = chiama(pronto)
             val guasto = arrivata.guasto
             val fine = arrivata.fine
             val causa = guasto?.causa ?: if (fine?.perche in FERMATO_DAL_SERVIZIO) Causa.OCCUPATO else null
@@ -150,6 +156,8 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
                     // La rete c'era: può essere stata un'antenna persa, e vale la pena riprovare subito.
                     causa == Causa.RETE && arrivata.cominciata && caduta++ < 1 -> attrezzi.dormi(1_000)
                     causa in RIFIUTATA && !arrivata.cominciata && pronto.sospetti -> { soloAccettati = true; daCapo = true }
+                    // Una risposta ferma a metà non deve sembrare intera.
+                    guasto?.nota != null -> return Stop(Fermo.LUNGA, if (testo.isBlank()) guasto.nota else "La risposta è incompleta. ${guasto.nota}")
                     else -> return stop(causa)
                 }
                 dici(null)
@@ -189,6 +197,10 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         Causa.OCCUPATO -> Stop(Fermo.OCCUPATO)
         Causa.MODELLO -> Stop(Fermo.MODELLO)
         Causa.LUNGA -> Stop(Fermo.LUNGA)
+        Causa.COLLEGAMENTO -> Stop(Fermo.COLLEGAMENTO)
+        Causa.LISTA -> Stop(Fermo.LISTA)
+        Causa.LIMITE -> Stop(Fermo.LIMITE)
+        Causa.SOSPESO -> Stop(Fermo.SOSPESO)
         // Riprovare darebbe lo stesso rifiuto: chi ha chiesto deve sapere cosa togliere.
         Causa.ALTRO -> if (allegatiInDubbio) Stop(Fermo.LUNGA, "Non ci sono riuscito, forse per ${diChi()}") else Stop(Fermo.ALTRO)
         Causa.CHIAVE -> {
@@ -208,26 +220,33 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     /** Ciò che è arrivato con una chiamata. [prima]: com'era il testo. */
     private class Arrivata(val prima: String, var fine: Arrivo.Fine? = null, var guasto: Arrivo.Guasto? = null, var cominciata: Boolean = false)
 
-    private suspend fun chiama(modello: ModelloClaude, pronto: Contesto.Pronto): Arrivata {
+    private suspend fun chiama(pronto: Contesto.Pronto): Arrivata {
         val arrivata = Arrivata(testo)
-        val partita = System.nanoTime()
+        var partita = System.nanoTime()
         var daMisurare = testo.isEmpty() && dati.fatti.isEmpty()
-        qui.chiamata.manda(modello, "chiedi", pronto.ingresso) { r -> corpo(modello, r, ISTRUZIONI, qui.perIlModello(azioni), pronto.messaggi) }.collect { arrivo ->
+        var strada: Strada? = null
+        qui.chiamata.manda(dati.modello, "chiedi", pronto.ingresso) { s ->
+            strada = s
+            // Da qui: aspettare il posto non dice quanto è veloce il modello.
+            partita = System.nanoTime()
+            corpo(s, ISTRUZIONI, qui.perIlModello(azioni), pronto.messaggi)
+        }.collect { arrivo ->
             if (arrivo !is Arrivo.Guasto && !arrivata.cominciata) {
                 arrivata.cominciata = true
                 if (!dati.accettata) salva(dati.copy(accettata = true))
-                if (servizi.impostazioni.leggi(CHIAVE_RIFIUTATA)) servizi.impostazioni.scrivi(CHIAVE_RIFIUTATA, false)
+                if (strada?.delPosto != true && servizi.impostazioni.leggi(CHIAVE_RIFIUTATA)) servizi.impostazioni.scrivi(CHIAVE_RIFIUTATA, false)
                 mostra()
             }
             when (arrivo) {
                 is Arrivo.Testo -> {
-                    if (daMisurare) qui.tempi.misurato(modello, (System.nanoTime() - partita) / 1_000_000)
+                    if (daMisurare) strada?.let { qui.tempi.misurato(it.nome, (System.nanoTime() - partita) / 1_000_000) }
                     daMisurare = false
                     dici(null)
                     aggiungi(arrivo.testo)
                 }
                 is Arrivo.Fine -> arrivata.fine = arrivo
                 is Arrivo.Guasto -> arrivata.guasto = arrivo
+                is Arrivo.Fuori -> fuori = arrivo.chi
                 // Cercando si arriva solo dentro [CercaSulWeb].
                 is Arrivo.Letta, is Arrivo.Cerca, is Arrivo.Fonte -> Unit
             }

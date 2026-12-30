@@ -206,7 +206,7 @@ describe('la release Android', () => {
  * `davanti`: cosa si vede quando Filo ha una versione pronta, dalla riga alla conferma.
  */
 function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false } = {}) {
-  let app = null; let utente = 10000; let pronta = null; let davanti = 'casa';
+  let app = null; let tolta = null; let utente = 10000; let pronta = null; let davanti = 'casa';
   const VISTE = { casa: ['Telefono', ''], riga: ['Filo nuovo pronto · Installa', ''], conferma: ['Aggiorna', 'android:id/button1'] };
   const aggiorna = () => { app = { ...app, ...pronta, aggiornata: true }; pronta = null; davanti = 'casa'; };
   const ok = (uscita = '') => ({ ok: true, uscita });
@@ -214,7 +214,7 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
   const adb = (args) => {
     const [cosa] = args;
     if (cosa === 'devices') return ok(`List of devices attached\n${nome}\tdevice\n${altri}`);
-    if (cosa === 'uninstall') { app = null; return ok('Success'); }
+    if (cosa === 'uninstall') { tolta = app ?? tolta; app = null; return ok('Success'); }
     if (cosa === 'install') {
       const f = file[args.at(-1)];
       if (app && f.firma !== app.firma && !accettaTutto) return no('adb: failed to install: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match]');
@@ -241,7 +241,8 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
     if (c.startsWith('cat')) return app?.dati ? ok(`${app.dati}\n`) : no('No such file or directory');
     return ok();
   };
-  return { adb, get app() { return app; } };
+  // La prova alla fine la toglie: conta com'era allora.
+  return { adb, get app() { return app ?? tolta; } };
 }
 const FILE = {
   prima: { versione: 6, firma: 'una', siApre: true },

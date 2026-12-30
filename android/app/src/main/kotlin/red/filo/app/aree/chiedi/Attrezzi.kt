@@ -25,6 +25,8 @@ import red.filo.app.comune.versoIlFilo
 /** Ciò che sta fuori dall'app, e che nelle prove è finto. */
 internal class Attrezzi(
     val anthropic: Anthropic,
+    /** Gli stessi messaggi, per la strada del posto. */
+    val openRouter: Anthropic,
     val cifra: Cifra,
     /** Un segno ogni volta che Internet torna davvero: un Wi-Fi collegato che non porta da nessuna parte non conta. */
     val tornaLaRete: Flow<Unit>,
@@ -48,6 +50,7 @@ internal fun attrezziVeri(servizi: Servizi): Attrezzi {
     val contesto = servizi.contesto
     return Attrezzi(
         anthropic = Anthropic(),
+        openRouter = Anthropic(Anthropic.OPENROUTER, delPosto = true),
         cifra = CifraDelTelefono,
         tornaLaRete = tornaLaRete(contesto),
         sveglia = { LavoroInSottofondo.metti(contesto) },

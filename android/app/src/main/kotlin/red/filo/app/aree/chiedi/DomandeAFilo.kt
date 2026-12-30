@@ -1,31 +1,44 @@
 package red.filo.app.aree.chiedi
 
 import java.util.Locale
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.UsoDelModello
+import red.filo.app.comune.contratti.Accesso
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CHIEDI_A_FILO
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.ModelloDelPosto
+import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.SottoIlMessaggio
+import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.piuSemplici
 
 /** Tutto ciò che serve a una domanda, una volta sola per l'app. */
 internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Domande {
     val chiave = Chiave(servizi.impostazioni, attrezzi.cifra, attrezzi.anthropic)
     val cassa = Cassa(servizi.archivio.spesa(), servizi.impostazioni, attrezzi.adesso)
     val contesto = Contesto(servizi, attrezzi.adesso)
-    val chiamata = Chiamata(attrezzi.anthropic, chiave, cassa)
+    /** Il posto, per chi non ha una chiave sua. */
+    val accesso get() = servizi.aree.accesso
+    val chiamata = Chiamata(attrezzi.anthropic, attrezzi.openRouter, chiave, cassa, servizi.impostazioni) { accesso }
     val tempi = Tempi(servizi.impostazioni)
-    val modello = ModelloAnthropic(chiamata, servizi)
+    val modello = ModelloAnthropic(this)
     val motore = Motore(this)
     val proposte: FonteDiProposte = Proposte(this)
 
@@ -65,17 +78,45 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
         },
     )
 
+    // ---- La chiave o il posto
+
+    /** Risponde la chiave dell'utente. Senza un'area che porta il posto è l'unica strada. */
+    val rispondeLaChiave get() = chiave.tua || accesso == null
+
+    private fun posto(): Flow<StatoDelPosto?> = accesso?.stato ?: flowOf(null)
+
+    val puoRispondere: Flow<Boolean> get() = combine(chiave.stato, posto()) { c, posto -> if (c.tua) !c.daProvare && !c.rifiutata else posto is StatoDelPosto.Dentro }
+
+    override val chiaveTua: Flow<Boolean> get() = chiave.stato.map { it.tua }.distinctUntilChanged()
+
+    override fun senzaChiave() = chiave.mettiDaParte(true)
+
+    override val senzaRisposta: Flow<List<Long>> get() = combine(motore.aperte, motore.vive) { aperte, vive ->
+        aperte.filter { it.dati.fermo in SENZA_POSTO && it.riga.id !in vive }.sortedBy { it.riga.scritta }.map { it.dati.risposta ?: it.domanda.id }
+    }.distinctUntilChanged()
+
+    /** Il modello scelto per tutte le domande: un nome di [ModelloClaude] con la chiave, quello di OpenRouter col posto. */
+    fun scelto(): String = if (rispondeLaChiave) servizi.impostazioni.leggi(MODELLO).name else accesso!!.regia.value.scelto(servizi.impostazioni.leggi(MODELLO_DEL_POSTO)).id
+
     // ---- Per chi disegna
 
-    override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? = motore.manda(contenuto, servizi.impostazioni.leggi(MODELLO), quando).await()
+    override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? = motore.manda(contenuto, scelto(), quando).await()
 
-    override val stati: Flow<Map<Long, SottoIlMessaggio>> = combine(motore.aperte, motore.vive) { aperte, vive ->
+    /** Cresce quando l'utente risponde ad Android per gli avvisi: è un permesso, e non avvisa da sé quando cambia. */
+    private val chiestiGliAvvisi = MutableStateFlow(0)
+
+    fun chiediGliAvvisi() = inDisparte {
+        servizi.permessi.chiedi(Permesso.AVVISI)
+        chiestiGliAvvisi.update { it + 1 }
+    }
+
+    override val stati: Flow<Map<Long, SottoIlMessaggio>> = combine(motore.aperte, motore.vive, chiave.stato, posto(), chiestiGliAvvisi) { aperte, vive, chiave, posto, _ ->
         aperte.mapNotNull { a ->
             val dove = a.dati.risposta ?: a.domanda.id
             val sotto = if (a.riga.id in vive) {
                 SottoIlMessaggio(vive[a.riga.id], voci = listOf(VoceDiMenu("Ferma") { motore.ferma(a.riga.id) }))
             } else {
-                sotto(a, motore)
+                sotto(a, this, chiave, posto)
             }
             sotto?.let { dove to it }
         }.toMap()
@@ -83,7 +124,22 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
 
     override val inCorso: Flow<Set<Long>> = motore.vive.map { it.keys }
 
-    override val menu: Flow<Menu> = combine(servizi.bozza.contenuto, contesto.eventi(), cassa.speso(), cassa.ultimiGiorni(), servizi.impostazioni.flusso(TEMPI)) { bozza, eventi, speso, usati, _ ->
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val menu: Flow<Menu> = chiave.stato.map { it.tua || accesso == null }.distinctUntilChanged().flatMapLatest { sua -> if (sua) menuDiChiPaga() else menuDelPosto(accesso!!) }
+
+    /** Col posto non si paga, e i dollari non dicono niente: si dice quanto pesa sulla settimana. */
+    private fun menuDelPosto(accesso: Accesso) = combine(accesso.stato, accesso.regia, servizi.impostazioni.flusso(TEMPI)) { stato, regia, _ ->
+        val leggera = (stato as? StatoDelPosto.Dentro)?.takeIf { it.leggera }
+        Menu(
+            CHIEDI_A_FILO,
+            spiegazione = leggera?.piuSemplici(attrezzi.adesso()),
+            voci = (if (leggera != null) regia.modelli.map(regia::quandoRestaPoco).distinctBy { it.id } else regia.modelli).map { m ->
+                VoceDiMenu(voceDelModello(m.nome, ModelloClaude.di(m.id)?.adatto, m.consumo, tempi.scritto(m.id))) { motore.manda(servizi.bozza.prendi(), m.id) }
+            },
+        )
+    }
+
+    private fun menuDiChiPaga() = combine(servizi.bozza.contenuto, contesto.eventi(), cassa.speso(), cassa.ultimiGiorni(), servizi.impostazioni.flusso(TEMPI)) { bozza, eventi, speso, usati, _ ->
         val prima = contesto.pesoPrima(eventi)
         val adesso = contesto.peso(bozza.testo, bozza.allegati)
         Menu(
@@ -91,7 +147,7 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
             spiegazione = "Speso ${speso.suTetto} questo mese",
             voci = ModelloClaude.entries.map { m ->
                 val costo = m.costo(uso(m, prima, adesso, usati))
-                VoceDiMenu(voceDelModello(m, circa(costo), tempi.scritto(m))) { motore.manda(servizi.bozza.prendi(), m) }
+                VoceDiMenu(voceDelModello(m.nome, m.adatto, circa(costo), tempi.scritto(m.name))) { motore.manda(servizi.bozza.prendi(), m.name) }
             },
         )
     }
@@ -112,8 +168,10 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
 }
 
 /** Col carattere grande va a capo fra una parte e l'altra: né un punto né un trattino restano soli in cima a una riga. */
-internal fun voceDelModello(modello: ModelloClaude, costo: String, tempo: String) =
-    listOf(modello.nome, modello.adatto, costo, tempo).joinToString("\u00A0· ") { it.replace("— ", "—\u00A0") }
+internal fun voceDelModello(nome: String, adatto: String?, costo: String, tempo: String) =
+    listOfNotNull(nome, adatto, costo, tempo).joinToString("\u00A0· ") { it.replace("— ", "—\u00A0") }
+
+internal val ModelloDelPosto.consumo get() = if (consumaPoco) "consuma poco" else "consuma di più"
 
 /** Quanto ci mettono le prime parole di ogni modello su questo telefono. */
 internal class Tempi(private val impostazioni: Impostazioni) {
@@ -122,14 +180,14 @@ internal class Tempi(private val impostazioni: Impostazioni) {
 
     /** Pesa di più ciò che è già stato misurato: una rete lenta una volta non dice com'è il modello. */
     @Synchronized
-    fun misurato(modello: ModelloClaude, ms: Long) {
+    fun misurato(modello: String, ms: Long) {
         val tutti = tutti()
-        val nuovo = tutti[modello.name]?.let { (it * 3 + ms) / 4 } ?: ms
-        impostazioni.scrivi(TEMPI, (tutti + (modello.name to nuovo)).entries.joinToString(";") { "${it.key}=${it.value}" })
+        val nuovo = tutti[modello]?.let { (it * 3 + ms) / 4 } ?: ms
+        impostazioni.scrivi(TEMPI, (tutti + (modello to nuovo)).entries.joinToString(";") { "${it.key}=${it.value}" })
     }
 
-    fun scritto(modello: ModelloClaude): String {
-        val ms = tutti()[modello.name] ?: return "— ${modello.velocita}"
-        return if (ms < 950) String.format(Locale.ITALY, "%.1f s", ms.coerceAtLeast(100) / 1000.0) else "${(ms + 500) / 1000} s"
+    fun scritto(modello: String): String {
+        val ms = tutti()[modello] ?: return "— ${ModelloClaude.di(modello)?.velocita.orEmpty()}".trim()
+        return if (ms < 950) String.format(Locale.ITALY, "%.1f\u00A0s", ms.coerceAtLeast(100) / 1000.0) else "${(ms + 500) / 1000}\u00A0s"
     }
 }

@@ -3,8 +3,6 @@ package red.filo.app
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import android.app.Activity
 import android.app.Application
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
@@ -101,7 +99,6 @@ class PercorsoSulTelefonoTest {
         val finestra = Finestra().also(app::registerActivityLifecycleCallbacks)
 
         tastoCasa()
-        siLegge("Incolla la chiave di Filo")
         val quattro = leQuattro().onEach(::siLegge)
 
         val impostazioni = finche("l'elenco delle app") { servizi.app.tutte.value }.first { it.pacchetto == "com.android.settings" }
@@ -112,9 +109,8 @@ class PercorsoSulTelefonoTest {
         finche("tornando a casa la barra è vuota") { true.takeIf { servizi.bozza.contenuto.value.testo.isEmpty() } }
         misuraITempi(finestra, impostazioni.pacchetto)
 
-        strumenti.runOnMainSync { app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", "sk-ant-api03-" + "ChiaveInventataPerLeProve_0001")) }
-        tocca("Incolla la chiave di Filo")
-        siLegge("Fatto: la chiave va")
+        // Come chi ha appena installato Filo: nessuna chiave, nessun gesto prima di chiedere.
+        assertTrue("nessuno chiede una chiave", nodo("chiave") == null)
         scrivi("quanto dista la luna")
         tocca("Chiedi a Filo")
         siLegge(RISPOSTA_FINTA)
@@ -161,7 +157,7 @@ class PercorsoSulTelefonoTest {
         tastoCasa()
         scrivi("e quanto dista il sole")
         tocca("Chiedi a Filo")
-        finche("la chiave c'è ancora, e risponde") { true.takeIf { tutti().count { RISPOSTA_FINTA in it.text?.toString().orEmpty() } > 1 } }
+        finche("il posto c'è ancora, e risponde") { true.takeIf { tutti().count { RISPOSTA_FINTA in it.text?.toString().orEmpty() } > 1 } }
     }
 
     private fun registrate() = runBlocking { servizi.archivio.notifiche().pagina(0, 1000) }.count { it.pacchetto == "com.android.shell" }
