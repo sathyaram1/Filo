@@ -108,9 +108,6 @@ internal class Servizio(private val dove: Indirizzi, http: OkHttpClient, private
 
     private companion object {
         val JSON = "application/json".toMediaType()
-
-        /** Pubblica: dice solo di quale progetto si parla. La stessa di `src/main/auth/config.js`. */
-        const val CHIAVE_PUBBLICA = "AIzaSyDN_fpshLW_K78QLV0MMiX1gd-OfO7x-CY"
     }
 }
 
