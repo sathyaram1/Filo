@@ -96,7 +96,16 @@ module.exports = function creaCopie() {
 
   // Il chiaro di quelle righe (#3129): all'apertura si aprono le sole buste nuove o cambiate.
   const Chiaro = require('../../chiaroGestione');
-  const chiaroInMano = Chiaro.creaChiaro({ disco: discoDi('gestione-chiaro.json', Chiaro.daVecchio) });
+  const chiaroInMano = Chiaro.creaChiaro({ disco: discoDi(CHIARO, { portachiavi }) });
+
+  // La sessione che finisce o cambia account, da qualunque porta, si porta via le copie. L'accesso e il ripristino no: le
+  // copie di prima sono sue, e un guasto di rete non chiude la sessione.
+  let chiEra = auth.getProfile?.()?.email || '';
+  auth.suAccount?.(() => {
+    const chi = auth.getProfile()?.email || '';
+    if (chiEra && chi !== chiEra) { listaInMano.dimentica(); chiaroInMano.dimentica(); }
+    chiEra = chi;
+  });
   if (process.env.NODE_ENV === 'test') globalThis.__filoChiaroGestione = chiaroInMano;
   const campiLista = () => (Array.isArray(FEEDBACK()?.CAMPI_LISTA) ? FEEDBACK().CAMPI_LISTA : null);
   async function inChiaro(rows, { campi = campiLista(), progresso = null, ricorda = true } = {}) {
