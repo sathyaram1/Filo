@@ -194,6 +194,14 @@
     },
   };
   const proprieDi = (prog) => (prog === 'npm' || prog === 'npx' ? PROPRIE.npm : /^pip3?$/.test(prog) ? PROPRIE.pip : null);
+  // Il valore staccato di quest'opzione, per un'altra versione del gestore, può essere una parola a sé: pip invece rifiuta il
+  // comando intero se non conosce un'opzione.
+  const puoEssereUnaParola = (sue, nome) => !!sue.sempre && !sue.sempre.has(nome);
+  // npm accetta i nomi dei comandi accorciati, e `runScript` per `run-script`.
+  function fa(sue, parola) {
+    const n = String(parola).replace(/-/g, '').toLowerCase();
+    return n.length < 2 ? /^[cirtx]$/.test(n) : [...sue.agiscono].some((c) => c.startsWith(n));
+  }
   // Le parole di npm e pip dopo il programma: { posizionali, indice (del sotto-comando), ignota (un'opzione non letta
   // prima di lui), ignotaDopo, rischiosa, contatta (un'opzione o un argomento nomina un altro computer) }.
   function leggiGestore(prog, parole) {
