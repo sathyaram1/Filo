@@ -90,13 +90,14 @@ async function main() {
   if (args.cmd === 'sporca') {
     const r = await B.sporca(args.motivo);
     if (r.senzaBiglietto) {
-      console.error('Nessun biglietto trovato da qui, quindi niente sporcato: ciò che scrivi da questo repo nasce non fidato, ma se la sessione ne ha uno in un altro repo dichiaralo da lì.');
+      console.error('Nessun biglietto trovato da qui: ciò che scrivi da questo repo già non vale come scritto dall’owner. Se la sessione ne ha uno in un altro repo dichiaralo da lì.');
       return 1;
     }
-    if (r.sporcati) console.log(`Biglietto sporcato (${r.sporcati}): da qui ciò che scrivi nasce non fidato.`);
-    if (r.inAttesa) console.log(`Server non raggiunto (${r.errori.join('; ')}): lo sporco è annotato in locale e parte alla prossima occasione; intanto ciò che scrivi nasce non fidato.`);
-    else if (r.errori.length) console.error(`Non sporcati: ${r.errori.join('; ')}`);
-    return r.sporcati || r.inAttesa ? 0 : 1;
+    if (r.sporcati) console.log(`Biglietto sporco (${r.sporcati}): ciò che scrivi da qui nasce non fidato.`);
+    else if (r.puliti) console.log('Annotato: la sessione resta fidata, ma ciò che apre da qui non vale come scritto dall’owner.');
+    if (r.inAttesa) console.log(`Server non raggiunto (${r.errori.join('; ')}): la lettura è annotata in locale e parte alla prossima occasione; intanto ciò che scrivi non vale come scritto dall’owner.`);
+    else if (r.errori.length) console.error(`Non annotato: ${r.errori.join('; ')}`);
+    return r.sporcati || r.puliti || r.inAttesa ? 0 : 1;
   }
   if (args.cmd === 'riservato') {
     const r = await B.segnaRiservato(args.motivo);
