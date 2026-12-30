@@ -748,8 +748,8 @@
       let misure = 0;
       for (const tubo of seq) {
         if (tubo.length > 1) {
-          if (tubo.some((p) => usaUltimoArg(p, c))) return TRE;
-          for (const cc of cands) det = peggiore(det, classificaTubo(tubo, cc));
+          const misura = tubo.some((p) => usaUltimoArg(p, c)) ? nonSiSa : classificaTubo;
+          for (const cc of cands) det = peggiore(det, misura(tubo, cc));
           // Quale pezzo di un tubo giri nella shell stessa dipende dalla shell: `$_` e un suo `cd` dopo non si sanno.
           primo = false;
           ignoto = true;
