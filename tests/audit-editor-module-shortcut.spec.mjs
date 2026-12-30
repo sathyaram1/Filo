@@ -474,28 +474,35 @@ for (const [caso, config] of [['senza scorciatoie', {}], ['salvato su Indietro',
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
   await page.evaluate((u) => { window.location.href = u; }, EDITOR);
   await page.waitForURL((u) => u.href.startsWith(EDITOR), { timeout: 10_000 });
-  await apriDocConStrumenti(app, page, [WC, 'undo'], { undo: scorciatoia('Ctrl+Z') });
+  await apriDocConStrumenti(app, page, [WC, 'undo'], config);
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  const doc = page.locator('#doc');
+  const statistiche = async () => {
+    await apriPannello(page);
+    await strumento(page, WC).locator('.ed-wc').click();
+    await expect(page.locator('#overlay')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#overlay')).toBeHidden();
+  };
 
   await page.click('#doc');
   await page.keyboard.press('End');
   await page.keyboard.type(' ABC');
-  await page.waitForTimeout(300);
-  const scritto = await page.locator('#doc').innerText();
-  await apriPannello(page);
-  await strumento(page, WC).locator('.ed-wc').click();
-  await page.locator('#overlay').click({ position: { x: 5, y: 5 } });
-  await expect(page.locator('#overlay')).toBeHidden();
+  await statistiche();
   await page.keyboard.press('Control+KeyZ');
-  await expect.poll(() => page.locator('#doc').innerText(), { timeout: 2000 }).not.toBe(scritto);
+  await expect(doc).toHaveText('ciao mondo');
+  // Dallo stesso punto si rimedia all'annullo di troppo; finita la storia si dice, e si resta nell'Editor.
+  await statistiche();
+  await page.keyboard.press('Control+KeyY');
+  await expect(doc).toHaveText('ciao mondo ABC');
+  for (let i = 0; i < 2; i++) { await statistiche(); await page.keyboard.press('Control+KeyZ'); }
+  await expect(doc).toHaveText('ciao mondo');
+  await expect(page.locator('.ed-toast', { hasText: 'Niente da annullare' })).toBeVisible();
   await page.waitForTimeout(500);
   expect(page.url()).toContain('editor');
 
-  await apriImpostazioni(page, 'undo');
-  await page.fill('#cfgShortcut', '');
-  await page.click('#cfgSave');
-  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.filoCtrlZ)).toBeUndefined();
-  await page.keyboard.press('Control+KeyZ');
+  await statistiche();
+  await page.keyboard.press('Alt+ArrowLeft');
   await page.waitForURL((u) => u.href.startsWith('filo://newtab'), { timeout: 8_000 });
 });
 
