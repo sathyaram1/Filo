@@ -113,7 +113,7 @@ test('tetto raggiunto con la soglia del server: spesa, prenotato e un giudizio s
 });
 
 test('la riga di Gestione: spesa accanto al tetto, tetto pieno detto, ignoto col trattino', () => {
-  const sotto = SG.rigaSpesa({ spesoUsd: 0.42, prenotatoUsd: 0 }, 2, ORA);
+  const sotto = SG.rigaSpesa({ spesoUsd: 0.42, prenotatoUsd: 0, stimaUsd: 0.1 }, 2, ORA);
   assert.equal(sotto.testo, 'Oggi: 0,42 $ su 2,00 $');
   assert.equal(sotto.pieno, false);
   assert.ok(Math.abs(sotto.quota - 0.21) < 1e-9);
