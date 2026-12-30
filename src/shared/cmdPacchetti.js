@@ -435,7 +435,7 @@
     if (!lanciaSubito) {
       // Le opzioni prima del sotto-comando (`npm --prefix x install`, `brew --cask install`) si saltano. Se non si è certi
       // che prendano (o non prendano) la parola dopo, il sotto-comando può essere un altro: niente sconto.
-      prima = !!sue && leggiGestore(prog, resto).ignota;
+      prima = !!sue && leggiGestore(prog, resto, divise).ignota;
       for (; i < resto.length && resto[i].startsWith('-'); i++) {
         const [nome, ...v] = resto[i].split('=');
         const diCartella = eCartella(prog, nome);
