@@ -147,8 +147,8 @@
     // Il lavoro fatto sul mazzo (#977): si annulla e il file si riprende anche dopo un riavvio.
     const modifica = global.SN_DECK_MODIFICHE.pulisci(m.modifica);
     if (modifica) out.modifica = modifica;
-    const file = fileDi(m.file);
-    if (file) out.file = file;
+    const file = (Array.isArray(m.file) ? m.file : []).map(fileDi).filter(Boolean);
+    if (file.length) out.file = file;
     const mazzi = (Array.isArray(m.mazzi) ? m.mazzi : []).map(mazzoDi).filter(Boolean);
     if (mazzi.length) out.mazzi = mazzi;
     const elimina = mazzoDi(m.eliminaMazzo);
