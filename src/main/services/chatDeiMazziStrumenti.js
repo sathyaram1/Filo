@@ -657,7 +657,11 @@ async function carteMostrate(st, a) {
   };
 }
 
+const Azioni = require('./chatDeiMazziAzioni')({ fn, FINITO, mazzoDiAdesso, bozzaDi, tieniBozza, modifica, nota, giaDetta, suo, scryfallDownText });
+DEFINIZIONI.push(...Azioni.DEFINIZIONI);
+
 const ESEGUI = {
+  ...Azioni.ESEGUI,
   cerca_carte: cercaCarte,
   carte_dei_mazzi: carteDeiMazzi,
   imposta_commander: impostaCommander,
