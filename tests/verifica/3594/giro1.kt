@@ -31,6 +31,7 @@ class VerificaGiro1 {
 
     @Before
     fun prepara() {
+        Davanti.adesso.value = true
         app.installa("Telefono", prende = arrayOf(filtro(Intent.ACTION_DIAL, "tel"), filtro(Intent.ACTION_DIAL)))
         app.installa("Messaggi", prende = arrayOf(filtro(Intent.ACTION_SENDTO, "smsto")))
         telefono.permessi.stati[Permesso.PERSONE] = StatoPermesso.DATO
