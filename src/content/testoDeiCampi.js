@@ -174,7 +174,6 @@
       // Ricominciato da vuoto è un testo nuovo: in una chat, dopo l'invio, sopra ci sono altri messaggi.
       if (typeof c.ultimo === 'string' && !/\S/.test(c.ultimo)) {
         c.firma = firmaDi(el) || c.firma;
-        c.livelli = c.firma.livelli || postoDi(el);
         c.ultimo = null;
       }
       return c;
