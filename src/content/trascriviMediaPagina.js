@@ -82,6 +82,7 @@
     const fatti = typeof a.fatti === 'string' && typeof a.durata === 'string' ? a.fatti : '';
     if (a.fermata) return { durata, ...(fatti ? { interrotta: I18n.t('popup_transcribe_stopped', fatti, a.durata), da: fatti } : {}) };
     if (a.fase === 'programma') return { durata, riga: I18n.t('streaming_fase_programma') };
+    if (a.fase === 'leggo') return { durata, riga: I18n.t('popup_transcribe_reading') };
     if (a.fase === 'scarico') {
       const pct = a.totale > 0 ? `${Math.min(100, Math.round((100 * (a.ricevuti || 0)) / a.totale))}%` : '';
       return { durata, riga: I18n.t('popup_transcribe_fetching', pct).trim() };
