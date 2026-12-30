@@ -391,15 +391,17 @@
     const roomBelow = () => window.innerHeight - (ayFondo() + POSE_GAP) - POSE_MARGIN;
     const roomAbove = () => ayCima() - POSE_GAP - POSE_MARGIN;
 
-    // La compensazione zoom mette una `scale()` sul riquadro: il tetto è in px di layout, lo
-    // spazio sullo schermo in px visibili, e senza la scala sarebbe sbagliato del fattore zoom.
+    // I conti sono in punti della finestra, lo stile in px di layout: col testo ingrandito dalle Preferenze un px vale
+    // `zoom()` punti, e la compensazione dello zoom della pagina ci aggiunge una `scale()`.
+    const zoom = () => global.SN_PUNTI_FINESTRA.zoom(root);
+    const inPx = (punti) => `${Math.round(punti) / zoom()}px`;
     function scale() {
       try {
         const t = getComputedStyle(root).transform;
-        if (!t || t === 'none') return 1;
+        if (!t || t === 'none') return zoom();
         const m = new DOMMatrixReadOnly(t);
-        return m.a > 0 ? m.a : 1;
-      } catch (_) { return 1; }
+        return (m.a > 0 ? m.a : 1) * zoom();
+      } catch (_) { return zoom(); }
     }
 
     // `max-height` misura il CONTENUTO quando il box è content-box: bordi e imbottitura stanno
