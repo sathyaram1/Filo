@@ -124,7 +124,6 @@ internal class LeggiCalendario(private val servizi: Servizi, private val calenda
 
     private companion object {
         const val NOME = "leggi_calendario"
-        const val CONSENTI = "_consenti"
         const val AL_PIU = 31L
     }
 }
