@@ -48,7 +48,10 @@ function soloFile(x) {
   return { app: x.app, server: x.server, gesto: x.gesto };
 }
 
-/** I due campi del server pronti per il fascicolo; quello assente o fuori forma non c'è. PURA, salvo il codice della busta. */
+// Le calcola il server (origineDelLavoro.js): un valore che non è fra questi vale `altro`, mai di più.
+export const ORIGINI = Object.freeze(['owner', 'manutentore', 'altro']);
+
+/** I campi del server pronti per il fascicolo; quello assente o fuori forma non c'è, salvo l'origine. PURA, salvo il codice della busta. */
 export function contestoSecaudit(ctx) {
   const prec = controlloPrecedente(ctx && ctx.controlloPrecedente);
   const solo = soloFile(ctx && ctx.soloFile);
