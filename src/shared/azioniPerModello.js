@@ -58,6 +58,7 @@
       return `voce ${voci.indexOf(s) + 1}`;
     };
     if (!global.SN_RIQUADRO_ALTRA_APP && typeof require === 'function') require('./riquadroAltraApp.js');
+    action = conFiniteNelPiu(action);
     const copia = { ...global.SN_RIQUADRO_ALTRA_APP.senzaAppunti(action) };
     for (const campo of ['_targets', ...(CAMPI_SALVATI[tipo] || [])]) {
       const v = action && action[campo];
