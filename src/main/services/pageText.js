@@ -57,8 +57,7 @@ const SOGLIA_CONTENUTO = 250;
 
 const ENTITA = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ensp: ' ', emsp: ' ', thinsp: ' ',
-  shy: '', lrm: '', rlm: '', hellip: '…', mdash: '—', ndash: '–', minus: '−',
-};
+  shy: ''};
 if (!globalThis.SN_ENTITA) require('../../shared/entitaHtml.js');
 const { carattere } = globalThis.SN_ENTITA;
 
