@@ -154,6 +154,8 @@ class Giro6SulTelefonoTest {
 
     private fun testi(): List<String> {
         val tutti = mutableListOf<String>()
+        // Android tiene da parte la schermata di prima: un menu già chiuso si leggerebbe ancora.
+        if (android.os.Build.VERSION.SDK_INT >= 34) telefono.uiAutomation.clearCache()
         fun giu(n: AccessibilityNodeInfo?) { n ?: return; n.text?.let { tutti += it.toString() }; n.contentDescription?.let { tutti += it.toString() }; for (i in 0 until n.childCount) giu(n.getChild(i)) }
         telefono.uiAutomation.windows.forEach { giu(it.root) }
         return tutti
