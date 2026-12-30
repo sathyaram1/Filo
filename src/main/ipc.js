@@ -639,7 +639,8 @@ function registerIpcHandlers() {
         inFlightStreams.delete(requestId);
       }
     };
-    if (incognito) await DiskStorage.runIncognito(work); else await work();
+    const conPagina = () => require('./services/lettoreAudioDivieto').perConto(senderInfo(event).url, work);
+    if (incognito) await DiskStorage.runIncognito(conPagina); else await conPagina();
     return { ok: true };
   });
 
