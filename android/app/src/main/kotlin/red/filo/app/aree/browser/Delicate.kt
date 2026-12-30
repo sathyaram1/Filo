@@ -35,6 +35,13 @@ enum class Delicata(val siti: List<String>) {
         fascicolosanitario.gov.it fascicolo-sanitario.it sanita.finanze.it fascicolosanitario.regione.lombardia.it salutelazio.it
         synlab.it cdi.it lifebrain.it miodottore.it idoctors.it doctolib.it doctolib.fr doctolib.de mychart.com
         nhsapp.service.nhs.uk patientaccess.com unisalute.it
+        sinfonia.regione.campania.it apss.tn.it trentinosalute.net sabes.it asrem.org asppalermo.org aspct.it aspag.it aspcl.it
+        asptrapani.it aspbasilicata.it aressardegna.it atssardegna.it asur.marche.it asst-settelaghi.it ats-milano.it ats-brescia.it
+        ats-bergamo.it ats-brianza.it ats-insubria.it ats-montagna.it ats-pavia.it ats-valpadana.it aopd.veneto.it aovr.veneto.it
+        humanitas.it hsr.it grupposandonato.it gavazzeni.it auxologico.it ieo.it multimedica.it istitutotumori.mi.it
+        istituto-besta.it gaslini.org meyer.it operapadrepio.it ismett.edu icsmaugeri.it gvmnet.it ifo.it santagostino.it affidea.it
+        bianalisi.it cerbahealthcare.it cup2000.it cup24.it cupweb.it cupsolidale.it dottori.it topdoctors.it monespacesante.fr
+        aphp.fr jameda.de quironsalud.com kaiserpermanente.org followmyhealth.com healow.com
         """,
     ),
     PA(
