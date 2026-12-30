@@ -47,7 +47,7 @@
       keys: ['proposte_lettore_audio', 'proposte del lettore audio', 'proposte spente del lettore audio', 'lettoreaudio.spente'],
       build(v) {
         const s = (Array.isArray(v) ? v.join(' ') : String(v == null ? '' : v)).toLowerCase();
-        const spente = ['trascrivi', 'ripeti'].filter((p) => s.includes(p));
+        const spente = PROPOSTE.filter((p) => s.includes(p));
         if (!spente.length && !/nessun|niente|vuot|tutte/.test(s)) return null;
         return { partial: { lettoreAudio: { spente } }, label: `Proposte del lettore audio spente → ${spente.join(', ') || 'nessuna'}` };
       },
