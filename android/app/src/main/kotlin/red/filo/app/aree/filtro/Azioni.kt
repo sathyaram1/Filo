@@ -159,7 +159,12 @@ class FiltroFonte(private val servizi: Servizi, private val fonti: Fonti) : Azio
     }
 }
 
-/** «Perché non ha suonato Karim?», «cosa hai zittito?». Il testo dei messaggi non lo riporta. */
+private fun nonTrovo(chi: String) = "Fra le notifiche arrivate non trovo «$chi»: scrivi il nome come lo mostra la sua app"
+
+/**
+ * «Perché non ha suonato Karim?», «cosa hai zittito?». Il testo dei messaggi non lo riporta. Chi risponde all'utente lo legge solo se
+ * quelle notifiche potevano già uscire: altrimenti la risposta sta nel filo, e resta sul telefono.
+ */
 class FiltroPerche(private val servizi: Servizi, private val fonti: Fonti) : Azione {
     override val nome = NOME
     override val descrizione = "Dice perché le ultime notifiche di qualcuno hanno suonato o no. Senza fonte dice a chi Filo ha tolto il suono."
