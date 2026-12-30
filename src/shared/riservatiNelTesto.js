@@ -291,7 +291,10 @@ const INGLESE_PRIMA = /(?:^|\s)(?:the|my|your|our|his|her)\s+$/i;
 const NON_IS = /^(?:is|it|in|if|as|us|i|s|a|id|its)$/;
 const tra = (w, lista) => lista.includes(w);
 // Una parola dell'elenco non è il refuso di un'altra: «stata» a un tasto da «stato» resta «stata».
-const vicino = (w, lista) => w.length >= 4 && !lista.includes(w) && lista.some((x) => NOVITA().distanza(w, x, 1) <= 1);
+// Un tasto solo lascia intatta la prima lettera o l'ultima: chi le ha diverse tutte e due non si misura, o un testo lungo
+// che ripete il nome costava secondi a ogni controllo (#4397).
+const vicino = (w, lista) => w.length >= 4 && !lista.includes(w)
+  && lista.some((x) => (w[0] === x[0] || w[w.length - 1] === x[x.length - 1]) && NOVITA().distanza(w, x, 1) <= 1);
 function verbiDopoIlNome(s) {
   if (!/p(?:ass|w|sw)/i.test(s)) return s;
   const cambi = [];
