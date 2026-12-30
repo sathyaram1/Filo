@@ -118,6 +118,19 @@ class VerificaGiro4Sopra {
     }
 
     @Test
+    fun `r2 il gesto dell'assistente su una pagina aperta in Filo porta alla sua barra, e la pagina resta`() {
+        ActivityScenario.launch(AttivitaPrincipale::class.java).use { casa ->
+            Browser.apri(servizi, "https://museo.it/")
+            aspetta("la pagina") { Browser.di(servizi).pagine.inCima()?.davanti == true }
+            casa.moveToState(Lifecycle.State.STARTED)
+            Robolectric.buildActivity(AttivitaSopra::class.java, Intent(app, AttivitaSopra::class.java).setAction(Intent.ACTION_ASSIST)).create().also { assertTrue(it.get().isFinishing) }.destroy()
+            casa.moveToState(Lifecycle.State.RESUMED)
+            schermo.waitForIdle()
+            assertEquals(Browser.PAGINA, servizi.navigazione.pila.value.last().schermata)
+        }
+    }
+
+    @Test
     fun `esplora un indirizzo scritto sopra un'altra app si apre nel browser di Filo`() = chiama { sua ->
         campo.performTextInput("museo.it")
         siLegge("Vai a museo.it")
