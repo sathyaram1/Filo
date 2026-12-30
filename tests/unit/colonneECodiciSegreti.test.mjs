@@ -34,6 +34,30 @@ test('la colonna segreta in prima posizione, o da sola, toglie i suoi valori', (
   via('cvv,nome\n847,Mario\n123,Luca', ['847', '123']);
 });
 
+// #2668, #2765: dei due cancelli si guarda il testo intero, perché il guasto era anche togliere quello che password non è.
+test('sotto la colonna della password esce coperta solo la sua cella, e il resto della tabella arriva intero', () => {
+  const S = P.SEGNAPOSTO;
+  for (const [t, atteso] of [
+    ['utente;password\nmario.rossi;hunter22\nfine della tabella\nnome;ruolo;altro\nanna;Tulipano!88;x\n', `utente;password\nmario.rossi;${S}\nfine della tabella\nnome;ruolo;altro\nanna;Tulipano!88;x\n`],
+    ['Nome utente;Password\nmario99;hunter22\nanna;gattonero', `Nome utente;Password\nmario99;${S}\nanna;${S}`],
+    ['mi mandi la password?\n| utente | password |\n|---|---|\n| mario.rossi1 | hunter22 |', `mi mandi la password?\n| utente | password |\n|---|---|\n| mario.rossi1 | ${S} |`],
+    ['| Password | Utente |\n|---|---|\n| Nyckel!2024 | mario |', `| Password | Utente |\n|---|---|\n| ${S} | mario |`],
+    ['Utente | Password\n---|---\nmario | Nyckel!2024', `Utente | Password\n---|---\nmario | ${S}`],
+    ['password | user_name\n:-|-:\ngattonero | mario', `password | user_name\n:-|-:\n${S} | mario`],
+    [' utente | password\n--------+----------\n mario | hunter22', ` utente | password\n--------+----------\n mario | ${S}`],
+  ]) {
+    assert.equal(P.oscura(t), atteso);
+    assert.equal(alCorrettore(t), atteso);
+  }
+});
+
+test('una frase con le virgole non è una tabella, e una scheda con la password in testa la copre', () => {
+  via('sono arrivato, password\nGatto2024, ci vediamo dopo', ['Gatto2024']);
+  via('ciao,password\nGatto2024,grazie', ['Gatto2024']);
+  via('| Password | gattonero |\n|---|---|\n| Server | imap.esempio.it |', ['gattonero']);
+  via('| Password | Nyckel!2024 |\n|---|---|\n| Boh | x |', ['Nyckel!2024']);
+});
+
 test('senza la riga di separazione due celle con la password in testa restano una coppia nome-valore', () => {
   resta('| Password | gattonero |\n| Server | imap.esempio.it |', 'imap.esempio.it');
   resta('Password, poi premi invio\nciao, come stai', 'ciao');
