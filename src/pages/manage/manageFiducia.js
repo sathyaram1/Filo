@@ -137,7 +137,8 @@
         }
         setManageMsg(valore
           ? (r.rimessoInCoda ? `Da ora${chi} è fidato, ed è ripartito nella ${TAB_LABELS.queue} come lavoro server.`
-            : r.inCoda ? `Da ora${chi} è fidato, ed è nella ${TAB_LABELS.queue}.` : `Da ora${chi} è fidato.`)
+            : r.inCoda ? `Da ora${chi} è fidato, ed è nella ${TAB_LABELS.queue}.`
+              : `Da ora${chi} è fidato.${dopo && !dopo.inCoda ? ` ${doveVa(dopo, segnalato)}` : ''}`)
           : `Da ora${chi} non è più fidato: quello che nasce da qui passa dai giudici, e la fusione chiede il tuo sì.`, 'ok');
       } catch (e) {
         setManageMsg(`${valore ? 'Non segnato fidato' : 'Fiducia non tolta'}${chi}: ${e.message || 'Errore'}`, 'err');
