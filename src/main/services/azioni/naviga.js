@@ -790,6 +790,10 @@ async function preparaNaviga(action, opzioni) {
     if (g.ok) action._fileInScheda = true;
     g.ok = true;
     action._fileCodice = true;
+  } else if (FileDelComputer.diDocumento(g)) {
+    // Un documento Word o LibreOffice si apre nella sua pagina (#3494), con lo stesso gate.
+    g.ok = true;
+    action._fileDocumento = true;
   } else if (g.ok ? await require('../archivi/riconosci').nomeBugiardo(g.percorso)
     : g.motivo === 'tipo' && await require('../archivi/contenuto').siApre(g.percorso)) {
     // Un archivio, un file che la scheda non mostra o col nome sbagliato: la pagina del contenuto (#3496), stesso gate.
