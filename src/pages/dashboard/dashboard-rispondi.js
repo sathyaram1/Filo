@@ -383,11 +383,8 @@
     let da = dom.length - dom.trimStart().length;
     let a = dom.trimEnd().length;
     const s = scritto(bolla);
-    if (c.passo && s != null && Number.isInteger(c.da) && Number.isInteger(c.a)) {
-      const Ra = R();
-      const t = Ra ? Ra.trovaPasso(dom, s.slice(c.da, c.a), Ra.lettere(s.slice(0, c.da))) : null;
-      if (t) ({ da, a } = t);
-    }
+    const t = c.passo && s != null && Number.isInteger(c.da) && Number.isInteger(c.a) ? R().portaPasso(s, c, { schermo: dom }) : null;
+    if (t) ({ da, a } = t);
     const dove = (k, fine) => {
       let fatti = 0;
       for (const n of nodi) {
