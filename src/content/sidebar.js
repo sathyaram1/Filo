@@ -640,7 +640,10 @@
   function open(context) {
     if (nelloStrato || root) { apri(context); return; }
     const invocazione = context && typeof context === 'object'
-      ? { source: String(context.source || ''), title: String(context.title || ''), url: String(context.url || '') }
+      ? {
+        source: String(context.source || ''), title: String(context.title || ''), url: String(context.url || ''),
+        riferimento: context.riferimento ? { testo: String(context.riferimento.testo || '') } : null,
+      }
       : null;
     if (global.SN_RIQUADRI_SOPRA?.apri('aiuto', { invocazione }, () => apri(context))) { facciata.attiva = true; return; }
     apri(context);
