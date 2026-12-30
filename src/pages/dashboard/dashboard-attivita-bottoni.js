@@ -242,19 +242,14 @@
         const qui = !chat || chat === chatAttuale();
         const chiesta = primaRigaConferma(a);
         const scelti = opts.allegati ? opts.allegati.filter((v) => v.tieni).map((v) => v.id) : [];
-        const conferma = {
-          type: MSG.FILO_CONFIRM_ACTION, action: a, pagina: paginaMia(), parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
+        const r = await Ui.mandaConfermata(send, {
+          action: a, pagina: paginaMia(), parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
           ...(type === 'INVIA_FEEDBACK' ? {
             allegatiScelti: scelti,
             allegatiPreparati: Object.fromEntries(scelti.filter((id) => preparati[id]).map((id) => [id, preparati[id]])),
             allegatiFermi: (opts.allegati || []).filter((v) => v.tieni && v.avviso).map((v) => v.id),
           } : {}),
-        };
-        let r = await send(conferma);
-        // La rilettura L0 (#1403.1) ha fermato la segnalazione: lo stesso riquadro lo dice, e un secondo sì la manda.
-        if (type === 'INVIA_FEEDBACK' && Ui && typeof Ui.dopoRilettura === 'function' && r && !r.executed && r.output && r.output.rilettura) {
-          if (await Ui.dopoRilettura(r.output.rilettura)) r = await send({ ...conferma, senzaRilettura: true });
-        }
+        });
         // Partita da un'altra home (#1685.2): l'esito lo porta il suo annuncio, e il lavoro riprende là.
         if (r && r.giaRisposta) return;
         // #1373 — la conferma è una pausa del lavoro, non la sua fine: com'è andata (fatta o no) torna al modello, che
