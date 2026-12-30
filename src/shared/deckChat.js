@@ -69,6 +69,8 @@
             .filter((p) => p !== null);
           return {
             tipo: a.tipo, testo: str(a.testo), esito: a.esito === 'fallita' ? 'fallita' : 'ok',
+            // Per lo storico del modello. Una lista incollata di centinaia di carte non torna: la rilegge dal mazzo.
+            ...(argomentiBuoni(a.argomenti) ? { argomenti: a.argomenti } : {}),
             ...(parti.some((p) => typeof p !== 'string') ? { parti } : {}),
           };
         });
