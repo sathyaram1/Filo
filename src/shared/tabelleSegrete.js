@@ -76,10 +76,10 @@
           if (qui.barre ? separaBarre(riga) || (inTesta && separa(riga)) : separa(riga)) return;
           const sua = qui.barre ? inTesta || (qui.separata && conBarra) : !inTesta && riga.includes('\t');
           if (!sua) { qui = null; return; }
-          const celle = celleDi(riga, qui.barre);
+          const celle = senzaBarraInTesta(celleDi(riga, qui.barre), riga, qui);
           qui.a = inizio + riga.length;
-          for (const { i, tipo } of qui.colonne) {
-            const x = celle[i] && valoreDiColonna(tipo, celle[i].v, inizio + celle[i].a, false);
+          for (const { i, tipo, scheda } of qui.colonne) {
+            const x = celle[i] && !(scheda && campoNoto(celle[i].v)) && valoreDiColonna(tipo, celle[i].v, inizio + celle[i].a, false);
             if (x) qui.valori.push(x);
           }
           return;
