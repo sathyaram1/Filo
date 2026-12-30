@@ -1911,6 +1911,7 @@
       document.addEventListener('keydown', onKey, true);
 
       document.documentElement.appendChild(overlay);
+      global.SN_PUNTI_FINESTRA.annulla(overlay);
     });
   }
 
