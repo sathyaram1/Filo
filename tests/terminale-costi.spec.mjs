@@ -129,6 +129,19 @@ test('un commit in un progetto arrivato da fuori con un hook suo vuole la parola
   expect(JSON.stringify(suo.parti)).toMatch(/github\.com\/tizio/);
 });
 
+test('la cartella Documenti dei moduli di PowerShell è quella che dice il sistema, ovunque stia', async ({ app, openTab }) => {
+  const dir = cartellaTemporanea('filo-3848-documenti-');
+  const documenti = path.join(dir, 'OneDrive', 'Carte');
+  mkdirSync(path.join(documenti, 'PowerShell'), { recursive: true });
+  const nuovo = path.join(dir, 'a.txt');
+  writeFileSync(nuovo, 'x');
+  await openTab('filo://newtab/');
+  const action = { type: 'ESEGUI_COMANDO', comando: `cp "${nuovo}" "${path.join(documenti, 'PowerShell', 'a.psm1')}"`, spiegazione: 'Copio il modulo' };
+  expect((await esegui(app, action)).needsConfirm || 0, 'in una cartella qualunque niente parola').toBeLessThan(3);
+  await app.evaluate(({ app: a }, p) => a.setPath('documents', p), documenti);
+  expect((await esegui(app, action)).needsConfirm, 'lì dentro parte da solo').toBe(3);
+});
+
 test('scritto a mano: col sì il file sostituito passa dal cestino, e con un nome sbagliato resta al suo posto', async ({ app }) => {
   const dir = cartellaTemporanea('filo-1313-mano-');
   const nuovo = path.join(dir, 'bozza.txt');
