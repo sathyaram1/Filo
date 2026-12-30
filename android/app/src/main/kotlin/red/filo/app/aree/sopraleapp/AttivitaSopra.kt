@@ -73,8 +73,8 @@ class AttivitaSopra : ComponentActivity() {
         sopraIlBlocco(sessione.daBloccato != null)
         setContent {
             val chiuso = sessione.daBloccato
-            if (chiuso != null) AmbienteFilo(chiuso.bozza, sfondo = null) { BarraDaBloccato(chiuso, ::finish, ::sblocca) }
-            else AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { BarraSopra(servizi, sessione, ::finish, ::mostraNelFilo) }
+            if (chiuso != null) AmbienteFilo(chiuso.bozza, sfondo = null) { BarraDaBloccato(chiuso, ::finish, ::sblocca); DaDire(servizi.permessi) }
+            else AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { BarraSopra(servizi, sessione, ::finish, ::mostraNelFilo); DaDire(servizi.permessi) }
         }
         lifecycleScope.launch { servizi.navigazione.pila.collect(::segui) }
     }
