@@ -119,12 +119,13 @@ internal class PrimaDelloSblocco : BroadcastReceiver() {
         val adesso = System.currentTimeMillis()
         val file = contesto.primaDelloSblocco(SUONATI)
         val fatti = file.getStringSet(RIGHE, null).orEmpty()
-        val righe = contesto.primaDelloSblocco(PROSSIMI).getStringSet(RIGHE, null).orEmpty().mapNotNull { r -> r.split("|").takeIf { it.size == 3 }?.let { Triple(it[0].toLong(), it[1].toLong(), it[2]) } }.filter { it.third !in fatti }
+        val tutte = contesto.primaDelloSblocco(PROSSIMI).getStringSet(RIGHE, null).orEmpty()
+        val righe = (tutte - fatti).associateWith { it.split("|", limit = 3) }
         // Già cominciato non serve più: di quello Filo dice com'è andata dopo lo sblocco.
-        val ora = righe.filter { (suona, quando, _) -> suona <= adesso && quando > adesso - 60_000 }
-        for ((_, quando, chiave) in ora) contesto.avvisi.notify(PREFISSO + chiave, ID, contesto.avviso(quando).build())
-        if (ora.isNotEmpty()) file.edit(commit = true) { putStringSet(RIGHE, fatti + ora.map { it.third }) }
-        val prossimo = righe.filter { it.first > adesso }.minOfOrNull { it.first } ?: return
+        val ora = righe.filterValues { (suona, quando) -> suona.toLong() <= adesso && quando.toLong() > adesso - 60_000 }
+        for ((_, quando, chiave) in ora.values) contesto.avvisi.notify(PREFISSO + chiave, ID, contesto.avviso(quando.toLong()).build())
+        if (ora.isNotEmpty()) file.edit(commit = true) { putStringSet(RIGHE, fatti.intersect(tutte) + ora.keys) }
+        val prossimo = righe.values.map { it[0].toLong() }.filter { it > adesso }.minOrNull() ?: return
         contesto.sveglia(prossimo, PendingIntent.getBroadcast(contesto, 0, Intent(contesto, PrimaDelloSblocco::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
     }
 }
