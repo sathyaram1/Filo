@@ -334,10 +334,10 @@
     const r = el.getBoundingClientRect();
     if (Array.isArray(testo)) scriviAPezzi(hint, testo); else hint.textContent = testo;
     // Centrato sul nodo ma dentro la vista: un titolo intero è largo, e il filo sta sul bordo sinistro della chat.
-    const w = hint.offsetWidth;
-    const vw = document.documentElement.clientWidth;
-    hint.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8))}px`;
-    hint.style.top = `${r.top}px`;
+    // Sopra il nodo, o sotto se in cima alla finestra non ci sta.
+    const { w, h } = global.SN_PUNTI_FINESTRA.misura(hint);
+    const sopra = r.top - h * 1.25;
+    global.SN_PUNTI_FINESTRA.posa(hint, r.left + r.width / 2 - w / 2, sopra >= 8 ? sopra : r.bottom + h * 0.25, 8);
     hint.classList.add('dash-filo-hint-vis');
   }
   function nascondiHint() { if (hint) hint.classList.remove('dash-filo-hint-vis'); }
