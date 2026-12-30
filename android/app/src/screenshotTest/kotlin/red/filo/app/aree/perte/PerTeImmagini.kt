@@ -31,7 +31,7 @@ private const val ORA = 1_773_234_720_000L
 private fun riga(id: Long, chi: String, testo: String, gruppo: String? = null, frase: String? = null, esito: Esito = Esito.SUONA, app: String = "Chat Finta") =
     RigaNotifica(id, "$id", "finta.chat", "Messaggi", gruppo ?: chi, chi, null, testo, false, ORA + id * 60_000, app = app, esito = esito, aspetta = esito == Esito.SUONA, frase = frase, giorno = "2026-03-11")
 
-private fun chat(vararg righe: RigaNotifica) = righe.last().let { Conversazione(it.baseDellaChat + it.id, it.baseDellaChat, it.nomeDellaChat, !it.inPrivato, righe.toList(), emptyList(), conta = true) }
+private fun chat(vararg righe: RigaNotifica) = righe.last().let { Conversazione(it.baseDellaChat() + it.id, it.baseDellaChat(), it.nomeDellaChat, it.inGruppo,righe.toList(), emptyList(), conta = true) }
 
 private var numero = 0L
 private fun Conversazione.con(vararg testi: Pair<Tipo, String>, stato: Stato = Stato.PRONTA) = copy(risposte = testi.map { (tipo, testo) ->
