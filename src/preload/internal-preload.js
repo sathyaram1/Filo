@@ -203,6 +203,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'campoValutato.js')); // #1449.1 — PRIMA di aiutoPagina.js e sidebar.js
   safe(path.join(CONTENT, 'correzioniValuta.js')); // #1449.1 — PRIMA di sidebar.js
   safe(path.join(CONTENT, 'aiutoPagina.js')); // #1509.3 — quello che l'Aiuto fa sulla pagina: DOPO highlight.js
+  safe(path.join(CONTENT, 'postoDelPannello.js')); // PRIMA di sidebar.js
   safe(path.join(CONTENT, 'sidebar.js'));
   safe(path.join(CONTENT, 'coerenza.js')); // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
   safe(path.join(CONTENT, 'correttoreRegole.js')); // #1446 — candidati e risposte del correttore: PRIMA di spellcheck.js
