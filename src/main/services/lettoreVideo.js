@@ -274,6 +274,20 @@ async function prepara(a, { senzaImmagini = false } = {}) {
   return stato(a);
 }
 
+// Solo l'audio di un video, piccolo, per trascriverlo; null se qui ffmpeg non c'è o il file non si legge.
+async function soloLaVoce(file, { signal = null, avanza = () => {} } = {}) {
+  if (!taglia()) return null;
+  const dir = await nuovaCartella();
+  try {
+    const ffmpeg = await Clip().trovaFfmpeg({ soloQuello: true, avanza: ({ ricevuti, totale }) => avanza({ fase: 'programma', ricevuti, totale }) });
+    if (!ffmpeg) return null;
+    const uscita = path.join(dir, 'voce.m4a');
+    const e = await Clip().eseguiFfmpeg(ffmpeg, ['-hide_banner', '-nostdin', '-y', '-loglevel', 'error', ...Modifiche().SOLO_IL_FILE, '-i', file,
+      '-map', '0:a:0', '-ac', '1', '-ar', '16000', '-c:a', 'aac', '-b:a', '48k', uscita], { fermato: () => !!(signal && signal.aborted) });
+    return e.codice === 0 ? await fsp.readFile(uscita) : null;
+  } catch (_) { return null; } finally { fs.rm(dir, { recursive: true, force: true }, () => {}); }
+}
+
 function stato(a) {
   const c = a.copia;
   if (!c) return { ok: false };
