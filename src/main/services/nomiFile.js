@@ -114,8 +114,8 @@ async function testoDocumento(percorso, { intero = false } = {}) {
     return [titolo, corpo].filter(Boolean).join('\n');
   }
   const cerca = scritto ? (n) => n === 'word/document.xml' : {
-    '.pptx': (n) => /^ppt\/slides\/slide[1-3]\.xml$/.test(n),
-    '.xlsx': (n) => n === 'xl/sharedStrings.xml' || n === 'xl/workbook.xml',
+    '.pptx': (n) => (intero ? /^ppt\/slides\/slide\d+\.xml$/ : /^ppt\/slides\/slide[1-3]\.xml$/).test(n),
+    '.xlsx': (n) => n === 'xl/sharedStrings.xml' || n === 'xl/workbook.xml' || (intero && /^xl\/worksheets\/sheet\d+\.xml$/.test(n)),
   }[ext];
   if (!cerca) return '';
   const v = vociZip(buf, (n) => cerca(n) || n === 'docProps/core.xml');
