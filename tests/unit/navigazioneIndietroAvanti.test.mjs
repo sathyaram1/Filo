@@ -230,8 +230,8 @@ test('il menu su un blocco sigillato non ha una regola sua né un\'attesa sua (#
   const da = tabs.indexOf("wc.on('context-menu'");
   const alClic = tabs.slice(da, tabs.indexOf('\n    });', da));
   assert.equal((alClic.match(/\.send\('filo:broadcast'/g) || []).length, 1, 'un tasto destro, un messaggio dal browser');
-  for (const rel of [['src', 'shared', 'messages.js'], ['src', 'content', 'content.js']]) {
-    assert.doesNotMatch(sorgente(...rel), /CAMPO_SOTTO_IL_CLIC|campoNativoDopo/, `${rel.join('/')} rifà l'attesa del browser per conto suo`);
+  for (const [dove, testo] of [['i messaggi', sorgenteDeiMessaggi()], ['src/content/content.js', content]]) {
+    assert.doesNotMatch(testo, /CAMPO_SOTTO_IL_CLIC|campoNativoDopo/, `${dove}: rifà l'attesa del browser per conto suo`);
   }
 });
 
