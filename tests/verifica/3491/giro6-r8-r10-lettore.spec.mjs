@@ -65,7 +65,7 @@ test('r9: in un video senza durata scritta la barra porta al punto', async ({ ap
   expect((await video(p)).t, `si legge: ${(await scritte(p)).join(' · ')}`).toBeGreaterThan(30);
 });
 
-test('r12: un avviso lungo non copre la casella', async ({ app }) => {
+test('r10: un avviso lungo non copre la casella', async ({ app }) => {
   test.setTimeout(90_000);
   const s = await conAccesso();
   try {
