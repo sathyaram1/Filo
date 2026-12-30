@@ -285,8 +285,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
                 ricordo?.lascia(vecchia, pagine.nuovoId(), conICampi = !inviato)
                 riga = null
                 testo = ""
-                campiScritti = null
-            }
+            } else if (campiScritti != null) ricordo?.campi(id, null)
+            campiScritti = null
             stato = Stato()
             scrittoNelRiquadro = false
             siPuoMandare = false
