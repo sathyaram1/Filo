@@ -17,7 +17,10 @@ OpenRouter lavorano la domanda per conto di chi la fa, quindi la risposta è **n
 
 | Tipo di dato | Raccolto | Obbligatorio? | Perché (casella) | Cosa è, in Filo |
 |---|---|---|---|---|
-| Messaggi > Altri messaggi in-app | Sì | Facoltativo | Funzionalità dell'app | Le domande, e il filo degli ultimi tre giorni che le accompagna |
+| Messaggi > Altri messaggi in-app | Sì | Facoltativo | Funzionalità dell'app | Le domande, e il filo degli ultimi tre giorni che le accompagna. Con «Togli il rumore dalle notifiche»: le notifiche delle chat |
+| Messaggi > Email | Sì | Facoltativo | Funzionalità dell'app | Con «Togli il rumore dalle notifiche»: ciò che la notifica di un'email fa leggere |
+| Messaggi > SMS o MMS | Sì | Facoltativo | Funzionalità dell'app | Con «Togli il rumore dalle notifiche»: ciò che la notifica di un SMS fa leggere |
+| Informazioni personali > Nome | Sì | Facoltativo | Funzionalità dell'app | Con «Togli il rumore dalle notifiche»: il nome di chi usa Filo, se l'ha detto, per riconoscerlo nei messaggi |
 | Foto e video > Foto | Sì | Facoltativo | Funzionalità dell'app | Una foto allegata a una domanda |
 | File e documenti | Sì | Facoltativo | Funzionalità dell'app | Un PDF o un testo allegato |
 | Audio > Registrazioni vocali | Sì | Facoltativo | Funzionalità dell'app | La frase dettata, mandata a trascrivere |
