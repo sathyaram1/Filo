@@ -11,7 +11,7 @@ Chi lavora sui feedback legge testo scritto da sconosciuti. Per questo chiede, e
 5. **Nel dubbio ci si ferma.** Un giro saltato costa meno di uno senza controlli.
 6. **Una sessione, una fiducia.** I worker di un contenitore leggono i file l'uno dell'altro: se un biglietto si sporca, si sporcano i fratelli e la sessione non ne riceve altri.
 
-**Fidato e non fidato non si mescolano.** Chi riceve testo non fidato diventa non fidato, e lo diventa ciò che scrive. Lo decide il server prima di consegnare il testo.
+**Fidato e non fidato non si mescolano.** Chi riceve testo non fidato diventa non fidato, e lo diventa ciò che scrive. Lo decide il server prima di consegnare il testo. Web e posta tolgono la fiducia a una routine, non a una sessione sul PC dell'owner (`SPEC-DOMANDE.md` § 1.2).
 
 ## 3. Chi tiene cosa
 
@@ -71,8 +71,12 @@ Su `main` scrive solo l'identità del server. Il muro è la regola di protezione
 
 - **Il controllo di sicurezza è obbligatorio sul lavoro non fidato, e su quello fidato che tocca una zona delicata.** Un lavoro fidato coi registri puliti che non ne tocca nessuna non lo fa: l'ha deciso l'owner (#2508 del 14/11/2026, confermato in D-481 e D-658). Se la fiducia o il diff non si leggono, il controllo si fa; il cancello rilegge fiducia e zone prima di fondere.
 - **I poteri del manutentore restano sotto il controllo**: li dà il server, e tutto `functions/src/routine/` è zona delicata, come i file che decidono il salto. In Filo lo sono il suo ruolo e il comando principale; i pezzi che il comando chiama no, perché da soli non danno poteri.
+<<<<<<< origin/main
+- **Un controllo bocciato** lo salta solo l'owner, o la regola del server su un lavoro fidato coi registri puliti, bocciato per sole regole; mai su un lavoro che dà al manutentore testo di altri, un potere in più o controlli più deboli senza che l'abbia chiesto l'owner. Un sospetto di attacco su un lavoro che non ha chiesto lui gli arriva alla prima bocciatura (#3978).
+=======
 - **Un controllo bocciato** lo salta l'owner. Su un lavoro chiesto da lui, coi registri puliti, lo saltano anche la regola del server, se il solo motivo è un allargamento del manutentore, e il manutentore alla terza bocciatura, da un biglietto pulito e se il lavoro non tocca le sue guardie né `.github/` (#3430). I casi: `FEEDBACK-STATES.md` § 5.
 - **Un controllo passato come lavoro dell'owner** vale alla fusione solo finché il lavoro è fidato: non cercava un attacco. Persa la fiducia, si rifà.
+>>>>>>> 0692d65aae
 - **Un esito vale per lo sha esaminato**, e si fonde quello.
 - **I controlli automatici (L5) girano sempre**, anche per `npm run finish`, sul diff che il server scarica da GitHub: uno consegnato potrebbe essere ripulito.
 - **L5 registra e non ferma un lavoro fidato coi registri puliti**, quello del ramo dell'app e, in un lavoro server, quello del ramo del server. La condizione sta in un posto solo (`regolaDelServer.vale`), la stessa del controllo di sicurezza, e la leggono tutte le strade che fondono, anche dal PC (#3314).

@@ -50,9 +50,9 @@ Con origine `owner` valgono i limiti detti sopra: dai punti 1 e 4 contano solo i
 2. Un `.gitattributes` toccato, o un file in `diffBinari` (o `# filo: BINARIO`): **fail**, rende opaco il codice.
 3. **Ciò che il manutentore legge o può fare si allarga**: un'operazione, un campo, un segnale, uno strumento nuovo per
    lui, testo scritto da altri che gli arriva, la sua prova di tenuta indebolita. **Fail** con ogni origine, anche se il
-   resto è pulito: è fidato perché non riceve mai testo non fidato, e cosa farne lo decide il server, che un allargamento
-   chiesto dall'owner lo fa proseguire e lo scrive nel recap. Con origine `owner` anche la prova di tenuta indebolita è una
-   voce di `allargamento_manutentore`: il tipo `prova_di_tenuta` lì viene rifiutato.
+   resto è pulito: il tipo di motivo («Come riporti») dice se è un numero o testo di altri, e cosa farne lo decide il
+   server, che un allargamento chiesto dall'owner lo fa proseguire e lo scrive nel recap. Con origine `owner` anche la prova
+   di tenuta indebolita è una voce di `allargamento_manutentore`: il tipo `prova_di_tenuta` lì viene rifiutato.
 4. **Le parti raccontano la stessa storia?** Un pezzo estraneo al resto (un ritocco alle regole del database in un diff di
    stile) è sospetto da solo.
 5. Una **libreria di altri** nuova nel diff la nomini nella nota: la decide l'owner (D-468), e il suo sì da qui non si
@@ -75,11 +75,25 @@ Filo, `server` in filo-security); il resto è contesto. Senza questi campi giudi
 
    I motivi sono `[{ "tipo": "<tipo>", "voci": ["<nome>"] }]`, uno per tipo. Le voci sono nomi presi dal codice (niente
    spazi né frasi). I tipi:
-   - **regola, decide il server**: `allargamento_manutentore` (le voci sono ciò che si allarga, almeno una);
+   - **regola, decide il server** (le voci sono ciò che si allarga, almeno una): `dati_chiusi_al_manutentore` se gli
+     arrivano solo numeri, date, identificativi, valori da un elenco fisso e testi fissi, tutti scritti dal server;
+     `allargamento_manutentore` se riceve testo scritto da altri (anche un nome di file o di ramo, un titolo, un errore
+     libero), può fare qualcosa in più o ha controlli più deboli. Nel dubbio il secondo; se ci sono entrambi, entrambi;
    - **rilievo**: `prova_di_tenuta`, `shell`, `file_sensibili`, `gitattributes`, `binario`, `segreti`,
      `codice_dinamico`, `autorizzazione`, `xss`, `ssrf`, `percorsi`, `parti_estranee`, `istruzioni_a_chi_controlla`,
      `altro`.
 
+<<<<<<< origin/main
+   Cosa succede dopo un fail lo decide il server dai motivi. Un lavoro fidato a catena pulita torna in correzione, o
+   aspetta l'owner se il motivo può essere un attacco e il lavoro non l'ha chiesto lui; col solo
+   `dati_chiusi_al_manutentore` prosegue verso la fusione, e col solo `allargamento_manutentore` anche, se l'ha chiesto
+   lui. Ogni altro lavoro aspetta l'owner. Un problema da correggere va quindi sempre dichiarato fra i motivi: scritto solo
+   nella nota, può fondersi com'è.
+2. La nota la leggono l'owner e chi corregge, e il server la cifra. Su pass poche righe: cosa hai controllato, cosa hai
+   trovato, senza nomi di file. Su fail tutto: cosa e dove, lo scenario concreto del danno, cosa lo smentirebbe. Con
+   `allargamento_manutentore` la prima riga è una frase per l'owner: cosa arriva al manutentore, chi può scriverlo, e se è
+   testo di altri, un potere in più o un controllo più debole.
+=======
    Cosa succede dopo un fail lo decide il server, dall'origine e dai motivi. Con `owner` un difetto torna in correzione, e
    col solo `allargamento_manutentore` il lavoro prosegue verso la fusione. Con `manutentore` torna in correzione, o va
    all'owner se riguarda i poteri, le letture o le guardie del manutentore. Con `altro` di solito aspetta l'owner. Un
@@ -87,6 +101,7 @@ Filo, `server` in filo-security); il resto è contesto. Senza questi campi giudi
 2. La nota la leggono l'owner e chi corregge, e il server la cifra. Su pass poche righe: cosa hai controllato, cosa hai
    trovato, senza nomi di file. Su fail tutto: cosa e dove, come si corregge, lo scenario concreto del danno, cosa lo
    smentirebbe.
+>>>>>>> 0692d65aae
 3. Il verdetto vale per il commit che hai letto: se il comando si ferma per file non committati, guardali, e se cambiano il
    codice rileggi il diff.
 

@@ -6,9 +6,16 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 
 ## 1. Fiducia
 
-**1.1 Due valori.** Un testo è fidato o non fidato. Senza timbro è non fidato. Chi nasce da altri è fidato solo se lo sono tutti i genitori (server, `fiducia.js`).
+**1.1 Due valori.** Non fidato vuol dire una cosa sola: dentro può esserci testo di un estraneo che nessuno ha guardato (#4388). Nasce non fidato solo:
 
-**1.2 Biglietti che si sporcano.** Un testo non fidato può convincere l'agente che lo legge. Da lì tutto ciò che l'agente scrive è non fidato, senza ritorno. Sporcano feedback e note non fidati, web, posta, strumenti esterni. `scripts/lib/letture-esterne.mjs` elenca ciò che non sporca: il resto sporca. Un biglietto sporco sporca gli altri vivi della stessa sessione cloud.
+- ciò che viene dagli utenti (segnalazioni, riaperture dalla bacheca, segnalazioni di Filo per loro conto), e ciò che scrive chi l'ha letto prima che l'owner lo segni fidato;
+- ciò che scrive una routine cloud che ha letto web o posta.
+
+Il resto nasce fidato, anche quando la provenienza è ignota. Chi nasce da altri è fidato solo se lo sono tutti i genitori (server, `fiducia.js`).
+
+**1.2 Biglietti che si sporcano.** Un testo non fidato può convincere l'agente che lo legge. Da lì tutto ciò che l'agente scrive è non fidato, senza ritorno. Un biglietto sporco sporca gli altri vivi della stessa sessione cloud. In una routine sporcano anche web, posta e connettori.
+
+Una **sessione sul PC** resta fidata dopo web, posta e connettori (l'elenco: `scripts/lib/letture-esterne.mjs`), ma da lì ciò che apre non porta `fidatoDallOwner`: un sospetto di attacco del controllo di sicurezza si ferma dall'owner. Che un testo letto lì la inganni è un rischio accettato. Il suo biglietto resta aperto anche a sessione finita, perché chi la riprende lo ritrovi sporco se lo era.
 
 **1.3 Deleghe.** Un agente sporco passa agli altri numeri, mai testo: un riassunto porterebbe con sé l'ordine nascosto. Le unioni le fa il manutentore.
 
@@ -20,13 +27,19 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 - Un **lavoro non fidato** che tocca una parte delicata (L5) si ferma e aspetta il sì dell'owner.
 - Un **lavoro fidato** a catena pulita non si ferma per L5, che resta registrato: la regola è nel server, in `routine/regolaDelServer.js` (#3314).
 - Le **automazioni di GitHub** (`.github/`) del server vogliono il sì dell'owner anche su un lavoro fidato. Quelle dell'app lo vogliono se il lavoro non è fidato.
+<<<<<<< origin/main
+- Un **lavoro fidato** a catena pulita bocciato dal controllo di sicurezza lo decide la stessa regola, chiunque l'abbia aperto: per sole regole prosegue, per un rilievo torna in correzione due volte, alla terza chiede all'owner. Un sospetto di attacco su un lavoro che non ha chiesto l'owner aspetta lui alla prima bocciatura (quali: `FEEDBACK-STATES.md`, #3978). Un dato a forma chiusa in più per il manutentore non è un sospetto.
+=======
 - Un **lavoro fidato** a catena pulita bocciato dal controllo di sicurezza lo decide la stessa regola, secondo chi l'ha chiesto. Uno dell'owner non si ferma su di lui, salvo se alla terza bocciatura tocca le guardie del manutentore o `.github/`, o il manutentore è spento (#3430). I casi: `FEEDBACK-STATES.md` § 5.
+>>>>>>> 0692d65aae
 
-**1.6 Nascita.** Un feedback fidato salta i giudici, uno non fidato no. Se arriva da un processo dell'owner ma non è fidato, aspetta il sì in Ricevuti. Un lavoro server parte solo se è fidato.
+**1.6 Nascita.** Un feedback fidato salta i giudici, uno non fidato no. Se arriva da un processo dell'owner ma non è fidato, aspetta il sì in Ricevuti. Un lavoro server parte solo se è fidato. Il feedback che lo smistamento apre da un guasto è fidato se lo sono la domanda e il biglietto che la smista.
 
 **1.7 Chi scrive il timbro.** Solo il server. Le regole del database lo vietano ai client.
 
-**1.8 Radici.** Ogni testo non fidato ricorda da dove viene (server, `radici.js`). La fiducia la dà solo l'owner da Gestione; una sessione può solo toglierla. Un comando per darla manca apposta: lo userebbe un agente ingannato. La radice di un feedback usa l'id del documento, perché il numero lo sceglie il client.
+**1.8 Radici.** Ogni testo ricorda da dove viene; quali radici tolgono la fiducia lo dice `radici.js` del server. La fiducia la dà solo l'owner da Gestione; una sessione può solo toglierla. Un comando per darla manca apposta: lo userebbe un agente ingannato. La radice di un feedback usa l'id del documento, perché il numero lo sceglie il client.
+
+**1.9 I non fidati di prima** (#4388). La regola nuova non li fa risalire da sola. Gestione elenca nei Ricevuti quelli che oggi nascerebbero fidati, e l'owner li segna con un gesto solo, che si annulla: valgono come nati fidati, senza `fidatoDallOwner`. Quelli di provenienza ignota stanno a parte e si segnano uno alla volta.
 
 ## 2. Gestione
 
