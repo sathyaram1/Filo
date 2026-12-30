@@ -348,6 +348,8 @@ test('avvio: un figlio con FILO_BIGLIETTO_FILE vivo lo eredita; chiuso, ne prend
     const chiuso = scriviBiglietto(dir, 'chiuso', SEGRETO('q'), FP('4'));
     const r2 = await B.avvio({ input: { session_id: 'figlio2' }, env: { FILO_BIGLIETTO_FILE: chiuso }, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
     assert.notEqual(r2.path, chiuso);
+    assert.equal(s.chiamate.find((c) => c.op === 'prendi').padre, SEGRETO('q'));
+    assert.match(r2.riga, /: sporco/, 'il padre aveva letto un feedback non fidato');
   } finally { togliCartella(dir); }
 });
 
