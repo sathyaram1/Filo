@@ -652,7 +652,25 @@
         : fuori.map((f) => `«${f.name}»: ${f.reason}`).join('; ');
       const tipi = fuori.some((f) => f.reason === TIPO_NO)
         ? ` ${(AttachTypes && AttachTypes.AMMESSI) ? `Ammessi: ${AttachTypes.AMMESSI}.` : ATTACH_REJECT_MSG}` : '';
-      statusEl.textContent = [`${fuori.length === 1 ? 'Non allegato' : 'Non allegati'} ${elenco}.${tipi}`, ...avvisi].join(' ');
+      return [`${fuori.length === 1 ? 'Non allegato' : 'Non allegati'} ${elenco}.${tipi}`, ...avvisi].join(' ');
+    }
+
+    // «Invia» premuto con delle foto ancora in preparazione: il conto si vede, e parte appena sono pronte.
+    function mostraConto() {
+      if (!durante) return;
+      const mancano = images.filter((x) => x.attesa).length;
+      statusEl.textContent = mancano ? `Preparo le foto: ${images.length - mancano + 1} di ${images.length}` : 'Preparo gli allegati…';
+    }
+    // Quello che c'era da dire sugli allegati arrivati intanto, o null se intanto il riquadro è stato chiuso.
+    async function aspettaAllegati() {
+      durante = [];
+      statusEl.classList.add('sn-fb-status--attesa');
+      mostraConto();
+      while (lavori.size && activeRoot === root) await Promise.allSettled([...lavori]);
+      const detto = durante.join(' ');
+      durante = null;
+      statusEl.classList.remove('sn-fb-status--attesa');
+      return activeRoot === root ? detto : null;
     }
 
     cancelBtn.addEventListener('click', close);
