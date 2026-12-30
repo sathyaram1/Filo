@@ -121,8 +121,13 @@
     if (gesto) while (taglio > 0 && N.delTesto(sopra[taglio - 1].t) >= gesto) taglio--;
     const righe = sopra.slice(0, taglio).map((x) => x.riga);
     const blocco = sopra.slice(taglio).map((x) => x.riga);
+    // Scritte e pulsanti fino alla prima scritta nata con la casella; più pulsanti di fila contano uno.
+    const conTasti = (da) => da.filter((x) => suo(x) || (x.tasto && (!x.lato || x.lato.contains(el)))).map((x) => (x.tasto ? R.TASTO : x.riga))
+      .filter((x, i, l) => x !== R.TASTO || l[i - 1] !== R.TASTO);
+    const fine = taglio < sopra.length ? fila.indexOf(sopra[taglio]) : qui;
     return {
       righe, blocco, testa: blocco[0] || '', unico: R.quanteUniche(righe, fila.filter(suo).map((x) => x.riga)),
+      elenco: blocco.length > 0 && righe.includes(blocco[0]), tratto: R.trattoDi(conTasti(fila.slice(0, fine)), conTasti(fila)),
       fra: fila.slice(ultima + 1, qui).filter((x) => x.gruppo === gruppo).length,
     };
   }
