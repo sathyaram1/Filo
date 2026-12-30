@@ -2,7 +2,7 @@
 // Riscrive le icone in assets/icons/ (icon-*.png e icon.ico) e in android/ dai due SVG del logo: si rilancia se il disegno cambia.
 // Il disegno e le misure stanno in scripts/lib/icone-logo.mjs; tests/unit/iconeLogo.test.mjs dice se i file sono indietro.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DISEGNI, fileDelleIcone } from './lib/icone-logo.mjs';
