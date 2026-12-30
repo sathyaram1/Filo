@@ -767,7 +767,8 @@
     // `soloAdmin`: chi chiama vuole la prova o niente (lo script delle sessioni locali).
     // #903: le attese le scrive solo l'admin; da anonimo il feedback partirebbe senza, e senza dirlo.
     const attese = (opts && Array.isArray(opts.waitsFor) && opts.waitsFor.length) ? attesePerScrittura(opts.waitsFor) : [];
-    const soloAdmin = !!((opts && opts.soloAdmin) || localOnly || attese.length);
+    // Così il segno di sicurezza: perderlo in silenzio pubblicherebbe alla chiusura i passaggi di un attacco.
+    const soloAdmin = !!((opts && (opts.soloAdmin || opts.sicurezza === true)) || localOnly || attese.length);
     // `accessoOwner`: chi chiama distingue l'accesso che manca dalla rete che manca (la coda d'invio aspetta, non rinuncia).
     if (soloAdmin && !idToken) throw Object.assign(new Error('create senza token admin (401): questo feedback non parte da anonimo'), { accessoOwner: true });
     // NIENTE PARTE SE NON SI PUÒ CIFRARE (#602). Il controllo sta QUI, prima di
