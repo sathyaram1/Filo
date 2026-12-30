@@ -67,6 +67,7 @@ function minutiCliccabili() {
     }
     if (!testi.length) return;
     const r = await send({ type: MSG.LETTORE_VIDEO_VAI }).catch(() => null);
+    const davanti = r?.ok ? { dove: r.video, durata: r.durata } : null;
     for (const n of testi) {
       const bolla = n.isConnected && n.parentElement.closest('.dash-bubble-md');
       const suo = bolla && videoDi(bolla, r?.video);
