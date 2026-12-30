@@ -937,7 +937,8 @@
       const tenute = rimasti.map((x) => R.firmaPulita(x.firma));
       return tenute.every((f, i) => i === da || !R.gemelli(f, tenute[da]));
     };
-    return trovati.map(({ indice, valore, da }) => ({ el: campi[indice], valore, da }))      .filter((f) => idoneo(f.el) && (!eEditor(f.el) || (unico(f.da) && !haGemello(f.el, pagina))));
+    return trovati.map(({ indice, valore, da }) => ({ el: campi[indice], valore, da }))
+      .filter((f) => idoneo(f.el) && (!eEditor(f.el) || (unico(f.da) && !haGemello(f.el, pagina))));
   }
 
   function fermaAttesa() {
