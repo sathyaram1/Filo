@@ -1290,7 +1290,7 @@
       o.style.clipPath = clip;
     }
     if (state.valori) {
-      const clipValori = valori ? percorso(0, 0) : '';
+      const clipValori = valori ? percorso(0, 0, P.zoom(valori)) : '';
       if (clipValori !== (state.ritaglioValori || '')) {
         state.ritaglioValori = clipValori;
         state.valori.style.clipPath = clipValori;
