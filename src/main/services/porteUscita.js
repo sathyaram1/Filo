@@ -8,6 +8,7 @@ const { daFilo, origineDi, paginaNonDiFilo, daPaginaNonDiFilo } = require('./han
 const SegretiLetti = require('./segretiLetti');
 const VerdettiUscite = require('./verdettiUscite');
 const ContatoriSicurezza = require('./contatoriSicurezza');
+const { uscitaLetta } = require('./pavimentoIsolato');
 const { SN_CONST, SN_MSG } = globalThis;
 const { MSG } = SN_MSG;
 const Storage = globalThis.SN_STORAGE;
