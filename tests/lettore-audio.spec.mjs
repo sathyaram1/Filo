@@ -402,6 +402,10 @@ test('coi crediti finiti la trascrizione lo dice in parole, e «Riprova» la fa'
   const avviso = p.locator('.sn-toast');
   await expect(avviso).toContainText(/hai raggiunto il limite|credito/i, { timeout: 30_000 });
   await expect(avviso).not.toContainText(/402|\{|Insufficient/);
+  // Riaperto dopo un fallimento, il file si può ancora trascrivere.
+  await p.reload();
+  await p.locator('[data-proposta="trascrivi"]').click({ timeout: 20_000 });
+  await expect(avviso).toContainText(/hai raggiunto il limite|credito/i, { timeout: 30_000 });
   await app.evaluate(() => { globalThis.__finiti = false; });
   await avviso.getByText('Riprova').click();
   await expect(p.locator('#scorre')).toContainText(FRASI[0], { timeout: 20_000 });
