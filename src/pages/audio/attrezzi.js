@@ -99,7 +99,10 @@
   const LUNGO_S = 600;
   const ASSAGGIO_BYTE = 4 * 1024 * 1024;
 
-  const indirizzo = (id) => `filo://audio-file/${id}`;
+  // Il main serve i byte solo a chi porta la sua chiave: la dà alla pagina insieme al file.
+  let chiave = '';
+  const usaChiave = (k) => { chiave = k || chiave; };
+  const indirizzo = (id) => `filo://audio-file/${id}?k=${chiave}`;
   const troppo = ({ durata, peso }) => durata > ONDA_MAX_S || peso > ONDA_MAX_BYTE;
   const lungo = ({ durata, peso }) => durata > LUNGO_S || peso > 4 * ASSAGGIO_BYTE;
 
