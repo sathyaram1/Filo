@@ -5,32 +5,28 @@
 (function (global) {
   'use strict';
 
-  // Le desinenze, anche senza l'accento finale («cambiero»), e il pronome attaccato («cambiala», «impostamela»).
-  const FUTURO = '(?:[òoàa]|ai|emo|ete|anno|ei|esti|ebbe|emmo|este|ebbero)';
-  const IMPERFETTO = '(?:[oia]|amo|ate|ano)';
-  const CONGIUNTIVO = 'ss(?:[ie]|imo|ero)';
-  const PRONOME = '(?:(?:me|te|ce|ve|glie|se)?(?:l[oaie]|ne)|[mtcvs]i|gli)?';
-  const ARE = `(?:h?i|h?i?(?:[oò]|no|a(?:mo|no|v${IMPERFETTO}|i|sti|mmo|ste|rono|${CONGIUNTIVO}|re?|ndo|t[oaie]|te)?|er${FUTURO}))`;
-  const IRE = `(?:i(?:sc(?:[oiea]|ono|ano)|amo|te|v${IMPERFETTO}|i|sti|mmo|ste|rono|${CONGIUNTIVO}|re?|r${FUTURO}|t[oaie])?|ì|endo)`;
-  const verbi = (radici, desinenze) => `(?:${radici.join('|')})${desinenze}`;
-
-  const IN_ARE = ['camb', 'modific', 'aggiorn', 'impost', 'reimpost', 'rimpiazz', 'sett', 'resett', 'rinnov', 'ripristin', 'rigener'];
-  const METTERE = `mett(?:[oiea]|iamo|ete|ono|ano|ev${IMPERFETTO}|est[ei]|emmo|e${CONGIUNTIVO}|ere?|er${FUTURO}|endo)|mis(?:[ie]|ero)|mess[oaie]`;
+  // Dopo una radice che non è di altre parole la coda è libera («cambiero», «impostamela»), tranne quella dei nomi
+  // («impostazioni», «aggiornamento»). Le code scritte tutte facevano regex oltre i 20.000 caratteri, che il motore non
+  // ottimizza: un testo lungo si controllava in secondi invece che in decimi (pavimento.test.mjs).
+  const CODA = '[a-zà-ÿ]';
+  const RADICI = '(?:camb|modific|aggiorn|(?:re)?impost|rimpiazz|resett|rinnov|ripristin|rigener|sostitu)';
+  const CAMBIARE = `${RADICI}(?!azion|i?ament)${CODA}{1,12}`;
+  const SETTARE = 'sett(?:[aio]|a(?:re?|ndo|t[oaie]|l[aoie]|mi)|iamo|er(?:[òoàa]|ei|ebbe))';
+  const METTERE = `mett${CODA}{1,10}|mis(?:[ie]|ero)|mess[oaie](?:l[aoie])?`;
   // «Passare» solo di chi cambia da sé («la password è passata a …»): «ti passo la password a …» la manda a qualcuno.
-  const PASSARE = `pass(?:a|ano|ò|arono|at[oa]|ava|avano|er(?:[àa]|anno|ebbe|ebbero))`;
+  const PASSARE = 'pass(?:a|ano|ò|at[oa]|ava|er(?:[àa]|ebbe))';
   // Il polacco col suo «na»: «Zmieniłem PIN na 4829».
-  const POLACCO = '(?:zmieni|ustawi)(?:łem|łam|ł|ła|łeś|łaś|ony|on[aey]|ć|ę|a|am|asz|my|cie|ą|liśmy|łyśmy|li|ły)|zmień(?:cie|my)?|ustaw(?:cie|my)?';
+  const POLACCO = 'zmie(?:ń|ni[a-ząćęłńóśż]{0,6})|ustaw(?!ieni)[a-ząćęłńóśż]{0,8}';
   // La preposizione del valore nuovo è diversa fra italiano («in», «a») e inglese («to»): due elenchi.
-  const CAMBI_IT = `(?:${verbi(IN_ARE, ARE)}|${verbi(['sostitu'], IRE)}|${METTERE})${PRONOME}|${PASSARE}|${POLACCO}`;
+  const CAMBI_IT = `${CAMBIARE}|${SETTARE}|${METTERE}|${PASSARE}|${POLACCO}`;
   const CAMBI_EN = '(?:chang|updat|replac)(?:e[sd]?|ing)|(?:re)?set(?:s|ting)?';
-  const ALTRE = [
-    '(?:re)?chang(?:é|ée|ez|eons?|er|es|ent|eait|era[isz]?|eant)|(?:re)?modifi(?:é|ée|e[rsz]?|ons|ent|era[isz]?)', // francese
-    '(?:cambi|modific|actuali[cz]|modifiqu|mud|alter)(?:ad[ao]|ar(?:l[ao])?|[oaeéó]|as|amos|an|am|aré|arei|ando|é|ou|ei)', // spagnolo e portoghese
-    '(?:änder|aender|setz|aktualisier|wechsel)(?:e|n|t|st|en|te|ten)|wechsle', // tedesco
-  ].join('|');
+  // Francese, spagnolo e portoghese («cambiar» e «modificar» li prendono già le radici), tedesco.
+  const ALTRE = `(?:chang|modifi)[eé]${CODA}{0,5}|actuali[cz]${CODA}{1,6}|mud(?:ad[ao]|ar|[aoe]|ei|ou)`
+    + `|(?:ä|ae)nder${CODA}{0,3}|setz(?:en?|t|te)|aktualisier${CODA}{1,4}`;
 
-  const DIVENTARE = `divent${ARE}|diven(?:ne|isse|iva|ut[oa])|rest(?:a|i|ò|ava|asse|at[oa]|er(?:[àa]|ebbe))|riman(?:e|ga|eva|esse)|rimar(?:rà|ra|rebbe)|rimas(?:e|t[oa])`
-    + '|becom(?:e|es|ing)|became|remain(?:s|ed)|stay(?:s|ed)';
+  // Al singolare: la password è una, e «password e codici restano nel deposito» parla d'altro.
+  const DIVENTARE = `divent${CODA}{1,8}|diven(?:ne|isse|iva|ut[oa])|rest(?:a|i|ò|ava|asse|at[oa]|er(?:[àa]|ebbe))|riman(?:e|ga|eva|esse)`
+    + '|rimar(?:rà|ra|rebbe)|rimas(?:e|t[oa])|becom(?:e|es|ing)|became|remain(?:s|ed)|stay(?:s|ed)';
   // Le stesse, come parole intere, per chi vuole un elenco (VERBI_CAMBIO.diventa del guardiano).
   const DIVENTA = Object.freeze(['diventa', 'diventano', 'diventerà', 'diventerebbe', 'diventava', 'diventasse', 'diventi', 'diventò', 'divenne',
     'diventata', 'diventato', 'resta', 'resterà', 'resterebbe', 'restava', 'restasse', 'restò', 'restata', 'restato', 'rimane', 'rimarrà',
