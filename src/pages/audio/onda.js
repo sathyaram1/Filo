@@ -10,6 +10,7 @@
   const PEZZO_MIN_S = 0.4;
   const TRATTO = 3;
   const PASSO = 5;
+  const RIGA_SEGNO = 22;
 
   // `su`: { vai(t), pezzo(p, fine), pezzoRiparti(), segno(i), segnoMenu(i, x, y, nodo), menu(t, x, y), pezzoMenu(x, y, nodo),
   //         sopra(t) → testo dell'etichetta, trascina(e) }
