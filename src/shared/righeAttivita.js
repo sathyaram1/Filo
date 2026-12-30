@@ -628,7 +628,7 @@
       const r = riga(a);
       const C = global.SN_CARTE_HOME;
       const finite = a && a._output && Array.isArray(a._output.finiteNelPiu) ? a._output.finiteNelPiu.filter((x) => x && x.nome) : [];
-      const coda = C && C.partiNelPiu ? C.partiNelPiu(finite.map((x) => (C.collegamento(x.id) ? suo(x.nome) : String(x.nome)))) : [];
+      const coda = C && C.partiNelPiu ? C.partiNelPiu(finite.map((x) => (C.collegamento(x.id) ? suo(corto(x.nome, 60)) : String(x.nome)))) : [];
       if (!r || !coda.length) return r;
       return aPezzi([...(r.parti || [r.text]), ' · ', ...coda], r.failed ? { failed: true } : {});
     };
