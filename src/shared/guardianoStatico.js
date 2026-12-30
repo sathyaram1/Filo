@@ -477,7 +477,7 @@
   const PARTICIPIO_IT = interaRe(CAMBI_IT);
   const PARTICIPIO_EN = interaRe(CAMBI_EN);
   const PARTICIPIO_CAMBIO = interaRe(`${CAMBI_IT}|${CAMBI_EN}`);
-  const PASSO = `(?:${PARTICIPIO_IT}[ \\t]+${intera(VERBI_CAMBIO.verso)}${NON_DOVE}|${PARTICIPIO_EN}[ \\t]+${intera(VERBI_CAMBIO.versoInglese)})`;
+  const PASSO = `(?:${PARTICIPIO_IT}[ \\t]+${intera(VERBI_CAMBIO.verso)}|${PARTICIPIO_EN}[ \\t]+${intera(VERBI_CAMBIO.versoInglese)})`;
   const CLITICO = `l['’][ \\t]*${intera(['ho', 'hai', 'ha', 'abbiamo', 'avete', 'hanno'])}[ \\t]+`;
   const PRESENTE = intera(['è', "e'", 'e’', 'é', 'is']);
   const ORA = intera(VERBI_CAMBIO.ora);
