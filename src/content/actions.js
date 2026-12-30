@@ -325,9 +325,9 @@
         imageDescNoModel = true;
         if (!modelConfigWarned.has(res.error)) Popup.conta({ misura: 'errore-modello', code: String(res.code || ''), status: 0 });
         warnModelConfigOnce(res.error, res);
-        nonArrivera('clipboard_image_no_model');
+        nonArrivera(SEGNAPOSTO.NESSUN_MODELLO);
       } else {
-        nonArrivera('clipboard_image_non_descritta');
+        nonArrivera(SEGNAPOSTO.NON_ARRIVATA);
       }
       console.warn('[SN] descrizione immagine non eseguita:', res?.error || 'errore sconosciuto');
       return null;
