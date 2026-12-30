@@ -155,9 +155,7 @@ test('ogni azione chiesta a parole lascia il mazzo come il gesto del mouse, e «
       const aParole = await mazzo(page, 'Prova', a);
       await expect(riga(page, 'spider')).toBeVisible();
       await giriMazzi(app, a.giri);
-      const t0 = Date.now();
       const bolla = await chiedi(page, a.testo);
-      console.log(`${a.nome}: ${Date.now() - t0} ms senza il modello`);
       await expect(bolla).toContainText(a.dice);
       expect(await stato(page, aParole)).toEqual(voluto);
       // Un giro solo: per un'azione semplice il modello non viene richiamato a commentarla.
