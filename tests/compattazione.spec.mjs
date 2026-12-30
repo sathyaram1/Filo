@@ -25,7 +25,7 @@ const scriviVecchi = async (app) => app.evaluate(async (_e, { ore, token }) => {
     await Chats.append('vecchia1', { role: 'filo', text: `Letto il capitolo ${i}.`, ts: new Date(t0 + i * 60000 + 5000).toISOString() });
   }
   return (await globalThis.SN_IL_FILO.chat('vecchia1')).messages.length;
-}, ORA_MS);
+}, { ore: ORA_MS, token: 87000 - await base(app) });
 
 // Il modello che compatta: risponde con una riga delle ore e si segna cosa ha ricevuto.
 const compattatoreFinto = (app, riga) => app.evaluate((_e, riga) => {
