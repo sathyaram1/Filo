@@ -151,7 +151,24 @@
       return !elenco;
     });
   }
+  // I `livelli` da tenere, presi da quelli di tutta la pagina: gli elenchi si tolgono prima di tagliare, perché di un elenco
+  // lungo resterebbe un pezzo che alla ricarica non si riconosce più (#3874).
+  function postoDaTenere(livelli, tag) {
+    const puliti = livelli.map((l) => ({ l, s: scritteDi(l) })).filter((x) => x.s.length);
+    const buoni = new Set(senzaElenchi(puliti.map((x) => x.s)));
+    const out = [];
+    let spazio = postoMax(tag);
+    for (const { l } of puliti.filter((x) => buoni.has(x.s))) {
+      const pezzi = l.split(STACCO);
+      let da = pezzi.length;
+      while (da > 0 && spazio > 0) spazio -= inFila(pezzi[--da]).join('').length;
+      if (da < pezzi.length) out.push(pezzi.slice(da).join(STACCO));
+    }
+    return out;
+  }
   const terneDi = (parole) => parole.slice(0, -2).map((_, i) => parole.slice(i, i + 3).join(' '));
+  // `a` è la firma tenuta. Una casella semplice sta anche in moduli qualunque, dove cambia un saluto o un avviso: è un altro
+  // posto solo se di quello che aveva sopra è rimasto poco, o niente di quello che aveva vicino.
   function stessoPosto(a, b) {
     const tutteA = inScritte(a);
     const tutteB = inScritte(b);
