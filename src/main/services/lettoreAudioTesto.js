@@ -38,10 +38,10 @@ async function trascrivi(id, { origin = '', annuncia = () => {} } = {}) {
     await T.conDecodificatore(byte, async ({ secondi, pezzi, inizi, pezzo }) => {
       const s = Lettore.stato(id);
       // Lo stesso contenuto si taglia sempre negli stessi pezzi; se il conto non torna si ricomincia.
-      if (!s.testo || (s.testo.totale && s.testo.totale !== pezzi)) s.testo = { frasi: [], fatti: [], totale: pezzi };
-      s.testo.totale = pezzi;
+      if (s.testo && s.testo.totale && s.testo.totale !== pezzi) delete s.testo;
       s.durata = s.durata || secondi;
-      const mancano = Array.from({ length: pezzi }, (_, i) => i).filter((i) => !(s.testo.fatti || []).includes(i));
+      const fatti = (s.testo && s.testo.fatti) || [];
+      const mancano = Array.from({ length: pezzi }, (_, i) => i).filter((i) => !fatti.includes(i));
       di({ fatti: pezzi - mancano.length, totale: pezzi, secondi });
       const onda = ondaDi(id);
       await T.trascriviPezzi({
