@@ -63,6 +63,13 @@ internal fun momento(detto: Detto, arrivo: ZonedDateTime): Momento? {
     return Momento(quando, dedotta = !detto.certa || !sicuro).takeIf { quando > arrivo.millis && quando < arrivo.millis + PIU_LONTANO }
 }
 
+/** «5/1» è il primo 5 gennaio da [oggi] in poi: l'anno chi scrive non lo dice, e il modello lo sbaglia. O AAAA-MM-GG. */
+private fun data(testo: String, oggi: LocalDate): LocalDate? = try {
+    Regex("""(\d{1,2})/(\d{1,2})""").matchEntire(testo)?.destructured?.let { (g, m) ->
+        LocalDate.of(oggi.year, m.toInt(), g.toInt()).let { if (it < oggi) it.plusYears(1) else it }
+    } ?: LocalDate.parse(testo)
+} catch (_: DateTimeException) { null }
+
 /** Un anno: più in là di così è un errore di lettura. */
 private const val PIU_LONTANO = 366L * 24 * 3_600_000
 
