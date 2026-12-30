@@ -258,8 +258,10 @@ module.exports = function register(on, ctx) {
   // perché Chromium ignora `download` su un'altra origine e un download di Electron perde il Referer. Il trasferimento
   // sta nella barra degli scaricamenti come gli altri (#436) e l'utente sceglie dove salvare col dialogo nativo.
   const handleDownload = async (msg, sender) => {
-    const url = String(msg.url || '').trim();
-    if (!/^https?:/i.test(url)) return { ok: false, error: 'URL non scaricabile' };
+    const chiesto = String(msg.url || '').trim();
+    const file = /^https?:/i.test(chiesto) ? '' : require('../lettoreVideo').fileDellaScheda(sender);
+    if (!file && !/^https?:/i.test(chiesto)) return { ok: false, error: 'URL non scaricabile' };
+    const url = file ? require('../fileDelComputer').indirizzoDi(file) : chiesto;
     const kind = ['image', 'video', 'audio'].includes(msg.kind) ? msg.kind : 'image';
     const wc = sender && sender.wc;
     if (!wc || wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
