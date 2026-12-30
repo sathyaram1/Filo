@@ -984,7 +984,7 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
       const ereditatoOra = copia && resolve(copia) !== resolve(path) ? leggiFile(path) : null;
       if (ereditatoOra) { try { scriviFile(copia, Object.assign({}, ereditatoOra, { trascrizione })); } catch (_) { /* resta la variabile, per Bash */ } }
     }
-    // Senza il proprio biglietto né la madre non si sa cosa la conversazione ha letto: nasce sporca, e il motivo dice la ricerca.
+    // Senza il proprio biglietto né la madre non si sa cosa la conversazione ha letto: resta senza il segno dell'owner, e il motivo dice la ricerca.
     if (!path && ripresa) {
       if (suo) {
         path = suo.path;
