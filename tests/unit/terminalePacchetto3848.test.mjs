@@ -462,6 +462,24 @@ test('2b. un npm che non conosce l’opzione lancia la parola dopo: si paga il p
   for (const cmd of ['npm --before 2024-01-01 view lodash', 'npm --otp 123456 list']) costa(0, cmd);
 });
 
+test('2b. un valore che la shell può dividere o togliere nasconde quale sia il comando di npm e pip', () => {
+  const da = ctx({ cwd: fuori });
+  for (const cmd of ['npm --prefix * list', 'npm --cache r* list', 'npm -C * list', 'npm --loglevel ? list', 'npm --before [rs]* list', 'npm --registry * list',
+    'npm --prefix {app,run} list', 'npm --prefix $E list', 'npm --prefix "$@" list', 'pip --cache-dir * list', 'python3 -m pip --cache-dir * list']) costa(4, cmd, da);
+  for (const cmd of ['npm --prefix "*" list', 'npm --prefix ~/x list', 'npm --prefix $HOME/app list', 'npm --workspace=packages/* list', 'npm list *']) costa(0, cmd, da);
+  for (const cmd of ["$a='x','run'; npm --prefix $a list", "$a='x','run'; npm --prefix @a list", 'npm --prefix a,run list']) almeno(3, cmd, ps());
+  for (const cmd of ['npm --prefix * install lodash', 'npm install --tag * lodash']) costa(3, cmd);
+  for (const cmd of ['npm install --prefix "$HOME/app" lodash', 'pip install requests[socks]']) costa(2, cmd);
+});
+
+test('2b. un’opzione che ne prende un’altra per valore non nasconde di chi è il programma', () => {
+  for (const cmd of ['npx --cache --prefix https://altro.example/x.tgz', 'npm exec --cache --prefix https://altro.example/x.tgz',
+    'npm install --cache --prefix https://altro.example/x.tgz', 'pip install --log --log https://altro.example/x.tgz']) {
+    costa(4, cmd);
+    assert.deepEqual(det(cmd).fiducia.map((f) => f.autore), ['altro.example'], cmd);
+  }
+});
+
 test('7. stando fra i propri programmi conta solo chi può metterci un file', () => {
   for (const d of ['~/bin', '~/.local/bin']) {
     for (const cmd of ['git add .', 'git commit -m x', 'git push', 'kill 3', 'cp ls ~/copia', 'mkdir ~/nuova', 'tar cf ~/a.tar .', 'git clone https://github.com/a/b ~/b',
