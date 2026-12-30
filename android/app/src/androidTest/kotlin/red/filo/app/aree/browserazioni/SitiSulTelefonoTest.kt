@@ -154,10 +154,7 @@ class SitiSulTelefonoTest {
     private fun comincia(pagina: String, copione: List<Battuta>) {
         siti.arrivati.clear()
         modello = ModelloACopione(*copione.toTypedArray())
-        val coi = object : Servizi by servizi { override val modello: Modello get() = this@SitiSulTelefonoTest.modello }
-        val lavori = Lavori(coi, attrezziVeri(coi), NellaPagina.da(app))
-        BrowserAzioni.usa(servizi, lavori)
-        val p = sulPrimo { pagine.apri("${siti.qui}$pagina") }
+        val p =sulPrimo { pagine.apri("${siti.qui}$pagina") }
         aspetta("$pagina si vede") { p.come.value.run { disegnata && quanto == null } }
         assertEquals(null, runBlocking { lavori.comincia(Compito.Richiesto("fai", "fai", null, true)) })
     }
