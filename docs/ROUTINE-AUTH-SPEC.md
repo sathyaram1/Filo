@@ -41,7 +41,7 @@ Il server lo controlla sullo stato vero, che solo lui sa decifrare (`src/shared/
 
 L'elenco sta sul server. Due righe non si allargano:
 
-- **Il controllo di sicurezza riceve solo ramo e diff.** Il testo del feedback potrebbe convincerlo.
+- **Il controllo di sicurezza riceve ramo, diff, controllo precedente e origine del lavoro** (`owner`, `manutentore`, `altro`: la calcola il server, nel dubbio `altro`, #3430). Mai il testo del feedback, che potrebbe convincerlo.
 - **Chi verifica non riceve il report di chi ha risolto.** Deve partire dal sintomo.
 
 ## 7. Cosa non garantisce
