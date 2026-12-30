@@ -570,7 +570,6 @@ function interrotta(url, e, stato) {
   const ferma = e.code === 'ABORTED';
   const E = globalThis.SN_CHAT_ERRORS;
   const motivo = ferma ? '' : String((E && E.friendly(e)) || e.message || '').trim();
-  const max = require('./pageRead').MAX_TEXT_CHARS;
   return {
     errore: e.code || 'trascrizione',
     frase: ferma ? e.message : motivo || 'La trascrizione non è riuscita.',
