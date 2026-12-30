@@ -53,7 +53,7 @@ internal class AllegatiAlSito(private val pagine: Pagine) {
     fun arrivati(esito: Int, dati: Intent?) {
         if (esito != Activity.RESULT_OK) return rispondi(null)
         val scelti = dati?.clipData?.let { c -> List(c.itemCount) { c.getItemAt(it).uri } }.orEmpty() + listOfNotNull(dati?.data)
-        val buoni = scelti.filterNotNull().distinct().filter(::siPuo)
+        val buoni = scelti.filterNotNull().distinct().filter { siPuoPrendere(it, pagine.contesto.packageName) }
         val scattata = foto?.takeIf { it.length() > 0 }?.let { FileProvider.getUriForFile(pagine.contesto, "${pagine.contesto.packageName}.argomenti", it) }
         rispondi(buoni.ifEmpty { listOfNotNull(scattata) }.toTypedArray().takeIf { it.isNotEmpty() })
     }
