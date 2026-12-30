@@ -36,7 +36,7 @@ internal enum class Fermo(val errore: ErroreModello) {
 /** Ferme finché non c'è un posto, o finché non riparte la settimana. */
 internal val SENZA_POSTO = setOf(Fermo.LISTA, Fermo.LIMITE, Fermo.SOSPESO)
 
-/** Un'azione già cominciata.Senza [esito] l'app si è chiusa a metà: non si sa com'è finita, e non si rifà. [aspetta]: resta da toccare nel filo. [soloQui]: l'[esito] non esce dal telefono. */
+/** Un'azione già cominciata. Senza [esito] l'app si è chiusa a metà: non si sa com'è finita, e non si rifà. [aspetta]: resta da toccare nel filo. [soloQui]: l'[esito] non esce dal telefono. */
 internal data class Fatto(val nome: String, val argomenti: String, val esito: String?, val riuscita: Boolean = false, val aspetta: Boolean = false, val soloQui: Boolean = false) {
     /** La frase di una che aspetta dice solo cosa farebbe: letta da sola sembra già fatta. */
     val perIlModello get() = when {
