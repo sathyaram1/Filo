@@ -608,9 +608,9 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         val adesso = SystemClock.elapsedRealtime()
         val ancora = !uccisa && adesso - ultimaRottura < ANCORA
         ultimaRottura = adesso
-        rimessa = Rimessa(stato.punto, campiScritti)
+        rimessa = daRimettere()
         if (ancora) return sbaglia(Errore.SiERotta)
-        vai(indirizzo)
+        vai(indirizzo, rimessa)
         mostra(Avviso(ROTTA, Avviso.Ordine.AVVISO, "La pagina si era fermata: l'ho riaperta"))
     }
 
