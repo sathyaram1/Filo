@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 for (const f of ['constants.js', 'contenutoEsterno.js', 'nomiFile.js', 'timeFormat.js', 'cmdClassify.js', 'actionLevels.js',
   'sistema.js', 'esitoAzione.js', 'righeAttivita.js', 'chatArchive.js', 'filoEventi.js', 'filoApp.js', 'filoContesto.js',
-  'filoTrattoVivo.js', 'cambi.js', 'tasti.js', 'urlNav.js', 'autoFeedback.js']) {
+  'filoTrattoVivo.js', 'cambi.js', 'tasti.js', 'urlNav.js', 'autoFeedback.js', 'domandeTurno.js']) {
   require(join(ROOT, 'src', 'shared', f));
 }
 const TV = globalThis.SN_TRATTO_VIVO;
