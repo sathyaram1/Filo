@@ -34,7 +34,10 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
-import './uscita-intera.mjs';
+
+// Fuori da Windows un process.exit subito dopo la stampa perdeva, senza errore, ciò che in una pipe passava i primi
+// 64 KB (#2234): la scrittura diventa bloccante. Sta qui perché ogni strumento con uscite lunghe carica questo file.
+for (const s of [process.stdout, process.stderr]) s._handle?.setBlocking?.(true);
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
