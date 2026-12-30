@@ -62,8 +62,9 @@
           'text/plain': new Blob([testo], { type: 'text/plain' }), 'text/html': new Blob([formattato], { type: 'text/html' }),
         })]);
       } else await navigator.clipboard.writeText(testo);
-      return true;
     } catch (_) { return false; }
+    alMain({ type: MSG && MSG.PUSH_CLIPBOARD_ENTRY, entry: { type: 'text', ...voce } }).catch(() => {});
+    return true;
   }
 
   // La citazione che apre il messaggio dopo, come nelle email: una riga che comincia con «>», che il modello legge. In un
