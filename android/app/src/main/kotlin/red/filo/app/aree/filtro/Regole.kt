@@ -58,6 +58,13 @@ class Regole(private val fonti: List<RigaFonte>) {
     fun restaQui(riga: RigaNotifica, adesso: Long) =
         riga.riservata != null || riga.coperta || attive(riga, fontiDi(riga).map { it.chiave }, adesso).any { it.regola == Regola.FUORI }
 
+    /** Se il suono gliel'aveva già tolto qualcuno prima di [prima]. */
+    fun giaNota(riga: RigaNotifica, prima: Long, adesso: Long): Boolean = when (val stato = stato(riga, adesso)) {
+        is Stato.Passa -> false
+        is Stato.Muta -> true
+        is Stato.Giudica -> stato.condizione != null || stato.zittita && fontiDi(riga).map { it.chiave }.let { chiavi -> fonti.any { it.chiave in chiavi && (it.zittitaIl ?: prima) < prima } }
+    }
+
     fun stato(riga: RigaNotifica, adesso: Long): Stato {
         if (riga.riservata != null || riga.coperta) return Stato.Passa(PERCHE_COPERTA)
         val chiavi = fontiDi(riga).map { it.chiave }
