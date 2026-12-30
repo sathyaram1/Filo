@@ -69,7 +69,8 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     await finche(async () => Number(await shell(`dumpsys notification | grep -c 'pkg=${PACCHETTO}.*tag=impegno:'`)) > 0,'il promemoria messo prima non ha suonato a telefono ancora bloccato');
     if (await shell(`pidof ${PACCHETTO}`)) throw new Error('Riavvio: il promemoria ha fatto partire Filo prima del codice di sblocco.');
     // Come una persona: `locksettings verify` apre i dati ma lascia su la schermata di blocco. Si scrive solo se è ancora lì.
-    const sblocca = `input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 3; dumpsys window | grep mCurrentFocus | grep -q NotificationShade && input text ${PIN} && input keyevent KEYCODE_ENTER; sleep 4`;
+    // Se Android ha riavviato la barra all'accensione, il tastierino può restare lì senza ascoltare: a schermo spento si rifà.
+    const sblocca = `dumpsys window | grep mCurrentFocus | grep -q NotificationShade && input keyevent KEYCODE_SLEEP && sleep 1; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 3; dumpsys window | grep mCurrentFocus | grep -q NotificationShade && input text ${PIN} && input keyevent KEYCODE_ENTER; sleep 4`;
     await finche(async () => (await shell(`dumpsys window | grep mCurrentFocus | grep -q ${PACCHETTO} && echo casa || { ${sblocca}; }`)) === 'casa', 'Filo non è la casa davanti');
     // Il tempo di rompersi, se deve: la rottura arriva dopo che la finestra è comparsa.
     await pausa(5000);
