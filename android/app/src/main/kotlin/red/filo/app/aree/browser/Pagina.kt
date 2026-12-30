@@ -390,7 +390,10 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     private suspend fun guarda(): Boolean {
         rimettendo?.join()
         if (rimessa != null || come.value.errore != null) return true
+        val dove = arrivata
         val nuovo = Stato.da(crudo(Sonda.STATO)) ?: return false
+        // Mentre rispondeva si è andati altrove: ciò che ha letto non è della pagina di adesso.
+        if (arrivata != dove) return true
         stato = nuovo
         _come.update { it.copy(password = nuovo.password) }
         if (nuovo.lettere > 0 && (letteLe == 0 || kotlin.math.abs(nuovo.lettere - letteLe) > letteLe / 10)) {
