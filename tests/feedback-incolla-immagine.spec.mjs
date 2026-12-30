@@ -38,7 +38,7 @@ const CASELLE = {
     const page = await openTab('filo://security/');
     await conFilo(page);
     await page.evaluate(() => window.SN_SIDEBAR.open());
-    return { page, casella: page.locator('.sn-sidebar-input textarea'), allegati: page.locator('.sn-sidebar-allegati img') };
+    return { page, casella: page.locator('.sn-sidebar-input textarea'), quanti: () => page.evaluate(() => window.__filoSidebarTest.allegati().length) };
   },
   Gestione: async ({ app, openTab }) => {
     await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [domanda(52, { titolo: 'Colore del bordo' })] });
