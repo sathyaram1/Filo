@@ -32,7 +32,8 @@ export function regexCitazione(num) {
 /**
  * Le fusioni sulla linea principale di `ref` che portano un commit che cita #N (la fusione stessa, o un commit del ramo
  * che ha fuso), dalla più nuova. `dopo` (ms) tiene solo le fusioni successive: una datata prima del rilievo non lo
- * chiude. `citazione`: l'oggetto del commit che cita, quando non è la fusione.
+ * chiude. `citazione`: lo sha del commit che cita, quando non è la fusione. `oggetto`: le parole solo di una fusione
+ * scritta dal server, per ogni altro commit lo sha (quel messaggio l'ha scritto chi lavorava).
  * → [{ sha, data, oggetto, citazione? }]
  */
 export function fusioniCheCitano(root, num, { ref = 'origin/main', dopo = 0, max = 20 } = {}) {
