@@ -97,7 +97,7 @@ class Guarda(private val servizi: Servizi, private val giudice: Giudice = Giudic
             daFare.chunked(PER_VOLTA).map { gruppo ->
                 async {
                     insieme.withPermit {
-                        val voci = giudice.prepara(gruppo).voci
+                        val voci = giudice.prepara(gruppo, soloDel = giorno).voci
                         val risposta = if (voci.isEmpty()) Giudicate(emptyMap(), null) else giudice.giudica(voci)
                         risposta.verdetti.forEach { (i, v) -> verdetti[voci[i].riga.id] = v }
                         _vista.update { it?.copy(fatte = it.fatte + gruppo.size - voci.size + risposta.verdetti.size) }
