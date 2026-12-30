@@ -52,7 +52,7 @@ private fun Vista(chat: List<Conversazione>, parte: List<RigaNotifica> = Parte, 
     val servizi = remember { ServiziFinti(contesto, listOf(registro)).also { it.aree.registroNotifiche; registro.registro.strada = strada } }
     val motore = remember { Motore(servizi) }
     val quadro = Quadro(chat, parte, true, emptyList(), chat.flatMap { it.risposte }, (chat.flatMap { it.righe } + parte).mapTo(mutableSetOf()) { it.id }, ORA)
-    AmbienteFilo(servizi.bozza) { Elenco(servizi, motore, quadro, diAdesso = false, aperti = aperti) }
+    AmbienteFilo(servizi.bozza) { Elenco(servizi, motore, quadro, chat.associate { it.ultima.id to strada }, diAdesso = false, aperti = aperti) }
 }
 
 @PreviewTest
