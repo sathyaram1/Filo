@@ -1840,8 +1840,8 @@
     const cs = window.getComputedStyle(n.parentElement);
     const box = document.createElement('div');
     // L'interlinea alta quanto il testo: il pezzo sta dove sta la parola, senza mezza interlinea sopra.
-    box.style.cssText = `position:absolute;left:${riga.left - ox}px;top:${riga.top - oy}px;margin:0;padding:0;border:0;`
-      + `white-space:pre;text-indent:0;text-align:left;line-height:${riga.height}px;`;
+    box.style.cssText = `position:absolute;left:${(riga.left - x) / z}px;top:${(riga.top - y) / z}px;margin:0;padding:0;border:0;`
+      + `white-space:pre;text-indent:0;text-align:left;line-height:${riga.height / z}px;`;
     const testo = document.createElement('span');
     // Anche sul pezzo: una regola della pagina sugli span non deve cambiargli il font.
     for (const p of FONT_DEL_TESTO) for (const e of [box, testo]) e.style.setProperty(p, cs.getPropertyValue(p));
