@@ -199,6 +199,28 @@ test('dal tasto destro di una risposta: Rispondi e Copia il messaggio fanno quel
   await expect(home.locator('#citazione')).toContainText('Il treno parte alle 9.');
 });
 
+test('se il main non riesce a scrivere gli appunti, Copia sotto la risposta la fa la pagina e finisce lo stesso in cronologia', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await preparaModello(app, [{ text: 'Il **treno** parte alle 9.' }]);
+  const home = await apriHome(openTab);
+  await scrivi(home, 'a che ora parte il treno?');
+  const risposta = home.locator('#bubbles > .dash-bubble-filo', { hasText: 'parte alle 9' });
+  await expect(risposta).toBeVisible({ timeout: 20_000 });
+  await app.evaluate(({ ipcMain }) => {
+    const sotto = ipcMain._invokeHandlers.get('filo:message');
+    ipcMain.removeHandler('filo:message');
+    ipcMain.handle('filo:message', (e, m) => (m && m.type === 'copy_text_to_clipboard' ? { ok: false } : sotto(e, m)));
+  });
+  await risposta.hover();
+  await risposta.locator('.dash-msg-azioni').getByRole('button', { name: 'Copia' }).click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Il treno parte alle 9.');
+  expect(await htmlNegliAppunti(app)).toContain('<strong>treno</strong>');
+  await expect.poll(() => app.evaluate(async () => {
+    const v = (await globalThis.__filoAppunti.leggi())[0];
+    return v ? `${v.text} ${v.html || ''}` : '';
+  })).toMatch(/^Il treno parte alle 9\..*<strong>treno<\/strong>/s);
+});
+
 test('una risposta citata mentre Filo lavora aspetta la fine del lavoro e parte con la sua citazione', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await preparaModello(app, [
