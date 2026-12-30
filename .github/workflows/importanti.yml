@@ -334,8 +334,15 @@ jobs:
             [ -s "$f" ] && while read -r k; do [ -n "$k" ] && CHIAVI+=(--chiave "$k"); done < "$f"
           done
           [ ${#CHIAVI[@]} -gt 0 ] || CHIAVI=(--chiave importanti:rosse)
-          CODA_IMP=$(tail -c 3000 esiti-importanti/importanti.log 2>/dev/null || true)
-          CODA_CAT=$(tail -c 3000 esiti-catena/catena.log 2>/dev/null || true)
+          # Con tanti rossi l'elenco finale di Playwright riempie da solo la coda: l'errore si prende da prima, con uno spazio suo.
+          coda() {
+            [ -s "$1" ] || return 0
+            sed -E $'s/\e\\[[0-9;]*m//g' "$1" > "$1.pulito"
+            sed -E '/^  [0-9]+ failed$/,$d' "$1.pulito" | tail -c 2500
+            sed -nE '/^  [0-9]+ failed$/,$p' "$1.pulito" | tail -c 1000
+          }
+          CODA_IMP=$(coda esiti-importanti/importanti.log || true)
+          CODA_CAT=$(coda esiti-catena/catena.log || true)
           # Ogni controllo rosso coi suoi sospetti: quelli dell'altro, verde, allungherebbero l'elenco.
           ROSSI=()
           [ "$ESITO_IMPORTANTI" = "success" ] || ROSSI+=(importanti)
