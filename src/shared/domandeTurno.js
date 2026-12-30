@@ -132,6 +132,14 @@
     if (oltre >= SI_COSE) return true;
     return oltre <= NO_COSE && cose.parole <= NO_COSE ? false : null;
   }
+  // La decisione intera: dove il classificatore non è sicuro, la regola sulle parole, che sa almeno se c'è un comando.
+  function resta(cose, messaggio, { azioni = 1, risponde = true } = {}) {
+    const detto = Number.isFinite(azioni) ? restaAltro(cose, azioni, { risponde }) : null;
+    if (detto != null) return detto;
+    const AF = global.SN_AUTO_FEEDBACK;
+    const comando = !!cose && cose.sola != null && cose.sola <= NO_SOLA;
+    return !!AF && AF.domandaOltreAlComando(messaggio, { azioni, risponde: risponde || comando });
+  }
 
   // La stessa domanda sulle famiglie per un modello linguistico, che risponde con l'elenco delle parole. Niente busta del
   // testo di altri: qui arrivano solo parole dell'utente (Corsia.parte).
