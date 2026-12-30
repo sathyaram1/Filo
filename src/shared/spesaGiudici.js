@@ -177,7 +177,7 @@
   }
 
   global.SN_SPESA_GIUDICI = Object.freeze({
-    CAMPI, CHIAVI, DOC_SPESA, MOTIVI, REGOLE, REGOLE_CAMPO,
+    CAMPI, CHIAVI, DOC_SPESA, MOTIVI, STIMA_INIZIALE_USD, REGOLE, REGOLE_CAMPO,
     leggiImpostazioni, valida, giorno, prossimoGiornoMs, spesaDiOggi, tettoRaggiunto, usd, rigaSpesa, rigaBudget, perPosto,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
