@@ -176,8 +176,8 @@
         posto.remove();
         if (fb) aggiungiDichiara(fb);
       });
+      // Niente fuoco sulla conferma: arriva quando il server risponde, e uno Spazio per scorrere dichiarerebbe fidato.
       si.addEventListener('click', () => confermaDichiara(id, r.visto, si));
-      si.focus();
     }
     async function confermaDichiara(id, visto, si) {
       const fb = pagina.allFeedbacks.find((f) => f._id === id);
