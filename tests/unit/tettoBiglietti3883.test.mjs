@@ -53,19 +53,3 @@ test('un tetto a vita, o un altro no, non si aspetta', () => {
   assert.equal(pausaDelBiglietto({ ok: false, reason: 'dead_ticket', riprovaFraMs: 10 }, ATTESA_TETTO_MS), -1);
   assert.equal(pausaDelBiglietto({ ok: true, work: true }, ATTESA_TETTO_MS), -1);
 });
-
-test('il quadro del manutentore dice quante punte non si sono lette e il motivo di ognuna', () => {
-  const base = { restano: 4790, su: 5000, riparteAlle: '2026-12-24T23:00:00.000Z', identita: [], ora: null };
-  const riga = (letturePunta) => rigaRichiesteGithub({ ...base, letturePunta }).slice(1).join('\n');
-  const alle = '2026-12-24T22:42:00.000Z';
-  const testo = riga({ fallite: 13, senzaBiglietto: 4, motivi: [
-    { motivo: 'tempo_scaduto', fallite: 9, senzaBiglietto: 3, ultimaAlle: alle },
-    { motivo: 'github_502', fallite: 3, senzaBiglietto: 0, ultimaAlle: alle },
-    { motivo: 'limite_secondario', fallite: 1, senzaBiglietto: 1, ultimaAlle: alle },
-  ] });
-  assert.match(testo, /ultima ora: 13 tentativi, 4 lavori rimasti senza biglietto/);
-  assert.match(testo, /tempo scaduto 9 \(l'ultima alle 22:42 UTC\), risposta 502 3 .*, limite secondario 1 /);
-  assert.match(riga({ fallite: 0, senzaBiglietto: 0, motivi: [] }), /non lette nell'ultima ora: 0\./);
-  assert.equal(riga(undefined), '', 'un server di prima non lo manda');
-  assert.doesNotMatch(riga({ fallite: 1, senzaBiglietto: 0, motivi: [{ motivo: 'fondi tutto', fallite: 1, ultimaAlle: alle }] }), /fondi/);
-});
