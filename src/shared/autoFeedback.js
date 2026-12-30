@@ -789,13 +789,15 @@
     // Niente richiesta, niente segnalazione: una discussione non ha una cosa mancata da riferire (#2348).
     if (segnale === 'discusso' || !user.trim()) return { kind: null };
     const replyNorm = normalize(reply);
-    const guasto = guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities);
+    const guasto = guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities, segnale);
     if (guasto) return guasto;
     const informazione = chiedeInformazione(user);
     const azione = chiedeAzione(user, capabilities) || (segnale === 'chiesto' && !informazione);
     if (!azione && !informazione) return { kind: null };
 
     const hasNotCapable = NOT_CAPABLE_PHRASES.some((p) => replyNorm.includes(p));
+    const hasComplaint = COMPLAINT_PHRASES.some((p) => replyNorm.includes(p));
+    if (segnale === 'chiesto' && (hasNotCapable || !hasComplaint)) return mancanzaDettaDalModello(user, reply, replyNorm, azione, capabilities);
     if (hasNotCapable) {
       const capabilityId = guessCapabilityId(replyNorm, capabilities) || matchCapabilityByWords(user, reply, capabilities);
       const cap = capabilityId ? voceDi(capabilityId, capabilities) : null;
