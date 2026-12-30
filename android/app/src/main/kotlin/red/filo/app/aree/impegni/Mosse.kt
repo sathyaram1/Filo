@@ -2,7 +2,6 @@ package red.filo.app.aree.impegni
 
 import android.content.Context
 import android.content.Intent
-import androidx.core.net.toUri
 import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
