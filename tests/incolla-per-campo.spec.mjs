@@ -163,6 +163,23 @@ test('una voce con un collegamento scelta dalla cronologia prende la forma del c
   await expect(page.locator('#indirizzo')).toHaveValue(LINK);
 });
 
+test('una schermata 4K in cronologia ha una miniatura piccola, senza cui l\'elenco si ferma per secondi, e si incolla intera', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await app.evaluate(async ({ nativeImage }) => {
+    const [w, h] = [3840, 2160];
+    const b = Buffer.alloc(w * h * 4, 255);
+    for (let i = 0; i < w * 190 * 4; i++) if (i % 4 !== 3) b[i] = (Math.random() * 256) | 0;
+    const png = nativeImage.createFromBitmap(b, { width: w, height: h }).toPNG().toString('base64');
+    await globalThis.__filoAppunti.aggiungi({ type: 'image', dataUrl: `data:image/png;base64,${png}`, description: 'schermata' }, { da: 'filo' });
+  });
+  const s = await apriCronologia(app, page, '#ricco');
+  const peso = async () => (await statoCronologia(app, page)).voci[0].miniatura?.length || 0;
+  await expect.poll(peso, { timeout: 15_000 }).toBeGreaterThan(0);
+  expect(await peso()).toBeLessThan(200_000);
+  await cliccaNellaCronologia(page, s.voci[0].incolla);
+  await expect.poll(() => page.locator('#ricco').evaluate((el) => el.querySelector('img')?.naturalWidth || 0), { timeout: 15_000 }).toBe(3840);
+});
+
 test('un indirizzo di posta copiato dal collegamento è buono per il campo email, e resta un collegamento dove si formatta', async ({ app, openTab, testServer }) => {
   const { page } = await apri(app, openTab, testServer);
   await page.locator('#link').evaluate((a) => { a.href = 'mailto:anna@esempio.test?subject=Ciao'; a.textContent = 'scrivimi'; });
