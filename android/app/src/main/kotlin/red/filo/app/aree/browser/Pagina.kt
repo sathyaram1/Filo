@@ -605,7 +605,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
 
     /** → vero se si è potuta chiudere: niente a metà, niente che suona, e una pagina che non risponde non si sa. */
     internal suspend fun siPuoRichiudere(): Boolean {
-        if (davanti) return false
+        if (davanti || guida != null) return false
         _vista.value?.onResume()
         val risponde = guarda()
         if (davanti || !risponde || aMeta || suona) { if (!davanti && !suona) _vista.value?.onPause(); return false }
