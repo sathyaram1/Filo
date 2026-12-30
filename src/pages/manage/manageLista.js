@@ -26,10 +26,11 @@
     // sezione, perché nessuna sezione è stata scelta.
     const SENZA_SEZIONI_LABEL = 'Segnalazioni';
 
-    mgList.addEventListener('click', (e) => {
+    mgList.addEventListener('click', (e) => clicSuRiga(e, RIGHE));
+    function clicSuRiga(e, righe) {
       const item = e.target.closest('.mg-item');
       if (!item || e.target.closest('.mg-dot')) return;
-      const fb = item.classList.contains('mg-item--result') ? null : RIGHE.voceDi(item);
+      const fb = item.classList.contains('mg-item--result') ? null : righe.voceDi(item);
       if (!fb) { if (item.dataset.id) openDetail(item.dataset.id); return; }
       const dom = e.target.closest('.mg-domanda-badge[data-domanda]');
       if (dom) { apriDomandaDelFeedback(dom.dataset.domanda, fb._id); return; }
