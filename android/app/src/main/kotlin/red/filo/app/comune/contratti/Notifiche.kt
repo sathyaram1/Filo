@@ -64,6 +64,23 @@ val Esito.parola get() = when (this) { Esito.SUONA -> "suonata"; Esito.SENZA_SUO
 /** Cosa ha deciso chi filtra. [perche]: per chi ha perso qualcosa. [frase]: com'è in breve, per la pagina di ciò che aspetta. */
 data class Decisione(val esito: Esito, val perche: String? = null, val aspetta: Boolean? = null, val frase: String? = null)
 
+/** Dove porta il tocco su una notifica: il suo messaggio, la sua app, o da nessuna parte se l'app non c'è più. */
+enum class Porta { CHAT, APP, NIENTE }
+
+/** [siRisponde]: la notifica ha ancora la sua risposta. */
+data class Strada(val porta: Porta, val siRisponde: Boolean)
+
+sealed interface EsitoRisposta {
+    /** La notifica non c'è più, o adesso è di un'altra chat: non è partito niente. */
+    data object Sparita : EsitoRisposta
+
+    /** L'app non l'ha presa. */
+    data object Rifiutata : EsitoRisposta
+
+    /** Consegnata all'app. [conferma] finisce se e quando l'app mostra il messaggio fra quelli dell'utente. */
+    class Affidata(val conferma: Deferred<Unit>) : EsitoRisposta
+}
+
 /** Chi conserva le notifiche: lo porta un'area sola. */
 interface RegistroDelleNotifiche {
     /** Quante ne arrivano in un giorno, in media. Nullo finché non ce n'è uno intero. */
