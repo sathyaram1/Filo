@@ -42,7 +42,7 @@ async function lezione(app, s) {
   return p;
 }
 
-test('r9: un pezzo di un video che il sito dà solo a chi è entrato si salva', async ({ app }) => {
+test('r8: un pezzo di un video che il sito dà solo a chi è entrato si salva', async ({ app }) => {
   test.setTimeout(90_000);
   const s = await conAccesso();
   try {
