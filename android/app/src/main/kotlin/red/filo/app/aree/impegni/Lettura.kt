@@ -68,16 +68,12 @@ private fun ZonedDateTime.detto() = ADESSO.format(this)
 private fun testoDi(riga: RigaNotifica) = JSONObject().put("chi", riga.mittente).put("testo", riga.testo?.take(LETTERE))
     .apply { if ((riga.testo?.length ?: 0) > LETTERE) put("continua", true) }
 
-internal fun richiesta(voci: List<DaLeggere>, modello: String, codice: String): Richiesta {
-    val righe = voci.mapIndexed { i, v ->
-        testoDi(v.riga).put("n", i + 1).put("app", v.riga.app ?: v.riga.pacchetto).put("arrivata", v.arrivo.detto())
-            .put("chat", v.riga.conversazione?.takeIf { it != v.riga.mittente }).put("titolo", v.riga.titolo?.takeIf { it != v.riga.mittente && it != v.riga.conversazione })
-            .apply {
-                if (v.prima.isNotEmpty()) put("prima", JSONArray(v.prima.map(::testoDi)))
-                if (v.aperti.isNotEmpty()) put("impegni", JSONArray(v.aperti.mapIndexed { n, a -> JSONObject().put("id", "a${n + 1}").put("cosa", a.cosa).put("quando", (a.nuovo ?: a.quando).locale(v.arrivo.zone).detto()).put("luogo", a.luogo) }))
-            }
-    }
-    val testo = inBusta(righe.joinToString("\n"), codice) + "\n\nTrova gli impegni nelle ${voci.size} notifiche."
+internal fun richiesta(v: DaLeggere, modello: String, codice: String): Richiesta {
+    val riga = testoDi(v.riga).put("app", v.riga.app ?: v.riga.pacchetto).put("arrivata", v.arrivo.detto())
+        .put("chat", v.riga.conversazione?.takeIf { it != v.riga.mittente }).put("titolo", v.riga.titolo?.takeIf { it != v.riga.mittente && it != v.riga.conversazione })
+    if (v.prima.isNotEmpty()) riga.put("prima", JSONArray(v.prima.map(::testoDi)))
+    if (v.aperti.isNotEmpty()) riga.put("impegni", JSONArray(v.aperti.mapIndexed { n, a -> JSONObject().put("id", "a${n + 1}").put("cosa", a.cosa).put("quando", (a.nuovo ?: a.quando).locale(v.arrivo.zone).detto()).put("luogo", a.luogo) }))
+    val testo = inBusta(riga.toString(), codice) + "\n\nTrova gli impegni in \"testo\"."
     return Richiesta(listOf(Messaggio.DellUtente(testo)), ISTRUZIONI, modello = modello, perche = RigaSpesa.DEGLI_IMPEGNI, sforzo = "low", subito = true, daSola = true)
 }
 
