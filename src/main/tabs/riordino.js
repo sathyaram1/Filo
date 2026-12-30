@@ -7,7 +7,6 @@ const {
 const { spingiAllaScheda } = require('../services/impostazioniPerOrigine');
 const ProxyTab = require('../services/proxyTab');
 const Cookies = require('../services/cookies');
-const FileDelComputer = require('../services/fileDelComputer');
 const IconaScheda = require('../services/iconaScheda');
 const GuardiaAppunti = require('../services/guardiaAppunti');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
