@@ -658,7 +658,7 @@
     const out = [];
     const words = normalize(phrase).replace(/[^a-zà-ÿ0-9\s]/g, ' ').split(/\s+/);
     for (const w of words) {
-      if (w.length < 4 || TITLE_STOPWORDS.has(w)) continue;
+      if (w.length < 4 || TITLE_STOPWORDS.has(w) || /^nuov[oaie]$/.test(w)) continue;
       const s = w.slice(0, 6);
       if (!out.includes(s)) out.push(s);
     }
