@@ -244,7 +244,7 @@
     onda.segni(S.segni || []);
     onda.pezzo(S.ripeti || null);
     onda.punto(S.punto || 0);
-    testo.metti(frasi());
+    testo.nuovo(frasi());
     $('manca').hidden = true;
     $('onda').hidden = false;
     $('tempo').hidden = false;
