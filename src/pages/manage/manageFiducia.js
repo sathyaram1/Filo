@@ -30,8 +30,10 @@
     // Al posto di «Fondi senza chiedermelo» e di «È mio»: vale PRIMA del lavoro. Lo scrive il server, mai la pagina;
     // non pulisce un ramo né le note già scritte da una sessione sporca (SPEC-DOMANDE.md §1.5).
     const TITOLO_FIDUCIA = 'L’hai letto e ti fidi: i giudici non servono più, il lavoro passa davanti a pari priorità, e un lavoro scritto solo da sessioni pulite si fonde senza chiederti il via libera.';
+    const siPuoSegnare = (fb) => MR.fiduciaCheck(fb, pagina.allFeedbacks);
+    const siPuoTogliere = (fb) => MR.fiduciaTogliCheck(fb, pagina.allFeedbacks);
     function titoloFiducia(fb) {
-      const c = MR.fiduciaCheck(fb);
+      const c = siPuoSegnare(fb);
       const dopo = MR.dopoIlSi(fb, opzSezioni());
       const attento = c.segnalato ? ` Attenzione: ${c.segnalato}, guardalo prima.` : '';
       return `${TITOLO_FIDUCIA}${attento}${dopo ? ` ${doveVa(dopo, c.segnalato)}` : ''}`;
