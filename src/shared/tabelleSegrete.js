@@ -167,7 +167,13 @@
         const r = rigaCsv(s, i, tab.sep);
         senzaCoda(r.celle, tab.n);
         if (r.celle.length === 1 && !r.celle[0].v.trim()) { vuota = righe.length > 0; i = r.fine; continue; }
-        if (!dellaTabella(r.celle, tab, vuota)) break;
+        if (!dellaTabella(r.celle, tab, vuota)) {
+          // Un titolo in mezzo («Lavoro:») non la chiude, se sotto c'è un'altra riga della stessa forma con una password.
+          const poi = r.celle.length === 1 && righe.length && rigaCsv(s, r.fine, tab.sep).celle;
+          if (!poi || poi.length !== tab.n || !strette(poi) || !dellaTabella(poi, tab, false) || !tab.colonne.some(({ i: k }) => conLaForma(poi[k].v))) break;
+          i = r.fine;
+          continue;
+        }
         righe.push(r);
         vuota = false;
         i = r.fine;
