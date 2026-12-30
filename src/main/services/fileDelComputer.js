@@ -448,7 +448,8 @@ async function diFoglio(g) {
 async function nelLettore(percorso, { prova = true } = {}) {
   const e = path.extname(String(percorso || '')).slice(1).toLowerCase();
   if (TESTI_IN_SCHEDA.has(e)) return true;
-  if (VISIBILI.has(e)) return false;
+  // Un .p7m in base64 sembra testo: mostrerebbe la firma, non il documento.
+  if (VISIBILI.has(e) || CONTENITORI.includes(e)) return false;
   const L = globalThis.SN_LINGUAGGI_CODICE;
   if (L.riconosci(percorso).codice || L.LINGUE.testo.ext.includes(e)) return true;
   if (require('./documentiTesto').apribileColProgramma(percorso)) return false;
