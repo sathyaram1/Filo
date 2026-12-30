@@ -881,6 +881,21 @@ test('pentagono rosso tornato da solo in correzione: lo dice, col perché, e non
   await page.locator('#mgSide').screenshot({ path: 'tests/.shots/livelli-pentagono-tornato-da-solo.png' });
 });
 
+test('il pentagono dice con quale origine il lavoro è stato giudicato, e l’hover cosa vuol dire', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const di = (origine, seq) => ({ ...FB_TORNATO, _id: `fb-origine-${origine}`, seq, livelli: { l4: { ...FB_TORNATO.livelli.l4, origine } } });
+  const casi = { owner: 'come lavoro tuo', manutentore: 'come lavoro del manutentore', altro: 'come non fidato' };
+  await apri(page, Object.keys(casi).map((o, i) => di(o, 810 + i)));
+  for (const [origine, testo] of Object.entries(casi)) {
+    await page.evaluate((id) => window.__mgTest.openDetail(id), `fb-origine-${origine}`);
+    await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
+    const riga = page.locator('#mgSideBody .mg-liv-riga', { hasText: 'Giudicato:' });
+    await expect(riga).toHaveText(new RegExp(`${testo}$`));
+    await expect(riga).toHaveAttribute('title', /Il controllo (cerca|guarda)/);
+    await page.locator('#mgSide').screenshot({ path: `tests/.shots/livelli-pentagono-origine-${origine}.png` });
+  }
+});
+
 test('l’esito del salto non diventa mai un «fatto» generico', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [FB_BOCCIATO], { saltaReply: { ok: true, esito: 'conflitto' } });
