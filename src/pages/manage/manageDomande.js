@@ -1063,7 +1063,7 @@
     art.dataset.id = idDi(d);
     art.appendChild(testata(d));
     // «Testo originale» lo apre qui, sotto il titolo: chi lo chiede non deve scorrere fino in fondo.
-    const originaleInCima = riscritta(d) && originali.has(d.id);
+    const originaleInCima = D.riscritta(d) && originaleAperto(d);
     if (originaleInCima) art.appendChild(sezione('mg-dq-originale', 'Testo originale', md(d.notePerAgenti)));
     if (d.illeggibile) {
       art.appendChild(el('p', 'mg-dq-esito mg-dq-esito--err', 'Il server non riesce ad aprire il testo di questa domanda.'));
