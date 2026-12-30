@@ -17,6 +17,7 @@ import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Offerto
+import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.dollari
 import red.filo.app.comune.normalizza
