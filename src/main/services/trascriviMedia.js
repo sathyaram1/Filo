@@ -79,16 +79,16 @@ function prepara(msg, sender) {
   return { ok: true, id };
 }
 
-const fileTemporaneo = () => path.join(require('electron').app.getPath('temp'), `filo-media-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
-
-// L'avanzamento di uno scarico, al più quattro volte al secondo: un file grande arriva in decine di migliaia di pezzi.
-function scarico(avanza) {
-  let ultimo = 0;
-  return (ricevuti, totale) => {
-    if (!avanza || Date.now() - ultimo < AVANZA_MS) return;
-    ultimo = Date.now();
-    avanza({ fase: 'scarico', ricevuti, totale: totale || 0 });
-  };
+// Un video del computer: si legge dov'è, con lo stesso tetto.
+async function byteDelFile(file) {
+  try {
+    const { size } = await fs.promises.stat(file);
+    if (size > T.MAX_BYTE) throw T.troppoGrande(size);
+    return await fs.promises.readFile(file);
+  } catch (e) {
+    if (e && e.code === 'MEDIA_TROPPO') throw e;
+    throw errore('MEDIA_ILLEGGIBILE', 'Il file del video non si apre più: forse è stato spostato o cancellato.');
+  }
 }
 
 // Scaricato come «Salva audio come» (sessione della scheda, Referer ridotto), su un file temporaneo e col tetto.
