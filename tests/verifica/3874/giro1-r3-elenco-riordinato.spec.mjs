@@ -1,5 +1,5 @@
-// r3 di #3874, giro 1: conversazione aperta con un clic; se intanto cambia l'ultima riga dell'elenco a fianco, il testo
-// non torna nella sua conversazione.
+// r3 di #3874, giro 1: basta che cambi una riga appena sopra la casella (un «mi piace» sotto il messaggio, l'ultima voce
+// dell'elenco delle conversazioni) e il testo non torna al suo posto.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { EDITOR, quanti, ricarica } from '../../helpers/editorDelSito.mjs';
 
