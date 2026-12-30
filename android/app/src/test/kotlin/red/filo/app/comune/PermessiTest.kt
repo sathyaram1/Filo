@@ -42,11 +42,29 @@ class PermessiTest {
         ActivityScenario.launch(AttivitaPrincipale::class.java).use { scena ->
             scena.onActivity { attivita ->
                 esito = CoroutineScope(Dispatchers.Main.immediate).async(start = CoroutineStart.UNDISPATCHED) { permessi.chiedi(permesso) }
+                if (accetta != null) permessi.daDire.value?.rispondi?.invoke(accetta)
                 risponde(attivita)
-                assertTrue("chi ha chiesto ha la risposta", esito.isCompleted)
+                if (accetta != null) assertTrue("chi ha chiesto ha la risposta", esito.isCompleted)
             }
         }
-        return runBlocking { esito.await() }
+        return runBlocking { withTimeout(10_000) { esito.await() } }
+    }
+
+    /** Senza, il Play Store rifiuta Filo; e chi ha detto «Non ora» ad Android non ha ancora detto di no. */
+    @Test
+    fun `di un permesso delicato Android si sente chiedere solo dopo Accetto`() {
+        val delicati = Permesso.entries.filter { it.dichiarazione != null && permessi.esiste(it) }
+        assertTrue(delicati.containsAll(listOf(Permesso.PERSONE, Permesso.USO_DELLE_APP, Permesso.NOTIFICHE, Permesso.FOTOCAMERA, Permesso.MICROFONO)))
+        for (permesso in delicati) for (risposta in listOf(null, false)) {
+            val esito = chiedi(permesso, accetta = risposta) {
+                if (risposta == null) assertEquals(permesso.dichiarazione!!.titolo, permessi.daDire.value?.dichiarazione?.titolo)
+                assertNull("$permesso", shadowOf(it).lastRequestedPermission)
+                assertNull("$permesso", shadowOf(it).nextStartedActivityForResult)
+            }
+            assertEquals("$permesso", StatoPermesso.MAI_CHIESTO, esito)
+            assertNull("la dichiarazione se ne va con la finestra", permessi.daDire.value)
+            permesso.componente?.let { assertFalse("$permesso", componenti.acceso(it)) }
+        }
     }
 
     /** La domanda che Android fa da sé, con due tasti. */
