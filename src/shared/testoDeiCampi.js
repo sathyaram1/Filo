@@ -141,8 +141,8 @@
       .map((p) => ({ ...p, n: p.t.join('').length, t: p.t.join(' ') }));
   }
   const inScritte = (x) => (x && Array.isArray(x.livelli) ? x.livelli : []).map(scritteDi).filter((l) => l.length);
-  // La lista delle conversazioni a fianco: scritte corte, e fra queste una che sta anche nella conversazione aperta. È
-  // uguale per tutte, e non dice quale.
+  // La lista delle conversazioni a fianco: nomi corti, da soli o ognuno con la sua anteprima, e fra queste scritte una che
+  // sta anche nella conversazione aperta. È uguale per tutte, e non dice quale.
   function senzaElenchi(livelli) {
     const interni = new Set();
     return livelli.filter((l, i) => {
