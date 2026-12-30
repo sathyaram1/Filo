@@ -47,9 +47,9 @@
     const GUASTO = 'Non sono riuscito a mandarla. Riprova fra poco.';
     // Le parole corrette nel riquadro sono dell'utente, e il main lo deve sapere: un segreto scritto da lui si conferma.
     let parole = [];
-    const proponi = () => manda({ type: MSG().FILO_RUN_ACTION, action, parole });
-    const chiedi = async (r) => {
-      const campo = r.needsConfirm < 3 && (r.parti || []).find((p) => p && p.citazione === action.testo);
+    const proponi = () => manda({ type: MSG().FILO_RUN_ACTION, action, parole, rifiuto: true, ...(chat ? { chatId: chat } : {}) });
+    const chiedi = async (r, { correggi }) => {
+      const campo = correggi && (r.parti || []).find((p) => p && p.citazione === action.testo);
       if (campo) Object.assign(campo, { correggibile: true, citazione: bozza.testo || action.testo });
       const opts = { title: 'Filo chiede conferma', text: r.describe || '', parti: r.parti, avviso: r.avviso || '' };
       const risposta = await Conferma.chiedi({ livello: r.needsConfirm, opts, action, manda });
