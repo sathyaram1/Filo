@@ -485,6 +485,15 @@ function gestiDellaPaginaNuova(wc, { ereditato = false } = {}) {
   if (!ereditato) wc._filoGestoAlle = 0;
   wc._filoGestoFinestraAlle = 0; wc._filoMenuAperto = null;
   wc._filoGestoUiAlle = 0; wc._filoGestoSuFiloAlle = 0; wc._filoScorciatoiaAlle = 0; wc._filoPaginaDal = Date.now();
+  wc._filoVestitaDal = 0;
+}
+
+// Filo ha coperto la pagina arrivata col suo lettore video (#3491): da qui un clic è per lui anche prima della ricevuta, e
+// alla pagina non dà niente. Senza, «Salva» premuto appena aperto un video non sarebbe un gesto di nessuno.
+function vestitaDiFilo(wc) { if (wc) wc._filoVestitaDal = Date.now(); }
+function inputSulVestito(wc) {
+  const dal = wc._filoVestitaDal || 0;
+  return dal ? Math.max(0, ...(wc._filoInputSospesi || []).map((s) => s.alle).filter((t) => t > dal)) : 0;
 }
 
 function gestoRecente(wc) {
