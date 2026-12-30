@@ -1,6 +1,6 @@
 // La pagina del lettore audio (#3492): suona un file, ricorda dove si era e cosa ci si è fatto, prepara il brano dopo.
 // Il file non si scrive mai: punto, segni, testo e scelte li tiene il main (services/lettoreAudio.js).
-// Pezzi: attrezzi.js, onda.js, testo.js, coda.js, aiuto.js. Prove: tests/lettore-audio.spec.mjs.
+// Pezzi: attrezzi.js, onda.js, testo.js, coda.js, segni.js, esce.js, aiuto.js. Prove: tests/lettore-audio.spec.mjs.
 
 (function () {
   'use strict';
