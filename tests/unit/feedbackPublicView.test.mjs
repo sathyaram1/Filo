@@ -78,10 +78,7 @@ test('la scheda porta i campi pubblici e NIENTE altro', () => {
 test('col titolo ripulito dal server la scheda porta quello, anche quando si pubblica dalla lista (#3794)', () => {
   const fb = { ...PULITO, name: 'Mario Rossi perde le schede', titoloPubblico: 'Schede perse' };
   assert.equal(V.cardFor(fb).name, 'Schede perse');
-  require(join(ROOT, 'src', 'shared', 'feedback.js'));
-  const { CAMPI_LISTA } = globalThis.SN_FEEDBACK;
-  const dallaLista = Object.fromEntries(Object.entries(fb).filter(([k]) => k === '_id' || CAMPI_LISTA.includes(k)));
-  assert.equal(V.cardFor(dallaLista).name, 'Schede perse');
+  assert.equal(V.cardFor(dallaLista(fb)).name, 'Schede perse');
 });
 
 // Com'è un documento per chi pubblica: solo i campi che il giro generale chiede.
