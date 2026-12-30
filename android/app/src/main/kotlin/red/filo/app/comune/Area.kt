@@ -64,6 +64,9 @@ interface Area {
     fun registroNotifiche(servizi: Servizi): RegistroDelleNotifiche? = null
     fun filtro(servizi: Servizi): FiltroDelleNotifiche? = null
 
+    /** A chi si segnala una risposta: lo porta un'area sola. */
+    fun segnalazioni(servizi: Servizi): Segnalazioni? = null
+
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null
 
