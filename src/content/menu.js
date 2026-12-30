@@ -1249,6 +1249,7 @@
       list.appendChild(noResults);
       list.appendChild(emptyMsg);
       sub.appendChild(list);
+      mostraMiniature();
 
       // Mentre l'utente cerca, non far chiudere il sotto-menu (mouse fuori).
       input.addEventListener('focus', () => {
