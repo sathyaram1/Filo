@@ -38,8 +38,10 @@ import red.filo.app.FiloApp
 import red.filo.app.aree.browser.Browser
 import red.filo.app.aree.browser.Sonda
 import red.filo.app.aree.casa.Casa
+import red.filo.app.aree.filo.IlFilo
 import red.filo.app.aree.ricerca.Ricerca
 import red.filo.app.comune.Area
+import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
