@@ -401,7 +401,8 @@ function salva(id, cambi) {
     if (k === 'frase') {
       const f = s.testo && s.testo.frasi.find((q) => q.da === y.da);
       if (f) { f.testo = y.testo; f.corretta = y.corretta; }
-    } else s[k] = y;
+    } else if (k === 'segni') s.segni = L.conSegni(s.segni, y);
+    else s[k] = y;
   }
   const tipo = s.tipoScelto || s.tipo || null;
   if (v.tipo !== tipo) { v.tipo = tipo; if (!eEffimera(id)) salvaIndice(); }
