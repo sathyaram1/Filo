@@ -308,7 +308,10 @@ private fun InCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, slitta: Slitta, 
 
 @Composable
 private fun Posto(casa: StatoDellaCasa, vista: VistaDellaCasa, posto: Int, app: AppInstallata?, vie: List<CustomAccessibilityAction>, volte: Int, modifier: Modifier) {
-    val (ricevente, sopra) = riceve { cosa -> (cosa.origine as? AppInstallata)?.let { casa.lasciata(it, posto) } }
+    val (ricevente, sopra) = riceve { cosa ->
+        val portata = cosa.origine as? AppInstallata
+        if (portata != null) casa.lasciata(portata, posto) else casa.servizi.aree.riquadro?.lasciata(cosa, Dove.SOTTO)
+    }
     val accesa = sopra && LocalAmbiente.current.cosa?.origine is AppInstallata
     val orlo = Modifier.border(2.dp, if (accesa) Tema.accento else Color.Transparent, RoundedCornerShape(Tema.raggio))
     if (app == null) return Spacer(modifier.then(ricevente).then(orlo).heightIn(min = 90.dp))
