@@ -58,7 +58,8 @@
     ['etc', 'systemd'], ['etc', 'init.d'], ['etc', 'xdg', 'autostart'], ['etc', 'bash.bashrc'],
     ['etc', 'zshrc'], ['etc', 'environment'], ['library', 'launchagents'], ['library', 'launchdaemons'],
     ['library', 'startupitems'], ['programdata', 'microsoft', 'windows', 'start menu', 'programs', 'startup'],
-  ];
+    // Sul Mac /etc e /var sono collegamenti a /private/etc e /private/var.
+  ].flatMap((p) => (p[0] === 'etc' || p[0] === 'var' ? [p, ['private', ...p]] : [p]));
   const DELICATI_IN_CASA = [
     ['.ssh'], ['.gnupg'], ['.aws'], ['.azure'], ['.kube'], ['.docker'], ['.password-store'], ['.mozilla'],
     ['.config', 'google-chrome'], ['.config', 'chromium'], ['.config', 'bravesoftware'], ['.config', 'microsoft-edge'],
