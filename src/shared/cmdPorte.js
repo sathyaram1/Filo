@@ -152,6 +152,25 @@
     return esiti.includes('ingresso') ? 'ingresso' : esiti.includes('ignoto') ? 'ignoto' : '';
   }
 
+  // ── Chi si trova nella cartella dei propri programmi ───────────────────────
+  // Due domande su un comando lanciato da ~/bin (#3848): `qui`, se può mettere un file nella cartella in cui si trova senza
+  // nominarla; `nomi`, se una sua parola può essere un file che scrive. Chi posa e chi scarica li legge già `cosaApre`.
+  const NON_LAVORA_SUI_FILE = new Set(['kill', 'killall', 'pkill', 'taskkill', 'shutdown', 'reboot', 'restart', 'halt', 'poweroff', 'net', 'date', 'hostname']);
+  const SCRIVONO_CHI_NOMINANO = new Set([MOTIVI.modifica, MOTIVI.sistemaCambia, MOTIVI.cancella, MOTIVI.imposta, MOTIVI.forza]);
+  const GIT_SOLO_REGISTRO = new Set(['add', 'commit', 'push', 'fetch', 'tag', 'branch', 'remote', 'notes', 'gc', 'prune', 'reflog', 'reset']);
+  const GIT_NON_QUI = new Set(['clone', 'init', 'config', 'worktree', 'rm']);
+  // Di questi il file che esce si legge dai nomi: chi sposta o rinomina toglie anche quello di prima.
+  const TOLGONO = /^(?:mv|move|move-item|mi|ren|rename|rename-item|rni|gzip|gunzip)$/;
+  // I pacchetti messi altrove: quelli del sistema, e quelli di un gestore di progetti quando li mette per tutti.
+  function pacchettiAltrove(prog, parole, motivo) {
+    const sub = String(parole[1] || '').toLowerCase();
+    if (motivo !== MOTIVI.pacchetti) return prog !== 'uv' && prog !== 'cargo' ? !/^(?:poetry|pipenv|pdm|npm|pnpm|yarn|bun)$/.test(prog) || parole.some((t) => /^(?:-g|--global|global)$/.test(t)) : /^(?:tool|pip|install)$/.test(sub);
+    return false;
+  }
+  function daiProgrammi(prog, parole, det, inst) {
+    return null;
+  }
+
   const CARTELLE_MAX = 8;
   function porteAperte(testo, c, lavoro, prof = 0) {
     if (prof > 8 || lavoro.passi <= 0) return 'ignoto';
