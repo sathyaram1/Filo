@@ -468,10 +468,9 @@ async function azioneCartaHome(action, { sender, chatId }) {
   // Una voce del computer nella griglia si toglie e si rimette con la sua impostazione, come dal suo riquadro.
   const voce = CH.risolvi(action.carta, { esatto: true });
   if ((tipo === 'togli' || tipo === 'aggiungi') && CH.ID_SISTEMA.includes(voce)) {
-    // Una senza un posto suo (è nel «+» perché la griglia era piena) prende il primo libero, o il perché del no.
-    const l = tipo === 'aggiungi' ? await require('../carteHome').leggi() : null;
-    if (l && !l.griglia.includes(voce) && !l.assenti.includes(voce)) {
-      const messa = await require('../carteHome').modifica({ tipo: 'aggiungi', carta: voce });
+    // Senza un posto libero l'impostazione resta com'era, e si dice il perché.
+    if (tipo === 'aggiungi') {
+      const messa = await require('../carteHome').mostraVoce(voce);
       if (messa.errore) return { executed: false, kept: false, output: { error: messa.errore, ...await descriviCarte(messa.layout) } };
       if (messa.cambiato) annunciaCarteHome(messa.layout, sender);
     }
