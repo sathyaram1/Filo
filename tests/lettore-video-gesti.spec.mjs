@@ -74,7 +74,7 @@ async function corsoConAccesso(file) {
 
 test('la lezione di un corso con l’accesso: se ne salva un pezzo, e spento il sito resta la copia tenuta', async ({ app }) => {
   test.setTimeout(150_000);
-  const lezione = videoDiProva(ffmpeg, join(base, 'lezione.mp4'), { secondi: 1300, w: 160, h: 90 });
+  const lezione = videoDiProva(ffmpeg, join(base, 'lezione.mp4'), { secondi: 1300, w: 160, h: 90, fps: 5 });
   const { sito, spegni } = await corsoConAccesso(lezione);
   const apri = (url) => app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u, {}); }, url);
   try {
