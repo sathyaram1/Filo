@@ -2372,7 +2372,7 @@
     docEl.focus();
     const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
     if (r && docEl.contains(r.startContainer)) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
-    incollaTesto(text);
+    INCOLLA.incollaTesto(text);
   });
   // Il testo semplice nel foglio, nel punto della selezione: una strada sola per l'incolla e per il rilascio.
   function incollaTesto(text) {
