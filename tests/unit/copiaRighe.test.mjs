@@ -65,7 +65,7 @@ test('#3790: senza un portachiavi niente va sul disco; la copia in chiaro di pri
   assert.equal((await nuova.riletto()).righe.size, 5);
 });
 
-test('due salvataggi di filadiventano una scrittura sola, con le righe di tutti e due', async () => {
+test('due salvataggi di fila diventano una scrittura sola, con le righe di tutti e due', async () => {
   const { f, c, righe } = await scritta(10);
   righe.set('r1', { a: 1 });
   c.salva({ testa: { n: 1 }, righe, cambiate: ['r1'] });
