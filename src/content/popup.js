@@ -55,22 +55,22 @@
 
   // Un errore dell'AI mostrato in un riquadro: la frase e, sotto, la strada per togliere l'ostacolo. Viaggiano
   // insieme da qui perché ogni superficie che scriveva solo la frase lasciava l'utente senza strada (#663).
-  // `riprova`: chi l'ha chiesta la rifà da qui (#3444).
+  // `riprova`: chi l'ha chiesta la rifà da qui (#3444). `interrotta` e `da`: una trascrizione ferma a metà (#1815).
   function scriviErrore(host, res, opts) {
     if (!host) return null;
     conta({ misura: 'errore-modello', code: String((res && (res.code || res.errorCode)) || ''), status: Number(res && res.status) || 0 });
-    host.textContent = frasePerLUtente(res);
+    host.textContent = [opts && opts.interrotta, frasePerLUtente(res)].filter(Boolean).join(' ');
     const rimedio = mostraRimedio(host, res, opts);
-    tastoRiprova(host, opts && opts.riprova);
+    tastoRiprova(host, opts && opts.riprova, opts && opts.da);
     return rimedio;
   }
-  function tastoRiprova(host, riprova) {
+  function tastoRiprova(host, riprova, da = '') {
     if (!host || typeof riprova !== 'function') return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sn-msg-riprova';
-    btn.textContent = I18n ? I18n.t('msg_riprova') : 'Riprova';
-    btn.title = I18n ? I18n.t('msg_riprova_hint') : '';
+    btn.textContent = da ? I18n.t('popup_transcribe_resume') : I18n ? I18n.t('msg_riprova') : 'Riprova';
+    btn.title = da ? I18n.t('popup_transcribe_resume_hint', da) : I18n ? I18n.t('msg_riprova_hint') : '';
     btn.addEventListener('click', (e) => {
       // Riprovare spende: un clic finto del sito non la rifà.
       const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
