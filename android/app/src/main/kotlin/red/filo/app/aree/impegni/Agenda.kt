@@ -49,6 +49,9 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
     private val registro get() = servizi.aree.registroNotifiche
     private val unoAllaVolta = Mutex()
 
+    /** Le righe che stanno chiedendo qualcosa ([chiedi]): tornando in Filo, magari proprio dal permesso negato, la domanda deve esserci ancora. */
+    private val chieste = mutableSetOf<String>()
+
     val tutti: Flow<List<RigaImpegno>> get() = tabella.tutti()
 
     suspend fun dellaChat(chat: String) = tutti.first().filter { it.chat == chat && (it.nuovo ?: it.quando) > adesso() && !it.saltato }
