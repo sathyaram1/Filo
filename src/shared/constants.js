@@ -1210,6 +1210,9 @@
   const BARRA_LATERALE_LIMITI = Object.freeze({ attesaMs: [100, 3000], uscitaMs: [100, 5000] });
   // Le velocità offerte per un video o un audio: il tasto destro nelle pagine e il lettore di Filo.
   const VELOCITA_VIDEO = Object.freeze([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
+  // Quella accanto a `v`, più svelta o più lenta (undefined in fondo alla fila), e come si legge.
+  const velocitaAccanto = (v, verso) => (verso > 0 ? VELOCITA_VIDEO.find((x) => x > v + 0.001) : VELOCITA_VIDEO.findLast((x) => x < v - 0.001));
+  const scriviVelocita = (v) => `${String(Math.round(Number(v) * 100) / 100).replace('.', ',')}×`;
   // Un'immagine allegata a una chat: nella home sopra il tetto entra come file col suo percorso, e senza percorso la
   // frase lo dice (#1298); l'Aiuto i file non li apre: oltre il tetto rimpicciolisce l'immagine (lato più lungo in
   // pixel), e solo oltre il tetto di lettura dice che non entra (#1623).
