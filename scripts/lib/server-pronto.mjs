@@ -44,7 +44,7 @@ function tentativiSulServer(git, clone, { id, legato = '', daCapoMs = 0 }, esclu
   const antenato = (a, b) => git(clone, ['merge-base', '--is-ancestor', a, b]).ok;
   const linea = new Set(git(clone, ['rev-list', '--first-parent', main]).out.split('\n'));
   const rami = righe.split('\n').filter(Boolean).map((r) => ({ head: r.slice(0, r.indexOf(' ')), ramo: r.slice(r.indexOf(' ') + 1) }))
-    .filter((t) => t.ramo !== escludi && (t.ramo === legato || stampoDelTentativo(t.ramo, id)) && (!daCapoMs || baseDopoIlDaCapo(t.ramo, daCapoMs)))
+    .filter((t) => t.ramo !== escludi && (t.ramo === legato || leggiTentativo(t.ramo)?.id === idNelRamo(id)) && (!daCapoMs || baseDopoIlDaCapo(t.ramo, daCapoMs)))
     .map((t) => ({ ...t, fuso: antenato(t.head, main), vuoto: linea.has(t.head) }));
   const superati = tentativiSuperati(rami);
   const vivi = rami.filter((t) => !t.fuso && !superati.has(t.ramo));
