@@ -399,7 +399,6 @@ const COMANDI = {
   // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra. Le prove per
   // ultime: le opzioni in coda, come --tests, valgono per loro.
   async test(qui, versioni, args) {
-    if (!args.length) return; // PROVOCAZIONE, da togliere (#4408).
     // Chi sceglie quali prove correre non aspetta l'altra edizione.
     const confronta = !args.length && existsSync(join(PROGETTO, 'app', 'src', 'soloPlay'));
     await conImmagini(qui, versioni, ['--continue', ...(confronta ? [':app:assembleDebug'] : []), 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]);
@@ -435,9 +434,7 @@ const COMANDI = {
     if (no) throw new Fermo(no);
     const foto = join(PROGETTO, 'app', 'build', 'outputs', 'connected_android_test_additional_output');
     rmSync(foto, { recursive: true, force: true });
-    // PROVOCAZIONE, da togliere (#4408).
-    await offline(qui, versioni, ['assembleDebug', 'assembleDebugAndroidTest']);
-    await (await import('./lib/android-provocazione.mjs')).provoca({ adb: (a) => lancia(adb, a, { cwd: qui.sdk }), apk: join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk'), pausa });
+    await offline(qui, versioni, ['connectedDebugAndroidTest', '--rerun', ...args]);
     const png = fileSotto(foto).filter((f) => f.endsWith('.png'));
     console.log(png.length ? `✓ Screenshot: ${png.map((f) => join(foto, f)).join(', ')}` : '✓ Prove verdi, ma nessuno screenshot è tornato dal telefono.');
     const collegati = [...String(devices).matchAll(/^(\S+)\tdevice\s*$/gm)].map((m) => m[1]);
