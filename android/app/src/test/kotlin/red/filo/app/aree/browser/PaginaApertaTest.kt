@@ -97,7 +97,7 @@ class VistaCheVa : ShadowWebView() {
                     .put("campi", JSONArray(listOfNotNull(Campi[dove]).map { JSONObject().put("k", "INPUT|text|nome||0").put("v", it) })).toString(),
             )
             script == Sonda.TESTO -> JSONObject.quote(testo)
-            "dati.forEach" in script -> "\"1\"".also { Rimessi += script }
+            "dati.forEach" in script -> "\"1\""
             else -> null
         }
         Handler(Looper.getMainLooper()).post { poi?.onReceiveValue(risposta ?: "null") }
