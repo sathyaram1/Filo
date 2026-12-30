@@ -197,15 +197,12 @@ test('la lettura che il server ha già segnato non aspetta una seconda chiamata;
   assert.deepEqual([inCoda.ordine[0], inCoda.restano], ['sporca', 0], 'lo sporco rimasto in coda parte adesso');
 });
 
-test('lo sporco annotato solo in locale vale come sporco: il biglietto non parte con le scritture, e si dice perché', async () => {
+test('una domanda non fidata annotata solo in locale vale come sporco: non si scrive niente finché il server non lo sa', async () => {
   await conBiglietto(async ({ env, cwd }) => {
     const s = serverCheNonPrendeLoSporco();
-    const riga = await B.rigaSporco('letta D-2', ['testo di una domanda non fidata'], { env, cwd, deps: s.deps });
+    const riga = await B.rigaSporco('letta D-2', ['testo di una domanda non fidata'], { env, cwd, letti: [{ tipo: 'domanda', id: 'D-2' }], deps: s.deps });
     assert.match(riga, /annotato in locale/);
-    const p = await B.perScrivere({ env, cwd, deps: s.deps });
-    assert.equal(p.segreto, '');
-    assert.match(p.motivo, /annotata solo in locale.*nasce non fidato/);
-    assert.equal(await B.segretoPerScrivere({ env, cwd, deps: s.deps }), '');
+    await assert.rejects(B.perScrivere({ env, cwd, deps: s.deps }), /Non ho scritto niente/);
     assert.equal(B.segretoPerLeggere({ env, cwd }), SEGRETO, 'una lettura lo porta: il server ci segna sporco e segno');
     // feedback:apri: il biglietto va per il solo segno, la fiducia non la dà.
     const b = await B.trovaBiglietto({ env, cwd, deps: s.deps });
