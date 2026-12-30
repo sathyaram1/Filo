@@ -42,7 +42,7 @@
     },
     {
       scrive: ['lettoreAudio.spente'],
-      aiuto: '"nessuna" | "trascrivi" | "ripeti" | "trascrivi, ripeti" (le proposte del lettore audio da non mostrare più; "nessuna" le rimette tutte)',
+      aiuto: `"nessuna", oppure una o più fra ${PROPOSTE.map((p) => `"${p}"`).join(', ')} (le proposte del lettore audio da non mostrare più; "nessuna" le rimette tutte)`,
       costo: 1,
       keys: ['proposte_lettore_audio', 'proposte del lettore audio', 'proposte spente del lettore audio', 'lettoreaudio.spente'],
       build(v) {
