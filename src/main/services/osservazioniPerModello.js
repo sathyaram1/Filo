@@ -1892,9 +1892,8 @@ function toolResultText({ action, res, rendered }, giro = null) {
     // credere al modello che fosse ancora da fare.
     let done = '';
     // #2887.1 — l'app che una mossa a griglia piena ha mandato nel «+»: senza il suo nome Filo non lo può dire.
-    const nelPiu = res.output && Array.isArray(res.output.finiteNelPiu)
-      ? res.output.finiteNelPiu.map((x) => String((x && x.nome) || '').trim()).filter(Boolean) : [];
-    try { done = descriviPerModello(nelPiu.length ? { ...action, _nelPiu: nelPiu } : action, { fatto: true }); } catch (_) {}
+    const nelPiu = res.output && Array.isArray(res.output.finiteNelPiu) ? res.output.finiteNelPiu : [];
+    try { done = descriviPerModello(nelPiu.length ? { ...action, _output: { finiteNelPiu: nelPiu } } : action, { fatto: true }); } catch (_) {}
     done = String(done || describe()).replace(/\.+\s*$/, '');
     if (nelPiu.length) return `Eseguita: ${done}. Diglielo nella risposta: senza, un'app che non vede più gli sembrerebbe sparita.`;
     // #949 — un cambio fatto da Filo dice cosa ha cambiato e come si torna indietro.
