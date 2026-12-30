@@ -44,7 +44,13 @@ export function rigaSegnoServer(chiesto, r) {
 
 /** La riga dopo `nota` o `sblocca`: lo sblocco di un guasto nelle note non scrive (#2215). PURA. */
 export function rigaNotaOSblocco(x) {
+  if (x.sbloccato === 'arenato') {
+    const dove = x.riprende === 'fusione' ? 'torna in attesa della fusione, coi controlli che aveva già passato' : 'torna in lavorazione dal suo ramo, i controlli si rifanno';
+    return `#${x.numero}: sbloccato (arenato), ${dove}.${x.domandaChiusa ? ` ${x.domandaChiusa} è chiusa.` : ''}`;
+  }
   if (x.notaScritta === false) return `#${x.numero}: sbloccato (${x.sbloccato}), nelle note non ho scritto niente: il lavoro riparte con chi lo prende dopo.`;
+  // Il comando giusto lo dice l'avviso del server, che conosce la fiducia del lavoro (#3881).
+  if (x.resta) return `#${x.numero}: nota scritta, ma il lavoro resta fermo (${x.resta}).`;
   return `#${x.numero}: nota scritta${x.sbloccato ? `, il lavoro fermo (${x.sbloccato}) riparte con chi lo prende dopo` : ''}.`;
 }
 
