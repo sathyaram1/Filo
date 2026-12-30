@@ -1292,8 +1292,8 @@ export function finestraOrchestratore(linee) {
     messaggi.set(id, { primo: Math.min(m.primo, ms), ultimo: Math.max(m.ultimo, ms) });
   }
   for (const { primo, ultimo } of messaggi.values()) if (primo <= inizio && ultimo > inizio) inizio = ultimo;
-  const prima = turni.filter((t) => t <= inizio);
-  const dentro = turni.filter((t) => t > inizio);
+  const prima = turni.filter((t) => t.ms <= inizio).reduce((m, t) => (!m || t.ms >= m.ms ? t : m), null);
+  const dentro = turni.filter((t) => t.ms > inizio).map((t) => t.ms);
   return {
     inizioMs: inizio,
     righe: voci.filter((v) => Number.isFinite(v.ms) && v.ms > inizio).map((v) => v.l),
