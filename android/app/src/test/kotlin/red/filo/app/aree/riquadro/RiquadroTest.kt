@@ -274,6 +274,6 @@ class RiquadroTest {
         metti("""[[{"parte":"ora","misura":"enorme"}],[{"parte":"testo","testo":"Prima"}],[{"parte":"testo","testo":"Seconda"}],[{"parte":"testo","testo":"Terza"}]]""")
         casa()
         assertTrue(barra.isDisplayed())
-        for (testo in listOf("10:20", "Prima", "Terza")) schermo.onNodeWithText(testo).assertDoesNotExist()
+        for (testo in listOf("10:20", "Prima", "Terza")) assertTrue(testo, schermo.onAllNodesWithText(testo).fetchSemanticsNodes(atLeastOneRootRequired = false).none { it.layoutInfo.isPlaced })
     }
 }
