@@ -210,7 +210,53 @@ class PaginaApertaTest {
         assertNull("nell'archivio non ci va", servizi.archivio.pagine().campi(lettera.id))
         lettera.ricarica()
         passa()
-        assertTrue("ricaricata, torna", Rimessi.any { "Cara Rosa" in it })
+        assertTrue("ricaricata, torna", Lanciati.any { (_, script) -> "Cara Rosa" in script })
+    }
+
+    @Test
+    fun `ciò che si è scritto in un sito non arriva mai a un altro`() = conPagine { p ->
+        val modulo = "https://scuola.it/mensa"
+        val truffa = "https://truffa.ru/"
+        Testi[modulo] = "Iscrizione mensa"
+        Campi[modulo] = "Emma Rossi"
+        fun aChi() = Lanciati.filter { (_, script) -> "Emma Rossi" in script }.map { it.first }.distinct()
+        suspend fun cadeLaRete(pagina: Pagina) { pagina.sbaglia(Errore.SenzaRete()); passa() }
+
+        // Ricaricato senza rete, si torna al sito da cui si veniva.
+        val indietro = apri(p, truffa, "Un premio per te")
+        finta(indietro).vai(modulo)
+        passa()
+        indietro.ricarica()
+        cadeLaRete(indietro)
+        assertTrue(indietro.indietro())
+        passa()
+        assertEquals(truffa, indietro.indirizzo)
+        assertEquals("con «Indietro»", emptyList<String>(), aChi())
+
+        // Dopo lo stesso errore si scrive un altro indirizzo, che arriva subito o solo riprovando.
+        for (riprovando in listOf(false, true)) {
+            val altrove = apri(p, modulo, "Iscrizione mensa")
+            passa()
+            altrove.ricarica()
+            cadeLaRete(altrove)
+            if (riprovando) Testi -= truffa
+            altrove.vai(truffa)
+            if (riprovando) { cadeLaRete(altrove); Testi[truffa] = "Un premio per te"; altrove.ricarica() }
+            passa()
+            assertEquals(truffa, altrove.indirizzo)
+            assertEquals("riprovando: $riprovando", emptyList<String>(), aChi())
+        }
+
+        // Richiuso, e riaperto quando il suo indirizzo porta a un altro sito.
+        servizi.archivio.pagine().metti(RigaPagina(900, ora, "2026-12-14", "https://scuola.it/gita", "scuola.it", "Gita", "Iscrizione alla gita"))
+        servizi.archivio.pagine().mettiCampi(RigaCampi(900, ora, campiInTesto(listOf(Campo("INPUT|text|nome||0", "Emma Rossi")), 0)))
+        Rimandi["https://scuola.it/gita"] = truffa
+        p.pagine.ambito.launch { p.pagine.ritrova("900") }
+        aspetta("riaperta") { "900" in p.pagine.aperte.value }
+        passa()
+        assertEquals(truffa, p.pagine.aperte.value.getValue("900").indirizzo)
+        assertEquals("rimandata altrove", emptyList<String>(), aChi())
+        assertTrue("il testo non si perde", servizi.archivio.pagine().aMeta().first().any { it.indirizzo == "https://scuola.it/gita" })
     }
 
     @Test
