@@ -31,10 +31,6 @@ test('r2: in blocco, il messaggio dice che sono nella Fila', async ({ openTab })
   await tasto.click();
   await tasto.click();
   await expect(page.locator('#mgFidatiMsg')).toContainText('2 segnati fidati');
-  await page.screenshot({ path: 'tests/.shots/a3917-blocco.png' });
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
-  await expect(page.locator('.mg-item[data-id="p1"]')).toBeVisible();
-  await page.evaluate(() => window.__mgTest.setTab('inbox'));
-  console.log('messaggio:', await page.locator('#mgFidatiMsg').textContent());
+  await expect(page.locator('.mg-item')).toHaveCount(0);
   await expect(page.locator('#mgFidatiMsg')).toContainText('Fila');
 });
