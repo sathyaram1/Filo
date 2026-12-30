@@ -94,16 +94,6 @@ abstract class Archivio : RoomDatabase() {
                 )
             },
             passo(8) {
-                execSQL(
-                    "CREATE TABLE IF NOT EXISTS pagine (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, quando INTEGER NOT NULL, giorno TEXT NOT NULL, indirizzo TEXT NOT NULL, " +
-                        "sito TEXT NOT NULL, titolo TEXT NOT NULL, testo TEXT NOT NULL, punto TEXT, storia TEXT, delicata INTEGER NOT NULL)",
-                )
-                for (colonna in listOf("giorno", "quando", "indirizzo")) execSQL("CREATE INDEX IF NOT EXISTS index_pagine_$colonna ON pagine ($colonna)")
-                execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `pagine_cercate` USING FTS4(`indirizzo` TEXT NOT NULL, `titolo` TEXT NOT NULL, `testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`pagine`)")
-                execSQL("CREATE TABLE IF NOT EXISTS campi_a_meta (pagina INTEGER NOT NULL, quando INTEGER NOT NULL, campi TEXT NOT NULL, PRIMARY KEY(pagina))")
-                execSQL("CREATE TABLE IF NOT EXISTS giorni_pagine (giorno TEXT NOT NULL, evento INTEGER, PRIMARY KEY(giorno))")
-            },
-            passo(8) {
                 execSQL("ALTER TABLE notifiche ADD COLUMN perche TEXT")
                 execSQL("ALTER TABLE notifiche ADD COLUMN aspetta INTEGER")
                 execSQL("ALTER TABLE notifiche ADD COLUMN frase TEXT")
@@ -114,14 +104,14 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_fonti_notifiche_chiave ON fonti_notifiche (chiave)")
             },
             passo(9) {
-                execSQL("ALTER TABLE notifiche ADD COLUMN rispostaIl INTEGER")
                 execSQL(
-                    "CREATE TABLE IF NOT EXISTS risposte_pronte (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, conversazione TEXT NOT NULL, pacchetto TEXT NOT NULL, app TEXT, nome TEXT NOT NULL, " +
-                        "fino INTEGER NOT NULL, impronta TEXT NOT NULL, frase TEXT, testo TEXT NOT NULL, prima TEXT, tipo TEXT NOT NULL, sua INTEGER NOT NULL, manca INTEGER NOT NULL, " +
-                        "modello TEXT, stato TEXT NOT NULL, scritta INTEGER NOT NULL, cambiata INTEGER NOT NULL, evento INTEGER)",
+                    "CREATE TABLE IF NOT EXISTS pagine (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, quando INTEGER NOT NULL, giorno TEXT NOT NULL, indirizzo TEXT NOT NULL, " +
+                        "sito TEXT NOT NULL, titolo TEXT NOT NULL, testo TEXT NOT NULL, punto TEXT, storia TEXT, delicata INTEGER NOT NULL)",
                 )
-                execSQL("CREATE INDEX IF NOT EXISTS index_risposte_pronte_conversazione ON risposte_pronte (conversazione)")
-                execSQL("CREATE INDEX IF NOT EXISTS index_risposte_pronte_cambiata ON risposte_pronte (cambiata)")
+                for (colonna in listOf("giorno", "quando", "indirizzo")) execSQL("CREATE INDEX IF NOT EXISTS index_pagine_$colonna ON pagine ($colonna)")
+                execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `pagine_cercate` USING FTS4(`indirizzo` TEXT NOT NULL, `titolo` TEXT NOT NULL, `testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`pagine`)")
+                execSQL("CREATE TABLE IF NOT EXISTS campi_a_meta (pagina INTEGER NOT NULL, quando INTEGER NOT NULL, campi TEXT NOT NULL, PRIMARY KEY(pagina))")
+                execSQL("CREATE TABLE IF NOT EXISTS giorni_pagine (giorno TEXT NOT NULL, evento INTEGER, PRIMARY KEY(giorno))")
             },
         )
 
