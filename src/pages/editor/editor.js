@@ -4115,13 +4115,63 @@
   }
 
   // Tasti globali, bootstrap
+  const scriveIn = (el) => window.SN_CAMPO_TESTO.campoDiTesto(el);
+  const bersaglio = (e) => (e.composedPath && e.composedPath()[0]) || e.target;
+  // Gli strumenti che quel tasto fa partire: il primo parte, gli altri hanno lo stesso tasto senza saperlo.
+  function strumentiDelTasto(e, dove) {
+    const p = conAltGr(e);
+    // Una scorciatoia senza modificatore salvata prima della validazione non ruba la lettera a chi scrive.
+    return elementiConScorciatoia().filter(({ c }) => colpisce(c, p) && (c.tasto || shortcutHasRealModifier(c.nome) || !isEditableTarget(dove)));
+  }
+  function parteStrumento([primo, ...altri], e) {
+    e.preventDefault();
+    if (!primo.c.tasto) {
+      const r = TASTI.tastoFisicoDaEvento(conAltGr(e), layoutTastiera, TASTI.piattaforma());
+      if (r && r.tasto && !tastoDiUnAltro(r.tasto, primo.id)) legaScorciatoia(primo.id, r);
+    }
+    triggerModuleShortcut(primo.id);
+    if (altri.length) avvisaDoppione(primo.id, altri[0].id);
+  }
+  // Due strumenti sullo stesso tasto, scoperti solo premendolo: si dice una volta, col modo di cambiare quello che non parte.
+  const DOPPIONI_DETTI = 'filo.editor.doppioni';
+  function avvisaDoppione(parte, altro) {
+    const coppia = `${parte}|${altro}|${pannello.config(altro).shortcut}`;
+    let detti = [];
+    try { detti = JSON.parse(localStorage.getItem(DOPPIONI_DETTI) || '[]'); } catch (_) {}
+    if (!Array.isArray(detti)) detti = [];
+    if (detti.includes(coppia)) return;
+    try { localStorage.setItem(DOPPIONI_DETTI, JSON.stringify([...detti, coppia].slice(-50))); } catch (_) {}
+    const [a, b] = [nomeElemento(parte), nomeElemento(altro)];
+    showEditorToast(`Questo tasto è sia di «${a}» sia di «${b}»: parte «${a}».`, { label: `Cambia «${b}»`, onClick: () => openModuleConfig(altro) });
+  }
+  // Annulla e Ripeti premuti fuori da un campo di testo. Su Mac Cmd+Y non ripete.
+  function versoAnnulla(e) {
+    if (scriveIn(bersaglio(e))) return '';
+    if (TASTI.combacia(e, 'Ctrl+Z')) return 'indietro';
+    return TASTI.combacia(e, 'Ctrl+Shift+Z') || (!TASTI.suMac() && TASTI.combacia(e, 'Ctrl+Y')) ? 'avanti' : '';
+  }
+
+  // In un campo fuori dal foglio (l'Aiuto, Cerca) la scorciatoia di uno strumento è solo sua: il campo non la vede, o
+  // con Invio manderebbe la domanda a metà. Lo stesso per Esc, che a riquadro aperto chiude solo il riquadro (#1264).
+  window.addEventListener('keydown', (e) => {
+    const dove = bersaglio(e);
+    if (e.defaultPrevented || e.isComposing || docEl.contains(dove) || overlay.contains(dove) || !scriveIn(dove)) return;
+    if (!overlay.hidden && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeOverlay(); return; }
+    if (TASTI_EDITOR.some((t) => prendeIlTasto(t, e))) return;
+    const strumenti = strumentiDelTasto(e, dove);
+    if (!strumenti.length) return;
+    e.stopImmediatePropagation();
+    if (overlay.hidden) parteStrumento(strumenti, e); else e.preventDefault();
+  }, true);
   window.addEventListener('keydown', (e) => {
     // A pannello aperto la tastiera è del pannello: Esc lo chiude, e nessun tasto
     // agisce sul foglio o sui moduli che stanno dietro (#545).
     if (!overlay.hidden) {
       if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); closeOverlay(); }
+      else if (versoAnnulla(e)) e.preventDefault();
       return;
     }
+    if (commenting && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); smettiDiCommentare(); return; }
     for (const t of TASTI_EDITOR) {
       if (!prendeIlTasto(t, e)) continue;
       if (t.attivo && !t.attivo()) continue;
