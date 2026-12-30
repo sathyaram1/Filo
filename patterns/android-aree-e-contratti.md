@@ -114,7 +114,8 @@ Le cose che non si vedono dal codice:
   testo che l'utente non ha scritto (un allegato, una notifica, una pagina, l'esito di una
   ricerca): non parte niente, e resta la riga che aspetta il tocco. La stessa riga resta,
   senza testi di altri, per ciò che dura o non si annulla. `scritta` è quando l'utente ha
-  scritto la frase, anche per una rimasta in coda. Chi porta `domande` usa
+  scritto la frase, anche per una rimasta in coda. Un'azione che parte comunque, perché poi
+  chiede lei, legge `PULITA` fra gli argomenti: falso, le parole possono essere di altri. Chi porta `domande` usa
   `azione.fai(...)`: decide prima se chiedere, e la riga la scrive all'ora della domanda.
 - **Ciò che Filo scrive dopo un testo di altri vale come quel testo** (`haLetto` su
   `Risposta` e su `Azione`): lo può riportare, e resta nel filo quando la domanda che lo
