@@ -249,7 +249,7 @@ class Giro2SulTelefonoTest {
     }
 
     @Test
-    fun ilSecondoFileSiVedeScendere() {
+    fun r3_ilSecondoFileSiVedeScendere() {
         val p = vai("/cose")
         tocca(p, "file")
         aspetta("il primo si legge", 40) { aSchermo().any { "manuale" in it && "· Apri" in it } }
