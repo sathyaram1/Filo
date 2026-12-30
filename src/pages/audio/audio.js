@@ -46,9 +46,20 @@
   const tipo = () => S.tipoScelto || S.tipo || 'incerto';
   const frasi = () => (S.testo && S.testo.frasi) || [];
   const conTesto = () => frasi().length > 0 && tipo() !== 'musica';
-  const durata = () => (Number.isFinite(el.duration) && el.duration) || S.durata || 0;
+  const durata = () => (diretta ? 0 : (Number.isFinite(el.duration) && el.duration) || S.durata || 0);
   const titolo = () => L.senzaEstensione(d ? d.nome : '');
   const suona = () => !el.paused && !el.ended;
+
+  const segni = window.SN_AUDIO_SEGNI.crea({
+    lista: () => S.segni || [], pila, durata: () => durata(), casa: $('onda'),
+    cambia(op) {
+      S.segni = L.conSegni(S.segni, op);
+      manda({ type: MSG.LETTORE_AUDIO_SALVA, id: d.id, cambi: { segni: op } });
+      onda.segni(S.segni);
+      strumenti.aggiorna();
+    },
+  });
+  const esce = window.SN_AUDIO_ESCE.crea({ voce: () => d, stato: () => S, frasi: () => frasi(), titolo, durata });
 
   const onda = window.SN_AUDIO_ONDA.crea($('onda'), {
     vai: (t) => vai(t),
