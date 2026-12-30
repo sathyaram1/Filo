@@ -398,7 +398,9 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         _come.update { it.copy(password = nuovo.password) }
         if (nuovo.lettere > 0 && (letteLe == 0 || kotlin.math.abs(nuovo.lettere - letteLe) > letteLe / 10)) {
             letteLe = nuovo.lettere
-            testo = if (soloIlNome) "" else chiedi(Sonda.TESTO).orEmpty().take(TESTO_MASSIMO)
+            val letto = if (soloIlNome) "" else chiedi(Sonda.TESTO).orEmpty().take(TESTO_MASSIMO)
+            if (arrivata != dove) return true
+            testo = letto
         }
         salvaICampi(nuovo)
         return true
