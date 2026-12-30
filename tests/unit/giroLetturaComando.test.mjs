@@ -284,6 +284,10 @@ test('il manutentore lancia il compito con istruzioni fisse, ne vede l\'esito a 
   assert.deepEqual(corpi.map((b) => [b.op, b.passphrase]), [['compito', 'chiave-di-prova'], ['giro', 'chiave-di-prova'], ['giro.applica', 'chiave-di-prova']]);
   assert.deepEqual(corpi[2].dati, { giro: 'g1' }, 'all\'applica il manutentore manda solo l\'id: né esito né domande');
   assert.match(applica.testo, /Applicato: 1 in fila \(#3030\), 0 rimandati, 1 in catalogo, 0 fermi, 0 archiviati; 2 schede salvate\./);
+  // #3798: il manutentore vede quali numeri sono fidati e perché un esito non si è applicato.
+  assert.match(stato.testo, /Fidati, che l'esito può solo proporre di archiviare: #3031\./);
+  assert.match(applica.testo, /#3031: archivia non applicato \(è fidata: la chiusura è solo proposta, nel recap\)/);
+  assert.match(applica.testo, /#3032: non toccato \(è cambiata dopo la lettura\)/);
   assert.match(readFileSync(join(ROOT, 'routines', 'roles', 'giro-lettura.md'), 'utf8'), /Testo dell'owner \(05\/12 e 08\/12\)/);
 });
 
