@@ -60,20 +60,8 @@ globalThis.SN_DECK_OPINIONS_SVC = {
   },
 };
 
-const db = new Map();
-let puts = 0;
-globalThis.SN_DECK_STORE = {
-  get: async (id) => db.get(id) || null,
-  put: async (deck) => { puts += 1; db.set(deck.id, deck); return deck; },
-  edit: async (id, fn) => {
-    const d = db.get(id);
-    if (!d) return null;
-    const next = fn(d);
-    if (next === d) return d;
-    puts += 1; db.set(id, next); return next;
-  },
-  list: async () => [...db.values()],
-};
+const disco = mazziSuDisco();
+const { db } = disco;
 
 // Modello finto: `modelHangs` non risponde mai finché la chiamata non viene annullata. `aiReply` dice cosa decide il
 // modello coi campi di una volta: il primo giro li chiama come strumenti (chiamateDaiCampi), quello dopo gli esiti scrive
