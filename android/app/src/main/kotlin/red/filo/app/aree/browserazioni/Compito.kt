@@ -426,13 +426,21 @@ internal class Compito(
     /** Ciò a cui ha già detto no: la stessa cosa, scritta uguale, non si richiede. */
     private val negati = mutableSetOf<String>()
 
-    private suspend fun altrove(dove: String): Boolean {
-        if (!confini.nominato(dove) && !si("Vado su un altro sito, ${sitoDi(dove)}. L'indirizzo intero è ${intero(dove)}. Va bene?")) return false
+    private suspend fun altrove(dove: String) = siApre(dove, "Vado su un altro sito, ${sitoDi(dove)}.".takeUnless { confini.dentro(dove) || confini.nominato(dove) })
+
+    /** [nuovo]: cosa dire se il sito non è fra quelli della richiesta. Chiede anche se l'indirizzo porta con sé ciò che ha letto altrove. */
+    private suspend fun siApre(dove: String, nuovo: String?, entrare: Boolean = false): Boolean {
+        val porta = confini.portati(dove).filter { "${sitoDi(dove)} ${it.cosa}" !in siPortano }
+        if (nuovo != null || porta.isNotEmpty()) {
+            val chi = porta.map { "Porta con sé «${it.cosa.pulito()}», che viene da ${it.da}." }
+            if (!si((listOf(nuovo ?: "Vado su ${sitoDi(dove)}.") + chi + "L'indirizzo intero è ${intero(dove)}. Va bene?").joinToString(" "), entrare)) return false
+            porta.forEach { siPortano += "${sitoDi(dove)} ${it.cosa}" }
+        }
         confini.permetti(dove)
         return true
     }
 
-    private suspend fun premi(rif: Int, daScegliere: List<Scelta>, giro: Int): Risultato {
+    private suspend fun premi(rif: Int, daScegliere: List<Scelta>): Risultato {
         var scelte = daScegliere
         var cambiata = false
         repeat(4) {
