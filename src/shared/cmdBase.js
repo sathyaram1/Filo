@@ -58,10 +58,13 @@
   }
 
   // `test -v nome[indice]` valuta l'indice come un calcolo, che in bash può eseguire comandi (#3782): legge solo con un
-  // nome semplice. Una variabile o un gruppo prima di un nome con l'indice può valere `-v`.
+  // nome semplice. Una variabile o un gruppo prima di un nome con l'indice può valere `-v`; un jolly fuori dalle
+  // virgolette può diventare un file che si chiama `-v`, e da solo (`test *`) anche il nome che lo segue.
   function provaCalcola(cmd) {
-    const t = tokens(cmd).slice(1).map((x) => unquote(x).replace(/\\/g, ''));
+    const parole = tokens(cmd).slice(1);
+    const t = parole.map((x) => unquote(x).replace(/\\/g, ''));
     return t.some((x, i) => {
+      if (/[*?[]/.test(parole[i].replace(/'[^']*'|"[^"]*"/g, '')) && P.puoEssere(x, '-v')) return true;
       const n = t[i + 1];
       if (n === undefined || n === ']') return false;
       return x === '-v' ? !/^\w+$/.test(n) : x.includes('$') && n.includes('[');
