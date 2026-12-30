@@ -34,7 +34,7 @@ test('r3 tabella senza barra iniziale: la riga con la prima cella vuota tiene co
   via('Utente | Password | Sito\n---|---|---\n | Gatto!77 | b.it\nmario | hunter22 | a.it', ['hunter22', 'Gatto!77']);
 });
 
-test('r4una frase sotto il CSV, o dopo un elenco che finisce con «password», arriva intera', () => {
+test('r4 una frase sotto il CSV, o dopo un elenco che finisce con «password», arriva intera', () => {
   resta('utente,password\nmario,hunter22\nanna,gattonero\n\nFammi sapere, grazie.', ['Fammi sapere, grazie.']);
   resta('utente,password\nmario,hunter22\nanna,gattonero\n\nMettili in ordine, poi dimmi quanti sono.', ['poi dimmi quanti sono']);
   resta('Mi servono email, password\ne magari, se ce l\'hai, il codice cliente', ['se ce l\'hai']);
