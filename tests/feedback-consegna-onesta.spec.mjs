@@ -232,7 +232,6 @@ test('mandato da una scheda che poi si chiude, il testo non resta pronto nel riq
     t.value = 'Il tasto Salva non risponde, e nemmeno Stampa';
   });
 
-  await page.evaluate(() => { document.querySelector('.sn-fb-send').scrollIntoView(); });
   await app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     tm.activate(tm.tabs.find((t) => t.view.webContents.getURL().startsWith('filo://newtab')).id);
