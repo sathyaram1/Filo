@@ -13,8 +13,8 @@ const testo = (dove, sel) => dove.locator(sel).evaluate((b) => (b.value ?? b.inn
 // Il tempo in cui Filo riempirebbe la casella appena aperta, editor compresi.
 const ATTESA = 4000;
 
-// «Rispondi» crea la casella sotto il messaggio. `sola`: aprendone una si chiude quella di prima; `ridisegna`: a ogni
-// clic il sito rifà tutto l'elenco.
+// «Rispondi» crea la casella sotto il messaggio. `barra` sta sotto ognuno, `etichetta` sopra la casella; `ridisegna`: a
+// ogni clic il sito rifà tutto l'elenco.
 const DISCUSSIONE = (messaggi, { campo = 'casella', barra = '', etichetta = '', ridisegna = false } = {}) => `<!doctype html><html><head><meta charset="utf-8"><title>Discussione</title></head>
 <body style="margin:0;padding:24px;font-family:sans-serif"><h1>La torta di mele</h1><div id="elenco"></div>
 <script>
