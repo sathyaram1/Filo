@@ -95,6 +95,57 @@ test('un audio vietato non si trascrive dal tasto destro di un sito né dalla ch
   assert.ok(!JSON.stringify(await chat()).includes('il segreto'));
 });
 
+const perLaPagina = (v) => new Request(`https://filo.example/?k=${Lettore.perLaPagina(v.id).chiave}`);
+
+test('i byte di un audio aperto li ha solo la pagina del lettore: chi ne sa l\'indirizzo riceve un rifiuto', async () => {
+  const byte = parlato(4);
+  const v = Lettore.daByte(byte, { nome: 'vocale.wav', incognito: true });
+  assert.equal((await (await Lettore.risposta(perLaPagina(v), v.id)).arrayBuffer()).byteLength, byte.length);
+  for (const q of ['', '?k=', `?k=${v.id}`]) assert.equal((await Lettore.risposta(new Request(`https://filo.example/${q}`), v.id)).status, 403);
+});
+
+test('con due copie uguali nella cartella, rinominare quella aperta non tocca l\'altra, che ne conosce già il testo', async () => {
+  const byte = musica(2);
+  const a = file('A brano.wav', byte);
+  const b = scriviAudio(join(a, '..', 'B copia.wav'), byte);
+  const aperto = Lettore.daPercorso(a);
+  Lettore.salva(aperto.id, { segni: { metti: [{ t: 1, nome: 'ritornello' }] } });
+  const dopo = Lettore.vicino(aperto.id, 'B copia.wav');
+  assert.deepEqual(Lettore.stato(dopo.id).segni, [{ t: 1, nome: 'ritornello' }]);
+  assert.equal((await Lettore.rinomina(aperto.id, 'Nuovo')).ok, true);
+  assert.deepEqual(readdirSync(join(a, '..')).sort(), ['B copia.wav', 'Nuovo.wav']);
+  assert.equal(Lettore.voce(dopo.id).percorso, b);
+});
+
+test('lo stesso audio in due schede: il segno messo in una non cancella quello dell\'altra', () => {
+  const v = Lettore.daPercorso(file());
+  Lettore.salva(v.id, { segni: { metti: [{ t: 3, nome: 'dalla prima' }] } });
+  Lettore.salva(v.id, { segni: { metti: [{ t: 1, nome: 'dalla seconda' }] } });
+  Lettore.salva(v.id, { segni: { togli: [{ t: 3, nome: 'dalla prima' }], metti: [{ t: 3, nome: 'muro' }] } });
+  assert.deepEqual(Lettore.stato(v.id).segni, [{ t: 1, nome: 'dalla seconda' }, { t: 3, nome: 'muro' }]);
+});
+
+test('riaperto Filo, un audio aperto da un altro paese non si chiede mai dalla connessione vera', async (t) => {
+  const ProxyTab = require('../../src/main/services/proxyTab.js');
+  const Uscita = require('../../src/main/services/uscitaRifacimento.js');
+  const Cookies = require('../../src/main/services/cookies.js');
+  const francese = { fetch: async () => new Response('byte') };
+  let chiestoDaCasa = 0;
+  t.mock.method(ProxyTab, 'paeseDellaSessione', (s) => (s === francese ? { country: 'fr', tier: 'datacenter' } : null));
+  t.mock.method(Cookies, 'sessioneDelleSchede', () => ({ fetch: async () => { chiestoDaCasa++; return new Response('byte'); } }));
+  const v = Lettore.daUrl('https://vocali.example/v.wav', { sessione: francese });
+  await Lettore._perProve.finito();
+  Lettore._perProve.usaCartella(dati);
+
+  let uscita = { rifiuto: true };
+  const chiesta = t.mock.method(Uscita, 'sessionePerRifare', async () => uscita);
+  assert.equal((await Lettore.risposta(perLaPagina(v), v.id)).status, 451);
+  assert.deepEqual(chiesta.mock.calls[0].arguments[0].paese, { country: 'fr', tier: 'datacenter' });
+  uscita = { ses: francese };
+  assert.equal(await (await Lettore.risposta(perLaPagina(v), v.id)).text(), 'byte');
+  assert.equal(chiestoDaCasa, 0);
+});
+
 test('un sito non sceglie il tipo servito sotto l\'indirizzo di Filo: una pagina spacciata per audio resta un audio', async () => {
   const servito = async (tipo) => {
     const v = Lettore.daUrl(`https://vocali.example/${encodeURIComponent(tipo)}.mp3`, { sessione: { fetch: async () => new Response('<script>1</script>', { headers: { 'content-type': tipo } }) } });
