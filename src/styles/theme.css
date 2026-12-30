@@ -53,6 +53,9 @@
   accent-color: var(--sn-accent);
 }
 
+/* La parte vuota di un cursore la disegna il browser: senza, nel tema scuro resta bianca. */
+[data-sn-theme="dark"] input[type="range"] { color-scheme: dark; }
+
 [data-sn-theme] ::selection {
   background: var(--sn-selection-bg);
   color: var(--sn-selection-fg);
