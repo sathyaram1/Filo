@@ -64,7 +64,7 @@
         action = { ...action, testo: bozza.testo };
         parole = [bozza.testo];
         r = await proponi();
-        if (r && r.needsConfirm >= 3 && !(await chiedi(r))) return false;
+        if (r && r.needsConfirm >= 3 && !(await chiedi(r, { correggi: false }))) return false;
       }
     }
     if (r && r.needsConfirm) {
