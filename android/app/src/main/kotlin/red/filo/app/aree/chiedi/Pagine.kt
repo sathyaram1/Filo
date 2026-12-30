@@ -63,7 +63,7 @@ internal fun DomandeAFilo.vociDiPagina(): List<VoceDiPagina> {
             Posto.MODELLO, "Tetto", SPIEGA_IL_TETTO, valore = servizi.impostazioni.flusso(TETTO).map { "${dollari(it)} al mese" }, siVede = pagaLui,
         ) { servizi.navigazione.apri(TETTO_DI_SPESA) },
         VoceDiPagina(Posto.MODELLO, "Modello", SPIEGA_IL_MODELLO, valore = modelloDiSempre()) { servizi.navigazione.apri(MODELLO_DI_FILO) },
-        VoceDiPagina(Posto.MODELLO, USA_UNA_CHIAVE, SPIEGA_LA_CHIAVE, visibile = ceNeUna.map { !it }) { incollaChiave() },
+        VoceDiPagina(Posto.MODELLO, USA_UNA_CHIAVE, SPIEGA_LA_CHIAVE, siVede = ceNeUna.map { !it }) { incollaChiave() },
     )
 }
 
