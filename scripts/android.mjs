@@ -388,7 +388,7 @@ async function perIlPlayStore(qui, versioni, args) {
   await offline(qui, versioni, ['-PfiloEdizione=play', '-I', join(ROOT, 'scripts', 'android-versione.init.gradle'), `-PfiloVersione=${numero}`, `-PfiloNome=0.0.${numero}`, ':app:bundleRelease', ...args]);
   senzaTracce(await tracceIn(qui, PLAY));
   const file = join(PROGETTO, 'app', 'build', PLAY);
-  console.log(`✓ ${file}: ${(statSync(file).size / 1e6).toFixed(1).replace('.', ',')} MB, da firmare e caricare (android/play/GUIDA.md)`);
+  console.log(`✓ ${file}: ${(statSync(file).size / 1e6).toFixed(1).replace('.', ',')} MB, versione ${numero}, Android ${versioni.sdkMinimo} (API) o più nuovo. Da firmare e caricare: (android/play/GUIDA.md)`);
 }
 
 const COMANDI = {
