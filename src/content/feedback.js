@@ -607,13 +607,12 @@
       if (!pronta) return scarto(blob, TIPO_NO, 'immagine');
       if (pronta.motivo) return scarto(blob, pronta.motivo, 'immagine incollata');
       const dataUrl = await blobToDataUrl(pronta.file);
-      const i = images.indexOf(posto);
-      if (i < 0) return null;
-      // Il nome resta sul computer: lo leggono l'avviso degli allegati non partiti e l'elenco delle segnalazioni.
-      images[i] = { dataUrl, name: posto.name };
-      nodi.get(posto)?.replaceWith(miniatura(images[i]));
+      if (!images.includes(posto)) return null;
+      delete posto.attesa;
+      Object.assign(posto, { dataUrl, avviso: pronta.avviso || '' });
+      nodi.get(posto)?.replaceWith(miniatura(posto));
       bumpSubmissionId();
-      return pronta.avviso ? { name: String(blob.name || 'immagine'), avviso: pronta.avviso } : null;
+      return null;
     }
 
     async function addAttachment(file, posto) {
