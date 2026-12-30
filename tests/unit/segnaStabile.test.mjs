@@ -24,9 +24,17 @@ test('una pagina vuota prende il solo segno', () => {
 });
 
 test('conta solo una corsa riuscita della suite su quel commit', () => {
-  assert.equal(corsaVerdeDi([{ head_sha: SHA, conclusion: 'failure' }], SHA), null);
-  assert.equal(corsaVerdeDi([{ head_sha: 'b'.repeat(40), conclusion: 'success' }], SHA), null);
-  assert.ok(corsaVerdeDi([{ head_sha: SHA, conclusion: 'success', status: 'completed' }], SHA));
+  const verde = { event: 'push', head_sha: SHA, conclusion: 'success', status: 'completed' };
+  assert.equal(corsaVerdeDi([{ ...verde, conclusion: 'failure' }], SHA), null);
+  assert.equal(corsaVerdeDi([{ ...verde, head_sha: 'b'.repeat(40) }], SHA), null);
+  assert.equal(corsaVerdeDi([verde], SHA), verde);
+});
+
+test('una corsa chiesta per una versione e partita da questo commit non lo fa verde: ha provato l\'altro', () => {
+  const chiesta = { event: 'workflow_dispatch', head_sha: SHA, conclusion: 'success', status: 'completed', html_url: 'u1' };
+  const sua = { event: 'push', head_sha: SHA, conclusion: 'success', status: 'completed', html_url: 'u2' };
+  assert.equal(corsaVerdeDi([chiesta, { ...sua, conclusion: 'failure' }], SHA), null);
+  assert.equal(corsaVerdeDi([chiesta, sua], SHA), sua);
 });
 
 test('vuole lo sha intero', () => {
