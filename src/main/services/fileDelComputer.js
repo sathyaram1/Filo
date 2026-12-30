@@ -400,10 +400,9 @@ async function apriDaUnClic(win, url, { inFilo = false, attiva = true, ancora = 
     if (r.aperti.length) return { ok: true };
     if (!g.ok) return { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
   }
-  if (!g.ok) {
-    avvisaNonAperto(win, g);
-    return { ok: false, motivo: g.motivo };
-  }
+  if (!g.ok) return apriOAvvisa(win, g);
+  // «fattura.pdf» vuota, o che è un'altra cosa: il lettore del nome mostrerebbe una pagina bianca.
+  if (await require('./archivi/riconosci').nomeBugiardo(g.percorso)) return apriOAvvisa(win, { motivo: 'tipo', percorso: g.percorso }, { forza: true });
   return { ok: !!win._filoTabs.openTab(g.url + ancora, { activate: attiva, fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
 }
 
