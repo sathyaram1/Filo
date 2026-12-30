@@ -2012,7 +2012,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       let c = null;
       try {
         // Una miniatura tolta nel riquadro ha `tieni` falso; le altre partono.
-        const tenute = inviaFeedback ? Object.fromEntries(opts.allegati.filter((v) => v.tieni !== false).map((v) => [v.id, v.anteprima])) : null;
+        const qui = inviaFeedback ? opts.allegati.filter((v) => v.tieni !== false) : [];
+        const tenute = inviaFeedback ? Object.fromEntries(qui.map((v) => [v.id, v.anteprima])) : null;
         const conferma = {
           type: MSG.FILO_CONFIRM_ACTION, action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute } : {}),
         };
