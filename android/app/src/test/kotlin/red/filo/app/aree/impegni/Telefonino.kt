@@ -43,6 +43,8 @@ internal class FiltroAcceso(@Volatile var acceso: Boolean = true) : Area, Filtro
     override suspend fun giudicata(riga: RigaNotifica): Evento? = null
     override fun voci(riga: RigaNotifica, detto: (Evento) -> Unit) = emptyList<VoceDiMenu>()
     override fun siPuoChiedere(riga: RigaNotifica) = true
+    override val lavora get() = flowOf(acceso)
+    override fun giaNota(riga: RigaNotifica, prima: Long) = false
 }
 
 internal fun il(testo: String, zona: ZoneId = ZoneId.systemDefault()): Long = LocalDateTime.parse(testo).atZone(zona).millis
