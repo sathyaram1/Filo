@@ -7,7 +7,7 @@ const val CHIAVE_TOLTA = "[chiave tolta]"
 val CHIAVE_DI_ANTHROPIC = Regex("""sk-ant-[A-Za-z0-9_-]{16,}""")
 
 // Una chiave può essere finita in una frase o in una notifica, e lì nessuno sa più che lo era: si riconosce dalla forma. I
-// due elenchi sono quelli di src/shared/guardianoStatico.js (sentinella in tests/unit/android.test.mjs).
+// due elenchi sono quelli di src/shared/formeChiave.js (sentinella in tests/unit/android.test.mjs).
 private val FORME_CHIAVE = listOf(
     "sk-[A-Za-z0-9_-]{16,}",
     "(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{10,}",
