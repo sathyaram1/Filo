@@ -1247,7 +1247,8 @@
     void btn.offsetWidth;
     btn.classList.add('dk-nudge');
     clearTimeout(nudgeTimer);
-    nudgeTimer = setTimeout(() => btn.classList.remove('dk-nudge'), window.SN_THEME_TOKENS ? window.SN_THEME_TOKENS.motionMs(900) : 900);
+    // Senza animazioni il tasto resta acceso lo stesso, fermo: è l'unico segno che il messaggio non è partito.
+    nudgeTimer = setTimeout(() => btn.classList.remove('dk-nudge'), Math.max(900, window.SN_THEME_TOKENS.motionMs(900)));
   }
 
   async function sendChat(text) {
