@@ -489,6 +489,8 @@ const copiaTenuta = (sender, url) => downloads().list(downloads().scopeOfWindow(
 // che il sito dice di non avere più: un altro no può essere una pagina che serve (un accesso).
 // `codice`: la risposta del sito, che la pagina conosce prima che qui arrivi l'evento della navigazione.
 async function assente(sender, codice) {
+  const giu = nonArrivato(sender);
+  if (giu) return { ok: !!copiaTenuta(sender, giu) && (await impostazioni()).attivo };
   const url = indirizzoDellaScheda(sender);
   if (!/^https?:/i.test(url) || !(codice >= 400) || aperti.has(sender.wc)) return { ok: false };
   const visto = carica().has(`w:${doveDi(url)}`);
