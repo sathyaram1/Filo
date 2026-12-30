@@ -443,7 +443,7 @@
     }
     return [...visti.values()];
   }
-  const cartellaVera = (c) => { try { return !!c.esiste && c.esiste(assolutoDi(c.cwd, c)) === 'cartella'; } catch (_) { return false; } };
+  const cartellaVera = (c) => { try { if (chiaveCwd(c) === chiaveCwd({ cwd: c.partenza })) return true; return !!c.esiste && c.esiste(assolutoDi(c.cwd, c)) === 'cartella'; } catch (_) { return false; } };
 
   Object.assign(P, { classifyOneLetto, classifyOneDet, gitAltrove, spostati, dopoIlCd, chiaveCwd, puoEssere, SOVRASCRIVE, PUO_SOVRASCRIVERE });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
