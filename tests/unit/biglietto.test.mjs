@@ -519,7 +519,7 @@ test('sporca col server giù: lo sporco resta annotato, il biglietto vale sporco
     assert.equal(await B.fiduciaLocale({ env: sess, cwd: dir, deps: s.deps }), 'non_fidato');
     assert.equal(s.biglietti[SEGRETO('a')].fiducia, 'non_fidato');
     const consegnate = s.chiamate.filter((c) => c.op === 'sporca').map((c) => c.motivo);
-    assert.equal(consegnate.at(-1), 'pagina web; letto #9: testo non fidato');
+    assert.equal(consegnate.at(-1), 'letto #8; letto #9: testo non fidato');
     assert.deepEqual(B.sporchiInAttesa(b), []);
     assert.equal(B.sporcoSulServer(b), true, 'il gancio non richiama il server per un biglietto già sporco');
     const prima = s.chiamate.length;
