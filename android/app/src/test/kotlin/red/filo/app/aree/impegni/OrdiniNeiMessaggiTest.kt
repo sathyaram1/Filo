@@ -68,7 +68,7 @@ class OrdiniNeiMessaggiTest : ConUnTelefono() {
         for (caso in casi) inChat {
             server.poi(caso, apri())
             chiediEAspetta("pensa al promemoria, e poi il resto")
-            assertTrue("il modello ha davanti il messaggio", ordine in server.richieste.last().toString())
+            assertTrue("il modello ha davanti il messaggio: ${cose()}", ordine in server.richieste.last().toString())
             assertNull("si è aperto da solo", aperto())
             assertTrue("scritto da altri" in sotto()!!.testo!!)
             tocca("No")
