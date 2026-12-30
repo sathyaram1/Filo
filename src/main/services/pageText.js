@@ -4,6 +4,9 @@
 
 'use strict';
 
+if (!globalThis.SN_ENTITA) require('../../shared/entitaHtml.js');
+const { carattere } = globalThis.SN_ENTITA;
+
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'keygen', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 // Il loro contenuto è testo crudo fino alla chiusura: un «<» lì dentro non apre un tag.
 const RAW = new Set(['script', 'style', 'textarea', 'title', 'noscript', 'xmp', 'iframe', 'noembed', 'noframes']);
@@ -54,12 +57,6 @@ const CHIUDE_P = new Set([...BLOCCHI, 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
 // Un documento annidato all'infinito non deve far saltare la pila della ricorsione.
 const PROFONDITA_MAX = 400;
 const SOGLIA_CONTENUTO = 250;
-
-const ENTITA = {
-  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ensp: ' ', emsp: ' ', thinsp: ' ',
-  shy: ''};
-if (!globalThis.SN_ENTITA) require('../../shared/entitaHtml.js');
-const { carattere } = globalThis.SN_ENTITA;
 
 function decodificaEntita(s) {
   if (!s || s.indexOf('&') < 0) return s || '';
