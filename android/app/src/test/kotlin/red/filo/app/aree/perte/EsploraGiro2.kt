@@ -156,6 +156,13 @@ class EsploraGiro2 {
         registro.arriva(PendingIntent.getActivity(app, 2, Intent("finta.chat.APRI"), PendingIntent.FLAG_IMMUTABLE), 5, true, arrivo, tolta) { a }
         runBlocking { registro.finito() }
     }
+    private fun letta(chat: String) {
+        val chiave = tendina.dentro.first { it.id == chat.hashCode() }.key
+        tendina.dentro.removeAll { it.key == chiave }
+        registro.sparisce(improntaDellaChiave(chiave), android.service.notification.NotificationListenerService.REASON_APP_CANCEL, null, false)
+        runBlocking { registro.finito() }
+        Thread.sleep(300)
+    }
     private fun usciti() = shadowOf(app).broadcastIntents.filter { it.action == "finta.chat.RISPOSTA" }.map { RemoteInput.getResultsFromIntent(it)?.getCharSequence("testo")?.toString() }
 
     @Test
