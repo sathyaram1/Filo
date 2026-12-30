@@ -79,8 +79,10 @@ test('il segno si mette e si toglie dal tasto destro e dalla segnalazione aperta
   // Dal bottone, su una pratica già chiusa: lì la scheda in bacheca c'è già.
   await apriScheda(page, 'resolved');
   await riga(page, 4).click();
+  const posto = await btn.boundingBox();
   await btn.click();
   await expect(segno(page, 4)).toBeVisible();
+  expect(await btn.boundingBox(), 'il clic che annulla cade nello stesso punto').toEqual(posto);
   await btn.click();
   await expect(segno(page, 4)).toHaveCount(0);
   expect((await inviati(page)).slice(1)).toEqual([
