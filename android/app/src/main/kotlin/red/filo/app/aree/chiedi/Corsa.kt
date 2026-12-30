@@ -128,7 +128,7 @@ internal data class Dati(
                 diAltri = o.optBoolean("diAltri"),
                 accettata = o.optBoolean("accettata"),
                 aVoce = o.optBoolean("aVoce"),
-                fatti = elenco("fatti") { Fatto(it.getString("nome"), it.getString("argomenti"), t("esito", it), it.optBoolean("riuscita"), it.optBoolean("aspetta")) },
+                fatti = elenco("fatti") { Fatto(it.getString("nome"), it.getString("argomenti"), t("esito", it), it.optBoolean("riuscita"), it.optBoolean("aspetta"), it.optBoolean("soloQui")) },
                 conferme = elenco("conferme") { Conferma(it.getString("nome"), it.getString("argomenti"), it.getString("scritta"), it.getString("perche"), it.getString("resta")) },
                 accordate = testi("accordate"),
                 fermaDal = o.optLong("fermaDal"),
