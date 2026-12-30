@@ -114,6 +114,7 @@ class Vista(private val attorno: MutableContextWrapper, private val incognito: B
                 giuX = evento.x; giuY = evento.y
                 inCima = scrollY == 0
                 tirata = false; trascina = false; presa = null
+                dita.toccata()
             }
             MotionEvent.ACTION_POINTER_DOWN -> smettiDiTirare()
             MotionEvent.ACTION_MOVE -> {
