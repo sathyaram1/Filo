@@ -413,6 +413,7 @@ internal class Compito(
                 passi += cosa
                 fermati("$cosa. Poi tocca «Riprendi»")
                 cancello()
+                vivo()
                 Risultato("L'utente dice di aver finito.", leggi())
             }
             FINITO -> throw Finito(testo("risposta"), testo("conferma"))
