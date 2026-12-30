@@ -169,8 +169,11 @@
     pulizia = () => { for (const s of stacchi.splice(0).reverse()) { try { s(); } catch (_) {} } };
     setShellDim(true);
     // Abbandonando la pagina senza close() il content script muore e il velo della shell resterebbe
-    // appeso: va chiesto di toglierlo.
-    aggancia(window, 'pagehide', () => setShellDim(false), { once: true });
+    // appeso: va chiesto di toglierlo. Se «Invia» era già premuto, la segnalazione parte lo stesso (#1664.2).
+    aggancia(window, 'pagehide', () => {
+      setShellDim(false);
+      if (premuto) parteSenzaRiquadro();
+    }, { once: true });
     const staccaZoom = Popup?.attachZoomCompensation?.(root);
     if (typeof staccaZoom === 'function') stacchi.push(staccaZoom);
     // Stacking dei popup: sopra i box aperti prima, sotto quelli dopo. Il menu del tasto destro ha
