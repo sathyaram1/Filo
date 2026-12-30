@@ -132,7 +132,7 @@ internal class Scarichi(private val pagine: Pagine) {
             while (true) {
                 val stato = withContext(Dispatchers.IO) { leggi(id) }
                 if (stato == null || stato.finito) { seguiti.remove(id); memoria.edit { remove("$id") } }
-                if (stato == null) return@launch togli(cosa, chi(id))
+                if (stato == null) return@launch togli(cosa.incognito, chi(id))
                 mostra(id, cosa, stato)
                 if (stato.finito) {
                     if (stato.riuscito && !cosa.incognito) scriviNelFilo(id, cosa)
