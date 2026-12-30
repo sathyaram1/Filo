@@ -180,7 +180,7 @@
     }
     const firma = data || firmaDi(el);
     if (!firma) return null;
-    const s = tieni(el, { firma, pagina: paginaQui(), livelli: firma.livelli || postoDi(el) }, ultimo);
+    const s = tieni(el, { firma, pagina: paginaQui() }, ultimo);
     seguiti.set(el, s);
     if (!controllo) controllo = setInterval(manda, CONTROLLO_MS);
     return s;
