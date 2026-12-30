@@ -41,9 +41,8 @@ data class NellaRiga(val testo: String, val proposta: Proposta? = null, val alTo
 
 /** Quale proposta si dice adesso. [finiti]: i problemi mandati via che poi sono passati, e che se tornano sono un'altra volta. */
 fun daDire(proposte: List<Proposta>, rifiuti: List<RigaScelta>, finiti: Set<String>, adesso: Long): Proposta? = proposte.filter { p ->
-    val no = rifiuti.filter { it.scelta == RIFIUTATA && it.tipo == p.tipo }
-    val questa = no.filter { it.cosa == p.chiave }
-    no.size < RIFIUTI && (questa.isEmpty() || when (p.ordine) {
+    val questa = rifiuti.filter { it.scelta == RIFIUTATA && it.tipo == p.tipo && it.cosa == p.chiave }
+    !rifiuti.spento(p.tipo) && (questa.isEmpty() || when (p.ordine) {
         Ordine.FILO_NON_RISPONDE -> p.chiave in finiti
         Ordine.PRIMO_AVVIO -> questa.maxOf { it.quando } < adesso - 7 * GIORNO
         Ordine.ADESSO, Ordine.SCADE, Ordine.PER_TE, Ordine.AGGIORNAMENTO, Ordine.COPIA -> false
