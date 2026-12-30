@@ -38,7 +38,7 @@ internal class ApriMappe(telefono: Telefono) : AzioneDelTelefono(telefono) {
         val aperto = telefono.apri(*strade.toTypedArray())
             ?: return EsitoAzione.NonRiuscita("Su questo telefono non c'è un'app di mappe né un browser")
         val riapri = argomenti.seguito("Apri", resta = true)
-        return EsitoAzione.Fatta(if (aperto === mappe) "Aperte le mappe su: $meta" else "Aperta la mappa nel browser su: $meta", tocco = riapri, seguiti = listOf(riapri))
+        return EsitoAzione.Fatta(if (aperto === strade.first()) "Aperte le mappe su: $meta" else "Aperta la mappa nel browser su: $meta", tocco = riapri, seguiti = listOf(riapri))
     }
 }
 
