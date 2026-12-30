@@ -640,8 +640,21 @@
     // Tutti gli allegati di un gesto (una scelta, un rilascio, un incolla), poi un messaggio solo per quelli rimasti fuori.
     // Finché un lavoro è in corso, «Invia» lo aspetta (#1664.2).
     const lavori = new Set();
+    // Le immagini arrivate dall'ultima volta che nessuna si preparava, e i documenti ancora da leggere.
+    const inPreparazione = new Set();
+    const daLeggere = new Set();
     let durante = null;
     let ultimoDetto = '';
+    // Sotto le miniature: il messaggio di adesso, poi ciò che vale finché l'immagine è allegata (una GIF che parte ferma).
+    let messaggio = '';
+    let fermato = false;
+    function aggiornaStato(nuovo = messaggio) {
+      messaggio = durante ? global.SN_ALLEGATI_SEGNALAZIONE.contoFoto(images.filter((x) => inPreparazione.has(x))) || 'Preparo gli allegati…' : nuovo;
+      const avvisi = images.filter((x) => x.avviso).map((x) => `«${x.name || 'immagine'}» ${x.avviso}.`);
+      if (!avvisi.length) fermato = false;
+      statusEl.textContent = [messaggio, fermato ? 'Non è ancora partito: leggi qui sotto e, se va bene, premi di nuovo «Invia».' : '', ...avvisi]
+        .filter(Boolean).join('\n');
+    }
     async function allega(lista, aggiungi = addAttachment) {
       const lavoro = allegaTutti(lista, aggiungi);
       lavori.add(lavoro);
