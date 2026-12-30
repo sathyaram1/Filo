@@ -234,7 +234,7 @@ async function contesti({ cmd, argv, cred, cartella, giorni, ...ctx }) {
 async function notaOSblocco({ cmd, argv, arg, cred }) {
   const testo = cmd === 'nota' ? (await leggiStdin()).trim() : richiestaSblocca(argv.slice(1)).testo;
   if (!testo && cmd === 'nota') { console.error('RIFIUTATO: la nota vuole il testo da stdin (nota 812 - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
-  const r = await chiama(cred, cmd, { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
+  const r = await chiama(cred, cmd, { numero: rifDi(arg), ...(testo ? { testo } : {}) });
   return esito(r, rigaNotaOSblocco);
 }
 
