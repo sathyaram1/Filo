@@ -573,7 +573,7 @@
       let left = ax();
       if (left + w + POSE_MARGIN > vw) left = vw - w - POSE_MARGIN;
       if (left < POSE_MARGIN) left = POSE_MARGIN;
-      root.style.left = `${Math.round(left)}px`;
+      root.style.left = inPx(left);
       if (side === 'dentro') {
         // Il punto ancorato non era onorabile: il riquadro si appoggia in cima alla finestra e il
         // tetto lo tiene dentro. Anche questa coordinata resta costante.
