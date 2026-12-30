@@ -383,7 +383,9 @@ function ricercaBuona(trovate) {
 
 /** Il pacchetto da caricare nel Play Store, non firmato: la firma e il caricamento sono dell'owner (android/play/GUIDA.md). */
 async function perIlPlayStore(qui, versioni, args) {
-  await offline(qui, versioni, ['-PfiloEdizione=play', ':app:bundleRelease', ...args]);
+  // Il Play Store non accetta due volte lo stesso numero di versione.
+  const numero = /^\d+$/.test(args[0] || '') ? args.shift() : '1';
+  await offline(qui, versioni, ['-PfiloEdizione=play', '-I', join(ROOT, 'scripts', 'android-versione.init.gradle'), `-PfiloVersione=${numero}`, `-PfiloNome=0.0.${numero}`, ':app:bundleRelease', ...args]);
   senzaTracce(await tracceIn(qui, PLAY));
   const file = join(PROGETTO, 'app', 'build', PLAY);
   console.log(`✓ ${file}: ${(statSync(file).size / 1e6).toFixed(1).replace('.', ',')} MB, da firmare e caricare (android/play/GUIDA.md)`);
