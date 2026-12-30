@@ -235,7 +235,8 @@
         Conferme()?.mostrato(a, btn, { chat, gruppo, riga: sopra });
         continue;
       }
-      if (riga && (tutte || riga.fallita)) wrap.appendChild(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto));
+      if (riga && v.trascritto) wrap.appendChild(rigaColTrascritto(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto), v.trascritto));
+      else if (riga && (tutte || riga.fallita)) wrap.appendChild(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto));
       else if (riga) riuscite.push(riga.testo);
     }
     let nota = null;
