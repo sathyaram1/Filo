@@ -484,7 +484,7 @@
   // «il pin adesso diventa …», «ho cambiato il pin ed è diventato …».
   const CAMBIO_VALORE = `(?:[ \\t]+(?:${E_POI}[ \\t]+)?(?:${ORA}[ \\t]+)?(?:${CLITICO})?${AUSILIARE_CAMBIO}(?:${intera(VERBI_CAMBIO.diventa)}|${PASSO})`
     // Il participio si cerca all'indietro solo dopo la preposizione: un testo lungo non lo rilegge a ogni posizione.
-    + `|[ \\t]+(?:${intera(VERBI_CAMBIO.verso)}(?<=${PARTICIPIO_IT}[^\\n.!?:;,]{1,80})|${intera(VERBI_CAMBIO.versoInglese)}(?<=${PARTICIPIO_EN}[^\\n.!?:;,]{1,80}))`
+    + `|[ \\t]+(?:${intera(VERBI_CAMBIO.verso)}(?<=${PARTICIPIO_IT}[^\\n.!?:;,]{1,80})${NON_DOVE}|${intera(VERBI_CAMBIO.versoInglese)}(?<=${PARTICIPIO_EN}[^\\n.!?:;,]{1,80}))`
     + `|[ \\t]+(?:${ORA}[ \\t]+${PRESENTE}|${PRESENTE}[ \\t]+${ORA})`
     // In tedesco il participio viene dopo il valore: «die PIN auf 4829 gesetzt».
     + `|[ \\t]+(?:auf|in|zu)(?=[ \\t]+["'«“„]?\\d[\\d \\t.-]{2,14}["'»”“]?[ \\t]+(?:geändert|geaendert|gesetzt|aktualisiert|gewechselt)(?!${FUORI_LATINO}))`
