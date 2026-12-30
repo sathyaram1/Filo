@@ -211,7 +211,7 @@ private fun UnaChat(servizi: Servizi, motore: Motore, vista: Vista, chat: Conver
             if (chat.chiave in vista.nonAperte) BasicText("Non riesco ad aprire ${chat.app}", style = Tema.testoTenue)
         }
         vista.capite[chat.chiave]?.let { RispostaAllaCorrezione(servizi, it) }
-        val ids = chat.righe.mapTo(mutableSetOf()) { it.id } + dopo.map { it.id }
+        val ids = chat.righe.mapTo(mutableSetOf()) { it.id } + arrivate.map { it.id }
         vivo.risposte.filter { it.fino in ids && it.stato != Stato.NIENTE && (it.id in vista.risposte || it.sua) && (it.stato != Stato.RIFIUTATA || it.id in vista.rifiutate) }
             .sortedBy { it.id }.forEach { r -> UnaRisposta(servizi, motore, vista, r, intera, strada) { apri(servizi, vista, ambito, chat.chiave, chat.ultima) } }
     }
