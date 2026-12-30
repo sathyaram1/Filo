@@ -409,15 +409,17 @@
   const bollaDi = (chiave) => (chiave ? [...d.bubblesEl.querySelectorAll('[data-key]')].find((n) => n.dataset.key === chiave) : null);
   async function vaiA(c) {
     const chiave = c.chat && c.i != null ? `m:${c.chat}:${c.i}` : '';
-    let qui = (c.bolla && c.bolla.isConnected ? c.bolla : null) || bollaDi(chiave);
-    if (qui) {
-      qui.scrollIntoView({ block: 'center' });
-      luce(qui);
-    } else {
-      if (!chiave || !(await d.vaiA({ chat: c.chat, i: c.i, ts: c.ts || null }))) return false;
-      qui = bollaDi(chiave);
+    // Il messaggio di uno scambio di un'altra app non è una bolla: sta nella sua riga, che si apre.
+    const nelloScambio = () => (chiave && global.SN_DASH_RIGHE ? global.SN_DASH_RIGHE.apriMessaggio(c.chat, c.i) : null);
+    let qui = (c.bolla && c.bolla.isConnected ? c.bolla : null) || bollaDi(chiave) || await nelloScambio();
+    if (!qui) {
+      if (!chiave || !(await d.vaiA({ chat: c.chat, i: c.i, ts: c.inizio || c.ts || null }))) return false;
+      qui = bollaDi(chiave) || await nelloScambio();
     }
-    if (qui) seleziona(qui, c);
+    if (!qui) return true;
+    qui.scrollIntoView({ block: 'center' });
+    luce(qui);
+    seleziona(qui, c);
     return true;
   }
   async function vaiDallaCitazione(q) {
