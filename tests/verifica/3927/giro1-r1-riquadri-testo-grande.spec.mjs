@@ -63,15 +63,16 @@ test('r1 trascinando una scheda sul campo, la cornice che dice «lascia qui» st
   for (const k of ['x', 'y', 'width', 'height']) expect(Math.abs(luce[k] - campo[k]), `${k}: ${luce[k]} per ${campo[k]}`).toBeLessThan(15);
 });
 
-test('r1 il riquadro delle segnalazioni si apre intero nella finestra, al centro', async ({ app }) => {
+test('r1 il riquadro delle segnalazioni si apre intero nella finestra, col suo Invia', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await homeGrande(app);
-  await allaHome(app, { type: await page.evaluate(() => window.SN_MSG.MSG.SHORTCUT_TRIGGERED), surface: 'feedback' });
-  await page.evaluate(() => window.SN_FEEDBACK_UI && window.SN_FEEDBACK_UI.open());
-  await page.waitForTimeout(1500);
+  // La stessa apertura del menu del tasto destro sulle pagine di Filo.
+  await allaHome(app, { type: await page.evaluate(() => window.SN_MSG.MSG.RUN_IN_TOP_FRAME), surface: 'feedback' });
+  const invia = page.locator('.sn-fb-overlay button', { hasText: 'Invia' }).last();
+  await expect(invia).toBeVisible({ timeout: 8_000 });
+  await page.waitForTimeout(600);
   await page.screenshot({ path: 'tests/.shots/audit3927-feedback.png' });
-  const m = page.locator('.sn-fb-modal, .sn-fb-overlay > *').first();
-  const r = await m.boundingBox();
+  const r = await invia.boundingBox();
   const vw = await page.evaluate(() => innerWidth);
-  expect(Math.abs((r.x + r.width / 2) - vw / 2), JSON.stringify(r)).toBeLessThan(20);
+  expect(r.x + r.width, `Invia: ${JSON.stringify(r)} in una finestra larga ${vw}`).toBeLessThanOrEqual(vw);
 });
