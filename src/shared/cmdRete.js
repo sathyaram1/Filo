@@ -262,7 +262,7 @@
       const m = /^\+?(?:\[[^\]]*\]|[^:]*):[^:]*:(.+)$/.exec(valore);
       return m ? m[1].split(',').map(numerico) : [''];
     });
-    return scritti.map((v) => (v ? indirizzoScritto(conSchema(String(v))) : ''));
+    return scritti.concat(nellAmbiente(c)).map((v) => (v ? indirizzoScritto(conSchema(String(v))) : ''));
   }
 
   // Quante righe fra virgolette si aprono, una dentro l'altra.
