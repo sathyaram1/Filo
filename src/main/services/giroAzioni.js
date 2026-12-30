@@ -43,7 +43,7 @@ const inAttesaDellOk = (esiti) => esiti.some((e) => e && e.res && e.res.needsCon
 
 // Il classificatore dove è sicuro; la regola sulle parole, che ha una coda di frasi che non conosce, solo senza di lui.
 // Eccezione a filo_design.txt § CHI DECIDE, per la latenza: richiamare il modello dopo un comando costa secondi.
-function restaAltro(esiti, { messaggio = '', cose = null } = {}) {
+function restaAltro(esiti, { messaggio = '', cose = null, testo = '' } = {}) {
   // Il passo dopo di un'azione che aspetta l'OK lo fa il giro che riparte con la conferma (#1373).
   const azioni = inAttesaDellOk(esiti) ? Infinity : esiti.filter((e) => !(e && e.res && e.res.ripetuta)).length || 1;
   const D = globalThis.SN_DOMANDE_TURNO;
