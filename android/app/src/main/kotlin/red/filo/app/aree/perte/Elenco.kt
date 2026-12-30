@@ -205,10 +205,8 @@ private fun UnaChat(servizi: Servizi, motore: Motore, vista: Vista, chat: Conver
             if (righe.isEmpty()) BasicText("Messaggio cancellato", style = Tema.testoTenue)
             else {
                 val frase = (if (righe.size == chat.righe.size) chat else intera).frase?.pulito()
-                // Il testo nuovo prende le righe di quello che non vale più; intero, con gli altri, è nella pressione lunga.
-                val prima = if (dopo.isEmpty()) frase ?: righe.first().parole(chat, chat.app) else "Ha scritto ancora: " + dopo.joinToString(" ") { it.parole(chat, chat.app) }
-                BasicText(prima, style = Tema.testo, minLines = if (dopo.isEmpty()) 1 else linee, maxLines = if (dopo.isNotEmpty()) linee else RIGHE, overflow = TextOverflow.Ellipsis, onTextLayout = { if (dopo.isEmpty()) linee = it.lineCount })
-                (if (frase == null) righe.drop(1) else righe).forEach { BasicText(it.parole(chat, chat.app), style = if (frase == null) Tema.testo else Tema.testoTenue, maxLines = RIGHE, overflow = TextOverflow.Ellipsis) }
+                AlSuoPosto(if (dopo.isEmpty()) frase ?: righe.first().parole(chat, chat.app) else "Ha scritto ancora: " + dopo.joinToString(" ") { it.parole(chat, chat.app) }, Tema.testo, cambiato = dopo.isNotEmpty())
+                (if (frase == null) righe.drop(1) else righe).forEach { key(it.id) { AlSuoPosto(it.parole(chat, chat.app), if (frase == null) Tema.testo else Tema.testoTenue, cambiato = it.id in corrette) } }
             }
             if (chat.chiave in vista.nonAperte) BasicText("Non riesco ad aprire ${chat.app}", style = Tema.testoTenue)
         }
