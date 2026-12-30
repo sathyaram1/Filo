@@ -124,10 +124,9 @@ function scrittoDallUtente(percorso, parole) {
   return forme.some((f) => testo.includes(f));
 }
 
-// Ogni scheda di un file ha la sua sessione e la sua concessione, che si toglie quando la scheda si chiude: una pagina
-// non legge le cartelle aperte da un'altra. `PARTIZIONE` da sola non concede niente.
+// Una sessione per ogni cartella concessa, che resta sul disco: una pagina non legge le cartelle aperte da un'altra, e
+// riaperta ritrova quello che aveva salvato per sé (#1905.5). `PARTIZIONE` da sola non concede niente.
 const concessioni = new Map();
-let progressivo = 0;
 const { comeSulDisco: chiave } = require('./stessoPercorso');
 const { dentro } = require('./dentroCartella');
 
