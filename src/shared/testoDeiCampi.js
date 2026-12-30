@@ -189,6 +189,7 @@
     let sopra = 0;
     let rimaste = 0;
     let perse = 0;
+    let quantePerse = 0;
     let vicine = CONTESTO_LETTERE;
     for (const p of prima) vicine -= p.n;
     let vicina = false;
