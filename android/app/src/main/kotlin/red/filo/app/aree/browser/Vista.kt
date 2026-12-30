@@ -154,6 +154,18 @@ class Vista(private val attorno: MutableContextWrapper, private val incognito: B
         if (sotto.type == HitTestResult.SRC_IMAGE_ANCHOR_TYPE) nodo { vero, _ -> questo.link = vero }
     }
 
+    /** Invio in un campo manda il modulo come il suo tasto: vale quanto toccarlo. */
+    private fun invio() {
+        tocco = Tocco(SystemClock.elapsedRealtime(), null)
+        dita.qualcosaECambiato()
+    }
+
+    private fun tasto(evento: KeyEvent) {
+        if (evento.action == KeyEvent.ACTION_DOWN && (evento.keyCode == KeyEvent.KEYCODE_ENTER || evento.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) && onCheckIsTextEditor()) invio()
+    }
+
+    override fun dispatchKeyEvent(evento: KeyEvent): Boolean { tasto(evento); return super.dispatchKeyEvent(evento) }
+
     private fun smettiDiTirare() {
         if (tirata) dita.tira(0f)
         tirata = false
