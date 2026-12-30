@@ -358,7 +358,7 @@
       renderList();
       updateTabCounts();
       if (ora.fiducia !== 'fidato') {
-        if (pagina.selectedId === id) { reflectManage(ora); renderActions(ora); }
+        if (pagina.selectedId === id) { reflectManage(ora); ridisegnaTenendoIlCommento(ora); }
         dove(`Resta non fidato${chi}: porta una radice che nessun timbro toglie, la vedi qui sotto. Non l’ho messo in coda.`, 'err');
         return;
       }
