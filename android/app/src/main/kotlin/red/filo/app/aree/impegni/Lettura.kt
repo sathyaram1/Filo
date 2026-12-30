@@ -96,7 +96,11 @@ private fun letto(o: JSONObject): Letto? {
     val altre = o.optJSONArray("altre")?.let { a -> List(a.length()) { leggiOra(a.optString(it)) } }?.filterNotNull().orEmpty()
     val zona = testo("zona")?.let { z -> runCatching { ZoneId.of(z) }.getOrNull() }
     val ora = testo("ora")?.let(::leggiOra)
-    val detto = Detto(testo("giorno").orEmpty(), ora, o.optInt("fra_minuti").takeIf { it > 0 }, certa, testo("parole").takeUnless { certa }, altre.filter { it != ora }.distinct().take(2), zona, testo("citta").takeIf { zona != null })
+    val fraMinuti = o.optInt("fra_minuti").takeIf { it > 0 }
+    val giorno = testo("giorno")
+    // Lasciato vuoto non vuol dire oggi: può averlo dimenticato, e un giorno sbagliato è peggio di niente.
+    if (tipo == Letto.Tipo.NUOVO && giorno == null && fraMinuti == null) return null
+    val detto = Detto(giorno?.takeIf { it != NON_DETTO }.orEmpty(), ora, fraMinuti, certa, testo("parole").takeUnless { certa }, altre.filter { it != ora }.distinct().take(2), zona, testo("citta").takeIf { zona != null })
     return Letto(tipo, testo("di"), cosa, detto, testo("luogo", 200)?.takeUnless(::haUnLink))
 }
 
