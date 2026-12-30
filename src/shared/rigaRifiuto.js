@@ -108,7 +108,7 @@
   }
   function togliTutte() { for (const el of document.querySelectorAll('.filo-rifiuto')) el.remove(); }
 
-  function disegna(d, { classe = '', apri = null, gesto = () => true }, nascosta) {
+  function disegna(d, { classe = '', apri = null, gesto = () => true, chat = () => '' }, nascosta) {
     const box = document.createElement('div');
     box.className = 'filo-rifiuto';
     box.hidden = nascosta;
