@@ -33,7 +33,7 @@ class CoseImparateTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
-    private val servizi by lazy { ServiziFinti(schermo.activity, listOf(Riflessione)) }
+    private val servizi by lazy { ServiziFinti(schermo.activity, listOf(Riflessione)).also { it.impostazioni.scrivi(ACCESA, true) } }
     private val giorno = "2026-03-11"
 
     @Before
