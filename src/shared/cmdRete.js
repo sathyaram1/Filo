@@ -298,7 +298,7 @@
           if (prog !== 'curl' && prog !== 'wget') { out.add(scaricaPs(prog, testi).url); continue; }
           const { urls } = doveScarica(prog, testi);
           for (const u of urls) out.add(indirizzoScritto(u));
-          if (!urls.length || opzioniRete(prog, testi).opzioni.some((o) => ALTRI_INDIRIZZI.has(o.nome))) out.add('');
+          if (!urls.length) out.add('');
         }
       }
       // Il WebClient di .NET non è un programma: l'indirizzo è quello che riceve il suo metodo.
