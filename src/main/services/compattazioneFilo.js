@@ -285,7 +285,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     for (const ev of eventi) {
       const t0 = Date.parse(ev && ev.ts);
       if (davanti.has(ev) || saltati.has(ev) ||!(t0 >= inizio && t0 < limite)) continue;
-      lega(ev, [rigaDellOra(t0)]);
+      lega(ev);
     }
   } catch (_) {}
   if (svuotato()) return { fatto: false, motivo: 'svuotato' };
