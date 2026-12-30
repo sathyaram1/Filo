@@ -60,7 +60,7 @@
   ];
   const INTERRUTTORI = { bluetooth: 'Bluetooth', wifi: 'Wi-Fi', muto: 'Muto' };
   // Le carte di sinistra per tipo, coi nomi che legge l'assistente.
-  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'uso di Filo', lavoro: 'lavori' };
+  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'uso di Filo', lavoro: 'lavori', ascolto: 'audio in ascolto' };
   // L'elenco a parole delle carte di sinistra: lo leggono la mappa dell'assistente e il manifesto delle capacità.
   function nomiSinistra() {
     return unici(Object.values(ACCADE)).join(', ');
@@ -274,6 +274,10 @@
   const CARTA_DI_AVVISO = new RegExp(`^(${[chiaveTimer(''), chiaveDownload('')].join('|')})[A-Za-z0-9_-]{1,80}$`);
   const cartaDiAvviso = (k) => (typeof k === 'string' && CARTA_DI_AVVISO.test(k) ? k : '');
 
+  // Le carte la cui frase «Apri nel filo» ripete un nome scelto da un sito o da chi ha fatto il file: nella chat entra
+  // come testo di altri, non come parole di Filo. La home e il main leggono la provenienza da qui.
+  const FRASI_DI_ALTRI = Object.freeze({ download: 'dal nome di un file scaricato', audio: 'dal nome di un file audio' });
+
   // Gli avvisi volati nella colonna della home (#2390) stanno in cima, i più recenti per primi, finché li si chiude.
   // Quello che racconta una cosa che ha già la sua carta non è una carta in più: è quella.
   function avvisiVolati(cornice, chiavi) {
@@ -283,10 +287,10 @@
   }
 
   // Le carte di sinistra nell'ordine in cui si vedono, senza le nascoste: gli avvisi volati, i Crediti e ciò che
-  // suona in cima, poi le altre nell'ordine dell'utente (le nuove davanti, nell'ordine di Filo: lavori, scaricamenti
+  // suona in cima, poi le altre nell'ordine dell'utente (le nuove davanti, nell'ordine di Filo: ascolto, lavori, scaricamenti
   // in corso, timer per scadenza, avvisi, scaricamenti finiti). Ogni voce porta `ref`, la cosa da cui la carta nasce.
   // `chat`: la conversazione di chi guarda; `cornice`: gli avvisi volati nella colonna della sua finestra.
-  function sinistra({ timers = [], notifiche = [], downloads = [], lavori = [], crediti = false, chat = null, cornice = [] } = {}, layout, ora = Date.now()) {
+  function sinistra({ timers = [], notifiche = [], downloads = [], lavori = [], crediti = false, chat = null, cornice = [], ascolto = null } = {}, layout, ora = Date.now()) {
     const nascoste = new Set(normalizza(layout).nascoste);
     const voce = (chiave, tipo, titolo, ref) => ({ chiave, tipo, titolo, ref });
     const vT = (t) => voce(chiaveTimer(t.id), t.kind === 'alarm' ? 'sveglia' : 'timer', nomeTimer(t), t);
@@ -298,6 +302,7 @@
     for (const v of cima) v.fissa = true;
     const vis = lista(downloads).filter((r) => downloadVisibile(r, ora));
     const resto = [
+      ...(ascolto ? [voce('ascolto', 'ascolto', ascolto.titolo || 'audio', ascolto)] : []),
       ...lavoriAltrove(lavori, chat, ora).map((l) => voce(`lavoro:${l.id}`, 'lavoro', l.testo || 'lavoro in corso', l)),
       ...vis.filter(nonFinito).map(vD),
       ...lista(timers).filter((x) => x && !x.ringing).sort((a, b) => scadenza(a) - scadenza(b)).map(vT),
@@ -341,6 +346,7 @@
   const TIPI_SINISTRA = {
     timer: ['timer'], sveglia: ['sveglia', 'sveglie'], download: ['scaricamento', 'scaricamenti', 'download', 'file scaricato'],
     avviso: ['avviso', 'avvisi', 'notifica', 'notifiche'], lavoro: ['lavoro', 'lavori', 'comando'], crediti: ['crediti'],
+    ascolto: ['in ascolto', 'ascolto', 'musica', 'audio'],
   };
   // Per chi parla, un avviso volato nella colonna è un avviso come gli altri.
   const STESSO_NOME = { avviso: ['avviso', 'cornice'] };
@@ -689,6 +695,6 @@
     carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
-    chiaveTimer, chiaveDownload, cartaDiAvviso,
+    chiaveTimer, chiaveDownload, cartaDiAvviso, FRASI_DI_ALTRI,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

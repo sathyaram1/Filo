@@ -1823,6 +1823,8 @@ function apriScaricato(rec, opts) {
 }
 
 function colProgramma(rec, opts) {
+  // Un audio si apre nel lettore di Filo (#3492), anche la registrazione col solo microfono.
+  try { if (!rec.exe && require('./lettoreAudio').apriFile(rec.savePath, { incognito: !!scopeOf(rec) })) return { ok: true }; } catch (_) {}
   try {
     // Una foto si apre nel lettore di Filo, come da ogni altra strada (#3489); se non la sa aprire, dal suo programma.
     if (!rec.exe && opts && opts.inScheda && opts.inScheda(rec.savePath)) return { ok: true };

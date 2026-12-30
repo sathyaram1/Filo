@@ -13,12 +13,13 @@ const PARTIZIONE = 'file-del-computer';
 const VISIBILI = new Set([
   'html', 'htm', 'xhtml', 'svg', 'pdf', 'txt', 'log', 'json', 'xml',
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'avif', 'apng',
-  'mp4', 'webm', 'ogv', 'ogg', 'mp3', 'wav', 'm4a', 'flac', 'opus',
+  'mp4', 'webm', 'ogv', 'ogg', 'mp3', 'wav', 'm4a', 'flac', 'opus', 'aac', 'oga', 'weba',
 ]);
 // Fra questi, quelli che hanno il loro posto nel lettore (#3493): la scheda li mostra solo se il lettore non li regge.
 const TESTI_IN_SCHEDA = new Set(['txt', 'log', 'json', 'xml']);
-// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, i fogli e i documenti nel loro lettore.
+// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, audio, fogli e documenti nel loro lettore.
 const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'docx', 'odt',
+  'mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'opus',
   ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
@@ -360,7 +361,7 @@ async function apriOAvvisa(win, m, gesto) {
 // Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
 // o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. `inFilo`: l'utente l'ha dato a Filo, e un
 // documento resta qui anche con «Aprili in Filo» spento. { ok, motivo? }.
-async function apriDaUnClic(win, url, { inFilo = false } = {}) {
+async function apriDaUnClic(win, url, { inFilo = false, attiva = true } = {}) {
   const g = await giudica(url);
   if (await diFoglio(g)) return { ok: (await require('./fogli').apriInSchede([g.percorso], win, { avvisa: true })) > 0 };
   if (diDocumento(g)) {
@@ -378,7 +379,7 @@ async function apriDaUnClic(win, url, { inFilo = false } = {}) {
     avvisaNonAperto(win, g);
     return { ok: false, motivo: g.motivo };
   }
-  return { ok: !!win._filoTabs.openTab(g.url, { fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
+  return { ok: !!win._filoTabs.openTab(g.url, { activate: attiva, fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
 }
 
 const siMostra = (percorso) => VISIBILI.has(path.extname(String(percorso || '')).slice(1).toLowerCase());
@@ -392,7 +393,8 @@ function daSistemaInScheda(percorso) {
 async function apriDalSistema(percorsi, win) {
   for (const p of Array.isArray(percorsi) ? percorsi : []) {
     try {
-      if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA.eFoglio(p)) { await apriDaUnClic(win, indirizzoDi(p), { inFilo: true }); continue; }
+      // Un audio che Filo non sa suonare lo dice l'avviso, col suo programma: come testo sarebbe rumore.
+      if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA.eFoglio(p) || globalThis.SN_LETTORE_AUDIO?.eAudioMuto(p)) { await apriDaUnClic(win, indirizzoDi(p), { inFilo: true }); continue; }
       const inScheda = VISIBILI.has(path.extname(p).slice(1).toLowerCase());
       const r = await require('./fileCodice').apriInSchede([p], win, { avvisa: !inScheda });
       if (inScheda && r.errori.length) await apriDaUnClic(win, indirizzoDi(p));

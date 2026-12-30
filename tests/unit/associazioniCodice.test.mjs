@@ -95,8 +95,9 @@ test('la ricetta del Mac dichiara gli stessi tipi dell\'elenco unico, come progr
   const tipiDoc = pkg.build.mac.extendInfo.CFBundleDocumentTypes;
   const a = L.associazioni({ csv: true, log: true, txt: true });
   assert.ok(tipiDoc.every((t) => t.LSHandlerRank === 'Alternate'), 'installato, Filo non si prende nessun tipo da solo');
-  assert.deepEqual(tipiDoc.flatMap((t) => t.LSItemContentTypes || []).sort(), a.uti.slice().sort());
-  assert.deepEqual(tipiDoc.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), a.ext.slice().sort());
+  const codice = tipiDoc.filter((t) => t.CFBundleTypeName.startsWith('Codice'));
+  assert.deepEqual(codice.flatMap((t) => t.LSItemContentTypes || []).sort(), a.uti.slice().sort());
+  assert.deepEqual(codice.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), a.ext.slice().sort());
   assert.ok(!(pkg.build.nsis && pkg.build.nsis.fileAssociations) && !pkg.build.fileAssociations,
     'l\'installatore non associa niente: lo fa la scelta in Preferenze');
 });

@@ -7,9 +7,10 @@
 
   const Tipi = () => g.SN_TIPI_IMMAGINE;
   const Indirizzi = () => g.SN_INDIRIZZI_TRASCINATI;
+  // Gli audio li apre il main nel lettore (#3492), il resto va alla chat.
   // Un foglio di calcolo lasciato qui si apre nel suo lettore (#3495): lo decide il main dal nome, che al passaggio non si legge.
   const conFogli = (dt) => Array.from((dt && dt.items) || []).some((it) => it && it.kind === 'file' && /spreadsheet|ms-excel|\/csv$|tab-separated/i.test(it.type || ''));
-  const conImmagini = (dt) => (!!Tipi() && Tipi().inArrivo(dt)) || conFogli(dt);
+  const conImmagini = (dt) => (!!Tipi() && (Tipi().inArrivo(dt) || Tipi().audioInArrivo(dt))) || conFogli(dt);
   const conFile = (dt) => { try { return Array.from(dt.types || []).includes('Files'); } catch (_) { return false; } };
   // Un indirizzo lasciato su una casella (l'indirizzo della scheda) resta testo: lì la vista lo scrive da sé.
   const scrivibile = (t) => !!t && t.nodeType === 1 && (/^(input|textarea)$/i.test(t.localName) || t.isContentEditable);

@@ -97,6 +97,8 @@
     'NO_ALLOWED_HOST', 'FEEDBACK_READ_DENIED',
     // La trascrizione di un audio intero (#1815): il messaggio dice il numero del tetto o cosa non si legge.
     'NO_TRANSCRIBE_HOST', 'MEDIA_TROPPO', 'MEDIA_ILLEGGIBILE', 'MEDIA_SCADUTO', 'MEDIA_STREAMING',
+    // «Non mandare ai modelli» nel lettore audio (#3492): dice chi l'ha chiesto e dove si toglie.
+    'VIETATO',
   ];
 
   // Dove chi usa Filo cambia il modello di una funzione. «Modelli predefiniti» è una scheda della Gestione: chi non

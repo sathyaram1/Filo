@@ -95,6 +95,8 @@
     menu_copy_audio_link: 'Copia URL audio',
     menu_save_video_as: 'Salva video come…',
     menu_save_audio_as: 'Salva audio come…',
+    menu_apri_lettore: 'Apri nel lettore',
+    toast_media_apri_failed: 'Non sono riuscito a prendere questo audio dalla pagina',
     toast_video_saved: 'Video salvato',
     toast_audio_saved: 'Audio salvato',
     toast_video_save_failed: 'Non sono riuscito a salvare il video',

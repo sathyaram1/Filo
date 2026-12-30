@@ -749,6 +749,10 @@
     // Il pannello di destra delle app di Filo (#1433): lo stesso meccanismo della barra laterale, sul bordo destro delle
     // pagine filo:// che ne hanno uno. `bloccato`: resta aperto e spinge il contenuto invece di coprirlo.
     pannelloDestro: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, bloccato: false },
+    // Il lettore audio (#3492). `partenza`: cosa parte da solo all'apertura (musica, sempre, mai). `trascriviDaSolo` è
+    // spento: manderebbe a un modello la voce di altre persone senza un gesto. `spente`: le proposte «Non proporlo più».
+    // Limiti e lettura: SN_LETTORE_AUDIO.opzioni.
+    lettoreAudio: { attivo: true, partenza: 'musica', coda: true, pausaConAltri: true, trascriviDaSolo: false, spente: [] },
     // Il tasto destro a icone (#2555): grandezza delle icone (px) e colonne della griglia. `nome`: la riga del nome
     // sempre, o solo al passaggio su un'icona (#3069.3, una prova dell'owner). `chiusura`: subito al clic, o dopo un
     // attimo per far vedere la conferma dell'icona (#3136, un'altra prova). `ordineUso`: le più usate più vicine al

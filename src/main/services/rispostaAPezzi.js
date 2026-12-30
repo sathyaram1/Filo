@@ -8,7 +8,7 @@ const { Readable } = require('node:stream');
 const TIPI_MEDIA = Object.freeze({
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.ogv': 'video/ogg', '.mov': 'video/quicktime',
   '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.oga': 'audio/ogg', '.ogg': 'audio/ogg', '.opus': 'audio/ogg',
-  '.wav': 'audio/wav', '.flac': 'audio/flac',
+  '.wav': 'audio/wav', '.flac': 'audio/flac', '.aac': 'audio/aac', '.weba': 'audio/webm',
 });
 
 const tipoMedia = (file) => TIPI_MEDIA[path.extname(String(file || '')).toLowerCase()] || null;

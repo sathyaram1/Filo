@@ -1025,6 +1025,21 @@
     riga.appendChild(btn);
     return btn;
   }
+  // «Apri nel lettore» accanto a Copia (#3492): lo stesso audio, col testo già fatto.
+  function tastoLettore(copiaBtn, mediaId) {
+    const A = global.SN_AZIONI_MESSAGGIO;
+    const riga = copiaBtn && copiaBtn.parentElement;
+    if (!riga || !A || !mediaId) return;
+    const btn = A.tasto({ icona: 'openTab', etichetta: I18n.t('menu_apri_lettore') }, 'sn-msg-tasto sn-msg-lettore', 14);
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
+    btn.addEventListener('click', async (e) => {
+      if (!e.isTrusted) return;
+      let r = null;
+      try { r = await chrome.runtime.sendMessage({ type: global.SN_MSG.MSG.LETTORE_AUDIO_APRI, mediaId }); } catch (_) {}
+      if (!r || !r.ok) { if (r && r.frase) showToast(r.frase, { duration: 9000 }); else toastErrore('toast_media_apri_failed'); }
+    });
+    riga.appendChild(btn);
+  }
 
   // Scrive modello e costo nella riga in basso. Quando lo spazio è così poco
   // che quella riga deve sparire (dentro un riquadro incorporato basso, vedi la
@@ -1155,6 +1170,7 @@
             bubble.text.innerHTML = renderMarkdown(daMostrare);
             const copiaBtn = tastoCopia(bubble.wrap, daMostrare, () => conta({ misura: 'riquadro', cosa: 'riquadro_uso', action: popup.action, uso: 'copia' }));
             tastoRispondi(copiaBtn, daMostrare, popup.inputEl);
+            if (trascrizione) tastoLettore(copiaBtn, popup.audio);
           }
           notaRipiego(bubble.text, m.keyFallback);
           notaInterrotta(bubble.text, m.finishReason, () => continuaRisposta(popup));
@@ -1256,6 +1272,7 @@
     installEscOnce();
     const popup = createPopup({ title, anchor });
     popup.action = action;
+    popup.audio = action === ACTIONS.TRANSCRIBE_AUDIO && payload?.audio === true ? String(payload.mediaId || '') : '';
 
     const initialPrompt = buildInitialPrompt(action, payload);
     popup.conversation.push({ role: 'user', content: initialPrompt });

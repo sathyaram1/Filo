@@ -98,6 +98,8 @@ const CHIAMATE_LOCALI = {
   'src/main/test-servizi-chiusi.js': 'la fetch finta delle prove',
   'src/shared/fotoRitocco.js': 'fetch solo su data:, blob: e filo: (la foto da ritoccare già nella pagina); una foto del web la scarica il main (IMAGE_BYTES)',
   'src/pages/foto/foto.js': 'fetch sul data: della foto che il main consegna col gettone, per farne un blob:',
+  'src/pages/audio/attrezzi.js': 'fetch su filo://audio-file/, i byte dell’audio aperto che serve il main (un audio del web lo chiede lui: voce «audio-del-web»)',
+  'src/pages/audio/audio.js': 'fetch su filo://audio-file/, per salvare la copia dell’audio aperto',
 };
 
 // Una pagina di Filo contatta un sito anche senza fetch: un'immagine il cui indirizzo viene dai dati (#849.6, #1273).
@@ -155,6 +157,9 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/pages/editor/editor-foto.js', funzione: 'rimettiInPari', testo: 'img.src = voluto;', servizio: 'immagini-nei-documenti' },
   { file: 'src/shared/fotoVista.js', funzione: 'apri', testo: 'img.src = url || src;', perche: 'la foto aperta: l’anteprima ritoccata (blob:) o l’indirizzo che la pagina le aveva già dato (la foto della chat, filo://icone/ o data:; il blob: della pagina delle foto)' },
   { file: 'src/shared/fotoRitocco.js', funzione: 'daImmagine', testo: 'im.src = url;', perche: 'un blob: fatto lì sopra dai byte della foto, per gli SVG che non diventano bitmap' },
+  { file: 'src/pages/audio/audio.js', funzione: 'mostraTitolo', testo: 'c.src = e.copertina;', perche: 'la copertina letta dal file audio dal main, un data:' },
+  { file: 'src/pages/audio/attrezzi.js', funzione: 'siSuona', testo: 'a.src = indirizzo(id);', perche: 'il brano dopo della cartella, servito dal main da filo://audio-file/' },
+  { file: 'src/pages/audio/audio.js', funzione: 'apri', testo: 'el.src = A.indirizzo(d.id);', perche: 'l’audio aperto, servito dal main da filo://audio-file/ (un audio del web lo chiede lui: voce «audio-del-web»)' },
   { file: 'src/shared/confirmUi.js', funzione: 'contenuto', testo: 'img.src = v.anteprima;', perche: 'la miniatura di un allegato di segnalazione, un data:image controllato sopra' },
 ];
 

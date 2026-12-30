@@ -156,6 +156,14 @@
       'dictation.ripulisci': siNo('Filo toglie ripetizioni ed esitazioni da quello che si detta.'),
       ...fuori(PERSONALE, { 'tts.voice': 'La voce del computer usata quando quella naturale manca.' }),
     } },
+    { nome: 'Lettore audio', voci: {
+      'lettoreAudio.attivo': siNo('Un audio aperto in Filo va nel lettore con l\'onda del suono e il testo.'),
+      'lettoreAudio.partenza': scelta('Quali audio partono da soli appena aperti.', ['musica', 'sempre', 'mai']),
+      'lettoreAudio.coda': siNo('Finito un brano parte il prossimo della cartella.'),
+      'lettoreAudio.pausaConAltri': siNo('La musica si ferma quando in Filo parte un altro suono.'),
+      ...protette(USCITA, { 'lettoreAudio.trascriviDaSolo': 'Il parlato di un audio aperto va a un modello senza chiedere.' }),
+      ...fuori(PERSONALE, { 'lettoreAudio.spente': 'Le proposte del lettore audio che una persona non vuole più.' }),
+    } },
     { nome: 'Correttore', voci: {
       'featureFlags.spellcheck': siNo('Filo segna gli errori mentre si scrive.'),
       'featureFlags.spellcheckContext': siNo('Filo suggerisce frasi migliori mentre si scrive.'),

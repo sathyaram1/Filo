@@ -663,8 +663,8 @@ module.exports = function register(on, ctx) {
     if (sender && sender.wc) ctx.affidaChat(id, sender.wc);
     const role = msg.role === 'user' ? 'user' : 'filo';
     // L'esito di un comando lanciato a mano l'ha scritto il comando: riaperta, la chat lo tratta da letto (#810).
-    // Così il nome di un file scaricato, che sceglie il sito, quando una carta della home lo porta nel filo (#870).
-    const ESTERNI = { comando: globalThis.SN_FILO_CONTESTO.ESTERNO_COMANDO, download: 'dal nome di un file scaricato' };
+    // Così la frase di una carta della home che ripete un nome scelto da altri (#870).
+    const ESTERNI = { comando: globalThis.SN_FILO_CONTESTO.ESTERNO_COMANDO, ...globalThis.SN_CARTE_HOME.FRASI_DI_ALTRI };
     const esterno = role === 'filo' && Object.hasOwn(ESTERNI, msg.esterno) ? ESTERNI[msg.esterno] : '';
     // I cambi di stato di un'azione confermata dopo il turno (#867): riaperta, la bolla ritrova il segno.
     const cambi = (Array.isArray(msg.cambi) ? msg.cambi : []).filter((c) => typeof c === 'string');

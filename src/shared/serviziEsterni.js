@@ -252,6 +252,15 @@
       dove: ['src/main/services/handlers/misc.js', 'src/content/actions.js', 'src/content/trascriviMediaPagina.js', 'src/main/services/perContoDellaScheda.js', 'src/main/services/riprovaConPagina.js'], prova: ["credenziali: 'include'", 'fetch(src)', 'useSessionCookies', 'opzioniPerByte('],
     },
     {
+      id: 'audio-del-web', nome: 'Il sito di un audio che apri nel lettore',
+      base: [], indirizzo: 'il sito che ospita l’audio',
+      quando: 'funzione',
+      occasione: 'quando apri nel lettore di Filo il collegamento a un file audio, e quando lo riapri',
+      riceve: 'la richiesta del file, con i cookie che quel sito ti ha già dato in quella scheda, come aprendolo nel browser',
+      frase: 'Filo lo chiede al sito che lo ospita',
+      dove: ['src/main/services/lettoreAudio.js'], prova: 'ses.fetch(v.url',
+    },
+    {
       id: 'colore-del-sito', nome: 'Il sito che stai visitando, per il suo colore',
       base: [], indirizzo: 'il sito della pagina',
       quando: 'pagina',

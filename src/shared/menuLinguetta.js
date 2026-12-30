@@ -35,6 +35,15 @@
     const tab = t || {};
     const gruppi = [];
     const conChat = chat ? { subAction: 'tab-osserva-chat' } : {};
+    // Il lettore audio (#3492) si comanda da ogni pagina, senza tornare alla sua.
+    if (tab.ascolto) {
+      gruppi.push([
+        tab.ascolto.suona ? { label: 'Pausa', verbo: 'pause', oggetto: 'l\'audio', action: 'tab-ascolto-alterna' }
+          : { label: 'Riprendi', icon: 'play', action: 'tab-ascolto-alterna' },
+        { label: '3 secondi indietro', icon: 'undo', action: 'tab-ascolto-indietro3' },
+        ...(tab.ascolto.prossimo ? [{ label: 'Avanti', icon: 'forward', action: 'tab-ascolto-avanti' }] : []),
+      ]);
+    }
     gruppi.push([
       tab.bloccata
         ? { label: 'Sblocca', verbo: 'lock', icon: 'lockOpen', oggetto: SCHEDA, action: 'tab-sblocca' }

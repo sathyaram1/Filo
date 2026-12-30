@@ -1668,6 +1668,7 @@
     const solo = el.staccato;
     return {
       transcribe,
+      ...(audio ? { lettore: { label: I18n.t('menu_apri_lettore'), onClick: conFile((m) => global.SN_TRASCRIVI_MEDIA_PAGINA.apriNelLettore(m, aiutiMedia)) } } : {}),
       ...(solo ? {} : {
       playPause: { label: I18n.t(el.paused ? 'menu_media_play' : 'menu_media_pause'), icona: el.paused ? 'play' : 'pause', onClick: () => toggleMediaPlay(el) },
       mute: { label: I18n.t(el.muted ? 'menu_media_unmute' : 'menu_media_mute'), icona: el.muted ? 'volume' : 'volumeMute', onClick: () => toggleMediaMute(el) },

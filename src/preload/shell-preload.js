@@ -40,6 +40,8 @@ contextBridge.exposeInMainWorld('filoShell', {
     reload: (id, via) => ipcRenderer.invoke('tabs:reload', { id, via }),
     // Toggle se `muted` è omesso.
     setMuted: (id, muted) => ipcRenderer.invoke('tabs:set-muted', { id, muted }),
+    // Il lettore audio della scheda (#3492): 'alterna' | 'indietro3' | 'avanti'.
+    ascolto: (id, comando) => ipcRenderer.invoke('tabs:ascolto', { id, comando }),
     duplicate: (id) => ipcRenderer.invoke('tabs:duplicate', { id }),
     // Blocca (`on` vero) o sblocca una scheda (#2086); `chiudi` la sblocca e la chiude, dal tasto «Sblocca e chiudi».
     blocca: (id, on, chiudi) => ipcRenderer.invoke('tabs:blocca', { id, on: on === true, chiudi: chiudi === true }),

@@ -54,6 +54,7 @@ function avvisoFileNonAperto({ motivo, percorso } = {}) {
   const p = accorciato(percorso);
   const testo = motivo === 'assente' ? `File non trovato: ${p}`
     : motivo === 'cartella' ? `È una cartella, non un file: ${p}`
+      : motivo === 'tipo' && globalThis.SN_LETTORE_AUDIO?.eAudioMuto(percorso) ? `Filo non sa suonare questo tipo di audio: ${p}`
       : motivo === 'tipo' ? fraseFormatoVecchio(percorso) || `Questo tipo di file non si mostra in una scheda: ${p}`
         : null;
   if (!testo) {

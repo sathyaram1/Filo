@@ -63,6 +63,8 @@ class SessioneSchede {
         lastActiveAt: t.lastActiveAt || null,
         lastInteractionAt: t.lastInteractionAt || null,
         audible: !!t.audible,
+        // Il lettore audio (#3492): la linguetta lo ferma e lo riprende.
+        ascolto: t._lettore ? { suona: t._lettore.suona, prossimo: t._lettore.prossimo } : null,
         scrollPct: typeof t.scrollPct === 'number' ? t.scrollPct : 0,
         formDirty: !!t.formDirty,
         isInternal: t.isInternal,

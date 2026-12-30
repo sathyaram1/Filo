@@ -12,6 +12,7 @@
       version: '0.3.68', date: '2026-12-30',
       features: [
         { testo: 'Nella chat dei Mazzi chiedi a parole ciò che facevi col mouse: «togli quella col ragno», «raggruppa per costo», «chiamalo il mazzo della mamma», «esportalo». Sotto la risposta c\'è «Annulla», che vale anche dopo aver riavviato, e Ctrl+Z (Cmd+Z su Mac) disfa l\'ultima modifica.', segnalazione: 977, apri: 'filo://decks/decks.html' },
+        { testo: 'Un audio aperto in Filo ora ha un lettore suo. La musica mostra l\'onda: la rallenti, ne ripeti un pezzo, e la cartella continua da sola. Un vocale lo trascrivi con un clic e tocchi una frase per risentirla. Riparte da dove eri, e lo fermi dalla linguetta della scheda o dalla home.', segnalazione: 3492 },
       ],
     },
     {

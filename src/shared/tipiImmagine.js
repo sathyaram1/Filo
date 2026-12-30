@@ -39,5 +39,18 @@
     } catch (_) { return false; }
   }
 
-  global.SN_TIPI_IMMAGINE = Object.freeze({ PER_EXT, estensione, mimeDi, eImmagine, inArrivo });
+  // Un audio in arrivo non va alla chat ma al lettore (#3492): qui basta il tipo, al rilascio lo si riconosce dal nome.
+  function audioInArrivo(dt) {
+    try { return Array.from((dt && dt.items) || []).some((it) => it && it.kind === 'file' && /^audio\//i.test(it.type || '')); } catch (_) { return false; }
+  }
+
+  /** Solo audio, niente altro insieme: una pagina che accoglie ogni file questi li lascia al lettore. */
+  function soloAudio(dt) {
+    try {
+      const file = Array.from((dt && dt.items) || []).filter((it) => it && it.kind === 'file');
+      return file.length > 0 && file.every((it) => /^audio\//i.test(it.type || ''));
+    } catch (_) { return false; }
+  }
+
+  global.SN_TIPI_IMMAGINE = Object.freeze({ PER_EXT, estensione, mimeDi, eImmagine, inArrivo, audioInArrivo, soloAudio });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

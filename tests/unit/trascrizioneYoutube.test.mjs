@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -256,6 +257,8 @@ test('la chat che legge uno Short dal solo indirizzo ne ha i sottotitoli, passan
 test('«Trascrivi» di uno Short dal solo indirizzo usa i sottotitoli, con lo stesso adattatore e le stesse intestazioni', async () => {
   T._cache.clear();
   const M = require(join(ROOT, 'src', 'main', 'services', 'trascriviMedia.js'));
+  // Prima di trascrivere si guarda se quell'audio è vietato ai modelli: il registro sta nei dati di Filo.
+  require(join(ROOT, 'src', 'main', 'services', 'lettoreAudio.js'))._perProve.usaCartella(cartellaTemporanea('filo-trascrivi-'));
   const { scarica, viste } = youtubeFinto('shortTras01');
   const prima = M._dip.scarica;
   M._dip.scarica = scarica;

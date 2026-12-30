@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('filaSchermoIntero', {
   chiudi: (id, via) => manda('fila-schermo-intero:chiudi', { id: String(id || ''), via: via === 'clic_centrale' ? via : 'pulsante_x' }),
   sblocca: (id) => manda('fila-schermo-intero:sblocca', { id: String(id || '') }),
   muta: (id) => manda('fila-schermo-intero:muta', { id: String(id || '') }),
+  ascolto: (id) => manda('fila-schermo-intero:ascolto', { id: String(id || '') }),
   osserva: (id) => manda('fila-schermo-intero:osserva', { id: String(id || '') }),
   nuova: () => manda('fila-schermo-intero:nuova'),
   esci: () => manda('fila-schermo-intero:esci'),

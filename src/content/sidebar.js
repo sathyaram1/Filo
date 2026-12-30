@@ -2520,7 +2520,11 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     // Sui proseguimenti automatici si aspetta la pagina aggiornata prima dello screenshot:
     // senza, l'AI vede quella vecchia e chiede di ripetere il click.
     attesa?.azione('Leggo la pagina');
-    const letta = (await Pagina.leggi({ attendi: !!userAction, daUrl: preActionUrl || '', origine: !!userMessage }).catch(() => null)) || {};
+    // Un'app che ha promesso di non mandare ciò che mostra (il lettore audio col divieto, #3492) dà solo il documento:
+    // foto e testo della pagina porterebbero fuori la stessa cosa.
+    const riservata = !!(appPagina && appPagina.riservata && appPagina.riservata());
+    const letta = riservata ? { url: location.href, titolo: document.title }
+      : (await Pagina.leggi({ attendi: !!userAction, daUrl: preActionUrl || '', origine: !!userMessage }).catch(() => null)) || {};
     if (finito(mia)) return;
     attesa?.azione('');
     ricordaPagina(letta);
@@ -2539,6 +2543,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           ...(letto.tipo === 'codice' ? { tipo: 'codice', lingua: String(letto.lingua || '').slice(0, 40) } : {}),
           // #3494 — un documento Word o LibreOffice (promptsAiutoEditor.js, documentoWordAiuto).
           ...(letto.tipo === 'word' ? { tipo: 'word', cambiato: !!letto.cambiato } : {}),
+          ...(letto.tipo === 'audio' ? { tipo: 'audio' } : {}),
         };
       }
     };

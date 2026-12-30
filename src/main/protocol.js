@@ -119,6 +119,8 @@ async function filoHandler(request) {
     if (spostato) return new Response(null, { status: 302, headers: { Location: spostato } });
     // Le icone che Filo tiene per pagine salvate e schede archiviate (#1273) stanno nella cartella dati, non nel pacchetto.
     if (host === 'icone') return require('./services/copieIcone').risposta(rel);
+    // I byte di un audio aperto nel lettore (#3492), dietro un id casuale.
+    if (host === 'audio-file') return require('./services/lettoreAudio').risposta(request, rel);
 
     let fsPath;
     if (host === 'shell') {
