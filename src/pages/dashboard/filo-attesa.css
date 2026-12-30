@@ -196,7 +196,6 @@
   font-size: 11.5px;
   padding: 4px 9px;
   border-radius: 7px;
-  transform: translateY(-125%);
   opacity: 0;
   transition: opacity calc(140ms * var(--sn-motion, 1)) ease;
 }
