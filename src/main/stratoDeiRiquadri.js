@@ -801,11 +801,19 @@ class StratoDeiRiquadri {
     }
     const aveva = s.visibile && this._haTastiera(s);
     s.visibile = false;
-    const v = s.vista;
-    try { perVista.delete(v.webContents); } catch (_) {}
     try { if (this.win && !this.win.isDestroyed()) this.win.contentView.removeChildView(s.cornice); } catch (_) {}
-    try { if (vivo(v.webContents)) v.webContents.close(); } catch (_) {}
+    s.buttato = true;
+    // Chiusa di colpo, la vista non riceve il pagehide e perde ciò che stava mandando (#1664.2): glielo dice il main.
+    if (s.pronta) {
+      s.pronta = false;
+      this._manda(s, 'riquadri:addio');
+      setTimeout(() => this._chiudiVista(s), ADDIO_MS).unref?.();
+    } else this._chiudiVista(s);
     if (aveva) this._restituisci(s, { forza: true });
+  }
+
+  _chiudiVista(s) {
+    try { if (vivo(s.vista.webContents)) s.vista.webContents.close(); } catch (_) {}
   }
 }
 
