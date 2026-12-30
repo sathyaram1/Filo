@@ -45,4 +45,5 @@ val AREE: List<Area> = listOf(
     SopraLeApp,
     Riquadro,
     Qr,
+    Edizioni,
 ) + SEPARABILI
