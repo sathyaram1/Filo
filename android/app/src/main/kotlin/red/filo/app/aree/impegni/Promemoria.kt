@@ -220,7 +220,7 @@ internal class ElencaPromemoria(private val agenda: Agenda) : Azione {
         return Fatta(listOfNotNull(
             messi.takeIf { it.isNotEmpty() }?.joinToString("\n", "I tuoi promemoria:\n", transform = ::riga),
             proposti.takeIf { it.isNotEmpty() }?.joinToString("\n", "Trovati nei messaggi, senza promemoria:\n", transform = ::riga),
-        ).joinToString("\n\n"))
+        ).joinToString("\n\n"), soloQui = vivi.any { !agenda.esce(it) })
     }
 }
 
