@@ -17,13 +17,6 @@ import java.util.Locale
 internal fun Long.ora(): ZonedDateTime = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault())
 internal val ZonedDateTime.millis get() = toInstant().toEpochMilli()
 
-private val ORE_MINUTI = DateTimeFormatter.ofPattern("H:mm")
-internal fun ZonedDateTime.inOre(): String = format(ORE_MINUTI)
-internal fun LocalTime.inOre(): String = format(ORE_MINUTI)
-
-/** «alle 7:00», «all'1:00». */
-internal fun alle(ora: LocalTime) = if (ora.hour == 1) "all'${ora.inOre()}" else "alle ${ora.inOre()}"
-
 internal val DayOfWeek.nome: String get() = getDisplayName(TextStyle.FULL, Locale.ITALIAN)
 
 /** «domani, lunedì», «giovedì 31 dicembre». */
