@@ -201,7 +201,7 @@ test('una domanda non fidata annotata solo in locale vale come sporco: non si sc
   await conBiglietto(async ({ env, cwd }) => {
     const s = serverCheNonPrendeLoSporco();
     const riga = await B.rigaSporco('letta D-2', ['testo di una domanda non fidata'], { env, cwd, letti: [{ tipo: 'domanda', id: 'D-2' }], deps: s.deps });
-    assert.match(riga, /annotato in locale/);
+    assert.match(riga, /annotata in locale/);
     await assert.rejects(B.perScrivere({ env, cwd, deps: s.deps }), /Non ho scritto niente/);
     assert.equal(B.segretoPerLeggere({ env, cwd }), SEGRETO, 'una lettura lo porta: il server ci segna sporco e segno');
     // feedback:apri: il biglietto va per il solo segno, la fiducia non la dà.
