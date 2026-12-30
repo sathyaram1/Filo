@@ -117,6 +117,7 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
         suono.togli(chiave)
         if (!inChat) return@withLock salva(come(prima), prima = prima)
         evento(prima)?.let { filo.togli(it) }
+        chieste -= chiave
         val dopo = come(prima).copy(evento = null)
         tabella.scrivi(dopo)
         rimettiLaSveglia()
