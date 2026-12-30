@@ -195,7 +195,7 @@
   function annota(testo, motore, risultati, fallita = false) {
     try { global.SN_ACCADUTI?.ricerca({ testo, motore, risultati, fallita }); } catch (_) {}
   }
-  const riservata = (q) => (conDatoRiservato(String(q || '')) ? FRASE_PAVIMENTO : '');
+  const riservata = async (q) => (await conDatoRiservato(String(q || '')) ? FRASE_PAVIMENTO : '');
 
   async function cerca(q, { tavilyKey, maxResults }) {
     // `ripiego`: Tavily c'era e non ha risposto (lo contano i contatori, #1467).
