@@ -56,7 +56,7 @@ Italiano: le quattro app della casa cambiano con l'ora, e per sceglierle Filo le
 
 > Filo collects the day's notifications into one line of its conversation, so the user can find one that was dismissed by mistake. Notification contents are stored on the device. The user can also turn on a filter, off by default, that silences notifications that do not matter: to decide, it sends the app name, the sender, the text and how similar notifications were handled before to the AI model (Claude by Anthropic), and it says so on its own consent screen first. Otherwise a notification leaves the phone only if the user adds it to a question. Codes that Filo recognises are masked, and for banking, payment and health apps only the arrival is recorded and nothing is sent. Filo shows an in-app disclosure before opening the system page, and works without the permission.
 
-Italiano: raccoglie le notifiche in una riga al giorno. Restano sul telefono e non vanno a nessuno, nemmeno al modello.
+Italiano: raccoglie le notifiche in una riga al giorno, sul telefono. Vanno al modello solo con «Togli il rumore dalle notifiche», che parte spento e prima dice cosa manda, o se si porta una notifica in una domanda. Quelle di banche, pagamenti e salute mai.
 
 ### CAMERA
 
