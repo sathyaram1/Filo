@@ -98,6 +98,8 @@
     if (row) {
       activity.addRow(row.tipo || a.type, row.icona, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
       if (rifiutataDallaRegola(a) && activity.mostra) activity.mostra(a);
+      const trascritto = isTrascrizione(a) && a._output && a._output.trascrizione;
+      if (trascritto && activity.trascritto) activity.trascritto(a._callId, trascritto, { intero: true });
       return true;
     }
     // Un link aperto resta un bottone sotto la risposta, ma il nodo del filo lo conta e lo nomina.
