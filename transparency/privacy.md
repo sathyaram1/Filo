@@ -50,7 +50,7 @@ Ognuno vede da quale connessione arrivi, come sempre in rete. Filo non usa servi
 
 ## Sul telefono
 
-Filo per Android tiene sul telefono le conversazioni, le notifiche che raccoglie, la rubrica e le app che usi. Quando gli chiedi qualcosa, la domanda, quello che alleghi e il filo degli ultimi tre giorni vanno ad Anthropic. La voce va a OpenRouter per diventare testo. Le notifiche vanno ad Anthropic solo se accendi il filtro che ne toglie il rumore, o se ne porti una in una domanda. Prima di leggere qualcosa di tuo Filo ti dice cosa legge, perché e dove va. [Il dettaglio](privacy-completa) è nella sezione «Filo sul telefono».
+Filo per Android tiene sul telefono le conversazioni, le notifiche che raccoglie, la rubrica e le app che usi. Quando gli chiedi qualcosa, la domanda, quello che alleghi e il filo degli ultimi tre giorni vanno ad Anthropic. La voce va a OpenRouter per diventare testo. Le notifiche vanno ad Anthropic solo se accendi il filtro che ne toglie il rumore, o se ne porti una in una domanda. Una pagina web aperta in Filo ci va solo se chiedi qualcosa su di lei. Un sito usa fotocamera, microfono e posizione solo se gli dici di sì. Prima di leggere qualcosa di tuo Filo ti dice cosa legge, perché e dove va. [Il dettaglio](privacy-completa) è nella sezione «Filo sul telefono».
 
 ## Cosa puoi fare
 
