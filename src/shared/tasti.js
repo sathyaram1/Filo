@@ -970,7 +970,7 @@
       case 'senzaTasto': return `Manca il tasto da premere insieme a ${r.nome}.`;
       case 'senzaModificatore': return `Tieni premuto anche ${ctrl} o Alt, così il tasto non scatta mentre scrivi.`;
       case 'tasto': return `Non riconosco il tasto «${r.nome}»: usa una lettera, una cifra o un tasto come Spazio, Invio, F1.`;
-      case 'sistema': return `${r.nome} se la prende il sistema operativo: ${altra}.`;
+      case 'sistema': return `${r.nome} se la prende il sistema operativo (${r.cosa}): ${altra}.`;
       case 'presa': return `${r.nome} è già in uso (${r.cosa}): ${altra}.`;
       case 'browser': return `${r.nome} nei browser ${r.cosa}, e chi lo preme si aspetta quello: ${altra}.`;
       case 'simbolo': return r.modificatore === 'Shift'
