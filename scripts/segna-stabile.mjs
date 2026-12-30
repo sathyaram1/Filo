@@ -75,6 +75,8 @@ async function main() {
       console.log(`${t} segnata stabile (suite verde su ${opt.commit.slice(0, 10)}).`);
       if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${t} segnata **stabile**.\n`, { flag: 'a' });
     }
+    // release.yml chiede la suite solo per una versione uscita senza segno.
+    if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, 'segnata=true\n', { flag: 'a' });
   } finally {
     rmSync(cartella, { recursive: true, force: true });
   }
