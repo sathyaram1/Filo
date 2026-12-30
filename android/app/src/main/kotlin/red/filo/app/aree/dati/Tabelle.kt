@@ -325,7 +325,7 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("luogo", "l'indirizzo o il posto, se c'era"),
             Colonna("parole", "come il messaggio diceva l'ora, se non era un numero"),
             Colonna("dedotta", "vero se l'ora o il giorno li ha ricavati Filo", Forma.SI_NO),
-            Colonna("altre", "le altre ore che poteva voler dire"),
+            Colonna("altre", "le altre ore, o l'altro giorno, che poteva voler dire"),
             Colonna("zona", "l'altro fuso nominato dal messaggio"),
             Colonna("fonti", "i messaggi da cui viene: chiave e ora della loro notifica", Forma.JSON),
             Colonna("chat", "la conversazione da cui viene"),
