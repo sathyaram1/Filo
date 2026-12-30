@@ -7,9 +7,10 @@ import { cloneDelBiglietto, rilancia } from '../worker-nel-clone.mjs';
 import { isRoutineInstance } from '../routine-role.mjs';
 import { BATTITO_FINITO, ROOT, lavoroVivoDelWorker, motivoDetto } from '../canale-chiamate.mjs';
 import {
-  ENV_QUADRO_FERMO, PROCESSO_MAX, RIPRESA_MAX, RUOLI_SENZA_FEEDBACK, leggiOltreTetto, notaRipresa, releaseConRapporto,
+  ENV_QUADRO_FERMO, PROCESSO_MAX, RUOLI_SENZA_FEEDBACK, leggiOltreTetto, releaseConRapporto,
   rilascioFallito, testoDomandaAlRilascio,
 } from '../canale-chiusura.mjs';
+import { campoRiavvio, leggiRipresa, notaRipresa } from '../rilascio-ripresa.mjs';
 import { commitRestante, pushRamoCorrente, righeCommitRestante } from '../canale-spedizione.mjs';
 
 export async function comandoRelease({ args, data, io }) {
@@ -40,12 +41,8 @@ export async function comandoRelease({ args, data, io }) {
   }
   // `--ripresa "<dove sono arrivato>"`: la sessione si spegne prima della fine del lavoro (#3108). Non è un guasto: il
   // lavoro torna in coda dal ramo e dal piano, e il rapporto dice a chi guarda perché il rilascio è senza esito.
-  const ripresa = typeof data.ripresa === 'string' ? data.ripresa.trim() : '';
-  const erroreRipresa = data.ripresa === undefined ? ''
-    : !ripresa ? '--ripresa vuole dove sei arrivato: --ripresa "…".'
-      : ripresa.length > RIPRESA_MAX ? `--ripresa ha ${ripresa.length} caratteri, il massimo è ${RIPRESA_MAX}: accorcialo (il resto va nel piano).`
-        : guasto || processo ? '--ripresa non va con --guasto o --processo: la sessione al limite non è un guasto né una domanda.'
-          : '';
+  // Con `--se-ripetuta "<guasto>"` è la veglia che rilascia per un contenitore ripartito (#4028).
+  const { ripresa, seRipetuta, errore: erroreRipresa } = leggiRipresa({ ...data, guasto, processo });
   if (erroreRipresa) {
     console.error(`${erroreRipresa} Non ho rilasciato niente.`);
     process.exit(1);
@@ -128,7 +125,7 @@ export async function comandoRelease({ args, data, io }) {
       // dei biglietti prima.
       const { readTicketSince } = await import('../routine-ticket.mjs');
       rapporto = await generaRapporto({ role: ruolo, ticket: args[0], cwd: ROOT, since: readTicketSince(ROOT, { ticket: args[0] }) });
-      if (guasto && process.env[ENV_QUADRO_FERMO]) {
+      if ((guasto || seRipetuta) && process.env[ENV_QUADRO_FERMO]) {
         const { notaDelFermo } = await import('../veglia-worker.mjs');
         const nota = notaDelFermo(process.env[ENV_QUADRO_FERMO]);
         if (nota) rapporto.notes = [...(Array.isArray(rapporto.notes) ? rapporto.notes : []), nota];
@@ -138,7 +135,7 @@ export async function comandoRelease({ args, data, io }) {
       rapporto = { v: 3, role: ruolo, ticket: args[0], notes: [`rapporto non generato: ${String((e && e.message) || e)}`] };
     }
   }
-  if (ripresa) {
+  if (ripresa && !seRipetuta) {
     const nota = notaRipresa(ripresa);
     rapporto = rapporto
       ? { ...rapporto, notes: [...(Array.isArray(rapporto.notes) ? rapporto.notes : []), nota] }
@@ -148,8 +145,10 @@ export async function comandoRelease({ args, data, io }) {
     ...(chiRilascia !== 'orchestrator' && cartellaSua ? { domandaAlRilascio: true } : {}),
     ...(processo ? { processo } : {}),
     ...(oltreTetto ? { oltreTetto } : {}),
+    ...(seRipetuta ? { riavvio: campoRiavvio(ripresa, cartellaSua && !finito ? ROOT : '') } : {}),
   };
-  const r = await releaseConRapporto(args[0], guasto, rapporto, Object.keys(opzioniRilascio).length ? opzioniRilascio : undefined, spedito);
+  // Il guasto di riserva parte sempre: un server che non conosce il campo si comporta come prima.
+  const r = await releaseConRapporto(args[0], guasto || seRipetuta, rapporto, Object.keys(opzioniRilascio).length ? opzioniRilascio : undefined, spedito);
   if (r.avviso) console.error(r.avviso);
   // Col biglietto muore anche il battito. Ci arriverebbe da solo al giro dopo
   // (il server risponde `dead_ticket` e il ciclo esce), ma spegnerlo adesso
@@ -189,7 +188,7 @@ export async function comandoRelease({ args, data, io }) {
     console.error(testo);
     process.exit(uscita);
   }
-  console.log(guasto ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? 'OK: biglietto rilasciato per la ripresa: il lavoro torna in coda dal ramo e dal piano.' : 'OK: biglietto rilasciato.');
+  console.log(guasto || (seRipetuta && !(r.body && r.body.riavvio === 'in_coda')) ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? 'OK: biglietto rilasciato per la ripresa: il lavoro torna in coda dal ramo e dal piano.' : 'OK: biglietto rilasciato.');
   const domandaDopo = testoDomandaAlRilascio(r.body, io, args[0]);
   if (domandaDopo) console.log(`\n${domandaDopo}`);
 }

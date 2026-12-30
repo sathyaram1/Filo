@@ -26,14 +26,15 @@ export async function comandoVeglia({ args, data, canale }) {
     const ok = r.status === 0 && /OK: biglietto rilasciato/.test(String(r.stdout || ''));
     if (!ok) stopBeat(ROOT, { ticket });
     const motivo = ok ? '' : (String(r.stdout || '').match(/rilascio non riuscito \(([^)]{1,80})\)/) || [])[1] || `uscita ${r.status}`;
-    return { ok, motivo };
+    return { ok, motivo, ripresa: ok && /rilasciato per la ripresa/.test(String(r.stdout || '')) };
   };
   const esito = await veglia({
     fetta: Number.isFinite(fetta) && fetta >= 0 ? Math.min(fetta, FETTA_MS) : FETTA_MS,
     leggi: () => segniDiVita({ root: ROOT, ticket }),
     autopsia: (s) => autopsiaDelWorker(ROOT, s),
     // Il quadro del fermo va al rilascio per ambiente, non come opzione: finisce nelle note del rapporto (#2182).
-    rilascia: (guasto, mio, quadro) => rilascioForzato(['--guasto', guasto], mio, { [ENV_QUADRO_FERMO]: String(quadro || '') }),
+    rilascia: (guasto, mio, quadro, ripresa) => rilascioForzato(ripresa ? ['--ripresa', ripresa, '--se-ripetuta', guasto] : ['--guasto', guasto],
+      mio, { [ENV_QUADRO_FERMO]: String(quadro || '') }),
     // Il tetto di costo di un compito (#2303): i dollari dei transcript del worker dal biglietto, col listino del rapporto.
     costo: misuraDelTetto,
     rilasciaOltre: (oltre, mio) => rilascioForzato(['--oltre-tetto', `${oltre.usd}:${oltre.tettoUsd}`], mio),

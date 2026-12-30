@@ -27,6 +27,8 @@ export async function release(t, fault = '', opts, report = null, spedito = null
   const processo = String((opts && opts.processo) || '').trim();
   if (processo) payload.domandaProcesso = processo;
   if (opts && opts.oltreTetto) payload.oltreTetto = opts.oltreTetto;
+  // Il contenitore ripartito sotto il worker (#4028): il server lo rimette in coda, e il guasto vale se è la seconda di fila.
+  if (opts && opts.riavvio) payload.riavvio = opts.riavvio;
   if (spedito && typeof spedito.branch === 'string' && spedito.branch && /^[0-9a-f]{40}$/.test(String(spedito.sha || ''))) {
     payload.branch = spedito.branch;
     payload.sha = spedito.sha;
@@ -76,13 +78,6 @@ const ATTESA_SOPRA_S = 30;
 export const PROCESSO_MAX = 4000;
 // I ruoli il cui biglietto non porta un feedback (server: guasti.domandaDiProcesso lo vuole).
 export const RUOLI_SENZA_FEEDBACK = Object.freeze(['compito', 'risposta', 'smistamento', 'manutentore', 'orchestrator']);
-// Il dove-sono-arrivato di `release --ripresa` (#3108): il racconto sta nel piano, qui basta una riga per chi guarda.
-export const RIPRESA_MAX = 1000;
-
-/** La nota del rapporto per un rilascio alla fine della sessione. PURA. */
-export function notaRipresa(testo) {
-  return `ripresa: la sessione si spegne prima della fine del lavoro, rilascio senza esito per chi riprende dal ramo e dal piano. Dove sono arrivato: ${String(testo || '').trim()}`;
-}
 
 /** «131.2:120» (spesi e tetto, in dollari) → { usd, tettoUsd } per il server (#2303), o null se non si legge. PURA. */
 export function leggiOltreTetto(v) {
