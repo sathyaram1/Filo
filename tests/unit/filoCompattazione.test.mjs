@@ -323,7 +323,9 @@ for (const [nome, citata] of [['non cita il saluto prima della pagina', /mangia|
   assert.equal(Comp.compattato(false).da, iso(t0), 'il pezzo compattato comincia dal saluto');
   assert.match(await Comp.sezione(false), /letta la carbonara/, 'al messaggio dopo il CONTESTO ha la riga');
   assert.equal((await Comp.righe(false)).ore.length, 1, 'e il diario sul disco pure');
-  await globalThis.SN_IL_FILO.cancellaVisite([{ ts: visita.ts, url: 'https://ricette.example/carbonara' }], { incognito: false });
+  await togliVisita(ieri);
+  assert.match(await Comp.sezione(false), /letta la carbonara/, 'la pagina di ieri, davanti al saluto che nessuno cita, non la porta via');
+  await togliVisita(visita);
   assert.equal(await Comp.sezione(false), '', 'la pagina cancellata la porta ancora via');
 });
 
