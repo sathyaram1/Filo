@@ -29,8 +29,6 @@
     'resolvedAt',        // data di chiusura (ISO)
     'clientIdTag',       // impronta di QUESTA scheda per chi l'ha segnalata (vedi sotto)
     'userNote',          // la frase per chi ha segnalato (l'unico dei due testi in chiaro)
-    // Sempre 0: le segnalazioni non hanno più premi (#3148); il campo resta perché le schede già pubblicate lo hanno.
-    'reward',
     'publishedAt',       // quando questa scheda è stata scritta (diagnostica)
   ]);
 
