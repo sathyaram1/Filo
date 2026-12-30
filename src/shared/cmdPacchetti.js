@@ -134,7 +134,8 @@
   const JS_ALTRI = new Set(['yarn', 'pnpm', 'pnpx', 'bun', 'bunx']);
   // npm e pip come leggono loro le proprie opzioni (nopt con le sue definizioni, optparse): quale prende un valore
   // decide qual è il sotto-comando. Un'opzione che manca qui non si sa leggere e vale 3. `rischiose` scelgono un
-  // programma, una configurazione o un file da scrivere anche in una lettura; `registro` scelgono il computer contattato.
+  // programma, una configurazione o un file da scrivere anche in una lettura; `registro` scelgono da chi arrivano i
+  // pacchetti, `proxy` il computer da cui si passa: tutti e due sono un altro computer contattato.
   const lista = (s) => new Set(s.split(/\s+/).filter(Boolean));
   const PROPRIE = {
     npm: {
