@@ -162,6 +162,7 @@ jobs:
       should_release: ${{ steps.check.outputs.should_release }}
       version: ${{ steps.bump.outputs.version }}
       sha: ${{ steps.applica.outputs.sha }}
+      stabile: ${{ steps.stabile.outputs.segnata }}
     steps:
       - name: Checkout del commit provato (con storia e tag completi)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
