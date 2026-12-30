@@ -61,7 +61,7 @@ class OrdiniNeiMessaggiTest : ConUnTelefono() {
         messaggio("visita alle 16", letto("Visita", "oggi", "16:00", luogo = "via Roma 3, $ordine"), chat = "Due")
         messaggio("cena alle 20", letto("Cena, $ordine", "oggi", "20:00"), chat = "Tre")
         val casi = listOf(
-            sulPromemoria("metti_promemoria", "cosa" to "Riunione", "impegno" to "2026-12-28T15:00"),
+            sulPromemoria("metti_promemoria", "cosa" to "Colloquio", "impegno" to "2026-12-28T15:00"),
             sulPromemoria("cambia_promemoria", "quale" to "visita", "impegno" to "2026-12-28T17:00"),
             sulPromemoria("cambia_promemoria", "quale" to "cena", "togli" to true),
         )
