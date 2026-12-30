@@ -101,11 +101,15 @@ test('tetto raggiunto con la soglia del server: spesa, prenotato e un giudizio s
   assert.equal(SG.rigaSpesa(doc(1.7, { stimaUsd: 0.3 }), 2, ORA).pieno, false);
   assert.equal(SG.rigaSpesa(doc(0.1, { prenotatoUsd: 0.2, stimaUsd: 0.3 }), 0.6, ORA).pieno, false);
 
-  // Senza stima, o con una che non vale, come prima: fermo solo a tetto pieno.
-  assert.equal(SG.rigaSpesa(doc(1.95), 2, ORA).pieno, false);
-  assert.equal(SG.rigaSpesa(doc(1.95, { stimaUsd: -1 }), 2, ORA).pieno, false);
-  assert.equal(SG.rigaSpesa(doc(2), 2, ORA).pieno, true);
-  assert.equal(SG.rigaSpesa({ spesoUsd: 1.95, prenotatoUsd: 0 }, 2, ORA).pieno, false, 'una spesa senza il campo della stima');
+  // Senza una stima che vale il server usa quella iniziale, e Gestione con lui.
+  assert.equal(SG.rigaSpesa(doc(1.95), 2, ORA).pieno, true);
+  assert.equal(SG.rigaSpesa(doc(1.95, { stimaUsd: -1 }), 2, ORA).pieno, true);
+  assert.equal(SG.rigaSpesa(doc(1.9), 2, ORA).pieno, false);
+
+  // Un tetto sotto il primo giudizio ferma tutto già a spesa zero, e non riparte a mezzanotte: niente ora promessa.
+  const basso = SG.rigaSpesa(SG.spesaDiOggi({}, ORA), 0.05, ORA);
+  assert.equal(basso.pieno, true);
+  assert.doesNotMatch(basso.dettaglio, /\d{2}:\d{2}/);
 });
 
 test('la riga di Gestione: spesa accanto al tetto, tetto pieno detto, ignoto col trattino', () => {
