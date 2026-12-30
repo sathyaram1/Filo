@@ -265,7 +265,7 @@ test('smista guasto: i feedback recenti si guardano prima di aprirne uno, e si r
   assert.deepEqual(visti.canale[0].data.visti, ['3699', '3700.2']);
 
   assert.match(leggiArgomenti(['smista', 'guasto', '--di', '3699']).errore, /smista guasto vuole --resoconto/);
-  assert.match(leggiArgomenti(['smista', 'guasto', '--di', 'D-12', '--resoconto', 'r']).errore, /numero di uno dei feedback recenti/);
+  assert.match(leggiArgomenti(['smista', 'guasto', '--di', 'D-12', '--resoconto', 'r']).errore, /numero di un feedback aperto/);
   assert.match(leggiArgomenti([...guasto, '--visti', 'tutti']).errore, /separati da virgole/);
   assert.match(leggiArgomenti([...guasto, '--di', '1', '--visti', '1']).errore, /non vanno insieme/);
 });
