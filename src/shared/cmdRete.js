@@ -8,10 +8,8 @@
   const lista = (s) => s.split(/\s+/).filter(Boolean);
 
   // `valore` e `senza` sono tutti i nomi lunghi del programma. Uno che manca non si sa leggere, e lo sconto del costo non c'è.
-  const daTabella = (T, altro) => ({ corte: new Map(Object.entries(T.corte)), valore: new Set(T.lunghe.keys()), senza: T.senza, ...altro });
+  const daTabella = (T, altro) => ({ corte: new Map(Object.entries(T.corte)), valore: T.valore, senza: T.senza, espande: T.espande, ...altro });
   const CURL = daTabella(OPZIONI_RETE.curl, {
-    // `--expand-X` fa quello che fa `--X`, con le variabili `{{nome}}` dentro il valore; e le maiuscole non contano.
-    espande: true,
     // Dicono dove finisce il file, come si mostra, quando si riprova e quali connessioni si rifiutano: niente parte,
     // niente si lancia.
     innocue: new Set(lista(`output output-dir remote-name remote-name-all remote-header-name create-dirs remote-time
