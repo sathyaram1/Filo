@@ -160,9 +160,15 @@
     }
     return GIUDICI_SALTATI[k];
   }
-  // Le immagini che i giudici non hanno visto, col motivo scritto dal server (#597): un buco si spiega, non si tace.
+  // Gli allegati che i giudici non hanno visto, col motivo scritto dal server (#597): un buco si spiega, non si tace.
   function immaginiNonViste(fb) {
     const p = fb && fb.pipeline;
+    const chiusi = p && typeof p === 'object' && Array.isArray(p.allegatiNonVisti) ? p.allegatiNonVisti : [];
+    if (chiusi.length) {
+      return chiusi.filter((x) => x && typeof x === 'object')
+        .map((x) => `Allegato non visto dai giudici: ${String(x.nome || '').trim() || 'senza nome'} (${String(x.motivo || '').trim() || 'motivo non registrato'}).`);
+    }
+    // I giudizi di prima di #3794 hanno solo le immagini.
     const l = p && typeof p === 'object' && Array.isArray(p.immaginiNonAperte) ? p.immaginiNonAperte : [];
     return l.filter((x) => x && Number.isInteger(x.n) && x.n > 0)
       .map((x) => `Immagine ${x.n} non vista dai giudici: ${String(x.motivo || '').trim() || 'motivo non registrato'}.`);
