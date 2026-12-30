@@ -30,7 +30,7 @@
       'deutsche-bank.de', 'commerzbank.de', 'sparkasse.de', 'ing.de', 'comdirect.de', 'dkb.de', 'ing.es', 'ing.nl',
       'abnamro.nl', 'rabobank.nl', 'ubs.com', 'postfinance.ch',
     ],
-    // Chi ha la sanità nel nome (fascicoli regionali, ASL, ospedali) lo riconosce già dalNome: qui gli altri.
+    // Chi ha la sanità nel nome (fascicoli regionali, ASL, ospedali) lo riconosce già sanitaNelNome: qui gli altri.
     sanita: [
       'fascicolosanitario.gov.it', 'fascicolo-sanitario.it', 'sanita.finanze.it',
       'fascicolosanitario.regione.lombardia.it', 'salutelazio.it', 'synlab.it', 'cdi.it', 'lifebrain.it',
