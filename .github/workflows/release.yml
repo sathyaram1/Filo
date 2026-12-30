@@ -150,6 +150,8 @@ jobs:
     if: ${{ success() && needs.scegli.outputs.sha != '' }}
     runs-on: windows-latest
     environment: rilascio
+    permissions:
+      contents: write
     outputs:
       should_release: ${{ steps.check.outputs.should_release }}
       version: ${{ steps.bump.outputs.version }}
