@@ -59,5 +59,6 @@ abstract class ConUnTelefono {
     protected fun testi() = t.proposte().map { it.testo }
     protected fun tocca(proposta: String) = runBlocking { t.proposte().first { it.testo == proposta }.alTocco() }
     protected fun suonata() = avvisi.activeNotifications.filter { it.tag?.startsWith("impegno:") == true }
+    protected fun titolo() = suonata().single().notification.extras.getCharSequence("android.title").toString()
     protected fun azione(nome: String, vararg argomenti: Pair<String, Any>) = runBlocking { t.servizi.aree.azioni.first { it.nome == nome }.fai(JSONObject(argomenti.toMap()), t.ora) }
 }
