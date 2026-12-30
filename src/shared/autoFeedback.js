@@ -516,7 +516,11 @@
     const tutte = inParti.flat();
     if (!tutte.some((x) => x.comando)) {
       const muto = tutte.find((x) => !x.parole && comandoNonDetto(x.p, titoli)) || comandoIgnoto(tutte);
-      if (!muto) return false;
+      if (!muto) {
+        const interroga = (f) => f.endsWith('?') && !cortesia(f.replace(/[.!?;\s]+$/, '').split(/,\s*/).pop());
+        return !risponde && (tutte.some((x) => x.parole || APRE_DOMANDA_RE.test(x.p) || VUOLE_SAPERE_RE.test(x.p))
+          || norm.split(/(?<=[.!?;])\s+|\n+/).some((f) => interroga(f.trim())));
+      }
       muto.comando = true;
     }
     const unAzione = tutte.some((x) => x.comando && !x.parole);
