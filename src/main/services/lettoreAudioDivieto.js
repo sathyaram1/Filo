@@ -1,6 +1,6 @@
 // «Non mandare ai modelli» sul testo già trascritto (#3492): il cancello dei modelli chiede qui prima di ogni chiamata, le
 // foto chiedono qui prima di partire. Nessun'altra strada sa se un audio è vietato.
-// Prove: tests/lettore-audio-divieto.spec.mjs, tests/unit/lettoreAudioDivieto.test.mjs.
+// Prova: tests/lettore-audio.spec.mjs, «col divieto il testo già fatto…».
 'use strict';
 
 const { AsyncLocalStorage } = require('node:async_hooks');
