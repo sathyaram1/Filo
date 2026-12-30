@@ -1388,10 +1388,7 @@
     }
     document.body.appendChild(nodo);
     for (const b of nodo.querySelectorAll('.dash-menu-voce')) if (b.scrollWidth > b.clientWidth) b.title = b.textContent;
-    const w = nodo.offsetWidth;
-    const h = nodo.offsetHeight;
-    nodo.style.left = `${Math.max(4, Math.min(x, global.innerWidth - w - 4))}px`;
-    nodo.style.top = `${Math.max(4, Math.min(y, global.innerHeight - h - 4))}px`;
+    global.SN_PUNTI_FINESTRA.posa(nodo, x, y);
     menuAperto = { nodo, primaDelMenu: document.activeElement };
     const prima = nodo.querySelector('.dash-menu-voce');
     if (prima) prima.focus({ preventScroll: true });
