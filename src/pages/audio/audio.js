@@ -600,7 +600,6 @@
 
   async function traduci(f) {
     if (traduzioni.has(f.da)) { traduzioni.delete(f.da); testo.sotto(f, ''); return; }
-    if (S.nonMandare) { chiediIlVia('tradurre', () => traduci(f)); return; }
     traduzioni.set(f.da, '');
     testo.sotto(f, 'Traduco…');
     const r = await manda({ type: MSG.AI_REQUEST, action: window.SN_CONST.ACTIONS.TRANSLATE_SELECTION, payload: { selection: f.testo } });
