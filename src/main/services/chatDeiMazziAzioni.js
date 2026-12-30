@@ -57,9 +57,9 @@ module.exports = function azioni({ fn, FINITO, mazzoDiAdesso, bozzaDi, tieniBozz
       nome: { type: 'string', description: 'Il nome nuovo.' }, mazzo: MAZZO, finito: FINITO,
     }, ['nome']),
     fn('esporta_mazzo', 'Dà all\'utente la lista del mazzo nel formato che accettano Moxfield, Archidekt e gli altri siti: un file di testo nei Download, che la risposta mostra. Contiene le modifiche già fatte in questo turno.', {
-      solo_testo: { type: 'boolean', description: 'true se vuole solo copiarla ("copiami la lista"): va negli appunti, senza file.' },
+      solo_testo: { type: 'boolean', description: 'true se vuole solo copiarla ("copiami la lista"): va negli appunti, senza file. false se vuole il file.' },
       mazzo: MAZZO, finito: FINITO,
-    }),
+    }, ['solo_testo']),
     fn('annulla_modifica', 'Annulla o rifà modifiche del mazzo, fatte dalla chat o col mouse: sono numerate nel contesto, dalla più recente. "Annulla" è l\'ultima; "rimettila" è quella che ha tolto la carta. Ciò che è venuto dopo resta. Per disfare solo una parte di una modifica usa lo strumento di quella carta.', {
       quali: { type: 'array', items: { type: 'integer' }, description: 'I numeri nel contesto. Ometti per l\'ultima.' },
       rifai: { type: 'boolean', description: 'true per rifare una modifica annullata.' },
