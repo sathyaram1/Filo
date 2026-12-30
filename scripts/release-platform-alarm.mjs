@@ -273,6 +273,23 @@ export function componiAllarme({ piattaforma, versione, passo, esecuzione, repo,
     };
   }
 
+  // Fermo all'àncora: i file ci sono e si scaricano, ma chi ha già Filo rimanda finché il server non ne ha le impronte.
+  if (p === 'ancora') {
+    return {
+      titolo: `Chi ha già Filo per ${nome} non riceve la ${v}: le sue impronte non sono registrate${coda}`,
+      testo: [
+        `I file per ${nome} sono nella release ${v} e chi li scarica dal sito li trova. Il server però non ha registrato le loro impronte: Filo, che le confronta prima di installare, rimanda l'aggiornamento e resta alla versione di prima.`,
+        '',
+        `Passo fallito: «${p}» — ${PASSI[p]}.`,
+        ...registro,
+        '',
+        `Cosa fare: il registro dell'esecuzione dice perché il server non ha registrato (parola d'ordine, server fermo, file diversi da quelli costruiti): correggi quello. ${conf
+          ? `Poi avvia a mano il lavoro di pubblicazione con la casella «${casella(nome)}» e ${v} nel numero di versione: ricostruisce i file, li riattacca e ne registra le impronte. Se si ferma perché le impronte ci sono già, la ${v} è a posto o serve una versione nuova.`
+          : `La prossima versione registra le sue: la ${v} si salta, non va ricostruita.`}`,
+      ].join('\n'),
+    };
+  }
+
   if (pagina && pagina.esiste === false) {
     const u = String(ultima || '').trim();
     return {
