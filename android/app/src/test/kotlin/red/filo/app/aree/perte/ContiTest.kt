@@ -37,6 +37,22 @@ class ContiTest {
     }
 
     @Test
+    fun `un gruppo col nome di una persona è un'altra chat, anche quando ci scrive lei`() {
+        val c = conta(m("Sara", "Ciao", chiave = "privata"), m("Sara", "Io no", gruppo = "Sara", chiave = "gruppo"), m("Ugo", "Chi porta la torta?", gruppo = "Sara", chiave = "gruppo"))
+        assertEquals(listOf(false to listOf("Ciao"), true to listOf("Io no", "Chi porta la torta?")), c.map { it.gruppo to it.righe.map { r -> r.testo } })
+        assertEquals("le risposte di una non finiscono all'altra", 2, c.map { it.base }.toSet().size)
+    }
+
+    @Test
+    fun `senza risposte pronte la frase dice tutto ciò che si aspetta, e se di uno non si sa si leggono le parole`() {
+        val chiede = m("Sara", "Chi porta mamma alla visita?").copy(frase = "Sara chiede chi porta mamma")
+        val grazie = m("Sara", "Grazie!!", aspetta = false).copy(frase = "Sara ringrazia")
+        assertEquals("Sara chiede chi porta mamma", conta(chiede, grazie).single().frase)
+        assertEquals("Sara chiede chi porta mamma. Vuole il pane", conta(chiede, m("Sara", "E il pane?").copy(frase = "Vuole il pane")).single().frase)
+        assertNull(conta(chiede, m("Sara", "E il pane?")).single().frase)
+    }
+
+    @Test
     fun `letto altrove e tolto escono dal numero e restano nell'elenco, cancellato dal mittente sparisce`() {
         for (fine in listOf(Fine.TOLTA, Fine.TOLTA_DALL_APP, Fine.APERTA, Fine.NON_SI_SA)) {
             val c = conta(m("Ada Finta").copy(fine = fine, apertaIl = ora.takeIf { fine == Fine.APERTA }), m("Bruno Finto"))
