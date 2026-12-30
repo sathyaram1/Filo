@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
+import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.archivio.RigaScelta.Dove.RIGA
 import red.filo.app.comune.archivio.RigaScelta.Gesto.RIFIUTATA
 import red.filo.app.comune.contratti.Azione
