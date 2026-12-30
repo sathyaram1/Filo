@@ -394,13 +394,14 @@ const COMANDI = {
   // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra. Le prove per
   // ultime: le opzioni in coda, come --tests, valgono per loro.
   async test(qui, versioni, args) {
-    // Chi sceglie quali prove correre non aspetta le due costruzioni da confrontare.
-    const confronta = !args.length && existsSync(join(PROGETTO, 'app', 'src', 'mani'));
-    if (confronta) await offline(qui, versioni, ['-PfiloSenzaMani', ':app:assembleDebug']);
-    // Letta subito: la costruzione che segue svuota questa cartella.
-    const senza = confronta ? await tracceNellApp(qui, 'senza-mani') : [];
+    // Chi sceglie quali prove correre non aspetta l'altra edizione.
+    const confronta = !args.length && existsSync(join(PROGETTO, 'app', 'src', 'soloPlay'));
     await conImmagini(qui, versioni, ['--continue', ...(confronta ? [':app:assembleDebug'] : []), 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]);
-    if (confronta) senzaMani({ con: await tracceNellApp(qui), senza });
+    if (!confronta) return;
+    const intera = await tracceIn(qui, DEBUG);
+    await offline(qui, versioni, ['-PfiloEdizione=play', ':app:assembleDebug', 'testDebugUnitTest', '--rerun']);
+    senzaTracce(await tracceIn(qui, join('play', DEBUG)));
+    ricercaBuona(intera);
   },
   immagini: (qui, versioni, args) => conImmagini(qui, versioni, ['updateDebugScreenshotTest', '--rerun', ...args]),
   async costruisci(qui, versioni, args) {
