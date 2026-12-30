@@ -86,6 +86,14 @@ function attesi(dir) {
   return git(dir, '', 'rev-list', 'HEAD', '^origin/main').split('\n').sort();
 }
 
+test('r1 confronto, il caso semplice: un solo cherry-pick da un altro clone si dichiara', () => {
+  const x = lavoroAltrui(clone('altra'));
+  const dir = clone('mia');
+  ramoMio(dir);
+  git(dir, B, 'cherry-pick', x);
+  expect(dichiarati(dir).sort()).toEqual(attesi(dir));
+});
+
 test('r1 i due lavori passano dallo stesso clone: la copia si dichiara', () => {
   const dir = clone('macchina');
   const x = lavoroAltrui(dir);
