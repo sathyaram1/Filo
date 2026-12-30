@@ -66,7 +66,7 @@ open class AttivitaPrincipale : ComponentActivity() {
         if (!giaVisto) apriDaUnAvviso(intent)
         setContent {
             CompositionLocalProvider(LocalUriHandler provides link) {
-                AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) }
+                AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi); DaDire(servizi.permessi) }
             }
         }
     }
