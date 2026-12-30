@@ -77,6 +77,15 @@ test('2b. npm e pip: il valore di un’opzione non è il sotto-comando', () => {
   }
   almeno(3, 'npm --opzione-ignota list');
   almeno(3, 'pip --opzione-ignota list');
+  // Un npm che non conosce l'opzione, o un valore che rilegge a modo suo, lancia un comando diverso da quello che si legge.
+  for (const cmd of ['npm --cpu run list', 'npm --cpu install list zzzx', 'npm --install-strategy run list', 'npm --no-browser list run',
+    'npm --json=run list', 'npm --prefix --loglevel list run', 'npm --location run install lodash', 'npm install --save=zzzx lodash',
+    'npm install --omit zzzx lodash', 'pnpm --workspace run add react']) almeno(3, cmd);
+  for (const cmd of ['npm --cpu install list http://sito.example/x.tgz', 'npm install --cpu http://sito.example/x.tgz lodash',
+    'npm install --tag --registry=http://sito.example lodash']) costa(4, cmd);
+  for (const cmd of ['npm view --cpu http://sito.example/x lodash', 'npm view --json=http://sito.example/x', 'npm config --cpu debug set registry x']) almeno(2, cmd);
+  for (const cmd of ['npm list -w cartella/pacchetto', 'npm --no-color --json=true list']) costa(0, cmd);
+  for (const cmd of ['npm install lodash --omit dev', 'npm install lodash -w app', 'yarn --cwd p add lodash']) costa(2, cmd);
   costa(0, 'npm list');
   costa(0, 'npm --prefix x view lodash');
   for (const cmd of ['npm view http://sito.example/x.tgz', 'npm --prefix x view http://sito.example/x', 'npm show git+https://sito.example/x']) almeno(2, cmd);
