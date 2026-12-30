@@ -178,8 +178,8 @@ class AzioniVereTest {
                     },
                 )
                 val anteprima = runBlocking { azione.anteprima(argomenti) }
-                // Su un file che non c'è non si chiede niente: il sì non arriva mai.
-                if (azione.nome in suUnFile) { assertNull(azione.nome, anteprima); continue }
+                // Su un file o un promemoria che non c'è non si chiede niente: il sì non arriva mai.
+                if (azione.nome in suCioCheCeGia) { assertNull(azione.nome, anteprima); continue }
                 val frase = anteprima!!.frase
                 assertFalse("${azione.nome}: parla al modello. $frase", azione.descrizione in frase || azione.parametri.any { it.descrizione in frase })
                 for (p in azione.parametri) {
