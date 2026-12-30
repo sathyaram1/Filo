@@ -136,11 +136,13 @@ class Scrittore(private val servizi: Servizi, private val adesso: () -> Long) {
         return errore?.let { Esito.No(it) } ?: Esito.Si(risposta.toString())
     }
 
-    private suspend fun discorso(chat: Conversazione): String {
+    /** Solo la notifica a cui si risponde: un'altra con lo stesso nome può essere di un'altra persona. */
+    private suspend fun discorso(tutta: Conversazione): String {
         val filtro = servizi.aree.filtro
+        val chat = tutta.copy(righe = tutta.righe.filter { it.chiave == tutta.ultima.chiave })
         // Un messaggio più vecchio esce quanto quello a cui si risponde: nella stessa chat può averlo scritto chi non va mandato fuori.
-        val prima = servizi.archivio.notifiche().ultimeDi(chat.ultima.pacchetto, 300)
-            .filter { it.baseDellaChat == chat.base && (chat.chiave == chat.base || it.chiave == chat.ultima.chiave) && it.id < chat.righe.first().id && !it.coperta && filtro?.siPuoChiedere(it) == true }.sortedBy { it.id }
+        val prima = perChat(servizi.archivio.notifiche().ultimeDi(chat.ultima.pacchetto, 300))[chat.base].orEmpty()
+            .filter { it.chiave == chat.ultima.chiave && it.id < chat.righe.first().id && !it.coperta && filtro?.siPuoChiedere(it) == true }.sortedBy { it.id }
         val ids = prima.mapTo(mutableSetOf()) { it.id }
         val mandate = servizi.archivio.risposte().di(chat.base).filter { it.stato == Stato.MANDATA && it.fino in ids }
         return testo(chat, prima, mandate, codiceDellaBusta(servizi.impostazioni, "perte"), adesso())
