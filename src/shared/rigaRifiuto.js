@@ -58,7 +58,7 @@
     };
     let r = await proponi();
     if (r && r.needsConfirm) {
-      if (!(await chiedi(r))) return false;
+      if (!(await chiedi(r, { correggi: true }))) return false;
       // Il testo corretto è un'altra azione: il main la guarda da capo, e richiede solo se ora vuole di più di un OK.
       if (bozza.testo && bozza.testo !== action.testo) {
         action = { ...action, testo: bozza.testo };
