@@ -343,6 +343,53 @@ class Giro6SulTelefonoTest {
         sulPrimo { pagine.scarichi.avvisi(false).value.forEach { it.alVia() } }
     }
 
+    /** Un estratto conto che il sito dà solo a chi preme il suo tasto: rifatta senza il modulo, la richiesta dà la pagina di accesso. */
+    @Test
+    fun a10_unFileDaUnModuloArrivaQuelloChiesto() {
+        val p = vai("/estratti")
+        tocca(p, "dammi")
+        SystemClock.sleep(12_000)
+        Visto += "a10b: ${pagine.scarichi.avvisi(false).value.map(Avviso::testo)} ${comeStanno()} chieste ${chieste.filter { "estratto" in it }}"
+        val dati = shell("sh -c cat${'$'}IFS/sdcard/Download/estratto*.csv") + shell("ls -la /sdcard/Download")
+        Visto += "a10b file: $dati"
+        sulPrimo { pagine.scarichi.avvisi(false).value.forEach { it.alVia() } }
+        assertFalse("rifatta senza il modulo: $chieste", chieste.any { it.startsWith("GET /estratto") })
+    }
+
+    @Test
+    fun a22_inIncognitoUnIndirizzoNellaBarraNonButtaUnModulo() {
+        val p = sulPrimo { pagine.apri("$sito/modulo", incognito = true) }
+        aspetta("si vede") { p.pronta() }
+        SystemClock.sleep(1_000)
+        tocca(p, "nome")
+        aspetta("scelto") { js(p, "document.activeElement.id") == "\"nome\"" }
+        telefono.sendStringSync("emma")
+        SystemClock.sleep(3_000)
+        sulPrimo { p.vai("$sito/annuncio") }
+        aspetta("altrove") { p.pronta() && "annuncio" in p.indirizzo }
+        SystemClock.sleep(1_000)
+        sulPrimo { p.indietro() }
+        SystemClock.sleep(4_000)
+        val campo = js(p, "document.getElementById('nome').value")
+        Visto += "a22: $campo ${comeStanno()}"
+        assertEquals("\"emma\"", campo)
+    }
+
+    @Test
+    fun a23_ilTestoSegueLaGrandezzaDelTelefonoEIlSitoSaCheEScuro() {
+        try {
+            shell("settings put system font_scale 1.5")
+            shell("cmd uimode night yes")
+            SystemClock.sleep(4_000)
+            val p = vai("/annuncio?grande")
+            Visto += "a23: textZoom=${sulPrimo { p.vista.value!!.settings.textZoom }} scuro=${js(p, "matchMedia('(prefers-color-scheme: dark)').matches")} carattere=${js(p, "getComputedStyle(document.querySelector('p')).fontSize")} alto=${js(p, "document.querySelector('p').getBoundingClientRect().height")}"
+        } finally {
+            shell("settings put system font_scale 1.0")
+            shell("cmd uimode night no")
+            SystemClock.sleep(3_000)
+        }
+    }
+
     @Test
     fun a11_dimenticaQuestoSitoDimentica() {
         val p = vai("/segno")
