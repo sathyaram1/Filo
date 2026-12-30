@@ -111,6 +111,21 @@
   // `%output{file}` nel formato di stampa scrive un file, e può arrivarci da una variabile di curl: si cerca in ogni parola.
   const curlSalva = (testi) => testi.some((t) => /%output\{/i.test(t)) || opzioniRete('curl', testi).opzioni.some(({ nome }) => SALVANO.has(nome));
 
+  // curl che MANDA qualcosa al server (dati, un file, una mail, comandi FTP) o gli chiede di cambiare (un metodo diverso da
+  // GET/HEAD) non si disfa: un file uscito dal computer non torna indietro (#530). Un nome accorciato che può essere uno
+  // di questi vale come lui.
+  const MANDANO = new Set(['data', 'data-ascii', 'data-binary', 'data-raw', 'data-urlencode', 'json', 'form', 'form-string', 'upload-file', 'quote', 'mail-from', 'mail-rcpt']);
+  const LEGGE = /^(?:get|head)$/i;
+  function curlCambiaIlServer(testi, c) {
+    const { opzioni, ignote } = opzioniRete('curl', testi);
+    if (opzioni.some(({ nome, valore }) => MANDANO.has(nome) || (nome === 'request' && !LEGGE.test(valore)))) return true;
+    if (ignote.some((n) => [...MANDANO, 'request'].some((m) => m.startsWith(n.replace(/^expand-/, ''))))) return true;
+    if (!P.forsePowerShell(c)) return false;
+    // In PowerShell `curl` può essere Invoke-WebRequest, coi suoi parametri.
+    const { opz } = P.valoriPs(conLeTabelle(testi), PS_WEB.valore);
+    return ['body', 'infile', 'form', 'custommethod'].some((n) => opz[n] != null) || (opz.method != null && !LEGGE.test(opz.method));
+  }
+
   const SCHEMA = /^[a-z][a-z0-9+.-]*:\/\//i;
   // curl accetta anche una barra sola (`https:/sito`, `file:/percorso`): senza rimetterla l'autore sarebbe «https» per tutti.
   const conSchema = (u) => (SCHEMA.test(u) ? u : /^(?:https?|s?ftps?|scp|file):\//i.test(u) ? u.replace(':/', /^file:/i.test(u) ? ':///' : '://') : `http://${u}`);
