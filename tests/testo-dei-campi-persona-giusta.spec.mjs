@@ -83,7 +83,7 @@ test('in una discussione incorporata, aperta la risposta col primo clic nel riqu
 const ALTRI = 'Luca Rossi,Mamma,Scuola,Giulia Verdi,Marco Neri,Condominio,Nonna Pina,Dottor Sala,Teresa Longo,Gianni Costa,Calcetto,Paolo Greco,Sara Fontana,Idraulico,Elena Serra,Davide Riva,Zia Rosa,Martina Gallo,Biblioteca,Fabio Leone,Irene Conti,Veterinario';
 const CONVERSAZIONI = (campo, come) => `<!doctype html><html><head><meta charset="utf-8"><title>Messaggi</title></head><body style="margin:0;padding:24px;font-family:sans-serif">
 <div id="cookie"><p>Usiamo i cookie per farti stare meglio</p><button id="accetto">Accetto</button></div>
-<h1>Posta</h1><ul id="chi"><li data-c="anna">Anna Bianchi</li><li data-c="ufficio">Ufficio tecnico</li><li data-c="palestra">Palestra</li></ul><div id="chat"></div>
+<h1>Posta</h1><ul id="chi"><li data-c="anna">Anna Bianchi</li><li data-c="ufficio">Ufficio tecnico</li>${ALTRI.split(',').map((n) => `<li>${n}</li>`).join('')}<li data-c="palestra">Palestra</li></ul><div id="chat"></div>
 <script>
   const M = { anna: ['Allora stasera vieni a cena?', 'Fammi sapere entro le sei'], ufficio: ['Buongiorno, il preventivo è pronto', 'Lo mandiamo al solito indirizzo'], palestra: ['Il corso di domani è annullato'] };
   if (localStorage.nuovo) M.anna.push('Ho preso il pesce, ti va bene?');
