@@ -103,8 +103,7 @@ internal class Compito(
         riprendi()
     }
 
-    var alBasta: () -> Unit = {}
-    private val BASTA = VoceDiMenu("Basta così") { alBasta() }
+    private val basta = VoceDiMenu("Basta così") { alBasta() }
 
     /** Da chiamare prima di ogni passo: finché è fermo aspetta qui. */
     private suspend fun cancello() {
