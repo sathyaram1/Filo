@@ -70,6 +70,6 @@ Categoria: **Utilità, produttività, comunicazione o altro**. Email di contatto
 Istruzioni per chi controlla l'app, da incollare (il codice al posto di `XXXX-XXXX`, vedi `GUIDA.md`):
 
 > The app is in Italian. No login is needed. The home screen, search, timers and alarms work right away.
-> Questions to the AI need a seat. To get one: long press an empty spot of the home screen, and tap the row with your invite status; or paste the invite code XXXX-XXXX into the bar and tap «Entra». The invite can be reused and does not expire.
+> Questions to the AI need a seat. To get one, paste the invite code XXXX-XXXX into the bar and tap «Entra con questo invito». The code is reserved for app review and works more than once.
 > To report an AI answer: press and hold the answer, tap «Segnala», choose a reason.
 > Permissions are asked only when a feature needs them, each after an in-app disclosure («Accetto» = I accept, «Non ora» = not now).
