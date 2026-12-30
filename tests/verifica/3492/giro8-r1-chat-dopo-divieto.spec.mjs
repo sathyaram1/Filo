@@ -35,7 +35,7 @@ test('r1 dopo una risposta che cita una frase, vietato l\'audio la casella del l
   await modelloFinto(app, [{ text: '{"text":"A 0:00 dice: Il muro della cucina è tre metri e quaranta."}' }, { text: '{"text":"Rallentato.","formatta":[{"op":"velocita","valore":0.5}]}' }]);
   await p.locator('#chiedi').fill('dove parla del muro?');
   await p.keyboard.press('Enter');
-  await expect(p.locator('body')).toContainText('A 0:00 dice', { timeout: 20_000 });
+  await expect(p.getByText('A 0:00 dice').first()).toBeVisible({ timeout: 20_000 });
   await p.evaluate(() => window.SN_LETTORE_PAGINA.fai.vieta());
   await expect(p.locator('#dati')).toContainText('non va ai modelli');
   await p.locator('.sn-sidebar-input textarea').fill('rallenta a metà');
