@@ -109,7 +109,7 @@ async function azioneInviaFeedback(action, {
       const chatDellAzione = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
       const AS = globalThis.SN_ALLEGATI_SEGNALAZIONE;
       const { voci } = action._immaginiAiuto && typeof action._immaginiAiuto === 'object'
-        ? { voci: AS.vociAiuto(action, action._immaginiAiuto) }
+        ? { voci: AS.vociAiuto(action, action._immaginiAiuto, (u) => immagineDataAllAiuto(sender, u)) }
         : await require('../allegatiDellaChat').voci(action, chatDellAzione);
       const pronte = globalThis.SN_ALLEGATI_SEGNALAZIONE.conPreparati(voci, action._allegatiPreparati);
       const p = globalThis.SN_ALLEGATI_SEGNALAZIONE.payload(payload, pronte);
