@@ -59,7 +59,7 @@ private class Frase(private val regole: Copertura, private val grezza: String) {
 
     /** «Il tuo codice», «inserisci il codice»: senza un accesso intorno può essere quello di un articolo, e si copre solo un numero. */
     private val soloNumeri get() = !forte && !parlaDiAccesso
-    val passwordInSospeso get() = regole.password.findAll(piatta).lastOrNull()?.let { piatta.substring(it.range.last + 1).trim(' ', ':', '\n', '\r', '\t').isEmpty() } == true
+    val passwordInSospeso get() = regole.password.findAll(piatta).lastOrNull()?.let { IN_SOSPESO.matches(piatta.substring(it.range.last + 1)) } == true
 
     fun annuncia(vicine: List<Frase>) = nomina && (forte || DETTO.containsMatchIn(piatta) || parlaDiAccesso || vicine.any { it.parlaDiAccesso && !it.nomina }) && !(soloNumeri && SCONTO.containsMatchIn(piatta))
 
