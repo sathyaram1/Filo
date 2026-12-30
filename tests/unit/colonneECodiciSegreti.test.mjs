@@ -53,6 +53,11 @@ test('sotto la colonna della password esce coperta solo la sua cella, e il resto
     ['utente;password;\nmario;gattonero;', `utente;password;\nmario;${S};`],
     ['utente;password\nmario;hunter22\n\nnome;ruolo\nanna;capo', `utente;password\nmario;${S}\n\nnome;ruolo\nanna;capo`],
     ['utente,password\nmario,hunter22\n\nGrazie, ci vediamo domani', `utente,password\nmario,${S}\n\nGrazie, ci vediamo domani`],
+    ['utente,password\nmario,hunter22\nanna,gattonero\n\nFammi sapere, grazie.', `utente,password\nmario,${S}\nanna,${S}\n\nFammi sapere, grazie.`],
+    ['Ecco i dati: utente,password\nmario,hunter22\nanna,gattonero', `Ecco i dati: utente,password\nmario,${S}\nanna,${S}`],
+    ['Ecco: | Password | Utente |\n|---|---|\n| Nyckel!2024 | mario |', `Ecco: | Password | Utente |\n|---|---|\n| ${S} | mario |`],
+    ['Utente | Password\n---|---\nmario | hunter22\n | Gatto!77', `Utente | Password\n---|---\nmario | ${S}\n | ${S}`],
+    ['Password | gattonero\n---|---\nUtente | mario\nServer | imap.x.it', `Password | ${S}\n---|---\nUtente | mario\nServer | imap.x.it`],
   ]) {
     assert.equal(P.oscura(t), atteso);
     assert.equal(alCorrettore(t), atteso);
