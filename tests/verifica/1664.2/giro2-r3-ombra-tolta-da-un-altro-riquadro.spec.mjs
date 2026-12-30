@@ -4,7 +4,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { nelMondoDiFilo, paginaDelloStrato } from '../../helpers/riquadri.mjs';
 
 for (const strada of ['la scheda si chiude', 'passa il minuto a vuoto']) {
-  test(`r1 il disegno sulla barra resta quando lo strato di un riquadro già chiuso se ne va: ${strada}`, async ({ app, shell, openTab, testServer }) => {
+  test(`r3 il disegno sulla barra resta quando lo strato di un riquadro già chiuso se ne va: ${strada}`, async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(150_000);
     const prima = await testServer.openReady(openTab, '<!doctype html><title>Uno</title><p>Uno.</p>');
     const urlPrima = prima.url();
