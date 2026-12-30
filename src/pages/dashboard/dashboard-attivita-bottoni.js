@@ -250,7 +250,11 @@
         const scelti = opts.allegati ? opts.allegati.filter((v) => v.tieni).map((v) => v.id) : [];
         const conferma = {
           type: MSG.FILO_CONFIRM_ACTION, action: a, pagina: paginaMia(), parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
-          ...(type === 'INVIA_FEEDBACK' ? { allegatiScelti: scelti, allegatiPreparati: Object.fromEntries(scelti.filter((id) => preparati[id]).map((id) => [id, preparati[id]])) } : {}),
+          ...(type === 'INVIA_FEEDBACK' ? {
+            allegatiScelti: scelti,
+            allegatiPreparati: Object.fromEntries(scelti.filter((id) => preparati[id]).map((id) => [id, preparati[id]])),
+            allegatiFermi: (opts.allegati || []).filter((v) => v.tieni && v.avviso).map((v) => v.id),
+          } : {}),
         };
         let r = await send(conferma);
         // La rilettura L0 (#1403.1) ha fermato la segnalazione: lo stesso riquadro lo dice, e un secondo sì la manda.
