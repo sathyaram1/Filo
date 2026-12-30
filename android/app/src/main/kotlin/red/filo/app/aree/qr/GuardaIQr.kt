@@ -60,7 +60,7 @@ internal class GuardaIQr(private val servizi: Servizi) : Azione {
         return EsitoAzione.Fatta(frase(cosa, acceso), ricevuta, RIMETTI)
     }
 
-    private fun mancanti(quali: List<Impostazione<Boolean>>) = quali.filter { servizi.permessi.stato(Qr.permessoDi(it)) != StatoPermesso.DATO }
+    private fun mancanti(quali: List<Impostazione<Boolean>>) = quali.filter { Qr.manca(servizi, it) }
 
     override suspend fun annulla(ricevuta: String): Boolean {
         val (quali, com) = ricevuta.split('=').takeIf { it.size == 2 } ?: return false
