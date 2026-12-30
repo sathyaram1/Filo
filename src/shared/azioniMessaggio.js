@@ -113,7 +113,7 @@
     tutto.selectNodeContents(el);
     if (r.compareBoundaryPoints(Range.START_TO_START, tutto) < 0) r.setStart(tutto.startContainer, tutto.startOffset);
     if (r.compareBoundaryPoints(Range.END_TO_END, tutto) > 0) r.setEnd(tutto.endContainer, tutto.endOffset);
-    const testo = r.toString();
+    const testo = parole(r);
     if (!testo.trim()) return null;
     const prima = document.createRange();
     prima.setStart(tutto.startContainer, tutto.startOffset);
