@@ -144,12 +144,14 @@ async function daChat(action) {
   const esito = tipo === 'sposta' ? await spostaNellaGriglia(mossa) : await modifica(mossa);
   const voci = B.descrivi(esito.voci);
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, voci } };
+  const suo = esito.voce ? globalThis.SN_CARTE_HOME.PREFISSO_COLLEGAMENTO + esito.voce.id : null;
+  const finite = [...(esito.nelPiu ? [suo] : []), ...(esito.spinte || [])];
   return {
     executed: true,
     kept: true,
     output: {
       voci, ...(esito.voce ? { voce: esito.voce.nome } : {}), ...(esito.gia ? { gia: true } : {}), ...(esito.nelPiu ? { nelPiu: true } : {}),
-      ...await require('./carteHome').nomiSpinte(esito.spinte), ...(esito.cambiato ? {} : { invariata: true }),
+      ...await require('./carteHome').nomiSpinte(finite, suo), ...(esito.cambiato ? {} : { invariata: true }),
     },
     ...(esito.cambiato && tipo !== 'sposta' ? { cambiate: esito.voci } : {}),
     ...(esito.carte ? { carte: esito.carte } : {}),
