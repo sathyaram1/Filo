@@ -94,7 +94,8 @@ internal class ImparaDiNotte(private val servizi: Servizi) : Azione {
         val argomento = di(argomenti)
         if (argomento == null && argomenti.optString("argomento").isNotBlank()) return EsitoAzione.NonRiuscita("Di notte non rileggo niente che si chiami così")
         val prima = JSONObject().put("accesa", servizi.impostazioni.leggi(ACCESA)).put("spenti", servizi.impostazioni.leggi(SPENTI)).toString()
-        servizi.accendi(acceso, argomento?.nome)
+        if (!acceso) servizi.accendi(false, argomento?.nome)
+        else if (!servizi.accendiSeAccetta(argomento?.nome)) return EsitoAzione.NonRiuscita("Resta com'era: di notte non mando niente senza il tuo sì")
         val frase = frase(acceso, argomento)
         // La riga del mattino resta com'è: ciò che è successo va detto in una sua, o il tocco sembrerebbe non fare niente.
         if (argomenti.optBoolean(NEL_FILO)) servizi.filo.aggiungi(CosaNelFilo.Azione(frase, Disfa(nome, prima, RIMETTI)))
