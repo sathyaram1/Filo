@@ -1981,7 +1981,8 @@ async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, 
     const isFeedbackAction = (a) => a && String(a.type || '').toUpperCase() === 'INVIA_FEEDBACK';
     // Un turno in cui Filo AGISCE non è un turno in cui ammette una mancanza: la proposta va
     // solo sulle risposte a mani vuote, e non interrompe le sequenze automatiche.
-    if (Array.isArray(rawActions) && rawActions.length) return null;
+    const fatte = azioniFatte(rawActions, segnale);
+    if (fatte.length) return null;
     // Una proposta per conversazione: insistere trasformerebbe la chat in un modulo di reclami.
     const prior = Array.isArray(threadHistory) ? threadHistory : [];
     if (prior.some((m) => Array.isArray(m && m.actions) && m.actions.some(isFeedbackAction))) return null;
