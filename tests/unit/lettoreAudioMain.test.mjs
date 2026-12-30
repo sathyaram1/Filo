@@ -132,7 +132,7 @@ test('«Dimentica» toglie testo, segni e punto dal disco, e «Annulla» li rime
 test('in incognito niente arriva sul disco, e una finestra normale non trova quella voce', async () => {
   const uno = file('Riservato.wav');
   const v = Lettore.daPercorso(uno, { incognito: true });
-  Lettore.salva(v.id, { segni: [{ t: 1, nome: 'segreto' }] });
+  Lettore.salva(v.id, { segni: { metti: [{ t: 1, nome: 'segreto' }] } });
   await Lettore._perProve.finito();
   assert.equal(existsSync(dati) ? readdirSync(dati).length : 0, 0);
   assert.notEqual(Lettore.daPercorso(uno).id, v.id);
