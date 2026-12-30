@@ -33,6 +33,10 @@ private const val SUONATI = "promemoria_suonati"
 private const val RIGHE = "righe"
 private fun RigaImpegno.perLoSblocco() = "$suona|$quando|$chiave"
 
+/** Se è il programma di [PrimaDelloSblocco], dove l'archivio non si apre e Filo non deve partire. */
+internal fun soloPerLoSblocco(): Boolean =
+    (if (Build.VERSION.SDK_INT >= 28) Application.getProcessName() else File("/proc/self/cmdline").readText().substringBefore('\u0000')).endsWith(":sblocco")
+
 private fun Context.primaDelloSblocco(file: String) = createDeviceProtectedStorageContext().getSharedPreferences(file, Context.MODE_PRIVATE)
 private val Context.avvisi get() = getSystemService(NotificationManager::class.java)
 
