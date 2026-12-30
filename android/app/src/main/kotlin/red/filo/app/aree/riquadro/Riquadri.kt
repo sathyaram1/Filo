@@ -82,7 +82,7 @@ internal class Riquadri(val servizi: Servizi, val adesso: () -> Long, fonti: () 
     /** Quello di [prima] torna, se in casa c'è ancora [dopo]: un cambio fatto intanto non si perde. */
     fun ricevuta(prima: Descrizione?, dopo: Descrizione?): String = JSONObject().putOpt("prima", prima?.inJson()).putOpt("dopo", dopo?.inJson()).toString()
     private fun lette(ricevuta: String) = JSONObject(ricevuta).let { r -> r.optJSONObject("prima")?.let(::leggiDescrizione) to r.optJSONObject("dopo")?.let(::leggiDescrizione) }
-    fun siDisfa(ricevuta: String): Boolean = runCatching { lette(ricevuta) }.getOrNull()?.let { (_, dopo) -> stato.value.descrizione.let { a -> if (dopo == null) a == null else a?.comE(dopo) == true } } == true
+    fun siDisfa(ricevuta: String): Boolean = runCatching { lette(ricevuta) }.getOrNull()?.let { (_, dopo) -> attuale.let { a -> if (dopo == null) a == null else a?.comE(dopo) == true } } == true
     fun disfa(ricevuta: String): Boolean = siDisfa(ricevuta).also { if (it) scrivi(lette(ricevuta).first) }
 
     fun segna(riga: Int, posto: Int, quale: Int) { attuale?.let { scrivi(it.segna(riga, posto, quale)) } }
