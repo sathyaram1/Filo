@@ -57,8 +57,8 @@
       box: { left: f.left, top: f.top, width: f.width, height: f.height, raggio: px(cf.borderTopLeftRadius) },
       sfondo: parseRgba(cf.backgroundColor),
       bordo: parseRgba(cf.borderTopColor),
-      testo: { left: i.left + pl, top: i.top + (parseFloat(ci.paddingTop) || 0) - d.input.scrollTop, width: Math.max(0, i.width - pl - pr) },
-      font: { size: parseFloat(ci.fontSize) || 15, lineHeight: parseFloat(ci.lineHeight) || 21, spazio: 0, colore: parseRgba(ci.color), famiglia: ci.fontFamily },
+      testo: { left: i.left + pl, top: i.top + px(ci.paddingTop) - d.input.scrollTop * z, width: Math.max(0, i.width - pl - pr) },
+      font: { size: px(ci.fontSize, 15), lineHeight: px(ci.lineHeight, 21), spazio: 0, colore: parseRgba(ci.color), famiglia: ci.fontFamily },
       colonna: null,
     };
   }
