@@ -355,11 +355,7 @@
       aggiorna();
       salvaStato();
     });
-    const scatto = (verso) => {
-      const lista = verso > 0 ? L.VELOCITA : [...L.VELOCITA].reverse();
-      return lista.find((x) => (verso > 0 ? x > s.velocita + 0.001 : x < s.velocita - 0.001));
-    };
-    const scritta = (x) => `${String(Math.round(x * 100) / 100).replace('.', ',')}×`;
+    const scatto = (verso) => velocitaAccanto(s.velocita, verso);
 
     // ── Fotogramma ─────────────────────────────────────────────────────────
     let mini = null;
