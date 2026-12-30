@@ -586,8 +586,11 @@ export async function rigaRiservato(cosa, opts = {}) {
   return `Segno riservato NON preso (${r.errori.join('; ')}): prima di scrivere compiti o feedback dichiaralo con node scripts/biglietto.mjs riservato "${cosa}".`;
 }
 
-/** Prende un biglietto e scrive il suo file. → { path, fp, fiducia }. */
-export async function prendi({ sporco = false, riservato = false, motivo = '', sessionId = '', trascrizione = '', cwd = process.cwd(), nowMs = Date.now(), deps = {} } = {}) {
+/**
+ * Prende un biglietto e scrive il suo file. → { path, fp, fiducia }. `sporco`: continua una conversazione di prima, e
+ * dal biglietto `padre` (il suo segreto), se c'è, prende ciò che toglie la fiducia; senza, resta fidato ma non vale come owner.
+ */
+export async function prendi({ sporco = false, padre = '', riservato = false, motivo = '', sessionId = '', trascrizione = '', cwd = process.cwd(), nowMs = Date.now(), deps = {} } = {}) {
   const radice = radiceCondivisa(cwd);
   if (!radice) throw new Error('fuori da un repo: il biglietto vive nella cartella .claude della radice');
   const r = await chiama('prendi', Object.assign({ sessione: String(sessionId || '').slice(0, 8) }, sporco ? { sporco: true, motivo: String(motivo || 'nato sporco') } : {}, riservato ? { riservato: true } : {}), deps);
