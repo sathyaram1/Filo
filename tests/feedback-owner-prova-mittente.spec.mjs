@@ -36,7 +36,7 @@ async function invia(app, submissionId, da = 'strato', text = 'Il pulsante non r
       type: MSG.SUBMIT_FEEDBACK,
       payload: { submissionId, text, images: [] },
     }, { ...mittente, wc, ...(da === 'strato' ? { strato: wc } : {}) });
-  }, { submissionId, mittente: da === 'filo' ? { url: 'filo://newtab/' } : SITO, da });
+  }, { submissionId, mittente: da === 'filo' ? { url: 'filo://newtab/' } : SITO, da, text });
 }
 
 const banco$ = (app) => app.evaluate(() => globalThis.__banco);
