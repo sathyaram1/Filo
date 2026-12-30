@@ -253,9 +253,9 @@ test('#2346: più citazioni scritte mentre Filo lavora: fermato tornano nel camp
   test.setTimeout(120_000);
   await preparaModello(app, [
     { text: RISPOSTA },
-    { text: 'Fermata.', attendi: true },
     { text: 'Per quattro.', attendi: true },
     { text: 'Capito.' },
+    { text: 'Fermata.', attendi: true },
   ]);
   const home = await apriHome(openTab);
   await scrivi(home, 'cosa cucino stasera?');
