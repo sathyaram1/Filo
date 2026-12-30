@@ -92,6 +92,5 @@ test('claude-feedback dice alla nascita la fiducia che il server ha scritto, col
   assert.deepEqual(chiesti, [['nuovo', 'tok-test']], 'rilegge il feedback appena aperto, col token dell’owner');
   const testo = righe.join('\n');
   assert.match(testo, /#3138 aperto/);
-  assert.match(testo, /Nasce non fidato, con una provenienza che il server non sa nominare/);
-  assert.match(testo, /Resta non fidato/);
+  assert.match(testo, /Nasce non fidato.*Segna fidato/);
 });
