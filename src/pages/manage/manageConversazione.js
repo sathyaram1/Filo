@@ -156,11 +156,17 @@
         // qui non si legge. Senza il criterio si dice solo il fatto: nessun
         // verdetto è mai arrivato, punto. La gemella quella frase non la scrive.
         else if (statoLeggibile(fb) && MR.schedaDiStato(fb, opzSezioni()) === 'inbox') {
-          opinionHtml = '<em>Filo non ha ancora un parere su questo feedback (giudici non attivi).</em>';
+          // Fermato prima dei giudici: il motivo del server, non un parere che sembra in arrivo.
+          const fermo = MR.schedaIngresso(fb);
+          opinionHtml = fermo && fermo.breve ? `<em>${esc(fermo.breve)}.</em>`
+            : '<em>Filo non ha ancora un parere su questo feedback (giudici non attivi).</em>';
         } else {
           opinionHtml = '<em>I giudici non hanno mai valutato questo feedback.</em>';
         }
       }
+      // Un parere che non copre tutto lo dice in testa, o sembrerebbe intero (#3794).
+      const nonVisti = MR.immaginiNonViste(fb);
+      if (nonVisti.length) opinionHtml = `<em>${esc(nonVisti.join('\n'))}</em>\n\n${opinionHtml}`;
       appendBubble('model', 'Filo', opinionHtml);
 
       // LA DECISIONE dell'owner in revisione, col commento se c'è: senza, una conferma non
