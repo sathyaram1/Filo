@@ -18,7 +18,7 @@ function esitiPerModello(actions, tagliaInteri) {
     const testo = String(out.trascrizione || '');
     const imbustata = () => E.imbustaCampi({ tipo: 'PAGINA_WEB', campi: { Indirizzo: indirizzo }, corpo: out.fermata ? testo.slice(0, max) : testo, conIntestazione: true, max: max + 4000 });
     if (out.fermata) {
-      const perche = out.motivo ? `interrotta: ${E.perCanaleSistema(String(out.motivo))}` : 'fermata dall\'utente';
+      const perche = out.motivo ? `interrotta: ${E.perCanaleSistema(String(out.motivo).replace(/\.$/, ''))}` : 'fermata dall\'utente';
       const manca = testo.length > max ? ` Qui sotto mancano gli ultimi ${testo.length - max} caratteri già trascritti, che l'utente vede nella chat.` : '';
       blocks.push(`[Trascrizione PARZIALE di "${indirizzo}", ${perche}. Copre l'audio da 0:00 a ${out.fermata} di ${out.durata}; il resto non è trascritto.${manca} `
         + 'Se la usi, di\' fin dove arriva. Per finirla richiama web(trascrivi) con lo stesso url: riparte da lì senza rifare i pezzi già fatti.]\n'
