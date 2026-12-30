@@ -42,7 +42,7 @@ const DIFFERENZE = {
     'src/content/riquadriSopraLaScheda.js': 'i riquadri nello strato sopra la scheda: sulle pagine di Filo restano nella pagina',
     'src/shared/precarico.js': 'il precarico dei link (#1985): solo le pagine dei siti, quelle di Filo sono già sul computer',
     'src/content/precarico.js': 'il precarico dei link (#1985): solo le pagine dei siti, quelle di Filo sono già sul computer',
-    ...Object.fromEntries(['shared/lettoreVideo.js', 'content/lettoreFotogrammi.js', 'content/lettorePannelli.js', 'content/lettoreBarra.js', 'content/colonnaStrumenti.js', 'content/lettoreUscite.js', 'content/lettoreVideo.js', 'content/lettoreAssente.js']
+    ...Object.fromEntries(['shared/lettoreVideo.js', 'shared/pannelliApp.js', 'shared/colonnaStrumenti.js', 'content/lettoreFotogrammi.js', 'content/lettorePannelli.js', 'content/lettoreBarra.js','content/lettoreUscite.js', 'content/lettoreVideo.js', 'content/lettoreAssente.js']
       .map((f) => [`src/${f}`, 'il lettore video (#3491) veste il documento di un file video, che non è mai una pagina di Filo'])),
   },
   soloPagineInterne: {
