@@ -1962,31 +1962,21 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           return peso ? Immagini.avvisoFerma(peso) : '';
         }));
       }
-      let ok = false;
-      try {
-        ok = Ui
-          ? await (res.needsConfirm >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts))
-          : global.confirm(opts.text);
-      } catch (_) { ok = false; }
-      if (!ok) {
-        try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.FILO_CONFIRM_RIFIUTATA, action })).catch(() => {}); } catch (_) {}
+      const manda = (m) => chrome.runtime.sendMessage(m);
+      let risposta = 'no';
+      try { risposta = await Ui.chiediPerAzione({ livello: res.needsConfirm, opts, action, manda }); } catch (_) {}
+      if (risposta !== 'si') {
         appendActionLog(`${label}: annullata`);
         return false;
       }
       let c = null;
       try {
         // Una miniatura tolta nel riquadro ha `tieni` falso; le altre partono.
-        const qui = inviaFeedback ? opts.allegati.filter((v) => v.tieni !== false) : [];
+        const qui =inviaFeedback ? opts.allegati.filter((v) => v.tieni !== false) : [];
         const tenute = inviaFeedback ? Object.fromEntries(qui.map((v) => [v.id, v.anteprima])) : null;
-        const conferma = {
-          type: MSG.FILO_CONFIRM_ACTION, action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute, allegatiFermi: qui.filter((v) => v.avviso).map((v) => v.id) } : {}),
-        };
-        c = await chrome.runtime.sendMessage(conferma);
-        // La rilettura L0 (#1403.1) ha fermato la segnalazione: il riquadro lo dice, e un secondo sì la manda.
-        if (c && !c.executed && c.output && c.output.rilettura && Ui && typeof Ui.dopoRilettura === 'function'
-          && await Ui.dopoRilettura(c.output.rilettura)) {
-          c = await chrome.runtime.sendMessage({ ...conferma, senzaRilettura: true });
-        }
+        c = await Ui.mandaConfermata(manda, {
+          action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute, allegatiFermi: qui.filter((v) => v.avviso).map((v) => v.id) } : {}),
+        });
       } catch (_) {}
       if (c && c.output && c.output.blocked === 'segreto') {
         fermata(c.output.frase || `${label}: fermata`);
