@@ -110,7 +110,7 @@
 .dash-activity-seg-head:hover,
 .dash-activity-seg-aperta > .dash-activity-seg-head,
 .dash-activity[data-phase="act"] .dash-activity-seg:last-child > .dash-activity-seg-head { color: var(--dash-ink-soft); }
-.dash-activity-seg-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-activity-seg-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dash-activity-seg[data-stato="pensa"] > .dash-activity-seg-head,
 .dash-activity-seg[data-stato="coda"] > .dash-activity-seg-head { display: none; }
 
