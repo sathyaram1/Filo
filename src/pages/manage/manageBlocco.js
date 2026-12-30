@@ -133,7 +133,8 @@
       if (!n) { annullaConfermaFidati(); mgFidatiBtn.hidden = true; return; }
       mgFidatiBtn.hidden = false;
       mgFidatiBtn.textContent = fidatiConferma ? `Confermi? Sono ${n}` : `Segna fidati tutti (${n})`;
-      mgFidatiBtn.title = fidatiConferma ? 'Clicca di nuovo per segnarli fidati' : 'Segna fidati i feedback di questa lista: chiede conferma';
+      mgFidatiBtn.title = fidatiConferma ? 'Clicca di nuovo per segnarli fidati'
+        : `Segna fidati i feedback di questa lista${lista.some(vaInCoda) ? `, e mette nella ${TAB_LABELS.queue} quelli che aspettano solo questo` : ''}: chiede conferma`;
     }
     function annullaConfermaFidati() {
       if (fidatiConferma) clearTimeout(fidatiConferma);
