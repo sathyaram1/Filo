@@ -166,11 +166,13 @@
     // Il testo con le tabelle lette come spazi, alla stessa lunghezza: chi cerca la risposta a una richiesta in chat
     // prendeva «utente;password» per la richiesta e ogni riga sotto per la password (#2668).
     function senzaTabelle(s) {
-      let out = s;
-      for (const t of [...aBarre(s).filter((x) => x.valori.length), ...csv(s).filter((x) => x.certa)]) {
-        out = out.slice(0, t.da) + out.slice(t.da, t.a).replace(/[^\r\n]/g, ' ') + out.slice(t.a);
+      const tolte = [...aBarre(s).filter((x) => x.valori.length), ...csv(s).filter((x) => x.certa)].sort((x, y) => x.da - y.da);
+      let out = '';
+      for (const t of tolte) {
+        const da = Math.max(t.da, out.length);
+        if (t.a > da) out += s.slice(out.length, da) + s.slice(da, t.a).replace(/[^\r\n]/g, ' ');
       }
-      return out;
+      return out + s.slice(out.length);
     }
 
     return { aBarre, csv, senzaTabelle };
