@@ -29,7 +29,7 @@ internal sealed interface Cosa {
 
     /** [verso]: AAAA-MM-GG, o con l'ora AAAA-MM-GGTHH:MM. */
     data class Conto(val verso: String, val nome: String) : Cosa
-    data class Quotazione(val di: String, val in_: String) : Cosa
+    data class Quotazione(val di: String, val valuta: String) : Cosa
     data class Testo(val testo: String) : Cosa
     data class Passi(val passi: List<Passo>) : Cosa
     data class Passo(val testo: String, val fatto: Boolean = false)
