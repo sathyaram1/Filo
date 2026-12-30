@@ -84,11 +84,9 @@ internal class Scarichi(private val pagine: Pagine) {
         val toccato = vuota || pagina.vista.value?.tocco?.let { SystemClock.elapsedRealtime() - it.quando < TOCCO } == true
         val app = nome.substringAfterLast('.', "").lowercase() in setOf("apk", "apks", "xapk", "apkm") || cosa.tipo == "application/vnd.android.package-archive"
         val peso = if (quanto > 0) ", ${pesoInFrase(quanto)}" else ""
-        if (vuota) pagine.esci(pagina)
+        val chiLoDice = pagina.chiLoDice()
         if (toccato && !app) return parti(cosa)
-        // Chi l'aveva aperta è di nuovo davanti, e la domanda si legge lì.
-        val chiLoDice = if (vuota) pagine.inCima() ?: return else pagina
-        chiLoDice.ambito.launch {
+        chiLoDice?.ambito?.launch {
             val domanda = if (app) "Vuole installare un'app: $nome$peso. Scaricala solo se ti fidi di questo sito" else "Vuole scaricare $nome$peso"
             if (chiLoDice.domanda("scarico", domanda + if (cosa.incognito) ". $RESTA" else "", listOf("Scarica", "No")) == 0) parti(cosa)
         }
