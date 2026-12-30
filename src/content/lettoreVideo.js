@@ -435,7 +435,7 @@
       }
       v.pause();
       if (mini) mini.chiudi();
-      colonna.apri(false);
+      colonna.apriPiu(false);
       pannello = global.SN_LETTORE_PANNELLI.pezzo({
         istante: async (t) => { const f = foto(); const c = f && await f.istante(Math.max(0, t)); return c ? comeSiVede(c) : null; },
         cambia: (p) => {
