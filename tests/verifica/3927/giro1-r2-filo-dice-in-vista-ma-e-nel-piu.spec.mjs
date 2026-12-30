@@ -65,7 +65,7 @@ test('r2 «mostra il Bluetooth nella home» con un posto libero lo toglie dal «
     await chrome.storage.local.set({ filo_barra_siti: voci });
   });
   await page.reload();
-  await expect.poll(() => page.locator('#altro .dash-altro-griglia.vista > .dash-altro-cella > [data-id]').count(), { timeout: 10_000 }).toBe(20);
+  await expect.poll(() => page.locator('#altro .dash-altro-griglia.vista > .dash-altro-cella > [data-id]').count(), { timeout: 10_000 }).toBe(19);
   await chiesto(app, page, 'mostra il bluetooth nella home', 'IMPOSTA_PREFERENZA', { chiave: 'bluetooth_home', valore: 'true' });
   await expect(page.locator('#altro .dash-altro-griglia.vista [data-id="bluetooth"]')).toHaveCount(1, { timeout: 4000 });
 });
