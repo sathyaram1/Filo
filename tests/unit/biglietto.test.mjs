@@ -320,7 +320,7 @@ test('#3140: una biforcazione da una sessione sporca nasce sporca; senza madre r
     // Token che non combaciano con nessuna trascrizione: il motivo nomina la ricerca fallita.
     const t = server();
     const r2 = await B.avvio({ input: { session_id: 'orfana', source: 'fork', context_tokens: 777, seconds_since_last_response: 3 }, env: {}, cwd: dir, nowMs: ora + 3000, deps: t.deps, haCredenziale: conCredenziale });
-    assert.match(r2.riga, /: sporco\b/);
+    assert.equal(t.biglietti[B.leggiFile(r2.path).ticket].lettureEsterne, true);
     const presa = t.chiamate.find((c) => c.op === 'prendi');
     assert.equal(presa.sporco, true);
     assert.ok(presa.motivo.startsWith(`biforcazione senza biglietto: nessun orfana.json in ${B.cartellaBiglietti(dir)}; `), presa.motivo);
