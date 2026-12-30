@@ -467,9 +467,9 @@ test('a riquadro aperto Esc chiude e i tasti non agiscono dietro', async ({ app,
   await expect(page.locator('#overlay h3', { hasText: 'Statistiche' })).toBeVisible();
 });
 
-// Fuori dal testo Ctrl+Z torna alla pagina precedente (#267): se Indietro l'ha
-// salvato, nell'Editor vince lo strumento; tolto, la regola di Filo torna (#545).
-test('con cronologia dietro, Ctrl+Z salvato su Indietro annulla e non porta via dall\'Editor', async ({ app, openTab }) => {
+// Fuori dal testo Ctrl+Z torna alla pagina precedente (#267), ma nell'Editor annulla nel foglio, che Indietro
+// l'abbia come scorciatoia o no (#1264). Indietro si torna con Alt+freccia.
+for (const [caso, config] of [['senza scorciatoie', {}], ['salvato su Indietro', { undo: scorciatoia('Ctrl+Z') }]]) test(`con cronologia dietro, Ctrl+Z ${caso} annulla nel foglio e non porta via dall'Editor`, async ({ app, openTab }) => {
   const page = await openTab('filo://newtab/');
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
   await page.evaluate((u) => { window.location.href = u; }, EDITOR);
