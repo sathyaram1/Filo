@@ -85,6 +85,11 @@ class PermessiFinti(
     val stati = dati.associateWith { StatoPermesso.DATO }.toMutableMap()
     val chiesti = mutableListOf<Permesso>()
 
+    /** Falso: a ciò che Filo dichiara si risponde «Non ora». */
+    var accettaCiòCheEsce = true
+
+    override suspend fun accetta(dichiarazione: Dichiarazione) = accettaCiòCheEsce
+
     init {
         dati.mapNotNull { it.componente }.forEach(componenti::accendi)
     }
