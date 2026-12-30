@@ -74,7 +74,7 @@
       P.fai.togliSegno(s);
       return true;
     },
-    trascrivi: () => { if (P.guasto()) return false; P.fai.trascrivi(); return true; },
+    trascrivi: () => { if (P.guasto() || P.diretta()) return false; P.fai.trascrivi(); return true; },
     tipo: (a) => { if (!['musica', 'parlato'].includes(a.valore)) return false; P.fai.tipo(a.valore); return true; },
     prossimo: () => { if (!P.dopo()) return false; P.fai.prossimo(); return true; },
     rinomina: (a) => { const n = String(a.nome || '').trim(); if (!n) return false; P.fai.rinomina(n); return true; },
