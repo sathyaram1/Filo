@@ -392,7 +392,16 @@ function registerIpcHandlers() {
     } catch (_) {}
     event.returnValue = fermo;
   });
-  require('./services/memoriaPagineLocali').installa(ipcMain);
+  const memoriaPagine = require('./services/memoriaPagineLocali');
+  memoriaPagine.scriviAllaChiusura(require('electron').app);
+  ipcMain.on('filo:memoria-locale', (event) => {
+    let r = null;
+    try { r = memoriaPagine.tutto(event.sender); } catch (e) { console.warn('[Filo] memoria delle pagine del computer:', e?.message || e); }
+    event.returnValue = r;
+  });
+  ipcMain.on('filo:memoria-locale-cambia', (event, quale, k, v) => {
+    try { memoriaPagine.cambia(event, quale, k, v); } catch (e) { console.warn('[Filo] memoria delle pagine del computer:', e?.message || e); }
+  });
   // Lo dice solo per una pagina che sta davvero nella sessione di un file: un sito qualunque non lo fa comparire.
   ipcMain.on('filo:senza-rete', (event, url) => {
     try {
