@@ -7,7 +7,7 @@
   const {
     LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, SPOSTAMENTI, LETTI_DAL_TUBO, operandiLettore, operandiGrep,
     operandiFindstr, operandiSls, operandiRg, argomenti, dove, fuoriDa, contesto, assolutoDi, valoreDuePunti, parametro,
-    qualeFind, shellPosix, forsePowerShell, JOLLY, nomeNorm, segniInterni, mascheraSeparatori, rimettiSeparatori,
+    qualeFind, shellPosix, forsePowerShell, JOLLY, nomeNorm, segniInterni, mascheraSeparatori, sequenzaDiTubi,
     famigliaDi, comeLaShell, programOf, dequote, spostati, chiaveCwd,
   } = P;
   // Solo nel main (e nelle prove): un collegamento si segue sul disco. Senza, vale il percorso scritto.
