@@ -300,16 +300,17 @@ test('una pagina visitata e poi cancellata porta via la riga del diario nata con
   assert.equal(await Comp.sezione(false), '', 'la pagina cancellata non torna dal diario');
 });
 
-test('la prima compattazione tiene la riga anche quando il modello non cita il saluto prima della pagina (#1563.3)', async () => {
+for (const [nome, citata] of [['non cita il saluto prima della pagina', /mangia|Una carbonara/], ['cita solo la risposta', /Una carbonara/]]) test(`la prima compattazione tiene la riga anche quando il modello ${nome}, e una pagina del giorno prima non la porta via (#1563.3, #1563.6)`, async () => {
   azzera({
     chiama: async ({ messages }) => {
-      const righe = [...messages[1].content.matchAll(/^\[(\d+)\] (.*)$/gm)].filter((m) => !/ciao/i.test(m[2])).map((m) => Number(m[1]));
+      const righe = [...messages[1].content.matchAll(/^\[(\d+)\] (.*)$/gm)].filter((m) => citata.test(m[2])).map((m) => Number(m[1]));
       return JSON.stringify({ ore: [{ testo: '20:00 chiesto cosa mangiare, letta la carbonara', righe }], memorie: [] });
     },
   });
   const ora = Date.now();
   const t0 = ora - 5 * ORA_MS;
   const iso = (t) => new Date(t).toISOString();
+  const ieri = await globalThis.SN_IL_FILO.registraVisita({ url: 'https://scarpe.example/', titolo: 'Scarpe', ts: iso(t0 - 24 * ORA_MS) }, { incognito: false });
   await scrivi('cd34', 'user', 'ciao', iso(t0));
   await scrivi('cd34', 'filo', 'Ciao!', iso(t0 + 1000));
   const visita = await globalThis.SN_IL_FILO.registraVisita({ url: 'https://ricette.example/carbonara', titolo: 'Carbonara', ts: iso(t0 + 10 * 60000) }, { incognito: false });
