@@ -176,7 +176,9 @@
     return NOMI[motivo] || String(motivo || '');
   }
 
-  // `pulisci` e `dentro` sono la forma unica degli elenchi di siti: li usano anche i livelli di privacy.
-  global.SN_PAGINE_DELICATE = { PREDEFINITI, CLASSI, host, pulisci, dentro, elenco, sitiUtente, nonDelicati, classifica, nome, risolviSchede };
+  // `pulisci` e `dentro` sono la forma unica degli elenchi di siti: li usano anche i livelli di privacy. SANITA_DAL_NOME
+  // serve alla prova che la confronta con la copia del telefono (Delicate.kt).
+  const SANITA_DAL_NOME = { SANITA_NEL_NOME, SANITA_ITALIANA, SITO_ITALIANO, CARTELLA_MYCHART };
+  global.SN_PAGINE_DELICATE = { PREDEFINITI, SANITA_DAL_NOME, CLASSI, host, pulisci, dentro, elenco, sitiUtente, nonDelicati, classifica, nome, risolviSchede };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAGINE_DELICATE;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
