@@ -712,13 +712,15 @@ describe('release.yml: si pubblica il commit più nuovo di main con le prove imp
     const j = senzaCommenti(job('suite-della-versione'));
     assert.match(j, /^ {4}needs:\s*release\s*$/m);
     const se = (j.match(/^ {4}if:\s*\$\{\{\s*(.+?)\s*\}\}\s*$/m) || [])[1] || '';
-    const corsa = (result, uscita, sha = 'a'.repeat(40)) => ({ needs: { release: { result, outputs: { should_release: uscita, sha } } } });
+    const corsa = (result, uscita, stabile = '') => ({ needs: { release: { result, outputs: { should_release: uscita, sha: 'a'.repeat(40), stabile } } } });
     assert.equal(valutaCondizione(se, corsa('success', 'true')), true);
+    assert.equal(valutaCondizione(se, corsa('success', 'true', 'true')), false, 'uscita già segnata stabile: niente da provare');
+    assert.match(job('release'), /^ {6}stabile:\s*\$\{\{\s*steps\.stabile\.outputs\.segnata\s*\}\}\s*$/m);
+    assert.match(passi(release()).find((p) => /segna-stabile/.test(p.corpo)).corpo, /^\s+id:\s*stabile\s*$/m);
     assert.equal(valutaCondizione(se, corsa('success', 'false')), false, 'niente di nuovo pubblicato: niente da provare');
     assert.equal(valutaCondizione(se, corsa('failure', 'true')), false);
     assert.match(j, /^ {6}actions:\s*write\s*$/m);
     assert.doesNotMatch(j, /secrets\.|environment:|actions\/checkout/, 'avvia un workflow e basta: niente segreti, niente codice');
-    assert.match(j, /workflows\/suite\.yml\/runs\?head_sha=\$\{COMMIT\}&status=success/);
     assert.match(j, /gh workflow run suite\.yml --repo "\$\{GITHUB_REPOSITORY\}" --ref main -f commit="\$\{COMMIT\}"/);
     assert.match(j, /COMMIT:\s*\$\{\{\s*needs\.release\.outputs\.sha\s*\}\}/);
     assert.doesNotMatch(senzaCommenti(job('release')), /actions:\s*write/, 'dove si costruisce il token non avvia workflow');

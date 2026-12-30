@@ -39,10 +39,13 @@ export function leggiArgomenti(argv) {
   return out;
 }
 
-/** La corsa riuscita della suite su quel commit, fra quelle date, o null. PURA. */
+/**
+ * La corsa riuscita della suite su quel commit, fra quelle date, o null. Solo quelle nate da una fusione: una chiesta a
+ * mano può aver provato un altro commit, e `head_sha` dice solo da dove è partita; il suo segno lo mette lei. PURA.
+ */
 export function corsaVerdeDi(runs, commit) {
-  return (Array.isArray(runs) ? runs : []).find((r) => r && r.head_sha === commit && r.conclusion === 'success'
-    && (!r.status || r.status === 'completed')) || null;
+  return (Array.isArray(runs) ? runs : []).find((r) => r && r.event === 'push' && r.head_sha === commit
+    && r.conclusion === 'success' && (!r.status || r.status === 'completed')) || null;
 }
 
 const sh = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, windowsHide: true }).trim();
@@ -54,8 +57,8 @@ async function main() {
   if (!repo) { console.error('manca GITHUB_REPOSITORY'); process.exit(2); }
   let corsa = opt.corsa;
   if (opt.seSuiteVerde) {
-    const runs = JSON.parse(sh('gh', ['api', `repos/${repo}/actions/workflows/suite.yml/runs?head_sha=${opt.commit}&status=success&per_page=20`,
-      '--jq', '[.workflow_runs[] | {head_sha, conclusion, status, html_url}]']));
+    const runs = JSON.parse(sh('gh', ['api', `repos/${repo}/actions/workflows/suite.yml/runs?head_sha=${opt.commit}&event=push&status=success&per_page=20`,
+      '--jq', '[.workflow_runs[] | {event, head_sha, conclusion, status, html_url}]']));
     const verde = corsaVerdeDi(runs, opt.commit);
     if (!verde) { console.log(`La suite completa non è (ancora) verde su ${opt.commit.slice(0, 10)}: la versione si segna quando lo diventa.`); return; }
     corsa ||= verde.html_url || '';
@@ -72,6 +75,8 @@ async function main() {
       console.log(`${t} segnata stabile (suite verde su ${opt.commit.slice(0, 10)}).`);
       if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${t} segnata **stabile**.\n`, { flag: 'a' });
     }
+    // release.yml chiede la suite solo per una versione uscita senza segno.
+    if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, 'segnata=true\n', { flag: 'a' });
   } finally {
     rmSync(cartella, { recursive: true, force: true });
   }
