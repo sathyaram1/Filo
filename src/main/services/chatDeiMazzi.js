@@ -329,7 +329,11 @@ module.exports = function creaChatDeiMazzi(ctx) {
       const sort = L ? L.sort : st.ordine;
       return {
         ok: true, reply,
-        cardIds: L ? L.cardIds : [], cards: L ? L.cards : {}, query: L ? L.query : '',
+        cardIds: L ? L.cardIds : [], cards: { ...st.extra, ...(L ? L.cards : {}) }, query: L ? L.query : '',
+        ...scritto.risposta,
+        ...(st.pagina.length ? { pagina: st.pagina } : {}),
+        ...(st.apribili.length ? { mazzi: st.apribili } : {}),
+        ...(st.eliminaMazzo ? { eliminaMazzo: st.eliminaMazzo } : {}),
         ...(L && L.title && L.cardIds.length ? { title: L.title } : {}),
         ...(sort && ((L && L.cardIds.length) || hadList) ? { sort } : {}),
         ...(L && L.uncheckedIds.length ? { uncheckedIds: L.uncheckedIds } : {}),
