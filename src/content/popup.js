@@ -1114,7 +1114,7 @@
       } else if (m.type === 'delta') {
         popup.primaRisposta = true;
         if (firstDelta) {
-          bubble.text.innerHTML = '';
+          if (!ferma.testo) bubble.text.innerHTML = '';
           firstDelta = false;
         }
         buf += m.delta;
