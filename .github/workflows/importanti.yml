@@ -324,6 +324,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ESECUZIONE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           COMMIT_PROVATO: ${{ github.sha }}
+          ESITO_IMPORTANTI: ${{ needs.importanti.result }}
+          ESITO_CATENA: ${{ needs.aggiornamenti.result }}
         shell: bash
         run: |
           PREMESSA="Le prove importanti (i cammini principali di Filo, npm run test:importanti, e la catena intera degli aggiornamenti) sono rosse su questo commit del ramo principale, o hanno passato il tetto di durata di quattro minuti: il commit NON verra pubblicato, e la pubblicazione resta sull ultimo commit con le prove importanti verdi. Capisci quale modifica le ha rotte (i commit entrati dopo l ultimo verde sono elencati sotto) e sistemala. Se il rosso e la durata, accorcia il cammino lento: il tetto non si alza, e l elenco dei cammini lo cambiano solo l owner e il manutentore. ${REGISTRI_DALLA_CLOUD} Esecuzione: ${ESECUZIONE}"
@@ -334,7 +336,11 @@ jobs:
           [ ${#CHIAVI[@]} -gt 0 ] || CHIAVI=(--chiave importanti:rosse)
           CODA_IMP=$(tail -c 3000 esiti-importanti/importanti.log 2>/dev/null || true)
           CODA_CAT=$(tail -c 3000 esiti-catena/catena.log 2>/dev/null || true)
-          DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo || true)
+          # Ogni controllo rosso coi suoi sospetti: quelli dell'altro, verde, allungherebbero l'elenco.
+          ROSSI=()
+          [ "$ESITO_IMPORTANTI" = "success" ] || ROSSI+=(importanti)
+          [ "$ESITO_CATENA" = "success" ] || ROSSI+=(aggiornamenti)
+          DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo "${ROSSI[@]}" || true)
           TESTO="${PREMESSA}
 
           ${DOPO_VERDE:-(commit entrati dopo l ultimo verde non letti: guarda il registro di questa esecuzione)}
@@ -384,7 +390,7 @@ jobs:
           # Ogni rosso col suo errore (#1429.2), entro metà del tetto del feedback: il taglio lo dice lo script.
           ROSSI=$(node scripts/rossi-unit.mjs esiti-unit/unit.log --max-caratteri 5000 2>/dev/null || true)
           N_TUTTE=$(node scripts/rossi-unit.mjs esiti-unit/unit.log --conta 2>/dev/null || echo 0)
-          DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo || true)
+          DOPO_VERDE=$(node scripts/ultima-suite-verde.mjs --commit-dopo unit-windows --registro-unit esiti-unit/unit.log || true)
           if [ -s esiti-unit/unit.log ]; then
             CODA=$(tail -c 2500 esiti-unit/unit.log)
             CHIAVI=(--chiavi-unit esiti-unit/unit.log)

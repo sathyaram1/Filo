@@ -24,20 +24,21 @@ const STORIA = Array.from({ length: N_COMMIT }, (_, i) => {
 const GH = [
   '#!/usr/bin/env bash',
   'case "$*" in',
-  '  *jobs*) echo \'{"jobs":[{"name":"unit-windows","conclusion":"success"}]}\' ;;',
+  '  *jobs*) echo \'{"jobs":[{"name":"unit-windows","conclusion":"success"},{"name":"importanti","conclusion":"success"},{"name":"aggiornamenti","conclusion":"success"}]}\' ;;',
   '  *) echo "{\\"workflow_runs\\":[{\\"id\\":1,\\"conclusion\\":\\"success\\",\\"head_sha\\":\\"$(git rev-list --max-parents=0 HEAD)\\"}]}" ;;',
   'esac',
 ].join('\n');
 
-function gira(nome, { prima = '', file = {} } = {}) {
+const DI_NODE = ['rossi-unit.mjs', 'ultima-suite-verde.mjs', 'rilascio-subito.mjs', 'rossi-sulla-punta.mjs', 'test-importanti.mjs', 'lib/lanci-nascosti.cjs'];
+
+function gira(nome, { prima = '', file = {}, env = {} } = {}) {
   const passo = PASSI.find((p) => p.nome === nome);
   assert.ok(passo, `in importanti.yml manca il passo «${nome}»`);
   const r = eseguiPasso(`cd "$CARTELLA_PASSO"\n${prima}\n${scriptDelPasso(passo.corpo)}`, {
-    env: { CARTELLA_PASSO: '{{dir}}', GITHUB_REF: 'refs/heads/main', GITHUB_REPOSITORY: 'o/r', COMMIT_PROVATO: 'ab'.padEnd(40, '0') },
+    env: { CARTELLA_PASSO: '{{dir}}', GITHUB_REF: 'refs/heads/main', GITHUB_REPOSITORY: 'o/r', COMMIT_PROVATO: 'ab'.padEnd(40, '0'), ...env },
     file: {
       'scripts/build-alarm.mjs': ALLARME_FINTO, 'scripts/build-alarm-vero.mjs': leggi('scripts', 'build-alarm.mjs'),
-      'scripts/rossi-unit.mjs': leggi('scripts', 'rossi-unit.mjs'), 'scripts/ultima-suite-verde.mjs': leggi('scripts', 'ultima-suite-verde.mjs'),
-      'scripts/rilascio-subito.mjs': leggi('scripts', 'rilascio-subito.mjs'), ...file,
+      ...Object.fromEntries(DI_NODE.map((f) => [`scripts/${f}`, leggi('scripts', f)])), ...file,
     },
     leggi: ['allarme.json'],
   });
@@ -71,6 +72,52 @@ describe('i due avvisi aprono il feedback anche con migliaia di commit dopo l\'u
     assert.equal(r.titolo, 'Unit test rossi su Windows: commit non pubblicabile');
     assert.match(r.testo, new RegExp(`Test rossi \\(${N_ROSSI}\\):\\n✖ `));
     quarantaCommit(r.testo);
+  });
+});
+
+// Un allarme coi sospetti sbagliati fa cercare il guasto nei commit di un altro controllo (#1184.4), e uno muto su una
+// correzione già entrata fa rifare un lavoro fatto (#1229).
+describe('ogni avviso parte dall\'ultimo verde del suo controllo e dice le correzioni già entrate', {
+  skip: (process.platform === 'win32' && '`avviso` gira su Linux, e qui `gh` è uno script bash') || (!haBash && 'serve bash'),
+}, () => {
+  // main: c1 … c6, provato c5. Su c2 rossi gli unit, su c4 rosse le prove importanti: nessuna corsa verde intera.
+  const PRIMA = [
+    'chmod +x bin/gh; mkdir -p tests/unit; git init -q -b main; git config user.email p@f; git config user.name p',
+    'for n in 1 2 3 4 5; do git commit -q --allow-empty -m "fusione c$n"; done',
+    'echo x > tests/unit/a.test.mjs; echo x > tests/importanti.spec.mjs; git add tests; git commit -q -m "fusione c6"',
+    'git remote add origin .; git checkout -q --detach main~1',
+  ].join('\n');
+  const lavori = (importanti, unit) => JSON.stringify({ jobs: [
+    { name: 'importanti', conclusion: importanti }, { name: 'aggiornamenti', conclusion: 'success' }, { name: 'unit-windows', conclusion: unit }] });
+  const GH_DIVISO = [
+    '#!/usr/bin/env bash',
+    'case "$*" in',
+    `  *runs/4/jobs*) echo '${lavori('failure', 'success')}' ;;`,
+    `  *runs/2/jobs*) echo '${lavori('success', 'failure')}' ;;`,
+    '  *status=success*) echo \'{"workflow_runs":[]}\' ;;',
+    '  *) echo "{\\"workflow_runs\\":[{\\"id\\":4,\\"conclusion\\":\\"failure\\",\\"head_sha\\":\\"$(git rev-parse main~2)\\"},{\\"id\\":2,\\"conclusion\\":\\"failure\\",\\"head_sha\\":\\"$(git rev-parse main~4)\\"}]}" ;;',
+    'esac',
+  ].join('\n');
+  const REGISTRO_A = "not ok 1 - a\n  ---\n  location: 'D:\\\\a\\\\Filo\\\\Filo\\\\tests\\\\unit\\\\a.test.mjs:3:1'\n  ...\n";
+
+  const controlla = (nome, { sospetti, tocca, file = {}, env }) => {
+    const r = gira(nome, { prima: PRIMA, env, file: { 'bin/gh': GH_DIVISO, ...file } });
+    assert.ok(r.titolo, `l'allarme si apre comunque: ${r.registro}`);
+    const [dopo, elenco = ''] = r.testo.split('Commit entrati su main dopo l\'ultimo verde');
+    assert.deepEqual([...elenco.matchAll(/fusione (c\d)/g)].map((m) => m[1]), sospetti, r.testo);
+    assert.ok(dopo.includes(`fusione c6 · tocca ${tocca}\n`), dopo);
+  };
+
+  test('le prove importanti: dal loro verde, anche con gli unit rossi su quel commit', () => {
+    controlla('Prove importanti rosse su main - apri un feedback', {
+      sospetti: ['c5', 'c4', 'c3'], tocca: 'tests/importanti.spec.mjs', env: { ESITO_IMPORTANTI: 'failure', ESITO_CATENA: 'success' },
+    });
+  });
+
+  test('gli unit su Windows: dal loro verde, anche con le prove importanti rosse su quel commit', () => {
+    controlla('Unit rossi su Windows in main - apri un feedback', {
+      sospetti: ['c5'], tocca: 'tests/unit/a.test.mjs', file: { 'esiti-unit/unit.log': REGISTRO_A },
+    });
   });
 });
 

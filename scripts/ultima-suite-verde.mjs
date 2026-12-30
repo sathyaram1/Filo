@@ -3,11 +3,13 @@
 // Garanzie: tests/unit/ultimaSuiteVerde.test.mjs e tests/unit/releaseSuite.test.mjs.
 
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inviaAllarme, spedisciAllarme } from './build-alarm.mjs';
+import { chiaviDelRegistroUnit, inviaAllarme, spedisciAllarme } from './build-alarm.mjs';
 import { fusioniUrgenti } from './rilascio-subito.mjs';
+import { fileDaRifare } from './rossi-sulla-punta.mjs';
+import { CATENA_AGGIORNAMENTI, SPEC } from './test-importanti.mjs';
 
 /** Oltre questa età dell'ultima versione, con codice nuovo dopo di lei e niente uscito, si grida. */
 export const SOGLIA_ORE = 48;
@@ -38,18 +40,20 @@ export const LAVORO_UNIT_WINDOWS = 'unit-windows';
  * lavoro saltato) il cancello di release.yml può rifiutare quel commit a ogni giro, e nessuno lo sistema più (#1184). PURA.
  */
 export function passaIlCancello(lavori) {
-  return (Array.isArray(lavori) ? lavori : []).some((j) => j?.name === LAVORO_UNIT_WINDOWS && j.conclusion === 'success');
+  return lavoroPassato(lavori, LAVORO_UNIT_WINDOWS);
 }
+
+const lavoroPassato = (lavori, nome) => (Array.isArray(lavori) ? lavori : []).some((j) => j?.name === nome && j.conclusion === 'success');
+
+/** Le corse finite del workflow del verde su main, con qualunque esito. */
+const corseFinite = (runs) => (Array.isArray(runs) ? runs : []).filter((r) => r?.head_sha
+  && (!r.status || r.status === 'completed') && (!r.event || EVENTI.has(r.event)) && (!r.head_branch || r.head_branch === 'main'));
 
 /** Le corse riuscite del workflow del verde su main, per commit (la più nuova per prima). PURA. */
 export function corseVerdi(runs) {
   const perSha = new Map();
-  for (const r of Array.isArray(runs) ? runs : []) {
-    if (!r || r.conclusion !== 'success' || !r.head_sha) continue;
-    if (r.status && r.status !== 'completed') continue;
-    if (r.event && !EVENTI.has(r.event)) continue;
-    if (r.head_branch && r.head_branch !== 'main') continue;
-    if (!perSha.has(r.head_sha)) perSha.set(r.head_sha, r);
+  for (const r of corseFinite(runs)) {
+    if (r.conclusion === 'success' && !perSha.has(r.head_sha)) perSha.set(r.head_sha, r);
   }
   return perSha;
 }
@@ -170,16 +174,60 @@ export function testoFermoDopoIlVerde({ tag, oreDallUltima, commitDopoTag, verde
   return { titolo: `Pubblicazione ferma${tag ? ` alla ${tag}` : ''} da ${giorni} giorni: c'è un commit verde ma la versione non esce`, testo: righe.join('\n') };
 }
 
-/** Quanti commit sospetti entrano in un avviso: il testo di un feedback ha un tetto, e il taglio si dice. */
+/** Quanti commit sospetti entrano in un avviso, fra tutti i suoi elenchi: il testo di un feedback ha un tetto, e il taglio si dice. */
 export const TETTO_COMMIT = 40;
 
-/** I commit entrati dopo l'ultimo verde, per il feedback di un rosso su main: `righe` i più nuovi, `totale` quanti sono. PURA. */
-export function testoDopoIlVerde({ verde = '', righe = [], totale = 0 } = {}) {
-  if (!verde) return 'Nessun commit verde su main fra le ultime cento corse riuscite: da quale commit parta il guasto non si sa da qui.';
-  const out = [`Commit entrati su main dopo l ultimo verde (${verde}), ${totale}:`, ...righe];
+/** I lavori di importanti.yml che fanno un allarme: come si dicono, e i file di prova che lanciano (gli unit li dice il registro). */
+export const CONTROLLI = Object.freeze({
+  importanti: { nome: 'delle prove importanti', file: [SPEC] },
+  aggiornamenti: { nome: 'della catena degli aggiornamenti', file: CATENA_AGGIORNAMENTI },
+  [LAVORO_UNIT_WINDOWS]: { nome: 'degli unit su Windows', file: [] },
+});
+
+/**
+ * L'ultimo commit di main su cui il solo controllo `nome` è passato, o '': la corsa può essere rossa per un altro
+ * controllo, che non deve allungare l'elenco dei sospetti (#1184.4). `lavoriDi(corsa)` i suoi lavori. PURA (con la domanda iniettata).
+ */
+export function ultimoVerdeDelControllo(nome, runs, primoGenitore, lavoriDi) {
+  const finite = corseFinite(runs);
+  for (const sha of primoGenitore) {
+    if (finite.some((r) => r.head_sha === sha && lavoroPassato(lavoriDi(r), nome))) return sha;
+  }
+  return '';
+}
+
+/**
+ * I commit entrati dopo l'ultimo verde dei `controlli`, per il feedback di un rosso su main: `righe` i più nuovi, `totale`
+ * quanti sono, `errore` perché le corse non si sono lette: allora «nessun verde» sarebbe falso. PURA.
+ */
+export function testoDopoIlVerde({ controlli = [], verde = '', righe = [], totale = 0, errore = '' } = {}) {
+  const chi = controlli.map((c) => CONTROLLI[c].nome).join(' e ');
+  if (!verde) {
+    return errore
+      ? `L'ultimo verde ${chi} su main non si è letto (${errore}): da quale commit parta il guasto non si sa da qui.`
+      : `Nessun verde ${chi} su main fra le ultime cento corse finite: da quale commit parta il guasto non si sa da qui.`;
+  }
+  const out = [`Commit entrati su main dopo l'ultimo verde ${chi} (${verde}), ${totale}:`, ...righe];
   const fuori = totale - righe.length;
   if (fuori > 0) out.push(`… elenco tagliato: altri ${fuori} commit, git log --first-parent ${verde}..HEAD`);
   return out.join('\n');
+}
+
+/** Quante fusioni arrivate dopo il commit provato si nominano nell'avviso. */
+const TETTO_DOPO = 10;
+
+/**
+ * Le fusioni arrivate su main dopo il commit provato che toccano un file rosso: forse una correzione, ma non provata, quindi
+ * l'allarme si apre lo stesso (#1229). `fusioni`: { riga, file }, dalla più nuova. '' se non ce n'è. PURA.
+ */
+export function testoGiaEntrati(fusioni) {
+  if (!fusioni.length) return '';
+  const fuori = fusioni.length - TETTO_DOPO;
+  return [
+    'Dopo il commit provato sono già entrati su main commit che toccano le prove rosse: può essere la correzione, rifalle sulla punta di main prima di lavorarci.',
+    ...fusioni.slice(0, TETTO_DOPO).map((f) => `${f.riga} · tocca ${f.file.slice(0, 3).join(', ')}${f.file.length > 3 ? ` e altri ${f.file.length - 3} file rossi` : ''}`),
+    ...(fuori > 0 ? [`… elenco tagliato: altri ${fuori} commit`] : []),
+  ].join('\n');
 }
 
 /** Il tetto di una risposta di `gh api`: quello di Node (1 MB) le cento corse intere l'hanno superato, ENOBUFS (#1989). */
@@ -204,16 +252,86 @@ function leggiCorse(repo, filtro) {
   return Array.isArray(j?.workflow_runs) ? j.workflow_runs : [];
 }
 
+const leggiLavori = (repo, id) => ghApi(`repos/${repo}/actions/runs/${id}/jobs?per_page=100`, SOLO_LAVORI)?.jobs;
+const primaRiga = (e) => String(e.stderr || e.message || e).trim().split('\n')[0];
+const righeDi = (testo) => testo.split('\n').filter(Boolean);
+
+/** Le fusioni su main dopo il commit provato (HEAD) che toccano `file`, coi file toccati. Lancia se main non si legge. */
+function entratiDopo(file) {
+  git('fetch', '--quiet', 'origin', 'main');
+  const out = git('log', '--first-parent', '-m', '--name-only', '--format=%x00%h %s', 'HEAD..FETCH_HEAD', '--', ...file);
+  return out.split('\0').map(righeDi).filter((r) => r.length).map(([riga, ...toccati]) => ({ riga, file: toccati }));
+}
+
+/** Gli indizi di un avviso di importanti.yml: le fusioni già arrivate sui file rossi, poi i sospetti di ogni controllo rosso. */
+function indiziDelRosso({ controlli, registro, repo, primoGenitore }) {
+  const pezzi = [];
+  const rossi = controlli.flatMap((c) => CONTROLLI[c].file);
+  if (registro && existsSync(registro)) rossi.push(...fileDaRifare(chiaviDelRegistroUnit(readFileSync(registro, 'utf8'), process.cwd())).file);
+  if (rossi.length) {
+    try { pezzi.push(testoGiaEntrati(entratiDopo(rossi))); } catch (e) {
+      pezzi.push(`Se dopo il commit provato sia già entrata una correzione non si è letto (${primaRiga(e)}).`);
+    }
+  }
+
+  let runs = [];
+  let errore = '';
+  try {
+    if (!repo) throw new Error('GITHUB_REPOSITORY assente');
+    runs = leggiCorse(repo, 'status=completed&per_page=100');
+  } catch (e) { errore = primaRiga(e); }
+  const letti = new Map();
+  const lavoriDi = (r) => {
+    if (!letti.has(r.id)) {
+      letti.set(r.id, []);
+      try { letti.set(r.id, leggiLavori(repo, r.id)); } catch (e) { errore ||= `lavori della corsa ${r.id}: ${primaRiga(e)}`; }
+    }
+    return letti.get(r.id);
+  };
+  const perVerde = new Map();
+  for (const c of controlli) {
+    const verde = ultimoVerdeDelControllo(c, runs, primoGenitore, lavoriDi);
+    perVerde.set(verde, [...(perVerde.get(verde) || []), c]);
+  }
+  if (errore) console.error(`[verde] corse non lette tutte: ${errore}`);
+  const tetto = Math.floor(TETTO_COMMIT / perVerde.size);
+  for (const [verde, insieme] of perVerde) {
+    const dopo = `${verde}..HEAD`;
+    pezzi.push(testoDopoIlVerde({
+      controlli: insieme, verde, errore,
+      righe: verde ? righeDi(gitForse('log', '--first-parent', `--max-count=${tetto}`, '--format=%h %s', dopo)) : [],
+      totale: verde ? Number(gitForse('rev-list', '--count', '--first-parent', dopo) || 0) : 0,
+    }));
+  }
+  return pezzi.filter(Boolean).join('\n\n');
+}
+
+/** `--commit-dopo <controllo>… [--registro-unit <file>]`: i controlli rossi di cui dare gli indizi; null senza l'opzione. PURA. */
+function opzioniDegliIndizi(argv) {
+  const i = argv.indexOf('--commit-dopo');
+  if (i < 0) return null;
+  const r = argv.indexOf('--registro-unit');
+  const controlli = argv.slice(i + 1, r > i ? r : undefined);
+  const ignoti = controlli.filter((c) => !Object.hasOwn(CONTROLLI, c));
+  if (!controlli.length || ignoti.length) throw new Error(`--commit-dopo vuole i controlli rossi fra ${Object.keys(CONTROLLI).join(', ')}, non «${ignoti.join(' ')}»`);
+  return { controlli, registro: r < 0 ? '' : argv[r + 1] };
+}
+
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY || '';
-  const primoGenitore = gitForse('rev-list', '--first-parent', `--max-count=${PROFONDITA}`, 'HEAD').split('\n').filter(Boolean);
+  const primoGenitore = righeDi(gitForse('rev-list', '--first-parent', `--max-count=${PROFONDITA}`, 'HEAD'));
+  const indizi = opzioniDegliIndizi(process.argv.slice(2));
+  if (indizi) {
+    console.log(indiziDelRosso({ ...indizi, repo, primoGenitore }));
+    return;
+  }
   let runs = [];
   let erroreApi = '';
   try {
     if (!repo) throw new Error('GITHUB_REPOSITORY assente');
     runs = leggiCorse(repo, 'status=success&per_page=100');
   } catch (e) {
-    erroreApi = String(e.stderr || e.message || e).trim().split('\n')[0];
+    erroreApi = primaRiga(e);
   }
   const passate = new Map();
   let erroreLavori = '';
@@ -221,9 +339,9 @@ async function main() {
     if (!passate.has(r?.id)) {
       let ok = false;
       try {
-        ok = r?.id != null && passaIlCancello(ghApi(`repos/${repo}/actions/runs/${r.id}/jobs?per_page=100`, SOLO_LAVORI)?.jobs);
+        ok = r?.id != null && passaIlCancello(leggiLavori(repo, r.id));
       } catch (e) {
-        erroreLavori ||= `lavori della corsa ${r?.id}: ${String(e.stderr || e.message || e).trim().split('\n')[0]}`;
+        erroreLavori ||= `lavori della corsa ${r?.id}: ${primaRiga(e)}`;
         ok = null;
       }
       passate.set(r?.id, ok);
@@ -233,18 +351,6 @@ async function main() {
   const verde = scegliUltimoVerde(runs, primoGenitore, valida);
   // Un verde trovato basta; senza, un errore nel leggere i lavori può essere il motivo, e si dice.
   if (!verde && erroreLavori && !erroreApi) erroreApi = erroreLavori;
-
-  // I due avvisi di importanti.yml: i commit sospetti del rosso, da mettere nel feedback.
-  if (process.argv.includes('--commit-dopo')) {
-    if (erroreApi) console.error(`[verde] corse non lette: ${erroreApi}`);
-    const dopo = `${verde}..HEAD`;
-    console.log(testoDopoIlVerde({
-      verde,
-      righe: verde ? gitForse('log', '--first-parent', `--max-count=${TETTO_COMMIT}`, '--format=%h %s', dopo).split('\n').filter(Boolean) : [],
-      totale: verde ? Number(gitForse('rev-list', '--count', '--first-parent', dopo) || 0) : 0,
-    }));
-    return;
-  }
 
   const testa = gitForse('rev-parse', 'HEAD');
   const tag = gitForse('describe', '--tags', '--abbrev=0', '--match', 'v*', 'HEAD');
