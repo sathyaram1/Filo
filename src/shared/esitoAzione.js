@@ -71,6 +71,11 @@
   }
   // Una trascrizione fermata con del testo già scritto (#1815.1).
   const aMeta = (a) => String((a && a.type) || '').toUpperCase() === 'TRASCRIVI_MEDIA' && !!(a._output && a._output.fermata);
+  // Il testo di una trascrizione per chi legge la chat: tutto, sotto la prima richiesta. I seguiti (`da`) sono del modello.
+  const testoTrascritto = (a) => {
+    const o = String((a && a.type) || '').toUpperCase() === 'TRASCRIVI_MEDIA' && a._output;
+    return o && !o.da ? String(o.intero || o.trascrizione || '') : '';
+  };
 
   // Un esito che il riassunto può nominare. «Conferma chiesta» e i fallimenti
   // hanno la loro riga nel diario, ma in cima non si contano: «Ha cambiato
