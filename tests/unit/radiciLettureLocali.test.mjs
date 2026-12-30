@@ -118,7 +118,7 @@ test('il gancio annota la radice della pagina letta accanto al biglietto, non so
 
 test('mille domande lette in una volta partono a pezzi sotto il tetto del server, e pulito vale solo se lo sono tutti', async () => {
   const { file } = biglietto();
-  const { mandati, deps } = server({ fiducia: 'fidato', pulito: true });
+  const { mandati, deps } = server({ fiducia: 'fidato' });
   const letti = Array.from({ length: 1000 }, (_, i) => ({ tipo: 'domanda', id: `D-${i + 1}` }));
   const r = await sporca('elenco delle domande', { env: { [ENV_FILE]: file }, deps, letti });
   assert.equal(mandati.length, Math.ceil(1000 / LETTI_PER_CHIAMATA));
