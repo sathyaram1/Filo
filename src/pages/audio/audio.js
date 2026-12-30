@@ -37,6 +37,7 @@
   let guasto = false;    // il file aperto non si riesce a suonare
   let oltre = false;     // ci è arrivata la coda da sola: se è guasto si passa al brano dopo
   let ascolto = false;   // l'onda si sta ancora preparando, e si vede
+  let diretta = false;   // una radio: suona, ma non ha una durata, un'onda, un testo o una copia
   // I file della cartella che non si aprono o non si suonano: la coda li salta.
   const guasti = new Set();
   const traduzioni = new Map();
