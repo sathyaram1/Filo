@@ -622,10 +622,9 @@ test('la riga della scheda del server dice chi ha mandato il feedback e quando �
   assert.doesNotMatch(M.rigaSchedaServer({ ...s, mittente: { classe: 'routine', ruolo: 'a\nb' } }), /\n/);
 });
 
-test('la scheda dice prima di leggere che il testo resta chiuso al manutentore (#2857)', () => {
+test('la scheda non dice più «testo chiuso»: il segno riservato non chiude la lettura (D-386)', () => {
   const s = { num: '2827', stato: 'revision_security', priorita: 1, fiducia: 'fidato', titolo: 'T', riservato: true, testoChiuso: true };
-  assert.match(M.rigaSchedaServer(s), / · testo chiuso al manutentore \(segno riservato d’altra origine\) — T$/);
-  assert.doesNotMatch(M.rigaSchedaServer({ ...s, testoChiuso: undefined }), /testo chiuso/, 'il segno suo non lo chiude');
+  assert.doesNotMatch(M.rigaSchedaServer(s), /testo chiuso/);
 });
 
 test('#3314, #3978: fusioni e controlli bocciati non sono del manutentore: niente `l4` né `l5`, nel comando e nel ruolo', async (t) => {
@@ -984,6 +983,25 @@ test('#2338: bilanci e passa chiamano le operazioni del server coi campi loro, e
   assert.equal(await M.main(['bilanci', '--tetto', 'tanti'], CHIAVE), 1);
   assert.equal(await M.main(['passa'], CHIAVE), 1);
   assert.equal(s.corpi.length, n);
+});
+
+test('#3796: con un numero scritto su due feedback i comandi accettano l\'id che il server dà, e lo mandano com\'è', async (t) => {
+  const ID = 'HNgzAr4lreN25OPInPXq';
+  const s = serverFinto(t, {
+    leggi: [200, { ok: true, scheda: { num: '900', priorita: 1 } }],
+    schede: [200, { ok: true, schede: [] }],
+    priorita: [200, { ok: true, numero: '900', priorita: 2 }],
+    sblocca: [200, { ok: true, numero: '900' }],
+    dacapo: [200, { ok: true, numero: '900' }],
+    pacchetto: [200, { ok: true, numero: '901', unisce: ['900', '902'] }],
+  });
+  assert.equal(await M.main(['priorita', ID, '2'], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['sblocca', ID, 'riparti'], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['dacapo', ID], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['pacchetto', `${ID},902`], CHIAVE), 0, s.err.join('\n'));
+  const dati = (op) => s.corpi.find((c) => c.op === op).dati;
+  assert.deepEqual([dati('priorita').numero, dati('sblocca').numero, dati('dacapo').numero], [ID, ID, ID]);
+  assert.deepEqual(dati('pacchetto').unisce, [ID, '902']);
 });
 
 test('i comandi scrivono le operazioni del server coi campi suoi', async (t) => {

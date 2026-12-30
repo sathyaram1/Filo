@@ -90,11 +90,20 @@
     const cause = (Array.isArray(r.cause) ? r.cause : []).map((c) => String(c || '').trim()).filter(Boolean);
     return { motivi, sblocchi, cause, atMs: Number(r.atMs) || 0 };
   }
+  // Il numero dell'unita che ferma il suo pacchetto («unita #12: …», scritto dal server), o '': il gesto che sblocca va
+  // fatto su di lei, il timbro del pacchetto non la copre.
+  function unitaDelFermo(motivo) {
+    const m = /^unita (#\d+(?:\.\d+)?):/.exec(String(motivo || '').trim());
+    return m ? m[1] : '';
+  }
   // Nessun motivo del fermo che resta passa da solo (#2036.1): uno sporco non torna pulito, la fiducia la dà l'owner, e
   // il buco che la sanatoria toglie la coda lo toglie prima di segnare il fermo (#2565), ma solo su un feedback fidato.
   // Ogni motivo dice il gesto che lo toglie; uno sconosciuto non promette niente.
   function sbloccoFermo(motivo, motivi = []) {
     const m = String(motivo || '').toLowerCase();
+    const n = unitaDelFermo(motivo);
+    if (n && /sporc/.test(m)) return `La conversazione di ${n}, unita a questo pacchetto, l’ha scritta un biglietto sporco: apri ${n} da qui e, se l’hai letta, «Dichiara fidato com’è» fa ripartire il pacchetto.`;
+    if (n && /fidat/.test(m)) return `${n}, unita a questo pacchetto, non è fidata: apri ${n} da qui e segnala fidata dopo averla letta, e il pacchetto riparte.`;
     if (/sporc/.test(m)) return 'Quello che ha scritto un biglietto sporco non torna pulito da solo: se l’hai letto, «Dichiara fidato com’è» nel dettaglio lo fa ripartire.';
     if (/ramo|registro/.test(m)) {
       const ramo = `Il ramo${/server/.test(m) ? ' del server' : ''} non risulta pulito`;
@@ -921,14 +930,30 @@
     return segnalato ? { ok: true, segnalato } : { ok: true };
   }
 
+  // Chiusa, e nessun lavoro verrà da lei. Un originale unito in un pacchetto ancora aperto è archiviato ma lo si sta per
+  // lavorare: la sua fiducia decide se il pacchetto parte. Si sale fino al primo pacchetto aperto, che un pacchetto
+  // dentro un altro è archiviato anche lui. `tutti`: dove cercarli.
+  function chiusaPerLaFiducia(fb, tutti) {
+    const perId = perIdDi(tutti);
+    const visti = new Set();
+    let x = fb;
+    while (String(x.statusPublic || 'open') === 'closed') {
+      visti.add(String(x._id));
+      const p = perId.get(String(x.unitoIn || '').trim());
+      if (!p || visti.has(String(p._id)) || !assorbitiDi(p).some((u) => u.id === String(x._id))) return true;
+      x = p;
+    }
+    return false;
+  }
+
   /**
    * L'owner può segnare fidato questo feedback ADESSO (#1148)? PURA. Non su uno già fidato né su una pratica chiusa
    * (vale per il lavoro che verrà). `segnalato`: il motivo per guardarlo prima; da Gestione l'owner lo segna lo stesso.
    */
-  function fiduciaCheck(fb) {
+  function fiduciaCheck(fb, tutti) {
     if (!fb) return { ok: false, motivo: 'feedback non trovato' };
     if (isFidato(fb)) return { ok: false, motivo: 'è già fidato' };
-    if (String(fb.statusPublic || 'open') === 'closed') return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
+    if (chiusaPerLaFiducia(fb, tutti)) return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
     const status = normalizeStatus(fb).status;
     const segnalato = /^(attack|spam|suspicious_file|attack_confirmed|spam_confirmed)$/.test(status)
       ? `è segnalato come ${/^spam/.test(status) ? 'spam' : /^attack/.test(status) ? 'attacco' : 'file sospetto'}`
@@ -937,10 +962,10 @@
   }
 
   // Il contrario: su un fidato e aperto. Toglierla non ripulisce né sporca niente di già scritto.
-  function fiduciaTogliCheck(fb) {
+  function fiduciaTogliCheck(fb, tutti) {
     if (!fb) return { ok: false, motivo: 'feedback non trovato' };
     if (!isFidato(fb)) return { ok: false, motivo: 'non è fidato' };
-    if (String(fb.statusPublic || 'open') === 'closed') return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
+    if (chiusaPerLaFiducia(fb, tutti)) return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
     return { ok: true };
   }
 
@@ -2552,7 +2577,7 @@
     isStarred, listArchiveTab, manageTabCounts, isShipped, cmpVersion, listBoardTab,
     hasReopenRequest, canReopen, isApproved, isAligned, ALIGNED, ALIGNED_COLOR: ALIGNED.color,
     panelSize, EXPECTED_PANEL_SIZE: DEFAULT_PANEL_SIZE, isFidato, fiduciaCheck, fiduciaTogliCheck, fiduciaText, isUnprovenSender, effectiveClientId,
-    isLocalOnly, inAttesaFusioneServer, attesaServer, restaLocale, sbloccoFermo, isLocalApproved, isPrivateLocalWork, fraseAttesa, isProvenLocalSender, judgesSkippedText, immaginiNonViste,
+    isLocalOnly, inAttesaFusioneServer, attesaServer, restaLocale, sbloccoFermo, unitaDelFermo, isLocalApproved, isPrivateLocalWork, fraseAttesa, isProvenLocalSender, judgesSkippedText, immaginiNonViste,
     isRicevutiStatus, chiedeFiduciaPerLaCoda, localApprovalCheck, localSignCheck, localSenderCheck, praticaChiusa,
     segnaliDeiGiudici, segnalatoComeAttacco, giudizioPerLettura,
     panelComplete, judgesNote, testiDiDesign, dettoDelGiudice, reasonText, isRitirato,

@@ -35,6 +35,8 @@ tu, con un feedback nuovo. Degli altri casi ricevi solo il titolo, in `assorbite
 - **Riscrivere le note per gli agenti**, intere: `node scripts/domanda.mjs note --testo -`.
 
 Le azioni che vogliono un gesto dell'owner il server le rifiuta: scrivigli un chiarimento che dica cosa premere.
+Fra queste c'è togliere una priorità 3 (`priorita_3_intoccabile`): abbassarla, archiviarla o farla aspettare lo decide un
+suo clic, sull'opzione della domanda o, se nessuna lo fa, sulla scheda del feedback in Gestione. Alzare a 3 puoi.
 
 ## Come finisci
 

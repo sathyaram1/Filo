@@ -903,8 +903,8 @@ test('worker in sottofondo: la finestra va dalla notifica del worker di prima a 
   const secondo = finestraOrchestratore(SOTTOFONDO);
   assert.deepEqual(ids(secondo), ['s4', 's5', 's6', 's7']);
   assert.equal(secondo.attesaPrimaS, 5410, 'da s3 a s4: un\'ora e mezza ferma, la cache a un\'ora è scaduta');
-  assert.equal(secondo.continua, true);
-  const r = await analizzaRighe(secondo.righe, { role: 'orchestrator', continua: secondo.continua });
+  assert.equal(secondo.contestoPrima, 30500, 'il contesto di s3');
+  const r = await analizzaRighe(secondo.righe, { role: 'orchestrator', contestoPrima: secondo.contestoPrima });
   assert.equal(r.rewarmTurns, 1, 's4 riscrive la cache');
   // Il lancio in primo piano, a parità di passi, dà la stessa finestra.
   const primoPiano = SOTTOFONDO.filter((l) => !l.includes('Async agent') && !l.includes('task-notification'));
@@ -1369,7 +1369,7 @@ test('#2869 rewarm: per ogni turno riscaldato cosa ha preceduto l\'attesa, quant
     JSON.stringify({ type: 'user', sessionId: 'sess-1', timestamp: H2869('13:00'), message: { role: 'user', content: notifica } }),
     assistant('r3', OPUS, uso(32000, 0), [usa('g1', 'Agent', { description: 'cerca chi legge il rapporto', prompt: 'x' })], H2869('13:02')),
     result('g1', 'trovato', H2869('13:30')),
-    // Non è scaduta: il contesto è cresciuto in un colpo più di quanto se ne leggeva.
+    // Non è scaduta: il contesto è cresciuto in un colpo più di quanto se ne leggeva, e non è un rewarm.
     assistant('r4', OPUS, uso(40000, 32000), [{ type: 'text', text: 'scrivo' }], H2869('13:31')),
     JSON.stringify({ type: 'system', subtype: 'compact_boundary', sessionId: 'sess-1', timestamp: H2869('14:00') }),
     assistant('r5', OPUS, uso(25000, 0), [{ type: 'text', text: 'riassunto' }], H2869('14:01')),
@@ -1377,26 +1377,46 @@ test('#2869 rewarm: per ogni turno riscaldato cosa ha preceduto l\'attesa, quant
     assistant('r6', OPUS, uso(26000, 0), [{ type: 'text', text: 'riprendo' }], H2869('25:05')),
   ];
   const rep = await analizzaRighe(righe);
-  assert.equal(rep.rewarmTurns, 5);
+  assert.equal(rep.rewarmTurns, 4);
   const per = rep.rewarm.perCausa;
-  // Opus 5.5: scrittura della cache a 5 $/M.
-  assert.deepEqual(per.Bash, { turni: 1, tok: 31000, usd: 0.155, s: 420, scaduti: 1, scadutiUsd: 0.155 });
-  assert.deepEqual(per.notifica, { turni: 1, tok: 32000, usd: 0.16, s: 355, scaduti: 1, scadutiUsd: 0.16 });
-  assert.deepEqual(per.Agent, { turni: 1, tok: 40000, usd: 0.2, s: 28, scaduti: 0, scadutiUsd: 0 });
+  // Opus 5.5: scrittura della cache a 5 $/M, sui soli token che il turno prima aveva già.
+  assert.deepEqual(per.Bash, { turni: 1, tok: 30000, usd: 0.15, s: 420, scaduti: 1, scadutiUsd: 0.15 });
+  assert.deepEqual(per.notifica, { turni: 1, tok: 31000, usd: 0.155, s: 355, scaduti: 1, scadutiUsd: 0.155 });
+  assert.equal(per.Agent, undefined);
   assert.deepEqual(per.compattazione, { turni: 1, tok: 25000, usd: 0.125, s: 29, scaduti: 0, scadutiUsd: 0 });
-  assert.deepEqual(per.messaggio, { turni: 1, tok: 26000, usd: 0.13, s: 659, scaduti: 1, scadutiUsd: 0.13 });
+  assert.deepEqual(per.messaggio, { turni: 1, tok: 25000, usd: 0.125, s: 659, scaduti: 1, scadutiUsd: 0.125 });
   const somma = Object.values(per).reduce((t, g) => t + g.turni, 0);
   assert.equal(somma, rep.rewarmTurns, 'il conto per causa copre ogni rewarm');
   // Le voci dalla più cara, col comando senza il `cd` e il sommario della notifica.
   assert.deepEqual(rep.rewarm.voci, [
-    { strumento: 'Agent', cosa: 'cerca chi legge il rapporto', s: 28, tok: 40000, usd: 0.2 },
-    { strumento: 'notifica', cosa: 'Background command "npm test" completed (exit code 0)', s: 355, tok: 32000, usd: 0.16 },
-    { strumento: 'Bash', cosa: 'npm run finish:check', s: 420, tok: 31000, usd: 0.155 },
-    { strumento: 'messaggio', s: 659, tok: 26000, usd: 0.13 },
+    { strumento: 'notifica', cosa: 'Background command "npm test" completed (exit code 0)', s: 355, tok: 31000, usd: 0.155 },
+    { strumento: 'Bash', cosa: 'npm run finish:check', s: 420, tok: 30000, usd: 0.15 },
     { strumento: 'compattazione', s: 29, tok: 25000, usd: 0.125 },
+    { strumento: 'messaggio', s: 659, tok: 25000, usd: 0.125 },
   ]);
-  assert.match(riassunto(rep)[5], /rewarm per causa: Agent 1 \(\$0\.20, 28s\), notifica 1 \(\$0\.16, 355s\), Bash 1 \(\$0\.1[56], 420s\), messaggio 1/);
+  assert.match(riassunto(rep)[5], /rewarm per causa: notifica 1 \(\$0\.1[56], 355s\), Bash 1 \(\$0\.15, 420s\), compattazione 1 \([^)]*\), messaggio 1/);
   assert.equal(SCADENZA_CACHE_S, 300);
+});
+
+test('#3507 la prima lettura di un testo lungo non è un rewarm; il contesto riscritto dopo otto minuti sì, senza il testo nuovo', async () => {
+  const righe = [
+    assistant('p1', OPUS, uso(3000, 17000), [usa('l1', 'Read', { file_path: '/x/ruolo.md' })], H2869('00:00')),
+    result('l1', 'il ruolo', H2869('00:01')),
+    assistant('p2', OPUS, uso(50000, 20000), [usa('l2', 'Bash', { command: 'npm run test:unit' })], H2869('00:05')),
+    result('l2', 'verde', H2869('08:05')),
+    // Resta il prefisso comune (17.000): 53.000 sono riscritti, 10.000 sono nuovi.
+    assistant('p3', OPUS, uso(63000, 17000), [{ type: 'text', text: 'fatto' }], H2869('08:06')),
+  ];
+  const prima = await analizzaRighe(righe.slice(0, 3));
+  assert.equal(prima.rewarmTurns, 0);
+  assert.equal(prima.cache.rewarmUsd, 0);
+  const rep = await analizzaRighe(righe);
+  assert.equal(rep.rewarmTurns, 1);
+  assert.deepEqual(rep.rewarm.voci, [{ strumento: 'Bash', cosa: 'npm run test:unit', s: 480, tok: 53000, usd: 0.265 }]);
+  assert.equal(rep.rewarmTokens, 53000);
+  // Opus 5.5: scritta a 5 $/M, letta a 0,2 $/M.
+  assert.equal(rep.cache.rewarmUsd, 0.265);
+  assert.equal(rep.cache.risparmioOraUsd, 0.2544);
 });
 
 test('#2869 rewarm: lo strumento più lento fra quelli in parallelo, l\'attesa del fornitore, il tratto vuoto', () => {
@@ -1578,7 +1598,7 @@ test('#2123 le istruzioni del ruolo si riconoscono anche dentro la stampa JSON d
   assert.equal((await analizzaRighe(conRuolo('# Ruolo: compito — esegui'))).contestoIniziale.ruolo, 3001);
   assert.equal((await analizzaRighe(conRuolo('routines/roles/compito.md:1:# Ruolo: compito'))).contestoIniziale.ruolo, 0, 'un grep sui ruoli non è il ruolo');
   // Una finestra che continua una sessione non parte da capo: la sua prima richiesta non è un contesto iniziale.
-  assert.equal((await analizzaRighe(conRuolo('ok'), { continua: true })).contestoIniziale.primo, 0);
+  assert.equal((await analizzaRighe(conRuolo('ok'), { contestoPrima: 900 })).contestoIniziale.primo, 0);
 });
 
 test('#2123 i sotto-agenti sommano la loro spesa per modello; il contesto iniziale resta quello del filo principale', () => {

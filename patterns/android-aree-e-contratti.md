@@ -173,7 +173,8 @@ Le cose che non si vedono dal codice:
   legge tutto, a chi e quale testo per intero: la conferma non aggiunge altro. La
   `descrizione` di un parametro invece è per il modello, e non si mostra.
 - **Ciò che Filo chiede al modello di sua iniziativa porta `Richiesta.daSola`**: quando della
-  settimana resta poco si ferma quello, mai la domanda dell'utente.
+  settimana resta poco si ferma quello, mai la domanda dell'utente. Ciò che può lasciare il posto al filtro delle
+  notifiche porta anche `cede`, e si ferma un decimo prima.
 - **Sul web cerca Filo, non il modello** (`aree/chiedi/Ricerca.kt`): lo strumento di ricerca del
   servizio non sta mai nella chiamata con la conversazione, perché lì la frase esce prima che
   Filo la veda, e un testo di altri potrebbe metterci cose dell'utente. Il modello chiede la
@@ -243,6 +244,12 @@ Le cose che non si vedono dal codice:
 - **Mandare via una proposta si conta fra i rifiuti**, e dopo due quel tipo tace. Se un no
   vuol dire altro (un permesso non ancora dato, una funzione da spegnere) lo decide la
   proposta con `alVia` e un `menu` suo. Un tipo che cambia a ogni volta non si somma mai a quello di prima.
+- **Un messaggio a nome dell'utente parte solo dal suo tocco sul testo che ha davanti.**
+  `RegistroDelleNotifiche.rispondi` vuole un `TestoToccato`, che nasce solo nel tasto di
+  `TestoToccato.Campo` e vale una volta: né un'azione, né il modello, né un lavoro in sottofondo
+  ne possono fare uno, a nessun livello di autonomia. Niente ritenta da sé, nemmeno quando torna la
+  rete. «Mandato» si scrive solo se l'app mostra il messaggio fra quelli dell'utente
+  (`aree/ascolto/Risposte.kt`); senza, si dice che non si sa.
 - **«Togli dal filo» su un gruppo toglie anche il contenuto**: l'area che l'ha scritto se
   ne accorge da `filo.flusso()`, e lo rimette se l'evento torna.
 

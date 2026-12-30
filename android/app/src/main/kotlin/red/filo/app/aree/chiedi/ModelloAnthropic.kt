@@ -42,7 +42,7 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
     })
 
     override fun chiedi(richiesta: Richiesta): Flow<Pezzo> = flow {
-        val restaPoco = !qui.rispondeLaChiave && qui.accesso?.stato?.value.let { it is StatoDelPosto.Finito || it is StatoDelPosto.Dentro && it.leggera }
+        val restaPoco = !qui.rispondeLaChiave && qui.accesso?.stato?.value.let { it is StatoDelPosto.Finito || it is StatoDelPosto.Dentro && (it.leggera || richiesta.cede && it.quasi) }
         if (richiesta.daSola && restaPoco) return@flow emit(Pezzo.Errore(ErroreModello.LIMITE))
         val modello = richiesta.modello ?: qui.scelto()
         val (messaggi, pesati) = try {
@@ -57,7 +57,7 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
         val istruzioni = if (conAllegati && REGOLA_DEGLI_ARGOMENTI !in richiesta.istruzioni) "${richiesta.istruzioni}\n\n$REGOLA_DEGLI_ARGOMENTI".trim() else richiesta.istruzioni
         val scritti = tokenDi(istruzioni + strumenti.joinToString("")) + richiesta.messaggi.map { it.peso() }.somma()
         var strada: Strada? = null
-        qui.chiamata.manda(modello, richiesta.perche, (scritti + pesati).alMassimo) { s -> strada = s; corpo(s, istruzioni, strumenti, messaggi, richiesta.sforzo ?: s.sforzo, richiesta.subito) }.collect { arrivo ->
+        qui.chiamata.manda(modello, richiesta.perche, (scritti + pesati).alMassimo, cede = richiesta.cede) { s -> strada = s; corpo(s, istruzioni, strumenti, messaggi, richiesta.sforzo ?: s.sforzo, richiesta.subito) }.collect { arrivo ->
             when (arrivo) {
                 is Arrivo.Testo -> emit(Pezzo.Testo(arrivo.testo))
                 is Arrivo.Fine -> finisci(strada!!, arrivo)

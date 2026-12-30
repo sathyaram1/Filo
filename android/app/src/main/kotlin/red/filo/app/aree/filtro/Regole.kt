@@ -34,8 +34,8 @@ fun fonteDaZittire(riga: RigaNotifica): Fonte = fontiDi(riga).let { tutte ->
 }
 
 sealed interface Stato {
-    /** Suona, e nessuno la giudica: il testo non esce. */
-    data class Passa(val perche: String?) : Stato
+    /** Suona, e nessun giudizio le toglie il suono. [chiAspetta]: si chiede lo stesso se qualcuno aspetta una risposta; se no il testo non esce. */
+    data class Passa(val perche: String?, val chiAspetta: Boolean = false) : Stato
 
     /** L'ha detto l'utente: non suona, e nessuno la giudica. */
     data class Muta(val fonte: RigaFonte) : Stato { val perche get() = "hai detto che ${fonte.nome} non deve suonare" }
@@ -45,6 +45,9 @@ sealed interface Stato {
 
     /** Se il suono si può fermare: solo per una decisione già presa prima che la notifica arrivasse. */
     val trattiene get() = this is Muta || this is Giudica && (zittita || condizione != null)
+
+    /** Se va al modello. */
+    val siChiede get() = this is Giudica || this is Passa && chiAspetta
 }
 
 const val PERCHE_COPERTA = "banche, salute e codici suonano sempre, e il testo resta sul telefono"
@@ -58,6 +61,13 @@ class Regole(private val fonti: List<RigaFonte>) {
     fun restaQui(riga: RigaNotifica, adesso: Long) =
         riga.riservata != null || riga.coperta || attive(riga, fontiDi(riga).map { it.chiave }, adesso).any { it.regola == Regola.FUORI }
 
+    /** Se il suono gliel'aveva già tolto qualcuno prima di [prima]. */
+    fun giaNota(riga: RigaNotifica, prima: Long, adesso: Long): Boolean = when (val stato = stato(riga, adesso)) {
+        is Stato.Passa -> false
+        is Stato.Muta -> true
+        is Stato.Giudica -> stato.condizione != null || stato.zittita && fontiDi(riga).map { it.chiave }.let { chiavi -> fonti.any { it.chiave in chiavi && (it.zittitaIl ?: prima) < prima } }
+    }
+
     fun stato(riga: RigaNotifica, adesso: Long): Stato {
         if (riga.riservata != null || riga.coperta) return Stato.Passa(PERCHE_COPERTA)
         val chiavi = fontiDi(riga).map { it.chiave }
@@ -65,7 +75,7 @@ class Regole(private val fonti: List<RigaFonte>) {
         attive.find { it.regola == Regola.FUORI }?.let { return Stato.Passa("il testo di ${it.nome} non lo mando fuori, quindi suona sempre") }
         val vince = attive.firstOrNull()
         return when (vince?.regola) {
-            Regola.SEMPRE -> Stato.Passa("hai detto che ${vince.nome} suona sempre")
+            Regola.SEMPRE -> Stato.Passa("hai detto che ${vince.nome} suona sempre", chiAspetta = riga.daUnaPersona)
             Regola.MAI -> Stato.Muta(vince)
             Regola.SE -> Stato.Giudica(zittita = false, vince.parole, siZittisce = false)
             else -> {

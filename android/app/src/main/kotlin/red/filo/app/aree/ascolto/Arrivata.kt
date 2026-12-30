@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.media.AudioManager
+import android.os.Build
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -35,6 +36,8 @@ class Arrivata(
     val sms: Boolean = false,
     /** L'app dice che è sempre la stessa cosa che va avanti: una barra, la musica, o un cambio che non deve suonare di nuovo. */
     val siAggiorna: Boolean = false,
+    /** Quella con cui l'app si fa rispondere dalla notifica. */
+    val risposta: Notification.Action? = null,
 ) {
     /** [da] nullo: l'ha scritto l'utente. */
     class Messaggio(val quando: Long, val da: String?, val testo: String?)
@@ -83,8 +86,14 @@ fun arrivata(contesto: Context, sbn: StatusBarNotification, posto: NotificationL
         sms = sbn.packageName == appDegliSms(contesto),
         siAggiorna = n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE or Notification.FLAG_ONLY_ALERT_ONCE) != 0 || n.category in COSE_CHE_VANNO_AVANTI ||
             extra.getInt(Notification.EXTRA_PROGRESS_MAX) > 0 || extra.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE) || extra.containsKey(Notification.EXTRA_MEDIA_SESSION),
+        risposta = risposta(n),
     )
 }
+
+/** Quella che l'app chiama «rispondi», o la prima in cui si può scrivere. Una che non si lascia riempire partirebbe vuota. */
+private fun risposta(n: Notification): Notification.Action? = n.actions.orEmpty()
+    .filter { a -> a.actionIntent != null && a.remoteInputs.orEmpty().any { it.allowFreeFormInput } && !(Build.VERSION.SDK_INT >= 31 && a.actionIntent.isImmutable) }
+    .let { buone -> buone.find { Build.VERSION.SDK_INT >= 28 && it.semanticAction == Notification.Action.SEMANTIC_ACTION_REPLY } ?: buone.firstOrNull() }
 
 /** L'app dei messaggi scelta sul telefono. */
 fun appDegliSms(contesto: Context): String? = runCatching { Telephony.Sms.getDefaultSmsPackage(contesto) }.getOrNull()

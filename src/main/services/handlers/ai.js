@@ -330,6 +330,7 @@ module.exports = function register(on, ctx) {
       if ('documento' in msg.payload && !/^filo:\/\/(editor|documento)\//i.test(String(origin || ''))) delete msg.payload.documento;
       msg.payload.percorsiNoti = !(await chiedePrima(msg, sender, 'testo'));
       try { segnaPaginaDiFiloNellAiuto && segnaPaginaDiFiloNellAiuto(sender); } catch (_) {}
+      require('../autonomiaFonti').segnaImmaginiNellAiuto(sender, msg.payload.history);
     }
     // Quello che l'assistente di pagina ha davanti resta noto alla porta delle uscite (#810),
     // anche se poi la pagina cambia. Si legge mentre il modello risponde.

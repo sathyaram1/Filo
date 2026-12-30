@@ -4,6 +4,7 @@
 
 const { broadcastToTabs } = require('./broadcast');
 const { archiviaDomanda, citazioneDelMessaggio } = require('./archivioChat');
+const { fontiDellaChat, segnaFonte, fonteDelMessaggio } = require('./autonomiaFonti');
 const { MSG } = globalThis.SN_MSG;
 const Composizione = globalThis.SN_COMPOSIZIONE_CHAT;
 
@@ -64,7 +65,9 @@ async function lasciaNellaConversazione(wcId) {
     const { archiviata } = await archiviaDomanda(s.chatId, {
       testo: s.domanda, immagini: c.immagini, daModello: c.daModello, ref: citazione.ref, schede: c.schede,
     });
-    if (archiviata) scritti += 1;
+    if (!archiviata) continue;
+    scritti += 1;
+    await segnaFonte(s.chatId, await fontiDellaChat(s.chatId), fonteDelMessaggio(c));
   }
   if (scritti) { try { broadcastToTabs({ type: MSG.FILO_CHATS_UPDATED }); } catch (_) {} }
 }

@@ -9,6 +9,18 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.66', date: '2026-12-30',
+      fixes: [
+        { testo: 'In «Invia feedback» puoi lasciare le foto e premere subito «Invia»: Filo finisce di prepararle, ti dice a quale è arrivato e poi le manda. Prima partiva solo il testo. Se una GIF animata pesa troppo e parte ferma, ora lo leggi prima dell\'OK anche nella chat e nell\'Aiuto.', segnalazione: 1664 },
+        { testo: 'Filo riconosce come siti di sanità anche i fascicoli sanitari delle altre regioni, le ASL, gli ospedali e i portali MyChart: lì, di serie, chiede prima di mandare un\'immagine o un testo a un modello. Se per un sito preferisci che faccia tutto da solo, scrivigli «su questo sito manda tutto».', segnalazione: 1589 },
+        { testo: 'Se nella home clicchi un suggerimento e poi un altro, nel campo resta solo il secondo. Quello che avevi scritto tu non si tocca.', segnalazione: 1705 },
+        { testo: 'Quando chiedi a Filo di cambiare una password in una nuova, come in «cambia la password di Netflix in …» o «vorrei impostare la password a …», la password nuova non arriva ai modelli, con qualunque tempo del verbo. In «come cambio la password su YouTube?» il nome del sito arriva.', segnalazione: 2678 },
+        { testo: 'Se affianchi la finestra di Filo a mezzo schermo mentre scrivi nell\'Aiuto, in una traduzione o in «Invia feedback», il riquadro resta in vista e continui a scriverci. Prima finiva fuori dalla finestra.', segnalazione: 1509 },
+        { testo: 'Il sì che dai a un programma scaricato da internet vale per chi l\'ha scritto: uno che arriva da un altro sito ti chiede di nuovo la parola «conferma».', segnalazione: [1908, 3782] },
+        { testo: 'Nella chat della home, se Filo non può ancora rispondere, il motivo si legge una volta sola: prima compariva nella risposta e di nuovo sopra la casella.', segnalazione: 1908 },
+      ],
+    },
+    {
       version: '0.3.65', date: '2026-12-30',
       features: [
         { testo: 'Nel tasto destro le icone che usi di più si avvicinano al clic, e quelle che trascini restano dove le metti. Col tasto destro su un\'icona leggi cosa fa e le dai una combinazione di tasti, che vale sulla cosa sotto il puntatore. Passandoci sopra vedi prima cosa farebbe, e in Preferenze puoi spegnerlo.', segnalazione: 2556 },
@@ -28,8 +40,6 @@
         { testo: 'Se in chat rispondi a un pezzo della risposta di Filo che ha un link o una fonte in mezzo, la citazione riporta tutte le parole che avevi selezionato: prima si fermava al link. E il clic su una citazione presa da una conversazione dell\'Editor, dei Mazzi o dell\'Aiuto seleziona il testo citato.', segnalazione: 2346 },
         { testo: 'La risposta lasciata a metà su un sito torna solo sotto il suo messaggio o nella sua chat, anche quando i messaggi sono di una parola sola. Se l\'hai riscritta, torna l\'ultima versione.', segnalazione: [3377, 3727] },
         { testo: 'Se in chat chiedi a Filo come si fa una cosa, con qualunque verbo («sapresti farmi il QR code?», «vorrei sapere come catturare lo schermo»), Filo ti risponde e basta. Prima a volte ti proponeva anche una segnalazione.', segnalazione: 1830 },
-        { testo: 'Il sì che dai a un programma scaricato da internet vale per chi l\'ha scritto: uno che arriva da un altro sito ti chiede di nuovo la parola «conferma».', segnalazione: [1908, 3782] },
-        { testo: 'Nella chat della home, se Filo non può ancora rispondere, il motivo si legge una volta sola: prima compariva nella risposta e di nuovo sopra la casella.', segnalazione: 1908 },
       ],
     },
     {

@@ -97,6 +97,8 @@ class InTestoTest {
         assertEquals("SEMPRE MAI SE RIMESSA FUORI", nomi(RigaFonte.Regola.entries))
         assertEquals("FOTOCAMERA SCHERMATA FOTO", nomi(RigaCodice.Da.entries))
         assertEquals("APERTO PREPARATO COPIATO", nomi(RigaCodice.Fatto.entries))
+        assertEquals("UNA SI NO TUA", nomi(RigaRisposta.Tipo.entries))
+        assertEquals("NIENTE PRONTA RIFIUTATA IN_MANO AFFIDATA MANDATA PREPARATA COPIATA NON_PARTITA", nomi(RigaRisposta.Stato.entries))
         assertEquals(
             "PERSONE CALENDARIO FOTOCAMERA MICROFONO FOTO_E_FILE FOTO AVVISI USO_DELLE_APP NOTIFICHE NON_DISTURBARE INSTALLARE CASA ASSISTENTE",
             nomi(Permesso.entries),

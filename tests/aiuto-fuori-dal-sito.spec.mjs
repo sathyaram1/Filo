@@ -238,6 +238,45 @@ test('con l\'Aiuto aperto un trascinamento sulla pagina arriva alla pagina', asy
   await expect.poll(() => sito.evaluate(() => window.__lasciati)).toEqual(['ciao']);
 });
 
+// La finestra affiancata a mezzo schermo (#1509.12): da larga a stretta in un colpo solo il posto dell'Aiuto resta tutto
+// fuori, e l'Aiuto la segue, dal suo angolo e da dove lo si era trascinato.
+test('stretta di colpo la finestra, l\'Aiuto resta in vista e si continua a scriverci', async ({ app, shell, openTab, testServer }) => {
+  test.skip(!Gesti.disponibili(), 'servono un display X e XTest (lo schermo virtuale delle prove su Linux)');
+  test.setTimeout(90_000);
+  const larga = (w) => app.evaluate(({ BrowserWindow }, n) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs).setSize(n, 800); }, w);
+  await Gesti.finestraASchermo(app);
+  await larga(1280);
+  const { sito, strato } = await apriAiuto(app, shell, openTab, testServer);
+  const casella = strato.locator('.sn-sidebar-input textarea');
+  // Quello che si vede davvero: il pannello dentro la parte dello strato che sta nella finestra.
+  const inVista = async () => {
+    const p = await strato.locator('.sn-sidebar').boundingBox();
+    return app.evaluate(({ BrowserWindow }, b) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      const s = [...w._filoTabs.riquadri.strati.values()][0];
+      const c = s.cornice.getBounds();
+      const x = c.x + s.vista.getBounds().x + b.x;
+      return x >= c.x && x + b.width <= Math.min(c.x + c.width, w.getContentBounds().width) + 1;
+    }, p);
+  };
+  Gesti.clic(await Gesti.sulloSchermo(app, sito, strato, '.sn-sidebar-input textarea'));
+  Gesti.scrivi('prima');
+  await expect(casella).toHaveValue('prima');
+  await larga(720);
+  await expect.poll(inVista).toBe(true);
+  Gesti.scrivi('dopo');
+  await expect(casella).toHaveValue('primadopo');
+
+  await larga(1280);
+  await expect.poll(async () => (await strato.locator('.sn-sidebar').boundingBox()).x).toBeGreaterThan(800);
+  const angolo = await strato.locator('.sn-sidebar').boundingBox();
+  const testata = await Gesti.sulloSchermo(app, sito, strato, '.sn-sidebar-title');
+  Gesti.trascina(testata, { x: testata.x - 60, y: testata.y });
+  await expect.poll(async () => (await strato.locator('.sn-sidebar').boundingBox()).x).toBeLessThan(angolo.x - 40);
+  await larga(720);
+  await expect.poll(inVista).toBe(true);
+});
+
 // Chi scriveva nell'Aiuto e torna da un'altra scheda continua a scrivere lì: i tasti non vanno al sito (#1509.3).
 test('tornati sulla scheda, i tasti vanno nella casella dell\'Aiuto e non al sito', async ({ app, shell, openTab, testServer }) => {
   test.skip(!Gesti.disponibili(), 'servono un display X e XTest (lo schermo virtuale delle prove su Linux)');

@@ -53,6 +53,7 @@ const IMPRONTA_NATI_GRANDI = 'af4fcf65768a83c5974c2c409deb20f017101d5f36300ae5fa
 const SCESI = Object.freeze([
   'scripts/dispatch.mjs',
   'scripts/manutentore.mjs',
+  'src/main/services/handlers/auth.js',
   'src/main/tabs.js',
   'src/pages/dashboard/dashboard-attivita.js',
   'src/pages/dashboard/dashboard.js',

@@ -428,6 +428,8 @@
       out.allegati = v.allegati;
       const persi = (Array.isArray(v.allegatiNonSaliti) ? v.allegatiNonSaliti : []).filter((n) => typeof n === 'string' && n.trim());
       if (persi.length) out.allegatiNonSaliti = persi.map((n) => breve(n, MAX_RIGA));
+      const fermi = (Array.isArray(v.allegatiFermi) ? v.allegatiFermi : []).filter((n) => typeof n === 'string' && n.trim());
+      if (fermi.length) out.allegatiFermi = fermi.map((n) => breve(n, MAX_RIGA));
     }
     return out;
   }
@@ -438,13 +440,15 @@
     const persi = v.allegatiNonSaliti || [];
     const n = Math.max(0, v.allegati - persi.length);
     const partiti = n === 0 ? 'partita senza allegati' : n === 1 ? 'partita con 1 allegato' : `partita con ${n} allegati`;
-    return ` (${partiti}${persi.length ? `; non caricati: ${persi.map((x) => campo(x)).join(', ')}` : ''})`;
+    // Senza, direbbe di aver mandato la registrazione: è partita un'immagine ferma (#1664.2).
+    const fermi = (v.allegatiFermi || []).filter((x) => !persi.includes(x));
+    return ` (${partiti}${persi.length ? `; non caricati: ${persi.map((x) => campo(x)).join(', ')}` : ''}${fermi.length ? `; GIF partita ferma, solo il primo fotogramma: ${fermi.map((x) => campo(x)).join(', ')}` : ''})`;
   }
   // Titolo e testo di una segnalazione restano con la sua voce, confermata, rifiutata o in attesa (#2371): l'assistente
   // deve poterla spiegare anche dopo un no, e la chat riaperta mostrarla nel fumetto della riga (#1704.1).
   function segnalazioneDi(type, x, giaFatta) {
     if (type !== 'INVIA_FEEDBACK' || !x) return {};
-    const conto = ({ allegati, allegatiNonSaliti }) => ({ allegati, allegatiNonSaliti });
+    const conto = ({ allegati, allegatiNonSaliti, allegatiFermi }) => ({ allegati, allegatiNonSaliti, allegatiFermi });
     if (giaFatta) return { segnalazione: x.segnalazione, titoloSegnalazione: x.titoloSegnalazione, ...conto(x) };
     const S = moduloSegnalazione();
     const c = S ? S.campi(x) : { titolo: '', testo: '' };

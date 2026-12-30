@@ -54,6 +54,8 @@ import { ATTESA_BLOCCANTE_MAX_S, aspettaNelComando } from './lib/attesa-in-primo
 import { contoMessaggi, rigaBlocchi } from './lib/attese-messaggio.mjs';
 import { RIGA_COSA_MAX, RISULTATO_SPOSTATO, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, testoDi } from './lib/righe-rapporto.mjs';
 export { RISULTATO_SPOSTATO, SEGNO_SPOSTATA, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, segnoAspetta } from './lib/righe-rapporto.mjs';
+import { TOK_PER_CARATTERE, misuraRisultato, taraturaContesto } from './lib/token-risultati.mjs';
+export { TARATURA_MIN_CARATTERI, TOK_PER_CARATTERE, misuraRisultato, taraturaContesto, tokImmagine } from './lib/token-risultati.mjs';
 import { LISTINO, NOMI_TARIFFA, valutaUso } from './lib/listino-modelli.mjs';
 export {
   LISTINO, NOMI_TARIFFA, PREZZI, VELOCE, VELOCE_RIPIEGO, VERSIONI, confrontaVersioni, famigliaPrezzo, scrittureCache, ultimaVersione, valutaUso,
@@ -107,8 +109,8 @@ export function rapportoVuoto({ role = '', ticket = '' } = {}) {
     durationS: 0,
     turns: 0,
     coldTurns: 0,
-    // Cache scaduta anche solo in parte (scrive più di quanto legge): i
-    // sotto-agenti hanno la cache a 5 minuti, un comando lungo la fa scadere.
+    // I turni che riscrivono contesto già del turno prima, e i token riscritti (tokRiscritti): i sotto-agenti hanno la
+    // cache a 5 minuti, un comando lungo la fa scadere.
     rewarmTurns: 0,
     rewarmTokens: 0,
     maxContextTokens: 0,
@@ -307,11 +309,6 @@ export function leggiNotaRifiuti(nota) {
 }
 
 // ─── Cosa riempie il contesto, e cosa ha fatto scadere la cache (#2869) ─────
-// I token dei risultati si stimano dai caratteri, al rapporto misurato nella sessione stessa (taraturaContesto); senza
-// una misura vale questo: 2,06 caratteri a token sui risultati di un worker vero (dicembre 2026, codice e italiano).
-export const TOK_PER_CARATTERE = 0.485;
-// Sotto questi caratteri misurati la taratura della sessione non regge, e vale TOK_PER_CARATTERE.
-export const TARATURA_MIN_CARATTERI = 5000;
 export const CONTESTO_PRIMI = 5;
 const RIGA_CONTESTO_MAX = 80;
 // Le voci dei rewarm stanno nel rapporto (64 KB sul server): i conti interi restano in `rewarm.perCausa`.
@@ -320,11 +317,11 @@ export const REWARM_MAX_BYTE = 10_000;
 // La durata della cache dei sotto-agenti: un'attesa che la supera fa riscrivere il contesto al turno dopo (#2121).
 export const SCADENZA_CACHE_S = 300;
 export { ATTESA_BLOCCANTE_MAX_S };
+// Da quanti token riscritti un turno è un rewarm. Con la cache intera al turno prima mancano 2-4 token; quando scade
+// resta solo il prefisso comune a ogni sessione, e manca tutto il resto.
+export const REWARM_MIN_TOK = 20_000;
 // Le cause di un rewarm che non sono uno strumento.
 export const CAUSA = Object.freeze({ compattazione: 'compattazione', notifica: 'notifica', messaggio: 'messaggio', ignota: '_' });
-// Un'immagine di cui non si leggono le misure vale quanto la più grande che il modello riceve (1568 px di lato, ~1,15 MP).
-const IMMAGINE_TOK_MAX = 1600;
-const IMMAGINE_LATO_MAX = 1568;
 // Le note sui tagli si rifanno sui conti interi: chi le trova in un rapporto da sommare le salta.
 export const NOTE_DEI_TAGLI = /^(strumenti falliti|attese oltre|messaggi fermi|rewarm elencati)/;
 
@@ -349,36 +346,20 @@ function osservaPrimaDelBiglietto(p, e, riga) {
 function contestoDellaPrima(p, contesto) {
   if (!p.u) return contesto;
   if (p.altroRuolo) return 0;
-  const { input, cacheWrite, cacheRead } = valutaUso(p.u, p.model);
-  return input + cacheWrite + cacheRead;
+  return contestoDi(valutaUso(p.u, p.model));
 }
+
+/** Il contesto di una richiesta: ingresso, cache scritta e cache letta. PURA. */
+const contestoDi = ({ input, cacheWrite, cacheRead }) => input + cacheWrite + cacheRead;
+
+/**
+ * I token di cache scritti che il turno prima aveva già, 0 se non ne aveva (`contestoPrima` 0). Il testo nuovo entrato
+ * in questo turno non conta (#3507). PURA.
+ */
+const tokRiscritti = (contestoPrima, { cacheWrite, cacheRead }) => Math.min(cacheWrite, Math.max(0, contestoPrima - cacheRead));
+
 export const contestoVuoto = () => ({ tokPerCar: TOK_PER_CARATTERE, misurata: false, tok: 0, perStrumento: {}, bash: [], risultati: [] });
 export const rewarmVuoto = () => ({ perCausa: {}, voci: [] });
-
-/** I token di un blocco immagine: dalle misure scritte in testa a un PNG, o il massimo. PURA. */
-export function tokImmagine(blocco) {
-  const data = blocco && blocco.source && typeof blocco.source.data === 'string' ? blocco.source.data : '';
-  let w = 0;
-  let h = 0;
-  const testa = Buffer.from(data.slice(0, 32), 'base64');
-  if (testa.length >= 24 && testa.readUInt32BE(0) === 0x89504e47) { w = testa.readUInt32BE(16); h = testa.readUInt32BE(20); }
-  if (!(w > 0 && h > 0)) return IMMAGINE_TOK_MAX;
-  const scala = Math.min(1, IMMAGINE_LATO_MAX / Math.max(w, h));
-  return Math.min(IMMAGINE_TOK_MAX, Math.ceil((w * scala * h * scala) / 750));
-}
-
-/** I caratteri di testo e i token delle immagini di un tool_result. PURA. */
-export function misuraRisultato(content) {
-  if (typeof content === 'string') return { car: content.length, img: 0 };
-  let car = 0;
-  let img = 0;
-  for (const c of Array.isArray(content) ? content : []) {
-    if (typeof c === 'string') car += c.length;
-    else if (c && c.type === 'image') img += tokImmagine(c);
-    else if (c && typeof c.text === 'string') car += c.text.length;
-  }
-  return { car, img };
-}
 
 /**
  * Di cosa parla una chiamata, per gli elenchi del contesto: il comando senza il `cd` d'apertura (ogni worker comincia
@@ -397,21 +378,6 @@ export function etichettaChiamata(input) {
     s = stringa(i.pattern) || stringa(i.description) || stringa(i.url) || stringa(i.query) || stringa(i.prompt);
   }
   return rigaPulita(s, RIGA_CONTESTO_MAX);
-}
-
-/**
- * Token per carattere misurati nella sessione: fra due turni che hanno in mezzo solo risultati di testo, il contesto
- * cresce dell'output del primo più i risultati. `tratti`: [{ car, token }] già filtrati. PURA.
- */
-export function taraturaContesto(tratti) {
-  let car = 0;
-  let tok = 0;
-  // Su un tratto corto l'output del turno prima (il ragionamento) pesa più dei risultati: la misura sarebbe rumore.
-  for (const t of Array.isArray(tratti) ? tratti : []) {
-    if (Number(t.car) >= 1000 && Number(t.token) > 0) { car += Number(t.car); tok += Number(t.token); }
-  }
-  const r = car >= TARATURA_MIN_CARATTERI ? tok / car : NaN;
-  return Number.isFinite(r) && r > 0.05 && r < 2 ? { tokPerCar: Math.round(r * 1000) / 1000, misurata: true } : { tokPerCar: TOK_PER_CARATTERE, misurata: false };
 }
 
 /**
@@ -458,7 +424,7 @@ export function causaDelTratto(t) {
 
 /**
  * Una voce di rewarm nel conto per causa: turni, token, dollari, secondi d'attesa, e quanti e quanto dopo un'attesa oltre
- * la durata della cache (gli altri sono contesto cresciuto in un colpo). Muta `perCausa`. PURA.
+ * la durata della cache (gli altri hanno riscritto senza che scadesse, come una compattazione). Muta `perCausa`. PURA.
  */
 function sommaCausa(perCausa, causa, v) {
   const k = chiaveSicura(causa);
@@ -710,9 +676,10 @@ export function trovaTranscript({ explicit = '', env = process.env, cwd = proces
  * id. Turno freddo = cache letta 0 e cache scritta ≥ 20.000, escluso il
  * primo. `timeouts` = tool_result col testo «timed out»; `subagents` =
  * tool_use di nome Agent o Task; `longestToolS` = distanza massima fra un
- * tool_use e il suo tool_result.
+ * tool_use e il suo tool_result. `contestoPrima` = il contesto del turno
+ * prima di queste righe, 0 se cominciano con la sessione.
  */
-export async function analizzaRighe(righe, { role = '', ticket = '', since = '', finestreAgent = null, continua = false } = {}) {
+export async function analizzaRighe(righe, { role = '', ticket = '', since = '', finestreAgent = null, contestoPrima = 0 } = {}) {
   const rep = rapportoVuoto({ role, ticket });
   // L'usage di ogni messaggio, per id: un messaggio su più righe (pensa, poi
   // chiama uno strumento) porta sulla PRIMA riga un output parziale (2, 5, 7
@@ -919,32 +886,35 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   const misure = [];
   let turnoPrima = null;
   for (const [id, { u, model, effort }] of usi) {
-    const { input, cacheWrite: cw, cacheRead: cr, output: out, fam, costo: c, cache, oltreSoglia, velocita } = valutaUso(u, model);
+    const valutata = valutaUso(u, model);
+    const { input, cacheWrite: cw, cacheRead: cr, output: out, fam, costo: c, cache, oltreSoglia, velocita } = valutata;
     const t = tratti.get(id);
-    const contesto = input + cw + cr;
+    const contesto = contestoDi(valutata);
+    const riscritti = tokRiscritti(turnoPrima ? turnoPrima.contesto : contestoPrima, valutata);
     if (turnoPrima && t && t.pulito && t.car > 0) misure.push({ car: t.car, token: contesto - turnoPrima.contesto - turnoPrima.out });
     turnoPrima = { contesto, out };
     rep.turns += 1;
     if (oltreSoglia) rep.oltreSoglia[chiaveSicura(model)] = (rep.oltreSoglia[chiaveSicura(model)] || 0) + 1;
     if (effort) rep.effort[chiaveSicura(effort)] = (rep.effort[chiaveSicura(effort)] || 0) + 1;
-    if ((rep.turns > 1 || continua) && cr === 0 && cw >= 20000) rep.coldTurns += 1;
+    if ((rep.turns > 1 || contestoPrima) && cr === 0 && cw >= 20000) rep.coldTurns += 1;
     dollariCache.scrittaUsd += cache.scritta;
     dollariCache.sovrapprezzoOraUsd += cache.sovrapprezzoOra;
     dollariCache.risparmioSeTuttoUsd += cache.risparmioOra;
-    if ((rep.turns > 1 || continua) && cw >= 20000 && cw > cr) {
-      rep.rewarmTurns += 1; rep.rewarmTokens += cw;
-      dollariCache.rewarmUsd += cache.scritta;
-      dollariCache.risparmioOraUsd += cache.risparmioOra;
+    if (riscritti >= REWARM_MIN_TOK) {
+      const usd = cache.scritta * (riscritti / cw);
+      rep.rewarmTurns += 1; rep.rewarmTokens += riscritti;
+      dollariCache.rewarmUsd += usd;
+      dollariCache.risparmioOraUsd += cache.risparmioOra * (riscritti / cw);
       const causa = causaDelTratto(t);
       const s = t && Number.isFinite(t.aMs) && Number.isFinite(t.daMs) ? Math.max(0, Math.round((t.aMs - t.daMs) / 1000)) : 0;
-      const voce = { strumento: causa.strumento, ...(causa.cosa ? { cosa: causa.cosa } : {}), s, tok: cw, usd: Math.round(cache.scritta * 10000) / 10000 };
+      const voce = { strumento: causa.strumento, ...(causa.cosa ? { cosa: causa.cosa } : {}), s, tok: riscritti, usd: Math.round(usd * 10000) / 10000 };
       rep.rewarm.voci.push(voce);
       const scaduta = s >= SCADENZA_CACHE_S;
-      sommaCausa(rep.rewarm.perCausa, causa.strumento, { turni: 1, tok: cw, usd: voce.usd, s, scaduti: scaduta ? 1 : 0, scadutiUsd: scaduta ? voce.usd : 0 });
+      sommaCausa(rep.rewarm.perCausa, causa.strumento, { turni: 1, tok: riscritti, usd: voce.usd, s, scaduti: scaduta ? 1 : 0, scadutiUsd: scaduta ? voce.usd : 0 });
     }
-    rep.maxContextTokens = Math.max(rep.maxContextTokens, input + cw + cr);
+    rep.maxContextTokens = Math.max(rep.maxContextTokens, contesto);
     const ci = contestoInizialeDi(rep);
-    if (rep.turns === 1 && !continua) ci.primo = contestoDellaPrima(primaDelBiglietto, contesto);
+    if (rep.turns === 1 && !contestoPrima) ci.primo = contestoDellaPrima(primaDelBiglietto, contesto);
     if (id === idDopoRuolo) ci.ruolo = contesto;
     const perModello = perModelloDi(rep);
     const pm = perModello[chiaveSicura(model)] || (perModello[chiaveSicura(model)] = { usd: 0, turni: 0 });
@@ -1234,7 +1204,7 @@ export function finestraOrchestratore(linee) {
     const blocchi = Array.isArray(msg.content) ? msg.content : [];
     if (e.type === 'assistant') {
       // Una richiesta fallita («<synthetic>», usage a zero) non ha toccato la cache: non accorcia l'attesa.
-      if (msg.usage && !rigaSintetica(msg)) turni.push(ms);
+      if (msg.usage && !rigaSintetica(msg)) turni.push({ ms, u: msg.usage, model: msg.model });
       for (const b of blocchi) {
         if (!b || b.type !== 'tool_use') continue;
         if (b.name === 'Agent' || b.name === 'Task') chiamate.set(b.id, { inizio: ms, fine: NaN });
@@ -1276,17 +1246,17 @@ export function finestraOrchestratore(linee) {
     messaggi.set(id, { primo: Math.min(m.primo, ms), ultimo: Math.max(m.ultimo, ms) });
   }
   for (const { primo, ultimo } of messaggi.values()) if (primo <= inizio && ultimo > inizio) inizio = ultimo;
-  const prima = turni.filter((t) => t <= inizio);
-  const dentro = turni.filter((t) => t > inizio);
+  const prima = turni.filter((t) => t.ms <= inizio).reduce((m, t) => (!m || t.ms >= m.ms ? t : m), null);
+  const dentro = turni.filter((t) => t.ms > inizio).map((t) => t.ms);
   return {
     inizioMs: inizio,
     righe: voci.filter((v) => Number.isFinite(v.ms) && v.ms > inizio).map((v) => v.l),
     // Quanto è rimasto fermo il thread principale prima del primo turno: oltre
     // un'ora la sua cache (a un'ora) è scaduta e il turno riscrive tutto.
-    attesaPrimaS: prima.length && dentro.length ? Math.round((Math.min(...dentro) - Math.max(...prima)) / 1000) : 0,
-    // Il primo turno della finestra non è il primo della sessione: se riscrive
-    // la cache dopo l'attesa, conta come riscaldata.
-    continua: prima.length > 0,
+    attesaPrimaS: prima && dentro.length ? Math.round((Math.min(...dentro) - prima.ms) / 1000) : 0,
+    // Il contesto del turno prima della finestra, 0 se comincia con la sessione: se il suo primo turno lo riscrive
+    // dopo l'attesa, conta come riscaldata.
+    contestoPrima: prima ? contestoDi(valutaUso(prima.u, prima.model)) : 0,
   };
 }
 
@@ -1298,8 +1268,8 @@ async function lineeDi(file) {
 
 async function rapportoOrchestratore(principale, note = []) {
   if (!existsSync(principale)) return null;
-  const { righe, attesaPrimaS, continua } = finestraOrchestratore(await lineeDi(principale));
-  const r = await analizzaRighe(righe, { role: 'orchestrator', continua });
+  const { righe, attesaPrimaS, contestoPrima } = finestraOrchestratore(await lineeDi(principale));
+  const r = await analizzaRighe(righe, { role: 'orchestrator', contestoPrima });
   // Le sue note (una tariffa di ripiego) vanno nel rapporto: il suo costo è stimato quanto quello del worker.
   // La sua spesa per modello viaggia così, «orchestratore: spesa per modello: …» (#2123).
   const modelli = notaModelli(perModelloDi(r));
@@ -1328,7 +1298,7 @@ export async function nascitaBiglietto(principale, ticket) {
   return '';
 }
 
-/** Il confine della finestra dell'orchestratore prima di `since`: { since: ISO, o '' = dall'inizio; continua }. */
+/** Il confine della finestra dell'orchestratore prima di `since`: { since: ISO, o '' = dall'inizio; contestoPrima }. */
 async function inizioFinestraPrima(principale, since) {
   const sinceMs = Date.parse(String(since));
   if (!Number.isFinite(sinceMs)) {
@@ -1342,16 +1312,16 @@ async function inizioFinestraPrima(principale, since) {
       const blocchi = e && e.type === 'assistant' && e.message && Array.isArray(e.message.content) ? e.message.content : [];
       if (blocchi.some((b) => b && b.type === 'tool_use' && b.input && eRilascio(b.input.command))) { ultimo = i; break; }
     }
-    const { inizioMs, continua } = finestraOrchestratore(linee.slice(0, ultimo));
-    return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', continua, senzaBiglietto: true };
+    const { inizioMs, contestoPrima } = finestraOrchestratore(linee.slice(0, ultimo));
+    return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', contestoPrima, senzaBiglietto: true };
   }
   const prima = (await lineeDi(principale)).filter((l) => {
     let ms = NaN;
     try { ms = Date.parse(JSON.parse(l).timestamp); } catch (_) { /* riga illeggibile: la scarta finestraOrchestratore */ }
     return !Number.isFinite(ms) || ms < sinceMs;
   });
-  const { inizioMs, continua } = finestraOrchestratore(prima);
-  return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', continua };
+  const { inizioMs, contestoPrima } = finestraOrchestratore(prima);
+  return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', contestoPrima };
 }
 
 /**
@@ -1375,9 +1345,9 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
     // rilasciato, nato nel transcript: il marcatore può essere del worker di prima, già contato (giro 5).
     const perMorto = !sottoAgente && role === 'orchestrator';
     const sinceBiglietto = perMorto ? ((await nascitaBiglietto(trovato.file, ticket)) || since) : since;
-    const finestra = perMorto ? await inizioFinestraPrima(trovato.file, sinceBiglietto) : { since, continua: false };
+    const finestra = perMorto ? await inizioFinestraPrima(trovato.file, sinceBiglietto) : { since, contestoPrima: 0 };
     const sinceFigli = perMorto ? (sinceBiglietto || finestra.since) : since;
-    const rep = await analizzaRighe(righeDelFile(trovato.file), { role, ticket, since: finestra.since, continua: finestra.continua, finestreAgent: finestre });
+    const rep = await analizzaRighe(righeDelFile(trovato.file), { role, ticket, since: finestra.since, contestoPrima: finestra.contestoPrima, finestreAgent: finestre });
     if (!rep.turns) rep.notes.push(`nessun turno nel transcript ${trovato.file}`);
     if (finestra.senzaBiglietto) rep.notes.push('momento del biglietto non trovato: contato dalla fine dell\'ultimo worker');
     if (sottoAgente) rep.notes.push(`sotto-agente della sessione ${basename(dirname(dirname(trovato.file)))}`);

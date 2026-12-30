@@ -127,6 +127,14 @@ async function segnaFonte(chatId, fontiLette, f) {
     try { await FiloChats.segnaFonti(chatId, [voce]); } catch (e) { console.warn('[Filo] fonte della chat non archiviata:', e?.message || e); }
   }
 }
+// La lettura che porta un messaggio con del testo di altri, che parta col turno o resti a scheda chiusa: un'immagine
+// l'ha fatta qualcun altro (#1312), così un testo incollato o un suggerimento scritto da un modello (#1840).
+function fonteDelMessaggio({ immagini = [], daFuori = false, daModello = false } = {}) {
+  if (immagini.length) return { classe: 5, campo: null, chiave: 'chat:immagine', motivo: 'ho guardato un\'immagine che hai incollato' };
+  if (daFuori === true) return { classe: 5, campo: null, chiave: 'chat:testo-di-altri', motivo: 'è entrato in chat un testo che non hai scritto tu' };
+  if (daModello === true) return { classe: 5, campo: null, chiave: 'chat:suggerimento', motivo: 'hai mandato un suggerimento scritto da un modello' };
+  return null;
+}
 
 // Ciò che l'Aiuto ha letto (#530) vale per la sua conversazione, come per la chat: il pannello che si apre ne
 // comincia una nuova, e così una pagina nuova. Su una pagina di Filo l'indirizzo non sporca, la ricerca sì.
@@ -138,7 +146,28 @@ function fontiDellAiuto(sender) {
 }
 function nuovaConversazioneAiuto(sender) {
   const wc = sender && sender.wc;
-  if (wc) { fontiPerAiuto.delete(wc); chatAiutoPer.delete(wc); lettureGettoniAiuto.delete(wc); }
+  if (wc) { fontiPerAiuto.delete(wc); chatAiutoPer.delete(wc); lettureGettoniAiuto.delete(wc); immaginiPerAiuto.delete(wc); }
+}
+// Le immagini che i messaggi dell'utente hanno già portato al modello nell'Aiuto di quella scheda (#1664.2), come
+// impronte: con una segnalazione partono solo queste, non una che compare per la prima volta alla conferma.
+const immaginiPerAiuto = new WeakMap();
+const impronta = (u) => require('crypto').createHash('sha256').update(u).digest('base64');
+function segnaImmaginiNellAiuto(sender, history) {
+  const wc = sender && sender.wc;
+  if (!wc || !Array.isArray(history)) return;
+  for (const m of history) {
+    if (!m || m.role !== 'user' || !Array.isArray(m.content)) continue;
+    for (const p of m.content) {
+      const u = p && p.type === 'image_url' && p.image_url && p.image_url.url;
+      if (typeof u !== 'string' || !u.startsWith('data:image/')) continue;
+      if (!immaginiPerAiuto.has(wc)) immaginiPerAiuto.set(wc, new Set());
+      immaginiPerAiuto.get(wc).add(impronta(u));
+    }
+  }
+}
+function immagineDataAllAiuto(sender, dataUrl) {
+  const date = sender && sender.wc && immaginiPerAiuto.get(sender.wc);
+  return !!date && typeof dataUrl === 'string' && date.has(impronta(dataUrl));
 }
 function segnaLetturaAiuto(sender, action) {
   const wc = sender && sender.wc;
@@ -486,10 +515,13 @@ module.exports = {
   fontiDellaChat,
   segnaFonteLetta,
   segnaFonte,
+  fonteDelMessaggio,
   nuovaConversazioneAiuto,
   segnaLetturaAiuto,
   segnaTestoNellAiuto,
   segnaPaginaDiFiloNellAiuto,
+  segnaImmaginiNellAiuto,
+  immagineDataAllAiuto,
   classeLettaDelCompito,
   fileScaricato,
   decisioneAutonomia,

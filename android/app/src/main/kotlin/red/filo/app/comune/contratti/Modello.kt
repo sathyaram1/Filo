@@ -52,6 +52,8 @@ data class Richiesta(
     val subito: Boolean = false,
     /** L'utente non l'ha chiesta: quando resta poco della settimana si ferma lei, per lasciare il posto alle sue domande. */
     val daSola: Boolean = false,
+    /** Fra quelle si ferma per prima, un decimo prima della fine della settimana o del tetto: ciò che resta serve alle altre. */
+    val cede: Boolean = false,
 )
 
 sealed interface Messaggio {

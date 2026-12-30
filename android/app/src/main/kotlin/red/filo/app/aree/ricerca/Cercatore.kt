@@ -33,6 +33,7 @@ import red.filo.app.comune.FrasiAMeta
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
+import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.archivio.RigaScelta.Dove
 import red.filo.app.comune.archivio.RigaScelta.Gesto
 import red.filo.app.comune.contratti.Allegato
@@ -495,7 +496,6 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         const val NON_PROPONGO_PIU = "Non propongo più di cercare fra le persone"
         fun nascosto(voce: VoceDiRicerca) = "Nascosto: ${voce.nome}"
 
-        private const val RIFIUTI = 2
         private const val ULTIME = 12
 
         /** Oltre, chi torna su Filo sta facendo un'altra cosa. */

@@ -33,16 +33,16 @@ internal class Chiamata(
      * [modello]: quello scelto, come lo ricorda Filo. [ingresso]: i token da leggere, stimati. [corpo] riceve quanto può scrivere e
      * cercare: con la chiave dell'utente, la prima delle [riserve] che sta nel tetto.
      */
-    fun manda(modello: String?, perche: String, ingresso: Long, riserve: List<Riserva> = RISERVE, corpo: (Strada) -> JSONObject): Flow<Arrivo> = flow {
+    fun manda(modello: String?, perche: String, ingresso: Long, riserve: List<Riserva> = RISERVE, cede: Boolean = false, corpo: (Strada) -> JSONObject): Flow<Arrivo> = flow {
         val posto = accesso()
-        if (chiave.tua || posto == null) diretta(modello, perche, ingresso, riserve, corpo) else colPosto(posto, modello, riserve.first(), corpo)
+        if (chiave.tua || posto == null) diretta(modello, perche, ingresso, riserve, cede, corpo) else colPosto(posto, modello, riserve.first(), corpo)
     }
 
-    private suspend fun FlowCollector<Arrivo>.diretta(scelto: String?, perche: String, ingresso: Long, riserve: List<Riserva>, corpo: (Strada) -> JSONObject) {
+    private suspend fun FlowCollector<Arrivo>.diretta(scelto: String?, perche: String, ingresso: Long, riserve: List<Riserva>, cede: Boolean, corpo: (Strada) -> JSONObject) {
         val segreta = chiave.leggi() ?: return emit(Arrivo.Guasto(Causa.CHIAVE))
         // Uno scelto col posto può non essere fra quelli di chi paga da sé: la domanda è la stessa, e risponde il suo di sempre.
         val modello = ModelloClaude.di(scelto) ?: impostazioni.leggi(MODELLO).takeIf { scelto?.contains('/') == true } ?: return emit(Arrivo.Guasto(Causa.MODELLO))
-        val (riserva, posto) = riserve.firstNotNullOfOrNull { r -> cassa.prenota(modello, perche, r.micro(modello, ingresso))?.let { r to it } }
+        val (riserva, posto) = riserve.firstNotNullOfOrNull { r -> cassa.prenota(modello, perche, r.micro(modello, ingresso), cede)?.let { r to it } }
             ?: return emit(Arrivo.Guasto(Causa.TETTO))
         var uso = Uso(scritti = ingresso)
         var letti = 0L

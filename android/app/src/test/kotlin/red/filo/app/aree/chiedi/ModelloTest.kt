@@ -41,6 +41,15 @@ class ModelloTest {
     }
 
     @Test
+    fun `vicino al tetto si ferma chi cede, e il filtro va avanti`() = conBanco {
+        servizi.impostazioni.scrivi(TETTO, 10)
+        servizi.archivio.spesa().aggiungi(red.filo.app.comune.archivio.RigaSpesa(quando = ora, modello = "claude-opus-5-6", perche = "prova", ingresso = 1, uscita = 1, microdollari = 9_100_000))
+        val filtro = Richiesta(listOf(Messaggio.DellUtente("Pubblicità o no?")), "", emptyList(), daSola = true)
+        assertEquals(listOf(Pezzo.Errore(ErroreModello.TETTO)), servizi.modello.chiedi(filtro.copy(cede = true)).toList())
+        assertEquals(Pezzo.Testo("Va bene."), servizi.modello.chiedi(filtro).toList().first())
+    }
+
+    @Test
     fun `ogni guasto torna con la sua causa, e non lancia`() = conBanco {
         val casi = listOf(
             rifiuto(401, "authentication_error") to ErroreModello.CHIAVE,

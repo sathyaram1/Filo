@@ -4,13 +4,36 @@
 
 const CHIAVE = 'sn_feedback_rimessa';
 
+// La bozza del riquadro (src/content/feedback.js, DRAFT_KEY).
+const BOZZA = 'sn_feedback_draft_text';
+
 /** La chiave del riquadro aperto su `url`, la stessa che SN_FILO_UI.chiaveDiBozza calcola nella pagina; null senza sito. PURA. */
-function chiaveRimessa(url) {
+function chiaveRimessa(url, nome = CHIAVE) {
   let u;
   try { u = new URL(String(url || '')); } catch (_) { return null; }
-  if (u.protocol === 'filo:') return CHIAVE;
+  if (u.protocol === 'filo:') return nome;
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-  return `${CHIAVE}@${u.origin}`;
+  return `${nome}@${u.origin}`;
+}
+
+/** Quello che il main dice al posto di un riquadro sparito fra «Invia» e la partenza (#1664.2): '' se non manca niente. PURA. */
+function fraseSenzaRiquadro(d) {
+  const intero = (v) => Math.min(99, Math.max(0, Math.floor(Number(v)) || 0));
+  const mancano = intero(d && d.mancano);
+  if (!mancano) return '';
+  const totale = Math.max(mancano, intero(d.totale));
+  const uno = mancano === 1;
+  const cosa = mancano === totale ? (uno ? 'l’allegato' : 'gli allegati') : `${uno ? 'un allegato' : `${mancano} allegati`} su ${totale}`;
+  return `Hai lasciato la pagina mentre preparavo gli allegati: il tuo feedback parte senza ${cosa}. `
+    + (uno ? 'Se serve, mandalo con un altro feedback.' : 'Se servono, mandali con un altro feedback.');
+}
+
+/** Toglie la bozza partita senza il suo riquadro, se è ancora quella. */
+async function togliBozza(payload, storage = require('../shim/storage')) {
+  const chiave = chiaveRimessa(payload && payload.url, BOZZA);
+  if (!chiave) return;
+  const letto = await storage.get([chiave]);
+  if (String((letto && letto[chiave]) || '').trim() === String(payload.text || '').trim()) await storage.remove([chiave]);
 }
 
 // La stessa regola del riquadro che lo rimette nel campo: una sola, in SN_FEEDBACK.
@@ -49,4 +72,4 @@ async function rimetti(payload, storage = require('../shim/storage')) {
   return true;
 }
 
-module.exports = { CHIAVE, chiaveRimessa, accoda, fraseRimessa, fraseScaduta, rimetti };
+module.exports = { CHIAVE, BOZZA, chiaveRimessa, fraseSenzaRiquadro, togliBozza, accoda, fraseRimessa, fraseScaduta, rimetti };

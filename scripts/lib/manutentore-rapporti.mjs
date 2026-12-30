@@ -4,6 +4,7 @@
 import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, confrontaVersioni, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA, ultimaVersione } from '../session-report.mjs';
 import { cosaDelBlocco } from './attese-messaggio.mjs';
 import { numeroDi, opzione, senzaOpzioni, unaRiga } from './manutentore-argomenti.mjs';
+import { NOTA_FERMO, NOTA_RIPARTENZA } from './veglia-worker.mjs';
 
 const GIORNO_MS = 24 * 60 * 60 * 1000;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
@@ -344,6 +345,7 @@ export function contoSessioni(rapporti) {
     // #3262: i messaggi dove più chiamate in fila hanno sommato le attese, e i biglietti le cui attese sommate superano
     // la loro durata (lo stesso tempo contato più volte). Solo numeri: il nome lo rifà cosaDelBlocco.
     fermi: [], fermiTotali: 0, oltreDurata: 0,
+    ripartenze: { inCoda: 0, guasti: 0 },
   };
   const fermi = [];
   const modelli = new Map();
@@ -406,6 +408,12 @@ export function contoSessioni(rapporti) {
         for (const k of ['primo', 'ruolo']) if (Number(ci[k]) > 0) c[k].push({ quando, tok: Number(ci[k]) });
         contesti.set(ruolo, c);
       }
+    }
+    // Il contenitore ripartito sotto il worker (#4028): lo dice il server, o la nota della veglia quando la memoria lo spiega
+    // e il guasto è partito da solo.
+    const inCoda = !!b.riavvio && b.riavvio.inCoda === true;
+    if (b.riavvio || (rep && Array.isArray(rep.notes) && rep.notes.some((n) => String(n).startsWith(`${NOTA_FERMO} ${NOTA_RIPARTENZA}`)))) {
+      out.ripartenze[inCoda ? 'inCoda' : 'guasti'] += 1;
     }
     const falliti = Array.isArray(b.strumentiFalliti) ? b.strumentiFalliti : [];
     if (falliti.length) out.falliti.biglietti += 1;
@@ -499,6 +507,8 @@ export function righeSessioni(conto, finestra = null) {
   out.push(`Messaggi fermi per più chiamate in fila, i più lunghi (su ${Number(c.fermiTotali) || 0}; biglietti con attese sommate oltre la loro durata: ${Number(c.oltreDurata) || 0}):`);
   out.push(...fermi.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${cosaDelBlocco(x)}`));
   if (!fermi.length) out.push('  nessuno');
+  const r = c.ripartenze;
+  out.push(`Contenitori ripartiti da soli sotto un worker: ${r.inCoda + r.guasti} (${r.inCoda} col lavoro subito in coda, ${r.guasti} finiti in guasto)`);
   const misura = (m) => (m ? `${ktok(m.media)} su ${m.n}${m.primaMeta !== undefined ? ` (${ktok(m.primaMeta)} → ${ktok(m.secondaMeta)})` : ''}` : '-');
   out.push('Contesto iniziale per ruolo, media in token (metà più vecchia → più nuova della finestra):');
   out.push(...c.contestoIniziale.map((x) => `  ${x.ruolo}: prima richiesta ${misura(x.primo)} · dopo le istruzioni del ruolo ${misura(x.conIlRuolo)}`));

@@ -150,7 +150,7 @@ test('la schermata annotata di uno schermo grande scende sotto i 4 MB, coi tratt
   await expect(page.locator('.sn-fb-clear')).toHaveText(/Cancella/, { timeout: 4_000 });
   await page.locator('.sn-fb-send').click();
   await expect(page.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 15_000 });
-  await expect(toast(page, 'Grazie! Feedback inviato.')).toHaveCount(1);
+  await expect(toast(page, 'Grazie! Feedback inviato, con un’immagine.')).toHaveCount(1);
 
   const immagine = await app.evaluate(() => globalThis.__rete.payload[0].images.map((i) => ({ name: i.name, dataUrl: i.dataUrl })));
   expect(immagine).toHaveLength(1);

@@ -12,7 +12,7 @@ const { winOf, bannerDellaScheda, targetWebTab } = require('../handlersComuni');
 const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
 const { idDelCambio, testoDiAltriNelleAzioni } = require('../porteUscita');
 const { daPaginaNonDiFilo } = require('../handlers/origine');
-const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, segnalazioneSenzaPersona, eseguiAccount } = require('../autonomiaFonti');
+const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, segnalazioneSenzaPersona, eseguiAccount, immagineDataAllAiuto } = require('../autonomiaFonti');
 const {
   saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, apriIntervistaRifatta, anteprimaRipristino,
 } = require('../intervista');
@@ -105,16 +105,18 @@ async function azioneInviaFeedback(action, {
     // #1668 — gli allegati li prende il main dalla conversazione, di nuovo qui. Con degli allegati si passa sempre dal
     // riquadro, e FILO_CONFIRM_ACTION lascia solo quelli che l'utente ha visto in miniatura e tenuto.
     const conAllegati = globalThis.SN_ALLEGATI_SEGNALAZIONE.haAllegati(action);
+    let fermi = [];
     if (conAllegati) {
       const chatDellAzione = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
       const AS = globalThis.SN_ALLEGATI_SEGNALAZIONE;
       const { voci } = action._immaginiAiuto && typeof action._immaginiAiuto === 'object'
-        ? { voci: AS.vociAiuto(action, action._immaginiAiuto) }
+        ? { voci: AS.vociAiuto(action, action._immaginiAiuto, (u) => immagineDataAllAiuto(sender, u)) }
         : await require('../allegatiDellaChat').voci(action, chatDellAzione);
       const pronte = globalThis.SN_ALLEGATI_SEGNALAZIONE.conPreparati(voci, action._allegatiPreparati);
       const p = globalThis.SN_ALLEGATI_SEGNALAZIONE.payload(payload, pronte);
-      if (p.errore) return { executed: false, kept: false, output: { error: p.errore } };
+      if (p.errore) return { executed: false, kept: false, output: { error: p.errore, ...(assistente ? { avviso: p.errore } : {}) } };
       payload = p.payload;
+      if (Array.isArray(action._allegatiFermi)) fermi = pronte.filter((v) => action._allegatiFermi.includes(v.id)).map((v) => v.nome);
     }
     // La rilettura L0 (#1403.1) vale anche qui: dopo l'OK il riquadro di conferma la ripropone con l'avviso, e un
     // secondo sì («Manda così») arriva con `senzaRilettura`. Al modello e al diario vanno solo le frasi, mai i pezzi.
@@ -140,7 +142,7 @@ async function azioneInviaFeedback(action, {
     const nonSaliti = r && Array.isArray(r.failed) ? r.failed.map((f) => f && f.name).filter(Boolean) : [];
     // Il modello deve sapere quanti sono partiti davvero: l'utente può averne tolti nel riquadro.
     const esitoAllegati = conAllegati || action._allegatiIndicati === true
-      ? { output: { allegati, ...(nonSaliti.length ? { allegatiNonSaliti: nonSaliti } : {}) } }
+      ? { output: { allegati, ...(nonSaliti.length ? { allegatiNonSaliti: nonSaliti } : {}), ...(fermi.length ? { allegatiFermi: fermi } : {}) } }
       : {};
     // In coda ad aspettare l'accesso dell'owner: nella sua lista è «in partenza», e la coda la aggiorna.
     if (r && r.queued) {

@@ -125,12 +125,18 @@ module.exports = function register(on, ctx) {
     if (a && String(a.type || '').toUpperCase() === 'INVIA_FEEDBACK' && AS && AS.haAllegati(a) && msg.assistente === true) {
       // #1664 — dall'Aiuto: le immagini che l'utente gli ha dato e ha tenuto nel riquadro, che sta nello strato di Filo e
       // non nel sito. L'azione resta com'era, perché la conferma da un sito combacia con la richiesta solo così.
-      azione = { ...a, _allegatiIndicati: true, _immaginiAiuto: msg.immaginiAiuto && typeof msg.immaginiAiuto === 'object' ? msg.immaginiAiuto : {} };
+      // Una conferma che le immagini non le ha elencate non fa partire il solo testo: l'Aiuto ha detto che le allegava.
+      if (!msg.immaginiAiuto || typeof msg.immaginiAiuto !== 'object') {
+        const error = 'non sono riuscito ad allegare le immagini. Riprova, o mandala da «Invia feedback»';
+        return { ok: true, executed: false, output: { error, avviso: error } };
+      }
+      azione = { ...a, _allegatiIndicati: true, _immaginiAiuto: msg.immaginiAiuto };
     } else if (a && String(a.type || '').toUpperCase() === 'INVIA_FEEDBACK' && AS && AS.haAllegati(a)) {
       azione = { ...AS.soloQuesti(a, isFilo(origin) && Array.isArray(msg.allegatiScelti) ? msg.allegatiScelti : []), _allegatiIndicati: true };
       // #1664 — le immagini che solo il riquadro sa ridisegnare: valgono per le voci che il main ha segnato da preparare.
       if (isFilo(origin) && msg.allegatiPreparati && typeof msg.allegatiPreparati === 'object') azione._allegatiPreparati = msg.allegatiPreparati;
     }
+    if (azione !== msg.action && Array.isArray(msg.allegatiFermi)) azione._allegatiFermi = msg.allegatiFermi;
     const r = await executeFiloAction(azione, { confirmed: true, sender, assistente: msg.assistente === true, parole: paroleDa(msg), domanda: domandaDa(msg), chatNelFilo: chatId, nelFilo: 'conferma', senzaRilettura });
     if (r && r.output && msg.assistente === true) segnaLetturaAiuto(sender, { ...msg.action, _output: r.output });
     // Dopo l'OK il pulsante dice la cosa fatta, non quella proposta («Filo vuole…»): il testo lo dà il registro,
@@ -147,7 +153,9 @@ module.exports = function register(on, ctx) {
 
   on(MSG.FILO_FEEDBACK_ALLEGATI, soloFilo(async (msg) => {
     const chatId = msg && typeof msg.chatId === 'string' ? msg.chatId : '';
-    return { ok: true, ...(await require('../allegatiDellaChat').anteprima(msg && msg.action, chatId)) };
+    const Allegati = require('../allegatiDellaChat');
+    if (msg && typeof msg.ridisegna === 'string') return { ok: true, dataUrl: await Allegati.daRidisegnare(msg.action, chatId, msg.ridisegna) };
+    return { ok: true, ...(await Allegati.anteprima(msg && msg.action, chatId)) };
   }));
 
   // L'utente ha detto no a una conferma: l'azione non parte e non lo sa nessuno, se non i contatori (#1461).

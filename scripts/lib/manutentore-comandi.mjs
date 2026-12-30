@@ -19,7 +19,7 @@ import { istanteIso } from './stato-pause.mjs';
 import { USO_MODELLI, comandoModelli } from './manutentoreModelli.mjs';
 import { USO_COMPITO, richiestaCompito, rigaCompito } from './manutentore-compito.mjs';
 import { tutteLePagine } from './rapporti-pagine.mjs';
-import { datiBilanci, datiDelPacchetto, datiSblocca, eCompito, filtroDaArgomenti, leggiOrdine, numeriDiAccendi, numeroDi, OPZIONI_DI, OPZIONI_SERVER, opzione, opzioniIgnote, richiestaIndicazione, richiestaSblocca, senzaOpzioni, titoloDelCompito, unaRiga, voceDi, vuoleServer } from './manutentore-argomenti.mjs';
+import { datiBilanci, datiDelPacchetto, datiSblocca, eCompito, filtroDaArgomenti, leggiOrdine, nomeRif, numeriDiAccendi, numeroDi, OPZIONI_DI, OPZIONI_SERVER, opzione, opzioniIgnote, richiestaIndicazione, richiestaSblocca, rifDi, senzaOpzioni, titoloDelCompito, unaRiga, voceDi, vuoleServer } from './manutentore-argomenti.mjs';
 import { canaleIndicazione, chiama, controlloPriorita, prioritaAttuali, rifiuto, SENZA_CREDENZIALE, tutteLeSchede } from './manutentore-canale.mjs';
 import { contoCache, contoRifiuti, contoSessioni, richiestaRapporti, righeCache, righeCosto, righeRifiuti, righeSessioni } from './manutentore-rapporti.mjs';
 import { bloccatiNellOrdine, conAtteseLocali, conNonFidati, conNumeri, domandeFerme, indiceDalServer, nomeCanale, numeriDellIndice, rifiutatiNellOrdine, rigaBloccato, rigaFuori, rigaLavoro, rigaOrdine, rigaRamo, rigaSchedaServer, righeProgramma, righeSpesa, righeStato, senzaChiusi, testoIncroci, testoIntero, testoPiccolo, testoTaccuino, titoloRami } from './manutentore-contesto.mjs';
@@ -87,7 +87,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--cursore C] [--limite L] [--tutte] [--json]
   rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, rewarm dopo attese oltre 270 s per comando, attese, saldo dell'ora, token dei risultati per strumento)
   rapporti --rifiuti [--giorni G | --da D [--a D]] [--json] (per ruolo: Edit e Write rifiutati, con la causa)
-  rapporti --sessioni [--giorni G | --da D [--a D]] [--json] (spesa per modello e worker su un Opus vecchio, chiamate fallite per causa e per strumento, le 10 più lente, contesto iniziale per ruolo)
+  rapporti --sessioni [--giorni G | --da D [--a D]] [--json] (spesa per modello e worker su un Opus vecchio, chiamate fallite per causa e per strumento, le 10 più lente, contenitori ripartiti da soli, contesto iniziale per ruolo)
   rami | incroci [N]                       [--cartella <dir delle schede>] [--giorni 30] [--senza-fetch] [--clone-server <dir>]
                                            (app e filo-security; incroci senza N: i file in comune fra i rami in corso)
   ordine | accendi <N,C-12,M,…>|--niente | parallelo <N>
@@ -95,6 +95,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   ${USO_COMPITO}
                                            (istruzioni da stdin; data senza zona in ora italiana; risponde con l'id C-n)
   nota <N> - | sblocca <N> [nota] | archivia <N> <originale> | dacapo <N>   (nota e sblocca fanno ripartire un lavoro fermo su un guasto o su una domanda per te; archivia: solo un doppione mai cominciato; dacapo: un lavoro in coda per la ripresa, anche fermo per un guasto, riparte su un ramo nuovo da main; uno che aspetta l'owner è rifiutato)
+                                           (al posto di <N> va anche l'id del documento: serve col rifiuto numero_ambiguo, che dà gli id fra cui scegliere)
   taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
   indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
@@ -181,6 +182,7 @@ async function leggiRami({ argv, root, env, urlServer, giorni }, indice) {
 const ramiLocali = (ctx) => leggiRami(ctx, conNonFidati(leggiIndice(ctx.cartella).aperti || [], leggiNonFidati(ctx.cartella)));
 
 const num = (v, cosa) => (numeroDi(v) ? '' : `${cosa}: «${String(v ?? '').slice(0, 20)}» non è un numero di feedback`);
+const rif = (v, cosa) => (rifDi(v) ? '' : num(v, cosa));
 const ignote = (c, argv) => {
   const x = opzioniIgnote(c, argv);
   const senzaValore = x.some((o) => OPZIONI_SERVER.includes(o.split('=')[0])) ? '; --server non prende valori, si scrive da solo' : '';
@@ -233,7 +235,7 @@ async function contesti({ cmd, argv, cred, cartella, giorni, ...ctx }) {
 async function notaOSblocco({ cmd, argv, arg, cred }) {
   const testo = cmd === 'nota' ? (await leggiStdin()).trim() : richiestaSblocca(argv.slice(1)).testo;
   if (!testo && cmd === 'nota') { console.error('RIFIUTATO: la nota vuole il testo da stdin (nota 812 - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
-  const r = await chiama(cred, cmd, { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
+  const r = await chiama(cred, cmd, { numero: rifDi(arg), ...(testo ? { testo } : {}) });
   return esito(r, rigaNotaOSblocco);
 }
 
@@ -261,10 +263,10 @@ export const COMANDI = Object.freeze({
   },
   leggi: {
     vuoleArg: true,
-    valida: (argv) => ignote('leggi', argv) || num(senzaOpzioni(argv.slice(1))[0], 'leggi'),
+    valida: (argv) => ignote('leggi', argv) || rif(senzaOpzioni(argv.slice(1))[0], 'leggi'),
     async esegui({ argv, cred }) {
       const breve = argv.includes('--breve');
-      const r = await chiama(cred, 'leggi', { numero: numeroDi(senzaOpzioni(argv.slice(1))[0]), ...(breve ? { breve: true } : {}) });
+      const r = await chiama(cred, 'leggi', { numero: rifDi(senzaOpzioni(argv.slice(1))[0]), ...(breve ? { breve: true } : {}) });
       if (r.ok === false) return esito(r);
       // Un server di prima di #3347 ignora la richiesta e dà tutto: lo si dice, non si spaccia per breve.
       if (breve && !r.breve) console.error('AVVISO: il server non conosce ancora la lettura breve: questa è la lettura intera.');
@@ -393,12 +395,12 @@ export const COMANDI = Object.freeze({
   },
   priorita: {
     vuoleArg: true,
-    valida: ([, a, b]) => num(a, 'priorita') || (PRIORITA_TRE.leggi(b) === null ? 'la priorità è 0, 1, 2 o 3' : ''),
+    valida: ([, a, b]) => rif(a, 'priorita') || (PRIORITA_TRE.leggi(b) === null ? 'la priorità è 0, 1, 2 o 3' : ''),
     async esegui({ argv, arg, cred }) {
-      const num = numeroDi(arg);
+      const num = rifDi(arg);
       const [ora] = await prioritaAttuali(cred, num);
       const c = controlloPriorita(ora.priorita, argv[2], ora);
-      if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
+      if (!c.ok) { console.error(`RIFIUTATO: ${nomeRif(num)}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const fermo = opzione(argv, '--fermo');
       const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore, ...(fermo !== undefined ? { fermo } : {}) });
       return esito(r, (x) => `#${x.numero}: priorità da ${x.da ?? '?'} a ${x.a}${x.fermo ? `, fermo: ${unaRiga(x.fermo)}` : ''}.`);
@@ -406,13 +408,13 @@ export const COMANDI = Object.freeze({
   },
   attesa: {
     vuoleArg: true,
-    valida: ([, a, b]) => num(a, 'attesa') || (voceDi(b) ? '' : `attesa: chi aspetta: «${String(b ?? '').slice(0, 20)}» non è un numero di feedback né l'id di un compito (C-12)`),
+    valida: ([, a, b]) => rif(a, 'attesa') || (voceDi(b) || rifDi(b) ? '' : `attesa: chi aspetta: «${String(b ?? '').slice(0, 20)}» non è un numero di feedback né l'id di un compito (C-12)`),
     async esegui({ argv, arg, cred }) {
       const togli = argv.includes('--togli');
-      const atteso = voceDi(argv[2]);
-      const nome = (v) => globalThis.SN_FB_ATTESE.etichetta({ num: v });
-      const r = await chiama(cred, togli ? 'attesa.togli' : 'attesa', { numero: numeroDi(arg), aspetta: atteso });
-      return esito(r, (x) => (togli ? `#${x.numero} non aspetta più ${nome(x.tolta)}.` : x.gia ? `#${numeroDi(arg)} aspettava già ${nome(atteso)}.`
+      const atteso = voceDi(argv[2]) || rifDi(argv[2]);
+      const nome = (v) => (voceDi(v) ? globalThis.SN_FB_ATTESE.etichetta({ num: voceDi(v) }) : nomeRif(v));
+      const r = await chiama(cred, togli ? 'attesa.togli' : 'attesa', { numero: rifDi(arg), aspetta: atteso });
+      return esito(r, (x) => (togli ? `#${x.numero} non aspetta più ${nome(x.tolta)}.` : x.gia ? `${nomeRif(rifDi(arg))} aspettava già ${nome(atteso)}.`
         : [`#${x.numero} aspetta ${nome(x.aspetta)}${x.sbloccato ? ': il lavoro fermo riparte quando arriva' : eCompito(x.aspetta) ? ': parte quando il compito chiude' : ''}.`,
           ...righeProgramma(x.programma)].join('\n')));
     },
@@ -433,7 +435,7 @@ export const COMANDI = Object.freeze({
       return fatto;
     },
   },
-  nota: { vuoleArg: true, valida: ([, a]) => num(a, 'nota'), esegui: notaOSblocco },
+  nota: { vuoleArg: true, valida: ([, a]) => rif(a, 'nota'), esegui: notaOSblocco },
   sblocca: {
     valida(argv) { const q = richiestaSblocca(argv.slice(1)); return q.ok ? '' : q.motivo; },
     // Lo sblocco dell'owner (#1961) resta: senza una chiave di classe passa dal canale dell'owner.
@@ -444,7 +446,7 @@ export const COMANDI = Object.freeze({
       try {
         await chiamaOwner({ op: 'sblocca', ...datiSblocca(q, q.testo) }, { funzione: 'ownerManutentore' });
       } catch (e) { console.error(`RIFIUTATO: ${e.message}`); return 2; }
-      console.log(`${q.compito || `#${q.numero}`} sbloccato: lo riprende chi arriva dopo.`);
+      console.log(`${q.compito || nomeRif(q.numero)} sbloccato: lo riprende chi arriva dopo.`);
       return 0;
     },
     async esegui(ctx) {
@@ -459,23 +461,23 @@ export const COMANDI = Object.freeze({
   },
   archivia: {
     vuoleArg: true,
-    valida: ([, a, b]) => num(a, 'archivia') || num(b, 'archivia: l\'originale'),
+    valida: ([, a, b]) => rif(a, 'archivia') || rif(b, 'archivia: l\'originale'),
     async esegui({ argv, arg, cred }) {
-      const num = numeroDi(arg);
-      const originale = numeroDi(argv[2]);
+      const num = rifDi(arg);
+      const originale = rifDi(argv[2]);
       // Doppione di una 3: la 3 resta aperta nell'originale, e il server ricontrolla che quello vada avanti.
       const [ora, dove] = await prioritaAttuali(cred, num, originale);
       const c = PRIORITA_TRE.archiviazione(ora.priorita, { continuaA: dove.priorita, maiScritta: ora.maiScritta });
-      if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
+      if (!c.ok) { console.error(`RIFIUTATO: ${nomeRif(num)}: ${c.motivo}. Non ho scritto niente.`); return 1; }
       const r = await chiama(cred, 'archivia', { numero: num, doppioneDi: originale });
       return esito(r, (x) => `#${x.numero} archiviato, doppione di #${x.doppioneDi}.`);
     },
   },
   dacapo: {
     vuoleArg: true,
-    valida: ([, a, b]) => num(a, 'dacapo') || (b === undefined ? '' : 'dacapo vuole solo il numero: il ramo nuovo nasce da main, e quello di adesso resta su GitHub'),
+    valida: ([, a, b]) => rif(a, 'dacapo') || (b === undefined ? '' : 'dacapo vuole solo il numero: il ramo nuovo nasce da main, e quello di adesso resta su GitHub'),
     async esegui({ arg, cred }) {
-      const r = await chiama(cred, 'dacapo', { numero: numeroDi(arg) });
+      const r = await chiama(cred, 'dacapo', { numero: rifDi(arg) });
       return esito(r, (x) => `#${x.numero} rifatto da capo: riparte come primo lavoro su un ramo nuovo da main${x.ramo ? `; ${x.ramo} resta su GitHub com'era` : ''}${x.fermoTolto ? ' (fermo tolto)' : ''}.`);
     },
   },
@@ -687,7 +689,7 @@ export const COMANDI = Object.freeze({
     vuoleArg: true,
     async esegui({ argv, arg, cred }) {
       const testo = senzaOpzioni(argv.slice(2)).join(' ').trim();
-      const r = await chiama(cred, 'passa', { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
+      const r = await chiama(cred, 'passa', { numero: rifDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
     },
   },

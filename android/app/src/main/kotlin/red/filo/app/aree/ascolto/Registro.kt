@@ -1,10 +1,8 @@
 package red.filo.app.aree.ascolto
 
-import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
@@ -35,11 +33,19 @@ import red.filo.app.comune.contratti.Arrivo
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Decisione
+import red.filo.app.comune.componenti.TestoToccato
+import red.filo.app.comune.contratti.EsitoRisposta
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.Porta
 import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.Strada
 import red.filo.app.comune.inTesta
+
+internal class Ultime<V> : LinkedHashMap<String, V>() {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) = size > 1000
+}
 
 /**
  * Ciò che resta scritto delle notifiche. Tutto passa da una fila sola, nell'ordine in cui è successo. Non tocca mai una
@@ -68,10 +74,8 @@ class Registro(
     /** Lo dà il servizio: una prova di quanto ci vuole a togliere una notifica, in coda a una vera. */
     @Volatile var dopoUnArrivo: ((schermoAcceso: Boolean) -> Unit)? = null
 
-    private class Ultime<V> : LinkedHashMap<String, V>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) = size > 1000
-    }
     private val aperture = Ultime<PendingIntent>()
+    private val risposte = Risposte(contesto, adesso)
 
     /** Com'era ogni notifica l'ultima volta, senza i numeri: solo impronte, e solo in memoria. */
     private class Vista(val quando: Long, val siAggiorna: Boolean, titolo: String?, testo: String?) {
@@ -204,7 +208,7 @@ class Registro(
         for ((a, apri) in lette.sortedBy { it.first.riepilogo }) senzaFermare { scrivi(a, apri) }
         if (tendina != null && lette.size == tendina.size) {
             val ciSono = lette.mapTo(mutableSetOf()) { it.first.chiave } + servizi.aree.filtro?.nellaTendina().orEmpty()
-            notifiche.nellaTendina().filter { it.chiave !in ciSono }.forEach { notifiche.aggiorna(it.copy(fine = if (it.apertaIl != null) Fine.APERTA else Fine.NON_SI_SA)) }
+            notifiche.nellaTendina().filter { it.chiave !in ciSono }.forEach { risposte.sparita(it.chiave); notifiche.aggiorna(it.copy(fine = if (it.apertaIl != null) Fine.APERTA else Fine.NON_SI_SA)) }
         }
         notifiche.scioglieNascoste(adesso() - SETTE_GIORNI, inSospeso())
     }
@@ -234,6 +238,7 @@ class Registro(
     fun sparisce(chiave: String, motivo: Int, gruppo: String?, riepilogo: Boolean) = metti {
         if (riepilogo && gruppo != null) motiviDeiGruppi[gruppo] = motivo
         figli[gruppo]?.remove(chiave)
+        risposte.sparita(chiave)
         val fine = fine(motivo, motiviDeiGruppi[gruppo])
         val ora = adesso()
         for (r in notifiche.dellaChiave(chiave, Long.MAX_VALUE)) {
@@ -260,6 +265,7 @@ class Registro(
             }
         }
         if (apri != null) aperture[a.chiave] = apri
+        risposte.arrivata(a)
         if (a.sms && a.pacchetto !in conSms()) memoria.edit { putStringSet(SMS, conSms() + a.pacchetto) }
         vediSeTolto(a.quando.giorno().toString())
         val nuove = if (a.chat) scriviChat(a) else listOfNotNull(scriviUna(a))
@@ -337,7 +343,7 @@ class Registro(
         if (prima.nascosta) return
         val dopo = prima.copy(
             app = nuova.app, canale = nuova.canale, conversazione = nuova.conversazione, mittente = nuova.mittente, titolo = nuova.titolo, testo = nuova.testo,
-            coperta = nuova.coperta, riservata = nuova.riservata,
+            coperta = nuova.coperta, riservata = nuova.riservata, frase = prima.frase.takeIf { nuova.testo == prima.testo },
         )
         if (dopo != prima) notifiche.aggiorna(dopo)
     }
@@ -369,7 +375,9 @@ class Registro(
         val via = conFrase + inMezzo + if (inTesta.size == 1 && vivi.isNotEmpty() && nuove.isEmpty() && !haFattoPosto) inTesta else emptyList()
         via.forEach { notifiche.togli(it.id) }
         for (g in via.map { it.giorno }.toSet()) aggiornaGiorno(g)
-        return nuove.map { it.copy(id = notifiche.aggiungi(it)) }
+        val scritte = nuove.map { it.copy(id = notifiche.aggiungi(it)) }
+        vivi.filter { it.da == null }.maxOfOrNull { it.quando }?.let { notifiche.risposto(a.chiave, pronte(a, emptyList()).single().riga.conversazione, it) }
+        return scritte
     }
 
     /** Le app da cui sono arrivati SMS: quella scelta adesso, e quelle di prima. */
@@ -521,20 +529,30 @@ class Registro(
     }
 
     override suspend fun apri(riga: RigaNotifica): Boolean {
-        val fatto = inFila { aperture[riga.chiave] }?.let(::manda) == true || contesto.packageManager.getLaunchIntentForPackage(riga.pacchetto)
+        val fatto = inFila { aperture[riga.chiave]?.takeIf { stessaChat(riga) } }?.let(::manda) == true || contesto.packageManager.getLaunchIntentForPackage(riga.pacchetto)
             ?.let { runCatching { contesto.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess } == true
         // Una già tolta senza aprirla resta così: è un esempio per il filtro.
         if (fatto) inFila { notifiche.leggi(riga.id)?.takeIf { it.fine == null && it.apertaIl == null }?.let { notifiche.aggiorna(it.copy(apertaIl = adesso())) } }
         return fatto
     }
 
-    @Suppress("DEPRECATION") // Il modo nuovo c'è dall'API 36.
-    private fun manda(apri: PendingIntent): Boolean = runCatching {
-        // Da Android 14 chi manda un'attività di un'altra app deve dire che la vuole aprire.
-        val scelte = if (Build.VERSION.SDK_INT < 34) null
-        else ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle()
-        apri.send(contesto, 0, null, null, null, null, scelte)
-    }.isSuccess
+    private fun manda(apri: PendingIntent): Boolean = runCatching { apri.spedisci(contesto, null) }.isSuccess
+
+    override suspend fun strade(righe: List<RigaNotifica>) = inFila {
+        righe.map { r ->
+            val gestore = contesto.packageManager
+            if (runCatching { gestore.getApplicationInfo(r.pacchetto, 0) }.isFailure) return@map Strada(Porta.NIENTE, siRisponde = false)
+            val porta = if (r.chiave in aperture && stessaChat(r)) Porta.CHAT else if (gestore.getLaunchIntentForPackage(r.pacchetto) != null) Porta.APP else Porta.NIENTE
+            Strada(porta, siRisponde(r))
+        }
+    }
+
+    /** Se no, quella notifica porta, e risponde, a qualcun altro. */
+    private suspend fun stessaChat(riga: RigaNotifica) = notifiche.ultima(riga.chiave)?.stessaChat(riga) == true
+
+    private suspend fun siRisponde(riga: RigaNotifica) = risposte.ceLHa(riga.chiave) && stessaChat(riga)
+
+    override suspend fun rispondi(riga: RigaNotifica, tocco: TestoToccato): EsitoRisposta = inFila { if (siRisponde(riga)) risposte.manda(riga.chiave, tocco) else EsitoRisposta.Sparita }
 
     private companion object {
         const val PRIMO = "primo"

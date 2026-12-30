@@ -1,7 +1,7 @@
 // Il giro che tiene in pari la bacheca DENTRO Filo: quante letture costa una
 // sola apertura di Gestione, e cosa chiede la seconda volta.
 // Non deve fermare: la collezione è un doppio in memoria, niente rete.
-// La regola narrata sta in `syncPublicView` (src/main/services/handlers/auth.js).
+// La regola narrata sta in `syncPublicView` (src/main/services/handlers/gestione/vista.js).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -15,7 +15,7 @@
 
 .sn-rt-modal {
   position: absolute;
-  left: 0;
+  left: max(8px, round((100% - min(520px, 92vw)) / 2, 1px));
   bottom: 24px;
   width: min(520px, 92vw);
   max-height: 82vh;

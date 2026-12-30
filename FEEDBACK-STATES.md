@@ -58,6 +58,7 @@ Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al post
 **La scala** dice il posto: 3 emergenza, 2 fila, 1 fuori, 0 catalogo (`POSTI`). Senza priorità vale 1 «da giudicare», non 0: lo 0 è una scelta.
 
 - Una 3 la toglie solo l'owner (`src/shared/prioritaTre.js`).
+- I «senza priorità» che il manutentore assegna a ogni giro non contano i bloccati dai giudici (`attack`, `spam`, `suspicious_file` e i confermati): sbloccati senza priorità, ci tornano da soli (`senzaPriorita.js`, filo-security).
 - Un allarme di prova rossa nasce senza priorità, e la classe gliela dà il manutentore, che il segnale sveglia. Nasce a 3 fissata (`priorityManual`) solo quello che dice che qualcosa è fermo per gli utenti o riguarda la sicurezza: l'elenco è `A_TRE` in `functions/src/routine/buildAlarm.js` (filo-security).
 - Una 3 parte appena entra in coda, anche insieme a un'altra sugli stessi file: un conflitto lo risolve il riallineamento.
 - Una 2 senza file probabili va una alla volta per mittente: la seconda aspetta che la prima abbia file nel ramo o nella scheda. Non trattiene chi è fermo, chi ha il ramo che non si legge o un mittente che non si sa (`senzaFile.js`, filo-security).

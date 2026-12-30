@@ -122,6 +122,8 @@ const strato = {
   onCursore: (fn) => { ipcRenderer.on('riquadri:cursore', (_e, forma) => { try { fn(forma); } catch (_) {} }); },
   onApri: (fn) => { ipcRenderer.on('riquadri:apri', (_e, d) => { try { fn(d); } catch (e) { console.error('[Filo riquadri] apri', e); } }); },
   onEsc: (fn) => { ipcRenderer.on('riquadri:esc', () => { try { fn(); } catch (_) {} }); },
+  // La pagina sotto se n'è andata: ciò che `fn` manda parte prima della risposta, e alla risposta il main chiude lo strato.
+  onAddio: (fn) => { ipcRenderer.on('riquadri:addio', () => { try { fn(); } catch (_) {} ipcRenderer.send('riquadri:addio'); }); },
   // Dalla pagina sotto all'Aiuto che sta qui (#1509.3): icona premuta di nuovo, Aiuto spento, passo da scoprire, gesto sul passo.
   onAiuto: (fn) => { ipcRenderer.on('riquadri:aiuto', (_e, d) => { try { fn(d); } catch (e) { console.error('[Filo riquadri] aiuto', e); } }); },
   // La pagina sotto: indirizzo, origine e titolo, per la bozza e il feedback. Chiesta una volta, prima dei moduli.
@@ -225,6 +227,7 @@ function loadContentScripts() {
   try { require(path.join(CONTENT_DIR, 'campoValutato.js')); } catch (e) { console.error('[Filo riquadri] campoValutato.js', e); }
   try { require(path.join(CONTENT_DIR, 'correzioniValuta.js')); } catch (e) { console.error('[Filo riquadri] correzioniValuta.js', e); }
   try { require(path.join(CONTENT_DIR, 'aiutoPagina.js')); } catch (e) { console.error('[Filo riquadri] aiutoPagina.js', e); }
+  try { require(path.join(CONTENT_DIR, 'postoDelPannello.js')); } catch (e) { console.error('[Filo riquadri] postoDelPannello.js', e); }
   try { require(path.join(CONTENT_DIR, 'sidebar.js')); } catch (e) { console.error('[Filo riquadri] sidebar.js', e); }
   try { require(path.join(CONTENT_DIR, 'coerenza.js')); } catch (e) { console.error('[Filo riquadri] coerenza.js', e); }
   try { require(path.join(CONTENT_DIR, 'correttoreRegole.js')); } catch (e) { console.error('[Filo riquadri] correttoreRegole.js', e); }

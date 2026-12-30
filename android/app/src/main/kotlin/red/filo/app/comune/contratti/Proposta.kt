@@ -28,8 +28,8 @@ data class Proposta(
     val nellaBarra: Boolean = false,
     val alTocco: suspend () -> Unit,
 ) {
-    /** Chi passa prima nella riga (punto 6.7 della pagina di disegno). [ADESSO]: la risposta a un gesto che si sta facendo. */
-    enum class Ordine { ADESSO, FILO_NON_RISPONDE, SCADE, PER_TE, AGGIORNAMENTO, PRIMO_AVVIO }
+    /** Chi passa prima nella riga (punto 6.7 della pagina di disegno). [ADESSO]: la risposta a un gesto che si sta facendo. [COPIA]: il promemoria dei dati, che può aspettare tutte le altre. */
+    enum class Ordine { ADESSO, FILO_NON_RISPONDE, SCADE, PER_TE, AGGIORNAMENTO, PRIMO_AVVIO, COPIA }
 }
 
 /**
