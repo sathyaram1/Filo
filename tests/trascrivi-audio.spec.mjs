@@ -669,6 +669,81 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
   await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toContain('RISPOSTA-DOMANDA');
   expect(await testoDelRiquadro(app, page)).not.toMatch(/non è più disponibile/);
   expect(await app.evaluate(() => globalThis.__chiamate)).toBe(dopoErrore);
+  await clicca(app, page, '.sn-popup-close');
+  await expect.poll(() => conta(app, page, '.sn-popup'), { timeout: 10_000 }).toBe(0);
+
+  // Chiesta di nuovo, i due pezzi già fatti tornano senza rimandarli; il riquadro fermo dice fin dove è arrivato, non che
+  // lavora ancora, e «Riprendi» la finisce senza perdere il testo se l'errore si ripete.
+  const strato = await paginaDelloStrato(app, page);
+  menu = await apriMenu(page, '#a');
+  await menu.scegli('Trascrivi');
+  const errore = strato.locator('.sn-popup .sn-msg-error');
+  await expect(errore).toContainText(/Interrotta a 1:\d\d di 1:10\./, { timeout: 60_000 });
+  await expect(strato.locator('.sn-popup-meta')).toHaveText('Durata 1:10');
+  expect(await testoDelRiquadro(app, page)).toMatch(/PEZZO-1[\s\S]*PEZZO-2/);
+  await strato.screenshot({ path: join('tests', '.shots', 'trascrivi-audio-interrotta.png') });
+  const riprendi = strato.getByRole('button', { name: 'Riprendi' });
+  await expect(riprendi).toHaveAttribute('title', /Riprendi da 1:\d\d/);
+  const primaDiRiprendere = await app.evaluate(() => globalThis.__chiamate);
+  await riprendi.click();
+  await expect.poll(() => app.evaluate(() => globalThis.__chiamate), { timeout: 60_000 }).toBeGreaterThan(primaDiRiprendere);
+  await expect(errore).toHaveCount(1, { timeout: 60_000 });
+  expect(await testoDelRiquadro(app, page)).toMatch(/PEZZO-1[\s\S]*PEZZO-2/);
+  await app.evaluate(() => { globalThis.__guasto = ''; });
+  await riprendi.click();
+  await expect.poll(() => testoDelRiquadro(app, page), { timeout: 60_000 }).toMatch(/PEZZO-1[\s\S]*PEZZO-2[\s\S]*PEZZO-3/);
+  await expect(errore).toHaveCount(0);
+  expect(await app.evaluate(() => globalThis.__pezzi.length), 'i pezzi già fatti non tornano al modello').toBe(3);
+});
+
+test('in chat: una trascrizione lunga dice a che minuto è, lo Stop non manda altri pezzi e tiene il testo, richiesta riparte da lì', async ({ app, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  await trascrittoreFinto(app);
+  await app.evaluate(() => {
+    globalThis.SN_PROVIDER_OPENROUTER.transcribe = async ({ audioBase64 }) => {
+      const secondi = (Buffer.from(String(audioBase64 || ''), 'base64').length - 44) / 32000;
+      const n = globalThis.__pezzi.push({ secondi });
+      await new Promise((r) => setTimeout(r, 700));
+      return { text: `PEZZO-${n}`, usage: { seconds: secondi, costUsd: 0.0001 }, generationId: null };
+    };
+  });
+  const src = testServer.asset(wav(600), 'audio/wav');
+  const chat = await openTab('filo://newtab/');
+  await chatConArgomenti(app, { url: src });
+  await chiedi(chat, `trascrivi ${src}`);
+
+  // A che punto è, in minuti, e il testo già scritto si legge aprendo il nodo mentre lavora.
+  const nodo = chat.locator('.dash-activity-seg', { hasText: 'Trascrivo l\'audio' }).last();
+  await expect(nodo.locator('.dash-activity-seg-label')).toHaveText(/^Trascrivo l'audio · [1-9]:\d\d di 10:00$/, { timeout: 60_000 });
+  await nodo.locator('.dash-activity-seg-head').click();
+  await expect(nodo.locator('.dash-activity-trascritto')).toContainText('PEZZO-1');
+  await chat.screenshot({ path: join('tests', '.shots', 'trascrivi-chat-in-corso.png') });
+
+  await chat.locator('#stopBtn').click();
+  const allaFermata = await app.evaluate(() => globalThis.__pezzi.length);
+  const blocco = chat.locator('.dash-activity').last();
+  await expect(blocco).toContainText(/fermata a \d:\d\d di 10:00/, { timeout: 10_000 });
+  await chat.waitForTimeout(2500);
+  expect(await app.evaluate(() => globalThis.__pezzi.length), 'dopo lo Stop non parte nessun pezzo').toBe(allaFermata);
+  expect(allaFermata).toBeLessThan(20);
+  await expect(chat.locator('.dash-activity-trascritto').first()).toContainText('PEZZO-1');
+  await chat.screenshot({ path: join('tests', '.shots', 'trascrivi-chat-fermata.png') });
+
+  const esito = await esitoDellaChat(app, chat, `trascrivi ${src}`);
+  expect(esito).toMatch(/PEZZO-1\b[\s\S]*10:00|10:00[\s\S]*PEZZO-1\b/);
+  // Al più i due in volo alla fermata ripartono: gli altri li aveva già.
+  expect(await app.evaluate(() => globalThis.__pezzi.length)).toBeLessThanOrEqual(22);
+});
+
+test('un video in alta definizione di 200 MB con un minuto di audio si trascrive: il peso delle immagini non conta', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await trascrittoreFinto(app);
+  const src = testServer.asset(mp4DiSilenzio(70, 200 * 1024 * 1024), 'video/mp4');
+  const chat = await openTab('filo://newtab/');
+  await chatConArgomenti(app, { url: src });
+  const esito = await esitoDellaChat(app, chat, `trascrivi ${src}`);
+  expect(esito).toMatch(/durata 1:10, 3 pezzi/);
+  expect(esito).toMatch(/PEZZO-1[\s\S]*PEZZO-2[\s\S]*PEZZO-3/);
 });
 
 test('nessun fornitore sa trascrivere col modello scelto: l\'avviso manda dove il modello si cambia davvero', async ({ app, openTab, testServer }) => {
