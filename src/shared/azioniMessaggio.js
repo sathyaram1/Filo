@@ -90,6 +90,15 @@
     try { campo.setSelectionRange(campo.value.length, campo.value.length); } catch (_) {}
   }
 
+  // Ciò che una bolla mostra senza che il messaggio l'abbia scritto: le etichette delle fonti, le immagini, i tasti.
+  const NON_SCRITTO = '.filo-fonte, .filo-galleria, button';
+  // Le parole di un pezzo di bolla, senza ciò che non è scritto.
+  function parole(range) {
+    const f = range.cloneContents();
+    for (const n of f.querySelectorAll(NON_SCRITTO)) n.remove();
+    return f.textContent;
+  }
+
   // La parte della selezione che sta nel messaggio `el` (`testo`), e quello che la precede in `el` (`prima`); `null` se
   // non ne tocca niente. Dentro un'ombra (l'Aiuto sui siti) la selezione è della sua radice.
   function selezioneIn(el) {
