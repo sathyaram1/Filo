@@ -33,6 +33,7 @@
     share: 'Prende l\'indirizzo della cosa indicata, da mandare a qualcuno.',
     redeemInvite: 'Usa il codice d\'invito contenuto nel collegamento.',
     playPause: 'Fa partire o mette in pausa.',
+    next: 'Passa al brano dopo.',
     mute: 'Accende o spegne l\'audio di questo filmato.',
     speed: 'Cambia la velocità del filmato: la rotella sull\'icona la alza e la abbassa.',
     loop: 'Fa ricominciare il filmato da capo quando finisce, finché lo spegni.',
