@@ -143,7 +143,7 @@ internal class Scarichi(private val pagine: Pagine) {
 
     private fun leggi(id: Long): Stato? = gestore.query(DownloadManager.Query().setFilterById(id))?.use { c ->
         if (!c.moveToFirst()) return null
-        val stato = c.numero(DownloadManager.COLUMN_STATUS).toInt()
+        val stato = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
         Stato(
             stato == DownloadManager.STATUS_SUCCESSFUL || stato == DownloadManager.STATUS_FAILED, stato == DownloadManager.STATUS_SUCCESSFUL, stato == DownloadManager.STATUS_PAUSED,
             c.numero(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR), c.numero(DownloadManager.COLUMN_TOTAL_SIZE_BYTES),
