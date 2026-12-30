@@ -158,10 +158,22 @@
       ctx.prof++;
       ctx.defs[n] = { tipo: m.tipo, termine: termineHtml.replace(/<[^>]*>/g, ''), html: inlineMd(m.spiegazione, ctx) };
       ctx.prof--;
-      out += stash('<span class="' + SPIEGA_CLASS + '" data-spiega="' + n + '" tabindex="0">' + termineHtml + '</span>');
-      i = m.fine;
-    }
-    return out;
+      return stash('<span class="' + SPIEGA_CLASS + '" data-spiega="' + n + '" tabindex="0">' + termineHtml + '</span>');
+    });
+  }
+
+  // Il marcatore ancora aperto in coda a un testo: dove comincia, la sua barra e dove comincia il termine. Null se non c'è.
+  function marcatoreAperto(t) {
+    const riga = t.lastIndexOf('\n') + 1;
+    const coda = t.slice(riga);
+    const { aperte } = graffe(coda);
+    const insieme = new Set(aperte);
+    const prima = aperte.find((i) => coda[i + 1] === '{' && insieme.has(i + 1));
+    if (prima == null) return null;
+    const barra = coda.indexOf('|', prima + 2);
+    if (barra <= prima + 2) return null;
+    const pagina = /^pagina:\s*/i.exec(coda.slice(prima + 2, barra));
+    return { inizio: riga + prima, da: riga + prima + 2 + (pagina ? pagina[0].length : 0), barra: riga + barra };
   }
 
   // Le immagini vanno via prima delle righe (un SVG va a capo), e in coda a un testo che arriva un marcatore
