@@ -525,7 +525,7 @@ class Registro(
     }
 
     override suspend fun apri(riga: RigaNotifica): Boolean {
-        val fatto = inFila { aperture[riga.chiave] }?.let(::manda) == true || contesto.packageManager.getLaunchIntentForPackage(riga.pacchetto)
+        val fatto = inFila { aperture[riga.chiave]?.takeIf { stessaChat(riga) } }?.let(::manda) == true || contesto.packageManager.getLaunchIntentForPackage(riga.pacchetto)
             ?.let { runCatching { contesto.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess } == true
         // Una già tolta senza aprirla resta così: è un esempio per il filtro.
         if (fatto) inFila { notifiche.leggi(riga.id)?.takeIf { it.fine == null && it.apertaIl == null }?.let { notifiche.aggiorna(it.copy(apertaIl = adesso())) } }
