@@ -632,11 +632,11 @@
     const aggiornaNota = () => {
       const o = oltre();
       nota.classList.toggle('sn-oltre', !!o);
-      nota.textContent = [o ? `${o}.` : '', ...fisse].filter(Boolean).join(' ');
+      nota.textContent = [o ? `${o}.` : '', ...righe()].filter(Boolean).join('\n');
       nota.hidden = !nota.textContent;
     };
     aggiornaNota();
-    return { oltre, aggiornaNota };
+    return { oltre, prepara, aggiornaNota };
   }
 
   // Livello 2 — popup di conferma con spiegazione + OK/Annulla.
