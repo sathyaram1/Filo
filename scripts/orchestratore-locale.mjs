@@ -159,7 +159,7 @@ export function percorsi(env = process.env, root = ROOT) {
   const funzioni = cartellaDelServer(radice);
   const serverRadice = funzioni ? dirname(funzioni) : '';
   const note = resolve(env.FILO_ORCH_DIR || join(radice, '..', 'orchestratore-locale'));
-  const fileRegole = join(radice, '..', REGOLE_DEI_SOTTOAGENTI);
+  const fileRegole = join(radice, '..', 'SOTTOAGENTI-LOCALI.md');
   return {
     radice,
     serverRadice,
