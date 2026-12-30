@@ -525,7 +525,7 @@ export async function rigaSporco(cosa, motivi, opts = {}) {
   if (r.puliti && !r.sporcati && !r.errori.length) return `Biglietto della sessione NON sporcato: ${cosa} viene da testo fidato.`;
   if (r.senzaBiglietto) return `Nessun biglietto trovato da qui, quindi il server non saprà che hai letto ${cosa}: se poi apri qualcosa dillo nel testo, e se la sessione ha un biglietto in un altro repo dichiaralo da lì con node scripts/biglietto.mjs sporca "${cosa}".`;
   if (r.sporcati) return `Biglietto della sessione sporcato (${motivi.join('; ')}): da qui ciò che scrivi nasce non fidato.`;
-  if (r.inAttesa) return `Server non raggiunto (${r.errori.join('; ')}): lo sporco (${motivi.join('; ')}) è annotato in locale e parte alla prossima chiamata; intanto ciò che scrivi da qui nasce non fidato.`;
+  if (r.inAttesa) return `Server non raggiunto (${r.errori.join('; ')}): la lettura (${motivi.join('; ')}) è annotata in locale e parte alla prossima chiamata; intanto, se il testo può non essere fidato, da qui non si scrive.`;
   return `Biglietto NON sporcato (${r.errori.join('; ')}): dichiaralo con node scripts/biglietto.mjs sporca "${cosa}".`;
 }
 
