@@ -334,7 +334,9 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
             Channel<Unit>(1).let { fatto -> metti { fatto.send(Unit) }; fatto.receive() }
             val testo = risposte.leggi(risposta.id)?.testo.orEmpty()
             val esito = scrittore.riscrivi(chat, testo, modo)
-            if (esito is Esito.Si) risposte.riscrivi(risposta.id, testo, esito.cosa, testo, DA_RIEMPIRE in esito.cosa, servizi.impostazioni.leggi(PerTe.MODELLO), adesso())
+            // «Riscrivi» risponde a tutti i messaggi, anche a quelli arrivati dopo; accorciata o più formale risponde a quelli di prima.
+            val (fino, impronta) = if (modo == Modo.RISCRIVI) chat.ultima.id to chat.impronta else risposta.fino to risposta.impronta
+            if (esito is Esito.Si) risposte.riscrivi(risposta.id, testo, esito.cosa, testo, DA_RIEMPIRE in esito.cosa, servizi.impostazioni.leggi(PerTe.MODELLO), fino, impronta, adesso())
             _riscrive.update { m -> if (esito is Esito.No) m + (risposta.id to esito.causa) else m - risposta.id }
         }
     }
