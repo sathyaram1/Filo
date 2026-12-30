@@ -202,7 +202,7 @@
       }
       const attaccate = tab.stretta && righe.every((r) => strette(r.celle));
       const intera = tab.n > 2 || (righe.length >= 2 && (tab.nomi || attaccate)) || (tab.noti && attaccate);
-      return { righe, fine: i, intera, colonne: intera || tab.nomi ? tab.colonne : tab.colonne.filter((c) => c.i !== 0) };
+      return { righe, fine, intera, colonne: intera || tab.nomi ? tab.colonne : tab.colonne.filter((c) => c.i !== 0) };
     }
     // I valori di una riga. Con le celle fuori misura non si sa quale è spezzata: dalla colonna segreta fino a quante ne
     // restano dopo è un valore solo («luca,Tuli!pano,88»), se una di quelle celle lo è.
