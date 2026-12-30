@@ -129,7 +129,11 @@
     const A = global.SN_AUTONOMIA;
     if (typeof entry.uscita === 'function' && A) {
       let s = { tipo: '', scritto: false };
-      try { s = A.segretoDettaglio(entry.uscita(action), { richiesta: ctx.richiesta || '' }); } catch (_) { s = { tipo: 'chiave', scritto: false }; }
+      try {
+        const testo = testoInUscita(action);
+        const letta = ctx.uscitaLetta;
+        s = A.segretoDettaglio(testo, { richiesta: ctx.richiesta || '', letti: letta && letta.testo === testo ? letta.valori : null });
+      } catch (_) { s = { tipo: 'chiave', scritto: false }; }
       if (s.tipo) { segreto = s.tipo; chiesta = s.scritto; costo = A.COSTO_MAX; }
       if (s.scritto && Array.isArray(s.valori)) segreti = s.valori;
     }
