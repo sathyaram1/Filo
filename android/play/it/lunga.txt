@@ -4,7 +4,7 @@ TROVA
 Scrivi due lettere e trovi app, persone e le cose che hai già chiesto a Filo. «giulai bru» trova Giulia Bruni.
 
 CHIEDI
-Fai una domanda e la risposta arriva nel filo, una conversazione sola che resta sul telefono. Puoi allegare una foto, un PDF o un testo. Le risposte le scrive un'intelligenza artificiale, Claude di Anthropic: può sbagliare, quindi le cose importanti controllale. Se una risposta non va bene, tienila premuta e segnalala.
+Fai una domanda e la risposta arriva nel filo, una conversazione sola, salvata sul telefono. Con la domanda va ad Anthropic anche ciò che c'è nel filo degli ultimi tre giorni, così Filo sa di cosa parlate. Puoi allegare una foto, un PDF o un testo. Le risposte le scrive un'intelligenza artificiale, Claude di Anthropic: può sbagliare, quindi le cose importanti controllale. Se una risposta non va bene, tienila premuta e segnalala.
 
 FAI
 «timer 10 minuti per la pasta», «svegliami alle 7 e mezza», «non disturbare fino alle 14», «chiama Marta». Le frasi semplici funzionano anche senza rete. Un messaggio, una chiamata o un impegno Filo li prepara, e li mandi tu. Ciò che si può annullare ha «Annulla» accanto.
