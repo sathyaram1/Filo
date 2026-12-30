@@ -143,7 +143,7 @@
         else if (e.inputType === 'historyRedo') finoInFondo('redo');
         else {
           // Con una tastiera che compone (accenti, cinese) spostare il testo a metà ne interromperebbe la scrittura.
-          if (!e.isComposing && fuoriRiga()) document.execCommand('formatBlock', false, 'P');
+          if (!e.isComposing && fuoriRiga()) mettiInRiga();
           converti();
         }
       } finally { inCorso = false; }
