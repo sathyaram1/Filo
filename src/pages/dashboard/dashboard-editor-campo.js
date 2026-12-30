@@ -16,7 +16,6 @@
   const CORREZIONE_MS = 160;
 
   function durata() {
-    try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0; } catch (_) {}
     const T = global.SN_THEME_TOKENS;
     let v = '';
     try { v = getComputedStyle(document.documentElement).getPropertyValue('--dash-editor-campo'); } catch (_) {}
