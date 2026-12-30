@@ -44,8 +44,9 @@ const TIPI = {
   apri_mazzo: 'APRI_MAZZO',
 };
 
+// `finito` è sempre obbligatorio: lasciato facoltativo il modello lo dimentica una volta su due, e paga un giro in più.
 function fn(name, description, properties, required = []) {
-  return { type: 'function', function: { name, description, parameters: { type: 'object', properties, required } } };
+  return { type: 'function', function: { name, description, parameters: { type: 'object', properties, required: properties.finito ? [...required, 'finito'] : required } } };
 }
 const categorie = {
   type: 'object',
