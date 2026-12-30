@@ -162,7 +162,7 @@ internal class Scarichi(private val pagine: Pagine) {
         val link = VoceDiMenu("Copia link") { pagine.copia(cosa.indirizzo) }
         val annulla = VoceDiMenu("Annulla") { seguiti.remove(id)?.cancel(); gestore.remove(id); memoria.edit { remove("$id") }; via() }
         mostra(
-            cosa,
+            cosa.incognito,
             when {
                 stato.riuscito -> Avviso(
                     chi(id), Avviso.Ordine.SCARICO, "${cosa.nome}$resta · Apri", alVia = via,
