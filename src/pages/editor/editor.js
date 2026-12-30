@@ -2188,7 +2188,7 @@
     host.appendChild(pad);
   }
 
-  const righe = window.SN_EDITOR_RIGHE.crea({ docEl, exec });
+  const RIGHE = window.SN_EDITOR_RIGHE.crea({ docEl, exec });
 
   // Titoli collassabili
   function headingLevel(el) {
