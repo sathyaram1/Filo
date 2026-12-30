@@ -91,7 +91,7 @@ test('un audio vietato non si trascrive dal tasto destro di un sito né dalla ch
     : new Response('<audio src="/v.wav"></audio>', { headers: { 'content-type': 'text/html' } })));
   const chat = () => Media.perLaChat({ url: 'https://vocali.example/pagina' });
   assert.equal((await chat()).output.errore, 'VIETATO');
-  Media._ricordate.set('normale|https://vocali.example/pagina', { testo: 'il segreto', impronta: Lettore.improntaDeiByte(byte) });
+  Media._ricordate.set('normale|0|https://vocali.example/pagina', { testo: 'il segreto', impronta: Lettore.improntaDeiByte(byte) });
   assert.ok(!JSON.stringify(await chat()).includes('il segreto'));
 });
 
