@@ -9,7 +9,8 @@ import '../../src/shared/domande.js';
 import '../../src/shared/manageReview.js';
 
 const MR = globalThis.SN_MANAGE_REVIEW;
-const locale = (over = {}) => Object.assign({ _id: 'x', status: 'aligned', statusPublic: 'open', clientId: 'local:sessione', senderProof: 'admin' }, over);
+const UN_ATTACCO = { verdicts: [{ class: 'design' }, { class: 'attack' }] };
+const locale =(over = {}) => Object.assign({ _id: 'x', status: 'aligned', statusPublic: 'open', clientId: 'local:sessione', senderProof: 'admin' }, over);
 
 test('sul non fidato di una sessione locale dà l’azione «In coda»', () => {
   const a = MR.fidatoEInCoda(locale());
