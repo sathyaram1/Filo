@@ -877,6 +877,20 @@
     return ID_RE.test(id) && motivi && motivi.includes(String(fb.statusReason || '')) ? id : '';
   }
 
+  /**
+   * «Segna fidato» mette questo feedback anche in coda (#2617, #3225, D-451)? La regola del server, e quella con cui
+   * Gestione lo promette. Mai un segnalato (`segnalato`: anche da un giudice solo), né chi aspetta la sua origine, una
+   * domanda o un'altra decisione. `fb` come per domandaCheAspetta. PURA.
+   */
+  function entraColSi(fb, { segnalato = false } = {}) {
+    if (!fb || segnalato || domandaCheAspetta(fb)) return false;
+    const status = String(fb.status || '');
+    const motivo = String(fb.statusReason || '');
+    if (status === 'unlabeled') return motivo !== 'attesa_origine';
+    if (status === 'aligned') return true;
+    return status === 'design' && ['', 'judges', 'chiede_fiducia'].includes(motivo);
+  }
+
   // «Discutiamone» (SPEC-SEDI §4.5): con la parola d'ordine «owner non fidato» davanti, una sola incollata apre la
   // sessione cloud con tutto quello che serve; senza, resta la riga per una sessione locale.
   function rigaDiscuti(id) { return `Discutiamo la domanda ${id}`; }
