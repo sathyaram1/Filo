@@ -88,7 +88,10 @@ export function preparaServer({ clone, ramo, ruolo, ripartenze = [], precedenti 
   const c = git(clone, passo);
   if (!c.ok) return { ok: false, uscita: 1, testo: `nel clone ${clone} git ${passo.join(' ')} non riesce: ${c.err}` };
   stato.head = git(clone, ['rev-parse', 'HEAD']).out;
-  stato.ripartenze = ripartenze.filter(ramoAccettabile).map((x) => ({ ramo: x, sulServer: ha(`refs/remotes/origin/${x}`) }));
+  // Un ramo che ha già commit suoi ha già preso da quelli di prima ciò che serviva: rinominarli lo farebbe riportare.
+  const vuoto = git(clone, ['merge-base', '--is-ancestor', 'HEAD', 'refs/remotes/origin/main']).ok;
+  const sulServer = precedenti && vuoto ? tentativiSulServer(git, clone, precedenti, ramo) : [];
+  stato.ripartenze = [...new Set([...ripartenze.filter(ramoAccettabile), ...sulServer])].map((x) => ({ ramo: x, sulServer: ha(`refs/remotes/origin/${x}`) }));
   return { ok: true, stato };
 }
 
