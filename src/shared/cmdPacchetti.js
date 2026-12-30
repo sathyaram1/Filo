@@ -162,6 +162,16 @@
       rischiose: ['script-shell', 'node-options', 'shell', 'editor', 'viewer', 'browser', 'git', 'logs-dir', 'userconfig', 'globalconfig'],
       registro: lista('--registry -reg'),
       proxy: lista('--proxy --https-proxy'),
+      // Vogliono una cartella, un file o un indirizzo, e ogni npm le conosce: la parola dopo è sempre loro.
+      sempre: lista(`-C --prefix --userconfig --globalconfig --cache --cafile --ca --cert --key --proxy --https-proxy --registry -reg
+        --shell --editor --viewer --git`),
+      // I comandi che fanno qualcosa, e i loro altri nomi. Un npm che non conosce un'opzione ne prende il valore come
+      // comando, e quali conosca dipende dalla versione: di `--before run list` si paga il più caro dei due modi di leggerlo.
+      agiscono: lista(`access add adduser author build bugs cache ci cit cleaninstall completion config create ddp dedupe deprecate
+        disttags docs edit exec explore finddupes fund get home hook init innit install installcitest installtest isntall issues link
+        ln login logout org ogr owner pack pkg profile prune publish rb rebuild remove repo restart rm rum runscript set shrinkwrap
+        sit star stars start stop team test tst token udpate unbuild uninstall unlink unpublish unstar update upgrade urn verison
+        version audit xmas substack visnup ic installclean isntallclean`),
     },
     pip: {
       valore: lista(`--log --log-file --local-log --python --proxy --retries --timeout --default-timeout --exists-action --trusted-host
