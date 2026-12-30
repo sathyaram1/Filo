@@ -285,6 +285,39 @@ class PerTeTest {
     }
 
     @Test
+    fun `un messaggio corretto mentre si guarda si legge col testo nuovo, e niente si sposta`() {
+        val id = arriva("Cliente Finto", "Facciamo 120 euro, ok?")
+        pronte(2)
+        apri()
+        siLegge("«Facciamo 120 euro, ok?»")
+        fun tasti() = schermo.onAllNodesWithText("Manda a Cliente Finto").fetchSemanticsNodes().map { it.boundsInRoot }
+        val dove = tasti()
+        cambia(id) { it.copy(testo = "Facciamo 150 euro, ok? E la consegna la paghi tu, che per me è lontano e non ci sto dentro") }
+        siLegge("Ha scritto ancora: «Facciamo 150 euro")
+        schermo.onNodeWithText("120 euro", substring = true).assertDoesNotExist()
+        assertEquals(dove, tasti())
+    }
+
+    @Test
+    fun `riscritta dopo un altro messaggio e mandata, risponde anche a quello`() {
+        registro.registro.esito = EsitoRisposta.Affidata(CompletableDeferred(Unit))
+        modello.pezzi = ModelloFinto.cheRisponde("""{"frase":"Chiede il cambio","domanda":true,"risposta":"Va bene"}""").pezzi
+        arriva("Giulia Finta", "Domani mi faresti la mattina?")
+        pronte(1)
+        apri()
+        siLegge("Va bene")
+        arriva("Giulia Finta", "Anzi, dopodomani")
+        siLegge("Ha scritto ancora")
+        modello.pezzi = ModelloFinto.cheRisponde("""{"testo":"Dopodomani va benissimo"}""").pezzi
+        menuDi("Va bene")
+        voce("Riscrivi")
+        siLegge("Dopodomani va benissimo")
+        schermo.onNodeWithText("Manda a Giulia Finta").performClick()
+        siLegge("Mandato alle")
+        finche("nessuno aspetta più, invece di ${motore.quadro.value!!.conversazioni}") { motore.quadro.value!!.conversazioni.isEmpty() }
+    }
+
+    @Test
     fun `un messaggio cancellato porta via la risposta non toccata, e tiene quella scritta dall'utente`() {
         val giulia = arriva("Giulia Finta", "Domani mi faresti la mattina?")
         val ada = arriva("Ada Finta", "Vieni?")
