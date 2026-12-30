@@ -42,9 +42,10 @@ abstract class Archivio : RoomDatabase() {
     abstract fun fonti(): TabellaFonti
     abstract fun risposte(): TabellaRisposte
     abstract fun pagine(): TabellaPagine
+    abstract fun impegni(): TabellaImpegni
 
     companion object {
-        const val VERSIONE = 11
+        const val VERSIONE = 12
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
