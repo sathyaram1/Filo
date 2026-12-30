@@ -16,6 +16,8 @@ import { docx, pdf, zip } from './helpers/documentiFinti.mjs';
 
 const FOTO = join(process.cwd(), 'tests', 'fixtures', 'provenienza', 'c2pa-ufficiale-ai.png');
 const REPORT = '2026-10-30-riquadro.html';
+// Filo guarda dentro: un contenuto finto risulterebbe un file col nome sbagliato (#3496).
+const PRESENTAZIONE = zip({ '[Content_Types].xml': '<x/>', 'ppt/presentation.xml': '<x/>' });
 const href = (...p) => pathToFileURL(join(...p)).href;
 const aspetta = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
