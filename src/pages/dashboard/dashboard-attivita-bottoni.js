@@ -194,42 +194,42 @@
         const Ui = window.SN_CONFIRM_UI;
         const opts = { title: 'Filo chiede conferma', text: a._confirm.text || '', parti: a._confirm.parti, avviso: a._confirm.avviso || '' };
         // #1668 — gli allegati di una segnalazione si vedono in miniatura prima del sì; li prende il main dalla chat.
-        let allegati = null;
         const preparati = {};
+        const chatQui = chat || chatAttuale() || '';
+        let chiusa = false;
         if (type === 'INVIA_FEEDBACK') {
-          try {
-            const p = await send({ type: MSG.FILO_FEEDBACK_ALLEGATI, action: a, chatId: chat || chatAttuale() || '' });
-            if (p && p.ok && ((p.allegati || []).length || (p.scartati || []).length)) allegati = p;
-          } catch (_) {}
-          // #1664 — una foto oltre il tetto o un AVIF dal disco si ridisegna qui, con la regola della casella «Invia feedback».
+          let p = null;
+          try { p = await send({ type: MSG.FILO_FEEDBACK_ALLEGATI, action: a, chatId: chatQui }); } catch (_) {}
+          const allegati = (p && p.ok && p.allegati) || [];
           const IC = window.SN_IMMAGINI_CHAT;
-          for (const v of (allegati && allegati.allegati) || []) {
-            if (!v.daPreparare || !v.anteprima || !IC || typeof IC.perLaSegnalazione !== 'function') continue;
-            delete v.daPreparare;
-            try {
-              const b = IC.blobDa(v.anteprima);
-              const pronta = b ? await IC.perLaSegnalazione(new File([b], v.nome || 'immagine', { type: b.type })) : null;
-              const url = pronta && pronta.file ? await new Promise((ok) => {
-                const r = new FileReader();
-                r.onload = () => ok(typeof r.result === 'string' ? r.result : '');
-                r.onerror = () => ok('');
-                r.readAsDataURL(pronta.file);
-              }) : '';
-              if (url) {
-                preparati[v.id] = url;
-                v.anteprima = url;
-                delete v.problema;
-              } else {
-                delete v.anteprima;
-                if (pronta && pronta.motivo) v.problema = pronta.motivo;
-              }
-            } catch (_) { delete v.anteprima; }
+          const pesoFermata = (v) => (IC && v.anteprima && !v.daPreparare ? IC.pesoFermata(v.anteprima) : 0);
+          for (const v of allegati) if (pesoFermata(v)) v.avviso = IC.avvisoFerma(pesoFermata(v));
+          // #1664 — una foto oltre il tetto o un AVIF dal disco si ridisegna qui, con la regola della casella «Invia
+          // feedback», mentre la conferma è già aperta. Una alla volta: ognuna tiene in memoria una foto intera.
+          let prima = Promise.resolve();
+          for (const v of allegati.filter((x) => x.daPreparare && IC)) {
+            const { id, nome, problema = 'non si legge' } = v;
+            let intera = v.anteprima || '';
+            delete v.anteprima;
+            v.attesa = prima.then(async () => {
+              if (chiusa) return {};
+              if (!intera) intera = (await send({ type: MSG.FILO_FEEDBACK_ALLEGATI, action: a, chatId: chatQui, ridisegna: id }))?.dataUrl || '';
+              const b = IC.blobDa(intera);
+              intera = '';
+              const pronta = b ? await IC.perLaSegnalazione(new File([b], nome || 'immagine', { type: b.type })) : null;
+              const url = pronta && pronta.file ? await IC.comeDataUrl(pronta.file) : '';
+              if (!url) return { problema: (pronta && pronta.motivo) || problema };
+              preparati[id] = url;
+              return { anteprima: url, ...(pronta.avviso ? { avviso: pronta.avviso } : {}) };
+            }).catch(() => ({ problema }));
+            prima = v.attesa;
           }
-          if (allegati) Object.assign(opts, { allegati: allegati.allegati || [], scartati: allegati.scartati || [], limiti: allegati.limiti });
+          if (allegati.length || (p && p.scartati && p.scartati.length)) Object.assign(opts, { allegati, scartati: p.scartati || [], limiti: p.limiti });
         }
         const ok = Ui
           ? await (a._confirm.level >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts))
           : window.confirm(opts.text); // fallback se il modulo non è caricato
+        chiusa = true;
         // Col popup aperto qui, la risposta è arrivata da un'altra home.
         if (btn.disabled) return;
         if (!ok) {
