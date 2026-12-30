@@ -191,7 +191,7 @@
       // l'auto-apertura sequenziale possa attendere l'una prima della successiva.
       async function runConfirm() {
         if (btn.disabled) return;
-        const Ui = window.SN_CONFIRM_UI;
+        const Conferma = window.SN_CONFERMA_AZIONE;
         const opts = { title: 'Filo chiede conferma', text: a._confirm.text || '', parti: a._confirm.parti, avviso: a._confirm.avviso || '' };
         // #1668 — gli allegati di una segnalazione si vedono in miniatura prima del sì; li prende il main dalla chat.
         const preparati = {};
