@@ -82,7 +82,7 @@ internal class Riquadri(val servizi: Servizi, val adesso: () -> Long, fonti: () 
     fun siDisfa(ricevuta: String): Boolean = runCatching { lette(ricevuta) }.getOrNull()?.let { (_, dopo) -> stato.value.descrizione.let { a -> if (dopo == null) a == null else a?.comE(dopo) == true } } == true
     fun disfa(ricevuta: String): Boolean = siDisfa(ricevuta).also { if (it) scrivi(lette(ricevuta).first) }
 
-    fun segna(parte: Parte, quale: Int) = stato.value.descrizione?.let { scrivi(it.segna(parte, quale)) }
+    fun segna(riga: Int, posto: Int, quale: Int) { attuale?.let { scrivi(it.segna(riga, posto, quale)) } }
 
     fun sposta(dove: Dove) { impostazioni.scrivi(Riquadro.DOVE, dove) }
     override fun eLui(cosa: CosaTrascinabile) = cosa.origine === this
