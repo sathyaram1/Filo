@@ -43,12 +43,10 @@ class ImpegniSulTelefonoTest {
 
     @After
     fun rimetti() {
-        runBlocking { pezzi.agenda.tutti }.let { runBlocking { it.collectUnaVolta().forEach { r -> pezzi.agenda.togli(r.chiave) } } }
+        runBlocking { pezzi.agenda.tutti.first().forEach { pezzi.agenda.togli(it.chiave) } }
         calendario?.let { app.contentResolver.delete(it, null, null) }
         dito.dropShellPermissionIdentity()
     }
-
-    private suspend fun kotlinx.coroutines.flow.Flow<List<red.filo.app.comune.archivio.RigaImpegno>>.collectUnaVolta() = kotlinx.coroutines.flow.first(this)
 
     @Test
     fun ilPromemoriaSuonaDaSeAllOraGiusta() {
