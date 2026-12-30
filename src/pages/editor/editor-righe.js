@@ -65,10 +65,22 @@
 
     function mettiInRiga() {
       const sel = global.getSelection();
-      const { anchorNode, anchorOffset } = sel;
+      // Chromium lascia il cursore davanti al testo appena spostato, che è in nodi nuovi: si ritrova contando i caratteri.
+      let primo = sel.anchorNode;
+      while (primo !== docEl && primo.parentNode !== docEl) primo = primo.parentNode;
+      while (primo !== docEl && primo.previousSibling && !BLOCCO.test(primo.previousSibling.nodeName)) primo = primo.previousSibling;
+      const prima = document.createRange();
+      prima.setStart(primo, 0);
+      prima.setEnd(sel.anchorNode, sel.anchorOffset);
+      let mancano = primo === docEl ? 0 : prima.toString().length;
       document.execCommand('formatBlock', false, 'P');
-      // Chromium lascia il cursore davanti al testo appena spostato.
-      if (anchorNode !== docEl && docEl.contains(anchorNode)) sel.collapse(anchorNode, anchorOffset);
+      const riga = bloccoAlCursore();
+      if (!riga || !mancano) return;
+      const w = document.createTreeWalker(riga, NodeFilter.SHOW_TEXT);
+      for (let t = w.nextNode(); t; t = w.nextNode()) {
+        if (mancano <= t.length) { sel.collapse(t, mancano); return; }
+        mancano -= t.length;
+      }
     }
 
     // Il salvataggio legge un blocco solo per volta:un elenco DENTRO un paragrafo, un titolo o una citazione, dove lo
