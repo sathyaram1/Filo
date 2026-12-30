@@ -595,6 +595,8 @@ service cloud.firestore {
                     'localApproval',
                     // #903: i feedback che aspetta (forma: waitsForValido).
                     'waitsFor',
+                    // #3790: il segno «problema di sicurezza», che tiene il testo fuori dalla bacheca.
+                    'sicurezza',
                     // `senderProof` no: la prova nasce col documento, dopo non la scrive nessun client (#1037).
                     'capabilityGapId']) // F4: permettere update del gap id (backfill)
         // S1.F2.1: status accetta l'enum esistente O un ciphertext FENC1: (gate on).
