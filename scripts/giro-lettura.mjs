@@ -199,7 +199,7 @@ export function righeApplicato(r) {
   const doppioni = r.unioni || r.doppioniArchiviati || r.nonUniti || r.doppioniNonArchiviati ? [
     `Unioni fatte: ${a(r.unioni).length ? a(r.unioni).map((x) => `${gruppo(x.numeri)} in #${x.pacchetto}`).join(', ') : '-'}; doppioni archiviati: ${elenco(a(r.doppioniArchiviati).map((x) => x.numero))}.`,
     ...a(r.nonUniti).map((x) => `${gruppo(x.numeri)}: unione non fatta (${detto(x.motivo)}).`),
-    ...a(r.doppioniNonArchiviati).map((x) => `#${x.numero}: doppione non archiviato (${x.motivo}).`),
+    ...a(r.doppioniNonArchiviati).map((x) => `#${x.numero}: doppione non archiviato (${detto(x.motivo)}).`),
   ] : [];
   return [
     `Applicato: ${a(r.fila).length} in fila (${elenco(a(r.fila))}), ${a(r.rimandati).length} rimandati, ${a(r.catalogo).length} in catalogo, `
