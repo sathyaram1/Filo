@@ -241,6 +241,7 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
             inFondo -> { filo.togli(id); filo.aggiungi(riga).id }
             else -> { if (riga != vecchia) filo.aggiorna(id, riga); id }
         }
+        chieste -= r.chiave
         val salvata = r.copy(evento = evento)
         tabella.scrivi(salvata)
         rimettiLaSveglia()
