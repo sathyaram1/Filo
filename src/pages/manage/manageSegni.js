@@ -7,6 +7,7 @@
   function init(pagina) {
     const {
       FILA, MR, mgList, FORME_SVG, AUTHOR_META, TH, opzSezioni, esc, renderList, sendToMain, formatDateTime,
+      feedbackConId,
     } = pagina;
 
     // Priorità (1-3 pallini), solo per l'owner e solo dove serve agire: più pallini pieni = le
