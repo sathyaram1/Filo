@@ -350,7 +350,7 @@ internal class Compito(
     private suspend fun siPuoLeggere() {
         val qui = sito
         if (qui in siLeggono || !pagina!!.chiedePrima()) return
-        if (!si("Per lavorare su $qui mando al modello il testo delle sue pagine. Password, codici e numeri di carta no. Va bene?")) throw Finito(perche = "Senza leggere la pagina non posso lavorarci")
+        if (!si("Per lavorare su $qui mando al modello il testo delle sue pagine. Password, codici e numeri di carta no. Va bene?", entrare = true)) throw Finito(perche = "Senza leggere la pagina non posso lavorarci")
         siLeggono += qui
     }
 
