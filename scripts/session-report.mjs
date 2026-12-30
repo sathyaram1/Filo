@@ -352,9 +352,18 @@ function osservaPrimaDelBiglietto(p, e, riga) {
 function contestoDellaPrima(p, contesto) {
   if (!p.u) return contesto;
   if (p.altroRuolo) return 0;
-  const { input, cacheWrite, cacheRead } = valutaUso(p.u, p.model);
-  return input + cacheWrite + cacheRead;
+  return contestoDi(valutaUso(p.u, p.model));
 }
+
+/** Il contesto di una richiesta: ingresso, cache scritta e cache letta. PURA. */
+const contestoDi = ({ input, cacheWrite, cacheRead }) => input + cacheWrite + cacheRead;
+
+/**
+ * I token di cache scritti che il turno prima aveva già, 0 se non ne aveva (`contestoPrima` 0). Il testo nuovo entrato
+ * in questo turno non conta (#3507). PURA.
+ */
+const tokRiscritti = (contestoPrima, { cacheWrite, cacheRead }) => Math.min(cacheWrite, Math.max(0, contestoPrima - cacheRead));
+
 export const contestoVuoto = () => ({ tokPerCar: TOK_PER_CARATTERE, misurata: false, tok: 0, perStrumento: {}, bash: [], risultati: [] });
 export const rewarmVuoto = () => ({ perCausa: {}, voci: [] });
 
