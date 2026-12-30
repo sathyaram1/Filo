@@ -612,7 +612,8 @@ async function exfilChiedeOk(indirizzo, u, { wc = null, pagina = '' } = {}) {
   const Levels = globalThis.SN_ACTION_LEVELS;
   let impostazioni = {};
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
-  const ing = Levels ? Levels.ingressi({ type: 'NAVIGA', url: indirizzo, _exfil: true, _exfilReason: u.reason }, { impostazioni }) : null;
+  const action = { type: 'NAVIGA', url: indirizzo, _exfil: true, _exfilReason: u.reason };
+  const ing = Levels ? Levels.ingressi(action, { impostazioni, uscitaLetta: await uscitaLetta(action) }) : null;
   return !ing || decisioneAutonomia(ing, { sender: { wc, url: pagina }, assistente: true, dentroPerimetro: ing.dentroPerimetro, impostazioni }).risposta !== 'si';
 }
 
