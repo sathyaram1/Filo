@@ -140,6 +140,8 @@
       const filtro = senzaBassi(rate);
       for (let k = o - w; k < o; k++) filtro(c[k]);
       for (let k = 0; k < w; k++) y[k] = filtro(c[o + k]);
+      spiana(y);
+      spiana(y);
       let meglio = 0;
       for (let l = Math.round(rate * 0.002); l <= rate * 0.02; l++) {
         let s = 0; let a = 1e-12; let b = 1e-12;
