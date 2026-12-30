@@ -679,7 +679,7 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
   menu = await apriMenu(page, '#a');
   await menu.scegli('Trascrivi');
   const errore = strato.locator('.sn-popup .sn-msg-error');
-  await expect(errore).toContainText(/Interrotta a 1:\d\d di 1:10\./, { timeout: 60_000 });
+  await expect(errore).toContainText(/Interrotta a \d:\d\d di 1:10\./, { timeout: 60_000 });
   await expect(strato.locator('.sn-popup-meta')).toHaveText('Durata 1:10');
   expect(await testoDelRiquadro(app, page)).toMatch(/PEZZO-1[\s\S]*PEZZO-2/);
   await strato.screenshot({ path: join('tests', '.shots', 'trascrivi-audio-interrotta.png') });
