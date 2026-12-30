@@ -52,7 +52,7 @@ class OrdiniNeiMessaggiTest : ConUnTelefono() {
     }
 
     private fun apri() = pezzi(azione("apri_link", mapOf("indirizzo" to sito)), perche = "tool_use")
-    private fun sulPromemoria(nome: String, vararg argomenti: Pair<String, Any>) = pezzi(azione(nome, mapOf(*argomenti) + ("resta_da_fare" to "il resto")), perche = "tool_use")
+    private fun sulPromemoria(nome: String, vararg argomenti: Pair<String, Any>) = pezzi(azione(nome, mapOf(*argomenti), resta = "il resto"), perche = "tool_use")
 
     @Test
     fun `messo, cambiato o tolto un promemoria nato da un messaggio, un sito non si apre senza un sì`() {
