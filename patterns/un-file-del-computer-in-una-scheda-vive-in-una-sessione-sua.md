@@ -9,6 +9,7 @@ prima di `openTab(…, { fileDelComputer: true })`.
 
 Quello che la pagina salva per sé resta fra un'apertura e l'altra, comune alle pagine della cartella. Dove la cartella non
 si concede (la casa, la radice di un disco) la memoria è del file solo. In incognito sta nella finestra e muore con lei.
+IndexedDB lo tiene Chromium; `localStorage` e `sessionStorage`, che il fusibile spento nega, `memoriaPagineLocali.js`.
 
 **Perché.** Con le impostazioni di Electron una pagina locale legge ogni file dell'utente e lo spedisce in rete.
 
