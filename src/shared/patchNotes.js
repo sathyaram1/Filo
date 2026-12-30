@@ -12,6 +12,7 @@
       version: '0.3.65', date: '2026-12-30',
       fixes: [
         { testo: 'Nel quaderno delle memorie, se togli una riga proprio mentre Filo la sposta in un altro argomento, la riga se ne va davvero. Prima leggevi «Non c\'era più» e la ritrovavi nell\'altro argomento.', segnalazione: 3202 },
+        { testo: 'La risposta lasciata a metà su un sito torna solo sotto il suo messaggio o nella sua chat, anche quando i messaggi sono di una parola sola. Se l\'hai riscritta, torna l\'ultima versione.', segnalazione: [3377, 3727] },
       ],
     },
     {
