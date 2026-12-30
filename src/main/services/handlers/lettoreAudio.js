@@ -37,10 +37,11 @@ module.exports = function register(on, ctx) {
     if (typeof msg.cambi?.nonMandare === 'boolean') broadcastToFiloPages({ type: MSG.LETTORE_AUDIO_COMANDO, id, comando: 'divieto', acceso: msg.cambi.nonMandare });
     return r;
   }));
-  on(MSG.LETTORE_AUDIO_DIMENTICA, conId((id, msg) => {
-    if (msg.annulla === true) return Lettore.rimetti(id);
-    Testo.ferma(id);
-    return Lettore.dimenticaConAnnulla(id);
+  on(MSG.LETTORE_AUDIO_DIMENTICA, conId((id, msg, sender) => {
+    if (msg.annulla !== true) Testo.ferma(id);
+    const r = msg.annulla === true ? Lettore.rimetti(id) : Lettore.dimenticaConAnnulla(id);
+    Ascolto.cambiato(id, sender.wc);
+    return r;
   }));
   on(MSG.LETTORE_AUDIO_RINOMINA, conId((id, msg) => Lettore.rinomina(id, String(msg.nome || ''), { esatto: msg.esatto === true })));
   on(MSG.LETTORE_AUDIO_CARTELLA, conId((id, msg) => (msg.scelte ? Lettore.salvaCartella(id, msg.scelte) : Lettore.elencoCartella(id))));
