@@ -137,6 +137,7 @@
       if (pagina.isAdmin && MR.fiduciaTogliCheck(fb, pagina.allFeedbacks).ok) {
         voci.push({ testo: '🤝 Togli fiducia', titolo: titoloTogliFiducia(fb), azione: () => { if (pagina.selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, false); } });
       }
+      voci.push(...altre(fb));
       if (num) {
         voci.push({
           testo: `Copia #${num}`,
