@@ -274,6 +274,15 @@ const COPULE = ['diventa', 'rimane', 'sarebbe', 'risulta', 'becomes', 'remains']
 const PARTICIPI_DEL_CAMBIO = ['stata', 'stato'];
 const CAMBI_DEL_VALORE = ['cambiata', 'cambiato', 'impostata', 'impostato', 'modificata', 'modificato', 'aggiornata',
   'aggiornato', 'changed'];
+// Accanto al nome vale il refuso di ogni verbo di cambio («canbia la password in …»); dopo «e» solo quelli qui sopra, i
+// participi: «la password e cambia il nome» lega due cose.
+let verboDiCambio = null;
+function refusoDiCambio(w) {
+  if (w.length < 5 || w.length > 13) return false;
+  const G = guardiano();
+  if (!verboDiCambio && G) verboDiCambio = new RegExp(`^(?:${G.CAMBI})$`, 'iu');
+  return !(verboDiCambio && verboDiCambio.test(w)) && vicino(w, globalThis.SN_VERBI_DI_CAMBIO.PER_I_REFUSI);
+}
 const AUSILIARE = /^(?:è|e|é|e['’]|is|was|has|ha)$/;
 const ACCENTO_SBAGLIATO = /^(?:è['’`]|é['’`]|e`)$/;
 const PRIMA_DEL_VERBO = /^(?:del|della|dello|di|per|for|of|il|la|lo|the|my|mio|mia|tuo|tua|nuova|new|attuale|current|wifi)$/;
