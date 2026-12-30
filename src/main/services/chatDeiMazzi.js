@@ -140,6 +140,8 @@ module.exports = function creaChatDeiMazzi(ctx) {
       .map((m) => ({
         role: m.role, content: m.content,
         ...(m.role === 'assistant' && typeof m.query === 'string' && m.query ? { query: m.query } : {}),
+        // Solo nomi di strumenti veri: lo storico arriva dalla pagina.
+        fatto: m.role === 'assistant' ? Object.keys(S.TIPI).filter((n) => Array.isArray(m.azioni) && m.azioni.includes(S.TIPI[n])) : [],
         ...(m.role === 'assistant' && idList(m.cardIds).length
           ? { cardIds: idList(m.cardIds), sort: String(m.sort || ''), title: typeof m.title === 'string' ? m.title : '' } : {}),
       }));
