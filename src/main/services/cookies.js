@@ -578,6 +578,7 @@ function buttaJar(partition, ses) {
 // in quella sessione, i dati, gli accessi, le connessioni aperte.
 function svuotaSessione(ses) {
   try { require('./permessiPagine').dimenticaSessione(ses); } catch (_) {}
+  try { require('./memoriaPagineLocali').dimentica(ses); } catch (_) {}
   const pulisci = (fn) => Promise.resolve().then(fn).catch(() => {});
   return Promise.all([
     pulisci(() => (typeof ses.clearData === 'function' ? ses.clearData() : Promise.all([ses.clearStorageData(), ses.clearCache()]))),
