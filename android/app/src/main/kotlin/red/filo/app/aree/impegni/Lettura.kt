@@ -42,8 +42,8 @@ Non lo sono:
 - un avviso di un calendario, di una sveglia o di un'app di promemoria: la sta già avvisando lei.
 
 Per ogni impegno:
-- "tipo": "nuovo"; "cambia" se parla di uno che c'è già, in "impegni" o in una notifica prima della stessa chat: ne sposta l'ora, aggiunge dove, o lo ripete; "disdice" se dice che non si fa più.
-- "di": solo per "cambia" e "disdice", quale: l'"id" di uno in "impegni", o "n2" per quello della notifica 2 della stessa chat.
+- "tipo": "nuovo"; "cambia" se parla di uno che c'è già in "impegni": ne sposta l'ora, aggiunge dove, o lo ripete; "disdice" se dice che non si fa più.
+- "di": solo per "cambia" e "disdice", l'"id" di quale in "impegni".
 - "cosa": come lo chiamerebbe lei in un promemoria, da una a cinque parole, senza ora, giorno o indirizzo. Il nome di chi incontra, se è un incontro: «Bruni». «Ritiro», «Prendere Leo», «Riunione classe 3B». In "cambia" solo se adesso si capisce meglio.
 - "giorno": la parola del messaggio, senza cercare che data è: "oggi", "domani", "dopodomani" o un giorno della settimana, come "giovedì". Solo se c'è una data è giorno/mese: «il 5 gennaio» è "5/1". Se non è detto è "$NON_DETTO". «Stasera» è "oggi", «domattina» è "domani", «giovedì della settimana dopo» è la sua data.
 - "ora": HH:MM su 24 ore. Un'ora detta a parole diventa quella più probabile: «alle 4» per un ritiro a scuola è 16:00, «dopo pranzo» 14:00, «a cena» 20:00, «prima di pranzo» 12:00. In "cambia" vuota se l'ora non cambia.
