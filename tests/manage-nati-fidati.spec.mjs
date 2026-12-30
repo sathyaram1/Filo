@@ -87,8 +87,7 @@ test('una riga si lascia non fidata col tasto destro, e gli ignoti si aprono sen
   const page = await openTab(MANAGE);
   await apri(page);
   await page.locator('#mgNatiLista .mg-item[data-id="fb-12"]').click({ button: 'right' });
-  await page.locator('[role="menuitem"]').filter({ hasText: 'Lascia non fidato' })
-    .or(page.locator('[role="menuitem"][aria-label*="Lascia non fidato"]')).first().click();
+  await menuDi(page).scegli('Lascia non fidato');
   await expect(page.locator('#mgNatiLista .mg-item')).toHaveCount(2);
   expect(await chieste(page)).toEqual([{ type: 'fiducia_segna', feedbackId: 'fb-12', fidato: false }]);
   await page.locator('#mgNatiIgnotiBtn').click();
