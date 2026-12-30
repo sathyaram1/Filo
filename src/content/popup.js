@@ -60,8 +60,8 @@
       const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
       if (!vero) return;
       e.stopPropagation();
-      apriRimedio(pagina);
-      if (typeof dopo === 'function') dopo();
+      tasto.fa();
+      if (typeof dopo === 'function' && !(tasto.qui && riprova)) dopo();
     });
     host.appendChild(btn);
     return btn;
