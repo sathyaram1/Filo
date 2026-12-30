@@ -45,7 +45,7 @@ module.exports = function register(on, ctx) {
     if (op === 'annulla-uscita') return Lettore.annullaUscita(a, String(msg.id || ''));
     if (op === 'foto') return Lettore.salvaFoto(a, msg.dataUrl, Number(msg.t) || 0);
     if (op === 'modifica-foto') {
-      if (typeof msg.dataUrl !== 'string' || msg.dataUrl.length > 200 * 1024 * 1024 || !/^data:image\/png;base64,/i.test(msg.dataUrl)) return { ok: false };
+      if (!Lettore.eUnaFoto(msg.dataUrl)) return { ok: false };
       a.win._filoTabs.openTab(`filo://foto/foto.html#${require('./foto').tieni(msg.dataUrl, `${Lettore.nomeDi(a.url, a.percorso)} ${s.tempo(msg.t)}`)}`, {});
       return { ok: true };
     }
