@@ -860,7 +860,7 @@ test('le colonne, i posti e il primo posto libero sono quelli di SN_CARTE_HOME, 
   assert.ok(!fraLeApp.destra.includes('mazzi'), 'resta un\'app, non torna carta');
   // La pagina chiede la stessa mossa e mostra il suo rifiuto, senza un primo posto libero suo.
   const pagina = SRC('pages', 'dashboard', 'dashboard-carte.js');
-  assert.match(pagina, /function rimettiInVista[\s\S]*?const mossa = \{ tipo: 'sposta', carta: v\.id \};[\s\S]*?avviso\(errore/);
+  assert.match(pagina, /function rimettiInVista[\s\S]*?const mossa = \{ tipo: v\.sistema \? 'aggiungi' : 'sposta', carta: v\.id \};[\s\S]*?avviso\(errore/);
   assert.doesNotMatch(pagina, /griglia\.indexOf\(null\)/);
 });
 
