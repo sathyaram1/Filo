@@ -177,8 +177,9 @@ internal class Scarichi(private val pagine: Pagine) {
                     )
                 }
             },
+            stato.finito,
             // Mandata via a metà non ricompare a ogni mezzo secondo: torna quando il file è arrivato.
-            soloSeCe = !stato.finito && stato.letti > 0,
+            soloSeCe =!stato.finito && stato.letti > 0,
         )
     }
 
