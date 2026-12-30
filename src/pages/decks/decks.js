@@ -2363,18 +2363,7 @@
     // Solo se c'è un commander da togliere (feedback #302): senza, non c'è modo di annullarlo.
     if (current.commander) add('Rimuovi commander', () => removeCommander());
     if ((chatByDeck.get(current.id) || []).length) add('Svuota la chat…', () => clearChat());
-    add('Elimina…', async () => {
-      const ok = await window.SN_CONFIRM_UI.confirm({
-        title: 'Eliminare il mazzo?',
-        text: `"${current.nome}" verrà eliminato definitivamente.`,
-      parti: current.nome ? ['Il mazzo', { citazione: current.nome }, 'verrà eliminato definitivamente.'] : null,
-        okLabel: 'Elimina',
-      });
-      if (!ok) return;
-      stopTurnOf(chatByDeck.get(current.id));
-      await send({ type: MSG.DECKS_DELETE, id: current.id });
-      location.hash = '#/';
-    });
+    add('Elimina…', () => deleteDeck(current.id));
 
     $('deckHead').appendChild(pop);
     switcherEl = pop;
