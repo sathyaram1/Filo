@@ -649,7 +649,7 @@
       // Il filo si avvolge: gli stessi punti, mandati sulla spirale per lunghezza. Srotolare è il contrario.
       avvolgi(verso, { subito = false } = {}) {
         const a = verso ? 1 : 0;
-        const dur = subito || calmo ? 0 : durata('--dash-filo-gomitolo', 850);
+        const dur = subito ? 0 : durata('--dash-filo-gomitolo', 850);
         if (a === 1) {
           const pts = puntiDistesi(fondoVivo() + onda.coda);
           const lung = lunghezze(pts);
