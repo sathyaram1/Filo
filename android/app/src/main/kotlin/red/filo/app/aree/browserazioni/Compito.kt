@@ -367,7 +367,7 @@ internal class Compito(
             if (!confini.dentro(l.indirizzo)) { dentro(l.indirizzo); return@repeat }
             confini.haLetto(sitoDi(l.indirizzo), l.testo)
             val resto = if (l.restano > 0) "\n(Ne restano ${l.restano} lettere: guarda da ${l.da + l.testo.length}.)" else ""
-            return dato("${l.titolo}\n${l.indirizzo}\n\n${p.daMandare(l.testo)}") + resto
+            return dato("${l.titolo}\n${l.indirizzo}\n\n${l.testo}") + resto
         }
         return "La pagina non risponde. Riprova a guardarla, o torna indietro."
     }
