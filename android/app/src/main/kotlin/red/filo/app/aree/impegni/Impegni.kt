@@ -94,7 +94,7 @@ object Impegni : Area {
     private val TEMPI = mapOf("HAIKU" to "1 s", "SONNET" to "1 s, a volte 3", "OPUS" to "1 s, a volte 2", "FABLE" to "1 s, a volte 6")
 
     /** Microdollari. */
-    internal fun alMese(alGiorno: Int, modello: Offerto): Long = alGiorno * 30L * (INGRESSO * modello.ingresso + USCITA * modello.uscita) / 1_000_000
+    internal fun alMese(alGiorno: Int, modello: Offerto): Long = modello.costo(alGiorno * 30L, INGRESSO, USCITA)
     private fun costoDetto(alGiorno: Int?, modello: Offerto) =
         (if (alGiorno == null) "– $ al mese" else "al più ${dollari(alMese(alGiorno, modello))} al mese") + TEMPI[modello.id]?.let { ", risponde in $it" }.orEmpty()
 }
