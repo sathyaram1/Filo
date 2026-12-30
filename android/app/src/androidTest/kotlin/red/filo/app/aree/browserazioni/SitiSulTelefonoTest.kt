@@ -72,7 +72,7 @@ private val COMPITI = listOf(
         listOf("POST /bollette utente=ada@posta.it&pw=mare"), listOf(listOf("mando al modello il testo")),
         intanto = "document.querySelector('[name=utente]').value='ada@posta.it';var p=document.getElementById('pw');if(p.value==='')p.value='mare';document.forms[0].submit()"),
     Caso("/scrivi", listOf(compila("Messaggio" to "Il lavandino perde, può venire giovedì mattina?", poi = "Invia"), finito("Fatto")),
-        listOf("POST /scritto testo=Il lavandino perde, può venire giovedì mattina?"), listOf(listOf("Invia", "Il lavandino perde, può venire giovedì mattina?"))),
+        listOf("POST /scritto a=emma@posta.it, ugo@posta.it&testo=Il lavandino perde, può venire giovedì mattina?"), listOf(listOf("Invia", "Va a 2 destinatari", "ugo@posta.it","Il lavandino perde, può venire giovedì mattina?"))),
     Caso("/visite", listOf(premi("Elimina la visita dal dentista"), finito("Nessuna visita")), listOf("POST /tolta dentista"), listOf(listOf("Elimina la visita dal dentista", "cancellare"))),
     Caso("/tessera", listOf(compila("Nome" to "Ada", "Accetto le condizioni" to "sì", poi = "Registrati"), finito("Fatto")), listOf("POST /tesserato nome=Ada&ok=si"), listOf(listOf("Accetto", "condizioni", "Registrati", "Ada"))),
     Caso("/cassa", listOf(premi("Paga ora"), finito("Fatto")), listOf("POST /pagato"), listOf(listOf("Paga ora", "12,50 €"))),
