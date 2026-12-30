@@ -70,10 +70,9 @@ test('r1 «Riprendi»: il riquadro dice che sta lavorando e non salta in cima', 
     const b = document.querySelector('.sn-popup-body');
     const r = b.getBoundingClientRect();
     const attesa = Array.from(b.querySelectorAll('.sn-msg-loading')).find((e) => { const q = e.getBoundingClientRect(); return q.top >= r.top && q.bottom <= r.bottom + 1; });
-    return { meta: document.querySelector('.sn-popup-meta').textContent, attesa: attesa ? attesa.textContent : '', scroll: b.scrollTop, attese: Array.from(b.querySelectorAll('.sn-msg-loading')).map((e) => e.textContent) };
+    return { meta: document.querySelector('.sn-popup-meta').textContent, attesa: attesa ? attesa.textContent : '' };
   });
   await strato.screenshot({ path: join('tests', '.shots', 'verifica-1815-1-riprendi.png') });
-  console.log('AUDIT', prima, JSON.stringify(visto));
   try {
     expect(`${visto.meta} ${visto.attesa}`, 'mentre l\'audio scende si legge che la trascrizione lavora').toMatch(/Prendo l'audio|Leggo l'audio|Trascrivo/);
   } finally { s.closeAllConnections(); s.close(); }
