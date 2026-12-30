@@ -41,5 +41,6 @@ test('r1 pacchetto server fermo per un’unita non fidata: Gestione nomina l’u
   await page.screenshot({ path: 'tests/.shots/2267-2-pacchetto-fermo.png' });
   await page.locator('#mgAssorbiteLista .mg-attesa[data-id="u1"] button').click();
   await expect(page.locator('#mgAssorbite')).toContainText('Assorbita nel pacchetto');
+  await page.screenshot({ path: 'tests/.shots/2267-2-unita.png' });
   await expect.soft(page.locator('#mgFiduciaBtn'), 'l’unita si può segnare fidata').toBeVisible();
 });
