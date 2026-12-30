@@ -269,9 +269,9 @@ const TAG = 'v0.2.240';
 // L'AppUpdater vero col GitHubProvider vero: finti github.com, la cache dello scaricamento e l'installatore.
 const { BaseUpdater } = require('electron-updater/out/BaseUpdater.js');
 class ReleaseRiscritta extends BaseUpdater {
-  constructor({ sha, piattaforma }) {
+  constructor({ sha, piattaforma, versione }) {
     const allaChiusura = [];
-    super(null, { version: '0.2.233', isPackaged: true, whenReady: async () => {}, onQuit: (f) => allaChiusura.push(f), quit() {} });
+    super(null, { version: versione, isPackaged: true, whenReady: async () => {}, onQuit: (f) => allaChiusura.push(f), quit() {} });
     this._logger = { info() {}, warn() {}, error() {}, debug() {} };
     Object.assign(this, { allaChiusura, chiamateDownload: 0, scaricamenti: 0, installazioni: 0 });
     const executor = {
