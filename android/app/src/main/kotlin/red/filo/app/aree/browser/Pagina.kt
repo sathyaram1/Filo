@@ -387,7 +387,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     }
 
     /** Lo script di Filo e la sua risposta. Nullo se la pagina è bloccata, o non c'è più. */
-    private suspend fun chiedi(script: String): String? = crudo(script)?.let(::testoDa)
+    internal suspend fun chiedi(script: String): String? = crudo(script)?.let(::testoDa)
 
     private suspend fun crudo(script: String): String? {
         val vista = _vista.value ?: return null
