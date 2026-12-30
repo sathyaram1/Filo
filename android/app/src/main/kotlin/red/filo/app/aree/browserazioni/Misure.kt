@@ -54,5 +54,5 @@ internal const val AL_MESE = 10
 internal fun costoDi(modello: Offerto): Long = (INGRESSO * modello.ingresso + USCITA * modello.uscita) / 1_000_000
 internal fun costoDetto(modello: Offerto) = "${circa(costoDi(modello))} a compito, ${circa(costoDi(modello) * AL_MESE)} per $AL_MESE al mese"
 
-/** Stimati dalla velocità dichiarata dei modelli, per i dieci passi di un compito. */
+/** Per dieci passi: la velocità dichiarata dei modelli, più un secondo a passo di pagina, misurato sul telefono finto. */
 internal val TEMPI = mapOf("HAIKU" to "mezzo minuto", "SONNET" to "un minuto", "OPUS" to "un minuto e mezzo", "FABLE" to "due minuti")
