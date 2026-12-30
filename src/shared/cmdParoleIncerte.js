@@ -102,8 +102,11 @@
   function incerteDi(raw, c) {
     const fam = P.famigliaDi(c);
     const prove = (fam === 'tutte' ? ['posix', 'ps', 'cmd'] : [fam]).map((f) => paroleIncerte(raw, f));
-    const casa = P.shellPosix(c) ? CASA_SCRITTA.posix : CASA_SCRITTA.altre;
-    return P.argomenti(raw, c).map(({ scritta }) => prove.some((incerta) => incerta(scritta.replace(casa, 'x'), true)));
+    const posix = P.shellPosix(c);
+    const casa = posix ? CASA_SCRITTA.posix : CASA_SCRITTA.altre;
+    // Un jolly attaccato al nome dell'opzione (`--workspace=packages/*`) può dare solo altre opzioni con quel nome.
+    const resta = (t) => posix && /^--?[\w-]+=[^$]*$/.test(t);
+    return P.argomenti(raw, c).map(({ scritta }) => !resta(scritta) && prove.some((incerta) => incerta(scritta.replace(casa, 'x'), true)));
   }
 
   Object.assign(P, { paroleIncerte, incerteDi, espansioneIgnota, FRA_GRAFFE });
