@@ -283,6 +283,14 @@
     else if (r) inVista(r);
   }
 
+  // Il messaggio `i` di uno scambio, con la sua riga aperta; null se la riga non è a schermo o non lo ha.
+  async function apriMessaggio(chat, i) {
+    const r = righe.get(chat);
+    if (!r || !r.el.checkVisibility()) return null;
+    if (r.aperta) await r.carico; else await alterna(r, true);
+    return [...r.corpo.children].find((n) => n._citabile && n._citabile.i === i) || null;
+  }
+
   // Copia e Rispondi sotto ogni messaggio dello scambio aperto (#2096): Rispondi lo cita nel campo della home, col suo
   // posto nel filo, come una risposta della home.
   const azioni = [];
