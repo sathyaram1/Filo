@@ -668,7 +668,7 @@
     // Un comando scritto per intero (`sh -c "cp a ls"`) può scriverci, e nessun altro lo misura da questa cartella.
     const inRiga = det.motivo === MOTIVI.shell && parole.some((t) => /^(?:-[a-z]*c|-command|\/c)$/i.test(t));
     const lancia = !inRiga && (inst ? !!inst.lancio : ESEGUONO.has(det.motivo));
-    const suoi = lancia ? null : P.daiProgrammi(prog, parole, det, inst);
+    const suoi = P.daiProgrammi(prog, parole, det, inst);
     const quiNo = !!qui && qui.programmi && (lancia || !suoi.qui);
     const eDelLancio = (t, p) => lancia && (!!lancio || det.motivo !== MOTIVI.programma) && p.programmi
       && ((lanciato && p.assoluto === lanciato.assoluto) || (quiNo && !/^(?:[~/\\$%]|[A-Za-z]:)/.test(t) && dentro(p.assoluto, qui.assoluto, c)));
