@@ -120,7 +120,7 @@ object PerTe : Area {
         val impostazioni = servizi.impostazioni
         return listOf(VoceDiPagina(
             Posto.COSA_VEDE_FILO, TITOLO,
-            "Sotto un messaggio che ti fa una domanda trovi la risposta già scritta. La leggi, la cambi, e parte solo se tocchi «Manda»: io non mando mai niente da solo. Spenta, il filtro continua a lavorare. Quando manca poco al tetto di spesa mi fermo qui prima che lì.",
+            "Sotto un messaggio che ti fa una domanda trovi la risposta già scritta. La leggi, la cambi, e parte solo se tocchi «Manda»: io non mando mai niente da solo. Spenta, il filtro continua a lavorare. Quando manca poco al tetto di spesa smetto prima di preparare risposte, e il filtro va avanti.",
             valore = impostazioni.flusso(RISPOSTE).map { if (it) "Acceso" else "Spento" },
             sotto = combine(impostazioni.flusso(MODELLO), impostazioni.flusso(RISPOSTE)) { scelto, _ ->
                 quante = alGiorno(servizi)
