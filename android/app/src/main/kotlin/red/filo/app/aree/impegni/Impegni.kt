@@ -36,7 +36,7 @@ object Impegni : Area {
         val agenda = Agenda(servizi, suono, rifiuti, adesso)
         val mosse = Mosse(servizi, agenda, rifiuti)
         val calendario = Calendario(servizi)
-        val raccolta = Raccolta(servizi, agenda, adesso)
+        val raccolta = Raccolta(servizi, agenda, rifiuti, adesso)
         val proposte = Proposte(servizi, agenda, mosse, calendario, rifiuti)
         @Volatile var speso = 0L
     }
