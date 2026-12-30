@@ -99,10 +99,7 @@ internal class Mosse(
             val cercato = if (c.punto == null) c.nome.orEmpty() else if (nome == null) c.punto else "${c.punto}($nome)"
             con(
                 "Apri nelle mappe" + nome?.let { ": $it" }.orEmpty(), nome, nome ?: "un punto sulla mappa", listOfNotNull(c.nome, c.punto).joinToString("\n"), Fatto.APERTO, "questo punto",
-                listOf(
-                    Intent(Intent.ACTION_VIEW, "geo:${c.punto ?: "0,0"}?q=${Uri.encode(cercato)}".toUri()),
-                    Intent(Intent.ACTION_VIEW, "https://www.google.com/maps/search/?api=1&query=${Uri.encode(c.punto ?: cercato, ",")}".toUri()),
-                ),
+                versoLeMappe(cercato, c.punto),
             )
         }
         is Contenuto.Pagamento -> pagamento(c, testo)
