@@ -926,6 +926,11 @@
     return /^\p{Ll}{3,}$/u.test(w) && !NEUTRA.test(w) && !PRESENTA_VALORE.test(w) && !PREPOSIZIONE.test(w) && !DETERMINANTE.test(w)
       && !DICE_UN_SEGRETO.test(w);
   };
+  // Il posto, il file o la persona dopo la preposizione, letti con la stessa regola delle regex (NON_DOVE).
+  function diceDove(s, inizio) {
+    E_UN_VALORE.lastIndex = inizio - (/\s*$/.exec(s.slice(Math.max(0, inizio - 8), inizio))[0].length);
+    return !E_UN_VALORE.test(s);
+  }
   function valoriDopoIlNome(testoIntero, { uscita = false } = {}) {
     const s = testo(testoIntero);
     const out = [];
