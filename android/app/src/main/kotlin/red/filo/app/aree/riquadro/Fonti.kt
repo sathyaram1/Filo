@@ -34,7 +34,7 @@ import org.json.JSONObject
  */
 internal data class Dato(val corpo: JSONObject? = null, val quando: Long = 0, val scade: Long = 0, val falliti: Int = 0, val tentato: Long = 0) {
     /** Quando va richiesto: fallito, sempre meno spesso. */
-    fun prossimo() = if (falliti == 0) scade else tentato + (UN_MINUTO shl (falliti - 1).coerceAtMost(5))
+    fun prossimo() = if (falliti == 0) scade else tentato + (Fonti.UN_MINUTO shl (falliti - 1).coerceAtMost(5))
 }
 
 /**
