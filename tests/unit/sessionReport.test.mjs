@@ -1389,14 +1389,34 @@ test('#2869 rewarm: per ogni turno riscaldato cosa ha preceduto l\'attesa, quant
   assert.equal(somma, rep.rewarmTurns, 'il conto per causa copre ogni rewarm');
   // Le voci dalla più cara, col comando senza il `cd` e il sommario della notifica.
   assert.deepEqual(rep.rewarm.voci, [
-    { strumento: 'Agent', cosa: 'cerca chi legge il rapporto', s: 28, tok: 40000, usd: 0.2 },
-    { strumento: 'notifica', cosa: 'Background command "npm test" completed (exit code 0)', s: 355, tok: 32000, usd: 0.16 },
-    { strumento: 'Bash', cosa: 'npm run finish:check', s: 420, tok: 31000, usd: 0.155 },
-    { strumento: 'messaggio', s: 659, tok: 26000, usd: 0.13 },
+    { strumento: 'notifica', cosa: 'Background command "npm test" completed (exit code 0)', s: 355, tok: 31000, usd: 0.155 },
+    { strumento: 'Bash', cosa: 'npm run finish:check', s: 420, tok: 30000, usd: 0.15 },
     { strumento: 'compattazione', s: 29, tok: 25000, usd: 0.125 },
+    { strumento: 'messaggio', s: 659, tok: 25000, usd: 0.125 },
   ]);
-  assert.match(riassunto(rep)[5], /rewarm per causa: Agent 1 \(\$0\.20, 28s\), notifica 1 \(\$0\.16, 355s\), Bash 1 \(\$0\.1[56], 420s\), messaggio 1/);
+  assert.match(riassunto(rep)[5], /rewarm per causa: notifica 1 \(\$0\.1[56], 355s\), Bash 1 \(\$0\.15, 420s\), compattazione 1 \([^)]*\), messaggio 1/);
   assert.equal(SCADENZA_CACHE_S, 300);
+});
+
+test('#3507 la prima lettura di un testo lungo non è un rewarm; il contesto riscritto dopo otto minuti sì, senza il testo nuovo', async () => {
+  const righe = [
+    assistant('p1', OPUS, uso(3000, 17000), [usa('l1', 'Read', { file_path: '/x/ruolo.md' })], H2869('00:00')),
+    result('l1', 'il ruolo', H2869('00:01')),
+    assistant('p2', OPUS, uso(50000, 20000), [usa('l2', 'Bash', { command: 'npm run test:unit' })], H2869('00:05')),
+    result('l2', 'verde', H2869('08:05')),
+    // Resta il prefisso comune (17.000): 53.000 sono riscritti, 10.000 sono nuovi.
+    assistant('p3', OPUS, uso(63000, 17000), [{ type: 'text', text: 'fatto' }], H2869('08:06')),
+  ];
+  const prima = await analizzaRighe(righe.slice(0, 3));
+  assert.equal(prima.rewarmTurns, 0);
+  assert.equal(prima.cache.rewarmUsd, 0);
+  const rep = await analizzaRighe(righe);
+  assert.equal(rep.rewarmTurns, 1);
+  assert.deepEqual(rep.rewarm.voci, [{ strumento: 'Bash', cosa: 'npm run test:unit', s: 481, tok: 53000, usd: 0.265 }]);
+  assert.equal(rep.rewarmTokens, 53000);
+  // Opus 5.5: scritta a 5 $/M, letta a 0,2 $/M.
+  assert.equal(rep.cache.rewarmUsd, 0.265);
+  assert.equal(rep.cache.risparmioOraUsd, 0.2544);
 });
 
 test('#2869 rewarm: lo strumento più lento fra quelli in parallelo, l\'attesa del fornitore, il tratto vuoto', () => {
