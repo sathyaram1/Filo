@@ -688,7 +688,7 @@ export const COMANDI = Object.freeze({
     vuoleArg: true,
     async esegui({ argv, arg, cred }) {
       const testo = senzaOpzioni(argv.slice(2)).join(' ').trim();
-      const r = await chiama(cred, 'passa', { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
+      const r = await chiama(cred, 'passa', { numero: rifDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
     },
   },
