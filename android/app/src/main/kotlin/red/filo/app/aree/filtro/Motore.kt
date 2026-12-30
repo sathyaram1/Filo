@@ -10,6 +10,7 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -198,7 +199,8 @@ class Motore(
         // Ognuna ha chi l'ha scritta: ciò che è deciso per l'ultima di una chat non vale per quelle arrivate con lei.
         val stati = nuove.map { it to if (passa) Stato.Passa(null) else regole.stato(it, System.currentTimeMillis()) }
         val suona = stati.any { (_, stato) -> !stato.trattiene }
-        val daGiudicare = stati.filter { (_, stato) -> stato is Stato.Giudica }.map { it.first }
+        val daGiudicare = stati.filter { (_, stato) -> stato.siChiede }.map { it.first }
+        val urgente = t != null && !suona
         servizi.ambito.launch {
             val muta = t != null && (if (suona) decidi(t, Esito.SUONA) else daGiudicare.isNotEmpty() || decidi(t, Esito.SENZA_SUONO)) || !arrivo.disturba
             for ((riga, stato) in stati) when (stato) {
@@ -206,9 +208,10 @@ class Motore(
                 is Stato.Passa -> if (arrivo.disturba) scrivi(riga, Decisione(Esito.SUONA, stato.perche))
                 is Stato.Giudica -> Unit
             }
+            // Dopo aver scritto che suona: il giudizio, che arriva più tardi, ci aggiunge chi aspetta.
+            if (!urgente && daGiudicare.isNotEmpty()) lente.trySend(InCoda(arrivo, daGiudicare, null, insieme = suona))
         }
-        if (daGiudicare.isEmpty()) return
-        if (t == null || suona) lente.trySend(InCoda(arrivo, daGiudicare, null, insieme = suona)) else urgenti.trySend(InCoda(arrivo, daGiudicare, t, insieme = false))
+        if (urgente && daGiudicare.isNotEmpty()) urgenti.trySend(InCoda(arrivo, daGiudicare, t, insieme = false))
     }
 
     /** Se quella notifica porta con sé altri messaggi, oltre ai [giudicati], che l'utente non ha ancora letto e che non sono da parte: toglierla porterebbe via anche loro. */
@@ -257,14 +260,14 @@ class Motore(
 
     /** Il giudizio di una che si è fermata: se una sola delle sue conta, suona. */
     private suspend fun chiudi(g: InCoda, verdetti: List<Giudicata>) {
-        val esito = verdetti.map { it.verdetto?.esito ?: if (it.stato is Stato.Muta) Esito.SENZA_SUONO else Esito.SUONA }.minBy { it.ordinal }
+        val esito = verdetti.map { it.verdetto?.esito?.takeIf { _ -> it.stato !is Stato.Passa } ?: if (it.stato is Stato.Muta) Esito.SENZA_SUONO else Esito.SUONA }.minBy { it.ordinal }
         val messo = if (esito == Esito.DA_PARTE && altriDaLeggere(g.arrivo, verdetti.map { it.riga })) Esito.SENZA_SUONO else esito
         val inTempo = decidi(g.trattenuto!!, messo)
         val fatto = if (inTempo) messo else Esito.SUONA
         for (d in verdetti) scrivi(d.riga, when (d.stato) {
             is Stato.Giudica -> d.verdetto.let { v -> if (inTempo && v != null) Decisione(fatto, v.perche, v.aspetta, v.frase) else Decisione(Esito.SUONA, NON_IN_TEMPO, v?.aspetta, v?.frase) }
             is Stato.Muta -> Decisione(fatto, d.stato.perche)
-            is Stato.Passa -> Decisione(fatto, d.stato.perche)
+            is Stato.Passa -> Decisione(fatto, d.stato.perche, d.verdetto?.aspetta, d.verdetto?.frase)
             null -> Decisione(fatto)
         })
     }
@@ -283,6 +286,7 @@ class Motore(
             val v = d.verdetto ?: continue
             val esito = if (via) Esito.DA_PARTE else if (!g.arrivo.disturba) Esito.SENZA_SUONO else Esito.SUONA
             val perche = when {
+                esito == Esito.SUONA && d.stato is Stato.Passa -> d.stato.perche
                 via || v.esito == esito -> v.perche
                 esito == Esito.SENZA_SUONO -> "la sua app non la fa suonare"
                 g.insieme && d.trattiene -> "è arrivata insieme a un messaggio che suona"
@@ -350,6 +354,9 @@ class Motore(
     }
 
     override fun siPuoChiedere(riga: RigaNotifica) = regole.value?.restaQui(riga, System.currentTimeMillis()) == false
+
+    override val lavora: Flow<Boolean> = servizi.impostazioni.flusso(Filtro.ACCESO)
+    override fun giaNota(riga: RigaNotifica, prima: Long) = regole.value?.giaNota(riga, prima, System.currentTimeMillis()) == true
 
     companion object {
         /** Android ne tiene cinquanta per app, e quelle in più le scarta in silenzio. */

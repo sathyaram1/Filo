@@ -1,10 +1,12 @@
 package red.filo.app.comune.contratti
 
 import android.service.notification.StatusBarNotification
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.Flow
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaNotifica.Esito
 import red.filo.app.comune.archivio.RigaNotifica.Giudizio
+import red.filo.app.comune.componenti.TestoToccato
 
 // Le notifiche passano fra due aree: una le legge e le conserva, l'altra decide se devono suonare. Nessuna delle due nomina l'altra.
 
@@ -50,6 +52,12 @@ interface FiltroDelleNotifiche {
 
     /** Falso se l'utente ha detto di non mandarne fuori il testo: allora non si porta nemmeno sulla barra. */
     fun siPuoChiedere(riga: RigaNotifica): Boolean
+
+    /** Se il filtro è acceso. */
+    val lavora: Flow<Boolean>
+
+    /** Rumore già noto prima di quel momento: Filo o l'utente avevano già tolto il suono a chi l'ha mandata. */
+    fun giaNota(riga: RigaNotifica, prima: Long): Boolean
 }
 
 /** L'esito come si legge accanto a una notifica. */
@@ -57,6 +65,23 @@ val Esito.parola get() = when (this) { Esito.SUONA -> "suonata"; Esito.SENZA_SUO
 
 /** Cosa ha deciso chi filtra. [perche]: per chi ha perso qualcosa. [frase]: com'è in breve, per la pagina di ciò che aspetta. */
 data class Decisione(val esito: Esito, val perche: String? = null, val aspetta: Boolean? = null, val frase: String? = null)
+
+/** Dove porta il tocco su una notifica: il suo messaggio, la sua app, o da nessuna parte se l'app non c'è più. */
+enum class Porta { CHAT, APP, NIENTE }
+
+/** [siRisponde]: la notifica ha ancora la sua risposta. */
+data class Strada(val porta: Porta, val siRisponde: Boolean)
+
+sealed interface EsitoRisposta {
+    /** La notifica non c'è più, o adesso è di un'altra chat: non è partito niente. */
+    data object Sparita : EsitoRisposta
+
+    /** L'app non l'ha presa. */
+    data object Rifiutata : EsitoRisposta
+
+    /** Consegnata all'app. [conferma] finisce se e quando l'app mostra il messaggio fra quelli dell'utente. */
+    class Affidata(val conferma: Deferred<Unit>) : EsitoRisposta
+}
 
 /** Chi conserva le notifiche: lo porta un'area sola. */
 interface RegistroDelleNotifiche {
@@ -73,6 +98,12 @@ interface RegistroDelleNotifiche {
 
     /** Il messaggio nella sua app, o l'app se il collegamento non c'è più. → falso se non c'è nemmeno quella. */
     suspend fun apri(riga: RigaNotifica): Boolean
+
+    /** Dove porta [apri] adesso, e se da qui si può rispondere; nello stesso ordine. */
+    suspend fun strade(righe: List<RigaNotifica>): List<Strada>
+
+    /** Manda [tocco] nella chat di [riga], con la risposta che la sua app ha messo nella notifica. Una volta per tocco, e mai da sé. */
+    suspend fun rispondi(riga: RigaNotifica, tocco: TestoToccato): EsitoRisposta
 
     /** Come si legge in un elenco, e per intero nella pressione lunga. */
     fun inUnaRiga(riga: RigaNotifica): String

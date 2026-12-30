@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
+import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.archivio.RigaScelta.Dove
 import red.filo.app.comune.archivio.RigaScelta.Gesto
 import red.filo.app.comune.contratti.Allegato
@@ -408,7 +409,6 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
 
         /** Come la ricerca scrive una voce fra le scelte. */
         private const val PREFISSO = "$FONTE/"
-        private const val RIFIUTI = 2
         const val IN_VISTA = 5
 
         /** Quando la frase non parla di file: devono stare sotto app e persone senza coprirle. */

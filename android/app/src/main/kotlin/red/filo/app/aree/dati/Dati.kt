@@ -37,6 +37,7 @@ import red.filo.app.comune.VoceDiPagina
 import red.filo.app.comune.VoceDiPagina.Posto
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.CopiaDeiDati
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.EsitoAzione
@@ -124,6 +125,11 @@ object Dati : Area {
         Schermata(SCHERMATA_CANCELLA) { Cancella(servizi) },
         Schermata(SCHERMATA_VUOTO) { Vuoto(servizi) },
     )
+
+    override fun copiaDeiDati(servizi: Servizi) = object : CopiaDeiDati {
+        override val ultima = servizi.lavoriSuiDati.ultima.map { it?.quando }
+        override fun apri() = servizi.navigazione.apri(SCHERMATA_SALVA)
+    }
 
     override fun avvia(servizi: Servizi) {
         servizi.lavoriSuiDati.ripulisci()

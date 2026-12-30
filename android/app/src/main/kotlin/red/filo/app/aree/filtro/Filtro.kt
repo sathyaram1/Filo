@@ -3,7 +3,6 @@ package red.filo.app.aree.filtro
 import android.content.Context
 import androidx.core.content.edit
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.Locale
 import java.util.UUID
 import java.util.WeakHashMap
@@ -14,6 +13,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import red.filo.app.comune.Area
 import red.filo.app.comune.Intesa
+import red.filo.app.comune.Mese
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.VoceDiPagina
@@ -99,7 +99,7 @@ object Filtro : Area {
                 valore = combine(servizi.impostazioni.flusso(ACCESO), pezzi.motore.fermo, registro.alGiorno, servizi.impostazioni.flusso(MODELLO)) { acceso, fermo, quante, _ ->
                     alGiorno = quante
                     if (!acceso) "Spento" else if (fermo == null) "Acceso" else if (fermo == Motore.PIENO) "Acceso. $fermo" else "Acceso, ma adesso suona tutto. $fermo"
-                }.onEach { pezzi.speso = servizi.archivio.spesa().di(PERCHE_DELLA_SPESA, LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()) },
+                }.onEach { pezzi.speso = servizi.archivio.spesa().di(PERCHE_DELLA_SPESA, Mese(System.currentTimeMillis()).inizio) },
                 stato = { "Questo mese ha speso ${if (pezzi.speso == 0L) "0 $" else dollari(pezzi.speso)}." },
                 menu = {
                     val scelto = servizi.impostazioni.leggi(MODELLO)

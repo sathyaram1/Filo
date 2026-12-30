@@ -47,9 +47,11 @@ internal class Cassa(private val tabella: TabellaSpesa, private val impostazioni
         combine(tabella.da(mese.inizio), tabella.stimate(mese.inizio), impostazioni.flusso(TETTO)) { micro, stimate, tetto -> Speso(micro, stimate > 0, tetto) }
     }
 
-    suspend fun prenota(modello: ModelloClaude, perche: String, micro: Long): Long? {
+    /** [cede]: vedi [red.filo.app.comune.contratti.Richiesta.cede]. */
+    suspend fun prenota(modello: ModelloClaude, perche: String, micro: Long, cede: Boolean = false): Long? {
         val ora = adesso()
-        return tabella.prenota(ora, modello.id, perche, micro, Mese(ora).inizio, impostazioni.leggi(TETTO) * UN_DOLLARO).takeIf { it > 0 }
+        val tetto = impostazioni.leggi(TETTO) * UN_DOLLARO
+        return tabella.prenota(ora, modello.id, perche, micro, Mese(ora).inizio, if (cede) tetto - tetto / 10 else tetto).takeIf { it > 0 }
     }
 
     suspend fun paga(posto: Long, modello: ModelloClaude, uso: Uso, vero: Boolean) =

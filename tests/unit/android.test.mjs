@@ -174,6 +174,22 @@ test('nel file dei dati non resta nessuna chiave che il Filo per computer sa ric
   assert.ok(telefono.includes(intestazione), intestazione);
 });
 
+test('un messaggio dell\'utente parte da un punto solo, e solo col suo tocco', () => {
+  const base = 'android/app/src/main/kotlin/red/filo/app/';
+  const tutti = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', 'android/app/src/main', 'android/app/src/mani'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\0').filter((f) => f.endsWith('.kt') && existsSync(join(ROOT, f))).map((f) => [f, leggi(f)]);
+  const dove = (re) => tutti.filter(([, testo]) => re.test(testo)).map(([f]) => f);
+  assert.deepEqual(dove(/addResultsToIntent/), [`${base}aree/ascolto/Risposte.kt`], 'chi riempie la risposta di una notifica');
+  assert.deepEqual(dove(/\bSmsManager\b|ACTION_RESPOND_VIA_MESSAGE|permission\.SEND_SMS/), [], 'nessun\'altra strada verso un messaggio');
+  assert.deepEqual(dove(/registroNotifiche\??\.rispondi\(/), [`${base}aree/perte/Invio.kt`], 'chi chiede di mandare');
+  // Il tocco nasce solo nel tasto che ha il testo davanti: chiunque altro non lo può costruire.
+  const manda = leggi(`${base}comune/componenti/Manda.kt`);
+  assert.match(manda, /class TestoToccato private constructor\(/);
+  assert.deepEqual([...manda.matchAll(/(?<!class |\[)TestoToccato\([^)]/g)].length, 1);
+  assert.deepEqual(dove(/TestoToccato\.Campo\(/), [`${base}aree/perte/Elenco.kt`]);
+  assert.deepEqual(dove(/invio\.manda\(/), [`${base}aree/perte/Elenco.kt`]);
+});
+
 test('la voce non va mai a un fornitore che il PC esclude', () => {
   const politica = leggi('android/app/src/main/kotlin/red/filo/app/aree/voce/Politica.kt');
   const esclusi = [...politica.split('val ESCLUSI = listOf(')[1].split('\n)')[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]);

@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
         RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class,
         RigaCodice::class, RigaGiornoQr::class, RigaTestoDiFile::class,
         RigaImparata::class, RigaRiletta::class, RigaNotte::class, RigaFonte::class,
+        RigaRisposta::class,
     ],
 )
 abstract class Archivio : RoomDatabase() {
@@ -37,9 +38,10 @@ abstract class Archivio : RoomDatabase() {
     abstract fun testiDeiFile(): TabellaTestiDeiFile
     abstract fun riflessione(): TabellaRiflessione
     abstract fun fonti(): TabellaFonti
+    abstract fun risposte(): TabellaRisposte
 
     companion object {
-        const val VERSIONE = 9
+        const val VERSIONE = 10
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
@@ -100,6 +102,16 @@ abstract class Archivio : RoomDatabase() {
                         "app TEXT, nome TEXT NOT NULL, zittitaIl INTEGER, perche TEXT, regola TEXT, parole TEXT, scade INTEGER, cambiata INTEGER NOT NULL DEFAULT 0)",
                 )
                 execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_fonti_notifiche_chiave ON fonti_notifiche (chiave)")
+            },
+            passo(9) {
+                execSQL("ALTER TABLE notifiche ADD COLUMN rispostaIl INTEGER")
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS risposte_pronte (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, conversazione TEXT NOT NULL, pacchetto TEXT NOT NULL, app TEXT, nome TEXT NOT NULL, " +
+                        "fino INTEGER NOT NULL, impronta TEXT NOT NULL, frase TEXT, testo TEXT NOT NULL, prima TEXT, tipo TEXT NOT NULL, sua INTEGER NOT NULL, manca INTEGER NOT NULL, " +
+                        "modello TEXT, stato TEXT NOT NULL, scritta INTEGER NOT NULL, cambiata INTEGER NOT NULL, evento INTEGER)",
+                )
+                execSQL("CREATE INDEX IF NOT EXISTS index_risposte_pronte_conversazione ON risposte_pronte (conversazione)")
+                execSQL("CREATE INDEX IF NOT EXISTS index_risposte_pronte_cambiata ON risposte_pronte (cambiata)")
             },
         )
 
