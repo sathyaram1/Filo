@@ -48,10 +48,10 @@
     if (!d || !t) return null;
     const [Y, M, D] = [Number(d[1]), Number(d[2]), Number(d[3])];
     const [h, m] = [Number(t[1]), Number(t[2])];
-    if (M < 1 || M > 12 || D < 1 || D > 31 || h > 23 || m > 59) return null;
-    const dt = new Date(Date.UTC(Y, M - 1, D, h, m, 0));
-    if (dt.getUTCMonth() !== M - 1 || dt.getUTCDate() !== D) return null;
-    return dt;
+    if (M < 1 || M > 12 || D < 1 || D > 31 || m > 59 || h * 60 + m > 24 * 60) return null;
+    const giorno = new Date(Date.UTC(Y, M - 1, D));
+    if (giorno.getUTCMonth() !== M - 1 || giorno.getUTCDate() !== D) return null;
+    return new Date(giorno.getTime() + (h * 60 + m) * 60_000);
   }
 
   function stampaGiorno(dt) {
