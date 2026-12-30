@@ -285,15 +285,12 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
         for ((tipo, testo) in preparata.testi) risposte.aggiungi(base.copy(testo = testo, tipo = tipo, manca = DA_RIEMPIRE in testo, stato = Stato.PRONTA))
     }
 
-    /** Il mittente ha cancellato, o l'utente ha tolto il messaggio: con la copia se ne va la risposta che nessuno ha toccato. */
-    private suspend fun ripulisci(quadro: Quadro) {
-        val note = quadro.conversazioni.flatMapTo(mutableSetOf()) { c -> c.righe.map { it.id } }
-        scrive.withLock {
-            for (r in risposte.da(quadro.adesso - SETTE_GIORNI).first()) {
-                if (r.sua || r.stato != Stato.PRONTA && r.stato != Stato.NIENTE || r.fino in note) continue
-                if (servizi.archivio.notifiche().leggi(r.fino)?.nascosta != false) risposte.togli(r.id)
-            }
-        }
+    /** Il mittente ha cancellato, o l'utente ha tolto il messaggio: con la copia se ne va ciò che Filo ne aveva scritto. */
+    private suspend fun ripulisci(quadro: Quadro) = scrive.withLock {
+        risposte.togliSenzaMessaggio()
+        if (quadro.risposte.none { it.frase != null }) return@withLock
+        val aspettano = conversazioni(quadro.ci.values.toList(), quadro.risposte, segni.value, quadro.adesso, siPassa = true, giaZittita = ::giaZittita)
+        risposte.togliFrasi(aspettano.map { it.impronta })
     }
 
     // --- Ciò che fa l'utente ---
