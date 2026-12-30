@@ -301,7 +301,7 @@ fetch('vicino.txt').then(function (r) { return r.text(); }).then(function (t) { 
 
   await chiudi(app, uno.id);
   await expect.poll(() => schedaFile(app, 'fattura.xml')).toBeNull();
-  expect(await legge(app, p1, href(dir, 'foto.png')), 'chiusa la scheda, la sua sessione non legge più niente').toBe(403);
+  await expect.poll(() => legge(app, p1, href(dir, 'foto.png')), { message: 'chiusa la scheda, la sua sessione non legge più niente' }).toBe(403);
 });
 
 // #1905.3 — un file che non c'è non lascia la scheda bianca: la pagina d'errore lo dice, la scheda resta sul file.

@@ -14,7 +14,6 @@ const { installCookies } = require('./tabs/tabCookies');
 const { installRestaConnesso } = require('./tabs/tabRestaConnesso');
 const Permessi = require('./services/permessiPagine');
 const Sessioni = require('./services/sessioni');
-const FileDelComputer = require('./services/fileDelComputer');
 const Strade = require('./services/contatoriStrade');
 require('../shared/audioState');
 require('../shared/authPopup');
@@ -240,7 +239,6 @@ class TabManager {
         this.visite.scriviTutte();
         PaginaPrecostruita.finestraChiusa(this);
         this.chiudiSessione(); this.anteprime.chiudi(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi();
-        for (const t of this.tabs) FileDelComputer.revoca(t._fileConcesso);
         for (const t of [...this.inGiudizio]) this._buttaInGiudizio(t);
       });
     }

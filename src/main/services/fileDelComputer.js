@@ -124,10 +124,9 @@ function scrittoDallUtente(percorso, parole) {
   return forme.some((f) => testo.includes(f));
 }
 
-// Ogni scheda di un file ha la sua sessione e la sua concessione, che si toglie quando la scheda si chiude: una pagina
-// non legge le cartelle aperte da un'altra. `PARTIZIONE` da sola non concede niente.
+// Una sessione per ogni cartella concessa, che resta sul disco: una pagina non legge le cartelle aperte da un'altra, e
+// riaperta ritrova quello che aveva salvato per sé (#1905.5). `PARTIZIONE` da sola non concede niente.
 const concessioni = new Map();
-let progressivo = 0;
 const { comeSulDisco: chiave } = require('./stessoPercorso');
 const { dentro } = require('./dentroCartella');
 
@@ -206,12 +205,23 @@ function concessioneDi(percorso) {
     cartelle: larga ? [] : cartelleDi(cartella),
     file: new Set([chiave(percorso), chiave(vero(percorso)), ...(larga ? nominati(percorso, cartella) : [])]),
     base: percorso,
+    memoria: chiave(vero(larga ? percorso : cartella)),
   };
 }
 
+// La partizione dove le pagine di una concessione salvano le loro cose. In incognito vive nella finestra `finestra`, in
+// memoria, e se ne va con lei.
+function partizioneDi(c, finestra = '') {
+  const nome = require('node:crypto').createHash('sha256').update(c.memoria).digest('hex').slice(0, 32);
+  return finestra ? `${finestra}-${PARTIZIONE}-${nome}` : `persist:${PARTIZIONE}-${nome}`;
+}
+
+// La cartella si legge solo finché una sua pagina è aperta: chiusa l'ultima, la sessione non dà più niente.
+const inUso = (s) => require('electron').webContents.getAllWebContents().some((wc) => !wc.isDestroyed() && wc.session === s);
+
 // Ogni risposta, di qualunque tipo: un XML o un file senza estensione che Chromium riconosce come HTML eseguono script.
 async function servi(partizione, req) {
-  if (!permesso(concessioni.get(partizione), percorsoDi(req.url))) return new Response('', { status: 403 });
+  if (!inUso(sessioni.get(partizione)) || !permesso(concessioni.get(partizione), percorsoDi(req.url))) return new Response('', { status: 403 });
   let r;
   // Un file che non c'è fa fallire il caricamento, non una pagina bianca: la scheda mostra «File non trovato» (#1905.3).
   try { r = await require('electron').net.fetch(req, { bypassCustomProtocolHandlers: true }); } catch (_) {
@@ -277,19 +287,24 @@ function motivoDelFileNonCaricato(url) {
 // Da chiamare prima di caricare il file, da ogni strada che lo apre: dà la partizione della scheda nuova, o null.
 // `come`: la partizione della scheda da cui viene (collegamento, copia); se quella legge il file, la nuova legge lo stesso.
 // `base`: il file da cui la scheda chiusa aveva la concessione (baseDi), che riaperta riprende se copre il file (#1905.11).
-function concedi(input, { come = null, base = null } = {}) {
+// `finestra`: la partizione della finestra incognito che lo apre, '' in una normale.
+function concedi(input, { come = null, base = null, finestra = '' } = {}) {
   const percorso = percorsoDi(input);
   if (!percorso || require('./documentRead').percorsoDiRete(percorso)) return null;
-  progressivo += 1;
-  const partizione = `${PARTIZIONE}:${progressivo}`;
-  concessioni.set(partizione, concessionePer(percorso, { madre: come ? concessioni.get(come) : null, base }));
+  const c = concessionePer(percorso, { madre: come ? concessioni.get(come) : null, base });
+  const partizione = partizioneDi(c, finestra);
+  // Un'altra scheda può già usarla, arrivata per un altro nome della stessa cartella: tiene quello che leggeva.
+  const prima = concessioni.get(partizione);
+  concessioni.set(partizione, prima
+    ? { ...c, cartelle: [...new Set([...c.cartelle, ...prima.cartelle])], file: new Set([...c.file, ...prima.file]) } : c);
+  if (finestra) require('./cookies').nasceNellIncognito(partizione, finestra);
   preparaSessione(partizione);
   return partizione;
 }
 
 // Quella della madre se legge il file, quella della base se lo copre, altrimenti la sua: mai più larga di una delle tre.
 function concessionePer(percorso, { madre = null, base = null } = {}) {
-  if (madre && permesso(madre, percorso)) return { cartelle: [...madre.cartelle], file: new Set(madre.file), base: madre.base };
+  if (madre && permesso(madre, percorso)) return madre;
   const pb = base ? percorsoDi(base) : null;
   if (pb && pb !== percorso && !require('./documentRead').percorsoDiRete(pb)) {
     const daBase = concessioneDi(pb);
@@ -306,10 +321,6 @@ function baseDella(c, url) {
   return p && chiave(p) === chiave(c.base) ? null : indirizzoDi(c.base);
 }
 const baseDi = (partizione, url) => baseDella(partizione ? concessioni.get(partizione) : null, url);
-
-function revoca(partizione) {
-  if (partizione) concessioni.delete(partizione);
-}
 
 // Un collegamento da un file aperto a un altro che la sua scheda può leggere si segue come sul web.
 function concessoDaLink(partizione, input) {
@@ -431,5 +442,5 @@ async function apriNelLettore(percorso, win, opz) {
 // Un documento Word o LibreOffice: si legge nella sua pagina (#3494, documentiAperti.js).
 const diDocumento = (g) => !!(g && !g.ok && g.motivo === 'tipo' && require('./documentiAperti').eDocumento(g.percorso));
 
-module.exports = { diDocumento, siMostra, PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diFoglio, nelLettore, perIlLettore, apriNelLettore, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, revoca, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, apriOAvvisa, preparaSessione, senzaConcessione,
+module.exports = { diDocumento, siMostra, PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diFoglio, nelLettore, perIlLettore, apriNelLettore, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, apriOAvvisa, preparaSessione, senzaConcessione,
   concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };

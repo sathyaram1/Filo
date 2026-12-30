@@ -8,7 +8,6 @@ const Giudizio = require('../services/schedeGiudizio');
 const Permessi = require('../services/permessiPagine');
 const Scritto = require('../services/scrittoDallUtente');
 const ProxyTab = require('../services/proxyTab');
-const FileDelComputer = require('../services/fileDelComputer');
 const { popupConsentito } = require('../services/eccezioniSiti');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
@@ -262,7 +261,6 @@ class SchedeInGiudizio {
     try { this.win.contentView.removeChildView(tab.view); } catch (_) {}
     try { ChiusuraConCaselle.chiudi(tab.view.webContents); } catch (_) {}
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
-    FileDelComputer.revoca(tab._fileConcesso);
   }
 
   // Quale pagina aveva chiesto la finestra dell'avviso: «Apri» arriva dopo, e la pagina può non essere più quella.
