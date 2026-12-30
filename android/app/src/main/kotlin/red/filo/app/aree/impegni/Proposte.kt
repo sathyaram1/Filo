@@ -126,11 +126,12 @@ internal class Proposte(private val servizi: Servizi, private val agenda: Agenda
     private suspend fun modifica(r: RigaImpegno, adesso: Long): Proposta? {
         val quando = maxOf(r.nuovo ?: 0, r.quando).takeIf { it > adesso } ?: return null
         val nuovo = r.nuovo
-        val detto = if (nuovo != null) "${r.cosa} passa ${quandoDetto(nuovo, adesso)}" else "Non si fa più: ${r.scritto(adesso)}"
+        val detto = r.annuncio(adesso)
         val fai: suspend () -> Unit = { if (nuovo != null) mosse.sposta(r.chiave, nuovo) else mosse.togli(r.chiave, r.quando) }
-        val promemoria = "Il promemoria è ${quandoDetto(r.suona!!, adesso)}, per l'impegno ${quandoDetto(r.quando, adesso)}."
-        val cambia = if (nuovo == null) emptyList() else listOf(voce("Cambia ora") { CambiaOra.apri(servizi.contesto, r.chiave) }, voce("Togli il promemoria") { mosse.togli(r.chiave) })
-        val menu = menu(detto, r, cambia, promemoria) { mosse.lasciaCosi(r.chiave, Rifiuti.SPENTO) }
+        val promemoria = "Il promemoria ${if (r.suonato == null) "è" else "era"} ${quandoDetto(r.avviso!!, adesso)}, per l'impegno ${quandoDetto(r.quando, adesso)}."
+        val togli = voce("Togli il promemoria") { mosse.togli(r.chiave) }.takeIf { r.siRicorda }
+        val cambia = if (nuovo == null) emptyList() else listOfNotNull(voce("Cambia ora") { CambiaOra.apri(servizi.contesto, r.chiave) }, togli)
+        val menu = menu(detto, r, cambia, promemoria) { mosse.lasciaCosi(r.chiave, RIFIUTI) }
         return Proposta(
             if (nuovo != null) "sposta:${r.chiave}:$nuovo" else "saltato:${r.chiave}", Rifiuti.MODIFICA, "$detto · ${if (nuovo != null) "Sposta" else "Togli il promemoria"}", menu.spiegazione.orEmpty(),
             ordine(quando, adesso), scade = quando, evidenza = nuovo?.locale()?.inOre(), menu = menu, alVia = { mosse.lasciaCosi(r.chiave, 1) }, alTocco = fai,
