@@ -641,7 +641,7 @@
   }
   const togliDivieto = () => chiediIlVia('usarlo con Filo', () => {});
   async function trascrivi() {
-    if (corso || !d || d.manca || guasto) return;
+    if (corso || !d || d.manca || guasto || diretta) return;
     if (S.nonMandare) { chiediIlVia('trascriverlo', trascrivi); return; }
     const id = d.id;
     corso = { fase: 'leggo', dalle: Date.now() };
