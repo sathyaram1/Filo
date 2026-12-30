@@ -221,9 +221,6 @@ internal class ElencaPromemoria(private val mosse: Mosse) : Azione {
     }
 }
 
-/** I permessi che servono solo per leggere non si chiedono da qui. */
-internal fun Mosse.possoAvvisare() = statoDegliAvvisi() == StatoPermesso.DATO
-
 // --- L'impegno com'era, dentro «Annulla»: resta scritto nel filo, e i nomi non si cambiano più. ---
 
 internal fun RigaImpegno.inTesto(): String = JSONObject().put("chiave", chiave).put("cosa", cosa).put("quando", quando).put("luogo", luogo).put("parole", parole).put("dedotta", dedotta)
