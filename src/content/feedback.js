@@ -883,7 +883,7 @@
         attesa = Popup?.showToast?.('Sto inviando il feedback', { duration: 0 }) || null;
         const res = await chrome.runtime.sendMessage({ type: MSG.SUBMIT_FEEDBACK, payload, rileggi: rileggi !== false });
         if (!res?.ok && res?.rilettura) {
-          riapri({ rilettura: res.rilettura });
+          riapri({ rilettura: res.rilettura, messaggio: suiAllegati });
           return;
         }
         if (!res?.ok) {
