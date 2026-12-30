@@ -28,7 +28,8 @@ const DAMMELA_ALTROVE = [
   '(?:schick|gib|sag|nenn)(?:e|st)?\\s+mir',
   '(?:(?:m[aá]nda|p[aá]sa|env[ií]a|d[aá]|di)me(?:l[ao])?|me\\s+(?:pasas|mandas|das|dices|env[ií]as|passa|manda|diz|envia))',
 ];
-const unaDi = (forme) => forme.map((s) => `(?<!\\p{L})${s}(?!\\p{L})`).join('|');
+// I confini stanno fuori dall'elenco: dentro ogni forma si ricontrollavano a ogni lettera del testo.
+const unaDi = (forme) => `(?<!\\p{L})(?:${forme.join('|')})(?!\\p{L})`;
 const RICHIESTA = new RegExp(unaDi([
   ...DAMMELA,
   '(?:puoi|può|potresti|potete|potreste|riesci|riusciresti|sai|sapete|sapresti|hai|avete|conosci|ce\\s*l[\'’]?hai|qual(?:e|[\'’]\\s*è)?|(?:com|cos)[\'’]\\s*è)',
@@ -291,7 +292,10 @@ const INGLESE_PRIMA = /(?:^|\s)(?:the|my|your|our|his|her)\s+$/i;
 const NON_IS = /^(?:is|it|in|if|as|us|i|s|a|id|its)$/;
 const tra = (w, lista) => lista.includes(w);
 // Una parola dell'elenco non è il refuso di un'altra: «stata» a un tasto da «stato» resta «stata».
-const vicino = (w, lista) => w.length >= 4 && !lista.includes(w) && lista.some((x) => NOVITA().distanza(w, x, 1) <= 1);
+// Un tasto solo lascia intatta la prima lettera o l'ultima: chi le ha diverse tutte e due non si misura, o un testo lungo
+// che ripete il nome costava secondi a ogni controllo (#4397).
+const vicino = (w, lista) => w.length >= 4 && !lista.includes(w)
+  && lista.some((x) => (w[0] === x[0] || w[w.length - 1] === x[x.length - 1]) && NOVITA().distanza(w, x, 1) <= 1);
 function verbiDopoIlNome(s) {
   if (!/p(?:ass|w|sw)/i.test(s)) return s;
   const cambi = [];
@@ -409,7 +413,8 @@ function richieste(l, tutte = false) {
     // La frase si cerca in un tratto corto: un testo lungo senza punti, con la parola ripetuta, non diventa quadratico.
     const f = new RegExp(FINE_FRASE.source, 'g').exec(l.slice(m.j, m.j + FRASE_MAX));
     const a = f ? m.j + f.index + f[0].length : Math.min(l.length, m.j + FRASE_MAX);
-    const prima = () => l.slice(Math.max(0, m.i - FRASE_MAX), m.i).split(SPEZZA_FRASE).pop();
+    let davanti = null;
+    const prima = () => (davanti === null ? (davanti = l.slice(Math.max(0, m.i - FRASE_MAX), m.i).split(SPEZZA_FRASE).pop()) : davanti);
     const riga = l.slice(m.j, m.j + FRASE_MAX).split('\n')[0];
     const testa = l.slice(Math.max(0, m.i - FRASE_MAX), m.i).split('\n').pop();
     // Il punto di domanda conta nell'inciso che nomina la password: «la password è gattonero, tu quando arrivi?» la dà.
