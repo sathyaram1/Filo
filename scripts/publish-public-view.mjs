@@ -162,6 +162,17 @@ export async function publishPublicView({ dryRun = false } = {}) {
   return { letti: feedbacks.length, complete, tuttiLetti, plan, maxSeq, pavimento, counter, dryRun };
 }
 
+// Solo id e numero: un titolo lo scrive chiunque, e chi lancia questo comando può essere un agente (#3790). Per il titolo
+// c'è `feedback:leggi`, che segna la sessione come non fidata.
+export function righeDelPiano(plan, prefisso = '') {
+  return [
+    `${prefisso}Schede da scrivere: ${plan.upsert.length}`,
+    ...plan.upsert.map((u) => `  + ${u.id} — #${u.card.seq || '?'}`),
+    `${prefisso}Schede da togliere: ${plan.remove.length}`,
+    ...plan.remove.map((id) => `  - ${id}`),
+  ];
+}
+
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const args = process.argv.slice(2);
