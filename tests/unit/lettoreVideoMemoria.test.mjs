@@ -29,6 +29,23 @@ test('cancellare un sito dimentica i suoi video, e solo quelli', () => {
   assert.deepEqual(punti(), []);
 });
 
+// Dalla cancellazione vera, quella della cronologia: se il collegamento si rompe, la traccia resta sul computer.
+test('cancellate le pagine dalla cronologia, i ricordi dei loro video se ne vanno', async () => {
+  for (const m of ['../../src/shared/constants.js', '../../src/main/shim/storage.js', '../../src/main/shim/chrome-api.js', '../../src/shared/filoEventi.js', '../../src/main/services/archivedTabs.js']) require(m);
+  const A = globalThis.SN_ARCHIVED_TABS;
+  const [uno, due, tre, quattro] = ['https://video.corso.it/uno.mp4', 'https://altro.example/due.mp4', 'https://terzo.example/tre.mp4', 'https://quarto.example/quattro.mp4'];
+  [uno, due, tre, quattro].forEach((url, i) => guarda(`w:${url}`, url, i + 1));
+  await A.dimenticaPagine({ sito: 'corso.it' });
+  assert.deepEqual(punti(), [2, 3, 4]);
+  await A.dimenticaPagine({ url: due });
+  assert.deepEqual(punti(), [3, 4]);
+  await A.remove((await A.archive({ url: tre, title: 'Tre' })).id);
+  assert.deepEqual(punti(), [4]);
+  await A.archive({ url: quattro, title: 'Quattro' });
+  await A.clear();
+  assert.deepEqual(punti(), []);
+});
+
 // Uno scaricamento da un sito vuole un gesto: l'unica eccezione è la copia chiesta in chat, di quel video e una volta.
 test('senza un gesto sulla pagina esce solo la copia chiesta in chat', async () => {
   globalThis.SN_MSG = { MSG: { LETTORE_VIDEO_COMANDO: 'x' } };
