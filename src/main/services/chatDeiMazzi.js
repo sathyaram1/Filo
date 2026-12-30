@@ -341,7 +341,6 @@ module.exports = function creaChatDeiMazzi(ctx) {
         ...(testo && letta.uscita ? { rifiuto: letta.uscita } : {}),
         ...(st.retryable ? { retryable: true } : {}),
         ...(st.rimedio ? { rimedio: st.rimedio } : {}),
-        ...(deckOut ? { deck: deckOut } : {}),
         ...(L && L.importPending ? { importPending: L.importPending } : {}),
         attivita: attivita(),
       };
