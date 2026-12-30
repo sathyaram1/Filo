@@ -487,6 +487,9 @@ test('7. stando fra i propri programmi conta solo chi può metterci un file', ()
       assert.equal(det(`cd ${d} && ${cmd}`).costo, det(cmd).costo, `${d}: ${cmd}`);
     }
     for (const cmd of ['touch x', 'curl -O https://sito.example/x', 'wget https://sito.example/x', 'cp ~/x .', 'tar xf ~/a.tar', 'git clone https://github.com/a/b']) costa(4, `cd ${d} && ${cmd}`);
+    // Conta la cartella in cui ci si trova quando il comando scrive.
+    for (const cmd of [`cd ${d} && cd ${qui} && cp a c`, `cd ${d}; ls; cd ~/progetto; mkdir nuova`]) costa(2, cmd);
+    costa(4, `cd ~/progetto && cd ${d} && cp ~/a c`);
   }
 });
 
