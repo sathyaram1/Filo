@@ -15,11 +15,13 @@ import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Microfono
 import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.PagineGuidate
 import red.filo.app.comune.contratti.PassoDiAvvio
 import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.Risultati
 import red.filo.app.comune.contratti.RiquadroInCasa
 import red.filo.app.comune.contratti.Segnalazioni
+import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 
