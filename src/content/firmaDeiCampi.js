@@ -108,7 +108,7 @@
     }
     return out;
   }
-  // A quale messaggio risponde la casella, per R.stessaRisposta. `tenuta`: per il disco, dove il testo sopra non sta tutto.
+  // A quale messaggio risponde la casella, per R.stessaRisposta.
   function rispostaDi(el, fila, gesto) {
     const qui = fila.findIndex((x) => x.el === el);
     if (qui < 0) return null;
