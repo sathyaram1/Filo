@@ -389,6 +389,21 @@ for (const s of SISTEMI) {
   });
 }
 
+test('chi ha già l\'ultima versione, con le impronte non ancora registrate, si sente dire che Filo è aggiornato', async () => {
+  try {
+    for (const automatici of [true, false]) {
+      const { u } = await avviaRelease({ sha: SHA_VERO, ancora: SENZA_ANCORA, automatici, versione: '0.2.240' });
+      const c = await U.aggiornaDaChat({ riavvio: true });
+      await calma();
+      assert.equal(c.esito, 'aggiornato', c.frase);
+      assert.equal(u.chiamateDownload, 0);
+    }
+  } finally {
+    U.perProva({ piattaforma: 'win32' });
+    delete globalThis.SN_FILO_MEMORY;
+  }
+});
+
 test('con l\'impronta uguale all\'àncora scarica come prima, e il ricordo tiene quella ancorata', async () => {
   try {
     for (const s of SISTEMI) {
