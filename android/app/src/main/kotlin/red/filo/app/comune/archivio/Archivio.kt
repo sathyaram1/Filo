@@ -104,6 +104,7 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_fonti_notifiche_chiave ON fonti_notifiche (chiave)")
             },
             passo(9) {
+                execSQL("ALTER TABLE notifiche ADD COLUMN rispostaIl INTEGER")
                 execSQL(
                     "CREATE TABLE IF NOT EXISTS risposte_pronte (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, conversazione TEXT NOT NULL, pacchetto TEXT NOT NULL, app TEXT, nome TEXT NOT NULL, " +
                         "fino INTEGER NOT NULL, impronta TEXT NOT NULL, frase TEXT, testo TEXT NOT NULL, prima TEXT, tipo TEXT NOT NULL, sua INTEGER NOT NULL, manca INTEGER NOT NULL, " +
