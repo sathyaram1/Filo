@@ -276,8 +276,8 @@ class PerTeTest {
         siLegge("«Domani mi faresti la mattina?»")
         menuDi("«Domani mi faresti la mattina?»")
         voce("Rispondi")
-        finche("il campo") { schermo.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1 }
-        schermo.onNode(hasSetTextAction()).performTextReplacement("A mano")
+        finche("il campo") { runCatching { campo("Giulia Finta").assertExists() }.isSuccess }
+        campo("Giulia Finta").performTextReplacement("A mano")
         siLegge("Manda a Giulia Finta")
         schermo.onNodeWithText("Manda a Giulia Finta").performClick()
         finche("partito") { partite() == listOf("A mano") }
