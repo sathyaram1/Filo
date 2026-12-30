@@ -399,6 +399,18 @@ class CompitoTest {
     }
 
     @Test
+    fun `chi esce con una domanda aperta legge quella, non che Filo continua a lavorare`() {
+        cose[1] = Cosa("Prenota", "invio")
+        prepara({ usa(TOCCA, "rif" to 1) })
+        davantiA(EMMA)
+        chiede("prenota")
+        davanti.value = false
+        avanti(60)
+        assertNull(avvisi.lavora)
+        assertTrue("${avvisi.serve}", "Premo «Prenota»" in avvisi.serve.single())
+    }
+
+    @Test
     fun `chiuso da Android a metà di un tasto, dopo dice cosa controllare e non ricomincia da sé`() {
         prepara()
         servizi.impostazioni.scrivi(BrowserAzioni.IN_CORSO, JSONObject().put("sito", "trattoriadaemma.it").put("sta", "«Paga ora»").put("indirizzo", EMMA).toString())
