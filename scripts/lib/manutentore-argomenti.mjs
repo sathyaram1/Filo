@@ -107,8 +107,8 @@ export function richiestaSblocca(args) {
   const testo = resto.join(' ').trim();
   const c = /^C-(\d{1,9})$/i.exec(String(n || '').trim());
   if (c) return { ok: true, compito: `C-${c[1]}`, testo };
-  if (!numeroDi(n)) return { ok: false, motivo: 'sblocca vuole il numero del feedback fermo o il compito (sblocca 812 [nota], sblocca C-3915 [nota])' };
-  return { ok: true, numero: numeroDi(n), testo };
+  if (!rifDi(n)) return { ok: false, motivo: 'sblocca vuole il numero del feedback fermo o il compito (sblocca 812 [nota], sblocca C-3915 [nota])' };
+  return { ok: true, numero: rifDi(n), testo };
 }
 
 /** I dati di `sblocca` per il server: il feedback col suo numero, o il compito. PURA. */
