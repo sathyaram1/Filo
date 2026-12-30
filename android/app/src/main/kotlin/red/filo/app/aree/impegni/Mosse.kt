@@ -86,7 +86,10 @@ internal class Mosse(private val servizi: Servizi, val agenda: Agenda, private v
     val senzaAvvisi = MutableStateFlow<String?>(null)
     private fun adesso() = agenda.adesso()
 
+    fun puoAvvisare() = servizi.permessi.stato(Permesso.AVVISI) == StatoPermesso.DATO
     suspend fun avvisi() = servizi.permessi.chiedi(Permesso.AVVISI) == StatoPermesso.DATO
+
+    fun orologio(chiave: String) = CambiaOra.apri(servizi.contesto, chiave)
 
     /** [vista]: l'ora che si leggeva toccando. Se intanto è cambiata non succede niente, e si legge quella nuova. */
     suspend fun ricorda(chiave: String, vista: Long?) {
