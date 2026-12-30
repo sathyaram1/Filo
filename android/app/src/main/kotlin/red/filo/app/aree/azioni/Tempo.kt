@@ -62,10 +62,9 @@ internal sealed interface Quando {
 internal fun quando(ora: LocalTime, giorno: String?, scritta: ZonedDateTime): Quando {
     val oggi = scritta.toLocalDate()
     fun il(data: LocalDate) = data.atTime(ora).atZone(scritta.zone)
-    fun prossimo(passo: Long, da: LocalDate) = il(da).let { if (it > scritta) it else il(da.plusDays(passo)) }
     val detto = chiave(giorno.orEmpty())
     return when {
-        detto.isEmpty() -> Quando.Alle(prossimo(1, oggi))
+        detto.isEmpty() -> Quando.Alle(il(oggi).let { if (it > scritta) it else il(oggi.plusDays(1)) })
         detto == "oggi" -> Quando.Alle(il(oggi))
         detto == "domani" && scritta.hour < 4 -> listOf(oggi, oggi.plusDays(1)).filter { il(it) > scritta }.let { if (it.size == 1) Quando.Alle(il(it[0])) else Quando.QualeGiorno(it) }
         detto == "domani" -> Quando.Alle(il(oggi.plusDays(1)))
