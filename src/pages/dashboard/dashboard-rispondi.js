@@ -36,13 +36,6 @@
     return String(copia.textContent || '').trim();
   }
 
-  // Un passo come si legge: dello scritto di Filo restano le parole, senza i segni rimasti a metà del taglio.
-  function testoDelPasso(pezzo, role) {
-    const Md = global.SN_MARKDOWN;
-    if (role === 'user' || !Md || !Md.testo) return String(pezzo || '').trim();
-    return Md.testo(pezzo).replace(/\]\([^)\s]*\)?/g, '').replace(/\*\*|__|~~|`/g, '').replace(/^[\s[*_]+|[\s*_]+$/g, '').trim();
-  }
-
   const diUtente = (b) => b.classList.contains('dash-bubble-user');
   const modificabile = (b) => diUtente(b) && !!d.modificabile && d.modificabile(b);
   // Un messaggio nel filo, finito e con qualcosa da leggere (o, dell'utente, da rimettere nel campo): le bolle dentro il
