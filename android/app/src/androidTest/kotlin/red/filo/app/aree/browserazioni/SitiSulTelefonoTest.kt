@@ -4,8 +4,8 @@ import android.Manifest
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
 import android.app.Application
 import android.app.NotificationManager
-import android.content.Intent
 import android.os.Build
+import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
