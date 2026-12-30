@@ -1,5 +1,4 @@
-// #3883: il tetto al minuto dei biglietti non chiude la sessione, si aspetta; e il quadro del manutentore dice perché le
-// punte dei rami non si sono lette.
+// #3883: il tetto al minuto dei biglietti non chiude la sessione, si aspetta.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
