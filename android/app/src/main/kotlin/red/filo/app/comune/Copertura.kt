@@ -342,7 +342,7 @@ class Copertura(regole: JSONObject) {
          * Le forme di un codice, quando qualcosa intorno parla di accesso. Le più lunghe prima. Ciò che si ripete non torna
          * indietro (`+`): su un testo lungo tornare indietro esaurisce la memoria del filo.
          */
-        private val CODICI = listOf(
+        internal val CODICI = listOf(
             // «AB 12 CD 34», «A-4-B-9»: gruppi corti di maiuscole e cifre, con almeno una cifra.
             Regex("$PRIMA(?=[\\p{Lu} \\-]{0,60}\\p{Nd})[\\p{Lu}\\p{Nd}]{1,4}$DOPO(?:[ \\-][\\p{Lu}\\p{Nd}]{1,4}$DOPO){2,}+"),
             // «G-482913», «x7Kp2q», «AB12-CD34».
