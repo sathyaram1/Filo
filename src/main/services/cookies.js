@@ -949,6 +949,7 @@ module.exports = {
   deviaInRete,
   gpcPerPagina,
   chiudiIncognito,
+  nasceNellIncognito,
   jarEffimero,
   dimenticaJar,
   ensureRequestHook,
