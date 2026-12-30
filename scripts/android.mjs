@@ -345,8 +345,8 @@ async function offline(qui, versioni, args) {
 }
 
 /** Come `offline`, con un compito che disegna le immagini: quelle di prima si tolgono, o una vista tolta resterebbe lì. */
-async function conImmagini(qui, versioni, compiti) {
-  const dir = join(PROGETTO, 'app', 'build', 'immagini');
+async function conImmagini(qui, versioni, compiti, edizione = '') {
+  const dir = join(PROGETTO, 'app', 'build', edizione, 'immagini');
   rmSync(dir, { recursive: true, force: true });
   await offline(qui, versioni, compiti);
   const png = fileSotto(dir).filter((f) => f.endsWith('.png'));
