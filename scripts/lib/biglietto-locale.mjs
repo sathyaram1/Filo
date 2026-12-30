@@ -319,7 +319,7 @@ export function trovaBiglietti({ env = process.env, cwd = process.cwd() } = {}) 
 }
 
 /** Il biglietto di chi fa nascere una sessione (§1.2): la variabile, o il nome di un'altra sessione; '' fuori da ogni
- * sessione. Un percorso che non esiste fa nascere sporco: chi continua un lavoro ne eredita la sporcizia. */
+ * sessione. Un percorso che non esiste fa nascere senza il segno dell'owner: non si sa cosa ha letto chi c'era prima. */
 export function percorsoDiChiLancia({ env = process.env, cwd = process.cwd(), sessioneCheNasce = '' } = {}) {
   const daEnv = String(env[ENV_FILE] || '').trim();
   if (daEnv && leggiFile(daEnv)) return daEnv;
