@@ -1116,8 +1116,8 @@
     precarico: { visibili: true, paginaPronta: 'spina' },
     // #3254 — le schede che una pagina apre da sé le giudica un modello prima che compaiano.
     schedePagine: { giudizio: true },
-    // #3491 — il lettore dei file video. `disposizione`: null è quella di serie (SN_LETTORE_VIDEO.DI_SERIE).
-    lettoreVideo: { attivo: true, riprendi: true, figurine: true, proposte: { ripeti: true, salvaPezzo: true, tieniCopia: true }, disposizione: null },
+    // #3491 — il lettore dei file video. I suoi strumenti stanno coi pannelli delle altre app (pannelliApp.js).
+    lettoreVideo: { attivo: true, riprendi: true, figurine: true, proposte: { ripeti: true, salvaPezzo: true, tieniCopia: true } },
     // #1403 — L0: prima che un feedback parta, un modello lo rilegge in cerca di dati sensibili e invii per sbaglio.
     feedbackRilettura: { enabled: true },
     // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.
