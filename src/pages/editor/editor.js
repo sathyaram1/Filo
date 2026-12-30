@@ -3498,11 +3498,51 @@
     let primaDellAttesa = null;
     function pulisci() {
       cfgShortcut.classList.remove('ed-field-invalid');
-      cfgShortcutHint.hidden = true;
-      cfgShortcutTaken.hidden = true;
-      cfgShortcutNota.hidden = true;
+      for (const el of [cfgShortcutHint, cfgShortcutTaken, cfgShortcutNota]) { el.hidden = true; el.removeAttribute('title'); }
     }
-    cfgShortcut.addEventListener('input', () => { registrata = null; primaDellAttesa = null; pulisci(); });
+    // Una frase sotto il campo. La combinazione che propone sta in fondo alla frase, e un clic la mette nel campo.
+    function scrivi(el, testo) {
+      const proposta = [scorciatoiaLibera(m), primaLibera(ESEMPI_CON_NOME, m)].find((x) => x && testo.includes(x));
+      const i = proposta ? testo.lastIndexOf(proposta) : testo.length;
+      el.replaceChildren(testo.slice(0, i));
+      if (proposta) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ed-libera';
+        b.textContent = proposta;
+        b.addEventListener('click', () => {
+          cfgShortcut.value = proposta;
+          const v = daScritta(proposta, m);
+          registrata = v.c ? { mostrata: proposta, c: v.c } : null;
+          valuta(v.c);
+          cfgShortcut.focus();
+        });
+        el.append(b, testo.slice(i + proposta.length));
+      }
+      el.hidden = false;
+    }
+    // Una combinazione che si può salvare, ma che toglie un carattere al foglio: lo si dice prima, e finché resta (#1264).
+    function avvisaCarattere(c) {
+      const p = c && c.tasto ? SIMBOLI.siPerde(c.tasto) : null;
+      if (!p) return;
+      const cosa = p.car || (p.ignoto ? `il carattere di ${TASTI.etichettaScritta(c.nome, TASTI.piattaforma())}` : p.accento ? `l'accento ${p.accento}` : 'un accento');
+      const altra = scorciatoiaLibera(m);
+      scrivi(cfgShortcutNota, `Con questa scorciatoia non scrivi più ${cosa} nell'Editor.${altra ? ` Libera: ${altra}` : ''}`);
+    }
+    function valuta(c) {
+      pulisci();
+      if (!c || senzaAzione) return;
+      const no = rifiuto(c, m);
+      if (no) mostraRifiuto(no); else avvisaCarattere(c);
+    }
+    cfgShortcut.addEventListener('input', () => {
+      registrata = null;
+      primaDellAttesa = null;
+      pulisci();
+      // Mentre si scrive a mano un rifiuto aspetta il salvataggio: a metà parola sarebbe quasi sempre sbagliato.
+      const v = cfgShortcut.value.trim() && !senzaAzione ? daScritta(cfgShortcut.value, m) : {};
+      if (v.c && !rifiuto(v.c, m)) avvisaCarattere(v.c);
+    });
     // Una combinazione premuta (o quella salvata) è un pezzo solo: Backspace e Canc la tolgono tutta.
     cfgShortcut.addEventListener('keydown', (e) => {
       if ((e.key !== 'Backspace' && e.key !== 'Delete') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
