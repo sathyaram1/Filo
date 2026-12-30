@@ -67,15 +67,18 @@ function minutiCliccabili() {
     }
     if (!testi.length) return;
     const r = await send({ type: MSG.LETTORE_VIDEO_VAI }).catch(() => null);
-    if (!r?.ok) return;
     for (const n of testi) {
-      if (!n.isConnected) continue;
+      const bolla = n.isConnected && n.parentElement.closest('.dash-bubble-md');
+      const suo = bolla && videoDi(bolla, r?.video);
+      if (!suo) continue;
       const pezzi = [];
       let fin = 0;
       for (const m of n.data.matchAll(MINUTO)) {
-        if (r.durata && L.secondi(m[0]) > r.durata) continue;
+        // Un'ora del giorno non diventa un minuto: dove si sa quanto dura il video.
+        if (r?.durata && suo === r.video && L.secondi(m[0]) > r.durata) continue;
         const s = document.createElement('span');
         s.className = 'dash-minuto';
+        s.dataset.video = suo;
         s.setAttribute('role', 'button');
         s.tabIndex = 0;
         s.textContent = m[0];
