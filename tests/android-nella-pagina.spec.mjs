@@ -13,9 +13,13 @@ const conto = (scritta) => `<h1>Il tuo conto</h1>${tasto(scritta)}`;
 
 async function apri(openTab, testServer) {
   const page = await openTab(testServer.html('<title>Prova</title><body></body>'));
-  await page.evaluate(NELLA_PAGINA);
-  const mostra = (html) => page.evaluate((h) => { window.premuto = false; document.body.innerHTML = h; return window._filo({ op: 'leggi' }).testo; }, html);
   const fai = (cmd) => page.evaluate((c) => window._filo(c), cmd);
+  // Uno script nuovo per ogni pagina mostrata: i numeri ricominciano da 1.
+  const mostra = async (html) => {
+    await page.evaluate((h) => { window.premuto = false; document.body.innerHTML = h; }, html);
+    await page.evaluate(NELLA_PAGINA);
+    return (await fai({ op: 'leggi' })).testo;
+  };
   // Il numero che la lettura ha dato a chi porta `segno`.
   const guarda = (letto, segno, testo) => fai({ op: 'guarda', rif: Number(letto.split('\n').map((r) => (r.includes(segno) ? /\[(\d+) /.exec(r) : null)).find(Boolean)?.[1]), testo });
   return { page, mostra, fai, guarda };
