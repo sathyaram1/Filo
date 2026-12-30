@@ -210,6 +210,9 @@ test('più richieste in fila: annullare un taglio vecchio lascia ciò che è ven
   await giriMazzi(app, [...un('togli_carte', { carte: [{ nome: 'Lightning Bolt' }] }), ...un('rinomina_mazzo', { nome: 'Rosso' })]);
   await chiedi(page, 'togli bolt');
   await chiedi(page, 'chiamalo Rosso');
+  // Il turno dopo rivede l'azione come chiamata vera: letta come frase, il modello la imita e dice fatto senza farla.
+  const secondo = (await giriVisti(app))[1];
+  expect(secondo.flatMap((m) => m.tool_calls || []).map((c) => c.function.name)).toEqual(['togli_carte']);
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('[data-annulla]')).toHaveCount(2);
