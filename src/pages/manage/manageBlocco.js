@@ -24,9 +24,11 @@
       const cl = MR.classifyBlock(fb);
       return !!(cl && cl.reason === 'unfiltered');
     }
-    // Le due barre agiscono solo su quello che si vede: col filtro della fiducia acceso, sulle non fidate.
+    // Le due barre agiscono solo su quello che si vede: col filtro della fiducia acceso, sulle non fidate. Un allineato di
+    // prima di #3794 con un'immagine mai vista dai giudici si ri-valuta anche lui: quel sì non la copre.
     function unfilteredFeedbacks() {
-      return MR.filtraFiducia(pagina.allFeedbacks, pagina.soloNonFidate).filter(isUnfiltered);
+      return MR.filtraFiducia(pagina.allFeedbacks, pagina.soloNonFidate)
+        .filter((f) => isUnfiltered(f) || (statoLeggibile(f) && MR.isAligned(f) && MR.immaginiNonViste(f).length > 0));
     }
     function setReevalMsg(text, kind) {
       if (!mgReevalMsg) return;
@@ -262,8 +264,10 @@
           if (errorKind) lastErrorKind = errorKind;
           wasteStreak += 1;
           if (wasteStreak >= MR.REEVAL_WASTE_LIMIT) { stopped = 'nofix'; break; }
+        } else if (errorKind && !lastErrorKind) {
+          // 'noop': non spende crediti e si prosegue, ma se il server dice perché va detto.
+          lastErrorKind = errorKind;
         }
-        // 'noop' (niente da fare): non spende crediti, prosegui.
       }
 
       // Causa specifica (credito/chiave/modelli/timeout): vince sul generico, così l'owner sa cosa
