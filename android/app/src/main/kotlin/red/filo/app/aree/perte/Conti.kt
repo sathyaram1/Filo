@@ -86,7 +86,7 @@ fun conversazioni(righe: List<RigaNotifica>, risposte: List<RigaRisposta>, segni
                 val prima = quali.indexOfFirst { it.perTe(inizio, adesso, giaZittita) }
                 if (prima < 0) return emptyList()
                 // In privato anche «grazie!» fa parte del discorso; in un gruppo parla chiunque.
-                return if (messaggi.last().inPrivato) quali.drop(prima) else quali.filter { it.perTe(inizio, adesso, giaZittita) }
+                return if (messaggi.last().inPrivato && !gruppo) quali.drop(prima) else quali.filter { it.perTe(inizio, adesso, giaZittita) }
             }
             val nuove = inAttesa(finite.lastOrNull() ?: 0, Long.MAX_VALUE)
             // Risposto, ma non si sa se è partito: resta lì finché l'app non lo dice.
