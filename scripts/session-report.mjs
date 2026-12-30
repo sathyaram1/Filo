@@ -780,22 +780,13 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         const info = { nome, cosa: rigaPulita(typeof input.description === 'string' && input.description.trim() ? input.description : comando, RIGA_COSA_MAX), firma, etichetta: etichettaChiamata(input), aspetta: aspettaNelComando(input.command), msg: id };
         perMessaggio.chiamata(id, ms, { aspetta: info.aspetta > 0 });
         const ordine = rep.tools.total;
-        const conta = (n) => { rep.tools.byName[n] = (rep.tools.byName[n] || 0) + 1; };
-        const contaRete = (programma) => {
-          conta(STRUMENTO_RETE);
-          const per = reteDi(rep);
-          per[programma] = (per[programma] || 0) + 1;
-        };
-        // Monitor lancia un comando come la shell, o apre un indirizzo da sé (#2337.1).
         if ((b.name === 'Bash' || b.name === 'PowerShell' || b.name === 'Monitor') && typeof input.command === 'string') {
           comandi.push(input.command);
           ultimaShell = ordine;
-          // Il server ritira la fiducia del manutentore a ogni strumento fuori dall'elenco pulito (#2337): la rete della shell conta a parte.
-          const programma = programmaDiRete(input.command, { powershell: b.name === 'PowerShell' });
-          if (programma) contaRete(programma);
-          if (leggeIRamiDeiWorker(input.command)) conta(STRUMENTO_RAMI);
         }
-        if (b.name === 'Monitor' && input.ws && typeof input.ws === 'object' && input.ws.url) contaRete('Monitor');
+        // Il server ritira la fiducia del manutentore a ogni strumento fuori dall'elenco pulito (#2337): questi contano a parte.
+        info.vietati = vietatiNellaChiamata(b.name, input);
+        contaVietati(info.vietati, 1);
         const file = percorsoNorma(typeof input.file_path === 'string' ? input.file_path : input.notebook_path).join('/');
         if (file && (b.name === 'Read' || STRUMENTI_SCRITTURA.includes(b.name))) {
           Object.assign(info, { file, ordine });
