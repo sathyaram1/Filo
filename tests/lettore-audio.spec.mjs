@@ -306,7 +306,8 @@ test('col divieto il testo già fatto non raggiunge un modello da nessuna strada
       };
     }
   });
-  const usciti = () => app.evaluate(() => globalThis.__usciti);
+  // Intanto la home può chiedere i suoi suggerimenti: conta ciò che porta le parole del file o una foto.
+  const usciti = () => app.evaluate(() => globalThis.__usciti.filter((x) => /tre metri|Ferrari|preventivo|doamni|image/.test(x)));
   const avviso = p.getByText('Togli e continua');
 
   // Da sola: la spiegazione preparata alla selezione non parte, e non dice niente.
