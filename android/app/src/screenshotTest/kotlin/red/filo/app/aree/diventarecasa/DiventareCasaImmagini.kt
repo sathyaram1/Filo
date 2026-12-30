@@ -80,7 +80,7 @@ private fun Righe(vararg testi: String) = Foglio { Column(verticalArrangement = 
 @Aspetti
 @Composable
 fun LaRigaDelPrimoAvvio() = Righe(
-    Permesso.USO_DELLE_APP.motivo, "${Permesso.USO_DELLE_APP.guida} · Apri", "Fatto: ora vedo quali app usi", Permesso.NOTIFICHE.motivo,
+    Permesso.USO_DELLE_APP.motivo, "Fatto: ora vedo quali app usi", Permesso.NOTIFICHE.motivo,
     "Forse Android tiene bloccata questa voce · Sblocca", "Tocca i tre puntini in alto a destra, poi «Consenti impostazioni con restrizioni» · Apri", Permesso.CASA.motivo,
 )
 
