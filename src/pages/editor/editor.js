@@ -2318,7 +2318,7 @@
 
   docEl.addEventListener('input', (e) => {
     if (ancorePiantate) togliAncore();
-    righe.dopoInput(e);
+    RIGHE.dopoInput(e);
     onDocInput();
   });
   window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
