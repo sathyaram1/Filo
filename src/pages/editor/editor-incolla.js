@@ -209,8 +209,7 @@
       // quando la selezione finisce in un'altra voce o fuori dall'elenco. Le voci entrano senza l'elenco intorno: un elenco
       // intero Chrome lo travasa voce per voce e lo paga al quadrato (4.000 righe, 5 s contro 0,1).
       if (blocco.tagName === 'LI') {
-        const testo = pieno(prima) ? htmlDi(prima) : '';
-        const voci = righe.map((x, i) => `<li>${i === 0 ? testo + davanti : ''}${(i === 0 && testo && !davanti) || (i === ultima && htmlDopo) ? scritta(x) : riga(x)}${i === ultima ? htmlDopo : ''}</li>`).join('');
+        const voci = righe.map((x, i) => `<li>${i === 0 ? davanti : ''}${(i === 0 && davanti && !daCapo) || (i === ultima && htmlDopo) ? scritta(x) : riga(x)}${i === ultima ? htmlDopo : ''}</li>`).join('');
         const tutta = finoInFondo();
         tutta.setStart(blocco, 0);
         scegli(tutta);
