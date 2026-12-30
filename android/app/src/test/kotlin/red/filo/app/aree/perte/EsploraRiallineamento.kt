@@ -58,6 +58,6 @@ class EsploraRiallineamento {
         println("ESPLORA ${copia.testo}")
         schermo.runOnUiThread { runBlocking { copia.alTocco() } }
         assertEquals("dati.salva", servizi.navigazione.pila.value.last().schermata)
-        aspetta("Salva")
+        aspetta("Scegli dove salvarlo")
     }
 }
