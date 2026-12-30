@@ -406,7 +406,15 @@ const COMANDI = {
     senzaTracce(await tracceIn(qui, join('play', DEBUG)));
     ricercaBuona(intera);
   },
-  immagini: (qui, versioni, args) => conImmagini(qui, versioni, ['updateDebugScreenshotTest', '--rerun', ...args]),
+  async immagini(qui, versioni, [prima, ...altri]) {
+    const play = prima === 'play';
+    const dir = await conImmagini(qui, versioni, [...(play ? ['-PfiloEdizione=play'] : []), 'updateDebugScreenshotTest', '--rerun', ...(prima && !play ? [prima] : []), ...altri], play ? 'play' : '');
+    if (!play) return;
+    const dove = join(PROGETTO, 'play', 'immagini');
+    try {
+      console.log(`✓ Per la pagina del Play Store, in ${dove}: ${portaVetrina(dir, dove).join(', ')}`);
+    } catch (e) { throw new Fermo(e.message); }
+  },
   async costruisci(qui, versioni, [prima, ...altri]) {
     if (prima === 'play') return perIlPlayStore(qui, versioni, altri);
     const args = prima ? [prima, ...altri] : [];
