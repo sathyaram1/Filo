@@ -127,6 +127,13 @@ abstract class Archivio : RoomDatabase() {
                 execSQL("CREATE TABLE IF NOT EXISTS campi_a_meta (pagina INTEGER NOT NULL, quando INTEGER NOT NULL, campi TEXT NOT NULL, PRIMARY KEY(pagina))")
                 execSQL("CREATE TABLE IF NOT EXISTS giorni_pagine (giorno TEXT NOT NULL, evento INTEGER, PRIMARY KEY(giorno))")
             },
+            passo(11) {
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS impegni (chiave TEXT NOT NULL, cosa TEXT NOT NULL, quando INTEGER NOT NULL, luogo TEXT, parole TEXT, dedotta INTEGER NOT NULL, altre TEXT NOT NULL, " +
+                        "zona TEXT, fonti TEXT NOT NULL, chat TEXT, prima INTEGER, suona INTEGER, suonato INTEGER, nuovo INTEGER, saltato INTEGER NOT NULL, via INTEGER NOT NULL, evento INTEGER, PRIMARY KEY(chiave))",
+                )
+                execSQL("CREATE INDEX IF NOT EXISTS index_impegni_quando ON impegni (quando)")
+            },
         )
 
         private fun passo(da: Int, fai: SQLiteConnection.() -> Unit) = object : Migration(da, da + 1) {
