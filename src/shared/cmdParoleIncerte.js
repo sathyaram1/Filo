@@ -95,5 +95,16 @@
     };
   }
 
-  Object.assign(P, { paroleIncerte, espansioneIgnota, FRA_GRAFFE });
+  // La cartella personale è un percorso solo, anche scritta con la sua variabile.
+  const CASA_SCRITTA = { posix: /\$HOME\b/g, altre: /\$(?:env:)?(?:home|userprofile|appdata|localappdata)\b/gi };
+  // Per ogni parola di `argomenti(raw, c)`: vero se la shell può darne al programma nessuna o più d'una (un jolly, una
+  // variabile, un elenco di PowerShell). Quella che segue può essere allora qualunque nome scelto da chi ha fatto la cartella.
+  function incerteDi(raw, c) {
+    const fam = P.famigliaDi(c);
+    const prove = (fam === 'tutte' ? ['posix', 'ps', 'cmd'] : [fam]).map((f) => paroleIncerte(raw, f));
+    const casa = P.shellPosix(c) ? CASA_SCRITTA.posix : CASA_SCRITTA.altre;
+    return P.argomenti(raw, c).map(({ scritta }) => prove.some((incerta) => incerta(scritta.replace(casa, 'x'), true)));
+  }
+
+  Object.assign(P, { paroleIncerte, incerteDi, espansioneIgnota, FRA_GRAFFE });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
