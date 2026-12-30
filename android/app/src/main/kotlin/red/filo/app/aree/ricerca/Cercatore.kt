@@ -33,6 +33,7 @@ import red.filo.app.comune.FrasiAMeta
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
+import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.archivio.RigaScelta.Dove
 import red.filo.app.comune.archivio.RigaScelta.Gesto
 import red.filo.app.comune.contratti.Allegato
