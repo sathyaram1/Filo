@@ -619,7 +619,7 @@
     LETTORE_AUDIO_TRASCRIVI: 'lettore_audio_trascrivi', // { id, ferma? } → { ok }; il testo arriva con LETTORE_AUDIO_TRASCRIZIONE
     LETTORE_AUDIO_TRASCRIZIONE: 'lettore_audio_trascrizione', // spinta → { id, fatti, totale, frasi, finito?, errore? }
     LETTORE_AUDIO_STATO: 'lettore_audio_stato',         // { id, suona, t, durata, titolo, tipo, prossimo } → { ok }
-    LETTORE_AUDIO_COMANDO: 'lettore_audio_comando',     // spinta alla pagina → { comando: play|pausa|avanti|indietro3, daAltri? }
+    LETTORE_AUDIO_COMANDO: 'lettore_audio_comando',     // spinta alla pagina → { comando: play|pausa|avanti|indietro3|divieto|cambiato, daAltri?, id? }
     LETTORE_AUDIO_ASCOLTO: 'lettore_audio_ascolto',     // { comando? } → { ok, ascolto }: la carta «In ascolto» della home
     LETTORE_AUDIO_ASCOLTO_CAMBIATO: 'lettore_audio_ascolto_cambiato', // spinta → { ascolto }
     LETTORE_AUDIO_APRI: 'lettore_audio_apri',           // { base64 | url | mediaId, nome, tipo } → { ok } | { ok: false, frase }
