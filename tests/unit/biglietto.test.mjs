@@ -602,7 +602,7 @@ test('chiudi: consegna prima lo sporco annotato; chiuso sul server toglie anche 
   } finally { togliCartella(dir); }
 });
 
-// ── La fine dei biglietti (#1208): a fine sessione se sporchi, per età tutti ──
+// ── La fine dei biglietti (#1208): per età ──
 
 const VECCHIO_MS = B.SCADENZA_MS + 24 * 60 * 60 * 1000;
 function vecchio(p) {
