@@ -4,9 +4,9 @@
 (function (global) {
   'use strict';
 
-  // `v`: il video; `durata()`; `foto()`: i fotogrammi, o null; `vai(t, { trascina, da })`; `pezzo(p, { fine })`: il pezzo
-  // coi segni spostati; `play()`.
-  function crea({ v, durata, foto, vai, pezzo: cambiaPezzo, play, presa = () => {} }) {
+  // `v`: il video; `durata()`; `foto()`: i fotogrammi, o null; `comeSiVede(tela)`: girata e specchiata come il video;
+  // `vai(t, { trascina, da })`; `pezzo(p, { fine })`: il pezzo coi segni spostati; `play()`.
+  function crea({ v, durata, foto, comeSiVede, vai,pezzo: cambiaPezzo, play, presa = () => {} }) {
     const L = global.SN_LETTORE_VIDEO;
     const Icone = global.SN_ICONS;
     const div = (classe) => { const d = document.createElement('div'); d.className = classe; return d; };
