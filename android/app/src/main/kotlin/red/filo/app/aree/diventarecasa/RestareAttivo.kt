@@ -40,6 +40,7 @@ internal class RestareAttivo(private val contesto: Context, private val marca: S
     fun apri(): Boolean {
         val questa = "package:${contesto.packageName}".toUri()
         val pagine = when {
+            !senzaLimiti && !domanda -> emptyList()
             !senzaLimiti -> listOf(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, questa), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             motorola -> listOf(Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
             else -> emptyList()
