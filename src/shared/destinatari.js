@@ -116,7 +116,7 @@
       if (suo && !/^c|^b/.test(par)) letti = true;
       aperte += v.split('(').length - v.split(')').length;
       // Un elenco continua dopo la virgola o finché la parentesi è aperta.
-      if (aperte > 0 || /,$/.test(v) || /^,/.test(pezzi[i + 1] || '')) par = par || 'to';
+      if (aperte > 0 || /,$/.test(v) || /^,/.test(pezzi[i + 1] || '')) par = par || (suo ? 'to' : 'altro');
       else par = '';
     });
     return ignoti;
