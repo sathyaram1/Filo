@@ -8,8 +8,9 @@
   const lista = (s) => s.split(/\s+/).filter(Boolean);
 
   // `corte`: `f=file` è la forma corta di --file, una lettera da sola non ha una forma lunga. `valore` e `senza` sono
-  // tutte le opzioni del programma, `apre` quelle il cui valore è un file che si legge riga per riga.
-  function tabella({ corte = '', valore = '', senza = '', apre = '' }) {
+  // tutte le opzioni del programma, `apre` quelle il cui valore è un file che si legge riga per riga. Il resto del gruppo
+  // dopo una lettera di `attaccate` è il suo valore, che può mancare (`date -Is`).
+  function tabella({ corte = '', valore = '', senza = '', apre = '', attaccate = '' }) {
     const mappa = new Map();
     const conValore = new Set(lista(valore));
     const nude = new Set(lista(senza));
