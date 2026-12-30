@@ -950,10 +950,10 @@
   }
 
   // Il contrario: su un fidato e aperto. Toglierla non ripulisce né sporca niente di già scritto.
-  function fiduciaTogliCheck(fb) {
+  function fiduciaTogliCheck(fb, tutti) {
     if (!fb) return { ok: false, motivo: 'feedback non trovato' };
     if (!isFidato(fb)) return { ok: false, motivo: 'non è fidato' };
-    if (String(fb.statusPublic || 'open') === 'closed') return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
+    if (chiusaPerLaFiducia(fb, tutti)) return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
     return { ok: true };
   }
 
