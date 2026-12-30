@@ -71,7 +71,7 @@ class ModelloACopione(private vararg val battute: (String) -> List<Pezzo>, priva
         }
         val battuta = battute.getOrNull(richieste.size - 1) ?: { usa("finito", "risposta" to "Finito") }
         battuta(letto).forEach { emit(it) }
-        emit(Pezzo.Fine(ModelloFinto.CONSUMO))
+        emit(Pezzo.Fine(consumo))
     }
 
     companion object {
