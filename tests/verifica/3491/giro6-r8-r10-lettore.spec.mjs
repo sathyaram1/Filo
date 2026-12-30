@@ -71,6 +71,8 @@ test('r10: un avviso lungo non copre la casella', async ({ app }) => {
   try {
     const p = await lezione(app, s);
     await usa(p, 'ruota');
+    // Il sito cade: la copia ruotata non può riuscire, e l'avviso lungo compare.
+    s.chiudi();
     await usa(p, 'copia');
     expect(await aspetta(async () => (await scritte(p)).includes('Riprova'), 15000)).toBeTruthy();
     await mostra(p);
