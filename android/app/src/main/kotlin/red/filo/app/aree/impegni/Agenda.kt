@@ -190,6 +190,7 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
         for (r in tutti.first()) {
             val fonti = r.leFonti.filter { ce(it) }
             when {
+                r.chiave in chieste && r.quando > adesso() -> Unit
                 r.siRicorda -> salva(r.copy(fonti = fonti.inTesto()), crea = false)
                 r.quando < adesso() - UNA_SETTIMANA -> tabella.togli(r.chiave)
                 r.suona != null -> if (fonti != r.leFonti) tabella.scrivi(r.copy(fonti = fonti.inTesto()))
