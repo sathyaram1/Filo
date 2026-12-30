@@ -188,10 +188,11 @@
       if (t.startsWith('--')) {
         const k = t.indexOf('=');
         const scritto = t.slice(2, k < 0 ? undefined : k);
-        // `--expand-X` di curl è `--X` con le `{{variabili}}` dentro il valore (`espansa`: cosa ci sarà non si sa).
-        const nome = prog === 'curl' ? scritto.replace(/^expand-/, '') : scritto;
+        // `espansa`: il valore ha dentro delle `{{variabili}}` di curl, e cosa ci sarà non si sa.
+        const intero = T.valore ? nomeIntero(T, scritto) : null;
+        const nome = intero ? intero.nome : prog === 'curl' ? scritto.replace(/^expand-/, '') : scritto;
         const classe = T.lunghe.get(nome);
-        const conValore = (valore) => out.push({ nome, classe: classe || accorciata(T, nome), valore, i, espansa: nome !== scritto && valore.includes('{{') });
+        const conValore = (valore) => out.push({ nome, classe: classe || accorciata(T, nome), valore, i, espansa: /^expand-/i.test(scritto) && valore.includes('{{') });
         if (k >= 0) conValore(t.slice(k + 1));
         else if (classe && i + 1 < testi.length) { i += 1; conValore(String(testi[i])); } else out.push({ nome });
         continue;
