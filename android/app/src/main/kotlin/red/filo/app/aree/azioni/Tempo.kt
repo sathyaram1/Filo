@@ -70,8 +70,8 @@ internal fun quando(ora: LocalTime, giorno: String?, scritta: ZonedDateTime): Qu
         detto == "domani" -> Quando.Alle(il(oggi.plusDays(1)))
         detto == "dopodomani" -> Quando.Alle(il(oggi.plusDays(2)))
         else -> {
-            val settimana = leggiGiornoDellaSettimana(detto)
-            if (settimana != null) Quando.Alle(prossimo(7, oggi.plusDays((settimana.value - oggi.dayOfWeek.value + 7) % 7L)))
+            val settimana = giornoDellaSettimana(detto)
+            if (settimana != null) Quando.Alle(prossimo(settimana, ora, scritta))
             else try { Quando.Alle(il(LocalDate.parse(giorno!!.trim()))) } catch (_: DateTimeParseException) { Quando.NonSiCapisce }
         }
     }
