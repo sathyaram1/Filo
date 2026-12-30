@@ -681,7 +681,7 @@
     const gruppiCarte = new Map();
     for (const c of CARTE) gruppiCarte.set(clic(c.id), [...(gruppiCarte.get(clic(c.id)) || []), c.titolo]);
     return [
-      `- a sinistra le carte di quello che accade (${nomiSinistra()}): il clic la apre nel filo (l'audio in ascolto: nel suo lettore), la × la toglie;`,
+      `- a sinistra le carte di ciò che accade (${nomiSinistra()}): il clic la apre nel filo (l'audio nel lettore), la × la toglie;`,
       `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con le altre); il clic apre: `
         + `${[...gruppi].map(([cosa, chi]) => `${chi.join(', ')} → ${cosa}`).join('; ')}. `
         + `Sotto, le carte: ${[...gruppiCarte].map(([cosa, chi]) => `${chi.join(', ')} (${cosa})`).join(', ')};`,
