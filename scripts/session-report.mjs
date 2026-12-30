@@ -1299,10 +1299,10 @@ export function finestraOrchestratore(linee) {
     righe: voci.filter((v) => Number.isFinite(v.ms) && v.ms > inizio).map((v) => v.l),
     // Quanto è rimasto fermo il thread principale prima del primo turno: oltre
     // un'ora la sua cache (a un'ora) è scaduta e il turno riscrive tutto.
-    attesaPrimaS: prima.length && dentro.length ? Math.round((Math.min(...dentro) - Math.max(...prima)) / 1000) : 0,
-    // Il primo turno della finestra non è il primo della sessione: se riscrive
-    // la cache dopo l'attesa, conta come riscaldata.
-    continua: prima.length > 0,
+    attesaPrimaS: prima && dentro.length ? Math.round((Math.min(...dentro) - prima.ms) / 1000) : 0,
+    // Il contesto del turno prima della finestra, 0 se comincia con la sessione: se il suo primo turno lo riscrive
+    // dopo l'attesa, conta come riscaldata.
+    contestoPrima: prima ? contestoDi(valutaUso(prima.u, prima.model)) : 0,
   };
 }
 
