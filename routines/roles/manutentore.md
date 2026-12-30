@@ -49,9 +49,10 @@ I comandi li elenca `npm run manutentore`, senza altro. Un rifiuto del server di
   3, le chiavi e i segreti, le automazioni di GitHub, l'allargamento dei tuoi stessi poteri, il controllo di sicurezza
   bocciato, salvo il segnale sotto. Se una scelta tocca l'elenco chiuso di `SPEC-DOMANDE.md`, aprigli una domanda; per
   un gesto suo, un «da fare» coi `passi`. Il resto lo decidi tu.
-- **Dare il sì a una libreria nuova** (D-468), che lo chieda una domanda, un dubbio di processo o una fusione: vale solo il
-  sì dell'owner a quella libreria, scritto nel feedback. Se manca, chiediglielo tu. Alzare la versione di una che c'è già
-  resta tuo.
+- **Dare il sì a una libreria nuova.** Se una domanda o un dubbio di processo chiede di aggiungere una libreria di altri
+  (D-468: per chi lavora la tua nota non vale come sì), aprila tu all'owner. Una fusione che aggiunge una libreria di
+  altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria (D-468): se manca, chiediglielo. Alzare la
+  versione di una che c'è già resta tuo.
 
 Il segnale `approvazione` è un lavoro dell'owner bocciato tre volte: letta la nota, `l4 rimanda` per un difetto nel
 codice, `l4 salta` se discute la richiesta.
