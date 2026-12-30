@@ -134,6 +134,30 @@ test('una selezione da un paragrafo a una voce di elenco o al paragrafo dopo, e 
   }
 });
 
+test('più righe coi loro collegamenti a metà di un paragrafo, di una voce, di una citazione o di un titolo: i collegamenti restano e il testo attorno pure', async ({ app, openTab }) => {
+  const page = await apri(openTab);
+  const copia = '<p>Uno <a href="https://a.test/1?x=1&amp;y=2">primo</a></p><p>Due</p><p><a href="https://b.test/">terzo</a> fine</p>';
+  for (const [dove, foglioHtml, sel, attese] of [
+    ['paragrafo', '<p>Testo mio</p><p>sotto</p>', 'p', ['p:TestoUno primo', 'p:Due', 'p:terzo fine mio', 'p:sotto']],
+    ['elenco', '<ul><li>Testo mio</li><li>altra</li></ul>', 'li', ['li:TestoUno primo', 'li:Due', 'li:terzo fine mio', 'li:altra']],
+    ['citazione', '<blockquote>Testo mio</blockquote><p>sotto</p>', 'blockquote', ['blockquote:TestoUno primo', 'blockquote:Due', 'blockquote:terzo fine mio', 'p:sotto']],
+    ['titolo', '<h2>Testo mio</h2><p>sotto</p>', 'h2', ['h2:TestoUno primo', 'p:Due', 'p:terzo fine mio', 'p:sotto']],
+  ]) {
+    await prepara(page, foglioHtml, `r.setStart(t('${sel}'), 5);`);
+    const prima = await html(page);
+    await incolla(app, page, 'Uno primo\nDue\nterzo fine', copia);
+    expect(await foglio(page), dove).toEqual(attese);
+    expect(await page.evaluate(() => [...document.querySelectorAll('#doc a')].map((a) => [a.textContent, a.getAttribute('href')])), dove)
+      .toEqual([['primo', 'https://a.test/1?x=1&y=2'], ['terzo', 'https://b.test/']]);
+    // Si continua a scrivere fra quello che è entrato e quello che c'era, fuori dal collegamento.
+    await page.keyboard.type('!');
+    expect((await foglio(page)).some((b) => b.endsWith(':terzo fine! mio')), dove).toBe(true);
+    await page.keyboard.press('Control+Z');
+    await page.keyboard.press('Control+Z');
+    await expect.poll(() => html(page), { message: `${dove}: annullato` }).toBe(prima);
+  }
+});
+
 test('in un blocco di codice 4000 righe restano nel codice, a metà, in fondo e con una selezione che ne esce', async ({ app, openTab }) => {
   const page = await apri(openTab);
   const codice = '<pre>codice uno\ncodice due</pre><p>sotto</p>';
