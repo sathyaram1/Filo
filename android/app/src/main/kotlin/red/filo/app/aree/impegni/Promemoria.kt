@@ -4,6 +4,7 @@ import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 import red.filo.app.comune.archivio.RigaImpegno
+import red.filo.app.comune.contratti.Anteprima
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
