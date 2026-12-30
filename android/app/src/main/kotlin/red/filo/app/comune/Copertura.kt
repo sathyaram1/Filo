@@ -36,7 +36,8 @@ class Copertura(regole: JSONObject) {
 
     // --- Le parole dei codici: ognuna sta in un elenco solo, e ciò che vale per tutte si compone qui. ---
     private val codici = regole.getJSONObject("codici")
-    private val password = uno(codici.testi("password"))
+    internal val password = uno(codici.testi("password"))
+    internal val accessi = uno(codici.testi("altri"))
     private val nominati = codici.testi("password") + codici.testi("segreti")
     private val segreti = uno(nominati)
     private val annunci = uno(nominati + codici.testi("altri"))
