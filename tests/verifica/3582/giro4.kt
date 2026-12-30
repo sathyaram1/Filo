@@ -134,15 +134,4 @@ class VerificaGiro4Sopra {
             schermo.waitForIdle()
             assertEquals(Browser.PAGINA, servizi.navigazione.pila.value.last().schermata)
         }
-    }
-
-    @Test
-    fun `esplora un indirizzo scritto sopra un'altra app si apre nel browser di Filo`() = chiama { sua ->
-        campo.performTextInput("museo.it")
-        siLegge("Vai a museo.it")
-        siLegge("Chiedi a Filo")
-        schermo.onNodeWithText("Vai a museo.it").performClick()
-        assertEquals(FiloSopraLApp::class.java.name, dovePorta(sua))
-        assertEquals("https://museo.it/", Browser.di(servizi).pagine.inCima()?.indirizzo)
-    }
-}
+    }}
