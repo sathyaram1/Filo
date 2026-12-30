@@ -369,7 +369,7 @@ class CompitoTest {
         chiede("cerca")
         avanti(3_600)
         assertEquals(5, modello.richieste.size)
-        assertTrue(domanda, "Ho speso 0,45 \$ su 0,40 \$. Vado avanti?" in domanda)
+        assertTrue(domanda, "Ho speso 0,45 \$ su 0,40 \$. Vado avanti?" in domanda.replace('\u00a0', ' '))
     }
 
     @Test
