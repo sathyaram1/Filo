@@ -266,6 +266,15 @@ test('secaudit: esito precedente e soli file da rileggere arrivano dal server al
   }
 });
 
+test('secaudit: arrivano anche un controllo saltato dall\'owner, uno passato senza motivi, e un nome che qui non si conosce (#3802)', () => {
+  const arriva = (campi) => fascicoloSecaudit({ controlloPrecedente: campi }).controlloPrecedente || {};
+  const saltato = arriva({ ...PREC, esito: 'saltato' });
+  assert.deepEqual([saltato.esito, saltato.sha], ['saltato', SHA_A]);
+  assert.match(saltato.saltoDellOwner.motivi, /leggiRapporti/);
+  assert.deepEqual(arriva({ esito: 'pass', sha: SHA_A, at: PREC.at }), { esito: 'pass', sha: SHA_A, at: PREC.at });
+  assert.match(arriva({ ...PREC, motivi: [{ tipo: 'altro', voci: ['src/a.js:b'] }] }).motivi, /altro: src\/a\.js:b/);
+});
+
 test('secaudit: un campo fuori forma si ignora intero, e il controllo legge tutto (#3802)', () => {
   const rotti = {
     controlloPrecedente: ['fail', [], {}, { ...PREC, esito: 'approva' }, { ...PREC, sha: 'main' }, { ...PREC, motivi: 'SEGRETO' },
