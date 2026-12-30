@@ -28,9 +28,14 @@ export async function chiediAllAiuto(app, shell, page) {
   return { immagine: img ? img.image_url.url : null };
 }
 
-export const pixelRosa = (app, dataUrl) => app.evaluate(({ nativeImage }, u) => {
-  const b = nativeImage.createFromDataURL(u).toBitmap();
+// I pixel rosa della foto da `daX` in poi.
+export const pixelRosa = (app, dataUrl, daX = 0) => app.evaluate(({ nativeImage }, { u, x }) => {
+  const img = nativeImage.createFromDataURL(u);
+  const b = img.toBitmap();
+  const largo = img.getSize().width;
   let n = 0;
-  for (let i = 0; i < b.length; i += 4) if (Math.abs(b[i + 2] - 201) <= 40 && Math.abs(b[i + 1] - 37) <= 40 && Math.abs(b[i] - 133) <= 40) n++;
+  for (let i = 0; i < b.length; i += 4) {
+    if ((i / 4) % largo >= x && Math.abs(b[i + 2] - 201) <= 40 && Math.abs(b[i + 1] - 37) <= 40 && Math.abs(b[i] - 133) <= 40) n++;
+  }
   return n;
-}, dataUrl);
+}, { u: dataUrl, x: daX });
