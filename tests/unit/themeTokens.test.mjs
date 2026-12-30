@@ -349,6 +349,10 @@ test('#2786.2 #3927 — scorrimento e movimenti fatti a mano sono immediati con 
     assert.equal(TT.scrollBehavior(doc('0', false)), 'auto');
     assert.equal(TT.scrollBehavior(doc('1', true)), 'auto');
     assert.equal(TT.scrollBehavior(doc('0', true)), 'auto');
+    assert.equal(TT.durataAnimazione('450ms', 100, doc('1', false)), 450);
+    assert.equal(TT.durataAnimazione('450ms', 100, doc('0', false)), 0);
+    assert.equal(TT.durataAnimazione('450ms', 100, doc('1', true)), 0);
+    assert.equal(TT.motionMs(560, doc('1', true)), 0);
   } finally {
     globalThis.getComputedStyle = prima;
   }
