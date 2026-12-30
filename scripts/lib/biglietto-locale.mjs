@@ -960,9 +960,10 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
     }
     if (daEnv) {
       // Un figlio, dell'orchestratore o lanciato a mano da una sessione: eredita la fiducia del padre adesso (§12.2). Padre
-      // chiuso, file sparito o server che non risponde: non si sa da cosa nasce, quindi nasce sporco; senza server resta il padre, se c'è.
+      // chiuso o che non risponde: il biglietto nuovo lo nomina e il server gli dà ciò che il padre aveva letto; senza server resta il padre, se c'è.
       const ereditato = leggiFile(daEnv);
-      const attesa = ereditato ? (await consegnaSporchi(ereditato, { deps })).restano : 0;
+      if (ereditato) await consegnaSporchi(ereditato, { deps });
+      const attesa = ereditato ? attesaDi(ereditato).inAttesa : 0;
       const s = ereditato ? await chiama('stato', { ticket: ereditato.ticket }, deps).catch(() => null) : null;
       if (s && s.chiuso !== true) {
         path = ereditato.path;
