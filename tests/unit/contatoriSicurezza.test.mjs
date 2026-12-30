@@ -146,7 +146,7 @@ test('scelte, categorie, lavori, tipi, regole, verbi e tetti sono quelli del cod
 
   const pagine = leggi('src/shared/pagineDelicate.js');
   const propri = [...pagine.matchAll(/return '([a-z]+)';/g)].map((m) => m[1]);
-  assert.deepEqual(S.CATEGORIE_DELICATE.filter((c) => c !== S.ALTRO).sort(), [...Object.keys(PD.PREDEFINITI), ...propri].sort());
+  assert.deepEqual(S.CATEGORIE_DELICATE.filter((c) => c !== S.ALTRO).sort(), [...new Set([...Object.keys(PD.PREDEFINITI), ...propri])].sort());
 
   const custoditi = leggi('src/main/services/segretiCustoditi.js');
   const tipi = new Set([...custoditi.matchAll(/'([a-z]+)'\);/g)].map((m) => m[1]));

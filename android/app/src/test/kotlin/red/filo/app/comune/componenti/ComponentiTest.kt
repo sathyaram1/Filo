@@ -35,8 +35,10 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -44,9 +46,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Ascolto
 import red.filo.app.comune.contratti.CHIEDI_A_FILO
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.CosaTrascinabile
@@ -55,10 +60,12 @@ import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Seguito
+import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.chi
 import red.filo.app.finti.ArgomentiFinti
+import red.filo.app.finti.MicrofonoFinto
 
 // Robolectric non manda a capo una riga lunga: per tagliarne una servono i suoi a capo.
 private val DieciRighe = List(10) { "riga $it" }.joinToString("\n")
@@ -117,6 +124,44 @@ class ComponentiTest {
         assertTrue(schermo.onNodeWithText("Speso", useUnmergedTree = true).fetchSemanticsNode().size.width > 0)
         val riga = schermo.onNodeWithText("Speso").fetchSemanticsNode().size.width
         assertTrue(schermo.onNodeWithText(valore, useUnmergedTree = true).fetchSemanticsNode().size.width <= riga / 2)
+    }
+
+    @Test
+    fun `a destra c'è il microfono finché non si scrive, e in attesa la parola toccata la ferma e ci mette il cursore`() {
+        val microfono = MicrofonoFinto()
+        mostra { Column(Modifier.padding(top = 300.dp)) { Barra(bozza, { fatti += "inviata" }, microfono = microfono) } }
+        fun faccia(nome: String) = schermo.onNodeWithContentDescription(nome)
+        val posto = faccia("Parla a Filo").fetchSemanticsNode().boundsInRoot
+        faccia("Parla a Filo").performClick()
+        assertEquals(listOf("tocca"), microfono.fatti)
+
+        microfono.stato.value = Ascolto.InAscolto(true)
+        schermo.onNodeWithText("Ti ascolto").performClick()
+        assertEquals("un tocco ovunque smette", listOf("tocca", "tocca"), microfono.fatti)
+
+        val detto = "Zamboni a 560 euro"
+        microfono.stato.value = Ascolto.InAttesa(detto)
+        assertEquals("il secondo tocco cade dov'è caduto il primo", posto, faccia("Non mandare").fetchSemanticsNode().boundsInRoot)
+        schermo.onNodeWithText(detto).performTouchInput { click(Offset(1f, centerY)) }
+        assertEquals("trattieni", microfono.fatti.last())
+        schermo.runOnUiThread { bozza.scrivi(detto); microfono.stato.value = Ascolto.Riposo }
+        schermo.onNode(hasSetTextAction()).assertIsFocused()
+        assertEquals(TextRange(0), schermo.onNode(hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+        faccia("Parla a Filo").assertDoesNotExist()
+        faccia("Invia").performClick()
+        assertEquals(listOf("inviata"), fatti)
+
+        schermo.runOnUiThread { bozza.scrivi(""); microfono.stato.value = Ascolto.Assente }
+        faccia("Parla a Filo").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `col carattere più grande dieci righe dette si vedono tutte prima che partano`() {
+        val microfono = MicrofonoFinto(Ascolto.InAttesa(DieciRighe))
+        mostra { Barra(bozza, {}, microfono = microfono) }
+        val testo = schermo.onNodeWithText("riga 0", substring = true, useUnmergedTree = true).fetchSemanticsNode()
+        assertEquals(testo.size.height.toFloat(), testo.boundsInRoot.height, 1f)
     }
 
     private fun argomento(nome: String) = schermo.onNodeWithContentDescription(nome, substring = true)
@@ -212,6 +257,38 @@ class ComponentiTest {
         schermo.onNodeWithText("Informazioni").assertIsDisplayed()
         assertEquals(emptyList<String>(), fatti)
         assertEquals(listOf("Spiega Crediti", "Apri la pagina"), testo.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label })
+    }
+
+    /** Una pagina ostile può far comporre al modello un indirizzo con dentro cose dell'utente, sotto un titolo qualunque. */
+    @Test
+    fun `dopo un testo di altri un link dice dove porta e si apre dopo un sì, una fonte della ricerca subito`() {
+        val fonte = "https://museo.esempio.it/orari"
+        var risposta by mutableStateOf(CosaNelFilo.Risposta("", finita = true))
+        fun aperto() = schermo.waitForIdle().let { shadowOf(schermo.activity).nextStartedActivity?.dataString }
+        fun passa(ms: Long) = ShadowSystemClock.advanceBy(Duration.ofMillis(ms))
+        mostra { MessaggioDelFilo(risposta, Modifier.padding(top = 300.dp)) }
+        val casi = listOf(
+            Triple("https://museo.esempio.it@ostile.esempio.it/?d=conto+0001", "Apri ostile.esempio.it", "https://museo.esempio.it@ostile.esempio.it/?d=conto+0001"),
+            Triple("https://ostile.esempio.it\\@museo.esempio.it/", "Apri ostile.esempio.it", "https://ostile.esempio.it/@museo.esempio.it/"),
+            Triple("mailto:a@ostile.esempio.it?body=conto\u202E", "Prepara la mail", "mailto:a@ostile.esempio.it?body=conto%E2%80%AE"),
+        )
+        for ((indirizzo, comando, vero) in casi) for (inTabella in listOf(false, true)) for (finita in listOf(true, false)) for (conLaVoce in listOf(false, true)) {
+            val link = "[museo.esempio.it]($indirizzo)"
+            schermo.runOnUiThread { risposta = CosaNelFilo.Risposta(if (inTabella) "| $link | b |\n|---|---|\n| c | d |" else link, finita, haLetto = true, fonti = listOf(fonte)) }
+            val testo = schermo.onNodeWithText("museo.esempio.it", substring = true, useUnmergedTree = true)
+            if (conLaVoce) schermo.runOnUiThread { testo.fetchSemanticsNode().config[SemanticsActions.CustomActions].first().action() } else testo.performTouchInput { click(Offset(3f, 5f)) }
+            schermo.onNodeWithText(vero, substring = true).assertIsDisplayed()
+            assertNull(indirizzo, aperto())
+            schermo.onNodeWithText(comando).performClick()
+            assertNull("un sì comparso sotto il dito non vale", aperto())
+            testo.performTouchInput { click(Offset(3f, 5f)) }
+            passa(1_000)
+            schermo.onNodeWithText(comando).performClick()
+            assertEquals(vero, aperto())
+        }
+        schermo.runOnUiThread { risposta = CosaNelFilo.Risposta("[gli orari]($fonte)", finita = true, haLetto = true, fonti = listOf(fonte)) }
+        schermo.onNodeWithText("gli orari", useUnmergedTree = true).performTouchInput { click(Offset(3f, 5f)) }
+        assertEquals(fonte, aperto())
     }
 
     @Test
@@ -338,6 +415,22 @@ class ComponentiTest {
         schermo.runOnUiThread { cosa = CosaNelFilo.Risposta("Sono 42 euro", finita = true, errore = ErroreModello.CREDITI) }
         schermo.onNodeWithText("Sono 42 euro").assertIsDisplayed()
         schermo.onNodeWithText(ErroreModello.CREDITI.frase).assertIsDisplayed()
+    }
+
+    @Test
+    fun `sotto un messaggio il sì, il no e il tocco fanno la loro cosa, e la pressione lunga dice perché`() {
+        fun fa(cosa: String) = VoceDiMenu(cosa) { fatti += cosa }
+        var sotto by mutableStateOf(SottoIlMessaggio("Mando «arrivo» a Persona Inventata?", risposte = listOf(fa("Sì"), fa("No")), voci = listOf(fa("Ferma")), spiegazione = "Non si può annullare"))
+        mostra { MessaggioDelFilo(CosaNelFilo.Risposta("Eccolo", finita = true), Modifier.padding(top = 300.dp), menu = menu, sotto = sotto) { fatti += "apre" } }
+        for (risposta in listOf("Sì", "No")) schermo.onNodeWithText(risposta).performClick()
+        schermo.onNodeWithText("Eccolo").performClick()
+        schermo.onNodeWithText("Eccolo").performTouchInput { longClick() }
+        schermo.onNodeWithText("Non si può annullare").assertIsDisplayed()
+        schermo.onNodeWithText("Informazioni").assertIsDisplayed()
+        schermo.onNodeWithText("Ferma").performClick()
+        schermo.runOnUiThread { sotto = SottoIlMessaggio("Non ci sono riuscito · Riprova", alTocco = { fatti += "riprova" }) }
+        schermo.onNodeWithText("Non ci sono riuscito · Riprova", substring = true).performClick()
+        assertEquals(listOf("Sì", "No", "apre", "Ferma", "riprova"), fatti)
     }
 
     @Test

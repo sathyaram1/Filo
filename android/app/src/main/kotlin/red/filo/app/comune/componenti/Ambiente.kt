@@ -64,8 +64,13 @@ class Ambiente(internal val bozza: Bozza, internal val argomenti: Argomenti = Se
     }
 
     fun chiudiMenu() {
+        menu?.let { ultimo = it.accanto }
         menu = null
     }
+
+    /** Dalla voce di un menu, che toccata lo ha già chiuso: il seguito sta nello stesso posto. */
+    fun continua(menu: Menu) = apri(menu, ultimo)
+    private var ultimo = Rect.Zero
 
     /** «Chiedi a Filo», e la stessa cosa lasciata sulla barra. */
     fun chiedi(cosa: CosaTrascinabile) = bozza.allega(cosa.allegato)
@@ -131,7 +136,7 @@ fun AmbienteFilo(
 
 /** Il menu sopra la cosa premuta, o sotto se sopra non ci sta; mai dietro la tastiera o le barre di Android. */
 @Composable
-private fun Accanto(cosa: Rect, contenuto: @Composable () -> Unit) {
+internal fun Accanto(cosa: Rect, contenuto: @Composable () -> Unit) {
     val coperto = WindowInsets.safeDrawing
     Layout(contenuto) { figli, spazio ->
         val margine = 8.dp.roundToPx()

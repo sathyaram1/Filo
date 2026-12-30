@@ -268,17 +268,17 @@ async function ancoraEPannello(page) {
       ancoraTop: freccetta ? Math.round(freccetta.getBoundingClientRect().top) : null,
       pannelloTop: sub ? Math.round(sub.getBoundingClientRect().top) : null,
       pannelloAperto: !!sub,
+      // Il più in basso che il pannello può stare intero nella finestra: 8 px dal bordo.
+      pannelloMassimo: sub ? Math.round(window.innerHeight - sub.offsetHeight - 8) : null,
     };
   });
 }
 
-// Il pannello è rimasto appeso alla sua freccetta: la distanza fra i due è la
-// stessa di prima. Tolleranza di 2px, che è il subpixel dell'arrotondamento —
-// il difetto che stiamo escludendo vale decine di pixel (nella verifica: 180).
-function restaAttaccato(prima, dopo) {
-  const deriva = (dopo.pannelloTop - dopo.ancoraTop) - (prima.pannelloTop - prima.ancoraTop);
-  expect(dopo.pannelloAperto).toBe(true);
-  expect(Math.abs(deriva)).toBeLessThanOrEqual(2);
+// Il pannello è appeso alla sua freccetta: alla sua altezza, o quanto più vicino la finestra gli lascia (col menu
+// dell'icona, #2556, è più alto). 2px sono l'arrotondamento: il difetto escluso vale decine di pixel.
+function restaAttaccato(s) {
+  expect(s.pannelloAperto).toBe(true);
+  expect(Math.abs(s.pannelloTop - Math.min(s.ancoraTop, s.pannelloMassimo))).toBeLessThanOrEqual(2);
 }
 
 test('#500 la spiegazione fa scivolare il menu: il sottomenu appeso a una voce scivola con lui', async ({ openTab, testServer }) => {
@@ -296,8 +296,9 @@ test('#500 la spiegazione fa scivolare il menu: il sottomenu appeso a una voce s
   const dopo = await ancoraEPannello(page);
   // Il menu si è mosso davvero (senza, il resto non proverebbe niente)…
   expect(dopo.menuTop).toBeLessThan(prima.menuTop);
-  // …e il pannello si è mosso con lui: stessa distanza dalla freccetta di prima.
-  restaAttaccato(prima, dopo);
+  // …e il pannello si è mosso con lui.
+  restaAttaccato(prima);
+  restaAttaccato(dopo);
   expect(dopo.pannelloTop).toBeLessThan(prima.pannelloTop);
 });
 

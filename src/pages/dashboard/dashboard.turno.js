@@ -68,6 +68,7 @@ const START_LABELS = {
   BLUETOOTH: 'Chiedo al Bluetooth…',
   WIFI: 'Chiedo al Wi-Fi…',
   BATTERIA: 'Controllo la batteria…',
+  LEGGI_COMPUTER: 'Leggo lo stato di adesso…',
   ORDINA_DESKTOP: 'Sistemo le icone del desktop…',
   BLOCCA_PC: 'Blocco il computer…',
   PROGRAMMA_PREDEFINITO: 'Apro le App predefinite…',
@@ -92,7 +93,7 @@ function startLabelFor(type) {
   return START_LABELS[String(type || '').toUpperCase()] || 'Eseguo un\'azione…';
 }
 // Un'azione che lavora su più cose dice quante ne ha fatte: «3 di 40» al posto di un'attesa al buio, e quale.
-const PROGRESS_LABELS = { CERCA_DOCUMENTI: 'Leggo i documenti nuovi…', LEGGI_PAGINA: 'Raccolgo i commenti…' };
+const PROGRESS_LABELS = { CERCA_DOCUMENTI: 'Leggo i documenti nuovi…', LEGGI_PAGINA: 'Raccolgo i commenti…', TRASCRIVI_MEDIA: 'Trascrivo l\'audio' };
 function progressLabelFor(type, fatti, totali, dettaglio) {
   const base = PROGRESS_LABELS[String(type || '').toUpperCase()] || startLabelFor(type);
   const n = Number(totali);
@@ -282,6 +283,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
         pending.ritira(String(data.callId || ''));
       } else if (data.kind === 'progress') {
         pending.working(progressLabelFor(data.type, data.fatti, data.totali, data.dettaglio));
+        if (data.testo) pending.trascritto(data.callId, data.testo);
       } else if (data.kind === 'done') {
         const a = data.action;
         if (a && a._output && data.kept !== false) azioniDelTurno.push(a);

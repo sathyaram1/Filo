@@ -260,7 +260,13 @@ test('una memoria proposta da un tratto sospetto aspetta nel quaderno, e si tien
   await menu.voce('Non tenerla').click();
   await expect(gruppo).toHaveCount(0, { timeout: 10000 });
   expect(JSON.stringify(await righeInMemoria(app))).not.toContain('x@y.z');
-  expect(await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.inAttesa()).length)).toBe(0);
+  const quante = () => app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.inAttesa()).length);
+  expect(await quante()).toBe(0);
+  // Scartata per sbaglio, «Rimetti» la riporta ad aspettare il sì, senza scriverla in memoria.
+  await q.locator('#esito button', { hasText: 'Rimetti' }).click();
+  await expect(via).toHaveCount(1, { timeout: 10000 });
+  expect(await quante()).toBe(1);
+  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('x@y.z');
 });
 
 // Una memoria nata da una conversazione e tolta dal quaderno: la compattazione che rilegge quella conversazione non la

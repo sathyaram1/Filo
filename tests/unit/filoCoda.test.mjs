@@ -68,6 +68,11 @@ test('le righe stanno in ordine di tempo: messaggi di più chat, una riga per ch
   assert.ok(!el.some((x) => x.key === 'c:c1'), 'un cambio chiesto in chat ha il segno sulla bolla, non una riga');
 });
 
+test('#1705.1: la richiesta di un suggerimento riletta dal filo dice ancora che è del modello', () => {
+  const el = C.elementi({ chats: [chat('a', [m('user', 'leggi le notizie', fa(5), { daModello: true }), m('user', 'grazie', fa(4))])] });
+  assert.deepEqual(el.map((x) => x.daModello), [true, undefined]);
+});
+
 test('#1490: un cambio ritoccato resta all’ora del primo ritocco, e chi allinea dopo l’ultimo lo riceve riscritto', () => {
   const cambi = [{ id: 'z', ts: fa(30), agg: fa(29), via: 'interfaccia', tipo: 'zoom', frase: 'zoom di youtube.com: 125% → 100%', provenienza: 'con un gesto sulla pagina', annullabile: true }];
   const pagine = [{ id: 'p', ts: fa(29.5), url: 'https://www.youtube.com/watch?v=2', titolo: 'jazz' }];

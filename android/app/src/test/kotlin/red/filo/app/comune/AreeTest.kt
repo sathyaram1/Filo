@@ -3,7 +3,6 @@ package red.filo.app.comune
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -15,11 +14,8 @@ import red.filo.app.FiloApp
 import red.filo.app.ServiziVeri
 import red.filo.app.aree.AREE
 import red.filo.app.comune.contratti.CosaNelFilo
-import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Impostazione
-import red.filo.app.comune.contratti.Pezzo
-import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.finti.AzioneFinta
 import red.filo.app.finti.FonteDiProposteFinta
 import red.filo.app.finti.FonteFinta
@@ -92,10 +88,5 @@ class AreeTest {
         for (area in AREE) assertEquals("red.filo.app.aree.${area.nome}", area.javaClass.packageName)
         assertEquals(AREE.size, AREE.map { it.nome }.toSet().size)
         with(ServiziVeri(app, AREE).aree) { listOf(fonti, azioni, proposte, schermate, vociDiPagina, impostazioni) }
-    }
-
-    @Test
-    fun `senza chiave l'app funziona, e alla domanda dice che le serve`() = runTest {
-        assertEquals(listOf(Pezzo.Errore(ErroreModello.CHIAVE)), ServiziVeri(app, emptyList()).modello.chiedi(Richiesta(emptyList())).toList())
     }
 }

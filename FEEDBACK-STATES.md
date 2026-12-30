@@ -30,6 +30,7 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 - Chi aspetta una risposta dell'owner non gira: una nuova valutazione non lo rimette in coda.
 - I permessi li dà `fiducia`, mai il nome del mittente, che chiunque può scrivere.
 - Il giro fra verifica e correzione lo decide `decideRound` (`src/shared/verifierRound.js`). Ciò che resta fuori diventa un feedback, aperto dal server. I rilievi interni nascono a priorità 1 a ogni livello: a cominciare lo decide l'ordine del manutentore, o la fila (§ 3c).
+- Un lavoro fidato di classe visibile o nascosto ha una verifica sola: corretti i rilievi va in `revision_security`, sul commit corretto. Torna in verifica se il feedback o il biglietto di chi consegna non è fidato, se la classe ricalcolata è irreparabile o non si misura, se chi corregge lascia un rilievo aperto (`--riverifica`) o contesta una prova, se la consegna trova una prova del giro rossa o riparata o un rilievo spiegato in un commit vuoto (`scripts/lib/resta-aperto.mjs`), e se l'owner ha scelto per la classe le verifiche in catena.
 - Un conflitto di fusione non è una bocciatura: il ramo si riallinea e torna in verifica.
 
 ### 3a. Pacchetti, già risolto, piano, motivo del correttore
@@ -44,7 +45,8 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 
 **Piano.** Un lavoro grosso lo consegna prima del codice, per chi riprende.
 
-**Motivo del correttore.** Chi riallinea o riprende dice perché (`leggiMotivoCorrettore`). Dopo un riallineamento la verifica si salta solo se nessun file di codice è riscritto (`giroDopoRiallineamento`); un conflitto risolto lasciando uguale la modifica del ramo non conta. Con soli file di servizio riscritti il controllo di sicurezza passato resta valido per un lavoro fidato; per gli altri si rifà, e così dopo un salto dell'owner (#2508). Sul server non contano nemmeno le copie rigenerate dalle fonti di Filo e il registro del rigioco (`functions/tools/l5-rigioco.json`), se le regole del lavoro sono identiche e il registro porta la loro impronta (D-425); sulle copie rigenerate il sì dell'owner si richiede.
+**Motivo del correttore.** Chi riallinea o riprende dice perché (`leggiMotivoCorrettore`). Dopo un riallineamento la verifica si salta solo se nessun file di codice è riscritto (`giroDopoRiallineamento`); un conflitto risolto lasciando uguale la modifica del ramo non conta. Vale anche per chi applica la risposta del manutentore su un lavoro già passato: rifà la base su main e la verifica guarda solo i file cambiati (#4341). Con soli file di servizio riscritti il controllo di sicurezza passato resta valido finché il lavoro è fidato, e il cancello lo ricontrolla; per gli altri si rifà, e così dopo un salto dell'owner (#2508). Sul server non contano nemmeno le copie rigenerate dalle fonti di Filo e il registro del rigioco (`functions/tools/l5-rigioco.json`), se le regole del lavoro sono identiche e il registro porta la loro impronta (D-425); sulle copie rigenerate il sì dell'owner si richiede.
+>>>>>>> origin/main
 
 **Pagina di disegno.** Un primo lavoro la consegna prima del codice (`routines/roles/disegno.md`) se cambia qualcosa che l'utente vede o usa in modo nuovo, o nel dubbio: lo decide chi lo prende, e nessuno strumento lo controlla. Con dei commit già sul ramo una pagina consegnata non si riscrive. La ricevono chi riprende e chi verifica, che ha anche gli `scostamenti` dichiarati; chi riallinea no.
 
@@ -59,9 +61,11 @@ Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al post
 **La scala** dice il posto: 3 emergenza, 2 fila, 1 fuori, 0 catalogo (`POSTI`). Senza priorità vale 1 «da giudicare», non 0: lo 0 è una scelta.
 
 - Una 3 la toglie solo l'owner (`src/shared/prioritaTre.js`).
+- I «senza priorità» che il manutentore assegna a ogni giro non contano i bloccati dai giudici (`attack`, `spam`, `suspicious_file` e i confermati): sbloccati senza priorità, ci tornano da soli (`senzaPriorita.js`, filo-security).
 - Un allarme di prova rossa nasce senza priorità, e la classe gliela dà il manutentore, che il segnale sveglia. Nasce a 3 fissata (`priorityManual`) solo quello che dice che qualcosa è fermo per gli utenti o riguarda la sicurezza: l'elenco è `A_TRE` in `functions/src/routine/buildAlarm.js` (filo-security).
 - Una 3 parte appena entra in coda, anche insieme a un'altra sugli stessi file: un conflitto lo risolve il riallineamento.
 - Una 2 senza file probabili va una alla volta per mittente: la seconda aspetta che la prima abbia file nel ramo o nella scheda. Non trattiene chi è fermo, chi ha il ramo che non si legge o un mittente che non si sa (`senzaFile.js`, filo-security).
+- Un pacchetto ha i file probabili dei suoi originali, sommati e letti da loro: aspetta chi li occupa. Per un originale senza file aspetta e trattiene come farebbe quello da solo.
 - Chi è aspettato (`waitsFor`) sale alla priorità di chi lo aspetta (`src/shared/feedbackAttese.js`). Resta sospesa finché l'aspettato è a 1 `fermo` o chi aspetta non è fidato, e la nota lo dice (#3587); un fermo messo dalla fila per un'attesa non la trattiene.
 - `filaDal` non si cancella: chi rientra ritrova il suo posto.
 - Un «rosso su main» lo decidono le corse della suite: rosso nell'ultima che ha raggiunto la prova entra in fila (`payload.rossoDaCorsa`), verde nelle ultime va a catalogo. Se le corse non bastano, o la segnalazione chiede altro, decide il giro di lettura.
@@ -80,7 +84,7 @@ I lavori server hanno il segno `localOnly`.
 
 ### 4c. Chi nasce senza giudici
 
-I fidati e i processi dell'owner con la prova del mittente: i giudici servono per gli estranei. Un processo non fidato chiede prima la fiducia. Un lavoro nato da un feedback non fidato ne aspetta la fusione. La domanda su un rilievo già corretto con la scelta consigliata si chiude col lavoro, salvo risposta diversa. Regole in `functions/src/nascita.js` (filo-security).
+I fidati e i processi dell'owner con la prova del mittente: i giudici servono per gli estranei. Un processo non fidato chiede prima la fiducia. Un lavoro nato da un feedback non fidato ne aspetta la fusione. La domanda su un rilievo già corretto con la scelta consigliata si chiude col lavoro; se il lavoro non lo chiude, perché la risposta è diversa o il lavoro si archivia, il rilievo non fidato chiede prima la fiducia. Regole in `functions/src/nascita.js` (filo-security).
 
 ## 5. I casi di `design`
 
@@ -89,7 +93,7 @@ Il giro automatico si è fermato. Il perché sta in `statusReason` (frasi in `RE
 - **Domanda** (`domandaId`): si risponde lì e il lavoro riprende dal suo ramo, se c'è. Regole in `SPEC-DOMANDE.md` § 3.8; le attese vecchie si migrano con `npm run domande:migra`.
 - **Controllo di sicurezza bocciato** (`secaudit`): decide l'owner, mai il manutentore. Un lavoro fidato a catena pulita, chiunque l'abbia aperto, non si ferma qui: la regola del server (`functions/src/routine/regolaDelServer.js`) lo fa proseguire se è bocciato per sole regole, e con un rilievo lo rimanda in correzione due volte; alla terza nasce una domanda. Aspettano l'owner alla prima bocciatura i sospetti di attacco su un lavoro che non ha chiesto lui (poteri nuovi al manutentore, la sua prova di tenuta, istruzioni a chi controlla, segreti, file binari, `.gitattributes`: `SOSPETTI` in `motiviSecaudit.js` del server) e un rilievo scritto da un controllo non fidato, che chi corregge non riceverebbe. Un lavoro già fermo con una domanda aperta riparte solo dopo la risposta (#3978).
 - **Fermo al cancello** (`l5`, il controllo sui file toccati prima di una fusione): decide sempre l'owner. Ci arrivano solo un lavoro non fidato, uno a catena sporca (sul ramo dell'app o su quello del server) e uno che tocca `.github/` di filo-security. Ogni altro lavoro fidato, chiunque l'abbia aperto, si fonde, e i file protetti che tocca vanno nel recap del giorno (#3314).
-- **Fiducia** (`fidato`, `chiede_fiducia`): l'owner lo segna fidato.
+- **Fiducia** (`fidato`, `chiede_fiducia`): l'owner lo segna fidato, e nello stesso gesto entra in coda. Chi altro ci entra lo dice `entraColSi` (`src/shared/domande.js`, la stessa del server): mai un segnalato come attacco, neanche da un giudice solo.
 - **Permesso** (`permesso`): un comando negato, col messaggio del rifiuto riportato da chi lavorava. Uno strumento rimasto senza risposta è un guasto.
 
 Un guasto non porta in `design`: il lavoro resta in coda finché il manutentore, se acceso, lo sblocca.

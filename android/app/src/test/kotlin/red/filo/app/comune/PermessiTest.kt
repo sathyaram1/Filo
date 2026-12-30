@@ -15,6 +15,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,6 +29,7 @@ import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.dichiarazione
 
 /** Chiedere un permesso ad Android, con ogni risposta che l'utente può dare. */
 @RunWith(AndroidJUnit4::class)
@@ -36,16 +38,37 @@ class PermessiTest {
     private val permessi = app.servizi.permessi
     private val componenti = app.servizi.componenti
 
-    private fun chiedi(permesso: Permesso, risponde: (AttivitaPrincipale) -> Unit): StatoPermesso {
+    /** [accetta]: cosa si risponde a ciò che Filo dichiara prima. Nullo: niente. */
+    private fun chiedi(permesso: Permesso, accetta: Boolean? = true, risponde: (AttivitaPrincipale) -> Unit): StatoPermesso {
         lateinit var esito: Deferred<StatoPermesso>
         ActivityScenario.launch(AttivitaPrincipale::class.java).use { scena ->
             scena.onActivity { attivita ->
                 esito = CoroutineScope(Dispatchers.Main.immediate).async(start = CoroutineStart.UNDISPATCHED) { permessi.chiedi(permesso) }
+                if (accetta != null) permessi.daDire.value?.rispondi?.invoke(accetta)
                 risponde(attivita)
-                assertTrue("chi ha chiesto ha la risposta", esito.isCompleted)
+                if (accetta != null) assertTrue("chi ha chiesto ha la risposta", esito.isCompleted)
             }
         }
-        return runBlocking { esito.await() }
+        return runBlocking { withTimeout(10_000) { esito.await() } }
+    }
+
+    /** Senza, il Play Store rifiuta Filo; e chi ha detto «Non ora» ad Android non ha ancora detto di no. */
+    @Test
+    fun `di un permesso delicato Android si sente chiedere solo dopo Accetto`() {
+        val delicati = Permesso.entries.filter { it.dichiarazione != null && permessi.esiste(it) }
+        assertTrue(delicati.containsAll(listOf(Permesso.PERSONE, Permesso.USO_DELLE_APP, Permesso.NOTIFICHE, Permesso.FOTOCAMERA, Permesso.MICROFONO)))
+        // Il telefono finto l'uso delle app lo dà a tutti.
+        shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, app.applicationInfo.uid, app.packageName, AppOpsManager.MODE_ERRORED)
+        for (permesso in delicati) for (risposta in listOf(null, false)) {
+            val esito = chiedi(permesso, accetta = risposta) {
+                if (risposta == null) assertEquals(permesso.dichiarazione!!.titolo, permessi.daDire.value?.dichiarazione?.titolo)
+                assertNull("$permesso", shadowOf(it).lastRequestedPermission)
+                assertNull("$permesso", shadowOf(it).nextStartedActivityForResult)
+            }
+            assertEquals("$permesso", StatoPermesso.MAI_CHIESTO, esito)
+            assertNull("la dichiarazione se ne va con la finestra", permessi.daDire.value)
+            permesso.componente?.let { assertFalse("$permesso", componenti.acceso(it)) }
+        }
     }
 
     /** La domanda che Android fa da sé, con due tasti. */
@@ -101,6 +124,7 @@ class PermessiTest {
         for ((permesso, diAndroid) in domande) {
             assertEquals("$permesso", StatoPermesso.NEGATO, chiedi(permesso) { it.rispondi(false, diAndroid) })
             assertEquals("$permesso", StatoPermesso.NEGATO, permessi.stato(permesso))
+            if (permesso.dichiarazione != null) assertEquals("«Non ora» non è il no di Android", StatoPermesso.MAI_CHIESTO, chiedi(permesso, accetta = false) {})
             assertEquals("$permesso", StatoPermesso.DATO, chiedi(permesso) { it.rispondi(true, diAndroid) })
             assertEquals("chi l'ha già non si disturba", StatoPermesso.DATO, chiedi(permesso) { assertNull(shadowOf(it).lastRequestedPermission) })
         }

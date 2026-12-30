@@ -659,8 +659,8 @@ function estraiInDisparte(html, url) {
 // Una funzione di pageText.js, per nome, nel suo thread.
 function inDisparte(funzione, argomenti) {
   if (!codiceEstrattore) {
-    const src = require('fs').readFileSync(require.resolve('./pageText'), 'utf8');
-    codiceEstrattore = `const module = { exports: {} };\n(function (module, exports) {\n${src}\n})(module, module.exports);\n`
+    const leggi = (file) => require('fs').readFileSync(file, 'utf8');
+    codiceEstrattore = `${leggi(require.resolve('../../shared/entitaHtml.js'))}\nconst module = { exports: {} };\n(function (module, exports) {\n${leggi(require.resolve('./pageText'))}\n})(module, module.exports);\n`
       + 'const { parentPort, workerData } = require(\'worker_threads\');\n'
       + 'parentPort.postMessage(module.exports[workerData.funzione](...workerData.argomenti));\n';
   }

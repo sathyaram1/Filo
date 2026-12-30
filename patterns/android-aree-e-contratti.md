@@ -22,10 +22,16 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `impostazioni` | valori con tipo e partenza, chiave `area.nome` |
 | `modello` | chi risponde: lo porta un'area sola |
 | `risultati` | le righe sopra la barra mentre si scrive: le porta la ricerca, le mostra chi ha una barra |
-| `domande` | dove va una frase mandata a Filo, e il menu di «Chiedi a Filo»: lo porta un'area sola |
-| `capisci` | una frase dell'utente che diventa un'azione senza rete e senza modello: `PrimaLeFrasi` la prova davanti a ogni domanda |
+| `domande` | dove va una frase mandata a Filo, il menu di «Chiedi a Filo» e cosa sta sotto i messaggi: lo porta un'area sola |
+| `capisci` | una frase dell'utente che diventa un'azione senza rete e senza modello: chi porta `domande` la prova davanti a ognuna, `PrimaLeFrasi` davanti a `servizi.modello` |
 | `trovatore` | chi cerca fra cose troppo numerose per la tabella della ricerca (i file): risponde a ogni lettera, e dice anche menu, icona e apertura. Lo porta un'area sola |
 | `argomenti` | chi apre, tiene e prepara per il modello ciò che si allega a una domanda: lo porta un'area sola |
+| `correzioni` | le notifiche su cui l'utente ha corretto il filtro, da cui di notte si ricavano preferenze: già senza ciò che non può uscire dal telefono. Lo porta il filtro |
+| `microfono` | chi ascolta dalla barra: la barra ne disegna lo stato e gli passa i tocchi. Lo porta un'area sola |
+| `accesso` | il posto di chi non ha una chiave sua: se c'è, quanto resta, i modelli scelti dall'owner. Lo porta un'area sola, e lo usa chi manda le domande |
+| `registroNotifiche` | chi tiene le notifiche arrivate e ne scrive l'esito: lo porta l'ascolto |
+| `filtro` | chi decide cosa suona: l'ascolto lo chiama prima di ogni altra cosa. Lo porta un'area sola |
+| `segnalazioni` | chi manda a chi fa Filo una risposta segnalata: il menu della risposta mostra «Segnala» solo se c'è. Lo porta un'area sola |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
@@ -34,24 +40,42 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 - Due nomi uguali fra fonti, azioni, schermate o impostazioni fermano l'app alla
   prima prova, invece di coprirsi.
 - Un'area nuova è una cartella e una riga nell'elenco.
-- **L'area `mani` (usare le altre app) sta fuori da `src/main`**, in `android/app/src/mani/`,
-  col suo pezzo di manifesto, i suoi testi e le sue regole: Google vieta alle app di agire da
-  sole con quel permesso, e la versione per il Play Store si costruisce con `-PfiloSenzaMani`.
-  Niente in `src/main` la nomina, e tutto ciò che guida le altre app nasce lì dentro.
-  `android:test` costruisce anche senza, e cerca le tracce nell'APK. Le sue prove usano
-  l'app finta in `android/prova/`.
+- **Ciò che il Play Store non ammette sta fuori da `src/main`**, col suo pezzo di manifesto: vedi
+  «Le due edizioni». Le prove di `mani` usano l'app finta in `android/prova/`.
 - **La pagina di Filo** si apre con `Navigazione.PAGINA_DI_FILO`: la casa lo fa con la
   pressione lunga su un punto vuoto. Se una voce porta in una pagina di Android, `prima`
   dice cosa toccare lì. Uso delle app, notifiche e persone hanno già la loro voce, che
   sta in `diventarecasa`; un'area che si rompe perde solo le sue voci.
+  Una voce che per ora non può funzionare sparisce con `siVede`; ciò che manda fuori dal
+  telefono sta scritto `sotto`, sempre in vista.
+- **La notte impara dati, mai regole** (area `riflessione`): un argomento nuovo è un file in
+  `assets/riflessione/`. Chi giudica le notifiche legge le preferenze da
+  `archivio.riflessione().preferenze()`; una parola imparata sta nella tabella della ricerca
+  con origine `MODELLO`, e non supera mai un nome vero.
+- **Una funzione che chiede un permesso pesante nasce spenta**, e lo dice `comune/Partenze.kt`:
+  chi la costruisce prende la partenza da lì.
 - **Un passo del primo avvio** è una voce con `passo`: testo, quando è fatto, conferma.
   L'ordine lo decide `PassoDiAvvio.Quale`, e la riga ne mostra uno per volta. Chi disegna
   la riga scrive il rifiuto fra le scelte (`Dove.RIGA`, `RIFIUTATA`, la `chiave` della
-  proposta in `cosa`): è da lì che un passo non torna. Un'area che lo propone da sé, con
-  una `Proposta` col suo `passo`, tace se una voce lo porta già: la casa fa così con l'uso
-  delle app.
+  proposta in `cosa`): è da lì che un passo non torna. Un'area non propone mai un passo da
+  sé, con una sua `Proposta`: si leggerebbe due volte, e un no non basterebbe.
 - Una schermata sta da sé fra le barre di Android e sopra la tastiera. Con
   `finoAiBordi` disegna anche sotto, e fa posto lei a ciò che si tocca.
+
+## Le due edizioni
+
+Dallo stesso codice nascono «file», che si scarica dal sito, e «play» (`-PfiloEdizione=play`), con
+lo stesso nome tecnico. In «play» mancano dal pacchetto, permessi compresi, le aree `mani`
+(`app/src/mani/`), `aggiornamenti` e `file` (`app/src/soloFile/`): Google le fa rifiutare anche spente.
+
+- **Niente in `src/main` nomina un'area separabile**: entra da `aree/Separabili.kt`, che ha una versione
+  per edizione. Una voce che dipende da un permesso assente sparisce da sé.
+- **Un permesso nuovo va nell'elenco di `ManifestoTest`** e, se sta anche in «play», in
+  `android/play/permessi.md` con la sua ragione. Uno che Google non ammette va in
+  `src/soloFile/AndroidManifest.xml` e fra le tracce di `scripts/lib/android-edizioni.mjs`.
+- `android:test` costruisce e prova tutte e due, e cerca le tracce nel pacchetto «play».
+- **Chi cambia cosa legge o cosa manda Filo rilegge `android/play/garanzie.md`**: collega ogni frase
+  detta a Google e a chi scarica al codice che la rende vera.
 
 Le prove comuni (`app/src/test/.../comune/`) girano con un'app senza aree: riempirne una
 non le cambia mai, e se ne tocchi una stai rompendo un contratto. Le prove della tua area
@@ -60,6 +84,11 @@ vera si scrive un'app con le aree che servono e la si nomina in
 `@Config(application = …)`: l'esempio è `ConAree` in `FinestraTest`. Senza, partono le
 aree vere e scrivono nelle stesse preferenze della prova: chi prova uno stato salvato
 nomina `SenzaAree`.
+
+**Una prova non fa partire l'area `ingresso` vera con Internet acceso**: chiederebbe un posto
+vero, e ne occuperebbe uno a ogni corsa. Chi vuole le aree vere usa `SenzaInternet` o
+`AREE_SENZA_INTERNET`; sul telefono finto lo fa già `FiloDiProva`, e gli script che aprono
+l'app vera spengono prima la rete.
 
 ## I contratti
 
@@ -80,8 +109,17 @@ Le cose che non si vedono dal codice:
 - **Un'azione parte solo da `servizi.esegui(...)`**, mai da `azione.esegui`: è lì che si
   scrive la riga nel filo. `daFuori = true` se fra ciò che il modello ha letto c'è un
   testo che l'utente non ha scritto (un allegato, una notifica, una pagina, l'esito di una
-  ricerca): non parte niente, e resta la riga che aspetta il tocco. `scritta` è quando
-  l'utente ha scritto la frase, anche per una rimasta in coda.
+  ricerca): non parte niente, e resta la riga che aspetta il tocco. La stessa riga resta,
+  senza testi di altri, per ciò che dura o non si annulla. `scritta` è quando l'utente ha
+  scritto la frase, anche per una rimasta in coda. Chi porta `domande` usa
+  `azione.fai(...)`: decide prima se chiedere, e la riga la scrive all'ora della domanda.
+- **Ciò che Filo scrive dopo un testo di altri vale come quel testo** (`haLetto` su
+  `Risposta` e su `Azione`): lo può riportare, e resta nel filo quando la domanda che lo
+  portava è tolta o ha più di tre giorni. Chi scrive nel filo ciò che ha detto o fatto il
+  modello mette il segno, e chi lo rilegge lo passa a ciò che scrive. In una risposta col
+  segno un link si apre al primo tocco solo se è fra le `fonti` date dalla ricerca: gli
+  altri li può aver composti il modello ingannato, con dentro cose dell'utente. Mostrano
+  l'indirizzo intero, e si aprono dopo un sì.
 - **Le parole di una riga** («Cambia», «Apri», l'altra strada) sono dati, `Seguito`. Chi
   mostra il filo passa a `MessaggioDelFilo` un `alSeguito` che chiama
   `servizi.segui(evento, seguito)`: senza, le parole non si vedono.
@@ -105,6 +143,42 @@ Le cose che non si vedono dal codice:
   `alVia` i rifiuti li conta l'area: mandare via un codice non vuol dire non volerne altri.
   Quella che parla di una cosa messa nella barra dice `nellaBarra`: passa davanti alle altre
   dello stesso ordine, e i risultati non la coprono.
+- **Una domanda parte solo da `servizi.aree.domande.manda(...)`**, con ciò che si è tolto
+  dalla barra: Invio, la riga «Chiedi a Filo» e ogni altra strada chiamano quella. Ciò che
+  non ha scritto l'utente (condiviso, incollato, trascinato) è un allegato, mai nel testo: è
+  così che Filo sa di doversene fidare meno.
+- **Un testo detto porta `aVoce` finché la barra non si svuota**: chi lo toglie, lo tiene da parte
+  o lo rimette copia il `Contenuto` intero, o sotto la risposta manca «Ascolta».
+- **Ciò che era nella barra e si scrive in un file passa da `senzaLeChiavi()`** (un testo solo
+  da `senzaChiavi`): una chiave, di qualunque servizio, può esserci stata incollata per sbaglio.
+- **Una chiave si salva chiusa con `Cifra`**, in un'impostazione `segreta` (le altre finiscono nel
+  file dei dati), e ciò che si chiede al telefono (la rete che torna, se
+  Filo è sullo schermo, gli appunti, un avviso breve) sta in `comune/AttornoAFilo.kt`.
+- **Tre conti si fanno in un posto solo**: cosa è una chiave (`comune/contratti/Chiavi.kt`), quanti
+  token pesa un testo (`Token.kt`: `diSolito` per il costo, `alMassimo` dove un conto sotto il
+  vero farebbe rifiutare o sforare il tetto), la busta di ciò che hanno scritto altri (`comune/Busta.kt`).
+  Una frase detta e mandata in ritardo porta `quando` è stata detta: con quell'ora si decide
+  se ha ancora senso.
+- **Chi disegna il filo passa `sotto = sotto[evento.id]`** (da `servizi.aree.sotto`, che unisce chi
+  manda le domande e il microfono) a `MessaggioDelFilo`: ci stanno «parte appena c'è rete», il
+  sì e il no, «Ferma», «Ascolta». Senza, una
+  conferma non si può dare. La sua schermata si chiama `Navigazione.FILO`, e l'argomento è
+  l'id dell'evento su cui aprirsi: ce lo porta il tocco sulla notifica.
+- **Il costo di un'azione decide se chiede** (`comune/Regola.kt`, una regola sola per tutta
+  l'app). Chi scrive un'azione dice anche `soloSubito` se in ritardo non ha senso (torcia,
+  aprire un'app), `momento` se vale per un'ora precisa, `portaFuori` se partendo manda fuori dal telefono ciò
+  che ha fra gli argomenti (un sito, una meta: con un testo di altri nel filo chiede sempre),
+  `portaDentro` se il suo esito è scritto da altri (ciò che viene dopo vale come quel testo),
+  e in `anteprima` (o in `cosaSuccede`, se basta una frase) la domanda di conferma. Lì si
+  legge tutto, a chi e quale testo per intero: la conferma non aggiunge altro. La
+  `descrizione` di un parametro invece è per il modello, e non si mostra.
+- **Ciò che Filo chiede al modello di sua iniziativa porta `Richiesta.daSola`**: quando della
+  settimana resta poco si ferma quello, mai la domanda dell'utente. Ciò che può lasciare il posto al filtro delle
+  notifiche porta anche `cede`, e si ferma un decimo prima.
+- **Sul web cerca Filo, non il modello** (`aree/chiedi/Ricerca.kt`): lo strumento di ricerca del
+  servizio non sta mai nella chiamata con la conversazione, perché lì la frase esce prima che
+  Filo la veda, e un testo di altri potrebbe metterci cose dell'utente. Il modello chiede la
+  frase, Filo la controlla, e chi cerca riceve solo quella.
 - **«Chiedi a Filo» non si scrive nei menu**: lo aggiunge `Menu` quando gli dici che
   cosa è la cosa premuta, e la stessa risposta la rende trascinabile sulla barra.
 - **La barra è una per tutta l'app** (`servizi.bozza`), dovunque la si disegni. Ciò che
@@ -120,11 +194,17 @@ Le cose che non si vedono dal codice:
   schermata che si chiama `Navigazione.FILO`. Una parola scritta nella barra lo copre coi
   risultati; tolta, il filo è dov'era. Chiederlo per nome mette da parte ciò che si scriveva.
 - **Dopo una domanda il filo lo apre chi l'ha mandata**: chi porta `domande` non naviga.
+- **Una finestra di Filo sopra un'altra app** estende `comune/DentroUnAltraApp.kt`: «indietro»
+  dalla base la chiude e riporta all'app di prima, invece che in casa.
+- **`bozza.sopraUnApp`** dice che la barra è aperta sopra un'altra app: viaggia con la domanda,
+  e chi risponde sa di non vedere lo schermo. Filo non lo legge mai, nemmeno se il telefono lo
+  manda col gesto dell'assistente.
 - **Una schermata che lascia vedere lo sfondo** lo dice con `sfondoDelTelefono`: i colori
   del testo li sceglie la chiarezza della foto, non il tema.
 - **Gli allegati arrivano al modello solo da `servizi.argomenti.perIlModello`**: aspetta le
   copie, chiude in una busta ciò che hanno scritto altri e dice cosa resta fuori. Con
-  almeno un allegato le istruzioni contengono `REGOLA_DEGLI_ARGOMENTI`.
+  almeno un allegato le istruzioni contengono `REGOLA_DEGLI_ARGOMENTI`. Quanto si paga a
+  leggerli lo dice `servizi.argomenti.peso`, chiesto dopo: prima una copia può non essere finita.
 - **La copia di un allegato resta finché qualcuno la nomina**: la barra, il filo, le frasi in
   attesa o le preferenze di un'area qualunque. Chi mette da parte un allegato lo scrive in
   uno di questi posti con `allegatiInTesto`; in un file o in una tabella sua la copia
@@ -137,9 +217,39 @@ Le cose che non si vedono dal codice:
   salta, chi lo mostra non mette copia né condivisione, nemmeno fra i risultati della
   ricerca (`VoceDiRicerca.soloQui`). Con `schermata` il tocco apre
   quella pagina, e l'elenco lungo resta alla sua area invece che nel filo.
+- **`Azione.soloQui`** è la stessa promessa per una riga sola: ciò che nomina una fonte delle
+  notifiche. Con `EsitoAzione.Fatta.soloQui` l'esito non arriva nemmeno al modello che ha
+  scelto l'azione: lo si legge nel filo. Vale per ciò che viene dalle notifiche a filtro
+  spento, da una fonte da non mandare fuori o da un'app tolta dall'ascolto.
+- **Un'area che fa scegliere un modello lo prende da `servizi.modello.offerti`**, col prezzo: i
+  nomi e i prezzi stanno in un posto solo, in `chiedi`. `Richiesta.subito` spegne il
+  ragionamento dove si può (oggi Haiku): sul filtro la risposta passa da circa 3 secondi a 1.
+- **Il suono a una notifica di un'altra app si toglie togliendola**, e mettendo al suo posto una
+  copia muta di Filo; se poi deve suonare, la copia passa sul canale che suona (`aree/filtro/Copie.kt`).
+  Android non dà altro a chi ascolta: rimandarla la fa risuonare quando torna, il silenzio di
+  tutto il telefono zittirebbe le fonti nuove. Tolta all'arrivo, sul telefono finto il suono
+  dura da 2 a 6 millesimi di secondo invece di 1,8 secondi: Android aspetta mezzo secondo prima
+  di farlo partire (`FiltroSulTelefonoTest`). La copia si pubblica prima di togliere
+  l'originale, e un conto alla rovescia la fa suonare se il giudizio non arriva: a Filo fermo
+  il telefono suona da sé.
+- **Ciò che l'utente nasconde sulla schermata di blocco per una sola app sta sul canale di
+  quell'app**, non nella notifica, e una copia lo perde (`Arrivo.riservata`). Un'app non può
+  metterlo sui propri canali, e «privata» si copre solo se il telefono copre tutto: la copia
+  va «segreta», e a telefono bloccato non compare.
+- **Il permesso di mandare fuori un testo si riguarda un attimo prima di mandarlo**
+  (`Giudice.prepara`), non quando si mette in coda: intanto l'utente può averlo tolto.
+- **La notifica di una chat porta anche i messaggi di prima, e di più persone.** Toglierla li
+  toglie tutti: si guarda se uno è ancora da leggere. Le regole si guardano messaggio per
+  messaggio, mai solo sull'ultimo, anche negli esempi che vanno al modello.
 - **Mandare via una proposta si conta fra i rifiuti**, e dopo due quel tipo tace. Se un no
   vuol dire altro (un permesso non ancora dato, una funzione da spegnere) lo decide la
   proposta con `alVia` e un `menu` suo. Un tipo che cambia a ogni volta non si somma mai a quello di prima.
+- **Un messaggio a nome dell'utente parte solo dal suo tocco sul testo che ha davanti.**
+  `RegistroDelleNotifiche.rispondi` vuole un `TestoToccato`, che nasce solo nel tasto di
+  `TestoToccato.Campo` e vale una volta: né un'azione, né il modello, né un lavoro in sottofondo
+  ne possono fare uno, a nessun livello di autonomia. Niente ritenta da sé, nemmeno quando torna la
+  rete. «Mandato» si scrive solo se l'app mostra il messaggio fra quelli dell'utente
+  (`aree/ascolto/Risposte.kt`); senza, si dice che non si sa.
 - **«Togli dal filo» su un gruppo toglie anche il contenuto**: l'area che l'ha scritto se
   ne accorge da `filo.flusso()`, e lo rimette se l'evento torna.
 
@@ -184,9 +294,15 @@ Android 12 non il passaggio a un telefono nuovo, che vuole `res/xml/regole_dati.
 Sono dichiarati tutti nel manifesto, che le aree non toccano. I componenti (tasto casa,
 ascolto delle notifiche, «Condividi», testo selezionato, assistente, link) nascono
 spenti; `EsitoInstallazione` no, perché lo chiama solo Android quando Filo si aggiorna, e la
-prova dell'aggiornamento lo cerca per nome. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
+prova dell'aggiornamento lo cerca per nome. Nemmeno `AttivitaInvito`: chi tocca un invito non
+ha ancora usato Filo. Un permesso si chiede con `servizi.permessi.chiedi(...)` da un tocco su una riga
 che ne dice il motivo, mai all'avvio. Chi guarda solo immagini chiede `FOTO`: `FOTO_E_FILE`
 apre tutti i file del telefono.
+
+**Un permesso che legge qualcosa dell'utente ha una `dichiarazione`** (`comune/contratti/Permessi.kt`):
+cosa legge, perché, dove va. `chiedi` la mostra prima della domanda di Android, e con «Non ora» la
+domanda non parte: lo vuole Google. Ciò che manda dati fuori senza un permesso, come la notte, usa
+`permessi.accetta(...)`.
 
 Foto e documenti sono due permessi: `FOTO` può valere `IN_PARTE` (Android ne mostra solo
 alcune), `FOTO_E_FILE` è l'accesso a tutti i file, e apre anche le foto. Chi li usa tiene
@@ -239,7 +355,7 @@ Due chiusure improvvise in un minuto e al terzo avvio c'è un elenco di app
 parte. Un'area che lancia un errore da `avvia` o da una lista (`schermate`, `fonti`…)
 porta a quell'elenco: un errore che si può prevedere si gestisce dentro l'area.
 
-Sotto l'elenco ci sono le uscite (`aree/aggiornamenti/UsciteDiRiserva.kt`): una versione
+Sotto l'elenco, nell'edizione «file», ci sono le uscite (`UsciteDiRiserva.kt`): una versione
 corretta, o quella di prima. Usano solo viste e file, perché il resto può non aprirsi. La
 copia di quella di prima si fa quando la nuova è pronta, mai se la casa di riserva è accesa.
 

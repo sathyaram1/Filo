@@ -136,3 +136,40 @@ test('salvare una pagina aperta da prima non riporta indietro il modello cambiat
   // E la pagina mostra il modello di adesso.
   await expect(cellaChat(page).locator('.sn-chain-input').first()).toHaveValue('altro');
 });
+
+test('la voce del registro che la funzione usa, riscritta dal manutentore: si vede e si riporta a prima dal tasto destro sulla funzione', async ({ openTab }) => {
+  const page = await apri(openTab);
+  await page.evaluate((ora) => {
+    const voce = (model) => ({ provider: 'openrouter', model, reasoning: 'high', label: model });
+    const vero = window.chrome.runtime.sendMessage;
+    let righe = [{ id: 'v1', campo: 'modelRegistry.nuovo', tipo: 'cambio', chi: 'manutentore', atMs: ora + 1000, prima: voce('acme/nuovo-1'), dopo: voce('acme/nuovo-2'), motivo: 'È uscita la versione dopo.', misura: null }];
+    window.chrome.runtime.sendMessage = async (msg) => {
+      if (msg.type === 'modelli_cambi_get') { const r = await vero(msg); return { ...r, righe: [...righe, ...r.righe] }; }
+      if (msg.type === 'modelli_cambi_annulla' && msg.campo.startsWith('modelRegistry.')) {
+        window.__sent.push(msg);
+        righe = [{ ...righe[0], id: 'v2', tipo: 'annullo', chi: 'owner', atMs: ora + 60000, prima: righe[0].dopo, dopo: righe[0].prima, motivo: 'Torna a prima, da Gestione.' }, ...righe];
+        return { ok: true, campo: msg.campo, prima: righe[0].prima, dopo: righe[0].dopo };
+      }
+      return vero(msg);
+    };
+  }, ORA);
+  const cella = cellaChat(page);
+  await cella.locator('label').click({ button: 'right' });
+  const menu = page.locator('.mg-ctxmenu');
+  await expect(menu).toContainText('Il manutentore l’ha cambiata con la voce «nuovo»');
+  // Il cambio della funzione, più vecchio, resta nella storia: si annulla l'ultimo.
+  await expect(menu).toContainText('da «vecchio» a «nuovo»');
+  await scatto(page, 'menu-voce');
+  await menu.locator('.sn-select-option', { hasText: 'Torna a prima' }).click();
+  await expect(page.locator('#saveStatus')).toHaveText('Riportata la voce «nuovo» a «acme/nuovo-1, ragionamento high», per tutto ciò che la usa.');
+  expect(await page.evaluate(() => window.__sent.filter((m) => m.type === 'modelli_cambi_annulla').map((m) => m.campo))).toEqual(['modelRegistry.nuovo']);
+  // La funzione usa ancora la voce, e la riga del registro mostra il modello tornato.
+  await expect(cella.locator('.sn-chain-input').first()).toHaveValue('nuovo');
+  const modelli = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#modelRegistryList .sn-model-row:not(.sn-model-row-head)')].map((r) => [r.querySelector('.sn-model-nick').value, r.querySelector('.sn-model-id').value])));
+  expect((await modelli()).nuovo).toBe('acme/nuovo-1');
+  // Salvare la pagina non riscrive la voce: è già sul server.
+  await page.evaluate(() => { window.__config.modelRegistry.nuovo = { provider: 'openrouter', model: 'acme/altrove' }; });
+  await page.locator('#saveBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__sent.filter((m) => m.type === 'defaults_update').length)).toBe(1);
+  expect(await page.evaluate(() => window.__config.modelRegistry.nuovo.model)).toBe('acme/altrove');
+});

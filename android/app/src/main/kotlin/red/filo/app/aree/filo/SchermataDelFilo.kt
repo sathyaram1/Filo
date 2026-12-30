@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -241,9 +242,14 @@ internal fun SchermataDelFilo(servizi: Servizi, stato: StatoDelFilo, argomento: 
 private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci: List<Voce>, arrivo: Long?, cercata: Cercata?, velo: () -> Float) {
     val lista = lettura.lista
     val oggi by oggi()
-    val attese by remember(servizi) {
-        servizi.archivio.frasi().tutte().map { frasi -> frasi.associate { it.evento to it.perche } }.catch { emit(emptyMap()) }
+    // Chi manda le domande dice da sé cosa aspettano: una a cui sta rispondendo è ancora fra le frasi ferme per la rete.
+    val domande = servizi.aree.domande
+    val stati by servizi.aree.sotto.collectAsState(emptyMap())
+    val ferme by remember(servizi) {
+        if (domande != null) flowOf(emptyMap())
+        else servizi.archivio.frasi().tutte().map { frasi -> frasi.associate { it.evento to it.perche } }.catch { emit(emptyMap()) }
     }.collectAsState(emptyMap<Long?, ErroreModello>())
+    val attese = remember(ferme, stati) { ferme + stati.mapValues { it.value.testo } }
     val sopra = with(LocalDensity.current) { 96.dp.roundToPx() }
 
     // Prima che la lista si misuri: un istante dopo si vedrebbe il salto.
@@ -314,7 +320,7 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
                     },
             ) {
                 CompositionLocalProvider(LocalCercata provides sua) {
-                    VoceDelFilo(voce, oggi, stato, servizi.aree.azioni, attese[voce.id], voce.id == arrivo)
+                    VoceDelFilo(voce, oggi, stato, servizi.aree.azioni, ferme[voce.id], voce.id == arrivo, stati[voce.id])
                 }
             }
         }
@@ -322,7 +328,7 @@ private fun Elenco(servizi: Servizi, stato: StatoDelFilo, lettura: Lettura, voci
 }
 
 /** L'ultima volta che si è deciso dove deve stare la vista: con cosa davanti, e per quale richiesta. */
-private class Fatto(var voci: List<Voce> = emptyList(), var chiesto: Any? = null, var attese: Map<Long?, ErroreModello> = emptyMap())
+private class Fatto(var voci: List<Voce> = emptyList(), var chiesto: Any? = null, var attese: Map<Long?, Any?> = emptyMap())
 
 /**
  * Una voce che cresce da sé sopra ciò che si legge, come un gruppo che si riempie, lo spingerebbe giù: la lista tiene ferma

@@ -119,7 +119,7 @@
       const v = voci.find((x) => x.id === id);
       if (!v) return;
       e.preventDefault();
-      apriMenu(e.clientX, e.clientY, vociMenu(v));
+      apriMenu(e.clientX, e.clientY, vociMenu(v), el);
     });
 
     return { el, testa, titolo, sub, stato, testo, allegati, risposta, apri: () => mostraCorpo(true) };
@@ -139,8 +139,20 @@
     if (v.stato === 'non_partita' && testo) {
       out.push({ label: 'Rimanda', run: () => { try { window.SN_FEEDBACK_UI?.open?.({ testo }); } catch (_) {} } });
     }
-    out.push({ label: 'Togli dall’elenco', run: () => togliVoce(v.id) });
+    out.push({ label: 'Togli dall’elenco', run: () => togliChiedendo(v) });
     return out;
+  }
+
+  // Dal tasto destro come dal cestino della riga: tolta non torna, quindi si chiede prima (#2556).
+  async function togliChiedendo(v) {
+    const ok = await window.SN_CONFIRM_UI.confirm({
+      title: 'Togliere la segnalazione dall’elenco?',
+      parti: ['La segnalazione', { citazione: titoloDi(v) }, v.stato === 'non_partita'
+        ? 'non è mai partita: con lei si perde anche il testo che hai scritto.'
+        : 'sparisce da questo computer.'],
+      okLabel: 'Togli',
+    });
+    if (ok === true) await togliVoce(v.id);
   }
 
   async function togliVoce(id) {
@@ -175,11 +187,11 @@
     const n = ev.key === 'ArrowDown' ? (i + 1) % opz.length : (i <= 0 ? opz.length - 1 : i - 1);
     opz[n]?.focus();
   }
-  function apriMenu(x, y, items) {
+  function apriMenu(x, y, items, elemento) {
     chiudiMenu();
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci: items.map((it) => ({ label: it.label, onClick: () => it.run() })) })) return;
+    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci: items.map((it) => ({ label: it.label, onClick: () => it.run() })) })) return;
     const menu = document.createElement('div');
     scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop bd-mia-menu';

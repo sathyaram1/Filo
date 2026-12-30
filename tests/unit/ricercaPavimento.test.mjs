@@ -46,7 +46,7 @@ test('una ricerca con un dato riservato non parte, da nessuna strada, e dice per
       assert.equal(r.pavimento, true, query);
       assert.match(r.reason, /dato riservato/, query);
     }
-    assert.match(WS.riservata(query), /dato riservato/, `anche la ricerca di immagini: ${query}`);
+    assert.match(await WS.riservata(query), /dato riservato/, `anche la ricerca di immagini: ${query}`);
   }
   assert.equal(rete.length, 0, 'il servizio di ricerca non ha visto niente');
 });

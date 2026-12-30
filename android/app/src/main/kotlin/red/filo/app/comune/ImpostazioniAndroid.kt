@@ -14,7 +14,7 @@ import red.filo.app.comune.contratti.Impostazioni
 
 /** Le impostazioni vere, in un file dell'app che non esce dal telefono (res/xml/regole_dati.xml). */
 class ImpostazioniAndroid(contesto: Context) : Impostazioni {
-    private val file = contesto.getSharedPreferences("impostazioni", Context.MODE_PRIVATE)
+    private val file = fileDi(contesto)
 
     override fun <T : Any> leggi(impostazione: Impostazione<T>): T =
         impostazione.daTesto(runCatching { file.getString(impostazione.chiave, null) }.getOrNull())
@@ -32,4 +32,11 @@ class ImpostazioniAndroid(contesto: Context) : Impostazioni {
     override fun azzera(impostazione: Impostazione<*>) = file.edit { remove(impostazione.chiave) }
 
     override fun scritta(impostazione: Impostazione<*>) = file.contains(impostazione.chiave)
+
+    companion object {
+        private fun fileDi(contesto: Context) = contesto.getSharedPreferences("impostazioni", Context.MODE_PRIVATE)
+
+        /** Qualcosa ci ha già scritto: Filo su questo telefono si è usato. */
+        internal fun usate(contesto: Context) = fileDi(contesto).all.isNotEmpty()
+    }
 }

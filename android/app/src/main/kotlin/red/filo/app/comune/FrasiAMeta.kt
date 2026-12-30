@@ -23,8 +23,9 @@ class FrasiAMeta(contesto: Context) {
     val frasi: List<Bozza.Contenuto> get() = leggi().filter { !it.lettere }.map { it.contenuto }
 
     /** [lettere]: serviva solo a trovare una cosa. Senza un tetto, che toglierebbe una frase di nascosto. */
-    fun lascia(contenuto: Bozza.Contenuto, lettere: Boolean) = cambia { mie ->
-        listOf(Lasciata(contenuto, lettere)) + mie.filter { it.contenuto != contenuto && !(lettere && it.lettere) }
+    fun lascia(com: Bozza.Contenuto, lettere: Boolean) {
+        val contenuto = com.senzaLeChiavi()
+        if (contenuto.piena) cambia { mie -> listOf(Lasciata(contenuto, lettere)) + mie.filter { it.contenuto != contenuto && !(lettere && it.lettere) } }
     }
 
     /** Frasi di un altro giorno: dopo quelle di qui, che sono più recenti. */
@@ -40,13 +41,13 @@ class FrasiAMeta(contesto: Context) {
         List(righe.length()) { righe.getJSONObject(it) }.map { o ->
             // Allegati che non si leggono più non si portano via la frase.
             val allegati = runCatching { allegatiDaTesto(o.getString("allegati")) }.getOrDefault(emptyList())
-            Lasciata(Bozza.Contenuto(o.getString("testo"), allegati), o.getBoolean("lettere"))
+            Lasciata(Bozza.Contenuto(o.getString("testo"), allegati, o.optBoolean("aVoce")), o.getBoolean("lettere"))
         }.filter { it.contenuto.piena }
     }.getOrDefault(emptyList())
 
     private fun scrivi(frasi: List<Lasciata>) = file.edit {
         putString("frasi", JSONArray(frasi.map {
-            JSONObject().put("testo", it.contenuto.testo).put("allegati", allegatiInTesto(it.contenuto.allegati)).put("lettere", it.lettere)
+            JSONObject().put("testo", it.contenuto.testo).put("allegati", allegatiInTesto(it.contenuto.allegati)).put("lettere", it.lettere).put("aVoce", it.contenuto.aVoce)
         }).toString())
     }
 

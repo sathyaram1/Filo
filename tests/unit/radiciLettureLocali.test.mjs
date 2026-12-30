@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { sporca, rigaSporco, cartellaSporchi, ENV_FILE, LETTI_PER_CHIAMATA } from '../../scripts/lib/biglietto-locale.mjs';
 import { radiceLettura } from '../../scripts/lib/letture-esterne.mjs';
-import { lettiDi } from '../../scripts/domanda.mjs';
+import { lettiDi } from '../../scripts/lib/domande-lette.mjs';
 
 function biglietto() {
   const dir = cartellaTemporanea('radici-locali-');

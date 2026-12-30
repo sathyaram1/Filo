@@ -391,6 +391,36 @@ test('una correzione fatta mentre il riordino lavora resta, anche su una riga ch
   expect(await memoria(app)).toMatchObject({ PREFERENZE: '', Cibo: 'È vegano da tre anni\nAma le spezie' });
 });
 
+// #3202 — la pagina si ridisegna un attimo dopo il riordino: la × premuta in quell'attimo diceva «Non c'era più», e la
+// riga restava nel suo argomento nuovo.
+test('la × premuta su una riga che il riordino ha appena spostato la toglie, e «Rimetti» la riporta nel suo argomento', async ({ app, shell, openTab }) => {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await configura(app);
+  await app.evaluate(() => {
+    globalThis.__q_riordino = { sposta: [{ riga: 'R1', argomento: 'Cibo' }] };
+    return globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: '', PREFERENZE: 'È vegetariano' });
+  });
+  const page = await openTab(QUADERNO);
+  await expect(page.locator('.qd-gruppo[data-gruppo="m:PREFERENZE"]').locator(riga(page, 'È vegetariano'))).toHaveCount(1, { timeout: 8_000 });
+  // Nello stesso passo dell'avviso che la memoria è cambiata: la pagina mostra ancora la riga dov'era.
+  await page.evaluate(() => {
+    window.__eraAncoraLi = null;
+    chrome.runtime.onMessage.addListener((m) => {
+      if (!m || m.type !== window.SN_MSG.MSG.FILO_MEMORY_CHANGED || window.__eraAncoraLi !== null) return;
+      const via = document.querySelector('.qd-gruppo[data-gruppo="m:PREFERENZE"] .qd-via');
+      window.__eraAncoraLi = !!via;
+      if (via) via.click();
+    });
+  });
+  await app.evaluate(() => globalThis.__filoHandlers.riordinaMemoria({ forza: true }));
+  await expect.poll(() => page.evaluate(() => window.__eraAncoraLi), { timeout: 5_000 }).toBe(true);
+  await expect(page.locator('#esito')).toContainText('Tolta');
+  expect(await memoria(app)).toMatchObject({ PREFERENZE: '', Cibo: '' });
+  await page.locator('#esito button', { hasText: 'Rimetti' }).click();
+  await expect(page.locator('.qd-gruppo[data-gruppo="m:Cibo"]').locator(riga(page, 'È vegetariano'))).toHaveCount(1, { timeout: 5_000 });
+  expect(await memoria(app)).toMatchObject({ PREFERENZE: '', Cibo: 'È vegetariano' });
+});
+
 test('una riga corretta nel testo di un\'altra diventa una riga sola, e togliendola se ne va', async ({ app, shell, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: '', PREFERENZE: 'Ama il tè\nAma il caffè' }));

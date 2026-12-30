@@ -1,5 +1,5 @@
 // Le sorgenti del binario di Electron in cloud (#2127, #3406): lo zip della cache dell'ambiente vale solo con la
-// versione giusta nel nome e risparmia la rete; in rete github.com prima di npmmirror, che il proxy respinge.
+// versione giusta nel nome e risparmia la rete; un mirror si usa solo se chiesto. Ogni zip passa dall'impronta (#3779).
 // Lo script vero gira in una radice finta, con un curl finto che annota gli indirizzi chiesti.
 
 import { test, describe, before, after } from 'node:test';
@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { dirname, join, resolve, delimiter } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
@@ -27,18 +28,21 @@ exit 22
 
 let base;
 let zipBuono;
+let zipAlterato;
 
 /** Una radice col pacchetto electron senza binario, la cache dell'ambiente e un curl finto. */
-function radice(nome, { cache = [] } = {}) {
+function radice(nome, { cache = [], zipInCache = zipBuono } = {}) {
   const r = join(base, nome);
   mkdirSync(join(r, 'scripts', 'lib'), { recursive: true });
   copyFileSync(join(ROOT, 'scripts', 'ensure-electron.mjs'), join(r, 'scripts', 'ensure-electron.mjs'));
   copyFileSync(join(ROOT, 'scripts', 'lib', 'motore-electron.mjs'), join(r, 'scripts', 'lib', 'motore-electron.mjs'));
   mkdirSync(join(r, 'node_modules', 'electron'), { recursive: true });
   writeFileSync(join(r, 'node_modules', 'electron', 'package.json'), JSON.stringify({ name: 'electron', version: VERSIONE }));
+  writeFileSync(join(r, 'node_modules', 'electron', 'checksums.json'),
+    JSON.stringify({ [ZIP]: createHash('sha256').update(readFileSync(zipBuono)).digest('hex') }));
   writeFileSync(join(r, 'package-lock.json'), JSON.stringify({ packages: { 'node_modules/electron': { version: VERSIONE } } }));
   mkdirSync(join(r, 'cache'));
-  for (const f of cache) copyFileSync(zipBuono, join(r, 'cache', f));
+  for (const f of cache) copyFileSync(zipInCache, join(r, 'cache', f));
   mkdirSync(join(r, 'bin'));
   writeFileSync(join(r, 'bin', 'curl'), CURL_FINTO);
   chmodSync(join(r, 'bin', 'curl'), 0o755);
@@ -46,11 +50,12 @@ function radice(nome, { cache = [] } = {}) {
   return r;
 }
 
-function lancia(r, { curlRiesce = false } = {}) {
+function lancia(r, { scaricato = null, mirror = '' } = {}) {
   const env = { ...process.env, PATH: `${join(r, 'bin')}${delimiter}${process.env.PATH}`, FILO_CACHE_DIR: join(r, 'cache'),
     FINTO_CURL_LOG: join(r, 'curl.log'), TMPDIR: join(r, 'tmp') };
   for (const k of ['FILO_ELECTRON_ZIP', 'FILO_ELECTRON_URL', 'ELECTRON_MIRROR', 'FINTO_CURL_ZIP']) delete env[k];
-  if (curlRiesce) env.FINTO_CURL_ZIP = zipBuono;
+  if (scaricato) env.FINTO_CURL_ZIP = scaricato;
+  if (mirror) env.ELECTRON_MIRROR = mirror;
   const p = spawnSync(process.execPath, [join(r, 'scripts', 'ensure-electron.mjs')], { cwd: r, env, encoding: 'utf8' });
   const indirizzi = existsSync(join(r, 'curl.log')) ? readFileSync(join(r, 'curl.log'), 'utf8').split('\n').filter(Boolean) : [];
   const pronto = existsSync(join(r, 'node_modules', 'electron', 'dist', 'electron'))
@@ -68,6 +73,10 @@ describe('ensure-electron: cache dell\'ambiente e ordine delle sorgenti', { skip
     zipBuono = join(base, 'buono.zip');
     const z = spawnSync('zip', ['-q', zipBuono, 'electron', 'version'], { cwd: contenuto });
     assert.equal(z.status, 0, 'lo zip finto si costruisce');
+    // Uno zip valido, con dentro un altro programma: solo l'impronta lo distingue.
+    writeFileSync(join(contenuto, 'electron'), '#!/bin/sh\necho altro\n');
+    zipAlterato = join(base, 'alterato.zip');
+    assert.equal(spawnSync('zip', ['-q', zipAlterato, 'electron', 'version'], { cwd: contenuto }).status, 0);
   });
   after(() => togliCartella(base));
 
@@ -85,14 +94,24 @@ describe('ensure-electron: cache dell\'ambiente e ordine delle sorgenti', { skip
     const e = lancia(r);
     assert.equal(e.codice, 1, 'senza rete e senza zip giusto non è pronto');
     assert.ok(!e.pronto);
-    assert.equal(e.indirizzi.length, 2, e.indirizzi.join('\n'));
+    assert.equal(e.indirizzi.length, 1, 'nessuno ha chiesto un mirror: ' + e.indirizzi.join('\n'));
     assert.match(e.indirizzi[0], new RegExp(`^https://github\\.com/electron/electron/releases/download/v${VERSIONE}/${ZIP}$`));
-    assert.match(e.indirizzi[1], /npmmirror/);
   });
 
-  test('con github.com che risponde npmmirror non si prova', () => {
+  test('uno zip alterato non si estrae, né dalla cache né dalla rete; con uno buono si prosegue', () => {
+    const r = radice('alterato', { cache: [ZIP], zipInCache: zipAlterato });
+    const e = lancia(r, { scaricato: zipAlterato });
+    assert.equal(e.codice, 1, e.uscita);
+    assert.ok(!existsSync(join(r, 'node_modules', 'electron', 'dist')), 'niente estratto');
+    assert.equal(e.indirizzi.length, 1, 'scartata la cache si prova la rete');
+    const poi = lancia(r, { scaricato: zipBuono });
+    assert.equal(poi.codice, 0, poi.uscita);
+    assert.ok(poi.pronto);
+  });
+
+  test('con github.com che risponde il mirror non si prova', () => {
     const r = radice('rete', { cache: [] });
-    const e = lancia(r, { curlRiesce: true });
+    const e = lancia(r, { scaricato: zipBuono, mirror: 'https://mirror.example/electron' });
     assert.equal(e.codice, 0, e.uscita);
     assert.ok(e.pronto);
     assert.equal(e.indirizzi.length, 1, e.indirizzi.join('\n'));

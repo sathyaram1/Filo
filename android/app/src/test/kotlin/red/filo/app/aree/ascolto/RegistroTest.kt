@@ -367,12 +367,6 @@ class RegistroTest {
         riparti(ORA + 60_000)
         assertEquals(Causa.TELEFONO_SPENTO, buchi().last().causa)
         acceso = 0
-        registro.spegni()
-        ora += ORA
-        assertFalse("spento vuol dire spento", runBlocking { arriva(app("non si registra")); "non si registra" in scritto() })
-        registro.accendi()
-        aggancia()
-        assertEquals("Ascolto spento dalle 12:01 alle 13:01", buchi().last().frase())
         servizi.permessi.stati[Permesso.NOTIFICHE] = StatoPermesso.NEGATO
         registro.staccato()
         registro.finito()

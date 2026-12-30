@@ -39,7 +39,7 @@ import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.finti.ServiziFinti
 
-/** L'elenco di un giorno sotto il dito, e la voce che accende e spegne. */
+/** L'elenco di un giorno sotto il dito, e quando si registra. */
 @RunWith(AndroidJUnit4::class)
 class ElencoTest {
     @get:Rule
@@ -129,22 +129,17 @@ class ElencoTest {
         Robolectric.setupService(ServizioAscolto::class.java).onListenerConnected()
         Ascolto.registro(veri).finito()
         assertTrue(Ascolto.registro(veri).agganciato)
-        assertEquals("Acceso", Ascolto.vociDiPagina(veri).first().valore.first())
     }
 
     @Test
-    fun `la riga del giorno apre l'elenco, e la voce della pagina di Filo spegne e riaccende`() = runBlocking<Unit> {
+    fun `la riga del giorno apre l'elenco, e senza il permesso non si registra più`() = runBlocking<Unit> {
         val gruppo = servizi.filo.flusso().first().single().cosa as red.filo.app.comune.contratti.CosaNelFilo.Gruppo
         assertTrue("il testo non va al modello né si condivide", gruppo.soloQui && gruppo.righe.isEmpty())
         assertEquals(tutte().first().giorno, gruppo.riferimento)
         assertTrue(servizi.aree.schermate.any { it.nome == gruppo.schermata })
-        val voce = Ascolto.vociDiPagina(servizi).first()
-        assertEquals("Acceso", voce.valore.first())
-        voce.alTocco()
-        assertEquals("Spento", voce.valore.first())
+        servizi.permessi.stati[Permesso.NOTIFICHE] = StatoPermesso.NEGATO
+        registro.staccato()
         arriva("Lia Inventata", "Non mi vedi", "finta.chat", "Chat Finta", persona = true)
         assertEquals("spento non registra", 3, tutte().size)
-        voce.alTocco()
-        assertEquals("Acceso", voce.valore.first())
     }
 }

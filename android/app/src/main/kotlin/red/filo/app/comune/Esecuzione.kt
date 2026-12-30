@@ -20,15 +20,26 @@ class Eseguita(val evento: Evento, val esito: EsitoAzione)
 
 /**
  * [daFuori]: fra ciò che il modello ha letto c'è un testo che l'utente non ha scritto (un allegato, una notifica, una pagina).
- * Allora non parte niente: resta la riga di ciò che farebbe, e la fa il tocco. [scritta]: quando è stata scritta la frase.
- * [domanda]: il suo evento nel filo.
+ * Ciò che per la [regola] vuole un sì non parte: resta la riga di ciò che farebbe, e la fa il tocco. [scritta]: quando è stata
+ * scritta la frase. [domanda]: il suo evento nel filo.
  */
 suspend fun Servizi.esegui(azione: Azione, argomenti: JSONObject, daFuori: Boolean, scritta: Long = System.currentTimeMillis(), domanda: Long? = null): Eseguita {
-    // Solo i parametri dichiarati: gli altri li usano i seguiti, e chi scrive da fuori non deve poterli dare.
+    val esito = when (regola(azione, diAltriQui = daFuori, diAltri = daFuori)) {
+        Regola.FA -> azione.fai(argomenti, scritta)
+        Regola.MAI -> EsitoAzione.NonRiuscita("Non l'ho fatto: dopo un testo scritto da altri questo non può partire")
+        Regola.CHIEDE, Regola.CHIEDE_PER_INTERO -> azione.anteprima(azione.puliti(argomenti, scritta))?.cheAspetta(azione.nome) ?: EsitoAzione.NonRiuscita(NON_CAPITO)
+    }
+    return Eseguita(filo.aggiungi(esito.nelFilo(azione.nome, domanda, daFuori)), esito)
+}
+
+/** Solo per chi porta `domande`: ha già deciso se può partire, e la riga la scrive lui, all'ora della domanda. */
+suspend fun Azione.fai(argomenti: JSONObject, scritta: Long): EsitoAzione = prova(puliti(argomenti, scritta))
+
+/** Solo i parametri dichiarati: gli altri li usano i seguiti, e chi scrive da fuori non deve poterli dare. */
+fun Azione.puliti(argomenti: JSONObject, scritta: Long): JSONObject {
     val puliti = JSONObject().put(SCRITTA, scritta)
-    for (p in azione.parametri) argomenti.opt(p.nome)?.takeIf { it != JSONObject.NULL }?.let { puliti.put(p.nome, it) }
-    val esito = if (daFuori) azione.anteprima(puliti)?.cheAspetta(azione.nome) ?: EsitoAzione.NonRiuscita(NON_CAPITO) else azione.prova(puliti)
-    return Eseguita(filo.aggiungi(esito.nelFilo(azione.nome, domanda)), esito)
+    for (p in parametri) argomenti.opt(p.nome)?.takeIf { it != JSONObject.NULL }?.let { puliti.put(p.nome, it) }
+    return puliti
 }
 
 /** Il tocco su una parola della riga. Due tocchi sulla stessa la fanno partire una volta sola. */
@@ -44,8 +55,8 @@ suspend fun Servizi.segui(evento: Long, seguito: Seguito) {
             if (archivio.frasi().togli(seguito.frase) == 0) return filo.togli(evento)
         }
         val esito = azione.prova(JSONObject(seguito.argomenti))
-        if (!seguito.resta) filo.aggiorna(evento, esito.nelFilo(azione.nome, riga.domanda))
-        else if (esito is EsitoAzione.NonRiuscita) filo.aggiungi(esito.nelFilo(azione.nome, riga.domanda))
+        if (!seguito.resta) filo.aggiorna(evento, esito.nelFilo(azione.nome, riga.domanda, riga.haLetto))
+        else if (esito is EsitoAzione.NonRiuscita) filo.aggiungi(esito.nelFilo(azione.nome, riga.domanda, riga.haLetto))
     } finally {
         inCorso.remove(evento)
     }
@@ -57,7 +68,7 @@ private const val NON_CAPITO = "Non ho capito cosa fare: scrivilo in un altro mo
 
 /** La riga che aspetta un tocco. */
 fun Anteprima.cheAspetta(azione: String, frase: Long? = null) =
-    EsitoAzione.NonRiuscita(this.frase, listOf(Seguito(invito, azione, argomenti.toString(), frase = frase)))
+    EsitoAzione.NonRiuscita(this.frase, listOf(Seguito(invito, azione, argomenti.toString(), frase = frase)), aspetta = true)
 
 private suspend fun Azione.prova(argomenti: JSONObject): EsitoAzione = try {
     esegui(argomenti)
@@ -68,7 +79,10 @@ private suspend fun Azione.prova(argomenti: JSONObject): EsitoAzione = try {
     EsitoAzione.NonRiuscita("Non ci sono riuscito", listOf(Seguito("Riprova", nome, argomenti.toString())))
 }
 
-fun EsitoAzione.nelFilo(azione: String, domanda: Long?) = when (this) {
-    is EsitoAzione.Fatta -> CosaNelFilo.Azione(frase, ricevuta?.let { Disfa(azione, it, annulla, dopo) }, tocco = tocco, seguiti = seguiti, domanda = domanda)
-    is EsitoAzione.NonRiuscita -> CosaNelFilo.Azione(frase, seguiti = seguiti, daScegliere = daScegliere, domanda = domanda)
+/** [haLetto]: chi l'ha scelta aveva davanti un testo di altri, e la riga può riportarlo. */
+fun EsitoAzione.nelFilo(azione: String, domanda: Long?, haLetto: Boolean = false) = when (this) {
+    is EsitoAzione.Fatta ->
+        CosaNelFilo.Azione(frase, ricevuta?.let { Disfa(azione, it, annulla, dopo) }, tocco = tocco, seguiti = seguiti, domanda = domanda, haLetto = haLetto, soloQui = soloQui)
+    is EsitoAzione.NonRiuscita ->
+        CosaNelFilo.Azione(frase, seguiti = seguiti, daScegliere = daScegliere, domanda = domanda, aspetta = aspetta, haLetto = haLetto)
 }

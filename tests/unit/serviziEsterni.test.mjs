@@ -33,6 +33,7 @@ const NON_DI_RETE = [
   { host: /^www\.w3\.org$/, perche: 'nome di spazio di SVG e XHTML' },
   { host: /^ns\.adobe\.com$/, perche: 'nome di spazio dei metadati XMP' },
   { host: /^(cv\.)?iptc\.org$/, perche: 'nomi della dichiarazione d’origine scritta nei metadati di una foto (#3489)' },
+  { host: /^schemas\.(openxmlformats\.org|microsoft\.com)$|^purl\.oclc\.org$/, perche: 'nomi di spazio dei file Word (#3494)' },
   { host: /^(localhost|127\.0\.0\.1|\[::1\])$/, perche: 'il computer stesso' },
   { host: /\*/, perche: 'filtro di indirizzi di Electron' },
 ];
@@ -45,6 +46,7 @@ const ESEMPI = [
   { file: 'src/main/services/scryfall.js', url: 'https://singolarita.com', perche: 'recapito nello User-Agent' },
   { file: 'src/main/services/accessoGoogle.js', url: 'https://accounts.google.com/', perche: 'sceglie la sessione delle schede in cui vivono i cookie di Google' },
   { file: 'src/main/services/uscitaRifacimento.js', url: 'http://filo.invalid/', perche: 'un nome che non esiste, chiesto attraverso il proxy per dargli la password: arriva solo al fornitore (voce «proxy-altro-paese»)' },
+  { file: 'src/main/services/decodificaMedia.js', url: 'https://decodifica.invalid/', perche: 'l’indirizzo della finestra nascosta che decodifica: nella sua sessione tutto l’https lo serve Filo, dal disco (#1815)' },
   { file: 'src/main/services/wifiSistema.js', url: 'http://www.microsoft.com/networking/WLAN/profile/v1', perche: 'nome di spazio del profilo Wi-Fi che Windows legge (#2400)' },
   { file: 'src/main/services/wifiSistema.js', url: 'https://support.mozilla.org/kb/captive-portal', perche: 'il testo che la pagina di prova delle reti aperte dà a rete libera, confrontato e mai aperto (#2400)' },
 ];
@@ -102,6 +104,12 @@ const CHIAMATE_LOCALI = {
 // Ognuna si riconosce dal file, dalla funzione che la contiene e da un pezzo della sua riga: o il servizio che contatta,
 // o il perché non contatta nessuno. Una nuova fa rosso finché non è qui.
 const IMMAGINI_DAI_DATI = [
+  { file: 'src/pages/documento/foglio.js', funzione: 'figura', testo: 'i.src = p.diretta;', servizio: 'immagini-nei-documenti' },
+  { file: 'src/pages/documento/foglio.js', funzione: 'caricaImmagine', testo: 'img.src = url.get(p.parte);', perche: 'un blob: fatto dai byte che stanno nel documento' },
+  { file: 'src/pages/documento/manda.js', funzione: 'apri', testo: 'x.src = di[i].src;', perche: 'l’anteprima della prima pagina: la stessa immagine già a schermo' },
+  { file: 'src/pages/documento/firma.js', funzione: 'scegli', testo: 'im.src = f.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
+  { file: 'src/pages/documento/firma.js', funzione: 'immagine', testo: 'im.src = f.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
+  { file: 'src/pages/preferences/preferences-documenti.js', funzione: 'riga', testo: 'im.src = v.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
   { file: 'src/pages/preferences/preferences-sfondo.js', funzione: 'mostra', testo: 'url("${rif}")', perche: 'lo sfondo della home, una copia di Filo (filo://icone/): la riga sopra lo passa da Tokens.validate' },
   { file: 'src/pages/preferences/preferences-sfondo.js', funzione: 'voceDelGiro', testo: 'src = i.src;', perche: 'un\'immagine del carosello: SN_SFONDO_HOME.giro lascia passare solo le copie di Filo (filo://icone/)' },
   { file: 'src/shared/sfondoProposte.js', funzione: 'segna', testo: '[src="${x}"]', perche: 'un selettore che contorna la miniatura messa come sfondo: non carica niente' },
@@ -137,16 +145,17 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/pages/dashboard/dashboard.chat.js', funzione: 'rendiMessaggi', testo: 'img.src = src;', perche: 'le foto mandate in chat, data: filtrati prima' },
   { file: 'src/pages/dashboard/dashboard.invio.js', funzione: 'bollaUtente', testo: 'img.src = src;', perche: 'le immagini del messaggio appena scritto, data: incollati o trascinati' },
   { file: 'src/pages/dashboard/dashboard.casella.js', funzione: 'renderImagePreviews', testo: 'img.src = dataUrl;', perche: 'le immagini incollate in attesa di partire, data:' },
-  { file: 'src/pages/security/security-appunti.js', funzione: 'renderClipboard', testo: 'thumb.src = entry.dataUrl;', perche: 'la cronologia degli appunti: le immagini copiate, data:' },
+  { file: 'src/pages/security/security-appunti.js', funzione: 'metti', testo: 'thumb.src = src;', perche: 'la cronologia degli appunti: la miniatura delle immagini copiate, data:' },
   { file: 'src/pages/manage/manageImmagini.js', funzione: 'caricaImmagine', testo: 'img.src = dataUrl;', perche: 'l’allegato decifrato dal main, data:' },
   { file: 'src/shared/immaginiRisposta.js', funzione: 'html', testo: '<img class="filo-galleria-img" src="', perche: 'la copia locale di un’immagine della risposta (filo://icone/ o data:): srcSicuro non lascia passare altro' },
   { file: 'src/pages/manage/manageImmagini.js', funzione: 'openLightbox', testo: 'mgLightboxImg.src = src;', perche: 'l’ingrandimento di un’anteprima già a schermo' },
   { file: 'src/shared/immaginiChat.js', funzione: 'apri', testo: 'img.src = url;', perche: 'un’immagine della chat che il sistema non apre da solo (svg): un blob: fatto lì sopra dai suoi byte' },
+  { file: 'src/shared/immaginiChat.js', funzione: 'caricaImmagine', testo: 'im.src = src;', perche: 'lo scatto della pagina e della barra per la schermata annotata, data: dal main' },
   { file: 'src/pages/editor/editor-foto.js', funzione: 'uscita', testo: 'img.src = voluto;', servizio: 'immagini-nei-documenti' },
   { file: 'src/pages/editor/editor-foto.js', funzione: 'rimettiInPari', testo: 'img.src = voluto;', servizio: 'immagini-nei-documenti' },
   { file: 'src/shared/fotoVista.js', funzione: 'apri', testo: 'img.src = url || src;', perche: 'la foto aperta: l’anteprima ritoccata (blob:) o l’indirizzo che la pagina le aveva già dato (la foto della chat, filo://icone/ o data:; il blob: della pagina delle foto)' },
   { file: 'src/shared/fotoRitocco.js', funzione: 'daImmagine', testo: 'im.src = url;', perche: 'un blob: fatto lì sopra dai byte della foto, per gli SVG che non diventano bitmap' },
-  { file: 'src/shared/confirmUi.js', funzione: 'allegatiIn', testo: 'img.src = v.anteprima;', perche: 'la miniatura di un allegato di segnalazione, un data:image controllato sopra' },
+  { file: 'src/shared/confirmUi.js', funzione: 'contenuto', testo: 'img.src = v.anteprima;', perche: 'la miniatura di un allegato di segnalazione, un data:image controllato sopra' },
 ];
 
 // In un file che fa rete ogni testo con la forma di un nome di dominio è una destinazione, per qualunque strada arrivi
@@ -155,7 +164,6 @@ const NOMI_NON_CONTATTATI = [
   { file: 'src/main/services/adblock.js', costante: 'BASE_WHITELIST', perche: 'i siti che il blocco della pubblicità non blocca mai' },
   { file: 'src/shared/feedback.js', costante: 'BUCKET', perche: 'il nome del deposito degli allegati, che sta nel percorso dell’indirizzo' },
   { file: 'src/main/services/trascrizioneYoutube.js', costante: 'HOST_BREVE', perche: 'riconosce l’indirizzo breve di un video; la trascrizione si chiede a www.youtube.com' },
-  { file: 'src/main/services/handlers/auth.js', costante: 'OP_TACCUINO', perche: 'nomi delle operazioni di ownerManutentore (taccuino.rimetti…), non siti' },
   { file: 'src/shared/feedback.js', costante: 'PREFISSI_ALLEGATO', perche: 'riconosce un allegato di Filo anche nella forma storage.googleapis.com; Filo li scrive tutti sotto firebasestorage' },];
 // Un testo col punto è un dominio solo se finisce con un dominio di primo livello vero: una chiave d'impostazione
 // (adblock.enabled), un nome di file (cambi.jsonl) o codice per la pagina (document.title) no (#849.3). Restano

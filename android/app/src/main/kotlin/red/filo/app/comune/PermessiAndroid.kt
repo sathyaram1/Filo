@@ -27,12 +27,16 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import red.filo.app.comune.contratti.DaAccettare
+import red.filo.app.comune.contratti.Dichiarazione
 import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.dichiarazione
 
 /** I nomi che ha per Android, se si dà con un sì e non in una sua pagina: si chiedono insieme. «Cancella tutto» restituisce questi. */
 internal fun Permesso.diAndroid(): List<String> = when (this) {
@@ -53,13 +57,20 @@ internal fun Permesso.diAndroid(): List<String> = when (this) {
 /** Quello che resta dato quando si scelgono solo alcune foto: da solo non è il permesso intero. */
 private const val SOLO_ALCUNE = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
 
+/** Se il manifesto di questa edizione lo chiede. */
+internal fun Context.dichiara(nome: String): Boolean =
+    nome in packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
+
 /** I permessi veri. Un'attività li può chiedere dopo [collega]: senza nessuna aperta, [chiedi] dà lo stato e basta. */
 class PermessiAndroid(private val contesto: Context, private val componenti: Componenti) : Permessi {
     private class Finestra(val attivita: ComponentActivity, val permesso: ActivityResultLauncher<Array<String>>, val pagina: ActivityResultLauncher<Intent>)
 
     private val chiesti = contesto.getSharedPreferences("permessi_chiesti", Context.MODE_PRIVATE)
     private val unoAllaVolta = Mutex()
-    private var finestra: Finestra? = null
+
+    /** Una sopra l'altra: chiusa la barra sopra un'altra app, la finestra di Filo rimasta sotto può ancora chiedere. */
+    private val finestre = ArrayDeque<Finestra>()
+    private val finestra get() = finestre.lastOrNull()
     private var risposta: CompletableDeferred<Unit>? = null
 
     /** Da `onCreate`. Se Android rifà l'attività mentre si aspetta (il telefono che gira), la risposta arriva alla nuova. */
@@ -69,14 +80,38 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
             attivita.registerForActivityResult(RequestMultiplePermissions()) { risposta?.complete(Unit) },
             attivita.registerForActivityResult(StartActivityForResult()) { risposta?.complete(Unit) },
         )
-        finestra = nuova
+        finestre += nuova
         attivita.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
-                if (finestra !== nuova) return
-                finestra = null
-                if (!attivita.isChangingConfigurations) risposta?.complete(Unit)
+                val davanti = finestra === nuova
+                finestre -= nuova
+                if (davanti && !attivita.isChangingConfigurations) {
+                    risposta?.complete(Unit)
+                    daDire.value?.rispondi?.invoke(false)
+                }
             }
         })
+    }
+
+    override fun esiste(permesso: Permesso): Boolean = when (permesso) {
+        Permesso.FOTO_E_FILE -> contesto.dichiara(Manifest.permission.MANAGE_EXTERNAL_STORAGE)
+        Permesso.INSTALLARE -> contesto.dichiara(Manifest.permission.REQUEST_INSTALL_PACKAGES)
+        else -> permesso.diAndroid().firstOrNull()?.let(contesto::dichiara) ?: true
+    }
+
+    override val daDire = MutableStateFlow<DaAccettare?>(null)
+
+    override suspend fun accetta(dichiarazione: Dichiarazione): Boolean = withContext(Dispatchers.Main.immediate) { unoAllaVolta.withLock { haAccettato(dichiarazione) } }
+
+    private suspend fun haAccettato(dichiarazione: Dichiarazione): Boolean {
+        if (finestra == null) return false
+        val risposta = CompletableDeferred<Boolean>()
+        daDire.value = DaAccettare(dichiarazione) { risposta.complete(it) }
+        return try {
+            risposta.await()
+        } finally {
+            daDire.value = null
+        }
     }
 
     override fun stato(permesso: Permesso): StatoPermesso = when {
@@ -91,6 +126,12 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     override suspend fun chiedi(permesso: Permesso): StatoPermesso = withContext(Dispatchers.Main.immediate) {
         unoAllaVolta.withLock {
             if (!dato(permesso) && finestra == null) return@withLock stato(permesso)
+            // «Non ora» non è il no di Android: non si segna, e la prossima volta si può chiedere da capo.
+            val daDire = permesso.dichiarazione?.takeIf { stato(permesso) !in listOf(StatoPermesso.DATO, StatoPermesso.IN_PARTE) }
+            if (daDire != null && !haAccettato(daDire.copy(testo = listOfNotNull(daDire.testo, permesso.guida?.let { "$it." }).joinToString("\n\n")))) {
+                permesso.componente?.let(componenti::spegni)
+                return@withLock StatoPermesso.MAI_CHIESTO
+            }
             permesso.componente?.let(componenti::accendi)
             if (stato(permesso) == StatoPermesso.DATO) return@withLock StatoPermesso.DATO
             val giaChiesto = stato(permesso) == StatoPermesso.NEGATO

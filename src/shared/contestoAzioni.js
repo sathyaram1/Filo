@@ -102,7 +102,7 @@
           const t = testo(x && x.testo);
           if (t.trim()) { nonFidato = true; daFuori(t, testo(x.fonte) || 'dalle pagine visitate'); }
         }
-      } else if (type === 'BLUETOOTH' || type === 'WIFI' || type === 'VOLUME' || type === 'BATTERIA') {
+      } else if (['BLUETOOTH', 'WIFI', 'VOLUME', 'BATTERIA', 'LEGGI_COMPUTER'].includes(type)) {
         // I nomi di reti e dispositivi li sceglie chi li possiede, anche un vicino (#2305), e quello di una scheda che
         // suona il suo sito (#2406): come nella sezione SISTEMA. Quelli di programmi e schede che consumano (#2407), chi li ha fatti.
         if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');

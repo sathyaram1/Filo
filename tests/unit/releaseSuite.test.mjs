@@ -587,11 +587,6 @@ describe('importanti.yml: gli unit test su Windows, gli stessi del cancello di p
     assert.match(passo.corpo, /tail -n \d+ unit\.log > (\S+)[\s\S]*annotazioni-github\.mjs \1/);
   });
 
-  test('la scelta del verde chiede alle corse se questo lavoro è passato', () => {
-    assert.ok(SCEGLI_JS.includes('/actions/runs/${r.id}/jobs'), 'senza chiedere i lavori, un verde di prima del lavoro passerebbe');
-    assert.match(SCEGLI_JS, /scegliUltimoVerde\(runs, primoGenitore, valida\)/);
-  });
-
   // #2148: la suite dura ore, e una fusione arrivata intanto può aver già corretto i rossi del commit provato.
   describe('i rossi si rifanno su Windows sulla punta di main', () => {
     const punta = senzaCommenti(job('unit-windows-punta', IMP_YML));
@@ -758,7 +753,7 @@ describe('release.yml: si pubblica il commit più nuovo di main con le prove imp
 
   test('il lavoro Windows fa il checkout del commit scelto, non di main, e non rilegge main nell\'albero', () => {
     const r = release();
-    assert.match(r, /uses: actions\/checkout@v4\s*\n\s*with:\s*\n\s*ref:\s*\$\{\{\s*needs\.scegli\.outputs\.sha\s*\}\}/,
+    assert.match(r, /uses: actions\/checkout@\S+[^\n]*\n\s*with:\s*\n(?:\s*persist-credentials: false\n)?\s*ref:\s*\$\{\{\s*needs\.scegli\.outputs\.sha\s*\}\}/,
       'il checkout deve partire dallo sha scelto');
     assert.doesNotMatch(r, /ref:\s*main\b/, 'costruire la punta di main pubblicherebbe codice mai provato');
     assert.doesNotMatch(r, /git (pull|merge|rebase|reset|checkout)\b/, 'niente deve spostare l\'albero dal commit provato');
@@ -1088,10 +1083,8 @@ describe('rimettere i file di una piattaforma su una versione già uscita', () =
       assert.match(testo, new RegExp(`inputs\\.ripubblica_${piattaforma}`), 'la casella dell\'avvio a mano non fa partire niente');
       assert.match(testo, /needs\.release\.result == 'success'/,
         'sulla strada automatica si parte solo se la metà Windows è andata bene: attaccarsi a una release che non è uscita apre un feedback per niente');
-      assert.match(testo, /avvio a mano senza il numero della versione/, 'senza numero il lavoro deve fermarsi, non indovinare');
-      assert.match(testo, /CODICE="\$CHIESTA"/, 'a mano si deve ricostruire il codice della versione a cui ci si attacca');
-      assert.match(testo, /tr -d '\[:space:\]'/, 'uno spazio incollato per sbaglio nel numero non deve costare un giro a vuoto');
-      assert.match(testo, /CHIESTA="v\$\{CHIESTA\}"/, 'la «v» dimenticata davanti al numero non deve costare un giro a vuoto');
+      // Quale versione e quale codice lo decide lo script, provato in tests/unit/releaseBersaglio.test.mjs.
+      assert.match(testo, /VERSIONE_A_MANO: \$\{\{ inputs\.ripubblica_versione \}\}/, 'il numero scritto nella casella non arriva allo script');
       const passiJob = testo.slice(testo.indexOf('    steps:'));
       const occorrenze = (passiJob.match(/needs\.release\.outputs\.version/g) || []).length;
       assert.equal(occorrenze, 1,

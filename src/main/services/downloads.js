@@ -37,6 +37,8 @@ const fs = require('node:fs');
 const { spingiAllaScheda } = require('./impostazioniPerOrigine');
 const { vistePerAnnunci } = require('../tabs/riservaNuovaScheda');
 const { stessoPercorso } = require('./stessoPercorso');
+const { safeName, shortName } = require('./nomiScaricamento');
+const { fileExists, forgetExists, isMissing } = require('./presenzaFile');
 const { marcaOrigine, indirizzoPerMarca, testoZoneIdentifier, valoreQuarantena } = require('./marcaOrigine');
 const schedaDellaPagina = require('../schedaDellaPagina');
 
@@ -137,6 +139,7 @@ function windowsOf(scope) {
       .filter((w) => w && !w.isDestroyed?.() && scopeOfWindow(w) === String(scope || ''));
   } catch (_) { return []; }
 }
+const nelLettore = (rec, opz) => require('./fileDelComputer').apriNelLettore(rec.savePath, finestraDi(null, rec), opz).catch(() => false);
 
 let loaded = false;
 
@@ -151,22 +154,6 @@ function uuid() {
 
 function storageKey() {
   return (globalThis.SN_CONST && globalThis.SN_CONST.STORAGE_KEYS.DOWNLOADS) || 'downloads';
-}
-
-// Nome file sicuro: niente separatori, caratteri di controllo o traversal. Chromium ha già
-// cambiato le barre in `_`, quindi ogni fila di due o più punti si comprime a uno, ovunque.
-// Regola unica per i due cammini: anche «Salva immagine come…» propone nel dialogo questo nome (#1510).
-function safeName(name, ripiego = 'download') {
-  // I caratteri di direzione (U+202E & co.) non cambiano l'estensione vera ma
-  // capovolgono come si LEGGE il nome: «fattura<RLO>txt.exe» si mostra come
-  // «fatturaexe.txt». Il file su disco non deve poterlo fare (#588).
-  let s = String(name || '');
-  try { s = ESE().nomeVisibile(s); } catch (_) {}
-  s = s.trim().replace(/[\x00-\x1f]/g, '');
-  s = s.split(/[\\/]/).pop() || '';
-  s = s.replace(/[<>:"|?*]/g, '_').replace(/\.{2,}/g, '.').replace(/^\.+/, '').trim();
-  if (!s || s === '.' || s === '..') s = ripiego;
-  return s.slice(0, 180);
 }
 
 // HostUrl è chi ha servito i byte (dopo i rimandi), ReferrerUrl la pagina da cui è partito lo scaricamento.
@@ -198,16 +185,6 @@ function apertaDa(webContents) {
     return o && o.tipo === 'link' && typeof o.da === 'string' ? o.da : String(sua.tab._sbApertaDa || '');
   } catch (_) {}
   return '';
-}
-
-// Un nome lunghissimo farebbe dell'avviso un riquadro enorme: si taglia in MEZZO, così
-// restano leggibili sia l'inizio sia l'estensione.
-function shortName(name, max = 44) {
-  const s = String(name || '');
-  if (s.length <= max) return s;
-  const ext = path.extname(s).slice(0, 12);
-  const head = s.slice(0, Math.max(4, max - ext.length - 4));
-  return `${head}…${ext}`;
 }
 
 // Cartella Download di sistema (ripiego: home). Nei test un hook d'ambiente la porta sotto
@@ -277,44 +254,6 @@ function rimuoviQuarantena(rec) {
   if (require('./dentroCartella').dentro(percorsoQuarantena(), p, { stretto: true })) { try { fs.unlinkSync(p); } catch (_) {} }
   forgetExists(p);
   rec._quarantena = false;
-}
-
-// ─── il file può sparire DOPO lo scaricamento ───────────────────────────
-// Uno scaricamento finito è una voce che punta a un percorso su disco, ma quel
-// percorso è dell'utente: può spostare il file, rinominarlo, cestinarlo. Da quel
-// momento "Apri file" non ha più niente da aprire, e va detto invece di fingere.
-//
-// Non ci si fida dell'esito dell'apertura: su Windows il sistema segnala il
-// fallimento, su Linux `shell.openPath` risponde "riuscito" anche su un percorso
-// inesistente. L'unica risposta uguale ovunque è guardare il disco PRIMA.
-//
-// La presenza passa da una cache a scadenza breve: la lista viene ri-lette a
-// ogni avanzamento (fino a ~8 volte al secondo, fino a 200 voci), e senza cache
-// ogni tacca di una barra di avanzamento costerebbe centinaia di stat.
-const EXIST_TTL_MS = 1500;
-const existCache = new Map();   // savePath → { at, ok }
-
-function fileExists(p) {
-  if (!p) return false;
-  const now = Date.now();
-  const hit = existCache.get(p);
-  if (hit && now - hit.at < EXIST_TTL_MS) return hit.ok;
-  let ok = false;
-  try { ok = fs.existsSync(p); } catch (_) { ok = false; }
-  if (existCache.size > 512) existCache.clear();   // tetto: è solo una cache
-  existCache.set(p, { at: now, ok });
-  return ok;
-}
-
-// Prima di un'azione dell'utente la cache non vale: può averlo spostato un istante fa,
-// e su un'azione singola lo stat costa zero.
-function forgetExists(p) { if (p) existCache.delete(p); }
-
-// Solo per gli scaricamenti COMPLETATI: per uno interrotto il file non è mai esistito,
-// e marcarlo «sparito» direbbe una cosa falsa.
-function isMissing(r) {
-  if (!r || r.state !== 'completed') return false;
-  return !r.savePath || !fileExists(r.savePath);
 }
 
 // La sola forma che esce verso la shell e lo storage (niente riferimenti nativi).
@@ -763,9 +702,12 @@ function completa(rec) {
 
 function annunciaArrivato(rec) {
   if (!scopeOf(rec) && daRaccontare(rec, utenteDavanti())) { try { globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', testo: rec.filename }); } catch (_) {} }
-  avvisaArrivato(rec);
-  if (rec._foglioDa) require('./fogli').apriArrivato(rec._foglioDa, rec.savePath).catch(() => {});
-  if (nomeDaSolo) nominaDaSolo(rec);
+  // Un documento chiesto da chi è ancora lì si apre in Filo, e la scheda fa da avviso (#3494).
+  require('./documentiScaricati').arrivato(rec, scopeOf(rec)).catch(() => false).then((aperto) => {
+    if (!aperto) avvisaArrivato(rec);
+    if (rec._foglioDa) require('./fogli').apriArrivato(rec._foglioDa, rec.savePath).catch(() => {});
+    if (nomeDaSolo) nominaDaSolo(rec);
+  });
 }
 
 // Le azioni dichiarative le traduce la shell in api.downloads.openFile / openFolder (shell.js onToast).
@@ -971,6 +913,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     ...(rifatto ? { _rifatto: true, _eraPagina: eraPagina } : {}),
     ...paeseDaRicordare(ses, origine),
     _partitoDavanti: utenteDavanti(),
+    _gesto: gestoDi(item, webContents),
+    _davanti: require('./documentiScaricati').davanti(scope),
     // L'indirizzo cliccato, prima dei rimandi: «Riprova» riparte da qui, perché quello finale può essere firmato e scaduto.
     _primo: primo,
     _quarantena: attesa || !!trattenuto,
@@ -1383,6 +1327,8 @@ function attachSession(ses, { scope = '' } = {}) {
   };
   try {
     ses.on('will-download', (e, item, webContents) => {
+      // #1986 — il link sotto il mouse era un file: scende solo col clic.
+      if (require('../tabs/paginaPrecostruita').scartaDi(webContents, 'scaricamento')) { e.preventDefault(); return; }
       // Una scheda ancora nascosta (#3254) non scarica: il file si tiene fermo in quarantena finché non si sa se è voluta.
       if (webContents && webContents._filoInGiudizio) {
         const sospeso = sospendi(item, webContents);
@@ -1698,8 +1644,11 @@ function clearCompleted(scope = '') {
   return listRecords(scope);
 }
 
+const { tolto, rimetti } = require('./scaricamentoTolto')({ records, scopeOf, elenco, persist, broadcast, riprova, shellToast, shortName });
+
 function remove(id, scope = '') {
   if (!recordIn(id, scope)) return listRecords(scope);
+  const daRifare = nonFinito(records.get(id));
   // Un download in corso non si "rimuove" dalla lista: prima lo si annulla.
   // Vale per entrambi i cammini, nativo e "a mano".
   if (liveItems.has(id)) { try { liveItems.get(id).cancel(); } catch (_) {} }
@@ -1715,7 +1664,10 @@ function remove(id, scope = '') {
   persist();
   // La barra in alto deve saperlo: una domanda «scaricarlo?» ancora a schermo
   // per questa voce si ritira (#588).
-  if (rec) broadcast('removed', rec);
+  if (rec) {
+    broadcast('removed', rec);
+    tolto(rec, daRifare, scope);
+  }
   return listRecords(scope);
 }
 
@@ -1839,6 +1791,10 @@ function apriScaricato(rec, opts) {
     if (rec.state !== 'completed' || !rec.savePath) return sparito(false);
     return ritrova(rec).then((c) => (c === true ? apriScaricato(rec, opts) : sparito(c === 'scaduto')));
   }
+  // Un testo o uno script si legge nel lettore (#3493): lì aprirlo non lo esegue, e la domanda non serve.
+  if (!(opts && (opts.confirmed || opts.fuori))) {
+    return nelLettore(rec, { prova: false }).then((si) => (si ? { ok: true, lettore: true } : apriScaricato(rec, { ...opts, fuori: true })));
+  }
   // #588 — l'UNICA porta verso shell.openPath: aprire un programma è eseguirlo,
   // e qui non si passa senza una seconda risposta. Il gate sta nel main perché
   // le superfici che offrono "Apri file" sono tre (avviso, barra, pagina) e una
@@ -1860,6 +1816,9 @@ function apriScaricato(rec, opts) {
   if (globalThis.SN_FOGLIO_LETTURA?.eFoglio(rec.savePath)) {
     return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : colProgramma(rec, opts)), () => colProgramma(rec, opts));
   }
+  if (!(opts && opts.colProgramma) && require('./documentiAperti').eDocumento(rec.savePath)) {
+    return require('./documentiScaricati').apri(rec, scopeOf(rec)).then((r) => (r.ok ? r : { ok: false, error: r.frase }));
+  }
   return colProgramma(rec, opts);
 }
 
@@ -1870,7 +1829,8 @@ function colProgramma(rec, opts) {
     const r = electron().shell.openPath(rec.savePath);
     // openPath ritorna una stringa d'errore (non vuota) se non riesce.
     if (r && typeof r.then === 'function') {
-      return r.then((msg) => (msg ? { ok: false, error: msg } : { ok: true }));
+      // Se nessun programma lo apre e dentro è testo, si legge nel lettore.
+      return r.then(async (msg) => (!msg ? { ok: true } : await nelLettore(rec) ? { ok: true, lettore: true } : { ok: false, error: msg }));
     }
     return { ok: true };
   } catch (e) { return { ok: false, error: e?.message || 'apertura fallita' }; }
@@ -1961,6 +1921,7 @@ module.exports = {
   elenco,
   clearCompleted,
   remove,
+  rimetti,
   confirmDownload,
   configureFromSettings,
   openFile,

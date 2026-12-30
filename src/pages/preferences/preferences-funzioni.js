@@ -27,6 +27,7 @@
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo({ pausaMs: $('ricercaFiloPausa').value }).pausaMs;
       case 'spiegaAnticipata.enabled': return $('spiegaAnticipata').checked;
       case 'precarico.visibili': return $('precaricoVisibili').checked;
+      case 'precarico.paginaPronta': return $('precaricoPagina').value;
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
       case 'rifiutoModello.enabled': return $('rifiutoModello').checked;
       case 'creaImmagini.enabled': return $('creaImmagini').checked;
@@ -35,7 +36,6 @@
       case 'filoParla.downloadOgniMin': return minutiFraDownload({ downloadOgniMin: $('filoParlaDownload').value });
       case 'contatori.attivi': return $('contatoriAttivi').checked;
       case 'strumentiSviluppo.enabled': return $('strumentiSviluppo').checked;
-      case 'editorCodice.predefinito': return $('editorCodicePredefinito').checked;
       default: return undefined;
     }
   }
@@ -48,18 +48,21 @@
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo(s.ricercaFilo).pausaMs;
       case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
       case 'precarico.visibili': return window.SN_PRECARICO.visibiliAcceso(s);
+      case 'precarico.paginaPronta': return window.SN_PRECARICO.modoPagina(s);
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
       case 'rifiutoModello.enabled': return !(s.rifiutoModello && s.rifiutoModello.enabled === false);
       case 'creaImmagini.enabled': return !(s.creaImmagini && s.creaImmagini.enabled === false);
       case 'creaImmagini.quattroProposte': return !!(s.creaImmagini && s.creaImmagini.quattroProposte === true);
       case 'caroselloSfondo.ogni': return window.SN_SFONDO_HOME.giro(s.caroselloSfondo).ogni;
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
-      case 'editorCodice.predefinito': return !!(s.editorCodice && s.editorCodice.predefinito === true);
       case 'filoParla.downloadOgniMin': return minutiFraDownload(s.filoParla);
       case 'contatori.attivi': return !(s.contatori && s.contatori.attivi === false);
       default: return undefined;
     }
   }
+
+  // Senza il giudizio sui link nessuna pagina si prepara: la scelta non avrebbe effetto.
+  function mostraPaginaPronta() { $('precaricoPaginaRiga').style.display = $('precaricoVisibili').checked ? 'flex' : 'none'; }
 
   function riempi(settings, vuole) {
     if (vuole('osserva.attesaMs')) $('osservaAttesa').value = String(opzioniOsserva(settings.osserva).attesaMs);
@@ -67,6 +70,8 @@
     if (vuole('ricercaFilo.pausaMs')) $('ricercaFiloPausa').value = String(window.SN_CONST.opzioniRicercaFilo(settings.ricercaFilo).pausaMs);
     if (vuole('spiegaAnticipata.enabled')) $('spiegaAnticipata').checked = !(settings.spiegaAnticipata && settings.spiegaAnticipata.enabled === false);
     if (vuole('precarico.visibili')) $('precaricoVisibili').checked = window.SN_PRECARICO.visibiliAcceso(settings);
+    if (vuole('precarico.paginaPronta')) $('precaricoPagina').value = window.SN_PRECARICO.modoPagina(settings);
+    mostraPaginaPronta();
     if (vuole('feedbackRilettura.enabled')) $('feedbackRilettura').checked = !(settings.feedbackRilettura && settings.feedbackRilettura.enabled === false);
     if (vuole('rifiutoModello.enabled')) $('rifiutoModello').checked = !(settings.rifiutoModello && settings.rifiutoModello.enabled === false);
     for (const [id, k] of SPUNTE_FOTO) if (vuole(k)) $(id).checked = fotoAccesa(settings, k);
@@ -74,7 +79,6 @@
     if (vuole('creaImmagini.quattroProposte')) $('sfondoQuattro').checked = valoreSalvato(settings, 'creaImmagini.quattroProposte');
     if (vuole('caroselloSfondo.ogni')) $('sfondoHomeOgni').value = valoreSalvato(settings, 'caroselloSfondo.ogni');
     if (vuole('strumentiSviluppo.enabled')) $('strumentiSviluppo').checked = !!(settings.strumentiSviluppo && settings.strumentiSviluppo.enabled === true);
-    if (vuole('editorCodice.predefinito')) $('editorCodicePredefinito').checked = !!(settings.editorCodice && settings.editorCodice.predefinito === true);
     if (vuole('filoParla.downloadOgniMin')) $('filoParlaDownload').value = String(minutiFraDownload(settings.filoParla));
     if (vuole('contatori.attivi')) $('contatoriAttivi').checked = !(settings.contatori && settings.contatori.attivi === false);
   }
@@ -82,6 +86,8 @@
   function ascolta() {
     $('spiegaAnticipata').addEventListener('change', persist);
     $('precaricoVisibili').addEventListener('change', persist);
+    $('precaricoVisibili').addEventListener('change', mostraPaginaPronta);
+    $('precaricoPagina').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
     $('rifiutoModello').addEventListener('change', persist);
     for (const [id] of SPUNTE_FOTO) $(id).addEventListener('change', persist);
@@ -89,7 +95,6 @@
     $('sfondoQuattro').addEventListener('change', persist);
     $('sfondoHomeOgni').addEventListener('change', persist);
     $('strumentiSviluppo').addEventListener('change', persist);
-    $('editorCodicePredefinito').addEventListener('change', persist);
     {
       const [f, scorciatoia] = window.SN_TASTI.etichetteStrumentiSviluppo();
       $('strumentiSviluppoRiga').title = `Sui siti, ${f}, ${scorciatoia} e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori. `

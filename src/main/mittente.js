@@ -13,6 +13,7 @@ function dipendenze() {
     finestraDi: (wc) => BrowserWindow.fromWebContents(wc),
     finestraIncognitoDi: (ses) => require('./services/sessioni').finestraIncognito(ses),
     paginaDelloStrato: (wc) => require('./stratoDeiRiquadri').paginaDelloStrato(wc),
+    finestraDelloStrato: (wc) => require('./stratoDeiRiquadri').finestraDelloStrato(wc),
     riserveDi: (tm) => require('./tabs/riservaNuovaScheda').riserveDi(tm),
   };
 }
@@ -57,7 +58,7 @@ function senderInfo(event, dip = dipendenze()) {
   const wc = event.sender;
   // `fromWebContents` torna null per le WebContentsView figlie: senza il giro su tutte le
   // finestre `tab` resta null e le voci del menu che leggono il suo id non fanno niente.
-  let win = dip.finestraDi(wc);
+  let win = dip.finestraDi(wc) || dip.finestraDelloStrato?.(wc) || null;
   // Anche una scheda ancora nascosta (#3254): senza finestra, in incognito leggerebbe e scriverebbe il disco.
   let tab = win?._filoTabs ? schedaIn(win._filoTabs, wc) : null;
   if (!tab) {

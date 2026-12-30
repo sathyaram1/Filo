@@ -124,9 +124,8 @@ test('lo sguardo non si sceglie: uno rimasto nella config si legge come una veri
   await expect(parte(page, 'visibile').locator('.sn-select-value')).toHaveText('Una verifica');
   for (const k of ['cap3', 'cap2', 'cap1']) await expect(bilancio(page, 'visibile', k)).toBeEnabled();
   const fase = (classe) => page.locator(`.mg-role-stima[data-ruolo="verifier-${classe}"]`);
-  await expect(fase('visibile')).toHaveText(/^Sforzo high: circa \d+ \$ al mese più i controlli stretti/);
+  await expect(fase('visibile')).toHaveText(/^Sforzo high: circa \d+ \$ al mese, una verifica/);
   const classe = dollari(await page.locator('#mgClassi .mg-role-stima').nth(1).textContent());
-  await expect(fase('nascosto')).toHaveText(/più i controlli stretti/);
   expect(dollari(await fase('nascosto').textContent()), 'a sforzo alto, la stessa spesa del riquadro delle classi').toBe(classe);
   await page.locator('#mgRoleModelsBlock').screenshot({ path: 'tests/.shots/2506-modelli.png' });
 

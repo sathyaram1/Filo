@@ -25,6 +25,7 @@
   <script src="filo://shared/filoMarkdown.js"></script>
   <script src="filo://shared/indirizziIp.js"></script>
   <script src="filo://shared/urlNav.js"></script>
+  <script src="filo://shared/entitaHtml.js"></script>
   <script src="filo://shared/formeAppunti.js"></script>
   <script src="filo://shared/spiegazioni.js"></script>
   <script src="filo://shared/paneLayout.js"></script>
@@ -613,6 +614,12 @@
     /* Visibile prende il puntatore (sopra, il tempo aspetta; un clic lo chiude); nascosto torna trasparente. */
     .dk-toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; cursor: pointer; }
     .dk-toast.show:hover { background: var(--sn-hover, var(--sn-bg)); }
+
+    .dk-toast-azione {
+      margin-left: 6px; padding: 0; border: 0; background: none; color: var(--sn-accent);
+      font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .dk-toast-azione:hover { text-decoration: underline; }
 
     .dk-back { margin-bottom: 12px; }
   </style>

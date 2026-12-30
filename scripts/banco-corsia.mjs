@@ -50,8 +50,8 @@ async function conRitento(fn) {
   return { r: null, errore };
 }
 
-// Le domande sul turno, caso per caso. `leggiCaso(caso)` → { senzaRicordi, famiglie, ms, probabilita }: il classificatore,
-// o il modello linguistico (che dei ricordi non sa niente: `senzaRicordi` null).
+// Le domande sul turno, caso per caso. `leggiCaso(caso)` → { cercaRicordi, famiglie, ms, probabilita }: il classificatore,
+// o il modello linguistico (che dei ricordi non sa niente: `cercaRicordi` null).
 async function bancoTurno(modello, leggiCaso, casi = CASI_TURNO) {
   const righe = [];
   for (const caso of casi) {
@@ -64,7 +64,8 @@ export function turnoDi(modello, chiedi, { casi = CASI_TURNO } = {}) {
   return bancoTurno(modello, async (caso) => {
     const r = await chiedi(modello, D.richiesta(caso.m));
     const p = (k) => globalThis.SN_MANAGE_SEARCH.probabilityOf(r.answers[k]);
-    return { ...D.leggi(r.answers), ms: r.ms, probabilita: Object.fromEntries(['r_ricordi', ...Object.keys(D.FAMIGLIE).map((f) => `f_${f}`)].map((k) => [k, p(k)])) };
+    const { ricordi: cercaRicordi, famiglie } = D.leggi(r.answers);
+    return { cercaRicordi, famiglie: famiglie || [], ms: r.ms, costoUsd: r.costoUsd, probabilita: Object.fromEntries(['r_ricordi', ...Object.keys(D.FAMIGLIE).map((f) => `f_${f}`)].map((k) => [k, p(k)])) };
   }, casi);
 }
 export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
@@ -72,7 +73,7 @@ export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
     const r = await scrivi(modello, D.prompt(caso.m));
     const famiglie = D.leggiTesto(r.testo);
     if (!famiglie) throw new Error(`risposta non leggibile: ${r.testo.slice(0, 100)}`);
-    return { senzaRicordi: null, famiglie, ms: r.ms, costoUsd: r.costoUsd };
+    return { cercaRicordi: null, famiglie, ms: r.ms, costoUsd: r.costoUsd };
   }, casi);
 }
 
@@ -125,6 +126,7 @@ const quantile = (xs, q) => {
   return o[Math.min(o.length - 1, Math.max(0, Math.ceil(q * o.length) - 1))];
 };
 const sec = (ms) => (ms == null ? '-' : `${(ms / 1000).toFixed(2).replace('.', ',')} s`);
+const corto = (m) => (m.length > 120 ? `${m.slice(0, 120)}…` : m);
 const AGIRE = new Set(['pulito', 'sporco', 'breve']);
 
 // Il resoconto di un modello: ogni caso senza risposta è detto per nome, mai saltato.
@@ -158,14 +160,15 @@ export function resocontoTurno({ modello, righe }) {
   const out = [`-- domande sul turno, ${modello}: risposte ${fatte.length}/${righe.length} --`];
   for (const x of righe.filter((y) => y.errore)) out.push(`  SENZA RISPOSTA «${x.m}»: ${x.errore.slice(0, 200)}`);
   const conP = (x, k) => (x.probabilita && x.probabilita[k] != null ? ` (${x.probabilita[k].toFixed(3)})` : '');
-  if (fatte.some((x) => x.senzaRicordi != null)) {
+  if (fatte.some((x) => x.cercaRicordi != null)) {
     const serve = fatte.filter((x) => x.ricordi === true);
     const nonServe = fatte.filter((x) => x.ricordi === false);
-    const persi = serve.filter((x) => x.senzaRicordi);
-    out.push(`ricordi: no sbagliati ${persi.length}/${serve.length}, no giusti ${nonServe.filter((x) => x.senzaRicordi).length}/${nonServe.length}`);
-    for (const x of persi) out.push(`  RICORDO PERSO «${x.m}»${conP(x, 'r_ricordi')}`);
-    for (const x of nonServe.filter((y) => !y.senzaRicordi)) out.push(`  in dubbio «${x.m}»${conP(x, 'r_ricordi')}`);
-    out.push(`  il più basso fra quelli che servono: ${Math.min(...serve.map((x) => x.probabilita.r_ricordi)).toFixed(3)}`);
+    const persi = serve.filter((x) => !x.cercaRicordi);
+    out.push(`ricordi: sì giusti ${serve.length - persi.length}/${serve.length}, sì inutili ${nonServe.filter((x) => x.cercaRicordi).length}/${nonServe.length}`);
+    for (const x of persi) out.push(`  RICORDO PERSO «${corto(x.m)}»${conP(x, 'r_ricordi')}`);
+    for (const x of nonServe.filter((y) => y.cercaRicordi)) out.push(`  RICORDO INUTILE «${corto(x.m)}»${conP(x, 'r_ricordi')}`);
+    const lunghi = fatte.filter((x) => x.m.length > C.MAX_MESSAGGIO).map((x) => x.ms).filter(Number.isFinite);
+    if (lunghi.length) out.push(`  messaggi oltre ${C.MAX_MESSAGGIO} caratteri: ${lunghi.length}, tempo mediano ${sec(quantile(lunghi, 0.5))}`);
   }
   const attese = fatte.flatMap((x) => x.chiede.map((f) => ({ x, f })));
   const torto = fatte.flatMap((x) => x.famiglie.filter((f) => !x.chiede.includes(f) && !(x.anche || []).includes(f)).map((f) => ({ x, f })));

@@ -159,10 +159,17 @@
       casella.dataset.mgAllegati = '1';
       const k = () => (typeof chiave === 'function' ? chiave() : chiave);
       casella.addEventListener('paste', (e) => {
-        const files = fileDi(e.clipboardData);
+        const files = window.SN_FORME ? window.SN_FORME.fileIncollati(e.clipboardData) : fileDi(e.clipboardData);
         if (!files.length || !k()) return;
         e.preventDefault();
         aggiungi(k(), files);
+      });
+      // «Incolla» del tasto destro: un'immagine si allega come con Ctrl+V, invece di lasciare il suo indirizzo.
+      casella.addEventListener('filo:paste-image', (e) => {
+        const blob = e.detail && e.detail.blob;
+        if (!blob || !k() || casella.disabled) return;
+        e.preventDefault();
+        aggiungi(k(), [new File([blob], 'immagine.png', { type: blob.type || 'image/png' })]);
       });
       casella.addEventListener('dragover', (e) => {
         if (!portaFile(e.dataTransfer) || casella.disabled) return;
@@ -183,5 +190,29 @@
     return { aggiungi, togli, svuota, di, caricando, righe, riga, collega };
   }
 
-  window.SN_MG_ALLEGATI = { crea };
+  // Il turno dell'owner porta gli allegati come righe-marcatore: a schermo diventano i loro nomi.
+  function testoConAllegati(testo) {
+    const TH = window.SN_FEEDBACK_THREAD;
+    const box = el('div', 'mg-dq-turno-tuo');
+    const parole = [];
+    const trovati = [];
+    for (const riga of String(testo || '').split('\n')) {
+      const a = TH && typeof TH.parseAttachmentLine === 'function' ? TH.parseAttachmentLine(riga) : null;
+      if (a) trovati.push(a); else parole.push(riga);
+    }
+    const t = parole.join('\n').trim();
+    if (t) box.appendChild(el('div', '', t));
+    if (trovati.length) {
+      const riga = el('div', 'mg-dq-allegati');
+      let immagini = 0;
+      for (const a of trovati) {
+        if (a.kind === 'img') immagini += 1;
+        riga.appendChild(el('span', 'mg-dq-allegato', a.kind === 'img' ? `Immagine ${immagini}` : (a.name || 'allegato')));
+      }
+      box.appendChild(riga);
+    }
+    return box;
+  }
+
+  window.SN_MG_ALLEGATI = { crea, testoConAllegati };
 })();

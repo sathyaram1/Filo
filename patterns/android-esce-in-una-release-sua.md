@@ -11,6 +11,9 @@ salta diverse, e mostra quelle che non ha.
 `FILO_ANDROID_FIRMA`. La copia non entra mai in una cartella di Filo. I comandi che la toccano si chiamano
 `scripts/release-*`, il nome che il server protegge.
 
+**Il Play Store è un'altra uscita**, a mano dell'owner: `npm run android:costruisci -- play <numero>` dà il pacchetto senza
+firma, `android/play/` i testi, le risposte per Google e la guida. Si firma con una chiave di caricamento diversa da questa.
+
 **Perché.** Con una firma diversa Android vuole la disinstallazione, che cancella i dati; una «latest» di Android
 romperebbe l'aggiornamento del PC.
 

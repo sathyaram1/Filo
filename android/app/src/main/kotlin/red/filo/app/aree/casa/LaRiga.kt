@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
+import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.archivio.RigaScelta.Dove.RIGA
 import red.filo.app.comune.archivio.RigaScelta.Gesto.RIFIUTATA
 import red.filo.app.comune.contratti.Azione
@@ -35,10 +36,7 @@ import red.filo.app.comune.contratti.Proposta.Ordine
 import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.perLaRiga
 
-/**
- * Ciò che la riga dice adesso: una [proposta], o la risposta a un gesto appena fatto, che passa da sola e non si conta. La
- * spiegazione di una proposta la porta con sé: mandarla via è dire di no a quella.
- */
+/** Ciò che la riga dice adesso: una [proposta], o la risposta a un gesto appena fatto, che passa da sola e non si conta. */
 data class NellaRiga(val testo: String, val proposta: Proposta? = null, val alTocco: (suspend () -> Unit)? = null)
 
 /** Quale proposta si dice adesso. [finiti]: i problemi mandati via che poi sono passati, e che se tornano sono un'altra volta. */
@@ -48,11 +46,9 @@ fun daDire(proposte: List<Proposta>, rifiuti: List<RigaScelta>, finiti: Set<Stri
     no.size < RIFIUTI && (questa.isEmpty() || when (p.ordine) {
         Ordine.FILO_NON_RISPONDE -> p.chiave in finiti
         Ordine.PRIMO_AVVIO -> questa.maxOf { it.quando } < adesso - 7 * GIORNO
-        Ordine.ADESSO, Ordine.SCADE, Ordine.PER_TE, Ordine.AGGIORNAMENTO -> false
+        Ordine.ADESSO, Ordine.SCADE, Ordine.PER_TE, Ordine.AGGIORNAMENTO, Ordine.COPIA -> false
     })
 }.perLaRiga(adesso).firstOrNull()
-
-private const val RIFIUTI = 2
 
 /** La riga sopra le quattro app: una cosa per volta, nell'ordine del 6.7, e il ricordo di ciò che l'utente ha mandato via. */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -94,12 +90,12 @@ class LaRiga(private val servizi: Servizi, private val ricordo: SharedPreference
         }
     }
 
-    /** Dice una frase per [quanto] millisecondi, poi torna ciò che c'era. [di]: la proposta che la frase spiega. */
-    fun avvisa(testo: String, quanto: Long = 10_000, di: Proposta? = null, alTocco: (suspend () -> Unit)? = null) {
-        val questo = NellaRiga(testo, di, alTocco)
+    /** Dice una frase per dieci secondi, poi torna ciò che c'era. */
+    fun avvisa(testo: String, alTocco: (suspend () -> Unit)? = null) {
+        val questo = NellaRiga(testo, alTocco = alTocco)
         avviso.value = questo
         servizi.ambito.launch {
-            delay(quanto)
+            delay(10.seconds)
             avviso.compareAndSet(questo, null)
         }
     }
@@ -121,8 +117,6 @@ class LaRiga(private val servizi: Servizi, private val ricordo: SharedPreference
             scriviFiniti { it - proposta.chiave }
             repeat(volte) { scelte.aggiungi(RigaScelta(quando = adesso(), dove = RIGA, scelta = RIFIUTATA, cosa = proposta.chiave, tipo = proposta.tipo)) }
         }
-        // Dopo il no, e non prima: sotto la spiegazione ricomparirebbe per un attimo la proposta.
-        avviso.update { it?.takeIf { a -> a.proposta?.chiave != proposta.chiave } }
         if (prima >= RIFIUTI) return
         if (prima + volte >= RIFIUTI) servizi.filo.aggiungi(CosaNelFilo.Azione("Non ti dico più cose come «${proposta.testo}»", Disfa(ProposteSpente.NOME, proposta.tipo, RIMETTI)))
     }
@@ -143,6 +137,8 @@ class ProposteSpente(private val servizi: Servizi) : Azione {
     override val descrizione = "Fa tornare nella riga della casa tutti i suggerimenti che l'utente aveva mandato via"
     override val costo = Costo.SI_DISFA
     override val senzaRete = true
+
+    override fun cosaSuccede(argomenti: JSONObject) = "Far tornare i suggerimenti che hai mandato via"
 
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val spenti = servizi.archivio.scelte().di(RIGA).first().mapNotNull { it.tipo }.distinct()

@@ -31,6 +31,8 @@ const SU_RICHIESTA = {
   'src/shared/voceChat.js': 'il microfono delle chat',
   'src/shared/trascriviMedia.js': 'i tetti di «Trascrivi» su un audio, letti al clic',
   'src/content/trascriviMediaPagina.js': '«Trascrivi» e i lettori disegnati dal sito: al tasto destro o al primo vocale',
+  'src/shared/trascrizioneRighe.js': 'il testo sopra l’immagine trascritta, al clic su «Trascrivi»',
+  'src/content/trascrizione.js': 'il testo sopra l’immagine trascritta, al clic su «Trascrivi»',
   'src/shared/allegatiSegnalazione.js': 'le immagini di una segnalazione fatta all’Aiuto',
   'src/shared/numeri.js': 'le cifre di costi e allegati, al primo riquadro che ne scrive una',
   'src/shared/schedeInChat.js': 'i gettoni delle schede, quando si apre l’Aiuto',

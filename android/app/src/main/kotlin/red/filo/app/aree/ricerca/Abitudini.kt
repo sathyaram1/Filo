@@ -4,6 +4,7 @@ import kotlin.math.exp
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaScelta.Gesto
 import red.filo.app.comune.archivio.RigaUso
+import red.filo.app.comune.archivio.aperte
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.VoceDiRicerca
@@ -13,10 +14,7 @@ const val CERCA_PERSONE = "cerca_persone"
 
 /** Ciò che si ricava dalle scelte fatte nella ricerca e dall'uso delle app: quanto, quando e come si apre ogni voce. */
 class Abitudini(scelte: List<RigaScelta>, uso: List<RigaUso>, private val adesso: Long) {
-    // Quella da cui si è tornati indietro per sceglierne un'altra non conta come aperta.
-    private val aperte = mutableListOf<RigaScelta>().apply {
-        for (s in scelte) if (s.scelta == Gesto.APERTA) add(s) else if (s.scelta == Gesto.SBAGLIATA) indexOfLast { it.cosa == s.cosa }.let { if (it >= 0) removeAt(it) }
-    }.groupBy { it.cosa }
+    private val aperte = scelte.aperte().groupBy { it.cosa }
     private val perApp = uso.groupBy { it.pacchetto }
 
     val nascoste = scelte.filter { it.scelta == Gesto.ESCLUSA }.mapTo(HashSet()) { it.cosa }

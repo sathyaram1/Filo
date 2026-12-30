@@ -16,9 +16,9 @@
 // sotto-comandi) esplicitamente riconosciuti come sicuri; tutto il resto è 3.
 //
 // Sicurezza by-design:
-//   • una SEQUENZA pura di comandi separati da `&&`, `||` o `;` — e composta
-//     solo da comandi a loro volta riconoscibili — prende il livello MASSIMO dei
-//     suoi pezzi. Così `cd Desktop && ls` (due letture) resta livello 1 invece
+//   • una SEQUENZA pura di comandi o pipeline separati da `&&`, `||` o `;` — e
+//     composta solo da pezzi a loro volta riconoscibili — prende il livello MASSIMO
+//     dei suoi pezzi. Così `cd Desktop && ls` (due letture) resta livello 1 invece
 //     di salire a 3 solo perché concatenato; `ls && rm -rf x` resta 3 (per via
 //     dell'rm). È sicuro perché il livello non scende mai sotto quello del pezzo
 //     più pericoloso.

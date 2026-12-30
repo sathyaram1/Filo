@@ -1,14 +1,34 @@
 package red.filo.app.comune
 
 import android.os.Looper
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.job
+import okhttp3.OkHttpClient
 import org.robolectric.Shadows.shadowOf
 import red.filo.app.FiloApp
+import red.filo.app.aree.AREE
+import red.filo.app.aree.ingresso.AreaIngresso
+import red.filo.app.aree.ingresso.Attrezzi
+import red.filo.app.aree.ingresso.Ingresso
+import red.filo.app.aree.ingresso.attrezziVeri
 
 /** L'app di tutte le prove (robolectric.properties). Chi ha bisogno di un'area se ne scrive una, come `ConAree`. */
 class SenzaAree : FiloApp() {
     override val elenco = emptyList<Area>()
+}
+
+/** Le aree vere, ma chi dà i posti non si raggiunge: con la rete ogni prova ne chiederebbe uno vero, e lo occuperebbe. */
+val AREE_SENZA_INTERNET = AREE.map { area ->
+    if (area !== Ingresso) area else AreaIngresso { servizi ->
+        val nessuno = OkHttpClient.Builder().addInterceptor { throw IOException("senza rete") }.build()
+        attrezziVeri(servizi).run { Attrezzi(indirizzi, nessuno, versione, cifra, tornaLaRete, davanti, telefono, avvisa, sottofondo) }
+    }
+}
+
+/** L'app com'è al primo avvio di chi non ha Internet. */
+class SenzaInternet : FiloApp() {
+    override val elenco = AREE_SENZA_INTERNET
 }
 
 /**

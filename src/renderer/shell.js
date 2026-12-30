@@ -8,7 +8,7 @@
     console.error('[Filo shell] filoShell non disponibile (preload non caricato?)');
     return;
   }
-  window.SN_RILASCIO_VISTA?.ascolta(document, { percorsoDi: api.percorsoDelFile, manda: api.rilascioNellaChat });
+  window.SN_RILASCIO_VISTA?.ascolta(document, { percorsoDi: api.percorsoDelFile, manda: api.rilascioNellaChat, apri: api.fileSullaFila });
 
   // Il nome del tasto si compone qui, non nell'HTML: regola in CLAUDE.md § Mac.
   const TASTI = window.SN_TASTI;
@@ -16,7 +16,8 @@
 
   const tabsEl = document.getElementById('tabs');
   const newBtn = document.getElementById('tab-new');
-  window.SN_LINK_SU_SCHEDA?.ascolta(document, { fila: tabsEl.closest('.tab-row'), schede: tabsEl, nuova: newBtn, manda: api.linkSuScheda });
+  const segnoDelPosto = window.SN_LINK_SU_SCHEDA?.ascolta(document, { fila: tabsEl.closest('.tab-row'), schede: tabsEl, nuova: newBtn, manda: api.linkSuScheda });
+  api.onPostoScheda?.((on) => segnoDelPosto?.posto(on));
   window.SN_SCHEDA_SOTTO?.ascolta(document, { schede: tabsEl, apri: (id) => api.tabs.activate(id) });
   if (newBtn) newBtn.dataset.tip = window.SN_FILA_SCHEDE.nomeNuova();
   // #871 — la maniglia apre e chiude la barra laterale; un clic altrove nella fila la chiude.
@@ -1009,6 +1010,7 @@
   async function dimenticaSito(id) {
     let r = null;
     try { r = await api.tabs.dimenticaSito(id); } catch (_) { r = null; }
+    if (r && r.annullato) return;
     if (!r || !r.ok) {
       showToast('Filo non è riuscito a dimenticare il sito. Riprova dal tasto destro sulla scheda.', 'sito_dimenticato');
       return;
@@ -1095,6 +1097,7 @@
       else if (action === 'tab-pubblicita-si' || action === 'tab-pubblicita-no') {
         api.message({ type: 'eccezione_sito', chi: 'pubblicita', dentro: action === 'tab-pubblicita-si', tabId: id }).catch(() => {});
       } else if (action === 'tab-blocca-sito') api.message({ type: 'eccezione_sito', chi: 'bloccati', dentro: true, tabId: id }).catch(() => {});
+      else if (action.startsWith('tab-file-')) api.message({ type: 'scheda_file', tabId: id, cosa: action.slice('tab-file-'.length) }).catch(() => {});
       else if (action.startsWith(PERMESSO)) togliPermesso(id, action.slice(PERMESSO.length));
       else if (action.startsWith('tab-proxy-go:')) proxyTab(id, action.slice('tab-proxy-go:'.length));
     });
@@ -1707,6 +1710,15 @@
               onClick: () => api.downloads.rimettiNome(id, 'notifica').then((r) => {
                 if (r && r.ok) NOTIFS.show(r.cambiato ? `Il nome di prima era occupato: ora è «${r.nome}»` : `Nome di prima rimesso: ${r.nome}`, { tipo: 'nome_rimesso', indirizzo: r.indirizzo || '' });
                 else avvisoErrore((r && r.frase) || 'Non sono riuscito a rimettere il nome di prima', 'nome_non_rimesso');
+              }).catch(() => {}),
+            };
+          }
+          if (a && a.rimettiDownloadId && !a.onClick && api.downloads && api.downloads.rimetti) {
+            const id = a.rimettiDownloadId;
+            return {
+              label: a.label,
+              onClick: () => api.downloads.rimetti(id).then((r) => {
+                if (r && r.ok === false) avvisoErrore(r.error || 'Non sono riuscito a rimetterlo', 'download_failed');
               }).catch(() => {}),
             };
           }

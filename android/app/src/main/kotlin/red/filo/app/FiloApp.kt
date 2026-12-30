@@ -5,11 +5,10 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import red.filo.app.aree.AREE
 import red.filo.app.aree.dati.Cancellazione
 import red.filo.app.aree.diventarecasa.Riserva
+import red.filo.app.aree.qr.Qr
 import red.filo.app.comune.AppAndroid
 import red.filo.app.comune.Area
 import red.filo.app.comune.Aree
@@ -17,6 +16,7 @@ import red.filo.app.comune.ComponentiAndroid
 import red.filo.app.comune.ConServizi
 import red.filo.app.comune.ImpostazioniAndroid
 import red.filo.app.comune.Navigazione
+import red.filo.app.comune.Partenze
 import red.filo.app.comune.PermessiAndroid
 import red.filo.app.comune.PrimaLeFrasi
 import red.filo.app.comune.Servizi
@@ -24,10 +24,6 @@ import red.filo.app.comune.archivio.Archivio
 import red.filo.app.comune.archivio.FiloNellArchivio
 import red.filo.app.comune.archivio.RicercaNellArchivio
 import red.filo.app.comune.bozzaRicordata
-import red.filo.app.comune.contratti.ErroreModello
-import red.filo.app.comune.contratti.Modello
-import red.filo.app.comune.contratti.Pezzo
-import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.contratti.SenzaArgomenti
 
 open class FiloApp : Application(), ConServizi {
@@ -55,7 +51,10 @@ open class FiloApp : Application(), ConServizi {
     }
 
     /** Con la casa di riserva accesa non parte niente: ciò che si è rotto è qui dentro. */
-    fun parti() = servizi.aree.avvia()
+    fun parti() {
+        Partenze.tieniQuelleDiPrima(this, servizi.impostazioni, accesePrima = listOf(Qr.INQUADRATI, Qr.SCHERMATE))
+        servizi.aree.avvia()
+    }
 }
 
 /** I servizi dell'app che gira. Nessuno si prepara finché non serve: la casa deve comparire subito. */
@@ -65,7 +64,7 @@ class ServiziVeri(override val contesto: Context, elenco: List<Area>) : Servizi 
     override val archivio by lazy { Archivio.apri(contesto) }
     override val filo by lazy { FiloNellArchivio(archivio.eventi(), { aree.azioni }) }
     override val ricerca by lazy { RicercaNellArchivio(archivio.ricerca()) }
-    override val modello by lazy { PrimaLeFrasi(aree.modello ?: SenzaModello, aree::capisci) }
+    override val modello by lazy { PrimaLeFrasi(checkNotNull(aree.modello) { "nessuna area risponde" }, aree::capisci) }
     override val argomenti by lazy { aree.argomenti ?: SenzaArgomenti }
     override val componenti = ComponentiAndroid(contesto)
     override val permessi = PermessiAndroid(contesto, componenti)
@@ -73,9 +72,4 @@ class ServiziVeri(override val contesto: Context, elenco: List<Area>) : Servizi 
     override val navigazione = Navigazione()
     override val bozza by lazy { bozzaRicordata(contesto, ambito) }
     override val app by lazy { AppAndroid(contesto, ambito) }
-}
-
-/** Finché nessuna area porta il modello, è come non avere la chiave: tutto il resto funziona. */
-private object SenzaModello : Modello {
-    override fun chiedi(richiesta: Richiesta): Flow<Pezzo> = flowOf(Pezzo.Errore(ErroreModello.CHIAVE))
 }

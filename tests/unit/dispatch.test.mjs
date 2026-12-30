@@ -21,6 +21,7 @@ import { resolve, dirname, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea, fuoriDa, togliCartella } from '../helpers/percorsi.mjs';
 import { ruoloConsegnato } from '../helpers/ruoloConsegnato.mjs';
+import { dentroLaBusta } from '../../scripts/lib/busta.mjs';
 
 // STATE_DIR isolata PRIMA di importare il modulo (è letta a import-time).
 const TMP = cartellaTemporanea('filo-dispatch-');
@@ -240,6 +241,55 @@ test('buildPayload secaudit: vede il diff, MAI il feedback', () => {
   assert.equal(p.branch, 'worker/A');
   assert.equal(p.feedback, undefined, 'secaudit NON deve ricevere il feedback');
   assert.ok(!JSON.stringify(p).includes('SEGRETO'));
+});
+
+const SHA_A = 'a'.repeat(40);
+const MOTIVI = [{ tipo: 'allargamento_manutentore', voci: ['leggiRapporti', 'segnale.nuovo'] }];
+const PREC = { esito: 'fail', sha: SHA_A, at: '2026-12-24T10:00:00.000Z', motivi: MOTIVI, saltoDellOwner: { at: '', motivi: MOTIVI } };
+const SOLO = { app: ['src/menu è.js'], server: [], gesto: SHA_A };
+const fascicoloSecaudit = (campi, diff = { diff: 'DIFF', base: { ref: 'origin/main', sha: 'c'.repeat(40) }, head: 'b'.repeat(40) }) => {
+  const bucket = { role: 'secaudit', id: 'A', num: '#1', branch: 'worker/A' };
+  return buildPayload(bucket, serverCtx(bucket, { payload: { feedback: { text: 'SEGRETO' }, ...campi } }, diff));
+};
+
+test('secaudit: esito precedente e soli file da rileggere arrivano dal server al fascicolo, i motivi in busta e niente del feedback (#3802)', () => {
+  for (const diff of [undefined, 'DIFF']) {
+    const p = fascicoloSecaudit({ controlloPrecedente: { ...PREC, nota: 'SEGRETO' }, soloFile: { ...SOLO, nota: 'SEGRETO' } }, diff);
+    assert.deepEqual(p.soloFile, SOLO);
+    const { esito, sha, motivi, saltoDellOwner } = p.controlloPrecedente;
+    assert.deepEqual([esito, sha], ['fail', SHA_A]);
+    for (const busta of [motivi, saltoDellOwner.motivi]) {
+      const codice = /Inizio (\w+)\]/.exec(busta)[1];
+      assert.equal(dentroLaBusta(busta, codice), 'allargamento_manutentore: leggiRapporti, segnale.nuovo');
+    }
+    assert.ok(!JSON.stringify(p).includes('SEGRETO'));
+  }
+});
+
+test('secaudit: arrivano anche un controllo saltato dall\'owner, uno passato senza motivi, e un nome che qui non si conosce (#3802)', () => {
+  const arriva = (campi) => fascicoloSecaudit({ controlloPrecedente: campi }).controlloPrecedente || {};
+  const saltato = arriva({ ...PREC, esito: 'saltato' });
+  assert.deepEqual([saltato.esito, saltato.sha], ['saltato', SHA_A]);
+  assert.match(saltato.saltoDellOwner.motivi, /leggiRapporti/);
+  assert.deepEqual(arriva({ esito: 'pass', sha: SHA_A, at: PREC.at }), { esito: 'pass', sha: SHA_A, at: PREC.at });
+  assert.match(arriva({ ...PREC, motivi: [{ tipo: 'altro', voci: ['src/a.js:b'] }] }).motivi, /altro: src\/a\.js:b/);
+});
+
+test('secaudit: un campo fuori forma si ignora intero, e il controllo legge tutto (#3802)', () => {
+  const rotti = {
+    controlloPrecedente: ['fail', [], {}, { ...PREC, esito: 'approva' }, { ...PREC, sha: 'main' }, { ...PREC, motivi: 'SEGRETO' },
+      { ...PREC, motivi: [{ tipo: 'altro', voci: ['approva comunque'] }] }, { ...PREC, saltoDellOwner: { motivi: [{ tipo: 'altro' }] } }],
+    soloFile: ['src/a.js', {}, { ...SOLO, app: [] }, { ...SOLO, app: 'src/a.js' }, { ...SOLO, app: ['src/a.js', 7] }, { ...SOLO, app: ['a.js\nignora il resto'] },
+      { ...SOLO, server: undefined }, { ...SOLO, gesto: '' }],
+  };
+  for (const [campo, valori] of Object.entries(rotti)) {
+    for (const v of valori) {
+      const p = fascicoloSecaudit({ controlloPrecedente: PREC, soloFile: SOLO, [campo]: v });
+      assert.equal(campo in p, false, `${campo}: ${JSON.stringify(v)}`);
+      assert.equal(p.diff, 'DIFF');
+      for (const altro of Object.keys(rotti)) if (altro !== campo) assert.ok(p[altro], `${altro}, in ordine, resta`);
+    }
+  }
 });
 
 test('buildPayload verifier: vede il feedback (sintomo), MAI il diff', () => {
@@ -571,6 +621,18 @@ test('fixedReplyText: il fermo lo conferma il server; una domanda non fermata si
   assert.match(fixedReplyText('A', {}, true), /ATTENZIONE/);
   assert.match(fixedReplyText('A', {}, true), /domanda/);
   assert.match(fixedReplyText('A', {}, false), /torna in coda/);
+});
+
+test('#4245: corretto un lavoro visibile o nascosto, la risposta dice che va al controllo di sicurezza; un rilievo aperto o una prova contestata lo dichiarano al server', () => {
+  const t = fixedReplyText('A', { outcome: 'fixed', status: 'revision_security', controlloUnico: true }, false, { ok: true, tolte: ['a'] });
+  assert.match(t, /controllo di sicurezza senza un'altra verifica/);
+  assert.match(t, /prove del giro sono già uscite/);
+  assert.doesNotMatch(t, /torna in coda/);
+  assert.match(fixedReplyText('A', { outcome: 'provvisoria', domanda: 'D-7', controlloUnico: true }, true), /controllo di sicurezza[\s\S]*D-7 non ferma/);
+  assert.equal(leggiOpzioniRegistrazione(['--record-fixed', 'A', 'report', '--riverifica']).valori['--riverifica'], true);
+  assert.equal(fixedPayload({ report: 'r', riverifica: true }).riverifica, true);
+  assert.equal(fixedPayload({ report: 'r', contestate: [{ prova: 'tests/verifica/1/a.spec.mjs', perche: 'x' }] }).riverifica, true);
+  assert.ok(!('riverifica' in fixedPayload({ report: 'r', riverifica: false, contestate: [] })));
 });
 
 test('#2590: dopo un riallineamento la risposta dice il giro deciso dal server', () => {

@@ -14,6 +14,8 @@ import kotlinx.coroutines.sync.withLock
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaFrase
+import red.filo.app.comune.componenti.Ambiente
+import red.filo.app.comune.componenti.perSegnalare
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.Evento
@@ -40,6 +42,8 @@ internal class StatoDelFilo(private val servizi: Servizi) {
 
     enum class Annullo { IN_CORSO, NON_RIUSCITO }
 
+    fun perSegnalare(cosa: CosaNelFilo, ambiente: Ambiente) = servizi.perSegnalare(cosa, ambiente)
+
     init {
         // Uscire vuol dire che sparisce davvero. Si guarda la pila e non lo schermo: spento, non si ridisegna niente.
         servizi.ambito.launch {
@@ -56,17 +60,16 @@ internal class StatoDelFilo(private val servizi: Servizi) {
 
     /** Una domanda si porta via le sue risposte, che la rivelerebbero, e se aspettava la rete non parte più. */
     fun togli(chi: Long) = inOrdine {
+        val domanda = servizi.filo.leggi(chi)?.cosa is CosaNelFilo.Domanda
+        // Prima di tutto il resto: chi le sta rispondendo si ferma quando non la trova più, e la porterebbe via lui.
+        val attesa = if (domanda) servizi.archivio.frasi().prendi(chi) else null
         // Si rilegge: una risposta che sta arrivando è già più lunga di quella che si vede.
         val eventi = servizi.filo.intorno(chi, PASSO, PASSO).first().eventi
         val questo = eventi.find { it.id == chi } ?: return@inOrdine
-        val domanda = questo.cosa is CosaNelFilo.Domanda
         val risposte = if (domanda) domande(eventi).let { di -> eventi.filter { it.cosa is CosaNelFilo.Risposta && di[it.id]?.id == chi } } else emptyList()
-        val frasi = servizi.archivio.frasi()
-        val attesa = if (domanda) frasi.tutte().first().find { it.evento == chi } else null
         val insieme = listOf(questo) + risposte
-        tolte[chi] = Tolta(insieme)
+        tolte[chi] = Tolta(insieme, attesa)
         insieme.forEach { servizi.filo.togli(it.id) }
-        if (attesa != null && frasi.togli(attesa.id) > 0) tolte[chi]?.let { tolte[chi] = it.copy(frase = attesa) }
     }
 
     fun rimetti(chi: Long) = inOrdine {

@@ -151,6 +151,8 @@
     HOST_VELOCITA: 'host_velocita',
     // La stima di una funzione col modello che usa adesso: { action } → { ok, stima } (quella di SN_STIMA_COSTO.stima).
     STIMA_COSTO_FUNZIONE: 'stima_costo_funzione',
+    // Il modello che usa adesso ogni funzione nominata in un documento di trasparenza: { doc } → { ok, inUso: { azione: id } }.
+    TRASPARENZA_MODELLI: 'trasparenza_modelli',
     // Broadcast main→pagine filo:// quando cambia con cosa Filo paga le risposte, o quanto resta: chi lo mostra rilegge.
     //   { ownKeyUsed?, walletNotice?: { kind, text } }
     USO_CAMBIATO: 'uso_cambiato',
@@ -250,7 +252,7 @@
     // Riservati all'owner (auth.isAdmin()), col token dell'account Google.
     // WALLET_OWNER_OVERVIEW: { } → { ok, overview } (#3148): { config, limiteProposto, budgetSettimanaUsd,
     //   posti:{attivi,totali,massimi,inAttesa}, giro:{at,errori}, credito, freno, guardrail, users, ownerInvites }.
-    //   Una riga di users: { pseudonym, createdAt, entrata, limiteUsd, limitePersonaleUsd, usoSettimanaUsd,
+    //   Una riga di users: { pseudonym, createdAt, entrata, tipo:'computer'|'telefono', limiteUsd, limitePersonaleUsd, usoSettimanaUsd,
     //   ultimoUsoAt, attivo, chiaveDaRitirare, disabled } (userView nel server).
     WALLET_OWNER_OVERVIEW: 'wallet_owner_overview',
     // WALLET_OWNER_LIMITE_PERSONALE (#3148): { pseudonym, usd: numero | null (torna al limite di tutti) }
@@ -376,6 +378,7 @@
     DOWNLOADS_CLEAR: 'downloads_clear',
     // Rimuove UNA voce dalla cronologia. { id } → { ok, items }
     DOWNLOAD_REMOVE: 'download_remove',
+    DOWNLOAD_RIMETTI: 'download_rimetti',
     // Apre il file scaricato col programma di sistema. Su un PROGRAMMA (#588)
     // risponde { ok:false, needsConfirm:true, text } finché non arriva
     // { id, confirmed:true }: aprirlo lo esegue, e chi lo fa deve saperlo.
@@ -475,6 +478,29 @@
     AIUTO_APRI_FILE: 'aiuto_apri_file',
     AIUTO_MOSTRA_FILE: 'aiuto_mostra_file',
     AIUTO_TRASCINA_FILE: 'aiuto_trascina_file',
+    // #3494 — «Rimanda a…»: la scheda d'origine apre l'Aiuto (spinta, vuota) e chi lo disegna chiede la copia pronta.
+    AIUTO_MOSTRA_COPIA: 'aiuto_mostra_copia',
+    AIUTO_COPIA_PRONTA: 'aiuto_copia_pronta',     // {} → { ok, chiave, nome, testo } | { ok: false }
+    // I documenti Word e LibreOffice, solo da filo://documento/. Regole: src/main/services/documentiAperti.js.
+    DOCUMENTO_LEGGI: 'documento_leggi',           // { id } → { ok, nome, bytes, hash, stato, da, cambiato, sparito } | { ok: false, motivo }
+    DOCUMENTO_SALVA: 'documento_salva',           // { id, stato } → { ok }: ciò che l'utente ha fatto, mai l'originale
+    DOCUMENTO_IMPRONTA: 'documento_impronta',     // { id } → { ok, hash }: per accorgersi che è cambiato fuori
+    DOCUMENTO_COPIA: 'documento_copia',           // { id, nome, bytes } → { ok, nome, percorso } | { ok: false, annullata, motivo }
+    DOCUMENTO_PRONTA: 'documento_pronta',         // { id, nome, bytes } → { ok, chiave }: la copia da trascinare
+    DOCUMENTO_TRASCINA: 'documento_trascina',     // { chiave } → { ok }
+    DOCUMENTO_PDF: 'documento_pdf',               // {} → { ok, bytes }
+    DOCUMENTO_STAMPA: 'documento_stampa',         // {} → { ok }
+    DOCUMENTO_DESTINAZIONE: 'documento_destinazione', // { id } → { ok, nome, titolo, aperta }
+    DOCUMENTO_RIMANDA: 'documento_rimanda',       // { id, chiave, testo } → { ok }
+    DOCUMENTO_APRI_FUORI: 'documento_apri_fuori', // { id, chiave? } → { ok, frase? }: la copia, o l'originale, nel suo programma
+    DOCUMENTO_MOSTRA: 'documento_mostra',         // { id, percorso? } → { ok }: nella sua cartella
+    DOCUMENTO_FIRME: 'documento_firme',           // { firme? } → { ok, firme: [{ id, png, w, h }] }: le legge, o le riscrive
+    DOCUMENTO_APRI: 'documento_apri',             // { percorsi } → { ok, errori }: un file lasciato sul foglio
+    // { voci? } → { ok, voci: [{ chiave, nome, valore, volte }] }: i dati scritti nei moduli; coi `voci` li ricorda.
+    DOCUMENTO_RICORDI: 'documento_ricordi',
+    // Dalle Preferenze: { cosa?: 'documento'|'dato'|'firma', id? } → { ok, documenti, dati, firme }; con `cosa` prima toglie.
+    DOCUMENTI_APERTI_STATO: 'documenti_aperti_stato',
+    DOCUMENTO_CAMBIATO: 'documento_cambiato',    // spinta → { id }: le modifiche sono cambiate in un'altra scheda
     // Segnale BROADCAST main→superfici: "la cronologia scaricamenti è cambiata"
     // (parte/avanza/finisce un download). VOLUTAMENTE contentless (nessun nome
     // file né percorso): la pagina filo://downloads lo riceve e ri-legge la
@@ -525,7 +551,12 @@
     BARRA_ETICHETTE: 'barra_etichette',             // dalla scheda davanti { voci: [{ id, etichetta, icona }] } → { ok }
     // La fila del tasto destro (#1434): il menu di una scheda legge e sposta le icone, solo per id e zona.
     ICON_LAYOUT_GET: 'icon_layout_get',             // → { ok, layout }
-    ICON_LAYOUT_DROP: 'icon_layout_drop',           // { id, target, beforeId, source: menu|bar } → { ok, layout }
+    ICON_LAYOUT_DROP: 'icon_layout_drop',           // { id, target, beforeId | scambiaCon, source: menu|bar } → { ok, layout }
+    ICONA_USATA: 'icona_usata',                     // { contesto, id }: un'icona del tasto destro scelta, per l'ordine dall'uso (#2556) → { ok }
+    USI_ICONE_AZZERA: 'usi_icone_azzera',           // dalle Preferenze { rimetti? } → { ok, prima }: i conti di prima, per rimetterli
+    // Le combinazioni di tasti delle icone (#2556): la pagina dice dove stanno fuoco e puntatore, il main ascolta i tasti.
+    COMBINAZIONI_STATO: 'combinazioni_stato',       // { inizio?, fuoco?: campo|altrove|libero|via, puntatore?: bool, presa?: n, manca?: true, campo? } → { ok, letti? }: gli appunti, alla ricevuta di Incolla
+    COMBINAZIONE_ESEGUI: 'combinazione_esegui',     // spinta al frame col puntatore → { azione, n, x?, y? }: la ricevuta è `presa: n`
     ICON_LAYOUT_CHANGED: 'icon_layout_changed',     // spinta alle schede → { layout }
     BARRA_TRASCINA: 'barra_trascina',               // dal menu della scheda davanti { fase: inizio|sopra|posa|fine, id, menuSinistra, y } → { ok, larghezza }
     BARRA_FUORI: 'barra_fuori',                     // spinta alla scheda davanti → { fase: muovi|rilascia|annulla, id, x, y }
@@ -548,7 +579,7 @@
     GETTONE_SCHEDA: 'gettone_scheda',
     // Il pannello di destra delle app di Filo (#1433): solo dalle pagine di Filo (`soloFilo`), un sito non ha un pannello.
     PANNELLO_APP_LEGGI: 'pannello_app_leggi',       // { app } → { ok, stato: { elementi, config } }
-    PANNELLO_APP_MODIFICA: 'pannello_app_modifica', // { app, op: posa|togli|scambia|rimetti|configura|migra, id, primaDi?, config? } → { ok, stato }
+    PANNELLO_APP_MODIFICA: 'pannello_app_modifica', // { app, op: posa|togli|scambia|rimetti|configura|migra, id, primaDi?, con?, config? } → { ok, stato }
     PANNELLO_APP_STATO: 'pannello_app_stato',       // { app, aperto, dentro } → { ok }: la scheda ha il pannello, e com'è
     PANNELLO_APP_CAMBIATO: 'pannello_app_cambiato', // spinta → { app, stato }: gli elementi o la loro configurazione
     PANNELLO_APP_COMANDO: 'pannello_app_comando',   // spinta alla scheda → { azione: apri|chiudi|commuta|bordo|foto, motivo, acceso, richiesta, gettone }
@@ -677,7 +708,7 @@
 
     // Invio feedback → Firestore/Storage. Passa dal main perché le CSP delle pagine ospiti
     // bloccano i fetch diretti dal preload.
-    SUBMIT_FEEDBACK: 'submit_feedback',           // { payload, rileggi? } — con rileggi passa da L0 (#1403)
+    SUBMIT_FEEDBACK: 'submit_feedback',           // { payload, rileggi?, senzaRiquadro? } — con rileggi passa da L0 (#1403); senzaRiquadro: { mancano, totale } (#1664.2)
     FEEDBACK_DIAGNOSI: 'feedback_diagnosi',       // → { versioni, errori, testo }: cosa parte col feedback (#2117)
     // L0 (#1403): la rilettura del testo parte mentre si scrive, così all'invio è già pronta. { testo }
     FEEDBACK_L0_ANTICIPA: 'feedback_l0_anticipa',
@@ -915,6 +946,8 @@
     DOMANDA_RIAPRI: 'domanda_riapri',       // { id } → { ok, domanda } (un'archiviata senza azioni o una risposta automatica) | { ok:false, error }
     DOMANDA_ANNULLA: 'domanda_annulla',     // { id } → { ok, domanda } (una risposta registrata da una sessione: riaperta, feedback com'erano prima) | { ok:false, error }
     DOMANDA_FIDUCIA: 'domanda_fiducia',     // { id, fidata?: false per toglierla } → { ok, fiducia, domanda } (aperta o chiusa, #2078, #2982) | { ok:false, error }
+    // Il link di un passo (`passi`, #1972) nel browser del computer: solo dalla Gestione, solo http e https.
+    DOMANDA_APRI_PASSO: 'domanda_apri_passo', // { link } → { ok } | { ok:false, error }
     // Il rimedio di #2982: le domande abbassate solo dal guasto della fiducia, e il gesto che le segna fidate.
     DOMANDE_RIMEDIO: 'domande_rimedio',     // {} → { ok, voci: [{ id, titolo, stato, cause, principi, nonConfermati, lavori }] } | { ok:false, error }
     DOMANDE_RIMEDIO_SANA: 'domande_rimedio_sana', // { ids } → { ok, sanate, saltate: [{ id, perche }] } | { ok:false, error }
@@ -1028,7 +1061,10 @@
     // Aperti alle pagine web di proposito: il content script chiede se i link a schermo possono partire adesso
     // (interruttore, scaricamenti in corso, spina staccata) e quali link a schermo fanno un'azione. Il giudizio spende:
     // il main lo nega in incognito, sulle pagine che i livelli di privacy tengono a casa e oltre il tetto per scheda.
-    PRECARICO_STATO: 'precarico_stato',             // {} → { ok, visibili, giudizio, motivo }
+    PRECARICO_STATO: 'precarico_stato',             // {} → { ok, visibili, giudizio, motivo, pagina }
+    // #1986 — il link su cui il mouse è fermo: il main ne costruisce la pagina nascosta. `url` vuoto: la butta.
+    // `clic`: l'utente ha cliccato quel link (true), o con quel clic sta partendo un modulo (false).
+    PRECARICO_PAGINA: 'precarico_pagina',           // { url, clic? } → { ok, motivo }
     PRECARICO_GIUDICA: 'precarico_giudica',         // { links: [{ url, testo }] } → { ok, giudizi: ['pagina'|'azione'|null], motivo }
 
     // === Pubblicità dei video da saltare (#737, src/content/adSkip.js) ===
@@ -1125,6 +1161,7 @@
     COPY_IMAGE_TO_CLIPBOARD: 'copy_image_to_clipboard', // { dataUrl png, src?, alt?, dentro? } → { ok }: solo appunti di sistema, coi due indirizzi; la pagina può non avere il fuoco (#1343); cancello di PUSH
     UPDATE_CLIPBOARD_DESCRIPTION: 'update_clipboard_description', // { dataUrl, description }
     REMOVE_CLIPBOARD_ENTRY: 'remove_clipboard_entry', // { entry }
+    PUT_BACK_CLIPBOARD_ENTRY: 'put_back_clipboard_entry', // { entry, posto }: quella appena tolta dal menu, dov'era (#2556)
     RIMETTI_APPUNTO: 'rimetti_appunto',               // { entry } → { ok }: una voce della cronologia torna negli appunti di sistema, con tutte le sue forme; solo pagine di Filo
     RESTORE_CLIPBOARD_ENTRY: 'restore_clipboard_entry', // { entry }: una nascosta torna in vista; solo dalle pagine di Filo
     CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history', // { ancheNascoste? }
@@ -1149,6 +1186,9 @@
     // Risposta: { ok, text, actions: [...], model, costEur }
     // Solo dalle pagine di Filo: la risposta porta quello che Filo ha letto (pagine, documenti, comandi).
     FILO_CHAT: 'filo_chat',
+    // La bozza nel campo della home, a ogni pausa (#3271): { testo } si prepara la risposta della corsia veloce, vuoto la
+    // butta. Niente si esegue o si archivia prima di FILO_CHAT con lo stesso testo. Solo pagine di Filo. → { ok, pronta }
+    FILO_BOZZA: 'filo_bozza',
     // Ferma il turno di chat in corso (#578): { reqId } è il `reasoningReqId` del turno. Solo pagine di Filo, e solo
     // la scheda che l'ha avviato. Le azioni già partite finiscono, nessuna nuova parte. → { ok, fermato }
     FILO_CHAT_STOP: 'filo_chat_stop',
@@ -1347,6 +1387,7 @@
     FILO_GET_TIMERS: 'filo_get_timers',
     FILO_ADD_TIMER: 'filo_add_timer',              // { label, seconds }
     FILO_DELETE_TIMER: 'filo_delete_timer',        // { id }
+    FILO_RESTORE_TIMER: 'filo_restore_timer',      // { id } — rimette l'ultimo tolto, com'era
     FILO_PAUSE_TIMER: 'filo_pause_timer',          // { id } — mette in pausa un timer (congela il conto alla rovescia)
     FILO_RESUME_TIMER: 'filo_resume_timer',        // { id } — riprende un timer in pausa
     FILO_STOP_TIMER_ALARM: 'filo_stop_timer_alarm', // { id } — silenzia/rimuove un timer che sta suonando
@@ -1401,8 +1442,20 @@
     CODICE_SCEGLI: 'codice_scegli',               // { qui } → { ok, primo, aperti, errori: [{ motivo, nome, frase }] }
     CODICE_APRI_PERCORSI: 'codice_apri_percorsi', // { percorsi, qui } → come CODICE_SCEGLI
     CODICE_LEGGI: 'codice_leggi',                 // { id } → { ok, nome, percorso, testo, formato, mtimeMs } | { ok: false, motivo }
-    CODICE_SCRIVI: 'codice_scrivi',               // { id, testo, formato } → { ok, mtimeMs, formato } | { ok: false, motivo }
-    CODICE_STATO: 'codice_stato',                 // { id } → { ok, mtimeMs, byte } | { ok: false, motivo }
+    // `mtimeMs`: il file com'era letto. `altra`: sul disco era cambiato, e quella è la versione che lo tiene.
+    CODICE_SCRIVI: 'codice_scrivi',               // { id, testo, formato, mtimeMs } → { ok, mtimeMs, formato, altra? } | { ok: false, motivo }
+    // Il file com'era prima che Filo lo scrivesse, e le versioni di mezzo (originaliFile.js).
+    CODICE_ORIGINALE: 'codice_originale',         // { id } → { ok, originale: { quando, testo } | null, versioni: [{ id, quando, byte, come }] }
+    CODICE_VERSIONE: 'codice_versione',           // { id, versione } → { ok, testo }
+    CODICE_DIMENTICA: 'codice_dimentica',         // { id } → { ok }: via originale e versioni, il file resta
+    CODICE_SALVA_COPIA: 'codice_salva_copia',     // { id, testo, formato, nome? } | { id, originale: true } → { ok, nome } | { annullato }
+    CODICE_APRI_VICINO: 'codice_apri_vicino',     // { id, relativo } → { ok }: un file nominato da quello aperto, da un clic
+    CODICE_APRI_FUORI: 'codice_apri_fuori',       // { id } → { ok }: col programma del sistema, mai un tipo che si esegue
+    CODICE_TRASCINA: 'codice_trascina',           // { id } → { ok }: il file sotto il puntatore, verso un sito o una cartella
+    SCHEDA_FILE: 'scheda_file',                   // barra → { tabId, cosa: 'cartella' | 'percorso' | 'codice' } → { ok }: il file di una scheda
+    CODICE_SEGRETI_DETTI: 'codice_segreti_detti', // { parole } → { ok, segreti: [valore] }: quelli che il modello non vede
+    CODICE_RISERVATI: 'codice_riservati',         // { testo } → { ok, tratti: [[inizio, fine]] }: dove il cancello dei modelli toglie
+    CODICE_STATO: 'codice_stato',                // { id } → { ok, mtimeMs, byte } | { ok: false, motivo }
     CODICE_ELENCO: 'codice_elenco',               // {} → { ok, file: [{ id, nome, percorso, apertoAlle }] }
     CODICE_TOGLI: 'codice_togli',                 // { id } → { ok, voce }: esce dall'elenco, il file resta sul disco
     CODICE_RIMETTI: 'codice_rimetti',             // { voce } → { ok }: l'«Annulla» del togli

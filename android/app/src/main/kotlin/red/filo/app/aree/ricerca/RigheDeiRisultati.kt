@@ -22,6 +22,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.RigaDiTesto
@@ -35,17 +37,18 @@ import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.VoceDiRicerca
+import red.filo.app.comune.contratti.nomeBreve
 import red.filo.app.comune.piena
 
 private const val TUTTE_LE_APP = "Tutte le app"
 private const val FRASI_VICINE = 3
 
-/** Cosa succede toccando le righe. [tutteLeApp] nullo: nessuna area porta l'elenco. */
+/** Cosa succede toccando le righe. */
 class Comandi(
     val apri: (VoceDiRicerca) -> Unit = {},
     val chiedi: () -> Unit = {},
-    val menuDiChiedi: Menu? = null,
-    val tutteLeApp: (() -> Unit)? = null,
+    val menuDiChiedi: Flow<Menu?> = flowOf(null),
+    val tutteLeApp: () -> Unit = {},
     val riprendi: (Bozza.Contenuto) -> Unit = {},
     val togliFrase: (Bozza.Contenuto) -> Unit = {},
     val cercaFraLePersone: () -> Unit = {},
@@ -98,8 +101,10 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
             }
         }
         if (scritto) {
-            RigaDiTesto(CHIEDI_A_FILO, icona = segno(Segno.FILO), accesa = accesa == null, menu = comandi.menuDiChiedi, alTocco = comandi.chiedi)
-        } else if (comandi.tutteLeApp != null) {
+            // Il costo che dice è quello della frase di adesso: cambia mentre si scrive.
+            val menu by comandi.menuDiChiedi.collectAsState(null)
+            RigaDiTesto(CHIEDI_A_FILO, icona = segno(Segno.FILO), accesa = accesa == null, menu = menu, alTocco = comandi.chiedi)
+        } else {
             RigaDiTesto(TUTTE_LE_APP, icona = segno(Segno.GRIGLIA), alTocco = comandi.tutteLeApp)
         }
     }
@@ -108,7 +113,7 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
 @Composable
 private fun CercaFraLePersone(comandi: Comandi) = RigaDiTesto(
     Permesso.PERSONE.motivo, icona = segno(Segno.PERSONA),
-    menu = Menu(Permesso.PERSONE.motivo, "Per trovare le persone della tua rubrica serve il permesso di Android. I nomi restano in questo telefono."),
+    menu = Menu(Permesso.PERSONE.motivo, "Per trovare le persone della tua rubrica serve il permesso di Android. La rubrica resta in questo telefono, e prima di chiederlo Filo dice cosa può uscire."),
     alVia = comandi.nonCercareFraLePersone, alTocco = comandi.cercaFraLePersone,
 )
 
@@ -125,7 +130,7 @@ private fun RigaDelTrovatore(comandi: Comandi, riga: RigaInPiu) {
 @Composable
 private fun FraseLasciata(comandi: Comandi, frase: Bozza.Contenuto) {
     val contesto = LocalContext.current
-    val testo = frase.testo.trim().ifEmpty { "Allegati: ${frase.allegati.size}" }
+    val testo = frase.testo.trim().ifEmpty { frase.allegati.joinToString { it.nomeBreve } }
     val menu = Menu(testo, voci = listOf(VoceDiMenu("Copia") { contesto.copia(testo) }, VoceDiMenu("Togli") { comandi.togliFrase(frase) }))
     RigaDiTesto(testo, icona = segno(Segno.MATITA), menu = menu) { comandi.riprendi(frase) }
 }

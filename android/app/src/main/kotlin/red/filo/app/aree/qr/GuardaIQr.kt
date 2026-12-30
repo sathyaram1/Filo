@@ -10,14 +10,15 @@ import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.Seguito
-import red.filo.app.comune.contratti.StatoPermesso
 
 /** I due interruttori, chiesti a parole o da «Non guardare più i QR». */
 internal class GuardaIQr(private val servizi: Servizi) : Azione {
     override val nome = NOME
-    override val descrizione = "Accende o spegne la lettura dei codici QR: quelli che l'utente inquadra con la casa davanti, quelli nelle schermate e nelle foto condivise, o tutti"
+    private val dove = if (Qr.leggeLeSchermate(servizi)) "nelle schermate" else "nelle foto che condividi"
+    private val doveInTutto = if (Qr.leggeLeSchermate(servizi)) "nelle schermate e nelle foto condivise con Filo" else "nelle foto condivise con Filo"
+    override val descrizione = "Accende o spegne la lettura dei codici QR: quelli che l'utente inquadra con la casa davanti, quelli $doveInTutto, o tutti"
     override val parametri = listOf(
-        Parametro("cosa", "inquadrati: con la fotocamera. schermate: nelle schermate e nelle foto condivise con Filo", scelte = listOf(INQUADRATI, SCHERMATE, TUTTI)),
+        Parametro("cosa", "inquadrati: con la fotocamera. schermate: $doveInTutto",scelte = listOf(INQUADRATI, SCHERMATE, TUTTI)),
         Parametro("acceso", "vero per accendere, falso per spegnere", Parametro.Tipo.SI_NO),
     )
     override val costo = Costo.SI_DISFA
@@ -32,8 +33,8 @@ internal class GuardaIQr(private val servizi: Servizi) : Azione {
 
     private fun frase(cosa: String, acceso: Boolean) = when (cosa) {
         INQUADRATI -> if (acceso) "Leggo i QR che inquadri" else "Non guardo più i QR che inquadri"
-        SCHERMATE -> if (acceso) "Leggo i QR nelle schermate" else "Non guardo più i QR nelle schermate"
-        else -> if (acceso) "Leggo i QR che inquadri e quelli nelle schermate" else "Non guardo più i QR"
+        SCHERMATE -> if (acceso) "Leggo i QR $dove" else "Non guardo più i QR $dove"
+        else -> if (acceso) "Leggo i QR che inquadri e quelli $dove" else "Non guardo più i QR"
     }
 
     override suspend fun anteprima(argomenti: JSONObject): Anteprima? {
@@ -58,7 +59,7 @@ internal class GuardaIQr(private val servizi: Servizi) : Azione {
         return EsitoAzione.Fatta(frase(cosa, acceso), ricevuta, RIMETTI)
     }
 
-    private fun mancanti(quali: List<Impostazione<Boolean>>) = quali.filter { servizi.permessi.stato(Qr.permessoDi(it)) != StatoPermesso.DATO }
+    private fun mancanti(quali: List<Impostazione<Boolean>>) = quali.filter { Qr.manca(servizi, it) }
 
     override suspend fun annulla(ricevuta: String): Boolean {
         val (quali, com) = ricevuta.split('=').takeIf { it.size == 2 } ?: return false

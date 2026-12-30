@@ -41,6 +41,10 @@
     opzioniMinime: 2,
     // Un «da fare» (#2229): «Fatto», e facoltativo «Non lo faccio».
     opzioniDaFare: 2,
+    // La guida «Cosa deve fare lei» (#1972).
+    passi: 40,
+    testoPasso: 1000,
+    linkPasso: 2000,
   });
 
   // I campi del compito che smista (§3.5), per lo strumento e per il server. Il `testo` del guasto apre un feedback,
@@ -189,7 +193,7 @@
     return troppo || { ok: true, valore: input[campo] };
   }
 
-  const CAMPI_DOMANDA = Object.freeze(['tipo', 'titolo', 'contesto', 'problema', 'opzioni', 'consiglio', 'priorita', 'origine', 'collegamenti', 'notePerAgenti', 'gruppo', 'blocca']);
+  const CAMPI_DOMANDA = Object.freeze(['tipo', 'titolo', 'contesto', 'problema', 'opzioni', 'passi', 'consiglio', 'priorita', 'origine', 'collegamenti', 'notePerAgenti', 'gruppo', 'blocca']);
   // Li decide il server: nell'ingresso si ignorano, così un «fidato» scritto da chi chiede non vale niente.
   const CAMPI_DEL_SERVER = Object.freeze(['fiducia', 'stato', 'numero', 'id', 'creataIl', 'modificataIl', 'conversazione', 'esito', 'legata', 'provvisoria', 'principio',
     'smistamento', 'principioContestato', 'proposta']);
@@ -256,6 +260,100 @@
     return { ok: true, collegamento: { tipo: c.tipo, id } };
   }
 
+  // ── I passi che tocca all'owner fare di persona (#1972) ──────────────────
+  const CAMPI_PASSO = Object.freeze(['testo', 'link', 'opzione']);
+  const INTESTAZIONE_PASSI = 'Cosa deve fare lei';
+
+  /**
+   * L'indirizzo di un passo com'è scritto, o '' se non è una pagina da aprire: solo http e https, senza nome e password
+   * dentro (farebbero sembrare un sito un altro). Lo chiedono la validazione, chi lo disegna e chi lo apre. PURA.
+   */
+  function linkPasso(v) {
+    const s = typeof v === 'string' ? v.trim() : '';
+    // `new URL` toglie da sé a capo e tab: qui si rifiutano, o l'indirizzo letto non sarebbe quello aperto.
+    if (!s || s.length > TETTI.linkPasso || /[\s\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/.test(s)) return '';
+    if (!/^https?:\/\/[^/]/i.test(s)) return '';
+    try {
+      const u = new URL(s);
+      return u.hostname && !u.username && !u.password ? s : '';
+    } catch (_) { return ''; }
+  }
+
+  /** I passi normalizzati, o il rifiuto col numero del passo. `quante` = opzioni della domanda. */
+  function validaPassi(grezzi, quante, fare) {
+    if (grezzi == null) return { ok: true, passi: [] };
+    if (!Array.isArray(grezzi)) return no('passi_non_validi', '«passi» deve essere un elenco di { testo, link, opzione }', { campo: 'passi' });
+    if (grezzi.length > TETTI.passi) {
+      return no('troppi_passi', `${grezzi.length} passi, il massimo è ${TETTI.passi}`, { campo: 'passi', lunghezza: grezzi.length, massimo: TETTI.passi });
+    }
+    const passi = [];
+    for (let i = 0; i < grezzi.length; i++) {
+      const p = grezzi[i];
+      const n = i + 1;
+      const storto = (dettaglio, campo) => no('passi_non_validi', `il passo ${n} ${dettaglio}`, { campo: `passi[${i}]${campo ? `.${campo}` : ''}` });
+      if (!isOggetto(p)) return storto('non è un oggetto { testo, link, opzione }');
+      const ignoti = Object.keys(p).filter((k) => !CAMPI_PASSO.includes(k));
+      if (ignoti.length) return no('campo_sconosciuto', `il passo ${n} ha campi sconosciuti: ${ignoti.slice(0, 8).map((k) => k.slice(0, 40)).join(', ')}. I campi sono ${CAMPI_PASSO.join(', ')}`, { campo: `passi[${i}]` });
+      const testo = typeof p.testo === 'string' ? p.testo.trim() : '';
+      if (!testo) return storto('non ha il testo: una riga che dice cosa fare', 'testo');
+      const lungo = lunghezzaOk(testo, `passi[${i}].testo`, TETTI.testoPasso);
+      if (lungo) return lungo;
+      if (/[\r\n]/.test(testo)) return storto('ha più righe: ogni cosa da fare è un passo suo', 'testo');
+      const passo = { testo };
+      if (p.link != null && p.link !== '') {
+        const link = linkPasso(p.link);
+        if (!link) return storto(`ha un link che non si apre: serve l'indirizzo intero della pagina, http o https, senza spazi né password, al massimo ${TETTI.linkPasso} caratteri`, 'link');
+        passo.link = link;
+      } else if (/\bhttps?:\/\//i.test(testo)) {
+        return storto('ha l\'indirizzo della pagina nel testo, dove non si clicca: mettilo in «link»', 'link');
+      }
+      if (p.opzione == null) {
+        if (!fare) return storto('non dice a quale opzione si riferisce: «opzione» è il suo indice da 0', 'opzione');
+        passo.opzione = 0;
+      } else {
+        if (!Number.isInteger(p.opzione) || p.opzione < 0 || p.opzione >= quante) {
+          return storto(quante ? `punta a un'opzione che non c'è: «opzione» va da 0 a ${quante - 1}` : 'punta a un\'opzione, e la domanda non ne ha', 'opzione');
+        }
+        passo.opzione = p.opzione;
+      }
+      passi.push(passo);
+    }
+    return { ok: true, passi };
+  }
+
+  /**
+   * I passi di una domanda salvata, raccolti per opzione nell'ordine delle opzioni: `[{ opzione, passi: [{ testo, link }] }]`.
+   * Un link che non passa più la regola esce vuoto. PURA.
+   */
+  function passiPerOpzione(domanda) {
+    const gruppi = new Map();
+    for (const p of elenco(domanda, 'passi')) {
+      if (!isOggetto(p) || typeof p.testo !== 'string' || !p.testo.trim()) continue;
+      const k = Number.isInteger(p.opzione) ? p.opzione : 0;
+      if (!gruppi.has(k)) gruppi.set(k, []);
+      gruppi.get(k).push({ testo: p.testo, link: linkPasso(p.link) });
+    }
+    return [...gruppi.keys()].sort((a, b) => a - b).map((opzione) => ({ opzione, passi: gruppi.get(opzione) }));
+  }
+
+  /** L'opzione a cui un gruppo di passi si riferisce; '' in un «da fare», dove i passi sono la cosa stessa. PURA. */
+  function titoloGruppoPassi(domanda, opzione) {
+    if (daFare(domanda)) return opzione === 0 ? '' : `Se sceglie «${PULSANTI_DA_FARE[opzione] || opzione + 1}»`;
+    const o = elenco(domanda, 'opzioni')[opzione];
+    return `Se sceglie l'opzione ${opzione + 1}${o && o.testo ? `: ${o.testo}` : ''}`;
+  }
+
+  /** La guida in righe di testo, coi link per esteso; [] senza passi. Terminale, chat e note per chi riprende. PURA. */
+  function righePassi(domanda) {
+    const righe = [];
+    for (const g of passiPerOpzione(domanda)) {
+      const titolo = titoloGruppoPassi(domanda, g.opzione);
+      if (titolo) righe.push(titolo);
+      g.passi.forEach((p, i) => { righe.push(`${i + 1}. ${p.testo}`); if (p.link) righe.push(`   ${p.link}`); });
+    }
+    return righe;
+  }
+
   // Testo per l'owner (§3.1): lui non legge il codice. Un sito (filo.red, claude.ai) o un prodotto (Node.js) passa.
   const FILE_CODICE_RE = /^[A-Za-z0-9_][\w.-]*\.(?:mjs|cjs|jsx?|tsx?|json|md|sh|ps1|html?|css|ya?ml)$/i;
   const PRODOTTO_RE = /^[A-Z][a-z]+\.js$/;
@@ -284,12 +382,14 @@
     });
     if (domanda.consiglio) campi.push(['consiglio.perche', domanda.consiglio.perche]);
     campi.push(['proposta', domanda.proposta]);
+    (domanda.passi || []).forEach((p, i) => campi.push([`passi[${i}].testo`, p.testo]));
     const problemi = [];
     const tipi = new Set();
     for (const [campo, valore] of campi) {
       if (typeof valore !== 'string' || !valore) continue;
       const cosa = [];
-      const file = fileNominati(valore);
+      // In un passo il nome del file è quello che l'owner deve trovare sulla pagina e cliccare (#1972).
+      const file = campo.startsWith('passi[') ? [] : fileNominati(valore);
       if (file.length) {
         const altri = file.length > MOSTRATI ? ` e altri ${file.length - MOSTRATI}` : '';
         cosa.push(`nomina ${file.slice(0, MOSTRATI).join(', ')}${altri}`);
@@ -366,8 +466,9 @@
       testi[campo] = campo === 'gruppo' ? r.valore.trim() : r.valore;
     }
     // Il titolo (dieci parole) non dice dove e come: senza i passi l'owner trova una cosa da fare che non sa fare (#2229.3).
-    if (fare && !testi.problema.trim()) {
-      return no('problema_mancante', 'un «da fare» porta in «problema» i passi concreti e dove farli: il titolo dice solo di cosa si parla', { campo: 'problema' });
+    if (fare && (input.passi == null || (Array.isArray(input.passi) && !input.passi.length))) {
+      return no('passi_mancanti', 'un «da fare» porta in «passi» la guida per l\'owner: un passo per riga nell\'ordine in cui si fanno, '
+        + '[{ "testo": cosa fare, "link": la pagina da aprire }]. Il perché va in «contesto»', { campo: 'passi' });
     }
     const grezze = input.opzioni == null ? [] : input.opzioni;
     if (!Array.isArray(grezze)) return no('domanda_non_valida', '«opzioni» deve essere un elenco', { campo: 'opzioni' });
@@ -395,6 +496,8 @@
       }
       opzioni.push(r.opzione);
     }
+    const guida = validaPassi(input.passi, opzioni.length, fare);
+    if (!guida.ok) return guida;
     let consiglio = null;
     if (fare && input.consiglio != null) {
       // Un consiglio si applica anche in blocco: su un «da fare» segnerebbe fatto quello che l'owner non ha fatto.
@@ -427,6 +530,7 @@
     }
     const domanda = Object.assign({ titolo, priorita: input.priorita, opzioni, consiglio, collegamenti }, testi);
     if (fare) domanda.tipo = 'da_fare';
+    if (guida.passi.length) domanda.passi = guida.passi;
     if (input.blocca != null) {
       if (typeof input.blocca !== 'boolean') return no('domanda_non_valida', '«blocca» è true o false: dice se la domanda ferma il lavoro finché l’owner non risponde');
       domanda.blocca = input.blocca;
@@ -451,7 +555,8 @@
 
   /**
    * La forma di ciò che il compito «Gestisci la domanda» pubblica per l'owner (§3.5), sopra a `validaDomanda`: da 2 a
-   * 4 opzioni, contesto e problema corti, pro, contro e perché di una riga. null se va bene. PURA.
+   * 4 opzioni, contesto e problema corti, pro, contro e perché di una riga. I passi non hanno tetti di righe (#1972).
+   * null se va bene. PURA.
    */
   function controllaFormaOwner(domanda) {
     const d = isOggetto(domanda) ? domanda : {};
@@ -726,6 +831,7 @@
       if (Array.isArray(domanda.opzioni)) {
         out.opzioni = domanda.opzioni.map((o) => (isOggetto(o) ? Object.assign({}, o, { testo: v(o.testo), pro: v(o.pro), contro: v(o.contro) }) : o));
       }
+      if (Array.isArray(domanda.passi)) out.passi = domanda.passi.map((p) => (isOggetto(p) ? Object.assign({}, p, { testo: v(p.testo) }) : p));
       if (isOggetto(domanda.consiglio)) out.consiglio = Object.assign({}, domanda.consiglio, { perche: v(domanda.consiglio.perche) });
     }
     if (Array.isArray(domanda.conversazione)) {
@@ -771,6 +877,20 @@
     return ID_RE.test(id) && motivi && motivi.includes(String(fb.statusReason || '')) ? id : '';
   }
 
+  /**
+   * «Segna fidato» mette questo feedback anche in coda (#2617, #3225, D-451)? La regola del server, e quella con cui
+   * Gestione lo promette. Mai un segnalato (`segnalato`: anche da un giudice solo), né chi aspetta la sua origine, una
+   * domanda o un'altra decisione. `fb` come per domandaCheAspetta. PURA.
+   */
+  function entraColSi(fb, { segnalato = false } = {}) {
+    if (!fb || segnalato || domandaCheAspetta(fb)) return false;
+    const status = String(fb.status || '');
+    const motivo = String(fb.statusReason || '');
+    if (status === 'unlabeled') return motivo !== 'attesa_origine';
+    if (status === 'aligned') return true;
+    return status === 'design' && ['', 'judges', 'chiede_fiducia'].includes(motivo);
+  }
+
   // «Discutiamone» (SPEC-SEDI §4.5): con la parola d'ordine «owner non fidato» davanti, una sola incollata apre la
   // sessione cloud con tutto quello che serve; senza, resta la riga per una sessione locale.
   function rigaDiscuti(id) { return `Discutiamo la domanda ${id}`; }
@@ -799,10 +919,11 @@
   global.SN_DOMANDE = {
     FORME_DESIGN, TESTI_DESIGN, testoDelDesign,
     PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, TETTI_SMISTAMENTO, tettoTestoSmistamento, FORMA_OWNER, CHIAVI_AUTOMAZIONE, CHIAVI_MANOPOLA, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
+    INTESTAZIONE_PASSI, linkPasso, passiPerOpzione, titoloGruppoPassi, righePassi,
     TOCCA_OWNER, NIENTE_MANUTENTORE, TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
     validaAzione, validaDomanda, validaProposta, bozzaCaricata, controllaTestoOwner, controllaFormaOwner, righeDi, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
     AZIONI_CHE_RIPRENDONO, riprendeIlLavoro, DEL_COMPITO, vietataAlCompito, mittenteRisposta, rigaDiscuti, testoDiscuti, ETICHETTA_PAROLA, ETICHETTA_PAROLA_RE,
-    STATI_CHE_ASPETTANO, ATTESE_CON_DOMANDA, domandeBloccantiDi, domandaCheAspetta,
+    STATI_CHE_ASPETTANO, ATTESE_CON_DOMANDA, domandeBloccantiDi, domandaCheAspetta, entraColSi,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

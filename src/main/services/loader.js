@@ -40,12 +40,15 @@ require(path.join(SHARED, 'i18n.js'));
 // Cronologia appunti: la chiave di una voce e i testi delle sue azioni, uguali
 // per il menu "Incolla", la pagina della Sicurezza e chi la tiene su disco (#256).
 require(path.join(SHARED, 'clipboardHistory.js'));
+require(path.join(SHARED, 'entitaHtml.js'));
 require(path.join(SHARED, 'formeAppunti.js')); // #2557 — le forme di una copia e quale prende un campo
 // Come si CHIAMA una scorciatoia sulla macchina di chi legge (Ctrl o Cmd):
 // serve a chiunque disegni un'etichetta, quindi sta in alto.
 require(path.join(SHARED, 'tasti.js'));
 // Dove sta ogni icona globale (riga, «Altro…», barra laterale): la legge la barra, la scrive il main.
 require(path.join(SHARED, 'disposizioneIcone.js'));
+require(path.join(SHARED, 'ordineIcone.js')); // #2556 — l'ordine dall'uso del tasto destro
+require(path.join(SHARED, 'combinazioni.js')); // #2556 — i tasti dati alle icone: DOPO tasti e disposizioneIcone
 require(path.join(SHARED, 'appEsterne.js')); // #482.1 — le app che una pagina può aprire dopo un sì
 require(path.join(SHARED, 'pannelliApp.js')); // #1433 — il pannello di destra delle app: cataloghi e mosse (logica pura)
 require(path.join(SHARED, 'fotoModifiche.js')); // #3489 — le modifiche a una foto come dati: i passi salvati e il nome della copia
@@ -127,6 +130,7 @@ require(path.join(SHARED, 'tastieraSchermo.js')); // #1982 — la tastiera su sc
 require(path.join(SHARED, 'barraSiti.js')); // #1803 — barra dei siti della nuova scheda: voci e mosse (logica pura)
 // #525 — archivio delle chat con Filo: titoli, tipi, ricerca (logica pura).
 // Va PRIMA di services/filoChats.js, che ci si appoggia per scrivere.
+require(path.join(SHARED, 'filoMarkdown.js'));  // #418 — come si legge una risposta di Filo: lo chiede rispostaA per un passo citato
 require(path.join(SHARED, 'rispostaA.js'));  // #1620 — la risposta a un messaggio preciso: riferimento e citazione
 require(path.join(SHARED, 'esitoAzione.js'));  // #1294 — com'è andata ogni azione, per l'archivio delle chat
 require(path.join(SHARED, 'righeAttivita.js'));  // #1294 — le parole del diario, uguali in diretta e nella chat riaperta
@@ -178,6 +182,7 @@ require(path.join(SHARED, 'preferenzeCampi.js'));
 require(path.join(SHARED, 'preferenzeCartelle.js'));
 require(path.join(SHARED, 'preferenzeCategorie.js'));
 require(path.join(SHARED, 'preferenzeChat.js'));
+require(path.join(SHARED, 'preferenzeLettore.js')); // #3493 — le voci del lettore dei file: PRIMA di preferenzeComputer, che le unisce alle sue
 require(path.join(SHARED, 'preferenzeComputer.js'));
 require(path.join(SHARED, 'preferenzeCorrettore.js'));
 require(path.join(SHARED, 'preferenzeModelli.js'));
@@ -195,6 +200,7 @@ require(path.join(SHARED, 'cmdClassify.js')); // #2493 — carica da sé le sue 
 require(path.join(SHARED, 'targetClassify.js')); // #780 — il livello di un gesto sulle altre applicazioni, dal bersaglio
 require(path.join(SHARED, 'indirizziIp.js')); // #1528 — come si legge un IPv6: PRIMA di urlNav, che lo usa
 require(path.join(SHARED, 'urlNav.js'));  // #398 — testo→indirizzo (normalizeUrl/looksLikeAddress), condiviso main+dashboard
+require(path.join(SHARED, 'verbiDiCambio.js')); // #2678.19 — i verbi di cambio: PRIMA di guardianoStatico, che li usa
 require(path.join(SHARED, 'guardianoStatico.js')); // #810 — forme dei segreti: prima della porta delle uscite
 require(path.join(SHARED, 'campiSegreti.js')); // #810.7 — campi che non vanno al modello: il main li cerca anche nei riquadri
 require(path.join(SHARED, 'indirizziDelComando.js')); // #2293 — gli indirizzi di un comando: prima della porta delle uscite

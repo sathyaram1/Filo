@@ -75,6 +75,19 @@
     const T = tastiDiFilo();
     return v ? (T ? T.etichettaFilo(v) : String(v)) : 'quella di serie';
   }
+  function combinazioniDiFilo() {
+    tastiDiFilo();
+    if (!global.SN_COMBINAZIONI && typeof require === 'function') require('./combinazioni.js');
+    return global.SN_COMBINAZIONI;
+  }
+  function nomeAzioneIcona(k) {
+    const C = combinazioniDiFilo();
+    return (C && C.nome(k)) || 'un\'azione del tasto destro';
+  }
+  function combinazioneLeggibile(v) {
+    const C = combinazioniDiFilo();
+    return v ? (C ? C.etichetta(v) : String(v)) : 'nessuna';
+  }
 
   // Un numero di token che può tornare ai predefiniti: tetti del contesto e lunghezze delle risposte lo dicono uguale.
   const tokenOPredefiniti = (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v)).toLocaleString('it-IT', { useGrouping: true })} token`);
@@ -192,6 +205,17 @@
       valore: (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v) * 100)}%`),
       livello: 2,
     },
+    'corsiaVeloce.bozza': { nome: 'preparazione della chat mentre scrivi nella home', valore: ATTIVA, livello: 1 },
+    'ricordi.soglia': {
+      nome: 'sicurezza che serve perché una vecchia conversazione entri da sola in un messaggio',
+      valore: (v) => (v == null || v === '' ? 'quella di partenza' : `${Math.round(Number(v) * 100)}%`),
+      livello: 2,
+    },
+    'ricordi.massimo': {
+      nome: 'vecchie conversazioni che entrano da sole in un messaggio',
+      valore: (v) => (v == null || v === '' ? 'come di partenza' : (Number(v) === 0 ? 'nessuna' : `al massimo ${numero(v)}`)),
+      livello: 2,
+    },
     'autoArchive.enabled': { nome: 'riordino automatico delle schede', valore: ATTIVO, livello: 1 },
     'autoArchive.onIdle': { nome: 'archiviazione quando Filo è inattivo', valore: ATTIVA, livello: 1 },
     'autoArchive.idleHours': { nome: 'ore di inattività prima di archiviare', valore: numero, livello: 1 },
@@ -206,6 +230,9 @@
     'menuIcone.colonne': { nome: 'icone per riga nel tasto destro', valore: numero, livello: 1 },
     'menuIcone.nome': { nome: 'riga del nome nel tasto destro', valore: (v) => (v === 'passaggio' ? 'solo al passaggio' : 'sempre'), livello: 1 },
     'menuIcone.chiusura': { nome: 'chiusura del menu del tasto destro', valore: (v) => (v === 'conferma' ? 'dopo la conferma' : 'subito'), livello: 1 },
+    'menuIcone.ordineUso': { nome: 'ordine dall\'uso delle icone del tasto destro', valore: ATTIVO, livello: 1 },
+    'menuIcone.anteprima': { nome: 'anteprima sulle icone del tasto destro', valore: ATTIVO, livello: 1 },
+    'menuIcone.anteprimaMs': { nome: 'attesa prima dell\'anteprima sulle icone del tasto destro', valore: millisecondi, livello: 1 },
     'tastieraSchermo.disposizione': { nome: 'disposizione della tastiera su schermo', valore: (v) => ({ it: 'italiana', en: 'inglese' })[v] || 'nella lingua di Filo', livello: 1 },
     'tastieraSchermo.tasto': { nome: 'dimensione dei tasti della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
     'tastieraSchermo.opacita': { nome: 'opacità della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))}%`, livello: 1 },
@@ -239,6 +266,11 @@
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
     'precarico.visibili': { nome: 'link preparati prima del clic', valore: ATTIVI, livello: 1 },
     'schedePagine.giudizio': { nome: 'riconoscimento delle schede pubblicitarie', valore: ATTIVO, livello: 1 },
+    'precarico.paginaPronta': {
+      nome: 'pagina già aperta sotto il mouse',
+      valore: (v) => ({ spina: 'con la spina attaccata', sempre: 'niente attesa, anche a batteria', mai: 'mai' })[global.SN_PRECARICO.modoPagina({ precarico: { paginaPronta: v } })],
+      livello: 1,
+    },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
     'menuNelloStrato.righeSelezione': {
       nome: 'distanza del tasto destro da un testo selezionato',
@@ -322,6 +354,20 @@
     'featureFlags.help': { nome: 'Aiuto nelle pagine', valore: ATTIVO, livello: 1 },
     'strumentiSviluppo.enabled': { nome: 'strumenti per sviluppatori sui siti', valore: ATTIVI, livello: 2 },
     'editorCodice.predefinito': { nome: 'Filo come programma per i file di codice', valore: ATTIVO, livello: 2 },
+    'editorCodice.md': { nome: 'doppio clic sui Markdown con Filo', valore: ATTIVO, livello: 2 },
+    'editorCodice.json': { nome: 'doppio clic sui JSON con Filo', valore: ATTIVO, livello: 2 },
+    'editorCodice.csv': { nome: 'doppio clic sui CSV con Filo', valore: ATTIVO, livello: 2 },
+    'editorCodice.log': { nome: 'doppio clic sui log con Filo', valore: ATTIVO, livello: 2 },
+    'editorCodice.txt': { nome: 'doppio clic sui file di testo con Filo', valore: ATTIVO, livello: 2 },
+    'lettore.spiega': { nome: 'spiegazione dei file aperti in Filo', valori: { clic: 'solo quando la chiedi', livello: 'da sola, se il livello di privacy lo permette', mai: 'mai' }, livello: 1 },
+    'lettore.password': { nome: 'password coperte nei file', valore: sino('sì', 'no'), livello: 1 },
+    'lettore.aggiusta': { nome: 'proposta di aggiustare un file rotto', valore: ATTIVA, livello: 1 },
+    'lettore.spazio': { nome: 'proposta di togliere lo spazio incollato', valore: ATTIVA, livello: 1 },
+    'lettore.segui': { nome: 'log seguito mentre cresce', valore: ATTIVO, livello: 1 },
+    'lettore.markdown': { nome: 'Markdown aperto come pagina', valore: ATTIVO, livello: 1 },
+    'lettore.tabella': { nome: 'CSV aperto come tabella', valore: ATTIVO, livello: 1 },
+    'lettore.voci': { nome: 'JSON aperto a voci', valore: ATTIVO, livello: 1 },
+    'lettore.log': { nome: 'log aperto come registro', valore: ATTIVO, livello: 1 },
     blocklist: { nome: 'siti dove Filo è spento', elenco: true, livello: 1 },
     'menuDelSito.siti': { nome: 'siti dove il tasto destro apre il menu del sito', elenco: true, livello: 1 },
     bluetoothPreferiti: { nome: 'dispositivi Bluetooth preferiti', elenco: true, livello: 1 },
@@ -329,6 +375,10 @@
     'wifiNomi.*': { nome: 'nome di una rete Wi-Fi nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
     'bluetoothAccesiPer.*': { nome: 'scelta di un dispositivo Bluetooth acceso', valore: (v) => global.SN_CONST.ACCESI_DETTI[v] || 'come gli altri', livello: 1 },
     'documenti.cartelle': { nome: 'cartelle dove Filo cerca i documenti', elenco: true, livello: 2 },
+    'documenti.apriQui': { nome: 'documenti Word e LibreOffice aperti in Filo', valore: ATTIVO, livello: 1 },
+    'documenti.apriScaricati': { nome: 'documenti scaricati che si aprono da soli', valore: ATTIVO, livello: 1 },
+    'documenti.ricordaDati': { nome: 'dati dei moduli ricordati', valore: ATTIVO, livello: 1 },
+    'documenti.proposteNo': { nome: 'proposte rifiutate nei documenti', elenco: true, livello: 1 },
     provider: { nome: 'fornitore dei modelli', valori: { openrouter: 'OpenRouter' }, livello: 2 },
     useDefaultModels: { nome: 'modelli predefiniti', valore: sino('in uso', 'spenti'), livello: 2 },
     openWeightsOnly: { nome: 'solo modelli a pesi aperti', valore: sino('sì', 'no'), livello: 2 },
@@ -337,6 +387,7 @@
     'apiKeys.*': { nome: (k) => `chiave ${NOMI_CHIAVI[k] || 'di un servizio'}`, insieme: 'chiave di un servizio', segreto: true },
     'models.*': { nome: (k) => `modello per «${etichettaFunzione(k)}»`, insieme: 'modello di una funzione', valore: (v) => v || 'nessuno', livello: 2 },
     'scorciatoie.*': { nome: (k) => `scorciatoia di «${nomeAzioneFilo(k)}»`, insieme: 'scorciatoia di un\'azione di Filo', valore: scorciatoiaLeggibile, livello: 1 },
+    'combinazioni.*': { nome: (k) => `combinazione di tasti di «${nomeAzioneIcona(k)}»`, insieme: 'combinazione di tasti di un\'icona del tasto destro', valore: combinazioneLeggibile, livello: 1 },
     'modelliScelti.*': { nome: (k) => `modello scelto da te per «${etichettaFunzione(k)}»`, insieme: 'modello scelto da te per una funzione', valore: (v) => v || 'quello predefinito', livello: 2 },
     'modelRegistry.*': { nome: (k) => `modello «${k}»`, insieme: 'modello del registro', valore: (v) => (v && v.model ? v.model : 'non c\'è'), livello: 2 },
     monthlyLimitEur: {
@@ -794,7 +845,7 @@
   const PAGINE_FILO = {
     newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
     security: 'la pagina Sicurezza', credits: 'la pagina Uso di Filo', history: 'la Cronologia', downloads: 'i Download',
-    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto', foglio: 'il foglio di calcolo',
+    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto', foglio: 'il foglio di calcolo', documento: 'la pagina dei documenti',
     manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
     quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
     password: 'la pagina Password', redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',

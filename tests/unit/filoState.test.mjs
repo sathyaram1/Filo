@@ -60,22 +60,46 @@ test('limite raggiunto, modalità leggera e lista d’attesa si dicono come nell
   assert.doesNotMatch(attesa, /crediti|mezzanotte/);
 });
 
-test('un turno di chat legge la settimana da SN_LIMITE_MAIN, senza aspettare oltre un secondo e mezzo', async () => {
+test('un turno di chat riceve subito l\'ultima settimana letta con la sua ora, e la lettura nuova parte dietro (#3271)', async () => {
   const prima = { L: globalThis.SN_LIMITE_MAIN, I: globalThis.SN_INGRESSO_MAIN, M: globalThis.SN_FILO_MEMORY };
-  globalThis.SN_LIMITE_MAIN = { leggi: () => new Promise(() => {}), perLePagine: () => settimana({ posto: undefined }) };
+  let lettoIl = new Date(2026, 11, 20, 9, 5).getTime();
+  let letture = 0;
+  globalThis.SN_LIMITE_MAIN = { leggi: () => { letture += 1; return new Promise(() => {}); }, perLePagine: () => settimana({ posto: undefined, lettoIl }) };
   globalThis.SN_INGRESSO_MAIN = { posto: () => ({ stato: 'ok' }) };
   globalThis.SN_FILO_MEMORY = {
     getSession: async () => ({}), listTimers: async () => [], listNotifications: async () => [], getDashboardCache: async () => null,
   };
   try {
     const t0 = Date.now();
-    const { stateText } = await FS.assemble({ settimanaFresca: true, sistema: false });
-    assert.ok(Date.now() - t0 < 4000);
+    const { stateText, sezioniChat } = await FS.assemble({ subito: true, sistema: false });
+    assert.ok(Date.now() - t0 < 500);
+    assert.equal(letture, 1);
     assert.match(stateText, /resta il 73%/);
+    const sezione = () => sezioniChat.find((s) => s.chiave === 'USO DELLA SETTIMANA');
+    assert.match(sezione().testo, /letto 20\/12\/2026 09:05|letto 20\/12.*09:05/);
+    // Mai letto: si dice, e non diventa uno zero.
+    lettoIl = null;
+    const mai = (await FS.assemble({ subito: true, sistema: false })).sezioniChat.find((s) => s.chiave === 'USO DELLA SETTIMANA');
+    assert.match(mai.testo, /mai letto finora/);
   } finally {
     globalThis.SN_LIMITE_MAIN = prima.L;
     globalThis.SN_INGRESSO_MAIN = prima.I;
     globalThis.SN_FILO_MEMORY = prima.M;
+  }
+});
+
+// Due regole opposte nella stessa richiesta: con «guarda lo STATO prima di dire un numero» il modello rispondeva a «quanta
+// batteria ho?» col valore vecchio, che la sezione gli dice di rileggere (#3271).
+test('le istruzioni fisse non danno per attuale una sezione che lo stato dice di rileggere', () => {
+  for (const m of ['constants', 'carteHome', 'prompts']) { try { require(join(__dirname, '..', '..', 'src', 'shared', `${m}.js`)); } catch (_) {} }
+  const daRileggere = FS.sezioni(baseState({ sistema: null, settimana: settimana({ lettoIl: 1 }) }), { perChat: true })
+    .filter((s) => /rileggilo con computer\(stato\)/.test(s.testo)).map((s) => s.chiave);
+  assert.deepEqual(daRileggere.sort(), ['SISTEMA', 'USO DELLA SETTIMANA']);
+  const riga = globalThis.SN_CONST.PROMPTS.filoChatStatic().split('\n').find((r) => r.startsWith('Com\'è adesso lo dice lo STATO'));
+  const [, attuali, rileggere] = /^(.*)Per un dato di (.*) prima rileggi con computer\(stato\)/.exec(riga) || [];
+  for (const chiave of daRileggere) {
+    assert.ok(!attuali.includes(chiave), `${chiave} è fra le cose di adesso`);
+    assert.ok(rileggere.includes(chiave), `${chiave} non è fra le cose da rileggere`);
   }
 });
 

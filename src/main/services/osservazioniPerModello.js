@@ -965,41 +965,6 @@ function notaDeiGettoni(letture) {
     + `(i nomi fra ⟦ ⟧): parla di ${letture.length === 1 ? 'questa pagina' : 'queste pagine'}. Eccone il testo.]\n${pagine}`;
 }
 
-// Il parlato trascritto con TRASCRIVI_MEDIA (#519): l'ha detto uno sconosciuto, entra imbustato come una pagina letta.
-// Un audio che non si legge torna col perché e l'alternativa, perché il modello non risponda vuoto né inventi.
-function trascrizioniForPrompt(actions) {
-  if (!Array.isArray(actions)) return '';
-  const E = globalThis.SN_ESTERNO;
-  const blocks = [];
-  for (const a of actions) {
-    if (!a || String(a.type || '').toUpperCase() !== 'TRASCRIVI_MEDIA') continue;
-    const out = a._output;
-    if (!out) continue;
-    const indirizzo = E.perCanaleSistema(tagliaInteri(String(out.trascritto || globalThis.SN_ACTION_LEVELS.indirizzoDi(a) || ''), 500));
-    if (out.errore) {
-      const frase = E.perCanaleSistema(String(out.frase || 'trascrizione non riuscita'));
-      const alternativa = out.alternativa ? ` ${E.perCanaleSistema(String(out.alternativa))}` : '';
-      blocks.push(`[Audio "${indirizzo}" NON trascritto: ${frase}${alternativa} Dillo all'utente; non inventare il contenuto.]`);
-      continue;
-    }
-    if (!out.trascrizione) {
-      blocks.push(`[Audio "${indirizzo}" trascritto (durata ${out.durata || '?'}): nell'audio non si sente parlato. Dillo all'utente.]`);
-      continue;
-    }
-    const seguito = Number.isFinite(out.seguito)
-      ? `\n[La trascrizione continua: il seguito con web(trascrivi), lo stesso url e da: ${out.seguito}.]` : '';
-    // I sottotitoli di YouTube (#1815) li ha scritti chi carica il video, o YouTube: non c'è una durata né dei pezzi.
-    const come = out.fonte === 'sottotitoli'
-      ? `presa dai sottotitoli della pagina: ${E.perCanaleSistema(String(out.sottotitoli || 'sottotitoli del video'))}, coi tempi fra quadre`
-      : `${out.fonte === 'scheda' ? 'dalla scheda aperta' : out.fonte === 'pagina' ? 'dal media della pagina' : 'scaricato'}, `
-        + `durata ${out.durata || '?'}, ${out.pezzi || 1} pezzi`;
-    blocks.push(`[Trascrizione del parlato di un audio o un video (${come})]\n`
-      + E.imbustaCampi({ tipo: 'PAGINA_WEB', campi: { Indirizzo: indirizzo }, corpo: String(out.trascrizione), conIntestazione: true, max: PageRead.MAX_TEXT_CHARS + 4000 })
-      + seguito);
-  }
-  return blocks.join('\n\n');
-}
-
 // Re-immissione del TESTO di una pagina web letta con LEGGI_PAGINA (#553). Lo scrive chi possiede il sito: entra
 // imbustato, e nelle righe di Filo il titolo, l'indirizzo e il motivo di un rifiuto passano solo ripuliti.
 function pageReadsForPrompt(actions) {
@@ -1332,7 +1297,7 @@ function observationsForPrompt(tutte) {
   const actions = Array.isArray(tutte) ? tutte.filter((a) => !(a && a._gettone)) : tutte;
   return [
     commandOutputsForPrompt(actions), capabilityDetailsForPrompt(actions), impostazioniLetteForPrompt(actions), memoriaLettaForPrompt(actions), webSearchResultsForPrompt(actions),
-    pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), trascrizioniForPrompt(actions), require('./clipVideo').esitiPerModello(actions),
+    pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), require('./trascrizioniPerModello').esitiPerModello(actions, tagliaInteri), require('./clipVideo').esitiPerModello(actions),
     fileReadsForPrompt(actions), documentReadsForPrompt(actions), documentSearchesForPrompt(actions), salvateTrovateForPrompt(actions),
     schedeChiuseForPrompt(actions), immaginiForPrompt(actions),
     vediSchermoForPrompt(actions), lettureDelComputerForPrompt(actions),
@@ -1466,6 +1431,7 @@ function dopoPulsante(o) {
     return ' Di\' in una frase che colori, caratteri e misure dell\'aspetto sono tornati di serie e che si rimettono com\'era '
       + 'con «annulla» sul segno accanto al messaggio dell\'utente, o chiedendolo a te.';
   }
+  if (o.usiAzzerati) return ' Di\' in una frase che le icone sono tornate nell\'ordine di partenza e che i conti si rimettono chiedendolo a te (rimetti_usi_icone).';
   if (o.aperta) return ' L\'intervista è in una home nuova, già davanti all\'utente; questa conversazione resta qui.';
   // #1268 — l'esportazione e l'importazione chieste a parole.
   if (o.percorso) return ` Il file è in ${o.percorso}: dillo all'utente. Le chiavi API sono rimaste fuori.`;
@@ -1834,6 +1800,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return require('./esitoSveglie').esitoPerModello(action, res.output, nomiSalvati);
   }
   if (['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA'].includes(type) && res.output) return esitoSistemaPerModello(res.output);
+  if (type === 'LEGGI_COMPUTER' && res.output) return require('./letturaComputer').perModello(res.output);
   if (type === 'ORDINA_DESKTOP' && res.output) return require('./iconeDesktop').esitoPerModello(res.output);
   if ((type === 'INSTALLA_AGGIORNAMENTO' || type === 'ACCOUNT' || type === 'PROGRAMMA_PREDEFINITO') && res.output && res.output.frase) {
     return `${res.output.frase}\nDillo all'utente in una riga, con parole tue; non ripetere l'azione.`;
@@ -1986,6 +1953,10 @@ function toolResultText({ action, res, rendered }, giro = null) {
   }
   // Un'icona che non riconosco: l'elenco è la strada per riprovare, non un motivo per fermarsi.
   if (type === 'SPOSTA_ICONA' && res.output && res.output.icone) {
+    if (res.output.piuDiUna) {
+      return `Icona NON cambiata: nel tasto destro ce n'è una con questo nome per ogni tipo di elemento. Riprova adesso con l'id di quella che intende l'utente, `
+        + `o una volta per ognuna se le intende tutte: ${res.output.icone}. Se da ciò che ha scritto non si capisce, chiediglielo.`;
+    }
     return `Icona NON spostata: «${globalThis.SN_ESTERNO.perCanaleSistema(String(res.output.id || ''))}» non è un'icona che conosco. Riprova adesso con l'id di quella che `
       + `intende l'utente, da questo elenco (id e nome): ${res.output.icone}. Se nessuna gli somiglia, chiediglielo.`;
   }

@@ -2,6 +2,8 @@ package red.filo.app.aree.dati
 
 import red.filo.app.comune.archivio.RigaBuco
 import red.filo.app.comune.archivio.RigaCodice
+import red.filo.app.comune.archivio.RigaFonte
+import red.filo.app.comune.archivio.RigaImparata
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.contratti.ErroreModello
@@ -20,6 +22,8 @@ internal class Colonna(
     val siCompleta: Boolean = false,
     /** La tabella di cui porta l'id. */
     val puntaA: String? = null,
+    /** Lo stesso, per gli id scritti dentro un JSON: dove stanno, e di quale tabella sono. */
+    val dentroPuntaA: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -59,6 +63,7 @@ private const val PACCHETTO = "identificativo dell'app, lo stesso in notifiche e
 
 internal const val NOTIFICHE = "notifiche"
 internal const val EVENTI = "eventi"
+internal const val FRASI = "frasi_in_attesa"
 
 /** Chi è puntato da un'altra tabella sta prima di lei: al rientro i suoi id nuovi servono già. */
 internal val TABELLE: List<Tabella> = listOf(
@@ -69,7 +74,11 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("quando", "ora in cui è stata scritta", Forma.DATA),
             Colonna("tipo", "domanda, risposta, azione, gruppo o nota"),
             Colonna("testo", "ciò che si legge nel filo"),
-            Colonna("dati", "il resto: allegati, errori, come si annulla", Forma.JSON),
+            Colonna(
+                "dati", "il resto: allegati, errori, come si annulla", Forma.JSON,
+                // La domanda a cui una riga risponde, e la frase in attesa che un tocco fa al posto della domanda: è sempre la prima parola.
+                dentroPuntaA = mapOf("$.domanda" to EVENTI, "$.seguiti[0].frase" to FRASI),
+            ),
         ),
     ),
     Tabella(
@@ -95,6 +104,10 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("fine", "come è sparita dalla tendina: APERTA, TOLTA, TOLTA_DALL_APP, NON_SI_SA", ammessi = RigaNotifica.Fine.entries.map { it.name }, siCompleta = true),
             Colonna("riservata", "se è di quelle di cui non si scrive il testo: BANCA, PAGAMENTI, SALUTE", ammessi = RigaNotifica.Riservata.entries.map { it.name }),
             Colonna("nascosta", "vero se è stata tolta: quelle tolte non escono", Forma.SI_NO),
+            Colonna("perche", "perché Filo ha deciso così", siCompleta = true),
+            Colonna("aspetta", "vero se qualcuno aspetta una risposta, vuota se nessuno l'ha giudicata", Forma.SI_NO, siCompleta = true),
+            Colonna("frase", "cosa dice, in breve", siCompleta = true),
+            Colonna("rispostaIl", "ora della risposta scritta da chi usa il telefono, vuota se l'app non ne mostra", Forma.DATA, siCompleta = true),
         ),
         // Di ciò che l'utente ha tolto il testo resta scritto finché può rimetterlo: in un file non ci deve finire.
         soloDove = "nascosta = 0",
@@ -123,6 +136,7 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("chiave", "la voce a cui porta"),
             Colonna("testo", "la parola"),
             Colonna("origine", "chi l'ha insegnata: UTENTE o MODELLO", ammessi = listOf(Origine.UTENTE.name, Origine.MODELLO.name)),
+            Colonna("peso", "quanto è sicura, da 1 a 3"),
         ),
         momento = null,
         // Le altre sono i nomi delle voci: le riscrive la loro fonte.
@@ -141,7 +155,7 @@ internal val TABELLE: List<Tabella> = listOf(
         ),
     ),
     Tabella(
-        "frasi_in_attesa", "frase in attesa", "frasi in attesa", "Le frasi scritte e non ancora partite.", listOf("scritta"),
+        FRASI, "frase in attesa", "frasi in attesa", "Le frasi scritte e non ancora partite.", listOf("scritta"),
         colonne = listOf(
             Colonna("id", ID),
             Colonna("testo", "la frase"),
@@ -149,6 +163,7 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("scritta", "ora in cui è stata scritta", Forma.DATA),
             Colonna("evento", "l'id della sua domanda in eventi", puntaA = EVENTI),
             Colonna("perche", "cosa l'ha fermata", ammessi = ErroreModello.entries.map { it.name }),
+            Colonna("dati", "dove è arrivata la sua risposta", Forma.JSON, dentroPuntaA = mapOf("$.risposta" to EVENTI)),
         ),
         momento = "scritta",
     ),
@@ -176,6 +191,25 @@ internal val TABELLE: List<Tabella> = listOf(
         ),
         // Senza la sua riga del filo non rientrerebbe, e con lei si fermerebbe tutta la copia.
         soloDove = "evento IN (SELECT id FROM eventi)",
+    ),
+    Tabella(
+        "fonti_notifiche", "regola sulle notifiche", "regole sulle notifiche", "A chi Filo ha tolto il suono, e cosa ne ha detto chi usa il telefono.",
+        listOf("chiave"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("chiave", "genere, app e nome insieme"),
+            Colonna("genere", "cos'è: PERSONA, CHAT, CANALE (un tipo di notifica dell'app), APP", ammessi = RigaFonte.Genere.entries.map { it.name }),
+            Colonna("pacchetto", PACCHETTO),
+            Colonna("app", "nome dell'app"),
+            Colonna("nome", "come si chiama"),
+            Colonna("zittitaIl", "quando Filo le ha tolto il suono, vuota se mai", Forma.DATA),
+            Colonna("perche", "perché gliel'ha tolto"),
+            Colonna("regola", "cosa ha detto chi usa il telefono: SEMPRE, MAI, SE, RIMESSA, FUORI", ammessi = RigaFonte.Regola.entries.map { it.name }),
+            Colonna("parole", "la condizione, con parole sue"),
+            Colonna("scade", "fin quando vale quella regola, vuota se non finisce", Forma.DATA),
+            Colonna("cambiata", "ora dell'ultimo cambio", Forma.DATA),
+        ),
+        momento = "cambiata",
     ),
     Tabella(
         "buchi_ascolto", "periodo senza notifiche", "periodi senza notifiche", "Quando Filo non ha visto le notifiche.", listOf("da", "causa"),
@@ -212,6 +246,50 @@ internal val TABELLE: List<Tabella> = listOf(
         ),
         momento = null,
     ),
+    Tabella(
+        "imparate", "cosa imparata di notte", "cose imparate di notte", "Ciò che Filo ha imparato di notte, anche se poi è stato annullato.",
+        listOf("argomento", "fonte", "chiave", "testo"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("argomento", "da quale rilettura viene: ricerche o notifiche"),
+            Colonna("fonte", "da dove viene la voce: app, persone, impostazioni"),
+            Colonna("chiave", "la voce a cui porta la parola, o ciò che era stato corretto"),
+            Colonna("testo", "la parola, o la preferenza"),
+            Colonna("nome", "il nome di ciò che trova"),
+            Colonna("notte", "il giorno in cui è finita la notte"),
+            Colonna("quando", "ora in cui è stata imparata", Forma.DATA),
+            Colonna("peso", "quanto è sicura, da 1 a 3"),
+            Colonna("pesoPrima", "quanto lo era prima, vuota se era nuova"),
+            Colonna("cercata", "la ricerca che non aveva trovato niente"),
+            Colonna("perche", "perché Filo l'ha aggiunta"),
+            Colonna("suona", "per una preferenza: vero se fa suonare, falso se fa tacere", Forma.SI_NO),
+            Colonna("annullata", "vero se è stata annullata", Forma.SI_NO),
+            Colonna("annullataCon", "se annullata: DA_SOLA, con tutta LA_SUA_APP o con tutta LA_NOTTE", ammessi = RigaImparata.Con.entries.map { it.name }),
+        ),
+    ),
+    Tabella(
+        "rilette", "cosa già riletta", "cose già rilette", "Ciò che Filo ha già riletto di notte: non lo rilegge e non lo ripaga.",
+        listOf("argomento", "cosa"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("argomento", "quale rilettura: ricerche o notifiche"),
+            Colonna("cosa", "le ricerche, un'app, una correzione, o l'ultima risposta andata male"),
+            Colonna("fino", "fin dove è arrivata, o quando", Forma.DATA),
+        ),
+        momento = null,
+    ),
+    Tabella(
+        "notti", "notte di rilettura", "notti di rilettura", "Le notti in cui Filo ha riletto le ricerche, e la loro riga nel filo.",
+        listOf("giorno"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("giorno", "il giorno in cui è finita la notte"),
+            Colonna("da", "quando è cominciata", Forma.DATA),
+            Colonna("evento", "l'id della sua riga in eventi", puntaA = EVENTI),
+            Colonna("finita", "vero se non restava altro da rileggere", Forma.SI_NO),
+            Colonna("ricerche", "quante ricerche ha riletto"),
+            Colonna("app", "per quante app ha cercato le parole"),
+            Colonna("correzioni", "quante correzioni sulle notifiche ha riletto"),
+        ),
+        momento = "da",
+    ),
 )
 
 /** Le tabelle che non entrano nel file, ognuna col motivo. «Cancella tutto» le toglie comunque, col resto dell'archivio. */
@@ -219,4 +297,5 @@ internal val FUORI_DAL_FILE = mapOf(
     "voci_di_ricerca" to "la riscrivono le sue fonti da ciò che c'è sul telefono: app, persone, impostazioni",
     "testi_dei_file" to "le prime righe dei documenti di questo telefono: si rileggono da lì",
     "tempi_ascolto" to "misura quanto ci mette questo telefono: sommata a quella di un altro non direbbe niente",
+    "risposte_pronte" to "rispondono alle notifiche che questo telefono ha adesso: quelle mandate stanno già nel filo",
 )

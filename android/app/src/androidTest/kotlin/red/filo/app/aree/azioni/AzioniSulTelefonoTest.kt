@@ -29,7 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.contratti.EsitoAzione
-import red.filo.app.comune.esegui
+import red.filo.app.comune.fai
 import red.filo.app.comune.servizi
 
 /** Con l'orologio, le mappe, il calendario e i messaggi veri del telefono: che si aprano davvero sopra Filo. */
@@ -62,8 +62,9 @@ class AzioniSulTelefonoTest {
         for (altra in aperte) AutoCloseInputStream(telefono.executeShellCommand("am force-stop $altra")).use { it.readBytes() }
     }
 
+    /** Come dopo il sì: qui si guarda cosa fa l'azione, e non se chiede. */
     private suspend fun fa(azione: String, vararg argomenti: Pair<String, Any>): EsitoAzione =
-        app.servizi.run { esegui(aree.azioni.first { it.nome == azione }, JSONObject(argomenti.toMap()), daFuori = false).esito }
+        app.servizi.aree.azioni.first { it.nome == azione }.fai(JSONObject(argomenti.toMap()), System.currentTimeMillis())
 
     private fun siApre(azione: String, vararg argomenti: Pair<String, Any>) = conFiloDavanti {
         val esito = fa(azione, *argomenti)

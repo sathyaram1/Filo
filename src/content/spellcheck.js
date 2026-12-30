@@ -1501,7 +1501,15 @@
     const aCapi = new Map();
     const aCapo = () => { pezzi.push('\n'); lungo++; ultimo = '\n'; bordi.push(pos); serveACapo = false; };
     const vista = el.ownerDocument.defaultView || window;
+    // I paragrafi che la pagina dichiara di altri (un contratto aperto in Filo) non si segnano e non vanno a un modello.
+    const diAltri = PAGINA_DI_FILO ? el.dataset.snDiAltri : '';
     const visita = (n) => {
+      if (diAltri && n.nodeType === 1 && n.matches(diAltri)) {
+        pos += n.textContent.length;
+        if (!lungo || ultimo === '\n') bordi[bordi.length - 1] = pos;
+        serveACapo = true;
+        return;
+      }
       if (n.nodeType === 3) {
         const v = n.nodeValue;
         if (!v) return;
@@ -3396,6 +3404,34 @@
     return Math.max(0, Math.min(text.length, lo));
   }
 
+  // Le righe che il pezzo [start, end) occupa a schermo, tagliate al campo: il browser non dice dove sta una selezione
+  // dentro una casella. Null dove non si sa misurare.
+  function righeNellaCasella(el, start, end) {
+    try {
+      const r = el.getBoundingClientRect();
+      let righe = null;
+      if (el.tagName === 'INPUT') {
+        if (getComputedStyle(el).direction === 'rtl' || /center|right|end/.test(getComputedStyle(el).textAlign)) return null;
+        const cs = getComputedStyle(el);
+        inputCharOffset(el, 0);
+        const ctx = inputCharOffset._canvas.getContext('2d');
+        const inizio = r.left + parseFloat(cs.borderLeftWidth || 0) + parseFloat(cs.paddingLeft || 0) - (el.scrollLeft || 0);
+        const x = (n) => inizio + ctx.measureText(el.value.slice(0, n)).width;
+        const alta = Math.min(r.height, parseFloat(cs.fontSize) * 1.4);
+        righe = [{ left: x(start), right: x(end), top: r.top + (r.height - alta) / 2, bottom: r.top + (r.height + alta) / 2 }];
+      } else {
+        const state = monitored.get(el);
+        if (!state) return null;
+        righe = [...rangeDelTesto(state, start, end).getClientRects()];
+      }
+      const dentro = righe.map((q) => ({
+        x: Math.max(q.left, r.left), y: Math.max(q.top, r.top),
+        w: Math.min(q.right, r.right) - Math.max(q.left, r.left), h: Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top),
+      })).filter((q) => q.w > 1 && q.h > 1);
+      return dentro.length ? dentro : null;
+    } catch (_) { return null; }
+  }
+
   function expandToWord(text, idx) {
     const isWordChar = (c) => !!c && /[\p{L}\p{N}'’\-]/u.test(c);
     let s = idx, e = idx;
@@ -3744,7 +3780,7 @@
       for (const c of a.querySelectorAll('input, textarea, [contenteditable]')) {
         if (c === el || el.contains(c) || c.contains(el)) continue;
         if (!(c.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
-        if (c.tagName === 'INPUT' ? !TIPI_TITOLO.has(c.type) : (c.tagName !== 'TEXTAREA' && (!c.isContentEditable || (c.parentElement && c.parentElement.isContentEditable)))) continue;
+        if (c.tagName === 'INPUT' ? !TIPI_TITOLO.has(c.type) : (c.tagName !== 'TEXTAREA' && global.SN_CAMPO_TESTO.radiceModificabile(c) !== c)) continue;
         if (typeof c.checkVisibility === 'function' && !c.checkVisibility({ visibilityProperty: true })) continue;
         ultimo = c;
       }
@@ -4179,6 +4215,7 @@
     contestoDelCampo,
     getWordAt,
     getInputWordAt,
+    righeNellaCasella,
     applyFix,
     propostaMostrata,
     esitoProposta,

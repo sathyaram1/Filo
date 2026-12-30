@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { seleziona } from './helpers/selezione.mjs';
+import { quadratoPronto } from './helpers/copione.mjs';
 import { htmlNegliAppunti } from './helpers/cronologiaAppunti.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -199,6 +200,28 @@ test('dal tasto destro di una risposta: Rispondi e Copia il messaggio fanno quel
   await expect(home.locator('#citazione')).toContainText('Il treno parte alle 9.');
 });
 
+test('se il main non riesce a scrivere gli appunti, Copia sotto la risposta la fa la pagina e finisce lo stesso in cronologia', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await preparaModello(app, [{ text: 'Il **treno** parte alle 9.' }]);
+  const home = await apriHome(openTab);
+  await scrivi(home, 'a che ora parte il treno?');
+  const risposta = home.locator('#bubbles > .dash-bubble-filo', { hasText: 'parte alle 9' });
+  await expect(risposta).toBeVisible({ timeout: 20_000 });
+  await app.evaluate(({ ipcMain }) => {
+    const sotto = ipcMain._invokeHandlers.get('filo:message');
+    ipcMain.removeHandler('filo:message');
+    ipcMain.handle('filo:message', (e, m) => (m && m.type === 'copy_text_to_clipboard' ? { ok: false } : sotto(e, m)));
+  });
+  await risposta.hover();
+  await risposta.locator('.dash-msg-azioni').getByRole('button', { name: 'Copia' }).click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Il treno parte alle 9.');
+  expect(await htmlNegliAppunti(app)).toContain('<strong>treno</strong>');
+  await expect.poll(() => app.evaluate(async () => {
+    const v = (await globalThis.__filoAppunti.leggi())[0];
+    return v ? `${v.text} ${v.html || ''}` : '';
+  })).toMatch(/^Il treno parte alle 9\..*<strong>treno<\/strong>/s);
+});
+
 test('una risposta citata mentre Filo lavora aspetta la fine del lavoro e parte con la sua citazione', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await preparaModello(app, [
@@ -225,6 +248,64 @@ test('una risposta citata mentre Filo lavora aspetta la fine del lavoro e parte 
   const detta = await ultimaDomanda(app);
   expect(detta).toContain('«Il museo apre alle 10.»');
   expect(detta.trim().endsWith('anche la domenica?')).toBe(true);
+});
+
+test('#2346.1: più citazioni scritte mentre Filo lavora partono in ordine alla fine, e fermato tornano nel campo coi loro commenti', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await preparaModello(app, [
+    { text: RISPOSTA },
+    { text: 'Per quattro.', attendi: true },
+    { text: 'Capito.' },
+    { text: 'Fermata.', attendi: true },
+  ]);
+  const home = await apriHome(openTab);
+  await scrivi(home, 'cosa cucino stasera?');
+  const risposta = home.locator('#bubbles > .dash-bubble-filo', { hasText: 'Risotto ai funghi' });
+  await expect(risposta).toHaveAttribute('data-key', /^m:/, { timeout: 20_000 });
+  const input = home.locator('#input');
+  const pezzi = home.locator('#citazione .dash-citazione-pezzo');
+  const alLavoro = async (domanda) => {
+    await app.evaluate(() => { globalThis.__sblocca = null; });
+    await scrivi(home, domanda);
+    await expect.poll(() => app.evaluate(() => typeof globalThis.__sblocca === 'function'), { timeout: 15_000 }).toBe(true);
+  };
+  const attesi = ['> Pasta al pomodoro', 'troppo semplice', '> Zuppa di lenticchie', 'questa mi piace'];
+
+  const inAttesa = home.locator('#bubbles > .dash-bubble-user.dash-bubble-attesa');
+  const accodaDuePassi = async () => {
+    for (const [passo, commento] of [['Pasta al pomodoro', 'troppo semplice'], ['Zuppa di lenticchie', 'questa mi piace']]) {
+      await seleziona(risposta, passo);
+      await risposta.hover();
+      await risposta.getByRole('button', { name: 'Rispondi' }).click();
+      await input.fill(commento);
+    }
+    await input.press('Enter');
+    await expect(pezzi).toHaveCount(0);
+    expect(await pezziDellaBolla(inAttesa)).toEqual(attesi);
+  };
+
+  // Finito il lavoro il messaggio parte da solo, e il modello legge citazioni e commenti in ordine.
+  await alLavoro('per quanti?');
+  await accodaDuePassi();
+  await app.evaluate(() => globalThis.__sblocca());
+  await expect(home.locator('#bubbles > .dash-bubble-filo', { hasText: 'Capito.' })).toBeVisible({ timeout: 20_000 });
+  const detta = await ultimaDomanda(app);
+  const ordine = ['«Pasta al pomodoro»', 'troppo semplice', '«Zuppa di lenticchie»', 'questa mi piace'].map((s) => detta.indexOf(s));
+  expect(ordine[0]).toBeGreaterThanOrEqual(0);
+  expect(ordine).toEqual(ordine.slice().sort((x, y) => x - y));
+  expect(await pezziDellaBolla(home.locator('#bubbles > .dash-bubble-user', { hasText: 'questa mi piace' }))).toEqual(attesi);
+
+  // Fermato, tornano nel campo.
+  await alLavoro('e per due?');
+  await accodaDuePassi();
+  await quadratoPronto(home);
+  await home.locator('#stopBtn').click();
+  await expect(inAttesa).toHaveCount(0);
+  await expect(pezzi).toHaveCount(2);
+  await expect(pezzi.nth(0).locator('.dash-citazione-testo')).toHaveText('Pasta al pomodoro');
+  await expect(pezzi.nth(0).locator('.dash-citazione-commento')).toHaveValue('troppo semplice');
+  await expect(pezzi.nth(1).locator('.dash-citazione-testo')).toHaveText('Zuppa di lenticchie');
+  await expect(input).toHaveValue('questa mi piace');
 });
 
 test('tolta la conversazione della risposta citata, la citazione dice che non c\'è più e non ne tiene il testo', async ({ app, openTab }) => {
@@ -575,6 +656,55 @@ test('#2346: dal tasto destro su un passo selezionato, e togliendo una citazione
   await expect(pezzi).toHaveCount(0);
   await expect(home.locator('#citazione')).toBeHidden();
   await expect(input).toHaveValue('primo\nsecondo');
+
+  // Di tre, tolta quella in mezzo il suo commento passa a quella prima; tolta poi l'ultima, tornano nel campo.
+  await input.fill('');
+  for (const [passo, commento] of [['Pasta al pomodoro', 'uno'], ['Risotto ai funghi', 'due'], ['Zuppa di lenticchie', 'tre']]) {
+    await seleziona(risposta, passo);
+    await risposta.hover();
+    await risposta.getByRole('button', { name: 'Rispondi' }).click();
+    await input.fill(commento);
+  }
+  await pezzi.nth(1).getByRole('button', { name: 'Non rispondere' }).click();
+  await expect(pezzi.locator('.dash-citazione-testo')).toHaveText(['Pasta al pomodoro', 'Zuppa di lenticchie']);
+  await expect(pezzi.nth(0).locator('.dash-citazione-commento')).toHaveValue('uno\ndue');
+  await expect(input).toHaveValue('tre');
+  await pezzi.nth(1).getByRole('button', { name: 'Non rispondere' }).click();
+  await expect(pezzi.locator('.dash-citazione-testo')).toHaveText(['Pasta al pomodoro']);
+  await expect(input).toHaveValue('uno\ndue\ntre');
+});
+
+test('#2346.1: un passo che attraversa un link e una fonte si cita intero, senza indirizzi, e il clic lo riseleziona tutto', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await preparaModello(app, [{ text: 'Buona idea.' }]);
+  await app.evaluate(async () => {
+    const text = 'Ne parla la [guida ufficiale](https://guida.test/orari-guida-poi) e poi anche il **forum**. Il resto no.';
+    const ts = (s) => new Date(Date.now() - s * 1000).toISOString();
+    await globalThis.SN_FILO_CHATS.append('c-link', [
+      { role: 'user', text: 'chi ne parla?', ts: ts(60) },
+      { role: 'filo', text, ts: ts(50), fonti: [{ url: 'https://giornale.test/a', citazione: 'e poi', pos: text.indexOf(' anche il'), tipo: 'pagina', esito: 'verificata' }] },
+    ]);
+  });
+  const home = await apriHome(openTab);
+  const risposta = home.locator('#bubbles > .dash-bubble-filo', { hasText: 'guida ufficiale' });
+  await expect(risposta.locator('.filo-fonte')).toBeVisible({ timeout: 15_000 });
+  const aSchermo = await risposta.evaluate((el) => el.querySelector('p').textContent);
+  const selezione = aSchermo.slice(aSchermo.indexOf('la guida'), aSchermo.indexOf(' Il resto'));
+  const PASSO = 'la guida ufficiale e poi anche il forum.';
+  await seleziona(risposta, selezione);
+  await risposta.hover();
+  await risposta.getByRole('button', { name: 'Rispondi' }).click();
+  await expect(home.locator('#citazione .dash-citazione-testo')).toHaveText(PASSO);
+  await scrivi(home, 'quale forum?');
+  const citata = home.locator('#bubbles > .dash-bubble-user', { hasText: 'quale forum?' }).locator('.dash-citata');
+  await expect(citata).toHaveAttribute('data-testo', PASSO);
+  await expect(home.locator('#bubbles > .dash-bubble-filo', { hasText: 'Buona idea.' })).toBeVisible({ timeout: 20_000 });
+  expect(await ultimaDomanda(app)).toContain(`«${PASSO}»`);
+  await home.reload();
+  await expect(citata).toHaveAttribute('data-testo', PASSO, { timeout: 15_000 });
+  await citata.click();
+  await expect.poll(() => selezionato(home)).toBe(selezione);
+  await home.screenshot({ path: 'tests/.shots/chat-rispondi-passo-link.png' });
 });
 
 test('#2346: un testo incollato che diventa il commento di una citazione resta testo di altri', async ({ app, openTab }) => {

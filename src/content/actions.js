@@ -32,26 +32,8 @@
     getLastMouseEvent: () => ({ clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 }),
   };
 
-  // Gli appunti li scrive prima il main (anche in cronologia): la pagina può non avere il fuoco, come col visore PDF
-  // o dopo un clic nella barra laterale (#1343). Se il main dice no, ci prova la pagina.
   // `html`: la stessa selezione con la sua formattazione, come la mette il Copia del sistema.
-  async function scriviNegliAppunti(text, html = '') {
-    const conHtml = typeof html === 'string' && html ? { html } : {};
-    try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.COPY_TEXT_TO_CLIPBOARD, text, ...conHtml });
-      if (r && r.ok) return true;
-    } catch (_) {}
-    try {
-      if (conHtml.html && typeof ClipboardItem === 'function') {
-        await navigator.clipboard.write([new ClipboardItem({
-          'text/plain': new Blob([text], { type: 'text/plain' }),
-          'text/html': new Blob([conHtml.html], { type: 'text/html' }),
-        })]);
-      } else await navigator.clipboard.writeText(text);
-    } catch (_) { return false; }
-    pushClipboardEntry({ type: 'text', text, ...conHtml });
-    return true;
-  }
+  const scriviNegliAppunti = (text, html) => global.SN_AZIONI_MESSAGGIO.copiaTesto(text, typeof html === 'string' ? { html } : {});
 
   // Una copia del menu non è mai muta: anche quando né il main né la pagina riescono a scrivere gli appunti (#589.9).
   async function copyToClipboard(text, html = '') {
@@ -124,7 +106,7 @@
   const paginaDErrore = () => indirizzoDellaPagina() !== String(location.href || '');
 
   // Un indirizzo copiato puntandolo porta anche il collegamento con le sue parole, per chi incolla dove ci sta (#2557).
-  const copiaIndirizzo = (url, nome = '') => copyToClipboard(url, forme().diLink(url, nome));
+  const copiaIndirizzo = (url, nome = '') => copyToClipboard(forme().nudo(url), forme().diLink(url, nome));
 
   // Un'immagine scritta nella pagina (data:image/…) non ha un indirizzo, ma la sua stringa la ricrea ovunque: si copia
   // intera e l'avviso dice cos'è e quanto è lunga (#456). Gli altri data: restano «non è un indirizzo».
@@ -282,18 +264,19 @@
   // «Descrizione…» solo finché può davvero arrivare: un'attesa che non finirà mai è una
   // bugia, meglio dire che manca il modello.
   let imageDescNoModel = false;
+  const { SEGNAPOSTO } = global.SN_CLIPBOARD;
   // L'ultima immagine che non avrà descrizione, e perché: il livello di privacy della pagina o descrizione spenta (#1589, #1274).
   let ultimaSenza = { dataUrl: null, etichetta: '' };
   const senzaDescrizione = (res) => {
     if (!res) return '';
-    if (res.code === 'DESCRIZIONE_SPENTA') return 'clipboard_image_senza_descrizione';
+    if (res.code === 'DESCRIZIONE_SPENTA') return SEGNAPOSTO.SENZA;
     if (res.code !== 'CHIEDI_PRIMA') return '';
     // Ferma da «Chiedi sempre» o dall'incognito la pagina non è delicata: è il livello a dire di aspettare.
-    return res.motivo === 'sempre' || res.motivo === 'incognito' || res.motivo === 'leggera' ? 'clipboard_image_senza_descrizione' : 'clipboard_image_delicata';
+    return res.motivo === 'sempre' || res.motivo === 'incognito' || res.motivo === 'leggera' ? SEGNAPOSTO.SENZA : SEGNAPOSTO.DELICATA;
   };
   function imagePlaceholderLabel(dataUrl) {
     if (dataUrl && dataUrl === ultimaSenza.dataUrl) return I18n.t(ultimaSenza.etichetta);
-    return I18n.t(imageDescNoModel ? 'clipboard_image_no_model' : 'clipboard_image_pending');
+    return I18n.t(imageDescNoModel ? SEGNAPOSTO.NESSUN_MODELLO : SEGNAPOSTO.ATTESA);
   }
 
   // `originale`: la foto che l'utente tiene, quando al modello va una copia coperta.
@@ -342,9 +325,9 @@
         imageDescNoModel = true;
         if (!modelConfigWarned.has(res.error)) Popup.conta({ misura: 'errore-modello', code: String(res.code || ''), status: 0 });
         warnModelConfigOnce(res.error, res);
-        nonArrivera('clipboard_image_no_model');
+        nonArrivera(SEGNAPOSTO.NESSUN_MODELLO);
       } else {
-        nonArrivera('clipboard_image_non_descritta');
+        nonArrivera(SEGNAPOSTO.NON_ARRIVATA);
       }
       console.warn('[SN] descrizione immagine non eseguita:', res?.error || 'errore sconosciuto');
       return null;
@@ -352,7 +335,7 @@
     imageDescNoModel = false;
     if (!res.text || !res.text.replace(/\s+/g, ' ').trim()) {
       console.warn('[SN] descrizione immagine: risposta vuota');
-      nonArrivera('clipboard_image_non_descritta');
+      nonArrivera(SEGNAPOSTO.NON_ARRIVATA);
       return null;
     }
     const description = res.text.replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -1704,9 +1687,11 @@
   const aiutiMedia = { isAudioEl, mediaSrc, politicheReferrer, indirizzoDelVideo, ultimoMouse: () => deps.getLastMouseEvent() };
   const trascriviMedia = (el, link = null) => global.SN_TRASCRIVI_MEDIA_PAGINA.trascrivi(el, aiutiMedia, link);
   const mediaDelLettore = (target) => global.SN_TRASCRIVI_MEDIA_PAGINA?.mediaDelLettore(target, aiutiMedia) || null;
+  // «Trascrivi il vocale della scheda N» in chat: lo chiede il main (services/trascriviMedia.js).
+  const vocaleDellaScheda = (opz) => global.SN_TRASCRIVI_MEDIA_PAGINA?.perLaChat(aiutiMedia, opz) || null;
   let ultimoClic = null;
   document.addEventListener('pointerdown', (e) => {
-    if (e.isTrusted) ultimoClic = { el: (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target, t: Date.now() };
+    if (e.isTrusted) ultimoClic = { vie: e.composedPath().filter((n) => n.nodeType === 1).slice(0, 12), t: Date.now() };
   }, true);
   if (global.SN_MEDIA_STACCATI) {
     window.addEventListener(global.SN_MEDIA_STACCATI, (e) => global.SN_TRASCRIVI_MEDIA_PAGINA?.suonato(e.detail, ultimoClic));
@@ -1975,33 +1960,10 @@
       if (!dataUrl) { Popup.showToast(I18n.t('menu_image_unreadable')); return; }
       const r = imgEl.getBoundingClientRect();
       const rect = soloNelFramePrincipale({ x: r.left, y: r.top, w: r.width, h: r.height });
-      await global.SN_TRASCRIZIONE.apri({ dataUrl, rect, fondo: coloreSotto(imgEl) });
+      await global.SN_TRASCRIZIONE.apri({ dataUrl, rect, fondo: global.SN_PAGE_COLOR.coloreSotto(imgEl) });
     } catch (_) {
       Popup.toastErrore('err_provider_failed');
     }
-  }
-
-  // Il colore che la pagina mostra sotto un elemento ('#rrggbb'): i fondi dell'elemento e dei suoi antenati, sovrapposti
-  // con la loro trasparenza; senza un fondo pieno sotto, il bianco della pagina.
-  function coloreSotto(el) {
-    const strati = [];
-    for (let n = el, i = 0; n && n.nodeType === 1 && i < 64; i++) {
-      let c = null;
-      try { c = /rgba?\(([^)]+)\)/.exec(getComputedStyle(n).backgroundColor); } catch (_) { c = null; }
-      const v = c ? c[1].split(/[\s,/]+/).filter(Boolean).map(Number) : [];
-      const alfa = v.length >= 4 ? v[3] : 1;
-      if (v.length >= 3 && alfa > 0) {
-        strati.push({ rgb: v.slice(0, 3), alfa });
-        if (alfa >= 0.99) break;
-      }
-      n = n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
-    }
-    let rgb = [255, 255, 255];
-    for (let i = strati.length - 1; i >= 0; i--) {
-      const { rgb: s, alfa } = strati[i];
-      rgb = rgb.map((x, j) => x * (1 - alfa) + s[j] * alfa);
-    }
-    return `#${rgb.map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, '0')).join('')}`;
   }
 
   // Lo strato è grande quanto la scheda: un punto di un riquadro incorporato lì non cade dove sta, e si va al centro.
@@ -2259,7 +2221,7 @@
     copiaIndirizzoImmagine,
     scriviNegliAppunti,
     // Senza avviso: per le pagine che hanno il loro.
-    scriviIndirizzo: (url, nome = '') => scriviNegliAppunti(url, forme().diLink(url, nome)),
+    scriviIndirizzo: (url, nome = '') => scriviNegliAppunti(forme().nudo(url), forme().diLink(url, nome)),
     isAddress,
     cutSelection,
     prendiLaSelezioneDiAdesso,
@@ -2311,6 +2273,7 @@
     // video / audio
     azioniDelMedia,
     eUnFilmatino,
+    vocaleDellaScheda,
     downloadMedia,
     copyMediaUrl,
     mediaSrc,

@@ -34,7 +34,7 @@ private fun quando(istante: Long) = "${giorno(istante)} alle ${ora(istante)}"
 internal fun UltimaCopia.seNonSiTrova() = if (trovata == false) ", ma non la trovo più" else ""
 
 @Composable
-internal fun PaginaSalva(contenuto: Contenuto?, stato: Salvataggio, scegli: () -> Unit, ferma: () -> Unit, apri: (() -> Unit)?, condividi: () -> Unit, copiaNome: () -> Unit) = Pagina(
+internal fun PaginaSalva(contenuto: Contenuto?, stato: Salvataggio, scegli: () -> Unit, ferma: () -> Unit, apri: (() -> Unit)?, condividi: () -> Unit, copiaNome: () -> Unit, chiaveTua: Boolean = true) = Pagina(
     cosa = {
         val notifiche = contenuto?.notifiche
         Riga(
@@ -48,7 +48,7 @@ internal fun PaginaSalva(contenuto: Contenuto?, stato: Salvataggio, scegli: () -
             spiega("Il resto di Filo", "Le domande e le risposte del filo, le parole che Filo ha imparato, le tue scelte, quali app usi e quando, quanto hai speso, le impostazioni che hai cambiato."),
         )
         Riga("Chi ha il file può leggerlo", "Anche i messaggi che ti hanno scritto", spiega("Chi ha il file può leggerlo", "Il file non ha una password. Così lo apri anche sul computer, e una password dimenticata non ti fa perdere la copia."))
-        Riga("La chiave non c'è", "Tienila da parte: su un telefono nuovo va incollata di nuovo")
+        if (chiaveTua) Riga("La tua chiave non c'è", "Tienila da parte: su un telefono nuovo va incollata di nuovo")
         Riga("Circa ${contenuto?.let { misura(it.byte) } ?: NON_SI_SA}")
     },
     azione = {
@@ -115,11 +115,11 @@ private fun CosaAggiunge(a: Anteprima) {
     if (a.cEraGia && a.novita.nuove > 0) Riga("Se avevi tolto qualcosa dopo questa copia, torna")
     if (a.impostazioni.sconosciute > 0) Riga("${quanteImpostazioni(a.impostazioni.sconosciute)} di una parte di Filo che qui non c'è", if (a.impostazioni.sconosciute == 1) "Resta fuori" else "Restano fuori")
     val daRiaccendere = when (a.impostazioni.daRiaccendere) { 0 -> ""; 1 -> " e una voce che manda dati fuori dal telefono"; else -> " e ${a.impostazioni.daRiaccendere} voci che mandano dati fuori dal telefono" }
-    Riga("Da rimettere a mano", "La chiave, i permessi del telefono$daRiaccendere")
+    Riga("Da rimettere a mano", "I permessi del telefono, la chiave se ne usavi una tua$daRiaccendere")
 }
 
 @Composable
-internal fun PaginaCancella(contenuto: Contenuto?, ultima: UltimaCopia?, salva: () -> Unit, cancella: () -> Unit) {
+internal fun PaginaCancella(contenuto: Contenuto?, ultima: UltimaCopia?, salva: () -> Unit, cancella: () -> Unit, chiaveTua: Boolean = true, colPosto: Boolean = false) {
     var chiede by remember { mutableStateOf(false) }
     var pronta by remember { mutableStateOf(false) }
     var dove by remember { mutableStateOf(Rect.Zero) }
@@ -150,10 +150,11 @@ internal fun PaginaCancella(contenuto: Contenuto?, ultima: UltimaCopia?, salva: 
                 Riga(
                     "Sparisce",
                     contenuto?.let { c ->
-                        elenco(listOfNotNull(c.notifiche.run { tabella.quante(righe) }.takeIf { c.notifiche.righe > 0 }) + c.ilResto() + "la chiave")
+                        elenco(listOfNotNull(c.notifiche.run { tabella.quante(righe) }.takeIf { c.notifiche.righe > 0 }) + c.ilResto() + listOfNotNull("la tua chiave".takeIf { chiaveTua })).ifEmpty { "ancora niente" }
                     } ?: NON_SI_SA,
                     spiega("Sparisce", "Tutto ciò che Filo tiene su questo telefono, comprese le frasi non ancora partite e i permessi che Android gli lascia togliere. Poi Filo riparte come appena installato."),
                 )
+                if (colPosto) Riga("Anche il tuo posto in Filo", "Per rispondere Filo ne chiede un altro. Se sono finiti, torni in lista d'attesa")
                 Riga(
                     "Resta",
                     "Sveglie, eventi, messaggi già mandati, i file che hai salvato",

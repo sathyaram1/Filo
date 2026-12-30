@@ -13,7 +13,7 @@ import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.VoceDiRicerca
 
 fun Cercatore.comandi(contesto: Context) = Comandi(
-    apri = { apri(it) }, chiedi = ::chiedi, menuDiChiedi = menuDiChiedi, tutteLeApp = if (tutteLeApp) ::apriTutteLeApp else null,
+    apri = { apri(it) }, chiedi = ::chiedi, menuDiChiedi = menuDiChiedi, tutteLeApp = ::apriTutteLeApp,
     riprendi = ::riprendi, togliFrase = ::togliFrase, cercaFraLePersone = ::cercaFraLePersone, nonCercareFraLePersone = { nonCercareFraLePersone() },
     segui = ::segui, delTrovatore = ::delTrovatore,
     menu = { voce, nascosta, altro ->

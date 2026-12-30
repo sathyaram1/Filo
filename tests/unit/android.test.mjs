@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { USCITA_429 } from '../helpers/androidFinto.mjs';
 import { RIGENERABILI } from '../../scripts/pulisci-disco.mjs';
+import '../../src/shared/autonomia.js';
+import '../../src/shared/politicaModelli.js';
 import {
   PAUSA_MASSIMA_S, cartellaSdk, completaImpronte, improntaDelProgetto, leggiGradle, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaDopo, perche, proveAndroid, senzaTelefono,
 } from '../../scripts/lib/android.mjs';
@@ -127,6 +129,26 @@ test('i colori dell\'app sono quelli della finestra di Filo, col tema chiaro e c
   assert.doesNotMatch(scuro.slice(0, scuro.indexOf('}')), /--accent:/, 'se il PC ne prende uno per lo scuro, serve anche nell\'app');
 });
 
+test('cosa parte da solo, chiede o si ferma è come sul PC al livello Normale', () => {
+  const codice = leggi('android/app/src/main/kotlin/red/filo/app/comune/Regola.kt');
+  const righe = [...codice.matchAll(/^ {4}((?:Costo\.\w+(?:, )?)+) -> (?:if \(([\w| ]+)\) Regola\.(\w+) else )?Regola\.(\w+)$/gm)];
+  const costi = leggi('android/app/src/main/kotlin/red/filo/app/comune/contratti/Azione.kt').match(/enum class Costo \{([^]*?)\n\}/)[1].match(/^ {4}[A-Z_]+(?=,$)/gm).map((c) => c.trim());
+  const sulTelefono = (costo, diAltriQui, diAltri) => {
+    const [, , condizione, seVera, altrimenti] = righe.find((r) => r[1].split(', ').includes(`Costo.${costo}`));
+    const vera = condizione?.split(' || ').some((c) => ({ diAltriQui, diAltri })[c]);
+    return { FA: 'parte', CHIEDE: 'chiede', CHIEDE_PER_INTERO: 'chiede', MAI: 'no' }[vera ? seVera : altrimenti];
+  };
+  const A = globalThis.SN_AUTONOMIA;
+  const sulPc = (costo, stato) => ({ si: 'parte', chiede: 'chiede', conferma: 'chiede', no: 'no' })[A.decide({ livello: 'default', stato, costo, guardiano: A.GUARDIANO_REGISTRI })];
+  assert.equal(costi.length, A.COSTO_MAX + 1, 'la stessa scala');
+  for (const [n, costo] of costi.entries()) {
+    assert.equal(sulTelefono(costo, false, false), sulPc(n, 'pulito'), `${costo}: niente di altri`);
+    assert.equal(sulTelefono(costo, false, true), sulPc(n, 'contaminato'), `${costo}: letto in una domanda prima`);
+    // Un testo condiviso non deve far partire niente: con quello davanti il telefono chiede anche ciò che si disfa.
+    assert.equal(sulTelefono(costo, true, true), n === 1 ? 'chiede' : sulPc(n, 'contaminato'), `${costo}: letto in questa`);
+  }
+});
+
 test('i dati restano sul telefono: né backup di Google né passaggio a un telefono nuovo', () => {
   const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
   for (const a of ['android:allowBackup="false"', 'android:fullBackupContent="false"', 'android:dataExtractionRules="@xml/regole_dati"']) assert.ok(manifesto.includes(a), a);
@@ -142,7 +164,7 @@ test('i dati restano sul telefono: né backup di Google né passaggio a un telef
 test('nel file dei dati non resta nessuna chiave che il Filo per computer sa riconoscere', () => {
   const pc = leggi('src/shared/guardianoStatico.js');
   const valore = (nome) => new Function(`return ${pc.split(`const ${nome} = `)[1].match(/^\[[\s\S]*?\n {2}\]/)[0]}`)();
-  const telefono = leggi('android/app/src/main/kotlin/red/filo/app/aree/dati/Chiavi.kt');
+  const telefono = leggi('android/app/src/main/kotlin/red/filo/app/comune/contratti/Chiavi.kt');
   const elenco = (nome) => [...telefono.split(`val ${nome} = listOf(`)[1].split('\n)')[0].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`));
   // Al telefono i massimi non servono: lì una chiave si toglie, qui un testo che non finisce mai vale come allarme.
   const forme = valore('FORME_CHIAVE').map(([testa, corpo, min]) => `${testa.replace('\\b', '').replaceAll('{10,8192}', '{10,}')}${corpo}{${min},}`);
@@ -152,8 +174,46 @@ test('nel file dei dati non resta nessuna chiave che il Filo per computer sa ric
   assert.ok(telefono.includes(intestazione), intestazione);
 });
 
+test('un messaggio dell\'utente parte da un punto solo, e solo col suo tocco', () => {
+  const base = 'android/app/src/main/kotlin/red/filo/app/';
+  const tutti = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', 'android/app/src/main', 'android/app/src/mani'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\0').filter((f) => f.endsWith('.kt') && existsSync(join(ROOT, f))).map((f) => [f, leggi(f)]);
+  const dove = (re) => tutti.filter(([, testo]) => re.test(testo)).map(([f]) => f);
+  assert.deepEqual(dove(/addResultsToIntent/), [`${base}aree/ascolto/Risposte.kt`], 'chi riempie la risposta di una notifica');
+  assert.deepEqual(dove(/\bSmsManager\b|ACTION_RESPOND_VIA_MESSAGE|permission\.SEND_SMS/), [], 'nessun\'altra strada verso un messaggio');
+  assert.deepEqual(dove(/registroNotifiche\??\.rispondi\(/), [`${base}aree/perte/Invio.kt`], 'chi chiede di mandare');
+  // Il tocco nasce solo nel tasto che ha il testo davanti: chiunque altro non lo può costruire.
+  const manda = leggi(`${base}comune/componenti/Manda.kt`);
+  assert.match(manda, /class TestoToccato private constructor\(/);
+  assert.deepEqual([...manda.matchAll(/(?<!class |\[)TestoToccato\([^)]/g)].length, 1);
+  assert.deepEqual(dove(/TestoToccato\.Campo\(/), [`${base}aree/perte/Elenco.kt`]);
+  assert.deepEqual(dove(/invio\.manda\(/), [`${base}aree/perte/Elenco.kt`]);
+});
+
+test('la voce non va mai a un fornitore che il PC esclude', () => {
+  const politica = leggi('android/app/src/main/kotlin/red/filo/app/aree/voce/Politica.kt');
+  const esclusi = [...politica.split('val ESCLUSI = listOf(')[1].split('\n)')[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(esclusi, globalThis.SN_POLITICA_MODELLI.DEFAULT_EXCLUDED_PROVIDERS);
+});
+
+test('il telefono chiede il posto allo stesso server del computer, ed esclude gli stessi fornitori', () => {
+  const ingresso = (nome) => leggi(`android/app/src/main/kotlin/red/filo/app/aree/ingresso/${nome}.kt`);
+  const esclusi = [...ingresso('Regia').split('val ESCLUSI = listOf(')[1].split('\n)')[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(esclusi, globalThis.SN_POLITICA_MODELLI.DEFAULT_EXCLUDED_PROVIDERS);
+  require('../../src/shared/profiloLeggero.js');
+  assert.ok(ingresso('Regia').includes(`HAIKU = "${globalThis.SN_PROFILO_LEGGERO.HAIKU}"`), 'il modello di quando resta poco');
+  const [chiave] = leggi('src/main/auth/config.js').match(/AIza[\w-]+/);
+  assert.ok(leggi('android/app/src/main/kotlin/red/filo/app/comune/ServerDiFilo.kt').includes(`"${chiave}"`));
+  assert.ok(ingresso('Inviti').includes(leggi('src/shared/wallet.js').match(/CODE_ALPHABET = '(\w+)'/)[1]));
+});
+
+test('una risposta segnalata dal telefono la può aprire chi apre i feedback del PC', () => {
+  const [, chiave] = leggi('src/shared/feedbackPublicKey.js').match(/SN_FEEDBACK_PUBKEY = "([\w-]+)"/);
+  assert.ok(leggi('android/app/src/main/kotlin/red/filo/app/aree/edizioni/Lucchetto.kt').includes(`CHIAVE_DI_FILO = "${chiave}"`));
+});
+
 test('file e foto si leggono su ogni Android: prima il permesso vecchio, dal 13 quello delle immagini', () => {
-  const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
+  const manifesto = leggi('android/app/src/soloFile/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
   assert.match(manifesto, /android\.permission\.READ_MEDIA_IMAGES"/);
 });
@@ -189,7 +249,7 @@ test('un indirizzo letto da un QR ha gli stessi avvisi che avrebbe sul PC', () =
 });
 
 test('sui telefoni prima di Android 13 foto e file si leggono con il loro permesso, su Android 10 come su quelli prima', () => {
-  const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
+  const manifesto = leggi('android/app/src/soloFile/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
   assert.ok(manifesto.includes('android:requestLegacyExternalStorage="true"'));
 });
@@ -201,13 +261,14 @@ test('il nome fra le voci di un testo selezionato è quello del menu di Filo', (
 });
 
 test('le aree: ogni cartella è nell\'elenco, e nessuna nomina un\'altra', () => {
-  const basi = { main: 'Elenco.kt', mani: 'Separabili.kt' };
   const dove = (parte) => `android/app/src/${parte}/kotlin/red/filo/app/aree`;
-  const aree = Object.entries(basi).flatMap(([parte, elenco]) => {
-    const cartelle = readdirSync(join(ROOT, dove(parte)), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
-    assert.deepEqual([...leggi(`${dove(parte)}/${elenco}`).matchAll(/^import red\.filo\.app\.aree\.(\w+)\.\w+$/gm)].map((m) => m[1]).sort(), cartelle);
-    return cartelle.map((area) => ({ area, base: dove(parte) }));
-  });
+  const cartelle = (parte) => readdirSync(join(ROOT, dove(parte)), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => ({ area: d.name, base: dove(parte) }));
+  const elenchi = { [`${dove('main')}/Elenco.kt`]: cartelle('main'), [`${dove('soloFile')}/Separabili.kt`]: [...cartelle('mani'), ...cartelle('soloFile')], [`${dove('soloPlay')}/Separabili.kt`]: cartelle('soloPlay') };
+  for (const [elenco, sue] of Object.entries(elenchi)) {
+    const nominate = new Set([...leggi(elenco).matchAll(/^import red\.filo\.app\.aree\.(\w+)\.\w+$/gm)].map((m) => m[1]));
+    assert.deepEqual([...nominate].sort(), sue.map((a) => a.area).sort(), elenco);
+  }
+  const aree = Object.values(elenchi).flat();
   for (const { area, base } of aree) {
     for (const f of readdirSync(join(ROOT, base, area), { recursive: true }).filter((n) => n.endsWith('.kt'))) {
       const altre = [...leggi(join(base, area, f)).matchAll(/red\.filo\.app\.aree\.(\w+)/g)].map((m) => m[1]).filter((n) => n !== area && aree.some((a) => a.area === n));

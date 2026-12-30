@@ -19,7 +19,10 @@ interface Filo {
      */
     suspend fun cerca(frase: String, quanti: Int = 50): List<Evento>
 
-    /** [quando]: se la cosa è successa prima di adesso, come le notifiche di ieri ritrovate nella tendina. */
+    /**
+     * [quando]: se la cosa sta prima di adesso, come le notifiche di ieri ritrovate nella tendina, o la risposta sotto una
+     * domanda che ha aspettato la rete.
+     */
     suspend fun aggiungi(cosa: CosaNelFilo, quando: Long? = null): Evento
 
     /** Nullo se è stato tolto. */
@@ -51,9 +54,20 @@ sealed interface CosaNelFilo {
 
     /**
      * Il testo cresce con [Filo.aggiorna]; [finita] dice che non ne arriva altro, anche quando si è interrotta. [domanda]:
-     * l'evento a cui risponde. Lo dice chi la scrive: con due domande vicine l'ordine non basta a capirlo.
+     * l'evento a cui risponde. Lo dice chi la scrive: con due domande vicine l'ordine non basta a capirlo. [haLetto]: chi
+     * l'ha scritta aveva davanti un testo di altri (una pagina, un allegato, una risposta già segnata), e può riportarlo. Il
+     * segno passa così a ciò che si scrive dopo, e finché è nel contesto le azioni che durano o portano fuori chiedono.
+     * [fonti]: gli indirizzi dati dalla ricerca, come stanno nel testo. In una risposta che [haLetto] si aprono al primo tocco
+     * solo quelli: un altro può averlo composto il modello ingannato, con dentro cose dell'utente.
      */
-    data class Risposta(val testo: String, val finita: Boolean, val errore: ErroreModello? = null, val domanda: Long? = null) : CosaNelFilo
+    data class Risposta(
+        val testo: String,
+        val finita: Boolean,
+        val errore: ErroreModello? = null,
+        val domanda: Long? = null,
+        val haLetto: Boolean = false,
+        val fonti: List<String> = emptyList(),
+    ) : CosaNelFilo
 
     /**
      * [disfa]: come si annulla, se si può. Resta scritto: «Annulla» funziona anche dopo che Filo è stato chiuso. [domanda]:
@@ -70,6 +84,14 @@ sealed interface CosaNelFilo {
         /** Vero se [testo] è una domanda: allora i [seguiti] si vedono tutti, uno per riga. */
         val daScegliere: Boolean = false,
         val domanda: Long? = null,
+        /** Vero se [testo] dice cosa farebbe e non è ancora partita: la fa il primo dei [seguiti]. */
+        val aspetta: Boolean = false,
+        /** Come in [Risposta]: un titolo o un indirizzo può venire da un testo di altri. */
+        val haLetto: Boolean = false,
+        /** Perché è successo, quando non l'ha chiesto l'utente: si legge in testa alla pressione lunga. */
+        val perche: String? = null,
+        /** Non va al modello con le domande dopo. Copiarla o trascinarla sulla barra resta un gesto dell'utente. */
+        val soloQui: Boolean = false,
     ) : CosaNelFilo
 
     /**

@@ -90,9 +90,9 @@
     },
     PULSANTE_PREFERENZE: {
       via: ['impostazioni', 'pulsante'],
-      description: 'pulsanti di Preferenze e Sicurezza: prova suoni e voci, intervista, aspetto o tutto di serie, dati. Togliere un\'intervista: filo://preferences/preferences.html#restartOnboarding.',
+      description: 'pulsanti di Preferenze e Sicurezza: prova suoni e voci, intervista, aspetto o tutto di serie, dati, conti d\'uso delle icone del tasto destro. Togliere un\'intervista: filo://preferences/preferences.html#restartOnboarding.',
       properties: {
-        pulsante: S({ enum: ['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista', 'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati'] }),
+        pulsante: S({ enum: ['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista', 'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati', 'azzera_usi_icone', 'rimetti_usi_icone'] }),
         tono: S(), voce: S(),
       },
       required: ['pulsante'],
@@ -304,7 +304,7 @@
         const D = global.SN_DISPOSIZIONE_ICONE;
         const contesti = D && D.CONTESTI ? Object.keys(D.CONTESTI).join(', ') : '';
         return 'sposta un\'icona (nome del menu o id; se sconosciuta torna l\'elenco degli id): dove barra|altro della barra laterale, fila|altro_fila del tasto destro col contesto'
-          + (contesti ? ` (${contesti})` : '') + '.';
+          + (contesti ? ` (${contesti})` : '') + '; blocca|sblocca: l\'uso non la sposta, o di nuovo sì.';
       },
       properties: { icona: S(), dove: S(), contesto: S(), prima_di: S() },
       required: ['icona', 'dove'],
@@ -313,9 +313,8 @@
       via: ['home', 'pannello'],
       description: () => {
         const P = global.SN_PANNELLI_APP;
-        const cat = P ? P.catalogo('editor') : null;
-        const ids = cat ? cat.elementi.map((e) => e.id).join(', ') : '';
-        return 'il pannello a destra dell\'Editor: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento' + (ids ? ` (${ids})` : '') + '. operazione foto: modifica la foto aperta, o l\'ultima della chat, con la richiesta dell\'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).';
+        const ids = (app) => (P && P.catalogo(app) ? P.catalogo(app).elementi.map((e) => e.id).join(', ') : '');
+        return `gli strumenti a destra dell'Editor o di un file di testo o di codice aperto: apri|chiudi|blocca|sblocca|aggiungi|togli un elemento (Editor: ${ids('editor')}; file: ${ids('codice')}). operazione foto: modifica la foto aperta, o l'ultima della chat, con la richiesta dell'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).`;
       },
       properties: { operazione: S(), elemento: S(), richiesta: S() }, required: ['operazione'],
     },
@@ -447,6 +446,12 @@
       description: 'senza argomenti: quanto dura, cosa consuma, salute. modalita: risparmio|bilanciata|prestazioni; luminosita: 0-100, più, meno; chiudi: un programma; sospendi: una scheda.',
       properties: { modalita: S(), luminosita: S(), chiudi: S(), sospendi: S() }, required: [],
     },
+    // #3271 — il CONTESTO porta l'ultima lettura: questa la rifà, solo quando la domanda è su quel dato.
+    LEGGI_COMPUTER: {
+      via: ['computer', 'stato'], risultato: true,
+      description: 'rilegge adesso, solo se l\'utente chiede proprio quello (settimana: uso di Filo).',
+      properties: { cosa: S({ enum: ['batteria', 'rete', 'bluetooth', 'settimana'] }) }, required: ['cosa'],
+    },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],
       description: 'mette in ordine le icone del desktop (ordine nome|tipo|data|dimensione, verso righe|colonne).',
@@ -471,13 +476,13 @@
     // ── web ──
     CERCA_WEB: {
       via: ['web', 'cerca'], risultato: true,
-      description: 'risultati con titolo, indirizzo e un pezzo di testo.',
+      description: 'titolo, indirizzo e un pezzo di testo.',
       properties: { query: S() }, required: ['query'],
     },
     // #2272 — come metterle nella risposta lo dice l'esito: qui solo quando servono.
     IMMAGINI_WEB: {
       via: ['web', 'immagini'], risultato: true,
-      description: 'foto di cose che esistono, da mettere nella risposta se l\'utente vuole vedere qualcosa o una foto spiega meglio. Per lo sfondo della home (query in inglese) sfondo: metti la prima, alternative da scegliere, carosello (ogni quanto cambia).',
+      description: 'foto di cose vere per la risposta, se l\'utente vuole vedere qualcosa o una foto spiega meglio. Per lo sfondo della home (query in inglese) sfondo: metti la prima, alternative da scegliere, carosello (ogni quanto cambia).',
       properties: { query: S(), sfondo: SFONDO(), ogni: OGNI() }, required: ['query'],
     },
     GENERA_IMMAGINE: {
@@ -487,13 +492,13 @@
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,
-      description: 'il testo di una pagina (url, o scheda aperta per numero), anche le parti chiuse; da: il seguito. commenti: tutti i suoi commenti, se te ne chiede.',
+      description: 'il testo di una pagina (url, o numero di scheda), anche le parti chiuse; da: il seguito. commenti: tutti i suoi commenti, se te ne chiede.',
       properties: { url: S(), scheda: I(), da: I(), cerca_nel_sito: S(), commenti: B() }, required: [],
     },
     TRASCRIVI_MEDIA: {
       via: ['web', 'trascrivi'], risultato: true,
-      description: 'il parlato di un audio o video (file, pagina o scheda); da: il seguito.',
-      properties: { url: S(), scheda: I(), da: I() }, required: [],
+      description: 'il parlato di audio o video; vocale: quale, dal basso; da: il seguito.',
+      properties: { url: S(), scheda: I(), vocale: I(), da: I() }, required: [],
     },
     // #3076 — i momenti li sceglie il modello dai tempi di web(trascrivi); il taglio lo fa ffmpeg (clipVideo.js).
     RITAGLIA_VIDEO: {

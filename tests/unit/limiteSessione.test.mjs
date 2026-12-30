@@ -17,7 +17,7 @@ import {
   avvisoDaDare, durataSessione, etaContenitoreS, sessioneAllaFine, inizioDelTranscript, inizioSessione, limiteQui, statoLimite, testoLimite, uscitaGancio,
 } from '../../scripts/lib/limite-sessione.mjs';
 import { TETTO_LANCIO_MIN, USCITA_A_META, minutiDelTetto, testoAMeta, uscitaAlTetto } from '../../scripts/lib/tetto-controlli.mjs';
-import { notaRipresa, RIPRESA_MAX } from '../../scripts/routine-channel.mjs';
+import { notaRipresa, RIPRESA_MAX } from '../../scripts/lib/rilascio-ripresa.mjs';
 import { memoriaSpecVerdi, rigaVerdi, seminaVerdiDalPiano, specDaRiprendere, verdiDalPiano } from '../../scripts/lib/spec-verdi.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -202,7 +202,7 @@ test('i controlli già verdi passano alla sessione dopo nel piano, solo sullo st
 
   // Chi prende il biglietto semina dal piano prima di lavorare; finish:check passa la riga alla fermata.
   const dispatch = sorgenteDispatch(ROOT);
-  assert.match(dispatch, /seminaVerdiDalPiano\(ROOT, piano\)/);
+  assert.match(dispatch, /\['dal piano', piano\][\s\S]{0,400}seminaVerdiDalPiano\(ROOT, testo\)/);
   const finish = readFileSync(resolve(ROOT, 'scripts', 'finish-local.mjs'), 'utf8');
   assert.match(finish, /uscitaAlTetto\(\{[^}]*rigaVerdi: memoria \? rigaDeiVerdi\(memoria\.chiave, verdi\)/);
 });

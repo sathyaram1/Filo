@@ -63,7 +63,7 @@
       if (ctx.el.dispatchEvent(ev) === false) { Popup.showToast(I18n.t('toast_pasted_image')); return 'immagine'; }
     }
     if (blob && (campo(ctx) === forme().CAMPO.RICCO || (ctx?.kind === 'ce' && !testo))) {
-      if (!insertImageInEditable(blob, immagine, { nomeFile, html })) { Popup.toastErrore('toast_paste_failed'); return ''; }
+      if (!insertImageInEditable(blob, immagine, { nomeFile, html })) { Popup.toastErrore(soloTesto(ctx.el) ? 'toast_cannot_paste_image' : 'toast_paste_failed'); return ''; }
       Popup.showToast(I18n.t('toast_pasted_image'));
       return 'immagine';
     }
@@ -72,6 +72,9 @@
     if (!html || !inserisciHtml(ctx, html, testo)) insertTextAtSelection(testo || forme().testo(html));
     return 'testo';
   }
+
+  // Un editor che si dichiara «solo testo semplice»: un'immagine la prende solo la pagina, se ascolta l'incolla.
+  const soloTesto = (el) => /^plaintext/i.test(String(el?.contentEditable || ''));
 
   // Il campo del blocco sigillato (#471) prende un'immagine? Lo dice il browser dove sta il cursore, finché il fuoco è lì.
   function sigillatoRicco(ctx) {
@@ -130,6 +133,7 @@
     let file = null;
     try { file = new File([blob], nomeFile || 'image.png', { type: blob.type || 'image/png' }); } catch (_) {}
     if (file && comeIncolla(el, { file, html })) return true;
+    if (soloTesto(el)) return false;
     // Con l'HTML l'immagine porta il suo collegamento, come quando la incolla il browser.
     if ((html && comando('insertHTML', html)) || comando('insertImage', dataUrl)) return true;
 
@@ -279,6 +283,7 @@
       onForma: (forma) => pasteFromClipboard(null, forma),
       onPickHistory: (entry) => pasteHistoryEntry(entry),
       onRemoveHistory: (entry) => { chrome.runtime.sendMessage({ type: MSG.REMOVE_CLIPBOARD_ENTRY, entry }).catch(() => {}); },
+      onRestoreHistory: (entry, posto) => { chrome.runtime.sendMessage({ type: MSG.PUT_BACK_CLIPBOARD_ENTRY, entry, posto }).catch(() => {}); },
       onClearHistory: () => { chrome.runtime.sendMessage({ type: MSG.CLEAR_CLIPBOARD_HISTORY }).catch(() => {}); },
     };
   }

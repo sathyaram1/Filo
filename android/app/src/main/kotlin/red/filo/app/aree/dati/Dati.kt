@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
@@ -35,6 +37,7 @@ import red.filo.app.comune.VoceDiPagina
 import red.filo.app.comune.VoceDiPagina.Posto
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.CopiaDeiDati
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.EsitoAzione
@@ -42,6 +45,7 @@ import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Parola
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.StatoDelPosto
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.TabellaDiRicerca
 import red.filo.app.comune.contratti.TipoDiVoce
@@ -72,7 +76,7 @@ private enum class Cosa(val schermata: String, val posto: Posto, val azione: Str
     ),
     CANCELLA(
         SCHERMATA_CANCELLA, Posto.CANCELLA_TUTTO, "cancella_tutto", "Cancella tutto",
-        "Toglie da questo telefono tutto ciò che Filo ha raccolto, chiave compresa. Sveglie, eventi e messaggi già mandati restano.",
+        "Toglie da questo telefono tutto ciò che Filo ha raccolto, anche la tua chiave e il tuo posto. Sveglie, eventi e messaggi già mandati restano.",
         "cancella i dati", "svuota filo", "azzera filo", "do via il telefono",
     ),
 }
@@ -106,6 +110,7 @@ object Dati : Area {
             override val descrizione = "Apre la schermata «${cosa.testo}». ${cosa.spiegazione} Lo fa e lo conferma chi usa il telefono, da lì."
             override val costo = Costo.IN_CHAT
             override val senzaRete = true
+            override fun cosaSuccede(argomenti: JSONObject) = "Aprire «${cosa.testo}»"
             override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
                 servizi.navigazione.apri(cosa.schermata)
                 return EsitoAzione.Fatta("Aperta «${cosa.testo}»")
@@ -120,6 +125,11 @@ object Dati : Area {
         Schermata(SCHERMATA_CANCELLA) { Cancella(servizi) },
         Schermata(SCHERMATA_VUOTO) { Vuoto(servizi) },
     )
+
+    override fun copiaDeiDati(servizi: Servizi) = object : CopiaDeiDati {
+        override val ultima = servizi.lavoriSuiDati.ultima.map { it?.quando }
+        override fun apri() = servizi.navigazione.apri(SCHERMATA_SALVA)
+    }
 
     override fun avvia(servizi: Servizi) {
         servizi.lavoriSuiDati.ripulisci()
@@ -142,6 +152,7 @@ private fun Salva(servizi: Servizi, poiCancella: Boolean, daUnAvviso: Boolean) {
     val contesto = LocalContext.current
     val contenuto by lavori.contenuto.collectAsState()
     val stato by lavori.salvataggio.collectAsState()
+    val chiaveTua by remember { servizi.chiaveTua }.collectAsState(false)
     val scelta = rememberLauncherForActivityResult(CreateDocument("application/zip")) { dove -> dove?.let(lavori::salva) }
     LaunchedEffect(Unit) { lavori.conta() }
     LasciaUscendo(servizi, SCHERMATA_SALVA)
@@ -163,6 +174,7 @@ private fun Salva(servizi: Servizi, poiCancella: Boolean, daUnAvviso: Boolean) {
         apri = fatto?.takeIf { siApre }?.let { { siApre = contesto.vai(conIlFile(Intent.ACTION_VIEW, it.dove)) } },
         condividi = { fatto?.let { contesto.vai(Intent.createChooser(conIlFile(Intent.ACTION_SEND, it.dove), null)) } },
         copiaNome = { fatto?.let { contesto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(it.nome, it.nome)) } },
+        chiaveTua = chiaveTua,
     )
 }
 
@@ -204,12 +216,18 @@ private fun Cancella(servizi: Servizi) {
         lavori.conta()
         onPauseOrDispose {}
     }
+    val chiaveTua by remember { servizi.chiaveTua }.collectAsState(false)
+    val posto by remember { servizi.aree.accesso?.stato ?: MutableStateFlow(StatoDelPosto.NonServe) }.collectAsState()
     PaginaCancella(
         contenuto, ultima,
         salva = { servizi.navigazione.apri(SCHERMATA_SALVA, POI_CANCELLA) },
         cancella = { ambito.launch { lavori.cancellaTutto() } },
+        chiaveTua = chiaveTua,
+        colPosto = posto is StatoDelPosto.Dentro || posto is StatoDelPosto.Finito || posto is StatoDelPosto.InLista,
     )
 }
+
+private val Servizi.chiaveTua get() = aree.domande?.chiaveTua ?: flowOf(false)
 
 @Composable
 private fun Vuoto(servizi: Servizi) {

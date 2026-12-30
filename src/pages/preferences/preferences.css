@@ -37,6 +37,7 @@
   background: var(--sn-hover);
 }
 .sc-piu { color: var(--sn-muted); font-size: 11px; }
+.sc-passo { display: inline-flex; align-items: center; gap: 4px; }
 .sc-riga.sc-registra .sc-tasti {
   border-color: var(--sn-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sn-accent) 22%, transparent);
@@ -137,6 +138,8 @@
 .tc-aperta .tc-testo { display: block; -webkit-line-clamp: unset; line-clamp: none; }
 .tc-riga a { color: inherit; }
 .tc-riga a:hover { color: var(--sn-accent, inherit); }
+/* La firma è inchiostro scuro: sta su carta anche col tema scuro. */
+.dw-firma { display: block; height: 44px; max-width: 220px; object-fit: contain; background: #fff; border-radius: 6px; padding: 4px 8px; }
 /* In prova (#3073): la domanda e accanto lo stesso comando di Avanzate; «Vai all'impostazione» lo accende un attimo. */
 .prova-riga { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
 .prova-riga + .prova-riga { margin-top: 12px; }

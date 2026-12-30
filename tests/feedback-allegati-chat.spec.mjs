@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { gifAnimataGrande } from './helpers/gifGrande.mjs';
 
 const TETTO = 4 * 1024 * 1024;
 import { CONFIRM_HOST, confirmState, clickConfirm, scrollConfirmToEnd, aspettaConfermaPronta } from './helpers/confirm.mjs';
@@ -41,12 +42,12 @@ async function incolla(page, colori) {
   await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(colori.length, { timeout: 5000 });
 }
 
-// Quello che il modello legge nel giro dopo la conferma: l'ultima richiesta, senza le parti di sistema.
-async function esitoAlModello(app) {
-  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThan(1);
-  const chiamate = await chiamateAlModello(app);
-  return chiamate[chiamate.length - 1].filter((m) => m.role !== 'system')
-    .map((m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((c) => c.text || '').join('\n'))).join('\n');
+// Quello che il modello legge nel giro dopo la conferma: l'ultima richiesta, senza le parti di sistema. Si aspetta il
+// testo, non il numero di richieste: anche il giro con la conferma ancora aperta ne fa una.
+async function modelloLegge(app, atteso) {
+  await expect.poll(async () => ((await chiamateAlModello(app)).at(-1) || []).filter((m) => m.role !== 'system')
+    .map((m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((c) => c.text || '').join('\n'))).join('\n'),
+  { timeout: 15_000 }).toMatch(atteso);
 }
 
 async function conferma(page) {
@@ -107,7 +108,7 @@ test('un\'immagine che la chat non ha non si inventa, e una tolta nel riquadro n
   expect(p.images || []).toHaveLength(0);
   expect(p.text).toContain('Lo zoom non si ingrandisce.');
   // Il modello sa che l'immagine non è partita: senza, direbbe «inviata con la tua immagine».
-  expect(await esitoAlModello(app)).toMatch(/fatta: Segnalazione inviata[^\n]*\(partita senza allegati\)/);
+  await modelloLegge(app, /fatta: Segnalazione inviata[^\n]*\(partita senza allegati\)/);
   await rimetti(app);
   await ripristina(app);
 });
@@ -140,7 +141,7 @@ test('dopo l\'invio il modello sa quanti allegati sono partiti e quale non è sa
   await expect.poll(async () => (await depositati(app)).length, { timeout: 10_000 }).toBe(1);
   const [p] = await depositati(app);
   expect(p.files.map((f) => [f.name, f.type])).toEqual([['nota.txt', 'text/plain']]);
-  expect(await esitoAlModello(app)).toMatch(/fatta: Segnalazione inviata[^\n]*\(partita con 1 allegato; non caricati: nota\.txt\)/);
+  await modelloLegge(app, /fatta: Segnalazione inviata[^\n]*\(partita con 1 allegato; non caricati: nota\.txt\)/);
   await rimetti(app);
   await ripristina(app);
 });
@@ -259,6 +260,30 @@ test('dalla chat una foto grande e un AVIF presi dal computer partono preparati,
     expect(im.dataUrl).toMatch(/^data:image\/(jpeg|png);base64,/);
     expect(Math.floor((im.dataUrl.length - im.dataUrl.indexOf(',') - 1) * 3 / 4)).toBeLessThanOrEqual(TETTO);
   }
+  await rimetti(app);
+  await ripristina(app);
+});
+
+// #1664.2 — la registrazione di un difetto che si vede solo in movimento: se ne parte un fotogramma lo sanno l'utente,
+// prima dell'OK, e il modello, che se no dice di aver mandato la registrazione.
+test('dalla chat una GIF animata oltre i 4 MB parte ferma, e la conferma e il modello lo sanno', async ({ app }) => {
+  test.setTimeout(90_000);
+  const gif = join(cartellaTemporanea('filo-allegati-gif-'), 'menu-che-trema.gif');
+  writeFileSync(gif, gifAnimataGrande());
+  const page = await home(app);
+  await depositoFinto(app);
+  await modelloFinto(app, [{ text: '', toolCalls: [feedback({ allegati: [gif] })] }, { text: 'Inviata.' }]);
+  await chiedi(page, `manda questa registrazione con la segnalazione\nFile: ${gif}`);
+
+  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await confirmState(page))?.allegati?.[0]?.caricata, { timeout: 20_000 }).toBe(true);
+  expect((await confirmState(page)).notaAllegati).toMatch(/«menu-che-trema\.gif» parte ferma: pesa 4,\d MB.*accorciala/);
+  await page.screenshot({ path: 'tests/.shots/feedback-chat-gif-ferma.png' });
+  await conferma(page);
+
+  await expect.poll(async () => (await depositati(app)).length, { timeout: 15_000 }).toBe(1);
+  expect((await depositati(app))[0].images).toHaveLength(1);
+  await expect.poll(() => esitoAlModello(app), { timeout: 15_000 }).toMatch(/partita con 1 allegato; GIF partita ferma[^\n]*menu-che-trema\.gif/);
   await rimetti(app);
   await ripristina(app);
 });

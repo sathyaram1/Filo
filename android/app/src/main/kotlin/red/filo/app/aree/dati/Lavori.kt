@@ -122,13 +122,15 @@ internal class Lavori(private val servizi: Servizi, private val posti: Posti = P
 
     fun nomeProposto(): String = "Filo " + Instant.ofEpochMilli(adesso()).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm")) + ".zip"
 
-    /** All'avvio: toglie ciò che è rimasto a metà quando il telefono si è spento. */
+    /** All'avvio: toglie ciò che è rimasto a metà quando il telefono si è spento. Nel suo turno, o toglierebbe il file a chi comincia adesso. */
     fun ripulisci() {
         servizi.ambito.launch(Dispatchers.IO) {
-            if (alLavoro) return@launch
-            posti.appoggio.deleteRecursively()
-            ricordi.getString(IN_CORSO, null)?.let { posti.togli(it.toUri()) }
-            ricordi.edit { remove(IN_CORSO) }
+            turno.withLock {
+                if (alLavoro) return@launch
+                posti.appoggio.deleteRecursively()
+                ricordi.getString(IN_CORSO, null)?.let { posti.togli(it.toUri()) }
+                ricordi.edit { remove(IN_CORSO) }
+            }
         }
     }
 

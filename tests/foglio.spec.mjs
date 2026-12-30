@@ -159,7 +159,8 @@ test('con «Apri i fogli di calcolo in Filo» spento un CSV si apre come testo, 
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const comeTesto = (che) => expect.poll(async () => {
-    for (const w of app.windows()) if (w.url().includes('codice.html') && (await w.locator('body').innerText().catch(() => '')).includes(che)) return true;
+    // Il testo sta in una casella, che innerText non legge; la forma vuota è il testo, non la tabella del lettore (#3493).
+    for (const w of app.windows()) if (w.url().includes('codice.html') && await w.evaluate((x) => window.__filoCodice.mostrata() === '' && window.__filoCodice.vista().valore().includes(x), che).catch(() => false)) return true;
     return false;
   }, { timeout: 15000 }).toBe(true);
   try {

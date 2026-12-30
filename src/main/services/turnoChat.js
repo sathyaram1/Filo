@@ -25,6 +25,7 @@ const {
 } = require('./turniInCorso');
 const FamiglieChieste = require('./famiglieChieste');
 const ComandoSubito = require('./comandoSubito');
+const Bozza = require('./bozzaChat');
 const { preparaContesto } = require('./turnoContesto');
 const { componiRichiesta } = require('./turnoRichiesta');
 const { misuraFinestra, finestreDeiModelli } = require('./turnoFinestra');
@@ -149,9 +150,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     turno.accoglienza = true;
     if (turno.fermato) onbBefore = await saveOnboarding(Onboarding.segnaFermato(onbBefore));
   }
-  // #1376 — la corsia veloce legge il messaggio mentre il turno si prepara, solo quando lo dice la sua regola.
+  // #1376 — la corsia veloce legge il messaggio mentre il turno si prepara, solo quando lo dice la sua regola. Con lei
+  // parte il vettore del messaggio; se la bozza era già questa, tutti e due sono già pronti (#3271).
   const soloParole = Corsia.parte({ turnoDellUtente, messaggioDaFuori, accoglienza: onbActive, gettoni, citazione });
-  const corsia = turno.ctrl && soloParole && !ripresa ? Corsia.avvia(userMessage, { signal: turno.ctrl.signal }) : null;
+  const scheda = sender && sender.wc;
+  const { corsia, vettore } = turno.ctrl && soloParole && !ripresa
+    ? Bozza.delTurno(scheda, userMessage, { signal: turno.ctrl.signal }) : { corsia: null, vettore: null };
+  if (!corsia && turnoDellUtente && !ripresa) Bozza.scarta(scheda);
   const comando = ComandoSubito.crea(corsia);
   const famiglie = ripresa ? ripresa.famiglie : FamiglieChieste.crea({
     messaggio: userMessage, corsia, soloParole, signal: turno.ctrl && turno.ctrl.signal, avvia: Corsia.avvia,
@@ -177,7 +182,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const T = {
     userMessage, threadHistory, reasoningReqId, internal, dopoOk, daModello, daFuori, chatId, inVista, sender,
     sitoOsservato, doveOsservato, turnoDellUtente, onbActive, onbBefore, imageList, citazione, messaggioDaFuori, lettiDaiGettoni,
-    volo, turno, conto, corsia, comando, famiglie, ripresa, inizioTurno,
+    volo, turno, conto, corsia, vettore, comando, famiglie, ripresa, inizioTurno,
     // La risposta dell'ultimo giro, per la finestra del modello che l'ha servito.
     r: null,
   };

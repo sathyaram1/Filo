@@ -29,10 +29,15 @@ class InTestoTest {
                 CosaNelFilo.Domanda("Che dice?", listOf(Allegato.Testo("ciao"), Allegato.Link("https://esempio.it"), Allegato.Immagine("content://1", "image/png"), Allegato.File("content://2", "a.pdf", "application/pdf", 12))),
             CosaScritta("domanda", "E qui?", """{"allegati":[{"tipo":"immagine","indirizzo":"file:///1","mime":"image/jpeg","nome":"IMG_1.jpg","senzaPosizione":true},{"tipo":"file","indirizzo":"file:///2","nome":"a.pdf","mime":"application/pdf","dimensione":12,"pagine":900,"da":1,"a":600}]}""") to
                 CosaNelFilo.Domanda("E qui?", listOf(Allegato.Immagine("file:///1", "image/jpeg", "IMG_1.jpg", senzaPosizione = true), Allegato.File("file:///2", "a.pdf", "application/pdf", 12, 900, 1, 600))),
-            CosaScritta("risposta", "Sono","""{"finita":true,"errore":"RETE"}""") to CosaNelFilo.Risposta("Sono", true, ErroreModello.RETE),
+            CosaScritta("risposta", "Sono", """{"finita":true,"errore":"RETE"}""") to CosaNelFilo.Risposta("Sono", true, ErroreModello.RETE),
+            CosaScritta("risposta", "Dice che", """{"finita":true,"haLetto":true}""") to CosaNelFilo.Risposta("Dice che", true, haLetto = true),
+            CosaScritta("risposta", "Dice che", """{"finita":true,"haLetto":true,"fonti":["https://esempio.it/a"]}""") to CosaNelFilo.Risposta("Dice che", true, haLetto = true, fonti = listOf("https://esempio.it/a")),
             CosaScritta("azione", "Luce accesa", """{"azione":"accendi_luce","ricevuta":"cucina","annullata":false}""") to CosaNelFilo.Azione("Luce accesa", Disfa("accendi_luce", "cucina")),
             CosaScritta("azione", "Quale luce?", """{"azione":"accendi_luce","ricevuta":"cucina","annullata":false,"parola":"Spegni","dopo":"Era accesa","tocco":{"testo":"Apri","azione":"a","argomenti":"{}","resta":true},"seguiti":[{"testo":"Sala","azione":"accendi_luce","argomenti":"{\"stanza\":\"sala\"}","resta":false,"frase":7}],"daScegliere":true}""") to
                 CosaNelFilo.Azione("Quale luce?", Disfa("accendi_luce", "cucina", "Spegni", "Era accesa"), false, Seguito("Apri", "a", "{}", resta = true), listOf(Seguito("Sala", "accendi_luce", """{"stanza":"sala"}""", frase = 7)), true),
+            CosaScritta("azione", "Timer di 5 minuti", """{"annullata":false,"seguiti":[],"daScegliere":false,"aspetta":true}""") to CosaNelFilo.Azione("Timer di 5 minuti", aspetta = true),
+            CosaScritta("azione", "Evento preparato", """{"annullata":false,"haLetto":true}""") to CosaNelFilo.Azione("Evento preparato", haLetto = true),
+            CosaScritta("azione", "Tolto il suono", """{"annullata":false,"perche":"Scherzano","soloQui":true}""") to CosaNelFilo.Azione("Tolto il suono", perche = "Scherzano", soloQui = true),
             CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":["Posta"],"riferimento":"2026-12-22"}""") to CosaNelFilo.Gruppo("64 notifiche", 64, listOf("Posta"), "2026-12-22"),
             CosaScritta("gruppo", "64 notifiche", """{"quanti":64,"righe":[],"riferimento":"2026-12-22","schermata":"notifiche","soloQui":true}""") to
                 CosaNelFilo.Gruppo("64 notifiche", 64, emptyList(), "2026-12-22", schermata = "notifiche", soloQui = true),
@@ -67,6 +72,8 @@ class InTestoTest {
         val lette = lasciateDaTesto(scritte)
         assertEquals(listOf(Bozza.Lasciata(7, Bozza.Contenuto("ricordami", listOf(Allegato.Testo("ciao")))), Bozza.Lasciata(5, Bozza.Contenuto("il latte"))), lette)
         assertEquals(lette, lasciateDaTesto(lasciateInTesto(lette)))
+        val detta = listOf(Bozza.Lasciata(9, Bozza.Contenuto("detta al microfono", aVoce = true)))
+        assertEquals("ripresa dopo, sotto la risposta c'è ancora «Ascolta»", detta, lasciateDaTesto(lasciateInTesto(detta)))
     }
 
     /** Si salvano col nome che hanno nel codice: uno nuovo si aggiunge qui, uno che sparisce o cambia ferma la lettura. */
@@ -75,17 +82,23 @@ class InTestoTest {
         fun nomi(valori: List<Enum<*>>) = valori.joinToString(" ") { it.name }
         assertEquals("APP PERSONA CHAT IMPOSTAZIONE FILE PAGINA FILO", nomi(TipoDiVoce.entries))
         assertEquals("NOME UTENTE MODELLO", nomi(Origine.entries))
-        assertEquals("RETE CHIAVE CREDITI TETTO ALTRO", nomi(ErroreModello.entries))
+        assertEquals("RETE CHIAVE CREDITI TETTO POSTO LIMITE ALTRO", nomi(ErroreModello.entries))
         assertEquals("RICERCA QUATTRO_APP RIGA AZIONI",nomi(RigaScelta.Dove.entries))
         assertEquals("APERTA SBAGLIATA RIFIUTATA TIENILA ESCLUSA CHIESTA ABBANDONATA", nomi(RigaScelta.Gesto.entries))
-        assertEquals("SUONA SENZA_SUONO DA_PARTE", nomi(RigaNotifica.Esito.entries))
+        assertEquals("VERO STIMATO PRENOTATO", nomi(RigaSpesa.Conto.entries))
+        assertEquals("DA_SOLA LA_SUA_APP LA_NOTTE", nomi(RigaImparata.Con.entries))
+        assertEquals("SUONA SENZA_SUONO DA_PARTE",nomi(RigaNotifica.Esito.entries))
         assertEquals("DOVEVA_SUONARE NON_DOVEVA_SUONARE", nomi(RigaNotifica.Giudizio.entries))
         assertEquals("APERTA TOLTA TOLTA_DALL_APP NON_SI_SA", nomi(RigaNotifica.Fine.entries))
         assertEquals("BANCA PAGAMENTI SALUTE", nomi(RigaNotifica.Riservata.entries))
         assertEquals("SPENTO PERMESSO TELEFONO_SPENTO CHIUSO NON_SI_SA", nomi(RigaBuco.Causa.entries))
         assertEquals("ARRIVO TOLTA", nomi(RigaTempo.Cosa.entries))
+        assertEquals("PERSONA CHAT CANALE APP", nomi(RigaFonte.Genere.entries))
+        assertEquals("SEMPRE MAI SE RIMESSA FUORI", nomi(RigaFonte.Regola.entries))
         assertEquals("FOTOCAMERA SCHERMATA FOTO", nomi(RigaCodice.Da.entries))
         assertEquals("APERTO PREPARATO COPIATO", nomi(RigaCodice.Fatto.entries))
+        assertEquals("UNA SI NO TUA", nomi(RigaRisposta.Tipo.entries))
+        assertEquals("NIENTE PRONTA RIFIUTATA IN_MANO AFFIDATA MANDATA PREPARATA COPIATA NON_PARTITA", nomi(RigaRisposta.Stato.entries))
         assertEquals(
             "PERSONE CALENDARIO FOTOCAMERA MICROFONO FOTO_E_FILE FOTO AVVISI USO_DELLE_APP NOTIFICHE NON_DISTURBARE INSTALLARE CASA ASSISTENTE",
             nomi(Permesso.entries),

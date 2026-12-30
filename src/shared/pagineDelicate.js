@@ -30,11 +30,21 @@
       'deutsche-bank.de', 'commerzbank.de', 'sparkasse.de', 'ing.de', 'comdirect.de', 'dkb.de', 'ing.es', 'ing.nl',
       'abnamro.nl', 'rabobank.nl', 'ubs.com', 'postfinance.ch',
     ],
+    // Chi ha la sanità nel nome (fascicoli regionali, ASL, ospedali) lo riconosce già sanitaNelNome: qui gli altri.
     sanita: [
       'fascicolosanitario.gov.it', 'fascicolo-sanitario.it', 'sanita.finanze.it',
       'fascicolosanitario.regione.lombardia.it', 'salutelazio.it', 'synlab.it', 'cdi.it', 'lifebrain.it',
       'miodottore.it', 'idoctors.it', 'doctolib.it', 'doctolib.fr', 'doctolib.de', 'mychart.com',
       'nhsapp.service.nhs.uk', 'patientaccess.com', 'unisalute.it',
+      'sinfonia.regione.campania.it', 'apss.tn.it', 'trentinosalute.net', 'sabes.it', 'asrem.org', 'asppalermo.org',
+      'aspct.it', 'aspag.it', 'aspcl.it', 'asptrapani.it', 'aspbasilicata.it', 'aressardegna.it', 'atssardegna.it',
+      'asur.marche.it', 'asst-settelaghi.it', 'ats-milano.it', 'ats-brescia.it', 'ats-bergamo.it', 'ats-brianza.it',
+      'ats-insubria.it', 'ats-montagna.it', 'ats-pavia.it', 'ats-valpadana.it', 'aopd.veneto.it', 'aovr.veneto.it',
+      'humanitas.it', 'hsr.it', 'grupposandonato.it', 'gavazzeni.it', 'auxologico.it', 'ieo.it', 'multimedica.it',
+      'istitutotumori.mi.it', 'istituto-besta.it', 'gaslini.org', 'meyer.it', 'operapadrepio.it', 'ismett.edu',
+      'icsmaugeri.it', 'gvmnet.it', 'ifo.it', 'santagostino.it', 'affidea.it', 'bianalisi.it', 'cerbahealthcare.it',
+      'cup2000.it', 'cup24.it', 'cupweb.it', 'cupsolidale.it', 'dottori.it', 'topdoctors.it', 'monespacesante.fr',
+      'aphp.fr', 'jameda.de', 'quironsalud.com', 'kaiserpermanente.org', 'followmyhealth.com', 'healow.com',
     ],
     // Ci si entra con SPID, CIE o l'accesso di un altro sito: la password si scrive altrove, e il campo qui non si vede.
     pa: [
@@ -99,6 +109,21 @@
     return pulisci(p && p.nonDelicati);
   }
 
+  // La sanità dal nome del sito: ospedali, ASL e fascicoli regionali sono troppi per un elenco. Lo decide il codice e non
+  // un modello perché è la risposta a «posso mandare questa pagina a un modello?». Restano fuori i sanitari del bagno
+  // (sanitari, sanitaer, sanitair), «sanitation», chi finisce in «-san» + Italia, «hospitality» e Ospedaletti.
+  const SANITA_NEL_NOME = new RegExp(['fascicolo', 'sanita(?!r|er|ir|ti|lia|ly)', '(?:azienda|socio|servizio?|polo)-?sanitari',
+    'referti', '(?:^|[.-])nhs[.-]', 'ospedal(?!ett)', 'policlinic', 'mychart', 'patient-?portal', 'hospital(?!i[tdz]|et)', 'hopita(?:l|ux)',
+    'krankenh(?:aus|aeus)', 'klinikum'].join('|'));
+  // «Salute» in inglese è un saluto, e le sigle corte altrove vogliono dire altro: valgono solo sui siti italiani.
+  // «ao» conta solo in testa: più avanti è la provincia di Aosta.
+  const SANITA_ITALIANA = /salute|(?:^|[.-])(?:a?usl|asl|a?ulss)|^ao[.-]|(?:^|[.-])(?:asst|asp|aou|aorn|aosp|irccs|fse|cup)\d*[.-]/;
+  function sanitaNelNome(h, url) {
+    if (SANITA_NEL_NOME.test(h) || (/\.(?:it|ch|sm)$/.test(h) && SANITA_ITALIANA.test(h))) return true;
+    // Il portale MyChart di molti ospedali è una cartella del loro sito: https://ospedale.example/MyChart/.
+    return /^https?:\/\/[^/?#]+\/mychart(?:[-_]?(?:prd|prod|web))?(?:[/?#]|$)/i.test(String(url).trim());
+  }
+
   // Il motivo per cui una pagina è delicata ('utente', una categoria dell'elenco, 'campi'), o null. `campi(host)` dice se
   // il sito ha mostrato un campo password o carta.
   function classifica(url, { sitiUtente: propri = [], elenco: categorie = PREDEFINITI, campi = null, nonDelicati: tolti = [] } = {}) {
@@ -108,6 +133,7 @@
     for (const [k, lista] of Object.entries(categorie || {})) {
       if (Array.isArray(lista) && dentro(h, lista)) return k;
     }
+    if (sanitaNelNome(h, url)) return 'sanita';
     if (typeof campi === 'function' && campi(h) && !dentro(h, pulisci(tolti))) return 'campi';
     return null;
   }

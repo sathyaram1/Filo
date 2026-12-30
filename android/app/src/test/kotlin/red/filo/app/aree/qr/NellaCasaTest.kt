@@ -43,7 +43,7 @@ class NellaCasaTest {
     @Before
     fun apri() {
         schermo.activity.application.conIDomini().leAppDiTutti()
-        servizi = ServiziFinti(schermo.activity, listOf(Casa, Qr))
+        servizi = ServiziFinti(schermo.activity, listOf(Casa, Qr)).conIQrAccesi()
         servizi.permessi.stati[Permesso.FOTO] = StatoPermesso.NEGATO
         servizi.aree.avvia()
         val casa = Casa.schermate(servizi).single()

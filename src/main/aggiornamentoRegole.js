@@ -239,16 +239,20 @@ function fileDaAncorare(info) {
 // quando questa release non ha documento e `altre` vero se ne esiste almeno uno. Raccolta vuota: il server non ha
 // ancorato ancora niente. Il controllo si accende da solo alla prima àncora, e il server non ne cancella.
 // `file`: [{ nome, sha512 }], tutti quelli che il feed elenca. Esiti: coincide, spenta, manca, diversa, illeggibile.
+// `manca` non è un rifiuto (#3779): fra la pubblicazione e l'àncora passano minuti, e Mac e Linux arrivano dopo Windows.
 function esitoAncora({ file, ancora } = {}) {
   if (!ancora || ancora.letta !== true) return { esito: 'illeggibile' };
   if (!ancora.impronte) return ancora.altre === false ? { esito: 'spenta' } : { esito: 'manca' };
   if (!Array.isArray(file) || !file.length) return { esito: 'diversa', nome: null };
+  let senza = null;
   for (const f of file) {
     const nome = f && typeof f.nome === 'string' ? f.nome : null;
     const sha = f && typeof f.sha512 === 'string' ? f.sha512 : '';
-    if (!nome || !sha || !proprio(ancora.impronte, nome) || ancora.impronte[nome] !== sha) return { esito: 'diversa', nome };
+    if (!nome || !sha) return { esito: 'diversa', nome };
+    if (!proprio(ancora.impronte, nome)) senza = senza || nome;
+    else if (ancora.impronte[nome] !== sha) return { esito: 'diversa', nome };
   }
-  return { esito: 'coincide' };
+  return senza ? { esito: 'manca', nome: senza } : { esito: 'coincide' };
 }
 
 // L'impronta che il ricordo tiene per l'installazione all'avvio: con l'àncora accesa solo una delle impronte ancorate

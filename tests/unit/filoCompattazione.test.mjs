@@ -256,6 +256,12 @@ test('da un tratto sospetto le memorie aspettano l\'utente, da uno pulito entran
   assert.equal(attesa.length, 1);
   await Comp.decidi(attesa[0].id, false);
   assert.deepEqual(await Comp.inAttesa(), []);
+  // Scartata per sbaglio torna com'era, una volta sola (#2556).
+  assert.equal(await Comp.rimettiProposta('altra'), false);
+  assert.equal(await Comp.rimettiProposta(attesa[0].id), true);
+  assert.deepEqual(await Comp.inAttesa(), attesa);
+  assert.equal(await Comp.rimettiProposta(attesa[0].id), false);
+  await Comp.decidi(attesa[0].id, false);
   assert.deepEqual(scritte, []);
 
   const pulito = azzera({ memorie: ['Ha due gatti, Miso e Pepe.'] });

@@ -23,8 +23,10 @@ const prepara = (page, html, imposta) => page.evaluate(({ html, imposta }) => {
   getSelection().removeAllRanges();
   getSelection().addRange(r);
 }, { html, imposta });
-async function incolla(app, page, testo) {
-  await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), testo);
+async function incolla(app, page, testo, formattato = '') {
+  await app.evaluate(({ clipboard, ClipboardItem }, [t, h]) => (h ? clipboard.write([new ClipboardItem({
+    'text/plain': new Blob([t], { type: 'text/plain' }), 'text/html': new Blob([h], { type: 'text/html' }),
+  })]) : clipboard.writeText(t)), [testo, formattato]);
   const t0 = Date.now();
   await page.keyboard.press('Control+V');
   await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
@@ -128,6 +130,30 @@ test('una selezione da un paragrafo a una voce di elenco o al paragrafo dopo, e 
     await page.keyboard.type('!');
     expect((await foglio(page)).some((b) => b.startsWith('p:R3999!')), dove).toBe(true);
     await expect.poll(() => page.evaluate(() => /R2000"/.test(localStorage.getItem('filo.editor.collection') || '')), { timeout: 15_000, message: `${dove}: salvato` }).toBe(true);
+    await page.keyboard.press('Control+Z');
+    await page.keyboard.press('Control+Z');
+    await expect.poll(() => html(page), { message: `${dove}: annullato` }).toBe(prima);
+  }
+});
+
+test('più righe coi loro collegamenti a metà di un paragrafo, di una voce, di una citazione o di un titolo: i collegamenti restano e il testo attorno pure', async ({ app, openTab }) => {
+  const page = await apri(openTab);
+  const copia = '<p>Uno <a href="https://a.test/1?x=1&amp;y=2">primo</a></p><p>Due</p><p><a href="https://b.test/">terzo</a> fine</p>';
+  for (const [dove, foglioHtml, sel, attese] of [
+    ['paragrafo', '<p>Testo mio</p><p>sotto</p>', 'p', ['p:TestoUno primo', 'p:Due', 'p:terzo fine mio', 'p:sotto']],
+    ['elenco', '<ul><li>Testo mio</li><li>altra</li></ul>', 'li', ['li:TestoUno primo', 'li:Due', 'li:terzo fine mio', 'li:altra']],
+    ['citazione', '<blockquote>Testo mio</blockquote><p>sotto</p>', 'blockquote', ['blockquote:TestoUno primo', 'blockquote:Due', 'blockquote:terzo fine mio', 'p:sotto']],
+    ['titolo', '<h2>Testo mio</h2><p>sotto</p>', 'h2', ['h2:TestoUno primo', 'p:Due', 'p:terzo fine mio', 'p:sotto']],
+  ]) {
+    await prepara(page, foglioHtml, `r.setStart(t('${sel}'), 5);`);
+    const prima = await html(page);
+    await incolla(app, page, 'Uno primo\nDue\nterzo fine', copia);
+    expect(await foglio(page), dove).toEqual(attese);
+    expect(await page.evaluate(() => [...document.querySelectorAll('#doc a')].map((a) => [a.textContent, a.getAttribute('href')])), dove)
+      .toEqual([['primo', 'https://a.test/1?x=1&y=2'], ['terzo', 'https://b.test/']]);
+    // Si continua a scrivere fra quello che è entrato e quello che c'era, fuori dal collegamento.
+    await page.keyboard.type('!');
+    expect((await foglio(page)).some((b) => b.endsWith(':terzo fine! mio')), dove).toBe(true);
     await page.keyboard.press('Control+Z');
     await page.keyboard.press('Control+Z');
     await expect.poll(() => html(page), { message: `${dove}: annullato` }).toBe(prima);

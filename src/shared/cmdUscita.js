@@ -7,7 +7,7 @@
   const {
     LETTORI, ELENCHI, ELENCHI_COL_TESTO, ELENCA_CARTELLA, SPOSTAMENTI, LETTI_DAL_TUBO, operandiLettore, operandiGrep,
     operandiFindstr, operandiSls, operandiRg, argomenti, dove, fuoriDa, contesto, assolutoDi, valoreDuePunti, parametro,
-    qualeFind, shellPosix, forsePowerShell, JOLLY, nomeNorm, segniInterni, mascheraSeparatori, rimettiSeparatori,
+    qualeFind, shellPosix, forsePowerShell, JOLLY, nomeNorm, segniInterni, mascheraSeparatori, sequenzaDiTubi,
     famigliaDi, comeLaShell, programOf, dequote, spostati, chiaveCwd,
   } = P;
   // Solo nel main (e nelle prove): un collegamento si segue sul disco. Senza, vale il percorso scritto.
@@ -197,20 +197,6 @@
     else if (prog === 'findstr' || (prog === 'find' && qualeFind(c) === 'windows')) cerca = operandiFindstr(testi);
     else if (prog === 'rg') cerca = operandiRg(testi, { ...c, dalTubo: true });
     return !!cerca && !cerca.ignoto && !cerca.nomi && !cerca.ricorsivo && !cerca.file.length;
-  }
-
-  // Una riga in sequenze (`&&`, `||`, `;`) di tubi: [[pezzo, …], …], o null davanti a redirezioni e sostituzioni.
-  function sequenzaDiTubi(riga) {
-    if (/[`<>]|\$\(|\$\{|\r|\n/.test(riga)) return null;
-    const parti = riga.split(/\s*(?:&&|\|\||;)\s*/).filter(Boolean);
-    const out = [];
-    for (const p of parti) {
-      if (p.includes('&')) return null;
-      const segs = p.split('|').map((s) => rimettiSeparatori(s.trim()));
-      if (segs.some((s) => !s)) return null;
-      out.push(segs);
-    }
-    return out;
   }
 
   // Le letture di una riga come la legge la shell: una sequenza di letture e `cd`, ogni pezzo in ogni cartella possibile.

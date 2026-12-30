@@ -657,9 +657,10 @@
   function fuoriElenco(d) { return !!(d.esito && d.esito.automatica && d.esito.fuoriElenco === true); }
 
   function etichettaDi(o) { return o ? D.etichettaAzione(o.azione, stato.riferimenti) : null; }
-  // In un «da fare» il contesto dice perché serve e il problema i passi; le opzioni sono i pulsanti per chiuderlo.
+  // In un «da fare» il contesto dice perché serve, le opzioni sono i pulsanti per chiuderlo; quelli di prima dei `passi`
+  // (#1972) hanno la guida nel problema.
   function nomiSezioni(d) {
-    if (D.daFare(d)) return { contesto: 'Perché serve', problema: 'Cosa fare', opzioni: 'Quando hai finito', consiglio: 'Consiglio' };
+    if (D.daFare(d)) return { contesto: 'Perché serve', problema: D.passiPerOpzione(d).length ? 'Problema' : 'Cosa fare', opzioni: 'Quando hai finito', consiglio: 'Consiglio' };
     // Opzioni e consiglio sono nati per il caso di questa: chi ne assorbe altre lo dice prima del clic (§3.6).
     const solo = d.proposta || assorbiteDi(d).length ? ', solo per questo caso' : '';
     return { contesto: 'Contesto', problema: 'Problema', opzioni: `Opzioni${solo}`, consiglio: `Consiglio${solo}` };
@@ -735,6 +736,16 @@
     });
     return sezione('mg-dq-opz', nomiSezioni(d).opzioni, lista);
   }
+
+  function passi(d) {
+    const corpo = window.SN_MG_PASSI.disegna(d, {
+      chiedi,
+      avvisa: (testo, tipo) => { avvisi.set(d.id, { testo, tipo }); disegnaDettaglio(); },
+    });
+    return corpo && sezione('mg-dq-passi-sez', D.INTESTAZIONE_PASSI, corpo);
+  }
+  // Sotto le opzioni; in un «da fare» sopra i suoi pulsanti, che si premono a passi finiti.
+  const opzioniEPassi = (d) => (D.daFare(d) ? [passi(d), opzioni(d)] : [opzioni(d), passi(d)]);
 
   function consiglio(d) {
     const o = consigliata(d);
@@ -828,6 +839,7 @@
     if (!e || !e.ok || d.stato !== 'chiusa') return '';
     const il = e.applicataIl ? ` ${ilGiorno(e.applicataIl)}` : '';
     if (e.nonServiva) return 'Non serviva: il lavoro è già fuso con questa scelta.';
+    if (e.chiedeFiducia) return `Fatto${il}: il lavoro è nei Ricevuti, parte quando lo segni fidato.`;
     if (e.accodata) return `Fatto${il}: la prende il prossimo giro di lavoro.`;
     if (e.rimandata) return `Fatto${il}: il lavoro torna in verifica con la ${e.automatica ? '' : 'tua '}risposta.`;
     if (e.lavoroArchiviato) return 'Il lavoro è archiviato: la risposta non lo riapre.';
@@ -956,7 +968,7 @@
       const ora = quando(t.ora, true);
       if (ora) head.appendChild(el('span', 'mg-dq-data', ora));
       li.appendChild(head);
-      if (t.testo) li.appendChild(tipoAutore === 'owner' ? testoConAllegati(t.testo) : md(t.testo));
+      if (t.testo) li.appendChild(tipoAutore === 'owner' ? window.SN_MG_ALLEGATI.testoConAllegati(t.testo) : md(t.testo));
       ol.appendChild(li);
     }
     return sezione('mg-dq-conv', 'Conversazione', ol);
@@ -1039,30 +1051,6 @@
     return `Rimettila fra quelle da rispondere: ${da ? `il principio di ${da}` : 'il principio usato'} resta da rivedere finché non rispondi`;
   }
 
-  // Il turno dell'owner porta gli allegati come righe-marcatore: a schermo diventano i loro nomi.
-  function testoConAllegati(testo) {
-    const TH = window.SN_FEEDBACK_THREAD;
-    const box = el('div', 'mg-dq-turno-tuo');
-    const parole = [];
-    const trovati = [];
-    for (const riga of String(testo || '').split('\n')) {
-      const a = TH && typeof TH.parseAttachmentLine === 'function' ? TH.parseAttachmentLine(riga) : null;
-      if (a) trovati.push(a); else parole.push(riga);
-    }
-    const t = parole.join('\n').trim();
-    if (t) box.appendChild(el('div', '', t));
-    if (trovati.length) {
-      const riga = el('div', 'mg-dq-allegati');
-      let immagini = 0;
-      for (const a of trovati) {
-        if (a.kind === 'img') immagini += 1;
-        riga.appendChild(el('span', 'mg-dq-allegato', a.kind === 'img' ? `Immagine ${immagini}` : (a.name || 'allegato')));
-      }
-      box.appendChild(riga);
-    }
-    return box;
-  }
-
   function blocco(d) {
     const art = el('article', 'mg-dq');
     art.dataset.id = idDi(d);
@@ -1092,7 +1080,7 @@
     // Su una chiusa da fidare le note stanno aperte sopra i tasti: si leggono prima di «Segna fidata» (#2078).
     const primaDeiTasti = !!note && fidabile(d);
     if (primaDeiTasti) note.open = true;
-    for (const parte of [assorbite(d), opzioni(d), consiglio(d), esito(d), daChiave(d), automatica(d), principio, conversazione(d),
+    for (const parte of [assorbite(d), ...opzioniEPassi(d), consiglio(d), esito(d), daChiave(d), automatica(d), principio, conversazione(d),
       primaDeiTasti ? note : null, risposta(d), primaDeiTasti ? null : note]) if (parte) art.appendChild(parte);
     return art;
   }
@@ -1183,7 +1171,7 @@
       if (ok.length) box.appendChild(el('p', 'mg-dom-conferma-ok', `Applicato a ${ok.length === 1 ? 'una domanda' : `${ok.length} domande`}:`));
       if (ok.length) box.appendChild(elenco(ok.map((e) => ({ id: e.id, testo: conNota(e) }))));
       if (acc.length) box.appendChild(el('p', 'mg-dom-conferma-fuori', `Decisione accodata per ${acc.length === 1 ? 'una domanda' : `${acc.length} domande`}, il lavoro resta dov'è:`));
-      if (acc.length) box.appendChild(elenco(acc.map((e) => ({ id: e.id, testo: e.nota || [e.etichetta, `non era fermo: è ${statoDetto(e.esito.statoLavoro)}, la decisione resta accodata`].filter(Boolean).join(', ') }))));
+      if (acc.length) box.appendChild(elenco(acc.map((e) => ({ id: e.id, testo: e.nota || [e.etichetta, e.esito.chiedeFiducia ? 'il lavoro è nei Ricevuti, parte quando lo segni fidato' : `non era fermo: è ${statoDetto(e.esito.statoLavoro)}, la decisione resta accodata`].filter(Boolean).join(', ') }))));
       if (ko.length) box.appendChild(el('p', 'mg-dom-conferma-err', `Non applicato a ${ko.length === 1 ? 'una domanda' : `${ko.length} domande`}:`));
       if (ko.length) box.appendChild(elenco(ko.map((e) => ({ id: e.id, testo: e.dettaglio || e.errore || 'errore' }))));
     } else if (voci.length) {
@@ -1585,6 +1573,8 @@
         if (o.bozza) righe.push('   Bozza: ha una schermata, che si vede in Gestione');
       });
     }
+    const guida = D.righePassi(d);
+    if (guida.length) righe.push('', `${D.INTESTAZIONE_PASSI}:`, ...guida);
     if (d.consiglio && d.consiglio.perche) righe.push('', `${nomi.consiglio}: opzione ${d.consiglio.opzione + 1}, ${d.consiglio.perche}`);
     const e = esito(d);
     if (e) righe.push('', `Esito: ${e.textContent}`);

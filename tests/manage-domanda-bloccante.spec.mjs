@@ -146,6 +146,7 @@ test('il guasto con la sua domanda sta in Aspettano col segno; uno di prima, sen
 
 for (const [esito, testo] of [
   [{ accodata: true }, /la prende il prossimo giro di lavoro/],
+  [{ chiedeFiducia: true, accodata: true }, /il lavoro è nei Ricevuti, parte quando lo segni fidato/],
   [{ nonServiva: true }, /Non serviva: il lavoro è già fuso con questa scelta/],
   [{ rimandata: true }, /il lavoro torna in verifica con la tua risposta/],
   [{ lavoroArchiviato: true }, /Il lavoro è archiviato: la risposta non lo riapre/],

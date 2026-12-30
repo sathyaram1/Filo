@@ -24,7 +24,12 @@ const LETTI = {
   [MSG.WALLET_OWNER_KNOBS_SET]: (m) => { Object.assign(stato.utenti, m.patch); return { ok: true, knobs: { ...stato.utenti }, applicate: { ok: true, errori: [] } }; },
   [MSG.AUTOMATION_GET]: () => ({ ok: true, ...stato.auto }),
   [MSG.AUTOMATION_SET]: ({ type, ...m }) => { Object.assign(stato.auto, m); return { ok: true, ...stato.auto }; },
-  [MSG.AUTOMATION_JUDGE_BUDGET_GET]: () => ({ ok: true, tettoUsd: 2, maxCaratteri: 5000 }),
+  [MSG.AUTOMATION_JUDGE_BUDGET_GET]: () => ({ ok: true, tettoUsd: 2, maxCaratteri: 5000, settimanaUsd: 20 }),
+  [MSG.AUTOMATION_JUDGE_BUDGET_SET]: ({ type, ...m }) => ({ ok: true, tettoUsd: 2, maxCaratteri: 5000, settimanaUsd: 20, ...m }),
+  [MSG.COSTI_MODELLI_GET]: () => ({
+    ok: true, righe: [{ nome: 'giudice 1', settimana: { chiamate: 9, chiave: 4.1 } }, { nome: 'riassunto', settimana: { chiamate: 2, chiave: 0.3 } }],
+    conto: { settimana: { spesa: 4.4 }, proiezione: 12 },
+  }),
   [MSG.AUTOMATION_SESSIONS_GET]: () => ({ ok: true, ...stato.sessioni }),
   [MSG.AUTOMATION_SESSIONS_SET]: ({ type, ...m }) => { Object.assign(stato.sessioni, m); return { ok: true, ...stato.sessioni }; },
   [MSG.AUTOMATION_CAPS_GET]: () => ({ ok: true, ...stato.caps }),
@@ -116,6 +121,17 @@ test('la soglia del conto Google si trova, prende euro e centesimi, e si toglie 
   assert.equal((await esegui()).output.dopo, '2,5 €');
   await (await chiedi({ chiave: 'soglia google', valore: 'togli' })).esegui();
   assert.deepEqual(scritture, [{ type: MSG.AUTOMATION_CAPS_SET, googleSogliaGiorno: 2.5 }, { type: MSG.AUTOMATION_CAPS_SET, googleSogliaGiorno: false }]);
+});
+
+test('il budget dei giudici si cambia a parole, e la spesa della settimana si legge posto per posto (#3435)', async () => {
+  const { a, esegui } = await chiedi({ chiave: 'budget dei giudici', valore: '30 dollari' });
+  assert.match(AL.describe(a), /Budget dei modelli del server[^\n]* → 30 \$[\s\S]*Adesso: 20 \$/);
+  assert.equal((await esegui()).output.dopo, '30 $');
+  assert.deepEqual(scritture, [{ type: MSG.AUTOMATION_JUDGE_BUDGET_SET, settimanaUsd: 30 }]);
+  const leggi = async () => (await Azioni.LEGGI_GESTIONE({ cerca: 'spesa giudici settimana' })).output.righe.join('\n');
+  assert.match(await leggi(), /Speso questa settimana: 4,40 \$, previsto a domenica: 12,00 \$\. giudice 1: 4,10 \$; riassunto: 0,30 \$/);
+  guasti.add(MSG.COSTI_MODELLI_GET);
+  assert.match(await leggi(), /La spesa non si è letta/);
 });
 
 test('il riquadro mostra il valore di adesso e quello nuovo, e il sì scrive coi messaggi della pagina', async () => {

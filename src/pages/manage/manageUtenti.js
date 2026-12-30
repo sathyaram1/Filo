@@ -347,7 +347,7 @@
       apriMenu([
         [filtro ? 'Mostra tutte le persone' : 'Mostra solo i posti attivi', scegli],
         ...(noto ? [['Copia il numero', () => copia(String(n))]] : []),
-      ], ev.clientX, ev.clientY);
+      ], ev.clientX, ev.clientY, null, { elemento: li });
     });
     return li;
   }
@@ -491,7 +491,7 @@
         ...(n != null ? [['Copia il numero', () => copia(String(n))]] : []),
         ...(noto ? [['Apri i contatori', apriContatori]] : []),
         ['Rileggi', () => { loadInstallazioni().catch(() => {}); }],
-      ], ev.clientX, ev.clientY);
+      ], ev.clientX, ev.clientY, null, { elemento: li });
     });
     return li;
   }
@@ -523,7 +523,7 @@
       apriMenu([
         ...(copiabile != null ? [['Copia il numero', () => copia(String(copiabile))]] : []),
         ['Rileggi', () => { loadAnonimi().catch(() => {}); }],
-      ], ev.clientX, ev.clientY);
+      ], ev.clientX, ev.clientY, null, { elemento: li });
     });
     return li;
   }
@@ -705,7 +705,7 @@
         }
       }],
       ...(personale ? [['Torna al limite di tutti', () => salvaLimite(r, null)]] : []),
-    ], x, y, r);
+    ], x, y, r, { elemento: r.tr });
   }
 
   // `di` è la riga a cui il menu appartiene: se la riga sparisce in una rilettura, il menu se ne va con lei.

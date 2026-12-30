@@ -22,7 +22,8 @@ async function apriServer(biscotti = []) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Set-Cookie': 'finestra=sua; Path=/' });
       res.end(`<!doctype html><html><body style="padding:40px">
         <a id="exe" href="/setup.exe">Scarica il programma</a>
-        <a id="pdf" href="/report.pdf">Scarica il report</a></body></html>`);
+        <a id="pdf" href="/report.pdf">Scarica il report</a>
+        <a id="txt" href="/referto.txt">Scarica il referto</a></body></html>`);
       return;
     }
     biscotti.push(String(req.headers.cookie || ''));
@@ -121,6 +122,14 @@ test('in incognito un programma chiede prima di scendere e la voce resta alla su
     const tolto = await shell.evaluate((x) => window.filoShell.downloads.remove(x), id);
     expect(tolto && tolto.ok).toBe(true);
     expect(await statoDi(incog, 'setup.exe')).toBe('completed');
+
+    // Un testo scaricato qui si apre nel lettore di questa finestra, mai in quella normale (#3493).
+    await page.locator('#txt').click();
+    await expect.poll(() => statoDi(incog, 'referto.txt'), { timeout: 20000 }).toBe('completed');
+    const testo = (await elenco(incog)).find((it) => it.filename === 'referto.txt').id;
+    expect(await incog.evaluate((x) => window.filoShell.downloads.openFile(x), testo)).toMatchObject({ ok: true, lettore: true });
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
+      .flatMap((w) => w._filoTabs.tabs.filter((t) => /codice\.html\?f=/.test(t.url || '')).map(() => !!w._filoIncognito))), { timeout: 15000 }).toEqual([true]);
 
     // Chiusa la finestra, le voci se ne vanno con lei; il file scaricato resta.
     await app.evaluate(({ BrowserWindow }) => {

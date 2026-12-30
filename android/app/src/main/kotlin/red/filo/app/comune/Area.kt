@@ -3,15 +3,22 @@ package red.filo.app.comune
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import red.filo.app.comune.contratti.Accesso
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.CopiaDeiDati
+import red.filo.app.comune.contratti.CorrezioniDelleNotifiche
 import red.filo.app.comune.contratti.Domande
+import red.filo.app.comune.contratti.FiltroDelleNotifiche
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
+import red.filo.app.comune.contratti.Microfono
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.PassoDiAvvio
+import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.Risultati
+import red.filo.app.comune.contratti.Segnalazioni
 import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 
@@ -46,6 +53,25 @@ interface Area {
     /** Chi tiene e prepara le cose allegate: lo porta un'area sola. */
     fun argomenti(servizi: Servizi): Argomenti? = null
 
+    /** Le correzioni sulle notifiche che possono uscire dal telefono: le porta un'area sola, quella che le filtra. */
+    fun correzioni(servizi: Servizi): CorrezioniDelleNotifiche? = null
+
+    /** Chi ascolta dalla barra: lo porta un'area sola. */
+    fun microfono(servizi: Servizi): Microfono? = null
+
+    /** Il posto con cui chiede chi non ha una chiave sua: lo porta un'area sola. */
+    fun accesso(servizi: Servizi): Accesso? = null
+
+    /** Chi legge e conserva le notifiche, e chi decide se devono suonare: ognuno lo porta un'area sola. */
+    fun registroNotifiche(servizi: Servizi): RegistroDelleNotifiche? = null
+    fun filtro(servizi: Servizi): FiltroDelleNotifiche? = null
+
+    /** A chi si segnala una risposta: lo porta un'area sola. */
+    fun segnalazioni(servizi: Servizi): Segnalazioni? = null
+
+    /** La copia dei dati in un file: la porta un'area sola. */
+    fun copiaDeiDati(servizi: Servizi): CopiaDeiDati? = null
+
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null
 
@@ -74,6 +100,10 @@ class VoceDiPagina(
     /** Quella della pressione lunga. */
     val spiegazione: String,
     val valore: Flow<String?> = flowOf(null),
+    /** Una frase da leggere prima di toccare, come cosa esce dal telefono: sta sotto il nome, per intero. */
+    val sotto: Flow<String?>? = null,
+    /** Nullo: c'è sempre. Falso finché quella riga non può fare niente. */
+    val siVede: Flow<Boolean>? = null,
     /** Ciò che di quella cambia, come l'ora dell'ultimo controllo: si legge dopo la spiegazione. */
     val stato: () -> String? = { null },
     /** Cosa toccare nella pagina di Android che il tocco apre: si legge prima di uscire da Filo. Nullo: il tocco fa e basta. */
@@ -85,5 +115,5 @@ class VoceDiPagina(
     val alTocco: suspend () -> Unit,
 ) {
     /** L'ordine della pagina (punto 6.11 della pagina di disegno). */
-    enum class Posto { CASA, MODELLO, COSA_VEDE_FILO, COPIA_DEI_DATI, CANCELLA_TUTTO, AGGIORNAMENTI, ASPETTO }
+    enum class Posto { CASA, ASSISTENTE, MODELLO, COSA_VEDE_FILO, COPIA_DEI_DATI, CANCELLA_TUTTO, AGGIORNAMENTI, ASPETTO }
 }

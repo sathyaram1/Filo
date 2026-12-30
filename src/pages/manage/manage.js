@@ -193,7 +193,7 @@
     'priorityDotsHtml', 'domandaBadgeHtml', 'segnoFermataHtml', 'statePublicHtml', 'localBadgeHtml',
     'ritiratoBadgeHtml', 'fiduciaSegnoHtml',
     'chiudiRiapertura', 'apriRiapertura', 'rispostaOfferta', 'setClarifyMsg', 'pannelloRisposta',
-    'titoloLavoroLocale', 'renderActions', 'applyAction', 'fidatoEInCodaGesto',
+    'titoloLavoroLocale', 'renderActions', 'applyAction', 'fidatoEInCodaGesto', 'commentoAlSicuro',
     'renderList', 'apriDomandaDelFeedback',
     'selectTab', 'schedaAttiva', 'aggiornaSchedeVisibili', 'sceltaApertura',
     'mostraNelFiltro', 'impostaSoloNonFidate', 'aggiornaFiltroFiducia', 'updateLivelliFiltro',

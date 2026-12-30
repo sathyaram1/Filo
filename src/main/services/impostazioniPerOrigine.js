@@ -19,6 +19,7 @@ const CANALI_WEB = Object.freeze(new Set([
   'filo:chiudi-pagina', 'filo:cmd-freccia', 'filo:trascina-bordo', 'filo:conferma', 'filo:conferma-ritira',
   'filo:documento-riscritto', 'filo:esc-usato', 'filo:pezzi-aperti',
   'filo:volume-lettore', 'filo:volume-uscite', 'filo:volume-legge', 'filo:volume-fatto',
+  'filo:pagina-al-buio', 'filo:pagina-al-buio-scarta', 'filo:memoria-locale', 'filo:memoria-locale-cambia',
 ]));
 
 // Le domande (tipi di filo:message) che il codice di Filo dentro le pagine fa davvero: da un sito ogni altra si
@@ -26,11 +27,11 @@ const CANALI_WEB = Object.freeze(new Set([
 const DOMANDE_WEB = Object.freeze(new Set([
   '_storage:get', '_storage:set', '_storage:remove', 'get_settings', 'update_settings',
   'accesso_credenziali', 'ad_skip_click', 'ad_skip_config', 'ad_skip_here', 'ai_request',
-  'aiuto_alla_pagina', 'aiuto_allo_strato', 'aiuto_apri_file', 'aiuto_cerca_documenti', 'aiuto_commenti', 'aiuto_documenti_ferma',
+  'aiuto_alla_pagina', 'aiuto_allo_strato', 'aiuto_apri_file', 'aiuto_cerca_documenti', 'aiuto_commenti', 'aiuto_copia_pronta', 'aiuto_documenti_ferma',
   'aiuto_esito', 'aiuto_ferma', 'aiuto_mostra_file', 'aiuto_stato', 'aiuto_trascina_file',
   'appunti_di_filo', 'apri_collegamento_filo', 'apri_comunque', 'audio_host_check', 'auth_signin_clic', 'auth_status',
   'avvisi_zone', 'barra_etichette', 'barra_trascina', 'campi_delicati', 'chat_accanto',
-  'capture_feedback_topbar', 'capture_visible_tab', 'clear_clipboard_history', 'close_other_menus', 'close_tab', 'contagocce',
+  'capture_feedback_topbar', 'capture_visible_tab', 'clear_clipboard_history', 'close_other_menus', 'close_tab', 'combinazioni_stato', 'contagocce',
   'contatori_evento', 'contatori_uso', 'controlla_campo', 'cookies_accesso', 'cookies_answer_base', 'cookies_banner_tokens',
   'credenziali_inviate', 'credenziali_sito', 'credenziali_stato', 'cookies_config', 'cookies_frame_banner', 'cookies_outcome', 'cookies_rule', 'copy_image_to_clipboard',
   'copy_text_to_clipboard', 'correttore_impara', 'download_image', 'download_link',
@@ -39,10 +40,10 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'fila_finestra_esegui', 'filo_aiuto_nuovo', 'filo_aiuto_testo_di_altri', 'filo_confirm_action',
   'filo_confirm_rifiutata', 'filo_conversazione_app', 'filo_decidi_pagina', 'filo_run_action', 'filo_spento_imposta',
   'foto_apri', 'frame_translate_done', 'fullscreen_state', 'geo_propose_accept', 'geo_propose_dismiss', 'get_clipboard_history',
-  'gettone_scheda', 'icon_layout_drop', 'icon_layout_get', 'icona_del_sito', 'image_bytes', 'image_copied',
+  'gettone_scheda', 'icon_layout_drop', 'icon_layout_get', 'icona_del_sito', 'icona_usata', 'image_bytes', 'image_copied',
   'image_provenance', 'immagine_trascinata', 'key_fallback_shown', 'link_esame', 'link_fermato', 'menu_del_sito_imposta',
   'menu_del_sito_scelto', 'menu_in_un_riquadro', 'nav_back', 'open_home', 'open_new_tab', 'open_options', 'open_spellcheck_page', 'open_url',
-  'path_collectable', 'precarico_giudica', 'precarico_stato','proposta_email','push_clipboard_entry', 'redteam_submit', 'redteam_visibility',
+  'path_collectable', 'precarico_giudica', 'precarico_pagina', 'precarico_stato', 'proposta_email', 'push_clipboard_entry', 'put_back_clipboard_entry', 'redteam_submit', 'redteam_visibility',
   'remove_clipboard_entry', 'replace_misspelling', 'riquadri_per_testo', 'riquadri_prepara', 'riquadro_apri', 'riquadro_cookie_cambia',
   'riquadro_cookie_risposta', 'riquadro_cookie_segnala', 'riquadro_cookie_stato', 'riquadro_nascondi', 'riquadro_segreti_qui',
   'risposta_in_attesa', 'run_in_top_frame', 'safebrowse_get', 'safebrowse_links', 'save_link', 'save_page',
@@ -101,7 +102,7 @@ function domandaAmmessaDaUnSito(type, { inVista = false, schedaInVista = false, 
 const DOMANDE_WEB_COL_GESTO = Object.freeze(new Set([
   'save_page', 'save_link', 'set_saved_page_thumb', 'update_settings', 'submit_feedback',
   'redteam_submit', 'download_image', 'download_media', 'download_link', 'save_streaming_video', 'geo_propose_accept',
-  'save_path', 'icon_layout_drop', 'eccezione_sito', 'feedback_l0_anticipa', 'fila_finestra_esegui',
+  'save_path', 'icon_layout_drop', 'icona_usata', 'eccezione_sito', 'feedback_l0_anticipa', 'fila_finestra_esegui',
   'riquadro_nascondi', 'trascrivi_media_prepara', 'wallet_invite_open', 'strumenti_ispeziona', 'share_address',
   'credenziali_sito',
   // Il contagocce copre lo schermo e su un Mac chiede il permesso di registrarlo: mai senza il clic dell'utente.
@@ -150,6 +151,8 @@ const CAMPI_WEB = Object.freeze({
   traduzionePagina: true,
   // I tasti di Spiega e Aiuto scelti dall'utente (#842): il menu del tasto destro li scrive accanto alle voci.
   scorciatoie: true,
+  // Le combinazioni delle icone (#2556): senza nessuna, la pagina non segue né fuoco né puntatore.
+  combinazioni: true,
   tts: Object.freeze({ voice: true, rate: true, pitch: true }),
   // Quanto restano gli avvisi di Filo dentro la pagina: la durata delle Preferenze vale anche lì, con quelle proprie
   // delle conferme brevi e degli avvisi con un pulsante (#1289).

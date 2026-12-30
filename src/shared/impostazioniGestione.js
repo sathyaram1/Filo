@@ -192,6 +192,16 @@
     return [
       uno('tettoUsd', R.tetto, 'Tetto di spesa dei giudici (dollari al giorno)', { unita: '$', intero: false, alias: ['tetto dei giudici', 'tetto di spesa dei giudici', 'tetto di spesa dei giudici al giorno'], aiuto: 'Quanto possono spendere in un giorno i giudici per i feedback di chi non è fidato.' }),
       uno('maxCaratteri', R.caratteri, 'Feedback più lungo che i giudici leggono (caratteri)', { unita: 'caratteri', intero: true, aiuto: 'Un feedback più lungo non passa dai giudici.' }),
+      uno('settimanaUsd', R.settimana, 'Budget dei modelli del server (dollari a settimana)', {
+        unita: '$', intero: false, alias: ['budget dei giudici', 'budget settimanale dei giudici', 'spesa dei giudici questa settimana', 'quanto hanno speso i giudici questa settimana'],
+        aiuto: 'Quanto possono costare in una settimana giudici, riassunto e pulizia del testo: un cambio di modello che porterebbe oltre viene rifiutato.',
+        // La spesa vera accanto al budget: un messaggio in più, chiesto solo quando la voce si legge da vicino.
+        numeri: { type: 'COSTI_MODELLI_GET', frase: (r, budget) => {
+          const SG = global.SN_SPESA_GIUDICI;
+          const riga = SG.rigaBudget(r.conto, budget);
+          return `${riga.speso}, ${riga.previsto}. ${(SG.perPosto(r.righe) || []).join('; ')}`.trim();
+        } },
+      }),
       {
         gruppo: 'tempoGiudici', sezione: 'automation', campo: 'judgeTimeoutMs', chiave: 'judgeTimeoutSecondi', nome: 'Timeout dei giudici (secondi)', tipo: 'num', intero: true, unita: 'secondi',
         min: A().JUDGE_TIMEOUT_MIN_S, max: A().JUDGE_TIMEOUT_MAX_S, fabbrica: A().JUDGE_TIMEOUT_DEFAULT_S, aiuto: 'Quanto Filo aspetta la risposta di ogni giudice.',

@@ -107,10 +107,10 @@
   margin-bottom: 4px;
 }
 .sn-menu-griglia:last-child { margin-bottom: 0; }
-/* Largo quanto le icone, al più quanto il nome nudo più lungo (#3069.1), senza il minimo dei menu scritti; la
-   spiegazione va a capo invece di allargarlo, e le icone stanno in mezzo quando qualcos'altro è più largo. */
+/* Largo quanto le icone o il nome nudo più lungo (#3069.1); la spiegazione va a capo invece di allargarlo, ma con una o
+   due icone ha un minimo, o sarebbe una parola per riga. Le icone stanno in mezzo se qualcos'altro è più largo. */
 .sn-menu:has(> .sn-menu-griglia) { min-width: 0; max-width: none; }
-.sn-menu:has(> .sn-menu-griglia) > .sn-menu-inline { contain: inline-size; }
+.sn-menu:has(> .sn-menu-griglia) > .sn-menu-inline { contain: inline-size; min-width: 180px; }
 .sn-menu-row {
   display: grid;
   grid-template-columns: repeat(var(--sn-colonne, 6), var(--sn-cella, 34px));
@@ -248,6 +248,21 @@
   border-radius: 6px;
   background: rgba(var(--sn-accent-rgb), 0.08);
   animation: sn-fade-in calc(80ms * var(--sn-motion, 1)) ease-out;
+}
+/* L'effetto di Taglia, Nascondi, Togli (#2556): un velo del colore della pagina che sbiadisce la cosa, come se non ci
+   fosse già più. L'opacità è del contenitore: due pezzi che si toccano non sbiadiscono il doppio. */
+.sn-menu-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483645;
+  pointer-events: none;
+  opacity: 0.65;
+  animation: sn-velo calc(120ms * var(--sn-motion, 1)) ease-out;
+}
+@keyframes sn-velo { from { opacity: 0; } to { opacity: 0.65; } }
+.sn-menu-velo-pezzo {
+  position: fixed;
+  background: var(--sn-velo);
 }
 .sn-menu-row-btn svg,
 .sn-menu-split-icon svg,
@@ -579,16 +594,14 @@
 }
 /* Voce già tolta: resta al suo posto barrata finché il sotto-menu è aperto,
    così le righe sotto non salgono di una posizione sotto la mano. */
-.sn-menu-history-gone {
+.sn-menu-history-gone .sn-menu-history-paste,
+.sn-menu-history-gone .sn-menu-history-remove:disabled {
   opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
 }
 .sn-menu-history-gone .sn-menu-label {
   text-decoration: line-through;
-}
-.sn-menu-history-gone .sn-menu-history-paste,
-.sn-menu-history-gone .sn-menu-history-remove {
-  cursor: default;
-  pointer-events: none;
 }
 /* Miniatura di un'immagine copiata: due schermate copiate in fila si
    distinguono guardandole, non leggendo due volte "Immagine". */
@@ -626,6 +639,18 @@
   word-break: break-word;
   max-width: 280px;
 }
+
+/* Le voci comuni del menu di un'icona (#2556): la combinazione di tasti, il blocco, che cosa fa. */
+.sn-menu-item[hidden], .sn-menu-info[hidden] { display: none; }
+/* In ascolto: il tratto dice che i prossimi tasti vanno qui. */
+.sn-menu-item.sn-menu-combinazione-ascolta {
+  background: rgba(var(--sn-accent-rgb), 0.18);
+  box-shadow: inset 3px 0 0 var(--sn-accent);
+}
+.sn-menu-info.sn-menu-combinazione-no { padding-top: 2px; color: var(--sn-error); }
+.sn-menu-coda { flex: 0 0 auto; border-top: 1px solid var(--sn-border); }
+/* La cronologia tiene la sua altezza anche con le voci dell'icona sotto. */
+.sn-menu-history-sub:has(> .sn-menu-coda) { max-height: 520px; }
 
 .sn-menu-link-warn {
   color: var(--sn-error, #b94a48);
@@ -799,11 +824,13 @@
   border-radius: 2px;
 }
 
+/* Alta quanto la miniatura che prende il posto dell'icona: le righe sotto non si spostano quando arriva. */
 .sn-menu-history-item .sn-menu-history-icon {
   font-size: 14px;
-  width: 18px;
-  display: inline-block;
-  text-align: center;
+  width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
 }
 
 /* Il collegamento sul testo selezionato: un campo e la spunta, accanto all'icona. */

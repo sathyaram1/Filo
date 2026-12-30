@@ -203,6 +203,7 @@
     },
     CAPACITA_DETTAGLIO: () => ({ text: 'Verifico cosa so fare' }),
     LEGGI_MEMORIA: () => ({ text: 'Rileggo la memoria' }),
+    LEGGI_COMPUTER: (a) => ({ text: String(a.cosa || '').toLowerCase() === 'settimana' ? 'Leggo l’uso della settimana' : 'Leggo lo stato del computer' }),
     LEGGI_IMPOSTAZIONI: (a) => {
       const c = String(a.cerca || '').trim();
       return c ? aPezzi(['Leggo come è impostato: ', suo(c)]) : { text: 'Leggo le impostazioni' };
@@ -322,7 +323,8 @@
     },
     TRASCRIVI_MEDIA: (a) => {
       const o = a._output || {};
-      return { text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
+      const lunga = o.durata && o.durata !== '-' ? ` di ${o.durata}` : '';
+      return { text: `Trascritto un audio${lunga}`, ...(o.trascritto ? { title: pulito(o.trascritto) } : {}) };
     },
     RITAGLIA_VIDEO: (a) => {
       const n = Array.isArray((a._output || {}).clip) ? a._output.clip.length : 0;
@@ -542,6 +544,8 @@
         const nome = String(o.percorso || '').split(/[\\/]/).pop();
         return { text: nome ? `Dati esportati · ${nome}` : 'Dati esportati' };
       }
+      if (p === 'azzera_usi_icone') return { text: 'Conti d\'uso delle icone azzerati' };
+      if (p === 'rimetti_usi_icone') return { text: 'Conti d\'uso delle icone rimessi' };
       if (p === 'importa_dati') return { text: 'Scelta del file da importare aperta in Sicurezza' };
       if (p === 'ripristina_tutto') {
         const n = Number(o.ripristinate) || 0;
@@ -592,14 +596,15 @@
       // Un'icona che Filo non conosce ha il nome che le ha dato il modello.
       const nome = D && D.esiste && D.esiste(id) ? D.nome(id) : suo(id);
       const zona = D && D.zonaDellAzione ? D.zonaDellAzione(a) : '';
+      const blocco = D && D.bloccoDellAzione ? D.bloccoDellAzione(a) : null;
+      if (blocco !== null) return aPezzi([blocco ? 'Icona bloccata · ' : 'Icona sbloccata · ', nome]);
       const dove = zona ? `${D.nomeZona(zona).in} ${D.nomeZona(zona).nome}` : '';
       return aPezzi(['Icona spostata · ', nome, dove ? ` ${dove}` : '']);
     },
     PANNELLO_APP: (a) => {
       const P = global.SN_PANNELLI_APP;
       const op = String(a.operazione || '').toLowerCase();
-      const id = P ? P.risolvi('editor', a.elemento) : null;
-      const nome = id ? P.nome('editor', id) : '';
+      const nome = P ? P.nomeDetto(a.elemento, a.app) : '';
       const testo = {
         foto: 'Modifica della foto avviata',
         apri: 'Pannello degli strumenti aperto', chiudi: 'Pannello degli strumenti chiuso',
@@ -687,7 +692,7 @@
     TRASCRIVI_MEDIA: 'Audio non trascritto',
     RITAGLIA_VIDEO: 'Clip non tagliate',
     VEDI_SCHERMO: 'Finestra non guardata',
-    USA_COMPUTER: 'Gesto non fatto',
+    USA_COMPUTER: 'Gesto non fatto', LEGGI_COMPUTER: 'Computer non letto',
     CERCA_DOCUMENTI: 'Ricerca nei documenti non riuscita', APRI_FILE: 'File non mostrato',
     CERCA_SALVATE: 'Ricerca fra le pagine salvate non riuscita',
     APRI_SALVATA: 'Pagina salvata non aperta',
@@ -766,8 +771,9 @@
     CANCELLA_MEMORIA: 'Memoria non cancellata', CANCELLA_ARCHIVIO: 'Archivio non svuotato',
     INVIA_FEEDBACK: 'Segnalazione non inviata',
   };
-  // Partita e finita male (un comando uscito con errore): «non eseguito» direbbe che non è nemmeno partita.
-  const FALLITE_DOPO_PARTENZA = { ESEGUI_COMANDO: 'Comando non riuscito' };
+  // Partita e finita male (un comando uscito con errore, una trascrizione a metà): «non eseguito» direbbe che non è
+  // nemmeno partita.
+  const FALLITE_DOPO_PARTENZA = { ESEGUI_COMANDO: 'Comando non riuscito', TRASCRIVI_MEDIA: 'Trascrizione' };
   function etichettaFallita(type, partita) {
     if (partita && Object.hasOwn(FALLITE_DOPO_PARTENZA, type)) return FALLITE_DOPO_PARTENZA[type];
     return Object.hasOwn(FAILED_LABELS, type) ? FAILED_LABELS[type] : '';

@@ -206,6 +206,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE }; // moto(chiave): 'ferma'
 | `bluetoothOff` | La runa barrata: Bluetooth spento |
 | `volume` | Altoparlante a cono con due onde: il volume del computer |
 | `volumeMute` | Lo stesso altoparlante con una croce al posto delle onde: muto |
+| `volumeLivello(size, livello)` | Lo stesso altoparlante con una colonna piena fino al livello (0-100): porta il volume lì |
 | `dispInEar`, `dispCuffie`, `dispCassaPiccola`, `dispCassaGrande`, `dispHifi`, `dispTelefono`, `dispTablet`, `dispComputer`, `dispAuto`, `dispOrologio`, `dispTastiera`, `dispMouse`, `dispController`, `dispAltro` | La serie dei dispositivi Bluetooth nel riquadro della home (#2395): cuffiette, cuffie, cassa piccola e grande, impianto, telefono, tablet, portatile, auto, orologio, tastiera, mouse, controller; «altro» è la runa |
 | `reteCasa`, `reteUfficio`, `reteHotspot`, `retePubblico`, `reteViaggio`, `reteAltro` | La serie delle reti Wi-Fi nell'app Wi-Fi della home (#2400): casa, palazzo d'uffici, telefono che trasmette, tazza di un locale, treno visto di fronte; «altro» sono gli archi del Wi-Fi |
 | `reteSegnale(size, tacche)` | Gli archi del Wi-Fi con quelli che il segnale non raggiunge velati: la forza di una rete, da 1 a 4 |
@@ -218,6 +219,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE }; // moto(chiave): 'ferma'
 | `readPage` | Finestra con righe di testo: legge la pagina aperta (prevista) |
 | `click` | Freccia del puntatore: clicca nella pagina (prevista) |
 | `typeText` | Casella con cursore: scrive in un campo (prevista) |
+| `testoGrezzo` | Due parentesi angolari: mostra il testo com'è scritto nel file (lettore) |
 | `pencil` | Matita: modifica un file (prevista) |
 | `fileNew` | Foglio con "+": crea un file (prevista) |
 | `attach` | Graffetta: allega (prevista) |

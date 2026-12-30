@@ -28,7 +28,7 @@ async function azioneLeggiGestione(action) {
     const s = v.voce.soprannomi && v.valore !== undefined ? v.voce.soprannomi(v.risposta) : null;
     if (s && s.nomi.length) nomi.set(s.dove, s.nomi);
     if (v.voce.sezione !== sezione) { sezione = v.voce.sezione; righe.push(`Scheda «${G().SEZIONI[sezione]}» (${G().indirizzo(v.voce)}):`); }
-    righe.push(riga(v, poche));
+    righe.push([riga(v, poche), poche ? await Gestione.numeri(v) : ''].filter(Boolean).join(' '));
   }
   for (const [dove, x] of nomi) righe.push(`${dove}: ${x.join(', ')}.`);
   righe.push(G().FUORI);

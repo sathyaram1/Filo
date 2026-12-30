@@ -574,6 +574,12 @@
   const volumeMute =
     speaker +
     `<path d="M15.5 10l4.5 4"/><path d="M20 10l-4.5 4"/>`;
+  // Un volume preciso (0-100): una colonna piena fin lì. Accanto al muto e fra loro i valori pronti si distinguono.
+  function volumeLivello(livello) {
+    const n = Math.max(0, Math.min(100, Number(livello) || 0));
+    return speaker + `<path opacity=".25" stroke-width="4" d="M18 6v12"/>`
+      + (n ? `<path stroke-width="4" d="M18 18V${(18 - 12 * n / 100).toFixed(2)}"/>` : '');
+  }
 
   // --- I dispositivi Bluetooth (#2395): una serie sola, gli oggetti come si tengono in mano. Il modello sceglie fra
   // queste (dispositiviVicini.js ICONE), mai un disegno suo.
@@ -682,10 +688,26 @@
     `<rect x="3" y="7.5" width="18" height="9" rx="2"/>` +
     `<path d="M7 10.5v3"/>`;
 
+  // Il testo com'è scritto nel file: le due parentesi angolari di ogni sorgente.
+  const testoGrezzo =
+    `<path d="M9 7l-5 5 5 5"/>` +
+    `<path d="M15 7l5 5-5 5"/>`;
+
   // PREVISTE: modifica un file (matita).
   const pencil =
     `<path d="M4 20l4.5-1L19 8.5a2 2 0 0 0-3-3L5.5 15.5z"/>` +
     `<path d="M14 7.5l3 3"/>`;
+
+  // Firma: lo svolazzo di un nome sopra la riga dove si firma.
+  const firma =
+    `<path d="M3.5 15c3-1.5 6.5-9 5-10.5S5 8 6.5 12.5s3 3.500 5-.5c.6 2 1.500 2.500 3 .5.6 1.500 2 1.700 5.500.5"/>` +
+    `<path d="M3.500 19.500h17"/>`;
+
+  // Stampa: la stampante col foglio che entra e quello che esce.
+  const stampa =
+    `<path d="M7 9V3.500h10V9"/>` +
+    `<path d="M7 17H4.500A1.500 1.500 0 0 1 3 15.500v-5A1.500 1.500 0 0 1 4.500 9h15a1.500 1.500 0 0 1 1.500 1.500v5a1.500 1.500 0 0 1-1.500 1.500H17"/>` +
+    `<path d="M7 14h10v6.500H7z"/>`;
 
   // PREVISTE: crea un file (foglio con «+»).
   const fileNew =
@@ -1031,8 +1053,8 @@
       filoLogo, image, close, colorPicker, transparency, novita, incognito, user, dizionario, minimize, home, models,
       openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, posponi5, posponi10, calendar, archive,
       esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
-      readPage, typeText, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
-      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField,
+      readPage, typeText, testoGrezzo, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
+      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField, firma, stampa,
       // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
       // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
       editor: note,
@@ -1058,6 +1080,7 @@
     ...serie('disp', DISPOSITIVI, () => corso('respira', '*')),
     // `uscitaCasse`, `uscitaSchermo`: le uscite audio che non sono Bluetooth.
     ...serie('uscita', USCITE, () => FERMA),
+    volumeLivello: [volumeLivello, FERMA],
     // `reteCasa`, `reteUfficio`…: la serie delle reti Wi-Fi; «altro» sono gli archi, e si muovono come loro.
     ...serie('rete', RETI, (k) => (k === 'altro' ? corso('archi', 'p3 p2 p1 .') : FERMA)),
     // `reteSegnale(size, tacche)`: la forza, da 1 a 4.

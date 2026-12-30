@@ -400,8 +400,7 @@ test('la versione Linux si costruisce dallo stesso codice di quella Windows', ()
     'il lavoro Linux non prende più il codice dal passo che lo sceglie');
   assert.match(linuxJob(), /COMMIT_APPENA_USCITO:\s*\$\{\{\s*needs\.release\.outputs\.sha\s*\}\}/,
     'il lavoro Linux non parte dal commit costruito per Windows: due file con lo stesso numero di versione e dentro codice diverso');
-  assert.match(linuxJob(), /CODICE="\$CHIESTA"/,
-    'riattaccando a mano si deve costruire il codice DI QUELLA versione, non main');
+  // A mano il codice è quello del tag chiesto: tests/unit/releaseBersaglio.test.mjs.
 });
 
 test('esiste un modo di provare la build Linux senza bruciare una versione', () => {

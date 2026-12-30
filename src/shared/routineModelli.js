@@ -74,6 +74,10 @@
     return VUOTO;
   }
 
+  // Dopo una correzione il controllo stretto parte solo dove la verifica non è una sola: la regola è di SN_CONSEGNA.
+  const piuStretti = (classe, parte) => (classe && parte === 'verifica' && !global.SN_CONSEGNA.unaVerificaSola({ classe, parte })
+    ? ' più i controlli stretti' : '');
+
   /**
    * Costo al mese e durata di una fase con lo sforzo scelto ('' = la partenza): { testo, perche }, o null per una fase
    * senza stima. Si legge dove si decide (filo_design.txt § GESTIONE DEI MODELLI).
@@ -89,7 +93,7 @@
     const aVerifica = corto ? PRIMA_VERIFICA.dollari / PRIMA_VERIFICA.lavori : s.dollariAVerifica;
     const mese = (k) => Math.round((aVerifica * s.sforzi[k][0] * s.aSettimana * SETTIMANE_AL_MESE) / 10) * 10;
     return {
-      testo: `Sforzo ${sforzo}: circa ${mese(sforzo)} $ al mese${corto ? ' più i controlli stretti' : ''}, una verifica in circa ${s.sforzi[sforzo][1]} minuti.`,
+      testo: `Sforzo ${sforzo}: circa ${mese(sforzo)} $ al mese${piuStretti(r.classe, parte)}, una verifica in circa ${s.sforzi[sforzo][1]} minuti.`,
       perche: `Stima con ${s.aSettimana} ${corto ? 'lavori' : 'verifiche'} a settimana. Base: ${corto ? `la prima verifica di un lavoro, ${PRIMA_VERIFICA.dollari} $ su ${PRIMA_VERIFICA.lavori} lavori dal 7 al 14 novembre, Opus a sforzo high` : s.base}; gli altri sforzi in proporzione. `
         + `Al mese: ${Object.keys(s.sforzi).map((k) => `${k} circa ${mese(k)} $`).join(', ')}.`,
     };
@@ -110,8 +114,8 @@
 
   /**
    * Costo al mese e attesa di cosa parte dopo la consegna per una classe (#2506): { testo, perche }, o null. Dai dati
-   * della settimana: la catena è la spesa misurata, la verifica la sola prima verifica di quei lavori (più i controlli
-   * stretti, non misurati).
+   * della settimana: la catena è la spesa misurata, la verifica la sola prima verifica di quei lavori (per gli
+   * irreparabili più i controlli stretti, non misurati).
    */
   function stimaParte(classe, parte) {
     const d = DATI_CLASSI.find((x) => x[0] === classe);
@@ -122,9 +126,11 @@
     if (parte === 'catena') {
       return { testo: `${NOMI_PARTI.catena}: circa ${tondo(spesa * SETTIMANE_AL_MESE)} $ al mese, una verifica piena dopo ogni correzione.`, perche: base };
     }
+    const stretti = piuStretti(classe, parte);
     return {
-      testo: `${NOMI_PARTI.verifica}: circa ${tondo(lavori * prima * SETTIMANE_AL_MESE)} $ al mese più i controlli stretti, una verifica in circa 25 minuti.`,
-      perche: `${base} Il mandato corto costa al più una prima verifica; i controlli stretti dopo una correzione non sono ancora misurati.`,
+      testo: `${NOMI_PARTI.verifica}: circa ${tondo(lavori * prima * SETTIMANE_AL_MESE)} $ al mese${stretti}, una verifica in circa 25 minuti.`,
+      perche: `${base} Il mandato corto costa al più una prima verifica; ${stretti ? 'i controlli stretti dopo una correzione non sono ancora misurati'
+        : 'dopo la correzione il lavoro va dritto al controllo di sicurezza, e torna in verifica se non è fidato o se tocca una zona irreparabile'}.`,
     };
   }
 

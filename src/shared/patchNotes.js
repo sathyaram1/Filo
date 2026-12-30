@@ -9,6 +9,65 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.66', date: '2026-12-30',
+      fixes: [
+        { testo: 'In «Invia feedback» puoi lasciare le foto e premere subito «Invia»: Filo finisce di prepararle, ti dice a quale è arrivato e poi le manda. Prima partiva solo il testo. Se una GIF animata pesa troppo e parte ferma, ora lo leggi prima dell\'OK anche nella chat e nell\'Aiuto.', segnalazione: 1664 },
+        { testo: 'Filo riconosce come siti di sanità anche i fascicoli sanitari delle altre regioni, le ASL, gli ospedali e i portali MyChart: lì, di serie, chiede prima di mandare un\'immagine o un testo a un modello. Se per un sito preferisci che faccia tutto da solo, scrivigli «su questo sito manda tutto».', segnalazione: 1589 },
+        { testo: 'Se nella home clicchi un suggerimento e poi un altro, nel campo resta solo il secondo. Quello che avevi scritto tu non si tocca.', segnalazione: 1705 },
+        { testo: 'Quando chiedi a Filo di cambiare una password in una nuova, come in «cambia la password di Netflix in …» o «vorrei impostare la password a …», la password nuova non arriva ai modelli, con qualunque tempo del verbo. In «come cambio la password su YouTube?» il nome del sito arriva.', segnalazione: 2678 },
+      ],
+    },
+    {
+      version: '0.3.65', date: '2026-12-30',
+      features: [
+        { testo: 'Nel tasto destro le icone che usi di più si avvicinano al clic, e quelle che trascini restano dove le metti. Col tasto destro su un\'icona leggi cosa fa e le dai una combinazione di tasti, che vale sulla cosa sotto il puntatore. Passandoci sopra vedi prima cosa farebbe, e in Preferenze puoi spegnerlo.', segnalazione: 2556 },
+      ],
+      fixes: [
+        { testo: 'Nel quaderno delle memorie, se togli una riga proprio mentre Filo la sposta in un altro argomento, la riga se ne va davvero. Prima leggevi «Non c\'era più» e la ritrovavi nell\'altro argomento.', segnalazione: 3202 },
+        { testo: 'Se in chat chiedi di togliere una pagina da «Aperti per dopo», come in «togli dalle pagine salvate quella del campeggio», Filo la toglie subito. Prima a volte ti chiedeva un OK in più. Lo stesso quando chiedi di aprirla o di rimetterla.', segnalazione: 3204 },
+        { testo: 'Nel tema scuro la parte vuota dei cursori (volume, voce, suonerie, ritocco delle foto) non è più bianca: segue i colori del tema. Nel tasto destro sul volume «Metti muto» ha l\'altoparlante barrato, e i volumi pronti si distinguono dal disegno.', segnalazione: 2406 },
+        { testo: 'Mentre Filo trascrive un audio in chat vedi a che minuto è, leggi il testo già scritto aprendo la riga del lavoro e lo fermi con Stop: da lì non spendi più. Se la richiedi riparte da dove era. Ora si trascrivono anche i video pesanti, fino a 3 ore.', segnalazione: 1815 },
+        { testo: 'Le celle copiate da un foglio di calcolo si incollano come testo anche con Ctrl+V nella chat, nell\'Aiuto e nelle segnalazioni. Un indirizzo email copiato da un collegamento entra pulito nel campo email, e «Incolla» del tasto destro scrive anche nei campi di solo testo.', segnalazione: 2557 },
+        { testo: 'Se in chat chiedi di segnare un evento che finisce a mezzanotte, come «la festa sabato dalle 20 a mezzanotte», il bottone «Aggiungi al calendario» compare sempre. Prima a volte mancava.', segnalazione: 567 },
+        { testo: 'Nell\'editor, un solo Annulla dopo «# », «- », «1. » o «> » ti ridà i caratteri scritti, col cursore subito dopo. E queste scorciatoie funzionano anche dopo aver cancellato l\'ultima riga del foglio, e sotto una tabella.', segnalazione: 2279 },
+        { testo: 'Una pagina HTML del tuo computer che salva quello che ci scrivi, come un blocco di note o una lista, lo ritrova quando la riapri, anche dopo aver chiuso Filo. Prima ripartiva vuota a ogni scheda.', segnalazione: 1905 },
+        'Se in un messaggio o in una pagina il numero di una carta ha accanto la scadenza («… 1111 12/27»), Filo lo copre prima di mandare il testo a un modello, come quando il numero è scritto da solo.',
+        { testo: 'Quando Filo legge dal terminale una cartella diversa e accorcia o filtra il risultato, per esempio gli ultimi 20 cambiamenti di un tuo progetto, lo fa subito. Prima dovevi scrivere «conferma» anche se non cambiava niente.', segnalazione: 1994 },
+        { testo: 'Togliere una pagina dal filo o una voce dalla Cronologia AI ora chiede conferma, come togliere una segnalazione dal tuo elenco o dimenticare un sito. Un testo tolto dagli appunti si rimette dalla stessa riga; un timer, uno scaricamento o una riga della memoria dall\'avviso che compare.', segnalazione: 2556 },
+        { testo: 'Se in chat rispondi a un pezzo della risposta di Filo che ha un link o una fonte in mezzo, la citazione riporta tutte le parole che avevi selezionato: prima si fermava al link. E il clic su una citazione presa da una conversazione dell\'Editor, dei Mazzi o dell\'Aiuto seleziona il testo citato.', segnalazione: 2346 },
+        { testo: 'La risposta lasciata a metà su un sito torna solo sotto il suo messaggio o nella sua chat, anche quando i messaggi sono di una parola sola. Se l\'hai riscritta, torna l\'ultima versione.', segnalazione: [3377, 3727] },
+        { testo: 'Se in chat chiedi a Filo come si fa una cosa, con qualunque verbo («sapresti farmi il QR code?», «vorrei sapere come catturare lo schermo»), Filo ti risponde e basta. Prima a volte ti proponeva anche una segnalazione.', segnalazione: 1830 },
+      ],
+    },
+    {
+      version: '0.3.64', date: '2026-12-30',
+      features: [
+        { testo: 'I documenti Word (.docx) e LibreOffice (.odt) si aprono in una scheda di Filo: li leggi con le loro pagine, li correggi, compili i moduli passando da un campo all\'altro con Tab, li firmi. Il file resta com\'era, e la copia con le modifiche la trascini nella mail, la salvi o ne fai un PDF. Si aprono anche lasciandoli sulla fila delle schede, come gli altri file del computer. Si spegne in Preferenze, alla voce «Documenti Word e LibreOffice».', segnalazione: 3494 },
+      ],
+      fixes: [
+        { testo: 'In chat, «trascrivi il vocale della scheda 3» funziona anche con WhatsApp Web: Filo prende il vocale che hai ascoltato per ultimo o, se non ne hai ascoltati, l\'ultimo in basso, che WhatsApp segna come ascoltato. Puoi chiederne un altro, per esempio il penultimo.', segnalazione: 3199 },
+      ],
+    },
+    {
+      version: '0.3.62', date: '2026-12-29',
+      features: [
+        { testo: 'La chat della home risponde prima: capisce i comandi mentre li scrivi e non aspetta più i dati che non servono al tuo messaggio. A «quanta batteria ho?» rilegge il computer in quel momento. La preparazione mentre scrivi si spegne nelle Preferenze avanzate, o chiedendolo a Filo.', segnalazione: 3271 },
+      ],
+    },
+    {
+      version: '0.3.61', date: '2026-12-29',
+      features: [
+        { testo: 'I file di testo e di codice si aprono nella forma in cui si leggono: Markdown impaginato, JSON a voci, log dall\'ultima riga; un CSV aperto dall\'Editor è una tabella che si modifica. In fondo chiedi al file cosa dice o cosa cambiare, «Cosa è cambiato» elenca ogni modifica e «Torna com\'era» rimette l\'originale. Ci arrivi anche dai Download e trascinando il file sulle schede.', segnalazione: 3493 },
+        { testo: 'Le righe copiate da una tabella e incollate nell\'Editor restano una tabella, con le sue colonne.', segnalazione: 3493 },
+      ],
+    },
+    {
+      version: '0.3.60', date: '2026-12-29',
+      features: [
+        { testo: 'Fermi il mouse su un link e la sua pagina si apre già di nascosto: al clic è lì, senza attesa. Col portatile lo fa quando la spina è attaccata; nelle Preferenze, sotto «Prepara i link prima del clic», «Niente attesa» lo fa sempre e «Mai» lo spegne.', segnalazione: 1986 },
+      ],
+    },
+    {
       version: '0.3.55', date: '2026-12-28',
       fixes: [
         { testo: 'Se in chat chiedi due comandi insieme, come «metti il tema scuro e chiudi la scheda», Filo li fa tutti e due o ti dice cosa non ha fatto. «Svegliami alle 7 e un quarto» finisce appena la sveglia è messa, senza secondi di attesa in più.', segnalazione: 2371 },

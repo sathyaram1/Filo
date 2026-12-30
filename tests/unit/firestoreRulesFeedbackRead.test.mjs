@@ -124,9 +124,12 @@ test('la vista pubblica ammette SOLO i campi della scheda (le regole sono la ret
   // E l'elenco delle regole deve combaciare con quello del codice che le
   // scrive: se divergono, o una scrittura legittima viene respinta, o un campo
   // nuovo passa senza che nessuno l'abbia deciso.
-  const attesi = [...VIEW.CARD_FIELDS, ...VIEW.USER_FIELDS, ...VIEW.SERVER_FIELDS].slice().sort();
+  // `reward` non lo scrive più nessuno, ma le schede già pubblicate lo hanno a zero (#988).
+  const attesi = [...VIEW.CARD_FIELDS, ...VIEW.USER_FIELDS, ...VIEW.SERVER_FIELDS, 'reward'].sort();
   assert.deepEqual(ammessi.slice().sort(), attesi,
     'i campi ammessi dalle regole e quelli di SN_FEEDBACK_PUBLIC_VIEW devono essere gli stessi');
+  assert.deepEqual(VISTA.match(/get\('reward', 0\)[^;\n]*/g), ["get('reward', 0) == 0"],
+    'una cifra di premio sulla scheda direbbe a tutti la priorità');
 });
 
 test('il testo ripulito del server (#987) ha nelle regole il tetto della vista, ed è una stringa', () => {

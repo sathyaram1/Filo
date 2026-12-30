@@ -462,6 +462,20 @@ test('pagina ingrandita: la porzione si posa sopra l\'immagine, nel punto dove l
   for (const k of ['x', 'y', 'width', 'height']) expect(Math.abs(scena[k] - box[k] / fattore), k).toBeLessThan(2);
 });
 
+test('«Trascrivi» su un\'immagine dentro un riquadro incorporato mostra il suo testo', async ({ app, openTab, testServer }) => {
+  const foto = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="120"><rect width="300" height="120" fill="white"/><text x="20" y="60" font-size="28">Fattura 4821</text></svg>')}`;
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:40px"><iframe id="dentro" width="460" height="260"></iframe>
+<script>document.getElementById('dentro').srcdoc = ${JSON.stringify(`<body><img id='foto' width='300' height='120' src='${foto}'></body>`)};</script></body></html>`);
+  await lettoreFinto(app, [{ testo: 'Fattura 4821', x1: 60, y1: 200, x2: 700, y2: 600 }]);
+  await page.frameLocator('#dentro').locator('#foto').click({ button: 'right', position: { x: 150, y: 60 } });
+  const menu = menuDi(page);
+  await expect(menu.locator('.sn-menu').first()).toBeVisible();
+  await menu.scegli(menu.locator('.sn-menu button', { hasText: 'Trascrivi' }).first());
+  const strato = await paginaDelloStrato(app, page);
+  await expect(strato.locator('.sn-tr-overlay.sn-tr-pronto')).toBeVisible({ timeout: 10_000 });
+  await expect(strato.locator('.sn-tr-riga')).toHaveText(['Fattura 4821']);
+});
+
 test('Copia del tasto destro su una pagina qualunque: un indirizzo su due righe resta su due righe, come con Ctrl+C', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px;font:18px sans-serif">
 <p id="ind">Via Roma 12<br>20121 Milano</p></body></html>`);

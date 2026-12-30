@@ -331,6 +331,20 @@ html:has(> .sn-sidebar:not([data-spostata])) > .sn-toasts,
 .sn-sidebar.sn-sidebar-collapsed .sn-sidebar-input {
   border-top: 0;
 }
+/* La casella dei lettori (#3493): in fondo al centro del file. Dove sta il centro lo dice la pagina (codice.js). */
+.sn-sidebar.sn-sidebar-casella {
+  right: auto;
+  left: calc(var(--sn-casella-sx, 0px) + var(--sn-casella-largo, 100vw) / 2);
+  width: min(720px, calc(var(--sn-casella-largo, 100vw) - 32px));
+  height: min(62vh, 640px);
+  translate: -50% 0;
+  border-radius: 14px;
+}
+.sn-sidebar.sn-sidebar-casella.sn-sidebar-collapsed {
+  height: auto;
+  border-radius: 24px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, calc(0.1 * var(--sn-ombra, 1)));
+}
 /* Chiuso mentre Filo risponde: la conversazione aspetta di essere riaperta (#1432). */
 .sn-sidebar.sn-sidebar-nascosta {
   display: none !important;

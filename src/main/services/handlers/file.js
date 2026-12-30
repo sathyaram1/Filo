@@ -28,6 +28,7 @@ module.exports = function register(on, ctx) {
     dopoRinomina: (da, a) => {
       try { DL().rinominato(da, a); } catch (_) {}
       require('../fogli').spostato(da, a).catch(() => {});
+      require('../documentiAperti').rinominato(da, a).catch(() => {});
     },
   });
 
@@ -112,12 +113,14 @@ module.exports = function register(on, ctx) {
   const dallaRisposta = (msg) => (msg && typeof msg.chat === 'string' ? { chat: msg.chat, conversazione: true } : {});
   on(MSG.FILE_APRI, soloFilo(async (msg, sender) => {
     const p = await percorsoDi(msg);
-    const r = await apriDalBottone(p, sender && sender.win);
+    const colProgramma = !!(msg && msg.colProgramma);
+    const nelLettore = !colProgramma && p && esiste(p) && await require('../fileDelComputer').apriNelLettore(p, require('../../mittente').finestraPerMittente(sender), { prova: false });
+    const r = nelLettore ? { ok: true } : await apriDalBottone(p, sender && sender.win, colProgramma);
     const chiesto = p || (typeof msg?.percorso === 'string' ? msg.percorso.trim() : '');
     if (chiesto) { try { require('../accaduti').fileAperto({ percorso: chiesto }, r, dallaRisposta(msg)); } catch (_) {} }
     return r;
   }));
-  async function apriDalBottone(p, win) {
+  async function apriDalBottone(p, win, colProgramma) {
     if (!p) return senza(p);
     // Il tipo si guarda sul nome, prima di chiedere niente al disco. Un foglio con le macro (.xlsm) si apre nel lettore,
     // che non le fa partire; fuori di lì no, perché il percorso può averlo scritto un modello.
@@ -129,6 +132,9 @@ module.exports = function register(on, ctx) {
     if (!esiste(p)) return nonTrovato();
     if (foglio && await Fogli.apriInSchede([p], win)) return { ok: true };
     if (!apribile(p)) return { ok: false, errore: 'sistema', frase: 'Filo non è riuscito ad aprire questo file: riprova' };
+    // Un documento Word o LibreOffice si legge in Filo (#3494); nel suo programma, se lo si chiede.
+    const Doc = require('../documentiAperti');
+    if (!colProgramma && Doc.eDocumento(p)) return Doc.apriDaBottone(p, Doc.finestraPer(win));
     try {
       const errore = await electron().shell.openPath(p);
       return errore ? { ok: false, errore: 'sistema', frase: 'Il computer non ha un programma per aprire questo file' } : { ok: true };
@@ -188,6 +194,7 @@ module.exports = function register(on, ctx) {
   }));
   on(MSG.AIUTO_DOCUMENTI_FERMA, daScheda(async (_msg, _sender, wc) => ({ ok: AiutoDoc.ferma(wc) })));
   on(MSG.AIUTO_APRI_FILE, daScheda(async (msg, sender, wc) => AiutoDoc.apri(wc, msg.chiave, { chat: ctx.chatAiutoDi(sender), conversazione: true })));
+  on(MSG.AIUTO_COPIA_PRONTA, daScheda(async (_msg, _sender, wc) => AiutoDoc.copiaPronta(wc)));
   on(MSG.AIUTO_MOSTRA_FILE, daScheda(async (msg, _sender, wc) => AiutoDoc.mostra(wc, msg.chiave)));
   // Il trascinamento parte dove l'utente ha preso il bottone: lo strato, se l'Aiuto sta lì.
   on(MSG.AIUTO_TRASCINA_FILE, daScheda(async (msg, sender, wc) => AiutoDoc.trascina(wc, msg.chiave, sender.strato || wc)));

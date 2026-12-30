@@ -1515,7 +1515,6 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 .sn-refine-control { display: flex; }
 .sn-refine-input { width: 100%; font-family: inherit; }
 .sn-refine-color { height: 42px; padding: 2px; cursor: pointer; }
-.sn-refine-range { accent-color: var(--sn-accent, var(--dash-ink)); }
 .sn-refine-select {
   padding: 8px 10px;
   border: 1px solid var(--dash-line);
@@ -1611,8 +1610,6 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  accent-color: var(--sn-accent);
-  cursor: pointer;
 }
 .dash-sis-valore {
   flex: none;

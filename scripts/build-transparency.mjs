@@ -100,9 +100,17 @@ function linkInterno(url, docIds) {
   return { id: m[1], ancora: m[2] || '' };
 }
 
+// `{modello:<funzione>|<id>|<nome>}`: il modello che una funzione usa di serie oggi. Il predefinito cambia sul server senza
+// passare di qui, quindi dentro Filo pagina e chat dicono quello in uso; il sito, che non lo sa, tiene il nome scritto.
+const MODELLO_IN_USO = /\{modello:([a-z_]+)\|([^|{}]+)\|([^|{}]+)\}/g;
+function modelliNominati(body) {
+  const voci = new Map([...body.matchAll(MODELLO_IN_USO)].map(([tutto, funzione, diSerie, nome]) => [tutto, { funzione, diSerie, nome }]));
+  return [...voci.values()];
+}
+
 // La pagina dentro Filo sceglie il documento con la query, il sito con un file per documento.
 function htmlPerSito(html) {
-  return html.replace(/ href="\?doc=([a-z0-9-]+)(#[a-z0-9-]+)?"/g, (_a, id, ancora) => ` href="./${id}.html${ancora || ''}"`);
+  return html.replace(/<span data-modello="[^"]*" data-di-serie="[^"]*">([^<]*)<\/span>/g, '$1').replace(/ href="\?doc=([a-z0-9-]+)(#[a-z0-9-]+)?"/g, (_a, id, ancora) => ` href="./${id}.html${ancora || ''}"`);
 }
 
 function renderInline(text, sources, docIds) {
@@ -131,6 +139,7 @@ function renderInline(text, sources, docIds) {
   });
 
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(MODELLO_IN_USO, '<span data-modello="$1" data-di-serie="$2">$3</span>');
   return out.replace(/(\d+)/g, (_all, i) => `<code>${codici[Number(i)]}</code>`);
 }
 
@@ -206,6 +215,7 @@ function renderPlain(body, sources, docIds) {
       return `${label} [${idx + 1}]`;
     })
     .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(MODELLO_IN_USO, '$3')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/^##\s+/gm, '\n')
     .replace(/^---$/gm, '')
@@ -371,6 +381,7 @@ function buildDocs() {
       sources,
       html: html + '\n' + renderSources(sources),
       text: plain,
+      modelli: modelliNominati(body),
     };
   }).sort((a, b) => a.order - b.order);
 
@@ -425,7 +436,7 @@ function emitModule({ docs, glossary }) {
   const segna = (s) => `@@righe:${testi.push(String(s)) - 1}@@`;
   const payload = docs.map((d) => ({
     id: d.id, title: d.title, subtitle: d.subtitle, updated: d.updated,
-    sections: d.sections, sources: d.sources, html: segna(d.html), text: segna(d.text),
+    sections: d.sections, sources: d.sources, ...(d.modelli.length ? { modelli: d.modelli } : {}), html: segna(d.html), text: segna(d.text),
   }));
   return `// GENERATO da scripts/build-transparency.mjs — NON modificare a mano.
 // La sorgente sono i markdown in transparency/. Per rigenerare:
@@ -463,15 +474,26 @@ function emitModule({ docs, glossary }) {
   }
   function conNota() { return NAV.filter((n) => n.nota).map((n) => ({ ...n })); }
 
+  // Come si chiama il modello di una funzione nominata in un documento: il nome scritto finché è quello di serie, se no
+  // l'id di quello in uso, come lo mostrano le Opzioni.
+  function nomeModello(voce, inUso) {
+    const id = String(inUso || '').trim();
+    return !id || id.toLowerCase().indexOf(String(voce.diSerie).toLowerCase()) === 0 ? voce.nome : id;
+  }
+
   // Testo per l'agente. Senza id torna l'indice dei documenti disponibili, così
   // può scegliere quale leggere invece di indovinare. Con un id che NON esiste
   // lo dice in chiaro, nominandolo: prima tornava l'elenco e basta, che a valle
   // si legge come una risposta qualunque — l'agente chiedeva «privacy», riceveva
   // «disponibili: models» e rispondeva lo stesso, a memoria (#515).
-  function asText(id) {
+  // \`inUso\` ({ funzione: id }): i modelli di adesso, per le funzioni che il documento nomina (\`doc.modelli\`).
+  function asText(id, inUso = {}) {
     const key = String(id == null ? '' : id).replace(/\\s+/g, ' ').trim().toLowerCase().slice(0, 120);
     const doc = get(key);
-    if (doc) return doc.title + (doc.updated ? ' — aggiornato ' + doc.updated : '') + '\\n\\n' + doc.text;
+    if (doc) {
+      const testo = (doc.modelli || []).reduce((t, m) => t.split(m.nome).join(nomeModello(m, inUso[m.funzione])), doc.text);
+      return doc.title + (doc.updated ? ' — aggiornato ' + doc.updated : '') + '\\n\\n' + testo;
+    }
     // La nota è la risposta voluta dall'owner: va riferita com'è, perché sui
     // numeri non vuole impegni prima dei pagamenti (#888).
     const voce = NAV.find((n) => n.id === idDi(key) && n.nota);
@@ -491,7 +513,7 @@ function emitModule({ docs, glossary }) {
       + 'Documenti di trasparenza disponibili: ' + elenco + '.';
   }
 
-  global.SN_TRANSPARENCY = { NAV, GLOSSARY, all, get, ids, idDi, nota, conNota, asText };
+  global.SN_TRANSPARENCY = { NAV, GLOSSARY, all, get, ids, idDi, nota, conNota, nomeModello, asText };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 `;
 }

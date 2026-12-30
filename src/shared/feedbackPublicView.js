@@ -29,8 +29,6 @@
     'resolvedAt',        // data di chiusura (ISO)
     'clientIdTag',       // impronta di QUESTA scheda per chi l'ha segnalata (vedi sotto)
     'userNote',          // la frase per chi ha segnalato (l'unico dei due testi in chiaro)
-    // Sempre 0: le segnalazioni non hanno più premi (#3148); il campo resta perché le schede già pubblicate lo hanno.
-    'reward',
     'publishedAt',       // quando questa scheda è stata scritta (diagnostica)
   ]);
 
@@ -47,7 +45,7 @@
   // rifiuta prima un testo più lungo.
   const FRASE_MAX = 500;
 
-  // `archived` c'è perché il popup ricompense premia anche ciò che l'owner ha archiviato.
+  // `archived` c'è perché l'avviso a chi ha segnalato vale anche per ciò che l'owner ha archiviato.
   // Gli stati terminali della sicurezza non sono qui, e il guard sotto li rifiuta comunque.
   const PUBLISHABLE_STATUSES = Object.freeze(['done', 'archived']);
 
@@ -132,7 +130,8 @@
 
     const publicMap = FS().PUBLIC_MAP || {};
     const card = {
-      name: str(fb.name, 200),
+      // Il titolo ripulito dal server (#3794); quello originale solo finché lui non è arrivato.
+      name: str(fb.titoloPubblico || fb.name, 200),
       seq: int(fb.seq, 1000000),
       subSeq: int(fb.subSeq, 100000),
       status,
@@ -143,7 +142,6 @@
       // Impronta di QUESTA scheda, non dell'installazione: vedi feedbackClientIdHash.js.
       clientIdTag: CIH().cardTagSync(fb._id, fb.clientIdHash),
       userNote: str(fb.userNote, FRASE_MAX),
-      reward: 0,
     };
     // Un titolo rimasto cifrato non si pubblica: meglio senza nome che un blob in bacheca.
     if (MR().valueUnreadable && MR().valueUnreadable(card.name)) card.name = '';

@@ -18,8 +18,6 @@ data class Proposta(
     val perche: String,
     val ordine: Ordine,
     val scade: Long? = null,
-    /** Per un passo del primo avvio: quale. */
-    val passo: Passo? = null,
     /** Il pezzo di [testo] che pesa di più, com'è scritto lì. */
     val evidenza: String? = null,
     /** Il menu della pressione lunga, per chi ne ha uno suo. Senza, c'è [perche] con «Non dirmelo più». */
@@ -30,11 +28,8 @@ data class Proposta(
     val nellaBarra: Boolean = false,
     val alTocco: suspend () -> Unit,
 ) {
-    /** I passi del primo avvio, nell'ordine in cui la riga li propone. */
-    enum class Passo { CHIAVE, USO_DELLE_APP, NOTIFICHE, CASA }
-
-    /** Chi passa prima nella riga (punto 6.7 della pagina di disegno). [ADESSO]: la risposta a un gesto che si sta facendo. */
-    enum class Ordine { ADESSO, FILO_NON_RISPONDE, SCADE, PER_TE, AGGIORNAMENTO, PRIMO_AVVIO }
+    /** Chi passa prima nella riga (punto 6.7 della pagina di disegno). [ADESSO]: la risposta a un gesto che si sta facendo. [COPIA]: il promemoria dei dati, che può aspettare tutte le altre. */
+    enum class Ordine { ADESSO, FILO_NON_RISPONDE, SCADE, PER_TE, AGGIORNAMENTO, PRIMO_AVVIO, COPIA }
 }
 
 /**
@@ -43,4 +38,4 @@ data class Proposta(
  */
 fun List<Proposta>.perLaRiga(adesso: Long): List<Proposta> =
     filter { it.scade == null || it.scade > adesso }
-        .sortedWith(compareBy({ it.ordine }, { !it.nellaBarra }, { it.scade ?: Long.MAX_VALUE }, { it.passo?.ordinal ?: Int.MAX_VALUE }))
+        .sortedWith(compareBy({ it.ordine }, { !it.nellaBarra }, { it.scade ?: Long.MAX_VALUE }))

@@ -2,7 +2,7 @@
 id: privacy
 title: Privacy
 subtitle: Cosa esce dal tuo computer e chi lo vede.
-updated: 2026-12-27
+updated: 2026-12-30
 order: 2
 ---
 
@@ -18,7 +18,7 @@ Password, numeri di carta e codici segreti. Filo li riconosce e li toglie dal te
 
 ## Al server di Filo
 
-Il server sta su Google: il codice gira in Belgio, i dati per ora negli Stati Uniti. Ci arrivano i feedback che mandi tu, e qualche segnalazione che Filo manda da solo quando qualcosa non funziona, con scritto solo cosa. Li leggiamo io e i modelli che correggono il problema.
+Il server sta su Google: il codice gira in Belgio, i dati per ora negli Stati Uniti. Ci arrivano i feedback che mandi tu, e qualche segnalazione che Filo manda da solo quando qualcosa non funziona, con scritto solo cosa. Li leggiamo io e i modelli che correggono il problema. Se voti un miglioramento nella bacheca, il voto invece è pubblico: porta il codice della tua installazione, non il nome né l'email.
 
 Oltre ai feedback condividi dei conteggi: quanto aspetti, cosa si rompe, quali impostazioni cambi. Sono solo numeri, mai quello che scrivi né le pagine che apri. Filo te li chiede la prima volta che lo apri, e puoi spegnerli quando vuoi.
 
@@ -34,6 +34,8 @@ Quando usi una funzione, al modello va quello che le serve: il testo da tradurre
 
 Per non farti aspettare, molte risposte Filo le prepara prima che tu le chieda, come la spiegazione di un testo che selezioni o la correzione di quello che scrivi. Così parte un pezzo della pagina, a volte tutta, anche se poi la risposta non la apri.
 
+Anche il messaggio che scrivi nella home parte prima dell'invio: a ogni pausa va a un classificatore (oggi {modello:filo_chat_corsia|perplexity/pplx-decider-v1.2|pplx-decider di Perplexity}), che capisce se è un comando, pure se poi lo cancelli. Se sembra contenere una password, un codice o una chiave, aspetta l'invio. Lo spegni nelle preferenze avanzate, con «Preparati mentre scrivo nella home», o chiedendolo a Filo.
+
 Di serie Filo prepara tutto, anche sulla pagina della banca o della posta, password escluse. Aspetta che premi un tasto sui siti di salute del suo elenco, su quelli che gli indichi tu e in incognito. Puoi farlo aspettare anche su banche e posta, o ovunque. Te lo chiede la prima volta che apri Filo, e lo cambi nelle impostazioni, anche per un solo sito.
 
 Le richieste passano da OpenRouter, che le smista ai fornitori ammessi dalla [politica sui modelli](models). Con la chiave di Filo vanno solo a quelli che promettono di non tenere niente, e nessuno può usarle per addestrare i suoi modelli. Anthropic fa eccezione e le tiene fino a un mese, di più se sospetta un abuso. Fa eccezione anche chi crea le immagini che chiedi in chat, oggi Black Forest Labs: riceve la descrizione dell'immagine e non promette di non tenerla. Puoi spegnere le immagini create dalle preferenze. Se usi una tua chiave OpenRouter, valgono le regole del tuo account.
@@ -45,6 +47,10 @@ I dati che dai al cerca bonus, come la fascia ISEE, la famiglia o una disabilit�
 Per segnalarti i siti pericolosi, Google riceve un codice ricavato dall'indirizzo di ogni pagina, troppo corto per sapere quale pagina apri. Quando Filo cerca sul web per te, la ricerca va a Wikipedia, Tavily o DuckDuckGo (quella di immagini a Wikimedia Commons e, con la chiave, a Tavily), e quella che scrivi nella barra a Google. Col tasto destro su un link, Filo chiede al sito dove porta prima del tuo clic. Se ti fermi col puntatore su un link accorciato, come quelli di bit.ly, la visita la riceve chi l'ha accorciato.
 
 Ognuno vede da quale connessione arrivi, come sempre in rete. Filo non usa servizi esterni di pubblicità o di statistiche.
+
+## Sul telefono
+
+Filo per Android tiene sul telefono le conversazioni, le notifiche che raccoglie, la rubrica e le app che usi. Quando gli chiedi qualcosa, la domanda, quello che alleghi e il filo degli ultimi tre giorni vanno ad Anthropic. La voce va a OpenRouter per diventare testo. Le notifiche vanno ad Anthropic solo se accendi il filtro che ne toglie il rumore, o se ne porti una in una domanda. Prima di leggere qualcosa di tuo Filo ti dice cosa legge, perché e dove va. [Il dettaglio](privacy-completa) è nella sezione «Filo sul telefono».
 
 ## Cosa puoi fare
 

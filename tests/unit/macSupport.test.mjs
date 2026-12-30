@@ -176,8 +176,7 @@ test('la versione Mac si costruisce dallo stesso codice di quella Windows', () =
     'il lavoro Mac non prende più il codice dal passo che lo sceglie');
   assert.match(macJob, /COMMIT_APPENA_USCITO:\s*\$\{\{\s*needs\.release\.outputs\.sha\s*\}\}/,
     'il lavoro Mac non parte dal commit costruito per Windows: due file con lo stesso numero di versione e dentro codice diverso');
-  assert.match(macJob, /CODICE="\$CHIESTA"/,
-    'riattaccando a mano si deve costruire il codice DI QUELLA versione, non main');
+  // A mano il codice è quello del tag chiesto: tests/unit/releaseBersaglio.test.mjs.
 });
 
 // ── Sentinella sul codice: le scorciatoie devono valere anche su Mac ────────

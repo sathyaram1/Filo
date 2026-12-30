@@ -5,6 +5,7 @@
 import { resolve } from 'node:path';
 import { allineaAMain, clearExpectation, currentBranch, headSha, lastCheckpoint, lavoroVivo, newWorkBranch, prepareBranch, ramoLegatoDaRiprendere, tentativiPrecedenti, testoLavoroVivo, USCITA_LAVORO_VIVO, withCheckpoint, writeExpectation } from './branch-integrity.mjs';
 import { clearRole, isRoutineInstance, writeRole } from './routine-role.mjs';
+import { baseDopoIlDaCapo } from './tentativi.mjs';
 import { proveAltruiDelRamo, proveRiparateNelGiro, riferimentoPrincipale, testoProveAltrui, testoRiparatePerChiVerifica } from './prove-tolte.mjs';
 import { contestazioniNelGiro, testoContestatePerChiVerifica } from './dichiarazioni-del-giro.mjs';
 import { numeroFeedback } from './su-main.mjs';
@@ -250,8 +251,10 @@ export function usageText() {
     '  --domanda <file.json>  una scelta dell\'elenco chiuso di SPEC-DOMANDE § 3.1 trovata lavorando: NON',
     '                         deciderla, chiedila; ogni altra la decidi tu (titolo fino a 10 parole,',
     '                         contesto, problema, almeno due opzioni con pro e contro, consiglio,',
-    '                         notePerAgenti). Una domanda che blocca FERMA il lavoro: aspetta',
+    '                         passi se l\'owner deve fare qualcosa di persona, notePerAgenti). Una domanda che blocca FERMA il lavoro: aspetta',
     '                         l\'owner, e riprende da lì quando ha risposto. Un difetto non è una domanda',
+    '  --riverifica           un rilievo resta da correggere: il lavoro torna in verifica anche se la sua',
+    '                         classe (visibile o nascosto) lo manderebbe al controllo di sicurezza',
     '  --ferma                accettato per chi lo scrive ancora: non serve, è la domanda',
     '                         che ferma il lavoro; da solo non consegna niente',
     '  --clear-state     <id> rimuove la copia locale dello stato',
@@ -383,6 +386,7 @@ export async function run() {
     num: w.num || '',
     branch: w.branch || '',
     ramoLegato: w.role === 'new-work' && w.payload && typeof w.payload.ramoLegato === 'string' ? w.payload.ramoLegato : '',
+    daCapoMs: w.role === 'new-work' && w.payload && w.payload.daCapo ? Number(w.payload.daCapo.atMs) || 0 : 0,
   };
   if (bucket.id) {
     // Lo stato locale resta il ripiego quando il server non risponde: si
@@ -458,10 +462,13 @@ function positionOnBranch(bucket) {
   // Un lavoro nuovo nasce dalla punta del tentativo precedente rimasto su origin, se c'è, se no dalla linea principale:
   // così non si rifà, e il ramo superato diventa antenato del nuovo e se ne va con lui alla fusione (#2152).
   // Le basi feature/N del Modello B restano abolite.
-  const precedenti = isNew ? tentativiPrecedenti({ root: ROOT, id: bucket.id, num: bucket.num, mainBranch: MAIN_BRANCH, escludi: branch }) : { ok: true, scelto: null, altri: [] };
+  // Rifatto da capo dal manutentore (#2712): i tentativi nati prima restano su origin, ma non fanno da base.
+  const daCapoMs = isNew ? Number(bucket.daCapoMs) || 0 : 0;
+  if (daCapoMs) process.stderr.write(`[dispatch] ${bucket.id}: rifatto da capo dal manutentore, i tentativi nati prima di ${new Date(daCapoMs).toISOString()} non fanno da base\n`);
+  const precedenti = isNew ? tentativiPrecedenti({ root: ROOT, id: bucket.id, num: bucket.num, mainBranch: MAIN_BRANCH, escludi: branch, daCapoMs }) : { ok: true, scelto: null, altri: [] };
   if (!precedenti.ok) return { ok: false, kind: 'transient', message: `non riesco a chiedere a origin i tentativi precedenti di ${bucket.id}, e senza si rifarebbe da main il lavoro già spinto: ${precedenti.errore}` };
   // Il ramo legato al feedback prima della fermata (#2516): base se nessun tentativo lo supera, e se manca si dice.
-  const legato = isNew && !dalBiglietto
+  const legato = isNew && !dalBiglietto && (!daCapoMs || baseDopoIlDaCapo(bucket.ramoLegato, daCapoMs))
     ? ramoLegatoDaRiprendere({ root: ROOT, legato: bucket.ramoLegato, mainBranch: MAIN_BRANCH, escludi: branch })
     : { ok: true, stato: 'nessuno', ramo: '' };
   if (!legato.ok) return { ok: false, kind: 'transient', message: `non riesco a chiedere a origin il ramo ${bucket.ramoLegato} a cui era legato ${bucket.id}, e senza si rifarebbe da main il lavoro già spinto: ${legato.errore}` };
@@ -635,8 +642,13 @@ export function serverCtx(bucket, fromServer, diff = '') {
   // consegna da rispettare — senza chiave, il testo cifrato per lui è un blob.
   if (role === 'secaudit') {
     // Un lavoro server porta anche il diff del server: lo scarica il server, perché qui il clone non c'è (#1159 fase 2).
-    const server = payload && payload.diffServer && typeof payload.diffServer === 'object' ? { diffServer: payload.diffServer } : {};
-    if (diff && typeof diff === 'object') {
+    const server = {
+      ...(payload && payload.diffServer && typeof payload.diffServer === 'object' ? { diffServer: payload.diffServer } : {}),
+      // La forma la controlla buildPayload (contesto-secaudit.mjs), l'ultimo passo prima del fascicolo (#3802).
+      ...(payload && payload.controlloPrecedente ? { controlloPrecedente: payload.controlloPrecedente } : {}),
+      ...(payload && payload.soloFile ? { soloFile: payload.soloFile } : {}),
+    };
+    if (diff&& typeof diff === 'object') {
       return {
         diff: diff.diff || '', diffBase: diff.base || null, diffHead: diff.head || '',
         ...(diff.comando ? { diffComando: diff.comando } : {}),
@@ -688,6 +700,8 @@ export function serverCtx(bucket, fromServer, diff = '') {
       ...(role !== 'verifier' && typeof (payload && payload.piano) === 'string' ? { piano: payload.piano } : {}),
       ...(typeof (payload && payload.pagina) === 'string' ? { pagina: payload.pagina } : {}),
       ...(role === 'verifier' && Array.isArray(payload && payload.scostamenti) ? { scostamenti: payload.scostamenti } : {}),
+      // Il contenitore ripartito sotto chi lavorava prima (#4028): dov'era e i controlli già verdi.
+      ...(payload && payload.riavvio && typeof payload.riavvio === 'object' ? { riavvio: payload.riavvio } : {}),
       ...(role === 'new-work' && Array.isArray(payload && payload.suMain) ? { suMain: payload.suMain } : {}),
       ...(role === 'new-work' ? { ...conCommitProvato(payload), ...conRossoDaCorsa(payload) } : {}),
       ...(role !== 'verifier' ? conFusoRiaperto(payload) : {}),
@@ -747,13 +761,15 @@ async function finalizeBucket(bucket, fromServer) {
       }
       return emitHalt('transient', pos.message, { vivo: !!pos.vivo });
     }
-    // I controlli già verdi di una sessione finita arrivano solo nel piano: la sua macchina non c'è più (#3108).
-    const piano = fromServer && fromServer.payload && fromServer.payload.piano;
-    if (typeof piano === 'string' && piano) {
+    // I controlli già verdi di una sessione finita arrivano solo nel piano (#3108), o nel testo di un contenitore ripartito
+    // (#4028): la sua macchina non c'è più.
+    const { piano, riavvio } = (fromServer && fromServer.payload) || {};
+    for (const [da, testo] of [['dal piano', piano], ['da prima della ripartenza del contenitore', riavvio && riavvio.testo]]) {
+      if (typeof testo !== 'string' || !testo) continue;
       try {
         const { seminaVerdiDalPiano } = await import('./spec-verdi.mjs');
-        const n = seminaVerdiDalPiano(ROOT, piano);
-        if (n) process.stderr.write(`[dispatch] ${bucket.id}: ${n} spec già verdi su questo contenuto, dal piano: finish:check non li rifà\n`);
+        const n = seminaVerdiDalPiano(ROOT, testo);
+        if (n) process.stderr.write(`[dispatch] ${bucket.id}: ${n} spec già verdi su questo contenuto, ${da}: finish:check non li rifà\n`);
       } catch (_) { /* senza i verdi i controlli si rifanno tutti, come prima */ }
     }
   }
@@ -842,7 +858,9 @@ export function emit(bucket, ctx) {
   const ambito = bucket.role === 'verifier' ? verifierScope(ctx && ctx.scope) : { scope: '', sconosciuto: false };
   // `dal`: per chi verifica un riallineamento il commit verificato; per chi riallinea la base del confronto alla consegna
   // (SPEC-RIDISEGNO-LAVORO.md §3, regola 3): lo sha verificato se il server lo manda, sennò la punta che riceve.
-  const riallinea = bucket.role === 'fixer' && !(ctx && ctx.ripresa && typeof ctx.ripresa === 'object');
+  // Una ripresa riallinea solo se il server lo dice (`ripresa.riallinea`, #4341).
+  const inRipresa = ctx && ctx.ripresa && typeof ctx.ripresa === 'object' ? ctx.ripresa : null;
+  const riallinea = bucket.role === 'fixer' && (!inRipresa || inRipresa.riallinea === true);
   // Un commit «verificato» che è già la punta darebbe a finish:check e a chi verifica un confronto vuoto (#1968).
   const verificato = ambito.scope === 'riallineamento' ? String(ctx?.perimetro?.shaVerificato || '') : '';
   const scartato = verificato ? esaminaShaVerificato(verificato) : '';

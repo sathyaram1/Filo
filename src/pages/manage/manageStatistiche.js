@@ -506,12 +506,12 @@
       fsChiudiMenu();
       e.stopPropagation();
     }
-    function fsApriMenu(x, y, voci) {
+    function fsApriMenu(x, y, voci, elemento) {
       fsChiudiMenu();
       if (!voci.length) return;
       // A icone come il tasto destro di Filo (#2555).
       const I = window.SN_MENU_ICONS;
-      if (I && I.apriVoci && I.apriVoci({ x, y, voci: voci.map((v) => ({ label: v.label, onClick: () => v.run() })) })) return;
+      if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci: voci.map((v) => ({ label: v.label, onClick: () => v.run() })) })) return;
       const menu = document.createElement('div');
       menu.className = 'sn-select-pop mg-ctxmenu';
       menu.setAttribute('role', 'menu');
@@ -897,7 +897,7 @@
         const voci = fsVociMenu(e.target);
         if (!voci.length) return;
         e.preventDefault();
-        fsApriMenu(e.clientX, e.clientY, voci);
+        fsApriMenu(e.clientX, e.clientY, voci, e.target.closest('[data-fs-open], [data-fs-tile], [data-group], [data-fs-esito], [data-and-arrivo]') || e.target);
       });
 
       const suDate = () => {

@@ -1,7 +1,6 @@
 package red.filo.app.aree.diventarecasa
 
 import android.app.Application
-import kotlinx.coroutines.launch
 import red.filo.app.comune.Area
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
@@ -26,13 +25,12 @@ object DiventareCasa : Area {
     override fun proposte(servizi: Servizi): List<FonteDiProposte> = listOf(Avvisi(servizi))
     override fun fonti(servizi: Servizi): List<FonteDiRicerca> = listOf(PaginaFraIRisultati)
     override fun schermate(servizi: Servizi) = listOf(
-        Schermata(Navigazione.PAGINA_DI_FILO) { PaginaDiFilo(servizi) },
+        Schermata(Navigazione.PAGINA_DI_FILO) { PaginaDiFilo(servizi, it) },
         Schermata(Avvisi.CHIUSURA) { UltimaChiusura(servizi) },
     )
 
     override fun avvia(servizi: Servizi) {
         (servizi.contesto.applicationContext as? Application)?.let { Davanti(it, servizi.navigazione, Riserva(it)).comincia() }
-        servizi.ambito.launch { Battito(servizi).batti() }
     }
 }
 

@@ -78,6 +78,8 @@
     // Come si scrive in ogni sito, per non mettere le maiuscole dove si scrive tutto minuscolo (correttoreImpara.js).
     CORRETTORE_STILI: 'sn_correttore_stili',
     ICON_LAYOUT: 'sn_icon_layout',
+    // Quante volte si è usata ogni icona del tasto destro, per contesto (#2556): da lì l'ordine. Resta su questo computer.
+    ICON_USI: 'sn_icon_usi',
     // Tab aperti e indice dell'attivo, per riaprirli alla riapertura di Filo.
     OPEN_TABS: 'sn_open_tabs',
     // === Filo dashboard / memoria ===
@@ -748,8 +750,9 @@
     pannelloDestro: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, bloccato: false },
     // Il tasto destro a icone (#2555): grandezza delle icone (px) e colonne della griglia. `nome`: la riga del nome
     // sempre, o solo al passaggio su un'icona (#3069.3, una prova dell'owner). `chiusura`: subito al clic, o dopo un
-    // attimo per far vedere la conferma dell'icona (#3136, un'altra prova).
-    menuIcone: { icona: 20, colonne: 6, nome: 'sempre', chiusura: 'subito' },
+    // attimo per far vedere la conferma dell'icona (#3136, un'altra prova). `ordineUso`: le più usate più vicine al
+    // clic; `anteprima`: il passaggio mostra cosa farebbe l'icona, dopo `anteprimaMs`, che attraversandole non lampeggi (#2556).
+    menuIcone: { icona: 20, colonne: 6, nome: 'sempre', chiusura: 'subito', ordineUso: true, anteprima: true, anteprimaMs: 150 },
     // La tastiera su schermo (#1982): disposizione ('auto' segue la lingua di Filo), lato del tasto in px (la misura
     // della tastiera) e opacità in percento. Limiti: src/shared/tastieraSchermo.js.
     tastieraSchermo: { disposizione: 'auto', tasto: 44, opacita: 100 },
@@ -814,7 +817,9 @@
     nomiSensati: { scaricamenti: false },
     // #947 — le cartelle in cui Filo cerca i documenti per contenuto (l'indice resta sul computer). Le tre parole sono
     // le cartelle di sistema, risolte su ogni piattaforma; il resto sono percorsi aggiunti dall'utente.
-    documenti: { cartelle: ['documenti', 'download', 'scrivania'] },
+    // #3494 — i documenti Word e LibreOffice: `apriQui` si aprono in Filo, `apriScaricati` da soli a fine download,
+    // `ricordaDati` propone nei moduli ciò che si è già scritto (sul computer), `proposteNo` le proposte rifiutate.
+    documenti: { cartelle: ['documenti', 'download', 'scrivania'], apriQui: true, apriScaricati: true, ricordaDati: true, proposteNo: [] },
     // #786 — `automatici` spento, Filo controlla ma non scarica né installa: avvisa in home e aspetta «Installa».
     // #1039 — `installa`: su Windows una versione scaricata si installa all'apertura, con la barra visibile ('avvio'), o
     // in silenzio alla chiusura ('chiusura'). Le regole per sistema: src/main/aggiornamentoRegole.js.
@@ -868,8 +873,12 @@
     // famiglie, valori del codice e limiti in src/shared/lunghezzaRisposte.js.
     lunghezzaRisposte: { conversazioni: null, testi: null, brevi: null },
     // #3178 — la confidenza sopra cui la corsia veloce della chat agisce. Vuoto vale come nei Modelli predefiniti, o
-    // quella di partenza del modello; limiti in src/shared/corsiaVeloce.js.
-    corsiaVeloce: { soglia: null },
+    // quella di partenza del modello; limiti in src/shared/corsiaVeloce.js. `bozza` (#3271): il classificatore legge
+    // quello che scrivi nella home già prima dell'invio, secondo il livello di privacy (src/main/services/bozzaChat.js).
+    corsiaVeloce: { soglia: null, bozza: true },
+    // #3271 — i pezzi di vecchie conversazioni che entrano da soli in un messaggio: da quale confidenza del «serve
+    // ricordare», e quanti al massimo (0 = nessuno). Vuoto = domandeTurno.js e filoContesto.js.
+    ricordi: { soglia: null, massimo: null },
     // Notifiche/toast in basso a destra della shell (spec #170.1). È la base
     // riusata dai blocchi (#170.2/#170.3) per segnalare gli eventi.
     // - durationSec: secondi prima dell'auto-dismiss. 0 = infinita: la notifica
@@ -1098,7 +1107,8 @@
     // solo dal tasto destro: si aspetta un po' e si spende meno.
     spiegaAnticipata: { enabled: true },
     // #1985 — a rete ferma Filo precarica i link a schermo della pagina. Il precarico al passaggio del mouse non si spegne.
-    precarico: { visibili: true },
+    // `paginaPronta` (#1986): la pagina del link sotto il mouse già costruita, 'spina' (solo a corrente), 'sempre' o 'mai'.
+    precarico: { visibili: true, paginaPronta: 'spina' },
     // #3254 — le schede che una pagina apre da sé le giudica un modello prima che compaiano.
     schedePagine: { giudizio: true },
     // #1403 — L0: prima che un feedback parta, un modello lo rilegge in cerca di dati sensibili e invii per sbaglio.
@@ -1106,7 +1116,10 @@
     // D73 (#981) — F12 e «Ispeziona» sui siti, mai sulle pagine di Filo: spento di serie, accenderlo allenta una difesa.
     strumentiSviluppo: { enabled: false },
     // #1435 — Filo programma predefinito per i file di codice: spento di serie, cambia il sistema (associazioniCodice.js).
-    editorCodice: { predefinito: false },
+    // I tipi accanto contano solo con `predefinito` acceso.
+    editorCodice: { predefinito: false, md: true, json: true, csv: false, log: false, txt: false },
+    // #3493 — il lettore dei file. `spiega`: la frase in cima che dice cos'è il file ('clic' | 'livello' | 'mai').
+    lettore: { spiega: 'livello',password: true, aggiusta: true, spazio: true, segui: true, markdown: true, tabella: true, voci: true, log: true },
     // #3495 — i fogli di calcolo e i CSV si aprono nel lettore di Filo; spento, un foglio va al suo programma e un CSV
     // si vede come testo.
     fogli: { inFilo: true },
@@ -1140,6 +1153,9 @@
     // #842 — i tasti di Spiega, Traduci, Salva per dopo e Aiuto scelti dall'utente, per id dell'azione; '' o assente
     // vale il tasto di serie (SN_TASTI.AZIONI_FILO).
     scorciatoie: {},
+    // #2556 — i tasti dati alle icone del tasto destro, per verbo o '@icona' della barra: 'Ctrl+J', o una sequenza 'G I';
+    // '' o assente, nessuno (SN_COMBINAZIONI).
+    combinazioni: {},
     // Suoneria di timer e sveglie, un id di SN_SOUNDS. Di serie una calda, che richiama un oggetto (#1267): chi
     // ne ha scelta una la tiene; la vecchia «Standard» scritta senza sceglierla la cambia src/main/services/suoneriaMigrazione.js.
     timerRingtone: 'bell',
@@ -1237,7 +1253,7 @@
   }
 
   // Il tasto destro a icone (#2555): grandezza delle icone in px e colonne della griglia, dentro i limiti.
-  const MENU_ICONE_LIMITI = Object.freeze({ icona: Object.freeze([14, 32]), colonne: Object.freeze([3, 12]) });
+  const MENU_ICONE_LIMITI = Object.freeze({ icona: Object.freeze([14, 32]), colonne: Object.freeze([3, 12]), anteprimaMs: Object.freeze([0, 2000]) });
   const MENU_ICONE_NOME = Object.freeze(['sempre', 'passaggio']);
   const MENU_ICONE_CHIUSURA = Object.freeze(['subito', 'conferma']);
   function opzioniMenuIcone(v) {
@@ -1253,6 +1269,7 @@
       colonne: n('colonne'),
       nome: MENU_ICONE_NOME.includes(o.nome) ? o.nome : d.nome,
       chiusura: MENU_ICONE_CHIUSURA.includes(o.chiusura) ? o.chiusura : d.chiusura,
+      ordineUso: o.ordineUso !== false, anteprima: o.anteprima !== false, anteprimaMs: n('anteprimaMs'),
     };
   }
 

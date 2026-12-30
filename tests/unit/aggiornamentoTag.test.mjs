@@ -269,9 +269,9 @@ const TAG = 'v0.2.240';
 // L'AppUpdater vero col GitHubProvider vero: finti github.com, la cache dello scaricamento e l'installatore.
 const { BaseUpdater } = require('electron-updater/out/BaseUpdater.js');
 class ReleaseRiscritta extends BaseUpdater {
-  constructor({ sha, piattaforma }) {
+  constructor({ sha, piattaforma, versione }) {
     const allaChiusura = [];
-    super(null, { version: '0.2.233', isPackaged: true, whenReady: async () => {}, onQuit: (f) => allaChiusura.push(f), quit() {} });
+    super(null, { version: versione, isPackaged: true, whenReady: async () => {}, onQuit: (f) => allaChiusura.push(f), quit() {} });
     this._logger = { info() {}, warn() {}, error() {}, debug() {} };
     Object.assign(this, { allaChiusura, chiamateDownload: 0, scaricamenti: 0, installazioni: 0 });
     const executor = {
@@ -322,11 +322,11 @@ const ANCORATA = async (tag) => ({ letta: true, impronte: tag === TAG ? { 'Filo-
 const SENZA_ANCORA = async () => ({ letta: true, impronte: null, altre: true });
 const ILLEGGIBILE = async () => ({ letta: false });
 
-async function avviaRelease({ sha, ancora, piattaforma = 'win32', modo, automatici = true }) {
+async function avviaRelease({ sha, ancora, piattaforma = 'win32', modo, automatici = true, versione = '0.2.233' }) {
   const dati = cartellaTemporanea('filo-ancora-dati-');
-  const { registro } = U.perProva({ piattaforma, versione: '0.2.233', cartella: dati, avvisoVero: false, ancora });
+  const { registro } = U.perProva({ piattaforma, versione, cartella: dati, avvisoVero: false, ancora });
   const carte = memoriaFinta();
-  const u = new ReleaseRiscritta({ sha, piattaforma });
+  const u = new ReleaseRiscritta({ sha, piattaforma, versione });
   await U.avviaAggiornatore(u, { automatici, chiesta: null, modo });
   await calma();
   const file = join(dati, 'aggiornamento-pronto.json');
@@ -339,16 +339,18 @@ const SISTEMI = [
   { nome: 'Windows, installa alla chiusura', piattaforma: 'win32', modo: 'chiusura' },
   { nome: 'Linux', piattaforma: 'linux' },
 ];
-const CASI_RIFIUTATI = [
+// `rimandata`: l'àncora arriva minuti dopo la pubblicazione, quindi la versione non si installa ma non è «non sicura» (#3779).
+const CASI_NON_INSTALLATI = [
   { cosa: 'impronta diversa da quella ancorata', sha: SHA_SOSTITUITO, ancora: ANCORATA },
-  { cosa: 'release senza àncora', sha: SHA_SOSTITUITO, ancora: SENZA_ANCORA },
-  { cosa: 'release senza àncora, anche con l\'impronta del file vero', sha: SHA_VERO, ancora: SENZA_ANCORA },
+  { cosa: 'release senza àncora', sha: SHA_SOSTITUITO, ancora: SENZA_ANCORA, rimandata: true },
+  { cosa: 'release senza àncora, anche con l\'impronta del file vero', sha: SHA_VERO, ancora: SENZA_ANCORA, rimandata: true },
+  { cosa: 'àncora senza questo file', sha: SHA_VERO, ancora: async () => ({ letta: true, impronte: { 'Filo-Mac.zip': 'Z' }, altre: true }), rimandata: true },
 ];
 
 for (const s of SISTEMI) {
   test(`tag e percorsi giusti ma impronta non ancorata: mai a downloadUpdate né all'installazione (${s.nome})`, async () => {
     try {
-      for (const caso of CASI_RIFIUTATI) {
+      for (const caso of CASI_NON_INSTALLATI) {
         const { u, registro, carte, ricordo } = await avviaRelease({ ...s, ...caso, automatici: true });
         assert.equal(u.chiamateDownload, 0, `${caso.cosa}: chiesto lo scaricamento`);
         assert.equal(u.scaricamenti, 0, `${caso.cosa}: scaricata`);
@@ -362,13 +364,23 @@ for (const s of SISTEMI) {
 
         const r = await U.installaAggiornamento();
         await calma();
-        assert.equal(r.stato, 'rifiutata', `${caso.cosa}: ${JSON.stringify(r)}`);
+        const atteso = caso.rimandata ? 'errore' : 'rifiutata';
+        assert.equal(r.stato, atteso, `${caso.cosa}: ${JSON.stringify(r)}`);
         const c = await U.aggiornaDaChat({ riavvio: true });
         await calma();
-        assert.equal(c.esito, 'rifiutata', c.frase);
+        assert.equal(c.esito, atteso, c.frase);
+        if (caso.rimandata) {
+          for (const frase of [r.errore, c.frase]) assert.match(frase, /non è ancora pronta da scaricare/, caso.cosa);
+        }
         assert.equal(u.chiamateDownload, 0, `${caso.cosa}: «Installa» o la chat hanno chiesto lo scaricamento`);
         u.chiudi();
         assert.equal(u.installazioni, 0);
+        if (caso.rimandata && caso.sha === SHA_VERO) {
+          U.ancoraPerProva(ANCORATA);
+          await u.checkForUpdates();
+          await calma();
+          assert.equal(u.scaricamenti, 1, `${caso.cosa}: arrivata l'àncora, il controllo dopo non scarica`);
+        }
       }
     } finally {
       U.perProva({ piattaforma: 'win32' });
@@ -376,6 +388,21 @@ for (const s of SISTEMI) {
     }
   });
 }
+
+test('chi ha già l\'ultima versione, con le impronte non ancora registrate, si sente dire che Filo è aggiornato', async () => {
+  try {
+    for (const automatici of [true, false]) {
+      const { u } = await avviaRelease({ sha: SHA_VERO, ancora: SENZA_ANCORA, automatici, versione: '0.2.240' });
+      const c = await U.aggiornaDaChat({ riavvio: true });
+      await calma();
+      assert.equal(c.esito, 'aggiornato', c.frase);
+      assert.equal(u.chiamateDownload, 0);
+    }
+  } finally {
+    U.perProva({ piattaforma: 'win32' });
+    delete globalThis.SN_FILO_MEMORY;
+  }
+});
 
 test('con l\'impronta uguale all\'àncora scarica come prima, e il ricordo tiene quella ancorata', async () => {
   try {
@@ -433,14 +460,15 @@ test('esitoAncora: ogni file del feed con la sua impronta ancorata, o niente', (
   const esito = (file, ancora = letta) => R.esitoAncora({ file, ancora });
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }, { nome: 'Filo-Mac.dmg', sha512: 'D' }]).esito, 'coincide');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }]).esito, 'coincide');
-  assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }, { nome: 'altro.zip', sha512: 'Z' }]).esito, 'diversa', 'un file in più non ancorato');
+  assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }, { nome: 'altro.zip', sha512: 'Z' }]).esito, 'manca', 'un file in più non ancorato');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'X' }]).esito, 'diversa');
+  assert.equal(esito([{ nome: 'altro.zip', sha512: 'Z' }, { nome: 'Filo-Mac.zip', sha512: 'X' }]).esito, 'diversa', 'un file che non torna vince su uno che manca');
   assert.equal(esito([{ nome: 'Filo-Mac.zip' }]).esito, 'diversa', 'senza sha512 (solo sha2) non si confronta');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: '' }]).esito, 'diversa');
   assert.equal(esito([]).esito, 'diversa');
   assert.equal(esito(null).esito, 'diversa');
-  assert.equal(esito([{ nome: 'constructor', sha512: String(Object) }], { letta: true, impronte: {}, altre: true }).esito, 'diversa');
-  assert.equal(esito([{ nome: '__proto__', sha512: 'x' }], { letta: true, impronte: {}, altre: true }).esito, 'diversa');
+  assert.equal(esito([{ nome: 'constructor', sha512: String(Object) }], { letta: true, impronte: {}, altre: true }).esito, 'manca');
+  assert.equal(esito([{ nome: '__proto__', sha512: 'x' }], { letta: true, impronte: {}, altre: true }).esito, 'manca');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }], { letta: true, impronte: null, altre: true }).esito, 'manca');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }], { letta: true, impronte: null }).esito, 'manca', 'nel dubbio il controllo è acceso');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }], { letta: true, impronte: null, altre: false }).esito, 'spenta');

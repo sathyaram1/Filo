@@ -38,18 +38,22 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 import red.filo.app.AttivitaPrincipale
+import red.filo.app.comune.Area
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.SenzaAree
+import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaScelta.Dove
 import red.filo.app.comune.archivio.RigaScelta.Gesto
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.SCRIVI_A_FILO
 import red.filo.app.comune.contratti.Allegato
-import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.finti.CasaFinta
+import red.filo.app.finti.DomandeFinte
 import red.filo.app.finti.FiloFinto
 import red.filo.app.finti.ServiziFinti
 
@@ -62,7 +66,12 @@ class RicercaTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val telefono = TelefonoDiProva(app)
-    private var servizi = ServiziFinti(app, listOf(CasaFinta, Ricerca))
+    private val domande = DomandeFinte()
+    private val chiRisponde = object : Area {
+        override val nome = "chi_risponde"
+        override fun domande(servizi: Servizi) = domande
+    }
+    private var servizi = ServiziFinti(app, listOf(CasaFinta, Ricerca, chiRisponde))
     private val permessi get() = servizi.permessi
     private val filo get() = servizi.filo as FiloFinto
 
@@ -208,7 +217,7 @@ class RicercaTest {
         scrivi("agno?")
         riga("Chiedi a Filo").assertIsSelected()
         barra.performImeAction()
-        aspetta("la domanda nel filo") { filo.cose.firstOrNull() == CosaNelFilo.Domanda("quanto costa rifare il bagno?") }
+        aspetta("la domanda") { domande.mandate.map { it.testo } == listOf("quanto costa rifare il bagno?") }
         aspettaScelta(Gesto.CHIESTA)
         assertEquals(listOf(Gesto.ABBANDONATA to "quanto costa rifare il b", Gesto.CHIESTA to "quanto costa rifare il bagno?"), scelte().map { it.scelta to it.frase })
         barra.performClick()
@@ -241,6 +250,27 @@ class RicercaTest {
         barra.performTextClearance()
         riga(frasi[0]).assertDoesNotExist()
         riga(frasi[1]).assertIsDisplayed()
+    }
+
+    @Test
+    fun `una domanda col modello scelto dal menu segue la stessa strada, e una chiave lasciata nella barra non resta scritta`() {
+        accendi()
+        val chiave = "sk-ant-api03-" + "x1Y2".repeat(6)
+        scrivi("la mia chiave è $chiave")
+        esci()
+        rientra()
+        barra.performClick()
+        riga("la mia chiave è [chiave tolta]").assertIsDisplayed()
+        scrivi("una difficile")
+        domande.menu.value = Menu("Chiedi a Filo", voci = listOf(VoceDiMenu("Con l'altro modello") { runBlocking { domande.manda(servizi.bozza.prendi()) } }))
+        schermo.waitForIdle()
+        riga("Chiedi a Filo").performTouchInput { longClick() }
+        riga("Con l'altro modello").performClick()
+        assertEquals(listOf("una difficile"), domande.mandate.map { it.testo })
+        assertEquals("la risposta arriva nel filo", Navigazione.FILO, servizi.navigazione.pila.value.last().schermata)
+        aspettaScelta(Gesto.CHIESTA)
+        val scritti = scelte().map { it.frase } + app.dataDir.walkTopDown().filter { it.isFile }.map { it.readText(Charsets.ISO_8859_1) }
+        assertFalse(scritti.any { chiave in it.orEmpty() })
     }
 
     @Test

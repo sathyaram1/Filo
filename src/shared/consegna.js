@@ -53,14 +53,16 @@
       app: [...nomi('^src/main/', ['updater', 'aggiornamentoRegole', 'aggiornamentoDisco', 'ancoraRilascio', 'sostitutaRilascio', 'services/versioniRitirate'], '\\.js$'), r('^src/shared/versioniRitirate\\.js$'), r('^scripts/after-pack[^/]*\\.js$'),
         r('^scripts/release-[^/]*\\.mjs$'), r('^build/'), r('^\\.github/workflows/release[^/]*\\.ya?ml$')],
       server: [] },
+    // Anche chi decide se una correzione salta la seconda verifica (#4245), questo elenco compreso: o si toglierebbe da sé.
     { chiave: 'fusione', nome: 'chi può fondere o è fidato',
-      app: [...nomi('^src/shared/', ['mergeApprovals', 'mittenti', 'ambiti'], '\\.js$'),
+      app: [...nomi('^src/shared/', ['mergeApprovals', 'mittenti', 'ambiti', 'consegna'], '\\.js$'),
         ...nomi('^src/main/services/', ['mergeApprovalSignal', 'cancelloOwner'], '\\.js$'),
         ...nomi('^scripts/', ['fiducia-[^/]*', 'finish-local', 'lib/branch-integrity', 'lib/owner-merge'], '\\.mjs$'), r('^\\.github/workflows/')],
-      // Anche chi decide la fiducia di un feedback o di una risposta: alla nascita, dalle radici, dalla conferma (#2508).
+      // Anche chi decide la fiducia di un feedback o di una risposta (alla nascita, dalle radici, dalla conferma) e chi
+      // decide se il controllo di sicurezza si salta (#2508).
       server: [...nomi('^functions/src/', ['fiducia[^/]*', 'fermoFiducia', 'autoApprove', 'ambitiApprovati', 'nascita', 'mittente', 'fidatoDallOwner', 'radici[^/]*'], '\\.js$'),
         ...nomi('^functions/src/domande/', ['modello', 'fiduciaAperte', 'conferma'], '\\.js$'), r('^functions/src/l5/'),
-        ...nomi('^functions/src/routine/', ['mergeGate', 'ownerMerge', 'mergeApprovals', 'fusioneServer', 'ownerFiducia', 'fiduciaSessione'], '\\.js$'),
+        ...nomi('^functions/src/routine/', ['mergeGate', 'ownerMerge', 'mergeApprovals', 'fusioneServer', 'ownerFiducia', 'fiduciaSessione', 'deliver', 'correzioneDiretta', 'consegna(?:Condivisa)?', 'classiVerifica', 'controlloSicurezza', 'regolaDelServer'], '\\.js$'),
         r('^\\.github/workflows/')] },
   ].map((z) => Object.freeze(z)));
 
@@ -196,8 +198,8 @@
     return (Number.isInteger(dichiarato) && dichiarato > 0 ? dichiarato : 0) < da ? 'strumenti_vecchi' : 'incompleta';
   }
 
-  // Cosa parte dopo la consegna, per classe (#2506): una verifica col mandato corto chiusa da controlli stretti, o la
-  // catena di verifiche piene di sempre. Lo sguardo è spento finché il suo esito non arriva da un biglietto che chi lavora
+  // Cosa parte dopo la consegna, per classe (#2506): una verifica sola col mandato corto (unaVerificaSola), o la catena
+  // di verifiche piene di sempre. Lo sguardo è spento finché il suo esito non arriva da un biglietto che chi lavora
   // non ha: un «sì» registrabile da chi lavora è un'autoapprovazione. Lo sforzo per classe sta in routineModelli.js.
   const PARTI = Object.freeze(['verifica', 'catena']);
   const CAMPO_CLASSI = 'classiVerifica';
@@ -250,8 +252,19 @@
   }
 
   /**
-   * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto e dopo una correzione parte il
-   * controllo stretto sui rilievi (chiusura); la catena verifica sempre da capo. `ultima`: il tipo dell'ultima consegna
+   * Il giro ha una verifica sola: la correzione dei rilievi va dritta al controllo di sicurezza (deciso il 27/12/2026,
+   * #4245). Mai per un lavoro irreparabile, qualunque parte abbia, né per uno senza classe; se il lavoro è fidato lo
+   * guarda il server (correzioneDiretta.js). `giro`: regolaDelGiro. PURA.
+   */
+  function unaVerificaSola(giro) {
+    const g = giro && typeof giro === 'object' ? giro : {};
+    return classeDelLavoro(g.classe) !== 'irreparabile' && g.parte === 'verifica';
+  }
+
+  /**
+   * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto, e una correzione che torna in
+   * verifica lo stesso ha il controllo stretto sui rilievi (chiusura): un irreparabile a cui l'owner ha dato una verifica,
+   * un lavoro non fidato, una classe non calcolabile, il giro locale. La catena verifica sempre da capo. `ultima`: il tipo dell'ultima consegna
    * `fixed` ('correzione', 'riallineamento', …). Il riallineamento lo decide prima chi chiama. PURA.
    */
   function ambitoDellaVerifica(parte, ultima) {
@@ -288,7 +301,7 @@
     PARTI, CAMPO_CLASSI, CAP_CLASSE, CAP_MIN, CAP_MAX, PARTENZA_CLASSI,
     validaConsegna, lavoroDiInterfaccia, minimoDaiPercorsi, classeFinale, casoSegnalato,
     CONTRATTO, CAMPI_DEGLI_STRUMENTI, campoMancante,
-    regoleClassi, classeDelLavoro, regolaDelGiro, ambitoDellaVerifica,
+    regoleClassi, classeDelLavoro, regolaDelGiro, unaVerificaSola, ambitoDellaVerifica,
     CAMPI_CLASSE, validaSceltaClasse, percorsoClasse,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

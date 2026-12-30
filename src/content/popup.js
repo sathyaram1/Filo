@@ -55,22 +55,22 @@
 
   // Un errore dell'AI mostrato in un riquadro: la frase e, sotto, la strada per togliere l'ostacolo. Viaggiano
   // insieme da qui perché ogni superficie che scriveva solo la frase lasciava l'utente senza strada (#663).
-  // `riprova`: chi l'ha chiesta la rifà da qui (#3444).
+  // `riprova`: chi l'ha chiesta la rifà da qui (#3444). `interrotta` e `da`: una trascrizione ferma a metà (#1815).
   function scriviErrore(host, res, opts) {
     if (!host) return null;
     conta({ misura: 'errore-modello', code: String((res && (res.code || res.errorCode)) || ''), status: Number(res && res.status) || 0 });
-    host.textContent = frasePerLUtente(res);
+    host.textContent = [opts && opts.interrotta, frasePerLUtente(res)].filter(Boolean).join(' ');
     const rimedio = mostraRimedio(host, res, opts);
-    tastoRiprova(host, opts && opts.riprova);
+    tastoRiprova(host, opts && opts.riprova, opts && opts.da);
     return rimedio;
   }
-  function tastoRiprova(host, riprova) {
+  function tastoRiprova(host, riprova, da = '') {
     if (!host || typeof riprova !== 'function') return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sn-msg-riprova';
-    btn.textContent = I18n ? I18n.t('msg_riprova') : 'Riprova';
-    btn.title = I18n ? I18n.t('msg_riprova_hint') : '';
+    btn.textContent = da ? I18n.t('popup_transcribe_resume') : I18n ? I18n.t('msg_riprova') : 'Riprova';
+    btn.title = da ? I18n.t('popup_transcribe_resume_hint', da) : I18n ? I18n.t('msg_riprova_hint') : '';
     btn.addEventListener('click', (e) => {
       // Riprovare spende: un clic finto del sito non la rifà.
       const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
@@ -1046,17 +1046,24 @@
     popup.root.querySelectorAll('.sn-msg-error').forEach((w) => { delete w._riprova; });
 
     const bubble = appendBubble(popup, 'assistant');
-    // Il turno fallito si rifà uguale: la domanda è già in conversazione, e il turno non ci ha lasciato niente.
-    const riprova = () => {
-      if (popup.activePort || !bubble.wrap.isConnected) return;
-      bubble.wrap.remove();
-      startTurn(popup, popup.conversation, onAssistantDone, opts);
-    };
-    const loading = document.createElement('span');
-    loading.className = 'sn-msg-loading';
     // Trascrizione (#1660): le domande sul testo, anche fermato a metà, vanno a un modello che risponde.
     const trascrizione = popup.action === ACTIONS.TRANSCRIBE_AUDIO;
     const domandeSulTesto = () => { popup.action = ACTIONS.EXPLAIN_DEEP; };
+    // Una trascrizione ripresa (#1815): il testo che c'era resta a schermo finché non torna dal main, e un nuovo
+    // errore prima di allora non lo perde.
+    let ferma = (opts && opts.ferma) || { testo: '' };
+    let inConversazione = false;
+    // Il turno fallito si rifà uguale: la domanda è già in conversazione, e il testo a metà ne esce.
+    const riprova = () => {
+      if (popup.activePort || !bubble.wrap.isConnected) return;
+      bubble.wrap.remove();
+      if (inConversazione) popup.conversation.pop();
+      if (trascrizione) popup.action = ACTIONS.TRANSCRIBE_AUDIO;
+      startTurn(popup, popup.conversation, onAssistantDone, trascrizione ? { ...opts, ferma } : opts);
+    };
+    if (ferma.testo) bubble.text.innerHTML = renderMarkdown(ferma.testo);
+    const loading = document.createElement('span');
+    loading.className = 'sn-msg-loading';
     loading.textContent = I18n.t(trascrizione ? 'popup_transcribe_reading' : 'popup_loading');
     bubble.text.appendChild(loading);
     let durata = '';
@@ -1089,6 +1096,7 @@
       if (m.type === 'meta' && m.avanzamento && !m.model) {
         const r = global.SN_TRASCRIVI_MEDIA_PAGINA?.avanzamento(m.avanzamento, durata) || {};
         durata = r.durata || durata;
+        if (r.interrotta) ferma = { ...ferma, interrotta: r.interrotta, da: r.da };
         if (r.meta) setMeta(popup, r.meta);
         if (r.riga && firstDelta && loading.isConnected) loading.textContent = r.riga;
       } else if (m.type === 'meta') {
@@ -1106,7 +1114,7 @@
       } else if (m.type === 'delta') {
         popup.primaRisposta = true;
         if (firstDelta) {
-          bubble.text.innerHTML = '';
+          if (!ferma.testo) bubble.text.innerHTML = '';
           firstDelta = false;
         }
         buf += m.delta;
@@ -1165,14 +1173,19 @@
         // E va letto in italiano: la riga grezza del servizio («OpenRouter 402:
         // {…}») non dice niente a chi ha finito i crediti (#663).
         // Una trascrizione fermata a metà tiene il testo scritto, con l'errore sotto.
-        const resta = trascrizione && buf.trim();
+        const testo = trascrizione ? (buf.trim() ? buf : ferma.testo) : '';
+        ferma = { ...ferma, testo };
+        // Un file oltre i limiti, o che non c'è più, riprovando non passa.
+        const daRifare = /^MEDIA_(TROPPO|SCADUTO)$/.test(String(m.code || '')) ? null : riprova;
+        // Ferma, la riga in basso non dice più che lavora: il minuto raggiunto sta accanto al motivo.
+        if (trascrizione) setMeta(popup, durata || (popup.model ? `${I18n.t('popup_model')}: ${popup.model}` : ''));
         scrollaConservando(popup, () => {
-          if (resta) { bubble.text.innerHTML = renderMarkdown(buf); tastoCopia(bubble.wrap, buf); }
-          // Una trascrizione a metà tiene il suo testo, e le domande dopo partono da lì: niente «Riprova».
-          scriviErrore(resta ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m, resta ? undefined : { riprova });
-          if (!resta) { bubble.wrap.classList.add('sn-msg-error'); bubble.wrap._riprova = riprova; }
+          if (testo) { bubble.text.innerHTML = renderMarkdown(testo); tastoCopia(bubble.wrap, testo); }
+          scriviErrore(testo ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m,
+            { riprova: daRifare, interrotta: ferma.interrotta, da: ferma.da });
+          if (!testo) { bubble.wrap.classList.add('sn-msg-error'); if (daRifare) bubble.wrap._riprova = daRifare; }
         }, true);
-        if (resta) { domandeSulTesto(); try { onAssistantDone && onAssistantDone(buf); } catch (_) {} }
+        if (testo) { domandeSulTesto(); inConversazione = true; try { onAssistantDone && onAssistantDone(testo); } catch (_) {} }
         popup.activePort = null;
       }
     });

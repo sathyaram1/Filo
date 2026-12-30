@@ -21,11 +21,13 @@
   // I preferiti Bluetooth, le scelte all'accensione e i nomi dati a dispositivi e reti (#2096, #2398, #2395, #2400):
   // preferences-dispositivi.js.
   const Dispositivi = window.SN_PREF_DISPOSITIVI;
+  const Documenti = window.SN_PREF_DOCUMENTI;
   const Funzioni = window.SN_PREF_FUNZIONI;
   // Le prove aperte e i loro comandi, copie di quelli di Avanzate (#3073): preferences-in-prova.js.
   const InProva = window.SN_PREF_IN_PROVA;
   const Intervista = window.SN_PREF_INTERVISTA;
   const Lettere = window.SN_PREF_LETTERE;
+  const Lettore = window.SN_PREF_LETTORE;
   const Riflessione = window.SN_PREF_RIFLESSIONE;
   const Schede = window.SN_PREF_SCHEDE;
   const Scorciatoie = window.SN_PREF_SCORCIATOIE;
@@ -37,7 +39,7 @@
   const Voce = window.SN_PREF_VOCE;
 
   // Le parti coi campi che persist() manda: ognuna sa leggere, confrontare e scrivere i suoi.
-  const CAMPI = [Aspetto, Schede, Stile, Bordi, Lettere, Riflessione, Terminale, Computer, Siti, Suoni, Voce, Contesto, Funzioni, Correttore];
+  const CAMPI = [Aspetto, Schede, Stile, Bordi, Lettere, Riflessione, Terminale, Computer, Documenti, Siti, Suoni, Voce, Contesto, Funzioni, Lettore, Correttore];
 
   function $(id) { return document.getElementById(id); }
   // I numeri che la pagina scrive: 1.234 e 1,5 (regola in tests/unit/numeriItaliani.test.mjs).
@@ -275,6 +277,7 @@
   // cambiato e che l'utente non sta toccando qui, così il cursore non salta.
   function riallinea(settings) {
     window.SN_PREF_IMMAGINI.stima();
+    window.SN_PREF_STIME.aggiorna();
     if (!caricato || !settings) return;
     Autonomia.riallinea(settings);
     riempi(settings, (k) => !toccati.has(k) && valoreDelCampo(k) !== valoreSalvato(settings, k));
@@ -314,6 +317,7 @@
     } catch (_) {}
     load();
     window.SN_PREF_IMMAGINI.stima();
+    window.SN_PREF_STIME.aggiorna();
     $('apriQuaderno').addEventListener('click', apriQuaderno);
     $('apriNovita').addEventListener('click', apriNovita);
     Cartelle.ascolta();

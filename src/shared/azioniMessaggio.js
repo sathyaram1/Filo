@@ -43,16 +43,17 @@
     try { return F.pulisci(Md.render(Md.senzaSpiegazioni(scritto))); } catch (_) { return ''; }
   }
 
-  // La copia di ogni messaggio: tutte le forme insieme (#2557). `scritto`: il markdown di cui `testo` è la lettura; `html`
-  // per chi la forma formattata ce l'ha già. Gli appunti li scrive il main, che li mette anche in cronologia; in un
-  // riquadro incorporato la pagina non ne ha il permesso. Se il main dice no (o il canale non c'è), ci prova la pagina.
+  // La copia di un messaggio, e di ogni voce del tasto destro (SN_ACTIONS): tutte le forme insieme (#2557). `scritto`: il
+  // markdown di cui `testo` è la lettura; `html` per chi la forma formattata ce l'ha già. Gli appunti li scrive il main,
+  // che li mette anche in cronologia: la pagina può non averne il permesso o il fuoco (#1343). Se il main dice no (o il
+  // canale non c'è) ci prova la pagina, e la voce in cronologia la chiede lei.
   async function copiaTesto(testo, { scritto = '', html = '' } = {}) {
     const MSG = global.SN_MSG && global.SN_MSG.MSG;
     const formattato = html || htmlDi(scritto);
+    const voce = { text: testo, ...(formattato ? { html: formattato } : {}) };
+    const alMain = async (m) => (MSG && global.chrome && global.chrome.runtime ? global.chrome.runtime.sendMessage(m) : null);
     try {
-      const r = MSG && global.chrome && global.chrome.runtime
-        ? await global.chrome.runtime.sendMessage({ type: MSG.COPY_TEXT_TO_CLIPBOARD, text: testo, ...(formattato ? { html: formattato } : {}) })
-        : null;
+      const r = await alMain({ type: MSG.COPY_TEXT_TO_CLIPBOARD, ...voce });
       if (r && r.ok) return true;
     } catch (_) {}
     try {
@@ -61,8 +62,9 @@
           'text/plain': new Blob([testo], { type: 'text/plain' }), 'text/html': new Blob([formattato], { type: 'text/html' }),
         })]);
       } else await navigator.clipboard.writeText(testo);
-      return true;
     } catch (_) { return false; }
+    alMain({ type: MSG && MSG.PUSH_CLIPBOARD_ENTRY, entry: { type: 'text', ...voce } }).catch(() => {});
+    return true;
   }
 
   // La citazione che apre il messaggio dopo, come nelle email: una riga che comincia con «>», che il modello legge. In un
@@ -88,6 +90,15 @@
     try { campo.setSelectionRange(campo.value.length, campo.value.length); } catch (_) {}
   }
 
+  // Ciò che una bolla mostra senza che il messaggio l'abbia scritto: le etichette delle fonti, le immagini, i tasti.
+  const NON_SCRITTO = '.filo-fonte, .filo-galleria, button';
+  // Le parole di un pezzo di bolla, senza ciò che non è scritto.
+  function parole(range) {
+    const f = range.cloneContents();
+    for (const n of f.querySelectorAll(NON_SCRITTO)) n.remove();
+    return f.textContent;
+  }
+
   // La parte della selezione che sta nel messaggio `el` (`testo`), e quello che la precede in `el` (`prima`); `null` se
   // non ne tocca niente. Dentro un'ombra (l'Aiuto sui siti) la selezione è della sua radice.
   function selezioneIn(el) {
@@ -102,12 +113,12 @@
     tutto.selectNodeContents(el);
     if (r.compareBoundaryPoints(Range.START_TO_START, tutto) < 0) r.setStart(tutto.startContainer, tutto.startOffset);
     if (r.compareBoundaryPoints(Range.END_TO_END, tutto) > 0) r.setEnd(tutto.endContainer, tutto.endOffset);
-    const testo = r.toString();
+    const testo = parole(r);
     if (!testo.trim()) return null;
     const prima = document.createRange();
     prima.setStart(tutto.startContainer, tutto.startOffset);
     prima.setEnd(r.startContainer, r.startOffset);
-    return { testo, prima: prima.toString() };
+    return { testo, prima: parole(prima) };
   }
 
   // `o`: { messaggio (selettore), testo(el), scritto(el)? → il markdown di una risposta, ruolo(el) → 'user'|'filo',
@@ -222,5 +233,5 @@
     return { voci, vociMenu, messaggioDi };
   }
 
-  global.SN_AZIONI_MESSAGGIO = { attacca, tasto, AZIONI, voceRiprova, citazione, citaNelCampo, copiaTesto, htmlDi, selezioneIn, CITA_MAX };
+  global.SN_AZIONI_MESSAGGIO = { attacca, tasto, AZIONI, voceRiprova, citazione, citaNelCampo, copiaTesto, htmlDi, selezioneIn, NON_SCRITTO, CITA_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

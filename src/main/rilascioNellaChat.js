@@ -1,6 +1,6 @@
 // Le immagini lasciate sulla fila delle schede o sulla barra laterale (#1623) vanno alla chat della scheda davanti, come
 // se le avessero lasciate lì: la home nel suo campo, le altre pagine all'Aiuto. Legge dal disco solo per un rilascio
-// della nostra interfaccia, e solo immagini.
+// della nostra interfaccia, e solo immagini; gli altri file si aprono (`consegna`).
 
 'use strict';
 
@@ -92,12 +92,19 @@ function inArrivo(voci, { casa }) {
 
 let lotti = 0;
 
-// Torna se la scheda davanti ha ricevuto qualcosa.
+// Dalla fila delle schede o dalla barra laterale. File senza neanche un'immagine: l'utente li vuole aperti (#3494), con le
+// regole di «Apri con». Torna se qualcosa è arrivato.
 async function consegna(win, voci) {
-  const tabs = win && win._filoTabs;
-  const tab = tabs && tabs.tabs.find((t) => t.id === tabs.activeId);
   const fogli = await soloFogli(voci);
   if (fogli && await require('./services/fogli').apriInSchede(fogli, win)) return true;
+  const lista = Array.isArray(voci) ? voci : [];
+  const file = lista.map((v) => (v && typeof v.percorso === 'string' && path.isAbsolute(v.percorso) ? v.percorso : '')).filter(Boolean);
+  if (file.length && !inArrivo(lista, { casa: false })) {
+    await require('./services/fileDelComputer').apriDalSistema(file.slice(0, 50), win);
+    return true;
+  }
+  const tabs = win && win._filoTabs;
+  const tab = tabs && tabs.tabs.find((t) => t.id === tabs.activeId);
   return allaScheda(tab, voci, { incognito: !!(win && win._filoIncognito) });
 }
 

@@ -7,6 +7,7 @@ const ContatoriServizio = require('./contatoriServizio');
 const GiroAzioni = require('./giroAzioni');
 const ContestoFilo = require('./contestoFilo');
 const Compattazione = require('./compattazioneFilo');
+const RicordiFilo = require('./ricordiFilo');
 const { MSG } = globalThis.SN_MSG;
 const Calc = globalThis.SN_CALC;
 const APezzi = globalThis.SN_RISPOSTA_A_PEZZI;     // #1167.2 — la risposta scritta in più giri
@@ -76,7 +77,9 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
   const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(scritta), conLeConfermate(T), require('./immaginiDelleRisposte').giaViste());
   const giaScritta = citate.text;
   const verdetti = await giudicaCollegamenti(T, giaScritta, citate.fonti);
-  if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
+  // Il testo di una trascrizione a metà è già costato: resta anche se il turno non ha fatto altro (#1815.1).
+  const resta = successe.length || renderedActions.some(globalThis.SN_ESITO.trascrittaAMeta);
+  if (!chatId || (!resta && !giaScritta && !citate.immagini.length)) return verdetti;
   const cambi = successe.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
   const classeLetta = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
   const dopo = await appendToChatArchive(chatId, {
@@ -330,6 +333,7 @@ async function chiudiTurno(T) {
     }
     if (!internal && filo) {
       compattaDaFermo(incognitoTurno, tettiChat);
+      RicordiFilo.programma();
       // L'anticipo si misura col turno appena finito dentro il tratto: la stessa regola della soglia e del taglio.
       if (tettiChat) {
         const stima = ultimaStima;

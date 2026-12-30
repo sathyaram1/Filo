@@ -47,10 +47,9 @@
   let segui = true;
   // Scritto e non ancora spedito: il main lo sa, e la chiusura della scheda aspetta.
   let sospeso = false;
-  // Campo → { firma, livelli, ultimo, segreto, pagina, voce, mano, sito }: `livelli` cosa c'è sopra, anche di una casella (la
-  // firma sul disco lo porta solo per gli editor); `ultimo` il valore già spedito, o taciuto se `segreto`; `voce` il testo tenuto
-  // quando nel campo c'è quello del sito; `mano` l'ora dell'ultima scrittura dell'utente non ancora vista nel testo;
-  // `sito` { v, dal } un testo messo dal sito, finché non si sa di chi è.
+  // Campo → { firma, ultimo, segreto, pagina, voce, mano, sito }: `ultimo` il valore già spedito, o taciuto se `segreto`;
+  // `voce` il testo tenuto quando nel campo c'è quello del sito; `mano` l'ora dell'ultima scrittura dell'utente non ancora
+  // vista nel testo; `sito` { v, dal } un testo messo dal sito, finché non si sa di chi è.
   const seguiti = new Map();
   let riposo = null;
   let controllo = null;
@@ -75,7 +74,7 @@
     return false;
   }
 
-  const { eEditor, tagDi, tipoDi, nomeDi, etichettaDi, tuttiICampi, contestoDi, firmaDi, firmaPigra, fotoPagina, haGemello, alSuoPosto, postoDi, riaperto } = F;
+  const { eEditor, tagDi, tipoDi, nomeDi, etichettaDi, tuttiICampi, contestoDi, firmaDi, firmaPigra, fotoPagina, haGemello, alSuoPosto } = F;
   const { eRadice, radice: radiceEditor, testo: testoEditor, intervallo } = E;
   const pieno = (el) => /\S/.test(testoEditor(el));
   const valoreDi = (el) => (eEditor(el) ? testoEditor(el) : String(el.value || ''));
@@ -175,21 +174,20 @@
       // Ricominciato da vuoto è un testo nuovo: in una chat, dopo l'invio, sopra ci sono altri messaggi.
       if (typeof c.ultimo === 'string' && !/\S/.test(c.ultimo)) {
         c.firma = firmaDi(el) || c.firma;
-        c.livelli = c.firma.livelli || postoDi(el);
         c.ultimo = null;
       }
       return c;
     }
     const firma = data || firmaDi(el);
     if (!firma) return null;
-    const s = tieni(el, { firma, pagina: paginaQui(), livelli: firma.livelli || postoDi(el) }, ultimo);
+    const s = tieni(el, { firma, pagina: paginaQui() }, ultimo);
     seguiti.set(el, s);
     if (!controllo) controllo = setInterval(manda, CONTROLLO_MS);
     return s;
   }
 
-  // Un testo che il sito ha messo nell'editor senza la mano dell'utente: vero quando è dello stesso posto, e sul disco
-  // segue l'editor. Se il sito ci ha aperto un'altra conversazione, quello di prima resta tenuto sotto la sua, e qui si
+  // Un testo che il sito ha messo nel campo senza la mano dell'utente: vero quando è dello stesso posto, e sul disco
+  // segue il campo. Se il sito ci ha aperto un'altra conversazione, quello di prima resta tenuto sotto la sua, e qui si
   // ricomincia.
   function dalSito(el, s, v) {
     const ora = Date.now();
@@ -205,12 +203,11 @@
     return false;
   }
   function ricomincia(el, s, v) {
-    const firma = firmaDi(el) || s.firma;
-    Object.assign(tieni(el, s, v), { firma, livelli: firma.livelli || s.livelli, pagina: paginaQui(), voce: null, sito: null });
+    Object.assign(tieni(el, s, v), { firma: firmaDi(el) || s.firma, pagina: paginaQui(), voce: null, sito: null });
   }
   // L'utente ci mette mano: se intanto il sito ci ha aperto un'altra conversazione, quello che scrive è di questa.
   function toccato(el, s) {
-    if (Date.now() - (s.mano || 0) >= MANO_VALE_MS && eEditor(el) && typeof s.ultimo === 'string') {
+    if (Date.now() - (s.mano || 0) >= MANO_VALE_MS && typeof s.ultimo === 'string') {
       const v = valoreDi(el);
       if (v !== s.ultimo && !alSuoPosto(el, s.firma)) ricomincia(el, s, v);
     }
@@ -240,7 +237,7 @@
       if (vuoto && s.voce && !diSuaMano && !suo(el)) { seguiti.delete(el); ritorna(s.voce); continue; }
       // O l'ha cambiato: il testo tenuto resta quello dell'utente.
       if (!vuoto && s.voce && !diSuaMano) { tieni(el, s, v); continue; }
-      if (eEditor(el) && !diSuaMano && !(vuoto && inviato(el)) && !(s.pagina !== qui && vuoto) && !dalSito(el, s, v)) continue;
+      if (!diSuaMano && !(vuoto && inviato(el)) && !(s.pagina !== qui && vuoto) && !dalSito(el, s, v)) continue;
       if (vuoto && inviato(el)) sulGesto.push(attesaDi(el, s, true));
       s.mano = 0;
       s.sito = null;
@@ -292,7 +289,7 @@
     if (andato) return false;
     // Riaperto il riquadro senza ricaricare, il testo è di nuovo lì.
     const voce = s.voce || (/\S/.test(s.ultimo || '') ? { firma: s.firma, valore: s.ultimo, t: Date.now() } : null);
-    if (voce) ritorna({ ...voce, livelli: s.livelli });
+    if (voce) ritorna(voce);
     return false;
   }
 
@@ -883,7 +880,7 @@
       if (!r) return;
       if (r.segui === false) { smetti(); rimasti = []; fermaAttesa(); return; }
       const vivi = Array.isArray(r.campi) ? r.campi : [];
-      rimasti = rimasti.map((x) => { const c = vivi.find((y) => R.stessaFirma(y.firma, x.firma)); return c && { ...c, livelli: x.livelli }; }).filter(Boolean);
+      rimasti = rimasti.map((x) => vivi.find((y) => R.stessaFirma(y.firma, x.firma))).filter(Boolean);
       fatti = abbinati();
     }
     for (const { el, valore, da } of fatti) {
@@ -941,7 +938,6 @@
       return tenute.every((f, i) => i === da || !R.gemelli(f, tenute[da]));
     };
     return trovati.map(({ indice, valore, da }) => ({ el: campi[indice], valore, da }))
-      .filter((f) => !rimasti[f.da].livelli || riaperto(f.el, rimasti[f.da].livelli, rimasti[f.da].firma.sola))
       .filter((f) => idoneo(f.el) && (!eEditor(f.el) || (unico(f.da) && !haGemello(f.el, pagina))));
   }
 

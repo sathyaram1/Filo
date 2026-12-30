@@ -1,7 +1,23 @@
 // Aiuti delle prove sulle schede in giudizio (#3254): il modello finto e lo stato delle schede nascoste.
 // Li usano schede-pubblicitarie.spec.mjs e schede-pubblicitarie-dati.spec.mjs.
 
-import { expect } from '@playwright/test';
+import { test as base, expect } from '../fixtures/electron.mjs';
+
+// Il clic dato prima che la pagina abbia disegnato non è un gesto (#3423.1): una prova clicca più in fretta di chiunque.
+export const inVista = (app, url) => expect.poll(() => app.evaluate(({ webContents }, u) => {
+  const suoi = webContents.getAllWebContents().filter((w) => w.getURL() === u);
+  return suoi.length > 0 && suoi.every((w) => (w._filoVuotaFinoA || 0) <= Date.now());
+}, url), { timeout: 8000, intervals: [50], message: `${url} ha disegnato` }).toBe(true);
+
+export const test = base.extend({
+  openTab: async ({ app, openTab }, use) => {
+    await use(async (url) => {
+      const page = await openTab(url);
+      await inVista(app, page.url());
+      return page;
+    });
+  },
+});
 
 export const RETE = 'rete-pubblicitaria.test';
 export const NEGOZIO = 'negozio-finto.test';

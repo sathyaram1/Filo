@@ -16,11 +16,12 @@ const SCADENZA_MS = 20000;
 const ATTESA_MAX_MS = 20000;
 const ATTESA_NAVIGAZIONE_MS = 15000;
 
-// Le regole fisse e le due regole comuni sui campi (è una ricerca? è l'utente di un accesso?), ricopiate come testo.
+// Le regole fisse e quelle comuni sui campi (è una ricerca? è l'utente di un accesso? è l'editor intero?), ricopiate come
+// testo.
 let sorgenteRegole = null;
 function regole() {
   if (sorgenteRegole == null) {
-    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js']
+    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js', 'campoTesto.js']
       .map((f) => fs.readFileSync(path.join(__dirname, '..', '..', 'shared', f), 'utf8')).join('\n;');
   }
   return sorgenteRegole;
@@ -58,7 +59,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     if (t === 'button' || t === 'select' || t === 'textarea' || t === 'summary' || t === 'video' || t === 'audio') return true;
     if (t === 'input') return tipoDi(el) !== 'hidden';
     if (RUOLI.test(String(el.getAttribute('role') || ''))) return true;
-    if (el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable)) return true;
+    if (globalThis.SN_CAMPO_TESTO.radiceModificabile(el) === el) return true;
     return el.hasAttribute('onclick');
   };
   const campo = (el) => {

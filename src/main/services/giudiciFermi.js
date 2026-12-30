@@ -8,20 +8,22 @@ const CHIAVE_BARRA = 'giudici-fermi';
 const DETTO_KEY = 'giudiciFermiDetto';
 const OGNI_MS = 5 * 60 * 1000;
 const FOCUS_MIN_MS = 60 * 1000;
+// Il server riprova da sé ogni ora e rigiudica chi aspettava (#3435): il tasto serve solo a non aspettare.
+const DA_SOLE = 'Le segnalazioni in attesa ripartono da sole entro un’ora, o subito con «Ri-valuta i non filtrati» in Gestione.';
 const COSA = Object.freeze({
   credit: {
     titolo: 'I giudici sono senza credito',
-    fai: 'Ricarica il credito della chiave dei giudici, poi in Gestione premi «Ri-valuta i non filtrati».',
+    fai: 'Ricarica il credito della chiave dei giudici.',
     apri: 'filo://manage/manage.html#rivaluta', etichetta: 'Apri Ri-valuta',
   },
   key_limit: {
     titolo: 'La chiave dei giudici ha raggiunto il suo tetto di spesa',
-    fai: 'Alza il tetto della chiave su OpenRouter, poi in Gestione premi «Ri-valuta i non filtrati».',
+    fai: 'Alza il tetto della chiave su OpenRouter, o aspetta che si azzeri.',
     apri: 'filo://manage/manage.html#rivaluta', etichetta: 'Apri Ri-valuta',
   },
   auth: {
     titolo: 'La chiave dei giudici viene rifiutata',
-    fai: 'Reimposta la chiave in Automazioni, fra i Modelli di supporto, poi in Gestione premi «Ri-valuta i non filtrati».',
+    fai: 'Reimposta la chiave in Automazioni, fra i Modelli di supporto.',
     apri: 'filo://manage/manage.html#automation', etichetta: 'Apri Automazioni',
   },
 });
@@ -50,7 +52,8 @@ function quando(iso) {
 
 /** Titolo, testo della carta, testo della barra e la pagina del tasto, per la causa. */
 function testi(stato) {
-  const { titolo, fai, apri, etichetta } = COSA[stato.causa];
+  const { titolo, apri, etichetta } = COSA[stato.causa];
+  const fai = stato.inAttesa ? `${COSA[stato.causa].fai} ${DA_SOLE}` : COSA[stato.causa].fai;
   const attesa = stato.inAttesa === 1 ? 'una segnalazione aspetta' : `${stato.inAttesa} segnalazioni aspettano`;
   // Il primo rifiuto può arrivare da una chiamata che non è un giudizio: nessuna segnalazione aspetta ancora.
   const effetto = stato.inAttesa ? `${attesa} il giudizio e le routine non ricevono lavoro nuovo` : 'i modelli del server non rispondono';

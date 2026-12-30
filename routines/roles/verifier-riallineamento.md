@@ -10,7 +10,7 @@ Leggi prima il «Perimetro di questo giro», in fondo: vale sopra il resto di qu
 
 1. **Le zone in conflitto**: solo quelle che il perimetro elenca, o che trovi con `git diff <commit verificato>..HEAD` (in
    questo giro il diff si guarda). In ognuna prova, usando Filo, che la richiesta si ottenga ancora e che funzioni ciò che
-   aveva portato `main`.
+   aveva portato `main`. Se il report dice che è stata applicata anche una risposta, provi pure quella.
 2. **Gli unit**: un rosso che su `main` da solo passa è un `[2i]`, anche se il lavoro da solo era verde.
 3. **Le prove dei giri**, se ci sono, in sottofondo: `npx playwright test tests/verifica/<numero>`. Una prima verde e ora
    rossa è un `[2i]`.

@@ -1,11 +1,5 @@
 package red.filo.app.aree.filo
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.os.Build
-import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,23 +22,34 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.componenti.Tema
+import red.filo.app.comune.componenti.menuDelMessaggio
+import red.filo.app.comune.componenti.menuDelPezzo
 import red.filo.app.comune.componenti.premibile
-import red.filo.app.comune.componenti.testoDaCopiare
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
-import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Menu
-import red.filo.app.comune.contratti.VoceDiMenu
-import red.filo.app.comune.contratti.testoIntero
+import red.filo.app.comune.contratti.SottoIlMessaggio
 
-/** [attesa]: perché la domanda non è ancora partita. [arrivo]: è la cosa a cui portava una notifica o un risultato. */
+/**
+ * [attesa]: perché la domanda non è ancora partita. [arrivo]: è la cosa a cui portava una notifica o un risultato. [sotto]: ciò
+ * che ne dice chi manda le domande.
+ */
 @Composable
-internal fun VoceDelFilo(voce: Voce, oggi: LocalDate, stato: StatoDelFilo, azioni: List<Azione>, attesa: ErroreModello?, arrivo: Boolean) = Column {
+internal fun VoceDelFilo(
+    voce: Voce,
+    oggi: LocalDate,
+    stato: StatoDelFilo,
+    azioni: List<Azione>,
+    attesa: ErroreModello?,
+    arrivo: Boolean,
+    sotto: SottoIlMessaggio? = null,
+) = Column {
     if (voce.nuovoGiorno) {
         BasicText(
             nome(giorno(voce.quando), oggi),
@@ -53,7 +58,7 @@ internal fun VoceDelFilo(voce: Voce, oggi: LocalDate, stato: StatoDelFilo, azion
         )
     }
     when {
-        voce.evento != null -> EventoDelFilo(voce.evento, voce.chiesto, oggi, stato, azioni, attesa, arrivo)
+        voce.evento != null -> EventoDelFilo(voce.evento, voce.chiesto, oggi, stato, azioni, attesa, arrivo, sotto)
         voce.tolta != null -> RigaConComando(voce.tolta.frase(stato.annulli[voce.id]), "Rimetti") { stato.rimetti(voce.id) }
         else -> BasicText("Questa risposta l'hai tolta", Modifier.padding(horizontal = Tema.margine, vertical = 12.dp), style = Tema.testoTenue)
     }
@@ -71,11 +76,23 @@ private fun Tolta.frase(annullo: StatoDelFilo.Annullo?): String = when (val cosa
 }
 
 @Composable
-private fun EventoDelFilo(evento: Evento, chiesto: String?, oggi: LocalDate, stato: StatoDelFilo, azioni: List<Azione>, attesa: ErroreModello?, arrivo: Boolean) {
+private fun EventoDelFilo(
+    evento: Evento,
+    chiesto: String?,
+    oggi: LocalDate,
+    stato: StatoDelFilo,
+    azioni: List<Azione>,
+    attesa: ErroreModello?,
+    arrivo: Boolean,
+    sotto: SottoIlMessaggio?,
+) {
     val contesto = LocalContext.current
     val cosa = evento.cosa
     val quando = "${nome(giorno(evento.quando), oggi)}, ${ora(evento.quando)}"
-    val menu = remember(evento, quando) { menu(contesto, evento, quando) { stato.togli(evento.id) } }
+    // Una nota con qualcosa sotto sta al posto di una cosa che deve ancora arrivare, come una frase da trascrivere: di suo non ha un testo.
+    val segnaposto = cosa is CosaNelFilo.Nota && sotto != null
+    val ambiente = LocalAmbiente.current
+    val menu = remember(evento, quando, segnaposto, ambiente) { menuDelMessaggio(contesto, evento.cosa, quando, { stato.togli(evento.id) }, segnaposto, stato.perSegnalare(cosa, ambiente)) }
     val menuDi = remember(quando) { { nome: String, pezzo: Allegato -> menuDelPezzo(contesto, nome, pezzo) } }
     if (cosa is CosaNelFilo.Azione) return AzioneDelFilo(evento.id, cosa, ora(evento.quando), chiesto, menu, stato, azioni)
     MessaggioDelFilo(
@@ -89,6 +106,7 @@ private fun EventoDelFilo(evento: Evento, chiesto: String?, oggi: LocalDate, sta
         menuDi = menuDi,
         // Chi ha una schermata sua non ha righe da srotolare qui.
         giaAperto = arrivo && cosa is CosaNelFilo.Gruppo && cosa.schermata == null,
+        sotto = sotto,
     )
 }
 
@@ -144,36 +162,3 @@ internal fun RigaConComando(testo: String?, comando: String, modifier: Modifier 
         style = Tema.testoTenue.copy(fontSize = if (testo == null) Tema.testo.fontSize else Tema.testoTenue.fontSize),
     )
 }
-
-private fun menu(contesto: Context, evento: Evento, quando: String, togli: () -> Unit): Menu {
-    val cosa = evento.cosa
-    val testo = when {
-        cosa is CosaNelFilo.Risposta -> testoDaCopiare(cosa.testo)
-        cosa is CosaNelFilo.Gruppo && cosa.soloQui -> ""
-        else -> cosa.testoIntero
-    }
-    val comeTogliere = if (cosa is CosaNelFilo.Gruppo && cosa.quanti > 1) "Togli dal filo tutte e ${cosa.quanti}" else "Togli dal filo"
-    return Menu(
-        quando,
-        voci = if (testo.isBlank()) emptyList() else copiaECondividi(contesto, testo),
-        cosa = testo.ifBlank { null }?.let { CosaTrascinabile(it.lineSequence().first { riga -> riga.isNotBlank() }, Allegato.Testo(it)) },
-        inFondo = listOf(VoceDiMenu(comeTogliere, togli)),
-    )
-}
-
-private fun menuDelPezzo(contesto: Context, nome: String, pezzo: Allegato): Menu {
-    val testo = if (pezzo is Allegato.Link) pezzo.indirizzo.removePrefix("mailto:") else (pezzo as Allegato.Testo).testo
-    return Menu(nome, voci = copiaECondividi(contesto, testo), cosa = CosaTrascinabile(nome, pezzo))
-}
-
-private fun copiaECondividi(contesto: Context, testo: String) = listOf(
-    VoceDiMenu("Copia") {
-        contesto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Filo", testo))
-        // Da Android 13 lo dice già il telefono.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(contesto, "Copiato", Toast.LENGTH_SHORT).show()
-    },
-    VoceDiMenu("Condividi") {
-        val manda = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, testo)
-        contesto.startActivity(Intent.createChooser(manda, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    },
-)

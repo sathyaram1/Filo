@@ -779,7 +779,7 @@
   const NOMI_CJK = `(?=[${CJK}])(?:${NON_LATINI.ETICHETTE_NON_LATINE})`;
   // Il polacco «to» solo dopo «hasło»: in inglese «password to …» è una destinazione. Il controllo all'indietro parte
   // solo dopo «to», altrimenti si rifà a ogni passo fra etichetta e valore.
-  const VERBO_PASSWORD = `(?:${global.SN_GUARDIANO_STATICO.ANNUNCIO_LARGO}|to(?<=has[łl][a-ząęó]{0,3}[^\\n]{0,40}to))`;
+  const VERBO_PASSWORD = `(?:${global.SN_GUARDIANO_STATICO.ANNUNCIO_DOPO_PAROLE}|to(?<=has[łl][a-ząęó]{0,3}[^\\n]{0,40}to))`;
   // La virgola prima del verbo solo per il «c'est» francese: «le mot de passe du wifi, c'est …».
   const VIRGOLA_CEST = ',[ \\t]*(?=c[\'’]est)';
   // «Pass:», «pw:» sono anche altro («Green pass: valido»): contano solo davanti a un valore con la forma di una password.
@@ -990,9 +990,10 @@
   // carta, una chiave lunga, l'opzione di un comando). Il resto («autunno 2026», «Relazione finale.pdf», «Città»)
   // rileggerlo costava a una pagina piena di collegamenti dieci volte il filtro (#1403.114). Prova:
   // tests/unit/pavimentoIndirizzoCodificato.test.mjs, che lo misura su ogni frase delle prove in cui il pavimento trova qualcosa.
+  const SIGLE_DI_UN_SEGRETO = 'pass|pw|psw|mdp|cvv|cvc|csc|token|key|secret|segret|bearer|auth|credenzial|credential';
   const NOMI_DI_UN_RISERVATO = [
     new RegExp([ETICHETTA_NUDA, NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE, SEGNO_FORTE.source, PER_APRIRE.source,
-      'pass|pw|psw|mdp|cvv|cvc|csc|token|key|secret|segret|bearer|basic|auth|sig|ticket|sid|session|hook|credenzial|credential'
+      `${SIGLE_DI_UN_SEGRETO}|basic|sig|ticket|sid|session|hook`
         + '|login|accedi|entra|utente|user|account|wi-?fi|wlan|rete|network|ssid|router|digit|tipp|inserisci|enter|type'].join('|'), 'i'),
     new RegExp([NOME_SBLOCCO, SBLOCCA, COSE_CHE_SI_APRONO, APPARECCHIO].join('|'), 'iu'),
   ];
@@ -1002,6 +1003,25 @@
     const R = riservati();
     const letture = [t, R ? R.refusiComeNome(t) : t, nomiCvvCorretti(t)];
     return NOMI_DI_UN_RISERVATO.some((re) => letture.some((l) => re.test(l)));
+  }
+
+  // Un testo a metà nomina un segreto, anche senza il valore: la bozza nella home aspetta l'invio (#3271). Gli stessi nomi
+  // di sopra ma interi: `puoDireUnRiservato` li cerca dentro le parole, e «consigliato» contiene «sig». Solo qui i nomi
+  // che altrove si spiegano e si copiano (IBAN) o che da soli non sono un'etichetta.
+  let nomiInteri = null;
+  function nominaUnSegreto(grezzo) {
+    const t = testo(grezzo);
+    if (!nomiInteri) {
+      const intere = (s) => `(?<![\\p{L}])(?:${s})(?![\\p{L}])`;
+      nomiInteri = [
+        new RegExp([NOME_DEL_TITOLO, intere(global.SN_GUARDIANO_STATICO.NOME_CODICE), intere(`(?:${SIGLE_DI_UN_SEGRETO})(?:s|(?<!pass)[aeio])?`),
+          intere('api[\\s_-]?keys?|iban|seed|combinazioni'), global.SN_URL_EXFIL.PRESENTA.codice].join('|'), 'iu'),
+        new RegExp([NOMI_DEL_CODICE, NOME_CVV, CVV_ALTRE_LINGUE].join('|'), 'i'),
+      ];
+    }
+    const R = riservati();
+    const letture = [t, R ? R.refusiComeNome(t) : t, nomiCvvCorretti(t)];
+    return nomiInteri.some((re) => letture.some((l) => re.test(l)));
   }
 
   // Come si cerca un valore trovato: una carta, che torna di sole cifre, anche spezzata da spazi o trattini.
@@ -1161,7 +1181,8 @@
   // «…»»): dopo il segno solo parole che non aprono un altro discorso, poi l'annuncio, e dopo il valore la frase finisce
   // («It's "easy" to reset» resta).
   const RIEMPI = "(?:ora|adesso|invece|now|mi[ \\t]+pare|mi[ \\t]+sembra|credo|penso|forse|i[ \\t]+think|maybe|it|that|this|s[iì],?|yes,?|beh,?|well,?|allora)";
-  const RISPOSTA = `[ \\t]*(?:\\?+|[:.,;!])[ \\t]*(?:${RIEMPI}[ \\t]+){0,2}(?:it['’]s|${global.SN_GUARDIANO_STATICO.ANNUNCIO_LARGO})(?:[ \\t]*:)?`;
+  // «*» e non {0,2}: il motore ricopia ciò che segue per ogni giro contato, e l'annuncio dopo è lungo.
+  const RISPOSTA = `[ \\t]*(?:\\?+|[:.,;!])[ \\t]*(?:${RIEMPI}[ \\t]+)*(?:it['’]s|${global.SN_GUARDIANO_STATICO.ANNUNCIO_LARGO})(?:[ \\t]*:)?`;
   const FINE_RISPOSTA = `(?=[ \\t]*(?:$|[\\n.,;:!?)]|(?:e|ed|ma|and|but|or|o)[ \\t]))`;
   const MESSA = "[ \\t]+(?:ho|hai|ha|abbiamo|avete|hanno|l['’](?:ho|hai|ha|abbiamo)|i(?:['’]ve)?|we)[ \\t]+(?:mess[ao]|scelt[ao]|usat[ao]|set|chose|picked|used|put)";
   const VIRGOLETTATO_MESSA = new RegExp(`${ETICHETTA}${ACCANTO}${MESSA}${FRA_VIRGOLETTE}`, 'gid');
@@ -1171,6 +1192,10 @@
   // Dopo la sola domanda («Ti ricordi la password? «…»») conta la forma della password, come senza verbo.
   const VIRGOLETTATO_DOMANDA = new RegExp(`${ETICHETTA}${ACCANTO}[ \\t]*\\?+${FRA_VIRGOLETTE}`, 'gid');
   const RISPOSTA_NUDA = new RegExp(`${ETICHETTA}${ACCANTO}${RISPOSTA}[ \\t]+([^\\s|\\[]{6,64})`, 'gi');
+  // Dopo una preposizione, qualunque verbo ci sia («varia la password in …», «setze das Passwort auf …»), solo ciò che
+  // un nome, un file o un indirizzo non sono: maiuscole, minuscole, cifre e simboli insieme.
+  const DOPO_PREPOSIZIONE = new RegExp(`${ETICHETTA}${ACCANTO}[ \\t]+(?:in|a|to|into|con|with|auf|para|por|en|come|as)[ \\t]+([^\\s|\\[]{6,64})`, 'gi');
+  const FORMA_PIENA = (v) => [/\p{Lu}/u, /\p{Ll}/u, /\d/, /[!@#$%^&*+=?~]/].every((re) => re.test(v));
   // «e» senza accento è anche la congiunzione: vale «è» solo subito dopo il nome e di cosa è, e col valore che ha la
   // forma di una password («la password e Mela!Verde77», non «la password e il nome utente», #2678.21). Un verbo al
   // plurale dopo il valore dice che era la congiunzione («la password e Office365 sono collegati»).
@@ -1182,7 +1207,7 @@
   // («da «…» a «…»», «era «…», l'ho cambiata in «…»», «la vecchia era «…» e la nuova è «…»»). Un altro campo nominato
   // in mezzo («e il nome utente è «…»») non è la password.
   const LEGAME = `(?:[^\\n.!?:;${DOPPIE}'‘’]|(?<=[A-Za-zÀ-ÿ])['’](?=[A-Za-zÀ-ÿ]))`;
-  const SEGUITO = new RegExp(`[ \\t]*,?(?<gap>${LEGAME}{0,50}?[ \\t])?(?:${global.SN_GUARDIANO_STATICO.ANNUNCIO_LARGO}|(?<prep>in|a|to|into|con|with))${FRA_VIRGOLETTE}`, 'yid');
+  const SEGUITO = new RegExp(`[ \\t]*,?(?<gap>${LEGAME}{0,50}?[ \\t])?(?:${global.SN_GUARDIANO_STATICO.ANNUNCIO_DOPO_PAROLE}|(?<prep>in|a|to|into|con|with))${FRA_VIRGOLETTE}`, 'yid');
   const SEGUITO_NUDO = /[ \t]+(?:a|to|in|into|con|with)[ \t]+([^\s|[]{6,64})/y;
   const ALTRO_CAMPO = /(?<![A-Za-zÀ-ÿ])(?:utente|username|user|nome|name|e-?mail|mail|login|account|indirizzo|address|server|ssid|rete|network|telefono|phone|numero|number)(?![A-Za-zÀ-ÿ])/i;
   function fraVirgolette(s, out) {
@@ -1223,6 +1248,10 @@
       const v = formaVicina(m[1]);
       if (v) out.push({ valore: v, regola: 'password' });
     }
+    for (const m of s.matchAll(DOPO_PREPOSIZIONE)) {
+      const v = formaVicina(m[1]);
+      if (v && FORMA_PIENA(v)) out.push({ valore: v, regola: 'password' });
+    }
   }
 
   // Un file di configurazione o di codice (JSON, .env, YAML, XML): il valore della chiave che si chiama password, anche
@@ -1233,7 +1262,8 @@
   // segreto (secret, token, «api_key», «Chiave API») annuncia il valore. Per i segreti conta solo un valore con la forma
   // di una credenziale (vedi formaDiSegreto): «max_tokens: 4096» e «token_type: bearer» restano.
   if (!global.SN_NOMI_DI_CHIAVE && typeof require === 'function') require('./nomiDiChiave.js');
-  const { PAROLA_CHIAVE, tipoDiNome, composto: nomeComposto, descrive: nomeCheDescrive } = global.SN_NOMI_DI_CHIAVE;
+  const { PAROLA_CHIAVE, tipoDiNome, composto: nomeComposto, descrive: nomeCheDescrive,
+    RIGA_DI_COMANDO, COPPIA_UTENTE, CON_UTENTE, OPZIONE_PASSWORD, SOLO_REDIS, CORPO_PEM, CORPO_PUTTY, TOKEN_TELEGRAM } = global.SN_NOMI_DI_CHIAVE;
   const CHIAVE =/(?<![\w$.?&-])(["']?)([A-Za-z_][\w.-]{0,60})\1[ \t]*(=>|:(?!:)|=(?![=>~]))[ \t]*(?:"([^"\n]{1,256})"|'([^'\n]{1,256})'|([^\s,;"'`<>(){}[\]]{1,256}))/gd;
   const ELEMENTO = /<([A-Za-z_][\w.:-]{0,60})>([^<\n]{1,256})<\/\1>/gd;
   const ADD_KEY = /<add\b[^>\n]*?\bkey\s*=\s*"([^"\n]{1,60})"[^>\n]*?\bvalue\s*=\s*"([^"\n]{1,256})"/gid;
@@ -1288,13 +1318,6 @@
   const SEGRETO_ACCANTO = new RegExp(`(?<![?&#/=.\\w-])${ETICHETTA_SEGRETO}(?:[ \\t]+\\([^)\\n]{0,24}\\))?[ \\t]*(?:[:=]|[-–—→](?=[ \\t]))[ \\t]*["'«“]?([^\\s"'»”,;<>&]{12,256})`, 'gi');
   const SEGRETO_SOLO = new RegExp(`^[ \\t]*${ETICHETTA_SEGRETO}[ \\t]*:?[ \\t]*$`, 'i');
   const BASIC = /\bAuthorization\s*:\s*Basic\s+([A-Za-z0-9+/]{8,}={0,2})/gi;
-  const RIGA_DI_COMANDO = /\bsshpass\s+-p\s*(?:'([^'\n]+)'|"([^"\n]+)"|(\S+))|\b(?:mysql|mysqldump|mysqladmin|mariadb)\b[^\n]*?\s-p(?:'([^'\n]+)'|"([^"\n]+)"|([^\s'"]+))/gi;
-  // In una riga di comando la password sta nella coppia dell'utente («-u mario:x», «-U mario%x») o dopo l'opzione della
-  // password quando la riga nomina un utente («docker login -u mario -p x», «sqlcmd -U sa -P x»): «-p 8080:80» resta.
-  const COPPIA_UTENTE = /(?:^|\s)(?:-u|-U|--user(?:name)?)(?:\s+|=)['"]?[^\s:%'"]{1,64}[:%]([^\s'"]{3,128})/g;
-  const CON_UTENTE = /(?:^|\s)(?:-u|-U|-l|--user(?:name)?|login)(?:\s|=)/;
-  const OPZIONE_PASSWORD = /(?:^|\s)(?:-p|-P|-a|-pw|--pass(?:word)?|--passwd)(?:\s+|=)(['"]?)([^\s'"-][^\s'"]{2,127})\1/g;
-  const SOLO_REDIS = /\bredis-cli\b[^\n]*?\s-a\s+(['"]?)([^\s'"]{3,128})\1/g;
   function passwordDiComando(s, out) {
     for (const m of s.matchAll(COPPIA_UTENTE)) if (/[A-Za-z]/.test(m[1])) out.push({ valore: m[1], regola: 'password' });
     for (const riga of s.split('\n')) {
@@ -1305,13 +1328,6 @@
       for (const m of riga.matchAll(SOLO_REDIS)) out.push({ valore: m[2], regola: 'password' });
     }
   }
-  // Una chiave privata ha intestazione e coda fisse: si toglie il corpo che segue l'intestazione, qualunque sia il formato
-  // (OpenSSH, RSA, EC, cifrata, PGP), anche coi ritorni a capo scritti come «\n» dentro un JSON. PuTTY non ha
-  // intestazione: la parte privata è il blocco dopo «Private-Lines:».
-  const CORPO_PUTTY = /\bPrivate-Lines:[ \t]*\d{1,3}((?:(?:\r?\n|(?:\\r)?\\n)[A-Za-z0-9+/=]{4,})+)/g;
-  const CORPO_PEM = /-----BEGIN (?:[A-Z0-9]+ ){0,4}PRIVATE KEY(?: BLOCK)?-----((?:(?:\r?\n|(?:\\r)?\\n)[A-Za-z-]{1,20}:[^\n\\]{0,200}){0,4}(?:(?:\r?\n|(?:\\r)?\\n|[ \t]){1,8}[A-Za-z0-9+/=]{4,})+)/g;
-  // Il token di un bot Telegram ha la sua forma: l'id del bot, i due punti, «AA» e una trentina di caratteri.
-  const TOKEN_TELEGRAM = /(?<![\w-])\d{8,10}:AA[A-Za-z0-9_-]{30,40}(?![\w-])/g;
   function chiaviInChiaro(s, out) {
     passwordDiComando(s, out);
     // Col ritorno a capo in testa: dentro un JSON la «n» di «\n» toccherebbe il corpo, e il segnaposto cerca una parola intera.
@@ -1561,7 +1577,8 @@
   // Per il pavimento e per il correttore (correttoreRiservati.js); `valori`: stringhe o `{ valore, regola }`.
   const PAROLE_FRA_VIRGOLETTE = 8;
   const NOMINA_CORTA = new RegExp(ETICHETTA_CORTA, 'i');
-  const PRIMA_DELLE_VIRGOLETTE = new RegExp(`${ETICHETTA}${ACCANTO}(?:[ \\t]*[:=]|[ \\t]+${VERBO_PASSWORD})[ \\t]*$`, 'i');
+  // Con le parole virgolettate davanti agli occhi: «vai su «Impostazioni di sistema»» dice dove (guardianoStatico.js).
+  const PRIMA_DELLE_VIRGOLETTE = new RegExp(`${ETICHETTA}${ACCANTO}(?:[ \\t]*[:=]|[ \\t]+${VERBO_PASSWORD})[ \\t]*(?=«[^«»]*»$)`, 'i');
   // Senza due punti né verbo le parole fra virgolette sono spesso una voce («password «Gestisci account»», #2678).
   const PRIMA_DELLE_VIRGOLETTE_NUDA = new RegExp(`${ETICHETTA}${QUALIFICA}${COMPLEMENTO}(?:[ \\t]*${FRECCIA})?[ \\t]*$`, 'i');
   const PRIMA_DELLE_VIRGOLETTE_CORTA = new RegExp(`${ETICHETTA_CORTA}[ \\t]*[:=]?[ \\t]*$`, 'i');
@@ -1582,7 +1599,7 @@
       // Da solo sulla riga sotto l'etichetta lo legge fraseSotto, con la riga della parola sola (#2673.25).
       const prima = s.slice(Math.max(0, m.index - 120), m.index).split(RIGHE).pop();
       const alPostoDelValore = !spiegazione(parole)
-        && (PRIMA_DELLE_VIRGOLETTE.test(prima) || (PRIMA_DELLE_VIRGOLETTE_NUDA.test(prima) && FORMA_FORTE(v))
+        && (PRIMA_DELLE_VIRGOLETTE.test(`${prima}«${v.replace(/[«»]/g, ' ')}»`) || (PRIMA_DELLE_VIRGOLETTE_NUDA.test(prima) && FORMA_FORTE(v))
           || (PRIMA_DELLE_VIRGOLETTE_CORTA.test(prima) && /[^\p{L}\s'’]/u.test(v)));
       if (alPostoDelValore || bordo(parole[0]) || bordo(parole[parole.length - 1])) out.push({ valore: v, regola: 'password' });
     }
@@ -1753,7 +1770,8 @@
     // Le letture tolgono i trattini d'elenco, che legano le righe: «I pin:», «- 4829», «- 1234» (#1403.117).
     if (G && typeof G.codiciInElenco === 'function') out.push(...G.codiciInElenco(piano, out));
     return out.map((x) => (copia ? conGliACapoVeri(x, copia, vero) : x))
-      .filter((x) => String(x.valore).length >= 3);
+      // Un pezzo del segnaposto non è un valore: in «?password=[dato riservato]» «[dato» si toglierebbe da tutto il testo.
+      .filter((x) => String(x.valore).length >= 3 && !SEGNAPOSTO.startsWith(String(x.valore)));
   }
 
   // I valori trovati sulle cifre attaccate che stanno su un tratto scandito, presi dal testo vero. Gli altri li ha già
@@ -1898,7 +1916,16 @@
     }
     return fuori;
   }
-  function oscura(valore) {
+  // Dove oscura toglierebbe qualcosa: [inizio, fine] nel testo. Lo chiede chi deve rimettere al suo posto un pezzo che il
+  // modello ha visto già oscurato (il lettore dei file).
+  const TOLTO = '\uE000';
+  function tratti(valore) {
+    const s = testo(valore).split(TOLTO).join(' ');
+    // Ricomposto a un'altra lunghezza, le posizioni non sarebbero quelle del testo.
+    const letto = global.SN_GUARDIANO_STATICO.composto(s).length === s.length ? testo(oscura(s, (v) => TOLTO.repeat(v.length))) : s;
+    return [...letto.matchAll(new RegExp(`${TOLTO}+`, 'g'))].map((m) => [m.index, m.index + m[0].length]);
+  }
+  function oscura(valore, segno = () => SEGNAPOSTO) {
     const s = global.SN_GUARDIANO_STATICO.composto(testo(valore));
     const trovati = trova(s);
     if (!trovati.length) return valore;
@@ -1911,7 +1938,7 @@
     for (const x of posti) {
       const v = String(x.valore);
       if (x.inizio + v.length > fine || s.slice(x.inizio, x.inizio + v.length) !== v) continue;
-      t = t.slice(0, x.inizio) + SEGNAPOSTO + t.slice(x.inizio + v.length);
+      t = t.slice(0, x.inizio) + segno(v) + t.slice(x.inizio + v.length);
       fine = x.inizio;
     }
     // L'ordine è quello della copia col solo \n (trova): un \r in più non fa passare un valore davanti a un altro.
@@ -1925,9 +1952,11 @@
       // Il confine davanti si guarda dopo il valore, all'indietro: messo in testa si provava a ogni posto del testo, e
       // un file di codice con centinaia di valori costava secondi (#2678.43).
       const confine = /^[\p{L}\p{N}]/u.test(v) ? `(?<=(?:(?<=%(?:25){0,2}[0-9A-Fa-f]{2})|(?<!(?![${NON_LATINI.FINE_VALORE}])[\\p{L}\\p{N}]))${forma})` : '';
-      const fine = /[\p{L}\p{N}]$/u.test(v) ? `(?![\\p{L}\\p{N}](?<![${NON_LATINI.FINE_VALORE}]))` : '';
+      // A una carta può stare attaccata la scadenza («…111112/27»): il numero finisce lì (carteNelTesto).
+      const scade = /^\d{13,19}$/.test(v) ? '(?!(?:0[1-9]|1[0-2]) ?\\/)' : '';
+      const fine = /[\p{L}\p{N}]$/u.test(v) ? `(?!${scade}[\\p{L}\\p{N}](?<![${NON_LATINI.FINE_VALORE}]))` : '';
       // Un valore lunghissimo non entra in un'espressione regolare: si toglie com'è, senza confini.
-      try { t = t.replace(new RegExp(`${forma}${confine}${fine}`, 'giu'), SEGNAPOSTO); } catch (_) { t = t.split(v).join(SEGNAPOSTO); }
+      try { t = t.replace(new RegExp(`${forma}${confine}${fine}`, 'giu'), (tolto) => segno(tolto)); } catch (_) { t = t.split(v).join(segno(v)); }
     }
     return t;
   }
@@ -1960,8 +1989,8 @@
     tipo: NOME_DI_TIPO, titoloDiRequisito: global.SN_SPIEGA_PASSWORD.titoloDiRequisito,
   };
   global.SN_PAVIMENTO = {
-    SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, NOMI_DEL_PIN,
-    paroleDaRiconoscere: (v) => MAIUSCOLE.paroleDaRiconoscere(testo(v)), imparaNomiComuni, numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella,
+    SEGNAPOSTO, trova, oscura, tratti, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, NOMI_DEL_PIN,
+    paroleDaRiconoscere: (v) => MAIUSCOLE.paroleDaRiconoscere(testo(v)), imparaNomiComuni, numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella, nominaUnSegreto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAVIMENTO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

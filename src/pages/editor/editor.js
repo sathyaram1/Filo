@@ -1383,7 +1383,8 @@
     }
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci })) return;
+    const elemento = file ? docPopEl && docPopEl.querySelector(`.ed-doc-item[data-id="${CSS.escape(file.id)}"]`) : docSwitchBtn;
+    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci })) return;
     const menu = document.createElement('div');
     titleMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop ed-title-ctxmenu';
@@ -1687,6 +1688,7 @@
     return ['left', 'center', 'right', 'justify'].includes(a) ? a : '';
   }
 
+  const TABELLA = window.SN_EDITOR_TABELLA;
   function htmlToPM(container) {
     const content = [];
     container.childNodes.forEach((node) => {
@@ -1714,6 +1716,8 @@
         content.push({ type: 'paragraph', ...(align ? { attrs: { align } } : {}), content: inlineToPM(el, []) });
       } else if (tag === 'PRE') {
         content.push({ type: 'codeBlock', content: inlineToPM(el, []) });
+      } else if (tag === 'TABLE') {
+        content.push(TABELLA.inPM(el, inlineToPM));
       } else if (tag === 'IMG') {
         // contenteditable lascia spesso l'immagine incollata fuori da qualsiasi paragrafo:
         // incapsularla dà al modello un blocco che la contiene.
@@ -1787,6 +1791,7 @@
         }
         // Il primo a capo dopo <pre> l'HTML lo butta via: ce ne va uno, o si perderebbe quello dell'utente.
         case 'codeBlock': return `<pre>\n${inner}</pre>`;
+        case 'table': return TABELLA.inHtml(b, inlineToHtml);
         default: return `<p${alignStyle}>${inner}</p>`;
       }
     }).join('') || '<p></p>';
@@ -1795,8 +1800,8 @@
   function renderDocBody() {
     docEl.innerHTML = pmToHtml(doc.content);
     // Documento vuoto → paragrafo con <br> così il caret ha dove posarsi. Un foglio con la sola
-    // immagine NON è vuoto: senza il controllo sull'<img> verrebbe azzerato e l'immagine persa.
-    if (!docEl.firstChild || (!docEl.textContent.trim() && !docEl.querySelector('img'))) docEl.innerHTML = '<p><br></p>';
+    // immagine o una tabella da riempire NON è vuoto: azzerarlo le perderebbe.
+    if (!docEl.firstChild || (!docEl.textContent.trim() && !docEl.querySelector('img, table'))) docEl.innerHTML = '<p><br></p>';
     refreshCollapseToggles();
     applyCommentHighlights();
   }
@@ -1824,6 +1829,8 @@
   function exec(cmd, val) {
     docEl.focus();
     document.execCommand(cmd, false, val);
+    // Dentro l'input di un comando Chromium ne rifiuta un altro: dal pulsante la conversione si finisce di annullare qui.
+    if (cmd === 'undo' || cmd === 'redo') RIGHE.finoInFondo(cmd);
     onDocInput();
   }
   // Forza il CSS inline per i comandi che vogliamo serializzare puliti (allineamento,
@@ -2182,78 +2189,7 @@
     host.appendChild(pad);
   }
 
-  function bloccoAlCursore() {
-    let b = window.getSelection().anchorNode;
-    while (b && b !== docEl && !/^(P|DIV|H1|H2|H3|LI|BLOCKQUOTE)$/.test(b.tagName || '')) b = b.parentNode;
-    return b && b !== docEl ? b : null;
-  }
-  // Il salvataggio legge un blocco solo per volta: un elenco DENTRO un paragrafo, un titolo o una citazione, dove lo
-  // mette insertUnorderedList di Chromium, tornava testo. La riga già vuotata si sostituisce con l'elenco, in passi che
-  // l'Annulla conosce (#2279, #2604).
-  function apriElenco(cmd) {
-    const tag = cmd === 'insertOrderedList' ? 'ol' : 'ul';
-    const eTipo = (n) => !!n && n.nodeName === tag.toUpperCase();
-    let block = bloccoAlCursore();
-    const elenco = block && block.tagName === 'LI' ? block.parentNode : null;
-    // In una voce dello stesso elenco il comando la butterebbe fuori: è già quello che si è chiesto.
-    if (eTipo(elenco)) return;
-    // L'unica voce di un elenco dell'altro tipo, sotto un elenco del tipo chiesto: Chromium li unisce e lascia il cursore
-    // nella voce sbagliata (#2604.2). Tornata riga, prende la strada di ogni riga.
-    if (elenco && elenco.parentNode === docEl && elenco.children.length === 1 && eTipo(elenco.previousElementSibling)) {
-      document.execCommand(tag === 'ol' ? 'insertUnorderedList' : 'insertOrderedList');
-      document.execCommand('formatBlock', false, 'P');
-      block = bloccoAlCursore();
-    }
-    // Solo un <p> si lascia sostituire: negli altri blocchi l'elenco incollato resterebbe dentro.
-    if (block && block.parentNode === docEl && block.tagName !== 'P') { document.execCommand('formatBlock', false, 'P'); block = bloccoAlCursore(); }
-    // Con un elenco dello stesso tipo subito sotto, l'HTML incollato ci finirebbe annidato e il salvataggio lo perderebbe:
-    // lì il comando di Chromium unisce la riga all'elenco, senza paragrafo intorno.
-    if (!block || block.parentNode !== docEl || eTipo(block.nextSibling)) { exec(cmd); return; }
-    // Al solo cursore: selezionato il blocco, Chromium fonde quello dopo (un elenco si mangiava il nuovo al salvataggio).
-    exec('insertHTML', `<${tag}><li><br></li></${tag}>`);
-  }
-
-  // Una voce di elenco esce prima dall'elenco: formatBlock metterebbe l'elenco dentro il titolo (#2604).
-  function apriBlocco(tag) {
-    const block = bloccoAlCursore();
-    if (block && block.tagName === 'LI') document.execCommand('outdent');
-    exec('formatBlock', tag);
-  }
-
-  // Shortcut markdown a livello blocco
-  function handleMarkdownBlock() {
-    const sel = window.getSelection();
-    if (!sel || !sel.isCollapsed || !sel.anchorNode) return false;
-    const block = bloccoAlCursore();
-    if (!block) return false;
-    // Un'immagine è contenuto quanto il testo: accanto a lei il segno resta scritto, o la riga si svuoterebbe (#2604.1).
-    if (block.querySelector('img')) return false;
-    const text = block.textContent;
-    const map = [
-      [/^#\s$/, () => apriBlocco('H1')],
-      [/^##\s$/, () => apriBlocco('H2')],
-      [/^###\s$/, () => apriBlocco('H3')],
-      [/^>\s$/, () => apriBlocco('BLOCKQUOTE')],
-      [/^[-*]\s$/, () => apriElenco('insertUnorderedList')],
-      [/^1\.\s$/, () => apriElenco('insertOrderedList')],
-    ];
-    for (const [re, fn] of map) {
-      if (re.test(text)) {
-        // Svuotato a mano il blocco restava senza segnaposto: il cursore scivolava nel blocco dopo, che diventava lui
-        // il titolo, e un <p></p> alto zero si salvava (#2279). La cancellazione dell'editor tiene il <br> e l'Annulla.
-        const r = document.createRange();
-        r.selectNodeContents(block);
-        sel.removeAllRanges();
-        sel.addRange(r);
-        document.execCommand('delete');
-        // Con la freccia dentro, formatBlock spezza il titolo e il cursore finisce nel blocco dopo: la rimette onDocInput.
-        bloccoAlCursore()?.querySelectorAll('.ed-collapse-toggle').forEach((b) => b.remove());
-        fn();
-        return true;
-      }
-    }
-    return false;
-  }
+  const RIGHE = window.SN_EDITOR_RIGHE.crea({ docEl, exec });
 
   // Titoli collassabili
   function headingLevel(el) {
@@ -2383,11 +2319,12 @@
 
   docEl.addEventListener('input', (e) => {
     if (ancorePiantate) togliAncore();
-    // Annulla e Ripeti che rimettono «# » non riconvertono: il Ripeti rifaceva la conversione e perdeva il resto della storia.
-    if (!/^history/.test(e.inputType || '')) handleMarkdownBlock();
+    RIGHE.dopoInput(e);
     onDocInput();
   });
-  // ── Incolla: testo coi suoi collegamenti, o un'immagine ─────────────
+  window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
+  window.SN_VOCI_PAGINA.push(TABELLA.vociMenu(docEl));
+  // ── Incolla: testo coi suoi collegamenti, una tabella, o un'immagine ─────────────
   // Il foglio è un documento pulito: sfondi, colori e font della sorgente restano fuori, i collegamenti entrano (#2557).
   // `insertText` e `insertHTML` passano dall'annulla e mandano l'input che salva.
   docEl.addEventListener('paste', (e) => {
@@ -2398,6 +2335,7 @@
     if (d.cosa === 'immagine' && (file || d.immagini.length)) { e.preventDefault(); incollaImmagine(file, d); return; }
     if (!d.testo && !d.letto) return;
     e.preventDefault();
+    if (TABELLA.incolla(docEl, cd.getData('text/html'), { buono: (u) => LINK_OK.test(u), avviso: showEditorToast })) return;
     if (!d.collegamenti.some((c) => LINK_OK.test(c.url))) { incollaTesto(d.testo || d.letto); return; }
     const righe = window.SN_FORME.conCollegamenti(d.html, { rendi: spaziVisibili, buono: (u) => LINK_OK.test(u) });
     if (righe.length === 1) document.execCommand('insertHTML', false, righe[0]);
@@ -2762,6 +2700,8 @@
         } else if (child.nodeType === 1) {
           if (child.tagName === 'BR') { out += '\n'; continue; }
           const block = BLOCK.test(child.tagName);
+          // Le celle di una riga restano divise: attaccate, due numeri ne farebbero uno.
+          if (/^T[DH]$/.test(child.tagName) && child.previousElementSibling) out += '\t';
           walk(child);
           if (block && !out.endsWith('\n')) out += '\n';
         }
@@ -4271,7 +4211,7 @@
       const settings = await (window.SN_STORAGE?.getSettings?.());
       if (!settings) return;
       // I tasti di Spiega, Traduci, Salva e Aiuto li sceglie l'utente: la vecchia si libera per i moduli, la nuova è presa (#842).
-      TASTI.usaScorciatoieFilo(settings.scorciatoie);
+      TASTI.usaScorciatoieFilo(settings.scorciatoie, settings.combinazioni || {});
       window.SN_PAGE_THEME = settings.theme || 'system';
       let theme = settings.theme || 'system';
       if (theme === 'system') theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

@@ -95,7 +95,9 @@
     const ev = global.SN_GESTI && global.SN_GESTI.rilascio(e.dataTransfer, dove);
     if (ev) try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, ...ev })).catch(() => {}); } catch (_) {}
   }
-  // `azione`: { etichetta, fai, durata } per un avviso che si può disfare (un collegamento eliminato, #2711).
+  // `azione`: { etichetta, fai } per un avviso che si può disfare (un collegamento eliminato #2711, un timer tolto #2556):
+  // resta il tempo di leggerlo e decidere.
+  const ATTESA_RIMETTI_MS = 8000;
   function avviso(testo, azione) {
     let n = document.getElementById('dashFlash');
     if (!n) {
@@ -115,7 +117,7 @@
       n.appendChild(b);
     }
     n.classList.add('vista');
-    tempo = global.SN_AVVISI.aTempo(n, (azione && azione.durata) || 2600, () => n.classList.remove('vista'), { pulsante: !!azione });
+    tempo = global.SN_AVVISI.aTempo(n, azione ? ATTESA_RIMETTI_MS : 2600, () => n.classList.remove('vista'), { pulsante: !!azione });
   }
 
   // ===== Sveglie e timer =====
@@ -155,7 +157,11 @@
     const nome = t.label || (sveglia ? 'Sveglia' : 'Timer');
     const rep = ricorrenza(t);
     // Una sveglia che si ripete: «Ferma» la zittisce per oggi, togliere la carta la toglie del tutto.
-    const togli = timerMsg(rep || !t.ringing ? MSG.FILO_DELETE_TIMER : MSG.FILO_STOP_TIMER_ALARM, t.id);
+    const togli = rep || !t.ringing
+      ? () => timerMsg(MSG.FILO_DELETE_TIMER, t.id)().then(() => avviso(`«${nome}» ${sveglia ? 'tolta' : 'tolto'}`, {
+        etichetta: 'Rimetti', fai: timerMsg(MSG.FILO_RESTORE_TIMER, t.id),
+      }))
+      : timerMsg(MSG.FILO_STOP_TIMER_ALARM, t.id);
     const base = {
       chiave: C.chiaveTimer(t.id), tipo: sveglia ? 'sveglia' : 'timer', icona: sveglia ? 'alarm' : 'timer',
       titolo: nome, togli, chat: t.chat || null, suona: !!t.ringing,
@@ -583,10 +589,10 @@
       e.stopPropagation();
       contaUso(art, 'tasto_destro');
       const v = art._carta && art._carta.voci && art._carta.voci[i];
-      if (!v || v.piano) { apriMenu(x, y, vociMenu(art)); return; }
+      if (!v || v.piano) { apriMenu(x, y, vociMenu(art), art); return; }
       const voci = [{ etichetta: `Apri «${v.testo}»`, fai: () => v.fai(b) }];
       if (v.filo) voci.push({ etichetta: 'Apri nel filo', fai: () => apriCartaNelFilo({ filo: v.filo }) });
-      apriMenu(x, y, voci);
+      apriMenu(x, y, voci, b);
     };
     b.addEventListener('contextmenu', (e) => menuVoce(e, e.clientX, e.clientY));
     b.addEventListener('keydown', (e) => {
@@ -924,7 +930,7 @@
         e.preventDefault();
         contaUso(art, 'tasto_destro');
         const r = art.getBoundingClientRect();
-        apriMenu(r.left + 12, r.top + 28, vociMenu(art));
+        apriMenu(r.left + 12, r.top + 28, vociMenu(art), art);
       } else if (e.key === 'Delete' && art._carta.togli) { e.preventDefault(); art._carta.togli(); }
     });
     art.addEventListener('contextmenu', (e) => {
@@ -934,7 +940,7 @@
       const pas = e.target && e.target.closest ? e.target.closest('.dash-pastiglia') : null;
       const i = pas ? [...pas.parentElement.children].indexOf(pas) : -1;
       const p = i >= 0 && art._carta.pastiglie ? art._carta.pastiglie[i] : null;
-      apriMenu(e.clientX, e.clientY, p ? vociPastiglia(p) : vociMenu(art));
+      apriMenu(e.clientX, e.clientY, p ? vociPastiglia(p) : vociMenu(art), p ? pas : art);
     });
     agganciaTrascinamento(art);
     return art;
@@ -1080,13 +1086,13 @@
     b.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       contaGesto('carta_home', { carta: v.id, colonna: 'altro', come: 'tasto_destro' });
-      apriMenu(e.clientX, e.clientY, vociAltro(v, dove, b));
+      apriMenu(e.clientX, e.clientY, vociAltro(v, dove, b), b);
     });
     b.addEventListener('keydown', (e) => {
       if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
         e.preventDefault();
         const r = b.getBoundingClientRect();
-        apriMenu(r.left + 12, r.bottom, vociAltro(v, dove, b));
+        apriMenu(r.left + 12, r.bottom, vociAltro(v, dove, b), b);
       } else if (e.key === 'Delete' && dove === 'vista') { e.preventDefault(); muovi({ tipo: 'togli', carta: v.id }); }
     });
     cella.appendChild(b);
@@ -1276,7 +1282,7 @@
         { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => apriFuori(!fuoriAperto) },
         ...vociAggiungi(piu),
         { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
-      ]);
+      ], piu);
     });
     cellaPiu.appendChild(piu);
     griglia.appendChild(cellaPiu);
@@ -1374,12 +1380,12 @@
     else if (e.key === 'ArrowDown') { e.preventDefault(); (voci[at + 1] || voci[0]).focus(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); (voci[at - 1] || voci[voci.length - 1]).focus(); }
   }
-  function apriMenu(x, y, voci) {
+  function apriMenu(x, y, voci, elemento) {
     chiudiMenu();
     if (!voci.length) return;
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = global.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci: voci.filter(Boolean).map((v) => ({ label: v.etichetta, onClick: v.fai, verbo: v.verbo, icona: v.icona })) })) return;
+    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci: voci.filter(Boolean).map((v) => ({ label: v.etichetta, onClick: v.fai, verbo: v.verbo, icona: v.icona })) })) return;
     const nodo = el('div', 'dash-menu');
     nodo.setAttribute('role', 'menu');
     for (const v of voci) {
@@ -1565,7 +1571,7 @@
       apriMenu(e.clientX, e.clientY, [
         ...vociAggiungi(vuota.el || altroEl.querySelector('#altroPiu'), vuota.cella),
         { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
-      ]);
+      ], vuota.el || altroEl);
     });
     // Un indirizzo, un collegamento o un programma portati da fuori diventano un'app: nel posto in cui li si lascia.
     altroEl.addEventListener('dragover', (e) => {

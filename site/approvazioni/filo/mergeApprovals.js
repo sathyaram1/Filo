@@ -443,6 +443,8 @@
       };
     }
     if (Array.isArray(r.newBlocks)) out.newBlocks = r.newBlocks;
+    // Le domande che tengono fermo il lavoro dopo il sì (#3218.1): solo i loro numeri.
+    if (Array.isArray(r.aspetta)) out.aspetta = r.aspetta.map(String).filter(function (id) { return /^D-[1-9]\d{0,8}$/.test(id); });
     return out;
   }
 
@@ -500,7 +502,12 @@
     // Un lavoro locale il giro delle fusioni dal PC non lo prende: il server dice il comando da lanciare.
     // `resta`: è un passo dell'owner, la card non si rilegge via con la frase (#2199.10).
     if (r.result === 'server' && r.esito === 'al_pc') return chiusa({ kind: 'ok', resta: true, text: r.detail ? 'Approvata. ' + String(r.detail) : 'Approvata: il lavoro lo porta su main il tuo PC, alla prossima fusione dei lavori del server.' });
-    // Un'app che cambia regole del server entra in main solo insieme al server (#2199.2).
+    if (r.result === 'server' && r.esito === 'attesa_domanda') {
+      var domande = (r.aspetta || []).join(' e a ');
+      return chiusa({ kind: 'warn', text: 'Approvata, ma il lavoro è fermo finché non rispondi ' + (domande ? 'a ' + domande : 'alla domanda aperta su di lui')
+        + '. Dopo la risposta ripassa dalla verifica, e se la supera entra in main.' });
+    }
+    // L'app di un lavoro server delle routine entra in main solo insieme al server (#2199.2, #3218).
     if (r.result === 'server' && r.esito === 'rimandato') return chiusa({ kind: 'warn', text: 'Approvata, ma la parte del server non si può fondere adesso e l’app non entra da sola: il lavoro torna alle routine, poi entrano in main insieme.' });
     if (r.result === 'server' && r.esito === 'all_owner') return chiusa({ kind: 'warn', text: 'Approvata, ma il server non lo fonde ancora e l’app non entra da sola: la pratica torna a te, col motivo nella conversazione.' });
     if (r.result === 'server') return chiusa({ kind: 'ok', text: 'Approvata: il server porta il lavoro su main al prossimo giro.' });

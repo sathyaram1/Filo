@@ -141,7 +141,7 @@ internal fun BloccoDiCodice(testo: String, stile: TextStyle, modifier: Modifier 
 
 /** Le colonne larghe quanto serve, ma mai tanto da non vedere che ce n'è un'altra. */
 @Composable
-internal fun BloccoTabella(tabella: Blocco.Tabella, stile: TextStyle, modifier: Modifier = Modifier, menuDi: MenuDiUnPezzo? = null) {
+internal fun BloccoTabella(tabella: Blocco.Tabella, stile: TextStyle, modifier: Modifier, menuDi: MenuDiUnPezzo?, siApre: (String) -> Boolean) {
     val scorre = rememberScrollState()
     val righe = listOf(tabella.testata) + tabella.righe
     val colonne = righe.maxOf { it.size }
@@ -155,7 +155,7 @@ internal fun BloccoTabella(tabella: Blocco.Tabella, stile: TextStyle, modifier: 
                         Box(
                             Modifier.drawBehind { drawLine(bordo, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
                                 .padding(top = 8.dp, bottom = 8.dp, end = 16.dp),
-                        ) { FrasiDiFilo(riga.getOrElse(c) { "" }, stile = if (r == 0) stile.copy(fontWeight = FontWeight.SemiBold) else stile, menuDi = menuDi) }
+                        ) { FrasiDiFilo(riga.getOrElse(c) { "" }, stile = if (r == 0) stile.copy(fontWeight = FontWeight.SemiBold) else stile, cresce = false, menuDi = menuDi, siApre = siApre) }
                     }
                 }
             },

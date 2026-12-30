@@ -16,7 +16,7 @@ import {
   PER_SISTEMA, aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
 } from './lib/android-deposito.mjs';
 import { provaRiavvio } from './lib/android-riavvio.mjs';
-import { TRACCE, tracceDelleMani } from './lib/android-senza-mani.mjs';
+import { TRACCE, tracceVietate } from './lib/android-edizioni.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROGETTO = join(ROOT, CARTELLA);
@@ -32,7 +32,9 @@ const tempoFinito = () => Date.now() >= FINE;
 // Un lancio di Gradle scopre uno strato di dipendenze: oggi ne servono una quarantina.
 const GIRI_DI_SCOPERTA = 200;
 const USO = `Uso: npm run android:prepara [-- --aggiorna-verifica]
-     npm run android:test | android:immagini | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]`;
+     npm run android:test | android:immagini | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]
+     npm run android:costruisci -- play [<numero di versione>]   (il pacchetto per il Play Store)
+     npm run android:immagini -- play   (le immagini per la sua pagina)`;
 
 // Non oltre la 22: dalla 23 sdkmanager è un programma nativo, che scarica da altri indirizzi e manda dati d'uso.
 const STRUMENTI = {
@@ -344,34 +346,51 @@ async function offline(qui, versioni, args) {
 }
 
 /** Come `offline`, con un compito che disegna le immagini: quelle di prima si tolgono, o una vista tolta resterebbe lì. */
-async function conImmagini(qui, versioni, compiti) {
-  const dir = join(PROGETTO, 'app', 'build', 'immagini');
+async function conImmagini(qui, versioni, compiti, edizione = '') {
+  const dir = join(PROGETTO, 'app', 'build', edizione, 'immagini');
   rmSync(dir, { recursive: true, force: true });
   await offline(qui, versioni, compiti);
   const png = fileSotto(dir).filter((f) => f.endsWith('.png'));
   if (!png.length) throw new Fermo(`Nessuna immagine in ${dir}: le viste di app/src/screenshotTest vogliono @PreviewTest.`);
   console.log(`✓ ${png.length} ${png.length === 1 ? 'immagine' : 'immagini'} da guardare in ${dir}`);
+  return dir;
 }
 
-/** Le tracce, nell'app appena costruita, del modulo che usa le altre app. `dove`: la sua cartella sotto app/build. */
-async function tracceNellApp({ jar }, dove = '') {
-  const temp = mkdtempSync(join(PROGETTO, 'app', 'build', 'mani-'));
+const DEBUG = join('outputs', 'apk', 'debug', 'app-debug.apk');
+const PLAY = join('play', 'outputs', 'bundle', 'release', 'app-release.aab');
+
+/** Le tracce, nel pacchetto `file` sotto app/build, di ciò che il Play Store non ammette. */
+async function tracceIn({ jar }, file) {
+  const temp = mkdtempSync(join(PROGETTO, 'app', 'build', 'tracce-'));
   try {
-    const apk = join(PROGETTO, 'app', 'build', dove, 'outputs', 'apk', 'debug', 'app-debug.apk');
-    const r = await lancia(jar, ['xf', apk], { cwd: temp });
-    if (!r.ok) throw new Fermo(`Non riesco ad aprire ${apk}: ${coda(r.uscita, 30)}`);
-    return tracceDelleMani(temp);
+    const pacchetto = join(PROGETTO, 'app', 'build', file);
+    const r = await lancia(jar, ['xf', pacchetto], { cwd: temp });
+    if (!r.ok) throw new Fermo(`Non riesco ad aprire ${pacchetto}: ${coda(r.uscita, 30)}`);
+    return tracceVietate(temp);
   } finally {
     rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
 
-/** L'app costruita senza il modulo che usa le altre app non ne ha traccia. Quella che ce l'ha dice se la ricerca sa trovarlo. */
-function senzaMani({ con, senza }) {
-  const nonViste = TRACCE.filter((t) => !con.some((v) => v.startsWith(`${t} in `)));
-  if (nonViste.length) throw new Fermo(`Nell'app intera non trovo ${nonViste.join(', ')}: la ricerca delle tracce non vale più (scripts/lib/android-senza-mani.mjs).`);
-  if (senza.length) throw new Fermo(`L'app costruita con -PfiloSenzaMani tiene tracce del modulo che usa le altre app:\n${senza.join('\n')}`);
-  console.log('✓ Senza il modulo che usa le altre app non ne resta traccia');
+function senzaTracce(trovate) {
+  if (trovate.length) throw new Fermo(`L'edizione per il Play Store tiene tracce di ciò che Google non ammette:\n${trovate.join('\n')}`);
+}
+
+/** L'edizione da file, che ce le ha, dice se la ricerca delle tracce sa trovarle. */
+function ricercaBuona(trovate) {
+  const nonViste = TRACCE.filter((t) => !trovate.some((v) => v.startsWith(`${t} in `)));
+  if (nonViste.length) throw new Fermo(`Nell'app intera non trovo ${nonViste.join(', ')}: la ricerca delle tracce non vale più (scripts/lib/android-edizioni.mjs).`);
+  console.log('✓ Nell\'edizione per il Play Store non resta traccia di ciò che Google non ammette');
+}
+
+/** Il pacchetto da caricare nel Play Store, non firmato: la firma e il caricamento sono dell'owner (android/play/GUIDA.md). */
+async function perIlPlayStore(qui, versioni, args) {
+  // Il Play Store non accetta due volte lo stesso numero di versione.
+  const numero = /^\d+$/.test(args[0] || '') ? args.shift() : '1';
+  await offline(qui, versioni, ['-PfiloEdizione=play', '-I', join(ROOT, 'scripts', 'android-versione.init.gradle'), `-PfiloVersione=${numero}`, `-PfiloNome=0.0.${numero}`, ':app:bundleRelease', ...args]);
+  senzaTracce(await tracceIn(qui, PLAY));
+  const file = join(PROGETTO, 'app', 'build', PLAY);
+  console.log(`✓ ${file}: ${(statSync(file).size / 1e6).toFixed(1).replace('.', ',')} MB, versione ${numero}, da Android con API ${versioni.sdkMinimo} in su. Da firmare e caricare: android/play/GUIDA.md`);
 }
 
 const COMANDI = {
@@ -380,16 +399,29 @@ const COMANDI = {
   // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra. Le prove per
   // ultime: le opzioni in coda, come --tests, valgono per loro.
   async test(qui, versioni, args) {
-    // Chi sceglie quali prove correre non aspetta le due costruzioni da confrontare.
-    const confronta = !args.length && existsSync(join(PROGETTO, 'app', 'src', 'mani'));
-    if (confronta) await offline(qui, versioni, ['-PfiloSenzaMani', ':app:assembleDebug']);
-    // Letta subito: la costruzione che segue svuota questa cartella.
-    const senza = confronta ? await tracceNellApp(qui, 'senza-mani') : [];
+    // Chi sceglie quali prove correre non aspetta l'altra edizione.
+    const confronta = !args.length && existsSync(join(PROGETTO, 'app', 'src', 'soloPlay'));
     await conImmagini(qui, versioni, ['--continue', ...(confronta ? [':app:assembleDebug'] : []), 'assembleDebugAndroidTest', 'updateDebugScreenshotTest', '--rerun', 'testDebugUnitTest', '--rerun', ...args]);
-    if (confronta) senzaMani({ con: await tracceNellApp(qui), senza });
+    if (!confronta) return;
+    const intera = await tracceIn(qui, DEBUG);
+    await offline(qui, versioni, ['-PfiloEdizione=play', ':app:assembleDebug', 'testDebugUnitTest', '--rerun']);
+    senzaTracce(await tracceIn(qui, join('play', DEBUG)));
+    ricercaBuona(intera);
   },
-  immagini: (qui, versioni, args) => conImmagini(qui, versioni, ['updateDebugScreenshotTest', '--rerun', ...args]),
-  async costruisci(qui, versioni, args) {
+  async immagini(qui, versioni, [prima, ...altri]) {
+    const play = prima === 'play';
+    const dir = await conImmagini(qui, versioni, [...(play ? ['-PfiloEdizione=play'] : []), 'updateDebugScreenshotTest', '--rerun', ...(prima && !play ? [prima] : []), ...altri], play ? 'play' : '');
+    if (!play) return;
+    const dove = join(PROGETTO, 'play', 'immagini');
+    // Solo qui: porta con sé chi disegna le icone, e gli altri comandi non ne hanno bisogno.
+    const { portaVetrina } = await import('./lib/android-vetrina.mjs');
+    try {
+      console.log(`✓ Per la pagina del Play Store, in ${dove}: ${portaVetrina(dir, dove).join(', ')}`);
+    } catch (e) { throw new Fermo(e.message); }
+  },
+  async costruisci(qui, versioni, [prima, ...altri]) {
+    if (prima === 'play') return perIlPlayStore(qui, versioni, altri);
+    const args = prima ? [prima, ...altri] : [];
     await offline(qui, versioni, ['assembleDebug', ...args]);
     console.log(`✓ ${join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk')}`);
   },
@@ -408,8 +440,10 @@ const COMANDI = {
     const collegati = [...String(devices).matchAll(/^(\S+)\tdevice\s*$/gm)].map((m) => m[1]);
     // Chi sceglie quali prove correre non aspetta un riavvio; a un telefono vero non si mette un PIN.
     if (args.length || collegati.length !== 1 || !collegati[0].startsWith('emulator-')) return;
-    const apk = join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
-    await provaRiavvio({ adb: (a) => lancia(adb, a, { cwd: qui.sdk }), apk, pausa }).catch((e) => { throw new Fermo(e.message); });
+    const uscite = join(PROGETTO, 'app', 'build', 'outputs', 'apk');
+    const apk = join(uscite, 'debug', 'app-debug.apk');
+    const apkDiProva = join(uscite, 'androidTest', 'debug', 'app-debug-androidTest.apk');
+    await provaRiavvio({ adb: (a) => lancia(adb, a, { cwd: qui.sdk }), apk, apkDiProva, pausa }).catch((e) => { throw new Fermo(e.message); });
   },
 };
 

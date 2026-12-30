@@ -36,6 +36,7 @@
     aiutoStato: () => Sidebar?.stato?.(),
     aiutoAcceso: () => aiutoAcceso(),
     aspetto: () => aspettoDelMenu(),
+    chiedi: () => chiediDellAzione(),
   });
   TTS.init({
     getSettings: () => settings,
@@ -363,6 +364,11 @@
       const datoPrima = self.__snTastoDestroInAttesa?.();
       if (datoPrima) alMenuDiFilo(datoPrima);
     }
+    self.SN_COMBINAZIONI_PAGINA?.init({
+      bloccato: () => isBlocked() && !PAGINA_DI_FILO,
+      sotto: (x, y) => deepElementsFromPoint(x, y)[0] || null,
+      tastoDestro: (e) => onContextMenu(e),
+    }, settings);
     // Prefetch "Spiega" appena l'utente seleziona del testo, così quando apre il
     // menu il risultato è già in cache. Debounce + dedup gestiti dallo scheduler.
     document.addEventListener('selectionchange', Actions.schedulePrefetchExplain);
@@ -1338,7 +1344,7 @@
   }
 
   // Su che cosa si apre il box (#1468): bandiere da un elenco chiuso; la chiave, o «misto», la fa il main.
-  function contaContesto(bandiere) { Popup.conta({ misura: 'contesto-box', bandiere }); }
+  function contaContesto(bandiere) { if (!MenuIcons.raccoglie()) Popup.conta({ misura: 'contesto-box', bandiere }); }
   // «livelli»: l'elemento trovato sotto un altro che lo copre (i `*Under` ci sono solo senza quello diretto).
   function bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }) {
     const b = [];
@@ -1543,7 +1549,7 @@
         end: inputEl.selectionEnd ?? inputEl.value.length,
       };
     }
-    const ceEl = target.closest?.('[contenteditable=""], [contenteditable="true"]');
+    const ceEl = target.closest?.('[contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]');
     if (ceEl) {
       const sel = window.getSelection();
       let range = null;
@@ -2311,8 +2317,10 @@
     Object.assign(contesto, { mouse, minimoCorreggi });
     // Solo a chi ha un codice Red Team (#991), e in pausa (#896) solo se lo vede. Si richiede a ogni apertura: vale dalla successiva.
     refreshVoceAttacco();
-    const fila = filaContestuale(contesto, { selInfo, target, clipboardHistory, sito, scritte: [...scritte, ...vociDellaPagina(target)] });
-    if (fila) items.unshift(fila);
+    // Una voce della pagina che ripete il verbo di un'icona sulla stessa cosa (`dato`) resta scritta, sotto la griglia.
+    const proprie = vociDellaPagina(target);
+    const fila = filaContestuale(contesto, { selInfo, target, clipboardHistory, sito, scritte: [...scritte, ...proprie.filter((v) => !v.dato)] });
+    items.unshift(...(fila ? [fila] : []), ...proprie.filter((v) => v.dato).map((v) => ({ ...v, type: 'item' })));
     return items;
   }
 
@@ -2590,7 +2598,7 @@
     suOggetto(azioni, 'copy', 'immagine', { label: I18n.t('menu_copy_image'), onClick: a.copy, azione: 'copy-download-image' });
     suOggetto(azioni, 'edit', 'immagine', { label: I18n.t('menu_edit_image'), onClick: a.edit, azione: 'foto-ritocco' });
     suOggetto(azioni, 'share', 'indirizzoImmagine', { label: I18n.t('menu_share_image_link'), onClick: a.shareLink, azione: 'share-copy-link' });
-    suOggetto(azioni, 'search', 'immagine', { label: I18n.t('menu_search_image'), onClick: a.search, azione: 'search-image' });
+    suOggetto(azioni, 'search', 'immagine', { label: I18n.t('menu_search_image'), onClick: a.search, azione: 'search-image', schedaNuova: true });
     suOggetto(azioni, 'transcribe', 'immagine', { label: I18n.t('menu_transcribe'), onClick: a.transcribe, azione: 'ocr' });
     if (aiutoAcceso()) suOggetto(azioni, 'help', 'immagine', { label: I18n.t('fila_ask_image'), onClick: a.ask });
   }
@@ -2605,7 +2613,7 @@
         onClick: () => { chrome.runtime.sendMessage({ type: MSG.WALLET_INVITE_OPEN, link: a.indirizzo }).catch(() => {}); },
       });
     }
-    suOggetto(azioni, 'openTab', 'link', { label: I18n.t('menu_open_in_new_tab'), onClick: a.openTab });
+    suOggetto(azioni, 'openTab', 'link', { label: I18n.t('menu_open_in_new_tab'), onClick: a.openTab, schedaNuova: true });
     if (Actions.isDownloadableLink(linkEl)) suOggetto(azioni, 'save', 'file', { label: I18n.t('menu_save_file'), onClick: a.download, azione: 'download-progress' });
     suOggetto(azioni, 'saveForLater', 'link', { label: I18n.t('menu_save_link_for_later'), onClick: a.saveForLater, azione: 'save-link' });
     suOggetto(azioni, 'share', 'link', { label: I18n.t('menu_share_link'), onClick: a.share, azione: 'share-copy-link' });
@@ -2915,7 +2923,8 @@
         label: incolla.label, onClick: incolla.onClick, azione: incolla.azione, tasti: incolla.shortcut || '',
         cronologia: {
           campo: incolla.campo, forme: incolla.forme, onForma: incolla.onForma,
-          history: incolla.history, onPick: incolla.onPickHistory, onRemove: incolla.onRemoveHistory, onClear: incolla.onClearHistory,
+          history: incolla.history, onPick: incolla.onPickHistory, onRemove: incolla.onRemoveHistory,
+          onRestore: incolla.onRestoreHistory, onClear: incolla.onClearHistory,
         },
       };
       // Il modello della dettatura si sceglie dal menu dell'icona: i modelli sono le sue varianti.
@@ -2939,7 +2948,7 @@
         if (annulla) azioni.annullaCorrezione = { label: annulla.label, onClick: annulla.onClick };
       }
       if (nome !== 'cursore' && !contesto.segreto) {
-        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web' });
+        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web', schedaNuova: true });
         const leggi = TTS.buildReadAloudItem(testo);
         if (leggi) suOggetto(azioni, 'readAloud', 'selezione', { label: leggi.label, onClick: leggi.onClick, azione: leggi.azione });
         suOggetto(azioni, 'edit', 'selezione', { label: I18n.t('menu_edit_selection'), onClick: () => EditBox.openEditBox(selInfo.selection) });
@@ -2964,7 +2973,7 @@
     } else if (nome === 'testo') {
       daSel('copy', 'copy', { label: I18n.t('menu_copy'), azione: 'copy-cut' });
       if (!contesto.segreto) {
-        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web' });
+        daSel('search', 'search', { label: I18n.t('menu_search_text'), azione: 'search-web', schedaNuova: true });
         suOggetto(azioni, 'translate', 'selezione', { label: I18n.t('fila_translate'), onClick: () => Actions.triggerExplainOrTranslate(ACTIONS.TRANSLATE_SELECTION, selInfo, selectionAnchor()) });
         const leggi = TTS.buildReadAloudItem(testo);
         if (leggi) suOggetto(azioni, 'readAloud', 'selezione', { label: leggi.label, onClick: leggi.onClick, azione: leggi.azione });
@@ -3014,7 +3023,11 @@
     if (selInfo) {
       const campo = target && target.closest ? target.closest('input, textarea') : null;
       let righe = null;
-      if (!campo) {
+      if (campo) {
+        righe = SpellCheck?.righeNellaCasella?.(campo, campo.selectionStart, campo.selectionEnd) || null;
+        // Il campo intero al posto della sua selezione si contorna: sbiadito, direbbe che si taglia tutto.
+        out.selezioneImprecisa = !righe;
+      } else {
         try {
           const g = window.getSelection();
           if (g && g.rangeCount) righe = [...g.getRangeAt(0).getClientRects()].filter((r) => r.width > 1 && r.height > 1)
@@ -3046,13 +3059,23 @@
     const rifai = () => azioniDelContesto(contesto, { selInfo, target, clipboardHistory, sito });
     const Riposo = self.SN_RIGA_A_RIPOSO;
     const oggetti = Riposo ? Riposo.oggettiDel(contesto) : {};
+    const { selezioneImprecisa, ...bersagli } = bersagliDel(contesto, selInfo, target);
     return MenuIcons.fila(nome, rifai(), {
-      bersagli: bersagliDel(contesto, selInfo, target), oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
+      bersagli, oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
+      sfondo: selezioneImprecisa ? '' : self.SN_PAGE_COLOR?.coloreSotto(target, { fuori: !selInfo }) || '',
       oggetto: Riposo ? Riposo.perIlContesto(contesto, { selInfo, target }) : '',
     });
   }
   function aspettoDelMenu() {
     return self.SN_CONST?.opzioniMenuIcone ? self.SN_CONST.opzioniMenuIcone(settings && settings.menuIcone) : {};
+  }
+  // «Altro» nel menu di un'icona: la chat si apre con quell'azione come contesto. Senza Aiuto la voce non c'è.
+  function chiediDellAzione() {
+    if (!aiutoAcceso()) return null;
+    return ({ nome = '', oggetto = '', spiegazione = '' } = {}) => {
+      const intero = [nome, oggetto].filter(Boolean).join(' ');
+      chiediAiuto({ riferimento: { titolo: intero || 'Azione', testo: `Azione «${intero}» del tasto destro. ${spiegazione}`.trim() } });
+    };
   }
 
 
@@ -3081,7 +3104,11 @@
   // #2259 — l'Aiuto è la chat della home accanto alla pagina; dove il main dice di no (home, Editor) resta il pannello.
   function chiediAiuto(context) {
     if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
-    Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CHAT_ACCANTO, op: 'apri' })).catch(() => null)
+    const riferimento = context && context.riferimento;
+    // La home è già la chat: il riferimento lo prende lei.
+    if (riferimento && location.protocol === 'filo:'
+      && !document.dispatchEvent(new CustomEvent('filo-riferimento', { cancelable: true, detail: riferimento }))) return;
+    Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CHAT_ACCANTO, op: 'apri', ...(riferimento ? { riferimento } : {}) })).catch(() => null)
       .then((r) => { if (!(r && r.ok)) Sidebar.open(context); });
   }
   // Le immagini lasciate sulla pagina (#1623): il pannello vive nel frame principale, o nello strato sopra il sito, che
@@ -3158,9 +3185,13 @@
       Popup.menuInUnRiquadro?.(msg.aperto === true);
       return;
     }
+    if (msg?.type === MSG.COMBINAZIONE_ESEGUI) {
+      self.SN_COMBINAZIONI_PAGINA?.esegui(msg);
+      return;
+    }
     // #871, #1434 — la disposizione delle icone è cambiata altrove, o un'icona arriva dalla barra laterale.
     if (msg?.type === MSG.ICON_LAYOUT_CHANGED) {
-      try { MenuIcons.layoutCambiato?.(msg.layout); } catch (_) {}
+      try { MenuIcons.layoutCambiato?.(msg.layout, { ordine: msg.ordine === true }); } catch (_) {}
       return;
     }
     if (msg?.type === MSG.BARRA_FUORI) {
@@ -3240,6 +3271,7 @@
       applyThemeTokens(settings.themeTokens);
       self.SN_AVVISI?.imposta(settings.notifications);
       Tasti.usaScorciatoieFilo(settings.scorciatoie);
+      self.SN_COMBINAZIONI_PAGINA?.impostazioni(settings);
       // Colore identità delle tab: i parametri di estrazione possono essere
       // cambiati (a voce o nelle Preferenze). Ricalcola il colore del favicon
       // coi nuovi parametri così la tinta della tab si aggiorna live.

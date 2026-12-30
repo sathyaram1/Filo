@@ -13,7 +13,13 @@ interface Modello {
 
     /** Quanto ci sta in una domanda sola, per il modello che risponde adesso. */
     val limiti: LimitiDelModello get() = LimitiDelModello()
+
+    /** Quelli fra cui può scegliere chi chiede un [Richiesta.modello]. */
+    val offerti: List<Offerto> get() = emptyList()
 }
+
+/** [id]: per [Richiesta.modello]. [ingresso] e [uscita]: microdollari per milione di token. */
+data class Offerto(val id: String, val nome: String, val ingresso: Long, val uscita: Long)
 
 /** I valori di partenza sono quelli dei modelli Claude da un milione di token (platform.claude.com, dicembre 2026). */
 data class LimitiDelModello(
@@ -38,6 +44,16 @@ data class Richiesta(
     val azioni: List<Azione> = emptyList(),
     /** Quale modello, se non quello delle impostazioni. */
     val modello: String? = null,
+    /** La parte di Filo che chiede: la spesa si conta anche per parte (`RigaSpesa.perche`). */
+    val perche: String = "modello",
+    /** Quanto ragiona prima di rispondere: low, medium, high. Nullo: quanto di solito il modello che risponde. */
+    val sforzo: String? = null,
+    /** Risponde senza ragionarci prima, se il modello lo permette: oggi solo Haiku, gli altri fanno come con [sforzo]. */
+    val subito: Boolean = false,
+    /** L'utente non l'ha chiesta: quando resta poco della settimana si ferma lei, per lasciare il posto alle sue domande. */
+    val daSola: Boolean = false,
+    /** Fra quelle si ferma per prima, un decimo prima della fine della settimana o del tetto: ciò che resta serve alle altre. */
+    val cede: Boolean = false,
 )
 
 sealed interface Messaggio {
@@ -57,8 +73,8 @@ sealed interface Pezzo {
 data class Consumo(val modello: String, val ingresso: Long, val uscita: Long, val microdollari: Long)
 
 /**
- * [frase]: come si dice a chi usa il telefono, sotto la risposta che manca. Il nome si salva nel filo e con le frasi in
- * attesa: non si cambia più (InTestoTest).
+ * [frase]: come si dice a chi usa il telefono, dovunque lo si dica. Chi ci mette accanto un invito («· Riprova») parte da qui.
+ * Il nome si salva nel filo e con le frasi in attesa: non si cambia più (InTestoTest).
  */
 enum class ErroreModello(val frase: String) {
     RETE("Senza rete non posso rispondere"),
@@ -67,9 +83,19 @@ enum class ErroreModello(val frase: String) {
     CHIAVE("Per rispondere mi serve la chiave"),
     CREDITI("Filo ha finito i crediti"),
 
-    /** Il tetto di spesa messo dall'utente. */
-    TETTO("È stato speso il tetto del mese"),
+    /** Il tetto di spesa messo dall'utente: speso, o con meno posto di quanto può costare questa richiesta. */
+    TETTO("Il tetto di spesa del mese non basta"),
+
+    /** Non c'è ancora un posto, o l'owner l'ha sospeso. */
+    POSTO("Per ora non posso risponderti"),
+
+    /** Finito il limite della settimana. */
+    LIMITE("Per questa settimana ho finito"),
 
     /** Il fornitore non ce la fa, o ha risposto una cosa che non si capisce: riprovare può servire. */
-    ALTRO("Non sono riuscito a rispondere: riprova"),
+    ALTRO("Non sono riuscito a rispondere"),
 }
+
+/** Le frasi di [ErroreModello.TETTO], per chi sa di quale mese, quanto, e se è speso davvero o una più economica ci starebbe. */
+fun spesoIlTetto(mese: String, quanto: String) = "Speso il tetto di $mese, $quanto"
+fun puoSuperareIlTetto(mese: String, quanto: String) = "Può superare il tetto di $mese, $quanto"

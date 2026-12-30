@@ -36,13 +36,6 @@
     return String(copia.textContent || '').trim();
   }
 
-  // Un passo come si legge: dello scritto di Filo restano le parole, senza i segni rimasti a metà del taglio.
-  function testoDelPasso(pezzo, role) {
-    const Md = global.SN_MARKDOWN;
-    if (role === 'user' || !Md || !Md.testo) return String(pezzo || '').trim();
-    return Md.testo(pezzo).replace(/\]\([^)\s]*\)?/g, '').replace(/\*\*|__|~~|`/g, '').replace(/^[\s[*_]+|[\s*_]+$/g, '').trim();
-  }
-
   const diUtente = (b) => b.classList.contains('dash-bubble-user');
   const modificabile = (b) => diUtente(b) && !!d.modificabile && d.modificabile(b);
   // Un messaggio nel filo, finito e con qualcosa da leggere (o, dell'utente, da rimettere nel campo): le bolle dentro il
@@ -78,23 +71,21 @@
   }
 
   // ── Il testo selezionato ──────────────────────────────────────────────────
-  // I nodi di testo che si leggono nella bolla, senza la barra dei tasti.
+  // I nodi di testo del messaggio nella bolla: né i tasti né le etichette delle fonti.
   function nodiDiTesto(el) {
     const out = [];
+    const fuori = `.dash-citata, ${global.SN_AZIONI_MESSAGGIO.NON_SCRITTO}`;
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
-      acceptNode: (n) => (n.parentElement && n.parentElement.closest('.dash-msg-azioni, button, .dash-citata') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      acceptNode: (n) => (n.parentElement && n.parentElement.closest(fuori) ?NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     for (let n = w.nextNode(); n; n = w.nextNode()) out.push(n);
     return out;
   }
   // Il passo selezionato (`sel`, da src/shared/azioniMessaggio.js → selezioneIn) misurato sullo scritto del messaggio;
   // `null` se la selezione è il messaggio intero o non c'è.
-  function passoSelezionato(el, scrittoDelMessaggio, sel = null) {
+  function passoSelezionato(el, scrittoDelMessaggio, role, sel = null) {
     const s = sel || global.SN_AZIONI_MESSAGGIO.selezioneIn(el);
-    const Ra = R();
-    if (!s || !Ra || !scrittoDelMessaggio) return null;
-    const t = Ra.trovaPasso(scrittoDelMessaggio, s.testo, Ra.lettere(s.prima));
-    return t && !t.tutto ? { da: t.da, a: t.a } : null;
+    return s && R() && scrittoDelMessaggio ? R().misuraPasso(scrittoDelMessaggio, s, role) : null;
   }
 
   // ── Le citazioni sopra il campo ───────────────────────────────────────────
@@ -104,7 +95,7 @@
     const k = /^m:(.+):(\d+)$/.exec(b.dataset.key || '');
     const role = diUtente(b) ? 'user' : 'filo';
     const s = scritto(b) ?? testoDi(b);
-    const passo = passoSelezionato(b, s, sel);
+    const passo = passoSelezionato(b, s, role, sel);
     return aggiungi({
       bolla: b,
       chat: k ? k[1] : '',
@@ -112,7 +103,7 @@
       ts: b.dataset.ts || '',
       role,
       scritto: s,
-      testo: passo ? testoDelPasso(s.slice(passo.da, passo.a), role) : testoDi(b),
+      testo: passo ? R().passo(s, passo, role) : testoDi(b),
       ...(passo ? { passo: true, da: passo.da, a: passo.a } : {}),
     });
   }
@@ -123,12 +114,12 @@
     const tutto = String(s || testo || '');
     if (!d || !tutto.trim()) return false;
     const ruolo = role === 'user' ? 'user' : 'filo';
-    const passo = el ? passoSelezionato(el, tutto, sel) : null;
+    const passo = el ? passoSelezionato(el, tutto, ruolo, sel) : null;
     const Md = global.SN_MARKDOWN;
     const intero = s ? (ruolo === 'filo' && Md && Md.testo ? Md.testo(s) : s).trim() : String(testo).trim();
     return aggiungi({
       bolla: null, chat, i: Number.isInteger(i) ? i : null, ts, role: ruolo, scritto: tutto,
-      testo: passo ? testoDelPasso(tutto.slice(passo.da, passo.a), ruolo) : intero,
+      testo: passo ? R().passo(tutto, passo, ruolo) : intero,
       ...(passo ? { passo: true, da: passo.da, a: passo.a } : {}),
     });
   }
@@ -149,6 +140,7 @@
     }
     citate.push({ ...c, commento: '' });
     disegnaAnteprima();
+    if (d.campoCambiato) d.campoCambiato();
     d.inputEl.focus();
     return true;
   }
@@ -240,6 +232,7 @@
     citate.splice(k, 1);
     if (!citate.length) fuori = false;
     disegnaAnteprima();
+    if (d.campoCambiato) d.campoCambiato();
     return true;
   }
 
@@ -260,15 +253,8 @@
   // campo l'ha già letto chi chiama (`ultimo`).
   function prendi(ultimo = '') {
     if (!citate.length) return null;
-    let testo = '';
-    const lista = citate.map((c, k) => {
-      const parole = String(k === citate.length - 1 ? ultimo : c.commento || '').trim();
-      if (parole && testo) testo += '\n';
-      const pos = testo.length;
-      testo += parole;
-      const { commento, ...resto } = c;
-      return { ...resto, pos };
-    });
+    const { testo, posti } = R().componi(citate.map((c, k) => (k === citate.length - 1 ? ultimo : c.commento)));
+    const lista = citate.map(({ commento, ...resto }, k) => ({ ...resto, pos: posti[k] }));
     const daFuori = fuori;
     citate = [];
     fuori = false;
@@ -279,16 +265,9 @@
   // torna a chi chiama).
   function rimetti(l, testo = '') {
     const lista = (Array.isArray(l) ? l : l ? [l] : []).filter((c) => c && typeof c === 'object' && !c.manca);
-    const t = String(testo || '');
-    if (!lista.length) return t.trim();
-    const ord = lista.map((c, k) => ({ c, k, pos: Math.min(Number.isInteger(c.pos) && c.pos > 0 ? c.pos : 0, t.length) }))
-      .sort((x, y) => x.pos - y.pos || x.k - y.k);
-    citate = ord.map(({ c, pos }, j) => {
-      const fine = j + 1 < ord.length ? ord[j + 1].pos : t.length;
-      const { pos: _p, ...resto } = c;
-      return { ...resto, commento: t.slice(pos, fine).trim() };
-    });
-    const testa = t.slice(0, ord[0].pos).trim();
+    if (!lista.length) return String(testo || '').trim();
+    const { testa, pezzi } = R().disponi(testo, lista);
+    citate = pezzi.map(({ c: { pos, ...resto }, commento }) => ({ ...resto, commento }));
     if (testa) citate[0].commento = unisci(testa, citate[0].commento);
     const ultimo = citate[citate.length - 1].commento;
     citate[citate.length - 1].commento = '';
@@ -356,10 +335,10 @@
     const lista = (Array.isArray(l) ? l : l ? [l] : []).filter((c) => c && typeof c === 'object');
     if (!bolla || !lista.length) return null;
     for (const v of bolla.querySelectorAll(':scope > .dash-citata')) v.remove();
-    const ord = lista.map((c, k) => ({ c, k, pos: Number.isInteger(c.pos) && c.pos > 0 ? c.pos : 0 }))
-      .sort((x, y) => y.pos - x.pos || y.k - x.k);
+    const { pezzi } = R().disponi(nodiDiTesto(bolla).map((n) => n.data).join(''), lista);
     let prima = null;
-    for (const { c, pos } of ord) {
+    // Dall'ultima alla prima: ogni inserimento lascia fermi i posti che vengono prima.
+    for (const { c, pos } of pezzi.reverse()) {
       const q = citazione(c);
       bolla.insertBefore(q, punto(bolla, pos));
       // L'a capo fra due commenti lo fa già la citazione, che sta su una riga sua.
@@ -372,7 +351,8 @@
     return prima;
   }
 
-  // Le citazioni come le manda il filo (src/shared/rispostaA.js, risolviTutte): il testo è quello scritto.
+  // Le citazioni come le manda il filo (src/shared/rispostaA.js, risolviTutte): un passo è già come si legge, un messaggio
+  // intero com'è scritto.
   function dalFilo(r) {
     const Md = global.SN_MARKDOWN;
     return (Array.isArray(r) ? r : r && typeof r === 'object' ? [r] : []).filter((x) => x && typeof x === 'object').map((x) => {
@@ -380,10 +360,10 @@
       const s = String(x.testo == null ? '' : x.testo);
       return {
         chat: typeof x.chat === 'string' ? x.chat : '', i: Number.isInteger(x.i) ? x.i : null, ts: x.ts || '',
-        role, manca: x.manca === true, scritto: '',
+        ...(typeof x.inizio === 'string' ? { inizio: x.inizio } : {}), role, manca: x.manca === true, scritto: '',
         ...(x.passo === true && Number.isInteger(x.da) && Number.isInteger(x.a) ? { passo: true, da: x.da, a: x.a } : {}),
         ...(Number.isInteger(x.pos) && x.pos > 0 ? { pos: x.pos } : {}),
-        testo: x.passo === true ? testoDelPasso(s, role) : (Md && Md.testo ? Md.testo(s) : s).trim(),
+        testo: x.passo === true ? s : (Md && Md.testo ? Md.testo(s) : s).trim(),
       };
     });
   }
@@ -403,11 +383,8 @@
     let da = dom.length - dom.trimStart().length;
     let a = dom.trimEnd().length;
     const s = scritto(bolla);
-    if (c.passo && s != null && Number.isInteger(c.da) && Number.isInteger(c.a)) {
-      const Ra = R();
-      const t = Ra ? Ra.trovaPasso(dom, s.slice(c.da, c.a), Ra.lettere(s.slice(0, c.da))) : null;
-      if (t) ({ da, a } = t);
-    }
+    const t = c.passo && s != null && Number.isInteger(c.da) && Number.isInteger(c.a) ? R().portaPasso(s, c, { schermo: dom }) : null;
+    if (t) ({ da, a } = t);
     const dove = (k, fine) => {
       let fatti = 0;
       for (const n of nodi) {
@@ -432,15 +409,17 @@
   const bollaDi = (chiave) => (chiave ? [...d.bubblesEl.querySelectorAll('[data-key]')].find((n) => n.dataset.key === chiave) : null);
   async function vaiA(c) {
     const chiave = c.chat && c.i != null ? `m:${c.chat}:${c.i}` : '';
-    let qui = (c.bolla && c.bolla.isConnected ? c.bolla : null) || bollaDi(chiave);
-    if (qui) {
-      qui.scrollIntoView({ block: 'center' });
-      luce(qui);
-    } else {
-      if (!chiave || !(await d.vaiA({ chat: c.chat, i: c.i, ts: c.ts || null }))) return false;
-      qui = bollaDi(chiave);
+    // Il messaggio di uno scambio di un'altra app non è una bolla: sta nella sua riga, che si apre.
+    const nelloScambio = () => (chiave && global.SN_DASH_RIGHE ? global.SN_DASH_RIGHE.apriMessaggio(c.chat, c.i) : null);
+    let qui = (c.bolla && c.bolla.isConnected ? c.bolla : null) || bollaDi(chiave) || await nelloScambio();
+    if (!qui) {
+      if (!chiave || !(await d.vaiA({ chat: c.chat, i: c.i, ts: c.inizio || c.ts || null }))) return false;
+      qui = bollaDi(chiave) || await nelloScambio();
     }
-    if (qui) seleziona(qui, c);
+    if (!qui) return true;
+    qui.scrollIntoView({ block: 'center' });
+    luce(qui);
+    seleziona(qui, c);
     return true;
   }
   async function vaiDallaCitazione(q) {

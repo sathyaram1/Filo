@@ -11,9 +11,15 @@
     return global.SN_TASTIERA_SCHERMO;
   }
 
+  function millisecondiMenuIcone(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    return ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 3);
+  }
   // Il tasto destro a icone (#2555): un numero dentro i limiti, o il rifiuto col numero.
   function numeroMenuIcone(v, campo, etichetta) {
-    const n = Math.round(parseItalianNumber(String(v == null ? '' : v).trim().replace(/[^0-9.,-]/g, '')));
+    const n = /Ms$/.test(campo) ? millisecondiMenuIcone(v)
+      : Math.round(parseItalianNumber(String(v == null ? '' : v).trim().replace(/[^0-9.,-]/g, '')));
+    if (n && n.rifiuto) return n;
     if (!Number.isFinite(n)) return null;
     const [min, max] = global.SN_CONST.MENU_ICONE_LIMITI[campo];
     if (n < min || n > max) return { rifiuto: `${cifre(n)} è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
@@ -75,6 +81,29 @@
       aiuto: `numero ${limitiMenuIcone('colonne')} (quante icone per riga nel menu del tasto destro)`,
       keys: ['menu_icone_colonne', 'icone per riga', 'colonne del tasto destro', 'colonne del menu', 'griglia del tasto destro'],
       build(v) { return numeroMenuIcone(v, 'colonne', (n) => `Icone per riga nel tasto destro → ${n}`); },
+    },
+    {
+      scrive: ['menuIcone.anteprima', 'menuIcone.anteprimaMs'],
+      costo: 1,
+      aiuto: `"accesa" | "spenta" | millisecondi ${limitiMenuIcone('anteprimaMs')} (passando su un'icona del tasto destro la pagina mostra cosa farebbe: se, o dopo quanto)`,
+      keys: ['menu_icone_anteprima', 'ritardo dell\'anteprima delle icone', 'ritardo dell\'anteprima del tasto destro', 'attesa dell\'anteprima delle icone', 'attesa dell\'anteprima del tasto destro', 'anteprima delle icone', 'anteprima del tasto destro'],
+      build(v) {
+        // «0» e «1» sono millisecondi, non un sì o un no.
+        const b = /\d/.test(String(v == null ? '' : v)) ? null : parsePrefBool(v);
+        if (b !== null) return { partial: { menuIcone: { anteprima: b } }, label: `Anteprima delle icone del tasto destro → ${b ? 'accesa' : 'spenta'}` };
+        return numeroMenuIcone(v, 'anteprimaMs', (n) => `Attesa dell'anteprima nel tasto destro → ${n} ms`);
+      },
+    },
+    {
+      scrive: ['menuIcone.ordineUso'],
+      costo: 1,
+      aiuto: 'true | false (le icone del tasto destro usate di più si avvicinano al puntatore; false: ordine fisso)',
+      keys: ['menu_icone_ordine_uso', 'ordine dall\'uso', 'ordine delle icone', 'icone più usate più vicine', 'ordine del tasto destro', 'ordine fisso delle icone'],
+      build(v) {
+        const b = /^fiss/.test(String(v == null ? '' : v).trim().toLowerCase()) ? false : parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { menuIcone: { ordineUso: b } }, label: `Icone del tasto destro → ${b ? 'le più usate più vicine' : 'ordine fisso'}` };
+      },
     },
     {
       scrive: ['tastieraSchermo.disposizione'],

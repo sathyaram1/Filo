@@ -39,7 +39,7 @@ const { percorsoDelPreload } = require('../preloadPacchetto');
 // riportare l'utente sulla scheda esistente, non crearne un doppione. L'unica
 // pagina filo:// NON singleton è la nuova scheda (`filo://newtab/`): di quella
 // se ne vogliono quante se ne aprono. La chiave d'identità è host+path (query
-// e hash esclusi: un ?highlight non rende la pagina "un'altra pagina").
+// e hash esclusi: un ?highlight non rende la pagina "un'altra pagina"). Nel lettore ogni file è una scheda sua.
 function filoSingletonKey(url) {
   const s = String(url || '');
   if (!s.startsWith('filo://')) return null;
@@ -48,7 +48,10 @@ function filoSingletonKey(url) {
   if (u.hostname === 'newtab') return null;
   // Due foto sono due cose: aprirne una seconda non deve prendere il posto della prima, a metà di un ritocco (#3489).
   if (u.hostname === 'foto') return u.hostname + u.pathname + u.search + u.hash;
-  return u.hostname + u.pathname;
+  // Due documenti sono due pagine (#3494): lì il file fa parte dell'identità.
+  if (u.hostname === 'documento') return `${u.hostname}?${u.searchParams.get('f') || ''}`;
+  const file = u.hostname === 'editor' && u.pathname === '/codice.html' ? u.searchParams.get('f') : '';
+  return u.hostname + u.pathname + (file ? `?f=${file}` : '');
 }
 const INTERNAL_PRELOAD = path.join(__dirname, '..', '..', 'preload', 'internal-preload.js');
 function idInUso(id) {
@@ -159,6 +162,8 @@ class AperturaSchede {
         '--filo-suppress-autoplay',
       ];
     }
+    // #1986 — la pagina costruita prima del clic: il preload la tiene ferma finché nessuno la guarda.
+    if (opts.alBuio && !isInternal) webPreferences.additionalArguments = [...(webPreferences.additionalArguments || []), '--filo-al-buio'];
     return webPreferences;
   }
 
@@ -222,7 +227,7 @@ class AperturaSchede {
     }
     // SICUREZZA (#247) — un loadURL programmatico non emette will-navigate: qui convergono
     // TUTTI gli handler IPC che aprono una scheda, e il cammino IPC → file:// va tenuto chiuso.
-    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome, base: fileBase }) : null;
+    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome, base: fileBase, finestra: this.partition }) : null;
     if (!fileConcesso && isWebUnsafeNav(url)) {
       // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato; l'invito chiesto da un sito senza gesto resta fermo.
       fermaNavigazione(url, { win: this.win, wc: mittente || null });
@@ -230,7 +235,6 @@ class AperturaSchede {
     }
     const bloccata = apriComunque ? null : this._decisioneBlocco(null, url);
     if (bloccata && !bloccoInPagina) {
-      FileDelComputer.revoca(fileConcesso);
       this._notifyBlocked(bloccata);
       this._contaBloccato(bloccata);
       return null;
@@ -287,7 +291,7 @@ class AperturaSchede {
       // Zoom da ripristinare in una copia (0 = 100%), una volta a fine carico.
       restoreZoomLevel: typeof restoreZoomLevel === 'number' ? restoreZoomLevel : null,
       partition,
-      // La sessione del file che questa scheda ha aperto: vale finché la scheda vive (FileDelComputer.revoca).
+      // La sessione della cartella del file che questa scheda ha aperto (FileDelComputer.concedi).
       _fileConcesso: fileConcesso || null,
       partitionSite: isInternal ? null : (adotta && adotta.sito) || Cookies.registrableOf(url),
       // Proxy per-tab ("Apri da un altro paese"): { country, tier } finché la

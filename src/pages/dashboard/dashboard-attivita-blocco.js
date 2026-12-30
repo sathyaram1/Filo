@@ -58,6 +58,7 @@
     let inDiretta = true;
     let fineLavoro = 0;
     let anonime = 0;
+    const trascritti = new Map();
 
     const followThread = () => {
       const near = container.scrollHeight - container.scrollTop - container.clientHeight < 48;
@@ -87,7 +88,7 @@
       if (seg.stato === 'coda') return;
       const v = forza === null ? aperta !== seg : forza;
       // Un nodo che è solo un bottone sotto la risposta (un link aperto) non ha niente da mostrare dentro.
-      if (v && !seg.cot && !seg.corpo.querySelector('.dash-activity-note') && !seg.esiti.childElementCount) return;
+      if (v && !seg.cot && !seg.corpo.querySelector('.dash-activity-note, .dash-activity-trascritto') && !seg.esiti.childElementCount) return;
       if (aperta && aperta !== seg) { aperta.corpo.hidden = true; aperta.el.classList.remove('dash-activity-seg-aperta'); aperta.testa.setAttribute('aria-expanded', 'false'); }
       // A metà dello srotolamento la tendina ha l'altezza di prima: la sezione aperta ci finirebbe sotto, tagliata.
       if (body.style.maxHeight && body.style.maxHeight !== '0px') body.style.maxHeight = '';
@@ -167,7 +168,7 @@
     const completa = (seg) => seg.voci.length > 0 && seg.voci.length >= seg.attese.size;
     // Niente da raccontare: nessuna azione attesa o arrivata, nessun ragionamento, nessuna nota.
     const vuoto = (seg) => !seg.voci.length && !seg.attese.size && !seg.testo
-      && !seg.corpo.querySelector('.dash-activity-note') && !seg.esiti.childElementCount;
+      && !seg.corpo.querySelector('.dash-activity-note, .dash-activity-trascritto') && !seg.esiti.childElementCount;
     // Tutti gli esiti del nodo sono arrivati (o il giro è finito): il titolo diventa quello vero e il nodo tiene
     // o cede. Cede solo se nessuna delle sue azioni è andata: il filo non mente sull'esito.
     function chiudiNodo(seg) {
@@ -229,7 +230,7 @@
       gia.a = a;
       return { prima, voce: gia };
     }
-    const haCose = () => sawReasoning || segs.some((s) => s.testo || s.corpo.querySelector('.dash-activity-note, .dash-activity-row, .dash-activity-cmd'));
+    const haCose = () => sawReasoning || segs.some((s) => s.testo || s.corpo.querySelector('.dash-activity-note, .dash-activity-row, .dash-activity-cmd, .dash-activity-trascritto'));
     let tendina = 0;
     function tendi(aperto, dur) {
       const mio = ++tendina;
@@ -395,6 +396,23 @@
         setPhase('act');
         filo.agisce();
         followThread();
+      },
+      // Il testo che una trascrizione scrive mentre lavora (#1815.1): cresce in fondo al suo nodo, che resta chiuso finché
+      // non lo si apre. `intero`: l'esito, che vale solo se in diretta non era arrivato niente.
+      trascritto(callId, testo, { intero = false } = {}) {
+        if (!testo || (!intero && (phase === 'done' || fermato))) return;
+        const id = String(callId || '');
+        let el = trascritti.get(id);
+        if (el && intero) return;
+        if (!el) {
+          el = document.createElement('div');
+          el.className = 'dash-activity-trascritto';
+          trascritti.set(id, el);
+          const suo = segs.find((s) => s.attese.has(id) || s.voci.some((v) => v.a && v.a._callId === id));
+          (suo || bersaglio()).corpo.appendChild(el);
+        }
+        el.append(testo);
+        if (aperta && aperta.corpo.contains(el)) { filo.sveglia(); followThread(); }
       },
       // Una chiamata che il main non ha fatto partire perché ripeteva una proposta che aspetta già l'OK (#2796.1): il nodo
       // non l'aspetta più, e se resta vuoto se ne va invece di dire «Non partita».

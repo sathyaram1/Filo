@@ -64,6 +64,7 @@ function prendiComposizione(text) {
   if (rif.length) text = self.SN_RIFERIMENTI_CHAT.inCoda(text, rif);
   // Svuota subito la textarea: la bolla utente è già visibile, niente attesa.
   inputEl.value = '';
+  bozzaPartita();
   autoGrowInput();
   const citata = conCitate ? conCitate.citate : null;
   const schede = Gettoni ? Gettoni.schede() : [];
@@ -102,7 +103,7 @@ function composizioneDalFilo(m, foto) {
   if (foto.length && scritto.trim() === DOMANDA_SOLO_IMMAGINI) scritto = '';
   const citate = Rispondi.dalFilo(m.rispostaA).filter((c) => !c.manca);
   const schede = Array.isArray(m.schede) ? m.schede : [];
-  return composizione(m.text, { scritto, immagini: foto.slice(), file, citata: citate.length ? citate : null, schede, riferimenti: letto.riferimenti });
+  return composizione(m.text, { scritto, daModello: !!m.daModello, immagini: foto.slice(), file, citata: citate.length ? citate : null, schede, riferimenti: letto.riferimenti });
 }
 // Il messaggio già nel campo (un secondo clic, un doppio clic) non si rimette una seconda volta: ci si torna sopra.
 let rimesso = null;
@@ -239,6 +240,7 @@ async function retryTurn(errBubble, args, rileggiConfig = false) {
 // Mentre Filo lavora il posto dell'invio lo prende un quadrato, e Invio da tastiera fa la stessa cosa. Fermato, lo
 // stesso posto offre di riprendere finché l'utente non scrive altro.
 function aggiornaTasto() {
+  preparaBozza();
   const vuoto = !inputEl.value.trim() && !pendingImages.length && !pendingFiles.length && !inArrivo.length
     && !riferimenti.length && !Rispondi.commenti();
   const quadrato = sending || (ripresa && vuoto && appenaFermato());
@@ -274,8 +276,11 @@ function vociAttesa(target) {
   const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
   const blocco = el && el.closest('.dash-activity');
   const tasto = el && el.closest('#stopBtn, #sendBtn');
-  if (!blocco && !tasto) return [];
+  const nodo = el && el.closest('.dash-activity-seg, .dash-esito-trascritto');
+  const trascritto = nodo && nodo.querySelector('.dash-activity-trascritto');
+  if (!blocco && !tasto && !trascritto) return [];
   const voci = [];
+  if (trascritto) voci.push({ type: 'item', label: 'Copia la trascrizione', onClick: () => window.SN_AZIONI_MESSAGGIO.copiaTesto(trascritto.textContent) });
   const t = turnoVivo;
   if (t && !t.fermato && (tasto || t.attivita.el === blocco)) voci.push({ type: 'item', label: 'Ferma', onClick: () => fermaTurno() });
   if (ripresa && !sending && (tasto || ripresa.blocco === blocco)) voci.push({ type: 'item', label: 'Riprendi da dove si era fermato', onClick: () => riprendi() });
@@ -519,7 +524,7 @@ function rimettiNellaCasella(tornati) {
   inputEl.value = [...testi, ...bozza].join('\n');
   if (Gettoni) Gettoni.riporta(tornati.flatMap((c) => c.schede || []));
   if (tornati.some((c) => c.incollato)) segnaDaFuori();
-  if (tornati.some((c) => c.daModello)) testoDelModello = true;
+  if (tornati.some((c) => c.daModello)) { testoDelModello = true; richiesteDelModello.ricorda(inputEl.value); }
   // Gli allegati della bozza, come il suo testo, vanno dopo quelli che tornano.
   const bozzaImmagini = pendingImages.map((d) => [d, percorsiImmagini.get(d)]);
   const bozzaFile = pendingFiles.map((f) => f.percorso);

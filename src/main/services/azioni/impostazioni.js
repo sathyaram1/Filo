@@ -12,7 +12,7 @@ const { winOf, bannerDellaScheda, targetWebTab } = require('../handlersComuni');
 const { getEffectiveSettings, applySettingsUpdate, resolveTheme, righeModelli, modelliInUso } = require('../impostazioniEffettive');
 const { idDelCambio, testoDiAltriNelleAzioni } = require('../porteUscita');
 const { daPaginaNonDiFilo } = require('../handlers/origine');
-const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, segnalazioneSenzaPersona, eseguiAccount } = require('../autonomiaFonti');
+const { compitoSenzaTestoDiAltri, segnalazioneConfermataPulita, segnalazioneSenzaPersona, eseguiAccount, immagineDataAllAiuto } = require('../autonomiaFonti');
 const {
   saveOnboarding, ricominciaIntervista, ripristinaImpostazioni, apriIntervistaRifatta, anteprimaRipristino,
 } = require('../intervista');
@@ -105,16 +105,18 @@ async function azioneInviaFeedback(action, {
     // #1668 — gli allegati li prende il main dalla conversazione, di nuovo qui. Con degli allegati si passa sempre dal
     // riquadro, e FILO_CONFIRM_ACTION lascia solo quelli che l'utente ha visto in miniatura e tenuto.
     const conAllegati = globalThis.SN_ALLEGATI_SEGNALAZIONE.haAllegati(action);
+    let fermi = [];
     if (conAllegati) {
       const chatDellAzione = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
       const AS = globalThis.SN_ALLEGATI_SEGNALAZIONE;
       const { voci } = action._immaginiAiuto && typeof action._immaginiAiuto === 'object'
-        ? { voci: AS.vociAiuto(action, action._immaginiAiuto) }
+        ? { voci: AS.vociAiuto(action, action._immaginiAiuto, (u) => immagineDataAllAiuto(sender, u)) }
         : await require('../allegatiDellaChat').voci(action, chatDellAzione);
       const pronte = globalThis.SN_ALLEGATI_SEGNALAZIONE.conPreparati(voci, action._allegatiPreparati);
       const p = globalThis.SN_ALLEGATI_SEGNALAZIONE.payload(payload, pronte);
-      if (p.errore) return { executed: false, kept: false, output: { error: p.errore } };
+      if (p.errore) return { executed: false, kept: false, output: { error: p.errore, ...(assistente ? { avviso: p.errore } : {}) } };
       payload = p.payload;
+      if (Array.isArray(action._allegatiFermi)) fermi = pronte.filter((v) => action._allegatiFermi.includes(v.id)).map((v) => v.nome);
     }
     // La rilettura L0 (#1403.1) vale anche qui: dopo l'OK il riquadro di conferma la ripropone con l'avviso, e un
     // secondo sì («Manda così») arriva con `senzaRilettura`. Al modello e al diario vanno solo le frasi, mai i pezzi.
@@ -140,7 +142,7 @@ async function azioneInviaFeedback(action, {
     const nonSaliti = r && Array.isArray(r.failed) ? r.failed.map((f) => f && f.name).filter(Boolean) : [];
     // Il modello deve sapere quanti sono partiti davvero: l'utente può averne tolti nel riquadro.
     const esitoAllegati = conAllegati || action._allegatiIndicati === true
-      ? { output: { allegati, ...(nonSaliti.length ? { allegatiNonSaliti: nonSaliti } : {}) } }
+      ? { output: { allegati, ...(nonSaliti.length ? { allegatiNonSaliti: nonSaliti } : {}), ...(fermi.length ? { allegatiFermi: fermi } : {}) } }
       : {};
     // In coda ad aspettare l'accesso dell'owner: nella sua lista è «in partenza», e la coda la aggiorna.
     if (r && r.queued) {
@@ -287,7 +289,9 @@ async function azioneLeggiTrasparenza(action) {
   // a capo saprebbe fingere l'inizio di un altro blocco di sistema.
   let doc = String(action.doc ?? action.documento ?? action.id ?? '').replace(/\s+/g, ' ').trim();
   if (doc.length > 120) doc = doc.slice(0, 120) + '…';
-  let text = T ? T.asText(doc) : '';
+  let inUso = {};
+  try { inUso = await require('../costoModelli').modelliNominati(doc); } catch (_) {}
+  let text = T ? T.asText(doc, inUso) : '';
   const scritto = globalThis.SN_CORSIA_VELOCE && globalThis.SN_CORSIA_VELOCE.NEL_DOCUMENTO;
   if (scritto && text.includes(scritto)) text = text.split(scritto).join(await require('../corsiaVeloce').nomeInUso());
   // Un documento chiesto per nome che non esiste NON è una lettura
@@ -372,6 +376,20 @@ async function azioneSpostaIcona(action, { sender }) {
   const id = String(action.icona ?? action.id ?? '').trim();
   const dove = D ? D.parolaDove(action.dove) : String(action.dove ?? '');
   const prima = String(action.prima_di ?? '').trim();
+  const blocco = D ? D.bloccoDellAzione(action) : null;
+  if (blocco !== null) {
+    const ferma = (quale) => require('../layoutIcone').blocca(quale, blocco, { incognito: !!winOf(sender)?._filoIncognito });
+    let layout = D.esiste(id) ? await ferma(id) : null;
+    // «Condividi» detto da solo è l'icona della barra: se nel tasto destro quella non c'è, si intende la sua gemella lì.
+    const gemelle = layout ? [] : D.nelTastoDestro(id, action.contesto);
+    if (gemelle.length === 1 && (layout = await ferma(gemelle[0]))) action.icona = gemelle[0];
+    if (layout) return { executed: true, kept: false, output: { icona: gemelle[0] || id, dove, layout } };
+    if (gemelle.length > 1) {
+      const icone = gemelle.map((i) => `${i} (${D.nome(i)} ${D.CONTESTI[D.AZIONI[i].contesto].su})`).join(', ');
+      return { executed: false, kept: false, output: { icona: 'invalid', id, dove, icone, piuDiUna: true } };
+    }
+    if (D.esiste(id)) return { executed: false, kept: false, output: { icona: 'invalid', id, dove, motivo: `«${D.nome(id)}» non sta nel tasto destro: non c'è niente da bloccare` } };
+  }
   const target = D ? D.zonaDellAzione(action) : '';
   if (!D || !D.esiste(id) || !target) {
     const serveContesto = dove === 'fila' || dove === 'altro_fila';
@@ -512,6 +530,16 @@ async function azionePulsantePreferenze(action, { sender }) {
     if (!cambiati) return no('l\'aspetto, colore delle schede compreso, è già tutto ai valori di serie', { invariato: true });
     await applySettingsUpdate(partial, { partenza: globalThis.SN_PARTENZE.nominate(partial) });
     return { executed: true, kept: false, output: { ripristinati: cambiati } };
+  }
+  if (pulsante === 'azzera_usi_icone') {
+    const prima = await require('../layoutIcone').azzeraUsi();
+    if (!Object.keys(prima.conti).length) return no('non c\'erano conti d\'uso da azzerare', { invariato: true });
+    return { executed: true, kept: false, output: { usiAzzerati: true } };
+  }
+  if (pulsante === 'rimetti_usi_icone') {
+    return await require('../layoutIcone').rimettiUsi()
+      ? { executed: true, kept: false, output: { usiRimessi: true } }
+      : no('da quando Filo è aperto i conti d\'uso non sono stati azzerati: non c\'è niente da rimettere', { invariato: true });
   }
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
   if (pulsante === 'esporta_dati') {

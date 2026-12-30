@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { apriCronologia, cliccaNellaCronologia } from './helpers/cronologiaAppunti.mjs';
+import { apriCronologia, cliccaNellaCronologia, statoCronologia } from './helpers/cronologiaAppunti.mjs';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAfElEQVR4nAXBkQIAIAxF0T4sjuM4jsePx+PxOI7vZ3VOwzrqeCc62anO7bzesIEGPohBDmpwB280bKKJT2KSk5rcyZsNW2jhi1jkohZ38VbDNtr4Jja5qc3dvN2wgw5+iEMe6nAP7zTMkOFGGGmUcY1nDRMSLkKkKHHF0wef/nCBGwtw9wAAAABJRU5ErkJggg==', 'base64');
 const LINK = 'https://esempio.test/articolo?a=1&b=2';
@@ -18,6 +18,8 @@ const PAGINA = (img) => `<!doctype html><html><head><title>Prova</title></head><
   <div id="ricco" contenteditable="true" style="border:1px solid;min-height:40px;margin:12px 0"></div>
   <p><input id="indirizzo" type="url" style="width:420px"></p>
   <p><input id="semplice" type="text" style="width:420px"></p>
+  <p><input id="posta" type="email" style="width:420px"></p>
+  <div id="solotesto" contenteditable="plaintext-only" style="border:1px solid;min-height:24px"></div>
 </body></html>`;
 
 async function apri(app, openTab, testServer) {
@@ -142,6 +144,62 @@ test('una selezione con un collegamento: ogni campo la sua forma, e «Incolla co
   const s = await apriCronologia(app, page, '#ricco');
   await cliccaNellaCronologia(page, s.forme.find((f) => f.forma === 'testo').centro);
   await expect.poll(() => valore(page, '#ricco')).toBe('Parte da questo articolo in grassetto.');
+});
+
+test('una voce con un collegamento scelta dalla cronologia prende la forma del campo, come una copia fresca', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await copiaSelezione(page, '#testo');
+  await expect.poll(() => negliAppunti(app)).toBe('Parte da questo articolo in grassetto.');
+  const scegli = async (sel) => {
+    await app.evaluate(({ clipboard }) => clipboard.writeText('copiato dopo'));
+    const s = await apriCronologia(app, page, sel);
+    await cliccaNellaCronologia(page, s.voci.find((v) => v.testo.includes('questo articolo')).incolla);
+  };
+  await scegli('#ricco');
+  await expect(page.locator('#ricco a')).toHaveAttribute('href', LINK);
+  await expect(page.locator('#ricco a')).toHaveText('questo articolo');
+  await expect(page.locator('#ricco')).toHaveText('Parte da questo articolo in grassetto.');
+  await scegli('#indirizzo');
+  await expect(page.locator('#indirizzo')).toHaveValue(LINK);
+});
+
+test('una schermata 4K in cronologia ha una miniatura piccola, senza cui l\'elenco si ferma per secondi, e si incolla intera', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await app.evaluate(async ({ nativeImage }) => {
+    const [w, h] = [3840, 2160];
+    const b = Buffer.alloc(w * h * 4, 255);
+    for (let i = 0; i < w * 190 * 4; i++) if (i % 4 !== 3) b[i] = (Math.random() * 256) | 0;
+    const png = nativeImage.createFromBitmap(b, { width: w, height: h }).toPNG().toString('base64');
+    await globalThis.__filoAppunti.aggiungi({ type: 'image', dataUrl: `data:image/png;base64,${png}`, description: 'schermata' }, { da: 'filo' });
+  });
+  const s = await apriCronologia(app, page, '#ricco');
+  const peso = async () => (await statoCronologia(app, page)).voci[0].miniatura?.length || 0;
+  await expect.poll(peso, { timeout: 15_000 }).toBeGreaterThan(0);
+  expect(await peso()).toBeLessThan(200_000);
+  await cliccaNellaCronologia(page, s.voci[0].incolla);
+  await expect.poll(() => page.locator('#ricco').evaluate((el) => el.querySelector('img')?.naturalWidth || 0), { timeout: 15_000 }).toBe(3840);
+});
+
+test('un indirizzo di posta copiato dal collegamento è buono per il campo email, e resta un collegamento dove si formatta', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await page.locator('#link').evaluate((a) => { a.href = 'mailto:anna@esempio.test?subject=Ciao'; a.textContent = 'scrivimi'; });
+  await page.locator('#link').click({ button: 'right' });
+  await menuDi(page).scegli('Condividi');
+  await expect.poll(() => negliAppunti(app)).toBe('anna@esempio.test');
+  await incolla(page, '#posta');
+  await expect(page.locator('#posta')).toHaveValue('anna@esempio.test');
+  expect(await page.locator('#posta').evaluate((el) => el.checkValidity())).toBe(true);
+  await incolla(page, '#ricco');
+  await expect(page.locator('#ricco a')).toHaveAttribute('href', 'mailto:anna@esempio.test?subject=Ciao');
+  await expect(page.locator('#ricco a')).toHaveText('scrivimi');
+});
+
+test('un campo che accetta solo testo semplice riceve il testo da «Incolla»', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await copiaSelezione(page, '#testo');
+  await expect.poll(() => negliAppunti(app)).toBe('Parte da questo articolo in grassetto.');
+  await incolla(page, '#solotesto');
+  await expect.poll(() => valore(page, '#solotesto')).toBe('Parte da questo articolo in grassetto.');
 });
 
 test('le forme che gli appunti non hanno non compaiono: due collegamenti non danno un indirizzo solo, un testo nudo niente', async ({ app, openTab, testServer }) => {

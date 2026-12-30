@@ -240,6 +240,13 @@ function registerIpcHandlers() {
   // #3179 — il tema delle pagine interne prima del loro primo disegno.
   require('./sfondoDelTema').ascolta(ipcMain);
 
+  // #1986 — la pagina costruita prima del clic sa se è ancora al buio, prima dei suoi script.
+  const PaginaPrecostruita = require('./tabs/paginaPrecostruita');
+  ipcMain.on('filo:pagina-al-buio', (event, href) => {
+    try { event.returnValue = PaginaPrecostruita.statoPerIlFrame(event, indirizzoDelFrame(event, href)); } catch (_) { event.returnValue = { buio: false }; }
+  });
+  ipcMain.on('filo:pagina-al-buio-scarta', (event, motivo) => { PaginaPrecostruita.scartaDi(event.sender, motivo === 'notifica' ? 'notifica' : 'dialogo'); });
+
   // #1974 — le regole che tolgono le pubblicità di YouTube: SINCRONO, devono girare prima degli script del sito.
   ipcMain.on('filo:youtube-regole', (event, href) => {
     try {
@@ -337,10 +344,10 @@ function registerIpcHandlers() {
   });
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
-  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto, su) => {
+  ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto, da, su) => {
     const p = punto && typeof punto === 'object'
       ? { x: Number(punto.x), y: Number(punto.y), pulsante: Number(punto.pulsante), ctrl: punto.ctrl === true } : null;
-    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p, su);
+    const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p, Number(da) || 0, su);
     if (vero) gestoVeroNelFrame(event, proprio === true);
     // Vale anche per il rilevatore dei siti pericolosi, riquadri compresi: uno scaricamento che segue l'ha chiesto l'utente (#814).
     // Lo stesso gesto dei permessi: il clic che Filo dà da sé (il «Salta» delle pubblicità) non è dell'utente.
@@ -385,6 +392,16 @@ function registerIpcHandlers() {
     } catch (_) {}
     event.returnValue = fermo;
   });
+  const memoriaPagine = require('./services/memoriaPagineLocali');
+  memoriaPagine.scriviAllaChiusura(require('electron').app);
+  ipcMain.on('filo:memoria-locale', (event) => {
+    let r = null;
+    try { r = memoriaPagine.tutto(event.sender); } catch (e) { console.warn('[Filo] memoria delle pagine del computer:', e?.message || e); }
+    event.returnValue = r;
+  });
+  ipcMain.on('filo:memoria-locale-cambia', (event, quale, k, v) => {
+    try { memoriaPagine.cambia(event, quale, k, v); } catch (e) { console.warn('[Filo] memoria delle pagine del computer:', e?.message || e); }
+  });
   // Lo dice solo per una pagina che sta davvero nella sessione di un file: un sito qualunque non lo fa comparire.
   ipcMain.on('filo:senza-rete', (event, url) => {
     try {
@@ -398,6 +415,15 @@ function registerIpcHandlers() {
   ipcMain.on('shell:rilascio-nella-chat', (event, voci) => {
     const win = finestraDellaBarra(event.sender);
     if (win) RilascioNellaChat.consegna(win, voci).catch(() => {});
+  });
+  // #3493 — un file lasciato sulla fila si apre come quello cliccato in chat, con le stesse regole.
+  ipcMain.on('shell:file-sulla-fila', async (event, percorsi) => {
+    const win = finestraDellaBarra(event.sender);
+    if (!win) return;
+    const F = require('./services/fileDelComputer');
+    for (const p of (Array.isArray(percorsi) ? percorsi : []).filter((x) => typeof x === 'string' && x).slice(0, 50)) {
+      try { await F.apriDaUnClic(win, F.indirizzoDi(p), { inFilo: true }); } catch (e) { console.warn('[Filo] file sulla fila', e?.message || e); }
+    }
   });
   // #1623.1 — una pagina ha cominciato a trascinare una sua immagine: chi la riceve in chat la scarica per conto suo.
   ipcMain.on('filo:trascino-immagine', (event, url) => {
@@ -985,7 +1011,7 @@ function registerIpcHandlers() {
   ipcMain.handle('tabs:dimentica-sito', async (event, { id } = {}) => {
     const win = finestraDellaBarra(event.sender);
     if (!win || !win._filoTabs) return { ok: false, error: 'forbidden' };
-    return win._filoTabs.dimenticaSito(id);
+    return win._filoTabs.dimenticaSito(id, { chiedi: true });
   });
   // #2876 — l'osservazione di una scheda, accesa o spenta dal menu o dall'occhio della linguetta. Solo dalla shell.
   ipcMain.handle('tabs:osserva', async (event, { id } = {}) => {

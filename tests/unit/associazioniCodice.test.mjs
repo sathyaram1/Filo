@@ -93,7 +93,7 @@ test('Mac: LaunchServices per ogni tipo, e allo spegnimento il programma di prim
 test('la ricetta del Mac dichiara gli stessi tipi dell\'elenco unico, come programma alternativo e mai predefinito', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const tipiDoc = pkg.build.mac.extendInfo.CFBundleDocumentTypes;
-  const a = L.associazioni();
+  const a = L.associazioni({ csv: true, log: true, txt: true });
   assert.ok(tipiDoc.every((t) => t.LSHandlerRank === 'Alternate'), 'installato, Filo non si prende nessun tipo da solo');
   assert.deepEqual(tipiDoc.flatMap((t) => t.LSItemContentTypes || []).sort(), a.uti.slice().sort());
   assert.deepEqual(tipiDoc.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), a.ext.slice().sort());
@@ -121,6 +121,22 @@ test('con la scelta spenta e mai accesa il sistema non si tocca; accesa e poi sp
   } finally { process.env.NODE_ENV = prima; }
 });
 
+// #3493 — un tipo tolto deve tornare al programma di prima: si rimettono tutti e si riprendono quelli scelti.
+test('cambiando i tipi scelti il sistema torna ai programmi di prima e poi riceve i nuovi; i .bat mai', async () => {
+  const prima = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'test';
+  try {
+    delete archivio[A.CHIAVE];
+    A.registro.length = 0;
+    await A.sincronizza({ editorCodice: { predefinito: true, md: true, json: true } });
+    await A.sincronizza({ editorCodice: { predefinito: true, md: false, json: true, txt: true } });
+    assert.deepEqual(A.registro.map((r) => r.acceso), [true, false, true]);
+    const { ext } = archivio[A.CHIAVE].tipi;
+    assert.ok(ext.includes('txt') && ext.includes('json') && ext.includes('js'));
+    assert.ok(!ext.includes('md') && !ext.includes('csv') && !ext.includes('bat') && !ext.includes('cmd'));
+  } finally { process.env.NODE_ENV = prima; }
+});
+
 test('i byte del file tornano uguali: BOM, a capo di Windows, latin1, UTF-16', () => {
   const casi = [
     Buffer.from('const a = 1;\nconst b = "è";\n', 'utf8'),
@@ -136,8 +152,13 @@ test('i byte del file tornano uguali: BOM, a capo di Windows, latin1, UTF-16', (
   }
   assert.equal(F.decodifica(Buffer.from('caf\xe9', 'latin1')).testo, 'café');
   const lat = F.decodifica(Buffer.from('a\xe9', 'latin1'));
-  const conEuro = F.codifica('a€', lat.formato);
-  assert.equal(conEuro.formato.codifica, 'utf8', 'un carattere che latin1 non scrive porta il file in UTF-8, non si perde');
-  assert.equal(conEuro.buffer.toString('utf8'), 'a€');
+  assert.deepEqual([...F.codifica('é€', lat.formato).buffer], [0xe9, 0x80], 'l\'euro di Windows ci sta, e il file resta suo');
+  const conEmoji = F.codifica('a🙂', lat.formato);
+  assert.equal(conEmoji.formato.codifica, 'utf8', 'un carattere che non ci sta porta il file in UTF-8, non si perde');
+  assert.equal(conEmoji.buffer.toString('utf8'), 'a🙂');
+  // Un file con a capo di due specie cambia solo nella riga toccata.
+  const misto = Buffer.from('uno\r\ndue\ntre\r\nquattro\r\n');
+  const m = F.decodifica(misto);
+  assert.equal(F.codifica(m.testo.replace('tre', '3'), m.formato, misto).buffer.toString(), 'uno\r\ndue\n3\r\nquattro\r\n');
   assert.deepEqual(F.decodifica(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 1])), { ok: false, motivo: 'binario' });
 });

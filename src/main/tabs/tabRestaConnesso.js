@@ -280,10 +280,20 @@ const restaConnessoMethods = {
 
   // Il jar si butta subito e le schede del sito, in ogni finestra, ripartono in quello nuovo: nessuna pagina resta
   // dentro coi cookie già buttati.
-  async dimenticaSito(tabId) {
+  // `chiedi`: dal menu si chiede prima, sulla scheda di cui si parla (#2556); a parole l'ha già detto l'utente.
+  async dimenticaSito(tabId, { chiedi = false } = {}) {
     const tab = this.tabs.find((t) => t.id === tabId);
     const sito = this._sitoDaDimenticare(tab);
     if (!sito) return { ok: false, error: 'non_effimero' };
+    if (chiedi) {
+      if (tab.id !== this.activeId) this.activate(tab.id);
+      const si = await require('../confermeSopraPagina').chiediDalMain(tab.view && tab.view.webContents, {
+        tipo: 'confirm', title: `Dimenticare ${sito}?`, okLabel: 'Dimentica',
+        text: 'Se ne vanno i suoi cookie e gli accessi fatti adesso, e le sue schede si ricaricano.',
+      });
+      if (!si) return { ok: false, annullato: true };
+      if (this._sitoDaDimenticare(tab) !== sito) return { ok: false, error: 'non_effimero' };
+    }
     const partition = tab.partition;
     const schede = [];
     for (const w of BrowserWindow.getAllWindows()) {

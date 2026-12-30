@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ramoAccettabile } from './git-server.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
+import { baseDopoIlDaCapo, idNelRamo, leggiTentativo, tentativiSuperati, viviInCima } from './tentativi.mjs';
 
 const RIGHE_DEL_GUASTO = 8;
 export const RUOLI_COL_CLONE = Object.freeze(['new-work', 'fixer', 'verifier']);
@@ -32,11 +33,31 @@ export function reteDalCanale({ canale, root, ticket, env = process.env, node = 
 }
 
 /**
+ * I tentativi di prima con lavoro che il main del server non ha, dal più recente. Si cercano qui e non fra le ripartenze
+ * dell'app: un lavoro solo server lascia vuoto il ramo dell'app, che allora non riparte da nessuno (#2433.1).
+ * `legato`: il ramo a cui il feedback era legato. `daCapoMs`: i nati prima non si guardano (#2712).
+ */
+function tentativiSulServer(git, clone, { id, legato = '', daCapoMs = 0 }, escludi) {
+  const main = 'refs/remotes/origin/main';
+  const cerca = [`worker/${idNelRamo(id)}-*`, ...(ramoAccettabile(legato) ? [legato] : [])];
+  const righe = git(clone, ['for-each-ref', '--format=%(objectname) %(refname:lstrip=3)', ...cerca.map((c) => `refs/remotes/origin/${c}`)]).out;
+  const antenato = (a, b) => git(clone, ['merge-base', '--is-ancestor', a, b]).ok;
+  const linea = new Set(git(clone, ['rev-list', '--first-parent', main]).out.split('\n'));
+  const rami = righe.split('\n').filter(Boolean).map((r) => ({ head: r.slice(0, r.indexOf(' ')), ramo: r.slice(r.indexOf(' ') + 1) }))
+    .filter((t) => t.ramo !== escludi && (t.ramo === legato || leggiTentativo(t.ramo)?.id === idNelRamo(id)) && (!daCapoMs || baseDopoIlDaCapo(t.ramo, daCapoMs)))
+    .map((t) => ({ ...t, fuso: antenato(t.head, main), vuoto: linea.has(t.head) }));
+  const superati = tentativiSuperati(rami);
+  const vivi = rami.filter((t) => !t.fuso && !superati.has(t.ramo));
+  return [...viviInCima(vivi, (a, b) => antenato(a.head, b.head)), ...vivi.filter((t) => !leggiTentativo(t.ramo))].map((t) => t.ramo);
+}
+
+/**
  * Clona o aggiorna il clone e lo mette sul ramo che il ruolo userebbe. Le modifiche non salvate trovate nel clone si
- * mettono da parte (stash), mai buttate; un ramo locale con commit che il server non ha resta com'è.
+ * mettono da parte (stash), mai buttate; un ramo locale con commit che il server non ha resta com'è. `ripartenze`: i
+ * tentativi da cui riparte l'app; `precedenti` ({ id, legato, daCapoMs }): con che cosa cercare quelli del server.
  * → { ok: true, stato } | { ok: false, uscita, testo }
  */
-export function preparaServer({ clone, ramo, ruolo, ripartenze = [], rete, git = gitLocale }) {
+export function preparaServer({ clone, ramo, ruolo, ripartenze = [], precedenti = null, rete, git = gitLocale }) {
   if (!ramoAccettabile(ramo)) return { ok: false, uscita: 1, testo: `«${ramo}» non è un nome di ramo da usare nel clone del server` };
   const r = rete(clone);
   if (r.uscita !== 0) return { ok: false, uscita: r.uscita, testo: r.testo || `git-server clone è uscito con ${r.uscita}, senza dire perché` };
@@ -68,7 +89,10 @@ export function preparaServer({ clone, ramo, ruolo, ripartenze = [], rete, git =
   const c = git(clone, passo);
   if (!c.ok) return { ok: false, uscita: 1, testo: `nel clone ${clone} git ${passo.join(' ')} non riesce: ${c.err}` };
   stato.head = git(clone, ['rev-parse', 'HEAD']).out;
-  stato.ripartenze = ripartenze.filter(ramoAccettabile).map((x) => ({ ramo: x, sulServer: ha(`refs/remotes/origin/${x}`) }));
+  // Un ramo che ha già commit suoi ha già preso da quelli di prima ciò che serviva: rinominarli lo farebbe riportare.
+  const vuoto = git(clone, ['merge-base', '--is-ancestor', 'HEAD', 'refs/remotes/origin/main']).ok;
+  const sulServer = precedenti && vuoto ? tentativiSulServer(git, clone, precedenti, ramo) : [];
+  stato.ripartenze = [...new Set([...ripartenze.filter(ramoAccettabile), ...sulServer])].map((x) => ({ ramo: x, sulServer: ha(`refs/remotes/origin/${x}`) }));
   return { ok: true, stato };
 }
 
@@ -90,7 +114,8 @@ export function serverPerIlRuolo(bucket, payload, { clone, rete, git } = {}) {
   if (!ls || typeof ls !== 'object' || !RUOLI_COL_CLONE.includes(bucket && bucket.role)) return null;
   const rip = bucket && bucket.ripartenza;
   const ripartenze = rip ? [rip.ramo, ...(Array.isArray(rip.altri) ? rip.altri.map((a) => a && a.ramo) : [])].filter(Boolean) : [];
-  const esito = preparaServer({ clone, ramo: String((bucket && bucket.branch) || ''), ruolo: bucket && bucket.role, ripartenze, rete, ...(git ? { git } : {}) });
+  const precedenti = bucket.role === 'new-work' && bucket.id ? { id: bucket.id, legato: bucket.ramoLegato, daCapoMs: bucket.daCapoMs } : null;
+  const esito = preparaServer({ clone, ramo: String((bucket && bucket.branch) || ''), ruolo: bucket && bucket.role, ripartenze, precedenti, rete, ...(git ? { git } : {}) });
   if (esito.ok || ls.seServe === true || esito.uscita === 4) return { esito };
   return { esito, guasto: `guasto: filo-security: ${rigaDelFallimento(esito)}` };
 }

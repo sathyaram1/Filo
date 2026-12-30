@@ -5,6 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { conta, scrivi, clicca, statoDi } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { clickConfirm, CONFIRM_HOST } from './helpers/confirm.mjs';
 
 const testoDi = async (app, page, sel) => (await statoDi(app, page, sel))?.testo || '';
 
@@ -166,6 +167,7 @@ test('rimuovi, ricerca e filtro funzionano anche tornando dal dettaglio', async 
   const testo = await prima.locator('.sn-history-output').textContent();
   await prima.hover();
   await prima.locator('.sn-history-remove').click();
+  await clickConfirm(page);
   await expect(page.locator('.sn-history-item')).toHaveCount(1);
   await expect(page.locator('.sn-history-item', { hasText: testo })).toHaveCount(0);
   await page.locator('#filter').selectOption('');
@@ -212,6 +214,13 @@ test('tasto destro: Apri sulla voce, Copia sulla riga in cima porta tutta la con
 
   await d.locator('.sn-history-turno').first().click({ button: 'right' });
   await menuDi(page).scegli('Rimuovi');
+  // #2556 — col no il turno resta dov'è.
+  await clickConfirm(page, 'cancel');
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  await expect(d.locator('.sn-history-turno')).toHaveCount(2);
+  await d.locator('.sn-history-turno').first().click({ button: 'right' });
+  await menuDi(page).scegli('Rimuovi');
+  await clickConfirm(page);
   await expect(d.locator('.sn-history-turno')).toHaveCount(1);
   await expect(d.locator('.sn-history-output')).toHaveText('Seconda risposta con un esempio.');
   await page.keyboard.press('Escape');

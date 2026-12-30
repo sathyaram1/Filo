@@ -15,7 +15,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { contaSe, winOf } = require('./handlersComuni');
 const { getEffectiveSettings, modelForAction } = require('./impostazioniEffettive');
 const { ricordaLettoInChat } = require('./porteUscita');
-const { fontiDellaChat, segnaFonteLetta, segnaFonte, LETTURE_DI_UNA_NUOVA } = require('./autonomiaFonti');
+const { fontiDellaChat, segnaFonteLetta, segnaFonte, fonteDelMessaggio, LETTURE_DI_UNA_NUOVA } = require('./autonomiaFonti');
 const PerimetroCompiti = require('./perimetroCompiti');
 const {
   notaDeiGettoni, observationsForPrompt, interruptedActionsForPrompt, toolResultText, editorFileSummariesList,
@@ -31,12 +31,12 @@ const LETTURE_COL_TETTO_DELL_EDITOR = new Set(['LEGGI_FILE', 'LEGGI_DOCUMENTO'])
 async function preparaContesto(T) {
   const {
     userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, inVista, sender, sitoOsservato, doveOsservato,
-    onbActive, onbBefore, imageList, citazione, messaggioDaFuori, lettiDaiGettoni, comando, ripresa,
+    onbActive, onbBefore, imageList, citazione, messaggioDaFuori, lettiDaiGettoni, vettore, comando, ripresa,
   } = T;
 
   // I cambi partono subito, in parallelo al resto del contesto: una volta al
   // giorno vanno presi in rete, e non devono sommarsi all'attesa (#724.1).
-  const cambiP = Fx.get().then((fx) => Fx.formatForPrompt(fx)).catch(() => '');
+  const cambiP = Fx.perMessaggio(userMessage).then((fx) => Fx.formatForPrompt(fx)).catch(() => '');
   const cleanHistory = Array.isArray(threadHistory) ? threadHistory.slice(-20) : [];
   // #868 — il modello ha davanti il filo, non la sola scheda: gli ultimi giorni di conversazioni di ogni scheda, con
   // le ore, entro i due tetti. Quello che la scheda ha e il filo no (un turno interrotto, una ripresa) viene dopo.
@@ -133,8 +133,10 @@ async function preparaContesto(T) {
     vecchi: f.vecchi,
     davanti: f.visti,
     esiti: [...f.azioni, ...codaScheda.flatMap((m) => (m && Array.isArray(m.actions) ? m.actions : []))],
+    max: globalThis.SN_DOMANDE_TURNO.massimoRicordi(settingsChat && settingsChat.ricordi && settingsChat.ricordi.massimo),
+    vettore,
   });
-  const ricordiP = filo && !internal && !onbActive && !ripresa && !comando.preso() && RicordiFilo
+  const ricordiP = filo && !internal && !onbActive && !ripresa && !comando.preso()
     ? comando.cerca(() => cercaRicordi(filo)).catch(() => [])
     : Promise.resolve([]);
   // #592.2 — nell'intervista di benvenuto lo stile proposto si imposta senza riquadro finché nella conversazione non
@@ -144,7 +146,7 @@ async function preparaContesto(T) {
   const { profilo, preferenze, espansioni } = memoriaNascosta ? {} : await comando.passo(() => memoriaPerModello(), {});
   // Nel benvenuto delle schede aperte arriva solo il sito: un titolo scritto da una pagina non detta lo stile (#1297).
   const { state: statoDelTurno, stateText, sezioniChat: sezioniDelTurno, attese: attesePrimaDelModello } = await comando.passo(() => FiloState.assemble({
-    settimanaFresca: true, soloSiti: onbActive, finestra: winOf(sender)?.id ?? null, schedaChat: sender?.tab?.id ?? null,
+    subito: true, soloSiti: onbActive, finestra: winOf(sender)?.id ?? null, schedaChat: sender?.tab?.id ?? null,
   }), { state: null, stateText: '', sezioniChat: [], attese: {} });
   // I numeri delle schede che il modello vede valgono per tutto il turno: CHIUDI_SCHEDE li legge da qui (#413).
   const schedeViste = ((statoDelTurno && statoDelTurno.tabs) || []).map((t) => t.id);
@@ -205,16 +207,10 @@ async function preparaContesto(T) {
   if (onbActive && !accoglienza) {
     await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'benvenuto:testo-di-altri', motivo: 'è entrato un testo che non hai scritto tu' });
   }
-  // Un'immagine incollata o trascinata in chat l'ha fatta qualcun altro: guardarla è una lettura (#1312).
-  if (imageList.length && !internal) {
-    await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'chat:immagine', motivo: 'ho guardato un\'immagine che hai incollato' });
-  } else if (sitoOsservato) {
+  if (sitoOsservato && (internal || !imageList.length)) {
     await segnaFonte(chatId, fontiLette, globalThis.SN_OSSERVA.fonteLetta(sitoOsservato));
-  } else if (!internal && (daFuori === true || daModello === true)) {
-    // Così un testo incollato o trascinato nel campo, o un suggerimento scritto da un modello: la strada B lo conta (#1840).
-    await segnaFonte(chatId, fontiLette, daFuori === true
-      ? { classe: 5, campo: null, chiave: 'chat:testo-di-altri', motivo: 'è entrato in chat un testo che non hai scritto tu' }
-      : { classe: 5, campo: null, chiave: 'chat:suggerimento', motivo: 'hai mandato un suggerimento scritto da un modello' });
+  } else if (!internal) {
+    await segnaFonte(chatId, fontiLette, fonteDelMessaggio({ immagini: imageList, daFuori, daModello }));
   }
   // #533 — il compito di questo turno: eredita il perimetro della conversazione se aveva già letto, e da qui le uscite
   // non dichiarate prima della prima lettura chiedono. La contaminazione si fotografa prima di ogni giro.
@@ -247,7 +243,7 @@ async function preparaContesto(T) {
     // Le risposte citate, come la pagina le ha davanti: qui arrivano solo i messaggi che il filo non ha (#1620, #2346).
     const citateQui = role === 'user' && m.rispostaA && RispostaA ? RispostaA.daPaginaTutte(m.rispostaA) : [];
     const lette = citateQui.map((c) => {
-      const passo = c.a != null ? c.testo.slice(c.da, c.a) : '';
+      const passo = RispostaA.passo(c.testo, c);
       return { role: c.role === 'user' ? 'user' : 'filo', testo: RispostaA.taglia(passo || c.testo, RispostaA.PER_IL_MODELLO), ...(passo || c.passo ? { passo: true } : {}), ...(c.pos ? { pos: c.pos } : {}) };
     }).filter((c) => c.testo);
     if (lette.length) content = FCx.conCitazioni(content, lette);

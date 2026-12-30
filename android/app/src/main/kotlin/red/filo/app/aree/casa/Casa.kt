@@ -20,7 +20,6 @@ object Casa : Area {
 
     override fun avvia(servizi: Servizi) = stato(servizi).avvia()
     override fun schermate(servizi: Servizi) = listOf(Schermata(Navigazione.CASA, finoAiBordi = true, sfondoDelTelefono = true) { SchermataCasa(stato(servizi)) })
-    override fun proposte(servizi: Servizi) = listOf(stato(servizi).passoUso)
     override fun azioni(servizi: Servizi) = listOf(AppInCasa(servizi) { stato(servizi).quattro }, ProposteSpente(servizi))
 
     override fun vociDiPagina(servizi: Servizi) = listOf(

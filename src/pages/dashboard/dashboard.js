@@ -105,9 +105,11 @@ let impostazioniHome = null;
 let testoDaFuori = false;
 // #592.12 — nel campo c'è la richiesta di un suggerimento: all'Invio parte come testo del modello, mai come comando.
 let testoDelModello = false;
-// Svuotato e riportato con Annulla, il campo torna del modello: si tengono le impronte, non i testi.
-const richiesteDelModello = new Set();
-// #892.5 — svuotato e riportato con Annulla, un testo incollato lo resta: la regola è dell'Aiuto e della home insieme.
+// L'ultima richiesta messa da un suggerimento: quella dopo prende il suo posto (#1705.1).
+let richiestaMessa = '';
+// #892.5 — svuotato e riportato con Annulla, un testo incollato o di un suggerimento lo resta: la regola è dell'Aiuto e
+// della home insieme.
+const richiesteDelModello = self.SN_TESTO_DI_ALTRI.crea({ incolla: false });
 const testiDiAltri = self.SN_TESTO_DI_ALTRI.crea();
 // Per il testo messo nel campo da qui: segno e ricordo insieme, o con Annulla un incollato passa per scritto a mano (#1909.7).
 function segnaDaFuori(daFuori = true) {
@@ -216,7 +218,8 @@ Rispondi.init({
   modificabile: (b) => composizioni.has(b),
   modifica: (b) => modificaMessaggio(b),
   campoCambiato: () => aggiornaTasto(),
-  daFuori: () => testoDaFuori,
+  // La richiesta di un suggerimento spostata sotto una citazione resta testo di altri.
+  daFuori: () => testoDaFuori || testoDelModello,
   segnaDaFuori,
 });
 const Riflessione = self.SN_DASH_RIFLESSIONE;
@@ -552,17 +555,10 @@ const nomeDaPercorso = (p) => String(p || '').split(/[\\/]/).pop() || String(p |
 let immaginiInFila = Promise.resolve();
 inputForm.addEventListener('paste', (e) => {
   testoIncollato = e.target === inputEl ? (e.clipboardData?.getData('text/plain') ?? null) : null;
-  const items = e.clipboardData?.items;
-  if (!items) return;
-  // Incolla TUTTE le immagini presenti negli appunti (non solo la prima).
-  let found = false;
-  for (const item of items) {
-    if (item.type.startsWith('image/')) {
-      found = true;
-      handleImageFile(item.getAsFile());
-    }
-  }
-  if (found) e.preventDefault();
+  const immagini = window.SN_FORME.immaginiIncollate(e.clipboardData);
+  if (!immagini.length) return;
+  e.preventDefault();
+  for (const f of immagini) handleImageFile(f);
 });
 // Immagini da «Incolla → cronologia» del menu Filo: Ctrl+V passa dal listener 'paste' qui
 // sopra, il menu dispatcha invece questo evento custom.
@@ -661,6 +657,10 @@ self.SN_FOTO_PROPOSTE?.daChat(() => {
   }
   return fotoLightbox.proposte;
 });
+// «Altro: chiedi a Filo» dal menu di un'icona (#2556): qui la chat è già aperta, e l'azione ci entra come riferimento.
+document.addEventListener('filo-riferimento', (e) => {
+  if (aggiungiRiferimento(e.detail)) e.preventDefault();
+});
 
 // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.
 sendBtn.addEventListener('click', (e) => {
@@ -718,8 +718,7 @@ inputEl.addEventListener('focus', () => { Sistema.scrive({ entra: true }); });
 // azzurro = comando shell (solo in modalità terminale).
 inputEl.addEventListener('input', (e) => {
   testoDaFuori = testiDiAltri.dopoInput(e.inputType, inputEl.value, testoDaFuori);
-  if (!inputEl.value) testoDelModello = false;
-  else if (/^history(?:Undo|Redo)$/.test(e.inputType) && richiesteDelModello.has(self.SN_TESTO_DI_ALTRI.impronta(inputEl.value))) testoDelModello = true;
+  testoDelModello = richiesteDelModello.dopoInput(e.inputType, inputEl.value, testoDelModello);
   Comandi.updateInputClass(); autoGrowInput(); Sistema.scrive(); aggiornaTasto();
   // Ctrl+V porta il testo nell'evento `paste`, l'Incolla del menu di Filo in `data`.
   if (e.inputType === 'insertFromPaste') {

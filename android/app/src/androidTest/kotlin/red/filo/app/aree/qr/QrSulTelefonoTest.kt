@@ -50,6 +50,7 @@ class QrSulTelefonoTest {
         InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(app.packageName, "android.permission.READ_MEDIA_VIDEO")
         permetti("android.permission.READ_MEDIA_IMAGES", Permesso.FOTO)
         permetti("android.permission.CAMERA", Permesso.FOTOCAMERA)
+        Qr.scrivi(servizi, Qr.SCHERMATE, true)
     }
 
     /** Le prove che seguono trovano la casa senza codici. */
@@ -58,7 +59,6 @@ class QrSulTelefonoTest {
         messe.forEach { app.contentResolver.delete(it, null, null) }
         servizi.bozza.prendiTutto()
         Qr.scrivi(servizi, Qr.SCHERMATE, false)
-        Qr.scrivi(servizi, Qr.SCHERMATE, true)
         servizi.archivio.codici().ultimi(50).first().forEach { codici.togli(it) }
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,13 +33,14 @@ import red.filo.app.comune.FrasiAMeta
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
+import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.archivio.RigaScelta.Dove
 import red.filo.app.comune.archivio.RigaScelta.Gesto
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
-import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.RigaInPiu
@@ -46,6 +50,7 @@ import red.filo.app.comune.contratti.TipoDiVoce
 import red.filo.app.comune.contratti.Trovate
 import red.filo.app.comune.contratti.VoceDiRicerca
 import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.contratti.senzaChiavi
 import red.filo.app.comune.normalizza
 import red.filo.app.comune.piena
 
@@ -264,10 +269,10 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         ricorda {
             val scelte = servizi.archivio.scelte()
             if (sbagliata != null && conLeLettere != null) {
-                scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.SBAGLIATA, cosa = sbagliata.id, frase = conLeLettere))
+                scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.SBAGLIATA, cosa = sbagliata.id, frase = senzaChiavi(conLeLettere)))
                 servizi.ricerca.dimentica(sbagliata.fonte, sbagliata.chiave, normalizza(conLeLettere), Origine.UTENTE)
             }
-            scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.APERTA, cosa = voce.id, tipo = come, frase = testo.takeIf { it.isNotBlank() }))
+            scelte.aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = Gesto.APERTA, cosa = voce.id, tipo = come, frase = senzaChiavi(testo).takeIf { it.isNotBlank() }))
             // Le lettere di prima valgono anche per la seconda scelta: è con quelle che si era sbagliato.
             for (frase in setOfNotNull(testo, conLeLettere)) if (motore?.siImpara(frase, voce) == true) tabella.impara(frase, voce)
             if (modo != null) tabella.aggiorna(voce.fonte) else tabella.ricarica()
@@ -311,21 +316,17 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     fun chiedi() {
         val contenuto = bozza.prendi()
         if (!contenuto.piena) return
+        chiesto(contenuto)
+        servizi.ambito.launch { servizi.aree.domande?.manda(contenuto) }
+    }
+
+    /** Ciò che segue ogni domanda, con Invio o con un modello scelto dal menu. */
+    private fun chiesto(contenuto: Bozza.Contenuto) {
         aperta = null
         chiudiAVuoto(contenuto.testo)
         _chiuse.update { it + 1 }
-        val domande = servizi.aree.domande
         // La risposta arriva lì.
-        if (domande != null && servizi.aree.schermate.any { it.nome == Navigazione.FILO }) servizi.navigazione.apri(Navigazione.FILO)
-        servizi.ambito.launch {
-            if (domande != null) {
-                domande.manda(contenuto)
-            } else {
-                // Finché nessuna area risponde la frase non si perde: resta nel filo, come senza la chiave.
-                servizi.filo.aggiungi(CosaNelFilo.Domanda(contenuto.testo, contenuto.allegati))
-                servizi.filo.aggiungi(CosaNelFilo.Risposta("", finita = true, errore = ErroreModello.CHIAVE))
-            }
-        }
+        if (servizi.aree.schermate.any { it.nome == Navigazione.FILO }) servizi.navigazione.apri(Navigazione.FILO)
         if (contenuto.testo.isNotBlank()) segna(Gesto.CHIESTA, contenuto.testo)
     }
 
@@ -333,7 +334,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     fun riprendi(frase: Bozza.Contenuto) {
         aMeta.togli(frase)
         frase.allegati.forEach(bozza::allega)
-        bozza.scrivi(frase.testo)
+        bozza.scrivi(frase.testo, frase.aVoce)
     }
 
     fun togliFrase(frase: Bozza.Contenuto) {
@@ -419,9 +420,12 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
 
     fun persona(voce: VoceDiRicerca): Persona? = if (voce.tipo == TipoDiVoce.PERSONA) tabella.persone[voce.chiave] else null
     fun scorciatoie(pacchetto: String) = tabella.dentro(pacchetto)
-    val tutteLeApp get() = servizi.aree.schermate.any { it.nome == Navigazione.TUTTE_LE_APP }
     fun apriTutteLeApp() = servizi.navigazione.apri(Navigazione.TUTTE_LE_APP).also { _chiuse.update { it + 1 } }
-    val menuDiChiedi get() = servizi.aree.domande?.menu
+
+    /** Le sue voci mandano da sé ciò che sta nella barra. */
+    val menuDiChiedi: Flow<Menu?> get() = (servizi.aree.domande?.menu ?: flowOf(null)).map { menu ->
+        menu?.copy(voci = menu.voci.map { v -> v.copy(alTocco = { val com = bozza.contenuto.value; v.alTocco(); chiesto(com) }) })
+    }
 
     /** Dopo un no a una riga la si toglie subito, anche se le lettere sono le stesse. */
     private suspend fun ricarica() {
@@ -435,7 +439,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         segna(Gesto.ABBANDONATA, testo)
     }
 
-    private fun segna(gesto: Gesto, frase: String) = ricorda { servizi.archivio.scelte().aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = gesto, cosa = "", frase = frase)) }
+    private fun segna(gesto: Gesto, frase: String) = ricorda { servizi.archivio.scelte().aggiungi(RigaScelta(quando = adesso(), dove = Dove.RICERCA, scelta = gesto, cosa = "", frase = senzaChiavi(frase))) }
 
     /** Uno alla volta e nell'ordine in cui è successo, o la correzione di una scelta arriverebbe prima della scelta. */
     private fun ricorda(cosa: suspend () -> Unit) {
@@ -492,7 +496,6 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         const val NON_PROPONGO_PIU = "Non propongo più di cercare fra le persone"
         fun nascosto(voce: VoceDiRicerca) = "Nascosto: ${voce.nome}"
 
-        private const val RIFIUTI = 2
         private const val ULTIME = 12
 
         /** Oltre, chi torna su Filo sta facendo un'altra cosa. */

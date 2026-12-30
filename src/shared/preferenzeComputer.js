@@ -11,6 +11,13 @@
     return global.SN_APP_PERMESSE;
   }
 
+  // Il lettore dei file (#3493): le voci stanno in un file loro.
+  function lettore() {
+    if (!global.SN_PREFERENZE_LETTORE && typeof require === 'function') require('./preferenzeLettore.js');
+    const P = global.SN_PREFERENZE_LETTORE;
+    return P ? P.setters({ parsePrefBool }) : [];
+  }
+
   const VOCI = [
     {
       scrive: ['terminal.enabled'],
@@ -51,20 +58,8 @@
         return { partial: { strumentiSviluppo: { enabled: b } }, label: `Strumenti per sviluppatori sui siti → ${b ? 'attivi' : 'spenti'}` };
       },
     },
-    // #1435: cambia il sistema (quale programma apre i file di codice), quindi chiede conferma come gli interruttori che escono da Filo.
-    {
-      scrive: ['editorCodice.predefinito'],
-      aiuto: 'true | false (Filo diventa il programma che apre i file di codice del computer, .js .py .json e simili, nella vista codice dell\'Editor; spento rimette i programmi di prima)',
-      keys: ['programma predefinito per il codice', 'programma predefinito per i file di codice', 'apri i file di codice con filo',
-        'filo apre il codice', 'associazioni dei file', 'editor di codice predefinito', 'editorcodice', 'editorcodice.predefinito'],
-      costo: 2,
-      risk: 'Acceso, Filo diventa il programma che apre i file di codice del computer col doppio clic; spegnendolo tornano i programmi di prima.',
-      build(v) {
-        const b = parsePrefBool(v);
-        if (b === null) return null;
-        return { partial: { editorCodice: { predefinito: b } }, label: `Filo programma per i file di codice → ${b ? 'sì' : 'no'}` };
-      },
-    },
+    // #1435 e #3493: quelle che cambiano il sistema chiedono conferma, come gli interruttori che escono da Filo.
+    ...lettore(),
     {
       scrive: ['schermo.guarda'],
       aiuto: 'true | false (Filo guarda una finestra o lo schermo quando glielo chiedi in chat)',
@@ -83,6 +78,37 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { schermo: { guarda: b } }, label: `Guardare lo schermo → ${b ? 'acceso' : 'spento'}` };
+      },
+    },
+    // #3494 — i documenti Word e LibreOffice.
+    {
+      scrive: ['documenti.apriQui'],
+      aiuto: 'true | false (i documenti Word .docx e LibreOffice .odt si aprono in una scheda di Filo; spento, col programma del computer)',
+      costo: 1,
+      keys: ['documenti_word_in_filo', 'documenti word in filo', 'apri i documenti in filo', 'apri i word in filo', 'documenti.apriqui'],
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { documenti: { apriQui: b } }, label: `Documenti Word e LibreOffice → ${b ? 'si aprono in Filo' : 'si aprono col loro programma'}` };
+      },
+    },
+    {
+      scrive: ['documenti.apriScaricati'],
+      aiuto: 'true | false (un documento Word o LibreOffice scaricato si apre da solo in Filo appena arriva)',
+      costo: 1,
+      keys: ['apri_documenti_scaricati', 'apri i documenti scaricati', 'documenti scaricati', 'documenti.apriscaricati'],
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { documenti: { apriScaricati: b } }, label: `Documenti scaricati → ${b ? 'si aprono da soli' : 'non si aprono da soli'}` };
+      },
+    },
+    {
+      scrive: ['documenti.ricordaDati'],
+      aiuto: 'true | false (nei moduli Word Filo propone i dati che l\'utente ha già scritto in altri moduli; restano sul computer; per toglierne uno si va in Preferenze, «Documenti Word e LibreOffice»)',
+      costo: 1,
+      keys: ['ricorda_dati_moduli', 'ricorda i dati dei moduli', 'dati dei moduli', 'documenti.ricordadati'],
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { documenti: { ricordaDati: b } }, label: `Dati dei moduli → ${b ? 'ricordati' : 'non più ricordati'}` };
       },
     },
     {

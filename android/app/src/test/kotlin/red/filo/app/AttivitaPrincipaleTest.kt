@@ -37,6 +37,7 @@ import red.filo.app.comune.Bozza
 import red.filo.app.comune.Componente
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
+import red.filo.app.comune.SenzaInternet
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componente
 import red.filo.app.comune.componenti.AmbienteFilo
@@ -49,7 +50,7 @@ import red.filo.app.finti.ServiziFinti
 
 /** L'app com'è, con le aree vere: qui si prova solo ciò che resta vero qualunque area si riempia. */
 @RunWith(AndroidJUnit4::class)
-@Config(application = FiloApp::class)
+@Config(application = SenzaInternet::class)
 class AttivitaPrincipaleTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
@@ -114,7 +115,7 @@ class AttivitaPrincipaleTest {
         val risponde = object : Area {
             override val nome = "finta"
             override fun schermate(servizi: Servizi) = listOf(Schermata(Navigazione.FILO) { BasicText("Il filo di prova", Modifier.fillMaxSize()) })
-            override fun domande(servizi: Servizi) = object : Domande { override suspend fun manda(contenuto: Bozza.Contenuto) { mandate += contenuto.testo } }
+            override fun domande(servizi: Servizi) = object : Domande { override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? = null.also { mandate += contenuto.testo } }
         }
         val finti = ServiziFinti(schermo.activity.application, listOf(Casa, Ricerca, risponde))
         finti.aree.avvia()

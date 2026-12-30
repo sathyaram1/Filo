@@ -34,9 +34,6 @@ interface TabellaAscolto {
     @Query("SELECT * FROM buchi_ascolto WHERE a IS NULL ORDER BY id DESC LIMIT 1")
     suspend fun aperto(): RigaBuco?
 
-    @Query("SELECT * FROM buchi_ascolto ORDER BY id DESC LIMIT 1")
-    fun ultimo(): Flow<RigaBuco?>
-
     @Query("UPDATE buchi_ascolto SET a = :a WHERE id = :id")
     suspend fun chiudi(id: Long, a: Long)
 

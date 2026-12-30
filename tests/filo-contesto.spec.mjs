@@ -7,6 +7,7 @@ import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
 import { modelloConFinestra } from './helpers/modelloConFinestra.mjs';
 import { idDellaRichiesta } from './helpers/chatFinta.mjs';
+import { accendiRicordi } from './helpers/filoSeminato.mjs';
 import { writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -186,6 +187,7 @@ test('una domanda legata a un tratto vecchio lo porta nella domanda, e il blocco
     ],
   });
   await preparaModello(app, [{ text: 'Si chiamava Taberna da Rua.' }]);
+  await accendiRicordi(app);
   await scrivi(page, 'come si chiamava il ristorante di Lisbona?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Si chiamava Taberna da Rua.' })).toBeVisible({ timeout: 15_000 });
 
@@ -217,6 +219,7 @@ test('una domanda che non c\'entra con le conversazioni vecchie non ne ripesca n
     ],
   });
   await preparaModello(app, [{ text: 'Apro la segnalazione.' }, { text: 'Si chiamava Taberna da Rua.' }]);
+  await accendiRicordi(app);
   await scrivi(page, 'ok apri il feedback e scrivi tutto su ctrl');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Apro la segnalazione.' })).toBeVisible({ timeout: 15_000 });
   await scrivi(page, 'come si chiamava il ristorante di Lisbona?');
@@ -777,6 +780,7 @@ test('l\'esito di un comando ripescato da solo dal filo fa chiedere conferma a u
   await primaScheda(app);
   await seminaComando(app, { chat: 'appunti-vecchi', oreFa: 6 * 24 });
   await preparaModello(app, [{ text: '', tools: [{ name: 'NAVIGA', args: { url: LINK } }] }, { text: 'Fatto.' }]);
+  await accendiRicordi(app);
   const r = await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'cosa c\'era negli appunti di Lisbona?', threadHistory: [], chatId: 'scheda-nuova' }));
   const [primo] = await chiamate(app);
   const k = posDomanda(primo);
@@ -846,7 +850,8 @@ test('una chat cancellata mentre si indicizzano le conversazioni vecchie non par
   test.setTimeout(90_000);
   await primaScheda(app);
   await preparaModello(app, []);
-  // Dodici conversazioni di dieci giorni fa mai indicizzate: il primo messaggio le manda tutte, a blocchi.
+  await accendiRicordi(app, { vettori: false });
+  // Dodici conversazioni di dieci giorni fa mai indicizzate: dopo la prima risposta partono tutte, a blocchi.
   const chat = [];
   for (let i = 0; i < 12; i++) {
     const scambi = [];
@@ -877,7 +882,7 @@ test('una chat cancellata mentre si indicizzano le conversazioni vecchie non par
     return n;
   });
   await app.evaluate(() => globalThis.__turno);
-  await expect.poll(() => app.evaluate(() => globalThis.SN_RICORDI_FILO.indicizza([], '')), { timeout: 30_000 }).toBeUndefined();
+  await app.evaluate(() => globalThis.SN_RICORDI_FILO.completa());
   const info = await app.evaluate((_e, nCanc) => ({
     f: globalThis.SN_RICORDI_FILO.file(),
     mandatiDopo: globalThis.__embedTesti.slice(nCanc).filter((e) => e.testi.some((s) => /PAROLA-0(?!\d)/.test(s))).length,
@@ -967,6 +972,7 @@ test('tre domande di fila sullo stesso argomento vecchio: lo scambio arriva una 
     }],
   });
   await preparaModello(app, [{ text: 'Si chiamava Taberna da Rua.' }, { text: 'Non era caro.' }, { text: 'Lì vicino trovi il castello.' }]);
+  await accendiRicordi(app, { massimo: 3 });
   await page.reload();
   await expect(page.locator('#input')).toBeVisible();
   await scrivi(page, 'come si chiamava il ristorante di Lisbona?');
@@ -998,6 +1004,7 @@ test('una conversazione ripescata e poi cancellata non arriva più al modello, n
     chat: [{ id: 'hotel-porto', oreFa: 6 * 24, titolo: 'Hotel a Porto', scambi: [['segnati la prenotazione del ristorante a Lisbona: codice PNR-7Q4XK', 'Segnato il codice PNR-7Q4XK per il ristorante di Lisbona.']] }],
   });
   await preparaModello(app, [{ text: 'Eccolo, lo vedi nel blocco.' }, { text: 'Non lo ho più.' }, { text: 'Niente codice.' }]);
+  await accendiRicordi(app);
   await a.reload();
   await expect(a.locator('#input')).toBeVisible();
   await scrivi(a, 'il codice del ristorante di Lisbona?');

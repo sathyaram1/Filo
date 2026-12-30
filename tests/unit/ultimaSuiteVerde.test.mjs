@@ -162,14 +162,15 @@ describe('di corse e lavori si leggono solo i campi chiesti a GitHub', () => {
 // Il comando intero (`--commit-dopo`) gira nei passi di importanti.yml, in tests/unit/releaseSuite.test.mjs.
 describe('i commit entrati dopo l\'ultimo verde, per il feedback di un rosso su main', () => {
   test('tutti se ci stanno; tagliati, dice quanti ne restano fuori e come leggerli', () => {
-    assert.equal(testoDopoIlVerde({ verde: 'c1', righe: ['c3 b', 'c2 a'], totale: 2 }),
-      'Commit entrati su main dopo l ultimo verde (c1), 2:\nc3 b\nc2 a');
-    assert.equal(testoDopoIlVerde({ verde: 'c1', righe: ['c9 z'], totale: 8 }),
-      'Commit entrati su main dopo l ultimo verde (c1), 8:\nc9 z\n… elenco tagliato: altri 7 commit, git log --first-parent c1..HEAD');
+    const controlli = ['unit-windows'];
+    assert.match(testoDopoIlVerde({ controlli, verde: 'c1', righe: ['c3 b', 'c2 a'], totale: 2 }), /\(c1\), 2:\nc3 b\nc2 a$/);
+    assert.match(testoDopoIlVerde({ controlli, verde: 'c1', righe: ['c9 z'], totale: 8 }),
+      /\(c1\), 8:\nc9 z\n… elenco tagliato: altri 7 commit, git log --first-parent c1\.\.HEAD$/);
   });
 
-  test('senza un verde lo si dice, invece di un elenco vuoto', () => {
-    assert.match(testoDopoIlVerde({ verde: '' }), /^Nessun commit verde su main/);
+  test('senza un verde lo si dice, e con le corse non lette non si dice che non c\'è', () => {
+    assert.match(testoDopoIlVerde({ controlli: ['unit-windows'] }), /^Nessun verde degli unit su Windows/);
+    assert.doesNotMatch(testoDopoIlVerde({ controlli: ['unit-windows'], errore: 'HTTP 403' }), /^Nessun verde/);
   });
 });
 

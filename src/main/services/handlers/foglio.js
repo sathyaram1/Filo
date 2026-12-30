@@ -32,7 +32,7 @@ module.exports = function registra(on) {
   // «Mostra come testo»: solo CSV e simili, che la vista codice sa mostrare com'è scritto il file.
   on(MSG.FOGLIO_COME_TESTO, conVoce(async (v, win) => {
     if (!globalThis.SN_FOGLIO_LETTURA.diTesto(v.percorso)) return { ok: false, motivo: 'tipo' };
-    const r = await require('../fileCodice').apriInSchede([v.percorso], win);
+    const r = await require('../fileCodice').apriInSchede([v.percorso], win, { comeTesto: true });
     return { ok: r.aperti.length > 0 };
   }));
 };

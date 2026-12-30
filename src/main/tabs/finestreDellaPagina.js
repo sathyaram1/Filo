@@ -453,7 +453,9 @@ class FinestreDellaPagina {
   // `pagina`: la pagina web che l'ha chiesto, che l'avviso nomina al posto del percorso.
   _avvisaFermato(tab, url, pagina = '') {
     const m = this._daUnFile(tab, url) ? FileDelComputer.motivoDaLink(tab._fileConcesso, url) : null;
-    if (m) FileDelComputer.apriOAvvisa(this.win, m, Permessi.gestoDellUtente(tab.view.webContents));
+    // Un Word chiesto da un clic si apre in Filo (#3494); una pagina da sola non apre schede.
+    if (FileDelComputer.diDocumento(m) && Permessi.gestoSullaScheda(tab.view.webContents)) require('../services/documentiAperti').apriDaCollegamento(m.percorso, this.win).catch(() => {});
+    else if (m) FileDelComputer.apriOAvvisa(this.win, m, Permessi.gestoDellUtente(tab.view.webContents));
     else avvisaIndirizzoFermato(url, this.win, pagina);
     return !!m;
   }
@@ -469,9 +471,8 @@ class FinestreDellaPagina {
     if (this._fileDaFile(tab, url)) {
       try { tab.view.webContents.loadURL(url); } catch (_) {}
     } else {
-      const nuova = FileDelComputer.concedi(url, { come: davanti._fileConcesso });
+      const nuova = FileDelComputer.concedi(url, { come: davanti._fileConcesso, finestra: this.partition });
       if (!nuova) return null;
-      FileDelComputer.revoca(tab._fileConcesso);
       tab._fileConcesso = nuova;
       this._recreateView(tab, url, { nuova: true });
     }
@@ -489,13 +490,13 @@ class FinestreDellaPagina {
     this.apriDaCollegamento(url, { sfondo, daScheda: this.tabs.includes(tab) ? tab : null, gesto: true, fromUrl: da });
   }
 
-  // Un file della cronologia della scheda che la sua concessione non copre più (la scheda è passata al web dalla barra,
-  // o la concessione è andata): l'aveva aperto l'utente qui, e torna in una sessione sua (#1905.11). Solo dalla
+  // Un file della cronologia della scheda che la sua concessione non copre (la scheda è passata al web dalla barra, ed è
+  // stata riaperta lì): l'aveva aperto l'utente qui, e torna nella sessione della sua cartella (#1905.11). Solo dalla
   // cronologia: un salto chiesto da una pagina trova la sessione senza concessione.
   _fileDallaStoria(tab, url) {
     if (!/^file:/i.test(String(url || '')) || FileDelComputer.concessoDaLink(tab._fileConcesso, url)) return;
-    const nuova = FileDelComputer.concedi(url);
-    if (nuova) { FileDelComputer.revoca(tab._fileConcesso); tab._fileConcesso = nuova; }
+    const nuova = FileDelComputer.concedi(url, { finestra: this.partition });
+    if (nuova) tab._fileConcesso = nuova;
   }
 
   // La scheda nuova legge quello che leggeva la sua: un collegamento vale come nella stessa scheda.

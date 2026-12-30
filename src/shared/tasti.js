@@ -523,6 +523,7 @@
     lista.push([etichettaSchedaInBarra('prima'), 'porta alla scheda a sinistra nella barra']);
     if (!senzaFilo) {
       for (const a of AZIONI_FILO) lista.push([etichettaFilo(scorciatoiaFilo(a.id), esplicita), `«${a.nome}»`]);
+      for (const [a, cosa] of combinazioniPrese) lista.push([etichettaFilo(a, esplicita), cosa]);
     }
     return lista;
   }
@@ -772,9 +773,13 @@
   }
 
   let sceltaFilo = {};
+  // Le combinazioni date alle azioni del tasto destro (#2556), coi tasti da cui partono: [[accel, chi la usa]].
+  let combinazioniPrese = [];
 
-  // La scelta salvata (settings.scorciatoie): una voce vuota o illeggibile vale il tasto di serie.
-  function usaScorciatoieFilo(mappa) {
+  // La scelta salvata (settings.scorciatoie): una voce vuota o illeggibile vale il tasto di serie. `combinazioni`:
+  // settings.combinazioni, che chi sceglie un altro tasto deve trovare già prese.
+  function usaScorciatoieFilo(mappa, combinazioni) {
+    if (combinazioni !== undefined) combinazioniPrese = (global.SN_COMBINAZIONI && global.SN_COMBINAZIONI.presi(combinazioni)) || [];
     const nuova = {};
     for (const a of AZIONI_FILO) {
       const v = mappa && typeof mappa === 'object' ? mappa[a.id] : null;
@@ -888,7 +893,8 @@
     const di = (x) => (altre && typeof altre[x] === 'string' ? altre[x] : scorciatoiaFilo(x));
     const altra = AZIONI_FILO.find((a) => a.id !== id && forma(di(a.id)) === f);
     if (altra) return { tipo: 'filo', nome, azione: altra.nome };
-    const usata = [...USATI_NELLE_PAGINE, ...moduliPresi].find(([x]) => forma(x) === f);
+    // Senza `id` chiede una combinazione del tasto destro, che le altre le confronta da sé (SN_COMBINAZIONI.rifiuto).
+    const usata = [...USATI_NELLE_PAGINE, ...moduliPresi, ...(id ? combinazioniPrese : [])].find(([x]) => forma(x) === f);
     if (usata) return { tipo: 'presa', nome, cosa: usata[1] };
     return null;
   }
@@ -1191,6 +1197,7 @@
     tastiRiservati, riservato,
     tastoRiconosciuto, tipoModificatore, pezzoSconosciuto, soloModificatori, combacia, pressioneScritta, letturaScritta, codiceDelNome, delSistema,
     modificatoreCheCambiaSimbolo, chiLaPrende, rifiutoScritta,
+    canonica: (accel) => daForma(forma(accel)), tastoDaPressione,
     AZIONI_FILO, usaScorciatoieFilo, usaScorciatoiePannelli, scorciatoiaFilo, scorciatoieFilo, etichettaFilo, valoreDaSalvare,
     scorciatoiaDaEvento, scorciatoiaDaScritta, rifiutoScorciatoiaFilo, applicaScorciatoieFilo, testoRifiutoFilo, combaciaFilo, azioneFiloDaTasto,
     tastoFunzione,

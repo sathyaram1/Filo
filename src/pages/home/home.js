@@ -215,7 +215,7 @@
     card.addEventListener('click', clic);
     card.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      apriMenuScheda(e.clientX, e.clientY, page);
+      apriMenuScheda(e.clientX, e.clientY, page, card);
     });
     // Parità con il mouse: Invio/Spazio aprono come il clic, Maiusc+F10 o il tasto Menu come il tasto destro.
     // Solo sulla scheda: Invio sul suo pulsante è del pulsante.
@@ -227,7 +227,7 @@
       } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
         e.preventDefault();
         const r = card.getBoundingClientRect();
-        apriMenuScheda(r.left, r.bottom, page);
+        apriMenuScheda(r.left, r.bottom, page, card);
       }
     });
     return card;
@@ -297,6 +297,12 @@
     if (inCorso.has(page.id)) return;
     inCorso.add(page.id);
     try {
+      const ok = await window.SN_CONFIRM_UI.confirm({
+        title: I18n.t('home_dimentica_title'),
+        parti: [I18n.t('home_dimentica_prima'), { citazione: String(page.title || page.url || '') }, I18n.t('home_dimentica_dopo')],
+        okLabel: I18n.t('home_menu_dimentica'),
+      });
+      if (ok !== true) return;
       const r = await send({ type: MSG.DIMENTICA_PAGINA_TOLTA, id: page.id });
       tolte = r?.tolte || tolte.filter((p) => p.id !== page.id);
       render();
@@ -382,7 +388,7 @@
   // Menu proprio della pagina: .sn-select-pop alle coordinate del
   // clic, frecce/Tab/Home/Fine/lettera per muoversi, Invio per scegliere, Esc per chiudere e tornare alla scheda.
 
-  function apriMenuScheda(x, y, page) {
+  function apriMenuScheda(x, y, page, elemento) {
     const voci = vistaTolte
       ? [
         { label: I18n.t('home_rimetti'), run: (o) => rimettiTolta(page, o) },
@@ -400,7 +406,7 @@
     // dove continua la tastiera, come prima.
     const I = window.SN_MENU_ICONS;
     if (!(I && I.apriVoci && I.apriVoci({
-      x, y, voci: voci.map((v) => ({ label: v.label, onClick: () => v.run({ daTastiera: Date.now() - ultimoTasto < 500 }) })),
+      x, y, elemento, voci: voci.map((v) => ({ label: v.label, onClick: () => v.run({ daTastiera: Date.now() - ultimoTasto < 500 }) })),
     }))) openMenuAt(x, y, voci);
     menuDi = page.id;
   }

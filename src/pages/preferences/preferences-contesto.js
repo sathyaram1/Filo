@@ -1,5 +1,5 @@
 // Preferenze → quanto Filo ricorda in chat e quanto risponde: tetti del contesto (#868), lunghezza delle risposte
-// (#1097.3), soglia della corsia veloce (#3178), con le stime di costo. Gli aiuti li passa preferences.js.
+// (#1097.3), corsia veloce e ricordi (#3178, #3271), con le stime di costo. Gli aiuti li passa preferences.js.
 (function () {
   'use strict';
 
@@ -33,6 +33,17 @@
   const percentoCorsia = (v) => { const n = sogliaCorsia(v); return n == null ? '' : String(Math.round(n * 100)); };
   const canonCorsia = () => { $('corsiaSoglia').value = percentoCorsia($('corsiaSoglia').value); };
 
+  // I ricordi che entrano da soli (#3271): nel campo la soglia è in percento, e «5» vuol dire 5%, non 500%.
+  const sogliaRicordi = (v) => (String(v).trim() === '' ? null : window.SN_DOMANDE_TURNO.sogliaIn(Number(v) / 100));
+  function scriviRicordi(r, vuole = () => true) {
+    const D = window.SN_DOMANDE_TURNO;
+    const soglia = D.sogliaIn(r && r.soglia);
+    const massimo = D.massimoIn(r && r.massimo);
+    if (vuole('ricordi.soglia')) $('ricordiSoglia').value = soglia == null ? '' : String(Math.round(soglia * 100));
+    if (vuole('ricordi.massimo')) $('ricordiMassimo').value = massimo == null ? '' : String(massimo);
+  }
+  const canonRicordi = () => scriviRicordi({ soglia: sogliaRicordi($('ricordiSoglia').value), massimo: $('ricordiMassimo').value });
+
   let stimaSoglia = null;
   let stimaBudget = null;
   let stimaMemoria = null;
@@ -49,6 +60,8 @@
       trova: $, chiedi: (q) => chrome.runtime.sendMessage({ type: MSG.FILO_STIMA_SOGLIA, ...q }),
     });
     window.SN_FILO_CONTESTO.limitiAiCampi($);
+    $('ricordiSoglia').placeholder = String(Math.round(window.SN_DOMANDE_TURNO.SI_RICORDI * 100));
+    $('ricordiMassimo').placeholder = String(window.SN_FILO_CONTESTO.MAX_RICORDI);
   }
 
   // I segnaposto dicono il valore che vale quando il campo è vuoto: quello dei Modelli predefiniti, o del codice.
@@ -83,6 +96,9 @@
       case 'lunghezzaRisposte.testi': return tettoRisposte($('lunghezzaTesti').value);
       case 'lunghezzaRisposte.brevi': return tettoRisposte($('lunghezzaBrevi').value);
       case 'corsiaVeloce.soglia': return sogliaCorsia($('corsiaSoglia').value);
+      case 'corsiaVeloce.bozza': return $('corsiaBozza').checked;
+      case 'ricordi.soglia': return sogliaRicordi($('ricordiSoglia').value);
+      case 'ricordi.massimo': return window.SN_DOMANDE_TURNO.massimoIn($('ricordiMassimo').value);
       default: return undefined;
     }
   }
@@ -102,6 +118,9 @@
       case 'lunghezzaRisposte.testi':
       case 'lunghezzaRisposte.brevi': return tettoRisposte(s.lunghezzaRisposte && s.lunghezzaRisposte[k.split('.')[1]]);
       case 'corsiaVeloce.soglia': return sogliaCorsia(s.corsiaVeloce && s.corsiaVeloce.soglia);
+      case 'corsiaVeloce.bozza': return !(s.corsiaVeloce && s.corsiaVeloce.bozza === false);
+      case 'ricordi.soglia': return window.SN_DOMANDE_TURNO.sogliaIn(s.ricordi && s.ricordi.soglia);
+      case 'ricordi.massimo': return window.SN_DOMANDE_TURNO.massimoIn(s.ricordi && s.ricordi.massimo);
       default: return undefined;
     }
   }
@@ -122,6 +141,8 @@
       if (vuole(`lunghezzaRisposte.${f}`)) $(id).value = lr[f] == null ? '' : String(lr[f]);
     }
     if (vuole('corsiaVeloce.soglia')) $('corsiaSoglia').value = percentoCorsia(settings.corsiaVeloce && settings.corsiaVeloce.soglia);
+    if (vuole('corsiaVeloce.bozza')) $('corsiaBozza').checked = !(settings.corsiaVeloce && settings.corsiaVeloce.bozza === false);
+    scriviRicordi(settings.ricordi, vuole);
   }
 
   function ascolta() {
@@ -143,6 +164,12 @@
     $('corsiaSoglia').addEventListener('change', persist);
     $('corsiaSoglia').addEventListener('input', (e) => caselle.cambiato('pref', e));
     $('corsiaSoglia').addEventListener('blur', canonCorsia);
+    $('corsiaBozza').addEventListener('change', persist);
+    for (const id of ['ricordiSoglia', 'ricordiMassimo']) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('blur', canonRicordi);
+    }
     segnapostiContesto();
   }
 

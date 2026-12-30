@@ -133,6 +133,8 @@ test('paste history: la voce rimossa non ricompare riaprendo la cronologia nello
   const SENSITIVE = 'password-super-segreta-9F3';
   const history = [
     { type: 'text', text: SENSITIVE, ts: Date.now() - 3000 },
+    // Una nascosta in mezzo (#1257): il posto che il menu manda non la conta, e la rimessa non le finisce accanto.
+    { type: 'text', text: 'testo nascosto', ts: Date.now() - 2500, nascosta: Date.now() - 2400 },
     { type: 'text', text: 'secondo testo generico', ts: Date.now() - 2000 },
     { type: 'text', text: 'terzo testo normale', ts: Date.now() - 1000 },
   ];
@@ -162,6 +164,20 @@ test('paste history: la voce rimossa non ricompare riaprendo la cronologia nello
     const sensibile = (await statoCronologia(app, page)).voci.find((v) => v.testo === SENSITIVE);
     await cliccaNellaCronologia(page, sensibile.rimuovi);
     await expect.poll(async () => (await statoCronologia(app, page)).voci.filter((v) => !v.tolta).length).toBe(2);
+
+    // #2556 — tolta per sbaglio: lo stesso bottone la rimette al suo posto, sul disco compreso. Il secondo clic di un
+    // doppio clic invece non rimette niente.
+    const terzo = (await statoCronologia(app, page)).voci.find((v) => v.testo === 'terzo testo normale');
+    await cliccaNellaCronologia(page, terzo.rimuovi, { volte: 2 });
+    const vive = async () => (await statoCronologia(app, page)).voci.filter((v) => !v.tolta).map((v) => v.testo);
+    await expect.poll(vive).toEqual(['secondo testo generico']);
+    await page.waitForTimeout(600);
+    expect(await vive()).toEqual(['secondo testo generico']);
+    await menuDi(page).superficie.screenshot({ path: 'tests/.shots/clipboard-history-rimetti.png' });
+    await cliccaNellaCronologia(page, terzo.rimuovi);
+    await expect.poll(vive).toEqual(['secondo testo generico', 'terzo testo normale']);
+    await expect.poll(() => app.evaluate(async () => (await globalThis.SN_HANDLE_MESSAGE({ type: 'get_clipboard_history' }, { url: 'filo://security/', isShell: false })).items.map((v) => v.text)))
+      .toEqual(['secondo testo generico', 'terzo testo normale']);
 
     // Porta il mouse lontano: il sotto-menu si richiude da solo, il menu del
     // tasto destro resta aperto (si chiude solo con un click o Esc).

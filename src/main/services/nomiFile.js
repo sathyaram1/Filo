@@ -105,14 +105,14 @@ async function testoDocumento(percorso) {
     const m = /<dc:title>([^<]*)<\/dc:title>/.exec(core || '');
     return m ? testoDaXml(m[1], /$^/) : '';
   };
-  if (ext === '.odt' || ext === '.ods' || ext === '.odp') {
+  const scritto = N().estensioneScritto(percorso);
+  if (/^\.o/.test(scritto || ext)) {
     const v = vociZip(buf, (n) => n === 'content.xml' || n === 'meta.xml');
     const corpo = testoDaXml(v['content.xml'] || '', /<\/text:(p|h)>|<\/table:table-row>/g);
     const titolo = titoloDi(v['meta.xml']);
     return [titolo, corpo].filter(Boolean).join('\n');
   }
-  const cerca = {
-    '.docx': (n) => n === 'word/document.xml',
+  const cerca = scritto ? (n) => n === 'word/document.xml' : {
     '.pptx': (n) => /^ppt\/slides\/slide[1-3]\.xml$/.test(n),
     '.xlsx': (n) => n === 'xl/sharedStrings.xml' || n === 'xl/workbook.xml',
   }[ext];
@@ -120,7 +120,7 @@ async function testoDocumento(percorso) {
   const v = vociZip(buf, (n) => cerca(n) || n === 'docProps/core.xml');
   const titolo = titoloDi(v['docProps/core.xml']);
   let corpo = '';
-  if (ext === '.docx') corpo = testoDaXml(v['word/document.xml'] || '', /<\/w:p>/g);
+  if (scritto) corpo = testoDaXml(v['word/document.xml'] || '', /<\/w:p>/g);
   if (ext === '.pptx') {
     corpo = Object.keys(v).filter((n) => n.startsWith('ppt/slides/')).sort()
       .map((n) => testoDaXml(v[n], /<\/a:p>/g)).join('\n');

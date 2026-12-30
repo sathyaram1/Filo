@@ -21,6 +21,8 @@ import kotlinx.coroutines.Dispatchers
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
         RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class,
         RigaCodice::class, RigaGiornoQr::class, RigaTestoDiFile::class,
+        RigaImparata::class, RigaRiletta::class, RigaNotte::class, RigaFonte::class,
+        RigaRisposta::class,
     ],
 )
 abstract class Archivio : RoomDatabase() {
@@ -34,9 +36,12 @@ abstract class Archivio : RoomDatabase() {
     abstract fun ascolto(): TabellaAscolto
     abstract fun codici(): TabellaCodici
     abstract fun testiDeiFile(): TabellaTestiDeiFile
+    abstract fun riflessione(): TabellaRiflessione
+    abstract fun fonti(): TabellaFonti
+    abstract fun risposte(): TabellaRisposte
 
     companion object {
-        const val VERSIONE = 6
+        const val VERSIONE = 10
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
@@ -70,6 +75,43 @@ abstract class Archivio : RoomDatabase() {
             },
             passo(5) {
                 execSQL("CREATE TABLE IF NOT EXISTS testi_dei_file (id INTEGER NOT NULL, modificato INTEGER NOT NULL, dimensione INTEGER NOT NULL, testo TEXT, PRIMARY KEY(id))")
+            },
+            passo(6) {
+                execSQL("ALTER TABLE frasi_in_attesa ADD COLUMN dati TEXT NOT NULL DEFAULT '{}'")
+                execSQL("ALTER TABLE spesa ADD COLUMN conto TEXT NOT NULL DEFAULT 'VERO'")
+            },
+            passo(7) {
+                execSQL("ALTER TABLE parole ADD COLUMN peso INTEGER NOT NULL DEFAULT 2")
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS imparate (argomento TEXT NOT NULL, fonte TEXT NOT NULL, chiave TEXT NOT NULL, testo TEXT NOT NULL, nome TEXT NOT NULL, notte TEXT NOT NULL, " +
+                        "quando INTEGER NOT NULL, peso INTEGER NOT NULL, pesoPrima INTEGER, cercata TEXT, perche TEXT, suona INTEGER, annullata INTEGER NOT NULL, annullataCon TEXT NOT NULL, PRIMARY KEY(argomento, fonte, chiave, testo))",
+                )
+                execSQL("CREATE INDEX IF NOT EXISTS index_imparate_notte ON imparate (notte)")
+                execSQL("CREATE TABLE IF NOT EXISTS rilette (argomento TEXT NOT NULL, cosa TEXT NOT NULL, fino INTEGER NOT NULL, PRIMARY KEY(argomento, cosa))")
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS notti (giorno TEXT NOT NULL, da INTEGER NOT NULL, evento INTEGER, finita INTEGER NOT NULL, " +
+                        "ricerche INTEGER NOT NULL, app INTEGER NOT NULL, correzioni INTEGER NOT NULL, PRIMARY KEY(giorno))",
+                )
+            },
+            passo(8) {
+                execSQL("ALTER TABLE notifiche ADD COLUMN perche TEXT")
+                execSQL("ALTER TABLE notifiche ADD COLUMN aspetta INTEGER")
+                execSQL("ALTER TABLE notifiche ADD COLUMN frase TEXT")
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS fonti_notifiche (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, chiave TEXT NOT NULL, genere TEXT NOT NULL, pacchetto TEXT NOT NULL, " +
+                        "app TEXT, nome TEXT NOT NULL, zittitaIl INTEGER, perche TEXT, regola TEXT, parole TEXT, scade INTEGER, cambiata INTEGER NOT NULL DEFAULT 0)",
+                )
+                execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_fonti_notifiche_chiave ON fonti_notifiche (chiave)")
+            },
+            passo(9) {
+                execSQL("ALTER TABLE notifiche ADD COLUMN rispostaIl INTEGER")
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS risposte_pronte (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, conversazione TEXT NOT NULL, pacchetto TEXT NOT NULL, app TEXT, nome TEXT NOT NULL, " +
+                        "fino INTEGER NOT NULL, impronta TEXT NOT NULL, frase TEXT, testo TEXT NOT NULL, prima TEXT, tipo TEXT NOT NULL, sua INTEGER NOT NULL, manca INTEGER NOT NULL, " +
+                        "modello TEXT, stato TEXT NOT NULL, scritta INTEGER NOT NULL, cambiata INTEGER NOT NULL, evento INTEGER)",
+                )
+                execSQL("CREATE INDEX IF NOT EXISTS index_risposte_pronte_conversazione ON risposte_pronte (conversazione)")
+                execSQL("CREATE INDEX IF NOT EXISTS index_risposte_pronte_cambiata ON risposte_pronte (cambiata)")
             },
         )
 

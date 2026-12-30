@@ -47,7 +47,7 @@ L'elenco sta sul server. Due righe non si allargano:
 ## 7. Cosa non garantisce
 
 - Un worker manipolato può mentire sul proprio lavoro. Si limita il perimetro, non la sincerità.
-- La sessione la dichiara chi chiede il biglietto: chi ne inventa una non si distingue.
+- La sessione la dichiara chi chiede il biglietto. Vale solo se l'ha accesa il server, per la routine della parola d'ordine usata: altrimenti il biglietto nasce non fidato e nessun lavoro server esce. Le sessioni avviate a mano o dal calendario il server non le accende, quindi stanno in questo caso.
 - **Una sessione locale decide da sola se il suo biglietto nasce pulito** (#1924.1, limite accettato dall'owner con D-263). Chiuderlo costerebbe un suo gesto a ogni biglietto.
 
 ## 8. I due testi
@@ -63,6 +63,7 @@ Il report per l'owner è cifrato, perché può raccontare un buco prima che la c
 - I giri li accende solo il pacemaker del server: un punto solo da spegnere.
 - «Qualcuno sta lavorando» lo dicono semafori e battiti, mai un segno che una sessione morta lascerebbe in giro.
 - Un guasto si dichiara nel rilascio (`release <biglietto> --guasto "motivo"`): a parole non lo legge nessuna macchina. Ferma solo il suo lavoro, finché il manutentore non lo sblocca.
+- **Un contenitore ripartito da solo non è un guasto** (#4028): la veglia rilascia con `riavvio: { testo, verdi }` accanto al `fault`, e il server rimette il lavoro in coda. Il guasto vale se la memoria c'entra, o alla seconda ripartenza di fila senza un esito in mezzo.
 
 ## 11. La fusione la fa il server
 
@@ -78,6 +79,7 @@ Su `main` scrive solo l'identità del server. Il muro è la regola di protezione
 - **Un lavoro verificato si fonde subito**, senza altre prove: girano su main. Con main rosso Filo non si pubblica, e il manutentore fa correggere o annullare la fusione.
 - **La fila delle fusioni si legge fino a 500 lavori per attesa.** Se arriva al tetto, il giro lo scrive nel registro del server. Il tempo del giro comprende la lettura della fila: se se lo mangia lei, un lavoro si tenta lo stesso.
 - **Un conflitto nei soli file che una regola del progetto unisce** (registro delle novità, elenchi condivisi) lo scioglie il server, in ogni prova di fusione e in ogni fusione. Se la regola rifiuta, il perché arriva nella nota del riallineamento. Una lettura che GitHub non dà non è un conflitto: si riprova, e un sì dell'owner resta da spendere.
+- **Un file che git unisce senza conflitti ma che non si carica vale come un conflitto** (#2414): in ogni fusione del server, prima di toccare `main` o il ramo, i file di codice scritti dalla fusione passano un controllo di sola sintassi. Se uno è rotto e nei due lati non lo era, `main` resta fermo e il lavoro torna al resolver col nome del file. Un errore di logica fra file diversi non lo vede: quello lo trovano le prove su `main`.
 - **Un lavoro server** porta su main prima la parte dell'app, poi la sua. Le copie generate dalle fonti di Filo le rifà la pubblicazione, che con una prova rossa non pubblica.
 - **Fanno eccezione le sentinelle**, un elenco chiuso nel codice del server: guardano se L5 riconosce il codice dell'app com'è adesso, e non provano niente di ciò che si pubblica. Una sentinella rossa apre un allarme a priorità 3 e la pubblicazione esce. Se guarda una copia che il server incorpora, ferma come le altre.
 

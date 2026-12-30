@@ -87,9 +87,35 @@ export function righeCosti(r) {
   else if (!rs.length) righe.push(`Costo di un risveglio: ${TRATTINO} (nessun biglietto del manutentore negli ultimi 7 giorni).`);
   else {
     righe.push('Costo di un risveglio, ultimi 7 giorni, per motivo:');
-    for (const v of rs) righe.push(`- ${pulito(v.motivo)}: ${v.n} accensioni, media ${soldi(v.usdMedio)}, mediana ${soldi(v.usdMediana)}`);
+    for (const v of rs) {
+      righe.push(`- ${pulito(v.motivo)}: ${v.n} accensioni, media ${soldi(v.usdMedio)}, mediana ${soldi(v.usdMediana)}`);
+      // Un'accensione con più tipi di segnale conta in ognuno (#3501): `soli` sono quelle di quel tipo e basta.
+      for (const t of Array.isArray(v.perTipo) ? v.perTipo : []) {
+        righe.push(`    ${t.tipo ? pulito(t.tipo) : 'tipo non registrato (prima del conto per tipo)'}: ${t.n}${t.tipo ? ` (${t.soli} da solo)` : ''}, media ${soldi(t.usdMedio)}, mediana ${soldi(t.usdMediana)}`);
+      }
+    }
   }
   return righe;
+}
+
+/** Quante chiamate non hanno dato un verdetto e quanto si è aspettato, per la settimana di uno slot (#3435). PURA. */
+function risposte(c) {
+  const m = c && c.mute;
+  const attesa = c && Number.isFinite(c.attesaMs) ? `${(c.attesaMs / 1000).toFixed(1)} s` : TRATTINO;
+  return `senza verdetto ${m ? `errore ${m.errore}, tempo scaduto ${m.scaduto}, illeggibile ${m.illeggibile}` : TRATTINO}; attesa media ${attesa}`;
+}
+
+/** Il budget della settimana sulla chiave del server: spesa, segnalazioni giudicate, media, proiezione (#3435). PURA. */
+function righeConto(c) {
+  if (!c || !c.settimana) return [`Budget dei modelli del server: ${TRATTINO} (il server non lo dà ancora).`];
+  const intero = (n) => (Number.isFinite(n) ? n : TRATTINO);
+  const medio = (n) => (Number.isFinite(n) ? `${n.toFixed(4)} $` : TRATTINO);
+  const periodo = (p) => `${p && p.minimo ? 'almeno ' : ''}${soldi(p && p.spesa)}, ${intero(p && p.giudicati)} segnalazioni giudicate, in media ${medio(p && p.medio)} l'una; fuori dal budget (Opus sulla chiave dell'owner) ${soldi(p && p.aMonte)}`;
+  return [
+    `Budget dei modelli del server, settimana dal ${pulito(c.lunedi || TRATTINO, 10)}: ${soldi(c.budgetUsd)}, previsto a domenica ${soldi(c.proiezione)}.`,
+    `- settimana in corso: ${periodo(c.settimana)}`,
+    `- settimana prima: ${periodo(c.prima)}`,
+  ];
 }
 
 /** Le chiamate del server ai modelli, una riga per slot (#3431): la spesa conta anche il costo a monte. PURA. */
@@ -101,8 +127,12 @@ function righeSlot(m) {
     const mute = Number(p.senzaCosto) > 0 ? `, ${Number(p.senzaCosto)} senza costo` : '';
     return `${soldi(p.spesa)} (${Number.isFinite(Number(p.chiamate)) ? Number(p.chiamate) : TRATTINO} chiamate${mute})`;
   };
-  return ['Chiamate del server ai modelli, per slot:', ...m.righe.map((s) => `- ${pulito(s.nome || s.slot, 60)}: ieri ${cella(s.ieri)}; settimana in corso ${cella(s.settimana)}; settimana prima ${cella(s.prima)}`
-    + `${Array.isArray(s.modelli) && s.modelli.length ? `; modelli ${s.modelli.map((x) => pulito(x, 80)).join(', ')}` : ''}`)];
+  return [...righeConto(m.conto), 'Chiamate del server ai modelli, per slot:', ...m.righe.flatMap((s) => [
+    `- ${pulito(s.nome || s.slot, 60)}: ieri ${cella(s.ieri)}; settimana in corso ${cella(s.settimana)}; settimana prima ${cella(s.prima)}`
+      + `${Array.isArray(s.modelli) && s.modelli.length ? `; modelli ${s.modelli.map((x) => pulito(x, 80)).join(', ')}` : ''}`,
+    `    settimana in corso: ${risposte(s.settimana)}`,
+    `    settimana prima: ${risposte(s.prima)}`,
+  ])];
 }
 
 const MOTIVI_STIMA = Object.freeze({

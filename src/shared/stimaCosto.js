@@ -32,6 +32,9 @@
     riflessione: { prompt: 14000, completion: 3000 },
     // Una chiamata di un compito ricorrente: le pagine lette restano nella conversazione, e a metà giro sono due o tre.
     compito: { prompt: 20000, completion: 800 },
+    // La corsia veloce: le domande chiuse pesano più del messaggio, e un modello di decisione non scrive. Fra 3.100 e
+    // 3.900 token sul banco (patterns/il-ricordo-si-stacca-dal-rumore.md).
+    decisione: { prompt: 3800, completion: 0 },
   });
 
   const U = (s, p) => ({ s, p });
@@ -74,7 +77,7 @@
     [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],
     [A.PROVIDER_TEST]: ['breve', U('prova', 'prove')],
     [A.MANAGE_SEARCH_CLASSIFY]: ['breve', U('giro', 'giri')],
-    [A.FILO_CHAT_CORSIA]: ['breve', U('messaggio', 'messaggi')],
+    [A.FILO_CHAT_CORSIA]: ['decisione', U('messaggio', 'messaggi')],
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.TRANSCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.PHOTO_DATA]: ['immagine', U('foto', 'foto')],
@@ -256,8 +259,18 @@
   // Gli sfondi creati si chiedono più di rado delle immagini in chat (#3498).
   const SFONDI_AL_MESE = 10;
 
+  // La corsia veloce (#3271): 30 messaggi al giorno, e un messaggio scritto nella home con la bozza accesa è letto a
+  // ogni pausa, circa cinque volte. Preferenze e Opzioni prendono il conto da qui.
+  const MESSAGGI_AL_MESE = 900;
+  const LETTURE_CON_BOZZA = 5;
+  // `s`: la stima di un messaggio, con dentro le letture che la pagina ha contato (`s.chiamate`).
+  function corsiaAlMese(s, { bozza }) {
+    return alMese(s, (MESSAGGI_AL_MESE * (bozza ? LETTURE_CON_BOZZA : 1)) / ((s && s.chiamate) || 1));
+  }
+
   // ── La stima ─────────────────────────────────────────────────────────────
-  // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta, risoluzione? }
+  // ctx: { pagaFilo, listino: {id: prezzo}|null, registro, parteFissaChat, prompt?: token della richiesta, risoluzione?,
+  // chiamatePerUso?: { [action]: n } per una funzione che a ogni uso chiama il modello più volte }
   // entry: la voce del registro dei modelli ({ provider, model }).
   // → { ok: true, usd, pagaFilo, unita, fonte, breve, perUso, testo } oppure { ok: false, motivo, breve, testo }.
   function stima(action, entry, ctx) {
@@ -274,6 +287,7 @@
     }
     let usd = null;
     let fonte = '';
+    const chiamate = Math.max(1, Number(c.chiamatePerUso && c.chiamatePerUso[action]) || 1);
     if (aConsumo(action)) {
       const m = c.registro && c.registro[action] && c.registro[action].modelli && c.registro[action].modelli[model];
       if (!m || !(Number(m.usd) > 0)) {
@@ -297,7 +311,7 @@
         if (!tipici) return nonNota('consumo', 'Filo non sa ancora quanti token usa questa funzione: non stima il costo senza.');
         // La richiesta vera, quando si sa: sue la grandezza e lo scaglione del listino; la risposta resta quella tipica.
         const token = c.prompt > 0 ? { ...tipici, prompt: c.prompt } : tipici;
-        usd = costoUsd(c.prompt > 0 ? prezzoPer(prezzo, c.prompt) : prezzo, token);
+        usd = costoUsd(c.prompt > 0 ? prezzoPer(prezzo, c.prompt) : prezzo, token) * chiamate;
         fonte = tipici.fonte;
       }
     }
@@ -313,6 +327,11 @@
       perUso,
       testo: `${perUso.charAt(0).toUpperCase()}${perUso.slice(1)}, ${da}.`,
     };
+    if (action === A.FILO_CHAT_CORSIA) {
+      const letture = { ...s, chiamate };
+      const bozza = chiamate > 1;
+      return { ...letture, testo: `${s.testo}${bozza ? ` Un messaggio scritto nella home è letto circa ${chiamate} volte, perché Filo si prepara mentre scrivi.` : ''} Con 30 messaggi al giorno, ${corsiaAlMese(letture, { bozza })}.` };
+    }
     if (fonte !== 'immagine') return s;
     const attesa = global.SN_IMMAGINI_MODELLI.attesa(model, c.risoluzione);
     return {
@@ -392,7 +411,7 @@
   }
 
   global.SN_STIMA_COSTO = {
-    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE, SFONDI_AL_MESE,
+    TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX, IMMAGINI_AL_MESE, SFONDI_AL_MESE, LETTURE_CON_BOZZA, corsiaAlMese,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
     stima, soglia, avviso, voceDi, valuta, confronto, alMese, quanto, cifraDollari,
   };

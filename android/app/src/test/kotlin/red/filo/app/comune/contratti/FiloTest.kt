@@ -50,6 +50,11 @@ abstract class FiloTest {
         tutte.forEach { filo.aggiungi(it) }
         assertEquals(tutte, cose())
         assertEquals("ne dà solo quanti se ne chiedono, i più recenti", tutte.takeLast(2), cose(2))
+        val tardi = filo.aggiungi(CosaNelFilo.Nota("arrivata tardi"), quando = 1)
+        assertEquals("sta all'ora che le si dà", tardi, filo.flusso(200).first().first())
+        assertEquals(tardi, filo.leggi(tardi.id))
+        filo.togli(tardi.id)
+        assertEquals(null, filo.leggi(tardi.id))
     }
 
     @Test

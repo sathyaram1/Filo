@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { chiaviDelRegistroUnit } from '../../scripts/build-alarm.mjs';
-import { corsaIncompleta, fileRossi, ripassati } from '../../scripts/unit-con-riprova.mjs';
+import { corsaIncompleta, fileRossi } from '../../scripts/unit-con-riprova.mjs';
 import { testoFermo, testoRiepilogo } from '../../scripts/run-unit-tests.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -59,12 +59,6 @@ describe('quali file si rifanno', () => {
     const registro = `not ok 1 - due file appesi\n  ---\n  error: |-\n    TAP version 13\n${annidato}\n  ...\n${rosso(A)}# fail 2\n`;
     assert.equal(corsaIncompleta(registro), '', 'un rosso normale si riprova');
     assert.notEqual(corsaIncompleta(`${registro}${testoFermo([join(ROOT, B)], 4000)}\n`), '', 'detto dal lanciatore vero conta ancora');
-  });
-
-  test('ripassato è chi era rosso e alla riprova non lo è più; una riprova rotta non scagiona nessuno', () => {
-    assert.deepEqual(ripassati([A, B], { codice: 0, rossiRiprova: [] }), [A, B]);
-    assert.deepEqual(ripassati([A, B], { codice: 1, rossiRiprova: [A] }), [B]);
-    assert.deepEqual(ripassati([A, B], { codice: 1, rossiRiprova: [] }), [], 'rossa senza file: un lancio fallito, non due flaky');
   });
 });
 
@@ -124,6 +118,16 @@ describe('la corsa vera, contro un lanciatore finto', () => {
     assert.deepEqual(chiaviDelRegistroUnit(r.registro, ROOT), [`unit:${A}`], 'il flaky non diventa una chiave dell\'allarme');
     assert.match(r.stdout, /::warning::[^\n]*tests\/unit\/b\.test\.mjs/);
     assert.doesNotMatch(r.stdout, /::warning::[^\n]*a\.test\.mjs/);
+  });
+
+  // #1184.4: chi si blocca alla riprova passava per ripassato, e l'allarme non lo nominava.
+  test('una riprova che non arriva in fondo non scagiona nessuno, e l\'allarme nomina tutti i file', async () => {
+    for (const riprova of [`${rosso(A)}${testoFermo([join(ROOT, B)], 4000)}\n`, '[test:unit] non sono riuscito a lanciare node\n', 'rossa senza un file\n']) {
+      const r = await lancia([{ codice: 1, testo: rosso(A) + rosso(B, 2) }, { codice: 1, testo: riprova }]);
+      assert.equal(r.codice, 1, riprova);
+      assert.doesNotMatch(r.stdout, /::warning::/, riprova);
+      assert.deepEqual(chiaviDelRegistroUnit(r.registro, ROOT), [`unit:${A}`, `unit:${B}`], riprova);
+    }
   });
 
   test('un flaky e un file appeso: nessuna riprova, rosso, e il registro tiene la prima corsa intera', async () => {

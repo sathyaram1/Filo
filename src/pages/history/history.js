@@ -291,7 +291,12 @@
   const nodi = new WeakMap(); // voce → il suo nodo nell'elenco
 
   // Una voce tolta (dall'elenco o dal dettaglio): sparisce dove si vede, senza ridisegnare il resto.
+  // Non torna più: si chiede prima (#2556). Vero se è andata via.
   async function rimuovi(it) {
+    const ok = await window.SN_CONFIRM_UI.confirm({
+      title: I18n.t('history_remove_confirm_title'), text: I18n.t('history_remove_confirm'), okLabel: I18n.t('history_remove'),
+    });
+    if (ok !== true) return false;
     const r = await chrome.runtime.sendMessage({ type: MSG.REMOVE_HISTORY_ENTRY, id: it.id });
     dettagli.delete(it.id);
     items = r?.items || items.filter((x) => x.id !== it.id);
@@ -299,13 +304,14 @@
     // Un tipo d'azione può essere scomparso del tutto: riallinea il filtro.
     const prima = $('filter').value;
     buildFilterOptions();
-    if ($('filter').value !== prima) { render(); return; }
+    if ($('filter').value !== prima) { render(); return true; }
     // Ridisegnare da capo riporterebbe in cima chi ha scorso fino a questa voce: si toglie solo lei.
     const i = shown.findIndex((x) => x.id === it.id);
     const nodo = i >= 0 ? nodi.get(shown[i]) : null;
     if (i >= 0) { shown = shown.filter((x) => x.id !== it.id); if (i < drawn) drawn--; }
     if (nodo) nodo.remove();
     if (!shown.length && !aperta) showEmpty();
+    return true;
   }
 
   // ── Il dettaglio di una voce (#847) ─────────────────────────────────────
@@ -562,7 +568,7 @@
     apriMenu(e, e.clientX, e.clientY, [
       { label: I18n.t('history_copy'), onClick: () => copia(scritta(t)) },
       { label: I18n.t('history_remove'), onClick: async () => {
-        await rimuovi(items.find((x) => x.id === t.id) || { id: t.id });
+        if (!(await rimuovi(items.find((x) => x.id === t.id) || { id: t.id }))) return;
         const resto = voce.turni.filter((x) => x.id !== t.id);
         if (!resto.length) { tornaAllElenco(); return; }
         // Il dettaglio resta aperto sui turni rimasti.

@@ -4,11 +4,15 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,7 +85,7 @@ private fun vocePermesso(
 
 private fun voceUso(servizi: Servizi) = vocePermesso(
     servizi, Permesso.USO_DELLE_APP, "Vede quali app usi",
-    "Con l'uso dei giorni passati Filo ti mette sotto il dito le quattro app giuste. Resta tutto sul telefono. Senza, si basa su ciò che apri da Filo.",
+    "Con l'uso dei giorni passati Filo ti mette sotto il dito le quattro app giuste. Esce solo, di notte, quale app hai aperto dopo una ricerca a vuoto: si spegne da «Impara di notte». Senza, si basa su ciò che apri da Filo.",
     PassoDiAvvio.Quale.USO_DELLE_APP, "Fatto: ora vedo quali app usi",
 )
 
@@ -89,25 +93,33 @@ private fun voceNotifiche(servizi: Servizi): VoceDiPagina {
     val attivo = RestareAttivo(servizi.contesto)
     return vocePermesso(
         servizi, Permesso.NOTIFICHE, "Legge le notifiche",
-        "Per ora Filo le conta soltanto, e non escono dal telefono. Il telefono suona come sempre, con o senza.",
+        "Da solo questo permesso le fa ritrovare nel filo, una riga al giorno: il testo non esce dal telefono, che suona come sempre. Per toglierne il rumore c'è una riga a parte. " +
+            "Codici e link di accesso sono coperti, e di banche, pagamenti e salute resta scritto solo che è arrivata una notifica. " +
+            "Un messaggio cancellato da chi l'ha mandato sparisce anche da qui, se la sua notifica era ancora nella tendina.",
         PassoDiAvvio.Quale.NOTIFICHE, "Fatto: ora vedo le notifiche",
     ) {
-        listOf(VoceDiMenu(if (attivo.senzaLimiti) "Posso restare attivo in sottofondo · Controlla" else "Il telefono può chiudermi in sottofondo · Evita") { attivo.apri() })
+        listOf(VoceDiMenu(if (attivo.senzaLimiti) "Posso restare attivo in sottofondo · Controlla" else "Il telefono può chiudermi in sottofondo · Evita") {
+            attivo.guida?.let { Toast.makeText(servizi.contesto, it, Toast.LENGTH_LONG).show() }
+            attivo.apri()
+        })
     }
 }
 
 private fun vocePersone(servizi: Servizi) = vocePermesso(
     servizi, Permesso.PERSONE, "Cerca fra le persone",
-    "Scrivi un nome e Filo trova la persona nella rubrica. I nomi restano sul telefono. Senza, la ricerca trova app e impostazioni.",
+    "Scrivi un nome e Filo trova la persona nella rubrica. La rubrica resta sul telefono. Escono il nome e il numero di chi chiami, o a cui scrivi, con Filo: vanno ad Anthropic con le domande dei tre giorni dopo. Di notte esce il nome di chi hai aperto, o contattato con Filo, dopo una ricerca a vuoto, e si spegne da «Impara di notte». Senza, la ricerca trova app e impostazioni.",
 )
 
-/** Le impostazioni: le voci di tutte le aree, e in fondo perché Filo si è chiuso l'ultima volta, se è successo. */
+/**
+ * Le impostazioni: le voci di tutte le aree, e in fondo perché Filo si è chiuso l'ultima volta, se è successo. [arrivo]: il
+ * testo della voce che si cercava, da portare in vista.
+ */
 @Composable
-internal fun PaginaDiFilo(servizi: Servizi) {
+internal fun PaginaDiFilo(servizi: Servizi, arrivo: String? = null) {
     val riserva = remember { Riserva(servizi.contesto) }
     var chiusura by remember { mutableStateOf(riserva.chiusura()) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        servizi.aree.vociDiPagina.forEach { Voce(servizi, it) }
+        servizi.aree.vociDiPagina.forEach { Voce(servizi, it, arrivo == it.testo) }
         chiusura?.let {
             val testo = "Filo si è chiuso ${momento(it.quando, System.currentTimeMillis())}"
             RigaDiTesto(testo, menu = menuDellaChiusura(servizi.contesto, testo, it) { riserva.dimenticaChiusura(); chiusura = null }) { servizi.navigazione.apri(Avvisi.CHIUSURA) }
@@ -116,13 +128,18 @@ internal fun PaginaDiFilo(servizi: Servizi) {
 }
 
 @Composable
-private fun Voce(servizi: Servizi, voce: VoceDiPagina) {
+private fun Voce(servizi: Servizi, voce: VoceDiPagina, arrivo: Boolean) {
     val ambiente = LocalAmbiente.current
+    val siVede by remember(voce) { voce.siVede?.catch { emit(false) } ?: flowOf(true) }.collectAsState(voce.siVede == null)
+    if (!siVede) return
     // Una voce rotta non porta via le altre: il suo valore è sconosciuto.
     val valore by remember(voce) { voce.valore.catch { emit("—") } }.collectAsState(null)
+    val sotto by remember(voce) { voce.sotto?.catch { emit(null) } ?: flowOf(null) }.collectAsState(null)
     var dove by remember { mutableStateOf(Rect.Zero) }
+    val inVista = remember { BringIntoViewRequester() }
+    if (arrivo) LaunchedEffect(sotto != null || voce.sotto == null) { inVista.bringIntoView() }
     fun fai() { servizi.ambito.launch { voce.alTocco() } }
-    RigaDiTesto(voce.testo, Modifier.onGloballyPositioned { dove = it.boundsInRoot() }, valore = valore, menu = Menu(voce.testo, listOfNotNull(voce.spiegazione, voce.stato()).joinToString(" "), voce.menu())) {
+    RigaDiTesto(voce.testo, Modifier.bringIntoViewRequester(inVista).onGloballyPositioned { dove = it.boundsInRoot() }, sotto = sotto, intera = voce.sotto != null, valore = valore, menu = Menu(voce.testo, listOfNotNull(voce.spiegazione, voce.stato()).joinToString(" "), voce.menu())) {
         when (val prima = voce.prima()) {
             null -> fai()
             else -> ambiente.apri(Menu(voce.testo, prima, listOf(VoceDiMenu("Apri", ::fai))), dove)

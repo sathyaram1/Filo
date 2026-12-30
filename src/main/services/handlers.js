@@ -10,6 +10,7 @@ const {
 } = require('./impostazioniPerOrigine');
 const { origineDi, daUnSito, vietatoAllaPassword } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
+const { uscitaLetta } = require('./pavimentoIsolato');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
 const ConversazioniApp = require('./conversazioniApp');
@@ -130,7 +131,7 @@ async function eseguiAzioneFilo(action, {
   let impostazioni = {};
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
   // Alla conferma la richiesta non viaggia: valgono le parole dell'utente che la pagina rimanda, come per la porta delle uscite.
-  const ing = Levels ? Levels.ingressi(action, { richiesta: richiesta || parole, impostazioni }) : null;
+  const ing = Levels ? Levels.ingressi(action, { richiesta: richiesta || parole, impostazioni, uscitaLetta: await uscitaLetta(action) }) : null;
   if (!ing) {
     console.warn('[Filo] azione non registrata o senza costo, rifiutata:', type);
     return { executed: false, kept: false, rejected: true };

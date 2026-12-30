@@ -18,14 +18,26 @@ import red.filo.app.comune.archivio.lasciateInTesto
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.chi
+import red.filo.app.comune.contratti.senzaChiavi
+import red.filo.app.comune.contratti.soloChiavi
 
 /**
  * Ciò che sta nella barra adesso. È una sola per tutta l'app: una cosa condivisa da un'altra app, trascinata o scelta con
  * «Chiedi a Filo» arriva qui, dovunque sia la barra che si vede.
  */
 class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyList(), private val adesso: () -> Long = System::currentTimeMillis) {
-    data class Contenuto(val testo: String = "", val allegati: List<Allegato> = emptyList()) {
+    data class Contenuto(
+        val testo: String = "",
+        val allegati: List<Allegato> = emptyList(),
+        /** Il testo, o un suo pezzo, è stato detto al microfono. Va con la frase ovunque: sotto la risposta c'è «Ascolta». */
+        val aVoce: Boolean = false,
+        /** Mandata dalla barra sopra un'altra app: chi risponde lo deve sapere. Lo mette solo [prendi]. */
+        val sopraUnApp: Boolean = false,
+    ) {
         val vuoto get() = testo.isBlank() && allegati.isEmpty()
+
+        /** Ciò che ne resta, mandata o ricordata: di una barra con la sola chiave, niente. */
+        fun senzaLeChiavi() = copy(testo = if (soloChiavi(testo)) "" else senzaChiavi(testo), allegati = senzaChiavi(allegati))
     }
 
     /** Una frase rimasta a metà quando si è usciti da Filo. */
@@ -54,7 +66,12 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     /** Chi ha appena messo qui una cosa sta per chiedere qualcosa su di lei. */
     val vuoleLaTastiera: StateFlow<Boolean> = _vuoleLaTastiera.asStateFlow()
 
-    fun scrivi(testo: String) = _contenuto.update { it.copy(testo = testo) }
+    /** La barra che si vede adesso sta sopra un'altra app. */
+    @Volatile
+    var sopraUnApp = false
+
+    /** Una frase detta e poi corretta resta detta [aVoce]: smette solo quando la si cancella tutta. */
+    fun scrivi(testo: String, aVoce: Boolean = false) = _contenuto.update { it.copy(testo = testo, aVoce = testo.isNotBlank() && (aVoce || it.aVoce)) }
 
     fun allega(allegato: Allegato) {
         _tolti.update { prima -> prima.filterNot { it.chi == allegato.chi } }
@@ -110,7 +127,7 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
             if (com.testo.isBlank() && buoni.isEmpty()) return Contenuto()
             if (_contenuto.compareAndSet(com, Contenuto(allegati = rotti))) {
                 _tolti.value = emptyList()
-                return com.copy(allegati = buoni)
+                return com.copy(allegati = buoni, sopraUnApp = sopraUnApp)
             }
         }
     }
@@ -126,21 +143,7 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     /** Si esce da Filo: la barra torna vuota, e ciò che c'era scritto si ritrova fra le [lasciate]. */
     fun mettiDaParte() {
         val com = prendiTutto()
-        if (!com.vuoto) rimetti(Lasciata(adesso(), com))
-    }
-
-    /** Torna nella barra. Ciò che nel frattempo ci si era scritto prende il suo posto fra le [lasciate]. */
-    fun riprendi(lasciata: Lasciata) {
-        scorda(lasciata)
-        mettiDaParte()
-        _contenuto.value = lasciata.contenuto
-    }
-
-    fun scorda(lasciata: Lasciata) = _lasciate.update { it - lasciata }
-
-    /** Una frase appena scordata, dov'era. */
-    fun rimetti(lasciata: Lasciata) = _lasciate.update { prima ->
-        (prima.filter { it.contenuto != lasciata.contenuto } + lasciata).sortedByDescending { it.quando }.take(QUANTE)
+        if (!com.vuoto) _lasciate.update { prima -> (listOf(Lasciata(adesso(), com)) + prima.filter { it.contenuto != com }).take(QUANTE) }
     }
 
     fun siUsa(allegato: Allegato) = _stati.value[allegato.chi]?.siUsa != false
@@ -159,7 +162,7 @@ internal fun bozzaSalvata(contesto: Context): Pair<Bozza.Contenuto, List<Bozza.L
     // Allegati che non si leggono più non devono portarsi via la frase, né fermare l'app a ogni avvio.
     val allegati = runCatching { allegatiDaTesto(file.getString("allegati", null) ?: "[]") }.getOrDefault(emptyList())
     val lasciate = runCatching { lasciateDaTesto(file.getString("lasciate", null) ?: "[]") }.getOrDefault(emptyList())
-    return Bozza.Contenuto(file.getString("testo", null).orEmpty(), allegati) to lasciate
+    return Bozza.Contenuto(file.getString("testo", null).orEmpty(), allegati, file.getBoolean("a_voce", false)) to lasciate
 }
 
 /**
@@ -175,9 +178,12 @@ fun bozzaRicordata(contesto: Context, ambito: CoroutineScope): Bozza {
         // Riscrivere ciò che si è appena letto può solo passare sopra a una lettera scritta nel frattempo.
         combine(bozza.contenuto, bozza.lasciate, ::Pair).dropWhile { it == letta }.collect { (adesso, messeDaParte) ->
             file.edit {
-                putString("testo", adesso.testo)
-                putString("allegati", allegatiInTesto(adesso.allegati))
-                putString("lasciate", lasciateInTesto(messeDaParte))
+                // Una chiave incollata qui per sbaglio non deve restare in chiaro in un file.
+                val pulita = adesso.senzaLeChiavi()
+                putString("testo", pulita.testo)
+                putString("allegati", allegatiInTesto(pulita.allegati))
+                putBoolean("a_voce", pulita.aVoce)
+                putString("lasciate", lasciateInTesto(messeDaParte.map { it.copy(contenuto = it.contenuto.senzaLeChiavi()) }.filterNot { it.contenuto.vuoto }))
             }
         }
     }

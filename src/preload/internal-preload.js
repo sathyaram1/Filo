@@ -216,6 +216,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'feedback.js'));
   safe(path.join(CONTENT, 'redteamAttack.js'));
   safe(path.join(SHARED, 'tabColor.js'), 'SN_TAB_COLOR');
+  safe(path.join(SHARED, 'aStileFatto.js'), 'SN_A_STILE_FATTO'); // #3423.1 — PRIMA di pageColor
   safe(path.join(CONTENT, 'pageColor.js'));
   safe(path.join(CONTENT, 'riquadriDaTradurre.js')); // #1290.5 — PRIMA di translatePage
   safe(path.join(CONTENT, 'blocchiTradotti.js'));
@@ -238,6 +239,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'incolla.js')); // #2557 — PRIMA di actions.js, che lo prepara
   safe(path.join(CONTENT, 'actions.js'));
   safe(path.join(CONTENT, 'menuIcons.js'));
+  safe(path.join(CONTENT, 'combinazioni.js'));
   safe(path.join(CONTENT, 'rigaARiposo.js'));
   safe(path.join(CONTENT, 'content.js'));
   try {

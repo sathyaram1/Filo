@@ -38,17 +38,21 @@ Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
   "consiglio": { "opzione": 0, "perche": "" }, "blocca": true, "notePerAgenti": "ciò che hai già esplorato" }
 ```
 
-- Almeno due opzioni vere, ognuna con pro e contro. Niente nomi di file, funzioni, comandi né lineette: i dettagli
-  tecnici vanno in `notePerAgenti`.
+- Almeno due opzioni vere, ognuna con pro e contro. Niente lineette e, fuori dai `passi`, niente nomi di file, funzioni
+  o comandi: i dettagli tecnici vanno in `notePerAgenti`.
 - `blocca: true` ferma il lavoro finché risponde: quando andare avanti con la consigliata farebbe un danno che un altro
   giro non rimedia, o serve un fatto che sa solo lui. Con `false` si va avanti con la consigliata.
 - **Una scelta visiva si fa guardando**: ogni opzione porta anche `"bozza": "<percorso .png>"`, la schermata di come
   verrebbe (di com'è adesso, per «lasciare com'è»), tranne quella che non ha un aspetto. Stessa finestra e stesso stato in
   tutte: `npm run test:shoot -- --out <cartella fuori dal repo> "<scenario>"`. Nel ramo resta al più la bozza consigliata;
   come rifare le altre va in `notePerAgenti`.
-- **Un passo che può fare solo lui** (quali, lo dice la fine dell'elenco chiuso) è un «da fare»: `"tipo": "da_fare"`, i
-  passi in `problema`, il perché in `contesto`, un'opzione «Fatto» che riprende il lavoro, niente consiglio. Uno che può
+- **Un passo che può fare solo lui** (quali, lo dice la fine dell'elenco chiuso) è un «da fare»: `"tipo": "da_fare"`, la
+  guida in `passi`, il perché in `contesto`, un'opzione «Fatto» che riprende il lavoro, niente consiglio. Uno che può
   fare un agente, come impostare un modello predefinito, è un feedback.
+- **`passi` serve ogni volta che un'opzione chiede qualcosa alla macchina o alle credenziali dell'owner** (GitHub, un
+  segreto, Firebase), anche in una domanda: `"passi": [{ "testo": "", "link": "", "opzione": 0 }]`, uno per riga e in
+  ordine. `testo` è cosa apre, clicca o scrive, coi nomi di file e pulsanti come li vede; `link` l'indirizzo intero della
+  pagina, mai inventato (se non lo sai, dillo nel testo); `opzione` quella che lo chiede.
 
 ## Un guasto si dichiara nel rilascio
 
@@ -73,6 +77,11 @@ manutentore lo sblocca. Un comando negato dal controllo dei permessi non si ripr
 - `[nel file <percorso>, N caratteri: …]` nel payload è un campo uscito in un file: leggilo intero.
 - Dopo una compattazione rileggi interi ruolo e fascicolo: `node scripts/fascicolo.mjs --ticket <biglietto>` dice dove.
 - Nel brief delle ricerche che deleghi va il percorso della tua cartella.
+
+`payload.riavvio`, se c'è, dice che il contenitore di chi lavorava prima è
+ripartito da solo: `volte` di fila, `alle` che ora, e nel `testo` dov'era. I
+controlli già verdi che elenca dispatch li ha già segnati: non si rifanno
+finché il ramo non cambia.
 
 ## Comandi lunghi
 

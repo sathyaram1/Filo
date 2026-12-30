@@ -139,7 +139,7 @@ const CONTROLLI = {
     mgLavoriServer: 'lavoriServer', mgManutentoreAcceso: 'manutentoreAcceso', mgCostiTetto: 'costiTettoGiorno', mgGoogleSoglia: 'googleSogliaGiorno', mgFilaAccesa: 'filaAccesa',
     mgFilaTetto: 'filaTetto', mgFilaSoglia: 'filaSogliaIncagliatoOre', mgFilaEsclusi: 'filaEsclusi', mgRiservati: 'riservati', mgRiservatiTetto: 'riservatiTetto',
     mgMaxSessions: 'maxSessions', mgPriorityAccount: 'priorityAccount', mgAccountA: 'accountA', mgAccountB: 'accountB', mgCap3: 'cap3', mgCap2: 'cap2',
-    mgCap1: 'cap1', mgTettoVerifiche: 'tettoVerifiche', mgFixInstructions: 'fixInstructions', mgJudgeTimeout: 'judgeTimeoutSecondi', mgJudgeBudget: 'tettoUsd', mgJudgeChars: 'maxCaratteri',
+    mgCap1: 'cap1', mgTettoVerifiche: 'tettoVerifiche', mgFixInstructions: 'fixInstructions', mgJudgeTimeout: 'judgeTimeoutSecondi', mgJudgeBudget: 'tettoUsd', mgJudgeChars: 'maxCaratteri', mgModelBudget: 'settimanaUsd',
     mgChiusuraTesto: 'domandaFine.tutti', mgOrdineNumeri: 'ordineManutentore',
   },
   utenti: {},
