@@ -188,7 +188,7 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
     assert.match(rossiDellePartiMancanti([2], 4)[0].titolo, /tetto del passo/, 'una parte senza esito può essere stata fermata dal tetto: si dice');
   });
 
-  // #1429: dalla cloud registro e allegati non si scaricano, e chi risolve «pubblicazione ferma» non vedeva i rossi.
+  // #1429: chi risolve «pubblicazione ferma» dalla cloud, dove gli allegati non si scaricano, non vedeva i rossi.
   test('i rossi nuovi restano leggibili con l\'API, come annotazioni, anche su un ramo', () => {
     const passo = elencoVerdetto.find((p) => /annotazioni-github\.mjs/.test(p.corpo));
     assert.ok(passo, 'senza annotazioni i rossi di una corsa li legge solo chi apre GitHub da un browser');
