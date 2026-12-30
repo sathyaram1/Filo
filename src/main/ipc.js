@@ -392,6 +392,7 @@ function registerIpcHandlers() {
     } catch (_) {}
     event.returnValue = fermo;
   });
+  require('./services/memoriaPagineLocali').installa(ipcMain);
   // Lo dice solo per una pagina che sta davvero nella sessione di un file: un sito qualunque non lo fa comparire.
   ipcMain.on('filo:senza-rete', (event, url) => {
     try {
