@@ -623,15 +623,31 @@
     }
 
     // Tutti gli allegati di un gesto (una scelta, un rilascio, un incolla), poi un messaggio solo per quelli rimasti fuori.
+    // Finché un lavoro è in corso, «Invia» lo aspetta (#1664.2).
+    const lavori = new Set();
+    let durante = null;
     async function allega(lista, aggiungi = addAttachment) {
+      const lavoro = allegaTutti(lista, aggiungi);
+      lavori.add(lavoro);
+      try {
+        const detto = await lavoro;
+        if (durante) { if (detto) durante.push(detto); } else if (lista.length) statusEl.textContent = detto;
+      } finally { lavori.delete(lavoro); }
+    }
+    async function allegaTutti(lista, aggiungi) {
       const fuori = [];
       const avvisi = [];
-      for (const f of lista) {
-        const no = await aggiungi(f);
+      const voci = lista.map((f) => [f, prendiPosto(f)]);
+      if (voci.some(([, p]) => p)) { bumpSubmissionId(); mostraConto(); }
+      for (const [f, posto] of voci) {
+        if (activeRoot !== root) break;
+        const no = await aggiungi(f, posto).catch(() => scarto(f, 'non si legge', 'allegato'));
+        if (posto && images.includes(posto)) { images.splice(images.indexOf(posto), 1); nodi.get(posto)?.remove(); }
+        mostraConto();
         if (no && no.avviso) avvisi.push(`«${no.name}» ${no.avviso}.`);
         else if (no) fuori.push(no);
       }
-      if (!fuori.length) { if (lista.length) statusEl.textContent = avvisi.join(' '); return; }
+      if (!fuori.length) return avvisi.join(' ');
       const elenco = Feedback?.fraseAllegatiSaltati ? Feedback.fraseAllegatiSaltati(fuori)
         : fuori.map((f) => `«${f.name}»: ${f.reason}`).join('; ');
       const tipi = fuori.some((f) => f.reason === TIPO_NO)
