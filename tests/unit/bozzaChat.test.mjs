@@ -180,5 +180,5 @@ test('ogni nome che i dati riservati conoscono ferma anche la bozza', () => {
   const parole = (s) => s.split(/[^\p{L}\d]+/u).filter((x) => x && new RegExp(`^(?:${s})$`, 'i' + (s.includes('\\p{') ? 'u' : '')).test(x));
   const nomi = new Set([P.NOME_DEL_TITOLO, E.NOMI_CVV, E.CVV_ALTRE_LINGUE, P.NOMI_DEL_PIN, globalThis.SN_GUARDIANO_STATICO.NOME_CODICE, globalThis.SN_URL_EXFIL.PRESENTA.codice].flatMap(parole));
   assert.ok(nomi.size > 10, [...nomi].join(' '));
-  for (const n of nomi) assert.equal(Bozza.sembraSegreto(`${n} gatto`), true, n);
+  for (const n of nomi) assert.equal(await Bozza.sembraSegreto(`${n} gatto`), true, n);
 });
