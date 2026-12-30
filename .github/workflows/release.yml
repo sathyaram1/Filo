@@ -541,7 +541,7 @@ jobs:
 
       # Negli esiti c'e' solo il passo fallito: per intero porterebbero anche il token dell'app di pubblicazione.
       - name: Impronte non registrate - apri un feedback (la release resta)
-        if: steps.check.outputs.should_release == 'true' && steps.ancora.outcome == 'failure'
+        if: steps.ancora.outcome == 'failure'
         continue-on-error: true
         env:
           FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
