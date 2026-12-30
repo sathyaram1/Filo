@@ -34,7 +34,6 @@ cambiato.
 
 Il taccuino è la tua sola memoria e porta le indicazioni dell'owner: valgono finché ci sono.
 Un lavoro fermo per un guasto, o su una domanda fatta a te, riparte solo con una tua nota o un tuo sblocco.
-Un fidato in `design` col motivo `arenato` riparte solo con lo sblocco: la domanda all'owner si chiude da sé.
 
 I comandi li elenca `npm run manutentore`. Un rifiuto del server dice il perché e non si aggira.
 
