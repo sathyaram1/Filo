@@ -35,7 +35,7 @@
       'fascicolosanitario.gov.it', 'fascicolo-sanitario.it', 'sanita.finanze.it',
       'fascicolosanitario.regione.lombardia.it', 'salutelazio.it', 'synlab.it', 'cdi.it', 'lifebrain.it',
       'miodottore.it', 'idoctors.it', 'doctolib.it', 'doctolib.fr', 'doctolib.de', 'mychart.com',
-      'nhs.uk', 'patientaccess.com', 'unisalute.it',
+      'nhsapp.service.nhs.uk', 'patientaccess.com', 'unisalute.it',
       'sinfonia.regione.campania.it', 'apss.tn.it', 'trentinosalute.net', 'sabes.it', 'asrem.org', 'asppalermo.org',
       'aspct.it', 'aspag.it', 'aspcl.it', 'asptrapani.it', 'aspbasilicata.it', 'aressardegna.it', 'atssardegna.it',
       'asur.marche.it', 'asst-settelaghi.it', 'ats-milano.it', 'ats-brescia.it', 'ats-bergamo.it', 'ats-brianza.it',
