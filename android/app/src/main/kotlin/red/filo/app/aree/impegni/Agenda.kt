@@ -244,7 +244,7 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
         chieste -= r.chiave
         val salvata = r.copy(evento = evento)
         // Riscritta uguale sveglierebbe chi guarda la tabella, che la riguarderebbe e la riscriverebbe, senza fine.
-        if (tabella.leggi(r.chiave) != salvata) tabella.scrivi(salvata)
+        tabella.scrivi(salvata)
         rimettiLaSveglia()
         return salvata
     }
