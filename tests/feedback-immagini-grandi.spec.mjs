@@ -171,7 +171,7 @@ test('riquadro: una GIF animata oltre i 4 MB entra ferma, e il riquadro lo dice'
   }, gif.toString('base64'));
   await rilascia(page, '__gif', 'difetto.gif', 'image/gif');
   await expect(page.locator('.sn-fb-thumb img')).toHaveCount(1, { timeout: 20_000 });
-  await expect(page.locator('.sn-fb-status')).toContainText('«difetto.gif» entrata ferma');
+  await expect(page.locator('.sn-fb-status')).toContainText('«difetto.gif» parte ferma');
 });
 
 test('Gestione: una foto oltre i 4 MB allegata a una risposta sale rimpicciolita', async ({ openTab }) => {
