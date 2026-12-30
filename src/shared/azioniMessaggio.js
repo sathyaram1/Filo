@@ -50,10 +50,10 @@
   async function copiaTesto(testo, { scritto = '', html = '' } = {}) {
     const MSG = global.SN_MSG && global.SN_MSG.MSG;
     const formattato = html || htmlDi(scritto);
+    const voce = { text: testo, ...(formattato ? { html: formattato } : {}) };
+    const alMain = async (m) => (MSG && global.chrome && global.chrome.runtime ? global.chrome.runtime.sendMessage(m) : null);
     try {
-      const r = MSG && global.chrome && global.chrome.runtime
-        ? await global.chrome.runtime.sendMessage({ type: MSG.COPY_TEXT_TO_CLIPBOARD, text: testo, ...(formattato ? { html: formattato } : {}) })
-        : null;
+      const r = await alMain({ type: MSG.COPY_TEXT_TO_CLIPBOARD, ...voce });
       if (r && r.ok) return true;
     } catch (_) {}
     try {
