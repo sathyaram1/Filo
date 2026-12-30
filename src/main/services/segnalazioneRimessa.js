@@ -12,6 +12,8 @@ function chiaveRimessa(url, nome = CHIAVE) {
   let u;
   try { u = new URL(String(url || '')); } catch (_) { return null; }
   if (u.protocol === 'filo:') return nome;
+  // Per l'URL di Node un file del computer non ha origine, per la pagina sì.
+  if (u.protocol === 'file:') return `${nome}@file://`;
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
   return `${nome}@${u.origin}`;
 }
