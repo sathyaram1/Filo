@@ -157,7 +157,7 @@ test('e8 dalla chat della home: apri lo zip', async ({ app }) => {
   const z = await archivio(join(cartellaTemporanea('g5-'), 'dati.zip'), { 'uno.txt': '1', 'due.txt': '2' });
   const h = await home(app);
   await modelloFinto(app, [
-    { toolCalls: [{ id: 'c1', name: 'scheda', arguments: JSON.stringify({ op: 'apri', url: z }) }] },
+    { toolCalls: [{ id: 'c1', name: 'scheda', arguments: JSON.stringify({ azione: 'apri', url: z }) }] },
     { text: 'Aperto.' },
   ]);
   await chiedi(h, `apri ${z}`);
