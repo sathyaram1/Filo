@@ -53,7 +53,19 @@ data class RigaNotifica(
     val aspetta: Boolean? = null,
     /** Cosa dice, in breve. */
     val frase: String? = null,
+    /** L'ora della risposta che chi usa il telefono ha scritto dopo, se l'app la mostra fra i messaggi. */
+    val rispostaIl: Long? = null,
 ) {
+    /** L'ha mandata qualcuno, non un'app. */
+    val daUnaPersona: Boolean get() = riservata == null && (conversazione != null || mittente != null)
+
+    /** Una chat a due porta il nome di chi scrive. */
+    val inPrivato: Boolean get() = conversazione != null && conversazione == mittente
+    val inGruppo: Boolean get() = conversazione != null && !inPrivato
+
+    /** Un'app può riusare la stessa notifica per un'altra chat, e certe scrivono il nome solo nel titolo. */
+    fun stessaChat(altra: RigaNotifica): Boolean = (conversazione ?: mittente ?: titolo) == (altra.conversazione ?: altra.mittente ?: altra.titolo)
+
     // In tabella ci sono i nomi: non si cambiano più (InTestoTest).
     enum class Esito { SUONA, SENZA_SUONO, DA_PARTE }
     enum class Giudizio { DOVEVA_SUONARE, NON_DOVEVA_SUONARE }
