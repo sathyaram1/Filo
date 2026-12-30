@@ -1502,6 +1502,23 @@
     FOGLIO_COL_PROGRAMMA: 'foglio_col_programma', // { id } → { ok } | { ok: false, motivo }
     FOGLIO_NELLA_CARTELLA: 'foglio_nella_cartella', // { id } → { ok }
     FOGLIO_COME_TESTO: 'foglio_come_testo',       // { id } → { ok }: un CSV nella vista codice dell'Editor
+    // Un archivio o un file che Filo non mostra, aperto in filo://contenuto (#3496): solo da quella pagina, che nomina il
+    // file col suo id. Un esito { ok: false } porta `frase`; `chiede` ({ titolo, testo, parti, okLabel }) vuole un sì, e
+    // si rimanda con `confermato`: l'elenco dei `chiede` già accettati. Regole: services/archivi/contenuto.js, estrazione.js.
+    CONTENUTO_STATO: 'contenuto_stato',           // { id, password? } → { ok, tipo: 'archivio' | 'password' | 'file', … }
+    CONTENUTO_APRI: 'contenuto_apri',             // { id, nome, programma?, daFilo?, confermato? } → { ok, vai?, copia? }. `daFilo`: lo chiede il modello
+    CONTENUTO_APRI_COSI: 'contenuto_apri_cosi',   // { id, daFilo?, confermato? } → il file della pagina col suo programma
+    CONTENUTO_ESTRAI: 'contenuto_estrai',         // { id, nomi?, scegli?, dove?, confermato? } → { ok, nome, file, gettone, … }
+    CONTENUTO_FERMA: 'contenuto_ferma',           // { id } → { ok }
+    CONTENUTO_ANNULLA: 'contenuto_annulla',       // { id, gettone } → { ok, tolti, rimasti }
+    CONTENUTO_AVANZA: 'contenuto_avanza',         // { id } → { ok, lavoro: { fatti, totale } | null, testi: { letti, totale, finito } | null, mancano, perche }
+    CONTENUTO_PREPARA: 'contenuto_prepara',       // { id, nomi | intero } → { ok, gettone }: le copie per il trascinamento
+    CONTENUTO_TRASCINA: 'contenuto_trascina',     // { id, gettone } → { ok }
+    CONTENUTO_COPIA: 'contenuto_copia',           // { id, nomi } → { ok }: i file negli appunti
+    CONTENUTO_CERCA: 'contenuto_cerca',           // { id, testo } → { ok, file: [{ nome, brano }], testi, mancano: { [motivo]: { quanti, nomi } }, perche }: dentro i testi letti
+    CONTENUTO_TESTI: 'contenuto_testi',           // { id, max } → { ok, testo, letti, totale, nonLetti, finito, tagliato }: ciò che legge l'Aiuto
+    CONTENUTO_POSTO: 'contenuto_posto',           // { id, posto } → { ok }: dove si era, per ritrovarlo
+    CONTENUTO_MOSTRA: 'contenuto_mostra',         // { id, estratto? } → { ok }: nella cartella del sistema
     // I documenti dell'Editor dal più recente, per la sua carta nella home. Solo pagine filo://.
     EDITOR_RECENTI: 'editor_recenti',            // {} → { ok, totale, file: [{ id, titolo, modificato }] }
     EDITOR_DOCUMENTI_CAMBIATI: 'editor_documenti_cambiati', // broadcast {}: la collezione è cambiata, si rilegge
