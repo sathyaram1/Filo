@@ -268,7 +268,7 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
     let ffmpeg = '';
     try {
       // Un video del computer non aspetta yt-dlp: serve solo ffmpeg, che la prima volta scende con la sua barra.
-      ffmpeg = await trovaFfmpeg({ soloQuello: !!locale, avanza: ({ ricevuti, totale }) => programma(ricevuti, totale), strumenti });
+      ffmpeg = await trovaFfmpeg({ soloQuello: !!(locale || contesto), avanza: ({ ricevuti, totale }) => programma(ricevuti, totale), strumenti });
     } catch (e) {
       const frase = SV.frase(e && e.motivo ? e.motivo : Y.motivoProgramma(e));
       tutte((v) => v.fail(frase, { riprovabile: false }));
