@@ -339,10 +339,12 @@ const SISTEMI = [
   { nome: 'Windows, installa alla chiusura', piattaforma: 'win32', modo: 'chiusura' },
   { nome: 'Linux', piattaforma: 'linux' },
 ];
-const CASI_RIFIUTATI = [
+// `rimandata`: l'àncora arriva minuti dopo la pubblicazione, quindi la versione non si installa ma non è «non sicura» (#3779).
+const CASI_NON_INSTALLATI = [
   { cosa: 'impronta diversa da quella ancorata', sha: SHA_SOSTITUITO, ancora: ANCORATA },
-  { cosa: 'release senza àncora', sha: SHA_SOSTITUITO, ancora: SENZA_ANCORA },
-  { cosa: 'release senza àncora, anche con l\'impronta del file vero', sha: SHA_VERO, ancora: SENZA_ANCORA },
+  { cosa: 'release senza àncora', sha: SHA_SOSTITUITO, ancora: SENZA_ANCORA, rimandata: true },
+  { cosa: 'release senza àncora, anche con l\'impronta del file vero', sha: SHA_VERO, ancora: SENZA_ANCORA, rimandata: true },
+  { cosa: 'àncora senza questo file', sha: SHA_VERO, ancora: async () => ({ letta: true, impronte: { 'Filo-Mac.zip': 'Z' }, altre: true }), rimandata: true },
 ];
 
 for (const s of SISTEMI) {
