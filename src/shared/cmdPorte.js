@@ -255,5 +255,5 @@
     return esiti.includes('ignoto') ? { costo: 4, motivo: M.metaIgnota } : { costo: 0, motivo: '' };
   }
 
-  Object.assign(P, { puoAprire, costoDellePorte });
+  Object.assign(P, { puoAprire, costoDellePorte, daiProgrammi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
