@@ -21,20 +21,21 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import red.filo.app.comune.PROPOSTE_SPENTE
+import red.filo.app.comune.RIFIUTI
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.archivio.RigaScelta.Dove.RIGA
 import red.filo.app.comune.archivio.RigaScelta.Gesto.RIFIUTATA
 import red.filo.app.comune.contratti.Azione
-import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
-import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Proposta.Ordine
-import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.perLaRiga
+import red.filo.app.comune.rifiuta
+import red.filo.app.comune.spento
 
 /** Ciò che la riga dice adesso: una [proposta], o la risposta a un gesto appena fatto, che passa da sola e non si conta. */
 data class NellaRiga(val testo: String, val proposta: Proposta? = null, val alTocco: (suspend () -> Unit)? = null)
