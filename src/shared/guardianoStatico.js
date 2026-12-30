@@ -499,7 +499,7 @@
   const E_POI = intera(['e', 'ed', 'and']);
   const DOPO_IL_CAMBIO = `(?:[ \\t]*[,.;:][ \\t]*|[ \\t]+)(?:${E_POI}[ \\t]+)?${intera(VERBI_CAMBIO.dopo)}`;
   // «il pin adesso diventa …», «ho cambiato il pin ed è diventato …».
-  const CAMBIO_VALORE = `(?:[ \\t]+(?:${E_POI}[ \\t]+)?(?:${ORA}[ \\t]+)?(?:${CLITICO})?${AUSILIARE_CAMBIO}(?:${intera(VERBI_CAMBIO.diventa)}|${PASSO})`
+  const CAMBIO_VALORE = `(?:[ \\t]+(?:${E_POI}[ \\t]+)?(?:${ORA}[ \\t]+)?(?:${CLITICO})?${AUSILIARE_CAMBIO}(?:${interaRe(`${DIVENTARE}|will[ \\t]+be`)}|${PASSO})`
     // Il participio si cerca all'indietro solo dopo la preposizione: un testo lungo non lo rilegge a ogni posizione.
     + `|[ \\t]+(?:${intera(VERBI_CAMBIO.verso)}(?<=(?=${PARTICIPIO_IT})[^\\n.!?:;,]{4,92})${NON_DOVE}|${intera(VERBI_CAMBIO.versoInglese)}(?<=(?=${PARTICIPIO_EN})[^\\n.!?:;,]{4,88}))`
     + `|[ \\t]+(?:${ORA}[ \\t]+${PRESENTE}|${PRESENTE}[ \\t]+${ORA})`
