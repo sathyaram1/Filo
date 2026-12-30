@@ -73,6 +73,9 @@
     return 'testo';
   }
 
+  // Un editor che si dichiara «solo testo semplice»: un'immagine la prende solo la pagina, se ascolta l'incolla.
+  const soloTesto = (el) => /^plaintext/i.test(String(el?.contentEditable || ''));
+
   // Il campo del blocco sigillato (#471) prende un'immagine? Lo dice il browser dove sta il cursore, finché il fuoco è lì.
   function sigillatoRicco(ctx) {
     if (!ctx || ctx.kind !== 'sigillato' || !ctx.el || document.activeElement !== ctx.el) return false;
