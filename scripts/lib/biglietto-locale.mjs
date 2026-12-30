@@ -397,17 +397,28 @@ const DURATA_TOKEN_MS = 50 * 60 * 1000;
 let tokenDelProcesso = null;
 let tokenConiatoIl = 0;
 
-async function coniaDalPc() {
-  const { findAdminRefreshToken, mintIdToken } = await import('./firestore-auth.mjs');
-  const refresh = findAdminRefreshToken();
-  return refresh ? mintIdToken(refresh) : '';
+/** Quello che un comando di prima ha lasciato sul disco, o uno nuovo che si lascia lì. deps: { refresh, mint, cartella } */
+export async function coniaDalPc(nowMs = Date.now(), deps = {}) {
+  const auth = await import('./firestore-auth.mjs');
+  const refresh = deps.refresh || auth.findAdminRefreshToken();
+  if (!refresh) return '';
+  const disco = await import('./token-su-disco.mjs');
+  const pronto = disco.leggiToken(refresh, { nowMs, durataMs: DURATA_TOKEN_MS, cartella: deps.cartella });
+  if (pronto) return pronto;
+  const nuovo = { token: await (deps.mint || auth.mintIdToken)(refresh), coniatoIl: nowMs };
+  if (nuovo.token) disco.scriviToken(refresh, nuovo, { cartella: deps.cartella });
+  return nuovo;
 }
 
-/** Il token dell'owner del processo; `conia` lo sostituiscono le prove. */
+/** Il token dell'owner del processo; `conia` lo sostituiscono le prove, e risponde col token o con { token, coniatoIl }. */
 export async function tokenOwner(conia = coniaDalPc, nowMs = Date.now()) {
   if (!tokenDelProcesso || nowMs - tokenConiatoIl > DURATA_TOKEN_MS) {
     tokenConiatoIl = nowMs;
-    const p = Promise.resolve().then(conia);
+    const p = Promise.resolve().then(() => conia(nowMs)).then((r) => {
+      if (!r || typeof r !== 'object') return r;
+      if (tokenDelProcesso === p) tokenConiatoIl = r.coniatoIl;
+      return r.token;
+    });
     tokenDelProcesso = p;
     p.catch(() => { if (tokenDelProcesso === p) tokenDelProcesso = null; });
   }
