@@ -23,7 +23,8 @@ export async function dopo(html, fai) {
   const browser = await _electron.launch({ args: [join(QUI, 'finestra.cjs')] });
   try {
     const page = await browser.firstWindow();
-    await page.setContent(html);
+    await page.waitForURL(/vuota/);
+    await page.goto(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     await page.evaluate(ASCOLTA);
     await fai(page);
     return JSON.parse(await page.evaluate(STATO));
