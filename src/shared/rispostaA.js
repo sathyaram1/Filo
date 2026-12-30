@@ -146,11 +146,15 @@
     try { c = typeof trovaChat === 'function' ? trovaChat(r.chat) : null; } catch (_) { c = null; }
     const m = c && Array.isArray(c.messages) ? c.messages[r.i] : null;
     if (!m) return { ...r, manca: true };
-    const passo = passoDi(m.text, r);
+    const role = m.role === 'user' ? 'user' : 'filo';
+    const passo = passoDi(m.text, r, role);
+    // Uno scambio di un'altra app sta nel filo come una riga all'ora in cui è cominciato: è lì che porta il clic.
+    const inizio = c.app && c.messages[0] && typeof c.messages[0].ts === 'string' ? c.messages[0].ts : '';
     return {
       chat: r.chat, i: r.i, ts: typeof m.ts === 'string' ? m.ts : (r.ts || ''),
-      role: m.role === 'user' ? 'user' : 'filo',
+      role,
       testo: taglia(passo != null ? passo : m.text, max),
+      ...(inizio ? { inizio } : {}),
       ...(passo != null ? { passo: true, da: r.da, a: r.a } : {}),
       ...pos,
       ...(typeof m.esterno === 'string' && m.esterno ? { esterno: m.esterno } : {}),
