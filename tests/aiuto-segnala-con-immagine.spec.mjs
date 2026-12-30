@@ -138,7 +138,7 @@ test('nelle Preferenze parte l’immagine data all’Aiuto, e una che l’Aiuto 
   expect(p.images[0].dataUrl).toMatch(/^data:image\/png;base64,/);
 });
 
-test('un’immagine tolta nella conferma dell’Aiuto non parte, la segnalazione sì',async ({ app, openTab, testServer }) => {
+test('un’immagine tolta nella conferma dell’Aiuto non parte, la segnalazione sì', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await prepara(app, ['1']);
   const strato = await chiediConImmagine(app, openTab, testServer);
