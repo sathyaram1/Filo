@@ -51,7 +51,9 @@ async function trascrivi(id, { origin = '', annuncia = () => {} } = {}) {
           const i = mancano[k];
           const nuove = L.frasiConTempo(t, inizi[i], i + 1 < pezzi ? inizi[i + 1] : secondi, onda);
           const ora = Lettore.stato(id);
-          if (!ora.testo) ora.testo = { frasi: [], fatti: [], totale: pezzi };
+          // Nasce col primo pezzo arrivato: una trascrizione fallita prima non lascia un testo vuoto che sembra fatto.
+          if (!ora.testo) ora.testo = { frasi: [], fatti: [] };
+          ora.testo.totale = pezzi;
           aggiungi(ora.testo, i, nuove);
           ora.testo.completo = ora.testo.fatti.length >= pezzi;
           Lettore.salvaStato(id);
