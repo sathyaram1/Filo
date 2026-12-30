@@ -699,10 +699,10 @@
       const ok = makeBtn(row, okLabel, 'sn-confirm-btn-danger');
       ok.disabled = true;
 
-      const parola = () => input.value.trim().toLowerCase() === String(word).toLowerCase() && !allegati.oltre();
+      const parola = () => input.value.trim().toLowerCase() === String(word).toLowerCase() && !allegati.oltre() && !allegati.prepara();
       const aggiorna = () => {
         ok.disabled = !parola();
-        inAttesa(ok, parola() && !visto());
+        inAttesa(ok, parola() && !visto(), allegati.prepara());
       };
       const { visto, avanti } = tuttoVisto(box, aggiorna);
       const premi = (e) => {
