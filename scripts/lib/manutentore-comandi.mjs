@@ -694,6 +694,22 @@ export const COMANDI = Object.freeze({
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
     },
   },
+  // #3430: numero e sha stanno nel segnale `approvazione` e nel fermo del lavoro.
+  l4: {
+    valida: ([, cosa, n, sha]) => (['salta', 'rimanda'].includes(cosa) && numeroDi(n) && /^[0-9a-f]{40}$/i.test(String(sha || ''))
+      ? '' : 'l4 salta <N> <sha del commit bocciato, intero> | l4 rimanda <N> <sha> - (cosa correggere da stdin)'),
+    async esegui({ argv, arg, cred }) {
+      const dati = { numero: numeroDi(argv[2]), sha: String(argv[3]) };
+      if (arg === 'salta') {
+        const r = await chiama(cred, 'l4.salta', dati);
+        return esito(r, (x) => `#${x.numero}: controllo saltato, va alla fusione.`);
+      }
+      const testo = (await leggiStdin()).trim();
+      if (!testo) { console.error('RIFIUTATO: l4 rimanda vuole da stdin cosa correggere (l4 rimanda 812 <sha> - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
+      const r = await chiama(cred, 'l4.rimanda', { ...dati, testo });
+      return esito(r, (x) => `#${x.numero}: torna in correzione col tuo testo.`);
+    },
+  },
   quanto: {
     valida: ([, a]) => (a === undefined ? '' : num(a, 'quanto')),
     async esegui({ arg, cred }) { const r = await chiama(cred, 'stato', { quanto: arg ? numeroDi(arg) : '' }); return esito(r, (x) => righeQuanto(x.quanto).join('\n')); },
