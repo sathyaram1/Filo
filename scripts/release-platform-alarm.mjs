@@ -416,7 +416,7 @@ async function main() {
     pagina: paginaDellaVersione(rilasci, versione),
     ultima: ultimaPubblicata(rilasci),
   });
-  await inviaAllarme(titolo, testo, chiaviAllarme(piattaforma, { versione, rilasci, impronteLette: !!impronteDi }));
+  await inviaAllarme(titolo, testo, chiaviAllarme(piattaforma, { versione, rilasci, impronteLette: !!impronteDi, passo }));
 }
 
 // Il workflow lancia una COPIA di questo file, fuori dalla copia di lavoro: se
