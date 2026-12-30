@@ -22,7 +22,7 @@
       mappa.set(lettera, nome);
       if (!lunga) (prende ? conValore : nude).add(nome);
     }
-    return { corte: mappa, valore: conValore, senza: nude, apre: new Set(lista(apre)) };
+    return { corte: mappa, valore: conValore, senza: nude, apre: new Set(lista(apre)), attaccate: new Set(attaccate) };
   }
   const SOMME = tabella({
     corte: 'b=binary c=check t=text w=warn z=zero a=algorithm l=length', valore: 'algorithm length',
