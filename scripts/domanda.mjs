@@ -49,7 +49,7 @@ const USO = [
   '  smista mostra                         rilegge la domanda, il feedback da cui viene e il registro',
   '  smista guasto --chiave "<strumento>: <prima riga del rifiuto>" --titolo "…" --testo "…" | - --resoconto "…"',
   '                                        è un guasto, o un «da fare» che può fare un agente: feedback aperto o riusato, il lavoro fermo lo aspetta;',
-  '                                        se ce ne sono di aperti nelle ultime 24 ore prima li elenca, e si rilancia con',
+  '                                        se ce ne sono di già aperti prima li elenca, e si rilancia con',
   '                                        --visti N,M (nessuno copre la causa) o come qui sotto',
   '  smista guasto --di N --resoconto "…"  la causa la copre già il feedback N: il lavoro fermo aspetta quello',
   '  smista doppione --di D-k --testo "…" | -   chiede la stessa scelta di D-k, ancora viva: si chiude lì',
