@@ -43,6 +43,9 @@ internal class Riquadri(val servizi: Servizi, val adesso: () -> Long, fonti: () 
     // Il primo valore si legge subito: il riquadro compare insieme alla casa, senza spingere niente dopo.
     val stato: StateFlow<Stato> = impostazioni.flusso(Riquadro.DESCRIZIONE).map(::letto).stateIn(servizi.ambito, SharingStarted.Eagerly, letto(impostazioni.leggi(Riquadro.DESCRIZIONE)))
 
+    /** Riletto adesso: [stato] arriva un attimo dopo una scrittura. */
+    val attuale: Descrizione? get() = letto(impostazioni.leggi(Riquadro.DESCRIZIONE)).descrizione
+
     private fun posto(s: Stato, dove: Dove) = dove.takeIf { s.descrizione != null }
     override val dove: StateFlow<Dove?> = combine(stato, impostazioni.flusso(Riquadro.DOVE), ::posto)
         .stateIn(servizi.ambito, SharingStarted.Eagerly, posto(stato.value, impostazioni.leggi(Riquadro.DOVE)))
