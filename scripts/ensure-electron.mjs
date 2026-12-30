@@ -92,11 +92,26 @@ if (isInstalled()) {
 const ZIP_NAME = `electron-v${version}-linux-x64.zip`;
 const tmpZip = join(os.tmpdir(), ZIP_NAME);
 
+let attesa = '';
+try { attesa = String(JSON.parse(readFileSync(join(ELECTRON_DIR, 'checksums.json'), 'utf8'))[ZIP_NAME] || ''); } catch { /* lo dice il controllo qui sotto */ }
+if (!/^[0-9a-f]{64}$/.test(attesa)) {
+  log(`il pacchetto electron non dice l'impronta di ${ZIP_NAME} (checksums.json): senza, nessuno zip si estrae. Rifai \`npm ci\`.`);
+  process.exit(1);
+}
+
+/** Lo zip in `file` se ha l'impronta attesa, altrimenti null. */
+function seIntegro(file, label) {
+  const vera = createHash('sha256').update(readFileSync(file)).digest('hex');
+  if (vera === attesa) return file;
+  log(`SCARTATO lo zip da ${label}: l'impronta è ${vera}, quella del pacchetto npm ${attesa}.`);
+  return null;
+}
+
 function curlTo(url, dest, label) {
   log(`scarico Electron v${version} da ${label} con curl…`);
   try {
     execFileSync('curl', ['-sSL', '--fail', '--max-time', '300', '-o', dest, url], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
-    return dest;
+    return seIntegro(dest, label);
   } catch (e) {
     log(`  download da ${label} fallito: ${e && e.message ? e.message : e}`);
     return null;
