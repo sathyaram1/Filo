@@ -1,7 +1,6 @@
 package red.filo.app.aree.impegni
 
 import android.content.ContentUris
-import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Attendees
