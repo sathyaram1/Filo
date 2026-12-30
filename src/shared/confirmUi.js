@@ -526,10 +526,10 @@
     return { visto: visto_, avanti };
   }
 
-  function inAttesa(btn, attesa) {
+  function inAttesa(btn, attesa, prepara = '') {
     if (attesa) btn.setAttribute('aria-disabled', 'true');
     else btn.removeAttribute('aria-disabled');
-    btn.title = attesa ? 'Scorri fino in fondo per confermare' : '';
+    btn.title = prepara || (attesa ? 'Scorri fino in fondo per confermare' : '');
   }
 
   function buttonRow(box) {
