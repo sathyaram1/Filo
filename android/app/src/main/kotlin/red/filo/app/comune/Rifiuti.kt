@@ -2,6 +2,7 @@ package red.filo.app.comune
 
 import kotlinx.coroutines.flow.first
 import red.filo.app.comune.archivio.RigaScelta
+import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.archivio.RigaScelta.Dove.RIGA
 import red.filo.app.comune.archivio.RigaScelta.Gesto.RIFIUTATA
 import red.filo.app.comune.contratti.CosaNelFilo
