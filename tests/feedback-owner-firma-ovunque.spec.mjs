@@ -80,8 +80,7 @@ test('chat della home senza letture: la proposta confermata dall’owner è sua'
   ]);
 });
 
-test('chat che ha letto il web: la proposta confermata dall’owner parte con la sua prova ma resta di Filo', async ({ app, openTab }) => {
-  await accesso(app, { admin: true });
+async function chatCheHaLetto(app, openTab) {
   const letta = await app.evaluate(async () => {
     const C = globalThis.SN_FILO_CHATS;
     const c = await C.append(null, [
