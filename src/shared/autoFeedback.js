@@ -807,7 +807,6 @@
       return { kind: 'capability-gap', capabilityId: null, genericDesc: 'Richiesta di funzione non disponibile in Filo' };
     }
 
-    const hasComplaint = COMPLAINT_PHRASES.some((p) => replyNorm.includes(p));
     if (hasComplaint) {
       return {
         kind: 'complaint',
