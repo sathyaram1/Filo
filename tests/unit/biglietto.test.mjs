@@ -408,12 +408,12 @@ test('avvio: il figlio il cui biglietto del padre non si legge (file sparito, o 
   try {
     const s = server();
     const r = await B.avvio({ input: { session_id: 'figlio', source: 'startup' }, env: { FILO_BIGLIETTO_FILE: join(dir, 'sparito.json') }, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
-    assert.match(r.riga, /sporco/);
     const presa = s.chiamate.find((c) => c.op === 'prendi');
     assert.deepEqual([presa.sporco, presa.motivo], [true, 'file del biglietto del padre illeggibile']);
-    // Stato del padre che non risponde (funzione fredda): sporco anche se il padre era pulito.
+    assert.equal(s.biglietti[B.leggiFile(r.path).ticket].lettureEsterne, true);
+    // Stato del padre che non risponde (funzione fredda): il server sa comunque da chi viene, e gli dà la sua fiducia.
     const padre = scriviBiglietto(dir, 'padre', SEGRETO('p'), FP('3'));
-    const t = server({ [SEGRETO('p')]: { fiducia: 'fidato' } });
+    const t = server({ [SEGRETO('p')]: { fiducia: 'non_fidato' } });
     const lento = { ...t.deps, fetchImpl: async (url, init) => (JSON.parse(init.body).data.op === 'stato' ? Promise.reject(new TypeError('fetch failed')) : t.deps.fetchImpl(url, init)) };
     const r2 = await B.avvio({ input: { session_id: 'figlio2', source: 'startup' }, env: { FILO_BIGLIETTO_FILE: padre }, cwd: dir, deps: lento, haCredenziale: conCredenziale });
     assert.match(r2.riga, /sporco/);
