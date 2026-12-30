@@ -823,7 +823,7 @@ module.exports = function register(on, ctx) {
           try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(String(payload.submissionId))?.catch?.(() => {}); } catch (_) {}
           avvisoNellaFinestra(motivo, { errore: 'segnalazione_non_partita' });
         }
-        return { ok: false, frase: true, error: motivo };
+        return { ok: false, detto: true, frase: true, error: motivo };
       }
       const consegnato = esito.esito === 'consegnato';
       return { ok: true, queued: !consegnato, consegnato, id: r?.id, ...(esito.saltati ? { saltati: esito.saltati } : {}) };
