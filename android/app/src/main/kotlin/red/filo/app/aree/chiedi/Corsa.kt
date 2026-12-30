@@ -33,13 +33,14 @@ internal enum class Fermo(val errore: ErroreModello) {
     SOSPESO(ErroreModello.POSTO),
 }
 
-/** Ferme finché non c'è un posto, o finché non riparte la settimana. */
-internal val SENZA_POSTO = setOf(Fermo.LISTA, Fermo.LIMITE, Fermo.SOSPESO)
-
-/** Un'azione già cominciata. Senza [esito] l'app si è chiusa a metà: non si sa com'è finita, e non si rifà. [aspetta]: resta da toccare nel filo. */
-internal data class Fatto(val nome: String, val argomenti: String, val esito: String?, val riuscita: Boolean = false, val aspetta: Boolean = false) {
+/** Un'azione già cominciata. Senza [esito] l'app si è chiusa a metà: non si sa com'è finita, e non si rifà. [aspetta]: resta da toccare nel filo. [soloQui]: l'[esito] non esce dal telefono. */
+internal data class Fatto(val nome: String, val argomenti: String, val esito: String?, val riuscita: Boolean = false, val aspetta: Boolean = false, val soloQui: Boolean = false) {
     /** La frase di una che aspetta dice solo cosa farebbe: letta da sola sembra già fatta. */
-    val perIlModello get() = if (aspetta) "Non ancora fatta: nel filo c'è la sua riga, e parte quando l'utente la tocca. Diglielo, e non rifarla.\n$esito" else esito
+    val perIlModello get() = when {
+        soloQui -> "Fatta. L'esito l'utente lo legge già nel filo. Resta sul telefono e tu non lo vedi: non inventarlo, di' solo che è scritto lì."
+        aspetta -> "Non ancora fatta: nel filo c'è la sua riga, e parte quando l'utente la tocca. Diglielo, e non rifarla.\n$esito"
+        else -> esito
+    }
 }
 
 /** Un'azione che aspetta il sì. [scritta]: ciò che l'utente legge. [resta]: cosa ha detto il modello che verrebbe dopo. */
