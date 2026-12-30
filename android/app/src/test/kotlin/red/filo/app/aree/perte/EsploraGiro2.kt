@@ -293,6 +293,36 @@ class EsploraGiro2 {
     }
 
     @Test
+    fun `i un gruppo che suona sempre, quando chiede, aspetta e ha la risposta`() {
+        arriva("Reparto B", "Marco Finto", "Buongiorno", gruppo = true)
+        finche("giudicata") { notifiche().single().esito != null }
+        val azione = servizi.aree.azioni.first { it.nome == "filtro_fonte" }
+        println("ESITO i: " + runBlocking { azione.esegui(JSONObject().put("fonte", "Reparto B").put("come", "suona_sempre").put("app", "Chat Finta").put("tipo", "chat")) })
+        Thread.sleep(300)
+        arriva("Reparto B", "Marco Finto", "Chi fa il turno di domani?", gruppo = true)
+        finche("la riga ${riga()}") { riga().any { it.startsWith("1 per te") } }
+        finche("due ${tutte()}") { tutte().count { it.stato == Stato.PRONTA } == 2 }
+        apri()
+        siLegge("Manda a Reparto B")
+        println("ESITO i:\n" + schermo.onRoot().printToString())
+        // Mentre si scrive, arriva altro e si tocca «1 nuova».
+        schermo.onAllNodesWithText("Sì, vengo")[0].performClick()
+        campo("Reparto B").performTextReplacement("Lo faccio io")
+        arriva("Ada Finta", "Ada Finta", "Ci sei?")
+        siLegge("1 nuova")
+        siLegge("Lo faccio io")
+        schermo.onNodeWithText("1 nuova").performClick()
+        siLegge("Ada Finta")
+        siLegge("Lo faccio io")
+        // Filo riparte: la bozza c'è ancora.
+        chiude()
+        PerTe.con(servizi, Motore(servizi, Tempi(quiete = 100, limite = 500, conferma = 400, confermaTardi = 60_000)).also { it.avvia() })
+        finche("riparte") { PerTe.motore(servizi).quadro.value != null }
+        apri()
+        siLegge("Lo faccio io")
+    }
+
+    @Test
     fun `h letto altrove esce dal conto e resta con la risposta, cancellato no`() {
         arriva("Lia Finta", "Lia Finta", "Vieni stasera?")
         arriva("Ada Finta", "Ada Finta", "Ci sei?")
