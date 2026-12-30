@@ -114,7 +114,7 @@
     const tutto = String(s || testo || '');
     if (!d || !tutto.trim()) return false;
     const ruolo = role === 'user' ? 'user' : 'filo';
-    const passo = el ? passoSelezionato(el, tutto, sel) : null;
+    const passo = el ? passoSelezionato(el, tutto, ruolo, sel) : null;
     const Md = global.SN_MARKDOWN;
     const intero = s ? (ruolo === 'filo' && Md && Md.testo ? Md.testo(s) : s).trim() : String(testo).trim();
     return aggiungi({
