@@ -266,7 +266,7 @@ Filo per Android è un'altra app, e quello che c'è scritto sopra sul computer n
 
 **Cancellare.** Quello che sta sul telefono lo cancelli tu con «Cancella tutto». L'identità anonima e il posto restano sul server: per farli cancellare scrivi a hello@filo.red prima di cancellare i dati, perché dopo non c'è più modo di sapere quali erano i tuoi. Con la stessa mail fai cancellare una segnalazione, se mi dici cosa diceva.
 
-**Solo nella versione scaricata dal sito.** Quella non passa dal Play Store e fa tre cose in più. Chiede a GitHub se c'è una versione nuova, e la scarica. Col tuo permesso legge i nomi, i testi e le date di foto e file del telefono, per trovarli quando li cerchi e leggere i codici QR nelle schermate: restano sul telefono. E può usare le altre app al posto tuo, dopo che l'hai acceso: legge cosa c'è sullo schermo dell'app che usa e lo manda ad Anthropic, che decide il passo dopo.
+**Solo nella versione scaricata dal sito.** Quella non passa dal Play Store e fa tre cose in più. Chiede a GitHub se c'è una versione nuova, e la scarica. Col tuo permesso legge i nomi, i testi e le date di foto e file del telefono, per trovarli quando li cerchi e leggere i codici QR nelle schermate: restano sul telefono. E, se lo accendi, può leggere lo schermo delle app che scegli tu, mai di quelle delle banche: per ora ti mostra soltanto cosa legge, e niente di questo esce dal telefono.
 
 **Chi risponde di questi dati.** Io, Sathya: hello@filo.red. Filo per Android è per chi ha almeno 18 anni.
 
