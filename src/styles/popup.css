@@ -10,7 +10,7 @@
   width: var(--sn-popup-w);
   /* Dentro un riquadro incorporato lo "schermo" è il riquadro, spesso STRETTO: con una larghezza fissa
      il tasto di invio finisce tagliato fuori. Rete in px; la posa la rifinisce inline. */
-  max-width: calc(100vw - 16px);
+  max-width: calc(100vw / var(--sn-zoom, 1) - 16px);
   max-height: 480px;
   display: flex;
   flex-direction: column;
