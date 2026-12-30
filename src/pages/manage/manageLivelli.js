@@ -158,6 +158,7 @@
         for (const r of p.righe) {
           const el = document.createElement('div');
           el.className = 'mg-liv-riga';
+          if (r.nota) el.title = r.nota;
           const et = document.createElement('strong');
           et.textContent = `${r.etichetta}:`;
           const va = document.createElement('span');
