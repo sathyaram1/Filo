@@ -36,7 +36,7 @@ async function eseguiGiro(azioni, { contesto, fonti, avvia, dopo, fermo = () => 
 //   messaggio → quello che ha scritto l'utente: se chiede anche altro, le azioni fatte non bastano (#2349, #3760)
 //   cose      → quante cose chiede il messaggio secondo la corsia (SN_DOMANDE_TURNO), o null
 function chiudeIlTurno(esiti, { daLeggere, testo, messaggio = '', cose = null } = {}) {
-  return parlanoDaSe(esiti, { daLeggere, testo }) && !restaAltro(esiti, { messaggio, cose });
+  return parlanoDaSe(esiti, { daLeggere, testo }) && !restaAltro(esiti, { messaggio, cose, testo });
 }
 
 const inAttesaDellOk = (esiti) => esiti.some((e) => e && e.res && e.res.needsConfirm);
