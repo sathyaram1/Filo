@@ -3963,9 +3963,10 @@
     setTimeout(() => { try { el.remove(); } catch (_) {} edToastTempi.lascia(el); edCoda.disponi(); syncEdToastOverflow(); }, motionMs(220));
   }
   // `action` opzionale = { label, onClick, title?, durata? }: aggiunge un bottone cliccabile nel
-  // toast (es. "Annulla" dopo una modifica automatica di Filo).
+  // toast (es. "Annulla" dopo una modifica automatica di Filo). Con { resta, suChiudi } l'avviso aspetta che lo si chiuda.
   function showEditorToast(text, action) {
     const el = document.createElement('div');
+    if (action && action.suChiudi) el._suChiudi = action.suChiudi;
     el.className = 'ed-toast';
     const span = document.createElement('span');
     span.textContent = text;
