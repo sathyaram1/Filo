@@ -932,9 +932,11 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   const misure = [];
   let turnoPrima = null;
   for (const [id, { u, model, effort }] of usi) {
-    const { input, cacheWrite: cw, cacheRead: cr, output: out, fam, costo: c, cache, oltreSoglia, velocita } = valutaUso(u, model);
+    const valutata = valutaUso(u, model);
+    const { input, cacheWrite: cw, cacheRead: cr, output: out, fam, costo: c, cache, oltreSoglia, velocita } = valutata;
     const t = tratti.get(id);
-    const contesto = input + cw + cr;
+    const contesto = contestoDi(valutata);
+    const riscritti = tokRiscritti(turnoPrima ? turnoPrima.contesto : contestoPrima, valutata);
     if (turnoPrima && t && t.pulito && t.car > 0) misure.push({ car: t.car, token: contesto - turnoPrima.contesto - turnoPrima.out });
     turnoPrima = { contesto, out };
     rep.turns += 1;
