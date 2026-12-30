@@ -62,6 +62,7 @@ test('i tempi si leggono come li scrive la trascrizione, e un momento sbagliato 
   assert.match(C.normalizza([]).frase, /Mancano i momenti/);
   assert.match(C.normalizza([{ da: '2:00', a: '1:00' }]).frase, /finisce prima di cominciare/);
   assert.match(C.normalizza([{ da: '0:00', a: '25:00' }]).frase, /20:00/);
+  assert.equal(C.normalizza([{ da: '0:00', a: '25:00' }], { durataMax: Infinity }).pezzi.length, 1, 'il pezzo segnato dall’utente dura quanto vuole lui (#3491)');
   assert.match(C.normalizza(Array.from({ length: 31 }, () => ({ da: 0, a: 1 }))).frase, /31 clip.*30/);
   assert.equal(C.formatoDi(undefined), 'verticale');
   assert.equal(C.formatoDi('originale'), 'originale');
