@@ -53,7 +53,10 @@ open class FiloApp : Application(), ConServizi {
     }
 
     /** Con la casa di riserva accesa non parte niente: ciò che si è rotto è qui dentro. */
-    fun parti() = servizi.aree.avvia()
+    fun parti() {
+        Partenze.tieniQuelleDiPrima(this, servizi.impostazioni, accesePrima = listOf(Qr.INQUADRATI, Qr.SCHERMATE))
+        servizi.aree.avvia()
+    }
 
     /** Ogni parte di Filo apre un link così: passando di qui, le pagine del web restano dentro. Un'app scelta per nome no. */
     override fun startActivity(intent: Intent) = startActivity(intent, null)
