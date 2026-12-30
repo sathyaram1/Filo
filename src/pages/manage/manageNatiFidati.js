@@ -32,7 +32,7 @@
 
     let dati = { fidati: [], ignoti: [] };
     let lettoIl = 0;
-    let inLettura = false;
+    let lettura = 0; // vale solo l'ultima chiesta: una di prima di un gesto rimetterebbe le righe di allora
     let inCorso = false;
     let aperti = false;
     let esito = null; // { testo, il?, ids? }: con `ids` si annulla
