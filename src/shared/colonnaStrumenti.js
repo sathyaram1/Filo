@@ -30,7 +30,7 @@
     colonna.setAttribute('role', 'toolbar');
     colonna.setAttribute('aria-orientation', 'vertical');
     colonna.setAttribute('aria-label', 'Strumenti');
-    fianco.classList.add('cs-fianco');
+    if (fianco) fianco.classList.add('cs-fianco');
     fianco.hidden = true;
 
     const nomeDi = (id) => { const s = strumenti[id]; return (s && s.nome && s.nome()) || P.nome(app, id); };
