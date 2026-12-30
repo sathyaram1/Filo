@@ -719,7 +719,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
     expect((arrivati.at(-1).opts?.actions || []).map((a) => a.label), 'solo la presentazione ha un programma da offrire').toEqual(sel === '#diapo' ? ['Apri col suo programma'] : []);
   }
   expect(await schedeFile(app), 'nessuna scheda nuova').toBe(1);
-  await (await avvisi()).locator('.shell-notif.show', { hasText: /lettera\.docx/ }).last().locator('.shell-notif-action', { hasText: 'Apri col suo programma' }).click();
+  await (await avvisi()).locator('.shell-notif.show', { hasText: /spese\.pptx/ }).last().locator('.shell-notif-action', { hasText: 'Apri col suo programma' }).click();
   await expect.poll(() => app.evaluate(() => globalThis.__aperti), { timeout: 8000, message: 'il Word va al suo programma' }).toEqual([join(dir, 'lettera.docx')]);
 
   // Una cartella nascosta resta chiusa: lì il perché è proprio la sicurezza.
