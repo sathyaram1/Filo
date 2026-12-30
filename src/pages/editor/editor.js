@@ -1837,7 +1837,7 @@
   let nienteDaFare = null;
   function annullaFoglio(verso) {
     if (fotoScelta && fotoScelta.annulla(verso)) return;
-    if (RIGHE.annullaNelFoglio(verso === 'indietro' ? 'undo' : 'redo')) { onDocInput(); return; }
+    if (RIGHE.annullaNelFoglio(verso === 'indietro' ? 'undo' : 'redo')) return;
     tornaNelFoglio();
     if (nienteDaFare) removeEdToast(nienteDaFare);
     nienteDaFare = showEditorToast(verso === 'indietro' ? 'Niente da annullare.' : 'Niente da ripetere.');
