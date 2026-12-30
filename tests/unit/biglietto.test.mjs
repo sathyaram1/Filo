@@ -17,6 +17,7 @@ import { SESSION_MARKERS } from '../../scripts/lib/branch-integrity.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FP = (c) => c.repeat(64);
 const SEGRETO = (c) => c.repeat(43);
+const LETTI = [{ tipo: 'feedback', id: 'f8' }];
 
 function repo() {
   const dir = cartellaTemporanea('biglietto-');
