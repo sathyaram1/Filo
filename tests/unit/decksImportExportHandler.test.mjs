@@ -47,20 +47,7 @@ globalThis.SN_SCRYFALL = {
   search: async () => ({ cards: [], hasMore: false, query: '' }),
 };
 
-// Store in-memory: get/put/edit/list, come deckStore.js reale ma senza disco.
-const db = new Map();
-globalThis.SN_DECK_STORE = {
-  get: async (id) => db.get(id) || null,
-  put: async (deck) => { db.set(deck.id, deck); return deck; },
-  edit: async (id, fn) => {
-    const d = db.get(id);
-    if (!d) return null;
-    const next = fn(d);
-    if (next !== d) db.set(id, next);
-    return next;
-  },
-  list: async () => [...db.values()],
-};
+const { db } = mazziSuDisco();
 
 // Cosa decide il modello, coi campi di una volta: il primo giro li chiama come strumenti, quello dopo gli esiti scrive.
 let aiReply = '{}';
