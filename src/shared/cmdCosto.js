@@ -128,14 +128,17 @@
   // Un autore che non dice chi è (o che dipende da una variabile) è lo stesso per tutti gli sconosciuti: un sì dato a uno
   // varrebbe per ogni altro, quindi non si ricorda e non è mai fidato (#1908.2).
   const IGNOTO = 'ignoto';
-  const senzaNome = (a) => !a || (!/^file:/.test(a) && (a === IGNOTO || /[$`{}]|%[^%\s]+%/.test(a)));
-  // Chi tiene un indirizzo; se l'indirizzo non lo dice, il file in cui atterra o l'indirizzo stesso.
+  const conVariabile = (a) => /[$`{}]|%[^%\s]+%/.test(a);
+  // `file:` davanti a un percorso risolto è un file preciso anche con un `$` nel nome.
+  const senzaNome = (a) => !a || a === IGNOTO || (!/^file:/.test(a) && conVariabile(a));
+  // Chi tiene un indirizzo; se l'indirizzo non lo dice, il file in cui atterra o l'indirizzo stesso. Un `file:` scritto nel
+  // comando non è un percorso risolto: con una variabile può essere ogni volta un altro.
   function autoreDa(url, file = '') {
     const chi = P.autoreDi(url);
     if (!senzaNome(chi)) return chi;
     if (file) return `file:${file}`;
     const u = String(url || '').trim().toLowerCase();
-    return senzaNome(u) ? IGNOTO : u;
+    return !u || conVariabile(u) ? IGNOTO : u;
   }
   const fidato = (autore, c) => !senzaNome(String(autore).toLowerCase()) && c.fiducia.fidati.includes(String(autore).toLowerCase());
   const segnaFiducia = (autore, c, cosa) => { if (c.note && !senzaNome(String(autore).toLowerCase())) c.note.fiducia.set(String(autore).toLowerCase(), cosa); };
