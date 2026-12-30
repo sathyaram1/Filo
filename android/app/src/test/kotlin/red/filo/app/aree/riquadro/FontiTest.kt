@@ -74,7 +74,7 @@ class FontiTest {
         assertEquals(Detto("8°", "Lodi, poco nuvoloso"), f.dice(meteo))
         assertEquals("5–8°", f.dice(meteo.copy(quando = Cosa.Meteo.Quando.OGGI)).testo)
         assertEquals("Lodi oggi, pioggia leggera dalle 17:00", f.dice(meteo.copy(quando = Cosa.Meteo.Quando.OGGI)).sotto)
-        assertEquals(Detto("-1–4°", "Lodi domani, nebbia"), f.dice(meteo.copy(quando = Cosa.Meteo.Quando.DOMANI)))
+        assertEquals(Detto("da -1 a 4°", "Lodi domani, nebbia"), f.dice(meteo.copy(quando = Cosa.Meteo.Quando.DOMANI)))
         f.chiedi(meteo)
         assertEquals("/meteo?lat=45.3&lon=9.5", chieste.single().target)
         assertTrue("chi non dice chi è viene rifiutato", chieste.single().headers["User-Agent"]!!.startsWith("Filo/"))
