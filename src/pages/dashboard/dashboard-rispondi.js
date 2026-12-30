@@ -362,7 +362,7 @@
         ...(typeof x.inizio === 'string' ? { inizio: x.inizio } : {}), role, manca: x.manca === true, scritto: '',
         ...(x.passo === true && Number.isInteger(x.da) && Number.isInteger(x.a) ? { passo: true, da: x.da, a: x.a } : {}),
         ...(Number.isInteger(x.pos) && x.pos > 0 ? { pos: x.pos } : {}),
-        testo: x.passo === true ? testoDelPasso(s, role) : (Md && Md.testo ? Md.testo(s) : s).trim(),
+        testo: x.passo === true ? s : (Md && Md.testo ? Md.testo(s) : s).trim(),
       };
     });
   }
