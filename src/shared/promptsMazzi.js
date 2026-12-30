@@ -47,7 +47,9 @@
       `MAZZO CORRENTE: "${deckName || '(senza nome)'}"\n` +
       `Commander: ${commanderName || '(non impostato)'}\n` +
       `Color identity: ${identity || '(nessun vincolo)'}\n` +
-      `Carte nel mazzo (nome — tag):\n${deckCards || '(vuoto)'}\n\n` +
+      (view ? `${view}\n` : '') +
+      `Carte nel mazzo (copie se più d'una, nome, costo di mana, tipo — tag):\n${deckCards || '(vuoto)'}\n\n` +
+      `MODIFICHE DEL MAZZO CHE SI POSSONO ANNULLARE, dalla più recente:\n${changes || '(nessuna)'}\n\n` +
       `ALTRI MAZZI DELL'UTENTE (per le richieste che citano un altro mazzo):\n${otherDecks || '(nessuno)'}`,
 
     decksChat: (payload) => PROMPTS.decksChatStatic() + PROMPTS.decksChatContext(payload || {}),
