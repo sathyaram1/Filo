@@ -14,25 +14,25 @@
   function crea({ pannello, suSposta }) {
     // Il posto scelto, in px da sinistra e dal basso: il pannello ci torna quando la finestra si riallarga.
     let scelto = null;
-    const di = (el) => (scelto && scelto.el === el ? scelto : null);
 
-    function riposa() {
-      const el = pannello();
-      const p = el && di(el);
-      if (!p) return;
-      const w = el.offsetWidth;
-      const left = Math.min(Math.max(0, window.innerWidth - w), Math.max(0, p.left));
-      // Ancorato in basso: ridotto, la casella resta dov'è.
-      const bottom = Math.round(Math.min(Math.max(0, window.innerHeight - el.offsetHeight), Math.max(0, p.bottom)));
-      el.style.left = `${left}px`;
-      el.style.right = 'auto';
-      el.style.top = 'auto';
-      el.style.bottom = left + w > window.innerWidth - ANGOLO_PX ? `max(${bottom}px, var(--filo-avvisi-barra, 0px))` : `${bottom}px`;
+    const dentro = (v, max) => Math.min(Math.max(0, max), Math.max(0, v));
+    const entro = (el, p) => ({
+      el, left: dentro(p.left, window.innerWidth - el.offsetWidth), bottom: dentro(p.bottom, window.innerHeight - el.offsetHeight),
+    });
+
+    function posa(p) {
+      const s = p.el.style;
+      s.left = `${p.left}px`;
+      s.right = 'auto';
+      s.top = 'auto';
+      // Ancorato in basso: quando si riduce, la casella resta dov'è.
+      const basso = `${Math.round(p.bottom)}px`;
+      s.bottom = p.left + p.el.offsetWidth > window.innerWidth - ANGOLO_PX ? `max(${basso}, var(--filo-avvisi-barra, 0px))` : basso;
     }
 
     function metti(el, left, bottom) {
-      scelto = { el, left, bottom };
-      riposa();
+      scelto = entro(el, { left, bottom });
+      posa(scelto);
       if (el.dataset.spostata) return;
       el.dataset.spostata = '1';
       suSposta();
@@ -59,21 +59,18 @@
       const r = el.getBoundingClientRect();
       if (rect.right <= r.left || rect.left >= r.right || rect.bottom <= r.top || rect.top >= r.bottom) return;
       const aDestra = (rect.left + rect.right) / 2 > window.innerWidth / 2;
-      metti(el, aDestra ? MARGINE : window.innerWidth - el.offsetWidth - MARGINE, di(el) ? scelto.bottom : MARGINE);
+      metti(el, aDestra ? MARGINE : window.innerWidth - el.offsetWidth - MARGINE, scelto && scelto.el === el ? scelto.bottom : MARGINE);
     }
 
     window.addEventListener('mousemove', (e) => {
       if (presa && presa.el === pannello()) metti(presa.el, presa.left + e.clientX - presa.x, presa.bottom - (e.clientY - presa.y));
     });
-    // Lasciato oltre il bordo, il posto scelto è quello che si vede: riallargando la finestra non salta fuori da lì.
-    window.addEventListener('mouseup', () => {
-      const el = presa && presa.el;
-      presa = null;
-      if (!el || el !== pannello()) return;
-      const r = el.getBoundingClientRect();
-      metti(el, r.left, Math.min(scelto.bottom, Math.max(0, window.innerHeight - r.height)));
+    window.addEventListener('mouseup', () => { presa = null; });
+    window.addEventListener('resize', () => {
+      const el = pannello();
+      // Nascosto non si misura: si rimette quando torna in vista, alla prima misura della finestra.
+      if (el && scelto && scelto.el === el && el.offsetWidth) posa(entro(el, scelto));
     });
-    window.addEventListener('resize', riposa);
 
     return { trascinabile, scosta };
   }
