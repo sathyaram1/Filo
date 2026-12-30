@@ -562,7 +562,7 @@
       if (n === campo) return false;
       let items = null;
       const icona = n.closest('[data-strumento]');
-      if (icona) items = [...voci(icona.dataset.strumento), ...dove(icona.dataset.strumento)];
+      if (icona) items = [...voci(icona.dataset.strumento), RIGA, delPosto(icona.dataset.strumento)];
       else if (n.closest('.lv-mini')) items = voci('fotogramma');
       else if (n.closest('.lv-pannello')) items = voci('pezzo');
       else if (n.closest('.lv-piu, .lv-colonna, .lv-altri')) items = [scelta('Rimetti come all’inizio', false, () => disponiStrumenti('rimetti'))];
