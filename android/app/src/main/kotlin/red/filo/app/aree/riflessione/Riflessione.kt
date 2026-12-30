@@ -69,6 +69,9 @@ object Riflessione : Area {
 
     private fun seAcceso(si: Boolean) = if (si) "Acceso" else "Spento"
 
+    /** Chi usa il posto offerto dall'owner non paga le risposte: per lui dollari non se ne scrivono. */
+    private fun siPaga(servizi: Servizi) = servizi.modello.limiti.prezzo != null
+
     @OptIn(ExperimentalCoroutinesApi::class)
     internal fun spesoQuestoMese(servizi: Servizi, adesso: () -> Long = System::currentTimeMillis) = mesi(adesso).flatMapLatest { servizi.archivio.riflessione().speso(it.inizio) }
 
