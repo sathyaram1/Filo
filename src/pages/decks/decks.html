@@ -373,9 +373,9 @@
     .dk-stop:hover, .dk-stop:focus-visible { border-color: var(--sn-accent); background: var(--sn-hover); outline: none; }
     .dk-stop:active { color: var(--sn-accent); }
     /* Invio a chat occupata: il tasto che la tiene si accende un attimo. */
-    .dk-stop.dk-nudge { animation: dk-stop-nudge calc(.9s * var(--sn-motion, 1)) ease; }
+    .dk-stop.dk-nudge { border-color: var(--sn-accent); color: var(--sn-accent); background: var(--sn-hover); animation: dk-stop-nudge calc(.9s * var(--sn-motion, 1)) ease; }
     @keyframes dk-stop-nudge {
-      0%, 100% { border-color: var(--sn-border); }
+      0%, 100% { border-color: var(--sn-border); color: var(--sn-fg); background: var(--sn-bg); }
       20%, 60% { border-color: var(--sn-accent); color: var(--sn-accent); background: var(--sn-hover); }
     }
 
