@@ -603,7 +603,7 @@
     // `npx --version` chiede solo la versione: non lancia niente. Yarn invece lancia il programma che il progetto indica
     // (`yarn-path`), anche per dire la versione.
     const domanda = det.level === 1 && P.isVersionQuery(dequote(raw), c);
-    const inst = domanda ? null : P.installazione(parole);
+    const inst = domanda ? null : P.installazione(parole, P.incerteDi(raw, c));
     const lancio = domanda ? (prog === 'yarn' ? { argomenti: [], comandi: [] } : null) : inst ? (inst.lancio ? inst : null) : LANCIATORI.has(prog) ? { argomenti: parole.slice(1), comandi: [] } : P.lanciaDaQui(parole);
     if (inst) d = costoInstallazione(d, inst, c);
     else if (prog === 'git') d = costoGit(d, parole, c);
