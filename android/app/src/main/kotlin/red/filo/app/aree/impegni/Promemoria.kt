@@ -124,7 +124,7 @@ internal class CambiaPromemoria(private val mosse: Mosse) : Azione {
     }
 
     private suspend fun trova(argomenti: JSONObject): List<RigaImpegno> {
-        val vivi = agenda.tutti.first().filter { it.siRicorda || it.proposto }
+        val vivi = agenda.tutti.first().filter { it.siRicorda || it.proposto || it.inSospeso(agenda.adesso()) }
         argomenti.testo(CHIAVE)?.let { chiave -> return vivi.filter { it.chiave == chiave } }
         val quale = argomenti.testo("quale").orEmpty()
         vivi.filter { it.scritto(agenda.adesso()) == quale }.ifEmpty { null }?.let { return it }
