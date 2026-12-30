@@ -992,7 +992,7 @@ test('#3796: con un numero scritto su due feedback i comandi accettano l\'id che
     leggi: [200, { ok: true, scheda: { num: '900', priorita: 1 } }],
     schede: [200, { ok: true, schede: [] }],
     priorita: [200, { ok: true, numero: '900', priorita: 2 }],
-    nota: [200, { ok: true, numero: '900' }],
+    sblocca: [200, { ok: true, numero: '900' }],
     dacapo: [200, { ok: true, numero: '900' }],
     pacchetto: [200, { ok: true, numero: '901', unisce: ['900', '902'] }],
   });
