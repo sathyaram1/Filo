@@ -32,53 +32,76 @@
       directories host-directories parent if-modified-since use-server-timestamps http-keep-alive dns-cache
       restrict-file-names start-pos iri cookies hsts netrc spider secure-protocol`)),
   });
-  const DI = { curl: CURL, wget: WGET };
+  // Di git si dichiarano solo le opzioni con un valore: senza le altre un nome accorciato non si scioglie (`--t` è `--tags`).
+  const soloIntere = (T) => daTabella({ ...T, valore: new Set(T.lunghe.keys()), senza: new Set() }, { tutti: [] });
+  const DI = { curl: CURL, wget: WGET, git: soloIntere(OPZIONI_RETE.git), 'git clone': soloIntere(OPZIONI_RETE['git clone']) };
 
-  // { opzioni: [{ nome, valore, no }], operandi, ignota, ignote }: `ignota` se una parola non si sa leggere, `ignote` le
-  // lunghe che non sono di una sola. La lettura vale per ogni programma con getopt_long: chi ne ha bisogno passa la sua
-  // tabella (cmdElenchi.js).
+  // { opzioni: [{ nome, valore, no }], operandi, ignota, ignote, tutte }: `ignota` se una parola non si sa leggere, `ignote`
+  // le lunghe che non sono di una sola, `tutte` ogni voce nell'ordine, `i` la parola dove sta il valore. La lettura vale per
+  // ogni programma con getopt_long: chi ne ha bisogno passa la sua tabella (cmdElenchi.js).
   function opzioniRete(prog, testi) {
     const r = leggiOpzioni(DI[prog], testi);
     // `wget -e nome=valore` vale l'opzione che nomina.
     return { ...r, opzioni: r.opzioni.map((o) => (o.nome === 'execute' ? rigaDiWget(o) : o)) };
   }
   function leggiOpzioni(tab, testi) {
-    const out = { opzioni: [], operandi: [], ignota: false, ignote: [] };
+    const out = { opzioni: [], operandi: [], ignota: false, ignote: [], tutte: [] };
     let fine = false;
     for (let i = 0; i < testi.length; i++) {
       const t = String(testi[i]);
-      if (fine || !t.startsWith('-') || t === '-') { out.operandi.push(t); continue; }
+      const opzione = (nome, no, valore) => { const o = { nome, no, valore, i, scritta: t }; out.opzioni.push(o); out.tutte.push(o); };
+      if (fine || !t.startsWith('-') || t === '-') { out.operandi.push(t); out.tutte.push({ arg: t, i }); continue; }
       if (t === '--') { fine = true; continue; }
       if (t.startsWith('--')) {
         const k = t.indexOf('=');
-        const r = nomeIntero(tab, t.slice(2, k < 0 ? undefined : k));
-        if (!r) { out.ignota = true; out.ignote.push(t.slice(2, k < 0 ? undefined : k).toLowerCase()); continue; }
+        const scritto = t.slice(2, k < 0 ? undefined : k);
+        const r = nomeIntero(tab, scritto);
+        if (!r) { out.ignota = true; out.ignote.push(scritto.toLowerCase()); out.tutte.push({ nome: scritto.toLowerCase(), valore: null, i, scritta: t }); continue; }
         const valore = !tab.valore.has(r.nome) ? null : k >= 0 ? t.slice(k + 1) : String(testi[++i] ?? '');
         // Una `{{variabile}}` di curl vale come una della shell: cosa contiene non si sa.
-        out.opzioni.push({ nome: r.nome, no: r.no, valore: r.espande ? valore.replace(/\{\{[^{}]*\}\}/g, '$ignota') : valore });
+        opzione(r.nome, r.no, r.espande ? valore.replace(/\{\{[^{}]*\}\}/g, '$ignota') : valore);
         continue;
       }
       for (let k = 1; k < t.length; k++) {
         if (tab.negate && t[k] === 'n' && k + 1 < t.length) {
           for (const x of t.slice(k + 1)) {
-            if (tab.negate.has(x)) out.opzioni.push({ nome: tab.negate.get(x), no: true, valore: null }); else out.ignota = true;
+            if (tab.negate.has(x)) opzione(tab.negate.get(x), true, null); else out.ignota = true;
           }
           break;
         }
         const nome = tab.corte.get(t[k]);
         if (!nome) { out.ignota = true; continue; }
-        if (tab.attaccate && tab.attaccate.has(t[k])) { out.opzioni.push({ nome, no: false, valore: t.slice(k + 1) || null }); break; }
-        if (!tab.valore.has(nome)) { out.opzioni.push({ nome, no: false, valore: null }); continue; }
-        out.opzioni.push({ nome, no: false, valore: t.slice(k + 1) || String(testi[++i] ?? '') });
+        if (tab.attaccate && tab.attaccate.has(t[k])) { opzione(nome, false, t.slice(k + 1) || null); break; }
+        if (!tab.valore.has(nome)) { opzione(nome, false, null); continue; }
+        const attaccato = t.slice(k + 1);
+        opzione(nome, false, attaccato || String(testi[++i] ?? ''));
         break;
       }
     }
     return out;
   }
 
+  // La stessa lettura per chi cerca i siti e i testi che escono (indirizziDelComando.js): { nome, classe, valore, i } per
+  // un'opzione (classe e valore solo se ne ha uno), { arg, i } per un indirizzo. null per gli altri programmi. Di
+  // un'opzione che non si conosce il valore dopo `=` si guarda lo stesso.
+  function argomentiDiRete(prog, testi) {
+    if (!DI[prog]) return null;
+    return leggiOpzioni(DI[prog], testi).tutte.map((o) => {
+      if (o.arg != null) return o;
+      const [, uguale] = /^--[^=]*=(.*)$/s.exec(o.scritta) || [];
+      const valore = o.valore != null ? o.valore : uguale;
+      if (valore == null || o.i >= testi.length) return { nome: o.nome };
+      const nome = o.nome.replace(/^expand-/, '');
+      const letta = { nome, classe: classeDiRete(prog, nome), valore, i: o.i, espansa: /^--expand-/i.test(o.scritta) && /\{\{|\$ignota/.test(valore) };
+      return nome === 'execute' ? rigaDiWget(letta) : letta;
+    });
+  }
+
   // ── cosa parte ────────────────────────────────────────────────────────────
   function fileMandati(prog, testi) {
     return opzioniRete(prog, testi).opzioni.flatMap(({ nome, valore }) => {
+      // wget chiede alla rete ogni riga dell'elenco, anche quelle che non sono indirizzi.
+      if (nome === 'input-file') return SCHEMA.test(valore) ? [] : [valore];
       const r = valore ? valoreDiRete(prog, `--${nome}`, valore) : null;
       return r && r.manda ? r.file : [];
     });
