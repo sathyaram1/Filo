@@ -335,10 +335,10 @@
     const lista = (Array.isArray(l) ? l : l ? [l] : []).filter((c) => c && typeof c === 'object');
     if (!bolla || !lista.length) return null;
     for (const v of bolla.querySelectorAll(':scope > .dash-citata')) v.remove();
-    const ord = lista.map((c, k) => ({ c, k, pos: Number.isInteger(c.pos) && c.pos > 0 ? c.pos : 0 }))
-      .sort((x, y) => y.pos - x.pos || y.k - x.k);
+    const { pezzi } = R().disponi(nodiDiTesto(bolla).map((n) => n.data).join(''), lista);
     let prima = null;
-    for (const { c, pos } of ord) {
+    // Dall'ultima alla prima: ogni inserimento lascia fermi i posti che vengono prima.
+    for (const { c, pos } of pezzi.reverse()) {
       const q = citazione(c);
       bolla.insertBefore(q, punto(bolla, pos));
       // L'a capo fra due commenti lo fa già la citazione, che sta su una riga sua.
