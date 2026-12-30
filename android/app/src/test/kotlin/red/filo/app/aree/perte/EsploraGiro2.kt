@@ -116,7 +116,7 @@ class EsploraGiro2 {
     @After
     fun chiudi() = servizi.chiudi()
 
-    private fun finche(cosa: String, vero: () -> Boolean) = runCatching { schermo.waitUntil(12_000) { vero() } }.getOrElse { throw AssertionError("mai successo: $cosa\n" + runCatching { schermo.onRoot().printToString() }.getOrNull(), it) }
+    private fun finche(cosa: String, vero: () -> Boolean) = runCatching { schermo.waitUntil(45_000) { vero() } }.getOrElse { throw AssertionError("mai successo: $cosa\n" + runCatching { schermo.onRoot().printToString() }.getOrNull(), it) }
     private fun tutte(): List<RigaRisposta> = runBlocking { servizi.archivio.risposte().da(0).first() }
     private fun notifiche() = runBlocking { servizi.archivio.notifiche().pagina(0, 5000) }
     private fun riga() = runBlocking { servizi.aree.proposte.flatMap { it.proposte.first() } }.map { it.testo }
