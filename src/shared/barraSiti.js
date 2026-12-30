@@ -178,7 +178,7 @@
     const prima = dato('prima_di') ? { prima: dato('prima_di') } : {};
     if (tipo === 'aggiungi') {
       const percorso = dato('percorso') || (assoluto(cosa) ? cosa : '');
-      return { tipo, ...(percorso ? { percorso } : { url: dato('indirizzo') || dato('url') || cosa }), nome: dato('nome'), ...prima };
+      return { tipo, ...(percorso ? { percorso } : { url: dato('indirizzo') || dato('url') || cosa }), nome: dato('nome'), ...(dato('verso') ? { verso: dato('verso') } : {}), ...prima };
     }
     return { tipo, voce: cosa || dato('indirizzo') || (tipo === 'rinomina' ? '' : dato('nome')), nome: dato('nome'), verso: dato('verso'), ...prima };
   }
