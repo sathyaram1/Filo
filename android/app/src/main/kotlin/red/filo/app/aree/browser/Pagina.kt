@@ -269,8 +269,10 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         // Una finestra appena aperta e ancora vuota. Dopo, su una pagina vuota può aver scritto chiunque: il sito di prima no.
         if (!eWeb(nuovo) && arrivata == null) return
         // Dove si era davvero: l'indirizzo che si legge è già quello chiesto.
-        val prima = arrivata ?: indirizzo
+        val prima = dovEra
         arrivata = nuovo
+        if (rimessa?.vaBeneA(nuovo) == false) rimessa = null
+        if (origineDi(nuovo) != origineDi(prima)) rimettendo?.cancel()
         val altra = nuovo.substringBefore('#') != prima.substringBefore('#')
         if (altra || !ricaricata) sito = ospiteDi(nuovo)
         aggiornaIlBlocco()
