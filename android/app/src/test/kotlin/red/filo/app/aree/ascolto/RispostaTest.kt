@@ -88,6 +88,7 @@ class RispostaTest {
 
     @Test
     fun `sparita, senza risposta o passata a un'altra chat non parte niente`() = runBlocking<Unit> {
+        app.installa("Chat Finta", "finta.chat")
         val senza = arriva(Messaggio(ora, "Lia Inventata", "Ci sei?"), risposta = null)
         assertEquals(EsitoRisposta.Sparita, registro.rispondi(senza, tocco("Sì")))
         val lia = arriva(Messaggio(ora + 1, "Lia Inventata", "Allora?"))
