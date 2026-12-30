@@ -44,7 +44,7 @@ test('il materiale: testi, scheda di prima senza i timbri, fusioni che citano il
         return { ok: true, voci: [{ num: '#12', scheda: { numero: '12', titolo_breve: 'La barra', riassunto: 'Prima lettura.', _fonte: { id: 'x' } } }] };
       },
     });
-    const g = { candidati: [{ numero: '12', conScheda: true }, { numero: '13', conScheda: false }] };
+    const g = { candidati: [{ numero: '12', conScheda: true }, { numero: '13', conScheda: false }], fileServer: ['functions/index.js', 'firebase.json'] };
     const togli = await materiale(cartella, g);
 
     assert.equal(readFileSync(join(cartella, 'testi', '12.md'), 'utf8'), 'Testo del 12, letto con tk-giro\n');
@@ -61,6 +61,12 @@ test('il materiale: testi, scheda di prima senza i timbri, fusioni che citano il
     assert.match(readFileSync(join(cartella, 'git', '13.txt'), 'utf8'), /Nessuna fusione di main cita questo numero/);
     // La copia di main da cui Haiku e l'agente guardano il codice.
     assert.equal(readFileSync(join(cartella, 'main', 'src', 'barra.js'), 'utf8'), 'module.exports = 1;\n');
+    // I nomi dei file del server, col prefisso che la scheda accetta (#3042.2).
+    const righe = readFileSync(join(cartella, 'server-file.txt'), 'utf8').trim().split('\n');
+    assert.deepEqual(righe, ['filo-security/functions/index.js', 'filo-security/firebase.json']);
+    assert.ok(righe.every((f) => !globalThis.SN_SCHEDE.fileStorto(f)));
+    assert.match(G.promptGiro('Ruolo', { giro: g }), /`server-file\.txt`/);
+    assert.doesNotMatch(G.promptGiro('Ruolo', { giro: { ...g, fileServer: null } }), /server-file/);
     await togli();
     assert.equal(existsSync(join(cartella, 'main')), false, 'a fine giro la copia di main se ne va');
     assert.equal(execFileSync('git', ['-C', root, 'worktree', 'list'], { encoding: 'utf8' }).trim().split('\n').length, 1, 'e git non la ricorda');
