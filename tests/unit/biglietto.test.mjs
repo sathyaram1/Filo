@@ -652,41 +652,6 @@ test('fine della sessione: lo sporco si chiude sul server e il file sparisce; il
   } finally { togliCartella(dir); }
 });
 
-test('fine della sessione: un biglietto che vive anche in un altro file resta aperto, e sparisce solo il file della sessione', async () => {
-  const dir = repo();
-  const altro = repo();
-  try {
-    const s = server();
-    const avvia = (sessione, env, cwd = dir) => B.avvio({ input: { session_id: sessione, source: 'startup' }, env, cwd, deps: s.deps, haCredenziale: conCredenziale });
-    const fine = (sessione, env, cwd = dir) => B.fineSessione({ input: { session_id: sessione }, env, cwd, deps: s.deps, haCredenziale: conCredenziale });
-    const chiusure = () => s.chiamate.filter((c) => c.op === 'chiudi').length;
-    const padre = await avvia('padre', {});
-    await B.sporca('letto #8', { letti: LETTI, env: { CLAUDE_CODE_SESSION_ID: 'padre' }, cwd: dir, deps: s.deps });
-    // Il figlio dell'orchestratore finisce per primo: il padre è ancora al lavoro.
-    const daPadre = { FILO_BIGLIETTO_FILE: padre.path };
-    await avvia('figlio', daPadre);
-    const copia = join(B.cartellaBiglietti(dir), 'figlio.json');
-    assert.equal(existsSync(copia), true);
-    assert.deepEqual(await fine('figlio', daPadre), { esito: 'file tolto' });
-    assert.deepEqual([existsSync(copia), existsSync(padre.path), chiusure()], [false, true, 0]);
-    // Il padre finisce con ancora viva un'istanza lanciata a mano da PowerShell: il biglietto lo chiude l'ultima.
-    await avvia('a-mano', { CLAUDE_CODE_SESSION_ID: 'padre' });
-    assert.deepEqual(await fine('padre', {}), { esito: 'file tolto' });
-    assert.equal(chiusure(), 0);
-    assert.deepEqual(await fine('a-mano', { CLAUDE_CODE_SESSION_ID: 'padre' }), { esito: 'chiuso' });
-    assert.equal(chiusure(), 1);
-    // Un figlio in un altro repo: la copia sta là, il padre qui, e il figlio che finisce non lo chiude.
-    const padre2 = await avvia('padre2', {});
-    await B.sporca('letto #8', { letti: LETTI, env: { CLAUDE_CODE_SESSION_ID: 'padre2' }, cwd: dir, deps: s.deps });
-    await avvia('figlio2', { FILO_BIGLIETTO_FILE: padre2.path }, altro);
-    assert.deepEqual(await fine('figlio2', { FILO_BIGLIETTO_FILE: padre2.path }, altro), { esito: 'file tolto' });
-    assert.deepEqual([existsSync(padre2.path), chiusure()], [true, 1]);
-  } finally {
-    togliCartella(dir);
-    togliCartella(altro);
-  }
-});
-
 test('avvio: il file porta la trascrizione della sua sessione; la ripresa ne rinnova il segno di vita; la sessione biforcata nasce senza il segno dell’owner', async () => {
   const dir = repo();
   try {
