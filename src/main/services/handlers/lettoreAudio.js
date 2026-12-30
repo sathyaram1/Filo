@@ -30,8 +30,9 @@ module.exports = function register(on, ctx) {
   const paginaDi = async (id) => ({ ok: true, ...Lettore.perLaPagina(id), impostazioni: await impostazioni(), modello: await modello(), trascrive: Testo.inCorso(id) });
 
   on(MSG.LETTORE_AUDIO_LEGGI, conId((id) => paginaDi(id)));
-  on(MSG.LETTORE_AUDIO_SALVA, conId((id, msg) => {
+  on(MSG.LETTORE_AUDIO_SALVA, conId((id, msg, sender) => {
     const r = Lettore.salva(id, msg.cambi);
+    if (msg.cambi && (msg.cambi.segni || msg.cambi.frase)) Ascolto.cambiato(id, sender.wc);
     // Il divieto si toglie anche da un avviso in un'altra pagina: il lettore aperto lo deve mostrare.
     if (typeof msg.cambi?.nonMandare === 'boolean') broadcastToFiloPages({ type: MSG.LETTORE_AUDIO_COMANDO, id, comando: 'divieto', acceso: msg.cambi.nonMandare });
     return r;
