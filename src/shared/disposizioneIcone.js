@@ -76,7 +76,7 @@
     putBack: v('Rimetti', 'putBack', 'b', 'rimettere', ['rimetti', 'riavvolgi']),
     rename: v('Rinomina', 'rename', 'n', 'rinominare', ['rinomina', 'dai un nome']),
     duplicate: v('Duplica', 'duplicate', 'u', 'duplicare', ['duplica']),
-    move: v('Sposta', 'move', 'm', 'spostare', ['sposta', 'metti nel «+»']),
+    move: v('Sposta', 'move', 'm', 'spostare', ['sposta', 'metti nel «+»', 'metti in fila', 'metti in catalogo']),
     export: v('Esporta', 'export', 'e', 'esportare', ['esporta']),
     stop: v('Ferma', 'stop', 's', 'fermare', ['ferma', 'annulla invio', 'interrompi', 'non aspettare più']),
     run: v('Esegui', 'run', 'g', 'eseguire', ['esegui', 'avvia', 'lancia']),
