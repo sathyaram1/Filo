@@ -653,7 +653,7 @@
       header(box, { title, parti: partiDi(text, parti) });
       const allegati = allegatiIn(box, opts || {}, () => { allegati.aggiornaNota(); aggiorna(); });
       const campo = box.querySelector('.sn-confirm-campo');
-      const spento = () => !!allegati.oltre() || !!(campo && !campo.value.trim());
+      const spento = () => !!(allegati.oltre() || allegati.prepara()) || !!(campo && !campo.value.trim());
       const row = buttonRow(box);
       const cancel = makeBtn(row, cancelLabel, 'sn-confirm-btn-cancel');
       // Anche il secondo sì aspetta il testo letto e il mezzo secondo, come OK.
@@ -662,7 +662,7 @@
       const bottoni = si.map(([label, classe, esito]) => {
         const b = makeBtn(row, label, classe);
         b.addEventListener('click', (e) => {
-          if (allegati.oltre() || allegati.prepara()) return;
+          if (spento()) return;
           if (!visto()) avanti();
           else if (!troppoPresto(e)) done(esito);
         });
