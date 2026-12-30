@@ -26,7 +26,16 @@ class Banco5Test {
     private fun c(atteso: String, vararg m: Pair<String, String>, app: String = "Chat", chi: String = "") = Caso(atteso, *m, app = app, chi = chi)
 
     // quando → testo; il mittente è «Bruni» se non detto in chi. Lunedì 28 dicembre.
-    private val casi = if (System.getenv("FILO_BANCO5_ALTRI") != null) listOf(
+    private val casi = if (System.getenv("FILO_BANCO5_ALTRI") == "2") listOf(
+        c("28T15:00,28T17:00", "09:00" to "oggi alle 15 dal notaio, ricordati", "09:30" to "e alle 17 dal dentista", chi = "Marta"),
+        c("28T16:00,28T20:00", "09:00" to "ci vediamo oggi alle 16", "09:30" to "e stasera alle 20 cena da noi?"),
+        c("28T11:00,28T15:00", "09:00" to "riunione alle 11 in sala grande", "09:30" to "alle 15 ne facciamo un'altra col cliente", chi = "Capo"),
+        c("28T16:30,28T19:00", "09:00" to "vieni tu a prendere Leo alle 16:30?", "09:30" to "e alle 19 c'è la riunione a scuola", chi = "Marta"),
+        c("28T16:30,28T18:00", "09:00" to "vieni tu a prendere Leo alle 16:30?", "09:30" to "alle 18 poi lo porti a calcio?", chi = "Marta"),
+        c("28T16:30,28T18:00", "09:00" to "vieni tu a prendere Leo alle 16:30?", "09:30" to "e riprendilo da calcio alle 18", chi = "Marta"),
+        c("28T16:30,28T17:00", "09:00" to "vieni tu a prendere Leo alle 16:30?", "09:30" to "Mia invece esce alle 17, prendi anche lei", chi = "Marta"),
+        c("28T17:00", "09:00" to "ci vediamo oggi alle 17 in piazza", "09:30" to "Paolo viene alle 18 direttamente al cinema"),
+    ) else if (System.getenv("FILO_BANCO5_ALTRI") != null) listOf(
         c("28T17:00", "09:00" to "call oggi alle 15 ora di Lisbona, ti mando il link", "09:30" to "facciamo alle 16", chi = "Ines"),
         c("28T17:00", "09:00" to "call oggi alle 15 ora di Lisbona, ti mando il link", "09:30" to "meglio un'ora dopo", chi = "Ines"),
         c("29T16:00", "09:00" to "call oggi alle 15 ora di Lisbona, ti mando il link", "09:30" to "spostiamo a domani, stessa ora", chi = "Ines"),
