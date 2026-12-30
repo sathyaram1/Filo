@@ -62,6 +62,21 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 - Una schermata sta da sé fra le barre di Android e sopra la tastiera. Con
   `finoAiBordi` disegna anche sotto, e fa posto lei a ciò che si tocca.
 
+## Le due edizioni
+
+Dallo stesso codice nascono «file», che si scarica dal sito, e «play» (`-PfiloEdizione=play`), con
+lo stesso nome tecnico. In «play» mancano dal pacchetto, permessi compresi, le aree `mani`
+(`app/src/mani/`), `aggiornamenti` e `file` (`app/src/soloFile/`): Google le fa rifiutare anche spente.
+
+- **Niente in `src/main` nomina un'area separabile**: entra da `aree/Separabili.kt`, che ha una versione
+  per edizione. Una voce che dipende da un permesso assente sparisce da sé.
+- **Un permesso nuovo va nell'elenco di `ManifestoTest`** e, se sta anche in «play», in
+  `android/play/permessi.md` con la sua ragione. Uno che Google non ammette va in
+  `src/soloFile/AndroidManifest.xml` e fra le tracce di `scripts/lib/android-edizioni.mjs`.
+- `android:test` costruisce e prova tutte e due, e cerca le tracce nel pacchetto «play».
+- **Chi cambia cosa legge o cosa manda Filo rilegge `android/play/garanzie.md`**: collega ogni frase
+  detta a Google e a chi scarica al codice che la rende vera.
+
 Le prove comuni (`app/src/test/.../comune/`) girano con un'app senza aree: riempirne una
 non le cambia mai, e se ne tocchi una stai rompendo un contratto. Le prove della tua area
 stanno in `app/src/test/.../aree/<area>/`. Per provare una schermata dentro la finestra
