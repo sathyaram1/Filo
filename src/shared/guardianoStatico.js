@@ -422,7 +422,7 @@
   // YouTube»), dopo «vai in», dopo «metti … in», e se si chiede o si spiega come si fa («come cambio la password in
   // PayPal?», «per cambiarla vai su «Impostazioni»»). Con cifre o simboli il valore conta sempre.
   const DI_LETTERE = '(?:[ \\t]*["«“‘„][ \\t]*[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ \\t\'’-]{0,60}["»”’]|[ \\t]+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\'’-]*[.,;:?)]*(?=[\\s|]|$))';
-  const COME_SI_CAMBIA = `(?:(?:come|dove|how|where)${SP}(?:(?:si|posso|devo|potrei|faccio|fai|fa|puoi|a|ad|to|do|can|should|i|you|we|la|lo|le)${SP}){0,4}|per${SP})(?:${CAMBI})`;
+  const COME_SI_CAMBIA = `(?:(?:come|dove|how|where)${SP}(?:(?:si|posso|devo|potrei|faccio|fai|fa|puoi|a|ad|to|do|can|should|i|you|we|la|lo|le)${SP}){0,4}|per${SP})(?:camb|modif|aggiorn|impost|re(?:impost|sett?|imposta)|sett?|sostitu|rinnov|chang|updat)[a-zà-ÿ]*`;
   const NON_DOVE = `(?!(?=${DI_LETTERE})(?:(?<=(?<![A-Za-zÀ-ÿ])(?:su|on))`
     + `|(?<=(?<![A-Za-zÀ-ÿ])(?:vai|vada|andate|andare|entra|entrare|accedi|accedere|clicca|cliccare|premi|tocca|go|click|tap)${SP}[a-z]{1,4})`
     + `|(?<=(?<![A-Za-zÀ-ÿ])(?=(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})${SP})[^\\n.!?;]{4,100}(?<![A-Za-zÀ-ÿ])(?:in|con|with))))`;
