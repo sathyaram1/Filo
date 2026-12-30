@@ -29,7 +29,7 @@ data class RigaImpegno(
     val zona: String? = null,
     /** I messaggi da cui viene, in JSON: per ognuno `chiave` e `quando` della sua notifica, che valgono anche dopo un rientro. */
     val fonti: String = "[]",
-    /** La conversazione: solo da lì lo si può spostare o disdire. */
+    /** Le conversazioni che ne hanno parlato, una per riga: solo da lì lo si può spostare o disdire. */
     val chat: String? = null,
     /** L'ora che aveva prima che un messaggio la cambiasse. */
     val prima: Long? = null,
