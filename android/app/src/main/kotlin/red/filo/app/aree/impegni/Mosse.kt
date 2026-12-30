@@ -146,7 +146,8 @@ internal class Mosse(private val servizi: Servizi, val agenda: Agenda, private v
     /** Scelta quando era ancora in tempo e toccata dopo: suona il prima possibile, non nel passato. */
     private fun suonaIl(r: RigaImpegno, quando: Long) = r.copy(suona = quando.coerceAtLeast(adesso()), suonato = null)
 
-    suspend fun fraPoco(chiave: String) = agenda.cambia(chiave) { it.copy(suona = adesso() + 10 * MINUTO, suonato = null) }
+    /** Se intanto un messaggio l'ha anticipato, [avviso] conterebbe quell'anticipo una seconda volta. */
+    suspend fun fraPoco(chiave: String) = agenda.cambia(chiave) { it.copy(suona = adesso() + 10 * MINUTO + (it.quando - (it.nuovo ?: it.quando)).coerceAtLeast(0), suonato = null) }
 
     suspend fun via(chiave: String, tipo: String = Rifiuti.PROMEMORIA, volte: Int = 1) {
         agenda.via(chiave)
