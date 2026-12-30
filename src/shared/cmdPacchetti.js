@@ -328,8 +328,13 @@
     }
     return host;
   }
-  const INDIRIZZO = /^(?:@?[\w./-]+@)?(?:[a-z][a-z0-9+.-]*:\/\/|git\+|(?:github|gitlab|bitbucket|gist):)|^[\w.-]+@[\w.-]+:/i;
+  const INDIRIZZO = /^(?:@?[\w./-]+@)?(?:[a-z][a-z0-9+.-]*:\/\/|git\+|(?:https?|ftp|git|ssh|github|gitlab|bitbucket|gist):)|^[\w.-]+@[\w.-]+:/i;
   const LOCALE = /^(?:\.{1,2}(?:[\\/]|$)|[\\/]|~|[A-Za-z]:[\\/]|file:)|\.(?:tgz|tar\.gz|tar|zip|whl)$/i;
+  // `nome@file:cartella` somiglia a `utente@computer:percorso`: come indirizzo l'autore era «file» per ogni cartella.
+  const DA_CARTELLA = /^(?:@?[\w./-]+@)?file:/i;
+  // Per npm `utente/progetto` è un progetto di GitHub.
+  const eDiGithub = (catalogo, p) => catalogo === 'npm' && !LOCALE.test(p) && /^[\w.-]+\/[\w.-]+(?:#.*)?$/.test(p);
+  const eIndirizzo = (catalogo, p) => !DA_CARTELLA.test(p) && (INDIRIZZO.test(p) || eDiGithub(catalogo, p));
 
   // Toglie la versione: `express@4`, `@scope/nome@1`, `requests==2.0`, `requests[socks]>=2`, `nome@npm:altro`.
   function nomeDi(catalogo, spec) {
