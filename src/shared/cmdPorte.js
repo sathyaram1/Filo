@@ -175,7 +175,10 @@
   function daiProgrammi(prog, parole, det, inst) {
     const motivo = det.motivoPrima || det.motivo;
     const mai = () => false;
-    const percorsi = (t) => PERCORSO_SCRITTO.test(t);
+    const percorsi = (t) => PERCORSO_SCRITTO.test(t) && !(inst && inst.locali.includes(t));
+    // Il nome di un'opzione non è un file, e la prima parola di chmod e chown nemmeno.
+    const modo = /^(?:chmod|chown|chgrp)$/.test(prog) ? parole.slice(1).find((t) => !t.startsWith('-')) : null;
+    const parola = (t) => t !== modo && !/^(?:-.|--[\w-]+)$/.test(t);
     if (NON_LAVORA_SUI_FILE.has(prog)) return { qui: false, nomi: mai };
     if (prog === 'git') {
       const { sub, cartelle } = P.gitParti(parole);
