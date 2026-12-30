@@ -468,7 +468,7 @@ test('a riquadro aperto Esc chiude e i tasti non agiscono dietro', async ({ app,
 });
 
 // Fuori dal testo Ctrl+Z torna alla pagina precedente (#267), ma nell'Editor annulla nel foglio, che Indietro
-// l'abbia come scorciatoia o no (#1264). Indietro si torna con Alt+freccia.
+// l'abbia come scorciatoia o no (#1264).
 for (const [caso, config] of [['senza scorciatoie', {}], ['salvato su Indietro', { undo: scorciatoia('Ctrl+Z') }]]) test(`con cronologia dietro, Ctrl+Z ${caso} annulla nel foglio e non porta via dall'Editor`, async ({ app, openTab }) => {
   const page = await openTab('filo://newtab/');
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
