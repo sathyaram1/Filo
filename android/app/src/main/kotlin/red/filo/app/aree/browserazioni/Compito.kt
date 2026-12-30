@@ -158,7 +158,7 @@ internal class Compito(
         adesso = cosa
         val ferma = VoceDiMenu("Ferma") { ferma() }
         val quasi = tetto.quasi
-        val risposte = if (quasi == null) listOf(ferma) else listOf(VoceDiMenu("Continua") { tetto.allarga(); if (pausa == null && !chiede) lavora(adesso) }, ferma)
+        val risposte = if (quasi == null) listOf(ferma) else listOf(VoceDiMenu("Continua") { tetto.allarga(); if (pausa == null && domanda == null) lavora(adesso) }, ferma)
         mostra(SottoIlMessaggio(listOfNotNull(cosa, quasi).joinToString("\n"), risposte, chiede = false), SottoIlMessaggio(cosa, listOf(ferma), chiede = false))
     }
 
