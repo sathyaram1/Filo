@@ -135,7 +135,8 @@ internal class Lavori(val servizi: Servizi, val attrezzi: Attrezzi, private val 
         servizi.filo.aggiungi(CosaNelFilo.Azione(testo, tocco = torna, seguiti = listOfNotNull(ancora, torna), haLetto = true))
     }
 
-    private companion object {
-        const val UN_ATTIMO = 1_500L
+    companion object {
+        const val NIENTE = "Adesso non sto lavorando su nessun sito"
+        private const val UN_ATTIMO = 1_500L
     }
 }
