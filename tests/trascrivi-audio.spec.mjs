@@ -733,7 +733,9 @@ test('in chat: una trascrizione lunga dice a che minuto è, lo Stop non manda al
   const esito = await esitoDellaChat(app, chat, `trascrivi ${src}`);
   expect(esito).toMatch(/PEZZO-1\b[\s\S]*10:00|10:00[\s\S]*PEZZO-1\b/);
   // Al più i due in volo alla fermata ripartono: gli altri li aveva già.
-  expect(await app.evaluate(() => globalThis.__pezzi.length)).toBeLessThanOrEqual(22);
+  const pezzi = Number(/(\d+) pezzi/.exec(esito)[1]);
+  expect(pezzi).toBeGreaterThan(allaFermata);
+  expect(await app.evaluate(() => globalThis.__pezzi.length)).toBeLessThanOrEqual(pezzi + 2);
 });
 
 test('un video in alta definizione di 200 MB con un minuto di audio si trascrive: il peso delle immagini non conta', async ({ app, openTab, testServer }) => {
