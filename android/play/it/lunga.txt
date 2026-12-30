@@ -1,0 +1,25 @@
+Filo è una schermata iniziale per il telefono: quattro app sotto il pollice e una barra. Nella barra scrivi quello che vuoi, anche con gli errori di battitura.
+
+TROVA
+Scrivi due lettere e trovi app, persone e le cose che hai già chiesto a Filo. «giulai bru» trova Giulia Bruni.
+
+CHIEDI
+Fai una domanda e la risposta arriva nel filo, una conversazione sola che resta sul telefono. Puoi allegare una foto, un PDF o un testo. Le risposte le scrive un'intelligenza artificiale, Claude di Anthropic: può sbagliare, quindi le cose importanti controllale. Se una risposta non va bene, tienila premuta e segnalala.
+
+FAI
+«timer 10 minuti per la pasta», «svegliami alle 7 e mezza», «non disturbare fino alle 14», «chiama Marta». Le frasi semplici funzionano anche senza rete. Un messaggio, una chiamata o un impegno Filo li prepara, e li mandi tu. Ciò che si può annullare ha «Annulla» accanto.
+
+SOPRA LE ALTRE APP
+Scegli Filo come assistente e la barra si apre sopra l'app in cui sei, senza uscirne. Filo non legge lo schermo.
+
+LE NOTIFICHE DEL GIORNO
+Se glielo permetti, Filo raccoglie le notifiche in una riga al giorno: ritrovi anche quelle tolte per sbaglio. Restano sul telefono. Copre i codici che riconosce, e di banche, pagamenti e salute segna solo che è arrivata una notifica.
+
+COSA VEDE FILO
+Funziona anche se non dai nessun permesso. Prima di ognuno che legge qualcosa di tuo ti dice cosa legge, perché e dove va, e puoi dire «Non ora». Dalla pagina di Filo salvi i tuoi dati in un file o li cancelli tutti dal telefono. Niente pubblicità, niente servizi di analisi, nessun account da creare.
+
+COSA SERVE
+Per le domande serve un posto, che è gratis e ha un limite ogni settimana: se sono finiti si aspetta in lista, o si entra con un invito. Oppure usi una tua chiave di Anthropic e paghi a loro quello che consumi. Trovare app e persone, timer e sveglie funzionano senza. Per dettare a voce serve una tua chiave di OpenRouter.
+
+Filo è per chi ha almeno 18 anni. Android 8 o più nuovo.
+Domande e problemi: hello@filo.red
