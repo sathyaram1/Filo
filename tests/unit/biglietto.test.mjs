@@ -507,7 +507,7 @@ test('sporca col server giù: lo sporco resta annotato, il biglietto vale sporco
     assert.match(await B.rigaSporco('letto #9', ['testo non fidato'], { letti: LETTI,env: sess, cwd: dir, deps: senzaSporca(s) }), /annotato in locale/);
     assert.equal(s.biglietti[SEGRETO('a')].fiducia, 'fidato', 'il server non l’ha ricevuto');
     const [b] = B.trovaBiglietti({ env: sess, cwd: dir });
-    assert.deepEqual(B.sporchiInAttesa(b).map((v) => v.motivo), ['pagina web', 'letto #9: testo non fidato']);
+    assert.deepEqual(B.sporchiInAttesa(b).map((v) => v.motivo), ['letto #8', 'letto #9: testo non fidato']);
     // Lo stato del server dice pulito, ma qui si sa di più: sporco, e niente parte col suo nome.
     assert.equal(await B.fiduciaLocale({ env: sess, cwd: dir, deps: senzaSporca(s) }), 'non_fidato');
     assert.equal((await B.trovaBiglietto({ env: sess, cwd: dir, deps: senzaSporca(s) })).inAttesa, 2);
