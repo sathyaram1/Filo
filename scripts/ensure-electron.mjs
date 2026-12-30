@@ -146,8 +146,8 @@ function resolveZip() {
 const zip = resolveZip();
 if (!zip) {
   log('IMPOSSIBILE procurare il binario Electron da nessuna sorgente.');
-  log("La network policy dell'ambiente blocca il download da github (403) e non");
-  log('esiste uno zip locale/vendored. Opzioni per l\'owner (fuori sessione):');
+  log('Se sopra c\'è uno zip SCARTATO, quella sorgente dà un file alterato o interrotto. Altrimenti la network policy');
+  log('blocca github (403) e non c\'è uno zip locale/vendored. Opzioni per l\'owner (fuori sessione):');
   log('  a) allowlist di github.com / objects.githubusercontent.com nella network policy;');
   log(`  b) vendoring: committa lo zip in vendor/electron/${ZIP_NAME} dal tuo PC (arriva col fetch git);`);
   log('  c) esporta FILO_ELECTRON_ZIP=/path/…zip oppure FILO_ELECTRON_URL=<mirror allowlistato>.');
