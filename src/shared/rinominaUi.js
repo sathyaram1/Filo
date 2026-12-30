@@ -77,10 +77,7 @@
       el.appendChild(opt);
     }
     doc.body.appendChild(el);
-    const vw = global.innerWidth;
-    const vh = global.innerHeight;
-    el.style.left = `${Math.max(4, Math.min(x, vw - el.offsetWidth - 4))}px`;
-    el.style.top = `${Math.max(4, Math.min(y, vh - el.offsetHeight - 4))}px`;
+    global.SN_PUNTI_FINESTRA.posa(el, x, y);
     const fuori = (e) => { if (!el.contains(e.target)) chiudiMenu(); };
     // Uno scorrimento finito prima dell'apertura non chiude il menu: la regola è quella del tasto destro (#2452, #2453).
     const foto = global.SN_MENU && global.SN_MENU.fotoDelloScorrimento;
