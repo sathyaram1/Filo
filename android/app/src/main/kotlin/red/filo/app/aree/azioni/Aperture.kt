@@ -1,7 +1,6 @@
 package red.filo.app.aree.azioni
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
