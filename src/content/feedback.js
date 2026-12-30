@@ -911,15 +911,8 @@
         const payload = componi(outImages);
         partito = { images: outImages.slice(), files: files.slice(), submissionId };
         // Il riquadro si chiude subito (#1403): il feedback è al sicuro nella coda del main, e se torna indietro
-        // si riapre intatto. Chiuso con Esc durante lo scatto, il riquadro aperto adesso è un altro: resta (#1681).
-        if (activeRoot === root) {
-          clearTimeout(saveTimer);
-          saveTimer = null;
-          clearDraft();
-          close();
-        } else {
-          clearDraft(testoInviato);
-        }
+        // si riapre intatto.
+        if (activeRoot === root) close();
         attesa = Popup?.showToast?.('Sto inviando il feedback', { duration: 0 }) || null;
         const res = await chrome.runtime.sendMessage({ type: MSG.SUBMIT_FEEDBACK, payload, rileggi: rileggi !== false });
         if (!res?.ok && res?.rilettura) {
