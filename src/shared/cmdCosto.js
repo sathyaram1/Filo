@@ -680,7 +680,8 @@
     const scritti = meta ? meta.map((t) => posto(t, c)).filter(Boolean)
       : nominati.filter(([t, p]) => !p.programmi || suoi.nomi(t)).map(([, p]) => p);
     if (meta && c.note) for (const p of posti) if (!scritti.some((s) => s.assoluto === p.assoluto)) c.note.soloLetti.add(p.assoluto);
-    if (scrivente && (scritti.some((p) => p.ingresso) || (qui && qui.ingresso && !quiNo))) d = almeno(d, 4, M.ingresso);
+    // Dove il `cd` di prima avrebbe dovuto fallire non scrive nessuno: conta la cartella in cui il comando parte.
+    if (scrivente && !c.cdFallito && (scritti.some((p) => p.ingresso) || (qui && qui.ingresso && !quiNo))) d = almeno(d, 4, M.ingresso);
     // Spostarsi in una cartella delicata non legge niente: conta quello che si fa dopo, lì dentro.
     else if ((!P.SPOSTAMENTI.has(prog) && posti.some((p) => p.delicato)) || (qui && qui.delicato && parole.length === 1 && P.ELENCHI.has(prog))) d = almeno(d, 3, M.delicato);
     return d;
