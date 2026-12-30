@@ -90,7 +90,7 @@
   const INSTALLANO = Object.freeze({
     npm: ['install', 'i', 'in', 'ins', 'inst', 'insta', 'instal', 'isnt', 'isnta', 'isntal', 'isntall', 'add', 'ci',
       'clean-install', 'install-clean', 'install-test', 'it', 'install-ci-test', 'cit', 'update', 'up', 'upgrade',
-      'udpate', 'exec', 'x', 'rebuild', 'rb'],
+      'udpate', 'exec', 'exe', 'x', 'rebuild', 'rb'],
     yarn: ['add', 'install', 'dlx', 'upgrade', 'up'],
     pnpm: ['add', 'install', 'i', 'dlx', 'update', 'up', 'upgrade'],
     bun: ['add', 'a', 'install', 'i', 'x', 'update'],
