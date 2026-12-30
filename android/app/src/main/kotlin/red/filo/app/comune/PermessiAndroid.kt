@@ -122,6 +122,12 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     override suspend fun chiedi(permesso: Permesso): StatoPermesso = withContext(Dispatchers.Main.immediate) {
         unoAllaVolta.withLock {
             if (!dato(permesso) && finestra == null) return@withLock stato(permesso)
+            // «Non ora» non è il no di Android: non si segna, e la prossima volta si può chiedere da capo.
+            val daDire = permesso.dichiarazione?.takeIf { stato(permesso) !in listOf(StatoPermesso.DATO, StatoPermesso.IN_PARTE) }
+            if (daDire != null && !haAccettato(daDire.copy(testo = listOfNotNull(daDire.testo, permesso.guida?.let { "$it." }).joinToString("\n\n")))) {
+                permesso.componente?.let(componenti::spegni)
+                return@withLock stato(permesso)
+            }
             permesso.componente?.let(componenti::accendi)
             if (stato(permesso) == StatoPermesso.DATO) return@withLock StatoPermesso.DATO
             val giaChiesto = stato(permesso) == StatoPermesso.NEGATO
