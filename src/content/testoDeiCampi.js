@@ -289,7 +289,7 @@
     if (andato) return false;
     // Riaperto il riquadro senza ricaricare, il testo è di nuovo lì.
     const voce = s.voce || (/\S/.test(s.ultimo || '') ? { firma: s.firma, valore: s.ultimo, t: Date.now() } : null);
-    if (voce) ritorna({ ...voce, livelli: s.livelli });
+    if (voce) ritorna(voce);
     return false;
   }
 
