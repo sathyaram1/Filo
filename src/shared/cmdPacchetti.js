@@ -297,7 +297,8 @@
   const piattaforme = () => global.SN_PIATTAFORME_CONDIVISE
     || (typeof require === 'function' ? (() => { try { return require('./piattaformeCondivise.js'); } catch (_) { return null; } })() : null);
   function autoreDi(indirizzo) {
-    let s = String(indirizzo || '').trim().replace(/^git\+/, '');
+    // Col nome del pacchetto davanti (`nome@https://…`, `nome@github:…`) l'autore è quello dell'indirizzo.
+    let s = String(indirizzo || '').trim().replace(/^@?[\w./-]+@(?=[a-z][a-z0-9+.-]*:\/\/|(?:github|gitlab|bitbucket|gist):)/i, '').replace(/^git\+/, '');
     const scorciatoia = /^(github|gitlab|bitbucket|gist):([^/\s]+)/i.exec(s);
     if (scorciatoia) return `${scorciatoia[1].toLowerCase() === 'gist' ? 'gist.github' : scorciatoia[1].toLowerCase()}.${scorciatoia[1].toLowerCase() === 'bitbucket' ? 'org' : 'com'}/${scorciatoia[2].toLowerCase()}`;
     // `git@github.com:nome/progetto.git`
