@@ -119,13 +119,13 @@
       catena.forEach((c, i) => {
         if (!c.parola.isConnected) return;
         c.rect = c.parola.getBoundingClientRect();
+        const P = global.SN_PUNTI_FINESTRA;
         const p = posizione({
           parola: c.rect,
           padre: i ? catena[i - 1].box.getBoundingClientRect() : null,
-          w: c.box.offsetWidth, h: c.box.offsetHeight, vw: win.innerWidth, vh: win.innerHeight,
+          ...P.misura(c.box), vw: win.innerWidth, vh: win.innerHeight,
         });
-        c.box.style.left = p.x + 'px';
-        c.box.style.top = p.y + 'px';
+        P.posa(c.box, p.x, p.y, MARGINE);
       });
     }
 
