@@ -205,10 +205,11 @@
       for (let i = fine; i < s.length;) {
         const r = rigaCsv(s, i, tab.sep);
         senzaCoda(r.celle, tab.n);
+        const tratto = { da: i, a: Math.min(r.fine, s.length) };
         i = r.fine;
         if (r.celle.length === 1 && !r.celle[0].v.trim()) { vuota = righe.length > 0; continue; }
         const cosa = cosaE(r.celle, tab, vuota || altre > 0);
-        if (cosa === 'riga') { righe.push({ ...r, da: fineDi(r, i) }); fine = i;vuota = false; altre = 0; continue; }
+        if (cosa === 'riga') { righe.push({ celle: r.celle, tratto }); fine = i; vuota = false; altre = 0; continue; }
         if (cosa === 'fine' || ++altre > MAX_ALTRE || !(righe.length || tab.stretta)) break;
       }
       const attaccate = tab.stretta && righe.every((r) => strette(r.celle));
