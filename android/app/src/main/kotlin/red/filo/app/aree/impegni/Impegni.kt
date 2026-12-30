@@ -13,7 +13,6 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.VoceDiPagina
 import red.filo.app.comune.VoceDiPagina.Posto
 import red.filo.app.comune.archivio.RigaSpesa
-import red.filo.app.comune.circa
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Impostazione
