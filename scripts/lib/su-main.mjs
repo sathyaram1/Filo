@@ -29,6 +29,12 @@ export function regexCitazione(num) {
   return condivisa().regexCitazione(num);
 }
 
+/** L'oggetto è di una fusione scritta dal server: «merge-gate: #N …» o «finish: <ramo> via server …». PURA. */
+function scrittaDalServer(oggetto) {
+  const num = /^merge-gate: #(\d+(?:\.\d+)?)/.exec(oggetto);
+  return (!!num && !!numeroFeedback(num[1]) && fusionePropria(oggetto, num[1])) || !!condivisa().ramoDiFinish(oggetto);
+}
+
 /**
  * Le fusioni sulla linea principale di `ref` che portano un commit che cita #N (la fusione stessa, o un commit del ramo
  * che ha fuso), dalla più nuova. `dopo` (ms) tiene solo le fusioni successive: una datata prima del rilievo non lo
