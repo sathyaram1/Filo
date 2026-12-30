@@ -17,8 +17,8 @@
   position: absolute;
   left: max(8px, round((100% - min(520px, 92vw)) / 2, 1px));
   bottom: 24px;
-  width: min(520px, 92vw);
-  max-height: 82vh;
+  width: min(520px, 92vw / var(--sn-zoom, 1));
+  max-height: calc(82vh / var(--sn-zoom, 1));
   display: flex;
   flex-direction: column;
   background: var(--sn-overlay-bg);
