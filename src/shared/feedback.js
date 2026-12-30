@@ -611,9 +611,17 @@
     return units.slice(0, max).join('');
   }
 
+  // Il titolo finisce in bacheca (#3790): le email si tolgono prima di ogni taglio, o una troncata non si riconosce più.
+  function senzaEmail(testo) {
+    if (!global.SN_PATHS_SAFETY && typeof require === 'function') {
+      try { require('./pathsSafety.js'); } catch (_) { /* fuori da Node: la pagina lo carica prima */ }
+    }
+    return global.SN_PATHS_SAFETY.redigiEmail(String(testo || ''));
+  }
+
   // Titolo di ripiego quando l'LLM non è disponibile: prime parole del testo.
   function fallbackName(text, maxWords = 6) {
-    const words = String(text || '').trim().replace(/\s+/g, ' ').split(' ').filter(Boolean);
+    const words = senzaEmail(text).trim().replace(/\s+/g, ' ').split(' ').filter(Boolean);
     if (!words.length) return '';
     let out = words.slice(0, maxWords).join(' ');
     if (out.length > 60) return truncateSafe(out, 57).trimEnd() + '…';
