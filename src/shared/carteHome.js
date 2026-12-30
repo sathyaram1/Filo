@@ -686,7 +686,7 @@
     PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa, nomiSinistra,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
     DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSI, postoInLista,
-    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi, rifiutoVerso,
+    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso,
