@@ -1381,12 +1381,25 @@
   if (!global.SN_TABELLE_SEGRETE && typeof require === 'function') require('./tabelleSegrete.js');
   const { celleFraBarre } = global.SN_TABELLE_SEGRETE;
   const TABELLE = global.SN_TABELLE_SEGRETE.crea({ colonnaSegreta, valoreDiColonna, nominaColonna, senzaForma: SENZA_FORMA });
-  // Accanto a «Password» in un'intestazione c'è il nome di un'altra colonna (#2765), non il valore; in una scheda, o con
-  // la forma di una password che un nome di campo («user_name») non ha, resta il valore.
-  const nomeDiColonna = (testa, cella) => !testa.scheda && (!formaVicina(cella.trim()) || /\s/.test(cella.trim()) || /^[a-z]+(?:_[a-z]+)*$/i.test(cella.trim()));
-  function etichette(s, out) {
-    const tabelle = TABELLE.aBarre(s);
-    const teste = tabelle.filter((t) => t.separata).map((t) => t.testa);
+  // Accanto a «Password» in un'intestazione c'è il nome di un'altra colonna, non il valore (#2765): le regole delle
+  // etichette, anche quelle del correttore, lo leggono come spazi. In una scheda (tabelleSegrete.js), o con la forma di
+  // una password che un nome di campo («user_name») non ha, è il valore e resta.
+  const nomeDiColonna = (c) => /\s/.test(c) || /^\p{L}+(?:_\p{L}+)*$/u.test(c) || !formaVicina(c);
+  function senzaNomiDiColonna(s, tabelle = TABELLE.aBarre(s)) {
+    let out = '';
+    for (const { testa } of tabelle) {
+      if (testa.scheda) continue;
+      for (const { v, a } of testa.accanto) {
+        if (nomeDiColonna(v.trim())) out += s.slice(out.length, a) + ' '.repeat(v.length);
+      }
+      // La riga di separazione dopo l'etichetta non è un valore («password» e sotto «-----+-----»).
+      out += s.slice(out.length, testa.a + 1) + ' '.repeat(Math.max(0, testa.fine - testa.a - 1));
+    }
+    return out + s.slice(out.length);
+  }
+  function etichette(intero, out) {
+    const tabelle = TABELLE.aBarre(intero);
+    const s = senzaNomiDiColonna(intero, tabelle);
     alPostoDelValore(s, out);
     fraseDopo(s, out);
     fraVirgolette(s, out);
