@@ -89,6 +89,8 @@
   // ritrovarla (#592.5). `fonti`: gli eventi del filo da cui nasce (#872). Una memoria che ridice una riga tolta
   // dall'utente, dallo stesso tratto del filo, non entra. `origine`: i soli messaggi che la dicono, quando `fonti` porta
   // anche il resto (la lettura che ha reso sospetta una memoria della compattazione); [] = non si sa, e decide il testo.
+  // Di una riga cancellata per sempre il testo non c'è più: una memoria che nessuno ha confermato (`daSola`) e non dice da
+  // dove nasce non entra, se fra le `fonti` possibili c'è il tratto di quella riga.
   // → { scritta, rifiuto, gia, riga: { ts, text, fonti, modulo } }; `scritta` false senza rifiuto = tolta o già detta.
   async function scriviLezione(testo, { fonti = [], origine, argomento = '' } = {}) {
     const P = global.SN_PREF;
