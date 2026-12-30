@@ -148,8 +148,8 @@ test('due lati troppo lontani dalla base restano un conflitto col motivo, non un
   assert.match(r.motivo, /troppo lontani/);
 });
 
-test('sugli elenchi veri: due righe aggiunte nello stesso punto di messages.js', () => {
-  const base = readFileSync(join(REPO, MSG), 'utf8');
+test('sugli elenchi veri: due righe aggiunte nello stesso punto dei messaggi', () => {
+  const base = readFileSync(join(REPO, PARTE), 'utf8');
   const righe = base.split('\n');
   const i = righe.findIndex((r) => /^\s+SAVE_LINK:/.test(r));
   const con = (riga) => [...righe.slice(0, i + 1), riga, ...righe.slice(i + 1)].join('\n');
