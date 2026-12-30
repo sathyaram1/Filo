@@ -70,7 +70,7 @@ test('il segno si mette e si toglie dal tasto destro e dalla segnalazione aperta
   await expect(btn).toHaveAttribute('title', 'Alla chiusura titolo e testo ripulito vanno in bacheca.');
   for (const t of ['light', 'dark']) {
     await page.evaluate((x) => document.documentElement.setAttribute('data-sn-theme', x), t);
-    await page.screenshot({ path: `tests/.shots/manage-sicurezza-${t}.png` });
+    await page.screenshot({ path: `tests/.shots/manage-sicurezza-${t}.png`, animations: 'disabled' });
   }
   await testata.click({ button: 'right' });
   await menu.voce('Non è un problema di sicurezza').click();
