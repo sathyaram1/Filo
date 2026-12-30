@@ -333,7 +333,7 @@ function daScheda(tm, tab, tipo) {
   const wc = tab.view.webContents;
   const url = wc.getURL();
   if (!impostazioni().attivo || !/^https?:/i.test(url)) return false;
-  const v = daUrl(url, { tipo: String(tipo || ''), sessione: wc.session, incognito: !!tm.incognito });
+  const v = daUrl(url, { tipo: String(tipo || ''), sessione: wc.session, scope: tm.incognito ? tm.partition : '', incognito: !!tm.incognito });
   if (tab.id === tm.activeId) daPartire.set(v.id, 'file');
   tm._recreateView(tab, indirizzo(v));
   return true;
