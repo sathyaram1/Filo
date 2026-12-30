@@ -119,7 +119,7 @@ internal class Riquadri(val servizi: Servizi, val adesso: () -> Long, fonti: () 
 
     private fun vai(intento: Intent) {
         if (runCatching { servizi.contesto.startActivity(intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure)
-            servizi.ambito.launch { red.filo.app.comune.TelefonoVero(servizi.contesto).dici("Su questo telefono non c'è un'app che lo apre") }
+            servizi.ambito.launch { TelefonoVero(servizi.contesto).dici("Su questo telefono non c'è un'app che lo apre") }
     }
 
     companion object {
