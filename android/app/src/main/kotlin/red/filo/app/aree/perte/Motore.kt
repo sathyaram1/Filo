@@ -111,6 +111,10 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
         }.flowOn(Dispatchers.Default).stateIn(servizi.ambito, SharingStarted.Eagerly, null)
     }
 
+    /** Quelle già guardate, per chi riapre l'elenco: le ultime ventiquattro ore. */
+    @Volatile private var parteDiOggi: List<RigaNotifica> = emptyList()
+    fun daParteDiOggi() = parteDiOggi
+
     private fun giaZittita(riga: RigaNotifica) = servizi.aree.filtro?.giaNota(riga, Long.MAX_VALUE) == true
 
     /** Un giorno intero, anche a filtro spento: chi aspettava allora, e cosa era andato da parte. */
