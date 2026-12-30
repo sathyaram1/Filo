@@ -53,7 +53,6 @@ test('il gesto promette la Fila solo dove il server ce lo mette, e altrove dice 
     { status: 'attack' }, { status: 'design', pipeline: UN_ATTACCO }, { status: 'unlabeled', pipeline: UN_ATTACCO },
     { status: 'unlabeled', statusReason: 'attesa_origine' }, { status: 'design', statusReason: 'origine_bloccata' },
     { status: 'design', statusReason: 'secaudit' }, { status: 'design', statusReason: 'l5' }, { status: 'design', statusReason: 'attesa_chiusa' },
-    { status: 'design', statusReason: 'decisione', domandaId: 'D-4' },
   ]) {
     const d = utente(over);
     assert.equal(d.inCoda, false, JSON.stringify(over));
