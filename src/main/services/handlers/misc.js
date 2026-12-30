@@ -831,7 +831,7 @@ module.exports = function register(on, ctx) {
       console.error('[Filo feedback] submit failed', e);
       return { ok: false, error: e?.message || String(e) };
     }
-  });
+  }
 
   // Recap delle versioni saltate: si calcola qui, dove ci sono sia la versione dell'app sia le
   // note.
