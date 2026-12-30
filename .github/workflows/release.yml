@@ -611,6 +611,8 @@ jobs:
     if: ${{ !cancelled() && (inputs.ripubblica_mac || (needs.release.result == 'success' && needs.release.outputs.should_release == 'true' && needs.release.outputs.version != '')) }}
     runs-on: macos-latest
     environment: rilascio
+    permissions:
+      contents: write
     continue-on-error: true
     outputs:
       allarme: ${{ steps.allarme.outputs.esito }}
@@ -915,6 +917,8 @@ jobs:
     if: ${{ !cancelled() && (inputs.ripubblica_linux || (needs.release.result == 'success' && needs.release.outputs.should_release == 'true' && needs.release.outputs.version != '')) }}
     runs-on: ubuntu-latest
     environment: rilascio
+    permissions:
+      contents: write
     continue-on-error: true
     outputs:
       allarme: ${{ steps.allarme.outputs.esito }}
