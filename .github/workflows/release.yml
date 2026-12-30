@@ -84,7 +84,7 @@ on:
         type: boolean
         default: false
       ripubblica_versione:
-        description: 'La versione a cui riattaccarli, per esempio v0.2.229'
+        description: "La versione a cui riattaccarli, per esempio v0.2.229. Se i suoi file hanno gia' le impronte registrate la corsa si ferma: serve una versione nuova"
         type: string
         default: ''
 
