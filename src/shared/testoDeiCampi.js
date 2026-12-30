@@ -318,17 +318,16 @@
     return out;
   }
 
-  // Quanto un testo sta bene in una casella dello stesso nome: -1 mai. Il contesto diverso esclude (la risposta a un
-  // altro messaggio, #2378.1), anche se di caselle ce n'è una sola in quel momento (#3377): lo si passa sopra solo se il
-  // nome basta da solo, prima e adesso (la chat con un messaggio nuovo). A un editor il nome non basta: in una chat che
-  // non dice nell'indirizzo con chi si parla è lo stesso per tutti, e quello che c'era sopra si deve ritrovare (`sopra`,
-  // tutto il testo che lo precede nel suo riquadro). Contesto, `sola` e `sopra` si leggono solo se servono: la pagina li
-  // calcola a richiesta.
+  // Quanto un testo sta bene in una casella dello stesso nome: -1 mai. Quello che c'era sopra si deve ritrovare: in una
+  // chat che non dice nell'indirizzo con chi si parla il nome è lo stesso per tutti (#3727). Se il nome non basta da solo,
+  // prima e adesso, dev'essere anche la risposta allo stesso messaggio (#2378.1), pure se di caselle ce n'è una sola in
+  // quel momento (#3377). Il contesto e `sopra` (tutto il testo che precede il campo) decidono per i testi tenuti prima
+  // che ci fossero `livelli` e `risposta`. La pagina calcola a richiesta tutto quello che sta sopra.
   function punti(s, p, lettera) {
     const f = s.firma;
     const posto = f.ordine === p.firma.ordine ? 1 : 0;
     const cs = f.contesto || '';
-    if (f.tag === EDITOR && !stessoPosto(f, p.firma)) return -1;
+    if (f.livelli && !stessoPosto(f, p.firma)) return -1;
     if (!cs && typeof f.sola !== 'string') return posto;
     if (solaDi(f).includes(lettera) && solaDi(p.firma).includes(lettera)) {
       if (f.tag !== EDITOR || !cs || (f.livelli && f.livelli.length)) return 2 + posto;
