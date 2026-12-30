@@ -10,7 +10,6 @@ import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.Seguito
-import red.filo.app.comune.contratti.StatoPermesso
 
 /** I due interruttori, chiesti a parole o da «Non guardare più i QR». */
 internal class GuardaIQr(private val servizi: Servizi) : Azione {
