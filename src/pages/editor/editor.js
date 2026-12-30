@@ -3591,8 +3591,7 @@
         const c = { nome: r.nome, tasto: r.tasto, car: r.car };
         registrata = { mostrata: TASTI.etichettaScritta(r.nome, plat), c };
         cfgShortcut.value = registrata.mostrata;
-        const no = senzaAzione ? null : rifiuto(c, m);
-        if (no) mostraRifiuto(no);
+        valuta(c);
       },
       lasciato(e) {
         if (primaDellAttesa == null || e.ctrlKey || e.metaKey || e.altKey) return;
