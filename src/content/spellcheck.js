@@ -747,6 +747,7 @@
       d.style.width = `${right - left}px`;
       d.style.height = `${bottom - top}px`;
       radice.appendChild(d);
+      global.SN_PUNTI_FINESTRA.annulla(d);
       const via = () => d.remove();
       d.addEventListener('animationend', via, { once: true });
       setTimeout(via, 11000);
