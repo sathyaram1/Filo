@@ -686,7 +686,7 @@ test('fine della sessione: un biglietto che vive anche in un altro file resta ap
   }
 });
 
-test('avvio: il file porta la trascrizione della sua sessione; la ripresa ne rinnova il segno di vita; la sessione biforcata nasce sporca', async () => {
+test('avvio: il file porta la trascrizione della sua sessione; la ripresa ne rinnova il segno di vita; la sessione biforcata nasce senza il segno dell’owner', async () => {
   const dir = repo();
   try {
     const s = server();
