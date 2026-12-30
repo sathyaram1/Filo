@@ -161,7 +161,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
       return { role: 'assistant', content: `${m.content}\n\n[Lista ${k} mostrata con questa risposta, «${label}»${query ? ` (ricerca esatta su Scryfall: ${query})` : ''}${corpo}]` };
     };
     // Le azioni di una risposta tornano come chiamate vere: lette solo come frasi («Tolta…»), il modello le imita e dice
-    // fatto senza chiamare lo strumento, 3 volte su 14 richieste in fila misurate (#977).
+    // fatto senza chiamare lo strumento, 3 volte su 13 azioni in fila col modello vero (#977).
     const messages = voci.flatMap((m, i) => {
       const calls = m.chiamate.map((c, j) => ({ id: `prima_${i}_${j}`, name: Object.keys(S.TIPI).find((n) => S.TIPI[n] === c.tipo), arguments: String(c.argomenti || '{}'), esito: String(c.esito || '') }))
         .filter((c) => c.name);
