@@ -50,8 +50,9 @@ export function fusioniCheCitano(root, num, { ref = 'origin/main', dopo = 0, max
         .sort((a, b) => linea.get(b) - linea.get(a))[0];
     if (!fusione || perFusione.has(fusione)) continue;
     const [data, ...oggetto] = git(root, ['show', '-s', '--format=%cI%x09%s', fusione]).trim().split('\t');
-    const f = { sha: fusione, data, oggetto: oggetto.join('\t') };
-    if (fusione !== c.sha) f.citazione = c.oggetto;
+    const parole = oggetto.join('\t');
+    const f = { sha: fusione, data, oggetto: scrittaDalServer(parole) ? parole : fusione };
+    if (fusione !== c.sha) f.citazione = c.sha;
     perFusione.set(fusione, f);
   }
   return [...perFusione.values()].filter((f) => !dopo || Date.parse(f.data) > dopo)
