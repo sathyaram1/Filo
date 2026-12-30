@@ -13,6 +13,9 @@
   // tests/unit/spesaGiudici.test.mjs).
   const MOTIVI = Object.freeze({ tetto: 'budget_giudici', lunghezza: 'lunghezza_giudici' });
 
+  // La prima stima del giorno di un giudizio: poi vale il più caro visto oggi per un non fidato.
+  const STIMA_INIZIALE_USD = 0.10;
+
   // Oltre 130.000 caratteri il numero non dice niente: il server non accetta più di 10.000 di testo e 120.000 di
   // documenti. Sotto i 1.000 nessun feedback con un allegato arriverebbe più ai giudici.
   const REGOLE = Object.freeze({
