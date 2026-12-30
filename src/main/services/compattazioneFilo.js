@@ -272,7 +272,6 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     const inizio = Date.parse(pezzo[0].ts);
     const { perMessaggio, eventi, saltati } = await CF().eventiDavanti({ dal: inizio, giorni: t.giorni, incognito });
     const davanti = new Set([...perMessaggio.values()].flat());
-    // Le righe trovate prima di legare: una fonte aggiunta non è un messaggio citato.
     pezzo.forEach((m, i) => {
       const k = FC().chiave(m);
       const suoi = perMessaggio.get(k) || [];
