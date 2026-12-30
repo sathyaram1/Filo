@@ -216,7 +216,7 @@
     const F = global.SN_FONTI_CITATE;
     const fonti = c.fonti;
     t = t.replace(POSTO_FONTE, (m, i) => (F && fonti && fonti[Number(i)] ? stash(F.html(fonti[Number(i)])) : ''));
-    t = t.replace(/`([^`\n]+)`/g, (m, code) => stash('<code>' + code + '</code>'));
+    t = t.replace(CODICE, (m, code) => stash('<code>' + code + '</code>'));
 
     t = t.replace(LINK_MD, (m, label, url) => {
       const safe = safeLinkUrl(url);
