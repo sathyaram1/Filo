@@ -50,7 +50,7 @@ class RispostaTest {
     ).addRemoteInput(RemoteInput.Builder("testo").build()).build()
 
     private fun arriva(vararg messaggi: Messaggio, chi: String = "Lia Inventata", risposta: Notification.Action? = azione): RigaNotifica = runBlocking {
-        registro.arriva(null, 20, true) {
+        registro.arriva(PendingIntent.getActivity(app, 2, Intent("finta.chat.APRI"), PendingIntent.FLAG_IMMUTABLE), 20, true) {
             Arrivata("k", "finta.chat", "Chat Finta", "Messaggi", chi, titolo = chi, testo = messaggi.last().testo, messaggi = messaggi.toList(), quando = messaggi.maxOf { it.quando }, suonata = true, risposta = risposta)
         }
         registro.finito()
