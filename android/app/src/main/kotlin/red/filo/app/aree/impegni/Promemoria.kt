@@ -216,7 +216,7 @@ internal class ElencaPromemoria(private val agenda: Agenda) : Azione {
             r.saltato -> ", un messaggio dice che non si fa più"
             r.nuovo != null -> ", un messaggio lo sposta ${quandoDetto(r.nuovo, adesso)}"
             else -> ""
-        } + r.suona?.let { ", avviso ${quandoDetto(it, adesso)}" }.orEmpty()
+        } + r.avviso?.let { ", avviso ${quandoDetto(it, adesso)}" + if (r.suonato != null) " già dato" else "" }.orEmpty()
         return Fatta(listOfNotNull(
             messi.takeIf { it.isNotEmpty() }?.joinToString("\n", "I tuoi promemoria:\n", transform = ::riga),
             proposti.takeIf { it.isNotEmpty() }?.joinToString("\n", "Trovati nei messaggi, senza promemoria:\n", transform = ::riga),
