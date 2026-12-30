@@ -122,7 +122,7 @@
     let presa = null;
     const metti = (x, y) => {
       // `v` e `misura` sono punti della finestra: col testo ingrandito in px dello stile valgono `z` volte meno.
-      const z = global.SN_PUNTI_FINESTRA ? global.SN_PUNTI_FINESTRA.zoom(box) : 1;
+      const z = global.SN_PUNTI_FINESTRA.zoom(box);
       const fino = (v, misura) => `max(${BORDO_TRASCINA / z}px, min(${Math.round(v) / z}px, 100% - ${(Math.ceil(misura) + BORDO_TRASCINA) / z}px))`;
       box.style.bottom = 'auto';
       box.style.left = fino(x, presa.w);
