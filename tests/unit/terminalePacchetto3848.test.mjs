@@ -548,7 +548,7 @@ test('8. il file d’elenco si misura anche con date -Is, git blame e rg', () =>
 });
 
 test('7. sul Mac /private/etc è /etc', () => {
-  for (const d of ['/etc', '/private/etc']) costa(4, `tar xf a.tar -C ${d}`);
+  for (const d of ['/etc', '/private/etc']) for (const cmd of [`tar xf a.tar -C ${d}`, `cp x ${d}/profile.d/`]) costa(4, cmd);
 });
 
 test('1. un jolly può diventare il «-v» che fa calcolare l’indice', () => {
