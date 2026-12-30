@@ -1,6 +1,7 @@
 package red.filo.app.finti
 
 import android.service.notification.StatusBarNotification
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import red.filo.app.comune.Area
 import red.filo.app.comune.Servizi
@@ -8,11 +9,15 @@ import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaNotifica.Esito
 import red.filo.app.comune.archivio.RigaNotifica.Fine
 import red.filo.app.comune.archivio.RigaNotifica.Giudizio
+import red.filo.app.comune.componenti.TestoToccato
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Decisione
+import red.filo.app.comune.contratti.EsitoRisposta
 import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.contratti.Porta
 import red.filo.app.comune.contratti.RegistroDelleNotifiche
+import red.filo.app.comune.contratti.Strada
 import red.filo.app.comune.contratti.Tendina
 
 /** Scrive gli esiti in archivio come quello vero, ma le notifiche ce le mette la prova. [aperte]: quelle toccate. */
