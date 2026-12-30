@@ -32,8 +32,8 @@ internal class RestareAttivo(private val contesto: Context, private val marca: S
     /** Nullo quando Android fa una domanda con un sì, che si spiega da sé. Dopo quel sì resta solo ciò che ogni marca ci aggiunge. */
     val guida: String?
         get() = when {
-            !senzaLimiti -> null
-            motorola -> "Cerca «Gestione app in background» e togli il limite a Filo"
+            !senzaLimiti && domanda -> null
+            motorola && senzaLimiti -> "Cerca «Gestione app in background» e togli il limite a Filo"
             else -> "Tocca Batteria, poi «Senza limitazioni»"
         }
 
