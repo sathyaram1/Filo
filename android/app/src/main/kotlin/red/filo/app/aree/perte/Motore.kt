@@ -162,7 +162,7 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
         val chiavi = servizi.contesto.getSystemService(KeyguardManager::class.java)
         val schermo = object : BroadcastReceiver() {
             override fun onReceive(contesto: Context, intent: Intent) = when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> spento()
+                Intent.ACTION_SCREEN_OFF -> siSpegne()
                 else -> siAccende(intent.action == Intent.ACTION_USER_PRESENT || !chiavi.isKeyguardLocked)
             }
         }
