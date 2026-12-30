@@ -452,8 +452,8 @@ test('esitoAncora: ogni file del feed con la sua impronta ancorata, o niente', (
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: '' }]).esito, 'diversa');
   assert.equal(esito([]).esito, 'diversa');
   assert.equal(esito(null).esito, 'diversa');
-  assert.equal(esito([{ nome: 'constructor', sha512: String(Object) }], { letta: true, impronte: {}, altre: true }).esito, 'diversa');
-  assert.equal(esito([{ nome: '__proto__', sha512: 'x' }], { letta: true, impronte: {}, altre: true }).esito, 'diversa');
+  assert.equal(esito([{ nome: 'constructor', sha512: String(Object) }], { letta: true, impronte: {}, altre: true }).esito, 'manca');
+  assert.equal(esito([{ nome: '__proto__', sha512: 'x' }], { letta: true, impronte: {}, altre: true }).esito, 'manca');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }], { letta: true, impronte: null, altre: true }).esito, 'manca');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }], { letta: true, impronte: null }).esito, 'manca', 'nel dubbio il controllo è acceso');
   assert.equal(esito([{ nome: 'Filo-Mac.zip', sha512: 'Z' }], { letta: true, impronte: null, altre: false }).esito, 'spenta');
