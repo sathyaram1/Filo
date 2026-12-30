@@ -48,8 +48,8 @@
   /* Al centro con un `left` intero: translateX(-50%) su display HiDPI cade su un pixel frazionario e sfoca il testo. */
   left: max(8px, round((100% - min(540px, 92vw)) / 2, 1px));
   bottom: 24px;
-  width: min(540px, 92vw);
-  max-height: 72vh;
+  width: min(540px, 92vw / var(--sn-zoom, 1));
+  max-height: calc(72vh / var(--sn-zoom, 1));
   display: flex;
   flex-direction: column;
   background: var(--sn-overlay-bg);
