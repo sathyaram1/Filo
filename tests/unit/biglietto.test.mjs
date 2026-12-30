@@ -325,7 +325,7 @@ test('#3140: una biforcazione da una sessione sporca nasce sporca; senza madre r
     assert.equal(presa.sporco, true);
     assert.ok(presa.motivo.startsWith(`biforcazione senza biglietto: nessun orfana.json in ${B.cartellaBiglietti(dir)}; `), presa.motivo);
     assert.match(presa.motivo, /777 token/);
-    // Due conversazioni con la stessa risposta: la madre è ambigua, e nel dubbio nasce sporca.
+    // Due conversazioni con la stessa risposta: la madre è ambigua.
     const u = server();
     for (const n of ['a', 'b']) B.scriviFile(join(B.cartellaBiglietti(dir), `gemella-${n}.json`), { ticket: SEGRETO(n), fp: FP(n === 'a' ? '1' : '2'), natoIl: 1, trascrizione: trascrizioneCon(dir, `gemella-${n}`, 4321, ora) });
     await B.avvio({ input: { session_id: 'dubbia', source: 'fork', context_tokens: 4321, seconds_since_last_response: 1 }, env: {}, cwd: dir, nowMs: ora + 1000, deps: u.deps, haCredenziale: conCredenziale });
