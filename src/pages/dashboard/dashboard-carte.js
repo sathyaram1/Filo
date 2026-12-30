@@ -484,8 +484,8 @@
     clearTimeout(art._notare);
     art._notare = setTimeout(() => art.classList.remove('dash-notare'), 2400);
   }
-  // Il volo: dall'angolo in basso a destra, dove l'avviso stava, alla sua carta in cima alla colonna. Lo fa una
-  // copia sopra la pagina (la colonna taglierebbe la carta vera), che lascia il posto alla carta all'arrivo.
+  // Il volo: da dove l'avviso stava nell'angolo (`da`, misurato da chi lo disegnava) alla sua carta in cima alla colonna.
+  // Lo fa una copia sopra la pagina (la colonna taglierebbe la carta vera), che lascia il posto alla carta all'arrivo.
   const VOLO_MS = 560;
   const volate = new Set();
   function volaQui() {
