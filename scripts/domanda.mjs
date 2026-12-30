@@ -230,7 +230,7 @@ function argomentiDelloSmistamento(resto) {
   if (op === 'guasto') {
     const numero = (v) => globalThis.SN_FB_ATTESE.normalizzaNumero(v);
     if (sceltoGia) {
-      if (!numero(out.di)) return { errore: '--di vuole il numero di uno dei feedback recenti, nella forma 3699 o 3699.2.' };
+      if (!numero(out.di)) return { errore: '--di vuole il numero di un feedback aperto, nella forma 3699 o 3699.2.' };
       if (out.visti !== undefined) return { errore: '--di e --visti non vanno insieme: --di se quel feedback copre la causa, --visti se non la copre nessuno.' };
       out.di = numero(out.di);
     }
