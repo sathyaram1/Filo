@@ -80,11 +80,8 @@ private const val LETTERE_PER_FIDARSI = 5
 /** Oltre, è un testo incollato e non si cerca: confrontarne ogni parola con ogni nome fermerebbe Invio, che va a Filo. */
 const val TESTO_LUNGO = 1000
 
-/** Cominciano una domanda: «chi è» non è Chiara Esposito. È una scelta di codice perché la ricerca lavora senza rete. */
-private val DOMANDE = setOf("che", "chi", "come", "cosa", "cos", "quando", "quanto", "quanta", "quanti", "quante", "dove", "perche", "qual", "quale", "quali")
-
 /** In una frase non sono il nome di niente. */
-private val VUOTE = DOMANDE + setOf("sono", "siamo", "della", "delle", "dello", "degli", "dalla", "dalle", "nella", "nelle", "sulla", "alla", "alle", "agli", "questo", "questa", "quello", "quella", "anche", "dopo", "prima", "oggi", "domani", "ieri", "devo", "fammi", "dimmi", "metti", "apri", "costa", "costano")
+private val VUOTE = PAROLE_DI_DOMANDA + setOf("sono", "siamo", "della", "delle", "dello", "degli", "dalla", "dalle", "nella", "nelle", "sulla", "alla", "alle", "agli", "questo", "questa", "quello", "quella", "anche", "dopo", "prima", "oggi", "domani", "ieri", "devo", "fammi", "dimmi", "metti", "apri", "costa", "costano")
 
 /**
  * La ricerca: solo codice, senza rete. Si costruisce dalla tabella e non cambia più, così ogni lettera costa solo il
