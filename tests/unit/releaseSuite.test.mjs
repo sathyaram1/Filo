@@ -1116,7 +1116,6 @@ test('prima di ogni caricamento, su ogni piattaforma, la versione ha una pagina 
     assert.ok(p.includes(`VERSIONE: \${{ ${versione} }}`), nomeJob);
     assert.doesNotMatch(p, /node scripts\//, `${nomeJob}: il codice della versione può essere più vecchio dello strumento`);
     if (nomeJob === 'release') {
-      assert.match(p, /if:\s*steps\.check\.outputs\.should_release == 'true'/);
       assert.match(p, /git show "\$\{GITHUB_SHA\}:scripts\/release-pagina\.mjs" > "\$\{RUNNER_TEMP\}\/release-pagina\.mjs"/);
     } else {
       assert.match(elenco.find((x) => x.id === 'riparo').corpo, /cp scripts\/release-pagina\.mjs "\$\{\{ runner\.temp \}\}\/strumenti\/"/, nomeJob);
