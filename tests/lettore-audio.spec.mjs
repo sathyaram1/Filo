@@ -349,6 +349,7 @@ test('col divieto il testo già fatto non raggiunge un modello da nessuna strada
   expect(JSON.stringify(visto), 'la chat non sa perché non ha visto').toContain('Non mandare ai modelli');
   await expect(p.locator('.sn-toast').getByText('Togli e continua')).toBeVisible({ timeout: 10_000 });
 
+  await p.screenshot({ path: 'tests/.shots/divieto-finestra2.png' });
   await openTab('filo://newtab/dashboard.html');
   const chat = await home(app);
   await chat.locator('#input').click();
