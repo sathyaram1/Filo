@@ -57,8 +57,8 @@
       }
     }
 
-    // Un solo listener per tutta la lista; il click sul pallino non deve aprire il dettaglio.
-    mgList.addEventListener('click', (e) => {
+    // Un solo listener per tutte le liste della colonna; il click sul pallino non deve aprire il dettaglio.
+    mgList.parentElement.addEventListener('click', (e) => {
       const dot = e.target.closest('.mg-dot[data-prio-id]');
       if (!dot) return;
       e.stopPropagation();
