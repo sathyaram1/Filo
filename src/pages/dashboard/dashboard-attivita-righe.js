@@ -61,7 +61,6 @@
     return el;
   }
 
-  const isTrascrizione = (a) => String((a && a.type) || '').toUpperCase() === 'TRASCRIVI_MEDIA';
   // Nella chat riaperta il testo di una trascrizione sta chiuso sotto la sua riga, come nel nodo in diretta (#1815.1).
   function rigaColTrascritto(riga, testo) {
     const el = document.createElement('details');
