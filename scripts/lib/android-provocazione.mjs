@@ -16,7 +16,8 @@ export async function provoca({ adb, apk, pausa, log = console.log, minuti = 38 
   const schermo = async () => [...(await shell('uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; cat /data/local/tmp/u.xml')).matchAll(/<node [^>]*>/g)]
     .map((m) => ['text', 'content-desc', 'resource-id'].map((k) => new RegExp(` ${k}="([^"]*)"`).exec(m[0])?.[1]).filter(Boolean).join('/').replace('com.android.systemui:id/', '#')).filter(Boolean).join(' · ').slice(0, 1500);
   for (let giro = 1; Date.now() < fine; giro += 1) {
-    const carico = giro % 3; // 0: nessuno, 1: quattro cicli a vuoto, 2: otto.
+    const carico = 1; // Quattro cicli a vuoto: dove il blocco usciva due volte su otto.
+    const vecchi = giro % 2 ? 6 : 0; // Giri dispari: prima sei tentativi alla vecchia maniera, poi la nuova.
     await adb(['shell', 'svc power reboot']);
     await adb(['wait-for-disconnect']);
     await adb(['wait-for-device']);
