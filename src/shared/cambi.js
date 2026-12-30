@@ -280,7 +280,6 @@
     'lettoreVideo.proposte.ripeti': { nome: 'proposta di ripetere un pezzo di video', valore: ATTIVA, livello: 1 },
     'lettoreVideo.proposte.salvaPezzo': { nome: 'proposta di salvare un pezzo di video', valore: ATTIVA, livello: 1 },
     'lettoreVideo.proposte.tieniCopia': { nome: 'proposta di tenere una copia di un video', valore: ATTIVA, livello: 1 },
-    'lettoreVideo.disposizione': { nome: 'posto degli strumenti del lettore video', valore: (v) => (v ? 'spostati' : 'di serie'), livello: 1 },
     'schedePagine.giudizio': { nome: 'riconoscimento delle schede pubblicitarie', valore: ATTIVO, livello: 1 },
     'precarico.paginaPronta': {
       nome: 'pagina già aperta sotto il mouse',
