@@ -39,22 +39,34 @@
   }
 
   // → true se la segnalazione è partita, false se l'utente ha detto no o non è andata (e allora lo dice).
-  async function segnala(d) {
+  // `bozza.testo`: il testo come l'utente lo ha corretto, che resta anche se poi annulla.
+  async function segnala(d, bozza) {
     const Ui = global.SN_CONFIRM_UI;
-    const action = R().segnalazione(d);
+    let action = R().segnalazione(d);
     const GUASTO = 'Non sono riuscito a mandarla. Riprova fra poco.';
-    let r = await manda({ type: MSG().FILO_RUN_ACTION, action });
-    if (r && r.needsConfirm && Ui) {
+    const proponi = () => manda({ type: MSG().FILO_RUN_ACTION, action });
+    const chiedi = async (r) => {
+      const campo = r.needsConfirm < 3 && (r.parti || []).find((p) => p && p.citazione === action.testo);
+      if (campo) Object.assign(campo, { correggibile: true, citazione: bozza.testo || action.testo });
       const opts = { title: 'Filo chiede conferma', text: r.describe || '', parti: r.parti, avviso: r.avviso || '' };
-      const si = await (r.needsConfirm >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts)).catch(() => false);
-      if (!si) { manda({ type: MSG().FILO_CONFIRM_RIFIUTATA, action }); return false; }
-      const conferma = { type: MSG().FILO_CONFIRM_ACTION, action, ...(PAGINA_DI_FILO ? {} : { assistente: true }) };
-      r = await manda(conferma);
-      const riletta = r && !r.executed && r.output && r.output.rilettura;
-      if (riletta && Ui.dopoRilettura) {
-        if (!(await Ui.dopoRilettura(riletta))) return false;
-        r = await manda({ ...conferma, senzaRilettura: true });
+      const risposta = await Ui.chiediPerAzione({ livello: r.needsConfirm, opts, action, manda });
+      if (campo) bozza.testo = campo.citazione;
+      return risposta === 'si';
+    };
+    let r = await proponi();
+    if (r && r.needsConfirm) {
+      if (!(await chiedi(r))) return false;
+      // Il testo corretto è un'altra azione: il main la guarda da capo, e richiede solo se ora vuole di più di un OK.
+      if (bozza.testo && bozza.testo !== action.testo) {
+        action = { ...action, testo: bozza.testo };
+        r = await proponi();
+        if (r && r.needsConfirm >= 3 && !(await chiedi(r))) return false;
       }
+    }
+    if (r && r.needsConfirm) {
+      r = await Ui.mandaConfermata(manda, { action, ...(PAGINA_DI_FILO ? {} : { assistente: true }) });
+      // Fermata dalla rilettura, e l'utente ha detto di non mandarla.
+      if (r && !r.executed && r.output && r.output.rilettura) return false;
     }
     if (r && r.executed) return true;
     await avvisa((r && r.output && r.output.frase) || GUASTO);
