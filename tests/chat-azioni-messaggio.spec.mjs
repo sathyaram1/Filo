@@ -245,6 +245,34 @@ test('uno scambio di un’app nella home: Copia e Rispondi, e la risposta parte 
   const conCitazione = () => app.evaluate(() => globalThis.__domande.flatMap((t) => t.split('\n')).find((r) => r.includes("(l'utente risponde")) || '');
   await expect.poll(conCitazione, { timeout: 20_000 }).toContain('dalla chat dei Mazzi');
   expect(await conCitazione()).toContain(chatMazzi);
+
+  // #2346.1: citato un passo solo, il clic sulla citazione lo riseleziona nello scambio, anche richiuso e riaprendo la home.
+  const selezionato = () => casa.evaluate(() => getSelection().toString().trim());
+  const deseleziona = () => casa.evaluate(() => getSelection().removeAllRanges());
+  await expect(casa.locator('#input')).toBeEditable({ timeout: 15_000 });
+  await seleziona(risposta, 'servono più');
+  await risposta.hover();
+  await risposta.getByRole('button', { name: 'Rispondi' }).click();
+  await expect(casa.locator('#citazione .dash-citazione-testo')).toHaveText('servono più');
+  await deseleziona();
+  await casa.locator('#citazione .dash-citazione-vai').click();
+  await expect.poll(selezionato).toBe('servono più');
+  await casa.locator('#input').fill('quante?');
+  await casa.locator('#input').press('Enter');
+  const citata = casa.locator('#bubbles > .dash-bubble-user', { hasText: 'quante?' }).locator('.dash-citata');
+  await expect(citata).toHaveAttribute('data-testo', 'servono più');
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_IL_FILO.chats()).flatMap((c) => c.messages)
+    .some((m) => m.role === 'user' && m.text === 'quante?')), { timeout: 15_000 }).toBe(true);
+  await riga.locator('.dash-riga-app-testa').click();
+  await expect(risposta).toBeHidden();
+  await citata.click();
+  await expect(risposta).toBeVisible();
+  await expect.poll(selezionato).toBe('servono più');
+  await casa.reload();
+  await expect(citata).toHaveAttribute('data-testo', 'servono più', { timeout: 15_000 });
+  await citata.click();
+  await expect(risposta).toBeVisible({ timeout: 10_000 });
+  await expect.poll(selezionato).toBe('servono più');
 });
 
 // Il riquadro di Traduci: la risposta ha Copia e Rispondi sempre a schermo, la domanda dopo li ha al passaggio del mouse.

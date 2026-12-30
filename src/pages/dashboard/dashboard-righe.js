@@ -113,10 +113,14 @@
     } else {
       div.textContent = testo;
     }
+    // Il salto da una citazione ritrova qui il passo, come in una bolla della home (#2346.1).
+    global.SN_DASH_RISPONDI.ricorda(div, testo);
     return div;
   }
 
-  async function riempi(r) {
+  // `carico`: la lettura in corso, che chi cerca un messaggio dello scambio aspetta.
+  const riempi = (r) => (r.carico = leggiScambio(r));
+  async function leggiScambio(r) {
     const res = await d.send({ type: MSG.FILO_CHAT_GET, id: r.vista.id });
     const chat = res && res.ok && res.chat;
     if (!chat) {
@@ -279,6 +283,14 @@
     else if (r) inVista(r);
   }
 
+  // Il messaggio `i` di uno scambio, con la sua riga aperta; null se la riga non è a schermo o non lo ha.
+  async function apriMessaggio(chat, i) {
+    const r = righe.get(chat);
+    if (!r || !r.el.checkVisibility()) return null;
+    if (r.aperta) await r.carico; else await alterna(r, true);
+    return [...r.corpo.children].find((n) => n._citabile && n._citabile.i === i) || null;
+  }
+
   // Copia e Rispondi sotto ogni messaggio dello scambio aperto (#2096): Rispondi lo cita nel campo della home, col suo
   // posto nel filo, come una risposta della home.
   const azioni = [];
@@ -323,5 +335,5 @@
     } catch (_) {}
   }
 
-  global.SN_DASH_RIGHE = { init, aggiorna, mostraSola, quando, daCoda, apri: apriRiga };
+  global.SN_DASH_RIGHE = { init, aggiorna, mostraSola, quando, daCoda, apri: apriRiga, apriMessaggio };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

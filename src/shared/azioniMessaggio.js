@@ -90,6 +90,15 @@
     try { campo.setSelectionRange(campo.value.length, campo.value.length); } catch (_) {}
   }
 
+  // Ciò che una bolla mostra senza che il messaggio l'abbia scritto: le etichette delle fonti, le immagini, i tasti.
+  const NON_SCRITTO = '.filo-fonte, .filo-galleria, button';
+  // Le parole di un pezzo di bolla, senza ciò che non è scritto.
+  function parole(range) {
+    const f = range.cloneContents();
+    for (const n of f.querySelectorAll(NON_SCRITTO)) n.remove();
+    return f.textContent;
+  }
+
   // La parte della selezione che sta nel messaggio `el` (`testo`), e quello che la precede in `el` (`prima`); `null` se
   // non ne tocca niente. Dentro un'ombra (l'Aiuto sui siti) la selezione è della sua radice.
   function selezioneIn(el) {
@@ -104,12 +113,12 @@
     tutto.selectNodeContents(el);
     if (r.compareBoundaryPoints(Range.START_TO_START, tutto) < 0) r.setStart(tutto.startContainer, tutto.startOffset);
     if (r.compareBoundaryPoints(Range.END_TO_END, tutto) > 0) r.setEnd(tutto.endContainer, tutto.endOffset);
-    const testo = r.toString();
+    const testo = parole(r);
     if (!testo.trim()) return null;
     const prima = document.createRange();
     prima.setStart(tutto.startContainer, tutto.startOffset);
     prima.setEnd(r.startContainer, r.startOffset);
-    return { testo, prima: prima.toString() };
+    return { testo, prima: parole(prima) };
   }
 
   // `o`: { messaggio (selettore), testo(el), scritto(el)? → il markdown di una risposta, ruolo(el) → 'user'|'filo',
@@ -224,5 +233,5 @@
     return { voci, vociMenu, messaggioDi };
   }
 
-  global.SN_AZIONI_MESSAGGIO = { attacca, tasto, AZIONI, voceRiprova, citazione, citaNelCampo, copiaTesto, htmlDi, selezioneIn, CITA_MAX };
+  global.SN_AZIONI_MESSAGGIO = { attacca, tasto, AZIONI, voceRiprova, citazione, citaNelCampo, copiaTesto, htmlDi, selezioneIn, NON_SCRITTO, CITA_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

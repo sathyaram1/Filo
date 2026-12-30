@@ -292,12 +292,11 @@ async function unaCitazione(p, chatId) {
   if (p.chat && !chat) return { ref: null, citata: { manca: true, ...pos } };
   const i = chat ? RispostaA.posto(chat, { i: p.i, testo: p.testo, role: p.role }) : -1;
   // `da`/`a` contano sul testo che la pagina manda; senza testo (una citazione riletta dal filo) sul messaggio stesso.
-  const passo = p.a != null ? p.testo.slice(p.da, p.a) : '';
+  const passo = RispostaA.passo(p.testo, p);
   let segni = p.a != null ? { da: p.da, a: p.a } : {};
-  if (i >= 0 && passo.trim() && String(chat.messages[i].text || '') !== p.testo) {
+  if (i >= 0 && passo && String(chat.messages[i].text || '') !== p.testo) {
     // Ritrovato per posto con un testo un po' diverso: il passo si rimisura sul testo dell'archivio.
-    const t = RispostaA.trovaPasso(String(chat.messages[i].text || ''), passo);
-    segni = t && !t.tutto ? { da: t.da, a: t.a } : {};
+    segni = RispostaA.portaPasso(p.testo, p, { scritto: chat.messages[i].text }) || {};
   }
   const ref = i >= 0
     ? RispostaA.riferimento({ chat: chat.id, i, ts: chat.messages[i].ts, ...segni, ...pos })

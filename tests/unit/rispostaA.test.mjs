@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../src/shared/contenutoEsterno.js';
+import '../../src/shared/filoMarkdown.js';
 import '../../src/shared/rispostaA.js';
 import '../../src/shared/chatArchive.js';
 import '../../src/shared/filoApp.js';
@@ -125,6 +126,35 @@ test('#2346: il passo selezionato a schermo si ritrova nello scritto, anche fra 
   const conAccenti = 'Il 𝐌𝐮𝐬𝐞𝐨 apre alle 10.';
   const t = R.trovaPasso(conAccenti, 'apre alle 10.', 0);
   assert.equal(conAccenti.slice(t.da, t.a), 'apre alle 10.');
+});
+
+test('#2346.1: un passo che attraversa ciò che a schermo non si vede si cita intero e come si legge', () => {
+  // [scritto, com'è a schermo, selezione]
+  const casi = [
+    ['Ne parla la [guida ufficiale](https://x.it/guida-e-poi) e poi anche il forum.', 'Ne parla la guida ufficiale e poi anche il forum.', 'la guida ufficiale e poi'],
+    ['Vedi la [guida](https://x.it/a).', 'Vedi la guida.', 'la guida.'],
+    ['Il {{DNS|la rubrica di internet}} risponde **subito**.', 'Il DNS risponde subito.', 'DNS risponde subito'],
+    ['Ecco <svg><text>un disegno</text></svg> e un disegno vero.', 'Ecco  e un disegno vero.', 'Ecco  e un disegno'],
+  ];
+  for (const [scritto, schermo, sel] of casi) {
+    const m = R.misuraPasso(scritto, { testo: sel, prima: schermo.slice(0, schermo.indexOf(sel)) }, 'filo');
+    assert.equal(R.passo(scritto, m, 'filo'), sel, scritto);
+    // Il clic sulla citazione ritrova a schermo lo stesso passo.
+    const t = R.portaPasso(scritto, m, { schermo }, 'filo');
+    assert.equal(schermo.slice(t.da, t.a), sel, scritto);
+  }
+  assert.equal(R.misuraPasso(casi[0][0], { testo: casi[0][1] }, 'filo'), null, 'la risposta intera non è un passo');
+  // Le parole dell'utente non hanno formattazione: restano com'erano.
+  assert.equal(R.passo('scrivi [a](https://x.it) così', { da: 7, a: 24 }, 'user'), '[a](https://x.it)');
+  assert.equal(R.passo('corto', { da: 90, a: 95 }, 'filo'), null);
+
+  // Il messaggio nell'archivio è un po' diverso da quello che ha la pagina: il passo è lo stesso, anche se si ripete.
+  const pagina = 'Prendi il treno. Poi il [treno](https://x.it/treno) delle 9.';
+  const archivio = 'Ok, prendi il treno. Poi il **[treno](https://altro.it/un-treno)** delle 9.';
+  const sel = R.misuraPasso(pagina, { testo: 'treno', prima: 'Prendi il treno. Poi il ' }, 'filo');
+  const la = R.portaPasso(pagina, sel, { scritto: archivio }, 'filo');
+  assert.equal(la.da, archivio.indexOf('treno]'));
+  assert.equal(R.passo(archivio, la, 'filo'), 'treno');
 });
 
 test('#2346: un passo si salva come posto e misura, mai come copia; più citazioni si salvano in ordine', () => {
