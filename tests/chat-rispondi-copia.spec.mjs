@@ -282,7 +282,7 @@ test('#2346: più citazioni scritte mentre Filo lavora: fermato tornano nel camp
   expect(await pezziDellaBolla(inAttesa)).toEqual(attesi);
   // Il quadrato ignora i clic appena comparso: si riprova finché ferma.
   await expect(async () => {
-    await home.locator('#send').click();
+    await home.locator('#sendBtn').click();
     await expect(inAttesa).toHaveCount(0, { timeout: 1500 });
   }).toPass({ timeout: 15_000 });
   await expect(pezzi).toHaveCount(2);
