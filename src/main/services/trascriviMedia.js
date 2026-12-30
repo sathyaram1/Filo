@@ -433,7 +433,7 @@ async function vocaleDellaScheda(wc, quale, signal = null) {
   // Senza un modello che trascriva il vocale non si fa partire: il sito lo segnerebbe come ascoltato per niente.
   const premi = await require('./chiamateModello').controllaTrascrizione().then(() => true, () => false);
   seFermata(signal);
-  const codice = `globalThis.SN_ACTIONS ? SN_ACTIONS.vocaleDellaScheda(${JSON.stringify({ quale, premi, max: T.MAX_BYTE })}) : null`;
+  const codice = `globalThis.SN_ACTIONS ? SN_ACTIONS.vocaleDellaScheda(${JSON.stringify({ quale, premi, max: T.MAX_BYTE_PAGINA })}) : null`;
   try {
     return await require('./pageRead').conMisuraVera(wc, () => entro(
       wc.executeJavaScriptInIsolatedWorld(MONDO_CONTENT_SCRIPT, [{ code: codice }]), 120000, 'La pagina non ha dato il vocale in tempo.', signal));
