@@ -445,7 +445,7 @@ export const COMANDI = Object.freeze({
       try {
         await chiamaOwner({ op: 'sblocca', ...datiSblocca(q, q.testo) }, { funzione: 'ownerManutentore' });
       } catch (e) { console.error(`RIFIUTATO: ${e.message}`); return 2; }
-      console.log(`${q.compito || `#${q.numero}`} sbloccato: lo riprende chi arriva dopo.`);
+      console.log(`${q.compito || nomeRif(q.numero)} sbloccato: lo riprende chi arriva dopo.`);
       return 0;
     },
     async esegui(ctx) {
