@@ -1,10 +1,12 @@
 package red.filo.app.comune.contratti
 
 import android.service.notification.StatusBarNotification
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.Flow
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaNotifica.Esito
 import red.filo.app.comune.archivio.RigaNotifica.Giudizio
+import red.filo.app.comune.componenti.TestoToccato
 
 // Le notifiche passano fra due aree: una le legge e le conserva, l'altra decide se devono suonare. Nessuna delle due nomina l'altra.
 
