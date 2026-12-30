@@ -113,7 +113,7 @@ class RegoleTest {
             "Ciao Rosa\nEcco il codice per accedere al tuo conto\n\n482913\n\nSe non sei stata tu, ignora questa mail" to "482913", "Codice OTP: 48291" to "48291", "G-482913 è il tuo codice Google" to "482913",
             "PIN della carta 4821" to "4821", "CVV 123" to "123", "Codice di recupero: a1b2-c3d4" to "a1b2-c3d4", "Il codice di accesso è KXRTPL" to "KXRTPL",
             "Password: Girasole!23" to "Girasole!23", "La tua nuova password è girasole" to "girasole", "Password provvisoria\nGira2024sole" to "Gira2024sole", "Utente rosa, password: tulipano, a presto" to "tulipano",
-            "Password del wifi casa-Rosa99" to "casa-Rosa99", "Entra da https://banca.it/entra?token=a1b2c3d4e5f6a7b8c9d0 entro domani" to "a1b2c3d4e5f6",
+            "Password del wifi casa-Rosa99" to "casa-Rosa99", "Entra da https://banca.it/entra?token=$finto entro domani" to finto.take(12),
             "ftp https://rosa:tulipano9@nas.it/foto" to "tulipano9",
             "gatto luna pane sole mare vento fiume casa ponte libro strada notte" to "gatto luna",
         )) parte(scritto).let { assertFalse("«$scritto» → «$it»", segreto in it) }
