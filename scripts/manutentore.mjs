@@ -62,10 +62,4 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
 }
 
 const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
-// L'uscita si chiude dopo che stdout e stderr hanno scritto tutto: in una pipe un exit subito tagliava ai primi 64 KB
-// proprio le righe in coda (rami del server, avvisi). Sentinella: tests/unit/manutentore.test.mjs.
-if (isMain) {
-  const codice = await main(process.argv.slice(2));
-  await Promise.all([process.stdout, process.stderr].map((s) => new Promise((fatto) => s.write('', fatto))));
-  process.exit(codice);
-}
+if (isMain) process.exit(await main(process.argv.slice(2)));
