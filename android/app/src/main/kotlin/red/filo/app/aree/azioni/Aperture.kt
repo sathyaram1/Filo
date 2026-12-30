@@ -14,6 +14,7 @@ import java.time.ZoneOffset
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
+import red.filo.app.comune.alle
 import red.filo.app.comune.contratti.Anteprima
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.EsitoAzione
