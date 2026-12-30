@@ -55,8 +55,7 @@
 
     <!-- I dati restano sul telefono: allowBackup ferma il backup di Google, regole_dati anche il passaggio a un telefono
          nuovo, che da Android 12 allowBackup non ferma più.
-         Senza usesCleartextTraffic Android non carica le pagine http, e Filo si offre di aprirle (AttivitaLink).
-         requestLegacyExternalStorage vale solo su Android 10: senza, lì un PDF di un'altra app non si vede in nessun modo. -->
+         Senza usesCleartextTraffic Android non carica le pagine http, e Filo si offre di aprirle (AttivitaLink). -->
     <application
         android:name=".FiloApp"
         android:allowBackup="false"
