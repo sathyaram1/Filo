@@ -436,7 +436,7 @@
       if (mini) mini.chiudi();
       colonna.apri(false);
       pannello = global.SN_LETTORE_PANNELLI.pezzo({
-        istante: async (t) => { const f = foto(); const c = f && await f.istante(Math.max(0, t)); return c ? Foto.conModifiche(c, modifiche()) : null; },
+        istante: async (t) => { const f = foto(); const c = f && await f.istante(Math.max(0, t)); return c ? comeSiVede(c) : null; },
         cambia: (p) => {
           const d = durata();
           const n = { da: Math.max(0, p.da), a: Math.min(d || p.a, p.a) };
