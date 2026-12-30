@@ -46,7 +46,8 @@ Per ogni impegno:
 - "tipo": "nuovo"; "cambia" se parla di uno che c'è già in "impegni": ne sposta l'ora, aggiunge dove, lo ripete, o conferma uno che era "disdetto"; "disdice" se dice che non si fa più.
 - "di": solo per "cambia" e "disdice", l'"id" di quale in "impegni".
 - "cosa": come lo chiamerebbe lei in un promemoria, da una a cinque parole, senza ora, giorno o indirizzo. Il nome di chi incontra, se è un incontro: «Bruni». «Ritiro», «Prendere Leo», «Riunione classe 3B». In "cambia" solo se adesso si capisce meglio.
-- "giorno": la parola del messaggio, senza cercare che data è: "oggi", "domani", "dopodomani" o un giorno della settimana, come "giovedì". Solo se c'è una data è giorno/mese: «il 5 gennaio» è "5/1". Se non è detto è "$NON_DETTO". «Stasera» è "oggi", «domattina» è "domani", «giovedì della settimana dopo» è la sua data. In "cambia" è "$NON_DETTO" se il giorno resta quello.
+- "giorno": la parola del messaggio, senza cercare che data è: "oggi", "domani", "dopodomani" o un giorno della settimana, come "giovedì". Solo se c'è una data è giorno/mese: «il 5 gennaio» è "5/1". Se non è detto è "$NON_DETTO". «Stasera» è "oggi", «domattina» è "domani". In "cambia" è "$NON_DETTO" se il giorno resta quello.
+- "settimane": quante settimane dopo questa, se il messaggio lo dice. 1 per «giovedì della settimana prossima», «il lunedì dopo», «venerdì, non questo, quello dopo»; 2 per «martedì fra due settimane». «Fra una settimana», senza un giorno, è "giorno": "oggi" e "settimane": 1. Se no 0, anche per «giovedì prossimo» e «sabato».
 - "ora": HH:MM su 24 ore. Un'ora detta a parole diventa quella più probabile: «alle 4» per un ritiro a scuola è 16:00, «dopo pranzo» 14:00, «a cena» 20:00, «prima di pranzo» 12:00. In "cambia" vuota se l'ora non cambia.
 - "fra_minuti": al posto di giorno e ora, per «fra mezz'ora».
 - "certa": false se l'ora l'hai interpretata: mattina o pomeriggio non detti, o parole al posto del numero.
