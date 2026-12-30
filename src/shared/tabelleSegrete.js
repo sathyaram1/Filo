@@ -58,7 +58,8 @@
         const separata = conBarra && r + 1 < righe.length && separaBarre(righe[r + 1]);
         const barre = inTesta || separata;
         if (!barre && !riga.includes('\t')) return;
-        const celle = celleDi(riga, barre).map((c) => c.v.trim());
+        const intere = celleDi(riga, barre);
+        const celle = intere.map((c) => c.v.trim());
         if (barre && celle.length > 1 && !celle[celle.length - 1]) celle.pop();
         if ((celle.length < 2 && !separata) || !nominaColonna(riga)) return;
         const coppia = !separata && celle.filter(Boolean).length === 2;
