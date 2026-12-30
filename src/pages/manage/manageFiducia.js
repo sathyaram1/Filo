@@ -40,7 +40,7 @@
     function doveVa(dopo, segnalato) {
       if (dopo.inCoda) return `Lo mette anche nella ${TAB_LABELS.queue}.`;
       if (segnalato) return `Resta nei ${TAB_LABELS.inbox}: nella ${TAB_LABELS.queue} lo metti tu.`;
-      return `Non lo mette nella ${TAB_LABELS.queue}${dopo.resta ? `: ${dopo.resta}` : ''}.`;
+      return `Resta dov’è${dopo.resta ? `: ${dopo.resta}` : ''}.`;
     }
     // Premuto: da dove viene la fiducia, e che un clic la toglie (se si può mettere si può togliere).
     const TITOLO_TOGLI_FIDUCIA = 'Un clic la toglie: quello che nasce da qui torna a passare dai giudici, e la fusione a chiederti il via libera.';
