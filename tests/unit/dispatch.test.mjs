@@ -1402,7 +1402,7 @@ test('#507: il ramo lo dice il biglietto, e le fini di giro sigillano', () => {
   // Le due fini di giro che non sigillavano (#507): la consegna via canale e il
   // rilascio del biglietto. La logica è in branch-integrity (sealCurrentWork,
   // coperta dai suoi test): qui si controlla che le due strade la chiamino.
-  const canaleSrc = readFileSync(resolve(qui, '..', '..', 'scripts', 'routine-channel.mjs'), 'utf8');
+  const canaleSrc = sorgenteCanale(resolve(qui, '..', '..'));
   assert.equal((canaleSrc.match(/sealCurrentWork\(/g) || []).length >= 2, true,
     'consegna e rilascio devono sigillare il punto fermo');
 });
