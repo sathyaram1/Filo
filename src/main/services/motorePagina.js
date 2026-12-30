@@ -58,7 +58,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     if (t === 'button' || t === 'select' || t === 'textarea' || t === 'summary' || t === 'video' || t === 'audio') return true;
     if (t === 'input') return tipoDi(el) !== 'hidden';
     if (RUOLI.test(String(el.getAttribute('role') || ''))) return true;
-    if (el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable)) return true;
+    if (globalThis.SN_CAMPO_TESTO.radiceModificabile(el) === el) return true;
     return el.hasAttribute('onclick');
   };
   const campo = (el) => {
