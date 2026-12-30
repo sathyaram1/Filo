@@ -49,6 +49,7 @@ class ImpegniTest {
     fun prepara() {
         qui("Europe/Rome")
         ciSonoLeMappe()
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
         t = Telefonino(modello, il("2026-12-28T10:00"))
     }
 
