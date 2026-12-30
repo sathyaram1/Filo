@@ -67,7 +67,7 @@ internal fun rigaDelFilo(r: RigaImpegno, adesso: Long, vecchia: CosaNelFilo.Azio
         r.siRicorda && r.nuovo != null -> riga("${r.cosa} passa ${quandoDetto(r.nuovo, adesso)}. Il promemoria è ancora ${quandoDetto(r.suona!!, adesso)}", listOf(r.seguito("Sposta", Fai.SPOSTA), r.seguito("Cambia ora", Fai.OROLOGIO), togli, apri), aspetta = true)
         r.siRicorda -> riga(ricordo(r, adesso, esatte), seguitiDelPromemoria(r), annulla ?: Disfa(CambiaPromemoria.NOME, r.copy(suona = null).inTesto()))
         r.via -> riga("Tolto il promemoria: ${r.scritto(adesso)}", emptyList(), annulla)
-        else -> riga(r.scritto(adesso), listOf(r.seguito("Ricordamelo", Fai.RICORDA)) + altreOre(r).map { r.seguito("Era ${orario(it)}", Fai.ALLE, it.inOre()) } + listOf(r.seguito("Cambia ora", Fai.OROLOGIO), portami, apri, r.seguito("Non dirmelo più", Fai.VIA)), aspetta = true)
+        else -> riga(r.scritto(adesso), listOf(r.seguito("Ricordamelo", Fai.RICORDA)) + altreOre(r).map { r.seguito(orario(it).replaceFirstChar(Char::uppercase), Fai.ALLE, it.inOre()) } + listOf(r.seguito("Cambia ora", Fai.OROLOGIO), portami, apri, r.seguito("Non dirmelo più", Fai.VIA)), aspetta = true)
     }
 }
 
