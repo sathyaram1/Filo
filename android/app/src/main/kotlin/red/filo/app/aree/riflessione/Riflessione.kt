@@ -46,7 +46,7 @@ object Riflessione : Area {
         val generale = VoceDiPagina(
             Posto.COSA_VEDE_FILO, IN_GENERALE,
             "Una volta per notte, col telefono in carica e fermo, rileggo la giornata e imparo. Se riprendi in mano il telefono mi fermo. La mattina nel filo c'è cosa ho imparato, e ogni cosa si annulla.",
-            valore = combine(accesa, spesoQuestoMese(servizi)) { si, spesa -> "${seAcceso(si)} · ${spesa.scritta} questo mese" },
+            valore = combine(accesa, spesoQuestoMese(servizi)) { si, spesa -> if (spesa.microdollari == 0L && !siPaga(servizi)) seAcceso(si) else "${seAcceso(si)} · ${spesa.scritta} questo mese" },
             sotto = combine(servizi.argomentiPossibili(argomenti), spenti) { possibili, no ->
                 possibili.filter { it.nome !in no.nomi() }.ifEmpty { null }?.let { quali -> "Manda ad Anthropic ${quali.joinToString(", e ") { it.esce }}" }
             },
