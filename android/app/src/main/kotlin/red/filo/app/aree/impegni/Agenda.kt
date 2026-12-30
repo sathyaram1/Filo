@@ -181,7 +181,7 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
                 salva(suonato, inFondo = true, perso = perche)
             } else {
                 val scritto = salva(suonato)
-                suono.avvisa(scritto, evento(scritto), adesso(), zitto = r.chiave in gia)
+                suono.avvisa(scritto, evento(scritto), adesso(), zitto = gia)
             }
         }
         rimettiLaSveglia()
