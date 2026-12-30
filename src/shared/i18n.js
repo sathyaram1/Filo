@@ -136,6 +136,7 @@
     clip_fase_taglio: 'Taglio la clip',
     copia_fase_lavoro: 'Preparo la copia',
     clip_senza_ffmpeg: 'Su questo computer Filo non sa ancora tagliare i video',
+    clip_accesso: 'Il sito non dà più questo video alla scheda, forse l\'accesso è scaduto: riapri la pagina del video, entra e riprova',
     clip_non_tagliata: 'Non sono riuscito a tagliare la clip',
     clip_oltre_la_fine: 'Il video dura %s e finisce prima dell\'inizio di questa clip',
     toast_media_speed: 'Velocità %s',
