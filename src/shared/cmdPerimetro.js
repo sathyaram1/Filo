@@ -494,6 +494,8 @@
       const r = dove(cw, c);
       c.cwd = cartellaDa(r);
     }
+    // La cartella da cui parte la riga: qualunque `cd` faccia, quella c'è.
+    c.partenza = c.cwd;
     return c;
   }
 
