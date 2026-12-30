@@ -93,7 +93,7 @@ private class Vista(val quadro: Quadro, val daParte: List<RigaNotifica>) {
 }
 
 @Composable
-internal fun Elenco(servizi: Servizi, motore: Motore, vivo: Quadro, diAdesso: Boolean, porta: String? = null, aperti: List<String> = emptyList()) {
+internal fun Elenco(servizi: Servizi, motore: Motore, vivo: Quadro, strade: Map<Long, Strada>, diAdesso: Boolean, porta: String? = null, aperti: List<String> = emptyList()) {
     var giro by remember { mutableStateOf(0) }
     // Aprendo, il conto riparte da zero: le notifiche da parte già in vista vanno portate nel giro dopo.
     val viste = remember { mutableSetOf<RigaNotifica>() }
