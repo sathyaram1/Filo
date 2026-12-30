@@ -54,6 +54,7 @@ import { ATTESA_BLOCCANTE_MAX_S, aspettaNelComando } from './lib/attesa-in-primo
 import { contoMessaggi, rigaBlocchi } from './lib/attese-messaggio.mjs';
 import { RIGA_COSA_MAX, RISULTATO_SPOSTATO, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, testoDi } from './lib/righe-rapporto.mjs';
 export { RISULTATO_SPOSTATO, SEGNO_SPOSTATA, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, segnoAspetta } from './lib/righe-rapporto.mjs';
+import { agentIdDi, eSottoAgente, idLanciatore, lanciatoreDi, leggiMeta } from './lib/meta-sotto-agente.mjs';
 import { TOK_PER_CARATTERE, misuraRisultato, taraturaContesto } from './lib/token-risultati.mjs';
 export { TARATURA_MIN_CARATTERI, TOK_PER_CARATTERE, misuraRisultato, taraturaContesto, tokImmagine } from './lib/token-risultati.mjs';
 import { LISTINO, NOMI_TARIFFA, valutaUso } from './lib/listino-modelli.mjs';
@@ -495,45 +496,6 @@ export function checkoutPrincipale(cwd) {
   } catch (_) {
     return '';
   }
-}
-
-/** Un transcript è quello di un sotto-agente se sta in `<sessione>/subagents/`. PURA. */
-export function eSottoAgente(file) {
-  return basename(dirname(file)) === 'subagents';
-}
-
-/** L'id di un sotto-agente dal nome del suo transcript (`agent-<id>.jsonl`). PURA. */
-export function agentIdDi(file) {
-  return basename(file, '.jsonl').replace(/^agent-/, '');
-}
-
-/**
- * Il meta di un sotto-agente: Claude Code scrive accanto a ogni transcript
- * `agent-<id>.meta.json` con `parentAgentId` (chi lo ha lanciato) e
- * `toolUseId` (la chiamata Agent che lo ha lanciato). È il legame vero
- * figlio → lanciatore; il tempo è solo un ripiego (giro 6 della verifica del
- * 16/09/2026). Torna null se il file manca o non è JSON.
- */
-export function leggiMeta(file) {
-  const p = file.replace(/\.jsonl$/, '.meta.json');
-  try {
-    const m = JSON.parse(readFileSync(p, 'utf8'));
-    return m && typeof m === 'object' ? m : null;
-  } catch (_) {
-    return null;
-  }
-}
-
-/** Il transcript del lanciatore dichiarato dal meta, se sta nella stessa cartella; altrimenti ''. */
-function lanciatoreDi(file) {
-  const meta = leggiMeta(file);
-  const pid = meta && typeof meta.parentAgentId === 'string' ? meta.parentAgentId.trim() : '';
-  if (!pid) return '';
-  for (const nome of [`agent-${pid}.jsonl`, `${pid}.jsonl`]) {
-    const p = join(dirname(file), nome);
-    if (existsSync(p) && resolve(p) !== resolve(file)) return p;
-  }
-  return '';
 }
 
 /**
@@ -1060,9 +1022,7 @@ export function figliDelSottoAgente(file, finestre, note = []) {
     if (!n.endsWith('.jsonl')) continue;
     const p = join(dir, n);
     if (resolve(p) === resolve(file)) continue;
-    const meta = leggiMeta(p);
-    const parent = meta && typeof meta.parentAgentId === 'string' ? meta.parentAgentId.trim() : '';
-    fratelli.push({ p, id: agentIdDi(p), parent });
+    fratelli.push({ p, id: agentIdDi(p), parent: idLanciatore(leggiMeta(p)) });
   }
   const out = [];
   // Dal meta: figli, poi i figli dei figli, finché non se ne trovano più.
