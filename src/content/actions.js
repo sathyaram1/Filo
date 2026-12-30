@@ -1648,7 +1648,7 @@
           onClick: () => setMediaSpeed(el, s),
         })),
         passo: (verso) => {
-          const s = vicina(verso);
+          const s = velocitaAccanto(rate, verso);
           if (s == null) return;
           setMediaSpeed(el, s);
           global.SN_MENU_ICONS?.aggiorna?.();
