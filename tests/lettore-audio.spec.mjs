@@ -353,6 +353,7 @@ test('col divieto il testo già fatto non raggiunge un modello da nessuna strada
   // Un testo lasciato su una casella ci entra così: un rilascio finto Chromium non lo scrive.
   await chat.keyboard.insertText(`${titolo}\ndi cosa parla?`);
   await chat.keyboard.press('Enter');
+  await p.screenshot({ path: 'tests/.shots/divieto-finestra.png' });
   const togli = chat.locator('.dash-bubble-filo').getByText('Togli e continua');
   await expect(togli).toBeVisible({ timeout: 20_000 });
   expect(await usciti(), 'una strada ha chiamato un modello').toEqual([]);
