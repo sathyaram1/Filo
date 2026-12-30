@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
-import { clickConfirm, confirmText } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState, confirmText, fillConfirmInput } from './helpers/confirm.mjs';
 import { confermaNelloStrato, nelMondoDiFilo, paginaDellAiuto } from './helpers/riquadri.mjs';
 import { giriMazzi } from './helpers/mazziFinti.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
