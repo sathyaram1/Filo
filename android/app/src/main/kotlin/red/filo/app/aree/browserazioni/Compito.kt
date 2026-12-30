@@ -192,6 +192,7 @@ internal class Compito(
                 withTimeoutOrNull(ATTESA) { arrivata.await() }
             } finally {
                 domanda = null
+                soloTocco = false
                 tocco = null
             }
             lavora(adesso)
