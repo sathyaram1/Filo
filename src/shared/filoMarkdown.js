@@ -122,7 +122,27 @@
     const p = /^pagina:\s*/i.exec(termine);
     if (p) { tipo = 'pagina'; termine = termine.slice(p[0].length).trim(); }
     if (!termine || !spiegazione) return null;
-    return { fine: fine + 1, termine, spiegazione, tipo };
+    const prima = corpo.slice(0, barra);
+    const da = i + 2 + (prima.length - prima.trimStart().length) + (p ? p[0].length : 0);
+    return { da, fine: fine + 1, termine, spiegazione, tipo };
+  }
+
+  // La riga con ogni marcatore al posto di quello che `fa(marcatore, dove comincia)` torna; il codice resta com'è.
+  function perMarcatori(s, fa) {
+    if (s.indexOf('{{') < 0) return s;
+    const g = graffe(s);
+    let out = '';
+    for (let i = 0; i < s.length;) {
+      if (s[i] === '`') {
+        const j = s.indexOf('`', i + 1);
+        if (j > i + 1) { out += s.slice(i, j + 1); i = j + 1; continue; }
+      }
+      const m = marcatoreIn(s, i, g);
+      if (!m) { out += s[i]; i++; continue; }
+      out += fa(m, i);
+      i = m.fine;
+    }
+    return out;
   }
 
   // Ogni marcatore della riga diventa un segnaposto; la spiegazione si disegna come una riga di Filo (con i suoi
