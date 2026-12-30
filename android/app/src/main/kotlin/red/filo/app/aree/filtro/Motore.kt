@@ -199,7 +199,8 @@ class Motore(
         // Ognuna ha chi l'ha scritta: ciò che è deciso per l'ultima di una chat non vale per quelle arrivate con lei.
         val stati = nuove.map { it to if (passa) Stato.Passa(null) else regole.stato(it, System.currentTimeMillis()) }
         val suona = stati.any { (_, stato) -> !stato.trattiene }
-        val daGiudicare = stati.filter { (_, stato) -> stato is Stato.Giudica }.map { it.first }
+        val daGiudicare = stati.filter { (_, stato) -> stato.siChiede }.map { it.first }
+        val urgente = t != null && !suona
         servizi.ambito.launch {
             val muta = t != null && (if (suona) decidi(t, Esito.SUONA) else daGiudicare.isNotEmpty() || decidi(t, Esito.SENZA_SUONO)) || !arrivo.disturba
             for ((riga, stato) in stati) when (stato) {
