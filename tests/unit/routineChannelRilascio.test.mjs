@@ -27,7 +27,7 @@ const { ambientePerITest } = await import('../../scripts/run-unit-tests.mjs');
 
 test('il rapporto di ripiego, quando generarlo fallisce, porta la stessa versione di quello vero', () => {
   const src = sorgenteCanale(REPO);
-  const m = src.match(/rapporto =\{ v: (\d+), role: ruolo/);
+  const m = src.match(/rapporto = \{ v: (\d+), role: ruolo/);
   assert.ok(m, 'il rapporto di ripiego c\'è ancora');
   assert.equal(Number(m[1]), rapportoVuoto().v);
 });
