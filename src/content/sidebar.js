@@ -337,7 +337,7 @@
       apri({ source: 'casella' });
     });
     root.querySelector('.sn-sidebar-collapse').addEventListener('click', () => collapse({ ai: false }));
-    if (!inCasella()) makeDraggable(root.querySelector('.sn-sidebar-header'));
+    if (!inCasella()) posto.trascinabile(root.querySelector('.sn-sidebar-header'));
     const form = root.querySelector('.sn-sidebar-input');
     const ta = form.querySelector('textarea');
     // #2085 — una scheda lasciata sul campo diventa un gettone; all'invio il main ne legge la pagina.
