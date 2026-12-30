@@ -30,7 +30,7 @@ function righe(n, cifra, u = ORA) {
 }
 
 function disco() {
-  const file = discoRighe(CG.daVecchio);
+  const file = discoRighe(undefined, { portachiavi: portachiaviDiProva });
   return {
     d: { get testo() { return file.testo(); }, get scritture() { return file.scritture(); }, file },
     deps: { get disco() { return file.disco; } },
