@@ -22,8 +22,10 @@ function fraseSenzaRiquadro(d) {
   const mancano = intero(d && d.mancano);
   if (!mancano) return '';
   const totale = Math.max(mancano, intero(d.totale));
-  const cosa = mancano === totale ? 'senza gli allegati' : `senza ${mancano === 1 ? 'un allegato' : `${mancano} allegati`} su ${totale}`;
-  return `La pagina è cambiata mentre preparavo gli allegati: il tuo feedback parte ${cosa}. Se servono, mandali con un altro feedback.`;
+  const uno = mancano === 1;
+  const cosa = mancano === totale ? (uno ? 'l’allegato' : 'gli allegati') : `${uno ? 'un allegato' : `${mancano} allegati`} su ${totale}`;
+  return `Hai lasciato la pagina mentre preparavo gli allegati: il tuo feedback parte senza ${cosa}. `
+    + (uno ? 'Se serve, mandalo con un altro feedback.' : 'Se servono, mandali con un altro feedback.');
 }
 
 /** Toglie la bozza partita senza il suo riquadro, se è ancora quella. */
