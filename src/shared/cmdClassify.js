@@ -228,7 +228,9 @@
     const dentro = profondita < 3 ? DENTRO_UNA_SHELL.exec(testo) : null;
     // La riga interna si legge con la shell che la esegue: `powershell -c "Set-Content …"` lanciato da cmd è PowerShell.
     const shellInterna = !dentro ? '' : /^\s*(?:sudo\s+)?(?:pwsh|powershell)/i.test(testo) ? 'powershell' : /^\s*cmd/i.test(testo) ? 'cmd' : 'bash';
-    const interno = dentro ? costoDettaglio(dentro[2], ctx && typeof ctx === 'object' ? { ...ctx, shell: shellInterna, segretoIn: ctx.segretoIn } : ctx, profondita + 1) : null;
+    // Il contesto si eredita, non si copia: le sonde del main (`esiste`, gli hook di git) non sono enumerabili.
+    const ctxInterno = ctx && typeof ctx === 'object' ? Object.create(ctx, { shell: { value: shellInterna, enumerable: true } }) : ctx;
+    const interno = dentro ? costoDettaglio(dentro[2], ctxInterno, profondita + 1) : null;
     if (interno) {
       sale(interno);
       for (const f of interno.esce) note.esce.add(f);
