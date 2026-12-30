@@ -51,6 +51,7 @@ import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaRisposta
 import red.filo.app.comune.archivio.RigaRisposta.Stato
 import red.filo.app.comune.archivio.RigaRisposta.Tipo
+import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.componenti.RigaDiTesto
 import red.filo.app.comune.componenti.RispostaAllaCorrezione
