@@ -101,6 +101,10 @@ async function scrivi(id, testo, formato, { mtimeNoto = 0, incognito = false } =
   const v = await voceDi(id);
   if (!v) return { ok: false, motivo: 'ignoto' };
   if (typeof testo !== 'string') return { ok: false, motivo: 'altro' };
+  // Una copia aperta da dentro un archivio (#3496) si butta: scriverci farebbe credere salvata una modifica che si perde.
+  // La modifica vive solo nell'Editor: finché non esce, la copia non si toglie.
+  const R = require('./archivi/registro');
+  if (R.eCopia(v.percorso)) { R.segnaModificata(v.percorso); return { ok: false, motivo: 'archivio' }; }
   try {
     let prima = null;
     if (formato && formato.misti) prima = await fs.promises.readFile(v.percorso).catch(() => null);
