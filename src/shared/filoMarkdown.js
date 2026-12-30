@@ -150,16 +150,8 @@
   // Oltre PROFONDITA_MAX livelli il marcatore resta scritto com'è: il testo si legge, e la pila non scoppia.
   const PROFONDITA_MAX = 8;
   function marcatori(s, ctx, stash) {
-    if (s.indexOf('{{') < 0 || ctx.prof >= PROFONDITA_MAX) return s;
-    const g = graffe(s);
-    let out = '';
-    for (let i = 0; i < s.length;) {
-      if (s[i] === '`') {
-        const j = s.indexOf('`', i + 1);
-        if (j > i + 1) { out += s.slice(i, j + 1); i = j + 1; continue; }
-      }
-      const m = marcatoreIn(s, i, g);
-      if (!m) { out += s[i]; i++; continue; }
+    if (ctx.prof >= PROFONDITA_MAX) return s;
+    return perMarcatori(s, (m) => {
       const n = ctx.defs.length;
       ctx.defs.push(null);
       const termineHtml = enfasi(m.termine);
