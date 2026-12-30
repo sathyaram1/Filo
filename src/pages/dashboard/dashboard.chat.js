@@ -437,6 +437,7 @@ function notaFermata(frase, vicino) {
 function uscitaDelRifiuto(bolla, dato) {
   window.SN_RIGA_RIFIUTO.metti(bolla, dato, {
     classe: 'dash-action-btn',
+    chat: () => bolla.closest('[data-chat]')?.dataset.chat || chatId || '',
     apri: async (u, d, btn) => {
       const r = await send({ type: MSG.OPEN_URL, url: u.url, parole: [d.parole], via: 'rifiuto_modello' });
       if (r && r.aperto === false && r.frase) notaFermata(r.frase, btn);
