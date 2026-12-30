@@ -172,40 +172,48 @@ internal class Compito(
 
     // ---- Le domande all'utente
 
-    /** → quale. Finché non risponde non si muove niente. */
-    private suspend fun scegli(domanda: String, scelte: List<String>): Int {
+    /**
+     * Finché non risponde non si muove niente. [entrare]: la fa Filo per entrare in un sito, non per un passo del modello. Lì ciò
+     * che l'utente scrive non lo legge ancora nessuno: la domanda resta, e vale solo il tocco.
+     */
+    private suspend fun si(chiesta: String, entrare: Boolean = false): Boolean {
         while (true) {
             cancello()
-            val arrivata = CompletableDeferred<Int>()
+            if (!entrare) vivo()
+            val arrivata = CompletableDeferred<Boolean>()
             val da = attrezzi.ora()
-            chiede = true
+            fun voce(nome: String, vale: Boolean) = VoceDiMenu(nome) { if (attrezzi.ora() - da >= PRIMA_DEL_TOCCO) arrivata.complete(vale) }
+            domanda = chiesta
+            soloTocco = entrare
+            tocco = arrivata
             val risposta = try {
-                mostra(SottoIlMessaggio(domanda, scelte.mapIndexed { i, s -> VoceDiMenu(s) { if (attrezzi.ora() - da >= PRIMA_DEL_TOCCO) arrivata.complete(i) } }, voci = listOf(basta)))
-                if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, domanda)
+                mostra(SottoIlMessaggio(chiesta, listOf(voce("Sì", true), voce("No", false)), voci = listOf(basta)))
+                if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, chiesta)
                 withTimeoutOrNull(ATTESA) { arrivata.await() }
             } finally {
-                chiede = false
+                domanda = null
+                tocco = null
             }
             lavora(adesso)
+            if (!entrare) vivo()
             if (risposta != null) return risposta
             fermati("Aspettavo un tuo sì, e mi sono fermato. Non è partito niente")
         }
     }
 
-    private suspend fun si(domanda: String) = scegli(domanda, listOf("Sì", "No")) == 0
-
-    private suspend fun chiediLibero(domanda: String, scelte: List<String>): String {
+    private suspend fun chiediLibero(chiesta: String, scelte: List<String>): String {
         // Nel filo, perché la risposta scritta nella barra arrivi al modello della chat insieme alla domanda.
-        servizi.filo.aggiungi(CosaNelFilo.Risposta(domanda, finita = true, haLetto = true))
+        servizi.filo.aggiungi(CosaNelFilo.Risposta(chiesta, finita = true, haLetto = true))
         while (true) {
             cancello()
+            vivo()
             val arrivata = CompletableDeferred<String>()
             libera = arrivata
-            chiede = true
+            domanda = chiesta
             val voci = scelte.map { s -> VoceDiMenu(s) { arrivata.complete(s) } } + basta
-            mostra(SottoIlMessaggio("Aspetto la tua risposta: scrivila nella barra" + if (scelte.isEmpty()) "" else ", o scegli", voci, chiede = false), SottoIlMessaggio(domanda, voci))
-            if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, domanda)
-            val risposta = try { withTimeoutOrNull(ATTESA) { arrivata.await() } } finally { chiede = false; libera = null }
+            mostra(SottoIlMessaggio("Aspetto la tua risposta: scrivila nella barra" + if (scelte.isEmpty()) "" else ", o scegli", voci, chiede = false), SottoIlMessaggio(chiesta, voci))
+            if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, chiesta)
+            val risposta = try { withTimeoutOrNull(ATTESA) { arrivata.await() } } finally { domanda = null; libera = null }
             lavora(adesso)
             if (risposta != null) return risposta
             fermati("Aspettavo una tua risposta, e mi sono fermato")
