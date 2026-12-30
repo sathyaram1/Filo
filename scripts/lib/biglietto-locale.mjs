@@ -241,13 +241,28 @@ export async function consegnaSporchi(b, { deps = {}, nowMs = Date.now(), aggiun
     return { consegnati: 0, restano: voci.length, errore: String((e && e.message) || e).slice(0, 200) };
   }
   for (const v of voci) { try { rmSync(v.file, { force: true }); } catch (_) { /* si riconsegna: un doppione non sporca di più */ } }
-  if (!pulito) {
-    try {
-      mkdirSync(cartellaSporchi(b), { recursive: true });
-      writeFileSync(join(cartellaSporchi(b), SEGNO_SUL_SERVER), `${nowMs}\n`, 'utf8');
-    } catch (_) { /* il gancio richiamerà il server: costa una chiamata */ }
-  }
+  if (!pulito) ricordaSporcoSulServer(b, nowMs);
   return Object.assign({ consegnati: tutte.length, restano: sporchiInAttesa(b).length }, pulito ? { pulito: true } : {});
+}
+
+function ricordaSporcoSulServer(b, nowMs) {
+  try {
+    mkdirSync(cartellaSporchi(b), { recursive: true });
+    writeFileSync(join(cartellaSporchi(b), SEGNO_SUL_SERVER), `${nowMs}\n`, 'utf8');
+  } catch (_) { /* il gancio richiamerà il server: costa una chiamata */ }
+}
+
+/**
+ * La lettura che il server ha già segnato sul biglietto prima di rispondere (`lettura` nella risposta, #3290), nella forma
+ * di `sporca`. null se serve ancora la chiamata: server di prima, nessun biglietto qui, o altro sporco da consegnare.
+ */
+function giaSegnata(lettura, { env, cwd, nowMs = Date.now() } = {}) {
+  if (!lettura || lettura.segnata !== true) return null;
+  const b = trovaBiglietti({ env, cwd })[0];
+  if (!b || sporchiInAttesa(b).length) return null;
+  if (lettura.sporca === false) return { sporcati: 0, puliti: 1, errori: [] };
+  ricordaSporcoSulServer(b, nowMs);
+  return { sporcati: 1, errori: [] };
 }
 
 /** Annota in locale una lettura di dati privati del biglietto `b`. Lancia se non riesce a scrivere. */
