@@ -146,7 +146,7 @@
   function senzaElenchi(livelli) {
     const interni = new Set();
     return livelli.filter((l, i) => {
-      const elenco = i > 0 && l.length > 1 && l.reduce((n, p) => n + p.n, 0) / l.length < 25 && l.some((p) => p.n > 2 && interni.has(p.t));
+      const elenco = i > 0 && l.length > 1 && l.filter((p) => p.n < 25).length * 2 >= l.length && l.some((p) => p.n > 2 && interni.has(p.t));
       for (const p of l) interni.add(p.t);
       return !elenco;
     });
