@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.65', date: '2026-12-30',
+      features: [
+        { testo: 'Nel tasto destro le icone che usi di più si avvicinano al clic, e quelle che trascini restano dove le metti. Col tasto destro su un\'icona leggi cosa fa e le dai una combinazione di tasti, che vale sulla cosa sotto il puntatore. Passandoci sopra vedi prima cosa farebbe, e in Preferenze puoi spegnerlo.', segnalazione: 2556 },
+      ],
       fixes: [
         { testo: 'Nel quaderno delle memorie, se togli una riga proprio mentre Filo la sposta in un altro argomento, la riga se ne va davvero. Prima leggevi «Non c\'era più» e la ritrovavi nell\'altro argomento.', segnalazione: 3202 },
         { testo: 'Se in chat chiedi di togliere una pagina da «Aperti per dopo», come in «togli dalle pagine salvate quella del campeggio», Filo la toglie subito. Prima a volte ti chiedeva un OK in più. Lo stesso quando chiedi di aprirla o di rimetterla.', segnalazione: 3204 },
@@ -21,6 +24,7 @@
         { testo: 'Una pagina HTML del tuo computer che salva quello che ci scrivi, come un blocco di note o una lista, lo ritrova quando la riapri, anche dopo aver chiuso Filo. Prima ripartiva vuota a ogni scheda.', segnalazione: 1905 },
         'Se in un messaggio o in una pagina il numero di una carta ha accanto la scadenza («… 1111 12/27»), Filo lo copre prima di mandare il testo a un modello, come quando il numero è scritto da solo.',
         { testo: 'Quando Filo legge dal terminale una cartella diversa e accorcia o filtra il risultato, per esempio gli ultimi 20 cambiamenti di un tuo progetto, lo fa subito. Prima dovevi scrivere «conferma» anche se non cambiava niente.', segnalazione: 1994 },
+        { testo: 'Togliere una pagina dal filo o una voce dalla Cronologia AI ora chiede conferma, come togliere una segnalazione dal tuo elenco o dimenticare un sito. Un testo tolto dagli appunti si rimette dalla stessa riga; un timer, uno scaricamento o una riga della memoria dall\'avviso che compare.', segnalazione: 2556 },
       ],
     },
     {

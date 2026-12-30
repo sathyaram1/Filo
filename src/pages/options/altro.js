@@ -35,7 +35,8 @@
   function disegnaScorciatoie(settings) {
     const sc = $('shortcutsList');
     const T = window.SN_TASTI;
-    T.usaScorciatoieFilo(settings && settings.scorciatoie);
+    const combinazioni = (settings && settings.combinazioni) || {};
+    T.usaScorciatoieFilo(settings && settings.scorciatoie, combinazioni);
     sc.textContent = '';
     // Ctrl+Tab come l'ha scelto l'utente (#2376); l'ordine della barra resta su Ctrl+PagGiù e Ctrl+PagSu.
     const { modo } = window.SN_CONST.ctrlTab(settings && settings.ctrlTab);
@@ -55,6 +56,7 @@
       [T.etichettaAvanti(), 'Vai alla pagina successiva'],
       [T.etichettaBarra(), 'Apri e chiudi la barra laterale'],
       [T.etichettaSchermoIntero(), 'Metti e togli lo schermo intero'],
+      ...window.SN_COMBINAZIONI.lista(combinazioni).map((c) => [c.etichetta, `${c.nome}, sull'elemento sotto il puntatore`]),
     ];
     for (const [k, v] of righe) {
       const li = document.createElement('li');

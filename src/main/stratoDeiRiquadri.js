@@ -237,7 +237,11 @@ class StratoDeiRiquadri {
       const v = dati.valuta && typeof dati.valuta === 'object' ? dati.valuta : null;
       const campo = v ? testo(v.campo) : '';
       return {
-        invocazione: c ? { source: testo(c.source), title: testo(c.title), url: testo(c.url) } : null,
+        // `riferimento`: l'azione da cui si è chiesto (#2556). La scrive la pagina: l'Aiuto la imbusta.
+        invocazione: c ? {
+          source: testo(c.source), title: testo(c.title), url: testo(c.url),
+          riferimento: c.riferimento && typeof c.riferimento === 'object' ? { testo: testo(c.riferimento.testo) } : null,
+        } : null,
         // «Valuta» (#1449): il testo del campo e il numero con cui lo strato lo ritrova nella pagina.
         valuta: campo && campo.length <= ID_MAX && testo(v.testo).trim() ? { campo, testo: testo(v.testo), blocchi: v.blocchi === true } : null,
         allegati: allegatiPuliti(dati.allegati),

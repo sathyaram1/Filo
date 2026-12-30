@@ -177,7 +177,7 @@
   // Un contesto per ogni tipo di elemento sotto il mouse (#1434): `fila` la griglia di partenza, `altro` il suo «+».
   // `oggetti`: per verbo, su cosa agisce in ordine di probabilità; il primo è il clic, gli altri le varianti nel menu
   // dell'icona (quando l'elemento le ha). Un'azione di un contesto resta nel suo contesto; un'icona della barra va ovunque,
-  // in un posto solo. `su`: come lo dice una frase. L'ordine è fisso (quello dall'uso è il pacchetto 2).
+  // in un posto solo. `su`: come lo dice una frase. È l'ordine di partenza: poi vale l'uso (ordineIcone.js).
   const contesto = (su, fila, altro, oggetti) => Object.freeze({
     su, fila: Object.freeze([...fila, ...COMUNI.fila]), altro: Object.freeze([...altro, ...COMUNI.altro]),
     oggetti: Object.freeze({ ...COMUNI.oggetti, ...oggetti }),
@@ -474,7 +474,10 @@
   // Fra le aggiunte, quelle che arrivano in fondo a «Altro…»: le icone che l'utente già vede lì non scendono di un posto.
   const IN_FONDO = Object.freeze(['tastiera']);
 
-  const copia = (l) => Object.fromEntries(TUTTE.map((z) => [z, [...(Array.isArray(l[z]) ? l[z] : [])]]));
+  const copia = (l) => ({
+    ...Object.fromEntries(TUTTE.map((z) => [z, [...(Array.isArray(l[z]) ? l[z] : [])]])),
+    bloccate: [...(Array.isArray(l.bloccate) ? l.bloccate : [])],
+  });
   const uguali = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
   const tiene = (o, id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(o, id);
   // `noto`: un'icona della barra. `esiste`: anche un'azione di contesto della fila.
@@ -513,6 +516,12 @@
     return zonaDaDove(a && a.dove, ctx);
   }
 
+  // «Blocca» e «sblocca» stanno al posto della zona (#2556): true, false, o null se l'azione sposta davvero.
+  function bloccoDellAzione(a) {
+    const d = parolaDove(a && a.dove);
+    return d === 'blocca' ? true : d === 'sblocca' ? false : null;
+  }
+
   // Il verso opposto: la zona come la scrive il filo, `{ dove, contesto? }`.
   function doveDaZona(z) {
     if (z === 'bar') return { dove: 'barra' };
@@ -534,11 +543,11 @@
 
   // L'icona detta col nome del menu («Screenshot», «Chiudi pagina») o col suo id: il modello gli id non li vede (tetto
   // degli strumenti, SPEC-CONTESTO). Un nome di più azioni del tasto destro vale con il contesto; ambiguo, nessuna.
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"'’.…]/g, '')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
   function risolvi(detta, contesto = '') {
     const t = String(detta ?? '').trim();
     if (esiste(t)) return t;
-    const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[«»"'’.…]/g, '')
-      .replace(/\s+/g, ' ').trim().toLowerCase();
     const q = norm(t);
     if (!q) return '';
     const ctx = String(contesto || '').trim().toLowerCase();
@@ -550,6 +559,18 @@
     // Il filmatino ripete le azioni del filmato: detta senza dire dove («Velocità»), vale quella del filmato.
     const senzaDoppie = uguali.filter((id) => !(tiene(AZIONI, id) && AZIONI[id].contesto === 'filmatino'));
     return senzaDoppie.length === 1 ? senzaDoppie[0] : '';
+  }
+  // Le icone del tasto destro che un nome può dire, anche quando da solo è quello di un'icona della barra («Condividi»):
+  // per bloccarle conta solo il tasto destro (#2556).
+  function nelTastoDestro(detta, contesto = '') {
+    const t = String(detta ?? '').trim();
+    if (tiene(AZIONI, t)) return [t];
+    const q = norm(t);
+    if (!q) return [];
+    const ctx = String(contesto || '').trim().toLowerCase();
+    const trovate = Object.keys(AZIONI).filter((id) => norm(nome(id)) === q || norm(id.slice(id.indexOf(':') + 1)) === q);
+    if (ctx) return trovate.filter((id) => AZIONI[id].contesto === ctx);
+    return trovate.filter((id) => AZIONI[id].contesto !== 'filmatino');
   }
 
   // Come una frase dice una zona: «nella barra laterale», «nella fila del tasto destro sul testo selezionato».
@@ -612,21 +633,58 @@
       }
     }
     const layout = { bar: barra, secondary, ...file };
-    const cambiata = Array.isArray(originale.primary) || TUTTE.some((z) => !uguali(layout[z], originale[z]));
+    layout.bloccate = bloccateDi(layout, originale.bloccate, salvato);
+    const cambiata = Array.isArray(originale.primary) || [...TUTTE, 'bloccate'].some((z) => !uguali(layout[z], originale[z]));
     return { layout, scrivi: cambiata };
   }
 
-  // Sposta `id` davanti a `beforeId` (null: in fondo) nella zona `target`.
-  function applicaPosa(layout, { id, target, beforeId = null } = {}) {
+  // ── Le icone messe a mano (#2556) ───────────────────────────────────────────────────────────────────────────────────
+  // `bloccate`: quelle che l'uso non sposta. Solo nel tasto destro: la barra non si riordina da sé. Un salvato nato
+  // prima dei blocchi li ricava: ciò che non sta al posto di partenza ce l'ha messo una persona.
+  function bloccateDi(layout, salvate, originale = null) {
+    if (Array.isArray(salvate)) return [...new Set(salvate)].filter((id) => ZONE_FILA.some((z) => layout[z].includes(id)));
+    // Solo le icone che il salvato aveva: una nata dopo l'ha aggiunta Filo.
+    const messe = (z) => (Array.isArray(originale && originale[z]) ? layout[z].filter((id) => originale[z].includes(id)) : []);
+    return ZONE_FILA.flatMap((z) => {
+      const qui = messe(z);
+      const ferme = sottosequenza(DEFAULT[z].filter((id) => qui.includes(id)), qui);
+      return qui.filter((id) => !ferme.has(id));
+    });
+  }
+  const bloccata = (layout, id) => !!layout && Array.isArray(layout.bloccate) && layout.bloccate.includes(id);
+  // La disposizione con `id` bloccata o sbloccata; null se non sta nel tasto destro.
+  function conBlocco(layout, id, si) {
+    const out = migra(layout).layout;
+    if (!ZONE_FILA.some((z) => out[z].includes(id))) return null;
+    out.bloccate = out.bloccate.filter((x) => x !== id);
+    if (si) out.bloccate.push(id);
+    return out;
+  }
+
+  // Sposta `id` davanti a `beforeId` (null: in fondo) nella zona `target`, o la scambia con `scambiaCon`. Chi si muove
+  // nel tasto destro resta bloccata dov'è; `blocca` lo dice chi rimette una posizione di prima.
+  function applicaPosa(layout, { id, target, beforeId = null, scambiaCon = null, blocca = true } = {}) {
     if (!esiste(id) || !ammessa(id, target)) return null;
     const out = migra(layout).layout;
-    // Davanti a sé stessa, nella zona dove già sta: resta dov'è.
-    if (beforeId === id && out[target].includes(id)) return out;
-    for (const z of TUTTE) out[z] = out[z].filter((x) => x !== id);
-    const zona = out[target];
-    const i = beforeId ? zona.indexOf(beforeId) : -1;
-    if (i >= 0) zona.splice(i, 0, id);
-    else zona.push(id);
+    // Su sé stessa, nella zona dove già sta: resta dov'è, e non si blocca.
+    if ((beforeId === id || scambiaCon === id) && out[target].includes(id)) return out;
+    const prima = posizione(out, id);
+    const da = prima && prima.zona;
+    const j = scambiaCon ? out[target].indexOf(scambiaCon) : -1;
+    if (j >= 0 && da && ammessa(scambiaCon, da)) {
+      out[da][prima.posto - 1] = scambiaCon;
+      out[target][j] = id;
+    } else {
+      for (const z of TUTTE) out[z] = out[z].filter((x) => x !== id);
+      const zona = out[target];
+      const i = scambiaCon || beforeId ? zona.indexOf(scambiaCon || beforeId) : -1;
+      if (i >= 0) zona.splice(i, 0, id);
+      else zona.push(id);
+    }
+    const dopo = posizione(out, id);
+    const ferma = da === dopo.zona && prima.posto === dopo.posto;
+    if (!ferma || !blocca) out.bloccate = [...out.bloccate.filter((x) => x !== id), ...(blocca ? [id] : [])];
+    out.bloccate = bloccateDi(out, out.bloccate);
     return out;
   }
 
@@ -636,7 +694,7 @@
     for (const z of TUTTE) {
       const arr = layout && Array.isArray(layout[z]) ? layout[z] : [];
       const i = arr.indexOf(id);
-      if (i >= 0) return { zona: z, davanti: arr[i + 1] || null, posto: i + 1 };
+      if (i >= 0) return { zona: z, davanti: arr[i + 1] || null, posto: i + 1, ...(bloccata(layout, id) ? { bloccata: true } : {}) };
     }
     return null;
   }
@@ -664,6 +722,14 @@
       return !!(pa && pb) && (pa.zona !== pb.zona || pa.posto !== pb.posto || pa.davanti !== pb.davanti);
     };
     if (esiste(mossa) && senza(a, mossa) === senza(b, mossa)) return cambiata(mossa) ? [mossa] : [];
+    // Uno scambio come lo fa applicaPosa sposta due icone, e l'annullo le rimette tutte e due. Anche senza `mossa`: chi
+    // annulla l'annullo non la dice. Due vicine restano una mossa sola.
+    const diverse = TUTTE.flatMap((z) => (a[z].length === b[z].length ? a[z].map((x, i) => [x, b[z][i]]) : [[null, null]]))
+      .filter(([x, y]) => !x || x !== y);
+    if (diverse.length === 2 && diverse[0][0] && diverse[0][0] === diverse[1][1] && diverse[0][1] === diverse[1][0]) {
+      const [x, y] = diverse[0];
+      if (senza(a, x) !== senza(b, x)) return y === mossa ? [y, x] : [x, y];
+    }
     const out = [];
     for (const z of TUTTE) {
       const comuni = (l) => l[z].filter((id) => posizione(a, id)?.zona === z && posizione(b, id)?.zona === z);
@@ -683,7 +749,7 @@
     const zona = migra(layout).layout[p.zona].filter((x) => x !== id);
     let beforeId = p.davanti && zona.includes(p.davanti) ? p.davanti : null;
     if (!beforeId && p.davanti && Number.isFinite(p.posto)) beforeId = zona[Math.max(0, p.posto - 1)] || null;
-    return { id, target: p.zona, beforeId };
+    return { id, target: p.zona, beforeId, blocca: p.bloccata === true };
   }
 
   // L'icona Aiuto dice cosa farà il clic (#1432): chiuso o ridotto apre, aperto detta, mentre detta ferma (anche
@@ -726,7 +792,7 @@
     AMBIGUE, verboDellEtichetta, voceScritta, unDisegnoUnIcona, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome, formeDelNome, partiDelRiposo,
     seguiIlNome, RESTA_MS,
     dettoARiposo, SOSTITUITE,
-    noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
-    valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,
+    noto, esiste, descrizione, ammessa, nome, risolvi, nelTastoDestro, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, bloccoDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
+    valida, migra, applicaPosa, bloccata, conBlocco, aspettoAiuto, posizione, spostate, posaPer,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

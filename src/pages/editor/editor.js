@@ -1383,7 +1383,8 @@
     }
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci })) return;
+    const elemento = file ? docPopEl && docPopEl.querySelector(`.ed-doc-item[data-id="${CSS.escape(file.id)}"]`) : docSwitchBtn;
+    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci })) return;
     const menu = document.createElement('div');
     titleMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop ed-title-ctxmenu';
@@ -4210,7 +4211,7 @@
       const settings = await (window.SN_STORAGE?.getSettings?.());
       if (!settings) return;
       // I tasti di Spiega, Traduci, Salva e Aiuto li sceglie l'utente: la vecchia si libera per i moduli, la nuova è presa (#842).
-      TASTI.usaScorciatoieFilo(settings.scorciatoie);
+      TASTI.usaScorciatoieFilo(settings.scorciatoie, settings.combinazioni || {});
       window.SN_PAGE_THEME = settings.theme || 'system';
       let theme = settings.theme || 'system';
       if (theme === 'system') theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

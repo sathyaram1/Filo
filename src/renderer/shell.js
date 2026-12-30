@@ -16,7 +16,8 @@
 
   const tabsEl = document.getElementById('tabs');
   const newBtn = document.getElementById('tab-new');
-  window.SN_LINK_SU_SCHEDA?.ascolta(document, { fila: tabsEl.closest('.tab-row'), schede: tabsEl, nuova: newBtn, manda: api.linkSuScheda });
+  const segnoDelPosto = window.SN_LINK_SU_SCHEDA?.ascolta(document, { fila: tabsEl.closest('.tab-row'), schede: tabsEl, nuova: newBtn, manda: api.linkSuScheda });
+  api.onPostoScheda?.((on) => segnoDelPosto?.posto(on));
   window.SN_SCHEDA_SOTTO?.ascolta(document, { schede: tabsEl, apri: (id) => api.tabs.activate(id) });
   if (newBtn) newBtn.dataset.tip = window.SN_FILA_SCHEDE.nomeNuova();
   // #871 — la maniglia apre e chiude la barra laterale; un clic altrove nella fila la chiude.
@@ -1009,6 +1010,7 @@
   async function dimenticaSito(id) {
     let r = null;
     try { r = await api.tabs.dimenticaSito(id); } catch (_) { r = null; }
+    if (r && r.annullato) return;
     if (!r || !r.ok) {
       showToast('Filo non è riuscito a dimenticare il sito. Riprova dal tasto destro sulla scheda.', 'sito_dimenticato');
       return;
@@ -1708,6 +1710,15 @@
               onClick: () => api.downloads.rimettiNome(id, 'notifica').then((r) => {
                 if (r && r.ok) NOTIFS.show(r.cambiato ? `Il nome di prima era occupato: ora è «${r.nome}»` : `Nome di prima rimesso: ${r.nome}`, { tipo: 'nome_rimesso', indirizzo: r.indirizzo || '' });
                 else avvisoErrore((r && r.frase) || 'Non sono riuscito a rimettere il nome di prima', 'nome_non_rimesso');
+              }).catch(() => {}),
+            };
+          }
+          if (a && a.rimettiDownloadId && !a.onClick && api.downloads && api.downloads.rimetti) {
+            const id = a.rimettiDownloadId;
+            return {
+              label: a.label,
+              onClick: () => api.downloads.rimetti(id).then((r) => {
+                if (r && r.ok === false) avvisoErrore(r.error || 'Non sono riuscito a rimetterlo', 'download_failed');
               }).catch(() => {}),
             };
           }

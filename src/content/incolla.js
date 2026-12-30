@@ -283,6 +283,7 @@
       onForma: (forma) => pasteFromClipboard(null, forma),
       onPickHistory: (entry) => pasteHistoryEntry(entry),
       onRemoveHistory: (entry) => { chrome.runtime.sendMessage({ type: MSG.REMOVE_CLIPBOARD_ENTRY, entry }).catch(() => {}); },
+      onRestoreHistory: (entry, posto) => { chrome.runtime.sendMessage({ type: MSG.PUT_BACK_CLIPBOARD_ENTRY, entry, posto }).catch(() => {}); },
       onClearHistory: () => { chrome.runtime.sendMessage({ type: MSG.CLEAR_CLIPBOARD_HISTORY }).catch(() => {}); },
     };
   }

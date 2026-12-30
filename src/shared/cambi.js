@@ -75,6 +75,19 @@
     const T = tastiDiFilo();
     return v ? (T ? T.etichettaFilo(v) : String(v)) : 'quella di serie';
   }
+  function combinazioniDiFilo() {
+    tastiDiFilo();
+    if (!global.SN_COMBINAZIONI && typeof require === 'function') require('./combinazioni.js');
+    return global.SN_COMBINAZIONI;
+  }
+  function nomeAzioneIcona(k) {
+    const C = combinazioniDiFilo();
+    return (C && C.nome(k)) || 'un\'azione del tasto destro';
+  }
+  function combinazioneLeggibile(v) {
+    const C = combinazioniDiFilo();
+    return v ? (C ? C.etichetta(v) : String(v)) : 'nessuna';
+  }
 
   // Un numero di token che può tornare ai predefiniti: tetti del contesto e lunghezze delle risposte lo dicono uguale.
   const tokenOPredefiniti = (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v)).toLocaleString('it-IT', { useGrouping: true })} token`);
@@ -217,6 +230,9 @@
     'menuIcone.colonne': { nome: 'icone per riga nel tasto destro', valore: numero, livello: 1 },
     'menuIcone.nome': { nome: 'riga del nome nel tasto destro', valore: (v) => (v === 'passaggio' ? 'solo al passaggio' : 'sempre'), livello: 1 },
     'menuIcone.chiusura': { nome: 'chiusura del menu del tasto destro', valore: (v) => (v === 'conferma' ? 'dopo la conferma' : 'subito'), livello: 1 },
+    'menuIcone.ordineUso': { nome: 'ordine dall\'uso delle icone del tasto destro', valore: ATTIVO, livello: 1 },
+    'menuIcone.anteprima': { nome: 'anteprima sulle icone del tasto destro', valore: ATTIVO, livello: 1 },
+    'menuIcone.anteprimaMs': { nome: 'attesa prima dell\'anteprima sulle icone del tasto destro', valore: millisecondi, livello: 1 },
     'tastieraSchermo.disposizione': { nome: 'disposizione della tastiera su schermo', valore: (v) => ({ it: 'italiana', en: 'inglese' })[v] || 'nella lingua di Filo', livello: 1 },
     'tastieraSchermo.tasto': { nome: 'dimensione dei tasti della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
     'tastieraSchermo.opacita': { nome: 'opacità della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))}%`, livello: 1 },
@@ -371,6 +387,7 @@
     'apiKeys.*': { nome: (k) => `chiave ${NOMI_CHIAVI[k] || 'di un servizio'}`, insieme: 'chiave di un servizio', segreto: true },
     'models.*': { nome: (k) => `modello per «${etichettaFunzione(k)}»`, insieme: 'modello di una funzione', valore: (v) => v || 'nessuno', livello: 2 },
     'scorciatoie.*': { nome: (k) => `scorciatoia di «${nomeAzioneFilo(k)}»`, insieme: 'scorciatoia di un\'azione di Filo', valore: scorciatoiaLeggibile, livello: 1 },
+    'combinazioni.*': { nome: (k) => `combinazione di tasti di «${nomeAzioneIcona(k)}»`, insieme: 'combinazione di tasti di un\'icona del tasto destro', valore: combinazioneLeggibile, livello: 1 },
     'modelliScelti.*': { nome: (k) => `modello scelto da te per «${etichettaFunzione(k)}»`, insieme: 'modello scelto da te per una funzione', valore: (v) => v || 'quello predefinito', livello: 2 },
     'modelRegistry.*': { nome: (k) => `modello «${k}»`, insieme: 'modello del registro', valore: (v) => (v && v.model ? v.model : 'non c\'è'), livello: 2 },
     monthlyLimitEur: {

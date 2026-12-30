@@ -29,14 +29,24 @@ module.exports = function register(on, ctx) {
     const id = String(msg?.id || '');
     const target = String(msg?.target || '');
     if (!D || !D.esiste(id) || !D.ammessa(id, target)) return { ok: false, error: 'icona o zona sconosciuta' };
-    const beforeId = msg?.beforeId && D.esiste(String(msg.beforeId)) ? String(msg.beforeId) : null;
+    const nota = (x) => (x && D.esiste(String(x)) ? String(x) : null);
+    const beforeId = nota(msg?.beforeId);
+    const scambiaCon = nota(msg?.scambiaCon);
     // Da dove viene, per i contatori (#1471): presa dalla barra, l'apertura della barra è servita a qualcosa.
     const origine = msg?.source === 'bar' ? 'icona_barra' : 'icona_menu';
     const layout = await Registro.con({ via: 'interfaccia', dove: 'tasto-destro' },
-      () => Layout.posa({ id, target, beforeId }, { incognito: incognitoDi(sender), origine }));
+      () => Layout.posa({ id, target, beforeId, scambiaCon }, { incognito: incognitoDi(sender), origine }));
     if (layout && origine === 'icona_barra') { try { winOf(sender)?._filoTabs?.barra?.iconaPresaFuori(); } catch (_) {} }
     return layout ? { ok: true, layout } : { ok: false, error: 'icona o zona sconosciuta' };
   });
+
+  // L'ordine dall'uso (#2556): lo strato conta i clic sulle icone, la pagina le combinazioni di tasti.
+  on(MSG.ICONA_USATA, async (msg, sender) => ({
+    ok: await Layout.usata(msg?.contesto, msg?.id, { incognito: incognitoDi(sender) }),
+  }));
+  on(MSG.USI_ICONE_AZZERA, soloFilo(async (msg) => ({ ok: true, prima: await Layout.azzeraUsi(msg?.rimetti || null) })));
+
+  on(MSG.COMBINAZIONI_STATO, (msg, sender) => require('../../combinazioni').daPagina(sender, msg));
 
   // Dal menu della scheda davanti verso la barra: la scheda ha il puntatore per tutto il gesto.
   on(MSG.BARRA_TRASCINA, async (msg, sender) => {

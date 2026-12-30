@@ -498,9 +498,10 @@ try {
 const broadcastListeners = new Set();
 // #407 — messaggi che devono SVEGLIARE un riquadro: senza, resterebbe in lingua originale
 // sotto un avviso che dice «fatto». Valore letterale: qui SN_MSG non è ancora caricato.
-// Una scheda trascinata sopra il riquadro (#2084) lo sveglia: il suo campo la deve poter ricevere. Lo screenshot del
-// feedback (#2116.3) pure: chi dorme non risponderebbe, e un campo non misurato lascia grigio ogni riquadro.
-const WAKE_BROADCASTS = new Set(['frame_translate', 'scheda_trascinata', 'riquadro_segreti']);
+// Una scheda trascinata sopra il riquadro (#2084) lo sveglia: il suo campo la deve poter ricevere. Una combinazione di
+// tasti (#2556): la manda il main a quello sotto il puntatore. Lo screenshot del feedback (#2116.3) pure: chi dorme non
+// risponderebbe, e un campo non misurato lascia grigio ogni riquadro.
+const WAKE_BROADCASTS = new Set(['frame_translate', 'scheda_trascinata', 'combinazione_esegui', 'riquadro_segreti']);
 
 // #503 — il giudizio di chi ospita il riquadro, arrivato per lettera dalla finestra madre (translatePage.js lo
 // scrive con la stessa chiave). Un riquadro che lei non vede non si sveglia, non risponde al conto e non si paga.
@@ -1208,7 +1209,7 @@ function loadScripts() {
   suRichiesta(['SN_REDTEAM_ATTACK_UI'], () => { try { require(path.join(CONTENT_DIR, 'redteamAttack.js')); } catch (e) { console.error('[Filo CS] redteamAttack content', e); } });
   try { require(path.join(SHARED_DIR, 'tabColor.js')); } catch (e) { console.error('[Filo CS] tabColor', e); }
   try { require(path.join(SHARED_DIR, 'aStileFatto.js')); } catch (e) { console.error('[Filo CS] aStileFatto', e); } // #3423.1 — PRIMA di pageColor
-  if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'pageColor.js')); } catch (e) { console.error('[Filo CS] pageColor', e); }
+  try { require(path.join(CONTENT_DIR, 'pageColor.js')); } catch (e) { console.error('[Filo CS] pageColor', e); } // anche nei riquadri: «Trascrivi» e l'anteprima chiedono il colore sotto l'elemento
   try { require(path.join(CONTENT_DIR, 'riquadriDaTradurre.js')); } catch (e) { console.error('[Filo CS] riquadriDaTradurre', e); } // #1290.5 — PRIMA di translatePage
   try { require(path.join(CONTENT_DIR, 'blocchiTradotti.js')); } catch (e) { console.error('[Filo CS] blocchiTradotti', e); }
   try { require(path.join(CONTENT_DIR, 'toccoSullaPagina.js')); } catch (e) { console.error('[Filo CS] toccoSullaPagina', e); }
@@ -1228,11 +1229,14 @@ function loadScripts() {
   suRichiesta(['SN_TRASCRIVI_MEDIA_PAGINA'], () => { try { require(path.join(CONTENT_DIR, 'trascriviMediaPagina.js')); } catch (e) { console.error('[Filo CS] trascriviMediaPagina', e); } });
   try { require(path.join(CONTENT_DIR, 'tts.js')); } catch (e) { console.error('[Filo CS] tts', e); }
   try { require(path.join(CONTENT_DIR, 'editBox.js')); } catch (e) { console.error('[Filo CS] editBox', e); }
-  try { require(path.join(SHARED_DIR, 'trascrizioneRighe.js')); } catch (e) { console.error('[Filo CS] trascrizioneRighe', e); }
-  try { require(path.join(CONTENT_DIR, 'trascrizione.js')); } catch (e) { console.error('[Filo CS] trascrizione', e); }
+  suRichiesta(['SN_TRASCRIZIONE_RIGHE', 'SN_TRASCRIZIONE'], () => {
+    try { require(path.join(SHARED_DIR, 'trascrizioneRighe.js')); } catch (e) { console.error('[Filo CS] trascrizioneRighe', e); }
+    try { require(path.join(CONTENT_DIR, 'trascrizione.js')); } catch (e) { console.error('[Filo CS] trascrizione', e); }
+  });
   try { require(path.join(CONTENT_DIR, 'incolla.js')); } catch (e) { console.error('[Filo CS] incolla', e); } // #2557 — PRIMA di actions.js, che lo prepara
   try { require(path.join(CONTENT_DIR, 'actions.js')); } catch (e) { console.error('[Filo CS] actions', e); }
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo CS] menuIcons', e); }
+  try { require(path.join(CONTENT_DIR, 'combinazioni.js')); } catch (e) { console.error('[Filo CS] combinazioni', e); }
   try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo CS] rigaARiposo', e); }
   try { require(path.join(CONTENT_DIR, 'content.js')); } catch (e) { console.error('[Filo CS] content', e); }
 }
@@ -1383,6 +1387,7 @@ if (!IS_SUBFRAME) {
     vediCampiDelicati();
     testoDaRimettere();
   });
+  try { require('./puntatore-nel-riquadro.js')({ invia: (m) => { filoMessage(m).catch(() => {}); }, sveglio: () => contentScriptsStarted }); } catch (e) { console.error('[Filo CS] puntatore nel riquadro', e); }
   // Un clic, un tasto premuto o il fuoco su un campo dentro il riquadro dicono
   // "sto usando questa cosa": da lì in poi il riquadro deve rispondere come il
   // resto della pagina. Il tasto destro ha il suo cammino (il bridge qui sopra),

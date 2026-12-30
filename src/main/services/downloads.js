@@ -1644,8 +1644,11 @@ function clearCompleted(scope = '') {
   return listRecords(scope);
 }
 
+const { tolto, rimetti } = require('./scaricamentoTolto')({ records, scopeOf, elenco, persist, broadcast, riprova, shellToast, shortName });
+
 function remove(id, scope = '') {
   if (!recordIn(id, scope)) return listRecords(scope);
+  const daRifare = nonFinito(records.get(id));
   // Un download in corso non si "rimuove" dalla lista: prima lo si annulla.
   // Vale per entrambi i cammini, nativo e "a mano".
   if (liveItems.has(id)) { try { liveItems.get(id).cancel(); } catch (_) {} }
@@ -1661,7 +1664,10 @@ function remove(id, scope = '') {
   persist();
   // La barra in alto deve saperlo: una domanda «scaricarlo?» ancora a schermo
   // per questa voce si ritira (#588).
-  if (rec) broadcast('removed', rec);
+  if (rec) {
+    broadcast('removed', rec);
+    tolto(rec, daRifare, scope);
+  }
   return listRecords(scope);
 }
 
@@ -1915,6 +1921,7 @@ module.exports = {
   elenco,
   clearCompleted,
   remove,
+  rimetti,
   confirmDownload,
   configureFromSettings,
   openFile,

@@ -68,6 +68,9 @@
         menuIconeColonne: 'menuIcone.colonne',
         menuIconeNome: 'menuIcone.nome',
         menuIconeChiusura: 'menuIcone.chiusura',
+        menuIconeOrdineUso: 'menuIcone.ordineUso',
+        menuIconeAnteprimaAccesa: 'menuIcone.anteprima',
+        menuIconeAnteprima: 'menuIcone.anteprimaMs',
         tastieraDisposizione: 'tastieraSchermo.disposizione',
         tastieraTasto: 'tastieraSchermo.tasto',
         tastieraOpacita: 'tastieraSchermo.opacita',
@@ -182,6 +185,7 @@
         tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
         bluetoothPreferiti: 'bluetoothPreferiti',
         scorciatoieFilo: 'scorciatoie.*',
+        'sec-scorciatoie': 'combinazioni',
         doppioToccoLettere: 'doppioTocco.lettere',
         riflessioneArgomenti: 'riflessione.argomenti.*',
         paroleBarra: 'paroleBarra.*',
@@ -219,6 +223,7 @@
         STIMA_COSTO_FUNZIONE: 'legge la stima del costo della riflessione col modello scelto, da mostrare accanto al tetto: non è un valore da cambiare',
         SISTEMA_COMANDA: 'legge i dispositivi Bluetooth abbinati per scrivere il nome accanto all’indirizzo dei preferiti: non cambia niente',
         REGISTRA_TASTI: 'lascia arrivare alla pagina i tasti premuti mentre si registra una scorciatoia: dalla chat la combinazione si scrive (scorciatoia)',
+        USI_ICONE_AZZERA: 'PULSANTE_PREFERENZE',
         CONTATORI_EVENTO: 'conta per i contatori anonimi cosa si rimette di serie (#1471): non salva niente e non legge impostazioni',
         TESTO_CAMPI_STATO: 'conta i testi dei campi conservati per scriverlo sul tasto che li cancella: non salva niente',
         TESTO_CAMPI_ELENCO: 'legge i testi dei campi conservati per mostrarli nell’elenco: non salva niente',
@@ -638,6 +643,11 @@
       const T = global.SN_TASTI;
       const a = T.AZIONI_FILO.find((x) => `scorciatoie.${x.id}` === percorso);
       if (a) return typeof v === 'string' && v ? T.etichettaFilo(v, sistema || undefined) : `${T.etichettaFilo(a.serie, sistema || undefined)} (di serie)`;
+    }
+    if (percorso === 'combinazioni') {
+      if (!global.SN_COMBINAZIONI && typeof require === 'function') { require('./tasti.js'); require('./disposizioneIcone.js'); require('./combinazioni.js'); }
+      const l = global.SN_COMBINAZIONI ? global.SN_COMBINAZIONI.lista(v, sistema || undefined) : [];
+      return l.map((c) => `${c.nome}: ${c.etichetta}`).join('; ') || 'nessuna';
     }
     if (percorso === 'terminal.shell' && sistema && sistema !== 'win32' && !['bash', 'sh'].includes(v)) return 'shell di sistema (sh)';
     if (percorso === 'aggiornamenti.installa') {

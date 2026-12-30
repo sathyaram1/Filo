@@ -189,6 +189,7 @@
         onForma: (forma) => chiedi('incolla', { forma: String(forma || '') }),
         onPick: (e) => chiedi('scegli', { chiave: chiave(e) }),
         onRemove: (e) => chiedi('togli', { chiave: chiave(e) }),
+        onRestore: (e, posto) => chiedi('rimetti', { chiave: chiave(e), posto }),
         onClear: () => chiedi('svuota'),
       };
     }
@@ -273,7 +274,7 @@
     m = {
       id: d.menu.id, ancore: new Map(), segni: new WeakMap(), inline: new Map(), correzioni: new Map(),
       attese: new Map(), inVolo: new Map(), restaAperto: !!d.menu.keepOnScroll,
-      punto: { x: d.x, y: d.y }, cronologia: [],
+      punto: { x: d.x, y: d.y }, cronologia: [], combinazioni: d.combinazioni && typeof d.combinazioni === 'object' ? d.combinazioni : {},
       origine: d.menu.origine && [d.menu.origine.x, d.menu.origine.y].every(Number.isFinite)
         ? { x: d.menu.origine.x, y: d.menu.origine.y, zoom: Number(d.menu.origine.zoom) > 0 ? Number(d.menu.origine.zoom) : 1 } : null,
     };
@@ -291,10 +292,19 @@
       Menu.open({ x: d.x, y: d.y, items: costruisci(d.menu.items, cronologia), keepOnScroll: !!d.menu.keepOnScroll, tastiera: d.menu.tastiera === true, accanto });
       // Senza questa risposta il main dichiara lo strato guasto e lo ricrea (#1056).
       if (Menu.isOpen()) api.disegnato(seq);
+      if (typeof d.menu.premi === 'string') premiLIcona(d.menu.premi);
     };
     // Lo strato era nascosto grande zero: finché la pagina non ha la misura della scheda, il menu si poserebbe nell'angolo.
     quandoMisura(d.w, d.h, disegna);
   });
+
+  // Aperto da una combinazione di tasti (#2556) sull'icona che apre una scelta: la scelta è già aperta.
+  function premiLIcona(verbo) {
+    const b = document.querySelector(`.sn-menu-griglia [data-sn-verbo="${CSS.escape(verbo)}"]`);
+    if (!b) return;
+    if (b.closest('.sn-menu-altro')?.hidden) document.querySelector('.sn-menu-griglia .sn-menu-row-overflow')?.click();
+    b.click();
+  }
 
   function quandoMisura(w, h, fn) {
     const giusta = () => !(w > 0 && h > 0) || (Math.abs(window.innerWidth - w) <= 1 && Math.abs(window.innerHeight - h) <= 1);
@@ -388,6 +398,26 @@
   // Le icone trascinate dalla fila verso la barra laterale: i px dello strato sono quelli della scheda (#871, #1434). Il
   // gesto e quale icona può andare nella barra li decide menu.js, lo stesso della pagina.
   Menu.setPonteBarra((d) => api.barra(d));
+
+  // Il menu di un'icona (#2556): legge le combinazioni arrivate col menu e scrive dal main. L'uso si conta anche subito
+  // dopo la chiusura, prima che la voce parta: non passa da `chiedi`, che prenderebbe per sé il «chiude».
+  const alMain = async (dati) => {
+    if (!m) return null;
+    const questo = m;
+    try {
+      const r = await api.icona({ seq, id: questo.id, ...dati });
+      if (r && r.ok && r.combinazioni) questo.combinazioni = r.combinazioni;
+      return r;
+    } catch (_) { return null; }
+  };
+  Menu.setPonteIcona({
+    combinazioni: () => (m && m.combinazioni) || {},
+    assegna: (azione, valore, chiudendo) => alMain({ op: 'combinazione', azione, valore, chiudendo: chiudendo === true }),
+    registra: (attivo) => { alMain({ op: 'registra', attivo: attivo === true }); },
+    blocca: (icona, si) => alMain({ op: 'blocca', icona, si: si === true }),
+    uso: (contesto, icona) => { if (m) api.chiedi('uso', { seq, id: m.id, contesto, icona }); },
+  });
+  Menu.setPostoScheda((on) => { if (m) api.chiedi('posto', { seq, id: m.id, on: on === true }); });
 
   // Fuori dal menu c'è solo lo strato vuoto: chiude, e se il clic è un tasto destro (sul Mac anche Ctrl+clic) il main
   // apre lì il menu nuovo sulla scheda.

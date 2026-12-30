@@ -379,6 +379,8 @@
           return 'Ricominciare l\'intervista di benvenuto in una home nuova. Quella di prima resta da rileggere in Preferenze.';
         }
         if (p === 'esporta_dati') return 'Esportare tutti i tuoi dati in un file .zip: scegli tu dove salvarlo. Le chiavi API restano fuori.';
+        if (p === 'azzera_usi_icone') return 'Azzerare i conti d\'uso delle icone del tasto destro: tornano nell\'ordine di partenza, tranne quelle bloccate';
+        if (p === 'rimetti_usi_icone') return 'Rimettere i conti d\'uso delle icone del tasto destro com\'erano prima di azzerarli';
         if (p === 'importa_dati') return 'Aprire la scelta del file da importare: prima di scrivere ti mostro cosa contiene e aspetto il tuo sì.';
         if (p === 'ripristina_tutto') {
           const f = frasiRipristino(a);
@@ -398,6 +400,8 @@
         if (p === 'prova_voce') return 'Letta una frase con la voce della lettura';
         if (p === 'prova_voce_sistema') return 'Letta una frase con la voce di riserva del sistema';
         if (p === 'ripristina_aspetto') return 'Aspetto riportato ai valori di serie';
+        if (p === 'azzera_usi_icone') return 'Azzerati i conti d\'uso delle icone del tasto destro';
+        if (p === 'rimetti_usi_icone') return 'Rimessi i conti d\'uso delle icone del tasto destro';
         if (p === 'rifai_intervista') return 'Ricominciata l\'intervista di benvenuto in una home nuova';
         if (p === 'esporta_dati') return o.percorso ? ['Dati esportati in ', cit(String(o.percorso))] : 'Dati esportati';
         if (p === 'importa_dati') return 'Aperta la scelta del file da importare nella pagina Sicurezza';

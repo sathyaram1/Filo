@@ -374,6 +374,20 @@ async function azioneSpostaIcona(action, { sender }) {
   const id = String(action.icona ?? action.id ?? '').trim();
   const dove = D ? D.parolaDove(action.dove) : String(action.dove ?? '');
   const prima = String(action.prima_di ?? '').trim();
+  const blocco = D ? D.bloccoDellAzione(action) : null;
+  if (blocco !== null) {
+    const ferma = (quale) => require('../layoutIcone').blocca(quale, blocco, { incognito: !!winOf(sender)?._filoIncognito });
+    let layout = D.esiste(id) ? await ferma(id) : null;
+    // «Condividi» detto da solo è l'icona della barra: se nel tasto destro quella non c'è, si intende la sua gemella lì.
+    const gemelle = layout ? [] : D.nelTastoDestro(id, action.contesto);
+    if (gemelle.length === 1 && (layout = await ferma(gemelle[0]))) action.icona = gemelle[0];
+    if (layout) return { executed: true, kept: false, output: { icona: gemelle[0] || id, dove, layout } };
+    if (gemelle.length > 1) {
+      const icone = gemelle.map((i) => `${i} (${D.nome(i)} ${D.CONTESTI[D.AZIONI[i].contesto].su})`).join(', ');
+      return { executed: false, kept: false, output: { icona: 'invalid', id, dove, icone, piuDiUna: true } };
+    }
+    if (D.esiste(id)) return { executed: false, kept: false, output: { icona: 'invalid', id, dove, motivo: `«${D.nome(id)}» non sta nel tasto destro: non c'è niente da bloccare` } };
+  }
   const target = D ? D.zonaDellAzione(action) : '';
   if (!D || !D.esiste(id) || !target) {
     const serveContesto = dove === 'fila' || dove === 'altro_fila';
@@ -514,6 +528,16 @@ async function azionePulsantePreferenze(action, { sender }) {
     if (!cambiati) return no('l\'aspetto, colore delle schede compreso, è già tutto ai valori di serie', { invariato: true });
     await applySettingsUpdate(partial, { partenza: globalThis.SN_PARTENZE.nominate(partial) });
     return { executed: true, kept: false, output: { ripristinati: cambiati } };
+  }
+  if (pulsante === 'azzera_usi_icone') {
+    const prima = await require('../layoutIcone').azzeraUsi();
+    if (!Object.keys(prima.conti).length) return no('non c\'erano conti d\'uso da azzerare', { invariato: true });
+    return { executed: true, kept: false, output: { usiAzzerati: true } };
+  }
+  if (pulsante === 'rimetti_usi_icone') {
+    return await require('../layoutIcone').rimettiUsi()
+      ? { executed: true, kept: false, output: { usiRimessi: true } }
+      : no('da quando Filo è aperto i conti d\'uso non sono stati azzerati: non c\'è niente da rimettere', { invariato: true });
   }
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
   if (pulsante === 'esporta_dati') {

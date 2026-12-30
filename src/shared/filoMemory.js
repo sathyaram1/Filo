@@ -633,11 +633,22 @@
     return entry;
   }
 
+  // Tolto per sbaglio si rimette dall'avviso (#2556): basta l'ultimo, e solo finché Filo è aperto.
+  let ultimoTolto = null;
   async function deleteTimer(id) {
     const list = await listTimers();
     const filtered = list.filter((t) => t.id !== id);
+    ultimoTolto = list.find((t) => t.id === id) || ultimoTolto;
     await setRaw(KEYS.FILO_TIMERS, filtered);
     return filtered;
+  }
+  async function rimettiTimer(id) {
+    const list = await listTimers();
+    if (!ultimoTolto || ultimoTolto.id !== id || list.some((t) => t.id === id)) return list;
+    const dopo = [...list, ultimoTolto];
+    ultimoTolto = null;
+    await setRaw(KEYS.FILO_TIMERS, dopo);
+    return dopo;
   }
 
   // In pausa il tempo si congela in `remainingMs` e `endsAt` non è più affidabile:
@@ -1209,12 +1220,13 @@
     return r;
   }
 
-  function addKeepOpen(host) {
+  // `ts`: la data di prima, quando si rimette una voce appena tolta.
+  function addKeepOpen(host, ts = '') {
     const h = normProxyDomain(host);
     if (!h) return Promise.resolve(null);
     return inCodaKeepOpen(async () => {
       const voci = await listKeepOpen();
-      voci[h] = { ts: (voci[h] && voci[h].ts) || new Date().toISOString() };
+      voci[h] = { ts: (voci[h] && voci[h].ts) || (Number.isNaN(Date.parse(ts)) ? new Date().toISOString() : String(ts)) };
       await setRaw(KEYS.FILO_KEEP_OPEN, voci);
       return h;
     });
@@ -1273,7 +1285,7 @@
     forgetHiddenForever: inFila(forgetHiddenForever), editLine: inFila(editLine), applicaRiordino: inFila(applicaRiordino),
     // onboarding (#524)
     getOnboarding, setOnboarding,
-    listTimers, addTimer, addAlarm, resolveAlarmTime, deleteTimer, pauseTimer, resumeTimer, gcTimers, stopTimerAlarm,
+    listTimers, addTimer, addAlarm, resolveAlarmTime, deleteTimer, rimettiTimer, pauseTimer, resumeTimer, gcTimers, stopTimerAlarm,
     ripartiTimer, durataTimer,
     normalizeRepeat, parseClock, nextRecurrence, nextAlarmOccurrence, formatRepeat, isRecurring,
     resolveTimerRefs, removeTimersByRef, updateTimersByRef,

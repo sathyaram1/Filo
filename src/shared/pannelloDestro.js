@@ -181,7 +181,7 @@
       n.addEventListener('contextmenu', (e) => {
         if (e.target.closest('input, textarea')) return;
         e.preventDefault();
-        apriMenu(e.clientX, e.clientY, vociElemento(id));
+        apriMenu(e.clientX, e.clientY, vociElemento(id), n);
       });
       nodi.set(id, n);
       return n;
@@ -223,7 +223,7 @@
         v.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); metti(e.id); } });
         v.addEventListener('contextmenu', (ev) => {
           ev.preventDefault();
-          apriMenu(ev.clientX, ev.clientY, [{ etichetta: 'Aggiungi al pannello', fa: () => metti(e.id) }]);
+          apriMenu(ev.clientX, ev.clientY, [{ etichetta: 'Aggiungi al pannello', fa: () => metti(e.id) }], v);
         });
         catalogoEl.appendChild(v);
       }
@@ -350,13 +350,13 @@
       document.removeEventListener('mousedown', fuoriDalMenu, true);
     }
     function fuoriDalMenu(e) { if (menuEl && !menuEl.contains(e.target)) chiudiMenu(); }
-    function apriMenu(x, y, voci) {
+    function apriMenu(x, y, voci, elemento) {
       chiudiMenu();
       if (!voci.length) return;
       // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
       const I = window.SN_MENU_ICONS;
       if (I && I.apriVoci && I.apriVoci({
-        x, y, alChiudere: () => { menuIcone = false; },
+        x, y, elemento, alChiudere: () => { menuIcone = false; },
         voci: voci.map((v) => ({ label: v.etichetta, onClick: () => { try { v.fa(); } catch (_) {} } })),
       })) { menuIcone = true; return; }
       const m = document.createElement('div');
@@ -503,7 +503,7 @@
     });
 
     striscia.addEventListener('click', () => apri('clic'));
-    striscia.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenu(e.clientX - 220, e.clientY, vociStriscia()); });
+    striscia.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenu(e.clientX - 220, e.clientY, vociStriscia(), striscia); });
     lucchetto.addEventListener('click', () => {
       const b = !bloccato();
       const comune = opzioni.bloccato;
@@ -524,7 +524,7 @@
         { etichetta: bloccato() ? 'Sblocca il pannello' : 'Tieni aperto il pannello', fa: () => lucchetto.click() },
         { etichetta: 'Chiudi il pannello', fa: () => chiudi() },
         { etichetta: 'Regola il pannello…', fa: () => manda({ type: MSG().OPEN_URL, url: 'filo://preferences/preferences.html#sec-pannello' }) },
-      ]);
+      ], pannello);
     });
     piu.addEventListener('click', () => { espanso = !espanso; disegnaElenco(); });
 

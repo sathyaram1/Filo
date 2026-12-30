@@ -248,18 +248,20 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
     await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
     const leggi = menu.locator('.sn-menu-altro [data-sn-icon-id="testo:readAloud"]');
     await expect(leggi).toBeVisible();
-    // Trascinata col mouse vero davanti a «Copia», nella fila: il mouse dello strato, dove sta il menu.
+    // Trascinata col mouse vero su «Copia», nella fila (le due si scambiano, #2556): il mouse dello strato, dove sta il menu.
     const da = await fermo(leggi);
-    const davanti = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="testo:copy"]'));
+    const copia = menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="testo:copy"]');
+    const su = await fermo(copia);
     await menu.mouse.move(da.x + da.width / 2, da.y + da.height / 2);
     await menu.mouse.down();
     await menu.mouse.move(da.x + 10, da.y + 10, { steps: 3 });
-    await menu.mouse.move(davanti.x + 4, davanti.y + davanti.height / 2, { steps: 8 });
-    await expect(menu.locator('.sn-menu-row.sn-drop-hover')).toHaveCount(1);
+    await menu.mouse.move(su.x + 4, su.y + su.height / 2, { steps: 8 });
+    await expect(copia).toHaveClass(/sn-drop-hover/);
     await menu.mouse.up();
     // Si vede subito, nel menu ancora aperto.
-    await expect.poll(() => iconeDellaFila(menu)).toEqual(['testo:readAloud', 'testo:copy', 'testo:translate', 'testo:search', 'testo:help']);
-    await expect.poll(async () => (await salvata(app))['fila:testo'].slice(0, 4)).toEqual(['testo:readAloud', 'testo:copy', 'testo:translate', 'testo:search']);
+    await expect.poll(() => iconeDellaFila(menu)).toEqual(['testo:readAloud', 'testo:translate', 'testo:search', 'testo:help']);
+    await expect.poll(async () => (await salvata(app))['fila:testo'].slice(0, 3)).toEqual(['testo:readAloud', 'testo:translate', 'testo:search']);
+    expect((await salvata(app))['altro:testo']).toContain('testo:copy');
     const mossa = (await registro(app)).filter((e) => e.tipo === 'icone').pop();
     expect(mossa).toMatchObject({ via: 'interfaccia', dove: 'tasto-destro' });
     await chiudiApp(app);
@@ -267,7 +269,7 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
     ({ app, shell } = await avvia());
     page = await apriSito(app, shell, 2);
     await destroSulTesto(page);
-    expect(await iconeDellaFila(menuDi(page))).toEqual(['testo:readAloud', 'testo:copy', 'testo:translate', 'testo:search', 'testo:help']);
+    expect(await iconeDellaFila(menuDi(page))).toEqual(['testo:readAloud', 'testo:translate', 'testo:search', 'testo:help']);
     await page.keyboard.press('Escape');
 
     // «Rimetti come prima»: il modello finto fa quello che farebbe uno vero, annulla il cambio che il filo gli riporta.
@@ -293,6 +295,7 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
     await expect.poll(async () => (await salvata(app))['fila:testo'].slice(0, 3)).toEqual(['testo:copy', 'testo:translate', 'testo:search']);
     expect((await salvata(app))['fila:testo']).not.toContain('testo:readAloud');
     expect((await salvata(app))['altro:testo']).toContain('testo:readAloud');
+    expect((await salvata(app))['altro:testo']).not.toContain('testo:copy');
     await chiudiApp(app);
   } finally {
     try { server.close(); } catch (_) {}
@@ -323,17 +326,18 @@ test.describe('col menu nello strato sopra la scheda', () => {
     await expect(condividi).toBeVisible();
     // Il menu cresce quando arriva la sezione del collegamento, e la griglia segue il «+»: si misura a menu fermo.
     const da = await fermo(condividi);
-    const fila = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro)'));
+    // Nel varco fra due icone si inserisce; su un'icona le due si scambierebbero.
+    const apri = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="link:openTab"]'));
     const m = menu.superficie;
     await m.mouse.move(da.x + da.width / 2, da.y + da.height / 2);
     await m.mouse.down();
     await m.mouse.move(da.x + 10, da.y + 10, { steps: 3 });
-    await m.mouse.move(fila.x + 6, fila.y + fila.height / 2, { steps: 8 });
+    await m.mouse.move(apri.x + apri.width + 1, apri.y + apri.height / 2, { steps: 8 });
     await expect(menu.locator('.sn-menu-row.sn-drop-hover')).toHaveCount(1);
     await m.mouse.up();
-    const viste = ['link:share', 'link:openTab', 'link:saveForLater'];
+    const viste = ['link:openTab', 'link:share', 'link:saveForLater'];
     await expect.poll(async () => (await salvata(app))['fila:link'].filter((id) => viste.includes(id))).toEqual(viste);
-    await expect.poll(() => iconeDellaFila(menu)).toEqual(['link:share', 'link:openTab', 'link:saveForLater', 'link:help']);
+    await expect.poll(() => iconeDellaFila(menu)).toEqual(['link:openTab', 'link:share', 'link:saveForLater', 'link:help']);
   });
 });
 

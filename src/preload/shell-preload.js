@@ -115,6 +115,7 @@ contextBridge.exposeInMainWorld('filoShell', {
     pause: (id) => ipcRenderer.invoke('filo:message', { type: 'download_pause', id }),
     resume: (id) => ipcRenderer.invoke('filo:message', { type: 'download_resume', id }),
     // #950 — rimette il nome con cui il file era arrivato (l'«Annulla» dell'avviso «Nome dato»).
+    rimetti: (id) => ipcRenderer.invoke('filo:message', { type: 'download_rimetti', id }),
     rimettiNome: (id, luogo) => ipcRenderer.invoke('filo:message', { type: 'download_rimetti_nome', id, luogo }),
     riprova: (id) => ipcRenderer.invoke('filo:message', { type: 'download_riprova', id }),
     riscarica: (id) => ipcRenderer.invoke('filo:message', { type: 'download_riscarica', id }),
@@ -203,6 +204,8 @@ contextBridge.exposeInMainWorld('filoShell', {
     chiudi: () => ipcRenderer.send('barra:chiudi'),
     menu: (x, y) => ipcRenderer.send('barra:menu-maniglia', { x, y }),
   },
+  // Dove nascerà la scheda dell'icona sotto il puntatore, nel menu del tasto destro (#2556).
+  onPostoScheda: (fn) => { ipcRenderer.on('shell:posto-scheda', (_event, info) => { try { fn(info?.on === true); } catch (_) {} }); },
   // Modalità annotazione del box feedback: la shell mette/toglie un velo
   // d'ombra sopra la propria barra in alto così tutto Filo va in penombra.
   onFeedbackDim: (fn) => {

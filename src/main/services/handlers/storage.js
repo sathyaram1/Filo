@@ -39,6 +39,17 @@ module.exports = function register(on, ctx) {
       perche: r ? T.testoRifiutoFilo(r) : '',
     }));
   }
+  // Lo stesso per le combinazioni delle icone del tasto destro (#2556).
+  async function combinazioniCheNonEntrano(combinazioni) {
+    const C = globalThis.SN_COMBINAZIONI;
+    if (!C || !combinazioni || typeof combinazioni !== 'object') return [];
+    const attuali = ((await Storage.getSettings()) || {}).combinazioni;
+    return C.daScrivere(combinazioni, attuali).rifiutate.map(([id, r]) => ({
+      azione: C.nome(id),
+      resta: C.etichetta(attuali && attuali[id]) || 'com’era',
+      perche: C.testoRifiuto(r),
+    }));
+  }
 
   // ── canali interni per lo shim chrome.* nel renderer ──────────────────
   // L'origine vera del riquadro che chiede (anche un about:blank ha quella di chi l'ha aperto): la bozza per sito.
@@ -234,7 +245,8 @@ module.exports = function register(on, ctx) {
         pagine: filo.pagine,
         chiavi: haSegreti(parsed.data),
         proxySenzaCredenziali: proxyDaCompletare(merged, parsed.proxySenzaCredenziali).length > 0,
-        scorciatoieScartate: scorciatoieCheNonEntrano((merged[SETTINGS_KEY] || {}).scorciatoie),
+        scorciatoieScartate: [...scorciatoieCheNonEntrano((merged[SETTINGS_KEY] || {}).scorciatoie),
+          ...await combinazioniCheNonEntrano((merged[SETTINGS_KEY] || {}).combinazioni)],
       };
     } catch (e) {
       // «Non è un archivio di Filo» si distingue dall'errore generico: la pagina lo dice con
@@ -508,6 +520,24 @@ module.exports = function register(on, ctx) {
     const target = chiaveAppunto(e);
     if (target) await Tolti().voceTolta(e);
     if (await Appunti().togli([target])) clipboardChanged();
+    return { ok: true };
+  });
+
+  // Quella appena tolta dal menu Incolla torna dov'era: `posto` non conta le nascoste, che il menu non mostra.
+  on(MSG.PUT_BACK_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
+    if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
+    const e = msg.entry;
+    const chiave = e ? chiaveAppunto(e) : '';
+    if (!chiave) return { ok: true };
+    // Come una copia: la rimozione che la teneva fuori dal prossimo «Incolla» finisce.
+    await Tolti().daTenere(e);
+    const scritta = await Appunti().cambia((voci) => {
+      if (voci.some((x) => chiaveAppunto(x) === chiave)) return null;
+      const dopo = Appunti().inVista(voci)[Math.max(0, Math.floor(Number(msg.posto)) || 0)];
+      const posto = dopo ? voci.indexOf(dopo) : voci.length;
+      return [...voci.slice(0, posto), { ...e, ts: Number(e.ts) || Date.now() }, ...voci.slice(posto)];
+    });
+    if (scritta) clipboardChanged();
     return { ok: true };
   });
 

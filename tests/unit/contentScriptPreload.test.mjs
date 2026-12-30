@@ -61,6 +61,7 @@ const FUORI_DALLO_STRATO = {
   'src/shared/pathsSafety.js': 'la forma del codice fiscale serve a datiPersonali.js, che lo strato non carica',
   'src/shared/menuDescritto.js': 'lo strato dei riquadri non è una scheda: il main non gli apre lo strato del menu',
   'src/content/menuNelloStrato.js': 'lo strato dei riquadri non è una scheda: il main non gli apre lo strato del menu',
+  'src/content/combinazioni.js': 'le combinazioni di tasti agiscono sulla scheda sotto il puntatore, non sui riquadri di Filo',
 };
 const SOLO_NELLO_STRATO = ['src/content/stratoRiquadri.js'];
 

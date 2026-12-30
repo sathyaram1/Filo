@@ -3,7 +3,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const CANALI = new Set(['esegui', 'incolla', 'scegli', 'togli', 'svuota', 'tastiera', 'rotella', 'conta', 'copia', 'spiegazione']);
+const CANALI = new Set(['esegui', 'incolla', 'scegli', 'togli', 'rimetti', 'svuota','tastiera', 'rotella', 'conta', 'copia', 'spiegazione', 'uso', 'posto']);
 
 contextBridge.exposeInMainWorld('strato', {
   onMostra: (fn) => {
@@ -36,6 +36,8 @@ contextBridge.exposeInMainWorld('strato', {
   }),
   // Un'icona della fila del tasto destro trascinata verso la barra laterale (#1434).
   barra: (d) => ipcRenderer.invoke('strato:barra', d),
+  // Il menu di un'icona (#2556): la sua combinazione di tasti e il blocco.
+  icona: (d) => ipcRenderer.invoke('strato:icona', d),
 });
 // I tempi di risposta dei gesti (#3181): src/shared/tempiRisposta.js.
 contextBridge.exposeInMainWorld('filoTempi', (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []));

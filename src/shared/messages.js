@@ -378,6 +378,7 @@
     DOWNLOADS_CLEAR: 'downloads_clear',
     // Rimuove UNA voce dalla cronologia. { id } → { ok, items }
     DOWNLOAD_REMOVE: 'download_remove',
+    DOWNLOAD_RIMETTI: 'download_rimetti',
     // Apre il file scaricato col programma di sistema. Su un PROGRAMMA (#588)
     // risponde { ok:false, needsConfirm:true, text } finché non arriva
     // { id, confirmed:true }: aprirlo lo esegue, e chi lo fa deve saperlo.
@@ -550,7 +551,12 @@
     BARRA_ETICHETTE: 'barra_etichette',             // dalla scheda davanti { voci: [{ id, etichetta, icona }] } → { ok }
     // La fila del tasto destro (#1434): il menu di una scheda legge e sposta le icone, solo per id e zona.
     ICON_LAYOUT_GET: 'icon_layout_get',             // → { ok, layout }
-    ICON_LAYOUT_DROP: 'icon_layout_drop',           // { id, target, beforeId, source: menu|bar } → { ok, layout }
+    ICON_LAYOUT_DROP: 'icon_layout_drop',           // { id, target, beforeId | scambiaCon, source: menu|bar } → { ok, layout }
+    ICONA_USATA: 'icona_usata',                     // { contesto, id }: un'icona del tasto destro scelta, per l'ordine dall'uso (#2556) → { ok }
+    USI_ICONE_AZZERA: 'usi_icone_azzera',           // dalle Preferenze { rimetti? } → { ok, prima }: i conti di prima, per rimetterli
+    // Le combinazioni di tasti delle icone (#2556): la pagina dice dove stanno fuoco e puntatore, il main ascolta i tasti.
+    COMBINAZIONI_STATO: 'combinazioni_stato',       // { inizio?, fuoco?: campo|altrove|libero|via, puntatore?: bool, presa?: n, manca?: true, campo? } → { ok, letti? }: gli appunti, alla ricevuta di Incolla
+    COMBINAZIONE_ESEGUI: 'combinazione_esegui',     // spinta al frame col puntatore → { azione, n, x?, y? }: la ricevuta è `presa: n`
     ICON_LAYOUT_CHANGED: 'icon_layout_changed',     // spinta alle schede → { layout }
     BARRA_TRASCINA: 'barra_trascina',               // dal menu della scheda davanti { fase: inizio|sopra|posa|fine, id, menuSinistra, y } → { ok, larghezza }
     BARRA_FUORI: 'barra_fuori',                     // spinta alla scheda davanti → { fase: muovi|rilascia|annulla, id, x, y }
@@ -1155,6 +1161,7 @@
     COPY_IMAGE_TO_CLIPBOARD: 'copy_image_to_clipboard', // { dataUrl png, src?, alt?, dentro? } → { ok }: solo appunti di sistema, coi due indirizzi; la pagina può non avere il fuoco (#1343); cancello di PUSH
     UPDATE_CLIPBOARD_DESCRIPTION: 'update_clipboard_description', // { dataUrl, description }
     REMOVE_CLIPBOARD_ENTRY: 'remove_clipboard_entry', // { entry }
+    PUT_BACK_CLIPBOARD_ENTRY: 'put_back_clipboard_entry', // { entry, posto }: quella appena tolta dal menu, dov'era (#2556)
     RIMETTI_APPUNTO: 'rimetti_appunto',               // { entry } → { ok }: una voce della cronologia torna negli appunti di sistema, con tutte le sue forme; solo pagine di Filo
     RESTORE_CLIPBOARD_ENTRY: 'restore_clipboard_entry', // { entry }: una nascosta torna in vista; solo dalle pagine di Filo
     CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history', // { ancheNascoste? }
@@ -1380,6 +1387,7 @@
     FILO_GET_TIMERS: 'filo_get_timers',
     FILO_ADD_TIMER: 'filo_add_timer',              // { label, seconds }
     FILO_DELETE_TIMER: 'filo_delete_timer',        // { id }
+    FILO_RESTORE_TIMER: 'filo_restore_timer',      // { id } — rimette l'ultimo tolto, com'era
     FILO_PAUSE_TIMER: 'filo_pause_timer',          // { id } — mette in pausa un timer (congela il conto alla rovescia)
     FILO_RESUME_TIMER: 'filo_resume_timer',        // { id } — riprende un timer in pausa
     FILO_STOP_TIMER_ALARM: 'filo_stop_timer_alarm', // { id } — silenzia/rimuove un timer che sta suonando

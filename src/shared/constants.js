@@ -78,6 +78,8 @@
     // Come si scrive in ogni sito, per non mettere le maiuscole dove si scrive tutto minuscolo (correttoreImpara.js).
     CORRETTORE_STILI: 'sn_correttore_stili',
     ICON_LAYOUT: 'sn_icon_layout',
+    // Quante volte si è usata ogni icona del tasto destro, per contesto (#2556): da lì l'ordine. Resta su questo computer.
+    ICON_USI: 'sn_icon_usi',
     // Tab aperti e indice dell'attivo, per riaprirli alla riapertura di Filo.
     OPEN_TABS: 'sn_open_tabs',
     // === Filo dashboard / memoria ===
@@ -748,8 +750,9 @@
     pannelloDestro: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, bloccato: false },
     // Il tasto destro a icone (#2555): grandezza delle icone (px) e colonne della griglia. `nome`: la riga del nome
     // sempre, o solo al passaggio su un'icona (#3069.3, una prova dell'owner). `chiusura`: subito al clic, o dopo un
-    // attimo per far vedere la conferma dell'icona (#3136, un'altra prova).
-    menuIcone: { icona: 20, colonne: 6, nome: 'sempre', chiusura: 'subito' },
+    // attimo per far vedere la conferma dell'icona (#3136, un'altra prova). `ordineUso`: le più usate più vicine al
+    // clic; `anteprima`: il passaggio mostra cosa farebbe l'icona, dopo `anteprimaMs`, che attraversandole non lampeggi (#2556).
+    menuIcone: { icona: 20, colonne: 6, nome: 'sempre', chiusura: 'subito', ordineUso: true, anteprima: true, anteprimaMs: 150 },
     // La tastiera su schermo (#1982): disposizione ('auto' segue la lingua di Filo), lato del tasto in px (la misura
     // della tastiera) e opacità in percento. Limiti: src/shared/tastieraSchermo.js.
     tastieraSchermo: { disposizione: 'auto', tasto: 44, opacita: 100 },
@@ -1150,6 +1153,9 @@
     // #842 — i tasti di Spiega, Traduci, Salva per dopo e Aiuto scelti dall'utente, per id dell'azione; '' o assente
     // vale il tasto di serie (SN_TASTI.AZIONI_FILO).
     scorciatoie: {},
+    // #2556 — i tasti dati alle icone del tasto destro, per verbo o '@icona' della barra: 'Ctrl+J', o una sequenza 'G I';
+    // '' o assente, nessuno (SN_COMBINAZIONI).
+    combinazioni: {},
     // Suoneria di timer e sveglie, un id di SN_SOUNDS. Di serie una calda, che richiama un oggetto (#1267): chi
     // ne ha scelta una la tiene; la vecchia «Standard» scritta senza sceglierla la cambia src/main/services/suoneriaMigrazione.js.
     timerRingtone: 'bell',
@@ -1247,7 +1253,7 @@
   }
 
   // Il tasto destro a icone (#2555): grandezza delle icone in px e colonne della griglia, dentro i limiti.
-  const MENU_ICONE_LIMITI = Object.freeze({ icona: Object.freeze([14, 32]), colonne: Object.freeze([3, 12]) });
+  const MENU_ICONE_LIMITI = Object.freeze({ icona: Object.freeze([14, 32]), colonne: Object.freeze([3, 12]), anteprimaMs: Object.freeze([0, 2000]) });
   const MENU_ICONE_NOME = Object.freeze(['sempre', 'passaggio']);
   const MENU_ICONE_CHIUSURA = Object.freeze(['subito', 'conferma']);
   function opzioniMenuIcone(v) {
@@ -1263,6 +1269,7 @@
       colonne: n('colonne'),
       nome: MENU_ICONE_NOME.includes(o.nome) ? o.nome : d.nome,
       chiusura: MENU_ICONE_CHIUSURA.includes(o.chiusura) ? o.chiusura : d.chiusura,
+      ordineUso: o.ordineUso !== false, anteprima: o.anteprima !== false, anteprimaMs: n('anteprimaMs'),
     };
   }
 

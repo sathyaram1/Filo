@@ -857,23 +857,26 @@ class BarraLaterale {
 
   // `daAltro`: scelta dentro «Altro…», per i contatori (#1471).
   // `via` 'fila': premuta nella fila del tasto destro della scheda davanti, dove sta un'icona della finestra (#1434.2);
-  // lì è spenta come nella barra, e non conta come una scelta fatta nella barra.
+  // lì è spenta come nella barra, e non conta come una scelta fatta nella barra. 'scorciatoia': la sua combinazione di
+  // tasti (#2556), ovunque stia l'icona. Torna false se adesso non si può fare.
   esegui(id, { daAltro = false, via = 'barra' } = {}) {
     const D = globalThis.SN_DISPOSIZIONE_ICONE;
     const d = D && D.noto(id) ? D.ICONE[id] : null;
-    const dallaFila = via === 'fila';
-    if (!d || !this.layout || !(dallaFila ? this.inFila && this.inFila.has(id) && d.tipo === 'finestra' : this._inBarra().includes(id))) return;
-    if (d.soloOwner && !this._owner()) return;
+    const daiTasti = via === 'scorciatoia';
+    const dallaFila = via === 'fila' || daiTasti;
+    if (!d || !this.layout) return false;
+    if (d.soloOwner && !this._owner()) return false;
+    if (!(dallaFila ? d.tipo === 'finestra' && (daiTasti || (this.inFila && this.inFila.has(id))) : this._inBarra().includes(id))) return false;
     if (dallaFila) {
       const it = this._descrivi(id, { nav: this._nav(), owner: this._owner() });
-      if (!it || it.spenta) return;
+      if (!it || it.spenta) return false;
     } else {
       if (daAltro && Array.isArray(this.layout.secondary) && this.layout.secondary.includes(id)) this._contaGesto('altro_del_menu', { icona: id });
       this._lettura().clic(id);
       this._esito('azione');
       this._sceltaRicerca(this._icone().findIndex((i) => i.id === id) + 1);
     }
-    const strada = dallaFila ? 'tasto_destro_riga' : 'barra';
+    const strada = daiTasti ? 'scorciatoia' : dallaFila ? 'tasto_destro_riga' : 'barra';
     const tabs = this.tabs;
     const attiva = this._attiva();
     const incognito = this._incognito();

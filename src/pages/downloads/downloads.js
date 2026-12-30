@@ -225,11 +225,11 @@
     return legaRiga(r, window.SN_AZIONI_SCARICAMENTO.tasto(r, { rinominabile })).map((v) => [v.label, v.fn, v.verbo]);
   }
 
-  function openCtxMenu(x, y, r) {
+  function openCtxMenu(x, y, r, elemento) {
     closeCtxMenu();
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, voci: menuActionsFor(r).map(([label, fn, verbo]) => ({ label, onClick: fn, verbo })) })) return;
+    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci: menuActionsFor(r).map(([label, fn, verbo]) => ({ label, onClick: fn, verbo })) })) return;
     const menu = document.createElement('div');
     scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop dl-ctxmenu';
@@ -376,7 +376,7 @@
     }
     row.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      openCtxMenu(e.clientX, e.clientY, attuale());
+      openCtxMenu(e.clientX, e.clientY, attuale(), row);
     });
     // Tastiera: Invio/Spazio = primaria (apri se completato); Menu/Shift+F10 = menu.
     row.addEventListener('keydown', (e) => {
@@ -385,7 +385,7 @@
       } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
         e.preventDefault();
         const rect = row.getBoundingClientRect();
-        openCtxMenu(rect.left, rect.bottom, attuale());
+        openCtxMenu(rect.left, rect.bottom, attuale(), row);
       }
     });
     return row;

@@ -37,6 +37,7 @@
   background: var(--sn-hover);
 }
 .sc-piu { color: var(--sn-muted); font-size: 11px; }
+.sc-passo { display: inline-flex; align-items: center; gap: 4px; }
 .sc-riga.sc-registra .sc-tasti {
   border-color: var(--sn-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--sn-accent) 22%, transparent);

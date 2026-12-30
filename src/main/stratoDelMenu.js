@@ -4,7 +4,7 @@
 
 const path = require('node:path');
 const { webContents: WebContents } = require('electron');
-const { collegaScorciatoie } = require('./shortcuts');
+const { collegaScorciatoie, registraTasti, staRegistrandoTasti } = require('./shortcuts');
 const TempiRisposta = require('./services/contatoriTempi');
 
 const INDIRIZZO = 'filo://menu/';
@@ -17,6 +17,8 @@ const TASTI_DEL_MENU = new Map([['ArrowUp', 'Up'], ['ArrowDown', 'Down'], ['Arro
 const DOPO_IL_CLIC_MS = 5000;
 // Un menu descritto prima che il `context-menu` arrivi lo aspetta così.
 const PRIMA_DEL_CLIC_MS = 1000;
+// Fra la combinazione di tasti e la descrizione del menu che apre.
+const TASTO_MS = 3000;
 // Una voce dello strato vale solo dopo un gesto dell'utente sullo strato stesso, visto qui.
 const GESTO_MS = 5000;
 // Abbondanti: le icone sono SVG, una spiegazione lunga è qualche decina di KB.
@@ -203,6 +205,18 @@ class StratoDelMenu {
     if (origine && selezione) voci.selezione = selezione;
     const richiesta = { wc, frame, nodo, id: d.id, menu: voci, coda: [], alle: Date.now(), rispondi: null };
     const esito = new Promise((fatto) => { richiesta.rispondi = fatto; });
+    // Una combinazione di tasti su un'icona che apre qualcosa nel menu (#2556): il tasto l'ha visto il main, e il menu si
+    // apre già su quella icona. Senza quel tasto un sito non lo ottiene.
+    if (typeof menu.premi === 'string') {
+      const t = this.tastoVisto;
+      this.tastoVisto = null;
+      if (!t || t.wc !== wc || t.nodo !== nodo || Date.now() - t.alle > TASTO_MS) return { ok: false };
+      voci.premi = menu.premi.slice(0, ID_MAX);
+      this.clic = { wc, punto: t.punto || this._puntoDellaPagina(wc, frame, origine), nodo, alle: Date.now() };
+      this.gestoAlle = this.clicAlle = Date.now();
+      this._apri(richiesta);
+      return esito;
+    }
     // Una pagina di Filo è codice nostro: il suo menu si apre subito anche senza `context-menu` (un clic su «Altro», un
     // tasto destro che la pagina prende col preventDefault, che il browser non gira al main), al punto che dice (#1055.1).
     const diFilo = puntoDiUnaPaginaDiFilo(wc, frame, menu.origine);
@@ -225,6 +239,21 @@ class StratoDelMenu {
       this._rifiuta(richiesta);
     }, PRIMA_DEL_CLIC_MS).unref?.();
     return esito;
+  }
+
+  // Una combinazione di tasti appena premuta per quel riquadro (src/main/combinazioni.js). `punto`: il cursore nella
+  // scheda, null se non si sa.
+  segnaTasto(wc, frame, punto) {
+    this.tastoVisto = { wc, nodo: nodoDi(frame), punto: puntoNellArea(punto, this._area()), alle: Date.now() };
+  }
+
+  // Il punto detto dal documento principale, nei px della scheda; da un riquadro non si traduce, e vale il centro.
+  _puntoDellaPagina(wc, frame, origine) {
+    let zoom = 1;
+    try { zoom = Number(wc.getZoomFactor()) || 1; } catch (_) {}
+    if (origine && nodoDi(frame) === nodoDi(wc.mainFrame)) return { x: origine.x * zoom, y: origine.y * zoom };
+    const a = this._area();
+    return a ? { x: a.width / 2, y: a.height / 2 } : null;
   }
 
   // Le voci che cambiano a menu aperto: solo per il menu che quel riquadro ha aperto.
@@ -285,7 +314,10 @@ class StratoDelMenu {
     const tema = { tema: (impostazioni && impostazioni.theme) || 'system', tokens: (impostazioni && impostazioni.themeTokens) || {} };
     const C = globalThis.SN_CONST;
     const righeSelezione = C && C.righeSelezione ? C.righeSelezione(impostazioni && impostazioni.menuNelloStrato && impostazioni.menuNelloStrato.righeSelezione) : 0;
-    if (!this.mostra(r.wc, c.punto, { menu: { id: m.id, ...r.menu }, cronologia: conIncolla ? m.cronologia : null, forme: (cronologia && cronologia.forme) || [], ...tema, righeSelezione })) {
+    if (!this.mostra(r.wc, c.punto, {
+      menu: { id: m.id, ...r.menu }, cronologia: conIncolla ? m.cronologia : null, forme: (cronologia && cronologia.forme) || [],
+      ...tema, righeSelezione, combinazioni: (impostazioni && impostazioni.combinazioni) || {},
+    })) {
       this.menu = null;
       this._rifiuta(m);
       return;
@@ -389,7 +421,12 @@ class StratoDelMenu {
       this.nascondi({ dopo: () => this._alContent(m, esegui), gesto: this.clicAlle, resta: d.resta === true });
       return;
     }
+    if (canale === 'strato:posto') { this._postoDellaScheda(d.on === true); return; }
     if (!unClic) return;
+    if (canale === 'strato:uso') {
+      await require('./services/layoutIcone').usata(d.contesto, d.icona, { incognito: !!(this.win && this.win._filoIncognito) });
+      return;
+    }
     if (canale === 'strato:incolla') {
       let letti = null;
       // Alla pagina va una forma sola: quella del campo, o quella scelta in «Incolla come» (#2557).
@@ -417,7 +454,16 @@ class StratoDelMenu {
     if (canale === 'strato:togli' && voce) {
       const C = globalThis.SN_CLIPBOARD;
       m.cronologia = m.cronologia.filter((v) => C.chiave(v) !== d.chiave);
+      m.tolte = (m.tolte || new Map()).set(d.chiave, voce);
       await comeFilo(this.win, vista, { type: M.REMOVE_CLIPBOARD_ENTRY, entry: voce });
+      return;
+    }
+    if (canale === 'strato:rimetti') {
+      const tolta = m.tolte && m.tolte.get(d.chiave);
+      if (!tolta) return;
+      m.tolte.delete(d.chiave);
+      m.cronologia = [...m.cronologia, tolta];
+      await comeFilo(this.win, vista, { type: M.PUT_BACK_CLIPBOARD_ENTRY, entry: tolta, posto: d.posto });
       return;
     }
     if (canale === 'strato:svuota') {
@@ -470,6 +516,54 @@ class StratoDelMenu {
     try { return barra.dallaScheda(dati, s.id, { zoom: 1 }); } catch (_) { return { ok: false }; }
   }
 
+  // Il menu di un'icona (#2556): blocca, combinazione di tasti, e i tasti che servono a sceglierla.
+  async _dellIcona(d) {
+    // Chiuso il menu mentre una riga ascoltava, i tasti già scritti arrivano un attimo dopo e valgono lo stesso.
+    const c = this.ascoltavaChiuso;
+    if (c && d && d.op === 'combinazione' && d.chiudendo === true && Number(d.seq) === c.seq && d.id === c.id) {
+      this.ascoltavaChiuso = null;
+      if (Date.now() - c.alle <= GESTO_MS) return this._combinazione(d);
+    }
+    const m = this.menu;
+    const a = this.aperto;
+    if (!m || !m.pronto || !a || !d || Number(d.seq) !== a.seq || d.id !== m.id) return { ok: false };
+    if (d.op === 'registra' && d.attivo !== true) { this._registra(false); return { ok: true }; }
+    // L'ascolto aperto da un clic si rinnova da sé finché la riga ascolta.
+    if (d.op === 'registra' && staRegistrandoTasti(this.vista && this.vista.webContents)) { this._registra(true); return { ok: true }; }
+    if (Date.now() - this.clicAlle > GESTO_MS) return { ok: false };
+    const incognito = !!(this.win && this.win._filoIncognito);
+    try {
+      if (d.op === 'registra') { this._registra(true); return { ok: true }; }
+      if (d.op === 'combinazione') return await this._combinazione(d);
+      if (d.op === 'blocca') return await require('./iconaDelMenu').blocca(String(d.icona || ''), d.si === true, { incognito });
+    } catch (e) { console.warn('[Filo] menu dell\'icona:', e && e.message ? e.message : e); }
+    return { ok: false };
+  }
+
+  async _combinazione(d) {
+    try {
+      const r = await require('./iconaDelMenu').assegna(d.azione, d.valore, { incognito: !!(this.win && this.win._filoIncognito) });
+      // Il menu si sta chiudendo: il perché di un rifiuto non ha più la sua riga.
+      if (r && !r.ok && r.testo && d.chiudendo === true) require('./combinazioni').cenno(this.win, r.testo);
+      return r;
+    } catch (e) { console.warn('[Filo] menu dell\'icona:', e && e.message ? e.message : e); }
+    return { ok: false };
+  }
+
+  _registra(attivo) {
+    const wc = this.vista && !this.vista.webContents.isDestroyed() ? this.vista.webContents : null;
+    if (!wc || (!attivo && !staRegistrandoTasti(wc))) return;
+    registraTasti(wc, attivo);
+    if (attivo) { try { wc.focus(); } catch (_) {} }
+  }
+
+  // Il punto della fila dove nascerà la scheda di «Apri in una scheda» (#2556): lo segna la cornice.
+  _postoDellaScheda(on) {
+    if (!!this.postoAcceso === on) return;
+    this.postoAcceso = on;
+    try { if (this.win && !this.win.isDestroyed()) this.win.webContents.send('shell:posto-scheda', { on }); } catch (_) {}
+  }
+
   // Un'icona trascinata dalla barra verso il menu aperto: un gesto dell'utente che il main ha visto, nella barra.
   gestoDallaBarra() {
     if (this.aperto) this.gestoAlle = Date.now();
@@ -515,6 +609,10 @@ class StratoDelMenu {
     const eraAperto = this.aperto;
     this.menu = null;
     this.spiegazioneAperta = false;
+    const ascoltava = this.vista && !this.vista.webContents.isDestroyed() && staRegistrandoTasti(this.vista.webContents);
+    this.ascoltavaChiuso = ascoltava && m && this.aperto ? { id: m.id, seq: this.aperto.seq, alle: Date.now() } : null;
+    this._registra(false);
+    this._postoDellaScheda(false);
     this._rispondi(m, { ok: false, chiuso: true });
     if (this.aperto) {
       const sotto = this.aperto.wc;
@@ -601,6 +699,8 @@ class StratoDelMenu {
   // prende la tastiera e riceve il tasto; alla chiusura la tastiera torna alla scheda.
   tasto(input) {
     if (!this.aperto || !input || input.type !== 'keyDown') return false;
+    // Chi sceglie una combinazione dal menu di un'icona riceve ogni tasto, Esc compreso: annulla la scelta, non il menu.
+    if (this.vista && staRegistrandoTasti(this.vista.webContents)) return false;
     if (input.key === 'Escape' || input.code === 'Escape') {
       // L'Esc passato qui sotto torna dallo strato stesso: lì lo decide lui.
       if (this.escAlloStrato && Date.now() - this.escAlloStrato < 1000) { this.escAlloStrato = 0; return false; }
@@ -751,9 +851,10 @@ class StratoDelMenu {
         } catch (_) {}
         return;
       }
-      if (/^strato:(esegui|incolla|scegli|togli|svuota|tastiera|rotella|copia)$/.test(canale)) this._dalloStrato(canale, dati).catch(() => {});
+      if (/^strato:(esegui|incolla|scegli|togli|rimetti|svuota|tastiera|rotella|copia|uso|posto)$/.test(canale)) this._dalloStrato(canale, dati).catch(() => {});
     });
     try { wc.ipc.handle('strato:barra', (_e, dati) => this._versoLaBarra(dati)); } catch (_) {}
+    try { wc.ipc.handle('strato:icona', (_e, dati) => this._dellIcona(dati)); } catch (_) {}
     wc.once('did-finish-load', () => {
       // I px dello strato devono essere quelli del punto: uno zoom rimasto sull'host «menu» li sposterebbe.
       try { wc.setZoomFactor(1); } catch (_) {}

@@ -38,12 +38,17 @@
     // Un menu di voci nello stile dei select (PATTERNS.md); uno solo aperto per volta.
     // `spiegazione`: testo che informa sotto le voci (chi ha cambiato un modello, #3180); col testo il menu resta a voci
     // scritte, perché la griglia di una o due icone lo stringerebbe a una colonna.
-    function apriMenu(x, y, voci, { spiegazione = '' } = {}) {
+    // `elemento`: su cosa agisce; le schede di Gestione che non lo dicono intendono la riga sotto il tasto destro.
+    let sottoIlTasto = null;
+    document.addEventListener('contextmenu', (e) => {
+      sottoIlTasto = e.target && e.target.closest ? e.target.closest('li, tr, article, button, a, [data-id]') || e.target : null;
+    }, true);
+    function apriMenu(x, y, voci, { spiegazione = '', elemento = sottoIlTasto } = {}) {
       closeSortMenu();
       // Le azioni a icone come il tasto destro di Filo (#2555); un elenco di valori da scegliere (l'ordine) resta testo.
       const I = window.SN_MENU_ICONS;
       if (!spiegazione && !voci.some((v) => v.radio) && I && I.apriVoci
-        && I.apriVoci({ x, y, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '', ...(v.verbo ? { verbo: v.verbo } : {}) })) })) return;
+        && I.apriVoci({ x, y, elemento, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '', ...(v.verbo ? { verbo: v.verbo } : {}) })) })) return;
       const menu = document.createElement('div');
       sortMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
       menu.className = 'sn-select-pop mg-ctxmenu';
@@ -138,7 +143,7 @@
           azione: () => { navigator.clipboard.writeText(`#${num}`).then(() => setManageMsg(`#${num} copiato.`, 'ok'), () => {}); },
         });
       }
-      apriMenu(e.clientX, e.clientY, voci);
+      apriMenu(e.clientX, e.clientY, voci, { elemento: item });
     });
 
     return {

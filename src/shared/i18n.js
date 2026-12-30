@@ -42,7 +42,7 @@
     menu_paste_clear_confirm_one: 'Vuoi svuotare la cronologia degli appunti? Sparisce l\'unica voce copiata finora, e non si può riavere.',
     menu_paste_clear_confirm_n: 'Vuoi svuotare la cronologia degli appunti? Spariscono tutte e %d le voci copiate finora, e non si possono riavere.',
     menu_paste_clear_confirm_hidden: 'La ricerca che hai scritto ne mostra %d: spariscono anche le altre.',
-    menu_paste_removed: 'Rimossa',
+    menu_paste_restore: 'Rimetti',
     // #1056 — lo strato del menu non ha risposto: Filo lo rimette in piedi, e il tasto destro dopo funziona.
     menu_strato_guasto: 'Il menu del tasto destro non si è aperto. L\'ho già sistemato: riprova.',
     menu_explain_loading: 'Spiegazione…',
@@ -1144,6 +1144,9 @@
     home_tolte_empty: 'Nessuna pagina tolta di recente.',
     home_rimetti: 'Rimetti in lista',
     home_menu_dimentica: 'Togli per sempre',
+    home_dimentica_title: 'Togliere per sempre?',
+    home_dimentica_prima: 'La pagina',
+    home_dimentica_dopo: 'sparisce anche dalle tolte di recente, con la sua anteprima, e non si può riavere.',
     home_rimessa: '«%s» è di nuovo in lista.',
     home_rimessa_gia: '«%s» era già in lista.',
     home_rimetti_failed: 'Non si è rimessa: riprova.',
@@ -1154,6 +1157,8 @@
     history_filter_all: 'Tutte',
     history_clear: 'Cancella tutto',
     history_remove: 'Rimuovi',
+    history_remove_confirm_title: 'Rimuovere dalla cronologia?',
+    history_remove_confirm: 'La domanda e la risposta spariscono dalla Cronologia AI, e non si possono riavere.',
     history_remove_title: 'Rimuovi questa voce dalla cronologia',
     // Quanta parte del testo mandato al modello è stata riusata da una richiesta
     // precedente invece che rielaborata da capo (costa meno e risponde prima).
