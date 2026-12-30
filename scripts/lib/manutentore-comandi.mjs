@@ -476,7 +476,7 @@ export const COMANDI = Object.freeze({
     vuoleArg: true,
     valida: ([, a, b]) => rif(a, 'dacapo') || (b === undefined ? '' : 'dacapo vuole solo il numero: il ramo nuovo nasce da main, e quello di adesso resta su GitHub'),
     async esegui({ arg, cred }) {
-      const r = await chiama(cred, 'dacapo', { numero: numeroDi(arg) });
+      const r = await chiama(cred, 'dacapo', { numero: rifDi(arg) });
       return esito(r, (x) => `#${x.numero} rifatto da capo: riparte come primo lavoro su un ramo nuovo da main${x.ramo ? `; ${x.ramo} resta su GitHub com'era` : ''}${x.fermoTolto ? ' (fermo tolto)' : ''}.`);
     },
   },
