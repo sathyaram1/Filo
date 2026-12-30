@@ -33,14 +33,28 @@
   function apriRimedio(pagina) {
     try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: pagina.url })).catch(() => {}); } catch (_) {}
   }
-  function mostraRimedio(host, res, { dopo = null } = {}) {
+  // Un audio col divieto (#3492) su una pagina di Filo si libera qui, e la richiesta riparte: `qui` dice che non si va
+  // altrove. Un sito non può toglierlo, e porta al lettore.
+  function tastoDelRimedio(pagina, riprova = null) {
+    if (!pagina.audio || location.protocol !== 'filo:') return { label: pagina.label, title: pagina.title || '', fa: () => apriRimedio(pagina) };
+    return {
+      qui: true, label: 'Togli e continua', title: 'Togli «Non mandare ai modelli» da questo audio',
+      fa: async () => {
+        const r = await chrome.runtime.sendMessage({ type: MSG.LETTORE_AUDIO_SALVA, id: pagina.audio, cambi: { nonMandare: false } }).catch(() => null);
+        if (r && r.ok === false) apriRimedio(pagina);
+        else if (typeof riprova === 'function') riprova();
+      },
+    };
+  }
+  function mostraRimedio(host, res, { dopo = null, riprova = null } = {}) {
     const pagina = paginaDelRimedio(res);
     if (!host || !pagina) return null;
+    const tasto = tastoDelRimedio(pagina, riprova);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sn-msg-rimedio';
-    btn.textContent = pagina.label;
-    if (pagina.title) btn.title = pagina.title;
+    btn.textContent = tasto.label;
+    if (tasto.title) btn.title = tasto.title;
     btn.addEventListener('click', (e) => {
       // Il tasto sta nel documento del sito: un clic finto della pagina non apre schede.
       const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
