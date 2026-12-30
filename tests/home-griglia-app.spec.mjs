@@ -300,10 +300,12 @@ test('«mostra il Bluetooth nella home»: a griglia piena Filo dice che è nel �
     await modelloFinto(app, [{ toolCalls: [{ id: 'c1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"bluetooth_home","valore":"true"}' }] }, { text: 'Risposta.' }]);
     await page.locator('#input').fill('mostra il Bluetooth nella home');
     await page.locator('#sendBtn').click();
-    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBe(2);
-    return [...(await chiamateAlModello(app))[1]].reverse().find((m) => m.role === 'tool').content;
   };
-  expect(String(await mostralo())).toContain('Bluetooth è nel «+»');
+  await mostralo();
+  // Il modello riparte solo se c'è qualcosa da dire: la voce non si vede.
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBe(2);
+  const letto = [...(await chiamateAlModello(app))[1]].reverse().find((m) => m.role === 'tool');
+  expect(String(letto.content)).toContain('Bluetooth è nel «+»');
   await expect(page.locator('.dash-activity').last()).toContainText('Bluetooth è nel «+»');
   await expect(nelPiu).toBeVisible();
   await liberaUnPosto(page);
