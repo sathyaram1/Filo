@@ -689,6 +689,13 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
   const tocchi = new Map();
   const comandi = [];
   let ultimaShell = -1;
+  const somma1 = (o, k, d) => { o[k] = (o[k] || 0) + d; if (o[k] <= 0) delete o[k]; };
+  const contaVietati = (voci, d) => {
+    for (const v of voci) {
+      somma1(rep.tools.byName, v.conto, d);
+      if (v.programma) somma1(reteDi(rep), v.programma, d);
+    }
+  };
   // #2869: i risultati letti, e per ogni turno il tratto che lo precede (cosa è arrivato, quando è finito il turno prima).
   const risultati = [];
   const nuovoTratto = () => ({ risultati: [], car: 0, pulito: true, ultimoMs: NaN });
