@@ -44,10 +44,11 @@
     }
     async function filePezzo() {
       const p = su.stato().ripeti;
-      if (pezzo && pezzo.da === p.da && pezzo.a === p.a) return pezzo;
-      const blob = await A.wavDi(su.voce().id, su.durata(), p.da, p.a);
+      const { id } = su.voce();
+      if (pezzo && pezzo.id === id && pezzo.da === p.da && pezzo.a === p.a) return pezzo;
+      const blob = await A.wavDi(id, su.durata(), p.da, p.a);
       if (su.stato().ripeti !== p) throw new Error('cambiato');
-      pezzo = { ...p, blob, url: URL.createObjectURL(blob) };
+      pezzo = { ...p, id, blob, url: URL.createObjectURL(blob) };
       return pezzo;
     }
     async function salvaPezzo() {
