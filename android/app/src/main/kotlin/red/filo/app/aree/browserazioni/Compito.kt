@@ -158,7 +158,7 @@ internal class Compito(
             val da = attrezzi.ora()
             chiede = true
             val risposta = try {
-                mostra(SottoIlMessaggio(domanda, scelte.mapIndexed { i, s -> VoceDiMenu(s) { if (attrezzi.ora() - da >= PRIMA_DEL_TOCCO) arrivata.complete(i) } }, voci = listOf(BASTA)))
+                mostra(SottoIlMessaggio(domanda, scelte.mapIndexed { i, s -> VoceDiMenu(s) { if (attrezzi.ora() - da >= PRIMA_DEL_TOCCO) arrivata.complete(i) } }, voci = listOf(basta)))
                 if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, domanda)
                 withTimeoutOrNull(ATTESA) { arrivata.await() }
             } finally {
