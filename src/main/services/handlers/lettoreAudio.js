@@ -65,10 +65,9 @@ module.exports = function register(on, ctx) {
 
   on(MSG.LETTORE_AUDIO_TRASCRIVI, conId(async (id, msg, sender, origin) => {
     if (msg.ferma === true) return Testo.ferma(id);
-    const wc = sender.wc;
     return Testo.trascrivi(id, {
       origin,
-      annuncia: (x) => { if (wc && !wc.isDestroyed()) wc.send('filo:broadcast', { type: MSG.LETTORE_AUDIO_TRASCRIZIONE, ...x }); },
+      annuncia: (x) => { for (const wc of Ascolto.pagineDi(id)) wc.send('filo:broadcast', { type: MSG.LETTORE_AUDIO_TRASCRIZIONE, ...x }); },
     });
   }));
 
