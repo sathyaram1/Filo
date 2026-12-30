@@ -429,7 +429,7 @@
   const CAMBIO = `(?:${CAMBI})${SP}(?:in|a|to)`;
   const AUSILIARE = `(?:${AUSILIARI})${SP}(?:(?:${AVVERBI})${SP})?`;
   // All'indietro si va a inizio parola, e il verbo si legge da lì in avanti: letto a ritroso, con tutte le sue desinenze,
-  // un testo lungo costava sei volte tanto. Il verbo attaccato alla preposizione è di CAMBIO.
+  // un testo lungo costava sei volte tanto. «Cambiata da Marco88» dice chi l'ha cambiata.
   const CAMBIO_PRIMA = `(?:(?:${VERSO})(?<=(?<![A-Za-zÀ-ÿ])(?=(?:${CAMBI})${SP})[^\\n.!?«»"“”„]{4,55}(?:${VERSO}))(?<!(?<![A-Za-zÀ-ÿ])[A-Za-zÀ-ÿ]+at[aoei]${SP}(?:da|from))${NON_DOVE}`
     + `|(?:in|auf|zu)(?=[^\\n]{1,82}?${SP}(?:geändert|gesetzt|aktualisiert)(?![A-Za-zÀ-ÿ])))`;
   const largo = (cambio) => `(?:${CAMBIO_PRIMA}|(?:(?:${AVVERBI})${SP})?(?:dev['’]|(?:${MODALI})${SP})?`
