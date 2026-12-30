@@ -155,7 +155,7 @@ class RiquadroTest {
         schermo.onNodeWithContentDescription("Invia").performClick()
         aspetta("Ho tolto i secondi.")
         aspetta("10:20")
-        assertTrue("sa cosa sta cambiando", "secondi" in modello.richieste.last().messaggi.single().let { (it as red.filo.app.comune.contratti.Messaggio.DellUtente).testo })
+        assertTrue("sa cosa sta cambiando", "\"secondi\":true" in (modello.richieste.last().messaggi.single() as Messaggio.DellUtente).testo)
         tocca("Mettilo in casa")
         aspetta("Telefono")
         aspetta("oggi alle 16:30, via Roma 44")
