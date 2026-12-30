@@ -777,32 +777,27 @@
   }
 
   // Se la destinazione ha già la carta le quantità si SOMMANO, mai un no-op silenzioso.
-  // L'origine si svuota solo dopo che la destinazione è salvata; ogni esito ha il suo toast.
+  // I due mazzi cambiano insieme (DECKS_PORTA), così «Annulla» li riporta indietro tutti e due.
   async function chooseDeck(x, y, cardId, move) {
     const res = await send({ type: MSG.DECKS_LIST });
     const others = Decks.sortForLibrary((res && res.decks) || [])
       .filter((d) => d.id !== current.id);
     if (!others.length) return;
-    const entry = current.carte.find((c) => c.scryfall_id === cardId);
     const cardName = (cardsById[cardId] && cardsById[cardId].name) || 'Carta';
     openCtx(x, y, others.map((d) => ({
       label: d.nome,
       run: async () => {
-        const verb = move ? 'Spostare' : 'Copiare';
-        const t = await send({ type: MSG.DECKS_GET, id: d.id });
-        if (!t || !t.ok) {
-          toastErrore(`${verb} non riuscito: mazzo "${d.nome}" non raggiungibile.`);
-          return;
-        }
-        const { deck: target, merged } = Decks.mergeCard(t.deck, cardId, {
-          qty: entry ? entry.qty : 1, tags: entry ? entry.tags : [],
+        const r = await inCoda(async (id) => {
+          const out = await send({ type: MSG.DECKS_PORTA, id, a: d.id, cardId, sposta: move }).catch(() => null);
+          if (out && out.ok) Salva.prendi(id, out.deck);
+          return out;
         });
-        const up = await send({ type: MSG.DECKS_UPDATE, deck: target });
-        if (!up || !up.ok) {
-          toastErrore(`${verb} non riuscito: "${d.nome}" non è stato aggiornato.`);
+        if (!r || !r.ok) {
+          toastErrore(`${move ? 'Spostare' : 'Copiare'} non riuscito: "${d.nome}" non è stato aggiornato.`);
           return;
         }
-        if (move) await removeFromDeck(cardId);
+        if (move && current) await renderBuilder();
+        const { merged } = r;
         const done = move ? 'spostata' : 'copiata';
         showToast(merged
           ? `${cardName} ${done} in "${d.nome}" (copie sommate a quelle già presenti).`
