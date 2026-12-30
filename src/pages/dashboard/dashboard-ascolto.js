@@ -9,7 +9,6 @@
   let orologio = null;
 
   const L = () => global.SN_LETTORE_AUDIO;
-  const adesso = (a) => (a.suona ? Math.min(a.durata || Infinity, a.t + ((Date.now() - a.alle) / 1000) * (a.velocita || 1)) : a.t);
 
   const comanda = (comando) => () => p.send({ type: global.SN_MSG.MSG.LETTORE_AUDIO_ASCOLTO, comando })
     .then((r) => { if (r && !r.ok && r.frase) p.avviso(r.frase); });
