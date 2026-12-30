@@ -111,9 +111,27 @@
   // trasparenza di un logo); oltre il tetto si rimpicciolisce in JPEG finché ci sta. Con `fondo` ('#rrggbb', il colore
   // della pagina sotto l'immagine) una trasparenza si riempie come la mostrava la pagina: chi legge vede quello che
   // vedeva l'utente, non una scritta chiara su bianco.
-  function perLaChat(blob, { fondo = '' } = {}) {
+  async function perLaChat(blob, { fondo = '' } = {}) {
     const f = COLORE.test(String(fondo)) ? String(fondo) : '';
-    return entroIlTetto(blob, tetti().tettoImmagineByte || 4 * 1024 * 1024, tetti().latoRimpicciolita || 2048, f);
+    const tetto = tetti().tettoImmagineByte || 4 * 1024 * 1024;
+    const url = await entroIlTetto(blob, tetto, tetti().latoRimpicciolita || 2048, f);
+    if (url && blob.size > tetto && await animata(blob)) segnaFermata(url, blob.size);
+    return url;
+  }
+
+  // Le GIF animate che la chat ha già rimpicciolito a un fotogramma, col peso di prima: chi poi le manda con una
+  // segnalazione lo deve sapere, e dal JPEG non si vede più. Una firma, non i byte.
+  const fermate = new Map();
+  const firma = (dataUrl) => `${dataUrl.length}:${dataUrl.slice(-200)}`;
+  function segnaFermata(dataUrl, byte) {
+    if (typeof dataUrl === 'string' && dataUrl && Number(byte) > 0) fermate.set(firma(dataUrl), Number(byte));
+  }
+  const pesoFermata = (dataUrl) => (typeof dataUrl === 'string' && fermate.get(firma(dataUrl))) || 0;
+  // Segue il nome del file fra virgolette, uguale in ogni punto che allega.
+  function avvisoFerma(byte) {
+    const N = global.SN_NUMERI;
+    const peso = N ? `pesa ${N.byte(byte, { perEccesso: true })}, e ` : '';
+    return `parte ferma: ${peso}oltre i 4 MB parte solo il primo fotogramma. Per mandarla in movimento, accorciala`;
   }
 
   async function entroIlTetto(blob, tetto, lato, fondo = '') {
