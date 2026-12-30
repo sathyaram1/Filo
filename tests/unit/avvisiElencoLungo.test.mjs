@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLARME_FINTO, eseguiPasso, haBash, passi, scriptDelPasso, senzaCommenti } from '../helpers/azioniGithub.mjs';
+import { testoEntroIlTetto } from '../../scripts/build-alarm.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const leggi = (...p) => readFileSync(resolve(ROOT, ...p), 'utf8');
