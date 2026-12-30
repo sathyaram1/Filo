@@ -84,7 +84,7 @@ async function nelPerimetro(perimetro, comando = '') {
   const d = await leggi();
   perimetro.fidati = d.fidati;
   perimetro.arrivati = d.arrivati.map(({ percorso, autore, cartella }) => ({ percorso, autore, cartella }));
-  Object.defineProperty(perimetro, 'segretoIn', { value: segretoIn, configurable: true });
+  Object.defineProperty(perimetro, 'segretoIn', { value: comando ? await sondaPer(comando, perimetro) : segretoIn, configurable: true });
   return perimetro;
 }
 
