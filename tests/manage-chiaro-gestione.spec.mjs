@@ -3,7 +3,7 @@
 // che risponde, zero buste alla seconda, e il giro dal vivo che aggiorna la stessa copia.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { existsSync, readFileSync, statSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chiavi, sigillatore } from './helpers/busteFinte.mjs';
 import { portachiaviFinto } from './helpers/portachiaviFinto.mjs';
