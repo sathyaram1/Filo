@@ -199,6 +199,7 @@
     // `${HOME}` è `$HOME` per la shell: scritto così si legge dove porta.
     const testo = typeof cmd === 'string' ? cmd.replace(/\$\{(HOME|USERPROFILE)\}/g, '$$$1') : '';
     const c = { ...contesto(ctx), note };
+    note.risponde.push(...P.proxyNellAmbiente(testo));
     try { note.arrivati.push(...P.scaricatiNelTubo(testo, c)); } catch (_) { /* senza, il lancio resta al costo del suo livello */ }
     const det = classifyDetail(testo, ctx, note);
     let costo = P.costoDi(det);
