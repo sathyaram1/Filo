@@ -190,4 +190,4 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, portachiavi = null, 
 /** La stessa forma senza un file: chi la usa tiene tutto in memoria. */
 const senzaCopia = () => ({ leggi: async () => null, scalda: async () => {}, salva() {}, togli() {}, scritto: async () => {}, scritture: () => 0 });
 
-module.exports = { creaCopiaRighe, senzaCopia };
+module.exports = { creaCopiaRighe, senzaCopia, togliSeInChiaro };
