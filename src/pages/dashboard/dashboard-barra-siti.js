@@ -105,11 +105,10 @@
       f.appendChild(i);
       document.body.appendChild(f);
       const r = ancora && ancora.isConnected ? ancora.getBoundingClientRect() : { left: global.innerWidth / 2, top: global.innerHeight / 2, bottom: global.innerHeight / 2 };
-      const w = f.offsetWidth;
-      f.style.left = `${Math.max(8, Math.min(r.left, global.innerWidth - w - 8))}px`;
       // Sotto l'icona, o sopra se in fondo alla finestra non ci sta.
+      const { h } = global.SN_PUNTI_FINESTRA.misura(f);
       const sotto = r.bottom + 6;
-      f.style.top = `${sotto + f.offsetHeight + 8 <= global.innerHeight ? sotto : Math.max(8, r.top - f.offsetHeight - 6)}px`;
+      global.SN_PUNTI_FINESTRA.posa(f, r.left, sotto + h + 8 <= global.innerHeight ? sotto : r.top - h - 6, 8);
       let finito = false;
       const fine = (v) => { if (finito) return; finito = true; f.remove(); resolve(v); };
       f.addEventListener('submit', (e) => { e.preventDefault(); fine(i.value.trim() || null); });
