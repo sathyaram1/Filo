@@ -46,6 +46,9 @@ async function iconaDelProgramma(percorso) {
 let coda = Promise.resolve();
 async function modifica(mossa, { piattaforma = process.platform } = {}) {
   const m = mossa && typeof mossa === 'object' ? { ...mossa } : {};
+  // Il posto chiesto a parole si controlla prima di aggiungere: rifiutato dopo, lascerebbe il sito altrove.
+  const posto = m.tipo === 'aggiungi' ? await postoDetto(m) : {};
+  if (posto.errore) return { voci: await leggi(), cambiato: false, errore: posto.errore };
   if (m.tipo === 'aggiungi' && m.percorso) {
     const c = controllaProgramma(m.percorso, piattaforma);
     if (c.errore) return { voci: await leggi(), cambiato: false, errore: c.errore };
