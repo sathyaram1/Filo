@@ -290,11 +290,12 @@ const idDi = (url) => { const m = /^filo:\/\/audio\/audio\.html#([0-9a-f]{32})$/
 
 let scelte = null;
 function impostazioni() { return L.opzioni(scelte); }
+// Le salvate da sole non bastano: dove l'utente non ha scelto vale la partenza dell'owner, che arriva dopo l'avvio e cambia.
 async function avvia() {
-  const storage = require('../shim/storage');
-  const chiave = globalThis.SN_CONST.STORAGE_KEYS.SETTINGS;
-  storage.onChanged((c) => { if (c && c[chiave]) scelte = (c[chiave].newValue || {}).lettoreAudio || null; });
-  try { scelte = ((await storage.get([chiave]))[chiave] || {}).lettoreAudio || null; } catch (_) {}
+  const leggi = async () => { try { scelte = (await globalThis.SN_STORAGE.getSettings()).lettoreAudio || null; } catch (_) {} };
+  require('../shim/storage').onChanged((c) => { if (c && c[globalThis.SN_CONST.STORAGE_KEYS.SETTINGS]) leggi(); });
+  require('./defaultsStore').onChanged(leggi);
+  await leggi();
 }
 
 // Chi ha appena aperto il file vuole sentirlo; una scheda rimessa alla riapertura di Filo o aperta dietro no.
