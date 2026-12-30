@@ -527,7 +527,7 @@ async function abbina(q, aiuti) {
     if (a) a.fatto({ si: false });
   }
   annuncia({ giro, fase: 'fine', ok: !!(r && r.ok), nome, indirizzo: d.indirizzo });
-  if (!r || !r.ok) return { ...fallito((r && r.errore) || 'sconosciuto', { ...q, nome }), dispositivo: d.nome };
+  if (!r || !r.ok) return { ...fallito((r && r.errore) || 'sconosciuto', { ...q, nome }), dispositivo: d.nome, nuovo: true };
   ultimaRicerca = { ...ultimaRicerca, nuovi: ultimaRicerca.nuovi.filter((x) => x.indirizzo !== d.indirizzo) };
   // Abbinato, si collega: cuffie e casse lo vogliono subito. Il resto Windows lo collega da sé (non-audio non è un guasto).
   let collegato = null;
