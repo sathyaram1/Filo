@@ -24,7 +24,7 @@ test('r2: in blocco, il messaggio dice che sono nella Fila', async ({ openTab })
     };
     window.__mgTest.setAdmin(true); window.__mgTest.setData(list); window.__mgTest.setTab('inbox');
   }, [pratica(1), pratica(2)]);
-  await page.getByText(/Solo non fidate/).click();
+  await page.locator('#mgFiduciaFiltro').click();
   const tasto = page.locator('#mgFidatiBtn');
   await expect(tasto).toContainText('(2)');
   console.log('titolo:', await tasto.getAttribute('title'));
