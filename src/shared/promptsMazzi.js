@@ -43,7 +43,7 @@
 
     // Parte VARIABILE del deck builder: il mazzo cambia a ogni carta aggiunta.
     // Sta SEMPRE dopo `decksChatStatic`.
-    decksChatContext: ({ deckName, commanderName, identity, deckCards, otherDecks }) =>
+    decksChatContext: ({ deckName, commanderName, identity, deckCards, view, changes, otherDecks }) =>
       `MAZZO CORRENTE: "${deckName || '(senza nome)'}"\n` +
       `Commander: ${commanderName || '(non impostato)'}\n` +
       `Color identity: ${identity || '(nessun vincolo)'}\n` +
