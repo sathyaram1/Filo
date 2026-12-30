@@ -36,8 +36,8 @@ export async function provoca({ adb, apk, pausa, log = console.log, minuti = 38 
       if (n === vecchi) righe.push(`    ora si spegne lo schermo: ${(await schermo()).slice(-300)}`);
     }
     log(`GIRO ${giro} ${vecchi ? 'vecchia poi nuova' : 'nuova'} carico ${carico * 4}: ${riuscito ? 'aperto' : 'CHIUSO'} in ${Math.round((Date.now() - t0) / 1000)} s, ${righe.filter((r) => /^ {2}\d/.test(r)).length} tentativi`);
-    if (righe.length > 2) {
-      log(righe.join('\n'));
+    log(righe.join('\n'));
+    if (righe.length > 6) {
       log(await shell('logcat -d -b all | grep -iE "am_anr|am_kill.*systemui|am_proc_(died|start).*systemui|gatekeeper|LockSettings|SyntheticPassword|KeyguardUpdateMonitor|KeyguardSecur|KeyguardPin|KeyguardAbsKey|LockPatternChecker|weaver|LockoutTime|Bouncer|unlockUser|sysui_|WindowManager.*dismiss" | grep -v "isPrimaryUser\\|onTrust" | cut -c1-230 | tail -120'));
     }
     if (!riuscito) {
