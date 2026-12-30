@@ -64,6 +64,15 @@ test('una frase con le virgole non è una tabella, e una scheda con la password 
   via('ciao,password\nGatto2024,grazie', ['Gatto2024']);
   via('| Password | gattonero |\n|---|---|\n| Server | imap.esempio.it |', ['gattonero']);
   via('| Password | Nyckel!2024 |\n|---|---|\n| Boh | x |', ['Nyckel!2024']);
+  via('| Password | gattonero |\n|---|---|\n| Router | TP-Link |', ['gattonero']);
+  via('| Password | Mela Verde 77 |\n|---|---|\n| Codice cliente | 88123 |', ['Mela Verde 77']);
+});
+
+test('una riga irregolare non chiude il CSV: né la sua password né quelle sotto escono', () => {
+  via('utente,password\nmario,hunter22\nluca,Tuli!pano,88\nanna,Gatto!77', ['hunter22', 'Tuli!pano', 'Gatto!77']);
+  via('utente,password\nmario,hunter22\nBianchi, Luca,hunter99\nanna,Gatto!77', ['hunter99', 'Gatto!77']);
+  via('sito;utente;password\ngmail;mario;hunter22\nx;Tulipano!88\nx;anna;Gatto!77', ['Tulipano!88', 'Gatto!77']);
+  via('utente;password\nuser;user\nmario;Gatto!77\n\nLavoro:\nluca;Mela!99', ['Gatto!77', 'Mela!99']);
 });
 
 test('senza la riga di separazione due celle con la password in testa restano una coppia nome-valore', () => {
