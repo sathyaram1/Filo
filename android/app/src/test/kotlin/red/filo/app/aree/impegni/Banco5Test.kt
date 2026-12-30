@@ -26,7 +26,21 @@ class Banco5Test {
     private fun c(atteso: String, vararg m: Pair<String, String>, app: String = "Chat", chi: String = "") = Caso(atteso, *m, app = app, chi = chi)
 
     // quando → testo; il mittente è «Bruni» se non detto in chi. Lunedì 28 dicembre.
-    private val casi = listOf(
+    private val casi = if (System.getenv("FILO_BANCO5_ALTRI") != null) listOf(
+        c("28T17:00", "09:00" to "call oggi alle 15 ora di Lisbona, ti mando il link", "09:30" to "facciamo alle 16", chi = "Ines"),
+        c("28T17:00", "09:00" to "call oggi alle 15 ora di Lisbona, ti mando il link", "09:30" to "meglio un'ora dopo", chi = "Ines"),
+        c("29T16:00", "09:00" to "call oggi alle 15 ora di Lisbona, ti mando il link", "09:30" to "spostiamo a domani, stessa ora", chi = "Ines"),
+        c("28T16:30", "09:00" to "call oggi alle 9 di New York", "09:30" to "anzi alle 10 e mezza", chi = "Ben"),
+        c("28T17:00", "09:00" to "ci vediamo oggi alle 16", "09:30" to "facciamo alle 5"),
+        c("28T16:00", "09:00" to "ci vediamo oggi alle 16", "09:30" to "alle 14 ho il dentista, poi ti raggiungo"),
+        c("28T16:00", "09:00" to "ci vediamo oggi alle 16", "09:30" to "Sara arriva alle 17"),
+        c("28T16:30", "09:00" to "vieni tu a prendere Leo alle 16:30?", "09:30" to "io esco alle 18 dal lavoro", chi = "Marta"),
+        c("28T16:30,28T18:00", "09:00" to "vieni tu a prendere Leo alle 16:30?", "09:30" to "e alle 18 portalo a calcio", chi = "Marta"),
+        c("", "09:00" to "vieni tu a prendere Leo alle 16:30?", "09:30" to "lascia stare, vado io", chi = "Marta"),
+        c("30T09:00", "10:00" to "dopodomani alle 9 colloquio con la prof di Leo", chi = "Marta"),
+        c("2027-01-31T10:00", "10:00" to "Assemblea il 31 gennaio alle 10 in palestra", chi = "Classe 2B"),
+        c("28T14:30", "10:00" to "alle due e mezza dal commercialista, non fare tardi", chi = "Marta"),
+    ) else listOf(
         c("28T18:00", "15:00" to "chiamami alle 6"),
         c("29T08:00", "21:00" to "ci vediamo alle 8 al solito bar"),
         c("28T16:00", "15:00" to "ci vediamo alle 4 davanti alla posta"),
