@@ -88,8 +88,10 @@ on:
         type: string
         default: ''
 
+# La scrittura (creare la Release, allegarle i file) la dichiarano solo i tre lavori che la fanno, e nessun checkout
+# lascia il token sul disco, dove l'installazione e le prove lo leggerebbero (#3779).
 permissions:
-  contents: write            # creare e pubblicare la Release (non serve piu' per scrivere su main)
+  contents: read
 
 concurrency:
   group: filo-release
