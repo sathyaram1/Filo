@@ -380,7 +380,7 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
-  max-width: min(420px, calc(100vw - 40px));
+  max-width: min(420px, calc(100vw / var(--sn-zoom, 1) - 40px));
   /* Rete di sicurezza per finestre molto basse: lo stack non esce mai dal
      viewport, al massimo scorre. */
   max-height: calc(100vh - 20px - max(20px, var(--filo-avvisi-barra, 0px)));
