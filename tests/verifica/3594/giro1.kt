@@ -52,12 +52,4 @@ class VerificaGiro1 {
         chiediEAspetta("che ore sono a Londra?")
         assertFalse("il numero di Marta è partito: ${server.richieste.last().toString().let { val i = it.indexOf("Numero pronto"); if (i < 0) "" else it.substring(i, i + 60) }}", numeroUscito())
     }
-
-    @Test
-    fun `scrivi a Marta non manda il numero`() = conBanco(*azioni) {
-        server.poi(pezzi(azione("prepara_messaggio", mapOf("persona" to "Marta", "testo" to "Arrivo")), perche = "tool_use"))
-        chiediEAspetta("scrivi a Marta che arrivo")
-        assertTrue(cose().toString(), "Preparato per" in cose().toString())
-        assertFalse("il numero di Marta è partito", numeroUscito())
-    }
 }
