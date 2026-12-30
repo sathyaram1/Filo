@@ -997,11 +997,11 @@ test('#3796: con un numero scritto su due feedback i comandi accettano l\'id che
     pacchetto: [200, { ok: true, numero: '901', unisce: ['900', '902'] }],
   });
   assert.equal(await M.main(['priorita', ID, '2'], CHIAVE), 0, s.err.join('\n'));
-  assert.equal(await M.main(['nota', ID, 'si', 'fa', 'così'], CHIAVE), 0, s.err.join('\n'));
-  assert.equal(await M.main(['dacapo', ID, 'da', 'rifare'], CHIAVE), 0, s.err.join('\n'));
-  assert.equal(await M.main(['pacchetto', ID, '902', '--perche', 'insieme'], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['sblocca', ID, 'riparti'], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['dacapo', ID], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['pacchetto', `${ID},902`], CHIAVE), 0, s.err.join('\n'));
   const dati = (op) => s.corpi.find((c) => c.op === op).dati;
-  assert.deepEqual([dati('priorita').numero, dati('nota').numero, dati('dacapo').numero], [ID, ID, ID]);
+  assert.deepEqual([dati('priorita').numero, dati('sblocca').numero, dati('dacapo').numero], [ID, ID, ID]);
   assert.deepEqual(dati('pacchetto').unisce, [ID, '902']);
 });
 
