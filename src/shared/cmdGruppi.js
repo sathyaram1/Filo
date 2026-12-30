@@ -767,7 +767,7 @@
           if (u) u.forEach((v) => valori.add(v));
           else ignoto = true;
         }
-        if (!SPOSTAMENTI.has(programOf(dequote(part)))) continue;
+        if (!sposta(part)) continue;
         const visti = new Map();
         for (const cc of cands.concat(cands.map((x) => spostati(part, x)))) visti.set(chiaveCwd(cc), cc);
         cands = [...visti.values()];
