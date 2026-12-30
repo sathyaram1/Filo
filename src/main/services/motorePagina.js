@@ -16,7 +16,8 @@ const SCADENZA_MS = 20000;
 const ATTESA_MAX_MS = 20000;
 const ATTESA_NAVIGAZIONE_MS = 15000;
 
-// Le regole fisse e le due regole comuni sui campi (è una ricerca? è l'utente di un accesso?), ricopiate come testo.
+// Le regole fisse e quelle comuni sui campi (è una ricerca? è l'utente di un accesso? è l'editor intero?), ricopiate come
+// testo.
 let sorgenteRegole = null;
 function regole() {
   if (sorgenteRegole == null) {
