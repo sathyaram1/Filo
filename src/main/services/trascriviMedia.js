@@ -420,7 +420,7 @@ const CODICE_SCHEDA = `(async () => {
   try {
     const r = await fetch(src);
     const b = new Uint8Array(await r.arrayBuffer());
-    if (b.length > ${T.MAX_BYTE}) return { troppo: b.length };
+    if (b.length > ${T.MAX_BYTE_PAGINA}) return { troppo: b.length };
     let s = '';
     for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
     return { base64: btoa(s), sorgente: src };
