@@ -83,6 +83,16 @@ fun LaRispostaSuCioCheLeggi() = Prova { alPiu ->
 }
 
 @PreviewTest @AspettiInteri @Composable
+fun FiloCiLavora() = Prova { RigaDellAvviso(Avviso(Pagina.GUIDA, Avviso.Ordine.DOMANDA, "Scrivo Persone: 2, Orario: 21:00 · Ferma") {}) {} }
+
+/** Più lunga dello spazio che ha: scorre, e le risposte restano raggiungibili. */
+@PreviewTest @AspettiInteri @Composable
+fun FiloChiedeUnSiLungo() = Prova { alPiu ->
+    val testo = "Premo «Invia la domanda» su lodi.it?\nCon scritto:\n" + listOf("Nome: Ada", "Cognome: Inventata", "Classe: 3B", "Giorni: lunedì, martedì e giovedì", "Dieta: senza glutine", "Telefono: 333 000 111", "Note: esce alle 13, la viene a prendere la nonna", "Indirizzo: via Finta 12").joinToString("\n")
+    RigaDellAvviso(Avviso(Pagina.GUIDA, Avviso.Ordine.DOMANDA, testo, di = "Filo", risposte = listOf("Sì", "No").map { VoceDiMenu(it) {} }), alPiu) {}
+}
+
+@PreviewTest @AspettiInteri @Composable
 fun CercaNellaPagina() = Prova(
     Comune.copy(trovati = Trovati("mensa", 2, 14)),
     barra = { Barra(remember { Bozza(Bozza.Contenuto("mensa")) }, {}, Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 8.dp), invito = "Cerca nella pagina") },
