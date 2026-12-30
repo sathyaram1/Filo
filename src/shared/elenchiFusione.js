@@ -104,7 +104,7 @@
       if (!k) continue;
       out.push(`chiave ${k[2] || k[3]}`);
       const valore = /^(['"])([^'"\\]*)\1/.exec(k[4]);
-      if (valore && /messages\.js$/.test(file)) out.push(`valore ${valore[2]}`);
+      if (valore && /messages(\.js|\/[^/]+\.js)$/.test(file)) out.push(`valore ${valore[2]}`);
     }
     return out;
   }
