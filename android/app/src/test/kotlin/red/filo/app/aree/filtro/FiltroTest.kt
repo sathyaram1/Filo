@@ -304,6 +304,32 @@ class FiltroTest {
     }
 
     @Test
+    fun `chi non va mandato fuori resta sul telefono anche chiedendo perché, e solo un tocco gli toglie il freno`() = runBlocking {
+        zittisci()
+        manda("Nina hai firmato?", chat = null, chi = "Bianchi Finto").esito()
+        val perche = servizi.aree.azioni.first { it.nome == FiltroPerche.NOME }
+        suspend fun chiesto(chi: String?) = perche.esegui(JSONObject().put("fonte", chi)) as EsitoAzione.Fatta
+        assertFalse("a filtro acceso lo racconta Filo", chiesto("Bianchi").soloQui || chiesto(null).soloQui)
+
+        val azione = servizi.aree.azioni.first { it.nome == FiltroFonte.NOME }
+        azione.esegui(JSONObject(mapOf("fonte" to "Bianchi", "come" to "non_mandare_fuori")))
+        chiesto("Bianchi").let { assertTrue(it.frase, it.soloQui && it.frase.startsWith("Bianchi Finto, ")) }
+        motore.fonti.cambia(Fonte(Genere.APP, "finta.Chat", "Chat", "Chat"), Come.NON_FUORI)
+        assertTrue("nemmeno il nome di una chat zittita", chiesto(null).soloQui)
+
+        val fuori = red.filo.app.comune.archivio.RigaFonte.Regola.FUORI
+        suspend fun regola() = motore.fonti.tutte().first { it.nome == "Bianchi Finto" }.regola
+        for (come in listOf(mapOf("come" to "normale"), mapOf("come" to "non_mandare_fuori", "fino_a" to "${LocalDate.now()}"))) {
+            val esito = azione.esegui(JSONObject(come + ("fonte" to "Bianchi"))) as EsitoAzione.NonRiuscita
+            assertTrue(esito.frase, esito.aspetta && "Finto" !in esito.frase)
+            assertEquals(fuori, regola())
+        }
+        val chiede = azione.esegui(JSONObject(mapOf("fonte" to "Bianchi", "come" to "suona_sempre"))) as EsitoAzione.NonRiuscita
+        assertTrue(azione.esegui(JSONObject(chiede.seguiti.single().argomenti)) is EsitoAzione.Fatta)
+        assertEquals(red.filo.app.comune.archivio.RigaFonte.Regola.SEMPRE, regola())
+    }
+
+    @Test
     fun `due fonti nello stesso giorno stanno in una riga, e «Rimetti» rimette`() = runBlocking {
         zittisci()
         val riga = filo.eventi.single { (it.cosa as? CosaNelFilo.Azione)?.testo == "Ho tolto il suono a Calcetto" }
