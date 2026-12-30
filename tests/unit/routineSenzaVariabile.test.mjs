@@ -94,7 +94,7 @@ const SALTO_LOCALE = 'biglietto della sessione locale: senza la credenziale dell
 const LETTORI_AMMESSI = {
   'scripts/lib/routine-role.mjs': [1, 'la regola'],
   '.claude/hooks/auto-commit-merge.sh': [1, 'la stessa regola senza processi, col biglietto della cartella'],
-  'scripts/routine-channel.mjs': [1, 'il ripiego sul transcript più recente vuole la cartella di un worker, non una routine qualunque'],
+  'scripts/lib/canale-chiamate.mjs': [1, 'il ripiego sul transcript più recente vuole la cartella di un worker, non una routine qualunque'],
   'scripts/dispatch.mjs': [1, 'la spinta prima di un riallineamento, che il #1964 toglie'],
   'scripts/lib/biglietto-locale.mjs': [3, SALTO_LOCALE],
   'scripts/lib/letture-esterne.mjs': [1, SALTO_LOCALE],
