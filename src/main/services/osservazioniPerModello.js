@@ -4,7 +4,6 @@
 const PageRead = require('./pageRead');
 const { consiglioPaginaNonLetta, avvisoLettaInParte, avvisoSeguito, avvisoCopiaScaricata } = require('./avvisiPagina');
 const { storiaAiuto } = require('./storiaAiuto');
-const ContatoriServizio = require('./contatoriServizio');
 const Registro = require('./registroCambi');
 const ContestoFilo = require('./contestoFilo');
 const CercaChiuse = require('./cercaSchedeChiuse');
