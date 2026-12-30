@@ -32,26 +32,8 @@
     getLastMouseEvent: () => ({ clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 }),
   };
 
-  // Gli appunti li scrive prima il main (anche in cronologia): la pagina può non avere il fuoco, come col visore PDF
-  // o dopo un clic nella barra laterale (#1343). Se il main dice no, ci prova la pagina.
   // `html`: la stessa selezione con la sua formattazione, come la mette il Copia del sistema.
-  async function scriviNegliAppunti(text, html = '') {
-    const conHtml = typeof html === 'string' && html ? { html } : {};
-    try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.COPY_TEXT_TO_CLIPBOARD, text, ...conHtml });
-      if (r && r.ok) return true;
-    } catch (_) {}
-    try {
-      if (conHtml.html && typeof ClipboardItem === 'function') {
-        await navigator.clipboard.write([new ClipboardItem({
-          'text/plain': new Blob([text], { type: 'text/plain' }),
-          'text/html': new Blob([conHtml.html], { type: 'text/html' }),
-        })]);
-      } else await navigator.clipboard.writeText(text);
-    } catch (_) { return false; }
-    pushClipboardEntry({ type: 'text', text, ...conHtml });
-    return true;
-  }
+  const scriviNegliAppunti = (text, html = '') => global.SN_AZIONI_MESSAGGIO.copiaTesto(text, { html: typeof html === 'string' ? html : '' });
 
   // Una copia del menu non è mai muta: anche quando né il main né la pagina riescono a scrivere gli appunti (#589.9).
   async function copyToClipboard(text, html = '') {
