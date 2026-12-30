@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.map
 import org.json.JSONObject
 import red.filo.app.comune.Area
 import red.filo.app.comune.Intesa
+import red.filo.app.comune.Mese
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.VoceDiPagina
