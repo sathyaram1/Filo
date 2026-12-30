@@ -352,7 +352,7 @@
     }
     if (prog === 'certutil' || prog === 'bitsadmin') return [];
     const { url, file } = P.scaricaPs(prog, parole.slice(1));
-    return arrivo(file, url, c);
+    return daTutti(file, url);
   }
 
   // Un archivio arrivato da fuori, estratto: quello che ne esce è dello stesso autore. Senza una cartella di
