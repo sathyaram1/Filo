@@ -8,7 +8,7 @@ L'elenco è quello del pacchetto «play», compreso ciò che aggiungono le libre
 | Permesso | A cosa serve, e senza cosa si perde | Si può restringere? | Cosa chiede Google |
 |---|---|---|---|
 | Casa del telefono (`HOME`, un ruolo) | Filo è la schermata iniziale. Senza, resta un'app come le altre | No, è un ruolo intero | Niente modulo. La descrizione deve dirlo, e lo dice nella prima riga |
-| Elenco delle app (`<queries>`, nessun permesso) | Mostrare e aprire le app | Già ristretto: solo quelle con un'icona, le case, la voce, gli assistenti. `QUERY_ALL_PACKAGES` non c'è | Niente modulo. L'elenco è un dato delicato: è dichiarato nel questionario sui dati |
+| Elenco delle app (`<queries>`, nessun permesso) | Mostrare e aprire le app | Già ristretto: solo quelle con un'icona, le case, i browser, la voce, gli assistenti. `QUERY_ALL_PACKAGES` non c'è | Niente modulo. L'elenco è un dato delicato: è dichiarato nel questionario sui dati |
 | Notifiche (`BIND_NOTIFICATION_LISTENER_SERVICE`, sul servizio) | La riga delle notifiche del giorno e, se lo si accende, togliere il suono a quelle che non contano | No: Android le dà tutte o nessuna. Filo toglie da sé codici, banche, pagamenti e salute | Dichiarazione dentro l'app prima della domanda: c'è |
 | Uso delle app (`PACKAGE_USAGE_STATS`) | Scegliere le quattro app giuste per l'ora | No | Dichiarazione dentro l'app: c'è. Se la Console chiede un modulo, il testo è sotto |
 | Contatti (`READ_CONTACTS`) | Trovare, chiamare e scrivere a una persona dalla barra | No: la scelta di un contatto alla volta non basta a chi cerca mentre si scrive | Un modulo, dal 27 gennaio 2027. Il testo è sotto |
