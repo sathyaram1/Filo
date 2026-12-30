@@ -36,30 +36,9 @@
   });
   const DI = { curl: CURL, wget: WGET };
 
-  // Il nome intero di un'opzione lunga scritta com'è, accorciata o negata (`--no-…`): null se non è di una sola.
-  function nomeIntero(tab, scritto) {
-    if (tab.espande) {
-      const minuscolo = scritto.toLowerCase();
-      if (!minuscolo.startsWith('expand-')) scritto = minuscolo;
-      else {
-        const r = nomeIntero(tab, minuscolo.slice('expand-'.length));
-        return r && tab.valore.has(r.nome) ? { ...r, espande: true } : null;
-      }
-    }
-    const tutti = tab.tutti || (tab.tutti = [...tab.valore, ...tab.senza]);
-    const cerca = (n) => {
-      if (tab.valore.has(n) || tab.senza.has(n)) return n;
-      const trovati = tutti.filter((x) => x.startsWith(n));
-      return trovati.length === 1 ? trovati[0] : null;
-    };
-    const diretto = cerca(scritto);
-    if (diretto) return { nome: diretto, no: false };
-    const base = /^no-/.test(scritto) ? cerca(scritto.slice(3)) : null;
-    return base && tab.senza.has(base) ? { nome: base, no: true } : null;
-  }
-
-  // { opzioni: [{ nome, valore, no }], operandi, ignota }: `ignota` se una parola non si sa leggere. La lettura vale per
-  // ogni programma con getopt_long: chi ne ha bisogno passa la sua tabella (cmdElenchi.js).
+  // { opzioni: [{ nome, valore, no }], operandi, ignota, ignote }: `ignota` se una parola non si sa leggere, `ignote` le
+  // lunghe che non sono di una sola. La lettura vale per ogni programma con getopt_long: chi ne ha bisogno passa la sua
+  // tabella (cmdElenchi.js).
   function opzioniRete(prog, testi) {
     const r = leggiOpzioni(DI[prog], testi);
     // `wget -e nome=valore` vale l'opzione che nomina.
