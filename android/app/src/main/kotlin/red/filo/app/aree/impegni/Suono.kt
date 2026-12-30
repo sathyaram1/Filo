@@ -81,9 +81,10 @@ internal class Suono(private val contesto: Context) {
 
     /** [zitto]: prende il posto di quella senza nome, che ha già suonato. */
     fun avvisa(r: RigaImpegno, evento: Long?, adesso: Long, zitto: Boolean) {
-        val pubblica = contesto.avviso(r.quando).build()
-        val avviso = contesto.avviso(r.quando).setContentTitle(r.scritto(adesso)).setContentText(r.luogo).setStyle(NotificationCompat.BigTextStyle().bigText(r.luogo))
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(pubblica).setAutoCancel(true).setWhen(r.quando).setShowWhen(true).setSilent(zitto)
+        val quando = r.nuovo ?: r.quando
+        val pubblica = contesto.avviso(quando).apply { if (r.saltato) setContentTitle("Un impegno non si fa più") }.build()
+        val avviso = contesto.avviso(quando).setContentTitle(r.annuncio(adesso)).setContentText(r.luogo).setStyle(NotificationCompat.BigTextStyle().bigText(r.luogo))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(pubblica).setAutoCancel(true).setWhen(quando).setShowWhen(true).setSilent(zitto)
             .addAction(0, "Fra 10 minuti", PendingIntent.getBroadcast(contesto, 0, Intent(contesto, Sveglia::class.java).setAction(FRA_POCO).setData("$PREFISSO${r.chiave}".toUri()), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         evento?.let { avviso.setContentIntent(versoIlFilo(contesto, it)) }
         r.luogo?.let { versoLeMappe(contesto, it) }?.let { mappe -> avviso.addAction(0, "Portami", PendingIntent.getActivity(contesto, 0, mappe.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)) }
