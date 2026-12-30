@@ -94,14 +94,30 @@ describe('ensure-electron: cache dell\'ambiente e ordine delle sorgenti', { skip
     const e = lancia(r);
     assert.equal(e.codice, 1, 'senza rete e senza zip giusto non è pronto');
     assert.ok(!e.pronto);
-    assert.equal(e.indirizzi.length, 2, e.indirizzi.join('\n'));
+    assert.equal(e.indirizzi.length, 1, 'nessuno ha chiesto un mirror: ' + e.indirizzi.join('\n'));
     assert.match(e.indirizzi[0], new RegExp(`^https://github\\.com/electron/electron/releases/download/v${VERSIONE}/${ZIP}$`));
-    assert.match(e.indirizzi[1], /npmmirror/);
   });
 
-  test('con github.com che risponde npmmirror non si prova', () => {
+  test('il mirror di ELECTRON_MIRROR si prova solo dopo github.com', () => {
+    const e = lancia(radice('mirror'), { mirror: 'https://mirror.example/electron' });
+    assert.equal(e.indirizzi.length, 2, e.indirizzi.join('\n'));
+    assert.equal(e.indirizzi[1], `https://mirror.example/electron/v${VERSIONE}/${ZIP}`);
+  });
+
+  test('uno zip alterato non si estrae, né dalla cache né dalla rete; con uno buono si prosegue', () => {
+    const r = radice('alterato', { cache: [ZIP], zipInCache: zipAlterato });
+    const e = lancia(r, { scaricato: zipAlterato });
+    assert.equal(e.codice, 1, e.uscita);
+    assert.ok(!existsSync(join(r, 'node_modules', 'electron', 'dist')), 'niente estratto');
+    assert.equal(e.indirizzi.length, 1, 'scartata la cache si prova la rete');
+    const poi = lancia(r, { scaricato: zipBuono });
+    assert.equal(poi.codice, 0, poi.uscita);
+    assert.ok(poi.pronto);
+  });
+
+  test('con github.com che risponde il mirror non si prova', () => {
     const r = radice('rete', { cache: [] });
-    const e = lancia(r, { curlRiesce: true });
+    const e = lancia(r, { scaricato: zipBuono, mirror: 'https://mirror.example/electron' });
     assert.equal(e.codice, 0, e.uscita);
     assert.ok(e.pronto);
     assert.equal(e.indirizzi.length, 1, e.indirizzi.join('\n'));
