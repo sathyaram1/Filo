@@ -231,13 +231,14 @@ class PerTeTest {
         pronte(2)
         apri()
         siLegge("Sì, va bene.")
-        val alto = schermo.onNodeWithText("Giulia Finta", substring = true).fetchSemanticsNode().boundsInRoot.top
+        fun tasti() = schermo.onAllNodesWithText("Manda a Giulia Finta").fetchSemanticsNodes().map { it.boundsInRoot }
+        val dove = tasti()
+        assertEquals(2, dove.size)
         arriva("Giulia Finta", "Anzi, dopodomani")
         arriva("Ada Finta", "Ci sei?")
-        siLegge("Ha scritto ancora")
-        siLegge("«Anzi, dopodomani»")
+        siLegge("Ha scritto ancora: «Anzi")
         siLegge("1 nuova")
-        assertEquals(alto, schermo.onNodeWithText("Giulia Finta · Chat Finta", substring = true).fetchSemanticsNode().boundsInRoot.top)
+        assertEquals("sotto il dito c'è lo stesso «Manda»", dove, tasti())
         schermo.onNodeWithText("Ada Finta", substring = true).assertDoesNotExist()
         schermo.onNodeWithText("1 nuova").performClick()
         siLegge("Ada Finta")
