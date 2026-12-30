@@ -586,65 +586,19 @@
     if (si) { disegnaCoda(); listaCoda.mostraQui(); }
   }
 
-  // ── segni ──────────────────────────────────────────────────────────────────
-  function mettiSegni(s) { salva({ segni: s }); onda.segni(s); strumenti.aggiorna(); }
-  function segno(t, nome = null) {
-    const prima = S.segni || [];
-    let k = prima.length + 1;
-    while (prima.some((s) => s.nome === `Segno ${k}`)) k++;
-    const nuovo = { t: Math.round(t * 100) / 100, nome: nome === null ? `Segno ${k}` : String(nome).trim().slice(0, 300) };
-    const dopoDi = [...prima, nuovo].sort((x, y) => x.t - y.t);
-    const fatto = (ora) => pila.fai({ fa: () => mettiSegni(ora), disfa: () => mettiSegni(prima) });
-    if (nome !== null) { fatto(dopoDi); return nuovo; }
-    // Segno e nome sono un gesto solo: un Ctrl+Z li toglie insieme.
-    mettiSegni(dopoDi);
-    nomina(nuovo, fatto);
-    return nuovo;
-  }
-  function cambiaSegni(ora) { const prima = S.segni || []; pila.fai({ fa: () => mettiSegni(ora), disfa: () => mettiSegni(prima) }); }
-  function nomina(s, nato = null) {
-    const i = S.segni.indexOf(s);
-    const casa = $('onda');
-    casa.querySelector('.au-nome-segno')?.remove();
-    const campo = document.createElement('input');
-    campo.className = 'au-nome-segno';
-    campo.value = s.nome;
-    campo.maxLength = 300;
-    campo.setAttribute('aria-label', 'Nome del segno');
-    casa.appendChild(campo);
-    campo.style.left = `${Math.max(0, Math.min((s.t / (durata() || 1)) * casa.clientWidth, casa.clientWidth - 170))}px`;
-    campo.focus();
-    campo.select();
-    let chiuso = false;
-    const fine = (tieni) => {
-      if (chiuso) return;
-      chiuso = true;
-      campo.remove();
-      const n = campo.value.trim();
-      const cambia = tieni && n && n !== s.nome;
-      if (nato || cambia) (nato || cambiaSegni)(cambia ? S.segni.map((x, k) => (k === i ? { ...x, nome: n } : x)) : S.segni);
-    };
-    for (const ev of ['pointerdown', 'click', 'contextmenu', 'dblclick']) campo.addEventListener(ev, (e) => e.stopPropagation());
-    campo.addEventListener('blur', () => fine(true));
-    campo.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') fine(true); if (e.key === 'Escape') fine(false); });
-  }
-  const vociSegno = (s) => [
-    { label: 'Rinomina', icona: 'rename', onClick: () => nomina(s) },
-    { label: 'Copia il minuto', icona: 'copy', onClick: () => A.copia(`${s.nome} ${L.tempo(s.t)}`.trim()) },
-    { label: 'Togli il segno', icona: 'remove', onClick: () => cambiaSegni(S.segni.filter((x) => x !== s)) },
-  ];
-
   // ── il testo ───────────────────────────────────────────────────────────────
-  function correggi(f, nuovo) {
-    const era = { testo: f.testo, corretta: !!f.corretta };
-    const metti = (t, corretta) => {
-      const q = frasi().find((x) => x.da === f.da);
+  const salvaFrase = (da, t, corretta) => manda({ type: MSG.LETTORE_AUDIO_SALVA, id: d.id, cambi: { frase: { da, testo: t, corretta } } });
+  // Le frasi cambiate da un gesto o da una richiesta sola tornano indietro insieme. `cambi`: [{ f, nuovo }]
+  function correggi(cambi) {
+    const tutte = cambi.map(({ f, nuovo }) => ({ da: f.da, nuovo, era: f.testo, eraCorretta: !!f.corretta }));
+    const metti = (da, t, corretta) => {
+      const q = frasi().find((x) => x.da === da);
       if (!q) return;
       Object.assign(q, { testo: t, corretta });
       testo.cambia(q);
-      manda({ type: MSG.LETTORE_AUDIO_SALVA, id: d.id, cambi: { frase: { da: f.da, testo: t, corretta } } });
+      salvaFrase(da, t, corretta);
     };
-    pila.fai({ fa: () => metti(nuovo, true), disfa: () => metti(era.testo, era.corretta) });
+    pila.fai({ fa: () => tutte.forEach((x) => metti(x.da, x.nuovo, true)), disfa: () => tutte.forEach((x) => metti(x.da, x.era, x.eraCorretta)) });
   }
 
   async function traduci(f) {
