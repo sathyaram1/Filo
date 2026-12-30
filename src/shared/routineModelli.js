@@ -130,7 +130,7 @@
     return {
       testo: `${NOMI_PARTI.verifica}: circa ${tondo(lavori * prima * SETTIMANE_AL_MESE)} $ al mese${stretti}, una verifica in circa 25 minuti.`,
       perche: `${base} Il mandato corto costa al più una prima verifica; ${stretti ? 'i controlli stretti dopo una correzione non sono ancora misurati'
-        : 'dopo la correzione il lavoro va dritto al controllo di sicurezza, e torna in verifica se non è fidato o se tocca una zona irreparabile'}.`,
+        : 'dopo la correzione il lavoro va avanti senza un\'altra verifica, e ci torna in verifica se non è fidato o se tocca una zona irreparabile'}.`,
     };
   }
 
