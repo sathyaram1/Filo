@@ -127,10 +127,8 @@
   const RESTA_SOPRA = 8;
   // Un nome in cima che cambia pesa meno di tanta pagina rimasta uguale: due conversazioni non hanno in comune un paragrafo.
   const RESTA_TANTO = 80;
-  // Quanto se ne tiene. Di una casella semplice di più: sotto un articolo quello che cambia (i consigliati) è lì vicino, e
-  // quello che resta sta più su.
-  const POSTO_CASELLA = 1000;
-  const postoMax = (tag) => (tag === EDITOR ? TESTO_FIRMA : POSTO_CASELLA);
+  // Quanto se ne tiene: sotto un articolo quello che cambia (i consigliati) è lì vicino, e quello che resta sta più su.
+  const POSTO_MAX = 1000;
   // L'ora di un messaggio cambia da sé.
   const TEMPO = /^(un|una|uno|a|an|il|y|vor|hace|h[áa]|circa|about|fa|ago|just|now|adesso|ora|ore|ieri|oggi|domani|today|yesterday|heute|gestern|hoy|ayer|hier|ontem|hoje|s|m|h|d|g|gg|w|am|pm|sec\p{L}*|min\p{L}*|hours?|hrs?|horas?|heures?|stunden?|std|giorn[oi]|days?|d[íi]as?|jours?|tag(en?)?|sett\p{L}*|weeks?|semanas?|semaines?|wochen?|mes[ei]|months?|mois|monate?n?|ann[oi]|years?|(lun|mar|mercole|giove|vener)d[iì]|sabato|domenica|(mon|tues|wednes|thurs|fri|satur|sun)day)$/u;
   function scritteDi(livello) {
