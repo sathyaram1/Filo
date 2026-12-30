@@ -460,7 +460,7 @@
         if (avv.m === 0) nd.y = nd.seg.offsetTop + RIGA;
         if (nd.riaperto) {
           // Un passo fallito: il cappio si stringe e poi si riapre, e il nodo non si forma mai.
-          const p = calmo || !k ? 1 : Math.min(1, (ora - nd.riaperto) / (340 * k));
+          const p = k ? Math.min(1, (ora - nd.riaperto) / (340 * k)) : 1;
           nd.stretta = 1 - 0.62 * facile(p);
         } else if (nd.stretta < 1) {
           nd.stretta = calmo || nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.nato) / nd.durata);
