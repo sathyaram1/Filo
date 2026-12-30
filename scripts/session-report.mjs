@@ -73,9 +73,6 @@ export function slugProgetto(percorso) {
   return String(percorso || '').replace(/[^A-Za-z0-9]/g, '-');
 }
 
-// I comandi della shell che scaricano da un indirizzo, contati in `tools.byName` sotto questo nome (#2337).
-export const STRUMENTO_RETE = 'Bash_rete';
-export { chiamaLaRete };
 /** { curl: 2, gh: 1 }: quale programma ha fatto scattare il conto (#3500). Viaggia nella nota NOTA_RETE, come i rifiuti. */
 export const reteDi = (rep) => campoNascosto(rep, 'retePerNome', () => ({}));
 
