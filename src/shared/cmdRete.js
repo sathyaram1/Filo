@@ -314,6 +314,8 @@
   const PS_ALTRO_COMPUTER = new Set(['get-service', 'gsv', 'get-process', 'gps', 'get-module', 'gmo']);
   // Quello che resta al posto di un comando dentro l'altro (`$(…)`): cosa ci sarà non si sa, nemmeno se è un'opzione.
   const CALCOLATA = /\$_(?:SOTTO|\uE000)/;
+  // `.` per PowerShell è questo computer; le altre grafie le conosce urlNav.js, che si carica dopo.
+  const altrove = (h) => !!h && h !== '.' && !(global.SN_URL_NAV && global.SN_URL_NAV.questoComputer(h));
   // Gli altri computer che una lettura contatta: `lsof -i @host`, `Get-Service -ComputerName host`. `testi` sono le parole
   // dopo il programma; PowerShell accetta i parametri accorciati, e un elenco di nomi con le virgole.
   function hostDiLettura(prog, testi) {
