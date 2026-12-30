@@ -1144,7 +1144,9 @@
       }
       const v = D.validaAzione(o.azione);
       if (tante && v.ok && !D.TIPI[v.azione.tipo].bulk) { fuori.push({ id, perche: `una per una: ${etichetta}` }); continue; }
-      voci.push({ id, etichetta });
+      const p = perChiLavora(d);
+      if (tante && p && !p.allineate) { fuori.push({ id, perche: 'riscritta da un agente non fidato con altre opzioni: leggi l’originale e rispondi da sola' }); continue; }
+      voci.push({ id, etichetta, chiLavora: (p && p.testi[d.consiglio.opzione]) || '' });
     }
     return { voci, fuori };
   }
