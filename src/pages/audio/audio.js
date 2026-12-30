@@ -144,8 +144,8 @@
           { label: opzioniCerca.maiuscole ? 'Ignora le maiuscole' : 'Distingui le maiuscole', icona: 'typeText', onClick: () => cambiaCerca('maiuscole') },
           { label: opzioniCerca.intere ? 'Anche dentro le parole' : 'Solo parole intere', icona: 'quote', onClick: () => cambiaCerca('intere') },
         ] : [
-          { label: coda.scelte.registrazioni ? 'Salta le registrazioni' : 'Includi le registrazioni', icona: 'mic', onClick: () => cambiaCartella({ registrazioni: !coda.scelte.registrazioni }, { registrazioni: coda.scelte.registrazioni }) },
-          ...(coda.scelte.ordinata ? [{ label: 'Ordina per nome', icona: 'list', onClick: () => cambiaCartella({ ordine: [] }, { ordine: coda.brani }) }] : []),
+          { label: coda.scelte.registrazioni ? 'Salta le registrazioni' : 'Includi le registrazioni', icona: 'mic', onClick: () => registrazioni(!coda.scelte.registrazioni) },
+          ...(coda.scelte.ordinata ? [{ label: 'Ordina per nome', icona: 'list', onClick: () => ordina([]) }] : []),
         ]),
       },
       copia: {
