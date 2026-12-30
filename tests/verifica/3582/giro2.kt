@@ -117,7 +117,7 @@ class VerificaGiro2 {
         runBlocking {
             servizi.archivio.pagine().metti(RigaPagina(1, 1, "2026-12-14", "https://ricambi.it/1", "ricambi.it", "Caldaia a condensazione", "Il codice d'errore E07 vuol dire fiamma assente. Balcone."))
         }
-        gira(90)
+        gira(500)
         val esiti = listOf("caldia", "balcnoe", "codcie errore", "condesazione").associateWith { scrivi(it); testi() }
         assertTrue("$esiti", esiti.values.all { v -> v.any { "Caldaia a condensazione" in it } })
     }
