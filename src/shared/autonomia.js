@@ -251,9 +251,11 @@
   function soloAlnum(s) { return String(s || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); }
 
   // I segreti che `testo` contiene, uno per uno: { tipo, valore }. Senza il guardiano non si sa: conta come una chiave.
-  function* trovati(testo) {
+  // `letti`: quelli già letti da questo stesso testo fuori dal processo principale (pavimentoIsolato.js).
+  function* trovati(testo, letti = null) {
     const t = String(testo || '');
     if (!t.trim()) return;
+    if (Array.isArray(letti)) { for (const x of letti) yield { tipo: TIPO_DI_REGOLA[x.regola] || 'chiave', valore: x.valore }; return; }
     if (!global.SN_GUARDIANO_STATICO && typeof require === 'function') { try { require('./guardianoStatico.js'); } catch (_) { /* resta senza */ } }
     const G = global.SN_GUARDIANO_STATICO;
     if (!G || typeof G.segretiInUscita !== 'function') { yield { tipo: 'chiave', valore: '' }; return; }
