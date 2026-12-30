@@ -1644,7 +1644,8 @@
     if (!viste[0].trim() || /^data:image\//i.test(viste[0].slice(0, 16))) return [];
     const out = [];
     for (const s of viste) {
-      for (const lettura of [s, celleComeRighe(s), R ? R.incisiComeSpazi(s) : null]) {
+      // In «password,utente,note» la seconda colonna non è un inciso.
+      for (const lettura of [s, celleComeRighe(s), R && R.incisiComeSpazi(s) !== null ? R.incisiComeSpazi(senzaNomiDiColonna(s)) : null]) {
         if (lettura === null) continue;
         const qui = regole(lettura, giro);
         // «Il pin è 4-8-2-1», «4 8 2 1»: le regole rilette sulle cifre attaccate, e il valore torna com'è scritto (#2692.4).
