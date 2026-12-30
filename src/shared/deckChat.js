@@ -55,6 +55,11 @@
   // Il lavoro di una risposta, giro per giro (#1372): il pensiero, la nota scritta fra un giro e l'altro e le azioni con
   // il loro esito. Riaprendo la chat la bolla ridisegna da qui il suo filo dell'attesa.
   const TIPO_AZIONE = /^[A-Z_]{1,40}$/;
+  // Argomenti che un fornitore accetta di nuovo: un oggetto JSON, non uno rotto.
+  const argomentiBuoni = (t) => {
+    if (typeof t !== 'string' || t.length > 4000) return false;
+    try { const o = JSON.parse(t); return !!o && typeof o === 'object' && !Array.isArray(o); } catch (_) { return false; }
+  };
   function attivitaDi(v) {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
     const giri = (Array.isArray(v.giri) ? v.giri : []).map((x) => {
