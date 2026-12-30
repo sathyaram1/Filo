@@ -811,7 +811,7 @@
       // chiuso, lo strato sopra un sito può sparire con loro. «Chiudi» ferma l'invio, e il testo resta in bozza.
       let suiAllegati = '';
       fermato = false;
-      const visti = new Set(images.filter((x) => x.avviso));
+      const visti = new Set(images.filter((x) => Date.now() - x.dalle > LETTURA_MS));
       premuto = { rileggi: rileggi !== false, visti };
       if (lavori.size) {
         inviando = true;
