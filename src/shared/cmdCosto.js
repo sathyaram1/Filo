@@ -443,7 +443,7 @@
   const RIMANDO = /(?:^|[^<>&\d])1?>>?\|?\s*("[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
   function scaricatiNelTubo(cmd, c) {
     const out = [];
-    for (const riga of righeDi(cmd)) {
+    for (const riga of righeDi(cmd, c)) {
       const tappe = riga.split(/\|(?!\|)/);
       const i0 = tappe.findIndex((t) => SCARICA.test(t));
       if (i0 < 0) continue;
