@@ -682,6 +682,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         internal const val ROTTA = "rotta"
         internal const val BLOCCATA = "bloccata"
         internal const val SCRITTE = "scritte"
+        internal const val GUIDA = "guida"
 
         private const val PAUSA = 1_000L
         private const val RISPOSTA = 3_000L
