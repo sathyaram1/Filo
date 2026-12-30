@@ -127,6 +127,19 @@
     SVUOTA_CHAT: ['Chiesto di svuotare la chat', (k) => `Chiesto ${n(k)} volte di svuotare la chat`, 'chat'],
     CARTE_MOSTRATE: ['Riletta una lista', (k) => `Rilette ${n(k)} liste`, 'liste'],
     APRI_RICERCA: ['Aperta una ricerca su Scryfall', (k) => `Aperte ${n(k)} ricerche su Scryfall`, 'Scryfall'],
+    TOGLI_CARTE: ['Tolte carte dal mazzo', (k) => `Tolte carte dal mazzo ${n(k)} volte`, 'carte tolte'],
+    SPOSTA_CARTE: ['Spostate carte di gruppo', (k) => `Spostate carte di gruppo ${n(k)} volte`, 'gruppi'],
+    CAMBIA_TAG: ['Cambiati i tag', (k) => `Cambiati i tag ${n(k)} volte`, 'tag'],
+    ALTRO_MAZZO: ['Portate carte in un altro mazzo', (k) => `Portate carte in un altro mazzo ${n(k)} volte`, 'altri mazzi'],
+    TOGLI_COMMANDER: ['Tolto il commander', (k) => `Tolto il commander ${n(k)} volte`, 'commander'],
+    CAMBIA_VISTA: ['Cambiata la vista', (k) => `Cambiata la vista ${n(k)} volte`, 'vista'],
+    RINOMINA_MAZZO: ['Rinominato il mazzo', (k) => `Rinominato il mazzo ${n(k)} volte`, 'nome del mazzo'],
+    ESPORTA_MAZZO: ['Esportato il mazzo', (k) => `Esportati ${n(k)} mazzi`, 'esportazione'],
+    ANNULLA_MODIFICA: ['Annullata una modifica', (k) => `Annullate modifiche ${n(k)} volte`, 'annulli'],
+    DUPLICA_MAZZO: ['Duplicato il mazzo', (k) => `Duplicati ${n(k)} mazzi`, 'copia del mazzo'],
+    ELIMINA_MAZZO: ['Chiesto di eliminare il mazzo', (k) => `Chiesto ${n(k)} volte di eliminare un mazzo`, 'eliminazione'],
+    APRI_CARTA: ['Mostrata una carta', (k) => `Mostrate ${n(k)} carte`, 'carta'],
+    APRI_MAZZO: ['Aperto un mazzo', (k) => `Aperti ${n(k)} mazzi`, 'mazzo'],
   };
   const MAX_DETTAGLI = 3;
 
