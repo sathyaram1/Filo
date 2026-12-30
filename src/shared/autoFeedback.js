@@ -689,7 +689,7 @@
       const hit = st.filter((s) => hayUser.includes(s) || hayReply.includes(s));
       if (hit.length < 2) continue;
       if (!hit.some((s) => s.length >= 5)) continue;
-      const score = hit.reduce((n, s) => n + (RADICI_DI_COMANDO.has(s) ? 0.5 : hayUser.includes(s) ? 2 : 1), 0);
+      const score = hit.reduce((n, s) => n + (hayUser.includes(s) && !RADICI_DI_COMANDO.has(s) ? 2 : 1), 0);
       if (score > bestScore) { best = cap.id; bestScore = score; }
     }
     return best;
