@@ -7,7 +7,7 @@
   function init(pagina) {
     const {
       MR, mgReevalBar, mgAlignedBar, TAB_LABELS, mgList, statoLeggibile, sezioniAttendibili, sendToMain, renderList,
-      fiduciaScritta, openDetail, updateTabCounts, cssSel, loadData,
+      fiduciaScritta, openDetail, updateTabCounts, cssSel, loadData, opzSezioni, commentoAlSicuro, reflectManage,
     } = pagina;
 
     const mgReevalBtn     = document.getElementById('mgReevalBtn');
