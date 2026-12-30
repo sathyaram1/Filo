@@ -61,8 +61,13 @@ async function modifica(mossa, { piattaforma = process.platform } = {}) {
   });
   coda = giro.catch(() => {});
   const esito = await giro;
-  // Le voci stanno nella griglia delle app (#2711): una nuova prende il posto `cella` in cui l'ha lasciata l'utente, o
-  // il primo libero; una tolta lo lascia. `carte` è la disposizione da annunciare, se è cambiata; `nelPiu` dice che la
+  // «Mettilo prima di Memorie» detto di uno che c'è già lo porta lì, come trascinandolo.
+  if (esito.gia && posto.dove) {
+    const s = await spostaNellaGriglia({ voce: esito.voce.id, ...posto.dove });
+    return s.cambiato || s.errore ? s : { ...s, gia: true };
+  }
+  // Le voci stanno nella griglia delle app (#2711): una nuova prende il posto in cui l'ha voluta l'utente (`cella` dal
+  // trascinamento, `posto` a parole: la stessa mossa), o il primo libero; una tolta lo lascia. `carte` è la disposizione da annunciare, se è cambiata; `nelPiu` dice che la
   // nuova è finita nel «+» chiuso perché la griglia è piena, `spinte` le app a cui ha preso il posto e che ci sono
   // finite loro: chi le mostra lo deve dire.
   if (esito.cambiato && (m.tipo === 'aggiungi' || m.tipo === 'togli')) {
