@@ -809,7 +809,16 @@ function formeLibere(testo) {
   for (const m of l.matchAll(LIBERE.credenzialiSpazio)) out.push(...forma(m[1]));
   for (const m of l.matchAll(LIBERE.accesso)) out.push(...forma(m[2]));
   for (const m of l.matchAll(LIBERE.accedi)) out.push(...forma(m[2]));
-  for (const m of l.matchAll(PASS_NUDO)) out.push(...forma(m[1]));
+  for (const m of l.matchAll(PASS_NUDO)) {
+    const coda = l.slice(m.index + m[0].length, m.index + m[0].length + 200);
+    for (const p of coda.matchAll(/[:=]*(\S+)/gu)) {
+      const v = forma(p[1]);
+      if (!v.length) continue;
+      const fra = coda.slice(0, p.index + p[0].length - p[1].length);
+      if (ACCANTO.test(fra) || (PRESENTATA.test(fra) && !PASS_DI_ALTRO.test(fra))) out.push(...v);
+      break;
+    }
+  }
   for (const m of l.matchAll(LIBERE.rete)) out.push(...forma(m[1]));
   for (const m of l.matchAll(LIBERE.chiaveRete)) out.push(...valore(m[1]));
   for (const m of l.matchAll(LIBERE.corte)) {
