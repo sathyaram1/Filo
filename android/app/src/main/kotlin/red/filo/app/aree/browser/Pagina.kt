@@ -237,7 +237,10 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         _vista.value?.goForward()
     }
 
-    private fun riparti(indirizzo: String?) {
+    /** [nuova]: ciò che va rimesso dove si arriva. Di solito niente: si va altrove, e ciò che aspettava si butta. */
+    private fun riparti(indirizzo: String?, nuova: Rimessa? = null) {
+        // Vuota aspetta ancora: finché non si arriva la pagina è quella d'errore, e guardarla cancellerebbe i campi salvati.
+        rimessa = nuova ?: rimessa?.let { Rimessa("", null, null) }
         indirizzo?.let { sito = ospiteDi(it) }
         aggiornaIlBlocco()
         _vista.value?.scordaIlTocco()
