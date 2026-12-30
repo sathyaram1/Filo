@@ -7,6 +7,7 @@
   function init(pagina) {
     const {
       FILA, MR, mgList, FORME_SVG, AUTHOR_META, TH, opzSezioni, esc, renderList, sendToMain, formatDateTime,
+      feedbackConId,
     } = pagina;
 
     // Priorità (1-3 pallini), solo per l'owner e solo dove serve agire: più pallini pieni = le
@@ -56,8 +57,8 @@
       }
     }
 
-    // Un solo listener per tutta la lista; il click sul pallino non deve aprire il dettaglio.
-    mgList.addEventListener('click', (e) => {
+    // Un solo listener per tutte le liste della colonna; il click sul pallino non deve aprire il dettaglio.
+    mgList.parentElement.addEventListener('click', (e) => {
       const dot = e.target.closest('.mg-dot[data-prio-id]');
       if (!dot) return;
       e.stopPropagation();
@@ -110,7 +111,9 @@
     // Lo scudo della fiducia (#1575): pieno se fidata, vuoto e tratteggiato se no; il colore lo ripete il bordo destro.
     function fiduciaSegnoHtml(x, segno) {
       const s = segno || MR.segnoFiducia(x);
-      return `<span class="mg-fiducia-segno mg-fiducia-segno--${s.classe}" title="${esc(s.testo)}" aria-label="${esc(s.parola)}" role="img">`
+      const testo = segno || MR.isFidato(x) ? s.testo
+        : `${s.parola}. ${window.SN_MANAGE_RADICI.perche(x, feedbackConId)}${s.testo.slice(s.parola.length + 1)}`;
+      return `<span class="mg-fiducia-segno mg-fiducia-segno--${s.classe}" title="${esc(testo)}" aria-label="${esc(s.parola)}" role="img">`
         + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${FORME_SVG.scudo}"/></svg></span>`;
     }
     function localSignText(fb) {

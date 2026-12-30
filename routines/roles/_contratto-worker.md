@@ -105,7 +105,8 @@ finché il ramo non cambia.
   identico una volta, «GITHUB NON RISPONDE AL SERVER» è un guasto; «GITHUB HA FINITO LE RICHIESTE» e «GITHUB HA CHIESTO UNA
   PAUSA» no: rilascia senza `--guasto`.
 - **1, «NESSUN BIGLIETTO»**: ripeti con `--ticket <codice>`.
-- **5, al rilascio**: un tuo processo o sotto-agente lavora ancora. Aspettalo o fermalo.
+- **5, al rilascio**: un tuo processo o sotto-agente lavora ancora. Aspettalo o fermalo: a un sotto-agente
+  chiedi con SendMessage di chiudere subito, non usare TaskStop (può essere rifiutato, o lasciarlo segnato al lavoro).
 
 ## Alla fine
 

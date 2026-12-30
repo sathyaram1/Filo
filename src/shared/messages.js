@@ -966,6 +966,8 @@
     FIDUCIA_RADICI: 'fiducia_radici', // { feedbackId | domandaId } → { ok, fiducia, radici:[{ radice, tipo, valore, timbrata, testoUtente, daLeggere, timbrabile }] } | { ok:false, error }
     // Ramo e note di un lavoro dichiarati fidati com'erano (#2258): `prova` dice cosa, `visto` è la sua risposta.
     FIDUCIA_DICHIARA: 'fiducia_dichiara', // { feedbackId, prova?:true } → { ok, rami, stato, visto } | { ok, niente } ; { feedbackId, visto } → { ok } | { ok:false, error }
+    // I non fidati di prima di #4388 (SPEC-DOMANDE.md §1.9), un gesto solo che si annulla: li giudica e li scrive il server.
+    FIDUCIA_ARRETRATO: 'fiducia_arretrato', // { op:'elenco' } → { ok, fidati:[{ id, impronta, perche:[…] }], ignoti:[…] } ; { op:'segna', righe:[{ id, impronta }] } → { ok, il, segnati:[id], saltati:[{ id, perche }] } ; { op:'annulla', ids, il } → { ok, annullati:[id] } | { ok:false, error }
     // I compiti delle routine (SPEC-DOMANDE.md §6), dalla callable ownerCompiti: quelli delle fasi li scrive solo il
     // server; a mano se ne crea e annulla uno senza feedback. Solo pagine `filo://`, solo il proprietario.
     COMPITI_ELENCO: 'compiti_elenco',   // { storico?:<n>, prima?:<ms> } → { ok, aperti:[…], storico:[…], altri, adesso } | { ok:false, error }

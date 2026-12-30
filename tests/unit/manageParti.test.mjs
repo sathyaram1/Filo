@@ -48,6 +48,7 @@ const MONTATE = Object.freeze({
   'manageFiducia.js': 'SN_MANAGE_FIDUCIA',
   'manageAttese.js': 'SN_MANAGE_ATTESE',
   'manageMenuLista.js': 'SN_MANAGE_MENU_LISTA',
+  'manageNatiFidati.js': 'SN_MANAGE_NATI_FIDATI',
   'manageMittente.js': 'SN_MANAGE_MITTENTE',
   'manageConversazione.js': 'SN_MANAGE_CONVERSAZIONE',
   'manageDettaglio.js': 'SN_MANAGE_DETTAGLIO',

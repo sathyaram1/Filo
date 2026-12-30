@@ -9,7 +9,8 @@ import { gitIn } from './branch-integrity.mjs';
 import { lavoroVivo, timbroFile, comandoLeggibile, cartelleDelLavoro, processiInOrdine } from './lavoro-vivo.mjs';
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
 import { dirImpostazioniUtente, FILE_REGISTRO, impronta } from './orchestratore-cieco.mjs';
-import { attesaDichiarata, codiceUscita, costoDeiFile, leggiMeta, rigaSintetica } from '../session-report.mjs';
+import { attesaDichiarata, codiceUscita, costoDeiFile, rigaSintetica } from '../session-report.mjs';
+import { agentIdDi, CODA_META, idLanciatore, leggiMeta } from './meta-sotto-agente.mjs';
 import {
   avviatoDopo, corsaInterrotta, guastoDellaCorsa, memoriaCEntra, oraUtc as ora, PREFISSO_CORSA, pulito, sessioneDellaCorsa, testoRipartenza, testoUcciso,
 } from './corsa-controlli.mjs';
@@ -367,7 +368,7 @@ export function tracceSottoAgenti({ dir = '', dopoMs = -Infinity } = {}) {
   const lancio = piuRecente(lette.map((l) => lancioInAttesa(l.righe)).filter(Boolean));
   const elenco = lette.map(({ f, righe }) => ({ nome: nomeTraccia(f.p), ms: f.m, ...ultimoPasso(righe) })).sort((a, b) => b.ms - a.ms);
   // Il worker è la traccia lanciata da chi guida il giro (senza lanciatore nel meta); i suoi figli ne hanno uno.
-  const worker = lette.filter(({ f }) => { const m = leggiMeta(f.p); return !(m && typeof m.parentAgentId === 'string' && m.parentAgentId.trim()); })
+  const worker = lette.filter(({ f }) => !idLanciatore(leggiMeta(f.p)))
     .reduce((a, b) => (!a || b.f.m >= a.f.m ? b : a), null);
   const fini = elenco.map((e) => (e.attesa ? e.attesa.finoMs : NaN)).filter(Number.isFinite);
   return {
@@ -389,7 +390,7 @@ export function sottoAgentiAlLavoro(voci, { adesso = Date.now(), soglia = SOGLIA
   const chiusi = new Set(lista.filter((v) => v.meta.finished === true).map((v) => v.id));
   return lista
     .filter((v) => {
-      const padre = typeof v.meta.parentAgentId === 'string' ? v.meta.parentAgentId.trim() : '';
+      const padre = idLanciatore(v.meta);
       return padre && v.meta.finished !== true && !chiusi.has(padre) && Number.isFinite(v.ms) && adesso - v.ms < soglia;
     })
     .map((v) => ({
@@ -403,13 +404,11 @@ export function sottoAgentiAlLavoro(voci, { adesso = Date.now(), soglia = SOGLIA
 /** Le voci della cartella delle tracce: id, meta e ultima scrittura della traccia (del meta, se la traccia manca). */
 export function vociSottoAgenti(dir) {
   let nomi = [];
-  try { nomi = dir ? readdirSync(dir).filter((n) => n.endsWith('.meta.json')) : []; } catch (_) { nomi = []; }
+  try { nomi = dir ? readdirSync(dir).filter((n) => n.endsWith(CODA_META)) : []; } catch (_) { nomi = []; }
   return nomi.map((n) => {
-    const base = n.slice(0, -'.meta.json'.length);
-    let meta = null;
-    try { meta = JSON.parse(readFileSync(join(dir, n), 'utf8')); } catch (_) { meta = null; }
-    const traccia = mtime(join(dir, `${base}.jsonl`));
-    return { id: base.replace(/^agent-/, ''), meta, ms: Number.isFinite(traccia) ? traccia : mtime(join(dir, n)) };
+    const file = join(dir, `${n.slice(0, -CODA_META.length)}.jsonl`);
+    const traccia = mtime(file);
+    return { id: agentIdDi(file), meta: leggiMeta(file), ms: Number.isFinite(traccia) ? traccia : mtime(join(dir, n)) };
   });
 }
 

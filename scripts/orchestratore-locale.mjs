@@ -17,7 +17,6 @@ import { daAprire } from './lib/domande-locali.mjs';
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { ENV_FILE as ENV_BIGLIETTO, attesePcConStato, fineAttesa, fondiApp, percorsoDiChiLancia, rigaSporco } from './lib/biglietto-locale.mjs';
 import { fusioniServer } from './lib/fusioni-server.mjs';
-import { REGOLE_DEI_SOTTOAGENTI } from './lib/letture-esterne.mjs';
 import { MODELLI, SFORZI } from './lib/orchestratore-cieco.mjs';
 import { preparaCopia } from './lib/prepara-copia.mjs';
 import { VIETATI_A_CHI_LEGGE } from './lib/sola-lettura.mjs';
@@ -160,7 +159,7 @@ export function percorsi(env = process.env, root = ROOT) {
   const funzioni = cartellaDelServer(radice);
   const serverRadice = funzioni ? dirname(funzioni) : '';
   const note = resolve(env.FILO_ORCH_DIR || join(radice, '..', 'orchestratore-locale'));
-  const fileRegole = join(radice, '..', REGOLE_DEI_SOTTOAGENTI);
+  const fileRegole = join(radice, '..', 'SOTTOAGENTI-LOCALI.md');
   return {
     radice,
     serverRadice,
@@ -557,7 +556,8 @@ async function main(argv) {
     if (!(s.coda || []).length) console.log('Coda vuota.');
     // Le domande le scrivono i lavoratori, che leggono testo d'utente: chi le legge si sporca prima (#1148).
     const conDomande = (s.coda || []).filter((n) => s.pratiche[n] && s.pratiche[n].fermo && s.pratiche[n].fermo.domanda);
-    if (conDomande.length) console.log(await rigaSporco(`stato dei lavori locali (${conDomande.map((n) => `#${n}`).join(', ')})`, ['domande scritte dai lavoratori']));
+    if (conDomande.length) console.log(await rigaSporco(`stato dei lavori locali (${conDomande.map((n) => `#${n}`).join(', ')})`, ['domande scritte dai lavoratori'],
+      { letti: conDomande.map((n) => s.pratiche[n].feedbackId).filter(Boolean).map((id) => ({ tipo: 'feedback', id })) }));
     for (const n of s.coda || []) if (s.pratiche[n]) console.log(rigaStato(s.pratiche[n]));
     return 0;
   }
