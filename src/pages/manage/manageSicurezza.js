@@ -68,7 +68,8 @@
           scritto = v;
         }
       } catch (e) {
-        const voluto = !scritto;
+        const voluto = voluti.get(id);
+        if (voluto === scritto) return;
         const chi = FB.formatNum(fb.seq, fb.subSeq);
         toast(`${chi ? `#${chi}` : 'La segnalazione'} ${scritto ? 'resta' : 'non è'} segnata come problema di sicurezza: ${e.message || 'il server non ha risposto.'}`,
           'err', 12000, { testo: 'Riprova', fai: () => impostaSicurezza(id, voluto) });
