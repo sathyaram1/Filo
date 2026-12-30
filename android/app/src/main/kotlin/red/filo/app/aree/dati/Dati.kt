@@ -125,6 +125,11 @@ object Dati : Area {
         Schermata(SCHERMATA_VUOTO) { Vuoto(servizi) },
     )
 
+    override fun copiaDeiDati(servizi: Servizi) = object : CopiaDeiDati {
+        override val ultima = servizi.lavoriSuiDati.ultima.map { it?.quando }
+        override fun apri() = servizi.navigazione.apri(SCHERMATA_SALVA)
+    }
+
     override fun avvia(servizi: Servizi) {
         servizi.lavoriSuiDati.ripulisci()
         if (Cancellazione.esito != null) servizi.navigazione.apri(SCHERMATA_VUOTO)
