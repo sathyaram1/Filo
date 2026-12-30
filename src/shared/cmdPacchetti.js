@@ -155,7 +155,8 @@
         --shrinkwrap --engine-strict --production --optional --dev --link --bin-links --ignore-scripts --foreground-scripts
         --if-present --install-links --global-style --legacy-bundling --rebuild-bundle -ws --workspaces -iwr
         --include-workspace-root --workspaces-update --update-notifier --description --desc --local`),
-      nega: /^--no-[a-z][a-z-]*$/,
+      // Solo le opzioni sì/no: `--no-browser`, `--no-diff` e simili prendono lo stesso la parola dopo.
+      nega: (n) => n.startsWith('--no-') && (PROPRIE.npm.senza.has(`--${n.slice(5)}`) || /^--no-(?:color|proxy|git-tag-version|commit-hooks)$/.test(n)),
       rischiose: ['script-shell', 'node-options', 'shell', 'editor', 'viewer', 'browser', 'git', 'logs-dir', 'userconfig', 'globalconfig'],
       registro: lista('--registry -reg'),
       proxy: lista('--proxy --https-proxy'),
