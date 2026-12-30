@@ -35,7 +35,7 @@ class PaginaGuidataFinta(private val pagine: PagineGuidateFinte, override val ch
 
     fun tocca() { alTocco?.invoke() }
     override suspend fun chiedePrima() = pagine.chiedePrima
-    override fun daMandare(testo: String) = testo
+    override fun daMandare(testo: String) = pagine.copre(testo)
     override suspend fun corri(script: String) = pagine.risponde(this, script)
     override fun vai(indirizzo: String) { visitati += indirizzo; stato.update { it.copy(indirizzo = indirizzo) } }
 
