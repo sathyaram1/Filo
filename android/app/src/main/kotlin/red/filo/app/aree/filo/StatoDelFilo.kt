@@ -40,6 +40,8 @@ internal class StatoDelFilo(private val servizi: Servizi) {
 
     enum class Annullo { IN_CORSO, NON_RIUSCITO }
 
+    fun perSegnalare(cosa: CosaNelFilo, ambiente: Ambiente) = servizi.perSegnalare(cosa, ambiente)
+
     init {
         // Uscire vuol dire che sparisce davvero. Si guarda la pila e non lo schermo: spento, non si ridisegna niente.
         servizi.ambito.launch {
