@@ -41,6 +41,7 @@ import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowWebView
 import red.filo.app.aree.chiedi.Banco
 import red.filo.app.aree.chiedi.conBanco
+import red.filo.app.comune.archivio.RigaCampi
 import red.filo.app.comune.archivio.RigaPagina
 import red.filo.app.comune.contratti.CosaNelFilo
 
