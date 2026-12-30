@@ -138,7 +138,28 @@ function fontiDellAiuto(sender) {
 }
 function nuovaConversazioneAiuto(sender) {
   const wc = sender && sender.wc;
-  if (wc) { fontiPerAiuto.delete(wc); chatAiutoPer.delete(wc); lettureGettoniAiuto.delete(wc); }
+  if (wc) { fontiPerAiuto.delete(wc); chatAiutoPer.delete(wc); lettureGettoniAiuto.delete(wc); immaginiPerAiuto.delete(wc); }
+}
+// Le immagini che i messaggi dell'utente hanno già portato al modello nell'Aiuto di quella scheda (#1664.2), come
+// impronte: con una segnalazione partono solo queste, non una che compare per la prima volta alla conferma.
+const immaginiPerAiuto = new WeakMap();
+const impronta = (u) => require('crypto').createHash('sha256').update(u).digest('base64');
+function segnaImmaginiNellAiuto(sender, history) {
+  const wc = sender && sender.wc;
+  if (!wc || !Array.isArray(history)) return;
+  for (const m of history) {
+    if (!m || m.role !== 'user' || !Array.isArray(m.content)) continue;
+    for (const p of m.content) {
+      const u = p && p.type === 'image_url' && p.image_url && p.image_url.url;
+      if (typeof u !== 'string' || !u.startsWith('data:image/')) continue;
+      if (!immaginiPerAiuto.has(wc)) immaginiPerAiuto.set(wc, new Set());
+      immaginiPerAiuto.get(wc).add(impronta(u));
+    }
+  }
+}
+function immagineDataAllAiuto(sender, dataUrl) {
+  const date = sender && sender.wc && immaginiPerAiuto.get(sender.wc);
+  return !!date && typeof dataUrl === 'string' && date.has(impronta(dataUrl));
 }
 function segnaLetturaAiuto(sender, action) {
   const wc = sender && sender.wc;
@@ -490,6 +511,8 @@ module.exports = {
   segnaLetturaAiuto,
   segnaTestoNellAiuto,
   segnaPaginaDiFiloNellAiuto,
+  segnaImmaginiNellAiuto,
+  immagineDataAllAiuto,
   classeLettaDelCompito,
   fileScaricato,
   decisioneAutonomia,

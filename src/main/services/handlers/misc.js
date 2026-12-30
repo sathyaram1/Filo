@@ -715,7 +715,20 @@ module.exports = function register(on, ctx) {
     return { clientId: id, clientIdHash };
   }
 
+  // `senzaRiquadro`: la pagina se n'è andata fra «Invia» e la partenza (#1664.2). L'esito lo dice la finestra; se non
+  // c'è una finestra a dirlo (Filo che si chiude) non parte niente, e il testo resta in bozza.
   on(MSG.SUBMIT_FEEDBACK, async (msg, sender, origin) => {
+    const r = await mandaFeedback(msg, sender, origin);
+    if (msg.senzaRiquadro && !r.ok && !r.detto) {
+      avvisoNellaFinestra(r.cifratura ? r.error : 'Il tuo feedback non è partito: hai lasciato la pagina mentre preparavo gli allegati. Riapri il riquadro e rimettili.',
+        { errore: 'segnalazione_non_partita' });
+    }
+    return r;
+  });
+  let inUscita = false;
+  try { require('electron').app.on('before-quit', () => { inUscita = true; }); } catch (_) {}
+
+  async function mandaFeedback(msg, sender, origin) {
     try {
       if (!globalThis.SN_FEEDBACK?.submit) {
         throw new Error('SN_FEEDBACK non caricato nel main process');
@@ -762,6 +775,8 @@ module.exports = function register(on, ctx) {
       // Un feedback che partirebbe vuoto non si accoda (#1667): il riquadro resta aperto e dice cosa non sale e perché.
       const saltati = globalThis.SN_FEEDBACK.vuotoInPartenza?.(payload);
       if (saltati) return { ok: false, frase: true, error: globalThis.SN_FEEDBACK.messaggioVuoto(saltati) };
+      const manca = msg.senzaRiquadro ? Rimessa.fraseSenzaRiquadro(msg.senzaRiquadro) : '';
+      if (msg.senzaRiquadro && (inUscita || (manca && !avvisoNellaFinestra(manca, { errore: 'allegati_non_caricati' })))) return { ok: false, detto: true };
       if (!payload.submissionId) payload.submissionId = globalThis.crypto?.randomUUID?.() || `fb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       // #986 — la copia per chi l'ha mandata nasce «in partenza» prima del primo tentativo, che la trova già scritta;
       // dall'incognito non nasce.
@@ -774,9 +789,10 @@ module.exports = function register(on, ctx) {
       // Con la rilettura L0 (#1403) la voce aspetta salvata: se Filo si chiude intanto, parte al prossimo avvio.
       const chi = sender?.strato || sender?.wc;
       const vivo = () => {
-        try { return !!(chi && !chi.isDestroyed() && chi.getURL() === allApertura); } catch (_) { return false; }
+        try { return !!(chi && !msg.senzaRiquadro && !chi.isDestroyed() && chi.getURL() === allApertura); } catch (_) { return false; }
       };
       const r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: true });
+      if (msg.senzaRiquadro) await Rimessa.togliBozza(payload).catch(() => {});
       let tentativo = r?.tentativo;
       if (r?.trattenuta) {
         const letto = msg.rileggi === true
@@ -792,7 +808,7 @@ module.exports = function register(on, ctx) {
             avvisoNellaFinestra('Il tuo feedback non è partito: prima di mandarlo ci ho visto qualcosa da ricontrollare. '
               + 'Lo ritrovi in «Le tue segnalazioni», da dove puoi rimandarlo.', { errore: 'segnalazione_non_partita' });
           }
-          return { ok: false, rilettura: letto.esito };
+          return { ok: false, detto: true, rilettura: letto.esito };
         }
         const testoDiagnosi = await diagnosi;
         if (testoDiagnosi) await Outbox.completa(r.id, { diagnosi: testoDiagnosi });
@@ -809,15 +825,15 @@ module.exports = function register(on, ctx) {
           try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(String(payload.submissionId))?.catch?.(() => {}); } catch (_) {}
           avvisoNellaFinestra(motivo, { errore: 'segnalazione_non_partita' });
         }
-        return { ok: false, frase: true, error: motivo };
+        return { ok: false, detto: true, frase: true, error: motivo };
       }
       const consegnato = esito.esito === 'consegnato';
-      return { ok: true, queued: !consegnato, consegnato, id: r?.id };
+      return { ok: true, queued: !consegnato, consegnato, id: r?.id, ...(esito.saltati ? { saltati: esito.saltati } : {}) };
     } catch (e) {
       console.error('[Filo feedback] submit failed', e);
       return { ok: false, error: e?.message || String(e) };
     }
-  });
+  }
 
   // Recap delle versioni saltate: si calcola qui, dove ci sono sia la versione dell'app sia le
   // note.

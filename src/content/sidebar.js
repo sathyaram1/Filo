@@ -1167,7 +1167,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (voci.length) alloStrato({ lotto, attese: voci.length });
       for (const v of voci) {
         const dataUrl = await leggiVoce(v, conti);
-        if (dataUrl) alloStrato({ lotto, immagini: [{ dataUrl, nome: v.nome }] });
+        if (dataUrl) alloStrato({ lotto, immagini: [{ dataUrl, nome: v.nome, ferma: Immagini.pesoFermata(dataUrl) }] });
       }
       alloStrato({ lotto, fine: true, ...conti });
       return true;
@@ -1228,7 +1228,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (n) alloStrato({ lotto: qui, attese: n });
       for (const im of buone) {
         const dataUrl = await leggiVoce({ prendi: async () => Immagini?.blobDa(im.dataUrl) || null }, conti);
-        if (dataUrl) alloStrato({ lotto: qui, immagini: [{ dataUrl, nome: nome(im) }] });
+        if (dataUrl) alloStrato({ lotto: qui, immagini: [{ dataUrl, nome: nome(im), ferma: Immagini.pesoFermata(dataUrl) }] });
       }
       if (chiude) alloStrato({ lotto: qui, fine: true, ...conti });
       return true;
@@ -1241,6 +1241,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     for (const [im, s] of posti) {
       const dataUrl = await leggiVoce({ prendi: async () => Immagini?.blobDa(im.dataUrl) || null }, conti);
       if (!root) return true;
+      if (im.ferma) Immagini?.segnaFermata(dataUrl, im.ferma);
       riempi(s, dataUrl);
     }
     if (chiude) {
@@ -2005,17 +2006,15 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const Ui = global.SN_CONFIRM_UI;
       const opts = { title: 'Filo chiede conferma', text: res.describe || '', parti: res.parti, avviso: res.avviso || '' };
       // #1664 — le immagini date all'Aiuto che la segnalazione indica, in miniatura come nella chat della home: partono
-      // quelle tenute, e il main le accetta solo se erano davvero arrivate al modello.
+      // quelle tenute, e il main le accetta solo se erano già arrivate al modello con un messaggio dell'utente.
       const AS = global.SN_ALLEGATI_SEGNALAZIONE;
       const inviaFeedback = String(action.type || '').toUpperCase() === 'INVIA_FEEDBACK' && AS && AS.haAllegati(action);
       if (inviaFeedback) {
         const date = history.filter((m) => m && m.role === 'user' && Array.isArray(m.immagini)).flatMap((m) => m.immagini);
-        const r = AS.richiesti(action);
-        const voci = r.immagini.filter((n) => typeof date[n - 1] === 'string')
-          .map((n) => ({ id: `immagine:${n}`, tipo: 'immagine', nome: `immagine ${n}`, anteprima: date[n - 1] }));
-        const scartati = [...r.immagini.filter((n) => typeof date[n - 1] !== 'string').map((n) => `immagine ${n}`),
-          ...r.file.map(AS.nomeDi), ...(r.schermata ? ['schermata'] : [])];
-        Object.assign(opts, { allegati: voci, scartati, limiti: AS.limiti() });
+        Object.assign(opts, AS.confermaAiuto(action, date, (u) => {
+          const peso = Immagini ? Immagini.pesoFermata(u) : 0;
+          return peso ? Immagini.avvisoFerma(peso) : '';
+        }));
       }
       let ok = false;
       try {
@@ -2031,9 +2030,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       let c = null;
       try {
         // Una miniatura tolta nel riquadro ha `tieni` falso; le altre partono.
-        const tenute = inviaFeedback ? Object.fromEntries(opts.allegati.filter((v) => v.tieni !== false).map((v) => [v.id, v.anteprima])) : null;
+        const qui = inviaFeedback ? opts.allegati.filter((v) => v.tieni !== false) : [];
+        const tenute = inviaFeedback ? Object.fromEntries(qui.map((v) => [v.id, v.anteprima])) : null;
         const conferma = {
-          type: MSG.FILO_CONFIRM_ACTION, action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute } : {}),
+          type: MSG.FILO_CONFIRM_ACTION, action, assistente: true, parole: paroleUtente(), ...(tenute ? { immaginiAiuto: tenute, allegatiFermi: qui.filter((v) => v.avviso).map((v) => v.id) } : {}),
         };
         c = await chrome.runtime.sendMessage(conferma);
         // La rilettura L0 (#1403.1) ha fermato la segnalazione: il riquadro lo dice, e un secondo sì la manda.

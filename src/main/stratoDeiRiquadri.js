@@ -27,6 +27,8 @@ const PUNTATORE_MS = 15000;
 const ID_MAX = 80;
 // Uno strato rimasto vuoto resta pronto per il riquadro dopo, poi se ne va: ogni strato è un processo.
 const VUOTO_MS = 60000;
+// Quanto si aspetta l'ultimo messaggio di uno strato buttato: di norma arriva in pochi ms, una foto a metà lo ritarda.
+const ADDIO_MS = 5000;
 const RITORNO_MS = 50;
 // Un riquadro che si chiude entro questo tempo da un gesto sullo strato l'ha chiuso quel gesto.
 const GESTO_CHIUSURA_MS = 2000;
@@ -116,7 +118,7 @@ function allegatiPuliti(a) {
   const conta = (n) => Math.max(0, Math.min(1e6, Math.floor(Number(n) || 0)));
   const immagini = (Array.isArray(a.immagini) ? a.immagini : [])
     .filter((im) => im && typeof im.dataUrl === 'string' && /^data:image\//i.test(im.dataUrl))
-    .map((im) => ({ dataUrl: im.dataUrl, nome: typeof im.nome === 'string' ? im.nome.slice(0, 500) : '' }));
+    .map((im) => ({ dataUrl: im.dataUrl, nome: typeof im.nome === 'string' ? im.nome.slice(0, 500) : '', ...(Number(im.ferma) > 0 ? { ferma: Number(im.ferma) } : {}) }));
   const lotto = typeof a.lotto === 'string' && /^[\w-]{1,64}$/.test(a.lotto) ? a.lotto : '';
   const out = {
     immagini, grandi: conta(a.grandi), rotte: conta(a.rotte), altri: conta(a.altri), nonScaricate: conta(a.nonScaricate),
@@ -752,7 +754,9 @@ class StratoDeiRiquadri {
       try { require('./services/permessiPagine').gestoNelloStrato(s.wc, input); } catch (_) {}
       try { if (vivo(s.wc)) this.suInput(s.wc, input); } catch (_) {}
     });
+    v.once('destroyed', () => perVista.delete(v));
     v.on('ipc-message', (_e, canale, dati) => {
+      if (s.buttato) { if (canale === 'riquadri:addio') this._chiudiVista(s); return; }
       if (/^riquadri:(stato|in-pagina|vuoto|lascia-passare)$/.test(canale)) this._dalloStrato(s, canale, dati);
     });
     v.on('ipc-message-sync', (e, canale) => {
@@ -789,6 +793,7 @@ class StratoDeiRiquadri {
   }
 
   _butta(s) {
+    if (s.buttato) return;
     clearTimeout(s.timerVuoto);
     clearInterval(s.timerRitorno);
     this._rilascia(s, s.wc, false);
@@ -802,19 +807,35 @@ class StratoDeiRiquadri {
     }
     const aveva = s.visibile && this._haTastiera(s);
     s.visibile = false;
-    const v = s.vista;
-    try { perVista.delete(v.webContents); } catch (_) {}
     try { if (this.win && !this.win.isDestroyed()) this.win.contentView.removeChildView(s.cornice); } catch (_) {}
-    try { if (vivo(v.webContents)) v.webContents.close(); } catch (_) {}
+    s.buttato = true;
+    // Chiusa di colpo, la vista non riceve il pagehide e perde ciò che stava mandando (#1664.2): glielo dice il main. Il
+    // gesto vero dato ai suoi riquadri resta suo: la pagina d'arrivo non lo eredita, e senza l'invio sarebbe rifiutato.
+    if (s.pronta) {
+      s.pronta = false;
+      s.vista.webContents._filoGestoUiAlle = s.gestoAlle || 0;
+      this._manda(s, 'riquadri:addio');
+      setTimeout(() => this._chiudiVista(s), ADDIO_MS).unref?.();
+    } else this._chiudiVista(s);
     if (aveva) this._restituisci(s, { forza: true });
+  }
+
+  _chiudiVista(s) {
+    try { if (vivo(s.vista.webContents)) s.vista.webContents.close(); } catch (_) {}
   }
 }
 
 // Chi sta sotto uno strato: la pagina per cui parla. null se il webContents non è uno strato dei riquadri.
 function paginaDelloStrato(wc) {
   const r = wc ? perVista.get(wc) : null;
-  if (!r || !vivo(r.s.wc)) return null;
+  if (!r || r.s.buttato || !vivo(r.s.wc)) return null;
   return { wc: r.s.wc, win: r.strato.win };
+}
+
+// La finestra di uno strato, anche mentre se ne va e la sua pagina non c'è già più: da lì l'ultimo messaggio resta
+// incognito, se la finestra lo è.
+function finestraDelloStrato(wc) {
+  return perVista.get(wc)?.strato.win || null;
 }
 
 // Lo strato pronto sopra una pagina: le spinte che vanno alla pagina vanno anche a lui, ritagliate per lei.
@@ -840,8 +861,8 @@ function stratoDaFotografare(wc) {
 // AIUTO_ALLA_PAGINA: solo uno strato chiede, e solo alla sua pagina.
 function aiutoAllaPagina(stratoWc, op, args) {
   const r = stratoWc ? perVista.get(stratoWc) : null;
-  if (!r || !vivo(r.s.wc)) return Promise.resolve({ ok: false });
+  if (!r || r.s.buttato || !vivo(r.s.wc)) return Promise.resolve({ ok: false });
   return r.strato._allaPagina(r.s, String(op || ''), args);
 }
 
-module.exports = { StratoDeiRiquadri, paginaDelloStrato, stratoDellaPagina, stratoDaFotografare, aiutoAllaPagina, ancoraNellaVista, scrive, modifica, INDIRIZZO, TIPI, OP_PAGINA };
+module.exports = { StratoDeiRiquadri, paginaDelloStrato, finestraDelloStrato, stratoDellaPagina, stratoDaFotografare, aiutoAllaPagina, ancoraNellaVista, scrive, modifica, INDIRIZZO, TIPI, OP_PAGINA };

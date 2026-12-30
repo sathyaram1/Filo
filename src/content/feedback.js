@@ -18,8 +18,7 @@
     || 'Tipo di file non supportato. Ammessi: immagini PNG, JPEG, GIF, WebP e BMP.';
   const ATTACH_ACCEPT = AttachTypes ? AttachTypes.ACCEPT : 'image/png,image/jpeg,image/gif,image/webp,image/bmp';
 
-  // Fallback prudente se il modulo condiviso non fosse caricato: si consentono solo le immagini
-  // raster note.
+  // Fallback prudente se il modulo condiviso non fosse caricato: si consentono solo le immagini raster note.
   function classifyAttachment(file) {
     if (AttachTypes && typeof AttachTypes.classify === 'function') {
       return AttachTypes.classify(file);
@@ -40,18 +39,21 @@
   let activeStack = null;
   // Stacca ciò che l'apertura ha agganciato fuori dal riquadro (#1096).
   let pulizia = null;
+  // La pagina se ne va col riquadro aperto; nello strato lo dice il main, che lì il pagehide non arriva.
+  let vaVia = null;
   // I testi in viaggio verso il server: un riquadro riaperto mentre aspettano non li ripropone come bozza (#1681).
   const inVolo = new Set();
   let daRiaprire = null;
   // L0 (#1403): la rilettura del testo parte dopo questa pausa nello scrivere, così all'invio è già pronta.
   const ANTICIPO_MS = 1500;
+  // Un avviso comparso da meno di così non l'ha ancora letto nessuno.
+  const LETTURA_MS = 1000;
 
   // Avvisa la shell dell'ingresso in annotazione, così l'ombra copre TUTTO Filo e non la sola area
   // pagina.
   function setShellDim(on) {
     try { chrome.runtime.sendMessage({ type: MSG.FEEDBACK_ANNOTATE, on: !!on }); } catch (_) {}
   }
-
 
   function close() {
     if (!activeRoot) return;
@@ -95,18 +97,8 @@
   // Object URL invece di dataUrl perché le CSP delle pagine ospiti bloccano img-src data:. Va
   // revocato quando l'immagine viene rimossa.
   function dataUrlToBlobUrl(dataUrl) {
-    try {
-      const m = /^data:([^;,]+)(;base64)?,(.*)$/.exec(dataUrl);
-      if (!m) return dataUrl;
-      const mime = m[1] || 'application/octet-stream';
-      const isB64 = !!m[2];
-      const raw = isB64 ? atob(m[3]) : decodeURIComponent(m[3]);
-      const buf = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
-      return URL.createObjectURL(new Blob([buf], { type: mime }));
-    } catch (_) {
-      return dataUrl;
-    }
+    const blob = global.SN_IMMAGINI_CHAT?.blobDa(dataUrl);
+    return blob ? URL.createObjectURL(blob) : dataUrl;
   }
 
   function icon(name, size) {
@@ -169,8 +161,9 @@
     pulizia = () => { for (const s of stacchi.splice(0).reverse()) { try { s(); } catch (_) {} } };
     setShellDim(true);
     // Abbandonando la pagina senza close() il content script muore e il velo della shell resterebbe
-    // appeso: va chiesto di toglierlo.
-    aggancia(window, 'pagehide', () => setShellDim(false), { once: true });
+    // appeso: va chiesto di toglierlo. Se «Invia» era già premuto, la segnalazione parte lo stesso (#1664.2).
+    vaVia = () => { setShellDim(false); if (premuto && activeRoot === root) parteSenzaRiquadro(); };
+    aggancia(window, 'pagehide', vaVia, { once: true });
     const staccaZoom = Popup?.attachZoomCompensation?.(root);
     if (typeof staccaZoom === 'function') stacchi.push(staccaZoom);
     // Stacking dei popup: sopra i box aperti prima, sotto quelli dopo. Il menu del tasto destro ha
@@ -405,12 +398,18 @@
       });
     }
     stacchi.push(revocaMiniature);
-    function renderThumbs() {
-      revocaMiniature();
-      thumbsEl.innerHTML = '';
-      images.forEach((img, i) => {
-        const wrap = document.createElement('div');
-        wrap.className = 'sn-fb-thumb';
+    // Ogni immagine col suo elemento: quella che arriva prende il posto del suo segnaposto, senza ridisegnare le altre.
+    const nodi = new WeakMap();
+    function miniatura(img) {
+      const wrap = document.createElement('div');
+      wrap.className = 'sn-fb-thumb';
+      nodi.set(img, wrap);
+      const togli = () => { images.splice(images.indexOf(img), 1); immaginiSegnate.delete(img); ultimoDetto = ''; bumpSubmissionId(); renderThumbs(); aggiornaStato(); };
+      if (img.attesa) {
+        wrap.classList.add('sn-fb-thumb--attesa');
+        wrap.title = img.name || 'immagine';
+        wrap.addEventListener('click', togli);
+      } else {
         if (immaginiSegnate.has(img)) wrap.classList.add('sn-fb-thumb--l0');
         const imEl = document.createElement('img');
         imEl.src = dataUrlToBlobUrl(img.dataUrl);
@@ -418,16 +417,21 @@
         imEl.alt = '';
         imEl.title = immaginiSegnate.has(img) ? 'Da ricontrollare: clicca per ingrandire' : 'Clicca per ingrandire';
         imEl.addEventListener('click', () => openLightbox(img.dataUrl));
-        const xBtn = document.createElement('button');
-        xBtn.type = 'button';
-        xBtn.className = 'sn-fb-thumb-x';
-        xBtn.setAttribute('aria-label', 'Rimuovi');
-        xBtn.textContent = '×';
-        xBtn.addEventListener('click', () => { images.splice(i, 1); immaginiSegnate.delete(img); bumpSubmissionId(); renderThumbs(); });
         wrap.appendChild(imEl);
-        wrap.appendChild(xBtn);
-        thumbsEl.appendChild(wrap);
-      });
+      }
+      const xBtn = document.createElement('button');
+      xBtn.type = 'button';
+      xBtn.className = 'sn-fb-thumb-x';
+      xBtn.setAttribute('aria-label', 'Rimuovi');
+      xBtn.textContent = '×';
+      xBtn.addEventListener('click', (e) => { e.stopPropagation(); togli(); });
+      wrap.appendChild(xBtn);
+      return wrap;
+    }
+    function renderThumbs() {
+      revocaMiniature();
+      thumbsEl.innerHTML = '';
+      for (const img of images) thumbsEl.appendChild(miniatura(img));
       files.forEach((f, i) => {
         const chip = document.createElement('div');
         chip.className = 'sn-fb-file-chip';
@@ -571,30 +575,42 @@
       if (classifyAttachment(blob) !== 'image') return null;
       return blob.size > MAX_ATTACH_BYTES ? { motivo: 'troppo grande (max 4 MB)' } : { file: blob };
     }
-    async function addImageFromBlob(blob) {
-      // Solo immagini raster note: esclude image/svg+xml, che è un documento attivo, e ogni altro
-      // tipo che si spacci per immagine.
+    // Solo immagini raster note o da ridisegnare: esclude image/svg+xml, che è un documento attivo, e ogni altro tipo
+    // che si spacci per immagine.
+    const eImmagine = (f) => classifyAttachment(f) === 'image' || !!global.SN_IMMAGINI_CHAT?.daRidisegnare?.(f);
+    // Il posto preso da un'immagine appena arriva: conta nel tetto, si vede subito e si può togliere (#1664.2).
+    function prendiPosto(f) {
+      if (!f || !eImmagine(f) || images.length >= MAX_IMAGES) return null;
+      const posto = { attesa: true, name: String(f.name || '') };
+      if (!images.some((x) => x.attesa)) inPreparazione.clear();
+      inPreparazione.add(posto);
+      images.push(posto);
+      thumbsEl.insertBefore(miniatura(posto), thumbsEl.querySelector('.sn-fb-file-chip'));
+      return posto;
+    }
+    async function addImageFromBlob(blob, posto) {
       if (!blob) return null;
-      if (images.length >= MAX_IMAGES) return scarto(blob, `oltre le ${MAX_IMAGES} immagini ammesse`, 'immagine incollata');
+      if (!eImmagine(blob)) return scarto(blob, TIPO_NO, 'immagine');
+      if (!posto) return scarto(blob, `oltre le ${MAX_IMAGES} immagini ammesse`, 'immagine incollata');
+      if (!images.includes(posto)) return null;
       const pronta = await preparaImmagine(blob);
       if (!pronta) return scarto(blob, TIPO_NO, 'immagine');
       if (pronta.motivo) return scarto(blob, pronta.motivo, 'immagine incollata');
       const dataUrl = await blobToDataUrl(pronta.file);
-      // Due gesti di fila: mentre si rimpiccioliva la prima, la seconda può aver preso l'ultimo posto.
-      if (images.length >= MAX_IMAGES) return scarto(blob, `oltre le ${MAX_IMAGES} immagini ammesse`, 'immagine incollata');
-      // Il nome resta sul computer: lo leggono l'avviso degli allegati non partiti e l'elenco delle segnalazioni.
-      images.push({ dataUrl, name: String(blob.name || '') });
+      if (!images.includes(posto)) return null;
+      delete posto.attesa;
+      Object.assign(posto, { dataUrl, avviso: pronta.avviso || '', dalle: Date.now() });
+      nodi.get(posto)?.replaceWith(miniatura(posto));
       bumpSubmissionId();
-      renderThumbs();
-      return pronta.avviso ? { name: String(blob.name || 'immagine'), avviso: pronta.avviso } : null;
+      return null;
     }
 
-    async function addAttachment(file) {
+    async function addAttachment(file, posto) {
       if (!file) return null;
       // Stesso filtro per «Allega» e per il drop: `accept` non vincola né il drop né la scelta
       // «Tutti i file», quindi la whitelist va applicata qui, sul tipo reale.
       const kind = classifyAttachment(file);
-      if (kind === 'image' || global.SN_IMMAGINI_CHAT?.daRidisegnare?.(file)) return addImageFromBlob(file);
+      if (eImmagine(file)) return addImageFromBlob(file, posto);
       if (!kind) return scarto(file, TIPO_NO, 'allegato');
       if (files.length >= MAX_FILES) return scarto(file, `oltre i ${MAX_FILES} file ammessi`, 'allegato');
       if (file.size > MAX_ATTACH_BYTES) return scarto(file, 'troppo grande (max 4 MB)', 'allegato');
@@ -612,91 +628,96 @@
     }
 
     // Tutti gli allegati di un gesto (una scelta, un rilascio, un incolla), poi un messaggio solo per quelli rimasti fuori.
+    // Finché un lavoro è in corso, «Invia» lo aspetta (#1664.2).
+    const lavori = new Set();
+    // Le immagini arrivate dall'ultima volta che nessuna si preparava, e i documenti ancora da leggere.
+    const inPreparazione = new Set();
+    const daLeggere = new Set();
+    let durante = null;
+    let ultimoDetto = '';
+    // Sotto le miniature: il messaggio di adesso, poi ciò che vale finché l'immagine è allegata (una GIF che parte ferma).
+    let messaggio = '';
+    let fermato = false;
+    function aggiornaStato(nuovo = messaggio) {
+      messaggio = durante ? global.SN_ALLEGATI_SEGNALAZIONE.contoFoto(images.filter((x) => inPreparazione.has(x))) || 'Preparo gli allegati…' : nuovo;
+      const avvisi = images.filter((x) => x.avviso).map((x) => `«${x.name || 'immagine'}» ${x.avviso}.`);
+      if (!avvisi.length) fermato = false;
+      statusEl.textContent = [messaggio, fermato ? 'Non è ancora partito: leggi qui sotto e, se va bene, premi di nuovo «Invia».' : '', ...avvisi]
+        .filter(Boolean).join('\n');
+    }
     async function allega(lista, aggiungi = addAttachment) {
+      const lavoro = allegaTutti(lista, aggiungi);
+      lavori.add(lavoro);
+      try {
+        const detto = await lavoro;
+        ultimoDetto = detto;
+        if (durante) { if (detto) durante.push(detto); } else if (lista.length) aggiornaStato(detto);
+      } finally { lavori.delete(lavoro); }
+    }
+    async function allegaTutti(lista, aggiungi) {
       const fuori = [];
-      const avvisi = [];
-      for (const f of lista) {
-        const no = await aggiungi(f);
-        if (no && no.avviso) avvisi.push(`«${no.name}» ${no.avviso}.`);
-        else if (no) fuori.push(no);
+      const voci = lista.map((f) => [f, prendiPosto(f)]);
+      for (const [f, posto] of voci) if (!posto && !eImmagine(f) && classifyAttachment(f)) daLeggere.add(f);
+      if (voci.some(([, p]) => p)) { bumpSubmissionId(); aggiornaStato(); }
+      for (const [f, posto] of voci) {
+        if (activeRoot !== root) break;
+        const no = await aggiungi(f, posto).catch(() => scarto(f, 'non si legge', 'allegato'));
+        daLeggere.delete(f);
+        if (posto?.attesa && images.includes(posto)) { images.splice(images.indexOf(posto), 1); nodi.get(posto)?.remove(); }
+        aggiornaStato();
+        if (no) fuori.push(no);
       }
-      if (!fuori.length) { if (lista.length) statusEl.textContent = avvisi.join(' '); return; }
+      if (!fuori.length) return '';
       const elenco = Feedback?.fraseAllegatiSaltati ? Feedback.fraseAllegatiSaltati(fuori)
         : fuori.map((f) => `«${f.name}»: ${f.reason}`).join('; ');
       const tipi = fuori.some((f) => f.reason === TIPO_NO)
         ? ` ${(AttachTypes && AttachTypes.AMMESSI) ? `Ammessi: ${AttachTypes.AMMESSI}.` : ATTACH_REJECT_MSG}` : '';
-      statusEl.textContent = [`${fuori.length === 1 ? 'Non allegato' : 'Non allegati'} ${elenco}.${tipi}`, ...avvisi].join(' ');
+      return `${fuori.length === 1 ? 'Non allegato' : 'Non allegati'} ${elenco}.${tipi}`;
     }
 
-    function caricaImmagine(src) {
-      return new Promise((resolve) => {
-        if (!src) { resolve(null); return; }
-        const im = new Image();
-        im.onload = () => resolve(im);
-        im.onerror = () => resolve(null);
-        im.src = src;
-      });
+    // «Invia» premuto con delle foto ancora in preparazione: il conto si vede, e parte appena sono pronte. Torna quello
+    // che c'era da dire sugli allegati arrivati intanto, o null se intanto il riquadro è stato chiuso.
+    async function aspettaAllegati() {
+      durante = [];
+      statusEl.classList.add('sn-fb-status--attesa');
+      aggiornaStato();
+      while (lavori.size && activeRoot === root) await Promise.allSettled([...lavori]);
+      const detto = durante.join(' ');
+      durante = null;
+      statusEl.classList.remove('sn-fb-status--attesa');
+      return activeRoot === root ? detto : null;
     }
 
-    // La schermata sale solo sotto il tetto degli allegati (#1667): PNG se ci sta, poi WebP più leggero, poi più
-    // piccola. Un PNG di uno schermo grande ad alta densità passa facilmente i 4 MB, e il deposito lo rifiuterebbe.
-    function entroIlTetto(c) {
-      const sotto = (u) => Feedback.byteDiDataUrl(u) < MAX_ATTACH_BYTES;
-      let u = c.toDataURL('image/png');
-      if (sotto(u)) return u;
-      for (const q of [0.92, 0.8, 0.65]) {
-        u = c.toDataURL('image/webp', q);
-        if (sotto(u)) return u;
-      }
-      let w = c.width;
-      let h = c.height;
-      for (let i = 0; i < 8 && w > 64 && h > 64; i++) {
-        w = Math.round(w * 0.75);
-        h = Math.round(h * 0.75);
-        const r = document.createElement('canvas');
-        r.width = w; r.height = h;
-        r.getContext('2d').drawImage(c, 0, 0, w, h);
-        u = r.toDataURL('image/webp', 0.8);
-        r.width = 0; r.height = 0;
-        if (sotto(u)) return u;
-      }
-      return null;
+    // Da «Invia» alla partenza: cosa rileggere e quali avvisi l'utente aveva già davanti. Null se niente sta partendo.
+    let premuto = null;
+    // Instradato dal main perché la CSP della pagina ospite blocca i fetch verso firestore e firebasestorage dal preload; il
+    // main usa undici (Node) e non è soggetto a quella CSP. Nello strato la pagina è quella sotto, non il documento dello strato.
+    // Il segno dell'installazione (clientId, clientIdHash) lo mette il main, per ogni pagina (#1822).
+    function componi(immagini) {
+      const sotto = global.SN_FILO_UI?.nelloStrato ? global.SN_PAGINA_SOTTO : null;
+      return {
+        text: textEl.value.trim(),
+        url: sotto ? String(sotto.url || '') : location.href,
+        title: sotto ? String(sotto.titolo || '') : document.title,
+        userAgent: navigator.userAgent,
+        // Il nome resta sul computer: lo leggono l'avviso degli allegati non partiti e l'elenco delle segnalazioni.
+        images: immagini.map(({ dataUrl, name }) => ({ dataUrl, name })),
+        files: files.slice(),
+        submissionId,
+      };
     }
-
-    // Un'immagine sola di tutta l'app: la barra in alto (se ci si è disegnato) sopra la pagina coi suoi tratti.
-    async function schermataAnnotata(shotDataUrl, topbarDataUrl) {
-      const [pagina, barra] = await Promise.all([caricaImmagine(shotDataUrl), caricaImmagine(topbarDataUrl)]);
-      if (!pagina && !barra) return null;
-      const c = document.createElement('canvas');
-      try {
-        const w = pagina ? (pagina.naturalWidth || window.innerWidth) : barra.naturalWidth;
-        const barH = barra ? Math.round(barra.naturalHeight * (w / Math.max(1, barra.naturalWidth))) : 0;
-        const pagH = pagina ? (pagina.naturalHeight || window.innerHeight) : 0;
-        c.width = w; c.height = barH + pagH;
-        const cx = c.getContext('2d');
-        if (barra) cx.drawImage(barra, 0, 0, w, barH);
-        if (pagina) {
-          cx.drawImage(pagina, 0, barH, w, pagH);
-          const sx = w / Math.max(1, window.innerWidth);
-          const sy = pagH / Math.max(1, window.innerHeight);
-          cx.lineCap = 'round';
-          cx.lineJoin = 'round';
-          for (const s of strokes) {
-            if (s.points.length < 1) continue;
-            cx.strokeStyle = s.color;
-            cx.lineWidth = s.width * Math.max(sx, sy);
-            cx.beginPath();
-            s.points.forEach((p, i) => (i ? cx.lineTo(p.x * sx, barH + p.y * sy) : cx.moveTo(p.x * sx, barH + p.y * sy)));
-            if (s.points.length === 1) cx.lineTo(s.points[0].x * sx + 0.1, barH + s.points[0].y * sy + 0.1);
-            cx.stroke();
-          }
-        }
-        return entroIlTetto(c);
-      } catch (_) {
-        return null;
-      } finally {
-        c.width = 0; c.height = 0;
-      }
+    // La pagina se ne va fra «Invia» e la partenza: parte ciò che è pronto, e il main dice cosa manca. Una GIF ferma di
+    // cui nessuno aveva letto l'avviso conta fra ciò che manca.
+    function parteSenzaRiquadro() {
+      const { rileggi, visti } = premuto;
+      premuto = null;
+      const pronte = images.filter((x) => !x.attesa && (!x.avviso || visti.has(x)));
+      const mancano = images.length - pronte.length + daLeggere.size + (shotArmed || hasAnyDrawing() ? 1 : 0);
+      const totale = pronte.length + files.length + mancano;
+      // La bozza la toglie il main quando la segnalazione è al sicuro nella coda.
+      clearTimeout(saveTimer); saveTimer = null; saveDraft();
+      try { chrome.runtime.sendMessage({ type: MSG.SUBMIT_FEEDBACK, payload: componi(pronte), rileggi, senzaRiquadro: { mancano, totale } })?.catch?.(() => {}); } catch (_) {}
+      close();
     }
 
     cancelBtn.addEventListener('click', close);
@@ -783,25 +804,47 @@
     let inviando = false;
     async function invia({ rileggi }) {
       if (inviando || activeRoot !== root) return;
+      // Le foto lasciate prima di «Invia» partono anche se si stanno ancora preparando (#1664.2). Il riquadro resta aperto:
+      // chiuso, lo strato sopra un sito può sparire con loro. «Chiudi» ferma l'invio, e il testo resta in bozza.
+      let suiAllegati = '';
+      fermato = false;
+      const visti = new Set(images.filter((x) => Date.now() - x.dalle > LETTURA_MS));
+      premuto = { rileggi: rileggi !== false, visti };
+      if (lavori.size) {
+        inviando = true;
+        sendBtn.disabled = true;
+        suiAllegati = await aspettaAllegati();
+        inviando = false;
+        sendBtn.disabled = false;
+        if (suiAllegati === null) { premuto = null; return; }
+      }
+      // Che una GIF parte ferma si legge prima dell'invio, anche se «Invia» è arrivato prima dell'avviso o insieme.
+      if (images.some((x) => x.avviso && !visti.has(x))) {
+        premuto = null;
+        fermato = true;
+        aggiornaStato(suiAllegati);
+        return;
+      }
       const text = textEl.value.trim();
       const wantShot = shotArmed || hasAnyDrawing();
       if (!text && images.length === 0 && files.length === 0 && !wantShot) {
-        statusEl.textContent = 'Scrivi qualcosa, allega un file/immagine o annota lo schermo.';
+        premuto = null;
+        aggiornaStato(suiAllegati || ultimoDetto || 'Scrivi qualcosa, allega un file/immagine o annota lo schermo.');
         return;
       }
       // Un esito che arriva col riquadro già chiuso (Esc durante l'invio) si legge in un avviso.
       const dici = (testo) => {
         statusEl.classList.remove('sn-fb-status--attesa');
-        if (activeRoot === root) statusEl.textContent = testo;
+        if (activeRoot === root) aggiornaStato(testo);
         else Popup?.showToast?.(testo, { duration: 6000 });
       };
-      const riprova = (testo) => { dici(testo); sendBtn.disabled = false; cancelBtn.disabled = false; inviando = false; };
+      const riprova = (testo) => { premuto = null; dici(testo); sendBtn.disabled = false; cancelBtn.disabled = false; inviando = false; };
       const testoInviato = textEl.value;
       inVolo.add(testoInviato);
       inviando = true;
       sendBtn.disabled = true;
       cancelBtn.disabled = true;
-      statusEl.textContent = 'Invio in corso…';
+      aggiornaStato('Invio in corso…');
       statusEl.classList.add('sn-fb-status--attesa');
       // Dopo la chiusura il feedback torna indietro intatto, con quello che L0 ha visto o con l'errore (#1403).
       let partito = null;
@@ -833,7 +876,7 @@
             } catch (_) {}
           }
           root.style.visibility = '';
-          const full = (shot || topbarShot) ? await schermataAnnotata(shot, topbarShot) : null;
+          const full = (shot || topbarShot) ? await global.SN_IMMAGINI_CHAT.schermataAnnotata(shot, topbarShot, strokes, MAX_ATTACH_BYTES) : null;
           const perche = foto?.motivo === 'misura'
             ? 'la pagina non ha risposto in tempo, e senza sapere dove sono i campi password o carta non la mando.'
             : foto?.motivo === 'riquadri'
@@ -855,20 +898,10 @@
           riprova(senzaSchermata || 'Scrivi qualcosa, allega un file/immagine o annota lo schermo.');
           return;
         }
-        // Instradato dal main perché la CSP della pagina ospite blocca i fetch verso firestore e
-        // firebasestorage dal preload; il main usa undici (Node) e non è soggetto a quella CSP.
-        // Nello strato la pagina è quella sotto, non il documento dello strato.
-        const sotto = global.SN_FILO_UI?.nelloStrato ? global.SN_PAGINA_SOTTO : null;
-        const payload = {
-          text,
-          url: sotto ? String(sotto.url || '') : location.href,
-          title: sotto ? String(sotto.titolo || '') : document.title,
-          userAgent: navigator.userAgent,
-          // Il segno dell'installazione (clientId, clientIdHash) lo mette il main, per ogni pagina (#1822).
-          images: outImages,
-          files: files.slice(),
-          submissionId,
-        };
+        // La pagina se n'è andata durante lo scatto: è già partito da sé.
+        if (!premuto) return;
+        premuto = null;
+        const payload = componi(outImages);
         partito = { images: outImages.slice(), files: files.slice(), submissionId };
         // Il riquadro si chiude subito (#1403): il feedback è al sicuro nella coda del main, e se torna indietro
         // si riapre intatto. Chiuso con Esc durante lo scatto, il riquadro aperto adesso è un altro: resta (#1681).
@@ -883,7 +916,7 @@
         attesa = Popup?.showToast?.('Sto inviando il feedback', { duration: 0 }) || null;
         const res = await chrome.runtime.sendMessage({ type: MSG.SUBMIT_FEEDBACK, payload, rileggi: rileggi !== false });
         if (!res?.ok && res?.rilettura) {
-          riapri({ rilettura: res.rilettura });
+          riapri({ rilettura: res.rilettura, messaggio: suiAllegati });
           return;
         }
         if (!res?.ok) {
@@ -896,15 +929,17 @@
         try { attesa?.close?.(); } catch (_) {}
         // Una segnalazione si ringrazia e basta (#3148): nessun premio, nessuna cifra.
         // «Inviato» solo a consegna avvenuta (#1667); gli allegati saltati li dice l'avviso nella finestra.
-        const detto = res.consegnato ? 'Grazie! Feedback inviato.' : 'Feedback in partenza: arriva da solo appena c’è rete.';
-        const conSchermata = senzaSchermata ? ` ${senzaSchermata}` : '';
-        Popup?.showToast?.(`${detto}${conSchermata}`,
-          { duration: senzaSchermata ? 5500 : (!res.consegnato ? 4000 : 2800) });
+        const n = res.saltati ? 0 : partito.images.length;
+        const conto = n ? `, con ${n === 1 ? 'un’immagine' : `${n} immagini`}` : '';
+        const detto = res.consegnato ? `Grazie! Feedback inviato${conto}.` : 'Feedback in partenza: arriva da solo appena c’è rete.';
+        const altro = [suiAllegati, senzaSchermata].filter(Boolean).join(' ');
+        Popup?.showToast?.([detto, altro].filter(Boolean).join(' '),
+          { duration: altro ? 5500 : (!res.consegnato ? 4000 : 2800) });
       } catch (e) {
         console.error('[SN feedback] submit', e);
         root.style.visibility = '';
         const frase = e?.fraseGiaPronta ? String(e.message) : ('Errore invio: ' + (e?.message || e));
-        if (partito) riapri({ messaggio: frase });
+        if (partito) riapri({ messaggio: [frase, suiAllegati].filter(Boolean).join(' ') });
         else riprova(frase);
       } finally {
         inVolo.delete(testoInviato);
@@ -953,9 +988,9 @@
     if (ripresa) {
       renderThumbs();
       if (ripresa.rilettura) mostraRilettura(ripresa.rilettura);
-      if (ripresa.messaggio) statusEl.textContent = String(ripresa.messaggio);
+      aggiornaStato(String(ripresa.messaggio || ''));
     }
   }
 
-  global.SN_FEEDBACK_UI = { open, close };
+  global.SN_FEEDBACK_UI = { open, close, paginaVia: () => vaVia?.() };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

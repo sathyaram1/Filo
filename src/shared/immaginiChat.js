@@ -111,9 +111,27 @@
   // trasparenza di un logo); oltre il tetto si rimpicciolisce in JPEG finché ci sta. Con `fondo` ('#rrggbb', il colore
   // della pagina sotto l'immagine) una trasparenza si riempie come la mostrava la pagina: chi legge vede quello che
   // vedeva l'utente, non una scritta chiara su bianco.
-  function perLaChat(blob, { fondo = '' } = {}) {
+  async function perLaChat(blob, { fondo = '' } = {}) {
     const f = COLORE.test(String(fondo)) ? String(fondo) : '';
-    return entroIlTetto(blob, tetti().tettoImmagineByte || 4 * 1024 * 1024, tetti().latoRimpicciolita || 2048, f);
+    const tetto = tetti().tettoImmagineByte || 4 * 1024 * 1024;
+    const url = await entroIlTetto(blob, tetto, tetti().latoRimpicciolita || 2048, f);
+    if (url && blob.size > tetto && await animata(blob)) segnaFermata(url, blob.size);
+    return url;
+  }
+
+  // Le GIF animate che la chat ha già rimpicciolito a un fotogramma, col peso di prima: chi poi le manda con una
+  // segnalazione lo deve sapere, e dal JPEG non si vede più. Una firma, non i byte.
+  const fermate = new Map();
+  const firma = (dataUrl) => `${dataUrl.length}:${dataUrl.slice(-200)}`;
+  function segnaFermata(dataUrl, byte) {
+    if (typeof dataUrl === 'string' && dataUrl && Number(byte) > 0) fermate.set(firma(dataUrl), Number(byte));
+  }
+  const pesoFermata = (dataUrl) => (typeof dataUrl === 'string' && fermate.get(firma(dataUrl))) || 0;
+  // Segue il nome del file fra virgolette, uguale in ogni punto che allega.
+  function avvisoFerma(byte) {
+    const N = global.SN_NUMERI;
+    const peso = N ? `pesa ${N.byte(byte, { perEccesso: true })}, e ` : '';
+    return `parte ferma: ${peso}oltre i 4 MB parte solo il primo fotogramma. Per mandarla in movimento, accorciala`;
   }
 
   async function entroIlTetto(blob, tetto, lato, fondo = '') {
@@ -179,9 +197,9 @@
     }
     return n;
   }
-  const AVVISO_FERMA = 'entrata ferma, perché l’animazione non stava nei 4 MB';
+  const eGif = (file) => /^image\/gif$/i.test(file.type || '') || /\.gif$/i.test(String(file.name || ''));
   async function animata(file) {
-    try { return fotogrammiGif(new Uint8Array(await file.arrayBuffer())) > 1; } catch (_) { return false; }
+    try { return eGif(file) && fotogrammiGif(new Uint8Array(await file.arrayBuffer())) > 1; } catch (_) { return false; }
   }
 
   // Una foto del telefono passa spesso i 4 MB, e un AVIF non era fra i tipi ammessi (#1664): prima di rifiutarla si
@@ -197,13 +215,86 @@
     const url = await entroIlTetto(file, tetto, LATO_SEGNALAZIONE);
     const blob = url ? blobDa(url) : null;
     if (!blob) return { motivo: buona ? `troppo grande (max ${Math.round(tetto / 1048576)} MB)` : MOTIVO_FORMATO };
-    const gif = /^image\/gif$/i.test(file.type || '') || /\.gif$/i.test(nome);
-    const avviso = gif && await animata(file) ? { avviso: AVVISO_FERMA } : {};
+    const avviso = await animata(file) ? { avviso: avvisoFerma(file.size) } : {};
     try { return { file: new File([blob], nome || 'immagine', { type: blob.type }), ...avviso }; } catch (_) {
       blob.name = nome;
       return { file: blob, ...avviso };
     }
   }
 
-  global.SN_IMMAGINI_CHAT = { perLaChat, perLaSegnalazione, daRidisegnare, fotogrammiGif, blobDa, byteDi, LETTA, INTERA };
+  function caricaImmagine(src) {
+    return new Promise((resolve) => {
+      if (!src) { resolve(null); return; }
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = src;
+    });
+  }
+
+  // La schermata sale solo sotto il tetto degli allegati (#1667): PNG se ci sta, poi WebP più leggero, poi più
+  // piccola. Un PNG di uno schermo grande ad alta densità passa facilmente i 4 MB, e il deposito lo rifiuterebbe.
+  function telaEntro(c, tetto) {
+    const sotto = (u) => byteDi(u) < tetto;
+    let u = c.toDataURL('image/png');
+    if (sotto(u)) return u;
+    for (const q of [0.92, 0.8, 0.65]) {
+      u = c.toDataURL('image/webp', q);
+      if (sotto(u)) return u;
+    }
+    let w = c.width;
+    let h = c.height;
+    for (let i = 0; i < 8 && w > 64 && h > 64; i++) {
+      w = Math.round(w * 0.75);
+      h = Math.round(h * 0.75);
+      const r = document.createElement('canvas');
+      r.width = w; r.height = h;
+      r.getContext('2d').drawImage(c, 0, 0, w, h);
+      u = r.toDataURL('image/webp', 0.8);
+      r.width = 0; r.height = 0;
+      if (sotto(u)) return u;
+    }
+    return null;
+  }
+
+  // Un'immagine sola di tutta l'app per il riquadro «Invia feedback»: la barra in alto (se ci si è disegnato) sopra la
+  // pagina coi suoi tratti. null se non si riesce.
+  async function schermataAnnotata(shotDataUrl, topbarDataUrl, tratti, tetto) {
+    const [pagina, barra] = await Promise.all([caricaImmagine(shotDataUrl), caricaImmagine(topbarDataUrl)]);
+    if (!pagina && !barra) return null;
+    const c = document.createElement('canvas');
+    try {
+      const w = pagina ? (pagina.naturalWidth || window.innerWidth) : barra.naturalWidth;
+      const barH = barra ? Math.round(barra.naturalHeight * (w / Math.max(1, barra.naturalWidth))) : 0;
+      const pagH = pagina ? (pagina.naturalHeight || window.innerHeight) : 0;
+      c.width = w; c.height = barH + pagH;
+      const cx = c.getContext('2d');
+      if (barra) cx.drawImage(barra, 0, 0, w, barH);
+      if (pagina) {
+        cx.drawImage(pagina, 0, barH, w, pagH);
+        const sx = w / Math.max(1, window.innerWidth);
+        const sy = pagH / Math.max(1, window.innerHeight);
+        cx.lineCap = 'round';
+        cx.lineJoin = 'round';
+        for (const s of tratti) {
+          if (s.points.length < 1) continue;
+          cx.strokeStyle = s.color;
+          cx.lineWidth = s.width * Math.max(sx, sy);
+          cx.beginPath();
+          s.points.forEach((p, i) => (i ? cx.lineTo(p.x * sx, barH + p.y * sy) : cx.moveTo(p.x * sx, barH + p.y * sy)));
+          if (s.points.length === 1) cx.lineTo(s.points[0].x * sx + 0.1, barH + s.points[0].y * sy + 0.1);
+          cx.stroke();
+        }
+      }
+      return telaEntro(c, tetto);
+    } catch (_) {
+      return null;
+    } finally {
+      c.width = 0; c.height = 0;
+    }
+  }
+
+  global.SN_IMMAGINI_CHAT = {
+    schermataAnnotata, perLaChat, perLaSegnalazione, daRidisegnare, fotogrammiGif, segnaFermata, pesoFermata, avvisoFerma, blobDa, comeDataUrl, byteDi, LETTA, INTERA,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
