@@ -404,10 +404,11 @@ async function main() {
   const versione = String(process.env.VERSIONE || '').trim();
   const impronteDi = versione ? await lettoreImpronte() : null;
   const rilasci = versione ? await leggiRilasci({ repo: process.env.REPO, token: process.env.GH_TOKEN, impronteDi }) : null;
+  const passo = passoFallito(esiti);
   const { titolo, testo } = componiAllarme({
     piattaforma,
     versione,
-    passo: passoFallito(esiti),
+    passo,
     esecuzione: process.env.ESECUZIONE,
     repo: process.env.REPO,
     mancanti: process.env.MANCANTI,
