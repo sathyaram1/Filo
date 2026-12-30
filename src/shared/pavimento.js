@@ -1378,11 +1378,15 @@
     return INIZIO_SPIEGAZIONE.test(parole[0]) || PAROLA_DI_CAMBIO.test(parole[0])
       || (parole.some((x) => /\d/.test(x)) && parole.some((x) => MISURA.test(x) || TEMPO.test(x)));
   }
-  // Una barra protetta («\|») sta dentro la cella, come nel Markdown: «| mario | Nyckel\|2024 |» ha due celle, e la
-  // password è la seconda intera (#2673.29). Ogni lettura delle celle a barre passa di qui.
-  const BARRA_DI_CELLA = /(?<!\\)\|/;
-  const celleFraBarre = (riga) => riga.trim().replace(/^\||(?<!\\)\|$/g, '').split(BARRA_DI_CELLA);
+  if (!global.SN_TABELLE_SEGRETE && typeof require === 'function') require('./tabelleSegrete.js');
+  const { celleFraBarre } = global.SN_TABELLE_SEGRETE;
+  const TABELLE = global.SN_TABELLE_SEGRETE.crea({ colonnaSegreta, valoreDiColonna, nominaColonna, senzaForma: SENZA_FORMA });
+  // Accanto a «Password» in un'intestazione c'è il nome di un'altra colonna (#2765), non il valore; in una scheda, o con
+  // la forma di una password che un nome di campo («user_name») non ha, resta il valore.
+  const nomeDiColonna = (testa, cella) => !testa.scheda && (!formaVicina(cella.trim()) || /\s/.test(cella.trim()) || /^[a-z]+(?:_[a-z]+)*$/i.test(cella.trim()));
   function etichette(s, out) {
+    const tabelle = TABELLE.aBarre(s);
+    const teste = tabelle.filter((t) => t.separata).map((t) => t.testa);
     alPostoDelValore(s, out);
     fraseDopo(s, out);
     fraVirgolette(s, out);
