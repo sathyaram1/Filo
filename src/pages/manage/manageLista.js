@@ -265,7 +265,7 @@
     }
 
     return {
-      LIST_TABS, RIGHE, renderList, apriDomandaDelFeedback,
+      LIST_TABS, RIGHE, renderList, apriDomandaDelFeedback, descriviRiga, clicSuRiga,
       get disegni() { return disegni; },
     };
   }
