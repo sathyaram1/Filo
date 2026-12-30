@@ -86,9 +86,9 @@
       const pct = a.totale > 0 ? `${Math.min(100, Math.round((100 * (a.ricevuti || 0)) / a.totale))}%` : '';
       return { durata, riga: I18n.t('popup_transcribe_fetching', pct).trim() };
     }
-    if (!(Number.isFinite(a.totale) && a.totale > 0)) return { durata };
-    const riga = I18n.t('popup_transcribe_progress', String(a.fatti || 0), String(a.totale));
-    return { durata, riga, meta: durata ? `${riga} • ${durata}` : riga };
+    if (!fatti) return { durata };
+    const riga = I18n.t('popup_transcribe_progress', fatti, a.durata);
+    return { durata, riga, meta: riga };
   }
 
   // I lettori disegnati dal sito: il vocale di WhatsApp Web è un riquadro suo, con un <audio> nascosto o creato fuori dal
