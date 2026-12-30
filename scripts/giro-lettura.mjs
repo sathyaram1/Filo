@@ -182,6 +182,17 @@ export function righeDoppioni(dp) {
   return [`Unioni: ${u.length ? u.map(gruppo).join(', ') : '-'}. Doppioni da archiviare: ${d.length ? d.map((x) => `#${x.numero} (di #${x.doppioneDi})`).join(', ') : '-'}.`];
 }
 
+// I codici del server che dicono all'owner cosa fare adesso; gli altri si leggono com'è il codice (#3798).
+const MOTIVI = {
+  proposta_fidato: 'è fidata: la chiusura è solo proposta, nel recap',
+  originale_chiuso: 'l\'originale è già chiuso',
+  cambiato_dopo_lettura: 'è cambiata dopo la lettura',
+  lettura_ignota: 'non si sa quale testo è stato letto',
+  esito_scaduto: 'il giudizio ha più di 3 giorni',
+  fiducia_mista: 'unione fra fidate e non fidate',
+};
+const detto = (motivo) => MOTIVI[motivo] || motivo;
+
 /** Quello che il server ha applicato. PURA. */
 export function righeApplicato(r) {
   const a = (l) => l || [];
