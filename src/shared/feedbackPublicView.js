@@ -152,8 +152,7 @@
 
     const publicMap = FS().PUBLIC_MAP || {};
     const card = {
-      // Il titolo ripulito dal server (#3794); quello originale solo finché lui non è arrivato.
-      name: str(fb.titoloPubblico || fb.name, 200),
+      name: titoloPubblico(fb, status),
       seq: int(fb.seq, 1000000),
       subSeq: int(fb.subSeq, 100000),
       status,
