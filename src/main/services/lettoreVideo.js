@@ -485,7 +485,16 @@ async function condividiVideo(a) {
 const copiaTenuta = (sender, url) => downloads().list(downloads().scopeOfWindow(sender.win))
   .find((r) => r.state === 'completed' && !r.missing && r.savePath && senzaPunto(r.url) === senzaPunto(url) && L().eVideo(r.savePath)) || null;
 
-// La pagina d'errore del sito al posto di un video. Vale per ciò che si è già visto qui, e per l'indirizzo di un file video
+// L'indirizzo che la scheda non ha raggiunto (sito giù, niente rete), quando mostra la pagina d'errore di Filo.
+function nonArrivato(sender) {
+  try {
+    if (sender.frame && sender.frame !== sender.wc.mainFrame) return '';
+    const p = globalThis.SN_NET_ERROR.parse(sender.wc.getURL());
+    return p && Number(p.code) < 0 && /^https?:/i.test(p.target || '') ? p.target : '';
+  } catch (_) { return ''; }
+}
+
+// La pagina d'errore del sito al posto di un video.Vale per ciò che si è già visto qui, e per l'indirizzo di un file video
 // che il sito dice di non avere più: un altro no può essere una pagina che serve (un accesso).
 // `codice`: la risposta del sito, che la pagina conosce prima che qui arrivi l'evento della navigazione.
 async function assente(sender, codice) {
