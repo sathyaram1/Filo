@@ -46,8 +46,8 @@ data class Richiesta(
     val modello: String? = null,
     /** La parte di Filo che chiede: la spesa si conta anche per parte (`RigaSpesa.perche`). */
     val perche: String = "modello",
-    /** Quanto ragiona prima di rispondere: low, medium, high. */
-    val sforzo: String = "medium",
+    /** Quanto ragiona prima di rispondere: low, medium, high. Nullo: quanto di solito il modello che risponde. */
+    val sforzo: String? = null,
     /** L'utente non l'ha chiesta: quando resta poco della settimana si ferma lei, per lasciare il posto alle sue domande. */
     val daSola: Boolean = false,
 )
