@@ -897,9 +897,13 @@ function trova(testo, { sotto = false } = {}) {
   try {
     // Un testo lungo che ripete la stessa domanda e la stessa risposta si legge una volta sola.
     const viste = new Set();
-    for (const r of richieste(l)) {
+    // Una tabella con la colonna della password non è una richiesta né una risposta: le sue celle le toglie il pavimento.
+    const P = globalThis.SN_PAVIMENTO || require('./pavimento.js');
+    const t = richieste(l).length ? minuscolo(P.senzaTabelle(String(testo))) : l;
+    const chat = t.length === l.length ? t : l;
+    for (const r of richieste(chat)) {
       if (sotto && (r.tipo !== 'password' || !(l[r.fine - 1] === '\n' || /^[^\S\n]*\n/.test(l.slice(r.fine, r.fine + 200))))) continue;
-      const dopo = l.slice(r.fine, r.fine + RISPOSTA_MAX);
+      const dopo = chat.slice(r.fine, r.fine + RISPOSTA_MAX);
       const risposta = r.tipo === 'password' ? dopo : rispostaAlCodice(l, r);
       const k = `${r.tipo}:${risposta}`;
       if (!viste.has(k)) { viste.add(k); out.push(...valoriRisposta(risposta, r.tipo, r.chiesta || (r.senzaValore && unaParola(risposta)))); }
