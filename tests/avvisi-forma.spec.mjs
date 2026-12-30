@@ -191,7 +191,7 @@ async function provaVolo(app, shell, avvisi, scala, { sopra = null } = {}) {
     window.__volo = null;
     new MutationObserver((muts) => {
       for (const m of muts) for (const n of m.addedNodes) {
-        if (!(n instanceof HTMLElement) || !n.classList.contains('dash-carta-in-volo')) continue;
+        if (window.__volo || !(n instanceof HTMLElement) || !n.classList.contains('dash-carta-in-volo')) continue;
         const anim = n.getAnimations()[0];
         if (!anim) continue;
         anim.pause();
