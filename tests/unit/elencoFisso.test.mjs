@@ -79,6 +79,12 @@ test('i destinatari si leggono dai campi giusti, senza prendere una città o un 
   assert.equal(D.daCampi([{ nomi: ['A'], testo: '"Rossi, Mario" <m@x.example>; Bianchi, Anna <a@x.example>' }]).quanti, 2);
   assert.equal(D.daCampi([{ nomi: ['Destinatari'], testo: 'Mario Rossi; Anna Bianchi; Gruppo soci' }]).quanti, 3);
   assert.equal(D.daCampi([{ nomi: ['A'], testo: 'a@x.example' }, { nomi: ['Cc'], testo: 'A@x.example' }]).quanti, 1, 'lo stesso due volte');
+  const pacco = { 'Nome e cognome destinatario': 'Anna Bianchi', 'Indirizzo destinatario': 'Via Roma 1, scala B, interno 4', 'Città del destinatario': 'Milano', 'Recipient address': '1 Main St, Apt 4' };
+  assert.equal(D.daCampi(Object.entries(pacco).map(([nome, testo]) => ({ nomi: [nome], testo }))), null, 'un pacco per una persona');
+  assert.equal(D.daCampi([{ nomi: ['Email destinatario'], testo: persone(3).join(', ') }]).quanti, 3, 'gli indirizzi di posta si contano sempre');
+  for (const nome of ['Ccn', 'Bcc', 'Cci', 'Cco', 'Copia nascosta', 'Destinatari in copia nascosta', 'Blind copy', 'Blind carbon copy', 'Copia oculta']) {
+    assert.equal(D.daCampi([{ nomi: [nome], testo: persone(8).join(', ') }])?.nascosti, 8, nome);
+  }
 });
 
 test('un comando di posta: chi riceve si conta, un elenco che non si legge vale per molti', () => {
