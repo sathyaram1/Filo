@@ -78,7 +78,7 @@ test('l\'indirizzo del server e quello della pagina non si prendono da fuori', (
   assert.equal(W.FUNZIONE, 'https://europe-west1-filo-8b9cb.cloudfunctions.net/ownerMergeApprovals');
   // Il salto passa dalla stessa funzione della scheda di Filo (handlers/auth.js), non da una sua.
   assert.equal(W.FUNZIONE_SALTA, 'https://europe-west1-filo-8b9cb.cloudfunctions.net/ownerSkipSecaudit');
-  const app = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'auth.js'), 'utf8');
+  const app = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'gestione', 'fusioni.js'), 'utf8');
   assert.match(app, /callSecurityFunction\('ownerSkipSecaudit'/);
   assert.doesNotMatch(SORGENTE, /location\.(search|hash)|URLSearchParams|addEventListener\(\s*['"]message/);
   assert.ok(W.fraseAccesso('auth/unauthorized-domain').includes(PAGINA_APPROVAZIONI), 'il terminale e la pagina devono nominare lo stesso indirizzo');
@@ -147,7 +147,7 @@ test('la risposta del server arriva alle card nella forma dell\'app, con la funz
 test('pagina e Gestione chiedono le parti dell\'elenco che mostrano: il server dà solo attese e fallite senza richiesta (#2468)', () => {
   assert.match(SORGENTE, /chiamaFunzione\(FUNZIONE, \{ op: 'list', parti: \['recent'\] \}\)/, 'la pagina mostra le decisioni passate');
   assert.doesNotMatch(SORGENTE, /chiama\('list'\)/);
-  const app = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'auth.js'), 'utf8');
+  const app = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'gestione', 'fusioni.js'), 'utf8');
   assert.match(app, /callSecurityFunction\('ownerMergeApprovals', \{ op: 'list', parti: \['recent', 'preapproved'\] \}\)/,
     'la Gestione mostra decisioni passate e fusioni senza chiedere');
 });
