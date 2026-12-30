@@ -228,7 +228,8 @@
         const a = s.indexOf('\n', i);
         const fineRiga = a < 0 ? s.length : a;
         const riga = s.slice(i, fineRiga);
-        const tab = riga.length <= 2000 && !riga.includes('\t') && !IN_TESTA.test(riga) && nominaColonna(riga) ? intestazioneCsv(s, i) : null;
+        const tab = riga.length <= 2000 && !riga.includes('\t') && !IN_TESTA.test(riga) && nominaColonna(riga)
+          ? (premessa(riga) && intestazioneCsv(s, i + premessa(riga))) || intestazioneCsv(s, i) : null;
         if (!tab) { i = fineRiga + 1; continue; }
         const { righe, fine, intera, colonne } = righeCsv(s, tab);
         const valori = [];
