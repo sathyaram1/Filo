@@ -926,7 +926,16 @@
   });
 
   const chiedi = $('chiedi');
-  const invia = () => { const t = chiedi.value.trim(); if (t && window.SN_SIDEBAR && window.SN_SIDEBAR.chiediDaPagina(t, { invia: true })) chiedi.value = ''; };
+  const invia = () => { const t = chiedi.value.trim(); if (t && window.SN_SIDEBAR && window.SN_SIDEBAR.chiediDaPagina(t, { invia: true })) { chiedi.value = ''; salvaDomanda(); } };
+  let attesaDomanda = null;
+  function salvaDomanda() {
+    clearTimeout(attesaDomanda);
+    const t = chiedi.value.trim() ? chiedi.value : '';
+    if (d && t !== (S.domanda || '')) salva({ domanda: t });
+  }
+  chiedi.addEventListener('input', () => { clearTimeout(attesaDomanda); attesaDomanda = setTimeout(salvaDomanda, 500); });
+  // Una frase, un titolo o il nome di un segno che si sta scrivendo: uscirne li conferma.
+  function chiudiScrittura() { const n = document.activeElement; if (n && (n.isContentEditable || n.classList.contains('au-nome-segno'))) n.blur(); }
   $('casella').addEventListener('submit', (e) => { e.preventDefault(); invia(); });
   chiedi.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); invia(); } });
 
