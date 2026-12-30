@@ -759,9 +759,22 @@
   // La risposta dice di non saper fare la cosa chiesta, anche quando il manifesto ha una voce che ci somiglia (#3487).
   // `segnale` pesa come in analyzeReply: dove di là nasce una segnalazione, di qua si guarda prima la versione nuova.
   function ammetteMancanza(textReply, userMessage, { segnale = '' } = {}) {
-    if (segnale === 'discusso') return false;
+    if (segnale) return segnale === 'chiesto';
     const r = normalize(textReply);
-    return (segnale === 'chiesto' || chiedeAzione(userMessage) || chiedeInformazione(userMessage)) && NOT_CAPABLE_PHRASES.some((p) => r.includes(p));
+    return (chiedeAzione(userMessage) || chiedeInformazione(userMessage)) && NOT_CAPABLE_PHRASES.some((p) => r.includes(p));
+  }
+
+  // Il modello ha detto col suo segno che la cosa chiesta non è stata fatta: qui si decide solo come chiamarla, e una
+  // mancanza tace in due casi: una voce che la chat sa comandare, nominata dall'utente, o le istruzioni che voleva.
+  function mancanzaDettaDalModello(user, reply, replyNorm, azione, capabilities) {
+    const aMano = MANUAL_HOWTO_PHRASES.some((p) => replyNorm.includes(p));
+    const istruzioni = isHowtoQuestion(user);
+    const cap = voceDi(matchCapabilityByWords(user, reply, capabilities) || guessCapabilityId(replyNorm, capabilities), capabilities);
+    const nominata = !!cap && nominataDallUtente(user, cap);
+    if (nominata && haStrumento(cap)) return { kind: null };
+    if (cap && !haStrumento(cap) && (nominata || aMano)) return azione && !istruzioni ? nonAzionabile(cap) : { kind: null };
+    if (istruzioni && aMano && !NOT_CAPABLE_PHRASES.some((p) => replyNorm.includes(p))) return { kind: null };
+    return { kind: 'capability-gap', capabilityId: null, genericDesc: 'Richiesta di funzione non disponibile in Filo' };
   }
 
   // Ritorna { kind, capabilityId?, capabilityTitle?, categoria?, genericDesc }, kind fra 'capability-gap', 'complaint' e
