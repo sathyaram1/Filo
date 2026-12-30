@@ -6,15 +6,21 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
+import kotlinx.coroutines.launch
+import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Segnalazioni
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.testoIntero
 
-/** La pressione lunga su un messaggio del filo, uguale dovunque lo si legga. [quando]: si legge in testa. [segnaposto]: di suo non ha un testo. */
-fun menuDelMessaggio(contesto: Context, cosa: CosaNelFilo, quando: String, togli: () -> Unit, segnaposto: Boolean = false): Menu {
+/**
+ * La pressione lunga su un messaggio del filo, uguale dovunque lo si legga. [quando]: si legge in testa. [segnaposto]: di suo non
+ * ha un testo. [segnala]: vedi [perSegnalare].
+ */
+fun menuDelMessaggio(contesto: Context, cosa: CosaNelFilo, quando: String, togli: () -> Unit, segnaposto: Boolean = false, segnala: VoceDiMenu? = null): Menu {
     val testo = when {
         segnaposto -> ""
         cosa is CosaNelFilo.Risposta -> testoDaCopiare(cosa.testo)
@@ -25,11 +31,27 @@ fun menuDelMessaggio(contesto: Context, cosa: CosaNelFilo, quando: String, togli
     return Menu(
         quando,
         (cosa as? CosaNelFilo.Azione)?.perche,
-        voci = if (testo.isBlank()) emptyList() else copiaECondividi(contesto, testo),
+        voci = if (testo.isBlank()) emptyList() else copiaECondividi(contesto, testo) + listOfNotNull(segnala),
         cosa = testo.ifBlank { null }?.let { CosaTrascinabile(it.lineSequence().first { riga -> riga.isNotBlank() }, Allegato.Testo(it)) },
         inFondo = listOf(VoceDiMenu(comeTogliere, togli)),
     )
 }
+
+/** «Segnala», per una risposta del modello e per nient'altro. Prima di mandarla dice cosa parte, e chiede perché. */
+fun Servizi.perSegnalare(cosa: CosaNelFilo, ambiente: Ambiente): VoceDiMenu? {
+    val chi = aree.segnalazioni ?: return null
+    if (cosa !is CosaNelFilo.Risposta || cosa.testo.isBlank()) return null
+    return VoceDiMenu("Segnala") {
+        val motivi = Segnalazioni.Perche.entries.map { perche ->
+            VoceDiMenu(perche.voce) {
+                ambito.launch { chi.segnala(cosa.testo, cosa.domanda?.let { filo.leggi(it) }?.cosa?.let { (it as? CosaNelFilo.Domanda)?.testo }, perche) }
+            }
+        }
+        ambiente.continua(Menu("Segnala questa risposta", COSA_PARTE, motivi))
+    }
+}
+
+private const val COSA_PARTE = "Mandi a chi fa Filo questa risposta e la domanda che avevi fatto, cifrate. Il resto del filo e chi sei non partono."
 
 fun menuDelPezzo(contesto: Context, nome: String, pezzo: Allegato): Menu {
     val testo = if (pezzo is Allegato.Link) pezzo.indirizzo.removePrefix("mailto:") else (pezzo as Allegato.Testo).testo
