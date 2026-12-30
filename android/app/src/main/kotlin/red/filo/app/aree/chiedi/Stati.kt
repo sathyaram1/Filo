@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import red.filo.app.comune.Navigazione
+import red.filo.app.comune.UN_DOLLARO
 import red.filo.app.comune.contratti.ADESSO_POSSO
 import red.filo.app.comune.contratti.AL_COMPLETO
 import red.filo.app.comune.contratti.CERCA_NEL_BROWSER

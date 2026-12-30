@@ -2,6 +2,7 @@ package red.filo.app.comune
 
 import android.app.Activity
 import android.app.Application
+import android.app.SearchManager
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -55,10 +56,13 @@ internal fun davanti(app: Application): StateFlow<Boolean> {
     return davanti
 }
 
-/** Le tre cose che si chiedono al telefono mentre si usa Filo. */
+/** Le cose che si chiedono al telefono mentre si usa Filo. */
 internal interface Telefono {
     suspend fun copiato(): String?
     fun apriPagina(indirizzo: String)
+
+    /** Nel browser, o nell'app che l'utente usa per cercare. */
+    fun cercaSulWeb(parole: String)
     suspend fun dici(testo: String)
 }
 
@@ -69,8 +73,15 @@ internal class TelefonoVero(private val contesto: Context) : Telefono {
 
     override fun apriPagina(indirizzo: String) {
         // Senza un browser Android risponde con un errore: la pagina non si apre, e Filo resta aperto.
-        runCatching { contesto.startActivity(Intent(Intent.ACTION_VIEW, indirizzo.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        apri(Intent(Intent.ACTION_VIEW, indirizzo.toUri()))
     }
+
+    override fun cercaSulWeb(parole: String) {
+        if (apri(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, parole))) return
+        apriPagina("https://www.google.it/search".toUri().buildUpon().appendQueryParameter("q", parole).build().toString())
+    }
+
+    private fun apri(intento: Intent) = runCatching { contesto.startActivity(intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     override suspend fun dici(testo: String) = withContext(Dispatchers.Main) { Toast.makeText(contesto, testo, Toast.LENGTH_LONG).show() }
 }

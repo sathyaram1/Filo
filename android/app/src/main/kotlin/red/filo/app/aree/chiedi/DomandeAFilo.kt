@@ -100,7 +100,7 @@ internal class DomandeAFilo(val servizi: Servizi, val attrezzi: Attrezzi) : Doma
 
     // ---- Per chi disegna
 
-    override suspend fun manda(contenuto: Bozza.Contenuto) = motore.manda(contenuto, scelto())
+    override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? = motore.manda(contenuto, scelto(), quando).await()
 
     /** Cresce quando l'utente risponde ad Android per gli avvisi: è un permesso, e non avvisa da sé quando cambia. */
     private val chiestiGliAvvisi = MutableStateFlow(0)

@@ -52,6 +52,9 @@ interface Area {
     /** Le correzioni sulle notifiche che possono uscire dal telefono: le porta un'area sola, quella che le filtra. */
     fun correzioni(servizi: Servizi): CorrezioniDelleNotifiche? = null
 
+    /** Chi ascolta dalla barra: lo porta un'area sola. */
+    fun microfono(servizi: Servizi): Microfono? = null
+
     /** Il posto con cui chiede chi non ha una chiave sua: lo porta un'area sola. */
     fun accesso(servizi: Servizi): Accesso? = null
 

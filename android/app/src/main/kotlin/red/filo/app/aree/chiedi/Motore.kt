@@ -108,8 +108,8 @@ internal class Motore(private val qui: DomandeAFilo) {
 
     // ---- Mandare
 
-    /** [modello]: vedi [DomandeAFilo.scelto]. */
-    fun manda(presa: Bozza.Contenuto, modello: String) {
+    /** L'id della domanda nel filo, appena c'è. [modello]: vedi [DomandeAFilo.scelto]. */
+    fun manda(presa: Bozza.Contenuto, modello: String, quando: Long? = null): Deferred<Long?> {
         // Ciò che si incolla nella barra entra come allegato: una chiave si cerca anche lì.
         val scritti = listOf(presa.testo) + presa.allegati.map { it.scritto }
         if (scritti.any(::haChiavi)) {
@@ -128,7 +128,8 @@ internal class Motore(private val qui: DomandeAFilo) {
         servizi.ambito.launch(start = CoroutineStart.UNDISPATCHED) {
             val id = inFila.withLock {
                 val domanda = servizi.filo.aggiungi(CosaNelFilo.Domanda(testo, allegati), scritta)
-                val dati = Dati(modello = modello, sopraUnApp = presa.sopraUnApp)
+                if (presa.aVoce) servizi.aree.microfono?.nataAVoce(domanda.id)
+                val dati = Dati(modello = modello, sopraUnApp = presa.sopraUnApp, aVoce = presa.aVoce)
                 val riga = RigaFrase(testo = testo, allegati = allegatiInTesto(allegati), scritta = scritta, evento = domanda.id, perche = ErroreModello.RETE, dati = dati.inTesto())
                 frasi.aggiungi(riga).also { segna(it); note = note?.plus(it); nata.complete(domanda.id) }
             }

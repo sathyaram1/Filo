@@ -163,7 +163,27 @@ class DomandeFinte : Domande {
     override val chiaveTua = MutableStateFlow(false)
     override val senzaRisposta = MutableStateFlow(emptyList<Long>())
     override fun senzaChiave() { chiaveTua.value = false }
-    override suspend fun manda(contenuto: Bozza.Contenuto) { mandate += contenuto }
+
+    /** Come si risponde a chi manda: l'id del messaggio nato nel filo. */
+    var nasce: suspend (Bozza.Contenuto, Long?) -> Long? = { _, _ -> null }
+
+    override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? {
+        mandate += contenuto
+        return nasce(contenuto, quando)
+    }
+}
+
+/** Sta come gli dici: [stato], [livello] e [menu] si cambiano dal loro `value`. [fatti]: i tocchi che ha ricevuto. */
+class MicrofonoFinto(iniziale: Ascolto = Ascolto.Riposo, forte: Float = 0f) : Microfono {
+    override val stato = MutableStateFlow(iniziale)
+    override val livello = MutableStateFlow(forte)
+    override val menu = MutableStateFlow<Menu?>(null)
+    override val sotto = MutableStateFlow(emptyMap<Long, SottoIlMessaggio>())
+    val fatti = mutableListOf<String>()
+
+    override fun tocca() { fatti += "tocca" }
+    override fun trattieni() { fatti += "trattieni" }
+    override fun continua(dove: Int) { fatti += "continua $dove" }
 }
 
 /** Un posto che è come gli si dice, da `stato.value`. [visti]: chi ha risposto, com'è stato riferito. */

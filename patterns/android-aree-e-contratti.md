@@ -27,6 +27,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `trovatore` | chi cerca fra cose troppo numerose per la tabella della ricerca (i file): risponde a ogni lettera, e dice anche menu, icona e apertura. Lo porta un'area sola |
 | `argomenti` | chi apre, tiene e prepara per il modello ciò che si allega a una domanda: lo porta un'area sola |
 | `correzioni` | le notifiche su cui l'utente ha corretto il filtro, da cui di notte si ricavano preferenze: già senza ciò che non può uscire dal telefono. Lo porta il filtro |
+| `microfono` | chi ascolta dalla barra: la barra ne disegna lo stato e gli passa i tocchi. Lo porta un'area sola |
 | `accesso` | il posto di chi non ha una chiave sua: se c'è, quanto resta, i modelli scelti dall'owner. Lo porta un'area sola, e lo usa chi manda le domande |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
@@ -136,7 +137,8 @@ Le cose che non si vedono dal codice:
   o lo rimette copia il `Contenuto` intero, o sotto la risposta manca «Ascolta».
 - **Ciò che era nella barra e si scrive in un file passa da `senzaLeChiavi()`** (un testo solo
   da `senzaChiavi`): una chiave, di qualunque servizio, può esserci stata incollata per sbaglio.
-- **Una chiave si salva chiusa con `Cifra`**, e ciò che si chiede al telefono (la rete che torna, se
+- **Una chiave si salva chiusa con `Cifra`**, in un'impostazione `segreta` (le altre finiscono nel
+  file dei dati), e ciò che si chiede al telefono (la rete che torna, se
   Filo è sullo schermo, gli appunti, un avviso breve) sta in `comune/AttornoAFilo.kt`.
 - **Tre conti si fanno in un posto solo**: cosa è una chiave (`comune/contratti/Chiavi.kt`), quanti
   token pesa un testo (`Token.kt`: `diSolito` per il costo, `alMassimo` dove un conto sotto il
@@ -158,8 +160,6 @@ Le cose che non si vedono dal codice:
   `descrizione` di un parametro invece è per il modello, e non si mostra.
 - **Ciò che Filo chiede al modello di sua iniziativa porta `Richiesta.daSola`**: quando della
   settimana resta poco si ferma quello, mai la domanda dell'utente.
-- **Una chiave si salva solo con `comune/Cifra.kt`**, in un'impostazione `segreta`: le altre
-  finiscono nel file dei dati.
 - **Sul web cerca Filo, non il modello** (`aree/chiedi/Ricerca.kt`): lo strumento di ricerca del
   servizio non sta mai nella chiamata con la conversazione, perché lì la frase esce prima che
   Filo la veda, e un testo di altri potrebbe metterci cose dell'utente. Il modello chiede la

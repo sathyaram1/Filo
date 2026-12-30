@@ -28,9 +28,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
-import red.filo.app.aree.AREE
 import red.filo.app.aree.azioni.filtro
 import red.filo.app.aree.azioni.installa
+import red.filo.app.comune.AREE_SENZA_INTERNET
 import red.filo.app.comune.Area
 import red.filo.app.comune.Cifra
 import red.filo.app.comune.Telefono
@@ -47,7 +47,7 @@ class AppDellaVoce : FiloApp() {
     @Volatile var indietro = 0L
 
     override val elenco: List<Area> by lazy {
-        AREE.map { area ->
+        AREE_SENZA_INTERNET.map { area ->
             if (area !== Voce) area else AreaVoce { servizi ->
                 Attrezzi(
                     router = server.router,
@@ -60,6 +60,7 @@ class AppDellaVoce : FiloApp() {
                     telefono = object : Telefono {
                         override suspend fun copiato(): String? = null
                         override fun apriPagina(indirizzo: String) {}
+                        override fun cercaSulWeb(parole: String) {}
                         override suspend fun dici(testo: String) {}
                     },
                     adesso = { System.currentTimeMillis() - indietro },

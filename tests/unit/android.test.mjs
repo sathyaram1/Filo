@@ -174,10 +174,15 @@ test('nel file dei dati non resta nessuna chiave che il Filo per computer sa ric
   assert.ok(telefono.includes(intestazione), intestazione);
 });
 
+test('la voce non va mai a un fornitore che il PC esclude', () => {
+  const politica = leggi('android/app/src/main/kotlin/red/filo/app/aree/voce/Politica.kt');
+  const esclusi = [...politica.split('val ESCLUSI = listOf(')[1].split('\n)')[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(esclusi, globalThis.SN_POLITICA_MODELLI.DEFAULT_EXCLUDED_PROVIDERS);
+});
+
 test('il telefono chiede il posto allo stesso server del computer, ed esclude gli stessi fornitori', () => {
   const ingresso = (nome) => leggi(`android/app/src/main/kotlin/red/filo/app/aree/ingresso/${nome}.kt`);
   const esclusi = [...ingresso('Regia').split('val ESCLUSI = listOf(')[1].split('\n)')[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  require('../../src/shared/politicaModelli.js');
   assert.deepEqual(esclusi, globalThis.SN_POLITICA_MODELLI.DEFAULT_EXCLUDED_PROVIDERS);
   require('../../src/shared/profiloLeggero.js');
   assert.ok(ingresso('Regia').includes(`HAIKU = "${globalThis.SN_PROFILO_LEGGERO.HAIKU}"`), 'il modello di quando resta poco');

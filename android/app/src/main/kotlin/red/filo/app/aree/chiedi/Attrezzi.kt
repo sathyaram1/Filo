@@ -19,7 +19,7 @@ import red.filo.app.comune.componenti.senzaSegni
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.davanti
-import red.filo.app.comune.reteVera
+import red.filo.app.comune.tornaLaRete
 import red.filo.app.comune.versoIlFilo
 
 /** Ciò che sta fuori dall'app, e che nelle prove è finto. */

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import org.json.JSONArray
 import org.json.JSONObject
+import red.filo.app.comune.UN_DOLLARO
 import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.LimitiDelModello

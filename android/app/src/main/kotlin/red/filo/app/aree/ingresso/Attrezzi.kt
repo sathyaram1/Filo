@@ -31,8 +31,8 @@ import red.filo.app.comune.contratti.ADESSO_POSSO
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.davanti
-import red.filo.app.comune.reteVera
 import red.filo.app.comune.servizi
+import red.filo.app.comune.tornaLaRete
 import red.filo.app.comune.versoIlFilo
 
 /** Ciò che sta fuori dall'app, e che nelle prove è finto. */
@@ -61,7 +61,7 @@ internal fun attrezziVeri(servizi: Servizi): Attrezzi {
         http = OkHttpClient(),
         versione = contesto.packageManager.getPackageInfo(contesto.packageName, 0).versionName.orEmpty(),
         cifra = CifraDelTelefono,
-        tornaLaRete = reteVera(contesto),
+        tornaLaRete = tornaLaRete(contesto),
         davanti = davanti(contesto.applicationContext as Application),
         telefono = TelefonoVero(contesto),
         avvisa = { avvisa(servizi, it) },

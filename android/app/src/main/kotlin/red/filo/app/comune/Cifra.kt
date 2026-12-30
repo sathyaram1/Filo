@@ -21,7 +21,7 @@ internal interface Cifra {
 internal object CifraDelTelefono : Cifra {
     private const val DEPOSITO = "AndroidKeyStore"
 
-    /** Nato con la chiave di chi paga: cambiandolo, quelle già salvate non si aprirebbero più. */
+    /** Il nome con cui è nata, per la sola chiave di Anthropic: cambiarlo renderebbe illeggibili quelle già messe. */
     private const val NOME = "chiedi.chiave"
     private const val COME = "AES/GCM/NoPadding"
 
