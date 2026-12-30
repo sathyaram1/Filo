@@ -342,6 +342,9 @@ test('sul telefono le pagine delicate, i livelli, il blocco della pubblicità e 
   for (const [classe, siti] of Object.entries(globalThis.SN_PAGINE_DELICATE.PREDEFINITI)) {
     assert.deepEqual(parole(dopo(delicate, `${classe.toUpperCase()}(`, /"""([^"]*)"""/)), [...siti].sort(), classe);
   }
+  for (const [nome, regola] of Object.entries(globalThis.SN_PAGINE_DELICATE.SANITA_DAL_NOME)) {
+    assert.equal(dopo(delicate, `val ${nome} `, /"""([^"]*)"""/).replace(/\s+/g, ''), regola.source, nome);
+  }
   for (const { id, nome } of globalThis.SN_LIVELLI_PRIVACY.LIVELLI) assert.ok(delicate.includes(`${id.toUpperCase()}("${nome}")`), nome);
   const blocco = browser('Blocco');
   const pc = leggi('src/main/services/adblock.js');
