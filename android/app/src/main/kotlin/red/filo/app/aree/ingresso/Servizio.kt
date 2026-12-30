@@ -66,7 +66,7 @@ internal class Servizio(private val dove: Indirizzi, http: OkHttpClient, private
         return when (risposta?.codice) { 200 -> true; 409 -> false; else -> null }
     }
 
-    private fun documenti(nome: String) = dove.archivio.newBuilder().addPathSegments(nome).addQueryParameter("key", CHIAVE_PUBBLICA)
+    private fun documenti(nome: String) = dove.archivio.newBuilder().addPathSegments(nome).addQueryParameter("key", CHIAVE_PUBBLICA_DEL_SERVER)
 
     private suspend fun conIdentita(richiesta: () -> Request.Builder): Risposta? {
         suspend fun prova(nuovo: Boolean) = identita(nuovo)?.let { manda(richiesta().header("Authorization", "Bearer $it").build()) }
