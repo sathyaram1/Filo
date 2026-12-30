@@ -57,6 +57,18 @@
         + 'oppure chiede soltanto una risposta.',
     }),
   });
+  // Una domanda e basta: un'azione che cambia qualcosa non le risponde (#2593.1). Sul banco i comandi, anche detti come
+  // domanda, stanno sotto lo 0,4 e le domande quasi tutte sopra lo 0,8; in mezzo decide la regola sulle parole.
+  const SI_SOLA = 0.8;
+  const NO_SOLA = 0.4;
+  const SOLA = Object.freeze({
+    domanda: 'Il messaggio chiede soltanto una risposta, senza nessun comando da eseguire?',
+    criteri: Object.freeze({
+      true: 'È una domanda o la richiesta di una spiegazione: chi scrive vuole sapere qualcosa e non chiede di cambiare, aprire, avviare o mettere niente.',
+      false: 'Chiede di fare qualcosa, anche detto come una domanda («puoi mettere…?», «mi apri…?», «si può avere…?»), con un desiderio '
+        + 'o con un disagio da risolvere («è troppo scuro», «non vedo niente»); oppure chiede una cosa da fare e anche una risposta.',
+    }),
+  });
   const QUANTE = Object.freeze({ 2: 'due', 3: 'tre', 4: 'quattro' });
   const almeno = (parola) => noul(`Il messaggio chiede all'assistente almeno ${parola} cose diverse da fare?`, {
     true: `Le cose chieste, contate una per una, sono ${parola} o più: comandi diversi, siti diversi da aprire, sveglie o timer diversi, `
