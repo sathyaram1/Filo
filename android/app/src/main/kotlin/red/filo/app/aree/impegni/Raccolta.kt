@@ -70,13 +70,11 @@ internal class Raccolta(private val servizi: Servizi, private val agenda: Agenda
     private fun siLegge(r: RigaNotifica) = r.quando > adesso() - UN_GIORNO && !r.coperta && r.riservata == null && !r.nascosta && !r.testo.isNullOrBlank() &&
         r.esito != Esito.DA_PARTE && r.pacchetto != servizi.contesto.packageName && servizi.aree.filtro?.siPuoChiedere(r) == true
 
-    private suspend fun chiedi(righe: List<RigaNotifica>): ErroreModello? {
-        val vive = servizi.aree.registroNotifiche?.comeSono(righe.map { it.id }).orEmpty().filter(::siLegge)
-        if (vive.isEmpty() || !acceso()) return null
-        val voci = vive.map { r ->
-            val prima = notifiche.ultimeDi(r.pacchetto, VICINE).filter { it.id < vive.first().id && it.quando <= r.quando && chatDi(it) == chatDi(r) && siLegge(it) }
-            DaLeggere(r, r.quando.locale(fusoDi(r.id)), prima.take(CONTESTO).reversed(), agenda.dellaChat(chatDi(r)))
-        }
+    private suspend fun chiedi(riga: RigaNotifica): ErroreModello? {
+        val r = servizi.aree.registroNotifiche?.comeSono(listOf(riga.id))?.firstOrNull(::siLegge)
+        if (r == null || !acceso()) return null
+        val prima = notifiche.ultimeDi(r.pacchetto, VICINE).filter { it.id < r.id && it.quando <= r.quando && chatDi(it) == chatDi(r) && siLegge(it) }
+        val voce = DaLeggere(r, r.quando.locale(fusoDi(r.id)), prima.take(CONTESTO).reversed(), agenda.dellaChat(chatDi(r)))
         val testo = StringBuilder()
         var errore: ErroreModello? = null
         servizi.modello.chiedi(richiesta(voci, servizi.impostazioni.leggi(Impegni.MODELLO), codiceDellaBusta(servizi.impostazioni, "impegni"))).collect { pezzo ->
