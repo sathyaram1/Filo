@@ -100,13 +100,20 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, portachiavi = null, 
       return vecchia;
     }
     if (!testa) return null;
+    chiave = sua;
     nelFile = letto.guasto ? -1 : viste;
     return { testa, righe };
   }
 
+  const chiudi = (testo) => (portachiavi ? cifraRiga(testo, chiave) : testo);
+
   function* tutto({ testa, righe }) {
-    yield rigaTesta(testa);
-    for (const [id, r] of righe) yield riga([id, r]);
+    if (portachiavi) {
+      chiave = crypto.randomBytes(32);
+      yield `${INIZIO_CIFRATO}${portachiavi.custodisci(chiave)}"}\n`;
+    }
+    yield chiudi(rigaTesta(testa));
+    for (const [id, r] of righe) yield chiudi(riga([id, r]));
   }
 
   // La testa in fondo: vale solo se prima ci sono tutte le righe.
