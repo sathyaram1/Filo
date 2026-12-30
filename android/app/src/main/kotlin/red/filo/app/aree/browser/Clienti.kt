@@ -42,7 +42,8 @@ internal class Cliente(private val pagina: Pagina) : WebViewClient() {
     override fun shouldOverrideUrlLoading(vista: WebView, richiesta: WebResourceRequest): Boolean {
         val indirizzo = richiesta.url.toString()
         if (!eWeb(indirizzo)) {
-            if (indirizzo.startsWith("about:")) return false
+            // Un riquadro scritto dal sito è un pezzo della sua pagina.
+            if (indirizzo.startsWith("about:") || !richiesta.isForMainFrame && fattoDalSito(indirizzo)) return false
             pagina.altraApp(indirizzo, richiesta.hasGesture())
             return true
         }
