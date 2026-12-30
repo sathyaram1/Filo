@@ -74,7 +74,8 @@ fun conversazioni(righe: List<RigaNotifica>, risposte: List<RigaRisposta>, segni
     val inizio = segni.inizio ?: Long.MAX_VALUE
     fun recente(r: RigaNotifica) = siPassa || r.fine == null || r.id > segni.guardatoPrima || adesso - r.quando < UN_GIORNO
     val diBase = risposte.groupBy { it.conversazione }
-    return righe.filter { it.riservata == null && !it.nascosta && it.pacchetto.isNotEmpty() }.groupBy { it.baseDellaChat }.flatMap { (base, sue) ->
+    return perChat(righe.filter { it.riservata == null && !it.nascosta && it.pacchetto.isNotEmpty() }).flatMap { (base, sue) ->
+        val gruppo = sue.any { it.inGruppo }
         val persone = divise(sue)
         persone.mapNotNull { messaggi ->
             val ids = messaggi.mapTo(mutableSetOf()) { it.id }
