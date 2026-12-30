@@ -250,6 +250,21 @@ test('mandato da una scheda che poi si chiude, il testo non resta pronto nel riq
   await app.evaluate(() => globalThis.__rete.sblocca());
   await expect.poll(() => app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.size())).toBe(0);
   expect(await app.evaluate(() => globalThis.__rete.payload.map((p) => p.text))).toEqual(['Il tasto Salva non risponde']);
+
+  // Due segnalazioni diverse, tutte e due già salvate come bozza: mandarne una non svuota l'altra.
+  await esito(app, 'ok');
+  await ferma.locator('.sn-fb-text').fill('La barra sparisce');
+  await expect.poll(bozza).toBe('La barra sparisce');
+  await cambiata.locator('.sn-fb-text').fill('Il tema scuro è troppo chiaro');
+  await expect.poll(bozza).toBe('Il tema scuro è troppo chiaro');
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    tm.activate(tm.tabs.find((t) => t.view.webContents.getURL().startsWith('filo://history')).id);
+  });
+  await cambiata.locator('.sn-fb-send').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.length), { timeout: 12_000 }).toBe(2);
+  await ferma.waitForTimeout(500);
+  await expect(ferma.locator('.sn-fb-text')).toHaveValue('La barra sparisce');
 });
 
 // #1681.1 — mentre si prepara la schermata il riquadro accettava testo che non partiva, ed Esc lo chiudeva con «Chiudi» spento.
