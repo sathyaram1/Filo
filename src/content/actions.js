@@ -1390,6 +1390,10 @@
     await condividiIndirizzo(indirizzoDelLink(linkEl), nomeDelLink(linkEl));
   }
 
+  // Lo riempie lettoreVideo.js, solo sulla scheda di un video. Il nome va preso ovunque: libero, risponderebbe un elemento
+  // del sito con quell'`id`, e il tasto destro di Filo si fermerebbe (#3491).
+  global.SN_LETTORE_PAGINA = null;
+
   // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
   // non ha un indirizzo (uno streaming, blob:).
   async function shareMedia(el, link = null) {
