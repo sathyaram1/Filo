@@ -28,7 +28,7 @@ const CONTENITORI = Object.freeze(['zip', '7z', 'rar', 'p7m']);
 // I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, audio, video, fogli e
 // documenti nel loro lettore, i contenitori nella pagina del contenuto.
 const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'docx', 'odt',
-  ...AUDIO, ...VIDEO, ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
+  ...AUDIO, ...VIDEO, ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI, ...CONTENITORI]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
 // a leggere non ha dove andare. Niente richieste di dati, worker né moduli inviati. I riquadri solo dalla concessione
