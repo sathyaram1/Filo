@@ -32,7 +32,7 @@
 .lv-basso {
   position: absolute;
   bottom: 0;
-  right: 56px;
+  right: 48px;
   padding: 8px 8px 12px 16px;
   display: flex;
   flex-direction: column;
