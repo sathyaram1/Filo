@@ -357,7 +357,6 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
 
     companion object {
         private const val ULTIMO_USO = "ultimo_uso"
-        private const val RIFIUTI = 2
 
         /** Le chat dove l'utente non vuole risposte pronte: la base e il nome. */
         fun spente(servizi: Servizi): Map<String, String> = servizi.impostazioni.leggi(PerTe.SPENTE).lines().filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t') }
