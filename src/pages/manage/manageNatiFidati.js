@@ -1,6 +1,6 @@
-// I non fidati di prima di #4388 in cima ai Ricevuti: quelli che oggi nascerebbero fidati, con un gesto solo che si
-// annulla, e quelli di cui non si sa la provenienza. Li giudica il server. A elenco svuotato si toglie, col suo messaggio.
-// Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-nati-fidati.spec.mjs.
+// I non fidati di prima di #4388 in cima ai Ricevuti: chi oggi nascerebbe fidato, con un gesto solo che si annulla, e chi
+// ha una provenienza ignota. Li giudica il server; a elenco svuotato il file si toglie. Tocca il DOM solo dentro
+// init(pagina), che manage.js chiama. Prove: tests/manage-nati-fidati.spec.mjs.
 
 (function () {
   'use strict';
