@@ -221,9 +221,10 @@
         const fino = finoInFondo();
         fino.setStart(inizio.startContainer, inizio.startOffset);
         scegli(fino);
-        if (!righe[0]) ancorePiantate = true;
+        const conAncora = !righe[0] || !!davanti;
+        if (conAncora) ancorePiantate = true;
         inserisci(frammento(tag, { davanti, dopo: htmlDopo, testa: tag }));
-        if (!righe[0]) togliAncore();
+        if (conAncora) togliAncore();
         cursoreIndietro(restoDopo);
         return true;
       }
