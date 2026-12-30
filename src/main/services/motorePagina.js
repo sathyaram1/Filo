@@ -67,13 +67,6 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     return t === 'textarea' || t === 'select' || (t === 'input' && !/^(submit|button|reset|image|checkbox|radio|file|hidden|range|color)$/.test(tipoDi(el)))
       || /^(textbox|searchbox|combobox)$/.test(String(el.getAttribute('role') || '')) || !!el.isContentEditable;
   };
-  // Una tendina dentro la sua etichetta non è parte del nome: «Persone», non «Persone Scegli124».
-  const senzaVoci = (l) => {
-    if (!l.querySelector('select, textarea')) return l.textContent;
-    const c = l.cloneNode(true);
-    c.querySelectorAll('select, textarea').forEach((x) => x.remove());
-    return c.textContent;
-  };
   const etichettaDi = (el) => {
     const a = el.getAttribute('aria-label');
     if (a && a.trim()) return a;
