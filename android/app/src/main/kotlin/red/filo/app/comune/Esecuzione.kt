@@ -10,6 +10,7 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Evento
+import red.filo.app.comune.contratti.PULITA
 import red.filo.app.comune.contratti.SCRITTA
 import red.filo.app.comune.contratti.Seguito
 
