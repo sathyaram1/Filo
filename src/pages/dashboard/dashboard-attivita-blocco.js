@@ -396,6 +396,23 @@
         filo.agisce();
         followThread();
       },
+      // Il testo che una trascrizione scrive mentre lavora (#1815.1): cresce in fondo al suo nodo, che resta chiuso finché
+      // non lo si apre. `intero`: l'esito, che vale solo se in diretta non era arrivato niente.
+      trascritto(callId, testo, { intero = false } = {}) {
+        if (!testo || (!intero && (phase === 'done' || fermato))) return;
+        const id = String(callId || '');
+        let el = trascritti.get(id);
+        if (el && intero) return;
+        if (!el) {
+          el = document.createElement('div');
+          el.className = 'dash-activity-trascritto';
+          trascritti.set(id, el);
+          const suo = segs.find((s) => s.attese.has(id) || s.voci.some((v) => v.a && v.a._callId === id));
+          (suo || bersaglio()).corpo.appendChild(el);
+        }
+        el.append(testo);
+        if (aperta && aperta.corpo.contains(el)) { filo.sveglia(); followThread(); }
+      },
       // Una chiamata che il main non ha fatto partire perché ripeteva una proposta che aspetta già l'OK (#2796.1): il nodo
       // non l'aspetta più, e se resta vuoto se ne va invece di dire «Non partita».
       ritira(callId) {
