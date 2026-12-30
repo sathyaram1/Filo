@@ -322,6 +322,7 @@
   };
   function rimedioPagina(x) {
     const dove = rimedio(x);
+    if (dove === 'divieto') return { dove, audio: x.audio, url: `filo://audio/audio.html#${x.audio}`, label: 'Apri l\'audio', title: 'Da lì si toglie «Non mandare ai modelli»' };
     return dove ? { dove, ...RIMEDIO_PAGINE[dove] } : null;
   }
 
