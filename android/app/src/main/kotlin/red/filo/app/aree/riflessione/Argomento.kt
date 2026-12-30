@@ -54,7 +54,8 @@ internal class Argomento(
     }
 }
 
-internal val ACCESA = Impostazione.siNo("riflessione.accesa", true, Rientro.DA_RIACCENDERE)
+/** Manda fuori cose che nessuno ha scritto a Filo: il Play Store vuole un sì prima, e lì parte spenta. */
+internal val ACCESA = Impostazione.siNo("riflessione.accesa", !PER_IL_PLAY_STORE, Rientro.DA_RIACCENDERE)
 
 /** I nomi degli argomenti spenti, con le virgole: uno che nasce dopo parte acceso, come l'interruttore generale. */
 internal val SPENTI = Impostazione.testo("riflessione.spenti")
