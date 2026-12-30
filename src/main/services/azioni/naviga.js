@@ -406,6 +406,7 @@ async function azioneTrascriviMedia(action, { sender, schedeViste, segnale = nul
   const incognito = !!winOf(sender)?._filoTabs?.incognito;
   return require('../trascriviMedia').perLaChat({
     url, da, vocale: action.vocale, origin: 'chat', schede: schedeLeggibili(sender), incognito, analizza: require('../porteUscita').analizzaPer(sender), signal: segnale,
+    avanzamento: avanzamento && ((dettaglio, testo) => avanzamento(0, 0, dettaglio, testo)),
   });
 }
 
