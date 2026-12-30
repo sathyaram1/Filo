@@ -540,12 +540,14 @@
     const m0 = mossa && typeof mossa === 'object' ? mossa : {};
     const m = m0.verso == null ? m0 : { ...m0, verso: versoDi(m0.verso) };
     const tipo = String(m.tipo || '');
-    let toccata = null;
-    // `spinte`: le app che una mossa su un'altra ha fatto uscire dalla griglia piena, finite nel «+» (#2711.2).
+    // `spinte`: le app che la mossa ha lasciato nel «+» senza che fosse la richiesta (#2711.2), quella mossa compresa se
+    // non ha trovato posto. `chiestaNelPiu`: quella che l'utente ci ha messo. Le mosse che la home fa da sé non lo dicono.
+    let daDire = false;
+    let chiestaNelPiu = null;
     const fine = (layout, errore) => {
       const n = normalizza(layout);
       if (errore) return { layout: prima, cambiato: false, errore };
-      const spinte = toccata ? n.riposti.filter((x) => x !== toccata && !prima.riposti.includes(x)) : [];
+      const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x)) : [];
       return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
     // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
