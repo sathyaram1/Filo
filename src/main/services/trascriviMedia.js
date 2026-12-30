@@ -1,6 +1,6 @@
 // La trascrizione di un audio o di un video intero (#1815): dal tasto destro (#1660, in streaming nel riquadro della
-// risposta) e dalla chat (#519, TRASCRIVI_MEDIA). Il main non decodifica media che non ha prodotto lui: lo fa una finestra
-// nascosta e isolata con SN_TRASCRIVI_MEDIA; ogni pezzo va al modello della dettatura, con la sua politica.
+// risposta) e dalla chat (#519, TRASCRIVI_MEDIA). Il media lo decodifica decodificaMedia.js; ogni pezzo va al modello della
+// dettatura, con la sua politica.
 
 'use strict';
 
