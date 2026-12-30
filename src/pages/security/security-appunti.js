@@ -210,7 +210,7 @@
           else icona.textContent = '🖼';
           thumb.replaceWith(icona);
         });
-        thumb.src = entry.dataUrl;
+        daMostrare.push({ dataUrl: entry.dataUrl, posto: thumb, metti: (src) => { thumb.src = src; } });
         copia.appendChild(thumb);
       } else if (conMiniature) {
         const spacer = document.createElement('span');
