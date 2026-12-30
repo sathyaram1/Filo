@@ -27,7 +27,7 @@ import red.filo.app.finti.AreaDelRegistro
 class VerificaFiltroColPostoTest {
     private val verdetto = """{"n":1,"perche":"solo saluti","aspetta":false,"esito":"da_parte","rumore":true,"frase":"ride"}"""
     private val riga = RigaNotifica(
-        chiave = "k", pacchetto = "finta.chat", app = "Chat", canale = "Messaggi", conversazione = "Calcetto", mittente = "Marco Finto", titolo = null, testo = "ahah",
+        chiave = "k", pacchetto = "finta.chat", app = "Chat", canale = "Messaggi", conversazione = "Calcetto", mittente = "Marco Finto", titolo = null, testo = "ahah", coperta = false,
         quando = System.currentTimeMillis(), giorno = "2026-12-13", suonata = true,
     )
     private val voci = listOf(DaGiudicare(riga, null, emptyList()))
