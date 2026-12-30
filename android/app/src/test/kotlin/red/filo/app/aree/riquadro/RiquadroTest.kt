@@ -255,7 +255,7 @@ class RiquadroTest {
         chiedi("le azioni")
         assertEquals(listOf("azioni in borsa" to 2, "passi fatti" to 1), riquadri.mancanti())
         assertNull(riquadri.attuale)
-        runBlocking { servizi.segui(vicina.id, (vicina.cosa as CosaNelFilo.Azione).seguiti.single()) }
+        runBlocking { servizi.segui(vicina.id, vicina.cosa.seguiti.single()) }
         assertEquals(MettiRiquadro.SCHERMATA, servizi.navigazione.pila.value.last().schermata)
     }
 
