@@ -498,7 +498,8 @@ export async function main(argvIn) {
     if (!p.ok) { console.error(`RIFIUTATO: --sostituisce #${letto.numeri[0]}: ${p.motivo}. Non ho aperto niente.`); return p.rete ? EXIT.IRRAGGIUNGIBILE : EXIT.RIFIUTATO; }
     sostituito = { num: letto.numeri[0], token, prova: p };
   }
-  const r = await apri({ titolo, testo, url, priorita: p.valore, allegati, dryRun, idToken: cred.idToken, locale, attese: listaAttese });
+  const sicurezza = argv.includes('--sicurezza');
+  const r = await apri({ titolo, testo, url, priorita: p.valore, allegati, dryRun, idToken: cred.idToken, locale, sicurezza, attese: listaAttese });
   if (!r.ok) {
     console.error(`${r.uso ? 'USO' : 'RIFIUTATO'}: ${r.motivo}`);
     const daNpmSparito = r.uso && /mancante$/.test(r.motivo) ? avvisoTrattinoDaNpm(process.env) : '';
