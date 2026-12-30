@@ -209,7 +209,7 @@
     }
     const tutte = prima.reduce((n, p) => n + p.n, 0);
     // Il nome del sito in cima, uguale per tutti, non basta se della conversazione non è rimasto quasi niente.
-    return !persa || (sopra >= RESTA_SOPRA && rimaste * 2 >= tutte) || (rimaste >= RESTA_TANTO && rimaste * 3 >= tutte * 2);
+    return !persa || (sopra >= RESTA_SOPRA && rimaste * 2 >= tutte && rimaste >= pesoPerse) || (rimaste >= RESTA_TANTO && rimaste * 3 >= tutte * 2);
   }
 
   // --- La stessa risposta? (#3377) ------------------------------------------------------------------------------------
