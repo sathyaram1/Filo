@@ -2909,27 +2909,47 @@
     pad.querySelector('.ed-cm-nuovo').addEventListener('click', (e) => { e.stopPropagation(); contaModulo({ type: 'comment' }, 'usato'); startCommenting(); });
     pad.querySelector('.ed-cm-elenco').addEventListener('click', (e) => { e.stopPropagation(); contaModulo({ type: 'comment' }, 'usato'); showCommentsList(); });
   }
-  // Chi ha già selezionato il testo commenta quello: l'invito a selezionare è per chi non l'ha fatto.
-  function startCommenting() {
+  function selezioneNelFoglio() {
     const sel = window.getSelection();
-    if (sel && sel.rangeCount && sel.toString().trim() && docEl.contains(sel.getRangeAt(0).commonAncestorContainer)) {
-      commenting = false;
-      root.classList.remove('commenting');
-      promptComment(sel);
-      return;
-    }
+    return sel && sel.rangeCount && sel.toString().trim() && docEl.contains(sel.getRangeAt(0).commonAncestorContainer) ? sel : null;
+  }
+  // Clic e scorciatoia: il commento sul testo selezionato, altrimenti l'elenco se ce ne sono già.
+  function startCommenting() {
+    if (!selezioneNelFoglio() && doc.comments.length) { smettiDiCommentare(); showCommentsList(); return; }
+    nuovoCommento();
+  }
+  // Senza una selezione si aspetta che arrivi, col mouse o dalla tastiera, finché non si preme Esc o si chiude l'invito.
+  let invito = null;
+  function nuovoCommento() {
+    smettiDiCommentare();
+    const sel = selezioneNelFoglio();
+    if (sel) { promptComment(sel); return; }
     commenting = true;
     root.classList.add('commenting');
-    flashOverlayMsg('Seleziona il testo da commentare…', 1200);
+    tornaNelFoglio();
+    invito = showEditorToast('Seleziona il testo da commentare…', { resta: true, suChiudi: smettiDiCommentare });
   }
-  docEl.addEventListener('mouseup', () => {
-    if (!commenting) return;
-    const sel = window.getSelection();
-    const text = sel ? sel.toString() : '';
-    if (!text.trim()) return;
+  function smettiDiCommentare() {
+    clearTimeout(finitaSelezione);
     commenting = false;
     root.classList.remove('commenting');
-    promptComment(sel);
+    const el = invito;
+    invito = null;
+    if (el) removeEdToast(el);
+  }
+  function commentaSeSelezionato() {
+    const sel = commenting && overlay.hidden && selezioneNelFoglio();
+    if (sel) promptComment(sel);
+  }
+  docEl.addEventListener('mouseup', commentaSeSelezionato);
+  // Dalla tastiera la selezione è finita quando si lasciano i tasti e non si riprende: il tempo per correggerla.
+  const SELEZIONE_FERMA_MS = 500;
+  let finitaSelezione = null;
+  docEl.addEventListener('keydown', () => clearTimeout(finitaSelezione));
+  docEl.addEventListener('keyup', (e) => {
+    clearTimeout(finitaSelezione);
+    if (!commenting || e.shiftKey || e.ctrlKey || e.metaKey || !selezioneNelFoglio()) return;
+    finitaSelezione = setTimeout(commentaSeSelezionato, SELEZIONE_FERMA_MS);
   });
   function promptComment(sel) {
     const selectedText = sel.toString();
