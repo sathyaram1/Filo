@@ -94,6 +94,19 @@ test('un comando di posta: chi riceve si conta, un elenco che non si legge vale 
   for (const c of ['cat mail.txt', 'cd mail', 'git log --author=a@x.example', 'ls ~/mail']) assert.equal(D.delComando(c), null, c);
 });
 
+test('la posta di PowerShell: contano -To, -Cc e -Bcc, e un elenco letto da un file vale per molti', () => {
+  const chi = (c) => { const d = D.delComando(`Send-MailMessage ${c}`); return d && (d.quanti == null ? 'ignoti' : d.indirizzi); };
+  const resto = '-From "io@bottega.example" -Subject "Preventivo (bozza)" -Body "Rispondi a ordini@bottega.example :)" -SmtpServer smtp.bottega.example -Credential $cred -UseSsl';
+  assert.deepEqual(chi(`${resto} -To "anna@x.example"`), ['anna@x.example']);
+  assert.deepEqual(chi(`anna@x.example ${resto}`), ['anna@x.example']);
+  assert.deepEqual(chi(`${resto} anna@x.example "Oggetto"`), ['anna@x.example']);
+  assert.deepEqual(chi(`-To "a@x.example", "b@x.example" -Attachments (gci *.pdf) ${resto} -Cc c@x.example`), ['a@x.example', 'b@x.example', 'c@x.example']);
+  assert.deepEqual(chi(`-to @('a@x.example','b@x.example') ${resto}`), ['a@x.example', 'b@x.example']);
+  assert.equal(D.delComando(`Send-MailMessage -Bcc a@x.example,b@x.example ${resto}`).nascosti, 2);
+  for (const c of ['-To (Get-Content lista.txt)', '-To (Get-Content -Path lista.txt)', '-To $lista', '-Bcc $lista', '@posta']) assert.equal(chi(`${resto} ${c}`), 'ignoti', c);
+  assert.equal(D.delComando('Get-Content lista.txt | % { Send-MailMessage -To $_ -Subject ciao }').quanti, null);
+});
+
 test('credenziali: una scritta dall\'utente vuole la parola «conferma» a ogni livello, una letta altrove non esce mai', () => {
   const PASSWORD = 'password: Tramonto!4821';
   const CHIAVE = 'sk-or-v1-0123456789abcdef0123456789abcdef';
