@@ -261,6 +261,7 @@
   const nellAmbiente = (c) => (c && c.note && c.note.risponde) || [];
   function rispondono(prog, testi, c) {
     const scritti = prog !== 'curl' && prog !== 'wget' ? scaricaPs(prog, testi).proxy : opzioniRete(prog, testi).opzioni.flatMap(({ nome, valore }) => {
+      if (ALTRI_INDIRIZZI.has(nome)) return [''];
       if (!valore) return [];
       if (AL_POSTO.has(nome)) return [valore];
       if (nome === 'dns-servers') return valore.split(',').map(numerico);
