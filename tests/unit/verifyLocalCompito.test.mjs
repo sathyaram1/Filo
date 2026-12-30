@@ -9,7 +9,6 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { avviaConfigRoutinesFinto } from '../helpers/server-finto.mjs';
-import * as L from '../../scripts/lib/letture-esterne.mjs';
 
 const VERIFY = resolve(fileURLToPath(import.meta.url), '..', '..', '..', 'scripts', 'verify-local.mjs');
 const FINTO = await avviaConfigRoutinesFinto({ FINTO_CAPS: JSON.stringify({ cap3: 5, cap2: 5, cap1: 2 }) });
