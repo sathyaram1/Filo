@@ -106,7 +106,7 @@ export function motivoLettura(input, { origine } = {}) {
   const nome = String((input && input.tool_name) || '');
   const dati = (input && input.tool_input) || {};
   if (nome === 'WebFetch') return conHost(nome, dati.url);
-  if (nome === 'WebSearch') return nome;
+  if (nome === 'WebSearch' || /^(?:List|Read)McpResource/.test(nome)) return nome;
   // Monitor col suo comando è la shell; con `ws` apre da sé un indirizzo e ne porta dentro il testo (#2337.1).
   if (nome === 'Monitor') return dati.ws && typeof dati.ws === 'object' ? conHost(nome, dati.ws.url) : '';
   if (nome === 'Artifact') {
