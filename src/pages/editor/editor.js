@@ -3561,7 +3561,7 @@
       if (m.type === 'word-count') config.count = $('cfgCount').value;
       const nuovaScorciatoia = `${m.data.shortcut || ''}|${m.data.tasto || ''}` !== `${config.shortcut || ''}|${config.tasto || ''}`;
       closeOverlay();
-      pannello.configura(id, config).then(() => { dichiaraCtrlZ(); aggiornaElementi(); });
+      pannello.configura(id, config).then(() => aggiornaElementi());
       contaModulo(m, 'configurato');
       if (nuovaScorciatoia) contaModulo(m, c ? 'scorciatoia_si' : 'scorciatoia_no');
     });
