@@ -23,6 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea, fuoriDa, togliCartella } from '../helpers/percorsi.mjs';
 import { ruoloConsegnato } from '../helpers/ruoloConsegnato.mjs';
 import { dentroLaBusta } from '../../scripts/lib/busta.mjs';
+import { ORIGINI } from '../../scripts/lib/contesto-secaudit.mjs';
 
 // STATE_DIR isolata PRIMA di importare il modulo (è letta a import-time).
 const TMP = cartellaTemporanea('filo-dispatch-');
