@@ -81,7 +81,7 @@
     stop: v('Ferma', 'stop', 's', 'fermare', ['ferma', 'annulla invio', 'interrompi', 'non aspettare più']),
     run: v('Esegui', 'run', 'g', 'eseguire', ['esegui', 'avvia', 'lancia']),
     reload: v('Rileggi', 'reload', 'l', 'rileggere', ['rileggi', 'ricarica', 'rigenera', 'aggiorna']),
-    keep: v('Tieni', 'pin', 'p', 'tenere', ['tieni', 'tienila']),
+    keep: v('Tieni', 'pin', 'p', 'tenere', ['tieni', 'tienila', 'metti fra i preferiti']),
     add: v('Aggiungi', 'plus', 'w', 'aggiungere', ['aggiungi', 'nuovo', 'nuova']),
     // Verbi che una prima parola condivisa portava altrove («Riprendi» non è «Riproduci», «Regala» non è «Invito»):
     // la sentinella tiene la tabella di quale verbo vuole ogni etichetta scritta.
