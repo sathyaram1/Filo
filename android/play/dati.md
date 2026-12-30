@@ -1,0 +1,75 @@
+# Le risposte alle domande della Console
+
+Nella Play Console: la tua app, poi **Norme e programmi > Contenuti dell'app**. Un gruppo per ogni riquadro di quella pagina.
+Le domande sono quelle note il 30 dicembre 2026: se una è cambiata, vale ciò che dice la tabella `garanzie.md` sul codice.
+
+## Sicurezza dei dati
+
+| Domanda | Risposta |
+|---|---|
+| L'app raccoglie o condivide dati degli utenti? | Sì |
+| I dati sono cifrati mentre viaggiano? | Sì |
+| Che modi ci sono per creare un account? | Nessuno: l'app non fa creare account |
+| Gli utenti possono chiedere di cancellare i dati? | Sì. Indirizzo: `https://filo.red/transparency/privacy-completa.html#filo-sul-telefono` |
+
+**Raccolto** per Google vuol dire che esce dal telefono. **Condiviso** vuol dire che va a un'altra azienda per i suoi scopi: Anthropic e
+OpenRouter lavorano la domanda per conto di chi la fa, quindi la risposta è **no** per ogni riga.
+
+| Tipo di dato | Raccolto | Obbligatorio? | Perché (casella) | Cosa è, in Filo |
+|---|---|---|---|---|
+| Messaggi > Altri messaggi in-app | Sì | Facoltativo | Funzionalità dell'app | Le domande, e il filo degli ultimi tre giorni che le accompagna |
+| Foto e video > Foto | Sì | Facoltativo | Funzionalità dell'app | Una foto allegata a una domanda |
+| File e documenti | Sì | Facoltativo | Funzionalità dell'app | Un PDF o un testo allegato |
+| Audio > Registrazioni vocali | Sì | Facoltativo | Funzionalità dell'app | La frase dettata, mandata a trascrivere |
+| Contatti | Sì | Facoltativo | Funzionalità dell'app | Il nome di una persona dentro una domanda, o di notte. La rubrica intera no |
+| Attività nell'app > Cronologia delle ricerche in-app | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: le ricerche a vuoto |
+| Attività nell'app > App installate | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: i nomi delle app |
+| Attività nell'app > Altre azioni | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: cosa si apre dopo una ricerca a vuoto |
+| Attività nell'app > Altri contenuti generati dagli utenti | Sì | Facoltativo | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | La risposta segnalata, con la sua domanda e il motivo |
+| Informazioni e prestazioni dell'app > Diagnostica | Sì | Obbligatorio | Prevenzione delle frodi e sicurezza | La versione di Filo e di Android; quale fornitore ha risposto, se non doveva |
+| ID dispositivo o altri ID | Sì | Obbligatorio | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | L'identità anonima e casuale che tiene il posto |
+
+A «I dati sono elaborati in modo temporaneo?» rispondi **no** per ogni riga: Anthropic tiene le richieste fino a un mese.
+
+Tutto il resto è **no**: posizione, nome, email, numero di telefono, pagamenti, salute, SMS, email, video, musica, calendario, cronologia web.
+Le notifiche raccolte e i codici QR letti non escono dal telefono: per Google non sono raccolti.
+
+## Pubblico di destinazione
+
+| Domanda | Risposta |
+|---|---|
+| Fascia d'età | Solo **18 anni e oltre** |
+| L'app potrebbe attirare i bambini senza volerlo? | No |
+
+## Classificazione dei contenuti
+
+Categoria: **Utilità, produttività, comunicazione o altro**. Email di contatto: `hello@filo.red`.
+
+| Domanda | Risposta |
+|---|---|
+| Violenza, sesso, linguaggio volgare, droghe, gioco d'azzardo, paura | No a tutte |
+| Gli utenti possono parlarsi o scambiarsi contenuti dentro l'app? | No |
+| L'app mostra a terzi la posizione dell'utente? | No |
+| Si possono comprare beni digitali? | No |
+| L'app è un browser o un motore di ricerca? | No |
+| L'app contiene un'intelligenza artificiale che genera testo o immagini? | Sì, testo. Le risposte si segnalano tenendole premute |
+
+## Il resto della pagina
+
+| Riquadro | Risposta |
+|---|---|
+| Norme sulla privacy | `https://filo.red/transparency/privacy-completa.html#filo-sul-telefono` |
+| Annunci | No, l'app non contiene annunci |
+| ID pubblicità | No, l'app non usa l'ID pubblicità |
+| App di notizie | No |
+| App governativa | No |
+| Funzioni finanziarie | «La mia app non offre funzioni finanziarie» |
+| Salute | «La mia app non offre funzioni per la salute» |
+| Accesso all'app | «Alcune funzioni sono limitate», e le istruzioni qui sotto |
+
+Istruzioni per chi controlla l'app, da incollare (il codice al posto di `XXXX-XXXX`, vedi `GUIDA.md`):
+
+> The app is in Italian. No login is needed. The home screen, search, timers and alarms work right away.
+> Questions to the AI need a seat. To get one: long press an empty spot of the home screen, and tap the row with your invite status; or paste the invite code XXXX-XXXX into the bar and tap «Entra». The invite can be reused and does not expire.
+> To report an AI answer: press and hold the answer, tap «Segnala», choose a reason.
+> Permissions are asked only when a feature needs them, each after an in-app disclosure («Accetto» = I accept, «Non ora» = not now).
