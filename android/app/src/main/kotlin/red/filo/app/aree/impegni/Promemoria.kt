@@ -202,6 +202,8 @@ internal class ElencaPromemoria(private val agenda: Agenda) : Azione {
     override val senzaRete = true
     override val portaDentro = true
 
+    override fun cosaSuccede(argomenti: JSONObject) = "Dire i tuoi promemoria"
+
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val adesso = agenda.adesso()
         val vivi = agenda.tutti.first().filter { it.siRicorda || it.proposto && it.quando > adesso }
