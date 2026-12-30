@@ -262,7 +262,7 @@ private fun Messa(servizi: Servizi, motore: Motore, vista: Vista, riga: RigaNoti
     val porta = strada?.porta?.parola(chat.app)
     Column(Modifier.padding(start = 16.dp)) {
         RigaDiTesto(
-            servizi.aree.registroNotifiche?.inUnaRiga(riga)?.pulito().orEmpty(),
+            servizi.aree.registroNotifiche?.inUnaRiga(riga)?.pulito().orEmpty().removePrefix("${chat.nome}: "),
             sotto = listOfNotNull(ora(riga.quando), porta, "non riesco ad aprirla".takeIf { chiave in vista.nonAperte }).joinToString(" · "),
             menu = menuDi(servizi, motore, vista, chiave, chat, rispondi = porta != null && riga.nomeDellaChat != chat.app),
             alTocco = porta?.let { { apri(servizi, vista, ambito, chiave, riga) } },
