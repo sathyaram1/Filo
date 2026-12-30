@@ -502,6 +502,34 @@ test('#2711 a griglia piena il nuovo collegamento va nel «+», e chi lo mostra 
   assert.match(home, /r\.nelPiu[^\n]*avviso\(/, 'la home lo dice con un avviso');
 });
 
+test('#3927 «aggiungi wikipedia.org prima di Memorie» a griglia piena prende il posto di Memorie, come trascinandolo lì', async () => {
+  storageFinto();
+  const S = Servizio();
+  const CH = globalThis.SN_CARTE_HOME;
+  const salvata = () => disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME];
+  for (let i = 0; ; i++) if ((await S.modifica({ tipo: 'aggiungi', url: `sito${i}.example.org` })).nelPiu) break;
+  const dove = CH.vista(salvata()).indexOf('cronologia');
+  const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'wikipedia.org' };
+  // Un riferimento che non si vede: niente va altrove di nascosto.
+  const no = await S.daChat({ ...a, prima_di: 'Pippo' });
+  assert.equal(no.executed, false);
+  assert.match(no.output.error, /«Pippo»/);
+  assert.ok(!no.output.voci.some((v) => /wikipedia/.test(v.indirizzo)));
+  assert.equal((await S.daChat({ ...a, verso: 'prima di Memorie' })).executed, false);
+
+  const si = await S.daChat({ ...a, prima_di: 'Memorie' });
+  const id = CH.vista(salvata())[dove];
+  assert.equal((await S.leggi()).find((v) => CH.PREFISSO_COLLEGAMENTO + v.id === id).url, 'https://wikipedia.org/');
+  assert.ok(CH.normalizza(salvata()).riposti.includes('cronologia'));
+  assert.deepEqual(si.output.finiteNelPiu, [{ id: 'cronologia', nome: 'Memorie' }]);
+  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: si.output }).text,
+    'Messo fra le app della home · wikipedia.org · Memorie è nel «+»: le app della home sono piene');
+  // Uno che c'è già ci va lo stesso, e «Download» accanto a un'app è l'app.
+  const posto = CH.vista(salvata()).indexOf('scaricamenti');
+  await S.daChat({ ...a, prima_di: 'Download' });
+  assert.equal(CH.vista(salvata())[posto], id);
+});
+
 test('#2711 le parole del verso valgono uguali per le carte e per i collegamenti', async () => {
   const CH = globalThis.SN_CARTE_HOME;
   const l0 = CH.predefinita();
