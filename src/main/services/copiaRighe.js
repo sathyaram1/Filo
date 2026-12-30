@@ -56,8 +56,9 @@ function togliSeInChiaro(file) {
  *                                         non è più in `righe` si toglie), o null per riscriverle tutte
  *   togli()                             → subito, e nessuna scrittura partita prima rimette il file
  */
-function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scartoMin = SCARTO_MIN } = {}) {
+function creaCopiaRighe({ percorso, daVecchio = () => null, portachiavi = null, mode = 0o600, scartoMin = SCARTO_MIN } = {}) {
   let giro = 0;
+  let chiave = null;         // quella del file che c'è adesso
   let nelFile = -1;          // righe scritte nel file; -1: il file non c'è o va rifatto, la prossima scrittura è intera
   let attesa = null;         // { testa, righe, ids: Set | null }
   const fila = Righe.creaFila();
