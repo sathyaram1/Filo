@@ -1393,7 +1393,7 @@
         if (nomeDiColonna(v.trim())) out += s.slice(out.length, a) + ' '.repeat(v.length);
       }
       // La riga di separazione dopo l'etichetta non è un valore («password» e sotto «-----+-----»).
-      out += s.slice(out.length, testa.a + 1) + ' '.repeat(Math.max(0, testa.fine - testa.a - 1));
+      out += s.slice(out.length, testa.a + 1) + '|'.repeat(Math.max(0, testa.fine - testa.a - 1));
     }
     return out + s.slice(out.length);
   }
