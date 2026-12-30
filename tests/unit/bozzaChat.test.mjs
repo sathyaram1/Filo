@@ -173,7 +173,7 @@ test('un codice d\'invito aspetta l\'invio, una parola di otto lettere no', asyn
   }
 });
 
-test('ogni nome che i dati riservati conoscono ferma anche la bozza', () => {
+test('ogni nome che i dati riservati conoscono ferma anche la bozza', async () => {
   const P = globalThis.SN_PAVIMENTO;
   const E = globalThis.SN_ETICHETTE_SEGRETE;
   // Le parole scritte nell'elenco che da sole bastano alla sua regola: «wlan» è solo un pezzo di «chiave wlan».
