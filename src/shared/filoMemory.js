@@ -106,6 +106,7 @@
     const { modulo } = M() ? M().moduloDi(argomento, mem) : { modulo: 'PREFERENZE' };
     const righe = Q() ? Q().righeDi(mem[modulo]) : String(mem[modulo] || '').split('\n').filter(Boolean);
     if (Q() && righe.some((r) => Q().norma(r) === Q().norma(text))) return { scritta: false, gia: true, riga: null };
+    if (daSola && !o.length && meta.nascoste.some((n) => !n.testo && n.fonti.some((id) => fonti.includes(id)))) return { scritta: false, daConfermare: true, riga: null };
     const ts = new Date().toISOString();
     const chiave = Q() ? Q().chiaveLezione({ ts, text }) : null;
     await setMemory({ ...mem, [modulo]: [...righe, text].join('\n') });
