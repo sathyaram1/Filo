@@ -74,7 +74,11 @@ test.beforeAll(async () => {
         if (postoLibero || promosso) return consegna();
         return json(res, 200, { result: { status: 'attesa', posizione: 3, motivo: 'pieno' } });
       }
-      if (url === '/walletReissue') { seen.reissues += 1; return json(res, 200, { result: { status: sospeso ? 'disabled' : 'provider_error' } }); }
+      if (url === '/walletReissue') {
+        seen.reissues += 1;
+        if (noAllaNuova && !noAllaNuova.length) return json(res, 200, { result: { status: 'ok', key: chiaveViva, pseudonym: PSEUDONYM } });
+        return json(res, 200, { result: { status: sospeso ? 'disabled' : (noAllaNuova ? noAllaNuova.shift() : 'provider_error') } });
+      }
       if (url === '/api/v1/key') {
         seen.keyReads.push(bearer);
         if (!chiaveViva || bearer !== chiaveViva) return json(res, 401, { error: { message: 'User not found.' } });
