@@ -103,7 +103,7 @@
       ts: b.dataset.ts || '',
       role,
       scritto: s,
-      testo: passo ? testoDelPasso(s.slice(passo.da, passo.a), role) : testoDi(b),
+      testo: passo ? R().passo(s, passo, role) : testoDi(b),
       ...(passo ? { passo: true, da: passo.da, a: passo.a } : {}),
     });
   }
