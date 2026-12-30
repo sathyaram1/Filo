@@ -65,7 +65,7 @@ fun CasaConLaRiga() = InCasa(Quattro, NellaRiga(Permesso.USO_DELLE_APP.motivo))
 @PreviewTest
 @AspettiInteri
 @Composable
-fun CasaConLaRigaPiuLunga() = InCasa(Quattro, NellaRiga("${Permesso.NOTIFICHE.guida} · Apri"))
+fun CasaConLaRigaPiuLunga() = InCasa(Quattro, NellaRiga("Tocca i tre puntini in alto a destra, poi «Consenti impostazioni con restrizioni» · Apri"))
 
 @PreviewTest
 @AspettiInteri
