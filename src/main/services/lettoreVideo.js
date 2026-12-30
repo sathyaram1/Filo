@@ -130,6 +130,10 @@ function chiudi(wc) {
   if (a.girata) a.girata.via(UN_ORA_MS);
 }
 
+function aiLettori(messaggio) {
+  for (const { wc } of aperti.values()) { try { if (!wc.isDestroyed()) wc.send('filo:broadcast', messaggio); } catch (_) {} }
+}
+
 // Il video della scheda che chiede: l'indirizzo lo dice il main, mai il messaggio.
 function indirizzoDellaScheda(sender) {
   try {
