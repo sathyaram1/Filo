@@ -1,0 +1,1 @@
+This is the first version of Filo on Google Play: the home screen with four apps and the bar, questions in a single conversation, timers and alarms in plain words, the day's notifications. If something is wrong, write to hello@filo.red.
