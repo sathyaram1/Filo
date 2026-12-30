@@ -310,7 +310,7 @@ class Giro3SulTelefonoTest {
         telefono.sendStringSync("emma")
         aspetta("a metà") { sulPrimo { p.aMeta } }
         // Ciò che fa Invio nella barra dell'incognito.
-        sulPrimo { Browser.di(servizi).mosse.scrivendo("$sito/annuncio", p) { p.vai(it) }.first { it.riga.testo.startsWith("Vai a") }.riga.alTocco() }
+        sulPrimo { p.vai("$sito/annuncio") }
         aspetta("la pagina nuova") { aperte().any { it.indirizzo == "$sito/annuncio" && it.pronta() } }
         val dopo = comeStanno()
         sulPrimo { aperte0().last().indietro() }
