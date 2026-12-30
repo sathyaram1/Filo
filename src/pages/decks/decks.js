@@ -686,8 +686,7 @@
       <div class="dk-type-row" data-type="${esc(t.name)}">
         <span>${esc(t.name)}</span><span class="dk-type-n">${t.n}</span>
       </div>`).join('');
-    const total = Decks.deckCount(current) + (current.commander ? 1 : 0);
-    $('statTotal').textContent = `Totale: ${total}/100 (commander incluso)`;
+    $('statTotal').textContent = `Totale: ${Decks.totale(current)}/100 (commander incluso)`;
     renderStatLegality();
     renderBudget();
     Prob.disegnaModulo();
