@@ -1829,7 +1829,7 @@
     docEl.focus();
     document.execCommand(cmd, false, val);
     // Dentro l'input di un comando Chromium ne rifiuta un altro: dal pulsante la conversione si finisce di annullare qui.
-    if (cmd === 'undo' || cmd === 'redo') righe.finoInFondo(cmd);
+    if (cmd === 'undo' || cmd === 'redo') RIGHE.finoInFondo(cmd);
     onDocInput();
   }
   // Forza il CSS inline per i comandi che vogliamo serializzare puliti (allineamento,
