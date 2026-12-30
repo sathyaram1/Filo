@@ -246,6 +246,6 @@
   global.SN_AGIRE_PAGINA = {
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
-    TETTO_MAX, tettoValido,
+    TETTO_MAX, tettoValido, spegne,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
