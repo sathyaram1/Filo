@@ -231,5 +231,31 @@ class LePagineNellaBarraTest {
         tocca("Vai a affitti.it")
         aspetta("ci va") { pagine.inCima()?.indirizzo == "https://affitti.it/" && siVede("affitti.it") }
         assertNull(pagine.inCima()!!.come.value.errore)
+
+        // I link di accesso e di conferma sono lunghi, e dentro hanno una chiave: non è mai una domanda.
+        val lungo = "https://negozio.it/ordine?token=" + "a1b2c3d4".repeat(85)
+        Siti[lungo] = Sito("Il tuo ordine", "In arrivo")
+        aCasa()
+        schermo.runOnUiThread { servizi.bozza.scrivi(lungo) }
+        aspetta("la sua riga") { siVede("Vai a negozio.it") }
+        barra.performImeAction()
+        aspetta("si apre") { pagine.inCima()?.indirizzo == lungo }
+        assertTrue(Mandate.mandate.isEmpty())
+    }
+
+    @Test
+    fun `un link toccato dentro Filo si apre nel browser di Filo`() {
+        Siti["https://museo.it/orari"] = Sito("Orari", "Dalle 9 alle 18")
+        runBlocking { servizi.filo.aggiungi(CosaNelFilo.Risposta("[orari del museo](https://museo.it/orari)", finita = true)) }
+        schermo.runOnUiThread { servizi.navigazione.apri(Navigazione.FILO) }
+        aspetta("la risposta") { siVede("orari del museo") }
+        schermo.onNodeWithText("orari del museo", useUnmergedTree = true).performTouchInput { click(Offset(4f, 8f)) }
+        aspetta("dalla risposta") { pagine.inCima()?.indirizzo == "https://museo.it/orari" }
+
+        // Il QR, la mappa e le altre parti passano di qui.
+        Siti["https://museo.it/"] = Sito("Il museo", "Benvenuti")
+        schermo.runOnUiThread { servizi.contesto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://museo.it/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        aspetta("dal resto di Filo") { pagine.inCima()?.indirizzo == "https://museo.it/" }
+        assertNull("fuori da Filo", shadowOf(app).nextStartedActivity)
     }
 }
