@@ -746,6 +746,8 @@
     if (seq && seq.length) {
       let cands = [c];
       let det = UNO;
+      // Una riga di soli `&&` si ferma al primo `cd` che fallisce.
+      const soloE = !/;|\|\||[\r\n]/.test(mascherato);
       // I valori si raccolgono man mano: rifare l'elenco a ogni `$_` costava il quadrato dei comandi (#1994.1).
       const valori = new Set();
       let primo = true;
