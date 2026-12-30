@@ -345,7 +345,7 @@ async function copertureIntorno(pagine, scatta, { riquadriInVista = false } = {}
     pagine: pagine.map((_, i) => {
       const f = [fuoriPrima[i], fuoriDopo[i]].filter(Boolean);
       const inVista = riquadriInVista && f.length === 2 && f.every((x) => x.misurati);
-      const no = (passwordPrima[i] || passwordDopo[i] ? 'password' : null) || rifiutoDellaMisura(prima[i], { inVista }) || rifiutoDellaMisura(dopo[i], { inVista })
+      const no = maiPrima[i] || maiDopo[i] || rifiutoDellaMisura(prima[i], { inVista }) || rifiutoDellaMisura(dopo[i], { inVista })
         || (f.some((x) => x.nonCoperti) ? 'segreti' : null);
       if (no) return { no };
       const misure = [prima[i], dopo[i]].map((m) => (inVista ? { ...m, riquadri: [] } : m));
