@@ -22,7 +22,7 @@
   const SALVA_MS = 5000;
   const CORTO_S = 5;
   const LUNGO_S = 10;
-  const COLONNA_PX = 56;
+  const COLONNA_PX = 48;
   const LATO_MIN_PX = 300;
   const PEZZO_INTORNO_S = 5;
 
