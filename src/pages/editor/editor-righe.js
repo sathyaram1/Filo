@@ -196,7 +196,7 @@
       } finally { inCorso = false; }
     }
 
-    return { dopoInput, finoInFondo };
+    return { dopoInput, annullaNelFoglio };
   }
 
   global.SN_EDITOR_RIGHE = { crea };
