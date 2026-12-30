@@ -296,7 +296,7 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = copia ? 'Salva una copia' : 'Riprova';
-    b.addEventListener('click', () => (copia ? salvaCopia() : salva()));
+    b.addEventListener('click', () => (copia ? salvaCopiaESegui() : salva()));
     avvisoSalva.append(s, b);
     avvisoSalva.hidden = false;
   }
