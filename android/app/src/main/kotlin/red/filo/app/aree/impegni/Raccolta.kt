@@ -85,9 +85,7 @@ internal class Raccolta(private val servizi: Servizi, private val agenda: Agenda
             }
         }
         errore?.let { return it }
-        val letti = leggiImpegni(testo.toString(), voci.size)
-        if (letti.isEmpty()) return ErroreModello.ALTRO
-        agenda.accogli(voci, letti)
+        agenda.accogli(voce, leggiImpegni(testo.toString()) ?: return ErroreModello.ALTRO)
         return null
     }
 
