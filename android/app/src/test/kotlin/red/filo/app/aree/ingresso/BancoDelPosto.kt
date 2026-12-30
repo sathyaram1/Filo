@@ -53,6 +53,9 @@ internal class ServerDeiPosti : AutoCloseable {
     @Volatile var usato = 0.4
     @Volatile var chiave = CHIAVE
     @Volatile var linkGiaToccato: String? = null
+
+    /** Il no a chi richiede la chiave persa. */
+    @Volatile var noAllaNuova: String? = null
     var config: String? = null
 
     /** Fino a quando l'owner frena tutti. */
