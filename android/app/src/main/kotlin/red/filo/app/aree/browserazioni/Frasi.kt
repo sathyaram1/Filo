@@ -27,7 +27,7 @@ internal fun conferma(sito: String, tasto: Tasto?, scelte: List<Scelta>, cambiat
         }
         if (tasto.genere != ACQUISTO && tasto.importo.isNotEmpty()) add("Lì vicino c'è scritto ${tasto.importo}.")
         if (tasto.verso.isNotEmpty()) add("I dati vanno a un altro sito, ${tasto.verso}.")
-        if (tasto.aChi.isNotEmpty()) add(tasto.aChi)
+        if (tasto.aChi.isNotEmpty()) add(tasto.aChi.lines().joinToString("\n") { it.pulito() })
         if (tasto.valori.isNotEmpty()) add("Con scritto:\n" + detti(tasto.valori))
     }
 }.joinToString("\n")
