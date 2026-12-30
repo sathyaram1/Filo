@@ -59,7 +59,7 @@ internal class MettiPromemoria(private val mosse: Mosse) : Azione {
         return "Ricordarti ${ricordo(r, agenda.adesso()).removePrefix("Ti ricordo ")}" + r.luogo?.let { ", $it" }.orEmpty()
     }
 
-    override suspend fun anteprima(argomenti: JSONObject) = quando(argomenti).let { (i, a) -> riga(argomenti, i, a) }?.let { red.filo.app.comune.contratti.Anteprima(cosaSuccede(argomenti), "Ricordamelo", argomenti) }
+    override suspend fun anteprima(argomenti: JSONObject) = quando(argomenti).let { (i, a) -> riga(argomenti, i, a) }?.let { Anteprima(cosaSuccede(argomenti), "Ricordamelo", argomenti) }
 
     private fun riga(a: JSONObject, impegno: Long?, avviso: Long?): RigaImpegno? {
         val quando = impegno ?: avviso ?: return null
