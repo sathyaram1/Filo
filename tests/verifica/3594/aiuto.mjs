@@ -47,7 +47,7 @@ function esito() {
   return letto;
 }
 
-/** Il caso Kotlin [nome] è verde? Se non è girato, si ferma dicendolo. */
+/** Il caso Kotlin [nome] è verde? Se non è girato, o è rosso per altro, si ferma dicendolo. */
 export function verde(nome) {
   test.setTimeout(20 * 60_000);
   const { esiti, uscita } = esito();
