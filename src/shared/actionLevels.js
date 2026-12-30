@@ -31,7 +31,7 @@
   const { LOTTO_ELIMINA, LOTTO_RINOMINA } = global.SN_LIVELLI_FILE;
   const { lezioneDellAccoglienza } = global.SN_LIVELLI_MEMORIA;
   const { stileDellAccoglienza, cosaAccount } = global.SN_LIVELLI_IMPOSTAZIONI;
-  const { TERMINALI, parlaDaSe } = global.SN_LIVELLI_TURNO;
+  const { TERMINALI, parlaDaSe, mostraLaCosa } = global.SN_LIVELLI_TURNO;
 
   const REGISTRY = {};
   for (const nome of Object.keys(PEZZI)) {
