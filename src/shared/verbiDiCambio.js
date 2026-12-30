@@ -29,7 +29,7 @@
     '(?:änder|aender|setz|aktualisier|wechsel)(?:e|n|t|st|en|te|ten)|wechsle', // tedesco
   ].join('|');
 
-  const DIVENTARE = `(?:divent|rest)${ARE}|diven(?:ne|nero|isse|issero|iva|ivano|ut[oa])|riman(?:e|gono|ga|gano|eva|evano|esse|essero)|rimar(?:rà|ra|ranno|rebbe|rebbero)|rimas(?:e|ero|t[oa])`
+  const DIVENTARE = `divent${ARE}|rest(?:a|i|ò|ano|ino|ava|avano|arono|asse|assero|at[oa]|er(?:[àa]|anno|ebbe|ebbero))|diven(?:ne|nero|isse|issero|iva|ivano|ut[oa])|riman(?:e|gono|ga|gano|eva|evano|esse|essero)|rimar(?:rà|ra|ranno|rebbe|rebbero)|rimas(?:e|ero|t[oa])`
     + '|becom(?:e|es|ing)|became|remain(?:s|ed)?|stay(?:s|ed)';
   // Le stesse, come parole intere, per chi vuole un elenco (VERBI_CAMBIO.diventa del guardiano).
   const DIVENTA = Object.freeze(['diventa', 'diventano', 'diventerà', 'diventerebbe', 'diventava', 'diventasse', 'diventi', 'diventò', 'divenne',
