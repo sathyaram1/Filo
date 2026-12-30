@@ -596,6 +596,7 @@ async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], in
       if (signal && signal.aborted) return;
       if (a.fase) {
         if (a.fase === 'scarico') dillo(a.totale > 0 ? `scarico il file, ${Math.min(100, Math.floor((a.ricevuti / a.totale) * 100))}%` : 'scarico il file');
+        else if (a.fase === 'leggo') dillo('preparo l\'audio');
         return;
       }
       stato.secondi = a.secondi;
