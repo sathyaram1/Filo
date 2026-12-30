@@ -176,6 +176,15 @@ test('il segno del modello vince sulle parole, e senza segno restano le regole',
   assert.equal(tipo('le schede starebbero bene in basso', ''), null);
   assert.equal(tipo('le schede starebbero bene in basso', 'chiesto'), 'capability-gap');
   assert.equal(tipo('qui in incognito starei più tranquillo', 'chiesto', SPIEGA_INCOGNITO), 'capability-uncommandable');
+  // Basta il segno: la risposta ammette la mancanza con parole che nessun elenco conosce, o in due parole.
+  for (const r of ['Al momento no, le schede in Filo stanno solo in alto. Puoi riordinarle per colore.', 'Al momento no.']) {
+    for (const u of ['si potrebbero mettere le schede in basso?', 'c\'è un modo per mettere le schede in basso?']) assert.equal(tipo(u, 'chiesto', r), 'capability-gap', `${u} ${r}`);
+  }
+  assert.equal(tipo('finestra in incognito', 'chiesto', 'Non c\'è ancora un comando dalla chat, ma puoi farlo tu: barra laterale, Nuova finestra incognito'), 'capability-uncommandable');
+  assert.equal(tipo('il traduttore non funziona', 'chiesto', 'Mi spiace, riprova fra poco.'), 'complaint');
+  // Chi voleva le istruzioni le ha avute, anche se il modello sbaglia segno.
+  assert.equal(tipo('come faccio ad aprire una finestra in incognito?', 'chiesto', SPIEGA_INCOGNITO), null);
+  assert.equal(tipo('come faccio a girare il video?', 'chiesto', 'Clicca col tasto destro sul video e scegli Ruota.'), null);
 });
 
 // Sbagliare per eccesso costa una chiamata, sbagliare per difetto lascia l'utente senza risposta.
