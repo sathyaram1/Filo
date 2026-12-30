@@ -15,14 +15,13 @@ const VALE_MS = 10 * 60 * 1000;
 // stanno nel pavimento, con quelli che oscurano i dati riservati: qui niente elenchi.
 const NUMERO_LUNGO = /\d(?:[\s.\-]?\d){5,}/;
 const PAROLA_MISTA = /(?=[^\s/.]*\p{L})(?=[^\s/.]*\d)[^\s/.]{8,}/u;
-function sembraSegreto(testo) {
+async function sembraSegreto(testo) {
   const t = String(testo || '');
-  if (NUMERO_LUNGO.test(t) || PAROLA_MISTA.test(t) || globalThis.SN_PAVIMENTO.nominaUnSegreto(t)) return true;
+  if (NUMERO_LUNGO.test(t) || PAROLA_MISTA.test(t)) return true;
   // Un codice d'invito si riscatta dalla casella e al modello non arriva mai.
   const W = globalThis.SN_WALLET;
   if (W && W.portaUnCodice(t)) return true;
-  const trovati = globalThis.SN_GUARDIANO_STATICO.segretiInUscita(t);
-  return trovati.length > 0 || trovati.saturo === true;
+  return require('./pavimentoIsolato').leggi('bozza', t);
 }
 
 // «Chiedi sempre» non anticipa niente; in incognito vale il suo livello.
@@ -51,7 +50,7 @@ function crea({ corsia, vettoreDi, impostazioni, incognito, ora = Date.now } = {
   async function ammessa(testo) {
     const req = globalThis.SN_DOMANDE_TURNO.richiesta(testo);
     // Oltre la misura della corsia resta la sola domanda sui ricordi, che all'invio non fa aspettare nessuno.
-    if (!req || !req.voci.length || sembraSegreto(testo)) return false;
+    if (!req || !req.voci.length || await sembraSegreto(testo)) return false;
     const s = await impostazioni();
     return siPrepara(s, incognito()) && corsia.accesa(s);
   }

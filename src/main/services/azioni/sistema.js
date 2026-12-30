@@ -248,7 +248,7 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
   const come = DatiFilo.comeComandoLaTocca(cmd, action._perimetro);
   if (come) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd }, come);
   // Chi è fidato e cosa è arrivato da fuori: il costo del codice altrui (#1313).
-  await require('../terminaleFiducia').nelPerimetro(action._perimetro);
+  await require('../terminaleFiducia').nelPerimetro(action._perimetro, cmd);
   return null;
 }
 

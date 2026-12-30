@@ -152,33 +152,33 @@ test('una bozza che sembra contenere un segreto aspetta l\'invio, anche scritta 
   ];
   const b = banco();
   for (const t of segreti) {
-    assert.equal(Bozza.sembraSegreto(t), true, t);
+    assert.equal(await Bozza.sembraSegreto(t),true, t);
     assert.equal(await b.bozze.prepara(b.scheda, t), false, t);
   }
   assert.equal(b.letture.length, 0);
   for (const t of ['tema scuro', 'timer 10 minuti', 'sveglia alle 7:30', 'apri wikipedia.org', 'che sito di ricette mi avevi consigliato?', 'zoom al 150%', 'nel 2026 quando cade pasqua',
     'quanti passi ho fatto', 'passa alla scheda dopo', 'scrivi al sig. Rossi', 'la segreteria del comune', 'quanto costa il ticket sanitario',
     'apri il router', 'login al sito delle poste']) {
-    assert.equal(Bozza.sembraSegreto(t), false, t);
+    assert.equal(await Bozza.sembraSegreto(t),false, t);
   }
 });
 
-test('un codice d\'invito aspetta l\'invio, una parola di otto lettere no', () => {
+test('un codice d\'invito aspetta l\'invio, una parola di otto lettere no', async () => {
   for (const t of ['ABCD-EFGH', 'abcdefgh', 'ho l\'invito abcd-efgh', 'riscatta ABCDEFGH', 'riscatta abcd efg7', 'apri filo.red/i/abcdefgh', 'cara Sara, ecco ABCD EFGH']) {
-    assert.equal(Bozza.sembraSegreto(t), true, t);
+    assert.equal(await Bozza.sembraSegreto(t),true, t);
   }
   for (const t of ['devo prendere l\'ombrello?', 'ricordami di prendere il treno', 'cara Sara, come stai']) {
     assert.ok(globalThis.SN_WALLET.codesFromInput(t).length, `chi riscatta ci proverebbe: ${t}`);
-    assert.equal(Bozza.sembraSegreto(t), false, t);
+    assert.equal(await Bozza.sembraSegreto(t),false, t);
   }
 });
 
-test('ogni nome che i dati riservati conoscono ferma anche la bozza', () => {
+test('ogni nome che i dati riservati conoscono ferma anche la bozza', async () => {
   const P = globalThis.SN_PAVIMENTO;
   const E = globalThis.SN_ETICHETTE_SEGRETE;
   // Le parole scritte nell'elenco che da sole bastano alla sua regola: «wlan» è solo un pezzo di «chiave wlan».
   const parole = (s) => s.split(/[^\p{L}\d]+/u).filter((x) => x && new RegExp(`^(?:${s})$`, 'i' + (s.includes('\\p{') ? 'u' : '')).test(x));
   const nomi = new Set([P.NOME_DEL_TITOLO, E.NOMI_CVV, E.CVV_ALTRE_LINGUE, P.NOMI_DEL_PIN, globalThis.SN_GUARDIANO_STATICO.NOME_CODICE, globalThis.SN_URL_EXFIL.PRESENTA.codice].flatMap(parole));
   assert.ok(nomi.size > 10, [...nomi].join(' '));
-  for (const n of nomi) assert.equal(Bozza.sembraSegreto(`${n} gatto`), true, n);
+  for (const n of nomi) assert.equal(await Bozza.sembraSegreto(`${n} gatto`), true, n);
 });

@@ -114,6 +114,11 @@
   // Gli ingressi del dispatch per SN_AUTONOMIA. `ctx.richiesta` = cosa ha scritto l'utente nel compito,
   // `ctx.impostazioni` = le impostazioni correnti (per sapere se una preferenza toglie un freno).
   // Un segreto che uscirebbe è costo 4: `chiesta` dice se l'utente l'ha scritto lui (la porta delle uscite di #810).
+  // `ctx.uscitaLetta` = { testo, valori }, i segreti già letti in un thread (pavimentoIsolato.js): valgono per quel testo.
+  function testoInUscita(action) {
+    const entry = voce(action);
+    return entry && typeof entry.uscita === 'function' ? String(entry.uscita(action) || '') : '';
+  }
   function ingressi(action, ctx = {}) {
     const entry = voce(action);
     let costo = costoFor(action, ctx);
@@ -124,7 +129,11 @@
     const A = global.SN_AUTONOMIA;
     if (typeof entry.uscita === 'function' && A) {
       let s = { tipo: '', scritto: false };
-      try { s = A.segretoDettaglio(entry.uscita(action), { richiesta: ctx.richiesta || '' }); } catch (_) { s = { tipo: 'chiave', scritto: false }; }
+      try {
+        const testo = testoInUscita(action);
+        const letta = ctx.uscitaLetta;
+        s = A.segretoDettaglio(testo, { richiesta: ctx.richiesta || '', letti: letta && letta.testo === testo ? letta.valori : null });
+      } catch (_) { s = { tipo: 'chiave', scritto: false }; }
       if (s.tipo) { segreto = s.tipo; chiesta = s.scritto; costo = A.COSTO_MAX; }
       if (s.scritto && Array.isArray(s.valori)) segreti = s.valori;
     }
@@ -200,5 +209,5 @@
     return d.filter((p) => (typeof p === 'string' ? p : riquadro(p)));
   }
 
-  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, fonteDiAccaduto, fonteDellaConversazione, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, eIdImmagine, cartellaFotoFuori, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, costoFor, campoFor, fonteDi, fonteDiAccaduto, fonteDellaConversazione, testoInUscita, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, eIdImmagine, cartellaFotoFuori, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

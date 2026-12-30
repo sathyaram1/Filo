@@ -173,9 +173,8 @@
   // Il pavimento della privacy (#1589): una domanda con una password, una carta, un codice usa e getta o una chiave non
   // esce, chiunque l'abbia scritta. Si dice, invece di cercare un'altra cosa.
   const FRASE_PAVIMENTO = 'La ricerca conteneva un dato riservato (una password, una carta, un codice o una chiave): Filo non l\'ha mandata.';
-  function conDatoRiservato(q) {
-    const P = global.SN_PAVIMENTO || (typeof require === 'function' ? require('../../shared/pavimento.js') : null);
-    try { return Boolean(P && P.trova(q).length); } catch (_) { return true; }
+  async function conDatoRiservato(q) {
+    try { return (await require('./pavimentoIsolato').leggi('valori', q)).length > 0; } catch (_) { return true; }
   }
 
   // Ogni ricerca che Filo fa sul web (la chat, l'Aiuto) entra nel filo da qui, una volta, riuscita o no (#1561).
@@ -183,7 +182,7 @@
   async function search({ query, tavilyKey, maxResults = 5, da = '' }) {
     const q = (query || '').trim().slice(0, MAX_QUERY_LEN);
     if (!q) return { ok: false, results: [], reason: 'query vuota' };
-    if (conDatoRiservato(String(query || ''))) return { ok: false, results: [], reason: FRASE_PAVIMENTO, pavimento: true };
+    if (await conDatoRiservato(String(query || ''))) return { ok: false, results: [], reason: FRASE_PAVIMENTO, pavimento: true };
     const r = await cerca(q, { tavilyKey, maxResults });
     // Fallita, il filo non porta un conto: il modello lo rilegge, e «0 risultati» è un'altra cosa.
     if (r.ok) annota(q, r.provider, r.results.length);
@@ -196,7 +195,7 @@
   function annota(testo, motore, risultati, fallita = false) {
     try { global.SN_ACCADUTI?.ricerca({ testo, motore, risultati, fallita }); } catch (_) {}
   }
-  const riservata = (q) => (conDatoRiservato(String(q || '')) ? FRASE_PAVIMENTO : '');
+  const riservata = async (q) => (await conDatoRiservato(String(q || '')) ? FRASE_PAVIMENTO : '');
 
   async function cerca(q, { tavilyKey, maxResults }) {
     // `ripiego`: Tavily c'era e non ha risposto (lo contano i contatori, #1467).

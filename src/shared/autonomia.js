@@ -251,9 +251,11 @@
   function soloAlnum(s) { return String(s || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); }
 
   // I segreti che `testo` contiene, uno per uno: { tipo, valore }. Senza il guardiano non si sa: conta come una chiave.
-  function* trovati(testo) {
+  // `letti`: quelli già letti da questo stesso testo fuori dal processo principale (pavimentoIsolato.js).
+  function* trovati(testo, letti = null) {
     const t = String(testo || '');
     if (!t.trim()) return;
+    if (Array.isArray(letti)) { for (const x of letti) yield { tipo: TIPO_DI_REGOLA[x.regola] || 'chiave', valore: x.valore }; return; }
     if (!global.SN_GUARDIANO_STATICO && typeof require === 'function') { try { require('./guardianoStatico.js'); } catch (_) { /* resta senza */ } }
     const G = global.SN_GUARDIANO_STATICO;
     if (!G || typeof G.segretiInUscita !== 'function') { yield { tipo: 'chiave', valore: '' }; return; }
@@ -264,11 +266,11 @@
   // l'utente nel compito: le coordinate bancarie che ci stanno dentro le ha chieste lui e non contano; `scritto` dice
   // se ogni altro segreto l'ha scritto lui: solo allora può uscire, con la parola (costo 4). `valori`: quelli che la
   // parola lascia uscire, gli stessi che la rilettura del feedback non ripropone (#2645).
-  function segretoDettaglio(testo, { richiesta = '' } = {}) {
+  function segretoDettaglio(testo, { richiesta = '', letti = null } = {}) {
     const chiesto = soloAlnum(richiesta);
     let tipo = '';
     const valori = [];
-    for (const s of trovati(testo)) {
+    for (const s of trovati(testo, letti)) {
       const v = soloAlnum(s.valore);
       // Il CVV ha tre cifre: lì vale solo come parola intera di ciò che ha scritto l'utente.
       const suo = v.length >= 4 ? chiesto.includes(v) : v.length === 3 && new RegExp(`(?<![A-Za-z0-9])${v}(?![A-Za-z0-9])`, 'i').test(richiesta);
