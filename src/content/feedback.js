@@ -18,8 +18,7 @@
     || 'Tipo di file non supportato. Ammessi: immagini PNG, JPEG, GIF, WebP e BMP.';
   const ATTACH_ACCEPT = AttachTypes ? AttachTypes.ACCEPT : 'image/png,image/jpeg,image/gif,image/webp,image/bmp';
 
-  // Fallback prudente se il modulo condiviso non fosse caricato: si consentono solo le immagini
-  // raster note.
+  // Fallback prudente se il modulo condiviso non fosse caricato: si consentono solo le immagini raster note.
   function classifyAttachment(file) {
     if (AttachTypes && typeof AttachTypes.classify === 'function') {
       return AttachTypes.classify(file);
