@@ -57,8 +57,8 @@ const segretoIn = (percorso) => conSegreto(inizioDi(percorso));
 // che chiede qui più volte. Un file da 1 MB nel processo principale lo fermerebbe per secondi (#2926).
 async function sondaPer(comando, perimetro) {
   const spediti = new Set();
-  const soloNomi = Object.defineProperty({ ...perimetro }, 'segretoIn', { value: (p) => { spediti.add(p); return false; } });
-  try { globalThis.SN_CMD_CLASSIFY.costoDettaglio(comando, soloNomi); } catch (_) {}
+  Object.defineProperty(perimetro, 'segretoIn', { value: (p) => { spediti.add(p); return false; }, configurable: true });
+  try { globalThis.SN_CMD_CLASSIFY.costoDettaglio(comando, perimetro); } catch (_) {}
   const letti = new Map();
   for (const p of spediti) {
     const testo = inizioDi(p);
