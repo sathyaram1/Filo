@@ -355,11 +355,13 @@
     piano.appendChild(tratto);
     wrap.appendChild(piano);
 
-    const calmo = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-    // Token `motion`: ogni tempo del filo si moltiplica; a 0 e col movimento ridotto nodi e gomitolo sono istantanei.
-    const motion = () => (global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.motionFactor(document) : 1);
-    // L'onda dice «sto lavorando»: a 0 e col movimento ridotto rallenta di 2,5 volte come le rotelle, non si ferma (#1270).
-    const lentezzaOnda = () => (motion() || 2.5) * (calmo ? 2.5 : 1);
+    // Ogni tempo del filo si moltiplica; con le animazioni tolte nodi e gomitolo sono istantanei.
+    const motion = () => {
+      const T = global.SN_THEME_TOKENS;
+      return !T ? 1 : T.animazioniTolte(document) ? 0 : T.motionFactor(document);
+    };
+    // L'onda dice «sto lavorando»: con le animazioni tolte rallenta di 2,5 volte come le rotelle, non si ferma (#1270).
+    const lentezzaOnda = (k) => k || 2.5;
     const durata = (nome, base) => {
       let v = '';
       try { v = getComputedStyle(wrap).getPropertyValue(nome); } catch (_) {}
