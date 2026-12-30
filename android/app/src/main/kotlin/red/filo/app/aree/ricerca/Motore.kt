@@ -231,7 +231,8 @@ class Motore(voci: List<VoceDiRicerca>, private val uso: Map<String, Double> = e
         if ('?' in testo) return false
         if (primo.legame == Legame.SCELTA) return true
         if (primo.legame >= Legame.FILO) return false
-        if (q.parole.size > 1 && q.parole[0] in DOMANDE && primo.legame != Legame.NOME_INTERO) return false
+        // «Chi è» non è Chiara Esposito.
+        if (q.parole.size > 1 && q.parole[0] in PAROLE_DI_DOMANDA &&primo.legame != Legame.NOME_INTERO) return false
         if (primo.legame == Legame.SCELTA_PRIMA) return true
         // Una parola aggiunta non spegne un nome vero: conta solo contro le altre aggiunte.
         val altri = tutti.drop(1).filter { it.legame < if (primo.legame < Legame.MODELLO) Legame.MODELLO else Legame.FILO }
