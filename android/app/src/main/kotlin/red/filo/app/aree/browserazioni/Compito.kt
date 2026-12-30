@@ -327,10 +327,11 @@ internal class Compito(
         delay(UN_ATTIMO)
         withTimeoutOrNull(CARICA) { p.stato.first { !it.carica } }
         if (p.stato.value.ferma) {
-            val domanda = "Il sito ti chiede una cosa: rispondi nella pagina"
-            lavora(domanda)
-            if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, domanda)
-            p.stato.first { !it.ferma }
+            val chiesta = "Il sito ti chiede una cosa: rispondi nella pagina"
+            lavora(chiesta)
+            if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, chiesta)
+            delSito = chiesta
+            try { p.stato.first { !it.ferma } } finally { delSito = null }
         }
         delay(UN_ATTIMO)
     }
