@@ -130,7 +130,9 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, portachiavi = null, 
     const a = attesa;
     attesa = null;
     const f = percorso();
-    if (!a || !f || (portachiavi && !portachiavi.disponibile())) return;
+    if (!a || !f) return;
+    // Le righe di questo giro non arrivano nel file: la prossima scrittura lo rifà intero.
+    if (portachiavi && !portachiavi.disponibile()) { nelFile = -1; return; }
     scritture += 1;
     try {
       const vive = a.righe.size;
