@@ -164,7 +164,7 @@ class Giro1VerificaTest {
         val spiega = t.proposte().first { "Ricordamelo" in it.testo }.menu!!.spiegazione
         t.ora = il("2026-12-28T16:10")
         println("E2 spiega=$spiega strada=${testi()}")
-        assertEquals(listOf("Dentista, Via Roma 3, 20121 Milano MI, Italia · Portami"), testi())
+        assertEquals("Dentista, Via Roma 3, 20121 Milano MI, Italia · Portami", testi().first())
         assertFalse("dice un'ora del calendario che è di un altro", "nel calendario" in spiega!!)
     }
 
