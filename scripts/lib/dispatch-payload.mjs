@@ -462,6 +462,7 @@ export function buildPayload(bucket, ctx = {}) {
         ...(Array.isArray(ctx.diffBinari) ? { diffBinari: ctx.diffBinari } : {}),
         ...server,
         ...(ctx.diffVuoto ? { diffVuoto: testoDiffVuoto(ctx.diffVuoto, server.diffServer) } : {}),
+        ...contestoSecaudit(ctx),
       };
     }
     case 'verifier':
