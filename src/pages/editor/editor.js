@@ -2981,7 +2981,7 @@
       // Stesso cammino del re-ancoraggio al reload, multi-blocco compreso (wrapCommentRange).
       highlightComment(c);
       // Commentata la frase, il cursore ci torna in fondo: selezionata, la prossima lettera la cancellerebbe.
-      if (ritorno) ritorno.collapse(false);
+      if (ritorno && ritorno.range) ritorno.range.collapse(false);
       closeOverlay();
       onDocInput();
     });
