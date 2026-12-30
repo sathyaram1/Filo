@@ -39,6 +39,9 @@ data class RigaSpesa(
 
         /** Le notifiche giudicate. */
         const val DEL_FILTRO = "filtro"
+
+        /** Le risposte preparate ai messaggi. */
+        const val DELLE_RISPOSTE = "risposte"
     }
 }
 
