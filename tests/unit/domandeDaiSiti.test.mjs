@@ -27,7 +27,7 @@ function moduliDelPreload() {
 // constants.js porta i nomi delle azioni dei modelli, non domande al main: alcune si chiamano come un tipo.
 function scriptDeiSiti() {
   const file = moduliDelPreload().filter(({ f }) => /^src\/(?:preload|content|shared)\//.test(f)
-    && !f.endsWith('/messages.js') && !f.endsWith('/constants.js'));
+    && !definisceMessaggi(f) && !f.endsWith('/constants.js'));
   assert.ok(file.some(({ f }) => f.endsWith('content/content.js')) && file.length > 20, 'elenco degli script dei siti non trovato');
   return file;
 }
