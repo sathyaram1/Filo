@@ -680,7 +680,7 @@
         return dur;
       },
       get avvolto() { return avv.a === 1; },
-      durataGomitolo() { return calmo ? 0 : durata('--dash-filo-gomitolo', 850); },
+      durataGomitolo() { return durata('--dash-filo-gomitolo', 850); },
       distruggi() { vivo = false; try { osserva && osserva.disconnect(); } catch (_) {} nascondiHint(); },
     };
   }
