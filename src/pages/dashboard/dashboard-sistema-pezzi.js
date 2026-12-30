@@ -155,8 +155,7 @@
       x = r.right - w;
       y = r.top - h - 6 >= 4 ? r.top - h - 6 : r.bottom + 6;
     }
-    el.style.left = `${Math.max(4, Math.min(x, vw - w - 4))}px`;
-    el.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
+    global.SN_PUNTI_FINESTRA.posa(el, x, y);
   }
 
   // Il menu di una riga delle app della colonna (#2396, #2400): i tre puntini con le stesse voci del suo tasto destro,
