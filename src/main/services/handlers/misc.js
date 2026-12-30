@@ -195,12 +195,14 @@ module.exports = function register(on, ctx) {
   // — l'invio non deve MAI fallire per colpa del titolo.
   async function generateFeedbackName(text) {
     const fallback = globalThis.SN_FEEDBACK?.fallbackName?.(text) || '';
-    const t = String(text || '').trim();
+    // Il titolo va in bacheca (#3790): le email si tolgono prima dei tagli, nomi e numeri li lascia fuori il modello.
+    const { redigiEmail } = globalThis.SN_PATHS_SAFETY;
+    const t = redigiEmail(String(text || '')).trim();
     if (!t) return fallback;
     try {
       const messages = [{
         role: 'user',
-        content: 'Genera un titolo brevissimo (2-6 parole, nella stessa lingua del testo) che riassuma questo feedback su un\'app. Rispondi SOLO col titolo, senza virgolette e senza punto finale.\n\nFeedback:\n' + t.slice(0, 1500),
+        content: 'Genera un titolo brevissimo (2-6 parole, nella stessa lingua del testo) che riassuma questo feedback su un\'app. Il titolo sarà pubblico: non riportare nomi di persone, indirizzi email né numeri presi dal testo. Rispondi SOLO col titolo, senza virgolette e senza punto finale.\n\nFeedback:\n' + t.slice(0, 1500),
       }];
       const r = await Promise.race([
         modelGate.text({ action: ACTIONS.FEEDBACK_TITLE, messages }),
