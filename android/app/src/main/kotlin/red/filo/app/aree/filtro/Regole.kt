@@ -34,8 +34,8 @@ fun fonteDaZittire(riga: RigaNotifica): Fonte = fontiDi(riga).let { tutte ->
 }
 
 sealed interface Stato {
-    /** Suona, e nessuno la giudica: il testo non esce. */
-    data class Passa(val perche: String?) : Stato
+    /** Suona, e nessun giudizio le toglie il suono. [chiAspetta]: si chiede lo stesso se qualcuno aspetta una risposta; se no il testo non esce. */
+    data class Passa(val perche: String?, val chiAspetta: Boolean = false) : Stato
 
     /** L'ha detto l'utente: non suona, e nessuno la giudica. */
     data class Muta(val fonte: RigaFonte) : Stato { val perche get() = "hai detto che ${fonte.nome} non deve suonare" }
