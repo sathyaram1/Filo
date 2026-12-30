@@ -1372,6 +1372,31 @@ test('#2770: accanto al perché di una voce lo stato dice i numeri che lo decido
   assert.ok(!senzaN.includes('\n'));
 });
 
+test('#3882: stato e segnale dicono di quale account sono le sessioni in viaggio e da quando aspettano', () => {
+  const ms = (hhmm) => Date.parse(`2026-12-24T${hhmm}:00Z`);
+  const conto = {
+    alLavoro: 0, traBiglietti: 0, inViaggio: 2, n: null, postiN: null, urgenti: 0, urgentiVive: 0, tetto: 30, chi: [], oltre: 0,
+    attese: [{ account: 'riservati', voce: 'B', numero: '', ms: ms('22:20') }, { account: 'server', voce: 'A', numero: '3851', ms: ms('22:30') }],
+  };
+  const righe = M.righeStato({ ...STATO, pause: {}, voci: {
+    riservati: { perche: 'riservati_tetto', percheMs: ms('21:18'), contoMs: ms('22:30'), conto: { ...conto, suoi: { tetto: 1, alLavoro: 0, inViaggio: 1 } } },
+    server: { perche: 'server_awaiting_probe', percheMs: ms('22:35'), contoMs: ms('22:35'), conto: { ...conto, sonda: [{ account: 'A', ms: ms('22:30') }] } },
+  } });
+  const viaggio = 'in viaggio 2 (riservati B accesa 2026-12-24T22:20:00.000Z; server A #3851 accesa 2026-12-24T22:30:00.000Z)';
+  const riga = (voce) => righe.find((r) => r.startsWith(`- ${voce}, i numeri del perché`));
+  assert.ok(riga('riservati').includes(viaggio), riga('riservati'));
+  assert.match(riga('riservati'), /tetto 30; suo tetto 1, sue al lavoro 0, sue in viaggio 1\.$/);
+  assert.ok(riga('server').includes(viaggio), riga('server'));
+  assert.match(riga('server'), /; aspetta il segno di vita di A accesa 2026-12-24T22:30:00\.000Z\.$/);
+  const [segnale, ...altre] = M.righeSegnale({ id: 'sg1', tipo: 'nessun_biglietto', atMs: ms('22:10'), dettaglio: {
+    dalMs: ms('21:38'), minuti: 32, liberi: 27, pronti: 30, fiducia: 'fidato',
+    conti: [{ account: 'A', accese: 6, arrivate: 0, mancate: 3, inViaggio: [ms('21:55'), ms('21:55'), ms('22:05')] }, { account: 'B', accese: 1, arrivate: 1, mancate: 0, inViaggio: [] }],
+  } });
+  assert.equal(segnale, '- sg1 nessun_biglietto 2026-12-24T22:10:00.000Z nessun biglietto preso da 32 minuti (dal 2026-12-24T21:38:00.000Z), con 27 posti liberi e 30 lavori pronti: '
+    + 'account A accese 6, arrivate 0, mai arrivate 3, in viaggio 3 (2 accese 2026-12-24T21:55:00.000Z; accesa 2026-12-24T22:05:00.000Z). account B accese 1, arrivate 1, mai arrivate 0, in viaggio 0');
+  assert.deepEqual(altre, []);
+});
+
 test('#2774: lo stato dice i conti di ogni tratto da quando vale il perché, non solo dell’ultimo giro', () => {
   const ms = (hhmm) => Date.parse(`2026-11-29T${hhmm}:00Z`);
   const riga = (alLavoro, attese) => ({ alLavoro, traBiglietti: 0, inViaggio: attese.length, n: 2, postiN: 0, urgenti: 0, urgentiVive: 0, tetto: 9, chi: ['#2555 fixer'], attese, oltre: 0 });
