@@ -124,8 +124,8 @@
       return l === 1 ? UNO_ : l === 2 ? due(MOTIVI.gitCambia) : tre(MOTIVI.gitRischia);
     }
     if (prog === 'npm' || prog === 'pip' || prog === 'pip3') {
-      const l = classifyNpm(raw, c);
-      return l === 1 ? UNO_ : l === 2 ? due(MOTIVI.pacchetti) : tre(MOTIVI.script);
+      const { livello, motivo } = classifyNpm(raw, c);
+      return livello === 1 ? UNO_ : livello === 2 ? due(MOTIVI[motivo || 'pacchetti']) : tre(MOTIVI.script);
     }
 
     // Codice arbitrario → 3, salvo la sola interrogazione di versione o aiuto → 1.
