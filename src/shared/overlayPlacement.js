@@ -1,6 +1,5 @@
 // Geometria degli overlay posati sopra la pagina (menu del tasto destro, riquadro di Filo).
 // CRESCONO dopo essere stati posati, e misurarli solo all'apertura taglia la roba in coda.
-// Qui solo numeri, senza DOM.
 
 (function (global) {
   'use strict';
