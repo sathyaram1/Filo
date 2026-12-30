@@ -331,6 +331,16 @@ class CompitoTest {
     }
 
     @Test
+    fun `se cade la rete riparte da solo da dov'era`() {
+        cose[1] = Cosa("Avanti")
+        prepara({ listOf(Pezzo.Errore(ErroreModello.RETE)) }, { usa(TOCCA, "rif" to 1) })
+        davantiA(EMMA)
+        chiede("vai avanti")
+        assertEquals(listOf("Avanti"), premuti)
+        assertTrue(fine, "Finito" in fine)
+    }
+
+    @Test
     fun `una domanda aspetta la risposta scritta nella barra`() {
         cose[1] = Cosa("Nome")
         prepara({ usa(CHIEDI, "domanda" to "A che nome?") }, { letto -> usa(COMPILA, "campi" to JSONObject().put("1", if ("Verdi" in letto) "Verdi" else "?").toString()) })
