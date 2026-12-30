@@ -23,8 +23,10 @@ const prepara = (page, html, imposta) => page.evaluate(({ html, imposta }) => {
   getSelection().removeAllRanges();
   getSelection().addRange(r);
 }, { html, imposta });
-async function incolla(app, page, testo) {
-  await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), testo);
+async function incolla(app, page, testo, formattato = '') {
+  await app.evaluate(({ clipboard, ClipboardItem }, [t, h]) => (h ? clipboard.write([new ClipboardItem({
+    'text/plain': new Blob([t], { type: 'text/plain' }), 'text/html': new Blob([h], { type: 'text/html' }),
+  })]) : clipboard.writeText(t)), [testo, formattato]);
   const t0 = Date.now();
   await page.keyboard.press('Control+V');
   await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
