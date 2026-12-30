@@ -155,7 +155,8 @@
   // ── Chi si trova nella cartella dei propri programmi ───────────────────────
   // Due domande su un comando lanciato da ~/bin (#3848): `qui`, se può mettere un file nella cartella in cui si trova senza
   // nominarla; `nomi`, se una sua parola può essere un file che scrive. Chi posa e chi scarica li legge già `cosaApre`.
-  const NON_LAVORA_SUI_FILE = new Set(['kill', 'killall', 'pkill', 'taskkill', 'shutdown', 'reboot', 'restart', 'halt', 'poweroff', 'net', 'date', 'hostname']);
+  const NON_LAVORA_SUI_FILE = new Set(['kill', 'killall', 'pkill', 'taskkill', 'stop-process', 'spps', 'shutdown', 'reboot', 'restart', 'halt', 'poweroff',
+    'net', 'systemctl', 'service', 'date', 'hostname', 'apt', 'apt-get', 'dnf', 'yum', 'pacman', 'zypper', 'apk']);
   const SCRIVONO_CHI_NOMINANO = new Set([MOTIVI.modifica, MOTIVI.sistemaCambia, MOTIVI.cancella, MOTIVI.imposta, MOTIVI.forza]);
   const GIT_SOLO_REGISTRO = new Set(['add', 'commit', 'push', 'fetch', 'tag', 'branch', 'remote', 'notes', 'gc', 'prune', 'reflog', 'reset']);
   const GIT_NON_QUI = new Set(['clone', 'init', 'config', 'worktree', 'rm']);
