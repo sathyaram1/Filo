@@ -675,7 +675,7 @@
     }
     if (!modello && !nomi) pos.shift();
     const percorsi = pos.filter((p) => p !== '-');
-    if (nomi) return { file: [], ricorsivo: false, ignoto: false, nomi: percorsi };
+    if (nomi) return { file: extra, ricorsivo: false, ignoto: false, nomi: percorsi };
     if (!pos.length && !c.dalTubo) return { file: extra, ricorsivo: true, ignoto: false };
     const ricorsivo = percorsi.some((p) => !P.statoDi || P.statoDi(p, c) !== 'file');
     return { file: percorsi.concat(extra), ricorsivo, ignoto: false };
