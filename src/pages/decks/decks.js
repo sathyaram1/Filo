@@ -2432,7 +2432,7 @@
       const id = card.dataset.deckId;
       openCtx(e.clientX, e.clientY, [
         { label: 'Duplica', run: () => duplicateDeck(id) },
-        { label: 'Esporta…', run: () => openExportDialog(id) },
+        { label: 'Esporta…', run: () => io.esporta(id) },
         { label: 'Rinomina…', run: () => renameFromLibrary(id) },
         { label: 'Elimina…', run: () => deleteDeck(id) },
       ], { elemento: card });
