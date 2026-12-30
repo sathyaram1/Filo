@@ -304,24 +304,6 @@
   // destinazione, `/MOVE` la sorgente. Check a sé e case-insensitive, o falsi positivi Unix.
   const ROBOCOPY_DESTRUCTIVE_RE = /(^|\s)\/(MIR|PURGE|MOVE|MOV)(\s|$)/i;
 
-  // curl che MANDA qualcosa al server (dati, un file, una mail, comandi FTP) o gli chiede di cambiare (un metodo
-  // diverso da GET/HEAD) non si disfa: un file uscito dal computer non torna indietro → 3 (#530). Case-sensitive:
-  // -d/-F/-T/-Q/-X in curl sono solo quelli, anche in un bundle; -x minuscolo è il proxy. Un'opzione lunga vale
-  // anche accorciata (`--uplo`): curl accetta un prefisso che non è ambiguo.
-  const CURL_SEND_SHORT_RE = /(^|\s)-[a-zA-Z]*[dFTQ]/;
-  const CURL_SEND_LONG = ['data', 'form', 'form-string', 'upload-file', 'json', 'mail-rcpt', 'mail-from', 'quote'];
-  const CURL_METHOD_RE = /(?:^|\s)(?:--(?:expand-)?request(?:=|\s+)|-[a-zA-Z]*X\s*)["']?([A-Za-z]*)/g;
-  function curlCambiaIlServer(cmd) {
-    if (CURL_SEND_SHORT_RE.test(cmd)) return true;
-    for (const m of cmd.matchAll(/(?:^|\s)--(?:expand-)?([a-z][a-z-]*)/g)) {
-      const w = m[1];
-      if (w.startsWith('data') || CURL_SEND_LONG.some((n) => opzioneLunga(`--${w}`, n, 1) != null)) return true;
-      if (w !== 'request' && opzioneLunga(`--${w}`, 'request', 3) != null) return true;
-    }
-    for (const m of cmd.matchAll(CURL_METHOD_RE)) if (!/^(GET|HEAD)$/i.test(m[1])) return true;
-    return false;
-  }
-
   function tokens(cmd) {
     // Spezzare sugli spazi basta per leggere programma e flag: i comandi con quoting
     // interessante finiscono comunque a 3.
