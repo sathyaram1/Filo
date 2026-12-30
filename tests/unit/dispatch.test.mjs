@@ -623,7 +623,7 @@ test('fixedReplyText: il fermo lo conferma il server; una domanda non fermata si
   assert.match(fixedReplyText('A', {}, false), /torna in coda/);
 });
 
-test('#4245: corretto un lavoro visibile o nascosto, la risposta dice che va avanti senza un'altra verifica; un rilievo aperto o una prova contestata lo dichiarano al server', () => {
+test('#4245: corretto un lavoro visibile o nascosto, la risposta dice che va avanti senza altre verifiche; un rilievo aperto o una prova contestata lo dichiarano al server', () => {
   const t = fixedReplyText('A', { outcome: 'fixed', status: 'revision_security', controlloUnico: true }, false, { ok: true, tolte: ['a'] });
   assert.match(t, /senza un'altra verifica: al controllo di sicurezza, o alla fusione se non gli serve/);
   assert.match(t, /prove del giro sono già uscite/);
