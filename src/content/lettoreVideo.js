@@ -960,7 +960,7 @@
         return { ok: true, uscita: !r.inCorso ? 'salvato' : chiede ? 'chiede' : 'preparo', frase: resta ? `${frase} ${resta}.` : frase };
       } else if (c.cosa === 'condividi') {
         const r = await uscite.manda(true);
-        return r.ok ? { ok: true, frase: r.frase || 'Si è aperta la finestra per condividerlo.' } : { ok: false, frase: r.frase };
+        return r.ok ? { ok: true, uscita: r.uscita, frase: r.frase ||'Si è aperta la finestra per condividerlo.' } : { ok: false, frase: r.frase };
       }
       return { ok: true };
     }
