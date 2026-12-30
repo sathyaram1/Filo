@@ -1046,17 +1046,24 @@
     popup.root.querySelectorAll('.sn-msg-error').forEach((w) => { delete w._riprova; });
 
     const bubble = appendBubble(popup, 'assistant');
-    // Il turno fallito si rifà uguale: la domanda è già in conversazione, e il turno non ci ha lasciato niente.
-    const riprova = () => {
-      if (popup.activePort || !bubble.wrap.isConnected) return;
-      bubble.wrap.remove();
-      startTurn(popup, popup.conversation, onAssistantDone, opts);
-    };
-    const loading = document.createElement('span');
-    loading.className = 'sn-msg-loading';
     // Trascrizione (#1660): le domande sul testo, anche fermato a metà, vanno a un modello che risponde.
     const trascrizione = popup.action === ACTIONS.TRANSCRIBE_AUDIO;
     const domandeSulTesto = () => { popup.action = ACTIONS.EXPLAIN_DEEP; };
+    // Una trascrizione ripresa (#1815): il testo che c'era resta a schermo finché non torna dal main, e un nuovo
+    // errore prima di allora non lo perde.
+    let ferma = (opts && opts.ferma) || { testo: '' };
+    let inConversazione = false;
+    // Il turno fallito si rifà uguale: la domanda è già in conversazione, e il testo a metà ne esce.
+    const riprova = () => {
+      if (popup.activePort || !bubble.wrap.isConnected) return;
+      bubble.wrap.remove();
+      if (inConversazione) popup.conversation.pop();
+      if (trascrizione) popup.action = ACTIONS.TRANSCRIBE_AUDIO;
+      startTurn(popup, popup.conversation, onAssistantDone, trascrizione ? { ...opts, ferma } : opts);
+    };
+    if (ferma.testo) bubble.text.innerHTML = renderMarkdown(ferma.testo);
+    const loading = document.createElement('span');
+    loading.className = 'sn-msg-loading';
     loading.textContent = I18n.t(trascrizione ? 'popup_transcribe_reading' : 'popup_loading');
     bubble.text.appendChild(loading);
     let durata = '';
