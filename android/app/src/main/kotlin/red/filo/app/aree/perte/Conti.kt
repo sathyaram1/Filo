@@ -30,8 +30,12 @@ data class Conversazione(
     val app get() = ultima.app ?: ultima.pacchetto
     val impronta = MessageDigest.getInstance("SHA-256").digest(righe.joinToString("\u0000") { "${it.id} ${it.testo}" }.toByteArray()).take(12).joinToString("") { "%02x".format(it) }
 
-    /** Ciò che il modello ha capito di questi messaggi e non di altri; senza, ciò che chi filtra ha capito dell'ultimo. */
-    val frase get() = risposte.lastOrNull { it.impronta == impronta && it.frase != null }?.frase ?: ultima.frase
+    /**
+     * Ciò che il modello ha capito di questi messaggi e non di altri; senza, ciò che chi filtra ha capito di ognuno che chiede.
+     * Nullo se di uno non si sa: si leggono le parole vere.
+     */
+    val frase get() = risposte.lastOrNull { it.impronta == impronta && it.frase != null }?.frase
+        ?: righe.filter { it.aspetta != false }.map { it.frase ?: return@map null }.takeIf { it.isNotEmpty() && null !in it }?.distinct()?.joinToString(". ")
     val daVedere get() = risposte.filter { it.stato != Stato.NIENTE && it.stato != Stato.RIFIUTATA }
     val chiede get() = risposte.any { it.stato != Stato.NIENTE && it.tipo != RigaRisposta.Tipo.TUA }
 }
