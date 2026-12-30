@@ -3768,9 +3768,11 @@
   function elementiConScorciatoia() {
     if (!pannello || !PANNELLI) return [];
     const ids = PANNELLI.catalogo('editor').elementi.map((e) => e.id);
-    return ids.filter((id) => AZIONE_SCORCIATOIA[id])
+    const tutti = ids.filter((id) => AZIONE_SCORCIATOIA[id])
       .map((id) => ({ id, c: candidatoDi(pannello.config(id)) }))
       .filter((x) => x.c);
+    // Se due hanno lo stesso tasto parte il primo: quello legato al tasto prima di quello salvato come testo.
+    return [...tutti.filter((x) => x.c.tasto), ...tutti.filter((x) => !x.c.tasto)];
   }
 
   // Il campo che sta registrando una combinazione: il main gli lascia anche i tasti che si prende prima della
