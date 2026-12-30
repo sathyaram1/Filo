@@ -366,6 +366,13 @@ test('le domande aperte che non fermano arrivano a chi verifica, risolve, ripren
   assert.equal(buildPayload(b, serverCtx(b, { payload: { feedback: { text: 's' }, provvisorie: 'D-1' } })).provvisorie, undefined);
 });
 
+// #2704.2: senza, chi verifica dopo la risposta rifà il giro come se nessuno avesse chiesto.
+test('la risposta del manutentore a chi verificava prima arriva a chi verifica adesso', () => {
+  const risposteManutentore = [{ domanda: 'Bastano i dati di prova?', risposta: 'Sì.' }];
+  const b = { role: 'verifier', id: 'A', num: '#7', branch: 'worker/A' };
+  assert.deepEqual(buildPayload(b, serverCtx(b, { payload: { feedback: { text: 's' }, risposteManutentore } })).risposteManutentore, risposteManutentore);
+});
+
 // ─── Lo storico delle critiche (caso #502: sei giri per un difetto da due) ────
 
 test('buildPayload: lo storico delle critiche arriva a chi verifica, e a nessun altro', () => {
