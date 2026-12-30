@@ -29,7 +29,7 @@ test('r1 un titolo o una nota fra le righe non fa uscire le password sotto', () 
   via('utente;password\nmario;hunter22\nCasa\nluca;Tuli!pano;88', ['hunter22', 'Tuli!pano']);
 });
 
-test('r2 tabella senza barra iniziale: la riga con la prima cella vuota tiene coperta la password', () => {
+test('r3tabella senza barra iniziale: la riga con la prima cella vuota tiene coperta la password', () => {
   via('Utente | Password\n---|---\nmario | hunter22\n | Gatto!77', ['hunter22', 'Gatto!77']);
   via('Utente | Password | Sito\n---|---|---\n | Gatto!77 | b.it\nmario | hunter22 | a.it', ['hunter22', 'Gatto!77']);
 });
