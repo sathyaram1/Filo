@@ -547,11 +547,10 @@ class Registro(
         }
     }
 
-    /** Un'app può riusare la stessa notifica per un'altra chat: da lì in poi porta, e risponde, a qualcun altro. */
-    private suspend fun stessaChat(riga: RigaNotifica, chat: (RigaNotifica) -> String? = { it.conversazione ?: it.mittente }) =
-        notifiche.ultima(riga.chiave)?.let { chat(it) == chat(riga) } == true
+    /** Se no, quella notifica porta, e risponde, a qualcun altro. */
+    private suspend fun stessaChat(riga: RigaNotifica) = notifiche.ultima(riga.chiave)?.stessaChat(riga) == true
 
-    private suspend fun siRisponde(riga: RigaNotifica) = risposte.ceLHa(riga.chiave) && stessaChat(riga) { it.conversazione ?: it.mittente ?: it.titolo }
+    private suspend fun siRisponde(riga: RigaNotifica) = risposte.ceLHa(riga.chiave) && stessaChat(riga)
 
     override suspend fun rispondi(riga: RigaNotifica, tocco: TestoToccato): EsitoRisposta = inFila { if (siRisponde(riga)) risposte.manda(riga.chiave, tocco) else EsitoRisposta.Sparita }
 
