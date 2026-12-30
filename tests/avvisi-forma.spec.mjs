@@ -230,13 +230,12 @@ async function provaVolo(app, shell, avvisi, scala, { sopra = null } = {}) {
   await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toBeVisible();
 }
 
-test('testo 150%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatto sulla sua carta', async ({ app, shell }) => {
-  await provaVolo(app, shell, 1.5);
+test('testo 150%: l\'avviso vola da dove si vedeva e atterra esatto sulla sua carta', async ({ app, shell, avvisi }) => {
+  await provaVolo(app, shell, avvisi, 1.5);
 });
 
-// Lo stesso volo col testo normale, che già andava: la traduzione non deve spostarlo.
-test('testo 100%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatto sulla sua carta', async ({ app, shell }) => {
-  await provaVolo(app, shell, 1);
+test('testo 100%, con un altro avviso nella pila: vola da dove si vedeva e atterra esatto sulla sua carta', async ({ app, shell, avvisi }) => {
+  await provaVolo(app, shell, avvisi, 1, { sopra: 'Un secondo avviso, molto più lungo del primo: tiene più di una riga e sta nella stessa pila dell\'angolo in basso a destra' });
 });
 
 test('con la riduzione del movimento la carta compare subito nella colonna, senza passare dall\'angolo', async ({ app, shell }) => {
