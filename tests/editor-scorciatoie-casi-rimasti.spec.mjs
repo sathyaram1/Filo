@@ -160,7 +160,7 @@ test('una scorciatoia con Invio premuta in un campo fa partire solo lo strumento
   await page.keyboard.press('Control+KeyF');
   await page.keyboard.type('ciao');
   const quale = page.locator('.pd-elemento[data-elemento="search-replace"]');
-  await expect(quale).toContainText('1 di 3');
+  await expect(quale).toContainText('1/3');
   await page.keyboard.press('Control+Alt+Enter');
   await expect(statistiche(page)).toBeVisible();
   await page.keyboard.press('Escape');
