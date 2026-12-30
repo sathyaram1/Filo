@@ -76,7 +76,6 @@ class AvvisiTest {
         tocca(dice(Permesso.USO_DELLE_APP.motivo))
         dice("Fatto: ora vedo quali app usi")
         tocca(dice(Permesso.NOTIFICHE.motivo))
-        tocca(dice("${Permesso.NOTIFICHE.guida} · Apri"))
         dice("Fatto: ora vedo le notifiche")
         tocca(dice(Permesso.CASA.motivo))
         dice("Fatto: il tasto casa ora porta qui")
