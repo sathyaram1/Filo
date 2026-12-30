@@ -1021,9 +1021,7 @@ export function figliDelSottoAgente(file, finestre, note = []) {
     if (!n.endsWith('.jsonl')) continue;
     const p = join(dir, n);
     if (resolve(p) === resolve(file)) continue;
-    const meta = leggiMeta(p);
-    const parent = meta && typeof meta.parentAgentId === 'string' ? meta.parentAgentId.trim() : '';
-    fratelli.push({ p, id: agentIdDi(p), parent });
+    fratelli.push({ p, id: agentIdDi(p), parent: idLanciatore(leggiMeta(p)) });
   }
   const out = [];
   // Dal meta: figli, poi i figli dei figli, finché non se ne trovano più.
