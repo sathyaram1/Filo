@@ -147,7 +147,20 @@
 .sn-confirm-allegato.sn-tolto > img,
 .sn-confirm-allegato.sn-tolto > .sn-confirm-allegato-nome { opacity: 0.35; }
 .sn-confirm-allegato[aria-disabled="true"] { cursor: not-allowed; transform: none; }
+/* Una foto che si prepara: la rotella sta nel posto della miniatura, così all'arrivo niente si sposta. */
+.sn-confirm-allegato.sn-attesa::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--sn-border, #e0dcd4);
+  border-top-color: var(--sn-accent, #c45a3b);
+  border-radius: 50%;
+  animation: sn-confirm-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
+}
+.sn-confirm-allegato.sn-attesa.sn-tolto::before { opacity: 0.35; }
+@keyframes sn-confirm-gira { to { transform: rotate(360deg); } }
 .sn-confirm-allegati-nota {
+  white-space: pre-line;
   margin: -4px 0 12px;
   font-size: 12px;
   line-height: 1.4;
