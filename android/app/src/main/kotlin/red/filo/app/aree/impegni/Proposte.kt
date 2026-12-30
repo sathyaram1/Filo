@@ -130,7 +130,7 @@ internal class Proposte(private val servizi: Servizi, private val agenda: Agenda
         val quando = maxOf(r.nuovo ?: 0, r.quando).takeIf { it > adesso } ?: return null
         val nuovo = r.nuovo
         val detto = if (nuovo != null) "${r.cosa} passa ${quandoDetto(nuovo, adesso)}" else "Non si fa più: ${r.scritto(adesso)}"
-        val fai: suspend () -> Unit = { if (nuovo != null) mosse.sposta(r.chiave, nuovo) else { mosse.togli(r.chiave, r.quando); Unit } }
+        val fai: suspend () -> Unit = { if (nuovo != null) mosse.sposta(r.chiave, nuovo) else mosse.togli(r.chiave, r.quando) }
         val promemoria = "Il promemoria è ${quandoDetto(r.suona!!, adesso)}, per l'impegno ${quandoDetto(r.quando, adesso)}."
         val cambia = if (nuovo == null) emptyList() else listOf(voce("Cambia ora") { CambiaOra.apri(servizi.contesto, r.chiave) }, voce("Togli il promemoria") { mosse.togli(r.chiave) })
         val menu = menu(detto, r, cambia, promemoria) { mosse.lasciaCosi(r.chiave, Rifiuti.SPENTO) }
