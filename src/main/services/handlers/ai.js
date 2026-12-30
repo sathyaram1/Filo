@@ -300,7 +300,7 @@ module.exports = function register(on, ctx) {
     if (fermata) return fermata;
     const senzaContesto = await senzaPaginaDelicata(msg, sender);
     await contestoDellaDettatura(msg, sender);
-    const segnaposto = msg && msg.action === SN_CONST.ACTIONS.SPELLCHECK_CONTEXT ? segnapostoDaPagina(msg.payload) : null;
+    const segnaposto = msg && msg.action === SN_CONST.ACTIONS.SPELLCHECK_CONTEXT ? await segnapostoDaPagina(msg.payload) : null;
     if (segnaposto) {
       const Cont = globalThis.SN_CONTATORI_MAIN;
       const giro = () => cercaSegnaposto(segnaposto, { sender, origin, delicata: senzaContesto });
