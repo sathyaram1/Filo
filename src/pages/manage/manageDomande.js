@@ -1574,6 +1574,7 @@
     const dentro = assorbiteDi(d);
     if (dentro.length) righe.push('', 'Assorbe:', ...dentro.map((x) => `${x.id} ${x.titolo}`.trim()));
     const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
+    const diPartenza = (perChiLavora(d) || { testi: [] }).testi;
     if (ops.length) {
       righe.push('', `${nomi.opzioni}:`);
       ops.forEach((o, i) => {
