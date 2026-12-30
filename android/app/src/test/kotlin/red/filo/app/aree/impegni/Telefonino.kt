@@ -46,7 +46,11 @@ internal fun il(testo: String, zona: ZoneId = ZoneId.systemDefault()): Long = Lo
 
 /** Un telefono con gli impegni dentro, un'ora che dice la prova, e i messaggi che le si danno. */
 internal class Telefonino(modello: Modello, var ora: Long, vararg altre: Area) {
-    val app: FiloApp = ApplicationProvider.getApplicationContext()
+    /** Ciò che Filo ricorda fuori dall'archivio è di questo telefono e di nessun altro. */
+    val app = object : ContextWrapper(ApplicationProvider.getApplicationContext<FiloApp>()) {
+        private val suo = UUID.randomUUID()
+        override fun getSharedPreferences(nome: String, modo: Int): SharedPreferences = super.getSharedPreferences("$suo.$nome", modo)
+    }
     val registro = AreaDelRegistro()
     val filtro = FiltroAcceso()
     val servizi = ServiziFinti(app, listOf(registro, filtro, Impegni) + altre, modello = modello).also {
