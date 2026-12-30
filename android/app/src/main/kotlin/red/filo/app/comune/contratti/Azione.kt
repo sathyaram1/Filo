@@ -107,6 +107,9 @@ data class Anteprima(val frase: String, val invito: String, val argomenti: JSONO
 /** Fra gli argomenti: quando l'utente ha scritto la frase. «Fra dieci minuti» si conta da lì. */
 const val SCRITTA = "_scritta"
 
+/** Fra gli argomenti: vero se chi l'ha scelta non aveva davanti nessun testo di altri. Se manca, può averne avuti. */
+const val PULITA = "_pulita"
+
 /** L'azione come la vuole il modello: nome, descrizione e parametri in JSON Schema. */
 fun Azione.perIlModello(): JSONObject {
     val proprieta = JSONObject()
