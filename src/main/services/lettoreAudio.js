@@ -277,7 +277,7 @@ async function risposta(request, rel) {
       const tipo = r.headers.get('content-type') || '';
       h['content-type'] = /^audio\/[\w.+-]+\s*(;|$)/i.test(tipo) ? tipo : L.TIPI[v.ext] || 'audio/mpeg';
       return conPorta(new Response(r.body, { status: r.status, headers: h }));
-    } catch (_) { return new Response('', { status: 502 }); }
+    } catch (e) { return conPorta(new Response('', { status: e && e.altroPaese ? 451 : 502 })); }
   }
   return new Response('', { status: 404 });
 }
