@@ -64,13 +64,54 @@ function indiceDi(id) {
   return nuovo;
 }
 
-function cita(testo, indice) {
-  const p = parole(testo);
+// I tratti di `testo` presi dall'audio, come [prima parola, ultima parola], in ordine.
+function* citazioni(p, indice) {
   for (let i = 0; i + BATTUTA <= p.length; i++) {
     if (!indice.inizi.has(`${p[i]} ${p[i + 1]} ${p[i + 2]}`)) continue;
-    for (let n = BATTUTA; n <= DI_FILA && i + n <= p.length; n++) if (indice.pezzi.has(p.slice(i, i + n).join(' '))) return true;
+    for (let n = BATTUTA; n <= DI_FILA && i + n <= p.length; n++) if (indice.pezzi.has(p.slice(i, i + n).join(' '))) yield [i, i + n - 1];
   }
-  return false;
+}
+const cita = (testo, indice) => !citazioni(parole(testo), indice).next().done;
+
+const TOLTO = '[Qui c\'era il testo di un audio che l\'utente ha chiesto di non mandare ai modelli.]';
+// Le righe che citano l'audio se ne vanno intere; i segni di una busta (<<<…>>>) restano, o il resto ne uscirebbe.
+const CONFINE = /\n|<<<[^<>\n]*>>>/g;
+
+function senzaCitazioni(testo, vietati) {
+  const p = conPosto(testo);
+  const solo = p.map((x) => x.p);
+  const tratti = vietati.flatMap((v) => [...citazioni(solo, v.indice)]).sort((x, y) => x[0] - y[0]);
+  if (!tratti.length) return testo;
+  const confini = [...testo.matchAll(CONFINE)].map((m) => [m.index, m.index + m[0].length]);
+  const uniti = [];
+  for (const [i, k] of tratti) {
+    const u = uniti[uniti.length - 1];
+    // Due citazioni con in mezzo poche parole sono lo stesso passaggio.
+    if (u && i - u[1] <= DI_FILA && !testo.slice(p[u[1]].a, p[i].da).includes('<<<')) u[1] = Math.max(u[1], k); else uniti.push([i, k]);
+  }
+  let out = '';
+  let fin = 0;
+  for (const [i, k] of uniti) {
+    const da = confini.reduce((x, c) => (c[1] <= p[i].da ? c[1] : x), 0);
+    const a = (confini.find((c) => c[0] >= p[k].a) || [testo.length])[0];
+    if (da >= fin) out += testo.slice(fin, da) + TOLTO;
+    fin = Math.max(fin, a);
+  }
+  return out + testo.slice(fin);
+}
+
+// Ciò che non cambia resta lo stesso oggetto: chi prepara la cache riconosce così la domanda.
+function pulito(x, vietati, chiave = '') {
+  if (typeof x === 'string') {
+    if (!eTesto(x)) return x;
+    // Gli argomenti di uno strumento sono un JSON: tagliato a righe non si leggerebbe più.
+    return chiave === 'arguments' ? (vietati.some((v) => cita(x, v.indice)) ? '{}' : x) : senzaCitazioni(x, vietati);
+  }
+  if (!x || typeof x !== 'object' || ArrayBuffer.isView(x)) return x;
+  let cambia = false;
+  const voci = Object.entries(x).map(([k, y]) => { const z = pulito(y, vietati, k); if (z !== y) cambia = true; return [k, z]; });
+  if (!cambia) return x;
+  return Array.isArray(x) ? voci.map(([, z]) => z) : Object.fromEntries(voci.filter(([k, z]) => z === x[k] || !k.startsWith('reasoning')));
 }
 
 // Immagini e suoni viaggiano come testo senza spazi: non sono parole.
