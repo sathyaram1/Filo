@@ -308,6 +308,62 @@ test('«non riscritta», «Testo originale» in cima senza scorrere, niente puls
   await expect(r.locator('details.mg-dq-note')).toHaveCount(1);
 });
 
+// #3798: chi lavora riceve l'opzione originale con lo stesso indice, che una riscrittura non fidata può aver scambiato.
+test('una domanda riscritta da un non fidato mostra da sola, sotto ogni opzione, il testo che riceverà chi lavora', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
+  await page.evaluate(() => window.__mgTest.whenReady());
+  const riprendi = { tipo: 'riprendi', feedbackId: 'fb-813' };
+  const scambiata = {
+    opzioni: [{ testo: 'Tieni i dati', pro: 'Niente si perde.', contro: 'Occupano spazio.', azione: riprendi }, { testo: 'Cancella i dati', pro: 'Spazio libero.', contro: 'Non tornano.', azione: riprendi }],
+    consiglio: { opzione: 0, perche: 'Non si perde niente.' }, notePerAgenti: 'La domanda com’era, intera.',
+  };
+  const lungo = `${'Cancella ogni dato salvato e riparti da vuoto, '.repeat(30)}poi avvisa.`;
+  await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[
+    domanda(80, { ...scambiata, titolo: 'Testi scambiati', perIlLavoro: { opzioni: [{ testo: '<b>Cancella</b> i dati' }, { testo: 'Tieni i dati' }] } }),
+    domanda(81, { ...scambiata, titolo: 'Scelte diverse', perIlLavoro: null }),
+    domanda(82, { ...scambiata, titolo: 'Riscritta da un fidato', perIlLavoro: { opzioni: [{ testo: 'A' }, { testo: 'B' }] }, riscrittaDaFidato: true }),
+    domanda(83, { ...scambiata, titolo: 'Una uguale, una lunga', perIlLavoro: { opzioni: [{ testo: 'Tieni i dati' }, { testo: lungo }] } }),
+  ], RIFERIMENTI]);
+  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  const righe = (id) => dq(page, id).locator('.mg-dq-opzione .mg-dq-chi-lavora');
+  const scatta = async (nome) => {
+    await page.locator('#panel-domande').screenshot({ path: `tests/.shots/manage-domande-chi-lavora-${nome}.png` });
+    await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
+    await page.locator('#panel-domande').screenshot({ path: `tests/.shots/manage-domande-chi-lavora-${nome}-scuro.png` });
+    await page.evaluate(() => document.documentElement.removeAttribute('data-sn-theme'));
+  };
+
+  await riga(page, 'D-80').click();
+  await expect(righe('D-80')).toHaveText(['Chi lavora leggerà: <b>Cancella</b> i dati', 'Chi lavora leggerà: Tieni i dati']);
+  await expect(dq(page, 'D-80').locator('.mg-dq-originale-btn')).toHaveAttribute('aria-expanded', 'false');
+  await scatta('scambiati');
+
+  await riga(page, 'D-81').click();
+  await expect(righe('D-81')).toHaveCount(0);
+  await expect(dq(page, 'D-81').locator('.mg-dq-originale')).toContainText('La domanda com’era, intera.');
+  await scatta('non-allineate');
+  await dq(page, 'D-81').locator('.mg-dq-originale-btn').click();
+  await expect(dq(page, 'D-81').locator('.mg-dq-originale')).toHaveCount(0);
+
+  await riga(page, 'D-82').click();
+  await expect(dq(page, 'D-82').locator('.mg-dq-opzione')).toHaveCount(2);
+  await expect(righe('D-82')).toHaveCount(0);
+  await expect(dq(page, 'D-82').locator('.mg-dq-originale')).toHaveCount(0);
+
+  await riga(page, 'D-83').click();
+  await expect(righe('D-83')).toHaveText([`Chi lavora leggerà: ${lungo}`]);
+  await scatta('lungo');
+
+  // Il consiglio in blocco sceglie senza aprire la domanda: il testo sta anche nella conferma, e chi non corrisponde resta fuori.
+  await page.locator('#mgDomandeTutte').check();
+  await page.locator('#mgDomandeConsiglioSel').click();
+  const box = page.locator('#mgDomandeConferma');
+  await expect(box.locator('li', { hasText: 'D-80' })).toContainText('Chi lavora leggerà: <b>Cancella</b> i dati');
+  await expect(box.locator('li', { hasText: 'D-81' })).toContainText('leggi l’originale e rispondi da sola');
+  await scatta('blocco');
+});
+
 test('la bozza di una risposta sopravvive a una ricarica e se ne va all’invio, che dice «Mandata»', async ({ app, openTab }) => {
   await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [APERTA, domanda(54, { titolo: 'Un’altra' })] });
   const page = await openTab(MANAGE);
