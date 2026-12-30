@@ -207,9 +207,8 @@
 }
 .lv-tasto:hover { background: var(--lv-velo-forte); }
 
-/* ── La riga che passa, e il centro quando il video non c'è ── */
-/* In alto a sinistra, sempre: i comandi stanno in basso e a destra, e quando spariscono o crescono il suo tasto non si
-   sposta sotto il mouse. Stretta quanto basta a non finire sotto il riquadro del pezzo. */
+/* La riga che passa sta sempre in alto a sinistra: i comandi in basso vanno e vengono, e il suo tasto non deve spostarsi
+   sotto il mouse. Stretta quanto basta a non finire sotto il riquadro del pezzo. */
 .lv-nota {
   position: absolute;
   left: 16px;
