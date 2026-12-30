@@ -115,7 +115,7 @@
         try { fatti.push(await campioni(await parte())); } catch (_) { rotta = true; break; }
         n += fatti[k].length;
         // Di un MP3 la durata non si sa prima: la dicono i tratti già letti.
-        if (n / RATE > maxS) throw troppoLungo(((n / RATE) * traccia.parti.length) / (k + 1), maxS);
+        if (n / RATE > maxS) throw troppoLungo(((n / RATE) * traccia.parti.length) / (k + 1), tetto);
       }
       if (!rotta && n) {
         const tutti = new Float32Array(n);
