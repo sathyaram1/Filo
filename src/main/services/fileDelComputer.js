@@ -374,8 +374,8 @@ async function apriOAvvisa(win, m, gesto) {
 
 // Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
 // o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. `inFilo`: l'utente l'ha dato a Filo, e un
-// documento resta qui anche con «Aprili in Filo» spento. { ok, motivo? }.
-async function apriDaUnClic(win, url, { inFilo = false, attiva = true } = {}) {
+// documento resta qui anche con «Aprili in Filo» spento. `ancora`: il punto del file («#t=90»). { ok, motivo? }.
+async function apriDaUnClic(win, url, { inFilo = false, ancora = '' } = {}) {
   const g = await giudica(url);
   if (await diFoglio(g)) return { ok: (await require('./fogli').apriInSchede([g.percorso], win, { avvisa: true })) > 0 };
   if (diDocumento(g)) {
