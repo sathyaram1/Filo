@@ -10,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import red.filo.app.aree.AREE
 import red.filo.app.aree.dati.Cancellazione
 import red.filo.app.aree.diventarecasa.Riserva
+import red.filo.app.aree.impegni.soloPerLoSblocco
 import red.filo.app.aree.qr.Qr
 import red.filo.app.comune.AppAndroid
 import red.filo.app.comune.Area
