@@ -448,7 +448,8 @@ internal class Compito(
             val p = pagina!!
             val tasto = nella.guarda(p, rif) ?: return no("$rif non indica più niente.", leggi())
             if (tasto.riservato) return no("È riservato all'utente: usa $TOCCA_A_LUI.")
-            if (tasto.link.isNotEmpty() && !confini.dentro(tasto.link) && !altrove(tasto.link)) {
+            // Un link dello stesso sito l'ha scritto lui: non porta via niente.
+            if (tasto.link.isNotEmpty() && sitoDi(tasto.link) != sito && !altrove(tasto.link)) {
                 registro.rifiutati += nomeDi(tasto)
                 return no("L'utente non vuole andare lì.")
             }
