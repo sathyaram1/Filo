@@ -422,12 +422,21 @@
   // YouTube»), dopo «vai in», dopo «metti … in», e se si chiede o si spiega come si fa («come cambio la password in
   // PayPal?», «per cambiarla vai su «Impostazioni»»). Con cifre o simboli il valore conta sempre.
   const DI_LETTERE = '(?:[ \\t]*["«“‘„][ \\t]*[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ \\t\'’-]{0,60}["»”’]|[ \\t]+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\'’-]*[.,;:?)]*(?=[\\s|]|$))';
-  // Le radici di CAMBI in breve, dove una parola prima («è …», «come …») dice già che è un verbo.
-  const CAMBIO_IN_BREVE = '(?:camb|modif|aggiorn|(?:re)?(?:impost|set)|sostitu|rimpiazz|rinnov|rigener|ripristin|mess|passat|chang|updat|replac)[a-zà-ÿ]*';
-  const COME_SI_CAMBIA = `(?:(?:come|dove|how|where)${SP}(?:(?:si|posso|devo|potrei|fa(?:ccio|i)?|puoi|ad?|to|do|can|should|i|you|we|l[aoe])${SP}){0,4}|per${SP})${CAMBIO_IN_BREVE}`;
-  const NON_DOVE = `(?!(?=${DI_LETTERE})(?:(?<=(?<![A-Za-zÀ-ÿ])(?:su|on))`
+  const COME_SI_CAMBIA = `(?:(?:come|dove|how|where)${SP}(?:(?:si|posso|devo|potrei|fa(?:ccio|i)?|puoi|ad?|to|do|can|should|i|you|we|l[aoe])${SP}){0,4}|per${SP})${CAMBI_IN_BREVE}`;
+  // Un nome senza virgolette, cifre né simboli, o di dominio («PayPal», «accounts.google.com»): anche dopo chi chiede di
+  // cambiarla («devo cambiare la password in PayPal», «il cambio della password in …», «update the password in …»), dopo
+  // «una password a …», chi la sostituisce con qualcos'altro («… con FaceID») e chi la reimposta a qualcuno («… a mario.rossi»).
+  const UN_NOME = '[ \\t]+[A-Za-zÀ-ÿ]+(?:[.\'’-][A-Za-zÀ-ÿ]+)*[.,;:?!)]*(?=[\\s|]|$)';
+  const CHIEDE_DI_CAMBIARE = `(?:${ALL_INFINITO}|(?:il|un|del|al|nel|dal)${SP}(?:cambio|reset|ripristino|rinnovo)|(?:la|una|della|alla|nella)${SP}modifica${SP}d(?:i|ella)`
+    + '|chang(?:e|ing)|updat(?:e|ing)|replac(?:e|ing)|(?:re)?set(?:ting)?)';
+  const PRIMA_DI = (verbo, prep) => `(?<=(?<![A-Za-zÀ-ÿ])(?=${verbo}${SP})[^\\n.!?;]{4,100}(?<![A-Za-zÀ-ÿ])(?:${prep}))`;
+  // Un file col suo tipo in fondo («contratto.pdf», «Bilancio2024.xlsx», «.env») dice dove, qualunque verbo ci sia prima.
+  const UN_FILE = '[ \\t]*["«“\'‘]?[^\\s|"»”]{0,80}\\.(?:pdf|docx?|od[tsp]|xls[xm]?|pptx?|csv|txt|md|rtf|zip|7z|rar|kdbx|env|ini|conf|cfg|toml|ya?ml|json|xml|properties|[cm]?[jt]sx?|py|php|rb|java|sql|sh|html?)["»”\'’.,;:?!)]*(?=[\\s|]|$)';
+  const NON_DOVE = `(?!${UN_FILE}|(?=${DI_LETTERE})(?:(?<=(?<![A-Za-zÀ-ÿ])(?:su|on))`
     + `|(?<=(?<![A-Za-zÀ-ÿ])(?:vai|vada|anda(?:te|re)|entra(?:re)?|acced(?:i|ere)|clicca(?:re)?|premi|tocca|go|click|tap)${SP}[a-z]{1,4})`
-    + `|(?<=(?<![A-Za-zÀ-ÿ])(?=(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})${SP})[^\\n.!?;]{4,100}(?<![A-Za-zÀ-ÿ])(?:in|con|with))))`;
+    + `|${PRIMA_DI(`(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})`, 'in|con|with')})`
+    + `|(?=${UN_NOME})(?:${PRIMA_DI(CHIEDE_DI_CAMBIARE, 'in|con|with')}|(?<=(?<![A-Za-zÀ-ÿ])una${SP}[A-Za-z]{2,12}${SP}a)`
+    + `|${PRIMA_DI('(?:sostitui|rimpiazz|aggiorn)(?!t|at)[a-zà-ÿ]+', 'con')}|${PRIMA_DI('(?:reimpost|resett|ripristin|rigener)(?!at)[a-zà-ÿ]+', 'a')}))`;
   const CAMBIO = `(?:${CAMBI})${SP}(?:in|a|to)`;
   const AUSILIARE = `(?:${AUSILIARI})${SP}(?:(?:${AVVERBI})${SP})?`;
   // All'indietro si va a inizio parola, e il verbo si legge da lì in avanti: letto a ritroso, con tutte le sue desinenze,
