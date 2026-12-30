@@ -98,7 +98,10 @@ private fun letto(o: JSONObject): Letto? {
     val giorno = testo("giorno")
     // Lasciato vuoto non vuol dire oggi: può averlo dimenticato, e un giorno sbagliato è peggio di niente.
     if (tipo == Letto.Tipo.NUOVO && giorno == null && fraMinuti == null) return null
-    val detto = Detto(giorno?.takeIf { it != NON_DETTO }.orEmpty(), ora, fraMinuti, certa, testo("parole").takeUnless { certa }, altre.filter { it != ora }.distinct().take(2), zona, testo("citta").takeIf { zona != null })
+    val detto = Detto(
+        giorno?.takeIf { it != NON_DETTO }.orEmpty(), ora, fraMinuti, certa, testo("parole").takeUnless { certa }, altre.filter { it != ora }.distinct().take(2), zona, testo("citta").takeIf { zona != null },
+        o.optInt("settimane").coerceIn(0, 52),
+    )
     return Letto(tipo, testo("di"), cosa, detto, testo("luogo", 200)?.takeUnless(::haUnLink))
 }
 
