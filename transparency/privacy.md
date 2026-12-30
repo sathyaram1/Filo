@@ -48,6 +48,10 @@ Per segnalarti i siti pericolosi, Google riceve un codice ricavato dall'indirizz
 
 Ognuno vede da quale connessione arrivi, come sempre in rete. Filo non usa servizi esterni di pubblicità o di statistiche.
 
+## Sul telefono
+
+Filo per Android tiene sul telefono le conversazioni, le notifiche che raccoglie, la rubrica e le app che usi. Quando gli chiedi qualcosa, la domanda, quello che alleghi e il filo degli ultimi tre giorni vanno ad Anthropic. La voce va a OpenRouter per diventare testo. Le notifiche non escono mai. Prima di leggere qualcosa di tuo Filo ti dice cosa legge, perché e dove va. [Il dettaglio](privacy-completa) è nella sezione «Filo sul telefono».
+
 ## Cosa puoi fare
 
 Chat, memorie e cronologia sono salvate solo sul tuo computer, dove chi lo usa può leggerle. Le cancelli dalle impostazioni, una per una o tutte insieme. Per cancellare i tuoi dati dal server scrivi a hello@filo.red.
