@@ -78,6 +78,9 @@ test('2b. npm e pip: il valore di un’opzione non è il sotto-comando', () => {
   almeno(3, 'npm --opzione-ignota list');
   almeno(3, 'pip --opzione-ignota list');
   costa(0, 'npm list');
+  costa(0, 'npm --prefix x view lodash');
+  for (const cmd of ['npm view http://sito.example/x.tgz', 'npm --prefix x view http://sito.example/x', 'npm show git+https://sito.example/x']) almeno(2, cmd);
+  for (const cmd of ['npx --version', 'npx --help']) costa(0, cmd, ctx({ cwd: fuori }));
   costa(0, 'pip list');
   costa(2, 'npm -s install lodash');
 });
