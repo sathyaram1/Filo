@@ -293,16 +293,19 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   let scritte = 0;
   // Da un tratto sospetto le memorie si propongono soltanto (§ Il sospetto, punto 4); dall'incognito nessuna.
   // Ogni memoria tiene i messaggi che la dicono (`origine`: il controllo delle righe tolte guarda quelli); una proposta
-  // anche la lettura che l'ha resa sospetta, per chi decide. Senza messaggi citati, le fonti sono tutto il pezzo.
+  // anche la lettura che l'ha resa sospetta, per chi decide. Senza messaggi citati le fonti sono tutto il pezzo e
+  // `origine` resta vuota: decide il testo.
   if (!incognito) {
     const lette = sospetto && letto.memorie.length ? await eventiDeiMessaggi(sospette) : [];
     let tuttoIlPezzo = null;
     for (const m of letto.memorie) {
       const origine = m.fonti.length ? await eventiDeiMessaggi(m.fonti) : [];
+      if (!origine.length && !tuttoIlPezzo) tuttoIlPezzo = await eventiDeiMessaggi(pezzo.map((x) => FC().chiave(x)));
       if (svuotato()) break;
+      const fonti = origine.length ? origine : tuttoIlPezzo;
       if (sospetto) {
         const p = {
-          id: id(), testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(origine, lette), origine,
+          id: id(), testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(fonti, lette), origine,
           ...(m.argomento ? { argomento: m.argomento } : {}),
         };
         s.inAttesa.push(p);
