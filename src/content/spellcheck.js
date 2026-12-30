@@ -3092,7 +3092,7 @@
       const posto = postoDelValore(state, b, r, tr);
       const accanto = posto.accanto != null;
       if (accanto) b.style.left = `${posto.accanto}px`;
-      b.style.top = `${accanto ? r.top + r.height / 2 : posto.sotto ? r.bottom + SPORGENZA_SEGNI : r.top}px`;
+      b.style.top = `${accanto ? r.top + r.height / 2 : posto.sotto ? r.bottom + sporgenza(state) : r.top}px`;
       b.classList.toggle('sn-sotto', posto.sotto);
       b.classList.toggle('sn-accanto', accanto);
       b.classList.toggle('sn-sopra-testo', posto.velato);
