@@ -84,3 +84,13 @@ internal fun Servizi.accendi(acceso: Boolean, argomento: String? = null) {
     }
     if (argomento == null || acceso) impostazioni.scrivi(ACCESA, acceso)
 }
+
+/** [accendi], detto prima cosa uscirà dal telefono. → falso se la risposta è «Non ora», e non cambia niente. */
+internal suspend fun Servizi.accendiSeAccetta(argomento: String? = null): Boolean {
+    val spenti = impostazioni.leggi(SPENTI).nomi()
+    val quali = argomentiPossibili(Argomento.tutti(contesto)).first().filter { if (argomento == null) it.nome !in spenti else it.nome == argomento }
+    val testo = "Di notte, col telefono in carica, Filo manda ad Anthropic ${quali.joinToString(", e ") { it.esce }}. Serve a imparare come cerchi. La mattina leggi nel filo cosa ha imparato, e ogni cosa si annulla."
+    if (quali.isNotEmpty() && !permessi.accetta(Dichiarazione("Filo impara di notte", testo))) return false
+    accendi(true, argomento)
+    return true
+}
