@@ -160,7 +160,7 @@ internal fun Elenco(servizi: Servizi, motore: Motore, vivo: Quadro, strade: Map<
         }
         if (mucchi.isNotEmpty()) item("da parte") { BasicText("Da parte", Modifier.padding(horizontal = Tema.margine, vertical = 8.dp), style = Tema.testoTenue) }
         mucchi.forEach { m ->
-            item("mucchio ${m.chiave}") { RigaDiTesto(m.titolo, menu = menuDi(servizi, motore, vista, "mucchio ${m.chiave}", comeChat(m.righe), rispondi = false)) { if (m.chiave in vista.aperti) vista.aperti -= m.chiave else vista.aperti += m.chiave } }
+            item("mucchio ${m.chiave}") { RigaDiTesto(m.titolo, menu = menuDi(servizi, motore, vista, "mucchio ${m.chiave}", comeChat(m.righe.map { vivo.ci[it.id] ?: it }), rispondi = false)) { if (m.chiave in vista.aperti) vista.aperti -= m.chiave else vista.aperti += m.chiave } }
             vista.capite["mucchio ${m.chiave}"]?.let { item("capita ${m.chiave}") { RispostaAllaCorrezione(servizi, it) } }
             if (m.chiave in vista.aperti) items(m.righe, key = { "messa ${it.id}" }) { Messa(servizi, motore, vista, it, vivo) }
         }
