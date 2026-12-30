@@ -113,8 +113,20 @@
     // Un lavoro server fermo perché il suo biglietto nascerebbe sporco: l'owner, letti ramo e note, li dichiara fidati.
     // Prima il server dice cosa toglierebbe, poi la conferma rimanda quello che l'owner ha visto: se è cambiato, rifiuta.
     const TITOLO_DICHIARA = 'Ramo e note di questo lavoro diventano fidati così come sono, a tuo nome: il lavoro riparte al giro dopo. La fiducia del feedback non cambia.';
+    const TITOLO_DICHIARA_UNITA = 'Le note di questa segnalazione diventano fidate così come sono, a tuo nome: il pacchetto che la contiene riparte al giro dopo. La fiducia del feedback non cambia.';
+    // Un'unita scritta da un biglietto sporco ferma il suo pacchetto: il tasto sta su di lei, dove il server ha cosa togliere.
+    function fermaIlPacchetto(fb) {
+      const n = fb ? `#${FB.formatNum(fb.seq, fb.subSeq)}` : '';
+      return pagina.allFeedbacks.some((p) => {
+        const fermo = Array.isArray(p.unisce) && p.unisce.length ? fermoRestaLocale(p) : null;
+        return !!fermo && fermo.motivi.some((m) => MR.unitaDelFermo(m) === n && /sporc/i.test(m));
+      });
+    }
     function aggiungiDichiara(fb) {
-      if (!pagina.isAdmin || !mgWorkState || !fermoRestaLocale(fb)) return;
+      if (!pagina.isAdmin || !mgWorkState) return;
+      const fermo = fermoRestaLocale(fb);
+      const suo = !!fermo && fermo.motivi.some((m) => !MR.unitaDelFermo(m));
+      if (!suo && !fermaIlPacchetto(fb)) return;
       const posto = document.createElement('div');
       posto.className = 'mg-dichiara';
       const btn = document.createElement('button');
