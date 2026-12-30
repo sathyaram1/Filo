@@ -146,11 +146,16 @@ private fun UnaChat(servizi: Servizi, motore: Motore, vista: Vista, chat: Conver
     val adesso = vivo.conversazioni.find { c -> c.righe.any { r -> chat.righe.any { it.id == r.id } } } ?: vivo.conversazioni.find { it.base == chat.base }
     val dopo = adesso?.righe.orEmpty().filter { r -> r.id > chat.ultima.id && r.id !in vista.righe }
     val intera = (adesso ?: chat).let { if (righe.isEmpty() || it.righe.isEmpty()) chat else it }
-    Column(Modifier.padding(bottom = 16.dp)) {
+    // Chi scrive o cancella intanto non sposta i tasti: sotto il dito ci sarebbe un altro «Manda».
+    var alto by remember { mutableStateOf(0) }
+    var altaTutta by remember { mutableStateOf(0) }
+    var linee by remember { mutableStateOf(1) }
+    val densita = LocalDensity.current
+    Column(Modifier.padding(bottom = 16.dp).heightIn(min = with(densita) { (if (righe.isEmpty()) altaTutta else 0).toDp() }).onSizeChanged { if (righe.isNotEmpty()) altaTutta = it.height }) {
         Column(
             Modifier.siMandaVia(chat.chiave, "Metti da parte") { ambito.launch { vista.messe[chat.chiave] = motore.mettiDaParte(intera) } }
-                .fillMaxWidth().clip(RoundedCornerShape(Tema.raggio))
-                .premibile(menuDi(servizi, motore, vista, chat.chiave, chat.copy(righe = righe.ifEmpty { chat.righe }), rispondi = strada != null && strada.porta != Porta.NIENTE), alTocco = if (strada == null || strada.porta == Porta.NIENTE) null else ({ apri(servizi, vista, ambito, chat.chiave, chat.ultima) }))
+                .fillMaxWidth().heightIn(min = with(densita) { alto.toDp() }).onSizeChanged { alto = maxOf(alto, it.height) }.clip(RoundedCornerShape(Tema.raggio))
+                .premibile(menuDi(servizi, motore, vista, chat.chiave, chat.copy(righe = righe.ifEmpty { chat.righe } + dopo), rispondi = strada != null && strada.porta != Porta.NIENTE), alTocco = if (strada == null || strada.porta == Porta.NIENTE) null else ({ apri(servizi, vista, ambito, chat.chiave, chat.ultima) }))
                 .padding(horizontal = Tema.margine, vertical = 8.dp),
         ) {
             val chi = if (chat.gruppo) nomi(chat.righe.mapNotNull { it.mittente?.pulito() }.distinct()).ifEmpty { chat.nome } else chat.nome
