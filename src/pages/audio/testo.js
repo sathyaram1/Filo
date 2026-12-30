@@ -9,7 +9,9 @@
   const PARAGRAFO_S = 40;
   const TORNA_A_SEGUIRE_MS = 8000;
 
-  // `su`: { suona(t), corretta(frase, testo), menu(frase, x, y, nodo), titolo() }
+  const BOZZA_MS = 500;
+
+  // `su`: { suona(t), comEra(), rimetti(comEra), corretta(frase, testo), bozza(frase, testo | null), menu(frase, x, y, nodo), titolo() }
   function crea(contenitore, su) {
     let frasi = [];
     let nodi = [];
