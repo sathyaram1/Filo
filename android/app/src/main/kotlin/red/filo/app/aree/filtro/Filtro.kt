@@ -3,7 +3,6 @@ package red.filo.app.aree.filtro
 import android.content.Context
 import androidx.core.content.edit
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.Locale
 import java.util.UUID
 import java.util.WeakHashMap
