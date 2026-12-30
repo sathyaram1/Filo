@@ -76,7 +76,7 @@ function ascolto(ora = Date.now()) {
   const aperta = schede().some((x) => !x.tm.incognito && Lettore.idDi(x.tab.url) === a.id);
   const suona = aperta && a.suona;
   if (!suona && !stessoGiorno(a.alle, ora)) return null;
-  const t = suona ? Math.min(a.durata || Infinity, a.t + ((ora - a.alle) / 1000) * (a.velocita || 1)) : a.t;
+  const t = L.puntoAdesso({ ...a, suona, ripeti: Lettore.stato(a.id).ripeti }, ora);
   return { ...a, t, alle: suona ? ora : a.alle, suona, aperta };
 }
 
