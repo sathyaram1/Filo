@@ -252,7 +252,8 @@ export async function consegnaSporchi(b, { deps = {}, nowMs = Date.now(), aggiun
     for (const [i, letti] of pezzi.entries()) {
       const r = await chiama('sporca', Object.assign({ ticket: b.ticket, motivo },
         i === 0 && c.radici.length ? { radici: c.radici } : {}, letti.length ? { letti } : {}, i === 0 && senzaCosa ? { senzaCosa: true } : {}), deps);
-      pulito = pulito && !!(r && r.pulito === true && r.fiducia === 'fidato');
+      pulito = pulito && !!(r && r.fiducia === 'fidato');
+      esterne = esterne || !!(r && r.lettureEsterne === true);
     }
   } catch (e) {
     return { consegnati: 0, restano: voci.length, errore: String((e && e.message) || e).slice(0, 200) };
