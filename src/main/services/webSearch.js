@@ -182,7 +182,7 @@
   async function search({ query, tavilyKey, maxResults = 5, da = '' }) {
     const q = (query || '').trim().slice(0, MAX_QUERY_LEN);
     if (!q) return { ok: false, results: [], reason: 'query vuota' };
-    if (conDatoRiservato(String(query || ''))) return { ok: false, results: [], reason: FRASE_PAVIMENTO, pavimento: true };
+    if (await conDatoRiservato(String(query || ''))) return { ok: false, results: [], reason: FRASE_PAVIMENTO, pavimento: true };
     const r = await cerca(q, { tavilyKey, maxResults });
     // Fallita, il filo non porta un conto: il modello lo rilegge, e «0 risultati» è un'altra cosa.
     if (r.ok) annota(q, r.provider, r.results.length);
