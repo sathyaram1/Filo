@@ -232,6 +232,32 @@ class Giro6SulTelefonoTest {
         assertEquals("una pagina sola", 1, viste.size.also { Visto += "a05: $viste" })
     }
 
+    /** Molti elenchi scrivono nell'indirizzo ciò che si sta cercando, lettera per lettera. */
+    @Test
+    fun a05_unElencoCheScriveLaRicercaNellIndirizzoRestaUnaPaginaSola() {
+        val p = vai("/negozio")
+        SystemClock.sleep(1_500)
+        tocca(p, "q")
+        aspetta("scelto") { js(p, "document.activeElement.id") == "\"q\"" }
+        SystemClock.sleep(10_500)
+        "scar".forEach { telefono.sendStringSync("$it"); SystemClock.sleep(2_500) }
+        val viste = salvate().map { it.indirizzo.removePrefix(sito) }
+        Visto += "a05b: $viste, a metà ${runBlocking { servizi.archivio.pagine().aMeta().first() }.map { it.indirizzo.removePrefix(sito) }}"
+        assertEquals("$viste", 1, viste.size)
+    }
+
+    /** Un modulo che da bozza prende un numero suo, senza cambiare pagina. */
+    @Test
+    fun a05_unModuloCheCambiaIndirizzoMentreSiScriveRestaAMeta() {
+        val p = vai("/bozza")
+        tocca(p, "nome")
+        aspetta("scelto") { js(p, "document.activeElement.id") == "\"nome\"" }
+        telefono.sendStringSync("emma")
+        SystemClock.sleep(5_000)
+        Visto += "a05c: ${comeStanno()} salvate ${salvate().map { it.indirizzo.removePrefix(sito) }}, a metà ${runBlocking { servizi.archivio.pagine().aMeta().first() }.map { it.indirizzo.removePrefix(sito) }}"
+        assertTrue(comeStanno(), sulPrimo { p.aMeta })
+    }
+
     @Test
     fun a06_dopoRestaCioCheSiScriveSiSalvaAncora() {
         val p = vai("/resta")
