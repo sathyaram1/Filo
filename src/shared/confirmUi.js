@@ -717,7 +717,9 @@
       const ok = makeBtn(row, okLabel, 'sn-confirm-btn-danger');
       ok.disabled = true;
 
-      const parola = () => input.value.trim().toLowerCase() === String(word).toLowerCase() && !allegati.oltre() && !allegati.prepara();
+      const campo = box.querySelector('.sn-confirm-campo');
+      const parola = () => input.value.trim().toLowerCase() === String(word).toLowerCase() && !allegati.oltre() && !allegati.prepara()
+        && !(campo && !campo.value.trim());
       const aggiorna = () => {
         ok.disabled = !parola();
         inAttesa(ok, parola() && !visto(), allegati.prepara());
