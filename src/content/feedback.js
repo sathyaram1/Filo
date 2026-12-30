@@ -682,25 +682,51 @@
         : fuori.map((f) => `«${f.name}»: ${f.reason}`).join('; ');
       const tipi = fuori.some((f) => f.reason === TIPO_NO)
         ? ` ${(AttachTypes && AttachTypes.AMMESSI) ? `Ammessi: ${AttachTypes.AMMESSI}.` : ATTACH_REJECT_MSG}` : '';
-      return [`${fuori.length === 1 ? 'Non allegato' : 'Non allegati'} ${elenco}.${tipi}`, ...avvisi].join(' ');
+      return `${fuori.length === 1 ? 'Non allegato' : 'Non allegati'} ${elenco}.${tipi}`;
     }
 
-    // «Invia» premuto con delle foto ancora in preparazione: il conto si vede, e parte appena sono pronte.
-    function mostraConto() {
-      if (!durante) return;
-      const mancano = images.filter((x) => x.attesa).length;
-      statusEl.textContent = mancano ? `Preparo le foto: ${images.length - mancano + 1} di ${images.length}` : 'Preparo gli allegati…';
-    }
-    // Quello che c'era da dire sugli allegati arrivati intanto, o null se intanto il riquadro è stato chiuso.
+    // «Invia» premuto con delle foto ancora in preparazione: il conto si vede, e parte appena sono pronte. Torna quello
+    // che c'era da dire sugli allegati arrivati intanto, o null se intanto il riquadro è stato chiuso.
     async function aspettaAllegati() {
       durante = [];
       statusEl.classList.add('sn-fb-status--attesa');
-      mostraConto();
+      aggiornaStato();
       while (lavori.size && activeRoot === root) await Promise.allSettled([...lavori]);
       const detto = durante.join(' ');
       durante = null;
       statusEl.classList.remove('sn-fb-status--attesa');
       return activeRoot === root ? detto : null;
+    }
+
+    // Da «Invia» alla partenza: cosa rileggere e quali avvisi l'utente aveva già davanti. Null se niente sta partendo.
+    let premuto = null;
+    // Instradato dal main perché la CSP della pagina ospite blocca i fetch verso firestore e firebasestorage dal preload; il
+    // main usa undici (Node) e non è soggetto a quella CSP. Nello strato la pagina è quella sotto, non il documento dello strato.
+    // Il segno dell'installazione (clientId, clientIdHash) lo mette il main, per ogni pagina (#1822).
+    function componi(immagini) {
+      const sotto = global.SN_FILO_UI?.nelloStrato ? global.SN_PAGINA_SOTTO : null;
+      return {
+        text: textEl.value.trim(),
+        url: sotto ? String(sotto.url || '') : location.href,
+        title: sotto ? String(sotto.titolo || '') : document.title,
+        userAgent: navigator.userAgent,
+        // Il nome resta sul computer: lo leggono l'avviso degli allegati non partiti e l'elenco delle segnalazioni.
+        images: immagini.map(({ dataUrl, name }) => ({ dataUrl, name })),
+        files: files.slice(),
+        submissionId,
+      };
+    }
+    // La pagina se ne va fra «Invia» e la partenza: parte ciò che è pronto, e il main dice cosa manca. Una GIF ferma di
+    // cui nessuno aveva letto l'avviso conta fra ciò che manca.
+    function parteSenzaRiquadro() {
+      const { rileggi, visti } = premuto;
+      premuto = null;
+      const pronte = images.filter((x) => !x.attesa && (!x.avviso || visti.has(x)));
+      const mancano = images.length - pronte.length + daLeggere.size + (shotArmed || hasAnyDrawing() ? 1 : 0);
+      const totale = pronte.length + files.length + mancano;
+      saveDraft();
+      try { chrome.runtime.sendMessage({ type: MSG.SUBMIT_FEEDBACK, payload: componi(pronte), rileggi, senzaRiquadro: { mancano, totale } })?.catch?.(() => {}); } catch (_) {}
+      close();
     }
 
     cancelBtn.addEventListener('click', close);
