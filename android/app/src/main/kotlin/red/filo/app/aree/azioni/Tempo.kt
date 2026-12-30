@@ -32,12 +32,6 @@ internal fun leggiOra(testo: String?): LocalTime? {
     return runCatching { LocalTime.of(ore.toInt(), minuti.ifEmpty { "0" }.toInt()) }.getOrNull()
 }
 
-private val GIORNI = listOf("lunedi", "martedi", "mercoledi", "giovedi", "venerdi", "sabato", "domenica").zip(DayOfWeek.entries)
-
-/** Bastano le prime tre lettere: «lun», «giovedì». */
-internal fun leggiGiornoDellaSettimana(testo: String): DayOfWeek? =
-    chiave(testo).takeIf { it.length >= 3 }?.let { detto -> GIORNI.find { it.first.startsWith(detto) }?.second }
-
 /** I giorni di una sveglia che si ripete. Nullo se una parte non si capisce: una sveglia con un giorno in meno non si mette. */
 internal fun leggiRipetizione(testo: String?): Set<DayOfWeek>? {
     val detto = chiave(testo.orEmpty())
