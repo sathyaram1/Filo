@@ -460,10 +460,10 @@ export const COMANDI = Object.freeze({
   },
   archivia: {
     vuoleArg: true,
-    valida: ([, a, b]) => num(a, 'archivia') || num(b, 'archivia: l\'originale'),
+    valida: ([, a, b]) => rif(a, 'archivia') || rif(b, 'archivia: l\'originale'),
     async esegui({ argv, arg, cred }) {
-      const num = numeroDi(arg);
-      const originale = numeroDi(argv[2]);
+      const num = rifDi(arg);
+      const originale = rifDi(argv[2]);
       // Doppione di una 3: la 3 resta aperta nell'originale, e il server ricontrolla che quello vada avanti.
       const [ora, dove] = await prioritaAttuali(cred, num, originale);
       const c = PRIORITA_TRE.archiviazione(ora.priorita, { continuaA: dove.priorita, maiScritta: ora.maiScritta });
