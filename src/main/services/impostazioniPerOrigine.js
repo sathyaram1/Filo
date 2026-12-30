@@ -193,7 +193,7 @@ const SPINTE_WEB = Object.freeze(new Set([
   'icon_layout_changed',
   // «Rileggi la voce Invia attacco» (#991): nessun dato, la risposta la chiede il content script.
   'redteam_verificato_changed',
-  // «Una segnalazione è partita» (#1681.1): nessun dato, ogni riquadro aperto rilegge la bozza del suo sito.
+  // «Questa segnalazione è partita» (#1681.1): porta il testo, e chi la manda la tiene al sito dove è stato scritto.
   'feedback_bozza_partita',
 ]));
 
