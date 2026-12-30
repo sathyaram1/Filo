@@ -60,6 +60,7 @@ class ProxySchede {
     // Senza filo:// qui la pagina d'errore non si carica e un proxy muto lascia la scheda vuota.
     if (!ses.protocol.isProtocolHandled('filo')) registerFiloProtocolForSession(ses);
     tab.proxy = { country: code, tier: resolved.tier };
+    require('../services/lettoreAudio').cambiaUscita(tab.url, ses, this.incognito ? this.partition : '');
     // La ricreazione applica anche l'anti-leak WebRTC. Vale pure per il cambio
     // paese: stessa partizione, proxy aggiornato, ricarica dal nuovo endpoint.
     this._recreateView(tab, tab.url || 'filo://newtab/');
