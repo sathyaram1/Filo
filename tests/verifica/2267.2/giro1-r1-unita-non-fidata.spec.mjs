@@ -36,7 +36,8 @@ test('r1 pacchetto server fermo per un’unita non fidata: Gestione nomina l’u
   // Il pacchetto è già fidato: il gesto che serve è sull'unita.
   expect.soft(gesto, 'il gesto suggerito nomina l’unita').toMatch(/#12/);
 
-  await page.locator('.mg-item[data-id="pac"]').click();
+  await page.locator('.mg-item[data-id="pac"] .mg-item-title').click();
+  await expect(page.locator('#mgFiduciaBtn')).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/2267-2-pacchetto-fermo.png' });
   await page.locator('#mgAssorbiteLista .mg-attesa[data-id="u1"] button').click();
   await expect(page.locator('#mgAssorbite')).toContainText('Assorbita nel pacchetto');
