@@ -148,6 +148,22 @@
         b.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); su.segnoMenu(i, e.clientX, e.clientY, b); });
         return b;
       }));
+      sfalsa();
+    }
+
+    // Il nome di un segno scende di riga quando coprirebbe quello prima; finite le righe resta la linguetta senza nome,
+    // che lo dice all'hover.
+    function sfalsa() {
+      const righe = Array.from({ length: Math.max(1, Math.floor((contenitore.clientHeight - 8) / RIGA_SEGNO)) }, () => -Infinity);
+      [...bandierine.children].forEach((b, i) => {
+        const nome = b.firstChild;
+        nome.classList.remove('stretto');
+        const x = aX(segni[i].t);
+        const r = righe.findIndex((fine) => fine <= x);
+        nome.classList.toggle('stretto', r < 0);
+        nome.style.top = `${Math.max(0, r) * RIGA_SEGNO}px`;
+        if (r >= 0) righe[r] = x + nome.offsetWidth + 2;
+      });
     }
 
     function aria() {
