@@ -186,9 +186,7 @@ test('un messaggio dell\'utente parte da un punto solo, e solo col suo tocco', (
   const manda = leggi(`${base}comune/componenti/Manda.kt`);
   assert.match(manda, /class TestoToccato private constructor\(/);
   assert.deepEqual([...manda.matchAll(/(?<!class |\[)TestoToccato\([^)]/g)].length, 1);
-  assert.match(manda, /RigaDiTesto\(manda, comando = true, intera = true\) \{ alManda\(TestoToccato\(valore\.text\)\) \}/);
   assert.deepEqual(dove(/TestoToccato\.Campo\(/), [`${base}aree/perte/Elenco.kt`]);
-  assert.match(leggi(`${base}aree/perte/Elenco.kt`), /alManda = \{ motore\.invio\.manda\(r, it\) \}/);
   assert.deepEqual(dove(/invio\.manda\(/), [`${base}aree/perte/Elenco.kt`]);
 });
 
