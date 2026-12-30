@@ -162,7 +162,7 @@ test('ciò che non si apre in Filo ha un\'altra strada: il suo programma, o cerc
   const zip = await archivio(join(dir, 'a.zip'), { 'lezione.pptx': pptx, 'registro.txt': 'riga di registro\n'.repeat(800_000) });
   const page = await apri(app, zip);
   await riga(page, 'registro.txt').click();
-  await expect(avviso(page, 'l\'Editor apre file fino a').getByText('Apri col suo programma')).toBeVisible({ timeout: 15_000 });
+  await expect(avviso(page, 'qui si aprono file fino a').getByText('Apri col suo programma')).toBeVisible({ timeout: 15_000 });
   await riga(page, 'lezione.pptx').click();
   await expect(avviso(page, 'non ha un programma').getByText('Cerca un programma per aprirlo')).toBeVisible({ timeout: 15_000 });
   await scatta(page, 'archivi-altra-strada');
