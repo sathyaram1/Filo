@@ -80,6 +80,15 @@ test('un pezzo si ripete rallentato, si salva da solo, e riaprendo il video si r
   p = await pagina(app, 'saggio.mp4');
   await expect.poll(async () => (await video(p)).t, { timeout: 15_000 }).toBeGreaterThan(da - 1);
   expect((await video(p)).velocita).toBe(0.75);
+
+  // I comandi spariscono e tornano col mouse: «Dall'inizio» intanto resta dove lo si vede, e il clic lo prende.
+  await p.waitForTimeout(2500);
+  const b = await riquadro(p, colNome('Dall’inizio'));
+  await p.mouse.move(b.cx + 150, b.cy + 150);
+  await p.mouse.move(b.cx, b.cy, { steps: 8 });
+  await p.waitForTimeout(150);
+  await p.mouse.click(b.cx, b.cy);
+  await expect.poll(async () => (await video(p)).t).toBeLessThan(10);
 });
 
 test('un .avi, che la scheda da sola non mostra, si vede', async ({ app }) => {
