@@ -7,6 +7,8 @@
 restano liberi.
 
 - Chi dichiara non ha davanti testo di altri (`src/main/services/famiglieChieste.js`).
+- La domanda di una famiglia (`src/shared/domandeTurno.js`) nomina le cose su cui agiscono i suoi strumenti, coi casi in
+  `scripts/lib/casi-domande-turno.json`: se ne tace una, agirci chiede un OK di troppo (#3204).
 - Un dato dell'utente dentro un indirizzo o una ricerca conta come uscita.
 - Vale anche per l'Aiuto, che non passa dal giro della chat.
 
