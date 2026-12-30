@@ -79,6 +79,7 @@ test('le fusioni che citano il feedback: la sua, e quella di un altro lavoro che
   commit(dir, 'merge-gate: #120 via server');
   git(dir, ['checkout', '-qb', 'altro']);
   commit(dir, 'il menu: chiude anche #12', { 'a.js': righe(40, { 3: 'x', 5: 'y' }) });
+  const cheCita = git(dir, ['rev-parse', 'HEAD']);
   commit(dir, 'auto: a.js');
   git(dir, ['checkout', '-q', 'main']);
   git(dir, ['merge', '-q', '--no-ff', 'altro', '-m', 'merge-gate: #77 via server']);
