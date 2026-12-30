@@ -23,6 +23,7 @@ import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
+import red.filo.app.comune.contratti.PagineGuidate
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.StatoPermesso
