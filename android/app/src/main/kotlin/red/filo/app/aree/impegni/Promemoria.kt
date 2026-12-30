@@ -134,9 +134,9 @@ internal class CambiaPromemoria(private val mosse: Mosse) : Azione {
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         argomenti.testo(FAI)?.let { return gesto(argomenti.getString(CHIAVE), Fai.valueOf(it), argomenti.testo(QUANTO), argomenti.optLong(VISTA)) }
         val adesso = agenda.adesso()
-        val trovati = trova(argomenti.testo("quale").orEmpty())
+        val trovati = trova(argomenti)
         if (trovati.size > 1) {
-            return NonRiuscita("Quale?", trovati.map { Seguito(it.scritto(adesso), nome, JSONObject(argomenti.toString()).put("quale", quale(it)).toString()) }, daScegliere = true)
+            return NonRiuscita("Quale?", trovati.map { Seguito(it.scritto(adesso), nome, JSONObject(argomenti.toString()).put(CHIAVE, it.chiave).toString()) }, daScegliere = true)
         }
         val prima = trovati.singleOrNull() ?: return NonRiuscita("Non trovo questo promemoria")
         if (argomenti.optBoolean("togli")) {
