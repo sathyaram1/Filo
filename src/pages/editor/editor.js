@@ -1901,7 +1901,7 @@
     italic:    { glyph: '<i>I</i>', title: conTasto('Corsivo', 'Ctrl+I'), act: () => exec('italic') },
     underline: { glyph: '<u>U</u>', title: conTasto('Sottolineato', 'Ctrl+U'), act: () => exec('underline') },
     undo:      { glyph: ICONS.back ? ICONS.back(16) : '↶', title: 'Indietro (annulla)', act: () => annullaFoglio('indietro') },
-    redo:      { glyph: ICONS.forward ? ICONS.forward(16) : '↷', title: 'Avanti (ripeti)', act: () => { if (!fotoScelta || !fotoScelta.annulla('avanti')) exec('redo'); } },
+    redo:      { glyph: ICONS.forward ? ICONS.forward(16) : '↷', title: 'Avanti (ripeti)', act: () => annullaFoglio('avanti') },
   };
   function renderSimpleFormat(host, type) {
     const pad = document.createElement('div');
