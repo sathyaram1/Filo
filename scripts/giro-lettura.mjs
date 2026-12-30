@@ -438,6 +438,12 @@ function gitDelFeedback(numero, root = ROOT) {
   return [log, '', ...sha.map((s) => git(['show', '--stat', '--format=%h %s', s]).trim())].join('\n') + '\n';
 }
 
+/** Una scheda di prima per l'agente, con la data: senza, una lettura vecchia sembra di oggi (#3798). PURA. */
+function schedaConData(scheda) {
+  const at = String((scheda._fonte || {}).at || (scheda._fonte || {}).aggiornato || '');
+  return `${JSON.stringify({ ...(at ? { _scritta_il: at } : {}), ...SS.campiDellAgente(scheda) }, null, 1)}\n`;
+}
+
 /**
  * Il materiale vero: testi e schede col biglietto del compito, fusioni e una copia di main. `root` è il clone da cui si
  * prendono fusioni e main; `leggiTesto(n, opz)` e `leggiSchede(ticket, opz)` sostituiscono il server nelle prove.
