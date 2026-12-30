@@ -67,7 +67,8 @@ internal class Suono(private val contesto: Context) {
     fun accesoDal() = System.currentTimeMillis() - SystemClock.elapsedRealtime()
 
     fun metti(futuri: List<RigaImpegno>) {
-        contesto.primaDelloSblocco(PROSSIMI).edit(commit = true) { putStringSet(RIGHE, futuri.map { it.perLoSblocco() }.toSet()) }
+        // «Hai un impegno» di uno disdetto sarebbe falso: che non si fa più lo dice Filo dopo lo sblocco.
+        contesto.primaDelloSblocco(PROSSIMI).edit(commit = true) { putStringSet(RIGHE, futuri.filterNot { it.saltato }.map { it.perLoSblocco() }.toSet()) }
         val chi = PendingIntent.getBroadcast(contesto, 0, Intent(contesto, Sveglia::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val prossimo = futuri.minOfOrNull { it.suona!! }
         if (prossimo == null) contesto.getSystemService(AlarmManager::class.java).cancel(chi) else contesto.sveglia(prossimo, chi)
