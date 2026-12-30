@@ -229,7 +229,12 @@ class Giro6SulTelefonoTest {
     fun b15_ilTesto() {
         val p = vai("/premi")
         premi(p, "testo")
-        assertTrue("${testi()}", "Chiedi a Filo" in testi())
+        val prima = testi()
+        val altro = mutableListOf<AccessibilityNodeInfo>()
+        telefono.uiAutomation.windows.forEach { altro += it.root?.findAccessibilityNodeInfosByText("More options").orEmpty() }
+        val premuto = altro.map { n -> generateSequence(n) { it.parent }.firstOrNull { it.isClickable }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
+        SystemClock.sleep(2_000)
+        assertTrue("subito=$prima premuto=$premuto dietro=${testi()}", "Chiedi a Filo" in prima)
     }
 
     /** Un estratto conto che il sito dà solo a chi preme il suo tasto. */
