@@ -55,7 +55,8 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
 
     suspend fun chiedi() {
         val esito = servizi.permessi.chiedi(permesso)
-        fase.value = if (esito != StatoPermesso.DATO && restrizioni.stato(permesso.bloccatoDa)!= Restrizioni.Stato.LIBERA) Fase.BLOCCATA else Fase.PROPOSTA
+        // Dopo «Non ora» la pagina di Android non si è aperta: del suo blocco non si sa niente.
+        fase.value = if (esito == StatoPermesso.NEGATO && restrizioni.stato(permesso.bloccatoDa) != Restrizioni.Stato.LIBERA) Fase.BLOCCATA else Fase.PROPOSTA
         Ritorni.segna()
     }
 
