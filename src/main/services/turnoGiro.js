@@ -209,9 +209,9 @@ async function eseguiGiri(T) {
         : executeFiloAction(a, {
           sender, contesto, provenienza, parole: T.paroleUtente, domanda: T.domandaDiAdesso, chatId, fontiLette: fonti, richiesta: T.richiesta, accoglienza, intervista: onbActive, nascostiDellaChat: T.nascostiDellaChat, capRilettura, schedeViste, turnoDellUtente, compito,
           // Le azioni lunghe dicono a che punto sono: la riga d'attesa le conta.
-          avanzamento: canPush ? (fatti, totali, dettaglio) => push('filo:action', {
+          avanzamento: canPush ? (fatti, totali, dettaglio, testo) => push('filo:action', {
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
-            ...(dettaglio ? { dettaglio: String(dettaglio) } : {}),
+            ...(dettaglio ? { dettaglio: String(dettaglio) } : {}), ...(testo ? { testo: String(testo) } : {}),
           }) : null,
           segnale: turno.ctrl.signal, mostraFoto: fotoTurno.arriva,
         }));
