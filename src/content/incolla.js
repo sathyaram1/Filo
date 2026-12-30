@@ -133,6 +133,7 @@
     let file = null;
     try { file = new File([blob], nomeFile || 'image.png', { type: blob.type || 'image/png' }); } catch (_) {}
     if (file && comeIncolla(el, { file, html })) return true;
+    if (soloTesto(el)) return false;
     // Con l'HTML l'immagine porta il suo collegamento, come quando la incolla il browser.
     if ((html && comando('insertHTML', html)) || comando('insertImage', dataUrl)) return true;
 
