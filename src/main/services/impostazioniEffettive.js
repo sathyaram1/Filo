@@ -572,6 +572,13 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   }
   const Disco = require('../shim/storage');
   const daIncognito = Disco.inIncognito();
+  for (const voce of globalThis.SN_CARTE_HOME.ID_SISTEMA) {
+    if (!(partial && partial.homeSistema && partial.homeSistema[voce] === true)) continue;
+    try {
+      const { cambiato, layout } = await require('./carteHome').mostraVoce(voce);
+      if (cambiato) annunciaAlLato(daIncognito, { type: MSG.CARTE_HOME_CAMBIATE, layout });
+    } catch (_) {}
+  }
   if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial), scelte));
   const merged = await Storage.updateSettings(partial, scelte);
   if (!daIncognito) {
