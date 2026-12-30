@@ -81,8 +81,8 @@ export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
 export async function coseDi(modello, chiedi, { casi = CASI_COSE } = {}) {
   const lette = new Map();
   const righe = [];
-  for (const [elenco, manca] of [[casi.manca, true], [casi.basta, false]]) {
-    for (const [m, azioni] of elenco) {
+  for (const { m, azioni, manca, risponde } of casiCose(casi)) {
+    {
       if (!lette.has(m)) lette.set(m, await conRitento(() => chiedi(modello, D.richiesta(m))));
       const { r, errore } = lette.get(m);
       const detto = r ? D.restaAltro(D.leggi(r.answers).cose, azioni) : null;
