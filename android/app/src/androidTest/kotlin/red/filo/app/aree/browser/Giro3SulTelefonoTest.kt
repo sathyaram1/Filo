@@ -52,7 +52,7 @@ private val PAGINE3 = mapOf(
     "/cerca" to "<title>Negozio</title>$TESTA3<form action=/annuncio><input id=q name=q placeholder='Cerca nel negozio'></form><p>Benvenuto nel negozio</p>",
 )
 
-/** Esplorazione del giro 3: ogni caso dice nel messaggio cosa ha visto. */
+/** Giro 3: ogni caso dice nel messaggio cosa ha visto. */
 @RunWith(AndroidJUnit4::class)
 class Giro3SulTelefonoTest {
     private val telefono = InstrumentationRegistry.getInstrumentation()
