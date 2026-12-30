@@ -23,7 +23,9 @@ I file sono sotto `android/app/src/main/kotlin/red/filo/app/`, tranne quelli che
 | I codici riconosciuti si coprono | scheda, permessi | `comune/Copertura.kt` | `CODICE_COPERTO` |
 | Di banche, pagamenti e salute si segna solo l'arrivo | scheda, permessi | `comune/Copertura.kt` | `riservata` |
 | Una notifica tolta si cancella dopo sette giorni | informativa | `aree/ascolto/Registro.kt` | `SETTE_GIORNI` |
-| I codici QR letti non arrivano mai al modello | dati, informativa | `aree/qr/Codici.kt` | `soloQui = true` |
+| Dalla rubrica escono il nome e il numero di chi si chiama, o a cui si scrive, con Filo: ciò che resta nel filo | permessi, dati, informativa | `aree/azioni/Messaggio.kt` | `Numero pronto`, `Preparato per` |
+| La riga dei codici QR letti non arriva al modello | dati, informativa | `aree/qr/Codici.kt` | `soloQui = true` |
+| Un codice QR esce solo se lo si porta in una domanda, trascinandolo o con «Chiedi a Filo» | dati, informativa | `aree/qr/Elenco.kt` | `mossa.cosa` |
 | La fotocamera resta accesa due secondi al più | permessi, informativa | `aree/qr/Occhio.kt` | `ACCESA_AL_PIU = 2_000L` |
 | La lettura dei QR parte spenta | permessi | `comune/Partenze.kt` | `const val QR = false` |
 | La registrazione si cancella appena è testo | permessi, informativa | `aree/voce/AllaBarra.kt` | `buttaLAudio` |
