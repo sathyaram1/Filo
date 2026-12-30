@@ -235,7 +235,7 @@ class Giro2SulTelefonoTest {
 
     /** Il telefono dice che la memoria manca mentre si sta nell'altra app: la pagina che si è appena lasciata è quella in cui si torna. */
     @Test
-    fun tornandoColCodiceLaPaginaEDovEra() {
+    fun r8_tornandoColCodiceLaPaginaEDovEra() {
         val p = vai("/codice")
         SystemClock.sleep(1_500)
         shell("am start -W -n red.filo.prova/.AttivitaDiProva")
