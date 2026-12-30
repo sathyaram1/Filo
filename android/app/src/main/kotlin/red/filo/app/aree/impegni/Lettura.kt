@@ -30,7 +30,7 @@ internal data class Letto(val tipo: Tipo, val di: String?, val cosa: String?, va
 }
 
 internal val ISTRUZIONI = """
-Leggi le notifiche arrivate a una persona e trovi gli impegni che la riguardano, per proporle un promemoria. Una proposta sbagliata le dà più fastidio di una mancata: nel dubbio non è un impegno.
+Leggi una notifica arrivata a una persona e trovi gli impegni che la riguardano, per proporle un promemoria. Una proposta sbagliata le dà più fastidio di una mancata: nel dubbio non è un impegno. In "prima" ci sono gli ultimi messaggi della stessa chat, già letti: servono a capire. In "impegni" quelli che ne sono nati.
 
 È un impegno solo se ci sono tutte e tre queste cose: qualcosa che lei deve fare o a cui deve essere, un'ora che si può ricavare, e un messaggio che lo dice sul serio. Vale anche se glielo stanno chiedendo e non ha ancora risposto («vieni tu a prendere Leo alle 16:30?»).
 Non lo sono:
