@@ -209,9 +209,9 @@ internal class ElencaPromemoria(private val agenda: Agenda) : Azione {
 
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val adesso = agenda.adesso()
-        val vivi = agenda.tutti.first().filter { it.siRicorda || it.proposto && it.quando > adesso }
+        val vivi = agenda.tutti.first().filter { it.siRicorda || it.inSospeso(adesso) || it.proposto && it.quando > adesso }
         if (vivi.isEmpty()) return Fatta("Non ci sono promemoria")
-        val (messi, proposti) = vivi.partition { it.siRicorda }
+        val (messi, proposti) = vivi.partition { it.suona != null }
         fun riga(r: RigaImpegno) = r.scritto(adesso) + r.luogo?.let { ", $it" }.orEmpty() + when {
             r.saltato -> ", un messaggio dice che non si fa più"
             r.nuovo != null -> ", un messaggio lo sposta ${quandoDetto(r.nuovo, adesso)}"
