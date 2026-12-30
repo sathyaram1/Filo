@@ -539,11 +539,9 @@ class Registro(
     override suspend fun strade(righe: List<RigaNotifica>) = inFila {
         righe.map { r ->
             val gestore = contesto.packageManager
-            when {
-                runCatching { gestore.getApplicationInfo(r.pacchetto, 0) }.isFailure -> Strada(Porta.NIENTE, siRisponde = false)
-                r.chiave in aperture && stessaChat(r) -> Strada(Porta.CHAT, risposte.ceLHa(r.chiave))
-                else -> Strada(if (gestore.getLaunchIntentForPackage(r.pacchetto) != null) Porta.APP else Porta.NIENTE, risposte.ceLHa(r.chiave) && stessaChat(r))
-            }
+            if (runCatching { gestore.getApplicationInfo(r.pacchetto, 0) }.isFailure) return@map Strada(Porta.NIENTE, siRisponde = false)
+            val porta = if (r.chiave in aperture && stessaChat(r)) Porta.CHAT else if (gestore.getLaunchIntentForPackage(r.pacchetto) != null) Porta.APP else Porta.NIENTE
+            Strada(porta, siRisponde(r))
         }
     }
 
