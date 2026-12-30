@@ -822,7 +822,7 @@ async function trova() {
   try { await updater.checkForUpdates(); } catch (e) {
     console.error('[updater] controllo update fallito:', e?.message || e);
     if (e && (e.rifiutata || e.ritirata)) return false;
-    stato.errore = 'Adesso non riesco a controllare se c\'è una versione nuova. Riprova fra poco.';
+    stato.errore = e && e.nonPronta ? FRASE_NON_PRONTA : 'Adesso non riesco a controllare se c\'è una versione nuova. Riprova fra poco.';
     stato.annuncia();
     return false;
   }
