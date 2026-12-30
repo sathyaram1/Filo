@@ -75,10 +75,10 @@ test('il giorno del contatore è quello di Greenwich, e riparte a mezzanotte di 
 });
 
 test('spesa di oggi: un documento di ieri o assente è zero, uno non letto è ignoto', () => {
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1.95, prenotatoUsd: 0.1 }, ORA), { spesoUsd: 1.95, prenotatoUsd: 0.1, stimaUsd: null });
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-21', spesoUsd: 7, stimaUsd: 0.3 }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
-  assert.deepEqual(SG.spesaDiOggi({}, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: -3, prenotatoUsd: 'x', stimaUsd: 'x' }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1.95, prenotatoUsd: 0.1 }, ORA), { spesoUsd: 1.95, prenotatoUsd: 0.1, stimaUsd: 0.1 });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-21', spesoUsd: 7, stimaUsd: 0.3 }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: 0.1 });
+  assert.deepEqual(SG.spesaDiOggi({}, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: 0.1 });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: -3, prenotatoUsd: 'x', stimaUsd: 'x' }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: 0.1 });
   assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1, stimaUsd: 0.3 }, ORA), { spesoUsd: 1, prenotatoUsd: 0, stimaUsd: 0.3 });
   assert.equal(SG.spesaDiOggi(null, ORA), null);
 });
