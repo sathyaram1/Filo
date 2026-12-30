@@ -1580,6 +1580,7 @@
       ops.forEach((o, i) => {
         const segni = [d.consiglio && d.consiglio.opzione === i ? 'consigliata' : '', sceltaFatta(d) === i && d.stato !== 'aperta' ? 'scelta' : ''].filter(Boolean);
         righe.push(`${i + 1}. ${o.testo}${segni.length ? ` (${segni.join(', ')})` : ''}`);
+        if (diPartenza[i]) righe.push(`   ${D.CHI_LAVORA} ${diPartenza[i]}`);
         if (o.pro) righe.push(`   Pro: ${o.pro}`);
         if (o.contro) righe.push(`   Contro: ${o.contro}`);
         if (o.bozza) righe.push('   Bozza: ha una schermata, che si vede in Gestione');
