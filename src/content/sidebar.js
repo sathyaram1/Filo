@@ -286,19 +286,8 @@
         }),
       });
     }
-    // Aperta dal menu di un'icona (#2556): la domanda che arriva è su quell'azione. Il suo nome può contenere quello che
-    // il sito si dà, quindi sta nella busta e mai nella nota.
-    if (context && context.riferimento && context.riferimento.testo) {
-      history.push({
-        role: 'user', kind: 'action',
-        content: PROMPTS.turnoAutomaticoAiuto({
-          nota: 'l\'utente chiede dell\'azione del menu del tasto destro descritta qui sotto. Aspetta la sua domanda',
-          dati: { azioneDelMenu: context.riferimento.testo },
-          perCronologia: true,
-        }),
-      });
-    }
-    root = document.createElement('div');
+    ricordaAzione(context);
+    root =document.createElement('div');
     root.className = 'sn-sidebar';
     global.SN_FILO_UI?.mark(root);
     // Fonte di invocazione osservabile per i test: c'è solo se aperta dal menu di una scheda.
