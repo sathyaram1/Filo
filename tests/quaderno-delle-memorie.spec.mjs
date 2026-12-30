@@ -402,14 +402,18 @@ test('la × premuta su una riga che il riordino ha appena spostato la toglie, e 
   });
   const page = await openTab(QUADERNO);
   await expect(page.locator('.qd-gruppo[data-gruppo="m:PREFERENZE"]').locator(riga(page, 'È vegetariano'))).toHaveCount(1, { timeout: 8_000 });
-  // Nello stesso passo della risposta: la pagina mostra ancora la riga dov'era.
-  const eraAncoraLi = await page.evaluate(async () => {
-    await chrome.runtime.sendMessage({ type: 'filo_compact_memory' });
-    const via = document.querySelector('.qd-gruppo[data-gruppo="m:PREFERENZE"] .qd-via');
-    if (via) via.click();
-    return !!via;
+  // Nello stesso passo dell'avviso che la memoria è cambiata: la pagina mostra ancora la riga dov'era.
+  await page.evaluate(() => {
+    window.__eraAncoraLi = null;
+    chrome.runtime.onMessage.addListener((m) => {
+      if (!m || m.type !== window.SN_MSG.MSG.FILO_MEMORY_CHANGED || window.__eraAncoraLi !== null) return;
+      const via = document.querySelector('.qd-gruppo[data-gruppo="m:PREFERENZE"] .qd-via');
+      window.__eraAncoraLi = !!via;
+      if (via) via.click();
+    });
   });
-  expect(eraAncoraLi).toBe(true);
+  await app.evaluate(() => globalThis.__filoHandlers.riordinaMemoria({ forza: true }));
+  await expect.poll(() => page.evaluate(() => window.__eraAncoraLi), { timeout: 5_000 }).toBe(true);
   await expect(page.locator('#esito')).toContainText('Tolta');
   expect(await memoria(app)).toMatchObject({ PREFERENZE: '', Cibo: '' });
   await page.locator('#esito button', { hasText: 'Rimetti' }).click();
