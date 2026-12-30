@@ -46,6 +46,7 @@ for (const [nome, messaggi, opz] of [
   ['commenti di poche parole, in un editor', [['', 'Luca: burro', 'anna'], ['', 'Marta: io ci metto la cannella', 'carla']], { campo: 'editor' }],
   ['un\'intestazione nel modulo di risposta', AUGURI, { barra: BARRA, etichetta: '<p>Scrivi la tua risposta</p>' }],
   ['il sito che ridisegna tutto a ogni clic', AUGURI, { barra: BARRA, ridisegna: true }],
+  ['un «Piace a Gianni» arrivato sotto il messaggio di Carla', AUGURI, { barra: BARRA, piace: 'carla' }],
 ]) {
   test(`la risposta a Carla torna a Carla e non compare sotto Anna: ${nome}`, async ({ app, openTab, testServer }) => {
     const page = await testServer.openReady(openTab, DISCUSSIONE(messaggi, opz));
