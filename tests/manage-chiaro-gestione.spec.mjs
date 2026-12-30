@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { existsSync, readFileSync, statSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chiavi, sigillatore } from './helpers/busteFinte.mjs';
+import { portachiaviFinto } from './helpers/portachiaviFinto.mjs';
 
 const URL = 'filo://manage/manage.html';
 const N = 1500;
