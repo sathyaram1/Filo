@@ -199,6 +199,8 @@
   // non stanno mai (" < > già escapati, virgolette tipografiche) e al codice che gli sta attaccato.
   const URL_NUDO = /\bhttps?:\/\/(?:&amp;|&#39;|[^\s&«»“”\uE000\uE001])+/gi;
 
+  const CODICE = /`([^`\n]+)`/g;
+
   // Formattazione inline su testo GIA' escapato. Codice e link si mettono da parte
   // con segnaposto, così autolink ed enfasi non ne toccano il contenuto; il testo
   // di un link ha la sua enfasi e il suo codice, rimessi dentro l'<a> (#853).
