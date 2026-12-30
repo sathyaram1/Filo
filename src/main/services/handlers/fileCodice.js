@@ -99,7 +99,7 @@ module.exports = function registra(on) {
   on(MSG.CODICE_SEGRETI_DETTI, async (msg, _s, origin) => {
     if (!dallEditor(origin)) return vietato;
     const parole = (Array.isArray(msg && msg.parole) ? msg.parole : []).filter((x) => typeof x === 'string').join('\n');
-    const trovati = globalThis.SN_PAVIMENTO.trova(parole).map((x) => (x && typeof x === 'object' ? x.valore : x));
+    const trovati = await require('../pavimentoIsolato').leggi('valori', parole);
     const interi = [...new Set(trovati.filter((x) => typeof x === 'string' && x))];
     return { ok: true, segreti: interi.filter((x) => !interi.some((y) => y !== x && y.includes(x))) };
   });
