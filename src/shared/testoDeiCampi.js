@@ -201,7 +201,7 @@
     }
     const persa = perse > 0;
     // Un saluto o un avviso è una riga sola; di una conversazione cambiano il nome e i messaggi.
-    const pesoPerse = perse * (quantePerse > 1 ? 2 : 1);
+    const pesoPerse = perse * (quantePerse > 1 && rimaste < RESTA_TANTO ? 2 : 1);
     if (persa && a.tag && a.tag !== EDITOR) {
       // Una scritta sparita senza che ne sia arrivata un'altra non è una conversazione diversa.
       const nate = ora.slice(ora.findIndex((p) => prima.some((x) => x.t === p.t))).some((p) => quante.get(p.t) > 0);
