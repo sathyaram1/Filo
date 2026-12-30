@@ -193,6 +193,7 @@
       item.classList.toggle('mg-fiducia--nonfidata', classe !== 'fidata');
       const scudo = item.querySelector('.mg-fiducia-segno');
       if (scudo && !scudo.classList.contains(`mg-fiducia-segno--${classe}`)) scudo.outerHTML = fiduciaSegnoHtml(fb);
+      segnoSullaRiga(item, fb);
       return item;
     }
 
