@@ -294,6 +294,7 @@
       for (const m of testoIntero.matchAll(/\.(?:download(?:string|data)|openread)(?:async|taskasync)?\s*\(\s*(?:"([^"]*)"|'([^']*)')?/gi)) out.add(indirizzoScritto(m[1] || m[2]));
     };
     cerca(String(comando || ''), c, 0);
+    for (const v of (c && c.note && c.note.risponde) || []) out.add(indirizzoScritto(conSchema(v)));
     return out.size ? [...out] : [''];
   }
 
