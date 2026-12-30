@@ -910,6 +910,8 @@
     else if (k === 'arrowleft') vai(el.currentTime - SALTO_S);
     else if (k === 'arrowright') vai(el.currentTime + SALTO_S);
     else if (k === 'home') vai(0);
+    else if (k === 'escape' && !$('coda').hidden) apriCoda(false);
+    else if (k === 'escape' && cercaAperta) apriCerca(false);
     else fatto = false;
     if (fatto) e.preventDefault();
   });
