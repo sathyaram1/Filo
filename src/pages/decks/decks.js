@@ -2346,8 +2346,8 @@
       const r = await send({ type: MSG.DECKS_DUPLICATE, id: current.id });
       if (r && r.ok) location.hash = `#/deck/${encodeURIComponent(r.deck.id)}`;
     });
-    add('Importa…', () => openImportDialog(), 'dk-sw-sep');
-    add('Esporta…', () => openExportDialog(current.id));
+    add('Importa…', () => io.importa(), 'dk-sw-sep');
+    add('Esporta…', () => io.esporta(current.id));
     add('Rinomina…', () => startEdit('deckNameEdit', current.nome, async (v) => {
       await saveDeck((d) => Decks.renameDeck(d, v));
     }));
