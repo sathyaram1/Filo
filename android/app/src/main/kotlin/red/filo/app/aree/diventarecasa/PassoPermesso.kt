@@ -15,7 +15,7 @@ import red.filo.app.comune.contratti.StatoPermesso
 
 /** Un permesso che si dà in una pagina di Android: cosa si legge e cosa toccare lo dice [red.filo.app.comune.contratti.Permessi.chiedi], e al ritorno si guarda com'è andata. */
 internal class PassoPermesso(private val servizi: Servizi, private val permesso: Permesso, private val restrizioni: Restrizioni = Restrizioni(servizi.contesto)) {
-    enum class Fase { PROPOSTA, GUIDA, BLOCCATA, SBLOCCO }
+    enum class Fase { PROPOSTA, BLOCCATA, SBLOCCO }
 
     private val fase = MutableStateFlow(Fase.PROPOSTA)
     val dato get() = servizi.permessi.stato(permesso) == StatoPermesso.DATO
