@@ -1,10 +1,8 @@
 package red.filo.app.aree.ascolto
 
-import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
