@@ -28,8 +28,8 @@ async function banco(app, { admin }) {
 }
 
 // `da`: il riquadro nello strato di Filo sopra un sito, lo stesso disegnato nel documento del sito, una pagina di Filo.
-async function invia(app, submissionId, da = 'strato') {
-  return app.evaluate(async (_e, { submissionId, mittente, da }) => {
+async function invia(app, submissionId, da = 'strato', text = 'Il pulsante non risponde') {
+  return app.evaluate(async (_e, { submissionId, mittente, da, text }) => {
     const MSG = globalThis.SN_MSG.MSG;
     const wc = { _filoGestoUiAlle: Date.now() }; // il clic su «Invia»
     return globalThis.SN_HANDLE_MESSAGE({
