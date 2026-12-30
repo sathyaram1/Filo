@@ -530,9 +530,9 @@
     }
     return out;
   }
-  function speditiDalTesto(cmd) {
+  function speditiDalTesto(cmd, c) {
     const out = [];
-    for (const riga of righeDi(cmd)) {
+    for (const riga of righeDi(cmd, c)) {
       const tappe = riga.split(/\|(?!\|)/);
       tappe.forEach((t, i) => {
         const { prog, resto, originali } = prima(t);
