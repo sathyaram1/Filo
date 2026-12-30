@@ -73,12 +73,10 @@ internal class Scarichi(private val pagine: Pagine) {
 
     fun arriva(pagina: Pagina, indirizzo: String, agente: String?, disposizione: String?, tipo: String?, quanto: Long) {
         pagina.restaDovEra()
-        // Una finestra aperta solo per scaricare resterebbe bianca.
         val vuota = pagina.indirizzo.isEmpty()
         if (!eWeb(indirizzo)) {
-            val salva = indirizzo.startsWith("data:")
-            if (salva) pagine.ambito.launch { salvaDati(indirizzo, disposizione, pagina) }
-            else pagina.mostra(Avviso(Pagina.ALTRO_BROWSER, Avviso.Ordine.AVVISO, "Questo file scende solo da un altro browser · Apri") { pagina.inUnAltro() })
+            val chiLoDice = pagina.chiLoDice() ?: return
+            if (indirizzo.startsWith("data:")) pagine.ambito.launch { salvaDati(indirizzo, disposizione, chiLoDice) } else chiLoDice.soloAltrove(NON_SCENDE)
             return
         }
         val nome = nomeDi(indirizzo, disposizione, tipo)
