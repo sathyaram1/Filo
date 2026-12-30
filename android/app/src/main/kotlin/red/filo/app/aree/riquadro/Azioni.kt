@@ -34,7 +34,7 @@ internal class MettiRiquadro(private val riquadri: Riquadri) : Azione {
         }
         val richiesta = argomenti.optString("richiesta").ifBlank { return EsitoAzione.NonRiuscita("Cosa vuoi vedere in casa?") }
         val c = try {
-            riquadri.componi.componi(richiesta, riquadri.stato.value.descrizione)
+            riquadri.componi.componi(richiesta, riquadri.attuale)
         } catch (no: Rifiuto) {
             return EsitoAzione.NonRiuscita(no.message!!, listOf(Seguito("Riprova", nome, argomenti.toString())))
         }
