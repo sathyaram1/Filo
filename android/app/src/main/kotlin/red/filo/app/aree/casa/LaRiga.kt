@@ -112,13 +112,8 @@ class LaRiga(private val servizi: Servizi, private val ricordo: SharedPreference
     suspend fun maiPiu(proposta: Proposta) = rifiuta(proposta, RIFIUTI)
 
     private suspend fun rifiuta(proposta: Proposta, volte: Int) {
-        val prima = scelte.di(RIGA).first().count { it.scelta == RIFIUTATA && it.tipo == proposta.tipo }
-        if (prima < RIFIUTI) {
-            scriviFiniti { it - proposta.chiave }
-            repeat(volte) { scelte.aggiungi(RigaScelta(quando = adesso(), dove = RIGA, scelta = RIFIUTATA, cosa = proposta.chiave, tipo = proposta.tipo)) }
-        }
-        if (prima >= RIFIUTI) return
-        if (prima + volte >= RIFIUTI) servizi.filo.aggiungi(CosaNelFilo.Azione("Non ti dico più cose come «${proposta.testo}»", Disfa(ProposteSpente.NOME, proposta.tipo, RIMETTI)))
+        if (!scelte.di(RIGA).first().spento(proposta.tipo)) scriviFiniti { it - proposta.chiave }
+        servizi.rifiuta(proposta.tipo, proposta.chiave, volte, adesso(), "Non ti dico più cose come «${proposta.testo}»")
     }
 
     private fun scriviFiniti(come: (Set<String>) -> Set<String>) {
