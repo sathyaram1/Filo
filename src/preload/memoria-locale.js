@@ -48,7 +48,7 @@ function nellaPagina(iniziali, manda, ascolta) {
       get: (_t, k) => {
         if (k === 'length') return voci.size;
         if (typeof k === 'string' && k in metodi) return metodi[k];
-        return typeof k === 'string' && !(k in P) && voci.has(k) ? voci.get(k) : Reflect.get(Object.prototype, k) ?? (typeof k === 'symbol' || k === 'constructor' ? P[k] : undefined);
+        return k in P || !voci.has(k) ? P[k] : voci.get(k);
       },
       set: (_t, k, v) => { if (typeof k === 'string') imposta(k, v); return true; },
       has: (_t, k) => k in P || voci.has(k),
