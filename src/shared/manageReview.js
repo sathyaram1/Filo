@@ -1853,7 +1853,7 @@
     // Il salto che il server ha tenuto dopo un riallineamento a modifiche identiche (#2627): la punta su cui vale adesso.
     const valeSu = esito === 'saltato' && /^[0-9a-f]{40}$/.test(String(l.valeSu || '')) ? String(l.valeSu) : '';
     if (valeSu && valeSu !== sha) righe.push(riga('Vale anche su', `${valeSu.slice(0, 8)}, stesse modifiche dopo il riallineamento`));
-    if (l.by) righe.push(riga('Deciso da', l.by === 'owner' ? 'te' : l.by === 'regola' ? 'la regola dei lavori fidati' : String(l.by)));
+    if (l.by) righe.push(riga('Deciso da', voceDi(L4_DECISO_DA, l.by) || String(l.by)));
     if (l.at) righe.push(riga('Quando', String(l.at)));
     const testo = String(l.testo || '').trim();
     return forma('l4', 'pentagono', titolo, info.classe, esito, {
