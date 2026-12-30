@@ -1047,6 +1047,7 @@ async function aggiornaDaChat({ riavvio = true } = {}) {
     : { eseguito: true, esito: 'aggiornato', frase: `Filo è aggiornato: la ${inUso} è l'ultima versione.` });
   const senzaRete = { eseguito: false, esito: 'errore', frase: `Non sono riuscito a controllare se c'è una versione nuova (ora hai la ${inUso}): forse manca la rete. Riprova fra poco.` };
   const rifiutata = { eseguito: false, esito: 'rifiutata', frase: `${FRASE_RIFIUTATA} Resti sulla ${inUso}.` };
+  const nonPronta = { eseguito: false, esito: 'errore', frase: `${FRASE_NON_PRONTA} Per ora resti sulla ${inUso}.` };
   if (!stato.attivo) {
     return { eseguito: false, esito: 'spento', frase: `Questa copia di Filo (${inUso}) non si aggiorna da qui: è una versione di sviluppo o di prova. L'ultima versione si scarica da filo.red.` };
   }
