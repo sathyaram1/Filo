@@ -151,6 +151,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
     const messages = voci.map((m) => {
       // La ricerca esatta (col filtro dei colori) è quella del tasto destro sulla lista: senza, il modello ne inventa una (#1269).
       const query = m.query ? S.queryPerModello(m.query) : '';
+      if (m.fatto.length) m.content = `[Strumenti che hai chiamato per questa risposta: ${m.fatto.join(', ')}. Il testo che segue l'ha scritto Filo dai loro esiti.]\n${m.content}`;
       if (!m.cardIds) {
         return { role: m.role, content: query ? `${m.content}\n\n[Ricerca esatta su Scryfall di questa risposta: ${query} — nessuna carta in lista]` : m.content };
       }
