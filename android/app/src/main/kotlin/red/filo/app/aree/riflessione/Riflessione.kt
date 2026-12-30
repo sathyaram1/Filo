@@ -50,7 +50,7 @@ object Riflessione : Area {
             sotto = combine(servizi.argomentiPossibili(argomenti), spenti) { possibili, no ->
                 possibili.filter { it.nome !in no.nomi() }.ifEmpty { null }?.let { quali -> "Manda ad Anthropic ${quali.joinToString(", e ") { it.esce }}" }
             },
-            stato = { "Rientra nel tetto di spesa del telefono. La prima notte guarda tutte le app, e costa di più." },
+            stato = { "Rientra nel tetto di spesa del telefono. La prima notte guarda tutte le app, e costa di più.".takeIf { siPaga(servizi) } },
             menu = { modelli(servizi) },
         ) { servizi.accendi(!servizi.impostazioni.leggi(ACCESA)) }
         val uno = argomenti.map { a ->
