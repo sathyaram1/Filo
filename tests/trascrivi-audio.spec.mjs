@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { statoDi, paginaDelloStrato, conta, scrivi, clicca } from './helpers/riquadri.mjs';
 import { mp4DiSilenzio } from './helpers/mp4Finto.mjs';
+import { quadratoPronto } from './helpers/copione.mjs';
 
 // WAV vero (8 kHz, 16 bit): `secondi` di tono, che Chromium decodifica come un file qualunque.
 function wav(secondi) {
