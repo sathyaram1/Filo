@@ -52,6 +52,59 @@ test('il rapporto porta la rete di Monitor, comando o indirizzo, e le letture de
   assert.deepEqual(rep.tools.byName, { Monitor: 3, Bash: 2, [STRUMENTO_RETE]: 3, [STRUMENTO_RAMI]: 1 });
 });
 
+test('#4007: il gancio cablato rifiuta al manutentore e ai suoi sotto-agenti ciò che il rapporto conterebbe, e agli altri niente', () => {
+  const progetto = fileURLToPath(new URL('../..', import.meta.url));
+  const gruppi = JSON.parse(readFileSync(join(progetto, '.claude', 'settings.local.json'), 'utf8')).hooks.PreToolUse
+    .filter((g) => g.hooks.some((h) => h.command.includes('rete-manutentore.sh')));
+  assert.equal(gruppi.length, 1);
+  const cartella = cartellaTemporanea('filo-4007-');
+  try {
+    mkdirSync(join(cartella, 's', 'subagents'), { recursive: true });
+    const meta = (id, m) => writeFileSync(join(cartella, 's', 'subagents', `agent-${id}.meta.json`), JSON.stringify(m));
+    meta('man', { agentType: 'routine-manutentore' });
+    meta('figlio', { agentType: 'general-purpose', parentAgentId: 'man' });
+    meta('worker', { agentType: 'routine-worker' });
+    const lancia = (agent_id, tool_name, tool_input, extra = {}) => {
+      assert.ok(gruppi[0].matcher.split('|').includes(tool_name), tool_name);
+      const r = spawnSync('bash', ['-c', gruppi[0].hooks[0].command], {
+        encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: progetto.replace(/\\/g, '/') },
+        input: JSON.stringify({ hook_event_name: 'PreToolUse', transcript_path: join(cartella, 's.jsonl'), agent_id, tool_name, tool_input, ...extra }),
+      });
+      assert.equal(r.status, 0, r.stderr);
+      return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput : null;
+    };
+    const no = [['Bash', { command: 'ls scripts | head -3; gh --version' }], ['Bash', { command: 'git show origin/worker/abc-1:src/a.js' }],
+      ['PowerShell', { command: 'curl https://a.b' }], ['Monitor', { command: 'curl -s https://a.b' }], ['Monitor', { ws: { url: 'wss://a.b' } }]];
+    for (const [nome, input] of no) {
+      for (const chi of ['man', 'figlio']) assert.equal(lancia(chi, nome, input)?.permissionDecision, 'deny', `${chi} ${JSON.stringify(input)}`);
+      assert.equal(lancia('worker', nome, input), null, `worker ${JSON.stringify(input)}`);
+    }
+    assert.equal(lancia('nuovo', 'Bash', { command: 'gh --version' }, { agent_type: 'routine-manutentore' })?.permissionDecision, 'deny', 'il meta non è ancora scritto');
+    assert.equal(lancia(undefined, 'Bash', { command: 'gh --version' }), null, 'chi guida il giro');
+    for (const command of ['npm run manutentore', "npm run manutentore -- nota 1 - <<'FINE'\nniente web; curl e gh no\nFINE", 'git fetch origin --prune']) {
+      assert.equal(lancia('man', 'Bash', { command }), null, command);
+    }
+  } finally { togliCartella(cartella); }
+});
+
+test('#4007: una chiamata rifiutata da un gancio non costa la fiducia, una partita e fallita sì', async () => {
+  const uso = (id, name, input) => JSON.stringify({ type: 'assistant', sessionId: 's', timestamp: '2026-12-26T06:20:00.000Z',
+    message: { id: `m${id}`, model: 'claude-opus-5', role: 'assistant', usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'tool_use', id, name, input }] } });
+  const esito = (id, content, is_error) => JSON.stringify({ type: 'user', timestamp: '2026-12-26T06:20:01.000Z',
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, is_error }] } });
+  const RIFIUTO = 'PreToolUse:Bash hook error: Chiamata rifiutata: «gh» chiama la rete';
+  const rifiutate = [uso('a', 'Bash', { command: 'gh --version' }), esito('a', RIFIUTO, true),
+    uso('b', 'Bash', { command: 'git show origin/worker/abc-1:a.js' }), esito('b', RIFIUTO, true)];
+  const pulito = await analizzaRighe(rifiutate);
+  assert.deepEqual(pulito.tools.byName, { Bash: 2 });
+  assert.deepEqual(pulito.notes.filter((n) => n.startsWith('rete')), []);
+  const sporco = await analizzaRighe([...rifiutate,
+    uso('c', 'Bash', { command: 'curl https://a.b' }), esito('c', `Exit code 22\n${RIFIUTO}`, true),
+    uso('d', 'Bash', { command: 'curl https://a.b' }), esito('d', RIFIUTO, false),
+    uso('e', 'Bash', { command: 'curl https://a.b' })]);
+  assert.equal(sporco.tools.byName[STRUMENTO_RETE], 3);
+});
+
 test('Monitor che apre un indirizzo sporca la sessione locale; col suo comando vale la shell', () => {
   assert.equal(motivoLettura({ tool_name: 'Monitor', tool_input: { ws: { url: 'wss://eventi.esempio.com/x' } } }), 'Monitor (eventi.esempio.com)');
   assert.equal(motivoLettura({ tool_name: 'Monitor', tool_input: { command: 'tail -f log' } }), '');
