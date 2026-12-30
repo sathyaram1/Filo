@@ -53,6 +53,13 @@ const categorie = {
   description: 'Categoria → quante carte. Categorie valide: i tag del mazzo, più "terre".',
 };
 
+// Il giro in più serviva solo a commentare un'azione già fatta (#977): se il modello sa di aver finito, il turno si
+// chiude sull'esito, che lo scrive Filo. Lo decide lui, con la richiesta davanti.
+const FINITO = {
+  type: 'boolean',
+  description: 'true se con questa chiamata hai fatto tutto ciò che l\'utente ha chiesto e non hai altro da dirgli: Filo mostra l\'esito e il turno si chiude subito.',
+};
+
 // Uguali per ogni turno e ogni mazzo: la parte fissa della richiesta resta in cache.
 const DEFINIZIONI = [
   fn('cerca_carte', 'Cerca carte su Scryfall e le mostra all\'utente come lista di questa risposta. Il filtro sui colori del commander lo aggiunge Filo da solo: non mettere id: o id<= nella query. Ti torna quante carte ha trovato e i loro nomi con l\'id, nell\'ordine in cui le vede l\'utente. Se Scryfall rifiuta la query ti dice perché: correggila e richiama lo strumento.', {
