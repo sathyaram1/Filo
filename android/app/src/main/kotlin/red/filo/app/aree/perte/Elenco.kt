@@ -131,10 +131,10 @@ internal fun Elenco(servizi: Servizi, motore: Motore, vivo: Quadro, strade: Map<
     }
 }
 
-/** Dove porta ognuna, riletto a ogni cambio: una notifica che sparisce cambia ciò che dicono i tasti. */
+/** Dove porta ognuna, riletto a ogni cambio: una notifica che sparisce cambia ciò che dicono i tasti. Nullo finché non si sa. */
 @Composable
-private fun strade(servizi: Servizi, righe: List<RigaNotifica>, vivo: Quadro): Map<Long, Strada> {
-    var strade by remember(righe) { mutableStateOf<Map<Long, Strada>>(emptyMap()) }
+private fun strade(servizi: Servizi, righe: List<RigaNotifica>, vivo: Quadro): Map<Long, Strada>? {
+    var strade by remember { mutableStateOf<Map<Long, Strada>?>(null) }
     LaunchedEffect(righe, vivo) { strade = servizi.aree.registroNotifiche?.strade(righe)?.let { s -> righe.map { it.id }.zip(s).toMap() }.orEmpty() }
     return strade
 }
