@@ -29,6 +29,10 @@ pubblico.
 - Chi riallinea porta ogni volta tutti e due i rami sopra il loro main e risolve i conflitti che trova, anche se la critica
   ne nomina uno solo (si ferma al primo): quello di Filo col rebase, quello del server con
   `git -C "<CLONE>" merge origin/main`. Se il ramo del server contiene già il suo main, lì non c'è niente da fare.
+- **Un segreto nuovo nelle functions** (`defineSecret` con un nome che su main non c'è) lo crea l'owner prima della fusione, o
+  la pubblicazione si ferma per tutti. Chi lo aggiunge lo chiede nella consegna, con un «da fare» che blocca: nei `passi` il
+  nome esatto, da dove prende il valore e come lo crea. Con il suo «Fatto» in `payload.decisioni` o in `ripresa` non si
+  richiede. Chi verifica controlla che ci sia: se manca è un rilievo che blocca.
 - Chi verifica non passa il lavoro guardando solo l'app: se il server da qui non si legge, rilascia senza critica.
 
 Dopo il controllo di sicurezza, o la verifica se quello non serve, il cancello, senza altre prove, fonde prima l'app e poi il server; GitHub rifà le copie
