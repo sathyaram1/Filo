@@ -136,7 +136,7 @@ test('una pagina che chiede più del tetto: la porta li tiene tutti, il giro avv
 
 test('la porta del main non taglia i seguiti: passa da seguitiDaRichiesta', async () => {
   const { readFileSync } = await import('node:fs');
-  const auth = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', 'handlers', 'auth.js'), 'utf8');
+  const auth = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', 'handlers', 'gestione', 'feedback.js'), 'utf8');
   const porta = auth.slice(auth.indexOf('on(MSG.FEEDBACK_LIVE_SUBSCRIBE'), auth.indexOf('on(MSG.FEEDBACK_LIVE_SUBSCRIBE') + 1500);
   assert.match(porta, /seguitiDaRichiesta\(msg\.watch\)/);
   assert.doesNotMatch(porta, /\.slice\(0,\s*tetto\)/);
