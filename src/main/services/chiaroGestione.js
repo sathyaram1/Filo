@@ -219,4 +219,4 @@ function creaChiaro({ disco = senzaCopia(), apri = apriTutte, sogliaThread = SOG
   };
 }
 
-module.exports = { creaChiaro, daVecchio, apriTutte, improntaDi, SOGLIA_THREAD };
+module.exports = { creaChiaro,apriTutte, improntaDi, SOGLIA_THREAD };
