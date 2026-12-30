@@ -145,7 +145,7 @@ internal class CambiaPromemoria(private val mosse: Mosse) : Azione {
         val prima = trovati.singleOrNull() ?: return NonRiuscita("Non trovo questo promemoria")
         if (argomenti.optBoolean("togli")) {
             mosse.togli(prima.chiave, inChat = true) ?: return NonRiuscita("Non c'è più")
-            return Fatta("Tolto il promemoria: ${prima.scritto(adesso)}", ricevuta = prima.inTesto(), soloQui = !agenda.esce(prima))
+            return Fatta("Tolto il promemoria: ${prima.scritto(adesso)}", ricevuta = prima.inTesto(), soloQui = !agenda.esce(prima), diAltri = prima.diAltri)
         }
         val ore = listOf(argomenti.ora("impegno", adesso), argomenti.ora("avviso", adesso))
         ore.firstNotNullOfOrNull { it as? Ora.No }?.let { return it.esito }
