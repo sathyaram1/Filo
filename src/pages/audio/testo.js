@@ -19,6 +19,7 @@
     let inModifica = null;
     // Frasi nuove arrivate mentre se ne corregge una: si disegnano a correzione finita.
     let arrivate = false;
+    let prima = null;
     const indice = (f) => frasi.findIndex((x) => x.da === f.da);
 
     const foglio = document.createElement('div');
