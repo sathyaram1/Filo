@@ -217,8 +217,9 @@
     r = r || await manda({ type: MSG.LETTORE_AUDIO_LEGGI, id });
     if (mia !== apertura) return false;
     if (!r || !r.ok) { assente('Questo audio non è più aperto: riaprilo dal file.'); return false; }
-    // Ciò che si stava scrivendo è del file di prima: si chiude finché c'è lui.
+    // Ciò che si stava scrivendo è del file di prima: si chiude finché c'è lui. La domanda invece segue chi la scrive.
     if (d) chiudiScrittura();
+    if (d && d.id !== r.id && S.domanda) salva({ domanda: '' });
     salvaPunto();
     d = r;
     A.usaChiave(r.chiave);
