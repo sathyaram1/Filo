@@ -56,7 +56,7 @@ class PermessiTest {
     @Test
     fun `di un permesso delicato Android si sente chiedere solo dopo Accetto`() {
         val delicati = Permesso.entries.filter { it.dichiarazione != null && permessi.esiste(it) }
-        assertTrue(delicati.containsAll(listOf(Permesso.PERSONE, Permesso.USO_DELLE_APP, Permesso.NOTIFICHE, Permesso.FOTOCAMERA, Permesso.MICROFONO)))
+        assertTrue(delicati.containsAll(listOf(Permesso.PERSONE, Permesso.USO_DELLE_APP, Permesso.NOTIFICHE, Permesso.FOTOCAMERA, Permesso.MICROFONO, Permesso.POSIZIONE)))
         // Il telefono finto l'uso delle app lo dà a tutti.
         shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, app.applicationInfo.uid, app.packageName, AppOpsManager.MODE_ERRORED)
         for (permesso in delicati) for (risposta in listOf(null, false)) {
