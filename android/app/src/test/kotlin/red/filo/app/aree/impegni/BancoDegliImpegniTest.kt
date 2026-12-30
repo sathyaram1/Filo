@@ -133,7 +133,7 @@ private val CASI = listOf(
 
 /**
  * Il riconoscimento vero sui [CASI], coi messaggi che passano da dove passano nell'app fino alle proposte. Costa, e parte solo a mano:
- * FILO_BANCO_IMPEGNI è il file dove scrivere il resoconto, OPENROUTER_API_KEY la chiave, FILO_BANCO_MODELLO il modello se non è quello di partenza.
+ * FILO_BANCO_IMPEGNI è il file dove scrivere il resoconto, OPENROUTER_API_KEY la chiave, FILO_BANCO_MODELLI quali provare, separati da virgole, se non è solo quello di partenza.
  */
 @RunWith(AndroidJUnit4::class)
 class BancoDegliImpegniTest {
