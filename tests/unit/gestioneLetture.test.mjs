@@ -60,8 +60,8 @@ test('il registro dei worker si chiede senza il resto della configurazione', asy
 // Il triage forzava il giro intero della bacheca a ogni azione (~2.300 letture): la scheda toccata la scrive
 // syncOneCard, e il giro intero non forzato parte al più ogni mezz'ora.
 test('il triage dell\'owner non forza il giro intero della bacheca', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'auth.js'), 'utf8');
+  const { sorgenteGestione } = await import('../helpers/sorgenteGestione.mjs');
+  const src = sorgenteGestione();
   const da = src.indexOf('on(MSG.FEEDBACK_UPDATE');
   const a = src.indexOf('\n  }));', da);
   assert.ok(da > 0 && a > da, 'gestore del triage non trovato');
