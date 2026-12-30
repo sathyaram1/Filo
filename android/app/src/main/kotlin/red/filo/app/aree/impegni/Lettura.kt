@@ -45,7 +45,7 @@ Per ogni impegno:
 - "tipo": "nuovo"; "cambia" se parla di uno che c'è già, in "impegni" o in una notifica prima della stessa chat: ne sposta l'ora, aggiunge dove, o lo ripete; "disdice" se dice che non si fa più.
 - "di": solo per "cambia" e "disdice", quale: l'"id" di uno in "impegni", o "n2" per quello della notifica 2 della stessa chat.
 - "cosa": come lo chiamerebbe lei in un promemoria, da una a cinque parole, senza ora, giorno o indirizzo. Il nome di chi incontra, se è un incontro: «Bruni». «Ritiro», «Prendere Leo», «Riunione classe 3B». In "cambia" solo se adesso si capisce meglio.
-- "giorno": come lo dice il messaggio, senza fare conti: "oggi", "domani", "dopodomani", un giorno della settimana, o AAAA-MM-GG se c'è una data. Vuoto se il giorno non è detto. «Stasera» è "oggi". «Giovedì prossimo», se non è il primo giovedì che viene, è una data.
+- "giorno": la parola del messaggio, senza cercare che data è: "oggi", "domani", "dopodomani" o un giorno della settimana, come "giovedì". Solo se c'è una data è giorno/mese: «il 5 gennaio» è "5/1". Se non è detto è "$NON_DETTO". «Stasera» è "oggi", «domattina» è "domani", «giovedì della settimana dopo» è la sua data.
 - "ora": HH:MM su 24 ore. Un'ora detta a parole diventa quella più probabile: «alle 4» per un ritiro a scuola è 16:00, «dopo pranzo» 14:00, «a cena» 20:00, «prima di pranzo» 12:00. In "cambia" vuota se l'ora non cambia.
 - "fra_minuti": al posto di giorno e ora, per «fra mezz'ora».
 - "certa": false se l'ora l'hai interpretata: mattina o pomeriggio non detti, o parole al posto del numero.
