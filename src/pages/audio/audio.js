@@ -149,13 +149,13 @@
         ]),
       },
       copia: {
-        pronto: () => !d || !d.manca || conTesto(),
-        icona: 'download', clic: () => salvaCopia(),
+        pronto: () => !diretta && (!d || !d.manca || conTesto()),
+        icona: 'download', clic: () => esce.salvaCopia(),
         destro: () => [
-          { label: 'Solo l\'audio', valore: true, onClick: () => salvaCopia('audio') },
+          { label: 'Solo l\'audio', valore: true, onClick: () => esce.salvaCopia('audio') },
           ...(frasi().length ? [
-            { label: 'Solo il testo', valore: true, onClick: () => salvaCopia('testo') },
-            { label: 'Il testo coi minuti', valore: true, onClick: () => salvaCopia('minuti') },
+            { label: 'Solo il testo', valore: true, onClick: () => esce.salvaCopia('testo') },
+            { label: 'Il testo coi minuti', valore: true, onClick: () => esce.salvaCopia('minuti') },
           ] : []),
         ],
       },
