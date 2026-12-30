@@ -165,5 +165,5 @@
     return `${deck.commander || ''}|${deck.carte.map((c) => `${c.scryfall_id}:${c.qty}`).sort().join(',')}`;
   }
 
-  global.SN_DECK_MODIFICHE = { differenza, applica, descrivi, rovescia, elenco, pulisci, firma, NOMI_VISTA };
+  global.SN_DECK_MODIFICHE = { differenza, applica, descrivi, elenco, pulisci, firma, NOMI_VISTA };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
