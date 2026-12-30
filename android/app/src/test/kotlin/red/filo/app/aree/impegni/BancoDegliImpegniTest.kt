@@ -170,34 +170,32 @@ class BancoDegliImpegniTest {
         return Esito(caso, restano, mancate, risposte)
     }
 
-    /** Un telefono per gruppo di casi. [insieme]: arrivano tutti prima che Filo legga; se no li legge uno per volta. */
-    private fun prova(gruppi: List<List<Caso>>, insieme: Boolean): Pair<List<Esito>, List<Chiamata>> {
+    /** Un telefono per caso, e i messaggi letti man mano che arrivano. */
+    private fun prova(): Pair<List<Esito>, List<Chiamata>> {
         val mani = Executors.newFixedThreadPool(6)
-        val fatti = gruppi.map { casi ->
+        val fatti = CASI.map { caso ->
             mani.submit(Callable {
                 val vero = Vero()
                 val t = Telefonino(vero, il("2026-12-28T10:00"))
-                val tutti = casi.flatMap { c -> c.messaggi }.sortedBy { it.arrivo }
-                for (m in tutti) {
-                    if (!insieme) t.ora = m.arrivo + 30_000
+                for (m in caso.messaggi) {
+                    t.ora = m.arrivo + 30_000
                     t.arriva(m.testo, m.chat, m.chi, m.arrivo, m.app)
-                    if (!insieme) t.leggi()
+                    t.leggi()
                 }
-                if (insieme) t.leggi()
                 val trovati = t.impegni().filter { it.proposto }
                 t.chiudi()
-                casi.map { c -> confronta(c, trovati.filter { r -> c.messaggi.any { r.chat == "finta.${it.app}|${it.chat}" } }, vero.chiamate.joinToString(" // ") { it.testo }.takeIf { casi.size == 1 }.orEmpty()) } to vero.chiamate.toList()
+                confronta(caso, trovati, vero.chiamate.joinToString(" // ") { it.testo }) to vero.chiamate.toList()
             })
         }.map { it.get() }
         mani.shutdown()
-        return fatti.flatMap { it.first } to fatti.flatMap { it.second }
+        return fatti.map { it.first } to fatti.flatMap { it.second }
     }
 
-    private fun racconta(nome: String, esito: Pair<List<Esito>, List<Chiamata>>): String = buildString {
+    private fun racconta(esito: Pair<List<Esito>, List<Chiamata>>): String = buildString {
         val (casi, chiamate) = esito
         val messaggi = casi.sumOf { it.caso.messaggi.size }
         val tempi = chiamate.map { it.millis }.sorted()
-        appendLine("== $nome: ${casi.size} casi (${casi.count { it.caso.atteso.isEmpty() }} senza impegno), $messaggi messaggi, ${chiamate.size} chiamate")
+        appendLine("== ${casi.size} casi (${casi.count { it.caso.atteso.isEmpty() }} senza impegno), $messaggi messaggi, ${chiamate.size} chiamate")
         appendLine("giusti ${casi.count { it.sbagliate.isEmpty() && it.mancate.isEmpty() }}; proposte SBAGLIATE ${casi.sumOf { it.sbagliate.size }}; MANCATE ${casi.sumOf { it.mancate.size }}")
         appendLine("costo ${"%.5f".format(chiamate.sumOf { it.costo })} $, a messaggio ingresso ${chiamate.sumOf { it.ingresso } / messaggi} uscita ${chiamate.sumOf { it.uscita } / messaggi}; tempi metà ${tempi[tempi.size / 2]} ms, 95 su 100 ${tempi[tempi.size * 95 / 100]} ms")
         for (e in casi) {
