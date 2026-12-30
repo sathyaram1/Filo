@@ -721,6 +721,7 @@ test('in chat: una trascrizione lunga dice a che minuto è, lo Stop non manda al
   await expect(nodo.locator('.dash-activity-trascritto')).toContainText('PEZZO-1');
   await chat.screenshot({ path: join('tests', '.shots', 'trascrivi-chat-in-corso.png') });
 
+  await quadratoPronto(chat);
   await chat.locator('#stopBtn').click();
   const allaFermata = await app.evaluate(() => globalThis.__pezzi.length);
   const blocco = chat.locator('.dash-activity').last();
