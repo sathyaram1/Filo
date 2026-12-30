@@ -24,7 +24,6 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
     fun testo(proposta: String): Flow<String> = fase.map {
         when (it) {
             Fase.PROPOSTA -> proposta
-            Fase.GUIDA -> "${permesso.guida} · Apri"
             Fase.BLOCCATA -> "${restrizioni.avviso(permesso.bloccatoDa)} · Sblocca"
             Fase.SBLOCCO -> "$SBLOCCA · Apri"
         }
