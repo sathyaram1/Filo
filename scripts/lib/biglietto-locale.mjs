@@ -556,10 +556,10 @@ export async function fiduciaLocale(opts = {}) {
 }
 
 /**
- * Sporca il biglietto di questa sessione (§1.2). Lo annota prima in locale: col server giù parte alla prossima occasione
- * (`inAttesa`), e intanto il biglietto vale sporco anche qui. Mai un'eccezione: chi stampa testo esterno non deve
- * fermarsi per un guasto del server, e senza biglietto la sessione è già non fidata.
- * @returns {Promise<{ sporcati: number, inAttesa?: number, senzaBiglietto?: true, errori: string[] }>}
+ * Dichiara una lettura sul biglietto di questa sessione (§1.2): un testo non fidato lo sporca, il web e i connettori gli
+ * tolgono solo il segno dell'owner (`esterne`). Annotata prima in locale: col server giù parte alla prossima occasione
+ * (`inAttesa`). Mai un'eccezione: chi stampa testo esterno non deve fermarsi per un guasto del server.
+ * @returns {Promise<{ sporcati: number, puliti?: number, esterne?: number, inAttesa?: number, senzaBiglietto?: true, errori: string[] }>}
  */
 export async function sporca(motivo, opts = {}) {
   const { fatti, ...resto } = await segnaInCoda(CODE.sporco, consegnaSporchi, motivo, opts);
