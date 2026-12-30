@@ -442,6 +442,8 @@
       };
     }
     if (Array.isArray(r.newBlocks)) out.newBlocks = r.newBlocks;
+    // Le domande che tengono fermo il lavoro dopo il sì (#3218.1): solo i loro numeri.
+    if (Array.isArray(r.aspetta)) out.aspetta = r.aspetta.map(String).filter(function (id) { return /^D-[1-9]\d{0,8}$/.test(id); });
     return out;
   }
 
