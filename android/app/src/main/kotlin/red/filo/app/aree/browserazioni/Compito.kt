@@ -223,32 +223,40 @@ internal class Compito(
 
     // ---- Il giro
 
-    private class Detto(val messaggio: Messaggio, val lettura: String? = null)
+    /**
+     * Si aggiunge e basta: Anthropic rifiuta una conversazione cambiata sotto i ragionamenti che le rimandiamo, e una uguale la
+     * rilegge a un decimo del prezzo.
+     */
+    private val storia = mutableListOf<Messaggio>()
 
-    private val detti = mutableListOf<Detto>()
+    /** Scritto dall'utente mentre un passo era a metà: va dopo l'esito di quel passo. */
+    private val aggiunte = mutableListOf<String>()
 
     suspend fun lavora() {
         confini.haDetto(richiesta.parole)
-        if (richiesta.puliti) confini.haDetto(richiesta.compito) else confini.haLetto(Confini.PRIMA, richiesta.compito)
+        if (richiesta.puliti) confini.haCapito(richiesta.compito) else confini.haLetto(Confini.PRIMA, richiesta.compito)
         parti()
-        detti += Detto(Messaggio.DellUtente("Oggi è ${LocalDate.now()}. L'utente ha scritto: «${richiesta.parole}»\nCosa fare: ${richiesta.compito}\nQuesta è la pagina."), leggi())
+        storia += Messaggio.DellUtente("Oggi è ${LocalDate.now()}. L'utente ha scritto: «${richiesta.parole}»\nCosa fare: ${richiesta.compito}\nQuesta è la pagina.\n${leggi()}")
         while (true) {
             val (testo, chieste) = pensa()
-            if (chieste.isEmpty()) throw Finito(testo)
-            detti += Detto(Messaggio.DiFilo(testo, chieste))
-            val giro = interrotto
+            if (chieste.isEmpty()) {
+                if (aggiunte.isEmpty()) throw Finito(testo)
+                if (testo.isNotBlank()) storia += Messaggio.DiFilo(testo)
+                continue
+            }
+            storia += Messaggio.DiFilo(testo, chieste)
             var cambiata = false
             for (chiesta in chieste) {
-                val esito = try {
-                    vivo(giro)
-                    if (cambiata) Risultato("Non fatto: la pagina può essere cambiata, guarda com'è adesso.", riuscito = false) else fai(chiesta, giro)
+                val esito = if (cambiata) no("Non fatto: la pagina può essere cambiata, guarda com'è adesso.") else try {
+                    vivo()
+                    fai(chiesta)
                 } catch (_: Interrotto) {
                     // Il passo a metà non si riprende: chi ha toccato la pagina può averla cambiata.
                     cancello()
-                    Risultato("Non fatto: l'utente è intervenuto. Riparti dalla pagina com'è adesso.", leggi(), riuscito = false)
+                    no("Passo interrotto: l'utente è intervenuto. Riparti dalla pagina com'è adesso.", leggi())
                 }
                 cambiata = cambiata || esito.lettura != null
-                detti += Detto(Messaggio.EsitoDiAzione(chiesta.id, esito.testo, esito.riuscito), esito.lettura)
+                storia += Messaggio.EsitoDiAzione(chiesta.id, listOfNotNull(esito.testo, esito.lettura).joinToString("\n"), esito.riuscito)
             }
         }
     }
