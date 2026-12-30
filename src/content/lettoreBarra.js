@@ -97,7 +97,8 @@
       figurina.hidden = false;
       const f = foto();
       const gia = f && f.pronta(t);
-      const disegna = (c) => {
+      const disegna = (tela) => {
+        const c = comeSiVede(tela);
         quadro.hidden = false;
         quadro.width = c.width;
         quadro.height = c.height;
