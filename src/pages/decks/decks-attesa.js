@@ -48,6 +48,19 @@
     SVUOTA_CHAT: () => 'chiesto di svuotare la chat',
     CARTE_MOSTRATE: () => 'riletto una lista',
     APRI_RICERCA: () => 'aperto la ricerca su Scryfall',
+    TOGLI_CARTE: () => 'tolto carte dal mazzo',
+    SPOSTA_CARTE: () => 'spostato carte di gruppo',
+    CAMBIA_TAG: () => 'cambiato i tag',
+    ALTRO_MAZZO: () => 'portato carte in un altro mazzo',
+    TOGLI_COMMANDER: () => 'tolto il commander',
+    CAMBIA_VISTA: () => 'cambiato la vista',
+    RINOMINA_MAZZO: () => 'rinominato il mazzo',
+    ESPORTA_MAZZO: () => 'esportato il mazzo',
+    ANNULLA_MODIFICA: () => 'annullato una modifica',
+    DUPLICA_MAZZO: () => 'duplicato il mazzo',
+    ELIMINA_MAZZO: () => 'chiesto di eliminare il mazzo',
+    APRI_CARTA: (n) => (n > 1 ? `mostrato ${n} carte` : 'mostrato una carta'),
+    APRI_MAZZO: () => 'aperto un mazzo',
   };
   const blocco = (box) => global.SN_DASH_ATTIVITA.create(box, { verbi: VERBI });
   const inCorso = (tipo) => IN_CORSO[String(tipo || '').toUpperCase()] || 'Lavoro sul mazzo…';
