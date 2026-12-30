@@ -65,18 +65,29 @@ class ManifestoTest {
         }
     }
 
+    /**
+     * L'elenco intero, librerie comprese: un permesso in più nell'edizione del Play Store la fa rifiutare, e ognuno ha la sua
+     * giustificazione in android/play/permessi.md. Nessuno dei due elenchi fa vedere lo schermo intero o chiamare da soli.
+     */
     @Test
-    fun `i permessi di tutte le aree sono dichiarati`() {
-        val chiesti = gestore.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()
-        val servono = listOf(
-            Manifest.permission.INTERNET, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALENDAR, Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO,
-            Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.PACKAGE_USAGE_STATS, Manifest.permission.ACCESS_NOTIFICATION_POLICY, Manifest.permission.REQUEST_INSTALL_PACKAGES,
-            Manifest.permission.ACCESS_NETWORK_STATE, Manifest.permission.MANAGE_EXTERNAL_STORAGE, Manifest.permission.SET_ALARM, Manifest.permission.REQUEST_DELETE_PACKAGES,
-            Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
-        ) // READ_EXTERNAL_STORAGE vale solo sui telefoni vecchi, e qui non si vede: lo guarda tests/unit/android.test.mjs.
-        assertEquals(emptyList<String>(), servono - chiesti)
-        // Chiederebbero di vedere lo schermo intero o di chiamare da soli: fuori dal disegno (punti 6.3 e 6.22).
-        assertFalse(chiesti.any { it == Manifest.permission.CALL_PHONE || it == Manifest.permission.SYSTEM_ALERT_WINDOW })
+    fun `ogni edizione chiede i suoi permessi, e nessun altro`() {
+        val ovunque = listOf(
+            Manifest.permission.INTERNET, Manifest.permission.ACCESS_NETWORK_STATE, Manifest.permission.READ_CONTACTS, Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.MODIFY_AUDIO_SETTINGS, Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.PACKAGE_USAGE_STATS, Manifest.permission.ACCESS_NOTIFICATION_POLICY,
+            Manifest.permission.SET_ALARM, Manifest.permission.REQUEST_DELETE_PACKAGES,
+            // I lavori in sottofondo di Android, da WorkManager.
+            Manifest.permission.WAKE_LOCK, Manifest.permission.RECEIVE_BOOT_COMPLETED, Manifest.permission.FOREGROUND_SERVICE,
+        )
+        val soloDaFile = listOf(
+            Manifest.permission.READ_CALENDAR, Manifest.permission.REQUEST_INSTALL_PACKAGES, Manifest.permission.MANAGE_EXTERNAL_STORAGE, Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED, Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            "android.permission.QUERY_ADVANCED_PROTECTION_MODE",
+        )
+        val chiesti = gestore.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!
+            .filterNot { it.startsWith(app.packageName) }.toSortedSet()
+        // READ_EXTERNAL_STORAGE vale solo sui telefoni vecchi, e qui può non vedersi: lo guarda tests/unit/android.test.mjs.
+        if (!PER_IL_PLAY_STORE) chiesti -= Manifest.permission.READ_EXTERNAL_STORAGE
+        assertEquals((if (PER_IL_PLAY_STORE) ovunque else ovunque + soloDaFile).sorted(), chiesti.toList())
     }
 
     @Test
