@@ -26,9 +26,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import red.filo.app.comune.Area
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.EsitoAzione
+import red.filo.app.comune.contratti.Messaggio
+import red.filo.app.comune.contratti.PULITA
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.SCRITTA
