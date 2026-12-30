@@ -45,6 +45,15 @@ test('senza modello, «ciao» in chat fa leggere la frase una volta sola, col ri
   await expect(riga).toBeHidden();
   expect(await home.evaluate(() => window.__comparsa)).toBe(0);
 
+  // Un comando del terminale non è una risposta: la frase è ancora in quella prima, e la riga non torna.
+  await expect.poll(() => home.evaluate(() => window.SN_DASH_TERMINALE?.isEnabled?.() === true), { timeout: 8_000 }).toBe(true);
+  await home.fill('#input', '/echo prova');
+  await home.press('#input', 'Enter');
+  await expect(home.locator('#bubbles .dash-term').last()).toContainText('prova', { timeout: 15_000 });
+  await home.screenshot({ path: 'tests/.shots/senza-modello-dopo-terminale.png' });
+  await expect(riga).toBeHidden();
+  expect(await home.evaluate(() => window.__comparsa)).toBe(0);
+
   // Tolta la risposta, la riga torna: senza, la home non direbbe più perché Filo tace.
   await home.evaluate(() => document.getElementById('bubbles').replaceChildren());
   await expect(riga).toBeVisible();
