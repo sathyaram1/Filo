@@ -57,7 +57,7 @@ internal class Raccolta(private val servizi: Servizi, private val agenda: Agenda
         while (true) {
             val pagina = notifiche.pagina(finoA, PAGINA).ifEmpty { return }
             val buone = if (acceso()) pagina.filter(::siLegge) else emptyList()
-            val errore = if (buone.isEmpty()) null else chiedi(buone.take(PER_VOLTA))
+            val errore = buone.firstOrNull()?.let { chiedi(it) }
             if (errore != null && errore != ErroreModello.ALTRO) return
             if (errore != null && ++guasti < 3) { delay(ancora * guasti); continue }
             guasti = 0
