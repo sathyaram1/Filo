@@ -286,23 +286,9 @@
   // dove comincia il commento di ogni citazione; una senza `pos` (quelle di sempre) apre il messaggio.
   function conCitazioni(testo, citate) {
     const t = String(testo == null ? '' : testo);
-    const lista = (Array.isArray(citate) ? citate : citate ? [citate] : []).filter((c) => c && typeof c === 'object');
-    if (!lista.length) return t;
-    const ordinate = lista
-      .map((c, k) => ({ c, k, pos: Math.min(Number.isInteger(c.pos) && c.pos > 0 ? c.pos : 0, t.length) }))
-      .sort((x, y) => x.pos - y.pos || x.k - y.k);
-    const out = [];
-    let da = 0;
-    for (const { c, pos } of ordinate) {
-      const prima = t.slice(da, pos).trim();
-      if (prima) out.push(prima);
-      const nota = notaRisposta(c);
-      if (nota) out.push(nota);
-      da = pos;
-    }
-    const resto = t.slice(da).trim();
-    if (resto) out.push(resto);
-    return out.join('\n');
+    const { testa, pezzi } = citate ? global.SN_RISPOSTA_A.disponi(t, citate) : { pezzi: [] };
+    if (!pezzi.length) return t;
+    return [testa, ...pezzi.flatMap(({ c, commento }) => [notaRisposta(c), commento])].filter(Boolean).join('\n');
   }
 
   // Una risposta di Filo riletta altrove vale la classe peggiore che la sua chat aveva letto (#1508); una salvata prima
