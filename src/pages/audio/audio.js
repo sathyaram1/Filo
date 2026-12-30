@@ -87,7 +87,19 @@
 
   const testo = window.SN_AUDIO_TESTO.crea($('scorre'), {
     suona(t) { vai(t); play(); },
-    corretta: (f, nuovo) => correggi(f, nuovo),
+    comEra: () => ({ t: el.currentTime, suonava: suona(), ritorni, proposta }),
+    rimetti(era) {
+      vai(era.t, { ritorno: false });
+      if (!era.suonava) el.pause();
+      ({ ritorni, proposta } = era);
+      mostraProposte();
+    },
+    corretta: (f, nuovo) => correggi([{ f, nuovo }]),
+    bozza(f, t) {
+      const q = t === null && frasi().find((x) => x.da === f.da);
+      if (q) { Object.assign(q, { testo: f.testo, corretta: !!f.corretta }); testo.cambia(q); }
+      salvaFrase(f.da, t === null ? f.testo : t, t === null ? !!f.corretta : true);
+    },
     titolo,
     menu: (f, x, y, n) => A.menu(x, y, [
       { label: 'Correggi', icona: 'pencil', onClick: () => testo.modifica(f) },
