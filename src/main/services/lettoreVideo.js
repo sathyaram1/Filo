@@ -477,7 +477,7 @@ async function condividiVideo(a) {
   const { esito: come } = await C.copia(a.url, { scrivi: () => Copia.scrivi(voce) });
   if (come !== 'appunti') return { ok: false, frase: 'Gli appunti non si sono lasciati scrivere: riprova.' };
   if (!a.incognito) await require('./cronologiaAppunti').aggiungi({ type: 'text', text: a.url, html: voce.html }).catch(() => {});
-  return { ok: true, frase: 'L’indirizzo del video è negli appunti.' };
+  return { ok: true, uscita: 'appunti', frase: 'L’indirizzo del video è negli appunti.' };
 }
 
 // ── Il link che non dà più il video ──────────────────────────────────────────
