@@ -206,7 +206,7 @@ internal class ElencaPromemoria(private val mosse: Mosse) : Azione {
         val vivi = mosse.agenda.tutti.first().filter { it.siRicorda || it.proposto && it.quando > adesso }
         if (vivi.isEmpty()) return Fatta("Non ci sono promemoria")
         val (messi, proposti) = vivi.partition { it.siRicorda }
-        fun riga(r: RigaImpegno) = "[${quale(r)}] ${r.scritto(adesso)}" + r.luogo?.let { ", $it" }.orEmpty() + when {
+        fun riga(r: RigaImpegno) = r.scritto(adesso) + r.luogo?.let { ", $it" }.orEmpty() + when {
             r.saltato -> ", un messaggio dice che non si fa più"
             r.nuovo != null -> ", un messaggio lo sposta ${quandoDetto(r.nuovo, adesso)}"
             else -> ""
