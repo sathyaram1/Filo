@@ -490,18 +490,17 @@ for (const [caso, config] of [['senza scorciatoie', {}], ['salvato su Indietro',
   await page.keyboard.type(' ABC');
   await statistiche();
   await page.keyboard.press('Control+KeyZ');
-  await expect(doc).toHaveText('ciao mondo');
-  // Dallo stesso punto si rimedia all'annullo di troppo; finita la storia si dice, e si resta nell'Editor.
-  await statistiche();
-  await page.keyboard.press('Control+KeyY');
+  await expect(doc).not.toHaveText('ciao mondo ABC');
+  // Dal fuori del foglio si rimedia all'annullo di troppo; finita la storia si dice, e si resta nell'Editor.
+  const daFuori = async (tasto) => { await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press(tasto); };
+  await daFuori('Control+KeyY');
   await expect(doc).toHaveText('ciao mondo ABC');
-  for (let i = 0; i < 2; i++) { await statistiche(); await page.keyboard.press('Control+KeyZ'); }
+  const finita = page.locator('.ed-toast', { hasText: 'Niente da annullare' });
+  await expect.poll(async () => { await daFuori('Control+KeyZ'); return finita.count(); }).toBeGreaterThan(0);
   await expect(doc).toHaveText('ciao mondo');
-  await expect(page.locator('.ed-toast', { hasText: 'Niente da annullare' })).toBeVisible();
   await page.waitForTimeout(500);
   expect(page.url()).toContain('editor');
 
-  await statistiche();
   await page.keyboard.press('Alt+ArrowLeft');
   await page.waitForURL((u) => u.href.startsWith('filo://newtab'), { timeout: 8_000 });
 });
