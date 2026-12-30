@@ -1109,10 +1109,9 @@ test('una frase con le virgole che nomina la password non apre una colonna, e la
     'utente;password\nscusate, non so come fare',
     'Password,Manager\nBitwarden,gratis',
   ]) assert.equal(P.oscura(t), t, t);
-  const t = 'utente;password;ruolo\nmario;hunter22;admin\nUna riga qualunque\nanna;gattino;ospite\n';
+  const t = 'utente;password;ruolo\nmario;hunter22;admin\nUna riga qualunque\nanna;gattino;ospite\n\nnome;ruolo;sito\nluca;capo;a.it\n';
   const trovati = P.trova(t).map((x) => x.valore);
-  assert.ok(trovati.includes('hunter22'));
-  assert.ok(!trovati.includes('gattino'), 'dopo la riga che non è della tabella la colonna non vale più');
+  assert.deepEqual(trovati, ['hunter22', 'gattino'], 'una riga in mezzo non fa uscire le password sotto, e sotto l\'altra intestazione resta tutto');
 });
 
 test('#2678: fra virgolette il valore esce come senza, con le virgolette intorno al segnaposto', () => {
