@@ -530,6 +530,7 @@ function contesto(a, s) {
     `Punto: ${T(c.t)} di ${c.durata ? T(c.durata) : '-'}`,
     ...(c.pezzo ? [`Pezzo segnato: da ${T(c.pezzo.da)} a ${T(c.pezzo.a)}`] : []),
     ...(c.velocita ? [`Velocità: ${c.velocita}×`] : []),
+    ...(L().vista(c) ? [`Si vede ${L().vista(c)}`] : []),
     'Il lettore si comanda con web(video); i minuti scritti nella risposta (12:03) si cliccano e il video ci va.',
   ].join('\n');
 }
