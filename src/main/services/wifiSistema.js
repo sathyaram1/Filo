@@ -841,7 +841,7 @@ async function wifi(q, aiuti) {
     try { portale = await computer().portale(); } catch (_) { portale = null; }
     if (portale && !(computer().apriPortale || apriPortale)(portale)) portale = null;
   }
-  return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: r.confermato, accesoPrima: acceso, ...(rete.nuova ? { nuova: true } : {}), ...(portale ? { portale } : {}) };
+  return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: r.confermato, accesoPrima: acceso, ...segno, ...(portale ? { portale } : {}) };
 }
 
 module.exports = {
