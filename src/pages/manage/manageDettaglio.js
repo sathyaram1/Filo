@@ -78,7 +78,7 @@
       // Chi ha scritto, in chiaro (#443): l'identificativo grezzo diceva
       // "filo:chat" dove serviva leggere "Filo, per conto di un utente". Resta
       // ispezionabile passandoci sopra e nel pannello del mittente.
-      mgDetailHead.innerHTML = `Da <a class="mg-sender-link" id="senderLink" href="#" data-client="${esc(clientId)}" title="${esc(clientId)}">${esc(senderLabel(fb))}</a> il ${dateStr}<div class="mg-segno" id="mgSegnoTestata" hidden></div>`;
+      mgDetailHead.innerHTML = `Da <a class="mg-sender-link" id="senderLink" href="#" data-client="${esc(clientId)}" title="${esc(clientId)}">${esc(senderLabel(fb))}</a> il ${dateStr} <span id="mgSicurezzaTestata"></span><div class="mg-segno" id="mgSegnoTestata" hidden></div>`;
       document.getElementById('senderLink').addEventListener('click', (e) => {
         e.preventDefault();
         LIVELLI.openSidebarSender(senderKeyOf(fb));
