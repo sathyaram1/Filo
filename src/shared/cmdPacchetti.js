@@ -414,6 +414,12 @@
         if (conValore ? !valore || valore.startsWith('-') : v.length) prima = true;
         if (!sue && conValore && !diRegistro && !(CARTELLA_PRIMA[prog] || []).includes(nome)) prima = true;
       }
+      // Col sotto-comando incerto vale il primo che installa, ovunque sia scritto: così un indirizzo dopo dice di chi è.
+      if (prima && sue) {
+        const parti = resto.flatMap((p) => (/^-[^=]*=/.test(p) ? [p, p.slice(p.indexOf('=') + 1)] : [p]));
+        const k = parti.findIndex((p) => INSTALLANO[prog].includes(p.toLowerCase()));
+        if (k >= 0) { resto = parti; i = k; }
+      }
       // `yarn` da solo installa il progetto; `yarn global add x` aggiunge in globale, come `yarn add x`.
       if (prog === 'yarn' && String(resto[i] || '').toLowerCase() === 'global') i += 1;
       const sub = String(resto[i] || '').toLowerCase();
