@@ -213,7 +213,7 @@ test('#2706: un elenco tagliato si dichiara parziale, col numero di quelli che m
   for (const p of [{ shaVerificato: VERIFICATO, ...zona }, { shaVerificato: RIALLINEATO, server: { shaVerificato: VERIFICATO, ...zona } }]) {
     const n = perimetroNote('riallineamento', p);
     assert.match(n, /elenco è parziale/);
-    assert.match(n, /`src\/a\.js`, altri 1 non elencati$/m);
+    assert.match(n, /`src\/a\.js`, non elencati: 1$/m);
     assert.ok(n.includes(`git diff --stat ${VERIFICATO}..HEAD`), n);
     assert.doesNotMatch(n, /solo questi file/);
   }
