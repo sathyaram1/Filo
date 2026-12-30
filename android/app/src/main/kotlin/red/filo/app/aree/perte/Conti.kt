@@ -82,7 +82,7 @@ fun conversazioni(righe: List<RigaNotifica>, risposte: List<RigaRisposta>, segni
             val date = diBase[base].orEmpty().filter { it.fino in ids }
             val finite = date.filter { it.stato in RISPOSTE }.map { it.fino }.distinct().sorted()
             fun inAttesa(dopo: Long, fino: Long): List<RigaNotifica> {
-                val quali = messaggi.filter { it.id in (dopo + 1)..fino }
+                val quali = messaggi.filter { it.id in (dopo + 1)..fino && it.rispostaIl == null }
                 val prima = quali.indexOfFirst { it.perTe(inizio, adesso, giaZittita) }
                 if (prima < 0) return emptyList()
                 // In privato anche «grazie!» fa parte del discorso; in un gruppo parla chiunque.
