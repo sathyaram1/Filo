@@ -338,7 +338,7 @@ export function schedeDelGiro(schede, perNum, { priorita = null, turno = null } 
  */
 export async function domandeFerme(cred, indice, ordine = []) {
   try {
-    const { nonFidate, motivoNonFidate } = await import('../domanda.mjs');
+    const { nonFidate, motivoNonFidate } = await import('./domande-lette.mjs');
     const r = await chiama(cred, 'domande');
     if (r.ok === false) return `Non so quali domande fermano un feedback: ${rifiuto(r)}.`;
     const righe = righeDomandeFerme(r.domande, { indice, ordine });
