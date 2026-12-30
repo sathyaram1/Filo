@@ -497,7 +497,7 @@ service cloud.firestore {
            'files', 'createdAt', 'seq', 'subSeq', 'parentId',
            'statusPublic',   // S1.F2.1: aggiunto statusPublic (sempre in chiaro, nuovo nei submit)
            'capabilityGapId', // F4: id gap capacità per dedup auto-feedback (F5)
-           'walletPseudonym', // #652: pseudonimo del portafoglio — a chi accreditare il premio
+           'walletPseudonym', // #652: pseudonimo del portafoglio di chi segnala
            'updatedAt',      // #676: l'ora dell'ultima scrittura — la dashboard ci chiede "cosa è cambiato?"
            'diagnosi',       // #2117: versione ed errori recenti dell'app, cifrati come il testo
            'authUid'         // #1075: il mittente per il tetto di frequenza, al posto del clientId che sceglie chi scrive
@@ -826,13 +826,9 @@ service cloud.firestore {
         && request.resource.data.get('subSeq', 0) is int
         && request.resource.data.get('subSeq', 0) >= 0
         && request.resource.data.get('subSeq', 0) <= 100000
-        // `reward`: i crediti che spettano a chi ha mandato il feedback. La sua
-        // macchina non legge più i feedback veri, quindi la fascia la trova
-        // qui. Il tetto è largo ma finito: una scheda non può promettere una
-        // cifra arbitraria.
-        && request.resource.data.get('reward', 0) is int
-        && request.resource.data.get('reward', 0) >= 0
-        && request.resource.data.get('reward', 0) <= 1000;
+        // `reward`: solo lo zero delle schede già pubblicate e delle app non aggiornate (#988). Una cifra vera
+        // direbbe a tutti la priorità, che resta interna.
+        && request.resource.data.get('reward', 0) == 0;
 
       // Voto della bacheca: chi vota scrive SOLO la propria chiave nel map
       // `votes`, e solo se ha il posto (#1076, un documento in wallet-accounts,
