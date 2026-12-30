@@ -6,6 +6,7 @@ import red.filo.app.comune.archivio.RigaNotifica.Esito
 import red.filo.app.comune.archivio.RigaRisposta
 import red.filo.app.comune.archivio.RigaRisposta.Stato
 import red.filo.app.comune.normalizza
+import red.filo.app.comune.pulito
 
 // Chi aspetta, e quanto è andato da parte: si conta qui e basta, per la riga, per l'elenco e per chi prepara le risposte.
 
