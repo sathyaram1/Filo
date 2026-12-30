@@ -33,8 +33,12 @@ data class RigaSpesa(
     }
 
     companion object {
-        /** Il [perche] di ciò che Filo rilegge di notte: non è una domanda dell'utente. Non si cambia, sta già nei conti. */
+        // Il [perche] di ciò che non è una domanda dell'utente: chi ne aggiunge uno lo toglie anche da `usoDa`. Non si cambiano, stanno già nei conti.
+        /** Ciò che Filo rilegge di notte. */
         const val DI_NOTTE = "riflessione"
+
+        /** Le notifiche giudicate. */
+        const val DEL_FILTRO = "filtro"
     }
 }
 
@@ -51,6 +55,10 @@ interface TabellaSpesa {
 
     @Query("SELECT COALESCE(SUM(microdollari), 0) FROM spesa WHERE quando >= :da AND conto != 'PRENOTATO'")
     fun da(da: Long): Flow<Long>
+
+    /** Lo stesso, per una parte sola di Filo. */
+    @Query("SELECT COALESCE(SUM(microdollari), 0) FROM spesa WHERE quando >= :da AND perche = :perche AND conto != 'PRENOTATO'")
+    suspend fun di(perche: String, da: Long): Long
 
     @Query("SELECT COUNT(*) FROM spesa WHERE quando >= :da AND conto = 'STIMATO'")
     fun stimate(da: Long): Flow<Int>
@@ -80,7 +88,8 @@ interface TabellaSpesa {
     /** Solo le domande dell'utente. */
     @Query(
         "SELECT modello, SUM(microdollari) AS microdollari, SUM(uscita) AS uscita, COUNT(*) AS quante, MIN(quando) AS prima, " +
-            "MAX(quando) AS ultima FROM spesa WHERE quando >= :da AND conto != 'PRENOTATO' AND perche != '${RigaSpesa.DI_NOTTE}' GROUP BY modello",
+            "MAX(quando) AS ultima FROM spesa WHERE quando >= :da AND conto != 'PRENOTATO' " +
+            "AND perche NOT IN ('${RigaSpesa.DI_NOTTE}', '${RigaSpesa.DEL_FILTRO}') GROUP BY modello",
     )
     fun usoDa(da: Long): Flow<List<UsoDelModello>>
 

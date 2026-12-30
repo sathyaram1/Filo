@@ -92,9 +92,9 @@ private fun voceNotifiche(servizi: Servizi): VoceDiPagina {
     val attivo = RestareAttivo(servizi.contesto)
     return vocePermesso(
         servizi, Permesso.NOTIFICHE, "Legge le notifiche",
-        "Per ora Filo le conta soltanto: una riga al giorno nel filo, e il testo non esce dal telefono, che suona come sempre. Codici e link di accesso sono coperti, " +
-            "e di banche, pagamenti e salute resta scritto solo che è arrivata una notifica. Un messaggio cancellato da chi l'ha mandato sparisce anche da qui, " +
-            "se la sua notifica era ancora nella tendina.",
+        "Da solo questo permesso le fa ritrovare nel filo, una riga al giorno: il testo non esce dal telefono, che suona come sempre. Per toglierne il rumore c'è una riga a parte. " +
+            "Codici e link di accesso sono coperti, e di banche, pagamenti e salute resta scritto solo che è arrivata una notifica. " +
+            "Un messaggio cancellato da chi l'ha mandato sparisce anche da qui, se la sua notifica era ancora nella tendina.",
         PassoDiAvvio.Quale.NOTIFICHE, "Fatto: ora vedo le notifiche",
     ) {
         listOf(VoceDiMenu(if (attivo.senzaLimiti) "Posso restare attivo in sottofondo · Controlla" else "Il telefono può chiudermi in sottofondo · Evita") { attivo.apri() })

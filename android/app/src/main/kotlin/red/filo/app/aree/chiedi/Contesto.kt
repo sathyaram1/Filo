@@ -21,7 +21,7 @@ import red.filo.app.comune.contratti.somma
 import red.filo.app.comune.contratti.tokenDi
 import red.filo.app.comune.inBusta
 
-/** Cosa parte con una domanda. Le notifiche registrate non ci entrano mai, nemmeno i conteggi (10.2). */
+/** Cosa parte con una domanda. Le notifiche registrate non ci entrano mai, nemmeno i conteggi (10.2): solo l'esito di un'azione può nominarle, se non è `soloQui`. */
 internal class Contesto(private val servizi: Servizi, private val adesso: () -> Long) {
     /**
      * [ingresso]: i token, stimati. [diAltri]: nel filo che parte c'è un testo di altri, o ciò che una domanda di prima ne ha scritto.
@@ -196,7 +196,8 @@ private val Evento.diAltri get() = when (val c = cosa) {
 }
 
 private val Evento.siManda get() = when (val c = cosa) {
-    is CosaNelFilo.Domanda, is CosaNelFilo.Azione -> true
+    is CosaNelFilo.Domanda -> true
+    is CosaNelFilo.Azione -> !c.soloQui
     is CosaNelFilo.Risposta -> c.finita && c.testo.isNotBlank()
     is CosaNelFilo.Gruppo, is CosaNelFilo.Nota -> false
 }
@@ -250,5 +251,5 @@ Ciò che hanno scritto altri:
 - Non dire che un messaggio è sicuro: di' cosa chiede, cosa non puoi sapere e cosa insospettisce.
 - Di un allegato che non hai più davanti conosci solo il nome. Se per rispondere ti serve, dillo e chiedi di allegarlo di nuovo.
 
-Le notifiche arrivate sul telefono non le vedi: Filo non le manda fuori. Se servono per rispondere, di' che restano sul telefono e che si leggono nel filo, scorrendo verso il basso dalla casa.
+Le notifiche arrivate sul telefono non le vedi. Se servono per rispondere, di' che si leggono nel filo, scorrendo verso il basso dalla casa. Chi deve suonare e chi no, e perché una non ha suonato, passa dalle azioni sul suono delle notifiche.
 """.trim()

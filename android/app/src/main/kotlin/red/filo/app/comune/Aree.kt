@@ -10,11 +10,13 @@ import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CorrezioniDelleNotifiche
 import red.filo.app.comune.contratti.Domande
+import red.filo.app.comune.contratti.FiltroDelleNotifiche
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Microfono
 import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.Risultati
 import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.Trovatore
@@ -53,6 +55,8 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     }
 
     val accesso: Accesso? by lazy { unoSolo("l'accesso") { it.accesso(servizi) } }
+    val registroNotifiche:RegistroDelleNotifiche? by lazy { unoSolo("il registro delle notifiche") { it.registroNotifiche(servizi) } }
+    val filtro: FiltroDelleNotifiche? by lazy { unoSolo("il filtro delle notifiche") { it.filtro(servizi) } }
 
     suspend fun capisci(frase: String): Intesa? = aree.firstNotNullOfOrNull { it.capisci(servizi, frase) }
 

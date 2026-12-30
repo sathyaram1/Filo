@@ -29,6 +29,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `correzioni` | le notifiche su cui l'utente ha corretto il filtro, da cui di notte si ricavano preferenze: già senza ciò che non può uscire dal telefono. Lo porta il filtro |
 | `microfono` | chi ascolta dalla barra: la barra ne disegna lo stato e gli passa i tocchi. Lo porta un'area sola |
 | `accesso` | il posto di chi non ha una chiave sua: se c'è, quanto resta, i modelli scelti dall'owner. Lo porta un'area sola, e lo usa chi manda le domande |
+| `registroNotifiche` | chi tiene le notifiche arrivate e ne scrive l'esito: lo porta l'ascolto |
+| `filtro` | chi decide cosa suona: l'ascolto lo chiama prima di ogni altra cosa. Lo porta un'area sola |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
@@ -202,6 +204,30 @@ Le cose che non si vedono dal codice:
   salta, chi lo mostra non mette copia né condivisione, nemmeno fra i risultati della
   ricerca (`VoceDiRicerca.soloQui`). Con `schermata` il tocco apre
   quella pagina, e l'elenco lungo resta alla sua area invece che nel filo.
+- **`Azione.soloQui`** è la stessa promessa per una riga sola: ciò che nomina una fonte delle
+  notifiche. Con `EsitoAzione.Fatta.soloQui` l'esito non arriva nemmeno al modello che ha
+  scelto l'azione: lo si legge nel filo. Vale per ciò che viene dalle notifiche a filtro
+  spento, da una fonte da non mandare fuori o da un'app tolta dall'ascolto.
+- **Un'area che fa scegliere un modello lo prende da `servizi.modello.offerti`**, col prezzo: i
+  nomi e i prezzi stanno in un posto solo, in `chiedi`. `Richiesta.subito` spegne il
+  ragionamento dove si può (oggi Haiku): sul filtro la risposta passa da circa 3 secondi a 1.
+- **Il suono a una notifica di un'altra app si toglie togliendola**, e mettendo al suo posto una
+  copia muta di Filo; se poi deve suonare, la copia passa sul canale che suona (`aree/filtro/Copie.kt`).
+  Android non dà altro a chi ascolta: rimandarla la fa risuonare quando torna, il silenzio di
+  tutto il telefono zittirebbe le fonti nuove. Tolta all'arrivo, sul telefono finto il suono
+  dura da 2 a 6 millesimi di secondo invece di 1,8 secondi: Android aspetta mezzo secondo prima
+  di farlo partire (`FiltroSulTelefonoTest`). La copia si pubblica prima di togliere
+  l'originale, e un conto alla rovescia la fa suonare se il giudizio non arriva: a Filo fermo
+  il telefono suona da sé.
+- **Ciò che l'utente nasconde sulla schermata di blocco per una sola app sta sul canale di
+  quell'app**, non nella notifica, e una copia lo perde (`Arrivo.riservata`). Un'app non può
+  metterlo sui propri canali, e «privata» si copre solo se il telefono copre tutto: la copia
+  va «segreta», e a telefono bloccato non compare.
+- **Il permesso di mandare fuori un testo si riguarda un attimo prima di mandarlo**
+  (`Giudice.prepara`), non quando si mette in coda: intanto l'utente può averlo tolto.
+- **La notifica di una chat porta anche i messaggi di prima, e di più persone.** Toglierla li
+  toglie tutti: si guarda se uno è ancora da leggere. Le regole si guardano messaggio per
+  messaggio, mai solo sull'ultimo, anche negli esempi che vanno al modello.
 - **Mandare via una proposta si conta fra i rifiuti**, e dopo due quel tipo tace. Se un no
   vuol dire altro (un permesso non ancora dato, una funzione da spegnere) lo decide la
   proposta con `alVia` e un `menu` suo. Un tipo che cambia a ogni volta non si somma mai a quello di prima.

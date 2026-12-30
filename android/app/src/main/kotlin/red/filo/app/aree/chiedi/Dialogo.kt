@@ -365,14 +365,16 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         withTimeoutOrNull(60_000) { azione.fai(argomenti, domanda.quando) } ?: EsitoAzione.NonRiuscita("Non so se è riuscita: controlla tu")
 
     private suspend fun finisci(azione: Azione, cominciata: Fatto, esito: EsitoAzione, poiRisponde: Boolean): Fatto = withContext(NonCancellable) {
-        val fatto = cominciata.copy(esito = esito.frase, riuscita = esito is EsitoAzione.Fatta, aspetta = (esito as? EsitoAzione.NonRiuscita)?.aspetta == true)
+        val soloQui = (esito as? EsitoAzione.Fatta)?.soloQui == true
+        val fatto = cominciata.copy(esito = esito.frase, riuscita = esito is EsitoAzione.Fatta, aspetta = (esito as? EsitoAzione.NonRiuscita)?.aspetta == true, soloQui = soloQui)
         // Non è una risposta: riprendendo si cerca di nuovo.
         if (guastoCercando != null && azione.nome == CERCA_SUL_WEB) return@withContext fatto
-        if (azione.portaDentro && fatto.riuscita) dati = dati.copy(haLetto = true)
+        if (azione.portaDentro && fatto.riuscita && !soloQui) dati = dati.copy(haLetto = true)
         salva(dati.copy(fatti = dati.fatti - cominciata + fatto))
         dici(null)
         val siVede = when (esito) {
-            is EsitoAzione.Fatta -> !poiRisponde || azione.costo != Costo.IN_CHAT
+            // Ciò che il modello non vede non lo può raccontare: si legge qui.
+            is EsitoAzione.Fatta -> !poiRisponde || azione.costo != Costo.IN_CHAT || soloQui
             is EsitoAzione.NonRiuscita -> !poiRisponde || esito.seguiti.isNotEmpty()
         }
         if (siVede) filo.aggiungi(esito.nelFilo(azione.nome, domanda.id, segnata), domanda.quando)

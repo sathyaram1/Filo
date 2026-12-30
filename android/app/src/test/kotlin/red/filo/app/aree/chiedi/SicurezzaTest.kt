@@ -25,11 +25,13 @@ import red.filo.app.aree.chiedi.ServerFinto.Companion.ricerca
 import red.filo.app.aree.chiedi.ServerFinto.Companion.rifiuto
 import red.filo.app.aree.chiedi.ServerFinto.Companion.trovato
 import red.filo.app.aree.chiedi.ServerFinto.Companion.vuoleCercare
+import red.filo.app.aree.filtro.Filtro
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.Evento
+import red.filo.app.finti.AreaDelRegistro
 
 /** Cosa può partire da solo, cosa esce dal telefono e dove finisce la chiave. */
 @RunWith(AndroidJUnit4::class)
@@ -279,12 +281,30 @@ class SicurezzaTest {
     fun `le notifiche registrate non escono mai, e una cosa tolta dal filo nemmeno`() = conBanco {
         servizi.archivio.notifiche().aggiungi(RigaNotifica(chiave = "k", pacchetto = "finta.posta", canale = null, conversazione = null, mittente = "Mittente Inventato", titolo = "Titolo segreto", testo = "Testo segreto", coperta = false, quando = ora))
         servizi.filo.aggiungi(CosaNelFilo.Gruppo("64 notifiche, fra cui Posta segreta", 64, listOf("Posta segreta")), ora - 5)
-        servizi.filo.aggiungi(CosaNelFilo.Nota("Ho tolto il suono a Gruppo segreto"), ora - 4)
+        servizi.filo.aggiungi(CosaNelFilo.Azione("Ho tolto il suono a Gruppo segreto", soloQui = true), ora - 4)
         val tolta = servizi.filo.aggiungi(CosaNelFilo.Domanda("una cosa segreta"), ora - 3)
         servizi.filo.togli(tolta.id)
         chiediEAspetta("cosa mi è arrivato?")
         for (parola in listOf("segret", "Mittente Inventato", "64", "finta.posta")) assertFalse(parola, parola in server.uscito.replace(Regex("⟦[^⟧]*⟧"), ""))
-        assertTrue("Filo non le manda fuori" in server.uscito)
+        assertTrue("Le notifiche arrivate sul telefono non le vedi" in server.uscito)
+    }
+
+    @Test
+    fun `a filtro spento «perché non ha suonato» risponde nel filo, e a chi risponde non arriva niente`() = conBanco {
+        spegni()
+        inPiu = listOf(AreaDelRegistro(), Filtro)
+        accendi()
+        servizi.archivio.notifiche().aggiungi(RigaNotifica(chiave = "k", pacchetto = "finta.chat", app = "Chat", canale = null, conversazione = null, mittente = "Karim Inventato", titolo = null, testo = "ci sei?", coperta = false, quando = ora, perche = "motivo segreto"))
+        server.poi(
+            pezzi(azione("filtro_perche", mapOf("fonte" to "karim")), azione("filtro_fonte", mapOf("fonte" to "karim", "come" to "suona_sempre")), perche = "tool_use"),
+            pezzi(parole("È scritto nel filo.")),
+        )
+        chiediEAspetta("perché non ha suonato karim? da oggi suona sempre")
+        assertEquals("È scritto nel filo.", risposta())
+        val righe = cose().filterIsInstance<CosaNelFilo.Azione>().map { it.testo }
+        assertTrue("$righe", righe.any { it.startsWith("Karim Inventato, 14/12 10:00") } && righe.any { it.startsWith("Karim Inventato suona sempre") })
+        chiediEAspetta("grazie")
+        for (parola in listOf("Inventato", "14/12", "motivo segreto")) assertFalse(parola, parola in server.uscito)
     }
 
     @Test

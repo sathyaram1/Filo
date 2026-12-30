@@ -21,7 +21,7 @@ import kotlinx.coroutines.Dispatchers
         RigaUso::class, RigaNotifica::class, RigaFrase::class, RigaSpesa::class,
         RigaBuco::class, RigaTempo::class, RigaGiorno::class, RigaCercata::class,
         RigaCodice::class, RigaGiornoQr::class, RigaTestoDiFile::class,
-        RigaImparata::class, RigaRiletta::class, RigaNotte::class,
+        RigaImparata::class, RigaRiletta::class, RigaNotte::class, RigaFonte::class,
     ],
 )
 abstract class Archivio : RoomDatabase() {
@@ -36,9 +36,10 @@ abstract class Archivio : RoomDatabase() {
     abstract fun codici(): TabellaCodici
     abstract fun testiDeiFile(): TabellaTestiDeiFile
     abstract fun riflessione(): TabellaRiflessione
+    abstract fun fonti(): TabellaFonti
 
     companion object {
-        const val VERSIONE = 8
+        const val VERSIONE = 9
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
@@ -89,6 +90,16 @@ abstract class Archivio : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS notti (giorno TEXT NOT NULL, da INTEGER NOT NULL, evento INTEGER, finita INTEGER NOT NULL, " +
                         "ricerche INTEGER NOT NULL, app INTEGER NOT NULL, correzioni INTEGER NOT NULL, PRIMARY KEY(giorno))",
                 )
+            },
+            passo(8) {
+                execSQL("ALTER TABLE notifiche ADD COLUMN perche TEXT")
+                execSQL("ALTER TABLE notifiche ADD COLUMN aspetta INTEGER")
+                execSQL("ALTER TABLE notifiche ADD COLUMN frase TEXT")
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS fonti_notifiche (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, chiave TEXT NOT NULL, genere TEXT NOT NULL, pacchetto TEXT NOT NULL, " +
+                        "app TEXT, nome TEXT NOT NULL, zittitaIl INTEGER, perche TEXT, regola TEXT, parole TEXT, scade INTEGER, cambiata INTEGER NOT NULL DEFAULT 0)",
+                )
+                execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_fonti_notifiche_chiave ON fonti_notifiche (chiave)")
             },
         )
 

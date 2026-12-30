@@ -8,12 +8,14 @@ import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CorrezioniDelleNotifiche
 import red.filo.app.comune.contratti.Domande
+import red.filo.app.comune.contratti.FiltroDelleNotifiche
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Microfono
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.PassoDiAvvio
+import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.Risultati
 import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
@@ -57,6 +59,10 @@ interface Area {
 
     /** Il posto con cui chiede chi non ha una chiave sua: lo porta un'area sola. */
     fun accesso(servizi: Servizi): Accesso? = null
+
+    /** Chi legge e conserva le notifiche, e chi decide se devono suonare: ognuno lo porta un'area sola. */
+    fun registroNotifiche(servizi: Servizi): RegistroDelleNotifiche? = null
+    fun filtro(servizi: Servizi): FiltroDelleNotifiche? = null
 
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null

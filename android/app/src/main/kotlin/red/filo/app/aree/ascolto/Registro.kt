@@ -13,8 +13,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.completeWith
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import red.filo.app.comune.Coperto
 import red.filo.app.comune.Copertura
@@ -23,16 +26,24 @@ import red.filo.app.comune.archivio.RigaBuco
 import red.filo.app.comune.archivio.RigaBuco.Causa
 import red.filo.app.comune.archivio.RigaGiorno
 import red.filo.app.comune.archivio.RigaNotifica
+import red.filo.app.comune.archivio.RigaNotifica.Esito
 import red.filo.app.comune.archivio.RigaNotifica.Fine
 import red.filo.app.comune.archivio.RigaNotifica.Giudizio
 import red.filo.app.comune.archivio.RigaTempo
+import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Arrivo
 import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.CosaTrascinabile
+import red.filo.app.comune.contratti.Decisione
+import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.inTesta
 
 /**
  * Ciò che resta scritto delle notifiche. Tutto passa da una fila sola, nell'ordine in cui è successo. Non tocca mai una
- * notifica: la legge e basta. Le regole su cosa si copre stanno in [Copertura].
+ * notifica: la legge, e la passa a chi filtra. Le regole su cosa si copre stanno in [Copertura].
  */
 class Registro(
     private val servizi: Servizi,
@@ -41,7 +52,7 @@ class Registro(
     private val ultimaFermata: (Context) -> Fermata? = ::fermataDiAndroid,
     /** Da quando il telefono è acceso. */
     private val acceso: () -> Long = { System.currentTimeMillis() - SystemClock.elapsedRealtime() },
-) {
+) : RegistroDelleNotifiche {
     private val contesto = servizi.contesto
     private val notifiche by lazy { servizi.archivio.notifiche() }
     private val ascolto by lazy { servizi.archivio.ascolto() }
@@ -192,7 +203,7 @@ class Registro(
         val lette = tendina.orEmpty().mapNotNull { runCatching(it).onFailure(::annota).getOrNull() }
         for ((a, apri) in lette.sortedBy { it.first.riepilogo }) senzaFermare { scrivi(a, apri) }
         if (tendina != null && lette.size == tendina.size) {
-            val ciSono = lette.mapTo(mutableSetOf()) { it.first.chiave }
+            val ciSono = lette.mapTo(mutableSetOf()) { it.first.chiave } + servizi.aree.filtro?.nellaTendina().orEmpty()
             notifiche.nellaTendina().filter { it.chiave !in ciSono }.forEach { notifiche.aggiorna(it.copy(fine = if (it.apertaIl != null) Fine.APERTA else Fine.NON_SI_SA)) }
         }
         notifiche.scioglieNascoste(adesso() - SETTE_GIORNI, inSospeso())
@@ -200,11 +211,20 @@ class Registro(
 
     // --- Le notifiche ---
 
-    /** [ritardo]: quanto è passato da quando Android l'ha avuta. */
-    fun arriva(apri: PendingIntent?, ritardo: Long, schermoAcceso: Boolean, leggi: () -> Arrivata) = metti {
-        if (!agganciato) return@metti
-        vivo = adesso()
-        if (scrivi(leggi(), apri) == 0) return@metti
+    /**
+     * [ritardo]: quanto è passato da quando Android l'ha avuta. [arrivo]: c'è se qualcuno filtra, e allora sa sempre com'è
+     * finita, anche se niente è nato; [tolta] se l'ha già tolta dalla tendina.
+     */
+    fun arriva(apri: PendingIntent?, ritardo: Long, schermoAcceso: Boolean, arrivo: Arrivo? = null, tolta: Boolean = false, leggi: () -> Arrivata) = metti {
+        var nuove: List<RigaNotifica>? = null
+        try {
+            if (!agganciato) return@metti
+            vivo = adesso()
+            nuove = scrivi(leggi(), apri)
+        } finally {
+            if (arrivo != null) servizi.aree.filtro?.registrata(arrivo, nuove, tolta)
+        }
+        if (nuove.isNullOrEmpty()) return@metti
         ascolto.misura(RigaTempo.Cosa.ARRIVO, schermoAcceso, ritardo.coerceAtLeast(0))
         dopoUnArrivo?.invoke(schermoAcceso)
     }
@@ -226,12 +246,12 @@ class Registro(
         }
     }
 
-    /** → quanti arrivi nuovi c'erano dentro. Un aggiornamento della stessa notifica non lo è. */
-    private suspend fun scrivi(a: Arrivata, apri: PendingIntent?): Int {
-        if (a.pacchetto == contesto.packageName || a.diAndroid || a.pacchetto in escluse()) return 0
+    /** → gli arrivi nuovi che c'erano dentro. Un aggiornamento della stessa notifica non lo è. */
+    private suspend fun scrivi(a: Arrivata, apri: PendingIntent?): List<RigaNotifica> {
+        if (a.pacchetto == contesto.packageName || a.diAndroid || a.pacchetto in escluse()) return emptyList()
         if (a.gruppo != null) {
             if (a.riepilogo) {
-                if (!figli[a.gruppo].isNullOrEmpty()) return 0
+                if (!figli[a.gruppo].isNullOrEmpty()) return emptyList()
                 riepiloghi[a.gruppo] = a.chiave
             } else {
                 figli.getOrPut(a.gruppo) { mutableSetOf() } += a.chiave
@@ -242,10 +262,17 @@ class Registro(
         if (apri != null) aperture[a.chiave] = apri
         if (a.sms && a.pacchetto !in conSms()) memoria.edit { putStringSet(SMS, conSms() + a.pacchetto) }
         vediSeTolto(a.quando.giorno().toString())
-        val chat = a.messaggi.any { it.quando > 0 }
-        val giorni = if (chat) scriviChat(a) else scriviUna(a)
-        for (g in giorni.filterNotNull().toSet()) aggiornaGiorno(g)
-        return giorni.count { it != null }
+        val nuove = if (a.chat) scriviChat(a) else listOfNotNull(scriviUna(a))
+        for (g in nuove.map { it.giorno }.toSet()) aggiornaGiorno(g)
+        return nuove
+    }
+
+    private val Arrivata.chat get() = messaggi.any { it.quando > 0 }
+
+    /** Ciò che si può leggere di una notifica, coperto come lo sarà in archivio: vedi [Arrivo.righe]. */
+    fun righe(a: Arrivata): List<RigaNotifica> {
+        val ricevuti = a.messaggi.filter { it.da != null && !copertura.cancellato(it.testo) }.sortedBy { it.quando }
+        return if (a.chat && ricevuti.isEmpty()) emptyList() else pronte(a, if (a.chat) ricevuti else emptyList()).map { it.riga }
     }
 
     private class Pronta(val messaggio: Arrivata.Messaggio?, val riga: RigaNotifica)
@@ -271,25 +298,24 @@ class Registro(
         return messaggi.mapIndexed { i, m -> Pronta(m, riga(m.quando, nomi[3 + i], null, testi[2 + i])) }
     }
 
-    private suspend fun scriviUna(a: Arrivata): List<String?> {
+    private suspend fun scriviUna(a: Arrivata): RigaNotifica? {
         val prima = notifiche.ultima(a.chiave)?.takeIf { it.fine == null || it.quando == a.quando }
         if (copertura.cancellato(a.testo)) {
-            if (prima == null) return emptyList()
+            if (prima == null) return null
             notifiche.togli(prima.id)
             aggiornaGiorno(prima.giorno)
-            return emptyList()
+            return null
         }
         val nuova = pronte(a, emptyList()).single().riga
         val altra = prima != null && altraCosa(prima, a, nuova)
         viste[a.chiave] = vista(a)
         if (prima != null && !altra) {
             riscrivi(prima, nuova)
-            return emptyList()
+            return null
         }
         // Quella di prima non c'è più, e nessuno l'ha aperta o tolta: ne ha preso il posto questa.
         if (prima != null && prima.fine == null) notifiche.aggiorna(prima.copy(fine = if (prima.apertaIl != null) Fine.APERTA else Fine.NON_SI_SA))
-        notifiche.aggiungi(nuova)
-        return listOf(nuova.giorno)
+        return nuova.copy(id = notifiche.aggiungi(nuova))
     }
 
     private fun vista(a: Arrivata) = Vista(a.quando, a.siAggiorna, a.titolo, a.testo)
@@ -321,7 +347,7 @@ class Registro(
      * due modi: al suo posto c'è la frase dell'app, o manca. Il più vecchio può mancare anche perché ha fatto posto a uno nuovo;
      * se ne mancano tanti insieme sono stati letti altrove.
      */
-    private suspend fun scriviChat(a: Arrivata): List<String?> {
+    private suspend fun scriviChat(a: Arrivata): List<RigaNotifica> {
         val (tolti, vivi) = a.messaggi.partition { copertura.cancellato(it.testo) }
         val libere = notifiche.dellaChiave(a.chiave, a.messaggi.minOf { it.quando }).toMutableList()
         val ultimo = libere.maxOfOrNull { it.quando } ?: Long.MAX_VALUE
@@ -343,8 +369,7 @@ class Registro(
         val via = conFrase + inMezzo + if (inTesta.size == 1 && vivi.isNotEmpty() && nuove.isEmpty() && !haFattoPosto) inTesta else emptyList()
         via.forEach { notifiche.togli(it.id) }
         for (g in via.map { it.giorno }.toSet()) aggiornaGiorno(g)
-        nuove.forEach { notifiche.aggiungi(it) }
-        return nuove.map { it.giorno }
+        return nuove.map { it.copy(id = notifiche.aggiungi(it)) }
     }
 
     /** Le app da cui sono arrivati SMS: quella scelta adesso, e quelle di prima. */
@@ -440,10 +465,29 @@ class Registro(
 
     // --- Ciò che fa l'utente ---
 
-    /** Lo stesso giudizio due volte lo toglie. */
-    suspend fun giudica(id: Long, giudizio: Giudizio) = inFila {
-        notifiche.leggi(id)?.let { notifiche.aggiorna(it.copy(giudizio = giudizio.takeIf { g -> g != it.giudizio })) }
+    override suspend fun giudica(id: Long, giudizio: Giudizio): Evento? = inFila {
+        notifiche.leggi(id)?.let { r -> r.copy(giudizio = giudizio.takeIf { it != r.giudizio }).also { notifiche.aggiorna(it) } }
+    }?.let { servizi.aree.filtro?.giudicata(it) }
+
+    override suspend fun decisa(id: Long, decisione: Decisione) = inFila {
+        val riga = notifiche.leggi(id)?.takeIf { !it.nascosta } ?: return@inFila
+        // Da parte: nella tendina non c'è più, e nessuno l'ha aperta o tolta.
+        val fine = riga.fine ?: Fine.NON_SI_SA.takeIf { decisione.esito == Esito.DA_PARTE }
+        notifiche.aggiorna(riga.copy(esito = decisione.esito, perche = decisione.perche, aspetta = decisione.aspetta, frase = decisione.frase, fine = fine))
     }
+
+    override suspend fun comeSono(id: List<Long>) = inFila { escluse().let { fuori -> id.mapNotNull { notifiche.leggi(it) }.filter { !it.nascosta && it.pacchetto !in fuori } } }
+
+    /** → la media, e su quanti giorni. */
+    val media: Flow<Pair<Int, Int>?> by lazy {
+        combine(notifiche.perGiorno(), ascolto.buchiFra(0, Long.MAX_VALUE)) { conti, buchi -> mediaAlGiorno(conti.associate { it.giorno to it.quante }, buchi, primo, adesso()) }
+    }
+    override val alGiorno: Flow<Int?> by lazy { media.map { it?.first } }
+
+    override fun inUnaRiga(riga: RigaNotifica) = riga.inUnaRiga(dentro = false)
+    override fun perIntero(riga: RigaNotifica) = riga.perIntero()
+    override fun daChiedere(riga: RigaNotifica) = if (riga.riservata != null || riga.coperta || servizi.aree.filtro?.siPuoChiedere(riga) == false) null
+    else CosaTrascinabile(riga.chi, Allegato.Testo("${riga.inUnaRiga(dentro = false)} (notifica di ${riga.nomeDellApp}, ${riga.quando.giorno().inTesta().lowercase()} alle ${ora(riga.quando)})"))
 
     suspend fun togli(id: List<Long>) = cambia(id, true)
     suspend fun rimetti(id: List<Long>) = cambia(id, false)
@@ -476,8 +520,7 @@ class Registro(
         servizi.impostazioni.scrivi(Ascolto.ESCLUSE, (if (esclusa) escluse() + pacchetto else escluse() - pacchetto).joinToString("\n"))
     }
 
-    /** Il messaggio nella sua app, o l'app se il collegamento non c'è più. → falso se non c'è nemmeno quella. */
-    suspend fun apri(riga: RigaNotifica): Boolean {
+    override suspend fun apri(riga: RigaNotifica): Boolean {
         val fatto = inFila { aperture[riga.chiave] }?.let(::manda) == true || contesto.packageManager.getLaunchIntentForPackage(riga.pacchetto)
             ?.let { runCatching { contesto.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess } == true
         // Una già tolta senza aprirla resta così: è un esempio per il filtro.

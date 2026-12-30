@@ -2,6 +2,7 @@ package red.filo.app.aree.dati
 
 import red.filo.app.comune.archivio.RigaBuco
 import red.filo.app.comune.archivio.RigaCodice
+import red.filo.app.comune.archivio.RigaFonte
 import red.filo.app.comune.archivio.RigaImparata
 import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaScelta
@@ -103,6 +104,9 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("fine", "come è sparita dalla tendina: APERTA, TOLTA, TOLTA_DALL_APP, NON_SI_SA", ammessi = RigaNotifica.Fine.entries.map { it.name }, siCompleta = true),
             Colonna("riservata", "se è di quelle di cui non si scrive il testo: BANCA, PAGAMENTI, SALUTE", ammessi = RigaNotifica.Riservata.entries.map { it.name }),
             Colonna("nascosta", "vero se è stata tolta: quelle tolte non escono", Forma.SI_NO),
+            Colonna("perche", "perché Filo ha deciso così", siCompleta = true),
+            Colonna("aspetta", "vero se qualcuno aspetta una risposta, vuota se nessuno l'ha giudicata", Forma.SI_NO, siCompleta = true),
+            Colonna("frase", "cosa dice, in breve", siCompleta = true),
         ),
         // Di ciò che l'utente ha tolto il testo resta scritto finché può rimetterlo: in un file non ci deve finire.
         soloDove = "nascosta = 0",
@@ -186,6 +190,25 @@ internal val TABELLE: List<Tabella> = listOf(
         ),
         // Senza la sua riga del filo non rientrerebbe, e con lei si fermerebbe tutta la copia.
         soloDove = "evento IN (SELECT id FROM eventi)",
+    ),
+    Tabella(
+        "fonti_notifiche", "regola sulle notifiche", "regole sulle notifiche", "A chi Filo ha tolto il suono, e cosa ne ha detto chi usa il telefono.",
+        listOf("chiave"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("chiave", "genere, app e nome insieme"),
+            Colonna("genere", "cos'è: PERSONA, CHAT, CANALE (un tipo di notifica dell'app), APP", ammessi = RigaFonte.Genere.entries.map { it.name }),
+            Colonna("pacchetto", PACCHETTO),
+            Colonna("app", "nome dell'app"),
+            Colonna("nome", "come si chiama"),
+            Colonna("zittitaIl", "quando Filo le ha tolto il suono, vuota se mai", Forma.DATA),
+            Colonna("perche", "perché gliel'ha tolto"),
+            Colonna("regola", "cosa ha detto chi usa il telefono: SEMPRE, MAI, SE, RIMESSA, FUORI", ammessi = RigaFonte.Regola.entries.map { it.name }),
+            Colonna("parole", "la condizione, con parole sue"),
+            Colonna("scade", "fin quando vale quella regola, vuota se non finisce", Forma.DATA),
+            Colonna("cambiata", "ora dell'ultimo cambio", Forma.DATA),
+        ),
+        momento = "cambiata",
     ),
     Tabella(
         "buchi_ascolto", "periodo senza notifiche", "periodi senza notifiche", "Quando Filo non ha visto le notifiche.", listOf("da", "causa"),
