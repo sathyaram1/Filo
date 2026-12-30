@@ -1,8 +1,12 @@
 // Deck builder Commander: CRUD dei mazzi su storage locale.
 // La logica di modello (versione, invarianti) sta in SN_DECKS: qui arriva il mazzo intero.
 
+const { soloFilo } = require('./origine');
+const Annulla = require('../deckAnnulla');
+
 module.exports = function register(on, ctx) {
   const { MSG, handleAIRequest, broadcastToFiloPages } = ctx;
+  const Decks = globalThis.SN_DECKS;
   const Store = globalThis.SN_DECK_STORE;
   const Opinions = globalThis.SN_DECK_OPINIONS_SVC;
   const Chats = globalThis.SN_DECK_CHATS_SVC;
