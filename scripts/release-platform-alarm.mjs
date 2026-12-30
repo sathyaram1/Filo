@@ -1,4 +1,4 @@
-// release-platform-alarm.mjs — la metà Mac o Linux di una pubblicazione è fallita: apre un feedback, la release Windows resta.
+// release-platform-alarm.mjs — la metà Mac o Linux di una pubblicazione, o la registrazione delle impronte, è fallita: apre un feedback.
 // Legge le release (mai le scrive) per dire cosa manca e per la chiave; `--attesi <piattaforma>` stampa i file che devono esserci.
 // Regole: patterns/mac-e-linux-si-rompono-in-silenzio.md; sentinelle tests/unit/releasePlatformAlarm.test.mjs e releaseSuite.test.mjs.
 
