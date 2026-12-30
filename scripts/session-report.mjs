@@ -307,11 +307,6 @@ export function leggiNotaRifiuti(nota) {
 }
 
 // ─── Cosa riempie il contesto, e cosa ha fatto scadere la cache (#2869) ─────
-// I token dei risultati si stimano dai caratteri, al rapporto misurato nella sessione stessa (taraturaContesto); senza
-// una misura vale questo: 2,06 caratteri a token sui risultati di un worker vero (dicembre 2026, codice e italiano).
-export const TOK_PER_CARATTERE = 0.485;
-// Sotto questi caratteri misurati la taratura della sessione non regge, e vale TOK_PER_CARATTERE.
-export const TARATURA_MIN_CARATTERI = 5000;
 export const CONTESTO_PRIMI = 5;
 const RIGA_CONTESTO_MAX = 80;
 // Le voci dei rewarm stanno nel rapporto (64 KB sul server): i conti interi restano in `rewarm.perCausa`.
