@@ -171,7 +171,8 @@ class RipensamentiTest : ConUnTelefono() {
     @Test
     fun `giovedì della settimana prossima non è questo`() {
         messaggio("giovedì della settimana prossima alle 18 assemblea", letto("Assemblea", "giovedì", "18:00", settimane = 1))
-        assertEquals(listOf("Assemblea, giovedì 7 gennaio 2027 alle 18:00 · Ricordamelo"), testi())
+        messaggio("lunedì 4 alle 11 esame", letto("Esame", "4", "11:00"), chat = "Prof")
+        assertEquals(setOf("Assemblea, giovedì 7 gennaio 2027 alle 18:00 · Ricordamelo", "Esame, lunedì 4 gennaio 2027 alle 11:00 · Ricordamelo"), testi().toSet())
     }
 
     @Test
