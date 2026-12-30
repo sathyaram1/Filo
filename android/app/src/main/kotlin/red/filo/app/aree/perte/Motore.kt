@@ -301,7 +301,7 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
         val rifiutate = sue.groupBy { it.fino }.values.sortedBy { it.first().fino }.takeLastWhile { r -> r.all { it.stato == Stato.RIFIUTATA } }
         if (rifiutate.size < RIFIUTI || risposta.conversazione in spente(servizi).keys) return
         servizi.impostazioni.scrivi(PerTe.SPENTE, scritte(spente(servizi) + (risposta.conversazione to risposta.nome)))
-        servizi.filo.aggiungi(CosaNelFilo.Azione("Non preparo più risposte per ${risposta.nome}", Disfa(RispostePronte.NOME, "chat:${risposta.conversazione}", RIMETTI), soloQui = true))
+        servizi.filo.aggiungi(CosaNelFilo.Azione("Non preparo più risposte per ${risposta.nome}", Disfa(RispostePronte.NOME, RispostePronte.DELLA_CHAT + risposta.conversazione, RIMETTI), soloQui = true))
     }
 
     suspend fun rimettiRisposta(risposta: RigaRisposta) {
