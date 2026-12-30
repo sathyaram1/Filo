@@ -282,24 +282,14 @@ internal class Compito(
         if (tetto.finito) tetto.allarga()
     }
 
-    private fun perIlModello(): List<Messaggio> {
-        // Due letture bastano a confrontare; quelle di prima costerebbero a ogni passo.
-        val restano = detti.filter { it.lettura != null }.takeLast(2)
-        return detti.map { d ->
-            val lettura = d.lettura?.let { "\n" + if (d in restano) it else "(La pagina di allora non si vede più.)" }.orEmpty()
-            when (val m = d.messaggio) {
-                is Messaggio.DellUtente -> m.copy(testo = m.testo + lettura)
-                is Messaggio.EsitoDiAzione -> m.copy(testo = m.testo + lettura)
-                is Messaggio.DiFilo -> m
-            }
-        }
-    }
-
     private suspend fun pensa(): Pair<String, List<Pezzo.VuoleAzione>> {
         var guasti = 0
         while (true) {
             cancello()
             fermoDalTetto()
+            aggiunte.mapTo(storia) { Messaggio.DellUtente(it) }
+            aggiunte.clear()
+            deciso = interrotto
             val testo = StringBuilder()
             val chieste = mutableListOf<Pezzo.VuoleAzione>()
             var errore: ErroreModello? = null
