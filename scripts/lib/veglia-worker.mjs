@@ -390,7 +390,7 @@ export function sottoAgentiAlLavoro(voci, { adesso = Date.now(), soglia = SOGLIA
   const chiusi = new Set(lista.filter((v) => v.meta.finished === true).map((v) => v.id));
   return lista
     .filter((v) => {
-      const padre = typeof v.meta.parentAgentId === 'string' ? v.meta.parentAgentId.trim() : '';
+      const padre = idLanciatore(v.meta);
       return padre && v.meta.finished !== true && !chiusi.has(padre) && Number.isFinite(v.ms) && adesso - v.ms < soglia;
     })
     .map((v) => ({
