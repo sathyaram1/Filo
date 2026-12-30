@@ -7,17 +7,25 @@
   <link rel="stylesheet" href="filo://style/theme.css" />
   <link rel="stylesheet" href="filo://style/pages.css" />
   <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/avvisiTempo.js"></script>
   <script src="filo://shared/pageBootstrap.js"></script>
   <script src="filo://shared/politicaModelli.js"></script>
+  <script src="filo://shared/modelli.js"></script>
   <script src="filo://shared/constants.js"></script>
   <script src="filo://shared/contenutoEsterno.js"></script>
   <script src="filo://shared/messages.js"></script>
   <script src="filo://shared/i18n.js"></script>
   <script src="filo://shared/tasti.js"></script>
+  <script src="filo://shared/disposizioneIcone.js"></script>
+  <script src="filo://shared/combinazioni.js"></script>
   <script src="filo://shared/storage.js"></script>
   <script src="filo://shared/confirmUi.js"></script>
   <script src="filo://shared/caselleAlSicuro.js"></script>
   <script src="filo://shared/vociImpostazioni.js"></script>
+  <script src="filo://shared/pagineDelicate.js"></script>
+  <script src="filo://shared/livelliPrivacy.js"></script>
+  <script src="filo://shared/cambi.js"></script>
+  <script src="filo://shared/menuImpostazioni.js"></script>
   <script src="filo://shared/nomiSito.js"></script>
 </head>
 <body>
@@ -44,6 +52,7 @@
         <span id="spellcheckAutomatica-label"></span>
       </label>
       <p class="sn-muted" id="spellcheckAutomatica-desc"></p>
+      <label class="sn-switch-row" style="display:flex;align-items:center;gap:10px;font-weight:600;">
         <input type="checkbox" id="spellcheckSegnaposti" />
         <span id="spellcheckSegnaposti-label"></span>
       </label>
@@ -57,12 +66,6 @@
       <p class="sn-chain-warn" id="blocklistError" role="alert" aria-live="polite" hidden></p>
     </section>
 
-    <section>
-      <h2 id="h-categories"></h2>
-      <p class="sn-muted">Le categorie create dall'AI quando salvi una scheda. Puoi rinominarle o eliminarle.</p>
-      <div id="categoriesList" class="sn-cat-list"></div>
-      <p id="categoriesEmpty" class="sn-muted" hidden></p>
-    </section>
 
     <section>
       <h2 id="h-shortcuts"></h2>

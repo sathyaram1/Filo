@@ -37,9 +37,48 @@
     return esito;
   }
 
+  // ── I nomi scelti da altri nella riga di un'azione o di un avviso (#3462) ──
+  // `nomiDi` sull'evento: di chi è il nome che la riga mostra, quando non l'ha scelto l'utente né Filo. Lo decide chi
+  // scrive l'evento, che sa da dove viene; quanto pesa lo dice SN_ACTION_LEVELS.fonteDiAccaduto.
+  const NOMI_DI = Object.freeze(['scaricati', 'bluetooth', 'wifi', 'volume', 'batteria', 'pagine', 'etichette', 'timer']);
+  // Per il tipo dell'avviso (contatoriFinestra.js). Un tipo nuovo si dichiara qui, o fra quelli scritti tutti da Filo in
+  // tests/unit/nomiDiAltri.test.mjs. `doppio_ctrl` nomina le cuffie, `osserva` le chat, `indirizzo_fermato` il percorso.
+  const AVVISI_COI_NOMI = Object.freeze({
+    download_avviato: 'scaricati', download_finito: 'scaricati', download_failed: 'scaricati', download_nome_dato: 'scaricati',
+    download_senza_nome: 'scaricati', nome_rimesso: 'scaricati', nome_non_rimesso: 'scaricati', file_ritrovato: 'scaricati', download_tolto: 'scaricati',
+    file_non_aperto: 'scaricati', cartella_non_aperta: 'scaricati', allegati_non_caricati: 'scaricati',
+    bluetooth_acceso: 'bluetooth', doppio_ctrl: 'bluetooth',
+    scheda_ponte_chiusa: 'pagine', pagine_salvate_tetto: 'pagine', indirizzo_fermato: 'pagine', osserva: 'pagine',
+    timer_scaduto: 'timer',
+    // La domanda di salvare ripete i campi del modulo, che può aver compilato il sito (#1762).
+    dati_salvati: 'etichette',
+  });
+  const nomiNellAvviso = (tipo) => (Object.hasOwn(AVVISI_COI_NOMI, String(tipo)) ? AVVISI_COI_NOMI[tipo] : '');
+
+  const CAMPI_NOME = ['nome', 'dispositivo', 'rete', 'ssid', 'indirizzo', 'programma', 'uscita', 'microfono', 'candidati'];
+  // `titolo` ed `etichetta`: il titolo della pagina e il testo del pulsante che il main ha trovato, con le loro parole
+  // nella riga. Il titolo di una conversazione non è di un sito. `esitoSistema`: la risposta di una porta del sistema.
+  function nomiNellAzione({ nome, parametri, esito, titolo, etichetta, esitoSistema } = {}) {
+    if (nome === 'BLUETOOTH' || nome === 'WIFI' || nome === 'VOLUME') {
+      const p = { ...(oggetto(parametri) ? parametri : {}) };
+      const r = oggetto(esitoSistema) ? esitoSistema : {};
+      return CAMPI_NOME.some((k) => stringa(p[k]) || stringa(r[k]) || (Array.isArray(r[k]) && r[k].length)) ? nome.toLowerCase() : '';
+    }
+    // Il programma chiuso o la scheda sospesa (#2407): nei parametri c'è già il nome vero, letto dal computer.
+    if (nome === 'BATTERIA') return oggetto(parametri) && (parametri.chiudi || parametri.sospendi) ? 'batteria' : '';
+    const e =oggetto(esito) ? esito : {};
+    const detto = `${e.fatto || ''} ${e.errore || ''}`.replace(/\s+/g, ' ');
+    const mostra = (s) => {
+      const t = String(s || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      return !!t && detto.includes(t);
+    };
+    if (mostra(etichetta)) return 'etichette';
+    return mostra(titolo) && !/_CHAT$/.test(String(nome)) ? 'pagine' : '';
+  }
+
   // La ricerca scritta nell'indirizzo di un motore o di un sito («cercato orche su YouTube»). Null se non è una ricerca.
   const MOTORI = [
-    { host: /(^|\.)google\.[a-z.]+$/, percorso: /^\/search$/, chiavi: ['q'], nome: 'Google' },
+    { host: /(^|\.)google\.[a-z.]+$/, percorso: /^\/search$/, chiavi: ['q'], nome: 'Google', marchio: 'google' },
     { host: /(^|\.)bing\.com$/, percorso: /^\/search$/, chiavi: ['q'], nome: 'Bing' },
     { host: /(^|\.)duckduckgo\.com$/, percorso: /^\/(html\/?)?$/, chiavi: ['q'], nome: 'DuckDuckGo' },
     { host: /(^|\.)search\.yahoo\.com$/, percorso: /^\/search/, chiavi: ['p'], nome: 'Yahoo' },
@@ -47,16 +86,15 @@
     { host: /(^|\.)startpage\.com$/, percorso: /^\/(sp\/)?search/, chiavi: ['query', 'q'], nome: 'Startpage' },
     { host: /(^|\.)search\.brave\.com$/, percorso: /^\/search$/, chiavi: ['q'], nome: 'Brave' },
     { host: /(^|\.)qwant\.com$/, percorso: /^\/?$/, chiavi: ['q'], nome: 'Qwant' },
-    { host: /(^|\.)yandex\.[a-z.]+$/, percorso: /^\/search/, chiavi: ['text'], nome: 'Yandex' },
+    { host: /(^|\.)yandex\.[a-z.]+$/, percorso: /^\/search/, chiavi: ['text'], nome: 'Yandex', marchio: 'yandex' },
     { host: /(^|\.)baidu\.com$/, percorso: /^\/s$/, chiavi: ['wd'], nome: 'Baidu' },
     { host: /(^|\.)youtube\.com$/, percorso: /^\/results$/, chiavi: ['search_query'], nome: 'YouTube' },
-    { host: /(^|\.)amazon\.[a-z.]+$/, percorso: /^\/s\/?$/, chiavi: ['k'], nome: 'Amazon' },
-    { host: /(^|\.)ebay\.[a-z.]+$/, percorso: /^\/sch\//, chiavi: ['_nkw'], nome: 'eBay' },
+    { host: /(^|\.)amazon\.[a-z.]+$/, percorso: /^\/s\/?$/, chiavi: ['k'], nome: 'Amazon', marchio: 'amazon' },
+    { host: /(^|\.)ebay\.[a-z.]+$/, percorso: /^\/sch\//, chiavi: ['_nkw'], nome: 'eBay', marchio: 'ebay' },
     { host: /(^|\.)wikipedia\.org$/, percorso: /^\/w\/index\.php$/, chiavi: ['search'], nome: 'Wikipedia' },
   ];
-  const PERCORSO_CERCA = /(^|\/)(search|cerca|ricerca|results|risultati|find|suche|recherche|buscar)(\/|$|\.)/i;
-  const CHIAVI_CERCA = ['q', 'query', 'search', 'search_query', 's', 'k', 'term', 'keyword', 'keywords', 'text'];
-
+  // Solo motori e siti riconosciuti: un qualunque sito può portare a un suo «/search?q=…» con le parole che vuole, e
+  // quelle non sono una ricerca dell'utente (#2293). Della pagina resta il titolo, come delle altre.
   function ricercaNellIndirizzo(url) {
     let u;
     try { u = new URL(String(url || '')); } catch (_) { return null; }
@@ -69,7 +107,11 @@
       }
       return '';
     };
-    const motore = MOTORI.find((m) => m.host.test(host));
+    // Un marchio con un dominio per paese vale solo sui suoi domini veri, con la regola dell'accesso Google: non
+    // google.inganno.com, google.xyz, google.blogspot.com o google.com.de, che chiunque può prendere (#2293).
+    const G = global.SN_DOMINI_GOOGLE || (typeof require === 'function' ? require('./dominiGoogle.js') : null);
+    const delMotore = (m) => !m.marchio || (!!G && G.delMarchio(host, m.marchio));
+    const motore = MOTORI.find((m) => m.host.test(host) && delMotore(m));
     if (motore) {
       if (!motore.percorso.test(u.pathname)) return null;
       const testo = leggi(motore.chiavi);
@@ -77,10 +119,7 @@
     }
     const SC = global.SN_SITI_COMUNI;
     const r = SC && typeof SC.riconosci === 'function' ? SC.riconosci(u.href) : null;
-    if (r && r.tipo === 'cerca' && stringa(r.parole)) return { testo: r.parole.trim(), sito: r.sito };
-    if (!PERCORSO_CERCA.test(u.pathname)) return null;
-    const testo = leggi(CHIAVI_CERCA);
-    return testo ? { testo, sito: host } : null;
+    return r && r.tipo === 'cerca' && stringa(r.parole) ? { testo: r.parole.trim(), sito: r.sito } : null;
   }
 
   // ── Il sistema: solo i cambi che contano, non ogni punto di batteria ──
@@ -175,6 +214,14 @@
         : { type: 'DIMENTICA', ...(oggetto(m.lezione) ? { lezione: m.lezione } : { modulo: m.modulo, riga: m.riga }) }),
       riuscita: (r) => riuscito(r) && r.tolta === true,
     },
+    filo_diario_riga: {
+      azione: (m) => {
+        if (m.cosa === 'per_sempre') return { type: 'DIMENTICA', per_sempre: true, id: m.id };
+        if (m.cosa === 'togli' || (m.cosa === 'correggi' && !testo(m.testo))) return { type: 'DIMENTICA', id: m.id };
+        return m.cosa === 'correggi' ? { type: 'CORREGGI_MEMORIA', nuovo: testo(m.testo) } : null;
+      },
+      riuscita: (r) => riuscito(r) && (r.corretta === true || r.tolta === true || r.cancellata === true),
+    },
     filo_memory_forever: { azione: (m) => ({ type: 'DIMENTICA', per_sempre: true, id: m.id }), riuscita: (r) => riuscito(r) && !!r.cancellata },
     permessi_siti_togli: {
       azione: (m) => ({ type: 'TOGLI_PERMESSO_SITO', sito: m.origine, permesso: m.parte }),
@@ -187,7 +234,25 @@
     },
     remove_archived_tab: { azione: () => ({ type: 'CANCELLA_ARCHIVIO', quante: 1 }), riuscita: riuscito },
     clear_archived_tabs: { azione: () => ({ type: 'CANCELLA_ARCHIVIO', tutte: true }), riuscita: riuscito },
-    carte_home_modifica: { azione: (m) => (oggetto(m.mossa) ? { ...m.mossa, type: 'CARTA_HOME' } : null), riuscita: riuscito },
+    cache_svuota: { azione: () => ({ type: 'SVUOTA_CACHE' }), riuscita: riuscito },
+    // Le voci del computer che la home mette o toglie da sé (`colloca`, #2781.1) non sono un gesto: l'utente non ha mosso niente.
+    carte_home_modifica: {
+      azione: (m) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' ? { ...m.mossa, type: 'CARTA_HOME' } : null),
+      riuscita: riuscito,
+    },
+    // La barra dei siti (#1803): l'icona trovata e salvata da sé non è un gesto. `cosa`: il nome della voce toccata.
+    barra_siti_modifica: {
+      azione: (m) => {
+        const x = oggetto(m.mossa) ? m.mossa : null;
+        if (!x || !['aggiungi', 'togli', 'rinomina', 'sposta'].includes(x.tipo)) return null;
+        const a = { type: 'BARRA_SITI', operazione: x.tipo };
+        const cosa = x.tipo === 'aggiungi' ? (x.percorso || x.url) : x.cosa;
+        if (stringa(cosa)) a.elemento = cosa;
+        if (stringa(x.nome)) a.nome = x.nome;
+        return a;
+      },
+      riuscita: riuscito,
+    },
     calendar_add: { azione: (m) => (oggetto(m.evento) ? { ...m.evento, type: 'EVENTO_CALENDARIO' } : null), riuscita: riuscito },
     submit_feedback: {
       azione: (m) => {
@@ -213,6 +278,6 @@
 
   global.SN_FILO_ACCADUTI = {
     parametriAzione, esitoAzione, ricercaNellIndirizzo, cambiSistema, SOGLIE_BATTERIA, cambiEditor, RAFFICA_MS,
-    GESTI, gestoComeAzione,
+    GESTI, gestoComeAzione, NOMI_DI, AVVISI_COI_NOMI, nomiNellAvviso, nomiNellAzione,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

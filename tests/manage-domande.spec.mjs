@@ -153,6 +153,22 @@ async function mainFinto(page) {
   });
 }
 
+// Una marca di direzione non rigira il testo di una domanda non fidata sotto gli occhi dell'owner (#1502).
+test('domanda non fidata: i caratteri invisibili si leggono per esteso, in elenco e nella domanda', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const RLO = '\u202E';
+  await apriDomande(page, [domanda(8, {
+    titolo: `Approva${RLO}aivihcrA`,
+    opzioni: [{ testo: `Archivia${RLO}`, pro: `ok${RLO}`, azione: { tipo: 'archivia', feedbackId: 'fb902' } }],
+  })]);
+  const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-8"]');
+  await expect(dq.locator('.mg-dq-titolo')).toHaveText('Approva⟨U+202E⟩aivihcrA');
+  await expect(dq.locator('.mg-dq-opzione-testo')).toHaveText('Archivia⟨U+202E⟩');
+  await expect(dq.locator('.mg-dq-pro')).toContainText('ok⟨U+202E⟩');
+  await expect(page.locator('.mg-domanda-titolo').first()).toHaveText('Approva⟨U+202E⟩aivihcrA');
+  await expect(dq.locator('.mg-dq-azione')).toHaveCount(1);
+});
+
 test('la domanda si legge intera: contesto, problema, opzioni, consiglio, fiducia; il testo non diventa codice', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apriDomande(page, [COMPLETA]);
@@ -248,6 +264,36 @@ test('applica il consiglio sulla scelta: prima l’elenco delle etichette, le un
   await expect(btn).toHaveText('Applica il consiglio (2)');
 });
 
+// #1790.1: in blocco, una ripresa su un lavoro che non era fermo non si dice «fatto»: sta a parte, col perché del server.
+test('applica il consiglio in blocco: la ripresa accodata sta a parte, con lo stato del lavoro', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const riprendi = (fid) => ({ opzioni: [{ testo: 'Riprendi', azione: { tipo: 'riprendi', feedbackId: fid } }], consiglio: { opzione: 0, perche: 'Sì.' } });
+  await apriDomande(page, [domanda(21, riprendi('fb901')), domanda(22, riprendi('fb902'))]);
+  await mainFinto(page);
+  await page.evaluate(() => {
+    const prima = window.filo.message;
+    window.filo.message = async (msg) => {
+      if (!msg || msg.type !== 'domande_consiglio') return prima(msg);
+      window.__domande.push(msg);
+      return { ok: true, esiti: [
+        { id: 'D-21', ok: true, etichetta: 'Riprendi #901', esito: { ok: true, azione: { tipo: 'riprendi', feedbackId: 'fb901' } } },
+        { id: 'D-22', ok: true, etichetta: 'Riprendi #902', esito: { ok: true, azione: { tipo: 'riprendi', feedbackId: 'fb902' }, accodata: true, statoLavoro: 'todo' } },
+      ] };
+    };
+  });
+  await page.locator('#mgDomandeTutte').check();
+  await page.locator('#mgDomandeConsiglioSel').click();
+  const box = page.locator('#mgDomandeConferma');
+  await box.locator('button', { hasText: 'Applica' }).click();
+  await expect(box).toContainText('Applicato a una domanda:');
+  await expect(box).toContainText('Decisione accodata per una domanda, il lavoro resta dov\'è:');
+  const accodata = box.locator('li', { hasText: 'D-22' });
+  await expect(accodata).toContainText('non era fermo: è in coda, la decisione resta accodata');
+  await expect(box.locator('.mg-dom-conferma-ok + ul li')).toHaveCount(1);
+  await expect(box.locator('.mg-dom-conferma-ok + ul li')).toContainText('D-21');
+  await page.screenshot({ path: 'tests/.shots/manage-domande-consiglio-accodata.png' });
+});
+
 test('un gruppo si apre come un blocco solo', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apriDomande(page, [
@@ -316,10 +362,46 @@ test('una domanda in smistamento sta nella sua scheda e lo dice; una smistata co
   await page.locator('.mg-tab[data-tab="domande-smistamento"]').click();
   await page.locator('#mgDomandeLista .mg-domanda').first().click();
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-20"]');
-  await expect(dq.locator('.mg-dq-esito')).toHaveText('La sta smistando un agente: ti arriva riscritta, o si chiude da sola se è un guasto o se una decisione già presa la copre.');
-  await expect(dq.locator('.mg-dq-testo')).toHaveCount(0);
+  await expect(dq.locator('.mg-dq-esito')).toHaveText('La sta smistando un agente: ti arriva riscritta, o si chiude da sola se è un guasto, se ripete una domanda ancora aperta, se una decisione già presa la copre o se non è una scelta che spetta a te. Se rispondi adesso, vale la tua risposta.');
+  // L'owner non aspetta lo smistamento (#2702): la casella c'è.
+  await expect(dq.locator('.mg-dq-testo')).toHaveCount(1);
   await dq.screenshot({ path: 'tests/.shots/manage-domande-smistamento.png' });
   await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
   await page.locator('#mgDomandeLista .mg-domanda').first().click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"] .mg-dq-esito')).toHaveText('Era un guasto: l’ha preso un feedback del difetto, e il lavoro fermo lo aspetta.');
+});
+
+// #3478: con un principio già scritto, o su un rilievo della verifica, risponde il manutentore: l'owner la ritrova in archivio.
+test('una domanda passata al manutentore non è da rispondere, e in archivio dice chi l’ha presa e perché', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const passata = domanda(24, {
+    stato: 'chiusa', titolo: 'Barra della scheda larga o stretta?', esito: { ok: true, smistata: 'manutentore' },
+    conversazione: [{ autore: { tipo: 'biglietto', ruolo: 'smistamento', fiducia: 'fidato' }, ora: ora - 500, tipo: 'esito', testo: 'Non è una scelta tua: la decide il manutentore, che risponde con una nota sul lavoro.' }],
+  });
+  await apriDomande(page, [passata, IMPORTANTE]);
+  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
+  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await page.locator('#mgDomandeLista .mg-domanda[data-id="D-24"]').click();
+  const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-24"]');
+  await expect(dq.locator('.mg-dq-esito')).toHaveText('Non toccava a te: l’ha presa il manutentore.');
+  await expect(dq.locator('.mg-dq-turno')).toContainText('risponde con una nota sul lavoro');
+  await dq.screenshot({ path: 'tests/.shots/manage-domande-manutentore.png' });
+});
+
+// #1928: lo smistamento chiude un doppione sulla domanda viva che chiede la stessa scelta; l'archivio dice quale, e ci porta.
+test('una domanda chiusa come doppione dice di quale e il collegamento apre quella da rispondere', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const doppia = domanda(22, { stato: 'chiusa', titolo: 'Tenere Haiku o passare a Kimi?', esito: { ok: true, smistata: 'doppione', doppioneDi: 'D-8' } });
+  const senzaNumero = domanda(23, { stato: 'chiusa', titolo: 'Stessa scelta', esito: { ok: true, smistata: 'doppione' } });
+  await apriDomande(page, [doppia, senzaNumero, IMPORTANTE]);
+  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
+  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await page.locator('#mgDomandeLista .mg-domanda[data-id="D-23"]').click();
+  await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-23"] .mg-dq-esito')).toHaveText('Chiedeva la stessa scelta di un’altra domanda: rispondi lì.');
+  await page.locator('#mgDomandeLista .mg-domanda[data-id="D-22"]').click();
+  const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-22"]');
+  await expect(dq.locator('.mg-dq-esito')).toHaveText('Chiedeva la stessa scelta di D-8: rispondi lì.');
+  await dq.screenshot({ path: 'tests/.shots/manage-domande-doppione.png' });
+  await dq.locator('.mg-dq-esito .mg-dq-legame[data-domanda="D-8"]').click();
+  await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-8"]')).toBeVisible();
 });

@@ -16,7 +16,8 @@ async function tutte(opts) {
   // Un ritocco fuso nel cambio di prima non ne cambia né il numero né l'id: lo dice la sua ora (`agg`).
   const firma = `${incog ? 'i' : 'n'}|${dati.pos}|${cambi.length}|${cambi.map((c) => `${c.id}${c.agg || ''}${c.annullatoDa ? '~' : ''}`).join(',').slice(-4000)}`;
   if (memo && memo.firma === firma) return memo;
-  const elementi = C().elementi({ chats: dati.chats, pagine: dati.pagine, cambi, qui: dati.qui });
+  const riflessioni = await F().accaduti({ tipi: [globalThis.SN_FILO_EVENTI.TIPI.RIFLESSIONE] }, opts);
+  const elementi = C().elementi({ chats: dati.chats, pagine: dati.pagine, cambi, riflessioni, qui: dati.qui });
   memo = { firma, dati, cambi, elementi, ultimo: piuRecente(elementi) };
   return memo;
 }
@@ -82,37 +83,73 @@ async function serveGiornata(opts) {
 
 // Una frase intera («la discussione di ieri sulla coscienza») non trova niente se pretende ogni parola: allora si cerca
 // con le parole che distinguono, come faceva la Cronologia, e la risposta lo dice (`allargata`).
-function cercaIn(fonti, q) {
-  const r = C().cerca(fonti, q);
-  if (r.messaggi.length || r.pagine.length) return r;
-  const CA = globalThis.SN_CHAT_ARCHIVE;
-  const forti = CA && CA.terminiCheDistinguono ? CA.terminiCheDistinguono(r.termini, q) : [];
-  if (!forti.length || forti.length >= r.termini.length) return r;
-  const largo = C().cerca(fonti, forti.join(' '), { largo: true });
-  if (largo.messaggi.length || largo.pagine.length) return { ...largo, allargata: true };
-  // Ultimo passo: almeno una parola che distingue, prima chi ne ha di più.
-  const conti = new Map();
-  for (const w of forti) {
-    const uno = C().cerca(fonti, w, { largo: true });
-    for (const v of [...uno.messaggi, ...uno.pagine]) {
-      const k = v.k === 'msg' ? `m|${v.chat}|${v.i}` : `p|${v.url}`;
-      const c = conti.get(k);
-      if (c) c.n += 1; else conti.set(k, { v, n: 1 });
-    }
+// Le parole e l'ordine sono quelli della ricerca a parole (filoCoda.cerca, #1295.1). Se le parole che distinguono sono
+// già tutte quelle della ricerca stretta, allargare non trova niente di nuovo.
+const MAX = 40;
+const trovato = (r) => r.messaggi.length > 0 || r.pagine.length > 0;
+function cercaIn(fonti, q, { max = MAX } = {}) {
+  const r = C().cerca(fonti, q, { max });
+  if (trovato(r)) return r;
+  const largo = C().cerca(fonti, q, { max, largo: true });
+  const forti = largo.termini;
+  if (!forti.length || (forti.length >= r.termini.length && forti.every((w) => r.termini.includes(w)))) return r;
+  if (trovato(largo)) return { ...largo, allargata: true };
+  // Ultimo passo: almeno una parola che distingue, prima chi ne parla di più.
+  const una = C().cerca(fonti, q, { max, largo: true, una: true });
+  return trovato(una) ? { ...una, allargata: true } : r;
+}
+
+// Cosa trova una parola imparata: la ricerca con la parola cambiata, o la parola da sola («bollette di casa» trova la
+// pagina di «enel energia» anche se lì «casa» non c'è). Sempre con tutte le sue parole: allargata aggiungerebbe rumore.
+function conAltra(fonti, alt) {
+  const r = C().cerca(fonti, alt.q, { max: Infinity });
+  return trovato(r) ? r : C().cerca(fonti, alt.a, { max: Infinity });
+}
+
+// Le parole imparate dalla riflessione (#3450) si aggiungono sempre a ciò che la ricerca trova da sé: chi non trova
+// «bollette» lo scrive in chat, e quel messaggio non è la risposta. `imparate` dice quali hanno portato qualcosa.
+async function conParoleImparate(fonti, q) {
+  let alternative = [];
+  try { alternative = globalThis.SN_PAROLE_BARRA.alternative(q, (await globalThis.SN_STORAGE.getSettings()).paroleBarra); } catch (_) {}
+  if (!alternative.length) return cercaIn(fonti, q);
+  const r = cercaIn(fonti, q, { max: Infinity });
+  const viste = new Set([...r.messaggi.map((m) => `${m.chat}|${m.i}`), ...r.pagine.map((p) => p.url)]);
+  const nuovo = (k) => !viste.has(k) && !!viste.add(k);
+  const messaggi = [];
+  const pagine = [];
+  const imparate = [];
+  for (const alt of alternative) {
+    const altra = conAltra(fonti, alt);
+    const m = altra.messaggi.filter((x) => nuovo(`${x.chat}|${x.i}`));
+    const p = altra.pagine.filter((x) => nuovo(x.url));
+    if (!m.length && !p.length) continue;
+    messaggi.push(...m);
+    pagine.push(...p);
+    imparate.push({ chiave: alt.chiave, parola: alt.parola, a: alt.a });
   }
-  if (!conti.size) return r;
-  const ordine = [...conti.values()].sort((a, b) => b.n - a.n || (Date.parse(b.v.ts) || 0) - (Date.parse(a.v.ts) || 0)).map((x) => x.v);
-  const messaggi = ordine.filter((v) => v.k === 'msg');
-  const pagine = ordine.filter((v) => v.k !== 'msg');
-  return { messaggi: messaggi.slice(0, 40), pagine: pagine.slice(0, 40), termini: forti, tanti: ordine.length, allargata: true };
+  return {
+    ...r, ...(imparate.length ? { imparate } : {}), tanti: (r.tanti || 0) + messaggi.length + pagine.length,
+    messaggi: [...r.messaggi.slice(0, MAX), ...messaggi.slice(0, MAX)], pagine: [...r.pagine.slice(0, MAX), ...pagine.slice(0, MAX)],
+  };
+}
+
+async function fontiDiRicerca(opts) {
+  const { dati } = await tutte(opts);
+  let schede = [];
+  try { schede = await globalThis.SN_ARCHIVED_TABS.list(); } catch (_) { schede = []; }
+  return { chats: dati.chats, pagine: dati.pagine, schede };
+}
+
+// Le parole a cui la barra risponderebbe con `mappa`, ora, cercando `q`: la riflessione lo chiede prima di impararne una.
+async function rispostaImparata(q, mappa, opts) {
+  const fonti = await fontiDiRicerca(opts);
+  return globalThis.SN_PAROLE_BARRA.alternative(q, mappa).some((alt) => trovato(conAltra(fonti, alt)));
 }
 
 // Le conversazioni nascoste (#1295) non stanno fra i risultati: a parte, una riga per conversazione, per rimetterle.
 async function cerca(q, opts) {
-  const { dati } = await tutte(opts);
-  let schede = [];
-  try { schede = await globalThis.SN_ARCHIVED_TABS.list(); } catch (_) { schede = []; }
-  const r = cercaIn({ chats: dati.chats, pagine: dati.pagine, schede }, q);
+  const fonti = await fontiDiRicerca(opts);
+  const r = await conParoleImparate(fonti, q);
   let nascoste = [];
   try { nascoste = await F().chats({ ...(opts || {}), nascoste: 'solo' }); } catch (_) { nascoste = []; }
   if (!nascoste.length) return r;
@@ -137,7 +174,9 @@ async function nascoste(opts) {
     .map((c) => {
       const i = Math.max(0, c.messages.findIndex((m) => m && String(m.text || '').trim()));
       const m = c.messages[i] || {};
-      return { k: 'nascosta', chat: c.id, i, ts: c.closedAt || c.updatedAt || m.ts, role: m.role === 'user' ? 'user' : 'filo', testo: String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 140), titolo: c.title || CA.fallbackTitle(c.messages) };
+      const intero = CA.leggibile(m.text || '');
+      return { k: 'nascosta', chat: c.id, i, ts: c.closedAt || c.updatedAt || m.ts, role: m.role === 'user' ? 'user' : 'filo', testo: intero.replace(/\s+/g, ' ').trim().slice(0, 140), intero, titolo: c.title || CA.fallbackTitle(c.messages),
+        ...(globalThis.SN_FILO_APP.eApp(c.app) ? { app: c.app } : {}) };
     })
     .sort((a, b) => (Date.parse(b.ts) || 0) - (Date.parse(a.ts) || 0));
 }
@@ -201,5 +240,5 @@ async function togliIndirizzo(url, opts) {
   return tolte;
 }
 
-module.exports = { pezzo, chatCorrente, siFonde, serveGiornata, cerca, nascoste, togliPagine, togliIndirizzo, togliSchedeChiuse };
+module.exports = { pezzo, chatCorrente, siFonde, serveGiornata, cerca, rispostaImparata, nascoste, togliPagine, togliIndirizzo, togliSchedeChiuse };
 globalThis.SN_CODA_FILO = module.exports;

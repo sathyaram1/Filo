@@ -26,15 +26,16 @@
   const BOZZE_KEY = 'filo.gestione.ricorrenti.bozze';
   // La settimana dell'owner parte dal lunedì (ricorrenti.js): la domenica va in fondo.
   const SETTIMANA = [1, 2, 3, 4, 5, 6, 0];
-  const CAMPI = ['nome', 'testo', 'giorni', 'ora', 'ambito', 'urgenza', 'modello', 'sforzo', 'attivo', 'domandaFineTurno'];
+  const CAMPI = ['nome', 'testo', 'giorni', 'ora', 'ambito', 'urgenza', 'modello', 'sforzo', 'tettoUsd', 'attivo', 'domandaFineTurno'];
   // Come i ricorrenti iniziali (§4.1): Opus a sforzo high, perché nessun ricorrente costruisce codice da zero.
+  // Il tetto vuoto è quello automatico (#2303): il doppio della mediana delle ultime corse.
   const PREDEFINITO = Object.freeze({
     nome: '', testo: '', giorni: [0, 1, 2, 3, 4, 5, 6], ora: '06:00', ambito: 'lavoro', urgenza: K.URGENZA.nuovo,
-    modello: 'opus', sforzo: 'high', attivo: true, domandaFineTurno: '',
+    modello: 'opus', sforzo: 'high', tettoUsd: '', attivo: true, domandaFineTurno: '',
   });
   // Un campo che il server non ha mandato resta vuoto: un default lì cambierebbe il ricorrente senza che l'owner lo veda.
   const VUOTO = Object.freeze({
-    nome: '', testo: '', giorni: [], ora: '', ambito: '', urgenza: '', modello: '', sforzo: '', attivo: true, domandaFineTurno: '',
+    nome: '', testo: '', giorni: [], ora: '', ambito: '', urgenza: '', modello: '', sforzo: '', tettoUsd: '', attivo: true, domandaFineTurno: '',
   });
 
   const el = {
@@ -51,8 +52,9 @@
     avviso: '',
     ricorrenti: [],
     ambiti: [],
+    scala: null,
     modifica: new Set(),
-    // Per ricorrente (NUOVO per quello da creare) solo i campi toccati: il resto segue il server (patterns/una-pagina-di-impostazioni-manda-solo-quello-che-tocchi.md).
+    // Per ricorrente (NUOVO per quello da creare) solo i campi toccati: il resto segue il server.
     bozze: new Map(),
     msgModulo: new Map(),
     conferma: '',
@@ -181,7 +183,10 @@
     const box = nodo('div', 'mg-rc-rapporto');
     const aperto = stato.rapporti.has(r.id);
     const chi = p.compitoId ? ` di ${p.compitoId}` : '';
-    const b = nodo('button', 'mg-rc-rapporto-apri', `Rapporto${chi}${p.scrittoIl ? ` · ${R.quandoTesto(p.scrittoIl)}` : ''}`, 'Cosa ha fatto l’ultima istanza e da dove riparte la prossima');
+    // Un parziale (#2303.1) è il punto di una corsa ancora al lavoro o fermata a metà, non il suo esito.
+    const nome = p.parziale === true ? 'Rapporto parziale' : 'Rapporto';
+    const b = nodo('button', 'mg-rc-rapporto-apri', `${nome}${chi}${p.scrittoIl ? ` · ${R.quandoTesto(p.scrittoIl)}` : ''}`,
+      p.parziale === true ? 'Dove era arrivata l’ultima istanza: la prossima riparte da qui' : 'Cosa ha fatto l’ultima istanza e da dove riparte la prossima');
     b.type = 'button';
     b.dataset.azione = 'rapporto';
     b.setAttribute('aria-expanded', aperto ? 'true' : 'false');
@@ -248,7 +253,7 @@
     const occ = stato.occupato.get(r.id);
     const e = stato.esito.get(r.id);
     // Quando cambia una di queste il contenitore vivo si rifà (dalla bozza, se c'è); altrimenti resta, modulo compreso.
-    li.dataset.state = [r.attivo === false ? 0 : 1, r.modificatoIl || 0, (r.rapporto && r.rapporto.scrittoIl) || 0,
+    li.dataset.state = [r.attivo === false ? 0 : 1, r.modificatoIl || 0, (r.rapporto && r.rapporto.scrittoIl) || 0, tettoTesto(r.tetto),
       occ ? `${occ.azione}${occ.valore}` : '', e ? e.testo : '', stato.msgModulo.has(r.id) ? stato.msgModulo.get(r.id).testo : ''].join('|');
 
     const testa = nodo('div', 'mg-rc-testa');
@@ -261,6 +266,7 @@
       nodo('span', '', `ambito ${r.ambito || '?'}`, ambitoTitolo(a)),
       nodo('span', '', `urgenza ${r.urgenza}`, 'Più alta passa prima'),
       nodo('span', '', K.modelloTesto(r.modello, r.sforzo), 'Modello e sforzo di ogni istanza'),
+      nodo('span', 'mg-rc-tetto', tettoTesto(r.tetto), stimaTesto(r.tetto, r)),
     );
     const sotto2 = nodo('div', 'mg-cp-sotto mg-rc-quando');
     if (r.attivo === false) sotto2.append(nodo('span', '', 'spento: non parte'));
@@ -282,6 +288,24 @@
     if (sotto2.children.length) li.append(sotto2);
     li.append(vivo);
     return li;
+  }
+
+  // ── Il tetto di costo della corsa (#2303) ────────────────────────────────
+
+  const dollari = (n) => `${(Math.round(Number(n) * 100) / 100).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 0, maximumFractionDigits: 2 })} $`;
+
+  function tettoTesto(t) {
+    if (!t || !(Number(t.usd) > 0)) return 'senza tetto';
+    return `tetto ${dollari(t.usd)}${t.da === 'corse' ? ' (automatico)' : ''}`;
+  }
+
+  const alMese = (t, { giorni, ora }) => Number(t.mediana) * (Array.isArray(giorni) ? giorni.length : 0) * R.oreDi(ora).length * 52 / 12;
+
+  /** La stima accanto al tetto: quanto costa di solito una corsa, e al mese con la cadenza scelta. */
+  function stimaTesto(t, cadenza) {
+    const regola = `Oltre il tetto la corsa si ferma e la prossima riparte dal suo rapporto parziale. Vuoto: il doppio della mediana delle ultime corse finite col rapporto, mai meno della più cara di loro né di ${dollari(R.TETTO_COSTO.minimo)}.`;
+    if (!t || !(Number(t.corse) > 0)) return `${regola} Nessuna corsa finita col rapporto ancora: finché non ne finisce una, il tetto automatico non c’è.`;
+    return `${regola} Una corsa costa di solito ${dollari(t.mediana)} (mediana di ${t.corse}), circa ${dollari(Math.round(alMese(t, cadenza)))} al mese.`;
   }
 
   // ── Il modulo ────────────────────────────────────────────────────────────
@@ -357,8 +381,10 @@
       });
       giorni.append(b);
     }
-    const oraIn = campo('input', 'ora', { type: 'time', value: String(v.ora || '') });
-    cadenza.append(scelta('Giorni', giorni), scelta('Ora', oraIn, 'Ora italiana'), prev);
+    // Testo e non type=time: un ricorrente può passare più volte al giorno, e la riga accanto dice cosa ha capito.
+    const oraIn = campo('input', 'ora', { type: 'text', placeholder: '06:30, 18:30', value: String(v.ora || '') });
+    oraIn.classList.add('mg-rc-ore');
+    cadenza.append(scelta('Giorni', giorni), scelta('Ora', oraIn, 'Ora italiana; più ore si separano con la virgola'), prev);
 
     const scelte = nodo('div', 'mg-cp-scelte');
     const ambito = campo('select', 'ambito');
@@ -373,10 +399,20 @@
     sforzo.append(new Option('dell’agente', ''));
     for (const s of K.SFORZI) sforzo.append(new Option(s, s));
     sforzo.value = String(v.sforzo || '');
+    const cur = id === NUOVO ? null : trova(id);
+    const auto = cur && cur.tetto && cur.tetto.da !== 'owner' ? Number(cur.tetto.usd) : NaN;
+    const tetto = campo('input', 'tettoUsd', {
+      type: 'text', inputMode: 'decimal', value: v.tettoUsd === null || v.tettoUsd === undefined ? '' : String(v.tettoUsd),
+      placeholder: auto > 0 ? `automatico, ${dollari(auto)}` : 'automatico',
+    });
+    tetto.className = 'mg-auto-number mg-rc-tetto-campo';
+    const stima = nodo('span', 'mg-rc-tetto-stima', cur && cur.tetto && cur.tetto.corse > 0
+      ? `di solito ${dollari(cur.tetto.mediana)} a corsa, circa ${dollari(Math.round(alMese(cur.tetto, v)))} al mese` : 'nessuna corsa finita col rapporto ancora');
     scelte.append(
       scelta('Ambito', ambito, 'Cosa può fare l’agente: l’elenco degli ambiti è in fondo alla scheda'),
-      scelta('Urgenza', urgenza, 'Più alta passa prima. I feedback a priorità 3 stanno da 50 in su, «Gestisci la risposta» a 47.'),
+      scelta('Urgenza', urgenza, K.urgenzaAiuto(stato.scala)),
       scelta('Modello', modello), scelta('Sforzo', sforzo),
+      scelta('Tetto a corsa ($)', tetto, stimaTesto(cur && cur.tetto, v)), stima,
     );
     // Uno che c'è già si accende e si spegne dalla sua levetta, subito: una seconda nel modulo varrebbe solo al salvataggio.
     if (id === NUOVO) {
@@ -584,6 +620,9 @@
     stato.errore = '';
     stato.ricorrenti = (Array.isArray(r.ricorrenti) ? r.ricorrenti : []).filter((x) => x && typeof x.id === 'string' && x.id);
     stato.ambiti = Array.isArray(r.ambiti) && r.ambiti.length ? r.ambiti.filter((a) => a && typeof a.nome === 'string') : (A ? A.elenco() : []);
+    stato.scala = r.scala || null;
+    // Un modulo aperto non si rifà per la scala: il suo aiuto si aggiorna dov'è.
+    for (const u of document.querySelectorAll('#panel-ricorrenti [data-campo="urgenza"]')) u.parentElement.title = K.urgenzaAiuto(stato.scala);
     // Una bozza di un ricorrente che non c'è più non ha dove stare.
     for (const id of [...stato.bozze.keys()]) {
       if (id !== NUOVO && !trova(id)) { stato.bozze.delete(id); stato.modifica.delete(id); }
@@ -629,7 +668,9 @@
   // Un esito riuscito dice che è andata e poi lascia il posto; un errore resta finché non si rifà qualcosa.
   function esitoBreve(id, e) {
     stato.esito.set(id, e);
-    setTimeout(() => { if (stato.esito.get(id) === e) { stato.esito.delete(id); disegna(); } }, 8000);
+    // Quanto resta lo dice la durata degli avvisi delle Preferenze (#1289); a 0 resta finché non si rifà qualcosa.
+    const ms = window.SN_AVVISI.durata(8000);
+    if (ms > 0) setTimeout(() => { if (stato.esito.get(id) === e) { stato.esito.delete(id); disegna(); } }, ms);
   }
 
   async function scrivi(id, azione, msg) {
@@ -740,7 +781,7 @@
 
   async function chiediTogli(id, e, b) {
     if (stato.occupato.has(id)) return;
-    // La coda di un doppio clic non conferma (patterns/una-conferma-sul-posto-tiene-ferma-la-sua-scatola.md).
+    // La coda di un doppio clic non conferma.
     if (e && e.detail > 1) return;
     if (stato.conferma !== id) {
       const box = b && b.getBoundingClientRect();

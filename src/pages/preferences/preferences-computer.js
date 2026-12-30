@@ -1,0 +1,101 @@
+// Preferenze → Filo e il computer: aggiornamenti, schermo, altre applicazioni, nomi dei file scaricati, Bluetooth, batteria.
+// Gli aiuti (`$`, `persist`) li passa preferences.js.
+(function () {
+  'use strict';
+
+  const { SONDAGGIO_BT, sondaggioBluetooth, sceltaAccesi } = window.SN_CONST;
+
+  let $ = null;
+  let persist = null;
+
+  function opzioniOreAggiornamenti() {
+    const sel = $('aggiornamentiOgniOre');
+    sel.textContent = '';
+    for (const h of window.SN_CONST.AGGIORNAMENTI_ORE) {
+      const o = document.createElement('option');
+      o.value = String(h);
+      o.textContent = h === 1 ? 'Ogni ora' : `Ogni ${h} ore`;
+      sel.appendChild(o);
+    }
+  }
+
+  function valoreDelCampo(k) {
+    switch (k) {
+      case 'schermo.guarda': return $('schermoGuarda').checked;
+      case 'schermo.fotoAllAssistente': return $('schermoFotoAssistente').checked;
+      case 'fogli.inFilo': return $('fogliInFilo').checked;
+      case 'nomiSensati.scaricamenti': return $('nomiSensatiScaricamenti').checked;
+      case 'altreApp.enabled': return $('altreAppEnabled').checked;
+      case 'aggiornamenti.automatici': return $('aggiornamentiAutomatici').checked;
+      case 'aggiornamenti.installa': return $('aggiornamentiInstalla').value === 'chiusura' ? 'chiusura' : 'avvio';
+      case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti({ aggiornamenti: { ogniOre: Number($('aggiornamentiOgniOre').value) } });
+      case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
+      case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
+      case 'bluetoothAccesi': return sceltaAccesi($('bluetoothAccesi').value);
+      case 'batteriaSuggerimenti': return $('batteriaSuggerimenti').checked;
+      default: return undefined;
+    }
+  }
+
+  function valoreSalvato(s, k) {
+    switch (k) {
+      case 'schermo.guarda': return !!(s.schermo && s.schermo.guarda === true);
+      case 'schermo.fotoAllAssistente': return !(s.schermo && s.schermo.fotoAllAssistente === false);
+      case 'fogli.inFilo': return !(s.fogli && s.fogli.inFilo === false);
+      case 'nomiSensati.scaricamenti': return !!(s.nomiSensati && s.nomiSensati.scaricamenti === true);
+      case 'altreApp.enabled': return !!(s.altreApp && s.altreApp.enabled === true);
+      case 'aggiornamenti.automatici': return !(s.aggiornamenti && s.aggiornamenti.automatici === false);
+      case 'aggiornamenti.installa': return s.aggiornamenti && s.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
+      case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti(s);
+      case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
+      case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
+      case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
+      case 'batteriaSuggerimenti': return s.batteriaSuggerimenti !== false;
+      default: return undefined;
+    }
+  }
+
+  function riempi(settings, vuole) {
+    if (vuole('schermo.guarda')) $('schermoGuarda').checked = !!(settings.schermo && settings.schermo.guarda === true);
+    if (vuole('schermo.fotoAllAssistente')) $('schermoFotoAssistente').checked = !(settings.schermo && settings.schermo.fotoAllAssistente === false);
+    if (vuole('fogli.inFilo')) $('fogliInFilo').checked = !(settings.fogli && settings.fogli.inFilo === false);
+    if (vuole('nomiSensati.scaricamenti')) $('nomiSensatiScaricamenti').checked = !!(settings.nomiSensati && settings.nomiSensati.scaricamenti === true);
+    if (vuole('altreApp.enabled')) $('altreAppEnabled').checked = !!(settings.altreApp && settings.altreApp.enabled === true);
+    if (vuole('aggiornamenti.automatici')) $('aggiornamentiAutomatici').checked = !(settings.aggiornamenti && settings.aggiornamenti.automatici === false);
+    if (vuole('aggiornamenti.installa')) {
+      $('aggiornamentiInstalla').value = settings.aggiornamenti && settings.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
+    }
+    if (vuole('aggiornamenti.ogniOre')) $('aggiornamentiOgniOre').value = String(window.SN_CONST.oreControlloAggiornamenti(settings));
+    if (vuole('bluetoothSondaggio')) $('bluetoothSondaggio').value = sondaggioBluetooth(settings.bluetoothSondaggio);
+    if (vuole('bluetoothSondaggioFuori')) $('bluetoothSondaggioFuori').value = sondaggioBluetooth(settings.bluetoothSondaggioFuori);
+    if (vuole('bluetoothAccesi')) $('bluetoothAccesi').value = sceltaAccesi(settings.bluetoothAccesi);
+    if (vuole('batteriaSuggerimenti')) $('batteriaSuggerimenti').checked = settings.batteriaSuggerimenti !== false;
+  }
+
+  function preparaTendine() {
+    for (const o of $('bluetoothSondaggio').options) o.value = SONDAGGIO_BT[o.dataset.modo];
+    for (const o of $('bluetoothSondaggioFuori').options) o.value = SONDAGGIO_BT[o.dataset.modo];
+    // #2398 — solo Windows sa chiamare i dispositivi Bluetooth: altrove le voci spariscono, come in chat (`fuoriDaWindows`).
+    if (window.SN_TASTI.piattaforma() !== 'win32') for (const el of document.querySelectorAll('.solo-windows')) el.hidden = true;
+  }
+
+  function ascolta() {
+    $('schermoGuarda').addEventListener('change', persist);
+    $('schermoFotoAssistente').addEventListener('change', persist);
+    $('fogliInFilo').addEventListener('change', persist);
+    $('nomiSensatiScaricamenti').addEventListener('change', persist);
+    $('altreAppEnabled').addEventListener('change', persist);
+    $('aggiornamentiAutomatici').addEventListener('change', persist);
+    $('bluetoothSondaggio').addEventListener('change', persist);
+    $('bluetoothSondaggioFuori').addEventListener('change', persist);
+    $('bluetoothAccesi').addEventListener('change', persist);
+    $('batteriaSuggerimenti').addEventListener('change', persist);
+    $('aggiornamentiInstalla').addEventListener('change', persist);
+    $('aggiornamentiOgniOre').addEventListener('change', persist);
+  }
+
+  window.SN_PREF_COMPUTER = {
+    init(deps) { ({ $, persist } = deps); },
+    opzioniOreAggiornamenti, preparaTendine, valoreDelCampo, valoreSalvato, riempi, ascolta,
+  };
+})();

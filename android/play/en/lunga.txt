@@ -1,0 +1,25 @@
+Filo is a home screen for your phone: four apps under your thumb and one bar. Type what you want into the bar, typos included. The app speaks Italian.
+
+FIND
+Type two letters to find apps, people and things you already asked Filo.
+
+ASK
+Ask a question and the answer arrives in a single conversation, saved on your phone. The last three days of it go to Anthropic with each question, so Filo knows what you are talking about. You can attach a photo, a PDF or some text. Answers are written by an artificial intelligence, Claude by Anthropic: it can be wrong, so check what matters. If an answer is not right, press and hold it to report it.
+
+DO
+Set a timer or an alarm, silence the phone until two o'clock, call someone. Simple requests work offline too. Filo prepares messages, calls and calendar entries, and you send them. Whatever can be undone has «Annulla» (undo) next to it.
+
+ON TOP OF OTHER APPS
+Choose Filo as your assistant and the bar opens over the app you are in, without leaving it. Filo does not read your screen.
+
+THE DAY'S NOTIFICATIONS
+If you allow it, Filo collects notifications into one line a day, so you can find the ones you dismissed by mistake. They stay on your phone, unless you turn on the filter that silences the ones that do not matter: to decide, it sends them to Anthropic, and tells you first. It hides the codes it recognises, and for banks, payments and health it only notes that a notification arrived.
+
+WHAT FILO SEES
+It works even if you grant no permission. Before each one that reads something of yours, Filo tells you what it reads, why and where it goes, and you can say «Non ora» (not now). From Filo's page you can save your data to a file or erase all of it from the phone. No ads, no analytics, no account to create.
+
+WHAT YOU NEED
+Questions need a seat, which is free and has a weekly limit: when seats run out you wait in line, or join with an invite. Or you use your own Anthropic key and pay them for what you use. Finding apps and people, timers and alarms work without it. Dictation needs your own OpenRouter key.
+
+Filo is for people aged 18 and over. Android 8 or newer.
+Questions and problems: hello@filo.red

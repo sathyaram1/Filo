@@ -331,13 +331,13 @@ describe('i file scaricabili', () => {
   });
 });
 
-// Il workflow lancia una COPIA, da sola, fuori dalla copia di lavoro e dietro un collegamento: deve lavorare lo stesso.
-test('la copia dello script, da sola e dietro un collegamento, scrive pagina e riassunto', { skip: process.platform === 'win32' && 'il gh finto è uno script POSIX' }, () => {
+// Il workflow lancia una COPIA, fuori dalla copia di lavoro e dietro un collegamento: deve lavorare lo stesso.
+test('la copia dello script, dietro un collegamento, scrive pagina e riassunto', { skip: process.platform === 'win32' && 'il gh finto è uno script POSIX' }, () => {
   const base = cartellaTemporanea('filo-impronte-cli-');
   try {
     const vero = join(base, 'vero');
     mkdirSync(vero, { recursive: true });
-    copyFileSync(join(ROOT, 'scripts', 'release-impronte.mjs'), join(vero, 'release-impronte.mjs'));
+    for (const f of ['release-impronte.mjs', 'release-pagina.mjs']) copyFileSync(join(ROOT, 'scripts', f), join(vero, f));
     collegaCartella(vero, join(base, 'link'));
     const bin = join(base, 'bin');
     mkdirSync(bin);

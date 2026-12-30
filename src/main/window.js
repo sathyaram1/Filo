@@ -7,6 +7,7 @@ const { randomUUID } = require('node:crypto');
 const { TabManager } = require('./tabs');
 const { collegaScorciatoie } = require('./shortcuts');
 const { registerFiloProtocolForSession } = require('./protocol');
+const SfondoDelTema = require('./sfondoDelTema');
 
 const SHELL_HEIGHT = 88;
 
@@ -37,18 +38,66 @@ function onFinestraNormale(cb) { if (typeof cb === 'function') osservatoriFinest
 let inChiusura = false;
 try { require('electron').app.on('before-quit', () => { inChiusura = true; }); } catch (_) {}
 
+function finestraNormaleViva() {
+  return BrowserWindow.getAllWindows().find((w) => {
+    try { return !w.isDestroyed() && !!w._filoTabs && !w._filoIncognito; } catch (_) { return false; }
+  }) || null;
+}
+
 // Suono e pulsante che ferma vivono in una finestra che la scadenza la vede, e
 // non è detto che ce ne sia una: senza garanzia il timer resta vivo e muto.
 function assicuraFinestraNormale() {
-  const esistente = BrowserWindow.getAllWindows().find((w) => {
-    try { return !w.isDestroyed() && !!w._filoTabs && !w._filoIncognito; } catch (_) { return false; }
-  });
+  const esistente = finestraNormaleViva();
   if (esistente) return esistente;
   if (inChiusura) return null;
   const win = createMainWindow();
   for (const cb of osservatoriFinestraNormale) { try { cb(win); } catch (_) {} }
   return win;
 }
+
+// Chi vuole vedere Filo (seconda apertura, invito da fuori, clic sulla notifica) la finestra la chiede qui, mai a un
+// riferimento tenuto da parte: chiusa la principale con un'altra aperta, quello punta a una distrutta (#1606).
+function mostraFinestraNormale() {
+  const win = assicuraFinestraNormale();
+  if (!win || win.isDestroyed()) return null;
+  portaDavanti(win);
+  return win;
+}
+
+// Come torna davanti una finestra ridotta a icona o finita dietro, per Dock, seconda apertura, invito e voci della barra
+// dei menu (#2031): prima la si ripristina, poi la si mostra.
+function portaDavanti(win) {
+  try { if (win.isMinimized()) win.restore(); } catch (_) {}
+  revealWindow(win);
+}
+
+// Su Mac riaprire Filo acceso (Dock, Launchpad, Finder) arriva come `activate`, non come seconda copia: chi clicca
+// l'icona vuole le sue schede anche con la finestrella di accesso aperta (#1606.1). Con la normale viva e qualcosa a
+// schermo il sistema porta davanti da sé.
+function riaperturaDaSistema(visibili) {
+  if (visibili && finestraNormaleViva()) return null;
+  return mostraFinestraNormale();
+}
+
+// Su Mac la barra dei menu c'è prima della finestra dell'avvio: una voce premuta lì non ne fa una seconda.
+let finestraDellAvvio = false;
+
+// Chi chiede la finestra da fuori (seconda apertura, invito, voci della barra su Mac, #2031) passa da qui: prima che sia
+// nata quella dell'avvio non si crea niente, la fa l'avvio.
+function ridaiFinestraNormale() {
+  return finestraDellAvvio ? mostraFinestraNormale() : null;
+}
+
+// Chi agisce su una finestra appena nata aspetta le sue schede: aperta prima, la sua scheda finirebbe dietro quelle
+// riaperte. Risolve `{ ripristinata }`, o null se la finestra si chiude prima.
+function quandoPronta(win) {
+  return (win && win._filoPronta) || Promise.resolve(win && !win.isDestroyed() ? { ripristinata: false } : null);
+}
+
+// Gli init che la prima scheda deve trovare fatti (ad-blocker, impronta, permessi…) li aspetta qualunque finestra
+// normale nata durante l'avvio, prima di riaprire le schede: la finestra intanto si apre e la barra si carica (#1092).
+let avvioPronto = Promise.resolve();
+function attendiAvvio(pronti) { avvioPronto = Promise.resolve(pronti).catch(() => {}); }
 
 // Wiring comune a finestra normale e incognito: carica le impostazioni di
 // sicurezza e collega i listener di resize/fullscreen al layout dei tab.
@@ -75,13 +124,18 @@ function wireWindowCommon(win, tabs) {
   win.on('close', (e) => {
     // Prima del congedo: chi sceglie di non chiudere trova le schede come le aveva.
     if (scaricamentiTrattengono(win)) { e.preventDefault(); return; }
-    if (congedoChiusuraFatto) return;
-    congedoChiusuraFatto = true;
-    const attesa = require('./tabs/chiusuraConCaselle').congedaSchede(tabs);
-    if (!attesa) return;
-    e.preventDefault();
-    const chiudi = () => { try { if (!win.isDestroyed()) win.close(); } catch (_) {} };
-    attesa.then(chiudi, chiudi);
+    if (!congedoChiusuraFatto) {
+      congedoChiusuraFatto = true;
+      const attesa = require('./tabs/chiusuraConCaselle').congedaSchede(tabs);
+      if (attesa) {
+        e.preventDefault();
+        const chiudi = () => { try { if (!win.isDestroyed()) win.close(); } catch (_) {} };
+        attesa.then(chiudi, chiudi);
+        return;
+      }
+    }
+    // Da qui la chiusura va avanti: la sessione resta quella di adesso, prima che le schede si smontino (#2191).
+    tabs.chiudiSessione();
   });
 
   win.on('resize', () => tabs.layout());
@@ -90,19 +144,24 @@ function wireWindowCommon(win, tabs) {
   win.on('closed', () => {
     try { require('./services/handlers').broadcastLiveUpdate(); } catch (_) {}
   });
-  // Se la finestra va a tutto schermo per una strada che non è quella di Filo
-  // (gesto o scorciatoia del sistema, gestore finestre), adottiamo la modalità
-  // invece di limitarci al layout: altrimenti resterebbe uno schermo intero che
-  // Filo non sa di avere, e l'Esc non avrebbe niente da spegnere. Le due cose
-  // sono la stessa cosa nei due versi — l'uscita era già simmetrica qui sotto.
-  win.on('enter-full-screen', () => {
-    if (!tabs.contentFullscreen) tabs.setContentFullscreen(true);
-    else tabs.layout();
-  });
-  win.on('leave-full-screen', () => {
-    if (tabs.contentFullscreen) tabs.setContentFullscreen(false);
-    else tabs.layout();
-  });
+  // Uno schermo intero preso per una strada che non è quella di Filo (gesto del sistema, gestore finestre) si adotta,
+  // nei due versi: altrimenti l'Esc non avrebbe niente da spegnere. L'eco di una richiesta di Filo no (tabs.js).
+  win.on('enter-full-screen', () => tabs.finestraCambiata(true));
+  win.on('leave-full-screen', () => tabs.finestraCambiata(false));
+  // Massimizzata o a schermo intero la fila tocca il bordo alto dello schermo: lì la fascia sopra le schede non
+  // sposta la finestra, è delle schede (#2382.1). `massimizzata` da sola: il quadrato dei controlli dice «Ripristina».
+  const diBordo = () => {
+    if (win.isDestroyed() || win.webContents.isDestroyed()) return;
+    const type = globalThis.SN_MSG?.MSG?.WINDOW_AT_SCREEN_EDGE || 'window_at_screen_edge';
+    try {
+      const massimizzata = win.isMaximized();
+      win.webContents.send('filo:broadcast', { type, alBordo: massimizzata || win.isFullScreen(), massimizzata });
+    } catch (_) {}
+  };
+  for (const ev of ['maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) win.on(ev, diBordo);
+  win.webContents.on('did-finish-load', diBordo);
+  // Un clic sulla fila che il sistema prende per un trascinamento della finestra (#3059).
+  try { require('./clicNellaCornice').collega(win); } catch (_) {}
 
   // #514 — a tutto schermo la barra è nascosta ma può tenere il fuoco, e da lì l'Esc non passa
   // dal before-input-event di nessuna scheda. La regola sta in tabs.js, qui non si decide.
@@ -117,7 +176,13 @@ function wireWindowCommon(win, tabs) {
 
   // Il menu a comparsa nasce con la barra pronta: il primo clic lo trova carico (#1090). Il setTimeout fa partire prima il ripristino delle schede.
   win.webContents.once('did-finish-load', () => {
-    setTimeout(() => { try { require('./popup-menu').preparaMenu(win); } catch (_) {} }, 0);
+    // I valori di Chromium per gli hint dettagliati (#1616.3), prima che una pagina di accesso li chieda.
+    try { require('./services/clientHints').leggiValoriNativi(win.webContents); } catch (_) {}
+    setTimeout(() => {
+      try { require('./popup-menu').preparaMenu(win); } catch (_) {}
+      // Il fumetto, uno per l'app, nasce con la prima barra pronta: il primo suggerimento è come i successivi (#871.4).
+      try { require('./popup-tooltip').preparaSuggerimento(win); } catch (_) {}
+    }, 0);
   });
 
   // Indietro e avanti senza tastiera (#685). Le due strade non si sovrappongono
@@ -174,8 +239,7 @@ function createMainWindow() {
     height: 840,
     minWidth: 720,
     minHeight: 500,
-    // Diverso dal cream della shell: se la WebContentsView non rende si vede.
-    backgroundColor: '#222222',
+    backgroundColor: SfondoDelTema.colore(),
     title: 'Filo',
     icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-128.png'),
     ...(HIDDEN ? { ...posizioneFuoriSchermo(), show: false, skipTaskbar: true } : {}),
@@ -199,6 +263,10 @@ function createMainWindow() {
 
   const tabs = new TabManager(win, null, { shellHeight: SHELL_HEIGHT });
   win._filoTabs = tabs;
+  finestraDellAvvio = true;
+  let pronta = () => {};
+  win._filoPronta = new Promise((r) => { pronta = r; });
+  win.once('closed', () => pronta(null));
 
   wireWindowCommon(win, tabs);
   // Quando non risponde, e lo spegnimento del sistema su Windows, che non passa dall'uscita (#1466).
@@ -209,10 +277,13 @@ function createMainWindow() {
     // I passi dell'avvio (#1466) solo per la prima finestra del processo, come il tempo di avvio.
     const passo = (nome, t0) => { if (avvio) { try { contatori()?.passoAvvio(nome, Date.now() - t0); } catch (_) {} } };
     passo('finestra_creata', tCrea);
+    await avvioPronto;
+    if (win.isDestroyed()) return;
     const tSessione = Date.now();
     let restored = false;
     try { restored = await tabs.restoreSession(); } catch (_) { restored = false; }
     if (!restored) tabs.openTab('filo://newtab/');
+    pronta({ ripristinata: restored });
     passo('sessione_ripristinata', tSessione);
     revealWindow(win);
     if (avvio) {
@@ -233,16 +304,15 @@ function createMainWindow() {
 function createIncognitoWindow() {
   // SENZA prefisso 'persist:': è quello che la rende una sessione in memoria.
   const partition = 'filo-incognito-' + randomUUID();
-  const ses = session.fromPartition(partition);
+  const ses = require('./services/sessioni').diIncognito(() => session.fromPartition(partition), partition);
   registerFiloProtocolForSession(ses);
-  try { require('./services/cookies').coverAdblock(ses); } catch (_) {}
 
   const win = new BrowserWindow({
     width: 1180,
     height: 800,
     minWidth: 720,
     minHeight: 500,
-    backgroundColor: '#1f1b2e',
+    backgroundColor: SfondoDelTema.SFONDO_FINESTRA_INCOGNITO,
     title: 'Filo — Incognito',
     icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-128.png'),
     ...(HIDDEN ? { ...posizioneFuoriSchermo(), show: false, skipTaskbar: true } : {}),
@@ -267,6 +337,8 @@ function createIncognitoWindow() {
   wireWindowCommon(win, tabs);
 
   win.webContents.once('did-finish-load', async () => {
+    await avvioPronto;
+    if (win.isDestroyed()) return;
     // Niente restore in incognito. Una scheda aperta qui prima che la barra finisse di caricarsi resta davanti.
     if (!tabs.tabs.length) tabs.openTab('filo://newtab/');
     revealWindow(win);
@@ -276,12 +348,18 @@ function createIncognitoWindow() {
   // lo stesso overlay in RAM.
   win.on('closed', () => {
     try { require('./services/downloads').forgetScope(partition); } catch (_) {}
+    try { require('./services/fogli').dimentica(partition); } catch (_) {}
+    try { require('./services/cookies').chiudiIncognito(partition); } catch (_) {}
     const stillOpen = BrowserWindow.getAllWindows().some((w) => w !== win && w._filoIncognito && w._filoTabs);
     if (!stillOpen) {
       try { require('./shim/storage').resetIncognito(); } catch (_) {}
       try { require('./services/ilFilo').resetIncognito(); } catch (_) {}
       try { require('./services/contestoFilo').dimenticaIncognito(); } catch (_) {}
+      try { require('./services/documentiAperti').dimenticaIncognito(); } catch (_) {}
       try { globalThis.SN_HISTORY.resetIncognito(); } catch (_) {}
+      try { require('./services/cronologiaAppunti').resetIncognito(); } catch (_) {}
+      try { require('./services/originaliFile').dimenticaIncognito(); } catch (_) {}
+      try { globalThis.SN_AI_CACHE.resetIncognito(); } catch (_) {}
       try { require('./services/cookies').resetIncognito(); } catch (_) {}
       try { require('./services/fingerprint').resetIncognito(); } catch (_) {}
     }
@@ -292,5 +370,6 @@ function createIncognitoWindow() {
 
 module.exports = {
   createMainWindow, createIncognitoWindow, revealWindow, SHELL_HEIGHT,
-  assicuraFinestraNormale, onFinestraNormale,
+  assicuraFinestraNormale, mostraFinestraNormale, onFinestraNormale, riaperturaDaSistema, attendiAvvio,
+  ridaiFinestraNormale, quandoPronta, portaDavanti,
 };

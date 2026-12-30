@@ -40,6 +40,8 @@ async function leggiEMigra(app) {
   if (!files.some((f) => f && Array.isArray(f.modules) && f.modules.length)) return stato;
   const migrato = P().migra(app, stato, collezione) || stato;
   await storage.set({ [CHIAVE]: { ...salvati, [app]: migrato } });
+  // Migrato da una lettura che non è della pagina: senza annuncio lei resterebbe con le regolazioni di prima.
+  annuncia(app, migrato);
   return migrato;
 }
 
@@ -48,7 +50,7 @@ function leggi(app) {
   return inFila(() => leggiEMigra(app));
 }
 
-// op: { op: 'posa'|'togli'|'configura'|'migra', id, primaDi?, config? }. null se la mossa non vale (elemento ignoto, già fuori).
+// op: { op: 'posa'|'togli'|'scambia'|'rimetti'|'configura'|'migra', id, primaDi?, con?, config? }. null se la mossa non vale (elemento ignoto, già fuori).
 async function modifica(app, op) {
   if (!P() || !P().catalogo(app) || !op || typeof op !== 'object') return null;
   const esito = await inFila(async () => {
@@ -56,7 +58,9 @@ async function modifica(app, op) {
     const id = String(op.id || '');
     let dopo = null;
     if (op.op === 'posa') dopo = P().posa(app, prima, id, op.primaDi ? String(op.primaDi) : null);
+    else if (op.op === 'scambia') dopo = P().scambia(app, prima, id, String(op.con || op.primaDi || ''));
     else if (op.op === 'togli') dopo = P().togli(app, prima, id);
+    else if (op.op === 'rimetti') dopo = P().rimetti(app, prima);
     else if (op.op === 'configura') dopo = P().configura(app, prima, id, op.config);
     else if (op.op === 'migra') dopo = P().migraConfig(app, prima, op.config);
     if (!dopo) return { stato: prima, cambiato: false };

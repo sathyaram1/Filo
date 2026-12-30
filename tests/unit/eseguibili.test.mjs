@@ -335,6 +335,56 @@ test('i file che al doppio clic connettono, installano dalla rete o eseguono cod
   }
 });
 
+test('temi di Windows, pacchetti di provisioning, Access con codice e collegamenti del Mac sono programmi (#1311.1)', () => {
+  for (const nome of ['tema.theme', 'tema.themepack', 'tema.deskthemepack', 'setup.ppkg', 'db.ade', 'db.adp', 'db.accda',
+    'db.mda', 'sito.webloc', 'sito.inetloc', 'collegamento.fileloc', 'x.terminal']) {
+    const ext = nome.split('.').pop();
+    assert.equal(E.eEseguibile(nome), true, `manca ${nome}`);
+    assert.equal(E.eEseguibile(nome.toUpperCase()), true, `${nome} maiuscolo`);
+    assert.equal(E.eEseguibile(`foto.jpg.${ext}`), true, `${nome} dietro una foto`);
+    assert.equal(E.eImmagineDisco(nome), false, `${nome} non è un disco`);
+  }
+  assert.match(E.testoScarica('TEMA.THEME', 'dubbio.example'), /è un programma da dubbio\.example/);
+  for (const nome of ['tema.theme.txt', 'db.accdb', 'note.terminale', 'mappa.webloc.pdf']) {
+    assert.equal(E.eEseguibile(nome), false, `falso allarme su ${nome}`);
+  }
+});
+
+// #1427 — la fiducia in una piattaforma che ospita i file di chiunque non copre il file caricato da un altro utente.
+test('fidarsi di archive.org o di Hugging Face non fa scendere senza domanda il file di un altro (#1427)', () => {
+  for (const [url, voce] of [
+    ['https://archive.org/download/voce-altrui/setup.exe', 'archive.org'],
+    ['https://www.archive.org/download/voce-altrui/setup.exe', 'archive.org'],
+    ['https://ia800100.us.archive.org/1/items/voce-altrui/setup.exe', 'archive.org'],
+    ['https://huggingface.co/estraneo/repo/resolve/main/x.exe', 'huggingface.co'],
+    ['https://huggingface.co/datasets/estraneo/repo/resolve/main/x.exe', 'huggingface.co'],
+    ['https://huggingface.co/spaces/estraneo/app/resolve/main/x.exe', 'huggingface.co'],
+    ['https://cdn-lfs.huggingface.co/repos/ab/cd/0123456789abcdef?download=true', 'huggingface.co'],
+    ['https://cdn-lfs.huggingface.co/repos/ab/cd/0123456789abcdef', 'cdn-lfs.huggingface.co'],
+    ['https://cdn-lfs-us-1.hf.co/repos/ab/cd/0123456789abcdef', 'hf.co'],
+    ['https://www.notion.so/estraneo/Pagina-0123456789abcdef0123456789abcdef', 'notion.so'],
+    ['https://www.canva.com/design/DAF123/setup.exe', 'canva.com'],
+  ]) assert.equal(E.fidato(url, [voce]), false, `${url} con ${voce}`);
+  // Il percorso conta anche quando il programma arriva come nome di sito con l'indirizzo dietro (blob: della pagina).
+  assert.equal(E.fidato('blob:https://archive.org/download/voce-altrui/x', ['archive.org']), false);
+  // La piattaforma scritta fra i fidati si rifiuta col perché, come Drive: non c'è un sito preciso da proporre.
+  for (const h of ['archive.org', 'huggingface.co', 'cdn-lfs.huggingface.co', 'https://archive.org/download/voce/setup.exe']) {
+    assert.ok(E.sitoFidabile(h).piattaforma, h);
+  }
+  assert.match(E.testoPiattaforma('archive.org', ['ia800100.us.archive.org']), /«archive\.org» raccoglie.*fidarsi di tutti\.$/);
+  // Il resto del sito di chi ospita resta un sito, e il suo programma scende come prima.
+  assert.equal(E.fidato('https://www.canva.com/download/windows/setup.exe', ['canva.com']), true);
+  assert.equal(E.fidato('https://desktop-release.notion-static.com/Notion%20Setup.exe', ['notion-static.com']), true);
+  assert.deepEqual(E.sitoFidabile('notion.so'), { sito: 'notion.so' });
+  assert.deepEqual(E.sitoFidabile('forms.office.com'), { sito: 'forms.office.com' });
+  // Discord e Backblaze come prima: l'host degli allegati non lo copre nessuna voce, il sito dell'app sì.
+  assert.equal(E.fidato('https://cdn.discordapp.com/attachments/1/2/setup.exe', ['discordapp.com']), false);
+  assert.equal(E.fidato('https://cdn.discordapp.com/attachments/1/2/setup.exe', ['cdn.discordapp.com']), false);
+  assert.equal(E.fidato('https://dl.discordapp.net/distro/DiscordSetup.exe', ['discordapp.net']), true);
+  assert.equal(E.fidato('https://f000.backblazeb2.com/file/altro/setup.exe', ['f000.backblazeb2.com']), false);
+  assert.equal(E.fidato('https://produttore.s3.us-west-002.backblazeb2.com/setup.exe', ['produttore.s3.us-west-002.backblazeb2.com']), true);
+});
+
 test('gli installatori di Linux sono programmi, anche Snap e Flatpak che il centro software installa dalla rete (#1399.4)', () => {
   for (const nome of ['Filo-1.2.3.AppImage', 'filo_1.2.3_amd64.deb', 'filo-1.2.3.x86_64.rpm', 'filo_1.2.3.snap',
     'filo.flatpak', 'org.filo.App.flatpakref', 'flathub.flatpakrepo', 'installa.run']) {

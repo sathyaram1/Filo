@@ -66,25 +66,40 @@
     user('translate-selection', 'Traduci la selezione', 'Pagine web', A.TRANSLATE_SELECTION),
     user('translate-page', 'Traduci la pagina', 'Pagine web', A.TRANSLATE_PAGE),
     user('edit-text', 'Riscrivi il testo selezionato', 'Pagine web', A.EDIT_TEXT),
-    user('categorize', 'Categorizza una pagina', 'Pagine web', A.CATEGORIZE),
     user('describe-image', 'Descrivi un\'immagine', 'Pagine web', A.DESCRIBE_IMAGE,
-      'Lo stesso modello legge le finestre che Filo guarda quando glielo chiedi in chat.'),
+      'Lo stesso modello legge le finestre che Filo guarda quando glielo chiedi in chat, e sceglie fra le tue foto quando ne cerchi una.'),
     user('transcribe-image', 'Leggi il testo di un\'immagine', 'Pagine web', A.TRANSCRIBE_IMAGE),
+    user('photo-data', 'Foto — trova i dati personali da coprire', 'Pagine web', A.PHOTO_DATA,
+      'Parte da sola solo col livello di privacy «Tutto in anticipo» e se nella foto ci sono scritte; con gli altri livelli aspetta il tuo clic. Senza un modello suo usa quello che legge il testo delle immagini. Una foto è una chiamata: con cento foto al mese moltiplica per cento la stima qui accanto; la risposta arriva in 2-5 secondi.'),
+    user('photo-edit', 'Foto — modifica a parole', 'Pagine web', A.PHOTO_EDIT,
+      'La casella sotto la foto: il modello guarda la foto e usa gli stessi strumenti. Senza un modello suo usa quello che legge il testo delle immagini. Una richiesta è una o due chiamate, da 2 a 6 secondi ognuna.'),
     user('spellcheck-semantic', 'Errori del correttore (controllo rapido)', 'Scrittura', A.SPELLCHECK_SEMANTIC),
     user('spellcheck-context', 'Suggerimenti del correttore (controllo ragionato)', 'Scrittura', A.SPELLCHECK_CONTEXT),
     user('transcribe-audio', 'Dettatura dal microfono', 'Scrittura', A.TRANSCRIBE_AUDIO),
+    user('dictation-cleanup', 'Dettatura ripulita (esitazioni, nomi, forma del campo)', 'Scrittura', A.DICTATION_CLEANUP,
+      'Si spegne in Preferenze → Microfono delle chat; spenta, il testo entra com\'è trascritto.'),
     user('tts', 'Lettura ad alta voce', 'Scrittura', A.TTS),
 
     user('help', 'Sidebar Aiuto', 'Aiuto', A.HELP),
     user('help-intent-guess', 'Aiuto — sintesi dell\'intento', 'Aiuto', A.HELP_INTENT_GUESS),
     user('help-intent-judge', 'Aiuto — controllo dell\'intento', 'Aiuto', A.HELP_INTENT_JUDGE),
+    user('commenti-riassunto', 'Riassunto di tutti i commenti', 'Pagine web', A.COMMENTI_RIASSUNTO,
+      'Quando chiedi cosa dicono i commenti di una pagina e sono troppi per leggerli interi, li legge a pezzi e ne riassume temi e obiezioni. Basta un modello piccolo: 1.700 commenti sono circa 90.000 token. Si spegne in Preferenze → Pagine che Filo legge. Vuoto: il modello della chat.'),
 
     user('filo-chat', 'Chat con Filo', 'Home', A.FILO_CHAT),
     user('filo-dashboard', 'Generazione della home', 'Home', A.FILO_DASHBOARD),
-    user('filo-lesson', 'Cosa vale la pena ricordare dopo una conversazione', 'Memoria', A.FILO_LESSON),
-    user('filo-compact', 'Riordino dei ricordi', 'Memoria', A.FILO_COMPACT),
+    user('filo-compattazione', 'Compattazione della chat', 'Home', A.FILO_COMPATTAZIONE,
+      'Quando la chat ha davanti troppo (70.000 token di serie), riassume il pezzo più vecchio in righe con l\'ora, così le richieste restano sotto la soglia oltre la quale il modello costa cinque volte tanto. Riordina anche la memoria quando chi sei e le preferenze passano il loro tetto. Vuoto: il modello della chat.'),
     user('filo-chat-triage', 'Titolo e tipo di una chat finita', 'Home', A.FILO_CHAT_TRIAGE,
-      'Alla chiusura di una chat le dà un titolo breve e decide se era una conversazione da rileggere o solo un comando. Senza, le chat restano in archivio col primo messaggio come titolo, tutte fra le conversazioni.'),
+      'Alla chiusura di una chat le dà un titolo breve e decide se era una conversazione da rileggere o solo un comando. Senza, le chat restano in archivio col primo messaggio come titolo, tutte fra le conversazioni. Quando la corsia veloce manca o non risponde, dice anche quali azioni hai chiesto in un messaggio, leggendo solo quello: lo fa solo quando Filo ha letto il web e sta per chiederti conferma (con un modello piccolo circa 0,10 $ ogni mille volte, in mezzo secondo). Senza, chiede conferma anche per quello che gli hai chiesto tu.'),
+    user('riflessione', 'Riflessione sulla giornata', 'Home', A.RIFLESSIONE,
+      'Una volta al giorno, mentre non usi il computer, rilegge la giornata e prepara quello che può (per cominciare, le parole con cui cerchi nella home e che non hanno trovato niente). Merita un modello forte con il ragionamento alto: ogni sera ha un tetto di spesa, che si cambia in Preferenze → Riflessione. Vuoto: il modello della chat.'),
+    user('compito-ricorrente', 'Compiti ricorrenti', 'Home', A.COMPITO_RICORRENTE,
+      'Rifà da solo, ogni giorno, settimana o mese, quello che gli hai chiesto di tenere d\'occhio: cerca sul web, legge le pagine e riporta solo il nuovo. Lo usa anche il cerca bonus, che accetta solo fornitori che non conservano i dati: un modello che si compra solo dal suo produttore lì non parte. Ogni giro ha un tetto di spesa. Vuoto: il modello della chat.'),
+    // `facoltativa`: senza modello la funzione è spenta e non ferma niente; il registro di prova non gliene dà uno.
+    { ...user('filo-chat-corsia', 'Corsia veloce della chat', 'Home', A.FILO_CHAT_CORSIA,
+      'Un classificatore a domande chiuse legge il messaggio mentre il modello della chat pensa: con un comando semplice riconosciuto con sicurezza (tema, zoom, volume, timer, sveglia, un sito scritto per intero) Filo lo esegue subito; con un saluto o una domanda da una frase fa rispondere il modello senza ragionamento. Dice anche se serve una conversazione passata e quali azioni hai chiesto e quante, così quelle partono senza conferma e nessuna resta indietro. Riceve solo il testo del messaggio, e quello che scrivi nella home già prima dell\'invio, a ogni pausa, anche se poi lo cancelli: sono circa cinque letture a messaggio invece di una (si spegne in Preferenze, «Preparati mentre scrivo nella home»). Mille letture costano circa 0,08 $, un terzo di secondo l\'una mentre il modello già lavora. Vuoto: la corsia è spenta e risponde sempre il modello della chat.'),
+    facoltativa: true },
 
     user('tab-triage', 'Riordino automatico delle schede', 'Schede', A.FILO_TAB_TRIAGE),
     user('tab-summary', 'Riassunto di una scheda alla chiusura', 'Schede', A.FILO_TAB_SUMMARY),
@@ -99,18 +114,49 @@
     user('file-name', 'Nome sensato a un file', 'File', A.FILE_NAME,
       'Legge l\'inizio del testo o una miniatura del file e propone un nome che dice cosa contiene. Serve un modello che veda le immagini.'),
 
-    // Mazzi
-    user('decks-chat', 'Mazzi — ricerca carte in chat', 'Mazzi', A.DECKS_CHAT),
-    user('decks-opinion', 'Mazzi — parere su una carta', 'Mazzi', A.DECKS_OPINION),
-    user('decks-autotag', 'Mazzi — etichette automatiche', 'Mazzi', A.DECKS_AUTOTAG),
-    user('decks-search-filter', 'Mazzi — filtro dei risultati di ricerca', 'Mazzi', A.DECKS_SEARCH_FILTER),
+    // Il computer
+    user('bluetooth-device', 'Icona e nome dei dispositivi Bluetooth', 'Home', A.BT_DISPOSITIVO,
+      'Una volta per ogni dispositivo abbinato nuovo: dal nome del prodotto e dalla classe dichiarata sceglie l\'icona e un nome che si capisce. Senza modello restano l\'icona della classe e il nome vero.'),
+    user('wifi-network', 'Icona e nome delle reti Wi-Fi', 'Home', A.WIFI_RETE,
+      'Una volta per ogni rete che l\'app Wi-Fi mostra (le conosciute e le nuove più forti in vista), e una seconda quando l\'hai usata qualche volta: dal nome della rete e da quando la usi sceglie l\'icona (casa, ufficio, hotspot, locale, viaggio) e un nome che si capisce («Casa» per TIM-12345678). Senza modello resta il nome vero.'),
+    user('battery-advice', 'Suggerimento della batteria', 'Home', A.BATTERIA_CONSIGLIO,
+      'Con l\'app Batteria della home aperta e il computer a batteria, al più ogni 5 minuti: legge cosa consuma, l\'ora e il livello, e decide se vale la pena proporre una mossa (risparmio, chiudere un programma, sospendere una scheda). Senza modello non arriva nessun suggerimento.'),
+
+    user('prefetch-link-judge', 'Pagine pronte prima del clic: link che fanno un\'azione', 'Pagine web', A.PRECARICO_LINK,
+      'A pagina ferma e dopo uno scorrimento legge testo e indirizzo dei link dello stesso sito che hai sullo schermo e dice quali fanno un\'azione (uscire, disdire, aggiungere al carrello): quelli non si scaricano in anticipo. Un giudizio per link, ricordato sul computer. Senza modello i link partono solo quando premi il tasto.'),
+
+    user('page-tab-judge', 'Schede aperte dalle pagine: volute o pubblicità', 'Pagine web', A.SCHEDA_PAGINA,
+      'Quando un tuo clic fa aprire alla pagina una scheda di un altro sito, legge sito e titolo della pagina, dove è caduto il clic e l\'indirizzo della scheda, e dice se la volevi o se è pubblicità. La scheda aspetta nascosta al massimo un secondo e mezzo. Un giudizio per coppia di siti, ricordato sul computer. Senza modello la scheda si apre.'),
+
+    user('image-gen', 'Immagini create in chat', 'Home', A.IMAGE_GEN,
+      'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; con la chiave di Filo vanno solo quelli dei produttori di sole immagini e quelli a pesi aperti. Senza, Filo dice che non può crearle.'),
+
+    user('chat-pura', 'Chat pura — modello di una conversazione nuova', 'Chat pura', A.CHAT_PURA,
+      'Il modello con cui parte una conversazione nuova della Chat pura; nella conversazione lo cambi o ne affianchi altri. Vuoto: il modello della chat.'),
+
+    user('scacchissimi', 'Scacchissimi — modello del gioco', 'Scacchissimi', A.SCACCHISSIMI,
+      'Il primo modello proposto quando sfidi un modello nel gioco (lì ne scegli anche un altro), e quello che risponde nella chat del gioco quando giochi contro una persona o contro il computer. Vuoto: il modello della chat.'),
+
+    // Mazzi: col Deck builder in pausa per chi lo usa, le sue funzioni non compaiono (#1592.1, `cancello`).
+    { ...user('decks-chat', 'Mazzi — ricerca carte in chat', 'Mazzi', A.DECKS_CHAT), cancello: 'mazzi' },
+    { ...user('decks-opinion', 'Mazzi — parere su una carta', 'Mazzi', A.DECKS_OPINION), cancello: 'mazzi' },
+    { ...user('decks-autotag', 'Mazzi — etichette automatiche', 'Mazzi', A.DECKS_AUTOTAG), cancello: 'mazzi' },
+    { ...user('decks-search-filter', 'Mazzi — filtro dei risultati di ricerca', 'Mazzi', A.DECKS_SEARCH_FILTER), cancello: 'mazzi' },
 
     user('safebrowse-judge', 'Giudizio sui siti pericolosi', 'Sicurezza', A.SAFEBROWSE_JUDGE),
     user('geoblock-classify', 'Riconoscimento dei blocchi geografici', 'Sicurezza', A.GEOBLOCK_CLASSIFY),
+    user('categoria-siti', 'Categorie di siti bloccate: elenco della categoria scritta', 'Sicurezza', A.CATEGORIA_SITI,
+      'Quando scrivi una categoria da bloccare che Filo non riconosce dalle parole, dice a quale elenco di siti noto corrisponde.'),
+    user('categoria-pagina', 'Categorie di siti bloccate: riconoscimento delle pagine', 'Sicurezza', A.CATEGORIA_PAGINA,
+      'Con una categoria bloccata accesa, guarda indirizzo e inizio di una pagina che nessun elenco conosce e dice se è di quella categoria. Una volta per sito.'),
     user('embed-cookie-check', 'Contenuti incorporati rotti dai cookie', 'Sicurezza', A.EMBED_COOKIE_CHECK,
       'Guarda l\'immagine di un riquadro di un altro sito che resta vuoto o chiede di entrare, solo quando le regole non lo riconoscono, e dice se è rotto per i cookie. Serve un modello che veda le immagini.'),
 
     user('feedback-title', 'Titolo automatico di un feedback', 'Feedback', A.FEEDBACK_TITLE),
+    user('feedback-l0', 'Rilettura del feedback prima dell\'invio: testo', 'Feedback', A.FEEDBACK_L0,
+      'Cerca nel testo dati sensibili, pezzi incollati per sbaglio e tentativi di ingannare chi esamina i feedback. Parte già mentre scrivi; se non risponde entro 8 secondi il feedback parte lo stesso.'),
+    user('feedback-l0-immagini', 'Rilettura del feedback prima dell\'invio: immagini', 'Feedback', A.FEEDBACK_L0_IMMAGINI,
+      'Guarda le immagini allegate e lo screenshot in cerca di dati sensibili o di altre schede aperte. Serve un modello che veda le immagini: senza, le immagini non si rileggono.'),
     owner('manage-search', 'Ricerca fra i feedback', 'Feedback', 'manageSearch',
       'Gira sul computer di chi gestisce Filo, con la chiave che usa nel resto di Filo.', A.MANAGE_SEARCH),
     owner('manage-search-classify', 'Classificatore della ricerca fra i feedback', 'Feedback', 'manageSearchClassifier',
@@ -124,8 +170,9 @@
     owner('judge2', 'Giudice 2 dei feedback', 'Feedback (server)', 'judge2'),
     owner('judge3', 'Giudice 3 dei feedback', 'Feedback (server)', 'judge3'),
     owner('judge-dynamic', 'Giudice dinamico dei feedback', 'Feedback (server)', 'judgeDynamic'),
+    owner('judge-design', 'Giudice di design e di emergenze dei feedback', 'Feedback (server)', 'judgeDesign'),
     owner('judge-redteam', 'Giudice degli attacchi (red-team)', 'Feedback (server)', 'judgeRedTeam'),
-    owner('judge-priority', 'Giudice della priorità dei feedback', 'Feedback (server)', 'judgePriority'),
+    owner('judge-summary', 'Riassunto dei feedback fermati dai giudici', 'Feedback (server)', 'summary'),
 
     // Stanno nell'elenco apposta: senza, si continuerebbe a cercare dove si imposta un modello
     // che non c'è.
@@ -135,8 +182,6 @@
       'Confronto esatto degli indirizzi: non serve un modello e il risultato non deve dipendere da uno.'),
     none('page-style-sanitize', 'Controllo dello stile che Filo applica a una pagina', 'Pagine web',
       'Il modello propone lo stile, ma cosa è ammesso lo decidono regole fisse.'),
-    none('feedback-groomer', 'Accorpamento dei feedback doppi', 'Feedback',
-      'Confronti testuali deterministici.'),
     none('web-search', 'Ricerca sul web della sidebar Aiuto', 'Aiuto',
       'È un motore di ricerca, non un modello; i risultati vengono poi letti dal modello dell\'Aiuto.'),
   ];
@@ -151,9 +196,27 @@
     return ENTRIES.filter((e) => e.from === 'user' && e.ref).map((e) => e.ref);
   }
 
+  // Le funzioni di un'app nascosta a chi usa Filo. `aperte` è { mazzi: bool, … }; senza, vale SN_APP_APERTE, che
+  // riempiono il main (inPausa.js) e la pagina Modelli (IN_PAUSA_STATO). Nasconde solo un `false` detto.
+  function funzioniNascoste(aperte) {
+    let a = aperte;
+    if (a === undefined) {
+      try { a = typeof global.SN_APP_APERTE === 'function' ? global.SN_APP_APERTE() : global.SN_APP_APERTE; } catch (_) { a = null; }
+    }
+    a = a && typeof a === 'object' ? a : {};
+    return new Set(ENTRIES.filter((e) => e.from === 'user' && e.ref && e.cancello && a[e.cancello] === false).map((e) => e.ref));
+  }
+
   function ownerSlots() {
     return ENTRIES.filter((e) => e.from === 'owner' && e.ref).map((e) => e.ref);
   }
+
+  // Gli slot come li chiama Gestione → Automazioni, nell'ordine della pagina: li usano la pagina e la chat dell'owner.
+  const NOMI_SLOT = Object.freeze({
+    sanitizer: 'Sanitizer feedback', judge1: 'Giudice 1', judge2: 'Giudice 2', judge3: 'Giudice 3', judgeDynamic: 'Giudice dinamico',
+    judgeDesign: 'Giudice di design', judgeRedTeam: 'Giudice red-team', summary: 'Riassunto',
+    manageSearch: 'Ricerca fra i feedback', manageSearchClassifier: 'Classificatore della ricerca',
+  });
 
   // Le funzioni dell'app che prendono il modello da uno slot di chi gestisce
   // Filo: [{ action, slot }].
@@ -198,7 +261,9 @@
     byArea,
     byId,
     userActions,
+    funzioniNascoste,
     ownerSlots,
+    NOMI_SLOT,
     ownerActions,
     ownerSlotForAction,
     hardcoded,

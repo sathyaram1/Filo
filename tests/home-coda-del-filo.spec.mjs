@@ -7,7 +7,10 @@ import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { condividiComeSuMac } from './helpers/condividiComeSuMac.mjs';
 import { mezzanotte, oggiFa } from './helpers/istanti.mjs';
+import { campoRicerca } from './helpers/tastiHome.mjs';
+import { clickConfirm, CONFIRM_HOST } from './helpers/confirm.mjs';
 
 const SHOTS = 'tests/.shots';
 mkdirSync(SHOTS, { recursive: true });
@@ -248,8 +251,11 @@ test('le pagine visitate entrano ripiegate: si aprono, riaprono la pagina scelta
     const t = s.tabs.filter((x) => String(x.url).startsWith('filo://newtab')).pop();
     await window.filoShell.tabs.activate(t.id);
   });
+  // La visita nuova sta sul disco prima che sulla riga: tolta la vecchia prima del ridisegno, la riga restava senza.
+  await expect(riga.locator('.dash-pagine-testo')).toHaveText('4 pagine, fra cui balene');
   await riga.locator(`.dash-pagina[data-id="${visita}"]`).click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   // Via quella visita; la riga si rifà sul filo, dove c'è anche la visita nuova che il clic ha aperto.
   await expect(riga.locator(`.dash-pagina[data-id="${visita}"]`)).toHaveCount(0);
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui balene');
@@ -275,16 +281,26 @@ test('una pagina che finisce di caricarsi con la home davanti entra nel suo grup
   const riga = page.locator('.dash-pagine').last();
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui delfini');
   await riga.locator('.dash-pagine-testa').click();
+  // Le righe che restano sono gli stessi elementi a ogni ridisegno del gruppo: chi ci ha sopra il puntatore o il fuoco
+  // non lo perde (#1812.1).
+  await riga.evaluate((r) => { for (const a of r.querySelectorAll('.dash-pagina')) a._segnata = a.textContent.includes('balene') ? 'balene' : 'resta'; });
+  const restano = () => riga.evaluate((r) => [...r.querySelectorAll('.dash-pagina')].filter((a) => a._segnata === 'resta').length);
   await riga.locator('.dash-pagina', { hasText: 'balene' }).click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('2 pagine, fra cui delfini');
+  expect(await restano()).toBe(2);
   const id = await app.evaluate(async () => (await globalThis.SN_IL_FILO.registraVisita({ url: 'https://esempio.test/1', titolo: 'Caricamento…' })).id);
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui Caricamento…');
+  expect(await restano()).toBe(2);
+  await riga.locator(`.dash-pagina[data-id="${id}"]`).evaluate((a) => { a._segnata = 'nuova'; });
   await app.evaluate((_e, visita) => globalThis.SN_IL_FILO.aggiornaTitolo({ visita, titolo: 'balene' }), id);
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui balene');
   await expect(page.locator('.dash-pagine')).toHaveCount(1);
   await expect(riga).toHaveClass(/dash-pagine-aperte/);
   await expect(riga.locator(`.dash-pagina[data-id="${id}"]`)).toContainText('balene');
+  expect(await restano()).toBe(2);
+  expect(await riga.locator(`.dash-pagina[data-id="${id}"]`).evaluate((a) => a._segnata)).toBe('nuova');
 });
 
 test('con la home vuota davanti, una pagina che finisce di caricarsi entra nel filo', async ({ app }) => {
@@ -303,7 +319,7 @@ test('cerco «orche» nel campo: trovo lo scambio e la pagina senza che la chat 
   const page = await openTab('filo://newtab/');
   await modelloFinto(app, [{ text: 'NON DOVEVO RISPONDERE' }]);
   await expect(page.locator('.dash-bubble-user', { hasText: 'come cacciano le orche?' })).toHaveCount(0);
-  await page.locator('#cercaInput').fill('orche');
+  await (await campoRicerca(page)).fill('orche');
   const risultati = page.locator('#cercaRisultati');
   await expect(risultati.locator('.dash-cerca-msg', { hasText: 'come cacciano le orche?' })).toBeVisible();
   await expect(risultati.locator('.dash-cerca-pagina', { hasText: 'YouTube: orche' })).toBeVisible();
@@ -440,8 +456,9 @@ test('una pagina tolta dal filo, o cancellata dalla Sicurezza, non torna dalla r
   const orche = riga.locator('.dash-pagina', { hasText: 'YouTube: orche' });
   await orche.click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect(orche).toHaveCount(0);
-  const cerca = page.locator('#cercaInput');
+  const cerca = (await campoRicerca(page));
   await cerca.fill('orche');
   await expect(page.locator('#cercaRisultati .dash-cerca-niente')).toBeVisible();
   const r = await page.evaluate(async () => self.chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.FILO_PAGINE_CANCELLA, periodo: 'ultima_ora' }));
@@ -498,6 +515,7 @@ test('una pagina tolta dal filo mentre la sua scheda è aperta non torna nella r
   const orche = riga.locator('.dash-pagina', { hasText: 'orche marine' });
   await orche.click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect(orche).toHaveCount(0);
   await shell.evaluate(async (u) => {
     const s = await window.filoShell.tabs.snapshot();
@@ -516,7 +534,7 @@ test('una pagina tolta dal filo mentre la sua scheda è aperta non torna nella r
     await window.filoShell.tabs.close(s.tabs.find((x) => x.url === u).id);
   }, dopo);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).map((t) => t.title))).toEqual(['delfini']);
-  await page.locator('#cercaInput').fill('orche');
+  await (await campoRicerca(page)).fill('orche');
   await expect(page.locator('#cercaRisultati .dash-cerca-niente')).toBeVisible();
 });
 
@@ -528,17 +546,72 @@ test('dalla ricerca una pagina si toglie dal filo col tasto destro: tutte le sue
   await app.evaluate((_e, u) => globalThis.SN_ARCHIVED_TABS.archive({ url: u, title: 'YouTube: orche', closedAt: new Date().toISOString() }), url);
   const page = await openTab('filo://newtab/');
   await expect(page.locator('.dash-pagine-testo').last()).toHaveText('2 pagine, fra cui YouTube: orche');
-  await page.locator('#cercaInput').fill('orche');
+  await (await campoRicerca(page)).fill('orche');
   const voce = page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'YouTube: orche' });
   await expect(voce).toHaveCount(1);
+  // #2556 — una pagina sola chiede come un gruppo: col no resta, nella ricerca e nel filo.
   await voce.click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page, 'cancel');
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  await expect(voce).toHaveCount(1);
+  expect(await app.evaluate(async () => (await globalThis.SN_IL_FILO.pagine()).length)).toBe(2);
+  await voce.click({ button: 'right' });
+  await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_IL_FILO.pagine()).length)).toBe(0);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).length)).toBe(0);
   await expect(page.locator('.dash-pagine')).toHaveCount(0);
-  await page.locator('#cercaInput').fill('');
-  await page.locator('#cercaInput').fill('orche');
+  await (await campoRicerca(page)).fill('');
+  await (await campoRicerca(page)).fill('orche');
   await expect(page.locator('#cercaRisultati .dash-cerca-niente')).toBeVisible();
+});
+
+// #3069.2: una voce che dice «Copia» copia anche su Mac; il riquadro del sistema lo apre solo Condividi.
+test('su Mac «Copia l’indirizzo» dalla coda del filo e dalla ricerca copia e lo dice; Condividi apre il riquadro', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const riquadri = await condividiComeSuMac(app);
+  const orche = 'https://www.youtube.com/watch?v=orche';
+  const delfini = 'https://esempio.it/delfini';
+  await semina(app, { pagine: [{ url: orche, titolo: 'YouTube: orche', ts: oggiFa(0.25, 1000) }, { url: delfini, titolo: 'delfini', ts: oggiFa(1 / 6, 2000) }] });
+  const page = await openTab('filo://newtab/');
+  const copiato = async (atteso) => {
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(atteso);
+    await expect(page.locator('.sn-toast').filter({ hasText: 'Copiato negli appunti' }).last()).toBeVisible();
+  };
+  const riga = page.locator('.dash-pagine').last();
+  await riga.locator('.dash-pagine-testa').click();
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
+  await menuDi(page).scegli('Copia l’indirizzo');
+  await copiato(delfini);
+  expect(await riquadri()).toEqual([]);
+
+  // Il clic è della voce della pagina, e la riga del nome dice lei, non l'azione generica del collegamento.
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
+  await menuDi(page).icona('openTab').first().hover();
+  await expect(menuDi(page).nome).toHaveText(/^Riapri la pagina/);
+  await menuDi(page).icona('share').first().hover();
+  await expect(menuDi(page).nome).toHaveText(/^Copia l’indirizzo/);
+  await menuDi(page).icona('share').first().click();
+  await copiato(delfini);
+  expect(await riquadri()).toEqual([]);
+
+  // Lo stesso menu ha anche «Condividi link», fra le varianti dell'aeroplanino: quella apre il riquadro e non copia.
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
+  await menuDi(page).variante(menuDi(page).icona('share').first(), 'Condividi link');
+  await expect.poll(riquadri).toEqual([delfini]);
+  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('prima');
+
+  await (await campoRicerca(page)).fill('orche');
+  const voce = page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'YouTube: orche' });
+  await expect(voce).toHaveCount(1);
+  await voce.click({ button: 'right' });
+  await menuDi(page).scegli('Copia l’indirizzo');
+  await copiato(orche);
+  expect(await riquadri()).toEqual([delfini]);
 });
 
 // Le pagine aperte in schede vere, una dopo l'altra; tornare alla home la fa rileggere come quando torna in vista.
@@ -569,15 +642,17 @@ test('tolta la prima pagina del gruppo in corso, la riga resta una sola, aperta,
   const alfa = riga.locator('.dash-pagina', { hasText: 'alfa orche' });
   await alfa.click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect(righePagine(page)).toHaveText(['2 pagine, fra cui gamma']);
   await expect(page.locator('.dash-pagine')).toHaveClass(/dash-pagine-aperte/);
   await visita(openTab, testServer, 'delta');
   await tornaAllaHome(shell, page);
   await expect(righePagine(page)).toHaveText(['3 pagine, fra cui delta']);
   // Dalla ricerca, la prima del gruppo: stessa cosa.
-  await page.locator('#cercaInput').fill('beta');
+  await (await campoRicerca(page)).fill('beta');
   await page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'beta' }).click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect(righePagine(page)).toHaveText(['2 pagine, fra cui delta']);
   await visita(openTab, testServer, 'epsilon');
   await tornaAllaHome(shell, page);
@@ -620,7 +695,7 @@ test('una scheda chiusa eliminata dall’archivio esce dal filo: niente riga nel
   expect(r.ok).toBe(true);
   // La home già aperta lo vede subito; la pagina visitata in un'altra scheda resta.
   await expect(righePagine(page)).toHaveText(['1 pagina: delfini']);
-  await page.locator('#cercaInput').fill('orche');
+  await (await campoRicerca(page)).fill('orche');
   await expect(page.locator('#cercaRisultati .dash-cerca-niente')).toBeVisible();
   // «Svuota archivio»: anche le visite delle altre schede chiuse.
   await shell.evaluate(async (u) => {
@@ -632,10 +707,15 @@ test('una scheda chiusa eliminata dall’archivio esce dal filo: niente riga nel
   await expect(page.locator('.dash-pagine')).toHaveCount(0);
 });
 
-test('senza un modello la frase dice perché e la strada porta ai Crediti', async ({ app }) => {
+// Per entrare non serve più un invito (#3148): Filo chiede il posto da solo, e nelle prove non lo chiede mai.
+test('senza un modello la frase dice perché e la strada porta a Uso di Filo', async ({ app }) => {
   const casa = await home(app);
-  await expect(casa.locator('#homeMessage')).toContainText('codice d\'invito');
   await expect(casa.locator('#homeMessage')).toBeVisible();
+  await expect(casa.locator('#homeMessage')).toContainText('sta ancora preparando il tuo accesso');
+  await expect(casa.locator('#homeMessage')).toContainText('una tua chiave OpenRouter');
+  await expect(casa.locator('#homeMessage')).not.toContainText(/invito/i);
+  await casa.locator('.dash-carta[data-tipo="crediti"] .dash-carta-az.principale').click();
+  await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://credits')), { timeout: 15_000 }).toBe(true);
 });
 
 test('con migliaia di eventi la home si apre senza attesa visibile', async ({ app, openTab }) => {
@@ -699,10 +779,11 @@ test('una pagina con l’indirizzo tagliato alla misura si apre dal suo sito, no
   const pagina = riga.locator('.dash-pagina', { hasText: 'Pagina lunghissima' });
   await expect(pagina).toHaveAttribute('href', `${origine}/`);
   await pagina.click({ button: 'right' });
-  const menu = menuDi(page).locator('.sn-menu');
-  await expect(menu.getByText('Apri il sito', { exact: true })).toBeVisible();
-  await expect(menu.getByText('Riapri la pagina', { exact: true })).toHaveCount(0);
-  await menu.getByText('Apri il sito', { exact: true }).click();
+  const menu = menuDi(page);
+  // A icone (#2555): «Apri il sito» della pagina del filo è l'icona Apri, e il collegamento nudo una sua variante.
+  await expect(menu.voce('Apri il sito')).toHaveCount(1);
+  expect(await menu.haVoce('Riapri la pagina')).toBe(false);
+  await menu.scegli('Apri il sito');
   const schede = async () => (await shell.evaluate(() => window.filoShell.tabs.snapshot())).tabs.map((t) => String(t.url));
   await expect.poll(async () => (await schede()).some((u) => u.replace(/^https?:\/\//, '').replace(/\/$/, '') === new URL(origine).host)).toBe(true);
   expect((await schede()).some((u) => u.includes('xxxx'))).toBe(false);

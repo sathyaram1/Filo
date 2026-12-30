@@ -1,4 +1,5 @@
-// Regole Consent-O-Matic (MIT, avviso in src/vendor/consent-o-matic/LICENSE) per il rifiuto dei banner, lato main.
+// Regole Consent-O-Matic (MIT, avviso in src/vendor/consent-o-matic/LICENSE) per il rifiuto dei banner, lato main;
+// si aggiornano con `npm run vendor:consent`.
 // Tiene il ruleset in memoria: ai content script va solo l'indice dei rilevatori, la regola intera a chi l'ha vista.
 // Il motore che le esegue sta in src/content/cookieRules.js; le regole a mano in src/content/cookies.js vincono su queste.
 

@@ -2,7 +2,8 @@
 // zoom del foglio, l'Aiuto che formatta il documento. Un'app sola per tutto lo spec: il beforeEach azzera il documento
 // (localStorage, condiviso fra le schede dell'editor) e gli strumenti del pannello (nel main), come a un avvio nuovo.
 
-import { _electron as electron, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,6 +83,8 @@ test.beforeEach(async () => {
   const page = await openTab(EDITOR);
   await page.evaluate(() => { try { localStorage.removeItem('filo.editor.doc'); localStorage.removeItem('filo.editor.collection'); } catch (_) {} });
   await chiudiTutteLeSchede();
+  // Anche l'archivio: il foglio bianco cede ai documenti che ci trova, e si aprirebbe quello della prova prima.
+  await app.evaluate(() => globalThis.SN_STORAGE.setRaw('filo.editor.collection', null));
 });
 
 async function apriEditor() {

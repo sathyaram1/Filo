@@ -59,6 +59,7 @@ function erroreAccesso(code, message) {
 // l'accesso resterebbe in corso per sempre. Largo: consenso, scelta account, 2FA.
 const ATTESA_ACCESSO_MS = 10 * 60 * 1000;
 let flussoInCorso = null;
+let flussoAttuale = null;
 
 // A tempo costante: un tentativo sbagliato non chiude più l'ascolto, quindi i tentativi sono illimitati.
 function stessoState(ricevuto, atteso) {
@@ -67,32 +68,72 @@ function stessoState(ricevuto, atteso) {
   return a.length === b.length && require('node:crypto').timingSafeEqual(a, b);
 }
 
-// Avvia un server loopback effimero e ritorna { redirectUri, waitForCode, abort }.
-function startLoopback(expectedState) {
+// La pagina del ritorno aspetta lo scambio del codice: «completato» lo scrive solo un accesso riuscito (#678.6).
+// Oltre il tetto risponde lo stesso, e l'esito lo dice chi ha chiesto l'accesso.
+const RISPOSTA_RITORNO_MS = 2 * 60 * 1000;
+const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function paginaRitorno(testo) {
+  return '<!doctype html><meta charset="utf-8"><title>Filo</title><body style="font-family:system-ui;padding:2rem">'
+    + escHtml(testo) + '</body>';
+}
+const fraseErrore = (e) => { try { return require('./esitoAccesso').spiegaErroreAccesso(e).error; } catch (_) { return 'Accesso non riuscito.'; } };
+
+// Avvia un server loopback effimero e ritorna { redirectUri, waitForCode, concludi, abort }. `dove` è dove torna
+// chi ha finito nel browser ('app', o 'terminale' per lo strumento dell'owner). `concludi(errore?)` scrive la pagina.
+function startLoopback(expectedState, { dove = 'app' } = {}) {
+  const torna = dove === 'terminale' ? 'al terminale' : 'all\'app';
   return new Promise((resolve, reject) => {
     let resolveCode, rejectCode;
     const codePromise = new Promise((res, rej) => { resolveCode = res; rejectCode = rej; });
     codePromise.catch(() => {}); // un flusso interrotto prima di waitForCode non è un rifiuto orfano
+    let ricevuto = false;
+    let attesa = null; // la risposta del ritorno vero, finché lo scambio non dice com'è andata
+    let tetto = null;
+    const concludi = (errore) => {
+      clearTimeout(tetto);
+      const res = attesa;
+      attesa = null;
+      if (!res) return;
+      try {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(paginaRitorno(errore
+          ? `${fraseErrore(errore)} Puoi chiudere questa scheda.`
+          : `Accesso a Filo completato. Puoi chiudere questa scheda e tornare ${torna}.`));
+      } catch (_) {}
+    };
 
     const server = http.createServer((req, res) => {
-      const url = new URL(req.url, 'http://127.0.0.1');
+      res.on('error', () => {});
+      let url = null;
+      // Un indirizzo che non si legge («http://[») da un altro programma è una richiesta qualunque, non un crollo (#1086.2).
+      try { url = new URL(req.url, 'http://127.0.0.1'); } catch (_) { url = null; }
       // Lo state prima di tutto: una richiesta che non lo porta (un altro programma locale, il favicon) non chiude
       // né fa fallire l'accesso, che resta in ascolto del ritorno vero.
-      if (!stessoState(url.searchParams.get('state'), expectedState)) {
+      if (!url || ricevuto || !stessoState(url.searchParams.get('state'), expectedState)) {
         res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
         return res.end('Richiesta non riconosciuta.');
       }
       const code = url.searchParams.get('code');
       const error = url.searchParams.get('error');
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end('<!doctype html><meta charset="utf-8"><body style="font-family:system-ui;padding:2rem">'
-        + (error || !code
-          ? 'Accesso non riuscito. Puoi chiudere questa scheda.'
-          : 'Accesso a Filo completato. Puoi chiudere questa scheda e tornare all\'app.')
-        + '</body>');
       server.close();
-      if (error) return rejectCode(erroreAccesso(error === 'access_denied' ? 'annullato' : 'servizio', 'OAuth: ' + error));
-      if (!code) return rejectCode(new Error('OAuth: nessun code nel redirect'));
+      ricevuto = true;
+      attesa = res;
+      if (error || !code) {
+        const e = error
+          ? erroreAccesso(error === 'access_denied' ? 'annullato' : 'servizio', 'OAuth: ' + error)
+          : new Error('OAuth: nessun code nel redirect');
+        concludi(e);
+        return rejectCode(e);
+      }
+      tetto = setTimeout(() => {
+        const r = attesa;
+        attesa = null;
+        if (!r) return;
+        try {
+          r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          r.end(paginaRitorno(`Puoi chiudere questa scheda: torna ${torna} per sapere com'è andato l'accesso.`));
+        } catch (_) {}
+      }, RISPOSTA_RITORNO_MS);
       resolveCode(code);
     });
 
@@ -100,8 +141,8 @@ function startLoopback(expectedState) {
     // porta 0 = il SO assegna una porta libera, solo su loopback.
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address();
-      const abort = (err) => { server.close(() => {}); rejectCode(err); };
-      resolve({ redirectUri: `http://127.0.0.1:${port}`, waitForCode: () => codePromise, abort });
+      const abort = (err) => { server.close(() => {}); concludi(err); rejectCode(err); };
+      resolve({ redirectUri: `http://127.0.0.1:${port}`, waitForCode: () => codePromise, concludi, abort });
     });
   });
 }
@@ -188,6 +229,15 @@ function persist() {
 const copie = () => require('../services/copieIcone');
 const ascoltaFoto = new Set();
 function suFoto(fn) { ascoltaFoto.add(fn); return () => ascoltaFoto.delete(fn); }
+
+// Chi tiene una copia per account (la voce «Invia attacco», #991.1) sente qui ogni cambio di chi usa Filo, da qualunque
+// porta: accesso, uscita, rinnovo rifiutato, sessione ricaricata.
+const ascoltaAccount = new Set();
+function suAccount(fn) { if (typeof fn === 'function') ascoltaAccount.add(fn); return () => ascoltaAccount.delete(fn); }
+function avvisaSeAltroAccount(prima) {
+  if ((prima ? prima.email : null) === (session ? session.email : null)) return;
+  for (const fn of ascoltaAccount) { try { fn(); } catch (_) {} }
+}
 let fotoInCorso = null;
 let fotoPer = null;
 // L'account vale per tutte le finestre: la copia va su disco anche se l'accesso è partito da una finestra in incognito.
@@ -248,6 +298,7 @@ function setSession(fb) {
     fotoDi: stessaFoto ? prima.fotoDi : '',
   };
   segnaOwnerCaduto(false);
+  avvisaSeAltroAccount(prima);
 }
 
 // #912: l'owner buttato fuori da un rinnovo fallito resta l'owner per i feedback che manda dopo (aspettano che
@@ -267,9 +318,8 @@ function segnaOwnerCaduto(caduto) {
   if (accessoOwnerCaduto() === !!caduto) return;
   ownerCaduto = !!caduto;
   try {
-    const fs = require('node:fs');
-    if (caduto) fs.writeFileSync(fileOwnerCaduto(), String(Date.now()));
-    else fs.rmSync(fileOwnerCaduto(), { force: true });
+    if (caduto) require('../services/scritturaAtomica').scriviSync(fileOwnerCaduto(), String(Date.now()));
+    else require('node:fs').rmSync(fileOwnerCaduto(), { force: true });
   } catch (_) {}
 }
 
@@ -280,10 +330,12 @@ function segnaOwnerCaduto(caduto) {
 function restore() {
   const saved = store.load();
   if (saved?.refreshToken) {
+    const prima = session;
     session = { ...saved, idToken: null, idTokenExp: 0 };
     ricordata = store.canEncrypt();
     // Una sessione di prima del #1273 ha solo l'indirizzo della foto: la copia si fa una volta, adesso.
     try { aggiornaFoto(); } catch (_) {}
+    avvisaSeAltroAccount(prima);
   }
   return getProfile();
 }
@@ -302,12 +354,10 @@ async function signIn() {
   }
   // Un accesso alla volta: chi lo chiede mentre uno aspetta riporta davanti la
   // STESSA pagina e ne condivide l'esito, così qualunque strada completi arriva a Filo.
+  // Riportarla davanti non allunga il tetto (#1132).
   if (flussoInCorso) {
     const f = await flussoInCorso;
-    if (f.aspettaBrowser) {
-      f.rinnovaAttesa();
-      await mostraAccesso(f);
-    }
+    if (f.aspettaBrowser) await mostraAccesso(f);
     return f.esito;
   }
   const prossimo = nuovoFlusso();
@@ -343,6 +393,7 @@ async function mostraAccesso(f) {
     try {
       scheda = require('./accessoInScheda').apri(f.url, {
         hostAccesso: hostDi(cfg.authEndpoint),
+        ritorno: f.loop.redirectUri,
         suChiusa: () => f.loop.abort(erroreAccesso('annullato', 'scheda di accesso chiusa')),
         suRifiuto: (motivo) => passaAlBrowser(f, motivo),
       });
@@ -351,7 +402,48 @@ async function mostraAccesso(f) {
     contaAccesso('browser', 'senza_scheda');
   }
   f.nelBrowser = true;
-  await apriBrowser(f.url);
+  await apriNelBrowser(f);
+}
+
+// Chi bussa a raffica (anche dal canale delle pagine) non apre una scheda del browser a ogni richiesta (#1132).
+const RIAPERTURA_BROWSER_MS = 10 * 1000;
+async function apriNelBrowser(f) {
+  const ora = Date.now();
+  const manca = f.browserAlle ? f.browserAlle + RIAPERTURA_BROWSER_MS - ora : 0;
+  if (manca > 0) {
+    // Una richiesta frenata non si perde in silenzio: la pagina si riapre allo scadere, una volta per quante ne arrivano.
+    if (!f.riaperturaFrenata) {
+      f.riaperturaFrenata = setTimeout(() => {
+        f.riaperturaFrenata = null;
+        if (f.aspettaBrowser && f.nelBrowser) apriNelBrowser(f).catch((e) => f.loop.abort(e));
+      }, manca);
+    }
+    return;
+  }
+  f.browserAlle = ora;
+  try {
+    await apriBrowser(f.url);
+  } catch (e) {
+    f.browserAlle = 0;
+    throw e;
+  }
+}
+
+// «Lascia stare» (solo da Filo) toglie il freno: l'«Accedi» che segue è un tentativo nuovo e apre subito. L'accesso
+// resta in ascolto, così chi lo finisce comunque nel browser entra lo stesso.
+function lasciaStare() {
+  const f = flussoAttuale;
+  if (!f) return;
+  f.browserAlle = 0;
+  clearTimeout(f.riaperturaFrenata);
+  f.riaperturaFrenata = null;
+}
+
+// Il clic sull'icona del profilo durante l'attesa riporta davanti la scheda di Google, se l'accesso sta lì (#1281): il
+// browser di sistema non si riapre per un clic che apre anche il menu.
+function tornaAllaScheda() {
+  const f = flussoAttuale;
+  return !!(f && f.scheda && f.scheda.riporta());
 }
 
 // Lo stesso indirizzo, quindi lo stesso codice e lo stesso loopback: l'accesso a Filo riesce comunque.
@@ -364,7 +456,7 @@ function passaAlBrowser(f, motivo) {
   const nonCaricata = motivo === 'rete';
   if (!nonCaricata) { try { require('./prodottiGoogle').googleRifiutaLeSchede(); } catch (_) {} }
   // La riga «continua nel browser» solo se il browser si è aperto: altrimenti parla l'errore dell'accesso.
-  apriBrowser(f.url).then(() => {
+  apriNelBrowser(f).then(() => {
     const testo = nonCaricata ? AVVISO_NON_CARICATA : AVVISO_NEL_BROWSER;
     try { require('../services/avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'accesso-nel-browser', tipo: 'accesso_nel_browser' }); } catch (_) {}
   }, (e) => f.loop.abort(e));
@@ -400,29 +492,33 @@ async function nuovoFlusso() {
     prompt: 'select_account',
   }).toString();
 
-  const f = { url: authUrl.toString(), loop, aspettaBrowser: true, scheda: null, nelBrowser: false };
-  let timer = null;
-  // Il tetto riparte a ogni riapertura: chi riapre il browser ricomincia da capo.
-  f.rinnovaAttesa = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => loop.abort(erroreAccesso('scaduto', 'accesso non completato in tempo')), ATTESA_ACCESSO_MS);
-  };
-  f.rinnovaAttesa();
+  const f = { url: authUrl.toString(), loop, aspettaBrowser: true, scheda: null, nelBrowser: false, browserAlle: 0, riaperturaFrenata: null };
+  flussoAttuale = f;
+  const timer = setTimeout(() => loop.abort(erroreAccesso('scaduto', 'accesso non completato in tempo')), ATTESA_ACCESSO_MS);
   f.esito = (async () => {
     let code;
     try {
       code = await loop.waitForCode();
     } finally {
       clearTimeout(timer);
+      clearTimeout(f.riaperturaFrenata);
+      f.riaperturaFrenata = null;
+      if (flussoAttuale === f) flussoAttuale = null;
       f.aspettaBrowser = false;
       // Arrivato il codice (o finita l'attesa) la scheda resterebbe su una pagina morta del loopback.
       if (f.scheda) { f.scheda.chiudi(); f.scheda = null; }
     }
-    const googleTok = await exchangeCodeForGoogleToken(code, verifier, redirectUri);
-    if (!googleTok.id_token) throw new Error('OAuth: nessun id_token da Google');
-    const fb = await signInWithFirebase(googleTok.id_token);
-    setSession(fb);
-    persist();
+    try {
+      const googleTok = await exchangeCodeForGoogleToken(code, verifier, redirectUri);
+      if (!googleTok.id_token) throw new Error('OAuth: nessun id_token da Google');
+      const fb = await signInWithFirebase(googleTok.id_token);
+      setSession(fb);
+      persist();
+    } catch (e) {
+      loop.concludi(e);
+      throw e;
+    }
+    loop.concludi();
     aggiornaFoto();
     return getProfile();
   })();
@@ -437,11 +533,13 @@ function segreti() {
 }
 
 function chiudiSessione() {
+  const prima = session;
   const foto = session && session.foto;
   session = null;
   ricordata = false;
   store.clear();
   if (foto) copie().togliSeOrfane(foto);
+  avvisaSeAltroAccount(prima);
 }
 
 function signOut() {
@@ -449,9 +547,20 @@ function signOut() {
   segnaOwnerCaduto(false);
 }
 
+// Un rinnovo solo in volo per sessione: chi chiede il token intanto aspetta quello. Due in parallelo davano due token
+// diversi, e uno rifiutato dal server ripartiva col secondo invece di fermarsi (#1970).
+let rinnovoInVolo = null;
 async function refreshIfNeeded() {
   if (!session?.refreshToken) return null;
   if (session.idToken && Date.now() < session.idTokenExp) return session.idToken;
+  if (rinnovoInVolo && rinnovoInVolo.di === session) return rinnovoInVolo.p;
+  const voce = { di: session, p: rinnova() };
+  rinnovoInVolo = voce;
+  voce.p.finally(() => { if (rinnovoInVolo === voce) rinnovoInVolo = null; }).catch(() => {});
+  return voce.p;
+}
+
+async function rinnova() {
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
     refresh_token: session.refreshToken,
@@ -473,7 +582,7 @@ async function refreshIfNeeded() {
     const eraOwner = isAdmin();
     chiudiSessione();
     if (eraOwner) segnaOwnerCaduto(true);
-    throw new Error(`refresh sessione fallito (${res.status})`);
+    throw guasti.sessioneRifiutata(res.status);
   }
   const j = await res.json(); // { id_token, refresh_token, expires_in }
   session.idToken = j.id_token;
@@ -482,8 +591,10 @@ async function refreshIfNeeded() {
   return session.idToken;
 }
 
-// Firebase ID token valido per le chiamate Firestore (Authorization: Bearer).
-async function getIdToken() {
+// Firebase ID token valido per le chiamate Firestore (Authorization: Bearer). `forza`: il server ha rifiutato quello
+// in memoria, se ne chiede uno nuovo anche se non è scaduto (#1970).
+async function getIdToken({ forza = false } = {}) {
+  if (forza && session) session.idTokenExp = 0;
   return refreshIfNeeded();
 }
 
@@ -534,6 +645,8 @@ module.exports = {
   restore,
   segreti,
   signIn,
+  lasciaStare,
+  tornaAllaScheda,
   signOut,
   getIdToken,
   getUid,
@@ -544,7 +657,8 @@ module.exports = {
   isAdmin,
   accessoOwnerCaduto,
   suFoto,
+  suAccount,
   aggiornaFoto,
   // esportati per i test
-  _internals: { decodeJwtPayload, startLoopback, nuovoFlusso },
+  _internals: { decodeJwtPayload, startLoopback, nuovoFlusso, setSession },
 };

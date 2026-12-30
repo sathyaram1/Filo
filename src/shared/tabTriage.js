@@ -59,25 +59,33 @@
   // Un nome senza punto è una macchina (localhost, il NAS dell'ufficio) solo detto come indirizzo, con schema o
   // porta: «whatsapp» da solo è un nome di servizio, e salvarlo non terrebbe aperto niente.
   function hostTenuto(v) {
+    return indirizzoTenuto(v).host;
+  }
+
+  // Come `hostTenuto`, con la porta scritta ('' se manca o se è quella dello schema): una lettura sola per le due
+  // domande, o «https://com:443» avrebbe una porta per l'una e non per l'altra (#1686.2).
+  function indirizzoTenuto(v) {
+    const niente = { host: '', porta: '' };
     let s = String(v == null ? '' : v).trim().toLowerCase();
-    if (!s) return '';
+    if (!s) return niente;
     const conSchema = /^[a-z][a-z0-9+.-]*:\/\//.test(s);
     if (!conSchema) s = `https://${s}`;
     let host;
     let porta;
     try {
       const u = new URL(s);
-      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return niente;
       host = u.hostname;
       porta = u.port;
-    } catch (_) { return ''; }
+    } catch (_) { return niente; }
     host = host.replace(/\.$/, '').replace(/^www\./, '');
-    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) || /^\[[0-9a-f:.]+\]$/.test(host)) return host;
-    return /^[a-z0-9-]+$/.test(host) && (host === 'localhost' || conSchema || porta) ? host : '';
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) || /^\[[0-9a-f:.]+\]$/.test(host)) return { host, porta };
+    return /^[a-z0-9-]+$/.test(host) && (host === 'localhost' || conSchema || porta) ? { host, porta } : niente;
   }
 
+  // Una voce senza punto è una macchina («nas», «casa»), non un dominio: copre solo sé stessa, mai «*.casa».
   function copreHost(voce, host) {
-    return !!voce && !!host && (host === voce || host.endsWith(`.${voce}`));
+    return !!voce && !!host && (host === voce || (voce.includes('.') && host.endsWith(`.${voce}`)));
   }
 
   // La voce salvata che tiene aperta `url`, o null.
@@ -93,10 +101,14 @@
 
   // Le voci che «non tenere più aperto X» toglie: quelle che coprono X e quelle che X copre
   // (salvato web.whatsapp.com, l'utente dice whatsapp.com).
+  // Una macchina salvata senza punto («nas») si toglie anche detta col nome nudo, che per aggiungerla non basterebbe:
+  // togliere tocca solo voci che l'utente ha già.
   function vociDaTogliere(input, voci) {
+    const elenco = Array.isArray(voci) ? voci : [];
     const host = hostTenuto(input);
-    if (!host) return [];
-    return (Array.isArray(voci) ? voci : []).filter((v) => copreHost(v, host) || copreHost(host, v));
+    if (host) return elenco.filter((v) => copreHost(v, host) || copreHost(host, v));
+    const nudo = String(input == null ? '' : input).trim().toLowerCase().replace(/\.$/, '').replace(/^www\./, '');
+    return /^[a-z0-9-]+$/.test(nudo) ? elenco.filter((v) => v === nudo) : [];
   }
 
   // L'avviso dopo un giro di pulizia, o '' se non se ne mostra. Alla riapertura c'è sempre (#349): senza, «ho
@@ -123,6 +135,19 @@
     return riordinate ? 'Schede riordinate, nessuna da chiudere' : 'Schede già in ordine, nessuna da chiudere';
   }
 
+  // Perché un riordino chiesto (chat, bottone, /pulisci) non è riuscito, o '' (#1626). Senza giudizio non è riuscito
+  // anche se ha chiuso i doppioni: chi l'ha chiesto voleva le schede valutate, e il motivo gli dice cosa fare.
+  function riordinoNonRiuscito(r) {
+    if (!r || r.ok === false) return 'Filo non è riuscito a valutare le schede.';
+    if (r.incognito) return 'In una finestra in incognito Filo non riordina le schede.';
+    if (r.giaInCorso) return 'Un riordino è già in corso.';
+    if (!r.giudizioMancato) return '';
+    const n = Math.max(0, Number(r.archived) || 0);
+    const motivo = String(r.motivo || '').replace(/\s+/g, ' ').trim();
+    const doppioni = n ? `: ha chiuso solo ${n === 1 ? 'un doppione' : `${n} doppioni`} (stessa pagina aperta due volte)` : '';
+    return `Filo non è riuscito a valutare le schede${doppioni}.${motivo ? ` ${/[.!?]$/.test(motivo) ? motivo : `${motivo}.`}` : ''}`;
+  }
+
   global.SN_TAB_TRIAGE = {
     isEphemeralInternalUrl,
     isTriageableUrl,
@@ -130,8 +155,10 @@
     findDuplicateIndices,
     EPHEMERAL_INTERNAL_HOSTS,
     hostTenuto,
+    indirizzoTenuto,
     voceTenuta,
     vociDaTogliere,
     testoEsito,
+    riordinoNonRiuscito,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

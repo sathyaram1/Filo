@@ -1,6 +1,6 @@
 // Un clone per worker (#1157): origin giusto per costruzione, node_modules collegato e mai attraversato, chiavi
-// d'accesso copiate senza stamparle, installazione privata solo se il lock cambia, rimozione che toglie prima il
-// collegamento. Più il marcatore del worker, che non deve mai finire in un commit.
+// d'accesso copiate senza stamparle, installazione privata se il lock o le versioni del principale non tornano,
+// rimozione che toglie prima il collegamento. Più il marcatore del worker, che non deve mai finire in un commit.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,6 +19,7 @@ import { fileBlocco } from '../../scripts/lib/pacchetti.mjs';
 import { PINNED_PATHS, pinnedDirWorker, pinnedRepoRoot } from '../../scripts/lib/tools-pin.mjs';
 import { SESSION_MARKERS } from '../../scripts/lib/branch-integrity.mjs';
 import { carattereSicuro } from '../../scripts/lib/carattere-commento.mjs';
+import { COMANDO as COMANDO_DRIVER, NOME as NOME_DRIVER } from '../../scripts/lib/driver-novita.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -50,6 +51,7 @@ function scena({ pacchetti = true } = {}) {
   if (pacchetti) {
     mkdirSync(resolve(principale, 'node_modules', 'pacchetto'), { recursive: true });
     writeFileSync(resolve(principale, 'node_modules', 'pacchetto', 'canarino.txt'), 'vivo\n', 'utf8');
+    writeFileSync(resolve(principale, 'node_modules', 'pacchetto', 'package.json'), '{"name":"pacchetto","version":"1.0.0"}\n', 'utf8');
     writeFileSync(resolve(principale, 'node_modules', '.package-lock.json'), '{}\n', 'utf8'); // npm lo scrive alla fine
   }
   const strumenti = resolve(base, 'strumenti-orchestratore');
@@ -75,6 +77,7 @@ test('il clone nasce con l\'origin VERO del principale, node_modules collegato, 
     assert.deepEqual(datiWorker({ env: {}, root: dest }), { indice: 1, paralleli: 3 });
     assert.equal(git(dest, ['status', '--porcelain']), '', 'ne\' il marcatore ne\' il collegamento finiscono in un commit');
     assert.ok(carattereSicuro(git(dest, ['config', '--get', 'core.commentChar'])), 'i titoli `#n` sopravvivono a un rebase nel clone (#762)');
+    assert.equal(git(dest, ['config', '--get', `merge.${NOME_DRIVER}.driver`]), COMANDO_DRIVER, 'nel rebase il registro delle novità si unisce da sé (#2224)');
     assert.deepEqual(elencoCloni(s.principale).map((c) => [c.indice, resolve(c.cartella)]), [[1, dest]], 'il registro lo conosce');
     assert.ok(cartellaRegistro(s.principale).startsWith(resolve(s.principale, '.git')), 'e sta dentro la .git del principale');
     assert.equal(r.strumenti, pinnedDirWorker(1, s.basePin));
@@ -127,6 +130,132 @@ test('package-lock diverso dal principale: installazione privata, e il node_modu
     git(dest, ['checkout', '--', 'package-lock.json']);
     assert.equal(allineaPacchetti(dest, s.principale, { npmCi }).pacchetti, 'collegati', 'tornato uguale: di nuovo collegati');
     assert.ok(collegato(dest));
+  } finally {
+    togliCartella(s.base);
+  }
+});
+
+// Dal #2040 ogni rilascio alza il numero anche nel lockfile: un ramo nato prima ha gli stessi pacchetti di main.
+test('package-lock diverso dal principale solo nel numero del progetto: stessi pacchetti, collegati senza avvisi', () => {
+  const s = scena();
+  try {
+    const dest = resolve(s.base, 'lavori', '1');
+    assert.equal(preparaClone(s.principale, 1, { dest, strumentiDa: s.strumenti, basePin: s.basePin, npmCi: npmMai }).ok, true);
+    const lockDi = (v, dipendenza = '1.0.0') => `${JSON.stringify({
+      name: 'filo', version: v, lockfileVersion: 3, requires: true,
+      packages: { '': { name: 'filo', version: v }, 'node_modules/pacchetto': { version: dipendenza } },
+    }, null, 2)}\n`;
+    writeFileSync(resolve(s.principale, 'package-lock.json'), lockDi('0.2.258'), 'utf8');
+    writeFileSync(resolve(dest, 'package-lock.json'), lockDi('0.2.246').replace(/\n/g, '\r\n'), 'utf8');
+    const r = allineaPacchetti(dest, s.principale, { npmCi: npmMai, soloCollegati: true });
+    assert.equal(r.pacchetti, 'collegati');
+    assert.equal(r.lockDiverso, undefined, 'nessun avviso: i pacchetti sono quelli del ramo');
+    assert.ok(collegato(dest));
+
+    let chiamate = 0;
+    const npmCi = (cartella) => { chiamate += 1; mkdirSync(resolve(cartella, 'node_modules'), { recursive: true }); return { ok: true }; };
+    writeFileSync(resolve(dest, 'package-lock.json'), lockDi('0.2.246', '2.0.0'), 'utf8');
+    assert.equal(allineaPacchetti(dest, s.principale, { npmCi }).pacchetti, 'privati', 'un pacchetto diverso è un lock diverso');
+    assert.equal(chiamate, 1);
+  } finally {
+    togliCartella(s.base);
+  }
+});
+
+// Il principale può ricevere un lock nuovo senza reinstallare: lo stesso lock non dice cosa c'è davvero (#1141.8).
+for (const [strada, opzioni] of [['a mano', {}], ['dal giro delle routine', { soloCollegati: true }]]) test(`stesso package-lock, ma il principale ha installato un altro Electron: il clone preparato ${strada} non lo eredita, installa per sé`, () => {
+  const s = scena();
+  try {
+    const dest = resolve(s.base, 'lavori', '1');
+    assert.equal(preparaClone(s.principale, 1, { dest, strumentiDa: s.strumenti, basePin: s.basePin, npmCi: npmMai }).ok, true);
+    const lock = `${JSON.stringify({ name: 'filo', version: '1.0.0', lockfileVersion: 3, requires: true, packages: {
+      '': { name: 'filo', version: '1.0.0' }, 'node_modules/pacchetto': { version: '1.0.0' }, 'node_modules/electron': { version: '44.9.3', dev: true },
+    } }, null, 2)}\n`;
+    for (const d of [s.principale, dest]) writeFileSync(resolve(d, 'package-lock.json'), lock, 'utf8');
+    const electron = resolve(s.principale, 'node_modules', 'electron');
+    mkdirSync(electron, { recursive: true });
+    const installato = (v) => writeFileSync(resolve(electron, 'package.json'), `{"name":"electron","version":"${v}"}\n`, 'utf8');
+
+    installato('44.9.3');
+    const uguali = allineaPacchetti(dest, s.principale, { npmCi: npmMai, ...opzioni });
+    assert.deepEqual([uguali.pacchetti, uguali.lockDiverso], ['collegati', undefined], 'versioni uguali: collegati, senza avvisi');
+    assert.ok(collegato(dest));
+
+    installato('44.7.0');
+    const avvisi = [];
+    const npmCi = npmFinto();
+    const r = allineaPacchetti(dest, s.principale, { npmCi, avvisa: (m) => avvisi.push(m), ...opzioni });
+    assert.equal(r.pacchetti, 'privati', 'non «collegati»: il clone avrebbe il motore vecchio');
+    assert.equal(npmCi.chiamate, 1);
+    assert.ok(!collegato(dest) && existsSync(resolve(dest, 'node_modules', 'privato')), 'i pacchetti stanno nel clone');
+    assert.match(avvisi.join('\n'), /non ha installato le versioni che il package-lock fissa \(electron 44\.9\.3 \(c'è 44\.7\.0\)\)/);
+    assert.match(readFileSync(resolve(electron, 'package.json'), 'utf8'), /44\.7\.0/, 'il node_modules del principale non si tocca');
+    assert.ok(existsSync(s.canarino));
+  } finally {
+    togliCartella(s.base);
+  }
+});
+
+// #2237.5: un ramo nato prima del cambio di Electron ha un altro lock; collegato al principale (44.10.2) il giro partiva
+// senza il motore che il ramo fissa (44.9.3) e la prova del giro si fermava. Un lock diverso col motore uguale resta collegato.
+test('package-lock diverso e un altro Electron nel principale: il giro delle routine installa per sé invece di collegare', () => {
+  const s = scena();
+  try {
+    const dest = resolve(s.base, 'lavori', '1');
+    assert.equal(preparaClone(s.principale, 1, { dest, strumentiDa: s.strumenti, basePin: s.basePin, npmCi: npmMai }).ok, true);
+    const lockCon = (electron, extra = {}) => `${JSON.stringify({ name: 'filo', version: '1.0.0', lockfileVersion: 3, requires: true, packages: {
+      '': { name: 'filo', version: '1.0.0' }, 'node_modules/pacchetto': { version: '1.0.0' }, 'node_modules/electron': { version: electron, dev: true }, ...extra,
+    } }, null, 2)}\n`;
+    writeFileSync(resolve(s.principale, 'package-lock.json'), lockCon('44.10.2'), 'utf8');
+    const electron = resolve(s.principale, 'node_modules', 'electron');
+    mkdirSync(electron, { recursive: true });
+    writeFileSync(resolve(electron, 'package.json'), '{"name":"electron","version":"44.10.2"}\n', 'utf8');
+
+    writeFileSync(resolve(dest, 'package-lock.json'), lockCon('44.10.2', { 'node_modules/altro': { version: '2.0.0' } }), 'utf8');
+    const stessoMotore = allineaPacchetti(dest, s.principale, { npmCi: npmMai, soloCollegati: true });
+    assert.deepEqual([stessoMotore.pacchetti, stessoMotore.lockDiverso], ['collegati', true], 'altro lock, stesso Electron: collegati, con l\'avviso');
+
+    writeFileSync(resolve(dest, 'package-lock.json'), lockCon('44.9.3'), 'utf8');
+    const avvisi = [];
+    const npmCi = npmFinto();
+    const r = allineaPacchetti(dest, s.principale, { npmCi, soloCollegati: true, avvisa: (m) => avvisi.push(m) });
+    assert.equal(r.pacchetti, 'privati', 'col motore del principale la prova del giro non partirebbe');
+    assert.equal(npmCi.chiamate, 1);
+    assert.ok(!collegato(dest));
+    assert.match(avvisi.join('\n'), /electron 44\.9\.3 \(c'è 44\.10\.2\)/);
+    assert.match(readFileSync(resolve(electron, 'package.json'), 'utf8'), /44\.10\.2/, 'il node_modules del principale non si tocca');
+  } finally {
+    togliCartella(s.base);
+  }
+});
+
+// Il contenitore col principale indietro di una libreria nuova: le prove del clone la aggiungono in secondi, un npm ci
+// nella preparazione costerebbe minuti a ogni giro. Una voce che manca dentro un pacchetto che c'è, invece, non si aggiunge.
+for (const [strada, opzioni] of [['a mano', {}], ['dal giro delle routine', { soloCollegati: true }]]) test(`stesso package-lock, al principale manca solo una libreria nuova: il clone preparato ${strada} resta collegato; manca una voce annidata: installa per sé`, () => {
+  const s = scena();
+  try {
+    const dest = resolve(s.base, 'lavori', '1');
+    assert.equal(preparaClone(s.principale, 1, { dest, strumentiDa: s.strumenti, basePin: s.basePin, npmCi: npmMai }).ok, true);
+    const scrivi = (voci) => {
+      const lock = `${JSON.stringify({ name: 'filo', version: '1.0.0', lockfileVersion: 3, requires: true, packages: {
+        '': { name: 'filo', version: '1.0.0' }, 'node_modules/pacchetto': { version: '1.0.0' }, ...voci,
+      } }, null, 2)}\n`;
+      for (const d of [s.principale, dest]) writeFileSync(resolve(d, 'package-lock.json'), lock, 'utf8');
+    };
+
+    scrivi({ 'node_modules/hash-wasm': { version: '4.12.0' }, 'node_modules/hash-wasm/node_modules/dentro': { version: '1.0.0' } });
+    const r = allineaPacchetti(dest, s.principale, { npmCi: npmMai, ...opzioni });
+    assert.deepEqual([r.pacchetti, r.lockDiverso], ['collegati', undefined], 'collegati: la libreria la aggiungono le prove');
+    assert.ok(collegato(dest));
+
+    scrivi({ 'node_modules/pacchetto/node_modules/dentro': { version: '1.0.0' } });
+    const npmCi = npmFinto();
+    const avvisi = [];
+    const annidata = allineaPacchetti(dest, s.principale, { npmCi, avvisa: (m) => avvisi.push(m), ...opzioni });
+    assert.equal(annidata.pacchetti, 'privati', 'le prove non aggiungono dentro un pacchetto che c\'è già');
+    assert.equal(npmCi.chiamate, 1);
+    assert.match(avvisi.join('\n'), /non ha installato le versioni che il package-lock fissa \(dentro 1\.0\.0\)/);
+    assert.ok(existsSync(s.canarino));
   } finally {
     togliCartella(s.base);
   }

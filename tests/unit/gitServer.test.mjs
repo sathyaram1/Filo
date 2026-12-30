@@ -141,13 +141,15 @@ test('eseguiGitServer: il token chiesto col biglietto arriva a git nell’ambien
   };
   const chiesti = [];
   const token = async (b) => { chiesti.push(b); return { outcome: 'ok', token: TOKEN, scadeIl: Date.parse('2026-10-15T11:00:00Z') }; };
+  const app = (dove, b) => { lanciati.push({ app: [dove, b] }); return { ok: true, skipped: false, branch: 'worker/f1', righe: [] }; };
   try {
     const exit = await eseguiGitServer({
       azione: 'push', cartella: clone, ramo: 'worker/f1', biglietto: 'B1', root: join(casa, 'Filo'),
-      env: { GIT_ASKPASS: '/proxy/askpass' }, lancia, token, scrivi: (r) => righe.push(r), eco: (d, t) => echi.push([d, t]),
+      env: { GIT_ASKPASS: '/proxy/askpass' }, lancia, token, app, scrivi: (r) => righe.push(r), eco: (d, t) => echi.push([d, t]),
     });
     assert.equal(exit, 0, righe.join('\n'));
     assert.deepEqual(chiesti, ['B1']);
+    assert.deepEqual(lanciati.splice(2, 1), [{ app: [join(casa, 'Filo'), 'B1'] }], 'il ramo dell’app parte prima di quello del server');
     assert.equal(lanciati.length, 3, 'due letture dell’origin e la spinta');
     const spinta = lanciati[2];
     assert.deepEqual(spinta.argv, ['-C', clone, 'push', 'origin', 'refs/heads/worker/f1:refs/heads/worker/f1']);
@@ -237,7 +239,8 @@ test('eseguiGitServer in cloud: il sì del server si chiede, il token non arriva
       return argv.includes('get-url') ? { status: 0, stdout: `${URL_SERVER}\n` } : { status: 0, stdout: '', stderr: `To ${URL_SERVER}\n` };
     };
     const token = async (b) => { chiesti.push(b); return { outcome: 'ok', token: TOKEN, scadeIl: 1 }; };
-    const exit = await eseguiGitServer({ ...base, azione: 'push', ramo: 'worker/f1', lancia, token, scrivi: (r) => righe.push(r), eco: () => {} });
+    const app = () => ({ ok: true, skipped: false, branch: 'worker/f1', righe: [] });
+    const exit = await eseguiGitServer({ ...base, azione: 'push', ramo: 'worker/f1', lancia, token, app, scrivi: (r) => righe.push(r), eco: () => {} });
     assert.equal(exit, 0, righe.join('\n'));
     assert.deepEqual(chiesti, ['B1'], 'il controllo del server resta, una volta per chiamata');
     const spinta = lanciati[2];
@@ -255,6 +258,17 @@ test('eseguiGitServer in cloud: il sì del server si chiede, il token non arriva
     assert.equal(no, 4);
     assert.equal(lanciato, false, 'col no del server git non parte, anche se il proxy lo lascerebbe passare');
     assert.match(righe.join('\n'), /RIFIUTATO dal server: niente token per filo-security \(biglietto_sporco: niente token\)/);
+    assert.doesNotMatch(righe.join('\n'), /Non è un guasto/, 'senza la strada del server nessuna riga inventata');
+
+    // #1969: il no per la fiducia porta cosa ha sporcato e la strada, che si stampano intere.
+    righe.length = 0;
+    const sporco = await eseguiGitServer({ ...base, azione: 'fetch', lancia: conta, scrivi: (r) => righe.push(r), eco: () => {},
+      token: async () => ({ outcome: 'refused', reason: 'biglietto_sporco',
+        detail: 'il biglietto si è sporcato: il biglietto si è sporcato per «ramo del server: nel registro c’è un buco» (2026-10-31 16:02 UTC)',
+        rimedio: 'non è un guasto dell’ambiente: rilascia il biglietto senza --guasto' }) });
+    assert.equal(sporco, 4);
+    assert.match(righe.join('\n'), /«ramo del server: nel registro c’è un buco» \(2026-10-31 16:02 UTC\)/);
+    assert.match(righe.join('\n'), /^Non è un guasto dell’ambiente: rilascia il biglietto senza --guasto\.$/m);
 
     for (const [stderr, atteso] of [
       ['fatal: Authentication failed for \'https://github.com/sathyaram1/filo-security.git/\'\n', /In cloud le credenziali le mette il proxy[^]*agganciati[^]*passo dell'owner/],

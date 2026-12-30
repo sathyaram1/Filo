@@ -29,7 +29,7 @@ test('di serie: le globali in cima alla barra, sotto le azioni sulla pagina, il 
   }
   // In cima l'Aiuto (#1432), poi le globali, poi quelle che stavano nella riga del tasto destro (#1246).
   assert.deepEqual(D.DEFAULT.bar.slice(0, 5), ['help', 'back', 'forward', 'reload', 'home']);
-  assert.deepEqual(D.DEFAULT.bar.slice(-6), ['translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab']);
+  assert.deepEqual(D.DEFAULT.bar.slice(-7), ['translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);
   assert.equal(D.DEFAULT.primary, undefined, 'la riga del tasto destro non c\'è più');
   assert.deepEqual(D.ZONE, ['bar', 'secondary']);
 });
@@ -38,12 +38,13 @@ test('chi aveva la riga del tasto destro la ritrova in fondo alla barra, nel suo
   const r = D.migra(VECCHIO_DEFAULT);
   assert.equal(r.scrivi, true);
   assert.equal(r.layout.primary, undefined);
-  assert.deepEqual(r.layout.secondary, ['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker']);
+  // La Tastiera su schermo (#1982) arriva in fondo a «Altro…», senza spostare le altre.
+  assert.deepEqual(r.layout.secondary, ['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker', 'tastiera']);
   assert.deepEqual(r.layout.bar, ['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
-    'translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab']);
+    'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);
   // Già con la barra: la riga le va sotto.
   const conBarra = D.migra({ primary: ['qrCode', 'translate'], secondary: ['share'], bar: ['help', 'back', 'screenshot'] });
-  assert.deepEqual(conBarra.layout.bar.slice(0, 5), ['help', 'back', 'screenshot', 'qrCode', 'translate']);
+  assert.deepEqual(conBarra.layout.bar.slice(0, 6), ['help', 'back', 'screenshot', 'registra', 'qrCode', 'translate']);
   assert.ok(conBarra.layout.secondary.includes('share'));
 });
 
@@ -66,14 +67,20 @@ test('una disposizione già nella forma di adesso non si tocca, e la migrazione 
   assert.deepEqual(r2.layout, r1.layout);
   const scelta = { secondary: ['back'], bar: ['screenshot', 'forward'] };
   const r3 = D.migra(scelta);
-  // L'Aiuto, nato dopo, arriva in cima una volta; l'ordine scelto resta sotto di lui.
-  assert.deepEqual(r3.layout.bar.slice(0, 3), ['help', 'screenshot', 'forward']);
+  // L'Aiuto, nato dopo, arriva in cima una volta; l'ordine scelto resta sotto di lui. Registra schermo (#2373) arriva
+  // accanto a Screenshot, dovunque stia.
+  assert.deepEqual(r3.layout.bar.slice(0, 4), ['help', 'screenshot', 'registra', 'forward']);
+  const inAltro = D.migra({ secondary: ['screenshot', 'back'], bar: ['forward'] });
+  const s = inAltro.layout.secondary;
+  assert.equal(s.indexOf('registra'), s.indexOf('screenshot') + 1);
+  assert.ok(!inAltro.layout.bar.includes('registra'));
   assert.ok(r3.layout.secondary.includes('back'), 'indietro messo in «Altro…» dall\'utente resta lì');
 });
 
 test('niente di salvato: la disposizione di serie, senza riscriverla', () => {
   const r = D.migra(undefined);
-  assert.deepEqual(r.layout, { bar: [...D.DEFAULT.bar], secondary: [...D.DEFAULT.secondary] });
+  assert.deepEqual(r.layout, { ...Object.fromEntries(D.TUTTE.map((z) => [z, [...D.DEFAULT[z]]])), bloccate: [] });
+  assert.deepEqual(r.layout.bar, [...D.DEFAULT.bar]);
   assert.equal(r.scrivi, false);
 });
 
@@ -126,7 +133,9 @@ test('chi si è spostato: l\'icona mossa anche fra due vicine scambiate, e la po
 });
 
 test('le azioni della pagina nella barra si chiamano e si disegnano come nel registro della pagina', () => {
-  const src = readFileSync(join(ROOT, 'src', 'content', 'menuIcons.js'), 'utf8');
+  // Il registro della pagina: le icone della finestra portate nella fila del tasto destro (#1434) stanno nel loro.
+  const tutto = readFileSync(join(ROOT, 'src', 'content', 'menuIcons.js'), 'utf8');
+  const src = /\n {2}function registro\(\) \{\n([\s\S]*?)\n {2}\}\n/.exec(tutto)[1];
   for (const [id, d] of Object.entries(D.ICONE)) {
     const riga = src.split('\n').find((l) => new RegExp(`\\bid:\\s*'${id}'`).test(l));
     // Quelle della finestra e l'Aiuto le esegue il main dalla barra: nel registro della pagina non ci sono.
@@ -151,6 +160,14 @@ test('il tasto della barra è di Filo: riservato, con Cmd su Mac, e mai Ctrl+B',
   assert.equal(T.comandoBarra({ control: true, key: 'b', code: 'KeyB' }), false);
   assert.equal(T.comandoBarra({ control: true, shift: true, alt: true, key: 'B', code: 'KeyB' }), false);
   assert.equal(T.comandoBarra({ shift: true, key: 'B', code: 'KeyB' }), false);
+  // Il lucchetto (#1431): lo stesso tasto con Alt, mai confuso con quello che apre e chiude.
+  assert.equal(T.etichettaLucchettoBarra('darwin'), 'Cmd+Alt+Shift+B');
+  assert.equal(T.etichettaLucchettoBarra('win32'), 'Ctrl+Alt+Shift+B');
+  assert.equal(T.comandoLucchettoBarra({ control: true, shift: true, alt: true, key: 'B', code: 'KeyB' }), true);
+  assert.equal(T.comandoLucchettoBarra({ meta: true, shift: true, alt: true, key: '∫', code: 'KeyB' }), true);
+  assert.equal(T.comandoLucchettoBarra({ control: true, shift: true, key: 'B', code: 'KeyB' }), false);
+  assert.equal(T.comandoLucchettoBarra({ alt: true, shift: true, key: 'B', code: 'KeyB' }), false);
+  assert.ok(T.riservato('Ctrl+Alt+Shift+B', 'win32') && T.riservato('Cmd+Alt+Shift+B', 'darwin'));
 });
 
 // ── le regolazioni della barra (Preferenze → Avanzate, IMPOSTA_PREFERENZA, tasto destro sulla striscia) ──
@@ -160,10 +177,12 @@ const C = globalThis.SN_CONST;
 const P = globalThis.SN_PREF;
 
 test('le regolazioni della barra: un valore fuori dai limiti torna dentro, uno mancante prende il predefinito', () => {
-  assert.deepEqual(C.opzioniBarraLaterale(undefined), { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, schede: true });
-  assert.deepEqual(C.DEFAULT_SETTINGS.barraLaterale, { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, schede: true });
-  const o = C.opzioniBarraLaterale({ spinta: false, attesaMs: 5, uscitaMs: '99999', striscia: false, schede: false });
-  assert.deepEqual(o, { spinta: false, attesaMs: 100, uscitaMs: 5000, striscia: false, schede: false });
+  assert.deepEqual(C.opzioniBarraLaterale(undefined), { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, schede: true, bloccata: false });
+  assert.deepEqual(C.DEFAULT_SETTINGS.barraLaterale, { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, schede: true, bloccata: false });
+  const o = C.opzioniBarraLaterale({ spinta: false, attesaMs: 5, uscitaMs: '99999', striscia: false, schede: false, bloccata: true });
+  assert.deepEqual(o, { spinta: false, attesaMs: 100, uscitaMs: 5000, striscia: false, schede: false, bloccata: true });
+  // Il lucchetto (#1431) vale solo se scritto vero: un valore strano non spinge la pagina.
+  assert.equal(C.opzioniBarraLaterale({ bloccata: 'sì' }).bloccata, false);
   assert.equal(C.opzioniBarraLaterale({ attesaMs: 'boh' }).attesaMs, 250);
 });
 
@@ -171,15 +190,19 @@ test('a parole: le regolazioni della barra si scrivono, e un tempo fuori dai lim
   assert.deepEqual(P.buildPreferencePartial('barra_spinta', 'no').partial, { barraLaterale: { spinta: false } });
   assert.deepEqual(P.buildPreferencePartial('barra_striscia', 'nascondi').partial, { barraLaterale: { striscia: false } });
   assert.deepEqual(P.buildPreferencePartial('barra_schede', 'no').partial, { barraLaterale: { schede: false } });
+  assert.deepEqual(P.buildPreferencePartial('barra_bloccata', 'sì').partial, { barraLaterale: { bloccata: true } });
+  assert.deepEqual(P.buildPreferencePartial('tieni aperta la barra', 'no').partial, { barraLaterale: { bloccata: false } });
   assert.deepEqual(P.buildPreferencePartial('barra_attesa', '0,5 secondi').partial, { barraLaterale: { attesaMs: 500 } });
   assert.deepEqual(P.buildPreferencePartial('barra_uscita', '800 ms').partial, { barraLaterale: { uscitaMs: 800 } });
   assert.match(P.buildPreferencePartial('barra_attesa', '10 secondi').rifiuto, /10\.000 ms.*100 a 3\.000/);
   assert.match(P.buildPreferencePartial('barra_uscita', '20').rifiuto, /20 ms/);
   // Un numero piccolo senza unità sono secondi: «metti l'attesa a 1» è un secondo, non un millisecondo.
   assert.deepEqual(P.buildPreferencePartial('barra_attesa', '1').partial, { barraLaterale: { attesaMs: 1000 } });
-  // L'elenco che legge il modello le nomina tutte.
-  const righe = P.righeDescrizione({ sistema: 'win32', shellPref: '' }).join('\n');
-  for (const k of ['barra_spinta', 'barra_striscia', 'barra_attesa', 'barra_uscita', 'barra_schede']) assert.ok(righe.includes(`• ${k}: `), k);
+  // impostazioni(leggi) le nomina tutte, ognuna con la sua chiave.
+  require('../../src/shared/cambi.js');
+  require('../../src/shared/vociImpostazioni.js');
+  const righe = globalThis.SN_VOCI_IMPOSTAZIONI.righePerModello({}, {}).righe.join('\n');
+  for (const k of ['barra_spinta', 'barra_striscia', 'barra_attesa', 'barra_uscita', 'barra_schede', 'barra_bloccata']) assert.ok(righe.includes(`[chiave ${k}`), k);
 });
 
 test('il manifesto non manda più l\'utente dove le voci della barra non ci sono più', () => {
@@ -192,18 +215,20 @@ test('il manifesto non manda più l\'utente dove le voci della barra non ci sono
   assert.doesNotMatch(errore, /Ricarica"? dal menu/i, '«Ricarica» non sta più nel menu del tasto destro');
 });
 
-test('SPOSTA_ICONA: lo strumento elenca le icone vere col nome del menu, e dice cosa ha fatto', () => {
+test('home(icona): lo strumento dice dove e in quali contesti, e dice cosa ha fatto', () => {
   require('../../src/shared/i18n.js');
   require('../../src/shared/disposizioneIcone.js');
   require('../../src/shared/actionLevels.js');
   require('../../src/shared/actionTools.js');
   const D = globalThis.SN_DISPOSIZIONE_ICONE;
-  const def = globalThis.SN_ACTION_TOOLS.definitions().find((d) => d.function.name === 'SPOSTA_ICONA');
-  assert.ok(def, 'strumento SPOSTA_ICONA assente');
+  const def = globalThis.SN_ACTION_TOOLS.definitions().find((d) => d.function.name === 'home');
+  assert.ok(def, 'strumento home assente');
   const p = def.function.parameters.properties;
-  assert.deepEqual(p.icona.enum, Object.keys(D.ICONE));
-  assert.deepEqual(p.dove.enum, Object.keys(D.DOVE));
-  assert.match(p.icona.description, /screenshot \([^)]+\)/);
+  for (const k of ['icona', 'dove', 'contesto', 'prima_di']) assert.ok(p[k], `manca ${k}`);
+  // Gli id delle icone non stanno nello strumento (tetto degli strumenti): un id sbagliato torna con l'elenco.
+  const riga = def.function.description.split('\n').find((r) => r.startsWith('- icona('));
+  for (const d of Object.keys(D.DOVE)) assert.ok(riga.includes(d), `dove ${d} non è detto`);
+  for (const c of Object.keys(D.CONTESTI)) assert.ok(riga.includes(c), `contesto ${c} non è detto`);
   assert.equal(D.nome('closeTab') !== 'closeTab', true, 'il nome del menu, non l\'id');
   const L = globalThis.SN_ACTION_LEVELS;
   assert.equal(L.costoFor({ type: 'SPOSTA_ICONA', icona: 'screenshot', dove: 'barra' }), 1);
@@ -230,8 +255,9 @@ test('l\'Aiuto arriva in cima alla barra anche a chi aveva già la sua, e chi lo
 });
 
 test('l\'icona Aiuto dice cosa farà il clic: apre, detta, ferma', () => {
-  assert.deepEqual(D.aspettoAiuto({ pannello: 'chiuso' }), { icona: 'help', etichetta: 'menu_help', ascolta: false });
-  assert.equal(D.aspettoAiuto({ pannello: 'ridotto', voce: 'pronto' }).icona, 'help', 'ridotto, il clic lo riapre');
+  // «Chiedi a Filo» con la f del logo (#3069.7).
+  assert.deepEqual(D.aspettoAiuto({ pannello: 'chiuso' }), { icona: 'filoLogo', etichetta: 'menu_help', ascolta: false });
+  assert.equal(D.aspettoAiuto({ pannello: 'ridotto', voce: 'pronto' }).icona, 'filoLogo', 'ridotto, il clic lo riapre');
   assert.deepEqual(D.aspettoAiuto({ pannello: 'aperto', voce: 'pronto' }), { icona: 'mic', etichetta: 'voce_parla', ascolta: false });
   for (const voce of ['avvio', 'ascolta']) {
     assert.deepEqual(D.aspettoAiuto({ pannello: 'aperto', voce }), { icona: 'mic', etichetta: 'voce_ferma', ascolta: true }, voce);
@@ -241,8 +267,8 @@ test('l\'icona Aiuto dice cosa farà il clic: apre, detta, ferma', () => {
   assert.equal(D.aspettoAiuto({ pannello: 'ridotto', voce: 'ascolta' }).etichetta, 'voce_ferma');
   assert.equal(D.aspettoAiuto({ pannello: 'chiuso', risposta: true }).etichetta, 'aiuto_leggi_risposta');
   // Uno stato che non conosce vale chiuso: il clic apre, non detta.
-  assert.equal(D.aspettoAiuto({ pannello: 'boh', voce: '__proto__' }).icona, 'help');
-  assert.equal(D.aspettoAiuto(undefined).icona, 'help');
+  assert.equal(D.aspettoAiuto({ pannello: 'boh', voce: '__proto__' }).icona, 'filoLogo');
+  assert.equal(D.aspettoAiuto(undefined).icona, 'filoLogo');
   // Le chiavi esistono, e il pannello Aiuto della pagina decide il clic con la stessa funzione.
   require(join(ROOT, 'src', 'shared', 'i18n.js'));
   for (const k of ['menu_help', 'voce_parla', 'voce_ferma', 'voce_trascrivo', 'voce_annulla_invio', 'aiuto_leggi_risposta',
@@ -271,4 +297,36 @@ test('una risposta da leggere: per scheda e per fonte, solo dalle fonti note, e 
   assert.equal(R.dimentica(tab), true);
   assert.equal(R.inAttesa(tab), false);
   assert.equal(R.segna(null, 'aiuto', true), false);
+});
+
+// #1292 — la fascia del sistema a finestra staccata dal bordo dello schermo è la presa per ridimensionarla: lì si aspetta
+// di più. Contro il bordo dello schermo (o al confine con niente) resta l'attesa scelta.
+test('staccata dal bordo dello schermo: a sinistra della finestra, all\'altezza del puntatore, c\'è ancora uno schermo', () => {
+  const { staccataDalBordo, ATTESA_STACCATA_MS } = require(join(ROOT, 'src', 'main', 'barraLaterale.js'));
+  const uno = [{ bounds: { x: 0, y: 0, width: 1920, height: 1080 } }];
+  assert.equal(staccataDalBordo(0, 500, uno), false, 'contro il bordo dello schermo');
+  assert.equal(staccataDalBordo(80, 500, uno), true, 'in mezzo allo schermo');
+  // Due schermi affiancati: sul secondo, contro il confine, il puntatore passa al primo.
+  const due = [...uno, { bounds: { x: 1920, y: 0, width: 1280, height: 720 } }];
+  assert.equal(staccataDalBordo(1920, 300, due), true);
+  // Il secondo schermo più alto del primo: sopra il primo, a sinistra non c'è niente.
+  const alti = [{ bounds: { x: 0, y: 200, width: 1920, height: 1080 } }, { bounds: { x: 1920, y: 0, width: 1280, height: 1600 } }];
+  assert.equal(staccataDalBordo(1920, 100, alti), false);
+  assert.equal(staccataDalBordo(80, 500, []), false);
+  assert.equal(staccataDalBordo(80, 500, null), false);
+  assert.ok(ATTESA_STACCATA_MS >= 300 && ATTESA_STACCATA_MS <= 1000);
+});
+
+test('ogni chat comanda la barra con gli stessi quattro comandi: la home, l\'Aiuto e il suo canale li conoscono tutti', () => {
+  const { COMANDI_CHAT } = require(join(ROOT, 'src', 'main', 'barraLaterale.js'));
+  assert.deepEqual(Object.keys(COMANDI_CHAT).sort(), ['sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock']);
+  require(join(ROOT, 'src', 'shared', 'actionTools.js'));
+  const enumHome = globalThis.SN_ACTION_TOOLS.TOOLS.COMANDO_FINESTRA.properties.comando.enum;
+  const aiuto = readFileSync(join(ROOT, 'src', 'content', 'sidebar.js'), 'utf8');
+  const prompt = readFileSync(join(ROOT, 'src', 'shared', 'promptsAiuto.js'), 'utf8');
+  for (const c of Object.keys(COMANDI_CHAT)) {
+    assert.ok(enumHome.includes(c), `la home non conosce ${c}`);
+    assert.match(aiuto, new RegExp(`'${c}'`), `l'Aiuto scarta ${c}`);
+    assert.match(prompt, new RegExp(`"${c}"`), `il prompt dell'Aiuto non nomina ${c}`);
+  }
 });

@@ -22,16 +22,20 @@ const deps = {
   cerca: (cosa, opzioni) => require('./documentiIndice').cerca(cosa, opzioni),
   doveSta: (p) => require('./documentiIndice').doveSta(p),
   cartellaChiesta: (c) => require('./documentiIndice').cartellaChiesta(c),
+  fileDaAprire: (p) => require('./documentiIndice').fileDaAprire(p),
 };
 function configura(d) { Object.assign(deps, d || {}); }
 
-// wc → { dati: l'ultima ricerca com'è per il modello, chiavi: chiave → percorso, ferma: AbortController | null, chiede }
+// wc → { dati: l'ultima ricerca com'è per il modello, chiavi: chiave → percorso, ferma: AbortController | null, chiede,
+// prossimo: il numero del primo candidato della ricerca dopo }
 const perScheda = new WeakMap();
 
 function statoDi(wc) {
   let s = perScheda.get(wc);
   if (s) return s;
-  s = { dati: null, chiavi: new Map(), ferma: null, chiede: false };
+  // I numeri proseguono fra le ricerche e non ripartono con la pagina (#947.5): il modello li vede tutti nella
+  // conversazione, e un numero ripetuto aprirebbe il documento di un'altra ricerca.
+  s = { dati: null, chiavi: new Map(), ferma: null, chiede: false, prossimo: 1 };
   perScheda.set(wc, s);
   // Una pagina nuova è un'altra conversazione dell'Aiuto: le chiavi della vecchia non aprono più niente.
   try {
@@ -115,6 +119,12 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
     s.dati = { cercato: q, risultati: [], indice: indicePerLaPagina(null), fermata: false, cartellaMancante: '', cartellaDiRete: c };
     return { ok: true, cercato: q, candidati: [], indice: s.dati.indice, fermata: false, cartellaMancante: '', cartellaDiRete: unaRiga(c, 200) };
   }
+  // #810.14 — nella cartella dati di Filo non si cerca: niente domanda per un sì che non aprirebbe niente.
+  const DatiFilo = require('./datiFilo');
+  if (c && (DatiFilo.dentro(c) || (ch && !ch.serie && DatiFilo.dentro(ch.percorso)))) {
+    s.dati = { cercato: q, risultati: [], indice: indicePerLaPagina(null), fermata: false, cartellaMancante: '' };
+    return { ok: true, cercato: q, candidati: [], indice: s.dati.indice, fermata: false, cartellaMancante: '', cartellaDatiFilo: true };
+  }
   // Senza la cartella risolta vale la regola sul nome scritto.
   const perche = fuoriPerimetro(c, ch ? (ch.serie ? '' : ch.percorso) : undefined);
   const sito = !daFilo(origine);
@@ -150,10 +160,12 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
     try { dove = await deps.doveSta(x.percorso); } catch (_) {}
     risultati.push({ ...x, dove });
   }
+  const primo = s.prossimo;
+  s.prossimo += risultati.length;
   const candidati = risultati.map((x, i) => {
     const chiave = crypto.randomBytes(16).toString('base64url');
     s.chiavi.set(chiave, x.percorso);
-    return { n: i + 1, nome: x.nome, dove: x.dove, tipo: x.tipo, data: x.data, pagine: x.pagine || 0, scansione: !!x.scansione, chiave };
+    return { n: primo + i, nome: x.nome, dove: x.dove, tipo: x.tipo, data: x.data, pagine: x.pagine || 0, scansione: !!x.scansione, chiave };
   });
   for (const k of s.chiavi.keys()) {
     if (s.chiavi.size <= CHIAVI_MAX) break;
@@ -161,7 +173,7 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
   }
   s.dati = {
     cercato: q,
-    risultati: risultati.map(({ percorso, cartella: _c, ...resto }) => resto),
+    risultati: risultati.map(({ percorso, cartella: _c, ...resto }, i) => ({ ...resto, n: primo + i })),
     indice: indicePerLaPagina(r && r.indice),
     fermata: !!(r && r.fermata),
     cartellaMancante: (r && r.cartellaMancante) || '',
@@ -196,16 +208,35 @@ function percorsoDi(wc, chiave) {
 
 const esiste = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
 const nonCe = { ok: false, frase: 'Il file non c’è più: forse è stato spostato o cancellato' };
+const diRete = { ok: false, frase: 'Il file sta su un altro computer della rete: Filo apre solo i file di questo computer' };
 
-// L'apertura entra nel filo da qui, com'è andata, come quella dei bottoni della chat (#1561).
-async function apri(wc, chiave) {
+// Il file della chiave passa dalla regola dei bottoni della chat (#1499.1): una cartella tolta dall'elenco dopo la ricerca
+// non si apre più. null: su un altro computer fuori dall'elenco.
+async function fileDellaChiave(wc, chiave) {
   const p = percorsoDi(wc, chiave);
-  const r = await apriFile(p);
-  if (p) { try { require('./accaduti').fileAperto({ percorso: p }, r); } catch (_) {} }
+  return p ? deps.fileDaAprire(p) : '';
+}
+
+// L'apertura entra nel filo da qui, com'è andata, come quella dei bottoni della chat (#1561), con la conversazione
+// dell'Aiuto che ha trovato il documento (`opz.chat`): se ne va con lei.
+async function apri(wc, chiave, opz = {}) {
+  const p = await fileDellaChiave(wc, chiave);
+  const nelLettore = p && esiste(p) && await require('./fileDelComputer').apriNelLettore(p, require('../mittente').finestraPerMittente({ wc }), { prova: false });
+  const r = p === null ? diRete : nelLettore ? { ok: true } : await apriFile(p, wc);
+  const chiesto = percorsoDi(wc, chiave);
+  if (chiesto) { try { require('./accaduti').fileAperto({ percorso: chiesto }, r, opz); } catch (_) {} }
   return r;
 }
-async function apriFile(p) {
+function finestraDi(wc) {
+  try { return require('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.view && t.view.webContents === wc)) || null; } catch (_) { return null; }
+}
+async function apriFile(p, wc) {
   if (!p || !esiste(p)) return nonCe;
+  const Fogli = require('./fogli');
+  const win = finestraDi(wc);
+  if (win && await Fogli.inFilo(p) && await Fogli.apriInSchede([p], win)) return { ok: true };
+  const Doc = require('./documentiAperti');
+  if (Doc.eDocumento(p) && wc) return Doc.apriDaBottone(p, Doc.finestraPer(finestraDi(wc)));
   try {
     const errore = await require('electron').shell.openPath(p);
     return errore ? { ok: false, frase: 'Il computer non ha un programma per aprire questo file' } : { ok: true };
@@ -214,8 +245,9 @@ async function apriFile(p) {
   }
 }
 
-function mostra(wc, chiave) {
-  const p = percorsoDi(wc, chiave);
+async function mostra(wc, chiave) {
+  const p = await fileDellaChiave(wc, chiave);
+  if (p === null) return diRete;
   if (!p) return nonCe;
   try {
     if (esiste(p)) { require('electron').shell.showItemInFolder(p); return { ok: true }; }
@@ -261,8 +293,11 @@ async function iconaDi(p) {
 
 // `da`: il webContents dove è partito il trascinamento (lo strato dei riquadri sopra la scheda, o la scheda).
 async function trascina(wc, chiave, da = wc) {
-  const p = percorsoDi(wc, chiave);
+  const p = await fileDellaChiave(wc, chiave);
+  if (p === null) return diRete;
   if (!p || !esiste(p)) return nonCe;
+  // Un trascinamento per pressione (#589.1): chiesto senza il tasto giù, startDrag chiude Filo.
+  if (!require('./permessiPagine').tastoGiu(wc)) return { ok: false, frase: 'Non sono riuscito a prendere il file: aprilo dalla sua cartella e trascinalo da lì' };
   try {
     da.startDrag({ file: p, icon: await iconaDi(p) });
     return { ok: true };
@@ -271,5 +306,30 @@ async function trascina(wc, chiave, da = wc) {
   }
 }
 
+// #3494 — la copia di un documento da rimandare: la scheda d'origine apre il suo Aiuto, che la chiede da sé. Alla pagina
+// del sito non arriva niente: né il nome, né il testo, né il percorso.
+const ATTESA_PAGINA_MS = 25_000;
+async function mostraCopia(tab, { percorso, nome, testo, attendi }) {
+  const wc = tab && tab.view && tab.view.webContents;
+  if (!wc || wc.isDestroyed()) return false;
+  if (attendi || wc.isLoadingMainFrame()) {
+    await new Promise((ok) => { const t = setTimeout(ok, ATTESA_PAGINA_MS); wc.once('did-stop-loading', () => { clearTimeout(t); setTimeout(ok, 400); }); wc.once('destroyed', ok); });
+    if (wc.isDestroyed()) return false;
+  }
+  const s = statoDi(wc);
+  const chiave = crypto.randomBytes(16).toString('base64url');
+  s.chiavi.set(chiave, percorso);
+  s.copia = { chiave, nome, testo };
+  try { wc.send('filo:broadcast', { type: globalThis.SN_MSG.MSG.AIUTO_MOSTRA_COPIA }); } catch (_) { return false; }
+  return true;
+}
+function copiaPronta(wc) {
+  const s = wc && perScheda.get(wc);
+  if (!s || !s.copia) return { ok: false };
+  const c = s.copia;
+  s.copia = null;
+  return { ok: true, ...c };
+}
+
 // iconaDi la usa anche il trascinamento dei file scaricati (downloads.js).
-module.exports = { configura, cerca, ferma, perIlModello, percorsoDi, apri, mostra, trascina, iconaDi, _domanda: domanda };
+module.exports = { mostraCopia, copiaPronta, configura, cerca, ferma, perIlModello, percorsoDi, apri, mostra, trascina, iconaDi, _domanda: domanda };

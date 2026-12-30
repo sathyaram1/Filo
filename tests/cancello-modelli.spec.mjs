@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 
-// Configurazione di prova, fornitore finto che conta le chiamate, spesa del mese spinta oltre il limite.
+// Configurazione di prova, fornitore finto che conta le chiamate, spesa della chiave propria spinta oltre il limite.
 async function prepara(app) {
   // Il giudice si aggancia all'avvio, dopo che l'app è già raggiungibile: senza aspettarlo «non chiama» per finta.
   await expect.poll(() => app.evaluate(() => globalThis.SN_SAFEBROWSE.activeProviders().llm), { timeout: 15_000 }).toBe(true);
@@ -36,7 +36,8 @@ async function prepara(app) {
       globalThis.__cancello.chiamate.push('voce');
       return { audioBase64: 'AAAA', mimeType: 'audio/pcm;rate=24000', generationId: null };
     };
-    await globalThis.SN_COSTS.record({ action: 'filo_chat', provider: 'openrouter', model: 'x', usage: { costUsd: 50 }, usdToEur: 1 });
+    // Il limite conta solo la spesa pagata dalla chiave dell'utente (#591.4, D-37): quella dei crediti non lo avvicina.
+    await globalThis.SN_COSTS.record({ action: 'filo_chat', provider: 'openrouter', model: 'x', usage: { costUsd: 50, keySource: 'own' }, usdToEur: 1 });
   });
 }
 
@@ -121,21 +122,18 @@ test('in incognito il limite del mese ferma le stesse chiamate e la spesa resta 
       const oltre = await Storage.runIncognito(async () => ({
         chat: await chat(),
         geo: (await globalThis.SN_GEO_CLASSIFY({ title: 'Forbidden', text: 'Access denied', statusCode: 403, host: 'incognito.cancello-prova.test', url: 'https://incognito.cancello-prova.test/v/3' })).code,
-        saldo: (await globalThis.SN_CREDITS.getPublic()).balanceExact,
       }));
-      const saldoFuori = (await globalThis.SN_CREDITS.getPublic()).balanceExact;
       const chiamateOltre = globalThis.__cancello.chiamate.length;
       await globalThis.SN_STORAGE.updateSettings({ monthlyLimitEur: 0 });
       const prima = (await globalThis.SN_COSTS.getMonthly()).totalEur;
       await Storage.runIncognito(() => chat());
       Storage.resetIncognito();
       const dopo = (await globalThis.SN_COSTS.getMonthly()).totalEur;
-      return { oltre, saldoFuori, chiamateOltre, speso: dopo - prima };
+      return { oltre, chiamateOltre, speso: dopo - prima };
     });
     expect(esito.oltre.chat).toBe('LIMIT_REACHED');
     expect(esito.oltre.geo).toBe('LIMIT_REACHED');
     expect(esito.chiamateOltre).toBe(0);
-    expect(esito.oltre.saldo).toBe(esito.saldoFuori);
     expect(esito.speso).toBeGreaterThan(0);
   } finally {
     await ripristina(app);

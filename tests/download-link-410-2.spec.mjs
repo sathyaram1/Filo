@@ -78,7 +78,8 @@ test('clic destro su un link a un file → "Salva file" scarica e registra il fi
     await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
     await expect(menuDi(page).locator('.sn-menu button', { hasText: 'Salva file' })).toHaveCount(0);
     // …ma le altre azioni sul link ci sono ancora (il menu non si è impoverito).
-    await expect(menuDi(page).locator('.sn-menu button', { hasText: 'Copia URL' })).toBeVisible();
+    // L'indirizzo del link si prende con Condividi (#3069.5).
+    await expect(menuDi(page).locator('.sn-menu button', { hasText: 'Condividi link' })).toBeVisible();
   } finally {
     try { fileServer.closeAllConnections?.(); } catch (_) {}
     await new Promise((r) => fileServer.close(r));

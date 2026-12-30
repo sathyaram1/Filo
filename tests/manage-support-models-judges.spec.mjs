@@ -23,7 +23,7 @@ const FAKE_MODELS = {
   judge3: '',
   judgeDynamic: '',
   judgeRedTeam: '',
-  judgePriority: '',
+  judgeDesign: 'opusAlto',
   judgeRegistry: {
     'giudice-veloce': { provider: 'openrouter', model: 'deepseek/deepseek-v4-pro' },
   },
@@ -59,9 +59,9 @@ test('editor giudici: chiave, registro e datalist nickname si popolano dai dati'
   });
   expect(hasNick).toBe(true);
 
-  // I 7 slot per-giudice sono renderizzati (catena per ciascuno).
+  // Gli 8 slot del server sono renderizzati (catena per ciascuno): i giudici, quello di design compreso, e il riassunto.
   const slotCount = await page.evaluate(() => document.querySelectorAll('#mgSmSlots .mg-sm-chain-host .sn-chain').length);
-  expect(slotCount).toBe(7);
+  expect(slotCount).toBe(8);
 });
 
 test('il registro raccoglie le righe (anche quelle aggiunte) come voci OpenRouter', async ({ openTab }) => {

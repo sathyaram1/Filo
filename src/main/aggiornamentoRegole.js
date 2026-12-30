@@ -3,26 +3,13 @@
 // Regole: tests/unit/aggiornamentoRegole.test.mjs.
 'use strict';
 
+if (!globalThis.SN_VERSIONI_RITIRATE) require('../shared/versioniRitirate.js');
+const { parti, confrontaVersioni, versionePulita, ordinate } = globalThis.SN_VERSIONI_RITIRATE;
+
 const MODI = ['avvio', 'chiusura'];
 const MODO_PREDEFINITO = 'avvio';
 // Dopo il secondo fallimento Filo non ritenta più da solo: restano l'avviso col link e il pulsante.
 const TENTATIVI_DA_SOLI = 2;
-
-function parti(v) {
-  const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(v == null ? '' : v).trim());
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
-}
-
-// -1, 0 o 1; null se una delle due non è una versione.
-function confrontaVersioni(a, b) {
-  const pa = parti(a);
-  const pb = parti(b);
-  if (!pa || !pb) return null;
-  for (let i = 0; i < 3; i++) {
-    if (pa[i] !== pb[i]) return pa[i] > pb[i] ? 1 : -1;
-  }
-  return 0;
-}
 
 // Il numero che electron-updater confronta viene da latest.yml, l'etichetta dalla release segnata «latest»: diversi,
 // la release è stata spostata o riscritta e non si scarica (#1119). Senza etichetta non si può dire, quindi no.
@@ -62,6 +49,27 @@ function releaseCoerente(info) {
 function modoScelto(impostazioni) {
   const m = impostazioni && impostazioni.aggiornamenti && impostazioni.aggiornamenti.installa;
   return MODI.includes(m) ? m : MODO_PREDEFINITO;
+}
+
+// ── A Filo aperto (#3013): il controllo si ripete, e al risveglio dalla sospensione si rifà ──
+// Qualche minuto a caso sopra l'intervallo: i Filo accesi insieme non chiedono a GitHub tutti nello stesso istante.
+const SCARTO_MS = 10 * 60 * 1000;
+// Al risveglio la rete torna dopo qualche secondo; un controllo riuscito da meno di mezz'ora non si ripete.
+const ATTESA_RISVEGLIO_MS = 30 * 1000;
+const RISVEGLIO_RECENTE_MS = 30 * 60 * 1000;
+
+function oreScelte(impostazioni) {
+  if (!globalThis.SN_CONST) require('../shared/constants.js');
+  return globalThis.SN_CONST.oreControlloAggiornamenti(impostazioni);
+}
+
+function attesaControllo(ore, casuale = 0) {
+  const c = Number(casuale);
+  return Math.round(Number(ore) * 3600 * 1000 + (Number.isFinite(c) ? Math.max(0, Math.min(1, c)) : 0) * SCARTO_MS);
+}
+
+function controllaAlRisveglio({ ultimoRiuscito = null, ora } = {}) {
+  return !Number.isFinite(ultimoRiuscito) || ora - ultimoRiuscito >= RISVEGLIO_RECENTE_MS;
 }
 
 // Il ramo di piattaforma intero: cosa succede alla chiusura, all'avvio e col pulsante.
@@ -231,16 +239,20 @@ function fileDaAncorare(info) {
 // quando questa release non ha documento e `altre` vero se ne esiste almeno uno. Raccolta vuota: il server non ha
 // ancorato ancora niente. Il controllo si accende da solo alla prima àncora, e il server non ne cancella.
 // `file`: [{ nome, sha512 }], tutti quelli che il feed elenca. Esiti: coincide, spenta, manca, diversa, illeggibile.
+// `manca` non è un rifiuto (#3779): fra la pubblicazione e l'àncora passano minuti, e Mac e Linux arrivano dopo Windows.
 function esitoAncora({ file, ancora } = {}) {
   if (!ancora || ancora.letta !== true) return { esito: 'illeggibile' };
   if (!ancora.impronte) return ancora.altre === false ? { esito: 'spenta' } : { esito: 'manca' };
   if (!Array.isArray(file) || !file.length) return { esito: 'diversa', nome: null };
+  let senza = null;
   for (const f of file) {
     const nome = f && typeof f.nome === 'string' ? f.nome : null;
     const sha = f && typeof f.sha512 === 'string' ? f.sha512 : '';
-    if (!nome || !sha || !proprio(ancora.impronte, nome) || ancora.impronte[nome] !== sha) return { esito: 'diversa', nome };
+    if (!nome || !sha) return { esito: 'diversa', nome };
+    if (!proprio(ancora.impronte, nome)) senza = senza || nome;
+    else if (ancora.impronte[nome] !== sha) return { esito: 'diversa', nome };
   }
-  return { esito: 'coincide' };
+  return senza ? { esito: 'manca', nome: senza } : { esito: 'coincide' };
 }
 
 // L'impronta che il ricordo tiene per l'installazione all'avvio: con l'àncora accesa solo una delle impronte ancorate
@@ -251,8 +263,40 @@ function improntaDaRicordare({ versione, sha512, ancora } = {}) {
   return Object.values(ancora.impronte).includes(sha512) ? sha512 : null;
 }
 
+// ── Le versioni ritirate (#2120): un elenco che scrive solo l'owner da Gestione, a parte dall'àncora, che resta com'è ──
+const DOC_RITIRATE = 'config/versioniRitirate';
+
+// L'elenco dal documento come lo dà Firestore (REST), dalla più nuova. Una voce fuori forma non conta.
+function ritirateDelDocumento(doc) {
+  const voci = doc && doc.fields && doc.fields.versioni && doc.fields.versioni.arrayValue && doc.fields.versioni.arrayValue.values;
+  const pulite = (Array.isArray(voci) ? voci : []).map((v) => versionePulita(v && v.stringValue)).filter(Boolean);
+  return ordinate(pulite);
+}
+
+function eRitirata(versione, ritirate) {
+  const v = versionePulita(versione);
+  return !!v && Array.isArray(ritirate) && ritirate.includes(v);
+}
+
+// Le versioni buone da provare quando l'ultima pubblicata è ritirata, dalla più nuova: fra quella e la versione in uso.
+// Mai sotto quella in uso: i dati scritti da una versione nuova quelle vecchie non li leggono tutti (#2120).
+function sostituteDi({ ritirata, ancorate, ritirate, versioneInUso }) {
+  return ordinate((ancorate || []).map(versionePulita).filter(Boolean)).filter((v) => !eRitirata(v, ritirate)
+    && confrontaVersioni(v, ritirata) < 0 && confrontaVersioni(v, versioneInUso) > 0);
+}
+
+// L'avviso a chi ha una versione ritirata: dice come arriverà quella che la sostituisce, che dipende da sistema e scelta.
+function fraseRitirata({ versione, piattaforma, appImageScrivibile = false, automatici = true }) {
+  const dopo = !haPulsante(piattaforma, { appImageScrivibile }) ? 'Quando c\'è la versione che la sostituisce trovi qui l\'avviso per scaricarla.'
+    : automatici ? 'La versione che la sostituisce la scarico da solo appena c\'è, e te lo dico qui.'
+      : 'Quando c\'è la versione che la sostituisce la trovi qui con «Installa».';
+  return `La versione ${versione} di Filo, quella che hai, è stata ritirata perché ha un problema.\n${dopo}`;
+}
+
 module.exports = {
-  MODI, MODO_PREDEFINITO, TENTATIVI_DA_SOLI, COLLEZIONE_ANCORE,
+  DOC_RITIRATE, versionePulita, ritirateDelDocumento, ordinate, eRitirata, sostituteDi, fraseRitirata,
+  MODI, MODO_PREDEFINITO, TENTATIVI_DA_SOLI, COLLEZIONE_ANCORE, SCARTO_MS, ATTESA_RISVEGLIO_MS, RISVEGLIO_RECENTE_MS,
+  oreScelte, attesaControllo, controllaAlRisveglio,
   confrontaVersioni, etichettaCoincide, fileDellaRelease, releaseCoerente, modoScelto, piano, sceltaNonVale, haPulsante,
   ricordaScaricato, contaTentativo, decidiAllAvvio, fraseScaricato, tagAccettato, tagDiGitHubAccettato, fileDiRilascio,
   impronteDellAncora, fileDaAncorare, esitoAncora, improntaDaRicordare,

@@ -1,11 +1,13 @@
 import { test, expect } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { argomentiScala } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
-import { apriCronologia, statoCronologia, testiCronologia } from './helpers/cronologiaAppunti.mjs';
+import {
+  apriCronologia, cliccaNellaCronologia, statoCronologia, tastieraDellaCronologia, testiCronologia,
+} from './helpers/cronologiaAppunti.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 
 // Feedback: poter scorrere fra tutto ciò che è stato incollato e, in basso, una
@@ -75,13 +77,14 @@ test('paste history submenu is scrollable and has a working search bar', async (
     await expect.poll(async () => (await statoCronologia(app, page))?.cerca?.fuoco).toBe(true);
 
     // Filtro: digitando "ananas" resta solo la voce 7.
-    await page.mouse.click(stato.cerca.centro.x, stato.cerca.centro.y);
-    await page.keyboard.type('ananas');
+    await cliccaNellaCronologia(page, stato.cerca.centro);
+    const tasti = tastieraDellaCronologia(page);
+    await tasti.type('ananas');
     await expect.poll(() => testiCronologia(app, page)).toEqual([expect.stringContaining('ananas')]);
 
     // Svuotando la ricerca tornano tutte.
-    await page.keyboard.press('Control+A');
-    await page.keyboard.press('Backspace');
+    await tasti.press('Control+A');
+    await tasti.press('Backspace');
     await expect.poll(() => testiCronologia(app, page)).toHaveLength(20);
   } finally {
     try { await app.close(); } catch (_) {}

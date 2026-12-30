@@ -1,5 +1,5 @@
-// Velocità e tempo che resta di uno scaricamento (#1287): il main misura, le superfici (pannello, pagina Download,
-// carte della home) scrivono le stesse parole. Logica pura, niente DOM. Regole: tests/unit/scaricamentiAvanzamento.test.mjs.
+// Peso, percentuale, stato, velocità e tempo che resta di uno scaricamento (#1287): il main misura, le superfici (pannello,
+// pagina Download, carte della home) scrivono le stesse parole. Logica pura, niente DOM. Regole: tests/unit/scaricamentiAvanzamento.test.mjs.
 
 (function (global) {
   'use strict';
@@ -42,13 +42,23 @@
     return Math.max(0, Math.ceil((tot - (Number(ricevuti) || 0)) / v));
   }
 
-  // Lo stesso formato delle altre cifre delle righe (il punto dei decimali compreso), così la riga si legge di fila.
+  // Lo stesso formato di ogni altra dimensione di Filo, così la riga si legge di fila.
   function peso(n) {
-    const x = Math.max(0, Number(n) || 0);
-    if (x < 1024) return `${Math.round(x)} B`;
-    if (x < 1024 * 1024) return `${(x / 1024).toFixed(0)} KB`;
-    if (x < 1024 * 1024 * 1024) return `${(x / (1024 * 1024)).toFixed(1)} MB`;
-    return `${(x / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    return global.SN_NUMERI.byte(n);
+  }
+
+  // Null se il totale non si sa (il server non lo dice): la barra resta indeterminata.
+  function percentuale(r) {
+    if (!r || !(r.totalBytes > 0)) return null;
+    return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
+  }
+
+  const STATI = {
+    completed: 'Completato', cancelled: 'Annullato', interrupted: 'Interrotto', paused: 'In pausa', pending: 'In attesa di conferma',
+  };
+  function statoAParole(r) {
+    return (r && Object.hasOwn(STATI, r.state)) ? STATI[r.state] : 'In corso';
   }
 
   function testoVelocita(bps) {
@@ -60,14 +70,16 @@
     if (sec == null || !Number.isFinite(Number(sec))) return '';
     const s = Math.max(0, Math.round(Number(sec)));
     if (s < 60) return `ancora ${Math.max(1, s)} s`;
-    if (s < 3600) return `ancora ${Math.ceil(s / 60)} min`;
-    const h = Math.floor(s / 3600);
-    const m = Math.round((s % 3600) / 60);
+    // Si arrotonda ai minuti PRIMA di dividere in ore: dopo, 7170 s davano «1 h 60 min».
+    const minuti = s < 3600 ? Math.ceil(s / 60) : Math.round(s / 60);
+    if (minuti < 60) return `ancora ${minuti} min`;
+    const h = Math.floor(minuti / 60);
+    const m = minuti % 60;
     if (h >= 48) return `ancora ${Math.round(s / 86400)} giorni`;
     return m ? `ancora ${h} h ${m} min` : `ancora ${h} h`;
   }
 
-  // «1.2 MB/s · ancora 12 s» per una voce pubblica; '' se non sta scendendo o non si sa ancora.
+  // «1,2 MB/s · ancora 12 s» per una voce pubblica; '' se non sta scendendo o non si sa ancora.
   function velocitaEResto(r) {
     if (!r || r.state !== 'progressing') return '';
     const v = testoVelocita(r.velocita);
@@ -77,6 +89,6 @@
   }
 
   global.SN_SCARICAMENTI_AVANZAMENTO = {
-    FINESTRA_MS, campiona, velocita, restano, peso, testoVelocita, testoResto, velocitaEResto,
+    FINESTRA_MS, campiona, velocita, restano, peso, percentuale, statoAParole, testoVelocita, testoResto, velocitaEResto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

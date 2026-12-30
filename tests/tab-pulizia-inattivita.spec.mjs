@@ -3,7 +3,7 @@
 // un avviso; una pagina che non risponde non blocca la pulizia. La decisione del modello è simulata.
 
 import { test, expect, argomentiScala, chiudiApp, aspettaFinestra } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -125,8 +125,8 @@ test('un giudizio mancato nella pulizia automatica si dice con un avviso e nei l
   const shell = await avvisi();
   const avviso = shell.locator('.shell-notif-msg', { hasText: 'La pulizia automatica non è riuscita a valutare le schede' });
   await expect(avviso).toBeVisible({ timeout: 5_000 });
-  await expect(avviso).toContainText('crediti di Filo sono finiti');
-  await expect(avviso.locator('xpath=..').locator('.shell-notif-action')).toHaveText(['Apri Crediti']);
+  await expect(avviso).toContainText('limite di questa settimana');
+  await expect(avviso.locator('xpath=..').locator('.shell-notif-action')).toHaveText(['Apri Uso di Filo']);
   expect((await app.evaluate(() => globalThis.__avvisi)).some((r) => /pulizia delle schede \(idle\).*402/.test(r))).toBe(true);
   mkdirSync(SHOTS, { recursive: true });
   await shell.screenshot({ path: join(SHOTS, 'pulizia-giudizio-mancato.png') });

@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -16,6 +17,8 @@ for (const f of ['constants.js', 'tasti.js', 'preferences.js', 'cambi.js', 'voce
 const T = globalThis.SN_TASTI;
 const P = globalThis.SN_PREF;
 const { comandoDaTasto, configura } = require(join(ROOT, 'src', 'main', 'shortcuts.js'));
+// Come Electron passa alla voce della barra un tasto premuto; un clic col mouse ha triggeredByAccelerator falso.
+const DAL_TASTO = { triggeredByAccelerator: true };
 
 const tasto = (key, mods = {}, altro = {}) => ({
   type: 'keyDown', key, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : '',
@@ -263,7 +266,147 @@ test('il main ascolta i tasti delle quattro solo da SN_TASTI, e lo fa sapere a c
   assert.doesNotMatch(src, /'Alt\+[A-Z]':/, 'una tabella di tasti scritta a mano in shortcuts.js');
   // Mentre le Preferenze registrano, i tasti che il main prende prima della pagina devono arrivarle.
   for (const rel of [['src', 'main', 'tabs.js'], ['src', 'main', 'tabs', 'tabZoom.js'], ['src', 'main', 'shortcuts.js']]) {
-    assert.match(readFileSync(join(ROOT, ...rel), 'utf8'), /staRegistrandoTasti\(wc\)/, rel.join('/'));
+    const testo = rel.join('/') === 'src/main/tabs.js' ? sorgenteSchede() : readFileSync(join(ROOT, ...rel), 'utf8');
+    assert.match(testo, /staRegistrandoTasti\(wc\)/, rel.join('/'));
+  }
+});
+
+test('#1265: «tutte di serie» calcola il risultato vero, a catena, e dice di ognuna cosa è successo', () => {
+  require(join(ROOT, 'src', 'shared', 'pannelliApp.js'));
+  const build = (v) => P.buildPreferencePartial('scorciatoia', v);
+  const modulo = { editor: { elementi: ['word-count'], config: { 'word-count': { shortcut: 'Alt+T' } } } };
+  try {
+    T.usaScorciatoiePannelli(modulo);
+    conScelta({ 'explain-selection': 'Alt+Shift+E', 'translate-selection': 'Alt+E' }, () => {
+      const esito = T.applicaScorciatoieFilo(Object.fromEntries(T.AZIONI_FILO.map((a) => [a.id, ''])), 'win32');
+      assert.deepEqual(esito.buone, ['save-for-later', 'open-help-sidebar']);
+      assert.deepEqual(esito.rifiutate.map(([id, r]) => [id, r.tipo]), [['explain-selection', 'filo'], ['translate-selection', 'presa']]);
+      const tutte = build('tutte di serie');
+      assert.deepEqual(tutte.partial.scorciatoie, { 'save-for-later': '', 'open-help-sidebar': '' });
+      assert.match(tutte.label, /^Scorciatoie di Salva per dopo e Chiedi a Filo → di serie/);
+      assert.match(tutte.label, /«Traduci»: Alt\+T è già in uso/);
+      assert.match(tutte.label, /«Spiega»: Alt\+E è già la scorciatoia di «Traduci»/);
+    });
+    // Scambiate fra loro, tornano di serie insieme: nessuna delle due tiene il tasto dell'altra.
+    T.usaScorciatoiePannelli(null);
+    conScelta({ 'explain-selection': 'Alt+T', 'translate-selection': 'Alt+E' }, () => {
+      assert.deepEqual(build('tutte di serie').partial.scorciatoie,
+        { 'explain-selection': '', 'translate-selection': '', 'save-for-later': '', 'open-help-sidebar': '' });
+      assert.match(build('Spiega: di serie').rifiuto, /«Traduci»/, 'da sola no: Alt+E lo tiene Traduci');
+    });
+  } finally {
+    T.usaScorciatoiePannelli(null);
+  }
+});
+
+test('#1265: Ctrl+Invio invia nelle pagine di Filo, quindi non va a una delle quattro', () => {
+  const build = (v) => P.buildPreferencePartial('scorciatoia', v);
+  for (const s of ['win32', 'linux', 'darwin']) {
+    assert.match(rifiuto('translate-selection', s === 'darwin' ? 'Cmd+Invio' : 'Ctrl+Invio', s), /invia nelle pagine di Filo/, s);
+  }
+  assert.match(build('Traduci: Ctrl+Invio').rifiuto, /invia nelle pagine di Filo/);
+  assert.equal(rifiuto('translate-selection', 'Ctrl+Shift+Invio'), '');
+});
+
+test('#1265: un tasto funzione da solo si accetta, tranne quelli di browser, sistema e Filo, che dicono di chi sono', () => {
+  const build = (v) => P.buildPreferencePartial('scorciatoia', v);
+  conScelta({}, () => {
+    assert.deepEqual(build('Aiuto: F1').partial, { scorciatoie: { 'open-help-sidebar': 'F1' } });
+    for (const s of ['win32', 'linux', 'darwin']) {
+      for (const f of ['F1', 'F2', 'F8', 'Shift+F2', 'F13']) assert.equal(rifiuto('open-help-sidebar', f, s), '', `${f} su ${s}`);
+      for (const [f, motivo] of [['F3', /cerca/], ['F5', /ricarica/], ['F6', /indirizzi/], ['F7', /cursore/], ['F10', /menu del browser/],
+        ['F12', /sviluppatori/], ['Shift+F10', /menu del tasto destro/]]) {
+        const testo = rifiuto('open-help-sidebar', f, s);
+        assert.match(testo, motivo, `${f} su ${s}`);
+        assert.doesNotMatch(testo, /mentre scrivi/, `${f} su ${s}: il motivo falso`);
+      }
+    }
+    assert.match(rifiuto('open-help-sidebar', 'F11', 'win32'), /schermo intero/);
+    assert.match(rifiuto('open-help-sidebar', 'F11', 'darwin'), /sistema operativo/);
+    // Le lettere senza Ctrl o Alt restano rifiutate col loro motivo.
+    assert.match(rifiuto('open-help-sidebar', 'K'), /mentre scrivi/);
+  });
+  // Premuto in Preferenze e poi premuto davvero, F1 fa partire l'Aiuto.
+  const f1 = { key: 'F1', code: 'F1', ctrlKey: false, altKey: false, shiftKey: false, metaKey: false };
+  for (const s of ['win32', 'darwin']) assert.deepEqual(T.scorciatoiaDaEvento(f1, s), { accel: 'F1' }, s);
+  configura({ scorciatoie: { 'open-help-sidebar': 'F1' } });
+  try {
+    for (const s of ['win32', 'linux', 'darwin']) {
+      assert.equal(comandoDaTasto({ type: 'keyDown', key: 'F1', code: 'F1', alt: false, control: false, meta: false, shift: false }, s), 'open-help-sidebar', s);
+      assert.equal(comandoDaTasto({ type: 'keyDown', key: 'F1', code: 'F1', alt: false, control: true, meta: false, shift: false }, s), null, s);
+    }
+    assert.equal(T.scorciatoieFilo('darwin').find((x) => x.id === 'open-help-sidebar').etichetta, 'F1');
+  } finally {
+    configura({});
+  }
+});
+
+test('#1265: anche un modulo dell\'Editor prende un tasto funzione da solo, con gli stessi rifiuti', () => {
+  const ev = (code, o = {}) => ({ key: code, code, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...o });
+  for (const s of ['win32', 'linux', 'darwin']) {
+    const r = T.tastoFisicoDaEvento(ev('F2'), null, s);
+    assert.equal(r.tasto, '|F2', s);
+    assert.equal(r.nome, 'F2');
+    assert.equal(T.tastoValido(r.tasto), true);
+    assert.equal(T.rifiutoFisico(r.tasto, null, s), null, s);
+    assert.equal(T.combaciaFisico(ev('F2'), r.tasto), true);
+    assert.equal(T.combaciaFisico(ev('F2', { ctrlKey: true }), r.tasto), false);
+    assert.deepEqual(T.tastoFisicoDaScritta('F2', null, s), { tasto: '|F2', nome: 'F2' }, s);
+    assert.equal(T.rifiutoScritta('F2', s), null, s);
+    const f5 = T.tastoFisicoDaEvento(ev('F5'), null, s);
+    assert.equal(T.rifiutoFisico(f5.tasto, null, s).tipo, 'browser', s);
+    const menu = T.tastoFisicoDaEvento(ev('F10', { shiftKey: true }), null, s);
+    assert.equal(T.rifiutoFisico(menu.tasto, null, s).tipo, 'presa', s);
+    assert.equal(T.tastoFisicoDaEvento(ev('KeyK', { key: 'k' }), null, s).rifiuto.tipo, 'senzaModificatore', s);
+  }
+  assert.equal(T.rifiutoFisico('|F11', null, 'win32').tipo, 'presa');
+  assert.equal(T.rifiutoFisico('|F11', null, 'darwin').tipo, 'sistema');
+  assert.equal(T.tastoValido('|KeyK'), false, 'una lettera da sola non è un tasto salvabile');
+  assert.equal(T.tastoFunzione(ev('F2')), true);
+  assert.equal(T.tastoFunzione(ev('KeyF', { key: 'f' })), false);
+  const editor = readFileSync(join(ROOT, 'src', 'pages', 'editor', 'editor.js'), 'utf8');
+  assert.match(editor, /TASTI\.tastoFunzione\(e\)/, 'il campo dell\'Editor ascolta anche un tasto funzione da solo');
+  assert.match(editor, /r\.tipo === 'browser'/, 'l\'Editor dice di chi è un tasto funzione dei browser');
+});
+
+test('#1265: su Mac, mentre si registra, Cmd+Q, H, M, C, V, A vanno alle Preferenze invece di fare la loro cosa', () => {
+  const { template } = require(join(ROOT, 'src', 'main', 'menu.js'));
+  const { registraTasti } = require(join(ROOT, 'src', 'main', 'shortcuts.js'));
+  const piatte = (barra) => barra.flatMap((m) => m.submenu || []);
+  const mandati = [];
+  const wc = { sendInputEvent: (e) => mandati.push(e) };
+  const voci = piatte(template('darwin', { registrando: true, aFuoco: () => wc }));
+  // Quali role hanno un tasto lo sa Electron: lo chiede alla barra vera tests/scorciatoie-personalizzate.spec.mjs.
+  // Fuori dall'ascolto la barra resta quella coi role del sistema.
+  assert.ok(piatte(template('darwin')).some((v) => v.role === 'quit'));
+  assert.ok(!piatte(template('darwin', { registrando: true })).some((v) => v.role === 'quit'));
+  assert.ok(piatte(template('win32', { registrando: true })).some((v) => v.role === 'quit'), 'fuori dal Mac la barra non cambia');
+  // La barra si rifà quando comincia l'ascolto e torna com'era quando finisce.
+  const menu = require(join(ROOT, 'src', 'main', 'menu.js'));
+  const rifai = menu.registrazioneCambiata;
+  const barre = [];
+  menu.registrazioneCambiata = (r) => barre.push(r);
+  try {
+    registraTasti(wc, true);
+    registraTasti(wc, false);
+  } finally {
+    menu.registrazioneCambiata = rifai;
+  }
+  assert.deepEqual(barre, [true, false]);
+  registraTasti(wc, true);
+  try {
+    for (const [lettera, cosa] of [['Q', /chiude Filo/], ['H', /nasconde Filo/], ['M', /riduce a icona/], ['C', /copia/], ['V', /incolla/], ['A', /seleziona tutto/]]) {
+      const voce = voci.find((v) => v.accelerator === `Cmd+${lettera}`);
+      assert.ok(voce && typeof voce.click === 'function', `Cmd+${lettera} non è nella barra rifatta`);
+      mandati.length = 0;
+      voce.click(voce, null, DAL_TASTO);
+      assert.deepEqual(mandati.map((e) => [e.type, e.keyCode, e.modifiers.join('+')]), [['keyDown', lettera, 'meta'], ['keyUp', lettera, 'meta']]);
+      // Le Preferenze lo ricevono come Cmd+lettera e lo rifiutano col motivo.
+      const premuto = T.scorciatoiaDaEvento({ key: lettera.toLowerCase(), code: `Key${lettera}`, metaKey: true, ctrlKey: false, altKey: false, shiftKey: false }, 'darwin');
+      assert.match(T.testoRifiutoFilo(T.rifiutoScorciatoiaFilo('translate-selection', premuto.accel, 'darwin'), 'darwin'), cosa, lettera);
+    }
+  } finally {
+    registraTasti(wc, false);
   }
 });
 
@@ -274,14 +417,58 @@ test('su Mac la barra dei menu, che vede i tasti per prima, li rigira alle Prefe
   const wc = { sendInputEvent: (e) => mandati.push(e) };
   let fatto = 0;
   const voce = oRegistra('CommandOrControl+Shift+T', () => { fatto += 1; }, true, () => wc);
-  voce();
+  voce(null, null, DAL_TASTO);
   assert.equal(fatto, 1, 'senza registrazione la voce fa la sua cosa');
   registraTasti(wc, true);
-  voce();
+  voce(null, null, DAL_TASTO);
   assert.equal(fatto, 1, 'mentre si registra la voce non apre la scheda');
   assert.deepEqual(mandati.map((e) => [e.type, e.keyCode, e.modifiers.join('+')]),
     [['keyDown', 'T', 'meta+shift'], ['keyUp', 'T', 'meta+shift']]);
+  mandati.length = 0;
+  voce(null, null, { triggeredByAccelerator: false });
+  assert.equal(fatto, 2, 'un clic col mouse sulla voce apre la scheda anche mentre si registra');
+  assert.deepEqual(mandati, []);
   registraTasti(wc, false);
-  voce();
-  assert.equal(fatto, 2);
+  voce(null, null, DAL_TASTO);
+  assert.equal(fatto, 3);
+});
+
+test('#1265.1: su Mac, mentre una riga aspetta i tasti, un clic col mouse su una voce della barra fa la cosa della voce', () => {
+  const { template } = require(join(ROOT, 'src', 'main', 'menu.js'));
+  const { registraTasti } = require(join(ROOT, 'src', 'main', 'shortcuts.js'));
+  // Electron finto: le voci di sistema rifatte senza role chiedono a lui di fare la loro cosa.
+  const fatti = [];
+  const percorsoElectron = require.resolve('electron', { paths: [join(ROOT, 'src', 'main')] });
+  const vero = require.cache[percorsoElectron];
+  require.cache[percorsoElectron] = { id: percorsoElectron, filename: percorsoElectron, loaded: true, exports: {
+    app: { quit: () => fatti.push('quit') },
+    Menu: { sendActionToFirstResponder: (a) => fatti.push(a) },
+  } };
+  const mandati = [];
+  const wc = { sendInputEvent: (e) => mandati.push(e) };
+  const voci = template('darwin', { registrando: true, aFuoco: () => wc }).flatMap((m) => m.submenu || []);
+  registraTasti(wc, true);
+  try {
+    for (const [nome, cosa] of [['Esci da Filo', 'quit'], ['Copia', 'copy:'], ['Incolla', 'paste:'], ['Seleziona tutto', 'selectAll:'], ['Nascondi Filo', 'hide:'], ['Riduci a icona', 'performMiniaturize:']]) {
+      const voce = voci.find((v) => v.label === nome);
+      fatti.length = 0;
+      mandati.length = 0;
+      voce.click(voce, null, { triggeredByAccelerator: false });
+      assert.deepEqual(fatti, [cosa], `${nome} col mouse non ha fatto la sua cosa`);
+      assert.deepEqual(mandati, [], `${nome} col mouse è arrivato alle Preferenze come un tasto`);
+      // Dal tasto invece va alle Preferenze, che lo rifiutano col motivo.
+      voce.click(voce, null, DAL_TASTO);
+      assert.deepEqual(fatti, [cosa], `${nome} dal tasto ha fatto la sua cosa invece di andare alle Preferenze`);
+      assert.equal(mandati.length, 2, nome);
+    }
+    // Le voci di Filo col tasto: dal mouse nessuna arriva alle Preferenze.
+    for (const voce of voci.filter((v) => v.accelerator && typeof v.click === 'function')) {
+      mandati.length = 0;
+      try { Promise.resolve(voce.click(voce, null, { triggeredByAccelerator: false })).catch(() => {}); } catch (_) { /* senza Electron vero la voce può lanciare */ }
+      assert.deepEqual(mandati, [], `${voce.label} col mouse è arrivato alle Preferenze come un tasto`);
+    }
+  } finally {
+    registraTasti(wc, false);
+    if (vero) require.cache[percorsoElectron] = vero; else delete require.cache[percorsoElectron];
+  }
 });

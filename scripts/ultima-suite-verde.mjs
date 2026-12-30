@@ -1,17 +1,22 @@
-// ultima-suite-verde.mjs — il commit da pubblicare: il più nuovo di main (primo genitore) con la suite verde.
-// Non pubblica e non scrive su git; se la pubblicazione è ferma da troppo tempo, per qualunque motivo, apre un feedback.
+// ultima-suite-verde.mjs — il commit da pubblicare: il più nuovo di main (primo genitore) con importanti.yml verde (#2501).
+// Non pubblica e non scrive su git; pubblicazione ferma da troppo, per qualunque motivo: un feedback.
 // Garanzie: tests/unit/ultimaSuiteVerde.test.mjs e tests/unit/releaseSuite.test.mjs.
 
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inviaAllarme, spedisciAllarme } from './build-alarm.mjs';
+import { chiaviDelRegistroUnit, inviaAllarme, spedisciAllarme } from './build-alarm.mjs';
+import { fusioniUrgenti } from './rilascio-subito.mjs';
+import { fileDaRifare } from './rossi-sulla-punta.mjs';
+import { CATENA_AGGIORNAMENTI, SPEC } from './test-importanti.mjs';
 
 /** Oltre questa età dell'ultima versione, con codice nuovo dopo di lei e niente uscito, si grida. */
 export const SOGLIA_ORE = 48;
-/** Un verde pubblicabile da più di queste ore (due giri) che non è uscito: la pubblicazione si ferma dopo la scelta. */
-export const SOGLIA_VERDE_ORE = 12;
+/** Un verde pubblicabile da più di queste ore (una notte intera) che non è uscito: la pubblicazione si ferma dopo la scelta. */
+export const SOGLIA_VERDE_ORE = 30;
+/** L'ora UTC da cui un'uscita vale come quella della notte: la stessa del primo cron di release.yml. */
+export const ORA_DELLA_NOTTE_UTC = 1;
 export const CHIAVE_FERMO = 'rilascio:fermo';
 export const CHIAVE_FERMO_DOPO_VERDE = 'rilascio:fermo-dopo-il-verde';
 
@@ -25,7 +30,9 @@ export function chiaveDelFermo(tipo, tag) {
 const EVENTI = new Set(['push', 'workflow_dispatch']);
 const PROFONDITA = 3000;
 
-/** Il lavoro di suite.yml che rifà il cancello di pubblicazione: gli unit test su Windows. */
+/** Il workflow il cui verde fa pubblicabile un commit. */
+export const WORKFLOW_VERDE = 'importanti.yml';
+/** Il suo lavoro che rifà il cancello di pubblicazione: gli unit test su Windows. */
 export const LAVORO_UNIT_WINDOWS = 'unit-windows';
 
 /**
@@ -33,18 +40,20 @@ export const LAVORO_UNIT_WINDOWS = 'unit-windows';
  * lavoro saltato) il cancello di release.yml può rifiutare quel commit a ogni giro, e nessuno lo sistema più (#1184). PURA.
  */
 export function passaIlCancello(lavori) {
-  return (Array.isArray(lavori) ? lavori : []).some((j) => j?.name === LAVORO_UNIT_WINDOWS && j.conclusion === 'success');
+  return lavoroPassato(lavori, LAVORO_UNIT_WINDOWS);
 }
 
-/** Le corse riuscite di suite.yml su main, per commit (la più nuova per prima). PURA. */
+const lavoroPassato = (lavori, nome) => (Array.isArray(lavori) ? lavori : []).some((j) => j?.name === nome && j.conclusion === 'success');
+
+/** Le corse finite del workflow del verde su main, con qualunque esito. */
+const corseFinite = (runs) => (Array.isArray(runs) ? runs : []).filter((r) => r?.head_sha
+  && (!r.status || r.status === 'completed') && (!r.event || EVENTI.has(r.event)) && (!r.head_branch || r.head_branch === 'main'));
+
+/** Le corse riuscite del workflow del verde su main, per commit (la più nuova per prima). PURA. */
 export function corseVerdi(runs) {
   const perSha = new Map();
-  for (const r of Array.isArray(runs) ? runs : []) {
-    if (!r || r.conclusion !== 'success' || !r.head_sha) continue;
-    if (r.status && r.status !== 'completed') continue;
-    if (r.event && !EVENTI.has(r.event)) continue;
-    if (r.head_branch && r.head_branch !== 'main') continue;
-    if (!perSha.has(r.head_sha)) perSha.set(r.head_sha, r);
+  for (const r of corseFinite(runs)) {
+    if (r.conclusion === 'success' && !perSha.has(r.head_sha)) perSha.set(r.head_sha, r);
   }
   return perSha;
 }
@@ -90,7 +99,7 @@ export function oreDalPrimoVerde(runs, primoGenitore, tagSha, eAntenato, adesso 
 
 /**
  * Pubblicazione ferma: l'ultima versione ha più di `soglia` ore e su main c'è codice nuovo dopo di lei.
- * 'senza-verde' se nessun commit più nuovo ha la suite verde; 'dopo-il-verde' se un verde da pubblicare
+ * 'senza-verde' se nessun commit più nuovo è verde; 'dopo-il-verde' se un verde da pubblicare
  * c'è da più di `sogliaVerde` ore e non è uscito (cancello unit, numero, costruzione…); altrimenti ''. PURA.
  */
 export function rilascioFermo({
@@ -99,6 +108,18 @@ export function rilascioFermo({
   if (!(Number.isFinite(oreDallUltima) && oreDallUltima > soglia && commitDopoTag > 0)) return '';
   if (!verdeDopoTag) return 'senza-verde';
   return Number.isFinite(oreDalVerde) && oreDalVerde > sogliaVerde ? 'dopo-il-verde' : '';
+}
+
+/**
+ * Perché questa corsa non pubblica un verde che pure c'è: 'gia-uscita' per una corsa pianificata quando la versione di
+ * stanotte è già fuori (è la riserva), 'niente-di-urgente' per una lanciata da una priorità 3 che intanto è già uscita;
+ * '' se pubblica. L'avvio a mano pubblica sempre. PURA.
+ */
+export function perchePassaLaMano({ evento = '', soloUrgenti = false, urgenti = 0, pubblicataIl = '', adesso = Date.now() } = {}) {
+  if (soloUrgenti) return urgenti > 0 ? '' : 'niente-di-urgente';
+  if (evento !== 'schedule') return '';
+  const uscita = Date.parse(pubblicataIl || '');
+  return Number.isFinite(uscita) && uscita >= new Date(adesso).setUTCHours(ORA_DELLA_NOTTE_UTC, 0, 0, 0) ? 'gia-uscita' : '';
 }
 
 /** Una corsa in una riga: esito, commit, quando, link. PURA. */
@@ -111,33 +132,33 @@ export function rigaCorsa(r) {
 export function testoRilascioFermo({ tag, oreDallUltima, commitDopoTag, verde, corsaVerde, scartata, corse, esecuzione, erroreApi } = {}) {
   const giorni = Math.floor((oreDallUltima || 0) / 24);
   const righe = [
-    `Nessuna versione nuova di Filo da ${giorni} giorni: l'ultima è ${tag}, e da allora su main sono entrati ${commitDopoTag} commit, ma nessuno ha la suite verde (.github/workflows/suite.yml: Playwright su Linux e unit test su Windows). Il lavoro di pubblicazione pubblica solo un commit con la suite verde, quindi gli utenti restano fermi a ${tag}.`,
+    `Nessuna versione nuova di Filo da ${giorni} giorni: l'ultima è ${tag}, e da allora su main sono entrati ${commitDopoTag} commit, ma nessuno ha le prove importanti verdi (.github/workflows/${WORKFLOW_VERDE}: prove importanti e catena degli aggiornamenti su Linux, unit test su Windows). Il lavoro di pubblicazione pubblica solo un commit con quella corsa verde, quindi gli utenti restano fermi a ${tag}.`,
     '',
     verde
-      ? `Ultimo commit di main con la suite verde: ${verde}${corsaVerde?.html_url ? ` (${corsaVerde.html_url})` : ''}, che non è più nuovo di ${tag}.`
-      : 'Fra le ultime corse riuscite della suite su main non c\'è nessun commit verde.',
+      ? `Ultimo commit di main con le prove importanti verdi: ${verde}${corsaVerde?.html_url ? ` (${corsaVerde.html_url})` : ''}, che non è più nuovo di ${tag}.`
+      : 'Fra le ultime corse riuscite delle prove importanti su main non c\'è nessun commit verde.',
   ];
   if (scartata?.head_sha) {
-    righe.push(`La corsa riuscita più nuova, su ${scartata.head_sha}${scartata.html_url ? ` (${scartata.html_url})` : ''}, non ha passato gli unit test su Windows (o è di prima che la suite li provasse): il cancello di pubblicazione rifarebbe quei controlli su Windows, quindi non conta come verde.`);
+    righe.push(`La corsa riuscita più nuova, su ${scartata.head_sha}${scartata.html_url ? ` (${scartata.html_url})` : ''}, non ha passato gli unit test su Windows: il cancello di pubblicazione rifarebbe quei controlli su Windows, quindi non conta come verde.`);
   }
-  if (erroreApi) righe.push(`Attenzione: le corse della suite non si sono lette (${erroreApi}); la scelta è stata fatta senza.`);
-  righe.push('', 'Ultime corse della suite su main:');
+  if (erroreApi) righe.push(`Attenzione: le corse delle prove importanti non si sono lette (${erroreApi}); la scelta è stata fatta senza.`);
+  righe.push('', 'Ultime corse delle prove importanti su main:');
   const elenco = Array.isArray(corse) ? corse : [];
   righe.push(...(elenco.length ? elenco.map((r) => `  ${rigaCorsa(r)}`) : ['  (nessuna letta)']));
   righe.push(
     '',
-    'Cosa fare: apri le corse rosse qui sopra, capisci quali rossi si ripetono e correggili finché un commit di main non torna verde; se un rosso è d\'ambiente del contenitore senza schermo, va in tests/rossi-noti.json (contenitore.specs) col titolo esatto. Ogni suite rossa su main ha già aperto il suo feedback, anche quando il rosso sono gli unit test su Windows: parti da quelli.',
+    'Cosa fare: apri le corse rosse qui sopra, capisci quali rossi si ripetono e correggili finché un commit di main non torna verde. Ogni corsa rossa delle prove importanti su main ha già aperto il suo feedback, anche quando il rosso sono gli unit test su Windows: parti da quelli.',
     'Dalla cloud registro e allegati di una corsa non si scaricano: i suoi rossi stanno nelle annotazioni del lavoro, che si leggono con l\'API (gh api repos/<repo>/actions/runs/<corsa>/jobs, poi gh api repos/<repo>/check-runs/<id del lavoro>/annotations).',
   );
   if (esecuzione) righe.push('', `Registro di questa esecuzione: ${esecuzione}`);
-  return { titolo: `Pubblicazione ferma${tag ? ` alla ${tag}` : ''} da ${giorni} giorni: nessun commit di main con la suite verde`, testo: righe.join('\n') };
+  return { titolo: `Pubblicazione ferma${tag ? ` alla ${tag}` : ''} da ${giorni} giorni: nessun commit di main con le prove importanti verdi`, testo: righe.join('\n') };
 }
 
 /** Titolo e testo del feedback quando un verde c'è ma la pubblicazione non lo fa uscire. PURA. */
 export function testoFermoDopoIlVerde({ tag, oreDallUltima, commitDopoTag, verde, corsaVerde, oreDalVerde, pubblicazioni, esecuzione, erroreApi } = {}) {
   const giorni = Math.floor((oreDallUltima || 0) / 24);
   const righe = [
-    `Nessuna versione nuova di Filo da ${giorni} giorni: l'ultima è ${tag}, e da allora su main sono entrati ${commitDopoTag} commit. Un commit con la suite Playwright verde da pubblicare c'è da ${Math.round(oreDalVerde || 0)} ore, quindi la pubblicazione si ferma DOPO aver scelto il commit: nel lavoro per Windows (controlli unit, chiavi di default, numero di versione, costruzione, file nella bozza) o nel passaggio da bozza a pubblicata.`,
+    `Nessuna versione nuova di Filo da ${giorni} giorni: l'ultima è ${tag}, e da allora su main sono entrati ${commitDopoTag} commit. Un commit con le prove importanti verdi da pubblicare c'è da ${Math.round(oreDalVerde || 0)} ore, quindi la pubblicazione si ferma DOPO aver scelto il commit: nel lavoro per Windows (controlli unit, chiavi di default, numero di versione, costruzione, file nella bozza) o nel passaggio da bozza a pubblicata.`,
     '',
     `Il commit verde più nuovo: ${verde}${corsaVerde?.html_url ? ` (${corsaVerde.html_url})` : ''}.`,
   ];
@@ -153,6 +174,62 @@ export function testoFermoDopoIlVerde({ tag, oreDallUltima, commitDopoTag, verde
   return { titolo: `Pubblicazione ferma${tag ? ` alla ${tag}` : ''} da ${giorni} giorni: c'è un commit verde ma la versione non esce`, testo: righe.join('\n') };
 }
 
+/** Quanti commit sospetti entrano in un avviso, fra tutti i suoi elenchi: il testo di un feedback ha un tetto, e il taglio si dice. */
+export const TETTO_COMMIT = 40;
+
+/** I lavori di importanti.yml che fanno un allarme: come si dicono, e i file di prova che lanciano (gli unit li dice il registro). */
+export const CONTROLLI = Object.freeze({
+  importanti: { nome: 'delle prove importanti', file: [SPEC] },
+  aggiornamenti: { nome: 'della catena degli aggiornamenti', file: CATENA_AGGIORNAMENTI },
+  [LAVORO_UNIT_WINDOWS]: { nome: 'degli unit su Windows', file: [] },
+});
+
+/**
+ * L'ultimo commit di main su cui il solo controllo `nome` è passato, o '': la corsa può essere rossa per un altro
+ * controllo, che non deve allungare l'elenco dei sospetti (#1184.4). `lavoriDi(corsa)` i suoi lavori. PURA (con la domanda iniettata).
+ */
+export function ultimoVerdeDelControllo(nome, runs, primoGenitore, lavoriDi) {
+  const finite = corseFinite(runs);
+  for (const sha of primoGenitore) {
+    if (finite.some((r) => r.head_sha === sha && lavoroPassato(lavoriDi(r), nome))) return sha;
+  }
+  return '';
+}
+
+/**
+ * I commit entrati dopo l'ultimo verde dei `controlli`, per il feedback di un rosso su main: `righe` i più nuovi, `totale`
+ * quanti sono, `errore` perché le corse non si sono lette: allora «nessun verde» sarebbe falso. PURA.
+ */
+export function testoDopoIlVerde({ controlli = [], verde = '', righe = [], totale = 0, errore = '' } = {}) {
+  const chi = controlli.map((c) => CONTROLLI[c].nome).join(' e ');
+  if (!verde) {
+    return errore
+      ? `L'ultimo verde ${chi} su main non si è letto (${errore}): da quale commit parta il guasto non si sa da qui.`
+      : `Nessun verde ${chi} su main fra le ultime cento corse finite: da quale commit parta il guasto non si sa da qui.`;
+  }
+  const out = [`Commit entrati su main dopo l'ultimo verde ${chi} (${verde}), ${totale}:`, ...righe];
+  const fuori = totale - righe.length;
+  if (fuori > 0) out.push(`… elenco tagliato: altri ${fuori} commit, git log --first-parent ${verde}..HEAD`);
+  return out.join('\n');
+}
+
+/** Quante fusioni arrivate dopo il commit provato si nominano nell'avviso. */
+const TETTO_DOPO = 10;
+
+/**
+ * Le fusioni arrivate su main dopo il commit provato che toccano un file rosso: forse una correzione, ma non provata, quindi
+ * l'allarme si apre lo stesso (#1229). `fusioni`: { riga, file }, dalla più nuova. '' se non ce n'è. PURA.
+ */
+export function testoGiaEntrati(fusioni) {
+  if (!fusioni.length) return '';
+  const fuori = fusioni.length - TETTO_DOPO;
+  return [
+    'Dopo il commit provato sono già entrati su main commit che toccano le prove rosse: può essere la correzione, rifalle sulla punta di main prima di lavorarci.',
+    ...fusioni.slice(0, TETTO_DOPO).map((f) => `${f.riga} · tocca ${f.file.slice(0, 3).join(', ')}${f.file.length > 3 ? ` e altri ${f.file.length - 3} file rossi` : ''}`),
+    ...(fuori > 0 ? [`… elenco tagliato: altri ${fuori} commit`] : []),
+  ].join('\n');
+}
+
 /** Il tetto di una risposta di `gh api`: quello di Node (1 MB) le cento corse intere l'hanno superato, ENOBUFS (#1989). */
 const GH_TETTO_BYTE = 64 * 1024 * 1024;
 /** I soli campi di corse e lavori che la scelta e i testi leggono: la risposta non cresce coi campi che GitHub aggiunge. */
@@ -161,30 +238,100 @@ export const CAMPI_LAVORO = ['name', 'conclusion'];
 const SOLO_CORSE = `{workflow_runs: [(.workflow_runs // [])[] | {${CAMPI_CORSA.join(', ')}}]}`;
 const SOLO_LAVORI = `{jobs: [(.jobs // [])[] | {${CAMPI_LAVORO.join(', ')}}]}`;
 
-const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
 const gitForse = (...a) => { try { return git(...a); } catch { return ''; } };
 const ghApi = (percorso, jq = '') => JSON.parse(execFileSync('gh', ['api', percorso, ...(jq ? ['--jq', jq] : [])], {
-  encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: GH_TETTO_BYTE,
+  encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: GH_TETTO_BYTE, windowsHide: true,
 }));
 const eAntenato = (a, b) => { try { git('merge-base', '--is-ancestor', a, b); return true; } catch { return false; } };
 // Le fusioni su main, non i commit dei rami fusi; il commit del numero di versione non è codice.
 const soloCodice = (da, a) => Number(gitForse('rev-list', '--count', '--first-parent', '--invert-grep', '--grep=^release: v[0-9]', `${da}..${a}`) || 0);
 
 function leggiCorse(repo, filtro) {
-  const j = ghApi(`repos/${repo}/actions/workflows/suite.yml/runs?branch=main&${filtro}`, SOLO_CORSE);
+  const j = ghApi(`repos/${repo}/actions/workflows/${WORKFLOW_VERDE}/runs?branch=main&${filtro}`, SOLO_CORSE);
   return Array.isArray(j?.workflow_runs) ? j.workflow_runs : [];
+}
+
+const leggiLavori = (repo, id) => ghApi(`repos/${repo}/actions/runs/${id}/jobs?per_page=100`, SOLO_LAVORI)?.jobs;
+const primaRiga = (e) => String(e.stderr || e.message || e).trim().split('\n')[0];
+const righeDi = (testo) => testo.split('\n').filter(Boolean);
+
+/** Le fusioni su main dopo il commit provato (HEAD) che toccano `file`, coi file toccati. Lancia se main non si legge. */
+function entratiDopo(file) {
+  git('fetch', '--quiet', 'origin', 'main');
+  const out = git('log', '--first-parent', '-m', '--name-only', '--format=%x00%h %s', 'HEAD..FETCH_HEAD', '--', ...file);
+  return out.split('\0').map(righeDi).filter((r) => r.length).map(([riga, ...toccati]) => ({ riga, file: toccati }));
+}
+
+/** Gli indizi di un avviso di importanti.yml: le fusioni già arrivate sui file rossi, poi i sospetti di ogni controllo rosso. */
+function indiziDelRosso({ controlli, registro, repo, primoGenitore }) {
+  const pezzi = [];
+  const rossi = controlli.flatMap((c) => CONTROLLI[c].file);
+  if (registro && existsSync(registro)) rossi.push(...fileDaRifare(chiaviDelRegistroUnit(readFileSync(registro, 'utf8'), process.cwd())).file);
+  if (rossi.length) {
+    try { pezzi.push(testoGiaEntrati(entratiDopo(rossi))); } catch (e) {
+      pezzi.push(`Se dopo il commit provato sia già entrata una correzione non si è letto (${primaRiga(e)}).`);
+    }
+  }
+
+  let runs = [];
+  let errore = '';
+  try {
+    if (!repo) throw new Error('GITHUB_REPOSITORY assente');
+    runs = leggiCorse(repo, 'status=completed&per_page=100');
+  } catch (e) { errore = primaRiga(e); }
+  const letti = new Map();
+  const lavoriDi = (r) => {
+    if (!letti.has(r.id)) {
+      letti.set(r.id, []);
+      try { letti.set(r.id, leggiLavori(repo, r.id)); } catch (e) { errore ||= `lavori della corsa ${r.id}: ${primaRiga(e)}`; }
+    }
+    return letti.get(r.id);
+  };
+  const perVerde = new Map();
+  for (const c of controlli) {
+    const verde = ultimoVerdeDelControllo(c, runs, primoGenitore, lavoriDi);
+    perVerde.set(verde, [...(perVerde.get(verde) || []), c]);
+  }
+  if (errore) console.error(`[verde] corse non lette tutte: ${errore}`);
+  const tetto = Math.floor(TETTO_COMMIT / perVerde.size);
+  for (const [verde, insieme] of perVerde) {
+    const dopo = `${verde}..HEAD`;
+    pezzi.push(testoDopoIlVerde({
+      controlli: insieme, verde, errore,
+      righe: verde ? righeDi(gitForse('log', '--first-parent', `--max-count=${tetto}`, '--format=%h %s', dopo)) : [],
+      totale: verde ? Number(gitForse('rev-list', '--count', '--first-parent', dopo) || 0) : 0,
+    }));
+  }
+  return pezzi.filter(Boolean).join('\n\n');
+}
+
+/** `--commit-dopo <controllo>… [--registro-unit <file>]`: i controlli rossi di cui dare gli indizi; null senza l'opzione. PURA. */
+function opzioniDegliIndizi(argv) {
+  const i = argv.indexOf('--commit-dopo');
+  if (i < 0) return null;
+  const r = argv.indexOf('--registro-unit');
+  const controlli = argv.slice(i + 1, r > i ? r : undefined);
+  const ignoti = controlli.filter((c) => !Object.hasOwn(CONTROLLI, c));
+  if (!controlli.length || ignoti.length) throw new Error(`--commit-dopo vuole i controlli rossi fra ${Object.keys(CONTROLLI).join(', ')}, non «${ignoti.join(' ')}»`);
+  return { controlli, registro: r < 0 ? '' : argv[r + 1] };
 }
 
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY || '';
-  const primoGenitore = gitForse('rev-list', '--first-parent', `--max-count=${PROFONDITA}`, 'HEAD').split('\n').filter(Boolean);
+  const primoGenitore = righeDi(gitForse('rev-list', '--first-parent', `--max-count=${PROFONDITA}`, 'HEAD'));
+  const indizi = opzioniDegliIndizi(process.argv.slice(2));
+  if (indizi) {
+    console.log(indiziDelRosso({ ...indizi, repo, primoGenitore }));
+    return;
+  }
   let runs = [];
   let erroreApi = '';
   try {
     if (!repo) throw new Error('GITHUB_REPOSITORY assente');
     runs = leggiCorse(repo, 'status=success&per_page=100');
   } catch (e) {
-    erroreApi = String(e.stderr || e.message || e).trim().split('\n')[0];
+    erroreApi = primaRiga(e);
   }
   const passate = new Map();
   let erroreLavori = '';
@@ -192,9 +339,9 @@ async function main() {
     if (!passate.has(r?.id)) {
       let ok = false;
       try {
-        ok = r?.id != null && passaIlCancello(ghApi(`repos/${repo}/actions/runs/${r.id}/jobs?per_page=100`, SOLO_LAVORI)?.jobs);
+        ok = r?.id != null && passaIlCancello(leggiLavori(repo, r.id));
       } catch (e) {
-        erroreLavori ||= `lavori della corsa ${r?.id}: ${String(e.stderr || e.message || e).trim().split('\n')[0]}`;
+        erroreLavori ||= `lavori della corsa ${r?.id}: ${primaRiga(e)}`;
         ok = null;
       }
       passate.set(r?.id, ok);
@@ -204,13 +351,6 @@ async function main() {
   const verde = scegliUltimoVerde(runs, primoGenitore, valida);
   // Un verde trovato basta; senza, un errore nel leggere i lavori può essere il motivo, e si dice.
   if (!verde && erroreLavori && !erroreApi) erroreApi = erroreLavori;
-
-  // Il suite.yml di un avviso vuole solo lo sha: da lì conta i commit entrati dopo.
-  if (process.argv.includes('--stampa')) {
-    if (erroreApi) console.error(`[suite verde] corse non lette: ${erroreApi}`);
-    if (verde) console.log(verde);
-    return;
-  }
 
   const testa = gitForse('rev-parse', 'HEAD');
   const tag = gitForse('describe', '--tags', '--abbrev=0', '--match', 'v*', 'HEAD');
@@ -223,7 +363,12 @@ async function main() {
   const oreDallUltima = pubblicataIl ? (Date.now() - Date.parse(pubblicataIl)) / 3.6e6 : NaN;
   const commitDopoTag = tag ? soloCodice(tag, 'HEAD') : 0;
   const verdeDopoTag = verdePiuNuovoDelTag(verde, tagSha, eAntenato);
-  const sha = verdeDopoTag ? verde : '';
+  const soloUrgenti = process.env.SOLO_URGENTI === 'true';
+  const salta = verdeDopoTag ? perchePassaLaMano({
+    evento: process.env.GITHUB_EVENT_NAME, soloUrgenti, pubblicataIl,
+    urgenti: soloUrgenti ? fusioniUrgenti({ da: tag, a: verde }).length : 0,
+  }) : '';
+  const sha = verdeDopoTag && !salta ? verde : '';
   const corsaVerde = verde ? corseVerdi(runs).get(verde) : null;
   const soloPlaywright = scegliUltimoVerde(runs, primoGenitore);
   const corsaSoloPlaywright = soloPlaywright ? corseVerdi(runs).get(soloPlaywright) : null;
@@ -241,18 +386,22 @@ async function main() {
     '## Quale commit si pubblica',
     '',
     sha
-      ? `- Si pubblica \`${sha}\`, il commit più nuovo di main con la suite verde${corsaVerde?.html_url ? ` ([corsa](${corsaVerde.html_url}))` : ''}.`
+      ? `- Si pubblica \`${sha}\`, il commit più nuovo di main con le prove importanti verdi${corsaVerde?.html_url ? ` ([corsa](${corsaVerde.html_url}))` : ''}.`
+      : salta === 'gia-uscita'
+        ? `- Niente da fare: la versione di stanotte è già uscita (${tag}). \`${verde}\` esce col prossimo giro.`
+      : salta === 'niente-di-urgente'
+        ? `- Niente da fare: la priorità 3 per cui era partita questa corsa è già uscita. \`${verde}\` esce col prossimo giro.`
       : verde
-        ? `- Niente da pubblicare: il commit più nuovo con la suite verde è \`${verde}\`, non più nuovo di ${tag}.`
-        : '- Niente da pubblicare: nessun commit di main ha la suite verde fra le ultime corse riuscite.',
+        ? `- Niente da pubblicare: il commit più nuovo con le prove importanti verdi è \`${verde}\`, non più nuovo di ${tag}.`
+        : '- Niente da pubblicare: nessun commit di main ha le prove importanti verdi fra le ultime corse riuscite.',
     `- main adesso: \`${testa}\`.`,
     `- Commit di main dopo il verde, non ancora verdi o non ancora provati: ${nonProvati === null ? 'tutti (nessun verde)' : nonProvati}.`,
     tag
       ? `- Ultima versione: ${tag}, ${Number.isFinite(oreDallUltima) ? `${Math.round(oreDallUltima)} ore fa` : 'età sconosciuta'}; commit di codice dopo di lei: ${commitDopoTag}.`
       : '- Nessuna versione ancora pubblicata.',
   ];
-  if (scartata) riassunto.push(`- \`${scartata.head_sha}\` ha la suite Playwright verde ma non gli unit test su Windows: il cancello lo rifiuterebbe, non conta.`);
-  if (erroreApi) riassunto.push(`- Le corse della suite non si sono lette: ${erroreApi}.`);
+  if (scartata) riassunto.push(`- \`${scartata.head_sha}\` ha la corsa verde ma non gli unit test su Windows: il cancello lo rifiuterebbe, non conta.`);
+  if (erroreApi) riassunto.push(`- Le corse delle prove importanti non si sono lette: ${erroreApi}.`);
 
   const oreDalVerde = verdeDopoTag ? oreDalPrimoVerde(runs, primoGenitore, tagSha, eAntenato, Date.now(), valida) : NaN;
   const fermo = rilascioFermo({ oreDallUltima, commitDopoTag, verdeDopoTag, oreDalVerde });
@@ -292,7 +441,7 @@ async function main() {
     process.exit(1);
   }
   if (erroreApi) {
-    console.log(`::error::le corse della suite non si sono lette (${erroreApi}): senza, nessun commit risulta verde.`);
+    console.log(`::error::le corse delle prove importanti non si sono lette (${erroreApi}): senza, nessun commit risulta verde.`);
     process.exit(1);
   }
 }

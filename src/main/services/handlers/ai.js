@@ -4,8 +4,9 @@
 module.exports = function register(on, ctx) {
   const {
     MSG, handleAIRequest, getEffectiveSettings, modelForAction, buildAttemptChain,
-    providerRouting, openWeightsBlockReason, modelGate, avvisiFuoriPolitica,
+    providerRouting, openWeightsBlockReason, modelGate,
     Defaults, isAdmin, broadcastToTabs, controllaUscita: portaUscite, ricordaLettoDallAiuto, segnaLetturaAiuto, winOf,
+    segnaPaginaDiFiloNellAiuto,
   } = ctx;
   const { SN_CONST } = globalThis;
   const WebSearch = globalThis.SN_WEB_SEARCH;
@@ -13,6 +14,9 @@ module.exports = function register(on, ctx) {
   require('../fontiSegnaposto');
   const ContatoriSicurezza = require('../contatoriSicurezza');
   const ContatoriServizio = require('../contatoriServizio');
+  const AnticipiSospesi = require('../anticipiSospesi').condivisa;
+  const { daPaginaNonDiFilo, daUnSito } = require('./origine');
+  const { richiestaAIDaUnSito } = require('../impostazioniPerOrigine');
   // Ogni blocco della porta si conta fra le uscite fermate (#1474), qualunque porta arrivi da ctx.
   const controllaUscita = ContatoriSicurezza.contaUscite(portaUscite);
 
@@ -81,34 +85,58 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
-  // Da una pagina delicata non parte niente di automatico (#1004): né la descrizione di uno screenshot o di un'immagine
-  // copiata, né la spiegazione preparata alla selezione (#1274). Un'immagine nata lì resta fuori anche incollata su un
-  // altro sito: conta la pagina da cui viene. Senza la regola non si sa: nel dubbio vale delicata.
-  async function automaticaDaDelicata(msg, sender) {
+  // I livelli di privacy (#1589) decidono cosa parte da solo verso un modello da una pagina web; quello che l'utente
+  // chiede parte sempre. Da soli partono: la descrizione di uno screenshot o di un'immagine copiata, la spiegazione
+  // preparata alla selezione (#1274), le sezioni che il tasto destro apre (`anticipata`: immagine, selezione, link), i
+  // controlli del correttore mentre scrivi (#1446). Il tipo decide il pavimento delle immagini.
+  const DEL_CORRETTORE = new Set([SN_CONST.ACTIONS.SPELLCHECK_SEMANTIC, SN_CONST.ACTIONS.SPELLCHECK_CONTEXT]);
+  function partenzaDaSola(msg) {
     const A = SN_CONST.ACTIONS;
-    const immagine = Boolean(msg && msg.action === A.DESCRIBE_IMAGE && msg.payload && msg.payload.automatica);
-    const preparata = Boolean(msg && msg.action === A.EXPLAIN && msg.suRichiesta !== true);
-    if (!immagine && !preparata) return false;
-    const url = String(sender?.tab?.url || sender?.url || '');
-    const lavoro = immagine ? 'descrizione_automatica' : 'spiegazione_preparata';
-    let delicata = null;
-    try { delicata = await globalThis.SN_DELICATE.filtro(); } catch (_) { ContatoriSicurezza.misura('filtroGuasto', lavoro); return true; }
-    const motivo = /^https?:/i.test(url) ? delicata(url) : null;
-    const daQui = Boolean(motivo);
-    if (daQui) ContatoriSicurezza.misura('paginaDelicata', motivo, lavoro);
-    if (!immagine) return daQui;
+    if (!msg) return null;
+    const immagine = msg.action === A.DESCRIBE_IMAGE;
+    if (immagine && msg.payload && msg.payload.automatica) return 'immagine';
+    if (msg.anticipata === true) return immagine ? 'immagine' : 'testo';
+    if ((msg.action === A.EXPLAIN || DEL_CORRETTORE.has(msg.action)) && msg.suRichiesta !== true) return 'testo';
+    return null;
+  }
+  // I titoli e i riassunti dell'Editor partono da soli; «Rigenera» è una richiesta (#1433).
+  const DELL_EDITOR = new Set([SN_CONST.ACTIONS.EDITOR_TITLE, SN_CONST.ACTIONS.EDITOR_SUMMARY]);
+  const precalcolo = (msg) => Boolean(partenzaDaSola(msg) || (msg && DELL_EDITOR.has(msg.action) && msg.rigenera !== true));
+  async function inLeggera() {
+    try { return require('../impostazioniEffettive').leggeraPer(await getEffectiveSettings()); } catch (_) { return false; }
+  }
+  const incognitoDi = (sender) => Boolean(winOf && winOf(sender)?._filoTabs?.incognito);
+  const paginaDi = (sender) => String(sender?.tab?.url || sender?.url || '');
+  // Il motivo per cui questa richiesta aspetta che l'utente la chieda, o null. Senza la regola non si sa: nel dubbio chiede.
+  async function chiedePrima(msg, sender, tipo = partenzaDaSola(msg)) {
+    if (!tipo) return null;
+    try {
+      return await globalThis.SN_DELICATE.chiede(paginaDi(sender), { incognito: incognitoDi(sender), tipo, wc: sender && sender.wc });
+    } catch (_) { return 'campi'; }
+  }
+  // Per i contatori della sicurezza (#1474): quale lavoro automatico si è fermato. Le altre partenze non hanno un nome lì.
+  function lavoroFermato(msg) {
+    const A = SN_CONST.ACTIONS;
+    if (msg && msg.action === A.DESCRIBE_IMAGE && msg.payload && msg.payload.automatica) return 'descrizione_automatica';
+    if (msg && msg.action === A.EXPLAIN && msg.suRichiesta !== true) return 'spiegazione_preparata';
+    return '';
+  }
+  // Un'immagine nata dove Filo chiede resta fuori anche incollata su un altro sito: conta la pagina da cui viene. Il solo
+  // «Chiedi sempre» non la segna: lì è il livello a fermarla, e scelto un livello più largo torna a partire.
+  async function immagineFerma(msg, sender, motivo) {
     const Immagini = require('../immaginiDelicate').perFilo();
     const dataUrl = msg.payload.dataUrl;
-    if (daQui) {
-      const incognito = Boolean(winOf && winOf(sender)?._filoTabs?.incognito);
-      await Immagini.segna(dataUrl, { incognito }).catch(() => {});
-      // Al modello va la copia coi campi segreti coperti (#810.7): incollata altrove, l'utente ha la foto vera.
-      const originale = msg.payload.originale;
-      if (typeof originale === 'string' && originale !== dataUrl) await Immagini.segna(originale, { incognito }).catch(() => {});
-      return true;
+    if (motivo) {
+      if (motivo !== 'sempre') {
+        const incognito = incognitoDi(sender);
+        await Immagini.segna(dataUrl, { incognito }).catch(() => {});
+        // Al modello va la copia coi campi segreti coperti (#810.7): incollata altrove, l'utente ha la foto vera.
+        const originale = msg.payload.originale;
+        if (typeof originale === 'string' && originale !== dataUrl) await Immagini.segna(originale, { incognito }).catch(() => {});
+      }
+      return motivo;
     }
-    if (delicata.attivo === false) return false;
-    try { return await Immagini.daDelicata(dataUrl); } catch (_) { return true; }
+    try { return (await Immagini.daDelicata(dataUrl)) ? 'campi' : null; } catch (_) { return 'campi'; }
   }
 
   // Spenta in Preferenze (#1274), la descrizione di screenshot e immagini copiate non parte: il file prende data e ora.
@@ -119,32 +147,56 @@ module.exports = function register(on, ctx) {
     return Boolean(s && s.descriviImmagini && s.descriviImmagini.enabled === false);
   }
 
-  // Il testo di una pagina delicata (#1004) non va a nessun modello da un lavoro automatico: i due controlli del
-  // correttore (#1446) partono col solo testo di chi scrive e il nome del sito, e lo dicono alla pagina, che allora non
-  // ha citazioni da confrontare.
-  const DEL_CORRETTORE = new Set([SN_CONST.ACTIONS.SPELLCHECK_SEMANTIC, SN_CONST.ACTIONS.SPELLCHECK_CONTEXT]);
+  // Chiesto dove Filo chiede, il controllo del correttore parte col solo testo di chi scrive e il nome del sito (#1446),
+  // e lo dice alla pagina, che allora non ha citazioni da confrontare.
   const sitoDi = (url) => {
     try { const u = new URL(url); return u.protocol === 'filo:' ? 'Filo' : (u.hostname || ''); } catch (_) { return ''; }
   };
   async function senzaPaginaDelicata(msg, sender) {
     if (!msg || !DEL_CORRETTORE.has(msg.action) || !msg.payload || typeof msg.payload !== 'object') return false;
-    const url = String(sender?.tab?.url || sender?.url || '');
-    if (!/^https?:/i.test(url)) return false;
-    let motivo = 'filtro_guasto';
-    try { motivo = (await globalThis.SN_DELICATE.filtro())(url) || null; } catch (_) {}
+    const motivo = await chiedePrima(msg, sender, 'testo');
     const delicata = Boolean(motivo);
     if (delicata) {
       ContatoriSicurezza.misura('paginaDelicata', motivo, 'contesto_correttore');
       const sito = msg.payload.luogo && typeof msg.payload.luogo.sito === 'string' ? msg.payload.luogo.sito : '';
-      msg.payload = { ...msg.payload, contesto: {}, luogo: sito ? { sito } : {} };
+      // Delle date da giudicare restano solo gli anni scritti nel campo, in ogni lettura; parte la data che ne ha ancora.
+      const nelCampo = (l) => ({ ...l, anni: (Array.isArray(l.anni) ? l.anni : []).filter((a) => a && a.dove === 'campo') });
+      const date = (Array.isArray(msg.payload.date) ? msg.payload.date : [])
+        .map((d) => (d && typeof d === 'object'
+          ? { ...d, letture: (Array.isArray(d.letture) ? d.letture : []).filter((l) => l && typeof l === 'object').map(nelCampo) } : null))
+        .filter((d) => d && d.letture.some((l) => l.anni.length));
+      msg.payload = { ...msg.payload, contesto: { nonArriva: true }, luogo: sito ? { sito } : {}, date };
     }
     return delicata;
   }
 
+  // La dettatura ripulita (#1369): il sito lo dice chi ha mandato, non la pagina; dove Filo chiede prima (#1589) al
+  // modello arrivano solo il dettato e il tipo di campo, come al correttore.
+  const SEGNI_DEL_CAMPO = ['type', 'name', 'id', 'placeholder', 'etichetta', 'titolo'];
+  async function contestoDellaDettatura(msg, sender) {
+    if (!msg || msg.action !== SN_CONST.ACTIONS.TRANSCRIBE_AUDIO || !msg.payload || typeof msg.payload !== 'object') return;
+    const q = msg.payload.ripulisci;
+    if (!q || typeof q !== 'object') { delete msg.payload.ripulisci; return; }
+    const dato = q.campo && typeof q.campo === 'object' ? q.campo : {};
+    // «È una ricerca?» lo decide la pagina con la regola della pulizia delle schede (src/shared/ricercaCampo.js).
+    const campo = { host: sitoDi(paginaDi(sender)), multiriga: dato.multiriga === true, ricerca: dato.ricerca === true };
+    if (dato.tipo === 'chat') campo.tipo = 'chat';
+    const delicata = Boolean(await chiedePrima(msg, sender, 'testo'));
+    // Il sito serve a capire il tipo di campo, ma al modello non si dice.
+    if (delicata) campo.riservata = true;
+    for (const k of SEGNI_DEL_CAMPO) {
+      if (typeof dato[k] !== 'string' || !dato[k]) continue;
+      if (delicata && k !== 'type') continue;
+      campo[k] = dato[k].slice(0, 300);
+    }
+    const prima = !delicata && typeof q.prima === 'string' ? q.prima.slice(-2000) : '';
+    msg.payload = { ...msg.payload, ripulisci: { campo, prima } };
+  }
+
   // «Valuta» dell'Aiuto (#1449) risponde col modello della chat. Se quello non vede le immagini la pagina gli arriva
   // senza la foto: outline, indirizzo e testo del campo bastano a giudicare.
-  async function chiediValuta(payload, origin, sender) {
-    const chiedi = (p) => handleAIRequest({ action: SN_CONST.ACTIONS.HELP, payload: p, origin, sender, modelloDi: SN_CONST.ACTIONS.FILO_CHAT });
+  async function chiediValuta(payload, origin, sender, diretta = {}) {
+    const chiedi = (p) => handleAIRequest({ action: SN_CONST.ACTIONS.HELP, payload: p, origin, sender, modelloDi: SN_CONST.ACTIONS.FILO_CHAT, ...diretta });
     try {
       return await chiedi(payload);
     } catch (e) {
@@ -155,114 +207,100 @@ module.exports = function register(on, ctx) {
     }
   }
 
-  // Gli avvisi fuori politica in coda (#1478.1) li prende solo la pagina davanti agli occhi: il frame principale della
-  // scheda attiva. Un riquadro, una scheda dietro o la home pronta in riserva li toglierebbero a chi li deve vedere.
-  // Davanti agli occhi vuol dire la finestra davanti: il fuoco può stare sulla barra delle schede, non sulla pagina.
-  on(MSG.AVVISI_IN_CODA, async (msg, sender) => {
-    const win = sender && sender.win;
-    const tm = win && win._filoTabs;
-    const principale = !(sender && sender.frame && sender.frame.parent);
-    const attiva = !!(tm && sender.tab && !sender.riserva && !sender.strato && tm.activeId === sender.tab.id);
-    let davanti = Boolean(msg && msg.fuoco === true);
-    try { davanti = davanti || Boolean(win && !win.isDestroyed() && win.isFocused()); } catch (_) {}
-    if (!attiva || !principale || !davanti || !avvisiFuoriPolitica) return { ok: true, avvisi: [] };
-    const id = typeof (msg && msg.id) === 'string' ? msg.id : '';
-    return { ok: true, avvisi: avvisiFuoriPolitica.prendi(id) };
+  const tettoAutomatiche = require('../tettoAutomatiche').crea();
+  const fermataDalTetto = (msg, sender) => tettoAutomatiche.ferma(msg, sender && sender.wc);
+
+  const { segnapostoDaPagina, cercaSegnaposto } = require('../segnapostoCorrettore')({ getEffectiveSettings, handleAIRequest, controllaUscita, sitoDi });
+
+  // L'Aiuto (#578.1): il suo turno riceve il ragionamento in diretta e il quadrato lo interrompe. La chiave è del
+  // mittente vero (lo strato, se l'Aiuto sta lì): un'altra pagina non ferma né ascolta un turno che non è suo.
+  const turniAiuto = new Map();
+  // Uno stop arrivato prima della sua richiesta (i messaggi non si aspettano fra loro) vale quando lei arriva.
+  const fermatiPrima = new Map();
+  const FERMATI_PRIMA_MS = 60 * 1000;
+  const FERMATI_PRIMA_MAX = 500;
+  function chiaveTurno(sender, turno) {
+    const wc = sender && (sender.strato || sender.wc);
+    const t = typeof turno === 'string' && /^[\w-]{1,64}$/.test(turno) ? turno : '';
+    return wc && typeof wc.id === 'number' && t ? `${wc.id}:${t}` : '';
+  }
+  function direttaAiuto(msg, sender) {
+    const chiave = msg && (msg.action === SN_CONST.ACTIONS.HELP || msg.type === MSG.AIUTO_COMMENTI) ? chiaveTurno(sender, msg.turno) : '';
+    if (!chiave) return null;
+    const controller = new AbortController();
+    if (fermatiPrima.delete(chiave)) controller.abort();
+    turniAiuto.set(chiave, controller);
+    const dest = sender.strato || sender.frame || sender.wc;
+    const diretta = {
+      // Intero anche nella risposta: gli eventi in diretta possono arrivare dopo di lei e la coda andrebbe persa (#1321).
+      ragionamento: '',
+      signal: controller.signal,
+      manda: (dati) => {
+        if (controller.signal.aborted) return;
+        try { dest.send('filo:broadcast', { ...dati, turno: msg.turno }); } catch (_) {}
+      },
+      onReasoning: (testo) => {
+        if (!testo || controller.signal.aborted) return;
+        diretta.ragionamento += String(testo);
+        diretta.manda({ type: MSG.AIUTO_RAGIONAMENTO, testo: String(testo) });
+      },
+      fine: () => { if (turniAiuto.get(chiave) === controller) turniAiuto.delete(chiave); },
+    };
+    return diretta;
+  }
+  on(MSG.AIUTO_FERMA, async (msg, sender) => {
+    const chiave = chiaveTurno(sender, msg && msg.turno);
+    if (!chiave) return { ok: false, code: 'BAD_TURNO' };
+    const c = turniAiuto.get(chiave);
+    if (c) {
+      turniAiuto.delete(chiave);
+      try { c.abort(); } catch (_) {}
+      return { ok: true };
+    }
+    const ora = Date.now();
+    for (const [k, t] of fermatiPrima) if (ora - t > FERMATI_PRIMA_MS || fermatiPrima.size >= FERMATI_PRIMA_MAX) fermatiPrima.delete(k);
+    fermatiPrima.set(chiave, ora);
+    return { ok: true };
   });
 
-  const tettoAutomatiche = require('../tettoAutomatiche').crea();
-  const { spingiAllaScheda } = require('../impostazioniPerOrigine');
-  // Il tetto avvisa una volta per pausa, nella scheda che l'ha toccato: chi legge sa perché qualcosa si è fermato.
-  function fermataDalTetto(msg, sender) {
-    const wc = sender && sender.wc;
-    const fermo = tettoAutomatiche.passa(msg, wc);
-    if (!fermo) return null;
-    const I18n = globalThis.SN_I18N;
-    const frase = I18n ? I18n.t(`toast_tetto_${fermo.gruppo}`, fermo.tetto) : `${fermo.gruppo}: ${fermo.tetto}`;
-    if (fermo.primo) {
-      try { spingiAllaScheda(wc, { type: MSG.SHOW_TOAST, text: frase, duration: 9000 }, { inVista: true }); } catch (_) {}
-      try { globalThis.SN_CONTATORI_MAIN?.erroreVisto('avviso:tetto_automatiche'); } catch (_) {}
-      ContatoriSicurezza.misura('tetto', `automatiche_${fermo.gruppo}`);
-    }
-    return { ok: false, code: 'TROPPE_AUTOMATICHE', error: frase };
-  }
-
-  // #1448 — la ricerca di un segnaposto del correttore: le fonti le prende il main (Wikipedia e Wikidata, poi il web se
-  // è acceso), il modello del controllo ragionato ne legge il valore, e la riga torna con la fonte vera. Da una pagina
-  // delicata, o con un dato riservato nella ricerca, non si cerca. Regole: tests/unit/fontiSegnaposto.test.mjs.
-  const SENZA_VALORE = '[][][][nessuno]';
-  function segnapostoDaPagina(payload) {
-    const s = payload && payload.segnaposto;
-    if (!s || typeof s !== 'object') return null;
-    const R = require('../correttoreRiservati');
-    const testo = (v, max) => R.oscura(typeof v === 'string' ? v : '').slice(0, max);
-    const dove = typeof s.dove === 'string' && /^(?:web|wiki:[a-z]{2,3})$/.test(s.dove) ? s.dove : 'wiki:en';
-    const g = s.giaLette && typeof s.giaLette === 'object' ? s.giaLette : null;
-    const giaLette = g && typeof g.domanda === 'string' && typeof g.dove === 'string' ? { domanda: testo(g.domanda, 200), dove: g.dove } : null;
-    return { pezzo: testo(s.pezzo, 40), frase: testo(s.frase, 2000), domanda: testo(s.domanda, 200), dove, suRichiesta: s.suRichiesta === true, giaLette };
-  }
-  // Le fonti da cui un segnaposto ha avuto il suo valore, per sito e domanda: la stessa x richiesta con altre parole, o
-  // precisata, si rilegge prima lì e ripaga la ricerca solo se lì il dato non c'è. Dati che cambiano: durano mezz'ora.
-  const FONTI_LETTE_MAX = 200;
-  const FONTI_LETTE_MS = 30 * 60 * 1000;
-  const fontiLette = new Map();
-  const chiaveLette = (sito, domanda, dove) => [sito, dove, String(domanda).toLowerCase().replace(/\s+/g, ' ').trim()].join('\u0000');
-  async function cercaSegnaposto(sp, { sender, origin, delicata }) {
-    const settings = await getEffectiveSettings();
-    const corr = settings.correttore || {};
-    if (corr.segnaposti === false) return { ok: false, code: 'SEGNAPOSTI_SPENTI' };
-    const R = require('../correttoreRiservati');
-    if (!sp.domanda.trim()) return { text: SENZA_VALORE };
-    // Una ricerca non fatta non è un dato che non c'è: la pagina dice perché. Da una pagina delicata parte solo col
-    // clic di chi scrive; con un dato riservato, o fermata dalla porta delle uscite, non parte mai.
-    if (sp.domanda.includes(R.SEGNAPOSTO)) return { ok: false, code: 'RICERCA_BLOCCATA' };
-    if (delicata && !sp.suRichiesta) return { ok: false, code: 'PAGINA_DELICATA' };
-    const u = await controllaUscita({ type: 'CERCA_WEB', query: sp.domanda }, { sender });
-    if (u.blocca) return { ok: false, code: 'RICERCA_BLOCCATA' };
-    const F = globalThis.SN_FONTI_SEGNAPOSTO;
-    const sito = sitoDi(String(sender?.tab?.url || sender?.url || ''));
-    const ricorda = (fonti) => {
-      const k = chiaveLette(sito, sp.domanda, sp.dove);
-      fontiLette.delete(k);
-      fontiLette.set(k, { fonti, alle: Date.now() });
-      while (fontiLette.size > FONTI_LETTE_MAX) fontiLette.delete(fontiLette.keys().next().value);
-    };
-    const lette = sp.giaLette && fontiLette.get(chiaveLette(sito, sp.giaLette.domanda, sp.giaLette.dove));
-    if (lette && Date.now() - lette.alle < FONTI_LETTE_MS) {
-      const r = await handleAIRequest({ action: SN_CONST.ACTIONS.SPELLCHECK_CONTEXT, payload: { segnaposto: sp, fonti: lette.fonti }, origin });
-      const riga = F.ricomponi(r && r.text, lette.fonti);
-      if (riga) { ricorda(lette.fonti); return { ...r, text: riga }; }
-    }
-    let ultima = null;
-    let fallita = '';
-    for (const giro of F.giri(sp.dove, corr.segnapostiWeb !== false)) {
-      let fonti = [];
-      try {
-        fonti = giro === 'web'
-          ? await F.web(sp.domanda, settings.apiKeys?.tavily || '')
-          : await F.wikipedia(sp.domanda, giro.replace(/^wiki:/, ''));
-      } catch (e) {
-        fallita = String(e?.message || e);
-        console.warn('[SN] segnaposto, fonti:', fallita);
-      }
-      if (!fonti.length) continue;
-      const r = await handleAIRequest({ action: SN_CONST.ACTIONS.SPELLCHECK_CONTEXT, payload: { segnaposto: sp, fonti }, origin });
-      ultima = r;
-      const riga = F.ricomponi(r && r.text, fonti);
-      if (riga) { ricorda(fonti); return { ...r, text: riga }; }
-    }
-    // Fonti che non hanno risposto non dicono che il dato non c'è: la ricerca è fallita, e si può rifare.
-    if (!ultima && fallita) return { ok: false, code: 'FONTI_NON_RAGGIUNTE', error: fallita };
-    return { ...(ultima || {}), text: SENZA_VALORE };
-  }
-
   on(MSG.AI_REQUEST, async (msg, sender, origin) => {
-    if (await automaticaDaDelicata(msg, sender)) return { ok: false, code: 'PAGINA_DELICATA' };
+    const diretta = direttaAiuto(msg, sender);
+    try {
+      if (diretta && diretta.signal.aborted) return { ok: false, code: 'FERMATO', error: 'fermato' };
+      const r = await richiestaAI(msg, sender, origin, diretta ? { signal: diretta.signal, onReasoning: diretta.onReasoning } : {});
+      return diretta && diretta.ragionamento && r && r.ok ? { ...r, ragionamento: diretta.ragionamento } : r;
+    } finally {
+      if (diretta) diretta.fine();
+    }
+  });
+  async function richiestaAI(msg, sender, origin, diretta) {
+    // Da un sito solo le funzioni di Filo, col prompt che compone il main e senza lo stile dell'utente (#592.3).
+    if (daUnSito(origin, sender)) {
+      const pulito = richiestaAIDaUnSito(msg && msg.action, msg && msg.payload);
+      if (!pulito) return { ok: false, code: 'forbidden', error: 'forbidden' };
+      msg = { ...msg, payload: pulito };
+      diretta = { ...diretta, daUnSito: true };
+    }
+    const tipo = partenzaDaSola(msg);
+    // In modalità leggera (#3148) ciò che partirebbe da solo aspetta che l'utente lo chieda: la pagina lo tratta come
+    // il livello di privacy che chiede prima, e la stessa cosa chiesta parte.
+    if (precalcolo(msg) && await inLeggera()) return { ok: false, code: 'CHIEDI_PRIMA', motivo: 'leggera' };
+    let motivo = await chiedePrima(msg, sender, tipo);
+    if (tipo === 'immagine' && msg.payload && msg.payload.automatica) motivo = await immagineFerma(msg, sender, motivo);
+    if (motivo) {
+      const lavoro = lavoroFermato(msg);
+      if (lavoro) ContatoriSicurezza.misura('paginaDelicata', motivo, lavoro);
+      return { ok: false, code: 'CHIEDI_PRIMA', motivo };
+    }
     if (await descrizioneSpenta(msg)) return { ok: false, code: 'DESCRIZIONE_SPENTA' };
+    // Un anticipo dopo un rifiuto che non passa da solo non riparte: lo chiede l'utente (#3444).
+    const anticipo = Boolean(msg && (msg.anticipo === true || msg.anticipata === true));
+    if (anticipo && AnticipiSospesi.sospesa(msg.action)) return AnticipiSospesi.risposta();
     const fermata = fermataDalTetto(msg, sender);
     if (fermata) return fermata;
     const senzaContesto = await senzaPaginaDelicata(msg, sender);
-    const segnaposto = msg && msg.action === SN_CONST.ACTIONS.SPELLCHECK_CONTEXT ? segnapostoDaPagina(msg.payload) : null;
+    await contestoDellaDettatura(msg, sender);
+    const segnaposto = msg && msg.action === SN_CONST.ACTIONS.SPELLCHECK_CONTEXT ? await segnapostoDaPagina(msg.payload) : null;
     if (segnaposto) {
       const Cont = globalThis.SN_CONTATORI_MAIN;
       const giro = () => cercaSegnaposto(segnaposto, { sender, origin, delicata: senzaContesto });
@@ -271,7 +309,7 @@ module.exports = function register(on, ctx) {
     }
     // Chiavi, password e carte scritte nel campo restano sul computer (#1446); il sito lo dice chi ha mandato, non la pagina.
     if (msg && DEL_CORRETTORE.has(msg.action) && msg.payload && typeof msg.payload === 'object') {
-      msg.payload = require('../correttoreRiservati').richiestaSenzaRiservati(msg.payload);
+      msg.payload = await require('../correttoreRiservati').preparaRichiesta(msg.payload);
       const sito = sitoDi(String(sender?.tab?.url || sender?.url || ''));
       msg.payload.luogo = { ...(msg.payload.luogo && typeof msg.payload.luogo === 'object' ? msg.payload.luogo : {}), sito };
     }
@@ -281,42 +319,57 @@ module.exports = function register(on, ctx) {
       const d = esterno.documenti ? require('../aiutoDocumenti').perIlModello(sender && sender.wc) : null;
       if (d) esterno.documenti = d; else delete esterno.documenti;
     }
-    // Quando è stata aperta la scheda lo sa il main (#826): il valore che manda la pagina non conta.
+    // Quando è stata aperta la scheda lo sa il main (#826): il valore che manda la pagina non conta. Così i percorsi noti
+    // dal server: dove il livello di privacy chiede prima (#1589) il nome del sito non esce.
     if (msg && msg.action === SN_CONST.ACTIONS.HELP && msg.payload && typeof msg.payload === 'object') {
       msg.payload.schedaApertaIl = (sender && sender.tab && sender.tab.openedAt) || null;
       msg.payload.paginaDal = (sender && sender.tab && sender.tab.paginaDal) || null;
-      // Il documento dell'Editor (#1433) entra nel prompt come testo dell'utente solo se lo manda l'Editor: da un sito
-      // sarebbe testo di fuori presentato per suo.
-      if ('documento' in msg.payload && !/^filo:\/\/editor\//i.test(String(origin || ''))) delete msg.payload.documento;
+      msg.payload.paginaIgnota = !!(sender && sender.tab && sender.tab.paginaIgnota === true);
+      // Il documento aperto (#1433, #3494) entra nel prompt solo se lo mandano l'Editor o la pagina dei documenti: da un
+      // sito sarebbe testo di fuori con le istruzioni per cambiarlo.
+      if ('documento' in msg.payload && !/^filo:\/\/(editor|documento)\//i.test(String(origin || ''))) delete msg.payload.documento;
+      msg.payload.percorsiNoti = !(await chiedePrima(msg, sender, 'testo'));
+      try { segnaPaginaDiFiloNellAiuto && segnaPaginaDiFiloNellAiuto(sender); } catch (_) {}
+      require('../autonomiaFonti').segnaImmaginiNellAiuto(sender, msg.payload.history);
     }
     // Quello che l'assistente di pagina ha davanti resta noto alla porta delle uscite (#810),
     // anche se poi la pagina cambia. Si legge mentre il modello risponde.
-    const lettura = msg && msg.action === SN_CONST.ACTIONS.HELP && /^https?:/i.test(String(sender?.tab?.url || sender?.url || ''))
+    const lettura = msg && msg.action === SN_CONST.ACTIONS.HELP && daPaginaNonDiFilo(sender)
       ? ricordaLettoDallAiuto(sender, msg.payload).catch(() => {})
       : null;
     // `diceRipiego`: la superficie scrive da sé la riga del ripiego sotto la risposta (#662).
-    // La spiegazione partita da sola alla selezione si conta a parte nel diario dei crediti (#818).
-    const AC = globalThis.SN_AVVISO_CREDITI_MAIN;
-    const daSola = msg && msg.action === SN_CONST.ACTIONS.EXPLAIN && msg.suRichiesta !== true && AC && AC.comeAnticipata;
-    // Il correttore ripete una volta la domanda la cui risposta era illeggibile (#1580): la cache la ridarebbe uguale.
+    // Il correttore ripete una volta la domanda la cui risposta era illeggibile (#1580), e così la ricerca dei dati in una
+    // foto (#3489): la cache la ridarebbe uguale.
     // «Rigenera titolo» e «Rigenera riassunto» dell'Editor vogliono una risposta nuova anche a documento uguale (#1433).
     const rigenera = msg && msg.rigenera === true && [SN_CONST.ACTIONS.EDITOR_TITLE, SN_CONST.ACTIONS.EDITOR_SUMMARY].includes(msg.action);
-    const noCache = Boolean(msg && ((msg.riprova === true && DEL_CORRETTORE.has(msg.action)) || rigenera));
+    const noCache = Boolean(msg && ((msg.riprova === true && (DEL_CORRETTORE.has(msg.action) || msg.action === SN_CONST.ACTIONS.PHOTO_DATA)) || rigenera));
     const valuta = msg && msg.action === SN_CONST.ACTIONS.HELP && msg.payload && msg.payload.valuta === true;
-    const chiedi = daSola
-      ? () => AC.comeAnticipata(() => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender }))
-      : valuta ? () => chiediValuta(msg.payload, origin, sender)
-        : () => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, noCache });
+    // `intera`: la pagina usa la risposta come dato (un riassunto salvato, un nome, una traduzione, una scelta) e un
+    // pezzo fermato dal tetto torna come errore che lo dice, mai come risposta (#1302).
+    const intera = msg && msg.intera === true;
+    // `conSeguito`: la pagina ha «Continua» sotto la risposta, e una tagliata senza testo le arriva con la nota (#1302).
+    const conSeguito = !intera && msg && msg.conSeguito === true;
+    const chiedi = valuta ? () => chiediValuta(msg.payload, origin, sender, diretta)
+      : () => handleAIRequest({ action: msg.action, payload: msg.payload, origin, sender, noCache, intera, conSeguito, ...diretta });
     const K = globalThis.SN_WALLET_MAIN;
     const conRipiego = () => (msg && msg.diceRipiego === true && K && K.conRipiegoDetto ? K.conRipiegoDetto(chiedi) : chiedi());
     // `parteDiUnUso`: un anticipo o un pezzo di una richiesta già contata; per i contatori vale solo se si guasta (#969).
     const Cont = globalThis.SN_CONTATORI_MAIN;
-    const r = await (msg && msg.parteDiUnUso === true && Cont && Cont.parteDiUnUso ? Cont.parteDiUnUso(msg.action, conRipiego) : conRipiego());
+    let r;
+    try {
+      r = await (msg && msg.parteDiUnUso === true && Cont && Cont.parteDiUnUso ? Cont.parteDiUnUso(msg.action, conRipiego) : conRipiego());
+    } catch (e) {
+      if (anticipo) AnticipiSospesi.fallita(msg.action, e);
+      throw e;
+    }
     // `anticipo`: la risposta preparata prima che la persona la chieda è pronta; se la apre lo dice la pagina (#1461).
     if (msg && msg.anticipo === true && r && typeof r.text === 'string' && Cont && Cont.anticipoPronto) Cont.anticipoPronto(msg.action);
-    if (lettura) await lettura;
+    if (lettura) {
+      await lettura;
+      if (r && typeof r.text === 'string') require('../risposteAiuto').ricorda(sender && sender.wc, r.text);
+    }
     return { ok: true, ...r, ...(senzaContesto ? { senzaContesto: true } : {}) };
-  });
+  }
 
   // ─── Classificatore della ricerca fra i feedback (#1118) ──────────────────
   // Il giro gira qui e la pagina chiede a che punto è: così il conto si registra una volta per ricerca, e la
@@ -707,7 +760,7 @@ module.exports = function register(on, ctx) {
       const reasoningRiga = typeof msg.reasoning === 'string' ? msg.reasoning : (rowEntry && rowEntry.reasoning);
       const kind = modelKind(provider, model, rowEntry);
       if (kind !== 'text') {
-        return await probeNonText({ settings: s, kind, provider, apiKey, model, routing, nickname: msg.nickname || '' });
+        return await probeNonText({ settings: s, kind, provider, apiKey, model, routing, nickname: msg.nickname || '', quality: typeof msg.quality === 'string' ? msg.quality : (rowEntry && rowEntry.quality) });
       }
       const messages = [{ role: 'user', content: 'Conta da 1 a 20 separando con virgole, senza testo extra.' }];
       const startMs = performance.now();
@@ -743,52 +796,44 @@ module.exports = function register(on, ctx) {
     }
   });
 
-  // Lo stesso verdetto di ensureAllowedHost (openrouter.js), chiesto mentre si sceglie il modello.
-  // Da un sito vale solo un nickname del registro: un id qualunque lo mandano solo le pagine di Filo.
+  // Il verdetto di modelloParte.js, chiesto mentre si sceglie il modello. Da un sito vale solo un nickname del registro:
+  // un id qualunque lo mandano solo le pagine di Filo. Per l'avviso della griglia le altre funzioni (#830.3) ricevono
+  // solo il verdetto dei crediti; `completo` (la riga di una funzione sopra i predefiniti) è quello della chat prima dell'OK.
   on(MSG.AUDIO_HOST_CHECK, async (msg, sender, origin) => {
     const A = SN_CONST.ACTIONS;
-    const fn = msg.action === A.TTS ? 'audio_host_fn_tts' : (msg.action === A.TRANSCRIBE_AUDIO ? 'audio_host_fn_stt' : '');
-    if (!fn) return { ok: true, verdict: 'na' };
-    const s = await getEffectiveSettings();
+    const audio = msg.action === A.TTS || msg.action === A.TRANSCRIBE_AUDIO;
     const interna = daFilo(origin, sender);
+    if (!audio && (!interna || !Object.values(A).includes(msg.action))) return { ok: true, verdict: 'na' };
+    const completo = interna && msg.completo === true;
+    const s = await getEffectiveSettings();
     let routing = providerRouting(s);
-    let filoPays;
     // La pagina dei predefiniti decide la lista di esclusione di tutti: l'avviso usa quella che sta modificando,
     // senza la lista della chiave propria di chi la modifica (#962), e coi vincoli dei crediti di Filo (#831).
-    if (interna && Array.isArray(msg.excluded)) {
+    const predefiniti = interna && Array.isArray(msg.excluded);
+    if (predefiniti) {
       routing = providerRouting({ ...s, excludedProviders: msg.excluded.filter((x) => typeof x === 'string'), excludedProvidersOwnKey: null });
-      filoPays = true;
     }
     let entry = null;
     if (interna && typeof msg.provider === 'string' && typeof msg.model === 'string') {
-      entry = { provider: msg.provider, model: msg.model.trim() };
+      // I pesi li dice la riga salvata, già filtrata come la legge la chiamata, se parla dello stesso modello.
+      const salvata = (s.modelRegistry || {})[String(msg.nickname || '').trim()];
+      entry = { provider: msg.provider, model: msg.model.trim(), weights: SN_CONST.pesiDichiaratiPer(salvata, msg.model.trim()) || undefined };
     } else {
       const raw = (s.modelRegistry || {})[String(msg.nickname || '').trim()];
       if (raw) entry = { ...registryEntryToSingle(raw), weights: raw.weights };
     }
     if (!entry || !entry.model) return { ok: true, verdict: 'na' };
-    const apiKey = (s.apiKeys && s.apiKeys[entry.provider]) || '';
-    const I18n = globalThis.SN_I18N;
+    const chiavePropria = completo && msg.chiavePropria === true;
     const label = String((typeof msg.label === 'string' && msg.label.trim()) || msg.nickname || entry.model).slice(0, 120);
-    // Un modello che i crediti di Filo non pagano (#830) si dice mentre lo si sceglie, prima di chi lo ospita.
-    if (!(await SN_CONST.creditsAllowModelLetto(entry.model, entry.weights)) && (filoPays === true || await pagaFilo(apiKey))) {
-      return { ok: true, verdict: 'crediti', hosts: [], warning: I18n ? I18n.t('audio_host_warn_crediti', label, I18n.t(fn)) : 'crediti' };
-    }
-    const v = await modelGate.hostVerdict({ provider: entry.provider, apiKey, model: entry.model, providerRouting: routing, filoPays });
+    const Parte = require('../modelloParte');
+    const filoPays = predefiniti || chiavePropria ? await Parte.pagaFiloPer(s, { predefiniti, chiavePropria }) : undefined;
+    const v = await Parte.verdetto(entry, {
+      action: msg.action, eff: s, routing, filoPays, pesi: completo, hostSempre: completo, tettoHostMs: completo ? Parte.ATTESA_HOST_MS : 0,
+    });
     if (v.ok) return { ok: true, verdict: 'ok' };
-    const many = v.excluded.length > 1 ? '_many' : '';
-    const key = v.reason === 'unknown' ? 'audio_host_warn_unknown' : `audio_host_warn_${v.reason}${many}`;
-    const nomi = new Intl.ListFormat('it', { type: 'conjunction' }).format(v.excluded);
-    const warning = I18n ? I18n.t(key, label, I18n.t(fn), nomi) : key;
-    return { ok: true, verdict: v.reason, hosts: v.excluded, warning };
+    const verdict = v.motivo === 'host' ? v.reason : v.motivo;
+    return { ok: true, verdict, hosts: v.excluded || [], warning: Parte.frase(v, label, msg.action), ...(v.incerto ? { incerto: true } : {}) };
   });
-
-  // La chiave spende i crediti di Filo (la personale o quella di fabbrica)? Senza chi tiene le chiavi non si sa: no.
-  async function pagaFilo(apiKey) {
-    const K = globalThis.SN_WALLET_MAIN;
-    if (!apiKey || !K || typeof K.keySourceOf !== 'function') return false;
-    try { return ['personal', 'factory'].includes(await K.keySourceOf(apiKey)); } catch (_) { return false; }
-  }
 
   // La chiave è di chi usa Filo: la sua o la personale dei crediti, non quella di fabbrica.
   async function chiaveDellUtente(apiKey) {
@@ -817,16 +862,17 @@ module.exports = function register(on, ctx) {
     if (caps.outputs.includes('embedding')) return 'embedding';
     if (caps.outputs.includes('audio')) return 'tts';
     if (!caps.uncertain && caps.inputs.includes('audio') && !caps.inputs.includes('image')) return 'stt';
+    if ((caps.outputs.includes('image') && !caps.outputs.includes('text')) || SN_CONST.imageProducerRule(model)) return 'image';
     return 'text';
   }
 
   // Le prove sono chiamate vere, pagate: passano dal cancello come le funzioni (limite, costo, chi ha servito).
   // La prova misura la chiave che l'utente ha davanti: se OpenRouter la
   // rifiuta lo deve dire, non rispondere coi crediti di Filo (#662).
-  function probe({ settings, provider, apiKey, model, routing, reasoning, method, args }) {
+  function probe({ settings, provider, apiKey, model, routing, reasoning, quality, method, args }) {
     const call = () => modelGate.call({
       action: SN_CONST.ACTIONS.PROVIDER_TEST, settings,
-      attempt: { provider, apiKey, model, providerRouting: routing, ...(reasoning ? { reasoning } : {}) }, method, args,
+      attempt: { provider, apiKey, model, providerRouting: routing, ...(reasoning ? { reasoning } : {}), ...(quality ? { quality } : {}) }, method, args,
     });
     const K = globalThis.SN_WALLET_MAIN;
     return K && typeof K.senzaRipiego === 'function' ? K.senzaRipiego(call) : call();
@@ -834,7 +880,7 @@ module.exports = function register(on, ctx) {
 
   // L'errore di una prova, detto all'utente: un rifiuto della chiave col suo perché, un rifiuto del router con la stessa
   // causa che direbbe la chat (#1345). Il resto col messaggio del servizio, che a chi prova un modello serve.
-  const RIFIUTI_DEL_ROUTER = new Set(['NO_ALLOWED_HOST', 'DATA_POLICY', 'NO_PROVIDER_ALLOWED', 'MODEL_UNAVAILABLE', 'NO_TOOL_HOST', 'TETTO_RISPOSTA', 'INGRESSO_NON_LETTO']);
+  const RIFIUTI_DEL_ROUTER = new Set(['NO_ALLOWED_HOST', 'DATA_POLICY', 'NO_PROVIDER_ALLOWED', 'MODEL_UNAVAILABLE', 'NO_TOOL_HOST', 'PARAMETRI_HOST', 'TETTO_RISPOSTA', 'INGRESSO_NON_LETTO']);
   function provaFallita(e) {
     const W = globalThis.SN_WALLET;
     const st = W ? W.keyRefusalOf(e) : 0;
@@ -844,8 +890,8 @@ module.exports = function register(on, ctx) {
     return e?.message || String(e);
   }
 
-  async function probeNonText({ settings, kind, provider, apiKey, model, routing, nickname }) {
-    const via = (method, args) => probe({ settings, provider, apiKey, model, routing, method, args });
+  async function probeNonText({ settings, kind, provider, apiKey, model, routing, nickname, quality = '' }) {
+    const via = (method, args) => probe({ settings, provider, apiKey, model, routing, quality: SN_CONST.normalizeQuality(quality), method, args });
     const startMs = performance.now();
     const done = (extra) => ({
       ok: true, provider, model, nickname, kind,
@@ -880,6 +926,11 @@ module.exports = function register(on, ctx) {
       if (!r || typeof r.text !== 'string') return { ok: false, error: 'Il modello non ha risposto' };
       return done({});
     }
+    if (kind === 'image') {
+      const r = await via('complete', { messages: [{ role: 'user', content: 'Una mela rossa su un tavolo.' }], modalities: ['image', 'text'] });
+      if (!r || !r.images || !r.images.length) return { ok: false, error: 'Il modello ha risposto senza immagini' };
+      return done({});
+    }
     return { ok: false, error: 'Tipo di modello non riconosciuto' };
   }
 
@@ -898,7 +949,7 @@ module.exports = function register(on, ctx) {
     try {
       const nickname = (msg.nickname || '').trim();
       const explicitModel = (msg.model || '').trim();
-      try { await Defaults.refreshIfStale(); } catch (_) {}
+      try { await (Defaults.getSubito || Defaults.refreshIfStale)(); } catch (_) {}
       const d = Defaults.get();
       let provider; let modelId; let regEntry = null;
       // Riga non ancora salvata: ordinamento e reasoning sono quelli scritti lì.
@@ -943,7 +994,7 @@ module.exports = function register(on, ctx) {
         ? providerRouting({ ...eff, providerSort: '' }, explicitModel ? tuning.sort : sortDelClic, pesi)
         : providerRouting(eff, SN_CONST.ordinamentoPerUtente(eff.ordineHost, tuning.sort, ''), pesi);
       if (kind !== 'text') {
-        return await probeNonText({ settings: eff, kind, provider, apiKey, model, routing, nickname });
+        return await probeNonText({ settings: eff, kind, provider, apiKey, model, routing, nickname, quality: regEntry ? regEntry.quality : msg.quality });
       }
       const messages = [{ role: 'user', content: 'Conta da 1 a 20 separando con virgole, senza testo extra.' }];
       const startMs = performance.now();
@@ -988,18 +1039,8 @@ module.exports = function register(on, ctx) {
       const provider = 'openrouter';
       try { await Defaults.refreshIfStale(); } catch (_) {}
       const apiKey = await defaultKeyFor(provider, Defaults.get());
-      // Il catalogo OpenRouter è pubblico: la chiave è facoltativa. La lista semplice ha solo
-      // i modelli di testo; voce, dettatura e indicizzazione si chiedono per modalità.
-      const headers = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
-      const queries = ['', '?output_modalities=speech', '?output_modalities=transcription', '?output_modalities=embeddings'];
-      const lists = await Promise.all(queries.map(async (q) => {
-        const res = await fetch('https://openrouter.ai/api/v1/models' + q, { headers });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        return (data.data || []).map((m) => ({ id: m.id, meta: m })).filter((it) => it.id);
-      }));
-      const raw = lists.flat();
       const Caps = globalThis.SN_MODEL_CAPS;
+      const raw = await Caps.catalogoDelRouter(apiKey ? { Authorization: `Bearer ${apiKey}` } : {});
       const items = Caps.sortByRecency(raw.map((it) => ({ ...it, provider })))
         .map((it) => ({ id: it.id, label: Caps.categoryLabel(provider, it.id, it.meta) }));
       return { ok: true, provider, items };
@@ -1008,15 +1049,47 @@ module.exports = function register(on, ctx) {
     }
   }));
 
+  on(MSG.CORSIA_NOME_IN_USO, soloFilo(async () => ({ ok: true, nome: await require('../corsiaVeloce').nomeInUso() })));
+
   // Le stime di costo accanto ai modelli (#819): la pagina le calcola col contesto che solo il main ha.
+  // `ragionaSempre`: i modelli che hanno rifiutato il ragionamento spento (#3445), per la nota accanto alla voce.
   on(MSG.STIMA_COSTO_MODELLI, soloFilo(async (msg) => {
+    const G = globalThis.SN_MODEL_GATE;
+    const ragionaSempre = G && typeof G.modelliCheRagionanoSempre === 'function' ? G.modelliCheRagionanoSempre() : [];
     try {
-      const contesto = await require('../costoModelli').contesto({ Defaults, forzaListino: Boolean(msg && msg.forzaListino) });
-      return { ok: true, contesto };
+      const contesto = await require('../costoModelli').contesto({
+        Defaults, forzaListino: Boolean(msg && msg.forzaListino), perPredefiniti: Boolean(msg && msg.perPredefiniti),
+      });
+      return { ok: true, contesto, ragionaSempre };
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e), ragionaSempre };
+    }
+  }));
+
+  // L'ordine misurato degli host accanto a ogni modello (#1371). Da sola: le stime aspettano il listino dalla rete.
+  on(MSG.HOST_VELOCITA, soloFilo(async () => {
+    try {
+      const s = await getEffectiveSettings();
+      return { ok: true, modelli: await globalThis.SN_VELOCITA_HOST.perPagina(SN_CONST.providerRoutingFor(s, 'throughput')) };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }
   }));
+
+  // La stima accanto a un'opzione che usa un modello (#985: il riconoscimento delle pagine in Sicurezza).
+  on(MSG.STIMA_COSTO_FUNZIONE, soloFilo(async (msg) => {
+    try {
+      const action = String((msg && msg.action) || '');
+      if (!Object.values(SN_CONST.ACTIONS).includes(action)) return { ok: false, error: 'funzione sconosciuta' };
+      return { ok: true, stima: await require('../costoModelli').stimaFunzione(action, {
+        Defaults, risoluzione: msg.sfondo === true ? globalThis.SN_IMMAGINI_MODELLI.RISOLUZIONE_SFONDO : undefined,
+      }) };
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }));
+
+  on(MSG.TRASPARENZA_MODELLI, soloFilo(async (msg) => ({ ok: true, inUso: await require('../costoModelli').modelliNominati(msg && msg.doc) })));
 
   // Fornitori che lo smistatore conosce: riempiono il menu dei fornitori
   // esclusi e fanno scoprire un nome che non esclude nessuno (un refuso).
@@ -1053,7 +1126,8 @@ module.exports = function register(on, ctx) {
       // La ricerca porta la conversazione dell'Aiuto che l'ha chiesta, e se ne va con lei (#1561).
       const chat = ctx.chatAiutoDi(sender);
       const cerca = () => WebSearch.search({ query: msg.query, tavilyKey, maxResults: 5, da: 'aiuto' });
-      const r = await (chat ? require('../registroCambi').con({ chat }, cerca) : cerca());
+      const r = await require('../registroCambi').con({ conversazione: true, ...(chat ? { chat } : {}) }, cerca);
+      if (r && r.pavimento) return { ok: false, blocked: 'segreto', frase: r.reason, results: [] };
       segnaLetturaAiuto(sender, { type: 'CERCA_WEB', query: msg.query, _output: r });
       const results = Array.isArray(r?.results) ? r.results : [];
       ctx.azioneDellAiuto({ type: 'CERCA_WEB', query: msg.query },
@@ -1064,6 +1138,29 @@ module.exports = function register(on, ctx) {
       return { ok: false, error: e.message || String(e), results: [] };
     }
   });
+
+  // #3063 — l'indirizzo è quello della scheda, mai uno scritto dalla pagina: da qui non si legge un altro sito.
+  on(MSG.AIUTO_COMMENTI, require('../portaScheda').daScheda(async (msg, sender) => {
+    const diretta = direttaAiuto(msg, sender);
+    if (!diretta) return { ok: false, dettaglio: 'richiesta non valida' };
+    try {
+      if (diretta.signal.aborted) return { ok: false, code: 'FERMATO' };
+      let url = '';
+      try { url = sender.wc.getURL(); } catch (_) {}
+      const s = await getEffectiveSettings();
+      if (s && s.aiutoCommenti && s.aiutoCommenti.enabled === false) return { ok: false, dettaglio: 'la lettura dei commenti è spenta nelle Preferenze' };
+      const r = await require('../osservazioniPerModello').tuttiICommenti(url, {
+        sender, wc: sender.wc, domanda: String((msg && msg.domanda) || ''), segnale: diretta.signal, origin: url,
+        avanzamento: (raccolti, dichiarati, fase) => diretta.manda({ type: MSG.AIUTO_COMMENTI_AVANZAMENTO, raccolti, dichiarati, riassunto: !!fase }),
+      });
+      if (diretta.signal.aborted) return { ok: false, code: 'FERMATO' };
+      const azione = { type: 'LEGGI_PAGINA', url, commenti: true };
+      ctx.azioneDellAiuto(azione, { executed: !!r.ok, output: r }, sender);
+      if (!r.ok) return { ok: false, dettaglio: r.dettaglio || 'commenti non raccolti' };
+      segnaLetturaAiuto(sender, { ...azione, _output: r });
+      return { ok: true, raccolti: r.commenti.raccolti, nota: r.commenti.nota, commenti: { titolo: r.titolo, testo: r.testo } };
+    } finally { diretta.fine(); }
+  }));
 
   // Non ha potere: dice solo, su un indirizzo che chi chiede ha già davanti, se una risposta
   // servirebbe a qualcosa. Risponde la stessa porta della raccolta (#584).
@@ -1095,7 +1192,9 @@ module.exports = function register(on, ctx) {
         // lo fa dare al momento dell'invio, da `ottieniIdToken` (vedi l'init
         // della coda in handlers/misc.js).
         const invokeAI = ({ action, payload }) => handleAIRequest({ action, payload, origin, intera: true });
-        const r = await PathsCollector.collectAndSave({ session: msg.payload?.session, invokeAI });
+        // La porta vede ciò che l'Aiuto ha letto da questa pagina: lo stesso `sender` della sessione che si condivide.
+        const porta = (percorso) => controllaUscita(percorso, { sender });
+        const r = await PathsCollector.collectAndSave({ session: msg.payload?.session, invokeAI, porta });
         if (r?.saved) console.info('[Filo] percorso in coda:', r.id, r.intent);
       } catch (e) { console.warn('[Filo] save_path failed', e); }
     })();

@@ -3,7 +3,7 @@
 // tests/pannello-destro-bordo.spec.mjs. Modello finto nel main: il resto è il codice vero.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { mkdirSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -175,7 +175,7 @@ test('il «+» mostra tutti gli strumenti: uno trascinato dentro resta dopo il r
     await expect(ed.locator('#doc b, #doc strong')).toHaveText('forte');
     // Col tasto destro si toglie.
     await ed.click('.pd-elemento[data-elemento="bold"] .pd-contenuto', { button: 'right' });
-    await ed.locator('.pd-menu .sn-select-option', { hasText: 'Togli dal pannello' }).click();
+    await menuDi(ed).scegli('Togli dal pannello');
     await expect.poll(() => elementi(ed)).toEqual(['word-count', 'search-replace']);
     await chiudiApp(app);
   } finally {
@@ -192,11 +192,14 @@ test('la chat è l\'Aiuto: vede il documento e una richiesta ne cambia la format
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__aiutoVisto = [];
+    // Il documento sta nel contesto del passo, in testa all'ultimo messaggio accanto allo screenshot (#1098).
+    const tuttoIlTesto = (messages) => messages.map((m) => (typeof m.content === 'string' ? m.content
+      : (Array.isArray(m.content) ? m.content.filter((p) => p && p.type === 'text').map((p) => p.text).join('\n') : ''))).join('\n');
     const risponde = async ({ attempts, messages }) => {
       const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, finishReason: 'stop' };
       if (!sistema.includes('# Protocollo di risposta')) return { ...base, text: 'ok' };
-      globalThis.__aiutoVisto.push(sistema);
+      globalThis.__aiutoVisto.push(tuttoIlTesto(messages));
       return { ...base, text: JSON.stringify({ text: 'Fatto: titoli in grassetto.', formatta: [{ op: 'format', target: 'headings', style: 'bold', value: true }] }) };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = risponde;
@@ -245,7 +248,7 @@ test('l\'Aiuto dell\'Editor si apre anche dal tasto destro sul foglio', async ({
   await ed.click('#doc');
   await ed.keyboard.type('una riga');
   await ed.locator('#doc').click({ button: 'right' });
-  await menuDi(ed).voce('Aiuto').first().click();
+  await menuDi(ed).voce('Chiedi a Filo').first().click();
   await expect(ed.locator('.sn-sidebar')).toBeVisible();
   await expect(ed.locator('.sn-sidebar-input textarea')).toHaveAttribute('placeholder', 'Chiedi al documento…');
 });

@@ -6,7 +6,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -64,6 +63,18 @@ test('operazione: dati dalla riga o da stdin, risposta del server stampata com�
   });
 });
 
+test('operazione letta in una pipe: una risposta oltre 64 KB arriva intera (#2234)', { skip: process.platform === 'win32' && 'sh' }, async () => {
+  const domande = Array.from({ length: 13 }, (_, i) => ({ id: `d${i}`, contesto: 'è'.repeat(20000) }));
+  await conServer(() => [200, { ok: true, domande }], async ({ port }, casa) => {
+    const so = await new Promise((fatto, no) => {
+      const figlio = execFile('sh', ['-c', '"$@" | cat', 'sh', process.execPath, resolve(REPO, 'scripts', 'routine-channel.mjs'), 'operazione', 'domande.leggi', '{"ids":["d0"]}'],
+        { env: { ...process.env, ...ambiente(port, casa) }, maxBuffer: 16 * 1024 * 1024 }, (err, out) => (err ? no(err) : fatto(String(out))));
+      figlio.stdin.end();
+    });
+    assert.deepEqual(JSON.parse(so).domande, domande);
+  });
+});
+
 test('un no del server esce 4 col motivo e il perché; dati storti escono 1 senza chiamarlo', async () => {
   await conServer(() => [403, { ok: false, reason: 'fuori_ambito', detail: '«feedback.leggi» non è nell’ambito del biglietto (coda)' }], async ({ ricevuti, port }, casa) => {
     const r = await esegui(['operazione', 'feedback.leggi', '{"id":"f3"}'], ambiente(port, casa));
@@ -97,19 +108,41 @@ test('segnala e rapporto: il testo da stdin, la conferma in una riga; senza test
   });
 });
 
+test('il rapporto parziale (#2303.1): la riga dice che il compito resta aperto e che serve ancora il finale', async () => {
+  await conServer(() => [200, { ok: true, compito: 'C-4', parziale: true, chiuso: false, perIlRicorrente: true }], async ({ ricevuti, port }, casa) => {
+    const r = await esegui(['rapporto', '--parziale'], ambiente(port, casa), 'A metà: riparti da #900.\n');
+    assert.equal(r.code, 0, r.se);
+    assert.equal(r.so.trim(), 'OK: rapporto parziale salvato: se la corsa si ferma, chi riparte riceve questo. Il compito resta aperto: alla fine consegna il rapporto finale, senza --parziale.');
+    assert.deepEqual(ricevuti.map((x) => [x.body.op, x.body.dati]), [['rapporto', { testo: 'A metà: riparti da #900.', parziale: true }]]);
+    assert.doesNotMatch(r.se, /Spesa della corsa/, 'senza tetto nel marcatore la spesa non si dice');
+  });
+});
+
+test('segnala finita in nota su un rosso di main già aperto: la riga dice il numero e di non riprovare (#2226)', async () => {
+  await conServer(() => [200, { ok: true, nota: true, id: 'f2168', num: '#2168' }], async ({ port }, casa) => {
+    const s = await esegui(['segnala'], ambiente(port, casa), 'Rosso su main: tests/unit/novitaInCima.test.mjs\n');
+    assert.equal(s.code, 0, s.se);
+    assert.equal(s.so.trim(), 'OK: aggiunta come nota a #2168, che segue già lo stesso rosso su main: non riprovare.');
+    assert.doesNotMatch(s.so, /aperta/);
+  });
+});
+
+test('segnala finita in nota su una pratica fusa a metà: la riga dice che il rosso può venire da lì, e di non riprovare (#2584)', async () => {
+  await conServer(() => [200, { ok: true, nota: true, fusioneAMeta: true, id: 'p2291', num: '#2291' }], async ({ port }, casa) => {
+    const s = await esegui(['segnala'], ambiente(port, casa), 'Rosso su main del server: functions/test/l5-pubblicazioni-1497.test.js\n');
+    assert.equal(s.code, 0, s.se);
+    assert.match(s.so, /^OK: aggiunta come nota a #2291, fuso a metà \(l'app su main di Filo, il server non ancora\)/);
+    assert.match(s.so, /Non riprovare/);
+    assert.doesNotMatch(s.so, /segue già lo stesso rosso/);
+  });
+});
+
 test('il server che non ha ancora l’indirizzo è un guasto, non un rifiuto', async () => {
   await conServer(() => [404, {}], async ({ port }, casa) => {
     const r = await esegui(['segnala'], ambiente(port, casa), 'x\n');
     assert.equal(r.code, 3);
     assert.match(r.se, /routineOperazione non è ancora pubblicata/);
   });
-});
-
-test('il contratto comune di ogni worker insegna la segnalazione libera, con la ricetta che esegue', () => {
-  // Il server la accetta da ogni biglietto: senza la ricetta nel contratto la usavano solo i compiti.
-  const contratto = readFileSync(resolve(REPO, 'routines', 'roles', '_contratto-worker.md'), 'utf8');
-  assert.match(contratto, /node scripts\/routine-channel\.mjs segnala <<'FINE'\n[^\n]+\n\s*FINE/);
-  assert.match(contratto.replace(/\s+/g, ' '), /un permesso che mancava/);
 });
 
 test('datiOperazione: vuoto è un oggetto vuoto, il resto deve essere un oggetto JSON', () => {

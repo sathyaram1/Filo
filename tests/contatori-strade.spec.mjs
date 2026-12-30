@@ -4,6 +4,8 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { batti, CTRL_C, CTRL_L, statoBarraIndirizzo, tastieraAllaPagina } from './helpers/barraIndirizzo.mjs';
+import { scegli } from './helpers/menuLinguetta.mjs';
 import { barraPage, comandaBarra, pannelloFermo, premiNellaBarra, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
 
 const SPENTO = 'spento-1468.test';
@@ -36,6 +38,15 @@ const premi = (app, keyCode, modifiers = []) => app.evaluate(({ BrowserWindow },
   t.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: kc, modifiers: mod });
   t.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: kc, modifiers: mod });
 }, [keyCode, modifiers]);
+// Ctrl+Tab porta alla scheda scelta quando Ctrl si lascia (#2376): il rilascio va dove adesso sta la tastiera.
+const ctrlTab = (app) => app.evaluate(async ({ BrowserWindow, webContents }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+  const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
+  t.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab', modifiers: ['control'] });
+  t.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab', modifiers: ['control'] });
+  await new Promise((r) => setTimeout(r, 20));
+  (webContents.getFocusedWebContents() || w.webContents).sendInputEvent({ type: 'keyUp', keyCode: 'Control', modifiers: [] });
+});
 // Una voce della barra dei menu, come un clic (su Windows e Linux i suoi tasti li prende la pagina).
 const voceDellaBarra = (app, etichetta) => app.evaluate(({ Menu }, label) => {
   const cerca = (voci) => {
@@ -65,7 +76,7 @@ test('i tasti di un altro browser per nome, la scheda nuova dalla scorciatoia; l
   expect(s.tasto_da_browser).toEqual({ ctrl_j: 1, f5: 1, ctrl_t: 1 });
 });
 
-test('Ctrl+Shift+T che ridà una scheda chiusa subito senza navigarci, e Ctrl+L che porta alla home lasciata senza scrivere', async ({ app, openTab, testServer }) => {
+test('Ctrl+Shift+T che ridà una scheda chiusa subito senza navigarci, e la barra di Ctrl+L chiusa senza usarla', async ({ app, openTab, testServer }) => {
   const url = testServer.html('<title>UNO</title><h1 id="ok">1</h1>');
   await openTab(testServer.html('<title>RESTA</title><h1>r</h1>'));
   const page = await openTab(url);
@@ -78,20 +89,34 @@ test('Ctrl+Shift+T che ridà una scheda chiusa subito senza navigarci, e Ctrl+L 
   await expect.poll(() => voce(app, 'tasto_da_browser', 'aspettativa_mancata:ctrl_shift_t')).toBe(1);
   expect(await voce(app, 'tasto_da_browser', 'ctrl_shift_t')).toBe(1);
 
-  // Ctrl+L da un sito porta la home nella stessa scheda; Ctrl+Tab la lascia senza averci scritto.
+  // La barra dell'indirizzo copiata è servita; lasciata con Ctrl+Tab senza usarla no, una volta sola.
   const sito = await openTab(testServer.html('<title>DUE</title><h1 id="ok">2</h1>'));
   await sito.waitForSelector('#ok');
-  await premi(app, 'L', ['control']);
-  await expect.poll(() => attiva(app).then((a) => a.url)).toMatch(/^filo:\/\/newtab\//);
-  await premi(app, 'Tab', ['control']);
+  const barra = async () => expect.poll(() => statoBarraIndirizzo(app).then((s) => s.pronta && s.tastiera), { timeout: 10_000 }).toBe('barra');
+  await tastieraAllaPagina(app);
+  await batti(app, [CTRL_L, CTRL_C]);
+  await barra();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(sito.url());
+  await batti(app, ['Escape']);
+  await batti(app, [CTRL_L]);
+  await barra();
+  await ctrlTab(app);
   await expect.poll(() => voce(app, 'tasto_da_browser', 'aspettativa_mancata:ctrl_l')).toBe(1);
   expect(await voce(app, 'tasto_da_browser', 'ctrl_tab')).toBe(1);
+  expect(await voce(app, 'tasto_da_browser', 'ctrl_l')).toBe(2);
 });
 
 test('il pulsante della scheda nuova, la barra dei menu e la pagina di Filo col suo tempo davanti, l\'Aiuto dal menu', async ({ app, shell, openTab, testServer }) => {
   await openTab(testServer.html('<title>SITO</title><h1>x</h1>'));
   await shell.locator('#tab-new').click();
   await expect.poll(() => voce(app, 'via_azione', 'newTab:pulsante_scheda')).toBe(1);
+  // #2097 — le due voci del vuoto della fila si contano dalla strada del tasto destro.
+  for (const [nome, chiave] of [['Nuova scheda', 'newTab'], ['Barra laterale', 'barra_laterale']]) {
+    await shell.locator('.tab-drag-spacer').click({ button: 'right' });
+    await scegli(app, nome);
+    await expect.poll(() => voce(app, 'via_azione', `${chiave}:tasto_destro_altro`), nome).toBe(1);
+  }
+  expect(await voce(app, 'via_azione', 'newTab:pulsante_scheda')).toBe(1);
   expect(await voceDellaBarra(app, 'Nuova scheda')).toBe(true);
   await expect.poll(() => voce(app, 'via_azione', 'newTab:menu_app')).toBe(1);
 
@@ -161,14 +186,13 @@ document.addEventListener('click', function () { document.getElementById('menu-s
 
   await page.locator('#area').click({ button: 'right', position: { x: 60, y: 50 } });
   await expect.poll(() => voce(app, 'contesto_box', 'pagina')).toBe(1);
-  await menuDi(page).locator('.sn-menu .sn-menu-split-main', { hasText: 'Menu di Sito di prova' }).click();
+  await menuDi(page).icona('siteMenu').and(menuDi(page).voce('Menu di Sito di prova')).click();
   await expect(page.locator('#menu-suo')).toBeVisible();
   await expect.poll(() => voce(app, 'menu_nativo_scelto', 'menu_del_sito:voce')).toBe(1);
 
   await page.mouse.click(600, 400);
   await page.locator('#area').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu .sn-menu-split-arrow').first().hover();
-  await menuDi(page).locator('.sn-menu-sub .sn-menu-item', { hasText: 'Aprilo subito col tasto destro' }).click();
+  await menuDi(page).variante(menuDi(page).icona('siteMenu'), 'Aprilo subito col tasto destro');
   await expect.poll(() => voce(app, 'menu_nativo_scelto', 'menu_del_sito:sempre_acceso')).toBe(1);
 
   const pref = await openTab('filo://preferences/preferences.html');

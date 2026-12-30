@@ -24,7 +24,7 @@
   const { MSG } = global.SN_MSG;
   const I18n = global.SN_I18N;
   const Popup = global.SN_POPUP;
-  const Chunk = global.SN_TTS_CHUNK;
+  const Chunk = () => global.SN_TTS_CHUNK; // letto alla prima lettura: la pagina lo carica su richiesta
 
   // Dipendenze iniettate da content.js (vedi init in fondo).
   let deps = {
@@ -135,7 +135,7 @@
     if (!text.trim()) return null;
 
     const tokens = [];
-    for (const t of Chunk.tokenize(text)) {
+    for (const t of Chunk().tokenize(text)) {
       const sp = spans.find((x) => t.start >= x.globalStart && t.start < x.globalStart + x.len);
       if (!sp) continue;
       const range = document.createRange();
@@ -286,7 +286,7 @@
       s.letti = Math.max(s.letti || 0, baseChar + (e.charIndex || 0));
       segnaLettura(s);
       if (!readTokens.length || (e.name && e.name !== 'word')) return;
-      setHighlight(Chunk.charIndexToToken(readTokens, baseChar + (e.charIndex || 0)));
+      setHighlight(Chunk().charIndexToToken(readTokens, baseChar + (e.charIndex || 0)));
     };
     u.onend = () => { if (sessionAlive(s)) { clearHighlight(); reportReadingState(false); contaLettura(s, true); } };
     // Se la voce del browser fallisce la lettura finisce comunque: uno stato «sta leggendo»
@@ -328,7 +328,7 @@
           if (!sessionAlive(s)) return;
           const d = audio.duration;
           if (!d || !isFinite(d)) return;
-          setHighlight(Chunk.tokenIndexAtFraction(readTokens, chunk.from, chunk.to, audio.currentTime / d));
+          setHighlight(Chunk().tokenIndexAtFraction(readTokens, chunk.from, chunk.to, audio.currentTime / d));
         };
       }
       audio.play().catch(() => finish(false));
@@ -347,18 +347,11 @@
     // che Filo non conosce: il messaggio dice dove scriverlo.
     // E quando nessun fornitore ammesso serve il modello, o manca l'invito: la richiesta non è partita.
     // L'avviso porta il tasto della pagina che la frase nomina (#663, #1344.1).
+    // La chiave rifiutata (crediti finiti compresi): il perché in italiano, non «non disponibile ora». La frase la
+    // compone sintesiNonRiuscita, la stessa del tasto «Ascolta» delle Preferenze.
     const CE = global.SN_CHAT_ERRORS;
-    const rimedio = { code: res.errorCode, keyRefused: !!res.keyRefused, reason: res.reason };
-    const spiegato = [...((CE && CE.CODICI_GIA_SCRITTI) || ['NO_MODEL_FOR_ACTION', 'NO_ALLOWED_HOST', 'NO_API_KEY']), 'TTS_VOICE_REQUIRED', 'TTS_VOICE_UNKNOWN'];
-    if (spiegato.includes(res.errorCode) && res.error) {
-      try { Popup.toastErrore('tts_model_fallback_reason', { duration: 9000, rimedio }, String(res.error)); } catch (_) {}
-      return;
-    }
-    // La chiave rifiutata (crediti finiti compresi): il perché in italiano, non «non disponibile ora».
-    if (res.keyRefused && CE) {
-      const frase = CE.sentence(CE.fromResponse({
-        error: res.error, status: res.status, provider: res.provider, userMessage: res.userMessage, keyRefused: true,
-      }, ''));
+    const { frase, rimedio } = CE ? CE.sintesiNonRiuscita(res) : { frase: '', rimedio: null };
+    if (frase) {
       try { Popup.toastErrore('tts_model_fallback_reason', { duration: 9000, rimedio }, frase); } catch (_) {}
       return;
     }
@@ -392,7 +385,7 @@
     if (sistema) { playBrowserChunk(s, full, 0); return; }
     // Senza token non c'è evidenziazione possibile: un chunk unico, from=-1.
     const chunks = readTokens.length
-      ? Chunk.chunkTokens(readTokens, {})
+      ? Chunk().chunkTokens(readTokens, {})
       : [{ from: -1, to: -1, start: 0, end: full.length }];
 
     // Al più il chunk corrente e il successivo in volo; i già letti li serve la cache del main.
@@ -611,6 +604,7 @@
       suProvvisoria: showLive,
       // Dove il cursore si trova ADESSO: mentre si detta si può continuare a scrivere o spostarsi nel campo.
       suFrase: (text) => deps.insertDictatedText(text + ' '),
+      ripulisci: () => (typeof deps.campoDellaDettatura === 'function' ? deps.campoDellaDettatura() : null),
       suStato: (st) => { if (st === 'trascrive') label.textContent = I18n.t('menu_dictate_transcribing'); },
       // Nel campo di una pagina il testo resta dov'è: non c'è un invio da contare.
       suFine: (esito) => { chiudi(); global.SN_ASCOLTO.contaSessione(esito, 'nessuno'); },

@@ -7,6 +7,7 @@
 // electron si richiede dentro le funzioni: gli unit test girano senza Electron.
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+const { variabileDiProva } = require('../variabiliDiProva');
 
 // Formati misti: hosts file ("0.0.0.0 dominio") e liste EasyList ("||dominio^", "dominio##selettore").
 // Le liste regionali portano le regole dei siti italiani e francesi, che EasyList non conosce.
@@ -286,6 +287,23 @@ function shouldBlock(url) {
   return enabled && isBlockedUrl(url);
 }
 
+// La pagina di una richiesta sta su un sito dove l'utente ha lasciato passare la pubblicità (#1276.1)? Vale la pagina
+// in cima alla scheda, riquadri compresi: un annuncio sta quasi sempre in un riquadro di un altro sito.
+function paginaInEccezione(details) {
+  const id = details && details.webContentsId;
+  if (id == null) return false;
+  try {
+    const wc = require('electron').webContents.fromId(id);
+    return !!wc && !wc.isDestroyed() && require('./eccezioniSiti').pubblicitaConsentita(wc.getURL());
+  } catch (_) { return false; }
+}
+
+// Il blocco vale per la pagina `top`? Spento, o sito in eccezione, no.
+function attivoPer(top) {
+  if (!enabled) return false;
+  try { return !require('./eccezioniSiti').pubblicitaConsentita(top); } catch (_) { return true; }
+}
+
 // ─── occultamento: cosa la pagina riceve ────────────────────────────────────
 
 function pageHost(href) {
@@ -295,9 +313,9 @@ function pageHost(href) {
 
 // Alla nascita della pagina: le regole complesse generiche e quelle scritte per il suo sito. `tokens` dice se
 // vale la pena mandare dopo gli id e le classi che la pagina incontra.
-function cosmeticForPage(href, gate) {
+function cosmeticForPage(href, gate, top = href) {
   const host = pageHost(href);
-  if (!enabled || !host) return { on: false, css: '', tokens: false };
+  if (!attivoPer(top) || !host) return { on: false, css: '', tokens: false };
   const off = offFor(hideOff, host);
   if (off.all) return { on: true, css: '', tokens: false };
   const { complex, specific } = CB.forHostIn(cosmetic, host);
@@ -306,9 +324,9 @@ function cosmeticForPage(href, gate) {
 }
 
 // Gli id e le classi della pagina che le regole generiche nascondono, come CSS da aggiungere.
-function cosmeticForTokens(href, ids, classes, gate) {
+function cosmeticForTokens(href, ids, classes, gate, top = href) {
   const host = pageHost(href);
-  if (!enabled || !host) return '';
+  if (!attivoPer(top) || !host) return '';
   const off = offFor(hideOff, host);
   if (off.all || off.generic) return '';
   const clean = (arr) => (Array.isArray(arr) ? arr.slice(0, 5000).filter((x) => typeof x === 'string' && x && x.length <= 120) : []);
@@ -347,6 +365,11 @@ function riconosciRiquadro(frame, padre, id) {
   }
 }
 
+// L'indirizzo di partenza di un riquadro rinviato altrove (riquadriBloccati.js lo cerca nella pagina con quello).
+function primoIndirizzo(details) {
+  return (details && primi.get(details.id)) || '';
+}
+
 function chiudiInPagina(details) {
   if (!details || !DA_CHIUDERE.has(details.resourceType)) return;
   const urls = [details.url];
@@ -380,8 +403,9 @@ function avvisaLePagine() {
   for (const wc of all) {
     try {
       if (wc.isDestroyed() || !/^https?:/i.test(wc.getURL())) continue;
+      const stato = attivoPer(wc.getURL());
       for (const f of wc.mainFrame.framesInSubtree) {
-        try { f.send('filo:adblock-stato', enabled); } catch (_) {}
+        try { f.send('filo:adblock-stato', stato); } catch (_) {}
       }
     } catch (_) {}
   }
@@ -391,7 +415,7 @@ function avvisaLePagine() {
 
 function cacheDir() {
   let base = '';
-  try { base = require('electron').app.getPath('userData'); } catch (_) { base = process.env.FILO_USER_DATA || '.'; }
+  try { base = require('electron').app.getPath('userData'); } catch (_) { base = variabileDiProva('FILO_USER_DATA') || '.'; }
   return path.join(base, 'adblock');
 }
 function cacheFile() { return path.join(cacheDir(), 'lists.json'); }
@@ -531,7 +555,7 @@ function isEnabled(settings) {
 // Un giro fallito si ritenta a tempo finché il blocco è acceso: vedi retryList.js.
 const refreshInBackground = require('./retryList').makeRetry(
   () => refresh(),
-  () => enabled && process.env.NODE_ENV !== 'test' && !process.env.FILO_SMOKE,
+  () => enabled && process.env.NODE_ENV !== 'test' && !variabileDiProva('FILO_SMOKE'),
 );
 
 function ensurePeriodicRefresh() {
@@ -546,7 +570,7 @@ async function init(settings) {
   enabled = isEnabled(settings);
   await loadCache();
   // In test non si tocca la rete: le liste si iniettano via setDomainsForTest.
-  if (process.env.NODE_ENV === 'test' || process.env.FILO_SMOKE) return;
+  if (process.env.NODE_ENV === 'test' || variabileDiProva('FILO_SMOKE')) return;
   if (enabled) {
     ensurePeriodicRefresh();
     if (!blockedDomains.size || !lastUpdatedAt || (Date.now() - lastUpdatedAt) >= REFRESH_INTERVAL_MS) {
@@ -559,7 +583,7 @@ function configureFromSettings(settings) {
   const was = enabled;
   enabled = isEnabled(settings);
   if (was !== enabled) avvisaLePagine();
-  if (process.env.NODE_ENV === 'test' || process.env.FILO_SMOKE) return;
+  if (process.env.NODE_ENV === 'test' || variabileDiProva('FILO_SMOKE')) return;
   if (enabled) {
     ensurePeriodicRefresh();
     if (!was && (!blockedDomains.size || (Date.now() - lastUpdatedAt) >= REFRESH_INTERVAL_MS)) {
@@ -606,6 +630,9 @@ module.exports = {
   isBlockedUrl,
   isWhitelistedHost,
   shouldBlock,
+  paginaInEccezione,
+  avvisaLePagine,
+  primoIndirizzo,
   chiudiInPagina,
   ricordaRichiesta,
   RIQUADRO_FERMATO,

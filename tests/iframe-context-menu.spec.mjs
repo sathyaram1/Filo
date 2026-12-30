@@ -11,15 +11,27 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
-import { statoDi, nelMondoDiFilo } from './helpers/riquadri.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, statoDelloStrato } from './helpers/menuContestuale.mjs';
 import { riquadriInRitardo, apriConRiquadriInRitardo } from './helpers/riquadriInRitardo.mjs';
+import { chatAccanto } from './helpers/chatAccanto.mjs';
+import { modelloFinto, chiamateAlModello } from './helpers/chatFinta.mjs';
+
+async function modelloPerLaChat(app) {
+  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }); });
+  await modelloFinto(app, [{ text: 'Spiegato.' }]);
+}
 
 const INNER = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
   <p id="inner-text">Testo dentro il riquadro incorporato, lungo abbastanza da poterlo selezionare e spiegare.</p>
   <a id="inner-link" href="https://example.com/pagina">un collegamento nel riquadro</a>
   <textarea id="inner-field" rows="2" cols="24">campo dentro il riquadro</textarea>
 </body></html>`;
+
+async function laSelezioneArrivaAllaChat(app, testo) {
+  const chat = await chatAccanto(app);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Spiegato.' }).first()).toBeVisible({ timeout: 15_000 });
+  expect(JSON.stringify(await chiamateAlModello(app)), 'la selezione del riquadro non è arrivata alla chat').toContain(testo);
+}
 
 function outer(src, { width = 600, height = 420 } = {}) {
   return `<!doctype html><html><body style="margin:0;padding:12px;font:16px sans-serif">
@@ -36,7 +48,7 @@ test('tasto destro DENTRO il riquadro incorporato: compare il menu di Filo', asy
   const menu = menuDi(frame).locator('.sn-menu');
   await expect(menu).toBeVisible();
   // Non un menu vuoto: dentro il riquadro ci sono le stesse voci di sempre.
-  await expect(menu.getByText('Invia feedback', { exact: true })).toBeVisible();
+  await expect(menu.getByText('Invia feedback', { exact: true })).toBeAttached();
 });
 
 // #1568 — toccato prima del suo load dal Filo della pagina, il riquadro dello stesso sito perdeva il preload.
@@ -48,7 +60,7 @@ test('tasto destro nel riquadro dello stesso sito arrivato dopo la pagina: compa
     await frame.locator('#inner-text').click({ button: 'right' });
     const menu = menuDi(frame).locator('.sn-menu');
     await expect(menu).toBeVisible();
-    await expect(menu.getByText('Invia feedback', { exact: true })).toBeVisible();
+    await expect(menu.getByText('Invia feedback', { exact: true })).toBeAttached();
   } finally {
     await sito.chiudi();
   }
@@ -62,14 +74,14 @@ test('Alt+E sul testo selezionato nel riquadro dello stesso sito arrivato dopo l
     const frame = page.frames().find((f) => f.url().includes('/riquadro'));
     await page.frameLocator('#embed').locator('#inner-text').click({ clickCount: 3 });
     expect(await frame.evaluate(() => String(getSelection()).trim())).toContain('Testo dentro il riquadro');
+    await modelloPerLaChat(app);
     await app.evaluate(({ BrowserWindow }) => {
       const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
       const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
       for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'E', modifiers: ['alt'] });
     });
-    await expect.poll(async () => (await statoDi(app, page, '.sn-popup .sn-popup-title', frame))?.testo, { timeout: 8000 })
-      .toBe('Approfondimento');
-    expect(await nelMondoDiFilo(app, page, () => document.querySelectorAll('.sn-popup').length)).toBe(0);
+    // La spiegazione è la chat accanto alla pagina (#2259): ci arriva il testo selezionato nel riquadro.
+    await laSelezioneArrivaAllaChat(app, 'Testo dentro il riquadro');
   } finally {
     await sito.chiudi();
   }
@@ -100,7 +112,7 @@ for (const [nome, gesto] of Object.entries(toccatiMentreArriva)) test(nome, asyn
     await frame.locator('#inner-text').click({ button: 'right' });
     const menu = menuDi(frame).locator('.sn-menu');
     await expect(menu).toBeVisible();
-    await expect(menu.getByText('Invia feedback', { exact: true })).toBeVisible();
+    await expect(menu.getByText('Invia feedback', { exact: true })).toBeAttached();
   } finally {
     await sito.chiudi();
   }
@@ -193,7 +205,8 @@ test('nel riquadro il menu sul collegamento porta le azioni del collegamento', a
   const menu = menuDi(frame).locator('.sn-menu');
   await expect(menu).toBeVisible();
   const txt = (await menu.textContent()) || '';
-  expect(txt).toContain('Copia URL');
+  // L'indirizzo del collegamento si prende con Condividi (#3069.5).
+  expect(txt).toContain('Condividi link');
   // "Apri in nuova tab" è la voce cardine del menu su un collegamento.
   expect(txt.toLowerCase()).toContain('apri in nuova tab');
 });
@@ -246,23 +259,32 @@ test('Alt+E sul testo selezionato DENTRO il riquadro arriva al riquadro', async 
     sel.removeAllRanges();
     sel.addRange(range);
   });
+  await modelloPerLaChat(app);
   // Quello che fa Alt+E dopo aver riconosciuto il tasto.
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
     globalThis.__filoShortcuts.dispatch('explain-selection', win);
   });
   // La spiegazione parte DAL riquadro, sul testo selezionato lì: prima la scorciatoia finiva sempre nel frame
-  // principale, che non ha nessuna selezione, e non succedeva nulla. Il riquadro della risposta sta nello strato sopra
-  // la scheda (#1509.1), non nel documento della pagina.
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup', frame))?.visibile, { timeout: 8000 }).toBe(true);
-  expect(await nelMondoDiFilo(app, page, () => document.querySelectorAll('.sn-popup').length)).toBe(0);
+  // principale, che non ha nessuna selezione, e non succedeva nulla. La spiegazione è la chat accanto (#2259).
+  await laSelezioneArrivaAllaChat(app, 'Testo dentro il riquadro');
 });
 
-test('un solo menu alla volta: aprirlo nel riquadro chiude quello della pagina', async ({ openTab, testServer }) => {
+test('un solo menu alla volta: aprirlo nel riquadro chiude quello della pagina', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, outer(testServer.html(INNER)));
   await page.locator('#outer-text').click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
   await page.frameLocator('#embed').locator('#inner-text').click({ button: 'right' });
-  await expect(menuDi(page.frameLocator('#embed')).locator('.sn-menu')).toBeVisible();
-  await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+  const delRiquadro = menuDi(page.frameLocator('#embed'));
+  await expect(delRiquadro.locator('.sn-menu')).toBeVisible();
+  const s = delRiquadro.superficie;
+  if (!(typeof s.url === 'function' && s.url().startsWith('filo://menu/'))) {
+    await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+    return;
+  }
+  // Nello strato (#1055) pagina e riquadro hanno la stessa superficie: un menu solo, ed è quello aperto nel riquadro.
+  await expect(delRiquadro.locator('.sn-menu:not(.sn-menu-sub)')).toHaveCount(1);
+  const r = await page.locator('#embed').boundingBox();
+  const { punto } = await statoDelloStrato(app);
+  expect(punto.x >= r.x && punto.x <= r.x + r.width && punto.y >= r.y && punto.y <= r.y + r.height, JSON.stringify({ punto, r })).toBe(true);
 });

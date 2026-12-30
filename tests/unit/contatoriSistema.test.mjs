@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -490,11 +491,27 @@ test('storage.json: la lettura dice il suo esito, ogni scrittura la sua durata e
   await S.get('a');
   assert.deepEqual(S.contiDisco(), { lettura_ok: 1 });
   assert.equal(S.dimensioneDisco(), JSON.stringify({ a: 1 }).length);
-  await S.set({ 'settings.apiKeys': 'mario' });
-  await S.whenSettled();
-  const conti = S.contiDisco();
-  assert.deepEqual(Object.keys(conti), ['flush_ms500']);
-  assert.deepEqual(S.contiDisco(), {}, 'ritirati, si azzerano');
+  // La durata la decide l'orologio finto, non il disco: un fsync lento (Windows in GitHub) cambiava fascia (#2963).
+  const vera = Disco.scrivi;
+  const veroNow = Date.now;
+  let orologio = veroNow();
+  let durata = 0;
+  Date.now = () => orologio;
+  Disco.scrivi = async (...a) => { const r = await vera(...a); orologio += durata; return r; };
+  try {
+    durata = 300;
+    await S.set({ 'settings.apiKeys': 'mario' });
+    await S.whenSettled();
+    assert.deepEqual(Object.keys(S.contiDisco()), ['flush_ms500']);
+    assert.deepEqual(S.contiDisco(), {}, 'ritirati, si azzerano');
+    durata = 1500;
+    await S.set({ b: 2 });
+    await S.whenSettled();
+    assert.deepEqual(S.contiDisco(), { flush_s2: 1 }, 'una scrittura lenta cade nella sua fascia');
+  } finally {
+    Disco.scrivi = vera;
+    Date.now = veroNow;
+  }
 
   S = avvio();
   await S.get('a');
@@ -543,7 +560,8 @@ test('storage.json: un salvataggio fallito per codice, il ritorno, la chiave che
 test('ogni passo dell’avvio, ogni canale sincrono e ogni passo degli aggiornamenti ha il suo aggancio nel codice', () => {
   const main = leggi('src', 'main', 'main.js');
   const finestra = leggi('src', 'main', 'window.js');
-  for (const p of C.PASSI_AVVIO) assert.ok(new RegExp(`passo(AvvioFino)?\\('${p}'`).test(main + finestra), `nessuno misura il passo «${p}»`);
+  // Gli init dell'avvio che partono insieme si misurano ognuno da sé, col nome dato a init() in main.js.
+  for (const p of C.PASSI_AVVIO) assert.ok(new RegExp(`(passo(Avvio|AvvioFino)?|init)\\('${p}'`).test(main + finestra), `nessuno misura il passo «${p}»`);
   assert.match(main, /process\.on\('uncaughtExceptionMonitor'/, 'il monitor, non un gestore: un gestore toglierebbe l’avviso di Electron');
   assert.ok(!/process\.on\('uncaughtException'/.test(main));
   assert.match(main, /process\.on\('unhandledRejection'[\s\S]{0,120}console\.warn/, 'il rifiuto resta scritto come prima');
@@ -552,7 +570,11 @@ test('ogni passo dell’avvio, ogni canale sincrono e ogni passo degli aggiornam
   assert.match(main, /tettoChiusura\(\)/);
   assert.match(main, /perLaChiusura\(\)/);
   const ipc = leggi('src', 'main', 'ipc.js');
-  for (const c of C.CANALI_SINCRONI) assert.ok(ipc.includes(`ipcMain.on('filo:${c}', cronometrata('${c}',`), `il canale ${c} non è cronometrato`);
+  // Ogni risposta d'avvio passa dal cronometro, sola o nella chiamata unica del frame principale (#1093).
+  for (const c of C.CANALI_SINCRONI) {
+    assert.ok(ipc.includes(`  '${c}': (event`), `il canale ${c} non sta fra le risposte di avvio cronometrate`);
+    assert.ok(ipc.includes(`rispostaDiAvvio('${c}', event`), `la chiamata unica d'avvio non porta ${c}`);
+  }
   const updater = leggi('src', 'main', 'updater.js');
   for (const e of C.EVENTI_AGGIORNAMENTO) {
     const diretto = updater.includes(`contaAggiornamento('${e}'`);
@@ -566,8 +588,9 @@ test('ogni passo dell’avvio, ogni canale sincrono e ogni passo degli aggiornam
   for (const e of ['salvataggio_tornato', 'chiave_non_serializzabile', 'cambiato_senza_set', 'cifratura_assente']) {
     assert.ok(storage.includes(`contaDisco('${e}')`), `nessuno conta «${e}»`);
   }
-  const tabs = leggi('src', 'main', 'tabs.js');
-  assert.match(tabs, /processoMorto\('scheda_in_recupero'/);
+  const tabs = sorgenteSchede();
+  assert.match(tabs, /recuperaScheda\(tab,/);
+  assert.match(leggi('src', 'main', 'tabs', 'recuperoCrash.js'), /processoMorto\('scheda_in_recupero'/);
   for (const e of C.ESITI_SESSIONE) assert.ok(tabs.includes(`'${e}'`), `la sessione «${e}» non si conta`);
   assert.match(leggi('src', 'main', 'services', 'handlers', 'contatori.js'), /processoMorto\(details\.type, details\.reason\)/);
   assert.match(finestra, /seguiFinestra\(win\)/);

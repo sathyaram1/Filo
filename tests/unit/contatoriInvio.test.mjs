@@ -263,7 +263,7 @@ test('le attività di un’ora partono accanto all’ora, con lo stesso id; un�
   assert.deepEqual(b.attivita[0].doc, {
     v: 1, pseudonimo: '99999999999999999901', giorno: '2026-10-15', mese: '2026-10', ora: '09', app: '0.2.243', os: 'mac',
     aiuto: { 'fatto|p2_5|p1|n0|n0': '1' }, ricercaWeb: { 'chat|duckduckgo|si|r3_5': '1' }, dettatura: {}, lettura: {}, lezioni: {},
-    compattazioni: {}, memoria: { 'quaderno|togli|profilo|settimana': '1', 'chat|svuota|tutte|nd': '1' },
+    compattazioni: {}, compiti: {}, memoria: { 'quaderno|togli|profilo|settimana': '1', 'chat|svuota|tutte|nd': '1' },
     pulizia: { 'idle|s6_20|s2_5|s1|no': '1' }, riaperte: {}, home: {}, suggerimenti: {},
   });
   assert.equal(C.validaAttivita(b.attivita[0].doc).ok, true);
@@ -459,7 +459,7 @@ test('ogni banco che spedisce i contatori porta la sua identità finta, mai quel
 // L'identità anonima la crea chiunque con la chiave web: la Privacy non promette che riconosca Filo, e lo scopo dello
 // pseudonimo resta attaccato allo pseudonimo, non alle frasi sull'identità.
 test('la Privacy dice dell’identità dei contatori solo quello che è vero, senza staccare lo pseudonimo dal suo scopo (#1547)', () => {
-  for (const f of ['transparency/privacy.md', 'site/transparency/privacy.html']) {
+  for (const f of ['transparency/privacy-completa.md', 'site/transparency/privacy-completa.html']) {
     const t = readFileSync(join(ROOT, f), 'utf8');
     assert.doesNotMatch(t, /accetta solo contatori che arrivano da una copia di Filo/, f);
     assert.match(t, /una anonima se la può creare chiunque/, `${f}: l’identità non prova che i contatori vengano da Filo`);
@@ -768,10 +768,11 @@ test('a Filo si chiede a parole: «contatori» e i suoi sinonimi accendono e spe
   for (const chiave of ['contatori', 'contatori anonimi', 'telemetria', 'statistiche d\'uso']) {
     const r = P.buildPreferencePartial(chiave, 'no');
     assert.deepEqual(r && r.partial, { contatori: { attivi: false } }, chiave);
-    assert.equal(r.costo, 2);
+    assert.equal(r.costo, 1, 'spegnerli manda fuori meno: stringe (#1312)');
     assert.ok(r.risk);
   }
   assert.deepEqual(P.buildPreferencePartial('contatori', 'sì').partial, { contatori: { attivi: true } });
+  assert.equal(P.buildPreferencePartial('contatori', 'sì').costo, 2, 'riaccenderli chiede un OK');
   assert.deepEqual(globalThis.SN_CONST.DEFAULT_SETTINGS.contatori, { attivi: true }, 'accesi di serie (D52)');
 });
 

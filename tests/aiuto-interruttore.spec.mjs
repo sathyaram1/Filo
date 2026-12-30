@@ -1,9 +1,9 @@
-// #841 — chiedere a Filo di spegnere l'Aiuto lo spegne davvero: la voce sparisce dal tasto destro sulla pagina e
-// sulla linguetta, Alt+H non apre il pannello (e dice perché); riacceso, tutto torna. Lo stesso interruttore, con
-// quelli del correttore e delle categorie, sta in Preferenze. Un file di dati vecchio (spento di serie) lo trova acceso.
+// #841 — chiedere a Filo di spegnere l'Aiuto lo spegne davvero: la voce sparisce dal tasto destro sulla pagina e dal
+// menu dell'app, Alt+H non apre il pannello (e dice perché); riacceso, tutto torna. Sulla linguetta l'Aiuto non c'è
+// più (#2087, sentinella in tests/unit/menuLinguetta.test.mjs). Interruttori in Preferenze; dati vecchi lo trovano acceso.
 
 import { test as base, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,29 +54,6 @@ async function vociPagina(page) {
   return voci;
 }
 
-// Il menu della linguetta aperto col tasto destro sulla scheda attiva: c'è la voce Aiuto? null finché il riquadro
-// del menu non si legge. Il riquadro si riusa, quindi chi aspetta un cambio ripete finché la lettura lo mostra.
-async function linguettaHaAiuto(app, shell) {
-  await shell.evaluate(() => {
-    const el = document.querySelector('.tab.active');
-    const r = el.getBoundingClientRect();
-    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
-  });
-  await new Promise((r) => setTimeout(r, 250));
-  for (const w of app.windows()) {
-    try {
-      const voci = await w.evaluate(() => {
-        if (!document.body || !document.body.innerText.includes('Duplica')) return null;
-        const v = [...document.querySelectorAll('button.item')].map((b) => b.textContent.trim());
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-        return v;
-      });
-      if (voci) return voci.includes('Aiuto');
-    } catch (_) {}
-  }
-  return null;
-}
-
 function premiAltH(app) {
   return app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
@@ -86,46 +63,51 @@ function premiAltH(app) {
   });
 }
 
+// La chat della home accanto alla pagina, che su un sito è l'Aiuto (#2259): aperta e a schermo.
+const chatAperta = (app) => app.evaluate(({ BrowserWindow }) => {
+  const c = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.chatAccanto;
+  return !!(c.aperta && c.vista && c.vista.getVisible());
+});
+
 const vocesulMenuApp = (app) => app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('assistente-laterale')?.visible);
 
-test('«spegni l\'Aiuto» lo toglie da tasto destro, linguetta e Alt+H; «riaccendilo» lo rimette', async ({ app, shell, openTab, testServer }) => {
+test('«spegni l\'Aiuto» lo toglie da tasto destro, menu dell\'app e Alt+H; «riaccendilo» lo rimette', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const page = await apriPagina(openTab, testServer);
-  expect(await vociPagina(page)).toContain('Aiuto');
-  await expect.poll(() => linguettaHaAiuto(app, shell), { timeout: 15_000 }).toBe(true);
+  expect(await vociPagina(page)).toContain('Chiedi a Filo');
   expect(await vocesulMenuApp(app)).toBe(true);
 
   const r = await chiedi(app, 'spento');
   expect(r.executed).toBe(true);
   await expect.poll(async () => (await impostazioni(app)).featureFlags.help).toBe(false);
 
-  await expect.poll(() => vociPagina(page)).not.toContain('Aiuto');
-  await expect.poll(() => linguettaHaAiuto(app, shell), { timeout: 15_000 }).toBe(false);
+  await expect.poll(() => vociPagina(page)).not.toContain('Chiedi a Filo');
   await expect.poll(() => vocesulMenuApp(app)).toBe(false);
 
+  // Su un sito l'Aiuto è la chat della home accanto alla pagina (#2259): da spento il tasto lo dice nella cornice.
+  const avvisi = () => shell.evaluate(() => [...document.querySelectorAll('#shell-notifs > .shell-notif')].filter((c) => c.textContent.includes('L\'Aiuto è spento')).length);
   await premiAltH(app);
-  await expect.poll(async () => (await statoDi(app, page, '.sn-toast'))?.testo || '').toContain('L\'Aiuto è spento');
-  // Nemmeno la strada della linguetta (un menu rimasto aperto da prima) apre il pannello.
+  await expect.poll(avvisi, { timeout: 8000 }).toBe(1);
+  // Nemmeno il canale della scheda, che le versioni di prima chiamavano dalla linguetta, apre la chat.
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
   await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
   await page.waitForTimeout(600);
-  // Su un sito il pannello sta nello strato sopra la scheda (#1509.3): non c'è né lì né nella pagina.
+  expect(await chatAperta(app)).toBe(false);
   expect(await conta(app, page, '.sn-sidebar')).toBe(0);
 
   expect((await chiedi(app, 'acceso')).executed).toBe(true);
-  await expect.poll(() => vociPagina(page)).toContain('Aiuto');
-  await expect.poll(() => linguettaHaAiuto(app, shell), { timeout: 15_000 }).toBe(true);
+  await expect.poll(() => vociPagina(page)).toContain('Chiedi a Filo');
   await expect.poll(() => vocesulMenuApp(app)).toBe(true);
   await premiAltH(app);
-  await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
+  await expect.poll(() => chatAperta(app), { timeout: 8000 }).toBe(true);
 });
 
-test('spento con il pannello aperto, il pannello se ne va', async ({ app, openTab, testServer }) => {
-  const page = await apriPagina(openTab, testServer);
+test('spento con la chat dell\'Aiuto aperta, la chat se ne va', async ({ app, openTab, testServer }) => {
+  await apriPagina(openTab, testServer);
   await premiAltH(app);
-  await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
+  await expect.poll(() => chatAperta(app), { timeout: 8000 }).toBe(true);
   expect((await chiedi(app, 'spento')).executed).toBe(true);
-  await expect.poll(() => conta(app, page, '.sn-sidebar'), { timeout: 8000 }).toBe(0);
+  await expect.poll(() => chatAperta(app), { timeout: 8000 }).toBe(false);
 });
 
 test('sotto l\'avviso del sito, da spento Alt+H e la linguetta dicono perché nella cornice', async ({ app, shell, openTab, testServer }) => {
@@ -148,14 +130,14 @@ test('sotto l\'avviso del sito, da spento Alt+H e la linguetta dicono perché ne
   await expect.poll(avvisi, { timeout: 8000 }).toBe(1);
 });
 
-test('in Preferenze ci sono i tre interruttori: cambiano le stesse impostazioni della chat e seguono la chat', async ({ app, openTab }) => {
+test('in Preferenze ci sono gli interruttori: cambiano le stesse impostazioni della chat e seguono la chat', async ({ app, openTab }) => {
   const page = await openTab('filo://preferences/preferences.html');
   const aiuto = page.locator('#aiutoAcceso');
   const correttore = page.locator('#correttoreAcceso');
-  const categorie = page.locator('#categorieAutomatiche');
   await expect(aiuto).toBeChecked();
   await expect(correttore).toBeChecked();
-  await expect(categorie).not.toBeChecked();
+  // #979: le categorie automatiche non ci sono più.
+  await expect(page.locator('#categorieAutomatiche')).toHaveCount(0);
 
   // Dalla chat: la pagina aperta si aggiorna da sola.
   await chiedi(app, 'spento');
@@ -168,15 +150,12 @@ test('in Preferenze ci sono i tre interruttori: cambiano le stesse impostazioni 
   await expect.poll(async () => (await impostazioni(app)).featureFlags.help).toBe(false);
   await correttore.uncheck();
   await expect.poll(async () => (await impostazioni(app)).featureFlags.spellcheck).toBe(false);
-  await categorie.check();
-  await expect.poll(async () => (await impostazioni(app)).featureFlags.categorize).toBe(true);
   await aiuto.check();
-  await expect.poll(async () => (await impostazioni(app)).featureFlags).toMatchObject({ help: true, spellcheck: false, categorize: true });
+  await expect.poll(async () => (await impostazioni(app)).featureFlags).toMatchObject({ help: true, spellcheck: false });
 
   await page.reload();
   await expect(aiuto).toBeChecked();
   await expect(correttore).not.toBeChecked();
-  await expect(categorie).toBeChecked();
 });
 
 const VECCHIE = { theme: 'dark', featureFlags: { help: false, categorize: false, spellcheck: true } };
@@ -185,7 +164,7 @@ test.describe('un file di dati di prima, con l\'Aiuto spento perché era il valo
   test.use({ semeDisco: { settings: VECCHIE, filo_onboarding: { done: true } } });
   test('lo trova acceso, senza un cambio inventato nel filo', async ({ app, openTab, testServer }) => {
     const page = await apriPagina(openTab, testServer);
-    expect(await vociPagina(page)).toContain('Aiuto');
+    expect(await vociPagina(page)).toContain('Chiedi a Filo');
     const s = await impostazioni(app);
     expect(s.featureFlags.help).toBe(true);
     expect(s.theme).toBe('dark');
@@ -207,7 +186,7 @@ test.describe('un file di dati di prima dove l\'Aiuto l\'aveva spento l\'utente'
   });
   test('lo trova spento', async ({ app, openTab, testServer }) => {
     const page = await apriPagina(openTab, testServer);
-    expect(await vociPagina(page)).not.toContain('Aiuto');
+    expect(await vociPagina(page)).not.toContain('Chiedi a Filo');
     expect((await impostazioni(app)).featureFlags.help).toBe(false);
   });
 });

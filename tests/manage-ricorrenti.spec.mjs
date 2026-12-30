@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const URL = 'filo://manage/manage.html';
 const ORA = Date.now();
@@ -15,6 +16,7 @@ const GIOVEDI_9 = Date.UTC(2026, 9, 29, 8, 30);
 const REVISIONE = {
   id: 'rev-domande', nome: 'Revisione delle domande', testo: 'Leggi le domande <b>aperte</b>.\nRaggruppale.', giorni: [0, 1, 2, 3, 4, 5, 6],
   ora: '06:00', ambito: 'domande', urgenza: 30, modello: 'opus', sforzo: 'high', attivo: true, domandaFineTurno: 'Cosa ti è mancato?',
+  tettoUsd: null, tetto: { usd: 124, da: 'corse', mediana: 61.7, corse: 3 },
   prossimaIl: LUNEDI_6, creatoIl: ORA - 3000 * MIN, modificatoIl: ORA - 600 * MIN, iniziale: true, attesa: 'aspetta l’ambiente dei riservati',
   istanza: { id: 'C-12', stato: 'fatto', esito: '3 domande raggruppate', creatoIl: ORA - 300 * MIN, nonPrimaDi: ORA - 300 * MIN, chiusoIl: ORA - 250 * MIN },
   rapporto: { testo: 'Raggruppate <img src=x onerror="window.__xss=1"> tre domande.\nRiparti da D-40.', fiducia: 'non_fidato', scrittoIl: LUNEDI_6 - 24 * 60 * MIN + 41 * MIN, compitoId: 'C-12' },
@@ -31,12 +33,12 @@ const ISTANZA_COMPITI = {
 };
 
 // Un main finto con lo stato del server: `salva`, `togli` e `avvia` lo cambiano come ownerCompiti.
-async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISIONE, POTATURA], approvati = {}, rifiutaAmbito = {} } = {}) {
+async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISIONE, POTATURA], approvati = {}, rifiutaAmbito = {}, scala = null } = {}) {
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.filo && window.SN_RICORRENTI && window.SN_AMBITI && window.__mgRicorrenti);
   await page.evaluate(() => window.__mgTest.whenReady());
-  await page.evaluate(({ owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza, lunedi }) => {
-    window.__rc = { ricorrenti, inviati: [], letture: 0, rifiuta, compiti: [], approvati, rifiutaAmbito };
+  await page.evaluate(({ owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza, lunedi, scala }) => {
+    window.__rc = { ricorrenti, inviati: [], letture: 0, rifiuta, compiti: [], approvati, rifiutaAmbito, scala };
     const orig = window.filo.message.bind(window.filo);
     const copia = (x) => JSON.parse(JSON.stringify(x));
     window.filo.message = async (msg) => {
@@ -44,7 +46,7 @@ async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISI
       if (msg && msg.type === 'auth_status') return { ok: true, isAdmin: owner, signedIn: true };
       if (msg && msg.type === 'ricorrenti_elenco') {
         rc.letture += 1;
-        return { ok: true, adesso: Date.now(), ricorrenti: copia(rc.ricorrenti), ambiti: window.SN_AMBITI.elenco(rc.approvati) };
+        return { ok: true, adesso: Date.now(), ricorrenti: copia(rc.ricorrenti), ambiti: window.SN_AMBITI.elenco(rc.approvati), scala: rc.scala };
       }
       if (msg && msg.type === 'ambito_togli') {
         rc.inviati.push(copia(msg));
@@ -74,10 +76,10 @@ async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISI
         rc.compiti = [istanza];
         return { ok: true, id: msg.id, compitoId: 'C-20' };
       }
-      if (msg && msg.type === 'compiti_elenco') return { ok: true, aperti: copia(rc.compiti), storico: [], altri: false, adesso: Date.now(), ambiti: window.SN_AMBITI.elenco() };
+      if (msg && msg.type === 'compiti_elenco') return { ok: true, aperti: copia(rc.compiti), storico: [], altri: false, adesso: Date.now(), ambiti: window.SN_AMBITI.elenco(), scala: rc.scala };
       return orig(msg);
     };
-  }, { owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza: ISTANZA_COMPITI, lunedi: LUNEDI_6 });
+  }, { owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza: ISTANZA_COMPITI, lunedi: LUNEDI_6, scala });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await apriScheda(page, 'ricorrenti');
   await expect(page.locator('#panel-ricorrenti')).toHaveClass(/mg-panel--active/);
@@ -172,7 +174,7 @@ test('Modifica e Salva mandano i campi ripuliti, solo i toccati cambiano, e la r
   const [salva] = await inviati(page, 'ricorrente_salva');
   expect(salva.ricorrente).toEqual({
     id: 'rev-domande', nome: 'Revisione serale', testo: REVISIONE.testo, giorni: [1, 2, 3, 4, 5, 6], ora: '21:15', ambito: 'coda',
-    urgenza: 46, modello: 'sonnet', sforzo: 'xhigh', attivo: true, domandaFineTurno: 'Cosa ti è mancato?',
+    urgenza: 46, modello: 'sonnet', sforzo: 'xhigh', tettoUsd: null, attivo: true, domandaFineTurno: 'Cosa ti è mancato?',
   });
   await expect(r.locator('.mg-cp-nome')).toHaveText('Revisione serale');
   await expect(r).toContainText('lunedì, martedì, mercoledì, giovedì, venerdì e sabato alle 21:15');
@@ -180,6 +182,77 @@ test('Modifica e Salva mandano i campi ripuliti, solo i toccati cambiano, e la r
   await expect(r).toContainText('sonnet · xhigh');
   await expect(r.locator('.mg-rc-esito')).toHaveText('Salvato.');
   await expect(r.getByRole('button', { name: 'Modifica' })).toBeFocused();
+});
+
+// #2303: il tetto di costo per corsa sta accanto a modello e sforzo, con la sua stima; vuoto è quello automatico.
+test('il tetto di costo per corsa: automatico dalla mediana, scritto dall\'owner, rifiutato col numero se storto', async ({ openTab }) => {
+  const page = await apri(openTab);
+  const r = riga(page, 'rev-domande');
+  await expect(r.locator('.mg-rc-tetto')).toHaveText('tetto 124 $ (automatico)');
+  await expect(r.locator('.mg-rc-tetto')).toHaveAttribute('title', /Una corsa costa di solito 61,7 \$ \(mediana di 3\), circa 1\.872 \$ al mese\./);
+  await expect(riga(page, 'potatura').locator('.mg-rc-tetto')).toHaveText('senza tetto');
+  await r.getByRole('button', { name: 'Modifica' }).click();
+  const form = r.locator('form.mg-rc-form');
+  const tetto = form.locator('[data-campo="tettoUsd"]');
+  await expect(tetto).toHaveValue('');
+  await expect(tetto).toHaveAttribute('placeholder', 'automatico, 124 $');
+  await expect(form.locator('.mg-rc-tetto-stima')).toHaveText('di solito 61,7 $ a corsa, circa 1.872 $ al mese');
+  await tetto.fill('tanti');
+  await form.getByRole('button', { name: 'Salva' }).click();
+  await expect(form.locator('.mg-rc-form-msg')).toHaveText('Il tetto di costo è un numero di dollari da 0,01 a 10000, o vuoto per quello automatico.');
+  expect(await inviati(page, 'ricorrente_salva')).toHaveLength(0);
+  await tetto.fill('90,5');
+  await page.screenshot({ path: 'tests/.shots/manage-ricorrenti-tetto.png', fullPage: true });
+  await form.getByRole('button', { name: 'Salva' }).click();
+  await expect(form).toHaveCount(0);
+  const [salva] = await inviati(page, 'ricorrente_salva');
+  expect(salva.ricorrente.tettoUsd).toBe(90.5);
+  // Riaperto, il tetto scritto c'è; svuotato, torna automatico.
+  await r.getByRole('button', { name: 'Modifica' }).click();
+  await expect(form.locator('[data-campo="tettoUsd"]')).toHaveValue('90.5');
+  await form.locator('[data-campo="tettoUsd"]').fill('');
+  await form.getByRole('button', { name: 'Salva' }).click();
+  await expect(form).toHaveCount(0);
+  expect((await inviati(page, 'ricorrente_salva')).pop().ricorrente.tettoUsd).toBeNull();
+});
+
+test('#2184: un ricorrente passa più volte al giorno, si scrive e si legge, e la stima al mese le conta tutte', async ({ openTab }) => {
+  const page = await apri(openTab);
+  const r = riga(page, 'rev-domande');
+  await r.getByRole('button', { name: 'Modifica' }).click();
+  const form = r.locator('form.mg-rc-form');
+  const ora = form.locator('[data-campo="ora"]');
+  await ora.fill('6:30, 25:00');
+  await expect(form.locator('.mg-rc-anteprima--no')).toContainText('più ore si separano con la virgola');
+  await ora.fill('18:30, 6:30');
+  await expect(form.locator('.mg-rc-anteprima')).toContainText('ogni giorno alle 06:30 e 18:30 · la prossima');
+  await expect(form.locator('.mg-rc-anteprima--no')).toHaveCount(0);
+  await page.screenshot({ path: 'tests/.shots/manage-ricorrenti-ore.png', fullPage: true });
+  await form.getByRole('button', { name: 'Salva' }).click();
+  await expect(form).toHaveCount(0);
+  expect((await inviati(page, 'ricorrente_salva')).pop().ricorrente.ora).toBe('06:30, 18:30');
+  await expect(r).toContainText('ogni giorno alle 06:30 e 18:30');
+  await expect(r.locator('.mg-rc-tetto')).toHaveAttribute('title', /circa 3\.743 \$ al mese\./);
+});
+
+// #2303.1: la corsa fermata oltre il tetto lascia il suo rapporto parziale, e la scheda lo dice; il tetto automatico
+// conta solo le corse finite col rapporto.
+test('il rapporto parziale di una corsa fermata si legge come tale, e la regola del tetto lo dice', async ({ openTab }) => {
+  const parziale = Object.assign({}, REVISIONE, {
+    tetto: { usd: 0, da: '', mediana: 0, corse: 0 },
+    istanza: { id: 'C-13', stato: 'fatto', esito: 'oltre il tetto: 121,50 $ su 120,00 $', creatoIl: ORA - 300 * MIN, nonPrimaDi: ORA - 300 * MIN, chiusoIl: ORA - 250 * MIN },
+    rapporto: { testo: 'A metà: 25 di 50, riparti da #900.', fiducia: 'fidato', scrittoIl: LUNEDI_6 - 24 * 60 * MIN + 41 * MIN, compitoId: 'C-13', parziale: true },
+  });
+  const page = await apri(openTab, { ricorrenti: [parziale, POTATURA] });
+  const r = riga(page, 'rev-domande');
+  await expect(r).toContainText('ultima istanza C-13, fatto: oltre il tetto: 121,50 $ su 120,00 $');
+  const b = r.locator('.mg-rc-rapporto-apri');
+  await expect(b).toHaveText(/^Rapporto parziale di C-13 · dom 25\/10 06:41/);
+  await expect(b).toHaveAttribute('title', 'Dove era arrivata l’ultima istanza: la prossima riparte da qui');
+  await b.click();
+  await expect(r.locator('.mg-rc-rapporto-testo')).toHaveText('A metà: 25 di 50, riparti da #900.');
+  await expect(r.locator('.mg-rc-tetto')).toHaveAttribute('title', /la prossima riparte dal suo rapporto parziale\. Vuoto: il doppio della mediana delle ultime corse finite col rapporto, mai meno della più cara di loro né di 5 \$\. Nessuna corsa finita col rapporto ancora/);
+  await page.screenshot({ path: 'tests/.shots/manage-ricorrenti-rapporto-parziale.png', fullPage: true });
 });
 
 test('un rifiuto del server si legge accanto al modulo col suo dettaglio, e quello scritto resta', async ({ openTab }) => {
@@ -224,7 +297,7 @@ test('l\'interruttore accende e spegne mandando solo «attivo», anche con una b
   const [salva] = await inviati(page, 'ricorrente_salva');
   expect(salva.ricorrente).toEqual({
     id: 'potatura', nome: 'Potatura dei rami', testo: 'Pota i rami vecchi.', giorni: [1], ora: '01:00', ambito: 'rami', urgenza: 5,
-    modello: 'haiku', sforzo: 'high', attivo: true, domandaFineTurno: '',
+    modello: 'haiku', sforzo: 'high', tettoUsd: null, attivo: true, domandaFineTurno: '',
   });
   await expect(p.locator('[data-campo="testo"]')).toHaveValue('Bozza da non mandare');
   await expect(p.locator('[data-campo="attivo"]'), 'una levetta sola per un ricorrente che c’è già').toHaveCount(0);
@@ -296,7 +369,7 @@ test('nuovo compito ricorrente: parte coi valori iniziali, rifiuta prima di mand
   const [salva] = await inviati(page, 'ricorrente_salva');
   expect(salva.ricorrente).toEqual({
     nome: 'Guarda i <b>log</b>', testo: 'Leggi i log della notte.', giorni: [0, 1, 2, 3, 4, 5, 6], ora: '06:00', ambito: 'lavoro',
-    urgenza: 45, modello: 'opus', sforzo: 'high', attivo: true, domandaFineTurno: '',
+    urgenza: 45, modello: 'opus', sforzo: 'high', tettoUsd: null, attivo: true, domandaFineTurno: '',
   });
   const nuova = riga(page, 'nuovo-1');
   await expect(nuova.locator('.mg-cp-nome')).toHaveText('Guarda i <b>log</b>');
@@ -344,9 +417,11 @@ test('una bozza resta sotto una rilettura che cambia la riga, e alla riapertura 
 test('tasto destro: le azioni della riga, più nuovo ricorrente e rilettura', async ({ openTab }) => {
   const page = await apri(openTab);
   await riga(page, 'rev-domande').locator('.mg-cp-nome').click({ button: 'right' });
-  const voci = page.locator('.mg-ctxmenu .sn-select-option');
-  await expect(voci).toHaveText(['Modifica', 'Avvia adesso', 'Spegni', 'Togli', 'Apri C-12 nei Compiti', 'Copia il rapporto', 'Copia il nome', 'Nuovo compito ricorrente', 'Rileggi dal server']);
-  await voci.filter({ hasText: 'Togli' }).click();
+  // A icone (#2555): le stesse voci, ogni icona seguita dalle varianti del suo verbo (l'ordine lo dà il verbo).
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  expect((await menu.vociScritte()).sort()).toEqual(['Modifica', 'Avvia adesso', 'Spegni', 'Togli', 'Apri C-12 nei Compiti', 'Copia il rapporto', 'Copia il nome', 'Nuovo compito ricorrente', 'Rileggi dal server'].sort());
+  await menu.scegli(menu.locator('.sn-menu-griglia .sn-menu-row-btn[aria-label="Togli"]'));
   await expect(riga(page, 'rev-domande').locator('button[data-azione="togli"]')).toHaveText('Sì, toglilo');
 });
 
@@ -417,4 +492,30 @@ test('un ambito approvato si toglie con la conferma sul posto; gli iniziali no; 
   await expect(n.locator('[data-azione="togli-ambito"]')).toBeFocused();
   await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
   await fotoAmbiti(page, 'tests/.shots/manage-ricorrenti-ambiti-scuro.png');
+});
+
+test('l’aiuto dell’Urgenza dice i numeri della tabella del server, e li segue quando cambia (#2702.3)', async ({ openTab }) => {
+  const page = await apri(openTab, { scala: { priorita3: { da: 50, a: 63 }, risposta: 65, smistamento: 66 } });
+  const r = riga(page, 'rev-domande');
+  await r.getByRole('button', { name: 'Modifica' }).click();
+  const aiuto = r.locator('label.mg-cp-scelta:has([data-campo="urgenza"])');
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima. I feedback a priorità 3 stanno da 50 a 63, «Gestisci la risposta» a 65 e «Gestisci la domanda» a 66.');
+
+  // La tabella cambia sul server mentre il modulo è aperto: la frase segue, il modulo resta.
+  await r.locator('[data-campo="testo"]').fill('Bozza');
+  await page.evaluate(() => { window.__rc.scala = { priorita3: { da: 52, a: 70 }, risposta: 75, smistamento: 76 }; });
+  await page.evaluate(() => window.__mgRicorrenti.carica());
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima. I feedback a priorità 3 stanno da 52 a 70, «Gestisci la risposta» a 75 e «Gestisci la domanda» a 76.');
+  await expect(r.locator('[data-campo="testo"]')).toHaveValue('Bozza');
+
+  // Il modulo di un compito a mano chiede la stessa scala.
+  await apriScheda(page, 'compiti');
+  await page.locator('#mgCpNuovoApri').click();
+  await expect(page.locator('label.mg-cp-scelta:has(#mgCpUrgenza)')).toHaveAttribute('title', /da 52 a 70, «Gestisci la risposta» a 75 e «Gestisci la domanda» a 76\.$/);
+
+  // Un server che la scala non la manda ancora: nessun numero inventato.
+  await page.evaluate(() => { window.__rc.scala = null; });
+  await apriScheda(page, 'ricorrenti');
+  await page.evaluate(() => window.__mgRicorrenti.carica());
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima');
 });

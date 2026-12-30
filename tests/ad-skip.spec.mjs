@@ -4,7 +4,7 @@
 // Chromium apre youtube.com solo in https (è nella sua lista HSTS): il lettore finto passa da un server https locale.
 
 import { test as base, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { createServer as createHttpsServer } from 'node:https';
 import { request as richiestaHttp } from 'node:http';
@@ -373,6 +373,63 @@ test('un video di YouTube incorporato in un altro sito salta la pubblicità, e i
     expect(clic.every((c) => c.vero), host).toBe(true);
     expect(await page.evaluate(() => window.__gesti), host).toEqual([]);
   }
+});
+
+// #1278 (#737.2, #737.5) — il clic di Filo è input vero per Chromium, ma lo schermo intero del sito ospite resta dell'utente.
+// Il sito ospite chiede lo schermo intero appena il lettore gli dice che la pubblicità è saltata (`subito`), o al clic
+// sul suo pulsante.
+async function ospiteConSchermo(openTab, testServer, suYouTube, { subito }) {
+  const avvisa = lettore({ dopoMs: -1 }).replace('window.__saltata = true;', "window.__saltata = true; parent.postMessage('saltata', '*');");
+  const dentro = suYouTube(testServer.html(avvisa));
+  const html = ospite(dentro).replace('</body>', `<button id="pieno" style="width:200px;height:50px">schermo intero</button><script>
+    window.__fs = []; window.__chieste = 0;
+    function pieno() { window.__chieste++; document.documentElement.requestFullscreen().then(function () { window.__fs.push('si'); }, function () { window.__fs.push('no'); }); }
+    ${subito ? "addEventListener('message', function (e) { if (e.data === 'saltata') pieno(); });" : ''}
+    document.getElementById('pieno').addEventListener('click', pieno);
+  </script></body>`);
+  const page = await apri(openTab, testServer.html(html, { pubblico: true }));
+  const frame = await riquadro(page, dentro);
+  await frame.waitForFunction(() => typeof window.__mostra === 'function');
+  // Il gesto di Playwright che apre la scheda deve essere scaduto.
+  await page.waitForTimeout(5500);
+  await frame.evaluate(() => window.__mostra());
+  await expect.poll(() => frame.evaluate(() => window.__saltata), { timeout: 6_000, intervals: [50] }).toBe(true);
+  expect((await frame.evaluate(() => window.__clic)).every((c) => c.vero)).toBe(true);
+  return page;
+}
+
+test('il «Salta» premuto da Filo nel lettore incorporato non manda a schermo intero il sito ospite', async ({ openTab, testServer, suYouTube }) => {
+  const page = await ospiteConSchermo(openTab, testServer, suYouTube, { subito: true });
+  await expect.poll(() => page.evaluate(() => window.__chieste), { timeout: 5_000 }).toBe(1);
+  // Electron non risponde alla pagina a cui nega lo schermo intero: la promessa resta in sospeso, lo schermo no.
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => [!!document.fullscreenElement, window.__fs.includes('si')])).toEqual([false, false]);
+});
+
+// #1727.1 — il clic di Filo si riconosce dal punto: quello dell'utente subito dopo, altrove, conta per tutto ciò che
+// vuole un gesto (schermo intero, frame delle scorciatoie, orologio dell'attività).
+const schedaDavanti = (app, fai) => app.evaluate(({ BrowserWindow }, f) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+  const tab = tm.tabs.find((t) => t.id === tm.activeId);
+  const wc = tab.view.webContents;
+  if (f === 'azzera') { wc._filoActiveFrame = null; tab.lastInteractionAt = 1; return null; }
+  return {
+    dalSalta: wc._filoClicDiFiloAlle ? Date.now() - wc._filoClicDiFiloAlle : null,
+    framePagina: wc._filoActiveFrame === wc.mainFrame,
+    attivita: tab.lastInteractionAt,
+  };
+}, fai);
+
+test('subito dopo il «Salta» di Filo, il clic dell\'utente sul sito ospite conta: schermo intero, scorciatoie e attività', async ({ app, openTab, testServer, suYouTube }) => {
+  const page = await ospiteConSchermo(openTab, testServer, suYouTube, { subito: false });
+  await schedaDavanti(app, 'azzera');
+  await page.click('#pieno');
+  const dopo = await schedaDavanti(app);
+  expect(dopo.dalSalta, 'il clic cade nel secondo e mezzo che prima oscurava ogni clic').toBeLessThan(1500);
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement), { timeout: 6000 }).toBe(true);
+  expect(await page.evaluate(() => window.__fs)).toEqual(['si']);
+  expect(dopo.framePagina, 'Spiega e Traduci vanno alla pagina toccata').toBe(true);
+  expect(dopo.attivita, 'l\'orologio dell\'attività riparte').toBeGreaterThan(1000);
 });
 
 // #737.1 giro 2 — il clic di Filo sul lettore non vale come gesto per le finestre del sito ospite.

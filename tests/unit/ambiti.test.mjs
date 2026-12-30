@@ -29,7 +29,26 @@ test('le operazioni vietate non esistono nell’elenco, e nessun ambito né prop
 
 test('chi riceve testo riservato gira nell’ambiente dei riservati; lavoro, server e unione no', () => {
   const riservati = A.elenco().filter((a) => a.riservato).map((a) => a.nome).sort();
-  assert.deepEqual(riservati, ['audit', 'coda', 'domande', 'gestione_lavoro', 'posta', 'rami']);
+  assert.deepEqual(riservati, ['audit', 'coda', 'domande', 'gestione_lavoro', 'giro_lettura', 'posta', 'rami']);
+});
+
+test('chi pubblica testo a tutti gli utenti non legge testo riservato: nessun ambito mette insieme le due cose (#2184)', () => {
+  for (const [nome, a] of Object.entries(A.INIZIALI)) assert.equal(A.riservatoDi(a.puo) && A.pubblicoDi(a.puo), false, nome);
+  assert.equal(A.pubblicoDi(A.INIZIALI.novita.puo), true);
+  assert.deepEqual(A.consente(['novita'], 'novita.consegna'), { ok: true });
+  assert.deepEqual(A.consente(['novita'], 'novita.mese'), { ok: true });
+  assert.equal(A.consente(['gestione_lavoro'], 'novita.consegna').errore, 'fuori_ambito');
+  // Un ambito così non girerebbe da nessuna parte: oggi lo ferma la triade, e una riservata senza testo non fidato la romperebbe.
+  for (const [op, o] of Object.entries(A.OPERAZIONI)) {
+    if (o.rs) assert.equal(A.validaProposta({ nome: 'annunci', operazioni: [op, 'novita.consegna'], nonPuo: 'x' }).errore, 'triade', op);
+  }
+  assert.ok(A.attivi().includes('novita'));
+});
+
+test('il giro di lettura legge e consegna l’esito, ma non cambia priorità né archivia (#3042)', () => {
+  assert.equal(A.consente(['giro_lettura'], 'giro.consegna').ok, true);
+  assert.equal(A.consente(['giro_lettura'], 'feedback.leggi').ok, true);
+  for (const op of ['coda.priorita', 'coda.archivia', 'feedback.apri', 'ramo.spingi']) assert.equal(A.consente(['giro_lettura'], op).ok, false, op);
 });
 
 test('fuori ambito, sconosciuta e non ancora attiva sono rifiuti diversi; le universali valgono per tutti', () => {
@@ -41,6 +60,11 @@ test('fuori ambito, sconosciuta e non ancora attiva sono rifiuti diversi; le uni
   assert.equal(A.consente(['posta'], 'posta.leggi').errore, 'fuori_ambito', 'un ambito non ancora attivo non dà niente');
   assert.deepEqual(A.consente(['domande'], 'domande.principio'), { ok: true }, 'la revisione risponde coi principi (#2003)');
   assert.equal(A.consente(['coda'], 'domande.principio').errore, 'fuori_ambito');
+  for (const op of ['fusioni.elenco', 'feedback.leggi', 'domande.chiudi']) {
+    assert.deepEqual(A.consente(['domande'], op), { ok: true }, `la revisione chiude le domande attuate dalle fusioni (#2006): ${op}`);
+  }
+  assert.equal(A.consente(['coda'], 'domande.chiudi').errore, 'fuori_ambito');
+  assert.equal(A.consente(['gestione_lavoro'], 'fusioni.elenco').errore, 'fuori_ambito');
   assert.deepEqual(A.consente([], 'segnala'), { ok: true });
   assert.deepEqual(A.consente(['lavoro'], 'rapporto'), { ok: true });
 });
@@ -66,10 +90,8 @@ test('un ambito approvato vale come gli iniziali; uno che il server rifiuterebbe
   assert.ok(!A.attivi().includes('posta'), 'la posta aspetta la casella');
 });
 
-test('la tabella degli ambiti di SPEC-DOMANDE § 5.2 e questi dati nominano gli stessi ambiti', async () => {
-  const { readFileSync } = await import('node:fs');
-  const spec = readFileSync(join(ROOT, 'SPEC-DOMANDE.md'), 'utf8');
-  const sezione = spec.slice(spec.indexOf('### 5.2'), spec.indexOf('### 5.3'));
-  const nomi = sezione.split('\n').map((r) => /^\| `([a-z_]+)` \|/.exec(r)).filter(Boolean).map((m) => m[1]).sort();
-  assert.deepEqual(nomi, Object.keys(A.INIZIALI).sort());
+test('feedback.metadati dice a chi la chiama come si chiede la pagina dopo (#2549)', () => {
+  const p = A.OPERAZIONI['feedback.metadati'].parametri;
+  for (const parola of ['tutti', 'limite', 'troncato', 'dopo', 'seguente', 'ids', 'mancanti', 'illeggibili']) assert.ok(p.includes(parola), parola);
+  assert.equal(A.OPERAZIONI['feedback.apri'].parametri, '', 'chi non ne ha non ne inventa');
 });

@@ -6,8 +6,9 @@
 
 const fsp = require('node:fs/promises');
 const path = require('node:path');
-const { perRiga } = require('./leggiARighe');
+const { perRiga, blocchi } = require('./leggiARighe');
 const { MISURA, taglia } = require('./misurePagine');
+const Atomica = require('./scritturaAtomica');
 
 const E = () => globalThis.SN_FILO_EVENTI;
 const FILE_EVENTI = 'eventi.jsonl';
@@ -18,6 +19,7 @@ const FILE_SCHEDE_ENTRATE = 'schede-chiuse-entrate';
 const MARGINE_SCHEDA_MS = 2 * 60 * 1000;
 // Oltre questa misura il file si fa notare una volta per avvio, con la strada per alleggerirlo (#1525): non è un tetto.
 const SOGLIA_AVVISO = 256 * 1024 * 1024;
+const BLOCCO = 1 << 20;
 // Il filo che non si legge lo dice; ogni richiesta riprova, ma l'avviso non torna a ogni pagina aperta.
 const RIPETI_ILLEGGIBILE_MS = 10 * 60 * 1000;
 const CANCELLA_PAGINE_URL = 'filo://security/security.html#cancella-pagine';
@@ -49,7 +51,8 @@ function inIncognito(opts) {
 }
 
 function cartellaDati() {
-  if (process.env.FILO_USER_DATA) return process.env.FILO_USER_DATA;
+  const prova = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA');
+  if (prova) return prova;
   return require('electron').app.getPath('userData');
 }
 
@@ -73,23 +76,37 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
 
   async function leggiDispositivo() {
     const f = path.join(dir(), FILE_DISPOSITIVO);
+    // Un file che c'è ma non si legge non si copre con un codice nuovo: il codice di questo avvio resta in memoria.
+    let illeggibile = false;
     try {
-      const id = (await fsp.readFile(f, 'utf8')).trim();
+      const raw = await Atomica.leggi(f);
+      const id = raw ? raw.toString('utf8').trim() : '';
       if (id) return id;
-    } catch (_) {}
+    } catch (_) { illeggibile = true; }
     const id = E().uuid();
-    try {
-      await fsp.mkdir(dir(), { recursive: true });
-      await fsp.writeFile(f, id + '\n', 'utf8');
-    } catch (e) { console.warn('[Filo] dispositivo non salvato:', e?.message || e); }
+    if (illeggibile) return id;
+    try { await Atomica.scrivi(f, id + '\n'); } catch (e) { console.warn('[Filo] dispositivo non salvato:', e?.message || e); }
     return id;
   }
 
-  async function scriviInCoda(testo) {
+  // Un filo importato può non stare in una stringa sola (#1525.1): le sue righe si compongono un blocco alla volta.
+  function* righeABlocchi(eventi) {
+    let blocco = '';
+    for (const ev of eventi) {
+      blocco += E().riga(ev);
+      if (blocco.length < BLOCCO) continue;
+      yield blocco;
+      blocco = '';
+    }
+    if (blocco) yield blocco;
+  }
+
+  async function scriviInCoda(pezzi) {
     await fsp.mkdir(dir(), { recursive: true });
     const fh = await fsp.open(fileEventi(), 'a');
     try {
-      await fh.appendFile(testo, 'utf8');
+      // Fermata a metà, le righe già scritte restano: una seconda copia, dallo stesso id, alla lettura si salta.
+      for (const p of pezzi) await fh.appendFile(p, 'utf8');
       // Chi chiude l'app di colpo, o resta senza corrente, ritrova quello che era già scritto.
       await fh.datasync().catch(() => {});
     } finally { await fh.close(); }
@@ -112,7 +129,8 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     // Di un evento servono solo i campi che decidono cosa copre una cancellazione, non il testo dei messaggi.
     const sottile = (ev) => ({
       id: ev.id, tipo: ev.tipo, ts: ev.ts, chat: ev.chat, url: ev.url, visita: ev.visita, pagine: ev.pagine, parametri: ev.parametri,
-      testo: ev.tipo === E().TIPI.NOTIFICA ? ev.testo : undefined,
+      testo: ev.tipo === E().TIPI.NOTIFICA || ev.tipo === E().TIPI.BARRA ? ev.testo : undefined,
+      ...(ev.tipo === E().TIPI.RIFLESSIONE ? { da: ev.da, agg: ev.agg, voci: ev.voci } : {}),
     });
     try {
       await perRiga(fileEventi(), (r, i) => {
@@ -177,7 +195,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     } catch (e) { if (e.code !== 'ENOENT') throw e; }
     if (scartate) console.warn(`[Filo] filo: ${scartate} righe illeggibili saltate`);
     // Una riga lasciata a metà da un guasto non deve incollarsi all'evento che arriva dopo.
-    if (!aCapo) await scriviInCoda('\n');
+    if (!aCapo) await scriviInCoda(['\n']);
     // Una cancellazione scritta ma non ancora tolta dal file (l'app è morta in mezzo) si finisce adesso.
     if (daCompattare) await compattaFile();
     return stato;
@@ -206,10 +224,12 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
   async function migraChatSalvate(chats) {
     const lista = (Array.isArray(chats) ? chats : []).filter((c) => c && c.id && !normale.stato.chat.has(c.id));
     if (!lista.length) return 0;
-    const eventi = E().daChatSalvate(lista, { dispositivo: normale.dispositivo });
-    await scriviInCoda(eventi.map(E().riga).join(''));
+    // Una chat cancellata non rientra da un export vecchio (#866.2).
+    const eventi = E().daChatSalvate(lista, { dispositivo: normale.dispositivo }).filter((ev) => !E().coperto(normale.stato, ev));
+    if (!eventi.length) return 0;
+    await scriviInCoda(righeABlocchi(eventi));
     for (const ev of eventi) E().applica(normale.stato, ev);
-    return lista.length;
+    return new Set(eventi.map((ev) => ev.chat)).size;
   }
 
   // Il registro grezzo di prima (#868): la sua sola copia dei messaggi tagliati a 200 caratteri non serve più a nessuno.
@@ -238,7 +258,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     const gia = new Set(E().cambiDi(normale.stato).map((e) => e.id));
     const eventi = E().daCambiSalvati(lista, { dispositivo: normale.dispositivo, gia });
     if (eventi.length) {
-      await scriviInCoda(eventi.map(E().riga).join(''));
+      await scriviInCoda(righeABlocchi(eventi));
       for (const ev of eventi) E().applica(normale.stato, ev);
     }
     const togli = async () => {
@@ -330,7 +350,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     }
     const nuovi = daScrivere.filter((ev) => !normale.stato.ids.has(ev.id));
     if (!nuovi.length) return { scritti: [], tolti: 0, pagine: 0 };
-    await scriviInCoda(nuovi.map(E().riga).join(''));
+    await scriviInCoda(righeABlocchi(nuovi));
     for (const ev of nuovi) {
       const r = E().applica(normale.stato, ev);
       tolti += r.tolti;
@@ -388,10 +408,11 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     return E().elencoChat(v.stato).filter(quali(opts)).map(E().copiaChat);
   }
 
+  // `ids`: anche l'evento di ogni messaggio (`eids`), per chi deve rimandare a un punto preciso del filo.
   async function chat(id, opts) {
     if (!id) return null;
     const v = await vista(opts);
-    return E().copiaChat(v.stato.chat.get(id));
+    return E().copiaChat(v.stato.chat.get(id), opts && opts.ids ? { ids: true } : undefined);
   }
 
   // Per la home (#869): tutte le chat col dispositivo di ogni messaggio, le pagine e il dispositivo di qui. `pos` cambia a
@@ -406,10 +427,10 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     };
   }
 
-  // Dov'è un evento (messaggio o pagina visitata), per saltarci: null se non c'è più (#872).
+  // Dov'è un evento (messaggio o pagina visitata) o una conversazione (#3031), per saltarci: null se non c'è più (#872).
   async function dove(id, opts) {
     const v = await vista(opts);
-    return E().dove(v.stato, id);
+    return E().dove(v.stato, id) || (typeof id === 'string' && id ? globalThis.SN_FILO_CODA.postoDellaChat(v.stato.chat.get(id)) : null);
   }
 
   // L'evento dell'ultimo messaggio dell'utente in una chat: la fonte di una lezione chiesta a parole.
@@ -438,6 +459,13 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
   async function cancellazioni(opts) {
     const v = await vista(opts);
     return (v.stato.tagli ? v.stato.tagli.length : 0) + (v.stato.chatTolte ? v.stato.chatTolte.size : 0);
+  }
+  // Se una cancellazione ha portato via un evento già scritto davanti a un messaggio: una pagina tolta, un accaduto
+  // coperto da un taglio o da una chat tolta. Un cambio annullato o un evento uscito dal limite dei giorni no (#1562.2).
+  async function tolto(opts) {
+    const v = await vista(opts);
+    const st = v.stato;
+    return (ev) => !!ev && (ev.tipo === E().TIPI.NAVIGAZIONE ? !st.pagine.has(ev.id) : E().coperto(st, ev));
   }
 
   async function pagine(periodo, opts) {
@@ -484,6 +512,28 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     return cancella([periodo], opts);
   }
 
+  // La cancellazione per periodo come la chiede l'utente (#866.1): pagine visitate e schede chiuse, contate a parte.
+  async function cancellaPeriodo(periodo, opts) {
+    if (!periodo) return { pagine: 0, schede: 0 };
+    const conto = { schede: 0 };
+    const pagine = await cancella([periodo], opts, { conto });
+    return { pagine, schede: conto.schede };
+  }
+
+  async function contaPeriodo(periodo, opts) {
+    if (!periodo) return { pagine: 0, schede: 0 };
+    const n = (await pagine(periodo, opts)).length;
+    let schede = 0;
+    if (!inIncognito(opts)) { try { schede = (await globalThis.SN_ARCHIVED_TABS?.contaPagine(periodo)) || 0; } catch (_) {} }
+    return { pagine: n, schede };
+  }
+
+  // Le cancellazioni di pagine del filo di disco ({ da, a, sito }): l'archivio delle schede chiuse non riprende ciò che coprono.
+  async function tagli() {
+    await caricaPerLeggere();
+    return (normale.stato.tagli || []).map((c) => ({ ...c }));
+  }
+
   // Visite tolte ({ ts, sito, url }, o una fila dello stesso sito con { da, a }), in una scrittura sola. `schedeChiuse:
   // false` quando sono proprio le schede chiuse a portarle via (la Cronologia): quelle ancora aperte restano fuori.
   function cancellaVisite(visite, opts, { schedeChiuse = true } = {}) {
@@ -492,42 +542,78 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     return periodi.length ? cancella(periodi, opts, { schedeChiuse }) : Promise.resolve(0);
   }
 
-  function cancella(periodi, opts, { schedeChiuse = true } = {}) {
-    return transazione(async (t) => {
+  function cancella(periodi, opts, { schedeChiuse = true, conto = null } = {}) {
+    let tolte = [];
+    const fatto = transazione(async (t) => {
       const voci = periodi.map((periodo) => {
         const sito = periodo.sito ? E().normaSito(periodo.sito) : '';
         return { pagine: { da: periodo.da ?? null, a: periodo.a ?? null, ...(sito ? { sito } : {}) }, url: periodo.url || null };
       });
+      // L'evento dice quello che la cancellazione ha toccato davvero: l'indirizzo, e se ha tolto anche le schede chiuse.
+      const scritte = voci.map((v) => ({ ...v.pagine, ...(v.url ? { url: v.url } : {}), ...(schedeChiuse ? {} : { schede: false }) }));
+      const st = t.incognito ? incognito.stato : normale.stato;
+      const prima = new Map([...st.pagine].map(([id, p]) => [id, p.url]));
       // Si dicono le pagine tolte, come la conferma: le azioni e le ricerche che se ne vanno con loro non si contano.
-      const { pagine } = await t.scrivi(voci.map((v) => t.evento(E().TIPI.CANCELLAZIONE, { pagine: v.pagine }, { autore: 'utente' })));
+      const { pagine } = await t.scrivi(scritte.map((p) => t.evento(E().TIPI.CANCELLAZIONE, { pagine: p }, { autore: 'utente' })));
+      tolte = [...prima].filter(([id]) => !st.pagine.has(id)).map(([, url]) => url);
+      // Lo zoom ricordato di un sito se ne va con la sua cronologia (#2815.1).
+      try {
+        globalThis.SN_ZOOM_PER_SITO?.dopoLaCancellazione(
+          { tolte, restano: [...st.pagine.values()].map((p) => p.url), tagli: scritte }, { incognito: t.incognito },
+        );
+      } catch (e) { console.warn('[Filo] zoom dei siti cancellati non tolto:', e?.message || e); }
       // Il ricordo dei campi password va via per sito, e ogni volta si riscrive: un sito una volta sola («Svuota archivio»).
       const siti = new Set();
       for (const v of voci) {
         const k = v.pagine.sito || `|${v.pagine.da}|${v.pagine.a}`;
-        if (!siti.has(k)) { siti.add(k); try { await globalThis.SN_DELICATE?.dimentica(v.pagine); } catch (_) {} }
-        if (schedeChiuse) { try { await globalThis.SN_ARCHIVED_TABS?.dimenticaPagine({ ...v.pagine, url: v.url }); } catch (_) {} }
+        if (!siti.has(k)) {
+          siti.add(k);
+          try { await globalThis.SN_DELICATE?.dimentica(v.pagine); } catch (_) {}
+          // I giudizi del precarico portano indirizzi e testi dei link di quelle pagine (#1985).
+          try { await globalThis.SN_PRECARICO_GIUDIZIO?.dimentica(v.pagine); } catch (_) {}
+          try { await globalThis.SN_SCHEDE_GIUDIZIO?.dimentica(v.pagine); } catch (_) {}
+        }
+        if (schedeChiuse) {
+          try {
+            const n = await globalThis.SN_ARCHIVED_TABS?.dimenticaPagine({ ...v.pagine, url: v.url });
+            if (conto) conto.schede += Number(n) || 0;
+          } catch (_) {}
+        }
       }
       return pagine;
     }, opts);
+    // Le pagine tolte lasciano anche la cache dei loro siti (#825.1), fuori dalla coda del filo: è lavoro di Chromium.
+    return fatto.then((pagine) => {
+      if (tolte.length) { try { globalThis.SN_CACHE_SITI?.togliOrigini(tolte).catch(() => {}); } catch (_) {} }
+      return pagine;
+    });
   }
 
-  // Per l'esportazione: il filo così com'è sul disco (o, dall'incognito, quello in memoria).
+  // Per l'esportazione: il filo così com'è sul disco (o, dall'incognito, quello in memoria), in blocchi di righe intere.
   async function esporta(opts) {
     const incog = inIncognito(opts);
     return inCoda(async () => {
       await caricaPerLeggere();
-      if (incog) return Buffer.from(incognito.eventi.map(E().riga).join(''), 'utf8');
-      try { return await fsp.readFile(fileEventi()); } catch (e) { if (e.code === 'ENOENT') return Buffer.alloc(0); throw e; }
+      const letti = [];
+      if (incog) for (const b of righeABlocchi(incognito.eventi)) letti.push(Buffer.from(b, 'utf8'));
+      else {
+        try { for await (const b of blocchi(fileEventi())) letti.push(b); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+      }
+      return letti;
     });
   }
 
   // Gli eventi di un export: entrano quelli con un id che qui non c'è, nell'ordine in cui erano. I cambi di stato no:
   // raccontano lo stato di quell'installazione, e annullarne uno qui rimetterebbe valori di là (l'import fa i suoi).
-  function importa(testo, opts) {
+  function importa(righe, opts) {
     return transazione(async (t) => {
-      const letti = E().analizza(Buffer.isBuffer(testo) ? testo.toString('utf8') : testo);
-      const eventi = letti.eventi.filter((ev) => ev.tipo !== E().TIPI.CAMBIO);
-      const { scartate } = letti;
+      const eventi = [];
+      let scartate = 0;
+      await perRiga(typeof righe === 'string' ? Buffer.from(righe, 'utf8') : righe, (r) => {
+        const ev = E().analizzaRiga(r);
+        if (ev === null) scartate++;
+        else if (ev && ev.tipo !== E().TIPI.CAMBIO) eventi.push(ev);
+      });
       const { scritti } = await t.scrivi(eventi, { scartaInvalidi: true });
       return { aggiunti: scritti.length, scartate };
     }, opts);
@@ -581,7 +667,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
       }
       const { scritti } = eventi.length ? await t.scrivi(eventi) : { scritti: [] };
       if (unaVolta) {
-        try { await fsp.mkdir(dir(), { recursive: true }); await fsp.writeFile(segno, new Date().toISOString() + '\n', 'utf8'); }
+        try { await Atomica.scrivi(segno, new Date().toISOString() + '\n'); }
         catch (e) { console.warn('[Filo] segno delle schede chiuse non scritto:', e?.message || e); }
       }
       return scritti.length;
@@ -604,7 +690,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
   }
 
   return {
-    carica, transazione, chats, chat, perLaCoda, pagine, cambi, accaduti, cancellazioni, dove, ultimaDomanda, entranoSchedeChiuse, registraVisita, aggiornaTitolo, cancellaPagine, cancellaVisite, suPagine,
+    carica, transazione, chats, chat, perLaCoda, pagine, cambi, accaduti, cancellazioni, tolto, dove, ultimaDomanda, entranoSchedeChiuse, registraVisita, aggiornaTitolo, cancellaPagine, cancellaPeriodo, contaPeriodo, tagli, cancellaVisite, suPagine,
     esporta, importa, importaChatSalvate,
     resetIncognito, dispositivo, quandoFermo, percorso: fileEventi,
     ...(process.env.NODE_ENV === 'test' ? { ricomincia } : {}),

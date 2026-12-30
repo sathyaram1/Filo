@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('avvisi', {
   onStato: (fn) => {
     ipcRenderer.on('avvisi:stato', (_event, stato) => { try { fn(stato); } catch (_) {} });
   },
-  misura: (w, h) => ipcRenderer.send('avvisi:misura', { w, h }),
+  misura: (w, h, posti) => ipcRenderer.send('avvisi:misura', { w, h, posti }),
   clic: (id, azione) => ipcRenderer.send('avvisi:clic', { id, azione }),
   // Testo vuoto lo nasconde.
   suggerimento: (testo, x, y) => ipcRenderer.send('avvisi:suggerimento', { testo: testo || '', x, y }),
@@ -24,3 +24,5 @@ contextBridge.exposeInMainWorld('avvisi', {
     ipcRenderer.on('avvisi:cursore', (_event, forma) => { try { fn(forma); } catch (_) {} });
   },
 });
+// I tempi di risposta dei gesti (#3181): src/shared/tempiRisposta.js.
+contextBridge.exposeInMainWorld('filoTempi', (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []));

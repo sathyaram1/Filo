@@ -60,7 +60,8 @@
   /** «1,60 $»; «almeno» davanti a una somma parziale, «meno di 0,01 $» per un costo vero ma minimo. */
   function costoTesto(n, parziale = false) {
     if (typeof n !== 'number' || !Number.isFinite(n)) return '';
-    const cifra = n > 0 && n < 0.005 ? 'meno di 0,01 $' : `${n.toFixed(2).replace('.', ',')} $`;
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    const cifra = n > 0 && n < 0.005 ? 'meno di 0,01 $' : global.SN_NUMERI.dollari(n);
     return parziale ? `almeno ${cifra}` : cifra;
   }
 
@@ -81,9 +82,24 @@
     if (!c || typeof c.urgenza !== 'number') return '';
     if (c.tipo === 'ricorrente') return `Urgenza ${c.urgenza}, quella del compito ricorrente`;
     if (c.tipo === 'unione') return `Urgenza ${c.urgenza}, quella delle unioni di feedback`;
+    if (c.tipo === 'smistamento' || c.tipo === 'risposta') return `Urgenza ${c.urgenza}, sopra ogni feedback perché lavora su una tua domanda`;
     if (c.tipo !== 'fase') return `Urgenza ${c.urgenza}, scelta da chi l'ha creato`;
     const prov = `${c.fiducia === 'fidato' ? 'fidato' : 'non fidato'}${c.figlio ? ', figlio di un altro feedback' : ''}`;
     return `Urgenza ${c.urgenza}: priorità ${c.priorita}, ${NOME_FASE[c.fase] || c.fase}, ${prov}`;
+  }
+
+  /** L'aiuto del campo Urgenza: i numeri di confronto li manda il server (`scala`), mai scritti qui, che resterebbero indietro (#2702.3). */
+  function urgenzaAiuto(scala) {
+    const s = scala && typeof scala === 'object' ? scala : {};
+    const n = (x) => Number.isInteger(x) && x >= URGENZA.min && x <= URGENZA.max;
+    const p = s.priorita3 && typeof s.priorita3 === 'object' ? s.priorita3 : {};
+    const parti = [];
+    if (n(p.da) && n(p.a)) parti.push(`I feedback a priorità 3 stanno da ${p.da} a ${p.a}`);
+    if (n(s.risposta)) parti.push(`«Gestisci la risposta» a ${s.risposta}`);
+    if (n(s.smistamento)) parti.push(`«Gestisci la domanda» a ${s.smistamento}`);
+    if (!parti.length) return 'Più alta passa prima';
+    const elenco = parti.length > 1 ? `${parti.slice(0, -1).join(', ')} e ${parti[parti.length - 1]}` : parti[0];
+    return `Più alta passa prima. ${elenco}.`;
   }
 
   /** Divide l'elenco del server nelle tre parti della scheda; gli aperti restano nell'ordine del server. */
@@ -145,7 +161,7 @@
    * Un compito scritto a mano, controllato come lo controlla il server. `ambiti`: come in validaScelte.
    * @returns {{ ok:true, compito } | { ok:false, testo }}
    */
-  function validaNuovo(raw, ambiti) {
+  function validaNuovo(raw, ambiti, adessoMs = Date.now()) {
     const d = raw && typeof raw === 'object' ? raw : {};
     const titolo = testo(d.titolo).trim();
     const istruzioni = testo(d.istruzioni).trim();
@@ -154,11 +170,18 @@
     if (istruzioni.length > TETTI.istruzioni) return { ok: false, testo: `Le istruzioni hanno ${istruzioni.length} caratteri: il massimo è ${TETTI.istruzioni}.` };
     const v = validaScelte(d, ambiti);
     if (!v.ok) return v;
-    return { ok: true, compito: Object.assign({ titolo, istruzioni }, v.scelte) };
+    // Scritto (il campo, la riga di comando) o già in ms (il main che ricontrolla la pagina); vuoto: al suo turno.
+    const quando = d.nonPrimaDi;
+    if (quando === undefined || quando === null || (typeof quando === 'string' && !quando.trim())) {
+      return { ok: true, compito: Object.assign({ titolo, istruzioni }, v.scelte) };
+    }
+    const q = leggiNonPrimaDi(quando, adessoMs);
+    if (!q.ok) return q;
+    return { ok: true, compito: Object.assign({ titolo, istruzioni }, v.scelte, { nonPrimaDi: q.ms }) };
   }
 
   function quandoRoma(ms) {
-    const R = global.SN_RICORRENTI;
+    const R = ricorrenti();
     return R ? R.quandoTesto(ms) : new Date(ms).toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' });
   }
 
@@ -171,9 +194,77 @@
     return Number.isFinite(n) && n > adessoMs ? `non prima di ${quandoRoma(n)}` : '';
   }
 
+  // Oltre un anno è quasi sempre un anno scritto male, e il compito resterebbe fermo senza che nessuno lo veda.
+  const NON_PRIMA_MAX_GIORNI = 366;
+  const ORA_MS = 60 * 60 * 1000;
+  const NON_PRIMA_USO = 'una data e ora (2026-12-20 09:00, 20/12/2026 09:00, ora italiana; o ISO con la zona) o un ritardo (+2h, +1d)';
+  const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?)?(Z|[+-]\d{2}:?\d{2})?$/i;
+  const IT_RE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2})[:.](\d{2}))?$/;
+
+  function ricorrenti() {
+    if (!global.SN_RICORRENTI && typeof require === 'function') { try { require('./ricorrenti.js'); } catch (_) {} }
+    return global.SN_RICORRENTI || null;
+  }
+
+  /** L'istante di un giorno e un'ora scritti, nella zona data o in ora italiana; null se il giorno o l'ora non esistono. */
+  function istanteDi(anno, mese, giorno, ora, minuto, secondo, zona) {
+    const utc = Date.UTC(anno, mese - 1, giorno, ora, minuto, secondo);
+    const d = new Date(utc);
+    if (d.getUTCFullYear() !== anno || d.getUTCMonth() !== mese - 1 || d.getUTCDate() !== giorno || ora > 23 || minuto > 59 || secondo > 59) return null;
+    if (zona) {
+      if (/^z$/i.test(zona)) return utc;
+      const m = /^([+-])(\d{2}):?(\d{2})$/.exec(zona);
+      return utc - (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) * 60 * 1000;
+    }
+    const R = ricorrenti();
+    return R ? R.daOraRoma(anno, mese, giorno, ora, minuto) + secondo * 1000 : null;
+  }
+
+  /**
+   * «non prima di» scritto da chi crea un compito: `+2h`, `+1d`, una data con l'ora (senza zona è ora italiana) o ISO
+   * con la zona. Rifiuta un giorno che non esiste, un istante già passato e uno oltre un anno, dicendo cosa ha letto.
+   * @returns {{ ok:true, ms:number } | { ok:false, testo:string }}
+   */
+  function leggiNonPrimaDi(v, adessoMs = Date.now()) {
+    const numero = typeof v === 'number';
+    const t = numero ? (Number.isFinite(v) && v > 0 ? quandoRoma(v) : String(v)) : testo(v).trim();
+    if (!t) return { ok: false, testo: `«Non prima di» vuole ${NON_PRIMA_USO}.` };
+    if (numero) return controllaNonPrimaDi(Number.isFinite(v) && v > 0 ? v : null, t, adessoMs);
+    let ms = null;
+    const rel = /^\+\s*(\d{1,5})\s*([hd])$/i.exec(t);
+    const iso = ISO_RE.exec(t);
+    const it = IT_RE.exec(t);
+    if (rel) ms = Number(rel[1]) > 0 ? adessoMs + Number(rel[1]) * ORA_MS * (rel[2].toLowerCase() === 'd' ? 24 : 1) : null;
+    else if (iso) ms = istanteDi(Number(iso[1]), Number(iso[2]), Number(iso[3]), Number(iso[4] || 0), Number(iso[5] || 0), Number(iso[6] || 0), iso[7] || '');
+    else if (it) ms = istanteDi(Number(it[3]), Number(it[2]), Number(it[1]), Number(it[4] || 0), Number(it[5] || 0), 0, '');
+    else return { ok: false, testo: `«${t.slice(0, 40)}» non è ${NON_PRIMA_USO}.` };
+    return controllaNonPrimaDi(ms, t, adessoMs);
+  }
+
+  function controllaNonPrimaDi(ms, t, adessoMs) {
+    if (ms === null || !Number.isFinite(ms)) return { ok: false, testo: `«${t.slice(0, 40)}» non è un giorno o un'ora che esiste.` };
+    if (ms <= adessoMs) return { ok: false, testo: `«${t.slice(0, 40)}» è già passato (${quandoRoma(ms)}): senza «non prima di» il compito parte al suo turno.` };
+    if (ms - adessoMs > NON_PRIMA_MAX_GIORNI * 24 * ORA_MS) {
+      return { ok: false, testo: `«${t.slice(0, 40)}» è fra più di ${NON_PRIMA_MAX_GIORNI} giorni (${quandoRoma(ms)}): controlla l'anno.` };
+    }
+    return { ok: true, ms };
+  }
+
+  /**
+   * La risposta del server a un compito chiesto con «non prima di»: `tornato` in ms o ISO. Un server che non l'ha
+   * registrato lo fa partire al suo turno, e chi l'ha chiesto deve saperlo.
+   * @returns {{ ok:true, testo } | { ok:false, testo }}
+   */
+  function confermaNonPrimaDi(chiestoMs, tornato) {
+    if (!(Number(chiestoMs) > 0)) return { ok: true, testo: '' };
+    const ms = typeof tornato === 'string' ? Date.parse(tornato) : Number(tornato);
+    if (Number.isFinite(ms) && Math.abs(ms - Number(chiestoMs)) < 1000) return { ok: true, testo: `non prima di ${quandoRoma(ms)}` };
+    return { ok: false, testo: `il server non ha confermato «non prima di ${quandoRoma(Number(chiestoMs))}»: il compito parte al suo turno.` };
+  }
+
   global.SN_COMPITI = Object.freeze({
-    NOME_FASE, NOME_STATO, MODELLI, SFORZI, AMBITI, TETTI, URGENZA,
-    etichetta, nomeStato, modelloTesto, costoTotale, costoParziale, costoTesto, durataTesto, urgenzaTesto, dividi,
-    ambitiAttivi, frase, validaScelte, validaNuovo, attesaTesto,
+    NOME_FASE, NOME_STATO, MODELLI, SFORZI, AMBITI, TETTI, URGENZA, NON_PRIMA_MAX_GIORNI,
+    etichetta, nomeStato, modelloTesto, costoTotale, costoParziale, costoTesto, durataTesto, urgenzaTesto, urgenzaAiuto, dividi,
+    ambitiAttivi, frase, validaScelte, validaNuovo, attesaTesto, leggiNonPrimaDi, confermaNonPrimaDi,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

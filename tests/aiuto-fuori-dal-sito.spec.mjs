@@ -3,7 +3,7 @@
 // lavora sulla pagina sotto chiedendo al suo frame principale. Regola: patterns/i-riquadri-di-filo-su-un-sito-stanno-sopra-la-scheda.md
 
 import { test, expect } from './fixtures/electron.mjs';
-import { paginaDelloStrato } from './helpers/riquadri.mjs';
+import { paginaDelloStrato, riquadriNelSito } from './helpers/riquadri.mjs';
 import * as Gesti from './helpers/gestiVeri.mjs';
 
 const DOMANDA = 'zibaldone-segreto-15093 del mio conto';
@@ -69,11 +69,12 @@ const statoNellaBarra = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
   return t && t.aiuto ? t.aiuto.pannello : null;
 }, url);
 
-async function nienteAlSito(sito, parola) {
+async function nienteAlSito(app, sito, parola) {
   await sito.waitForTimeout(400);
   expect(await sito.evaluate(() => window.cosaHaVisto())).not.toContain(parola);
   expect(await sito.evaluate((s) => window.trova(s), parola)).toBe(false);
-  expect(await sito.evaluate(() => document.querySelector('.sn-sidebar, .sn-sidebar-conv, [data-sn-riquadro]')), 'nel documento del sito non entra il pannello').toBeNull();
+  expect(await sito.evaluate(() => document.querySelector('.sn-sidebar, .sn-sidebar-conv')), 'nel documento del sito non entra il pannello').toBeNull();
+  expect(await riquadriNelSito(app, sito), 'nel documento del sito non entra il pannello').toEqual([]);
 }
 
 test('Aiuto su un sito: la domanda scritta, selezionata e copiata e la risposta non le legge il sito', async ({ app, shell, openTab, testServer }) => {
@@ -86,7 +87,7 @@ test('Aiuto su un sito: la domanda scritta, selezionata e copiata e la risposta 
   await strato.keyboard.insertText(DOMANDA);
   await strato.keyboard.press('ControlOrMeta+A');
   await strato.keyboard.press('ControlOrMeta+C');
-  await nienteAlSito(sito, 'zibaldone');
+  await nienteAlSito(app, sito, 'zibaldone');
 
   await strato.keyboard.press('Enter');
   const risposta = strato.locator('.sn-sidebar-msg-assistant', { hasText: 'Risposta-riservata-15093' });
@@ -100,8 +101,8 @@ test('Aiuto su un sito: la domanda scritta, selezionata e copiata e la risposta 
   // La risposta selezionata e copiata: il sito non la vede.
   await risposta.click({ clickCount: 3 });
   await strato.keyboard.press('ControlOrMeta+C');
-  await nienteAlSito(sito, 'Risposta-riservata');
-  await nienteAlSito(sito, 'zibaldone');
+  await nienteAlSito(app, sito, 'Risposta-riservata');
+  await nienteAlSito(app, sito, 'zibaldone');
 
   // Chiuso dal suo ×, la barra laterale lo sa chiuso.
   await strato.locator('.sn-sidebar-close').click();
@@ -132,7 +133,7 @@ test('Aiuto su un sito: Filo apre la sezione sulla pagina, il passo indicato sta
   const n = await nota.boundingBox();
   expect(n.y + n.height <= b.y + 1 || n.y >= b.y + b.height - 1, 'la nota sta sopra o sotto il bottone').toBe(true);
   expect(Math.abs(n.x - Math.max(4, b.x))).toBeLessThan(2);
-  await nienteAlSito(sito, 'Nota-riservata');
+  await nienteAlSito(app, sito, 'Nota-riservata');
   const p = await strato.locator('.sn-sidebar').boundingBox();
   expect(b.x + b.width <= p.x || b.x >= p.x + p.width || b.y + b.height <= p.y || b.y >= p.y + p.height, 'il pannello copre il passo').toBe(true);
 
@@ -165,7 +166,7 @@ test('Aiuto su un sito: il testo proposto per un campo lo vede solo l\'utente, e
   await expect(accetta).toBeVisible({ timeout: 15_000 });
   await expect(strato.locator('.sn-nota-del-passo')).toContainText('Affitto-15093 ottobre');
   // Finché l'utente non accetta, il testo proposto il sito non lo vede.
-  await nienteAlSito(sito, 'Affitto-15093');
+  await nienteAlSito(app, sito, 'Affitto-15093');
   await expect(sito.locator('#causale')).toHaveValue('');
   // Un clic finto sul bottone, da codice, non lo accetta.
   await strato.evaluate(() => document.querySelector('.sn-highlight-accept').click());
@@ -235,6 +236,45 @@ test('con l\'Aiuto aperto un trascinamento sulla pagina arriva alla pagina', asy
   // Il trascinamento fra due punti della pagina, fuori dal pannello: la pagina lo riceve e lo lascia cadere.
   Gesti.trascina(await Gesti.sulloSchermo(app, sito, sito, '#sorgente'), await Gesti.sulloSchermo(app, sito, sito, '#meta'));
   await expect.poll(() => sito.evaluate(() => window.__lasciati)).toEqual(['ciao']);
+});
+
+// La finestra affiancata a mezzo schermo (#1509.12): da larga a stretta in un colpo solo il posto dell'Aiuto resta tutto
+// fuori, e l'Aiuto la segue, dal suo angolo e da dove lo si era trascinato.
+test('stretta di colpo la finestra, l\'Aiuto resta in vista e si continua a scriverci', async ({ app, shell, openTab, testServer }) => {
+  test.skip(!Gesti.disponibili(), 'servono un display X e XTest (lo schermo virtuale delle prove su Linux)');
+  test.setTimeout(90_000);
+  const larga = (w) => app.evaluate(({ BrowserWindow }, n) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs).setSize(n, 800); }, w);
+  await Gesti.finestraASchermo(app);
+  await larga(1280);
+  const { sito, strato } = await apriAiuto(app, shell, openTab, testServer);
+  const casella = strato.locator('.sn-sidebar-input textarea');
+  // Quello che si vede davvero: il pannello dentro la parte dello strato che sta nella finestra.
+  const inVista = async () => {
+    const p = await strato.locator('.sn-sidebar').boundingBox();
+    return app.evaluate(({ BrowserWindow }, b) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      const s = [...w._filoTabs.riquadri.strati.values()][0];
+      const c = s.cornice.getBounds();
+      const x = c.x + s.vista.getBounds().x + b.x;
+      return x >= c.x && x + b.width <= Math.min(c.x + c.width, w.getContentBounds().width) + 1;
+    }, p);
+  };
+  Gesti.clic(await Gesti.sulloSchermo(app, sito, strato, '.sn-sidebar-input textarea'));
+  Gesti.scrivi('prima');
+  await expect(casella).toHaveValue('prima');
+  await larga(720);
+  await expect.poll(inVista).toBe(true);
+  Gesti.scrivi('dopo');
+  await expect(casella).toHaveValue('primadopo');
+
+  await larga(1280);
+  await expect.poll(async () => (await strato.locator('.sn-sidebar').boundingBox()).x).toBeGreaterThan(800);
+  const angolo = await strato.locator('.sn-sidebar').boundingBox();
+  const testata = await Gesti.sulloSchermo(app, sito, strato, '.sn-sidebar-title');
+  Gesti.trascina(testata, { x: testata.x - 60, y: testata.y });
+  await expect.poll(async () => (await strato.locator('.sn-sidebar').boundingBox()).x).toBeLessThan(angolo.x - 40);
+  await larga(720);
+  await expect.poll(inVista).toBe(true);
 });
 
 // Chi scriveva nell'Aiuto e torna da un'altra scheda continua a scrivere lì: i tasti non vanno al sito (#1509.3).

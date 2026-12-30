@@ -59,9 +59,10 @@ async function apriEMisura(app, pagina, clic, testo, arg = null) {
   return { ms, ...(await infoMenu(app)) };
 }
 
+// I comandi della shell sono tasti di «altro» (#2372): Impostazioni in vista, il Profilo nel «+».
 const clicSullaHome = (comando) => {
   const t = Date.now();
-  document.querySelector(`#dashControls .dash-ctrl[data-command="${comando}"]`).click();
+  document.querySelector(`#altro .dash-altro-app[data-id="${comando === 'account' ? 'profilo' : 'impostazioni'}"]`).click();
   return t;
 };
 
@@ -77,7 +78,7 @@ const tastoDestroSullaScheda = () => {
 
 async function homeAperta(openTab) {
   const home = await openTab('filo://newtab/');
-  await home.waitForSelector('#dashControls .dash-ctrl[data-command="settings"]', { timeout: 8000 });
+  await home.waitForSelector('#altro .dash-altro-app[data-id="impostazioni"]', { timeout: 8000, state: 'attached' });
   return home;
 }
 
@@ -155,7 +156,8 @@ test('la freccia di una voce a due zone riapre il menu col secondo livello, e re
 
   await apriEMisura(app, shell, tastoDestroSullaScheda, 'Apri da un altro paese');
   const menu = await menuAperto(app);
-  await menu.evaluate(() => document.querySelector('.row .subarrow').click());
+  // Nel menu a icone della linguetta (#2555) il secondo livello è il tasto destro dell'icona.
+  await menu.evaluate(() => document.querySelector('[data-sub]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
   await expect(menu.locator('.menu')).toContainText('Francia', { timeout: 5000 });
   await expect(menu.locator('.menu')).not.toContainText('Duplica');
   // Un blur arrivato in ritardo dalla chiusura del primo livello non deve portarsi via il secondo.

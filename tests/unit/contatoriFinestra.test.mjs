@@ -304,7 +304,10 @@ test('ogni notifica della finestra dice il suo tipo, da un elenco che le regole 
     // Gli aiutanti che inoltrano le opzioni dei loro chiamanti: si guardano i chiamanti.
     const inoltra = ['src/main/services/downloads.js', 'src/main/services/avvisoFinestra.js', 'src/main/updater.js'].includes(nome);
     if (!inoltra) guarda(f, /send\('shell:toast'/g);
-    guarda(f, /(?<!function )\b(shellToast|avvisoNellaFinestra|avvisoQuandoPronta)\(/g, (p) => /^(avvisoNellaFinestra|avvisoQuandoPronta)\(testo, \{ chiave, (azioni|durataSec)/.test(p) || /^avvisoQuandoPronta\(testo, opts\)/.test(p));
+    // avvisoDiFilo (#1509) inoltra il `tipo` del messaggio che riceve: chi passa un messaggio composto altrove (la coda) lo
+    // dice lì, e tests/unit/avvisiDiFiloNellaBarra.test.mjs lo controlla.
+    guarda(f, /(?<!function )\b(shellToast|avvisoNellaFinestra|avvisoQuandoPronta|avvisoDiFilo)\(/g, (p) => /^(avvisoNellaFinestra|avvisoQuandoPronta)\(testo, \{ chiave, (azioni|durataSec)/.test(p)
+      || /^avvisoQuandoPronta\(testo, opts\)/.test(p) || /^avvisoNellaFinestra\(testo, (\{ \.\.\.opzioni|opzioni\))/.test(p) || /^avvisoDiFilo\(m\b/.test(p));
   }
   guarda(join(ROOT, 'src', 'renderer', 'shell.js'), /(NOTIFS\.show|showToast)\(/g,
     (p) => /^NOTIFS\.show\((testo, \{ \.\.\.\(opts \|\| \{\}\), tipo: chiave \}|info\.text, opts|text, opts|text, tipo \?)/.test(p) || /^showToast\(text, tipo\) \{/.test(p));

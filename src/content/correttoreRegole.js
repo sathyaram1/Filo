@@ -56,22 +56,51 @@
   ];
   // Indirizzi, email, menzioni, etichette e codice fra apici inversi: lì una «parola» non è una parola da correggere.
   // Anche un dominio senza indirizzo intorno («amazon.it», #1655), col suffisso minuscolo e non di sole x: «andato.Poi»
-  // è uno spazio dimenticato, «x.xxx» un numero da cercare.
+  // è uno spazio dimenticato, «x.xxx» un numero da cercare. Così «fnito.dell'anno», ma non «amazon.com's».
+  const DOMINIO = /(?<![\p{L}\p{N}@._%+-])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+(?!x+(?![\p{L}\p{N}]))\p{Ll}{2,}(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}]|['’](?!s(?!\p{L}))\p{L})/gu;
   const ZONE = [
     /\b(?:https?:\/\/|www\.)[^\s<>"]+/giu,
     /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu,
     /(?<![\p{L}\p{N}])[@#][\p{L}\p{N}_]+/gu,
     /`[^`\n]+`/g,
     /(?<![\p{L}\p{N}@])[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+\/\S*/gu,
-    /(?<![\p{L}\p{N}@._%+-])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+(?!x+(?![\p{L}\p{N}]))\p{Ll}{2,}(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}])/gu,
+    DOMINIO,
     ...ZONE_DI_FILO,
   ];
-  function zoneDi(testo, lista) {
+  function zoneDi(testo, lista, attaccati = null) {
     const out = [];
-    for (const re of lista) for (const m of String(testo ?? '').matchAll(re)) out.push([m.index, m.index + m[0].length]);
+    for (const re of lista) {
+      for (const m of String(testo ?? '').matchAll(re)) {
+        if (re === DOMINIO && attaccati && attaccati.has(m.index)) continue;
+        out.push([m.index, m.index + m[0].length]);
+      }
+    }
     return out;
   }
-  const zoneEscluse = (testo) => zoneDi(testo, ZONE);
+  // `attaccati`: dove cominciano le forme di dominio che sono una frase senza lo spazio dopo il punto (#1690.1).
+  const zoneEscluse = (testo, attaccati = null) => zoneDi(testo, ZONE, attaccati);
+
+  // Le forme di dominio che potrebbero essere due parole: «sono stnaco.no grazie». Se lo sono lo dice il main
+  // (puntoAttaccato.js); qui si tolgono quelle che il testo intorno dà già per indirizzi: sole sulla riga, dopo «su» o
+  // «sito», dentro un percorso, con una porta.
+  const ANNUNCIA_SITO = /(?:^|[^\p{L}])(?:su|sul|sito|dominio|indirizzo|link|visita|apri|website|site|visit|open|on)[ :]+["'“«(]?$/iu;
+  function puntiStretti(testo) {
+    testo = String(testo ?? '');
+    const out = [];
+    for (const m of testo.matchAll(DOMINIO)) {
+      const nome = m[0];
+      const start = m.index;
+      const end = start + nome.length;
+      if (nome.indexOf('.') !== nome.lastIndexOf('.')) continue;
+      if (/[/\\]/.test(testo[start - 1] || '') || /^[:?#/\\=]\S/.test(testo.slice(end, end + 2))) continue;
+      const riga = testo.lastIndexOf('\n', start - 1) + 1;
+      const fine = testo.indexOf('\n', end);
+      if (!conContenuto(testo.slice(riga, start)) && !conContenuto(testo.slice(end, fine < 0 ? testo.length : fine))) continue;
+      if (ANNUNCIA_SITO.test(testo.slice(Math.max(riga, start - 20), start))) continue;
+      out.push({ start, end, nome });
+    }
+    return out;
+  }
 
   function parole(testo) {
     const out = [];
@@ -79,18 +108,153 @@
     return out;
   }
 
-  // `sbagliata(parola)`: il dizionario del browser; `nota(parola)`: le parole che Filo sa giuste (dizionario personale,
-  // scarti del modello). Una parola attaccata a cifre («2m», «x86») non si chiede. `attende`: il candidato parte verso il
-  // modello ma non si disegna finché il modello non lo conferma.
-  function candidatiDizionario(testo, { sbagliata, nota = () => false } = {}) {
+  // La lingua di un testo dalle sue parole grammaticali (#2756): il dizionario e il modello correggono l'inglese in
+  // inglese anche su un sistema italiano. Fuori le parole delle due lingue («a», «i», «in», «come», «no», «so»).
+  const SPIE = {
+    it: new Set(('il lo la gli le di da del dello della dei degli delle nel nello nella nei negli nelle al allo alla ai ' +
+      'agli alle dal dallo dalla dai dagli dalle sul sulla sui che è e ed non un una uno sono abbiamo hanno questo questa ' +
+      'questi queste quello quella anche ma più però perché perche cosa sei siamo sia essere fare stato stata molto tutto ' +
+      'tutti tutte ancora già poi quando chi cui tra fra con per se mi ti si ci io tu lui lei noi voi loro mio mia tuo tua ' +
+      'suo sua così bene grazie ciao sì era erano fatto fa va sta qui qua adesso ora oggi domani ieri niente nulla qualcosa ' +
+      'sempre mai quindi allora invece dopo senza').split(' ')),
+    en: new Set(('the and of to is are was were be been being that this these those it its you your we our they their ' +
+      'them he she his her him what which who whom whose when where why how there here would could should will shall ' +
+      'have has had having does did not but or if than then too very just about with from for on at by into out up over ' +
+      'some any all more most other such only also because while think know get got like really much many well even ' +
+      'my').split(' ')),
+  };
+  // Le parole grammaticali che sono anche domini di paese e che SPIE lascia fuori perché stanno nelle due lingue.
+  const BREVI = { it: new Set('no me in su so li ne vi do'.split(' ')), en: new Set('no me in so am as do us one now'.split(' ')) };
+  const grammaticale = (parola, lingua) => !!SPIE[lingua] && (SPIE[lingua].has(parola) || BREVI[lingua].has(parola));
+  // Le lingue che il correttore riconosce: l'elenco è questo, e i nomi per il modello lo seguono (sentinella in
+  // tests/unit/correttoreLingua.test.mjs).
+  const LINGUE = Object.freeze(Object.keys(SPIE));
+  const ELISIONE_IT = /^(?:l|un|dell|nell|all|dall|sull|c|d|s|m|t|v|n|quest|quell|anch|com|dov|nient|tutt)'\p{L}/iu;
+  const CONTRAZIONE_EN = /\p{L}'(?:s|t|re|ve|ll|d|m)$/iu;
+  const SEGNI = { it: ELISIONE_IT, en: CONTRAZIONE_EN };
+  // La lingua che ha almeno `minimo` voti e il doppio di ogni altra.
+  function vince(conta, minimo) {
+    const [prima, seconda] = LINGUE.map((l) => [l, conta[l] || 0]).sort((a, b) => b[1] - a[1]);
+    return prima[1] >= minimo && prima[1] >= 2 * (seconda ? seconda[1] : 0) ? prima[0] : null;
+  }
+  function contaSpie(testo) {
+    const conta = {};
+    for (const { parola } of parole(testo)) {
+      const p = parola.replace(/’/g, "'").toLowerCase();
+      const l = LINGUE.find((x) => SPIE[x].has(p) || SEGNI[x].test(p));
+      if (l) conta[l] = (conta[l] || 0) + 1;
+    }
+    return conta;
+  }
+  function linguaDi(testo) {
+    return vince(contaSpie(testo), 2);
+  }
+  function somma(conti) {
+    const out = {};
+    for (const c of conti) for (const l in c) out[l] = (out[l] || 0) + c[l];
+    return out;
+  }
+  // I conti delle frasi dei testi chiesti per ultimi: a ogni tasto cambia una frase sola, e un documento di migliaia di
+  // paragrafi riletto per intero bloccava la pagina (#810.26). Tre generazioni: chi chiede alterna testi diversi.
+  let frasiViste = [];
+  const base = (lingua) => {
+    const l = String(lingua || '').toLowerCase().split(/[-_]/)[0];
+    return LINGUE.includes(l) ? l : null;
+  };
+  // Le righe senza parole grammaticali a sufficienza («great video! loved the ending») le decide il dizionario: la lingua
+  // che da sola conosce più parole della riga. `sbagliate(parole, lingua)` → booleani, una domanda per lingua.
+  function lingueDalDizionario(righe, sbagliate) {
+    const nella = (r) => parole(r).map((w) => w.parola.replace(/’/g, "'")).filter((p) => p.length > 1);
+    const tutte = [...new Set(righe.flatMap(nella))];
+    if (!tutte.length) return righe.map(() => null);
+    const ignote = {};
+    for (const l of LINGUE) {
+      const v = sbagliate(tutte, l);
+      if (!Array.isArray(v)) return righe.map(() => null);
+      ignote[l] = new Set(tutte.filter((_, i) => v[i] === true));
+    }
+    return righe.map((r) => {
+      const conta = {};
+      for (const p of nella(r)) {
+        const sue = LINGUE.filter((l) => !ignote[l].has(p));
+        if (sue.length === 1) conta[sue[0]] = (conta[sue[0]] || 0) + 1;
+      }
+      return vince(conta, 1);
+    });
+  }
+  // Dentro una riga, la frase con parole grammaticali sue tiene la sua lingua: «ieri sono andatto al cinema. The ending
+  // was great…» è una frase italiana e una inglese (#2756.2). Le altre prendono quella della riga. Una parola non
+  // scavalca la fine di una frase (FINE), quindi i conti della riga e del testo sono la somma di quelli delle frasi.
+  function perFrase(frasi, start, lingua) {
+    const out = [];
+    for (const { a, f, conta } of frasi) {
+      const l = vince(conta, 2) || lingua;
+      const prima = out[out.length - 1];
+      if (prima && prima.lingua === l) prima.end = start + f;
+      else out.push({ start: start + a, end: start + f, lingua: l });
+    }
+    return out;
+  }
+  // Una lingua per frase, perché una citazione può stare in un'altra: le parole grammaticali della frase, poi quelle della
+  // riga, poi il dizionario, poi la lingua del testo intero e infine quella dichiarata dalla pagina (`pagina`, come
+  // «en-US»). `null` vuol dire le lingue di serie del dizionario.
+  function lingueDelTesto(testo, { sbagliate = null, pagina = null } = {}) {
+    const s = String(testo ?? '');
+    const memo = new Map();
+    const contaDi = (pezzo) => {
+      let c = memo.get(pezzo);
+      for (let i = 0; !c && i < frasiViste.length; i++) c = frasiViste[i].get(pezzo);
+      if (!c) c = contaSpie(pezzo);
+      memo.set(pezzo, c);
+      return c;
+    };
+    const righe = s.split('\n');
+    const lette = righe.map((riga) => {
+      const frasi = [];
+      let a = 0;
+      for (const f of [...finiDiFrase(riga).filter((x) => x < riga.length), riga.length]) {
+        frasi.push({ a, f, conta: contaDi(riga.slice(a, f)) });
+        a = f;
+      }
+      const conta = somma(frasi.map((x) => x.conta));
+      return { frasi, conta, lingua: vince(conta, 2) };
+    });
+    frasiViste = [memo, ...frasiViste].slice(0, 3);
+    const perRiga = lette.map((r) => r.lingua);
+    const aperte = righe.map((r, i) => (perRiga[i] ? '' : r));
+    const dalDizionario = typeof sbagliate === 'function' && aperte.some(conContenuto) ? lingueDalDizionario(aperte, sbagliate) : [];
+    const tutto = vince(somma(lette.map((r) => r.conta)), 2) || base(pagina);
+    const out = [];
+    let start = 0;
+    lette.forEach((r, i) => {
+      for (const x of perFrase(r.frasi, start, perRiga[i] || dalDizionario[i] || tutto)) out.push(x);
+      start += righe[i].length + 1;
+    });
+    return out;
+  }
+  // La lingua comune alle frasi fra `start` e `end`; `null` se cambia o non si sa.
+  function linguaFra(tratti, start, end) {
+    const toccati = (Array.isArray(tratti) ? tratti : []).filter((x) => x.end >= start && x.start <= end && (x.start < end || start === end));
+    const lingue = new Set(toccati.map((x) => x.lingua));
+    return lingue.size === 1 ? [...lingue][0] : null;
+  }
+  function linguaIn(tratti, pos) {
+    const t = (Array.isArray(tratti) ? tratti : []).find((x) => pos >= x.start && pos <= x.end);
+    return t ? t.lingua : null;
+  }
+
+  // `sbagliata(parola, start)`: il dizionario, nella lingua del punto; `nota(parola)`: le parole che Filo sa giuste
+  // (dizionario personale, scarti del modello). Una parola attaccata a cifre («2m», «x86») non si chiede. `attende`: il
+  // candidato parte verso il modello ma non si disegna finché il modello non lo conferma.
+  function candidatiDizionario(testo, { sbagliata, nota = () => false, attaccati = null } = {}) {
     if (typeof sbagliata !== 'function') return [];
-    const fuori = zoneEscluse(testo);
+    const fuori = zoneEscluse(testo, attaccati);
     const out = [];
     for (const { start, end, parola } of parole(testo)) {
       if (parola.replace(/['’-]/g, '').length < 2) continue;
       if (diParola(testo[start - 1]) || diParola(testo[end])) continue;
       if (fuori.some(([a, b]) => start < b && end > a)) continue;
-      if (nota(parola) || !sbagliata(parola.replace(/’/g, "'"))) continue;
+      if (nota(parola) || !sbagliata(parola.replace(/’/g, "'"), start)) continue;
       out.push(segno(testo, start, end, { fonte: 'dizionario', tipo: 'ortografia', ...(minuscolaLatina(parola) ? {} : { attende: true }) }));
     }
     return out;
@@ -155,8 +319,8 @@
     return aperta;
   }
 
-  function erroriFissi(testo) {
-    const fuori = zoneEscluse(testo);
+  function erroriFissi(testo, { attaccati = null } = {}) {
+    const fuori = zoneEscluse(testo, attaccati);
     const out = [];
     for (const { start, end, parola } of parole(testo)) {
       if (/['’]$/.test(parola) && chiudeVirgolette(testo, start)) continue;
@@ -245,11 +409,14 @@
   function senzaSovrapposti(lista) {
     const ordinati = lista.map((it, i) => ({ it, i })).sort((a, b) => a.it.start - b.it.start || a.i - b.i);
     const out = [];
+    // In ordine di inizio e senza sovrapposti, l'ultimo tenuto è quello che finisce più in là: basta lui. Confrontarli
+    // tutti, su un testo lungo di un'altra lingua, fermava la pagina per minuti.
     for (const { it } of ordinati) {
-      if (out.some((o) => it.start < o.end && it.end > o.start)) continue;
+      const o = out[out.length - 1];
+      if (o && it.start < o.end && it.end > o.start) continue;
       out.push(it);
     }
-    return out.sort((a, b) => a.start - b.start);
+    return out;
   }
 
   // La parola su cui sta il cursore mentre si scrive: { start, end }, o null se il cursore segue uno spazio.
@@ -286,6 +453,23 @@
     if (diParola(adesso[b - 1])) while (b < adesso.length && diParola(adesso[b])) b++;
     if (!conContenuto(adesso.slice(a, b))) return null;
     return { start: a, end: b };
+  }
+
+  // Una zona da rivedere (una risposta arrivata su un testo cambiato nel frattempo, #1302) si unisce al nuovo, a parole
+  // intere: la base la dava già per giudicata, e senza questo nessun controllo la riprenderebbe. A frasi intere: il pezzo
+  // perso è spesso un moncone («Marco e Luca è»), e una frase lasciata a metà il modello non la giudica.
+  function conRiaperta(r, riapri, adesso) {
+    adesso = String(adesso ?? '');
+    if (!riapri || !(riapri.end > riapri.start)) return r;
+    let a = Math.max(0, Math.min(adesso.length, riapri.start));
+    let b = Math.max(a, Math.min(adesso.length, riapri.end));
+    while (a > 0 && diParola(adesso[a - 1])) a--;
+    while (b < adesso.length && diParola(adesso[b])) b++;
+    if (!conContenuto(adesso.slice(a, b))) return r;
+    const f = aFrasiIntere(adesso, a, b);
+    a = Math.min(a, f.start);
+    b = Math.max(b, f.end);
+    return r ? { start: Math.min(r.start, a), end: Math.max(r.end, b) } : { start: a, end: b };
   }
 
   // Il pezzo da mandare e la base per il giro dopo. La parola in scrittura, e quello che resta oltre il tetto, non vanno:
@@ -338,9 +522,9 @@
   // Il controllo ragionato rilegge il campo intero, se qualcosa è cambiato: oltre `max` caratteri l'ultima parte, o la
   // parte che comincia con la frase cambiata se il cambio sta tutto prima. `finoA`: la frase aperta resta al giro dopo.
   // `nuovo`: quello che è cambiato davvero, dove si cerca un pezzo che la risposta cita più volte.
-  function testoDaRileggere(base, adesso, { finoA = null, max = TESTO_INTERO_MAX } = {}) {
+  function testoDaRileggere(base, adesso, { finoA = null, max = TESTO_INTERO_MAX, riapri = null } = {}) {
     adesso = String(adesso ?? '');
-    const r = regioneNuova(base, adesso);
+    const r = conRiaperta(regioneNuova(base, adesso), riapri, adesso);
     if (!r) return null;
     const fine = typeof finoA === 'number' ? Math.max(0, Math.min(adesso.length, finoA)) : adesso.length;
     if (r.start >= fine) return null;
@@ -646,8 +830,9 @@
   const chiaveVerdetto = (it) => `${it.fonte}\u0001${String(it.segment || '').replace(/’/g, "'").toLowerCase()}`;
 
   global.SN_CORRETTORE = {
-    REGIONE_MAX, TESTO_INTERO_MAX, FISSI, chiudeVirgolette, ossatura, comeScritto, zoneEscluse, parole, candidatiDizionario, ripetizioni, erroriFissi,
-    senzaSovrapposti, parolaAlCursore, regioneNuova, daGiudicare, aFrasiIntere, ultimaFineFrase, testoDaRileggere,
+    REGIONE_MAX, TESTO_INTERO_MAX, FISSI, chiudeVirgolette, ossatura, comeScritto, zoneEscluse, puntiStretti, grammaticale, parole, LINGUE, linguaDi, lingueDelTesto, linguaIn, linguaFra,
+    candidatiDizionario, ripetizioni, erroriFissi,
+    senzaSovrapposti, parolaAlCursore, regioneNuova, conRiaperta, daGiudicare, aFrasiIntere, ultimaFineFrase, testoDaRileggere,
     leggiRighe, senzaRighe, trovaPezzo, restringi, segniDaRisposta, chiaveVerdetto, GRAMMATICALI, CERTO, segnaposti, xDelPezzo,
     valoreTrovato, chiaveRicerca, stessaFrase,
   };

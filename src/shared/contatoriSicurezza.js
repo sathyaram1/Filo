@@ -50,18 +50,27 @@
     'riordino_schede', 'riassunto_schede']);
 
   // I tipi dei segreti custoditi (src/main/services/segretiCustoditi.js); un tipo nuovo che qui manca esce «altro».
-  const TIPI_SEGRETO = Object.freeze(['portafoglio', 'accesso', 'identita', 'feedback', 'chiave', ALTRO]);
+  const TIPI_SEGRETO = Object.freeze(['portafoglio', 'accesso', 'identita', 'feedback', 'chiave', 'cassaforte', ALTRO]);
   // Le regole di valutaUscita (src/shared/urlExfil.js) e il guasto della porta (verdettiUscite.js).
   const REGOLE_LETTE = Object.freeze(['codice', 'password', 'chiave', 'iban', 'carta']);
   const CUSTODITO = 'custodito';
   const REGOLE_USCITA = Object.freeze([CUSTODITO, ...REGOLE_LETTE, 'guasto', ALTRO]);
   // I tipi d'azione dell'elenco delle uscite (USCITE e USCITE_PAGINA di urlExfil.js), scritti come nelle conferme (#1461).
-  const VERBI = Object.freeze(['NAVIGA', 'LEGGI_PAGINA', 'CERCA_WEB', 'ESEGUI_COMANDO', 'INVIA_FEEDBACK', 'APRI_FILE',
-    'APRI_SALVATA', 'CERCA_DOCUMENTI', 'CAMPO_PAGINA', 'SCARICA_COLLEGAMENTO', ALTRO]);
+  const VERBI = Object.freeze(['NAVIGA', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'CERCA_WEB', 'ESEGUI_COMANDO', 'INVIA_FEEDBACK', 'APRI_FILE',
+    'APRI_SALVATA', 'SALVA_PER_DOPO', 'CERCA_DOCUMENTI', 'CERCA_IMMAGINE', 'IMMAGINI_WEB', 'CAMPO_PAGINA', 'SCARICA_COLLEGAMENTO', ALTRO]);
+  // La stessa uscita con un altro nome si conta come lei: il testo che Filo scrive in un campo di un sito (#575) è un
+  // CAMPO_PAGINA, e le regole del server non cambiano. Così quello che scrive in un'altra applicazione (#781), un documento
+  // letto da un altro computer (#810.13), il percorso dell'Aiuto che va al server di Filo (#810.5) e un sito messo fra le
+  // app della home, che si sente chiedere l'icona come un link salvato.
+  const VERBO_DI = Object.freeze({
+    SCRIVI_NELLA_PAGINA: 'CAMPO_PAGINA', RITAGLIA_VIDEO: 'TRASCRIVI_MEDIA', USA_COMPUTER: 'CAMPO_PAGINA',
+    LEGGI_DOCUMENTO: 'CERCA_DOCUMENTI', PERCORSO_CONDIVISO: 'INVIA_FEEDBACK', BARRA_SITI: 'SALVA_PER_DOPO',
+  });
 
   // I tetti del codice che, toccati, fermano o tagliano qualcosa: chi li conta li nomina da qui.
   const TETTI_CODICE = Object.freeze(['automatiche_spiegazioni', 'automatiche_correttore', 'riquadri_visioni', 'geo_budget',
-    'safebrowse_approfondimenti', 'link_accorciati', 'segreti_saturo', 'contatori_combinazioni']);
+    'safebrowse_approfondimenti', 'link_accorciati', 'segreti_saturo', 'contatori_combinazioni', 'automatiche_precarico',
+    'automatiche_traduzione', 'automatiche_schede']);
 
   // Il nome di una funzione contata (#969) come lo tengono le regole: l'elenco lo tiene l'app, e cresce.
   const FORMA_FUNZIONE = '[a-z][a-z0-9-]{0,39}';
@@ -221,7 +230,8 @@
 
   function chiaveUscita(regola, tipo, verbo) {
     const r = dalElenco(String(regola || ''), REGOLE_USCITA);
-    const v = dalElenco(String(verbo || '').toUpperCase(), VERBI);
+    const nome = String(verbo || '').toUpperCase();
+    const v = dalElenco(VERBO_DI[nome] || nome, VERBI);
     return r === CUSTODITO ? `${r}:${dalElenco(String(tipo || ''), TIPI_SEGRETO)}:${v}` : `${r}:${v}`;
   }
   function registraUscita(ora, regola, tipo, verbo) {
@@ -298,7 +308,7 @@
   global.SN_CONTATORI_SICUREZZA = {
     VERSIONE, COLLEZIONE, CAMPI, MAPPE, FORME, TETTI, CHIAVI_FORMA, FUNZIONI_PREVISTE, FORMA_FUNZIONE, ALTRO,
     LIVELLI, CATEGORIE_GSB, STATI_CERT, MOTIVI_SITO, CONTROLLI_DI_RETE, CONTROLLI, ESITI_RETE, SPENTO, ESITI_CERT, FASCE_DURATA,
-    SCELTE, LIVELLI_AVVISO, MOMENTI, CATEGORIE_DELICATE, FILTRO_GUASTO, LAVORI, TIPI_SEGRETO, REGOLE_LETTE, REGOLE_USCITA, VERBI,
+    SCELTE, LIVELLI_AVVISO, MOMENTI, CATEGORIE_DELICATE, FILTRO_GUASTO, LAVORI, TIPI_SEGRETO, REGOLE_LETTE, REGOLE_USCITA, VERBI, VERBO_DI,
     TETTI_CODICE,
     funzioni, chiaviDi, fasciaIn, chiaviVerdetto, categoriaDi, chiaveUscita,
     vuota, dati, registraVerdetto, registraControllo, registraCambiato, registraScelta, registraPaginaDelicata,

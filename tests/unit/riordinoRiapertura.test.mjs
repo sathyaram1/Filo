@@ -30,7 +30,7 @@ const ROSSO = 'rgb(200, 40, 40)';
 // Aperte blu → verde → rosso: per tinta l'ordine giusto è rosso → verde → blu. L'attiva è la blu, mai candidata.
 function gestore() {
   const tm = Object.create(TabManager.prototype);
-  const scheda = (id, url, identityColor) => ({ id, url, title: id, identityColor, scrollPct: 0, formDirty: false, view: {}, _dallaSessione: true });
+  const scheda = (id, url, identityColor) => ({ id, url, _salvataPer: url, title: id, identityColor, scrollPct: 0, formDirty: false, view: {}, _dallaSessione: true });
   tm.tabs = [scheda('blu', 'https://blu.example/', BLU), scheda('verde', 'https://verde.example/', VERDE), scheda('rosso', 'https://rosso.example/', ROSSO)];
   tm.activeId = 'blu';
   tm._riapertaAlle = Date.now() - 1000;
@@ -85,6 +85,41 @@ test('la pulizia della riapertura giudica solo le schede della sessione di prima
     () => tm.runAutoTriage({ trigger: 'reopen' }));
   assert.deepEqual(giudicate, ['rosso']);
   assert.deepEqual(ordine(tm).sort(), ['blu', 'nuova', 'verde']);
+});
+
+// #349.2 — il giudizio arriva dopo secondi: alla risposta conta la barra di adesso, non quella mandata al modello.
+test('alla risposta del modello una scheda ripresa nell’attesa resta, e una chiusa a mano non si conta né si riapre', async () => {
+  const tm = gestore();
+  const esito = await conDecisione(async ({ tabs }) => {
+    tm.setTabActivity('verde', { lastInteractionAt: Date.now() });
+    tm.tabs = tm.tabs.filter((t) => t.id !== 'rosso');
+    return { decisions: tabs.map((_, i) => ({ i, action: 'archive' })) };
+  }, () => tm.runAutoTriage({ trigger: 'reopen' }));
+  assert.equal(esito.archived, 0);
+  assert.deepEqual(ordine(tm), ['verde', 'blu']);
+  assert.deepEqual(tm.avvisi, ['Schede riordinate, nessuna da chiudere']);
+  assert.deepEqual(tm.azioni, [[]]);
+});
+
+test('anche fuori dalla riapertura una scheda usata mentre il modello decide non si chiude', async () => {
+  const tm = gestore();
+  await conDecisione(async ({ tabs }) => {
+    tm.setTabActivity('verde', { lastInteractionAt: Date.now() });
+    return { decisions: tabs.map((_, i) => ({ i, action: 'archive' })) };
+  }, () => tm.runAutoTriage({ trigger: 'idle' }));
+  assert.deepEqual(ordine(tm).sort(), ['blu', 'verde']);
+});
+
+test('il doppione si decide alla risposta: chiusa a mano la copia da tenere, l’altra resta', async () => {
+  const tm = gestore();
+  tm.tabs.find((t) => t.id === 'verde').lastInteractionAt = tm._riapertaAlle - 1000;
+  tm.tabs.push({ id: 'verde2', url: 'https://verde.example/', title: 'verde2', identityColor: VERDE, view: {}, _dallaSessione: true, lastInteractionAt: tm._riapertaAlle - 3_600_000 });
+  const esito = await conDecisione(async ({ tabs }) => {
+    tm.tabs = tm.tabs.filter((t) => t.id !== 'verde');
+    return { decisions: tabs.map((_, i) => ({ i, action: 'keep' })) };
+  }, () => tm.runAutoTriage({ trigger: 'reopen' }));
+  assert.equal(esito.archived, 0);
+  assert.ok(ordine(tm).includes('verde2'), 'chiusa la copia tenuta, la pulizia ha chiuso anche l’altra');
 });
 
 test('l’avviso di una pulizia che ha chiuso schede le riapre con «Riapri», una volta e senza doppioni', async () => {
@@ -210,6 +245,100 @@ test('l’ultimo uso di ogni scheda va nella sessione, al minuto', () => {
   const s = tm.sessionState();
   assert.equal(s.usate.length, s.tabs.length);
   assert.deepEqual(s.usate, ['2026-10-20T10:37:00.000Z', null, null]);
+});
+
+// #349.1 — senza, alla riapertura l'articolo lasciato a metà arrivava al giudizio come una pagina mai letta.
+test('fin dove era arrivata la lettura va nella sessione, e lo 0 no', () => {
+  const tm = gestore();
+  tm.tabs[0].scrollPct = 47;
+  // Riaperta e non ancora toccata: la pagina ricaricata sta in cima, la lettura è quella salvata.
+  Object.assign(tm.tabs[1], { scrollPct: 0, _scrollIgnoto: true, _letturaSalvata: 62 });
+  tm.tabs[2].scrollPct = 0;
+  assert.deepEqual(tm.sessionState().letture, [47, 62, null]);
+});
+
+test('la lettura salvata arriva al giudizio finché l’utente non tocca la scheda', async () => {
+  const tm = gestore();
+  delete tm._gatherTriageInput;
+  Object.assign(tm.tabs[1], { scrollPct: 0, _scrollIgnoto: true, _letturaSalvata: 62 });
+  Object.assign(tm.tabs[2], { scrollPct: 0, _scrollIgnoto: true, _letturaSalvata: null });
+  let [verde, rosso] = await tm._gatherTriageInput([tm.tabs[1], tm.tabs[2]]);
+  assert.equal(verde.scrollPct, 62);
+  assert.equal(rosso.scrollPct, null);
+  tm.setTabActivity('verde', { scrollPct: 3 });
+  [verde] = await tm._gatherTriageInput([tm.tabs[1]]);
+  assert.equal(verde.scrollPct, 62, 'lo scroll della pagina ricaricata non è un gesto');
+  tm.setTabActivity('verde', { lastInteractionAt: Date.now(), scrollPct: 8 });
+  [verde] = await tm._gatherTriageInput([tm.tabs[1]]);
+  assert.equal(verde.scrollPct, 8);
+});
+
+test('la sessione riaperta rimette a ogni scheda la sua lettura, e la pagina riparte da lì', async () => {
+  const tm = gestore();
+  delete tm._gatherTriageInput;
+  const viste = [];
+  const salvata = { tabs: ['https://a.example/', 'https://b.example/', 'https://c.example/'], letture: [55, 'molto', 140], visioni: [null, 30, -2], activeIndex: 0 };
+  const prima = globalThis.SN_STORAGE;
+  globalThis.SN_STORAGE = { getRaw: async () => salvata, setRaw: async () => {} };
+  try {
+    Object.assign(tm, {
+      tabs: [], _sessioneDaLeggere: true, visite: { giaVista() {} },
+      codaRiapertura: { accoda() {}, avanti() {}, finita: () => new Promise(() => {}) },
+      activate() {}, _persistSession() {}, _maybeTriageOnReopen() {},
+      openTab(url, opz) {
+        const t = { id: `t${viste.length}`, url, _salvataPer: url, view: { webContents: {} }, scrollPct: 0, restoreScrollPct: opz.restoreScrollPct ?? null };
+        viste.push(opz.restoreScrollPct ?? null);
+        tm.tabs.push(t);
+        return t.id;
+      },
+    });
+    assert.equal(await tm.restoreSession(), true);
+  } finally {
+    globalThis.SN_STORAGE = prima;
+  }
+  assert.deepEqual(viste, [55, null, null]);
+  assert.deepEqual(tm.tabs.map((t) => t._letturaSalvata), [55, null, null]);
+  const giudizio = await tm._gatherTriageInput(tm.tabs);
+  assert.deepEqual(giudizio.map((g) => g.scrollPct), [55, null, null]);
+  assert.deepEqual(giudizio.map((g) => g.mediaPct), [null, 30, null]);
+});
+
+test('fin dove è arrivato il video va nella sessione e al giudizio, e resta della sua pagina', async () => {
+  const tm = gestore();
+  delete tm._gatherTriageInput;
+  tm.setTabActivity('blu', { mediaPct: 41.6 });
+  // Riaperta: la pagina riparte senza suonare, e un clic non azzera quello che era stato visto.
+  Object.assign(tm.tabs[1], { _mediaSalvata: 70 });
+  tm.setTabActivity('verde', { lastInteractionAt: Date.now() });
+  tm.setTabActivity('rosso', { mediaPct: 0 });
+  assert.deepEqual(tm.sessionState().visioni, [42, 70, null]);
+  let giudizio = await tm._gatherTriageInput(tm.tabs);
+  assert.deepEqual(giudizio.map((g) => g.mediaPct), [42, 70, 0]);
+  // Un'altra pagina nella stessa scheda non si porta dietro il video di prima.
+  tm.tabs[0].url = 'https://blu.example/altra';
+  tm.tabs[1].url = 'https://verde.example/altra';
+  giudizio = await tm._gatherTriageInput(tm.tabs.slice(0, 2));
+  assert.deepEqual(giudizio.map((g) => g.mediaPct), [null, null]);
+});
+
+// #349.4 — portata su un'altra pagina senza toccarla, la scheda riaperta salvava la pagina nuova come letta fin lì.
+test('la lettura salvata resta della sua pagina: su un’altra non va né al giudizio né nella sessione', async () => {
+  const tm = gestore();
+  delete tm._gatherTriageInput;
+  Object.assign(tm.tabs[1], { scrollPct: 0, _scrollIgnoto: true, _letturaSalvata: 47 });
+  // Da un archivio o da una copia: la posizione da rimettere a fine caricamento è la lettura finché la pagina non arriva.
+  Object.assign(tm.tabs[2], { scrollPct: 0, restoreScrollPct: 63 });
+  tm.tabs[1].url = 'https://verde.example/#commenti';
+  assert.deepEqual(tm.sessionState().letture, [null, 47, 63], 'l’ancora non cambia pagina');
+  tm.tabs[1].url = 'https://altro.example/pagina';
+  tm.tabs[2].url = 'https://rosso.example/altra';
+  assert.deepEqual(tm.sessionState().letture, [null, null, null]);
+  // La riaperta col riavvio non sa fin dove; l'altra dice la posizione vera della pagina nuova.
+  const giudizio = await tm._gatherTriageInput(tm.tabs.slice(1));
+  assert.deepEqual(giudizio.map((g) => g.scrollPct), [null, 0]);
+  // Tornata sulla pagina su cui era stata misurata, senza essere toccata, la lettura è di nuovo quella.
+  tm.tabs[1].url = 'https://verde.example';
+  assert.equal(tm.sessionState().letture[1], 47);
 });
 
 test('un’ora d’uso nel futuro mandata dalla pagina non resta sulla scheda', () => {

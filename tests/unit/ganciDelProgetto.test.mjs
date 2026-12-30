@@ -4,6 +4,7 @@
 import '../helpers/senzaSessione.mjs';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
@@ -133,8 +134,9 @@ test('installa: i ganci del progetto entrano con la cecità, una volta sola, e q
   const attesi = ganciDelProgetto(work).hooks;
   for (const ev of Object.keys(attesi)) assert.deepEqual(riportati(hooks, ev), attesi[ev], `${ev}: una volta sola dopo due installazioni`);
   assert.deepEqual(hooks.PostToolUse[0], mio, 'i ganci dell utente restano');
-  for (const ev of ['PreToolUse', 'PostToolUse', 'ConfigChange']) {
-    assert.equal(hooks[ev].filter((g) => g.hooks.some((h) => h.command.includes(ETICHETTA))).length, 1, `${ev}: la cecità c'è ancora`);
+  // PreToolUse ne ha due: Agent e notifiche, e TaskStop con il suo comando.
+  for (const [ev, n] of [['PreToolUse', 2], ['PostToolUse', 1], ['ConfigChange', 1]]) {
+    assert.equal(hooks[ev].filter((g) => g.hooks.some((h) => h.command.includes(ETICHETTA))).length, n, `${ev}: la cecità c'è ancora`);
   }
 
   const ridotto = temporanea('filo-ganci-ridotto-');
@@ -155,6 +157,6 @@ test('installa: i ganci del progetto entrano con la cecità, una volta sola, e q
 });
 
 test('cablaggio: il preflight passa il checkout di Filo a chi installa la cecità', () => {
-  const src = readFileSync(join(RADICE, 'scripts', 'dispatch.mjs'), 'utf8');
+  const src = sorgenteDispatch(RADICE);
   assert.match(src, /installaCecita\(\{[^}]*progetto: ROOT/);
 });

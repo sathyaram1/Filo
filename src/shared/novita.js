@@ -34,7 +34,7 @@
     const PN = global.SN_PATCH_NOTES;
     const tutte = Array.isArray(notes) ? notes : (PN ? PN.NOTES : []);
     const cmp = PN ? PN.cmpVersion : (a, b) => (a === b ? 0 : (a < b ? -1 : 1));
-    const riga = PN && PN.riga ? PN.riga : (r) => ({ testo: String(r), segnalazione: null });
+    const riga = PN && PN.riga ? PN.riga : (r) => ({ testo: String(r), segnalazioni: [] });
     return tutte
       .filter((n) => n && n.version && (!current || cmp(n.version, current) <= 0))
       .slice()
@@ -93,6 +93,22 @@
     return meglio;
   }
 
+  // Le parole di `vocabolario` che somigliano di più a un termine, a pari merito: solo le più vicine, così «agiornamento»
+  // non pesca anche «ragionamento». È la regola dei refusi di ogni ricerca (la usano anche i fogli di calcolo).
+  function simili(termine, vocabolario) {
+    const max = tolleranza(termine);
+    let migliore = max;
+    let out = [];
+    if (!max) return out;
+    for (const p of vocabolario) {
+      const d = scarto(termine, p, migliore);
+      if (d > migliore) continue;
+      if (d < migliore) { migliore = d; out = []; }
+      out.push(p);
+    }
+    return out;
+  }
+
   function paroleDi(testo) {
     return testo.match(/[\p{L}\p{N}]+/gu) || [];
   }
@@ -132,19 +148,9 @@
     const voci = vociDi(lista);
     const esatto = (t) => voci.some((x) => x.testo.includes(t) || x.intestazione.includes(t));
     const regole = ts.map((t) => {
-      const max = tolleranza(t);
-      if (!max || esatto(t)) return { t, simili: null };
-      // Le parole diverse del registro sono poche migliaia: la somiglianza si misura su quelle, non riga per riga, e
-      // si tengono solo le più vicine, così «agiornamento» non pesca anche «ragionamento».
-      let migliore = max + 1;
-      const per = new Map();
-      for (const p of vocabolarioDi(lista)) {
-        const d = scarto(t, p, max);
-        if (d > max) continue;
-        per.set(p, d);
-        if (d < migliore) migliore = d;
-      }
-      return { t, simili: new Set([...per].filter(([, d]) => d === migliore).map(([p]) => p)) };
+      if (!tolleranza(t) || esatto(t)) return { t, simili: null };
+      // Le parole diverse del registro sono poche migliaia: la somiglianza si misura su quelle, non riga per riga.
+      return { t, simili: new Set(simili(t, vocabolarioDi(lista))) };
     });
     const prende = (x, reg) => (reg.simili
       ? x.parole.some((p) => reg.simili.has(p))
@@ -191,5 +197,5 @@
     return righe.join('\n');
   }
 
-  global.SN_NOVITA = { piega, dataLeggibile, uscite, termini, distanza, filtra, tratti, testoVersione };
+  global.SN_NOVITA = { piega, dataLeggibile, uscite, termini, distanza, simili, filtra, tratti, testoVersione };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

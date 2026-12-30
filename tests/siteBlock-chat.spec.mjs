@@ -37,8 +37,8 @@ test('tre NAVIGA nello stesso giro: le schede nascono insieme, non una dopo il c
   await lista(shell, ['blocked.test']);
   const urls = ['/a', '/b', '/c'].map((p) => rete.pagina('libero.test', p, `<h1>${p}</h1>`, { ritardoMs: 800 }));
   const page = await home(app);
-  // Le aperture riuscite chiudono il turno (#1130): la frase va scritta insieme.
-  await modelloFinto(app, [{ text: 'Aperte.', toolCalls: urls.map((u, i) => naviga(u, `n${i}`, { background: true })) }]);
+  // Un'apertura in una scheda dietro non chiude il turno (#575): il modello riparte e lo chiude lui.
+  await modelloFinto(app, [{ toolCalls: urls.map((u, i) => naviga(u, `n${i}`, { background: true })) }, { text: 'Aperte.' }]);
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     globalThis.__nascite = [];
@@ -57,7 +57,7 @@ test('tre NAVIGA nello stesso giro: le schede nascono insieme, non una dopo il c
   }
 });
 
-test('NAVIGA fermata dalla lista: andata via la notifica, «Apri comunque» resta in chat e apre il sito una volta sola', async ({ app, shell, rete }) => {
+test('NAVIGA fermata dalla lista: uscita la notifica dall\'angolo, «Apri comunque» resta in chat e apre il sito una volta sola', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);
   await lista(shell, ['blocked.test']);
   const bersaglio = rete.pagina('blocked.test', '/', '<h1>SITO</h1>');
@@ -68,7 +68,9 @@ test('NAVIGA fermata dalla lista: andata via la notifica, «Apri comunque» rest
     await chiedi(page, 'apri quella pagina');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Non l’ho aperta' })).toBeVisible({ timeout: 20_000 });
     expect(await risposteAlModello(app, 1)).toContain('sotto la tua risposta c\'è «Apri comunque»');
-    await expect(shell.locator('.shell-notif', { hasText: 'Sito bloccato' })).toHaveCount(0, { timeout: 8000 });
+    // Nella home la notifica lascia l'angolo e vola in cima alla colonna delle carte (#2390).
+    await expect(shell.locator('.shell-notif:not([data-luogo="colonna"])', { hasText: 'Sito bloccato' })).toHaveCount(0, { timeout: 8000 });
+    await expect(page.locator('#accade > .dash-carta[data-tipo="cornice"]', { hasText: 'Sito bloccato' })).toHaveCount(1);
     const bottone = page.getByRole('button', { name: /^Apri comunque/ });
     await expect(bottone).toBeVisible();
     await bottone.dblclick();
@@ -80,7 +82,34 @@ test('NAVIGA fermata dalla lista: andata via la notifica, «Apri comunque» rest
   }
 });
 
-const ponteLento = (bersaglio, ms) => `<h1>Stai lasciando il sito…</h1><script>setTimeout(() => location.replace(${JSON.stringify(bersaglio)}), ${ms})</script>`;
+// #1685.5 — riaperta, la chat ridisegna i bottoni con la stessa scelta della risposta in diretta.
+test('NAVIGA fermata dalla lista: riaperta la chat dopo un riavvio, «Apri comunque» c\'è ancora e apre il sito', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await lista(shell, ['blocked.test']);
+  const bersaglio = rete.pagina('blocked.test', '/', '<h1>SITO</h1>');
+  const page = await home(app);
+  await modelloFinto(app, [{ toolCalls: [naviga(bersaglio)] }, { text: 'Non l’ho aperta: è fra i siti che hai bloccato.' }]);
+  try {
+    await chiedi(page, 'apri quella pagina bloccata');
+    await expect(page.getByRole('button', { name: /^Apri comunque/ })).toBeVisible({ timeout: 20_000 });
+    await turnoFinito(page);
+    const chat = (await app.evaluate(() => globalThis.SN_FILO_CHATS.list()))
+      .find((c) => c.messages.some((m) => m.text === 'apri quella pagina bloccata'));
+    await app.evaluate((_e, c) => globalThis.SN_CONTESTO_FILO.dimentica(c), chat.id);
+    await app.evaluate((_e, c) => globalThis.SN_CLOSE_FILO_CHAT(c), chat.id);
+    await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chat.id)}`);
+    await expect(page.locator('.dash-bubble-user', { hasText: 'apri quella pagina bloccata' })).toBeVisible({ timeout: 8_000 });
+    const bottone = page.locator('.dash-bubble-filo').getByRole('button', { name: /^Apri comunque blocked\.test/ });
+    await expect(bottone, 'riaperta, il sito si apre ancora dal suo bottone').toHaveCount(1, { timeout: 5_000 });
+    await page.screenshot({ path: 'tests/.shots/chat-bottoni-riaperti-apri-comunque.png' });
+    await bottone.click();
+    await expect.poll(async () => (await suBloccato(app)).length, { timeout: 8000 }).toBe(1);
+  } finally {
+    await ripristina(app);
+  }
+});
+
+const ponteLento =(bersaglio, ms) => `<h1>Stai lasciando il sito…</h1><script>setTimeout(() => location.replace(${JSON.stringify(bersaglio)}), ${ms})</script>`;
 
 test('la pagina aperta da NAVIGA che più tardi si sposta da sé sul sito della lista: la chat lo dice, e il modello al turno dopo', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);

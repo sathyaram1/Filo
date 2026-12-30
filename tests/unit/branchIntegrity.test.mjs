@@ -1,7 +1,6 @@
-// Integrità del ramo nelle routine — spec: ROUTINE-BRANCH-INTEGRITY.md
+// Integrità del ramo nelle routine.
 //
-// Ogni test corrisponde a un punto della spec (A/B/C/D/E) e alla sezione
-// "Verifica". Girano su repo git temporanei con un finto `origin` (un bare
+// Girano su repo git temporanei con un finto `origin` (un bare
 // repo): niente rete, niente Electron, millisecondi.
 //
 // Perché questi assert e non altri (CLAUDE.md § "Test che servono davvero"):
@@ -11,6 +10,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -26,7 +26,7 @@ import {
   readBranchState, writeBranchState,
   writeExpectation, readExpectation, clearExpectation, expectationFile,
   ensureSessionExcludes, SESSION_MARKERS,
-  sealCurrentWork, findStateIdByBranch,
+  sealCurrentWork, findStateIdByBranch, rigaDiErrore,
 } from '../../scripts/lib/branch-integrity.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -80,12 +80,14 @@ describe('A — nomi di branch unici per tentativo', () => {
     assert.ok(t2 > t1, 'i nomi devono ordinarsi come il tempo, per l’archeologia');
   });
 
-  test('un lavoro nuovo nasce sempre dalla linea principale (niente basi feature/N)', () => {
-    // I sotto-feedback e il Modello B sono aboliti (SPEC-RIDISEGNO-MAX.md §1):
+  test('un lavoro nuovo nasce dalla linea principale, dal suo tentativo precedente o dal ramo legato (niente basi feature/N)', () => {
+    // I sotto-feedback e il Modello B sono aboliti:
     // se preferredBase o le basi feature/* riappaiono, questo diventa rosso.
-    const src = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
+    const src = sorgenteDispatch(ROOT);
     assert.ok(!src.includes('preferredBase'), 'dispatch non deve più calcolare basi dal numero del feedback');
-    assert.match(src, /base: '',/, 'la base del branch di un lavoro nuovo è la linea principale');
+    assert.match(src, /const sorgente = precedenti\.scelto \|\| \(legato\.stato === 'presente' \? \{ ramo: legato\.ramo, propri: legato\.propri \} : null\);/,
+      'la base di un lavoro nuovo è il tentativo precedente dello stesso feedback (#2152), se no il ramo legato (#2516)');
+    assert.match(src, /base: sorgente \? sorgente\.ramo : '',/, 'e senza nessuno dei due la linea principale');
   });
 });
 
@@ -140,6 +142,59 @@ describe('A — posizionarsi sul branch (prepareBranch)', () => {
     git(work, ['branch', 'worker/gia-usato']);
     const r = prepareBranch({ root: work, branch: 'worker/gia-usato', create: true });
     assert.equal(r.ok, false, 'riusare un nome riporterebbe il guasto che il nome unico elimina');
+  });
+
+  // Il ramo del biglietto (#1632): il nome è già deciso, si riprende se c'è e nasce solo se non c'è da nessuna parte.
+  test('ramo del biglietto solo in locale: si riprende, non si rifà da main', () => {
+    const { work } = makeRepo();
+    git(work, ['checkout', '-q', '-b', 'worker/del-biglietto']);
+    const sha = commit(work, 'locale.txt', 'non spinto\n');
+    git(work, ['checkout', '-q', 'main']);
+    const r = prepareBranch({ root: work, branch: 'worker/del-biglietto', createIfMissing: true, checkpoint: sha });
+    assert.equal(r.ok, true, r.message);
+    assert.equal(r.ripreso, true);
+    assert.equal(currentBranch(work), 'worker/del-biglietto');
+    assert.equal(r.head, sha);
+  });
+
+  test('ramo del biglietto con origin che non risponde: guasto temporaneo, niente ramo nato da main', () => {
+    const { work, base } = makeRepo();
+    git(work, ['remote', 'set-url', 'origin', resolve(base, 'non-esiste.git')]);
+    const r = prepareBranch({ root: work, branch: 'worker/del-biglietto', createIfMissing: true });
+    assert.equal(r.ok, false);
+    assert.equal(r.kind, 'transient', 'con la rete giù non si sa se il ramo c\'è: si riprova, non si rifà');
+    assert.equal(currentBranch(work), 'main');
+    assert.equal(git(work, ['branch', '--list', 'worker/*']), '');
+  });
+
+  // Con origin muto la base sarebbe la linea principale dell'ultimo scaricamento, magari di giorni prima (#1779.1).
+  test('lavoro nuovo con origin che non risponde: guasto temporaneo, niente ramo nato da una main vecchia', () => {
+    const { work, base } = makeRepo();
+    git(work, ['remote', 'set-url', 'origin', resolve(base, 'non-esiste.git')]);
+    const branch = newWorkBranch('feed-muto');
+    const r = prepareBranch({ root: work, branch, create: true });
+    assert.equal(r.ok, false);
+    assert.equal(r.kind, 'transient');
+    assert.match(r.message, /main/);
+    assert.equal(currentBranch(work), 'main');
+    assert.equal(git(work, ['branch', '--list', 'worker/*']), '');
+  });
+
+  test('rigaDiErrore: la riga del motivo, senza credenziali, ricopiabile dentro --guasto "…"', () => {
+    const stderr = 'warning: redirecting\nfatal: unable to access \'https://x-access-token:segreto@github.com/o/r.git/\': Could not resolve host: github.com\n';
+    const riga = rigaDiErrore(stderr);
+    assert.match(riga, /^fatal: unable to access/);
+    assert.ok(!riga.includes('segreto'), riga);
+    assert.equal(rigaDiErrore('fatal: \'C:\\Users\\agenti AI\\o.git\' "x" `y` $z'), 'fatal: \'C:/Users/agenti AI/o.git\' \'x\' \'y\' \'z');
+    assert.equal(rigaDiErrore('\n\n', 'fetch fallito'), 'fetch fallito');
+  });
+
+  test('lavoro nuovo da una base che su origin non c\'è: si ripiega sulla linea principale come prima', () => {
+    const { work } = makeRepo();
+    const branch = newWorkBranch('feed-base');
+    const r = prepareBranch({ root: work, branch, create: true, base: 'feature/sparita' });
+    assert.equal(r.ok, true, r.message);
+    assert.equal(r.base, 'origin/main');
   });
 
   // Gli endpoint di fusione del server rifiutano già `main`; qui il controllo
@@ -690,10 +745,10 @@ describe('B — l’identità attesa esposta alla guardia', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('E — un guasto non si traveste da giornata tranquilla', () => {
   // La distinzione "coda vuota ≠ coda illeggibile" (incidente #310+) vive nel
-  // SERVER dal ridisegno (SPEC-RIDISEGNO-MAX.md §1): la coda si legge solo là,
+  // SERVER dal ridisegno: la coda si legge solo là,
   // functions/src/routine/queue.js + select.js. Qui resta il presidio locale.
   test('dispatch senza biglietto dichiara il guasto invece di scegliere da sé', () => {
-    const src = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
+    const src = sorgenteDispatch(ROOT);
     assert.match(src, /routineFault/, 'i guasti si dichiarano con la loro specie, non si inghiottono');
     assert.match(src, /nessun biglietto/, 'senza biglietto non si lavora: nessun cammino alternativo');
     assert.ok(!src.includes('next-feedback'),

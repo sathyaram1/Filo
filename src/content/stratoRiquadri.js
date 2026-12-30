@@ -8,8 +8,8 @@
   const S = global.SN_STRATO_RIQUADRI;
   if (!S) return;
   // L'Aiuto non c'è: Esc non lo chiude, nemmeno quando stava nella pagina, e sulla pagina sotto il tasto resta suo.
-  const RADICI = '.sn-fb-overlay, .sn-editbox-overlay, .sn-rt-overlay, .sn-popup';
-  const MODALI = '.sn-fb-overlay, .sn-editbox-overlay, .sn-rt-overlay';
+  const RADICI = '.sn-fb-overlay, .sn-editbox-overlay, .sn-rt-overlay, .sn-tr-overlay, .sn-popup';
+  const MODALI = '.sn-fb-overlay, .sn-editbox-overlay, .sn-rt-overlay, .sn-tr-overlay';
 
   // La pagina sotto, per il feedback e le bozze: la manda il main con ogni apertura.
   global.SN_PAGINA_SOTTO = S.pagina || null;
@@ -44,19 +44,27 @@
     } else if (d.tipo === 'risposta') {
       global.SN_POPUP?.openStreaming({
         action: dati.action, payload: dati.payload || {}, anchor: dati.anchor || undefined, title: dati.title || '',
+        seguito: typeof dati.seguito === 'string' ? dati.seguito : '',
       });
+    } else if (d.tipo === 'trascrizione') {
+      if (dati.dataUrl) global.SN_TRASCRIZIONE?.apri({ dataUrl: dati.dataUrl, rect: dati.rect || null });
     } else if (d.tipo === 'aiuto') {
       const SB = global.SN_SIDEBAR;
       // Il campo da valutare resta nella pagina sotto: qui arriva il suo testo e il numero con cui chiederle il resto.
-      if (dati.valuta) SB?.valuta({ campo: { sotto: String(dati.valuta.campo) }, testo: String(dati.valuta.testo || '') });
+      if (dati.valuta) SB?.valuta({ campo: { sotto: String(dati.valuta.campo) }, testo: String(dati.valuta.testo || ''), blocchi: !!dati.valuta.blocchi });
       else SB?.open(dati.invocazione || undefined);
       if (dati.allegati) Promise.resolve(SB?.allegaDaFuori?.(dati.allegati)).catch(() => {});
     }
+    // Detto anche se non cambia niente (l'Aiuto già aperto): è il segnale al main che il riquadro c'è, e la tastiera
+    // trattenuta dalla richiesta passa a lui invece di tornare al sito dopo secondi.
+    detto = '';
     riferisci();
   }
 
   // Dalla pagina sotto al suo Aiuto, che sta qui (#1509.3).
   S.onAiuto?.((d) => global.SN_SIDEBAR?.dallaPagina?.(d));
+
+  S.onAddio?.(() => global.SN_FEEDBACK_UI?.paginaVia());
 
   // Esc premuto sulla pagina: si chiude il riquadro più in alto, come se il tasto fosse arrivato qui.
   S.onEsc(() => {

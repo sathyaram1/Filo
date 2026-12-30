@@ -112,8 +112,8 @@ test('l\'iter di lavorazione è delle routine', () => {
 });
 
 test('il passo diretto todo→done di una routine è ritirato (era del pianificatore)', () => {
-  // Il pianificatore che spezzava le spec in sotto-feedback non esiste più
-  // (SPEC-RIDISEGNO-MAX.md §1): nessuna routine va da todo a done in un passo.
+  // Il pianificatore che spezzava le spec in sotto-feedback non esiste più:
+  // nessuna routine va da todo a done in un passo.
   assert.ok(!FS.canTransition('todo', 'done', 'routine'));
   assert.ok(!FS.canTransition('todo', 'done', 'owner'));
   // La porta del ridisegno del lavoro (SPEC-RIDISEGNO-LAVORO.md §3): la
@@ -242,4 +242,14 @@ test('#476 — retrocompat: feedback storici senza enum grossolano', () => {
   assert.equal(FS.isResolvedForUser({ status: 'FENC1:abcdef' }), false);
   assert.equal(FS.isResolvedForUser({}), false);
   assert.equal(FS.isResolvedForUser(null), false);
+});
+
+// #2469: il server specchia il battito al più ogni mezz'ora, e fra due specchi passano fino a 40 minuti.
+test('un lavoro col battito specchiato 40 minuti fa resta attivo; dopo un battito perso in più no', () => {
+  const now = Date.parse('2026-11-14T10:00:00Z');
+  const fa = (min) => new Date(now - min * 60 * 1000).toISOString();
+  assert.equal(FS.isBeating({ status: 'working', beatAt: fa(40) }, now), true);
+  assert.equal(FS.isBeating({ status: 'working', beatAt: fa(49) }, now), true);
+  assert.equal(FS.isBeating({ status: 'working', beatAt: fa(51) }, now), false);
+  assert.equal(FS.isBeating({ status: 'working', beatAt: fa(60), workingSince: fa(5) }, now), true, 'vale l’ultimo segno di vita');
 });

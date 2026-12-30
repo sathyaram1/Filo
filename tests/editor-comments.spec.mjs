@@ -7,7 +7,8 @@
 // il SUCCESSO (lo span evidenziato esiste e avvolge il testo giusto), non
 // l'assenza di errori: prima del fix "riapertura" e "testo modificato" sono rossi.
 
-import { _electron as electron, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -88,6 +89,8 @@ test.beforeEach(async () => {
   const page = await openTab(EDITOR);
   await page.evaluate(() => { try { localStorage.removeItem('filo.editor.doc'); localStorage.removeItem('filo.editor.collection'); } catch (_) {} });
   await chiudiTutteLeSchede();
+  // Anche l'archivio: il foglio bianco cede ai documenti che ci trova, e si aprirebbe quello della prova prima.
+  await app.evaluate(() => globalThis.SN_STORAGE.setRaw('filo.editor.collection', null));
 });
 
 const commenta = (page) => strumento(page, 'comment');

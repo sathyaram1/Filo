@@ -13,6 +13,21 @@ const Y = require(join(ROOT, 'src', 'main', 'services', 'ytdlp.js'));
 
 const URL_SEGNALATO = 'https://www.youtube.com/watch?v=AOi9E5_T8Xc&list=RDAOi9E5_T8Xc&start_radio=1';
 
+// #3076 — un programma che non arriva o non parte ha una causa sua, e la causa breve non porta percorsi del disco.
+test('il perché di un programma mancante distingue computer, sito e rete', () => {
+  const e = (message, code) => Object.assign(new Error(message), code ? { code } : {});
+  assert.equal(Y.motivoProgramma(e('EPERM: operation not permitted, rename \'C:\\Users\\agenti AI\\x.parziale\'', 'EPERM')), 'bloccato');
+  assert.equal(Y.motivoProgramma(e('spawn UNKNOWN', 'UNKNOWN')), 'bloccato');
+  assert.equal(Y.motivoProgramma(e('spawn /x/yt-dlp ENOENT', 'ENOENT')), 'bloccato');
+  assert.equal(Y.motivoProgramma(e('HTTP 503 da https://github.com/x')), 'programma_sito');
+  assert.equal(Y.motivoProgramma(e('ENOSPC: no space left on device', 'ENOSPC')), 'spazio');
+  assert.equal(Y.motivoProgramma(e('net::ERR_CONNECTION_RESET')), 'programma');
+  assert.equal(Y.causaBreve('EPERM: operation not permitted, rename \'C:\\Users\\agenti AI\\x\''), 'EPERM');
+  assert.equal(Y.causaBreve('HTTP 404 da https://github.com/x'), 'HTTP 404');
+  assert.equal(Y.causaBreve('net::ERR_NETWORK_CHANGED'), 'net::ERR_NETWORK_CHANGED');
+  assert.equal(Y.causaBreve('qualcosa di strano'), '');
+});
+
 test('gli argomenti non passano mai l\'account né la configurazione dell\'utente, e l\'indirizzo resta un indirizzo', () => {
   const a = Y.argomenti({ url: URL_SEGNALATO, cartella: '/tmp/lavoro', ffmpeg: '/x/ffmpeg', nodo: '/x/filo' });
   for (const f of ['--ignore-config', '--no-plugin-dirs', '--no-playlist', '--newline']) assert.ok(a.includes(f), f);

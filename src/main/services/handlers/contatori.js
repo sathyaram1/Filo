@@ -3,6 +3,7 @@
 // Le pagine mandano solo nomi da elenchi chiusi e numeri: qui si rifiuta il resto.
 
 const { soloFilo, daFilo } = require('./origine');
+const { schedaIn } = require('../../schedaDellaPagina');
 const auth = require('../../auth/google-auth');
 const Servizio = require('../contatori');
 const Finestra = require('../contatoriFinestra');
@@ -10,6 +11,7 @@ const Sicurezza = require('../contatoriSicurezza');
 const HomePagina = require('../contatoriHomePagina');
 const MisureServizio = require('../contatoriServizio');
 const Strade = require('../contatoriStrade');
+const Tempi = require('../contatoriTempi');
 const Somme = require('../contatoriSomme');
 const Disco = require('../../shim/storage');
 const Registro = require('../registroCambi');
@@ -50,8 +52,7 @@ function seguiCrash(contatori, C) {
     for (const w of finestre()) {
       const incognito = !!w._filoIncognito;
       if (w.webContents === wc) return { dove: 'finestra', incognito };
-      const tm = w._filoTabs;
-      if (tm && Array.isArray(tm.tabs) && tm.tabs.some((t) => t.view && t.view.webContents === wc)) return { dove: 'scheda', incognito };
+      if (schedaIn(w._filoTabs, wc)) return { dove: 'scheda', incognito };
       // Le viste accanto alle schede (barra, assistente, menu) hanno la sessione di sempre anche in una finestra incognito.
       let figli = [];
       try { figli = (w.contentView && w.contentView.children) || []; } catch (_) {}
@@ -109,6 +110,9 @@ module.exports = function register(on, ctx) {
   // Le strade (#1468): da dove parte ogni azione, i tasti dei browser, il tasto destro, la cronologia, le pagine e l'Aiuto.
   const strade = Strade.crea({ contatori });
   globalThis.SN_CONTATORI_STRADE_MAIN = strade;
+  // I tempi di risposta (#3181): i gesti che misurano le superfici di Filo e le attese fra più viste.
+  const tempi = Tempi.crea({ contatori });
+  globalThis.SN_CONTATORI_TEMPI_MAIN = tempi;
   // Il servizio (#1472): politica dei modelli, chiavi, crediti, identità, accesso e segnalazioni; quello che è arrivato
   // prima, all'avvio, entra adesso.
   MisureServizio.avvia(MisureServizio.crea({ contatori }));
@@ -134,8 +138,9 @@ module.exports = function register(on, ctx) {
     if (prov && prov.via === 'migrazione') return;
     // «Sempre su questo sito» acceso o spento, da qualunque strada scelta da una persona (#1468): mai il sito.
     if (['mano', 'chat'].includes(C.viaDi(prov))) {
-      const prima = sitiDelMenu(c.oldValue);
-      const dopo = sitiDelMenu(c.newValue);
+      const intere = globalThis.SN_STORAGE.normalizza;
+      const prima = sitiDelMenu(intere(c.oldValue));
+      const dopo = sitiDelMenu(intere(c.newValue));
       for (const x of dopo) if (!prima.includes(x)) strade.nativo('menu_del_sito:sempre_acceso', { incognito });
       for (const x of prima) if (!dopo.includes(x)) strade.nativo('menu_del_sito:sempre_spento', { incognito });
     }
@@ -215,6 +220,8 @@ module.exports = function register(on, ctx) {
       if (k) contatori.finitaInCorso(k);
       return { ok: contatori.attivita(fine[0], fine[1]) };
     }
+    // L'errore si legge nella pagina, ma l'icona premuta può stare nella barra laterale: decide lei se è la sua.
+    if (m.misura === 'avviso' || m.misura === 'errore-modello') { try { ctx.winOf(sender)._filoTabs.barra.errore(); } catch (_) {} }
     const attese = { vistoMs: numero(m.vistoMs), fineMs: numero(m.fineMs) };
     let ok = false;
     switch (m.misura) {
@@ -246,8 +253,6 @@ module.exports = function register(on, ctx) {
       // I riquadri AI e l'Editor (#1465): la voce si costruisce dai soli campi degli elenchi, il resto del messaggio si perde.
       case 'riquadro': ok = contatori.riquadro(C.voceRiquadro(testo(m.cosa), m)); break;
       case 'reazione': ok = contatori.reazione(testo(m.voce)); break;
-      // L'unico rimedio dei crediti che resta nella pagina (#1472): apre il campo della chiave, il main non lo vede.
-      case 'rimedio-crediti': ok = testo(m.id) === 'chiave' && MisureServizio.misura('avviso', 'rimedio', 'chiave'); break;
       case 'copia': ok = contatori.copia(testo(m.ruolo)); break;
       case 'ricerca-web-tetto': ok = contatori.attivita('ricercaWeb', { da: 'aiuto', alTetto: true }); break;
       case 'suggerimento': ok = contatori.attivita('suggerimenti', { tipo: testo(m.tipo), posizione: numero(m.posizione), etaMs: numero(m.etaMs) }); break;
@@ -302,6 +307,22 @@ module.exports = function register(on, ctx) {
         ok: true,
         somme: await contatori.somme({
           idToken: await auth.getIdToken(), dal: testo(m.dal), al: testo(m.al), app: testo(m.app), os: testo(m.os), forza: m.forza === true,
+        }),
+      };
+    } catch (e) {
+      return { ok: false, error: String((e && e.message) || e) };
+    }
+  }));
+
+  on(MSG.CONTATORI_TEMPI, soloFilo(async (msg) => {
+    if (!ctx.isAdmin()) return { ok: false, error: 'not_admin' };
+    const m = msg && typeof msg === 'object' ? msg : {};
+    try {
+      return {
+        ok: true,
+        tempi: await contatori.sommeTempi({
+          idToken: await auth.getIdToken(), dal: testo(m.dal), al: testo(m.al), app: testo(m.app), os: testo(m.os),
+          classe: testo(m.classe), confronto: testo(m.confronto), forza: m.forza === true,
         }),
       };
     } catch (e) {

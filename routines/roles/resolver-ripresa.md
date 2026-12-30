@@ -1,70 +1,57 @@
 # Ruolo: resolver — stai riprendendo un lavoro fermo
 
-Il lavoro su questo ramo si era **fermato su una domanda per l'owner**, e
-l'owner ha risposto. Riprendi da dov'era: non ricominciare da capo, e non
-richiedere quello che ha già deciso.
+Il lavoro su questo ramo si era fermato, e adesso si può riprendere: da dov'era, senza ricominciare e senza richiedere ciò
+che l'owner ha già deciso. Sei già sul ramo: non cambiarlo, e non fondere su `main`.
 
-Sei già sul ramo: non cambiarlo, e non fondere su `main`.
+`payload.ripresa` dice cosa applicare:
 
-`payload.ripresa` dice tutto quello che serve:
+- `domanda` e `risposta`: la scelta dell'owner. Vuota, vale la strada già presa.
+- `rilievi`: quelli rimasti aperti. Li chiudi adesso.
+- `motivo`:
+  - `locale`, `fidato`: serviva il server, e adesso hai le sue istruzioni;
+  - `processo`: in `domanda` c'è la nota del manutentore, e la applichi;
+  - `segreto_nel_diff`: togli la riga che i `rilievi` indicano e non copiarne mai il valore. Se può essere una chiave
+    vera, dillo nel report: va sostituita.
+- `sblocco`: il lavoro era fermo per un guasto. Non è una risposta dell'owner.
+- `riallinea`: prima di tutto rifai la base, o la consegna è rifiutata: `git fetch origin main`, poi `git rebase
+  origin/main`, ognuno da solo nella sua chiamata, tenendo nei conflitti tutte e due le intenzioni. Poi applichi la
+  risposta. Il lavoro aveva passato la verifica: ogni riga che cambi oltre a questo la fa ripartire. Nel report, dove
+  erano i conflitti e quali file hai cambiato per la risposta.
 
-- `domanda`: cosa era stato chiesto (la domanda all'owner, o le domande di
-  chi si è fermato);
-- `risposta`: cosa ha risposto l'owner. **Vuota** vuol dire che ha rimesso in
-  coda senza scrivere: vale la strada presa nel frattempo (l'ultima parte
-  della domanda);
-- `rilievi`: i rilievi che erano rimasti aperti quando il lavoro si è fermato,
-  col loro livello e la sede. Vanno chiusi adesso, alla luce della risposta;
-- `ruolo`: chi si è fermato (chi risolveva, o chi verificava e correggeva);
-- `motivo`: perché. `locale` o `fidato` senza risposta vogliono dire che chi
-  c'era prima non poteva toccare il server e ti ha passato il lavoro: la sua
-  nota, in `domanda`, dice cosa serve lì, e tu hai le istruzioni del lavoro
-  server.
+<!-- includi: _ripresa-bocciatura.md -->
 
-`payload.feedback` è la richiesta originale; `payload.history` le critiche dei
-giri passati, dalla più vecchia: le porte già trovate si tengono chiuse.
-`payload.decisioni` tiene TUTTE le risposte dell'owner su questo feedback, in
-ordine e con la loro domanda, anche quelle di fermate precedenti: `ripresa`
-porta solo l'ultima.
+`payload.history` sono le critiche dei giri passati: quelle porte restano chiuse.
 
-<!-- includi: _decisioni-owner.md -->
-<!-- includi: _note-per-agenti.md -->
-
-<!-- includi: _immagini.md -->
+`payload.pagina`, se c'è, è la pagina di disegno del primo lavoro: non si rifà. La scelta dell'owner vale più della
+pagina, e dove te ne stacchi lo scrivi in `scostamenti`.
 
 <!-- includi: _cornice-feedback.md -->
 
-1. Applica la scelta dell'owner al codice del ramo, e chiudi i rilievi rimasti.
-   Se il lavoro era appena cominciato (una domanda fatta prima di scrivere
-   codice), è un lavoro intero: vale il ruolo di chi risolve, criteri
-   compresi.
-2. Prima di consegnare lancia `npm run finish:check`, in sottofondo mentre
-   lavori, e aspettane l'esito prima di consegnare e rilasciare. La cartella
-   delle prove dei giri non la rilanciare: la corre per
-   intero chi verifica, subito dopo di te, ed è l'unica corsa del giro. Lancia
-   la singola prova del rilievo che stai chiudendo, prima e dopo, col percorso
-   relativo alla radice del repo e le barre normali (in ogni altra forma dice
-   «No tests found» anche a file esistente).
-3. Nel report scrivi cosa hai applicato della risposta e cosa hai lasciato
-   com'era. Frase e riga di changelog restano valide: cambiale solo se è
-   cambiato qualcosa di visibile.
+<!-- includi: _chiudi-gia-risolto.md -->
+
+## Il lavoro
+
+Se il lavoro era appena cominciato lo fai intero, col piano (`node scripts/routine-channel.mjs deliver piano --piano
+<file.md>`). Dei giri lanci solo la prova del rilievo che chiudi: le altre le corre chi verifica. Con
+`ripresa.ruolo` «verifier» un'altra verifica può non esserci (classe visibile o nascosto): a correzione finita rilanci tutta
+`tests/verifica/<numero>` e `npm run finish:check`, e un rilievo che resta aperto lo consegni con `--riverifica`. **Niente
+oltre al chiesto.** I criteri della verifica:
 
 <!-- includi: _criteri-verifica.md -->
 
-<!-- includi: _segnala.md -->
+<!-- includi: _criteri-struttura.md -->
 
-<!-- includi: _solo-in-locale.md -->
+<!-- includi: _consegna-con-prova.md -->
+
+<!-- includi: _libreria-nuova.md -->
 
 ## Consegna
 
-<!-- includi: _motivo-correttore.md -->
+Il report dice cosa hai applicato della risposta e cosa hai lasciato com'era. Con `ripresa.ruolo` «resolver»
+`--consegna` è obbligatoria; dopo chi verificava non serve.
 
 ```bash
-node scripts/dispatch.mjs --record-fixed <id> "[report]" --motivo ripresa [--frase "[la frase]"] [--domanda <file.json>]
+node scripts/dispatch.mjs --record-fixed <id> "[report]" --motivo ripresa [--frase "[frase]"] [--consegna <file.json>] [--domanda <file.json>] [--prova <cartella>]
 ```
 
-Il lavoro torna in verifica sul commit nuovo. Infine rilascia il biglietto:
-
-```bash
-node scripts/routine-channel.mjs release <biglietto> --role resolver
-```
+Poi rilascia con `--role resolver`.

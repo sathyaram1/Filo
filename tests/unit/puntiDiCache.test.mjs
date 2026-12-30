@@ -108,7 +108,7 @@ test('i giri di strumenti spostano l\'ultimo punto sull\'esito; un messaggio vuo
 
 test('le altre funzioni non hanno piano: un prompt che cambia tutto pagherebbe scritture mai rilette', () => {
   assert.equal(FC.pianoDellaCache(ACTIONS.HELP, [{ role: 'system', content: 'x'.repeat(5000) }, DOMANDA]), null);
-  assert.equal(FC.pianoDellaCache(ACTIONS.FILO_LESSON, [{ role: 'user', content: 'lezione' }]), null);
+  assert.equal(FC.pianoDellaCache(ACTIONS.FILO_CHAT_TRIAGE, [{ role: 'user', content: 'una chat finita' }]), null);
   assert.equal(FC.pianoDellaCache(ACTIONS.FILO_CHAT, []), null);
 });
 

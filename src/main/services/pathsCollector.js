@@ -318,16 +318,26 @@
     return { ok: true };
   }
 
+  // La porta delle uscite (#810.5, PERCORSO_CONDIVISO di urlExfil.js) giudica ciò che uscirebbe con ciò che la sessione
+  // ha letto: una password letta dalla pagina nel nome di un bottone resta qui. Senza porta non esce niente.
+  async function fermatoDallaPorta(porta, percorso) {
+    if (typeof porta !== 'function') return 'porta delle uscite assente';
+    let v = null;
+    try { v = await porta({ type: 'PERCORSO_CONDIVISO', ...percorso }); } catch (_) { v = null; }
+    if (!v || typeof v !== 'object') return 'porta delle uscite senza verdetto';
+    return v.blocca ? (v.frase || 'fermato dalla porta delle uscite') : '';
+  }
+
   // Non lancia: i fallimenti tornano come `reason` testuale, così il chiamante logga senza che
   // l'utente veda errori.
-  async function collectAndSave({ session, invokeAI }) {
+  async function collectAndSave({ session, invokeAI, porta }) {
     if (!session || typeof session !== 'object') {
       return { saved: false, reason: 'session vuota' };
     }
     // Si scopre PRIMA dei due modelli: chiederglielo costerebbe due chiamate per un percorso da
     // buttare. È la stessa porta del riquadrino, o le due risposte divergono.
-    const porta = await raccoglibile(session.rawUrl);
-    if (!porta.ok) return { saved: false, reason: porta.reason };
+    const sito = await raccoglibile(session.rawUrl);
+    if (!sito.ok) return { saved: false, reason: sito.reason };
     const domain = Safety._internal.domainOf(session.rawUrl);
     const initialUrl = Safety._internal.normalizedPath(session.rawUrl);
     const sanitizedSteps = Safety._internal.sanitizeSteps(session.rawSteps);
@@ -335,6 +345,9 @@
 
     const rawUserMessages = sanitizeUserMessages(session.rawUserMessages);
     if (!rawUserMessages.length) return { saved: false, reason: 'nessun messaggio utente raw' };
+    // Prima dei due modelli: un percorso da fermare non costa due chiamate.
+    const primaDeiModelli = await fermatoDallaPorta(porta, { domain, initialUrl, steps: sanitizedSteps });
+    if (primaDeiModelli) return { saved: false, reason: primaDeiModelli };
 
     // 1. intent guess: vede SOLO dati programmatici già sanitizzati.
     let guessedIntent = null;
@@ -369,15 +382,12 @@
     }
     if (!ok) return { saved: false, reason: 'judge ha rifiutato l\'intento' };
 
-    // 3. in coda. NON si invia adesso: vedi la testata.
+    // 3. in coda, con l'intento passato anche lui dalla porta. NON si invia adesso: vedi la testata.
+    const percorso = { domain, initialUrl, intent: guessedIntent, steps: sanitizedSteps };
+    const fermato = await fermatoDallaPorta(porta, percorso);
+    if (fermato) return { saved: false, reason: fermato };
     try {
-      const { id, piena, spenta } = await accoda({
-        domain,
-        initialUrl,
-        intent: guessedIntent,
-        steps: sanitizedSteps,
-        success: !!session.success,
-      });
+      const { id, piena, spenta } = await accoda({ ...percorso, success: !!session.success });
       if (spenta) return { saved: false, reason: MOTIVO_SPENTA };
       if (piena) return { saved: false, reason: 'coda dei percorsi piena' };
       return { saved: true, queued: true, id, intent: guessedIntent };

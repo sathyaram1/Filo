@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const URL = 'filo://manage/manage.html';
 const ORA = Date.now();
@@ -65,7 +66,7 @@ async function apri(openTab, { owner = true, elenco = null, falliscono = false, 
         cp.inviati.push(msg);
         const c = Object.assign({ id: 'C-9', numero: 9, tipo: 'manuale', stato: 'aperto', aperto: true, fiducia: 'fidato', creatoIl: Date.now(), biglietti: [] }, msg.compito);
         cp.aperti = cp.aperti.concat([c]).sort((a, b) => b.urgenza - a.urgenza);
-        return { ok: true, id: 'C-9' };
+        return Object.assign({ ok: true, id: 'C-9' }, cp.avviso ? { avviso: cp.avviso } : {});
       }
       if (msg && msg.type === 'compito_annulla') {
         cp.inviati.push(msg);
@@ -176,13 +177,16 @@ test('nuovo compito: si rifiuta prima di mandare, si crea con le scelte, compare
 test('tasto destro: le stesse azioni della riga, più nuovo compito e rilettura; Esc chiude il modulo', async ({ openTab }) => {
   const page = await apri(openTab);
   await righe(page, 'inAttesa').nth(1).click({ button: 'right' });
-  const voci = page.locator('.mg-ctxmenu .sn-select-option');
-  await expect(voci).toHaveText(['Mostra le chiamate', 'Annulla il compito', 'Copia il nome', 'Nuovo compito', 'Rileggi dal server']);
+  // A icone (#2555): le stesse voci (ogni icona seguita dalle varianti del suo verbo), la prima in cima.
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  await expect(menu.primaVoce).toHaveAttribute('aria-label', 'Mostra le chiamate');
+  expect((await menu.vociScritte()).sort()).toEqual(['Mostra le chiamate', 'Annulla il compito', 'Copia il nome', 'Nuovo compito', 'Rileggi dal server'].sort());
   const prima = await page.evaluate(() => window.__cp.letture);
-  await voci.filter({ hasText: 'Rileggi dal server' }).click();
+  await menu.scegli('Rileggi dal server');
   await expect.poll(() => page.evaluate(() => window.__cp.letture)).toBe(prima + 1);
   await righe(page, 'inAttesa').first().click({ button: 'right' });
-  await expect(voci.first()).toHaveText('Apri il feedback');
+  await expect(menu.primaVoce).toHaveAttribute('aria-label', 'Apri il feedback');
   await page.keyboard.press('Escape');
   await page.locator('#mgCpNuovoApri').click();
   await page.locator('#mgCpTitolo').press('Escape');
@@ -362,4 +366,40 @@ test('istanze dei ricorrenti e unioni col loro nome; chi aspetta dice perché; g
   await expect(page.locator('#mgCpNuovo')).toBeHidden();
   const crea = await page.evaluate(() => window.__cp.inviati.find((m) => m.type === 'compito_crea'));
   expect(crea.compito.ambito).toBe('notizie');
+});
+
+test('#2014: un compito si programma con «non prima di»: si rifiuta storto, parte con l’ora e la riga la dice', async ({ openTab }) => {
+  const page = await apri(openTab);
+  await page.locator('#mgCpNuovoApri').click();
+  await expect(page.locator('#mgCpQuando')).toHaveAttribute('placeholder', 'al suo turno');
+  await page.locator('#mgCpTitolo').fill('Revisione di sicurezza');
+  await page.locator('#mgCpIstruzioni').fill('Rileggi i canali delle routine.');
+  for (const [storto, motivo] of [['domani', /«domani» non è una data e ora/], ['30/02/2027 10:00', /non è un giorno o un'ora che esiste/], ['01/01/2020 09:00', /è già passato/]]) {
+    await page.locator('#mgCpQuando').fill(storto);
+    await page.locator('#mgCpCrea').click();
+    await expect(page.locator('#mgCpMsg')).toContainText(motivo);
+  }
+  expect(await page.evaluate(() => window.__cp.inviati.filter((m) => m.type === 'compito_crea').length)).toBe(0);
+
+  await page.locator('#mgCpQuando').fill('+2h');
+  await page.screenshot({ path: 'tests/.shots/manage-compiti-non-prima-di.png' });
+  const prima = Date.now();
+  await page.locator('#mgCpQuando').press('Enter');
+  await expect(page.locator('#mgCpNuovo')).toBeHidden();
+  const crea = await page.evaluate(() => window.__cp.inviati.find((m) => m.type === 'compito_crea'));
+  expect(crea.compito.nonPrimaDi).toBeGreaterThanOrEqual(prima + 2 * 60 * MIN);
+  expect(crea.compito.nonPrimaDi).toBeLessThanOrEqual(Date.now() + 2 * 60 * MIN);
+  const quando = await page.evaluate((ms) => window.SN_RICORRENTI.quandoTesto(ms), crea.compito.nonPrimaDi);
+  const nuovo = page.locator('.mg-cp-riga[data-id="C-9"]');
+  await expect(nuovo).toContainText(`non prima di ${quando}`);
+  await expect(nuovo.locator('.mg-cp-chiamata')).toHaveText(`Nessuna chiamata: non prima di ${quando}.`);
+  await page.locator('#mgCpNuovoApri').click();
+  await expect(page.locator('#mgCpQuando')).toHaveValue('', { timeout: 1000 });
+
+  // Un server che non registra l'ora non resta muto.
+  await page.evaluate(() => { window.__cp.avviso = 'Il server non ha confermato «non prima di»: il compito parte al suo turno.'; });
+  await page.locator('#mgCpTitolo').fill('Censimento');
+  await page.locator('#mgCpQuando').fill('+1d');
+  await page.locator('#mgCpCrea').click();
+  await expect(page.locator('#mgCpStato')).toHaveText('C-9: Il server non ha confermato «non prima di»: il compito parte al suo turno.');
 });

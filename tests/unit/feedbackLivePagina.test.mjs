@@ -118,5 +118,7 @@ test('le fusioni ferme stanno davanti, le altre nell\'ordine che avevano', () =>
   const fusioni = { pending: [{ id: 'r', feedbackId: 'c', num: '3' }] };
   const lista = [doc('a', 'design', { seq: 1 }), doc('b', 'design', { seq: 2 }), doc('c', 'revision_security', { seq: 3 })];
   assert.deepEqual(MR.fusioniFermeInCima(lista, { fusioni }).map((f) => f._id), ['c', 'a', 'b']);
-  assert.equal(MR.manageTabFor(lista[2], { fusioni }), 'inbox');
+  // Un lavoro con la fusione che aspetta l'owner si elenca in Aspettano (#3114), e si decide come nei Ricevuti.
+  assert.equal(MR.manageTabFor(lista[2], { fusioni }), 'waiting');
+  assert.equal(MR.schedaDiStato(lista[2], { fusioni }), 'inbox');
 });

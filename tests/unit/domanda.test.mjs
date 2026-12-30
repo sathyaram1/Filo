@@ -5,7 +5,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leggiArgomenti, leggiDomandaJson, soloDaFilo, messaggioErrore, formattaDomanda, formattaElenco, esegui, nonFidate, motivoNonFidate } from '../../scripts/domanda.mjs';
+import { leggiArgomenti, leggiDomandaJson, soloDaFilo, messaggioErrore, formattaDomanda, formattaElenco, esegui } from '../../scripts/domanda.mjs';
+import { nonFidate, motivoNonFidate } from '../../scripts/lib/domande-lette.mjs';
 
 const DOMANDA = {
   titolo: 'Archiviare il doppione?', priorita: 'importante', contesto: 'Due feedback uguali.',
@@ -33,7 +34,9 @@ function finto(risposte = {}) {
     },
     consegna: async (t, domanda) => { consegne.push({ t, domanda }); return risposte.consegna || { outcome: 'ok', id: 'D-7', num: 'D-7' }; },
     biglietto: async () => risposte.biglietto || '',
+    credenziale: async () => risposte.credenziale || { tipo: 'admin' },
     bigliettoLocale: async () => risposte.bigliettoLocale || '',
+    bigliettoLettura: async () => risposte.bigliettoLocale || '',
     sporca: async (cosa, motivi) => { sporcate.push({ cosa, motivi }); ordine.push('sporca'); return 'Biglietto della sessione sporcato.'; },
     leggiFile: (p) => { if (!(p in (risposte.file || {}))) throw Object.assign(new Error('no'), { code: 'ENOENT' }); return risposte.file[p]; },
     stdin: async () => risposte.stdin || '',
@@ -46,7 +49,7 @@ function finto(risposte = {}) {
 test('argomenti: forme ammesse e rifiuti con l’uso', () => {
   assert.deepEqual(leggiArgomenti(['chiedi', 'd.json']), { cmd: 'chiedi', file: 'd.json' });
   assert.deepEqual(leggiArgomenti(['mostra', 'D-12']), { cmd: 'mostra', id: 'D-12' });
-  assert.deepEqual(leggiArgomenti(['elenco', '--tutte']), { cmd: 'elenco', tutte: true });
+  assert.deepEqual(leggiArgomenti(['elenco', '--tutte']), { cmd: 'elenco', tutte: true, testiNonFidati: false });
   assert.deepEqual(leggiArgomenti(['rispondi', 'D-3', '--scelta', '2', '--testo', 'ok']), { cmd: 'rispondi', id: 'D-3', scelta: 1, testo: 'ok' });
   assert.deepEqual(leggiArgomenti(['consiglio', 'D-1', 'D-2', 'D-1']), { cmd: 'consiglio', ids: ['D-1', 'D-2'] });
   assert.ok(leggiArgomenti(['rispondi', 'D-3']).errore);
@@ -183,6 +186,26 @@ test('consiglio: le domande col consiglio di consenso restano fuori, le altre pa
   assert.match(f.out.join('\n'), /D-1: fatto, Archivia #8/);
 });
 
+// #1790.1: in blocco ogni esito si dice come nella risposta singola; una ripresa accodata non è «fatto».
+test('consiglio: una ripresa accodata si dice accodata, col numero e lo stato del lavoro', async () => {
+  const riprendi = { opzioni: [{ testo: 'Riprendi', azione: { tipo: 'riprendi', feedbackId: 'f1' } }], consiglio: { opzione: 0, perche: 'x' } };
+  const f = finto({
+    mostra: (d) => ({ ok: true, domanda: { id: d.id, ...riprendi }, riferimenti: { f1: { num: '#1482' } } }),
+    consiglio: { ok: true, esiti: [
+      { id: 'D-1', ok: true, etichetta: 'Riprendi #1482', esito: { ok: true, azione: { tipo: 'riprendi', feedbackId: 'f1' }, accodata: true, statoLavoro: 'todo' } },
+      { id: 'D-2', ok: true, etichetta: 'Riprendi #1482', esito: { ok: true, azione: { tipo: 'riprendi', feedbackId: 'f1' }, accodata: true, statoLavoro: 'design', aspetta: ['D-7'] } },
+      { id: 'D-3', ok: true, etichetta: 'Riprendi #1482', esito: { ok: true, azione: { tipo: 'riprendi', feedbackId: 'f1' } } },
+    ] },
+  });
+  assert.equal(await esegui(['consiglio', 'D-1', 'D-2', 'D-3'], f.io), 0);
+  const out = f.out.join('\n');
+  assert.match(out, /D-1: accodata: Riprendi #1482 con questa scelta \(#1482 non era fermo: è todo, la decisione resta accodata per il giro dopo\)/);
+  assert.match(out, /D-2: accodata: Riprendi #1482 con questa scelta \(#1482 resta fermo anche su D-7, e riparte con la risposta a quella\)/);
+  assert.match(out, /D-3: applicata: Riprendi #1482 con questa scelta/);
+  assert.doesNotMatch(out, /fatto/);
+  assert.equal(f.err.length, 0);
+});
+
 test('mostra: i testi degli agenti escono coi caratteri di controllo resi visibili, il pulsante dai dati', () => {
   const testo = formattaDomanda({
     id: 'D-9', stato: 'aperta', fiducia: 'non_fidato', priorita: 'bloccante',
@@ -234,7 +257,7 @@ test('chiedi da una sessione porta il segreto del biglietto locale: la fiducia l
   assert.equal(routine.chiamate.length, 0, 'col biglietto delle routine si passa dal canale, non da ownerDomande');
 });
 
-test('mostra ed elenco: stampare una domanda non fidata sporca la sessione prima; le fidate no', async () => {
+test('mostra ed elenco: stampare una domanda non fidata sporca la sessione prima; le fidate si nominano senza motivo di sporco', async () => {
   const sporca = finto({ mostra: { ok: true, domanda: { id: 'D-3', ...DOMANDA, fiducia: 'non_fidato' } } });
   assert.equal(await esegui(['mostra', 'D-3'], sporca.io), 0);
   assert.equal(sporca.sporcate.length, 1);
@@ -248,21 +271,23 @@ test('mostra ed elenco: stampare una domanda non fidata sporca la sessione prima
 
   const pulita = finto({ mostra: { ok: true, domanda: { id: 'D-6', ...DOMANDA, fiducia: 'fidato' } } });
   await esegui(['mostra', 'D-6'], pulita.io);
-  assert.equal(pulita.sporcate.length, 0);
+  // Il server decide se lasciarle radici (fidata per timbri): nominata, ma senza dire «non fidata».
+  assert.deepEqual(pulita.sporcate.map((x) => x.motivi), [['domande lette']]);
 
   const elenco = finto({ elenco: { ok: true, domande: [
     { id: 'D-1', titolo: 'a', priorita: 'bloccante', stato: 'aperta', fiducia: 'fidato' },
     { id: 'D-2', titolo: 'b', priorita: 'importante', stato: 'aperta', fiducia: 'non_fidato' },
     { id: 'D-7', titolo: 'c', priorita: 'importante', stato: 'aperta' },
   ] } });
-  assert.equal(await esegui(['elenco'], elenco.io), 0);
+  // I titoli non fidati escono solo con l'opzione (#2983).
+  assert.equal(await esegui(['elenco', '--titoli-non-fidati'], elenco.io), 0);
   assert.equal(elenco.sporcate.length, 1, 'una volta sola per tutto l’elenco');
   assert.match(elenco.sporcate[0].motivi[0], /2 domande non fidate \(D-2, D-7\)/);
   assert.deepEqual(elenco.ordine.slice(0, 2), ['sporca', 'scrivi']);
 
   const tutteFidate = finto({ elenco: { ok: true, domande: [{ id: 'D-1', titolo: 'a', priorita: 'bloccante', stato: 'aperta', fiducia: 'fidato' }] } });
   await esegui(['elenco'], tutteFidate.io);
-  assert.equal(tutteFidate.sporcate.length, 0);
+  assert.deepEqual(tutteFidate.sporcate.map((x) => x.motivi), [['domande lette']]);
 });
 
 test('il motivo dello sporco: pochi id e mai oltre il tetto del server', () => {
@@ -271,4 +296,70 @@ test('il motivo dello sporco: pochi id e mai oltre il tetto del server', () => {
   const m = motivoNonFidate(tanti);
   assert.match(m, /^testo di 400 domande non fidate \(D-1, .*D-10, …\)$/);
   assert.ok(`elenco delle domande: ${m}`.length <= 300);
+});
+
+test('#2542.1: mostra stampa i titoli delle assorbite, e la sessione si sporca per quelle non fidate che legge', async () => {
+  const f = finto({ mostra: { ok: true, domanda: { id: 'D-40', ...DOMANDA, fiducia: 'non_fidato', assorbite: ['D-41', 'D-42', 'D-43'] }, assorbite: [
+    { id: 'D-41', titolo: 'Il bordo delle schede', fiducia: 'fidato' }, { id: 'D-42', titolo: 'Il bordo dei riquadri', fiducia: 'non_fidato' },
+    { id: 'D-43', senzaTesto: true, illeggibile: true },
+  ] } });
+  assert.equal(await esegui(['mostra', 'D-40'], f.io), 0);
+  assert.match(f.out.join('\n'), /assorbe:\n {2}D-41 Il bordo delle schede \[fidata\]\n {2}D-42 Il bordo dei riquadri \[non fidata\]\n {2}D-43 \[illeggibile/);
+  assert.match(f.sporcate[0].motivi[0], /2 domande non fidate \(D-40, D-42\)/, 'la D-43 non ha dato testo');
+  assert.deepEqual(f.ordine, ['sporca', 'scrivi']);
+});
+
+test('#2542.1: una scelta su una domanda che ne assorbe altre dice che decide un caso solo; il consiglio lasciato fuori dice perché', async () => {
+  const opzioni = [{ testo: 'Archivia', azione: { tipo: 'archivia', feedbackId: 'f1' } }];
+  const q = { id: 'D-40', opzioni, consiglio: { opzione: 0, perche: 'x' }, assorbite: ['D-41', 'D-42'] };
+  const f = finto({
+    mostra: { ok: true, domanda: q },
+    rispondi: { ok: true, domanda: { ...q, stato: 'chiusa' }, esito: { ok: true, azione: opzioni[0].azione } },
+    consiglio: { ok: true, esiti: [{ id: 'D-40', ok: false, errore: 'con_proposta', dettaglio: 'porta una proposta per più casi: leggila e rispondi da sola' }] },
+  });
+  assert.equal(await esegui(['rispondi', 'D-40', '--scelta', '1'], f.io), 0);
+  assert.match(f.out.join('\n'), /solo per questa domanda: D-41, D-42, che assorbe, restano chiuse senza una risposta/);
+  assert.equal(await esegui(['consiglio', 'D-40', 'D-50'], f.io), 0);
+  assert.match(f.out.join('\n'), /D-40: non applicato \(con_proposta: porta una proposta per più casi/);
+});
+
+test('#2542: l’assorbimento si legge dal terminale nei due sensi', () => {
+  const q = { quando: () => 'ora' };
+  assert.match(formattaDomanda({ id: 'D-40', stato: 'aperta', titolo: 't', assorbite: ['D-41', 'D-42'] }, {}, q), /^assorbe: D-41, D-42$/m);
+  assert.match(formattaDomanda({ id: 'D-41', stato: 'superata', titolo: 't', esito: { ok: true, superata: 'assorbita in D-40', superataDa: 'D-40' } }, {}, q), /^assorbita in D-40$/m);
+  assert.match(formattaDomanda({ id: 'D-43', stato: 'superata', titolo: 't', esito: { ok: true, superataDa: 'D-44' } }, {}, q), /^superata da D-44$/m);
+  // Le assorbite di prima del legame hanno solo il motivo: il terminale le legge come la pagina.
+  assert.match(formattaDomanda({ id: 'D-45', stato: 'superata', titolo: 't', esito: { ok: true, superata: 'assorbita in D-40' } }, {}, q), /^assorbita in D-40$/m);
+  assert.match(formattaDomanda({ id: 'D-46', stato: 'superata', titolo: 't', esito: { ok: true, superata: 'altro', superataDa: 'D-40', assorbita: true } }, {}, q), /^assorbita in D-40$/m);
+});
+
+test('#2542.1: la proposta della revisione sta sopra il contesto, che racconta un caso solo', () => {
+  const s = formattaDomanda({ id: 'D-40', stato: 'aperta', titolo: 't', proposta: 'Un bordo solo per tutti.', contesto: 'I menu.', assorbite: ['D-41'] }, {}, { quando: () => 'ora' });
+  assert.match(s, /Proposta per tutti i casi\n\s+Un bordo solo per tutti\.\n\nContesto/);
+  assert.doesNotMatch(formattaDomanda({ id: 'D-40', stato: 'aperta', titolo: 't', contesto: 'I menu.' }, {}, { quando: () => 'ora' }), /Proposta/);
+});
+
+test('#2542.1: la proposta segue le regole del testo per l’owner, e il rifiuto dice cosa fare', () => {
+  const D = globalThis.SN_DOMANDE;
+  assert.deepEqual(D.validaProposta('  Un bordo solo.\n'), { ok: true, proposta: 'Un bordo solo.' });
+  for (const vuota of [undefined, null, '', ' \n ', 3, {}]) assert.equal(D.validaProposta(vuota).errore, 'proposta_mancante');
+  assert.equal(D.validaProposta('x'.repeat(D.TETTI.proposta)).ok, true);
+  const lunga = D.validaProposta('x'.repeat(D.TETTI.proposta + 1));
+  assert.equal(lunga.ok, false);
+  assert.match(lunga.dettaglio, new RegExp(String(D.TETTI.proposta)));
+  const file = D.validaProposta('Si cambia src/styles/tokens.css per tutti.');
+  assert.equal(file.ok, false);
+  assert.match(file.dettaglio, /tokens\.css/);
+  assert.doesNotMatch(file.dettaglio, /notePerAgenti/, 'nell’assorbimento quel campo non c’è');
+  assert.equal(D.validaProposta('Un bordo solo — per tutti.').ok, false);
+  assert.match(D.controllaTestoOwner({ contesto: 'In tokens.css.' }).dettaglio, /notePerAgenti/, 'per gli altri campi il rimedio resta');
+});
+
+test('#2542: chi ha assorbito una domanda lo dice una regola sola, col segno del server o il motivo di prima', () => {
+  const D = globalThis.SN_DOMANDE;
+  assert.equal(D.assorbitaIn({ stato: 'superata', esito: { superataDa: 'D-7', assorbita: true } }), 'D-7');
+  assert.equal(D.assorbitaIn({ stato: 'superata', esito: { superata: 'assorbita in D-8' } }), 'D-8');
+  assert.equal(D.assorbitaIn({ stato: 'superata', esito: { superataDa: 'D-9' } }), '', 'superata da una nata al suo posto');
+  assert.equal(D.assorbitaIn({ stato: 'aperta', esito: { superataDa: 'D-7', assorbita: true } }), '');
+  assert.equal(D.assorbitaIn(null), '');
 });

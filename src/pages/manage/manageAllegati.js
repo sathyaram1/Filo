@@ -43,39 +43,59 @@
       const AT = window.SN_FEEDBACK_ATTACH;
       const L = (AT && AT.LIMITI) || RIPIEGO;
       // Senza la lista condivisa il ripiego chiude: solo immagini raster.
-      const tipo = AT && typeof AT.classify === 'function' ? AT.classify(file)
-        : (/^image\/(png|jpe?g|gif|webp|bmp)$/i.test(file.type || '') ? 'image' : null);
+      const IC = window.SN_IMMAGINI_CHAT;
+      const tipo = (AT && typeof AT.classify === 'function' ? AT.classify(file)
+        : (/^image\/(png|jpe?g|gif|webp|bmp)$/i.test(file.type || '') ? 'image' : null))
+        || (IC && typeof IC.daRidisegnare === 'function' && IC.daRidisegnare(file) ? 'image' : null);
       if (!tipo) return (AT && AT.MESSAGGIO_TIPO) || 'Tipo di file non supportato.';
       const img = tipo === 'image';
       const gia = di(k).filter((a) => (a.kind === 'img') === img).length;
       if (img && gia >= L.immagini) return `Massimo ${L.immagini} immagini per risposta.`;
       if (!img && gia >= L.file) return `Massimo ${L.file} file per risposta.`;
-      if (file.size > L.byte) return `«${file.name || 'file'}» è troppo grande (massimo ${Math.round(L.byte / 1024 / 1024)} MB).`;
+      // Un'immagine troppo grande si rimpicciolisce in aggiungi, non si rifiuta.
+      if (!(img && IC && typeof IC.perLaSegnalazione === 'function') && file.size > L.byte) return `«${file.name || 'file'}» è troppo grande (massimo ${Math.round(L.byte / 1024 / 1024)} MB).`;
       const FB = window.SN_FEEDBACK;
       if (!FB || typeof FB.uploadAttachment !== 'function') return 'Il caricamento degli allegati non è disponibile qui.';
       return '';
     }
 
+    // Più file di un gesto e la cifratura che si rompe a metà: quelli già saliti restano attaccati, e la frase dice quali
+    // mancano e quali no invece di «non ho mandato niente» (#602.1).
     async function aggiungi(k, files) {
-      for (const file of Array.from(files || [])) {
+      const FB = window.SN_FEEDBACK;
+      const allegati = [];
+      const mancati = [];
+      const altre = [];
+      let motivo = null;
+      for (let file of Array.from(files || [])) {
+        const nome = file.name || 'allegato';
         const no = motivoRifiuto(k, file);
-        if (no) { avvisa(k, no); continue; }
+        if (no) { altre.push(no); continue; }
         inCarico.set(k, caricando(k) + 1);
         cambia(k);
         try {
-          const att = await window.SN_FEEDBACK.uploadAttachment(file, file.name);
-          if (att && att.url) liste.set(k, di(k).concat([att]));
-          avvisa(k, '');
+          const IC = window.SN_IMMAGINI_CHAT;
+          const pronta = IC && typeof IC.perLaSegnalazione === 'function' ? await IC.perLaSegnalazione(file) : null;
+          if (pronta && pronta.motivo) { altre.push(`«${file.name || 'immagine'}»: ${pronta.motivo}.`); continue; }
+          if (pronta && pronta.avviso) altre.push(`«${file.name || 'immagine'}» ${pronta.avviso}.`);
+          if (pronta) file = pronta.file;
+          const att = await FB.uploadAttachment(file, file.name);
+          if (att && att.url) { liste.set(k, di(k).concat([att])); allegati.push(nome); }
         } catch (e) {
-          const FB = window.SN_FEEDBACK;
-          const cifratura = !!(FB && typeof FB.isEncryptionError === 'function' && FB.isEncryptionError(e));
-          avvisa(k, cifratura ? String(e.message) : `Allegato non caricato: ${(e && e.message) || e}`);
+          if (FB && typeof FB.isEncryptionError === 'function' && FB.isEncryptionError(e)) {
+            mancati.push(nome);
+            if (motivo === null) motivo = e.motivo || '';
+          } else altre.push(`Allegato «${nome}» non caricato: ${(e && e.message) || e}`);
         } finally {
           const n = caricando(k) - 1;
           if (n > 0) inCarico.set(k, n); else inCarico.delete(k);
           cambia(k);
         }
       }
+      const cifratura = mancati.length
+        ? (typeof FB.encryptionBlockedForFiles === 'function' ? FB.encryptionBlockedForFiles(motivo, mancati, allegati) : FB.encryptionBlockedMessage(motivo))
+        : '';
+      avvisa(k, [cifratura, ...new Set(altre)].filter(Boolean).join(' '));
     }
 
     function togli(k, i) {
@@ -139,10 +159,17 @@
       casella.dataset.mgAllegati = '1';
       const k = () => (typeof chiave === 'function' ? chiave() : chiave);
       casella.addEventListener('paste', (e) => {
-        const files = fileDi(e.clipboardData);
+        const files = window.SN_FORME ? window.SN_FORME.fileIncollati(e.clipboardData) : fileDi(e.clipboardData);
         if (!files.length || !k()) return;
         e.preventDefault();
         aggiungi(k(), files);
+      });
+      // «Incolla» del tasto destro: un'immagine si allega come con Ctrl+V, invece di lasciare il suo indirizzo.
+      casella.addEventListener('filo:paste-image', (e) => {
+        const blob = e.detail && e.detail.blob;
+        if (!blob || !k() || casella.disabled) return;
+        e.preventDefault();
+        aggiungi(k(), [new File([blob], 'immagine.png', { type: blob.type || 'image/png' })]);
       });
       casella.addEventListener('dragover', (e) => {
         if (!portaFile(e.dataTransfer) || casella.disabled) return;
@@ -163,5 +190,29 @@
     return { aggiungi, togli, svuota, di, caricando, righe, riga, collega };
   }
 
-  window.SN_MG_ALLEGATI = { crea };
+  // Il turno dell'owner porta gli allegati come righe-marcatore: a schermo diventano i loro nomi.
+  function testoConAllegati(testo) {
+    const TH = window.SN_FEEDBACK_THREAD;
+    const box = el('div', 'mg-dq-turno-tuo');
+    const parole = [];
+    const trovati = [];
+    for (const riga of String(testo || '').split('\n')) {
+      const a = TH && typeof TH.parseAttachmentLine === 'function' ? TH.parseAttachmentLine(riga) : null;
+      if (a) trovati.push(a); else parole.push(riga);
+    }
+    const t = parole.join('\n').trim();
+    if (t) box.appendChild(el('div', '', t));
+    if (trovati.length) {
+      const riga = el('div', 'mg-dq-allegati');
+      let immagini = 0;
+      for (const a of trovati) {
+        if (a.kind === 'img') immagini += 1;
+        riga.appendChild(el('span', 'mg-dq-allegato', a.kind === 'img' ? `Immagine ${immagini}` : (a.name || 'allegato')));
+      }
+      box.appendChild(riga);
+    }
+    return box;
+  }
+
+  window.SN_MG_ALLEGATI = { crea, testoConAllegati };
 })();

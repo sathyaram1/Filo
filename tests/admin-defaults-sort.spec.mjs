@@ -8,6 +8,8 @@ import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
 const REGISTRY = {
   'deepseek-flash': { provider: 'openrouter', model: 'deepseek/deepseek-v4-flash', weights: 'open', reasoning: 'low' },
   'gemma-lite': { provider: 'openrouter', model: 'google/gemma-4-26b-a4b-it', weights: 'open' },
+  'flux-veloce': { provider: 'openrouter', model: 'black-forest-labs/flux-3-1-image', quality: 'low' },
+  'flux-alta': { provider: 'openrouter', model: 'black-forest-labs/flux-3-1-image', quality: 'high' },
 };
 
 // La pagina vuole un admin loggato, che nei test non c'è: il main è finto, e ricorda
@@ -278,6 +280,34 @@ test('cambiato l’ordinamento della riga, la misura di prima non resta', async 
 
   await prima().locator('.sn-model-sort').selectOption('latency');
   await expect(prima().locator('.sn-model-row-status')).toHaveText(/Non ancora testato/, { timeout: 5_000 });
+});
+
+// Due righe con lo stesso modello e qualità diverse sono due velocità diverse: la prova parte con la qualità della riga,
+// e la misura la porta con sé (#3497).
+test('«Prova» su un modello che disegna manda la qualità della riga, e la misura vale per quella', async ({ app, openTab }) => {
+  const page = await openEditor(openTab);
+  const inviate = () => page.evaluate(() => window.__sent.filter((m) => m.type === 'test_default_model').map((m) => [m.nickname, m.quality]));
+  for (const nick of ['flux-veloce', 'flux-alta']) {
+    const r = await riga(page, nick);
+    await r.getByRole('button', { name: 'Prova' }).click();
+    await expect(r.locator('.sn-model-row-status')).toHaveText(/TTFT\s+\d/, { timeout: 10_000 });
+  }
+  expect(await inviate()).toEqual([['flux-veloce', 'low'], ['flux-alta', 'high']]);
+  await expect.poll(() => app.evaluate(async () => {
+    const t = (await globalThis.SN_STORAGE.getSettings()).defaultModelTests || {};
+    return [t['flux-veloce'], t['flux-alta']].map((x) => x && x.quality);
+  }), { timeout: 8_000 }).toEqual(['low', 'high']);
+
+  await ricaricaSu(page, 'predefiniti');
+  await expect(page.locator('#editor')).toBeVisible({ timeout: 8_000 });
+  const alta = await riga(page, 'flux-alta');
+  await expect(alta.locator('.sn-model-row-status')).toHaveText(/TTFT\s+\d/, { timeout: 10_000 });
+  // Cambiato il modello la qualità di prima non vale più: né la misura, né la prova dopo.
+  await alta.locator('.sn-model-id').fill('black-forest-labs/flux-3-image-klein');
+  await expect(alta.locator('.sn-model-row-status')).toHaveText(/Non ancora testato/, { timeout: 5_000 });
+  await page.keyboard.press('Escape');
+  await alta.getByRole('button', { name: 'Prova' }).click();
+  await expect.poll(async () => (await inviate()).at(-1), { timeout: 8_000 }).toEqual(['flux-alta', '']);
 });
 
 // Le due scelte si devono leggere in tutti e due i temi: la tendina della riga non si stringe sotto le sue voci né

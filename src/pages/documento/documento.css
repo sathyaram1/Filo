@@ -1,0 +1,181 @@
+/* La carta resta chiara anche col tema scuro: chi compila un modulo guarda ciò che stamperà o manderà. Nel buio si
+   attenua di poco. Il fondo è la stessa tinta calda, appena più scura della carta. */
+:root {
+  --dc-carta: #fffefb;
+  --dc-inchiostro: #1a1918;
+  --dc-fondo: color-mix(in srgb, var(--sn-bg) 93%, var(--sn-fg));
+  --dc-campo: color-mix(in srgb, var(--sn-accent) 11%, transparent);
+  --dc-campo-vivo: color-mix(in srgb, var(--sn-accent) 24%, transparent);
+  --dc-colonna: 48px;
+}
+html[data-sn-theme="dark"] { --dc-carta: #ece8df; --dc-fondo: #171614; }
+
+html, body { height: 100%; margin: 0; }
+body { background: var(--dc-fondo); color: var(--sn-fg); font-family: var(--sn-font); overflow: hidden; }
+
+.cs-colonna { position: fixed; inset: 0 0 0 auto; width: var(--dc-colonna); z-index: 30; }
+.dc-tavolo { position: absolute; inset: 0 var(--dc-colonna) 0 0; overflow: auto; scrollbar-gutter: stable; outline: none; }
+.dc-fogli { zoom: var(--dc-zoom, 1); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 16px 150px; width: max-content; min-width: 100%; box-sizing: border-box; outline: none; }
+
+/* ── la carta ── Le lettere sono larghe uguali a ogni ingrandimento: le righe vanno a capo nello stesso punto a
+   schermo e in stampa. */
+.dc-pagina { text-rendering: geometricPrecision; position: relative; box-sizing: border-box; flex: none; background: var(--dc-carta); color: var(--dc-inchiostro); isolation: isolate;
+  box-shadow: 0 1px 2px rgb(40 30 20 / .12), 0 6px 22px rgb(40 30 20 / .07); color-scheme: light; caret-color: var(--sn-accent); }
+html[data-sn-theme="dark"] .dc-pagina { box-shadow: 0 6px 26px rgb(0 0 0 / .4); }
+.dc-pagina ::selection { background: color-mix(in srgb, var(--sn-accent) 28%, transparent); }
+.dc-corpo { position: relative; outline: none; }
+.dc-p { position: relative; margin: 0; padding: 0; font-weight: inherit; font-size: inherit; white-space: pre-wrap; overflow-wrap: break-word; tab-size: 1; font-kerning: normal; }
+.dc-p:has(> .dc-sospesa) { display: flow-root; }
+.dc-testata, .dc-piede { position: absolute; }
+.dc-note { margin-top: 10pt; padding-top: 5pt; font-size: 10pt; line-height: 1.2; }
+.dc-note::before { content: ''; display: block; width: 32%; border-top: .7pt solid currentColor; margin-bottom: 4pt; }
+.dc-pagina > .dc-note { position: absolute; bottom: inherit; }
+.dc-tabella { border-collapse: collapse; max-width: 100%; }
+.dc-tabella td { vertical-align: top; box-sizing: border-box; }
+
+/* Il numero di un elenco sta nel margine del paragrafo: non è testo e il cursore non ci entra. */
+.dc-p[data-marca]::before { content: attr(data-marca); display: inline-block; box-sizing: border-box; min-width: var(--dc-marca, 0); text-indent: 0; white-space: pre; font-weight: var(--dc-marca-peso, inherit); color: var(--dc-marca-colore, inherit); }
+.dc-p[data-marca][data-poi="space"]::before { content: attr(data-marca) ' '; min-width: 0; }
+
+.dc-tab { display: inline-block; height: 1em; vertical-align: baseline; overflow: hidden; }
+.dc-tab[data-guida="punti"] { background: radial-gradient(circle at 50% 50%, currentColor .55pt, transparent .7pt) left calc(100% - .12em) / 3.2pt 2pt repeat-x; height: .95em; vertical-align: -.1em; }
+.dc-tab[data-guida="riga"] { border-bottom: .7pt solid currentColor; box-sizing: border-box; }
+.dc-img { display: inline-block; vertical-align: baseline; max-width: 100%; }
+.dc-blocco { display: block; }
+.dc-libera { position: absolute; max-width: none; }
+.dc-riquadro { display: inline-block; box-sizing: border-box; padding: 3.6pt 7.2pt; text-indent: 0; }
+.dc-linea { display: block; border-top: 1pt solid currentColor; min-width: 20pt; }
+.dc-manca { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; box-sizing: border-box; max-width: 100%; min-width: 110px; min-height: 38px; padding: 8px 12px; border: 1px dashed color-mix(in srgb, currentColor 35%, transparent); border-radius: 4px; font: 12px var(--sn-font); color: #6e6b63; text-indent: 0; text-align: center; }
+.dc-manca-tasto { font: inherit; border: 0; background: none; color: var(--sn-accent); cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+.dc-manca-tasto:hover { background: var(--dc-campo); }
+.dc-formula { font-family: 'Cambria Math', Cambria, Caladea, serif; }
+.dc-link { color: inherit; text-decoration: inherit; cursor: text; }
+.dc-nota { cursor: pointer; padding: 0 1px; border-radius: 3px; line-height: 0; }
+.dc-nota:hover { background: var(--dc-campo-vivo); }
+.dc-messo { text-decoration: underline; text-decoration-color: #2e7d4f; text-decoration-thickness: 1.5px; color: #1f6b3f; }
+.dc-tolto { text-decoration: line-through; color: #a03328; }
+.dc-commentato { background: rgb(230 180 60 / .22); }
+/* Il margine si mangia la sua altezza: la riga deve restare alta quanto in Word. */
+.dc-commento { display: inline-block; position: relative; top: -.4em; height: 13px; margin-top: -13px; line-height: 0; overflow: hidden; color: #9a6a00; cursor: pointer; padding: 0 1px; }
+.dc-detti { display: grid; gap: 9px; }
+.dc-detto-chi { font-size: 12px; color: var(--sn-muted); }
+.dc-commento svg { width: 12px; height: 12px; }
+
+/* ── campi da riempire ── */
+.dc-campo { background: var(--dc-campo); border-radius: 2px; cursor: text; transition: background calc(.15s * var(--sn-motion, 1)); }
+.dc-campo:hover, .dc-campo.dc-vivo { background: var(--dc-campo-vivo); }
+.dc-scelte { cursor: pointer; }
+.dc-voci { display: grid; min-width: 150px; }
+.dc-voci .dc-capitolo.scelta { background: var(--sn-hover); }
+.dc-tab[data-guida].dc-campo { background-color: var(--dc-campo); }
+.dc-tab[data-guida].dc-campo:is(:hover, .dc-vivo) { background-color: var(--dc-campo-vivo); }
+td:has(> .dc-cella) { background-image: linear-gradient(var(--dc-campo), var(--dc-campo)) !important; cursor: text; }
+td:has(> .dc-cella):hover { background-image: linear-gradient(var(--dc-campo-vivo), var(--dc-campo-vivo)) !important; }
+.dc-casella { cursor: pointer; border-radius: 3px; padding: 0 .08em; }
+.dc-casella:hover { background: var(--dc-campo-vivo); }
+.dc-esempio { color: #8a8780; }
+.dc-saputo { background: color-mix(in srgb, #3b7dc4 14%, transparent); }
+.dc-suggerito::before { content: attr(data-suggerito) !important; position: absolute; color: #6e6b63; pointer-events: none; white-space: pre; background: var(--dc-carta); padding: 0 3px; border-radius: 3px; }
+
+/* ── segni ── */
+.dc-toccato::after { content: ''; position: absolute; left: -13pt; top: .15em; bottom: .15em; width: 2.2pt; border-radius: 2pt; background: var(--sn-accent); opacity: .55; }
+td .dc-toccato::after { left: -4pt; }
+.dc-firma { cursor: grab; outline-offset: 3px; }
+.dc-firma:hover { outline: 1px dashed color-mix(in srgb, var(--sn-accent) 60%, transparent); }
+::highlight(dc-trovati) { background: rgb(240 195 70 / .45); }
+::highlight(dc-qui) { background: rgb(235 130 60 / .6); }
+/* Il segno di dove si è arrivati lo toglie la pagina dopo un paio di secondi: si vede anche senza movimento. */
+.dc-lampo { background-color: rgb(240 195 70 / .5); }
+
+/* ── ciò che sta intorno ── */
+.dc-segnapagina { position: fixed; right: calc(var(--dc-colonna) + 20px); padding: 4px 10px; border-radius: 99px; background: var(--sn-fg); color: var(--sn-bg); font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity calc(.25s * var(--sn-motion, 1)); pointer-events: none; z-index: 5; }
+.dc-segnapagina.vista { opacity: .82; }
+.dc-stato { position: absolute; inset: 0 var(--dc-colonna) 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; }
+.dc-stato p { max-width: 46ch; margin: 0; line-height: 1.5; }
+.dc-stato[hidden] { display: none; }
+.dc-rotella { width: 22px; height: 22px; border: 2px solid var(--sn-border); border-top-color: var(--sn-accent); border-radius: 50%; animation: dc-gira calc(.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite; }
+@keyframes dc-gira { to { transform: rotate(1turn); } }
+.dc-tasto { font: 14px var(--sn-font); padding: 9px 16px; border-radius: var(--sn-radius); border: 1px solid var(--sn-border); background: transparent; color: var(--sn-fg); cursor: pointer; transition: background calc(.15s * var(--sn-motion, 1)); }
+.dc-tasto:hover { background: var(--sn-hover); }
+.dc-tasto.pieno { background: var(--sn-btn-bg); color: var(--sn-btn-fg); border-color: transparent; }
+.dc-tasto.pieno:hover { opacity: .88; }
+.dc-tasto:disabled { opacity: .5; cursor: default; }
+
+/* ── ricerca e capitoli ── */
+.dc-cerca { position: fixed; top: 14px; right: calc(var(--dc-colonna) + 12px); width: 300px; max-height: calc(100vh - 150px); display: flex; flex-direction: column; background: var(--sn-bg); border: 1px solid var(--sn-border); border-radius: 10px; box-shadow: var(--sn-shadow); z-index: 20; overflow: hidden; }
+.dc-cerca[hidden] { display: none; }
+.dc-cerca-riga { display: flex; align-items: center; gap: 4px; padding: 8px; }
+.dc-cerca input[type="text"] { flex: 1; min-width: 0; font: 14px var(--sn-font); padding: 7px 9px; border: 1px solid var(--sn-border); border-radius: 6px; background: var(--sn-hover); color: var(--sn-fg); outline: none; }
+.dc-cerca input[type="text"]:focus { border-color: var(--sn-accent); }
+.dc-cerca-riga .dc-tasto { padding: 6px 10px; font-size: 13px; flex: none; }
+.dc-cerca-con { padding-top: 0; }
+.dc-torna { width: auto; margin: 0 6px; color: var(--sn-accent); }
+.dc-conta {font-size: 12px; color: var(--sn-muted); font-variant-numeric: tabular-nums; min-width: 42px; text-align: center; }
+.dc-capitoli { overflow: auto; padding: 0 6px 8px; }
+.dc-capitolo { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--sn-fg); font: 13px/1.35 var(--sn-font); padding: 6px 8px; border-radius: 6px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-capitolo:hover { background: var(--sn-hover); }
+.dc-capitolo.qui { color: var(--sn-accent); }
+.dc-minuto { border: 0; background: none; color: var(--sn-muted); width: 28px; height: 28px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.dc-minuto:hover { background: var(--sn-hover); color: var(--sn-fg); }
+
+/* ── riquadri che si aprono sopra: Manda, la firma, un'immagine o una nota ingrandita ── */
+.dc-velo { position: fixed; inset: 0; background: rgb(20 16 12 / .38); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 20px; box-sizing: border-box; }
+.dc-riq { background: var(--sn-bg); color: var(--sn-fg); border-radius: 14px; box-shadow: 0 18px 60px rgb(0 0 0 / .3); display: flex; max-width: min(760px, 100%); max-height: 100%; overflow: hidden; outline: none; }
+.dc-manda-foglio { width: 290px; flex: none; background: var(--dc-fondo); overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 22px; cursor: grab; position: relative; }
+.dc-manda-foglio .dc-mini { transform-origin: 0 0; position: absolute; }
+.dc-manda-lato { padding: 24px; display: flex; flex-direction: column; gap: 14px; width: 340px; box-sizing: border-box; overflow: auto; }
+.dc-manda-nome { font: 600 15px var(--sn-font); padding: 8px 10px; border: 1px solid var(--sn-border); border-radius: 6px; background: var(--sn-hover); color: var(--sn-fg); width: 100%; box-sizing: border-box; resize: none; }
+.dc-avviso { display: block; text-align: left; width: 100%; border: 0; border-left: 3px solid var(--sn-warn); background: none; color: var(--sn-fg); font: 13px/1.4 var(--sn-font); padding: 5px 10px; border-radius: 0 6px 6px 0; }
+button.dc-avviso { cursor: pointer; }
+button.dc-avviso:hover { background: var(--sn-hover); }
+.dc-formati { display: flex; gap: 4px; padding: 3px; background: var(--dc-fondo); border-radius: 8px; }
+.dc-formati button { flex: 1; border: 0; border-radius: 6px; background: none; color: var(--sn-muted); font: 13px var(--sn-font); padding: 7px; cursor: pointer; }
+.dc-formati button:hover { color: var(--sn-fg); }
+.dc-formati button[aria-pressed="true"] { background: var(--sn-bg); color: var(--sn-fg); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.dc-manda-fine { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.dc-riq-firma { flex-direction: column; padding: 20px; gap: 14px; }
+.dc-riq-firma canvas { background: var(--dc-carta); border: 1px solid var(--sn-border); border-radius: 8px; cursor: crosshair; touch-action: none; width: 520px; max-width: 100%; height: 190px; }
+.dc-riq-fila { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.dc-grande { max-width: 94vw; max-height: 92vh; background: var(--dc-carta); color: var(--dc-inchiostro); overflow: auto; padding: 20px; border-radius: 8px; box-sizing: border-box; }
+.dc-grande img { max-width: 88vw; max-height: 86vh; display: block; }
+.dc-fumetto { position: fixed; max-width: 380px; padding: 11px 14px; background: var(--sn-bg); color: var(--sn-fg); border: 1px solid var(--sn-border); border-radius: 9px; box-shadow: var(--sn-shadow); font-size: 13px; line-height: 1.45; z-index: 40; white-space: pre-wrap; max-height: 40vh; overflow: auto; }
+.dc-fumetto .dc-p { white-space: pre-wrap; margin: 0 !important; }
+
+.dc-anteprima div { display: flex; gap: 10px; justify-content: space-between; }
+.dc-anteprima span { color: var(--sn-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+.dc-firma-vista { display: block; max-width: 220px; max-height: 80px; background: var(--dc-carta); border-radius: 6px; padding: 8px; }
+.dc-firme { display: flex; flex-wrap: wrap; gap: 10px; }
+.dc-firma-scelta { border: 1px solid var(--sn-border); border-radius: 8px; background: var(--dc-carta); padding: 12px; cursor: pointer; width: 200px; height: 92px; display: flex; align-items: center; justify-content: center; }
+.dc-firma-scelta:hover { border-color: var(--sn-accent); }
+.dc-firma-scelta img { max-width: 100%; max-height: 100%; }
+
+/* ── le proposte, sopra la casella e al suo centro ── */
+html { --sn-casella-largo: calc(100vw - var(--dc-colonna)); }
+.dc-proposte { position: fixed; left: calc((100vw - var(--dc-colonna)) / 2); translate: -50% 0; bottom: calc(var(--dc-casella, 72px) + 10px); display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; max-width: calc(100vw - var(--dc-colonna) - 40px); z-index: 15; }
+.dc-proposta { font: 13px var(--sn-font); padding: 8px 14px; border-radius: 99px; border: 1px solid var(--sn-border); background: var(--sn-bg); color: var(--sn-fg); box-shadow: var(--sn-shadow); cursor: pointer; transition: background calc(.15s * var(--sn-motion, 1)), border-color calc(.15s * var(--sn-motion, 1)); animation: dc-arriva calc(.18s * var(--sn-motion, 1)) ease-out; }
+.dc-proposta:hover { border-color: var(--sn-accent); background: color-mix(in srgb, var(--sn-accent) 9%, var(--sn-bg)); }
+@keyframes dc-arriva { from { opacity: 0; translate: 0 6px; } }
+.dc-parla .dc-proposte { display: none; }
+html:has(.dc-velo) :is(.sn-sidebar-casella, .dc-proposte) { visibility: hidden; }
+/* La casella qui sta al centro: gli avvisi le salgono sopra, e sopra le proposte, invece di coprirla. */
+html:root > .sn-toasts.sn-toasts { right: calc(var(--dc-colonna) + 14px); bottom: min(calc(var(--dc-casella, 72px) + 56px), 50vh); max-width: min(420px, calc(100vw - var(--dc-colonna) - 28px)); }
+
+.dc-posa .dc-tavolo { cursor: crosshair; }
+.dc-posa .dc-p { cursor: crosshair; }
+
+@media (max-width: 720px) {
+  .dc-riq { flex-direction: column; }
+  .dc-manda-foglio { width: auto; height: 200px; }
+  .dc-manda-lato { width: auto; }
+}
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff !important; }
+  body > *:not(.dc-tavolo), html > *:not(body, head) { display: none !important; }
+  .dc-tavolo { position: static; overflow: visible; }
+  .dc-fogli { zoom: 1; padding: 0; gap: 0; display: block; width: auto; }
+  .dc-pagina { box-shadow: none; background: none; break-after: page; margin: 0; }
+  .dc-pagina:last-child { break-after: auto; }
+  .dc-campo, .dc-saputo, .dc-commentato { background: none !important; }
+  td:has(> .dc-cella) { background-image: none !important; }
+  .dc-toccato::after, .dc-commento, .dc-suggerito::before { display: none; }
+}

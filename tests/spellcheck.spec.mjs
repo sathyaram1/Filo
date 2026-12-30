@@ -2,9 +2,9 @@
 // restano. Una sola app per il file, riportata com'era appena aperta prima di ogni prova (tests/helpers/appCondivisa.mjs).
 
 import { appCondivisa } from './helpers/appCondivisa.mjs';
-import { statoDi, clicca, nelMondoDiFilo } from './helpers/riquadri.mjs';
+import { statoDi, clicca, nelMondoDiFilo, nelMondoDelFrame } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { riquadroDelSegno } from './helpers/segniDelCorrettore.mjs';
+import { riquadroDelSegno, segniDi } from './helpers/segniDelCorrettore.mjs';
 
 const { test, expect } = appCondivisa();
 
@@ -30,7 +30,7 @@ test.describe('spellcheck', () => {
       const targets = webContents.getAllWebContents().filter((w) => {
         try { return new URL(w.getURL()).host === host; } catch { return false; }
       });
-      for (const wc of targets) wc.send('filo:broadcast', { type: '_spell:native', word, suggestions });
+      for (const wc of targets) wc.send('filo:broadcast', { type: '_spell:native', word, suggestions, segnoPerLeProve: true });
       return targets.length;
     }, { host, word, suggestions });
   }
@@ -524,15 +524,8 @@ test.describe('spellcheck-input-menu-top', () => {
     await expect(correction).toBeVisible({ timeout: 5_000 });
 
     // È davvero il primo item del menu (in cima).
-    const firstItemIsCorrection = await menuDi(page).valuta(() => {
-      const menu = document.querySelector('.sn-menu');
-      if (!menu) return false;
-      const first = Array.from(menu.children).find(
-        (c) => !c.classList.contains('sn-menu-sep') && c.style.display !== 'none',
-      );
-      return !!first && first.classList.contains('sn-menu-correction');
-    });
-    expect(firstItemIsCorrection).toBe(true);
+    // Da #2555 la griglia delle icone sta sopra: la correzione è il primo testo, subito sotto.
+    await expect(menuDi(page).primaCorrezione).toBeVisible();
 
     // Mostra il suggerimento di correzione.
     await expect(correction.locator('.sn-menu-label').first()).toHaveText('ciao');
@@ -782,7 +775,7 @@ test.describe('spellcheck-native', () => {
       const targets = webContents.getAllWebContents().filter((w) => {
         try { return new URL(w.getURL()).host === host; } catch { return false; }
       });
-      for (const wc of targets) wc.send('filo:broadcast', { type: '_spell:native', word, suggestions });
+      for (const wc of targets) wc.send('filo:broadcast', { type: '_spell:native', word, suggestions, segnoPerLeProve: true });
       return targets.length;
     }, { host, word, suggestions });
   }
@@ -819,15 +812,8 @@ test.describe('spellcheck-native', () => {
     await expect(corr.first()).toContainText('world');
 
     // Ed è davvero la prima voce cliccabile del menu.
-    const firstIsCorrection = await menuDi(page).valuta(() => {
-      const menu = document.querySelector('.sn-menu');
-      if (!menu) return false;
-      const first = Array.from(menu.children).find(
-        (c) => !c.classList.contains('sn-menu-sep') && c.style.display !== 'none',
-      );
-      return !!first && first.classList.contains('sn-menu-correction');
-    });
-    expect(firstIsCorrection).toBe(true);
+    // Da #2555 la griglia delle icone sta sopra: la correzione è il primo testo, subito sotto.
+    await expect(menuDi(page).primaCorrezione).toBeVisible();
   });
 });
 
@@ -1160,16 +1146,16 @@ test.describe('spellcheck-segni-restano', () => {
   }
 
   // Gli errori confermati dal controllo rapido: le parole «xq…» sono anche candidati del dizionario, sbiaditi prima.
-  const blu = (page) => page.locator('.sn-spell-overlay .sn-errore:not(.sn-dubbio)');
+  const blu = (page) => segniDi(page, '.sn-spell-overlay .sn-errore:not(.sn-dubbio)');
   const scan = (app) => app.evaluate(() => globalThis.__scan);
 
   // Per `ms` guarda il riquadro a ogni giro: i segni attesi, sul testo che c'è adesso nella casella.
   async function restanoPer(page, attesi, ms) {
-    return page.evaluate(async ([attesi, ms]) => {
+    return nelMondoDelFrame(page, null, async ([attesi, ms]) => {
       const visti = [];
       const fine = performance.now() + ms;
       while (performance.now() < fine) {
-        const o = document.querySelector('.sn-spell-overlay');
+        const o = globalThis.SN_FILO_UI._test.trova('.sn-spell-overlay');
         const ta = document.getElementById('ta');
         const segni = o ? [...o.querySelectorAll('.sn-errore:not(.sn-dubbio)')].map((s) => s.textContent) : [];
         const allineato = !!o && o.textContent === ta.value;
@@ -1379,7 +1365,7 @@ test.describe('spellcheck-shadow-editable', () => {
       const targets = webContents.getAllWebContents().filter((w) => {
         try { return new URL(w.getURL()).host === host; } catch { return false; }
       });
-      for (const wc of targets) wc.send('filo:broadcast', { type: '_spell:native', word, suggestions });
+      for (const wc of targets) wc.send('filo:broadcast', { type: '_spell:native', word, suggestions, segnoPerLeProve: true });
       return targets.length;
     }, { host, word, suggestions });
   }
@@ -1442,15 +1428,8 @@ test.describe('spellcheck-shadow-editable', () => {
     await expect(corr.first()).toContainText('ciao');
 
     // Ed è davvero la prima voce cliccabile del menu, come in light DOM.
-    const firstIsCorrection = await menuDi(page).valuta(() => {
-      const m = document.querySelector('.sn-menu');
-      if (!m) return false;
-      const first = Array.from(m.children).find(
-        (c) => !c.classList.contains('sn-menu-sep') && c.style.display !== 'none',
-      );
-      return !!first && first.classList.contains('sn-menu-correction');
-    });
-    expect(firstIsCorrection).toBe(true);
+    // Da #2555 la griglia delle icone sta sopra: la correzione è il primo testo, subito sotto.
+    await expect(menuDi(page).primaCorrezione).toBeVisible();
     await expect(menu).toBeVisible();
   });
 

@@ -1,10 +1,12 @@
 // #1518 — il deposito degli allegati accetta solo il blob cifrato dall'app: tipo opaco, estensione
 // fissa, nessun metadato. Qui il riquadro del feedback, col deposito finto che applica le regole
-// pubblicate (storage.rules): un'immagine e un .txt arrivano e la dashboard li riapre; un .zip no.
+// pubblicate (storage.rules): un'immagine e un .txt arrivano e Gestione li riapre; un .zip no.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { webcrypto } from 'node:crypto';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
 const REGOLE = readFileSync(new URL('../storage.rules', import.meta.url), 'utf8').replace(/\/\/[^\n]*/g, ' ');
 const NOME_AMMESSO = /file\.matches\('([^']+)'\)/.exec(REGOLE)[1].replace(/\\\\/g, '\\');
@@ -115,7 +117,7 @@ function allegatiDelDocumento(doc) {
   return { images, files };
 }
 
-test('un’immagine e un .txt arrivano nel deposito come blob cifrati e la dashboard li riapre; un .zip non parte', async ({ app, shell, openTab }) => {
+test('un’immagine e un .txt arrivano nel deposito come blob cifrati e Gestione li riapre; un .zip non parte', async ({ app, shell, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chiavi = await coppiaDiProva();
   await depositoConLeRegole(app, chiavi);
@@ -156,17 +158,17 @@ test('un’immagine e un .txt arrivano nel deposito come blob cifrati e la dashb
   expect(images).toHaveLength(1);
   expect(files).toEqual([expect.objectContaining({ name: 'note.txt', type: 'text/plain' })]);
 
-  // La dashboard di chi riceve le segnalazioni li riapre, dal main vero: scarico col codice e decifratura.
+  // Gestione, per chi riceve le segnalazioni, li riapre dal main vero: scarico col codice e decifratura.
   await app.evaluate(async () => {
     const Module = process.getBuiltinModule('module');
     const path = process.getBuiltinModule('path');
     const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
     req('./auth/google-auth').isAdmin = () => true;
   });
-  const dash = await openTab('filo://feedback/feedback.html');
-  await dash.waitForFunction(() => !!(window.SN_FEEDBACK && window.filo && window.filo.message));
+  const dash = await openTab('filo://manage/manage.html');
+  await dash.waitForFunction(() => !!(window.__mgTest && window.__mgTest.whenReady && window.filo && window.filo.message));
+  await dash.evaluate(() => window.__mgTest.whenReady());
   await dash.evaluate(({ fb }) => {
-    window.SN_FEEDBACK.list = async () => [fb];
     window.__decifrati = [];
     const orig = window.filo.message.bind(window.filo);
     window.filo.message = async (msg) => {
@@ -175,26 +177,56 @@ test('un’immagine e un .txt arrivano nel deposito come blob cifrati e la dashb
       if (msg && msg.type === 'feedback_decrypt_image') window.__decifrati.push({ url: msg.url, mime: msg.mime || '', r });
       return r;
     };
-  }, { fb: { _id: 'doc-1518', status: 'todo', text: 'Il salvataggio non risponde', images, files, createdAt: new Date().toISOString() } });
-  await app.evaluate(async ({ webContents }) => {
-    for (const wc of webContents.getAllWebContents()) {
-      let url = '';
-      try { url = wc.getURL(); } catch (_) {}
-      if (url.includes('feedback')) {
-        wc.send('filo:broadcast', { type: 'auth_changed', signedIn: true, isAdmin: true, profile: { email: 'owner@esempio.invalid' } });
-      }
-    }
-  });
-  await expect(dash.locator('#adminBanner')).toBeHidden({ timeout: 8_000 });
-  await dash.locator('#refresh').click();
-  await dash.locator('[data-tab="queue"]').click();
+    window.__mgTest.setAdmin(true);
+    window.__mgTest.setData([fb]);
+    window.__mgTest.setTab('queue');
+    window.__mgTest.openDetail(fb._id);
+  }, { fb: {
+    _id: 'doc-1518', seq: 1518, subSeq: 0, status: 'todo', statusPublic: 'open', name: 'Il salvataggio non risponde',
+    text: 'Il salvataggio non risponde', clientId: 'tester@example.com', images, files, createdAt: new Date().toISOString(),
+  } });
 
-  const img = dash.locator('.fb-card .fb-imgs img').first();
-  await expect(img).toHaveAttribute('src', `data:image/png;base64,${PNG_1x1.toString('base64')}`, { timeout: 10_000 });
+  const img = dash.locator('.mg-bubble--user .mg-bubble-imgs img').first();
+  await expect(img).toHaveJSProperty('src', `data:image/png;base64,${PNG_1x1.toString('base64')}`, { timeout: 10_000 });
 
-  await dash.locator('.fb-card a.fb-file').first().click();
+  await dash.locator('a.mg-file-link').first().click();
   await expect.poll(() => dash.evaluate(() => window.__decifrati.filter((x) => x.mime === 'text/plain').length), { timeout: 10_000 }).toBe(1);
   const doc = await dash.evaluate(() => window.__decifrati.find((x) => x.mime === 'text/plain'));
   expect(doc.r.ok, JSON.stringify(doc.r)).toBe(true);
   expect(Buffer.from(doc.r.dataUrl.split(',')[1], 'base64').toString('utf8')).toBe(TESTO);
+});
+
+// #1337: il sistema chiama certi documenti ammessi con un altro nome (Linux: .log `text/x-log`, .yaml `application/yaml`;
+// Windows con Excel: .csv `application/vnd.ms-excel`). Si allegano lo stesso, e il documento che arriva li dichiara
+// col tipo della lista, l'unico che il cancello del server conosce.
+test('un .log, un .yaml e un .csv col tipo dato dal sistema arrivano dichiarati col tipo della lista', async ({ app, shell }) => {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await depositoConLeRegole(app, await coppiaDiProva());
+  const page = await newtabPage(app);
+  await page.evaluate(() => window.SN_FEEDBACK_UI.open());
+  await expect(page.locator('.sn-fb-modal')).toBeVisible();
+
+  const dir = cartellaTemporanea('filo-tipi-');
+  const log = join(dir, 'diario.log');
+  const yaml = join(dir, 'config.yaml');
+  writeFileSync(log, 'errore 42\n');
+  writeFileSync(yaml, 'a: 1\n');
+  const input = page.locator('.sn-fb-file');
+  // Dal disco il tipo lo decide Chromium col sistema, come per chi sceglie il file nel selettore.
+  await input.setInputFiles([log, yaml]);
+  await input.setInputFiles({ name: 'misure.csv', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('a,b\n1,2\n') });
+  await trascina(page, { name: 'note.md', type: 'text/x-markdown', base64: Buffer.from('# ciao').toString('base64') });
+  await expect(page.locator('.sn-fb-file-chip .sn-fb-file-name')).toHaveText(['diario.log', 'config.yaml', 'misure.csv', 'note.md']);
+  await expect(page.locator('.sn-fb-status')).not.toContainText('non supportato');
+
+  await page.locator('.sn-fb-text').fill('allego i file');
+  await page.locator('.sn-fb-send').click();
+  await expect(page.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 8_000 });
+
+  await expect.poll(async () => (await deposito(app)).documenti.length, { timeout: 30_000 }).toBe(1);
+  const d = await deposito(app);
+  expect(d.rifiutati).toEqual([]);
+  expect(allegatiDelDocumento(d.documenti[0]).files.map((f) => [f.name, f.type])).toEqual([
+    ['diario.log', 'text/plain'], ['config.yaml', 'application/x-yaml'], ['misure.csv', 'text/csv'], ['note.md', 'text/markdown'],
+  ]);
 });

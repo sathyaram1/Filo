@@ -24,7 +24,12 @@ test('la velocità è quella degli ultimi secondi, e il tempo che resta ne segue
   const v = A.velocita(c, 2000);
   assert.equal(Math.round(v), MB);
   assert.equal(A.restano(2 * MB, 10 * MB, v), 8);
-  assert.equal(A.velocitaEResto({ state: 'progressing', velocita: v, restano: 8 }), '1.0 MB/s · ancora 8 s');
+  assert.equal(A.velocitaEResto({ state: 'progressing', velocita: v, restano: 8 }), '1,0 MB/s · ancora 8 s');
+  // Le cifre all'italiana come il resto di Filo (#1261): la virgola nei decimali, il punto nelle migliaia.
+  assert.equal(A.peso(12.3 * MB), '12,3 MB');
+  assert.equal(A.peso(1.25 * 1024 * MB), '1,25 GB');
+  assert.equal(A.peso(1500 * 1024), '1,5 MB');
+  assert.equal(A.peso(1023 * MB), '1.023,0 MB');
 });
 
 test('una rete che rallenta si legge subito: i campioni vecchi escono dalla finestra', () => {
@@ -59,4 +64,24 @@ test('il tempo che resta si legge senza conti: secondi, minuti, ore', () => {
   assert.equal(A.testoResto(3600 + 25 * 60), 'ancora 1 h 25 min');
   assert.equal(A.testoResto(5 * 86400), 'ancora 5 giorni');
   assert.equal(A.testoResto(null), '');
+});
+
+test('#1684.1 — a meno di 30 s da un numero tondo di ore si legge l’ora tonda, mai «60 min»', () => {
+  for (let s = 7170; s <= 7199; s++) assert.equal(A.testoResto(s), 'ancora 2 h', `${s} s`);
+  assert.equal(A.testoResto(7140), 'ancora 1 h 59 min');
+  assert.equal(A.testoResto(3599), 'ancora 1 h');
+  assert.equal(A.testoResto(3600), 'ancora 1 h');
+  assert.equal(A.testoResto(3540), 'ancora 59 min');
+  for (let s = 60; s < 48 * 3600; s += 7) assert.doesNotMatch(A.testoResto(s), /\b60 min/, `${s} s`);
+});
+
+test('#1103 — percentuale e stato: senza totale non si inventa, oltre il totale si ferma a 100', () => {
+  assert.equal(A.percentuale({ receivedBytes: MB, totalBytes: 3 * MB }), 33);
+  assert.equal(A.percentuale({ receivedBytes: 5 * MB, totalBytes: 3 * MB }), 100);
+  assert.equal(A.percentuale({ receivedBytes: 0, totalBytes: MB }), 0);
+  assert.equal(A.percentuale({ receivedBytes: MB, totalBytes: 0 }), null);
+  assert.equal(A.percentuale({ receivedBytes: MB, totalBytes: -1 }), null);
+  const stati = ['completed', 'cancelled', 'interrupted', 'paused', 'pending', 'progressing', 'toString'];
+  assert.deepEqual(stati.map((state) => A.statoAParole({ state })),
+    ['Completato', 'Annullato', 'Interrotto', 'In pausa', 'In attesa di conferma', 'In corso', 'In corso']);
 });

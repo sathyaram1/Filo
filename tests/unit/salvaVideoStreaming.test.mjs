@@ -6,9 +6,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { delimiter, dirname, join } from 'node:path';
+import { chmodSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -98,9 +100,41 @@ test('una diretta lo dice invece di scaricare per ore', async () => {
   assert.equal(r.motivo, 'diretta');
 });
 
-test('«Annulla» ferma il programma e non lascia niente sul disco', async () => {
-  ilCaso({ titolo: 'Lungo', pausaMs: 150, passi: 200 });
-  const corsa = SV.salva({ url: URL_SEGNALATO, titolo: 'Lungo', scegli: async () => new Promise(() => {}), sposta });
+async function fermato(pid) {
+  for (let i = 0; i < 40; i++) {
+    try { process.kill(pid, 0); } catch (_) { return true; }
+    await new Promise((x) => setTimeout(x, 50));
+  }
+  return false;
+}
+
+// Su Windows l'albero lo ferma taskkill: qui uno finto, o nessuno (PATH senza System32).
+const TASKKILL_FINTO = {
+  fallisce: '#!/bin/sh\necho "ERRORE: accesso negato." >&2\nexit 1\n',
+};
+async function comeSuWindows(taskkill, fn) {
+  const dir = join(base, `taskkill-${taskkill}`);
+  mkdirSync(dir, { recursive: true });
+  if (TASKKILL_FINTO[taskkill]) {
+    writeFileSync(join(dir, 'taskkill'), TASKKILL_FINTO[taskkill]);
+    chmodSync(join(dir, 'taskkill'), 0o755);
+  }
+  const piattaforma = Object.getOwnPropertyDescriptor(process, 'platform');
+  const PATH = process.env.PATH;
+  process.env.PATH = [dir, dirname(process.execPath), '/usr/bin', '/bin'].join(delimiter);
+  Object.defineProperty(process, 'platform', { ...piattaforma, value: 'win32' });
+  try {
+    return await fn();
+  } finally {
+    Object.defineProperty(process, 'platform', piattaforma);
+    process.env.PATH = PATH;
+  }
+}
+const SOLO_FUORI = { skip: process.platform === 'win32' && 'il taskkill finto è uno script di sh' };
+
+async function annullaMentreScarica(titolo) {
+  ilCaso({ titolo, pausaMs: 150, passi: 200 });
+  const corsa = SV.salva({ url: URL_SEGNALATO, titolo, scegli: async () => new Promise(() => {}), sposta });
   let id = '';
   for (let i = 0; i < 200 && !id; i++) {
     await new Promise((r) => setTimeout(r, 25));
@@ -109,16 +143,37 @@ test('«Annulla» ferma il programma e non lascia niente sul disco', async () =>
   }
   assert.ok(id, 'il salvataggio è partito');
   const { pid } = JSON.parse(readFileSync(registro, 'utf8').trim().split('\n')[0]);
+  const annullato = Date.now();
   DL.cancel(id);
   const r = await corsa;
+  // Lasciato andare, il programma finto finirebbe da sé dopo una trentina di secondi.
+  assert.ok(Date.now() - annullato < 10_000, `il programma ha continuato per ${Date.now() - annullato} ms dopo «Annulla»`);
   assert.equal(r.cancelled, true);
   assert.equal(voce(id).state, 'cancelled');
-  let vivo = true;
-  for (let i = 0; i < 40 && vivo; i++) {
-    try { process.kill(pid, 0); await new Promise((x) => setTimeout(x, 50)); } catch (_) { vivo = false; }
-  }
-  assert.equal(vivo, false, 'il programma non continua in sottofondo');
+  assert.equal(await fermato(pid), true, 'il programma non continua in sottofondo');
   assert.deepEqual(lavoriRimasti(), []);
+}
+
+async function uscitaDiFilo(taskkill) {
+  const figlio = figlioDiProva(['-e', `setTimeout(() => {}, ${TETTO_ATTESA_MS})`], { stdio: 'ignore' });
+  try {
+    await new Promise((ok) => figlio.once('spawn', ok));
+    await comeSuWindows(taskkill, () => SV.fermaAlbero(figlio, { subito: true }));
+    assert.equal(await fermato(figlio.pid), true, 'il programma resta vivo dopo l\'uscita');
+  } finally {
+    figlio.kill('SIGKILL');
+  }
+}
+
+test('su Windows «Annulla» ferma il programma anche se taskkill non parte', SOLO_FUORI, () =>
+  comeSuWindows('manca', () => annullaMentreScarica('Annullato senza taskkill')));
+test('su Windows «Annulla» ferma il programma anche se taskkill non riesce', SOLO_FUORI, () =>
+  comeSuWindows('fallisce', () => annullaMentreScarica('Annullato con taskkill fallito')));
+test('su Windows all\'uscita di Filo il programma si ferma anche se taskkill non parte', SOLO_FUORI, () => uscitaDiFilo('manca'));
+test('su Windows all\'uscita di Filo il programma si ferma anche se taskkill non riesce', SOLO_FUORI, () => uscitaDiFilo('fallisce'));
+
+test('«Annulla» ferma il programma e non lascia niente sul disco', async () => {
+  await annullaMentreScarica('Lungo');
   assert.ok(!existsSync(join(scaricati, 'Lungo.mp4')));
 });
 
@@ -139,6 +194,36 @@ test('l\'audio arriva da solo, e l\'estensione segue il file vero anche se il no
   assert.equal(statSync(join(scaricati, 'scelto.m4a')).size, 60 * 1024);
 });
 
+// #3076 — «controlla la connessione» a chi aveva la rete: il perché detto è quello vero, e l'audio non aspetta ffmpeg.
+test('il programma fermato dal computer lo dice, e l\'audio non chiede ffmpeg', async () => {
+  const prima = process.env.FILO_YTDLP_COMANDO;
+  delete process.env.FILO_YTDLP_COMANDO;
+  try {
+    const chieste = [];
+    const strumenti = () => ({ pronti: async (o) => { chieste.push(o.ffmpeg); throw Object.assign(new Error('EPERM: operation not permitted, rename'), { code: 'EPERM' }); } });
+    const audio = await SV.salva({ url: URL_SEGNALATO, titolo: 'A', audio: true, strumenti, scegli: async (n) => dentro(n), sposta });
+    const video = await SV.salva({ url: URL_SEGNALATO, titolo: 'V', strumenti, scegli: async (n) => dentro(n), sposta });
+    assert.deepEqual(chieste, [false, true], 'ffmpeg solo per il video, che unisce video e audio');
+    assert.equal(audio.motivo, 'bloccato');
+    assert.match(video.frase, /antivirus/);
+    assert.doesNotMatch(video.frase, /connessione/);
+    const rete = await SV.salva({ url: URL_SEGNALATO, titolo: 'R', strumenti: () => ({ pronti: async () => { throw new Error('net::ERR_INTERNET_DISCONNECTED'); } }), scegli: async (n) => dentro(n), sposta });
+    assert.equal(rete.motivo, 'programma');
+    assert.match(rete.frase, /connessione/);
+  } finally {
+    process.env.FILO_YTDLP_COMANDO = prima;
+  }
+  // Un programma arrivato che il sistema non lascia partire (tolto dall'antivirus) non è la rete.
+  process.env.FILO_YTDLP_COMANDO = JSON.stringify([join(base, 'programma-tolto.exe')]);
+  try {
+    const r = await SV.salva({ url: URL_SEGNALATO, titolo: 'T', scegli: async (n) => dentro(n), sposta });
+    assert.equal(r.motivo, 'bloccato', JSON.stringify(r));
+    assert.deepEqual(lavoriRimasti(), []);
+  } finally {
+    process.env.FILO_YTDLP_COMANDO = prima;
+  }
+});
+
 test('«Riprova» su una riga fallita rifà il salvataggio dalla stessa pagina, nella stessa riga', async () => {
   ilCaso({ errore: 'Video unavailable' });
   await SV.salva({ url: URL_SEGNALATO, titolo: 'Da riprovare', scegli: async (n) => dentro(n), sposta });
@@ -149,7 +234,7 @@ test('«Riprova» su una riga fallita rifà il salvataggio dalla stessa pagina, 
   try {
     const r = DL.riprova(fallita.id);
     assert.equal(r.ok, true);
-    assert.deepEqual(chiamate, [{ id: fallita.id, url: URL_SEGNALATO, filename: 'Da riprovare.mp4', scope: '' }]);
+    assert.deepEqual(chiamate, [{ id: fallita.id, url: URL_SEGNALATO, filename: 'Da riprovare.mp4', scope: '', sessione: null, paese: null }]);
     ilCaso({ titolo: 'Da riprovare', pausaMs: 5 });
     const ok = await SV.salva({ url: URL_SEGNALATO, titolo: 'Da riprovare', riusa: fallita.id, scegli: async (n) => dentro(n), sposta });
     assert.equal(ok.ok, true);
@@ -161,6 +246,71 @@ test('«Riprova» su una riga fallita rifà il salvataggio dalla stessa pagina, 
   } finally {
     DL.quandoRiprovaStreaming(null);
   }
+});
+
+// #2301 — la scheda aperta da un altro paese: il programma esce dal suo proxy, e «Riprova» dallo stesso paese.
+const ProxyTab = require(join(ROOT, 'src', 'main', 'services', 'proxyTab.js'));
+const proxyDelProgramma = () => JSON.parse(readFileSync(registro, 'utf8').trim().split('\n')[0]).proxy;
+
+test('da una scheda passata da un proxy il programma esce dal proxy, credenziali comprese, e «Riprova» esce dallo stesso paese', async () => {
+  const ses = {};
+  const wc = { session: ses, isDestroyed: () => false, getURL: () => URL_SEGNALATO };
+  const fornitore = { proxy: { datacenter: 'http://utente-{country}:segreto@p.test:8080' } };
+  await ProxyTab.registraRete('proxy:t-video', ses, ProxyTab.resolve('fr', { settings: fornitore }));
+  const prima = globalThis.SN_STORAGE;
+  globalThis.SN_STORAGE = { getSettings: async () => fornitore };
+  const chiamate = [];
+  try {
+    ilCaso({ errore: 'Unable to download webpage: timed out' });
+    const r = await SV.salva({ url: URL_SEGNALATO, titolo: 'Dal proxy', webContents: wc, scegli: async (n) => dentro(n), sposta });
+    assert.equal(r.motivo, 'rete');
+    const atteso = 'http://utente-fr:segreto@p.test:8080';
+    const p = proxyDelProgramma();
+    for (const k of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY']) assert.equal(p[k], atteso, k);
+    const fallita = ultima();
+    assert.deepEqual(fallita.paese, { country: 'fr', tier: 'datacenter' }, 'la riga ricorda il paese, non le credenziali');
+    assert.ok(!JSON.stringify(DL.list()).includes('segreto'));
+
+    // La scheda si chiude (il suo proxy non è più registrato): «Riprova» esce comunque da lì.
+    ProxyTab.clearPartitionAuth('proxy:t-video');
+    DL.quandoRiprovaStreaming((x) => chiamate.push(x));
+    assert.equal(DL.riprova(fallita.id).ok, true);
+    assert.deepEqual(chiamate[0].paese, { country: 'fr', tier: 'datacenter' });
+    ilCaso({ titolo: 'Dal proxy', pausaMs: 5 });
+    const ok = await SV.salva({ url: chiamate[0].url, titolo: 'Dal proxy', riusa: chiamate[0].id, sessione: chiamate[0].sessione,
+      paese: chiamate[0].paese, scegli: async (n) => dentro(n), sposta });
+    assert.equal(ok.ok, true, JSON.stringify(ok));
+    assert.equal(proxyDelProgramma().ALL_PROXY, atteso);
+  } finally {
+    ProxyTab.clearPartitionAuth('proxy:t-video');
+    DL.quandoRiprovaStreaming(null);
+    globalThis.SN_STORAGE = prima;
+  }
+});
+
+test('un sito con la regola del paese e nessun proxy da usare: il programma non parte, e la riga dice perché', async () => {
+  const prima = globalThis.SN_FILO_MEMORY;
+  globalThis.SN_FILO_MEMORY = { listProxyRules: async () => ({ 'youtube.com': { country: 'us' } }) };
+  try {
+    ilCaso({ titolo: 'Non deve partire', pausaMs: 5 });
+    const r = await SV.salva({ url: URL_SEGNALATO, titolo: 'Bloccato', scegli: async (n) => dentro(n), sposta });
+    assert.equal(r.ok, false);
+    assert.equal(r.motivo, 'proxy');
+    assert.match(r.frase, /altro paese/);
+    assert.equal(existsSync(registro), false, 'yt-dlp non è partito dalla connessione vera');
+    const v = ultima();
+    assert.equal(v.state, 'interrupted');
+    assert.equal(v.nota, r.frase);
+    assert.deepEqual(lavoriRimasti(), []);
+  } finally {
+    globalThis.SN_FILO_MEMORY = prima;
+  }
+  // Senza regola niente cambia: il programma parte, senza proxy suo.
+  ilCaso({ titolo: 'Diretto', pausaMs: 5 });
+  const r = await SV.salva({ url: URL_SEGNALATO, titolo: 'Diretto', scegli: async (n) => dentro(n), sposta });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const delSistema = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(https?|all|no)_proxy$/i.test(k)));
+  assert.deepEqual(proxyDelProgramma(), delSistema);
 });
 
 test('il titolo del sito diventa un nome di file valido su ogni sistema', () => {

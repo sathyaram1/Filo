@@ -1,6 +1,6 @@
 // Configurazione predefinita condivisa: provider, modelli e registro nel doc pubblico
 // config/models; le chiavi segrete da config/secrets, leggibile SOLO dagli admin (#581).
-// Precedenza: secrets > build per le chiavi, config/models > costanti per i modelli.
+// Precedenza: secrets > build per le chiavi, config/models (rete, o le copie di configModelliArrivo.js) > costanti per i modelli.
 
 const auth = require('../auth/google-auth');
 const { getBuildKeys, getBuildSafeBrowsingKey } = require('../config/default-keys');
@@ -15,9 +15,11 @@ require('../../shared/routineModelli.js');
 require('../../shared/campoNumero.js');
 require('../../shared/spesaGiudici.js');
 
-const PROJECT_ID = 'filo-8b9cb';
-const API_KEY = 'AIzaSyDN_fpshLW_K78QLV0MMiX1gd-OfO7x-CY'; // pubblica per design
-const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+const FsDoc = require('./firestoreDoc');
+const { FIRESTORE_BASE, API_KEY, toFsValue, fromFsValue, leggiDoc } = FsDoc;
+const Arrivo = require('./configModelliArrivo');
+const Limiti = require('./limitiRoutine');
+const Partenze = require('./partenze');
 
 const MODELS_DOC = 'config/models';
 const SECRETS_DOC = 'config/secrets';
@@ -46,72 +48,36 @@ let remoteSecrets = null; // { apiKeys?: { openrouter?, tavily? }, safeBrowsingK
 let lastFetchTs = 0;
 let adesso = () => Date.now();
 
-function toFsValue(v) {
-  if (v === null || v === undefined) return { nullValue: null };
-  if (typeof v === 'string') return { stringValue: v };
-  if (typeof v === 'boolean') return { booleanValue: v };
-  if (typeof v === 'number') {
-    return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-  }
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsValue) } };
-  if (typeof v === 'object') {
-    const fields = {};
-    for (const [k, vv] of Object.entries(v)) fields[k] = toFsValue(vv);
-    return { mapValue: { fields } };
-  }
-  return { stringValue: String(v) };
+// Da dove viene la copia in memoria di config/models, e com'è andata l'ultima lettura di rete (#3305).
+let fonteModelli = '';
+let copiaCaricata = false;
+let ultimaLettura = { motivo: '', fine: 0 };
+let motivoContato = '';
+let sistemaContato = false;
+
+// La copia su disco o dell'installer entra al primo uso, prima che la rete risponda: main.js chiama refresh() prima
+// della prima finestra, e get() da chiunque arrivi prima. Una lettura di rete già arrivata non si sovrascrive.
+function assicuraCopia() {
+  if (copiaCaricata) return;
+  copiaCaricata = true;
+  const c = Arrivo.caricaCopia();
+  if (c && !remoteModels) { remoteModels = c.doc; fonteModelli = c.fonte; }
 }
 
-function fromFsValue(val) {
-  if (!val) return null;
-  if ('stringValue' in val) return val.stringValue;
-  if ('integerValue' in val) return Number(val.integerValue);
-  if ('doubleValue' in val) return val.doubleValue;
-  if ('booleanValue' in val) return val.booleanValue;
-  if ('nullValue' in val) return null;
-  if ('arrayValue' in val) return (val.arrayValue.values || []).map(fromFsValue);
-  if ('mapValue' in val) {
-    const out = {};
-    for (const [k, v] of Object.entries(val.mapValue.fields || {})) out[k] = fromFsValue(v);
-    return out;
-  }
-  return null;
+// La configurazione non c'è da nessuna parte: né dalla rete, né da una copia, né (nei test) dai modelli di prova.
+function configNonArrivata() {
+  assicuraCopia();
+  return !remoteModels && Object.keys(buildModels().registry || {}).length === 0;
 }
 
-function fsDocToObject(doc) {
-  const out = {};
-  for (const [k, v] of Object.entries((doc && doc.fields) || {})) out[k] = fromFsValue(v);
-  return out;
-}
-
-// Legge un documento DICENDO com'è andata, non solo cosa ha portato (#679).
-// «Non esiste» e «non ti riguarda» sono risposte definitive del server; «non
-// ho potuto chiedere» no, e chi tiene una copia in memoria deve distinguerle:
-// contare un tentativo fallito come una lettura fatta lascia Filo con la
-// configurazione che non ha fino alla scadenza lunga.
-// `tokenMancato`: chi usa Filo è dentro ma la sessione non ha dato il token, e
-// il «non ti riguarda» detto a un anonimo non parla di lui (#679.2).
-// `campi`: solo questi percorsi del documento (la maschera di Firestore), per non scaricare il resto a ogni giro.
-async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null } = {}) {
-  const maschera = Array.isArray(campi) ? campi.map((c) => `&mask.fieldPaths=${encodeURIComponent(c)}`).join('') : '';
-  const url = `${FIRESTORE_BASE}/${docPath}?key=${API_KEY}${maschera}`;
-  const headers = {};
-  if (idToken) headers.Authorization = `Bearer ${idToken}`;
-  let res;
+function contaLettura(esito) {
+  const C = globalThis.SN_CONTATORI_MAIN;
+  if (!C || typeof C.erroreVisto !== 'function') return;
   try {
-    res = await fetch(url, { headers });
-  } catch (_) {
-    return { risposto: false, doc: null }; // offline o rete giù → usa i fallback
-  }
-  if (res.status === 404) return { risposto: true, doc: {} };
-  if (res.status === 401 || res.status === 403) return { risposto: !tokenMancato, doc: null };
-  if (!res.ok) return { risposto: false, doc: null };
-  try {
-    const json = await res.json();
-    return { risposto: true, doc: fsDocToObject(json) };
-  } catch (_) {
-    return { risposto: false, doc: null };
-  }
+    if (esito.motivo && esito.motivo !== motivoContato) C.erroreVisto(`config:${esito.motivo}`);
+    if (esito.viaSistema && !sistemaContato) { sistemaContato = true; C.erroreVisto(`config:${globalThis.SN_CONFIG_MODELLI.SOLO_SISTEMA}`); }
+  } catch (_) {}
+  motivoContato = esito.motivo || '';
 }
 
 async function fetchDoc(docPath, idToken) {
@@ -133,17 +99,22 @@ async function refresh() {
   // Letto PRIMA del token: un rinnovo che fallisce chiude la sessione, e dopo
   // l'owner sembrerebbe uno qualunque.
   const admin = isAdminUser();
-  let dentro = false;
-  try { dentro = Boolean(auth.isSignedIn()); } catch (_) {}
   let prima = null;
   try { prima = JSON.stringify(get()); } catch (_) { prima = null; }
+
+  // Pubblico, quindi senza token: un token che il server rifiuta lasciava Filo senza modelli per mezz'ora (#3305).
+  const models = await leggiDoc(MODELS_DOC, null, { pubblico: true });
+  ultimaLettura = { motivo: models.risposto ? '' : (models.motivo || 'rete'), fine: adesso() };
+  contaLettura({ motivo: ultimaLettura.motivo, viaSistema: models.viaSistema });
+  if (models.doc) {
+    remoteModels = models.doc;
+    fonteModelli = 'rete';
+    Arrivo.salvaCopia(models.doc).catch(() => {});
+  }
+  if (models.risposto) riletture.riuscita(); else riletture.fallita();
+  let risposto = models.risposto;
   let idToken = null;
   try { idToken = await auth.getIdToken(); } catch (_) {}
-  const tokenMancato = (admin || dentro) && !idToken;
-
-  const models = await leggiDoc(MODELS_DOC, idToken, { tokenMancato });
-  if (models.doc) remoteModels = models.doc;
-  let risposto = models.risposto;
 
   if (admin && !idToken) {
     // Owner senza token: le sue chiavi non si sono potute chiedere. Si tiene
@@ -155,6 +126,10 @@ async function refresh() {
     // Il «non ti riguarda» detto a un token vero è definitivo, e spegne la copia.
     if (secrets.risposto) remoteSecrets = secrets.doc;
     risposto = risposto && secrets.risposto;
+  } else if (isAdminUser()) {
+    // L'accesso è arrivato mentre questa lettura era in volo (quella dell'avvio): le chiavi le ha
+    // lette, o le leggerà, la rilettura dell'accesso, e spegnerle qui lasciava l'owner senza.
+    risposto = false;
   } else {
     // Chi non è admin non ha override; il cancello che conta sta in `get()`,
     // qui si libera solo la copia in memoria.
@@ -175,7 +150,8 @@ async function refresh() {
   let dopoJson = null;
   try { dopoJson = JSON.stringify(dopo); } catch (_) { dopoJson = null; }
   if (prima !== dopoJson) {
-    for (const fn of ascoltatori) { try { fn(dopo); } catch (_) {} }
+    const eraPrima = prima ? JSON.parse(prima) : {};
+    for (const fn of ascoltatori) { try { fn(dopo, eraPrima); } catch (_) {} }
   }
   return dopo;
 }
@@ -194,10 +170,43 @@ function onChanged(fn) {
 // chiamando `refresh()`.
 const DEFAULT_MAX_AGE_MS = 30 * 60 * 1000;
 
-// Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`.
+// Refresh "pigro": rinfresca al massimo una volta ogni `maxAgeMs`; chi arriva mentre una lettura è in volo la aspetta.
+let rinfrescoInVolo = null;
+function rinfrescaOra() {
+  if (!rinfrescoInVolo) rinfrescoInVolo = refresh().finally(() => { rinfrescoInVolo = null; });
+  return rinfrescoInVolo;
+}
 async function refreshIfStale(maxAgeMs = DEFAULT_MAX_AGE_MS) {
   if (adesso() - lastFetchTs < maxAgeMs) return get();
-  return refresh();
+  return rinfrescaOra();
+}
+
+// Dopo una lettura fallita si riprova da soli, con attese crescenti e al ritorno della rete: senza, la chat restava
+// ferma anche a rete tornata finché non si apriva la pagina Modelli (#3305).
+// Solo dentro Electron: negli unit test una rilettura partita a prova finita andrebbe sulla rete vera.
+const SENZA_RILETTURE = { fallita() {}, riuscita() {} };
+let riletture = process.versions.electron ? Arrivo.creaRiletture({ rileggi: () => rinfrescaOra() }) : SENZA_RILETTURE;
+
+// Chi sta per usare un modello senza configurazione la richiede prima di arrendersi (#3305): la chat, «Riprova».
+// Il freno tiene una raffica di chiamate su una lettura sola: chi arriva subito dopo un fallimento non riaspetta.
+const FRENO_RILETTURA_MS = 2000;
+async function rileggiSeMai() {
+  if (!configNonArrivata()) return get();
+  if (rinfrescoInVolo) return rinfrescoInVolo;
+  if (ultimaLettura.fine && adesso() - ultimaLettura.fine < FRENO_RILETTURA_MS) return get();
+  return rinfrescaOra();
+}
+
+// Per chi deve rispondere adesso (pagina Modelli, chiamate AI): con una copia già letta risponde con quella e
+// rinfresca in sottofondo, e chi ascolta `onChanged` saprà del cambio (#1094). Senza copia aspetta, col tetto della lettura.
+async function getSubito(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+  assicuraCopia();
+  if (adesso() - lastFetchTs < maxAgeMs) return get();
+  if (remoteModels) {
+    refreshIfStale(maxAgeMs).catch(() => {});
+    return get();
+  }
+  return refreshIfStale(maxAgeMs);
 }
 
 // Registro e catene di build sono VUOTI: nessun modello scritto nel codice dell'app.
@@ -219,11 +228,13 @@ function fornitoreUsabile(nome, C = globalThis.SN_CONST || {}) {
 }
 
 function get() {
+  assicuraCopia();
   const C = globalThis.SN_CONST || {};
   const out = {
     provider: C.DEFAULT_PROVIDER || 'openrouter',
     models: { ...buildModels().models },
     modelRegistry: { ...buildModels().registry },
+    ...(globalThis.SN_IMMAGINI_MODELLI ? globalThis.SN_IMMAGINI_MODELLI.conPartenza({ models: { ...buildModels().models }, modelRegistry: { ...buildModels().registry } }, remoteModels) : {}),
     // Politica sui fornitori: regola in constants.js (DEFAULT_EXCLUDED_PROVIDERS).
     // La lista remota SOSTITUISCE quella di build: l'owner deve poterla svuotare per intero.
     excludedProviders: [ ...(C.DEFAULT_EXCLUDED_PROVIDERS || []) ],
@@ -262,6 +273,10 @@ function get() {
     if (remoteModels.sitiDelicati && typeof remoteModels.sitiDelicati === 'object') {
       out.sitiDelicati = remoteModels.sitiDelicati;
     }
+    // #1313 — i pacchetti noti di ogni catalogo per il terminale: ogni catalogo remoto sostituisce il suo elenco di serie.
+    if (remoteModels.pacchettiNoti && typeof remoteModels.pacchettiNoti === 'object' && !Array.isArray(remoteModels.pacchettiNoti)) {
+      out.pacchettiNoti = remoteModels.pacchettiNoti;
+    }
     // #868 — i due tetti di quanto filo la chat ha davanti: valgono per chi non li ha cambiati in Preferenze.
     if (remoteModels.contestoFilo && typeof remoteModels.contestoFilo === 'object') {
       out.contestoFilo = tettiContesto(remoteModels.contestoFilo);
@@ -270,6 +285,21 @@ function get() {
     if (remoteModels.lunghezzaRisposte && typeof remoteModels.lunghezzaRisposte === 'object') {
       out.lunghezzaRisposte = tettiRisposte(remoteModels.lunghezzaRisposte);
     }
+    // #3178 — la soglia della corsia veloce della chat: vale per chi non l'ha cambiata in Preferenze.
+    if (remoteModels.corsiaVeloce && typeof remoteModels.corsiaVeloce === 'object') {
+      out.corsiaVeloce = sogliaCorsia(remoteModels.corsiaVeloce);
+    }
+    // #811 — le soglie del consiglio sul livello di autonomia: un campo assente vale quello del codice.
+    if (remoteModels.consiglioAutonomia && typeof remoteModels.consiglioAutonomia === 'object') {
+      out.consiglioAutonomia = soglieConsiglio(remoteModels.consiglioAutonomia);
+    }
+    // #3148 — il profilo della modalità leggera; assente, vale quello di partenza (SN_PROFILO_LEGGERO).
+    if (remoteModels.profiloLeggero && typeof remoteModels.profiloLeggero === 'object') {
+      out.profiloLeggero = PL() ? PL().normalizza(remoteModels.profiloLeggero) : {};
+    }
+    // #3072 — le partenze delle altre impostazioni: chi ascolta `onChanged` sa così che una è cambiata.
+    const partenze = Partenze.daDocumento(remoteModels).valide;
+    if (Object.keys(partenze).length) out.partenze = partenze;
     if (Array.isArray(remoteModels.modelRegistryDeleted)) {
       for (const nick of remoteModels.modelRegistryDeleted) {
         if (typeof nick !== 'string' || !nick) continue;
@@ -278,6 +308,9 @@ function get() {
       }
     }
   }
+
+  // Chi dice «non posso rispondere» distingue la configurazione mai arrivata da quella senza un modello (#3305).
+  if (configNonArrivata()) out.configNonArrivata = { motivo: ultimaLettura.motivo || '' };
 
   // Il perché di ogni esclusione: sta in un campo a parte, così i client che
   // leggono solo `excludedProviders` (array di nomi) restano compatibili.
@@ -327,38 +360,14 @@ function getPublicForAdmin() {
     contestoFiloDiSerie: contestoDiSerie(),
     lunghezzaRisposte: eff.lunghezzaRisposte || {},
     lunghezzaRisposteDiSerie: risposteDiSerie(),
+    corsiaVeloce: eff.corsiaVeloce || {},
+    corsiaVeloceDiSerie: corsiaDiSerie(eff),
+    profiloLeggero: PL() ? PL().profiloDa(eff.profiloLeggero) : {},
   };
 }
+function PL() { return globalThis.SN_PROFILO_LEGGERO || null; }
 const PD = () => globalThis.SN_PAGINE_DELICATE || null;
-
-// Solo numeri dentro i limiti: un valore assente vuol dire «quello del codice».
-function tettiContesto(o) {
-  const FC = globalThis.SN_FILO_CONTESTO;
-  const out = {};
-  for (const k of ['giorni', 'token']) {
-    const v = FC ? FC.numeroIn(o && o[k], FC.LIMITI[k]) : null;
-    if (v != null) out[k] = k === 'token' ? Math.round(v) : v;
-  }
-  const cache = FC ? FC.durataIn(o && o.cache) : null;
-  if (cache) out.cache = cache;
-  return out;
-}
-function contestoDiSerie() {
-  const FC = globalThis.SN_FILO_CONTESTO;
-  return FC ? { ...FC.TETTI_DI_SERIE } : {};
-}
-
-// Solo le famiglie note, coi numeri nei limiti: un valore assente vuol dire «quello del codice».
-function tettiRisposte(o) {
-  const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
-  if (!LR) return {};
-  const pulito = LR.pulisci(o);
-  return Object.fromEntries(Object.entries(pulito).filter(([, v]) => v != null));
-}
-function risposteDiSerie() {
-  const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
-  return LR ? { ...LR.DI_SERIE } : {};
-}
+const { corsiaDiSerie, sogliaCorsia, tettiContesto, soglieConsiglio, contestoDiSerie, tettiRisposte, risposteDiSerie } = require('./defaultsNumeri');
 
 async function patchDoc(docPath, fields, mask, idToken) {
   const qs = mask.map((m) => `updateMask.fieldPaths=${encodeURIComponent(m)}`).join('&');
@@ -444,6 +453,19 @@ async function update(partial, idToken) {
   if (partial.lunghezzaRisposte && typeof partial.lunghezzaRisposte === 'object' && !Array.isArray(partial.lunghezzaRisposte)) {
     modelFields.lunghezzaRisposte = toFsValue(tettiRisposte(partial.lunghezzaRisposte));
     modelMask.push('lunghezzaRisposte');
+  }
+  if (partial.corsiaVeloce && typeof partial.corsiaVeloce === 'object' && !Array.isArray(partial.corsiaVeloce)) {
+    modelFields.corsiaVeloce = toFsValue(sogliaCorsia(partial.corsiaVeloce));
+    modelMask.push('corsiaVeloce');
+  }
+  if (partial.consiglioAutonomia && typeof partial.consiglioAutonomia === 'object' && !Array.isArray(partial.consiglioAutonomia)) {
+    modelFields.consiglioAutonomia = toFsValue(soglieConsiglio(partial.consiglioAutonomia));
+    modelMask.push('consiglioAutonomia');
+  }
+  // #3148 — l'oggetto inviato sostituisce quello remoto: una riga tolta torna «come il normale».
+  if (partial.profiloLeggero && typeof partial.profiloLeggero === 'object' && !Array.isArray(partial.profiloLeggero) && PL()) {
+    modelFields.profiloLeggero = toFsValue(PL().normalizza(partial.profiloLeggero));
+    modelMask.push('profiloLeggero');
   }
   // Nella maschera ma non nel corpo: Firestore li cancella.
   if (modelMask.length) modelMask.push(...CAMPI_RITIRATI);
@@ -597,29 +619,15 @@ async function setLavoriServer(on, idToken) {
 // nel documento non c'è torna `null`, e la dashboard lo mostra vuoto. Il range
 // da SN_CONST.AUTOMATION; clamp prudente sia in lettura sia in scrittura. Lo 0
 // è un valore valido per tutti.
-const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1', 'cap0'];
+const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 /** La forma di risposta coi bilanci tutti a `null`: un campo che nel documento non c'è resta vuoto. */
 function capsVuoti() {
-  const out = { fixInstructions: '', giroStretto: false };
-  for (const k of CAP_KEYS) out[k] = null;
+  const out = { fixInstructions: '', tettoVerifiche: null };
+  for (const k of [...CAP_KEYS, ...Object.keys(Limiti.FACOLTATIVI)]) out[k] = null;
   return out;
 }
+
 const FIX_INSTRUCTIONS_MAX = Number(globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION && globalThis.SN_CONST.AUTOMATION.FIX_INSTRUCTIONS_MAX) || 8000;
-
-function automationRange() {
-  const A = (globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION) || {};
-  return {
-    min: Number.isFinite(A.CAP_MIN) ? A.CAP_MIN : 0,
-    max: Number.isFinite(A.CAP_MAX) ? A.CAP_MAX : 10,
-  };
-}
-
-function clampCap(n) {
-  const { min, max } = automationRange();
-  const v = Math.round(Number(n));
-  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
-  return Math.min(max, Math.max(min, v));
-}
 
 async function getRoutineCaps(idToken) {
   // SOLO config/routines: è il documento che il server legge davvero. Un
@@ -630,10 +638,10 @@ async function getRoutineCaps(idToken) {
   if (doc === null) throw new Error('Impostazioni del giro di verifica non raggiungibili.');
   const out = capsVuoti();
   for (const k of CAP_KEYS) {
-    if (doc && doc[k] != null) out[k] = clampCap(doc[k]);
+    if (doc && doc[k] != null) out[k] = Limiti.cap(doc[k]);
   }
-  // Spento di serie: solo un true esplicito nel documento lo accende.
-  out.giroStretto = !!doc && doc.giroStretto === true;
+  if (doc && doc.tettoVerifiche != null) out.tettoVerifiche = Limiti.tettoVerifiche(doc.tettoVerifiche);
+  for (const [k, f] of Object.entries(Limiti.FACOLTATIVI)) if (doc && doc[k] != null) out[k] = f.letto(doc[k]);
   if (doc && typeof doc.fixInstructions === 'string') out.fixInstructions = doc.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX);
   return out;
 }
@@ -645,20 +653,32 @@ async function setRoutineCaps(patch, idToken) {
   const mask = [];
   for (const k of CAP_KEYS) {
     if (p[k] == null) continue;
-    const v = clampCap(p[k]);
+    const v = Limiti.cap(p[k]);
     // Un bilancio non numerico non si scrive: non c'è un default con cui
     // sostituirlo, e un campo assente ferma la verifica con un errore chiaro.
     if (v === null) throw new Error(`${k}: serve un numero (0 compreso), non «${String(p[k])}».`);
     fields[k] = toFsValue(v);
     mask.push(k);
   }
+  if (p.tettoVerifiche != null) {
+    const v = Limiti.tettoVerifiche(p.tettoVerifiche);
+    if (v === null) throw new Error(`tettoVerifiche: serve un numero, non «${String(p.tettoVerifiche)}».`);
+    fields.tettoVerifiche = toFsValue(v);
+    mask.push('tettoVerifiche');
+  }
+  for (const [k, f] of Object.entries(Limiti.FACOLTATIVI)) {
+    if (p[k] == null) continue;
+    // `false` lo toglie: il campo nella maschera senza valore si cancella.
+    if (p[k] !== false) {
+      const v = f.nel(p[k]);
+      if (v === null) throw new Error(`${k}: serve un numero ${f.unita}, non «${String(p[k])}».`);
+      fields[k] = toFsValue(v);
+    }
+    mask.push(k);
+  }
   if (typeof p.fixInstructions === 'string') {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
     mask.push('fixInstructions');
-  }
-  if (typeof p.giroStretto === 'boolean') {
-    fields.giroStretto = toFsValue(p.giroStretto);
-    mask.push('giroStretto');
   }
   if (mask.length) await patchDoc(ROUTINES_DOC, fields, mask, idToken);
   try {
@@ -667,8 +687,39 @@ async function setRoutineCaps(patch, idToken) {
     // Scritto ma non riletto: un salvataggio riuscito non deve sembrare fallito. Tornano i soli campi scritti.
     if (!mask.length) throw e;
     const scritto = capsVuoti();
-    for (const k of mask) scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : (k === 'giroStretto' ? p[k] : clampCap(p[k]));
+    for (const k of mask) {
+      // `false` in un facoltativo esce null da `nel`: il campo tolto.
+      scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : k === 'tettoVerifiche' ? Limiti.tettoVerifiche(p[k])
+        : Limiti.FACOLTATIVI[k] ? Limiti.FACOLTATIVI[k].nel(p[k]) : Limiti.cap(p[k]);
+    }
     return scritto;
+  }
+}
+
+// Cosa parte dopo la consegna, per classe di rischio (#2506): config/routines.classiVerifica, che il server legge a
+// ogni biglietto. Regole in SN_CONSEGNA; un campo assente vale la partenza, come sul server.
+async function getRoutineClassi(idToken) {
+  const doc = await fetchDoc(ROUTINES_DOC, idToken);
+  if (doc === null) throw new Error('Classi di rischio non raggiungibili.');
+  const C = globalThis.SN_CONSEGNA;
+  return { classi: C.regoleClassi(doc && doc[C.CAMPO_CLASSI]), scritte: !!doc && !!doc[C.CAMPO_CLASSI] };
+}
+
+// Si scrive la SOLA foglia scelta: cambiare cosa parte per una classe non riscrive i suoi bilanci né le altre classi.
+// Un bilancio vuoto si scrive vuoto (null), non si toglie: tolto varrebbe di nuovo la partenza, non quello generale.
+async function setRoutineClasse(patch, idToken) {
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare le classi di rischio.');
+  const C = globalThis.SN_CONSEGNA;
+  const esito = C.validaSceltaClasse(patch);
+  if (!esito.ok) throw new Error(esito.testo);
+  const { classe, campo, valore } = esito;
+  const fields = { [C.CAMPO_CLASSI]: toFsValue({ [classe]: { [campo]: valore } }) };
+  await patchDoc(ROUTINES_DOC, fields, [C.percorsoClasse(classe, campo)], idToken);
+  const scritto = { classe, campo, valore };
+  try {
+    return Object.assign({ letto: true, scritto }, await getRoutineClassi(idToken));
+  } catch (_) {
+    return { letto: false, scritto };
   }
 }
 
@@ -699,6 +750,11 @@ async function setRoutineSessions(patch, idToken) {
     fields[k] = toFsValue(v);
     mask.push(k);
   }
+  // L'ora dell'accensione sta accanto all'interruttore: `fila migrazione` del manutentore la legge da qui (#3394).
+  if (esito.valori.filaAccesa === true) {
+    fields.filaAccesaMs = toFsValue(Date.now());
+    mask.push('filaAccesaMs');
+  }
   if (mask.length) await patchDoc(ROUTINES_DOC, fields, mask, idToken);
   // La scrittura è andata: se la rilettura che la segue non riesce, dirlo è
   // l'unica risposta vera. Fingere un fallimento cancellerebbe una scrittura
@@ -708,6 +764,15 @@ async function setRoutineSessions(patch, idToken) {
   } catch (_) {
     return Object.assign({ letto: false }, esito.valori);
   }
+}
+
+// I lavori server che restano locali (#2036), dall'indice che il server scrive fuori dalle schede (#2826).
+// → { lavori } ; `lavori` null se l'indice non c'è ancora. Throw se non si è potuto leggere.
+async function getRestaLocale(idToken) {
+  const r = await leggiDoc('routine-locali/indice', idToken);
+  if (!r.risposto || !r.doc) throw new Error('indice dei lavori locali non letto');
+  const lavori = r.doc.lavori;
+  return { lavori: lavori && typeof lavori === 'object' ? lavori : null };
 }
 
 // Modello e sforzo del worker per fase (config/routines, campo `roleModels`): li legge il server quando
@@ -767,51 +832,28 @@ async function setApertoATutti(nome, on, idToken) {
 const getRedteamOpen = () => getApertoATutti('redteam');
 const setRedteamOpen = (on, idToken) => setApertoATutti('redteam', on, idToken);
 
-// ── Manopole dei crediti (#652) ──────────────────────────────────────────────
-// Le impostazioni di `config/credits` che l'owner cambia dalla sua
-// pagina. La tabella di cosa sono e quanto possono valere sta in
-// src/shared/wallet.js: qui si applica, non si ridichiara.
-//
-// Si scrivono SOLO i campi ricevuti (mask sui campi foglia): il documento porta
-// anche i contatori del server (inviti rimasti, somma dei tetti, cambio del
-// giorno) e riscriverlo intero li cancellerebbe.
-
-function knobRules(chiave) {
-  const W = globalThis.SN_WALLET;
-  const k = W && W.knobOf ? W.knobOf(chiave) : null;
-  return k ? { min: k.min, max: k.max, intero: true, etichetta: k.etichetta } : null;
-}
+// ── Manopole del limite settimanale (#3148 § 8) ──────────────────────────────
+// I campi di `config/credits` che l'owner cambia da Gestione → Utenti; nomi e limiti in src/shared/manopoleLimite.js.
+// Si scrivono SOLO i campi ricevuti (mask): il documento porta anche campi del server che non si toccano.
 
 async function getCreditsKnobs(idToken) {
-  if (!idToken) throw new Error('Serve un ID token admin per leggere le impostazioni dei crediti.');
+  if (!idToken) throw new Error('Serve un ID token admin per leggere le manopole.');
   const doc = await fetchDoc(CREDITS_DOC, idToken);
   // `null` = non ho potuto leggere (rete giù): è diverso da «mai scritto».
-  if (doc === null) throw new Error('Impostazioni dei crediti non raggiungibili.');
-  const W = globalThis.SN_WALLET;
-  const keys = (W && W.OWNER_KNOB_KEYS) || [];
+  if (doc === null) throw new Error('Manopole non raggiungibili.');
   const out = {};
-  for (const k of keys) out[k] = doc[k] == null ? null : Number(doc[k]);
+  for (const k of globalThis.SN_MANOPOLE_LIMITE.NOMI) out[k] = doc[k] === undefined ? null : doc[k];
   return out;
 }
 
 async function setCreditsKnobs(patch, idToken) {
-  if (!idToken) throw new Error('Serve un ID token admin per cambiare le impostazioni dei crediti.');
-  const CN = globalThis.SN_CAMPO_NUMERO;
-  const p = patch && typeof patch === 'object' ? patch : {};
+  if (!idToken) throw new Error('Serve un ID token admin per cambiare le manopole.');
+  // Il server farebbe cadere in silenzio sul default un valore fuori regola: si rifiuta qui, col motivo.
+  const esito = globalThis.SN_MANOPOLE_LIMITE.controlla(patch);
+  if (!esito.ok) throw new Error(esito.testo);
   const fields = {};
-  const mask = [];
-  const W = globalThis.SN_WALLET;
-  for (const chiave of (W && W.OWNER_KNOB_KEYS) || []) {
-    if (p[chiave] == null) continue;
-    const regole = knobRules(chiave);
-    // Lo stesso controllo della pagina, rifatto qui: un numero storto non deve
-    // arrivare al documento da cui il server legge quanto regalare.
-    const esito = CN.controlla(p[chiave], regole);
-    if (!esito.ok) throw new Error(esito.testo);
-    fields[chiave] = toFsValue(esito.valore);
-    mask.push(chiave);
-  }
-  if (!mask.length) throw new Error('Non c’è niente da salvare.');
+  const mask = Object.keys(esito.valori);
+  for (const k of mask) fields[k] = toFsValue(esito.valori[k]);
   await patchDoc(CREDITS_DOC, fields, mask, idToken);
   return getCreditsKnobs(idToken);
 }
@@ -847,46 +889,14 @@ async function setJudgeBudget(patch, idToken) {
     // Scritto ma non riletto: tornano i soli campi scritti, gli altri restano ignoti.
     const scritto = SG.leggiImpostazioni(esito.valori);
     const out = { spesa: null, oraMs: adesso(), letto: false };
-    if (SG.CAMPI.tetto in esito.valori) out.tettoUsd = scritto.tettoUsd;
-    if (SG.CAMPI.caratteri in esito.valori) out.maxCaratteri = scritto.maxCaratteri;
+    for (const [tipo, chiave] of Object.entries(SG.CHIAVI)) if (SG.CAMPI[tipo] in esito.valori) out[chiave] = scritto[chiave];
     return out;
   }
 }
 
-// Log dei worker delle routine (config/automation, campo `workerLog`): elenco
-// delle ultime esecuzioni di scripts/dispatch.mjs, ciascuna { role, startedAt,
-// num }. Lo scrive dispatch a ogni worker spawnato; qui lo LEGGIAMO soltanto
-// (owner-gated) per la tab "Log" della dashboard. Ritorna le voci più recenti
-// PRIMA (ordine decrescente per istante d'avvio), già normalizzate. Documento o
-// campo assente / lettura fallita ⇒ lista vuota (mai un errore per un log).
-// `severo`: una lettura fallita lancia invece di valere «registro vuoto» (il giro
-// della Gestione deve distinguere «non lo so» da «niente di nuovo», #676.1).
-async function getWorkerLog(idToken, { severo = false } = {}) {
-  const letto = await leggiDoc(AUTOMATION_DOC, idToken);
-  if (severo && (!letto.risposto || !letto.doc)) throw new Error('registro dei worker non letto');
-  const doc = letto.doc;
-  const raw = doc && Array.isArray(doc.workerLog) ? doc.workerLog : [];
-  const entries = raw
-    .filter((e) => e && typeof e === 'object')
-    .map((e) => ({
-      role: typeof e.role === 'string' ? e.role : '',
-      startedAt: typeof e.startedAt === 'string' ? e.startedAt : '',
-      num: e.num == null ? '' : String(e.num),
-    }))
-    // Più recenti prima: dispatch le accoda in ordine cronologico.
-    .sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
-  return entries;
-}
-
-// Lo stato dei giudici fermi (#906) che il server scrive in config/automation: { risposto, raw }. Il campo assente con
-// la lettura riuscita vuol dire «giudici a posto»; una lettura non riuscita non dice niente (services/giudiciFermi.js).
-async function getGiudiciFermi(idToken) {
-  const campi = ['causa', 'da', 'ultimoErrore', 'inAttesa'].map((c) => `giudiciFermi.${c}`);
-  const letto = await leggiDoc(AUTOMATION_DOC, idToken, { campi });
-  return { risposto: letto.risposto && !!letto.doc, raw: (letto.doc && letto.doc.giudiciFermi) || null };
-}
-
 module.exports = {
+  ...require('./registriAutomazione'),
+  documentoModelli: () => { assicuraCopia(); return remoteModels; },
   tettiContesto,
   tettiRisposte,
   get,
@@ -895,10 +905,20 @@ module.exports = {
   onChanged,
   refresh,
   refreshIfStale,
+  getSubito,
+  rileggiSeMai,
+  configNonArrivata,
+  ultimaLetturaRiuscita: () => !ultimaLettura.motivo,
+  fonteModelli: () => fonteModelli,
   DEFAULT_MAX_AGE_MS,
+  TIMEOUT_LETTURA_MS: FsDoc.TIMEOUT_LETTURA_MS,
+  _setTimeoutLettura: FsDoc._setTimeoutLettura,
   // L'orologio si sostituisce solo nei test: far scadere una mezz'ora
   // aspettandola davvero non è una prova che si possa correre.
   _setAdesso: (fn) => { adesso = typeof fn === 'function' ? fn : Date.now; },
+  // Solo i test: chi riceve gli esiti delle letture (le riletture in sottofondo), e lo stato di partenza delle copie.
+  _setRiletture: (r) => { riletture = r && typeof r.fallita === 'function' ? r : SENZA_RILETTURE; },
+  _azzeraCopie: () => { remoteModels = null; fonteModelli = ''; copiaCaricata = false; ultimaLettura = { motivo: '', fine: 0 }; lastFetchTs = 0; },
   update,
   getAutomationGate,
   setAutomationGate,
@@ -914,6 +934,9 @@ module.exports = {
   setRoutineSessions,
   getRoutineRoleModels,
   setRoutineRoleModel,
+  getRoutineClassi,
+  setRoutineClasse,
+  getRestaLocale,
   getJudgeBudget,
   setJudgeBudget,
   getCreditsKnobs,
@@ -922,6 +945,4 @@ module.exports = {
   setRedteamOpen,
   getApertoATutti,
   setApertoATutti,
-  getWorkerLog,
-  getGiudiciFermi,
 };

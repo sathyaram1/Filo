@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import '../../src/shared/consegna.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CANALE = join(__dirname, '..', '..', 'scripts', 'routine-channel.mjs');
@@ -69,7 +70,8 @@ test('deliver domanda: al server va l’intento con la domanda controllata, a ch
   assert.equal(arrivate[0].body.intent, 'domanda');
   assert.equal(arrivate[0].body.ticket, BIGLIETTO);
   assert.equal(arrivate[0].body.data.domanda.titolo, 'Quale strada?');
-  assert.deepEqual(Object.keys(arrivate[0].body.data), ['domanda']);
+  assert.deepEqual(Object.keys(arrivate[0].body.data), ['domanda', 'contratto']);
+  assert.equal(arrivate[0].body.data.contratto, globalThis.SN_CONSEGNA.CONTRATTO);
 });
 
 test('deliver domanda: JSON storto, tipo non attivo o campi in più si fermano prima del server', async () => {

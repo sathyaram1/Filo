@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { apriAiuto, chiediAllAiuto } from './helpers/strumentiEditor.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
+import { campoRicerca } from './helpers/tastiHome.mjs';
 
 const SHOTS = 'tests/.shots';
 
@@ -35,10 +36,13 @@ async function prepara(app) {
       if (tutto.includes('preparare la dashboard')) return fatto('{"message":"","suggestions":[]}');
       if (/CARTE CANDIDATE/.test(ultimo)) return fatto(JSON.stringify({ keep: (ultimo.match(/^\d+(?=\. )/gm) || []).map(Number) }));
       if (sistema.includes('# Protocollo di risposta')) {
-        const nellEditor = sistema.includes('Il documento aperto nell\'Editor');
-        return fatto(JSON.stringify({ text: nellEditor ? 'Il capitolo sui licheni va accorciato di metà.' : 'Il pulsante Iscriviti è in alto a destra.', status: 'done' }));
+        // Il documento dell'Editor arriva nel passo, in testa all'ultimo messaggio, non nel sistema (#1098).
+        const nellEditor = tutto.includes('Il documento aperto nell\'Editor');
+        // Con una parola spiegata (#2388.1): fuori dalla bolla si legge, e si copia, il solo termine.
+        return fatto(JSON.stringify({ text: nellEditor ? 'Il capitolo sui {{licheni|Funghi e alghe che vivono insieme.}} va accorciato di metà.' : 'Il pulsante Iscriviti è in alto a destra.', status: 'done' }));
       }
-      if (sistema.includes('deck builder per Magic')) return fatto(JSON.stringify({ reply: 'Per questo mazzo servono più pescate.' }));
+      // La chat dei Mazzi lavora con gli strumenti (#976): una conversazione è testo, senza modulo.
+      if (sistema.includes('deck builder per Magic')) return fatto('Per questo mazzo servono più pescate.');
       return fatto('{}');
     };
     P.completeWithFallback = async (o) => risposta(o);
@@ -212,7 +216,8 @@ test('con modello finto la chat della home ha davanti la riga, non lo scambio, e
   expect(trovati).toContain('licheni crostosi');
   const riletta = testo(chiamate[2].filter((m) => m.role === 'tool'));
   expect(riletta).toContain('Utente: Il capitolo sui licheni crostosi è troppo lungo?');
-  expect(riletta).toContain('Filo: Il capitolo sui licheni va accorciato di metà.');
+  // Al modello la risposta arriva com'è stata scritta, con la sua spiegazione.
+  expect(riletta).toContain('Filo: Il capitolo sui {{licheni|Funghi e alghe che vivono insieme.}} va accorciato di metà.');
 
   await casa.mouse.move(5, 790);
   mkdirSync(SHOTS, { recursive: true });
@@ -231,9 +236,9 @@ test('la riga si toglie dal filo col tasto destro, e la ricerca del filo la trov
 
   await attiva(shell, 'filo://newtab');
   // La ricerca del filo la trova dal testo dello scambio (la Cronologia, che lo faceva, non c'è più: #872).
-  await casa.locator('#cercaInput').fill('licheni');
+  await (await campoRicerca(casa)).fill('licheni');
   await expect(casa.locator('.dash-cerca-msg', { hasText: 'licheni' }).first()).toBeVisible({ timeout: 10_000 });
-  await casa.locator('#cercaInput').press('Escape');
+  await (await campoRicerca(casa)).press('Escape');
   const riga = casa.locator('#bubbles .dash-riga-app');
   await expect(riga).toHaveCount(1, { timeout: 10_000 });
   await riga.locator('.dash-riga-app-testa').click({ button: 'right' });
@@ -244,8 +249,11 @@ test('la riga si toglie dal filo col tasto destro, e la ricerca del filo la trov
   await menu.getByText('Copia lo scambio', { exact: true }).click();
   await expect(riga.locator('.dash-riga-app-ora')).toHaveText('copiato');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain('Tu: Mi riassumi i licheni?');
+  const copiato = await app.evaluate(({ clipboard }) => clipboard.readText());
+  expect(copiato).toContain('Filo: Il capitolo sui licheni va accorciato di metà.');
+  expect(copiato).not.toContain('{{');
   await riga.locator('.dash-riga-app-testa').click({ button: 'right' });
-  await menu.getByText('Togli dal filo', { exact: true }).click();
+  await menu.getByText('Cancella dal filo per sempre', { exact: true }).click();
   await clickConfirm(casa, 'ok');
   await expect(riga).toHaveCount(0);
   await expect.poll(async () => (await righeFilo(app)).length).toBe(0);
@@ -320,11 +328,20 @@ test('le risposte di Filo nello scambio aperto restano formattate, e il loro lin
   await app.evaluate(() => {
     const P = globalThis.SN_PROVIDERS;
     const prima = P.completeWithFallback;
-    P.completeWithFallback = async (o) => {
+    const primaInDiretta = P.streamCompleteWithFallback;
+    const risposta = (o) => {
       const sistema = String((o.messages.find((m) => m.role === 'system') || {}).content || '');
-      if (!sistema.includes('# Protocollo di risposta')) return prima(o);
+      if (!sistema.includes('# Protocollo di risposta')) return null;
       const text = '**Iscriviti** è in alto a destra: vedi [la guida](https://example.com/guida). <b>niente markup</b>';
       return { text: JSON.stringify({ text, status: 'done' }), model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {} };
+    };
+    P.completeWithFallback = async (o) => risposta(o) || prima(o);
+    // L'Aiuto chiede in diretta, per mostrare il ragionamento (#578.1).
+    P.streamCompleteWithFallback = async (o) => {
+      const r = risposta(o);
+      if (!r) return primaInDiretta(o);
+      try { o.onDelta && o.onDelta(r.text); } catch (_) {}
+      return r;
     };
   });
   const casa = await home(app);

@@ -1,6 +1,6 @@
 // Un sito i cui riquadri dello stesso sito arrivano solo quando la prova lo dice: così il Filo della pagina si monta
-// mentre sono ancora in volo, il caso in cui toccarli gli toglieva il preload (#1568). Il racconto:
-// patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md.
+// mentre sono ancora in volo, il caso in cui toccarli gli toglieva il preload (#1568). Regola:
+// patterns/riquadri-incorporati-iframe-filo-gira-anche-li.md.
 
 import { createServer } from 'node:http';
 

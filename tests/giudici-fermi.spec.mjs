@@ -47,7 +47,7 @@ test('giudici senza credito: barra una volta, tasto verso Ri-valuta, carta in ho
   const vista = await avvisi();
   const barra = vista.locator('.shell-notif.show', { hasText: 'I giudici sono senza credito' });
   await expect(barra).toHaveCount(1, { timeout: 10_000 });
-  await expect(barra).toContainText('Ricarica il credito della chiave dei giudici, poi in Gestione premi «Ri-valuta i non filtrati»');
+  await expect(barra).toContainText('Ricarica il credito della chiave dei giudici. Le segnalazioni in attesa ripartono da sole entro un’ora');
   const tasto = barra.getByRole('button', { name: 'Apri Ri-valuta' });
   await expect(tasto).toBeVisible();
 

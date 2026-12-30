@@ -7,9 +7,11 @@
 
   // La triade (§5.1): nf legge testo non fidato, pv vede segreti o dati privati, ex agisce verso l'esterno.
   // rs: il server consegna testo riservato, quindi vale solo nell'ambiente dei riservati (§1.2).
+  // pb: porta testo a tutti gli utenti, quindi vale solo FUORI da quell'ambiente (#2184): mai insieme a rs.
+  // parametri: cosa accetta e cosa rende; il server li consegna a chi lavora insieme all'operazione (#2549).
   function op(descr, t) {
     const f = t || {};
-    return Object.freeze({ descr, nf: !!f.nf, pv: !!f.pv || !!f.rs, ex: !!f.ex, rs: !!f.rs, attiva: f.attiva !== false });
+    return Object.freeze({ descr, nf: !!f.nf, pv: !!f.pv || !!f.rs, ex: !!f.ex || !!f.pb, rs: !!f.rs, pb: !!f.pb, attiva: f.attiva !== false, parametri: f.parametri || '' });
   }
   const NON_ANCORA = { attiva: false };
   const OPERAZIONI = Object.freeze({
@@ -19,7 +21,12 @@
     'server.spingi': op('spingere un ramo su filo-security', { pv: true, ex: true }),
     'feedback.apri': op('aprire feedback'),
     'domanda.apri': op('aprire domande per l’owner'),
-    'feedback.metadati': op('leggere numeri, stati, date e rami dei feedback, senza i testi'),
+    'feedback.metadati': op('leggere numeri, stati, date e rami dei feedback, senza i testi', {
+      parametri: '{} gli aperti in ordine di id; {"tutti":true} tutti, dal numero più alto; «limite» da 1 a 1000 (di base 1000). '
+        + 'A pagine: se la risposta ha «troncato»: true, si richiede con «dopo» uguale al suo «seguente», finché «troncato» è false. '
+        + '{"ids":[…]} (fino a 1000, da solo) rende i feedback chiesti, e in «mancanti» gli id che non ci sono. '
+        + '«illeggibili» elenca gli id che il server non ha potuto decifrare. Un parametro diverso si rifiuta.',
+    }),
     'feedback.leggi': op('leggere il testo di un feedback', { nf: true, rs: true }),
     'coda.elenco': op('leggere l’elenco dei feedback in coda, coi titoli', { nf: true, rs: true }),
     'coda.leggi': op('leggere un feedback in coda', { nf: true, rs: true }),
@@ -34,6 +41,8 @@
     'domande.raggruppa': op('raggruppare le domande per tema'),
     'domande.supera': op('chiudere come superate le domande assorbite in un’altra'),
     'domande.principio': op('rispondere coi principi del registro'),
+    'fusioni.elenco': op('leggere i lavori fusi dall’ultima revisione, col riassunto e le domande collegate', { nf: true, rs: true }),
+    'domande.chiudi': op('chiudere una domanda attuata da un lavoro fuso, citandolo'),
     'taccuino.scrivi': op('scrivere nel taccuino della gestione del lavoro', NON_ANCORA),
     'registri.leggi': op('leggere registri e sessioni delle routine', { nf: true, rs: true, attiva: false }),
     'curva.scrivi': op('scrivere la curva del parallelismo', NON_ANCORA),
@@ -48,6 +57,9 @@
     'posta.bozza': op('aprire domande con bozze di mail, solo per l’owner', NON_ANCORA),
     'esperimento.consegna': op('consegnare l’esito di un esperimento, come dati', NON_ANCORA),
     'giudizio.consegna': op('consegnare il verdetto di un giudizio cieco', NON_ANCORA),
+    'giro.consegna': op('consegnare l’esito a scelte fisse del giro di lettura, le schede e le domande dei fermi'),
+    'novita.consegna': op('consegnare i punti delle novità scelti per la prossima pubblicazione', { pb: true }),
+    'novita.mese': op('leggere da quali righe sono nati i punti del mese, come impronte e numeri'),
   });
 
   // Le ha ogni biglietto (segnala) o ogni compito (rapporto), fuori dagli ambiti: non leggono e non escono.
@@ -75,8 +87,9 @@
     coda: ambito(['coda.elenco', 'coda.leggi', 'coda.priorita', 'coda.unione', 'coda.archivia', 'taccuino.scrivi'],
       'scrivere testi di feedback, cancellare, toccare Ricevuti'),
     unisci: ambito(['unisci.genitori', 'unisci.scrivi'], 'leggere altro'),
-    domande: ambito(['domande.elenco', 'domande.leggi', 'domande.raggruppa', 'domande.priorita', 'domande.supera', 'domande.principio', 'domanda.apri'],
-      'rispondere senza un principio, cambiare i principi, leggere le domande dell’addetto comunicazioni'),
+    domande: ambito(['domande.elenco', 'domande.leggi', 'domande.raggruppa', 'domande.priorita', 'domande.supera', 'domande.principio',
+      'fusioni.elenco', 'feedback.leggi', 'domande.chiudi', 'domanda.apri'],
+    'rispondere senza un principio, chiudere una domanda senza il lavoro fuso che la attua, cambiare i principi, leggere le domande dell’addetto comunicazioni'),
     gestione_lavoro: ambito(['feedback.metadati', 'feedback.leggi', 'domande.elenco', 'domande.leggi', 'feedback.apri', 'domanda.apri',
       'registri.leggi', 'taccuino.scrivi', 'curva.scrivi', 'ricorrente.anticipa', 'esperimento.lancia', 'fineturno.cambia',
       'routine.spegni', 'sveglia.chiedi', 'guasto.rispondi'],
@@ -85,6 +98,11 @@
       'cancellare rami: lo fa la regola del server'),
     audit: ambito(['feedback.metadati', 'feedback.leggi', 'feedback.apri', 'domanda.apri'],
       'spingere rami, chiedere fusioni, cambiare feedback'),
+    // Il giro di lettura (#3042): legge i testi fuori dal processo del manutentore, che ne applica solo l'esito.
+    giro_lettura: ambito(['feedback.leggi', 'giro.consegna'],
+      'cambiare priorità o archiviare (lo fa il manutentore dall’esito), aprire feedback, spingere rami'),
+    novita: ambito(['novita.consegna', 'novita.mese'],
+      'girare nell’ambiente dei riservati, leggere i feedback, cambiare codice o rami, chiedere fusioni'),
     opportunita: ambito(['web.cerca', 'posta.bozza'], 'ricevere la casella; mandare mail', { attivo: false }),
     posta: ambito(['posta.leggi', 'posta.bozza', 'feedback.apri'], 'uscire in rete; mandare mail; vedere le credenziali della casella', { attivo: false }),
     esperimento: ambito(['esperimento.consegna'], 'fondere, aprire feedback o domande, spingere su GitHub, uscire in rete', { attivo: false }),
@@ -108,6 +126,10 @@
   /** L'ambito consegna testo riservato: i suoi compiti girano solo nell'ambiente dei riservati. */
   function riservatoDi(puo) {
     return (Array.isArray(puo) ? puo : []).some((n) => OPERAZIONI[n] && OPERAZIONI[n].rs);
+  }
+  /** L'ambito porta testo a tutti gli utenti: i suoi compiti girano solo fuori dall'ambiente dei riservati. */
+  function pubblicoDi(puo) {
+    return (Array.isArray(puo) ? puo : []).some((n) => OPERAZIONI[n] && OPERAZIONI[n].pb);
   }
 
   function approvatoNormale(v) {
@@ -200,6 +222,6 @@
 
   global.SN_AMBITI = Object.freeze({
     OPERAZIONI, UNIVERSALI, VIETATE, INIZIALI, TETTI, NOME_RE,
-    triadeDi, rompeTriade, riservatoDi, ambitoDi, elenco, attivi, consente, validaProposta,
+    triadeDi, rompeTriade, riservatoDi, pubblicoDi, ambitoDi, elenco, attivi, consente, validaProposta,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

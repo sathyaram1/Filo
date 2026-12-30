@@ -81,23 +81,15 @@
     return { visibili: tutte.length, controllate: lette.length, esiti: lette.filter((e) => e.frase) };
   }
 
-  // I campi segreti leggibili a schermo arrivano al modello coperti dai puntini (#810.7): misurati prima e dopo lo
-  // scatto, se la pagina scorre nel frattempo; quelli dei riquadri e dei componenti chiusi li misura il main, che
-  // con campi da coprire manda la foto piena: coperta prima di diventare leggera, il JPEG non sparge le cifre attorno.
-  // Se coprirli non riesce, l'immagine non parte.
+  // La foto arriva dal main già coperta (services/fotoDellaPagina.js). Quando non si è potuta coprire non c'è, e
+  // `fotoMancante` dice al main perché, che lo scrive al modello.
   async function captureScreenshot() {
     try {
-      const prima = Extract.campiSegretiInVista();
-      const r = await chrome.runtime.sendMessage({
-        type: MSG.CAPTURE_VISIBLE_TAB, leggera: true, campiSegreti: true, campiNellaPagina: prima.length,
-      });
-      if (!r?.ok || !r.dataUrl) return null;
-      const campi = prima.concat(Array.isArray(r.campi) ? r.campi : [], Extract.campiSegretiInVista());
-      if (!campi.length && !r.fattore) return r.dataUrl;
-      // `fattore` e `qualita` dal main quando la foto è arrivata piena: si rimpicciolisce come farebbe lui.
-      return await Extract.fotoCoperta(r.dataUrl, campi, r);
+      const r = await chrome.runtime.sendMessage({ type: MSG.CAPTURE_VISIBLE_TAB, leggera: true, perModello: true });
+      if (r?.ok && r.dataUrl) return { screenshot: r.dataUrl };
+      return { screenshot: null, fotoMancante: r?.code === 'coperture' ? String(r.motivo || '') : '' };
     } catch (_) {}
-    return null;
+    return { screenshot: null, fotoMancante: '' };
   }
 
   // Le SPA cambiano contenuto e URL in modo asincrono: si esce quando l'URL è cambiato e il
@@ -142,13 +134,14 @@
   // `origine`: le etichette delle immagini a vista, solo quando scrive l'utente.
   async function leggi({ attendi = false, daUrl = '', origine = false } = {}) {
     if (attendi) await waitForPageSettle({ initialUrl: String(daUrl || '') || location.href });
-    const [screenshot, origineImmagini] = await Promise.all([
+    const [{ screenshot, fotoMancante }, origineImmagini] = await Promise.all([
       captureScreenshot(),
       origine ? origineImmaginiVisibili().catch(() => null) : Promise.resolve(null),
     ]);
     const outline = (() => { try { return Extract?.extractInteractiveOutline?.() || ''; } catch (_) { return ''; } })();
     const viewport = (() => { try { return Extract?.viewportInfo?.() || null; } catch (_) { return null; } })();
-    return { url: location.href, titolo: document.title, outline, viewport, screenshot, origineImmagini };
+    const commenti = (() => { try { return global.SN_COMMENTI_PAGINA?.leggi(document) || null; } catch (_) { return null; } })();
+    return { url: location.href, titolo: document.title, outline, viewport, screenshot, fotoMancante, origineImmagini, commenti };
   }
 
   // ---------- Azioni SULLA PAGINA (parità col menu tasto destro) ----------
@@ -176,6 +169,9 @@
     save_image:      { target: 'image', costo: 1, label: 'salva immagine' },
     copy_image_link: { target: 'image', costo: 1, label: 'copia link immagine' },
     search_image:    { target: 'image', costo: 2, label: 'cerca immagine sul web', viaFilo: true },
+    transcribe_image: { target: 'image', costo: 1, label: 'trascrivi immagine' },
+    // La porzione la sceglie l'utente col mouse: l'Aiuto apre la scelta e basta.
+    transcribe_region: { target: 'none', costo: 1, label: 'trascrivi una porzione' },
     // `viaFilo`: passa da NAVIGA, che il dispatch decide da sé (una ricerca porta `cerca` e costa 2 anche lì).
     // Chiedere anche qui farebbe due domande per la stessa uscita.
     open_link:  { target: 'link', costo: 1, label: 'apri link in nuova scheda', viaFilo: true },
@@ -184,11 +180,25 @@
     share_link: { target: 'link', costo: 2, label: 'condividi link' },
     // la pagina intera: la stessa strada di «Salva per dopo» del menu, che poi chiude la scheda (niente passo dopo).
     save_page: { target: 'none', costo: 1, label: 'salva la pagina per dopo', chiude: true },
+    // #504 — la traduzione dell'icona, con le stesse risposte della chat: «traduci» non torna mai all'originale.
+    translate_page: { target: 'none', costo: 1, label: 'traduci la pagina' },
   });
 
-  // Come Alt+S: le pagine di Filo non si mettono da parte, tranne quella d'errore, che salva il sito non caricato.
-  function paginaDaSalvare() {
-    try { return location.protocol !== 'filo:' || location.href.startsWith('filo://error/'); } catch (_) { return false; }
+  // Le risposte e le loro righe sono quelle della chat (src/shared/traduzioneDellaPagina.js).
+  function traduciPagina(page) {
+    const T = global.SN_TRANSLATE_PAGE;
+    const S = global.SN_TRADUZIONE_PAGINA;
+    if (!S) return { ok: false, riga: 'traduci la pagina: non riuscita' };
+    const r = (T && typeof T.daChat === 'function' && T.daChat(S.alOriginale(page.originale))) || {};
+    const voce = S.STATI[S.stato(r.stato)];
+    return { ok: voce.fatta, riga: voce.aiuto(r) };
+  }
+
+  // Perché la pagina non si salva per dopo, '' se si salva: la stessa regola di menu, barra, Alt+S e chat.
+  function nonSiSalva() {
+    const A = global.SN_ACTIONS;
+    const perche = A && typeof A.nonSalvabilePerche === 'function' ? A.nonSalvabilePerche() : 'interna';
+    return !perche ? '' : perche === 'interna' ? 'le pagine di Filo non si salvano per dopo' : 'per dopo si salvano solo le pagine web';
   }
 
   // Testo bersaglio: quello fornito dall'agente, altrimenti la selezione corrente.
@@ -215,13 +225,7 @@
         || imgs.find((im) => (im.currentSrc || im.src || '').includes(wanted));
       if (hit) return hit;
     }
-    let best = null; let bestArea = 0;
-    for (const im of imgs) {
-      const r = im.getBoundingClientRect();
-      const area = r.width * r.height;
-      if (area > bestArea && r.width > 32 && r.height > 32) { best = im; bestArea = area; }
-    }
-    return best;
+    return global.SN_IMMAGINE_PRINCIPALE.scegli(imgs);
   }
 
   // Link bersaglio: per selettore (anche su un figlio del link), per URL. Collegamento e indirizzo come li vede il menu.
@@ -259,6 +263,8 @@
     let imgEl = null;
     let linkEl = null;
     if (spec.target === 'text') {
+      // Prima della conferma, che sposta il fuoco: tagliare e modificare tornano su questa selezione.
+      Actions?.prendiLaSelezioneDiAdesso?.();
       text = resolveActionText(page);
       if (!text && page.op !== 'edit_text') return { ok: false, nonTrovato: true, riga: `${label}: nessun testo selezionato` };
     } else if (spec.target === 'image') {
@@ -268,8 +274,8 @@
       linkEl = resolveLinkEl(page);
       const fallbackUrl = String(page.url ?? page.href ?? '').trim();
       if (!linkEl && !(page.op === 'open_link' && fallbackUrl)) return { ok: false, nonTrovato: true, riga: `${label}: link non trovato` };
-    } else if (page.op === 'save_page' && !paginaDaSalvare()) {
-      return { ok: false, riga: `${label}: le pagine di Filo non si salvano per dopo` };
+    } else if (page.op === 'save_page' && nonSiSalva()) {
+      return { ok: false, riga: `${label}: ${nonSiSalva()}` };
     }
 
     // Senza risposta dal main si chiede: il caso prudente.
@@ -303,14 +309,23 @@
     try {
       switch (page.op) {
         case 'copy': Actions?.copyToClipboard(text); break;
-        case 'cut': Actions?.cutSelection(); break;
+        case 'cut': {
+          const r = await Actions?.cutSelection();
+          if (r && r.motivo === 'coperto') return { ok: false, riga: `${label}: un campo password non si taglia` };
+          if (!r || !r.ok) return { ok: false, riga: `${label}: non riuscita` };
+          break;
+        }
         case 'search_text': return { filo: { action: { type: 'NAVIGA', url: Actions.searchUrlFor(text), cerca: text }, etichetta: label } };
         case 'read_aloud': await Tts?.readAloud(text); break;
         case 'stop_reading': Tts?.stopReading(); break;
         case 'edit_text': global.SN_EDITBOX?.openEditBox(text); break;
         case 'copy_image': await Actions?.copyImage(imgEl); break;
         case 'save_image': Actions?.downloadImage(imgEl); break;
-        case 'copy_image_link': Actions?.copyUrlToClipboard(imgEl.currentSrc || imgEl.src); break;
+        case 'copy_image_link': Actions?.copiaIndirizzoImmagine(imgEl.currentSrc || imgEl.src, { imgEl }); break;
+        case 'transcribe_image': await Actions?.transcribeImage(imgEl); break;
+        case 'transcribe_region':
+          Actions?.transcribeRegion();
+          return { ok: true, riga: `${label}: l'utente sceglie la porzione col mouse` };
         case 'search_image': return { filo: {
           action: { type: 'NAVIGA', url: Actions.imageSearchUrlFor(imgEl), cerca: imgEl.currentSrc || imgEl.src || 'immagine' },
           etichetta: label,
@@ -321,13 +336,14 @@
           const url = Actions.indirizzoDelLink(linkEl) || String(page.url ?? page.href ?? '').trim();
           return { filo: { action: { type: 'NAVIGA', url }, etichetta: '' } };
         }
-        case 'copy_link': Actions?.copyUrlToClipboard(Actions.indirizzoDelLink(linkEl)); break;
+        case 'copy_link': Actions?.copyUrlToClipboard(Actions.indirizzoDelLink(linkEl), Actions.nomeDelLink(linkEl)); break;
         case 'save_link': await Actions?.saveLink(linkEl); break;
         case 'save_page': {
           if (!(await Actions?.savePage())) return { ok: false, riga: `${label}: non riuscita` };
           return { ok: true, riga: 'pagina salvata in «Aperti per dopo»: chiudo la scheda' };
         }
         case 'share_link': await Actions?.shareLink(linkEl); break;
+        case 'translate_page': return traduciPagina(page);
         default: return { ok: false, riga: `${label}: non riuscita` };
       }
     } catch (_) {
@@ -420,22 +436,42 @@
     if (!el) return '';
     const id = `c${++campiSeq}`;
     campiValutati.set(id, el);
-    while (campiValutati.size > CAMPI_MAX) campiValutati.delete(campiValutati.keys().next().value);
+    while (campiValutati.size > CAMPI_MAX) {
+      const vecchio = campiValutati.keys().next().value;
+      campiValutati.delete(vecchio);
+      lasciaCampo(vecchio);
+    }
     return id;
   }
-  function campo(a) {
-    const el = campiValutati.get(String(a.id || ''));
-    const SC = global.SN_SPELLCHECK;
-    if (!el || !el.isConnected || !SC) return { sparito: true };
-    if (a.cosa === 'testo') return { testo: String(SC.testoDelCampo?.(el) || '') };
-    const testo = (v) => (typeof v === 'string' ? v : undefined);
+  // I campi con delle correzioni a schermo: lo strato sa che sono cambiati, e le loro spunte lo seguono (#1449.1).
+  const campiSeguiti = new Map();
+  function lasciaCampo(id) {
+    campiSeguiti.get(id)?.();
+    campiSeguiti.delete(id);
+  }
+  // Un editor che scrive dal suo modello dà l'esito di una sostituzione al giro dopo: si aspetta.
+  async function campo(a) {
+    const id = String(a.id || '');
+    const el = campiValutati.get(id);
+    const Campo = global.SN_CAMPO_VALUTATO;
+    if (a.cosa === 'lascia') { lasciaCampo(id); return { ok: true }; }
+    if (!el || !el.isConnected || !Campo) return { sparito: true };
+    if (a.cosa === 'testo') return { testo: Campo.testo(el), aBlocchi: Campo.aBlocchi(el) };
+    if (a.cosa === 'segui') {
+      if (!campiSeguiti.has(id)) campiSeguiti.set(id, Campo.segui(el, () => manda({ type: MSG.AIUTO_ALLO_STRATO, comando: 'campo', id })));
+      return { ok: true };
+    }
+    const vicinoA = Number(a.vicinoA) || 0;
     if (a.cosa === 'sostituisci') {
-      const r = SC.sostituisciNelCampo(el, String(a.prima || ''), String(a.dopo == null ? '' : a.dopo), Number(a.vicinoA) || 0) || {};
-      return { dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca, tolto: testo(r.tolto), sx: testo(r.sx), dx: testo(r.dx) };
+      const r = (await Campo.sostituisci(el, String(a.prima || ''), String(a.dopo == null ? '' : a.dopo), vicinoA)) || {};
+      return {
+        dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca, fraBlocchi: !!r.fraBlocchi, sparito: !!r.sparito,
+        tolto: typeof r.tolto === 'string' ? r.tolto : undefined,
+      };
     }
     if (a.cosa === 'rimetti') {
-      const r = SC.rimettiNelCampo?.(el, String(a.pezzo || ''), String(a.sx || ''), String(a.dx || ''), Number(a.vicinoA) || 0) || {};
-      return { dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca };
+      const r = (await Campo.rimetti(el, String(a.pezzo || ''), String(a.sx || ''), String(a.dx || ''), vicinoA)) || {};
+      return { dove: Number.isInteger(r.dove) ? r.dove : undefined, manca: !!r.manca, sparito: !!r.sparito };
     }
     return null;
   }
@@ -445,7 +481,7 @@
     let esito = null;
     try {
       if (m.op === 'stato') esito = !!global.SN_SIDEBAR?.dalloStrato?.(args);
-      else if (m.op === 'campo') esito = campo(args);
+      else if (m.op === 'campo') esito = await campo(args);
       else if (m.op === 'leggi') esito = await leggi(args);
       else if (m.op === 'azione') esito = await azione(args.page);
       else if (m.op === 'evidenzia') {

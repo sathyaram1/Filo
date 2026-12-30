@@ -2,17 +2,20 @@
 // condividono la .git si contendono i lock di fetch e push. Non tocca mai il node_modules del principale (collegato,
 // tolto prima della cartella). Unit test: tests/unit/cloneWorker.test.mjs. Comando: scripts/clone-worker.mjs.
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lanci-nascosti.cjs';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { ensureSessionExcludes } from './branch-integrity.mjs';
-import { ensureCommentChar } from './carattere-commento.mjs';
+import { preparaCopia } from './prepara-copia.mjs';
 import { installaControlloSpedizione } from './copie-di-dati.mjs';
 import { MARCATORE_WORKER } from './dati-worker.mjs';
-import { fileBlocco, TETTO_INSTALLAZIONE_MS } from './pacchetti.mjs';
+import {
+  MARCA_COLLEGATI, collegatoVoceAVoce, descrivi, fileBlocco, pacchettiDaInstallare, primoLivello, PERCORSO_ELECTRON, TETTO_INSTALLAZIONE_MS,
+} from './pacchetti.mjs';
 import { pinWorkerTools, pinnedDirWorker, TOOLS_ROOT } from './tools-pin.mjs';
+import { applicaVersioneAlLock } from '../release-apply-version.mjs';
 
 export { MARCATORE_WORKER, datiWorker, concorrenzaUnit } from './dati-worker.mjs';
 export const REGISTRO = 'filo-cloni';
@@ -84,8 +87,7 @@ function collega(verso, link) {
 // node_modules del clone è una cartella vera con un collegamento per ogni pacchetto del principale, non un collegamento
 // solo: npm, svuotando o riordinando la cartella, toglie così i collegamenti invece dei pacchetti di tutti. Per lo
 // stesso motivo gli ambiti (@x) sono cartelle con un collegamento per pacchetto, e .bin è una copia.
-export const MARCA_COLLEGATI = '.filo-collegati';
-const collegatiVoceAVoce = (nm) => existsSync(resolve(nm, MARCA_COLLEGATI));
+export { MARCA_COLLEGATI };
 
 function copiaBin(da, a) {
   mkdirSync(a, { recursive: true });
@@ -157,19 +159,32 @@ function esegui(comando, args, cartella, env) {
   return { ok: false, why: `uscito con ${r.status === null ? r.signal || 'errore' : r.status}${motivo ? `: ${motivo}` : ''}` };
 }
 
+// --prefer-offline: la cache di npm l'ha già riempita l'ambiente cloud coi pacchetti del lock di main (#2127). Lo stesso
+// comando sta nel setup dei ruoli (routines/roles/_setup-ambiente.md): sentinella in tests/unit/setupAmbiente.test.mjs.
+export const ARGOMENTI_NPM_CI = Object.freeze(['ci', '--prefer-offline', '--no-audit', '--no-fund']);
+// Il package.json e il lock di un clone li ha scritti il ramo: gli script d'installazione che nomina non girano (#2302).
+export const ARGOMENTI_NPM_CI_CLONE = Object.freeze([...ARGOMENTI_NPM_CI, '--ignore-scripts']);
+
 function npmCiDavvero(cartella) {
-  const ci = esegui('npm', ['ci', '--no-audit', '--no-fund'], cartella, { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' });
+  const ci = esegui('npm', [...ARGOMENTI_NPM_CI_CLONE], cartella, { ...process.env, ELECTRON_SKIP_BINARY_DOWNLOAD: '1' });
   if (!ci.ok) return { ok: false, why: `npm ci ${ci.why}` };
   const el = resolve(cartella, 'scripts', 'ensure-electron.mjs');
   if (!existsSync(el)) return { ok: true, why: '' };
-  // Senza il binario di Electron i pacchetti servono lo stesso (smistamento, unit): lo dice, non ferma il worker.
+  // Senza il binario di Electron i pacchetti servono lo stesso (gli unit): lo dice, non ferma il worker.
   const r = esegui(process.execPath, [el], cartella, process.env);
   return r.ok ? { ok: true, why: '' } : { ok: true, why: '', electron: `ensure-electron ${r.why}` };
 }
 
 const leggi = (f) => { try { return readFileSync(f, 'utf8'); } catch (_) { return null; } };
-// I fine riga non cambiano i pacchetti: un checkout con autocrlf non deve costare un'installazione.
-const lock = (dir) => { const t = leggi(resolve(dir, 'package-lock.json')); return t === null ? null : t.replace(/\r\n/g, '\n'); };
+// I fine riga e il numero del progetto non cambiano i pacchetti: né un checkout con autocrlf né un rilascio, che alza
+// il numero anche nel lockfile (#2040), devono costare un'installazione.
+const lock = (dir) => {
+  const t = leggi(resolve(dir, 'package-lock.json'));
+  if (t === null) return null;
+  const lf = t.replace(/\r\n/g, '\n');
+  const senzaNumero = applicaVersioneAlLock(lf, '0.0.0');
+  return senzaNumero.ok ? senzaNumero.testo : lf;
+};
 
 // Un'installazione privata finita porta l'impronta del lock da cui è nata: rifarla costa minuti, e npm ci la cancella.
 export const MARCA_PRIVATI = '.filo-privati';
@@ -211,7 +226,7 @@ function installaPrivati(clone, nm, firma, { npmCi, avvisa, perche, blocchi, ora
   }
   try {
     avvisa(`${perche}: installo i pacchetti nel clone con npm ci, ci vogliono alcuni minuti.`, { attesa: true });
-    const daCollegati = eLink(nm) || collegatiVoceAVoce(nm);
+    const daCollegati = eLink(nm) || collegatoVoceAVoce(nm);
     scollegaPacchetti(nm);
     if (restaUnCollegamento(nm)) return { ok: false, pacchetti: '', why: 'un collegamento a node_modules non si toglie: mi fermo' };
     if (daCollegati) rmSync(nm, { recursive: true, force: true });
@@ -230,11 +245,12 @@ const suStderr = (m) => process.stderr.write(`[clone-worker] ${m}\n`);
 
 /**
  * `node_modules` del clone: collegato pacchetto per pacchetto a quello del principale se `package-lock.json` è lo
- * stesso da cui il principale ha installato; altrimenti un'installazione privata (la cache di npm resta condivisa),
- * anche quando il principale i pacchetti non li ha, o non ha finito di installarli. Dopo che il clone è sul ramo.
+ * stesso e il principale ha installato le versioni che fissa; altrimenti un'installazione privata (la cache di npm resta
+ * condivisa), anche quando il principale i pacchetti non li ha, o non ha finito di installarli. Dopo che il clone è sul ramo.
+ * `installa` false: dove servirebbe l'installazione privata non la fa, e restituisce `daInstallare` col perché.
  */
 export function allineaPacchetti(clone, principale, {
-  npmCi = npmCiDavvero, soloCollegati = false, avvisa = suStderr, blocchi = tmpdir(), ora = Date.now, attendi = dormi,
+  npmCi = npmCiDavvero, soloCollegati = false, installa = true, avvisa = suStderr, blocchi = tmpdir(), ora = Date.now, attendi = dormi,
 } = {}) {
   const nm = resolve(clone, 'node_modules');
   const lockClone = lock(clone);
@@ -243,19 +259,33 @@ export function allineaPacchetti(clone, principale, {
   const privati = privatiDi(nm);
   if (lockClone !== null && privati === firma) return { ok: true, pacchetti: 'privati', why: '' };
   const pronti = pacchettiPronti(principale);
+  // Lo stesso lock non basta: il principale può averlo ricevuto senza reinstallare, e il clone erediterebbe le sue
+  // versioni, Electron compreso (#1141.8). Una libreria di primo livello che manca e basta no: la aggiungono in pochi
+  // secondi le prove del clone, e un npm ci qui costerebbe minuti a ogni giro.
+  const daCambiare = stesso && pronti ? pacchettiDaInstallare(clone, { base: principale }) : [];
+  const assenti = new Set(daCambiare.filter((v) => !v.trovata && primoLivello(v.percorso) === v.percorso).map((v) => v.percorso));
+  // Con un altro lock si collega lo stesso, tranne un altro Electron: le prove del giro non partirebbero (#2237.5).
+  const motore = !stesso && pronti ? pacchettiDaInstallare(clone, { base: principale }).filter((v) => v.percorso === PERCORSO_ELECTRON) : [];
+  const diversi = [...daCambiare.filter((v) => !assenti.has(primoLivello(v.percorso))), ...motore];
+  const uguali = stesso && !diversi.length;
   // soloCollegati: chi non può aspettare un npm ci (dispatch) collega anche con un altro lock, e dice. Installa solo
-  // quando non c'è niente da collegare: un worker senza pacchetti è peggio di qualche minuto d'attesa (#1906).
-  if ((stesso || soloCollegati) && pronti) {
+  // quando non c'è niente da collegare: un worker senza pacchetti è peggio di qualche minuto d'attesa (#1906). Né
+  // collega col lock uguale e le versioni diverse: il worker partirebbe col motore vecchio, e nessun avviso lo direbbe.
+  const collegabile = uguali || (soloCollegati && !diversi.length);
+  if (collegabile && pronti) {
     // Ogni volta da capo: il principale può aver aggiunto o tolto pacchetti da allora.
     scollegaPacchetti(nm);
     if (restaUnCollegamento(nm)) return { ok: false, pacchetti: '', why: 'un collegamento a node_modules non si toglie: mi fermo' };
     rmSync(nm, { recursive: true, force: true }); // un'installazione privata rimasta da un ramo prima
     // Al bersaglio vero: il node_modules di un worktree è già un collegamento a quello del principale.
     collegaVoci(realpathSync(resolve(principale, 'node_modules')), nm);
-    return { ok: true, pacchetti: 'collegati', why: '', ...(stesso ? {} : { lockDiverso: true }) };
+    return { ok: true, pacchetti: 'collegati', why: '', ...(uguali ? {} : { lockDiverso: true }) };
   }
-  if (soloCollegati && privati) return { ok: true, pacchetti: 'privati', why: '', lockDiverso: true };
-  const perche = pronti ? 'Il package-lock del clone non è quello del principale' : 'Il principale non ha i pacchetti installati, o non ha finito di installarli';
+  if (soloCollegati && privati && !diversi.length) return { ok: true, pacchetti: 'privati', why: '', lockDiverso: true };
+  let perche = 'Il principale non ha i pacchetti installati, o non ha finito di installarli';
+  if (diversi.length) perche = `Il principale non ha installato le versioni che il package-lock fissa (${descrivi(diversi)})`;
+  else if (pronti) perche = 'Il package-lock del clone non è quello del principale';
+  if (!installa) return { ok: true, pacchetti: '', why: '', daInstallare: perche };
   return installaPrivati(clone, nm, firma, { npmCi, avvisa, perche, blocchi, ora, attendi });
 }
 
@@ -266,7 +296,7 @@ export function allineaPacchetti(clone, principale, {
  * repo nudo locale e lasciano il registro ai worker veri.
  */
 export function preparaClone(principale, n, {
-  base = baseCloni(), dest = '', paralleli = 0, pushUrl = '', strumentiDa = TOOLS_ROOT, basePin, npmCi, registra = true, soloCollegati = false, avvisa,
+  base = baseCloni(), dest = '', paralleli = 0, pushUrl = '', strumentiDa = TOOLS_ROOT, basePin, npmCi, registra = true, soloCollegati = false, installa = true, avvisa,
 } = {}) {
   let i;
   try { i = indiceWorker(n); } catch (e) { return { ok: false, why: e.message }; }
@@ -314,9 +344,9 @@ export function preparaClone(principale, n, {
   writeFileSync(resolve(dir, MARCATORE_WORKER), `${JSON.stringify({ indice: i, paralleli: Number(paralleli) || 0, principale: radice })}\n`, 'utf8');
   ensureSessionExcludes(dir);
   try { installaControlloSpedizione(dir); } catch (_) { /* senza, restano i controlli delle singole strade */ }
-  ensureCommentChar(dir);
+  preparaCopia(dir);
 
-  const pacchetti = allineaPacchetti(dir, radice, { ...(npmCi ? { npmCi } : {}), ...(avvisa ? { avvisa } : {}), soloCollegati });
+  const pacchetti = allineaPacchetti(dir, radice, { ...(npmCi ? { npmCi } : {}), ...(avvisa ? { avvisa } : {}), soloCollegati, installa });
   if (!pacchetti.ok) return { ok: false, dir, why: pacchetti.why, ...(pacchetti.gruppo ? { gruppo: pacchetti.gruppo } : {}) };
 
   const registro = registra ? cartellaRegistro(radice) : '';

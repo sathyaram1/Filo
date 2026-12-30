@@ -9,6 +9,7 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
 import { apriAiuto, chiediAllAiuto } from './helpers/strumentiEditor.mjs';
 import { voceOggi as voceOra, chiestiOggi } from './helpers/riquadriOggi.mjs';
+import { livelloPrivacy } from './helpers/privacy.mjs';
 
 // I modelli finti nel main: le risposte a pezzi si fermano finché la prova non le libera, se `__ferma`.
 async function modelliFinti(app) {
@@ -78,19 +79,14 @@ test('nel riquadro di Traduci contano Copia e la domanda dopo la risposta; quell
   await clicca(app, page, '.sn-popup-close');
   await expect.poll(() => voceOra(app, 'riquadro_uso', 'translate-selection'), { timeout: 10_000 }).toEqual({ copia: 1, d1: 1 });
 
-  // Approfondisci che resta sull'attesa e si chiude: contato col suo tempo, e niente domande per lui.
-  await app.evaluate(() => { globalThis.__ferma = true; });
+  // Approfondisci su un sito è la chat della home accanto alla pagina (#2259): il riquadro non nasce e non conta.
   await page.locator('#parola').dblclick();
   await comando(app, 'explain-selection');
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.visibile || false, { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.chatAccanto.aperta), { timeout: 10_000 }).toBe(true);
   await page.waitForTimeout(700);
-  await clicca(app, page, '.sn-popup-close');
-  await expect.poll(() => voceOra(app, 'riquadro_chiuso_prima', 'explain-deep'), { timeout: 10_000 }).not.toBeNull();
-  const chiuso = await voceOra(app, 'riquadro_chiuso_prima', 'explain-deep');
-  expect(Object.values(chiuso)).toEqual([1]);
-  expect(Object.keys(chiuso)[0], 'sette decimi di secondo di attesa non stanno nel mezzo secondo').not.toBe('ms500');
+  expect((await statoDi(app, page, '.sn-popup'))?.visibile || false).toBe(false);
+  expect(await voceOra(app, 'riquadro_chiuso_prima', 'explain-deep')).toBeNull();
   expect(await voceOra(app, 'riquadro_uso', 'explain-deep')).toBeNull();
-  await app.evaluate(() => { globalThis.__ferma = false; globalThis.__libera?.(); });
 
   // Nessun testo di quello che si è scritto nel riquadro arriva fra i contatori.
   const disco = await app.evaluate(async () => JSON.stringify(await globalThis.SN_CONTATORI_MAIN.letto()));
@@ -130,6 +126,7 @@ test('la spiegazione preparata alla selezione e aperta col tasto destro è «pro
 test('su una pagina delicata la spiegazione non preparata conta come costo della privacy, e il tasto destro che la chiede pure', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   await modelliFinti(app);
+  await livelloPrivacy(app, 'delicate');
   const page = await testServer.openReady(openTab, PAGINA);
   await app.evaluate(async (_e, u) => { await globalThis.SN_DELICATE.segnaCampi(u); }, page.url());
   await page.locator('#parola').dblclick();
@@ -137,6 +134,8 @@ test('su una pagina delicata la spiegazione non preparata conta come costo della
   expect(await app.evaluate(() => globalThis.__spiegazioni), 'da una pagina delicata non parte niente da solo').toBe(0);
   await page.locator('#parola').click({ button: 'right' });
   const menu = menuDi(page);
+  // #1589 — aperto il menu non parte niente: parte al clic su «Spiega».
+  await menu.locator('.sn-menu-inline-explain .sn-menu-inline-chiedi-tasto').click({ timeout: 10_000 });
   await expect(menu.locator('.sn-menu-inline-explain')).toContainText('Un felino', { timeout: 10_000 });
   await expect.poll(() => voceOra(app, 'anticipo_privacy', 'spiega'), { timeout: 10_000 }).toEqual({ saltato: 1, chiesto: 1 });
   expect(await voceOra(app, 'anticipo_al_gesto', 'spiega'), 'fermata dalla privacy, non dal tetto delle automatiche').toBeNull();
@@ -194,7 +193,7 @@ test('nell’Editor il titolo automatico riscritto a mano conta quando, e l’Ai
   await expect.poll(() => voceOra(app, 'editor_titolo', 'automatico'), { timeout: 10_000 }).toEqual({ applicato: 1 });
 
   await page.click('#docSwitch', { button: 'right' });
-  await page.locator('.ed-title-ctxmenu').getByText('Rinomina', { exact: true }).click();
+  await menuDi(page).scegli('Rinomina');
   const campo = page.locator('.ed-doc-title-input');
   await campo.fill('Appunti di Mario');
   await campo.press('Enter');

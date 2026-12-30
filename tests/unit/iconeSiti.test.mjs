@@ -7,11 +7,14 @@ import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { passiFinti } from '../helpers/passiFinti.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const I = require('../../src/main/services/iconeSiti.js');
-const { iconaPer } = require('../../src/main/services/iconaScheda.js');
+const IS = require('../../src/main/services/iconaScheda.js');
+const { iconaPer } = IS;
+const { rimandi } = passiFinti();
 
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
 const DATO = `data:image/png;base64,${PNG.toString('base64')}`;
@@ -41,7 +44,7 @@ test('una scheda di un altro sito, o di un\'altra porta, non presta la sua icona
   const { cercaIconaSito } = I.crea();
   const schede = [{ url: 'https://altro.it/', favicon: DATO }, { url: 'http://127.0.0.1:9000/', favicon: DATO }];
   assert.equal(await cercaIconaSito('http://127.0.0.1:8000/x', { ses, schede }), '');
-  assert.deepEqual(ses.chiesti.map((c) => c.url), ['http://127.0.0.1:8000/favicon.ico']);
+  assert.deepEqual(ses.chiesti.map((c) => c.url), ['http://127.0.0.1:8000/favicon.ico', 'http://127.0.0.1:8000/']);
 });
 
 const COPIA = 'filo://icone/0123456789abcdef0123456789abcdef01234567.png';
@@ -72,11 +75,34 @@ test('un sito fra le voci senza copia la fa chiedere una volta al riordino delle
   assert.equal(giri.length, 1);
   for (const voce of [
     { url: 'https://dal-proxy.it/a', favicon: '', proxy: { country: 'us' } },
-    { url: 'https://senza.it/a', favicon: '', iconaMancante: true },
+    { url: 'https://senza.it/a', favicon: '', iconaAssente: 2 },
   ]) assert.equal(await cercaIconaSito(voce.url, { ses, voci: async () => [voce] }), '', voce.url);
   assert.equal(await cercaIconaSito('https://nuova.it/', { ses, incognito: true, voci: async () => [{ url: 'https://nuova.it/a', favicon: '' }] }), '');
   assert.equal(giri.length, 1, 'il riordino delle icone si chiede solo per una voce che deve ancora provarci');
   assert.deepEqual(ses.chiesti, []);
+});
+
+test('un sito con la regola del paese esce solo dal proxy: dalla connessione vera nessuna richiesta, restano le copie già in casa', async () => {
+  const ses = sessione({ 'https://regola.it/favicon.ico': PNG, 'https://img.piattaforma.it/r.png': PNG });
+  const giri = [];
+  const { cercaIconaSito } = I.crea({
+    regole: async () => ({ 'regola.it': { country: 'us' } }),
+    leggiCopia: async (r) => (r === COPIA ? DATO : ''),
+    completaVoci: async () => { giri.push(1); },
+  });
+  assert.equal(await cercaIconaSito('https://www.regola.it/', { ses }), '', 'un sito che Filo non ha fra le sue voci');
+  const daCompletare = [{ url: 'https://regola.it/a', favicon: '', faviconDaChiedere: 'https://img.piattaforma.it/r.png' }];
+  assert.equal(await cercaIconaSito('https://video.regola.it/x', { ses, voci: async () => daCompletare }), '');
+  assert.deepEqual(giri, [], 'una voce di quel sito non fa partire il riordino delle icone');
+  assert.equal(await cercaIconaSito('https://regola.it/', { ses, voci: async () => [{ url: 'https://regola.it/b', favicon: COPIA }] }), DATO);
+  assert.equal(await cercaIconaSito('https://regola.it/', { ses, schede: [{ url: 'https://regola.it/c', favicon: DATO }] }), DATO);
+  assert.deepEqual(ses.chiesti, []);
+
+  // Le regole che non si leggono non danno il via libera; un sito senza regola si chiede come sempre.
+  const cieco = I.crea({ regole: async () => { throw new Error('storage'); } });
+  assert.equal(await cieco.cercaIconaSito('https://regola.it/', { ses }), '');
+  assert.deepEqual(ses.chiesti, []);
+  assert.equal(await cercaIconaSito('https://libero.it/', { ses: sessione({ 'https://libero.it/favicon.ico': PNG }) }), DATO);
 });
 
 test('/favicon.ico del sito stesso, con lo schema e la porta del suggerimento', async () => {
@@ -114,11 +140,11 @@ test('un\'icona trovata non si richiede; una mancata si riprova solo dopo dieci 
   await cercaIconaSito('https://ok.it/altra', { ses });
   await cercaIconaSito('https://manca.it/', { ses });
   await cercaIconaSito('https://manca.it/', { ses });
-  assert.deepEqual(ses.chiesti.map((c) => c.url), ['https://ok.it/favicon.ico', 'https://manca.it/favicon.ico']);
+  assert.deepEqual(ses.chiesti.map((c) => c.url), ['https://ok.it/favicon.ico', 'https://manca.it/favicon.ico', 'https://manca.it/']);
   ora += I.RIPROVA_MS + 1;
   await cercaIconaSito('https://manca.it/', { ses });
   await cercaIconaSito('https://ok.it/', { ses });
-  assert.deepEqual(ses.chiesti.map((c) => c.url).slice(2), ['https://manca.it/favicon.ico']);
+  assert.deepEqual(ses.chiesti.map((c) => c.url).slice(3), ['https://manca.it/favicon.ico', 'https://manca.it/']);
 });
 
 test('un indirizzo che chiede l\'OK prende solo copie già in casa: scheda, icona salvata come dato, icona già trovata; mai la rete', async () => {
@@ -152,7 +178,64 @@ test('una pagina 404 in html non è un\'icona: resta il ripiego della home', asy
   const ses = sessione();
   const { cercaIconaSito } = I.crea();
   assert.equal(await cercaIconaSito('https://senza.it/', { ses, voci: async () => { throw new Error('archivio rotto'); } }), '');
-  assert.deepEqual(ses.chiesti.map((c) => c.url), ['https://senza.it/favicon.ico']);
+  assert.deepEqual(ses.chiesti.map((c) => c.url), ['https://senza.it/favicon.ico', 'https://senza.it/']);
+});
+
+// #2950: come per le voci salvate (#1273.11), un sito che tiene l'icona altrove lo dice nella sua home.
+const HOME = (testa) => `<!doctype html><html><head><title>x</title>${testa}</head><body></body></html>`;
+
+test('senza /favicon.ico vale l\'icona che la home del sito dichiara, letta senza cookie e ricordata', async () => {
+  const ses = sessione({
+    'https://altrove.it/': HOME('<link rel="stylesheet" href="/s.css"><link rel="shortcut icon" href="/statico/logo.png?v=3">'),
+    'https://altrove.it/statico/logo.png?v=3': PNG,
+  });
+  const { cercaIconaSito } = I.crea();
+  assert.equal(await cercaIconaSito('https://altrove.it/un/articolo?x=1', { ses }), DATO);
+  assert.equal(await cercaIconaSito('https://altrove.it/altro', { ses }), DATO);
+  assert.deepEqual(ses.chiesti.map((c) => c.url), ['https://altrove.it/favicon.ico', 'https://altrove.it/', 'https://altrove.it/statico/logo.png?v=3']);
+  assert.ok(ses.chiesti.every((c) => c.init.credentials === 'omit'), 'nessun cookie al sito');
+});
+
+test('la home non si legge se /favicon.ico c\'è o ha avuto un guasto passeggero; /favicon.ico dichiarato non si richiede', async () => {
+  const ses = sessione({ 'https://ok.it/favicon.ico': PNG, 'https://ok.it/': HOME('<link rel="icon" href="/x.png">') });
+  const { cercaIconaSito } = I.crea();
+  assert.equal(await cercaIconaSito('https://ok.it/', { ses }), DATO);
+  assert.deepEqual(ses.chiesti.map((c) => c.url), ['https://ok.it/favicon.ico']);
+
+  const guasto = {
+    chiesti: [],
+    fetch: async (url) => { guasto.chiesti.push(url); return new Response('giù', { status: 503 }); },
+  };
+  assert.equal(await I.crea().cercaIconaSito('https://giu.it/', { ses: guasto }), '');
+  assert.deepEqual(guasto.chiesti, ['https://giu.it/favicon.ico']);
+
+  const solito = sessione({ 'https://solito.it/': HOME('<link rel="icon" href="/favicon.ico">') });
+  assert.equal(await I.crea().cercaIconaSito('https://solito.it/', { ses: solito }), '');
+  assert.deepEqual(solito.chiesti.map((c) => c.url), ['https://solito.it/favicon.ico', 'https://solito.it/']);
+});
+
+test('voci salvate e siti suggeriti leggono la home con la stessa regola', async () => {
+  const letti = [];
+  const dichiarate = async (_ses, pagina) => { letti.push(pagina); return { candidati: [`${pagina}favicon.ico`, `${pagina}a.png`] }; };
+  const chiesti = [];
+  const r = await IS.iconaDallaHome({}, 'https://x.it/', { dichiarate, chiedi: async (l) => { chiesti.push(l); return { dato: DATO }; } });
+  assert.deepEqual(r, { dato: DATO, passeggero: false });
+  assert.deepEqual([letti, chiesti], [['https://x.it/'], [['https://x.it/a.png']]]);
+  const sorgente = (f) => readFileSync(join(ROOT, 'src/main/services', f), 'utf8');
+  assert.match(sorgente('iconeVecchie.js'), /IconaScheda\.iconaDallaHome\(/);
+  assert.match(sorgente('iconeSiti.js'), /dallaHome = IconaScheda\.iconaDallaHome/);
+});
+
+// #3784: il sito che si suggerisce è la pagina per conto di cui si chiede. Un NAS tiene l'icona, un sito non porta in casa.
+test('il NAS fra i siti suggeriti ha la sua icona; un sito che rimanda in casa non ci arriva', async () => {
+  const nas = sessione({ 'http://192.168.1.20/favicon.ico': PNG });
+  assert.equal(await I.crea().cercaIconaSito('http://192.168.1.20/', { ses: nas }), DATO);
+  const fuori = sessione({ 'http://192.168.1.20/favicon.ico': PNG });
+  rimandi.set('https://furbo.it/favicon.ico', 'http://192.168.1.20/favicon.ico');
+  rimandi.set('https://furbo.it/', 'http://192.168.1.20/');
+  assert.equal(await I.crea().cercaIconaSito('https://furbo.it/', { ses: fuori }), '');
+  assert.deepEqual(fuori.chiesti, []);
+  rimandi.clear();
 });
 
 // Un'icona di un altro sito parte senza: la regola sta in tests/unit/iconaScheda.test.mjs (#1272.4).

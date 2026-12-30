@@ -91,7 +91,18 @@ function argomenti({ url, cartella, audio = false, ffmpeg = '', nodo = '' }) {
   return a;
 }
 
-const numero = (s) => { const n = Number(s); return Number.isFinite(n) && n >= 0 ? n : 0; };
+// Con un proxy (#2301) ogni richiesta del programma passa da lui, e un NO_PROXY del sistema non apre eccezioni. Sta
+// nell'ambiente e non fra gli argomenti perché porta le credenziali, e la riga di comando la legge ogni utente del computer.
+const VARIABILI_PROXY = /^(https?|all|no)_proxy$/i;
+function ambiente(base, proxy = '') {
+  const env = { ...base };
+  if (!proxy) return env;
+  for (const k of Object.keys(env)) if (VARIABILI_PROXY.test(k)) delete env[k];
+  for (const k of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY']) { env[k] = proxy; env[k.toLowerCase()] = proxy; }
+  return env;
+}
+
+const numero =(s) => { const n = Number(s); return Number.isFinite(n) && n >= 0 ? n : 0; };
 
 function leggiRiga(riga) {
   const r = String(riga || '').replace(/\r$/, '');
@@ -129,6 +140,23 @@ function motivoErrore(testo) {
   if (/getaddrinfo|timed out|connection (?:refused|reset)|network is unreachable|name resolution|unable to connect|ECONN/i.test(t)) return 'rete';
   if (/unable to extract|nsig|signature|requested format is not available|HTTP Error 403|precondition|player|please report this issue|update/i.test(t)) return 'aggiornare';
   return 'generico';
+}
+
+// Perché un programma per i video non è arrivato o non parte (#3076): il computer che lo blocca (di solito l'antivirus,
+// che lo toglie o lo tiene aperto), il sito che lo distribuisce che risponde male, o la rete (`programma`).
+function motivoProgramma(e) {
+  const codice = String((e && e.code) || '');
+  const testo = String((e && e.message) || e || '');
+  if (codice === 'ENOSPC' || /no space left|ENOSPC/i.test(testo)) return 'spazio';
+  if (/^(EPERM|EACCES|EBUSY|ETXTBSY|ENOENT|UNKNOWN|EFTYPE)$/.test(codice) || /\b(EPERM|EACCES|EBUSY|ETXTBSY)\b|spawn UNKNOWN/.test(testo)) return 'bloccato';
+  if (/\bHTTP [45]\d\d\b/.test(testo) || Number(e && e.status) >= 400) return 'programma_sito';
+  return 'programma';
+}
+
+// La causa in poche lettere, per chi legge l'esito dopo (il modello, una segnalazione): codici, mai percorsi del disco.
+function causaBreve(testo) {
+  const m = /\b(E[A-Z]{3,}|net::ERR_[A-Z_]+|HTTP \d{3}|spawn UNKNOWN)\b/.exec(String(testo || ''));
+  return m ? m[1] : '';
 }
 
 // Il file dei pezzi (FILE_PEZZI): l'ultima riga è del video che sta per scendere. → { pezzi, pesoTutti }, con
@@ -195,5 +223,6 @@ function titoloDaPagina(titolo) {
 
 module.exports = {
   RILASCIO_YTDLP, RILASCIO_FFMPEG, FFMPEG_VERSIONE, FFMPEG_SHA256, FILE_PEZZI,
-  assetYtdlp, assetFfmpeg, leggiSomme, argomenti, leggiRiga, leggiPezzi, motivoErrore, creaAvanzamento, titoloDaPagina,
+  assetYtdlp, assetFfmpeg, leggiSomme, argomenti, ambiente, leggiRiga, leggiPezzi, motivoErrore, motivoProgramma, causaBreve,
+  creaAvanzamento, titoloDaPagina,
 };

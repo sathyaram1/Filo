@@ -125,7 +125,8 @@ test('con l’interruttore acceso la stessa coda riparte: è lui che decide, e b
   assert.equal(await Collector.flush({ now: Date.now() + RITARDO_MAX_MS * 2 }), 0);
   assert.equal(invii.length, 1, 'acceso, il percorso maturo parte');
   assert.equal((await Collector.raccoglibile(SITO_VERO)).ok, true);
-  const r = await Collector.collectAndSave({ session: SESSIONE, invokeAI });
+  // La porta delle uscite qui lascia passare: il suo giudizio sta in percorsiCondivisiPorta.test.mjs (#810.5).
+  const r = await Collector.collectAndSave({ session: SESSIONE, invokeAI, porta: async () => ({ blocca: false }) });
   assert.equal(r.saved, true, r.reason);
   assert.deepEqual(modelli, [ACTIONS.HELP_INTENT_GUESS, ACTIONS.HELP_INTENT_JUDGE]);
 });

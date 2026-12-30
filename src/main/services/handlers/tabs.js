@@ -2,7 +2,8 @@
 // colore/attività dal content script, triage manuale e schede archiviate.
 
 const { soloFilo, filoNegatoAllaPagina } = require('./origine');
-const { daArchivio } = require('../../tabs/schedeChiuse');
+const { daArchivio, riapribile } = require('../../tabs/schedeChiuse');
+const { LIMITE_CORPO } = require('../testoInviato');
 
 module.exports = function register(on, ctx) {
   const { MSG, winOf, searchArchivedTabs, archivioDaCancellare, contattabilePrimaDelClic } = ctx;
@@ -33,25 +34,12 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
-  // Arriva dai content script di Filo, che la pagina non può chiamare: «Incolla» legge qui, e il sito resta senza permesso.
-  on(MSG.APPUNTI_DI_FILO, async (_msg, sender) => {
+  // «Incolla» di Filo legge qui, e il sito resta senza permesso; chi può chiederlo lo decide appuntiDaiSiti.js (#1056).
+  on(MSG.APPUNTI_DI_FILO, async (msg, sender, origin) => {
     if (!sender || !sender.tab || !sender.wc) return { ok: false };
-    const { clipboard } = require('electron');
-    let immagine = '';
-    try {
-      const voci = await clipboard.read();
-      for (const prima of [true, false]) {
-        for (const v of voci) {
-          const t = v.types.find((x) => (prima ? x === 'image/png' : /^image\//.test(x)));
-          if (!t || immagine) continue;
-          const b = Buffer.from(await (await v.getType(t)).arrayBuffer());
-          if (b.length) immagine = `data:${t};base64,${b.toString('base64')}`;
-        }
-      }
-    } catch (_) {}
-    let testo = '';
-    try { testo = String((await clipboard.readText()) || ''); } catch (_) {}
-    return { ok: true, testo, immagine };
+    const A = require('../appuntiDaiSiti');
+    if (!A.appuntiDiSistemaLeggibili(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    return { ok: true, ...(await require('../copiaUnica').perIncollare(msg || {}, winOf(sender) || null)) };
   });
 
   // Le scelte ricordate stanno solo nelle pagine di Filo: un sito non le legge e non le cambia.
@@ -68,8 +56,10 @@ module.exports = function register(on, ctx) {
     return { ok: true, inVista: tabs.inVista(sender.tab.id), riserva: !!sender.riserva };
   });
 
+  const finisciFoto = (wc) => { wc.send('filo:broadcast', { type: MSG.FOTO_FINISCI }); };
   on(MSG.CASELLE_IN_SOSPESO, soloFilo(async (msg, sender) => {
-    if (sender && sender.wc) require('../../tabs/chiusuraConCaselle').segna(sender.wc, Boolean(msg && msg.inSospeso));
+    const foto = !!msg && msg.motivo === 'foto';
+    if (sender && sender.wc) require('../../tabs/chiusuraConCaselle').segna(sender.wc, Boolean(msg && msg.inSospeso), ...(foto ? ['foto', finisciFoto] : []));
     return { ok: true };
   }));
 
@@ -93,7 +83,12 @@ module.exports = function register(on, ctx) {
   on(MSG.RUN_TAB_TRIAGE, soloFilo(async (msg, sender) => {
     const win = winOf(sender);
     if (win && win._filoTabs) {
-      const res = await win._filoTabs.runAutoTriage({ trigger: 'manual' });
+      // Il bottone del riordino in chat dice `da: 'chat'`, come la stessa azione partita senza chiedere. Lo stesso
+      // bottone in due home fa un riordino solo (#1685.2); non riuscito, si può riprovare.
+      const res = await require('../confermeDate').unaVolta(sender, { id: msg && msg.alla, pagina: msg && msg.pagina },
+        () => win._filoTabs.runAutoTriage({ trigger: 'manual', da: msg && msg.da === 'chat' ? 'chat' : '' }),
+        (r) => !(r.giudizioMancato || r.giaInCorso || r.incognito));
+      if (res && res.giaRisposta) return res;
       return {
         ok: true,
         archived: (res && res.archived) || 0,
@@ -101,6 +96,8 @@ module.exports = function register(on, ctx) {
         // da archiviare» da «il riordino non è partito».
         giudizioMancato: !!(res && res.giudizioMancato),
         giaInCorso: !!(res && res.giaInCorso),
+        incognito: !!(res && res.incognito),
+        error: globalThis.SN_TAB_TRIAGE ? globalThis.SN_TAB_TRIAGE.riordinoNonRiuscito({ ...(res || {}), ok: !!res }) : '',
       };
     }
     return { ok: false, archived: 0 };
@@ -130,17 +127,72 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
+  // #2084 — una scheda trascinata sopra un riquadro incorporato in un sito: il frame di sopra dice dove, il main la porta.
+  on(MSG.SCHEDA_NEL_RIQUADRO, async (msg, sender) => {
+    if (!sender || sender.strato || !sender.frame) return { ok: false };
+    const win = winOf(sender);
+    return { ok: require('../../schedaTrascinata').nelRiquadro(win, sender.wc, sender.frame, msg) };
+  });
+
+  // #2085 — il gettone di una scheda in una chat (home, Aiuto anche nello strato sopra un sito): la carta dell'anteprima
+  // sotto il gettone (sopra, dove sotto non c'è posto), e il clic che porta davanti la scheda se è ancora aperta, o ne riapre l'indirizzo.
+  on(MSG.GETTONE_SCHEDA, async (msg, sender) => {
+    const win = winOf(sender);
+    const tm = win && win._filoTabs;
+    if (!tm || !msg) return { ok: false };
+    const Carta = require('../../popup-anteprima');
+    if (msg.op === 'nascondi') { Carta.nascondi(win); return { ok: true }; }
+    const s = globalThis.SN_SCHEDE_IN_CHAT && globalThis.SN_SCHEDE_IN_CHAT.normalizza(msg.scheda);
+    if (!s) return { ok: false };
+    const stessa = (t) => !!t && String(t.url || '') === s.url;
+    const perId = s.id ? tm.tabs.find((t) => t.id === s.id) : null;
+    const viva = (stessa(perId) ? perId : null) || tm.tabs.find(stessa) || null;
+    if (msg.op === 'apri') {
+      Carta.nascondi(win);
+      if (viva) tm.activate(viva.id);
+      else tm.openTab(s.url);
+      return { ok: true, riaperta: !viva };
+    }
+    if (msg.op !== 'anteprima') return { ok: false };
+    const r = msg.rect && typeof msg.rect === 'object' ? msg.rect : null;
+    const vista = vistaDelMittente(tm, sender);
+    if (!r || !vista) return { ok: false };
+    const x = vista.b.x + Number(r.x) * vista.zoom;
+    const y = vista.b.y + (Number(r.y) + Number(r.h)) * vista.zoom + 4;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return { ok: false };
+    const sopra = vista.b.y + Number(r.y) * vista.zoom - 4;
+    const dati = { x, y, sopra, misura: 'media', titolo: s.titolo };
+    Carta.mostra(win, viva ? { ...dati, id: viva.id } : { ...dati, id: s.id, chiusa: { titolo: s.titolo, url: s.url } });
+    return { ok: true };
+  });
+
+  // La vista da cui parla una pagina, nella finestra: la scheda, o lo strato dei riquadri sopra di lei.
+  function vistaDelMittente(tm, sender) {
+    const wc = sender && sender.wc;
+    const tab = wc && tm.tabs.find((t) => t.view && t.view.webContents === wc);
+    if (!tab) return null;
+    return require('../../schedaTrascinata').cornice(tm, tab, !!sender.strato);
+  }
+
   on(MSG.TAB_ACTIVITY, async (msg, sender) => {
-    // Segnali di attività della tab (§2.1) → merge sullo snapshot.
+    // Segnali di attività della tab (§2.1) → merge sullo snapshot. L'ultima interazione no: la dice il gesto vero (ipc.js).
+    // Lo strato dei riquadri parla col frame della pagina sotto: il suo documento vuoto cancellerebbe la bozza della
+    // pagina (e il suo scorrimento quello di lei). Il testo di un riquadro non protegge la scheda (#824, #1832).
+    if (sender && sender.strato) return { ok: true };
     const win = winOf(sender);
     if (win && win._filoTabs && sender?.tab?.id) {
       win._filoTabs.setTabActivity(sender.tab.id, {
-        lastInteractionAt: msg.lastInteractionAt,
         scrollPct: msg.scrollPct,
+        mediaPct: msg.mediaPct,
         formDirty: msg.formDirty,
         impronte: msg.impronte,
         invioPagina: msg.invioPagina === true,
+        uscitaModulo: msg.uscitaModulo === true,
         pwPrima: msg.pwPrima === true,
+        invioRiquadro: typeof msg.invioRiquadro === 'string' ? msg.invioRiquadro.slice(0, 4096) : '',
+        titoloPrima: typeof msg.titoloPrima === 'string' ? msg.titoloPrima.slice(0, 512) : '',
+        collegamento: typeof msg.collegamento === 'string' ? msg.collegamento.slice(0, LIMITE_CORPO) : '',
+        collegamentoRespinto: typeof msg.collegamentoRespinto === 'string' ? msg.collegamentoRespinto.slice(0, LIMITE_CORPO) : '',
       }, sender.frame);
     }
     return { ok: true };
@@ -154,9 +206,19 @@ module.exports = function register(on, ctx) {
 
   on(MSG.SEARCH_ARCHIVED_TABS, soloFilo(async (msg) => searchArchivedTabs(msg.query)));
 
+  const periodoDaCancellare = (msg) => {
+    const p = msg && msg.periodo && typeof msg.periodo === 'object' ? msg.periodo : null;
+    if (!p) return null;
+    const testo = (x) => (typeof x === 'string' ? x.slice(0, 40) : undefined);
+    const r = globalThis.SN_FILO_EVENTI.periodo(testo(p.periodo), { da: testo(p.da), a: testo(p.a) });
+    return r && (r.da || r.a) ? r : null;
+  };
   // Spende una chiamata al modello per ogni blocco di schede: solo dalle pagine di Filo.
   // L'avanzamento torna solo alla pagina che ha chiesto, col numero della sua richiesta.
   on(MSG.ARCHIVIO_DA_CANCELLARE, soloFilo(async (msg, sender) => archivioDaCancellare(msg && msg.query, {
+    tutto: !!(msg && msg.tutto === true),
+    // La finestra di chiusura che il modello della chat ha letto nella richiesta (#825.5); una che non si legge non vale.
+    periodo: periodoDaCancellare(msg),
     avanzamento: (fatte, totali) => {
       const wc = sender && sender.wc;
       if (!wc || wc.isDestroyed()) return;
@@ -229,11 +291,10 @@ module.exports = function register(on, ctx) {
       if (!voce) return { ok: false, error: 'not_found' };
     }
     const url = voce ? voce.url : msg.url;
-    if (win && win._filoTabs && typeof url === 'string' && /^(https?|file):/i.test(url)) {
+    if (win && win._filoTabs && riapribile(url)) {
       // Scroll e paese come li aveva: la stessa porta di Ctrl+Shift+T, che dopo questa non la riapre di nuovo.
-      const px = voce ? voce.proxy : msg && msg.proxy;
-      const id = await win._filoTabs.riapri(voce ? daArchivio(voce) : daArchivio({ url, scrollPosition: msg.scrollPct, proxy: px }));
-      if (id && voce) win._filoTabs.tornata(voce);
+      if (voce) await win._filoTabs.riapriDallArchivio(voce);
+      else await win._filoTabs.riapri(daArchivio({ url, scrollPosition: msg.scrollPct, proxy: msg && msg.proxy }));
     }
     return { ok: true };
   }));

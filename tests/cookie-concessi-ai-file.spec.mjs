@@ -1,6 +1,6 @@
-// #1272.4 — i file che Filo scarica da solo per una pagina (tasto destro su un'immagine, Copia e Salva immagine, Aiuto,
-// icona della scheda) portano i cookie che il loro sito darebbe alla pagina: a un altro sito solo quelli SameSite=None,
-// mai la sessione che il sito riserva alle visite partite da sé. La regola: tests/unit/perContoDellaScheda.test.mjs.
+// #1272.4 — i file che Filo scarica da solo per una pagina portano al più i cookie che il loro sito darebbe alla pagina.
+// Quando i byte tornano alla pagina (tasto destro, Copia, Aiuto) vale in più #1527: cookie solo col menu e solo all'host
+// del riquadro. Le regole: tests/unit/perContoDellaScheda.test.mjs e tests/unit/canaliDeiSiti.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
@@ -56,7 +56,7 @@ async function cookieDellaPagina(page, sito, percorso) {
   return nomi(v.cookie);
 }
 
-test('la foto di un altro sito, letta da tasto destro, Copia, Salva e Aiuto, porta solo i cookie che quel sito concede alla pagina', async ({ app, openTab, testServer }) => {
+test('la foto di un altro sito: Salva porta i cookie che quel sito concede alla pagina, tasto destro, Copia e Aiuto nessuno', async ({ app, openTab, testServer }) => {
   test.setTimeout(150_000);
   // localhost e 127.0.0.1 sono due siti diversi, come una banca e la pagina che ne mostra un'immagine.
   const sito = await sitoFoto('localhost');
@@ -70,10 +70,14 @@ test('la foto di un altro sito, letta da tasto destro, Copia, Salva e Aiuto, por
     await cookieDelSito(app, paginaHost, `${sito.origine}/`);
     const dallaPagina = await cookieDellaPagina(page, sito, '/foto.png?la-pagina');
     expect(dallaPagina).toEqual(['libero']);
+    // Ogni tasto destro rilegge la foto per la descrizione: anche quella lettura torna alla pagina.
+    const nuove = (da) => sito.dalMain('/foto.png').slice(da).map((v) => nomi(v.cookie));
+    const senzaCookie = (da) => expect(nuove(da)).toEqual(nuove(da).map(() => []));
 
     // Tasto destro: descrizione e origine partono dai byte che scarica il main.
     await page.locator('#foto').click({ button: 'right', position: { x: 20, y: 20 } });
     await expect.poll(() => sito.dalMain('/foto.png').length, { timeout: 15_000 }).toBeGreaterThan(0);
+    senzaCookie(0);
     await page.keyboard.press('Escape');
 
     let prima = sito.dalMain('/foto.png').length;
@@ -82,7 +86,9 @@ test('la foto di un altro sito, letta da tasto destro, Copia, Salva e Aiuto, por
     await expect(copia).toBeVisible();
     await copia.click();
     await expect.poll(() => sito.dalMain('/foto.png').length, { timeout: 15_000 }).toBeGreaterThan(prima);
+    senzaCookie(prima);
 
+    // Salva scrive su disco, la pagina non vede i byte: porta quello che porterebbe lei.
     prima = sito.dalMain('/foto.png').length;
     await page.locator('#foto').click({ button: 'right', position: { x: 20, y: 20 } });
     const salva = menuDi(page).locator('.sn-menu button', { hasText: 'Salva immagine come' });
@@ -90,7 +96,7 @@ test('la foto di un altro sito, letta da tasto destro, Copia, Salva e Aiuto, por
     await salva.click();
     const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
     await expect.poll(() => (existsSync(dir) ? readdirSync(dir) : []), { timeout: 15_000 }).toContain('foto.png');
-    expect(sito.dalMain('/foto.png').length).toBeGreaterThan(prima);
+    expect(nuove(prima)).toContainEqual(dallaPagina);
 
     prima = sito.dalMain('/foto.png').length;
     await nelMondoDiFilo(app, new URL(page.url()).hostname, 'SN_SIDEBAR.open(); 1');
@@ -99,17 +105,18 @@ test('la foto di un altro sito, letta da tasto destro, Copia, Salva e Aiuto, por
     await aiuto.fill('.sn-sidebar-input textarea', 'cosa mostra la foto?');
     await aiuto.press('.sn-sidebar-input textarea', 'Enter');
     await expect.poll(() => sito.dalMain('/foto.png').length, { timeout: 15_000 }).toBeGreaterThan(prima);
+    senzaCookie(prima);
 
-    // Ogni lettura di Filo ha portato al sito della foto quello che porta la pagina, e niente della sua sessione riservata.
+    // Nessuna lettura di Filo ha portato al sito della foto la sessione che riserva alle visite partite da sé.
     const letture = sito.dalMain('/foto.png');
     expect(letture.length).toBeGreaterThanOrEqual(4);
-    expect(letture.map((v) => nomi(v.cookie))).toEqual(letture.map(() => dallaPagina));
+    expect(letture.flatMap((v) => nomi(v.cookie)).filter((n) => !dallaPagina.includes(n))).toEqual([]);
   } finally {
     await sito.chiudi();
   }
 });
 
-test('la foto del sito della pagina, su un\'altra origine, porta tutti i cookie che porterebbe la pagina', async ({ app, openTab, testServer }) => {
+test('la foto del sito della pagina, su un\'altra origine, dal tasto destro porta tutti i cookie che porterebbe la pagina', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   // Stesso sito della pagina, altra porta: lo script non la può leggere e la scarica il main.
   const sito = await sitoFoto('127.0.0.1');
@@ -122,12 +129,21 @@ test('la foto del sito della pagina, su un\'altra origine, porta tutti i cookie 
     const dallaPagina = await cookieDellaPagina(page, sito, '/foto.png?la-pagina');
     expect(dallaPagina).toEqual(['libero', 'medio', 'nondetto', 'stretto']);
 
-    const letta = await nelMondoDiFilo(app, new URL(page.url()).hostname,
-      `SN_ACTIONS.scaricaImmagine(${JSON.stringify(src + '?per-filo')}, document.getElementById('foto')).then((d) => d.slice(0, 22), (e) => 'errore: ' + e.message)`);
-    expect(letta).toBe('data:image/png;base64,');
+    const leggi = (percorso) => nelMondoDiFilo(app, new URL(page.url()).hostname,
+      `SN_ACTIONS.scaricaImmagine(${JSON.stringify(src + percorso)}, document.getElementById('foto')).then((d) => d.slice(0, 22), (e) => 'errore: ' + e.message)`);
+
+    // Senza il menu la pagina non ottiene niente a nome dell'utente (#1527): qui, sulla rete di casa, niente richiesta.
+    expect(await leggi('?senza-menu')).toMatch(/^errore: /);
+    expect(sito.dalMain('/foto.png?senza-menu')).toEqual([]);
+
+    // Col menu aperto sull'immagine la stessa lettura porta quello che porterebbe la pagina.
+    await page.locator('#foto').click({ button: 'right', position: { x: 20, y: 20 } });
+    await expect(menuDi(page).locator('.sn-menu button', { hasText: 'Copia immagine' })).toBeVisible();
+    expect(await leggi('?per-filo')).toBe('data:image/png;base64,');
     const letture = sito.dalMain('/foto.png?per-filo');
     expect(letture.length).toBeGreaterThan(0);
     expect(letture.map((v) => nomi(v.cookie))).toEqual(letture.map(() => dallaPagina));
+    await page.keyboard.press('Escape');
   } finally {
     await sito.chiudi();
   }

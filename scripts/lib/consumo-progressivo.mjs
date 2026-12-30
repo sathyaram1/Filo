@@ -4,7 +4,8 @@
 
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { cartelleTranscript, eSottoAgente, transcriptSottoAgenti, trovaTranscript, valutaUso } from '../session-report.mjs';
+import { cartelleTranscript, transcriptSottoAgenti, trovaTranscript, valutaUso } from '../session-report.mjs';
+import { eSottoAgente } from './meta-sotto-agente.mjs';
 
 const BLOCCO = 1024 * 1024;
 // Uno stato per sessione: quelle ferme da più di tre giorni non battono più.

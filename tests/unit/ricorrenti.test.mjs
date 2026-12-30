@@ -43,9 +43,20 @@ test('la cadenza si dice come la direbbe l’owner, con la domenica in fondo', (
   assert.equal(R.cadenzaTesto({ giorni: [], ora: '09:30' }), '');
 });
 
+test('più ore al giorno: la prossima è la prima ancora da venire, e si scrivono come capita (#2184)', () => {
+  const quattro = { giorni: [0, 1, 2, 3, 4, 5, 6], ora: '18:15, 0:15 6:15;12:15, 06:15' };
+  assert.equal(R.validaCadenza(quattro).cadenza.ora, '00:15, 06:15, 12:15, 18:15');
+  assert.equal(iso(R.prossimaIl(quattro, Date.parse('2026-12-22T05:15:00Z'))), '2026-12-22T11:15:00.000Z', 'all’istante delle 06:15 vale quella delle 12:15');
+  assert.equal(iso(R.prossimaIl(quattro, Date.parse('2026-12-22T17:15:00Z'))), '2026-12-22T23:15:00.000Z', 'dopo l’ultima del giorno, la prima di domani');
+  assert.equal(iso(R.prossimaIl({ giorni: [0], ora: '02:30, 03:00' }, Date.parse('2026-03-28T12:00:00Z'))), '2026-03-29T01:00:00.000Z', 'quando 02:30 salta alle 03:30 passa prima 03:00');
+  assert.equal(R.cadenzaTesto(quattro), 'ogni giorno alle 00:15, 06:15, 12:15 e 18:15');
+  assert.equal(R.cadenzaTesto({ giorni: [1], ora: '09:30 e 18:00' }), 'il lunedì alle 09:30 e 18:00');
+  for (const ora of ['06:00, 25:00', '6', ', ,', '06:00-18:00']) assert.equal(R.validaCadenza({ giorni: [1], ora }).errore, 'ora_non_valida', ora);
+});
+
 test('i campi: nome e testo obbligatori, tetti rifiutati col numero, cadenza ripulita', () => {
   const base = { nome: ' Riordino ', testo: ' fai ', giorni: [1, 1, 0], ora: '01:00' };
-  assert.deepEqual(R.validaCampi(base), { ok: true, campi: { nome: 'Riordino', testo: 'fai', domandaFineTurno: '', attivo: true, giorni: [0, 1], ora: '01:00' } });
+  assert.deepEqual(R.validaCampi(base), { ok: true, campi: { nome: 'Riordino', testo: 'fai', domandaFineTurno: '', attivo: true, giorni: [0, 1], ora: '01:00', tettoUsd: null } });
   assert.equal(R.validaCampi(Object.assign({}, base, { nome: '   ' })).errore, 'nome_mancante');
   assert.equal(R.validaCampi(Object.assign({}, base, { testo: '' })).errore, 'testo_mancante');
   const lungo = R.validaCampi(Object.assign({}, base, { testo: 'x'.repeat(R.TETTI.testo + 1) }));
@@ -56,6 +67,42 @@ test('i campi: nome e testo obbligatori, tetti rifiutati col numero, cadenza rip
   assert.equal(R.validaCampi(Object.assign({}, base, { giorni: [] })).errore, 'giorni_mancanti');
   assert.equal(R.validaCampi(Object.assign({}, base, { attivo: 'si' })).errore, 'attivo_non_valido');
   assert.equal(R.validaCampi(Object.assign({}, base, { attivo: false })).campi.attivo, false);
+});
+
+// #2303: il tetto di costo di una corsa. Vuoto è automatico, il doppio della mediana delle ultime corse.
+test('il tetto scritto: dollari con la virgola o col punto, vuoto è automatico, il resto si rifiuta col numero', () => {
+  const base = { nome: 'Audit', testo: 'fai', giorni: [1], ora: '01:00' };
+  const tetto = (v) => R.validaCampi(Object.assign({}, base, { tettoUsd: v }));
+  assert.equal(tetto('90,5').campi.tettoUsd, 90.5);
+  assert.equal(tetto(' 120 ').campi.tettoUsd, 120);
+  assert.equal(tetto(12.345).campi.tettoUsd, 12.35);
+  for (const v of ['', '  ', null, undefined]) assert.equal(tetto(v).campi.tettoUsd, null, `«${v}» vale automatico`);
+  for (const v of ['0', '-3', 'tanti', 10001, '1e9', true]) {
+    const r = tetto(v);
+    assert.equal(r.errore, 'tetto_non_valido', `«${v}»`);
+    assert.match(r.dettaglio, /da 0,01 a 10000/);
+  }
+});
+
+test('il tetto che vale: quello dell’owner, o il doppio della mediana delle ultime dieci corse, o nessuno', () => {
+  // Le corse dell'audit settimanale di novembre: 45,7 (guasto), 61,7, 74.
+  assert.deepEqual(R.tettoDi({ costiCorse: [45.7, 61.7, 74] }), { usd: 124, da: 'corse', mediana: 61.7, corse: 3 });
+  assert.deepEqual(R.tettoDi({ costiCorse: [10, 20] }), { usd: 30, da: 'corse', mediana: 15, corse: 2 });
+  assert.deepEqual(R.tettoDi({ tettoUsd: 90.5, costiCorse: [45.7, 61.7, 74] }), { usd: 90.5, da: 'owner', mediana: 61.7, corse: 3 });
+  assert.deepEqual(R.tettoDi({ tettoUsd: null, costiCorse: [] }), { usd: 0, da: '', mediana: 0, corse: 0 });
+  assert.deepEqual(R.tettoDi(null), { usd: 0, da: '', mediana: 0, corse: 0 });
+  // Solo le ultime dieci, senza costi nulli o storti: una corsa vecchia carissima non tiene il tetto alto per sempre.
+  const corse = [1000, 0, -5, 'x', ...Array.from({ length: 10 }, () => 10)];
+  assert.deepEqual(R.corseValide(corse), Array.from({ length: 10 }, () => 10));
+  assert.equal(R.tettoAutomatico(corse), 20);
+});
+
+test('#2303.1: il tetto automatico non scende sotto la corsa più cara delle ultime né sotto il minimo', () => {
+  // Una settimana senza niente da fare non lascia un tetto da 1 $ che nessuna corsa vera passa più.
+  assert.deepEqual(R.tettoDi({ costiCorse: [0.4] }), { usd: R.TETTO_COSTO.minimo, da: 'corse', mediana: 0.4, corse: 1 });
+  // Settimane quiete e una pesante già finita: la pesante resta passabile.
+  assert.equal(R.tettoAutomatico([0.4, 0.5, 0.4, 20, 0.6]), 20);
+  assert.equal(R.tettoAutomatico([10, 10, 10, 30.2]), 31);
 });
 
 test('quando: giorno, data e ora italiana', () => {

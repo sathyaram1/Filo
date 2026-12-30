@@ -7,7 +7,7 @@
   bottom: max(16px, var(--filo-avvisi-barra, 0px));
   right: 16px;
   width: 360px;
-  height: calc(100vh - 16px - max(16px, var(--filo-avvisi-barra, 0px)));
+  height: calc(100vh / var(--sn-zoom, 1) - 16px - max(16px, var(--filo-avvisi-barra, 0px)));
   /* z-index gestito inline da sidebar.js via Popup.registerStack — partecipa
      allo stacking condiviso con popup AI e modale feedback. */
   z-index: 2147483600;
@@ -101,20 +101,21 @@
 .sn-sidebar-allegati:not([hidden]) + .sn-sidebar-input,
 .sn-sidebar.sn-sidebar-collapsed .sn-sidebar-allegati { border-top: 0; }
 .sn-sidebar-msg-immagini { display: block; }
-.sn-sidebar-msg-loading { color: var(--sn-muted); font-style: italic; }
+.sn-sidebar-msg-loading { color: var(--sn-muted); }
 .sn-sidebar-msg-error   { color: var(--sn-error); }
 
 /* Il markdown leggero delle risposte è già HTML: via il pre-wrap, che renderebbe letterali gli a-capo
    fra i blocchi, e stessa resa delle altre superfici. */
 .sn-sidebar-msg-assistant { white-space: normal; }
 .sn-sidebar-msg-assistant p { margin: 0 0 8px 0; }
-.sn-sidebar-msg-assistant p:last-child { margin-bottom: 0; }
+/* La barra di Copia e Rispondi sta in fondo al messaggio, fuori dal testo: l'ultimo paragrafo resta l'ultimo (#2096). */
+.sn-sidebar-msg-assistant p:last-child,
+.sn-sidebar-msg-assistant p:has(+ .sn-azioni-msg:last-child) { margin-bottom: 0; }
 .sn-sidebar-msg-assistant h3, .sn-sidebar-msg-assistant h4,
 .sn-sidebar-msg-assistant h5, .sn-sidebar-msg-assistant h6 {
   margin: 8px 0 4px 0; font-weight: 600; font-size: 1em;
 }
 .sn-sidebar-msg-assistant strong { font-weight: 600; }
-.sn-sidebar-msg-assistant em { font-style: italic; }
 .sn-sidebar-msg-assistant ul, .sn-sidebar-msg-assistant ol {
   margin: 4px 0 8px 0; padding-left: 20px;
 }
@@ -330,6 +331,20 @@ html:has(> .sn-sidebar:not([data-spostata])) > .sn-toasts,
 .sn-sidebar.sn-sidebar-collapsed .sn-sidebar-input {
   border-top: 0;
 }
+/* La casella dei lettori (#3493): in fondo al centro del file. Dove sta il centro lo dice la pagina (codice.js). */
+.sn-sidebar.sn-sidebar-casella {
+  right: auto;
+  left: calc(var(--sn-casella-sx, 0px) + var(--sn-casella-largo, 100vw) / 2);
+  width: min(720px, calc(var(--sn-casella-largo, 100vw) - 32px));
+  height: min(62vh, 640px);
+  translate: -50% 0;
+  border-radius: 14px;
+}
+.sn-sidebar.sn-sidebar-casella.sn-sidebar-collapsed {
+  height: auto;
+  border-radius: 24px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, calc(0.1 * var(--sn-ombra, 1)));
+}
 /* Chiuso mentre Filo risponde: la conversazione aspetta di essere riaperta (#1432). */
 .sn-sidebar.sn-sidebar-nascosta {
   display: none !important;
@@ -353,11 +368,20 @@ html:has(> .sn-sidebar:not([data-spostata])) > .sn-toasts,
   --sn-voce-size: 32px;
 }
 
+/* Tasti sotto, a destra, e la casella su tutta la riga: la scelta è di adattaCasella (src/content/sidebar.js). */
+.sn-sidebar-input.sn-sidebar-sotto { flex-wrap: wrap; justify-content: flex-end; }
+.sn-sidebar-input.sn-sidebar-sotto textarea { flex-basis: 100%; }
+
 .sn-sidebar-input textarea {
   flex: 1;
+  min-width: 0;
   resize: none;
-  padding: 7px 14px;
+  /* Alta quanto l'invio su ogni pagina, anche quella di un sito che non dice border-box: 18 + 2×6 + 2×1. L'altezza
+     scrivendo la dà la casella stessa (SN_POPUP.autoGrow), il tetto sta qui. */
+  box-sizing: border-box;
+  padding: 6px 14px;
   height: 32px;
+  max-height: min(240px, 40vh);
   line-height: 18px;
   background: var(--sn-bg);
   color: var(--sn-fg);
@@ -367,7 +391,11 @@ html:has(> .sn-sidebar:not([data-spostata])) > .sn-toasts,
   font-size: 13px;
   outline: none !important;
   box-shadow: none !important;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .sn-sidebar-input textarea::placeholder { color: var(--sn-muted); opacity: 1; }
@@ -398,37 +426,105 @@ html:has(> .sn-sidebar:not([data-spostata])) > .sn-toasts,
 .sn-sidebar-input button[type="submit"]:hover { transform: translateY(-1px); }
 .sn-sidebar-input button[type="submit"]:active { transform: translateY(0); opacity: 0.85; }
 
-/* Tre righe di ragionamento che scorrono: la prima quasi trasparente sta uscendo, l'ultima è piena.
-   Le frasi cambiano ogni ~900ms con uno shift verso l'alto. */
-.sn-sidebar-thinking {
-  align-self: flex-start;
+/* Il quadrato che ferma (#578.1): stesso posto dell'invio, colore d'accento, come nella home. */
+.sn-sidebar-input button[type="submit"][data-modo="ferma"] {
+  background: var(--sn-accent);
+  color: #fff;
+  animation: sn-sidebar-arma var(--sn-pausa-quadrato) ease-in;
+}
+.sn-sidebar-input button[type="submit"][data-modo="ferma"]::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.sn-sidebar-input button[type="submit"][data-modo="ferma"]:hover { transform: scale(1.07); }
+/* Appena comparso sotto il dito che ha mandato ignora i clic: si accende in quel tempo vero (SN_CONST.PAUSA_QUADRATO_MS). */
+@keyframes sn-sidebar-arma { from { opacity: 0.45; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .sn-sidebar-input button[type="submit"][data-modo="ferma"] { animation-timing-function: step-end; }
+}
+/* Invio premuto con immagini ancora in preparazione (#1623.4): la domanda parte appena sono pronte, e il tasto gira. */
+.sn-sidebar-input button[type="submit"][data-modo="aspetta"]::before {
+  content: '';
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: sn-sidebar-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
+}
+
+/* L'attesa di un passo (#578.1): una rotella finché non c'è niente di vero, poi l'azione in corso o la trama del
+   ragionamento, piccola e sfumata come nella home (patterns/il-filo-dell-attesa.md). Un clic la apre per intero. */
+.sn-sidebar-attesa {
+  align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 4px 6px;
+  min-width: 0;
   font-size: 11px;
-  font-style: italic;
   color: var(--sn-muted);
-  line-height: 1.35;
-  max-width: 92%;
-  overflow: hidden;
 }
-.sn-sidebar-thinking-line {
+.sn-sidebar-attesa-testa {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 6px;
+  line-height: 18px;
+  transition: background calc(120ms * var(--sn-motion, 1)) ease, color calc(120ms * var(--sn-motion, 1)) ease;
+}
+.sn-sidebar-attesa-pensata .sn-sidebar-attesa-testa { cursor: pointer; }
+.sn-sidebar-attesa-pensata .sn-sidebar-attesa-testa:hover,
+.sn-sidebar-attesa-aperta .sn-sidebar-attesa-testa { background: var(--sn-hover); color: var(--sn-fg); }
+.sn-sidebar-rotella {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--sn-border);
+  border-top-color: var(--sn-accent);
+  border-radius: 50%;
+  animation: sn-sidebar-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
+}
+.sn-sidebar-attesa[data-fase="fatto"] .sn-sidebar-rotella,
+.sn-sidebar-attesa[data-fase="fermato"] .sn-sidebar-rotella { display: none; }
+@keyframes sn-sidebar-gira { to { transform: rotate(360deg); } }
+.sn-sidebar-attesa-riga {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
-  overflow: hidden;
   text-overflow: ellipsis;
-  transition: opacity calc(350ms * var(--sn-motion, 1)) ease;
 }
-.sn-sidebar-thinking-line[data-slot="0"] { opacity: 0.25; }
-.sn-sidebar-thinking-line[data-slot="1"] { opacity: 0.55; }
-.sn-sidebar-thinking-line[data-slot="2"] { opacity: 0.95; }
-.sn-sidebar-thinking-line.sn-sidebar-thinking-enter {
-  animation: sn-thinking-enter calc(350ms * var(--sn-motion, 1)) ease-out;
+/* La trama non si legge, si intravede: la coda del ragionamento, sfumata ai bordi. */
+.sn-sidebar-attesa[data-fase="pensa"] .sn-sidebar-attesa-riga {
+  direction: rtl;
+  text-align: left;
+  text-overflow: clip;
+  font-size: 10.5px;
+  opacity: var(--sn-filo-trama-opacity, 0.5);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
 }
-@keyframes sn-thinking-enter {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 0.95; transform: translateY(0); }
+.sn-sidebar-attesa-riga > span { direction: ltr; unicode-bidi: isolate; }
+.sn-sidebar-attesa[data-fase="fermato"] .sn-sidebar-attesa-testa { color: var(--sn-fg); }
+.sn-sidebar-attesa-corpo {
+  margin: 2px 0 4px 10px;
+  padding: 2px 8px;
+  border-left: 2px solid var(--sn-border);
+  max-height: 180px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
 }
+.sn-sidebar-attesa-corpo[hidden] { display: none; }
+.sn-sidebar-log.sn-sidebar-log-fermato { opacity: 0.9; }
 
 /* Popup di fine lavoro: appare in chat quando Filo dichiara di aver finito. */
 .sn-sidebar-feedback {
@@ -466,7 +562,6 @@ html:has(> .sn-sidebar:not([data-spostata])) > .sn-toasts,
 .sn-sidebar-feedback-thanks {
   font-size: 11px;
   color: var(--sn-muted);
-  font-style: italic;
 }
 
 .sn-sidebar-feedback-dismissed {

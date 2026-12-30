@@ -17,7 +17,8 @@
 // nella distribuzione del build, quindi con l'app chiusa al documento remoto il
 // primo stadio del rilevamento siti pericolosi restava spento.
 
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

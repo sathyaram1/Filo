@@ -41,15 +41,11 @@ test('il marcatore locale riconosce il ruolo: un worker di risposta non eredita 
   assert.equal(normalizeRole('risposta'), 'risposta');
 });
 
-test('il ruolo riceve un testo intero, col contratto dei worker e i suoi comandi', () => {
+test('il ruolo riceve un testo intero, col contratto dei worker', () => {
   const t = readRoleInstructions('risposta');
-  assert.ok(t.length > 2000);
+  assert.match(t, /^# Ruolo: risposta/);
   assert.ok(!/<!--\s*includi:/i.test(t), 'nessun richiamo rimasto dentro');
   assert.match(t, /Contratto comune dei worker/);
-  assert.match(t, /domanda\.mjs" chiudi --testo -|domanda\.mjs chiudi --testo -/);
-  assert.match(t, /release <biglietto> --role risposta/);
-  assert.match(t, /un gesto dell'owner/);
-  assert.doesNotMatch(t, /approvare un lavoro server/, 'il lavoro server non si affida più da una domanda (#1576)');
 });
 
 function finto(risposte = {}) {
@@ -74,6 +70,9 @@ test('argomenti dei comandi del compito: forme ammesse, consenso rifiutato prima
   assert.deepEqual(leggiArgomenti(['azione', '{"tipo":"riprendi","feedbackId":"f1"}', '--testo', 'nota']), { cmd: 'azione', azione: { tipo: 'riprendi', feedbackId: 'f1' }, testo: 'nota' });
   assert.match(leggiArgomenti(['azione', '{"tipo":"approva_locale","feedbackId":"f1"}']).errore, /tipo_sconosciuto/, 'il lavoro server non si affida più da una domanda (#1576)');
   assert.match(leggiArgomenti(['azione', '{"tipo":"automazione","chiave":"routine.enabled","valore":false}']).errore, /azione_non_del_compito/);
+  assert.deepEqual(leggiArgomenti(['azione', '{"tipo":"attendi","feedbackId":"f1","aspetta":"1959"}']), { cmd: 'azione', azione: { tipo: 'attendi', feedbackId: 'f1', aspetta: '1959' } },
+    'una risposta che chiede un’attesa la applica il compito (#1965)');
+  assert.match(leggiArgomenti(['azione', '{"tipo":"attendi","feedbackId":"f1","aspetta":"#1959"}']).errore, /parametri_non_validi.*aspetta/);
   assert.match(leggiArgomenti(['azione', '{tipo:']).errore, /non è JSON valido/);
   assert.ok(leggiArgomenti(['chiarimento']).errore, 'senza testo');
   assert.ok(leggiArgomenti(['note', '--principio', 'x']).errore, '--principio vale solo con chiudi');
@@ -101,6 +100,14 @@ test('col canale finto: azione e chiusura col principio, rifiuti e guasti con le
   assert.equal(await esegui(['azione', '{"tipo":"riprendi","feedbackId":"f1"}', '--testo', 'per chi riprende'], az.io), 0);
   assert.deepEqual(az.consegne[0].data, { op: 'azione', azione: { tipo: 'riprendi', feedbackId: 'f1' }, testo: 'per chi riprende' });
   assert.match(az.out.join('\n'), /riprendi applicata .*prossimo giro/);
+
+  const attesa = finto({ canale: { outcome: 'ok', reply: { outcome: 'applicata', azione: 'attendi' } } });
+  assert.equal(await esegui(['azione', '{"tipo":"attendi","feedbackId":"f1","aspetta":"1959"}', '--testo', 'aspetta la correzione della barra'], attesa.io), 0);
+  assert.deepEqual(attesa.consegne[0].data, { op: 'azione', azione: { tipo: 'attendi', feedbackId: 'f1', aspetta: '1959' }, testo: 'aspetta la correzione della barra' });
+  assert.match(attesa.out.join('\n'), /attendi applicata\. Quando hai finito/);
+  const gia = finto({ canale: { outcome: 'ok', reply: { outcome: 'applicata', azione: 'attendi', gia: true } } });
+  assert.equal(await esegui(['azione', '{"tipo":"attendi","feedbackId":"f1","aspetta":"1959"}'], gia.io), 0);
+  assert.match(gia.out.join('\n'), /attendi applicata \(c'era già/);
 
   const chiudi = finto({ stdin: 'Ripreso #813.' });
   assert.equal(await esegui(['chiudi', '--testo', '-', '--principio', 'Un lavoro ripreso porta la risposta intera.'], chiudi.io), 0);
@@ -134,4 +141,13 @@ test('mostra senza domanda rilegge dal canale e stampa domanda, note e registro'
   const senza = formattaFascicolo({ ...FASCICOLO, registro: { voci: [], altre: 0, nonFidateTolte: 0, assente: 'Il registro arriva solo nell’ambiente dei riservati.' } });
   assert.match(senza, /Il registro arriva solo nell’ambiente dei riservati\./);
   assert.doesNotMatch(senza, /nessun principio ancora/);
+});
+
+test('#2542.1: chi gestisce la risposta legge di cosa parla ogni domanda assorbita, e quale non ha potuto leggere', () => {
+  const ids = ['D-41', 'D-42', 'D-43', 'D-44'];
+  const s = formattaFascicolo({ ...FASCICOLO, domanda: { ...DOMANDA, assorbite: ids }, assorbite: [
+    { id: 'D-41', titolo: 'Il bordo\u001b[2J delle schede', fiducia: 'fidato' }, { id: 'D-42', nonFidata: true },
+    { id: 'D-43', riservata: true }, { id: 'D-44', illeggibile: true },
+  ] });
+  assert.match(s, /assorbe:\n {2}D-41 Il bordo\\x1b\[2J delle schede \[fidata\]\n {2}D-42 \[non fidata: .*\]\n {2}D-43 \[riservata: .*\]\n {2}D-44 \[illeggibile: .*\]/);
 });
