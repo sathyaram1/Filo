@@ -210,7 +210,7 @@ module.exports = function register(on, ctx) {
   const tettoAutomatiche = require('../tettoAutomatiche').crea();
   const fermataDalTetto = (msg, sender) => tettoAutomatiche.ferma(msg, sender && sender.wc);
 
-  const { segnapostoDaPagina, cercaSegnaposto } = require('./segnapostoCorrettore')({ getEffectiveSettings, handleAIRequest, controllaUscita, sitoDi });
+  const { segnapostoDaPagina, cercaSegnaposto } = require('../segnapostoCorrettore')({ getEffectiveSettings, handleAIRequest, controllaUscita, sitoDi });
 
   // L'Aiuto (#578.1): il suo turno riceve il ragionamento in diretta e il quadrato lo interrompe. La chiave è del
   // mittente vero (lo strato, se l'Aiuto sta lì): un'altra pagina non ferma né ascolta un turno che non è suo.
