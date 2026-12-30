@@ -502,7 +502,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
 
     /** «Apri lo stesso»: per questa visita, e la barra continua a dire che non è sicura. */
     internal fun accetta() {
-        accettati += ospiteDi(indirizzo)
+        val errore = come.value.errore as? Errore.NonSicuro ?: return
+        (if (errore.truffa) truffeAccettate else certificatiAccettati) += ospiteDi(errore.indirizzo)
         ricarica()
     }
 
