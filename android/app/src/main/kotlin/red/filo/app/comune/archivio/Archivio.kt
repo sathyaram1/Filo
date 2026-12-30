@@ -103,6 +103,15 @@ abstract class Archivio : RoomDatabase() {
                 )
                 execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_fonti_notifiche_chiave ON fonti_notifiche (chiave)")
             },
+            passo(9) {
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS risposte_pronte (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, conversazione TEXT NOT NULL, pacchetto TEXT NOT NULL, app TEXT, nome TEXT NOT NULL, " +
+                        "fino INTEGER NOT NULL, impronta TEXT NOT NULL, frase TEXT, testo TEXT NOT NULL, prima TEXT, tipo TEXT NOT NULL, sua INTEGER NOT NULL, manca INTEGER NOT NULL, " +
+                        "modello TEXT, stato TEXT NOT NULL, scritta INTEGER NOT NULL, cambiata INTEGER NOT NULL, evento INTEGER)",
+                )
+                execSQL("CREATE INDEX IF NOT EXISTS index_risposte_pronte_conversazione ON risposte_pronte (conversazione)")
+                execSQL("CREATE INDEX IF NOT EXISTS index_risposte_pronte_cambiata ON risposte_pronte (cambiata)")
+            },
         )
 
         private fun passo(da: Int, fai: SQLiteConnection.() -> Unit) = object : Migration(da, da + 1) {
