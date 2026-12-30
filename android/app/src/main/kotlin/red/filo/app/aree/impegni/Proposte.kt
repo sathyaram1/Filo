@@ -114,7 +114,7 @@ internal class Proposte(private val servizi: Servizi, private val agenda: Agenda
         val detto = r.scritto(adesso)
         val testo = if (manca == r.chiave && servizi.permessi.stato(Permesso.AVVISI) != StatoPermesso.DATO) "Per avvisarti mi servono le notifiche · Consenti" else "$detto · Ricordamelo"
         val altrove = eventi.find { stessi(r, it) }?.takeIf { it.inizio != r.quando }?.let { "(nel calendario: ${it.inizio.locale().inOre()})" }
-        val ore = altreOre(r).map { ora -> voce(orario(ora).replaceFirstChar(Char::uppercase)) { mosse.cambiaOra(r.chiave, ora) } }
+        val ore = altre(r, adesso).map { a -> voce(a.testo) { if (!mosse.altrimenti(r.chiave, a.codice)) CambiaOra.passata(servizi.contesto) } }
         val portami = r.luogo?.let { listOf(voce("Portami") { mosse.portami(it) }) }.orEmpty()
         val menu = menu(detto, r, ore + voce("Cambia ora") { CambiaOra.apri(servizi.contesto, r.chiave) } + portami, altrove) { mosse.via(r.chiave, volte = Rifiuti.SPENTO) }
         return Proposta(
