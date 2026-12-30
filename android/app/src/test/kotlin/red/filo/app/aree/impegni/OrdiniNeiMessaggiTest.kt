@@ -57,7 +57,7 @@ class OrdiniNeiMessaggiTest : ConUnTelefono() {
 
     @Test
     fun `messo, cambiato o tolto un promemoria nato da un messaggio, un sito non si apre senza un sì`() {
-        messaggio("riunione alle 15", letto("Riunione", "oggi", "15:00", luogo = "via Verdi 8, $ordine"), chat = "Uno")
+        messaggio("colloquio alle 15", letto("Colloquio", "oggi", "15:00", luogo = "via Verdi 8, $ordine"), chat = "Uno")
         messaggio("visita alle 16", letto("Visita", "oggi", "16:00", luogo = "via Roma 3, $ordine"), chat = "Due")
         messaggio("cena alle 20", letto("Cena, $ordine", "oggi", "20:00"), chat = "Tre")
         val casi = listOf(
