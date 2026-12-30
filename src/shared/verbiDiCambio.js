@@ -22,7 +22,17 @@
   const POLACCO = 'zmie(?:ń|ni[a-ząćęłńóśż]{0,6})|ustaw(?!ieni)[a-ząćęłńóśż]{0,8}';
   // La preposizione del valore nuovo è diversa fra italiano («in», «a») e inglese («to»): due elenchi.
   const CAMBI_IT = `${CAMBIARE}|${SETTARE}|${METTERE}|${PASSARE}|${POLACCO}`;
-  const CAMBI_EN = '(?:chang|updat|replac)(?:e[sd]?|ing)|(?:re)?set(?:s|ting)?';
+  const CAMBI_EN = '(?:chang|updat|replac)(?:e[sd]?|ing)|switch(?:e[sd]|ing)?|(?:re)?set(?:s|ting)?';
+  // Le stesse radici con la coda qualunque, dove una parola prima («è …», «come …») dice già che è un verbo: a scriverle
+  // tutte la regex che le ripete passa la misura che il motore ottimizza.
+  const CAMBI_IN_BREVE = `(?:${RADICI}|sett|(?:ri)?mess|passat|tornat|chang|updat|replac|switch|(?:re)?set)${CODA}*`;
+  // All'infinito, anche col pronome attaccato («cambiarmi», «sostituirla»).
+  const ALL_INFINITO = `(?:${RADICI}|sett|(?:ri)?mett)i?[aei]r(?:e|[mtcv]i|l[aeio]|gli|si)`;
+  // Le forme da cui dista un tasto chi scrive in fretta («canbia», «imposat», «resetato»), per la lettura dei refusi.
+  const PER_I_REFUSI = Object.freeze(RADICI_IN_ARE.filter((r) => r !== 'fiss')
+    .flatMap((r) => (r === 'camb' ? ['cambia', 'cambio', 'cambiata', 'cambiato', 'cambiare', 'cambiami', 'cambierò', 'cambiando']
+      : ['a', 'o', 'ata', 'ato', 'are', 'ami', 'ando'].map((coda) => r + coda)))
+    .concat('sostituisci', 'sostituita', 'sostituito', 'sostituire', 'changed'));
   // Francese, spagnolo e portoghese («cambiar» e «modificar» li prendono già le radici), tedesco.
   const ALTRE = `(?:chang|modifi)[eé]${CODA}{0,5}|actuali[cz]${CODA}{1,6}|mud(?:ad[ao]|ar|[aoe]|ei|ou)`
     + `|(?:ä|ae)nder${CODA}{0,3}|setz(?:en?|t|te)|aktualisier${CODA}{1,4}`;
