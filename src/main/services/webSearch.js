@@ -173,9 +173,8 @@
   // Il pavimento della privacy (#1589): una domanda con una password, una carta, un codice usa e getta o una chiave non
   // esce, chiunque l'abbia scritta. Si dice, invece di cercare un'altra cosa.
   const FRASE_PAVIMENTO = 'La ricerca conteneva un dato riservato (una password, una carta, un codice o una chiave): Filo non l\'ha mandata.';
-  function conDatoRiservato(q) {
-    const P = global.SN_PAVIMENTO || (typeof require === 'function' ? require('../../shared/pavimento.js') : null);
-    try { return Boolean(P && P.trova(q).length); } catch (_) { return true; }
+  async function conDatoRiservato(q) {
+    try { return (await require('./pavimentoIsolato').leggi('valori', q)).length > 0; } catch (_) { return true; }
   }
 
   // Ogni ricerca che Filo fa sul web (la chat, l'Aiuto) entra nel filo da qui, una volta, riuscita o no (#1561).
