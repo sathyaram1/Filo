@@ -344,7 +344,7 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
     suspend fun tornaAPrima(risposta: RigaRisposta) {
         val r = risposte.leggi(risposta.id) ?: return
         val prima = r.prima ?: return
-        risposte.riscrivi(r.id, r.testo, prima, null, DA_RIEMPIRE in prima, r.modello, adesso())
+        risposte.riscrivi(r.id, r.testo, prima, null, DA_RIEMPIRE in prima, r.modello, r.fino, r.impronta, adesso())
     }
 
     /** Fra quelle da parte: non aspetta più, e la prossima volta decide di nuovo Filo. → come rimetterla. */
