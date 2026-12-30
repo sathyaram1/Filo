@@ -47,6 +47,38 @@
       : t('clipboard_empty_entry');
   }
 
+  // Le etichette che tengono il posto della descrizione di un'immagine: chi ne mette una la prende da qui, così la
+  // cronologia sa che quell'immagine non è ancora descritta.
+  const SEGNAPOSTO = Object.freeze({
+    ATTESA: 'clipboard_image_pending',
+    NESSUN_MODELLO: 'clipboard_image_no_model',
+    DELICATA: 'clipboard_image_delicata',
+    SENZA: 'clipboard_image_senza_descrizione',
+    NON_ARRIVATA: 'clipboard_image_non_descritta',
+  });
+  /** La descrizione di una voce, '' se manca o se è un segnaposto. */
+  function descrizioneVera(entry) {
+    const s = (entry && entry.description) || '';
+    return Object.values(SEGNAPOSTO).some((k) => t(k) === s) ? '' : s;
+  }
+
+  // Fino a qui un'immagine si disegna in fretta com'è.
+  const MINIATURA_DA = 200 * 1024;
+  const MINIATURA_PX = 160;
+  /** L'immagine di una voce ridotta per una riga di elenco. Si apre fuori dal thread della pagina, che resta libero. */
+  async function miniatura(dataUrl) {
+    const m = String(dataUrl || '').length > MINIATURA_DA ? /^data:([^;,]+);base64,/.exec(dataUrl) : null;
+    if (!m) return dataUrl;
+    const byte = Uint8Array.from(global.atob(dataUrl.slice(m[0].length)), (c) => c.charCodeAt(0));
+    const bitmap = await global.createImageBitmap(new Blob([byte], { type: m[1] }), { resizeWidth: MINIATURA_PX, resizeQuality: 'medium' });
+    const c = global.document.createElement('canvas');
+    c.width = bitmap.width;
+    c.height = bitmap.height;
+    c.getContext('2d').drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return c.toDataURL('image/png');
+  }
+
   // Da dove viene una voce (#2557): 'sito:<host>', 'filo' o 'programma'. '' per le voci di prima, che non lo dicono.
   function origine(entry) {
     const da = String((entry && entry.da) || '');
