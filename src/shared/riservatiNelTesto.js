@@ -817,7 +817,8 @@ function formeLibere(testo) {
       const v = forma(p[1]);
       if (!v.length) continue;
       const fra = coda.slice(0, p.index + p[0].length - p[1].length);
-      if (ACCANTO.test(fra) || (PRESENTATA.test(fra) && !PASS_DI_ALTRO.test(fra))) out.push(...v);
+      if (ACCANTO.test(fra) || (PRESENTATA.test(fra) && !PASS_DI_ALTRO.test(fra))
+        || PASS_CAMBIATA.test(`${l.slice(Math.max(0, m.index - 60), m.index)}pass${fra}`)) out.push(...v);
       break;
     }
   }
