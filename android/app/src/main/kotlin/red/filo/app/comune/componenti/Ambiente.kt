@@ -131,7 +131,7 @@ fun AmbienteFilo(
 
 /** Il menu sopra la cosa premuta, o sotto se sopra non ci sta; mai dietro la tastiera o le barre di Android. */
 @Composable
-private fun Accanto(cosa: Rect, contenuto: @Composable () -> Unit) {
+internal fun Accanto(cosa: Rect, contenuto: @Composable () -> Unit) {
     val coperto = WindowInsets.safeDrawing
     Layout(contenuto) { figli, spazio ->
         val margine = 8.dp.roundToPx()
