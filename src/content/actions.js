@@ -2243,7 +2243,7 @@
     copiaIndirizzoImmagine,
     scriviNegliAppunti,
     // Senza avviso: per le pagine che hanno il loro.
-    scriviIndirizzo: (url, nome = '') => scriviNegliAppunti(url, forme().diLink(url, nome)),
+    scriviIndirizzo: (url, nome = '') => scriviNegliAppunti(forme().nudo(url), forme().diLink(url, nome)),
     isAddress,
     cutSelection,
     prendiLaSelezioneDiAdesso,
