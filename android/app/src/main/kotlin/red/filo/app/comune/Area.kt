@@ -72,6 +72,9 @@ interface Area {
     /** La copia dei dati in un file: la porta un'area sola. */
     fun copiaDeiDati(servizi: Servizi): CopiaDeiDati? = null
 
+    /** Il riquadro vicino alla riga della casa: lo porta un'area sola. */
+    fun riquadro(servizi: Servizi): RiquadroInCasa? = null
+
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null
 
