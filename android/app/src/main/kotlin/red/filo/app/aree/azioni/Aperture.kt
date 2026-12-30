@@ -70,7 +70,7 @@ internal class PreparaEvento(telefono: Telefono) : AzioneDelTelefono(telefono) {
         val finisce = when {
             fine == null -> null
             fine.giorno != inizio.giorno -> "fino a ${fine.giorno.detto(oggi)}" + fine.ora?.let { ", ${it.toLocalTime().inOre()}" }.orEmpty()
-            else -> fine.ora?.let { "fino alle ${it.toLocalTime().inOre()}" }
+            else -> fine.ora?.let { "fino ${alle(it.toLocalTime())}" }
         }
         return listOfNotNull(inizio.giorno.detto(oggi), inizio.ora?.toLocalTime()?.inOre() ?: "tutto il giorno", finisce, a.testo("titolo"), a.testo("luogo")).joinToString(", ")
     }
