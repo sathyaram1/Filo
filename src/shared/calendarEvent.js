@@ -40,7 +40,8 @@
 
   // «2026-09-21» + «10:00» → i pezzi, o null se non è una data e un'ora vere
   // (il 31 febbraio non lo è: il modello inventa, e un evento che il calendario
-  // rifiuta è peggio di un evento non proposto).
+  // rifiuta è peggio di un evento non proposto). Le 24:00 sono la mezzanotte che chiude quel giorno (ISO 8601): i
+  // modelli la scrivono così (#567.7).
   function pezziData(data, ora) {
     const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(data || '').trim());
     const t = /^(\d{1,2})[:.](\d{2})$/.exec(String(ora || '').trim());
