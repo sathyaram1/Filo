@@ -45,10 +45,19 @@ private fun FotoDelTelefono(contenuto: @Composable (scuro: Boolean) -> Unit) {
 }
 
 @Composable
-private fun InCasa(quattro: List<AppInstallata?>, riga: NellaRiga? = null) {
+private fun InCasa(quattro: List<AppInstallata?>, riga: NellaRiga? = null, sopra: @Composable () -> Unit = {}) {
     val contesto = LocalContext.current
     val casa = remember { StatoDellaCasa(ServiziFinti(contesto, app = AppFinte(Quattro))) }
-    FotoDelTelefono { scuro -> AmbienteFilo(casa.servizi.bozza, sfondo = null) { DisegnoCasa(casa, VistaDellaCasa(quattro, riga), scuro) } }
+    FotoDelTelefono { scuro -> AmbienteFilo(casa.servizi.bozza, sfondo = null) { DisegnoCasa(casa, VistaDellaCasa(quattro, riga), scuro); sopra() } }
+}
+
+/** La dichiarazione più lunga, sopra la riga che l'ha aperta: coi caratteri al doppio si legge scorrendo. */
+@PreviewTest
+@AspettiInteri
+@Composable
+fun PrimaDiUnPermesso() = InCasa(Quattro, NellaRiga(Permesso.NOTIFICHE.motivo)) {
+    val cosa = Permesso.NOTIFICHE.dichiarazione!!.let { it.copy(testo = "${it.testo}\n\n${Permesso.NOTIFICHE.guida}.") }
+    DaDire(remember { object : Permessi by PermessiFinti() { override val daDire = MutableStateFlow<DaAccettare?>(DaAccettare(cosa) {}) } })
 }
 
 @PreviewTest
