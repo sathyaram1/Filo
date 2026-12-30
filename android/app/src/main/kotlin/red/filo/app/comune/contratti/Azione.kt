@@ -20,7 +20,7 @@ interface Azione {
      */
     val portaFuori: Boolean get() = false
 
-    /** Il suo esito riporta al modello parole scritte da altri: da lì in poi vale come un testo di altri. */
+    /** Il suo esito riporta al modello parole scritte da altri: da lì in poi vale come un testo di altri. Se capita solo a volte lo dice [EsitoAzione.Fatta.diAltri]. */
     val portaDentro: Boolean get() = false
 
     /** L'istante per cui vale, se ce l'ha: a momento passato non si esegue. */
