@@ -131,6 +131,7 @@
     async function gesto(m, scrivi) {
       if (inCorso) return;
       inCorso = true;
+      lettura += 1;
       disegnaNatiFidati();
       const r = await chiedi(m);
       inCorso = false;
