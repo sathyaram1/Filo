@@ -1210,7 +1210,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (n) alloStrato({ lotto: qui, attese: n });
       for (const im of buone) {
         const dataUrl = await leggiVoce({ prendi: async () => Immagini?.blobDa(im.dataUrl) || null }, conti);
-        if (dataUrl) alloStrato({ lotto: qui, immagini: [{ dataUrl, nome: nome(im) }] });
+        if (dataUrl) alloStrato({ lotto: qui, immagini: [{ dataUrl, nome: nome(im), ferma: Immagini.pesoFermata(dataUrl) }] });
       }
       if (chiude) alloStrato({ lotto: qui, fine: true, ...conti });
       return true;
