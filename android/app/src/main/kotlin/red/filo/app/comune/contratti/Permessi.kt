@@ -62,8 +62,8 @@ val Permesso.dichiarazione: Dichiarazione?
         Permesso.PERSONE -> Dichiarazione(
             "Filo legge la tua rubrica",
             "Filo legge nomi, numeri, email e aziende dei tuoi contatti, per trovare una persona mentre scrivi, chiamarla o scriverle. La rubrica resta su " +
-                "questo telefono. Escono solo il nome e il numero di chi chiami, o a cui scrivi, con Filo: vanno ad Anthropic con le domande che fai nei tre giorni " +
-                "dopo. Di notte, se «Impara di notte» è acceso, esce il nome di chi hai aperto dopo una ricerca a vuoto.",
+                "questo telefono. Il nome e il numero di chi chiami, o a cui scrivi, con Filo vanno ad Anthropic con le domande dei tre giorni dopo. " +
+                "Se «Impara di notte» è acceso, di notte esce il nome di chi hai aperto dopo una ricerca a vuoto.",
         )
         Permesso.USO_DELLE_APP -> Dichiarazione(
             "Filo legge quali app usi",
