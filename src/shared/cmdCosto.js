@@ -100,7 +100,7 @@
     // Una chiave privata o un file di credenziali lì dentro si legge per spedirlo, non decide chi entra: è delicato.
     const nomeDelicato = NOME_DELICATO.test(segs[segs.length - 1] || '');
     const programmi = !!inUnaCasa(PROGRAMMI_IN_CASA);
-    const ingresso = !nomeDelicato && (programmi || inUnaCasa(INGRESSO_IN_CASA) || profiloPs(r, segs, c) || INGRESSO_DI_SISTEMA.some((p) => inizia(diSistema, p)));
+    const ingresso = !nomeDelicato && (programmi || inUnaCasa(INGRESSO_IN_CASA) || profiloPs(r, segs, c) || INGRESSO_DI_SISTEMA.some((p) => inizia(segs, p)));
     const delicato = inUnaCasa(DELICATI_IN_CASA) || nomeDelicato;
     return { assoluto: assolutoDi(r, c), ingresso: !!ingresso, delicato: !!delicato, programmi };
   }
