@@ -317,7 +317,7 @@ export function componiAllarme({ piattaforma, versione, passo, esecuzione, repo,
         `Passo fallito: «${p}» — ${PASSI[p]}.`,
         ...registro,
         '',
-        `Cosa fare: capisci perché il passo si è fermato, poi avvia a mano il lavoro di pubblicazione con la casella «${casella(nome)}» e ${v} nel numero di versione. Ricostruisce i file per ${nome}, li riattacca alla stessa release e ne riscrive le righe nella sezione, senza toccare quelle delle altre piattaforme.`,
+        `Cosa fare: capisci perché il passo si è fermato e correggilo: la prossima versione scrive le sue. I file della ${v} non vanno ricostruiti: avrebbero altre impronte da quelle registrate sul server, e Filo non li installerebbe.`,
       ].join('\n'),
     };
   }
