@@ -212,21 +212,15 @@
     let saveTimer = null;
     // Chiudendo entro i 250 ms la bozza si scrive subito, non da un timer che sopravvive al riquadro.
     stacchi.push(() => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; saveDraft(); } });
-    // La bozza com'era l'ultima volta che questo riquadro l'ha letta o scritta.
-    let bozzaVista = '';
     function saveDraft() {
       if (!DRAFT_KEY) return;
-      bozzaVista = textEl.value;
       try { chrome.storage.local.set({ [DRAFT_KEY]: textEl.value }); } catch (_) {}
     }
-    // La bozza la toglie il main quando il testo è al sicuro nella coda. Se è partita da un'altra scheda, qui resterebbe
-    // pronta per una seconda copia: si svuota, tranne quando l'utente l'ha cambiata (#1681.1).
-    async function bozzaPartita() {
-      if (!DRAFT_KEY || !bozzaVista) return;
-      const r = await chrome.storage.local.get([DRAFT_KEY]).catch(() => null);
-      if (!r || r[DRAFT_KEY] !== undefined || activeRoot !== root || inviando || textEl.value !== bozzaVista) return;
+    // La bozza la toglie il main quando il testo è al sicuro nella coda. Partito da un'altra scheda, qui resterebbe
+    // pronto per una seconda copia: si svuota solo il riquadro che mostra proprio quel testo (#1681.1).
+    function testoPartito(testo) {
+      if (inviando || !testo || textEl.value.trim() !== testo) return;
       textEl.value = '';
-      bozzaVista = '';
       bumpSubmissionId();
       aggiornaEvidenze();
     }
