@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync, utimesSync, readFileSync, appendFileSync } fr
 import { resolve, join } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { senzaSessione } from '../helpers/sessione.mjs';
+import { sorgenteCanale } from '../helpers/sorgenteCanale.mjs';
 
 const REPO = resolve(import.meta.dirname, '..', '..');
 const {
@@ -717,7 +718,7 @@ describe('il tetto di costo di un compito', () => {
       costo: async () => ({ usd: 80 }), rilasciaOltre: () => assert.fail('sotto il tetto'), segnaFermata: () => assert.fail('sotto il tetto nessun segno'),
     });
     assert.equal(sotto.uscita, USCITA_LAVORA);
-    const canale = readFileSync(join(REPO, 'scripts', 'routine-channel.mjs'), 'utf8');
+    const canale = sorgenteCanale(REPO);
     assert.match(canale, /segnaFermata: \(o = \{\}\) => segnaFermata\(\{ ticket, \.\.\.o \}\)/, 'il comando veglia scrive il segno del suo biglietto');
     assert.match(canale, /giaUscita: \(\) => segnoDelBiglietto\(ticket\)/, 'e rilanciata lo rilegge');
   });

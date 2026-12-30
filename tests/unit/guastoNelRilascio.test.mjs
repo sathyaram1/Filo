@@ -6,11 +6,12 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { sorgenteCanale } from '../helpers/sorgenteCanale.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
@@ -20,7 +21,7 @@ const CARTELLA = cartellaTemporanea('filo-guasto-rilascio-');
 // #1959.1: dal 31/10 un guasto ferma solo il suo lavoro, finché il manutentore non lo sblocca.
 test('i messaggi del canale descrivono il fermo del solo lavoro, non del giro', async () => {
   const VECCHIO = /smette di dare lavoro|periodo di\s+rispetto|àncora giornaliera|il lavoro torna in coda da sé|dichiarano al canale\s+nel rilascio\)|torna in coda sul suo ramo\./;
-  const canale = readFileSync(join(ROOT, 'scripts', 'routine-channel.mjs'), 'utf8');
+  const canale = sorgenteCanale(ROOT);
   assert.doesNotMatch(canale, VECCHIO);
   assert.doesNotMatch(canale.replace(/\/\/|\*/g, ' ').replace(/\s+/g, ' '), /il giro si deve fermare|questo giro non può lavorare/);
   const { fermataSenzaDomanda } = await import('../../scripts/routine-channel.mjs');

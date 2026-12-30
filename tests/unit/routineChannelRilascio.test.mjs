@@ -18,6 +18,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { senzaSessione } from '../helpers/sessione.mjs';
+import { sorgenteCanale } from '../helpers/sorgenteCanale.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const mod = await import('../../scripts/routine-channel.mjs');
@@ -25,7 +26,7 @@ const { rapportoVuoto, slugProgetto } = await import('../../scripts/session-repo
 const { ambientePerITest } = await import('../../scripts/run-unit-tests.mjs');
 
 test('il rapporto di ripiego, quando generarlo fallisce, porta la stessa versione di quello vero', () => {
-  const src = readFileSync(resolve(REPO, 'scripts', 'routine-channel.mjs'), 'utf8');
+  const src = sorgenteCanale(REPO);
   const m = src.match(/rapporto = \{ v: (\d+), role: ruolo/);
   assert.ok(m, 'il rapporto di ripiego c\'è ancora');
   assert.equal(Number(m[1]), rapportoVuoto().v);

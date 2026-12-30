@@ -10,6 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { figlioDiProva } from '../helpers/figliDiProva.mjs';
+import { sorgenteCanale } from '../helpers/sorgenteCanale.mjs';
 import { aspettaCartella, testoAttesa, FETTA_MS, USCITA_LIBERA } from '../../scripts/lib/aspetta-cartella.mjs';
 import { USCITA_LAVORO_VIVO } from '../../scripts/lib/branch-integrity.mjs';
 import { FETTA_MS as FETTA_VEGLIA_MS } from '../../scripts/lib/veglia-worker.mjs';
@@ -41,7 +42,7 @@ test('le fette delle due attese restano sotto il timeout predefinito di una chia
 });
 
 test('l’attesa e il rilascio del worker leggono lo stesso criterio di lavoro vivo', () => {
-  const sorgente = readFileSync(CANALE, 'utf8');
+  const sorgente = sorgenteCanale(RADICE);
   assert.doesNotMatch(sorgente, /cosa:\s*\[\s*'processi'\s*\]/, 'un criterio scritto a mano');
   assert.equal(sorgente.match(/cosa: SEGNI_RILASCIO_WORKER\b/g)?.length, 1, 'una lettura sola, in lavoroVivoDelWorker');
   assert.equal(sorgente.match(/await lavoroVivoDelWorker\(\)/g)?.length, 2, 'la chiamano l\'attesa e il rilascio');
@@ -51,8 +52,9 @@ test('l’elenco d’uso del canale nomina ogni suo comando', () => {
   const sorgente = readFileSync(CANALE, 'utf8');
   const elenco = (sorgente.match(/Uso: node "\$\{io\}" <([a-z|-]+)>/) || [])[1];
   assert.ok(elenco, 'la riga d’uso c’è');
-  const comandi = [...new Set([...sorgente.matchAll(/cmd === '([a-z-]+)'/g)].map((m) => m[1]))];
-  assert.deepEqual(comandi.filter((c) => !elenco.split('|').includes(c)), []);
+  const tabella = (sorgente.match(/^const COMANDI = \{\n([\s\S]*?)^\};$/m) || [])[1] || '';
+  const comandi = [...tabella.matchAll(/^ {2}'?([a-z-]+)'?:/gm)].map((m) => m[1]);
+  assert.deepEqual(comandi.sort(), elenco.split('|').sort());
 });
 
 test('esce 0 appena il processo finisce, senza aspettare il resto della fetta', async () => {
