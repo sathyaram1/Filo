@@ -152,6 +152,13 @@ function fileDellaScheda(sender) {
 // Il video di un sito che la scheda mostra da solo: lo si chiede al sito come lo chiede lei, coi suoi accessi.
 const eIlVideoDellaScheda = (wc, url) => { const a = wc && aperti.get(wc); return !!a && !a.percorso && a.url === senzaPunto(url); };
 
+// La scheda che mostra il video di quell'indirizzo, e quello che serve per chiederlo come lei: { wc, contesto } o null.
+function schedaDelVideo(url, scope = '') {
+  const a = [...aperti.values()].find((x) => !x.wc.isDestroyed() && scopeDi(x) === scope && eIlVideoDellaScheda(x.wc, url));
+  if (!a) return null;
+  return { wc: a.wc, contesto: require('./perContoDellaScheda').contestoDi({ wc: a.wc, url: a.wc.getURL(), frame: a.wc.mainFrame }) };
+}
+
 function nomeDi(url, percorso) {
   if (percorso) return path.basename(percorso);
   try { return decodeURIComponent(new URL(url).pathname.split('/').pop() || '') || new URL(url).hostname; } catch (_) { return 'video'; }
