@@ -472,7 +472,7 @@ test('da un worktree, senza la variabile come in PowerShell, il biglietto della 
   try {
     const riga = await B.rigaSporco('letto #1', ['testo non fidato'], { env: {}, cwd: vuoto, deps: server().deps });
     assert.doesNotMatch(riga, /già non fidata/);
-    assert.match(riga, /il server non saprà che hai letto letto #1/);
+    assert.match(riga, /il server non saprà di «letto #1»/);
   } finally { togliCartella(vuoto); }
 });
 
