@@ -555,7 +555,7 @@ function crea({ sistema = null } = {}) {
       // La scheda passa dalla stessa copertura dell'Aiuto (#810.17); se non si può coprire, al modello non parte.
       const scatta = () => Foto.fotoPerModello(w.wc);
       const r = w.dietro && typeof s.fotografa === 'function' ? await s.fotografa(w, scatta) : await scatta();
-      if (!r.ok && r.code !== 'vuota') return { errore: `la foto non è partita: ${Foto.perche(r.code)}` };
+      if (!r.ok && r.code !== 'vuota') return { errore: `la foto non è partita: ${Foto.perche(r.code)}`, ...(r.code === 'vietato' ? { vietata: w.wc } : {}) };
       // `diFilo`: la foto è di una pagina di Filo prima e dopo lo scatto, non di un sito aperto intanto nella stessa scheda.
       const dopo = s.finestreFilo().find((x) => x.id === f.id);
       return { ...immagineDa(r.ok ? r.img : null), diFilo: paginaDiFilo(w.url) && !!dopo && paginaDiFilo(dopo.url) };
