@@ -495,8 +495,8 @@ class FinestreDellaPagina {
   // cronologia: un salto chiesto da una pagina trova la sessione senza concessione.
   _fileDallaStoria(tab, url) {
     if (!/^file:/i.test(String(url || '')) || FileDelComputer.concessoDaLink(tab._fileConcesso, url)) return;
-    const nuova = FileDelComputer.concedi(url);
-    if (nuova) { FileDelComputer.revoca(tab._fileConcesso); tab._fileConcesso = nuova; }
+    const nuova = FileDelComputer.concedi(url, { finestra: this.partition });
+    if (nuova) tab._fileConcesso = nuova;
   }
 
   // La scheda nuova legge quello che leggeva la sua: un collegamento vale come nella stessa scheda.
