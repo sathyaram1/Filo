@@ -90,13 +90,25 @@ function improntaDelFile(file) {
 }
 const improntaDeiByte = (byte) => impronta((da, n) => byte.subarray(da, da + n), byte.length);
 
+// Due file uguali che esistono tutti e due sono due voci: con una sola, rinominare l'uno rinominerebbe l'altro.
 function voceNuova(dati, incognito) {
   const tutte = incognito ? [...effimere.values()] : Object.values(leggiIndice().voci);
-  const gia = tutte.find((v) => (dati.impronta ? v.impronta === dati.impronta : v.url && v.url === dati.url));
+  const uguali = tutte.filter((v) => (dati.impronta ? v.impronta === dati.impronta : v.url && v.url === dati.url));
+  const gia = dati.percorso ? uguali.find((v) => v.percorso === dati.percorso) || uguali.find((v) => !v.percorso || !fs.existsSync(v.percorso)) : uguali[0];
   const v = Object.assign(gia || { id: crypto.randomBytes(16).toString('hex') }, dati, { quando: Date.now() });
   if (incognito) effimere.set(v.id, v);
   else { leggiIndice().voci[v.id] = v; salvaIndice(); }
+  if (!gia && uguali.length) eredita(v, uguali[0]);
   return v;
+}
+
+// La copia di un file già aperto nasce con ciò che viene dal suono e ciò che ci si è scritto sopra, divieto compreso.
+const DAL_CONTENUTO = ['onda', 'durata', 'tipo', 'tipoScelto', 'testo', 'segni', 'nonMandare'];
+function eredita(v, da) {
+  const s = stato(da.id);
+  stati.set(v.id, structuredClone(Object.fromEntries(DAL_CONTENUTO.filter((k) => s[k] !== undefined).map((k) => [k, s[k]]))));
+  for (const k of ['tipo', 'nonMandare']) if (da[k] !== undefined) v[k] = da[k];
+  salvaStato(v.id);
 }
 
 /** Un file del computer, già giudicato apribile da chi chiama. → la voce, o null se non si legge. */
