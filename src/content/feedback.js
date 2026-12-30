@@ -405,12 +405,18 @@
       });
     }
     stacchi.push(revocaMiniature);
-    function renderThumbs() {
-      revocaMiniature();
-      thumbsEl.innerHTML = '';
-      images.forEach((img, i) => {
-        const wrap = document.createElement('div');
-        wrap.className = 'sn-fb-thumb';
+    // Ogni immagine col suo elemento: quella che arriva prende il posto del suo segnaposto, senza ridisegnare le altre.
+    const nodi = new WeakMap();
+    function miniatura(img) {
+      const wrap = document.createElement('div');
+      wrap.className = 'sn-fb-thumb';
+      nodi.set(img, wrap);
+      const togli = () => { images.splice(images.indexOf(img), 1); immaginiSegnate.delete(img); bumpSubmissionId(); renderThumbs(); mostraConto(); };
+      if (img.attesa) {
+        wrap.classList.add('sn-fb-thumb--attesa');
+        wrap.title = img.name || 'immagine';
+        wrap.addEventListener('click', togli);
+      } else {
         if (immaginiSegnate.has(img)) wrap.classList.add('sn-fb-thumb--l0');
         const imEl = document.createElement('img');
         imEl.src = dataUrlToBlobUrl(img.dataUrl);
@@ -418,16 +424,21 @@
         imEl.alt = '';
         imEl.title = immaginiSegnate.has(img) ? 'Da ricontrollare: clicca per ingrandire' : 'Clicca per ingrandire';
         imEl.addEventListener('click', () => openLightbox(img.dataUrl));
-        const xBtn = document.createElement('button');
-        xBtn.type = 'button';
-        xBtn.className = 'sn-fb-thumb-x';
-        xBtn.setAttribute('aria-label', 'Rimuovi');
-        xBtn.textContent = '×';
-        xBtn.addEventListener('click', () => { images.splice(i, 1); immaginiSegnate.delete(img); bumpSubmissionId(); renderThumbs(); });
         wrap.appendChild(imEl);
-        wrap.appendChild(xBtn);
-        thumbsEl.appendChild(wrap);
-      });
+      }
+      const xBtn = document.createElement('button');
+      xBtn.type = 'button';
+      xBtn.className = 'sn-fb-thumb-x';
+      xBtn.setAttribute('aria-label', 'Rimuovi');
+      xBtn.textContent = '×';
+      xBtn.addEventListener('click', (e) => { e.stopPropagation(); togli(); });
+      wrap.appendChild(xBtn);
+      return wrap;
+    }
+    function renderThumbs() {
+      revocaMiniature();
+      thumbsEl.innerHTML = '';
+      for (const img of images) thumbsEl.appendChild(miniatura(img));
       files.forEach((f, i) => {
         const chip = document.createElement('div');
         chip.className = 'sn-fb-file-chip';
