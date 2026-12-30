@@ -3,6 +3,7 @@
 // Non sa cosa c'è nelle righe. Prove: tests/unit/copiaRighe.test.mjs.
 'use strict';
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const Righe = require('./righeSuDisco');
 const { togliTemporanei } = require('./scritturaAtomica');
