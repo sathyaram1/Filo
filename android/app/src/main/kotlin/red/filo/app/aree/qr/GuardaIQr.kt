@@ -34,8 +34,8 @@ internal class GuardaIQr(private val servizi: Servizi) : Azione {
 
     private fun frase(cosa: String, acceso: Boolean) = when (cosa) {
         INQUADRATI -> if (acceso) "Leggo i QR che inquadri" else "Non guardo più i QR che inquadri"
-        SCHERMATE -> if (acceso) "Leggo i QR nelle schermate" else "Non guardo più i QR nelle schermate"
-        else -> if (acceso) "Leggo i QR che inquadri e quelli nelle schermate" else "Non guardo più i QR"
+        SCHERMATE -> if (acceso) "Leggo i QR $dove" else "Non guardo più i QR $dove"
+        else -> if (acceso) "Leggo i QR che inquadri e quelli $dove" else "Non guardo più i QR"
     }
 
     override suspend fun anteprima(argomenti: JSONObject): Anteprima? {
