@@ -41,11 +41,12 @@
     'section', 'article', 'header', 'footer', 'main', 'aside', 'dl', 'dt', 'dd', 'figure', 'figcaption']);
   // Di questi si butta anche il contenuto.
   const MUTI = new Set(['script', 'style', 'title', 'template', 'noscript', 'iframe', 'object', 'svg', 'math', 'textarea', 'select', 'xml']);
-  const ENTITA = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', agrave: 'à', egrave: 'è', eacute: 'é', igrave: 'ì', ograve: 'ò', ugrave: 'ù',
-    Agrave: 'À', Egrave: 'È', Eacute: 'É', euro: '€', copy: '©', reg: '®', hellip: '…', ndash: '–', mdash: '—', laquo: '«', raquo: '»', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', bull: '•', middot: '·' };
+  if (!global.SN_ENTITA && typeof require === 'function') require('./entitaHtml.js');
+  const { carattere } = global.SN_ENTITA;
 
-  const decodifica = (s) => (s.includes('&') ? s.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,8});/gi, (tutto, nome) => {
-    if (nome[0] !== '#') return Object.prototype.hasOwnProperty.call(ENTITA, nome) ? ENTITA[nome] : tutto;
+  // Solo col «;»: in un indirizzo scritto senza escape «&copy=2» è un parametro.
+  const decodifica = (s) => (s.includes('&') ? s.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z][a-z0-9]{1,31});/gi, (tutto, nome) => {
+    if (nome[0] !== '#') return carattere(nome) ?? tutto;
     const n = /^#x/i.test(nome) ? parseInt(nome.slice(2), 16) : parseInt(nome.slice(1), 10);
     try { return n ? String.fromCodePoint(n) : ''; } catch (_) { return ''; }
   }) : s);
