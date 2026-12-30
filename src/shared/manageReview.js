@@ -922,14 +922,26 @@
     return segnalato ? { ok: true, segnalato } : { ok: true };
   }
 
+  // Chiusa, e nessun lavoro verrà da lei. Un originale assorbito in un pacchetto ancora aperto, anche annidato, è archiviato
+  // ma lo si sta per lavorare: la sua fiducia decide se il pacchetto parte. `tutti`: dove cercare il pacchetto.
+  function chiusaPerLaFiducia(fb, tutti) {
+    const chiusa = (x) => String(x.statusPublic || 'open') === 'closed';
+    if (!chiusa(fb)) return false;
+    const perId = perIdDi(tutti);
+    const visti = new Set();
+    let x = fb;
+    while (assorbito(x, perId) && !visti.has(x._id)) { visti.add(x._id); x = perId.get(x.unitoIn.trim()); }
+    return chiusa(x);
+  }
+
   /**
    * L'owner può segnare fidato questo feedback ADESSO (#1148)? PURA. Non su uno già fidato né su una pratica chiusa
    * (vale per il lavoro che verrà). `segnalato`: il motivo per guardarlo prima; da Gestione l'owner lo segna lo stesso.
    */
-  function fiduciaCheck(fb) {
+  function fiduciaCheck(fb, tutti) {
     if (!fb) return { ok: false, motivo: 'feedback non trovato' };
     if (isFidato(fb)) return { ok: false, motivo: 'è già fidato' };
-    if (String(fb.statusPublic || 'open') === 'closed') return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
+    if (chiusaPerLaFiducia(fb, tutti)) return { ok: false, motivo: 'la pratica è chiusa: la fiducia vale per il lavoro che verrà' };
     const status = normalizeStatus(fb).status;
     const segnalato = /^(attack|spam|suspicious_file|attack_confirmed|spam_confirmed)$/.test(status)
       ? `è segnalato come ${/^spam/.test(status) ? 'spam' : /^attack/.test(status) ? 'attacco' : 'file sospetto'}`
