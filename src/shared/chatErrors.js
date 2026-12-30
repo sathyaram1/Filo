@@ -456,6 +456,7 @@
     if (res && res.letture && typeof res.letture === 'object') e.letture = res.letture;
     if (res && typeof res.ingresso === 'string' && res.ingresso) e.ingresso = res.ingresso;
     if (res && res.modelloScelto) e.modelloScelto = true;
+    if (res && res.audio) e.audio = String(res.audio);
     return e;
   }
 
