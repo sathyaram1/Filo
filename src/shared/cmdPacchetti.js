@@ -366,6 +366,18 @@
     return s;
   }
 
+  // Il valore di un'opzione che per qualche versione del gestore è un pacchetto in più da installare: quello di un'opzione
+  // recente (`--omit x` per npm 6) e quello attaccato a un sì/no (`--save=x`).
+  const VALORE_DI_SEMPRE = /^(?:dev|optional|peer|prod|global|user|project|true|false)$/;
+  function eAncheUnPacchetto(prog, nome, valore, conValore, attaccato, sicura) {
+    const sue = proprieDi(prog);
+    const spazio = !!sue && /^(?:-w|--workspace)$/.test(nome);
+    const dubbio = attaccato ? !conValore && (sicura || !!sue && sue.senza.has(nome)) : sue ? sue.recenti.has(nome) : JS_ALTRI.has(prog) && conValore;
+    if (!dubbio || VALORE_DI_SEMPRE.test(valore)) return false;
+    // Un nome conta solo dove l'opzione avrebbe lasciato lo sconto; un indirizzo sempre, perché dice di chi è il codice.
+    return eIndirizzo('npm', valore) ? !spazio || INDIRIZZO.test(valore) : sicura && !spazio;
+  }
+
   // Cosa installa un comando: null se non installa niente; altrimenti
   // { catalogo, nomi, indirizzi: [autore], registro: autore|'', progetto, locali }.
   function installazione(parole) {
