@@ -188,7 +188,10 @@
   const RIGHE = 24;
   const RIGA_LETTERE = 80;
   // Una scritta senza l'ora né i numeri, che cambiano da sé; vuota se non resta niente.
-  const riga = (s) => inFila(s).filter((w) => !TEMPO.test(w)).join(' ').slice(-RIGA_LETTERE).trim();
+  function riga(s) {
+    const t = inFila(s).filter((w) => !TEMPO.test(w)).join(' ');
+    return t.length <= RIGA_LETTERE ? t : t.slice(-RIGA_LETTERE).replace(/^\S*\s/, '');
+  }
   function quanteUniche(righe, tutte) {
     let posti = tutte.map((_, i) => i);
     for (let n = 1; n <= Math.min(RIGHE, righe.length); n++) {
