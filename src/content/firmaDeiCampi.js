@@ -172,7 +172,7 @@
     return pagina.tutti.some((x) => x !== el && eEditor(x) && R.gemelli(io, firmaPigra(x, 0, pagina)));
   }
   // Il campo sta ancora dove stava quando si è presa la firma: stesso messaggio, stessa conversazione.
-  const alSuoPosto = (el, firma) => R.stessoPosto(firma, { livelli: postoDi(el, SOPRA_LETTERE) });
+  const alSuoPosto = (el, firma) => R.stessoPosto(firma, { livelli: postoDi(el) });
 
   global.SN_FIRMA_CAMPI = {
     eEditor, tagDi, tipoDi, nomeDi, etichettaDi, tuttiICampi, contestoDi, firmaDi, firmaPigra, fotoPagina, haGemello, alSuoPosto,
