@@ -89,6 +89,8 @@ test('un comando di posta: chi riceve si conta, un elenco che non si legge vale 
     assert.equal(quanti(c), null, c);
     assert.equal(D.molti(D.delComando(c)), true, c);
   }
+  assert.equal(quanti('mail -s ciao < corpo.txt a@x.example b@x.example'), 2, 'il testo da un file scritto prima degli indirizzi');
+  assert.equal(quanti('mail -s ciao \\\n  a@x.example b@x.example'), 2, 'un comando su più righe');
   for (const c of ['cat mail.txt', 'cd mail', 'git log --author=a@x.example', 'ls ~/mail']) assert.equal(D.delComando(c), null, c);
 });
 
