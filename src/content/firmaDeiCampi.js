@@ -156,7 +156,7 @@
     const gesto = aperta(el);
     return R.firmaPulita({
       tag, tipo, id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine, contesto: contestoDi(el),
-      sola: solaDi(el, nomiDi(tuttiICampi()), gesto > 0), livelli: R.postoDaTenere(postoDi(el), tag), risposta: rispostaDi(el, filaDi(), gesto),
+      sola: solaDi(el, nomiDi(tuttiICampi()), gesto > 0), livelli: R.postoDaTenere(postoDi(el)), risposta: rispostaDi(el, filaDi(), gesto),
     });
   }
 
