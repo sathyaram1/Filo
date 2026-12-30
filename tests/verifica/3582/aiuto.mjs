@@ -4,9 +4,10 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
+import { _electron } from '@playwright/test';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const QUI = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(QUI, '..', '..', '..');
 const SORGENTE = readFileSync(join(ROOT, 'android/app/src/main/kotlin/red/filo/app/aree/browser/Sonda.kt'), 'utf8');
 
 const chiave = SORGENTE.match(/const val CHIAVE = "([^"]+)"/)[1];
