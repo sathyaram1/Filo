@@ -214,6 +214,7 @@
       if (dati && dati.commenti && typeof dati.commenti === 'object') buste.push(PROMPTS.commentiRaccolti(dati.commenti));
       if (dati && dati.elementoPagina) buste.push(PROMPTS.elementoPaginaImbustato(dati.elementoPagina));
       if (dati && dati.scheda) buste.push(PROMPTS.schedaImbustata(dati.scheda));
+      if (dati && dati.azioneDelMenu) buste.push(esterno().imbustaCampi({ tipo: 'ELEMENTO_PAGINA', campi: { 'Azione del menu': dati.azioneDelMenu } }));
       const pulite = buste.filter(Boolean);
       if (!nota) return pulite.join('\n\n');
       const coda = perCronologia
