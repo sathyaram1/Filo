@@ -1791,8 +1791,8 @@
     let tot = 0;
     for (let n = w.nextNode(); n; n = w.nextNode()) { nodi.push({ n, da: tot }); tot += n.nodeValue.length; }
     const base = o.getBoundingClientRect();
-    const ox = base.left + o.clientLeft;
-    const oy = base.top + o.clientTop;
+    const z = global.SN_PUNTI_FINESTRA.zoom(o);
+    const origine = { x: base.left + o.clientLeft * z, y: base.top + o.clientTop * z, z };
     const range = document.createRange();
     const frag = document.createDocumentFragment();
     const bordi = [...new Set(segni.flatMap((s) => [s.da, s.a]))].sort((x, y) => x - y);
