@@ -265,6 +265,8 @@
   function stessoTratto(a, b) {
     if (!a.tratto?.length || !b.tratto?.length) return false;
     const [corto, lungo] = [a.tratto, b.tratto].sort((x, y) => x.length - y.length);
+    const fini = (l) => l.filter((x) => x === lungo.at(-1)).length;
+    if (fini(corto) !== fini(lungo)) return false;
     let i = 0;
     for (const x of lungo) if (x === corto[i]) i++;
     return i === corto.length;
