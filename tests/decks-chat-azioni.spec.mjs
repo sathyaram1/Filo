@@ -238,7 +238,7 @@ test('più richieste in fila: annullare un taglio vecchio lascia ciò che è ven
 test('esportare: il file nei Download ha le modifiche della stessa frase, e il riquadro dice se il mazzo è cambiato dopo', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const cartella = fs.mkdtempSync(path.join(os.tmpdir(), 'filo-mazzi-'));
-  await app.evaluate(({ app: a }, d) => a.setPath('downloads', d), cartella);
+  await app.evaluate((_e, d) => { process.env.FILO_DOWNLOAD_DIR = d; }, cartella);
   await mockScryfall(app);
   const page = await openTab('filo://decks/decks.html');
   await page.waitForLoadState('domcontentloaded');
