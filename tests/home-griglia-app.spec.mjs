@@ -311,6 +311,7 @@ test('«mostra il Bluetooth nella home»: a griglia piena Filo dice che è nel �
   await liberaUnPosto(page);
   await mostralo();
   await expect(cella(page, 'bluetooth')).toHaveCount(1);
+  await expect(page.locator('.dash-activity').last()).toContainText('Voce rimessa in vista · Bluetooth');
 });
 
 // #3927 — il riferimento si trova allo stesso modo per un sito e per un'app di Filo.
