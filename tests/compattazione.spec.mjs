@@ -133,6 +133,28 @@ test('la soglia si cambia nelle Preferenze, con la stima accanto, e la chat la u
   const tetti = await app.evaluate(async () => globalThis.SN_FILO_CONTESTO.tetti((await globalThis.SN_STORAGE.getSettings()).contestoFilo, null));
   expect(tetti.soglia).toBe(40000);
   expect(tetti.da.soglia).toBe('utente');
+
+  // Dopo un messaggio i token fissi detti qui sono quelli che la chat ha mandato, non la stima di prima (#1563.6): con
+  // una parte fissa più bassa del vero prometterebbe compattazioni più rade.
+  const page = await home(app);
+  await modelloFinto(app, [{ text: 'Eccomi.' }]);
+  try {
+    const primaDelMessaggio = await app.evaluate(async () => {
+      await globalThis.SN_FILO_MEMORY.patchMemory({ PROFILO: Array.from({ length: 400 }, (_, i) => `Appunto ${i} sulla sua vita`).join('\n') });
+      return globalThis.SN_FILO_COMPATTAZIONE.parteFissaDiOggi();
+    });
+    await chiedi(page, 'ciao');
+    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 20000 }).toBeGreaterThan(0);
+    const mandati = await tokenDi(app, (await chiamateAlModello(app))[0].filter((m) => m.role === 'system'));
+    console.log('FISSI', primaDelMessaggio, mandati);
+    await prefs.reload();
+    const stima = prefs.locator('#contestoSogliaStima');
+    await expect(stima).toContainText('token fissi', { timeout: 15000 });
+    const detti = Number(/circa ([\d.]+) token fissi/.exec(await stima.textContent())[1].replace(/\./g, ''));
+    expect(Math.abs(detti - mandati), `detti ${detti}, mandati ${mandati}`).toBeLessThanOrEqual(1000);
+  } finally {
+    await ripristina(app);
+  }
 });
 
 // Chi aggiunge uno strumento alla chat non tocca numeri a mano (#4022): le Preferenze misurano nel main, le Opzioni, che gli
