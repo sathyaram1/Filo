@@ -80,7 +80,7 @@ I lavori server hanno il segno `localOnly`.
 
 ### 4c. Chi nasce senza giudici
 
-I fidati e i processi dell'owner con la prova del mittente: i giudici servono per gli estranei. Un processo non fidato chiede prima la fiducia. Un lavoro nato da un feedback non fidato ne aspetta la fusione. La domanda su un rilievo già corretto con la scelta consigliata si chiude col lavoro, salvo risposta diversa. Regole in `functions/src/nascita.js` (filo-security).
+I fidati e i processi dell'owner con la prova del mittente: i giudici servono per gli estranei. Un processo non fidato chiede prima la fiducia. Un lavoro nato da un feedback non fidato ne aspetta la fusione. La domanda su un rilievo già corretto con la scelta consigliata si chiude col lavoro; se il lavoro non lo chiude, perché la risposta è diversa o il lavoro si archivia, il rilievo non fidato chiede prima la fiducia. Regole in `functions/src/nascita.js` (filo-security).
 
 ## 5. I casi di `design`
 
