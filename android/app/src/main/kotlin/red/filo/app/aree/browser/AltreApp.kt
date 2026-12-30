@@ -26,6 +26,12 @@ fun versoUnAltraApp(indirizzo: String, nostro: String): Intent? {
     return intento.addCategory(Intent.CATEGORY_BROWSABLE)
 }
 
+/** Un link fatto per un'app che non ne nomina nessuna, e porta a una pagina del web: è un link come gli altri. */
+fun paginaDi(intento: Intent): String? = intento.dataString?.takeIf { intento.action == Intent.ACTION_VIEW && intento.`package` == null && eWeb(it) }
+
+/** Ciò che un sito ha scritto da sé, e che solo la sua pagina sa leggere. */
+fun fattoDalSito(indirizzo: String): Boolean = indirizzo.substringBefore(':').lowercase() in setOf("blob", "data", "filesystem")
+
 /** Dove andare se l'app non c'è: lo dice il sito, e può essere solo una pagina web. */
 fun ripiegoDi(intento: Intent): String? = runCatching { intento.getStringExtra("browser_fallback_url") }.getOrNull()?.takeIf(::eWeb)
 
