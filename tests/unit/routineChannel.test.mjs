@@ -114,12 +114,17 @@ test('un server caduto non chiude la sessione: il biglietto si richiede dopo 30 
   assert.deepEqual([giu.r.outcome, giu.r.reason, giu.chiamate], ['fault', 'malformed_response', 3]);
 });
 
-test('oltre i biglietti al minuto si aspetta quanto dice il server e si riprova una volta sola (#3633)', async () => {
+test('un server caduto e poi il tetto al minuto: la stessa richiesta li aspetta tutti e due (#3633, #3883)', async () => {
   const troppi = [429, { ok: false, reason: 'rate_limited', detail: 'oltre 6 biglietti al minuto: riprova fra 17 s', riprovaFraMs: 16500 }];
-  const chiedi = (o) => mod.ticket('parola', o);
-  assert.deepEqual(await colServer([troppi, PRESO], chiedi), { r: { outcome: 'work', ticket: 't' }, chiamate: 2, attese: [16500] });
-  const ancora = await colServer([troppi], chiedi);
-  assert.deepEqual([ancora.r.reason, ancora.chiamate], ['rate_limited', 2]);
+  const { r, chiamate, attese } = await colServer([[503, 'The request failed'], troppi, PRESO], (o) => mod.ticket('parola', o));
+  assert.deepEqual([r, chiamate, attese[0]], [{ outcome: 'work', ticket: 't' }, 3, 30000]);
+  assert.ok(attese[1] >= 16500 && attese.length === 2, String(attese));
+});
+
+test('il tetto al minuto non si aspetta oltre il tempo del comando, o la sessione perderebbe la risposta (#3633)', async () => {
+  const troppi = [429, { ok: false, reason: 'rate_limited', detail: 'oltre 6 biglietti al minuto: riprova fra 17 s', riprovaFraMs: 16500 }];
+  const { r, chiamate } = await colServer([troppi], (o) => mod.ticket('parola', { ...o, entro: Date.now() + 20000 }));
+  assert.deepEqual([r.reason, chiamate], ['rate_limited', 1]);
 });
 
 test('rete giù per tutti i tentativi → guasto dichiarato, mai un finto "ok"', async () => {
