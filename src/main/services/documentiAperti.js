@@ -336,7 +336,7 @@ function ricorda(id, voci, pri) {
     for (const v of voci.slice(0, 200)) {
       const chiave = String((v && v.chiave) || '').slice(0, 160);
       const valore = String((v && v.valore) || '').slice(0, 300);
-      if (!chiave || !valore || eSegreto(v) || NUMERO_CARTA.test(valore)) continue;
+      if (!chiave || !valore || eSegreto(v) || NUMERO_CARTA.test(valore) || globalThis.SN_GUARDIANO_STATICO.carteNelTesto(valore).length) continue;
       const gia = l.find((x) => x.chiave === chiave);
       const uguale = gia && gia.valore === valore;
       if (uguale && gia.doc === id) continue;
