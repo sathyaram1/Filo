@@ -129,9 +129,9 @@ private object UnPdf : WebChromeClient.FileChooserParams() {
 class PaginaApertaTest {
     @Before
     fun prepara() {
-        listOf(Testi, Campi).forEach { it.clear() }
+        listOf(Testi, Campi, Rimandi).forEach { it.clear() }
         ConPassword.clear()
-        Rimessi.clear()
+        Lanciati.clear()
     }
 
     private fun conPagine(prova: suspend Banco.(Browser.Pezzi) -> Unit) = conBanco {
