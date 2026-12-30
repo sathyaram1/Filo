@@ -355,13 +355,7 @@
     const daTutti = (file, url) => [url, ...P.rispondono(prog, parole.slice(1), c)].flatMap((u) => arrivo(file, u, c));
     if (prog === 'curl' || prog === 'wget') return P.doveScarica(prog, parole.slice(1)).scaricati.flatMap((x) => daTutti(x.file, x.url));
     if (!SCARICANO_ALTRI.test(prog)) return [];
-    if (prog === 'certutil' ? parole.some((t) => /^[-/]urlcache$/i.test(t)) : prog === 'bitsadmin' && parole.some((t) => /^\/(?:transfer|addfile)$/i.test(t))) {
-      // Il file è la parola dopo l'indirizzo: per bitsadmin prima ce n'è un'altra, il nome dato al lavoro.
-      const ops = parole.slice(1).filter((t) => !/^[-/][A-Za-z]/.test(t) || URL_RE.test(t));
-      const i = ops.findIndex((t, k) => URL_RE.test(t) && !URL_RE.test(ops[k + 1] || ''));
-      return i < 0 ? [] : arrivo(ops[i + 1] || nomeDaIndirizzo(ops[i]), ops[i], c);
-    }
-    if (prog === 'certutil' || prog === 'bitsadmin') return [];
+    if (prog === 'certutil' || prog === 'bitsadmin') return P.scaricoDiWindows(prog, parole.slice(1)).flatMap((x) => arrivo(x.file, x.url, c));
     const { url, file } = P.scaricaPs(prog, parole.slice(1));
     return daTutti(file, url);
   }
