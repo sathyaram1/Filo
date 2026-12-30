@@ -479,7 +479,7 @@ async function controllaAncora(tag, info) {
   const a = R.esitoAncora({ file: R.fileDaAncorare(info), ancora });
   if (a.esito === 'illeggibile') throw new Error(`aggiornamento rimandato: l'àncora di ${tag} adesso non si legge`);
   // Non più nuova di quella in uso: electron-updater non la scarica, e la risposta giusta è «Filo è aggiornato».
-  if (a.esito === 'manca' && R.confrontaVersioni(info.version, versioneInUso()) <= 0) return;
+  if (a.esito === 'manca' && [0, -1].includes(R.confrontaVersioni(info.version, versioneInUso()))) return;
   if (a.esito === 'manca') throw Object.assign(new Error(`aggiornamento rimandato: ${tag} non è ancora ancorata dal server`), { nonPronta: true });
   if (a.esito === 'diversa') {
     const nome = String(JSON.stringify(a.nome === undefined ? null : a.nome)).slice(0, 120);
