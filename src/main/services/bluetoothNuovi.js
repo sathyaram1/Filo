@@ -537,7 +537,7 @@ async function abbina(q, aiuti) {
     if (c && !c.ok && c.errore === 'non-audio') collegato = null;
   } catch (_) { collegato = false; }
   annunciaCambio({ bluetooth: {} });
-  return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, abbinato: true, collegato, ...(nome !== d.nome ? { mostrato: nome } : {}) };
+  return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, abbinato: true, nuovo: true, collegato, ...(nome !== d.nome ? { mostrato: nome } : {}) };
 }
 
 const _perProve = {
