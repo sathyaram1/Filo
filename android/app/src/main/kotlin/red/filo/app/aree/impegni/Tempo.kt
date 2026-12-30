@@ -78,9 +78,11 @@ internal fun momento(detto: Detto, arrivo: ZonedDateTime): Momento? {
     return Momento(quando, dedotta = !detto.certa || !sicuro, altro).takeIf { quando > arrivo.millis && quando < arrivo.millis + PIU_LONTANO }
 }
 
-/** «5/1» è il primo 5 gennaio da [oggi] in poi: l'anno chi scrive non lo dice, e il modello lo sbaglia. O AAAA-MM-GG. */
+/** «5/1» è il primo 5 gennaio da [oggi] in poi, «5» il primo 5: mese e anno chi scrive non li dice, e il modello li sbaglia. O AAAA-MM-GG. */
 private fun data(testo: String, oggi: LocalDate): LocalDate? = try {
-    Regex("""(\d{1,2})/(\d{1,2})""").matchEntire(testo)?.destructured?.let { (g, m) ->
+    val solo = testo.toIntOrNull()
+    if (solo != null) List(62) { oggi.plusDays(it.toLong()) }.find { it.dayOfMonth == solo }
+    else Regex("""(\d{1,2})/(\d{1,2})""").matchEntire(testo)?.destructured?.let { (g, m) ->
         LocalDate.of(oggi.year, m.toInt(), g.toInt()).let { if (it < oggi) it.plusYears(1) else it }
     } ?: LocalDate.parse(testo)
 } catch (_: DateTimeException) { null }
