@@ -11,7 +11,6 @@ const NOMI_VISTA = () => g().SN_DECK_MODIFICHE.NOMI_VISTA;
 
 // Nomi confrontati senza maiuscole, accenti e segni: «lim-dul» è Lim-Dûl.
 const piano = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}+]+/gu, ' ').trim();
-const maiuscola = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 module.exports = function azioni({ fn, FINITO, mazzoDiAdesso, bozzaDi, tieniBozza, modifica, nota, giaDetta, suo, scryfallDownText }) {
   const carteDelMazzo = (descrizione) => ({
