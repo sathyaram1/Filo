@@ -1182,11 +1182,11 @@
     const r = el.getBoundingClientRect();
     state.riquadro = { left: r.left, top: r.top, width: r.width, height: r.height };
 
+    const z = global.SN_PUNTI_FINESTRA.zoom(o);
     o.style.position = 'fixed';
-    o.style.left = r.left + 'px';
-    o.style.top = r.top + 'px';
-    o.style.width = r.width + 'px';
-    o.style.height = r.height + 'px';
+    o.style.left = r.left / z + 'px';
+    o.style.top = r.top / z + 'px';
+    o.style.width = r.width / z + 'px';
     o.style.zIndex = '2147483646';
     o.style.pointerEvents = 'none';
     o.style.overflow = 'hidden';
