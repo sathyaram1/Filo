@@ -239,9 +239,9 @@ function giro(casa, port, env) {
   });
 }
 
-async function conGiro(busta, env, prova) {
+async function conGiro(busta, env, prova, rami = []) {
   const base = cartellaTemporanea('filo-server-pronto-giro-');
-  const { remoto, punte } = remotoServer(base);
+  const { remoto, punte } = remotoServer(base, rami);
   const clone = join(base, 'filo-security');
   const log = join(base, 'canale.log');
   const casa = casaDiFilo(base);
