@@ -20,6 +20,10 @@ const Media = require('../../src/main/services/trascriviMedia.js');
 const chiamate = require.resolve('../../src/main/services/chiamateModello.js');
 require.cache[chiamate] = { id: chiamate, filename: chiamate, loaded: true, exports: { controllaTrascrizione: async () => ({ model: 'finto' }) } };
 
+// Uno scarico passa da un file temporaneo nella cartella che dà Electron, che qui non gira.
+const elettrone = require.resolve('electron');
+require.cache[elettrone] = { id: elettrone, filename: elettrone, loaded: true, exports: { app: { getPath: () => cartellaTemporanea('filo-lettore-tmp-') } } };
+
 let dati;
 beforeEach(() => { dati = cartellaTemporanea('filo-lettore-dati-'); Lettore._perProve.usaCartella(dati); });
 const file = (nome = 'Vocale.wav', byte = parlato(4)) => scriviAudio(join(cartellaTemporanea('filo-lettore-file-'), nome), byte);
