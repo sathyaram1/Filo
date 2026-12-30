@@ -152,6 +152,7 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
     suspend fun chiedi(chiave: String, cosa: CosaNelFilo.Azione) = unoAllaVolta.withLock {
         val r = tabella.leggi(chiave) ?: return@withLock
         val id = evento(r)
+        chieste += chiave
         val messa = id != null && filo.aggiorna(id, cosa.copy(domanda = (filo.leggi(id)?.cosa as? CosaNelFilo.Azione)?.domanda))
         if (!messa) tabella.scrivi(r.copy(evento = filo.aggiungi(cosa).id))
     }
