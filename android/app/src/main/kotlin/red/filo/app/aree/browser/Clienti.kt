@@ -96,7 +96,7 @@ internal class Cliente(private val pagina: Pagina) : WebViewClient() {
     @RequiresApi(27)
     override fun onSafeBrowsingHit(vista: WebView, richiesta: WebResourceRequest, minaccia: Int, risposta: SafeBrowsingResponse) {
         val indirizzo = richiesta.url.toString()
-        if (ospiteDi(indirizzo) in pagina.accettati) return risposta.proceed(false)
+        if (ospiteDi(indirizzo) in pagina.truffeAccettate) return risposta.proceed(false)
         risposta.backToSafety(false)
         if (richiesta.isForMainFrame) pagina.sbaglia(Errore.NonSicuro(indirizzo, truffa = true))
     }
