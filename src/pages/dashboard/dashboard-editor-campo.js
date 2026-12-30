@@ -51,10 +51,10 @@
     const i = d.input.getBoundingClientRect();
     const cf = getComputedStyle(d.form);
     const ci = getComputedStyle(d.input);
-    const pl = parseFloat(ci.paddingLeft) || 0;
-    const pr = parseFloat(ci.paddingRight) || 0;
+    const pl = px(ci.paddingLeft);
+    const pr = px(ci.paddingRight);
     return {
-      box: { left: f.left, top: f.top, width: f.width, height: f.height, raggio: parseFloat(cf.borderTopLeftRadius) || 0 },
+      box: { left: f.left, top: f.top, width: f.width, height: f.height, raggio: px(cf.borderTopLeftRadius) },
       sfondo: parseRgba(cf.backgroundColor),
       bordo: parseRgba(cf.borderTopColor),
       testo: { left: i.left + pl, top: i.top + (parseFloat(ci.paddingTop) || 0) - d.input.scrollTop, width: Math.max(0, i.width - pl - pr) },
