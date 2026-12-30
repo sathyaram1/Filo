@@ -223,7 +223,8 @@
       voce -= Math.max(0, Math.min(3, (ritmo(db, alto) - 0.15) / 0.03));
       voce += c1 && diff > somma * 0.01 ? -1.5 : 1;
     }
-    return voce > 1.2 ? 'parlato' : voce < -0.8 ? 'musica' : 'incerto';
+    // Col fondo rumoroso le misure valgono meno: parte da sola solo la musica chiara.
+    return voce > 1.2 ? 'parlato' : voce < -0.8 - rumore * 1.5 ? 'musica' : 'incerto';
   }
 
   // ── Le frasi, col punto da cui suonano ─────────────────────────────────────
