@@ -21,8 +21,6 @@
     <!-- Senza domanda: timer e sveglie nell'orologio, «Disinstalla» (la conferma la chiede il telefono). -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    <!-- Con questo «non chiudermi in sottofondo» è una domanda con un sì, invece di una pagina da cercare. -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:ignore="BatteryLife" />
 
     <!-- Un telefono senza uno di questi installa Filo lo stesso. -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
