@@ -1,6 +1,7 @@
 // Il biglietto della sessione locale (SPEC-DOMANDE.md §1.2, contratto #1148 §1.3): il file, chi lo trova, le op della
 // callable `localTicket`. Il file è un SEGRETO (.gitignore e SESSION_MARKERS): l'hook di salvataggio fa `git add -A`.
-// Le regole della fiducia le tiene il server; qui niente decide, e un guasto vale «nessun biglietto» (non fidato).
+// Le regole della fiducia le tiene il server (#4388): sporco è solo chi ha letto un testo non fidato; chi ha letto il
+// web, la posta o un connettore resta fidato, ma ciò che apre non vale come scritto dall'owner (`lettureEsterne`).
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
