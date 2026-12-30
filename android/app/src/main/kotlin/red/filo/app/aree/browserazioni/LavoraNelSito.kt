@@ -49,7 +49,7 @@ internal class LavoraNelSito(private val lavori: () -> Lavori) : Azione {
         }
         if (compito.isEmpty()) return EsitoAzione.NonRiuscita("Manca cosa fare nel sito")
         val puliti = domanda != null && domanda.allegati.isEmpty() && eventi.none { e -> e.cosa.let { it is CosaNelFilo.Risposta && it.haLetto || it is CosaNelFilo.Azione && it.haLetto || it is CosaNelFilo.Domanda && it.allegati.isNotEmpty() } }
-        val indirizzo = argomenti.optString("indirizzo").trim().takeUnless { it.isEmpty() || it == "null" }?.let { if ("://" in it) it else "https://$it" }
+        val indirizzo = indirizzoDi(argomenti)
         if (indirizzo != null && sitoDi(indirizzo).isEmpty()) return EsitoAzione.NonRiuscita("Non è l'indirizzo di un sito")
         val no = lavori.comincia(Compito.Richiesto(parole, compito, indirizzo, puliti))
         return if (no == null) EsitoAzione.Fatta("Ho cominciato: i passi si leggono nel filo") else EsitoAzione.NonRiuscita(no)
