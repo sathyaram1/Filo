@@ -52,7 +52,7 @@ test('ogni strada trova il dato riservato alla prima lettura, e il processo prin
 });
 
 test('un file grande che un comando spedirebbe si legge fuori, e un segreto dentro lo porta a costo 4', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'filo-spedito-'));
+  const dir = cartellaTemporanea('filo-spedito-');
   try {
     const riga = 'Una riga qualunque di un diario, senza niente di privato.\n';
     writeFileSync(join(dir, 'diario.txt'), riga.repeat(4000));
