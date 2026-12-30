@@ -21,6 +21,7 @@ function documenti(cifra) {
 }
 
 async function fingi(app, docs, priv) {
+  await portachiaviFinto(app);
   await app.evaluate(async (_e, { docs, priv, ritmo }) => {
     process.env.FILO_FEEDBACK_PRIVKEY = priv;
     const auth = globalThis.__filoAuth;
