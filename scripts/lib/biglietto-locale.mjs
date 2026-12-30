@@ -776,14 +776,6 @@ function togliSporchi(b) {
   try { rmSync(cartellaSporchi(b), { recursive: true, force: true }); } catch (_) { /* resta, inerte */ }
 }
 
-/** Lo stesso biglietto sta in un altro file: nella sua cartella (chi ha lanciato, un figlio) o in quello di chi ha lanciato. */
-function inAltriFile(b, { env, cwd, sessione }) {
-  let nomi = [];
-  try { nomi = readdirSync(dirname(b.path)).filter((n) => n.endsWith('.json')); } catch (_) { /* solo chi ha lanciato */ }
-  const percorsi = nomi.map((n) => join(dirname(b.path), n)).concat([percorsoDiChiLancia({ env, cwd, sessioneCheNasce: sessione })]);
-  return percorsi.some((p) => p && resolve(p) !== resolve(b.path) && (leggiFile(p) || {}).fp === b.fp);
-}
-
 /** Mette il pre-push di Filo nel repo di `cwd` e, se c'è, nel clone di filo-security accanto. Mai un'eccezione. */
 export async function installaPrePush(cwd = process.cwd()) {
   try {
