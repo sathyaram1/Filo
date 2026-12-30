@@ -286,6 +286,7 @@ class Motore(
             val v = d.verdetto ?: continue
             val esito = if (via) Esito.DA_PARTE else if (!g.arrivo.disturba) Esito.SENZA_SUONO else Esito.SUONA
             val perche = when {
+                esito == Esito.SUONA && d.stato is Stato.Passa -> d.stato.perche
                 via || v.esito == esito -> v.perche
                 esito == Esito.SENZA_SUONO -> "la sua app non la fa suonare"
                 g.insieme && d.trattiene -> "è arrivata insieme a un messaggio che suona"
