@@ -96,7 +96,7 @@ fun conversazioni(righe: List<RigaNotifica>, risposte: List<RigaRisposta>, segni
             if (aspettano.none { recente(it) } && sueRisposte.none { it.sua && it.aperta }) return@mapNotNull null
             if (aspettano.isEmpty()) return@mapNotNull null
             Conversazione(
-                if (persone.size == 1) base else "$base ${messaggi.last().chiave}", base, messaggi.last().nomeDellaChat, !messaggi.last().inPrivato && messaggi.last().conversazione != null, aspettano, sueRisposte,
+                if (persone.size == 1) base else "$base ${messaggi.last().chiave}", base, messaggi.last().nomeDellaChat, gruppo, aspettano, sueRisposte,
                 conta = incerta == null && aspettano.any { it.id > segni.guardato && it.fine == null && it.apertaIl == null && it.perTe(inizio, adesso, giaZittita) },
             )
         }
