@@ -227,7 +227,7 @@
           if (allegati.length || (p && p.scartati && p.scartati.length)) Object.assign(opts, { allegati, scartati: p.scartati || [], limiti: p.limiti });
         }
         // Superata: col popup aperto qui, la risposta è arrivata da un'altra home.
-        const risposta = await Ui.chiediPerAzione({ livello: a._confirm.level, opts, action: a, manda: send, vale: () => !btn.disabled });
+        const risposta = await Conferma.chiedi({ livello: a._confirm.level, opts, action: a, manda: send, vale: () => !btn.disabled });
         chiusa = true;
         // Il no non fa partire niente e non richiama il modello (come negli harness di Anthropic): lo leggerà al
         // messaggio dopo, per non riproporla (#1373).
