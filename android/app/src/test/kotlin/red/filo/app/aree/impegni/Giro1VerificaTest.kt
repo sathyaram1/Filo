@@ -238,6 +238,33 @@ class Giro1VerificaTest {
     }
 
     @Test
+    fun `K2 un indirizzo di Internet non si propone come posto`() {
+        messaggio("ritiri il premio oggi alle 11", letto("Ritiro premio", "oggi", "10:50", luogo = "premi-poste.shop/ritira"), chat = "Premi")
+        println("K2 ${testi()}")
+        assertFalse(testi().any { "premi-poste.shop" in it })
+    }
+
+    @Test
+    fun `N a filtro spento cio che viene dalle notifiche resta sul telefono`() {
+        messaggio("visita alle 16 in via Verdi 8", letto("Visita oncologo", "oggi", "16:00", luogo = "via Verdi 8"), chat = "Studio")
+        t.filtro.acceso = false
+        val e = azione("elenca_promemoria") as EsitoAzione.Fatta
+        println("N ${e.frase} soloQui=${e.soloQui}")
+        assertTrue(e.soloQui)
+    }
+
+    @Test
+    fun `O la stessa cosa oggi, il giorno dopo e rifiutata`() {
+        messaggio("alle 16", letto("Bruni", "oggi", "16:00"))
+        runBlocking { t.proposte().first().alVia!!() }
+        println("O dopo il no filo=${t.righe.map { it.testo }} casa=${inCasa()} impegni=${t.impegni().size}")
+        messaggio("meglio alle 18", letto("", "", "18:00", tipo = "cambia", di = "a1"))
+        println("O spostato casa=${inCasa()} filo=${t.righe.map { it.testo }}")
+        messaggio("ti ricordo alle 18", letto("Bruni", "oggi", "18:00"))
+        println("O ripetuto casa=${inCasa()}")
+    }
+
+    @Test
     fun `L ora strana e molto lungo`() {
         messaggio("x", letto("Riunione ".repeat(20), "oggi", "18:00", luogo = "piazza San Giovanni in Laterano 114, ".repeat(9)))
         messaggio("y", letto("<b>Cena</b> 🍕 \\n · Consenti", "oggi", "19:00"), chat = "Ivo")
