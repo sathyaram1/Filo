@@ -404,7 +404,9 @@ const COMANDI = {
     ricercaBuona(intera);
   },
   immagini: (qui, versioni, args) => conImmagini(qui, versioni, ['updateDebugScreenshotTest', '--rerun', ...args]),
-  async costruisci(qui, versioni, args) {
+  async costruisci(qui, versioni, [prima, ...altri]) {
+    if (prima === 'play') return perIlPlayStore(qui, versioni, altri);
+    const args = prima ? [prima, ...altri] : [];
     await offline(qui, versioni, ['assembleDebug', ...args]);
     console.log(`✓ ${join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk')}`);
   },
