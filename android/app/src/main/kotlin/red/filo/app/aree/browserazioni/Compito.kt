@@ -570,7 +570,7 @@ internal class Compito(
 
         val SPAZI = Regex("[\\s\\p{Z}\\uFEFF\\u200B]+")
 
-        /** Nella riga di un passo, e nel giro dopo: intero è già nella pagina. */
+        /** Nella riga di un passo e per il modello: intero è già nella pagina. */
         fun corto(testo: String) = if (testo.length <= 200) testo else "${testo.take(200)}…"
 
         /** Un indirizzo lunghissimo coprirebbe le risposte: si dice quanto manca. */
