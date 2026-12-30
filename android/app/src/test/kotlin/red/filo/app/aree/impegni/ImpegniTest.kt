@@ -399,6 +399,10 @@ class ImpegniTest {
 
         assertEquals("Ti ricordo Prendere Leo alle 17:00", azione("cambia_promemoria", "quale" to "leo", "impegno" to "2026-12-28T17:00").frase)
         assertTrue(azione("cambia_promemoria", "quale" to "leo", "impegno" to "2026-12-28T09:00") is EsitoAzione.NonRiuscita)
+        // La domanda sopra il sì, dopo un testo di altri: dice il promemoria trovato, non come l'ha chiamato il modello.
+        fun domanda(vararg a: Pair<String, Any>) = runBlocking { t.servizi.aree.azioni.first { it.nome == "cambia_promemoria" }.anteprima(JSONObject(mapOf("quale" to "leo") + a)) }?.frase
+        assertEquals("Togliere il promemoria «Prendere Leo alle 17:00»", domanda("togli" to true))
+        assertEquals("Cambiare il promemoria «Prendere Leo alle 17:00»: è alle 18:00, ti avviso alle 17:30", domanda("impegno" to "2026-12-28T18:00", "avviso" to "2026-12-28T17:30"))
         val tolto = azione("cambia_promemoria", "quale" to "Prendere Leo alle 17:00", "togli" to true) as EsitoAzione.Fatta
         assertEquals("Tolto il promemoria: Prendere Leo alle 17:00", tolto.frase)
         assertEquals(0, sveglie.size)
