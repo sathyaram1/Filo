@@ -336,7 +336,7 @@ class ImpegniTest {
         val spento = t.righe.last()
         assertEquals("Non ti propongo più i promemoria dai messaggi", spento.testo)
         assertEquals("Rimetti", spento.disfa!!.parola)
-        assertEquals("il tipo spento è quello delle proposte", spento.disfa!!.ricevuta, Rifiuti.PROMEMORIA)
+        assertEquals("il tipo spento è quello delle proposte", Rifiuti.PROMEMORIA, spento.disfa.ricevuta)
         assertEquals(2, t.servizi.archivio.scelte().di(red.filo.app.comune.archivio.RigaScelta.Dove.RIGA).first().count { it.tipo == Rifiuti.PROMEMORIA })
     }
 
