@@ -118,7 +118,7 @@ test('la riga di Gestione: spesa accanto al tetto, tetto pieno detto, ignoto col
   assert.equal(sotto.pieno, false);
   assert.ok(Math.abs(sotto.quota - 0.21) < 1e-9);
 
-  const pieno = SG.rigaSpesa({ spesoUsd: 1.95, prenotatoUsd: 0.1 }, 2, ORA);
+  const pieno = SG.rigaSpesa({ spesoUsd: 1.95, prenotatoUsd: 0.1, stimaUsd: 0.1 }, 2, ORA);
   assert.equal(pieno.testo, 'Oggi: 1,95 $ su 2,00 $, più 0,10 $ prenotati per i giudizi in corso');
   assert.equal(pieno.pieno, true);
   assert.equal(pieno.quota, 1);
