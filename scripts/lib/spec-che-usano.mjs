@@ -59,6 +59,7 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/homeDashboard.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/handlers/ai.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/handlers/segnapostoCorrettore.js', unione(PROVE_ESFILTRAZIONE, ['correttore-segnaposti'])],
   ['src/main/services/handlers/filo.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/handlers/misc.js', PROVE_ESFILTRAZIONE],
 ]);
