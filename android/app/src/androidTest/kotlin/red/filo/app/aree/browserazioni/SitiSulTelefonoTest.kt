@@ -109,6 +109,10 @@ class SitiSulTelefonoTest {
     fun apri() {
         if (Build.VERSION.SDK_INT >= 33) telefono.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
         servizi.impostazioni.scrivi(Browser.BLOCCA, false)
+        // Prima della finestra, come nell'app: chi conta se Filo è davanti la deve vedere aprirsi.
+        val coi = object : Servizi by servizi { override val modello: Modello get() = this@SitiSulTelefonoTest.modello }
+        lavori = Lavori(coi, attrezziVeri(coi), NellaPagina.da(app))
+        BrowserAzioni.usa(servizi, lavori)
         filo = ActivityScenario.launch(AttivitaPrincipale::class.java)
     }
 
