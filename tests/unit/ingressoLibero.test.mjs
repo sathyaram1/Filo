@@ -20,11 +20,13 @@ test('riscatto: la chiave si salva, la lista si ricontrolla ogni quarto d\'ora, 
   assert.equal(I.dopoRiscatto({ status: 'ok' }).azione, 'ritenta');
 });
 
-test('in lista per la rete: si richiede dopo l\'ora detta dal server, non prima', () => {
-  const riapre = '2026-12-15T13:00:00Z';
-  const d = I.dopoRiscatto({ status: 'attesa', posizione: 1, motivo: 'rete', riapreIl: riapre }, { ora: ORA });
-  assert.equal(d.motivo, 'rete');
-  assert.equal(d.ricontrollaTra, Date.parse(riapre) - ORA + 30 * 1000);
+test('in lista per la rete: si rilegge ogni quarto d\'ora, e appena passata l\'ora detta dal server', () => {
+  const traMinuti = (m) => I.dopoStato({ posto: 'attesa', posizione: 1, motivo: 'rete', riapreIl: new Date(ORA + m * MIN).toISOString() }, { ora: ORA });
+  assert.equal(traMinuti(5).motivo, 'rete');
+  assert.equal(traMinuti(5).ricontrollaTra, 5 * MIN + 30 * 1000);
+  // Il posto può arrivare prima: l'owner alza il tetto per rete (#3799).
+  assert.equal(traMinuti(7 * 24 * 60).azione, 'attesa');
+  assert.equal(traMinuti(7 * 24 * 60).ricontrollaTra, 15 * MIN);
 });
 
 test('errori del server o della rete: si ritenta presto, poi ogni quarto d\'ora; mai a ogni chiamata', () => {
