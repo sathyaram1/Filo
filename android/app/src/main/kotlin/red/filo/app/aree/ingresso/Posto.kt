@@ -78,7 +78,6 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         ambito.launch { attrezzi.tornaLaRete.collect { if (_ricordo.value.falliti > 0) { cambia { it.copy(ritenta = 0) }; sveglia.trySend(Unit) } } }
         ambito.launch { stato.map { it.siAspetta }.distinctUntilChanged().collect { attrezzi.sottofondo(it) } }
         ambito.launch {
-            chiaveTua.first()
             while (true) {
                 passo(forza = riaperto.also { riaperto = false })
                 withTimeoutOrNull(finoAlProssimo()) { sveglia.receive() }
