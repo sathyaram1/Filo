@@ -647,6 +647,7 @@ export function serverCtx(bucket, fromServer, diff = '') {
       // La forma la controlla buildPayload (contesto-secaudit.mjs), l'ultimo passo prima del fascicolo (#3802).
       ...(payload && payload.controlloPrecedente ? { controlloPrecedente: payload.controlloPrecedente } : {}),
       ...(payload && payload.soloFile ? { soloFile: payload.soloFile } : {}),
+      ...(payload && payload.origine ? { origine: payload.origine } : {}),
     };
     if (diff&& typeof diff === 'object') {
       return {
