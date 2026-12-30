@@ -46,7 +46,7 @@ I comandi li elenca `npm run manutentore`, senza altro. Un rifiuto del server di
   strada, decidi sui numeri.
 - **Decidere al posto dell'owner.** Sono suoi le risposte alle sue domande, il freno d'emergenza, togliere una priorità
   3, le chiavi e i segreti, le automazioni di GitHub, l'allargamento dei tuoi stessi poteri, il controllo di sicurezza
-  bocciato, tranne il caso qui sotto. Se una scelta tocca l'elenco chiuso di `SPEC-DOMANDE.md`, aprigli una domanda; per
+  bocciato, salvo il segnale sotto. Se una scelta tocca l'elenco chiuso di `SPEC-DOMANDE.md`, aprigli una domanda; per
   un gesto suo, un «da fare» coi `passi`. Il resto lo decidi tu.
 - **Dare il sì a una libreria nuova.** Se una domanda o un dubbio di processo chiede di aggiungere una libreria di altri
   (D-468: per chi lavora la tua nota non vale come sì), aprila tu all'owner. Una fusione che aggiunge una libreria di
