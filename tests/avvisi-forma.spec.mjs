@@ -219,12 +219,8 @@ async function provaVolo(app, shell, avvisi, scala, { sopra = null } = {}) {
   await home.screenshot({ path: `tests/.shots/avviso-volo-testo-${scala * 100}.png` });
   await home.evaluate(() => window.__riprendi());
   const v = await home.evaluate(() => window.__volo);
-  // Parte dall'angolo, dentro la finestra, larga quanto l'avviso che c'era.
-  expect(v.inizio.left).toBeGreaterThanOrEqual(-1);
-  expect(v.inizio.top).toBeGreaterThanOrEqual(-1);
-  expect(v.inizio.right).toBeLessThanOrEqual(v.vw + 1);
-  expect(v.inizio.bottom).toBeLessThanOrEqual(v.vh + 1);
-  expect(Math.abs(v.inizio.width - Math.min(360, v.vw * 0.8))).toBeLessThan(2);
+  // Parte da dove l'avviso si vedeva, con la sua misura.
+  for (const k of ['left', 'top', 'width', 'height']) expect(Math.abs(v.inizio[k] - stava[k]), `partenza, ${k}: ${v.inizio[k]} contro ${stava[k]}`).toBeLessThan(3);
   // A metà non è più grande né della partenza né della carta.
   expect(v.meta.width).toBeLessThanOrEqual(Math.max(v.inizio.width, v.carta.width) + 2);
   expect(v.meta.height).toBeLessThanOrEqual(Math.max(v.inizio.height, v.carta.height) + 2);
