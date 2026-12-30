@@ -111,9 +111,9 @@ function regole(root) {
   // Il biglietto è un testo noto: si cerca anche quando le forme delle chiavi non si leggono.
   const r = { biglietti: bigliettiNoti(root), giaPubblica, forme: [], rotto: '' };
   try { r.forme = formeChiave(); } catch (e) {
-    // Di un errore di scrittura node mette file e riga in testa allo stack: può essere un modulo che quello carica.
+    // Di un errore di scrittura node mette file e riga in testa allo stack.
     const [, dove] = /^(?:file:)?.*?([^/\\]+:\d+)\r?\n/.exec(String(e.stack || '')) || [];
-    r.rotto = `il controllo dei segreti non legge le forme delle chiavi in src/shared/guardianoStatico.js (${String(e.message).split('\n')[0]}${dove ? `, ${dove}` : ''}). `
+    r.rotto = `il controllo dei segreti non legge le forme delle chiavi in src/shared/formeChiave.js (${String(e.message).split('\n')[0]}${dove ? `, ${dove}` : ''}). `
       + 'Rimesso a posto quel file, il ramo parte al salvataggio dopo';
   }
   return r;
