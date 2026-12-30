@@ -1309,6 +1309,10 @@
         return 'I giudici non hanno risposto in tempo: alza il "Timeout dei giudici" in Automazioni se usi modelli lenti.';
       case 'non_decifrabile':
         return 'Il server non riesce ancora a decifrare il feedback: l’allarme dice cosa riparare.';
+      case 'allegato_non_visto':
+        return 'Un allegato non si apre ancora: nessun giudice è ripartito e non si è speso niente.';
+      case 'testo_rovinato':
+        return 'Il testo è arrivato rovinato: non c’è niente da rileggere.';
       default:
         return null;
     }
