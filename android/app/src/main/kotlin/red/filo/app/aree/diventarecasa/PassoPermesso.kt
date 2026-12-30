@@ -37,7 +37,7 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
         }
     }
 
-    /** Nella pagina di Filo, che ha posto per tutto: una spiegazione sola prima di uscire. */
+    /** Nella pagina di Filo, prima di uscire: cosa toccare quando non lo dice già la dichiarazione del permesso. */
     val guida: String?
         get() = when {
             dato -> if (permesso == Permesso.PERSONE) "Tocca Autorizzazioni, poi Contatti, e scegli «Non consentire»" else "Tocca Filo nell'elenco e spegni l'interruttore"
