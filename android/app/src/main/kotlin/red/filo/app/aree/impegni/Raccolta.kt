@@ -73,8 +73,12 @@ internal class Raccolta(private val servizi: Servizi, private val agenda: Agenda
     private suspend fun chiedi(riga: RigaNotifica): ErroreModello? {
         val r = servizi.aree.registroNotifiche?.comeSono(listOf(riga.id))?.firstOrNull(::siLegge)
         if (r == null || !acceso()) return null
+        val aperti = agenda.dellaChat(chatDi(r))
+        // Spente le proposte, un messaggio serve solo a spostare o disdire un promemoria già messo: leggere gli altri costerebbe e basta.
+        val spenti = rifiuti.spenti.first()
+        if (Rifiuti.PROMEMORIA in spenti && Rifiuti.STRADA in spenti && aperti.none { it.suona != null }) return null
         val prima = notifiche.ultimeDi(r.pacchetto, VICINE).filter { it.id < r.id && it.quando <= r.quando && chatDi(it) == chatDi(r) && siLegge(it) }
-        val voce = DaLeggere(r, r.quando.locale(fusoDi(r.id)), prima.take(CONTESTO).reversed(), agenda.dellaChat(chatDi(r)))
+        val voce = DaLeggere(r, r.quando.locale(fusoDi(r.id)), prima.take(CONTESTO).reversed(), aperti)
         val testo = StringBuilder()
         var errore: ErroreModello? = null
         servizi.modello.chiedi(richiesta(voce, servizi.impostazioni.leggi(Impegni.MODELLO), codiceDellaBusta(servizi.impostazioni, "impegni"))).collect { pezzo ->
