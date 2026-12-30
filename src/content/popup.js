@@ -1096,6 +1096,7 @@
       if (m.type === 'meta' && m.avanzamento && !m.model) {
         const r = global.SN_TRASCRIVI_MEDIA_PAGINA?.avanzamento(m.avanzamento, durata) || {};
         durata = r.durata || durata;
+        if (r.interrotta) ferma = { ...ferma, interrotta: r.interrotta, da: r.da };
         if (r.meta) setMeta(popup, r.meta);
         if (r.riga && firstDelta && loading.isConnected) loading.textContent = r.riga;
       } else if (m.type === 'meta') {
