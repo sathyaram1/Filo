@@ -127,6 +127,8 @@ class AvvisiSopraPagina {
     this.stato = { carte: [], altre: 0, aperta: false, tema: { vars: {} }, colonna: [] };
     this.firmaColonna = '[]';
     this.misura = { w: 0, h: 0 };
+    this.posti = new Map();
+    this.partenze = new Map();
     this.altezza = 0;
     this.larghezza = 0;
     this.riserve = new WeakMap();
