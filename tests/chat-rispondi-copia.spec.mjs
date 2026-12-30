@@ -651,6 +651,55 @@ test('#2346: dal tasto destro su un passo selezionato, e togliendo una citazione
   await expect(pezzi).toHaveCount(0);
   await expect(home.locator('#citazione')).toBeHidden();
   await expect(input).toHaveValue('primo\nsecondo');
+
+  // Di tre, tolta quella in mezzo il suo commento passa a quella prima; tolta poi l'ultima, tornano nel campo.
+  await input.fill('');
+  for (const [passo, commento] of [['Pasta al pomodoro', 'uno'], ['Risotto ai funghi', 'due'], ['Zuppa di lenticchie', 'tre']]) {
+    await seleziona(risposta, passo);
+    await risposta.hover();
+    await risposta.getByRole('button', { name: 'Rispondi' }).click();
+    await input.fill(commento);
+  }
+  await pezzi.nth(1).getByRole('button', { name: 'Non rispondere' }).click();
+  await expect(pezzi.locator('.dash-citazione-testo')).toHaveText(['Pasta al pomodoro', 'Zuppa di lenticchie']);
+  await expect(pezzi.nth(0).locator('.dash-citazione-commento')).toHaveValue('uno\ndue');
+  await expect(input).toHaveValue('tre');
+  await pezzi.nth(1).getByRole('button', { name: 'Non rispondere' }).click();
+  await expect(pezzi.locator('.dash-citazione-testo')).toHaveText(['Pasta al pomodoro']);
+  await expect(input).toHaveValue('uno\ndue\ntre');
+});
+
+test('#2346.1: un passo che attraversa un link e una fonte si cita intero, senza indirizzi, e il clic lo riseleziona tutto', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await preparaModello(app, [{ text: 'Buona idea.' }]);
+  await app.evaluate(async () => {
+    const text = 'Ne parla la [guida ufficiale](https://guida.test/orari-guida-poi) e poi anche il **forum**. Il resto no.';
+    const ts = (s) => new Date(Date.now() - s * 1000).toISOString();
+    await globalThis.SN_FILO_CHATS.append('c-link', [
+      { role: 'user', text: 'chi ne parla?', ts: ts(60) },
+      { role: 'filo', text, ts: ts(50), fonti: [{ url: 'https://giornale.test/a', citazione: 'e poi', pos: text.indexOf(' anche il'), tipo: 'pagina', esito: 'verificata' }] },
+    ]);
+  });
+  const home = await apriHome(openTab);
+  const risposta = home.locator('#bubbles > .dash-bubble-filo', { hasText: 'guida ufficiale' });
+  await expect(risposta.locator('.filo-fonte')).toBeVisible({ timeout: 15_000 });
+  const aSchermo = await risposta.evaluate((el) => el.querySelector('p').textContent);
+  const selezione = aSchermo.slice(aSchermo.indexOf('la guida'), aSchermo.indexOf(' Il resto'));
+  const PASSO = 'la guida ufficiale e poi anche il forum.';
+  await seleziona(risposta, selezione);
+  await risposta.hover();
+  await risposta.getByRole('button', { name: 'Rispondi' }).click();
+  await expect(home.locator('#citazione .dash-citazione-testo')).toHaveText(PASSO);
+  await scrivi(home, 'quale forum?');
+  const citata = home.locator('#bubbles > .dash-bubble-user', { hasText: 'quale forum?' }).locator('.dash-citata');
+  await expect(citata).toHaveAttribute('data-testo', PASSO);
+  await expect(home.locator('#bubbles > .dash-bubble-filo', { hasText: 'Buona idea.' })).toBeVisible({ timeout: 20_000 });
+  expect(await ultimaDomanda(app)).toContain(`«${PASSO}»`);
+  await home.reload();
+  await expect(citata).toHaveAttribute('data-testo', PASSO, { timeout: 15_000 });
+  await citata.click();
+  await expect.poll(() => selezionato(home)).toBe(selezione);
+  await home.screenshot({ path: 'tests/.shots/chat-rispondi-passo-link.png' });
 });
 
 test('#2346: un testo incollato che diventa il commento di una citazione resta testo di altri', async ({ app, openTab }) => {
