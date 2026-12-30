@@ -47,7 +47,7 @@ L'elenco sta sul server. Due righe non si allargano:
 ## 7. Cosa non garantisce
 
 - Un worker manipolato può mentire sul proprio lavoro. Si limita il perimetro, non la sincerità.
-- La sessione la dichiara chi chiede il biglietto: chi ne inventa una non si distingue.
+- La sessione la dichiara chi chiede il biglietto. Vale solo se l'ha accesa il server, per la routine della parola d'ordine usata: altrimenti il biglietto nasce non fidato e nessun lavoro server esce. Le sessioni avviate a mano o dal calendario il server non le accende, quindi stanno in questo caso.
 - **Una sessione locale decide da sola se il suo biglietto nasce pulito** (#1924.1, limite accettato dall'owner con D-263). Chiuderlo costerebbe un suo gesto a ogni biglietto.
 
 ## 8. I due testi
