@@ -319,15 +319,15 @@
   // ── la colonna ──────────────────────────────────────────────────────────────
   function creaColonna() {
     if (colonna) return;
+    // Il fuoco resta sull'elenco: gli strumenti lavorano sui file scelti lì.
+    fila.addEventListener('mousedown', (e) => e.preventDefault());
     colonna = window.SN_COLONNA_STRUMENTI.crea({
-      app: 'contenuto',
-      partenza: ['estrai', 'cerca'],
-      suScambio: (annulla) => annullabile(annulla),
-      strumenti: [
-        {
-          id: 'estrai', nome: 'Estrai', icona: 'extract', inCorso: () => estraendo,
+      app: 'contenuto', colonna: fila, fianco: document.createElement('aside'),
+      strumenti: {
+        estrai: {
+          icona: 'extract', acceso: () => estraendo,
           clic: () => { const n = elenco.scelti(); estrai({ nomi: n.length ? n : null }); },
-          voci: () => {
+          destro: () => {
             const n = elenco.scelti();
             const nomi = n.length ? n : null;
             return [{ label: 'Estrai in…', onClick: () => estrai({ nomi, scegli: true }) },
