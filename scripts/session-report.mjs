@@ -942,7 +942,7 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
     rep.turns += 1;
     if (oltreSoglia) rep.oltreSoglia[chiaveSicura(model)] = (rep.oltreSoglia[chiaveSicura(model)] || 0) + 1;
     if (effort) rep.effort[chiaveSicura(effort)] = (rep.effort[chiaveSicura(effort)] || 0) + 1;
-    if ((rep.turns > 1 || continua) && cr === 0 && cw >= 20000) rep.coldTurns += 1;
+    if ((rep.turns > 1 || contestoPrima) && cr === 0 && cw >= 20000) rep.coldTurns += 1;
     dollariCache.scrittaUsd += cache.scritta;
     dollariCache.sovrapprezzoOraUsd += cache.sovrapprezzoOra;
     dollariCache.risparmioSeTuttoUsd += cache.risparmioOra;
