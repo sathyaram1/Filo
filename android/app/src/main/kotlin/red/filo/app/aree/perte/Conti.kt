@@ -38,7 +38,7 @@ data class Conversazione(
 /** Fin dove ha guardato l'utente, per id di notifica, e da quando si conta. */
 data class Segni(val guardato: Long = 0, val guardatoPrima: Long = 0, val guardatoIl: Long = 0, val viaFino: Long = 0, val inizio: Long? = null, val copiaDetta: Long? = null)
 
-val RigaNotifica.nomeDellaChat: String get() = listOf(conversazione, mittente, titolo, app).firstOrNull { !it.isNullOrBlank() } ?: pacchetto
+val RigaNotifica.nomeDellaChat: String get() = listOf(conversazione, mittente, titolo, app).firstNotNullOfOrNull { it?.pulito()?.ifEmpty { null } } ?: pacchetto
 val RigaNotifica.baseDellaChat: String get() = "$pacchetto ${normalizza(nomeDellaChat)}"
 val RigaNotifica.inPrivato: Boolean get() = conversazione != null && conversazione == mittente
 
