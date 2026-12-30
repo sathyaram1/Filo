@@ -369,7 +369,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
         val fatto = cominciata.copy(esito = esito.frase, riuscita = esito is EsitoAzione.Fatta, aspetta = (esito as? EsitoAzione.NonRiuscita)?.aspetta == true, soloQui = soloQui)
         // Non è una risposta: riprendendo si cerca di nuovo.
         if (guastoCercando != null && azione.nome == CERCA_SUL_WEB) return@withContext fatto
-        if (azione.portaDentro && fatto.riuscita) dati = dati.copy(haLetto = true)
+        if (azione.portaDentro && fatto.riuscita && !soloQui) dati = dati.copy(haLetto = true)
         salva(dati.copy(fatti = dati.fatti - cominciata + fatto))
         dici(null)
         val siVede = when (esito) {
