@@ -584,6 +584,7 @@ jobs:
       # La suite completa di questo commit già verde: la versione esce segnata «stabile» (#2501). Altrimenti la segna
       # suite.yml, con la corsa che chiede `suite-della-versione`. Un segno che non riesce non tocca una versione già uscita.
       - name: Segna stabile, se la suite completa di questo commit e' verde
+        id: stabile
         if: steps.check.outputs.should_release == 'true'
         continue-on-error: true
         env:
