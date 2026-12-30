@@ -40,6 +40,8 @@
   let activeStack = null;
   // Stacca ciò che l'apertura ha agganciato fuori dal riquadro (#1096).
   let pulizia = null;
+  // La pagina se ne va col riquadro aperto; nello strato lo dice il main, che lì il pagehide non arriva.
+  let vaVia = null;
   // I testi in viaggio verso il server: un riquadro riaperto mentre aspettano non li ripropone come bozza (#1681).
   const inVolo = new Set();
   let daRiaprire = null;
