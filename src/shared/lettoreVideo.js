@@ -1,5 +1,5 @@
 // Le regole del lettore video di Filo (#3491), senza schermo né disco: quali file apre, da dove riparte, quando nasce
-// una proposta, dove stanno gli strumenti, cosa accetta un comando dato a parole. Le usano il main, la pagina e la chat.
+// una proposta, icone e tasti degli strumenti, cosa accetta un comando dato a parole. Le usano il main, la pagina e la chat.
 // Prove: tests/unit/lettoreVideo.test.mjs.
 
 (function (global) {
