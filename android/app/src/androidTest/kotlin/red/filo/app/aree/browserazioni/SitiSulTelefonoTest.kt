@@ -43,7 +43,7 @@ private typealias Battuta = (String) -> List<Pezzo>
 
 /** Il numero di ciò che si preme, e di ciò che si riempie, com'è nell'ultima lettura. */
 private fun tasto(letto: String, nome: String) = Regex("\\[(\\d+) (?:pulsante|link)] ${Regex.escape(nome)}").findAll(letto).lastOrNull()?.groupValues?.get(1)?.toInt() ?: error("«$nome» non c'è in: $letto")
-private fun campo(letto: String, nome: String) = Regex("\\[(\\d+) \\p{L}+ «${Regex.escape(nome)}").findAll(letto).lastOrNull()?.groupValues?.get(1)?.toInt() ?: error("«$nome» non c'è in: $letto")
+private fun campo(letto: String, nome: String) = Regex("\\[(\\d+) [\\p{L} ]+ «${Regex.escape(nome)}").findAll(letto).lastOrNull()?.groupValues?.get(1)?.toInt() ?: error("«$nome» non c'è in: $letto")
 
 private fun premi(nome: String): Battuta = { usa(TOCCA, "rif" to tasto(it, nome)) }
 private fun compila(vararg campi: Pair<String, String>, poi: String? = null): Battuta = { letto ->
