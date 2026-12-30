@@ -371,6 +371,7 @@
   });
   guarda.observe(html, { childList: true });
   window.addEventListener('resize', faiPosto);
+  faiPosto();
 
   // ── a che punto è: lettura dei testi ed estrazione ──────────────────────────
   let barra = null;
