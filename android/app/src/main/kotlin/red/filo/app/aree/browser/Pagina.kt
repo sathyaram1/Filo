@@ -598,7 +598,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         _vista.value?.run {
             sta(pagine.contesto)
             // Il suono continua; tutto il resto, se nessuno guarda, è batteria.
-            if (!suona) ambito.launch { delay(PAUSA + RISPOSTA); if (!davanti && !this@Pagina.suona) onPause() }
+            if (!suona) ambito.launch { delay(PAUSA + RISPOSTA); if (!davanti && !this@Pagina.suona && guida == null) onPause() }
         }
         pagine.dietro(this)
     }
