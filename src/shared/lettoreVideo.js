@@ -20,7 +20,6 @@
 
   const estensione = (nome) => (/\.([a-z0-9]+)$/i.exec(String(nome || '')) || ['', ''])[1].toLowerCase();
   const eVideo = (nome) => ESTENSIONI.includes(estensione(nome));
-  const daProvare = (nome) => eVideo(nome) && !DEL_BROWSER.includes(estensione(nome));
   const tagliabile = (nome) => TAGLIABILI.includes(estensione(nome));
 
   // Durante un trascinamento il nome non si legge: vale il tipo.
