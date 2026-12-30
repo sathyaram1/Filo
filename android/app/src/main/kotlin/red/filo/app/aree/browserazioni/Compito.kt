@@ -533,7 +533,7 @@ internal class Compito(
         }
         if (scritti.isNotEmpty()) passo("Scrivo ${detti(scritti).replace("\n", ", ")}")
         if (storti.isNotEmpty()) return no("Non tutto è andato, e non ho premuto niente:\n${dato(storti.joinToString("\n"))}", leggi())
-        if (poi != null) return premi(poi, scelte, giro)
+        if (poi != null) return premi(poi, scelte)
         for (s in scelte) {
             if (!si(conferma(sito, null, listOf(s), cambiata = false))) { registro.rifiutati += nomeDi(s.tasto); return no("L'utente ha detto no.", leggi()) }
             vivo(giro)
