@@ -617,10 +617,10 @@
     }
     if (lancio) d = costoLancio(d, lancio, parole, c);
     // `yarn tsx f.ts` è `yarn exec tsx f.ts`: il nome dopo può essere un programma del progetto, uno script o un
-    // sotto-comando, e non si misura come lanciato da solo (`yarn format`); i file che riceve sì.
-    else if (!inst && ESEGUONO.has(det.motivo) && (NOMI_DA_SOLI.has(prog) || P.cartellaDelGestore(parole))) {
-      d = conCodiceDaFuori(d, det, NOMI_DA_SOLI.has(prog) ? parole : [parole[0], P.cartellaDelGestore(parole)], c);
-    }
+    // sotto-comando, e non si misura come lanciato da solo (`yarn format`); i file che riceve sì. Un'installazione con
+    // delle opzioni che non si conoscono può lanciare il programma che nominano (`--script-shell`).
+    else if (inst ? inst.opzioniIgnote : ESEGUONO.has(det.motivo) && OGNI_PAROLA.has(prog)) d = conCodiceDaFuori(d, det, parole, c);
+    else if (!inst && ESEGUONO.has(det.motivo) && P.cartellaDelGestore(parole)) d = conCodiceDaFuori(d, det, [parole[0], P.cartellaDelGestore(parole)], c);
     if (c.note) {
       const testi = [parole[0], ...P.testiDi(prog, argomenti(raw, c).slice(1), c)];
       c.note.arrivati.push(...scaricatoDa(prog, testi, c), ...estrattoDa(prog, testi, c));
