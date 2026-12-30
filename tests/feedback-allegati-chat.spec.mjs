@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { gifAnimataGrande } from './helpers/gifGrande.mjs';
 
 const TETTO = 4 * 1024 * 1024;
 import { CONFIRM_HOST, confirmState, clickConfirm, scrollConfirmToEnd, aspettaConfermaPronta } from './helpers/confirm.mjs';
