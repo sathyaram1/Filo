@@ -277,6 +277,34 @@
         <receiver
             android:name=".aree.azioni.FineNonDisturbare"
             android:exported="false" />
+
+        <!-- I promemoria. Accesi da subito: senza nessun impegno non fanno niente. Il secondo suona fra un riavvio e il primo
+             sblocco, quando il resto di Filo non può ancora leggere i suoi dati: per questo ha un programma suo. -->
+        <receiver
+            android:name=".aree.impegni.Sveglia"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".aree.impegni.PrimaDelloSblocco"
+            android:directBootAware="true"
+            android:exported="false"
+            android:process=":sblocco"
+            tools:ignore="DirectBootAware">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name=".aree.impegni.CambiaOra"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/TemaSenzaFinestra" />
     </application>
 
 </manifest>
