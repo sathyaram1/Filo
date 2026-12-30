@@ -40,7 +40,7 @@ async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, 
     if (/feedback|segnala/i.test(String(userMessage || ''))) return null;
 
     const Caps = globalThis.SN_CAPABILITIES;
-    const analysis = AF.analyzeReply(textReply, fatte, userMessage, Caps ? Caps.all(cancelliAperti()) : [], { segnale });
+    const analysis = AF.analyzeReply(textReply, fatte, userMessage, Caps ? Caps.all(cancelliAperti()) : [], { segnale, lette: vociLette(rawActions) });
     if (!analysis || !analysis.kind) return null;
     const identita = await require('./autonomiaFonti').identitaDellUtente();
     const proposta = AF.composeProposal(analysis, { userMessage, textReply: citaRisposta ? textReply : '', identita });
