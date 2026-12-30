@@ -163,6 +163,10 @@ class EsploraGiro2 {
         runBlocking { registro.finito() }
         Thread.sleep(300)
     }
+    private fun parte(testo: String) = runBlocking {
+        ora += 1_000
+        servizi.archivio.notifiche().aggiungi(RigaNotifica(0, "bocce", "finta.chat", "Messaggi", "Bocciofila", "Ugo Finto", null, testo, false, ora, app = "Chat Finta", esito = Esito.DA_PARTE, aspetta = false, fine = RigaNotifica.Fine.NON_SI_SA, giorno = java.time.LocalDate.now().toString()))
+    }
     private fun usciti() = shadowOf(app).broadcastIntents.filter { it.action == "finta.chat.RISPOSTA" }.map { RemoteInput.getResultsFromIntent(it)?.getCharSequence("testo")?.toString() }
 
     @Test
