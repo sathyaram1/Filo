@@ -126,7 +126,7 @@ for (const [nome, prima, poi, fermo] of [
     CONSIGLIATI(['Le crostate di marmellata più buone di Roma', 'Il segreto della pasta frolla che non si rompe', 'Biscotti di Natale da preparare con gli amici']), '<h3>Lascia un commento</h3>'],
 ]) for (const campo of nome.includes('articoli') ? ['casella', 'editor'] : ['casella']) test(`${campo}: cambiato ${nome}, il testo torna`, async ({ app, openTab, testServer }) => {
   const articolo = nome.includes('articoli') ? '<p>Si sbucciano le mele, si tagliano a fette sottili e si mescolano con lo zucchero e la cannella.</p>'.repeat(6) : '';
-  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Modulo</title></head><body style="padding:24px;font-family:sans-serif">${articolo}<div id="s"></div>${fermo}${CAMPO.casella}
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Modulo</title></head><body style="padding:24px;font-family:sans-serif">${articolo}<div id="s"></div>${fermo}${CAMPO[campo]}
     <script>document.getElementById('s').outerHTML = localStorage.poi || ${JSON.stringify(prima).replaceAll('</', '<\\/')};</script></body></html>`);
   await page.locator('.scrivi').click();
   await page.keyboard.type('un testo da non perdere');
