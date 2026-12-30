@@ -67,6 +67,12 @@ interface Area {
     fun registroNotifiche(servizi: Servizi): RegistroDelleNotifiche? = null
     fun filtro(servizi: Servizi): FiltroDelleNotifiche? = null
 
+    /** Le pagine web in cui Filo può agire da sé: le porta un'area sola, quella che le mostra. */
+    fun pagineGuidate(servizi: Servizi): PagineGuidate? = null
+
+    /** Cosa sta sotto i messaggi del filo scritti da quest'area, per id: un lavoro ancora in corso, e cosa ci si può fare. */
+    fun sotto(servizi: Servizi): Flow<Map<Long, SottoIlMessaggio>>? = null
+
     /** A chi si segnala una risposta: lo porta un'area sola. */
     fun segnalazioni(servizi: Servizi): Segnalazioni? = null
 
