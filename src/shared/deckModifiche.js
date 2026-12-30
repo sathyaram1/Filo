@@ -131,14 +131,6 @@
     return out;
   }
 
-  // La stessa differenza vista dall'altra parte: annullare «tolta» si racconta «messa».
-  function rovescia(diff) {
-    return {
-      campi: Object.fromEntries(Object.entries(diff.campi || {}).map(([k, c]) => [k, { prima: c.dopo, dopo: c.prima }])),
-      carte: (diff.carte || []).map((c) => ({ ...c, prima: c.dopo, dopo: c.prima })),
-    };
-  }
-
   const oggetto = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
   /** Una modifica riletta dal disco: con la forma giusta, o null. Il mazzo che ne esce ripassa comunque da sanitizeDeck. */
