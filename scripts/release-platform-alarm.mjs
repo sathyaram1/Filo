@@ -178,12 +178,14 @@ export function ultimaPubblicata(rilasci) {
  * impronte), e conta come uscita solo una versione che ha anche quelle: se no
  * ogni versione rotta così sarebbe «uscita» e aprirebbe un feedback suo.
  * Senza release, o impronte, lette la chiave è della versione: un doppione è
- * meglio di un guasto inghiottito. PURA.
+ * meglio di un guasto inghiottito. Il passo `ancora` ha una chiave sua e fissa: nelle
+ * release non c'è traccia di quando ha funzionato l'ultima volta. PURA.
  */
-export function chiaviAllarme(piattaforma, { versione, rilasci, impronteLette = true } = {}) {
+export function chiaviAllarme(piattaforma, { versione, rilasci, impronteLette = true, passo = '' } = {}) {
   const nome = String(piattaforma || '').trim().toLowerCase();
   if (!nome) return ['piattaforma'];
   const base = `piattaforma:${nome}`;
+  if (passo === 'ancora') return [`${base}:ancora`];
   const v = String(versione || '').trim();
   const pezzo = v.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 60);
   if (!v) return [`${base}:senza-versione`];
