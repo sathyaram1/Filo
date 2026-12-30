@@ -468,6 +468,7 @@ service cloud.firestore {
       allow create: if isAdmin() && localOnlyValido(request.resource.data) && localApprovalValido(request.resource.data)
         && localMergesValido(request.resource.data)
         && waitsForValido(request.resource.data)
+        && request.resource.data.get('sicurezza', false) is bool
         // `inCoda` (#1515): il segno che la coda delle routine legge. Lo scrive solo il server, a ogni cambio di stato.
         // `riservato`, `tipo`, `unisce` e `unitoIn`: il segno che segue il testo riservato, la segnalazione, gli originali
         // di un pacchetto e il loro rimando (#2270: il pacchetto lo fa nascere solo il server). Come la fiducia, li scrive
