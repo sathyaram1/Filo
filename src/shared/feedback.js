@@ -1061,7 +1061,10 @@
     'clientIdHash', 'createdAt', 'domandaId', 'domandeBloccanti', 'fiducia', 'fiduciaDa', 'genitori', 'localApproval', 'localMerges', 'localOnly',
     'mittenteClasse', 'mittenteRuolo', 'name', 'parentId', 'pipeline',
     'priority', 'priorityManual', 'reopenRequests', 'resolvedAt', 'restaLocale',
-    'resolvedInVersion', 'reviewDecision', 'reviewedAt', 'senderProof', 'seq', 'stalls',
+    'resolvedInVersion', 'reviewDecision', 'reviewedAt',
+    // Dicono a chi pubblica la scheda cosa non deve uscire (#3790): senza, un riservato chiuso andrebbe in bacheca.
+    'riservato', 'sicurezza',
+    'senderProof', 'seq', 'stalls',
     'starred', 'status', 'statusPublic', 'statusReason', 'subSeq', 'text',
     'title', 'url', 'userAgent', 'userNote', 'verifiedAt', 'votes',
     'updatedAt', 'waitsFor', 'walletPseudonym', 'workingResets', 'workingSince',
