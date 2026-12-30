@@ -1839,6 +1839,7 @@
         position: 'absolute', left: '50%', top: '12px', transform: 'translateX(-50%)',
         background: 'rgba(0,0,0,0.75)', color: '#fff', font: '12px/1.4 system-ui, sans-serif',
         padding: '6px 10px', borderRadius: '6px', pointerEvents: 'none', cursor: cursorRule,
+        zoom: global.SN_PUNTI_FINESTRA.zoom(document.documentElement), // la scritta resta ingrandita
       });
       overlay.appendChild(hint);
 
