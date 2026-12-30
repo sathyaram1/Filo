@@ -3920,7 +3920,7 @@
       const conNome = primaLibera(ESEMPI_CON_NOME, m);
       return `Non riconosco il tasto «${r.nome}»: usa una lettera, una cifra o un nome come Spazio, Invio, Esc, Tab, Su, Giù, F1…${conNome ? ` (es. ${conNome})` : ''}.`;
     }
-    if (r.tipo === 'sistema') return `${r.nome} se la prende il sistema operativo e non arriverebbe mai a questo modulo: scegline un'altra${perEsempio}.`;
+    if (r.tipo === 'sistema') return `${r.nome} se la prende il sistema operativo (${r.cosa}) e non arriverebbe mai a questo modulo: scegline un'altra${perEsempio}.`;
     if (r.tipo === 'altgr') return `${r.nome} su Windows è anche AltGr, che scrive caratteri come € e @: scegline un'altra${perEsempio}.`;
     if (r.tipo === 'browser') return TASTI.testoRifiutoFilo(r, TASTI.piattaforma()).replace(/\.$/, `${perEsempio}.`);
     if (r.tipo === 'simbolo') {
