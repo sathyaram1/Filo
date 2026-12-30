@@ -89,6 +89,7 @@ class VistaCheVa : ShadowWebView() {
     override fun evaluateJavascript(script: String, poi: ValueCallback<String>?) {
         val dove = storia.lastOrNull().orEmpty()
         val testo = Testi[dove]
+        Lanciati += dove to script
         val risposta = when {
             testo == null -> null
             script == Sonda.STATO -> JSONObject.quote(
