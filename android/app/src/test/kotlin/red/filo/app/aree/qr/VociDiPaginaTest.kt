@@ -69,13 +69,9 @@ class VociDiPaginaTest {
     fun `la misura dice volte, codici, secondi e batteria, e un trattino se il telefono non dice quanta ne ha`() = runBlocking {
         val codici = Qr.di(servizi).codici
         assertEquals("Mai", valore("Fotocamera accesa oggi"))
-        // Il conto si scrive in sottofondo: letto subito, su una macchina lenta non c'era ancora.
-        suspend fun aspetta(quante: String) = withTimeout(10_000) { voce("Fotocamera accesa oggi").valore.first { it?.startsWith(quante) == true } }
         codici.conta(true, 1_400)
-        aspetta("1 volta")
-        assertEquals("1 volta, 1 con un QR, 1 s, batteria –", valore("Fotocamera accesa oggi"))
+        assertEquals("1 volta, 1 con un QR, 1 s, batteria –", misura("1 volta"))
         repeat(30) { codici.conta(false, 2_000) }
-        aspetta("31 volte")
         // Mezza carica di una batteria da 5.000 mAh: intera sono 69.300 joule, e 61,4 secondi a un watt ne prendono 61,4.
         batteria.setIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER, 2_500_000)
         batteria.setIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY, 50)
