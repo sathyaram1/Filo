@@ -321,7 +321,7 @@
     }
     return host;
   }
-  const INDIRIZZO = /^(?:[a-z][a-z0-9+.-]*:\/\/|git\+|(?:github|gitlab|bitbucket|gist):|[\w.-]+@[\w.-]+:)/i;
+  const INDIRIZZO = /^(?:@?[\w./-]+@)?(?:[a-z][a-z0-9+.-]*:\/\/|git\+|(?:github|gitlab|bitbucket|gist):)|^[\w.-]+@[\w.-]+:/i;
   const LOCALE = /^(?:\.{1,2}(?:[\\/]|$)|[\\/]|~|[A-Za-z]:[\\/]|file:)|\.(?:tgz|tar\.gz|tar|zip|whl)$/i;
 
   // Toglie la versione: `express@4`, `@scope/nome@1`, `requests==2.0`, `requests[socks]>=2`, `nome@npm:altro`.
