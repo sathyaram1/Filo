@@ -67,7 +67,7 @@ test('uno zip scaricato: dai Download all\'elenco, un file aperto senza estrarlo
     expect(existsSync(join(scaricato, '..', 'ALL_03_def_v2.pdf')), 'aprirlo non lo estrae').toBe(false);
 
     const dove = join(scaricato, '..', 'pratica_2231');
-    await page.locator('[data-strumento="estrai"]').click();
+    await page.locator('[data-elemento="estrai"]').click();
     await expect(avviso(page, 'Estratti 3 file in «pratica_2231»')).toBeVisible({ timeout: 15_000 });
     expect(readFileSync(join(dove, 'lettera.txt'), 'utf8')).toBe(PRATICA['pratica/lettera.txt']);
     expect(existsSync(join(dove, 'tavole', 'pianta.pdf'))).toBe(true);
@@ -108,7 +108,7 @@ test('un archivio protetto: la password sbagliata lo dice, quella giusta lo apre
   await campo.fill('giusta');
   await campo.press('Enter');
   await expect(riga(page, 'uno.txt')).toBeVisible({ timeout: 15_000 });
-  await page.locator('[data-strumento="estrai"]').click();
+  await page.locator('[data-elemento="estrai"]').click();
   await expect(avviso(page, 'Estratti 2 file')).toBeVisible({ timeout: 15_000 });
   expect(readFileSync(join(dir, 'segreto', 'due.txt'), 'utf8')).toBe('secondo');
 });
@@ -225,7 +225,7 @@ test('un programma dentro l\'archivio non si estrae e non si apre senza la doman
   await app.evaluate(({ shell }) => { globalThis.__aperti = []; shell.openPath = async (p) => { globalThis.__aperti.push(p); return ''; }; });
   const page = await apri(app, file);
   await expect(riga(page, 'setup.exe')).toContainText('Programma');
-  await page.locator('[data-strumento="estrai"]').click();
+  await page.locator('[data-elemento="estrai"]').click();
   await expect.poll(() => confirmText(page)).toContain('setup.exe');
   await clickConfirm(page, 'cancel');
   expect(readdirSync(dir)).toEqual(['giochi.zip']);
@@ -248,7 +248,7 @@ test('un programma che si traveste nell\'archivio, nel nome o nel contenuto, fa 
   await riga(page, nome).click();
   await expect.poll(() => confirmText(page)).toContain('fattura.exe');
   await clickConfirm(page, 'cancel');
-  await page.locator('[data-strumento="estrai"]').click();
+  await page.locator('[data-elemento="estrai"]').click();
   await expect.poll(() => confirmText(page)).toContain('Estrarre un programma?');
   await clickConfirm(page, 'cancel');
   expect(await aperti()).toEqual([]);
