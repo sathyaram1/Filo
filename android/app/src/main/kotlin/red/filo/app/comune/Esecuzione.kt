@@ -25,9 +25,9 @@ class Eseguita(val evento: Evento, val esito: EsitoAzione)
  */
 suspend fun Servizi.esegui(azione: Azione, argomenti: JSONObject, daFuori: Boolean, scritta: Long = System.currentTimeMillis(), domanda: Long? = null): Eseguita {
     val esito = when (regola(azione, diAltriQui = daFuori, diAltri = daFuori)) {
-        Regola.FA -> azione.fai(argomenti, scritta)
+        Regola.FA -> azione.fai(argomenti, scritta, !daFuori)
         Regola.MAI -> EsitoAzione.NonRiuscita("Non l'ho fatto: dopo un testo scritto da altri questo non può partire")
-        Regola.CHIEDE, Regola.CHIEDE_PER_INTERO -> azione.anteprima(azione.puliti(argomenti, scritta))?.cheAspetta(azione.nome) ?: EsitoAzione.NonRiuscita(NON_CAPITO)
+        Regola.CHIEDE, Regola.CHIEDE_PER_INTERO -> azione.anteprima(azione.puliti(argomenti, scritta, !daFuori))?.cheAspetta(azione.nome) ?: EsitoAzione.NonRiuscita(NON_CAPITO)
     }
     return Eseguita(filo.aggiungi(esito.nelFilo(azione.nome, domanda, daFuori)), esito)
 }
