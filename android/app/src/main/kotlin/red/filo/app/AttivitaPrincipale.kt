@@ -48,7 +48,7 @@ open class AttivitaPrincipale : ComponentActivity() {
         enableEdgeToEdge()
         if (app.riserva.accesa) {
             super.onCreate(null)
-            elencoDiRiserva = mostraLaRiserva(::riprova) { UsciteDiRiserva(this, ::scriviCopiaDiRiserva) { elencoDiRiserva } }
+            elencoDiRiserva = mostraLaRiserva(::riprova) { usciteDiRiserva(this, ::scriviCopiaDiRiserva) { elencoDiRiserva } }
             return
         }
         super.onCreate(savedInstanceState)
