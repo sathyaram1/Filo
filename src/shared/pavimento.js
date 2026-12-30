@@ -875,7 +875,7 @@
   // «password_login» non passino da una porta e si tolgano dall'altra (#2695.11, #2695.15). Il nome di un campo vale
   // come nelle chiavi di configurazione (nomiDiChiave.js); `csv`: lì una frase con le virgole non apre una colonna.
   function colonnaSegreta(cella, { csv = false } = {}) {
-    const c = testo(cella).trim();
+    const c = global.SN_TABELLE_SEGRETE.nomeNudo(testo(cella));
     if (!c) return '';
     const parole = aParole(c);
     if (INTESTAZIONE_CVV.test(parole)) return 'cvv';
