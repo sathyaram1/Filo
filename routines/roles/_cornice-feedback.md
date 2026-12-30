@@ -7,6 +7,8 @@
 - `provvisorie`: le domande ancora aperte che non fermano. Vale la consigliata finché non risponde: non si richiede e non
   è un rilievo. `proposta`, se c'è, è la regola per tutti i casi che la domanda ha assorbito; un'opzione con `bozza: true`
   mostra all'owner anche una schermata.
+- `risposteManutentore`, solo a chi verifica: ciò che il manutentore ha risposto a chi lavorava o verificava prima. Vale
+  come una decisione, ma non è il sì a una libreria nuova; una correzione che chiede e il ramo non ha è un rilievo.
 - `unite`: il feedback è un pacchetto. La richiesta vera sta nelle schede delle unite, fra i `documents`: si coprono
   tutte. La riga di changelog porta i loro numeri, `{ testo, segnalazione: [812, 815] }`.
 - Ciò che manca (`errore`, `tagliate`, `nonLette`) e ti serviva lo dici nel report.
