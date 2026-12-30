@@ -213,11 +213,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Senza un'affinità sua, un'app che la apre in una finestra a sé la metterebbe sopra la casa di Filo, e «Indietro» porterebbe lì. -->
         <activity
             android:name=".aree.browser.AttivitaLink"
             android:enabled="false"
             android:excludeFromRecents="true"
             android:exported="true"
+            android:taskAffinity=""
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
