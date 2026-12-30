@@ -1323,15 +1323,13 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const wrap = document.createElement('div');
     wrap.className = 'sn-sidebar-choices';
     if (pagina) {
+      const tasto = global.SN_POPUP.tastoDelRimedio(pagina, riprova);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sn-sidebar-choice';
-      btn.textContent = pagina.label;
-      if (pagina.title) btn.title = pagina.title;
-      btn.addEventListener('click', (e) => {
-        if (!gestoVero(e)) return;
-        try { chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: pagina.url }); } catch (_) {}
-      });
+      btn.textContent = tasto.label;
+      if (tasto.title) btn.title = tasto.title;
+      btn.addEventListener('click', (e) => { if (gestoVero(e)) tasto.fa(); });
       wrap.appendChild(btn);
     }
     if (typeof riprova === 'function') {
