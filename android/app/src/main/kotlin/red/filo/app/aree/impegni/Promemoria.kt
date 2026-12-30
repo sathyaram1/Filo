@@ -24,9 +24,6 @@ private const val COME = "AAAA-MM-GGTHH:MM, nell'ora del telefono"
 
 private fun JSONObject.testo(nome: String) = if (isNull(nome)) null else optString(nome).pulito().ifEmpty { null }
 
-private fun quale(r: RigaImpegno) = r.chiave.take(8)
-
-/** [passato]: ciò che il modello ha scritto si capisce, ma è già andato. */
 private sealed interface Ora {
     data object NonDetta : Ora
     data class Di(val quando: Long) : Ora
