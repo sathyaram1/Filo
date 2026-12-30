@@ -8,6 +8,12 @@
   --lv-velo: color-mix(in srgb, var(--lv-testo) 12%, transparent);
   --lv-velo-forte: color-mix(in srgb, var(--lv-testo) 22%, transparent);
   --lv-rialzo: color-mix(in srgb, var(--lv-testo) 8%, var(--lv-fondo));
+  /* La colonna è quella degli altri lettori (colonnaStrumenti.css): qui prende i colori scuri. */
+  --sn-bg: var(--lv-rialzo);
+  --sn-fg: var(--lv-testo);
+  --sn-muted: var(--lv-piano);
+  --sn-border: var(--lv-velo);
+  --sn-hover: var(--lv-velo);
   position: absolute;
   inset: 0;
   color: var(--lv-testo);
