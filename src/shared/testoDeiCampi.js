@@ -215,9 +215,12 @@
   // { righe, unico, blocco, testa, fra }: `righe` le scritte che c'erano già sopra la casella, dalla più lontana; `unico`
   // quante delle più vicine servono perché di seguito compaiano una volta sola nella pagina (la barra «Mi piace,
   // Rispondi» è uguale sotto ogni messaggio, il messaggio può esserlo); `blocco` le scritte nate con la casella, i
-  // messaggi di una conversazione appena aperta o l'intestazione del modulo, e `testa` la prima; `fra` quante caselle
-  // uguali ci sono dopo l'ultima scritta.
+  // messaggi di una conversazione appena aperta o l'intestazione del modulo, e `testa` la prima; `elenco` se quella c'era
+  // già sopra, come il nome cliccato nell'elenco delle conversazioni; `tratto` vedi trattoDi; `fra` quante caselle uguali
+  // ci sono dopo l'ultima scritta.
   const RIGHE = 24;
+  // Un pulsante fra le scritte di `tratto`.
+  const TASTO = '>';
   const RIGA_LETTERE = 80;
   // Una scritta senza l'ora né i numeri, che cambiano da sé; vuota se non resta niente.
   function riga(s) {
