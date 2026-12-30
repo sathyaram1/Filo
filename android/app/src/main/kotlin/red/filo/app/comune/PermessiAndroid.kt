@@ -81,9 +81,33 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
             override fun onDestroy(owner: LifecycleOwner) {
                 val davanti = finestra === nuova
                 finestre -= nuova
-                if (davanti && !attivita.isChangingConfigurations) risposta?.complete(Unit)
+                if (davanti && !attivita.isChangingConfigurations) {
+                    risposta?.complete(Unit)
+                    daDire.value?.rispondi?.invoke(false)
+                }
             }
         })
+    }
+
+    override fun esiste(permesso: Permesso): Boolean = when (permesso) {
+        Permesso.FOTO_E_FILE -> contesto.dichiara(Manifest.permission.MANAGE_EXTERNAL_STORAGE)
+        Permesso.INSTALLARE -> contesto.dichiara(Manifest.permission.REQUEST_INSTALL_PACKAGES)
+        else -> permesso.diAndroid().firstOrNull()?.let(contesto::dichiara) ?: true
+    }
+
+    override val daDire = MutableStateFlow<DaAccettare?>(null)
+
+    override suspend fun accetta(dichiarazione: Dichiarazione): Boolean = withContext(Dispatchers.Main.immediate) { unoAllaVolta.withLock { haAccettato(dichiarazione) } }
+
+    private suspend fun haAccettato(dichiarazione: Dichiarazione): Boolean {
+        if (finestra == null) return false
+        val risposta = CompletableDeferred<Boolean>()
+        daDire.value = DaAccettare(dichiarazione) { risposta.complete(it) }
+        return try {
+            risposta.await()
+        } finally {
+            daDire.value = null
+        }
     }
 
     override fun stato(permesso: Permesso): StatoPermesso = when {
