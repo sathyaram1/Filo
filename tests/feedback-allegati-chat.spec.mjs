@@ -41,12 +41,12 @@ async function incolla(page, colori) {
   await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(colori.length, { timeout: 5000 });
 }
 
-// Quello che il modello legge nel giro dopo la conferma: l'ultima richiesta, senza le parti di sistema.
-async function esitoAlModello(app) {
-  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThan(1);
-  const chiamate = await chiamateAlModello(app);
-  return chiamate[chiamate.length - 1].filter((m) => m.role !== 'system')
-    .map((m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((c) => c.text || '').join('\n'))).join('\n');
+// Quello che il modello legge nel giro dopo la conferma: l'ultima richiesta, senza le parti di sistema. Si aspetta il
+// testo, non il numero di richieste: anche il giro con la conferma ancora aperta ne fa una.
+async function modelloLegge(app, atteso) {
+  await expect.poll(async () => ((await chiamateAlModello(app)).at(-1) || []).filter((m) => m.role !== 'system')
+    .map((m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((c) => c.text || '').join('\n'))).join('\n'),
+  { timeout: 15_000 }).toMatch(atteso);
 }
 
 async function conferma(page) {
