@@ -113,7 +113,8 @@ async function main() {
     const b = await B.trovaBiglietto();
     console.log(`${b.fiducia === 'fidato' ? 'Pulito' : 'Sporco'}: ${b.path}`);
     if (b.errore) console.log(`Stato non letto: ${b.errore}`);
-    if (b.inAttesa) console.log(`Letture esterne annotate solo in locale, non ancora ricevute dal server: ${b.inAttesa}.`);
+    if (b.stato && b.stato.lettureEsterne === true) console.log(`Ha letto il web, la posta o un connettore${b.stato.lettureEsterneMotivo ? ` (${String(b.stato.lettureEsterneMotivo).replace(/[\u0000-\u001f\u007f]/g, ' ')})` : ''}: ciò che apre non vale come scritto dall’owner.`);
+    if (b.inAttesa || b.esterneInAttesa) console.log(`Letture annotate solo in locale, non ancora ricevute dal server: ${(b.inAttesa || 0) + (b.esterneInAttesa || 0)}.`);
     if (b.riservatoInAttesa) console.log(`Letture di dati privati annotate solo in locale, non ancora ricevute dal server: ${b.riservatoInAttesa}.`);
     const motivi = (b.stato && Array.isArray(b.stato.sporcatoDa)) ? b.stato.sporcatoDa : [];
     for (const m of motivi) console.log(`  - ${new Date(Number(m.at) || 0).toISOString()} ${String(m.motivo || '').replace(/[\u0000-\u001f\u007f]/g, ' ')}`);
