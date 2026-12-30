@@ -71,11 +71,12 @@
   }
 
   // ── Il testo selezionato ──────────────────────────────────────────────────
-  // I nodi di testo che si leggono nella bolla, senza la barra dei tasti.
+  // I nodi di testo del messaggio nella bolla: né i tasti né le etichette delle fonti.
   function nodiDiTesto(el) {
     const out = [];
+    const fuori = `.dash-citata, ${global.SN_AZIONI_MESSAGGIO.NON_SCRITTO}`;
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
-      acceptNode: (n) => (n.parentElement && n.parentElement.closest('.dash-msg-azioni, button, .dash-citata') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      acceptNode: (n) => (n.parentElement && n.parentElement.closest(fuori) ?NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     for (let n = w.nextNode(); n; n = w.nextNode()) out.push(n);
     return out;
