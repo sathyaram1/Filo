@@ -23,6 +23,7 @@ process.env.CLAUDE_CONFIG_DIR = cartellaTemporanea('filo-claude-utente-');
 const {
   cartellaCloneServer, rigaCartellaDiPartenza, testoLavoroServer, serverCtx, readRoleInstructions,
 } = await import('../../scripts/dispatch.mjs');
+const { writeExpectation } = await import('../../scripts/lib/branch-integrity.mjs');
 const { dentroIlRepo } = await import('../../scripts/lib/dentro-il-repo.mjs');
 
 test('il clone del server non si committa: .gitignore lo esclude ovunque stia', () => {
