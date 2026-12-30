@@ -198,8 +198,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         testo = riga.testo
         campiScritti = campi
         precedenti = Ricordo.indirizzi(riga.storia)
-        rimessa = Rimessa(Punto.daTesto(riga.punto), campi)
-        vai(riga.indirizzo)
+        vai(riga.indirizzo, Rimessa(riga.indirizzo, Punto.daTesto(riga.punto), campi))
         _come.update { it.copy(titolo = riga.titolo) }
     }
 
