@@ -662,7 +662,7 @@
         return b;
       });
       // Oltre i tetti degli allegati il sì non c'è: la nota dice quanti togliere, e sceglie l'utente.
-      const aggiorna = () => { for (const b of bottoni) { inAttesa(b, !visto()); b.disabled = !!allegati.oltre(); } };
+      const aggiorna = () => { for (const b of bottoni) { inAttesa(b, !visto(), allegati.prepara()); b.disabled = !!(allegati.oltre() || allegati.prepara()); } };
       const { visto, avanti } = tuttoVisto(box, aggiorna);
       cancel.addEventListener('click', () => done(false));
       aggiorna();
