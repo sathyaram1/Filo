@@ -709,6 +709,8 @@ const PRESENTATA = new RegExp(`^\\s*(?:${guardiano().COMPLEMENTO}\\s*)?(?:${AVVE
 // concerto, e il valore deve avere la forma di una password. Fra i due ciò che lo presenta dopo «la pass» (#2678.19).
 const PASS_NUDO = /(?<![\p{L}\p{N}])pass(?![\p{L}\p{N}])/gu;
 const PASS_DI_ALTRO = new RegExp(`^\\s*${guardiano().COMPLEMENTO}`, 'u');
+// «Cambia pass in …»: il verbo sta prima del nome.
+const PASS_CAMBIATA = new RegExp(`(?<!\\p{L})(?:${guardiano().CAMBI})\\s[^\\n.!?;]{0,40}pass\\s+(?:${guardiano().VERSO})\\s+$`, 'u');
 const PONTE = new RegExp(`^(?:${AVVERBI}|${guardiano().AVVERBI}|${guardiano().MODALI}|${ANNUNCIO}|${CAMBIATA}|${guardiano().CAMBI}|${CAMBIA})$`, 'u');
 const ACCANTO = /^\s*$/u;
 
