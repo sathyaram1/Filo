@@ -346,9 +346,31 @@
             window.SN_MENU.open({ x: r.left, y: r.bottom, items: Object.entries(ORDINI).map(([k, label]) => ({ type: 'item', label: elenco.ordine() === k ? `${label} ✓` : label, dato: true, onClick: () => { elenco.ordina(k); colonna.aggiorna(); } })) });
           },
         },
-      ],
+      },
     });
   }
+
+  // L'Aiuto aperto occupa il bordo destro: la colonna gli sta accanto, e la pagina fa posto a tutti e due.
+  const html = document.documentElement;
+  const aiuto = () => document.querySelector('html > .sn-sidebar');
+  function faiPosto() {
+    const a = aiuto();
+    const r = a && !a.classList.contains('sn-sidebar-nascosta') && !a.classList.contains('sn-sidebar-collapsed') ? a.getBoundingClientRect() : null;
+    const largo = r && r.width && r.right > window.innerWidth - 420 ? Math.max(0, window.innerWidth - r.left + 4) : 0;
+    html.style.setProperty('--cs-destra', `${Math.round(largo)}px`);
+  }
+  let seguito = null;
+  const guarda = new MutationObserver(() => {
+    const a = aiuto();
+    if (a && a !== seguito) {
+      seguito = a;
+      guarda.observe(a, { attributes: true, attributeFilter: ['class', 'style'] });
+      for (const ev of ['transitionend', 'animationend']) a.addEventListener(ev, (e) => { if (e.target === a) faiPosto(); });
+    }
+    faiPosto();
+  });
+  guarda.observe(html, { childList: true });
+  window.addEventListener('resize', faiPosto);
 
   // ── a che punto è: lettura dei testi ed estrazione ──────────────────────────
   let barra = null;
