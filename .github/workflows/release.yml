@@ -309,7 +309,7 @@ jobs:
       - name: Token dell'app di pubblicazione (se configurata)
         id: app
         if: steps.check.outputs.should_release == 'true' && vars.FILO_PUBLISH_APP_ID != ''
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.12.0
         with:
           app-id: ${{ vars.FILO_PUBLISH_APP_ID }}
           private-key: ${{ secrets.FILO_PUBLISH_APP_KEY }}
