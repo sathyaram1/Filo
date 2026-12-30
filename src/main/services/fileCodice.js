@@ -143,7 +143,8 @@ async function dimentica(id, opz) {
 }
 
 // Una copia dove dice l'utente: il testo dato, o l'originale coi suoi byte. Il nome proposto dice quale dei due è.
-async function salvaCopia(id, { testo, formato, originale: orig = false, nome = '' } = {}, win, opz) {
+// `segui`: da lì in poi si modifica la copia, che entra nell'elenco (torna il suo `id`).
+async function salvaCopia(id, { testo, formato, originale: orig = false, nome = '', segui = false } = {}, win, opz) {
   const v = await voceDi(id);
   if (!v) return { ok: false, motivo: 'ignoto' };
   const o = orig ? (await Originali.leggi(v.percorso, opz)).originale : null;
