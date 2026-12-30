@@ -629,7 +629,7 @@ export function fixedReplyText(id, reply, conDomanda = false, proveDelGiro = nul
   if (reply && reply.controlloUnico) {
     const domanda = reply.outcome === 'provvisoria' ? ` La domanda ${reply.domanda || ''} non ferma il lavoro: vale la consigliata finché l'owner non risponde.`
       : conDomanda ? ' ATTENZIONE: la consegna portava una domanda ma il server non ha fermato il lavoro; la domanda è consegnata lo stesso.' : '';
-    return [`stato ${id}: consegnato, va al controllo di sicurezza senza un'altra verifica.${domanda}`, testoProveUscite(proveDelGiro)].filter(Boolean).join('\n');
+    return [`stato ${id}: consegnato, va avanti senza un'altra verifica: al controllo di sicurezza, o alla fusione se non gli serve.${domanda}`, testoProveUscite(proveDelGiro)].filter(Boolean).join('\n');
   }
   // «blocca»: false (#1577): la domanda è aperta e la correzione va in verifica con la consigliata.
   if (reply && reply.outcome === 'provvisoria') return `stato ${id}: consegnato, torna in coda per la verifica. La domanda ${reply.domanda || ''} non ferma il lavoro: vale la consigliata finché l'owner non risponde.`;
