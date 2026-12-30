@@ -191,9 +191,11 @@ test('nell’Aiuto sopra un sito: la stessa riga, e «Segnala» manda dopo la co
   await tasti(bolla).click();
   const conferma = await confermaNelloStrato(app, page);
   expect(await confirmText(conferma)).toContain(MOTIVO);
+  await fillConfirmInput(conferma, 'Corretta nell’Aiuto.');
+  await conferma.screenshot({ path: `${SHOTS}/rifiuto-aiuto-conferma.png` });
   await clickConfirm(conferma, 'ok');
   await expect(tasti(bolla)).toHaveText('Segnalato', { timeout: 10_000 });
-  expect((await segnalate(app))[0]).toContain(MOTIVO);
+  expect((await segnalate(app))[0]).toContain('Corretta nell’Aiuto.');
 });
 
 test('nella chat dei Mazzi: la stessa riga, anche riaprendo il mazzo', async ({ app, openTab }) => {
