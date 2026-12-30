@@ -298,7 +298,8 @@ async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
   let message = '';
   let suggestions = [];
   if (parsed && typeof parsed === 'object') {
-    message = String(parsed.message || '').trim();
+    const { nascondi } = globalThis.SN_RIFIUTO_MODELLO;
+    message = nascondi(parsed.message || '').trim();
     if (Array.isArray(parsed.suggestions)) {
       suggestions = parsed.suggestions
         .map((s) => ({
