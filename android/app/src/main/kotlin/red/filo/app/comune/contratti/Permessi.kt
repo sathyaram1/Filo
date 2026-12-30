@@ -1,16 +1,36 @@
 package red.filo.app.comune.contratti
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
 /** Ciò che Filo può vedere o fare solo se glielo si lascia. Niente si chiede all'avvio: solo quando serve. */
 interface Permessi {
     fun stato(permesso: Permesso): StatoPermesso
 
     /**
-     * Chiede e aspetta la risposta. Chi chiama ha già mostrato il [Permesso.motivo] nella riga che è stata toccata. Dove
-     * Android vuole un interruttore in una sua pagina la apre, e dice quale riga toccare con [Permesso.guida]. Il componente
-     * legato al permesso lo accende da sé, e dopo un no lo rispegne.
+     * Chiede e aspetta la risposta. Chi chiama ha già mostrato il [Permesso.motivo] nella riga che è stata toccata. Se il
+     * permesso ha una [dichiarazione], prima di Android la mostra Filo, e un «Non ora» finisce lì: dà
+     * [StatoPermesso.MAI_CHIESTO], anche se Android aveva già detto di no. Dove Android vuole un interruttore in una sua pagina la apre, e dice quale riga toccare con [Permesso.guida]. Il componente legato al
+     * permesso lo accende da sé, e dopo un no lo rispegne.
      */
     suspend fun chiedi(permesso: Permesso): StatoPermesso
+
+    /** Falso se questa edizione non può averlo: allora la voce che lo propone non si mostra. */
+    fun esiste(permesso: Permesso): Boolean = true
+
+    /** Mostra cosa sta per uscire dal telefono e aspetta un sì, per ciò che parte senza un permesso di Android. */
+    suspend fun accetta(dichiarazione: Dichiarazione): Boolean = true
+
+    /** La dichiarazione che aspetta una risposta. La disegna la finestra davanti, sopra qualunque schermata. */
+    val daDire: StateFlow<DaAccettare?> get() = NIENTE_DA_DIRE
 }
+
+private val NIENTE_DA_DIRE = MutableStateFlow<DaAccettare?>(null)
+
+/** Cosa Filo legge, perché e dove va: il Play Store la vuole subito prima di ogni permesso delicato, e in parole piene. */
+data class Dichiarazione(val titolo: String, val testo: String)
+
+class DaAccettare(val dichiarazione: Dichiarazione, val rispondi: (Boolean) -> Unit)
 
 /** [IN_PARTE]: solo alcune foto. Chiedere ancora le fa cambiare. */
 enum class StatoPermesso { DATO, IN_PARTE, MAI_CHIESTO, NEGATO }
@@ -35,3 +55,41 @@ enum class Permesso(val motivo: String, val guida: String? = null) {
     CASA("Fai di Filo la casa", "Scegli Filo come app iniziale"),
     ASSISTENTE("Chiama Filo da sopra le altre app", "Scegli Filo come assistente"),
 }
+
+/** Nulla dove non si legge niente di chi lo usa. Ogni frase è collegata al codice in android/play/garanzie.md. */
+val Permesso.dichiarazione: Dichiarazione?
+    get() = when (this) {
+        Permesso.PERSONE -> Dichiarazione(
+            "Filo legge la tua rubrica",
+            "Filo legge nomi, numeri, email e aziende dei tuoi contatti, per trovare una persona mentre scrivi, chiamarla o scriverle. La rubrica resta su " +
+                "questo telefono. Il nome e il numero di chi chiami, o a cui scrivi, con Filo vanno ad Anthropic con le domande dei tre giorni dopo. " +
+                "Se «Impara di notte» è acceso, di notte esce il nome di chi hai aperto dopo una ricerca a vuoto.",
+        )
+        Permesso.USO_DELLE_APP -> Dichiarazione(
+            "Filo legge quali app usi",
+            "Filo legge quali app apri e a che ora, anche quando è chiuso, per metterti sotto il dito quelle che ti servono adesso. Resta su questo telefono. " +
+                "Se «Impara di notte» è acceso, quale app hai aperto dopo una ricerca a vuoto arriva ad Anthropic, che cerca la parola giusta.",
+        )
+        Permesso.NOTIFICHE -> Dichiarazione(
+            "Filo legge le tue notifiche",
+            "Filo legge le notifiche di tutte le app, anche quando è chiuso: chi scrive, cosa c'è scritto e l'ora, per raccoglierle nel filo. Restano su questo " +
+                "telefono. Vanno ad Anthropic solo se accendi «Togli il rumore dalle notifiche», che prima ti dice cosa manda, o se ne porti una in una domanda. Copre i codici che riconosce, e di banche, pagamenti e salute segna solo che è arrivata una notifica.",
+        )
+        Permesso.FOTOCAMERA -> Dichiarazione(
+            "Filo usa la fotocamera",
+            "Quando inquadri qualcosa con Filo aperto, la fotocamera si accende due secondi al massimo e cerca un codice QR. Le immagini non si salvano e non escono dal telefono.",
+        )
+        Permesso.MICROFONO -> Dichiarazione(
+            "Filo ascolta quando parli",
+            "Filo registra la tua voce mentre detti, per scriverla al posto tuo. La registrazione va a OpenRouter, che la fa trascrivere, e da questo telefono si cancella appena è scritta.",
+        )
+        Permesso.FOTO -> Dichiarazione(
+            "Filo legge le tue foto",
+            "Filo legge foto e schermate di questo telefono, per trovarle quando le cerchi e per leggere i codici QR nelle schermate nuove. Restano qui: una foto esce solo se la alleghi a una domanda.",
+        )
+        Permesso.FOTO_E_FILE -> Dichiarazione(
+            "Filo legge i tuoi file",
+            "Filo legge foto, documenti e altri file di questo telefono, per trovarli quando li cerchi. Restano qui: un file esce solo se lo alleghi a una domanda.",
+        )
+        else -> null
+    }

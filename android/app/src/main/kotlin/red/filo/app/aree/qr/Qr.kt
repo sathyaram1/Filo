@@ -105,6 +105,14 @@ object Qr : Area {
 
     internal fun permessoDi(quale: Impostazione<Boolean>) = if (quale == INQUADRATI) Permesso.FOTOCAMERA else Permesso.FOTO
 
+    /** Falso dove Filo non può avere le foto: lì si leggono solo quelle condivise, che non chiedono niente. */
+    internal fun leggeLeSchermate(servizi: Servizi) = servizi.permessi.esiste(Permesso.FOTO)
+
+    internal fun manca(servizi: Servizi, quale: Impostazione<Boolean>) =
+        permessoDi(quale).let { servizi.permessi.esiste(it) && servizi.permessi.stato(it) != StatoPermesso.DATO }
+
+    private fun nomeDelleSchermate(servizi: Servizi) = if (leggeLeSchermate(servizi)) "QR nelle schermate" else "QR nelle foto che condividi"
+
     override fun azioni(servizi: Servizi): List<Azione> = listOf(GuardaIQr(servizi))
 
     override fun proposte(servizi: Servizi): List<FonteDiProposte> = listOf(
@@ -132,15 +140,16 @@ object Qr : Area {
                 "Mai in tasca, a faccia in giù, mentre scrivi o tocchi, con poca batteria o se un'altra app la sta usando. ${Codici.PALLINO}",
         )
         val nelleSchermate = interruttore(
-            servizi, SCHERMATE, "QR nelle schermate",
-            "Quando fai una schermata, o condividi una foto con Filo, cerco se dentro c'è un QR. ${Codici.FOTO} Le foto che condividi le leggo anche senza permesso.",
+            servizi, SCHERMATE, nomeDelleSchermate(servizi),
+            if (leggeLeSchermate(servizi)) "Quando fai una schermata, o condividi una foto con Filo, cerco se dentro c'è un QR. ${Codici.FOTO} Le foto che condividi le leggo anche senza permesso."
+            else "Quando condividi una foto o una schermata con Filo, cerco se dentro c'è un QR.",
         )
         return if (haLaFotocamera(servizi)) listOf(inquadrati, nelleSchermate, misura) else listOf(nelleSchermate)
     }
 
     private fun interruttore(servizi: Servizi, quale: Impostazione<Boolean>, nome: String, spiegazione: String): VoceDiPagina {
         fun acceso() = servizi.impostazioni.leggi(quale)
-        fun manca() = servizi.permessi.stato(permessoDi(quale)) != StatoPermesso.DATO
+        fun manca() = manca(servizi, quale)
         val valore: Flow<String?> = combine(servizi.impostazioni.flusso(quale), di(servizi).codici.giro) { acceso, _ ->
             when {
                 !acceso -> "Spento"
@@ -177,7 +186,7 @@ object Qr : Area {
                 listOfNotNull(
                     if (di(servizi).codici.cEQualcosa.first()) voce("letti", "Codici QR letti", null, TipoDiVoce.PAGINA, Apertura.Schermata(ELENCO), "qr", "codice qr", "codici") else null,
                     if (haLaFotocamera(servizi)) voce("inquadrati", "QR che inquadri", "Pagina di Filo", TipoDiVoce.IMPOSTAZIONE, pagina, "qr", "codice qr", "leggere qr", "fotocamera qr") else null,
-                    voce("schermate", "QR nelle schermate", "Pagina di Filo", TipoDiVoce.IMPOSTAZIONE, pagina, "qr", "codice qr", "schermata"),
+                    voce("schermate", nomeDelleSchermate(servizi),"Pagina di Filo", TipoDiVoce.IMPOSTAZIONE, pagina, "qr", "codice qr", "schermata"),
                 ),
             )
         }

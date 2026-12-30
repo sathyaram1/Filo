@@ -18,13 +18,15 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONObject
+import red.filo.app.comune.CHIAVE_PUBBLICA_DEL_SERVER
+import red.filo.app.comune.DOCUMENTI_DEL_SERVER
 
 /** Gli stessi posti a cui chiede il Filo per computer. */
 internal class Indirizzi(
     val funzioni: HttpUrl = "https://europe-west1-filo-8b9cb.cloudfunctions.net/".toHttpUrl(),
     val identita: HttpUrl = "https://identitytoolkit.googleapis.com/v1/accounts:signUp".toHttpUrl(),
     val rinnovo: HttpUrl = "https://securetoken.googleapis.com/v1/token".toHttpUrl(),
-    val archivio: HttpUrl = "https://firestore.googleapis.com/v1/projects/filo-8b9cb/databases/(default)/documents/".toHttpUrl(),
+    val archivio: HttpUrl = DOCUMENTI_DEL_SERVER,
     val chiavi: HttpUrl = "https://openrouter.ai/api/v1/key".toHttpUrl(),
 )
 
@@ -66,7 +68,7 @@ internal class Servizio(private val dove: Indirizzi, http: OkHttpClient, private
         return when (risposta?.codice) { 200 -> true; 409 -> false; else -> null }
     }
 
-    private fun documenti(nome: String) = dove.archivio.newBuilder().addPathSegments(nome).addQueryParameter("key", CHIAVE_PUBBLICA)
+    private fun documenti(nome: String) = dove.archivio.newBuilder().addPathSegments(nome).addQueryParameter("key", CHIAVE_PUBBLICA_DEL_SERVER)
 
     private suspend fun conIdentita(richiesta: () -> Request.Builder): Risposta? {
         suspend fun prova(nuovo: Boolean) = identita(nuovo)?.let { manda(richiesta().header("Authorization", "Bearer $it").build()) }
@@ -91,7 +93,7 @@ internal class Servizio(private val dove: Indirizzi, http: OkHttpClient, private
         campo("id_token", "idToken").also { gettone = it }
     }
 
-    private fun conChiave(dove: HttpUrl) = dove.newBuilder().addQueryParameter("key", CHIAVE_PUBBLICA).build()
+    private fun conChiave(dove: HttpUrl) = dove.newBuilder().addQueryParameter("key", CHIAVE_PUBBLICA_DEL_SERVER).build()
     private fun JSONObject.inCorpo(): RequestBody = toString().toRequestBody(JSON)
 
     private suspend fun manda(richiesta: Request): Risposta? = suspendCancellableCoroutine { attesa ->
@@ -108,9 +110,6 @@ internal class Servizio(private val dove: Indirizzi, http: OkHttpClient, private
 
     private companion object {
         val JSON = "application/json".toMediaType()
-
-        /** Pubblica: dice solo di quale progetto si parla. La stessa di `src/main/auth/config.js`. */
-        const val CHIAVE_PUBBLICA = "AIzaSyDN_fpshLW_K78QLV0MMiX1gd-OfO7x-CY"
     }
 }
 

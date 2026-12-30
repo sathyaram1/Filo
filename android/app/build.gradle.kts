@@ -1,4 +1,5 @@
 import com.android.compose.screenshot.tasks.PreviewScreenshotUpdateTask
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -35,23 +36,33 @@ android {
 
     buildFeatures.compose = true
     testOptions.unitTests.isIncludeAndroidResources = true
+    // Il controllo di Google sulle costruzioni definitive vuole librerie sue, fuori da quelle con l'impronta.
+    lint.checkReleaseBuilds = false
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
 }
 
-// Google vieta nel Play Store un'app che agisce da sola nelle altre: tutto ciò che lo fa sta in src/mani, e con
-// -PfiloSenzaMani resta fuori, permesso compreso. La costruzione senza ha una cartella sua, o le due si pesterebbero i piedi.
-val senzaMani = providers.gradleProperty("filoSenzaMani").isPresent
-if (senzaMani) layout.buildDirectory = layout.projectDirectory.dir("build/senza-mani")
+// Due edizioni: «file», quella di partenza, e «play», senza ciò che Google non ammette nel Play Store. Le aree vietate stanno
+// in src/mani e src/soloFile e in «play» non entrano nel pacchetto, permessi compresi. Non sono varianti di AGP: ogni
+// compito cambierebbe nome (patterns/android-aree-e-contratti.md). Una cartella a testa, o si pesterebbero i piedi.
+val edizione = providers.gradleProperty("filoEdizione").getOrElse("file")
+require(edizione in listOf("file", "play")) { "filoEdizione è «file» o «play», non «$edizione»" }
+val perIlPlayStore = edizione == "play"
+if (perIlPlayStore) layout.buildDirectory = layout.projectDirectory.dir("build/play")
 android.sourceSets.named("main") {
-    if (senzaMani) {
-        kotlin.directories += "src/senzaMani/kotlin"
+    if (perIlPlayStore) {
+        kotlin.directories += "src/soloPlay/kotlin"
     } else {
-        kotlin.directories += "src/mani/kotlin"
+        kotlin.directories += listOf("src/mani/kotlin", "src/soloFile/kotlin")
         res.directories += "src/mani/res"
         assets.directories += "src/mani/assets"
     }
 }
-if (!senzaMani) androidComponents.onVariants { it.sources.manifests.addStaticManifestFile("src/mani/AndroidManifest.xml") }
+if (perIlPlayStore) {
+    // Le prove di un'area che qui non c'è non si possono compilare.
+    tasks.withType<KotlinCompile>().configureEach { listOf("mani", "aggiornamenti", "file").forEach { exclude("red/filo/app/aree/$it/**") } }
+} else {
+    androidComponents.onVariants { v -> listOf("mani", "soloFile").forEach { v.sources.manifests.addStaticManifestFile("src/$it/AndroidManifest.xml") } }
+}
 
 // Le prove sul telefono finto usano un'app finta: deve esserci già.
 tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach { dependsOn(":prova:installDebug") }

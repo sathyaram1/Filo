@@ -1,6 +1,8 @@
 package red.filo.app.aree.diventarecasa
 
+import android.app.AppOpsManager
 import android.app.Application
+import android.os.Process
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import red.filo.app.comune.Area
 import red.filo.app.comune.SenzaAree
@@ -74,11 +77,8 @@ class AvvisiTest {
         tocca(dice("Incolla la chiave di Filo"))
         dice("Fatto: la chiave va")
         tocca(dice(Permesso.USO_DELLE_APP.motivo))
-        assertEquals("prima si dice cosa toccare", emptyList<Permesso>(), servizi.permessi.chiesti)
-        tocca(dice("${Permesso.USO_DELLE_APP.guida} · Apri"))
         dice("Fatto: ora vedo quali app usi")
         tocca(dice(Permesso.NOTIFICHE.motivo))
-        tocca(dice("${Permesso.NOTIFICHE.guida} · Apri"))
         dice("Fatto: ora vedo le notifiche")
         tocca(dice(Permesso.CASA.motivo))
         dice("Fatto: il tasto casa ora porta qui")
@@ -99,6 +99,20 @@ class AvvisiTest {
         dice(Permesso.CASA.motivo)
         val trovate = servizi.aree.vociDiPagina.map { it.testo }
         assertTrue("$trovate", trovate.containsAll(listOf("Chiave", "Legge le notifiche")))
+    }
+
+    @Test
+    fun `dopo «Non ora» la riga torna com'era, e del blocco di Android si parla solo dopo averci provato`() {
+        shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode("android:access_restricted_settings", Process.myUid(), app.packageName, AppOpsManager.MODE_ERRORED)
+        val passo = PassoPermesso(servizi, Permesso.NOTIFICHE)
+        fun dopo(risposta: StatoPermesso) = runBlocking {
+            servizi.permessi.risposta = risposta
+            passo.avanti()
+            passo.testo("Proposta").first()
+        }
+        // Ciò che danno i permessi veri dopo «Non ora».
+        assertEquals("Proposta", dopo(StatoPermesso.MAI_CHIESTO))
+        assertEquals("Android tiene bloccata questa voce · Sblocca", dopo(StatoPermesso.NEGATO))
     }
 
     @Test

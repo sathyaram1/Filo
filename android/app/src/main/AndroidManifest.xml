@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Permessi e componenti di tutte le aree, dichiarati qui una volta. Un componente nasce spento, e chi lo accende lo dice
+<!-- Permessi e componenti di tutte le aree, dichiarati qui una volta: quelli che il Play Store non ammette stanno in
+     src/soloFile e src/mani. Un componente nasce spento, e chi lo accende lo dice
      comune/Componenti.kt; un permesso si chiede solo quando serve (comune/PermessiAndroid.kt).
      Regole: patterns/android-aree-e-contratti.md. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -9,28 +10,17 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Senza domanda: usare il microfono delle cuffie Bluetooth. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Foto e file: fino ad Android 12 basta leggere, dopo le foto hanno i loro permessi, tutte o solo alcune. Un PDF di
-         un'altra app da Android 11 si vede solo con l'accesso a tutti i file. -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Senza domanda: timer e sveglie nell'orologio, «Disinstalla» (la conferma la chiede il telefono). -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    <!-- Con questo «non chiudermi in sottofondo» è una domanda con un sì, invece di una pagina da cercare. -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:ignore="BatteryLife" />
 
     <!-- Un telefono senza uno di questi installa Filo lo stesso. -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
@@ -66,15 +56,14 @@
 
     <!-- I dati restano sul telefono: allowBackup ferma il backup di Google, regole_dati anche il passaggio a un telefono
          nuovo, che da Android 12 allowBackup non ferma più.
-         Senza usesCleartextTraffic Android non carica le pagine http, e Filo si offre di aprirle (AttivitaLink).
-         requestLegacyExternalStorage vale solo su Android 10: senza, lì un PDF di un'altra app non si vede in nessun modo. -->
+         Senza usesCleartextTraffic Android non carica le pagine http, e Filo si offre di aprirle (AttivitaLink). -->
     <application
         android:name=".FiloApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/regole_dati"
         android:fullBackupContent="false"
+        android:icon="@mipmap/icona"
         android:label="@string/nome_app"
-        android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:theme="@style/TemaFilo"
         android:usesCleartextTraffic="true">
@@ -111,15 +100,6 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
-
-        <!-- Acceso da subito, a differenza degli altri: non mostra niente, e gli scrive solo Android. -->
-        <receiver
-            android:name=".aree.aggiornamenti.EsitoInstallazione"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
 
         <!-- Solo i tipi che Filo sa leggere: comparire e poi dire di no è peggio che non esserci. Le immagini una per una,
              perché Android non apre un TIFF; un gruppo «image/*» trova Filo lo stesso. -->

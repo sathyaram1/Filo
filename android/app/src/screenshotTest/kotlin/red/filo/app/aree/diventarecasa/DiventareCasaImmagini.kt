@@ -61,7 +61,7 @@ fun LaPaginaDiFilo() = Foglio { Voci("Spento, ora è Nova") }
 @Composable
 fun LaPaginaSpiegaPrimaDiUscire() = AmbienteFilo(remember { Bozza() }) {
     val ambiente = LocalAmbiente.current
-    remember { ambiente.apri(Menu("Legge le notifiche", Permesso.NOTIFICHE.guida, listOf(VoceDiMenu("Apri") {})), Rect(0f, 500f, 1000f, 650f)) }
+    remember { ambiente.apri(Menu("Legge le notifiche", "Tocca Filo nell'elenco e spegni l'interruttore", listOf(VoceDiMenu("Apri") {})), Rect(0f, 500f, 1000f, 650f)) }
     Voci("Acceso")
 }
 
@@ -80,7 +80,7 @@ private fun Righe(vararg testi: String) = Foglio { Column(verticalArrangement = 
 @Aspetti
 @Composable
 fun LaRigaDelPrimoAvvio() = Righe(
-    Permesso.USO_DELLE_APP.motivo, "${Permesso.USO_DELLE_APP.guida} · Apri", "Fatto: ora vedo quali app usi", Permesso.NOTIFICHE.motivo,
+    Permesso.USO_DELLE_APP.motivo, "Fatto: ora vedo quali app usi", Permesso.NOTIFICHE.motivo,
     "Forse Android tiene bloccata questa voce · Sblocca", "Tocca i tre puntini in alto a destra, poi «Consenti impostazioni con restrizioni» · Apri", Permesso.CASA.motivo,
 )
 

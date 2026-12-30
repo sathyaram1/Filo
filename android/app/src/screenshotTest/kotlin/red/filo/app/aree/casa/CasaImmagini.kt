@@ -17,15 +17,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
+import kotlinx.coroutines.flow.MutableStateFlow
 import red.filo.app.AspettiInteri
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.componenti.AmbienteFilo
 import red.filo.app.comune.componenti.Barra
+import red.filo.app.comune.componenti.DaDire
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.contratti.AppInstallata
+import red.filo.app.comune.contratti.DaAccettare
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Permessi
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.dichiarazione
 import red.filo.app.finti.AppFinte
+import red.filo.app.finti.PermessiFinti
 import red.filo.app.finti.ServiziFinti
 import red.filo.app.finti.appFinta
 
@@ -45,10 +51,19 @@ private fun FotoDelTelefono(contenuto: @Composable (scuro: Boolean) -> Unit) {
 }
 
 @Composable
-private fun InCasa(quattro: List<AppInstallata?>, riga: NellaRiga? = null) {
+private fun InCasa(quattro: List<AppInstallata?>, riga: NellaRiga? = null, sopra: @Composable () -> Unit = {}) {
     val contesto = LocalContext.current
     val casa = remember { StatoDellaCasa(ServiziFinti(contesto, app = AppFinte(Quattro))) }
-    FotoDelTelefono { scuro -> AmbienteFilo(casa.servizi.bozza, sfondo = null) { DisegnoCasa(casa, VistaDellaCasa(quattro, riga), scuro) } }
+    FotoDelTelefono { scuro -> AmbienteFilo(casa.servizi.bozza, sfondo = null) { DisegnoCasa(casa, VistaDellaCasa(quattro, riga), scuro); sopra() } }
+}
+
+/** La dichiarazione più lunga, sopra la riga che l'ha aperta: coi caratteri al doppio si legge scorrendo. */
+@PreviewTest
+@AspettiInteri
+@Composable
+fun PrimaDiUnPermesso() = InCasa(Quattro, NellaRiga(Permesso.NOTIFICHE.motivo)) {
+    val cosa = Permesso.NOTIFICHE.dichiarazione!!.let { it.copy(testo = "${it.testo}\n\n${Permesso.NOTIFICHE.guida}.") }
+    DaDire(remember { object : Permessi by PermessiFinti() { override val daDire = MutableStateFlow<DaAccettare?>(DaAccettare(cosa) {}) } })
 }
 
 @PreviewTest
@@ -65,7 +80,7 @@ fun CasaConLaRiga() = InCasa(Quattro, NellaRiga(Permesso.USO_DELLE_APP.motivo))
 @PreviewTest
 @AspettiInteri
 @Composable
-fun CasaConLaRigaPiuLunga() = InCasa(Quattro, NellaRiga("${Permesso.NOTIFICHE.guida} · Apri"))
+fun CasaConLaRigaPiuLunga() = InCasa(Quattro, NellaRiga("Tocca i tre puntini in alto a destra, poi «Consenti impostazioni con restrizioni» · Apri"))
 
 @PreviewTest
 @AspettiInteri

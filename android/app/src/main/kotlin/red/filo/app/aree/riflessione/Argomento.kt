@@ -4,8 +4,11 @@ import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import red.filo.app.comune.PER_IL_PLAY_STORE
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.Dichiarazione
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Rientro
 
@@ -54,7 +57,8 @@ internal class Argomento(
     }
 }
 
-internal val ACCESA = Impostazione.siNo("riflessione.accesa", true, Rientro.DA_RIACCENDERE)
+/** Manda fuori cose che nessuno ha scritto a Filo: il Play Store vuole un sì prima, e lì parte spenta. */
+internal val ACCESA = Impostazione.siNo("riflessione.accesa", !PER_IL_PLAY_STORE, Rientro.DA_RIACCENDERE)
 
 /** I nomi degli argomenti spenti, con le virgole: uno che nasce dopo parte acceso, come l'interruttore generale. */
 internal val SPENTI = Impostazione.testo("riflessione.spenti")
@@ -82,4 +86,14 @@ internal fun Servizi.accendi(acceso: Boolean, argomento: String? = null) {
         impostazioni.scrivi(SPENTI, (if (acceso) spenti - argomento else spenti + argomento).joinToString(","))
     }
     if (argomento == null || acceso) impostazioni.scrivi(ACCESA, acceso)
+}
+
+/** [accendi], detto prima cosa uscirà dal telefono. → falso se la risposta è «Non ora», e non cambia niente. */
+internal suspend fun Servizi.accendiSeAccetta(argomento: String? = null): Boolean {
+    val spenti = impostazioni.leggi(SPENTI).nomi()
+    val quali = argomentiPossibili(Argomento.tutti(contesto)).first().filter { if (argomento == null) it.nome !in spenti else it.nome == argomento }
+    val testo = "Di notte, col telefono in carica, Filo manda ad Anthropic ${quali.joinToString(", e ") { it.esce }}. Serve a imparare come cerchi. La mattina leggi nel filo cosa ha imparato, e ogni cosa si annulla."
+    if (quali.isNotEmpty() && !permessi.accetta(Dichiarazione("Filo impara di notte", testo))) return false
+    accendi(true, argomento)
+    return true
 }

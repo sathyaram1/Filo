@@ -10,13 +10,17 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import red.filo.app.AttivitaPrincipale
+import red.filo.app.comune.PER_IL_PLAY_STORE
 import red.filo.app.comune.archivio.RigaImparata
 import red.filo.app.comune.archivio.RigaNotte
 import red.filo.app.comune.componenti.AmbienteFilo
@@ -33,7 +37,7 @@ class CoseImparateTest {
     @get:Rule
     val schermo = createAndroidComposeRule<AttivitaPrincipale>()
 
-    private val servizi by lazy { ServiziFinti(schermo.activity, listOf(Riflessione)) }
+    private val servizi by lazy { ServiziFinti(schermo.activity, listOf(Riflessione)).also { it.impostazioni.scrivi(ACCESA, true) } }
     private val giorno = "2026-03-11"
 
     @Before
@@ -83,5 +87,26 @@ class CoseImparateTest {
         assertEquals(listOf("Acceso", "Acceso"), stato())
         parole.alTocco()
         assertEquals(listOf("Acceso", "Spento"), stato())
+    }
+
+    /** Lo promettono l'informativa e le risposte per Google: senza un sì, di notte non esce niente. */
+    @Test
+    fun `nel Play Store parte spento, e si accende solo dopo Accetto`() = runBlocking {
+        servizi.impostazioni.azzera(ACCESA)
+        fun accesa() = servizi.impostazioni.leggi(ACCESA)
+        assertEquals(!PER_IL_PLAY_STORE, accesa())
+        servizi.impostazioni.scrivi(ACCESA, false)
+        val generale = Riflessione.vociDiPagina(servizi).first()
+        val aParole = servizi.aree.azioni.single { it.nome == IMPARA_DI_NOTTE }
+        val strade = listOf<suspend () -> Unit>({ generale.alTocco() }, { aParole.esegui(JSONObject().put("acceso", true)) })
+        for (strada in strade) {
+            servizi.permessi.diceAccetto = false
+            strada()
+            assertFalse("«Non ora» la lascia spenta", accesa())
+            servizi.permessi.diceAccetto = true
+            strada()
+            assertTrue(accesa())
+            servizi.impostazioni.scrivi(ACCESA, false)
+        }
     }
 }

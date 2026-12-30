@@ -21,9 +21,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaFrase
+import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.componenti.menuDelMessaggio
 import red.filo.app.comune.componenti.menuDelPezzo
+import red.filo.app.comune.componenti.perSegnalare
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAnnulla
@@ -87,7 +89,8 @@ private val ORA = DateTimeFormatter.ofPattern("HH:mm", Locale.ITALIAN)
 private fun Messaggio(servizi: Servizi, evento: Evento, sotto: SottoIlMessaggio?, togli: () -> Unit) {
     val contesto = LocalContext.current
     val quando = "Oggi, ${ORA.format(Instant.ofEpochMilli(evento.quando).atZone(ZoneId.systemDefault()))}"
-    val menu = remember(evento) { menuDelMessaggio(contesto, evento.cosa, quando, togli) }
+    val ambiente = LocalAmbiente.current
+    val menu = remember(evento, ambiente) { menuDelMessaggio(contesto, evento.cosa, quando, togli, segnala = servizi.perSegnalare(evento.cosa, ambiente)) }
     val menuDi = remember { { nome: String, pezzo: Allegato -> menuDelPezzo(contesto, nome, pezzo) } }
     val azione = evento.cosa as? CosaNelFilo.Azione
     var annullo by remember { mutableStateOf<EsitoAnnulla?>(null) }

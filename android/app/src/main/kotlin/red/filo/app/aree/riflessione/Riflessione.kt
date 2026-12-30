@@ -52,13 +52,13 @@ object Riflessione : Area {
             },
             stato = { "Rientra nel tetto di spesa del telefono. La prima notte guarda tutte le app, e costa di più.".takeIf { siPaga(servizi) } },
             menu = { modelli(servizi) },
-        ) { servizi.accendi(!servizi.impostazioni.leggi(ACCESA)) }
+        ) { if (servizi.impostazioni.leggi(ACCESA)) servizi.accendi(false) else servizi.accendiSeAccetta() }
         val uno = argomenti.map { a ->
             VoceDiPagina(
                 Posto.COSA_VEDE_FILO, a.titolo, a.spiegazione,
                 valore = combine(accesa, spenti) { si, no -> seAcceso(si && a.nome !in no.nomi()) },
                 siVede = servizi.argomentiPossibili(argomenti).map { a in it },
-            ) { servizi.accendi(servizi.argomentiAccesi(argomenti).first().none { it.nome == a.nome }, a.nome) }
+            ) { if (servizi.argomentiAccesi(argomenti).first().any { it.nome == a.nome }) servizi.accendi(false, a.nome) else servizi.accendiSeAccetta(a.nome) }
         }
         val cose = VoceDiPagina(
             Posto.COSA_VEDE_FILO, COSE, "Tutte le parole e le preferenze imparate di notte. Ognuna si annulla, e una annullata non torna.",

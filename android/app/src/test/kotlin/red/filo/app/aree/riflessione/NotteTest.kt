@@ -94,7 +94,7 @@ class NotteTest {
         override fun correzioni(servizi: Servizi) = filtro
     }
     private val modello = Finto { "$FINE" }
-    private val servizi = ServiziFinti(ApplicationProvider.getApplicationContext(), listOf(Riflessione, conIlFiltro), modello = modello)
+    private val servizi = ServiziFinti(ApplicationProvider.getApplicationContext(), listOf(Riflessione, conIlFiltro), modello = modello).also { it.impostazioni.scrivi(ACCESA, true) }
     private val zona = ZoneId.systemDefault()
     private var giorno = LocalDate.of(2026, 3, 11)
     private val alleTre get() = giorno.atTime(3, 0).atZone(zona).toInstant().toEpochMilli()

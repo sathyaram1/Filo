@@ -17,6 +17,7 @@ import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.PassoDiAvvio
 import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.Risultati
+import red.filo.app.comune.contratti.Segnalazioni
 import red.filo.app.comune.contratti.Trovatore
 import red.filo.app.comune.contratti.VoceDiMenu
 
@@ -63,6 +64,9 @@ interface Area {
     /** Chi legge e conserva le notifiche, e chi decide se devono suonare: ognuno lo porta un'area sola. */
     fun registroNotifiche(servizi: Servizi): RegistroDelleNotifiche? = null
     fun filtro(servizi: Servizi): FiltroDelleNotifiche? = null
+
+    /** A chi si segnala una risposta: lo porta un'area sola. */
+    fun segnalazioni(servizi: Servizi): Segnalazioni? = null
 
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null

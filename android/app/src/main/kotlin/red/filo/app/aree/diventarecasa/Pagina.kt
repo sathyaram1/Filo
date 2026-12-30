@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -97,13 +98,16 @@ private fun voceNotifiche(servizi: Servizi): VoceDiPagina {
             "Un messaggio cancellato da chi l'ha mandato sparisce anche da qui, se la sua notifica era ancora nella tendina.",
         PassoDiAvvio.Quale.NOTIFICHE, "Fatto: ora vedo le notifiche",
     ) {
-        listOf(VoceDiMenu(if (attivo.senzaLimiti) "Posso restare attivo in sottofondo · Controlla" else "Il telefono può chiudermi in sottofondo · Evita") { attivo.apri() })
+        listOf(VoceDiMenu(if (attivo.senzaLimiti) "Posso restare attivo in sottofondo · Controlla" else "Il telefono può chiudermi in sottofondo · Evita") {
+            attivo.guida?.let { Toast.makeText(servizi.contesto, it, Toast.LENGTH_LONG).show() }
+            attivo.apri()
+        })
     }
 }
 
 private fun vocePersone(servizi: Servizi) = vocePermesso(
     servizi, Permesso.PERSONE, "Cerca fra le persone",
-    "Scrivi un nome e Filo trova la persona nella rubrica. La rubrica resta sul telefono: di notte esce solo il nome di chi hai aperto, o contattato con Filo, dopo una ricerca a vuoto, e si spegne da «Impara di notte». Senza, la ricerca trova app e impostazioni.",
+    "Scrivi un nome e Filo trova la persona nella rubrica. La rubrica resta sul telefono. Escono il nome e il numero di chi chiami, o a cui scrivi, con Filo: vanno ad Anthropic con le domande dei tre giorni dopo. Di notte esce il nome di chi hai aperto, o contattato con Filo, dopo una ricerca a vuoto, e si spegne da «Impara di notte». Senza, la ricerca trova app e impostazioni.",
 )
 
 /**

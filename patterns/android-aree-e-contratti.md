@@ -31,6 +31,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `accesso` | il posto di chi non ha una chiave sua: se c'è, quanto resta, i modelli scelti dall'owner. Lo porta un'area sola, e lo usa chi manda le domande |
 | `registroNotifiche` | chi tiene le notifiche arrivate e ne scrive l'esito: lo porta l'ascolto |
 | `filtro` | chi decide cosa suona: l'ascolto lo chiama prima di ogni altra cosa. Lo porta un'area sola |
+| `segnalazioni` | chi manda a chi fa Filo una risposta segnalata: il menu della risposta mostra «Segnala» solo se c'è. Lo porta un'area sola |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
@@ -39,12 +40,8 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 - Due nomi uguali fra fonti, azioni, schermate o impostazioni fermano l'app alla
   prima prova, invece di coprirsi.
 - Un'area nuova è una cartella e una riga nell'elenco.
-- **L'area `mani` (usare le altre app) sta fuori da `src/main`**, in `android/app/src/mani/`,
-  col suo pezzo di manifesto, i suoi testi e le sue regole: Google vieta alle app di agire da
-  sole con quel permesso, e la versione per il Play Store si costruisce con `-PfiloSenzaMani`.
-  Niente in `src/main` la nomina, e tutto ciò che guida le altre app nasce lì dentro.
-  `android:test` costruisce anche senza, e cerca le tracce nell'APK. Le sue prove usano
-  l'app finta in `android/prova/`.
+- **Ciò che il Play Store non ammette sta fuori da `src/main`**, col suo pezzo di manifesto: vedi
+  «Le due edizioni». Le prove di `mani` usano l'app finta in `android/prova/`.
 - **La pagina di Filo** si apre con `Navigazione.PAGINA_DI_FILO`: la casa lo fa con la
   pressione lunga su un punto vuoto. Se una voce porta in una pagina di Android, `prima`
   dice cosa toccare lì. Uso delle app, notifiche e persone hanno già la loro voce, che
@@ -64,6 +61,21 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
   sé, con una sua `Proposta`: si leggerebbe due volte, e un no non basterebbe.
 - Una schermata sta da sé fra le barre di Android e sopra la tastiera. Con
   `finoAiBordi` disegna anche sotto, e fa posto lei a ciò che si tocca.
+
+## Le due edizioni
+
+Dallo stesso codice nascono «file», che si scarica dal sito, e «play» (`-PfiloEdizione=play`), con
+lo stesso nome tecnico. In «play» mancano dal pacchetto, permessi compresi, le aree `mani`
+(`app/src/mani/`), `aggiornamenti` e `file` (`app/src/soloFile/`): Google le fa rifiutare anche spente.
+
+- **Niente in `src/main` nomina un'area separabile**: entra da `aree/Separabili.kt`, che ha una versione
+  per edizione. Una voce che dipende da un permesso assente sparisce da sé.
+- **Un permesso nuovo va nell'elenco di `ManifestoTest`** e, se sta anche in «play», in
+  `android/play/permessi.md` con la sua ragione. Uno che Google non ammette va in
+  `src/soloFile/AndroidManifest.xml` e fra le tracce di `scripts/lib/android-edizioni.mjs`.
+- `android:test` costruisce e prova tutte e due, e cerca le tracce nel pacchetto «play».
+- **Chi cambia cosa legge o cosa manda Filo rilegge `android/play/garanzie.md`**: collega ogni frase
+  detta a Google e a chi scarica al codice che la rende vera.
 
 Le prove comuni (`app/src/test/.../comune/`) girano con un'app senza aree: riempirne una
 non le cambia mai, e se ne tocchi una stai rompendo un contratto. Le prove della tua area
@@ -280,6 +292,11 @@ ha ancora usato Filo. Un permesso si chiede con `servizi.permessi.chiedi(...)` d
 che ne dice il motivo, mai all'avvio. Chi guarda solo immagini chiede `FOTO`: `FOTO_E_FILE`
 apre tutti i file del telefono.
 
+**Un permesso che legge qualcosa dell'utente ha una `dichiarazione`** (`comune/contratti/Permessi.kt`):
+cosa legge, perché, dove va. `chiedi` la mostra prima della domanda di Android, e con «Non ora» la
+domanda non parte: lo vuole Google. Ciò che manda dati fuori senza un permesso, come la notte, usa
+`permessi.accetta(...)`.
+
 Foto e documenti sono due permessi: `FOTO` può valere `IN_PARTE` (Android ne mostra solo
 alcune), `FOTO_E_FILE` è l'accesso a tutti i file, e apre anche le foto. Chi li usa tiene
 fuori le foto che l'utente non ha dato, anche quando l'altro permesso le farebbe vedere.
@@ -331,7 +348,7 @@ Due chiusure improvvise in un minuto e al terzo avvio c'è un elenco di app
 parte. Un'area che lancia un errore da `avvia` o da una lista (`schermate`, `fonti`…)
 porta a quell'elenco: un errore che si può prevedere si gestisce dentro l'area.
 
-Sotto l'elenco ci sono le uscite (`aree/aggiornamenti/UsciteDiRiserva.kt`): una versione
+Sotto l'elenco, nell'edizione «file», ci sono le uscite (`UsciteDiRiserva.kt`): una versione
 corretta, o quella di prima. Usano solo viste e file, perché il resto può non aprirsi. La
 copia di quella di prima si fa quando la nuova è pronta, mai se la casa di riserva è accesa.
 

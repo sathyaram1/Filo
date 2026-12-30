@@ -18,14 +18,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import red.filo.app.aree.aggiornamenti.UsciteDiRiserva
 import red.filo.app.aree.dati.scriviCopiaDiRiserva
 import red.filo.app.aree.diventarecasa.ElencoDiRiserva
 import red.filo.app.aree.diventarecasa.mostraLaRiserva
+import red.filo.app.aree.usciteDiRiserva
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.apriIlFilo
 import red.filo.app.comune.componenti.AmbienteFilo
+import red.filo.app.comune.componenti.DaDire
 import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.Tema
 import red.filo.app.comune.eventoDelFilo
@@ -48,7 +49,7 @@ open class AttivitaPrincipale : ComponentActivity() {
         enableEdgeToEdge()
         if (app.riserva.accesa) {
             super.onCreate(null)
-            elencoDiRiserva = mostraLaRiserva(::riprova) { UsciteDiRiserva(this, ::scriviCopiaDiRiserva) { elencoDiRiserva } }
+            elencoDiRiserva = mostraLaRiserva(::riprova) { usciteDiRiserva(this, ::scriviCopiaDiRiserva) { elencoDiRiserva } }
             return
         }
         super.onCreate(savedInstanceState)
@@ -59,7 +60,7 @@ open class AttivitaPrincipale : ComponentActivity() {
         // Rifatta, o ripresa dalle app recenti, porta ancora l'avviso toccato la prima volta.
         val giaVisto = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         if (!giaVisto) apriDaUnAvviso(intent)
-        setContent { AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi) } }
+        setContent { AmbienteFilo(servizi.bozza, servizi.argomenti, servizi.navigazione::apri, sfondo = null) { SchermataInCima(servizi); DaDire(servizi.permessi) } }
     }
 
     /** Se si rompe di nuovo il programma si chiude, e il prossimo avvio è di nuovo la riserva. */

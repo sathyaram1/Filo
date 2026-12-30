@@ -187,12 +187,17 @@ test('il telefono chiede il posto allo stesso server del computer, ed esclude gl
   require('../../src/shared/profiloLeggero.js');
   assert.ok(ingresso('Regia').includes(`HAIKU = "${globalThis.SN_PROFILO_LEGGERO.HAIKU}"`), 'il modello di quando resta poco');
   const [chiave] = leggi('src/main/auth/config.js').match(/AIza[\w-]+/);
-  assert.ok(ingresso('Servizio').includes(`"${chiave}"`));
+  assert.ok(leggi('android/app/src/main/kotlin/red/filo/app/comune/ServerDiFilo.kt').includes(`"${chiave}"`));
   assert.ok(ingresso('Inviti').includes(leggi('src/shared/wallet.js').match(/CODE_ALPHABET = '(\w+)'/)[1]));
 });
 
+test('una risposta segnalata dal telefono la può aprire chi apre i feedback del PC', () => {
+  const [, chiave] = leggi('src/shared/feedbackPublicKey.js').match(/SN_FEEDBACK_PUBKEY = "([\w-]+)"/);
+  assert.ok(leggi('android/app/src/main/kotlin/red/filo/app/aree/edizioni/Lucchetto.kt').includes(`CHIAVE_DI_FILO = "${chiave}"`));
+});
+
 test('file e foto si leggono su ogni Android: prima il permesso vecchio, dal 13 quello delle immagini', () => {
-  const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
+  const manifesto = leggi('android/app/src/soloFile/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
   assert.match(manifesto, /android\.permission\.READ_MEDIA_IMAGES"/);
 });
@@ -228,7 +233,7 @@ test('un indirizzo letto da un QR ha gli stessi avvisi che avrebbe sul PC', () =
 });
 
 test('sui telefoni prima di Android 13 foto e file si leggono con il loro permesso, su Android 10 come su quelli prima', () => {
-  const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
+  const manifesto = leggi('android/app/src/soloFile/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
   assert.ok(manifesto.includes('android:requestLegacyExternalStorage="true"'));
 });
@@ -240,13 +245,14 @@ test('il nome fra le voci di un testo selezionato è quello del menu di Filo', (
 });
 
 test('le aree: ogni cartella è nell\'elenco, e nessuna nomina un\'altra', () => {
-  const basi = { main: 'Elenco.kt', mani: 'Separabili.kt' };
   const dove = (parte) => `android/app/src/${parte}/kotlin/red/filo/app/aree`;
-  const aree = Object.entries(basi).flatMap(([parte, elenco]) => {
-    const cartelle = readdirSync(join(ROOT, dove(parte)), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
-    assert.deepEqual([...leggi(`${dove(parte)}/${elenco}`).matchAll(/^import red\.filo\.app\.aree\.(\w+)\.\w+$/gm)].map((m) => m[1]).sort(), cartelle);
-    return cartelle.map((area) => ({ area, base: dove(parte) }));
-  });
+  const cartelle = (parte) => readdirSync(join(ROOT, dove(parte)), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => ({ area: d.name, base: dove(parte) }));
+  const elenchi = { [`${dove('main')}/Elenco.kt`]: cartelle('main'), [`${dove('soloFile')}/Separabili.kt`]: [...cartelle('mani'), ...cartelle('soloFile')], [`${dove('soloPlay')}/Separabili.kt`]: cartelle('soloPlay') };
+  for (const [elenco, sue] of Object.entries(elenchi)) {
+    const nominate = new Set([...leggi(elenco).matchAll(/^import red\.filo\.app\.aree\.(\w+)\.\w+$/gm)].map((m) => m[1]));
+    assert.deepEqual([...nominate].sort(), sue.map((a) => a.area).sort(), elenco);
+  }
+  const aree = Object.values(elenchi).flat();
   for (const { area, base } of aree) {
     for (const f of readdirSync(join(ROOT, base, area), { recursive: true }).filter((n) => n.endsWith('.kt'))) {
       const altre = [...leggi(join(base, area, f)).matchAll(/red\.filo\.app\.aree\.(\w+)/g)].map((m) => m[1]).filter((n) => n !== area && aree.some((a) => a.area === n));

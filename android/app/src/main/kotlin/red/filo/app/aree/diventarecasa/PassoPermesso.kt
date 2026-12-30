@@ -13,9 +13,9 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 
-/** Un permesso che si dà in una pagina di Android: prima si dice cosa toccare, poi si apre, e al ritorno si guarda com'è andata. */
+/** Un permesso che si dà in una pagina di Android: cosa si legge e cosa toccare lo dice [red.filo.app.comune.contratti.Permessi.chiedi], e al ritorno si guarda com'è andata. */
 internal class PassoPermesso(private val servizi: Servizi, private val permesso: Permesso, private val restrizioni: Restrizioni = Restrizioni(servizi.contesto)) {
-    enum class Fase { PROPOSTA, GUIDA, BLOCCATA, SBLOCCO }
+    enum class Fase { PROPOSTA, BLOCCATA, SBLOCCO }
 
     private val fase = MutableStateFlow(Fase.PROPOSTA)
     val dato get() = servizi.permessi.stato(permesso) == StatoPermesso.DATO
@@ -24,7 +24,6 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
     fun testo(proposta: String): Flow<String> = fase.map {
         when (it) {
             Fase.PROPOSTA -> proposta
-            Fase.GUIDA -> "${permesso.guida} · Apri"
             Fase.BLOCCATA -> "${restrizioni.avviso(permesso.bloccatoDa)} · Sblocca"
             Fase.SBLOCCO -> "$SBLOCCA · Apri"
         }
@@ -32,19 +31,18 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
 
     suspend fun avanti() {
         when (fase.value) {
-            Fase.PROPOSTA -> fase.value = Fase.GUIDA
-            Fase.GUIDA -> chiedi()
+            Fase.PROPOSTA -> chiedi()
             Fase.BLOCCATA -> fase.value = Fase.SBLOCCO
             Fase.SBLOCCO -> sblocca()
         }
     }
 
-    /** Nella pagina di Filo, che ha posto per tutto: una spiegazione sola prima di uscire. */
+    /** Nella pagina di Filo, prima di uscire: cosa toccare quando non lo dice già la dichiarazione del permesso. */
     val guida: String?
         get() = when {
             dato -> if (permesso == Permesso.PERSONE) "Tocca Autorizzazioni, poi Contatti, e scegli «Non consentire»" else "Tocca Filo nell'elenco e spegni l'interruttore"
             bloccata -> "${restrizioni.avviso(permesso.bloccatoDa)}. $SBLOCCA. Poi torna qui e riprova."
-            else -> permesso.guida
+            else -> null
         }
 
     private val bloccata get() = fase.value == Fase.BLOCCATA || fase.value == Fase.SBLOCCO
@@ -57,13 +55,14 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
 
     suspend fun chiedi() {
         val esito = servizi.permessi.chiedi(permesso)
-        fase.value = if (esito != StatoPermesso.DATO && restrizioni.stato(permesso.bloccatoDa)!= Restrizioni.Stato.LIBERA) Fase.BLOCCATA else Fase.PROPOSTA
+        // Dopo «Non ora» la pagina di Android non si è aperta: del suo blocco non si sa niente.
+        fase.value = if (esito == StatoPermesso.NEGATO && restrizioni.stato(permesso.bloccatoDa) != Restrizioni.Stato.LIBERA) Fase.BLOCCATA else Fase.PROPOSTA
         Ritorni.segna()
     }
 
     private suspend fun sblocca() {
         Ritorni.dopo { apriLaPrima(servizi.contesto, listOf(schedaDiFilo(servizi.contesto))) }
-        fase.value = Fase.GUIDA
+        fase.value = Fase.PROPOSTA
     }
 
     private fun paginaPerSpegnere() = when (permesso) {

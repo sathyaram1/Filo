@@ -20,6 +20,7 @@ import red.filo.app.comune.contratti.Ascolto
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.Costo
+import red.filo.app.comune.contratti.Dichiarazione
 import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.EsitoAzione
@@ -84,6 +85,11 @@ class PermessiFinti(
 ) : Permessi {
     val stati = dati.associateWith { StatoPermesso.DATO }.toMutableMap()
     val chiesti = mutableListOf<Permesso>()
+
+    /** Falso: a ciò che Filo dichiara si risponde «Non ora». */
+    var diceAccetto = true
+
+    override suspend fun accetta(dichiarazione: Dichiarazione) = diceAccetto
 
     init {
         dati.mapNotNull { it.componente }.forEach(componenti::accendi)

@@ -2,7 +2,7 @@
 id: privacy
 title: Privacy
 subtitle: Cosa esce dal tuo computer e chi lo vede.
-updated: 2026-12-27
+updated: 2026-12-30
 order: 2
 ---
 
@@ -47,6 +47,10 @@ I dati che dai al cerca bonus, come la fascia ISEE, la famiglia o una disabilit�
 Per segnalarti i siti pericolosi, Google riceve un codice ricavato dall'indirizzo di ogni pagina, troppo corto per sapere quale pagina apri. Quando Filo cerca sul web per te, la ricerca va a Wikipedia, Tavily o DuckDuckGo (quella di immagini a Wikimedia Commons e, con la chiave, a Tavily), e quella che scrivi nella barra a Google. Col tasto destro su un link, Filo chiede al sito dove porta prima del tuo clic. Se ti fermi col puntatore su un link accorciato, come quelli di bit.ly, la visita la riceve chi l'ha accorciato.
 
 Ognuno vede da quale connessione arrivi, come sempre in rete. Filo non usa servizi esterni di pubblicità o di statistiche.
+
+## Sul telefono
+
+Filo per Android tiene sul telefono le conversazioni, le notifiche che raccoglie, la rubrica e le app che usi. Quando gli chiedi qualcosa, la domanda, quello che alleghi e il filo degli ultimi tre giorni vanno ad Anthropic. La voce va a OpenRouter per diventare testo. Le notifiche vanno ad Anthropic solo se accendi il filtro che ne toglie il rumore, o se ne porti una in una domanda. Prima di leggere qualcosa di tuo Filo ti dice cosa legge, perché e dove va. [Il dettaglio](privacy-completa) è nella sezione «Filo sul telefono».
 
 ## Cosa puoi fare
 
