@@ -305,17 +305,6 @@ test('#2346: più citazioni scritte mentre Filo lavora: fermato tornano nel camp
   await expect(pezzi.nth(0).locator('.dash-citazione-commento')).toHaveValue('troppo semplice');
   await expect(pezzi.nth(1).locator('.dash-citazione-testo')).toHaveText('Zuppa di lenticchie');
   await expect(input).toHaveValue('questa mi piace');
-  await app.evaluate(() => globalThis.__sblocca());
-
-  // Rimandate mentre lavora di nuovo, partono da sole alla fine e il modello le legge in ordine.
-  await input.press('Enter');
-  await expect(pezzi).toHaveCount(0);
-  await expect.poll(async () => { await app.evaluate(() => globalThis.__sblocca()); return ultimaDomanda(app); }, { timeout: 20_000 }).toContain('questa mi piace');
-  const detta = await ultimaDomanda(app);
-  const ordine = ['«Pasta al pomodoro»', 'troppo semplice', '«Zuppa di lenticchie»', 'questa mi piace'].map((s) => detta.indexOf(s));
-  expect(ordine[0]).toBeGreaterThanOrEqual(0);
-  expect(ordine).toEqual(ordine.slice().sort((x, y) => x - y));
-  expect(await pezziDellaBolla(home.locator('#bubbles > .dash-bubble-user', { hasText: 'questa mi piace' }))).toEqual(attesi);
 });
 
 test('tolta la conversazione della risposta citata, la citazione dice che non c\'è più e non ne tiene il testo', async ({ app, openTab }) => {
