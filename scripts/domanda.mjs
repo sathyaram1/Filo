@@ -875,7 +875,8 @@ export async function esegui(argv, io = {}) {
       return 0;
     }
     if (!(await conCredenziale())) return 1;
-    // Il testo di una domanda non fidata è testo esterno: la sessione si sporca PRIMA di stamparlo (#1148).
+    // Il testo di una domanda non fidata è testo esterno: la sessione si sporca PRIMA di stamparlo (#1148). Di solito
+    // l'ha già segnata il server prima di rispondere, e lo dice (`r.lettura`): niente seconda chiamata (#3290).
     if (a.cmd === 'mostra') {
       const r = await lettura({ op: 'mostra', id: a.id });
       const dentro = (Array.isArray(r.assorbite) ? r.assorbite : []).filter((x) => x && x.senzaTesto !== true);
