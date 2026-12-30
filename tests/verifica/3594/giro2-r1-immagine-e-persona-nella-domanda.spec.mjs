@@ -18,11 +18,8 @@ test('r1 l\'immagine del riquadro della rubrica è quella che l\'app mostra oggi
     const r = spawnSync(process.execPath, ['scripts/android.mjs', 'immagini', 'play'], { cwd: casa, encoding: 'utf8', maxBuffer: 1 << 28 });
     expect(r.status, `${r.stdout}${r.stderr}`.slice(-3000)).toBe(0);
     const nome = 'android/play/immagini/schermata-8.png';
-    const [caricata, oggi] = [ROOT, casa].map((d) => leggiPng(readFileSync(join(d, nome))).pixel);
-    let diversi = 0;
-    for (let i = 0; i < oggi.length; i += 4) if ([0, 1, 2].some((c) => Math.abs(oggi[i + c] - caricata[i + c]) > 40)) diversi += 1;
-    // Una riga di testo cambiata sono migliaia di punti; il resto è disegno della macchina.
-    expect(diversi).toBeLessThan(300);
+    // Il disegno è lo stesso byte per byte da una macchina all'altra: le altre nove immagini lo sono.
+    expect(readFileSync(join(casa, nome)).equals(readFileSync(join(ROOT, nome))), `${nome} non è quella che il comando disegna oggi`).toBe(true);
   } finally { togliCartella(casa); }
 });
 
