@@ -826,13 +826,9 @@ service cloud.firestore {
         && request.resource.data.get('subSeq', 0) is int
         && request.resource.data.get('subSeq', 0) >= 0
         && request.resource.data.get('subSeq', 0) <= 100000
-        // `reward`: i crediti che spettano a chi ha mandato il feedback. La sua
-        // macchina non legge più i feedback veri, quindi la fascia la trova
-        // qui. Il tetto è largo ma finito: una scheda non può promettere una
-        // cifra arbitraria.
-        && request.resource.data.get('reward', 0) is int
-        && request.resource.data.get('reward', 0) >= 0
-        && request.resource.data.get('reward', 0) <= 1000;
+        // `reward`: solo lo zero delle schede già pubblicate e delle app non aggiornate (#988). Una cifra vera
+        // direbbe a tutti la priorità, che resta interna.
+        && request.resource.data.get('reward', 0) == 0;
 
       // Voto della bacheca: chi vota scrive SOLO la propria chiave nel map
       // `votes`, e solo se ha il posto (#1076, un documento in wallet-accounts,
