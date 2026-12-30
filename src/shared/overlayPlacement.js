@@ -116,7 +116,35 @@
     return () => { try { ro.disconnect(); } catch (_) {} };
   }
 
+  // Un riquadro centrato dal foglio di stile, spostato dalla maniglia. Il limite sta nella posa: vale anche quando la
+  // finestra si stringe dopo, e riallargata il riquadro torna dov'era stato lasciato.
+  const BORDO_TRASCINA = 4;
+  function trascinaPerManiglia(box, maniglia) {
+    let presa = null;
+    const metti = (x, y) => {
+      const fino = (v, misura) => `max(${BORDO_TRASCINA}px, min(${Math.round(v)}px, 100% - ${Math.ceil(misura) + BORDO_TRASCINA}px))`;
+      box.style.bottom = 'auto';
+      box.style.left = fino(x, presa.w);
+      box.style.top = fino(y, presa.h);
+    };
+    maniglia.addEventListener('pointerdown', (e) => {
+      const r = box.getBoundingClientRect();
+      presa = { dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height };
+      metti(r.left, r.top);
+      try { maniglia.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault();
+    });
+    maniglia.addEventListener('pointermove', (e) => { if (presa) metti(e.clientX - presa.dx, e.clientY - presa.dy); });
+    const lascia = (e) => {
+      if (!presa) return;
+      presa = null;
+      try { maniglia.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    maniglia.addEventListener('pointerup', lascia);
+    maniglia.addEventListener('pointercancel', lascia);
+  }
+
   global.SN_PLACE = {
-    GAP, computeCap, computeOffset, accantoAllaSelezione, computePinnedLimit, readScale, applyCap, observeGrowth,
+    GAP, computeCap, computeOffset, accantoAllaSelezione, computePinnedLimit, readScale, applyCap, observeGrowth, trascinaPerManiglia,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
