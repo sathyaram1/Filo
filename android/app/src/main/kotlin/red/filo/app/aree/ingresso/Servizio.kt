@@ -18,6 +18,8 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONObject
+import red.filo.app.comune.CHIAVE_PUBBLICA_DEL_SERVER
+import red.filo.app.comune.DOCUMENTI_DEL_SERVER
 
 /** Gli stessi posti a cui chiede il Filo per computer. */
 internal class Indirizzi(
