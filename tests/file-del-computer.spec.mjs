@@ -52,7 +52,7 @@ function preparaIndice() {
   mkdirSync(join(dir, '.privata'), { recursive: true });
   mkdirSync(fuori, { recursive: true });
   copyFileSync(FOTO, join(dir, 'foto.png'));
-  writeFileSync(join(dir, 'spese.pptx'), 'PK finto');
+  writeFileSync(join(dir, 'spese.pptx'), PRESENTAZIONE);
   writeFileSync(join(dir, 'lettera.docx'), docx(['Gentile signora']));
   writeFileSync(join(dir, '.privata', 'conti.docx'), 'PK finto');
   for (let n = 1; n <= 6; n++) {
