@@ -309,7 +309,7 @@
     // Le code di un lancio dentro un altro sono già fra quelle di fuori.
     if (c.nellaCoda) return d;
     const misura = (pezzi, altro) => {
-      const note = { ...noteVuote(), arrivati: c.note ? c.note.arrivati.slice() : [] };
+      const note = { ...noteVuote(), arrivati: c.note ? c.note.arrivati.slice() : [], risponde: c.note ? c.note.risponde : [] };
       const cc = { ...c, note, ...altro };
       const s = costoDeiPezzi(pezzi, cc, { level: 1, motivo: '' });
       const r = altro.nellaCoda ? { costo: 0 } : redirezioni(pezzi.join(' ; '), cc, note);
