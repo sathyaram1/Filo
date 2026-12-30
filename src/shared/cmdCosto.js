@@ -284,7 +284,9 @@
   // ── lanciare quello che sta scritto dopo (`npx tsx f.ts`, `yarn exec …`, `npx -c "…"`), #3782 ───────────────
   // Fra i pacchetti noti ci sono esecutori di script e di comandi: file e comandi negli argomenti si misurano come
   // lanciati da soli. Quale parola sia un comando lo sa solo il pacchetto: si prova da ognuna, e vale la peggiore.
-  const NOMI_DA_SOLI = new Set(['yarn', 'pnpm', 'bun']);
+  // Chi dopo il nome non vuole un file ma un sotto-comando o un obiettivo: il codice che lancia può stare in ogni parola
+  // (`npm run dev x.js`, `make help -C progetto`), non solo nella prima.
+  const OGNI_PAROLA = new Set(['npm', 'yarn', 'pnpm', 'bun', 'make', 'gmake', 'cmake', 'ninja', 'mvn', 'gradle', 'just', 'rake', 'cargo', 'go', 'dotnet', 'composer']);
   const LANCIO_PAROLE_MAX = 200;
   const LANCIO_DENTRO_MAX = 3;
   function fraVirgolette(t, c) {
