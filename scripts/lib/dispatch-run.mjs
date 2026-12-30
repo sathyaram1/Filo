@@ -638,8 +638,8 @@ export function serverCtx(bucket, fromServer, diff = '') {
   const role = bucket && bucket.role;
   const payload = (fromServer && fromServer.payload) || null;
   // Il controllo di sicurezza: il diff se lo calcola da git, che è pubblico e
-  // non chiede nessuna chiave. Del feedback non riceve niente, e non è più una
-  // consegna da rispettare — senza chiave, il testo cifrato per lui è un blob.
+  // non chiede nessuna chiave. Del feedback non riceve nessun testo, e non è più
+  // una consegna da rispettare — senza chiave, il testo cifrato per lui è un blob.
   if (role === 'secaudit') {
     // Un lavoro server porta anche il diff del server: lo scarica il server, perché qui il clone non c'è (#1159 fase 2).
     const server = {
