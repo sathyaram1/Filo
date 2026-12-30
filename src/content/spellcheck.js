@@ -1836,7 +1836,7 @@
     return righe;
   }
 
-  function riquadroDelSegno(n, riga, coprono, ox, oy, ora) {
+  function riquadroDelSegno(n, riga, coprono, { x, y, z }, ora) {
     const cs = window.getComputedStyle(n.parentElement);
     const box = document.createElement('div');
     // L'interlinea alta quanto il testo: il pezzo sta dove sta la parola, senza mezza interlinea sopra.
