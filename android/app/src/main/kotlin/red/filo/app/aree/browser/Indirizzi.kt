@@ -51,9 +51,8 @@ fun paroleDelSito(indirizzo: String): String =
     ospiteDi(indirizzo).split('.').let { pezzi -> if (pezzi.size > 1) pezzi.dropLast(1) else pezzi }.joinToString(" ").replace('-', ' ').replace('_', ' ').trim()
 
 /** Cominciano una domanda, o un ordine a Filo su ciò che si legge. */
-private val DOMANDE = setOf(
-    "che", "chi", "come", "cosa", "cos", "quando", "quanto", "quanta", "quanti", "quante", "dove", "perche", "qual", "quale", "quali",
-    "riassumi", "riassumimi", "spiega", "spiegami", "traduci", "traducimi", "dimmi", "confronta", "elenca", "elencami", "cita", "trovami",
+private val DOMANDE = PAROLE_DI_DOMANDA + setOf(
+    "riassumi","riassumimi", "spiega", "spiegami", "traduci", "traducimi", "dimmi", "confronta", "elenca", "elencami", "cita", "trovami",
 )
 
 /**
