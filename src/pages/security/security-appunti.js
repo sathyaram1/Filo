@@ -184,6 +184,7 @@
     // Con un'immagine in lista anche le righe di testo tengono il posto della miniatura: il bordo sinistro resta dritto.
     const conMiniature = entries.some((e) => e && e.type === 'image' && e.dataUrl);
     const conNascoste = entries.some((e) => e && e.nascosta);
+    const daMostrare = [];
 
     for (const entry of entries) {
       const row = document.createElement('div');
