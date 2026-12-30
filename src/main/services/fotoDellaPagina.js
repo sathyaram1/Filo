@@ -327,7 +327,9 @@ async function misura(wc) {
  *  segreti, misurati anche loro ai due lati dello scatto; se di uno non si sa cosa contiene tornano tutti grigi. */
 async function copertureIntorno(pagine, scatta, { riquadriInVista = false } = {}) {
   // Una password scoperta lì è testo qualunque per la misura: la pagina delle password non si fotografa mai (#1762).
-  const passwordPrima = pagine.map(schedaPassword);
+  // Lo stesso per un audio vietato (#3492), ma solo verso un modello: la segnalazione la manda l'utente, all'owner.
+  const mai = (wc) => (schedaPassword(wc) ? 'password' : !riquadriInVista && dellaFoto(wc) ? 'vietato' : null);
+  const maiPrima = pagine.map(mai);
   const misuraFuori = () => Promise.all(pagine.map((wc) => campiSegretiFuoriPagina(wc, { inVista: riquadriInVista })
     .catch(() => ({ campi: [], ripetuti: [], nonCoperti: true, misurati: false }))));
   const misuraDentro = () => Promise.all(pagine.map(misura));
