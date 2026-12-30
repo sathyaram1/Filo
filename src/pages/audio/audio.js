@@ -66,9 +66,9 @@
     pezzo(p, finito, prima) { if (finito) ripeti(p, { prima, parti: true }); else mostraTempo(p.da); },
     pezzoRiparti() { if (S.ripeti) { vai(S.ripeti.da, { ritorno: false }); play(); } },
     segno: (i) => vai(S.segni[i].t),
-    segnoMenu: (i, x, y, n) => A.menu(x, y, vociSegno(S.segni[i]), n),
+    segnoMenu: (i, x, y, n) => A.menu(x, y, segni.voci(S.segni[i]), n),
     menu: (t, x, y) => A.menu(x, y, [
-      { label: 'Metti un segno', icona: 'pin', onClick: () => segno(t) },
+      { label: 'Metti un segno', icona: 'pin', onClick: () => segni.segno(t) },
       { label: 'Ripeti da qui', icona: 'repeat', onClick: () => ripeti({ da: t, a: durata() }, { parti: true }) },
       { label: 'Copia il minuto', icona: 'copy', onClick: () => A.copia(L.tempo(t)) },
     ]),
