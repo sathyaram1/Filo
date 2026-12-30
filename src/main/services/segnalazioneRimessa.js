@@ -28,12 +28,14 @@ function fraseSenzaRiquadro(d) {
     + (uno ? 'Se serve, mandalo con un altro feedback.' : 'Se servono, mandali con un altro feedback.');
 }
 
-/** Toglie la bozza partita senza il suo riquadro, se è ancora quella. */
+/** Toglie la bozza partita, se è ancora quella: intanto un altro riquadro può averne scritta una nuova. Ritorna true se l'ha tolta. */
 async function togliBozza(payload, storage = require('../shim/storage')) {
   const chiave = chiaveRimessa(payload && payload.url, BOZZA);
-  if (!chiave) return;
+  if (!chiave) return false;
   const letto = await storage.get([chiave]);
-  if (String((letto && letto[chiave]) || '').trim() === String(payload.text || '').trim()) await storage.remove([chiave]);
+  if (String((letto && letto[chiave]) || '').trim() !== String(payload.text || '').trim()) return false;
+  await storage.remove([chiave]);
+  return true;
 }
 
 // La stessa regola del riquadro che lo rimette nel campo: una sola, in SN_FEEDBACK.
