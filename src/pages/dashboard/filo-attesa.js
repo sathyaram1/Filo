@@ -443,7 +443,7 @@
       onda.fase += onda.vel / lentezzaOnda(k);
 
       if (avv.m !== avv.a) {
-        const t = avv.durata > 0 && !calmo ? Math.min(1, (ora - avv.t0) / avv.durata) : 1;
+        const t = avv.durata > 0 ?Math.min(1, (ora - avv.t0) / avv.durata) : 1;
         avv.m = lerp(avv.da, avv.a, facile(t));
         if (t >= 1) avv.m = avv.a;
       }
