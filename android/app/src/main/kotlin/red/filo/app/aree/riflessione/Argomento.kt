@@ -4,8 +4,11 @@ import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import red.filo.app.comune.PER_IL_PLAY_STORE
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.Dichiarazione
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.Rientro
 
