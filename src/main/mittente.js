@@ -13,6 +13,7 @@ function dipendenze() {
     finestraDi: (wc) => BrowserWindow.fromWebContents(wc),
     finestraIncognitoDi: (ses) => require('./services/sessioni').finestraIncognito(ses),
     paginaDelloStrato: (wc) => require('./stratoDeiRiquadri').paginaDelloStrato(wc),
+    finestraDelloStrato: (wc) => require('./stratoDeiRiquadri').finestraDelloStrato(wc),
     riserveDi: (tm) => require('./tabs/riservaNuovaScheda').riserveDi(tm),
   };
 }
