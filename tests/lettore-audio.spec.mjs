@@ -323,6 +323,8 @@ test('col divieto il testo già fatto non raggiunge un modello da nessuna strada
   await p.mouse.click(b.x + 30, y, { button: 'right' });
   await menuDi(p).scegli('Traduci');
   await expect(avviso.first()).toBeVisible({ timeout: 10_000 });
+  await p.screenshot({ path: 'tests/.shots/divieto-traduci.png' });
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
   await p.keyboard.press('Escape');
 
   // La correzione a mano resta, senza correttore.
