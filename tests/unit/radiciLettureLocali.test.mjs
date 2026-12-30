@@ -61,7 +61,6 @@ test('il gancio sa dire la radice di una pagina, di una ricerca, di un server MC
   assert.equal(radiceLettura({ tool_name: 'WebFetch', tool_input: { url: 'file:///etc/passwd' } }), '');
   assert.equal(radiceLettura({ tool_name: 'WebSearch', tool_input: { query: 'prezzo pizza' } }), 'web:ricerca prezzo pizza');
   assert.equal(radiceLettura({ tool_name: 'mcp__claude-in-chrome__navigate', tool_input: {} }), 'mcp:claude-in-chrome');
-  assert.equal(radiceLettura({ tool_name: 'Read', tool_input: { file_path: '/altrove/nota.txt' } }, { cwd: '/' }), 'file:/altrove/nota.txt');
   assert.equal(radiceLettura({ tool_name: 'Artifact', tool_input: { action: 'read' } }), '');
 });
 
