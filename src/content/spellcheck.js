@@ -1261,10 +1261,11 @@
       const y = cs.overflowY !== 'visible';
       if ((x || y) && (fuga !== 'absolute' || posato)) {
         const q = p.getBoundingClientRect();
-        const l = q.left + p.clientLeft;
-        const t = q.top + p.clientTop;
-        if (x) { v.l = Math.max(v.l, l); v.r = Math.min(v.r, l + p.clientWidth); }
-        if (y) { v.t = Math.max(v.t, t); v.b = Math.min(v.b, t + p.clientHeight); }
+        const zp = P.zoom(p);
+        const l = q.left + p.clientLeft * zp;
+        const t = q.top + p.clientTop * zp;
+        if (x) { v.l = Math.max(v.l, l); v.r = Math.min(v.r, l + p.clientWidth * zp); }
+        if (y) { v.t = Math.max(v.t, t); v.b = Math.min(v.b, t + p.clientHeight * zp); }
         vuoto = v.r <= v.l || v.b <= v.t;
       }
       if (cs.position === 'fixed') break;
