@@ -501,7 +501,7 @@ async function assente(sender, codice) {
   return { ok: true, nome: nomeDi(url, ''), tolto, tenuta: !!c };
 }
 function apriTenuta(sender) {
-  const c = copiaTenuta(sender, indirizzoDellaScheda(sender));
+  const c = copiaTenuta(sender, nonArrivato(sender) || indirizzoDellaScheda(sender));
   return c ? downloads().openFile(c.id, {}, downloads().scopeOfWindow(sender.win)) : { ok: false };
 }
 
