@@ -408,7 +408,6 @@ internal class Trovafile(private val servizi: Servizi, private val adesso: () ->
 
         /** Come la ricerca scrive una voce fra le scelte. */
         private const val PREFISSO = "$FONTE/"
-        private const val RIFIUTI = 2
         const val IN_VISTA = 5
 
         /** Quando la frase non parla di file: devono stare sotto app e persone senza coprirle. */
