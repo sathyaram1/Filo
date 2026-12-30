@@ -229,7 +229,7 @@
         return true;
       }
       // Testo solo dopo, nello stesso blocco: l'HTML entra prima, e l'ultima riga si unisce al testo che resta.
-      if (pieno(dopo) && blocco === bloccoFine && !davanti) {
+      if (pieno(dopo) && blocco === bloccoFine && !daCapo) {
         scegli(r);
         inserisci(frammento(tag, { coda: tag }));
         return false;
