@@ -61,7 +61,7 @@ internal class Raccolta(private val servizi: Servizi, private val agenda: Agenda
             if (errore != null && errore != ErroreModello.ALTRO) return
             if (errore != null && ++guasti < 3) { delay(ancora * guasti); continue }
             guasti = 0
-            finoA = if (buone.size > PER_VOLTA) buone[PER_VOLTA - 1].id else pagina.last().id
+            finoA = if (buone.size > 1) buone.first().id else pagina.last().id
         }
     }
 
