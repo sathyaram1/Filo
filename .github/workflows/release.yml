@@ -623,7 +623,10 @@ jobs:
       #   che ritenta, che un tag vecchio non ha.
       - name: Il codice di questa corsa (porta lo strumento dell'avviso)
         id: strumento
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0          # il passo del bersaglio cerca il tag e la storia di main
 
       - name: Gli strumenti di questa corsa al riparo dalla copia di lavoro
         id: riparo
@@ -918,7 +921,10 @@ jobs:
       # cui ci si attacca, e prima di qualunque passo che possa fallire.
       - name: Il codice di questa corsa (porta lo strumento dell'avviso)
         id: strumento
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0          # il passo del bersaglio cerca il tag e la storia di main
 
       - name: Gli strumenti di questa corsa al riparo dalla copia di lavoro
         id: riparo
