@@ -1102,6 +1102,7 @@
       parts.push(`<div class="dk-msg-pending">${esc(nota)}</div>`);
       if (isLast) parts.push('<button class="dk-retry" data-continua="1" title="Continua la risposta da dove si è interrotta">Continua</button>');
     }
+    if (m.rifiuto) parts.push('<div data-rifiuto="1"></div>');
     // Sopra la lista: con decine di righe, sotto non lo vedrebbe nessuno.
     if (via) parts.push(via);
     if (m.retryable) parts.push(retry);
@@ -1113,6 +1114,19 @@
       else if (!m.reply) parts.push('<p class="dk-msg-text dk-msg-pending">Nessun risultato.</p>');
     }
     return `<div class="dk-msg dk-msg-bot${testo ? ' sn-con-azioni-msg' : ''}" data-msg-i="${m._i}">${parts.join('')}</div>`;
+  }
+
+  // La riga sotto un rifiuto (#2187) ha i suoi gesti: si monta nel posto lasciato dall'HTML della bolla.
+  function montaRifiuto(el, m) {
+    const posto = m && m.rifiuto && el ? el.querySelector('[data-rifiuto]') : null;
+    if (!posto) return;
+    window.SN_RIGA_RIFIUTO.metti(posto, m.rifiuto, {
+      classe: 'dk-retry',
+      apri: async (u, d) => {
+        const r = await send({ type: MSG.OPEN_URL, url: u.url, parole: [d.parole], via: 'rifiuto_modello' });
+        if (r && r.aperto === false && r.frase) toastErrore(r.frase);
+      },
+    });
   }
 
   // `stickBottom` = "porta comunque la vista in fondo" (nuovo turno dell'utente:
@@ -1158,6 +1172,7 @@
       t.innerHTML = html;
       const el = t.content.firstElementChild;
       if (old) lista.scambia(old.el, el); else chunkFor(i).appendChild(el);
+      montaRifiuto(el, msgs[i]);
       return { html, el };
     });
     for (const d of chatDom.slice(htmls.length)) d.el.remove();
@@ -1190,6 +1205,7 @@
     t.innerHTML = html;
     const el = t.content.firstElementChild;
     lista.scambia(d.el, el);
+    montaRifiuto(el, m);
     d.el = el;
     d.html = html;
     montaAttese();
@@ -1377,6 +1393,7 @@
       if (window.SN_CHAT_ERRORS?.rimedioPagina?.(rimedio)) bot.rimedio = rimedio;
     } else {
       bot.reply = r.reply || '';
+      if (r.rifiuto) bot.rifiuto = r.rifiuto;
       // La lista della risposta vale più di quella vista arrivare: un altro strumento può averla rimpiazzata.
       for (const k of ['title', 'uncheckedIds', ...(bot.sortMio ? [] : ['sort'])]) delete bot[k];
       bot.cardIds = r.cardIds || [];

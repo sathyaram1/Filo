@@ -424,13 +424,14 @@ test('una domanda di discussione non fa nascere la proposta; il segno del modell
   expect(await chat.locator('body').innerText()).not.toMatch(/\[\[/);
 });
 
-test('«una finestra in incognito per favore», spiegata a parole, fa nascere la proposta', async ({ app }) => {
+// Come lavora un modello vero (#2371.3): legge il manifesto, poi dice che non può con parole sue, e chiude col segno.
+test('«mi apri una finestra anonima?», spiegata a mano dopo aver letto il manifesto, fa nascere la proposta', async ({ app }) => {
   test.setTimeout(60_000);
   const chat = await home(app);
   await spiaSegnalazioni(app);
-  await modelloFinto(app, [{ text: 'Per aprire una finestra in incognito premi Ctrl+Shift+N oppure clicca l\'icona Nuova finestra '
-    + 'incognito nella barra laterale: lì quello che visiti non resta.' }]);
-  await chiedi(chat, 'una finestra in incognito per favore');
+  await modelloFinto(app, [chiama('c1', 'CAPACITA_DETTAGLIO', { ids: ['incognito'] }),
+    { text: 'Non c\'è ancora un comando diretto dalla chat per aprirla, ma puoi farlo tu: barra laterale, Nuova finestra incognito. [[chiesto]]' }]);
+  await chiedi(chat, 'mi apri una finestra anonima?');
   await expect.poll(() => confirmText(chat), { timeout: 15_000 }).toContain('«Finestra in incognito»');
   await clickConfirm(chat, 'cancel');
 });

@@ -183,7 +183,8 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
                     keyboardActions = KeyboardActions(onSend = { if (piena) alInvio() }),
                 ) { campo ->
                     Box(contentAlignment = Alignment.CenterStart) {
-                        if (valore.text.isEmpty()) BasicText(invito, style = Tema.testo.copy(color = Tema.coloreTenue), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        // Coi caratteri ingranditi va a capo: dentro un sito dice di chi è, e la fine è ciò che conta.
+                        if (valore.text.isEmpty()) BasicText(invito, style = Tema.testo.copy(color = Tema.coloreTenue), maxLines = 3, overflow = TextOverflow.Ellipsis)
                         campo()
                     }
                 }

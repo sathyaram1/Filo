@@ -26,4 +26,10 @@ interface Risultati {
 
     /** Si va altrove con una frase a metà: la barra torna vuota, e la frase si ritrova fra le [Righe]. Si chiama con `Servizi.mettiDaParte`. */
     fun mettiDaParte()
+
+    /** La barra sta dentro una schermata che risponde lei alle domande. Nullo: di nuovo quella della casa. */
+    fun sta(luogo: LuogoDellaBarra?) {}
 }
+
+/** [chiedi]: ciò che si legge al posto di «Chiedi a Filo». [alChiedi] prende da sé ciò che sta nella barra, quando può mandarlo. */
+class LuogoDellaBarra(val chiedi: String, val alChiedi: () -> Unit)

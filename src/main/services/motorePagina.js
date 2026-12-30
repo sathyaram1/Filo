@@ -16,12 +16,12 @@ const SCADENZA_MS = 20000;
 const ATTESA_MAX_MS = 20000;
 const ATTESA_NAVIGAZIONE_MS = 15000;
 
-// Le regole fisse e quelle comuni sui campi (è una ricerca? è l'utente di un accesso? è l'editor intero?), ricopiate come
-// testo.
+// Le regole fisse, quelle comuni sui campi (è una ricerca? è l'utente di un accesso? è l'editor intero?) e a chi va un
+// invio, ricopiate come testo.
 let sorgenteRegole = null;
 function regole() {
   if (sorgenteRegole == null) {
-    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js', 'campoTesto.js']
+    sorgenteRegole = ['agirePagina.js', 'ricercaCampo.js', 'campoAccesso.js', 'campoTesto.js', 'destinatari.js']
       .map((f) => fs.readFileSync(path.join(__dirname, '..', '..', 'shared', f), 'utf8')).join('\n;');
   }
   return sorgenteRegole;
@@ -233,6 +233,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       campiPagina,
       riquadri: Array.from(document.querySelectorAll('iframe')).map((f) => String(f.src || '')).filter(Boolean).slice(0, 40),
       url: location.href,
+      destinatari: (() => { try { return globalThis.SN_DESTINATARI.nellaPagina(el); } catch (_) { return null; } })(),
       prezzi: prezzi(el),
       valutaPagina: metaValuta ? String(metaValuta.getAttribute('content') || '').toUpperCase().slice(0, 3) : '',
       articolo: corto((document.querySelector('meta[property="og:title"]') || {}).content

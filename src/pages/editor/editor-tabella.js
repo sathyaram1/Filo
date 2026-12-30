@@ -57,7 +57,13 @@
   // Una cella può avere più righe: nel modello stanno in un paragrafo solo, divise da un a capo.
   function cellaInPM(td, inlineToPM) {
     const copia = td.cloneNode(true);
-    [...copia.children].forEach((x) => { if (/^(P|DIV)$/.test(x.tagName) && x.previousSibling) x.before(document.createElement('br')); });
+    [...copia.children].forEach((x) => {
+      if (!/^(P|DIV)$/.test(x.tagName)) return;
+      // L'a capo in fondo a un blocco non si vede: tenuto, una riga vuota diventava due.
+      if (x.lastChild && x.lastChild.nodeName === 'BR') x.lastChild.remove();
+      if (x.previousSibling) x.before(document.createElement('br'));
+      if (x.nextSibling && !/^(P|DIV)$/.test(x.nextSibling.nodeName)) x.after(document.createElement('br'));
+    });
     const dentro = inlineToPM(copia, []);
     if (dentro.length && dentro[dentro.length - 1].type === 'hardBreak') dentro.pop();
     return { type: td.tagName === 'TH' ? 'tableHeader' : 'tableCell', content: [{ type: 'paragraph', content: dentro }] };

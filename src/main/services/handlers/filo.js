@@ -12,6 +12,7 @@ module.exports = function register(on, ctx) {
   const controllaUscita = require('../contatoriSicurezza').contaUscite(portaUscite);
   const contatori = () => globalThis.SN_CONTATORI_MAIN || null;
   const { soloFilo: soloSuperficiDiFilo } = require('./origine');
+  const { fontiDellaChat } = require('../autonomiaFonti');
   const { SN_CONST } = globalThis;
   const FiloMem = globalThis.SN_FILO_MEMORY;
   const FiloState = globalThis.SN_FILO_STATE;
@@ -191,8 +192,13 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_RUN_ACTION, async (msg, sender, origin) => {
     // Lo usa anche la home per un tasto dell'utente (il riordino): lo dice lei, e solo da una pagina di Filo.
     const via = isFilo(origin) && msg.interfaccia === true ? 'interfaccia' : undefined;
-    const r = await executeFiloAction(msg.action, { sender, assistente: true, via, parole: paroleDa(msg), domanda: domandaDa(msg) });
-    if (r && r.output) segnaLetturaAiuto(sender, { ...msg.action, _output: r.output });
+    // «Segnala» sotto un rifiuto (#2187): dalla home il compito è quello della chat, con le sue letture, non dell'Aiuto.
+    const delRifiuto = msg.rifiuto === true;
+    const chat = delRifiuto && isFilo(origin) && typeof msg.chatId === 'string' ? msg.chatId : '';
+    const r = await executeFiloAction(msg.action, {
+      sender, assistente: !chat, fontiLette: chat ? await fontiDellaChat(chat) : null, delRifiuto, via, parole: paroleDa(msg), domanda: domandaDa(msg),
+    });
+    if (r && r.output && !chat) segnaLetturaAiuto(sender, { ...msg.action, _output: r.output });
     return { ok: true, ...r };
   });
 

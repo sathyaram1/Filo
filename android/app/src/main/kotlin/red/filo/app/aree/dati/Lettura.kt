@@ -213,8 +213,8 @@ private const val RIGA_PIU_LUNGA = 64 * 1024 * 1024
 
 private val PARTONO_DA_SOLE = setOf(ErroreModello.RETE.name, ErroreModello.CHIAVE.name)
 
-/** Oltre, un id nuovo non troverebbe più posto dopo di lui. */
-private val ID_AMMESSI = 1L..1_000_000_000_000_000L
+/** Oltre, un id nuovo non troverebbe più posto dopo di lui. Quelli delle pagine sono l'ora in milionesimi di secondo. */
+private val ID_AMMESSI = 1L..1_000_000_000_000_000_000L
 
 private class LettoreDiColonna(private val vera: ColonnaVera, private val detta: Colonna?, private val vecchio: Boolean) {
     private val forma = detta?.forma ?: Forma.COM_E

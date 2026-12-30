@@ -9,11 +9,13 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
@@ -155,7 +157,7 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
     /** Come quando Android chiude l'app: ciò che era a metà si ferma dov'è. */
     fun spegni() = runBlocking {
         servizi.ambito.coroutineContext.job.cancel()
-        servizi.ambito.coroutineContext.job.children.forEach { it.join() }
+        girando { servizi.ambito.coroutineContext.job.children.forEach { it.join() } }
         servizi.archivio.close()
     }
 
@@ -187,7 +189,7 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
         allegati.forEach(servizi.bozza::allega)
         if (allegati.any { it is Allegato.File || it is Allegato.Immagine }) runBlocking {
             aspetta("la copia nella barra") { servizi.bozza.contenuto.value.allegati.all { it is Allegato.Testo || it is Allegato.Link || argomenti.nostra(it.chi) } }
-            argomenti.finiteLeCopie()
+            girando { argomenti.finiteLeCopie() }
         }
         invio()
     }
@@ -207,6 +209,12 @@ internal class Banco(vararg val azioni: Azione) : AutoCloseable {
     suspend fun aspetta(cosa: String, vero: suspend () -> Boolean) {
         // Un'impostazione scritta da un altro filo d'esecuzione avvisa su quello principale, che qui gira solo se glielo si dice.
         withTimeoutOrNull(15_000) { while (!vero()) { shadowOf(Looper.getMainLooper()).idle(); delay(10) } } ?: fail("Aspettavo: $cosa. Nel filo: ${cose()}. Sotto: ${sotto()?.testo}. Aperte: ${aperte()}")
+    }
+
+    /** Aspetta un lavoro che può aver bisogno del filo principale: tenuto fermo, non finirebbe mai. */
+    private suspend fun girando(lavoro: suspend () -> Unit) = coroutineScope {
+        val fatto = launch { lavoro() }
+        while (fatto.isActive) { shadowOf(Looper.getMainLooper()).idle(); delay(10) }
     }
 
     /** Nessuna domanda gira: hanno finito, o sono ferme. */

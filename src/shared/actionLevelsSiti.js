@@ -8,7 +8,7 @@
   if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
   const {
     cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
-    ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale,
+    ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale, destinatari,
   } = global.SN_LIVELLI_COMUNI;
   const { fonteAgita } = global.SN_LIVELLI_FONTI;
 
@@ -32,7 +32,7 @@
     if (b.genere === 'accesso') {
       return ['Accedere', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
     }
-    if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nIl sito riceve quello che c\'è nel modulo.'];
+    if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), ...destinatari().parti(b.destinatari), '\n\nIl sito riceve quello che c\'è nel modulo.'];
     return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
   }
 
@@ -338,6 +338,7 @@
         return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 3 ? b.costo : 0;
       },
       campo: 'web',
+      destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,
       fonte: fonteAgita,
       describe: descriviClic,
       describeDone: (a) => {

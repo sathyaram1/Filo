@@ -35,6 +35,7 @@ val Permesso.componente: Componente?
         Permesso.CASA -> Componente.CASA
         Permesso.NOTIFICHE -> Componente.ASCOLTO
         Permesso.ASSISTENTE -> Componente.ASSISTENTE
+        Permesso.LINK -> Componente.LINK
         else -> null
     }
 

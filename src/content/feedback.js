@@ -216,15 +216,13 @@
       if (!DRAFT_KEY) return;
       try { chrome.storage.local.set({ [DRAFT_KEY]: textEl.value }); } catch (_) {}
     }
-    // Solo se la bozza è ancora quella partita: un riquadro riaperto intanto può averne scritta un'altra (#1681).
-    function clearDraft(inviata) {
-      if (!DRAFT_KEY) return;
-      try {
-        if (inviata === undefined) { chrome.storage.local.remove([DRAFT_KEY]); return; }
-        chrome.storage.local.get([DRAFT_KEY]).then((r) => {
-          if (r?.[DRAFT_KEY] === inviata) chrome.storage.local.remove([DRAFT_KEY]);
-        }).catch(() => {});
-      } catch (_) {}
+    // La bozza la toglie il main quando il testo è al sicuro nella coda. Partito da un'altra scheda, qui resterebbe
+    // pronto per una seconda copia: si svuota solo il riquadro che mostra proprio quel testo (#1681.1).
+    function testoPartito(testo) {
+      if (inviando || !testo || textEl.value.trim() !== testo) return;
+      textEl.value = '';
+      bumpSubmissionId();
+      aggiornaEvidenze();
     }
     // L0: una rilettura per pausa, pagata da un gesto vero nella casella (patterns/una-chiamata-che-spende-parte-da-un-gesto-vero.md).
     let anticipoTimer = null;
@@ -386,7 +384,7 @@
       if (message?.type === MSG.FEEDBACK_DRAW_STATE) {
         topbarHasDrawing = !!message.topbar;
         refreshClear();
-      }
+      } else if (message?.type === MSG.FEEDBACK_BOZZA_PARTITA) testoPartito(message.testo);
     }
     try {
       chrome.runtime.onMessage.addListener(onBroadcast);
@@ -748,6 +746,7 @@
       const lb = root.querySelector('.sn-fb-lightbox');
       // Evita che lo stesso ESC inneschi anche la chiusura del topmost gestita dal modulo Popup.
       e.stopImmediatePropagation();
+      if (modal.inert) return;
       if (lb) closeLightbox(lb);
       else close();
     }, true);
@@ -839,12 +838,13 @@
         if (activeRoot === root) aggiornaStato(testo);
         else Popup?.showToast?.(testo, { duration: 6000 });
       };
-      const riprova = (testo) => { premuto = null; dici(testo); sendBtn.disabled = false; cancelBtn.disabled = false; inviando = false; };
+      const riprova = (testo) => { premuto = null; dici(testo); sendBtn.disabled = false; modal.inert = false; inviando = false; };
       const testoInviato = textEl.value;
       inVolo.add(testoInviato);
       inviando = true;
       sendBtn.disabled = true;
-      cancelBtn.disabled = true;
+      // Mentre si scatta la schermata il riquadro è fermo tutto, Esc compreso: ciò che ci si scrivesse non partirebbe (#1681.1).
+      modal.inert = true;
       aggiornaStato('Invio in corso…');
       statusEl.classList.add('sn-fb-status--attesa');
       // Dopo la chiusura il feedback torna indietro intatto, con quello che L0 ha visto o con l'errore (#1403).
@@ -905,15 +905,8 @@
         const payload = componi(outImages);
         partito = { images: outImages.slice(), files: files.slice(), submissionId };
         // Il riquadro si chiude subito (#1403): il feedback è al sicuro nella coda del main, e se torna indietro
-        // si riapre intatto. Chiuso con Esc durante lo scatto, il riquadro aperto adesso è un altro: resta (#1681).
-        if (activeRoot === root) {
-          clearTimeout(saveTimer);
-          saveTimer = null;
-          clearDraft();
-          close();
-        } else {
-          clearDraft(testoInviato);
-        }
+        // si riapre intatto.
+        if (activeRoot === root) close();
         attesa = Popup?.showToast?.('Sto inviando il feedback', { duration: 0 }) || null;
         const res = await chrome.runtime.sendMessage({ type: MSG.SUBMIT_FEEDBACK, payload, rileggi: rileggi !== false });
         if (!res?.ok && res?.rilettura) {

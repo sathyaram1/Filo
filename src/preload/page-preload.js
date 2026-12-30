@@ -1141,6 +1141,9 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'themeTokens.js')); } catch (e) { console.error('[Filo CS] themeTokens', e); }
   try { require(path.join(SHARED_DIR, 'suggerimento.js')); } catch (e) { console.error('[Filo CS] suggerimento', e); } // #2095 — il fumetto sui pezzi di Filo: DOPO filoUi e themeTokens
   try { require(path.join(SHARED_DIR, 'confirmUi.js')); } catch (e) { console.error('[Filo CS] confirmUi', e); }
+  suRichiesta(['SN_RIFIUTO_MODELLO', 'SN_RIGA_RIFIUTO'], () => {
+    try { require(path.join(SHARED_DIR, 'rifiutoModello.js')); require(path.join(SHARED_DIR, 'rigaRifiuto.js')); } catch (e) { console.error('[Filo CS] rigaRifiuto', e); }
+  }); // #2187 — un rifiuto nell'Aiuto senza lo strato
   try { require(path.join(SHARED_DIR, 'chatErrors.js')); } catch (e) { console.error('[Filo CS] chatErrors', e); } // #360 — errori tecnici → frasi per l'utente
   try { require(path.join(SHARED_DIR, 'icons.js')); } catch (e) { console.error('[Filo CS] icons', e); }
   suRichiesta(['SN_MOTO'], () => { try { require(path.join(SHARED_DIR, 'iconeMoto.js')); } catch (e) { console.error('[Filo CS] iconeMoto', e); } });

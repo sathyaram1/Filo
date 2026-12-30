@@ -16,7 +16,7 @@ Lista chiusa in `src/shared/feedbackTransitions.js`, nomi e colori in `src/share
 | `todo` | approvato, in coda |
 | `working` | in lavorazione |
 | `revision_capability` | corretto, da verificare |
-| `revision_security` | verificato: controllo di sicurezza, poi fusione |
+| `revision_security` | verificato: controllo di sicurezza se serve (§ 3a), poi fusione |
 | `done` | risolto su main, forse non ancora uscito |
 | `archived` | visto dall'owner, assorbito o da non fare |
 | `attack_confirmed`, `spam_confirmed` | confermato dall'owner |
@@ -41,9 +41,11 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 
 **Verificato e vuoto.** Un lavoro con la verifica passata i cui rami non cambiano più niente rispetto a main si chiude da sé con le sue unite, senza controllo di sicurezza né fusione. Il server lo guarda quando la verifica passa, quando un riallineamento finisce, prima di dare il controllo di sicurezza e nel giro dei lavori fermi. Un confronto fallito non vale come vuoto: il lavoro aspetta e si riprova. Senza il ramo del server in un lavoro server, o con una scelta ancora da avere, resta aperto.
 
+**Controllo di sicurezza non richiesto** (#2508). Un lavoro fidato (feedback, biglietto e registro del ramo) che non tocca zone delicate va dritto alla fusione: il server scrive `non_richiesto` in `livelli.l4`. Sono delicati i file che fermano anche un fidato, le zone dell'irreparabile e la classe `irreparabile`. Il cancello ricontrolla alla fusione, e se la regola non vale più rimanda al controllo. `perche` dice il motivo; un esito vuoto col `perche` è un controllo chiesto e non ancora fatto.
+
 **Piano.** Un lavoro grosso lo consegna prima del codice, per chi riprende.
 
-**Motivo del correttore.** Chi riallinea o riprende dice perché (`leggiMotivoCorrettore`). Dopo un riallineamento la verifica si salta solo se nessun file di codice è riscritto (`giroDopoRiallineamento`); un conflitto risolto lasciando uguale la modifica del ramo non conta. Vale anche per chi applica la risposta del manutentore su un lavoro già passato: rifà la base su main e la verifica guarda solo i file cambiati (#4341). Sul server non contano nemmeno le copie rigenerate dalle fonti di Filo e il registro del rigioco (`functions/tools/l5-rigioco.json`), se le regole del lavoro sono identiche e il registro porta la loro impronta (D-425); sulle copie rigenerate il sì dell'owner si richiede.
+**Motivo del correttore.** Chi riallinea o riprende dice perché (`leggiMotivoCorrettore`). Dopo un riallineamento la verifica si salta solo se nessun file di codice è riscritto (`giroDopoRiallineamento`); un conflitto risolto lasciando uguale la modifica del ramo non conta. Vale anche per chi applica la risposta del manutentore su un lavoro già passato: rifà la base su main e la verifica guarda solo i file cambiati (#4341). Con soli file di servizio riscritti il controllo di sicurezza passato resta valido finché il lavoro è fidato, e il cancello lo ricontrolla; per gli altri si rifà, e così dopo un salto dell'owner (#2508). Sul server non contano nemmeno le copie rigenerate dalle fonti di Filo e il registro del rigioco (`functions/tools/l5-rigioco.json`), se le regole del lavoro sono identiche e il registro porta la loro impronta (D-425); sulle copie rigenerate il sì dell'owner si richiede.
 
 **Pagina di disegno.** Un primo lavoro la consegna prima del codice (`routines/roles/disegno.md`) se cambia qualcosa che l'utente vede o usa in modo nuovo, o nel dubbio: lo decide chi lo prende, e nessuno strumento lo controlla. Con dei commit già sul ramo una pagina consegnata non si riscrive. La ricevono chi riprende e chi verifica, che ha anche gli `scostamenti` dichiarati; chi riallinea no.
 

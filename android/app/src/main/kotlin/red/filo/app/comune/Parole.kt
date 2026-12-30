@@ -15,6 +15,9 @@ fun normalizza(testo: String): String {
     return NON_LETTERE.replace(senzaAccenti, " ").trim().ifEmpty { testo.trim() }
 }
 
+/** Cominciano una domanda: la stessa frase va capita uguale nella casa e sopra una pagina, anche senza rete. */
+val PAROLE_DI_DOMANDA = setOf("che", "chi", "come", "cosa", "cos", "quando", "quanto", "quanta", "quanti", "quante", "dove", "perche", "qual", "quale", "quali")
+
 /** Quanti errori si perdonano: con tre lettere una correzione trova quasi tutto, e chi cerca ne deve tener conto. */
 fun erroriAmmessi(lettere: Int): Int = when {
     lettere < 3 -> 0

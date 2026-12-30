@@ -161,7 +161,7 @@ test('ogni voce degli elenchi che nascono qui la conta qualcuno', () => {
   for (const e of R.ESITI_RINNOVO) assert.match(g, new RegExp(`contaAccesso\\('rinnovo', '${e}'\\)`));
   const handlers = sorgenteHandlers();
   const attesa = leggi('src/main/services/autoFeedbackAttesa.js');
-  for (const e of ['sostituita', 'spenta']) assert.match(handlers, new RegExp(`esito\\('${e}'\\)`));
+  for (const e of ['sostituita', 'spenta']) assert.match(leggi('src/main/services/segnalazioniDellaChat.js'), new RegExp(`esito\\('${e}'\\)`));
   for (const e of ['inviata', 'in_coda', 'fallita', 'annullata']) assert.ok(attesa.includes(`'${e}'`), e);
   const coda = leggi('src/main/services/feedbackOutbox.js');
   assert.deepEqual([...new Set(tra(/conta\('rinuncia', '([a-z]+)'/g, coda))].sort(), [...R.MOTIVI_RINUNCIA].sort());

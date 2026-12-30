@@ -2,6 +2,8 @@ package red.filo.app
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import android.os.Bundle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -54,6 +56,18 @@ open class FiloApp : Application(), ConServizi {
     fun parti() {
         Partenze.tieniQuelleDiPrima(this, servizi.impostazioni, accesePrima = listOf(Qr.INQUADRATI, Qr.SCHERMATE))
         servizi.aree.avvia()
+    }
+
+    /** Ogni parte di Filo apre un link così: passando di qui, le pagine del web restano dentro. Un'app scelta per nome no. */
+    override fun startActivity(intent: Intent) = startActivity(intent, null)
+
+    override fun startActivity(intent: Intent, options: Bundle?) {
+        val link = intent.dataString.takeIf { intent.action == Intent.ACTION_VIEW && intent.component == null && intent.`package` == null && intent.scheme in WEB }
+        if (link == null || riserva.accesa || !servizi.aree.apriIlLink(link)) super.startActivity(intent, options)
+    }
+
+    private companion object {
+        val WEB = setOf("http", "https")
     }
 }
 

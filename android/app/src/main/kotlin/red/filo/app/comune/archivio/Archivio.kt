@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
         RigaCodice::class, RigaGiornoQr::class, RigaTestoDiFile::class,
         RigaImparata::class, RigaRiletta::class, RigaNotte::class, RigaFonte::class,
         RigaRisposta::class,
+        RigaPagina::class, RigaPaginaCercata::class, RigaCampi::class, RigaGiornoPagine::class,
     ],
 )
 abstract class Archivio : RoomDatabase() {
@@ -39,9 +40,10 @@ abstract class Archivio : RoomDatabase() {
     abstract fun riflessione(): TabellaRiflessione
     abstract fun fonti(): TabellaFonti
     abstract fun risposte(): TabellaRisposte
+    abstract fun pagine(): TabellaPagine
 
     companion object {
-        const val VERSIONE = 10
+        const val VERSIONE = 11
         const val FILE = "filo.db"
 
         /** Un passo per ogni versione nuova, dalla precedente. */
@@ -112,6 +114,16 @@ abstract class Archivio : RoomDatabase() {
                 )
                 execSQL("CREATE INDEX IF NOT EXISTS index_risposte_pronte_conversazione ON risposte_pronte (conversazione)")
                 execSQL("CREATE INDEX IF NOT EXISTS index_risposte_pronte_cambiata ON risposte_pronte (cambiata)")
+            },
+            passo(10) {
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS pagine (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, quando INTEGER NOT NULL, giorno TEXT NOT NULL, indirizzo TEXT NOT NULL, " +
+                        "sito TEXT NOT NULL, titolo TEXT NOT NULL, testo TEXT NOT NULL, punto TEXT, storia TEXT, delicata INTEGER NOT NULL)",
+                )
+                for (colonna in listOf("giorno", "quando", "indirizzo")) execSQL("CREATE INDEX IF NOT EXISTS index_pagine_$colonna ON pagine ($colonna)")
+                execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `pagine_cercate` USING FTS4(`indirizzo` TEXT NOT NULL, `titolo` TEXT NOT NULL, `testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`pagine`)")
+                execSQL("CREATE TABLE IF NOT EXISTS campi_a_meta (pagina INTEGER NOT NULL, quando INTEGER NOT NULL, campi TEXT NOT NULL, PRIMARY KEY(pagina))")
+                execSQL("CREATE TABLE IF NOT EXISTS giorni_pagine (giorno TEXT NOT NULL, evento INTEGER, PRIMARY KEY(giorno))")
             },
         )
 

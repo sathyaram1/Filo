@@ -75,6 +75,15 @@ interface Area {
     /** Una frase scritta dall'utente che si capisce senza rete e senza modello. Nel dubbio nullo: ci pensa il modello. */
     suspend fun capisci(servizi: Servizi, frase: String): Intesa? = null
 
+    /**
+     * Il testo di una cosa di quest'area messa fra gli allegati: si legge solo quando la si allega, e non quando se ne mostra il
+     * menu. [indirizzo]: quello dell'allegato, con uno schema suo. Nullo: non è di quest'area.
+     */
+    suspend fun testoDi(servizi: Servizi, indirizzo: String): String? = null
+
+    /** Un indirizzo del web toccato in qualunque parte di Filo. Falso: lo apre il browser del telefono. */
+    fun apriIlLink(servizi: Servizi, indirizzo: String): Boolean = false
+
     /** Una volta, quando l'app parte e prima che si veda la casa: qui si lancia lavoro in [Servizi.ambito], non si aspetta. */
     fun avvia(servizi: Servizi) {}
 }

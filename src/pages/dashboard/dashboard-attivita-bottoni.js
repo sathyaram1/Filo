@@ -191,7 +191,7 @@
       // l'auto-apertura sequenziale possa attendere l'una prima della successiva.
       async function runConfirm() {
         if (btn.disabled) return;
-        const Ui = window.SN_CONFIRM_UI;
+        const Conferma = window.SN_CONFERMA_AZIONE;
         const opts = { title: 'Filo chiede conferma', text: a._confirm.text || '', parti: a._confirm.parti, avviso: a._confirm.avviso || '' };
         // #1668 — gli allegati di una segnalazione si vedono in miniatura prima del sì; li prende il main dalla chat.
         const preparati = {};
@@ -226,19 +226,13 @@
           }
           if (allegati.length || (p && p.scartati && p.scartati.length)) Object.assign(opts, { allegati, scartati: p.scartati || [], limiti: p.limiti });
         }
-        const ok = Ui
-          ? await (a._confirm.level >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts))
-          : window.confirm(opts.text); // fallback se il modulo non è caricato
+        // Superata: col popup aperto qui, la risposta è arrivata da un'altra home.
+        const risposta = await Conferma.chiedi({ livello: a._confirm.level, opts, action: a, manda: send, vale: () => !btn.disabled });
         chiusa = true;
-        // Col popup aperto qui, la risposta è arrivata da un'altra home.
-        if (btn.disabled) return;
-        if (!ok) {
-          // Il no non fa partire niente e non richiama il modello (come negli harness di Anthropic): lo leggerà al
-          // messaggio dopo, per non riproporla (#1373). I contatori lo contano (#1461).
-          scriviIlNo(a, chat, { gruppo, activity });
-          try { Promise.resolve(send({ type: MSG.FILO_CONFIRM_RIFIUTATA, action: a })).catch(() => {}); } catch (_) {}
-          return;
-        }
+        // Il no non fa partire niente e non richiama il modello (come negli harness di Anthropic): lo leggerà al
+        // messaggio dopo, per non riproporla (#1373).
+        if (risposta === 'no') scriviIlNo(a, chat, { gruppo, activity });
+        if (risposta !== 'si') return;
         delete a._rifiutata;
         btn.disabled = true;
         // Catturare e far leggere una finestra prende qualche secondo: il bottone dice che Filo ci sta lavorando.
@@ -248,19 +242,14 @@
         const qui = !chat || chat === chatAttuale();
         const chiesta = primaRigaConferma(a);
         const scelti = opts.allegati ? opts.allegati.filter((v) => v.tieni).map((v) => v.id) : [];
-        const conferma = {
-          type: MSG.FILO_CONFIRM_ACTION, action: a, pagina: paginaMia(), parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
+        const r = await Conferma.manda(send, {
+          action: a, pagina: paginaMia(), parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
           ...(type === 'INVIA_FEEDBACK' ? {
             allegatiScelti: scelti,
             allegatiPreparati: Object.fromEntries(scelti.filter((id) => preparati[id]).map((id) => [id, preparati[id]])),
             allegatiFermi: (opts.allegati || []).filter((v) => v.tieni && v.avviso).map((v) => v.id),
           } : {}),
-        };
-        let r = await send(conferma);
-        // La rilettura L0 (#1403.1) ha fermato la segnalazione: lo stesso riquadro lo dice, e un secondo sì la manda.
-        if (type === 'INVIA_FEEDBACK' && Ui && typeof Ui.dopoRilettura === 'function' && r && !r.executed && r.output && r.output.rilettura) {
-          if (await Ui.dopoRilettura(r.output.rilettura)) r = await send({ ...conferma, senzaRilettura: true });
-        }
+        });
         // Partita da un'altra home (#1685.2): l'esito lo porta il suo annuncio, e il lavoro riprende là.
         if (r && r.giaRisposta) return;
         // #1373 — la conferma è una pausa del lavoro, non la sua fine: com'è andata (fatta o no) torna al modello, che

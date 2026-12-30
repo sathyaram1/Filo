@@ -114,6 +114,15 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
                 prima = adesso
             }
         }
+        servizi.ambito.launch {
+            // La frase se ne va quando la risposta è finita: di ciò che valeva una volta sola si cancella la copia.
+            var prima = emptySet<String>()
+            servizi.archivio.frasi().tutte().collect { frasi ->
+                val adesso = frasi.flatMap { runCatching { allegatiDaTesto(it.allegati) }.getOrDefault(emptyList()) }.filter { it is Allegato.File && it.unaVolta }.map { it.chi }.toSet()
+                (prima - adesso).filter(::nostra).forEach { servizi.ambito.launch { delay(attese.poco); cancellaSeNonServe(it) } }
+                prima = adesso
+            }
+        }
         servizi.ambito.launch(Dispatchers.IO) { pulisci() }
     }
 
@@ -166,7 +175,7 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
         noti[chi] = allegato
         val lavoro = servizi.ambito.launch(lettori, CoroutineStart.LAZY) {
             try {
-                val copiato = copia(
+                val copiato = servizi.aree.testoDi("$da")?.let { daTesto(it, copia(chi), noti.getValue(chi) as Allegato.File) } ?: copia(
                     da, copia(chi), chi, contesto.contentResolver, officina, servizi.modello.limiti,
                     nome = { nome -> impara(noti.getValue(chi).colNome(nome)) },
                     aChePunto = { frase -> arrivi[chi] = StatoArgomento(frase, StatoArgomento.Tipo.ARRIVA); segna() },
@@ -382,8 +391,9 @@ internal class ArgomentiVeri(private val servizi: Servizi, private val officina:
     /** Nella barra, nel filo, in una frase che aspetta, o fra ciò che un'area qualunque ha messo da parte. */
     private suspend fun serve(chi: String): Boolean {
         val nome = copia(chi).name
+        fun CosaNelFilo.loRimanda() = (this as CosaNelFilo.Domanda).allegati.any { it.chi == chi && !(it is Allegato.File && it.unaVolta) }
         return (bozza.contenuto.value.allegati + bozza.tolti.value).any { it.chi == chi } || qualcunoRicorda(nome) ||
-            servizi.filo.conArgomento(chi).isNotEmpty() || servizi.archivio.frasi().quanteCon(nome) > 0
+            servizi.filo.conArgomento(chi).any { it.cosa.loRimanda() } || servizi.archivio.frasi().quanteCon(nome) > 0
     }
 
     /**

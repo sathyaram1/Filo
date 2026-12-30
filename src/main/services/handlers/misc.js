@@ -792,7 +792,9 @@ module.exports = function register(on, ctx) {
         try { return !!(chi && !msg.senzaRiquadro && !chi.isDestroyed() && chi.getURL() === allApertura); } catch (_) { return false; }
       };
       const r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: true });
-      if (msg.senzaRiquadro) await Rimessa.togliBozza(payload).catch(() => {});
+      await Rimessa.togliBozza(payload).catch(() => {});
+      ctx.broadcastToTabs({ type: MSG.FEEDBACK_BOZZA_PARTITA, testo: String(payload.text || '').trim() },
+        { incognito: require('../../shim/storage').inIncognito(), soloFrame: Rimessa.stessaBozza(payload.url) });
       let tentativo = r?.tentativo;
       if (r?.trattenuta) {
         const letto = msg.rileggi === true

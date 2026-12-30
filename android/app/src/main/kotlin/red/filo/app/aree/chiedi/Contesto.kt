@@ -82,7 +82,8 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
 
     private fun Evento.perIlModello() = (cosa as CosaNelFilo.Domanda).let { Messaggio.DellUtente("[${ora(quando)}]\n${it.testo}", it.allegati) }
 
-    private fun Evento.senzaAllegati() = copy(cosa = (cosa as CosaNelFilo.Domanda).let { d -> d.copy(allegati = d.allegati.map { Allegato.Testo(nonPiuDavanti(it)) }) })
+    private fun Evento.senzaAllegati(quali: (Allegato) -> Boolean = { true }) =
+        (cosa as? CosaNelFilo.Domanda)?.let { d -> copy(cosa = d.copy(allegati = d.allegati.map { if (quali(it)) Allegato.Testo(nonPiuDavanti(it)) else it })) } ?: this
 
     fun eventi(): Flow<List<Evento>> = servizi.filo.flusso(EVENTI)
 
@@ -92,7 +93,8 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
     private fun pesoFisso() = tokenDi(ISTRUZIONI + strumenti(servizi.aree.azioni).joinToString(""), altri = 1_500)
 
     /** Ciò che di quegli eventi si rimanda, con quanto pesa: degli allegati pesanti resta il nome. */
-    private suspend fun pesati(eventi: List<Evento>) = eventi.filter { it.siManda }.map { evento ->
+    private suspend fun pesati(eventi: List<Evento>) = eventi.filter { it.siManda }.map { intero ->
+        val evento = intero.senzaAllegati { it is Allegato.File && it.unaVolta }
         val allegati = (evento.cosa as? CosaNelFilo.Domanda)?.allegati.orEmpty()
         val peso = pesoAllegati(allegati)
         if (peso > ALLEGATI_PESANTI) evento.senzaAllegati().let { it to pesoDelTesto(it).diSolito } else evento to pesoDelTesto(evento).diSolito + peso

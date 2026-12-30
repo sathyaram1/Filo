@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import red.filo.app.comune.DentroUnAltraApp
 import red.filo.app.comune.servizi
+import red.filo.app.comune.siPuoPrendere
 
 /**
  * Riceve ciò che un'altra app condivide, e il testo selezionato (`TestoSelezionato` nel manifesto). Sta sopra quell'app e

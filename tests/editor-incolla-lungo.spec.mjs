@@ -75,6 +75,65 @@ test('incolla lungo in un titolo o in una citazione con del testo: la riga che s
   }
 });
 
+test('annullato un incolla lungo, la lettera dopo entra dove stava il cursore e non cancella niente; rifatto, prima del resto', async ({ app, openTab }) => {
+  const page = await apri(openTab);
+  const mezzo = (tag) => righe(60).slice(1, -1).map((x) => `${tag}:${x}`);
+  const tabella = '<table><tbody><tr><td>uno due tre</td><td>accanto</td></tr></tbody></table><p>sotto</p>';
+  for (const [sel, foglioHtml, resto] of [
+    ['p', '<p>uno due tre</p><p>sotto</p>', 'p'],
+    ['h1', '<h1>uno due tre</h1><p>sotto</p>', 'p'],
+    ['li', '<ul><li>uno due tre</li><li>altra</li></ul>', 'li'],
+    ['td', tabella, 'p'],
+  ]) {
+    await prepara(page, foglioHtml, `d.dispatchEvent(new Event('input', { bubbles: true })); r.setStart(t('${sel}'), 8);`);
+    const prima = await page.locator('#doc').innerText();
+    await incolla(app, page, righe(60).join('\n'));
+    await page.keyboard.press('Control+Z');
+    await page.keyboard.type('X');
+    expect(await page.locator('#doc').innerText(), sel).toBe(prima.replace('tre', 'Xtre'));
+    await page.keyboard.press('Control+Z');
+
+    await incolla(app, page, righe(60).join('\n'));
+    await page.keyboard.press('Control+Z');
+    await page.keyboard.press('Control+Shift+Z');
+    await page.keyboard.type('X');
+    const blocchi = await foglio(page);
+    expect(blocchi.slice(-61).filter((b) => /R\d/.test(b)), `${sel}, rifatto`).toEqual([...(sel === 'td' ? [] : [`${sel}:uno due R0`]), ...mezzo(resto), `${resto}:R59Xtre`]);
+    if (sel === 'td') expect(await page.locator('#doc td').last().innerText(), 'la cella accanto resta sua').toBe('accanto');
+  }
+  // Una parola scelta torna scelta lei sola: scrivendo si cambia quella.
+  await prepara(page, '<p>uno due tre</p>', 'r.setStart(t("p"), 4); r.setEnd(t("p"), 7);');
+  await incolla(app, page, righe(60).join('\n'));
+  await page.keyboard.press('Control+Z');
+  await page.keyboard.type('X');
+  expect(await foglio(page)).toEqual(['p:uno X tre']);
+});
+
+test('sulla seconda riga di una citazione, di un titolo o di una cella le righe di un incolla lungo restano una per una, anche riaprendo', async ({ app, openTab }) => {
+  const page = await apri(openTab);
+  const righeViste = async () => (await page.locator('#doc').innerText()).split('\n').map((x) => x.trim()).filter(Boolean);
+  for (const [segno, seconda] of [['> ', 'due'], ['# ', 'due'], ['> ', ''], ['# ', '']]) {
+    await prepara(page, '<p><br></p>', 'r.setStart(d.firstChild, 0);');
+    await page.keyboard.type(`${segno}uno`);
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type(seconda);
+    if (seconda) await page.keyboard.press('Home');
+    await incolla(app, page, righe(60).join('\n'));
+    const attese = ['uno', ...righe(59), `R59${seconda}`];
+    const caso = `«${segno}», seconda riga ${seconda || 'vuota'}`;
+    expect(await righeViste(), caso).toEqual(attese);
+    await expect.poll(() => page.evaluate((s) => (localStorage.getItem('filo.editor.collection') || '').includes(`"R59${s}"`), seconda), { timeout: 15_000 }).toBe(true);
+    await page.reload();
+    await expect.poll(righeViste, { timeout: 15_000, message: `${caso}, riaperto` }).toEqual(attese);
+  }
+  // In testa a una cella piena l'ultima riga si unisce al testo, e il salvataggio la tiene divisa da quella sopra.
+  await prepara(page, '<table><tbody><tr><td>uno</td><td>accanto</td></tr></tbody></table>', 'r.setStart(t("td"), 0);');
+  await incolla(app, page, righe(60).join('\n'));
+  await expect.poll(() => page.evaluate(() => /"R59uno"/.test(localStorage.getItem('filo.editor.collection') || '')), { timeout: 15_000 }).toBe(true);
+  await page.reload();
+  await expect.poll(() => page.locator('#doc td').allInnerTexts(), { timeout: 15_000 }).toEqual([[...righe(59), 'R59uno'].join('\n'), 'accanto']);
+});
+
 test('un incolla lungo che comincia o finisce con un a capo lascia le stesse righe vuote di uno corto', async ({ app, openTab }) => {
   const page = await apri(openTab);
   // Tolte le righe incollate di mezzo, corto e lungo devono coincidere: il corto apre dei <div> dove il lungo apre dei <p>.

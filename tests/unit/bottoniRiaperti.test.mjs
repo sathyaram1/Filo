@@ -268,7 +268,7 @@ test('sentinella: il no al bottone e il no al pannello si scrivono da una strada
   const src = sorgenteDelleAttivita();
   const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n  }\n', src.indexOf(`function ${nome}(`)));
   const conferma = corpo('runConfirm');
-  const noAlBottone = conferma.slice(conferma.indexOf('if (!ok)'), conferma.indexOf('return;', conferma.indexOf('if (!ok)')));
+  const noAlBottone = conferma.slice(conferma.indexOf("if (risposta === 'no')"), conferma.indexOf('return;', conferma.indexOf("if (risposta === 'no')")));
   assert.match(noAlBottone, /scriviIlNo\(a, chat,/, 'il no al bottone');
   assert.match(corpo('pannelloSenzaEsito'), /if \(no\) \{ scriviIlNo\(a, chat,/, 'il no al pannello');
   assert.equal((src.match(/_rifiutata = true/g) || []).length, 1, 'il no si segna in un posto solo');

@@ -94,6 +94,7 @@ internal fun SchermataArgomento(servizi: Servizi, argomento: String?) {
             if (allegato !is Allegato.Testo) SelectionContainer { BasicText((allegato as? Allegato.Immagine)?.nome ?: allegato.nomeBreve, style = Tema.testo) }
             (sotto.joinToString(" · ").takeIf { it.isNotEmpty() })?.let { BasicText(it, style = Tema.testoTenue) }
             stati[allegato.chi]?.let { BasicText(it.frase, style = Tema.testoTenue.copy(color = Tema.accento)) }
+            if (allegato is Allegato.File && allegato.unaVolta && !argomenti.copia(allegato.chi).exists()) BasicText("Il testo valeva per quella domanda: finita la risposta l'ho cancellato.", style = Tema.testoTenue)
         }
     }
     when (allegato) {

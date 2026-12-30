@@ -709,6 +709,8 @@
     // Invio feedback → Firestore/Storage. Passa dal main perché le CSP delle pagine ospiti
     // bloccano i fetch diretti dal preload.
     SUBMIT_FEEDBACK: 'submit_feedback',           // { payload, rileggi?, senzaRiquadro? } — con rileggi passa da L0 (#1403); senzaRiquadro: { mancano, totale } (#1664.2)
+    // Broadcast { testo } al solo sito dove è stato scritto: il riquadro aperto altrove che lo mostra si svuota (#1681.1).
+    FEEDBACK_BOZZA_PARTITA: 'feedback_bozza_partita',
     FEEDBACK_DIAGNOSI: 'feedback_diagnosi',       // → { versioni, errori, testo }: cosa parte col feedback (#2117)
     // L0 (#1403): la rilettura del testo parte mentre si scrive, così all'invio è già pronta. { testo }
     FEEDBACK_L0_ANTICIPA: 'feedback_l0_anticipa',
@@ -1513,6 +1515,7 @@
     // livelli di sicurezza della chat dashboard. Torna { executed, kept,
     // needsConfirm, describe }: se needsConfirm il client mostra il popup di
     // conferma e poi rimanda l'azione via FILO_CONFIRM_ACTION. { action }
+    // `rifiuto` = da «Segnala» sotto un rifiuto, con `chatId` se la conversazione è della home.
     // Da un sito visitato (con FILO_CONFIRM_ACTION) torna senza `output`: quello che l'azione ha letto resta a Filo.
     FILO_RUN_ACTION: 'filo_run_action',
     // #530 — l'agente "Aiuto" chiede se una sua azione sulla pagina (copia, cerca,
