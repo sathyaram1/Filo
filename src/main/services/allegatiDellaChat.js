@@ -45,6 +45,7 @@ async function leggiFile(v, { intera = false } = {}) {
   const troppo = AS().problemaDi({ ...v, dataUrl: 'x', byte: st.size });
   const daPreparare = tipo === 'immagine' && (st.size > tetto || fuoriElenco);
   if (st.size > (daPreparare ? tettoLettura() : tetto)) return { ...v, tipo, type, byte: st.size, problema: troppo };
+  if (st.size > tetto && !intera) return { ...v, tipo, type, byte: st.size, daPreparare: true, problema: troppo };
   try {
     const buf = await fs.promises.readFile(v.percorso);
     const letta = { ...v, tipo, type, byte: buf.length, dataUrl: `data:${type};base64,${buf.toString('base64')}` };
