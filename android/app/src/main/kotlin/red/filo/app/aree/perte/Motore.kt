@@ -193,7 +193,7 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
             risposte.togliVecchie(adesso() - 30 * UN_GIORNO)
             filtro.lavora.collect { acceso ->
                 // Ciò che c'era prima del filtro non l'ha guardato nessuno: si comincia a contare da qui.
-                if (acceso && segni.value.inizio == null) (servizi.archivio.notifiche().ultime(1).first().firstOrNull()?.id ?: 0).let { id -> segna { it.copy(inizio = id, guardato = id, guardatoPrima = id, guardatoIl = adesso()) } }
+                if (acceso && segni.value.inizio == null) servizi.archivio.notifiche().ultimoId().let { id -> segna { it.copy(inizio = id, guardato = id, guardatoPrima = id, guardatoIl = adesso()) } }
             }
         }
         servizi.ambito.launch { quadro.filterNotNull().collect { runCatching { ripulisci(it) }; prepara(it); Giornate.scrivi(servizi, memoria, it) } }
