@@ -21,8 +21,7 @@ const VISIBILI = new Set([
 const TESTI_IN_SCHEDA = new Set(['txt', 'log', 'json', 'xml']);
 // I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, audio, fogli e documenti nel loro lettore.
 const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'docx', 'odt',
-  'mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'opus',
-  ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
+  ...AUDIO, ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
 // a leggere non ha dove andare. Niente richieste di dati, worker né moduli inviati. I riquadri solo dalla concessione
