@@ -504,7 +504,9 @@ function riservatiIn(testo) {
     if (!detti.has(k)) detti.set(k, aGruppi(v) || anno(v) || orario(v));
     return detti.get(k);
   };
-  for (const t of [l, ...RT().lettureDelNome(testo).map((x) => x.toLowerCase())]) {
+  // «| Password | Utente |» in testa a una tabella: accanto c'è un'altra colonna, non il valore (#2765).
+  const senzaColonne = PAV().senzaNomiDiColonna(testo);
+  for (const t of [senzaColonne, ...RT().lettureDelNome(senzaColonne)].map((x) => x.toLowerCase())) {
     try { if (X && X.segretiDetti) out.push(...X.segretiDetti(t, { spiega }).filter((v) => !quando(v))); } catch (_) {}
   }
   out.push(...vecchiaENuova(testo));
