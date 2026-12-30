@@ -1192,6 +1192,10 @@
   // Dopo la sola domanda («Ti ricordi la password? «…»») conta la forma della password, come senza verbo.
   const VIRGOLETTATO_DOMANDA = new RegExp(`${ETICHETTA}${ACCANTO}[ \\t]*\\?+${FRA_VIRGOLETTE}`, 'gid');
   const RISPOSTA_NUDA = new RegExp(`${ETICHETTA}${ACCANTO}${RISPOSTA}[ \\t]+([^\\s|\\[]{6,64})`, 'gi');
+  // Dopo una preposizione, qualunque verbo ci sia («varia la password in …», «setze das Passwort auf …»), solo ciò che
+  // un nome, un file o un indirizzo non sono: maiuscole, minuscole, cifre e simboli insieme.
+  const DOPO_PREPOSIZIONE = new RegExp(`${ETICHETTA}${ACCANTO}[ \\t]+(?:in|a|to|into|con|with|auf|para|por|en|come|as)[ \\t]+([^\\s|\\[]{6,64})`, 'gi');
+  const FORMA_PIENA = (v) => [/\p{Lu}/u, /\p{Ll}/u, /\d/, /[!@#$%^&*+=?~]/].every((re) => re.test(v));
   // «e» senza accento è anche la congiunzione: vale «è» solo subito dopo il nome e di cosa è, e col valore che ha la
   // forma di una password («la password e Mela!Verde77», non «la password e il nome utente», #2678.21). Un verbo al
   // plurale dopo il valore dice che era la congiunzione («la password e Office365 sono collegati»).
