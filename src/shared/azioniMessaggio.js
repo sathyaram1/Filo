@@ -118,7 +118,7 @@
     const prima = document.createRange();
     prima.setStart(tutto.startContainer, tutto.startOffset);
     prima.setEnd(r.startContainer, r.startOffset);
-    return { testo, prima: prima.toString() };
+    return { testo, prima: parole(prima) };
   }
 
   // `o`: { messaggio (selettore), testo(el), scritto(el)? → il markdown di una risposta, ruolo(el) → 'user'|'filo',
