@@ -393,7 +393,7 @@ async function apriDaUnClic(win, url, { inFilo = false, ancora = '' } = {}) {
     avvisaNonAperto(win, g);
     return { ok: false, motivo: g.motivo };
   }
-  return { ok: !!win._filoTabs.openTab(g.url, { activate: attiva, fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
+  return { ok: !!win._filoTabs.openTab(g.url + ancora, { fileDelComputer: true, origine: { tipo: 'filo', gesto: true } }) };
 }
 
 const siMostra = (percorso) => VISIBILI.has(path.extname(String(percorso || '')).slice(1).toLowerCase());
