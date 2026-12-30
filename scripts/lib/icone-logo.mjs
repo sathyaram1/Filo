@@ -16,6 +16,13 @@ export const PNG = [
   { lato: 16 }, { lato: 32 }, { lato: 48 }, { lato: 128 }, { lato: 256 }, { lato: 1024, margine: 100 },
 ];
 export const ICO = [16, 24, 32, 48, 64, 128, 256];
+// Il telefono ritaglia l'icona nella sua forma: il disegno sta nel cerchio di 66 su 108 che nessuna forma tocca, e il fondo
+// (mipmap-anydpi/icona.xml) è a parte. Il Play Store la vuole di 512 px, quadrata e piena, e gli angoli li taglia lui.
+export const FONDO = '#C45A3B';
+export const TELEFONO = [
+  { nome: '../../android/app/src/main/res/drawable-xxxhdpi/icona_filo.png', lato: 432, margine: 86 },
+  { nome: '../../android/play/immagini/icona-512.png', lato: 512, margine: 52, fondo: FONDO },
+];
 
 const ATTRIBUTI = new Set(['xmlns', 'xmlns:xlink', 'version', 'id', 'viewBox', 'width', 'height', 'transform', 'fill',
   'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'cx', 'cy', 'r', 'd']);
