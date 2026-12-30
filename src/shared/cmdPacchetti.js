@@ -421,10 +421,13 @@
     let lancio = lanciaSubito;
     const sicura = (nome) => SICURE.has(nome) || (nome === '-s' && !S_CON_VALORE.has(prog));
     const sue = proprieDi(prog);
-    // Il valore dopo un'opzione; uno che comincia col trattino resta lì, e si legge come opzione. Certe opzioni di npm lo
-    // prendono lo stesso: da lì in poi un indirizzo può essere un pacchetto anche dove sembra un valore.
+    // Il valore dopo un'opzione; uno che comincia col trattino resta lì, e si legge come opzione. Certe opzioni di npm e pip
+    // lo prendono lo stesso: da lì in poi un indirizzo può essere un pacchetto anche dove sembra un valore. `diviso`: la
+    // shell può farne più parole, e la seconda essere un pacchetto.
     let sfasato = false;
+    let diviso = false;
     const prossimo = () => {
+      if (divise[i + 1]) diviso = true;
       if (!String(resto[i + 1] || '').startsWith('-')) return String(resto[++i] || '');
       sfasato = true;
       return '';
