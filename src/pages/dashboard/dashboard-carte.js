@@ -1019,8 +1019,9 @@
     const mossa = { tipo: v.sistema ? 'aggiungi' : 'sposta', carta: v.id };
     const { errore } = C.applica(layout || C.predefinita(), mossa);
     if (errore) { avviso(errore.charAt(0).toUpperCase() + errore.slice(1)); return Promise.resolve(false); }
-    if (v.sistema) { Sistema().imposta(v.id, true); return Promise.resolve(true); }
-    return muovi(mossa);
+    const fatta = muovi(mossa);
+    if (v.sistema && Sistema().visibili()[v.id] === false) Sistema().imposta(v.id, true);
+    return fatta;
   }
   const rimettiCarta = (v) => muovi({ tipo: 'aggiungi', carta: v.id });
   // Una carta tolta (o una di sinistra nascosta) torna carta; un tasto o una voce del computer torna fra le app.
