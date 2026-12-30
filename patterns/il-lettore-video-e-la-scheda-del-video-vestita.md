@@ -15,7 +15,10 @@ il content script veste il documento che Chromium fa per quel file (`document.co
 - ffmpeg riconosce un file dal contenuto, non dal nome: davanti a ogni `-i` va `SOLO_IL_FILE` (`videoModifiche.js`). Senza,
   un elenco chiamato `.avi` gli fa aprire i file che nomina, anche su un altro computer.
 - Il nome del video lo sceglie chi l'ha fatto: nell'esito di un comando dato in chat non entra.
-- Uno strumento ha un nome solo in `src/shared/lettoreVideo.js`: icona, tasto, menu e chat chiamano quello.
+- Uno strumento sta una volta nel catalogo dei pannelli (`src/shared/pannelliApp.js`, voce `video`), col nome che colonna,
+  «+», menu e chat mostrano; l'icona e il tasto sono in `src/shared/lettoreVideo.js`.
+- La colonna di icone è quella di ogni lettore di Filo (`src/shared/colonnaStrumenti.js`): dentro un'ombra chiusa le si
+  passano `radice`, `vale` e `memoria`, perché da un documento del web la disposizione passa dal lettore, non dal pannello.
 
 **Perché.** Con una pagina a sé ogni strada verso il file andava rifatta, e un sito poteva farle aprire un file qualunque.
 
