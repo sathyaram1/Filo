@@ -155,13 +155,14 @@
     }
 
     // ── tasto destro ────────────────────────────────────────────────────────
-    function menu(e, id, nodo) {
-      const s = strumenti[id];
-      const dentro = stato.elementi.includes(id);
-      const voci = [...((s.destro && s.destro()) || [])];
-      if (dentro) voci.push(['Metti nel «+»', () => mossa({ op: 'togli', id })]);
-      else voci.push(['Aggiungi alla colonna', () => mossa({ op: 'posa', id })]);
-      const pronte = voci.map((v) => (Array.isArray(v) ? { label: v[0], verbo: v[2], onClick: () => { try { v[1](); } catch (_) {} } } : v));
+    // La voce che sposta: lo strumento sotto il puntatore, o fuori da ognuno (`id` vuoto) la colonna intera.
+    function delPosto(id) {
+      if (!id) return ['Rimetti gli strumenti di partenza', () => mossa({ op: 'rimetti' })];
+      return stato.elementi.includes(id) ? ['Metti nel «+»', () => mossa({ op: 'togli', id })] : ['Aggiungi alla colonna', () => mossa({ op: 'posa', id })];
+    }
+    function menu(e, id) {
+      const s = strumenti[id] || {};
+      const voci = [...((s.destro && s.destro()) || []), delPosto(id)];
       const I = global.SN_MENU_ICONS;
       if (apriMenu) apriMenu(e.clientX, e.clientY, pronte, nodo);
       else if (I && I.apriVoci) I.apriVoci({ x: e.clientX, y: e.clientY, pari: true, voci: pronte });
