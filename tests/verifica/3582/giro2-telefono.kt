@@ -46,7 +46,10 @@ private fun foto(): ByteArray = ByteArrayOutputStream().also { su ->
     b.compress(Bitmap.CompressFormat.JPEG, 80, su)
 }.toByteArray()
 
-/** Verifica di #3582, giro 2: ciò che dipende da Android. */
+/**
+ * Verifica di #3582, giro 2: ciò che dipende da Android, provato sul telefono finto. Per rifarla: questo file fra le prove del
+ * browser in androidTest; per r7 giro2-telefono-app-finta.kt in android/prova, con la sua `activity` esportata nel manifesto.
+ */
 @RunWith(AndroidJUnit4::class)
 class Giro2SulTelefonoTest {
     private val telefono = InstrumentationRegistry.getInstrumentation()
