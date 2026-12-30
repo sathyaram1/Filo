@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
-require(join(__dirname, '..', '..', 'src', 'shared', 'targetClassify.js'));
+for (const f of ['guardianoStatico.js', 'targetClassify.js']) require(join(__dirname, '..', '..', 'src', 'shared', f));
 
 const C = globalThis.SN_TARGET_CLASSIFY;
 const bersaglio = (o = {}) => ({
