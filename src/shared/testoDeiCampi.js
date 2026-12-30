@@ -235,10 +235,35 @@
     }
     return Math.min(RIGHE, righe.length);
   }
+  // Il messaggio a cui si risponde, con quello che ha intorno: dalla fine di quello prima alla casella. Finisce coi comandi
+  // che si ripetono sotto ogni messaggio (la barra, o un TASTO), e lo stesso pezzo di pagina più su è la fine di quello
+  // prima. Vuoto se non si riconosce. `prima` scritte e tasti sopra la casella, `tutte` quelli della pagina.
+  function trattoDi(prima, tutte) {
+    const coda = Math.max(quanteUniche(prima, tutte) - 1, prima.at(-1) === TASTO ? 1 : 0);
+    if (!coda) return [];
+    let da = prima.length - coda;
+    while (da > 0 && !stessaCoda(prima.slice(0, da), prima, coda)) da--;
+    const tratto = prima.slice(da);
+    const scritte = tratto.filter((x) => x !== TASTO);
+    // Un nome solo può stare sopra due messaggi della stessa persona.
+    return tratto.length > coda && tratto.length <= RIGHE && (scritte.length > 1 || scritte.join('').length >= 20) ? tratto : [];
+  }
   function rispostaPulita(r) {
     if (!r || typeof r !== 'object' || !Array.isArray(r.righe) || !Array.isArray(r.blocco)) return null;
     const righe = (l) => l.slice(-RIGHE).map(riga);
-    return { righe: righe(r.righe), unico: Math.min(RIGHE, intero(r.unico)), blocco: righe(r.blocco), testa: riga(r.testa), fra: intero(r.fra) };
+    const tratto = (Array.isArray(r.tratto) ? r.tratto : []).slice(0, RIGHE).map((x) => (x === TASTO ? x : riga(x)));
+    return {
+      righe: righe(r.righe), unico: Math.min(RIGHE, intero(r.unico)), blocco: righe(r.blocco), testa: riga(r.testa), fra: intero(r.fra),
+      ...(r.elenco === true ? { elenco: true } : {}), ...(tratto.length ? { tratto } : {}),
+    };
+  }
+  // Allo stesso messaggio si è aggiunta o tolta qualche riga (un «Piace a Gianni»): nell'uno c'è tutto l'altro, in ordine.
+  function stessoTratto(a, b) {
+    if (!a.tratto?.length || !b.tratto?.length) return false;
+    const [corto, lungo] = [a.tratto, b.tratto].sort((x, y) => x.length - y.length);
+    let i = 0;
+    for (const x of lungo) if (x === corto[i]) i++;
+    return i === corto.length;
   }
   function stessaCoda(a, b, n) {
     for (let i = 1; i <= n; i++) if (a.at(-i) !== b.at(-i)) return false;
