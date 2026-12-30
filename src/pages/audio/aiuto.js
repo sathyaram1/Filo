@@ -81,11 +81,30 @@
     correggi: (a) => {
       const cerca = String(a.cerca || '');
       if (!cerca || typeof a.con !== 'string') return false;
-      // Una parola sbagliata dal modello che trascrive si ripete: si corregge dovunque, e ogni frase si annulla.
+      // Una parola sbagliata dal modello che trascrive si ripete: si corregge dovunque, con un solo annulla.
       const f = P.frasi().filter((x) => x.testo.includes(cerca));
-      for (const x of f) P.fai.correggi(x, x.testo.split(cerca).join(a.con));
+      if (f.length) P.fai.correggi(f.map((x) => ({ f: x, nuovo: x.testo.split(cerca).join(a.con) })));
       return f.length > 0;
     },
+    traduci: (a) => {
+      const cerca = String(a.cerca || '').trim().toLowerCase();
+      const t = a.a === undefined ? P.adesso() : L.secondi(a.a);
+      const f = cerca ? P.frasi().find((x) => x.testo.toLowerCase().includes(cerca)) : t === null ? null : P.frasi()[L.fraseA(P.frasi(), t)];
+      if (!f) return false;
+      if (P.tradotta(f) === (a.acceso === false)) P.fai.traduci(f);
+      return true;
+    },
+    salta_sempre: (a) => { const n = brano(a.nome); if (!n) return false; P.fai.saltaSempre(n, a.acceso !== false); return true; },
+    registrazioni: (a) => { if (!P.coda()) return false; P.fai.registrazioni(a.acceso !== false); return true; },
+    // Chi non è nominato resta dopo, nell'ordine che aveva; un elenco vuoto torna all'ordine per nome.
+    ordina_coda: (a) => {
+      if (!P.coda() || !Array.isArray(a.brani)) return false;
+      const primi = [...new Set(a.brani.filter((n) => String(n || '').trim()).map(brano).filter(Boolean))];
+      if (a.brani.length && !primi.length) return false;
+      P.fai.ordina(primi.length ? [...primi, ...P.coda().brani.filter((n) => !primi.includes(n))] : []);
+      return true;
+    },
+    dimentica: () => { if (!P.frasi().length && !(P.stato().segni || []).length) return false; P.fai.dimentica(); return true; },
     copia: (a) => {
       if (a.cosa === 'pezzo') { if (!P.stato().ripeti) return false; P.fai.pezzo(); return true; }
       if (!['tutto', 'audio', 'testo', 'minuti'].includes(a.cosa) || (/testo|minuti/.test(a.cosa) && !P.frasi().length)) return false;
