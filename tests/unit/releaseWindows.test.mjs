@@ -73,7 +73,7 @@ function eseguiControllo(allegati, { crlf = false, ghFallisce = false } = {}) {
 
 const TUTTI = ['Filo-Setup.exe', 'Filo-Setup.exe.blockmap', 'latest.yml'];
 
-test('il controllo sta fra il caricamento e la pubblicazione, e gira solo quando si pubblica', () => {
+test('il controllo sta fra il caricamento e la pubblicazione', () => {
   const job = jobWindows();
   const carica = job.search(/run:\s*npm run release\s*$/m);
   const controllo = job.search(NOME_CONTROLLO);
