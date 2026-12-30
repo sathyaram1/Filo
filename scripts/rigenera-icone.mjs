@@ -11,6 +11,7 @@ const CARTELLA = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', '
 
 const file = fileDelleIcone((disegno) => readFileSync(join(CARTELLA, DISEGNI[disegno]), 'utf8'));
 for (const { nome, dati, misure } of file) {
+  mkdirSync(dirname(join(CARTELLA, nome)), { recursive: true });
   writeFileSync(join(CARTELLA, nome), dati);
   console.log(`${nome}: ${misure.map((m) => m.lato).join(', ')} px, ${dati.length} byte`);
 }
