@@ -251,17 +251,18 @@
       }
       const r = activeTarget.getBoundingClientRect();
       if (suPosa) { try { suPosa(r); } catch (_) {} } else { try { global.SN_SIDEBAR?.ensureNotOverTarget?.(r); } catch (_) {} }
+      const P = global.SN_PUNTI_FINESTRA;
+      P.annulla(frame);
       frame.style.left = `${r.left}px`;
       frame.style.top = `${r.top}px`;
       frame.style.width = `${r.width}px`;
       frame.style.height = `${r.height}px`;
       if (tip) {
-        const tipH = tip.offsetHeight || 24;
-        let tipTop = r.top - tipH - 6;
-        if (tipTop < 4) tipTop = r.bottom + 6;
-        tip.style.left = `${Math.max(4, r.left)}px`;
-        tip.style.top = `${tipTop}px`;
-        tip.style.maxWidth = `${Math.min(360, window.innerWidth - 16)}px`;
+        const z = P.zoom(tip);
+        tip.style.maxWidth = `${Math.min(360, window.innerWidth / z - 16)}px`;
+        const tipTop = r.top - P.misura(tip).h - 6;
+        tip.style.left = `${Math.max(4, r.left) / z}px`;
+        tip.style.top = `${(tipTop < 4 ? r.bottom + 6 : tipTop) / z}px`;
       }
     }
 
