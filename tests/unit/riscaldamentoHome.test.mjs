@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
+import { sorgenteDeiMessaggi } from '../helpers/sorgenteMessaggi.mjs';
 import { simula } from '../helpers/statoSistemaFinto.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
