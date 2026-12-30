@@ -197,8 +197,10 @@ class EsploraGiro2 {
         apri()
         siLegge("Bocciofila,")
         schermo.onNodeWithText("Bocciofila,", substring = true).performClick()
-        siLegge("Buona giornata")
+        siLegge("Apri Chat Finta")
+        println("ESITO b aperto:\n" + schermo.onRoot().printToString())
         menuDi("Buona giornata")
+        schermo.waitForIdle()
         voce("Rispondi")
         finche("campo") { runCatching { campo("Bocciofila").assertExists() }.isSuccess }
         campo("Bocciofila").performTextReplacement("Domenica porto io le bocce")
