@@ -361,7 +361,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         if (punto.y == 0) return
         repeat(TENTATIVI) {
             // Le pagine si riempiono un pezzo alla volta. Se intanto si è già toccata, si sta leggendo altro.
-            if (_vista.value?.tocco != null || chiedi(Sonda.vaiA(punto)) == "si") return
+            if (_vista.value?.tocco != null || chiedi(Sonda.vaiA(punto, r.di)) == "si") return
             delay(300)
         }
         if (punto.frase.isNotEmpty()) mostra(Avviso(RIMESSO, Avviso.Ordine.AVVISO, "La pagina è cambiata: riparti dall'alto"))
