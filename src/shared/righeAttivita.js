@@ -622,7 +622,7 @@
   };
   // #2887.1 — l'app che la mossa ha mandato nel «+» a griglia piena: la riga lo dice con la frase dell'avviso della home,
   // il nome di un collegamento nel suo riquadro.
-  for (const tipo of ['CARTA_HOME', 'BARRA_SITI']) {
+  for (const tipo of ['CARTA_HOME', 'BARRA_SITI', 'IMPOSTA_PREFERENZA']) {
     const riga = ACTIVITY_ROWS[tipo];
     ACTIVITY_ROWS[tipo] = (a) => {
       const r = riga(a);
