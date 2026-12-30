@@ -1244,7 +1244,8 @@
       if (state.valori && state.ritaglioValori) { state.ritaglioValori = ''; state.valori.style.clipPath = ''; }
       return;
     }
-    const box = { l: u.left, t: u.top, r: u.left + u.width, b: u.top + u.height + SPORGENZA_SEGNI };
+    const box = { l: u.left, t: u.top, r: u.left + u.width, b: u.top + u.height + sporgenza(state) };
+    const P = global.SN_PUNTI_FINESTRA;
     const v = { ...box };
     let vuoto = false;
     const radiceDoc = document.documentElement;
