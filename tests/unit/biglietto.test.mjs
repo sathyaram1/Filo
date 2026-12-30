@@ -706,7 +706,7 @@ test('avvio: il file porta la trascrizione della sua sessione; la ripresa ne rin
     await B.avvio({ input: { session_id: 'ferma', source: 'resume', transcript_path: join(dir, 'sparita.jsonl') }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
     assert.ok(Date.now() - B.ultimaAttivita(B.leggiFile(ferma.path)) < 60000, 'anche con la stessa trascrizione');
     const biforcata = await B.avvio({ input: { session_id: 'biforcata', source: 'fork' }, env: { CLAUDE_CODE_SESSION_ID: 'biforcata' }, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
-    assert.match(biforcata.riga, /: sporco/, 'porta la conversazione di un’altra sessione');
+    assert.equal(s.biglietti[B.leggiFile(biforcata.path).ticket].lettureEsterne, true, 'porta la conversazione di un’altra sessione');
   } finally { togliCartella(dir); }
 });
 
