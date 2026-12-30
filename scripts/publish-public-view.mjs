@@ -195,10 +195,7 @@ if (isMain) {
     const prefisso = dryRun ? '[dry-run] ' : '';
     console.log(`Feedback letti: ${r.letti}${r.tuttiLetti ? '' : ` (tetto di ${FB.LIST_PAGE_SIZE} raggiunto: i più vecchi per data d'invio non sono in questa lettura)`}`);
     if (!r.complete) console.log('Schede orfane: non si toccano (non tutte le schede in bacheca hanno potuto essere confrontate).');
-    console.log(`${prefisso}Schede da scrivere: ${r.plan.upsert.length}`);
-    for (const u of r.plan.upsert) console.log(`  + ${u.id} — #${u.card.seq || '?'} ${u.card.name || '(senza titolo)'}`);
-    console.log(`${prefisso}Schede da togliere: ${r.plan.remove.length}`);
-    for (const id of r.plan.remove) console.log(`  - ${id}`);
+    for (const riga of righeDelPiano(r.plan, prefisso)) console.log(riga);
     if (r.counter !== null) console.log(`Contatore dei numeri: ${r.counter}`);
     else if (dryRun) console.log(`Contatore dei numeri: si alzerebbe al più a ${r.maxSeq}${r.pavimento ? `, mai sotto ${r.pavimento}` : ''}`);
   } catch (e) {
