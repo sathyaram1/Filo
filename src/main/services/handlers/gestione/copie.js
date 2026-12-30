@@ -44,13 +44,9 @@ module.exports = function creaCopie() {
   // TUTTE le schede: una finestra sui più recenti lascerebbe in bacheca come risolti i fix vecchi tornati in
   // lavorazione. Tutte una volta, poi le cambiate dal segnalibro (#2470: ogni apertura le rileggeva tutte).
   const ListaGestione = require('../../listaGestione');
-  const fileGestione = (nome) => {
-    try { return require('node:path').join(require('electron').app.getPath('userData'), nome); } catch (_) { return ''; }
-  };
-  const { creaCopiaRighe } = require('../../copiaRighe');
   const copieGestione = [];
-  const discoDi = (nome, daVecchio = ListaGestione.daVecchio) => {
-    const c = creaCopiaRighe({ percorso: () => fileGestione(nome), daVecchio });
+  const discoDi = (nome, opts) => {
+    const c = creaCopiaRighe({ percorso: () => fileGestione(nome), ...opts });
     copieGestione.push(c);
     return c;
   };
