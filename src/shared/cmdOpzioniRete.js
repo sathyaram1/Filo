@@ -286,9 +286,12 @@
     const senza = SENZA_VALORE[prog];
     const lunga = /^(--[A-Za-z][\w.-]*)(=)?/.exec(parola);
     if (lunga) {
-      const prende = conValore.lunghe.test(lunga[1]) || !!valoreDiRete(prog, lunga[1], '');
-      const certa = (!!lunga[2] || lunga[0] === parola) && (prende || senza.lunghe.has(lunga[1].slice(2)));
-      return { nome: lunga[1], da: lunga[2] ? lunga[0].length : -1, attende: !lunga[2] && prende, certa };
+      // Con `--expand-` il valore non è quello scritto: resta un'opzione che non si sa leggere.
+      const intero = nomeIntero(OPZIONI_RETE[prog], lunga[1].slice(2));
+      const nome = intero && !intero.espande && !intero.no ? `--${intero.nome}` : lunga[1];
+      const prende = conValore.lunghe.test(nome) || !!valoreDiRete(prog, nome, '');
+      const certa = (!!lunga[2] || lunga[0] === parola) && (prende || senza.lunghe.has(nome.slice(2)));
+      return { nome, da: lunga[2] ? lunga[0].length : -1, attende: !lunga[2] && prende, certa };
     }
     // Le opzioni di wget che cominciano con n (`-nc`, `-nv`) non prendono valori.
     if (prog === 'wget' && /^-n[a-zA-Z]+$/.test(parola)) return { nome: parola, da: -1, attende: false, certa: true };
