@@ -1,0 +1,31 @@
+// Le ultime due strade per cui le carte del Play Store dicono della rubrica una cosa che il telefono non fa.
+import { spawnSync } from 'node:child_process';
+import { cpSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { cartellaTemporanea, togliCartella } from '../../helpers/percorsi.mjs';
+import { ROOT } from './aiuto.mjs';
+
+const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
+
+test('r1 l\'immagine del riquadro della rubrica è quella che l\'app mostra oggi', () => {
+  test.setTimeout(20 * 60_000);
+  const casa = cartellaTemporanea('verifica-3594-immagini-');
+  try {
+    const fuori = /[\\/](build|\.gradle|\.kotlin)$/;
+    for (const d of ['android', 'scripts', 'src', 'package.json']) cpSync(join(ROOT, d), join(casa, d), { recursive: true, filter: (f) => !fuori.test(f) });
+    const r = spawnSync(process.execPath, ['scripts/android.mjs', 'immagini', 'play'], { cwd: casa, encoding: 'utf8', maxBuffer: 1 << 28 });
+    expect(r.status, `${r.stdout}${r.stderr}`.slice(-3000)).toBe(0);
+    const nome = 'android/play/immagini/schermata-8.png';
+    // Il disegno è lo stesso byte per byte da una macchina all'altra: le altre nove immagini lo sono.
+    expect(readFileSync(join(casa, nome)).equals(readFileSync(join(ROOT, nome))), `${nome} non è quella che il comando disegna oggi`).toBe(true);
+  } finally { togliCartella(casa); }
+});
+
+test('r1 una persona portata in una domanda parte: i testi non dicono che escono solo quelle chiamate o a cui si scrive', () => {
+  // Una riga dei risultati si trascina e ha «Chiedi a Filo», salvo le `soloQui`: una persona non lo è.
+  if (!/voce\.soloQui\) null else CosaTrascinabile/.test(leggi('android/app/src/main/kotlin/red/filo/app/aree/ricerca/MenuDelleRighe.kt'))) return;
+  expect.soft(leggi('android/play/permessi.md').match(/^> .*address book.*$/m)[0]).toMatch(/(?:in|to) a question/);
+  const privacy = leggi('transparency/privacy-completa.md').match(/^- \*\*Contatti\.\*\*.*$/m)[0];
+  expect.soft(privacy).toMatch(/in una domanda|alla domanda/);
+});
