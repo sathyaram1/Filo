@@ -260,7 +260,7 @@ Filo per Android è un'altra app, e quello che c'è scritto sopra sul computer n
 - **Elenco delle app.** I nomi e le icone delle app che si possono aprire, perché Filo è la schermata iniziale del telefono e deve mostrarle.
 - **Fotocamera.** Quando inquadri qualcosa con Filo aperto, cerca un codice QR per due secondi al massimo. Le immagini non si salvano. Quando fotografi per allegare, la foto la fa la fotocamera del telefono.
 - **Microfono.** Solo mentre detti. La registrazione va a OpenRouter, che la fa trascrivere da un fornitore ammesso dalla politica sui modelli, e se Filo non sa chi la riceverebbe non parte. Dal telefono si cancella appena è diventata testo. Serve una tua chiave di OpenRouter: senza, il microfono non c'è.
-- **Avvisi e «Non disturbare».** Per dirti che una risposta è pronta e per spegnere i suoni quando glielo chiedi. Non leggono niente.
+- **Avvisi e «Non disturbare».** Per dirti che una risposta è pronta, per rimettere nella tendina le notifiche passate dal filtro e per spegnere i suoni quando glielo chiedi. Non leggono niente.
 
 **Segnalare una risposta.** Tenendo premuta una risposta di Filo la segnali senza uscire dall'app. Partono la risposta, la domanda a cui rispondeva (di una lunga, l'inizio), il motivo che scegli, la versione di Filo e quella di Android. Testo e domanda sono cifrati verso di me come un feedback, e valgono le stesse regole: li leggono i giudici, gli agenti e io. Non parte il resto del filo, né gli allegati, né chi sei.
 
