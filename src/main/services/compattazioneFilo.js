@@ -272,13 +272,15 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     const inizio = Date.parse(pezzo[0].ts);
     const { perMessaggio, eventi, saltati } = await CF().eventiDavanti({ dal: inizio, giorni: t.giorni, incognito });
     const davanti = new Set([...perMessaggio.values()].flat());
-    for (const m of pezzo) {
+    // Le righe trovate prima di legare: una fonte aggiunta non è un messaggio citato.
+    pezzo.forEach((m, i) => {
       const k = FC().chiave(m);
       const suoi = perMessaggio.get(k) || [];
-      if (!suoi.length) continue;
-      const sue = letto.ore.filter((o) => o.fonti.includes(k));
-      for (const ev of suoi) lega(ev, sue.length ? sue : [rigaDellOra(Date.parse(m.ts))]);
-    }
+      if (!suoi.length) return;
+      const citano = cheCitano([k]);
+      const sue = citano.length ? citano : cheCitano(risposteA(i));
+      for (const ev of suoi) lega(ev, sue);
+    });
     const limite = Date.parse(lista[fine] ? lista[fine].ts : pezzo[pezzo.length - 1].ts);
     for (const ev of eventi) {
       const t0 = Date.parse(ev && ev.ts);
