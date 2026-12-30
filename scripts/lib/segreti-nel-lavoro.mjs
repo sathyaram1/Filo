@@ -1,5 +1,5 @@
 // Riconosce un segreto in ciò che un salvataggio o una spinta porterebbe nel repo, che è pubblico: il biglietto di una
-// sessione e le chiavi di accesso. Le forme stanno in src/shared/ (guardianoStatico.js, nomiDiChiave.js); qui niente tocca git o i file.
+// sessione e le chiavi di accesso. Le forme stanno in src/shared/formeChiave.js; qui niente tocca git o i file.
 // Sentinella: tests/unit/segretiNelSalvataggio.test.mjs.
 
 import { execFileSync } from 'node:child_process';
