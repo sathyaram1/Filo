@@ -165,6 +165,7 @@
   const senzaTrattini = (nome) => nome.replace(/[-_\s]/g, '').toLowerCase();
   const RIGA_WGET = new Map([...WGET.lunghe].map(([nome, classe]) => [senzaTrattini(nome), { nome, classe }]));
   for (const p of ['httpproxy', 'httpsproxy', 'ftpproxy']) RIGA_WGET.set(p, { nome: 'proxy', classe: 'sito' });
+  RIGA_WGET.set('input', { nome: 'input-file', classe: 'file' });
   for (const p of ['robots', 'useproxy', 'checkcertificate', 'recursive', 'reclevel', 'quiet', 'verbose', 'continue', 'timestamping', 'noclobber', 'pagerequisites', 'convertlinks', 'noparent', 'spanhosts', 'contentdisposition']) {
     RIGA_WGET.set(p, { nome: p, classe: 'altro' });
   }
