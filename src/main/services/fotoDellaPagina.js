@@ -7,6 +7,7 @@ const { mittenteInVista } = require('./appuntiDaiSiti');
 const { riquadroArrivato } = require('./riquadroArrivato');
 const { campiSegretiFuoriPagina, misuraRiquadro, interseca } = require('./campiNeiRiquadri');
 const { schedaPassword } = require('./handlers/origine');
+const { dellaFoto } = require('./lettoreAudioDivieto');
 
 function framePrincipale(sender) {
   const f = sender && sender.frame;
