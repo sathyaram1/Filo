@@ -121,6 +121,7 @@
       if (pagina.selectedId === id && mgFiduciaBtn) mgFiduciaBtn.disabled = true;
       setManageMsg(valore ? 'Lo segno fidato…' : 'Tolgo la fiducia…', '');
       try {
+        if (valore && (MR.dopoIlSi(fb, opzSezioni()) || {}).inCoda) await commentoAlSicuro(id);
         const r = await sendToMain(valore ? { type: FIDUCIA_SEGNA, feedbackId: id } : { type: FIDUCIA_SEGNA, feedbackId: id, fidato: false });
         if (!r || r.ok === false) throw new Error((r && r.error) || 'il server non ha risposto');
         const ora = pagina.allFeedbacks.find((f) => f._id === id) || fb;
