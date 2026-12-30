@@ -328,7 +328,7 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("altre", "le altre ore, o l'altro giorno, che poteva voler dire"),
             Colonna("zona", "l'altro fuso nominato dal messaggio"),
             Colonna("fonti", "i messaggi da cui viene: chiave e ora della loro notifica", Forma.JSON),
-            Colonna("chat", "la conversazione da cui viene"),
+            Colonna("chat", "le conversazioni da cui viene, una per riga"),
             Colonna("prima", "l'ora che aveva prima di essere spostato", Forma.DATA),
             Colonna("suona", "quando avvisare; vuota se è solo una proposta", Forma.DATA),
             Colonna("suonato", "quando l'avviso è suonato", Forma.DATA),
