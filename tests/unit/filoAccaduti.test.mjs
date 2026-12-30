@@ -450,8 +450,7 @@ test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'uten
   assert.deepEqual([...dichiarateDaiTasti].sort(), [...SEGNO_DAI_TASTI.gesto].sort());
 
   // Il tasto esiste davvero: un messaggio che il main ascolta.
-  const messaggi = readFileSync(join(ROOT, 'src', 'shared', 'messages.js'), 'utf8');
-  const nomeDi = new Map([...messaggi.matchAll(/^ {4}([A-Z_0-9]+): '([a-z_0-9:]+)'/gm)].map((m) => [m[2], m[1]]));
+  const nomeDi = new Map([...sorgenteDeiMessaggi().matchAll(/^ {4}([A-Z_0-9]+): '([a-z_0-9:]+)'/gm)].map((m) => [m[2], m[1]]));
   const tutti = sorgenti();
   for (const tipo of Object.keys(A.GESTI)) {
     const nome = nomeDi.get(tipo);
