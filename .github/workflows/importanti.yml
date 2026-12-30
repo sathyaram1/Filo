@@ -290,20 +290,20 @@ jobs:
       REGISTRI_DALLA_CLOUD: "Dalla cloud delle routine gli artifact di questa esecuzione non si scaricano (il loro indirizzo di scaricamento sta fuori dalla rete delle routine); i registri dei lavori si: gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs elenca i lavori col loro id, gh api repos/${{ github.repository }}/actions/jobs/<id>/logs stampa il registro intero di uno."
     steps:
       - name: Checkout del commit provato (con la storia, per l'elenco dei commit dell'avviso)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .node-version
 
       - name: Registro delle prove importanti
         if: always() && !cancelled() && needs.importanti.result != 'success'
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: importanti-registro
           path: esiti-importanti
@@ -311,7 +311,7 @@ jobs:
       - name: Registro della catena degli aggiornamenti
         if: always() && !cancelled() && needs.aggiornamenti.result != 'success'
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: catena-registro
           path: esiti-catena
@@ -355,7 +355,7 @@ jobs:
       - name: Registro degli unit su Windows
         if: always() && !cancelled() && needs.unit-windows.result != 'success'
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: unit-windows-registro
           path: esiti-unit

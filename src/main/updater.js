@@ -17,6 +17,7 @@ const ARGOMENTI_INSTALLATORE = ['--updated', '--force-run'];
 // La carta della versione nuova che aspetta «Installa», con «Installa gli aggiornamenti da solo» spento (#786).
 const TIPO_DISPONIBILE = 'aggiornamento-disponibile';
 const FRASE_RIFIUTATA = 'C\'è una versione nuova pubblicata, ma non supera il controllo di sicurezza e non la scarico.';
+const FRASE_NON_PRONTA = 'C\'è una versione nuova, ma non è ancora pronta da scaricare. Riprova fra poco.';
 
 function electronApp() { return require('electron').app; }
 
@@ -471,13 +472,15 @@ function rifiutoDelCancello(messaggio, info) {
   return Object.assign(new Error(messaggio), { rifiutata: String((info && info.version) || '?') });
 }
 
-// Allegati e latest.yml li riscrive chi ha un token del repo, l'àncora no (#1501). Firestore che non risponde non è
-// una release falsa: l'aggiornamento si rimanda come senza rete, senza dire all'utente che non è sicura.
+// Allegati e latest.yml li riscrive chi ha un token del repo, l'àncora no (#1501). Firestore che non risponde, o una
+// release pubblicata da poco e non ancora ancorata, non è falsa: si rimanda, senza dire all'utente che non è sicura.
 async function controllaAncora(tag, info) {
   const ancora = await dip.leggiAncora(tag);
   const a = R.esitoAncora({ file: R.fileDaAncorare(info), ancora });
   if (a.esito === 'illeggibile') throw new Error(`aggiornamento rimandato: l'àncora di ${tag} adesso non si legge`);
-  if (a.esito === 'manca') throw rifiutoDelCancello(`release ${tag} rifiutata: il server non ha ancorato i suoi file`, info);
+  // Non più nuova di quella in uso: electron-updater non la scarica, e la risposta giusta è «Filo è aggiornato».
+  if (a.esito === 'manca' && [0, -1].includes(R.confrontaVersioni(info.version, versioneInUso()))) return;
+  if (a.esito === 'manca') throw Object.assign(new Error(`aggiornamento rimandato: ${tag} non è ancora ancorata dal server`), { nonPronta: true });
   if (a.esito === 'diversa') {
     const nome = String(JSON.stringify(a.nome === undefined ? null : a.nome)).slice(0, 120);
     throw rifiutoDelCancello(`release ${tag} rifiutata: ${nome} non ha l'impronta ancorata dal server`, info);
@@ -821,7 +824,7 @@ async function trova() {
   try { await updater.checkForUpdates(); } catch (e) {
     console.error('[updater] controllo update fallito:', e?.message || e);
     if (e && (e.rifiutata || e.ritirata)) return false;
-    stato.errore = 'Adesso non riesco a controllare se c\'è una versione nuova. Riprova fra poco.';
+    stato.errore = e && e.nonPronta ? FRASE_NON_PRONTA : 'Adesso non riesco a controllare se c\'è una versione nuova. Riprova fra poco.';
     stato.annuncia();
     return false;
   }
@@ -1007,7 +1010,7 @@ function controllaAdesso(tettoMs = 20000) {
       resolve(esito);
     };
     const daErrore = (e) => (e && e.ritirata ? { esito: 'nessuna' } : e && e.rifiutata ? { esito: 'rifiutata' }
-      : { esito: 'errore', messaggio: e?.message || String(e || '') });
+      : e && e.nonPronta ? { esito: 'non-pronta' } : { esito: 'errore', messaggio: e?.message || String(e || '') });
     const ascolti = [
       ['update-available', (info) => fine(R.releaseCoerente(info) ? { esito: 'nuova', versione: info.version } : { esito: 'rifiutata' })],
       ['update-not-available', () => fine({ esito: 'nessuna' })],
@@ -1046,6 +1049,7 @@ async function aggiornaDaChat({ riavvio = true } = {}) {
     : { eseguito: true, esito: 'aggiornato', frase: `Filo è aggiornato: la ${inUso} è l'ultima versione.` });
   const senzaRete = { eseguito: false, esito: 'errore', frase: `Non sono riuscito a controllare se c'è una versione nuova (ora hai la ${inUso}): forse manca la rete. Riprova fra poco.` };
   const rifiutata = { eseguito: false, esito: 'rifiutata', frase: `${FRASE_RIFIUTATA} Resti sulla ${inUso}.` };
+  const nonPronta = { eseguito: false, esito: 'errore', frase: `${FRASE_NON_PRONTA} Per ora resti sulla ${inUso}.` };
   if (!stato.attivo) {
     return { eseguito: false, esito: 'spento', frase: `Questa copia di Filo (${inUso}) non si aggiorna da qui: è una versione di sviluppo o di prova. L'ultima versione si scarica da filo.red.` };
   }
@@ -1063,7 +1067,7 @@ async function aggiornaDaChat({ riavvio = true } = {}) {
   // Da spento «aggiornati» vale «Installa» (#786): la versione nuova si scarica e poi si installa.
   if (!siInstalla()) {
     const r = await installaAggiornamento();
-    if (r.stato === 'errore') return senzaRete;
+    if (r.stato === 'errore') return r.errore === FRASE_NON_PRONTA ? nonPronta : senzaRete;
     if (r.stato === 'rifiutata') return rifiutata;
     if (r.stato === 'aggiornato') return aggiornato();
     return { ...esitoScarica(r.versione), aggiornamento: r.stato };
@@ -1073,6 +1077,7 @@ async function aggiornaDaChat({ riavvio = true } = {}) {
   if (c.esito === 'nuova' && c.versione) return esitoScarica(c.versione);
   if (c.esito === 'nessuna') return aggiornato();
   if (c.esito === 'rifiutata') return rifiutata;
+  if (c.esito === 'non-pronta') return nonPronta;
   if (c.esito === 'inattivo') {
     return { eseguito: false, esito: 'a-mano', frase: `Qui Filo non riesce ad aggiornarsi da solo: l'ultima versione si scarica da ${PAGINA_DOWNLOAD.replace('https://', '')}.` };
   }
