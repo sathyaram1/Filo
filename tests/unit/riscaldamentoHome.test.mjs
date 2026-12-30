@@ -43,7 +43,7 @@ function homeConBozza() {
   ctx.globalThis = ctx;
   ctx.self = ctx;
   vm.createContext(ctx);
-  vm.runInContext(leggi('src', 'shared', 'messages.js'), ctx);
+  vm.runInContext(sorgenteDeiMessaggi(), ctx);
   vm.runInContext(leggi('src', 'shared', 'sistema.js'), ctx);
   vm.runInContext(leggi('src', 'pages', 'dashboard', 'dashboard-sistema-pezzi.js'), ctx);
   vm.runInContext(leggi('src', 'pages', 'dashboard', 'dashboard-sistema.js'), ctx);
