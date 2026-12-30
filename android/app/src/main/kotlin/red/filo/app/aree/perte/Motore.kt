@@ -120,11 +120,11 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
 
     /** Un giorno intero, anche a filtro spento: chi aspettava allora, e cosa era andato da parte. */
     fun delGiorno(giorno: String): Flow<Quadro> = combine(servizi.archivio.notifiche().delGiorno(giorno), risposte.da(0), segni) { righe, risposte, segni ->
-        Quadro(conversazioni(righe, risposte, segni, adesso(), siPassa = true, giaZittita = ::giaZittita), daParte(righe, 0), false, emptyList(), risposte, righe.mapTo(mutableSetOf()) { it.id }, adesso())
+        Quadro(conversazioni(righe, risposte, segni, adesso(), siPassa = true, giaZittita = ::giaZittita), daParte(righe, 0), false, emptyList(), risposte, righe.associateBy { it.id }, adesso())
     }
 
-    private suspend fun cancellate(ids: Set<Long>, risposte: List<RigaRisposta>): List<RigaRisposta> {
-        return risposte.filter { it.sua && it.aperta && it.testo.isNotBlank() && it.fino !in ids && servizi.archivio.notifiche().leggi(it.fino)?.nascosta != false }
+    private suspend fun cancellate(ci: Map<Long, RigaNotifica>, risposte: List<RigaRisposta>): List<RigaRisposta> {
+        return risposte.filter { it.sua && it.aperta && it.testo.isNotBlank() && it.fino !in ci &&servizi.archivio.notifiche().leggi(it.fino)?.nascosta != false }
     }
 
     // --- Quando si guarda ---
