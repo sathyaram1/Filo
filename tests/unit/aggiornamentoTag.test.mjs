@@ -350,7 +350,7 @@ const CASI_NON_INSTALLATI = [
 for (const s of SISTEMI) {
   test(`tag e percorsi giusti ma impronta non ancorata: mai a downloadUpdate né all'installazione (${s.nome})`, async () => {
     try {
-      for (const caso of CASI_RIFIUTATI) {
+      for (const caso of CASI_NON_INSTALLATI) {
         const { u, registro, carte, ricordo } = await avviaRelease({ ...s, ...caso, automatici: true });
         assert.equal(u.chiamateDownload, 0, `${caso.cosa}: chiesto lo scaricamento`);
         assert.equal(u.scaricamenti, 0, `${caso.cosa}: scaricata`);
