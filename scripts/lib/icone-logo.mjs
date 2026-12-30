@@ -393,5 +393,9 @@ export function fileDelleIcone(svgDi) {
   });
   const voci = ICO.map((lato) => ({ lato, pixel: pixel(lato) }));
   file.push({ nome: 'icon.ico', dati: inIco(voci.map((v) => ({ lato: v.lato, png: inPng(v.lato, v.pixel) }))), misure: voci });
+  for (const { nome, lato, margine, fondo } of TELEFONO) {
+    const px = fondo ? su(pixel(lato, margine), fondo) : pixel(lato, margine);
+    file.push({ nome, dati: inPng(lato, px), misure: [{ lato, pixel: px }] });
+  }
   return file;
 }
