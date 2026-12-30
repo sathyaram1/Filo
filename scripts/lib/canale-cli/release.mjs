@@ -67,7 +67,7 @@ export async function comandoRelease({ args, data, io }) {
       console.error(`LAVORO VIVO: ${testoLavoroVivo(vivo, 'rilasciato il biglietto')}`);
       console.error(chiRilascia === 'orchestrator'
         ? 'Chiudi il giro senza rilasciare: chi lavora qui consegna e rilascia da sé, e un biglietto abbandonato scade da solo. --forza solo per un worker morto davvero (il gancio ti ha detto «Worker finito», o il canale dice che il suo battito è scaduto).'
-        : 'Aspetta che finiscano (un comando o un sotto-agente in sottofondo si aspetta, non si abbandona: «aspetta <biglietto>» di questo stesso script), o fermali se non servono più (un sotto-agente con lo strumento TaskStop), poi rilancia lo stesso comando.');
+        : 'Aspetta che finiscano (un comando o un sotto-agente in sottofondo si aspetta, non si abbandona: «aspetta <biglietto>» di questo stesso script), o fermali se non servono più (a un sotto-agente chiedi con SendMessage di chiudere subito; non TaskStop, che può essere rifiutato o lasciarlo segnato al lavoro per venti minuti), poi rilancia lo stesso comando.');
       process.exit(USCITA_LAVORO_VIVO);
     }
   }
