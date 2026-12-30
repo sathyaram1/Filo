@@ -311,7 +311,7 @@ class Copertura(regole: JSONObject) {
         private val NON_LETTERE = Regex("[^\\p{L}\\p{N}]+")
         private val PAROLA = Regex("\\p{L}{5,14}+(?!\\p{L})")
         private val MISTE = Regex("\\p{Ll}\\p{Lu}")
-        private val SENZA_VOCALI = Regex("$PRIMA[b-df-hj-np-tv-xzB-DF-HJ-NP-TV-XZ]{4,12}+$DOPO")
+        internal val SENZA_VOCALI =Regex("$PRIMA[b-df-hj-np-tv-xzB-DF-HJ-NP-TV-XZ]{4,12}+$DOPO")
         private val TELEFONO = Regex("\\+\\d[\\d\\s().-]{6,}|\\d[\\d\\s().-]{8,}")
 
         private const val ORA = "(?:[01]?\\d|2[0-3])"
