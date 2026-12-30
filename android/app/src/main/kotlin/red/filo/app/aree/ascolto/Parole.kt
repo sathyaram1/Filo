@@ -38,7 +38,6 @@ fun durata(millis: Long): String {
 /** Chi c'è dall'altra parte: la chat, chi scrive, o l'app. */
 val RigaNotifica.chi: String get() = conversazione?.ifBlank { null } ?: mittente?.ifBlank { null } ?: nomeDellApp
 val RigaNotifica.nomeDellApp: String get() = app ?: pacchetto
-val RigaNotifica.daUnaPersona: Boolean get() = riservata == null && (conversazione != null || mittente != null)
 
 fun coperta(quale: Riservata, quando: Long): String {
     val di = when (quale) {
