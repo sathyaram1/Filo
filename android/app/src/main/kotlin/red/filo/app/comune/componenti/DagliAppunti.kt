@@ -1,5 +1,6 @@
-package red.filo.app.aree.casa
+package red.filo.app.comune.componenti
 
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
@@ -16,10 +17,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import red.filo.app.comune.Servizi
-import red.filo.app.comune.componenti.SCRIVI_A_FILO
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.VoceDiMenu
+
+const val INCOLLA_E_CHIEDI = "Incolla e chiedi"
 
 /** «Incolla e chiedi», finché c'è qualcosa di copiato. [incollata]: da qui si scrive; [illeggibile]: ciò che è copiato non si apre. */
 @Composable
@@ -36,21 +38,25 @@ fun menuDellaBarra(servizi: Servizi, volte: Int, incollata: () -> Unit, illeggib
         onDispose { appunti.removePrimaryClipChangedListener(ascolto) }
     }
     if (!copiato) return null
-    return Menu(SCRIVI_A_FILO, voci = listOf(VoceDiMenu("Incolla e chiedi") {
-        servizi.ambito.launch {
-            val cosa = withContext(Dispatchers.IO) { copiato(servizi.contesto, appunti) } ?: return@launch illeggibile()
-            servizi.bozza.allega(cosa)
-            withContext(Dispatchers.Main) { incollata() }
-        }
-    }))
+    return Menu(SCRIVI_A_FILO, voci = listOf(VoceDiMenu(INCOLLA_E_CHIEDI) { incolla(servizi, incollata, illeggibile) }))
 }
 
-private fun copiato(contesto: Context, appunti: ClipboardManager): Allegato? = runCatching {
-    val cosa = appunti.primaryClip?.getItemAt(0) ?: return null
+/** Ciò che è copiato si legge solo qui, dopo il tocco. */
+fun incolla(servizi: Servizi, incollata: () -> Unit, illeggibile: () -> Unit) {
+    val appunti = servizi.contesto.getSystemService(ClipboardManager::class.java)
+    servizi.ambito.launch {
+        val cosa = withContext(Dispatchers.IO) { runCatching { appunti.primaryClip?.getItemAt(0)?.let { allegatoDa(servizi.contesto, it) } }.getOrNull() } ?: return@launch illeggibile()
+        servizi.bozza.allega(cosa)
+        withContext(Dispatchers.Main) { incollata() }
+    }
+}
+
+/** Una cosa copiata, o trascinata da un'altra app. Nullo se è vuota. */
+fun allegatoDa(contesto: Context, cosa: ClipData.Item): Allegato? {
     cosa.uri?.takeIf { it.scheme == "content" }?.let { return daIndirizzo(contesto, it) }
     val testo = (cosa.uri?.toString() ?: cosa.coerceToText(contesto).toString()).trim().ifEmpty { return null }
-    if (Regex("https?://\\S+").matches(testo)) Allegato.Link(testo) else Allegato.Testo(testo)
-}.getOrNull()
+    return if (Regex("https?://\\S+").matches(testo)) Allegato.Link(testo) else Allegato.Testo(testo)
+}
 
 private fun daIndirizzo(contesto: Context, indirizzo: Uri): Allegato {
     val tipo = contesto.contentResolver.getType(indirizzo) ?: "application/octet-stream"

@@ -61,6 +61,8 @@ internal data class Dati(
     val fonti: List<String> = emptyList(),
     val mese: String? = null,
     val tetto: Int = 0,
+    /** Chiesta dalla barra sopra un'altra app. */
+    val sopraUnApp: Boolean = false,
 ) {
     fun inTesto(): String = JSONObject().apply {
         put("modello", modello)
@@ -79,6 +81,7 @@ internal data class Dati(
         put("fonti", JSONArray(fonti))
         put("mese", mese)
         put("tetto", tetto)
+        put("sopraUnApp", sopraUnApp)
     }.toString()
 
     companion object {
@@ -118,6 +121,7 @@ internal data class Dati(
                 fonti = testi("fonti"),
                 mese = t("mese"),
                 tetto = o.optInt("tetto"),
+                sopraUnApp = o.optBoolean("sopraUnApp"),
             )
         }
     }

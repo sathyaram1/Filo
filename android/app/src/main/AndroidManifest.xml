@@ -36,7 +36,8 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Da Android 11 un'app vede solo le altre che dichiara: qui tutte quelle con un'icona, le altre case del telefono,
-         la voce che legge le risposte, e chi sa aprire una cartella («Mostra nella cartella»). -->
+         la voce che legge le risposte, chi sa aprire una cartella («Mostra nella cartella») e gli altri assistenti, di cui si
+         dice il nome prima di prenderne il posto. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -52,6 +53,12 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="vnd.android.document/directory" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.ASSIST" />
+        </intent>
+        <intent>
+            <action android:name="android.service.voice.VoiceInteractionService" />
         </intent>
     </queries>
 
@@ -166,14 +173,56 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- La barra sopra un'altra app. Senza affinità sta in un posto suo: chiusa, sotto c'è l'app di prima e mai la casa.
+             showWhenLocked qui perché il tasto della tendina, a telefono bloccato, non chieda subito lo sblocco: chi la apre
+             lo toglie quando il telefono è aperto. stateAlwaysVisible: la tastiera già aperta nell'app sotto resta dov'è. -->
         <activity
+            android:name=".aree.sopraleapp.AttivitaSopra"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/TemaSenzaFinestra"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize"
+            tools:targetApi="27" />
+        <activity-alias
             android:name=".aree.sopraleapp.AttivitaAssistente"
             android:enabled="false"
-            android:excludeFromRecents="true"
             android:exported="true"
-            android:theme="@style/TemaSenzaFinestra">
+            android:targetActivity=".aree.sopraleapp.AttivitaSopra">
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Ciò che non sta sopra la barra: una risposta lunga, tutte le app. «Indietro» riporta all'app di prima. -->
+        <activity
+            android:name=".aree.sopraleapp.FiloSopraLApp"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize" />
+        <!-- Acceso da subito: prima di Android 13 il tasto lo si cerca nella tendina, e spento non ci sarebbe. -->
+        <service
+            android:name=".aree.sopraleapp.TastoNellaTendina"
+            android:exported="true"
+            android:icon="@drawable/avviso"
+            android:label="@string/nome_app"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <!-- La pressione lunga sul tasto della tendina. -->
+        <activity
+            android:name=".aree.sopraleapp.PaginaDelTasto"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/TemaSenzaFinestra">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

@@ -59,7 +59,10 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
 
     private val chiesti = contesto.getSharedPreferences("permessi_chiesti", Context.MODE_PRIVATE)
     private val unoAllaVolta = Mutex()
-    private var finestra: Finestra? = null
+
+    /** Una sopra l'altra: chiusa la barra sopra un'altra app, la finestra di Filo rimasta sotto può ancora chiedere. */
+    private val finestre = ArrayDeque<Finestra>()
+    private val finestra get() = finestre.lastOrNull()
     private var risposta: CompletableDeferred<Unit>? = null
 
     /** Da `onCreate`. Se Android rifà l'attività mentre si aspetta (il telefono che gira), la risposta arriva alla nuova. */
@@ -69,12 +72,12 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
             attivita.registerForActivityResult(RequestMultiplePermissions()) { risposta?.complete(Unit) },
             attivita.registerForActivityResult(StartActivityForResult()) { risposta?.complete(Unit) },
         )
-        finestra = nuova
+        finestre += nuova
         attivita.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
-                if (finestra !== nuova) return
-                finestra = null
-                if (!attivita.isChangingConfigurations) risposta?.complete(Unit)
+                val davanti = finestra === nuova
+                finestre -= nuova
+                if (davanti && !attivita.isChangingConfigurations) risposta?.complete(Unit)
             }
         })
     }

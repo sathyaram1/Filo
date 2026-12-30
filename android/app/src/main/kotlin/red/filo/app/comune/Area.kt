@@ -93,5 +93,5 @@ class VoceDiPagina(
     val alTocco: suspend () -> Unit,
 ) {
     /** L'ordine della pagina (punto 6.11 della pagina di disegno). */
-    enum class Posto { CASA, MODELLO, COSA_VEDE_FILO, COPIA_DEI_DATI, CANCELLA_TUTTO, AGGIORNAMENTI, ASPETTO }
+    enum class Posto { CASA, ASSISTENTE, MODELLO, COSA_VEDE_FILO, COPIA_DEI_DATI, CANCELLA_TUTTO, AGGIORNAMENTI, ASPETTO }
 }

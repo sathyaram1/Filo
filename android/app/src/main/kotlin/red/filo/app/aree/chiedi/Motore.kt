@@ -115,7 +115,8 @@ internal class Motore(private val qui: DomandeAFilo) {
         servizi.ambito.launch(start = CoroutineStart.UNDISPATCHED) {
             val id = inFila.withLock {
                 val domanda = servizi.filo.aggiungi(CosaNelFilo.Domanda(testo, allegati), scritta)
-                val riga = RigaFrase(testo = testo, allegati = allegatiInTesto(allegati), scritta = scritta, evento = domanda.id, perche = ErroreModello.RETE, dati = Dati(modello = modello.name).inTesto())
+                val dati = Dati(modello = modello.name, sopraUnApp = presa.sopraUnApp)
+                val riga = RigaFrase(testo = testo, allegati = allegatiInTesto(allegati), scritta = scritta, evento = domanda.id, perche = ErroreModello.RETE, dati = dati.inTesto())
                 frasi.aggiungi(riga).also { segna(it); note = note?.plus(it) }
             }
             attrezzi.sveglia()

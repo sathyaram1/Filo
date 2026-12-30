@@ -1,11 +1,5 @@
 package red.filo.app.aree.filo
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.os.Build
-import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,18 +24,16 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.componenti.Tema
+import red.filo.app.comune.componenti.menuDelMessaggio
+import red.filo.app.comune.componenti.menuDelPezzo
 import red.filo.app.comune.componenti.premibile
-import red.filo.app.comune.componenti.testoDaCopiare
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CosaNelFilo
-import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.SottoIlMessaggio
-import red.filo.app.comune.contratti.VoceDiMenu
-import red.filo.app.comune.contratti.testoIntero
 
 /**
  * [attesa]: perché la domanda non è ancora partita. [arrivo]: è la cosa a cui portava una notifica o un risultato. [sotto]: ciò
@@ -96,7 +88,7 @@ private fun EventoDelFilo(
     val contesto = LocalContext.current
     val cosa = evento.cosa
     val quando = "${nome(giorno(evento.quando), oggi)}, ${ora(evento.quando)}"
-    val menu = remember(evento, quando) { menu(contesto, evento, quando) { stato.togli(evento.id) } }
+    val menu = remember(evento, quando) { menuDelMessaggio(contesto, evento.cosa, quando) { stato.togli(evento.id) } }
     val menuDi = remember(quando) { { nome: String, pezzo: Allegato -> menuDelPezzo(contesto, nome, pezzo) } }
     if (cosa is CosaNelFilo.Azione) return AzioneDelFilo(evento.id, cosa, ora(evento.quando), chiesto, menu, stato, azioni)
     MessaggioDelFilo(
@@ -166,36 +158,3 @@ internal fun RigaConComando(testo: String?, comando: String, modifier: Modifier 
         style = Tema.testoTenue.copy(fontSize = if (testo == null) Tema.testo.fontSize else Tema.testoTenue.fontSize),
     )
 }
-
-private fun menu(contesto: Context, evento: Evento, quando: String, togli: () -> Unit): Menu {
-    val cosa = evento.cosa
-    val testo = when {
-        cosa is CosaNelFilo.Risposta -> testoDaCopiare(cosa.testo)
-        cosa is CosaNelFilo.Gruppo && cosa.soloQui -> ""
-        else -> cosa.testoIntero
-    }
-    val comeTogliere = if (cosa is CosaNelFilo.Gruppo && cosa.quanti > 1) "Togli dal filo tutte e ${cosa.quanti}" else "Togli dal filo"
-    return Menu(
-        quando,
-        voci = if (testo.isBlank()) emptyList() else copiaECondividi(contesto, testo),
-        cosa = testo.ifBlank { null }?.let { CosaTrascinabile(it.lineSequence().first { riga -> riga.isNotBlank() }, Allegato.Testo(it)) },
-        inFondo = listOf(VoceDiMenu(comeTogliere, togli)),
-    )
-}
-
-private fun menuDelPezzo(contesto: Context, nome: String, pezzo: Allegato): Menu {
-    val testo = if (pezzo is Allegato.Link) pezzo.indirizzo.removePrefix("mailto:") else (pezzo as Allegato.Testo).testo
-    return Menu(nome, voci = copiaECondividi(contesto, testo), cosa = CosaTrascinabile(nome, pezzo))
-}
-
-private fun copiaECondividi(contesto: Context, testo: String) = listOf(
-    VoceDiMenu("Copia") {
-        contesto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Filo", testo))
-        // Da Android 13 lo dice già il telefono.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(contesto, "Copiato", Toast.LENGTH_SHORT).show()
-    },
-    VoceDiMenu("Condividi") {
-        val manda = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, testo)
-        contesto.startActivity(Intent.createChooser(manda, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    },
-)

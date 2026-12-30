@@ -51,7 +51,7 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
         miei.last().daRicordare()
         // Una conferma va via con la sua domanda: tolta dal filo, o più vecchia di ciò che si manda, non parte più.
         val aspettano = aperte.filter { (id, d) -> id in presenti && d.fermo == Fermo.CONFERMA }.values.flatMap { it.conferme }
-        giri.metti("user", miei + testo(adessoE(domanda.quando, storia, storia.filter { it.id in aperte }, aspettano)))
+        giri.metti("user", miei + testo(adessoE(domanda.quando, storia, storia.filter { it.id in aperte }, aspettano, dati.sopraUnApp)))
         if (detto.isNotBlank()) giri.metti("assistant", listOf(testo(detto.trimEnd())))
         if (detto.isNotBlank() || dati.fatti.isNotEmpty()) giri.metti("user", listOf(testo(ripresa(dati, detto))))
         val peso = (storia + domanda).map(::pesoDelTesto).somma() + servizi.argomenti.pesoDi(allegati, preparate) + tokenDi(detto, altri = 4_000) + pesoFisso()
@@ -139,11 +139,12 @@ internal class Contesto(private val servizi: Servizi, private val adesso: () -> 
     }
 
     /** [aperte]: le domande di prima senza la loro risposta intera. Sta in fondo, che cambia a ogni domanda: più su costerebbe la memoria. */
-    private fun adessoE(scritta: Long, storia: List<Evento>, aperte: List<Evento>, aspettano: List<Conferma>): String {
+    private fun adessoE(scritta: Long, storia: List<Evento>, aperte: List<Evento>, aspettano: List<Conferma>, sopraUnApp: Boolean): String {
         val ora = adesso()
         val altre = aperte.joinToString("\n") { "[${ora(it.quando)}] ${(it.cosa as CosaNelFilo.Domanda).testo.let { t -> if (t.length > 200) t.take(200) + "…" else t }}" }
         return listOfNotNull(
             "Adesso: ${ora(ora)}.",
+            SOPRA_UN_APP.takeIf { sopraUnApp },
             "Questa frase l'ha scritta ${(ora - scritta) / 60_000} minuti fa, e ha aspettato la rete: conta i tempi da quando l'ha scritta. Se un momento è già passato dillo e non creare niente."
                 .takeIf { ora - scritta > IN_RITARDO },
             // Una regola sola, qualunque sia il modo in cui una domanda di prima si è chiusa: nel filo può non restarne segno.
@@ -215,6 +216,10 @@ internal const val STORIA_MASSIMA = 100_000L
 private const val BLOCCO = 25_000L
 private const val SEI_ORE = 6 * 3_600_000L
 private const val TRE_GIORNI = 72 * 3_600_000L
+
+private const val SOPRA_UN_APP = "Ti ha chiamato da sopra un'altra app, in un riquadro piccolo: comincia dal risultato, e sotto una riga di spiegazione solo se serve. " +
+    "Non vedi il suo schermo e non sai quale app sta usando. Se la frase si capisce solo guardandolo («quanto viene?», «cosa rispondo?») e qui non c'è ciò che serve, " +
+    "non inventare: di' in una riga «Non vedo lo schermo: copia il messaggio e richiamami»."
 
 /** Il nome del campo in cui il modello dice cosa verrebbe dopo un'azione: vuoto, la risposta finisce lì e non si richiama. */
 internal const val RESTA = "resta_da_fare"

@@ -146,7 +146,9 @@ class DomandeTest {
     @Test
     fun `senza rete la frase aspetta, sopravvive alla chiusura e parte con l'ora in cui è stata scritta`() = conBanco {
         server.rete = false
+        servizi.bozza.sopraUnApp = true
         chiediEAspetta("ricordami il latte fra dieci minuti")
+        servizi.bozza.sopraUnApp = false
         assertEquals("parte appena c'è rete", sotto()!!.testo)
         chiediEAspetta("questa non la voglio più")
         chiediEAspetta("e il pane")
@@ -161,6 +163,7 @@ class DomandeTest {
         fermo()
         val prima = server.richieste[0].toString()
         assertTrue(prima, "ore 10:00" in prima && "Adesso: lunedì 14 dicembre 2026, ore 12:00" in prima && "120 minuti fa" in prima)
+        assertEquals("chiesta da sopra un'altra app, sa di non vederla", listOf(true, false), server.richieste.map { "Non vedo lo schermo" in it.toString() })
         assertTrue("nell'ordine in cui sono state scritte", "e il pane" in server.richieste[1].toString() && "e il pane" !in prima)
         assertFalse("tolta non parte più", "questa non la voglio" in server.uscito)
         assertEquals(emptyList<Any>(), aperte().filter { it.testo != "questa non la voglio più" })

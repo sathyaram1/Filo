@@ -26,7 +26,12 @@ import red.filo.app.comune.contratti.soloChiavi
  * «Chiedi a Filo» arriva qui, dovunque sia la barra che si vede.
  */
 class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyList(), private val adesso: () -> Long = System::currentTimeMillis) {
-    data class Contenuto(val testo: String = "", val allegati: List<Allegato> = emptyList()) {
+    data class Contenuto(
+        val testo: String = "",
+        val allegati: List<Allegato> = emptyList(),
+        /** Mandata dalla barra sopra un'altra app: chi risponde lo deve sapere. Lo mette solo [prendi]. */
+        val sopraUnApp: Boolean = false,
+    ) {
         val vuoto get() = testo.isBlank() && allegati.isEmpty()
 
         /** Ciò che ne resta, mandata o ricordata: di una barra con la sola chiave, niente. */
@@ -58,6 +63,10 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
 
     /** Chi ha appena messo qui una cosa sta per chiedere qualcosa su di lei. */
     val vuoleLaTastiera: StateFlow<Boolean> = _vuoleLaTastiera.asStateFlow()
+
+    /** La barra che si vede adesso sta sopra un'altra app. */
+    @Volatile
+    var sopraUnApp = false
 
     fun scrivi(testo: String) = _contenuto.update { it.copy(testo = testo) }
 
@@ -115,7 +124,7 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
             if (com.testo.isBlank() && buoni.isEmpty()) return Contenuto()
             if (_contenuto.compareAndSet(com, Contenuto(allegati = rotti))) {
                 _tolti.value = emptyList()
-                return com.copy(allegati = buoni)
+                return com.copy(allegati = buoni, sopraUnApp = sopraUnApp)
             }
         }
     }
