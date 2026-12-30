@@ -253,7 +253,10 @@
         }
         // Una riga sola senza valore («mario,?») è ancora una domanda: la risposta può stare sotto.
         const piena = intera && (tab.stretta || tab.noti) && (valori.length > 0 || righe.length > 1);
-        if (righe.length) tabelle.push({ da: i, a: Math.min(fine, s.length), nomi: [], muta: piena ? { da: i, a: fineRiga } : null, valori, certa: piena || conForma === righe.length });
+        if (righe.length) {
+          const testa = { da: i, a: fineRiga };
+          tabelle.push({ da: i, tratti: [testa, ...righe.map((r) => r.tratto)], nomi: [], muta: piena ? testa : null, valori, certa: piena || conForma === righe.length });
+        }
         i = fine;
       }
       return tabelle;
