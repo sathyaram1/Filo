@@ -227,7 +227,7 @@
     colonna.addEventListener('pointercancel', lascia);
     // Il clic del mouse passa dal pointerup; Invio e spazio arrivano come clic senza puntatore.
     colonna.addEventListener('click', (e) => {
-      const b = e.detail === 0 && e.target.closest('[data-elemento]');
+      const b = e.detail === 0 && vale(e) && e.target.closest('[data-elemento]');
       if (b) usa(b.dataset.elemento);
     });
     document.addEventListener('keydown', (e) => {
