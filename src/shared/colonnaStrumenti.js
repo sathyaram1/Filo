@@ -203,8 +203,8 @@
         tira.via = true;
         tira.ombra = document.createElement('div');
         tira.ombra.className = 'cs-ombra';
-        tira.ombra.innerHTML = tira.nodo.querySelector('svg, .cs-scritta').outerHTML;
-        document.body.appendChild(tira.ombra);
+        tira.ombra.appendChild(tira.nodo.querySelector('svg, .cs-testo').cloneNode(true));
+        (radice === document ? document.body : colonna.parentNode).appendChild(tira.ombra);
         colonna.classList.add('cs-trascina');
       }
       tira.ombra.style.transform = `translate(${e.clientX - 18}px, ${e.clientY - 18}px)`;
