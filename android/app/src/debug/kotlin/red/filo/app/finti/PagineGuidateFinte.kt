@@ -56,9 +56,9 @@ class PaginaGuidataFinta(private val pagine: PagineGuidateFinte, override val ch
 
 /**
  * Un modello che segue un copione: a ogni domanda la battuta dopo, che riceve ciò che ha appena letto. Finito il copione
- * chiude il compito. [richieste]: cosa gli è stato mandato.
+ * chiude il compito. [richieste]: cosa gli è stato mandato. [consumo]: di ogni battuta.
  */
-class ModelloACopione(private vararg val battute: (String) -> List<Pezzo>) : Modello {
+class ModelloACopione(private vararg val battute: (String) -> List<Pezzo>, private val consumo: Consumo = ModelloFinto.CONSUMO) : Modello {
     override val limiti = LimitiDelModello()
     val richieste = mutableListOf<Richiesta>()
 
