@@ -13,6 +13,12 @@ Poi fai la mossa che ne risolve di più, e seguila finché è su main. Una corre
 ancora risolto niente: se la coda è il problema, portala davanti o togli ciò che la tiene ferma. Se non finisce in questa
 accensione, chiedi una sveglia e scrivi nel taccuino dove riprendere.
 
+**Nessuna priorità 3 resta ferma**: è un problema grave, da chiudere il prima possibile. In `priorita3` lo stato dice da
+quanto nessuna sessione lavora a ognuna; dopo 6 ore, se non aspetta già l'owner, è `ferma`. Ogni ferma, in questa stessa
+accensione, la sblocchi tu (l'ordine, uno sblocco, l'archiviazione di un doppione, `dacapo` se il suo ramo non ha uscita).
+Se serve l'owner, gli apri su quel feedback una domanda che blocca, a priorità `bloccante`: cosa la ferma, da quando, cosa
+faresti tu. Una sola: finché è aperta la 3 non risulta più ferma.
+
 Un lavoro verificato si fonde subito: le prove girano su main dopo la fusione. Al segnale di rosso su main trovi la fusione
 che l'ha causato e apri a priorità 3 il feedback che la corregge, o che la annulla se la correzione non è breve.
 L'allarme di quel rosso nasce senza priorità: dagliela tu, anche bassa.
