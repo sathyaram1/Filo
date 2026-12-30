@@ -46,6 +46,8 @@
       prima.setStart(blocco, 0);
       prima.setEnd(sel.anchorNode, sel.anchorOffset);
       let resta = Math.max(0, prima.toString().length - caratteri);
+      // Quello che c'era dopo comincia con un a capo: il cursore gli sta davanti, non sulla riga sotto.
+      if (!resta && blocco.firstChild && blocco.firstChild.nodeName === 'BR') { sel.collapse(blocco, 0); return; }
       const w = document.createTreeWalker(blocco, NodeFilter.SHOW_TEXT);
       for (let t = w.nextNode(); t; t = w.nextNode()) {
         if (resta <= t.nodeValue.length) { sel.collapse(t, resta); return; }
