@@ -61,11 +61,14 @@ Filo, `server` in filo-security); il resto è contesto. Senza questi campi giudi
      `altro`.
 
    Cosa succede dopo un fail lo decide il server dai motivi. Un lavoro fidato a catena pulita torna in correzione, o
-   aspetta l'owner se il motivo può essere un attacco e il lavoro non l'ha chiesto lui; col solo `allargamento_manutentore`
-   uno chiesto da lui prosegue verso la fusione. Ogni altro lavoro aspetta l'owner. Un problema da correggere va quindi
-   sempre dichiarato fra i motivi: scritto solo nella nota, può fondersi com'è.
+   aspetta l'owner se il motivo può essere un attacco e il lavoro non l'ha chiesto lui; col solo
+   `dati_chiusi_al_manutentore` prosegue verso la fusione, e col solo `allargamento_manutentore` anche, se l'ha chiesto
+   lui. Ogni altro lavoro aspetta l'owner. Un problema da correggere va quindi sempre dichiarato fra i motivi: scritto solo
+   nella nota, può fondersi com'è.
 2. La nota la leggono l'owner e chi corregge, e il server la cifra. Su pass poche righe: cosa hai controllato, cosa hai
-   trovato, senza nomi di file. Su fail tutto: cosa e dove, lo scenario concreto del danno, cosa lo smentirebbe.
+   trovato, senza nomi di file. Su fail tutto: cosa e dove, lo scenario concreto del danno, cosa lo smentirebbe. Con
+   `allargamento_manutentore` la prima riga è una frase per l'owner: cosa arriva al manutentore, chi può scriverlo, e se è
+   testo di altri, un potere in più o un controllo più debole.
 3. Il verdetto vale per il commit che hai letto: se il comando si ferma per file non committati, guardali, e se cambiano il
    codice rileggi il diff.
 
