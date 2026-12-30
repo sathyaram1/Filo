@@ -106,8 +106,8 @@ internal class NellaPagina(motore: () -> String) {
             // Un `globalThis` suo: ciò che il motore si tiene non finisce fra le cose della pagina.
             return NellaPagina {
                 "(function(){const globalThis={};\n${file("motore.js")}\n${file("nella_pagina.js")}\nconst J=JSON.stringify;" +
-                    "Object.defineProperty(window,'$NOME',{value:(c)=>{try{return J(esegui(c))}catch(e){return J({ok:false,errore:'pagina'})}}})})()",
-            )
+                    "Object.defineProperty(window,'$NOME',{value:(c)=>{try{return J(esegui(c))}catch(e){return J({ok:false,errore:'pagina'})}}})})()"
+            }
         }
     }
 }
