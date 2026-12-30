@@ -39,6 +39,7 @@ import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.finti.FiloFinto
 import red.filo.app.finti.ModelloACopione
 import red.filo.app.finti.ModelloACopione.Companion.usa
+import red.filo.app.finti.ModelloFinto
 import red.filo.app.finti.PagineGuidateFinte
 import red.filo.app.finti.ServiziFinti
 
