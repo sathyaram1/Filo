@@ -24,9 +24,13 @@ function chiaveNellaPagina(url) {
 }
 
 test('la chiave scritta dal main è quella che il riquadro di quel sito legge', () => {
-  for (const url of ['https://sito.example/a/b?c=1', 'http://localhost:8080/x', 'filo://newtab/', 'filo://board/board.html']) {
+  for (const url of ['https://sito.example/a/b?c=1', 'http://localhost:8080/x', 'filo://newtab/', 'filo://board/board.html', 'blob:https://sito.example/3f1a']) {
     assert.equal(R.chiaveRimessa(url), chiaveNellaPagina(url), url);
   }
+  // Il testo partito da un sito arriva solo ai riquadri di quel sito.
+  const suo = R.stessaBozza('https://sito.example/p');
+  assert.deepEqual(['https://sito.example/altra', 'https://altro.example/p', 'https://sub.sito.example/', 'filo://newtab/', 'about:blank'].map(suo), [true, false, false, false, false]);
+  assert.equal(R.stessaBozza('about:blank')('about:blank'), false);
   assert.equal(R.chiaveRimessa('https://sito.example/x'), 'sn_feedback_rimessa@https://sito.example');
   // Chromium dà a un file del computer l'origine «file://», Node «null».
   assert.equal(R.chiaveRimessa('file:///tmp/a.html'), 'sn_feedback_rimessa@file://');
