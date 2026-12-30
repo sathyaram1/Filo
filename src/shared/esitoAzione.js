@@ -741,7 +741,7 @@
     return conRidisegno(senzaVuoti({
       type, esito, riga: breve(riga, MAX_RIGA), parti, file, link, salvate, evento,
       ...(pm && pm.parti ? { motivo: pm.riga, motivoParti: pm.parti } : { motivo: breve(perche, MAX_MOTIVO) }),
-      partita: esito === FALLITO && partita(x), trascritto: o.trascrizione,
+      partita: esito === FALLITO && partita(x), trascritto: testoTrascritto(x),
       // Un no della regola di autonomia: riaperta, la riga dice «Non dimenticato» come il diario in diretta.
       no: esito === FALLITO && !!(o && o.no),
       // La proposta della segnalazione automatica (#360) non l'ha scritta l'assistente: il modello lo deve sapere (#2371).
