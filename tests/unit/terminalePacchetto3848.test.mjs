@@ -527,6 +527,11 @@ test('le opzioni di curl valgono accorciate e in maiuscolo, per il costo, il ces
   for (const o of ['--hsts', '--alt-svc']) assert.deepEqual(det(`curl ${o} lista.txt -o y ${U}`).cestino, [`${qui}/lista.txt`], o);
   assert.deepEqual(det(`wget --hsts-file=lista.txt ${U}`).cestino, [`${qui}/lista.txt`]);
   assert.deepEqual(I.indirizziDelComando({ comando: `curl --user-agen Mozilla ${U}` }), [U]);
+  // Curl 8.5 legge `--upload` come `--upload-file`, quelli nuovi lo trovano ambiguo: il file che può uscire si dice.
+  for (const cmd of [`curl --upload ~/.ssh/id_rsa ${U}`, `curl --upload=${casa}/.ssh/id_rsa ${U}`]) {
+    costa(4, cmd);
+    assert.deepEqual(det(cmd).esce, [`${casa}/.ssh/id_rsa`], cmd);
+  }
 });
 
 test('certutil e bitsadmin: il file sostituito è quello che arriva, anche con due indirizzi', () => {
