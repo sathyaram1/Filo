@@ -612,7 +612,7 @@ jobs:
       actions: write
       contents: read
     steps:
-      - name: Chiedi la suite completa sul commit pubblicato, se non e' gia' verde
+      - name: Chiedi la suite completa sul commit pubblicato
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ needs.release.outputs.sha }}
