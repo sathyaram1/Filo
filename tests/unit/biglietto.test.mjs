@@ -238,7 +238,7 @@ test('avvio: sessione nuova → biglietto pulito, e FILO_BIGLIETTO_FILE in CLAUD
   } finally { togliCartella(dir); }
 });
 
-test('avvio: ripresa col suo biglietto lo riusa; ripresa senza biglietto ne prende uno nato sporco', async () => {
+test('avvio: ripresa col suo biglietto lo riusa; ripresa senza biglietto ne prende uno fidato, senza il segno dell’owner (#4388)', async () => {
   const dir = repo();
   try {
     const s = server({ [SEGRETO('z')]: { fiducia: 'non_fidato' } });
