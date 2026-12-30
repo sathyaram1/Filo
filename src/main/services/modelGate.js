@@ -57,6 +57,8 @@
     return e;
   }
 
+  const divieto = () => require('./lettoreAudioDivieto');
+
   // I contatori del servizio (#1472): nomi e numeri, mai un testo; un contatore rotto non ferma una chiamata.
   function contaServizio(nome, ...a) {
     try { require('./contatoriServizio').misura(nome, ...a); } catch (_) {}
