@@ -207,7 +207,7 @@
       const recente = sue.recenti.has(nome);
       const conValore = recente || sue.valore.has(nome);
       // npm rilegge come opzione un valore che comincia col trattino, e come parola a sé quello dato a un sì/no (`--json=x`).
-      const capita = conValore ? !v.startsWith('-') : (sue.senza.has(nome) || sue.nega(nome)) && (!attaccato || /^(?:true|false)$/.test(v));
+      const capita = conValore ? !v.startsWith('-') : (sue.senza.has(nome) || sue.nega(nome)) && /^(?:true|false)$/.test(v) === attaccato;
       const sub = String(out.posizionali[0] || '').toLowerCase();
       if (!capita || (recente && !attaccato && (!sub || sub === 'config'))) out[sub ? 'ignotaDopo' : 'ignota'] = true;
       // Dopo il sotto-comando, per un npm che non la conosce il valore è un altro argomento. `list -w cartella/pacchetto`
