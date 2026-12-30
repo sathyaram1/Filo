@@ -277,7 +277,7 @@
         flushPara();
         if (!lista || lista.k !== 'ul') { flushList(); lista = { k: 'ul', voci: [] }; }
         lista.voci.push(m[1]);
-      } else if ((m = trimmed.match(/^(\d+)\.\s+(.+)$/))) {
+      } else if ((m = trimmed.match(NUMERO))) {
         flushPara();
         // Il numero scritto vale: un elenco spezzato da un paragrafo riprende da dove era, non da 1.
         if (!lista || lista.k !== 'ol') { flushList(); lista = { k: 'ol', da: Math.min(Number(m[1]), 1e6), voci: [] }; }
