@@ -22,7 +22,7 @@ function esitiPerModello(actions, tagliaInteri) {
       const manca = testo.length > max ? ` Qui sotto mancano gli ultimi ${testo.length - max} caratteri già trascritti, che l'utente vede nella chat.` : '';
       blocks.push(`[Trascrizione PARZIALE di "${indirizzo}", ${perche}. Copre l'audio da 0:00 a ${out.fermata} di ${out.durata}; il resto non è trascritto.${manca} `
         + 'Se la usi, di\' fin dove arriva. Per finirla richiama web(trascrivi) con lo stesso url: riparte da lì senza rifare i pezzi già fatti.]\n'
-        + (out.trascrizione ? imbustata() : '[In quel tratto non si sente parlato.]'));
+        + (testo ? imbustata() : '[In quel tratto non si sente parlato.]'));
       continue;
     }
     if (out.errore) {
