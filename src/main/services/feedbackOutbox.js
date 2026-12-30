@@ -326,7 +326,8 @@
           const result = idToken ? await fb.submit(payload, { idToken, soloAdmin: true }) : await fb.submit(payload);
           remove(it.id);
           logFn('inviato:', it.id);
-          rispondi(it.id, { esito: 'consegnato', id: result && result.id, saltati: ((result && result.failed) || []).length });
+          const saltati = ((result && result.failed) || []).length;
+          rispondi(it.id, { esito: 'consegnato', id: result && result.id, ...(saltati ? { saltati } : {}) });
           try { onDoneFn && onDoneFn(it, result); } catch (_) {}
           backoff = backoffMin; // successo → azzera il backoff
         } catch (e) {
