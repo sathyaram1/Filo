@@ -81,12 +81,6 @@ function nelThread(buste, priv, avanzamento) {
   });
 }
 
-// La copia delle versioni prima di #3413, un JSON solo: si converte, o il primo avvio riaprirebbe tutte le buste.
-function daVecchio(v) {
-  if (v.v !== 1 || !v.righe || typeof v.righe !== 'object') return null;
-  return { testa: { chi: v.chi, campi: v.campi, impronta: v.impronta }, righe: new Map(Object.entries(v.righe)) };
-}
-
 /**
  * `disco` è una copiaRighe; `apri` sostituisce apriTutte nelle prove.
  *   decifra(righe, { chi, campi, priv, progresso({ fatte, di }), ricorda }) → righe in chiaro, nello stesso ordine.
