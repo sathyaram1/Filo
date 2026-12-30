@@ -175,6 +175,7 @@
       const falliti = [];
       let fatti = 0;
       let ripartiti = 0;
+      const entrati = new Set();
       for (const e of Array.isArray(r.esiti) ? r.esiti : []) {
         const fb = perId.get(e && e.feedbackId);
         if (!fb) continue;
