@@ -43,7 +43,7 @@
     return { ...r, opzioni: r.opzioni.map((o) => (o.nome === 'execute' ? rigaDiWget(o) : o)) };
   }
   function leggiOpzioni(tab, testi) {
-    const out = { opzioni: [], operandi: [], ignota: false };
+    const out = { opzioni: [], operandi: [], ignota: false, ignote: [] };
     let fine = false;
     for (let i = 0; i < testi.length; i++) {
       const t = String(testi[i]);
