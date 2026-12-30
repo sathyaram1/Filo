@@ -13,7 +13,6 @@ const FB = globalThis.SN_FEEDBACK;
 
 const campi = (fiducia, radici) => ({ fields: Object.assign(fiducia ? { fiducia: { stringValue: fiducia } } : {}, radici ? { radici: { arrayValue: { values: radici.map((r) => ({ stringValue: r })) } } } : {}) });
 const risposta = (status, corpo) => ({ ok: status >= 200 && status < 300, status, json: async () => corpo });
-const MOTIVO_IGNOTA = 'ripreso il ramo claude/x: scritto da un biglietto sporco, o con un buco';
 const sporco = (voci) => ({ fp: 'f'.repeat(64), fiducia: 'non_fidato', stato: { sporcatoDa: voci } });
 
 test('leggiNascita aspetta che il server scriva la fiducia, poi la dice con le radici', async () => {
