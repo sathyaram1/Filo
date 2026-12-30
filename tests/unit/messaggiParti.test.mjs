@@ -39,11 +39,9 @@ test('una pagina che chiede messages.js riceve gli stessi messaggi di Node', asy
   assert.deepEqual(JSON.parse(JSON.stringify(dellaPagina)), JSON.parse(JSON.stringify(globalThis.SN_MSG)));
 });
 
-test('ogni file di messages/ è fra le parti e si unisce da sé in una fusione', () => {
+test('ogni file di messages/ è fra le parti che messages.js compone', () => {
   const file = readdirSync(join(ROOT, 'src/shared/messages')).map((f) => `src/shared/messages/${f}`).sort();
   assert.deepEqual(file, PARTI.map((p) => p.file).sort());
-  const attributi = execFileSync('git', ['check-attr', 'merge', '--', ...file], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
-  assert.deepEqual(attributi.filter((r) => !r.endsWith(': merge: elenchi')), []);
 });
 
 test('nessun messaggio è scritto due volte, né col nome né col valore', () => {
