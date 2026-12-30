@@ -3128,7 +3128,7 @@
     const sopra = x.top - 1 - h;
     if (sopra >= q.top) return { sotto: false, velato: copre(sopra, Math.max(0, tr.a - 1000), tr.a) };
     // Sotto, il valore lascia vedere i puntini delle x, che scendono oltre la riga.
-    const sotto = x.bottom + SPORGENZA_SEGNI;
+    const sotto = x.bottom + sporgenza(state);
     if (sotto + h <= q.top + q.height) return { sotto: true, velato: copre(sotto, tr.b, tr.b + 1000) };
     // Accanto, prima dopo le x e poi prima; velato se copre parole della riga. Senza posto nemmeno lì, sulle x.
     const cy = x.top + x.height / 2;
