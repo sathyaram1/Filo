@@ -44,6 +44,7 @@ import red.filo.app.comune.archivio.RigaNotifica.Esito as EsitoNotifica
 import red.filo.app.comune.archivio.RigaRisposta
 import red.filo.app.comune.archivio.RigaRisposta.Stato
 import red.filo.app.comune.archivio.RigaRisposta.Tipo
+import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Decisione
 import red.filo.app.comune.contratti.Disfa
