@@ -13,7 +13,7 @@ SOPRA LE ALTRE APP
 Scegli Filo come assistente e la barra si apre sopra l'app in cui sei, senza uscirne. Filo non legge lo schermo.
 
 LE NOTIFICHE DEL GIORNO
-Se glielo permetti, Filo raccoglie le notifiche in una riga al giorno: ritrovi anche quelle tolte per sbaglio. Restano sul telefono. Copre i codici che riconosce, e di banche, pagamenti e salute segna solo che è arrivata una notifica.
+Se glielo permetti, Filo raccoglie le notifiche in una riga al giorno: ritrovi anche quelle tolte per sbaglio. Restano sul telefono, a meno che tu non accenda il filtro che toglie il suono a quelle che non contano: per decidere le manda ad Anthropic, e prima te lo dice. Copre i codici che riconosce, e di banche, pagamenti e salute segna solo che è arrivata una notifica.
 
 COSA VEDE FILO
 Funziona anche se non dai nessun permesso. Prima di ognuno che legge qualcosa di tuo ti dice cosa legge, perché e dove va, e puoi dire «Non ora». Dalla pagina di Filo salvi i tuoi dati in un file o li cancelli tutti dal telefono. Niente pubblicità, niente servizi di analisi, nessun account da creare.
