@@ -99,6 +99,22 @@ class AvvisiTest {
     }
 
     @Test
+    fun `dopo «Non ora» la riga torna com'era, e del blocco di Android si parla solo dopo averci provato`() {
+        shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode("android:access_restricted_settings", Process.myUid(), app.packageName, AppOpsManager.MODE_ERRORED)
+        AreaConLaChiave.data.value = true
+        servizi.permessi.stati[Permesso.USO_DELLE_APP] = StatoPermesso.DATO
+        val passo = PassoPermesso(servizi, Permesso.NOTIFICHE)
+        fun dopo(risposta: StatoPermesso) = runBlocking {
+            servizi.permessi.risposta = risposta
+            passo.avanti()
+            passo.testo("Proposta").first()
+        }
+        // Ciò che danno i permessi veri dopo «Non ora».
+        assertEquals("Proposta", dopo(StatoPermesso.MAI_CHIESTO))
+        assertEquals("Android tiene bloccata questa voce · Sblocca", dopo(StatoPermesso.NEGATO))
+    }
+
+    @Test
     fun `chi toglie un permesso lo sente una volta, chi cambia casa mai`() {
         AreaConLaChiave.data.value = true
         for (dato in listOf(Permesso.USO_DELLE_APP, Permesso.NOTIFICHE, Permesso.CASA)) servizi.permessi.stati[dato] = StatoPermesso.DATO
