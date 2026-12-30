@@ -119,7 +119,7 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
 
     /** L'elenco si è aperto: il conto riparte da zero. */
     suspend fun guarda() {
-        val ultima = servizi.archivio.notifiche().ultime(1).first().firstOrNull()?.id ?: 0
+        val ultima = servizi.archivio.notifiche().ultimoId()
         segna { it.copy(guardatoPrima = it.guardato, guardato = maxOf(it.guardato, ultima), guardatoIl = adesso()) }
         segnaAssente(false)
     }
