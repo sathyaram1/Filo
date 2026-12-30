@@ -31,23 +31,19 @@ import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.davanti
 
-/** I no alle proposte. Due dello stesso tipo, senza un sì in mezzo, lo spengono: la casa allora non lo mostra più. */
+/** I no alle proposte. La casa non mostra ciò che è spento, e qui non lo si prepara nemmeno: nel filo ci arriverebbe lo stesso. */
 internal class Rifiuti(private val servizi: Servizi, private val adesso: () -> Long) {
     private val scelte get() = servizi.archivio.scelte()
+    val spenti: Flow<Set<String>> get() = scelte.di(RigaScelta.Dove.RIGA).map { no -> DETTI.keys.filterTo(mutableSetOf()) { no.spento(it) } }.distinctUntilChanged()
 
-    suspend fun no(tipo: String, chiave: String, volte: Int) {
-        val prima = scelte.di(RigaScelta.Dove.RIGA).first().count { it.scelta == RigaScelta.Gesto.RIFIUTATA && it.tipo == tipo }
-        repeat(volte) { scelte.aggiungi(RigaScelta(quando = adesso(), dove = RigaScelta.Dove.RIGA, scelta = RigaScelta.Gesto.RIFIUTATA, cosa = chiave, tipo = tipo)) }
-        if (prima < SPENTO && prima + volte >= SPENTO) servizi.filo.aggiungi(CosaNelFilo.Azione("Non ti propongo più ${DETTI[tipo]}", Disfa("proposte_spente", tipo, RIMETTI)))
-    }
-
+    suspend fun spento(tipo: String) = tipo in spenti.first()
+    suspend fun no(tipo: String, chiave: String, volte: Int) = servizi.rifiuta(tipo, chiave, volte, adesso(), "Non ti propongo più ${DETTI[tipo]}")
     suspend fun unSi(tipo: String) = scelte.togliRifiuti(tipo)
 
     companion object {
         const val PROMEMORIA = "impegni_promemoria"
         const val STRADA = "impegni_strada"
         const val MODIFICA = "impegni_modifica"
-        const val SPENTO = 2
         private val DETTI = mapOf(PROMEMORIA to "i promemoria dai messaggi", STRADA to "la strada prima di un impegno", MODIFICA to "di spostare i promemoria")
     }
 }
