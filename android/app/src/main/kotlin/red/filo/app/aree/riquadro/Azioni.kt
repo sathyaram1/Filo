@@ -64,7 +64,7 @@ internal class TogliRiquadro(private val riquadri: Riquadri) : Azione {
     override val senzaRete = true
 
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
-        val prima = riquadri.stato.value.descrizione ?: return EsitoAzione.NonRiuscita("In casa non c'è nessun riquadro")
+        val prima = riquadri.attuale ?: return EsitoAzione.NonRiuscita("In casa non c'è nessun riquadro")
         riquadri.toglieSolo()
         return EsitoAzione.Fatta("Tolto dalla casa il riquadro «${prima.nome}»", riquadri.ricevuta(prima, null), RIMETTI)
     }
