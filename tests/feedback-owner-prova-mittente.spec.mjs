@@ -34,7 +34,7 @@ async function invia(app, submissionId, da = 'strato', text = 'Il pulsante non r
     const wc = { _filoGestoUiAlle: Date.now() }; // il clic su «Invia»
     return globalThis.SN_HANDLE_MESSAGE({
       type: MSG.SUBMIT_FEEDBACK,
-      payload: { submissionId, text: 'Il pulsante non risponde', images: [] },
+      payload: { submissionId, text, images: [] },
     }, { ...mittente, wc, ...(da === 'strato' ? { strato: wc } : {}) });
   }, { submissionId, mittente: da === 'filo' ? { url: 'filo://newtab/' } : SITO, da });
 }
