@@ -194,20 +194,16 @@
         : daCodice ? htmlDi(dopo).replace(/(^|>)([^<]+)/g, (_, a, t) => a + t.split('\n').map(spaziFissi).join('<br>'))
           : htmlDi(dopo);
       const finoInFondo = () => { const f = r.cloneRange(); f.setEnd(bloccoFine, bloccoFine.childNodes.length); return f; };
-      // Gli a capo (Maiusc+Invio) subito prima del cursore: lì non c'è testo a cui unirsi, e Chrome annidava i blocchi uno
-      // dentro l'altro. Si parte dal testo di sopra, e gli a capo rientrano con la prima riga (#3380.2).
-      const aCapoPrima = [...blocco.querySelectorAll('br')].filter((br) => prima.comparePoint(br, 0) === 0).reverse();
-      let davanti = '';
-      const inizio = r.cloneRange();
-      for (const br of aCapoPrima) {
-        const fra = document.createRange();
-        fra.setStartAfter(br);
-        fra.setEnd(inizio.startContainer, inizio.startOffset);
-        if (pieno(fra)) break;
-        inizio.setStartBefore(br);
-        davanti += '<br>';
+      // Subito dopo un a capo (Maiusc+Invio) non c'è testo a cui unirsi, e Chrome annidava i blocchi uno dentro l'altro: il
+      // blocco si riscrive intero, con quello che aveva davanti (#3380.2).
+      const aCapoPrima = [...blocco.querySelectorAll('br')].filter((br) => prima.comparePoint(br, 0) === 0).pop();
+      let daCapo = false;
+      if (aCapoPrima) {
+        const fra = prima.cloneRange();
+        fra.setStartAfter(aCapoPrima);
+        daCapo = !pieno(fra);
       }
-      prima.setEnd(inizio.startContainer, inizio.startOffset);
+      const davanti = pieno(prima) || daCapo ? htmlDi(prima) : '';
 
       // In una voce di elenco le righe diventano voci: la prima continua la voce, l'ultima si porta dietro il resto, anche
       // quando la selezione finisce in un'altra voce o fuori dall'elenco. Le voci entrano senza l'elenco intorno: un elenco
