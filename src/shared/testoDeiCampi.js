@@ -195,7 +195,7 @@
     let vicina = false;
     for (const p of prima) {
       vicine += p.n;
-      if (!resta(p)) { perse += p.n; continue; }
+      if (!resta(p)) { perse += p.n; quantePerse++; continue; }
       if (vicine > 0) vicina = true;
       if (p.testata) continue;
       rimaste += p.n;
