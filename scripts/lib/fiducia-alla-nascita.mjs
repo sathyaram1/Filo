@@ -11,7 +11,6 @@ export const ATTESA_MS = 20000;
 export const PASSO_MS = 1500;
 const MOTIVI_DETTI = 3;
 const MOTIVO_MAX = 160;
-const IGNOTA = 'ignota';
 
 const dormiDavvero = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
