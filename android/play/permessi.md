@@ -17,7 +17,7 @@ L'elenco è quello del pacchetto «play», compreso ciò che aggiungono le libre
 | Posizione (`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`) | Nel browser: dire a un sito dove sei, per una mappa o una consegna. Senza, i siti chiedono di scrivere l'indirizzo | Già ristretto: solo con Filo aperto, dopo un sì a quel sito. Chi vuole dà ad Android il punto approssimato. In sottofondo (`ACCESS_BACKGROUND_LOCATION`) non c'è | Dichiarazione dentro l'app: c'è. Se la Console chiede un modulo, il testo è sotto |
 | Browser del telefono (`BROWSER`, un ruolo) | Aprire in Filo i link toccati nelle altre app | No, è un ruolo intero | Niente modulo |
 | Assistente (`ASSISTANT`, un ruolo) | Aprire la barra sopra un'altra app | Già ristretto: lo schermo non lo legge | Niente modulo |
-| Avvisi (`POST_NOTIFICATIONS`) | Dire che una risposta è pronta. Col filtro acceso, rimettere nella tendina le notifiche a cui ha tolto il suono, e far suonare quelle che contano | No | Niente |
+| Avvisi (`POST_NOTIFICATIONS`) | Dire che una risposta è pronta, che Filo sta lavorando in un sito, o che lì gli serve un sì. Col filtro acceso, rimettere nella tendina le notifiche a cui ha tolto il suono, e far suonare quelle che contano | No | Niente |
 | Non disturbare (`ACCESS_NOTIFICATION_POLICY`) | «non disturbare fino alle 14» | No | Niente |
 | Sveglie (`SET_ALARM`) | Timer e sveglie nell'orologio | No | Niente |
 | Promemoria al minuto (`SCHEDULE_EXACT_ALARM`, solo fino ad Android 12) | Far suonare un promemoria all'ora giusta | Già ristretto: dal 13 non c'è | Niente |
