@@ -128,7 +128,7 @@
         destro: () => L.VELOCITA.map((v) => ({ label: L.nomeVelocita(v), valore: true, scelto: v === (S.velocita || 1), onClick: () => velocita(v) })),
       },
       segno: {
-        nome: () => 'Metti un segno', icona: 'pin', clic: () => segno(el.currentTime),
+        nome: () => 'Metti un segno', icona: 'pin', clic: () => segni.segno(el.currentTime), pronto: () => !diretta,
         destro: () => {
           const s = S.segni || [];
           return s.length ? [...s.map((x) => ({ label: `${L.tempo(x.t)}  ${x.nome}`, valore: true, onClick: () => vai(x.t) })),
