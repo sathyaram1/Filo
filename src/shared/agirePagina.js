@@ -90,6 +90,9 @@
     return !!(m && Array.isArray(m.campi) && m.campi.some(campoPassword)) || paginaDiAccesso(t);
   }
 
+  // Scritto in una casella, la spegne: tutto il resto la accende. Lo leggono chi scrive nella pagina e chi decide se chiedere.
+  const spegne = (testo) => /^(no|false|0|togli|spegni)$/.test(norma(testo));
+
   // Un modulo che chiede solo una pagina: dichiarato ricerca, o mandato senza POST verso una pagina di risultati («cosa»
   // più «dove»), o coi campi scritti tutti da ricerca (`ricerca`, il giudizio di src/shared/ricercaCampo.js).
   function moduloDiRicerca(m) {
