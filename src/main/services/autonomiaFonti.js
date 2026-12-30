@@ -271,7 +271,7 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } 
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
   const action = { type: 'ESEGUI_COMANDO', comando: cmd, _perimetro: Object.assign(perimetroLettura(null, cwd), { shell }) };
   try { action._perimetro.scaricati = require('./downloads').downloadsDir() || ''; } catch (_) {}
-  await require('./terminaleFiducia').nelPerimetro(action._perimetro);
+  await require('./terminaleFiducia').nelPerimetro(action._perimetro, cmd);
   // Battuto a mano, il comando sono parole dell'utente: un segreto dentro l'ha scritto lui. Incollato no (#1840).
   const contesto = { impostazioni, richiesta: daFuori === true ? '' : cmd, aMano: daFuori === false };
   const ing = Levels ? Levels.ingressi(action, contesto) : null;
