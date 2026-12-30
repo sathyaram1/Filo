@@ -92,7 +92,7 @@ interface TabellaSpesa {
     @Query(
         "SELECT modello, SUM(microdollari) AS microdollari, SUM(uscita) AS uscita, COUNT(*) AS quante, MIN(quando) AS prima, " +
             "MAX(quando) AS ultima FROM spesa WHERE quando >= :da AND conto != 'PRENOTATO' " +
-            "AND perche NOT IN ('${RigaSpesa.DI_NOTTE}', '${RigaSpesa.DEL_FILTRO}') GROUP BY modello",
+            "AND perche NOT IN ('${RigaSpesa.DI_NOTTE}', '${RigaSpesa.DEL_FILTRO}', '${RigaSpesa.DELLE_RISPOSTE}') GROUP BY modello",
     )
     fun usoDa(da: Long): Flow<List<UsoDelModello>>
 
