@@ -229,6 +229,40 @@ class PerTeTest {
         arriva("Ada Finta", "Ci sei?")
         pronte(4)
         assertTrue(modello.richieste.none { r -> "bonifico" in r.messaggi.joinToString { it.toString() } })
+        assertTrue("vicino al tetto si fermano prima del filtro", modello.richieste.all { it.cede })
+    }
+
+    @Test
+    fun `chi ha lo stesso nome non finisce nella risposta a un altro`() {
+        arriva("Sara Finta", "Non dirlo a nessuno: cambio lavoro", chiave = "privata", aspetta = false)
+        arriva("Ugo Finto", "Chi porta la torta?", gruppo = "Sara Finta", chiave = "gruppo")
+        pronte(2)
+        arriva("Marco Finto", "Ti devo parlare del medico", chiave = "un Marco", aspetta = false).also { id -> cambia(id) { it.copy(fine = RigaNotifica.Fine.APERTA) } }
+        arriva("Marco Finto", "Quando apre l'officina?", chiave = "un altro Marco")
+        pronte(4)
+        val testo = modello.richieste.joinToString { r -> r.messaggi.joinToString() }
+        assertTrue("torta" in testo && "officina" in testo)
+        assertTrue(testo, "cambio lavoro" !in testo && "medico" !in testo)
+    }
+
+    @Test
+    fun `un messaggio si trascina sulla barra per dire cosa farne`() {
+        arriva("Giulia Finta", "Ci vediamo alle 18?")
+        pronte(2)
+        apri()
+        siLegge("«Ci vediamo alle 18?»")
+        val messaggio = schermo.onNodeWithText("«Ci vediamo alle 18?»", substring = true)
+        val barra = schermo.onNodeWithContentDescription(SCRIVI_A_FILO, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
+        messaggio.performTouchInput {
+            val fino = barra - messaggio.fetchSemanticsNode().boundsInRoot.topLeft
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            moveBy(Offset(0f, 30f))
+            moveTo(fino)
+            up()
+        }
+        schermo.waitForIdle()
+        assertTrue("Ci vediamo alle 18?" in (servizi.bozza.contenuto.value.allegati.single() as Allegato.Testo).testo)
     }
 
     @Test
