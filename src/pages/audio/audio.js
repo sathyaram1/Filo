@@ -249,6 +249,7 @@
     $('onda').hidden = false;
     $('tempo').hidden = false;
     $('play').disabled = false;
+    let da = S.punto || 0;
     if (d.manca) assente(frasi().length || (S.segni || []).length ? 'L\'audio non è più dove stava. Il testo e i segni restano qui.' : 'L\'audio non è più dove stava.');
     else {
       el.src = A.indirizzo(d.id);
