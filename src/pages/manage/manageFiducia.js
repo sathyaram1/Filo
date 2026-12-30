@@ -32,9 +32,15 @@
     const TITOLO_FIDUCIA = 'L’hai letto e ti fidi: i giudici non servono più, il lavoro passa davanti a pari priorità, e un lavoro scritto solo da sessioni pulite si fonde senza chiederti il via libera.';
     function titoloFiducia(fb) {
       const c = MR.fiduciaCheck(fb);
-      if (c.segnalato) return `${TITOLO_FIDUCIA} Attenzione: ${c.segnalato}, guardalo prima.`;
-      // Dai Ricevuti il server lo mette anche in coda (#3225).
-      return MR.schedaDiStato(fb, opzSezioni()) === 'inbox' ? `${TITOLO_FIDUCIA} Dai Ricevuti lo mette anche nella ${TAB_LABELS.queue}.` : TITOLO_FIDUCIA;
+      const dopo = MR.dopoIlSi(fb, opzSezioni());
+      const attento = c.segnalato ? ` Attenzione: ${c.segnalato}, guardalo prima.` : '';
+      return `${TITOLO_FIDUCIA}${attento}${dopo ? ` ${doveVa(dopo, c.segnalato)}` : ''}`;
+    }
+    // Il gesto promette la Fila solo dove il server ce lo mette (#3225, D-451); altrove dice cosa lo tiene fermo.
+    function doveVa(dopo, segnalato) {
+      if (dopo.inCoda) return `Lo mette anche nella ${TAB_LABELS.queue}.`;
+      if (segnalato) return `Resta nei ${TAB_LABELS.inbox}: nella ${TAB_LABELS.queue} lo metti tu.`;
+      return `Non lo mette nella ${TAB_LABELS.queue}${dopo.resta ? `: ${dopo.resta}` : ''}.`;
     }
     // Premuto: da dove viene la fiducia, e che un clic la toglie (se si può mettere si può togliere).
     const TITOLO_TOGLI_FIDUCIA = 'Un clic la toglie: quello che nasce da qui torna a passare dai giudici, e la fusione a chiederti il via libera.';
