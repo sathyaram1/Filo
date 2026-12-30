@@ -89,10 +89,7 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
     private val StatoDelPosto.siAspetta get() = this is StatoDelPosto.InLista || this is StatoDelPosto.InArrivo || this is StatoDelPosto.Irraggiungibile
 
     /** Dal lavoro in sottofondo, con Filo chiuso. */
-    suspend fun ricontrolla() {
-        conChiaveTua = chiaveTua.first()
-        passo(forza = true)
-    }
+    suspend fun ricontrolla() = passo(forza = true)
 
     // ---- Per chi manda le domande
 
