@@ -4005,7 +4005,7 @@
     el.classList.add('show');
     syncEdToastOverflow();
     // Col tasto per un'altra pagina più tempo, come sulle pagine web; il minimo di un avviso con un pulsante lo mette SN_AVVISI.
-    const base = hasAction ? Number(action.durata) || undefined : 3400;
+    const base = hasAction ? Number(action.durata) || undefined : action && action.resta ? 0 : 3400;
     const durata = window.SN_AVVISI.durata(base, { pulsante: hasAction, testo: text, azioni: hasAction ? [action] : null });
     const avvia = () => edToastTempi.avvia(durata, () => removeEdToast(el));
     el._tempo = avvia();
