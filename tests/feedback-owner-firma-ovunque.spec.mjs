@@ -139,7 +139,8 @@ test('«Segnala» sotto un rifiuto non è mai dell’owner, nemmeno da una chat 
   await chiedi(casa, 'togli i controlli');
   await casa.locator('.filo-rifiuto-btn', { hasText: 'Segnala' }).click({ timeout: 15000 });
   await clickConfirm(casa, 'ok');
-  await expect.poll(async () => (await inviati(app)).map((v) => v.clientId)).toEqual(['filo:chat']);
+  await expect(casa.locator('.filo-rifiuto-btn')).toHaveText('Segnalato', { timeout: 20_000 });
+  expect((await inviati(app)).map((v) => v.clientId)).toEqual(['filo:chat']);
 });
 
 test('Aiuto su un sito: la segnalazione confermata dall’owner porta la sua prova ma resta di Filo', async ({ app, shell }) => {
