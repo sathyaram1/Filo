@@ -312,8 +312,8 @@ jobs:
           # I test rossi stanno all'INIZIO del log e la coda porta solo il riepilogo: prima si elencano quelli, ognuno con
           # file, riga ed errore (#1429.2), poi la coda. L'elenco ha un tetto (il testo viaggia in un feedback), e il taglio
           # lo dice lo script: un elenco mozzato senza avviso fa credere di avere tutti i rossi.
-          ROSSI=$(node scripts/rossi-unit.mjs unit.log --max-caratteri 5000 2>/dev/null || true)
-          TAIL=$(tail -c 2500 unit.log 2>/dev/null || echo "(nessun output)")
+          ROSSI=$(node scripts/rossi-unit.mjs esiti-cancello/unit.log --max-caratteri 5000 2>/dev/null || true)
+          TAIL=$(tail -c 2500 esiti-cancello/unit.log 2>/dev/null || echo "(nessun output)")
           TESTO="${PREMESSA}
 
           Commit provato: ${PROVATO}, l'ultimo di main con le prove importanti verdi.${SULLA_PUNTA}
