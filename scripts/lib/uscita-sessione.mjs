@@ -93,8 +93,7 @@ export function transcriptDelWorker(dir, dopoMs = -Infinity) {
   for (const n of nomi) {
     const p = join(dir, n);
     const m = mtime(p);
-    const meta = leggiMeta(p);
-    if (!(m >= dopoMs) || (meta && typeof meta.parentAgentId === 'string' && meta.parentAgentId.trim())) continue;
+    if (!(m >= dopoMs) || idLanciatore(leggiMeta(p))) continue;
     if (m >= piuRecente) { piuRecente = m; scelto = p; }
   }
   return scelto;
