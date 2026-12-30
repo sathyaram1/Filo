@@ -4,7 +4,7 @@ FIND
 Type two letters to find apps, people and things you already asked Filo.
 
 ASK
-Ask a question and the answer arrives in a single conversation that stays on your phone. You can attach a photo, a PDF or some text. Answers are written by an artificial intelligence, Claude by Anthropic: it can be wrong, so check what matters. If an answer is not right, press and hold it to report it.
+Ask a question and the answer arrives in a single conversation, saved on your phone. The last three days of it go to Anthropic with each question, so Filo knows what you are talking about. You can attach a photo, a PDF or some text. Answers are written by an artificial intelligence, Claude by Anthropic: it can be wrong, so check what matters. If an answer is not right, press and hold it to report it.
 
 DO
 Set a timer or an alarm, silence the phone until two o'clock, call someone. Simple requests work offline too. Filo prepares messages, calls and calendar entries, and you send them. Whatever can be undone has «Annulla» (undo) next to it.
