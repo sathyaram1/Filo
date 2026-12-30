@@ -240,23 +240,17 @@
     return gitConfigForma(resto);
   }
 
-  // Le forme che guardano soltanto di sotto-comandi che il livello alza lo stesso, perché possono mostrare un segreto o
-  // scrivere: nessun hook parte. `args` sono le parole dopo il sotto-comando.
+  // I comandi che il livello alza perché mostrano un segreto o scrivono, ma che non toccano né file né rami: nessun hook
+  // del progetto parte. `args` sono le parole dopo il sotto-comando.
   const GUARDA_RAMI = ['list', 'contains', 'no-contains', 'merged', 'no-merged', 'points-at', 'show-current'];
-  function gitSoloGuarda(sub, args) {
-    const ops = args.filter((a) => !a.startsWith('-'));
-    const azione = (ops[0] || '').toLowerCase();
-    if (sub === 'remote') return !azione || azione === 'show' || azione === 'get-url';
+  function gitSenzaHook(sub, args) {
+    const azione = (args.find((a) => !a.startsWith('-')) || '').toLowerCase();
+    if (sub === 'config') return azione !== 'edit' && !args.includes('-e') && !conOpzione(args, 'edit');
+    if (sub === 'remote') return /^(?:|show|get-url|add|set-url)$/.test(azione);
     if (sub === 'stash') return azione === 'list' || azione === 'show';
     if (sub === 'worktree') return azione === 'list';
     if (sub === 'reflog') return !/^(?:expire|delete|drop|write)$/.test(azione);
-    if (sub === 'branch' || sub === 'tag') return args.includes('-l') || conOpzione(args, ...GUARDA_RAMI);
-    if (sub !== 'config') return false;
-    if (args.includes('-e') || conOpzione(args, 'unset', 'unset-all', 'remove-section', 'rename-section', 'add', 'append', 'replace-all', 'edit')) return false;
-    const pos = gitConfigOperandi(args);
-    const verbo = pos.length ? args[pos[0]].toLowerCase() : '';
-    if (/^(?:set|unset|edit|rename-section|remove-section)$/.test(verbo)) return false;
-    return pos.length < 2 || /^(?:list|get|get-color|get-colorbool)$/.test(verbo) || args.some((a) => /^--get(?:-|$)/.test(a));
+    return (sub === 'branch' || sub === 'tag') && (args.includes('-l') || conOpzione(args, ...GUARDA_RAMI));
   }
 
   // Le virgolette restano aperte a fine comando, come le legge bash (il backslash fuori dagli apici protegge il
