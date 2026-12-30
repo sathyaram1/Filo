@@ -241,6 +241,7 @@ test('smista guasto: i feedback recenti si guardano prima di aprirne uno, e si r
   const recenti = [
     { num: '#3699', titolo: 'Oltre 50 in attesa\u001b[2J', testo: 'La lettura\nsi ferma a 50.', tagliato: true },
     { num: '#3700.2', riservato: true },
+    { num: '#3701', nonFidato: true },
   ];
   const f = finto({ smistamento: { outcome: 'ok', reply: { outcome: 'da_confrontare', recenti } } });
   assert.equal(await esegui(guasto, f.io), 0);
