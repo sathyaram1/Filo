@@ -1162,15 +1162,14 @@
           // (CSP), l'`onerror` rimette l'iconcina di prima.
           iconaGenerica();
           if (entry.dataUrl) {
-            daMostrare.push(async () => {
-              const src = await Clip.miniatura(entry.dataUrl).catch(() => entry.dataUrl);
+            daMostrare.push({ dataUrl: entry.dataUrl, posto: icon, metti: (src) => {
               const thumb = document.createElement('img');
               thumb.className = 'sn-menu-history-thumb';
               thumb.alt = '';
               thumb.addEventListener('error', iconaGenerica);
               thumb.src = src;
               icon.replaceChildren(thumb);
-            });
+            } });
           }
           const desc = document.createElement('span');
           desc.className = 'sn-menu-label';
