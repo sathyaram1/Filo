@@ -352,6 +352,7 @@ async function conImmagini(qui, versioni, compiti, edizione = '') {
   const png = fileSotto(dir).filter((f) => f.endsWith('.png'));
   if (!png.length) throw new Fermo(`Nessuna immagine in ${dir}: le viste di app/src/screenshotTest vogliono @PreviewTest.`);
   console.log(`✓ ${png.length} ${png.length === 1 ? 'immagine' : 'immagini'} da guardare in ${dir}`);
+  return dir;
 }
 
 const DEBUG = join('outputs', 'apk', 'debug', 'app-debug.apk');
