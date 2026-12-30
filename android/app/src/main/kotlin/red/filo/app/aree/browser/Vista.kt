@@ -25,6 +25,7 @@ data class SottoIlDito(val link: String?, val immagine: String?, val testo: Stri
 
 /** Chi ascolta i gesti sulla pagina: le coordinate sono quelle della vista. */
 interface Dita {
+    fun toccata() {}
     fun tira(quanto: Float) {}
     fun ricarica() {}
     fun qualcosaECambiato() {}
