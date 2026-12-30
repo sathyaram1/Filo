@@ -220,9 +220,33 @@ async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, on
       }
     }
   };
+  consegna();
   await Promise.all(Array.from({ length: PARALLELI }, (_, k) => lavoratore(k)));
   if (fermo) throw fermo;
-  return { testo: testi.filter(Boolean).join('\n\n'), costEur };
+  return { testo: testi.map(colTempo).filter(Boolean).join('\n\n'), costEur };
+}
+
+// Un audio decodificato → il suo testo, ripartendo da dove si era fermato. `avanza({ secondi, durata, testo })`: fin dove
+// si legge, quanto dura, e il pezzo di testo nuovo ('' se in quel tratto non parla nessuno).
+async function trascriviAudio({ secondi, pezzi, inizi, impronta, pezzo }, { incognito = false, coiTempi = false, origin, signal, avanza }) {
+  const chiave = `${incognito ? 'incognito' : 'normale'}|${impronta}`;
+  const testi = A_META.get(chiave) || new Array(pezzi);
+  // Rimessa in coda: a uscire è la più vecchia.
+  A_META.delete(chiave);
+  A_META.set(chiave, testi);
+  while (A_META.size > RICORDATE_MAX) A_META.delete(A_META.keys().next().value);
+  let nuovo = '';
+  const r = await trascriviPezzi({
+    totale: pezzi, pezzo, origin, signal, testi, inizi: coiTempi ? inizi : null,
+    onTesto: (t) => { if (t) nuovo += nuovo ? `\n\n${t}` : t; },
+    onAvanzamento: (usciti) => {
+      const testo = nuovo;
+      nuovo = '';
+      avanza({ secondi: usciti >= pezzi ? secondi : inizi[usciti], durata: secondi, testo });
+    },
+  });
+  A_META.delete(chiave);
+  return r;
 }
 
 // Il riquadro della risposta: `meta` porta modello e avanzamento, `delta` il testo pezzo dopo pezzo.
