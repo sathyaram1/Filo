@@ -516,14 +516,15 @@ internal class Compito(
             if (da != null && "$sito $valore" !in siPortano) {
                 if (!si("Scrivo su $sito «${valore.pulito()}»? Viene da $da.")) { storti += "$chiave: l'utente non vuole"; continue }
                 siPortano += "$sito $valore"
-                vivo(giro)
+                vivo()
             }
-            if (tasto.chiede && !(tasto.scelta && TOGLIE.matches(valore.trim()))) { scelte += Scelta(tasto, valore); continue }
+            if (tasto.chiede) { scelte += Scelta(tasto, valore); continue }
             when (val esito = nella.scrivi(p, tasto, valore)) {
                 is Esito.Fatto -> {
                     registro.aMeta = true
-                    scritti += tasto.nome to (if (tasto.scelta) valore else esito.valore)
-                    if (!tasto.scelta && esito.valore.trim() != valore.trim()) storti += "$chiave: ci è rimasto «${esito.valore}»"
+                    scritti += tasto.nome to corto(if (tasto.scelta) valore else esito.valore)
+                    // Un editor può mandare a capo in un altro modo: contano le parole.
+                    if (!tasto.scelta && SPAZI.replace(esito.valore, " ").trim() != SPAZI.replace(valore, " ").trim()) storti += "$chiave: ci è rimasto «${corto(esito.valore)}»"
                 }
                 is Esito.Cambiata -> storti += "$chiave: la pagina è cambiata"
                 is Esito.No -> storti += "$chiave: ${esito.frase}"
