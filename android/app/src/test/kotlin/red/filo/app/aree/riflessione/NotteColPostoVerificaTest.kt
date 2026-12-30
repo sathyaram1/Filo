@@ -46,7 +46,7 @@ class NotteColPostoVerificaTest {
     @Test
     fun `quando resta poco la notte non parte e la domanda si`() = conBanco {
         inPiu = listOf(Riflessione)
-        colPosto(StatoDelPosto.Dentro(92, true, null))
+        colPosto(StatoDelPosto.Dentro(true, ora + 86_400_000))
         notte()
         assertTrue(server.dalPosto.isEmpty())
         assertTrue(servizi.archivio.riflessione().notte(Notte(servizi, { ora }).oggi().toString())?.finita != true)
