@@ -109,8 +109,12 @@ internal class LeggiCalendario(private val servizi: Servizi, private val calenda
         if (chiesto && riparte()) return EsitoAzione.Fatta("Leggo il calendario")
         val nomi = calendario.nomi()
         val letti = if (nomi.isEmpty()) "Su questo telefono non c'è nessun calendario." else "Calendari letti: ${nomi.joinToString(", ")}.\n" + inParole(calendario.eventi(da, a), da, a)
-        val promemoria = agenda.tutti.first().filter { it.siRicorda && !it.saltato && it.quando.locale().toLocalDate() in da..a }.joinToString("\n") { it.scritto(agenda.adesso()) }
-        return EsitoAzione.Fatta(letti + if (promemoria.isEmpty()) "" else "\nPromemoria di Filo:\n$promemoria")
+        val (escono, restano) = agenda.tutti.first().filter { it.siRicorda && !it.saltato && it.quando.locale().toLocalDate() in da..a }.partition { agenda.esce(it) }
+        return EsitoAzione.Fatta(listOfNotNull(
+            letti, escono.takeIf { it.isNotEmpty() }?.joinToString("\n", "Promemoria di Filo:\n") { it.scritto(agenda.adesso()) },
+            // Se no la risposta sarebbe «non hai niente», che è falso.
+            restano.takeIf { it.isNotEmpty() }?.let { "Promemoria che restano sul telefono, e che non vedi: ${it.size}. L'utente li trova nel filo." },
+        ).joinToString("\n"))
     }
 
     /** Dopo il sì la domanda riparte da sola, al posto di quella rimasta senza risposta. → falso se non c'è più. */
