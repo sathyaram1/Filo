@@ -139,7 +139,7 @@ internal class Mosse(private val servizi: Servizi, val agenda: Agenda, private v
         val scelte = listOf("All'ora" to 0, "10 minuti prima" to 10, "30 minuti prima" to 30, "Un'ora prima" to 60)
             .filter { r.quando - it.second * MINUTO > adesso() }.map { r.seguito(it.first, Fai.MINUTI, "${it.second}") } +
             listOfNotNull(r.seguito("La sera prima, alle 20:00", Fai.SERA).takeIf { laSeraPrima(r) > adesso() })
-        agenda.chiedi(chiave, CosaNelFilo.Azione("Quando ti avviso? ${r.scritto(adesso())}", seguiti = scelte, daScegliere = true, haLetto = r.chat != null, soloQui = r.chat != null))
+        agenda.chiedi(chiave, CosaNelFilo.Azione("Quando ti avviso? ${r.scritto(adesso())}", seguiti = scelte, daScegliere = true, haLetto = r.diAltri, soloQui = r.diAltri))
     }
 
     suspend fun minutiPrima(chiave: String, minuti: Int) = agenda.cambia(chiave) { r -> suonaIl(r, r.quando - minuti * MINUTO) }
