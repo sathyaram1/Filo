@@ -548,9 +548,9 @@ async function dallaRete(url, fermo, sorveglianza, niente, avanza) {
   return niente(NON_MEDIA(url));
 }
 
-async function trascriviIndirizzo(url, { origin, schede = [], analizza = null, quale = 0, nota = null, signal = null } = {}) {
+async function trascriviIndirizzo(url, { origin, schede = [], incognito = false, analizza = null, quale = 0, nota = null, signal = null, avanza = () => {} } = {}) {
   seFermata(signal);
-  const preso = await byteDellIndirizzo(url, schede, analizza, { quale, sorgenteNota: nota ? nota.sorgente : '', signal });
+  const preso = await byteDellIndirizzo(url, schede, analizza, { quale, sorgenteNota: nota ? nota.sorgente : '', signal, avanza });
   if (preso.esito) return preso.esito;
   if (preso.gia) return { ...nota, ...(preso.vocale ? { vocale: preso.vocale } : {}) };
   if (preso.sottotitoli) return { testo: preso.sottotitoli.testo, secondi: 0, pezzi: 0, da: 'sottotitoli', fonte: preso.sottotitoli.fonte };
