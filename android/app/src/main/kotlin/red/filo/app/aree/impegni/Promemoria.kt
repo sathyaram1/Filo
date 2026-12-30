@@ -109,19 +109,21 @@ internal class CambiaPromemoria(private val mosse: Mosse) : Azione {
 
     override fun cosaSuccede(argomenti: JSONObject): String {
         val chi = "il promemoria «${argomenti.testo("quale")}»"
-        fun ora(nome: String) = argomenti.testo(nome)?.let(::leggiMomento)?.let { quandoDetto(it, agenda.adesso()) }
-        return if (argomenti.optBoolean("togli")) "Togliere $chi" else "Cambiare $chi" + ora("impegno")?.let { ": è $it" }.orEmpty() + ora("avviso")?.let { ", avviso $it" }.orEmpty()
+        fun ora(nome: String, come: String) = argomenti.testo(nome)?.let(::leggiMomento)?.let { "$come ${quandoDetto(it, agenda.adesso())}" }
+        return if (argomenti.optBoolean("togli")) "Togliere $chi" else "Cambiare $chi: " + listOfNotNull(ora("impegno", "è"), ora("avviso", "ti avviso")).joinToString(", ")
     }
 
-    /** Un id non dice niente a chi deve dire di sì. */
-    override suspend fun anteprima(argomenti: JSONObject) = trova(argomenti.testo("quale").orEmpty()).singleOrNull()?.let {
+    /** Chi deve dire di sì legge quale ha trovato Filo, non come l'ha chiamato il modello. */
+    override suspend fun anteprima(argomenti: JSONObject) = trova(argomenti).singleOrNull()?.let {
         val intera = JSONObject(argomenti.toString()).put("quale", it.scritto(agenda.adesso()))
-        red.filo.app.comune.contratti.Anteprima(cosaSuccede(intera), if (argomenti.optBoolean("togli")) "Togli" else "Cambia", argomenti)
+        Anteprima(cosaSuccede(intera), if (argomenti.optBoolean("togli")) "Togli" else "Cambia", argomenti)
     }
 
-    private suspend fun trova(quale: String): List<RigaImpegno> {
+    private suspend fun trova(argomenti: JSONObject): List<RigaImpegno> {
         val vivi = agenda.tutti.first().filter { it.siRicorda || it.proposto }
-        vivi.filter { quale(it) == quale }.ifEmpty { null }?.let { return it }
+        argomenti.testo(CHIAVE)?.let { chiave -> return vivi.filter { it.chiave == chiave } }
+        val quale = argomenti.testo("quale").orEmpty()
+        vivi.filter { it.scritto(agenda.adesso()) == quale }.ifEmpty { null }?.let { return it }
         val parole = normalizza(quale).split(" ").filter { it.length > 2 }
         fun quante(r: RigaImpegno) = normalizza("${r.cosa} ${r.luogo.orEmpty()}").split(" ").let { sue -> parole.count { p -> sue.any { it.startsWith(p) } } }
         val piu = vivi.maxOfOrNull(::quante)?.takeIf { it > 0 } ?: return emptyList()
