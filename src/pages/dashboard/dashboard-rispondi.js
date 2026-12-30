@@ -119,7 +119,7 @@
     const intero = s ? (ruolo === 'filo' && Md && Md.testo ? Md.testo(s) : s).trim() : String(testo).trim();
     return aggiungi({
       bolla: null, chat, i: Number.isInteger(i) ? i : null, ts, role: ruolo, scritto: tutto,
-      testo: passo ? testoDelPasso(tutto.slice(passo.da, passo.a), ruolo) : intero,
+      testo: passo ? R().passo(tutto, passo, ruolo) : intero,
       ...(passo ? { passo: true, da: passo.da, a: passo.a } : {}),
     });
   }
