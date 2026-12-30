@@ -258,7 +258,7 @@ private fun Messa(servizi: Servizi, motore: Motore, vista: Vista, riga: RigaNoti
     val ambito = rememberCoroutineScope()
     val chiave = "messa ${riga.id}"
     val chat = remember(riga) { comeChat(listOf(riga)) }
-    val strada = strade(servizi, remember(riga) { listOf(riga) }, vivo)[riga.id]
+    val strada = strade(servizi, remember(riga) { listOf(riga) }, vivo)?.get(riga.id)
     val porta = strada?.porta?.parola(chat.app)
     Column(Modifier.padding(start = 16.dp)) {
         RigaDiTesto(
