@@ -111,7 +111,7 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
             chiedeSempre() -> "[L'utente vuole un sì prima di mandare il testo di una pagina: qui ci sono solo il titolo e l'indirizzo. Se serve altro, può aprirla e chiedere da lì.]"
             else -> riga.testo
         }
-        return withContext(Dispatchers.Default) { comeParte(riga.titolo, riga.indirizzo, testo) }
+        return withContext(Dispatchers.Default) { pagine.copertura.comeParte(riga.titolo, riga.indirizzo, testo) }
     }
 
     private fun togli(id: Long) {
