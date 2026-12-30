@@ -37,10 +37,11 @@
     const nomeDiColonna = (cella) => campoNoto(cella)
       || (!!colonnaSegreta(cella) && !nomeNudo(cella).split(/[\s_.()-]+/).some((w) => /\p{L}/u.test(w) && !senzaForma(w)));
 
-    // Le parole davanti alla prima colonna («Credenziali: utente;password») non sono parte del suo nome.
+    // Le parole davanti alla prima colonna («Ecco i dati: utente;password») non sono parte del suo nome: quanto sono lunghe.
+    const premessa = (v) => (/^.*(?:[:\]]\s+|,\s+(?=[^\s,;]+(?:[,;][^\s,;]+)+\s*$))(?=\S)/.exec(v) || [''])[0].length;
     function senzaPremessa(cella) {
-      const k = (/^.*[:\]]\s+(?=\S)/.exec(cella.v) || [''])[0].length;
-      return k ? { ...cella, v: cella.v.slice(k), a: cella.a + k } : cella;
+      const k = colonnaSegreta(cella.v) ? 0 : premessa(cella.v);
+      return { v: cella.v.slice(k), a: cella.a + k };
     }
 
     // Le celle di una riga col loro posto nella riga, senza quella vuota dopo la barra in fondo.
