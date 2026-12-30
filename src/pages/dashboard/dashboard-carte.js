@@ -507,8 +507,7 @@
     copia.classList.add('dash-carta-in-volo');
     copia.setAttribute('aria-hidden', 'true');
     document.body.appendChild(copia);
-    // Le misure sono punti della finestra; col testo ingrandito (zoom della pagina) i px dello stile valgono z volte tanto.
-    const z = Number(copia.currentCSSZoom) > 0 ? Number(copia.currentCSSZoom) : 1;
+    const z = global.SN_PUNTI_FINESTRA.zoom(copia);
     Object.assign(copia.style, { left: `${r.left / z}px`, top: `${r.top / z}px`, width: `${r.width / z}px`, height: `${r.height / z}px` });
     art.style.visibility = 'hidden';
     const fine = () => { copia.remove(); art.style.visibility = ''; };
