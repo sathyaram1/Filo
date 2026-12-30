@@ -303,7 +303,7 @@ class Copertura(regole: JSONObject) {
         private fun String.indiceDel(fine: Int, cosa: (Char) -> Boolean): Int { var i = fine; while (i > 0 && cosa(this[i - 1])) i--; return i }
 
         /** Dentro il link c'è qualcosa che nessuno leggerebbe: è la chiave, non il titolo di un articolo. */
-        private fun opaco(link: String): Boolean = link.substringAfter("://").dropWhile { it != '/' && it != '?' }.split(NON_LETTERE).any { p ->
+        internal fun opaco(link: String): Boolean = link.substringAfter("://").dropWhile { it != '/' && it != '?' }.split(NON_LETTERE).any { p ->
             p.length >= 5 && (p.any(Char::isDigit) || MISTE.containsMatchIn(p) || SENZA_VOCALI.matches(p)) || p.length > 20
         }
 
