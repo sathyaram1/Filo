@@ -51,7 +51,7 @@
       const campo = r.needsConfirm < 3 && (r.parti || []).find((p) => p && p.citazione === action.testo);
       if (campo) Object.assign(campo, { correggibile: true, citazione: bozza.testo || action.testo });
       const opts = { title: 'Filo chiede conferma', text: r.describe || '', parti: r.parti, avviso: r.avviso || '' };
-      const risposta = await Ui.chiediPerAzione({ livello: r.needsConfirm, opts, action, manda });
+      const risposta = await Conferma.chiedi({ livello: r.needsConfirm, opts, action, manda });
       if (campo) bozza.testo = campo.citazione;
       return risposta === 'si';
     };
