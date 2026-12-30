@@ -50,7 +50,7 @@ function radice(nome, { cache = [], zipInCache = zipBuono } = {}) {
   return r;
 }
 
-function lancia(r, { curlRiesce = false } = {}) {
+function lancia(r, { scaricato = null, mirror = '' } = {}) {
   const env = { ...process.env, PATH: `${join(r, 'bin')}${delimiter}${process.env.PATH}`, FILO_CACHE_DIR: join(r, 'cache'),
     FINTO_CURL_LOG: join(r, 'curl.log'), TMPDIR: join(r, 'tmp') };
   for (const k of ['FILO_ELECTRON_ZIP', 'FILO_ELECTRON_URL', 'ELECTRON_MIRROR', 'FINTO_CURL_ZIP']) delete env[k];
