@@ -48,8 +48,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.componenti.Barra
 import red.filo.app.comune.componenti.LocalAmbiente
