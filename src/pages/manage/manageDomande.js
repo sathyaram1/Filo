@@ -1187,7 +1187,7 @@
       if (ko.length) box.appendChild(elenco(ko.map((e) => ({ id: e.id, testo: e.dettaglio || e.errore || 'errore' }))));
     } else if (voci.length) {
       box.appendChild(el('p', '', `Applico il consiglio a ${voci.length === 1 ? 'una domanda' : `${voci.length} domande`}:`));
-      box.appendChild(elenco(voci.map((v) => ({ id: v.id, testo: v.etichetta }))));
+      box.appendChild(elenco(voci.map((v) => ({ id: v.id, testo: v.etichetta, chiLavora: v.chiLavora }))));
     } else {
       box.appendChild(el('p', '', 'Nessuna delle domande scelte ha un consiglio da applicare così.'));
     }
