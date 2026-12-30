@@ -901,7 +901,7 @@ export async function esegui(argv, io = {}) {
       const senzaTitolo = viste.filter((d) => d && d.senzaTesto === true).length;
       const tenuti = tenutiDalServer(r);
       if (!tenuti && tutte.some((d) => d && d.fiducia !== 'fidato' && d.senzaTesto !== true)) errore(SERVER_DI_PRIMA);
-      const riga = await sporcaPerLeDomande(sporca, 'elenco delle domande', tenuti ? viste.filter((d) => d && d.senzaTesto !== true) : tutte);
+      const riga = await sporcaPerLeDomande(sporca, 'elenco delle domande', tenuti ? viste.filter((d) => d && d.senzaTesto !== true) : tutte, r.lettura);
       if (riga) errore(riga);
       scrivi(formattaConteggi(conteggiDi(viste, r.conteggi)));
       scrivi('');
