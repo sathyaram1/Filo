@@ -93,9 +93,38 @@ async function chatCheHaLetto(app, openTab) {
   });
   const dash = await openTab(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(letta)}`);
   await expect(dash.locator('.dash-bubble').filter({ hasText: 'domani sole' })).toBeVisible({ timeout: 10000 });
-  await confermaLaProposta(app, dash);
+  return dash;
+}
+
+test('chat che ha letto il web: la proposta confermata dall’owner parte con la sua prova ma resta di Filo', async ({ app, openTab }) => {
+  await accesso(app, { admin: true });
+  await confermaLaProposta(app, await chatCheHaLetto(app, openTab));
   await expect.poll(() => inviati(app)).toEqual([
     { clientId: 'filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
+  ]);
+});
+
+// #2187 — il motivo del no l'ha scritto il modello dopo aver letto: né l'OK né una parola corretta lo rendono dell'owner,
+// e la conferma è quella che la regola dell'autonomia vuole per ciò che la chat ha letto.
+test('«Segnala» sotto un rifiuto, in una chat che ha letto il web: resta di Filo anche corretta, e al livello conservativo vuole «conferma»', async ({ app, openTab }) => {
+  await accesso(app, { admin: true });
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } }));
+  const dash = await chatCheHaLetto(app, openTab);
+  await modelloFinto(app, [{ text: 'Non lo faccio. [[limite: togliere i controlli]]' }]);
+  await chiedi(dash, 'riassumi la pagina');
+  await dash.locator('.dash-bubble-filo', { hasText: 'Non lo faccio' }).locator('.filo-rifiuto-btn', { hasText: 'Segnala' }).click({ timeout: 15000 });
+  await expect.poll(() => confirmText(dash)).toContain('ho fatto una ricerca sul web');
+  await dash.keyboard.press('Shift+Tab');
+  await dash.keyboard.press('Control+End');
+  await dash.keyboard.type(' Corretto da me.');
+  for (let volta = 0; volta < 2; volta += 1) {
+    await expect.poll(() => confirmText(dash)).toContain('Corretto da me.');
+    await expect.poll(async () => (await confirmState(dash)).okDisabled).toBe(true);
+    await dash.evaluate(() => window.SN_CONFIRM_UI._test.fill('conferma'));
+    await clickConfirm(dash, 'ok');
+  }
+  await expect.poll(() => inviati(app)).toEqual([
+    { clientId: 'filo:chat', name: 'Un no di Filo che mi sembra sbagliato', opts: { idToken: TOKEN, soloAdmin: true } },
   ]);
 });
 
