@@ -86,7 +86,7 @@ function ferma(id) {
 /** Il testo già fatto dal riquadro di «Trascrivi»: entra nel lettore senza rifare la chiamata. */
 function porta(id, fatta) {
   const s = Lettore.stato(id);
-  if (s.testo && s.testo.frasi && s.testo.frasi.length) return;
+  if (s.testo && s.testo.fatti && s.testo.fatti.length) return;
   const testo = { frasi: [], fatti: [], totale: fatta.totale };
   for (const p of fatta.pezzi) aggiungi(testo, p.i, L.frasiConTempo(p.testo, p.da, p.a, ondaDi(id)));
   testo.completo = testo.fatti.length >= fatta.totale;
