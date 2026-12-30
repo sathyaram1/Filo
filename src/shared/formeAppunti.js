@@ -198,7 +198,7 @@
     if (!m) return t;
     try { return decodeURIComponent(m[1]).trim() || t; } catch (_) { return m[1]; }
   }
-  const immagineScritta =(u) => /^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=\s]+$/i.test(String(u || ''));
+  const immagineScritta = (u) => /^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=\s]+$/i.test(String(u || ''));
   const srcBuono = (u) => web(u) || immagineScritta(u);
   function stessoIndirizzo(a, b) {
     const n = (u) => { try { return new URL(String(u).trim()).href; } catch (_) { return String(u || '').trim(); } };
