@@ -793,7 +793,8 @@ module.exports = function register(on, ctx) {
       };
       const r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: true });
       await Rimessa.togliBozza(payload).catch(() => {});
-      ctx.broadcastToTabs({ type: MSG.FEEDBACK_BOZZA_PARTITA, testo: String(payload.text || '').trim() }, { soloFrame: Rimessa.stessaBozza(payload.url) });
+      ctx.broadcastToTabs({ type: MSG.FEEDBACK_BOZZA_PARTITA, testo: String(payload.text || '').trim() },
+        { incognito: require('../../shim/storage').inIncognito(), soloFrame: Rimessa.stessaBozza(payload.url) });
       let tentativo = r?.tentativo;
       if (r?.trattenuta) {
         const letto = msg.rileggi === true
