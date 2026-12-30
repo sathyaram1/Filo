@@ -113,7 +113,8 @@ export function serverPerIlRuolo(bucket, payload, { clone, rete, git } = {}) {
   if (!ls || typeof ls !== 'object' || !RUOLI_COL_CLONE.includes(bucket && bucket.role)) return null;
   const rip = bucket && bucket.ripartenza;
   const ripartenze = rip ? [rip.ramo, ...(Array.isArray(rip.altri) ? rip.altri.map((a) => a && a.ramo) : [])].filter(Boolean) : [];
-  const esito = preparaServer({ clone, ramo: String((bucket && bucket.branch) || ''), ruolo: bucket && bucket.role, ripartenze, rete, ...(git ? { git } : {}) });
+  const precedenti = bucket.role === 'new-work' && bucket.id ? { id: bucket.id, legato: bucket.ramoLegato, daCapoMs: bucket.daCapoMs } : null;
+  const esito = preparaServer({ clone, ramo: String((bucket && bucket.branch) || ''), ruolo: bucket && bucket.role, ripartenze, precedenti, rete, ...(git ? { git } : {}) });
   if (esito.ok || ls.seServe === true || esito.uscita === 4) return { esito };
   return { esito, guasto: `guasto: filo-security: ${rigaDelFallimento(esito)}` };
 }
