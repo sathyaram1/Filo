@@ -436,7 +436,7 @@ internal class Compito(
                 if (!uguale) { cambiata = true; return@repeat }
             }
             passo("Premo ${nomeDi(tasto)}")
-            if (tasto.chiede) { staPer = nomeDi(tasto); attrezzi.segna(this) }
+            if (tasto.chiede) { staPer = nomeDi(tasto); segna(this) }
             val esito = nella.premi(p, daPremere)
             staPer = null
             when (esito) {
