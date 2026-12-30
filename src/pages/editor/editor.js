@@ -3606,12 +3606,10 @@
     });
     // Una scorciatoia salvata prima di questi controlli può essere già morta:
     // lo si dice all'apertura, non solo quando la si riscrive.
-    const rifiutoGiaSalvata = rifiuto(giaSalvata, m);
     if (giaSalvata && senzaAzione) mostraAvviso(AVVISO_SENZA_AZIONE);
-    else if (rifiutoGiaSalvata) mostraRifiuto(rifiutoGiaSalvata);
-    else if (giaSalvata && !giaSalvata.tasto) {
-      cfgShortcutNota.textContent = `Non so ancora quale tasto è ${mostrata} su questa tastiera: premi la combinazione per fissarla. Intanto parte come prima.`;
-      cfgShortcutNota.hidden = false;
+    else valuta(giaSalvata);
+    if (giaSalvata && !giaSalvata.tasto && cfgShortcutTaken.hidden && cfgShortcutHint.hidden) {
+      scrivi(cfgShortcutNota, `Non so ancora quale tasto è ${mostrata} su questa tastiera: premi la combinazione per fissarla. Intanto parte come prima.`);
     }
     $('cfgSave').addEventListener('click', () => {
       const scritta = cfgShortcut.value.trim();
