@@ -275,6 +275,8 @@
     TTS_VOICE_REQUIRED: 'voce',
     TTS_VOICE_UNKNOWN: 'voce',
   };
+  // L'audio col divieto (#3492): il suo id nel lettore, che è anche la coda dell'indirizzo.
+  const AUDIO = /^[0-9a-f]{32}$/;
   // Accetta il codice da solo o la risposta intera. Con la risposta si sa anche
   // se il servizio ha rifiutato la CHIAVE (credito finito compreso): lì la
   // strada è la pagina dell'uso, e il codice da solo non lo direbbe.
