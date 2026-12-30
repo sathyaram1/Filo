@@ -26,7 +26,10 @@ export const CASI = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-corsi
 // una persona direbbe chieste a sua volta, e non contano né come giuste né come sbagliate.
 export const CASI_TURNO = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-domande-turno.json'), 'utf8'));
 // `manca` e `basta`: [messaggio, azioni fatte], secondo che dopo quelle azioni resti o no qualcosa di chiesto (#3760).
+// `domande`: chiedono solo una risposta, e l'azione fatta ha cambiato qualcosa; `mostrate`: l'azione ha mostrato la cosa cercata (#2593.1).
 export const CASI_COSE = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-cose-chieste.json'), 'utf8'));
+export const casiCose = (casi = CASI_COSE) => [['manca', true, false], ['domande', true, false], ['basta', false, false], ['mostrate', false, true]]
+  .flatMap(([elenco, manca, risponde]) => (casi[elenco] || []).map(([m, azioni]) => ({ m, azioni, manca, risponde })));
 const ENDPOINT ='https://openrouter.ai/api/alpha/decisions';
 // La lista di esclusione del codice, la stessa che l'app manda di serie; ritenzione zero e niente ripieghi fuori lista.
 const IGNORA = K.DEFAULT_EXCLUDED_PROVIDERS.slice();
@@ -81,14 +84,13 @@ export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
 export async function coseDi(modello, chiedi, { casi = CASI_COSE } = {}) {
   const lette = new Map();
   const righe = [];
-  for (const [elenco, manca] of [[casi.manca, true], [casi.basta, false]]) {
-    for (const [m, azioni] of elenco) {
-      if (!lette.has(m)) lette.set(m, await conRitento(() => chiedi(modello, D.richiesta(m))));
-      const { r, errore } = lette.get(m);
-      const detto = r ? D.restaAltro(D.leggi(r.answers).cose, azioni) : null;
-      const finale = detto != null ? detto : globalThis.SN_AUTO_FEEDBACK.domandaOltreAlComando(m, { azioni });
-      righe.push({ m, azioni, manca, detto, finale, errore: r ? null : errore || 'nessuna risposta' });
-    }
+  for (const { m, azioni, manca, risponde } of casiCose(casi)) {
+    if (!lette.has(m)) lette.set(m, await conRitento(() => chiedi(modello, D.richiesta(m))));
+    const { r, errore } = lette.get(m);
+    const cose = r ? D.leggi(r.answers).cose : null;
+    const detto = D.restaAltro(cose, azioni, { risponde });
+    const finale = D.resta(cose, m, { azioni, risponde });
+    righe.push({ m, azioni, manca, detto, finale, errore: r ? null : errore || 'nessuna risposta' });
   }
   return { modello, righe };
 }

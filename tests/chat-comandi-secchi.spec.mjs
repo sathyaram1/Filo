@@ -84,6 +84,20 @@ test('le azioni scritte nel testo: «un timer e quanto fa 15 per 23» riceve anc
   await ripristina(app);
 });
 
+// #2593.1 — il modello risponde a una domanda cambiando il tema: Filo lo richiama, e la spiegazione arriva.
+test('«cos\'è il tema scuro?» col tema cambiato: la spiegazione arriva lo stesso', async ({ app }) => {
+  test.setTimeout(60_000);
+  const page = await home(app);
+  await modelloFinto(app, [
+    { text: '', toolCalls: [{ id: 'p1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"tema","valore":"scuro"}' }] },
+    { text: 'Sfondi scuri e scritte chiare: di sera stanca meno gli occhi.' },
+  ]);
+  await chiedi(page, 'cos\'è il tema scuro?');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'stanca meno gli occhi' })).toBeVisible({ timeout: 10_000 });
+  expect(await chiamateAlModello(app)).toHaveLength(2);
+  await ripristina(app);
+});
+
 // #3760 — ogni secondo giro qui costa secondi veri: lo dice il ritardo del modello finto.
 test('«svegliami alle 7 e un quarto» e gli altri comandi con la coda: una chiamata sola, e il turno finisce subito', async ({ app }) => {
   test.setTimeout(90_000);

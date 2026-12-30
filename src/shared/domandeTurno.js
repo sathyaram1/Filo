@@ -57,6 +57,18 @@
         + 'oppure chiede soltanto una risposta.',
     }),
   });
+  // Una domanda e basta: un'azione che cambia qualcosa non le risponde (#2593.1). Sul banco i comandi, anche detti come
+  // domanda, stanno quasi tutti sotto lo 0,4 e le domande sopra lo 0,55; in mezzo decide la regola sulle parole.
+  const SI_SOLA = 0.55;
+  const NO_SOLA = 0.4;
+  const SOLA = Object.freeze({
+    domanda: 'Il messaggio chiede soltanto una risposta, senza nessun comando da eseguire?',
+    criteri: Object.freeze({
+      true: 'È una domanda o la richiesta di una spiegazione: chi scrive vuole sapere qualcosa e non chiede di cambiare, aprire, avviare o mettere niente.',
+      false: 'Chiede di fare qualcosa, anche detto come una domanda («puoi mettere…?», «mi apri…?», «si può avere…?»), con un desiderio '
+        + 'o con un disagio da risolvere («è troppo scuro», «non vedo niente»); oppure chiede una cosa da fare e anche una risposta.',
+    }),
+  });
   const QUANTE = Object.freeze({ 2: 'due', 3: 'tre', 4: 'quattro' });
   const almeno = (parola) => noul(`Il messaggio chiede all'assistente almeno ${parola} cose diverse da fare?`, {
     true: `Le cose chieste, contate una per una, sono ${parola} o più: comandi diversi, siti diversi da aprire, sveglie o timer diversi, `
@@ -68,7 +80,7 @@
 
   const noul = (instructions, criteria) => ({ type: 'noul', instructions, criteria: { ...criteria } });
   function domande() {
-    const out = { r_ricordi: noul(RICORDI.domanda, RICORDI.criteri), r_parole: noul(A_PAROLE.domanda, A_PAROLE.criteri) };
+    const out = { r_ricordi: noul(RICORDI.domanda, RICORDI.criteri), r_parole: noul(A_PAROLE.domanda, A_PAROLE.criteri), r_sola: noul(SOLA.domanda, SOLA.criteri) };
     for (const [n, parola] of Object.entries(QUANTE)) out[`r_almeno_${n}`] = almeno(parola);
     for (const [f, cosa] of Object.entries(FAMIGLIE)) out[`f_${f}`] = noul(domandaDi(cosa), CRITERI_FAMIGLIA);
     return out;
@@ -104,19 +116,29 @@
     const lette = Object.keys(FAMIGLIE).map((f) => ({ f, p: probabilita(a[`f_${f}`]) }));
     // Nessuna risposta sulle famiglie non è un no: `null`, e la domanda va a chi la sa leggere.
     const famiglie = lette.every((x) => x.p == null) ? null : lette.filter((x) => x.p != null && x.p >= si).map((x) => x.f);
-    const cose = { parole: probabilita(a.r_parole), almeno: {} };
+    const cose = { parole: probabilita(a.r_parole), sola: probabilita(a.r_sola), almeno: {} };
     for (const n of Object.keys(QUANTE)) cose.almeno[n] = probabilita(a[`r_almeno_${n}`]);
     return { ricordi: pr != null && pr >= sogliaRicordi(ricordi), famiglie, cose };
   }
 
   // Dopo `azioni` azioni fatte resta qualcosa di chiesto? null se il classificatore non lo sa dire con sicurezza.
-  function restaAltro(cose, azioni) {
+  // `risponde`: fra le azioni ce n'è una che può rispondere a una domanda.
+  function restaAltro(cose, azioni, { risponde = true } = {}) {
     if (!cose || !(azioni > 0)) return null;
     const oltre = (cose.almeno || {})[azioni + 1];
     if (cose.parole != null && cose.parole >= SI_COSE) return true;
+    if (!risponde && cose.sola != null && cose.sola > NO_SOLA) return cose.sola >= SI_SOLA ? true : null;
     if (oltre == null || cose.parole == null) return null;
     if (oltre >= SI_COSE) return true;
     return oltre <= NO_COSE && cose.parole <= NO_COSE ? false : null;
+  }
+  // La decisione intera: dove il classificatore non è sicuro, la regola sulle parole, che sa almeno se c'è un comando.
+  function resta(cose, messaggio, { azioni = 1, risponde = true } = {}) {
+    const detto = Number.isFinite(azioni) ? restaAltro(cose, azioni, { risponde }) : null;
+    if (detto != null) return detto;
+    const AF = global.SN_AUTO_FEEDBACK;
+    const comando = !!cose && cose.sola != null && cose.sola <= NO_SOLA;
+    return !!AF && AF.domandaOltreAlComando(messaggio, { azioni, risponde: risponde || comando });
   }
 
   // La stessa domanda sulle famiglie per un modello linguistico, che risponde con l'elenco delle parole. Niente busta del
@@ -148,6 +170,6 @@
 
   global.SN_DOMANDE_TURNO = Object.freeze({
     SI_RICORDI, LIMITI_RICORDI, SI_FAMIGLIA, MAX_MESSAGGIO, RICORDI, FAMIGLIE, domande, richiesta,
-    LIMITI_MASSIMO, sogliaIn, massimoIn, sogliaRicordi, massimoRicordi, leggi, restaAltro, prompt, leggiTesto,
+    LIMITI_MASSIMO, sogliaIn, massimoIn, sogliaRicordi, massimoRicordi, leggi, restaAltro, resta, prompt, leggiTesto,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

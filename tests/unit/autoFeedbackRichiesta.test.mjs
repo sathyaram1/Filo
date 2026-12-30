@@ -4,8 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
+import { casiCose, CASI_COSE } from '../../scripts/banco-corsia.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/capabilities.js');
@@ -76,7 +76,7 @@ test('domandaOltreAlComando: «spiegami», «non l\'ho capito», la domanda senz
   for (const t of no) assert.equal(AF.domandaOltreAlComando(t), false, t);
 });
 
-// #2593: senza un comando la domanda è la richiesta, e l'azione che il modello sceglie le risponde (#1130).
+// #2593: senza un comando la domanda è la richiesta, e l'azione che mostra la cosa cercata le risponde (#1130).
 test('domandaOltreAlComando: una domanda sola non è «oltre al comando»; chi chiede di spiegare sì', () => {
   for (const t of ['dov\'è la ricevuta dell\'assicurazione?', 'guarda lo schermo e dimmi cosa vedi', 'cosa c’è nella finestra del conto?']) {
     assert.equal(AF.domandaOltreAlComando(t), false, t);
@@ -246,12 +246,11 @@ test('domandaOltreAlComando: il seguito del comando non costa una chiamata in pi
 // #3760: con meno azioni delle cose chieste il turno non si chiude, e una cosa sola detta con una coda non costa niente.
 // Gli stessi casi li misura il classificatore: scripts/banco-corsia.mjs.
 test('quante cose chiede il messaggio: la regola sulle parole sui casi etichettati', () => {
-  const casi = JSON.parse(readFileSync(new URL('../../scripts/lib/casi-cose-chieste.json', import.meta.url), 'utf8'));
   const sbagliati = new Set();
-  for (const [elenco, atteso] of [[casi.manca, true], [casi.basta, false]]) {
-    for (const [m, azioni] of elenco) if (AF.domandaOltreAlComando(m, { azioni }) !== atteso) sbagliati.add(m);
+  for (const { m, azioni, manca, risponde } of casiCose()) {
+    if (AF.domandaOltreAlComando(m, { azioni, risponde }) !== manca) sbagliati.add(m);
   }
-  assert.deepEqual([...sbagliati].sort(), [...casi.regolaSbaglia].sort());
+  assert.deepEqual([...sbagliati].sort(), [...CASI_COSE.regolaSbaglia].sort());
 });
 
 // Le stesse forme di un comando o di un complemento, ma niente che un'azione secca possa servire (#2371.2, giro 1).

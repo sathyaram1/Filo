@@ -26,6 +26,19 @@
     ["metti il tema scuro e non l'ho capito", 1], ["metti il tema scuro e quel feedback è strano", 1], ["metti il tema scuro. ho letto più volte quel feedback senza capirlo", 1],
     ["spiega il feedback di prima e metti il tema scuro", 1]
   ],
+  "domande": [
+    ["cos'è il tema scuro?", 1], ["cos'è il tema scuro", 1], ["ma il tema scuro cos'è?", 1], ["ciao, cos'è il tema scuro?", 1], ["dimmi cos'è il tema scuro", 1],
+    ["vorrei sapere cos'è il tema scuro", 1], ["sai cos'è il tema scuro?", 1], ["esiste un tema scuro?", 1], ["a cosa serve il timer?", 1], ["mi dici a cosa serve lo zoom?", 1],
+    ["che differenza c'è fra tema chiaro e scuro?", 1], ["è meglio il tema scuro o quello chiaro?", 1], ["il tema scuro fa bene agli occhi?", 1],
+    ["perché la barra è a sinistra?", 1], ["come si cambia lo sfondo?", 1], ["come faccio a mettere il tema scuro?", 1], ["cosa succede se chiudo la scheda?", 1],
+    ["quanto è alto il volume?", 1], ["quanto deve cuocere la pasta?", 1], ["quanti timer ho?", 1], ["che ore sono?", 1], ["che tempo fa domani?", 1],
+    ["quale zoom è meglio per leggere?", 1], ["qual è il sito del comune?", 1], ["conviene tenere la luminosità bassa?", 1], ["il wifi consuma batteria?", 1],
+    ["il bluetooth è acceso?", 1], ["youtube è gratis?", 1], ["cosa vuol dire luminosità", 1], ["what is dark mode?", 1], ["was ist der dunkle Modus?", 1],
+    ["cos'è il tema scuro?", 2]
+  ],
+  "mostrate": [
+    ["dov'è la ricevuta dell'assicurazione?", 1], ["dov'è finita la scheda di youtube?", 1], ["qual è il contratto della luce?", 1]
+  ],
   "basta": [
     ["svegliami alle 7 e un quarto", 1], ["svegliami alle sette e un quarto", 1], ["metti una sveglia alle 6 e 30 per la palestra", 1], ["svegliami alle 8 e venti", 1],
     ["metti un timer di un'ora e un quarto", 1], ["metti un promemoria alle 5 e un quarto", 1], ["svegliami alle 7 e mezza", 1], ["svegliami alle 6 e 45", 1],
@@ -40,11 +53,16 @@
     ["chiudi le schede di amazon, ebay e zalando", 1], ["chiudi youtube e tutte le altre", 1], ["scrivi a Marco: arrivo tardi, non aspettarmi", 1],
     ["scrivi un appunto con la lista della spesa: latte, uova", 1], ["aggiungi al calendario cena con Marta e Luca domani alle 20", 1], ["ricordami di comprare latte e uova", 1],
     ["ricordami alle 18 di chiamare Marco e Luca", 1], ["ricordami di chiamare il medico e di pagare la bolletta alle 18", 1], ["segna che devo comprare il pane", 1],
-    ["metti un timer di 10 minuti per la pasta", 1], ["timer 10 minuti pasta e fagioli", 1], ["dov'è la ricevuta dell'assicurazione?", 1],
+    ["metti un timer di 10 minuti per la pasta", 1], ["timer 10 minuti pasta e fagioli", 1],
+    ["puoi mettere il tema scuro?", 1], ["mi metti il tema scuro?", 1], ["puoi alzare il volume?", 1], ["mi svegli alle 7?", 1], ["mi apri la posta?", 1],
+    ["riesci ad aprire youtube?", 1], ["mi fai partire un timer di 10 minuti?", 1], ["can you turn on dark mode?", 1], ["tema scuro?", 1], ["vorrei il tema scuro", 1],
+    ["si può avere lo sfondo blu?", 1], ["è possibile avere il tema scuro?", 1], ["posso avere il testo più grande?", 1], ["e se mettessi il tema scuro?", 1],
+    ["è troppo scuro qui", 1], ["il volume è troppo alto", 1], ["non vedo niente", 1], ["non riesco a leggere, è tutto piccolo", 1], ["fa male agli occhi questo bianco", 1],
     ["metti il tema scuro e chiudi la scheda", 2], ["metti il volume al 30 e luminosità al 50", 2], ["imposta una sveglia alle 7 e una alle 8", 2], ["apri youtube e gmail", 2],
     ["spegni wifi e bluetooth", 2], ["metti il tema scuro e la barra a sinistra", 2], ["timer di 5 minuti e uno di 10 minuti", 2], ["metti la sveglia alle 7 e 20 e apri youtube", 2],
     ["testo bianco e sfondo nero", 2], ["togli tutti i timer e le sveglie", 2], ["apri gmail, youtube e spotify", 3], ["metti il tema scuro, la barra a sinistra e apri il corriere", 3]
   ],
   "regolaSbaglia": ["set a timer for 10 minutes and open youtube", "metti il tema scuro, si vede male", "apri wikipedia e cerca dante", "timer 10 minuti pasta e fagioli",
-    "cancella la cronologia e i cookie"]
+    "cancella la cronologia e i cookie", "esiste un tema scuro?", "il tema scuro fa bene agli occhi?", "il wifi consuma batteria?", "riesci ad aprire youtube?",
+    "can you turn on dark mode?", "si può avere lo sfondo blu?", "è possibile avere il tema scuro?", "e se mettessi il tema scuro?", "non riesco a leggere, è tutto piccolo"]
 }

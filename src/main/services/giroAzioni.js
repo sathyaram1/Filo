@@ -36,21 +36,22 @@ async function eseguiGiro(azioni, { contesto, fonti, avvia, dopo, fermo = () => 
 //   messaggio → quello che ha scritto l'utente: se chiede anche altro, le azioni fatte non bastano (#2349, #3760)
 //   cose      → quante cose chiede il messaggio secondo la corsia (SN_DOMANDE_TURNO), o null
 function chiudeIlTurno(esiti, { daLeggere, testo, messaggio = '', cose = null } = {}) {
-  return parlanoDaSe(esiti, { daLeggere, testo }) && !restaAltro(esiti, { messaggio, cose });
+  return parlanoDaSe(esiti, { daLeggere, testo }) && !restaAltro(esiti, { messaggio, cose, testo });
 }
 
 const inAttesaDellOk = (esiti) => esiti.some((e) => e && e.res && e.res.needsConfirm);
 
 // Il classificatore dove è sicuro; la regola sulle parole, che ha una coda di frasi che non conosce, solo senza di lui.
 // Eccezione a filo_design.txt § CHI DECIDE, per la latenza: richiamare il modello dopo un comando costa secondi.
-function restaAltro(esiti, { messaggio = '', cose = null } = {}) {
+function restaAltro(esiti, { messaggio = '', cose = null, testo = '' } = {}) {
   // Il passo dopo di un'azione che aspetta l'OK lo fa il giro che riparte con la conferma (#1373).
   const azioni = inAttesaDellOk(esiti) ? Infinity : esiti.filter((e) => !(e && e.res && e.res.ripetuta)).length || 1;
+  // A una domanda risponde l'azione che mostra la cosa cercata o che aspetta l'OK, o la risposta scritta con l'azione.
+  const L = globalThis.SN_ACTION_LEVELS;
+  const risponde = inAttesaDellOk(esiti) || esiti.some((e) => L.mostraLaCosa(e && e.action && e.action.type))
+    || (!notaDiLavoro(testo, esiti) && !!rispostaFraLeNote([testo], ''));
   const D = globalThis.SN_DOMANDE_TURNO;
-  const detto = D && Number.isFinite(azioni) ? D.restaAltro(cose, azioni) : null;
-  if (detto != null) return detto;
-  const AF = globalThis.SN_AUTO_FEEDBACK;
-  return !!AF && AF.domandaOltreAlComando(messaggio, { azioni });
+  return !!D && D.resta(cose, messaggio, { azioni, risponde });
 }
 
 function parlanoDaSe(esiti, { daLeggere = () => false, testo = '' } = {}) {

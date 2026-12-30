@@ -66,7 +66,7 @@ test('un messaggio lungo porta la sola domanda sui ricordi, e oltre il limite ni
 });
 
 test('un ricordo entra solo con un sì, le famiglie solo se sicure; senza risposta né l\'uno né le altre', () => {
-  const cose = { parole: null, almeno: { 2: null, 3: null, 4: null } };
+  const cose = { parole: null, sola: null, almeno: { 2: null, 3: null, 4: null } };
   assert.deepEqual(D.leggi(risposte(0.05, { promemoria: 0.97 })), { ricordi: false, famiglie: ['promemoria'], cose });
   assert.deepEqual(D.leggi(risposte(0.69, { promemoria: 0.8, home: 0.6 })), { ricordi: false, famiglie: [], cose });
   assert.deepEqual(D.leggi(risposte(0.7)), { ricordi: true, famiglie: [], cose });
