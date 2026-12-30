@@ -45,8 +45,12 @@ function server(biglietti = {}, { rompi = false, status = 200 } = {}) {
     }
     const b = biglietti[data.ticket];
     if (!b) return ris({ ok: false, reason: 'biglietto_sconosciuto' });
-    if (data.op === 'stato') return ris({ ok: true, fiducia: b.chiuso ? 'non_fidato' : b.fiducia, sporcatoDa: b.sporcatoDa || [], chiuso: !!b.chiuso, riservato: !!b.riservato });
-    if (data.op === 'sporca') { b.fiducia = 'non_fidato'; return ris({ ok: true, fiducia: 'non_fidato' }); }
+    if (data.op === 'stato') return ris({ ok: true, fiducia: b.chiuso ? 'non_fidato' : b.fiducia, sporcatoDa: b.sporcatoDa || [], chiuso: !!b.chiuso, riservato: !!b.riservato, lettureEsterne: b.lettureEsterne === true });
+    // Un feedback non fidato (LETTI) toglie la fiducia; il web, un connettore o un motivo a mano solo il segno dell'owner.
+    if (data.op === 'sporca') {
+      if (data.letti) b.fiducia = 'non_fidato'; else b.lettureEsterne = true;
+      return ris({ ok: true, fiducia: b.fiducia, lettureEsterne: b.lettureEsterne === true });
+    }
     if (data.op === 'chiudi') { b.chiuso = true; return ris({ ok: true }); }
     if (data.op === 'ramo') {
       // Come il server vero: senza l'elenco dei commit non si sa chi li ha scritti, e la sessione si sporca.
