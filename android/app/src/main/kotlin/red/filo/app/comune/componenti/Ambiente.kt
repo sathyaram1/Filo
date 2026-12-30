@@ -64,8 +64,13 @@ class Ambiente(internal val bozza: Bozza, internal val argomenti: Argomenti = Se
     }
 
     fun chiudiMenu() {
+        menu?.let { ultimo = it.accanto }
         menu = null
     }
+
+    /** Dalla voce di un menu, che toccata lo ha già chiuso: il seguito sta nello stesso posto. */
+    fun continua(menu: Menu) = apri(menu, ultimo)
+    private var ultimo = Rect.Zero
 
     /** «Chiedi a Filo», e la stessa cosa lasciata sulla barra. */
     fun chiedi(cosa: CosaTrascinabile) = bozza.allega(cosa.allegato)
