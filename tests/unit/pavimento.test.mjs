@@ -1102,7 +1102,7 @@ test('la colonna password di un CSV non esce: punti e virgola, esportazioni dei 
   assert.equal(P.oscura(export_).split('\n').slice(2).join('\n'), `Posta,https://posta.it,gattino,${S}\nAltro,https://x.it,anna,${S}\n`);
 });
 
-test('una frase con le virgole che nomina la password non apre una colonna, e la tabella finisce dove cambiano le celle', () => {
+test('una frase con le virgole che nomina la password non apre una colonna, e la tabella finisce a un\'altra intestazione', () => {
   for (const t of [
     'Inserisci utente, password e premi invio\nPoi riprova, hunter22 non va',
     'Ciao, password\nOk, grazie',
