@@ -28,6 +28,7 @@ import red.filo.app.FiloApp
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.apriIlFilo
 import red.filo.app.comune.componenti.AmbienteFilo
+import red.filo.app.comune.componenti.DaDire
 import red.filo.app.comune.mettiDaParte
 import red.filo.app.comune.servizi
 
