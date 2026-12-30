@@ -114,7 +114,7 @@ async function azioneInviaFeedback(action, {
         : await require('../allegatiDellaChat').voci(action, chatDellAzione);
       const pronte = globalThis.SN_ALLEGATI_SEGNALAZIONE.conPreparati(voci, action._allegatiPreparati);
       const p = globalThis.SN_ALLEGATI_SEGNALAZIONE.payload(payload, pronte);
-      if (p.errore) return { executed: false, kept: false, output: { error: p.errore } };
+      if (p.errore) return { executed: false, kept: false, output: { error: p.errore, ...(assistente ? { avviso: p.errore } : {}) } };
       payload = p.payload;
       if (Array.isArray(action._allegatiFermi)) fermi = pronte.filter((v) => action._allegatiFermi.includes(v.id)).map((v) => v.nome);
     }
