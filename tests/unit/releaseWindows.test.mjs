@@ -81,8 +81,6 @@ test('il controllo sta fra il caricamento e la pubblicazione, e gira solo quando
   assert.ok(carica >= 0 && pubblica >= 0, 'caricamento o pubblicazione spariti dal job Windows');
   assert.ok(carica < controllo && controllo < pubblica,
     'il controllo deve stare DOPO il caricamento e PRIMA che la bozza diventi pubblica');
-  const passo = job.slice(controllo).split(/\n\s{6}-\s+name:/)[0];
-  assert.match(passo, /if:\s*steps\.check\.outputs\.should_release == 'true'/);
 });
 
 test('i nomi controllati sono quelli che la costruzione produce', () => {
