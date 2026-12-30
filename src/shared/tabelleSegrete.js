@@ -87,16 +87,24 @@
         const separata = conBarra && r + 1 < righe.length && separaBarre(righe[r + 1]);
         const barre = inTesta || separata;
         if (!barre && !riga.includes('\t')) return;
-        const intere = celleDi(riga, barre);
+        if (!nominaColonna(riga)) return;
+        let intere = senzaBarraInTesta(celleDi(riga, barre), riga, { apre: true });
+        let apre = inTesta;
+        if (separata && !inTesta) {
+          // «Ecco: | Utente | Password |»: la separazione ha la barra in testa e una colonna in meno.
+          apre = IN_TESTA.test(righe[r + 1]) && intere.length === celleDi(righe[r + 1], true).length;
+          intere = apre ? intere.slice(1) : [senzaPremessa(intere[0]), ...intere.slice(1)];
+        }
         const celle = intere.map((c) => c.v.trim());
-        if (barre && celle.length > 1 && !celle[celle.length - 1]) celle.pop();
-        if ((celle.length < 2 && !separata) || !nominaColonna(riga)) return;
+        if (celle.length < 2 && !separata) return;
         const coppia = !separata && celle.filter(Boolean).length === 2;
-        const colonne = celle.map((c, i) => ({ i, tipo: colonnaSegreta(c) })).filter((c) => c.tipo && !(c.i === 0 && coppia));
+        // `scheda`: accanto a «Password» non c'è il nome di una colonna, quindi sotto stanno i nomi degli altri campi.
+        const colonne = celle.map((c, i) => ({ i, tipo: colonnaSegreta(c), scheda: separata && i + 1 < celle.length && !nomeDiColonna(celle[i + 1]) }))
+          .filter((c) => c.tipo && !(c.i === 0 && coppia));
         if (!colonne.length) return;
-        const nomi = separata ? intere.slice(0, celle.length)
+        const nomi = separata ? intere
           .filter((c, i) => colonne.some((k) => k.i === i - 1 && k.tipo === 'password') && nomeDiColonna(c.v)).map(({ v, a }) => ({ v, a: inizio + a })) : [];
-        qui = { da: inizio, a: inizio + riga.length, barre, separata, colonne, nomi, muta: separata ? { da: o, a: o + righe[r + 1].length } : null, valori: [] };
+        qui = { da: inizio, a: inizio + riga.length, barre, separata, apre, n: celle.length, colonne, nomi, muta: separata ? { da: o, a: o + righe[r + 1].length } : null, valori: [] };
         tabelle.push(qui);
       });
       return tabelle;
