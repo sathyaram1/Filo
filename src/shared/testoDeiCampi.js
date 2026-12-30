@@ -334,6 +334,7 @@
       const ora = p.firma.contesto || '';
       return cs === ora || somiglia(cs, ora) || ritrova(cs, p.firma.sopra) ? 2 + posto : -1;
     }
+    if (f.risposta && p.firma.risposta) return stessaRisposta(f.risposta, p.firma.risposta, !!solaDi(p.firma)) ? 2 + posto : -1;
     const cp = p.firma.contesto || '';
     return cs === cp ? 2 + posto : somiglia(cs, cp) ? posto : -1;
   }
