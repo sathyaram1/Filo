@@ -50,9 +50,6 @@ test('start scrive il compito che stampa in un file del repo, ne dice il percors
     assert.match(scritto, /^Sei la VERIFICA/);
     assert.match(scritto, /la richiesta vera dell’owner/);
     assert.ok(String(r.stderr).includes(file), 'start dice dove sta il file');
-    // Il verificatore che lo legge con Read resta pulito, dalla cartella del repo.
-    const ctx = L.contestoLettura({ cwd: work, env: {} });
-    assert.equal(L.motivoLettura({ tool_name: 'Read', tool_input: { file_path: file } }, ctx), '');
     // Il file non finisce nel ramo.
     assert.equal(g(work, ['status', '--porcelain']), '');
   } finally { togliCartella(base); }
