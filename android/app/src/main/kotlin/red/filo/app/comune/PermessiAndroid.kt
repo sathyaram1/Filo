@@ -53,6 +53,10 @@ internal fun Permesso.diAndroid(): List<String> = when (this) {
 /** Quello che resta dato quando si scelgono solo alcune foto: da solo non è il permesso intero. */
 private const val SOLO_ALCUNE = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
 
+/** Se il manifesto di questa edizione lo chiede. */
+internal fun Context.dichiara(nome: String): Boolean =
+    nome in packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
+
 /** I permessi veri. Un'attività li può chiedere dopo [collega]: senza nessuna aperta, [chiedi] dà lo stato e basta. */
 class PermessiAndroid(private val contesto: Context, private val componenti: Componenti) : Permessi {
     private class Finestra(val attivita: ComponentActivity, val permesso: ActivityResultLauncher<Array<String>>, val pagina: ActivityResultLauncher<Intent>)
