@@ -2,10 +2,14 @@ package red.filo.app.aree.browser
 
 import android.app.Application
 import android.app.Instrumentation
+import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.InputDevice
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.webkit.CookieManager
 import androidx.test.core.app.ActivityScenario
