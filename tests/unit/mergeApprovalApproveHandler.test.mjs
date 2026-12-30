@@ -175,6 +175,17 @@ test('il sì a un lavoro del server: la frase di Gestione dice dove va davvero i
   }
 });
 
+// #3218.1: col lavoro fermo su una domanda la Gestione prometteva la fusione al prossimo giro, e nessuno andava a rispondere.
+test('il sì a un lavoro fermo su una domanda: la frase dice a quale domanda rispondere', async () => {
+  require(join(ROOT, 'src', 'shared', 'mergeApprovals.js'));
+  const UI = globalThis.SN_MERGE_APPROVALS;
+  risposta = { ok: true, result: 'server', esito: 'attesa_domanda', aspetta: ['D-4', 'D-12'] };
+  const msg = UI.outcomeMessage(await approva(), { origin: 'routine' });
+  assert.equal(msg.kind, 'warn');
+  assert.match(msg.text, /finché non rispondi a D-4 e a D-12\./);
+  assert.equal(UI.richiestaChiusa(msg), true, 'il sì è preso: la card non ne chiede un altro');
+});
+
 // #2199.7: un sì che il server ha preso consuma la richiesta, anche quando il lavoro non è fuso: la card non ne chiede un altro.
 test('ogni esito che il server ha preso chiude la richiesta; un guasto la lascia da riprovare', async () => {
   require(join(ROOT, 'src', 'shared', 'mergeApprovals.js'));
