@@ -203,7 +203,7 @@
       // Un file muto non ha niente da misurare, e «suono tenuto, senza pause» lo farebbe passare per musica.
       if (alto < -70) return voce > 1.2 ? 'parlato' : 'incerto';
       const fondo = 10 ** (inOrdine[Math.floor(n * 0.08)] / 10) * 1.3;
-      const rumore = brusio(c0, rate, db);
+      rumore = brusio(c0, rate, db);
       // Quanto oscilla una misura dentro un secondo, in media.
       const oscilla = (f) => {
         let m = 0;
