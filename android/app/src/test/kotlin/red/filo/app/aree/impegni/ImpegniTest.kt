@@ -23,11 +23,9 @@ import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.Messaggio
-import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.Proposta.Ordine
 import red.filo.app.comune.contratti.StatoPermesso
-import red.filo.app.comune.fai
 import red.filo.app.finti.ModelloFinto
 
 /** Dal messaggio alla proposta, al promemoria, alla notifica. */
