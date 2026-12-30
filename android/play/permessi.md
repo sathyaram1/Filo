@@ -15,7 +15,7 @@ L'elenco è quello del pacchetto «play», compreso ciò che aggiungono le libre
 | Fotocamera (`CAMERA`) | Leggere un QR inquadrato con la casa davanti | Già ristretto: due secondi al massimo, con Filo aperto, spento di partenza | Dichiarazione dentro l'app: c'è |
 | Microfono (`RECORD_AUDIO`) | Dettare nella barra | Già ristretto: solo mentre si detta | Dichiarazione dentro l'app: c'è |
 | Assistente (`ASSISTANT`, un ruolo) | Aprire la barra sopra un'altra app | Già ristretto: lo schermo non lo legge | Niente modulo |
-| Avvisi (`POST_NOTIFICATIONS`) | Dire che una risposta è pronta | No | Niente |
+| Avvisi (`POST_NOTIFICATIONS`) | Dire che una risposta è pronta. Col filtro acceso, rimettere nella tendina le notifiche a cui ha tolto il suono, e far suonare quelle che contano | No | Niente |
 | Non disturbare (`ACCESS_NOTIFICATION_POLICY`) | «non disturbare fino alle 14» | No | Niente |
 | Sveglie (`SET_ALARM`) | Timer e sveglie nell'orologio | No | Niente |
 | Disinstallare (`REQUEST_DELETE_PACKAGES`) | «Disinstalla» nella pressione lunga di un'app. La conferma la chiede Android | No | Niente |
