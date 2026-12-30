@@ -14,9 +14,42 @@ const SCARTO_MIN = 500;
 const { riga } = Righe;
 const rigaTesta = (testa) => riga({ v: 2, testa });
 
+// Un file cifrato comincia con la sua chiave, custodita dal portachiavi: togliere il file toglie anche lei (#3790).
+const INIZIO_CIFRATO = '{"v":3,"k":"';
+const IV = 12;
+const SIGILLO = 16;
+
+function cifraRiga(testo, chiave) {
+  const iv = crypto.randomBytes(IV);
+  const c = crypto.createCipheriv('aes-256-gcm', chiave, iv);
+  const corpo = Buffer.concat([c.update(testo, 'utf8'), c.final()]);
+  return riga(Buffer.concat([iv, c.getAuthTag(), corpo]).toString('base64'));
+}
+
+function decifraRiga(testo, chiave) {
+  const b = Buffer.from(testo, 'base64');
+  const d = crypto.createDecipheriv('aes-256-gcm', chiave, b.subarray(0, IV), { authTagLength: SIGILLO });
+  d.setAuthTag(b.subarray(IV, IV + SIGILLO));
+  return JSON.parse(Buffer.concat([d.update(b.subarray(IV + SIGILLO)), d.final()]).toString('utf8'));
+}
+
+/** Toglie il file se non è cifrato: le versioni prima di #3790 lo scrivevano in chiaro. */
+function togliSeInChiaro(file) {
+  let fd = null;
+  try {
+    fd = fs.openSync(file, 'r');
+    const b = Buffer.alloc(INIZIO_CIFRATO.length);
+    fs.readSync(fd, b, 0, b.length, 0);
+    if (b.toString('latin1') === INIZIO_CIFRATO) return;
+  } catch (_) { return; } finally { if (fd !== null) fs.closeSync(fd); }
+  try { fs.rmSync(file, { force: true }); } catch (_) {}
+}
+
 /**
  * `percorso()` → dove sta il file, '' se non si sa. `daVecchio(oggetto)` converte la copia di una versione prima, che era
  * un JSON solo, in { testa, righe }.
+ * `portachiavi` { disponibile(), custodisci(chiave) → testo, apri(testo) → chiave }: con lui le righe sono cifrate, e finché
+ * non è disponibile non si legge né si scrive niente.
  *   leggi()                             → { testa, righe: Map } | null
  *   scalda()                            → comincia la prima lettura prima che qualcuno la chieda: `leggi` riprende quella
  *   salva({ testa, righe, cambiate })   → `righe` è la Map viva, letta quando si scrive; `cambiate` gli id toccati (uno che
