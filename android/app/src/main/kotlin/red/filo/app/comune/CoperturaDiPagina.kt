@@ -28,7 +28,7 @@ private fun frasi(testo: String): List<String> = buildList {
             testo[i] == '\n' -> true
             !testo[i].isWhitespace() || i == da -> false
             i - da > LUNGA -> true
-            else -> testo[i - 1] in ".!?;" && testo.substring(da, i - 1).takeLastWhile(Char::isLetter).length > 3
+            else -> testo[i - 1] in ".!?;" && testo.substring(da, i - 1).takeLastWhile(Char::isLetter).length !in 1..3
         }
         if (fine) { add(testo.substring(da, i + 1)); da = i + 1 }
     }
