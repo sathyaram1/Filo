@@ -785,7 +785,7 @@ test('i tetti fermano davvero: un file oltre il tetto non va al modello, dal tas
     // I due tetti, dal tasto destro: i byte prima di scaricare, le ore (qui 36 secondi invece di tre ore) dopo la
     // decodifica. Nessuno dei due arriva al modello.
     const BYTE = () => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 100_000; T.MAX_S = 3 * 3600; };
-    const ORE = () => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 150 * 1024 * 1024; T.MAX_S = 36; };
+    const ORE = () => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 4 * 1024 ** 3; T.MAX_S = 36; };
     let menu = await apriMenu(page, '#a');
     await menu.scegli('Trascrivi');
     await expect.poll(() => testoDelRiquadro(app, page), { timeout: 30_000 }).toMatch(/fino a \d+ MB/);
