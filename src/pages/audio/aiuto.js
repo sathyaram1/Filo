@@ -23,6 +23,7 @@
       (S.segni || []).length ? `Segni: ${S.segni.map((s) => `${L.tempo(s.t)} ${s.nome}`).join('; ')}` : '',
       S.ripetiTutto ? 'Alla fine il file ricomincia da capo' : S.fermati ? 'Alla fine si ferma' : P.poi() ? `Brano dopo: ${P.poi()}` : '',
       P.guasto() ? 'Il file è rovinato: non si suona e non si trascrive.' : '',
+      P.diretta() ? 'È una diretta: non ha una durata, non si trascrive e non si salva.' : '',
       S.nonMandare ? 'L\'utente ha chiesto di non mandare questo file ai modelli: il testo qui non c\'è.'
         : P.frasi().length ? `Trascrizione${S.testo.completo ? '' : ' (non finita)'}:\n${L.testoDi(P.frasi(), { minuti: true })}`
           : P.corso() ? 'La trascrizione è in corso.' : 'Non è ancora trascritto.',
