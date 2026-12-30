@@ -149,7 +149,7 @@
   function curlCambiaIlServer(testi, c) {
     const { opzioni, ignote } = opzioniRete('curl', testi);
     if (opzioni.some(({ nome, valore }) => MANDANO.has(nome) || (nome === 'request' && !LEGGE.test(valore)))) return true;
-    if (ignote.some((n) => [...MANDANO, 'request'].some((m) => m.startsWith(n.replace(/^expand-/, ''))))) return true;
+    if (ignote.some((n) => puoVolerDire([...MANDANO, 'request'], n).length)) return true;
     if (!P.forsePowerShell(c)) return false;
     // In PowerShell `curl` può essere Invoke-WebRequest, coi suoi parametri.
     const { opz } = P.valoriPs(conLeTabelle(testi), PS_WEB.valore);
