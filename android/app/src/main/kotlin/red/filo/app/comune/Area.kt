@@ -57,6 +57,9 @@ interface Area {
     /** Chi ascolta dalla barra: lo porta un'area sola. */
     fun microfono(servizi: Servizi): Microfono? = null
 
+    /** Il posto con cui chiede chi non ha una chiave sua: lo porta un'area sola. */
+    fun accesso(servizi: Servizi): Accesso? = null
+
     /** Chi legge e conserva le notifiche, e chi decide se devono suonare: ognuno lo porta un'area sola. */
     fun registroNotifiche(servizi: Servizi): RegistroDelleNotifiche? = null
     fun filtro(servizi: Servizi): FiltroDelleNotifiche? = null
