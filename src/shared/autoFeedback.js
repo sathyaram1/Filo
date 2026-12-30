@@ -784,8 +784,8 @@
   // 'capability-uncommandable'. `userMessage` serve ai segnali, mai a finire nel feedback.
   // `segnale`: cosa ha capito il modello che ha letto la conversazione, 'chiesto' o 'discusso' (SN_RIFIUTO_MODELLO.
   // richiesta). Vince sulle regole sulle parole, che restano per quando non l'ha scritto: né gli elenchi di frasi né la
-  // lunghezza della risposta fermano un 'chiesto'.
-  function analyzeReply(textReply, actions, userMessage, capabilities, { segnale = '' } = {}) {
+  // lunghezza della risposta fermano un 'chiesto'. `lette`: gli id delle voci del manifesto che il modello ha letto nel turno.
+  function analyzeReply(textReply, actions, userMessage, capabilities, { segnale = '', lette = [] } = {}) {
     const reply = String(textReply || '');
     if (segnale === 'chiesto' ? !reply.trim() : reply.length < MIN_REPLY_LENGTH) return { kind: null };
     const user = String(userMessage || '');
