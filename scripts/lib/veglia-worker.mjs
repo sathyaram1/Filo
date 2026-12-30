@@ -404,13 +404,11 @@ export function sottoAgentiAlLavoro(voci, { adesso = Date.now(), soglia = SOGLIA
 /** Le voci della cartella delle tracce: id, meta e ultima scrittura della traccia (del meta, se la traccia manca). */
 export function vociSottoAgenti(dir) {
   let nomi = [];
-  try { nomi = dir ? readdirSync(dir).filter((n) => n.endsWith('.meta.json')) : []; } catch (_) { nomi = []; }
+  try { nomi = dir ? readdirSync(dir).filter((n) => n.endsWith(CODA_META)) : []; } catch (_) { nomi = []; }
   return nomi.map((n) => {
-    const base = n.slice(0, -'.meta.json'.length);
-    let meta = null;
-    try { meta = JSON.parse(readFileSync(join(dir, n), 'utf8')); } catch (_) { meta = null; }
-    const traccia = mtime(join(dir, `${base}.jsonl`));
-    return { id: base.replace(/^agent-/, ''), meta, ms: Number.isFinite(traccia) ? traccia : mtime(join(dir, n)) };
+    const file = join(dir, `${n.slice(0, -CODA_META.length)}.jsonl`);
+    const traccia = mtime(file);
+    return { id: agentIdDi(file), meta: leggiMeta(file), ms: Number.isFinite(traccia) ? traccia : mtime(join(dir, n)) };
   });
 }
 
