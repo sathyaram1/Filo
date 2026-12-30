@@ -296,7 +296,7 @@ jobs:
           PROVATO=$(git rev-parse --short HEAD)
           GIA_VERDI=$(cat esiti-cancello/gia-verdi 2>/dev/null || true)
           # Lo sha finisce in un'annotazione: dal cancello si prende solo come esadecimale.
-          PUNTA=$(tr -cd '0-9a-f' < esiti-cancello/punta 2>/dev/null || true)
+          PUNTA=$(tr -cd '0-9a-f' 2>/dev/null < esiti-cancello/punta || true)
           PUNTA=${PUNTA:0:40}
           if [ -f esiti-cancello/tutti-gia-verdi ] && [ -n "$GIA_VERDI" ]; then
             echo "::warning::I rossi del commit provato ${PROVATO} sono gia' verdi sulla punta di main (${PUNTA}): nessun feedback. La versione esce col primo commit di main con le prove importanti verdi."
