@@ -188,12 +188,23 @@
     };
     let sopra = 0;
     let rimaste = 0;
-    let persa = false;
+    let perse = 0;
+    let vicine = CONTESTO_LETTERE;
+    for (const p of prima) vicine -= p.n;
+    let vicina = false;
     for (const p of prima) {
-      if (!resta(p)) { persa = true; continue; }
+      vicine += p.n;
+      if (!resta(p)) { perse += p.n; continue; }
+      if (vicine > 0) vicina = true;
       if (p.testata) continue;
       rimaste += p.n;
-      if (!persa) sopra += p.n;
+      if (!perse) sopra += p.n;
+    }
+    const persa = perse > 0;
+    if (persa && a.tag && a.tag !== EDITOR) {
+      // Una scritta sparita senza che ne sia arrivata un'altra non è una conversazione diversa.
+      const nate = ora.slice(ora.findIndex((p) => prima.some((x) => x.t === p.t))).some((p) => quante.get(p.t) > 0);
+      return vicina && rimaste * (nate ? 1 : 3) >= perse;
     }
     const tutte = prima.reduce((n, p) => n + p.n, 0);
     // Il nome del sito in cima, uguale per tutti, non basta se della conversazione non è rimasto quasi niente.
