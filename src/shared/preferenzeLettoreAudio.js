@@ -4,6 +4,8 @@
   'use strict';
 
   const { parsePrefBool } = global.SN_PREFERENZE_COMUNI;
+  if (!global.SN_LETTORE_AUDIO && typeof require === 'function') require('./lettoreAudio.js');
+  const { PROPOSTE } = global.SN_LETTORE_AUDIO;
 
   const VOCI = [
     ...[
