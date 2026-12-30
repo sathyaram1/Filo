@@ -292,7 +292,9 @@ module.exports = function creaChatDeiMazzi(ctx) {
           messages.push(Tools.toolMessage(c.id, e.perModello));
         }
         push('filo:action', { kind: 'round', text: giro.nota });
-        if (st.clearChat) break;
+        if (st.clearChat || st.eliminaMazzo) break;
+        // Il modello ha detto di aver finito, e tutto è riuscito: niente giro in più per commentare (FINITO).
+        if (esiti.some((e) => e.finito) && esiti.every((e) => e.esito === 'ok' && !e.resta)) break;
       }
 
       // Svuotare la chat è della pagina, con la sua conferma: il testo è di Filo, non del modello, e il mazzo non cambia.
