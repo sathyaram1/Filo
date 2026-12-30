@@ -286,12 +286,14 @@
         }),
       });
     }
-    // Aperta dal menu di un'icona (#2556): la domanda che arriva è su quell'azione.
+    // Aperta dal menu di un'icona (#2556): la domanda che arriva è su quell'azione. Il suo nome può contenere quello che
+    // il sito si dà, quindi sta nella busta e mai nella nota.
     if (context && context.riferimento && context.riferimento.testo) {
       history.push({
         role: 'user', kind: 'action',
         content: PROMPTS.turnoAutomaticoAiuto({
-          nota: `l'utente chiede di un'azione del menu del tasto destro. ${String(context.riferimento.testo).slice(0, 600)} Aspetta la sua domanda`,
+          nota: 'l\'utente chiede dell\'azione del menu del tasto destro descritta qui sotto. Aspetta la sua domanda',
+          dati: { azioneDelMenu: context.riferimento.testo },
           perCronologia: true,
         }),
       });
