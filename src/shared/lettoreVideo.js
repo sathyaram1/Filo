@@ -227,8 +227,27 @@
   // Dove finisce ciò che un comando fa uscire: la riga della chat e il modello dicono questo, non «fatto».
   const USCITE = Object.freeze(['preparo', 'chiede', 'salvato', 'riquadro', 'cartella', 'appunti']);
 
+  // Di quale video parla un messaggio: `contesto` lo scrive nel riferimento della chat, `delContesto` lo rilegge per i
+  // minuti da cliccare. `dove`: il percorso di un file del computer, o l'indirizzo.
+  function contesto({ nome, percorso, url }, s) {
+    const c = daRicordare(s);
+    return [
+      `Video aperto adesso nel lettore di Filo: ${nome}`,
+      percorso ? `Percorso sul computer: ${percorso}` : `Indirizzo: ${url}`,
+      `Punto: ${tempo(c.t)} di ${c.durata ? tempo(c.durata) : '-'}`,
+      ...(c.pezzo ? [`Pezzo segnato: da ${tempo(c.pezzo.da)} a ${tempo(c.pezzo.a)}`] : []),
+      ...(c.velocita ? [`Velocità: ${c.velocita}×`] : []),
+      ...(vista(c) ? [`Si vede ${vista(c)}`] : []),
+      'Il lettore si comanda con web(video); i minuti scritti nella risposta (12:03) si cliccano e il video ci va.',
+    ].join('\n');
+  }
+  function delContesto(testo) {
+    const m = /^Video aperto adesso nel lettore di Filo: [^\n]*\n(?:Percorso sul computer|Indirizzo): ([^\n]+)\nPunto: \S+ di (\S+)/.exec(String(testo || ''));
+    return m ? { dove: m[1], durata: secondi(m[2]) || 0 } : null;
+  }
+
   global.SN_LETTORE_VIDEO = Object.freeze({
-    vista, USCITE,
+    vista, USCITE, contesto, delContesto,
     pesoStimato, LEGGERA_KBPS, ESTENSIONI, get VELOCITA() { return velocita(); }, PAUSE_RIPETI, PROPOSTE, STRUMENTI, COMANDI, SCRIVONO, DI_SERIE, PEZZI_MAX, PEZZO_MIN_S, PEZZO_CORTO,
     estensione, eVideo, tagliabile, inArrivo, tempo, secondi, riprendiDa, trattoRipetuto, proposteVere, disposizione, sposta, pezzoValido, daRicordare, comando,
   });
