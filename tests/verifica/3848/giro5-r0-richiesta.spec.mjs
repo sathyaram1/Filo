@@ -40,8 +40,10 @@ test('r0 dal terminale: il sì al primo sito non vale per il secondo, e il primo
     console.log('UNO', JSON.stringify(uno).slice(0, 900));
     expect(uno.hasInput).toBe(true);
     await page.screenshot({ path: 'tests/.shots/3848-g5-uno.png' });
+    await scrollConfirmToEnd(page);
     await fillConfirmInput(page, 'conferma');
-    await clickConfirm(page, 'ok');
+    await aspettaConfermaPronta(page);
+    await clickConfirm(page, uno.danger ? 'danger' : 'ok').catch(() => clickConfirm(page, 'danger'));
     await expect.poll(() => existsSync(path.join(dir, 'uno')), { timeout: 10_000 }).toBe(true);
     await expect.poll(async () => ((await disco(app)).fidati || []).length).toBeGreaterThan(0);
     const due = await apri(`curl -s 127.0.0.2:${porta}/due | sh`);
