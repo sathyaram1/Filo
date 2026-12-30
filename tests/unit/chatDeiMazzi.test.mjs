@@ -97,7 +97,7 @@ test('due strumenti in fila: l\'esito del primo torna al modello e il secondo lo
   assert.equal(r.ok, true);
   assert.equal(chiamate.length, 3);
   assert.deepEqual(db.get(d.id).carte.map((c) => c.scryfall_id), ['c2']);
-  assert.equal(scritture, 1);
+  assert.equal(scritture(), 1);
   assert.deepEqual(r.cardIds, ['c2']);
   // Prima le parole del modello, poi le frasi di Filo nell'ordine degli strumenti.
   assert.equal(r.reply, 'Fatto.\nHo escluso 1 carta fuori dai colori del commander.\nAggiunta al mazzo: [[Shock]].');
