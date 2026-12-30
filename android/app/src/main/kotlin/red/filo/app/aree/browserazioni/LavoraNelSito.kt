@@ -26,7 +26,13 @@ internal class LavoraNelSito(private val lavori: () -> Lavori) : Azione {
     )
     override val costo = Costo.IN_CHAT
 
-    override fun cosaSuccede(argomenti: JSONObject) = "Lavoro nel sito: ${argomenti.optString("compito")}"
+    override fun cosaSuccede(argomenti: JSONObject): String {
+        if (argomenti.optString(FARE) == FERMA) return "Fermare il lavoro nel sito"
+        val dove = indirizzoDi(argomenti)?.let { "su $it" } ?: "sulla pagina aperta"
+        return "Lavorare $dove: ${argomenti.optString("compito")}"
+    }
+
+    private fun indirizzoDi(argomenti: JSONObject) = argomenti.optString("indirizzo").trim().takeUnless { it.isEmpty() || it == "null" }?.let { if ("://" in it) it else "https://$it" }
 
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val lavori = lavori()
