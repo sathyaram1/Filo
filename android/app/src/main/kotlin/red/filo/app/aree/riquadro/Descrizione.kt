@@ -132,7 +132,7 @@ private fun Parte.inJson(): JSONObject = JSONObject().put("misura", misura.scrit
         is Cosa.Impegno -> put("parte", "impegno").put("quanti", cosa.quanti)
         Cosa.Batteria -> put("parte", "batteria")
         is Cosa.Conto -> put("parte", "conto").put("verso", cosa.verso).put("nome", cosa.nome)
-        is Cosa.Quotazione -> put("parte", "quotazione").put("di", cosa.di).put("in", cosa.in_)
+        is Cosa.Quotazione -> put("parte", "quotazione").put("di", cosa.di).put("in", cosa.valuta)
         is Cosa.Testo -> put("parte", "testo").put("testo", cosa.testo)
         is Cosa.Passi -> put("parte", "passi").put("passi", JSONArray(cosa.passi.map { JSONObject().put("testo", it.testo).put("fatto", it.fatto) }))
     }
