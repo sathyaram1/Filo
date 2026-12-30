@@ -722,9 +722,10 @@ export function trovaTranscript({ explicit = '', env = process.env, cwd = proces
  * id. Turno freddo = cache letta 0 e cache scritta ≥ 20.000, escluso il
  * primo. `timeouts` = tool_result col testo «timed out»; `subagents` =
  * tool_use di nome Agent o Task; `longestToolS` = distanza massima fra un
- * tool_use e il suo tool_result.
+ * tool_use e il suo tool_result. `contestoPrima` = il contesto del turno
+ * prima di queste righe, 0 se cominciano con la sessione.
  */
-export async function analizzaRighe(righe, { role = '', ticket = '', since = '', finestreAgent = null, continua = false } = {}) {
+export async function analizzaRighe(righe, { role = '', ticket = '', since = '', finestreAgent = null, contestoPrima = 0 } = {}) {
   const rep = rapportoVuoto({ role, ticket });
   // L'usage di ogni messaggio, per id: un messaggio su più righe (pensa, poi
   // chiama uno strumento) porta sulla PRIMA riga un output parziale (2, 5, 7
