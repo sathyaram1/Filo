@@ -70,7 +70,7 @@ function minutiCliccabili() {
     const davanti = r?.ok ? { dove: r.video, durata: r.durata } : null;
     for (const n of testi) {
       const bolla = n.isConnected && n.parentElement.closest('.dash-bubble-md');
-      const suo = bolla && videoDi(bolla, r?.video);
+      const suo = bolla && videoDi(bolla, davanti);
       if (!suo) continue;
       const pezzi = [];
       let fin = 0;
