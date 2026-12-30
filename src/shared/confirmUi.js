@@ -850,8 +850,25 @@
     if (active) active.done(false);
   }
 
+  // La conferma di un'azione di Filo, una sola per la chat della home, l'Aiuto e la riga sotto un rifiuto: la domanda del
+  // suo livello, e un no lo si dice al main. `vale()`: falso se intanto si è risposto altrove. → 'si' | 'no' | 'superata'
+  async function chiediPerAzione({ livello, opts, action, manda, vale = () => true }) {
+    const si = await (livello >= 3 ? confirmTyped(opts) : confirm(opts));
+    if (!vale()) return 'superata';
+    if (si) return 'si';
+    try { Promise.resolve(manda({ type: global.SN_MSG.MSG.FILO_CONFIRM_RIFIUTATA, action })).catch(() => {}); } catch (_) {}
+    return 'no';
+  }
+  // Manda l'azione confermata. La rilettura può fermare una segnalazione: il riquadro lo dice, e un secondo sì la manda.
+  async function mandaConfermata(manda, conferma) {
+    const messaggio = { type: global.SN_MSG.MSG.FILO_CONFIRM_ACTION, ...conferma };
+    const r = await manda(messaggio);
+    const riletta = r && !r.executed && r.output && r.output.rilettura;
+    return riletta && await dopoRilettura(riletta) ? manda({ ...messaggio, senzaRilettura: true }) : r;
+  }
+
   // La rilettura L0 (#1403.1) ha fermato una segnalazione già confermata: le sue frasi, e il sì che la manda com'è.
-  // → Promise<bool>. Lo usano la chat della home e l'Aiuto, con le stesse parole del riquadro del feedback.
+  // → Promise<bool>, con le stesse parole del riquadro del feedback.
   function dopoRilettura(rilettura, ospite = null) {
     const r = rilettura && typeof rilettura === 'object' ? rilettura : {};
     const frasi = (Array.isArray(r.frasi) ? r.frasi : []).map((f) => String(f ?? '')).filter(Boolean);
