@@ -99,8 +99,6 @@
       : elenco.some((p) => p[0].startsWith('.') && segs.some((_, i) => inizia(segs.slice(i), p))));
     // Una chiave privata o un file di credenziali lì dentro si legge per spedirlo, non decide chi entra: è delicato.
     const nomeDelicato = NOME_DELICATO.test(segs[segs.length - 1] || '');
-    // Sul Mac /etc e /var sono collegamenti a /private/etc e /private/var.
-    const diSistema = segs[0] === 'private' ? segs.slice(1) : segs;
     const programmi = !!inUnaCasa(PROGRAMMI_IN_CASA);
     const ingresso = !nomeDelicato && (programmi || inUnaCasa(INGRESSO_IN_CASA) || profiloPs(r, segs, c) || INGRESSO_DI_SISTEMA.some((p) => inizia(diSistema, p)));
     const delicato = inUnaCasa(DELICATI_IN_CASA) || nomeDelicato;
