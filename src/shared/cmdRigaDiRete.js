@@ -239,7 +239,7 @@
     if (SH.test(cmd)) return { cmd: m[2] ?? m[3], ctx: con(m[1]) };
     // In cmd l'apice singolo non chiude una stringa, e in sh le virgolette doppie sciolgono `$`.
     if ((fam === 'cmd' && m[1] == null) || (fam === 'posix' && m[1] != null && /[$\\]/.test(m[1]))) return null;
-    return { cmd: m[1] ?? m[2], ctx: { ...ctx, shell: CMD.test(cmd) ? 'cmd' : 'powershell' } };
+    return { cmd: m[1] ?? m[2], ctx: con(CMD.test(cmd) ? 'cmd' : 'powershell') };
   }
 
   Object.assign(P, { rigaDiRete, altraShell, DI_RETE, TIPO_DI_RETE, PROGRAMMA_DI_RETE: PROGRAMMA, PRIMA_DEL_PROGRAMMA: PRIMA, lanciatoDa });
