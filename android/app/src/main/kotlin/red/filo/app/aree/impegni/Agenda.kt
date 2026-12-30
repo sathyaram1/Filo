@@ -237,7 +237,7 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
         val vecchia = (id?.let { filo.leggi(it) }?.cosa as? CosaNelFilo.Azione)?.takeUnless { it.annullata }
         val riga = rigaDelFilo(r, adesso(), vecchia, prima, perche(r), suono.esatte(), perso)
         val evento = when {
-            vecchia == null || id == null -> if (crea) filo.aggiungi(riga).id else r.evento
+            vecchia == null -> if (crea) filo.aggiungi(riga).id else r.evento
             inFondo -> { filo.togli(id); filo.aggiungi(riga).id }
             else -> { if (riga != vecchia) filo.aggiorna(id, riga); id }
         }
