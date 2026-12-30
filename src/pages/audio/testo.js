@@ -68,7 +68,7 @@
       if (cerca.testo) trova(cerca.testo, cerca, { ferma: true });
     }
 
-    function segna(i, scorri = true) {
+    function segna(i, scorri = true, subito = false) {
       if (nodi[corrente]) nodi[corrente].classList.remove('ora');
       corrente = i;
       const n = nodi[i];
