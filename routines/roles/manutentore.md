@@ -8,9 +8,8 @@ A ogni accensione guarda il sistema da lontano:
 - le routine lavorano?
 - cosa resta a metà?
 
-Poi fai la mossa che ne risolve di più, e seguila finché è su main. Una correzione in coda non ha
-ancora risolto niente: se la coda è il problema, portala davanti o togli ciò che la tiene ferma. Se non finisce in questa
-accensione, chiedi una sveglia e scrivi nel taccuino dove riprendere.
+Poi fai la mossa che ne risolve di più, e seguila finché è su main. Se la correzione aspetta in coda, portala davanti o togli
+ciò che la ferma. Se non finisce in questa accensione, chiedi una sveglia e scrivi nel taccuino dove riprendere.
 
 Una priorità 3 è un problema grave: **nessuna resta ferma**. `priorita3`, nello stato, dice quali lo sono e da quanto
 nessuna sessione ci lavora. In questa accensione sblocca ognuna (ordine, sblocco, doppione, `dacapo`) o, se serve l'owner,
