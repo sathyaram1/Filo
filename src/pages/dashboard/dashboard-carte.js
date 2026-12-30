@@ -493,23 +493,15 @@
     for (const a of dati.cornice) {
       if (!a.vola || volate.has(a.id)) continue;
       volate.add(a.id);
-      if (ora - a.vola > 2500 || document.visibilityState !== 'visible' || movimentoRidotto()) continue;
+      if (ora - a.vola > 2500 || document.visibilityState !== 'visible' || !a.da) continue;
       const art = [...accadeEl.querySelectorAll(':scope > .dash-carta')].find((n) => n.dataset.chiave === `cornice:${a.id}`);
-      const ms = durataMoto(VOLO_MS);
-      if (art && ms > 0) vola(art, ms);
+      const ms = global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.motionMs(VOLO_MS, document) : 0;
+      if (art && ms > 0) vola(art, ms, a.da);
     }
   }
-  function vola(art, ms) {
+  function vola(art, ms, da) {
     const r = art.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const w = Math.min(360, global.innerWidth * 0.8);
-    const h = Math.max(44, Math.min(r.height, 120));
-    const da = { x: global.innerWidth - 16 - w, y: global.innerHeight - 16 - h };
-    // La pila stava sopra la riga per scrivere, che la spinge in su (#1288): il volo parte da lì.
-    const riga = document.querySelector('[data-filo-sopra-avvisi="spinge"]');
-    const rr = riga && riga.getBoundingClientRect();
-    const respiro = global.SN_AVVISI?.MARGINE_SOPRA_RIGA;
-    if (Number.isFinite(respiro) && rr && rr.height && rr.right > da.x && rr.top < da.y + h) da.y = Math.max(0, rr.top - respiro - 16 - h);
     const copia = art.cloneNode(true);
     copia.removeAttribute('id');
     copia.classList.add('dash-carta-in-volo');
