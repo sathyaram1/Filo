@@ -43,6 +43,8 @@ import red.filo.app.comune.archivio.RigaNotifica.Esito
 import red.filo.app.comune.archivio.RigaRisposta
 import red.filo.app.comune.archivio.RigaRisposta.Stato
 import red.filo.app.comune.componenti.AmbienteFilo
+import red.filo.app.comune.componenti.SCRIVI_A_FILO
+import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Arrivo
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoRisposta
