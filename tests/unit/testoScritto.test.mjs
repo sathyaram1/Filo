@@ -48,9 +48,9 @@ test('una richiesta porta il testo se c\'è intero o riga per riga, comunque il 
 const sorgenti = (cartella) => readdirSync(cartella, { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile() && f.name.endsWith('.js')).map((f) => join(f.parentPath || f.path, f.name));
 
-test('la risalita all\'editor intero si scrive solo in campoTesto.js', () => {
+test('se un modificabile è l\'editor intero o un suo pezzo si chiede solo a campoTesto.js', () => {
   const altrove = sorgenti(join(RADICE, 'src'))
-    .filter((f) => /while\s*\([^\n]*parentElement[^\n]*isContentEditable/.test(readFileSync(f, 'utf8')))
+    .filter((f) => /parentElement\)?\??\.isContentEditable/.test(readFileSync(f, 'utf8')))
     .map((f) => relative(RADICE, f).replaceAll('\\', '/'));
   assert.deepEqual(altrove, ['src/shared/campoTesto.js'], 'chi vuole l\'editor intero chiama SN_CAMPO_TESTO.radiceModificabile');
 });

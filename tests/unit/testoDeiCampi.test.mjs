@@ -119,7 +119,6 @@ test('un editor non torna nella conversazione di un altro, anche con messaggi co
   assert.equal(R.stessoPosto({ livelli: ['3 min fa', 'La torta di mele'] }, { livelli: ['un min fa', 'La torta di mele'] }), true);
   // Una firma tenuta da una versione di prima non li ha, e vale come allora.
   assert.equal(R.stessoPosto({}, chat('Anna Rossi', 'ciao')), true);
-  assert.equal('livelli' in firma({ livelli: ['x'] }), false, 'una casella non li ha');
 });
 
 // #3727 — la forma vera del testo sopra: un pezzo per riquadro dal più interno, le scritte separate.
@@ -140,11 +139,69 @@ test('una scritta del sito che cambia vicino all\'editor non è un altro posto; 
     ['nessun messaggio ancora', [scritte('Anna Bianchi', 'Scrivi il primo messaggio')], [scritte('Luca Rossi', 'Scrivi il primo messaggio')]],
     ['il nome nella testata', [scritte('Oggi', 'ciao'), `${R.TESTATA}Messaggi ${R.STACCO} ${R.TESTATA}Anna Bianchi`], [scritte('Oggi', 'ciao'), `${R.TESTATA}Messaggi ${R.STACCO} ${R.TESTATA}Marco Rossi`]],
     ['niente sopra', chat('Anna Bianchi'), []],
+    ['il titolo del sito in cima, e messaggi diversi', [scritte('Vieni a cena da noi stasera?'), scritte('La mia posta', 'Anna')], [scritte('Il preventivo è pronto'), scritte('La mia posta', 'Ufficio')]],
   ];
   for (const [cosa, a, b] of altri) assert.equal(posto(a, b), false, cosa);
-  // Due risposte aperte una alla volta sotto due commenti: intorno c'è la stessa pagina, sopra un commento diverso.
-  assert.equal(R.stessoVicino({ livelli: ['Marta: io la cannella', ricetta] }, { livelli: ['Luca: burro', ricetta] }), false);
-  assert.equal(R.stessoVicino({ livelli: ['Marta: io la cannella', ricetta] }, { livelli: ['Marta: io la cannella'] }), true);
+});
+
+// #3874 — una casella semplice sta anche nei moduli, dove cambia un saluto o un avviso.
+test('una casella semplice resta la stessa se cambia una scritta fra altre rimaste, non se cambia la conversazione', () => {
+  const posto = (a, b) => R.stessoPosto(firma({ nome: 'm', livelli: a }), { livelli: b });
+  assert.equal(posto([scritte('Buongiorno Mario', 'Apri una segnalazione', 'Descrivi il problema')], [scritte('Buonasera Mario', 'Apri una segnalazione', 'Descrivi il problema')]), true);
+  assert.equal(posto([scritte('La sessione sta per scadere, salva il lavoro', 'Contattaci', 'Il tuo messaggio')], [scritte('Contattaci', 'Il tuo messaggio')]), true);
+  const lunghe = scritte('Posta', ...['Anna', 'Ufficio', 'Palestra', 'Mamma'].map((n) => `${n}: un'anteprima lunga del messaggio che è arrivato per ultimo`));
+  assert.equal(posto([scritte('Anna', 'Vieni a cena da noi stasera oppure rimandiamo?'), lunghe], [scritte('Ufficio', 'Buongiorno, il preventivo per la caldaia è pronto'), lunghe]), false);
+  // I comandi del pannello, uguali per tutti, non bastano.
+  const pannello = (...chi) => [scritte(chi[0], 'Cerca nella chat', 'Silenzia', 'Archivia', ...chi.slice(1), 'Scrivi un messaggio'), 'Messaggi'];
+  for (const tag of ['textarea', 'editor']) assert.equal(R.stessoPosto(firma({ tag, livelli: pannello('Anna', 'Vieni a cena stasera?', 'Fammi sapere') }), { livelli: pannello('Ufficio', 'Il preventivo è pronto', 'Lo mandiamo domani') }), false, tag);
+  // Un elenco più lungo di quello che si tiene non resta a metà.
+  const elenco = scritte('Posta', 'Anna Bianchi', ...Array.from('abcdefghilmnopqrstuvz'.repeat(5), (l, i) => `Persona ${l.repeat(8 + (i % 5))}`));
+  const pagina = [scritte('Anna Bianchi', 'Vieni a cena?'), elenco];
+  for (const tag of ['textarea', 'editor']) assert.equal(R.stessoPosto(firma({ tag, livelli: R.postoDaTenere(pagina) }), { livelli: pagina }), true, tag);
+});
+
+test('una riga comparsa sotto il messaggio non lo cambia; il messaggio di un altro lì sotto sì', () => {
+  const T = R.TASTO;
+  const r = (pagina, sopra) => ({ righe: pagina.slice(0, sopra).filter((x) => x !== T), blocco: [], unico: 4, fra: 0, tratto: R.trattoDi(pagina.slice(0, sopra), pagina) });
+  const torna = (a, b) => R.stessaFirma(firma({ nome: 'r', sola: '', risposta: a }), firma({ nome: 'r', sola: '', risposta: b }));
+  const p = ['festa', 'anna', 'auguri', T, 'carla', 'auguri', T];
+  const dopo = ['festa', 'anna', 'auguri', T, 'luca', 'grazie', T, 'carla', 'auguri', 'piace a gianni', T];
+  assert.equal(torna(r(p, 7), r(dopo, 11)), true);
+  assert.equal(torna(r(p, 4), r(dopo, 7)), false, 'la risposta annidata sotto Anna');
+  assert.equal(torna(r(p, 4), r(dopo, 11)), false);
+});
+
+// #3377.1 — a quale messaggio risponde una casella: `pagina` tutte le scritte, `sopra` quante ne ha sopra la casella,
+// `nate` quante di quelle sono comparse con lei.
+const risposta = (pagina, sopra, nate = 0) => {
+  const r = pagina.map(R.riga).filter(Boolean);
+  const qui = pagina.slice(0, sopra).map(R.riga).filter(Boolean);
+  const righe = qui.slice(0, qui.length - nate);
+  const blocco = qui.slice(qui.length - nate);
+  return { righe, blocco, testa: blocco[0] || '', unico: R.quanteUniche(righe, r), fra: 0 };
+};
+test('una risposta torna sotto il suo messaggio, anche coi messaggi uguali e corti; una conversazione appena aperta coi messaggi nuovi', () => {
+  const f = (r, x = {}) => firma({ nome: 'risposta', sola: '', risposta: r, ...x });
+  const torna = (da, a, x) => R.abbina([{ firma: f(da), valore: 'x' }], [{ indice: 0, firma: f(a, x) }]).length === 1;
+  const barra = ['Mi piace', 'Rispondi', 'Condividi', 'Segnala'];
+  const p = (ora) => ['La torta', ...['Anna', 'Bruno', 'Carla'].flatMap((chi) => [chi, ora, 'Auguri!', ...barra])];
+  const [aAnna, aCarla] = [risposta(p('adesso'), 8), risposta(p('adesso'), 22)];
+  assert.equal(torna(aCarla, risposta(p('3 minuti fa'), 22)), true, 'l\'ora che passa non conta');
+  assert.equal(torna(aCarla, risposta(p('adesso'), 8)), false);
+  assert.equal(torna(aAnna, risposta(['La torta', 'Dario', 'Che bella', ...barra, ...p('adesso').slice(1)], 14)), true, 'un messaggio nuovo in cima');
+  // Lo stesso messaggio è lo stesso testo tenuto, dovunque stia la casella.
+  assert.equal(R.stessaFirma(f(aCarla, { ordine: 0 }), f(risposta(p('ieri'), 22), { ordine: 1, contesto: 'altro' })), true);
+  assert.equal(R.stessaFirma(f(aCarla), f(aAnna)), false);
+  // L'intestazione del modulo, uguale per tutti, nasce con la casella: decide il messaggio che c'era già.
+  const conTitolo = (chi) => ['La torta', 'Anna', 'Ciao', 'Carla', 'Auguri'].toSpliced(chi, 0, 'La tua risposta');
+  assert.equal(torna(risposta(conTitolo(5), 6, 1), risposta(conTitolo(3), 4, 1)), false);
+  assert.equal(torna(risposta(conTitolo(5), 6, 1), risposta(conTitolo(5), 6, 1)), true);
+  // La conversazione è nata tutta con la casella, col nome in cima.
+  const chat = (chi, ...msg) => ['Posta', chi, ...msg];
+  const anna = risposta(chat('Anna Bianchi', 'Vieni a cena stasera?', 'Fammi sapere'), 4, 3);
+  assert.equal(torna(anna, risposta(chat('Anna Bianchi', 'Vieni a cena stasera?', 'Fammi sapere', 'Ci sei?'), 5, 4)), true);
+  assert.equal(torna(anna, risposta(chat('Anna Bianchi', 'Vieni a cena stasera?', 'Fammi sapere', 'Ci sei?'), 5), { sola: 'n' }), true, 'aperta con la pagina');
+  assert.equal(torna(anna, risposta(chat('Ufficio', 'Il preventivo è pronto'), 3, 2)), false);
 });
 
 test('un testo lungo si taglia in pezzi corti, in mezzo a una parola e mai dentro un\'emoji, senza perdere niente', () => {

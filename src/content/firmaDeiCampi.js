@@ -10,7 +10,7 @@
   const E = global.SN_EDITOR_SITO;
   if (!R || !E) return;
 
-  // Quanto testo sopra un editor si guarda per ritrovare quello che c'era: in una chat, i messaggi arrivati dopo.
+  // Quanto testo sopra un campo si guarda per ritrovare quello che c'era: in una chat, i messaggi arrivati dopo.
   const SOPRA_LETTERE = 20000;
 
   const eEditor = (el) => el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA';
@@ -82,29 +82,54 @@
   // Il posto del campo, per R.stessoPosto: abbastanza da comprendere il nome in cima a una conversazione ancora vuota.
   // La navigazione a fianco è la stessa per tutti; la testata del sito anche, ma in una chat può portare il nome.
   const LATO = 'nav, aside, [role="navigation"], [role="complementary"]';
-  const POSTO_LETTERE = 200;
   const diTestata = (p) => { const t = p.closest('header, [role="banner"]'); return !!t && !t.closest('main, article, section, [role="main"], [role="region"], [role="dialog"]'); };
-  const postoDi = (el, tetto = POSTO_LETTERE) => livelliDi(el, tetto, { basta: tetto, posto: true });
+  const postoDi = (el) => livelliDi(el, SOPRA_LETTERE, { basta: SOPRA_LETTERE, posto: true });
 
-  // Le caselle che la pagina aveva prima del primo gesto dell'utente, e dove stavano: una nata o spostata dopo può essere
-  // la risposta aperta sotto un messaggio, e il suo nome da solo non dice quale (#3377). Una foto sola, al primo gesto.
-  let nate = null;
-  function catena(el) {
-    const out = [];
-    for (let n = el.parentNode || el.host; n; n = n.parentNode || n.host) out.push(n);
+  // Il gesto dopo cui è comparsa la casella, 0 se è nata con la pagina: aperta dopo, può essere la risposta a un messaggio,
+  // e il suo nome da solo non dice quale (#3377).
+  const N = global.SN_NASCITA_CAMPI;
+  const aperta = (el) => (N ? N.dellaCasella(el, R.chiavePagina) : 0);
+
+  // Le scritte, i campi e i pulsanti della pagina in fila, come li legge livelliDi: [{ riga, t, lato }], [{ el, gruppo }] o
+  // [{ tasto, lato }].
+  const gruppoDi = (el) => `${tagDi(el)}|${tipoDi(el)}`;
+  function filaDi(radice = document, out = [], prof = 0) {
+    const w = document.createTreeWalker(radice, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (n) => {
+      if (n.nodeType === 3) return NodeFilter.FILTER_ACCEPT;
+      const campo = /^(INPUT|TEXTAREA)$/.test(n.tagName) || n.isContentEditable;
+      if (campo && (!eEditor(n) || E.eRadice(n))) out.push({ el: n, gruppo: gruppoDi(n) });
+      if (n.tagName === 'BUTTON') out.push({ tasto: true, lato: n.closest(LATO) });
+      if (n.shadowRoot && prof < 8 && !campo) filaDi(n.shadowRoot, out, prof + 1);
+      return campo || n.matches(NON_CONTESTO) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+    });
+    while (w.nextNode()) {
+      const t = w.currentNode;
+      const riga = R.riga(t.nodeValue);
+      if (riga && t.parentElement) out.push({ riga, t, lato: t.parentElement.closest(LATO) });
+    }
     return out;
   }
-  function fotografa(e) {
-    if (nate || !e.isTrusted) return;
-    nate = new WeakMap();
-    for (const el of tuttiICampi()) nate.set(el, catena(el));
-  }
-  for (const tipo of ['pointerdown', 'keydown']) window.addEventListener(tipo, fotografa, true);
-  function aperta(el) {
-    if (!nate) return false;
-    const prima = nate.get(el);
-    const ora = catena(el);
-    return !prima || prima.length !== ora.length || prima.some((n, i) => n !== ora[i]);
+  // A quale messaggio risponde la casella, per R.stessaRisposta.
+  function rispostaDi(el, fila, gesto) {
+    const qui = fila.findIndex((x) => x.el === el);
+    if (qui < 0) return null;
+    const suo = (x) => x.t && (!x.lato || x.lato.contains(el));
+    const sopra = fila.slice(0, qui).filter(suo);
+    const ultima = fila.slice(0, qui).findLastIndex(suo);
+    const gruppo = gruppoDi(el);
+    let taglio = sopra.length;
+    if (gesto) while (taglio > 0 && N.delTesto(sopra[taglio - 1].t) >= gesto) taglio--;
+    const righe = sopra.slice(0, taglio).map((x) => x.riga);
+    const blocco = sopra.slice(taglio).map((x) => x.riga);
+    // Scritte e pulsanti fino alla prima scritta nata con la casella; più pulsanti di fila contano uno.
+    const conTasti = (da) => da.filter((x) => suo(x) || (x.tasto && (!x.lato || x.lato.contains(el)))).map((x) => (x.tasto ? R.TASTO : x.riga))
+      .filter((x, i, l) => x !== R.TASTO || l[i - 1] !== R.TASTO);
+    const fine = taglio < sopra.length ? fila.indexOf(sopra[taglio]) : qui;
+    return {
+      righe, blocco, testa: blocco[0] || '', unico: R.quanteUniche(righe, fila.filter(suo).map((x) => x.riga)),
+      elenco: blocco.length > 0 && righe.includes(blocco[0]), tratto: R.trattoDi(conTasti(fila.slice(0, fine)), conTasti(fila)),
+      fra: fila.slice(ultima + 1, qui).filter((x) => x.gruppo === gruppo).length,
+    };
   }
 
   // Quale nome della casella basta a riconoscerla, contate le altre della pagina.
@@ -128,42 +153,35 @@
         if (ed ? E.eRadice(x) : tipoDi(x) === tipo) ordine++;
       }
     } catch (_) {}
+    const gesto = aperta(el);
     return R.firmaPulita({
       tag, tipo, id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine, contesto: contestoDi(el),
-      sola: solaDi(el, nomiDi(tuttiICampi()), aperta(el)), ...(ed ? { livelli: postoDi(el) } : {}),
+      sola: solaDi(el, nomiDi(tuttiICampi()), gesto > 0), livelli: R.postoDaTenere(postoDi(el)), risposta: rispostaDi(el, filaDi(), gesto),
     });
   }
 
   // La firma per l'abbinamento: contesto, gemelle e testo sopra costano un giro nella pagina, e si calcolano solo se li
   // chiede. `pagina` (fotoPagina) è comune a chi ne fa più d'una.
-  const fotoPagina = () => ({ tutti: tuttiICampi(), nomi: null });
+  const fotoPagina = () => ({ tutti: tuttiICampi(), nomi: null, fila: null });
   function firmaPigra(el, ordine, pagina) {
     const firma = R.firmaPulita({ tag: tagDi(el), tipo: tipoDi(el), id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine });
     if (!firma) return null;
     const pigro = (k, fai) => { let v = null; Object.defineProperty(firma, k, { enumerable: true, get: () => (v ??= fai()) }); };
     pigro('contesto', () => R.contestoPulito(contestoDi(el)));
     pigro('sola', () => solaDi(el, (pagina.nomi ??= nomiDi(pagina.tutti)), false));
-    if (eEditor(el)) {
-      pigro('livelli', () => postoDi(el, SOPRA_LETTERE));
-      pigro('sopra', () => inFila(firma.livelli));
-    }
+    pigro('livelli', () => postoDi(el));
+    pigro('sopra', () => inFila(firma.livelli));
+    pigro('risposta', () => rispostaDi(el, (pagina.fila ??= filaDi()), aperta(el)));
     return firma;
   }
   function haGemello(el, pagina) {
     const io = firmaPigra(el, 0, pagina);
     return pagina.tutti.some((x) => x !== el && eEditor(x) && R.gemelli(io, firmaPigra(x, 0, pagina)));
   }
-  // Un editor sta ancora dove stava quando si è presa la firma: stesso messaggio, stessa conversazione.
-  const alSuoPosto = (el, firma) => !eEditor(el) || R.stessoPosto(firma, { livelli: postoDi(el, SOPRA_LETTERE) });
-  // Un riquadro chiuso e riaperto senza ricaricare, casella o editor. Uno che nasce a un clic si riconosce solo da quello
-  // che ha appena sopra: la risposta al commento accanto ha intorno quasi le stesse cose.
-  function riaperto(el, livelli, sola) {
-    const qui = { livelli: postoDi(el, SOPRA_LETTERE) };
-    return R.stessoPosto({ livelli }, qui) && (!!sola || R.stessoVicino({ livelli }, qui));
-  }
+  // Il campo sta ancora dove stava quando si è presa la firma: stesso messaggio, stessa conversazione.
+  const alSuoPosto = (el, firma) => R.stessoPosto(firma, { livelli: postoDi(el) });
 
   global.SN_FIRMA_CAMPI = {
     eEditor, tagDi, tipoDi, nomeDi, etichettaDi, tuttiICampi, contestoDi, firmaDi, firmaPigra, fotoPagina, haGemello, alSuoPosto,
-    postoDi, riaperto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
