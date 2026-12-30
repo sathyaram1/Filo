@@ -55,7 +55,6 @@ internal val RigaImpegno.diAltri get() = chat != null
 
 /** Com'è adesso, in una riga. [vecchia]: quella che c'era, e di chi. [prima]: a cosa torna «Annulla». [perso]: perché non è suonato. */
 internal fun rigaDelFilo(r: RigaImpegno, adesso: Long, vecchia: CosaNelFilo.Azione?, prima: RigaImpegno?, perche: String?, esatte: Boolean, perso: String? = null): CosaNelFilo.Azione {
-    val diAltri = r.chat != null
     val apri = r.seguito("Apri il messaggio", Fai.APRI).takeIf { r.fonti != "[]" }
     val portami = r.luogo?.let { r.seguito("Portami", Fai.PORTAMI) }
     val annulla = prima?.let { Disfa(CambiaPromemoria.NOME, it.inTesto()) } ?: vecchia?.disfa
