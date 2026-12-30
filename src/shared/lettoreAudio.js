@@ -394,9 +394,6 @@
   /** Il passaggio che si porta altrove: dice il minuto e da quale file viene. */
   const citazione = (frase, titolo) => `«${String(frase.testo).trim()}» (${titolo}, ${tempo(frase.da)})`;
 
-  const VELOCITA = Object.freeze([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
-  const nomeVelocita = (v) => `${String(v).replace('.', ',')}×`;
-
   // Le proposte sopra la casella, nell'ordine in cui vincono quando sono vere insieme.
   const PROPOSTE = Object.freeze(['trascrivi', 'ripeti']);
   const PARTENZE = Object.freeze(['musica', 'sempre', 'mai']);
