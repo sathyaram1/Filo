@@ -77,7 +77,9 @@ async function archiviaGiaFatto(T, { conIlGiro = false } = {}) {
   const citate = globalThis.SN_IMMAGINI_RISPOSTA.controllaConFonti(globalThis.SN_RIFIUTO_MODELLO.nascondi(scritta), conLeConfermate(T), require('./immaginiDelleRisposte').giaViste());
   const giaScritta = citate.text;
   const verdetti = await giudicaCollegamenti(T, giaScritta, citate.fonti);
-  if (!chatId || (!successe.length && !giaScritta && !citate.immagini.length)) return verdetti;
+  // Il testo di una trascrizione a metà è già costato: resta anche se il turno non ha fatto altro (#1815.1).
+  const resta = successe.length || renderedActions.some(globalThis.SN_ESITO.trascrittaAMeta);
+  if (!chatId || (!resta && !giaScritta && !citate.immagini.length)) return verdetti;
   const cambi = successe.flatMap((x) => (x && Array.isArray(x._cambi) ? x._cambi.map((c) => c.id) : []));
   const classeLetta = await classeLettaDelCompito(sender, { contesto: azioniViste, fontiLette });
   const dopo = await appendToChatArchive(chatId, {
