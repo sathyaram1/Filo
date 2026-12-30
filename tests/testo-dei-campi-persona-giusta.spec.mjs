@@ -155,10 +155,9 @@ test('riscritta la risposta a Carla mentre un\'altra è aperta, o quando l\'ora 
   await expect.poll(() => elenco(app), { timeout: 8000 }).toEqual(['prima bozza']);
   await page.locator('#carla .annulla').click();
   await page.evaluate(() => { localStorage.ora = 'un minuto fa'; for (const o of document.querySelectorAll('.ora')) o.textContent = localStorage.ora; });
-  await page.waitForTimeout(2500);
+  // Di fila: la prima bozza non fa in tempo a tornare nella casella, e la seconda si scrive da zero.
   await page.locator('#anna .rispondi').click();
   await page.locator('#carla .rispondi').click();
-  await page.waitForTimeout(1000);
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('seconda bozza');
   await expect.poll(() => elenco(app), { timeout: 8000 }).toEqual(['seconda bozza']);
