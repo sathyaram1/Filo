@@ -565,6 +565,23 @@ async function trascriviIndirizzo(url, { origin, schede = [], incognito = false,
   }, signal);
 }
 
+// L'esito di una trascrizione che non è arrivata in fondo: il perché e, se qualche pezzo c'era, il testo e fin dove arriva.
+function interrotta(url, e, stato) {
+  const ferma = e.code === 'ABORTED';
+  const E = globalThis.SN_CHAT_ERRORS;
+  const motivo = ferma ? '' : String((E && E.friendly(e)) || e.message || '').trim();
+  const max = require('./pageRead').MAX_TEXT_CHARS;
+  return {
+    errore: e.code || 'trascrizione',
+    frase: ferma ? e.message : motivo || 'La trascrizione non è riuscita.',
+    ...(stato.secondi > 0 ? {
+      trascritto: url, fermata: durata(stato.secondi), durata: durata(stato.durata), motivo,
+      trascrizione: stato.testo.slice(0, max),
+      ...(stato.testo.length > max ? { mancano: stato.testo.length - max } : {}),
+    } : {}),
+  };
+}
+
 // L'azione TRASCRIVI_MEDIA: { url, vocale, da } → l'esito per il modello. Il testo lungo torna a tratti, come una pagina.
 // `schede`: quelle che la finestra di chi chiede può leggere; una trascrizione fatta in incognito non torna a una normale.
 async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], incognito = false, analizza = null, signal = null }) {
