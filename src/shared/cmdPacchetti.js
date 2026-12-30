@@ -179,10 +179,10 @@
   };
   const proprieDi = (prog) => (prog === 'npm' || prog === 'npx' ? PROPRIE.npm : /^pip3?$/.test(prog) ? PROPRIE.pip : null);
   // Le parole di npm e pip dopo il programma: { posizionali, indice (del sotto-comando), ignota (un'opzione non letta
-  // prima di lui), ignotaDopo, rischiosa, registro }.
+  // prima di lui), ignotaDopo, rischiosa, contatta (un'opzione o un argomento nomina un altro computer) }.
   function leggiGestore(prog, parole) {
     const sue = proprieDi(prog);
-    const out = { posizionali: [], indice: -1, ignota: false, ignotaDopo: false, rischiosa: false, registro: false };
+    const out = { posizionali: [], indice: -1, ignota: false, ignotaDopo: false, rischiosa: false, contatta: false };
     let fine = false;
     for (let i = 0; i < parole.length; i++) {
       const t = parole[i];
