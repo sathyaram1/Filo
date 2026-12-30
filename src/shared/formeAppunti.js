@@ -272,8 +272,8 @@
       if (l && segna) riga += CHIUDE;
       if (!l || !indirizzi) return;
       const parole = senzaSpazi(l.parole);
-      const nudo = l.href.replace(/^mailto:|^tel:/i, '');
-      if (parole && parole !== nudo && !stessoIndirizzo(parole, l.href)) { senzaCoda(); riga += ` (${nudo})`; }
+      const suo = nudo(l.href);
+      if (parole && parole !== suo && !stessoIndirizzo(parole, l.href)) { senzaCoda(); riga += ` (${suo})`; }
     };
     for (const p of pezzi(html)) {
       if (p.t === 'testo') {
