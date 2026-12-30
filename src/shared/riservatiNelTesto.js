@@ -300,7 +300,7 @@ function verbiDopoIlNome(s) {
     // Chi l'ha cambiata la nomina dopo il verbo («ho cmbiato la password in …»).
     const prima = s.slice(Math.max(0, m.index - 30), m.index).split('\n').pop();
     for (const x of [...prima.matchAll(/\S+/g)].slice(-3)) {
-      if (vicino(x[0].toLowerCase(), CAMBI_DEL_VALORE)) metti({ i: m.index - prima.length + x.index, w: x[0] }, 'messo');
+      if (refusoDiCambio(x[0].toLowerCase())) metti({ i: m.index - prima.length + x.index, w: x[0] }, 'messo');
     }
     const da = m.index + m[0].length;
     const riga = s.slice(da, da + 80).split('\n')[0];
