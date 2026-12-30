@@ -32,7 +32,7 @@ async function copiaUsata(p) {
 }
 
 /**
- * `{ deckId, id?, verso: 'annulla'|'rifai' }`. Senza `id` l'ultima. Torna { ok, id, annullata, decks, frasi } oppure
+ * `{ deckId, id?, verso: 'annulla'|'rifai' }`. Senza `id` l'ultima. Torna { ok, id, annullata, decks, frase } oppure
  * { ok: false, frase } col motivo.
  */
 async function esegui({ deckId, id = '', verso = 'annulla' }) {
