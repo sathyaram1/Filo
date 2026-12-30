@@ -92,12 +92,13 @@ interface TabellaRisposte {
     @Query("UPDATE risposte_pronte SET testo = :testo, sua = 1 WHERE id = :id AND stato IN ('PRONTA', 'NON_PARTITA')")
     suspend fun scrivi(id: Long, testo: String)
 
-    /** Riscritta su richiesta, solo se intanto il testo non è cambiato. → 1 se è riuscito. */
+    /** Riscritta su richiesta, solo se intanto il testo non è cambiato. [fino] e [impronta]: i messaggi a cui risponde adesso. → 1 se è riuscito. */
     @Query(
-        "UPDATE risposte_pronte SET testo = :testo, prima = :prima, manca = :manca, modello = :modello, sua = 1, scritta = :adesso " +
+        "UPDATE risposte_pronte SET testo = :testo, prima = :prima, manca = :manca, modello = :modello, sua = 1, scritta = :adesso, " +
+            "fino = :fino, impronta = :impronta, frase = CASE WHEN impronta = :impronta THEN frase END " +
             "WHERE id = :id AND testo = :daCuiParte AND stato IN ('PRONTA', 'NON_PARTITA')",
     )
-    suspend fun riscrivi(id: Long, daCuiParte: String, testo: String, prima: String?, manca: Boolean, modello: String?, adesso: Long): Int
+    suspend fun riscrivi(id: Long, daCuiParte: String, testo: String, prima: String?, manca: Boolean, modello: String?, fino: Long, impronta: String, adesso: Long): Int
 
     @Query("DELETE FROM risposte_pronte WHERE id = :id")
     suspend fun togli(id: Long)
