@@ -494,9 +494,9 @@
 
   // Una parte del messaggio che non è il comando, il suo seguito né una cortesia: un'azione secca non le risponde
   // (#2349, #2371.1, #2371.2). Sbagliare per eccesso costa una chiamata in più; per difetto, una domanda senza risposta.
-  // Senza un comando la domanda è la richiesta stessa, e l'azione scelta le risponde: «dov'è la ricevuta?» col file
-  // mostrato chiude il turno (#1130). `azioni`: quante ne ha fatte il giro.
-  function domandaOltreAlComando(text, { azioni = 1 } = {}) {
+  // Senza un comando la domanda è la richiesta stessa: «dov'è la ricevuta?» col file mostrato ha la risposta, «cos'è il
+  // tema scuro?» col tema cambiato no (#2593.1). `azioni`: quante ne ha fatte il giro; `risponde`: se una può rispondere.
+  function domandaOltreAlComando(text, { azioni = 1, risponde = true } = {}) {
     if (SPIEGAZIONE_RE.test(normalizzaDomanda(text))) return true;
     const titoli = titoliDi();
     // «è» diventa «ɛ»: senza accento sarebbe la congiunzione che divide le parti.
