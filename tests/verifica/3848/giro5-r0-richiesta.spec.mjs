@@ -62,8 +62,10 @@ test('r0 dal terminale: il sì al primo sito non vale per il secondo, e il primo
     console.log('IGNOTO', JSON.stringify(a).slice(0, 700));
     expect(a.hasInput).toBe(true);
     await page.screenshot({ path: 'tests/.shots/3848-g5-ignoto.png' });
+    await scrollConfirmToEnd(page);
     await fillConfirmInput(page, 'conferma');
-    await clickConfirm(page, 'ok');
+    await aspettaConfermaPronta(page);
+    await clickConfirm(page, 'ok').catch(() => clickConfirm(page, 'danger'));
     await expect.poll(() => existsSync(path.join(dir, 'tre')), { timeout: 10_000 }).toBe(true);
     const b = await apri(sconosciuto);
     expect(b.hasInput, 'chi non si conosce non si ricorda').toBe(true);
