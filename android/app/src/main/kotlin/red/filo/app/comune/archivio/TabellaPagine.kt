@@ -69,9 +69,6 @@ interface TabellaPagine {
     @Query("SELECT $BREVE FROM pagine ORDER BY quando DESC, id DESC LIMIT :quante")
     fun ultime(quante: Int): Flow<List<PaginaBreve>>
 
-    @Query("SELECT testo FROM pagine WHERE testo <> '' ORDER BY quando DESC LIMIT :quante")
-    suspend fun testi(quante: Int): List<String>
-
     @Query("SELECT $BREVE FROM pagine JOIN pagine_cercate ON pagine.id = pagine_cercate.rowid WHERE pagine_cercate MATCH :parole ORDER BY pagine.quando DESC LIMIT :quante")
     suspend fun cerca(parole: String, quante: Int): List<PaginaBreve>
 
