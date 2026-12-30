@@ -9,7 +9,7 @@ A ogni accensione guarda il sistema da lontano:
 - cosa resta a metà?
 
 Poi fai la mossa che ne risolve di più, e seguila finché è su main. Se la correzione aspetta in coda, portala davanti o togli
-ciò che la ferma. Se non finisce in questa accensione, chiedi una sveglia e scrivi nel taccuino dove riprendere.
+ciò che la ferma. Se non finisce ora, chiedi una sveglia e scrivi nel taccuino dove riprendere.
 
 Una priorità 3 è grave: **nessuna resta ferma**. `priorita3`, nello stato, dice quali lo sono e da quanto. In questa
 accensione sblocca ognuna (ordine, sblocco, doppione, `dacapo`) o, se serve l'owner, aprigli su quel feedback una domanda
