@@ -44,6 +44,10 @@
     if (a !== b) {
       throw new Error(`feedbackStatus.js e feedbackTransitions.js non coprono gli stessi stati: [${a}] vs [${b}]`);
     }
+    // «In coda» in Gestione è ciò che le routine lavorano, più il risolto non ancora uscito.
+    const fila = CANONICAL.filter((s) => STATUSES[s].tab === 'queue' && s !== 'done').sort().join(',');
+    const lavoro = DATA.STATI_LAVORO.slice().sort().join(',');
+    if (fila !== lavoro) throw new Error(`feedbackStatus.js: in coda in Gestione [${fila}], lavoro delle routine [${lavoro}]`);
   }
 
   function isCanonical(status) {
