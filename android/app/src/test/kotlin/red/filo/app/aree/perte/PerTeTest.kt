@@ -333,6 +333,42 @@ class PerTeTest {
     }
 
     @Test
+    fun `cancellato il messaggio non ne resta il riassunto, nemmeno dopo aver risposto o detto di no`() {
+        registro.registro.esito = EsitoRisposta.Affidata(CompletableDeferred(Unit))
+        val giulia = arriva("Giulia Finta", "Domani mi faresti la mattina?")
+        val ada = arriva("Ada Finta", "Vieni?")
+        pronte(4)
+        runBlocking { tutte().filter { it.fino == ada }.forEach { motore.rifiuta(it) } }
+        apri()
+        siLegge("Manda a Giulia Finta")
+        schermo.onAllNodesWithText("Manda a Giulia Finta")[0].performClick()
+        siLegge("Mandato alle")
+        for (id in listOf(giulia, ada)) cambia(id) { it.copy(nascosta = true, testo = null) }
+        finche("resta solo ciò che ha mandato l'utente") { tutte().singleOrNull()?.let { it.stato == Stato.MANDATA && it.frase == null } == true }
+    }
+
+    @Test
+    fun `ciò che è andato da parte si dice se c'è altro oltre al rumore noto, e da solo dopo un'ora senza telefono`() {
+        arriva("Offerte Finte", "Sconti", aspetta = false, esito = Esito.DA_PARTE)
+        arriva("Giulia Finta", "Ci sei?")
+        finche("il conto intero") { proposte().singleOrNull()?.testo == "1 per te · 1 da parte" }
+        filtro.nota = { it.mittente == "Offerte Finte" }
+        arriva("Ada Finta", "E tu?")
+        finche("solo chi aspetta") { proposte().singleOrNull()?.testo == "2 per te" }
+
+        filtro.nota = { false }
+        runBlocking { servizi.archivio.notifiche().pagina(0, 100) }.filter { it.aspetta == true }.forEach { r -> cambia(r.id) { it.copy(aspetta = false) } }
+        finche("nessuno aspetta, e il telefono è in mano") { proposte().isEmpty() }
+        motore.siSpegne()
+        avanti += 59 * 60_000
+        motore.siAccende(sbloccato = false)
+        assertEquals("prima di un'ora", emptyList<String>(), proposte().map { it.testo })
+        avanti += 2 * 60_000
+        motore.siAccende(sbloccato = false)
+        finche("dopo un'ora") { proposte().singleOrNull()?.testo == "1 da parte" }
+    }
+
+    @Test
     fun `spente spariscono le risposte non toccate, il conto resta e «Rispondi» funziona`() {
         arriva("Giulia Finta", "Domani mi faresti la mattina?")
         pronte(2)
