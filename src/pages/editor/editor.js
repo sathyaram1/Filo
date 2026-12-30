@@ -730,7 +730,7 @@
       testo: { left: col.left, top: rp.top, width: col.width, height: rp.height },
       font: { size: px(cs.fontSize, p), lineHeight: px(cs.lineHeight, p), spazio: px(cs.marginBottom, p),famiglia: cs.fontFamily, colore: cs.color },
       sfondo: getComputedStyle(document.body).backgroundColor,
-      colonna: ra && ra.width ? { left: ra.left, top: ra.top, width: ra.width, height: ra.height, sfondo: ca.backgroundColor, bordo: ca.borderTopColor, raggio: parseFloat(ca.borderTopLeftRadius) } : null,
+      colonna: ra && ra.width ? { left: ra.left, top: ra.top, width: ra.width, height: ra.height, sfondo: ca.backgroundColor, bordo: ca.borderTopColor, raggio: px(ca.borderTopLeftRadius, aiuto) } : null,
     };
   }
 
