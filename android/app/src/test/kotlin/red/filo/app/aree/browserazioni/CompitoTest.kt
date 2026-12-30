@@ -93,6 +93,7 @@ class CompitoTest {
     private val filo get() = servizi.filo as FiloFinto
 
     private fun prepara(vararg battute: (String) -> List<Pezzo>) {
+        org.robolectric.shadows.ShadowLog.stream = System.out
         modello = ModelloACopione(*battute)
         val pagineFinte = object : Area {
             override val nome = "pagine"
