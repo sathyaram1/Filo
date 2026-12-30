@@ -338,8 +338,20 @@
       if (mia === apertura) ascolto = false;
     }
     mostra();
+    if (diretta) mostraTempo();
     if (assaggiato === 'incerto') saputo();
     preparaDopo();
+  }
+
+  // Segni e testo cambiati in un'altra scheda aperta sullo stesso audio.
+  async function rileggi() {
+    const { id } = d;
+    const r = await manda({ type: MSG.LETTORE_AUDIO_LEGGI, id });
+    if (!r || !r.ok || d.id !== id) return;
+    S.segni = r.stato.segni || [];
+    onda.segni(S.segni);
+    if (JSON.stringify(S.testo) !== JSON.stringify(r.stato.testo)) { S.testo = r.stato.testo; testo.metti(frasi()); }
+    mostra();
   }
 
   function salva(cambi) {
