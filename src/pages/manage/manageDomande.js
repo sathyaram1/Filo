@@ -1803,7 +1803,7 @@
       else if (fai === 'fidata') segnaFidata(id, true);
       else if (fai === 'sfidata') segnaFidata(id, false);
       else if (fai === 'originale') {
-        if (originali.has(id)) originali.delete(id); else originali.add(id);
+        originali.set(id, b.getAttribute('aria-expanded') !== 'true');
         disegnaDettaglio();
       }
     });
