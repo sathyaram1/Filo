@@ -109,7 +109,7 @@ module.exports = function azioni({ fn, FINITO, mazzoDiAdesso, bozzaDi, tieniBozz
 
   // Le carte chieste, ritrovate fra quelle del mazzo: per id, per nome, e solo se serve chiedendo a Scryfall che carta è.
   async function risolvi(st, deck, voci) {
-    const out = { trovate: [], frasi: [], commander: false };
+    const out = { trovate: [], frasi: [], commander: false, cercate: [] };
     const perNome = (n) => deck.carte.find((c) => {
       const nome = nomeDi(st, c.scryfall_id);
       return nome && (piano(nome) === piano(n) || nome.split(' // ').some((p) => piano(p) === piano(n)));
