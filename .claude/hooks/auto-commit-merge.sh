@@ -17,9 +17,12 @@
 
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 # Gli script accanto a questo hook, letti prima del cd (un percorso relativo vale dalla cartella di partenza).
-case "${BASH_SOURCE[0]}" in
-  /*|?:*) HOOK_SCRIPTS="${BASH_SOURCE[0]%/*}/../../scripts" ;;
-  */*) HOOK_SCRIPTS="$PWD/${BASH_SOURCE[0]%/*}/../../scripts" ;;
+# Su Windows il percorso puo' arrivare con le sole barre rovesciate: senza girarle la cartella non si stacca dal nome.
+BS='\'
+QUESTO_HOOK=${BASH_SOURCE[0]//"$BS"//}
+case "$QUESTO_HOOK" in
+  /*|?:*) HOOK_SCRIPTS="${QUESTO_HOOK%/*}/../../scripts" ;;
+  */*) HOOK_SCRIPTS="$PWD/${QUESTO_HOOK%/*}/../../scripts" ;;
   *) HOOK_SCRIPTS="$PWD/../../scripts" ;;
 esac
 cd "$PROJECT_DIR" || exit 0
