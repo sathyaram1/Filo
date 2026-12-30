@@ -60,7 +60,7 @@ private fun meteo(cosa: Cosa.Meteo, i: Istante): Detto {
     val eta = dato?.takeIf { it.corpo != null && Fonti.vecchio(cosa, it, i.adesso) }?.let { "delle ${diQuando(it.quando, i.adesso)}" }
     val nome = when (cosa.quando) { Cosa.Meteo.Quando.ADESSO -> cosa.citta; Cosa.Meteo.Quando.OGGI -> "${cosa.citta} oggi"; Cosa.Meteo.Quando.DOMANI -> "${cosa.citta} domani" }
     if (scelte.isEmpty()) return Detto("$NIENTE°", inFila(nome, if (dato != null && dato.falliti > 0) "il meteo non arriva" else null, eta))
-    val gradi = scelte.map { it.second.roundToInt() }.let { g -> if (g.min() == g.max()) "${g.min()}°" else "${g.min()}–${g.max()}°" }
+    val gradi = scelte.map { it.second.roundToInt() }.let { g -> if (g.min() == g.max()) "${g.min()}°" else if (g.min() < 0) "da ${g.min()} a ${g.max()}°" else "${g.min()}–${g.max()}°" }
     return Detto(gradi, inFila(nome, cielo(scelte, cosa.quando == Cosa.Meteo.Quando.ADESSO), eta))
 }
 
