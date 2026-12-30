@@ -412,21 +412,6 @@ export function etichettaChiamata(input) {
 }
 
 /**
- * Token per carattere misurati nella sessione: fra due turni che hanno in mezzo solo risultati di testo, il contesto
- * cresce dell'output del primo più i risultati. `tratti`: [{ car, token }] già filtrati. PURA.
- */
-export function taraturaContesto(tratti) {
-  let car = 0;
-  let tok = 0;
-  // Su un tratto corto l'output del turno prima (il ragionamento) pesa più dei risultati: la misura sarebbe rumore.
-  for (const t of Array.isArray(tratti) ? tratti : []) {
-    if (Number(t.car) >= 1000 && Number(t.token) > 0) { car += Number(t.car); tok += Number(t.token); }
-  }
-  const r = car >= TARATURA_MIN_CARATTERI ? tok / car : NaN;
-  return Number.isFinite(r) && r > 0.05 && r < 2 ? { tokPerCar: Math.round(r * 1000) / 1000, misurata: true } : { tokPerCar: TOK_PER_CARATTERE, misurata: false };
-}
-
-/**
  * Il contesto dai risultati letti ([{ nome, cosa, car, img }]): token per strumento, i comandi della shell con l'uscita
  * più lunga (sommati per comando) e i risultati singoli più lunghi. PURA.
  */
