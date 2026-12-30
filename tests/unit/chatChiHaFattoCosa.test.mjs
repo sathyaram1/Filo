@@ -70,7 +70,18 @@ test('un\'azione secca non chiude il turno se il messaggio ha anche una domanda 
   // La domanda che è la richiesta stessa (#2593): l'OK chiesto per guardare le risponde dopo, il modello non riparte ora.
   const guarda = [{ action: { type: 'VEDI_SCHERMO' }, res: { needsConfirm: true }, rendered: { type: 'VEDI_SCHERMO' } }];
   assert.equal(chiudeIlTurno(guarda, { messaggio: 'guarda lo schermo e dimmi cosa vedi' }), true);
-  assert.equal(chiudeIlTurno(tema, { messaggio: 'cos\'è il tema scuro?' }), true);
+  // Mostrare la cosa cercata risponde; cambiare un'impostazione no, se la risposta non è già scritta con l'azione (#2593.1).
+  const file = [{ action: { type: 'APRI_FILE' }, res: { executed: true, kept: true }, rendered: { type: 'APRI_FILE' } }];
+  assert.equal(chiudeIlTurno(file, { messaggio: 'dov\'è la ricevuta dell\'assicurazione?' }), true);
+  assert.equal(chiudeIlTurno(tema, { messaggio: 'cos\'è il tema scuro?' }), false);
+  assert.equal(chiudeIlTurno(tema, { messaggio: 'cos\'è il tema scuro?', testo: 'Te lo metto subito.' }), false);
+  const spiegato = 'Il tema scuro usa sfondi scuri e scritte chiare: di sera stanca meno gli occhi, e sugli schermi OLED consuma meno batteria. Te l\'ho acceso, così lo vedi.';
+  assert.equal(chiudeIlTurno(tema, { messaggio: 'cos\'è il tema scuro?', testo: spiegato }), true);
+  // Il classificatore riconosce la domanda in un'altra lingua, e il comando detto come domanda.
+  const cose = (sola, parole) => ({ parole, sola, almeno: { 2: 0.02, 3: 0.01, 4: 0.01 } });
+  assert.equal(chiudeIlTurno(tema, { messaggio: 'was ist der dunkle Modus?', cose: cose(0.98, 0.05) }), false);
+  assert.equal(chiudeIlTurno(file, { messaggio: 'wo ist die Quittung?', cose: cose(0.9, 0.05) }), true);
+  assert.equal(chiudeIlTurno(tema, { messaggio: 'si può avere lo sfondo blu?', cose: cose(0.06, 0.55) }), true);
   // Due parti e un'azione sola: l'altra non l'ha servita nessuno (#2371.2). Con due azioni sì; ferma sull'OK, il passo dopo
   // lo fa il giro che riparte con la conferma (#1373).
   assert.equal(chiudeIlTurno(tema, { messaggio: 'metti il tema scuro e apri il corriere' }), false);
