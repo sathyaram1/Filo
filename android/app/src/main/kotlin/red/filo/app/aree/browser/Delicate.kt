@@ -58,8 +58,27 @@ enum class Delicata(val siti: List<String>) {
 
 private val DI_CHI: Map<String, Delicata> = Delicata.entries.flatMap { d -> d.siti.map { it to d } }.toMap()
 
-/** Un sottodominio di un sito delicato lo è anche lui. */
-fun delicata(indirizzo: String): Delicata? = suffissi(ospiteDi(indirizzo)).firstNotNullOfOrNull(DI_CHI::get)
+/** Un sottodominio di un sito delicato lo è anche lui. Ospedali e ASL sono troppi per un elenco: li dice il nome. */
+fun delicata(indirizzo: String): Delicata? {
+    val ospite = ospiteDi(indirizzo).trim('.')
+    return suffissi(ospite).firstNotNullOfOrNull(DI_CHI::get) ?: Delicata.SANITA.takeIf { sanitaNelNome(ospite, indirizzo) }
+}
+
+// Le regole di `sanitaNelNome` in src/shared/pagineDelicate.js, dove sta il perché di ognuna: la stessa sentinella le confronta.
+private val SANITA_NEL_NOME = regola(
+    """
+    fascicolo|sanita(?!r|er|ir|ti|lia|ly)|(?:azienda|socio|servizio?|polo)-?sanitari|referti|(?:^|[.-])nhs[.-]|ospedal(?!ett)|policlinic|mychart
+    |patient-?portal|hospital(?!i[tdz]|et)|hopita(?:l|ux)|krankenh(?:aus|aeus)|klinikum
+    """,
+)
+private val SANITA_ITALIANA = regola("""salute|(?:^|[.-])(?:a?usl|asl|a?ulss)|^ao[.-]|(?:^|[.-])(?:asst|asp|aou|aorn|aosp|irccs|fse|cup)\d*[.-]""")
+private val SITO_ITALIANO = regola("""\.(?:it|ch|sm)$""")
+private val CARTELLA_MYCHART = regola("""^https?:\/\/[^/?#]+\/mychart(?:[-_]?(?:prd|prod|web))?(?:[/?#]|$)""")
+
+private fun regola(scritta: String) = Regex(scritta.filterNot { it.isWhitespace() }, RegexOption.IGNORE_CASE)
+
+private fun sanitaNelNome(ospite: String, indirizzo: String) = SANITA_NEL_NOME in ospite ||
+    (SITO_ITALIANO in ospite && SANITA_ITALIANA in ospite) || CARTELLA_MYCHART in indirizzo.trim()
 
 /** Il nome e ciò che ne resta togliendo i pezzi da sinistra: «a.b.it», «b.it», «it». */
 internal fun suffissi(ospite: String): Sequence<String> =
