@@ -55,7 +55,8 @@ const CASELLE = {
 
 for (const [nome, apri] of Object.entries(CASELLE)) {
   test(`${nome}: le celle incollate restano testo, l'immagine copiata si allega senza il suo indirizzo`, async ({ app, openTab }) => {
-    const { page, casella, allegati } = await apri({ app, openTab });
+    // Nell'Aiuto le anteprime stanno in un'ombra chiusa: le conta lui.
+    const { page, casella, allegati, quanti = () => allegati.count() } = await apri({ app, openTab });
     await casella.click();
     await casella.pressSequentially('guarda qui: ');
     await incolla(app, page, { testo: 'mele\t3', html: '<table><tr><td>mele</td><td>3</td></tr></table>' });
