@@ -144,7 +144,6 @@ test('la soglia si cambia nelle Preferenze, con la stima accanto, e la chat la u
     await chiedi(page, 'ciao');
     await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 20000 }).toBeGreaterThan(0);
     const mandati = await tokenDi(app, (await chiamateAlModello(app))[0].filter((m) => m.role === 'system'));
-    console.log('FISSI', primaDelMessaggio, mandati);
     await prefs.reload();
     const stima = prefs.locator('#contestoSogliaStima');
     await expect(stima).toContainText('token fissi', { timeout: 15000 });
