@@ -103,4 +103,20 @@ describe('a quale versione si attaccano i file', () => {
     const env = { VERSIONE_APPENA_USCITA: 'v0.2.229', COMMIT_APPENA_USCITO: uscito, GITHUB_RUN_ATTEMPT: '2' };
     assert.match((await prova(env, con('Filo-Mac.zip'))).errore, /versione nuova/);
   });
+
+  test('il registro si legge allo stesso indirizzo e con gli stessi nomi dell\'app', async () => {
+    const { leggiAncora } = createRequire(import.meta.url)('../../src/main/ancoraRilascio.js');
+    const chiesti = [];
+    const voce = { mapValue: { fields: { sha512: { stringValue: 'x' } } } };
+    const richiesta = async (url) => {
+      chiesti.push(url);
+      return { ok: true, status: 200, json: async () => ({ fields: { file: { mapValue: { fields: { 'Filo-Mac.zip': voce } } } } }) };
+    };
+    const app = await leggiAncora('v0.2.229', richiesta);
+    const qui = await registroVero('v0.2.229', richiesta);
+    assert.equal(chiesti[1], chiesti[0]);
+    assert.deepEqual(Object.keys(qui.impronte), Object.keys(app.impronte));
+    assert.match((await aMano('v0.2.229', { registro: (v) => registroVero(v, richiesta) })).errore, /versione nuova/);
+    assert.deepEqual(await registroVero('v0.2.229', async () => ({ ok: false, status: 500 })), { letta: false });
+  });
 });
