@@ -171,8 +171,9 @@
         data: isoGiorno(inizio),
         ora: orario(inizio),
         tuttoIlGiorno: false,
-        dataFine: ultimo ? isoGiorno(ultimo) : '',
-        oraFine: vuoto(oraFine) ? '' : orario(fine),
+        dataFine: ultimo ? isoGiorno(oltre || primo) : '',
+        // La mezzanotte che chiude l'ultimo giorno resta 24:00: come 00:00, al ritorno dal bottone varrebbe un giorno in meno.
+        oraFine: vuoto(oraFine) ? '' : (oltre && fine - oltre === GIORNO_MS ? '24:00' : orario(fine)),
         dettagli: c.dettagli,
         luogo: c.luogo,
         inizio: stampaLocale(inizio),
