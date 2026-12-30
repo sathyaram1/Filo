@@ -65,7 +65,7 @@ async function esegui({ deckId, id = '', verso = 'annulla' }) {
     await g().SN_DECK_CHATS_SVC.edit(d, { op: 'annullata', id: m.id, annullata: !rifai }).catch(() => {});
   }
   const decks = Object.fromEntries(r.cambiati.map((c) => [c.deck.id, c.deck]));
-  const parti = r.cambiati.filter((c) => c.prima).map((c) => ({ deckId: c.deck.id, diff: Mod().differenza(c.prima, c.deck), nome: c.deck.nome })).filter((p) => p.diff);
+  const parti = r.cambiati.filter((c) => c.prima).map((c) => ({ deckId: c.deck.id, diff: Mod().differenza(c.prima, c.deck) })).filter((p) => p.diff);
   const [cosa] = await racconta([{ parti }], deckId);
   const copie = m.parti.filter((p) => p.creato).map((p) => `${rifai ? 'Rifatta' : 'Tolta'} la copia «${p.creato.nome}».`);
   return { ok: true, id: m.id, annullata: !rifai, decks, frase: [rifai ? 'Rifatto.' : 'Annullato.', cosa, ...copie].filter(Boolean).join(' ') };
