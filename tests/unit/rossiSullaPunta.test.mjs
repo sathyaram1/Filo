@@ -12,7 +12,7 @@ import { fileDaRifare, tuttiGiaVerdi, rifaiSullaPunta } from '../../scripts/ross
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const YML = leggiWorkflow('release.yml');
+const YML = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
 
 // Le righe del cancello come le ha scritte il runner Windows nell'allarme di #1185.
 const REGISTRO_1185 = [
