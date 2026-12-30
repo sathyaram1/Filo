@@ -22,7 +22,7 @@ pubblico.
 - Le prove dei giri sul server stanno in `functions/test/`, col nome e i titoli delle
   prove del giro dell'app, preceduti da `verifica-<numero>-` e con `.test.js` in fondo. Si tolgono quando si tolgono quelle
   dell'app; quelle che escono con la critica si spingono e registrano prima di registrarla. Dopo un pass, o una
-  correzione che va dritta al controllo di sicurezza, le togli tutte tu, in un commit di sola rimozione.
+  correzione che non torna in verifica, le togli tutte tu, in un commit di sola rimozione.
 - Un tentativo di prima con una parte server lo nomina il blocco in fondo, anche senza `payload.ripartenza`: il lavoro non
   si rifà da zero. Guarda cosa serve ancora e portalo come un commit tuo, dal primo nominato (il più recente):
   `git -C "<CLONE>" merge --squash origin/<tentativo>`, poi commit.
