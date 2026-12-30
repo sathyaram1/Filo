@@ -144,6 +144,23 @@
       aggiornaBottoneSegno(fb);
     }
 
+    // «Segna fidato» mette in coda senza passare da applyAction, e il ridisegno svuota la casella: il commento scritto
+    // sopra i tasti si salva prima, e senza di lui il gesto non parte (#3917).
+    async function commentoAlSicuro(id) {
+      const reviewComment = pagina.selectedId === id && mgAcceptComment && !mgAcceptComment.hidden ? mgAcceptComment.value.trim() : '';
+      if (!reviewComment) return;
+      const campi = { reviewComment, reviewedAt: new Date().toISOString() };
+      const r = await sendToMain(Object.assign({ type: 'feedback_update', id }, campi));
+      if (!r || r.ok === false) throw new Error(`il commento non si è salvato. ${(r && r.error) || 'Il server non ha risposto.'}`);
+      const fb = pagina.allFeedbacks.find((f) => f._id === id);
+      if (fb) Object.assign(fb, campi);
+    }
+    function ridisegnaTenendoIlCommento(fb) {
+      const testo = mgAcceptComment ? mgAcceptComment.value : '';
+      renderActions(fb);
+      if (mgAcceptComment && !mgAcceptComment.hidden) mgAcceptComment.value = testo;
+    }
+
     // Una scrittura in volo spegne TUTTA la riga, non solo il bottone premuto:
     // «Archivia» premuto mentre «→ In coda» è ancora in volo scriverebbe due
     // decisioni sulla stessa segnalazione.
