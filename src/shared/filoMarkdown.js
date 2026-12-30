@@ -350,22 +350,64 @@
     let inCodice = false;
     return s.split('\n').map((riga) => {
       if (/^\s*```/.test(riga)) { inCodice = !inCodice; return riga; }
-      if (inCodice || riga.indexOf('{{') < 0) return riga;
-      const g = graffe(riga);
-      let out = '';
-      for (let i = 0; i < riga.length;) {
-        if (riga[i] === '`') {
-          const j = riga.indexOf('`', i + 1);
-          if (j > i + 1) { out += riga.slice(i, j + 1); i = j + 1; continue; }
-        }
-        const m = marcatoreIn(riga, i, g);
-        if (!m) { out += riga[i]; i++; continue; }
-        out += m.termine;
-        i = m.fine;
-      }
-      return out;
+      return inCodice ? riga : perMarcatori(riga, (m) => m.termine);
     }).join('\n');
   }
+
+  // ── Lo scritto con un velo su ciò che non si legge ──────────────────────────
+  // Lo stesso testo, lungo uguale, con VELO al posto di ogni carattere che il render non mostra (l'indirizzo di un link, la
+  // spiegazione di un termine, un disegno, i segni): una posizione nel testo velato vale nello scritto. `schermo` è
+  // quello che sta nella pagina; `letto` ha in più i numeri e i pallini degli elenchi, che disegna il CSS. Segue i passi di
+  // prepara, blocchi e inlineMd con le stesse forme; che dicano lo stesso lo prova tests/unit/filoMarkdown.test.mjs.
+  const VELO = '\uE008';
+  const vela = (n) => VELO.repeat(Math.max(0, n));
+  const velaEnfasi = (s) => s.replace(GRASSETTO, `${VELO}${VELO}$1${VELO}${VELO}`).replace(ENFASI, `$1${VELO}$2${VELO}`);
+  function velaRiga(riga) {
+    const posti = [];
+    let t = '';
+    for (const c of riga.split('')) { posti.push(t.length); t += escapeHtml(c); }
+    // Ciò che inlineMd mette da parte: qui occupa il suo posto, e torna alla fine dall'ultimo al primo (uno sta nell'altro).
+    const fermi = [];
+    const ferma = (p, pezzo) => { fermi.push([p, pezzo]); return S0.repeat(pezzo.length); };
+    t = perMarcatori(t, (m, i) => ferma(i, vela(m.da - i) + velaEnfasi(m.termine) + vela(m.fine - m.da - m.termine.length)));
+    t = t.replace(CODICE, (m, code, p) => ferma(p, VELO + code + VELO));
+    t = t.replace(LINK_MD, (m, label, url, p) => {
+      const resto = vela(m.length - 1 - label.length);
+      return safeLinkUrl(url) ? ferma(p, VELO + velaEnfasi(label) + resto) : VELO + label + resto;
+    });
+    t = t.replace(URL_NUDO, (m, p) => {
+      const [url, trail] = separaCoda(m);
+      return safeLinkUrl(url) ? ferma(p, url) + trail : m;
+    });
+    t = velaEnfasi(t);
+    for (const [p, pezzo] of fermi.reverse()) t = t.slice(0, p) + pezzo + t.slice(p + pezzo.length);
+    return riga.split('').map((c, i) => (t[posti[i]] === VELO ? VELO : c)).join('');
+  }
+  function velato(text) {
+    let t = String(text == null ? '' : text).replace(PRIVATI, VELO)
+      .replace(SVG_O_CODICE, (m, codice) => (codice ? m : vela(m.length)));
+    const aperto = marcatoreAperto(t);
+    if (aperto) t = t.slice(0, aperto.inizio) + vela(aperto.da - aperto.inizio) + t.slice(aperto.da, aperto.barra) + vela(t.length - aperto.barra);
+    const schermo = [];
+    const letto = [];
+    let inCodice = false;
+    for (const raw of t.split('\n')) {
+      const pulita = raw.trim();
+      let riga = raw;
+      let segno = '';
+      if (pulita.startsWith('```')) { inCodice = !inCodice; riga = vela(raw.length); } else if (!inCodice && pulita) {
+        const m = TITOLO.exec(pulita) || PUNTO.exec(pulita) || NUMERO.exec(pulita);
+        const testa = raw.length - raw.trimStart().length;
+        const da = m ? testa + pulita.length - m[m.length - 1].length : 0;
+        riga = vela(da) + velaRiga(raw.slice(da));
+        if (m && pulita[0] !== '#') segno = raw.slice(0, da).replace(/[-*]/, '•');
+      }
+      schermo.push(riga);
+      letto.push(segno + riga.slice(segno.length));
+    }
+    return { schermo: schermo.join('\n'), letto: letto.join('\n') };
+  }
+  const senzaVelo = (s) => String(s || '').split(VELO).join('');
 
   // Aggancio comune per il click sui link renderizzati. Ogni superficie passa il
   // proprio "opener" (nuova scheda via IPC sulle pagine filo://, window.open sui
