@@ -368,7 +368,9 @@
     for (const o of j.ore) {
       const t = typeof o === 'string' ? o : (o && o.testo);
       if (!stringa(t)) continue;
-      const da = daDove(o);
+      // Senza righe citate (o citate a vuoto) una riga delle ore vale per tutto il pezzo.
+      const sue = citate(o);
+      const da = sue.length ? sue : tutte;
       const tss = da.map((r) => ms(r.ts)).filter(Number.isFinite);
       ore.push({
         id: id(), testo: unaRiga(t, RIGA_MAX),
