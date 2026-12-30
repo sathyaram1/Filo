@@ -260,7 +260,7 @@ class Motore(
 
     /** Il giudizio di una che si è fermata: se una sola delle sue conta, suona. */
     private suspend fun chiudi(g: InCoda, verdetti: List<Giudicata>) {
-        val esito = verdetti.map { it.verdetto?.esito ?: if (it.stato is Stato.Muta) Esito.SENZA_SUONO else Esito.SUONA }.minBy { it.ordinal }
+        val esito = verdetti.map { it.verdetto?.esito?.takeIf { _ -> it.stato !is Stato.Passa } ?: if (it.stato is Stato.Muta) Esito.SENZA_SUONO else Esito.SUONA }.minBy { it.ordinal }
         val messo = if (esito == Esito.DA_PARTE && altriDaLeggere(g.arrivo, verdetti.map { it.riga })) Esito.SENZA_SUONO else esito
         val inTempo = decidi(g.trattenuto!!, messo)
         val fatto = if (inTempo) messo else Esito.SUONA
