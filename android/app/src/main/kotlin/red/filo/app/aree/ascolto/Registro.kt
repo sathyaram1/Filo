@@ -532,13 +532,26 @@ class Registro(
         return fatto
     }
 
-    @Suppress("DEPRECATION") // Il modo nuovo c'è dall'API 36.
-    private fun manda(apri: PendingIntent): Boolean = runCatching {
-        // Da Android 14 chi manda un'attività di un'altra app deve dire che la vuole aprire.
-        val scelte = if (Build.VERSION.SDK_INT < 34) null
-        else ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle()
-        apri.send(contesto, 0, null, null, null, null, scelte)
-    }.isSuccess
+    private fun manda(apri: PendingIntent): Boolean = runCatching { apri.spedisci(contesto, null) }.isSuccess
+
+    override suspend fun strade(righe: List<RigaNotifica>) = inFila {
+        righe.map { r ->
+            val gestore = contesto.packageManager
+            when {
+                runCatching { gestore.getApplicationInfo(r.pacchetto, 0) }.isFailure -> Strada(Porta.NIENTE, siRisponde = false)
+                r.chiave in aperture && stessaChat(r) -> Strada(Porta.CHAT, risposte.ceLHa(r.chiave))
+                else -> Strada(if (gestore.getLaunchIntentForPackage(r.pacchetto) != null) Porta.APP else Porta.NIENTE, risposte.ceLHa(r.chiave) && stessaChat(r))
+            }
+        }
+    }
+
+    /** Un'app può riusare la stessa notifica per un'altra chat: da lì in poi la sua risposta va a qualcun altro. */
+    private suspend fun stessaChat(riga: RigaNotifica): Boolean {
+        fun chat(r: RigaNotifica) = r.conversazione ?: r.mittente ?: r.titolo
+        return notifiche.ultima(riga.chiave)?.let { chat(it) == chat(riga) } == true
+    }
+
+    override suspend fun rispondi(riga: RigaNotifica, tocco: TestoToccato): EsitoRisposta = inFila { if (stessaChat(riga)) risposte.manda(riga.chiave, tocco) else EsitoRisposta.Sparita }
 
     private companion object {
         const val PRIMO = "primo"
