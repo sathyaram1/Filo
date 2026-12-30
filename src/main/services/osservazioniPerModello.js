@@ -1895,6 +1895,8 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const nelPiu = res.output && Array.isArray(res.output.finiteNelPiu) ? res.output.finiteNelPiu : [];
     try { done = descriviPerModello(nelPiu.length ? { ...action, _output: { finiteNelPiu: nelPiu } } : action, { fatto: true }); } catch (_) {}
     done = String(done || describe()).replace(/\.+\s*$/, '');
+    // Le azioni della home dicono da sé chi è nel «+»; una voce del computer mostrata da un'impostazione no.
+    if (nelPiu.length && type === 'IMPOSTA_PREFERENZA') done += `. ${globalThis.SN_CARTE_HOME.fraseNelPiu(nelPiu.map((x) => x.nome))}`;
     if (nelPiu.length) return `Eseguita: ${done}. Diglielo nella risposta: senza, un'app che non vede più gli sembrerebbe sparita.`;
     // #949 — un cambio fatto da Filo dice cosa ha cambiato e come si torna indietro.
     if (type === 'IMPOSTA_PREFERENZA' || type === 'IMPOSTA_ESTETICA') {
