@@ -41,6 +41,10 @@ import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.inTesta
 
+internal class Ultime<V> : LinkedHashMap<String, V>() {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, V>?) = size > 1000
+}
+
 /**
  * Ciò che resta scritto delle notifiche. Tutto passa da una fila sola, nell'ordine in cui è successo. Non tocca mai una
  * notifica: la legge, e la passa a chi filtra. Le regole su cosa si copre stanno in [Copertura].
