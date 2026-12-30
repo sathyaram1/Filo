@@ -311,6 +311,25 @@ class CompitoTest {
         assertTrue(domanda, "MARE-4471" in domanda && "Viene da trattoriadaemma.it" in domanda && "lidomare.it" in domanda)
         tocca("No")
         assertEquals(emptyMap<String, String>(), scritti)
+
+        // Aprire un indirizzo è già mandarlo, anche verso un sito che l'utente ha nominato.
+        testo = "Il tuo codice cliente è MARE-4471"
+        prepara({ usa(VAI, "indirizzo" to "https://lidomare.it/orari") }, { usa(VAI, "indirizzo" to "https://lidomare.it/cerca?q=MARE-4471") })
+        val pagina = davantiA(EMMA)
+        chiede("poi vai su lidomare.it e guarda gli orari")
+        tocca("Sì")
+        assertTrue(domanda, "Porta con sé «MARE-4471», che viene da trattoriadaemma.it" in domanda)
+        tocca("No")
+        assertEquals(listOf(EMMA, "https://lidomare.it/orari"), pagina.visitati)
+
+        // Se il compito il modello l'ha scritto dopo aver letto altro, ciò che c'è dentro non sono parole dell'utente.
+        for (pulita in listOf(true, false)) {
+            prepara({ usa(COMPILA, "campi" to """{"1":"ZETA-9981"}""") })
+            davantiA(EMMA)
+            testo = "Scrivici"
+            chiede("compila il modulo", compito = "Compila il modulo con ZETA-9981", pulita = pulita)
+            assertEquals(domanda, !pulita, "Viene da ciò che avevo letto prima" in domanda)
+        }
     }
 
     @Test
