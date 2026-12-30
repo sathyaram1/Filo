@@ -107,7 +107,9 @@ test('sui feedback degli utenti, e su un locale già fidato, il tasto e la voce 
 // #3225: il server mette in coda già col «Segna fidato», e la pratica che lo chiedeva non lo chiede più dopo.
 test('chi chiede la fiducia: un tasto solo, anche col tasto destro, e in Fila non dice più che aspetta il tuo sì', async ({ openTab }) => {
   const page = await openTab(MANAGE);
+  // Aperta da una routine (#3225.2): il gesto non dipende da chi l'ha aperta.
   const fb = pratica({
+    clientId: 'routine:verifier', senderProof: 'server',
     status: 'design', statusReason: 'chiede_fiducia', fiducia: 'non_fidato',
     pipeline: { stage: 'nascita', action: 'human_review', skipped: 'chiede_fiducia', reasons: ['chiede_fiducia', 'chiede_fiducia'] },
   });
