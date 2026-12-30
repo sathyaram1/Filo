@@ -148,7 +148,7 @@ export function righeLanciati(compiti) {
   if (!compiti.length) return ['Giri lanciati: nessuno aperto, nessuno chiuso nell\'ultimo giorno.'];
   return compiti.map((c) => `Giro ${c.compito}: ${STATI_DEL_GIRO[c.stato] || trattino(c.stato)} da ${trattino(c.daMin)} min`
     + `${c.stato === 'al_lavoro' ? `, ultimo battito ${c.battitoMin === null || c.battitoMin === undefined ? '-' : `${c.battitoMin} min fa`}` : ''}, `
-    + `${c.consegnato ? 'esito consegnato' : c.stato === 'chiuso' ? 'SENZA esito: rilancialo' : 'esito non ancora consegnato'}.`);
+    + `${c.consegnato ? 'esito consegnato' : c.stato === 'chiuso' ? 'SENZA esito consegnato' : 'esito non ancora consegnato'}.`);
 }
 
 /** Chi va in fila o a catalogo per la suite (#3411). Solo in sola lettura: in un giro vero sta nella nota del feedback. PURA. */
