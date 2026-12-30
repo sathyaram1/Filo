@@ -661,23 +661,23 @@
       try {
         const detto = await lavoro;
         ultimoDetto = detto;
-        if (durante) { if (detto) durante.push(detto); } else if (lista.length) statusEl.textContent = detto;
+        if (durante) { if (detto) durante.push(detto); } else if (lista.length) aggiornaStato(detto);
       } finally { lavori.delete(lavoro); }
     }
     async function allegaTutti(lista, aggiungi) {
       const fuori = [];
-      const avvisi = [];
       const voci = lista.map((f) => [f, prendiPosto(f)]);
-      if (voci.some(([, p]) => p)) { bumpSubmissionId(); mostraConto(); }
+      for (const [f, posto] of voci) if (!posto && !eImmagine(f) && classifyAttachment(f)) daLeggere.add(f);
+      if (voci.some(([, p]) => p)) { bumpSubmissionId(); aggiornaStato(); }
       for (const [f, posto] of voci) {
         if (activeRoot !== root) break;
         const no = await aggiungi(f, posto).catch(() => scarto(f, 'non si legge', 'allegato'));
-        if (posto && images.includes(posto)) { images.splice(images.indexOf(posto), 1); nodi.get(posto)?.remove(); }
-        mostraConto();
-        if (no && no.avviso) avvisi.push(`«${no.name}» ${no.avviso}.`);
-        else if (no) fuori.push(no);
+        daLeggere.delete(f);
+        if (posto?.attesa && images.includes(posto)) { images.splice(images.indexOf(posto), 1); nodi.get(posto)?.remove(); }
+        aggiornaStato();
+        if (no) fuori.push(no);
       }
-      if (!fuori.length) return avvisi.join(' ');
+      if (!fuori.length) return '';
       const elenco = Feedback?.fraseAllegatiSaltati ? Feedback.fraseAllegatiSaltati(fuori)
         : fuori.map((f) => `«${f.name}»: ${f.reason}`).join('; ');
       const tipi = fuori.some((f) => f.reason === TIPO_NO)
