@@ -136,8 +136,9 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     /** Il sì a mandare il testo di una pagina delicata: vale finché resta aperta, e solo per lei. */
     var siPuoMandare = false
 
-    /** I siti aperti lo stesso, col certificato che non garantisce: per questa visita. */
-    internal val accettati = mutableSetOf<String>()
+    /** I siti aperti lo stesso, per questa visita. Il sì a un certificato scaduto non è un sì a una truffa. */
+    internal val certificatiAccettati = mutableSetOf<String>()
+    internal val truffeAccettate = mutableSetOf<String>()
 
     /** Lo legge il blocco, da un altro filo: di chi è la pagina che sta chiedendo. */
     @Volatile
