@@ -83,12 +83,9 @@
   }
   // Il passo selezionato (`sel`, da src/shared/azioniMessaggio.js → selezioneIn) misurato sullo scritto del messaggio;
   // `null` se la selezione è il messaggio intero o non c'è.
-  function passoSelezionato(el, scrittoDelMessaggio, sel = null) {
+  function passoSelezionato(el, scrittoDelMessaggio, role, sel = null) {
     const s = sel || global.SN_AZIONI_MESSAGGIO.selezioneIn(el);
-    const Ra = R();
-    if (!s || !Ra || !scrittoDelMessaggio) return null;
-    const t = Ra.trovaPasso(scrittoDelMessaggio, s.testo, Ra.lettere(s.prima));
-    return t && !t.tutto ? { da: t.da, a: t.a } : null;
+    return s && R() && scrittoDelMessaggio ? R().misuraPasso(scrittoDelMessaggio, s, role) : null;
   }
 
   // ── Le citazioni sopra il campo ───────────────────────────────────────────
