@@ -160,6 +160,7 @@
       // È QUI che l'owner mette in coda in blocco i blu (scrive `todo` su ciascuno).
       updateAlignedBar();
       updateFidatiBar();
+      disegnaNatiFidati();
 
       // Dato non arrivato: il riquadro vuoto non può dire «qui non c'è niente», perché non lo
       // sappiamo. È la cautela dei numeri (#495) applicata alle parole.
