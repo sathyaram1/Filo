@@ -124,10 +124,49 @@ function daUrl(url, { nome = '', tipo = '', sessione = null, scope = '', incogni
   try { ultimo = decodeURIComponent(new URL(url).pathname.split('/').pop() || ''); } catch (_) {}
   const n = String(nome || ultimo || new URL(url).hostname).slice(0, 300);
   const v = voceNuova({ url, nome: n, ext: L.estensione(n) || L.estensioneDelTipo(tipo) || 'mp3' }, incognito);
-  if (sessione) sessioni.set(v.id, sessione);
+  if (sessione) passaDa(v, sessione, scope);
   return v;
 }
-const sessioni = new Map();
+
+// ── Da dove passa un audio del web ───────────────────────────────────────────
+
+const sessioni = new Map(); // id → { ses, scope }
+// Il paese resta scritto: riaperto Filo la sessione della scheda non c'è più, e il sito non deve vedere la connessione vera.
+function passaDa(v, ses, scope = '') {
+  sessioni.set(v.id, { ses, scope });
+  v.paese = require('./proxyTab').paeseDellaSessione(ses);
+  if (!eEffimera(v.id)) salvaIndice();
+}
+
+/** La scheda di un audio è passata a un altro paese (`ses`), o è tornata alla connessione normale (null). */
+function cambiaUscita(url, ses, scope = '') {
+  const v = voce(idDi(url));
+  if (!v || !v.url) return;
+  if (ses) { passaDa(v, ses, scope); return; }
+  sessioni.delete(v.id);
+  v.paese = null;
+  if (!eEffimera(v.id)) salvaIndice();
+}
+
+const ALTRO_PAESE = 'Questo audio arrivava da un altro paese, ma adesso quella connessione non è disponibile: per non mostrare al sito la tua, non l\'ho chiesto.';
+const uscite = new Map();
+/** La sessione da cui chiedere l'audio: quella della sua scheda, o una che esce dallo stesso paese. Mai la vera al suo posto. */
+function sessioneDi(v) {
+  if (!uscite.has(v.id)) uscite.set(v.id, trovaSessione(v).finally(() => uscite.delete(v.id)));
+  return uscite.get(v.id);
+}
+async function trovaSessione(v) {
+  const P = require('./proxyTab');
+  const nota = sessioni.get(v.id);
+  if (nota && (!v.paese || P.stessoPaese(P.paeseDellaSessione(nota.ses), v.paese))) return nota.ses;
+  const scope = nota ? nota.scope : '';
+  const u = await require('./uscitaRifacimento').sessionePerRifare({
+    ses: nota ? nota.ses : require('./cookies').sessioneDelleSchede(v.url), url: v.url, paese: v.paese || null, scope,
+  });
+  if (u.rifiuto) throw Object.assign(new Error(ALTRO_PAESE), { code: 'MEDIA_ILLEGGIBILE', altroPaese: true });
+  sessioni.set(v.id, { ses: u.ses, scope });
+  return u.ses;
+}
 
 /** Un audio che vive solo in una pagina (il blob di un vocale): Filo ne tiene i byte. */
 function daByte(byte, { nome = '', tipo = '', incognito = false } = {}) {
