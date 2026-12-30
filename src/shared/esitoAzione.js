@@ -405,6 +405,8 @@
     if (v.salvate) out.salvate = v.salvate;
     if (v.proposta) out.proposta = v.proposta;
     if (v.evento) out.evento = v.evento;
+    // Il testo di una trascrizione è costato: riaperta, la chat lo ridà (#1815.1). Il tetto è tre ore di parlato fitto.
+    if (v.type === 'TRASCRIVI_MEDIA' && typeof v.trascritto === 'string' && v.trascritto) out.trascritto = v.trascritto.slice(0, 400000);
     if (v.partita) out.partita = true;
     if (v.riprova) out.riprova = true;
     if (v.no) out.no = true;
