@@ -478,7 +478,7 @@ async function controllaAncora(tag, info) {
   const ancora = await dip.leggiAncora(tag);
   const a = R.esitoAncora({ file: R.fileDaAncorare(info), ancora });
   if (a.esito === 'illeggibile') throw new Error(`aggiornamento rimandato: l'àncora di ${tag} adesso non si legge`);
-  if (a.esito === 'manca') throw rifiutoDelCancello(`release ${tag} rifiutata: il server non ha ancorato i suoi file`, info);
+  if (a.esito === 'manca') throw Object.assign(new Error(`aggiornamento rimandato: ${tag} non è ancora ancorata dal server`), { nonPronta: true });
   if (a.esito === 'diversa') {
     const nome = String(JSON.stringify(a.nome === undefined ? null : a.nome)).slice(0, 120);
     throw rifiutoDelCancello(`release ${tag} rifiutata: ${nome} non ha l'impronta ancorata dal server`, info);
