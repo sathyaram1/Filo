@@ -84,6 +84,9 @@ test('il sito o la pagina dove si cambia la password arrivano al modello', () =>
     'voglio cambiare la password su YouTube', 'ho cambiato la password su YouTube', 'come cambio la password su YouTube?', 'come cambio la password in PayPal?',
     'come cambio la password in «Impostazioni di sistema»?', 'Per cambiare la password vai su «Impostazioni» e premi «Salva»',
     'Per cambiare la password vai su YouTube', 'metti la password in OneDrive', 'imposta la password a 12 caratteri',
+    'devo cambiare la password in PayPal, come faccio?', 'non riesco a impostare la password in WhatsApp', 'puoi cambiarmi la password in PayPal?',
+    'il cambio della password in PayPal non funziona', 'cambio password in LinkedIn', 'sostituisci la password con FaceID',
+    'metti una password a contratto.pdf', 'imposta una password a Bilancio2024.xlsx', 'aggiorna la password in config.js', 'reimposta la password a mario.rossi',
     'cambierò il pin nel 2027', 'ti passo la password a voce', 'le impostazioni della password in banca',
   ]) assert.equal(P.oscura(t), t, t);
 });
