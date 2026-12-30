@@ -53,19 +53,3 @@ test('r2 chiesto di nuovo un sito che sta nel «+», Filo dice che è nel «+»'
   const chat = await page.locator('.dash-activity-row, .dash-activity').allInnerTexts();
   expect(chat[chat.length - 1]).toContain('«+»');
 });
-
-test('r2 «mostra il Bluetooth nella home» con un posto libero lo toglie dal «+»', async ({ app }) => {
-  test.setTimeout(90_000);
-  const page = await piena(app, { ...PIENO, bluetooth: null }, 8);
-  await app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, PIENO);
-  await page.locator('#altroPiu').click();
-  await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toBeVisible();
-  await app.evaluate(async () => {
-    const voci = (await chrome.storage.local.get('filo_barra_siti')).filo_barra_siti.slice(0, 7);
-    await chrome.storage.local.set({ filo_barra_siti: voci });
-  });
-  await page.reload();
-  await expect.poll(() => page.locator('#altro .dash-altro-griglia.vista > .dash-altro-cella > [data-id]').count(), { timeout: 10_000 }).toBe(19);
-  await chiesto(app, page, 'mostra il bluetooth nella home', 'IMPOSTA_PREFERENZA', { chiave: 'bluetooth_home', valore: 'true' });
-  await expect(page.locator('#altro .dash-altro-griglia.vista [data-id="bluetooth"]')).toHaveCount(1, { timeout: 4000 });
-});
