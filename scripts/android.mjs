@@ -32,7 +32,8 @@ const tempoFinito = () => Date.now() >= FINE;
 // Un lancio di Gradle scopre uno strato di dipendenze: oggi ne servono una quarantina.
 const GIRI_DI_SCOPERTA = 200;
 const USO = `Uso: npm run android:prepara [-- --aggiorna-verifica]
-     npm run android:test | android:immagini | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]`;
+     npm run android:test | android:immagini | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]
+     npm run android:costruisci -- play   (il pacchetto per il Play Store)`;
 
 // Non oltre la 22: dalla 23 sdkmanager è un programma nativo, che scarica da altri indirizzi e manda dati d'uso.
 const STRUMENTI = {
