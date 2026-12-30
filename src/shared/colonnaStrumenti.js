@@ -171,7 +171,7 @@
       e.preventDefault();
       e.stopPropagation();
       const b = e.target.closest('[data-elemento]');
-      if (b) menu(e, b.dataset.elemento, b);
+      menu(e, b ? b.dataset.elemento : '');
     });
 
     // ── clic e trascinamento ────────────────────────────────────────────────
