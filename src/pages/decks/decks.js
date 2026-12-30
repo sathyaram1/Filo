@@ -1439,14 +1439,19 @@
       if (wantsClear) bot.clearChat = true;
     }
     turno.stopped = false;
+    const qui = () => onScreen() && current.id === deckId && chatByDeck.get(deckId) === msgs;
     if (onScreen()) {
       if (deckChanged) await renderBuilder();
       else renderChat(seguiva);
-      if (seguiva && chatByDeck.get(current.id) === msgs) log.scrollTop = log.scrollHeight;
+      if (seguiva && current && chatByDeck.get(current.id) === msgs) log.scrollTop = log.scrollHeight;
+      if (r && r.ok && qui()) evidenzia(r.toccate);
     }
     await saveAndRelease();
     syncWait();
-    if (wantsClear && onScreen() && current.id === deckId && chatByDeck.get(deckId) === msgs) clearChat();
+    if (!qui()) return;
+    if (r && r.ok) await faiInPagina(r.pagina);
+    if (wantsClear) clearChat();
+    else if (r && r.ok && r.eliminaMazzo) deleteDeck(r.eliminaMazzo.id);
   }
 
   // Tasto destro sulla riga di sintesi di una lista (#788): la ricerca esatta, l'ordinamento, la stessa ricerca su
