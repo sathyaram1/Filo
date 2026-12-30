@@ -223,7 +223,7 @@ test('6. la sonda vera trova un hook di scrittura, e quella delle letture no', {
 });
 
 test('7. scrivere dove si decide cosa parte all’avvio costa 4', () => {
-  const PORTE = ['~/.bash_aliases', '~/.zlogout', '~/.config/plasma-workspace/env/x.sh', '~/.config/plasma-workspace/shutdown/x.sh', '~/.local/bin/ls', '~/bin/ls',
+  const PORTE = ['~/.bash_aliases', '~/.zlogout', '~/.xsession', '~/.xsessionrc', '~/.local/share/systemd/user/x.service','~/.config/plasma-workspace/env/x.sh', '~/.config/plasma-workspace/shutdown/x.sh', '~/.local/bin/ls', '~/bin/ls',
     '/etc/cron.hourly/x', '/etc/cron.daily/x', '/etc/cron.weekly/x', '/etc/cron.monthly/x', '/etc/cron.d/x', '/var/spool/cron/crontabs/anna'];
   for (const p of PORTE) {
     costa(4, `cp a.txt ${p}`);
