@@ -51,7 +51,7 @@ internal class Raccolta(private val servizi: Servizi, private val agenda: Agenda
         }
     }
 
-    /** Una pagina che il modello non sa leggere non ferma per sempre quelle dopo: al terzo guasto si passa oltre. */
+    /** Una notifica che il modello non sa leggere non ferma per sempre quelle dopo: al terzo guasto si passa oltre. */
     suspend fun leggi() {
         var guasti = 0
         while (true) {
