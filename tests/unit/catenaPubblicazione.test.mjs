@@ -98,8 +98,98 @@ describe('i segreti si leggono solo dentro l\'ambiente rilascio', () => {
     const rel = WORKFLOW.find((w) => w.nome === 'release.yml');
     assert.ok(rel, 'manca release.yml');
     const per = Object.fromEntries(jobs(rel.testo).map((j) => [j.nome, ambiente(j.testo)]));
-    for (const n of ['scegli', 'release', 'release-mac', 'release-linux']) {
+    for (const n of ['scegli', 'avviso-cancello', 'release', 'release-mac', 'release-linux']) {
       assert.equal(per[n], AMBIENTE, `il job ${n} di release.yml deve stare nell'ambiente ${AMBIENTE}`);
+    }
+  });
+});
+
+// #1139.1: le prove sono codice che nessuna fusione legge per intero. Dove girano possono riscrivere i file che girano
+// dopo e leggere quello che il job ha in mano: lì niente segreti, ambiente o scrittura.
+// Gli strumenti si riconoscono dal file; i comandi generici solo a inizio comando, perché il testo di un avviso li nomina.
+const STRUMENTI_DI_PROVA = /scripts\/(?:unit-con-riprova|run-unit-tests|rossi-sulla-punta|test-importanti)\.mjs/;
+const COMANDO_DI_PROVA = new RegExp(String.raw`(?:^|&&|\|\||[;|(\x60!]|\b(?:then|do|else|if|while|until|exec|time)\b|\brun:)\s*` +
+  String.raw`(?:[A-Za-z_]\w*=(?:\$\{\{[^}]*\}\}|\S)*\s+)*(?:xvfb-run(?:\s+-\S+)*\s+)?(?:npx\s+)?` +
+  String.raw`(?:playwright test|npm (?:run )?test|node --test)\b`, 'm');
+
+/** Le righe di permesso che un job vede: le sue se le dichiara, se no quelle del workflow. */
+function permessi(testoWorkflow, testoJob) {
+  const blocco = (testo, rientro) => {
+    const righe = senzaCommenti(testo).split('\n');
+    const i = righe.findIndex((r) => new RegExp(`^ {${rientro}}permissions:`).test(r));
+    if (i < 0) return null;
+    const fine = righe.slice(i + 1).findIndex((r) => !new RegExp(`^ {${rientro + 2}}\\S`).test(r));
+    return [righe[i].replace(/^\s*permissions:/, ''), ...righe.slice(i + 1, fine < 0 ? undefined : i + 1 + fine)]
+      .map((r) => r.replace(/\s+#.*$/, '').trim()).filter(Boolean);
+  };
+  return blocco(testoJob, 4) ?? blocco(testoWorkflow.split(/^jobs:\s*$/m)[0], 0) ?? ['predefinito del repo: write'];
+}
+
+function proveScoperte(testo) {
+  return jobs(testo).filter((j) => {
+    const t = senzaCommenti(j.testo);
+    return STRUMENTI_DI_PROVA.test(t) || COMANDO_DI_PROVA.test(t);
+  }).flatMap((j) => {
+    const problemi = [...new Set(segreti(j.testo))].map((s) => `legge ${s}`);
+    if (ambiente(j.testo) !== null) problemi.push(`sta nell'ambiente «${ambiente(j.testo)}»`);
+    problemi.push(...permessi(testo, j.testo).filter((p) => /\bwrite\b|write-all/.test(p)).map((p) => `può scrivere (${p})`));
+    return problemi.map((x) => `${j.nome} fa girare prove e ${x}`);
+  });
+}
+
+describe('le prove girano dove non ci sono chiavi né permessi di scrittura', () => {
+  for (const { nome, testo } of WORKFLOW) {
+    test(`${nome}: chi fa girare prove non ha segreti, ambiente né scrittura`, () => {
+      assert.deepEqual(proveScoperte(testo), [],
+        `in ${nome} una prova potrebbe riscrivere quello che gira dopo con le chiavi, o leggerle: le prove vanno in un job a parte`);
+    });
+  }
+
+  test('la regola riconosce le prove accanto alle chiavi, e non il testo di un avviso che le nomina', () => {
+    const wf = (cima, lavoro, run) => `on: workflow_dispatch\n${cima}jobs:\n  lavoro:\n    runs-on: windows-latest\n${lavoro}    steps:\n      - name: x\n        run: |\n          ${run}\n`;
+    const UNIT = 'node scripts/unit-con-riprova.mjs --registro unit.log';
+    const LEGGE = 'permissions:\n  contents: read\n';
+    const SCRIVE = 'permissions:\n  contents: write            # pubblicare\n';
+    const conta = (...a) => proveScoperte(wf(...a)).length;
+    assert.equal(conta(SCRIVE, '    environment: rilascio\n', UNIT), 2, 'ambiente e scrittura ereditata');
+    assert.equal(conta('', '', UNIT), 1, 'senza permessi dichiarati vale il predefinito del repo');
+    assert.equal(conta('', '    permissions: write-all\n', UNIT), 1);
+    assert.equal(conta(LEGGE, '    env:\n      K: ${{ secrets.FILO_BUILD_PASSPHRASE }}\n', UNIT), 1);
+    assert.equal(conta(SCRIVE, '    permissions:\n      contents: read\n', UNIT), 0, 'i permessi del job valgono su quelli del workflow');
+    for (const comando of ['npm run test:unit', 'if npm test; then echo ok; fi', 'OUT=$(node --test tests/unit/a.test.mjs)',
+      'A=1 xvfb-run -a npx playwright test --shard=1/4', 'VERDI="$(node scripts/rossi-sulla-punta.mjs unit.log)"']) {
+      assert.equal(conta(LEGGE, '    environment: rilascio\n', comando), 1, `non vista: ${comando}`);
+    }
+    assert.equal(conta(LEGGE, '    environment: rilascio\n', 'P="Le prove (i cammini, npm run test:importanti) sono rosse"'), 0);
+  });
+
+  const rel = WORKFLOW.find((w) => w.nome === 'release.yml').testo;
+  const per = Object.fromEntries(jobs(rel).map((j) => [j.nome, senzaCommenti(j.testo)]));
+  const condizione = (n) => (per[n].match(/^ {4}if:\s*(.+)$/m) || [])[1] || '';
+  const corsa = (result, outputs, cancellata = false) => ({ cancellata, needs: { scegli: { result: 'success', outputs: { sha: 'a'.repeat(40) } }, cancello: { result, outputs } } });
+
+  test('release.yml: si pubblica solo col cancello verde e qualcosa di nuovo', () => {
+    assert.match(per.cancello, /unit-con-riprova\.mjs/);
+    assert.match(per.release, /^ {4}needs:\s*\[[^\]]*\bcancello\b/m);
+    const parte = (...a) => valutaCondizione(condizione('release'), corsa(...a));
+    assert.equal(parte('success', { should_release: 'true', unit: 'success' }), true);
+    assert.equal(parte('success', { should_release: 'true', unit: 'failure' }), false, 'unit rossi tollerati: si pubblicherebbe');
+    assert.equal(parte('failure', { should_release: 'true', unit: 'success' }), false);
+    assert.equal(parte('success', { should_release: 'false', unit: 'skipped' }), false, 'niente di nuovo: niente numero di versione');
+    assert.equal(parte('skipped', {}), false);
+  });
+
+  test('release.yml: il cancello rosso apre il feedback in un job che non installa niente', () => {
+    const avvisa = (...a) => valutaCondizione(condizione('avviso-cancello'), corsa(...a));
+    assert.equal(avvisa('failure', { unit: 'failure' }), true, 'un cancello rosso senza feedback ferma le pubblicazioni in silenzio');
+    assert.equal(avvisa('success', { unit: 'success' }), false);
+    assert.equal(avvisa('failure', { unit: 'failure' }, true), false);
+    assert.doesNotMatch(per['avviso-cancello'], /npm-ci-ritenta|^\s*(?:run:\s*)?(?:npm|npx|yarn|pnpm)\s/m, 'chi legge la parola d\'ordine non esegue dipendenze');
+  });
+
+  test('release.yml: quello che esce dal cancello non entra nei comandi dei job con le chiavi', () => {
+    for (const [n, testo] of Object.entries(per).filter(([, t]) => segreti(t).length)) {
+      assert.doesNotMatch(testo.slice(testo.search(/^ {4}steps:/m)), /needs\.cancello\.outputs/, `${n}: un'uscita del job delle prove scritta in un comando diventa codice`);
     }
   });
 });
