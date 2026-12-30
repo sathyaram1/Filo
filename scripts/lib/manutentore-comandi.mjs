@@ -434,7 +434,7 @@ export const COMANDI = Object.freeze({
       return fatto;
     },
   },
-  nota: { vuoleArg: true, valida: ([, a]) => num(a, 'nota'), esegui: notaOSblocco },
+  nota: { vuoleArg: true, valida: ([, a]) => rif(a, 'nota'), esegui: notaOSblocco },
   sblocca: {
     valida(argv) { const q = richiestaSblocca(argv.slice(1)); return q.ok ? '' : q.motivo; },
     // Lo sblocco dell'owner (#1961) resta: senza una chiave di classe passa dal canale dell'owner.
