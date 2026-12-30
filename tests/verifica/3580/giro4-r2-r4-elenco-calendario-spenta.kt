@@ -6,6 +6,7 @@ package red.filo.app.aree.impegni
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Instances
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
