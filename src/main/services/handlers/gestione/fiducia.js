@@ -69,6 +69,32 @@ module.exports = function registraFiducia(on, ctx) {
     return { ok: true, fiducia: r.fiducia === 'fidato' ? 'fidato' : 'non_fidato', radici: Array.isArray(r.radici) ? r.radici : [] };
   }));
 
+  // I non fidati di prima di #4388: elenco, gesto unico e annulla. Il main passa la forma, cosa segnare lo rigiudica il server.
+  const lista = (v) => (Array.isArray(v) ? v : []);
+  const testo = (v) => String(v || '').trim();
+  const righeDi = (v) => lista(v).map((x) => ({ id: testo(x?.id), impronta: testo(x?.impronta) })).filter((x) => x.id && x.impronta);
+  const ARRETRATO = {
+    elenco: () => ({ op: 'arretrato' }),
+    segna: (msg) => { const righe = righeDi(msg.righe); return righe.length ? { op: 'segnaArretrato', righe } : null; },
+    annulla: (msg) => {
+      const ids = lista(msg.ids).map(testo).filter(Boolean);
+      return ids.length && Number(msg.il) > 0 ? { op: 'annullaArretrato', ids, il: Number(msg.il) } : null;
+    },
+  };
+  on(MSG.FIDUCIA_ARRETRATO, ownerOnly(async (msg) => {
+    const data = Object.hasOwn(ARRETRATO, testo(msg?.op)) ? ARRETRATO[testo(msg.op)](msg) : null;
+    if (!data) return { ok: false, error: 'Manca cosa segnare o annullare.' };
+    const { r, error } = await chiamaFiducia(data);
+    if (error) return { ok: false, error };
+    if (r && r.reason === 'op_sconosciuta') return { ok: false, error: 'Il server non sa ancora farlo: arriva col prossimo aggiornamento del server.' };
+    if (!r || r.ok === false) return { ok: false, error: (r && (r.detail || r.reason)) || 'Il server non ha risposto.' };
+    if (msg.op === 'annulla') return { ok: true, annullati: lista(r.annullati).map(testo) };
+    if (msg.op === 'segna') {
+      return { ok: true, il: Number(r.il) || 0, segnati: lista(r.segnati).map(testo), saltati: lista(r.saltati).map((x) => ({ id: testo(x?.id), perche: testo(x?.perche) })) };
+    }
+    return { ok: true, fidati: lista(r.fidati).map((x) => ({ id: testo(x?.id), impronta: testo(x?.impronta), perche: lista(x?.perche).map(testo) })), ignoti: righeDi(r.ignoti) };
+  }));
+
   // Ramo e note di un lavoro dichiarati fidati com'erano (#2258): il main passa solo la forma; cosa e se lo decide il server.
   const SHA_RE = /^[0-9a-f]{40}$/;
   function vistoDi(v) {

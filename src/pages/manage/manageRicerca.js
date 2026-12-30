@@ -44,6 +44,7 @@
       if (mgReevalBar)     mgReevalBar.hidden = true;
       if (mgAlignedBar)    mgAlignedBar.hidden = true;
       if (FILA) FILA.mostraSelettore(false);
+      pagina.disegnaNatiFidati();
     }
 
     function openSearch() {

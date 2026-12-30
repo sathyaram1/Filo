@@ -13,7 +13,6 @@ const FB = globalThis.SN_FEEDBACK;
 
 const campi = (fiducia, radici) => ({ fields: Object.assign(fiducia ? { fiducia: { stringValue: fiducia } } : {}, radici ? { radici: { arrayValue: { values: radici.map((r) => ({ stringValue: r })) } } } : {}) });
 const risposta = (status, corpo) => ({ ok: status >= 200 && status < 300, status, json: async () => corpo });
-const MOTIVO_IGNOTA = 'ripreso il ramo claude/x: scritto da un biglietto sporco, o con un buco';
 const sporco = (voci) => ({ fp: 'f'.repeat(64), fiducia: 'non_fidato', stato: { sporcatoDa: voci } });
 
 test('leggiNascita aspetta che il server scriva la fiducia, poi la dice con le radici', async () => {
@@ -45,28 +44,26 @@ test('leggiNascita: oltre il tetto o davanti a un rifiuto torna null, senza rest
   assert.equal(nascitaDaCampi({ fiducia: { stringValue: 'boh' } }), null);
 });
 
-test('l’avviso con ignota dice che nessun timbro la toglie, e il perché è la lettura che l’ha portata', () => {
-  const b = sporco([{ motivo: 'letta D-181', radici: ['esterno:#1'] }, { motivo: MOTIVO_IGNOTA, radici: ['ignota'] }]);
-  const a = avvisoDiNascita({ nato: { fiducia: 'non_fidato', radici: ['feedback:x', 'ignota'] }, biglietto: b });
-  assert.match(a, /non sa nominare/);
-  assert.match(a, /nessun timbro la toglie/);
-  assert.match(a, /Resta non fidato/);
-  assert.ok(a.includes(MOTIVO_IGNOTA), a);
-  assert.ok(!a.includes('letta D-181'), `il perché di ignota è solo la lettura che l'ha portata: ${a}`);
+test('#4388: fidato dopo il web, o senza biglietto, dice che non vale come scritto dall’owner e perché', () => {
+  const nato = { fiducia: 'fidato', radici: ['web:#1'] };
+  const web = /^Nasce fidato: niente giudici\. Non vale come scritto dall’owner, perché la sessione ha letto il web/;
+  const fp = 'f'.repeat(64);
+  assert.match(avvisoDiNascita({ nato, biglietto: { fp, fiducia: 'fidato', stato: { lettureEsterne: true } } }), web);
+  assert.match(avvisoDiNascita({ nato, biglietto: { fp, fiducia: 'fidato', esterneInAttesa: 1 } }), web);
+  assert.match(avvisoDiNascita({ nato, biglietto: null }), /non trovo il biglietto/);
+  assert.equal(avvisoDiNascita({ nato, biglietto: { fp, fiducia: 'fidato', stato: {} } }), 'Nasce fidato: niente giudici.');
 });
 
-test('l’avviso senza ignota dice che «Segna fidato» lo fa fidato, e perché nasce non fidato', () => {
+test('l’avviso dice che «Segna fidato» lo fa fidato, e perché nasce non fidato', () => {
   const b = sporco([{ motivo: 'letta D-181', radici: ['esterno:#1'] }, { motivo: 'WebFetch pagina', radici: ['web:#2'] }]);
   const a = avvisoDiNascita({ nato: { fiducia: 'non_fidato', radici: ['feedback:x', 'web:#2'] }, biglietto: b });
   assert.match(a, /^Nasce non fidato perché la sessione ha letto «WebFetch pagina»; «letta D-181»/);
   assert.match(a, /Segna fidato» lo fa fidato/);
-  assert.doesNotMatch(a, /nessun timbro/);
-  assert.equal(avvisoDiNascita({ nato: { fiducia: 'fidato', radici: [] }, biglietto: b }), 'Nasce fidato: niente giudici.');
 });
 
-test('il perché: senza biglietto, con lo sporco rimasto sul PC, con più letture di quante se ne dicono', () => {
-  assert.match(perche(null), /non trovo il biglietto/);
-  assert.match(perche({ fp: 'f'.repeat(64), inAttesa: 1 }), /non l’ha ancora ricevuta/);
+test('il perché: senza biglietto, con la lettura rimasta sul PC, con più letture di quante se ne dicono', () => {
+  assert.equal(perche(null), '');
+  assert.match(perche({ fp: 'f'.repeat(64), inAttesa: 1 }), /non ha ancora ricevuto/);
   const tante = sporco(['a', 'b', 'c', 'd', 'e'].map((m) => ({ motivo: `letto ${m}`, radici: [] })));
   assert.match(perche(tante), /«letto e»; «letto d»; «letto c» e altre 2 cose$/);
   const lungo = perche(sporco([{ motivo: 'x'.repeat(400), radici: [] }]));
@@ -75,7 +72,8 @@ test('il perché: senza biglietto, con lo sporco rimasto sul PC, con più lettur
 
 test('il server non ha ancora scritto: lo dice, con quello che il biglietto fa aspettare', () => {
   assert.match(avvisoDiNascita({ nato: null, biglietto: { fp: 'f'.repeat(64), fiducia: 'fidato' } }), /non ha ancora scritto.*nasce fidato/);
-  assert.match(avvisoDiNascita({ nato: null, biglietto: null }), /nasce non fidato/);
+  assert.match(avvisoDiNascita({ nato: null, biglietto: null }), /nasce fidato/);
+  assert.match(avvisoDiNascita({ nato: null, biglietto: { fp: 'f'.repeat(64), fiducia: 'non_fidato' } }), /nasce non fidato/);
 });
 
 test('claude-feedback dice alla nascita la fiducia che il server ha scritto, col perché', async () => {
@@ -93,6 +91,5 @@ test('claude-feedback dice alla nascita la fiducia che il server ha scritto, col
   assert.deepEqual(chiesti, [['nuovo', 'tok-test']], 'rilegge il feedback appena aperto, col token dell’owner');
   const testo = righe.join('\n');
   assert.match(testo, /#3138 aperto/);
-  assert.match(testo, /Nasce non fidato, con una provenienza che il server non sa nominare/);
-  assert.match(testo, /Resta non fidato/);
+  assert.match(testo, /Nasce non fidato.*Segna fidato/);
 });

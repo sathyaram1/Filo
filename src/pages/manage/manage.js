@@ -207,7 +207,7 @@
     'fiduciaScritta', 'titoloFiducia', 'titoloTogliFiducia', 'reflectFiducia', 'impostaFiducia',
     'caricaAttesiFuori', 'testoStatiAttese', 'attesaBadgeHtml', 'reflectAttese', 'accodaAttese', 'apriCasellaAttese',
     'reflectAssorbite',
-    'apriMenu', 'closeSortMenu',
+    'apriMenu', 'closeSortMenu', 'menuRiga', 'descriviRiga', 'clicSuRiga', 'disegnaNatiFidati',
     'leggiSegno', 'disegnaSegnoTestata', 'aggiornaBottoneSegno', 'chiudiConfermaSegno', 'disegnaSegnoMittente',
     'verdictByName', 'renderThread',
     'openDetail', 'reflectManage', 'setManageMsg', 'setActionMsg', 'openSidebar', 'closeSidebar', 'segnaForma',
@@ -488,6 +488,7 @@
   monta(window.SN_MANAGE_FIDUCIA.init(pagina));
   monta(window.SN_MANAGE_ATTESE.init(pagina));
   monta(window.SN_MANAGE_MENU_LISTA.init(pagina));
+  monta(window.SN_MANAGE_NATI_FIDATI.init(pagina));
   monta(window.SN_MANAGE_MITTENTE.init(pagina));
   monta(window.SN_MANAGE_CONVERSAZIONE.init(pagina));
   monta(window.SN_MANAGE_DETTAGLIO.init(pagina));

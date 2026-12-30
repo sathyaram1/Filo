@@ -338,7 +338,7 @@ export function schedeDelGiro(schede, perNum, { priorita = null, turno = null } 
  */
 export async function domandeFerme(cred, indice, ordine = []) {
   try {
-    const { nonFidate, motivoNonFidate } = await import('./domande-lette.mjs');
+    const { nonFidate, motivoNonFidate, lettiDi } = await import('./domande-lette.mjs');
     const r = await chiama(cred, 'domande');
     if (r.ok === false) return `Non so quali domande fermano un feedback: ${rifiuto(r)}.`;
     const righe = righeDomandeFerme(r.domande, { indice, ordine });
@@ -346,7 +346,7 @@ export async function domandeFerme(cred, indice, ordine = []) {
     const nf = nonFidate(ferme);
     if (nf.length) {
       const { rigaSporco } = await import('./biglietto-locale.mjs');
-      console.error(await rigaSporco('contesto del manutentore', [motivoNonFidate(nf)]));
+      console.error(await rigaSporco('contesto del manutentore', [motivoNonFidate(nf)], { letti: lettiDi(nf) }));
     }
     return righe;
   } catch (e) {

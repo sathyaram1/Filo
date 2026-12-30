@@ -690,7 +690,7 @@ async function consegnaRegistro(biglietto, data) {
   return deliver(biglietto, 'registro', data);
 }
 
-/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, il server la fa non fidata e riservata. */
+/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, la domanda nasce riservata e non vale come scritta dall'owner. */
 async function segretoLocale() {
   const { perScrivere } = await import('./lib/biglietto-locale.mjs');
   return perScrivere();
@@ -742,8 +742,8 @@ export async function esegui(argv, io = {}) {
   };
   const conChiave = () => cred && cred.tipo !== 'admin';
   const parla = (data) => (conChiave() ? chiamaChiave(data, cred.passphrase) : chiama(data));
-  // Ogni scrittura prende il biglietto da qui, che lo nega a una sessione con sporco o segno rimasti in locale e dice
-  // perché (#2983): la sentinella domandaElencoPulito.test.mjs lo controlla comando per comando.
+  // Ogni scrittura prende il biglietto da qui: lo nega, e dice perché, a una sessione con letture rimaste in locale, e
+  // ferma la scrittura se una può essere di un testo non fidato (#2983, #4388): la sentinella domandaElencoPulito.test.mjs lo controlla comando per comando.
   const perScrivere = async () => {
     const p = await bigliettoLocale();
     if (!p || typeof p !== 'object') return String(p || '');

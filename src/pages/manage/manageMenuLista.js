@@ -95,7 +95,9 @@
     }
 
     // Tasto destro su una scheda: quello che si fa su una pratica senza aprirla (#908).
-    mgList.addEventListener('contextmenu', (e) => {
+    // `altre(fb)`: le voci in più di un'altra lista della colonna.
+    mgList.addEventListener('contextmenu', (e) => menuRiga(e));
+    function menuRiga(e, altre = () => []) {
       const item = e.target.closest('.mg-item[data-id]');
       const fb = item && pagina.allFeedbacks.find((f) => f._id === item.dataset.id);
       if (!fb) return;
@@ -135,6 +137,7 @@
       if (pagina.isAdmin && MR.fiduciaTogliCheck(fb, pagina.allFeedbacks).ok) {
         voci.push({ testo: '🤝 Togli fiducia', titolo: titoloTogliFiducia(fb), azione: () => { if (pagina.selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, false); } });
       }
+      voci.push(...altre(fb));
       if (num) {
         voci.push({
           testo: `Copia #${num}`,
@@ -144,10 +147,10 @@
         });
       }
       apriMenu(e.clientX, e.clientY, voci, { elemento: item });
-    });
+    }
 
     return {
-      apriMenu, closeSortMenu,
+      apriMenu, closeSortMenu, menuRiga,
       get scrollDelGiroAt() { return scrollDelGiroAt; },
       set scrollDelGiroAt(v) { scrollDelGiroAt = v; },
     };

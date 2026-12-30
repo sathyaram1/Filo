@@ -96,7 +96,7 @@ export async function chiamaOwner(data, { fetchImpl = fetch } = {}) {
   return body.result || {};
 }
 
-/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, il server lo fa non fidato e riservato. */
+/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, nasce riservato e non vale come scritto dall'owner. */
 async function segretoLocale() {
   const { perScrivere } = await import('./lib/biglietto-locale.mjs');
   return perScrivere();
@@ -130,7 +130,7 @@ export async function esegui(argv, io = {}) {
   const a = leggiArgomenti(argv);
   if (a.errore) { errore(`RIFIUTATO: ${a.errore}`); return 1; }
   // Col token del proprietario il server non distingue una sessione dall'owner: la sessione lo dice, col suo biglietto.
-  // Una scrittura lo prende da bigliettoLocale, che lo nega con sporco o segno rimasti in locale e dice perché (#2983).
+  // Una scrittura lo prende da bigliettoLocale, che con letture rimaste in locale lo nega o ferma la scrittura (#2983, #4388).
   const daSessione = async ({ lettura = false } = {}) => {
     let s = '';
     if (lettura) s = String((await bigliettoLettura()) || '');

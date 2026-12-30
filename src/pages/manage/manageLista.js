@@ -11,7 +11,7 @@
       mostraSezioni, aggiornaFiltroFiducia, applySortMode, setListHead, updateTabCounts, opzSezioni, ordineInVigore,
       caricaAttesiFuori, loadHitCap, updateReevalBar, updateAlignedBar, updateFidatiBar, authorIconHtml, esc,
       segnoFermataHtml, statePublicHtml, localBadgeHtml, ritiratoBadgeHtml, attesaBadgeHtml, domandaBadgeHtml,
-      priorityDotsHtml, fiduciaSegnoHtml, fermoRestaLocale, workStateHtml, setManageMsg,
+      priorityDotsHtml, fiduciaSegnoHtml, fermoRestaLocale, workStateHtml, setManageMsg, disegnaNatiFidati,
     } = pagina;
 
     const TAB_EMPTY = {
@@ -26,16 +26,17 @@
     // sezione, perché nessuna sezione è stata scelta.
     const SENZA_SEZIONI_LABEL = 'Segnalazioni';
 
-    mgList.addEventListener('click', (e) => {
+    mgList.addEventListener('click', (e) => clicSuRiga(e, RIGHE));
+    function clicSuRiga(e, righe) {
       const item = e.target.closest('.mg-item');
       if (!item || e.target.closest('.mg-dot')) return;
-      const fb = item.classList.contains('mg-item--result') ? null : RIGHE.voceDi(item);
+      const fb = item.classList.contains('mg-item--result') ? null : righe.voceDi(item);
       if (!fb) { if (item.dataset.id) openDetail(item.dataset.id); return; }
       const dom = e.target.closest('.mg-domanda-badge[data-domanda]');
       if (dom) { apriDomandaDelFeedback(dom.dataset.domanda, fb._id); return; }
       if (pagina.currentTab === 'waiting' && !pagina.searchMode && sezioniAttendibili() && statoLeggibile(fb)) { apriFermoSullOwner(fb); return; }
       openDetail(fb._id);
-    });
+    }
 
     // ── Rendering colonna sinistra ────────────────────────────────────────────
     let disegni = 0;
@@ -159,6 +160,7 @@
       // È QUI che l'owner mette in coda in blocco i blu (scrive `todo` su ciascuno).
       updateAlignedBar();
       updateFidatiBar();
+      disegnaNatiFidati();
 
       // Dato non arrivato: il riquadro vuoto non può dire «qui non c'è niente», perché non lo
       // sappiamo. È la cautela dei numeri (#495) applicata alle parole.
@@ -263,7 +265,7 @@
     }
 
     return {
-      LIST_TABS, RIGHE, renderList, apriDomandaDelFeedback,
+      LIST_TABS, RIGHE, renderList, apriDomandaDelFeedback, descriviRiga, clicSuRiga,
       get disegni() { return disegni; },
     };
   }
