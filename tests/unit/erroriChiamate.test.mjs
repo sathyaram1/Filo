@@ -42,7 +42,7 @@ test('l’errore HTTP della chiamata resta detto come prima', () => {
 });
 
 test('il cancello d’owner e i 404 a mano dei gestori non leggono uno stato del rinnovo', () => {
-  const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'auth.js'), 'utf8');
+  const src = sorgenteGestione();
   assert.match(src, /error: fraseAccesso\(e\) \|\| e\?\.message/);
   // Nessun formattatore rimasto nel gestore: la regola sta in erroriChiamate.js.
   assert.doesNotMatch(src, /function errore(Segno|Domande|Crediti|Compiti)\(/);
