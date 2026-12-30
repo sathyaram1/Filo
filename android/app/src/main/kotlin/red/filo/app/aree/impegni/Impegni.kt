@@ -88,8 +88,6 @@ object Impegni : Area {
         )
     }
 
-    private fun inizioDelMese() = LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).millis
-
     private const val INGRESSO = 960L
     private const val USCITA = 96L
 
