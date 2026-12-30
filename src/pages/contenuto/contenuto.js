@@ -360,11 +360,11 @@
     html.style.setProperty('--cs-destra', `${Math.round(largo)}px`);
   }
   let seguito = null;
-  const guarda = new MutationObserver(() => {
+  const bordo = new MutationObserver(() => {
     const a = pannelloAiuto();
     if (a && a !== seguito) {
       seguito = a;
-      guarda.observe(a, { attributes: true, attributeFilter: ['class', 'style'] });
+      bordo.observe(a, { attributes: true, attributeFilter: ['class', 'style'] });
       for (const ev of ['transitionend', 'animationend']) a.addEventListener(ev, (e) => { if (e.target === a) faiPosto(); });
     }
     faiPosto();
