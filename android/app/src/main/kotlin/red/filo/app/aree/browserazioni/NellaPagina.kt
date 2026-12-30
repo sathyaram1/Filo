@@ -15,6 +15,8 @@ internal data class Tasto(
     val valori: List<Pair<String, String>> = emptyList(),
     /** Il sito a cui va, se non è quello della pagina. */
     val verso: String = "",
+    /** Le persone a cui va, quando dai valori non si capisce: una frase intera. */
+    val aChi: String = "",
     val importo: String = "",
     val cosa: String = "",
     /** Cambia se cambia anche una sola parola di ciò che sta qui sopra. */
