@@ -429,6 +429,15 @@
         el.appendChild(t);
         return;
       }
+      if (x.correggibile === true) {
+        const campo = doc.createElement('textarea');
+        campo.className = 'sn-confirm-input sn-confirm-campo';
+        campo.value = String(x.citazione);
+        campo.setAttribute('aria-label', 'Il testo che parte: puoi correggerlo');
+        campo.addEventListener('input', () => { x.citazione = campo.value; });
+        el.appendChild(campo);
+        return;
+      }
       const q = doc.createElement('div');
       q.className = 'sn-confirm-quote';
       for (const v of Array.isArray(x.elenco) ? x.elenco : [x.citazione]) {
