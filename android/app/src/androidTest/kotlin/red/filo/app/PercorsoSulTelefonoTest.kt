@@ -146,6 +146,10 @@ class PercorsoSulTelefonoTest {
         val salvata = servizi.lavoriSuiDati.salvataggio.value
         assertTrue((salvata as? Salvataggio.NonRiuscito)?.frase.orEmpty(), salvata is Salvataggio.Fatto)
         ricordo.edit(commit = true) { putString("quattro", quattro.joinToString("\n")) }
+        // Suona mentre il telefono si riaccende: deve sentirsi prima del codice.
+        shell("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
+        val messo = runBlocking { promemoria("metti_promemoria").esegui(JSONObject().put("cosa", "Prova del riavvio").put("avviso", LocalDateTime.now().plusMinutes(2).toString().take(16)).put("impegno", LocalDateTime.now().plusMinutes(40).toString().take(16))) }
+        assertTrue(messo.frase, messo is EsitoAzione.Fatta)
         misura("prima metà del percorso: ${(SystemClock.uptimeMillis() - inizio) / 1000} s")
     }
 
