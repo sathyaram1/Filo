@@ -130,7 +130,7 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, portachiavi = null, 
     const a = attesa;
     attesa = null;
     const f = percorso();
-    if (!a || !f) return;
+    if (!a || !f || (portachiavi && !portachiavi.disponibile())) return;
     scritture += 1;
     try {
       const vive = a.righe.size;
