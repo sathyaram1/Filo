@@ -183,8 +183,10 @@
       tira = null;
     }
     const sotto = (x, y) => {
-      const el = document.elementFromPoint(x, y);
+      const el = radice.elementFromPoint(x, y);
       if (!el || !colonna.contains(el) || el.closest('.cs-altri')) return { fuori: !el || !colonna.contains(el) };
+      const nelPiu = el.closest('.cs-piu');
+      if (nelPiu) return { fuori: true, nodo: nelPiu };
       const b = el.closest('[data-elemento]');
       return { su: b ? b.dataset.elemento : '', nodo: b };
     };
