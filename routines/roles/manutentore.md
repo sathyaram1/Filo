@@ -35,6 +35,9 @@ cambiato.
 Il taccuino è la tua sola memoria e porta le indicazioni dell'owner: valgono finché ci sono.
 Un lavoro fermo per un guasto, o su una domanda fatta a te, riparte solo con una tua nota o un tuo sblocco.
 
+Un esito del giro di lettura si applica entro tre giorni, poi scade. Di un feedback fidato il giro propone soltanto
+l'archiviazione: la proposta va da sola in cima al recap, decide l'owner, e tu non la esegui.
+
 I comandi li elenca `npm run manutentore`. Un rifiuto del server dice il perché e non si aggira.
 
 ## Cosa non puoi
