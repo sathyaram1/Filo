@@ -1358,8 +1358,8 @@ async function inizioFinestraPrima(principale, since) {
       const blocchi = e && e.type === 'assistant' && e.message && Array.isArray(e.message.content) ? e.message.content : [];
       if (blocchi.some((b) => b && b.type === 'tool_use' && b.input && eRilascio(b.input.command))) { ultimo = i; break; }
     }
-    const { inizioMs, continua } = finestraOrchestratore(linee.slice(0, ultimo));
-    return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', continua, senzaBiglietto: true };
+    const { inizioMs, contestoPrima } = finestraOrchestratore(linee.slice(0, ultimo));
+    return { since: Number.isFinite(inizioMs) ? new Date(inizioMs + 1).toISOString() : '', contestoPrima, senzaBiglietto: true };
   }
   const prima = (await lineeDi(principale)).filter((l) => {
     let ms = NaN;
