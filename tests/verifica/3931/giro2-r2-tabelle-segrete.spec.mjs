@@ -41,7 +41,7 @@ test('r4 una frase sotto il CSV, o dopo un elenco che finisce con «password», 
   resta('Cose da fare: banca, password\nChiamare il dentista, comprare il pane, pagare la luce', ['comprare il pane', 'pagare la luce']);
 });
 
-test('r5scheda senza barra iniziale con la password in testa: i nomi degli altri campi restano', () => {
+test('r5 scheda senza barra iniziale con la password in testa: i nomi degli altri campi restano', () => {
   const t = 'Password | gattonero\n---|---\nUtente | mario\nServer | imap.x.it';
   via(t, ['gattonero']);
   resta(t, ['Utente', 'mario', 'Server']);
