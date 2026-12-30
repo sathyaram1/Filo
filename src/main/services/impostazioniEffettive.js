@@ -15,7 +15,7 @@ const { MSG } = SN_MSG;
 const Storage = globalThis.SN_STORAGE;
 const Costs = globalThis.SN_COSTS;
 const I18n = globalThis.SN_I18N;
-const { broadcastToTabs } = require('./broadcast');
+const { broadcastToTabs, annunciaAlLato } = require('./broadcast');
 // Questi vivono in moduli che caricano questo: si chiedono al momento della chiamata, non al caricamento.
 const segretiCustoditi = (...a) => require('./porteUscita').segretiCustoditi(...a);
 const wireSafebrowse = (...a) => require('./handlers').wireSafebrowse(...a);
