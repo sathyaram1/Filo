@@ -9,6 +9,8 @@ body {
   padding-right: calc(48px + var(--cs-destra, 0px));
 }
 [hidden] { display: none !important; }
+.cs-colonna { position: fixed; inset: 0 var(--cs-destra, 0px) 0 auto; width: 48px; z-index: 20; }
+.cs-altri { right: calc(54px + var(--cs-destra, 0px)); }
 
 .ct-testa { flex: none; display: flex; align-items: center; gap: 16px; min-height: 30px; padding: 12px 8px 8px 22px; }
 .ct-passi { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--sn-muted); }
