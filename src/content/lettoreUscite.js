@@ -76,11 +76,12 @@
       if (conModifiche && s.velocita !== 1) m.velocita = s.velocita;
       return m;
     }
-    // «Rotazione e specchio non sono nel file», '' se c'è tutto.
+    // «Rotazione e specchio non sono nel file», «La rotazione non è nel file», '' se c'è tutto.
     function fuori(dove, { giro: conGiro = false } = {}) {
-      const nomi = [conGiro && s.ruota ? 'rotazione' : '', s.velocita !== 1 ? 'velocità' : '', s.specchio ? 'specchio' : ''].filter(Boolean);
+      const nomi = [conGiro && s.ruota ? 'la rotazione' : '', s.velocita !== 1 ? 'la velocità' : '', s.specchio ? 'lo specchio' : ''].filter(Boolean);
       if (!nomi.length) return '';
-      const testo = nomi.length > 1 ? `${nomi.slice(0, -1).join(', ')} e ${nomi[nomi.length - 1]}` : nomi[0];
+      const nudi = nomi.map((n) => n.replace(/^l[ao] /, ''));
+      const testo = nomi.length > 1 ? `${nudi.slice(0, -1).join(', ')} e ${nudi[nudi.length - 1]}` : nomi[0];
       return `${testo.charAt(0).toUpperCase()}${testo.slice(1)} non ${nomi.length > 1 ? 'sono' : 'è'} ${dove}`;
     }
     const fuoriDallaCopia = () => (uscita.conModifiche ? '' : fuori('nella copia'));
