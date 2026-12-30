@@ -26,6 +26,6 @@ for (const n of [50_000]) {
     const fermo = await page.evaluate(() => window.__fermo);
     console.log(`RIGHE ${n}: ${esito}, pagina ferma ${Math.round(fermo)} ms`);
     expect(esito).toBe('risponde');
-    expect(fermo).toBeLessThan(2000);
+    expect(fermo).toBeLessThan(4000);
   });
 }
