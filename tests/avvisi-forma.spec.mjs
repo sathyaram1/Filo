@@ -168,14 +168,30 @@ async function homeConTesto(app, scala) {
   return home;
 }
 
-async function provaVolo(app, shell, scala) {
+// Dove si vede un avviso dell'angolo, nei punti della home che gli sta sotto.
+async function postoNellAngolo(app, vista, testo) {
+  const r = await vista.locator('.shell-notif.show', { hasText: testo }).evaluate((n) => {
+    const b = n.getBoundingClientRect();
+    return { left: b.left, top: b.top, width: b.width, height: b.height };
+  });
+  const scarto = await app.evaluate(({ BrowserWindow }) => {
+    const viste = BrowserWindow.getAllWindows().find((w) => w._filoTabs).contentView.children.filter((v) => v.webContents);
+    const di = (re) => viste.find((v) => re.test(v.webContents.getURL()) && v.getVisible() && v.getBounds().width).getBounds();
+    const a = di(/avvisi/);
+    const h = di(/^filo:\/\/newtab/);
+    return { x: a.x - h.x, y: a.y - h.y };
+  });
+  return { left: r.left + scarto.x, top: r.top + scarto.y, width: r.width, height: r.height };
+}
+
+async function provaVolo(app, shell, avvisi, scala, { sopra = null } = {}) {
   const home = await homeConTesto(app, scala);
   // Il volo fermato in tre istanti: partenza, arrivo e metà, dove resta per la schermata.
   await home.evaluate(() => {
     window.__volo = null;
     new MutationObserver((muts) => {
       for (const m of muts) for (const n of m.addedNodes) {
-        if (!(n instanceof HTMLElement) || !n.classList.contains('dash-carta-in-volo')) continue;
+        if (window.__volo || !(n instanceof HTMLElement) || !n.classList.contains('dash-carta-in-volo')) continue;
         const anim = n.getAnimations()[0];
         if (!anim) continue;
         anim.pause();
@@ -188,33 +204,38 @@ async function provaVolo(app, shell, scala) {
       }
     }).observe(document.body, { childList: true });
   });
-  await shell.evaluate(() => window.filoNotify('Avviso col testo grande', { durationSec: 0 }));
+  await shell.evaluate(() => window.filoNotify('Avviso corto', { durationSec: 0 }));
+  if (sopra) await shell.evaluate((t) => window.filoNotify(t, { durationSec: 0 }), sopra);
+  const vista = await avvisi();
+  await expect(vista.locator('.shell-notif.show', { hasText: 'Avviso corto' })).toBeVisible();
+  // L'entrata dell'avviso e la misura della sua vista sono finite.
+  let stava = null;
+  await expect.poll(async () => {
+    const prima = JSON.stringify(stava);
+    stava = await postoNellAngolo(app, vista, 'Avviso corto');
+    return JSON.stringify(stava) === prima;
+  }, { intervals: [250] }).toBe(true);
   await expect.poll(() => home.evaluate(() => window.__volo), { timeout: 15_000 }).not.toBeNull();
   await home.screenshot({ path: `tests/.shots/avviso-volo-testo-${scala * 100}.png` });
   await home.evaluate(() => window.__riprendi());
   const v = await home.evaluate(() => window.__volo);
-  // Parte dall'angolo, dentro la finestra, larga quanto l'avviso che c'era.
-  expect(v.inizio.left).toBeGreaterThanOrEqual(-1);
-  expect(v.inizio.top).toBeGreaterThanOrEqual(-1);
-  expect(v.inizio.right).toBeLessThanOrEqual(v.vw + 1);
-  expect(v.inizio.bottom).toBeLessThanOrEqual(v.vh + 1);
-  expect(Math.abs(v.inizio.width - Math.min(360, v.vw * 0.8))).toBeLessThan(2);
+  // Parte da dove l'avviso si vedeva, con la sua misura.
+  for (const k of ['left', 'top', 'width', 'height']) expect(Math.abs(v.inizio[k] - stava[k]), `partenza, ${k}: ${v.inizio[k]} contro ${stava[k]}`).toBeLessThan(3);
   // A metà non è più grande né della partenza né della carta.
   expect(v.meta.width).toBeLessThanOrEqual(Math.max(v.inizio.width, v.carta.width) + 2);
   expect(v.meta.height).toBeLessThanOrEqual(Math.max(v.inizio.height, v.carta.height) + 2);
   // Arriva sopra la carta vera: nessuno scatto alla fine.
   for (const k of ['left', 'top', 'width', 'height']) expect(Math.abs(v.arrivo[k] - v.carta[k]), k).toBeLessThan(2);
   await expect(home.locator('.dash-carta-in-volo')).toHaveCount(0, { timeout: 3_000 });
-  await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toBeVisible();
+  await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]', { hasText: 'Avviso corto' })).toBeVisible();
 }
 
-test('testo 150%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatto sulla sua carta', async ({ app, shell }) => {
-  await provaVolo(app, shell, 1.5);
+test('testo 150%: l\'avviso vola da dove si vedeva e atterra esatto sulla sua carta', async ({ app, shell, avvisi }) => {
+  await provaVolo(app, shell, avvisi, 1.5);
 });
 
-// Lo stesso volo col testo normale, che già andava: la traduzione non deve spostarlo.
-test('testo 100%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatto sulla sua carta', async ({ app, shell }) => {
-  await provaVolo(app, shell, 1);
+test('testo 100%, con un altro avviso nella pila: vola da dove si vedeva e atterra esatto sulla sua carta', async ({ app, shell, avvisi }) => {
+  await provaVolo(app, shell, avvisi, 1, { sopra: 'Un secondo avviso, molto più lungo del primo: tiene più di una riga e sta nella stessa pila dell\'angolo in basso a destra' });
 });
 
 test('con la riduzione del movimento la carta compare subito nella colonna, senza passare dall\'angolo', async ({ app, shell }) => {

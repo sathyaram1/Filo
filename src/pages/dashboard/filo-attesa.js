@@ -334,10 +334,10 @@
     const r = el.getBoundingClientRect();
     if (Array.isArray(testo)) scriviAPezzi(hint, testo); else hint.textContent = testo;
     // Centrato sul nodo ma dentro la vista: un titolo intero è largo, e il filo sta sul bordo sinistro della chat.
-    const w = hint.offsetWidth;
-    const vw = document.documentElement.clientWidth;
-    hint.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8))}px`;
-    hint.style.top = `${r.top}px`;
+    // Sopra il nodo, o sotto se in cima alla finestra non ci sta.
+    const { w, h } = global.SN_PUNTI_FINESTRA.misura(hint);
+    const sopra = r.top - h * 1.25;
+    global.SN_PUNTI_FINESTRA.posa(hint, r.left + r.width / 2 - w / 2, sopra >= 8 ? sopra : r.bottom + h * 0.25, 8);
     hint.classList.add('dash-filo-hint-vis');
   }
   function nascondiHint() { if (hint) hint.classList.remove('dash-filo-hint-vis'); }
@@ -355,11 +355,13 @@
     piano.appendChild(tratto);
     wrap.appendChild(piano);
 
-    const calmo = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-    // Token `motion`: ogni tempo del filo si moltiplica; a 0 e col movimento ridotto nodi e gomitolo sono istantanei.
-    const motion = () => (global.SN_THEME_TOKENS ? global.SN_THEME_TOKENS.motionFactor(document) : 1);
-    // L'onda dice «sto lavorando»: a 0 e col movimento ridotto rallenta di 2,5 volte come le rotelle, non si ferma (#1270).
-    const lentezzaOnda = () => (motion() || 2.5) * (calmo ? 2.5 : 1);
+    // Ogni tempo del filo si moltiplica; con le animazioni tolte nodi e gomitolo sono istantanei.
+    const motion = () => {
+      const T = global.SN_THEME_TOKENS;
+      return !T ? 1 : T.animazioniTolte(document) ? 0 : T.motionFactor(document);
+    };
+    // L'onda dice «sto lavorando»: con le animazioni tolte rallenta di 2,5 volte come le rotelle, non si ferma (#1270).
+    const lentezzaOnda = (k) => k || 2.5;
     const durata = (nome, base) => {
       let v = '';
       try { v = getComputedStyle(wrap).getPropertyValue(nome); } catch (_) {}
@@ -436,12 +438,12 @@
       if (!vivo || !wrap.isConnected) { corre = false; return; }
       const ora = Date.now();
       const k = motion();
-      onda.amp += (onda.ampA - onda.amp) * (calmo || !k ? 1 : 0.06);
+      onda.amp += (onda.ampA - onda.amp) * (k ? 0.06 : 1);
       onda.vel += (onda.velA - onda.vel) * 0.08;
-      onda.fase += onda.vel / lentezzaOnda();
+      onda.fase += onda.vel / lentezzaOnda(k);
 
       if (avv.m !== avv.a) {
-        const t = avv.durata > 0 && !calmo ? Math.min(1, (ora - avv.t0) / avv.durata) : 1;
+        const t = avv.durata > 0 ?Math.min(1, (ora - avv.t0) / avv.durata) : 1;
         avv.m = lerp(avv.da, avv.a, facile(t));
         if (t >= 1) avv.m = avv.a;
       }
@@ -458,10 +460,10 @@
         if (avv.m === 0) nd.y = nd.seg.offsetTop + RIGA;
         if (nd.riaperto) {
           // Un passo fallito: il cappio si stringe e poi si riapre, e il nodo non si forma mai.
-          const p = calmo || !k ? 1 : Math.min(1, (ora - nd.riaperto) / (340 * k));
+          const p = k ? Math.min(1, (ora - nd.riaperto) / (340 * k)) : 1;
           nd.stretta = 1 - 0.62 * facile(p);
         } else if (nd.stretta < 1) {
-          nd.stretta = calmo || nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.nato) / nd.durata);
+          nd.stretta = nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.nato) / nd.durata);
           if (nd.stretta >= 1 && nd.dopo) { const fs = nd.dopo; nd.dopo = null; fs.forEach((f) => f()); }
         }
         let cx = X;
@@ -483,10 +485,10 @@
         r *= 1 - avv.m * 0.5;
         if (nd.tipo && !nd.riaperto) {
           // Il segno nasce grande (2,6 volte) e si stringe nella durata del cappio: la forma si legge mentre è grande.
-          const p = calmo || nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.segnoNato) / nd.durata);
+          const p = nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.segnoNato) / nd.durata);
           nd.segnoFatto = p >= 1;
           if (nd.u !== nd.ua) {
-            const q = calmo || !k ? 1 : Math.min(1, (ora - nd.uT0) / (500 * k));
+            const q = k ? Math.min(1, (ora - nd.uT0) / (500 * k)) : 1;
             nd.u = q >= 1 ? nd.ua : lerp(nd.uDa, nd.ua, q);
           }
           const u = nd.tiro ? Math.max(nd.u, nd.tiro) : nd.u;
@@ -647,7 +649,7 @@
       // Il filo si avvolge: gli stessi punti, mandati sulla spirale per lunghezza. Srotolare è il contrario.
       avvolgi(verso, { subito = false } = {}) {
         const a = verso ? 1 : 0;
-        const dur = subito || calmo ? 0 : durata('--dash-filo-gomitolo', 850);
+        const dur = subito ? 0 : durata('--dash-filo-gomitolo', 850);
         if (a === 1) {
           const pts = puntiDistesi(fondoVivo() + onda.coda);
           const lung = lunghezze(pts);
@@ -678,7 +680,7 @@
         return dur;
       },
       get avvolto() { return avv.a === 1; },
-      durataGomitolo() { return calmo ? 0 : durata('--dash-filo-gomitolo', 850); },
+      durataGomitolo() { return durata('--dash-filo-gomitolo', 850); },
       distruggi() { vivo = false; try { osserva && osserva.disconnect(); } catch (_) {} nascondiHint(); },
     };
   }

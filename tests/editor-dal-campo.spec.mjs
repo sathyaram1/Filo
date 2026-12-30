@@ -91,9 +91,16 @@ test('col campo vuoto l\'Editor si apre come prima: nessun documento nuovo, ness
   await expect(h.locator('#input')).toHaveValue('   ');
 });
 
-test('il velo finisce dove l\'editor disegna il testo, e alla chiusura torna nel campo', async ({ app }) => {
+// #3927 — anche col testo ingrandito dalle Preferenze, che è uno zoom della pagina.
+for (const scala of [1, 1.5]) test(`testo ${scala * 100}%: il velo finisce dove l'editor disegna il testo, e alla chiusura torna nel campo`, async ({ app }) => {
   test.setTimeout(60_000);
-  const h = await home(app);
+  let h = await home(app);
+  if (scala !== 1) {
+    await h.evaluate((s) => window.filo.message({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { textScale: s } }), scala);
+    await h.reload();
+    h = await home(app);
+    await expect.poll(() => h.evaluate(() => document.documentElement.style.zoom)).toBe(String(scala));
+  }
   // Le misure del velo a ogni fotogramma dell'apertura.
   await h.evaluate(() => {
     window.__veli = [];
@@ -116,7 +123,7 @@ test('il velo finisce dove l\'editor disegna il testo, e alla chiusura torna nel
   // Parte dal campo e arriva a tutta la finestra.
   expect(Math.abs(veli[0].box.left - campo.x)).toBeLessThan(40);
   const ultimo = veli[veli.length - 1];
-  expect(ultimo.box.width).toBeGreaterThan(campo.width + 100);
+  expect(Math.abs(ultimo.box.width - await h.evaluate(() => innerWidth))).toBeLessThan(2);
   const vero = await ed.evaluate(() => {
     const r = document.createRange();
     r.selectNodeContents(document.querySelector('#doc p'));
@@ -125,6 +132,7 @@ test('il velo finisce dove l\'editor disegna il testo, e alla chiusura torna nel
   // Nessun salto: l'ultimo fotogramma del velo ha il testo dove l'editor lo disegna.
   expect(Math.abs(ultimo.testo.left - vero.left)).toBeLessThan(2);
   expect(Math.abs(ultimo.testo.top - vero.top)).toBeLessThan(2);
+  expect(Math.abs(ultimo.testo.height - vero.height)).toBeLessThan(2);
 
   // Chiuso l'editor, la home torna davanti e il velo si restringe nel campo, poi sparisce.
   await h.evaluate(() => { window.__veli = []; });

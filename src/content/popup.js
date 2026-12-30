@@ -295,8 +295,9 @@
       if (top + h > vh) top = vh - h;
       if (left < 0) left = 0;
       if (top < 0) top = 0;
-      root.style.left = left + 'px';
-      root.style.top = top + 'px';
+      const z = global.SN_PUNTI_FINESTRA.zoom(root);
+      root.style.left = left / z + 'px';
+      root.style.top = top / z + 'px';
     }
     function onUp() {
       dragging = false;
@@ -390,15 +391,17 @@
     const roomBelow = () => window.innerHeight - (ayFondo() + POSE_GAP) - POSE_MARGIN;
     const roomAbove = () => ayCima() - POSE_GAP - POSE_MARGIN;
 
-    // La compensazione zoom mette una `scale()` sul riquadro: il tetto è in px di layout, lo
-    // spazio sullo schermo in px visibili, e senza la scala sarebbe sbagliato del fattore zoom.
+    // I conti sono in punti della finestra, lo stile in px di layout: col testo ingrandito dalle Preferenze un px vale
+    // `zoom()` punti, e la compensazione dello zoom della pagina ci aggiunge una `scale()`.
+    const zoom = () => global.SN_PUNTI_FINESTRA.zoom(root);
+    const inPx = (punti) => `${Math.round(punti) / zoom()}px`;
     function scale() {
       try {
         const t = getComputedStyle(root).transform;
-        if (!t || t === 'none') return 1;
+        if (!t || t === 'none') return zoom();
         const m = new DOMMatrixReadOnly(t);
-        return m.a > 0 ? m.a : 1;
-      } catch (_) { return 1; }
+        return (m.a > 0 ? m.a : 1) * zoom();
+      } catch (_) { return zoom(); }
     }
 
     // `max-height` misura il CONTENUTO quando il box è content-box: bordi e imbottitura stanno
@@ -570,20 +573,20 @@
       let left = ax();
       if (left + w + POSE_MARGIN > vw) left = vw - w - POSE_MARGIN;
       if (left < POSE_MARGIN) left = POSE_MARGIN;
-      root.style.left = `${Math.round(left)}px`;
+      root.style.left = inPx(left);
       if (side === 'dentro') {
         // Il punto ancorato non era onorabile: il riquadro si appoggia in cima alla finestra e il
         // tetto lo tiene dentro. Anche questa coordinata resta costante.
         root.style.bottom = 'auto';
-        root.style.top = `${POSE_MARGIN}px`;
+        root.style.top = inPx(POSE_MARGIN);
       } else if (side === 'above') {
         // Il fondo resta incollato sopra la CIMA della selezione (non sopra il
         // suo fondo, o il riquadro coprirebbe la parola) e la crescita va in su.
         root.style.top = 'auto';
-        root.style.bottom = `${Math.round(vh - (ayCima() - POSE_GAP))}px`;
+        root.style.bottom = inPx(vh - (ayCima() - POSE_GAP));
       } else {
         root.style.bottom = 'auto';
-        root.style.top = `${Math.round(ayFondo() + POSE_GAP)}px`;
+        root.style.top = inPx(ayFondo() + POSE_GAP);
       }
     }
 
@@ -607,14 +610,14 @@
           if (next < cur) { root.style.maxHeight = `${Math.floor(next)}px`; }
           r = root.getBoundingClientRect();
         }
-        let left = parseFloat(root.style.left) || 0;
-        let top = parseFloat(root.style.top) || 0;
+        let left = (parseFloat(root.style.left) || 0) * zoom();
+        let top = (parseFloat(root.style.top) || 0) * zoom();
         if (top + r.height > vh) top = vh - r.height;
         if (left + r.width > vw) left = vw - r.width;
         if (top < 0) top = 0;
         if (left < 0) left = 0;
-        root.style.left = `${Math.round(left)}px`;
-        root.style.top = `${Math.round(top)}px`;
+        root.style.left = inPx(left);
+        root.style.top = inPx(top);
         return;
       }
       const vh = window.innerHeight;
@@ -640,7 +643,7 @@
       // il punto ancorato che restare fuori dallo schermo, dove non si clicca.
       const top = Math.max(0, Math.min(vh - r.height, r.top));
       root.style.bottom = 'auto';
-      root.style.top = `${Math.round(top)}px`;
+      root.style.top = inPx(top);
     }
 
     function refresh() { place(); guard(); }
@@ -686,7 +689,7 @@
         // automatica il riquadro verrebbe stirato fra i due bordi.
         const r = root.getBoundingClientRect();
         root.style.bottom = 'auto';
-        root.style.top = `${Math.round(r.top)}px`;
+        root.style.top = inPx(r.top);
         // Cambiato il bordo ancorato cambia anche il punto da cui scala la compensazione zoom:
         // si anticipa qui, o passa un fotogramma in cui i conti parlano di un posto sbagliato.
         root.style.transformOrigin = 'top left';

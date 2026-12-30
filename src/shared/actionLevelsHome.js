@@ -60,17 +60,20 @@
       return fatto ? frase('Tasto', ' spostato') : frase('Spostare il tasto', '');
     }
     if (op === 'togli' && !id) return fatto ? frase('Carta', ' tolta dalla home') : frase('Togliere la carta', ' dalla home');
-    if (op === 'togli') return fatto ? frase('Carta', ' tolta dalla home: ora è un\'icona fra le app') : frase('Togliere la carta', ' dalla home');
+    if (op === 'togli') return fatto ? frase('Carta', ` tolta dalla home${a._mossaNelPiu ? '' : ': ora è un\'icona fra le app'}`) : frase('Togliere la carta', ' dalla home');
     if (op === 'rimetti' || op === 'aggiungi') return fatto ? frase('Carta', ' rimessa nella home') : frase('Rimettere la carta', ' nella home');
     return fatto ? frase('Carta', ' spostata nella home') : frase('Spostare la carta', ' nella home');
   }
 
-  // `_nelPiu`: i nomi delle app che la mossa ha mandato nel «+» a griglia piena (#2887.1). Li mette chi scrive l'esito per
-  // il modello, così passano dal recinto dei testi salvati (azioniPerModello.js).
+  // `_nelPiu`: i nomi delle app che la mossa ha lasciato nel «+» a griglia piena (#2887.1). Li mette chi scrive l'esito per
+  // il modello, così passano dal recinto dei testi salvati (azioniPerModello.js). Con `_mossaNelPiu` fra loro c'è quella
+  // mossa, che non ha fatto posto a nessuno; nemmeno il ripristino ha un'app sola a cui farlo.
   function conNelPiu(fatta, a) {
     const C = global.SN_CARTE_HOME;
     const frase = C && C.fraseNelPiu && a && Array.isArray(a._nelPiu) ? C.fraseNelPiu(a._nelPiu) : '';
-    return frase ? `${String(fatta || '').replace(/\.+\s*$/, '')}. Per farle posto, ${frase}` : fatta;
+    if (!frase) return fatta;
+    const perLei = !a._mossaNelPiu && String(a.operazione ?? a.op ?? '').toLowerCase() !== 'ripristina';
+    return `${String(fatta || '').replace(/\.+\s*$/, '')}. ${perLei ? 'Per farle posto, ' : ''}${frase}`;
   }
 
   // L'operazione la riconosce src/shared/barraSiti.js; dove non è caricato (una pagina) resta la parola detta.
@@ -118,13 +121,15 @@
     if (op === 'elenca') return fatto ? 'Letti i collegamenti della home' : 'Leggere i collegamenti della home';
     // Dell'esito si leggono solo i segni: il nome resta quello detto nella richiesta.
     const B = fatto ? barraSiti() : null;
-    const gia = B && B.giaCosi && a && a._output ? B.giaCosi(op, { gia: !!a._output.gia, invariata: !!a._output.invariata }) : '';
+    const o = (a && a._output) || {};
+    const gia = B && B.giaCosi ? B.giaCosi(op, { gia: !!o.gia, nelPiu: !!o.nelPiu, invariata: !!o.invariata }) : '';
     if (gia) {
       const chi = op === 'aggiungi' ? (percorso ? cit(percorso, true) : sito ? cit(sito) : '') : (voce ? cit(voce) : '');
       return frase(chi ? [`${gia} `, chi] : [gia]);
     }
-    if (op === 'aggiungi' && percorso) return frase([fatto ? 'Messo fra le app della home il programma ' : 'Mettere fra le app della home il programma ', cit(percorso, true)]);
-    if (op === 'aggiungi') return frase([fatto ? 'Messo fra le app della home ' : 'Mettere fra le app della home ', ...(sito ? [cit(sito)] : ['un sito'])]);
+    const messo = a && a._mossaNelPiu ? 'Aggiunto ai collegamenti' : 'Messo fra le app della home';
+    if (op === 'aggiungi' && percorso) return frase([fatto ? `${messo} il programma ` : 'Mettere fra le app della home il programma ', cit(percorso, true)]);
+    if (op === 'aggiungi') return frase([fatto ? `${messo} ` : 'Mettere fra le app della home ', ...(sito ? [cit(sito)] : ['un sito'])]);
     const chi = voce ? [cit(voce)] : ['un collegamento'];
     if (op === 'togli') return frase([fatto ? 'Tolto dalle app della home ' : 'Togliere dalle app della home ', ...chi]);
     if (op === 'rinomina') return frase([fatto ? 'Rinominato fra le app della home ' : 'Rinominare fra le app della home ', ...chi, ...(a && a.nome ? [' in ', cit(corto(a.nome))] : [])]);

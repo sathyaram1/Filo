@@ -112,7 +112,7 @@ test('ogni riga del registro è testo, o un oggetto con testo e numero (o elenco
       if (typeof r === 'string') continue;
       assert.equal(typeof r.testo, 'string', `${n.version}: riga senza testo`);
       assert.ok(PN.segnalazioneValida(r.segnalazione), `${n.version}: «${r.testo.slice(0, 60)}» ha un numero di segnalazione non valido`);
-      assert.deepEqual(Object.keys(r).sort(), ['segnalazione', 'testo'], `${n.version}: campi in più`);
+      assert.deepEqual(Object.keys(r).filter((k) => k !== 'apri').sort(), ['segnalazione', 'testo'],`${n.version}: campi in più`);
     }
   }
 });

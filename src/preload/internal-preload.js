@@ -156,6 +156,7 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'campoTesto.js'), 'SN_CAMPO_TESTO'); // "si sta scrivendo qui?": PRIMA di content.js, che ci decide Ctrl+Z
   safe(path.join(SHARED, 'testoScritto.js'), 'SN_TESTO_SCRITTO'); // #2378.4 — PRIMA di editorDelSito.js e content.js
   safe(path.join(SHARED, 'schedeInChat.js'), 'SN_SCHEDE_IN_CHAT'); // #2085 — gettoni delle schede: PRIMA di sidebar.js
+  safe(path.join(SHARED, 'puntiFinestra.js'), 'SN_PUNTI_FINESTRA'); // #3927 — la posa di riquadri e cornici col testo ingrandito: PRIMA di chi li disegna
   safe(path.join(SHARED, 'schedaTrascinata.js'), 'SN_SCHEDA_TRASCINATA'); // #2084 — la scheda lasciata qui: PRIMA di sidebar.js
   safe(path.join(SHARED, 'trascinoInterno.js'), 'SN_TRASCINO_INTERNO'); // #2300 — il gettone dei trascinamenti interni: PRIMA di sidebar.js
   safe(path.join(SHARED, 'testoDiAltri.js'), 'SN_TESTO_DI_ALTRI'); // #1840 — il testo incollato è di altri: PRIMA di sidebar.js

@@ -75,6 +75,7 @@
         b = opts.area ? { x: spazio.x + (spazio.w - w) / 2, y: spazio.y + (spazio.h - w / a) / 2, w, h: w / a } : { x: b.x, y: b.y, w, h: w / a };
       }
       box = b;
+      global.SN_PUNTI_FINESTRA.annulla(radice);
       Object.assign(radice.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
       const f = opts.finestra && opts.finestra();
       // Il ritaglio si prende anche da fuori, per girare: lì la finestra taglia, la foto no.

@@ -119,13 +119,13 @@
       catena.forEach((c, i) => {
         if (!c.parola.isConnected) return;
         c.rect = c.parola.getBoundingClientRect();
+        const P = global.SN_PUNTI_FINESTRA;
         const p = posizione({
           parola: c.rect,
           padre: i ? catena[i - 1].box.getBoundingClientRect() : null,
-          w: c.box.offsetWidth, h: c.box.offsetHeight, vw: win.innerWidth, vh: win.innerHeight,
+          ...P.misura(c.box), vw: win.innerWidth, vh: win.innerHeight,
         });
-        c.box.style.left = p.x + 'px';
-        c.box.style.top = p.y + 'px';
+        P.posa(c.box, p.x, p.y, MARGINE);
       });
     }
 
@@ -237,10 +237,7 @@
       }
       try { global.SN_FILO_UI && global.SN_FILO_UI.mark && global.SN_FILO_UI.mark(menu); } catch (_) {}
       strato().appendChild(menu);
-      const w = menu.offsetWidth;
-      const h = menu.offsetHeight;
-      menu.style.left = Math.max(MARGINE, Math.min(x, win.innerWidth - w - MARGINE)) + 'px';
-      menu.style.top = Math.max(MARGINE, Math.min(y, win.innerHeight - h - MARGINE)) + 'px';
+      global.SN_PUNTI_FINESTRA.posa(menu, x, y, MARGINE);
       const primo = menu.querySelector('button');
       try { primo && primo.focus({ preventScroll: true }); } catch (_) {}
     }

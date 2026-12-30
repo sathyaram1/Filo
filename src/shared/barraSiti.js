@@ -178,7 +178,7 @@
     const prima = dato('prima_di') ? { prima: dato('prima_di') } : {};
     if (tipo === 'aggiungi') {
       const percorso = dato('percorso') || (assoluto(cosa) ? cosa : '');
-      return { tipo, ...(percorso ? { percorso } : { url: dato('indirizzo') || dato('url') || cosa }), nome: dato('nome'), ...prima };
+      return { tipo, ...(percorso ? { percorso } : { url: dato('indirizzo') || dato('url') || cosa }), nome: dato('nome'), ...(dato('verso') ? { verso: dato('verso') } : {}), ...prima };
     }
     return { tipo, voce: cosa || dato('indirizzo') || (tipo === 'rinomina' ? '' : dato('nome')), nome: dato('nome'), verso: dato('verso'), ...prima };
   }
@@ -200,7 +200,7 @@
   // l'OK e l'esito che torna a Filo: tutti dall'esito della mossa, mai dalla richiesta.
   function giaCosi(op, esito) {
     const o = esito && typeof esito === 'object' ? esito : {};
-    if (o.gia) return 'È già fra le app della home';
+    if (o.gia) return o.nelPiu ? 'È già nel «+»: le app della home sono piene' : 'È già fra le app della home';
     if (!o.invariata) return '';
     return { rinomina: 'Ha già quel nome fra le app della home', sposta: 'È già a quel posto fra le app della home' }[op] || 'App della home già così';
   }

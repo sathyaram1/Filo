@@ -144,22 +144,18 @@
 
   // Al clic il riquadro sta sopra la voce, o sotto se sopra non c'è posto; al tasto destro parte dal puntatore.
   function posiziona(el, ancora, punto) {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
+    const { w, h } = global.SN_PUNTI_FINESTRA.misura(el);
     let x;
     let y;
     if (punto) {
       x = punto.x;
-      y = punto.y + h > vh - 4 ? punto.y - h : punto.y;
+      y = punto.y + h > global.innerHeight - 4 ? punto.y - h : punto.y;
     } else {
       const r = ancora.getBoundingClientRect();
       x = r.right - w;
       y = r.top - h - 6 >= 4 ? r.top - h - 6 : r.bottom + 6;
     }
-    el.style.left = `${Math.max(4, Math.min(x, vw - w - 4))}px`;
-    el.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
+    global.SN_PUNTI_FINESTRA.posa(el, x, y);
   }
 
   // Il menu di una riga delle app della colonna (#2396, #2400): i tre puntini con le stesse voci del suo tasto destro,

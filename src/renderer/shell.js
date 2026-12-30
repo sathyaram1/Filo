@@ -1140,7 +1140,7 @@
     let davanti = true;
     let eraHome = null;
     const inHome = () => { const a = activeTab(); return isHomeUrl(a ? a.url : null); };
-    const riduci = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+    const riduci = () => ThemeTokens.animazioniTolte(document);
     const luogo = (c) => c.dataset.luogo || 'angolo';
     // Le parcheggiate per il sistema senza durata aspettano il ritorno; oltre questo numero le più vecchie restano solo lì.
     const FUORI_MAX = 30;

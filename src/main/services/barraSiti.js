@@ -46,6 +46,9 @@ async function iconaDelProgramma(percorso) {
 let coda = Promise.resolve();
 async function modifica(mossa, { piattaforma = process.platform } = {}) {
   const m = mossa && typeof mossa === 'object' ? { ...mossa } : {};
+  // Il posto chiesto a parole si controlla prima di aggiungere: rifiutato dopo, lascerebbe il sito altrove.
+  const posto = m.tipo === 'aggiungi' ? await postoDetto(m) : {};
+  if (posto.errore) return { voci: await leggi(), cambiato: false, errore: posto.errore };
   if (m.tipo === 'aggiungi' && m.percorso) {
     const c = controllaProgramma(m.percorso, piattaforma);
     if (c.errore) return { voci: await leggi(), cambiato: false, errore: c.errore };
@@ -58,27 +61,62 @@ async function modifica(mossa, { piattaforma = process.platform } = {}) {
   });
   coda = giro.catch(() => {});
   const esito = await giro;
-  // Le voci stanno nella griglia delle app (#2711): una nuova prende il posto `cella` in cui l'ha lasciata l'utente, o
-  // il primo libero; una tolta lo lascia. `carte` è la disposizione da annunciare, se è cambiata; `nelPiu` dice che la
-  // nuova è finita nel «+» chiuso perché la griglia è piena, `spinte` le app a cui ha preso il posto e che ci sono
-  // finite loro: chi le mostra lo deve dire.
-  if (esito.cambiato && (m.tipo === 'aggiungi' || m.tipo === 'togli')) {
-    const CH = require('./carteHome');
+  // «Mettilo prima di Memorie» detto di uno che c'è già lo porta lì, come trascinandolo.
+  if (esito.gia && posto.dove) {
+    const s = await spostaNellaGriglia({ voce: esito.voce.id, ...posto.dove });
+    return s.cambiato || s.errore ? s : { ...s, gia: true };
+  }
+  // Le voci stanno nella griglia delle app (#2711): una nuova prende il posto in cui l'ha voluta l'utente (`cella` dal
+  // trascinamento, `posto` a parole: la stessa mossa), o il primo libero; una tolta lo lascia. `carte` è la disposizione da
+  // annunciare, se è cambiata; `nelPiu` dice che la nuova è finita nel «+» chiuso perché la griglia è piena, `spinte` le
+  // app a cui ha preso il posto e che ci sono finite loro: chi le mostra lo deve dire. Uno che c'è già ma sta nel «+» si
+  // rimette in vista allo stesso modo: chi lo chiede di nuovo non lo vede.
+  const CH = require('./carteHome');
+  const id = m.tipo === 'aggiungi' && esito.voce ? globalThis.SN_CARTE_HOME.PREFISSO_COLLEGAMENTO + esito.voce.id : '';
+  const daRimettere = !!esito.gia && (await CH.leggi()).riposti.includes(id);
+  if (daRimettere || (esito.cambiato && (m.tipo === 'aggiungi' || m.tipo === 'togli'))) {
     const c = await CH.allineaCollegamenti(esito.voci).catch(() => null);
     let ora = c && c.layout;
     let carte = c && c.cambiato ? c.layout : null;
     let spinte = null;
-    const id = m.tipo === 'aggiungi' && esito.voce ? globalThis.SN_CARTE_HOME.PREFISSO_COLLEGAMENTO + esito.voce.id : '';
-    if (id && Number.isInteger(m.cella)) {
-      const s = await CH.modifica({ tipo: 'sposta', carta: id, cella: m.cella }).catch(() => null);
+    const dove = Number.isInteger(m.cella) ? { cella: m.cella } : posto.dove;
+    if (id && (dove || daRimettere)) {
+      const s = await CH.modifica({ tipo: dove ? 'sposta' : 'aggiungi', carta: id, ...dove }).catch(() => null);
       if (s && s.layout) ora = s.layout;
       if (s && s.cambiato) carte = s.layout;
       if (s && s.spinte) ({ spinte } = s);
     }
     const nelPiu = !!(id && ora && ora.riposti.includes(id));
-    return { ...esito, ...(carte ? { carte } : {}), ...(nelPiu ? { nelPiu } : {}), ...(spinte ? { spinte } : {}) };
+    return {
+      ...esito, ...(daRimettere && !nelPiu ? { gia: false, cambiato: true } : {}),
+      ...(carte ? { carte } : {}), ...(nelPiu ? { nelPiu } : {}), ...(spinte ? { spinte } : {}),
+    };
   }
   return esito;
+}
+
+// L'app della griglia nominata come riferimento («prima di Memorie») → id, o null: un nome intero vince su un pezzo di
+// nome, e un collegamento dell'utente su un'app di Filo.
+function riferimento(voci, nome) {
+  const B = Barra();
+  const CH = globalThis.SN_CARTE_HOME;
+  const id = (v) => v && CH.PREFISSO_COLLEGAMENTO + v.id;
+  return id(B.trova(voci, nome, { esatto: true })) || CH.risolvi(nome, { esatto: true })
+    || id(B.trova(voci, nome)) || CH.risolviRiferimento(nome);
+}
+
+// Il posto che la chat chiede per una voce nuova: `prima` o la cima e il fondo. → { dove? } o { errore }
+async function postoDetto(m) {
+  const CH = globalThis.SN_CARTE_HOME;
+  if (m.prima) {
+    const rif = riferimento(await leggi(), m.prima);
+    if (rif && CH.vista(await require('./carteHome').leggi()).includes(rif)) return { dove: { prima: rif } };
+    const nome = String(m.prima).replace(/\s+/g, ' ').trim().slice(0, 80);
+    return { errore: `fra le app in vista non c'è «${nome}», quindi non è stato aggiunto niente: riprova con un'app in vista, o senza dire il posto` };
+  }
+  const { verso, carta } = CH.leggiVerso(m.verso);
+  if (carta) return { errore: CH.rifiutoVerso(m.verso, true) };
+  return verso === 'cima' || verso === 'fondo' ? { dove: { verso } } : {};
 }
 
 // Lo spostamento di una voce è uno spostamento nella griglia delle app (#2711): `voce` e `prima` si cercano fra le
@@ -92,8 +130,8 @@ async function spostaNellaGriglia(m) {
   const id = (x) => CH.PREFISSO_COLLEGAMENTO + x.id;
   // Le parole del verso le capisce la mossa della griglia, la stessa della strada delle carte.
   const verso = String(m.verso || '').trim() || undefined;
-  const rif = m.prima ? (B.trova(voci.filter((x) => x !== v), m.prima) || null) : null;
-  const esito = await require('./carteHome').modifica({ tipo: 'sposta', carta: id(v), ...(verso ? { verso } : {}), ...(m.prima ? { prima: rif ? id(rif) : m.prima } : {}) });
+  const prima = m.prima ? riferimento(voci.filter((x) => x !== v), m.prima) || m.prima : null;
+  const esito = await require('./carteHome').modifica({ tipo: 'sposta', carta: id(v), ...(verso ? { verso } : {}), ...(prima ? { prima } : {}) });
   if (esito.errore) return { voci, cambiato: false, errore: esito.errore };
   return { voci, cambiato: esito.cambiato, voce: v, ...(esito.cambiato ? { carte: esito.layout } : {}), ...(esito.spinte ? { spinte: esito.spinte } : {}) };
 }
@@ -111,12 +149,15 @@ async function daChat(action) {
   const esito = tipo === 'sposta' ? await spostaNellaGriglia(mossa) : await modifica(mossa);
   const voci = B.descrivi(esito.voci);
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, voci } };
+  const suo = esito.voce ? globalThis.SN_CARTE_HOME.PREFISSO_COLLEGAMENTO + esito.voce.id : null;
+  // Di uno che c'era già, che sta nel «+» lo dice la frase del «già» (B.giaCosi).
+  const finite = [...(esito.nelPiu && !esito.gia ? [suo] : []), ...(esito.spinte || [])];
   return {
     executed: true,
     kept: true,
     output: {
       voci, ...(esito.voce ? { voce: esito.voce.nome } : {}), ...(esito.gia ? { gia: true } : {}), ...(esito.nelPiu ? { nelPiu: true } : {}),
-      ...await require('./carteHome').nomiSpinte(esito.spinte), ...(esito.cambiato ? {} : { invariata: true }),
+      ...await require('./carteHome').nomiSpinte(finite, suo), ...(esito.cambiato ? {} : { invariata: true }),
     },
     ...(esito.cambiato && tipo !== 'sposta' ? { cambiate: esito.voci } : {}),
     ...(esito.carte ? { carte: esito.carte } : {}),
@@ -165,4 +206,4 @@ async function avvia(id, { lanciatore = lancia, piattaforma = process.platform }
   return r;
 }
 
-module.exports = { leggi, modifica, daChat, avvia, controllaProgramma, iconaDelProgramma, lancia };
+module.exports = { leggi, modifica, riferimento, daChat, avvia, controllaProgramma, iconaDelProgramma, lancia };

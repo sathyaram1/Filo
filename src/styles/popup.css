@@ -10,7 +10,7 @@
   width: var(--sn-popup-w);
   /* Dentro un riquadro incorporato lo "schermo" è il riquadro, spesso STRETTO: con una larghezza fissa
      il tasto di invio finisce tagliato fuori. Rete in px; la posa la rifinisce inline. */
-  max-width: calc(100vw - 16px);
+  max-width: calc(100vw / var(--sn-zoom, 1) - 16px);
   max-height: 480px;
   display: flex;
   flex-direction: column;
@@ -380,10 +380,10 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
-  max-width: min(420px, calc(100vw - 40px));
+  max-width: min(420px, calc(100vw / var(--sn-zoom, 1) - 40px));
   /* Rete di sicurezza per finestre molto basse: lo stack non esce mai dal
      viewport, al massimo scorre. */
-  max-height: calc(100vh - 20px - max(20px, var(--filo-avvisi-barra, 0px)));
+  max-height: calc(100vh / var(--sn-zoom, 1) - 20px - max(20px, var(--filo-avvisi-barra, 0px)));
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;

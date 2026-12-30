@@ -302,6 +302,7 @@
       canvas.height = Math.max(1, Math.round(h * dpr));
       canvas.style.width = w + 'px';
       canvas.style.height = h + 'px';
+      global.SN_PUNTI_FINESTRA.annulla(canvas);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       redraw();
     }

@@ -132,13 +132,17 @@
 
   // Misura sincrona a ogni disegno: la vista nasce nascosta e grande zero, e lì il giro di
   // rendering (e con lui il ResizeObserver) può non partire mai.
+  // Con la misura va il posto di ogni carta dall'angolo in basso a destra della vista (quanto è scorsa compreso): da lì
+  // parte il volo verso la colonna della home (#3927).
   function misura() {
     const w = carte.size ? Math.ceil(pila.offsetWidth) : 0;
     const h = carte.size ? Math.ceil(pila.offsetHeight) : 0;
-    const chiave = w + 'x' + h;
+    const sotto = Math.max(0, vassoio.scrollHeight - vassoio.clientHeight - vassoio.scrollTop);
+    const dove = [...carte].map(([id, el]) => { const p = postoNellaPila(el); return { id, dx: p.dx, dy: p.dy - sotto, w: p.w, h: p.h }; });
+    const chiave = `${w}x${h}${JSON.stringify(dove)}`;
     if (chiave === ultimaMisura) return;
     ultimaMisura = chiave;
-    api.misura(w, h);
+    api.misura(w, h, dove);
   }
 
   // Si spegne solo un pulsante che compare o si sposta sotto il puntatore (#1288): una carta rimasta ferma mentre se ne
@@ -261,7 +265,8 @@
     if (fondo > 0 && vassoio.scrollTop !== dove) vassoio.scrollTop = dove;
   }
   try { new ResizeObserver(misura).observe(pila); } catch (_) {}
-  window.addEventListener('resize', inVista);
+  window.addEventListener('resize', () => { inVista(); misura(); });
+  vassoio.addEventListener('scroll', misura, { passive: true });
 
   pila.addEventListener('click', (e) => {
     const p = e.target.closest('.avvisi-testa button[data-pila]');

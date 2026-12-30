@@ -12,22 +12,26 @@
 
   // `pannello()`: il nodo di adesso, o null. `suSposta()`: il pannello ha lasciato il suo angolo.
   function crea({ pannello, suSposta }) {
-    // Il posto scelto, in px da sinistra e dal basso: il pannello ci torna quando la finestra si riallarga.
+    const P = global.SN_PUNTI_FINESTRA;
+    // Il posto scelto, in punti della finestra da sinistra e dal basso: il pannello ci torna quando la finestra si
+    // riallarga. In px dello stile si traduce solo in `posa`.
     let scelto = null;
 
     const dentro = (v, max) => Math.min(Math.max(0, max), Math.max(0, v));
-    const entro = (el, p) => ({
-      el, left: dentro(p.left, window.innerWidth - el.offsetWidth), bottom: dentro(p.bottom, window.innerHeight - el.offsetHeight),
-    });
+    const entro = (el, p) => {
+      const { w, h } = P.misura(el);
+      return { el, left: dentro(p.left, window.innerWidth - w), bottom: dentro(p.bottom, window.innerHeight - h) };
+    };
 
     function posa(p) {
       const s = p.el.style;
-      s.left = `${p.left}px`;
+      const z = P.zoom(p.el);
+      s.left = `${p.left / z}px`;
       s.right = 'auto';
       s.top = 'auto';
       // Ancorato in basso: quando si riduce, la casella resta dov'è.
-      const basso = `${Math.round(p.bottom)}px`;
-      s.bottom = p.left + p.el.offsetWidth > window.innerWidth - ANGOLO_PX ? `max(${basso}, var(--filo-avvisi-barra, 0px))` : basso;
+      const basso = `${Math.round(p.bottom) / z}px`;
+      s.bottom = p.left + P.misura(p.el).w > window.innerWidth - ANGOLO_PX ? `max(${basso}, var(--filo-avvisi-barra, 0px))` : basso;
     }
 
     function metti(el, left, bottom) {
@@ -59,7 +63,7 @@
       const r = el.getBoundingClientRect();
       if (rect.right <= r.left || rect.left >= r.right || rect.bottom <= r.top || rect.top >= r.bottom) return;
       const aDestra = (rect.left + rect.right) / 2 > window.innerWidth / 2;
-      metti(el, aDestra ? MARGINE : window.innerWidth - el.offsetWidth - MARGINE, scelto && scelto.el === el ? scelto.bottom : MARGINE);
+      metti(el, aDestra ? MARGINE : window.innerWidth - P.misura(el).w - MARGINE, scelto && scelto.el === el ? scelto.bottom : MARGINE * P.zoom(el));
     }
 
     window.addEventListener('mousemove', (e) => {

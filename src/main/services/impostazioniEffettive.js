@@ -15,7 +15,7 @@ const { MSG } = SN_MSG;
 const Storage = globalThis.SN_STORAGE;
 const Costs = globalThis.SN_COSTS;
 const I18n = globalThis.SN_I18N;
-const { broadcastToTabs } = require('./broadcast');
+const { broadcastToTabs, annunciaAlLato } = require('./broadcast');
 // Questi vivono in moduli che caricano questo: si chiedono al momento della chiamata, non al caricamento.
 const segretiCustoditi = (...a) => require('./porteUscita').segretiCustoditi(...a);
 const wireSafebrowse = (...a) => require('./handlers').wireSafebrowse(...a);
@@ -572,6 +572,12 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   }
   const Disco = require('../shim/storage');
   const daIncognito = Disco.inIncognito();
+  for (const [voce, mostra] of Object.entries((partial && partial.homeSistema) || {})) {
+    if (mostra === true) try {
+      const { cambiato, layout } = await require('./carteHome').mostraVoce(voce);
+      if (cambiato) annunciaAlLato(daIncognito, { type: MSG.CARTE_HOME_CAMBIATE, layout });
+    } catch (_) {}
+  }
   if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial), scelte));
   const merged = await Storage.updateSettings(partial, scelte);
   if (!daIncognito) {

@@ -206,6 +206,10 @@ async function azioneImpostaPreferenza(action, { sender }) {
   }
   const CM = built.modelloFunzione ? require('../costoModelli') : null;
   if (CM && !(partial && partial.modelliScelti && catene)) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
+  const Home = require('../carteHome');
+  const mostrate = Object.entries((partial && partial.homeSistema) || {}).filter(([, si]) => si === true).map(([v]) => v);
+  const fuori = (l) => mostrate.filter((v) => !l.griglia.includes(v) && !l.assenti.includes(v));
+  const eranoFuori = mostrate.length ? fuori(await Home.leggi()) : [];
   // Chiesta per nome è una scelta anche se il valore è già quello della partenza; «torna alla partenza» no (#3072).
   await applySettingsUpdate(partial, { scelta: true, detti: globalThis.SN_PARTENZE.nominate(partial), partenza: built.partenza || [] });
   // #1602 — la risposta dice cosa è cambiato e chi serve il modello adesso: il modello della chat lo legge dall'esito.
@@ -216,8 +220,12 @@ async function azioneImpostaPreferenza(action, { sender }) {
   const avviso = built.avviso ? { avviso: built.avviso } : {};
   // `campo` e `valore`: il valore scritto dal modello, che la riga chiude nel riquadro (#2648.1).
   const scritto = built.valore ? { campo: built.campo, valore: built.valore } : {};
-  const fatto = built.fatto ? { fatto: built.fatto } : {};
-  return { executed: true, kept: true, output: { etichetta: built.label, ...fatto, ...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
+  // Una voce della home mostrata a griglia piena sta nel «+»: la riga e Filo lo dicono, o sembrerebbe non riuscita. Una
+  // uscita dal «+» con l'impostazione già accesa non è «già così».
+  const nelPiu = eranoFuori.length ? await Home.nomiSpinte(fuori(await Home.leggi()), eranoFuori[0]) : {};
+  const rimesse = nelPiu.finiteNelPiu ? [] : eranoFuori.map((v) => globalThis.SN_CARTE_HOME.titoloDi(v));
+  const fatto = built.fatto ? { fatto: built.fatto } : rimesse.length ? { fatto: `Voce rimessa in vista · ${rimesse.join(', ')}` } : {};
+  return { executed: true, kept: true, output: { etichetta: built.label, ...nelPiu, ...fatto,...scritto, ...(stile ? { stile } : {}), ...costo, ...avviso, ...(modello ? { modello } : {}) } };
 }
 
 // Un'immagine che Filo ha mostrato in una risposta (#3498), per id: la copia la conosce il main.
@@ -461,13 +469,19 @@ async function azioneCartaHome(action, { sender, chatId }) {
     const v = globalThis.SN_BARRA_SITI.trova(voci, x, { esatto: true });
     return v ? CH.PREFISSO_COLLEGAMENTO + v.id : x;
   };
-  action = { ...action, carta: perCollegamento(action.carta), prima_di: perCollegamento(action.prima_di) };
+  action = { ...action, carta: perCollegamento(action.carta) };
   // Il posto nella griglia delle app (#2781), contato da 1 come lo dice l'utente.
   const posto = Number(action.posto);
   const cella = Number.isInteger(posto) && posto >= 1 && posto <= CH.CELLE ? posto - 1 : undefined;
   // Una voce del computer nella griglia si toglie e si rimette con la sua impostazione, come dal suo riquadro.
   const voce = CH.risolvi(action.carta, { esatto: true });
   if ((tipo === 'togli' || tipo === 'aggiungi') && CH.ID_SISTEMA.includes(voce)) {
+    // Senza un posto libero l'impostazione resta com'era, e si dice il perché.
+    if (tipo === 'aggiungi') {
+      const messa = await require('../carteHome').mostraVoce(voce);
+      if (messa.errore) return { executed: false, kept: false, output: { error: messa.errore, ...await descriviCarte(messa.layout) } };
+      if (messa.cambiato) annunciaCarteHome(messa.layout, sender);
+    }
     await applySettingsUpdate({ homeSistema: { [voce]: tipo === 'aggiungi' } });
     return { executed: true, kept: true, output: { ...await descriviCarte(await require('../carteHome').leggi()), voce: CH.titoloDi(voce), mostrata: tipo === 'aggiungi' } };
   }
@@ -490,14 +504,19 @@ async function azioneCartaHome(action, { sender, chatId }) {
   if (CH.risolvi(action.carta) === 'mazzi' && !require('../inPausa').aperti().mazzi) {
     return { executed: false, kept: false, output: { error: 'carta sconosciuta', ...await descriviCarte(await require('../carteHome').leggi()) } };
   }
-  const esito = await require('../carteHome').modifica({ tipo, carta: action.carta, verso, prima: action.prima_di ?? null, ...(cella != null ? { cella } : {}) });
+  // «Prima di Wikipedia» trova la stessa app che trova per un collegamento. Accanto a una carta di destra i collegamenti
+  // non stanno: lì si cerca solo fra le carte.
+  const mossa = CH.risolvi(action.carta) || action.carta;
+  const accanto = (await require('../carteHome').leggi()).destra.includes(mossa) ? [] : voci.filter((v) => CH.PREFISSO_COLLEGAMENTO + v.id !== mossa);
+  const prima = action.prima_di == null ? null : require('../barraSiti').riferimento(accanto, action.prima_di) ?? action.prima_di;
+  const esito = await require('../carteHome').modifica({ tipo, carta: action.carta, verso, prima, ...(cella != null ? { cella } : {}) });
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, ...await descriviCarte(esito.layout) } };
   if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
   // Portata in un posto, una voce del computer nascosta torna a vedersi: come trascinata dal «+».
   const rimostrata = tipo === 'sposta' && CH.ID_SISTEMA.includes(voce)
     && globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings())[voce] === false;
   if (rimostrata) await applySettingsUpdate({ homeSistema: { [voce]: true } });
-  const dove = { ...await descriviCarte(esito.layout), ...await require('../carteHome').nomiSpinte(esito.spinte) };
+  const dove = { ...await descriviCarte(esito.layout), ...await require('../carteHome').nomiSpinte(esito.spinte, CH.risolvi(action.carta)) };
   // La riga della chat nomina il collegamento toccato col nome che l'utente vede, mai col suo id.
   const coll = CH.collegamento(action.carta) ? voci.find((v) => CH.PREFISSO_COLLEGAMENTO + v.id === action.carta) : null;
   if (coll) return { executed: true, kept: true, output: { ...dove, collegamento: coll.nome } };

@@ -170,6 +170,7 @@
           fantasma = nodo('div', 'fc-fantasma');
           fantasma.innerHTML = B().icona(id, 20);
           document.body.appendChild(fantasma);
+          global.SN_PUNTI_FINESTRA.annulla(fantasma);
           n.classList.add('fc-in-volo');
         }
         fantasma.style.left = `${ev.clientX - 18}px`;

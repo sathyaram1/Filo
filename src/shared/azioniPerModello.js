@@ -44,6 +44,13 @@
       : `(${elenco} è un segnaposto tuo per il testo qui sotto: l'utente non lo vede da nessuna parte, dove gli si mostra la cosa compare il testo vero. Con lui non scriverlo mai: nomina la cosa col suo contenuto o con parole tue.)`;
   }
 
+  // Le app che una mossa ha lasciato nel «+» a griglia piena (#2887.1), lette dall'esito: valgono uguali per l'esito del
+  // giro, per un'azione confermata dopo e per un turno interrotto. `_mossaNelPiu`: fra loro c'è quella mossa.
+  function conFiniteNelPiu(action) {
+    const finite = action && action._output && Array.isArray(action._output.finiteNelPiu) ? action._output.finiteNelPiu.filter((x) => x && x.nome) : [];
+    return finite.length ? { ...action, _nelPiu: finite.map((x) => String(x.nome)), _mossaNelPiu: finite.some((x) => x.mossa === true) } : action;
+  }
+
   // I testi salvati che una descrizione ripete (#592.4): nella frase di Filo
   // diventano «voce N», e i testi veri stanno nel recinto sotto, ripuliti.
   function descrivi(action, { fatto = false } = {}) {
@@ -58,6 +65,7 @@
       return `voce ${voci.indexOf(s) + 1}`;
     };
     if (!global.SN_RIQUADRO_ALTRA_APP && typeof require === 'function') require('./riquadroAltraApp.js');
+    action = conFiniteNelPiu(action);
     const copia = { ...global.SN_RIQUADRO_ALTRA_APP.senzaAppunti(action) };
     for (const campo of ['_targets', ...(CAMPI_SALVATI[tipo] || [])]) {
       const v = action && action[campo];

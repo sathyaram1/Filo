@@ -721,12 +721,13 @@
     posto.scosta(rect);
     if (!notaPasso || notaPasso.id !== id) return;
     const tip = notaPasso.el;
-    tip.style.maxWidth = `${Math.min(360, window.innerWidth - 16)}px`;
-    const alto = tip.offsetHeight || 24;
-    let top = rect.top - alto - 6;
+    const P = global.SN_PUNTI_FINESTRA;
+    const z = P.zoom(tip);
+    tip.style.maxWidth = `${Math.min(360, window.innerWidth / z - 16)}px`;
+    let top = rect.top - P.misura(tip).h - 6;
     if (top < 4) top = rect.bottom + 6;
-    tip.style.left = `${Math.max(4, rect.left)}px`;
-    tip.style.top = `${top}px`;
+    tip.style.left = `${Math.max(4, rect.left) / z}px`;
+    tip.style.top = `${top / z}px`;
     tip.style.visibility = '';
   }
 

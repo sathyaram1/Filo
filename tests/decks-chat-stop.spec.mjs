@@ -114,8 +114,20 @@ test('modello che non risponde: si vede l\'attesa, «Ferma» annulla davvero la 
   // Il tempo dell'attesa cammina.
   await expect(page.locator('#chatWaitTime')).toHaveText(/^0:0[2-9]$/, { timeout: 10_000 });
 
-  // Invio con la chat occupata: il messaggio non parte e non si perde.
+  // Invio con la chat occupata: il messaggio non parte e non si perde, e «Ferma» si accende, anche con le animazioni
+  // tolte dal sistema.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await scrivi(page, 'e poi?');
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => {
+    const s = document.createElement('i');
+    s.style.color = 'var(--sn-accent)';
+    document.body.append(s);
+    const accento = getComputedStyle(s).color;
+    s.remove();
+    return getComputedStyle(document.getElementById('chatStop')).color === accento;
+  }), 'il tasto Ferma è acceso').toBe(true);
+  await page.emulateMedia({ reducedMotion: null });
   await expect(page.locator('.dk-msg-user')).toHaveCount(1);
   await expect(page.locator('#chatInput')).toHaveValue('e poi?');
 

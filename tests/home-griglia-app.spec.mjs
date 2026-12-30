@@ -245,6 +245,90 @@ test('un adattatore Bluetooth staccato non lascia il suo posto vuoto, e riattacc
   await expect.poll(async () => (await posti(page)).slice(7, 13)).toEqual(['volume', 'ora', 'rete', 'bluetooth', 'profilo', 'batteria']);
 });
 
+// #3927 — la voce che il computer comincia a dire quando la griglia è piena si trova nel «+», e da lì si rimette.
+async function bluetoothNelPiu(app) {
+  const leggi = (l) => app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, l);
+  await app.evaluate(async (_, l) => {
+    globalThis.__sistemaFinto = l;
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
+  }, { ...PIENO, bluetooth: null });
+  await homeIntera(app);
+  const page = await home(app);
+  await page.reload();
+  await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
+  await app.evaluate(async () => {
+    await chrome.storage.local.set({ filo_barra_siti: Array.from({ length: 8 }, (_, i) => ({ id: `v${i}`, tipo: 'sito', url: `https://pieno${i}.example.org/`, nome: `Pieno ${i}` })) });
+  });
+  await page.reload();
+  await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
+  await expect.poll(async () => (await posti(page)).filter(Boolean).length).toBe(20);
+  const prima = await posti(page);
+  await leggi(PIENO);
+  const piu = page.locator('#altroPiu');
+  await piu.click();
+  const nelPiu = page.locator('#altroFuori [data-id="bluetooth"]');
+  await expect(nelPiu).toBeVisible();
+  expect(await posti(page)).toEqual(prima);
+  return { page, nelPiu };
+}
+const liberaUnPosto = async (page) => {
+  await page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-collegamento]').last().click({ button: 'right' });
+  await menuDi(page).scegli('Metti nel «+»');
+};
+
+test('un adattatore Bluetooth attaccato a griglia piena sta nel «+»: nessuna app si sposta, e liberato un posto si rimette in vista', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { page, nelPiu } = await bluetoothNelPiu(app);
+  // Finché la griglia è piena lo dice; con un posto libero torna fra le app.
+  await nelPiu.click({ button: 'right' });
+  await menuDi(page).scegli('Rimetti in vista');
+  await expect(page.locator('#dashFlash')).toContainText('griglia');
+  await expect(nelPiu).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, '3927-bluetooth-nel-piu.png') });
+  await liberaUnPosto(page);
+  await nelPiu.click({ button: 'right' });
+  await menuDi(page).scegli('Rimetti in vista');
+  await expect(cella(page, 'bluetooth')).toHaveCount(1);
+  await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toHaveCount(0);
+});
+
+// #3927 — la stessa voce chiesta a Filo, che la mostra dall'impostazione (già accesa).
+test('«mostra il Bluetooth nella home»: a griglia piena Filo dice che è nel «+», con un posto libero lo rimette in vista', async ({ app }) => {
+  test.setTimeout(60_000);
+  const { page, nelPiu } = await bluetoothNelPiu(app);
+  const mostralo = async () => {
+    await modelloFinto(app, [{ toolCalls: [{ id: 'c1', name: 'IMPOSTA_PREFERENZA', arguments: '{"chiave":"bluetooth_home","valore":"true"}' }] }, { text: 'Risposta.' }]);
+    await page.locator('#input').fill('mostra il Bluetooth nella home');
+    await page.locator('#sendBtn').click();
+  };
+  await mostralo();
+  // Il modello riparte solo se c'è qualcosa da dire: la voce non si vede.
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBe(2);
+  const letto = [...(await chiamateAlModello(app))[1]].reverse().find((m) => m.role === 'tool');
+  expect(String(letto.content)).toContain('Bluetooth è nel «+»');
+  await expect(page.locator('.dash-activity').last()).toContainText('Bluetooth è nel «+»');
+  await expect(nelPiu).toBeVisible();
+  await liberaUnPosto(page);
+  await mostralo();
+  await expect(cella(page, 'bluetooth')).toHaveCount(1);
+  await expect(page.locator('.dash-activity').last()).toContainText('Voce rimessa in vista · Bluetooth');
+});
+
+// #3927 — il riferimento si trova allo stesso modo per un sito e per un'app di Filo.
+test('«prima di Wikipedia» trova il collegamento «Wikipedia italiana» anche spostando un\'app di Filo', async ({ app }) => {
+  test.setTimeout(60_000);
+  await homeIntera(app);
+  const page = await home(app);
+  await app.evaluate(() => chrome.storage.local.set({ filo_barra_siti: [{ id: 'wiki', tipo: 'sito', url: 'https://it.wikipedia.org/', nome: 'Wikipedia italiana' }] }));
+  await page.reload();
+  await expect(cella(page, 'sito:wiki')).toHaveCount(1, { timeout: 10_000 });
+  const dove = await posto(page, 'sito:wiki');
+  await modelloFinto(app, [{ toolCalls: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"sposta","carta":"Cronologia","prima_di":"Wikipedia"}' }] }, { text: 'Fatto.' }]);
+  await page.locator('#input').fill('metti la cronologia prima di Wikipedia');
+  await page.locator('#sendBtn').click();
+  await expect.poll(() => posto(page, 'cronologia'), { timeout: 15_000 }).toBe(dove);
+});
+
 // #2781.3 — ieri l'utente ha messo le Impostazioni nell'ultimo posto prima del «+». Su un computer fisso le voci che il
 // computer non dice fanno scalare solo le app che le seguono fino al primo vuoto: le Impostazioni restano in fondo, anche
 // staccando e riattaccando l'adattatore Bluetooth.

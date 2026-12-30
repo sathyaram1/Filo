@@ -747,6 +747,7 @@
       d.style.width = `${right - left}px`;
       d.style.height = `${bottom - top}px`;
       radice.appendChild(d);
+      global.SN_PUNTI_FINESTRA.annulla(d);
       const via = () => d.remove();
       d.addEventListener('animationend', via, { once: true });
       setTimeout(via, 11000);
@@ -1168,7 +1169,9 @@
     state.overlay = o;
   }
 
+  // In px dello specchio: `sporgenza` la dà in punti della finestra, come i rettangoli misurati.
   const SPORGENZA_SEGNI = 8;
+  const sporgenza = (state) => SPORGENZA_SEGNI * global.SN_PUNTI_FINESTRA.zoom(state.overlay);
 
   function syncOverlay(state) {
     const o = state.overlay;
@@ -1179,11 +1182,11 @@
     const r = el.getBoundingClientRect();
     state.riquadro = { left: r.left, top: r.top, width: r.width, height: r.height };
 
+    const z = global.SN_PUNTI_FINESTRA.zoom(o);
     o.style.position = 'fixed';
-    o.style.left = r.left + 'px';
-    o.style.top = r.top + 'px';
-    o.style.width = r.width + 'px';
-    o.style.height = r.height + 'px';
+    o.style.left = r.left / z + 'px';
+    o.style.top = r.top / z + 'px';
+    o.style.width = r.width / z + 'px';
     o.style.zIndex = '2147483646';
     o.style.pointerEvents = 'none';
     o.style.overflow = 'hidden';
@@ -1207,7 +1210,7 @@
     if (barraV) o.style.setProperty(latoBarra, `${px(latoBarra) + barraV}px`);
     // Sotto l'ultima riga di una casella piena c'è solo il suo margine interno: i segni stanno qualche pixel più giù del
     // testo, e lo specchio li lascia sporgere sotto il bordo invece di tagliarli (altezza e margine crescono insieme).
-    o.style.height = (r.height + SPORGENZA_SEGNI) + 'px';
+    o.style.height = (r.height / z + SPORGENZA_SEGNI) + 'px';
     o.style.setProperty('padding-bottom', `${px('padding-bottom') + barraO + SPORGENZA_SEGNI}px`);
 
     renderOverlayContent(state);
@@ -1241,7 +1244,8 @@
       if (state.valori && state.ritaglioValori) { state.ritaglioValori = ''; state.valori.style.clipPath = ''; }
       return;
     }
-    const box = { l: u.left, t: u.top, r: u.left + u.width, b: u.top + u.height + SPORGENZA_SEGNI };
+    const box = { l: u.left, t: u.top, r: u.left + u.width, b: u.top + u.height + sporgenza(state) };
+    const P = global.SN_PUNTI_FINESTRA;
     const v = { ...box };
     let vuoto = false;
     const radiceDoc = document.documentElement;
@@ -1257,10 +1261,11 @@
       const y = cs.overflowY !== 'visible';
       if ((x || y) && (fuga !== 'absolute' || posato)) {
         const q = p.getBoundingClientRect();
-        const l = q.left + p.clientLeft;
-        const t = q.top + p.clientTop;
-        if (x) { v.l = Math.max(v.l, l); v.r = Math.min(v.r, l + p.clientWidth); }
-        if (y) { v.t = Math.max(v.t, t); v.b = Math.min(v.b, t + p.clientHeight); }
+        const zp = P.zoom(p);
+        const l = q.left + p.clientLeft * zp;
+        const t = q.top + p.clientTop * zp;
+        if (x) { v.l = Math.max(v.l, l); v.r = Math.min(v.r, l + p.clientWidth * zp); }
+        if (y) { v.t = Math.max(v.t, t); v.b = Math.min(v.b, t + p.clientHeight * zp); }
         vuoto = v.r <= v.l || v.b <= v.t;
       }
       if (cs.position === 'fixed') break;
@@ -1276,16 +1281,16 @@
     }
     const n = (k) => Math.round(k * 10) / 10;
     // Lo specchio sta sul campo, lo strato dei valori nell'angolo della finestra: lo stesso ritaglio, da due origini.
-    const percorso = (x, y) => (!pezzi ? '' : pezzi.length
-      ? `path('${pezzi.map((p) => `M${n(p.l - x)} ${n(p.t - y)}H${n(p.r - x)}V${n(p.b - y)}H${n(p.l - x)}Z`).join('')}')`
+    const percorso = (x, y, z) => (!pezzi ? '' : pezzi.length
+      ? `path('${pezzi.map((p) => `M${n((p.l - x) / z)} ${n((p.t - y) / z)}H${n((p.r - x) / z)}V${n((p.b - y) / z)}H${n((p.l - x) / z)}Z`).join('')}')`
       : 'inset(50%)');
-    const clip = percorso(box.l, box.t);
+    const clip = percorso(box.l, box.t, P.zoom(o));
     if (clip !== state.ritaglio) {
       state.ritaglio = clip;
       o.style.clipPath = clip;
     }
     if (state.valori) {
-      const clipValori = valori ? percorso(0, 0) : '';
+      const clipValori = valori ? percorso(0, 0, P.zoom(valori)) : '';
       if (clipValori !== (state.ritaglioValori || '')) {
         state.ritaglioValori = clipValori;
         state.valori.style.clipPath = clipValori;
@@ -1786,8 +1791,8 @@
     let tot = 0;
     for (let n = w.nextNode(); n; n = w.nextNode()) { nodi.push({ n, da: tot }); tot += n.nodeValue.length; }
     const base = o.getBoundingClientRect();
-    const ox = base.left + o.clientLeft;
-    const oy = base.top + o.clientTop;
+    const z = global.SN_PUNTI_FINESTRA.zoom(o);
+    const origine = { x: base.left + o.clientLeft * z, y: base.top + o.clientTop * z, z };
     const range = document.createRange();
     const frag = document.createDocumentFragment();
     const bordi = [...new Set(segni.flatMap((s) => [s.da, s.a]))].sort((x, y) => x - y);
@@ -1800,7 +1805,7 @@
         const fine = da + n.nodeValue.length;
         if (fine <= a || da >= b) continue;
         for (const riga of righeDelPezzo(range, n, Math.max(a, da) - da, Math.min(b, fine) - da)) {
-          frag.appendChild(riquadroDelSegno(n, riga, coprono, ox, oy, ora));
+          frag.appendChild(riquadroDelSegno(n, riga, coprono, origine, ora));
         }
       }
     }
@@ -1831,12 +1836,12 @@
     return righe;
   }
 
-  function riquadroDelSegno(n, riga, coprono, ox, oy, ora) {
+  function riquadroDelSegno(n, riga, coprono, { x, y, z }, ora) {
     const cs = window.getComputedStyle(n.parentElement);
     const box = document.createElement('div');
     // L'interlinea alta quanto il testo: il pezzo sta dove sta la parola, senza mezza interlinea sopra.
-    box.style.cssText = `position:absolute;left:${riga.left - ox}px;top:${riga.top - oy}px;margin:0;padding:0;border:0;`
-      + `white-space:pre;text-indent:0;text-align:left;line-height:${riga.height}px;`;
+    box.style.cssText = `position:absolute;left:${(riga.left - x) / z}px;top:${(riga.top - y) / z}px;margin:0;padding:0;border:0;`
+      + `white-space:pre;text-indent:0;text-align:left;line-height:${riga.height / z}px;`;
     const testo = document.createElement('span');
     // Anche sul pezzo: una regola della pagina sugli span non deve cambiargli il font.
     for (const p of FONT_DEL_TESTO) for (const e of [box, testo]) e.style.setProperty(p, cs.getPropertyValue(p));
@@ -3046,7 +3051,8 @@
     }
     const v = strato(state);
     v.dataset.snTheme = document.documentElement.dataset.snTheme || '';
-    const corpo = parseFloat(window.getComputedStyle(state.el).fontSize) || 16;
+    global.SN_PUNTI_FINESTRA.annulla(v);
+    const corpo = (parseFloat(window.getComputedStyle(state.el).fontSize) || 16) * global.SN_PUNTI_FINESTRA.zoom(state.el);
     v.style.setProperty('--sn-valore-corpo', `${corpo}px`);
     const usati = new Set();
     for (const s of valori) {
@@ -3086,7 +3092,7 @@
       const posto = postoDelValore(state, b, r, tr);
       const accanto = posto.accanto != null;
       if (accanto) b.style.left = `${posto.accanto}px`;
-      b.style.top = `${accanto ? r.top + r.height / 2 : posto.sotto ? r.bottom + SPORGENZA_SEGNI : r.top}px`;
+      b.style.top = `${accanto ? r.top + r.height / 2 : posto.sotto ? r.bottom + sporgenza(state) : r.top}px`;
       b.classList.toggle('sn-sotto', posto.sotto);
       b.classList.toggle('sn-accanto', accanto);
       b.classList.toggle('sn-sopra-testo', posto.velato);
@@ -3122,7 +3128,7 @@
     const sopra = x.top - 1 - h;
     if (sopra >= q.top) return { sotto: false, velato: copre(sopra, Math.max(0, tr.a - 1000), tr.a) };
     // Sotto, il valore lascia vedere i puntini delle x, che scendono oltre la riga.
-    const sotto = x.bottom + SPORGENZA_SEGNI;
+    const sotto = x.bottom + sporgenza(state);
     if (sotto + h <= q.top + q.height) return { sotto: true, velato: copre(sotto, tr.b, tr.b + 1000) };
     // Accanto, prima dopo le x e poi prima; velato se copre parole della riga. Senza posto nemmeno lì, sulle x.
     const cy = x.top + x.height / 2;
@@ -3574,8 +3580,9 @@
     if (!text) return 0;
     const cs = window.getComputedStyle(el);
     const r = el.getBoundingClientRect();
-    const px = clientX - r.left + el.scrollLeft - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.borderLeftWidth || 0);
-    const py = clientY - r.top + el.scrollTop - parseFloat(cs.paddingTop || 0) - parseFloat(cs.borderTopWidth || 0);
+    const z = global.SN_PUNTI_FINESTRA.zoom(el);
+    const px = (clientX - r.left) / z + el.scrollLeft - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.borderLeftWidth || 0);
+    const py = (clientY - r.top) / z + el.scrollTop - parseFloat(cs.paddingTop || 0) - parseFloat(cs.borderTopWidth || 0);
 
     const lineHeight = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.2);
     const innerWidth = el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);

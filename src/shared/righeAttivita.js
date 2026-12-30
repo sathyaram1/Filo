@@ -41,6 +41,8 @@
     if (s > 0) parti.push(s === 1 ? 'la scheda chiusa' : `le ${s} schede chiuse`);
     return parti.length ? parti.join(' e ') : 'le pagine visitate';
   }
+  // L'app mossa è lei stessa nel «+», perché la griglia era piena.
+  const mossaNelPiu = (o) => Array.isArray(o.finiteNelPiu) && o.finiteNelPiu.some((x) => x && x.nome && x.mossa === true);
   function aPezzi(pezzi, resto) {
     const parti = [];
     for (const p of pezzi) {
@@ -448,6 +450,8 @@
         : voce ? { togli: 'Voce nascosta', rimetti: 'Voce rimessa in vista', aggiungi: 'Voce rimessa in vista', sposta: 'Voce spostata' }
           : { togli: 'Carta tolta', rimetti: 'Carta rimessa', aggiungi: 'Carta rimessa', sposta: 'Carta spostata' })[op];
       if (op === 'ripristina') return { text: 'Carte della home rimesse com\'erano' };
+      // Finita nel «+», la nomina già la frase che segue.
+      if (mossaNelPiu(o)) nome = '';
       return { text: `${cosa || 'Carta della home'}${nome ? ` · ${nome}` : ''}` };
     },
     // Il nome è quello della voce toccata davvero, che dice l'esito: il modello può averla chiamata in un altro modo.
@@ -461,7 +465,9 @@
       if (op === 'elenca') return { text: 'Letti i collegamenti della home' };
       // Una mossa che ha lasciato le app com'erano non si racconta come fatta: come «Sei già nella home», non conta.
       const gia = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.giaCosi(op, o) : '';
-      // A griglia piena il nuovo va nel «+»: la riga dice dove, come l'avviso della home.
+      // A griglia piena il nuovo va nel «+»: la riga lo dice con la frase dell'avviso, che segue. Le chat di prima
+      // portano solo `nelPiu`.
+      if (op === 'aggiungi' && mossaNelPiu(o) && !gia) return { text: 'Collegamento aggiunto' };
       if (op === 'aggiungi' && o.nelPiu && !gia) return aPezzi(['Messo nel «+» delle app della home', ...(nome ? [' · ', suo(nome)] : [])]);
       const cosa = gia || { aggiungi: 'Messo fra le app della home', togli: 'Tolto dalle app della home', rinomina: 'Rinominato fra le app della home', sposta: 'Spostato fra le app della home' }[op];
       return aPezzi([cosa || 'App della home', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
@@ -616,13 +622,13 @@
   };
   // #2887.1 — l'app che la mossa ha mandato nel «+» a griglia piena: la riga lo dice con la frase dell'avviso della home,
   // il nome di un collegamento nel suo riquadro.
-  for (const tipo of ['CARTA_HOME', 'BARRA_SITI']) {
+  for (const tipo of ['CARTA_HOME', 'BARRA_SITI', 'IMPOSTA_PREFERENZA']) {
     const riga = ACTIVITY_ROWS[tipo];
     ACTIVITY_ROWS[tipo] = (a) => {
       const r = riga(a);
       const C = global.SN_CARTE_HOME;
       const finite = a && a._output && Array.isArray(a._output.finiteNelPiu) ? a._output.finiteNelPiu.filter((x) => x && x.nome) : [];
-      const coda = C && C.partiNelPiu ? C.partiNelPiu(finite.map((x) => (C.collegamento(x.id) ? suo(x.nome) : String(x.nome)))) : [];
+      const coda = C && C.partiNelPiu ? C.partiNelPiu(finite.map((x) => (C.collegamento(x.id) ? suo(corto(x.nome, 60)) : String(x.nome)))) : [];
       if (!r || !coda.length) return r;
       return aPezzi([...(r.parti || [r.text]), ' · ', ...coda], r.failed ? { failed: true } : {});
     };

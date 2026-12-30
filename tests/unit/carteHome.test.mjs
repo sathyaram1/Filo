@@ -780,6 +780,36 @@ test('#2887.1 a parole, l\'app finita nel «+» per far posto la nomina la riga 
   assert.equal(globalThis.SN_ACTION_LEVELS.describeDone({ type: 'CARTA_HOME', operazione: 'sposta', carta: 'Pieno 18' }), 'Carta «Pieno 18» spostata nella home');
 });
 
+test('#3927 a griglia piena una voce che il computer comincia a dire sta nel «+», e una carta tolta che non ha posto la mossa la dice', () => {
+  const ids = Array.from({ length: C.CELLE - 11 }, (_, i) => `sito:v${i}`);
+  const fisso = C.applica(C.predefinita(), FISSO).layout;
+  const piena = C.applica(fisso, { tipo: 'collegamenti', ids }).layout;
+  assert.ok(!C.vista(piena).includes(null));
+  const conBluetooth = { tipo: 'colloca', voci: [...FISSO.voci, 'bluetooth'], assenti: ['batteria'] };
+  const attaccato = C.applica(piena, conBluetooth);
+  assert.deepEqual(C.vista(attaccato.layout), C.vista(piena), 'nessuna app si sposta');
+  assert.deepEqual(C.descrivi(attaccato.layout).altro, ['Bluetooth']);
+  assert.equal(attaccato.spinte, undefined, 'nessun avviso: non l\'ha chiesto nessuno');
+  assert.equal(C.applica(attaccato.layout, conBluetooth).cambiato, false);
+  // Staccato non si vede; fatto un posto, dal «+» torna in vista.
+  assert.deepEqual(C.descrivi(C.applica(attaccato.layout, FISSO).layout).altro, []);
+  assert.match(C.applica(attaccato.layout, { tipo: 'sposta', carta: 'bluetooth' }).errore, /piena/);
+  const posto = C.applica(attaccato.layout, { tipo: 'togli', carta: 'cerca' }).layout;
+  assert.equal(C.vista(C.applica(posto, { tipo: 'sposta', carta: 'bluetooth' }).layout)[0], 'bluetooth');
+  // Nascosta e rimostrata con un posto libero: lo prende.
+  const nascosta = C.applica(posto, { tipo: 'colloca', voci: FISSO.voci, assenti: ['batteria'] }).layout;
+  assert.equal(C.vista(C.applica(nascosta, conBluetooth).layout)[0], 'bluetooth');
+
+  assert.deepEqual(C.applica(piena, { tipo: 'togli', carta: 'editor' }).spinte, ['editor']);
+  require(join(ROOT, 'src', 'shared', 'righeAttivita.js'));
+  for (const m of ['contenutoEsterno.js', 'azioniPerModello.js']) require(join(ROOT, 'src', 'shared', m));
+  const tolta = { type: 'CARTA_HOME', operazione: 'togli', carta: 'editor', _output: { destra: [], finiteNelPiu: [{ id: 'editor', nome: 'Editor', mossa: true }] } };
+  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga(tolta).text, 'Carta tolta · Editor è nel «+»: le app della home sono piene');
+  const perFilo = globalThis.SN_AZIONI_PER_MODELLO.descrivi(tolta, { fatto: true });
+  assert.match(perFilo, /è nel «\+»: le app della home sono piene/);
+  assert.doesNotMatch(perFilo, /icona fra le app|farle posto/);
+});
+
 test('#2711.2 il segno di un collegamento sta in un posto solo, e il posto sotto il puntatore lo conta la griglia', () => {
   const SRC = (...p) => readFileSync(join(ROOT, 'src', ...p), 'utf8');
   const sorgente = SRC('shared', 'carteHome.js');
@@ -830,7 +860,7 @@ test('le colonne, i posti e il primo posto libero sono quelli di SN_CARTE_HOME, 
   assert.ok(!fraLeApp.destra.includes('mazzi'), 'resta un\'app, non torna carta');
   // La pagina chiede la stessa mossa e mostra il suo rifiuto, senza un primo posto libero suo.
   const pagina = SRC('pages', 'dashboard', 'dashboard-carte.js');
-  assert.match(pagina, /function rimettiInVista[\s\S]*?const mossa = \{ tipo: 'sposta', carta: v\.id \};[\s\S]*?avviso\(errore/);
+  assert.match(pagina, /function rimettiInVista[\s\S]*?const mossa = \{ tipo: v\.sistema \? 'aggiungi' : 'sposta', carta: v\.id \};[\s\S]*?avviso\(errore/);
   assert.doesNotMatch(pagina, /griglia\.indexOf\(null\)/);
 });
 

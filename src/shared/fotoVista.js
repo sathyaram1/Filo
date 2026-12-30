@@ -45,7 +45,9 @@
     // ── dove sta la foto ──
     function area() {
       const r = radice.getBoundingClientRect();
-      return { x: r.left + BORDO, y: r.top + BORDO, w: Math.max(40, r.width - LARGA - BORDO * 2), h: Math.max(40, r.height - FONDO - BORDO * 2) };
+      const z = global.SN_PUNTI_FINESTRA.zoom(radice);
+      const b = BORDO * z;
+      return { x: r.left + b, y: r.top + b, w: Math.max(40, r.width - LARGA * z - b * 2), h: Math.max(40, r.height - FONDO * z - b * 2) };
     }
     function posiziona() {
       const a = area();
@@ -58,6 +60,7 @@
       const ly = Math.max(0, (h - a.h) / 2);
       zoom.x = Math.max(-lx, Math.min(lx, zoom.x));
       zoom.y = Math.max(-ly, Math.min(ly, zoom.y));
+      global.SN_PUNTI_FINESTRA.annulla(img);
       Object.assign(img.style, { width: `${w}px`, height: `${h}px`, left: `${a.x - r.left + (a.w - w) / 2 + zoom.x}px`, top: `${a.y - r.top + (a.h - h) / 2 + zoom.y}px` });
     }
     function misura(w, h) {

@@ -1884,7 +1884,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   // Una mossa che ha lasciato i collegamenti com'erano: la frase viene dall'esito (solo i suoi segni), non dalla richiesta.
   if (type === 'BARRA_SITI' && res.executed && res.output && res.output.invariata) {
     let gia = '';
-    try { gia = descriviPerModello({ ...action, _output: { gia: !!res.output.gia, invariata: true } }, { fatto: true }); } catch (_) {}
+    try { gia = descriviPerModello({ ...action, _output: { gia: !!res.output.gia, nelPiu: !!res.output.nelPiu, invariata: true } }, { fatto: true }); } catch (_) {}
     return `Non cambiato niente: ${String(gia || 'le app della home erano già così').replace(/\.+\s*$/, '')}. Dillo all'utente in una riga, senza dire di averlo fatto.`;
   }
   if (res.executed) {
@@ -1892,10 +1892,11 @@ function toolResultText({ action, res, rendered }, giro = null) {
     // credere al modello che fosse ancora da fare.
     let done = '';
     // #2887.1 — l'app che una mossa a griglia piena ha mandato nel «+»: senza il suo nome Filo non lo può dire.
-    const nelPiu = res.output && Array.isArray(res.output.finiteNelPiu)
-      ? res.output.finiteNelPiu.map((x) => String((x && x.nome) || '').trim()).filter(Boolean) : [];
-    try { done = descriviPerModello(nelPiu.length ? { ...action, _nelPiu: nelPiu } : action, { fatto: true }); } catch (_) {}
+    const nelPiu = res.output && Array.isArray(res.output.finiteNelPiu) ? res.output.finiteNelPiu : [];
+    try { done = descriviPerModello(nelPiu.length ? { ...action, _output: { finiteNelPiu: nelPiu } } : action, { fatto: true }); } catch (_) {}
     done = String(done || describe()).replace(/\.+\s*$/, '');
+    // Le azioni della home dicono da sé chi è nel «+»; una voce del computer mostrata da un'impostazione no.
+    if (nelPiu.length && type === 'IMPOSTA_PREFERENZA') done += `. ${globalThis.SN_CARTE_HOME.fraseNelPiu(nelPiu.map((x) => x.nome))}`;
     if (nelPiu.length) return `Eseguita: ${done}. Diglielo nella risposta: senza, un'app che non vede più gli sembrerebbe sparita.`;
     // #949 — un cambio fatto da Filo dice cosa ha cambiato e come si torna indietro.
     if (type === 'IMPOSTA_PREFERENZA' || type === 'IMPOSTA_ESTETICA') {

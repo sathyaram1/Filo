@@ -243,6 +243,9 @@
     for (const t of TASTI) if (t.nomi.some((n) => s.includes(n))) return t.id;
     return null;
   }
+  // L'app accanto a cui metterne un'altra («prima di Download»): qui il titolo sull'icona è l'app, non lo scaricamento.
+  const risolviRiferimento = (nome) => risolvi(nome, { esatto: true })
+    || (TASTI.find((t) => senzaAccenti(t.titolo) === pulisciNome(nome)) || {}).id || risolvi(nome);
 
   // ===== La colonna di sinistra: una regola sola per la home e per la chat =====
   // Uno scaricamento finito resta fra le cose accadute per un giorno: dopo lo si ritrova nei Download.
@@ -540,18 +543,21 @@
     const m0 = mossa && typeof mossa === 'object' ? mossa : {};
     const m = m0.verso == null ? m0 : { ...m0, verso: versoDi(m0.verso) };
     const tipo = String(m.tipo || '');
-    let toccata = null;
-    // `spinte`: le app che una mossa su un'altra ha fatto uscire dalla griglia piena, finite nel «+» (#2711.2).
+    // `spinte`: le app che la mossa ha lasciato nel «+» senza che fosse la richiesta (#2711.2), quella mossa compresa se
+    // non ha trovato posto. `chiestaNelPiu`: quella che l'utente ci ha messo. Le mosse che la home fa da sé non lo dicono.
+    let daDire = false;
+    let chiestaNelPiu = null;
     const fine = (layout, errore) => {
       const n = normalizza(layout);
       if (errore) return { layout: prima, cambiato: false, errore };
-      const spinte = toccata ? n.riposti.filter((x) => x !== toccata && !prima.riposti.includes(x)) : [];
+      const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x)) : [];
       return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
     // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
     // Quello che il computer dice non è una scelta dell'utente: resta.
     // I collegamenti sono dati dell'utente: tornano nei primi posti liberi.
     if (tipo === 'ripristina') {
+      daDire = true;
       const suoi = unici([...prima.griglia, ...prima.riposti].filter(collegamento));
       return fine(inVista({ ...predefinita(), assenti: prima.assenti }, (v) => [posaCollegamenti(v, suoi)])[0]);
     }
@@ -572,16 +578,18 @@
       return fine({ ...prima, nascoste: prima.nascoste.filter((k) => k !== m.chiave) });
     }
     // Dalla home, dopo una lettura del computer: `voci` sono quelle da mostrare, e chi non ha ancora un posto prende il
-    // primo libero, nell'ordine del catalogo; `assenti` quelle che il computer non dice.
+    // primo libero, nell'ordine del catalogo, o il «+» a griglia piena; `assenti` quelle che il computer non dice.
     if (tipo === 'colloca') {
       const assenti = Array.isArray(m.assenti) ? DAL_COMPUTER.filter((id) => m.assenti.includes(id)) : prima.assenti;
       const voci = lista(m.voci).filter((id) => !assenti.includes(id));
-      const [l] = inVista({ ...prima, assenti }, (v) => {
+      // Una che l'utente ha nascosto esce da `riposti`: rimostrata, riprende un posto se c'è invece di restare nel «+».
+      const nascosta = (id) => Array.isArray(m.assenti) && ID_SISTEMA.includes(id) && !voci.includes(id) && !assenti.includes(id);
+      const [l] = inVista({ ...prima, assenti, riposti: prima.riposti.filter((id) => !nascosta(id)) }, (v) => {
         let x = v;
         for (const id of ID_SISTEMA) {
           if (!voci.includes(id) || x.griglia.includes(id) || x.riposti.includes(id)) continue;
           const libero = x.griglia.indexOf(null);
-          if (libero >= 0) x = posa(x, id, libero);
+          x = libero >= 0 ? posa(x, id, libero) : { ...x, riposti: [...x.riposti, id] };
         }
         return [x];
       });
@@ -595,14 +603,18 @@
     const perId = (x) => ([...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(x) || collegamento(x) ? x : risolvi(x));
     const id = perId(m.carta);
     if (!id) return fine(prima, 'carta sconosciuta');
-    toccata = id;
-    const rif = m.prima == null ? null : perId(m.prima);
+    daDire = true;
+    if (tipo === 'togli' && (m.nelPiu || !prima.destra.includes(id))) chiestaNelPiu = id;
+    const rif = m.prima == null ? null : [...IDS, ...ID_TASTI, ...ID_SISTEMA].includes(m.prima) ? m.prima : risolviRiferimento(m.prima);
     // Una carta tolta diventa un'app della griglia, nel posto `cella` o nel primo libero; `nelPiu`: va nel «+».
     if (tipo === 'togli' && prima.destra.includes(id)) {
       const tolta = { ...prima, destra: prima.destra.filter((x) => x !== id), tolte: [...prima.tolte, id] };
       if (m.nelPiu) return fine({ ...tolta, riposti: [...tolta.riposti, id] });
-      const cella = cellaValida(m.cella);
-      return fine(cella == null ? tolta : inVista(tolta, (v) => [posa(v, id, cella)])[0]);
+      const [l] = inVista(tolta, (v) => {
+        const cella = cellaValida(m.cella) ?? v.griglia.indexOf(null);
+        return [cella >= 0 ? posa(v, id, cella) : v];
+      });
+      return fine(l);
     }
     if (prima.assenti.includes(id)) return fine(prima, 'il computer adesso non la dice: torna al suo posto quando la dirà');
     if (!IDS.includes(id) || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
@@ -643,8 +655,8 @@
       destra: l.destra.map((id) => carta(id).titolo),
       // I posti della griglia dal primo, tre per riga: null è un posto vuoto.
       griglia: vistaDi(l).map((id) => (id && !via.includes(id) ? nome(id) : null)),
-      // Nel «+»: quello che l'utente ci ha messo.
-      altro: unici([...l.riposti, ...via]).map(nome),
+      // Nel «+»: quello che l'utente ci ha messo o non aveva posto. Una voce che il computer non dice non si vede.
+      altro: unici([...l.riposti.filter((id) => !l.assenti.includes(id)), ...via]).map(nome),
     };
   }
 
@@ -674,7 +686,7 @@
     PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa, nomiSinistra,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
     DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSI, postoInLista,
-    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi, rifiutoVerso,
+    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso,

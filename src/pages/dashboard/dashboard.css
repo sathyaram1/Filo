@@ -484,7 +484,7 @@ body { container: dash-pagina / inline-size; }
   left: 50%;
   bottom: 22px;
   z-index: 1100;
-  max-width: 70vw;
+  max-width: calc(70vw / var(--sn-zoom, 1));
   padding: 8px 14px;
   border-radius: 10px;
   background: var(--dash-ink);
@@ -862,7 +862,7 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 .dash-bubble-cambi.dash-cambi-vuoto .dash-cambi-segno { display: none; }
 .dash-cambi-pop {
   position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 5;
-  display: flex; flex-direction: column; gap: 4px; width: max-content; max-width: min(460px, 80vw);
+  display: flex; flex-direction: column; gap: 4px; width: max-content; max-width: min(460px, 80vw / var(--sn-zoom, 1));
   background: var(--dash-ink); color: var(--dash-paper);
   border-radius: 12px; padding: 6px 8px 6px 12px;
   font-size: 12px; line-height: 1.35; white-space: normal; user-select: none;
@@ -1439,7 +1439,7 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
   background: color-mix(in srgb, var(--dash-ink) 18%, transparent);
 }
 .sn-refine-panel {
-  width: min(360px, 90vw);
+  width: min(360px, 90vw / var(--sn-zoom, 1));
   background: var(--dash-card);
   color: var(--dash-ink);
   border: 1px solid var(--dash-line);
@@ -1585,7 +1585,7 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
   min-width: 190px;
   max-width: 280px;
   /* Con l'elenco dei dispositivi e un errore da leggere il riquadro si allunga: scorre solo oltre lo schermo. */
-  max-height: calc(100vh - 16px);
+  max-height: calc(100vh / var(--sn-zoom, 1) - 16px);
 }
 .dash-sis-box .dash-sis-info {
   padding: 8px 12px 8px;
@@ -1890,7 +1890,7 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 }
 .dash-rif-anteprima {
   display: none; position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 20;
-  width: min(340px, 80vw); max-height: 280px; overflow: auto; padding: 8px 10px; box-sizing: border-box;
+  width: min(340px, 80vw / var(--sn-zoom, 1)); max-height: 280px; overflow: auto; padding: 8px 10px; box-sizing: border-box;
   border-radius: 8px; border: 1px solid var(--sn-border); background: var(--sn-bg); color: var(--sn-fg);
   white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; font-weight: 400; line-height: 1.45;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
@@ -2062,8 +2062,8 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
   position: relative;
   display: flex;
   flex-direction: column;
-  width: min(460px, calc(100vw - 48px));
-  max-height: calc(100vh - 64px);
+  width: min(460px, calc(100vw / var(--sn-zoom, 1) - 48px));
+  max-height: calc(100vh / var(--sn-zoom, 1) - 64px);
   background: var(--dash-card);
   color: var(--dash-ink);
   border: 1px solid var(--dash-line-strong);

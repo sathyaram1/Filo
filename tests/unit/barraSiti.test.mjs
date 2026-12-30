@@ -490,9 +490,64 @@ test('#2711 a griglia piena il nuovo collegamento va nel «+», e chi lo mostra 
   const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', nome: 'YouTube' };
   const c = await S.daChat(a);
   assert.equal(c.output.nelPiu, true, 'il modello legge dove è finito');
-  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: c.output }).text, 'Messo nel «+» delle app della home · YouTube');
+  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: c.output }).text, 'Collegamento aggiunto · YouTube è nel «+»: le app della home sono piene');
+  // #3927 — Filo legge che non è fra le app in vista; una chat di prima, senza i nomi, tiene la sua riga.
+  for (const m of ['contenutoEsterno.js', 'actionLevels.js', 'azioniPerModello.js']) require(join(ROOT, 'src', 'shared', m));
+  const perFilo = globalThis.SN_AZIONI_PER_MODELLO.descrivi({ ...a, _output: c.output }, { fatto: true });
+  assert.match(perFilo, /è nel «\+»: le app della home sono piene/);
+  assert.match(perFilo, /voce 1: YouTube/);
+  assert.doesNotMatch(perFilo, /Messo fra le app|farle posto/);
+  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: { voce: 'YouTube', nelPiu: true } }).text, 'Messo nel «+» delle app della home · YouTube');
   const home = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-barra-siti.js'), 'utf8');
   assert.match(home, /r\.nelPiu[^\n]*avviso\(/, 'la home lo dice con un avviso');
+});
+
+test('#3927 chiesto di nuovo un sito che sta nel «+»: si dice che è lì, e con un posto libero torna in vista', async () => {
+  storageFinto();
+  const S = Servizio();
+  const CH = globalThis.SN_CARTE_HOME;
+  for (const m of ['contenutoEsterno.js', 'actionLevels.js', 'azioniPerModello.js']) require(join(ROOT, 'src', 'shared', m));
+  let r;
+  for (let i = 0; ; i++) { r = await S.modifica({ tipo: 'aggiungi', url: `sito${i}.example.org` }); if (r.nelPiu) break; }
+  const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento: r.voce.url };
+  const id = CH.PREFISSO_COLLEGAMENTO + r.voce.id;
+  const ancora = await S.daChat(a);
+  assert.match(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: ancora.output }).text, /^È già nel «\+»: le app della home sono piene · /);
+  assert.match(globalThis.SN_AZIONI_PER_MODELLO.descrivi({ ...a, _output: ancora.output }, { fatto: true }), /È già nel «\+»/);
+
+  await require(join(ROOT, 'src', 'main', 'services', 'carteHome.js')).modifica({ tipo: 'togli', carta: 'cronologia' });
+  const rimesso = await S.daChat(a);
+  assert.ok(griglia().includes(id), 'torna in vista');
+  assert.match(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: rimesso.output }).text, /^Messo fra le app della home · /);
+  assert.ok(rimesso.carte, 'la home riceve la disposizione nuova');
+});
+
+test('#3927 «aggiungi wikipedia.org prima di Memorie» a griglia piena prende il posto di Memorie, come trascinandolo lì', async () => {
+  storageFinto();
+  const S = Servizio();
+  const CH = globalThis.SN_CARTE_HOME;
+  const salvata = () => disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME];
+  for (let i = 0; ; i++) if ((await S.modifica({ tipo: 'aggiungi', url: `sito${i}.example.org` })).nelPiu) break;
+  const dove = CH.vista(salvata()).indexOf('cronologia');
+  const a = { type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'wikipedia.org' };
+  // Un riferimento che non si vede: niente va altrove di nascosto.
+  const no = await S.daChat({ ...a, prima_di: 'Pippo' });
+  assert.equal(no.executed, false);
+  assert.match(no.output.error, /«Pippo»/);
+  assert.ok(!no.output.voci.some((v) => /wikipedia/.test(v.indirizzo)));
+  assert.equal((await S.daChat({ ...a, verso: 'prima di Memorie' })).executed, false);
+
+  const si = await S.daChat({ ...a, prima_di: 'Memorie' });
+  const id = CH.vista(salvata())[dove];
+  assert.equal((await S.leggi()).find((v) => CH.PREFISSO_COLLEGAMENTO + v.id === id).url, 'https://wikipedia.org/');
+  assert.ok(CH.normalizza(salvata()).riposti.includes('cronologia'));
+  assert.deepEqual(si.output.finiteNelPiu, [{ id: 'cronologia', nome: 'Memorie' }]);
+  assert.equal(globalThis.SN_RIGHE_ATTIVITA.riga({ ...a, _output: si.output }).text,
+    'Messo fra le app della home · wikipedia.org · Memorie è nel «+»: le app della home sono piene');
+  // Uno che c'è già ci va lo stesso, e «Download» accanto a un'app è l'app.
+  const posto = CH.vista(salvata()).indexOf('scaricamenti');
+  await S.daChat({ ...a, prima_di: 'Download' });
+  assert.equal(CH.vista(salvata())[posto], id);
 });
 
 test('#2711 le parole del verso valgono uguali per le carte e per i collegamenti', async () => {
