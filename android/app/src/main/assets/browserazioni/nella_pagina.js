@@ -64,7 +64,7 @@ function guarda(rif) {
   try { verso = p.verso && tr.inviaModulo ? new URL(p.verso).hostname : ''; } catch (_) {}
   const chiede = !LIBERI.includes(genere);
   const d = chiede && !tr.campo ? tr.destinatari : null;
-  // Uno solo la regola del PC non lo conta: qui si dice, se non si legge già fra i valori.
+  // Uno solo la regola del PC non lo dice: qui sì, se non si legge già fra i valori.
   const uno = d && d.quanti === 1 && !valori.some((v) => R.norma(v.valore).includes(R.norma(d.indirizzi[0]))) ? `Va a ${d.indirizzi[0]}` : '';
   const detto = {
     aChi: uno || globalThis.SN_DESTINATARI.parti(d).map((x) => (typeof x === 'string' ? x.trim() : x.elenco.join(', '))).join('\n'),
