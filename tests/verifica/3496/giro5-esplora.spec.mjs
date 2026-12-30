@@ -143,6 +143,7 @@ test('e7 da una pagina locale: il collegamento a un Word e a uno zip; dalla chat
   writeFileSync(join(d, 'i.html'), '<!doctype html><title>I</title><p><a id="a" href="c.docx">Word</a></p><p><a id="b" href="dati.zip">Zip</a></p>');
   await lancia(app, join(d, 'i.html'));
   const p = await aspettaFinestra(app, (w) => w.url() === pathToFileURL(join(d, 'i.html')).href, 'niente pagina');
+  const posti = { '#a': await p.locator('#a').boundingBox(), '#b': await p.locator('#b').boundingBox() };
   for (const [id, dove] of [['#b', 'filo://contenuto/'], ['#a', 'filo://documento/']]) {
     await app.evaluate(({ BrowserWindow }) => { const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; t.activate(t.tabs.find((x) => x.url.endsWith('i.html')).id); });
     const b = posti[id];
