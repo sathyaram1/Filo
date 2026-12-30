@@ -646,7 +646,7 @@
     document.title = s.nome;
     if (s.tipo !== 'archivio') { radice = ''; disegnaPassi(); if (s.tipo === 'password') password(!!s.sbagliata); else vistaFile(!!s.senzaProgramma); mostraCasella(); leggiTesti(); return; }
     creaColonna();
-    colonna.nodo.hidden = false;
+    fila.hidden = false;
     radice = s.radice || '';
     elenco = window.SN_CONTENUTO_ELENCO.crea(corpo, { apri, menu: menuRiga, trascina, cambiata: () => { salvaPosto(); colonna.aggiorna(); }, esciDaRicerca: chiudiCerca });
     disegnaPassi();
