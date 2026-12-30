@@ -669,8 +669,9 @@
         return b;
       });
       // Oltre i tetti degli allegati il sì non c'è: la nota dice quanti togliere, e sceglie l'utente.
-      const aggiorna = () => { for (const b of bottoni) { inAttesa(b, !visto(), allegati.prepara()); b.disabled = !!(allegati.oltre() || allegati.prepara()); } };
+      const aggiorna = () => { for (const b of bottoni) { inAttesa(b, !visto(), allegati.prepara()); b.disabled = spento(); } };
       const { visto, avanti } = tuttoVisto(box, aggiorna);
+      if (campo) campo.addEventListener('input', aggiorna);
       cancel.addEventListener('click', () => done(false));
       aggiorna();
       // Mai il fuoco su OK, nemmeno se nessuno scriveva: il popup si apre anche
