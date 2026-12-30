@@ -110,6 +110,6 @@ test('r1 il titolo di un audio vietato, lasciato nella chat della home, non ne p
   await chat.locator('#input').click();
   await chat.keyboard.insertText(`${dati}\ndi cosa parla?`);
   await chat.keyboard.press('Enter');
-  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 20_000 }).toBeGreaterThan(0);
+  await expect(chat.locator('.dash-bubble-filo').getByText('Togli e continua')).toBeVisible({ timeout: 20_000 });
   expect(JSON.stringify(await chiamateAlModello(app)), 'la trascrizione è partita dalla chat').not.toMatch(SUE);
 });
