@@ -79,6 +79,20 @@
         { id: 'programma', nome: 'Apri col suo programma', parole: ['excel', 'libreoffice', 'programma', 'apri fuori'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
+    // Un documento Word o LibreOffice (#3494): colonna stretta sempre in vista, non il pannello. Disegna colonnaStrumenti.js.
+    documento: Object.freeze({
+      nome: 'Documento',
+      etichetta: 'Strumenti del documento',
+      partenza: Object.freeze(['manda', 'cerca', 'firma']),
+      elementi: Object.freeze([
+        { id: 'manda', nome: 'Manda', parole: ['rimanda', 'esporta', 'salva una copia', 'invia'] },
+        { id: 'cerca', nome: 'Cerca e capitoli', parole: ['cerca', 'trova', 'sostituisci', 'indice', 'capitoli'] },
+        { id: 'firma', nome: 'Firma', parole: ['firmare'] },
+        { id: 'ingrandisci', nome: 'Ingrandisci', parole: ['zoom', 'grandezza'] },
+        { id: 'stampa', nome: 'Stampa', parole: ['stampare'] },
+        { id: 'originale', nome: 'Torna all\'originale', parole: ['originale', 'ripristina'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
   });
 
   // I gruppi di prima (#2347) erano altri e più grossi: chi li aveva disposti a modo suo ritrova in vista quelli che aveva

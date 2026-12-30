@@ -16,8 +16,9 @@ const MAX_PAGINE = 40;
 const MAX_BYTE = 64 * 1024 * 1024;
 const TESTA_TESTO = 1024 * 1024;
 
+require('../../shared/nomiFile.js');
 const PDF = new Set(['.pdf']);
-const OFFICE = new Set(['.docx', '.odt', '.xlsx', '.ods', '.pptx', '.odp']);
+const OFFICE = globalThis.SN_NOMI_FILE.DOCUMENTI;
 const TESTO = new Set(['.txt', '.md', '.markdown', '.csv', '.tsv']);
 // Documenti che Filo non sa ancora leggere dentro: si trovano per nome, e l'esito dice perché il testo manca.
 const SOLO_NOME = new Set(['.doc', '.xls', '.ppt', '.rtf', '.pages', '.numbers', '.key']);

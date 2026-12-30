@@ -199,7 +199,7 @@ async function percorsoDi(id) {
 const FRASI = {
   assente: (n) => `«${n}» non c'è più: forse è stato spostato o cancellato.`,
   cartella: (n) => `«${n}» è una cartella: qui si aprono i file.`,
-  binario: (n) => `«${n}» non è un file di testo: qui si aprono testo e codice.`,
+  binario: (n) => require('./indirizzoFermato').fraseFormatoVecchio(n) || `«${n}» non è un file di testo: qui si aprono testo e codice.`,
   grande: (n, b) => `«${n}» pesa ${Math.round((b || 0) / 1048576)} MB: qui si aprono file fino a ${Math.round(Formato.MAX_BYTE / 1048576)} MB.`,
   permessi: (n) => `Il sistema non lascia leggere «${n}» a Filo.`,
   occupato: (n) => `«${n}» è bloccato da un altro programma.`,
@@ -207,6 +207,18 @@ const FRASI = {
 function frase(esito) {
   const f = FRASI[esito && esito.motivo];
   return f ? f(esito.nome || 'il file', esito.byte) : `Non riesco ad aprire «${(esito && esito.nome) || 'il file'}».`;
+}
+
+// Un file rifiutato che ha il suo posto altrove (#3494): un Word si apre nella sua pagina, uno che Filo non mostra ha
+// l'avviso con «Apri col suo programma». Falso se resta da dire la frase dell'errore.
+async function altrove(r, percorso, win) {
+  if (!win || win.isDestroyed() || !['binario', 'grande'].includes(r.motivo)) return false;
+  const D = require('./documentiAperti');
+  if (D.eDocumento(percorso)) { await D.apriInSchede([percorso], win); return true; }
+  const F = require('./fileDelComputer');
+  if (r.motivo !== 'binario' || F.siMostra(percorso) || !require('./documentiTesto').apribileColProgramma(percorso)) return false;
+  F.avvisaNonAperto(win, { motivo: 'tipo', percorso: path.resolve(percorso) });
+  return true;
 }
 
 // Apre i percorsi nella vista codice, una scheda ciascuno (quella già aperta sullo stesso file torna davanti). Chi
@@ -217,12 +229,15 @@ function apriInSchede(percorsi, win, opz = {}) {
   const giro = () => apriQui(percorsi, win, opz);
   return win && win._filoIncognito ? storage.runIncognito(giro) : giro();
 }
-async function apriQui(percorsi, win, { avvisa = true, comeTesto = false }) {
+async function apriQui(percorsi, win, { avvisa = true, rimanda = avvisa, comeTesto = false }) {
   const aperti = [];
   const errori = [];
   for (const p of (Array.isArray(percorsi) ? percorsi : []).slice(0, 50)) {
     const r = await registra(p, { comeTesto });
-    if (!r.ok) { errori.push({ motivo: r.motivo, nome: r.nome, frase: frase(r) }); continue; }
+    if (!r.ok) {
+      if (!rimanda || !await altrove(r, p, win)) errori.push({ motivo: r.motivo, nome: r.nome, frase: frase(r) });
+      continue;
+    }
     aperti.push(r.id);
     const tabs = win && !win.isDestroyed() && win._filoTabs;
     if (!tabs) continue;
@@ -261,4 +276,4 @@ function fileDaArgv(argv, { sviluppo = !!process.defaultApp } = {}) {
   return out;
 }
 
-module.exports = { CHIAVE, URL_VISTA, MAX_ELENCO, urlDi, registra, leggi, scrivi, originale, versione, dimentica, salvaCopia, stato, elenco, togli, rimetti, percorsoDi, frase, apriInSchede, scegli, fileDaArgv };
+module.exports = { CHIAVE, URL_VISTA, MAX_ELENCO, urlDi, registra, leggi, scrivi, originale, versione, dimentica, salvaCopia, stato, elenco, togli, rimetti, percorsoDi, frase, altrove, apriInSchede, scegli, fileDaArgv };

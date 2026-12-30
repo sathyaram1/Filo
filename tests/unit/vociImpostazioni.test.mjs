@@ -198,6 +198,7 @@ const FUORI_DALLA_CHAT = {
   wifiNomi: 'i nomi delle reti Wi-Fi si danno dalla chat con l\'azione WIFI (rinomina), che trova il nome vero della rete da quello detto (#2400)',
   bluetoothAccesiPer: 'la scelta all\'accensione di un dispositivo solo si dà dalla chat con l\'azione BLUETOOTH (accensione), che trova l\'indirizzo vero dal nome detto (#2398)',
   'caroselloSfondo.immagini': 'le immagini del carosello si mettono e si tolgono dalla chat con l\'azione CAROSELLO, che conosce quelle trovate nel filo (#3498)',
+  'documenti.proposteNo': 'le proposte rifiutate col tasto destro in un documento Word: si rimettono una per una in Preferenze, «Documenti Word e LibreOffice» (#3494)',
   themeTokens: 'i token dell\'aspetto li scrive IMPOSTA_ESTETICA, con la sua descrizione e la sua sentinella',
   'security.safeBrowse.safeBrowsingKey': 'la chiave di Google Safe Browsing arriva con la configurazione di Filo e nessuna pagina la mostra',
   'security.cookies.bozza': 'è il testo a metà nella casella dei siti fidati: diventa una scelta quando entra nell\'elenco',

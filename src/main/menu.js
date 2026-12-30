@@ -294,6 +294,17 @@ async function eraPerLaFoto(wc, verso) {
   } catch (_) { return false; }
 }
 
+// Una pagina di Filo con una storia sua (i documenti Word, #3494) riceve il tasto: su Mac la barra glielo toglierebbe, e
+// l'annulla del browser lì non sa niente. true se l'ha preso lei.
+const tastoAllaPagina = (ripete) => `(() => {
+  const a = document.activeElement || document.body;
+  if (location.protocol !== 'filo:' || document.documentElement.dataset.filoCtrlZ !== 'pagina' || a.matches('input, textarea')) return false;
+  return !a.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, shiftKey: ${ripete}, bubbles: true, cancelable: true }));
+})()`;
+async function annullaLaPagina(wc, ripete) {
+  try { return /^filo:/.test(wc.getURL()) && (await wc.executeJavaScript(tastoAllaPagina(ripete), false)) === true; } catch (_) { return false; }
+}
+
 // Ctrl/Cmd+Z: nel campo di testo annulla, fuori torna indietro. Stessa regola di
 // src/content/content.js, che vale quando il tasto arriva alla pagina.
 async function annulla() {
@@ -304,6 +315,7 @@ async function annulla() {
   if (await eraPerLaFoto(wc, 'indietro')) return;
   const win = finestra();
   const incognito = !!(win && win._filoIncognito);
+  if (await annullaLaPagina(wc, false)) return;
   if (await staScrivendo(wc)) {
     // Un campo vuoto non ha niente da disfare: è l'azione di Filo appena fatta (src/content/content.js, stessa regola).
     if (await campoVuoto(wc)) { try { globalThis.SN_CONTATORI_MAIN && globalThis.SN_CONTATORI_MAIN.tastoAnnulla({ incognito }); } catch (_) {} }
@@ -325,6 +337,7 @@ async function annulla() {
 async function ripeti() {
   const wc = contenutoAFuoco();
   if (!wc || await eraPerLaFoto(wc, 'avanti')) return;
+  if (await annullaLaPagina(wc, true)) return;
   if (await staScrivendo(wc)) { try { wc.redo(); } catch (_) {} }
 }
 

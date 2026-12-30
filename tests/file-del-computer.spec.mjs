@@ -12,7 +12,7 @@ import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './hel
 import { paginaDellaScheda } from './helpers/schede.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
-import { pdf } from './helpers/documentiFinti.mjs';
+import { docx, pdf } from './helpers/documentiFinti.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 const FOTO = join(process.cwd(), 'tests', 'fixtures', 'provenienza', 'c2pa-ufficiale-ai.png');
@@ -35,7 +35,7 @@ function preparaReport() {
     <h1 id="t">Riquadro di conferma</h1><img id="i" src="foto.png" width="120"><img id="o" src="${pathToFileURL(join(fuori, 'privata.png')).href}" width="10">
     <p><a id="due" href="pagina2.html">seconda</a></p>
     <script>document.body.dataset.js = 'si';</script></body></html>`);
-  writeFileSync(join(dir, 'lettera.docx'), 'PK finto');
+  writeFileSync(join(dir, 'conti.pptx'), 'PK finto');
   return { file: join(dir, '2026-10-30-riquadro.html'), dir, fuori };
 }
 
@@ -122,7 +122,7 @@ test('un percorso che l\'utente non ha scritto chiede il suo OK, e confermato si
 test('un file che non c\'è, una cartella o un tipo che la scheda non mostra non aprono niente e lo dicono', async ({ app }) => {
   const { dir } = preparaReport();
   await home(app);
-  for (const [percorso, motivo] of [[join(dir, 'manca.html'), 'assente'], [dir, 'cartella'], [join(dir, 'lettera.docx'), 'tipo']]) {
+  for (const [percorso, motivo] of [[join(dir, 'manca.html'), 'assente'], [dir, 'cartella'], [join(dir, 'conti.pptx'), 'tipo']]) {
     const r = await execAction(app, { type: 'NAVIGA', url: percorso }, { parole: `apri ${percorso}` });
     expect(r.output, percorso).toMatchObject({ blocked: 'file', motivo });
   }
@@ -844,7 +844,8 @@ function preparaLibro() {
   const dir = join(radice, 'libro');
   mkdirSync(join(dir, 'capitoli'), { recursive: true });
   mkdirSync(join(dir, '.privata'), { recursive: true });
-  writeFileSync(join(dir, 'lettera.docx'), 'PK finto');
+  writeFileSync(join(dir, 'spese.pptx'), 'PK finto');
+  writeFileSync(join(dir, 'lettera.docx'), docx(['Gentile signora']));
   writeFileSync(join(dir, '.privata', 'conti.docx'), 'PK finto');
   writeFileSync(join(radice, 'fuori.html'), '<!doctype html><title>Fuori</title>');
   for (const n of [1, 2]) {
@@ -852,8 +853,9 @@ function preparaLibro() {
   }
   writeFileSync(join(dir, 'indice.html'), `<!doctype html><html><head><meta charset="utf-8"><title>Indice</title></head>
     <body style="font:16px sans-serif;margin:24px">
-    <p><a id="lettera" href="lettera.docx">lettera</a></p>
-    <p><a id="capitoli" href="capitoli/">capitoli</a></p>
+    <p><a id="diapo"href="spese.pptx">spese</a></p>
+    <p><a id="word" href="lettera.docx">lettera</a></p>
+    <p><a id="capitoli"href="capitoli/">capitoli</a></p>
     <p><a id="privata" href=".privata/conti.docx">conti</a></p>
     </body></html>`);
   return { dir, file: join(dir, 'indice.html'), fuori: join(radice, 'fuori.html') };
@@ -885,7 +887,7 @@ async function registraAvvisi(app) {
   return () => app.evaluate(() => globalThis.__avvisiMandati.splice(0));
 }
 
-test('da un file aperto, un Word o una sottocartella della stessa cartella dicono perché non si aprono, da ogni strada, e il Word si apre col suo programma', async ({ app, avvisi }) => {
+test('da un file aperto, una presentazione o una sottocartella della stessa cartella dicono perché non si aprono, da ogni strada; la presentazione va al suo programma, un Word si apre in Filo', async ({ app, avvisi }) => {
   test.setTimeout(90_000);
   const { dir, file } = preparaLibro();
   const { id, indice } = await apriIndice(app, file);
@@ -896,7 +898,7 @@ test('da un file aperto, un Word o una sottocartella della stessa cartella dicon
   // Col mouse e coi punti presi prima, e il clic semplice per ultimo: dopo, un locator della pagina aspetterebbe per
   // sempre la navigazione che il main ha fermato.
   const punti = {};
-  for (const sel of ['#lettera', '#capitoli', '#privata']) {
+  for (const sel of ['#diapo', '#word', '#capitoli', '#privata']) {
     const b = await indice.locator(sel).boundingBox();
     punti[sel] = [b.x + b.width / 2, b.y + b.height / 2];
   }
@@ -927,19 +929,19 @@ test('da un file aperto, un Word o una sottocartella della stessa cartella dicon
     return ultimo;
   };
 
-  const word = await prova('#lettera', /^Questo tipo di file non si mostra in una scheda: .*lettera\.docx$/m);
-  expect(word.opts.actions.map((a) => a.label)).toEqual(['Apri col suo programma']);
-  const carta = (await avvisi()).locator('.shell-notif.show', { hasText: /lettera\.docx/ });
+  const diapo = await prova('#diapo', /^Questo tipo di file non si mostra in una scheda: .*spese\.pptx$/m);
+  expect(diapo.opts.actions.map((a) => a.label)).toEqual(['Apri col suo programma']);
+  const carta = (await avvisi()).locator('.shell-notif.show', { hasText: /spese\.pptx/ });
   await expect(carta).toBeVisible({ timeout: 8000 });
   mkdirSync(SHOTS, { recursive: true });
-  await (await avvisi()).screenshot({ path: join(SHOTS, 'file-del-computer-word.png') });
+  await (await avvisi()).screenshot({ path: join(SHOTS, 'file-del-computer-presentazione.png') });
   await carta.locator('.shell-notif-action', { hasText: 'Apri col suo programma' }).click();
-  await expect.poll(() => app.evaluate(() => globalThis.__aperti), { timeout: 8000, message: 'il Word va al suo programma' })
-    .toEqual([join(dir, 'lettera.docx')]);
+  await expect.poll(() => app.evaluate(() => globalThis.__aperti), { timeout: 8000, message: 'la presentazione va al suo programma' })
+    .toEqual([join(dir, 'spese.pptx')]);
 
   const cartella = await prova('#capitoli', /^È una cartella, non un file: .*capitoli/m);
   expect(cartella.opts.actions, 'una cartella non ha un programma da offrire').toBeUndefined();
-  await prova('#lettera', /^Questo tipo di file non si mostra in una scheda: .*lettera\.docx$/m, { semplice: true });
+  await prova('#diapo', /^Questo tipo di file non si mostra in una scheda: .*spese\.pptx$/m, { semplice: true });
   await prova('#capitoli', /^È una cartella, non un file: .*capitoli/m, { semplice: true });
   expect(await schedeFile(app), 'nessuna scheda nuova').toBe(prima);
   await expect.poll(() => app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
@@ -952,6 +954,11 @@ test('da un file aperto, un Word o una sottocartella della stessa cartella dicon
   await expect.poll(async () => { arrivati.push(...await mandati()); return arrivati.map((a) => a.text).join('\n'); }, { timeout: 8000 })
     .toMatch(/File del computer bloccato per sicurezza: .*conti\.docx/);
   expect(arrivati.at(-1).opts.actions).toBeUndefined();
+
+  await attiva(app, id);
+  await clic('#word');
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+    .some((t) => /^filo:\/\/documento\//.test(t.url || '') && t.title === 'lettera.docx')), { timeout: 10_000, message: 'il Word si apre nella sua pagina' }).toBe(true);
   expect(await app.evaluate(() => globalThis.__aperti)).toHaveLength(1);
 });
 
@@ -1068,7 +1075,7 @@ test('quando un file non si apre, al modello arriva il perché da dire all\'uten
   test.setTimeout(60_000);
   const { dir, file } = preparaReport();
   const page = await home(app);
-  const percorsi = [join(dir, 'manca.html'), dir, join(dir, 'lettera.docx')];
+  const percorsi = [join(dir, 'manca.html'), dir, join(dir, 'conti.pptx')];
   await modelloFinto(app, [
     { toolCalls: percorsi.map((p, i) => ({ id: `f${i}`, name: 'NAVIGA', arguments: JSON.stringify({ url: p }) })) },
     { text: 'Non si aprono.' },

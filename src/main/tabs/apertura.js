@@ -48,6 +48,8 @@ function filoSingletonKey(url) {
   if (u.hostname === 'newtab') return null;
   // Due foto sono due cose: aprirne una seconda non deve prendere il posto della prima, a metà di un ritocco (#3489).
   if (u.hostname === 'foto') return u.hostname + u.pathname + u.search + u.hash;
+  // Due documenti sono due pagine (#3494): lì il file fa parte dell'identità.
+  if (u.hostname === 'documento') return `${u.hostname}?${u.searchParams.get('f') || ''}`;
   const file = u.hostname === 'editor' && u.pathname === '/codice.html' ? u.searchParams.get('f') : '';
   return u.hostname + u.pathname + (file ? `?f=${file}` : '');
 }

@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.64', date: '2026-12-30',
+      features: [
+        { testo: 'I documenti Word (.docx) e LibreOffice (.odt) si aprono in una scheda di Filo: li leggi con le loro pagine, li correggi, compili i moduli passando da un campo all\'altro con Tab, li firmi. Il file resta com\'era, e la copia con le modifiche la trascini nella mail, la salvi o ne fai un PDF. Si aprono anche lasciandoli sulla fila delle schede, come gli altri file del computer. Si spegne in Preferenze, alla voce «Documenti Word e LibreOffice».', segnalazione: 3494 },
+      ],
       fixes: [
         { testo: 'In chat, «trascrivi il vocale della scheda 3» funziona anche con WhatsApp Web: Filo prende il vocale che hai ascoltato per ultimo o, se non ne hai ascoltati, l\'ultimo in basso, che WhatsApp segna come ascoltato. Puoi chiederne un altro, per esempio il penultimo.', segnalazione: 3199 },
       ],

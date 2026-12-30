@@ -37,6 +37,7 @@ const fs = require('node:fs');
 const { spingiAllaScheda } = require('./impostazioniPerOrigine');
 const { vistePerAnnunci } = require('../tabs/riservaNuovaScheda');
 const { stessoPercorso } = require('./stessoPercorso');
+const { safeName, shortName } = require('./nomiScaricamento');
 const { fileExists, forgetExists, isMissing } = require('./presenzaFile');
 const { marcaOrigine, indirizzoPerMarca, testoZoneIdentifier, valoreQuarantena } = require('./marcaOrigine');
 const schedaDellaPagina = require('../schedaDellaPagina');
@@ -155,22 +156,6 @@ function storageKey() {
   return (globalThis.SN_CONST && globalThis.SN_CONST.STORAGE_KEYS.DOWNLOADS) || 'downloads';
 }
 
-// Nome file sicuro: niente separatori, caratteri di controllo o traversal. Chromium ha già
-// cambiato le barre in `_`, quindi ogni fila di due o più punti si comprime a uno, ovunque.
-// Regola unica per i due cammini: anche «Salva immagine come…» propone nel dialogo questo nome (#1510).
-function safeName(name, ripiego = 'download') {
-  // I caratteri di direzione (U+202E & co.) non cambiano l'estensione vera ma
-  // capovolgono come si LEGGE il nome: «fattura<RLO>txt.exe» si mostra come
-  // «fatturaexe.txt». Il file su disco non deve poterlo fare (#588).
-  let s = String(name || '');
-  try { s = ESE().nomeVisibile(s); } catch (_) {}
-  s = s.trim().replace(/[\x00-\x1f]/g, '');
-  s = s.split(/[\\/]/).pop() || '';
-  s = s.replace(/[<>:"|?*]/g, '_').replace(/\.{2,}/g, '.').replace(/^\.+/, '').trim();
-  if (!s || s === '.' || s === '..') s = ripiego;
-  return s.slice(0, 180);
-}
-
 // HostUrl è chi ha servito i byte (dopo i rimandi), ReferrerUrl la pagina da cui è partito lo scaricamento.
 function marcaDi(rec) {
   if (!rec || !rec.savePath) return Promise.resolve(false);
@@ -200,16 +185,6 @@ function apertaDa(webContents) {
     return o && o.tipo === 'link' && typeof o.da === 'string' ? o.da : String(sua.tab._sbApertaDa || '');
   } catch (_) {}
   return '';
-}
-
-// Un nome lunghissimo farebbe dell'avviso un riquadro enorme: si taglia in MEZZO, così
-// restano leggibili sia l'inizio sia l'estensione.
-function shortName(name, max = 44) {
-  const s = String(name || '');
-  if (s.length <= max) return s;
-  const ext = path.extname(s).slice(0, 12);
-  const head = s.slice(0, Math.max(4, max - ext.length - 4));
-  return `${head}…${ext}`;
 }
 
 // Cartella Download di sistema (ripiego: home). Nei test un hook d'ambiente la porta sotto
@@ -727,9 +702,12 @@ function completa(rec) {
 
 function annunciaArrivato(rec) {
   if (!scopeOf(rec) && daRaccontare(rec, utenteDavanti())) { try { globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', testo: rec.filename }); } catch (_) {} }
-  avvisaArrivato(rec);
-  if (rec._foglioDa) require('./fogli').apriArrivato(rec._foglioDa, rec.savePath).catch(() => {});
-  if (nomeDaSolo) nominaDaSolo(rec);
+  // Un documento chiesto da chi è ancora lì si apre in Filo, e la scheda fa da avviso (#3494).
+  require('./documentiScaricati').arrivato(rec, scopeOf(rec)).catch(() => false).then((aperto) => {
+    if (!aperto) avvisaArrivato(rec);
+    if (rec._foglioDa) require('./fogli').apriArrivato(rec._foglioDa, rec.savePath).catch(() => {});
+    if (nomeDaSolo) nominaDaSolo(rec);
+  });
 }
 
 // Le azioni dichiarative le traduce la shell in api.downloads.openFile / openFolder (shell.js onToast).
@@ -935,6 +913,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     ...(rifatto ? { _rifatto: true, _eraPagina: eraPagina } : {}),
     ...paeseDaRicordare(ses, origine),
     _partitoDavanti: utenteDavanti(),
+    _gesto: gestoDi(item, webContents),
+    _davanti: require('./documentiScaricati').davanti(scope),
     // L'indirizzo cliccato, prima dei rimandi: «Riprova» riparte da qui, perché quello finale può essere firmato e scaduto.
     _primo: primo,
     _quarantena: attesa || !!trattenuto,
@@ -1829,6 +1809,9 @@ function apriScaricato(rec, opts) {
   if (rec.exe && opts && opts.confirmed && chiedeConferma(cliccatoDi(rec), rec.siteUncertain, servitoDi(rec))) contaProgramma(rec, 'aperto');
   if (globalThis.SN_FOGLIO_LETTURA?.eFoglio(rec.savePath)) {
     return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : colProgramma(rec, opts)), () => colProgramma(rec, opts));
+  }
+  if (!(opts && opts.colProgramma) && require('./documentiAperti').eDocumento(rec.savePath)) {
+    return require('./documentiScaricati').apri(rec, scopeOf(rec)).then((r) => (r.ok ? r : { ok: false, error: r.frase }));
   }
   return colProgramma(rec, opts);
 }

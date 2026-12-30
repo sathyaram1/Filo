@@ -24,11 +24,11 @@ async function apri(percorsi, sender, qui) {
     for (let i = 0; i < lista.length && !primo; i++) {
       const r = await FileCodice.registra(lista[i]);
       if (r.ok) primo = r.id;
-      else errori.push({ motivo: r.motivo, nome: r.nome, frase: FileCodice.frase(r) });
+      else if (!await FileCodice.altrove(r, lista[i], finestra(sender))) errori.push({ motivo: r.motivo, nome: r.nome, frase: FileCodice.frase(r) });
       resto = lista.slice(i + 1);
     }
   }
-  const altri = await FileCodice.apriInSchede(resto, finestra(sender), { avvisa: false });
+  const altri = await FileCodice.apriInSchede(resto, finestra(sender), { avvisa: false, rimanda: true });
   return { ok: true, primo, aperti: altri.aperti, errori: [...errori, ...altri.errori] };
 }
 

@@ -227,11 +227,16 @@ async function apri(wc, chiave, opz = {}) {
   if (chiesto) { try { require('./accaduti').fileAperto({ percorso: chiesto }, r, opz); } catch (_) {} }
   return r;
 }
+function finestraDi(wc) {
+  try { return require('electron').BrowserWindow.getAllWindows().find((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.view && t.view.webContents === wc)) || null; } catch (_) { return null; }
+}
 async function apriFile(p, wc) {
   if (!p || !esiste(p)) return nonCe;
   const Fogli = require('./fogli');
-  const win = require('electron').BrowserWindow.getAllWindows().find((w) => ((w._filoTabs && w._filoTabs.tabs) || []).some((t) => t.view && t.view.webContents === wc));
+  const win = finestraDi(wc);
   if (win && await Fogli.inFilo(p) && await Fogli.apriInSchede([p], win)) return { ok: true };
+  const Doc = require('./documentiAperti');
+  if (Doc.eDocumento(p) && wc) return Doc.apriDaBottone(p, Doc.finestraPer(finestraDi(wc)));
   try {
     const errore = await require('electron').shell.openPath(p);
     return errore ? { ok: false, frase: 'Il computer non ha un programma per aprire questo file' } : { ok: true };
@@ -301,5 +306,30 @@ async function trascina(wc, chiave, da = wc) {
   }
 }
 
+// #3494 — la copia di un documento da rimandare: la scheda d'origine apre il suo Aiuto, che la chiede da sé. Alla pagina
+// del sito non arriva niente: né il nome, né il testo, né il percorso.
+const ATTESA_PAGINA_MS = 25_000;
+async function mostraCopia(tab, { percorso, nome, testo, attendi }) {
+  const wc = tab && tab.view && tab.view.webContents;
+  if (!wc || wc.isDestroyed()) return false;
+  if (attendi || wc.isLoadingMainFrame()) {
+    await new Promise((ok) => { const t = setTimeout(ok, ATTESA_PAGINA_MS); wc.once('did-stop-loading', () => { clearTimeout(t); setTimeout(ok, 400); }); wc.once('destroyed', ok); });
+    if (wc.isDestroyed()) return false;
+  }
+  const s = statoDi(wc);
+  const chiave = crypto.randomBytes(16).toString('base64url');
+  s.chiavi.set(chiave, percorso);
+  s.copia = { chiave, nome, testo };
+  try { wc.send('filo:broadcast', { type: globalThis.SN_MSG.MSG.AIUTO_MOSTRA_COPIA }); } catch (_) { return false; }
+  return true;
+}
+function copiaPronta(wc) {
+  const s = wc && perScheda.get(wc);
+  if (!s || !s.copia) return { ok: false };
+  const c = s.copia;
+  s.copia = null;
+  return { ok: true, ...c };
+}
+
 // iconaDi la usa anche il trascinamento dei file scaricati (downloads.js).
-module.exports = { configura, cerca, ferma, perIlModello, percorsoDi, apri, mostra, trascina, iconaDi, _domanda: domanda };
+module.exports = { mostraCopia, copiaPronta, configura, cerca, ferma, perIlModello, percorsoDi, apri, mostra, trascina, iconaDi, _domanda: domanda };

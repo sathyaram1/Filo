@@ -80,6 +80,37 @@
         return { partial: { schermo: { guarda: b } }, label: `Guardare lo schermo → ${b ? 'acceso' : 'spento'}` };
       },
     },
+    // #3494 — i documenti Word e LibreOffice.
+    {
+      scrive: ['documenti.apriQui'],
+      aiuto: 'true | false (i documenti Word .docx e LibreOffice .odt si aprono in una scheda di Filo; spento, col programma del computer)',
+      costo: 1,
+      keys: ['documenti_word_in_filo', 'documenti word in filo', 'apri i documenti in filo', 'apri i word in filo', 'documenti.apriqui'],
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { documenti: { apriQui: b } }, label: `Documenti Word e LibreOffice → ${b ? 'si aprono in Filo' : 'si aprono col loro programma'}` };
+      },
+    },
+    {
+      scrive: ['documenti.apriScaricati'],
+      aiuto: 'true | false (un documento Word o LibreOffice scaricato si apre da solo in Filo appena arriva)',
+      costo: 1,
+      keys: ['apri_documenti_scaricati', 'apri i documenti scaricati', 'documenti scaricati', 'documenti.apriscaricati'],
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { documenti: { apriScaricati: b } }, label: `Documenti scaricati → ${b ? 'si aprono da soli' : 'non si aprono da soli'}` };
+      },
+    },
+    {
+      scrive: ['documenti.ricordaDati'],
+      aiuto: 'true | false (nei moduli Word Filo propone i dati che l\'utente ha già scritto in altri moduli; restano sul computer; per toglierne uno si va in Preferenze, «Documenti Word e LibreOffice»)',
+      costo: 1,
+      keys: ['ricorda_dati_moduli', 'ricorda i dati dei moduli', 'dati dei moduli', 'documenti.ricordadati'],
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { documenti: { ricordaDati: b } }, label: `Dati dei moduli → ${b ? 'ricordati' : 'non più ricordati'}` };
+      },
+    },
     {
       scrive: ['schermo.fotoAllAssistente'],
       aiuto: 'true | false (quando guardi una pagina di Filo ricevi anche la foto, non solo la descrizione di un altro modello; spenta, resta la descrizione e ogni sguardo costa un po\' meno)',

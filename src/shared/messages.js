@@ -477,6 +477,29 @@
     AIUTO_APRI_FILE: 'aiuto_apri_file',
     AIUTO_MOSTRA_FILE: 'aiuto_mostra_file',
     AIUTO_TRASCINA_FILE: 'aiuto_trascina_file',
+    // #3494 — «Rimanda a…»: la scheda d'origine apre l'Aiuto (spinta, vuota) e chi lo disegna chiede la copia pronta.
+    AIUTO_MOSTRA_COPIA: 'aiuto_mostra_copia',
+    AIUTO_COPIA_PRONTA: 'aiuto_copia_pronta',     // {} → { ok, chiave, nome, testo } | { ok: false }
+    // I documenti Word e LibreOffice, solo da filo://documento/. Regole: src/main/services/documentiAperti.js.
+    DOCUMENTO_LEGGI: 'documento_leggi',           // { id } → { ok, nome, bytes, hash, stato, da, cambiato, sparito } | { ok: false, motivo }
+    DOCUMENTO_SALVA: 'documento_salva',           // { id, stato } → { ok }: ciò che l'utente ha fatto, mai l'originale
+    DOCUMENTO_IMPRONTA: 'documento_impronta',     // { id } → { ok, hash }: per accorgersi che è cambiato fuori
+    DOCUMENTO_COPIA: 'documento_copia',           // { id, nome, bytes } → { ok, nome, percorso } | { ok: false, annullata, motivo }
+    DOCUMENTO_PRONTA: 'documento_pronta',         // { id, nome, bytes } → { ok, chiave }: la copia da trascinare
+    DOCUMENTO_TRASCINA: 'documento_trascina',     // { chiave } → { ok }
+    DOCUMENTO_PDF: 'documento_pdf',               // {} → { ok, bytes }
+    DOCUMENTO_STAMPA: 'documento_stampa',         // {} → { ok }
+    DOCUMENTO_DESTINAZIONE: 'documento_destinazione', // { id } → { ok, nome, titolo, aperta }
+    DOCUMENTO_RIMANDA: 'documento_rimanda',       // { id, chiave, testo } → { ok }
+    DOCUMENTO_APRI_FUORI: 'documento_apri_fuori', // { id, chiave? } → { ok, frase? }: la copia, o l'originale, nel suo programma
+    DOCUMENTO_MOSTRA: 'documento_mostra',         // { id, percorso? } → { ok }: nella sua cartella
+    DOCUMENTO_FIRME: 'documento_firme',           // { firme? } → { ok, firme: [{ id, png, w, h }] }: le legge, o le riscrive
+    DOCUMENTO_APRI: 'documento_apri',             // { percorsi } → { ok, errori }: un file lasciato sul foglio
+    // { voci? } → { ok, voci: [{ chiave, nome, valore, volte }] }: i dati scritti nei moduli; coi `voci` li ricorda.
+    DOCUMENTO_RICORDI: 'documento_ricordi',
+    // Dalle Preferenze: { cosa?: 'documento'|'dato'|'firma', id? } → { ok, documenti, dati, firme }; con `cosa` prima toglie.
+    DOCUMENTI_APERTI_STATO: 'documenti_aperti_stato',
+    DOCUMENTO_CAMBIATO: 'documento_cambiato',    // spinta → { id }: le modifiche sono cambiate in un'altra scheda
     // Segnale BROADCAST main→superfici: "la cronologia scaricamenti è cambiata"
     // (parte/avanza/finisce un download). VOLUTAMENTE contentless (nessun nome
     // file né percorso): la pagina filo://downloads lo riceve e ri-legge la

@@ -488,6 +488,32 @@
       <span id="documentiHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
     </section>
 
+    <section id="sec-documenti-word">
+      <h2>Documenti Word e LibreOffice</h2>
+      <div class="sn-toggle-row">
+        <label title="I documenti .docx e .odt che apri da un avviso, da un collegamento o dai download compaiono in una scheda di Filo. Spento, si aprono col programma del computer; se lo chiedi in chat o scegli «Apri con» Filo, si aprono in Filo lo stesso.">
+          <input type="checkbox" id="documentiApriQui" />
+          <span>Aprili in Filo</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Un documento Word o LibreOffice scaricato da un tuo clic si apre appena è arrivato.">
+          <input type="checkbox" id="documentiApriScaricati" />
+          <span>Apri da soli quelli che scarichi</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Nome, indirizzo, codice fiscale e gli altri dati che scrivi in un modulo: nel modulo dopo Filo te li propone. Restano su questo computer. Mai password, codici e numeri di carta. Spento, quelli già tenuti restano nell'elenco qui sotto finché non li togli.">
+          <input type="checkbox" id="documentiRicordaDati" />
+          <span>Ricorda i dati che scrivi nei moduli</span>
+        </label>
+      </div>
+      <div class="doc-piede">
+        <button type="button" id="documentiWordStato" class="tc-conto" aria-live="polite" aria-expanded="false" aria-controls="documentiWordElenco" title="Vedi documenti, dati e firme tenuti da Filo" disabled></button>
+      </div>
+      <div id="documentiWordElenco" class="mem-box tc-elenco" hidden></div>
+    </section>
+
     <section id="sec-menu-siti">
       <h2>Siti col loro menu del tasto destro</h2>
       <p class="sn-muted">Su questi siti il tasto destro apre il menu del sito; quello di Filo resta a <span id="menuDelSitoTasto"></span> + tasto destro.</p>
@@ -1290,6 +1316,7 @@
   <script src="preferences-immagini.js"></script>
   <script src="preferences-sfondo.js"></script>
   <script src="preferences-testoCampi.js"></script>
+  <script src="preferences-documenti.js"></script>
   <script src="preferences-aspetto.js"></script>
   <script src="preferences-autonomia.js"></script>
   <script src="preferences-bordi.js"></script>

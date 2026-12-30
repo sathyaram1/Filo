@@ -160,7 +160,7 @@
     const a = location.protocol === 'filo:' ? global.SN_AIUTO_APP : null;
     return a && typeof a.documento === 'function' ? a : null;
   }
-  // Nei lettori di Filo (#3493) la chat è la casella in fondo al file: sempre lì, si allarga solo quando c'è qualcosa da
+  // Nei lettori di Filo (#3493, #3494) la chat è la casella in fondo al file: sempre lì, si allarga solo quando c'è qualcosa da
   // leggere, e finché nessuno ha chiesto niente non è una sessione.
   const inCasella = () => !!(appDellaPagina() || {}).casella;
   const mutaInCasella = () => inCasella() && !!session && !session.rawUserMessages.length && !history.some((h) => h && h.kind === 'real');
@@ -168,7 +168,8 @@
   // `davvero`: anche con una risposta in arrivo (l'Aiuto spento in Preferenze).
   function close({ davvero = false } = {}) {
     if (!root) return;
-    if (!davvero && inVolo > 0) {
+    // La casella di una pagina non si nasconde: chiusa da un'altra strada che la sua × si ferma e ricomincia da vuota.
+    if (!davvero && inVolo > 0 && !inCasella()) {
       if (session) { session.chiusaPrima = true; segnaSessione(); }
       if (!nascosto) nascondi();
       return;
@@ -233,6 +234,10 @@
   }
 
   function apri(context) {
+    apriPannello(context);
+    if (context && context.source === 'copia') copiaDaRimandare();
+  }
+  function apriPannello(context) {
     if (apertoQui()) { mostra(); return; }
     if (root) close({ davvero: true });
     facciata.attiva = false;
@@ -442,7 +447,8 @@
     docClickHandler = (e) => {
       if (!root || collapsed || nascosto) return;
       if (root.contains(e.target)) return;
-      if (aiPrefersOpen) return;
+      // In fondo alla pagina copre il foglio: toccarlo vuol dire volerlo vedere.
+      if (aiPrefersOpen && !inCasella()) return;
       collapse({ ai: false });
     };
     document.addEventListener('mousedown', docClickHandler, true);
@@ -2189,6 +2195,22 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (conv) conv.scrollTop = conv.scrollHeight;
   }
 
+  // #3494 — un documento corretto o compilato in Filo torna alla pagina da cui veniva: qui compaiono la copia da
+  // trascinare e due righe da incollare. L'invio lo fa l'utente. Nome e testo li dà il main, e al sito non arrivano.
+  async function copiaDaRimandare() {
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.AIUTO_COPIA_PRONTA }); } catch (_) { r = null; }
+    if (!r || !r.ok || !root) return;
+    const msg = appendChatMessage('assistant', 'La copia è pronta: trascinala nella risposta.', { nelFilo: false });
+    if (msg) mostraFile(msg, [{ nome: r.nome, chiave: r.chiave }]);
+    if (r.testo) appendChatMessage('assistant', r.testo, { nelFilo: false });
+  }
+  try {
+    chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === MSG.AIUTO_MOSTRA_COPIA && !nelloStrato && window === window.top && !chiuso()) open({ source: 'copia' });
+    });
+  } catch (_) {}
+
   // Un rifiuto spiegato dal main (uno stile oltre il tetto) arriva all'utente col
   // suo perché, come nel diario della chat: «non riuscita» e basta non dice cosa
   // cambiare (#592).
@@ -2489,6 +2511,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     // Nell'Editor il documento viaggia intero fino al tetto (#1475), e il main lo accetta solo da una pagina di Filo.
     // Aperto un altro documento a metà conversazione, il modello lo sa prima della domanda nuova.
     const appPagina = appDellaPagina();
+    // Una domanda arrivata mentre un documento lungo finisce di caricarsi lo aspetta: senza, Filo direbbe «fatto» a vuoto.
+    if (appPagina?.pronta) { await appPagina.pronta(); if (finito(mia)) return; }
     let letto = null;
     try { letto = appPagina ? appPagina.documento() : null; } catch (_) { letto = null; }
     if (letto && letto.id) {
@@ -2547,6 +2571,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     ricordaPagina(letta);
     const payload = buildPayload(userMessage, userAction, esterno, letta, catena.domanda);
     if (catena.valutazione) payload.valuta = true;
+    // Il documento va già intero, coi segni dei suoi campi: il testo della pagina sarebbe lo stesso pagato due volte.
+    if (letto && letto.tipo === 'word') delete payload.commenti;
     // #2085 — le schede lasciate nel messaggio: le legge il main, con la cornice delle pagine lette.
     if (schede.length && userMessage) payload.schede = schede;
     const conDocumento = () => {
@@ -2556,6 +2582,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           ...(letto.selezione ? { selezione: letto.selezione, selezioneTagliata: !!letto.selezioneTagliata } : {}),
           // #1435 — un file di codice ha il suo prompt (prompts.js, fileCodiceAiuto).
           ...(letto.tipo === 'codice' ? { tipo: 'codice', lingua: String(letto.lingua || '').slice(0, 40) } : {}),
+          // #3494 — un documento Word o LibreOffice (promptsAiutoEditor.js, documentoWordAiuto).
+          ...(letto.tipo === 'word' ? { tipo: 'word', cambiato: !!letto.cambiato } : {}),
         };
       }
     };
@@ -2819,6 +2847,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (conFormati) {
         try { toccati = await appPagina.applica(parsed.formatta, (letto && letto.id) || ''); } catch (_) { toccati = 0; }
         if (typeof toccati === 'string') { parsed.display = toccati; toccati = 0; } else if (toccati === null) parsed.display = `Nel frattempo hai aperto un altro documento: la modifica era per «${(letto && letto.titolo) || 'il documento di prima'}», e non l'ho fatta. Tornaci e chiedimelo di nuovo.`;
+        // Un'app con strumenti suoi dice lei cosa non le è riuscito, tutto o in parte.
+        else if (typeof appPagina.nonFatto === 'function' && appPagina.nonFatto()) parsed.display = [toccati ? parsed.display : '', appPagina.nonFatto()].filter(Boolean).join('\n\n');
         else if (!toccati && parsed.formatta.some((a) => a && a.op === 'sostituisci')) parsed.display = 'Non ho cambiato il file: il pezzo da sostituire non c\'è più com\'era, o c\'è più di una volta. Chiedimelo di nuovo.';
         else if (!toccati && parsed.formatta.some((a) => a && a.op === 'riscrivi')) parsed.display = 'Non ho cambiato il testo: la parte selezionata non è più com\'era. Selezionala di nuovo e chiedimelo.';
         else if (!toccati) parsed.display = 'Non ho trovato testo a cui applicare la formattazione.';

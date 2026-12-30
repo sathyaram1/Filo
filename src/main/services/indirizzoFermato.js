@@ -43,12 +43,18 @@ function avvisoIndirizzoFermato(rawUrl) {
   return { testo, chiave: `indirizzo-fermato:${testo}` };
 }
 
+// Un .doc non è un .docx (#3494): chi lo dà a Filo deve sapere perché quello si apre e questo no. '' per gli altri.
+function fraseFormatoVecchio(percorso) {
+  const nome = String(percorso || '').split(/[\\/]/).pop();
+  return /\.(?:doc|dot)$/i.test(nome) ? `«${accorciato(nome)}» è nel formato vecchio di Word: Filo apre i .docx e gli .odt.` : '';
+}
+
 // Un file del computer chiesto dall'utente che non si apre in una scheda per un motivo suo, non di sicurezza (#1905).
 function avvisoFileNonAperto({ motivo, percorso } = {}) {
   const p = accorciato(percorso);
   const testo = motivo === 'assente' ? `File non trovato: ${p}`
     : motivo === 'cartella' ? `È una cartella, non un file: ${p}`
-      : motivo === 'tipo' ? `Questo tipo di file non si mostra in una scheda: ${p}`
+      : motivo === 'tipo' ? fraseFormatoVecchio(percorso) || `Questo tipo di file non si mostra in una scheda: ${p}`
         : null;
   if (!testo) {
     const url = /^file:/i.test(String(percorso || '')) ? percorso : (globalThis.SN_URL_NAV?.normalizeUrl?.(percorso) || '');
@@ -100,4 +106,4 @@ function indirizzoRifiutatoDaChromium(messaggio) {
   return '';
 }
 
-module.exports = { avvisoIndirizzoFermato, avvisoFileNonAperto, avvisoSenzaRete, avvisoDallaPagina, avvisoNonIndirizzo, indirizzoRifiutatoDaChromium };
+module.exports = { avvisoIndirizzoFermato, avvisoFileNonAperto, fraseFormatoVecchio, avvisoSenzaRete, avvisoDallaPagina, avvisoNonIndirizzo, indirizzoRifiutatoDaChromium };

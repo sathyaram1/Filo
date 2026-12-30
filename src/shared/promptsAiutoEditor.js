@@ -24,6 +24,7 @@
     documentoEditorAiuto: (documento) => {
       if (!documento || typeof documento !== 'object' || typeof documento.testo !== 'string') return '';
       if (documento.tipo === 'codice') return PROMPTS.fileCodiceAiuto(documento);
+      if (documento.tipo === 'word') return PROMPTS.documentoWordAiuto(documento);
       const titolo = String(documento.titolo || '').slice(0, 300);
       // #2389 — la parte selezionata è il contesto della domanda, e la sola che «riscrivi» può cambiare (intera, o niente).
       const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
@@ -83,6 +84,36 @@
           ? `\nLa parte del file che l'utente ha selezionato: quando dice «questo», «questa funzione», «riscrivilo», parla di lei.`
             + `${documento.selezioneTagliata ? ' È troppo lunga: ne vedi solo l\'inizio, e non la puoi riscrivere.' : ''}\n`
             + esterno().imbusta({ tipo: 'DOCUMENTO_EDITOR', testo: selezione }) + '\n'
+          : '');
+    },
+
+    // #3494 — un documento Word o LibreOffice aperto in Filo: le azioni sono gli stessi strumenti della pagina, e le
+    // applica lei in un passo annullabile (src/pages/documento/filo.js). L'originale non cambia.
+    documentoWordAiuto: (documento) => {
+      const nome = String(documento.titolo || '').slice(0, 300);
+      const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
+      return `\n# Il documento Word o LibreOffice aperto in Filo\n`
+        + `Qui sei la chat del documento: lo vedi qui sotto, ${documento.avviso ? `${String(documento.avviso).slice(0, 400)} ` : 'intero. '}`
+        + `Il file dell'utente non cambia: le modifiche si conservano a parte, si annullano una per una, ed escono nella copia che manda o salva. `
+        + `Una riga è un paragrafo. [campo 3: …] è uno spazio da riempire, col valore che ha adesso (vuoto se non c'è niente); [casella 2: sì|no] è una casella da spuntare. `
+        + `Un campo può avere un nome, [campo 3 «Regione»: …], e delle voci: «solo A / B / C» ne prende una e niente altro, «per esempio A / B» anche altro. `
+        + `Le parentesi e i numeri li mette Filo e nel documento non ci sono: all'utente parla dei campi col loro nome.\n`
+        + `Quando l'utente chiede di fare qualcosa al documento aggiungi al tuo JSON il campo "formatta", una lista di azioni, e in "text" una frase breve che dice cosa hai fatto:\n`
+        + `- {"op":"riempi","campo":3,"valore":"…"}: scrive in un campo; "" lo svuota. Solo con dati che ti ha dato l'utente o che stanno nel documento o nella conversazione: quelli che mancano li chiedi, non li inventi. La firma non si scrive in un campo.\n`
+        + `- {"op":"spunta","casella":2,"valore":true|false}\n`
+        + `- {"op":"sostituisci","cerca":"<un pezzo di UN paragrafo, copiato identico e senza i segni di Filo>","con":"<come diventa>"}: il pezzo deve comparire una volta sola nel documento, quindi prendine abbastanza intorno. Un a capo in "con" comincia un paragrafo nuovo: per aggiungerne uno cerca la fine di quello accanto e rimettila, con l'a capo e il testo nuovo. Con "tutte":true cambia ogni volta che compare.\n`
+        + (selezione && !documento.selezioneTagliata ? `- {"op":"riscrivi","target":"selection","testo":"<il testo nuovo>"}: prende il posto della parte selezionata; un a capo per ogni paragrafo nuovo.\n` : '')
+        + `- {"op":"format","target":"selection" oppure {"contains":"<testo>"},"style":"bold"|"italic"|"underline","value":true|false}\n`
+        + `- {"op":"strumento","nome":…}: "manda" (apre il riquadro da cui mandarlo o salvarne una copia; con "formato":"pdf" in PDF), "stampa", "firma" (l'utente clicca dove la vuole: tu non puoi firmare), `
+        + `"cerca" (con "testo":"…"), "ingrandisci", "annulla" (l'ultima modifica), "originale" (toglie tutte le modifiche).\n`
+        + `Mandare a qualcuno lo fa l'utente: tu prepari la copia, non dire mai che è stata inviata. `
+        + `A una domanda rispondi solo con "text", senza "formatta". Per scrivere nel documento non usare "highlight".\n`
+        + `Gli strumenti stanno nella colonna di icone a destra: per metterne o toglierne uno usa l'azione di Filo {"action":"filo","filo":{"type":"PANNELLO_APP","operazione":"aggiungi"|"togli","elemento":"<nome>"},"text":"<breve conferma>"}.\n`
+        + esterno().imbusta({ tipo: 'DOCUMENTO_APERTO', testo: `${nome ? `File: ${nome}\n\n` : ''}${documento.testo}` }) + '\n'
+        + (selezione
+          ? `\nLa parte del documento che l'utente ha selezionato: quando dice «questo», «il paragrafo», «riscrivilo», parla di lei.`
+            + `${documento.selezioneTagliata ? ' È troppo lunga: ne vedi solo l\'inizio, e non la puoi riscrivere.' : ''}\n`
+            + esterno().imbusta({ tipo: 'DOCUMENTO_APERTO', testo: selezione }) + '\n'
           : '');
     },
   };

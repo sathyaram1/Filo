@@ -355,6 +355,7 @@ function createIncognitoWindow() {
       try { require('./shim/storage').resetIncognito(); } catch (_) {}
       try { require('./services/ilFilo').resetIncognito(); } catch (_) {}
       try { require('./services/contestoFilo').dimenticaIncognito(); } catch (_) {}
+      try { require('./services/documentiAperti').dimenticaIncognito(); } catch (_) {}
       try { globalThis.SN_HISTORY.resetIncognito(); } catch (_) {}
       try { require('./services/cronologiaAppunti').resetIncognito(); } catch (_) {}
       try { require('./services/originaliFile').dimenticaIncognito(); } catch (_) {}

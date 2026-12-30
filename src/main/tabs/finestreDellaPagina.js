@@ -453,7 +453,9 @@ class FinestreDellaPagina {
   // `pagina`: la pagina web che l'ha chiesto, che l'avviso nomina al posto del percorso.
   _avvisaFermato(tab, url, pagina = '') {
     const m = this._daUnFile(tab, url) ? FileDelComputer.motivoDaLink(tab._fileConcesso, url) : null;
-    if (m) FileDelComputer.apriOAvvisa(this.win, m, Permessi.gestoDellUtente(tab.view.webContents));
+    // Un Word chiesto da un clic si apre in Filo (#3494); una pagina da sola non apre schede.
+    if (FileDelComputer.diDocumento(m) && Permessi.gestoSullaScheda(tab.view.webContents)) require('../services/documentiAperti').apriDaCollegamento(m.percorso, this.win).catch(() => {});
+    else if (m) FileDelComputer.apriOAvvisa(this.win, m, Permessi.gestoDellUtente(tab.view.webContents));
     else avvisaIndirizzoFermato(url, this.win, pagina);
     return !!m;
   }

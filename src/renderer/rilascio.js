@@ -1,5 +1,6 @@
-// Le immagini lasciate sulla fila delle schede o sulla barra laterale (#1623) vanno alla chat della scheda davanti: qui
-// si prendono, il main le legge e le consegna. Un rilascio che un pezzo della vista vuole per sé (defaultPrevented) resta suo.
+// Le immagini lasciate sulla fila delle schede o sulla barra laterale (#1623) vanno alla chat della scheda davanti; altri
+// file del computer si aprono (#3494). Qui si prendono, il main li legge e li consegna. Un rilascio che un pezzo della vista
+// vuole per sé (defaultPrevented) resta suo.
 
 (function (g) {
   'use strict';
@@ -9,6 +10,7 @@
   // Un foglio di calcolo lasciato qui si apre nel suo lettore (#3495): lo decide il main dal nome, che al passaggio non si legge.
   const conFogli = (dt) => Array.from((dt && dt.items) || []).some((it) => it && it.kind === 'file' && /spreadsheet|ms-excel|\/csv$|tab-separated/i.test(it.type || ''));
   const conImmagini = (dt) => (!!Tipi() && Tipi().inArrivo(dt)) || conFogli(dt);
+  const conFile = (dt) => { try { return Array.from(dt.types || []).includes('Files'); } catch (_) { return false; } };
   // Un indirizzo lasciato su una casella (l'indirizzo della scheda) resta testo: lì la vista lo scrive da sé.
   const scrivibile = (t) => !!t && t.nodeType === 1 && (/^(input|textarea)$/i.test(t.localName) || t.isContentEditable);
   const forseDaPagina = (e) => !scrivibile(e.target) && !!Indirizzi() && Indirizzi().forseImmagine(e.dataTransfer);
@@ -44,7 +46,7 @@
   function ascolta(doc, { percorsoDi, manda, apri = null }) {
     for (const tipo of ['dragenter', 'dragover']) {
       doc.addEventListener(tipo, (e) => {
-        if (!e.isTrusted || e.defaultPrevented || !(conImmagini(e.dataTransfer) || forseDaPagina(e) || (apri && soloFile(e.dataTransfer)))) return;
+        if (!e.isTrusted || e.defaultPrevented || !(conFile(e.dataTransfer) || conImmagini(e.dataTransfer) || forseDaPagina(e))) return;
         e.preventDefault();
         try { e.dataTransfer.dropEffect = 'copy'; } catch (_) {}
       });
@@ -65,7 +67,13 @@
       }
       // #1623.1 — un'immagine presa da una pagina porta solo il suo indirizzo: la scarica il main.
       const im = forseDaPagina(e) ? Indirizzi().immagine(e.dataTransfer) : null;
-      if (!im) return;
+      if (!im) {
+        if (!conFile(e.dataTransfer)) return;
+        e.preventDefault();
+        const lista = (await voci(e.dataTransfer.files, percorsoDi)).filter((v) => v.percorso);
+        if (lista.length) manda(lista);
+        return;
+      }
       e.preventDefault();
       manda([/^data:/i.test(im.url) ? { nome: im.nome, dataUrl: im.url, daPagina: true } : { nome: im.nome, url: im.url }]);
     });

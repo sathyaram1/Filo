@@ -50,6 +50,12 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
       // Troppo grande per il lettore, ma di un tipo che la scheda mostra: lì si guarda.
       if (action._fileInScheda !== true) return { executed: false, kept: true, output: { blocked: 'file', motivo: e.motivo || 'tipo', percorso: action._fileDelComputer, avviso: e.frase || '' } };
     }
+    if (action._fileDocumento === true) {
+      const r = await require('../documentiAperti').apriInSchede([action._fileDelComputer], winOf(sender), { avvisa: false });
+      if (r.aperti.length) return { executed: true, kept: true, output: { opened: true, documento: true, file: action._fileDelComputer } };
+      const e = r.errori[0] || {};
+      return { executed: false, kept: true, output: { blocked: 'file', motivo: e.motivo || 'tipo', percorso: action._fileDelComputer, avviso: e.frase || '' } };
+    }
     url = require('../fileDelComputer').indirizzoDi(action._fileDelComputer);
   } else {
     // Si apre quello che diventa caricandolo, come dalla barra («localhost:3000» è una pagina), e mai una ricerca data per
@@ -741,6 +747,7 @@ async function preparaNaviga(action, opzioni) {
   delete action._fileCodice;
   delete action._fileInScheda;
   delete action._fileFoglio;
+  delete action._fileDocumento;
   const indirizzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   if (!globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo)) return null;
   const FileDelComputer = require('../fileDelComputer');
@@ -757,6 +764,11 @@ async function preparaNaviga(action, opzioni) {
     if (g.ok) action._fileInScheda = true;
     g.ok = true;
     action._fileCodice = true;
+  }
+  // Un documento Word o LibreOffice si apre nella sua pagina (#3494), con lo stesso gate.
+  if (!g.ok && FileDelComputer.diDocumento(g)) {
+    g.ok = true;
+    action._fileDocumento = true;
   }
   if (!g.ok) {
     const altri = g.ambigui ? { ambigui: g.ambigui, tipoAmbigui: g.tipoAmbigui } : {};

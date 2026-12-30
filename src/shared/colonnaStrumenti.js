@@ -12,7 +12,7 @@
     try { return Promise.resolve(chrome.runtime.sendMessage(msg)).catch(() => null); } catch (_) { return Promise.resolve(null); }
   };
 
-  // strumenti: { [id]: { icona, nome?(), hover?(), clic(), destro?() → [[etichetta, fn, verbo?]], pronto?() → bool, acceso?() → bool,
+  // strumenti: { [id]: { icona, nome?(), hover?(), clic(), destro?() → [[etichetta, fn, verbo?] | { label, icona, onClick }], pronto?() → bool, acceso?() → bool,
   //                      riquadro?(host) → { fuoco?, chiudi?, aggiorna? } } }. Con `riquadro` il clic lo apre e lo richiude.
   function crea({ app, colonna, fianco, strumenti, suFianco = () => {} }) {
     const P = global.SN_PANNELLI_APP;
@@ -154,7 +154,7 @@
       else voci.push(['Aggiungi alla colonna', () => mossa({ op: 'posa', id })]);
       const I = global.SN_MENU_ICONS;
       if (I && I.apriVoci) {
-        I.apriVoci({ x: e.clientX, y: e.clientY, pari: true, voci: voci.map(([label, fa, verbo]) => ({ label, verbo, onClick: () => { try { fa(); } catch (_) {} } })) });
+        I.apriVoci({ x: e.clientX, y: e.clientY, pari: true, voci: voci.map((v) => { if (!Array.isArray(v)) return v; const [label, fa, verbo] = v; return { label, verbo, onClick: () => { try { fa(); } catch (_) {} } }; }) });
       }
     }
     colonna.addEventListener('contextmenu', (e) => {

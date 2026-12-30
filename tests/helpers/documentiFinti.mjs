@@ -82,13 +82,33 @@ export function zip(voci) {
 
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Un documento Word (.docx) con un paragrafo per riga. */
-export function docx(righe) {
-  const corpo = righe.map((r) => `<w:p><w:r><w:t xml:space="preserve">${xml(r)}</w:t></w:r></w:p>`).join('');
+/** Un documento LibreOffice (.odt) con un paragrafo per riga, o già in OpenDocument (`<text:…`). */
+export function odt(righe) {
+  const ns = ['office', 'text', 'style'].map((n) => `xmlns:${n}="urn:oasis:names:tc:opendocument:xmlns:${n}:1.0"`).join(' ');
   return zip({
+    mimetype: 'application/vnd.oasis.opendocument.text',
+    'META-INF/manifest.xml': '<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>',
+    'content.xml': `<?xml version="1.0" encoding="UTF-8"?><office:document-content ${ns} office:version="1.3"><office:body><office:text>${righe.map((r) => (/^<text:/.test(r) ? r : `<text:p>${xml(r)}</text:p>`)).join('')}</office:text></office:body></office:document-content>`,
+  });
+}
+
+/** Un documento Word (.docx) con un paragrafo per riga, o già in WordprocessingML (`<w:…`). `commento` ha il numero 0. `immagineDalWeb`: un'immagine che sta a quell'indirizzo. */
+export function docx(righe, { immagineDalWeb = '', testata = '', commento = '' } = {}) {
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const par = (r) => (/^<w:/.test(r) ? r : `<w:p><w:r><w:t xml:space="preserve">${xml(r)}</w:t></w:r></w:p>`);
+  const parti = [['header', testata && `<w:hdr ${W}>${par(testata)}</w:hdr>`],
+    ['comments', commento && `<w:comments ${W}><w:comment w:id="0" w:author="Marco">${par(commento)}</w:comment></w:comments>`]].filter(([, x]) => x);
+  const rel = (id, tipo, dove, resto = '') => `<Relationship Id="${id}" Type="${REL}/${tipo}" Target="${dove}"${resto}/>`;
+  const legami = (immagineDalWeb ? rel('rId9', 'image', xml(immagineDalWeb), ' TargetMode="External"') : '') + parti.map(([n]) => rel(n, n, `${n}.xml`)).join('');
+  const corpo = righe.map(par).join('')
+    + (immagineDalWeb ? '<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="952500" cy="952500"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:link="rId9"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>' : '');
+  return zip({
+    ...(legami ? { 'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${legami}</Relationships>` } : {}),
+    ...Object.fromEntries(parti.map(([n, x]) => [`word/${n}.xml`, `<?xml version="1.0" encoding="UTF-8"?>${x}`])),
     '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
     '_rels/.rels': '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
-    'word/document.xml': `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${corpo}</w:body></w:document>`,
+    'word/document.xml': `<?xml version="1.0" encoding="UTF-8"?><w:document ${W}><w:body>${corpo}${testata ? '<w:sectPr><w:headerReference w:type="default" r:id="header"/></w:sectPr>' : ''}</w:body></w:document>`,
   });
 }
 

@@ -403,7 +403,7 @@ function dettaglioNonTrovato(ambigui, tipo) {
 // I documenti di testo di Word e LibreOffice (#947): la ricerca nei documenti li trova, e chi li trova deve poterli
 // leggere. Fogli e presentazioni no: dei fogli si leggerebbero le scritte senza i numeri, delle presentazioni le prime
 // diapositive, e un testo a metà che sembra intero è peggio di un rifiuto spiegato.
-const OFFICE_EXT = new Set(['.docx', '.odt']);
+require('../../shared/nomiFile.js');
 
 /**
  * Che tipo di file è, dalla sola estensione. PURA.
@@ -412,7 +412,7 @@ const OFFICE_EXT = new Set(['.docx', '.odt']);
 function kindFromExtension(filePath) {
   const ext = path.extname(String(filePath || '')).toLowerCase();
   if (ext === '.pdf') return 'pdf';
-  if (OFFICE_EXT.has(ext)) return 'office';
+  if (globalThis.SN_NOMI_FILE.estensioneScritto(filePath)) return 'office';
   if (TEXT_EXT.has(ext)) return 'text';
   if (KNOWN_BINARY[ext]) return { binary: KNOWN_BINARY[ext] };
   return 'unknown';

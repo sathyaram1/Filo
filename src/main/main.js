@@ -486,6 +486,7 @@ app.on('before-quit', () => {
 // L'ultimo istante dell'uscita: il segno «chiusa» con quanto è durata, letto dall'avvio dopo (#1466).
 app.on('will-quit', () => {
   try { contatori()?.fineChiusura(); } catch (_) {}
+  try { require('./services/documentiAperti').buttaPronte(); } catch (_) {}
 });
 
 // Uscire distrugge le schede senza chiudere le loro pagine: chi aveva caselle da spedire perdeva l'ultima modifica.

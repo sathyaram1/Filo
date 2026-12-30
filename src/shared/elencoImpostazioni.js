@@ -198,6 +198,10 @@
       'osserva.turniOra': numero('Quante volte in un\'ora Filo risponde a una scheda osservata.', limiti(C.OSSERVA_LIMITI.turniOra)),
       'ricercaFilo.pausaMs': numero('Millisecondi di pausa prima che la ricerca nella chat porti al risultato.', limiti(C.RICERCA_FILO_LIMITI.pausaMs), 100),
       'fogli.inFilo': siNo('I fogli di calcolo e i CSV si aprono in Filo come tabella.'),
+      'documenti.apriQui': siNo('I documenti Word e LibreOffice si aprono in Filo, non nel loro programma.'),
+      'documenti.apriScaricati': siNo('Un documento Word o LibreOffice appena scaricato si apre da solo in Filo.'),
+      ...protette(SEGRETI, { 'documenti.ricordaDati': 'Filo ricorda i dati scritti nei moduli Word e li propone nei prossimi.' }),
+      ...fuori(PERSONALE, { 'documenti.proposteNo': 'Le proposte rifiutate nei documenti Word e LibreOffice.' }),
       blocklist: siti('Siti dove Filo non fa niente.'),
     } },
     { nome: 'File di testo e di codice', voci: {
