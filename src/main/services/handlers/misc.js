@@ -806,7 +806,7 @@ module.exports = function register(on, ctx) {
             avvisoNellaFinestra('Il tuo feedback non è partito: prima di mandarlo ci ho visto qualcosa da ricontrollare. '
               + 'Lo ritrovi in «Le tue segnalazioni», da dove puoi rimandarlo.', { errore: 'segnalazione_non_partita' });
           }
-          return { ok: false, rilettura: letto.esito };
+          return { ok: false, detto: true, rilettura: letto.esito };
         }
         const testoDiagnosi = await diagnosi;
         if (testoDiagnosi) await Outbox.completa(r.id, { diagnosi: testoDiagnosi });
