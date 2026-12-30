@@ -128,7 +128,8 @@ class Pagine(val servizi: Servizi, private val adesso: () -> Long = System::curr
 
     /** Al telefono manca memoria: meglio che le richiuda Filo, che sa cosa è a metà, di Android che chiude tutto. */
     internal fun mancaMemoria() {
-        ambito.launch { _aperte.value.values.filter { !it.davanti && !it.incognito }.forEach { richiudi(it) } }
+        // Quella in cima è la pagina in cui si torna: richiusa mentre si prende un codice altrove, l'accesso ricomincerebbe.
+        ambito.launch { _aperte.value.values.filter { !it.davanti && !it.incognito && it != inCima() }.forEach { richiudi(it) } }
     }
 
     fun avvia() {
