@@ -1447,11 +1447,6 @@
     } catch (_) { return ''; }
   }
 
-  function formatSpeed(rate) {
-    const r = Math.round(Number(rate) * 100) / 100;
-    return `${String(r).replace('.', ',')}×`;
-  }
-
   function toggleMediaPlay(el) {
     if (!el) return;
     try {
