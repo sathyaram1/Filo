@@ -4073,7 +4073,7 @@
     // Il pannello aperto da uno strumento (impostazioni, commento) e la tendina dei font sono suoi: non lo chiudono.
     appartiene: (t) => !!(t.closest && t.closest('#overlay, .ed-font-pop, .ed-toasts')),
     riquadroAperto: () => !overlay.hidden,
-    suCambio: () => { aggiornaElementi(); dichiaraCtrlZ(); },
+    suCambio: () => aggiornaElementi(),
     mossa: (evento, id) => contaModulo({ type: id }, evento),
   };
   pannello = window.SN_PANNELLO_DESTRO ? window.SN_PANNELLO_DESTRO.crea({
