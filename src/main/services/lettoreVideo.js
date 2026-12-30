@@ -140,6 +140,18 @@ function indirizzoDellaScheda(sender) {
   } catch (_) { return ''; }
 }
 
+// Il video del computer mostrato dalla scheda che chiede, '' se non ne mostra uno: è il solo file che «Salva video come…»
+// e «Trascrivi» leggono dal disco. Il percorso lo dice la scheda, mai il messaggio, che arriva da una pagina.
+function fileDellaScheda(sender) {
+  const url = indirizzoDellaScheda(sender);
+  if (!/^file:/i.test(url) || !FD().inSessioneDiFile(sender.wc)) return '';
+  const percorso = FD().percorsoDi(url) || '';
+  return L().eVideo(percorso) ? percorso : '';
+}
+
+// Il video di un sito che la scheda mostra da solo: lo si chiede al sito come lo chiede lei, coi suoi accessi.
+const eIlVideoDellaScheda = (wc, url) => { const a = wc && aperti.get(wc); return !!a && !a.percorso && a.url === senzaPunto(url); };
+
 function nomeDi(url, percorso) {
   if (percorso) return path.basename(percorso);
   try { return decodeURIComponent(new URL(url).pathname.split('/').pop() || '') || new URL(url).hostname; } catch (_) { return 'video'; }
