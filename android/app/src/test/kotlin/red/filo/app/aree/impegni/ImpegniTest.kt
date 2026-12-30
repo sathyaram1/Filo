@@ -138,7 +138,7 @@ class ImpegniTest {
         assertEquals("tutte le fonti nella pressione lunga", 3, t.proposte().single().menu!!.spiegazione!!.lines().count { "7:45" in it })
 
         messaggio("facciamo alle 8", letto("", "", "08:00", tipo = "cambia", di = "a1"), chat = "Classe")
-        assertEquals(listOf("Gita giovedì 31 alle 8:00 · Ricordamelo"), testi())
+        assertEquals(listOf("Gita, giovedì 31 alle 8:00 · Ricordamelo"), testi())
         assertTrue("Prima era giovedì 31 alle 7:45." in t.proposte().single().menu!!.spiegazione!!)
         assertEquals(1, t.righe.size)
     }
