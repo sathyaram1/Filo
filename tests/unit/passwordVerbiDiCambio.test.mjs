@@ -49,8 +49,30 @@ test('ogni verbo, in ogni tempo e persona e col pronome attaccato', () => {
   }
 });
 
+test('un verbo fuori elenco, col refuso o in un\'altra lingua, e la frase dopo che la riprende col pronome', () => {
+  controlla([
+    ...['configura', 'ho rimesso', 'ho fissato', 'canbia', 'imposat', 'ho resetato'].map((v) => `${v} la password a ${V}`),
+    `la password è tornata a ${V}`, `trasforma la password in ${V}`, `varia la password in ${V}`, `password switched to ${V}`,
+    `setze das Passwort auf ${V}`, `mude a senha para ${V}`,
+    `la password è scaduta, la cambio in ${V}`, `la password è debole, la cambierò in ${V}`,
+    `vorrei una nuova password, la metto a ${V}`, `my password expired, I changed it to ${V}`,
+  ]);
+  assert.equal(P.oscura('manda la password a Mario88!'), 'manda la password a Mario88!');
+});
+
+test('la password vecchia e la nuova fra virgolette, dopo «cambiata da … a …», spariscono tutte e due', () => {
+  for (const verbo of ['è stata cambiata', 'è stata modificata', 'è stata aggiornata', 'è passata']) {
+    const t = `La password ${verbo} da «Mela! Verde77» a «Gatto! Nero88»`;
+    assert.doesNotMatch(P.oscura(t), /Mela|Verde|Gatto|Nero/, t);
+    assert.doesNotMatch(C.oscura(t), /Mela|Verde|Gatto|Nero/, t);
+  }
+  assert.doesNotMatch(P.oscura('la password del wifi è stata cambiata da «gatto nero» a «micio bianco»'), /gatto|micio/);
+});
+
 test('«pass» senza articolo legge gli stessi verbi di «la pass»', () => {
   controlla([
+    `pass è cambiata e ora è ${V}`, `ho cambiato pass e ora è ${V}`, `pass l'ho cambiata in ${V}`, `pass la cambio in ${V}`,
+    `pass deve ancora essere ${V}`,
     `pass è ancora ${V}`, `pass dovrebbe essere ${V}`, `user mario pass dovrebbe essere ${V}`, `pass deve essere ${V}`,
     `pass è stata cambiata in ${V}`, `cambia pass in ${V}`,
   ]);
