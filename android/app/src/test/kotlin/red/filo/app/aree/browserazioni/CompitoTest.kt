@@ -324,7 +324,7 @@ class CompitoTest {
         avanti()
         val riga = filo.cose.single() as CosaNelFilo.Azione
         assertTrue(riga.testo, "Stavo premendo «Paga ora», e non so se è partito" in riga.testo)
-        assertFalse(riga.seguiti.any { it.nome == "Ricomincia" })
+        assertFalse(riga.seguiti.any { it.testo == "Ricomincia" })
         assertEquals("", servizi.impostazioni.leggi(BrowserAzioni.IN_CORSO))
     }
 
