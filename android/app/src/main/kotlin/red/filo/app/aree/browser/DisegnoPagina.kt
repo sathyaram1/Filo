@@ -162,7 +162,7 @@ internal fun BarraSottile(testo: String, menu: Menu, alTocco: () -> Unit) = Box(
 internal fun RigaDellAvviso(avviso: Avviso, alPiu: Dp = Dp.Unspecified, alVia: () -> Unit) {
     if (avviso.risposte.isEmpty()) return RigaDiTesto(avviso.testo, quanto = avviso.quanto, comando = avviso.alTocco != null, righe = 4, menu = avviso.menu, alVia = alVia, alTocco = avviso.alTocco)
     MessaggioDelFilo(
-        CosaNelFilo.Nota(avviso.di.orEmpty().ifEmpty { "Filo" }), Modifier.siMandaVia(avviso, alVia = alVia),
+        CosaNelFilo.Nota(avviso.di.orEmpty().ifEmpty { "Filo" }), Modifier.heightIn(max = alPiu).siMandaVia(avviso, alVia = alVia).verticalScroll(rememberScrollState()),
         menu = avviso.menu, sotto = SottoIlMessaggio(avviso.testo, avviso.risposte),
     )
 }
