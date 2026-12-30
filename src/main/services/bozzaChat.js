@@ -50,7 +50,7 @@ function crea({ corsia, vettoreDi, impostazioni, incognito, ora = Date.now } = {
   async function ammessa(testo) {
     const req = globalThis.SN_DOMANDE_TURNO.richiesta(testo);
     // Oltre la misura della corsia resta la sola domanda sui ricordi, che all'invio non fa aspettare nessuno.
-    if (!req || !req.voci.length || sembraSegreto(testo)) return false;
+    if (!req || !req.voci.length || await sembraSegreto(testo)) return false;
     const s = await impostazioni();
     return siPrepara(s, incognito()) && corsia.accesa(s);
   }
