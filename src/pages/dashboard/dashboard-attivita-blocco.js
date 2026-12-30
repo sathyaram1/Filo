@@ -87,7 +87,7 @@
       if (seg.stato === 'coda') return;
       const v = forza === null ? aperta !== seg : forza;
       // Un nodo che è solo un bottone sotto la risposta (un link aperto) non ha niente da mostrare dentro.
-      if (v && !seg.cot && !seg.corpo.querySelector('.dash-activity-note') && !seg.esiti.childElementCount) return;
+      if (v && !seg.cot && !seg.corpo.querySelector('.dash-activity-note, .dash-activity-trascritto') && !seg.esiti.childElementCount) return;
       if (aperta && aperta !== seg) { aperta.corpo.hidden = true; aperta.el.classList.remove('dash-activity-seg-aperta'); aperta.testa.setAttribute('aria-expanded', 'false'); }
       // A metà dello srotolamento la tendina ha l'altezza di prima: la sezione aperta ci finirebbe sotto, tagliata.
       if (body.style.maxHeight && body.style.maxHeight !== '0px') body.style.maxHeight = '';
