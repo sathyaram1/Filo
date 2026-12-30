@@ -428,7 +428,9 @@
     const persi = v.allegatiNonSaliti || [];
     const n = Math.max(0, v.allegati - persi.length);
     const partiti = n === 0 ? 'partita senza allegati' : n === 1 ? 'partita con 1 allegato' : `partita con ${n} allegati`;
-    return ` (${partiti}${persi.length ? `; non caricati: ${persi.map((x) => campo(x)).join(', ')}` : ''})`;
+    // Senza, direbbe di aver mandato la registrazione: è partita un'immagine ferma (#1664.2).
+    const fermi = (v.allegatiFermi || []).filter((x) => !persi.includes(x));
+    return ` (${partiti}${persi.length ? `; non caricati: ${persi.map((x) => campo(x)).join(', ')}` : ''}${fermi.length ? `; GIF partita ferma, solo il primo fotogramma: ${fermi.map((x) => campo(x)).join(', ')}` : ''})`;
   }
   // Titolo e testo di una segnalazione restano con la sua voce, confermata, rifiutata o in attesa (#2371): l'assistente
   // deve poterla spiegare anche dopo un no, e la chat riaperta mostrarla nel fumetto della riga (#1704.1).
