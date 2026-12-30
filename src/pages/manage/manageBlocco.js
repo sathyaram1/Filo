@@ -24,9 +24,11 @@
       const cl = MR.classifyBlock(fb);
       return !!(cl && cl.reason === 'unfiltered');
     }
-    // Le due barre agiscono solo su quello che si vede: col filtro della fiducia acceso, sulle non fidate.
+    // Le due barre agiscono solo su quello che si vede: col filtro della fiducia acceso, sulle non fidate. Un allineato di
+    // prima di #3794 con un'immagine mai vista dai giudici si ri-valuta anche lui: quel sì non la copre.
     function unfilteredFeedbacks() {
-      return MR.filtraFiducia(pagina.allFeedbacks, pagina.soloNonFidate).filter(isUnfiltered);
+      return MR.filtraFiducia(pagina.allFeedbacks, pagina.soloNonFidate)
+        .filter((f) => isUnfiltered(f) || (statoLeggibile(f) && MR.isAligned(f) && MR.immaginiNonViste(f).length > 0));
     }
     function setReevalMsg(text, kind) {
       if (!mgReevalMsg) return;
