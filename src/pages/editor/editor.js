@@ -3975,13 +3975,17 @@
   // foglio dietro (che apre "Aggiungi modulo"). Armano tutti e due.
   let overlayGen = 0;
   // Un campo tolto col fuoco dentro non sempre manda il blur: l'ascolto dei tasti si chiude qui.
-  // `ritorno`: la selezione del foglio, se si scriveva lì quando il riquadro si è aperto. Chiuso il riquadro si riprende da lì.
+  // `ritorno`: dove si scriveva quando il riquadro si è aperto, { el, range } (range solo nel foglio). Chiuso, si riprende da lì.
   let ritorno = null;
   function openOverlay(html) {
     fermaAscolto();
     smettiDiCommentare();
-    const sel = window.getSelection();
-    if (overlay.hidden) ritorno = docEl.contains(document.activeElement) && sel.rangeCount && docEl.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+    if (overlay.hidden) {
+      const el = document.activeElement;
+      const sel = window.getSelection();
+      const range = el && docEl.contains(el) && sel.rangeCount && docEl.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+      ritorno = range || scriveIn(el) ? { el, range } : null;
+    }
     staleClick.arm(); overlayGen++; overlayBox.innerHTML = html; overlay.hidden = false;
   }
   function closeOverlay() {
@@ -3990,7 +3994,8 @@
     const riprendi = !overlay.hidden && ritorno && (!a || a === document.body || overlay.contains(a)) ? ritorno : null;
     ritorno = null;
     staleClick.arm(); overlay.hidden = true; overlayBox.innerHTML = '';
-    if (riprendi) tornaNelFoglio(riprendi);
+    if (riprendi && riprendi.range) tornaNelFoglio(riprendi.range);
+    else if (riprendi && riprendi.el.isConnected) riprendi.el.focus({ preventScroll: true });
   }
   // Allo scadere chiude solo sé stesso: chiudeva qualunque pannello ci fosse, compreso il commento aperto nel frattempo.
   function flashOverlayMsg(text, ms) {
