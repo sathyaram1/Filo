@@ -170,7 +170,8 @@
       if (!r || r.ok === false) { setManageMsg(`Non riesco a guardarlo: ${(r && r.error) || 'il server non ha risposto'}`, 'err'); return; }
       if (r.niente) {
         const fermo = fermoRestaLocale(pagina.allFeedbacks.find((f) => f._id === id));
-        setManageMsg(`Ramo e note sono già puliti: lo tiene fermo altro${fermo ? ` (${fermo.motivi.join(', ')})` : ''}.`, 'ok');
+        setManageMsg(fermo ? `Ramo e note sono già puliti: lo tiene fermo altro (${fermo.motivi.join(', ')}).`
+          : 'Ramo e note sono già puliti: il server lo rilegge al prossimo giro.', 'ok');
         return;
       }
       setManageMsg('', '');
