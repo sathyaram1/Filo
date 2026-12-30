@@ -252,7 +252,7 @@ Filo per Android è un'altra app, e quello che c'è scritto sopra sul computer n
 
 **Cosa chiede, e cosa ci fa.** Ogni permesso si chiede quando serve, mai tutti insieme all'inizio. Per quelli che leggono qualcosa di tuo, prima della domanda di Android Filo dice cosa legge, perché e dove va, e con «Non ora» la domanda non compare. Filo funziona anche senza.
 
-- **Contatti.** Nomi, numeri, email e aziende della rubrica, per trovare una persona mentre scrivi, chiamarla o scriverle. La rubrica resta sul telefono; un nome esce solo dentro una domanda, o di notte come detto sopra. Filo non la modifica.
+- **Contatti.** Nomi, numeri, email e aziende della rubrica, per trovare una persona mentre scrivi, chiamarla o scriverle. La rubrica resta sul telefono. Escono solo il nome e il numero di chi chiami, o a cui scrivi, con Filo: restano nel filo e vanno con le domande dei tre giorni dopo. Di notte può uscire un nome, come detto sopra. Filo non la modifica.
 - **Notifiche.** Chi scrive, cosa c'è scritto e l'ora, anche quando Filo è chiuso, per raccoglierle in una riga al giorno. Restano sul telefono. I codici che Filo riconosce li copre, e delle app di banche, pagamenti e salute segna solo che è arrivata una notifica. Può sfuggirgli un codice scritto in un modo insolito. Una notifica che togli si cancella davvero dopo sette giorni.
 - **App che usi.** Quali app apri e a che ora, anche quando Filo è chiuso, per metterti davanti quelle che ti servono in quel momento. Resta sul telefono; di notte esce quale app hai aperto dopo una ricerca a vuoto, come detto sopra.
 - **Elenco delle app.** I nomi e le icone delle app che si possono aprire, perché Filo è la schermata iniziale del telefono e deve mostrarle.
