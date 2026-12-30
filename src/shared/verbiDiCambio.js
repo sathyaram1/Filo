@@ -40,10 +40,6 @@
   // Al singolare: la password è una, e «password e codici restano nel deposito» parla d'altro.
   const DIVENTARE = `divent${CODA}{1,8}|diven(?:ne|isse|iva|ut[oa])|rest(?:a|i|ò|ava|asse|at[oa]|er(?:[àa]|ebbe))|riman(?:e|ga|eva|esse)`
     + '|rimar(?:rà|ra|rebbe)|rimas(?:e|t[oa])|becom(?:e|es|ing)|became|remain(?:s|ed)|stay(?:s|ed)';
-  // Le stesse, come parole intere, per chi vuole un elenco (VERBI_CAMBIO.diventa del guardiano).
-  const DIVENTA = Object.freeze(['diventa', 'diventano', 'diventerà', 'diventerebbe', 'diventava', 'diventasse', 'diventi', 'diventò', 'divenne',
-    'diventata', 'diventato', 'resta', 'resterà', 'resterebbe', 'restava', 'restasse', 'restò', 'restata', 'restato', 'rimane', 'rimarrà',
-    'rimarrebbe', 'rimaneva', 'rimanesse', 'rimase', 'rimasta', 'rimasto', 'becomes', 'became', 'become', 'remains', 'stays', 'will be']);
 
   // All'infinito, per il titolo dei passi («Cambiare la password:») nel pavimento e nel correttore.
   const CAMBI_INFINITI = 'cambiare|modificare|reimpostare|resettare|recuperare|aggiornare|ripristinare|sostituire|impostare'
