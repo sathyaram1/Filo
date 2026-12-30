@@ -169,6 +169,7 @@
       mgStarBtn.title = starred ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti';
       reflectAttese(fb);
       reflectFiducia(fb);
+      reflectSicurezza(fb);
     }
 
     function setManageMsg(text, kind) {
