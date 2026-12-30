@@ -139,8 +139,8 @@ function resolveZip() {
   const ghUrl = `https://github.com/electron/electron/releases/download/v${version}/${ZIP_NAME}`;
   const ghGot = curlTo(ghUrl, tmpZip, 'github.com');
   if (ghGot) return ghGot;
-  const mirror = (process.env.ELECTRON_MIRROR || 'https://npmmirror.com/mirrors/electron/').replace(/\/*$/, '/');
-  return curlTo(`${mirror}v${version}/${ZIP_NAME}`, tmpZip, 'npmmirror');
+  if (!process.env.ELECTRON_MIRROR) return null;
+  return curlTo(`${process.env.ELECTRON_MIRROR.replace(/\/*$/, '/')}v${version}/${ZIP_NAME}`, tmpZip, 'ELECTRON_MIRROR');
 }
 
 const zip = resolveZip();
