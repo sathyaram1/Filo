@@ -658,6 +658,8 @@
       if (a === '--files') { nomi = true; continue; }
       if (a === '--regexp' || /^--regexp=/.test(a)) { modello = true; if (!a.includes('=')) i += 1; continue; }
       if (a === '--file' || /^--file=/.test(a)) { modello = true; extra.push(a.includes('=') ? a.slice(7) : testi[(i += 1)] || ''); continue; }
+      // Le righe che non sa leggere le stampa nell'errore.
+      if (/^--ignore-file(?:=|$)/.test(a)) { extra.push(a.includes('=') ? a.slice(14) : testi[(i += 1)] || ''); continue; }
       if (RG_VALORE_LUNGO.test(a)) { i += 1; continue; }
       if (a.startsWith('--')) continue;
       if (/^-[^-]/.test(a)) {
