@@ -160,7 +160,9 @@
       fidatiInCorso = true;
       mgFidatiBtn.disabled = true;
       mgFidatiBtn.textContent = `Segno fidati ${lista.length}…`;
-      const r = await sendToMain({ type: FIDUCIA_SEGNA_BLOCCO, feedbackIds: lista.map((fb) => fb._id) })
+      const aperta = lista.find((fb) => fb._id === pagina.selectedId);
+      const r = await Promise.resolve(aperta && vaInCoda(aperta) ? commentoAlSicuro(aperta._id) : null)
+        .then(() => sendToMain({ type: FIDUCIA_SEGNA_BLOCCO, feedbackIds: lista.map((fb) => fb._id) }))
         .catch((err) => ({ ok: false, error: err && err.message }));
       fidatiInCorso = false;
       mgFidatiBtn.disabled = false;
