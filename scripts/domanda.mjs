@@ -555,6 +555,7 @@ export function testoDelCompito(cmd, reply = {}) {
   if (cmd === 'note') return 'OK: note per gli agenti scritte.';
   if (cmd === 'principio') return 'OK: principio scritto.';
   const dove = reply.gia ? ' (c\'era già: niente di nuovo)'
+    : reply.chiedeFiducia ? ' (il lavoro è nei Ricevuti: parte quando l\'owner lo segna fidato)'
     : reply.accodata ? ' (il lavoro era già in coda o in mano a qualcuno: la prende il prossimo giro)' : reply.rimandata ? ' (il lavoro torna in verifica)' : '';
   return `OK: ${visibile(reply.azione || 'azione')} applicata${dove}. Quando hai finito, chiudi o chiedi un chiarimento.`;
 }
