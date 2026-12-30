@@ -92,15 +92,26 @@ test('un limite di Filo: niente ricerca, «Segnala» manda il motivo dopo la con
   await expect.poll(() => confirmText(casa)).toContain(MOTIVO);
   await casa.screenshot({ path: `${SHOTS}/rifiuto-home-conferma.png` });
   expect(await confirmText(casa)).not.toContain('Ettore');
+  // Il testo si corregge lì, coi tasti veri; vuoto non parte, e un Annulla non perde ciò che si è scritto.
+  await casa.keyboard.press('Tab');
+  await casa.keyboard.press('Control+A');
+  await casa.keyboard.press('Delete');
+  expect((await confirmState(casa)).okDisabled).toBe(true);
+  await casa.keyboard.type('Era una recensione vera, con la denuncia.');
   await clickConfirm(casa, 'cancel');
   await expect(tasti(bolla)).toBeEnabled();
   expect(await segnalate(app)).toEqual([]);
   await tasti(bolla).click();
+  await expect.poll(() => confirmText(casa)).toContain('con la denuncia');
+  for (const tema of ['light', 'dark']) {
+    await casa.evaluate((t) => window.SN_PAGE_BOOTSTRAP?.applyTheme(t), tema);
+    await casa.screenshot({ path: `${SHOTS}/rifiuto-home-corretta-${tema}.png` });
+  }
   await clickConfirm(casa, 'ok');
   await expect(tasti(bolla)).toHaveText('Segnalato');
   const [testo] = await segnalate(app);
-  expect(testo).toContain(MOTIVO);
-  expect(testo).not.toContain('Ettore');
+  expect(testo).toContain('Era una recensione vera, con la denuncia.');
+  expect(testo).not.toContain(MOTIVO);
 
   await ripristina(app);
   await casa.reload();
