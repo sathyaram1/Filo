@@ -121,10 +121,12 @@ internal class Mosse(private val servizi: Servizi, val agenda: Agenda, private v
     }
 
     /** «Cambia ora»: lo stesso giorno a un'altra ora. Una proposta si corregge soltanto, il promemoria lo mette il tocco. → falso se è già passata. */
-    suspend fun cambiaOra(chiave: String, ora: LocalTime): Boolean {
-        val r = agenda.leggi(chiave) ?: return true
-        val quando = (r.nuovo ?: r.quando).locale().toLocalDate().atTime(ora).atZone(ZoneId.systemDefault()).millis
-        if (quando <= adesso()) return false
+    suspend fun cambiaOra(chiave: String, ora: LocalTime): Boolean = altrimenti(chiave, ora.inOre())
+
+    /** [codice]: l'ora, o il giorno, di un'altra lettura ([Altra]). → falso se è già passata. */
+    suspend fun altrimenti(chiave: String, codice: String): Boolean {
+        val quando = (agenda.leggi(chiave) ?: return true).letto(codice)
+        if (quando == null || quando <= adesso()) return false
         agenda.cambia(chiave) { it.alle(quando).copy(dedotta = false, parole = null, altre = "", zona = null) }
         return true
     }
