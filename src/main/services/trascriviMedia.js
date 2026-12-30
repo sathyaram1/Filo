@@ -57,7 +57,7 @@ function prepara(msg, sender) {
   let voce = null;
   if (typeof m.base64 === 'string' && m.base64) {
     const byte = Buffer.from(m.base64, 'base64');
-    if (byte.length > T.MAX_BYTE) return comeRisposta(T.troppoGrande(byte.length));
+    if (byte.length > T.MAX_BYTE_PAGINA) return comeRisposta(T.troppoGrande(byte.length, T.MAX_BYTE_PAGINA));
     if (byte.length) voce = { byte };
   } else if (/^https?:\/\//i.test(String(m.url || '').trim()) && sender && sender.wc) {
     voce = { url: String(m.url).trim(), politiche: require('./handlers/misc').politicheDi(m), sender };
