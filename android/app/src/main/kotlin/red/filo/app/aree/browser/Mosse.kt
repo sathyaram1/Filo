@@ -97,7 +97,7 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
     ) = Menu(
         titolo, (sotto ?: indirizzo) + if (delicata || chiedeSempre()) "\nSe chiedi di lei, partono solo il titolo e l'indirizzo" else "",
         listOf(VoceDiMenu("Apri") { servizi.navigazione.apri(Browser.PAGINA, "$id") }, VoceDiMenu("Condividi") { pagine.condividi(indirizzo) }) + inPiu,
-        CosaTrascinabile(titolo, Allegato.File("$PAGINA_VISTA$id", nomeIntero(titolo, sitoDi(indirizzo)), "text/plain")),
+        CosaTrascinabile(titolo, Allegato.File("$PAGINA_VISTA$id", pagine.copertura.nomeIntero(titolo, sitoDi(indirizzo)), "text/plain")),
         listOf(VoceDiMenu("Togli dal filo", togli)),
     )
 
