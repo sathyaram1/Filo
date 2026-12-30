@@ -610,8 +610,8 @@
           if (next < cur) { root.style.maxHeight = `${Math.floor(next)}px`; }
           r = root.getBoundingClientRect();
         }
-        let left = parseFloat(root.style.left) || 0;
-        let top = parseFloat(root.style.top) || 0;
+        let left = (parseFloat(root.style.left) || 0) * zoom();
+        let top = (parseFloat(root.style.top) || 0) * zoom();
         if (top + r.height > vh) top = vh - r.height;
         if (left + r.width > vw) left = vw - r.width;
         if (top < 0) top = 0;
