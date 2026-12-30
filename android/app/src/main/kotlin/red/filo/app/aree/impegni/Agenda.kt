@@ -134,10 +134,10 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
         r.also { tabella.scrivi(it); rimettiLaSveglia() }
     }
 
-    /** «Annulla»: torna com'era. La riga che lo diceva resta segnata, e una nuova nasce solo quando succede altro. */
+    /** «Annulla»: torna com'era, con una riga sua. Quella che diceva cosa era cambiato la segna annullata il filo. */
     suspend fun ripristina(prima: RigaImpegno) = unoAllaVolta.withLock {
         suono.togli(prima.chiave)
-        tabella.scrivi(prima.copy(evento = null))
+        if (prima.siRicorda || prima.proposto) salva(prima.copy(evento = null), nuova = true) else tabella.togli(prima.chiave)
         rimettiLaSveglia()
     }
 
