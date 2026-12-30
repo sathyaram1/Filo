@@ -11,15 +11,15 @@
   const norma = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
   // Il nome di un campo dei destinatari. «A» e «To» da soli sono anche la meta di un viaggio: lì contano solo gli
-  // indirizzi di posta, non le parole.
-  const CERTO = /destinatar|recipient|empfänger|destinataire|^(cc|ccn|bcc|cci)\b/;
-  const DUBBIO = /^(a|to|an|à|para)( |:|$)/;
-  const NASCOSTA = /\b(ccn|bcc|cci|cco)\b|nascosta|blind/;
+  // indirizzi di posta, non le parole. Al singolare («Città destinatario») sono i dati di una persona sola: lo stesso.
+  const NASCOSTA = /\b(ccn|bcc|cci|cco)\b|copia (nascosta|oculta)|copie cachée|blind( carbon)? copy|blindkopie/;
+  const PIU_PERSONE = /destinatari(os|as)?(?![a-z])|recipients|empfänger$|destinataires|^cc\b|copia (per )?conoscenza|carbon copy/;
+  const POSTA = /destinatar|recipient|empfänger|destinataire|^(a|to|an|à|para)( |:|$)/;
   function genereCampo(nomi) {
     const l = (Array.isArray(nomi) ? nomi : [nomi]).map(norma).filter(Boolean);
-    const quale = l.find((n) => CERTO.test(n)) || l.find((n) => DUBBIO.test(n));
-    if (!quale) return null;
-    return { certo: CERTO.test(quale), nascosta: l.some((n) => NASCOSTA.test(n)) };
+    const nascosta = l.some((n) => NASCOSTA.test(n));
+    const certo = nascosta || l.some((n) => PIU_PERSONE.test(n));
+    return certo || l.some((n) => POSTA.test(n)) ? { certo, nascosta } : null;
   }
 
   const indirizzi = (testo) => (String(testo || '').match(INDIRIZZO) || []).map((x) => x.toLowerCase());
