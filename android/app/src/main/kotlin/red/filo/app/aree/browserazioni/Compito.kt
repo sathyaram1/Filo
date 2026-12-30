@@ -175,13 +175,19 @@ internal class Compito(
     private suspend fun chiediLibero(domanda: String, scelte: List<String>): String {
         // Nel filo, perché la risposta scritta nella barra arrivi al modello della chat insieme alla domanda.
         servizi.filo.aggiungi(CosaNelFilo.Risposta(domanda, finita = true, haLetto = true))
-        val arrivata = CompletableDeferred<String>()
-        libera = arrivata
-        chiede = true
-        val voci = scelte.map { s -> VoceDiMenu(s) { arrivata.complete(s) } } + BASTA
-        mostra(SottoIlMessaggio("Aspetto la tua risposta: scrivila nella barra" + if (scelte.isEmpty()) "" else ", o scegli", voci, chiede = false), SottoIlMessaggio(domanda, voci))
-        if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, domanda)
-        return try { arrivata.await() } finally { chiede = false; libera = null; lavora(adesso) }
+        while (true) {
+            cancello()
+            val arrivata = CompletableDeferred<String>()
+            libera = arrivata
+            chiede = true
+            val voci = scelte.map { s -> VoceDiMenu(s) { arrivata.complete(s) } } + basta
+            mostra(SottoIlMessaggio("Aspetto la tua risposta: scrivila nella barra" + if (scelte.isEmpty()) "" else ", o scegli", voci, chiede = false), SottoIlMessaggio(domanda, voci))
+            if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, domanda)
+            val risposta = try { withTimeoutOrNull(ATTESA) { arrivata.await() } } finally { chiede = false; libera = null }
+            lavora(adesso)
+            if (risposta != null) return risposta
+            fermati("Aspettavo una tua risposta, e mi sono fermato")
+        }
     }
 
     // ---- Il giro
