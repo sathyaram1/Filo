@@ -205,8 +205,9 @@
     return n.length < 2 ? /^[cirtx]$/.test(n) : [...sue.agiscono].some((c) => c.startsWith(n));
   }
   // Le parole di npm e pip dopo il programma: { posizionali, indice (del sotto-comando), ignota (un'opzione non letta
-  // prima di lui), ignotaDopo, rischiosa, contatta (un'opzione o un argomento nomina un altro computer) }.
-  function leggiGestore(prog, parole) {
+  // prima di lui), ignotaDopo, rischiosa, contatta (un'opzione o un argomento nomina un altro computer) }. `incerte`: per ogni
+  // parola, se la shell può dividerla o toglierla (`incerteDi`); fino al sotto-comando ne basta una e non si sa quale sia.
+  function leggiGestore(prog, parole, incerte = []) {
     const sue = proprieDi(prog);
     const out = { posizionali: [], indice: -1, ignota: false, ignotaDopo: false, rischiosa: false, contatta: false };
     let fine = false;
