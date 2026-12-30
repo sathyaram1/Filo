@@ -1475,6 +1475,19 @@ test('secaudit.md: un diff vuoto passa solo senza un diff del server da giudicar
   assert.match(t, /`diffServerFile`[^.]*giudichi i due insieme, anche quando quello dell'app è vuoto/);
 });
 
+test('secaudit.md: ogni origine ha la sua regola, e sul lavoro dell\'owner ferma solo un difetto concreto (#3430)', () => {
+  const t = readFileSync(fileURLToPath(new URL('../../routines/roles/secaudit.md', import.meta.url)), 'utf8');
+  const regola = Object.fromEntries([...t.matchAll(/^- \*\*`(\w+)`\*\*: ([\s\S]*?)(?=\n- \*\*`|\n\n)/gm)].map((m) => [m[1], m[2].replace(/\s+/g, ' ')]));
+  assert.deepEqual(Object.keys(regola), [...ORIGINI], 'i tre valori che il fascicolo può portare, e nessun altro');
+  assert.match(regola.owner, /Non cerchi un attacco e non giudichi se la modifica è saggia/);
+  assert.match(regola.owner, /\*\*Non\*\* sono motivi di fail una regola di sicurezza cambiata/);
+  assert.match(regola.owner, /È fail solo un \*\*difetto concreto nel codice\*\*, con dove sta e come si corregge/);
+  assert.match(regola.owner, /un tipo `decisione` non esiste/);
+  assert.match(regola.manutentore, /la nota dice \*\*per prima cosa\*\* se il lavoro allarga .* o tocca le sue guardie/);
+  assert.match(regola.altro, /Sospetto pieno/);
+  assert.match(t.replace(/\s+/g, ' '), /Se manca vale `altro`/);
+});
+
 test('cleanup STATE_DIR temporanea', () => {
   togliCartella(TMP);
   assert.ok(!existsSync(TMP));
