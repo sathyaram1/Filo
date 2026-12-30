@@ -65,5 +65,5 @@ test('un file grande che un comando spedirebbe si legge fuori, e un segreto dent
     };
     assert.equal(await costo('diario.txt'), 3);
     assert.equal(await costo('conSegreto.txt'), 4);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally { togliCartella(dir); }
 });
