@@ -637,6 +637,7 @@
     // Finché un lavoro è in corso, «Invia» lo aspetta (#1664.2).
     const lavori = new Set();
     let durante = null;
+    let ultimoDetto = '';
     async function allega(lista, aggiungi = addAttachment) {
       const lavoro = allegaTutti(lista, aggiungi);
       lavori.add(lavoro);
