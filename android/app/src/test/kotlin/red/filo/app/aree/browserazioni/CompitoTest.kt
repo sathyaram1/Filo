@@ -110,7 +110,7 @@ class CompitoTest {
     }
 
     /** L'utente lo scrive nella barra, e il modello della chat sceglie l'azione. */
-    private fun chiede(parole: String, indirizzo: String? = null, compito: String = parole, fare: String = "comincia"): EsitoAzione {
+    private fun chiede(parole: String, indirizzo: String? = null, compito: String = parole, fare: String = "comincia", pulita: Boolean = true): EsitoAzione {
         var esito: EsitoAzione? = null
         servizi.ambito.launch {
             val domanda = filo.aggiungi(CosaNelFilo.Domanda(parole), tempo.currentTime + 1)
