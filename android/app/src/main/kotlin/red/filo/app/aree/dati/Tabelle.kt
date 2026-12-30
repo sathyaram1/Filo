@@ -107,6 +107,7 @@ internal val TABELLE: List<Tabella> = listOf(
             Colonna("perche", "perché Filo ha deciso così", siCompleta = true),
             Colonna("aspetta", "vero se qualcuno aspetta una risposta, vuota se nessuno l'ha giudicata", Forma.SI_NO, siCompleta = true),
             Colonna("frase", "cosa dice, in breve", siCompleta = true),
+            Colonna("rispostaIl", "ora della risposta scritta da chi usa il telefono, vuota se l'app non ne mostra", Forma.DATA, siCompleta = true),
         ),
         // Di ciò che l'utente ha tolto il testo resta scritto finché può rimetterlo: in un file non ci deve finire.
         soloDove = "nascosta = 0",
