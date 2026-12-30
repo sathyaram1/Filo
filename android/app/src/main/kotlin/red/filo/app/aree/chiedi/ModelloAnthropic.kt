@@ -42,7 +42,7 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
     })
 
     override fun chiedi(richiesta: Richiesta): Flow<Pezzo> = flow {
-        val restaPoco = !qui.rispondeLaChiave && qui.accesso?.stato?.value.let { it is StatoDelPosto.Finito || it is StatoDelPosto.Dentro && it.leggera }
+        val restaPoco = !qui.rispondeLaChiave && qui.accesso?.stato?.value.let { it is StatoDelPosto.Finito || it is StatoDelPosto.Dentro && (it.leggera || richiesta.cede && it.quasi) }
         if (richiesta.daSola && restaPoco) return@flow emit(Pezzo.Errore(ErroreModello.LIMITE))
         val modello = richiesta.modello ?: qui.scelto()
         val (messaggi, pesati) = try {
