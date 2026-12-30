@@ -536,7 +536,7 @@ internal class Compito(
         if (poi != null) return premi(poi, scelte)
         for (s in scelte) {
             if (!si(conferma(sito, null, listOf(s), cambiata = false))) { registro.rifiutati += nomeDi(s.tasto); return no("L'utente ha detto no.", leggi()) }
-            vivo(giro)
+            vivo()
             val esito = nella.scrivi(pagina!!, s.tasto, s.valore)
             if (esito !is Esito.Fatto) return no("La pagina è cambiata: non ho scelto niente.", leggi())
             registro.partiti += Partito(sito, nomeDi(s.tasto), emptyList(), "")
