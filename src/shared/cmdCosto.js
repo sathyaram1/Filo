@@ -41,7 +41,7 @@
   const PROFILI_PS = ['powershell', 'windowspowershell'];
   const INGRESSO_IN_CASA = [
     ['.ssh'], ['.bashrc'], ['.bash_profile'], ['.bash_login'], ['.bash_logout'], ['.profile'], ['.zshrc'], ['.zprofile'],
-    ['.zshenv'], ['.zlogin'], ['.zlogout'], ['.bash_aliases'], ['.xprofile'], ['.xinitrc'], ['.pam_environment'], ['.config', 'fish'],
+    ['.zshenv'], ['.zlogin'], ['.zlogout'], ['.bash_aliases'], ['.xprofile'], ['.xinitrc'], ['.xsession'], ['.xsessionrc'], ['.local', 'share', 'systemd', 'user'], ['.pam_environment'], ['.config', 'fish'],
     ['.config', 'autostart'], ['.config', 'autostart-scripts'], ['.config', 'plasma-workspace', 'env'], ['.config', 'plasma-workspace', 'shutdown'],
     ['.config', 'systemd', 'user'], ['.config', 'environment.d'], ['library', 'launchagents'],
     ...PROFILI_PS.map((p) => ['documents', p]),
