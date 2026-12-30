@@ -827,7 +827,7 @@ async function wifi(q, aiuti) {
   // Windows dice «radio spenta» solo provando: si accende e si riprova una volta.
   if (!r.ok && r.errore === 'radio-spenta' && !acceso) {
     const on = await accendi();
-    if (!on.ok) return fallito(on.errore, q);
+    if (!on.ok) return { ...fallito(on.errore, q), ...segno };
     r = await collega();
   }
   if (!r.ok) {
