@@ -369,7 +369,7 @@ module.exports = function azioni({ fn, FINITO, mazzoDiAdesso, bozzaDi, tieniBozz
     st.esporta.push({ foto, soloTesto: a.solo_testo === true });
     const avvisi = Esporta.avvisi(foto);
     return {
-      esito: 'ok', riga: a.solo_testo === true ? 'Copiata la lista' : ['Esportato il mazzo · ', suo(b.d.nome)], haEsito: true,
+      esito: 'ok', riga: a.solo_testo === true ? 'Copiata la lista' : ['Esportato il mazzo · ', suo(b.d.nome)],
       perModello: `Filo mostra all'utente ${a.solo_testo === true ? 'che la lista è negli appunti' : 'il file nella risposta'}${avvisi.length ? `, e gli dice: «${avvisi.join(' ')}»` : ''}. Non ripeterlo e non riscrivere la lista.`,
     };
   }
