@@ -66,7 +66,7 @@ module.exports = function creaCopie() {
         : FB.listPublic({ pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 20000 });
     },
     leggiCambiate: async ({ since }) => FEEDBACK().listPublicChangedSince({ since, pageSize: FEEDBACK().LIST_PAGE_SIZE, timeoutMs: 20000 }),
-    disco: discoDi('gestione-schede.json'),
+    disco: discoDi('gestione-schede.json', { daVecchio: ListaGestione.daVecchio }),
   });
 
   async function publicCards({ fresh = false } = {}) {
