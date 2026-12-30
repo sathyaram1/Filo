@@ -110,6 +110,22 @@ test('riaperta, la Gestione non riapre le buste; la prima apertura mostra il pro
   expect(seconda.cifrate).toBe(0);
   expect(seconda.ms, `seconda apertura: ${Math.round(seconda.ms)} ms`).toBeLessThan(1000);
 
+  // Dopo un riavvio: niente in memoria, la copia cifrata si rilegge dal disco e nessuna busta si apre.
+  const riavvio = await app.evaluate(async () => {
+    const { join: unisci } = process.mainModule.require('node:path');
+    const { app: a } = process.mainModule.require('electron');
+    const inUso = globalThis.__filoChiaroGestione;
+    await inUso.scritto();
+    const copie = process.mainModule.require(unisci(a.getAppPath(), 'src/main/services/handlers/gestione/copie.js'))();
+    globalThis.__filoChiaroGestione = inUso;
+    const t0 = Date.now();
+    const { rows } = await copie.listaInMano.carica({ chi: 'owner@example.com', campi: globalThis.SN_FEEDBACK.CAMPI_LISTA });
+    const chiare = await copie.inChiaro(rows);
+    return { ms: Date.now() - t0, aperte: copie.chiaroInMano.aperteInTutto(), testo: chiare.find((r) => r._id === 'f9').text };
+  });
+  expect(riavvio).toMatchObject({ aperte: 0, testo: 'Testo del feedback 9' });
+  expect(riavvio.ms, `dopo un riavvio: ${riavvio.ms} ms`).toBeLessThan(1000);
+
   // Prima apertura (copia tolta, come dopo l'uscita dall'account): tutte le buste, e il main risponde intanto.
   await app.evaluate(() => globalThis.__filoChiaroGestione.dimentica());
   expect(existsSync(file)).toBe(false);
