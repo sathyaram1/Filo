@@ -787,9 +787,10 @@ module.exports = function register(on, ctx) {
       // Con la rilettura L0 (#1403) la voce aspetta salvata: se Filo si chiude intanto, parte al prossimo avvio.
       const chi = sender?.strato || sender?.wc;
       const vivo = () => {
-        try { return !!(chi && !chi.isDestroyed() && chi.getURL() === allApertura); } catch (_) { return false; }
+        try { return !!(chi && !msg.senzaRiquadro && !chi.isDestroyed() && chi.getURL() === allApertura); } catch (_) { return false; }
       };
       const r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: true });
+      if (msg.senzaRiquadro) await Rimessa.togliBozza(payload).catch(() => {});
       let tentativo = r?.tentativo;
       if (r?.trattenuta) {
         const letto = msg.rileggi === true
