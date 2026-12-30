@@ -105,7 +105,14 @@ private fun letto(o: JSONObject): Letto? {
     return Letto(tipo, testo("di"), cosa, detto, testo("luogo", 200)?.takeUnless(::haUnLink))
 }
 
-private val LINK = Regex("""://|www\.|\b[\w-]+\.(com|it|net|org|io|me|info|app|link|xyz|ru|cn|eu|gl|ly)\b""", RegexOption.IGNORE_CASE)
+private val LINK = Regex("""://|\bwww\.""", RegexOption.IGNORE_CASE)
+private val COL_PUNTO = Regex("""([\p{L}\p{N}-]+)\.(\p{L}{2,})(?![\p{L}\p{N}])(/?)""")
+
+/** Le abbreviazioni degli indirizzi e dei titoli finiscono come un sito vero: «c.so Italia», «p.za Roma», «sig.re». */
+private val ABBREVIATO = Regex("""\p{L}|sig|dott|prof|avv|ing|arch|geom|rag""", RegexOption.IGNORE_CASE)
 
 /** Una meta la può scegliere un altro, un indirizzo di Internet no: nelle mappe va solo il nome di un posto. */
-internal fun haUnLink(testo: String) = LINK.containsMatchIn(testo)
+internal fun haUnLink(testo: String) = LINK.containsMatchIn(testo) || COL_PUNTO.findAll(testo).any {
+    val (nome, fine, percorso) = it.destructured
+    (percorso.isNotEmpty() || !ABBREVIATO.matches(nome)) && finisceComeUnSito(fine)
+}
