@@ -228,7 +228,7 @@ test('un indirizzo letto da un QR ha gli stessi avvisi che avrebbe sul PC', () =
 });
 
 test('sui telefoni prima di Android 13 foto e file si leggono con il loro permesso, su Android 10 come su quelli prima', () => {
-  const manifesto = leggi('android/app/src/main/AndroidManifest.xml');
+  const manifesto = leggi('android/app/src/soloFile/AndroidManifest.xml');
   assert.match(manifesto, /android\.permission\.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/);
   assert.ok(manifesto.includes('android:requestLegacyExternalStorage="true"'));
 });
