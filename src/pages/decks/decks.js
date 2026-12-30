@@ -2268,12 +2268,7 @@
       e.preventDefault();
       openCtx(e.clientX, e.clientY, Object.entries(DETAIL_MODULES).map(([key, mod]) => ({
         label: mod.label + (layout.module === key ? ' ✓' : ''),
-        run: () => {
-          layout.module = key;
-          persistLayout();
-          const cur = currentDetailCard();
-          if (cur) renderDetailModule(cur);
-        },
+        run: () => scegliModulo(key),
       })), { valori: true });
     };
     $('previewModule').addEventListener('contextmenu', openModuleMenu);
