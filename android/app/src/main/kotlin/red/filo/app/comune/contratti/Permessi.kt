@@ -60,7 +60,9 @@ enum class Permesso(val motivo: String, val guida: String? = null) {
     POSIZIONE("Fai sapere a Filo dove sei"),
 }
 
-/** Nulla dove non si legge niente di chi lo usa. Ogni frase è collegata al codice in android/play/garanzie.md. */
+/**
+ * Nulla dove non si legge niente di chi lo usa. Un permesso si chiede una volta sola: il suo testo dice tutti gli usi, anche
+ * quello che comincia dopo. Ogni frase è collegata al codice in android/play/garanzie.md. */
 val Permesso.dichiarazione: Dichiarazione?
     get() = when (this) {
         Permesso.PERSONE -> Dichiarazione(
