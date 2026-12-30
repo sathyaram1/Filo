@@ -107,7 +107,7 @@ private fun letto(o: JSONObject): Letto? {
 }
 
 private val LINK = Regex("""://|\bwww\.""", RegexOption.IGNORE_CASE)
-private val COL_PUNTO = Regex("""([\p{L}\p{N}-]+)\.(\p{L}{2,})(?![\p{L}\p{N}])(/?)""")
+private val COL_PUNTO = Regex("""(?<![\p{L}\p{N}-])([\p{L}\p{N}-]+)\.(?=(\p{L}{2,})(?![\p{L}\p{N}])(/?))""")
 
 /** Le abbreviazioni degli indirizzi e dei titoli finiscono come un sito vero: «c.so Italia», «p.za Roma», «sig.re». */
 private val ABBREVIATO = Regex("""\p{L}|sig|dott|prof|avv|ing|arch|geom|rag""", RegexOption.IGNORE_CASE)
