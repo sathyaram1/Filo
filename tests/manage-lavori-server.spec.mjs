@@ -434,6 +434,10 @@ test('#3203: in Aspettano un clic sulla riga apre cosa diventa fidato, e conferm
   console.log(`[#3203] dal clic sulla riga al riepilogo: ${Date.now() - t0} ms`);
   expect(await page.evaluate(() => window.__dichiara)).toEqual([{ feedbackId: 'srv-8', prova: true }]);
   await page.screenshot({ path: 'tests/.shots/manage-aspettano-locale-3203.png' });
+  // Aperta per leggere: Spazio per scorrere o Invio non dichiarano niente, solo un gesto sulla conferma.
+  for (const tasto of ['Space', 'Enter']) await page.keyboard.press(tasto);
+  await expect(cosa).toHaveCount(3);
+  expect((await page.evaluate(() => window.__dichiara)).filter((d) => !d.prova)).toEqual([]);
   await page.locator('#mgDichiaraSi').click();
   await expect(page.locator('#mgManageMsg')).toHaveText(/sono fidati: riparte al prossimo giro/);
   await expect(riga).toHaveCount(0);
