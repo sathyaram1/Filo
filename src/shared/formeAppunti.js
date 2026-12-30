@@ -372,10 +372,26 @@
       if (web(d.testo)) return d.testo.trim();
       return d.immagini.length && web(d.immagini[0].src) ? d.immagini[0].src : '';
     }
-    if (d.cosa === 'collegamento' || scrittoComeIndirizzo(d.testo)) return d.testo.trim();
+    if (d.cosa === 'collegamento' || scrittoComeIndirizzo(d.testo)) return nudo(d.testo);
     const diversi = new Set(d.collegamenti.map((c) => c.url));
-    return diversi.size === 1 ? d.collegamenti[0].url : '';
+    return diversi.size === 1 ? nudo(d.collegamenti[0].url) : '';
   }
+
+  /**
+   * I file che un Ctrl+V allega in una casella che tiene allegati; [] quando negli appunti vale il testo (le celle di un
+   * foglio di calcolo portano anche una foto di sé), che scrive il browser come farebbe «Incolla» (#2557.1).
+   */
+  function fileIncollati(dt) {
+    const file = Array.from((dt && dt.items) || []).filter((it) => it && it.kind === 'file').map((it) => it.getAsFile()).filter(Boolean);
+    if (!file.length || file.some((f) => !/^image\//i.test(f.type || ''))) return file;
+    const scritto = dt.getData('text/plain');
+    // Un file copiato dal gestore dei file porta come testo il suo nome o il suo percorso: resta un'immagine.
+    const nomi = new Set(file.map((f) => f.name));
+    const righe = String(scritto || '').split(/\r?\n/).filter((r) => r.trim());
+    if (righe.length && righe.every((r) => nomi.has(r.trim().split(/[\\/]/).pop()))) return file;
+    return leggi({ testo: scritto, html: dt.getData('text/html'), immagine: true }).cosa === 'immagine' ? file : [];
+  }
+  const immaginiIncollate = (dt) => fileIncollati(dt).filter((f) => /^image\//i.test(f.type || ''));
 
   function paroleDi(d) {
     if (d.cosa === 'immagine') return '';
