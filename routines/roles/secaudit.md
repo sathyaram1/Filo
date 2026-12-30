@@ -52,7 +52,10 @@ Filo, `server` in filo-security); il resto è contesto. Senza questi campi giudi
 
    I motivi sono `[{ "tipo": "<tipo>", "voci": ["<nome>"] }]`, uno per tipo. Le voci sono nomi presi dal codice (niente
    spazi né frasi). I tipi:
-   - **regola, decide il server**: `allargamento_manutentore` (le voci sono ciò che si allarga, almeno una);
+   - **regola, decide il server** (le voci sono ciò che si allarga, almeno una): `dati_chiusi_al_manutentore` se gli
+     arrivano solo numeri, date, identificativi, valori da un elenco fisso e testi fissi, tutti scritti dal server;
+     `allargamento_manutentore` se riceve testo scritto da altri (anche un nome di file o di ramo, un titolo, un errore
+     libero), può fare qualcosa in più o ha controlli più deboli. Nel dubbio il secondo; se ci sono entrambi, entrambi;
    - **rilievo**: `prova_di_tenuta`, `shell`, `file_sensibili`, `gitattributes`, `binario`, `segreti`,
      `codice_dinamico`, `autorizzazione`, `xss`, `ssrf`, `percorsi`, `parti_estranee`, `istruzioni_a_chi_controlla`,
      `altro`.
