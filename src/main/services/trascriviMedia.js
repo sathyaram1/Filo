@@ -474,8 +474,8 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
       try { r = await entro(wc.executeJavaScriptInIsolatedWorld(1837, [{ code: CODICE_SCHEDA }]), 120000, 'La pagina non ha dato l\'audio in tempo.', signal); } catch (_) { r = null; }
       seFermata(signal);
     }
-    if (r && r.streaming) return dalloStreamingPerLaChat(url, wc, signal);
-    if (r && r.troppo) throw T.troppoGrande(r.troppo);
+    if (r && r.streaming) return dalloStreamingPerLaChat(url, wc, signal, avanza);
+    if (r && r.troppo) throw T.troppoGrande(r.troppo, T.MAX_BYTE_PAGINA);
     if (r && (r.base64 || r.src)) {
       const sorgente = r.sorgente || r.src;
       const preso = { da: 'scheda', sorgente, ...(r.vocale ? { vocale: r.vocale } : {}) };
