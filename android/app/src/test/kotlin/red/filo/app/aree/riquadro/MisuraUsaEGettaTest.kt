@@ -56,6 +56,7 @@ class MisuraUsaEGettaTest {
                 schermo.waitForIdle()
                 val da = System.nanoTime()
                 schermo.runOnUiThread { schermo.activity.setContent { AmbienteFilo(servizi.bozza, sfondo = null) { casa.contenuto(null) } } }
+                schermo.waitForIdle()
                 (System.nanoTime() - da) / 1_000_000.0
             }.drop(10).sorted()[10]
         }
