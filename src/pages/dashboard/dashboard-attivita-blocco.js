@@ -229,7 +229,7 @@
       gia.a = a;
       return { prima, voce: gia };
     }
-    const haCose = () => sawReasoning || segs.some((s) => s.testo || s.corpo.querySelector('.dash-activity-note, .dash-activity-row, .dash-activity-cmd'));
+    const haCose = () => sawReasoning || segs.some((s) => s.testo || s.corpo.querySelector('.dash-activity-note, .dash-activity-row, .dash-activity-cmd, .dash-activity-trascritto'));
     let tendina = 0;
     function tendi(aperto, dur) {
       const mio = ++tendina;
