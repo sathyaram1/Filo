@@ -67,7 +67,7 @@ class CompitoTest {
         fun si() = JSONObject().put("ok", true)
         val op = c.getString("op")
         when {
-            op == "leggi" -> si().put("url", pagina.stato.value.indirizzo).put("titolo", "T").put("testo", testo)
+            op == "leggi" -> si().put("url", pagina.stato.value.indirizzo).put("titolo", titolo).put("testo", testo)
             op == "cerca" -> si().put("trovato", c.getString("testo") in testo)
             op == "scorri" -> si()
             cosa == null -> JSONObject().put("ok", false).put("errore", "rif")
