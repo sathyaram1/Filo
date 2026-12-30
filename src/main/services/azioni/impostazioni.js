@@ -142,7 +142,7 @@ async function azioneInviaFeedback(action, {
     const nonSaliti = r && Array.isArray(r.failed) ? r.failed.map((f) => f && f.name).filter(Boolean) : [];
     // Il modello deve sapere quanti sono partiti davvero: l'utente può averne tolti nel riquadro.
     const esitoAllegati = conAllegati || action._allegatiIndicati === true
-      ? { output: { allegati, ...(nonSaliti.length ? { allegatiNonSaliti: nonSaliti } : {}) } }
+      ? { output: { allegati, ...(nonSaliti.length ? { allegatiNonSaliti: nonSaliti } : {}), ...(fermi.length ? { allegatiFermi: fermi } : {}) } }
       : {};
     // In coda ad aspettare l'accesso dell'owner: nella sua lista è «in partenza», e la coda la aggiorna.
     if (r && r.queued) {
