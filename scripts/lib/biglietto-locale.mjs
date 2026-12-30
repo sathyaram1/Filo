@@ -482,6 +482,8 @@ export async function trovaBiglietto({ env, cwd, deps = {} } = {}) {
   return stati.find((b) => b.fiducia !== 'fidato') || stati[0];
 }
 
+export const MOTIVO_IN_ATTESA = 'questa sessione ha letto un testo che può non essere fidato e il server non l’ha ancora saputo: scritto adesso nascerebbe fidato. Non ho scritto niente: riprova fra poco, con la rete.';
+
 /**
  * Il segreto con cui la sessione scrive compiti e domande, e perché manca: '' senza biglietto, o con una lettura esterna
  * o il segno riservato rimasti solo in locale, perché ciò che una sessione scrive senza biglietto nasce fidato,
