@@ -494,7 +494,7 @@
     // Anche qui il participio si cerca all'indietro solo dopo la parola che presenta il valore: a ogni nome ripetuto
     // costava sei volte main (pavimento.test.mjs, 120.000 caratteri).
     + `|[ \\t]+(?:${CLITICO})?${AUSILIARE_CAMBIO}${PARTICIPIO_CAMBIO}${DOPO_IL_CAMBIO}`
-    + `|(?=${DOPO_IL_CAMBIO})(?<=${PARTICIPIO_CAMBIO}[^\\n.!?:;,]{0,60})${DOPO_IL_CAMBIO})`;
+    + `|(?=${DOPO_IL_CAMBIO})(?<=(?=${PARTICIPIO_CAMBIO})[^\\n.!?:;,]{3,72})${DOPO_IL_CAMBIO})`;
   const CAMBIO_IN_CODA = new RegExp(`(?:${CAMBIO_VALORE})[ \\t]*["'«“‘„(]*[ \\t]*$`, 'i');
   // Fra il nome e il verbo di cambio solo un complemento del nome («del cancello», «for my phone»): «il pin non funziona
   // e il prezzo diventa 4821» parla d'altro, il primo verbo chiude il nome come per «è» (#2678.3).
