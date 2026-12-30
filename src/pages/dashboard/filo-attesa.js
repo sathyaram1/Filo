@@ -488,7 +488,7 @@
           const p = nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.segnoNato) / nd.durata);
           nd.segnoFatto = p >= 1;
           if (nd.u !== nd.ua) {
-            const q = calmo || !k ? 1 : Math.min(1, (ora - nd.uT0) / (500 * k));
+            const q = k ? Math.min(1, (ora - nd.uT0) / (500 * k)) : 1;
             nd.u = q >= 1 ? nd.ua : lerp(nd.uDa, nd.ua, q);
           }
           const u = nd.tiro ? Math.max(nd.u, nd.tiro) : nd.u;
