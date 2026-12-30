@@ -115,7 +115,7 @@ private fun Dentro(pezzi: Browser.Pezzi, pagina: Pagina) {
             intero != null -> pagina.allarga(null)
             risposta != null -> chiudiLaRisposta()
             cercando != null -> nonCercare()
-            pagina.indietro() -> Unit
+            pagina.indietro() -> pagina.toccata()
             pagina.incognito -> pagina.ambito.launch {
                 if (!pagina.aMeta || pagina.domanda("chiudi", "Chiudo l'incognito? Ciò che hai scritto si perde", listOf("Chiudi", "Resta")) == 0) pagine.esci(pagina)
             }
