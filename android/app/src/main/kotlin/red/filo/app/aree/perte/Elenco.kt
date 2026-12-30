@@ -197,7 +197,7 @@ private fun UnaChat(servizi: Servizi, motore: Motore, vista: Vista, chat: Conver
         Column(
             Modifier.siMandaVia(chat.chiave, "Metti da parte") { ambito.launch { vista.messe[chat.chiave] = motore.mettiDaParte(intera) } }
                 .fillMaxWidth().heightIn(min = with(densita) { alto.toDp() }).onSizeChanged { alto = maxOf(alto, it.height) }.clip(RoundedCornerShape(Tema.raggio))
-                .premibile(menuDi(servizi, motore, vista, chat.chiave, chat.copy(righe = righe.ifEmpty { chat.righe } + dopo), rispondi = strada != null && strada.porta != Porta.NIENTE), alTocco = if (strada == null || strada.porta == Porta.NIENTE) null else ({ apri(servizi, vista, ambito, chat.chiave, chat.ultima) }))
+                .premibile(menuDi(servizi, motore, vista, chat.chiave, chat.copy(righe = righe.ifEmpty { chat.righe } + arrivate), rispondi = strada != null && strada.porta != Porta.NIENTE), alTocco = if (strada == null || strada.porta == Porta.NIENTE) null else ({ apri(servizi, vista, ambito, chat.chiave, chat.ultima) }))
                 .padding(horizontal = Tema.margine, vertical = 8.dp),
         ) {
             val chi = if (chat.gruppo) nomi(chat.righe.mapNotNull { it.mittente?.pulito() }.distinct()).ifEmpty { chat.nome } else chat.nome
