@@ -61,7 +61,7 @@ internal fun rigaDelFilo(r: RigaImpegno, adesso: Long, vecchia: CosaNelFilo.Azio
     // Ciò che viene da un messaggio non va al modello con le domande dopo: gli impegni escono solo se si chiedono.
     fun riga(testo: String, seguiti: List<Seguito?>, disfa: Disfa? = null, aspetta: Boolean = false) = CosaNelFilo.Azione(
         testo, disfa, seguiti = seguiti.filterNotNull(), domanda = vecchia?.domanda, aspetta = aspetta,
-        haLetto = diAltri || vecchia?.haLetto == true, perche = perche, soloQui = vecchia?.soloQui ?: diAltri,
+        haLetto = r.diAltri || vecchia?.haLetto == true, perche = perche, soloQui = r.diAltri || vecchia?.soloQui == true,
     )
     val togli = r.seguito("Togli il promemoria", Fai.TOGLI)
     val sposta = if (r.nuovo != null && r.nuovo > adesso) listOf(r.seguito("Sposta", Fai.SPOSTA), r.seguito("Cambia ora", Fai.OROLOGIO)) else emptyList()
