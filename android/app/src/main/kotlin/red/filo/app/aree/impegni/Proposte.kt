@@ -88,12 +88,13 @@ internal class Proposte(private val servizi: Servizi, private val agenda: Agenda
         return (ore + mezzanotte).filter { it > adesso }.min()
     }
 
-    override val proposte: Flow<List<Proposta>> = combine(agenda.tutti, oggi, mosse.senzaAvvisi, battito) { impegni, eventi, manca, _ -> adesso(impegni, eventi, manca) }
+    override val proposte: Flow<List<Proposta>> = combine(agenda.tutti, oggi, mosse.senzaAvvisi, rifiuti.spenti, battito) { impegni, eventi, manca, spenti, _ -> adesso(impegni, eventi, manca, spenti) }
 
-    private suspend fun adesso(impegni: List<RigaImpegno>, eventi: List<InCalendario>, manca: String?): List<Proposta> {
+    private suspend fun adesso(impegni: List<RigaImpegno>, eventi: List<InCalendario>, manca: String?, spenti: Set<String>): List<Proposta> {
         val adesso = adesso()
-        val strade = strade(impegni, eventi, adesso)
-        val modifiche = impegni.filter { it.siRicorda && (it.nuovo != null || it.saltato) }
+        // Spenta la strada, il suo impegno tiene la proposta del promemoria.
+        val strade = if (Rifiuti.STRADA in spenti) emptyList() else strade(impegni, eventi, adesso)
+        val modifiche = impegni.filter { it.siRicorda && (it.nuovo != null || it.saltato) || it.inSospeso(adesso) }
         val nuovi = impegni.filter { r -> r.proposto && r.quando > adesso && strade.none { it.impegno?.chiave == r.chiave } }
         // A pari ora la casa tiene l'ordine di qui: chi ha già un promemoria sbagliato viene prima di chi non ne ha.
         return strade.map { strada(it) } + modifiche.mapNotNull { modifica(it, adesso) } + nuovi.map { promemoria(it, eventi, manca, adesso) } + permessi(impegni)
