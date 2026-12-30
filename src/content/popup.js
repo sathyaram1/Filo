@@ -689,7 +689,7 @@
         // automatica il riquadro verrebbe stirato fra i due bordi.
         const r = root.getBoundingClientRect();
         root.style.bottom = 'auto';
-        root.style.top = `${Math.round(r.top)}px`;
+        root.style.top = inPx(r.top);
         // Cambiato il bordo ancorato cambia anche il punto da cui scala la compensazione zoom:
         // si anticipa qui, o passa un fotogramma in cui i conti parlano di un posto sbagliato.
         root.style.transformOrigin = 'top left';
