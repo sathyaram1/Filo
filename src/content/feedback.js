@@ -752,6 +752,7 @@
       const lb = root.querySelector('.sn-fb-lightbox');
       // Evita che lo stesso ESC inneschi anche la chiusura del topmost gestita dal modulo Popup.
       e.stopImmediatePropagation();
+      if (modal.inert) return;
       if (lb) closeLightbox(lb);
       else close();
     }, true);
