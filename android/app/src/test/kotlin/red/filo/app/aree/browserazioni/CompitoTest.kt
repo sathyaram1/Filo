@@ -336,7 +336,7 @@ class CompitoTest {
         prepara({ usa(CHIEDI, "domanda" to "A che nome?") }, { letto -> usa(COMPILA, "campi" to JSONObject().put("1", if ("Verdi" in letto) "Verdi" else "?").toString()) })
         davantiA(EMMA)
         chiede("prenota")
-        assertEquals("A che nome?", (filo.cose.last() as CosaNelFilo.Risposta).testo)
+        assertEquals("A che nome?", filo.cose.filterIsInstance<CosaNelFilo.Risposta>().single().testo)
         chiede("Verdi", fare = "continua")
         assertEquals("Verdi", scritti["Nome"])
     }
