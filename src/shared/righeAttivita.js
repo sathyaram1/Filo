@@ -648,7 +648,7 @@
       ...Object.keys(GIA_FINESTRA).map((comando) => ({ comando, _output: { window: comando, gia: true } }))],
     ACCOUNT: Object.keys(GIA_ACCOUNT).map((gia) => ({ _output: { gia } })),
     BARRA_SITI: [
-      ...[{}, { nelPiu: true }].map((dove) => ({ operazione: 'aggiungi', _output: { gia: true, invariata: true, ...dove } })),
+      { operazione: 'aggiungi', _output: { gia: true, invariata: true } },
       ...['rinomina', 'sposta', 'togli'].map((operazione) => ({ operazione, _output: { invariata: true } })),
     ],
     CHIUDI_SCHEDE: ['niente', 'sito'].map((nessuna) => ({ _output: { chiuse: 0, nessuna } })),
