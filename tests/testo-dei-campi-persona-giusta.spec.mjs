@@ -22,7 +22,7 @@ const DISCUSSIONE = (messaggi, { campo = 'casella', barra = '', etichetta = '', 
   const box = () => { const d = document.createElement('div'); d.className = 'box'; d.innerHTML = ${JSON.stringify(etichetta + CAMPO[campo])} + '<button class="annulla">Annulla</button>';
     d.querySelector('.annulla').onclick = () => { aperta = -1; d.remove(); }; return d; };
   function disegna() {
-    elenco.innerHTML = M.map(([chi, cosa, id]) => '<article id="' + id + '">' + (chi ? '<p><b>' + chi + '</b> · <span class="ora">' + (localStorage.ora || 'adesso') + '</span></p>' : '') + '<p>' + cosa + '</p>${barra}<button class="rispondi">Rispondi</button></article>').join('');
+    elenco.innerHTML = M.map(([chi, cosa, id]) => '<article id="' + id + '">' + (chi ? '<p><b>' + chi + '</b> · <span class="ora">' + (localStorage.ora || 'adesso') + '</span></p>' : '') + '<p>' + cosa + '</p>' + (localStorage.piace === id ? '<p>Piace a Gianni</p>' : '') + '${barra}<button class="rispondi">Rispondi</button></article>').join('');
     [...elenco.children].forEach((a, i) => { a.querySelector('.rispondi').onclick = () => {
       if (${ridisegna}) { aperta = i; disegna(); return; }
       if (!a.querySelector('.box')) a.append(box()); a.querySelector('.scrivi').focus(); }; });
