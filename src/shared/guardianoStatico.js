@@ -437,9 +437,9 @@
   const largo = (cambio) => `(?:${CAMBIO_PRIMA}|(?:(?:${AVVERBI})${SP})?(?:dev['’]|(?:${MODALI})${SP})?`
     + `(?:${cambio}${AUSILIARE}(?:${PARTICIPI})|${PASSATI}|${ANNUNCI.join('|')})(?:${SP}(?:${AVVERBI})){0,2})`;
   const ANNUNCIO_LARGO = largo(`(?:${AUSILIARE})?(?:(?:${PARTICIPI})${SP})?${CAMBIO}|`);
-  // Per chi fra il nome e l'annuncio salta parole qualunque: il verbo di cambio lo trova già CAMBIO_PRIMA, e la regex
-  // resta della misura che il motore compila (pavimento.test.mjs, 120.000 caratteri).
-  const ANNUNCIO_DOPO_PAROLE = largo('');
+  // Per chi fra il nome e l'annuncio salta parole qualunque: il verbo di cambio lo trova già CAMBIO_PRIMA, qui basta che
+  // «è» non prenda «cambiata» per il valore. La regex resta della misura che il motore compila (pavimento.test.mjs).
+  const ANNUNCIO_DOPO_PAROLE = largo(`${AUSILIARE}(?:(?:${PARTICIPI})${SP})?${CAMBIO_IN_BREVE}${SP}(?:in|a|to)|`);
   // Di cosa è la password, fra il nome e il valore («la password del wifi», «la pass per il router»): lo stesso per il
   // pavimento e per il correttore. Senza spazi ai lati: li mette chi lo usa.
   const COMPLEMENTO = "(?:(?:del(?:la|lo)?|di|per|for|of)[ \\t]+|dell['’][ \\t]*)(?:(?:il|la|lo|the|my|your|our|mio|mia|tuo|tua)[ \\t]+)?[A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F][A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F_-]{0,30}";
