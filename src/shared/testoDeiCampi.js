@@ -260,20 +260,22 @@
   }
 
   // Un campo che si riconosce da solo resta lo stesso quando intorno la pagina cambia: il testo nuovo prende il posto
-  // del vecchio.
+  // del vecchio. Così la risposta allo stesso messaggio, anche se nella pagina è cambiato il suo posto.
   function stessaFirma(a, b) {
     if (!a || !b || a.tag !== b.tag || a.tipo !== b.tipo || a.id !== b.id || a.nome !== b.nome || a.etichetta !== b.etichetta) return false;
-    // Lo stesso editor, che il sito riusa per più conversazioni: il testo dell'una non prende il posto di quello dell'altra.
+    // Lo stesso campo, che il sito riusa per più conversazioni: il testo dell'una non prende il posto di quello dell'altra.
     if (a.livelli && b.livelli && !stessoPosto(a, b)) return false;
     if (SOLA.some((l) => solaDi(a).includes(l) && solaDi(b).includes(l))) return true;
+    if (a.risposta && b.risposta) return stessaRisposta(a.risposta, b.risposta);
     return a.ordine === b.ordine && (a.contesto || '') === (b.contesto || '');
   }
 
   // Due editor che non si distinguono né dal nome né da quello che hanno sopra: lì Filo non rimette niente, non saprebbe
-  // in quale. Il contesto si legge per ultimo, perché la pagina lo calcola a richiesta.
+  // in quale. Quello che hanno sopra si legge per ultimo, perché la pagina lo calcola a richiesta.
   function gemelli(a, b) {
-    return !!a && !!b && a.tag === EDITOR && b.tag === EDITOR && a.id === b.id && a.nome === b.nome
-      && a.etichetta === b.etichetta && (a.contesto || '') === (b.contesto || '');
+    if (!a || !b || a.tag !== EDITOR || b.tag !== EDITOR || a.id !== b.id || a.nome !== b.nome || a.etichetta !== b.etichetta) return false;
+    if (a.risposta && b.risposta) return stessaRisposta({ ...a.risposta, fra: 0 }, { ...b.risposta, fra: 0 });
+    return (a.contesto || '') === (b.contesto || '');
   }
 
   const tipoDi = (f) => `${f.tag}|${f.tipo}`;
