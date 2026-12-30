@@ -88,6 +88,7 @@ class EsploraRiallineoTest {
     fun `il menu di una domanda offre Copia`() {
         ActivityScenario.launch(AttivitaPrincipale::class.java).use {
             runBlocking { servizi.filo.aggiungi(CosaNelFilo.Domanda("Che ore sono a Tokyo", emptyList())) }
+            schermo.runOnIdle { servizi.navigazione.apri(red.filo.app.comune.Navigazione.FILO) }
             schermo.waitUntil(10_000) { quanti("Tokyo") > 0 }
             schermo.onNodeWithText("Che ore sono a Tokyo", substring = true).performTouchInput { longClick() }
             schermo.waitUntil(5_000) { quanti("Togli dal filo") > 0 }
