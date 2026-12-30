@@ -727,6 +727,9 @@
     return det;
   }
 
+  // Pezzi con un `$_` che non si conosce: valgono 3, e il costo di ognuno si misura lo stesso (`sudo x $_` resta 4).
+  const nonSiSa = (pezzi, c) => P.costoDeiPezzi(pezzi, c, TRE);
+
   // Un comando senza gruppi: sequenze, pipeline e comandi singoli.
   function classificaPiatta(trimmed, c) {
     if (!trimmed) return TRE;
