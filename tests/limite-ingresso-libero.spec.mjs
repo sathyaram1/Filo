@@ -410,3 +410,21 @@ test('(9) con una chiave propria il posto liberato non si richiede; quando la pr
   expect(seen.redeems).toEqual(['', '']);
   expect(seen.completions.at(-1).key).toBe(NUOVA_KEY);
 });
+
+test('(10) chiave persa sul computer e server che dice «fra poco»: Filo la richiede da solo e torna a rispondere, senza aspettare un giorno', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  const h = await giaDentro(app, shell);
+  chiaveViva = NUOVA_KEY;
+  noAllaNuova = ['busy', 'too_soon', 'conflict'];
+  await app.evaluate(() => {
+    const path = process.getBuiltinModule('path');
+    const req = process.getBuiltinModule('module').createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    req('./auth/wallet-store').metteDaParte();
+    globalThis.SN_INGRESSO_MAIN.ricontrolla();
+  });
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 10_000 }).toBe('prepara');
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 30_000 }).toBe('ok');
+  expect(seen.reissues, 'i tre no e la chiave').toBe(4);
+  await expect(await chiedi(h, 'ci sei?')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+  expect(seen.completions.at(-1).key).toBe(NUOVA_KEY);
+});
