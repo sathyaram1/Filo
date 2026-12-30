@@ -1393,7 +1393,7 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
     const sinceBiglietto = perMorto ? ((await nascitaBiglietto(trovato.file, ticket)) || since) : since;
     const finestra = perMorto ? await inizioFinestraPrima(trovato.file, sinceBiglietto) : { since, contestoPrima: 0 };
     const sinceFigli = perMorto ? (sinceBiglietto || finestra.since) : since;
-    const rep = await analizzaRighe(righeDelFile(trovato.file), { role, ticket, since: finestra.since, continua: finestra.continua, finestreAgent: finestre });
+    const rep = await analizzaRighe(righeDelFile(trovato.file), { role, ticket, since: finestra.since, contestoPrima: finestra.contestoPrima, finestreAgent: finestre });
     if (!rep.turns) rep.notes.push(`nessun turno nel transcript ${trovato.file}`);
     if (finestra.senzaBiglietto) rep.notes.push('momento del biglietto non trovato: contato dalla fine dell\'ultimo worker');
     if (sottoAgente) rep.notes.push(`sotto-agente della sessione ${basename(dirname(dirname(trovato.file)))}`);
