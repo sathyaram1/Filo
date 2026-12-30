@@ -154,9 +154,9 @@ internal class Mosse(private val servizi: Servizi, val agenda: Agenda, private v
         rifiuti.no(tipo, "$tipo:$chiave", volte)
     }
 
-    /** No allo spostamento, o alla disdetta: il promemoria resta com'era. */
+    /** No allo spostamento, o alla disdetta: il promemoria resta com'era, e se aveva suonato in anticipo suona alla sua ora. */
     suspend fun lasciaCosi(chiave: String, volte: Int) {
-        agenda.cambia(chiave) { it.copy(nuovo = null, saltato = false) }
+        agenda.cambia(chiave) { r -> r.copy(nuovo = null, saltato = false, suonato = r.suonato.takeUnless { r.suona!! > adesso() }) }
         rifiuti.no(Rifiuti.MODIFICA, "${Rifiuti.MODIFICA}:$chiave", volte)
     }
 
