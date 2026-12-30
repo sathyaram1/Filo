@@ -105,8 +105,15 @@
       disegnaDettaglio();
     },
   });
-  // Le domande riscritte di cui l'owner ha aperto il testo originale in cima.
-  const originali = new Set();
+  // Le domande riscritte di cui l'owner ha aperto o chiuso il testo originale in cima: id → aperto. Senza una sua scelta sta
+  // aperto solo dove le opzioni riscritte da un non fidato non corrispondono a quelle di partenza (#3798).
+  const originali = new Map();
+  const perChiLavora = (d) => (daRispondere(d) ? D.testiPerChiLavora(d) : null);
+  function originaleAperto(d) {
+    if (originali.has(d.id)) return originali.get(d.id);
+    const p = perChiLavora(d);
+    return !!p && !p.allineate;
+  }
   // Le domande chiuse chieste a parte per leggerne il principio (una risposta automatica che lo cita): id → esito.
   const fontiChieste = new Map();
   const avvisi = new Map();
