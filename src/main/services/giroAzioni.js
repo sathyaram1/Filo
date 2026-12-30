@@ -51,10 +51,7 @@ function restaAltro(esiti, { messaggio = '', cose = null, testo = '' } = {}) {
   const risponde = inAttesaDellOk(esiti) || esiti.some((e) => L.mostraLaCosa(e && e.action && e.action.type))
     || (!notaDiLavoro(testo, esiti) && !!rispostaFraLeNote([testo], ''));
   const D = globalThis.SN_DOMANDE_TURNO;
-  const detto = D && Number.isFinite(azioni) ? D.restaAltro(cose, azioni, { risponde }) : null;
-  if (detto != null) return detto;
-  const AF = globalThis.SN_AUTO_FEEDBACK;
-  return !!AF && AF.domandaOltreAlComando(messaggio, { azioni, risponde });
+  return !!D && D.resta(cose, messaggio, { azioni, risponde });
 }
 
 function parlanoDaSe(esiti, { daLeggere = () => false, testo = '' } = {}) {
