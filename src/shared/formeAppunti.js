@@ -361,7 +361,7 @@
     const unaImmagine = immagini.length === 1 && !senzaSpazi(letto);
     let cosa = 'testo';
     if ((immagine && !senzaSpazi(letto) && (!url || soloIndirizzo || immagineScritta(url))) || (unaImmagine && (!url || soloIndirizzo))) cosa = 'immagine';
-    else if (url && collegamenti.length === 1 && stessoIndirizzo(collegamenti[0].url, url)
+    else if (url && collegamenti.length === 1 && (nudo(collegamenti[0].url) === url || stessoIndirizzo(collegamenti[0].url, url))
       && senzaSpazi(letto) === collegamenti[0].testo) cosa = 'collegamento';
     return { testo: t, html: h, letto, immagine: !!immagine, collegamenti, immagini, cosa };
   }
