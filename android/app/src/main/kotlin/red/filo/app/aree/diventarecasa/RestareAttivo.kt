@@ -12,6 +12,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import red.filo.app.comune.archivio.RigaBuco
+import red.filo.app.comune.dichiara
 
 /** Le ore in cui Android lo teneva chiuso. */
 internal data class Buco(val da: Long, val a: Long)
