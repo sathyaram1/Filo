@@ -40,6 +40,9 @@ internal class Compito(
     /** Il gruppo coi passi, nel filo. */
     val evento: Long,
     val richiesta: Richiesto,
+    /** Prima e dopo ciò che non torna indietro: se Android chiude Filo, dopo si sa cosa controllare. */
+    private val segna: (Compito) -> Unit,
+    private val alBasta: () -> Unit,
 ) {
     /** [parole]: dell'utente, alla lettera. [compito]: come l'ha capito il modello della chat. [puliti]: non aveva davanti testi di altri. */
     class Richiesto(val parole: String, val compito: String, val indirizzo: String?, val puliti: Boolean)
