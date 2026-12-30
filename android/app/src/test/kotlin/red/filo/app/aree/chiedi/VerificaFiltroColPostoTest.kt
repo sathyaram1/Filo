@@ -79,8 +79,8 @@ class VerificaFiltroColPostoTest {
 
         // La voce nella pagina di Filo, col filtro acceso.
         servizi.impostazioni.scrivi(Filtro.ACCESO, true)
-        val voce = servizi.aree.vociDiPagina.first { it.titolo == Filtro.TITOLO }
-        println("VOCE ${voce.valore?.first()} / menu ${voce.menu.invoke().size}")
+        val voce = servizi.aree.vociDiPagina.first { it.testo == Filtro.TITOLO }
+        println("VOCE ${voce.valore.first()} / ${voce.stato()} / menu ${voce.menu().size}")
         assertFalse(servizi.modello.offerti.isNotEmpty())
     }
 
