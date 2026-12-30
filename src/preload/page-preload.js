@@ -1257,10 +1257,11 @@ function loadScripts() {
   // #3491 — PRIMA di content.js: il Ctrl+Z del lettore annulla l'ultimo comando, poi tocca a «torna indietro».
   if (DOCUMENTO_VIDEO) try {
     require(path.join(SHARED_DIR, 'lettoreVideo.js'));
+    require(path.join(SHARED_DIR, 'pannelliApp.js'));
+    require(path.join(SHARED_DIR, 'colonnaStrumenti.js'));
     require(path.join(CONTENT_DIR, 'lettoreFotogrammi.js'));
     require(path.join(CONTENT_DIR, 'lettorePannelli.js'));
     require(path.join(CONTENT_DIR, 'lettoreBarra.js'));
-    require(path.join(CONTENT_DIR, 'colonnaStrumenti.js'));
     require(path.join(CONTENT_DIR, 'lettoreUscite.js'));
     require(path.join(CONTENT_DIR, 'lettoreVideo.js'));
   } catch (e) { console.error('[Filo CS] lettore video', e); globalThis.__snVideoInAttesa?.lascia(true); }
