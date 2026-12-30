@@ -237,7 +237,7 @@ export async function consegnaSporchi(b, { deps = {}, nowMs = Date.now(), aggiun
   const voci = sporchiInAttesa(b);
   const tutte = aggiunta ? voci.concat([Object.assign({ motivo: aggiunta, at: nowMs }, cosaLetto(cosa))]) : voci;
   if (!tutte.length) return { consegnati: 0, restano: 0 };
-  // Una voce che non dice cosa ha letto (un gancio, un motivo a mano) vale per sé: il server le dà la radice del biglietto.
+  // Una voce che non dice cosa ha letto (un gancio, un motivo a mano) vale come il web: la sessione resta fidata.
   const senzaCosa = tutte.some((v) => !(v.radici && v.radici.length) && !(v.letti && v.letti.length));
   const c = cosaLetto({ radici: tutte.flatMap((v) => v.radici || []), letti: tutte.flatMap((v) => v.letti || []) });
   // A pezzi sotto il tetto del server: l'elenco delle domande ne nomina fino a mille, e un rifiuto per numero
