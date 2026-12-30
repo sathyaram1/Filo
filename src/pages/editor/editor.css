@@ -270,7 +270,7 @@ html[data-filo-foto] .ed-topbar, html[data-filo-foto] .ed-toasts { right: calc(6
 .ed-field-hint.ed-field-nota { color: var(--sn-fg); }
 /* La combinazione proposta è un testo della frase che un clic mette nel campo. */
 .ed-libera {
-  padding: 0; border: none; background: none; font: inherit; color: var(--sn-accent); cursor: pointer;
+  padding: 0; border: none; background: none; font: inherit; color: inherit; cursor: pointer;
   text-decoration: underline; text-underline-offset: 2px; white-space: nowrap;
 }
 .ed-libera:hover, .ed-libera:focus-visible { text-decoration-thickness: 2px; }
