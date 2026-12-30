@@ -15,8 +15,8 @@ module.exports = function register(on, ctx) {
 
   on(MSG.LETTORE_VIDEO, async (msg, sender) => {
     const op = String((msg && msg.op) || '');
-    if (op === 'apri') return Lettore.apri(sender);
-    if (op === 'assente') return Lettore.assente(sender, Number(msg.codice) || 0);
+    if (op === 'apri') { const r = await Lettore.apri(sender); if (r.attivo) P.vestitaDiFilo(sender.wc); return r; }
+    if (op === 'assente') { const r = await Lettore.assente(sender, Number(msg.codice) || 0); if (r.ok) P.vestitaDiFilo(sender.wc); return r; }
     if (op === 'apri-tenuta') return P.gestoPerFilo(sender.wc) ? Lettore.apriTenuta(sender) : { ok: false };
     const a = sender && sender.wc ? Lettore.aperto(sender.wc) : null;
     if (!a || (sender.frame && sender.wc.mainFrame && sender.frame !== sender.wc.mainFrame)) return { ok: false };
