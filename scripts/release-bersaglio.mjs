@@ -2,7 +2,7 @@
 // Accetta solo un tag vX.Y.Z passato da main, con la release pubblicata: altro codice girerebbe accanto ai segreti del rilascio.
 // Gira dal primo checkout, con storia e tag, prima di npm ci. Prove: tests/unit/releaseBersaglio.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
