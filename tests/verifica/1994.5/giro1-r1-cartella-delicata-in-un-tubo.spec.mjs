@@ -10,6 +10,7 @@ for (const [cosa, senza, col] of [
   ['l\'elenco dopo un cd', 'cd ~/.ssh && ls', 'cd ~/.ssh && ls | head'],
   ['la storia con le modifiche dopo un cd', 'cd ~/.ssh && git show', 'cd ~/.ssh && git show | head'],
   ['la storia con git -C', 'git -C ~/.ssh show', 'git -C ~/.ssh show | head'],
+  ['una chiave dentro un progetto', 'cd ~/progetto && cat chiavi.pem', 'cd ~/progetto && cat chiavi.pem | head'],
   ['il percorso scritto per intero', 'cat ~/.ssh/id_rsa', 'cat ~/.ssh/id_rsa | head'],
 ]) {
   test(`r1 la cartella delle chiavi in un tubo chiede come senza: ${cosa}`, async ({ app, openTab }) => {
