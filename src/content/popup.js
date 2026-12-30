@@ -583,7 +583,7 @@
         // Il fondo resta incollato sopra la CIMA della selezione (non sopra il
         // suo fondo, o il riquadro coprirebbe la parola) e la crescita va in su.
         root.style.top = 'auto';
-        root.style.bottom = `${Math.round(vh - (ayCima() - POSE_GAP))}px`;
+        root.style.bottom = inPx(vh - (ayCima() - POSE_GAP));
       } else {
         root.style.bottom = 'auto';
         root.style.top = `${Math.round(ayFondo() + POSE_GAP)}px`;
