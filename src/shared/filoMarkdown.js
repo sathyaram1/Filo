@@ -234,6 +234,9 @@
 
   // I blocchi del testo (paragrafi, titoli, elenchi, codice ```), con le righe GIA' escapate. Li leggono sia
   // render sia testo: «Copia» copia la stessa lettura che si vede a schermo (#846).
+  const TITOLO = /^(#{1,6})\s+(.+)$/;
+  const PUNTO = /^[-*]\s+(.+)$/;
+  const NUMERO = /^(\d+)\.\s+(.+)$/;
   function blocchi(text) {
     if (!text) return [];
     const lines = escapeHtml(text).split('\n');
