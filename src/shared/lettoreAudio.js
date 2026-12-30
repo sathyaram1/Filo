@@ -334,7 +334,7 @@
   const DIRETTA_MS = 5000;
   /** I byte interi di una risposta. Lancia un errore con `diretta` se in `attesa` ms non finisce e non dice quanto manca. */
   async function byteDi(risposta, attesa = DIRETTA_MS) {
-    if (risposta.headers.get('content-length')) return new Uint8Array(await risposta.arrayBuffer());
+    if (risposta.headers.get('content-length') || !risposta.body) return new Uint8Array(await risposta.arrayBuffer());
     const fonte = risposta.body.getReader();
     const pezzi = [];
     let tempo = null;
