@@ -103,6 +103,7 @@ class SitiSulTelefonoTest {
     private val pagine = Browser.di(servizi).pagine
     private val siti = Siti()
     private lateinit var filo: ActivityScenario<AttivitaPrincipale>
+    private lateinit var lavori: Lavori
     private var modello = ModelloACopione()
 
     @Before
