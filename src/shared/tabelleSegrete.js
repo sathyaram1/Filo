@@ -197,7 +197,8 @@
       return [{ valore: grezzo.trim(), regola: 'password', inizio: pezzi[0].a + grezzo.search(/\S/) }];
     }
     // `certa`: è una tabella e non una frase con le virgole seguita da una risposta («sono arrivato, password» e a capo
-    // «Gatto2024, ci vediamo dopo»): celle attaccate alla virgola, o un valore con la forma di una password in ogni riga.
+    // «Gatto2024, ci vediamo dopo»): celle attaccate alla virgola o tutte nomi di campo conosciuti, o un valore con la
+    // forma di una password in ogni riga.
     // Delle prime l'intestazione è `muta`: i valori sono già tutti letti, e «password» lì non annuncia la riga sotto.
     function csv(s) {
       const tabelle = [];
