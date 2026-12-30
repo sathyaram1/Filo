@@ -277,9 +277,15 @@ private fun InCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, slitta: Slitta, 
             })
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            val disegnoDelRiquadro: @Composable () -> Unit = {
+                // Per ultimo, con ciò che avanza: su uno schermo basso cede lui il posto.
+                if (riquadro != null && dove != null) Box(Modifier.weight(1f, fill = false).then(suDiSe)) { riquadro.Disegno(Modifier.fillMaxWidth()) }
+            }
+            if (dove == Dove.SOPRA) disegnoDelRiquadro()
             // Il posto della riga c'è sempre: quando compare, le app e la barra non si muovono.
-            Box(Modifier.fillMaxWidth().heightIn(min = Tema.riga), contentAlignment = Alignment.BottomCenter) { Riga(casa, vista.riga, coperta = slitta.lato != 0) }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.fillMaxWidth().heightIn(min = Tema.riga).then(sullaRiga).segna(meta, Tema.accento), contentAlignment = Alignment.BottomCenter) { Riga(casa, vista.riga, coperta = slitta.lato != 0) }
+            if (dove == Dove.SOTTO) disegnoDelRiquadro()
+            Row(Modifier.fillMaxWidth().then(sulleApp).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
                 vista.quattro.forEachIndexed { posto, app -> Posto(casa, vista, posto, app, vie, volte, Modifier.weight(1f)) }
             }
         }
