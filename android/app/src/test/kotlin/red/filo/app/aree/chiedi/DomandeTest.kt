@@ -208,7 +208,7 @@ class DomandeTest {
             aspetta("che parta quella che aspettava la chiave") { aperte().isEmpty() }
             server.poi(pezzi(azione("luce", mapOf("a" to "sala", "_scelta" to "x")), perche = "tool_use"))
             chiediEAspetta("accendi in sala")
-            assertEquals(setOf("a", SCRITTA), luce.fatte.last().keys().asSequence().toSet())
+            assertEquals(setOf("a", SCRITTA, PULITA), luce.fatte.last().keys().asSequence().toSet())
         }
     }
 
