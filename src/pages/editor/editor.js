@@ -3554,14 +3554,20 @@
       pulisci();
     });
     function mostraAvviso(testo) {
+      pulisci();
       cfgShortcut.classList.add('ed-field-invalid');
-      cfgShortcutTaken.textContent = testo;
-      cfgShortcutTaken.hidden = false;
+      scrivi(cfgShortcutTaken, testo);
     }
     function mostraRifiuto(r) {
-      if (r.tipo !== 'senzaModificatore') { mostraAvviso(testoRifiuto(r, m)); return; }
-      cfgShortcut.classList.add('ed-field-invalid');
-      cfgShortcutHint.hidden = false;
+      if (r.tipo === 'senzaModificatore') {
+        pulisci();
+        cfgShortcut.classList.add('ed-field-invalid');
+        scrivi(cfgShortcutHint, cfgShortcutHint.textContent);
+        return;
+      }
+      mostraAvviso(testoRifiuto(r, m));
+      // Accorciato nella frase, il nome intero si legge passandoci sopra.
+      if (r.nome && accorcia(r.nome) !== r.nome) cfgShortcutTaken.title = cfgShortcut.value;
     }
     const AVVISO_SENZA_AZIONE = `«${meta.label}» non ha un'azione unica da far partire con un tasto: svuota il campo e salva.`;
     // Col fuoco nel campo una combinazione con Ctrl, Cmd o Alt si registra invece di fare la sua cosa (#893);
