@@ -20,7 +20,7 @@ internal val ZonedDateTime.millis get() = toInstant().toEpochMilli()
 
 /** Il tempo come lo riferisce il modello, senza conti: li fa [momento]. */
 internal data class Detto(
-    /** «oggi», «domani», «dopodomani», un giorno della settimana, AAAA-MM-GG; vuoto se non è detto. */
+    /** «oggi», «domani», «dopodomani», un giorno della settimana, una [data]; vuoto se non è detto. */
     val giorno: String = "",
     val ora: LocalTime? = null,
     /** Per «fra mezz'ora». */
