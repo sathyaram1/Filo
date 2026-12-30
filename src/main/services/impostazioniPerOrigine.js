@@ -429,11 +429,11 @@ function spingiAllaScheda(wc, message, { inVista = false, soloFrame = null } = {
 
 // Una finestra riceve solo nel frame principale: la shell, oppure una finestra
 // aperta da un sito (i popup di accesso), che vale come sito.
-function spingiAllaFinestra(win, message) {
+function spingiAllaFinestra(win, message, { soloFrame = null } = {}) {
   avvisoNelFilo(message);
   try {
     const wc = win && win.webContents;
-    if (!wc || wc.isDestroyed?.()) return;
+    if (!wc || wc.isDestroyed?.() || (soloFrame && !soloFrame(wc.getURL()))) return;
     const m = messaggioPerDestinazione(message, wc.getURL(), undefined, { inVista: Boolean(win.isFocused?.()) });
     if (m) wc.send('filo:broadcast', m);
   } catch (_) {}
