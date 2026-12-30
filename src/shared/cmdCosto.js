@@ -559,7 +559,7 @@
         if (tuttoStdin && i > 0) {
           for (const prec of tappe.slice(0, i)) out.push(...operandiLetti(prima(prec)));
         }
-        if (tuttoStdin) { const m = /<\s*["']?([^\s"'<>|;&()]+)/.exec(t.replace(/<\(/g, '')); if (m) out.push(m[1]); }
+        if (tuttoStdin) for (const m of t.replace(/<\(/g, '').matchAll(/<\s*["']?([^\s"'<>|;&()]+)/g)) out.push(m[1]);
         for (const m of t.matchAll(LETTURE_IN_SOSTITUZIONE)) out.push(m[2] || m[3]);
         if (prog === 'gh' && resto[0] === 'gist' && resto[1] === 'create') out.push(...originali.slice(2).filter((x) => !x.startsWith('-')));
         if (/^(?:http|https|xh)$/.test(prog)) for (const a of originali) { const m = /^(?:[^\s=@]*)@(.+)$/.exec(a); if (m && !a.includes('://')) out.push(m[1]); }
