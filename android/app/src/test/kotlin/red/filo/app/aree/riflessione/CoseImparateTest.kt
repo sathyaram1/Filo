@@ -100,7 +100,7 @@ class CoseImparateTest {
         val aParole = servizi.aree.azioni.single { it.nome == IMPARA_DI_NOTTE }
         val strade = listOf<suspend () -> Unit>({ generale.alTocco() }, { aParole.esegui(JSONObject().put("acceso", true)) })
         for (strada in strade) {
-            servizi.permessi.dicePoiSi = false
+            servizi.permessi.diceAccetto = false
             strada()
             assertFalse("«Non ora» la lascia spenta", accesa())
             servizi.permessi.dicePoiSi = true
