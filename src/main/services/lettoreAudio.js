@@ -540,7 +540,7 @@ async function rinomina(id, nome, { esatto = false } = {}) {
 }
 
 module.exports = {
-  PAGINA, avvia, impostazioni, voce, stato, salvaStato, eEffimera, daPercorso, daUrl, daByte, byteDi, fileDi, manca, risposta, indirizzo, indirizzoPer,
+  PAGINA, avvia, impostazioni, voce, cambiaUscita, stato, salvaStato, eEffimera, daPercorso, daUrl, daByte, byteDi, fileDi, manca, risposta, indirizzo, indirizzoPer,
   ePagina, idDi, apri, apriFile, daScheda, perLaPagina, salva, dimenticaConAnnulla, rimetti, vietato, vietati, improntaDeiByte, improntaDelFile, elencoCartella, salvaCartella, vicino, rinomina,
   leggiIndice, salvaIndice, daPartire,
   _perProve: {
