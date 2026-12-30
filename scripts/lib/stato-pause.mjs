@@ -209,5 +209,7 @@ function numeriDelConto(c) {
     + `fra due biglietti ${n(c.traBiglietti)}${Number(c.traBiglietti) ? ` (rilascio ${istanteIso(c.rilascioMs)})` : ''}; in viaggio ${n(c.inViaggio)}${elenco(attese)}; `
     + `N ${n(c.n)}, posti di N ${n(c.postiN)} (priorità 3 pronte ${n(c.urgenti)}, passano N al lavoro o in viaggio ${n(c.urgentiVive)})`
     + `${c.postiNormali !== undefined ? `, la normale ne prende ${n(c.postiNormali)}` : ''}; tetto ${n(c.tetto)}`
+    + `${suoi ? `; suo tetto ${n(suoi.tetto)}, sue al lavoro ${n(suoi.alLavoro)}, sue in viaggio ${n(suoi.inViaggio)}` : ''}`
+    + `${sonda.length ? `; aspetta il segno di vita di ${sonda.join('; ')}` : ''}`
     + `${Number(c.oltre) ? `; altre ${n(c.oltre)} non elencate` : ''}`;
 }
