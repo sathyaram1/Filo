@@ -653,6 +653,6 @@ async function apriScaricato(percorso, scope = '') {
 }
 
 module.exports = {
-  impostazioni, imposta, fileDellaScheda, eIlVideoDellaScheda, schedaDelVideo, soloLaVoce, apri, salva, prepara, stato, risposta, esce, avanzaUscita, copiaUguale, annullaUscita, eUnaFoto, salvaFoto, gira, trascina, condividiVideo, assente, apriTenuta, siApreDaSolo, chiedi, contesto, vaiAlMinuto, comanda, chiestoInChat, tipoInArrivo, copiaChiestaInChat, esito,
+  impostazioni, imposta, aiLettori, fileDellaScheda, eIlVideoDellaScheda, schedaDelVideo, soloLaVoce, apri, salva, prepara, stato, risposta, esce, avanzaUscita, copiaUguale, annullaUscita, eUnaFoto, salvaFoto, gira, trascina, condividiVideo, assente, apriTenuta, siApreDaSolo, chiedi, contesto, vaiAlMinuto, comanda, chiestoInChat, tipoInArrivo, copiaChiestaInChat, esito,
   perLaChat, esitiPerModello, delLaFinestra, apriScaricato, dimentica, impronta, aperto: (wc) => aperti.get(wc) || null, scrivi, nomeDi,
 };
