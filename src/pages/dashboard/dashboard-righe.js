@@ -335,5 +335,5 @@
     } catch (_) {}
   }
 
-  global.SN_DASH_RIGHE = { init, aggiorna, mostraSola, quando, daCoda, apri: apriRiga };
+  global.SN_DASH_RIGHE = { init, aggiorna, mostraSola, quando, daCoda, apri: apriRiga, apriMessaggio };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
