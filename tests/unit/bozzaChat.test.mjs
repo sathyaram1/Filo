@@ -152,24 +152,24 @@ test('una bozza che sembra contenere un segreto aspetta l\'invio, anche scritta 
   ];
   const b = banco();
   for (const t of segreti) {
-    assert.equal(Bozza.sembraSegreto(t), true, t);
+    assert.equal(await Bozza.sembraSegreto(t),true, t);
     assert.equal(await b.bozze.prepara(b.scheda, t), false, t);
   }
   assert.equal(b.letture.length, 0);
   for (const t of ['tema scuro', 'timer 10 minuti', 'sveglia alle 7:30', 'apri wikipedia.org', 'che sito di ricette mi avevi consigliato?', 'zoom al 150%', 'nel 2026 quando cade pasqua',
     'quanti passi ho fatto', 'passa alla scheda dopo', 'scrivi al sig. Rossi', 'la segreteria del comune', 'quanto costa il ticket sanitario',
     'apri il router', 'login al sito delle poste']) {
-    assert.equal(Bozza.sembraSegreto(t), false, t);
+    assert.equal(await Bozza.sembraSegreto(t),false, t);
   }
 });
 
 test('un codice d\'invito aspetta l\'invio, una parola di otto lettere no', () => {
   for (const t of ['ABCD-EFGH', 'abcdefgh', 'ho l\'invito abcd-efgh', 'riscatta ABCDEFGH', 'riscatta abcd efg7', 'apri filo.red/i/abcdefgh', 'cara Sara, ecco ABCD EFGH']) {
-    assert.equal(Bozza.sembraSegreto(t), true, t);
+    assert.equal(await Bozza.sembraSegreto(t),true, t);
   }
   for (const t of ['devo prendere l\'ombrello?', 'ricordami di prendere il treno', 'cara Sara, come stai']) {
     assert.ok(globalThis.SN_WALLET.codesFromInput(t).length, `chi riscatta ci proverebbe: ${t}`);
-    assert.equal(Bozza.sembraSegreto(t), false, t);
+    assert.equal(await Bozza.sembraSegreto(t),false, t);
   }
 });
 
