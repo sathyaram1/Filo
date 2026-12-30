@@ -34,6 +34,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
+import './uscita-intera.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
