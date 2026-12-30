@@ -39,7 +39,8 @@ internal fun ricordo(r: RigaImpegno, adesso: Long, esatte: Boolean = true): Stri
         suona.locale().toLocalDate() == r.quando.locale().toLocalDate() -> quandoDetto(r.quando, r.quando)
         else -> quandoDetto(r.quando, adesso)
     }
-    return "Ti ricordo ${r.cosa} ${quandoDetto(suona, adesso)}" + (if (dopo.isEmpty()) "" else ", ${if (suona > r.quando) "era" else "è"} $dopo") + if (esatte) "" else ". Può tardare di qualche minuto"
+    return "Ti ricordo ${r.cosa} ${quandoDetto(suona, adesso)}" + (if (dopo.isEmpty()) "" else ", ${if (suona > r.quando) "era" else "è"} $dopo") + r.luogo?.let { ", $it" }.orEmpty() +
+        if (esatte) "" else ". Può tardare di qualche minuto"
 }
 
 internal fun seguitiDelPromemoria(r: RigaImpegno) = listOfNotNull(
