@@ -281,7 +281,7 @@
 
   global.SN_ALLEGATI_SEGNALAZIONE = {
     richiesti, haAllegati, inventario, scegli, senzaDoppioni, soloQuesti, problemaDi, fraseDeiTetti, oltreIlimiti, payload, anteprime, conPreparati,
-    confermaAiuto, vociAiuto,
+    confermaAiuto, vociAiuto, contoFoto,
     nomeDi, limiti, campi, fumetto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
