@@ -95,18 +95,8 @@
   // Object URL invece di dataUrl perché le CSP delle pagine ospiti bloccano img-src data:. Va
   // revocato quando l'immagine viene rimossa.
   function dataUrlToBlobUrl(dataUrl) {
-    try {
-      const m = /^data:([^;,]+)(;base64)?,(.*)$/.exec(dataUrl);
-      if (!m) return dataUrl;
-      const mime = m[1] || 'application/octet-stream';
-      const isB64 = !!m[2];
-      const raw = isB64 ? atob(m[3]) : decodeURIComponent(m[3]);
-      const buf = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
-      return URL.createObjectURL(new Blob([buf], { type: mime }));
-    } catch (_) {
-      return dataUrl;
-    }
+    const blob = global.SN_IMMAGINI_CHAT?.blobDa(dataUrl);
+    return blob ? URL.createObjectURL(blob) : dataUrl;
   }
 
   function icon(name, size) {
