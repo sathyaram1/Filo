@@ -9,6 +9,13 @@ import { cartellaTemporanea } from './percorsi.mjs';
 const require = createRequire(import.meta.url);
 const { creaCopiaRighe } = require('../../src/main/services/copiaRighe.js');
 
+/** Un portachiavi che capovolge i byte: nel file la chiave non è in chiaro, e chi lo ha la riapre. */
+export const portachiaviDiProva = {
+  disponibile: () => true,
+  custodisci: (chiave) => Buffer.from(chiave).reverse().toString('base64'),
+  apri: (testo) => Buffer.from(testo, 'base64').reverse(),
+};
+
 export function discoRighe(daVecchio, opts = {}) {
   const file = join(cartellaTemporanea('filo-copia-righe-'), 'copia.json');
   const aperte = [];
