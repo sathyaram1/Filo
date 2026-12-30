@@ -33,6 +33,7 @@ cambiato.
 
 Il taccuino è la tua sola memoria fra un'accensione e l'altra, e porta le indicazioni dell'owner: valgono finché ci sono.
 Un lavoro fermo per un guasto, o su una domanda fatta a te, riparte solo con una tua nota o un tuo sblocco.
+Se il lavoro non è fidato la domanda ti arriva vuota: rispondi con una nota che lascia la scelta a chi riprende.
 
 I comandi li elenca `npm run manutentore`, senza altro. Un rifiuto del server dice il perché e non si aggira.
 
