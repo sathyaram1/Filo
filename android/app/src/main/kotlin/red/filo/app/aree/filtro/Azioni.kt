@@ -185,7 +185,8 @@ class FiltroPerche(private val servizi: Servizi, private val fonti: Fonti) : Azi
         val righe = servizi.archivio.notifiche().ultime(FiltroFonte.ULTIME).first()
         val chi = argomenti.testo("fonte")
         if (chi != null) {
-            val trovata = trova(righe, chi, null, null) ?: return EsitoAzione.NonRiuscita("Fra le notifiche arrivate non trovo «$chi»: scrivi il nome come lo mostra la sua app")
+            // A filtro spento nemmeno se quel nome ha scritto o no.
+            val trovata = trova(righe, chi, null, null) ?: return if (possonoUscire(emptyList())) EsitoAzione.NonRiuscita(nonTrovo(chi)) else EsitoAzione.Fatta(nonTrovo(chi), soloQui = true)
             val sue = righe.filter { !it.coperta && trovata.fonte.chiave in fontiDi(it).map(Fonte::chiave) }.take(MOSTRATE)
             return EsitoAzione.Fatta(sue.joinToString("\n") { r ->
                 val come = r.esito?.parola ?: when (r.suonata) { true -> "suonata"; false -> "senza suono, come vuole il telefono"; null -> "non so se ha suonato" }
