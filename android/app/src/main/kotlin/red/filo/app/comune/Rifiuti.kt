@@ -10,8 +10,6 @@ import red.filo.app.comune.contratti.RIMETTI
 
 // I no alle proposte della riga. Due dello stesso tipo, senza un sì in mezzo, lo spengono finché non si tocca «Rimetti».
 
-const val RIFIUTI = 2
-
 /** L'azione dietro «Rimetti»: sta scritta nel filo, e il nome non si cambia. */
 const val PROPOSTE_SPENTE = "proposte_spente"
 
