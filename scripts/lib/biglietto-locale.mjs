@@ -247,6 +247,7 @@ export async function consegnaSporchi(b, { deps = {}, nowMs = Date.now(), aggiun
   if (!pezzi.length) pezzi.push([]);
   const motivo = motivoDaConsegnare(tutte, nowMs);
   let pulito = true;
+  let esterne = false;
   try {
     for (const [i, letti] of pezzi.entries()) {
       const r = await chiama('sporca', Object.assign({ ticket: b.ticket, motivo },
