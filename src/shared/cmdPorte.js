@@ -159,16 +159,33 @@
   const SCRIVONO_CHI_NOMINANO = new Set([MOTIVI.modifica, MOTIVI.sistemaCambia, MOTIVI.cancella, MOTIVI.imposta, MOTIVI.forza]);
   const GIT_SOLO_REGISTRO = new Set(['add', 'commit', 'push', 'fetch', 'tag', 'branch', 'remote', 'notes', 'gc', 'prune', 'reflog', 'reset']);
   const GIT_NON_QUI = new Set(['clone', 'init', 'config', 'worktree', 'rm']);
-  // Di questi il file che esce si legge dai nomi: chi sposta o rinomina toglie anche quello di prima.
+  // Chi sposta, rinomina o comprime cambia anche il file che nomina per primo.
   const TOLGONO = /^(?:mv|move|move-item|mi|ren|rename|rename-item|rni|gzip|gunzip)$/;
-  // I pacchetti messi altrove: quelli del sistema, e quelli di un gestore di progetti quando li mette per tutti.
-  function pacchettiAltrove(prog, parole, motivo) {
-    const sub = String(parole[1] || '').toLowerCase();
-    if (motivo !== MOTIVI.pacchetti) return prog !== 'uv' && prog !== 'cargo' ? !/^(?:poetry|pipenv|pdm|npm|pnpm|yarn|bun)$/.test(prog) || parole.some((t) => /^(?:-g|--global|global)$/.test(t)) : /^(?:tool|pip|install)$/.test(sub);
-    return false;
+  const PERCORSO_SCRITTO = /^(?:[~/\\$%]|\.{1,2}(?:[\\/]|$)|[A-Za-z]:)/;
+  // I pacchetti vanno in una cartella del sistema, o in quella del progetto in cui ci si trova?
+  function pacchettiQui(prog, parole) {
+    const c = (re) => parole.slice(1).some((t) => re.test(t));
+    if (/^(?:npm|pnpm|yarn|bun)$/.test(prog)) return !c(/^(?:-g|--global|global|config|c)$/i);
+    if (/^pip3?$/.test(prog)) return c(/^(?:download|wheel)$/i);
+    if (prog === 'uv') return !c(/^(?:tool|pip)$/i);
+    if (prog === 'cargo') return !c(/^install$/i);
+    return /^(?:poetry|pipenv|pdm)$/.test(prog);
   }
   function daiProgrammi(prog, parole, det, inst) {
-    return null;
+    const motivo = det.motivoPrima || det.motivo;
+    const mai = () => false;
+    const percorsi = (t) => PERCORSO_SCRITTO.test(t);
+    if (NON_LAVORA_SUI_FILE.has(prog)) return { qui: false, nomi: mai };
+    if (prog === 'git') {
+      const { sub, cartelle } = P.gitParti(parole);
+      if (GIT_SOLO_REGISTRO.has(sub)) return { qui: false, nomi: mai };
+      return { qui: !cartelle.length && !GIT_NON_QUI.has(sub), nomi: sub === 'config' ? mai : cartelle.length ? percorsi : () => true };
+    }
+    // Una lettura di npm o pip che costa per un'opzione che non si sa leggere non mette niente.
+    if (motivo === MOTIVI.forma && P.CATALOGO_DEI_GESTORI[prog]) return { qui: false, nomi: mai };
+    if (inst || motivo === MOTIVI.pacchetti) return { qui: pacchettiQui(prog, parole), nomi: percorsi };
+    if (POSANO.has(prog) || scaricano(prog) || P.SCARICANO_ALTRI.test(prog)) return { qui: false, nomi: TOLGONO.test(prog) ? () => true : mai };
+    return { qui: !SCRIVONO_CHI_NOMINANO.has(motivo), nomi: () => true };
   }
 
   const CARTELLE_MAX = 8;
