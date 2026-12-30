@@ -857,7 +857,7 @@
       inviando = true;
       sendBtn.disabled = true;
       cancelBtn.disabled = true;
-      statusEl.textContent = 'Invio in corso…';
+      aggiornaStato('Invio in corso…');
       statusEl.classList.add('sn-fb-status--attesa');
       // Dopo la chiusura il feedback torna indietro intatto, con quello che L0 ha visto o con l'errore (#1403).
       let partito = null;
