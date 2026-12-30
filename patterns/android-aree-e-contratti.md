@@ -173,7 +173,8 @@ Le cose che non si vedono dal codice:
   legge tutto, a chi e quale testo per intero: la conferma non aggiunge altro. La
   `descrizione` di un parametro invece è per il modello, e non si mostra.
 - **Ciò che Filo chiede al modello di sua iniziativa porta `Richiesta.daSola`**: quando della
-  settimana resta poco si ferma quello, mai la domanda dell'utente.
+  settimana resta poco si ferma quello, mai la domanda dell'utente. Ciò che può lasciare il posto al filtro delle
+  notifiche porta anche `cede`, e si ferma un decimo prima.
 - **Sul web cerca Filo, non il modello** (`aree/chiedi/Ricerca.kt`): lo strumento di ricerca del
   servizio non sta mai nella chiamata con la conversazione, perché lì la frase esce prima che
   Filo la veda, e un testo di altri potrebbe metterci cose dell'utente. Il modello chiede la
