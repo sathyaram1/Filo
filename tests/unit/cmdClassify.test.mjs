@@ -136,6 +136,31 @@ test('sequenza e pipe insieme: un pezzo pericoloso, `&` o una redirezione restan
   }
 });
 
+test('#1994.5 — dopo un cambio di cartella un tubo vale quanto valgono i suoi pezzi in quella cartella', () => {
+  const bash = { shell: 'bash', win: false, cwd: '/home/u', home: '/home/u' };
+  const ps = { shell: 'powershell', win: true, cwd: 'C:\\u', home: 'C:\\u' };
+  const cmd = { shell: 'cmd', win: true, cwd: 'C:\\u', home: 'C:\\u' };
+  const livelli = (ctx, attesi) => {
+    for (const [riga, l] of Object.entries(attesi)) assert.equal(C.classify(riga, ctx), l, `${ctx.shell}: ${riga}`);
+  };
+  livelli(bash, {
+    'git -C ~/progetto log --oneline | head -20': 1, 'cd ~/progetto && ls | head': 1, 'cd ~/progetto; git log | head; ls | wc -l': 1,
+    'cd /etc && cat passwd | head': 2, 'cd ~/.ssh && cat id_rsa | head': 2, 'cd ~/progetto | head; cat x': 2,
+    'git -C ~/progetto push --force | head': 3, 'cd ~/progetto && ls | xargs rm': 3, 'ls | head && cat $_': 3,
+  });
+  livelli(ps, {
+    'git -C progetto log --oneline | Select-Object -First 20': 1, 'cd progetto; Get-ChildItem | Select-Object -First 5': 1,
+    'cd C:\\Windows; Get-Content win.ini | Select-Object -First 5': 2, 'cd progetto; Get-ChildItem | Remove-Item': 3,
+  });
+  // Per cmd `;` non separa comandi: `type a;dir C:\x` legge tutti e tre i nomi.
+  livelli(cmd, { 'cd progetto && dir | more': 1, 'cd C:\\Windows && type win.ini | more': 2, 'type a;dir C:\\Windows\\win.ini | more': 3 });
+  // Il repository di `git -C` si controlla nella sua cartella anche in un tubo: le sue impostazioni possono lanciare programmi.
+  const visti = [];
+  const sonda = { ...bash, gitLancia: (d) => { visti.push(d); return d === '/home/u/clonato'; } };
+  livelli(sonda, { 'git -C clonato log | head': 2, 'git -C mio log | head': 1 });
+  assert.deepEqual(visti, ['/home/u/clonato', '/home/u/mio']);
+});
+
 test('livello 3 — flag pericolosi alzano un comando altrimenti ≤2', () => {
   assert.equal(lvl('git reset --hard'), 3);
   assert.equal(lvl('git clean -fd'), 3);
