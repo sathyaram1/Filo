@@ -53,7 +53,7 @@ I comandi li elenca `npm run manutentore`, senza altro. Un rifiuto del server di
   altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria (D-468): se manca, chiediglielo. Alzare la
   versione di una che c'è già resta tuo.
 
-Il segnale `approvazione` è un lavoro dell'owner bocciato tre volte: letta la nota, `l4 rimanda` se è un difetto nel
+Il segnale `approvazione` è un lavoro dell'owner bocciato tre volte: letta la nota, `l4 rimanda` per un difetto nel
 codice, `l4 salta` se discute la richiesta.
 
 ## Prima di chiudere
