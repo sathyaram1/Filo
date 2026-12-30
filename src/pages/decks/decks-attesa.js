@@ -19,6 +19,19 @@
     SVUOTA_CHAT: 'Preparo la conferma…',
     CARTE_MOSTRATE: 'Rileggo una lista di prima…',
     APRI_RICERCA: 'Apro la ricerca su Scryfall…',
+    TOGLI_CARTE: 'Tolgo le carte…',
+    SPOSTA_CARTE: 'Sposto le carte…',
+    CAMBIA_TAG: 'Cambio i tag…',
+    ALTRO_MAZZO: 'Porto le carte nell\'altro mazzo…',
+    TOGLI_COMMANDER: 'Tolgo il commander…',
+    CAMBIA_VISTA: 'Cambio la vista…',
+    RINOMINA_MAZZO: 'Rinomino il mazzo…',
+    ESPORTA_MAZZO: 'Preparo la lista…',
+    ANNULLA_MODIFICA: 'Rimetto com\'era…',
+    DUPLICA_MAZZO: 'Duplico il mazzo…',
+    ELIMINA_MAZZO: 'Preparo la conferma…',
+    APRI_CARTA: 'Cerco la carta…',
+    APRI_MAZZO: 'Apro il mazzo…',
   };
   // Il riassunto del gomitolo («Ha cercato carte e aggiunto carte al mazzo»): i verbi di questi strumenti.
   const VERBI = {
