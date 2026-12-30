@@ -538,7 +538,7 @@ async function dallaRete(url, fermo, sorveglianza, niente, avanza) {
       try { r2 = await scarica(dentro); } catch (e) { if (sorveglianza.motivo()) throw e; r2 = null; }
       const altrove = r2 && r2.ok && r2.url && r2.url !== dentro ? fermo(r2.url) : null;
       if (altrove) { await chiudi(r2); return altrove; }
-      if (r2 && r2.ok) return { byte: await byteDellaRisposta(r2, sorveglianza), da: 'pagina', media: dentro };
+      if (r2 && r2.ok) return { byte: await byteDellaRisposta(r2, sorveglianza, { url: dentro, avanza }), da: 'pagina', media: dentro };
       await chiudi(r2);
     }
     return niente(NON_MEDIA(url));
