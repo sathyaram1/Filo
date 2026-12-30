@@ -820,13 +820,13 @@
         inviando = false;
         sendBtn.disabled = false;
         if (suiAllegati === null) { premuto = null; return; }
-        // Che una GIF parte ferma si legge prima dell'invio, anche se «Invia» è arrivato prima che Filo lo sapesse.
-        if (images.some((x) => x.avviso && !visti.has(x))) {
-          premuto = null;
-          fermato = true;
-          aggiornaStato(suiAllegati);
-          return;
-        }
+      }
+      // Che una GIF parte ferma si legge prima dell'invio, anche se «Invia» è arrivato prima dell'avviso o insieme.
+      if (images.some((x) => x.avviso && !visti.has(x))) {
+        premuto = null;
+        fermato = true;
+        aggiornaStato(suiAllegati);
+        return;
       }
       const text = textEl.value.trim();
       const wantShot = shotArmed || hasAnyDrawing();
