@@ -361,7 +361,7 @@
   }
   let seguito = null;
   const guarda = new MutationObserver(() => {
-    const a = aiuto();
+    const a = pannelloAiuto();
     if (a && a !== seguito) {
       seguito = a;
       guarda.observe(a, { attributes: true, attributeFilter: ['class', 'style'] });
