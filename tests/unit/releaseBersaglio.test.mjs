@@ -4,8 +4,9 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { scegli, numeroScritto } from '../../scripts/release-bersaglio.mjs';
+import { scegli, numeroScritto, registroVero } from '../../scripts/release-bersaglio.mjs';
 
 let dir;
 let uscito;
