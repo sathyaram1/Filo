@@ -55,20 +55,14 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
 
     // --- Dai messaggi ---
 
-    suspend fun accogli(voci: List<DaLeggere>, letti: Map<Int, List<Letto>>) = unoAllaVolta.withLock {
-        val nati = mutableMapOf<Int, String>()
-        voci.forEachIndexed { i, v ->
-            for (l in letti[i].orEmpty()) {
-                val numero = l.di?.drop(1)?.toIntOrNull()?.minus(1) ?: -1
-                val chiave = if (l.di?.first() == 'n') nati[numero] else v.aperti.getOrNull(numero)?.chiave
-                // Solo dalla stessa conversazione: chi altro scrive non sposta e non disdice niente.
-                val suo = chiave?.let { tabella.leggi(it) }?.takeIf { it.chat == chatDi(v.riga) }
-                val nato = when {
-                    l.tipo == Letto.Tipo.DISDICE -> suo?.also { disdici(it) }
-                    suo != null && l.tipo == Letto.Tipo.CAMBIA -> sposta(suo, l, v)
-                    else -> nuovo(l, v)
-                }
-                if (nato != null) nati.putIfAbsent(i, nato.chiave)
+    /** Sposta e disdice solo ciò che è nato nella stessa conversazione: fra quelli di [v] non c'è altro. */
+    suspend fun accogli(v: DaLeggere, letti: List<Letto>) = unoAllaVolta.withLock {
+        for (l in letti) {
+            val suo = l.di?.drop(1)?.toIntOrNull()?.let { v.aperti.getOrNull(it - 1) }?.let { tabella.leggi(it.chiave) }
+            when {
+                l.tipo == Letto.Tipo.DISDICE -> suo?.let { disdici(it) }
+                suo != null && l.tipo == Letto.Tipo.CAMBIA -> sposta(suo, l, v)
+                else -> nuovo(l, v)
             }
         }
     }
