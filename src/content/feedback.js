@@ -159,10 +159,8 @@
     setShellDim(true);
     // Abbandonando la pagina senza close() il content script muore e il velo della shell resterebbe
     // appeso: va chiesto di toglierlo. Se «Invia» era già premuto, la segnalazione parte lo stesso (#1664.2).
-    aggancia(window, 'pagehide', () => {
-      setShellDim(false);
-      if (premuto) parteSenzaRiquadro();
-    }, { once: true });
+    vaVia = () => { setShellDim(false); if (premuto && activeRoot === root) parteSenzaRiquadro(); };
+    aggancia(window, 'pagehide', vaVia, { once: true });
     const staccaZoom = Popup?.attachZoomCompensation?.(root);
     if (typeof staccaZoom === 'function') stacchi.push(staccaZoom);
     // Stacking dei popup: sopra i box aperti prima, sotto quelli dopo. Il menu del tasto destro ha
