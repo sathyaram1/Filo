@@ -168,7 +168,7 @@ object Browser : Area {
             scelta(
                 servizi, LIVELLO, Livello.entries, Livello::nome, Posto.COSA_VEDE_FILO, "Quanto Filo manda ai modelli",
                 "Il testo di una pagina parte solo quando chiedi qualcosa su di lei. «${Livello.ANTICIPO.nome}»: parte subito. «${Livello.DELICATE.nome}»: su posta ed enti pubblici chiede prima. «${Livello.SEMPRE.nome}»: chiede su ogni pagina. " +
-                    "Su banche, sanità, pagine con una password e in incognito chiede sempre. Password e numeri di carta non partono mai.",
+                    "Su banche, sanità, pagine con una password e in incognito chiede sempre. Password, codici di accesso e numeri di carta non partono mai.",
             ),
             scelta(
                 servizi, RICHIUDI, Richiudi.entries, Richiudi::nome, Posto.CASA, "Richiudi le pagine dopo",
