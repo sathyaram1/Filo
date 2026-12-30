@@ -102,8 +102,9 @@ class TestoToccato private constructor(val testo: String) {
                 when {
                     valore.text.isBlank() -> Unit
                     perche != null -> BasicText(perche, Modifier.padding(horizontal = Tema.margine, vertical = 4.dp), style = Tema.testoTenue)
-                    manda != null -> RigaDiTesto(manda, comando = true, intera = true) { alManda(TestoToccato(valore.text)) }
-                    altrimenti != null -> RigaDiTesto(altrimenti, comando = true, intera = true) { alAltrimenti(valore.text) }
+                    // Il fondo colorato non arriva al bordo dello schermo: tiene il margine del testo.
+                    manda != null -> RigaDiTesto(manda, Modifier.padding(end = Tema.margine), comando = true, intera = true) { alManda(TestoToccato(valore.text)) }
+                    altrimenti != null -> RigaDiTesto(altrimenti, Modifier.padding(end = Tema.margine), comando = true, intera = true) { alAltrimenti(valore.text) }
                 }
             }
         }
