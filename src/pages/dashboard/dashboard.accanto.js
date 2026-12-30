@@ -76,7 +76,7 @@ function minutiCliccabili() {
       let fin = 0;
       for (const m of n.data.matchAll(MINUTO)) {
         // Un'ora del giorno non diventa un minuto: dove si sa quanto dura il video.
-        if (r?.durata && suo === r.video && L.secondi(m[0]) > r.durata) continue;
+        if (suo.durata && L.secondi(m[0]) > suo.durata) continue;
         const s = document.createElement('span');
         s.className = 'dash-minuto';
         s.dataset.video = suo;
