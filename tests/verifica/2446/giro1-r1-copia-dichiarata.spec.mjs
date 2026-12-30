@@ -35,6 +35,8 @@ function git(dir, ticket, ...args) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('FILO_')));
   if (ticket) env.FILO_ROUTINE_TICKET = ticket;
   Object.assign(env, { GIT_EDITOR: 'true', GIT_COMMITTER_DATE: new Date(ora).toISOString() });
+  // Un commit nato adesso ha le due date uguali: se no la traccia lo prende per una copia.
+  if (args[0] === 'commit' && !args.includes('--amend')) env.GIT_AUTHOR_DATE = env.GIT_COMMITTER_DATE;
   return execFileSync('git', args, { cwd: dir, encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
