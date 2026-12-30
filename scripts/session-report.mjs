@@ -958,9 +958,9 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
       const scaduta = s >= SCADENZA_CACHE_S;
       sommaCausa(rep.rewarm.perCausa, causa.strumento, { turni: 1, tok: riscritti, usd: voce.usd, s, scaduti: scaduta ? 1 : 0, scadutiUsd: scaduta ? voce.usd : 0 });
     }
-    rep.maxContextTokens = Math.max(rep.maxContextTokens, input + cw + cr);
+    rep.maxContextTokens = Math.max(rep.maxContextTokens, contesto);
     const ci = contestoInizialeDi(rep);
-    if (rep.turns === 1 && !continua) ci.primo = contestoDellaPrima(primaDelBiglietto, contesto);
+    if (rep.turns === 1 && !contestoPrima) ci.primo = contestoDellaPrima(primaDelBiglietto, contesto);
     if (id === idDopoRuolo) ci.ruolo = contesto;
     const perModello = perModelloDi(rep);
     const pm = perModello[chiaveSicura(model)] || (perModello[chiaveSicura(model)] = { usd: 0, turni: 0 });
