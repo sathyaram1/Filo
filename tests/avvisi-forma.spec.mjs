@@ -168,7 +168,23 @@ async function homeConTesto(app, scala) {
   return home;
 }
 
-async function provaVolo(app, shell, scala) {
+// Dove si vede un avviso dell'angolo, nei punti della home che gli sta sotto.
+async function postoNellAngolo(app, vista, testo) {
+  const r = await vista.locator('.shell-notif.show', { hasText: testo }).evaluate((n) => {
+    const b = n.getBoundingClientRect();
+    return { left: b.left, top: b.top, width: b.width, height: b.height };
+  });
+  const scarto = await app.evaluate(({ BrowserWindow }) => {
+    const viste = BrowserWindow.getAllWindows().find((w) => w._filoTabs).contentView.children.filter((v) => v.webContents);
+    const di = (re) => viste.find((v) => re.test(v.webContents.getURL()) && v.getVisible() && v.getBounds().width).getBounds();
+    const a = di(/avvisi/);
+    const h = di(/^filo:\/\/newtab/);
+    return { x: a.x - h.x, y: a.y - h.y };
+  });
+  return { left: r.left + scarto.x, top: r.top + scarto.y, width: r.width, height: r.height };
+}
+
+async function provaVolo(app, shell, avvisi, scala, { sopra = null } = {}) {
   const home = await homeConTesto(app, scala);
   // Il volo fermato in tre istanti: partenza, arrivo e metà, dove resta per la schermata.
   await home.evaluate(() => {
