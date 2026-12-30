@@ -270,7 +270,7 @@
     const chiesto = soloAlnum(richiesta);
     let tipo = '';
     const valori = [];
-    for (const s of trovati(testo)) {
+    for (const s of trovati(testo, letti)) {
       const v = soloAlnum(s.valore);
       // Il CVV ha tre cifre: lì vale solo come parola intera di ciò che ha scritto l'utente.
       const suo = v.length >= 4 ? chiesto.includes(v) : v.length === 3 && new RegExp(`(?<![A-Za-z0-9])${v}(?![A-Za-z0-9])`, 'i').test(richiesta);
