@@ -115,6 +115,7 @@ async function azioneInviaFeedback(action, {
       const p = globalThis.SN_ALLEGATI_SEGNALAZIONE.payload(payload, pronte);
       if (p.errore) return { executed: false, kept: false, output: { error: p.errore } };
       payload = p.payload;
+      if (Array.isArray(action._allegatiFermi)) fermi = pronte.filter((v) => action._allegatiFermi.includes(v.id)).map((v) => v.nome);
     }
     // La rilettura L0 (#1403.1) vale anche qui: dopo l'OK il riquadro di conferma la ripropone con l'avviso, e un
     // secondo sì («Manda così») arriva con `senzaRilettura`. Al modello e al diario vanno solo le frasi, mai i pezzi.
