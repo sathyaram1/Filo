@@ -378,8 +378,12 @@ const PULISCI = {
     const a = numero(x && x.a);
     return da !== null && a !== null && a > da ? { da, a } : undefined;
   },
-  segni: (x) => (Array.isArray(x) && x.length <= SEGNI_MAX
-    ? x.map((s) => ({ t: numero(s && s.t) ?? 0, nome: parole(s && s.nome, 300) })).sort((a, b) => a.t - b.t) : undefined),
+  segni: (x) => {
+    const lista = (y) => (Array.isArray(y) ? y : []).slice(0, SEGNI_MAX).map((s) => ({ t: numero(s && s.t) ?? 0, nome: parole(s && s.nome, 300) }));
+    return x && typeof x === 'object' ? { togli: lista(x.togli), metti: lista(x.metti) } : undefined;
+  },
+  // La domanda scritta a metà nella casella.
+  domanda: (x) => parole(x, 100000),
   onda: (x) => (x && typeof x.punti === 'string' && x.punti.length < 4e6 && numero(x.alSecondo, 1000) ? { punti: x.punti, alSecondo: x.alSecondo } : undefined),
   // Una correzione cambia una frase sola: intanto la trascrizione può averne aggiunte altre.
   frase: (x) => (x && numero(x.da) !== null ? { da: x.da, testo: parole(x.testo, 5000), corretta: x.corretta === true } : undefined),
