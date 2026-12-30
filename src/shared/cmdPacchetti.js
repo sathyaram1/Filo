@@ -390,11 +390,8 @@
     // che una shell esegue (`npx -c "…"`).
     const out = { catalogo, nomi: [], indirizzi: [], registro: registro && (autoreDi(registro) || registro), progetto: false, locali: [], lancio, argomenti: [], comandi: [], opzioniIgnote: prima, cartella };
     const aggiungi = (p) => {
-      // `nome@file:cartella` somiglia a `utente@computer:percorso`: come indirizzo l'autore era «file» per ogni cartella.
-      const daCartella = /^(?:@?[\w./-]+@)?file:/i.test(p);
-      if (!daCartella && INDIRIZZO.test(p)) out.indirizzi.push(autoreDi(p));
-      else if (daCartella || LOCALE.test(p) || p === '.') { out.progetto = true; out.locali.push(p); }
-      else if (catalogo === 'npm' && /^[\w.-]+\/[\w.-]+(?:#.*)?$/.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`);
+      if (eIndirizzo(catalogo, p)) out.indirizzi.push(eDiGithub(catalogo, p) ? `github.com/${p.split('/')[0].toLowerCase()}` : autoreDi(p));
+      else if (DA_CARTELLA.test(p) || LOCALE.test(p)) { out.progetto = true; out.locali.push(p); }
       else out.nomi.push(nomeDi(catalogo, p));
     };
     let daOpzione = false;
