@@ -848,60 +848,6 @@
     ];
   }
 
-  // ── ciò che esce ───────────────────────────────────────────────────────────
-  async function salvaCopia(cosa = 'tutto') {
-    const usciti = [];
-    try {
-      if (cosa === 'tutto' || cosa === 'audio') {
-        if (d.manca) { if (cosa === 'audio') throw new Error('manca'); } else {
-          A.scarica(await (await fetch(A.indirizzo(d.id))).blob(), d.nome);
-          usciti.push('l\'audio');
-        }
-      }
-      if (cosa !== 'audio' && frasi().length) {
-        const minuti = cosa === 'minuti';
-        A.scarica(new Blob([`${L.testoDi(frasi(), { minuti })}\n`], { type: 'text/plain;charset=utf-8' }), `${titolo()}.txt`);
-        usciti.push(`il testo${minuti ? ' coi minuti' : ''}${frasi().some((f) => f.corretta) ? ', con le tue correzioni' : ''}`);
-      }
-      A.avviso(`Copia nei Download: ${usciti.join(' e ')}.${(S.velocita || 1) !== 1 && usciti[0] === 'l\'audio' ? ' La velocità cambia solo l\'ascolto, il file resta a 1×.' : ''}`);
-    } catch (_) { A.avviso('Non sono riuscito a salvare la copia.', { label: 'Riprova', fn: () => salvaCopia(cosa) }); }
-  }
-
-  // Un pezzo si trascina fuori solo se il suo file è già pronto: il trascinamento non aspetta.
-  let pezzo = null;
-  let attesaPezzo = null;
-  const nomePezzo = (p) => `${titolo()} ${L.tempo(p.da)}-${L.tempo(p.a)}`.replace(/:/g, '.') + '.wav';
-  function preparaPezzo() {
-    clearTimeout(attesaPezzo);
-    if (pezzo) { URL.revokeObjectURL(pezzo.url); pezzo = null; }
-    const p = S.ripeti;
-    if (p && p.a - p.da <= 600) attesaPezzo = setTimeout(() => filePezzo().catch(() => {}), 500);
-  }
-  async function filePezzo() {
-    const p = S.ripeti;
-    if (pezzo && pezzo.da === p.da && pezzo.a === p.a) return pezzo;
-    const blob = await A.wavDi(d.id, durata(), p.da, p.a);
-    if (S.ripeti !== p) throw new Error('cambiato');
-    pezzo = { ...p, blob, url: URL.createObjectURL(blob) };
-    return pezzo;
-  }
-  async function salvaPezzo() {
-    const p = S.ripeti;
-    try { A.scarica((await filePezzo()).blob, nomePezzo(p)); A.avviso(`Il pezzo ${L.tempo(p.da)}–${L.tempo(p.a)} è nei Download.`); } catch (_) { A.avviso('Non sono riuscito a salvare il pezzo.', { label: 'Riprova', fn: salvaPezzo }); }
-  }
-  const testoPezzo = (p) => {
-    const f = frasi().filter((x) => x.da < p.a - 0.1 && x.a > p.da + 0.1);
-    return f.length ? `«${L.testoDi(f)}» (${titolo()}, ${L.tempo(p.da)}–${L.tempo(p.a)})` : `${titolo()}, ${L.tempo(p.da)}–${L.tempo(p.a)}`;
-  };
-  function copiaPezzo() { A.copia(testoPezzo(S.ripeti)); }
-  function portaFuori(e) {
-    const p = S.ripeti;
-    if (!p) { e.preventDefault(); return; }
-    e.dataTransfer.setData('text/plain', testoPezzo(p));
-    if (pezzo) e.dataTransfer.setData('DownloadURL', `audio/wav:${nomePezzo(p)}:${pezzo.url}`);
-    e.dataTransfer.effectAllowed = 'copy';
-  }
-
   // ── chi ascolta da un'altra pagina ─────────────────────────────────────────
   let raccontatoAlle = 0;
   function racconta({ salto = false } = {}) {
