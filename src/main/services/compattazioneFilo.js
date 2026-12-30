@@ -312,7 +312,6 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
         inAttesa.push(p);
         continue;
       }
-      if (!origine.length && !tuttoIlPezzo) tuttoIlPezzo = await eventiDeiMessaggi(pezzo.map((x) => FC().chiave(x)));
       try {
         // `annuncio`: dove la chat dice «Ho imparato» (#1835.1), al più recente dei messaggi che la dicono o in fondo al pezzo.
         const suoi = pezzo.filter((x) => m.fonti.includes(FC().chiave(x)));
