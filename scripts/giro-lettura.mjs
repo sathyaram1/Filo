@@ -457,7 +457,7 @@ export function materialeVero(ticket, { root = ROOT, leggiTesto = null, leggiSch
       const r = await schede(ticket, { numeri: conScheda, testi: false, schede: true });
       for (const v of (r && r.ok && r.voci) || []) {
         const n = SS.numeroPulito(String(v.num || ''));
-        if (n && v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'schede', `${n}.json`), `${JSON.stringify(SS.campiDellAgente(v.scheda), null, 1)}\n`);
+        if (n && v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'schede', `${n}.json`), schedaConData(v.scheda));
       }
     }
     // La fila per i doppioni (§ 3.6): schede e testi in una lettura sola; un testo che non arriva lo sostituisce la scheda.
