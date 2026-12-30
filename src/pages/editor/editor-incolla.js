@@ -29,6 +29,7 @@
     function htmlDi(range) {
       const box = document.createElement('div');
       box.appendChild(range.cloneContents());
+      box.querySelectorAll('.ed-collapse-toggle').forEach((b) => b.remove());
       return box.innerHTML;
     }
     // Qualcosa dell'utente, testo o immagine, in questo pezzo di blocco.
