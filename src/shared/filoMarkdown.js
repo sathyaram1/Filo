@@ -185,17 +185,8 @@
       if (!/<\/svg\s*>$/i.test(m)) return '';
       return S2 + (ctx.immagini.push(immagineSvg(m)) - 1) + S3;
     });
-    const ultimoCapo = t.lastIndexOf('\n');
-    const coda = t.slice(ultimoCapo + 1);
-    const { aperte } = graffe(coda);
-    const insieme = new Set(aperte);
-    const prima = aperte.find((i) => coda[i + 1] === '{' && insieme.has(i + 1));
-    if (prima != null) {
-      const resto = coda.slice(prima + 2);
-      const barra = resto.indexOf('|');
-      if (barra > 0) t = t.slice(0, ultimoCapo + 1) + coda.slice(0, prima) + resto.slice(0, barra).replace(/^pagina:\s*/i, '');
-    }
-    return t;
+    const aperto = marcatoreAperto(t);
+    return aperto ? t.slice(0, aperto.inizio) + t.slice(aperto.da, aperto.barra) : t;
   }
 
   const nuovoCtx = (fonti = null) => ({ defs: [], immagini: [], prof: 0, fonti });
