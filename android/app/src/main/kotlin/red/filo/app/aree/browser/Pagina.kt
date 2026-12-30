@@ -316,8 +316,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         if (quale.toHttpUrlOrNull() == indirizzo.toHttpUrlOrNull()) restaDovEra()
         _vista.value?.evaluateJavascript(Sonda.ASCOLTA, null)
         val r = rimessa
-        if (r == null) return guardaFraPoco()
         rimessa = null
+        if (r == null || !r.vaBeneA(quale)) return guardaFraPoco()
         rimettendo = ambito.launch { rimetti(r) }.also { it.invokeOnCompletion { rimettendo = null } }
     }
 
