@@ -16,6 +16,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import red.filo.app.comune.Copertura
 import red.filo.app.comune.SenzaAree
 
 /** Le regole che decidono dove si va, cosa parte verso il modello, e cosa un sito non può ottenere. */
