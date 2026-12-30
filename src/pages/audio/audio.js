@@ -279,7 +279,7 @@
       await prepara(mia, () => { if (el.paused && !fermoDalle) parti(); });
       if (mia !== apertura) return false;
     }
-    if (imp.trascriviDaSolo && tipo() === 'parlato' && !S.testo && !S.nonMandare && !corso) trascrivi();
+    if (imp.trascriviDaSolo && tipo() === 'parlato' && !(S.testo && S.testo.completo) && !S.nonMandare && !corso) trascrivi();
     return true;
   }
 
