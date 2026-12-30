@@ -13,10 +13,11 @@
   };
 
   // strumenti: { [id]: { icona, nome?(), hover?(), clic(), destro?() → [[etichetta, fn, verbo?] | { label, icona, onClick }], pronto?() → bool, acceso?() → bool,
-  //                      scritta?() → testo al posto dell'icona, riquadro?(host) → { fuoco?, chiudi?, aggiorna? } } }.
-  // Con `riquadro` il clic lo apre e lo richiude. `apriMenu(x, y, voci, nodo)`: il menu della pagina, se ha voci che sono
-  // valori da scegliere; allora `destro` può dare le voci nella forma di quel menu.
-  function crea({ app, colonna, fianco = document.createElement('div'), strumenti, suFianco = () => {}, apriMenu = null }) {
+  //                      riquadro?(host) → { fuoco?, chiudi?, aggiorna? } } }. Con `riquadro` il clic lo apre e lo richiude; `testo?()` sta al
+  //                      posto dell'icona (la velocità di un video).
+  // Per chi sta in un'ombra chiusa sopra un sito (il lettore video): `radice` è l'ombra, `memoria` { stato, mossa(op) → stato }
+  // parla col main al posto suo, `vale(e)` scarta i gesti finti, `vesti(bottone, id)` aggiunge i segni della pagina.
+  function crea({ app, colonna, fianco = document.createElement('div'), strumenti, suFianco = () => {}, radice = document, memoria = null, vale = () => true, vesti = () => {} }) {
     const P = global.SN_PANNELLI_APP;
     let stato = P.normalizza(app, null);
     let aperto = '';
