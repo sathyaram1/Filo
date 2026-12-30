@@ -482,7 +482,7 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
       if (sorgente === sorgenteNota) return { ...preso, gia: true };
       await controlla();
       if (r.base64) return { ...preso, byte: Buffer.from(r.base64, 'base64') };
-      return { ...preso, byte: await byteDallaScheda({ sender: { wc, url: wc.getURL(), win: aperta.win }, url: r.src, politiche: [] }, signal) };
+      return { ...preso, byte: await byteDallaScheda({ sender: { wc, url: wc.getURL(), win: aperta.win }, url: r.src, politiche: [] }, signal, avanza) };
     }
   }
   let host = '';
