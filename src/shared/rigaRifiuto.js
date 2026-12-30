@@ -40,9 +40,10 @@
 
   // → true se la segnalazione è partita, false se l'utente ha detto no o non è andata (e allora lo dice).
   // `bozza.testo`: il testo come l'utente lo ha corretto, che resta anche se poi annulla.
-  async function segnala(d, bozza) {
+  // `chat`: la conversazione del no, da cui il main sa cosa era stato letto prima.
+  async function segnala(d, bozza, chat) {
     const Conferma = global.SN_CONFERMA_AZIONE;
-    let action =R().segnalazione(d);
+    let action = R().segnalazione(d);
     const GUASTO = 'Non sono riuscito a mandarla. Riprova fra poco.';
     // Le parole corrette nel riquadro sono dell'utente, e il main lo deve sapere: un segreto scritto da lui si conferma.
     let parole = [];
