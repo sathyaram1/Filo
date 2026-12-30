@@ -146,6 +146,7 @@
         voci.push({ testo: '🤝 Togli fiducia', titolo: titoloTogliFiducia(fb), azione: () => { if (pagina.selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, false); } });
       }
       voci.push(...altre(fb));
+      if (pagina.isAdmin) voci.push(voceSicurezza(fb));
       if (num) {
         voci.push({
           testo: `Copia #${num}`,
