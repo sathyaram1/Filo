@@ -30,14 +30,18 @@ function fraseSenzaRiquadro(d) {
     + (uno ? 'Se serve, mandalo con un altro feedback.' : 'Se servono, mandali con un altro feedback.');
 }
 
-/** Toglie la bozza partita, se è ancora quella: intanto un altro riquadro può averne scritta una nuova. Ritorna true se l'ha tolta. */
+/** Toglie la bozza partita, se è ancora quella: intanto un altro riquadro può averne scritta una nuova. */
 async function togliBozza(payload, storage = require('../shim/storage')) {
   const chiave = chiaveRimessa(payload && payload.url, BOZZA);
-  if (!chiave) return false;
+  if (!chiave) return;
   const letto = await storage.get([chiave]);
-  if (String((letto && letto[chiave]) || '').trim() !== String(payload.text || '').trim()) return false;
-  await storage.remove([chiave]);
-  return true;
+  if (String((letto && letto[chiave]) || '').trim() === String(payload.text || '').trim()) await storage.remove([chiave]);
+}
+
+/** I riquadri che leggono la stessa bozza di `url`: il testo scritto in un sito non si manda a un altro. PURA. */
+function stessaBozza(url) {
+  const chiave = chiaveRimessa(url);
+  return (altro) => !!chiave && chiaveRimessa(altro) === chiave;
 }
 
 // La stessa regola del riquadro che lo rimette nel campo: una sola, in SN_FEEDBACK.
