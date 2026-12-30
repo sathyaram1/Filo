@@ -160,6 +160,8 @@ async function salvaCopia(id, { testo, formato, originale: orig = false, nome = 
   if (!r || r.canceled || !r.filePath) return { ok: false, annullato: true };
   try {
     await fs.promises.writeFile(r.filePath, orig ? o.buffer : Formato.codifica(String(testo ?? ''), formato).buffer);
+    if (!orig) R.segnaModificata(v.percorso, false);
+    if (segui) return { percorso: r.filePath, ...(await registra(r.filePath)) };
     return { ok: true, percorso: r.filePath, nome: path.basename(r.filePath) };
   } catch (e) { return { ok: false, motivo: motivoDaErrore(e) }; }
 }
