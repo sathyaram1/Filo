@@ -470,7 +470,7 @@ export function causaDelTratto(t) {
 
 /**
  * Una voce di rewarm nel conto per causa: turni, token, dollari, secondi d'attesa, e quanti e quanto dopo un'attesa oltre
- * la durata della cache (gli altri sono contesto cresciuto in un colpo). Muta `perCausa`. PURA.
+ * la durata della cache (gli altri hanno riscritto senza che scadesse, come una compattazione). Muta `perCausa`. PURA.
  */
 function sommaCausa(perCausa, causa, v) {
   const k = chiaveSicura(causa);
