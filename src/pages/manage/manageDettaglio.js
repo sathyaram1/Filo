@@ -11,7 +11,7 @@
       updateTabCounts, rimettiIntero, ridisegnaRispettandoLaBozza, dettaglioDaRileggere, completaDettaglio,
       statoLeggibile, formatDate, esc, senderLabel, senderKeyOf, leggiSegno, fermoRestaLocale, workStateHtml,
       aggiungiDichiara, reflectAssorbite, renderThread, renderActions, disegnaSegnoTestata, setClarifyMsg, collassaFrase,
-      riflettiFrase, setUserNoteMsg, rispostaOfferta, reflectAttese, reflectFiducia, sendToMain, renderList,
+      riflettiFrase, setUserNoteMsg, rispostaOfferta, reflectAttese, reflectFiducia, reflectSicurezza, sendToMain, renderList,
     } = pagina;
 
     const mgDetailHead  = document.getElementById('mgDetailHead');
