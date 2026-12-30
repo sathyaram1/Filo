@@ -9,7 +9,7 @@ const elementoDi = (rif) => {
 };
 
 // Sul PC queste scritte non hanno un genere loro: fuori da un modulo «Accetto» parte libero. Qui chiedono sempre.
-const CANCELLA = /\b(elimina(re)?|cancella(re)?|rimuovi|svuota|disdici|disdire|disattiva|annulla (la |il |l'|tutt[ei] )?(prenotazion|ordin|abbonament|appuntament|iscrizion)[a-z]*|chiudi (l'|il )?account|delete|remove|erase|unsubscribe|deactivate|cancel (my |your |the )?(booking|order|subscription|reservation|appointment|membership)|loschen|entfernen|kundigen|stornieren|supprimer|effacer|eliminar|borrar)\b/;
+const CANCELLA = /\b(elimina(re)?|cancella(re)?|rimuovi|svuota|disdici|disdire|disattiva|(sposta|metti|butta) nel cestino|cestina|annulla (la |il |l'|tutt[ei] )?(prenotazion|ordin|abbonament|appuntament|iscrizion)[a-z]*|chiudi (l'|il )?(account|conto)|delete|remove|erase|move to (trash|bin)|unsubscribe|deactivate|cancel (my |your |the )?(booking|order|subscription|reservation|appointment|membership)|loschen|entfernen|kundigen|stornieren|supprimer|effacer|eliminar|borrar)\b/;
 const CONDIZIONI = /\b(accett[a-z]*|acconsent[a-z]*|autorizzo|presto il consenso|do il consenso|d'accordo|dichiaro|agree|accept|allow all|i consent|zustimmen|akzeptieren|einverstanden|accepter|j'accepte|acepto|aceptar)\b/;
 const NON_ACCETTA = /\b(non accett[a-z]*|senza accettare|without accepting|rifiut[a-z]*|reject|decline)\b/;
 const MANDA = /\b(invia(re)?|manda(re)?|rispondi|commenta|pubblica(re)?|send|reply|post|publish|comment|senden|envoyer|enviar)\b/;
@@ -17,7 +17,56 @@ const MESSAGGIO = /\b(messaggi[oa]?|message|email|mail|commento|comment)\b/;
 // Un link che conferma o manda fa partire qualcosa col solo aprirsi.
 const LINK_CHE_FA = /^(conferma(re)?|confirm|invia|send|submit|attiva|activate)\b/;
 
+// Fuori da un modulo la pagina non dice cosa fa un tasto, e l'elenco di ciò che impegna non finirebbe mai: parte senza chiedere
+// solo ciò che di sicuro guarda o si sposta. Un nome che non sta qui sotto chiede.
+const GUARDA = /^(vedi|mostra(mi)?|visualizza|guarda|leggi|scopri|cerca|trova|filtra|nascondi|espandi|riduci|comprimi|ingrandisci|carica (altr[aeio]|di piu)|(verifica|controlla) (la )?disponibilita|torna|indietro|scorri|ordina per|confronta|scarica|stampa|applica (i )?filtri|view|show|see|read|discover|search|find|filter|hide|expand|collapse|zoom|load more|check availability|(go )?back|sort by|compare|download|print|learn more|apply filters)\b/;
+const SI_SPOSTA = /^(menu|altro|altri|dettagli|info|informazioni|filtri|mappa|lista|elenco|calendario|galleria|foto|apri|precedente|oggi|domani|stasera|home|salta|no|non ora|piu tardi|no,? grazie|modifica|chiudi( (la |il |l')?(finestra|menu|avviso|banner))?|apri (il |la |i |l')?(menu|mappa|filtri|calendario|dettagli)|more|less|details|filters|map|list|calendar|gallery|photos|open|previous|today|tomorrow|skip|not now|later|no,? thanks|edit|close|dismiss)$/;
+// Porta avanti quasi sempre, ma accanto a un importo può essere l'ultimo passo.
+const AVANTI = /^((avanti|continua|prosegui|procedi|successiv[ao]|pagina successiva|ok|okay|ho capito|capito|applica|vai|next|next page|continue|got it)$|(scegli|seleziona|select|choose)\b)/;
+const ALTRO_INSIEME = /[&+]| (e|ed|and|und|et|y) |interess/;
+const MESI = '(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic|jan|may|jun|jul|aug|sep|oct|dec)[a-z]*';
+const UNA_MISURA = new RegExp([
+  '[×✕✖x‹›<>«»←→+−–-]', '[\\d\\s.:/–+-]*\\d[\\d\\s.:/–+-]*', '(ore |alle )?\\d{1,2}[:.]\\d{2}( ?(am|pm)| disponibile| \\d+ (posti|tavoli))?',
+  `((lun|mar|mer|gio|ven|sab|dom|mon|tue|wed|thu|fri|sat|sun)[a-z]*\\.?,? ?)?\\d{1,2}( ${MESI}\\.?)?( \\d{4})?`,
+  '(eu |it )?(x{0,3}s|m|x{0,4}l)', '\\d+\\+? (person[ae]|ospit[ei]|adult[io]|bambin[io]|nott[ei]|post[io]|guests?|people|adults?|nights?|children)',
+].map((x) => `^${x}$`).join('|'));
+const RIFIUTA = /^(rifiuta|rifiuto|nega|solo (i )?necessari|reject|decline|only necessary|necessary only)( tutt[io]| all)?( i cookie| cookies)?$/;
+
+const testoDi = (el) => String((el && (el.innerText || el.textContent)) || '').replace(/\s+/g, ' ').trim();
 const nomeVisto = (el) => String(el.innerText || el.value || '').replace(/\s+/g, ' ').trim();
+
+function importoAccanto(el) {
+  for (let x = el, i = 0; x && i < 6; x = x.parentElement, i++) {
+    const t = testoDi(x);
+    if (t.length > 300) return false;
+    if (R.PREZZO_TESTO.test(t)) return true;
+  }
+  return false;
+}
+
+function rifiutaICookie(el, scritta) {
+  if (!RIFIUTA.test(scritta)) return false;
+  const avviso = el.closest('[id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i], [role="dialog"], dialog');
+  return /cookie/i.test(scritta) || /cookie/i.test(testoDi(avviso));
+}
+
+function siSposta(el, tr, scritta) {
+  if (tr.campo || /^(range|color|file)$/.test(tr.tag === 'input' ? tr.tipo : '')) return true;
+  if (tr.tag === 'a' && !el.hasAttribute('onclick')) {
+    const qui = location.href.split('#')[0];
+    const [la, dentro] = tr.href.split('#');
+    if (/^https?:/i.test(la) && la !== qui) return true;
+    if (dentro && la === qui && document.getElementById(decodeURIComponent(dentro))) return true;
+  }
+  if (tr.espande || el.hasAttribute('aria-haspopup')) return true;
+  if (!scritta) return false;
+  if (/^(tab|option|radio|menuitemradio|checkbox|slider)$/.test(tr.ruolo)) return true;
+  if (R.PREZZO_TESTO.test(scritta)) return false;
+  // Un modulo che manda ha già il suo genere: qui arrivano solo le ricerche.
+  if (tr.inviaModulo || UNA_MISURA.test(scritta) || rifiutaICookie(el, scritta)) return true;
+  if (ALTRO_INSIEME.test(scritta)) return false;
+  return GUARDA.test(scritta) || SI_SPOSTA.test(scritta) || (AVANTI.test(scritta) && !importoAccanto(el));
+}
 
 function siVede(el) {
   const V = regoleVisibilita();
@@ -26,7 +75,7 @@ function siVede(el) {
   return V.stile(el).visibility === 'visible' && r.width > 0 && r.height > 0;
 }
 
-function genereDi(tr, nome, valori) {
+function genereDi(el, tr, nome, valori) {
   const g = R.classifica(tr);
   const scritta = R.norma(nome);
   const scrive = tr.campo && !/^(select|checkbox|radio)$/.test(tr.campo.tipo);
@@ -37,14 +86,14 @@ function genereDi(tr, nome, valori) {
   if (MANDA.test(scritta) && (MESSAGGIO.test(scritta) || valori.some((v) => v.lungo))) return 'messaggio';
   if (g.costo > 0) return g.genere;
   if (tr.tag === 'a' && LINK_CHE_FA.test(scritta)) return 'invio';
+  if (siSposta(el, tr, scritta)) return 'naviga';
   // Un'icona senza nome può fare qualunque cosa: il modello la vede vuota, e l'utente deve saperlo.
-  if (!scritta && !tr.campo && !tr.href && !tr.espande) return 'ignoto';
-  return 'naviga';
+  return scritta ? 'invio' : 'ignoto';
 }
 const LIBERI = ['naviga', 'carrello'];
 
-// Cosa fa premere `rif`, o cambiarlo: tutto ciò che va scritto nella conferma, e la sua impronta.
-function guarda(rif) {
+// Cosa fa premere `rif`, o scriverci `testo`: tutto ciò che va scritto nella conferma, e la sua impronta.
+function guarda(rif, testo) {
   const r = motore({ op: 'tratti', rif });
   if (!r.ok) return r;
   const el = elementoDi(rif);
@@ -57,12 +106,14 @@ function guarda(rif) {
   const p = motore({ op: 'riassunto', rif });
   const valori = tr.campo ? [] : p.valori;
   const lunghi = document.querySelector('textarea, [contenteditable]') && valori.some((v) => v.valore.length > 40 || /\s\S+\s/.test(v.valore));
-  const genere = genereDi(tr, nome, valori.map((v) => ({ ...v, lungo: lunghi })));
+  const genere = genereDi(el, tr, nome, valori.map((v) => ({ ...v, lungo: lunghi })));
   const conto = R.scontrino(tr);
   const qui = location.hostname;
   let verso = '';
   try { verso = p.verso && tr.inviaModulo ? new URL(p.verso).hostname : ''; } catch (_) {}
-  const chiede = !LIBERI.includes(genere);
+  // Togliere una spunta non accetta niente, se il sito non manda qualcosa appena cambia.
+  const spegne = testo != null && !!tr.campo && /^(checkbox|radio)$/.test(tr.campo.tipo) && !tr.alCambio && R.spegne(testo);
+  const chiede = !LIBERI.includes(genere) && !spegne;
   const d = chiede && !tr.campo ? tr.destinatari : null;
   // Uno solo la regola del PC non lo dice: qui sì, se non si legge già fra i valori.
   const uno = d && d.quanti === 1 && !valori.some((v) => R.norma(v.valore).includes(R.norma(d.indirizzi[0]))) ? `Va a ${d.indirizzi[0]}` : '';
@@ -75,7 +126,7 @@ function guarda(rif) {
   };
   const link = tr.tag === 'a' && /^https?:/i.test(tr.href) ? tr.href : '';
   return {
-    ok: true, ...detto, impronta: JSON.stringify([qui, detto]), riservato: r.credenziale, link,
+    ok: true, ...detto, qui, impronta: JSON.stringify([qui, detto]), riservato: r.credenziale, link,
     altrove: !!link && /^_(blank|new)$|^[^_]/i.test(String(el.getAttribute('target') || '')), scelta: !!tr.campo && /^(select|checkbox|radio)$/.test(tr.campo.tipo),
     vede: siVede(el), spento: !!el.disabled || el.getAttribute('aria-disabled') === 'true',
   };
@@ -86,7 +137,7 @@ function esegui(cmd) {
   if (cmd.op === 'cerca') return { ok: true, trovato: R.norma(document.body ? document.body.innerText : '').includes(R.norma(cmd.testo)) };
   // Risponde con una promessa, che da fuori non si aspetta: chi l'ha chiesto rilegge un attimo dopo.
   if (cmd.op === 'scorri') { motore(cmd); return elementoDi(cmd.rif) || cmd.rif == null ? { ok: true } : { ok: false, errore: 'rif' }; }
-  const g = guarda(cmd.rif);
+  const g = guarda(cmd.rif, cmd.testo);
   if (!g.ok || cmd.op === 'guarda') return g;
   if (!g.vede) return { ok: false, errore: 'nascosto' };
   if (g.spento) return { ok: false, errore: 'spento' };
@@ -97,6 +148,11 @@ function esegui(cmd) {
     const r = motore({ op: 'clicca', rif: cmd.rif, costoMax: 3 });
     return typeof r.then === 'function' ? { ok: true } : r;
   }
-  if (cmd.op === 'scrivi') return motore({ op: 'scrivi', rif: cmd.rif, testo: cmd.testo, costoMax: 3 });
+  if (cmd.op === 'scrivi') {
+    const r = motore({ op: 'scrivi', rif: cmd.rif, testo: cmd.testo, costoMax: 3 });
+    // Il motore lo accorcia: qui si confronta con ciò che si voleva scrivere, per intero.
+    const el = elementoDi(cmd.rif);
+    return r.ok && el && !g.scelta ? { ...r, valore: String(el.isContentEditable ? el.innerText : el.value) } : r;
+  }
   return { ok: false, errore: 'op' };
 }
