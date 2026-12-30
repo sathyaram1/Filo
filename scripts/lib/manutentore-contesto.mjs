@@ -346,7 +346,7 @@ export async function domandeFerme(cred, indice, ordine = []) {
     const nf = nonFidate(ferme);
     if (nf.length) {
       const { rigaSporco } = await import('./biglietto-locale.mjs');
-      console.error(await rigaSporco('contesto del manutentore', [motivoNonFidate(nf)]));
+      console.error(await rigaSporco('contesto del manutentore', [motivoNonFidate(nf)], { letti: lettiDi(nf) }));
     }
     return righe;
   } catch (e) {
