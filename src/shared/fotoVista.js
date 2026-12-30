@@ -45,7 +45,9 @@
     // ── dove sta la foto ──
     function area() {
       const r = radice.getBoundingClientRect();
-      return { x: r.left + BORDO, y: r.top + BORDO, w: Math.max(40, r.width - LARGA - BORDO * 2), h: Math.max(40, r.height - FONDO - BORDO * 2) };
+      const z = global.SN_PUNTI_FINESTRA.zoom(radice);
+      const b = BORDO * z;
+      return { x: r.left + b, y: r.top + b, w: Math.max(40, r.width - LARGA * z - b * 2), h: Math.max(40, r.height - FONDO * z - b * 2) };
     }
     function posiziona() {
       const a = area();
