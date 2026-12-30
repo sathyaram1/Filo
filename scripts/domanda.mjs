@@ -690,7 +690,7 @@ async function consegnaRegistro(biglietto, data) {
   return deliver(biglietto, 'registro', data);
 }
 
-/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, il server la fa non fidata e riservata. */
+/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, la domanda nasce riservata e non vale come scritta dall'owner. */
 async function segretoLocale() {
   const { perScrivere } = await import('./lib/biglietto-locale.mjs');
   return perScrivere();
