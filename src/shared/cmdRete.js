@@ -98,8 +98,15 @@
   }
 
   // ── cosa parte ────────────────────────────────────────────────────────────
+  // Un nome accorciato che può essere più d'uno vale come ognuno di loro: una versione più vecchia ne conosce uno solo.
+  const puoVolerDire = (nomi, n) => [...nomi].filter((m) => m.startsWith(n.replace(/^expand-/, '')));
   function fileMandati(prog, testi) {
-    return opzioniRete(prog, testi).opzioni.flatMap(({ nome, valore }) => {
+    const { opzioni, tutte } = opzioniRete(prog, testi);
+    const dubbie = tutte.filter((o) => o.ignota).flatMap((o) => {
+      const valore = o.scritta.includes('=') ? o.scritta.slice(o.scritta.indexOf('=') + 1) : String(testi[o.i + 1] ?? '');
+      return puoVolerDire(DI[prog].valore, o.nome).map((nome) => ({ nome, valore }));
+    });
+    return opzioni.concat(dubbie).flatMap(({ nome, valore }) => {
       // wget chiede alla rete ogni riga dell'elenco, anche quelle che non sono indirizzi.
       if (nome === 'input-file') return SCHEMA.test(valore) ? [] : [valore];
       const r = valore ? valoreDiRete(prog, `--${nome}`, valore) : null;
