@@ -197,9 +197,9 @@
     }
     return n;
   }
-  const AVVISO_FERMA = 'entrata ferma, perché l’animazione non stava nei 4 MB';
+  const eGif = (file) => /^image\/gif$/i.test(file.type || '') || /\.gif$/i.test(String(file.name || ''));
   async function animata(file) {
-    try { return fotogrammiGif(new Uint8Array(await file.arrayBuffer())) > 1; } catch (_) { return false; }
+    try { return eGif(file) && fotogrammiGif(new Uint8Array(await file.arrayBuffer())) > 1; } catch (_) { return false; }
   }
 
   // Una foto del telefono passa spesso i 4 MB, e un AVIF non era fra i tipi ammessi (#1664): prima di rifiutarla si
