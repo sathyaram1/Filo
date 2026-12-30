@@ -13,6 +13,9 @@
       features: [
         { testo: 'Nella chat dei Mazzi chiedi a parole ciò che facevi col mouse: «togli quella col ragno», «raggruppa per costo», «chiamalo il mazzo della mamma», «esportalo». Sotto la risposta c\'è «Annulla», che vale anche dopo aver riavviato, e Ctrl+Z (Cmd+Z su Mac) disfa l\'ultima modifica.', segnalazione: 977, apri: 'filo://decks/decks.html' },
       ],
+      fixes: [
+        { testo: 'Nell\'Editor Ctrl+Z (Cmd+Z su Mac) annulla l\'ultima modifica anche dopo aver cliccato uno strumento, e non ti porta più alla pagina di prima. Commenta funziona tutto da tastiera, e se dai a uno strumento una combinazione che scrive un carattere, come «€», Filo te lo dice prima.', segnalazione: 1264, apri: 'filo://editor/editor.html' },
+      ],
     },
     {
       version: '0.3.67', date: '2026-12-30',
