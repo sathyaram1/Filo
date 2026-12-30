@@ -160,7 +160,7 @@ class Giro1VerificaTest {
     @Test
     fun `E2 un evento del calendario nella stessa citta tiene la sua strada`() {
         evento("Dentista", "2026-12-28T17:00", "2026-12-28T18:00", "Via Roma 3, 20121 Milano MI, Italia")
-        messaggio("alle 16 in via Verdi 8, Milano", letto("Bruni", "oggi", "16:00", luogo = "via Verdi 8, Milano"))
+        messaggio("alle 18 in via Verdi 8, Milano", letto("Bruni", "oggi", "18:00", luogo = "via Verdi 8, Milano"))
         val spiega = t.proposte().first { "Ricordamelo" in it.testo }.menu!!.spiegazione
         t.ora = il("2026-12-28T16:10")
         println("E2 spiega=$spiega strada=${testi()}")
