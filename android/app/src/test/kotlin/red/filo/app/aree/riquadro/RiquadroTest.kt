@@ -49,11 +49,12 @@ import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.AmbienteFilo
+import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.StatoPermesso
-import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.esegui
 import red.filo.app.comune.segui
 import red.filo.app.finti.AppFinte
