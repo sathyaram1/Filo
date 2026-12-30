@@ -732,9 +732,9 @@
     normalizzaDomanda, senzaCortesia, diParere, PRONOMI, TESTA, COMANDO_RE, RICHIESTA_CORTESE_RE, RICHIESTA_CHE_RE, PORTA_CONTENUTO_RE, APRE_DOMANDA_RE,
   });
 
-  function guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities) {
+  function guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities, segnale) {
     if (!Array.isArray(capabilities) || (Array.isArray(actions) && actions.length)) return null;
-    if (![...MANUAL_HOWTO_PHRASES, ...NOT_CAPABLE_PHRASES, ...COMPLAINT_PHRASES].some((p) => replyNorm.includes(p))) return null;
+    if (segnale !== 'chiesto' && ![...MANUAL_HOWTO_PHRASES, ...NOT_CAPABLE_PHRASES, ...COMPLAINT_PHRASES].some((p) => replyNorm.includes(p))) return null;
     const nominata = lamentela(user, reply, capabilities);
     if (!nominata) return null;
     const { cap } = nominata;
