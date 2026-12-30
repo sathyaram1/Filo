@@ -61,6 +61,7 @@
       // Il testo corretto è un'altra azione: il main la guarda da capo, e richiede solo se ora vuole di più di un OK.
       if (bozza.testo && bozza.testo !== action.testo) {
         action = { ...action, testo: bozza.testo };
+        parole = [bozza.testo];
         r = await proponi();
         if (r && r.needsConfirm >= 3 && !(await chiedi(r))) return false;
       }
