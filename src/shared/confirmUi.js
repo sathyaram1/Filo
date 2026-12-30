@@ -874,8 +874,10 @@
 
   // La conferma di un'azione di Filo, una sola per la chat della home, l'Aiuto e la riga sotto un rifiuto: la domanda del
   // suo livello, e un no lo si dice al main. `vale()`: falso se intanto si è risposto altrove. → 'si' | 'no' | 'superata'
-  async function chiediPerAzione({ livello, opts, action, manda, vale = () => true }) {
-    const si = await (livello >= 3 ? confirmTyped(opts) : confirm(opts));
+  // Il popup lo prende dal registro: le prove ci mettono il loro, per vedere cosa avrebbe letto l'utente.
+  async function chiedi({ livello, opts, action, manda, vale = () => true }) {
+    const Ui = global.SN_CONFIRM_UI;
+    const si = await (livello >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts));
     if (!vale()) return 'superata';
     if (si) return 'si';
     try { Promise.resolve(manda({ type: global.SN_MSG.MSG.FILO_CONFIRM_RIFIUTATA, action })).catch(() => {}); } catch (_) {}
