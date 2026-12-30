@@ -29,9 +29,12 @@ function comanda(tab, comando, dati = {}) {
   try { wc.send('filo:broadcast', { type: msg().LETTORE_AUDIO_COMANDO, comando, ...dati }); return true; } catch (_) { return false; }
 }
 
-/** Lo stesso audio aperto in più schede: le pagine da avvisare quando ne cambia una (`tranne`). */
-const pagineDi = (id, tranne = null) => schede().filter((x) => Lettore.idDi(x.tab.url) === id && wcDi(x.tab) && wcDi(x.tab) !== tranne).map((x) => x.tab);
-function cambiato(id, tranne) { for (const tab of pagineDi(id, tranne)) comanda(tab, 'cambiato', { id }); }
+/** Le pagine che mostrano un audio: può essere aperto in più schede. */
+const pagineDi = (id) => schede().filter((x) => Lettore.idDi(x.tab.url) === id).map((x) => wcDi(x.tab)).filter(Boolean);
+/** Segni o testo cambiati dalla pagina `da`: le altre li rileggono. */
+function cambiato(id, da) {
+  for (const x of schede()) if (Lettore.idDi(x.tab.url) === id && wcDi(x.tab) !== da) comanda(x.tab, 'cambiato', { id });
+}
 
 // ── Il racconto della pagina ─────────────────────────────────────────────────
 
