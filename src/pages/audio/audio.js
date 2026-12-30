@@ -229,7 +229,6 @@
     ascolto = false;
     if (!daSola) guasti.delete(d.nome);
     S = r.stato || {};
-    // La domanda a metà segue chi la sta scrivendo; una lasciata qui la volta prima torna nella casella vuota.
     if (chiedi.value.trim()) salvaDomanda(); else chiedi.value = S.domanda || '';
     imp = L.opzioni(r.impostazioni);
     ritorni = [];
