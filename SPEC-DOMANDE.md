@@ -35,6 +35,8 @@ Una **sessione sul PC** resta fidata dopo web, posta e connettori (l'elenco: `sc
 
 **1.8 Radici.** Ogni testo ricorda da dove viene; quali radici tolgono la fiducia lo dice `radici.js` del server. La fiducia la dà solo l'owner da Gestione; una sessione può solo toglierla. Un comando per darla manca apposta: lo userebbe un agente ingannato. La radice di un feedback usa l'id del documento, perché il numero lo sceglie il client.
 
+**1.9 I non fidati di prima** (#4388). La regola nuova non li fa risalire da sola. Gestione elenca nei Ricevuti quelli che oggi nascerebbero fidati, e l'owner li segna con un gesto solo, che si annulla: valgono come nati fidati, senza `fidatoDallOwner`. Quelli di provenienza ignota stanno a parte e si segnano uno alla volta.
+
 ## 2. Gestione
 
 **2.1 Sezioni.** Sono in `src/shared/manageReview.js`.
