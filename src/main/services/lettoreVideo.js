@@ -26,7 +26,7 @@ async function impostazioni() {
   const c = s || {};
   return {
     attivo: c.attivo !== false, riprendi: c.riprendi !== false, figurine: c.figurine !== false,
-    nonProporre: L().PROPOSTE.filter((id) => (c.proposte || {})[id] === false), disposizione: L().disposizione(c.disposizione),
+    nonProporre: L().PROPOSTE.filter((id) => (c.proposte || {})[id] === false),
   };
 }
 const imposta = (parte) => globalThis.SN_STORAGE.updateSettings({ lettoreVideo: parte });
