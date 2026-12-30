@@ -339,8 +339,7 @@ internal class Compito(
     /** Un sito può portare altrove da sé: prima di leggere lì, e prima di toccare, decide l'utente. */
     private suspend fun dentro(indirizzo: String = this.indirizzo) {
         if (confini.dentro(indirizzo)) return
-        // Ci è già: qui conta solo se il sito è fra quelli della richiesta.
-        if (confini.nominato("https://${sitoDi(indirizzo)}/") || si("Il sito mi ha portato su un altro sito, ${sitoDi(indirizzo)}. Continuo lì?")) return confini.permetti(indirizzo)
+        if (confini.sitoNominato(indirizzo) || si("Il sito mi ha portato su un altro sito, ${sitoDi(indirizzo)}. Continuo lì?", entrare = true)) return confini.permetti(indirizzo)
         val p = pagina!!
         if (p.indietro()) assesta()
         if (!confini.dentro(this.indirizzo)) throw Finito(perche = "Mi sono fermato: il sito portava su ${sitoDi(indirizzo)}")
