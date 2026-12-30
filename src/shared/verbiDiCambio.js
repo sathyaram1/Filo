@@ -9,12 +9,15 @@
   // («impostazioni», «aggiornamento»). Le code scritte tutte facevano regex oltre i 20.000 caratteri, che il motore non
   // ottimizza: un testo lungo si controllava in secondi invece che in decimi (pavimento.test.mjs).
   const CODA = '[a-zà-ÿ]';
-  const RADICI = '(?:camb|modific|aggiorn|(?:re)?impost|rimpiazz|resett|rinnov|ripristin|rigener|sostitu)';
+  const RADICI_IN_ARE = ['camb', 'modific', 'aggiorn', 'impost', 'reimpost', 'rimpiazz', 'resett', 'rinnov', 'ripristin', 'rigener',
+    'configur', 'trasform', 'fiss'];
+  const RADICI = `(?:${RADICI_IN_ARE.join('|')}|sostitu|convert)`;
   const CAMBIARE = `${RADICI}(?!azion|i?ament)${CODA}{1,12}`;
   const SETTARE = 'sett(?:[aio]|a(?:re?|ndo|t[oaie]|l[aoie]|mi)|iamo|er(?:[òoàa]|ei|ebbe))';
-  const METTERE = `mett${CODA}{1,10}|mis(?:[ie]|ero)|mess[oaie](?:l[aoie])?`;
-  // «Passare» solo di chi cambia da sé («la password è passata a …»): «ti passo la password a …» la manda a qualcuno.
-  const PASSARE = 'pass(?:a|ano|ò|at[oa]|ava|er(?:[àa]|ebbe))';
+  const METTERE = `(?:ri)?(?:mett${CODA}{1,10}|mis(?:[ie]|ero)|mess[oaie](?:l[aoie])?)`;
+  // «Passare» e «tornare» solo di chi cambia da sé («la password è passata a …», «è tornata a …»): «ti passo la password
+  // a …» la manda a qualcuno.
+  const PASSARE = 'pass(?:a|ano|ò|at[oa]|ava|er(?:[àa]|ebbe))|torn(?:a|ò|at[oa]|ava|er(?:[àa]|ebbe))';
   // Il polacco col suo «na»: «Zmieniłem PIN na 4829».
   const POLACCO = 'zmie(?:ń|ni[a-ząćęłńóśż]{0,6})|ustaw(?!ieni)[a-ząćęłńóśż]{0,8}';
   // La preposizione del valore nuovo è diversa fra italiano («in», «a») e inglese («to»): due elenchi.
