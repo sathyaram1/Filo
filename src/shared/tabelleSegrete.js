@@ -37,13 +37,23 @@
     const nomeDiColonna = (cella) => campoNoto(cella)
       || (!!colonnaSegreta(cella) && !nomeNudo(cella).split(/[\s_.()-]+/).some((w) => /\p{L}/u.test(w) && !senzaForma(w)));
 
-    // Le celle di una riga col loro posto nella riga. La barra in testa non apre una cella vuota.
+    // Le parole davanti alla prima colonna («Credenziali: utente;password») non sono parte del suo nome.
+    function senzaPremessa(cella) {
+      const k = (/^.*[:\]]\s+(?=\S)/.exec(cella.v) || [''])[0].length;
+      return k ? { ...cella, v: cella.v.slice(k), a: cella.a + k } : cella;
+    }
+
+    // Le celle di una riga col loro posto nella riga, senza quella vuota dopo la barra in fondo.
     function celleDi(riga, barre) {
       const parti = riga.split(barre ? BARRA_DI_CELLA : '\t');
       const celle = [];
       for (let k = 0, a = 0; k < parti.length; a += parti[k].length + 1, k++) celle.push({ v: parti[k], a });
-      return barre && IN_TESTA.test(riga) ? celle.slice(1) : celle;
+      if (barre && celle.length > 1 && !celle[celle.length - 1].v.trim()) celle.pop();
+      return celle;
     }
+    // La barra in testa alla riga non apre una cella vuota. In una tabella che non ce l'ha (`apre` falso) invece la apre
+    // («| Gatto!77» sotto «Utente | Password»), se senza quella cella la riga ha meno colonne dell'intestazione.
+    const senzaBarraInTesta = (celle, riga, { apre, n }) => (IN_TESTA.test(riga) && (apre || celle.length > n) ? celle.slice(1) : celle);
 
     // Le tabelle a barre o a tabulazioni: `[{ da, a, nomi, muta, valori }]`. Una riga di due celle con «Password» in testa è
     // una coppia nome-valore («Password | x», poi «Server | imap…»): il valore lo toglie la regola della cella, e le righe
