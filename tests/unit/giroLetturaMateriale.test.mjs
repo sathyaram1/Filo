@@ -51,7 +51,7 @@ test('il materiale: testi, scheda di prima senza i timbri, fusioni che citano il
     assert.match(readFileSync(join(cartella, 'testi', '13.md'), 'utf8'), /^Non letto: il server non risponde/, 'chi non si legge lo dice: l\'agente non gli dà voce');
     // Alla seconda lettura l'agente parte dalla scheda di prima: chiesta solo per chi ce l'ha, senza testi.
     assert.deepEqual(chiesteSchede, [{ ticket: 'tk-giro', numeri: ['12'], testi: false, schede: true }]);
-    assert.deepEqual(JSON.parse(readFileSync(join(cartella, 'schede', '12.json'), 'utf8')), { numero: '12', titolo_breve: 'La barra', riassunto: 'Prima lettura.' });
+    assert.deepEqual(JSON.parse(readFileSync(join(cartella, 'schede', '12.json'), 'utf8')), { _scritta_il: '2026-12-01T10:00:00.000Z', numero: '12', titolo_breve: 'La barra', riassunto: 'Prima lettura.' });
     assert.equal(existsSync(join(cartella, 'schede', '13.json')), false);
     // Le fusioni che citano il #12 coi file toccati, non quella del #120.
     const git12 = readFileSync(join(cartella, 'git', '12.txt'), 'utf8');
