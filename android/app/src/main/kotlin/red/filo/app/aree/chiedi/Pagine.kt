@@ -57,10 +57,10 @@ internal fun DomandeAFilo.vociDiPagina(): List<VoceDiPagina> {
         VoceDiPagina(
             Posto.MODELLO, "Speso questo mese",
             "Lo conta il telefono, risposta per risposta. «Circa» vuol dire che una si è interrotta e il suo costo è stimato. Il conto ufficiale è quello di Anthropic.",
-            valore = cassa.speso().map { it.scritto }, visibile = pagaLui,
+            valore = cassa.speso().map { it.scritto }, siVede = pagaLui,
         ) {},
         VoceDiPagina(
-            Posto.MODELLO, "Tetto", SPIEGA_IL_TETTO, valore = servizi.impostazioni.flusso(TETTO).map { "${dollari(it)} al mese" }, visibile = pagaLui,
+            Posto.MODELLO, "Tetto", SPIEGA_IL_TETTO, valore = servizi.impostazioni.flusso(TETTO).map { "${dollari(it)} al mese" }, siVede = pagaLui,
         ) { servizi.navigazione.apri(TETTO_DI_SPESA) },
         VoceDiPagina(Posto.MODELLO, "Modello", SPIEGA_IL_MODELLO, valore = modelloDiSempre()) { servizi.navigazione.apri(MODELLO_DI_FILO) },
         VoceDiPagina(Posto.MODELLO, USA_UNA_CHIAVE, SPIEGA_LA_CHIAVE, visibile = ceNeUna.map { !it }) { incollaChiave() },
