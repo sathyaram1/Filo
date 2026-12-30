@@ -368,7 +368,18 @@ export function leggiPng(buf) {
   return { w, h, pixel };
 }
 
-/** Tutti i file di assets/icons/ che nascono dai due SVG: nome, dati e, per confrontarli, i pixel di ogni misura. PURA. */
+/** I pixel RGBA posati su un colore pieno: non resta niente di trasparente. */
+function su(pixel, fondo) {
+  const c = colore(fondo, 'fondo').map((v) => v * 255);
+  const out = Buffer.alloc(pixel.length, 255);
+  for (let o = 0; o < pixel.length; o += 4) {
+    const a = pixel[o + 3] / 255;
+    for (let i = 0; i < 3; i++) out[o + i] = Math.round(pixel[o + i] * a + c[i] * (1 - a));
+  }
+  return out;
+}
+
+/** Tutti i file che nascono dai due SVG: nome (da assets/icons/), dati e, per confrontarli, i pixel di ogni misura. PURA. */
 export function fileDelleIcone(svgDi) {
   const fatti = new Map();
   const pixel = (lato, margine = 0) => {
