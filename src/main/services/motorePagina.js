@@ -82,7 +82,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       const t = lb.split(/\s+/).map((id) => { const x = el.ownerDocument.getElementById(id); return x ? x.textContent : ''; }).join(' ');
       if (t.trim()) return t;
     }
-    if (el.labels && el.labels.length) return Array.from(el.labels).map((l) => l.textContent).join(' ');
+    if (el.labels && el.labels.length) return Array.from(el.labels).map(senzaVoci).join(' ');
     const t = tag(el);
     if (t === 'input' && /^(submit|button|reset)$/.test(tipoDi(el))) return el.value || '';
     if (!campo(el)) {
