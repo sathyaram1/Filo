@@ -247,8 +247,8 @@
         disegna();
       }
     });
-    if (memoria) disegna(true);
-    else manda({ type: M().PANNELLO_APP_LEGGI, app }).then((r) => { if (r && r.ok && r.stato) stato = P.normalizza(app, r.stato); disegna(true); });
+    // Con una `memoria` la disegna il primo `aggiorna()` di chi la usa, quando i suoi strumenti sanno rispondere.
+    if (!memoria) manda({ type: M().PANNELLO_APP_LEGGI, app }).then((r) => { if (r && r.ok && r.stato) stato = P.normalizza(app, r.stato); disegna(true); });
 
     return {
       apri, chiudi, usa, apriPiu, delPosto, piuAperto: () => piu, aggiorna: () => { disegna(); if (vivo && vivo.aggiorna) vivo.aggiorna(); },
