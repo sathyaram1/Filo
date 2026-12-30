@@ -748,7 +748,9 @@ class StratoDeiRiquadri {
       try { require('./services/permessiPagine').gestoNelloStrato(s.wc, input); } catch (_) {}
       try { if (vivo(s.wc)) this.suInput(s.wc, input); } catch (_) {}
     });
+    v.once('destroyed', () => perVista.delete(v));
     v.on('ipc-message', (_e, canale, dati) => {
+      if (s.buttato) { if (canale === 'riquadri:addio') this._chiudiVista(s); return; }
       if (/^riquadri:(stato|in-pagina|vuoto|lascia-passare)$/.test(canale)) this._dalloStrato(s, canale, dati);
     });
     v.on('ipc-message-sync', (e, canale) => {
