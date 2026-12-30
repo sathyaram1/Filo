@@ -354,7 +354,7 @@ function perLaPagina(id) {
   if (!eEffimera(id)) { v.quando = Date.now(); salvaIndice(); }
   return {
     id, nome: v.nome, percorso: v.percorso && f === v.percorso ? v.percorso : null, url: v.url || null, ext: v.ext,
-    data, peso, manca: manca(v), parti,
+    data, peso, manca: manca(v), parti, chiave,
     etichette: f ? require('./etichetteAudio').leggi(f) : {},
     stato: stato(id),
   };
