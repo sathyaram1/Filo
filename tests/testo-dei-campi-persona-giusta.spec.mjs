@@ -78,8 +78,9 @@ test('in una discussione incorporata, aperta la risposta col primo clic nel riqu
   await expect.poll(() => testo(riquadro(), '#carla .scrivi'), { timeout: 9000 }).toBe('questa è per Carla');
 });
 
-// Un sito di messaggi che non cambia indirizzo: `come` si arriva alla conversazione, con un clic nell'elenco o da sola
-// dopo l'avviso dei cookie.
+// Un sito di messaggi che non cambia indirizzo, con tante conversazioni in elenco: `come` si arriva a quella di Anna, con un
+// clic o da sola dopo l'avviso dei cookie. Coi messaggi nuovi l'elenco si riordina.
+const ALTRI = 'Luca Rossi,Mamma,Scuola,Giulia Verdi,Marco Neri,Condominio,Nonna Pina,Dottor Sala,Teresa Longo,Gianni Costa,Calcetto,Paolo Greco,Sara Fontana,Idraulico,Elena Serra,Davide Riva,Zia Rosa,Martina Gallo,Biblioteca,Fabio Leone,Irene Conti,Veterinario';
 const CONVERSAZIONI = (campo, come) => `<!doctype html><html><head><meta charset="utf-8"><title>Messaggi</title></head><body style="margin:0;padding:24px;font-family:sans-serif">
 <div id="cookie"><p>Usiamo i cookie per farti stare meglio</p><button id="accetto">Accetto</button></div>
 <h1>Posta</h1><ul id="chi"><li data-c="anna">Anna Bianchi</li><li data-c="ufficio">Ufficio tecnico</li><li data-c="palestra">Palestra</li></ul><div id="chat"></div>
