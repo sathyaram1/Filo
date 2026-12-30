@@ -69,7 +69,8 @@ private class FiltroDiProva : Area, FiltroDelleNotifiche {
     override suspend fun giudicata(riga: RigaNotifica): Evento? = null
     override fun voci(riga: RigaNotifica, detto: (Evento) -> Unit) = emptyList<VoceDiMenu>()
     override fun siPuoChiedere(riga: RigaNotifica) = fuori(riga)
-    override fun giaNota(riga: RigaNotifica, prima: Long) = false
+    var nota: (RigaNotifica) -> Boolean = { false }
+    override fun giaNota(riga: RigaNotifica, prima: Long) = nota(riga)
 }
 
 /** Dal messaggio arrivato alla risposta mandata, sotto il dito. Persone e app sono inventate. */
