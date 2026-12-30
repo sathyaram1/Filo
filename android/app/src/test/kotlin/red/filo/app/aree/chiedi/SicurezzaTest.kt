@@ -288,6 +288,24 @@ class SicurezzaTest {
     }
 
     @Test
+    fun `a filtro spento «perché non ha suonato» risponde nel filo, e a chi risponde non arriva niente`() = conBanco {
+        spegni()
+        inPiu = listOf(AreaDelRegistro(), Filtro)
+        accendi()
+        servizi.archivio.notifiche().aggiungi(RigaNotifica(chiave = "k", pacchetto = "finta.chat", app = "Chat", canale = null, conversazione = null, mittente = "Karim Inventato", titolo = null, testo = "ci sei?", coperta = false, quando = ora, perche = "motivo segreto"))
+        server.poi(
+            pezzi(azione("filtro_perche", mapOf("fonte" to "karim"), "toolu_1"), azione("filtro_fonte", mapOf("fonte" to "karim", "come" to "suona_sempre", "resta" to "dillo"), "toolu_2"), perche = "tool_use"),
+            pezzi(parole("È scritto nel filo.")),
+        )
+        chiediEAspetta("perché non ha suonato karim? da oggi suona sempre")
+        assertEquals("È scritto nel filo.", risposta())
+        val righe = cose().filterIsInstance<CosaNelFilo.Azione>().map { it.testo }
+        assertTrue("$righe", righe.any { it.startsWith("Karim Inventato, 14/12 10:00") } && righe.any { it.startsWith("Karim Inventato suona sempre") })
+        chiediEAspetta("grazie")
+        for (parola in listOf("Inventato", "14/12", "motivo segreto")) assertFalse(parola, parola in server.uscito)
+    }
+
+    @Test
     fun `le parole di una conferma in attesa non escono più quando la sua domanda è tolta o ha più di tre giorni`() {
         for (tolta in listOf(true, false)) conBanco(messaggio) {
             server.poi(pezzi(azione("manda_messaggio", mapOf("a" to "Persona Inventata", "testo" to "frase segreta")), perche = "tool_use"))
