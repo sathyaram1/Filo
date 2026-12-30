@@ -3895,15 +3895,20 @@
     if (!c) return null;
     const plat = TASTI.piattaforma();
     const comune = c.tasto
-      ? TASTI.rifiutoFisico(c.tasto, layoutTastiera, plat, { car: c.car, nome: TASTI.etichettaScritta(c.nome, plat) })
+      ? TASTI.rifiutoFisico(c.tasto, layoutTastiera, plat, { car: carDi(c), nome: TASTI.etichettaScritta(c.nome, plat) })
       : TASTI.rifiutoScritta(c.nome, plat);
     if (comune) return comune;
     const motivo = motivoScorciatoiaPresa(c, m);
-    return motivo ? { tipo: 'presa', motivo } : null;
+    return motivo ? { tipo: 'presa', motivo } : rifiutoPerUnAltro(c, m);
   }
-  function testoRifiuto(r, m) {
+  // Un nome di tasto scritto a caso può essere lunghissimo: nella frase ne bastano le prime lettere.
+  const NOME_LUNGO = 32;
+  function accorcia(nome) { return [...nome].length > NOME_LUNGO ? `${[...nome].slice(0, NOME_LUNGO - 8).join('')}…` : nome; }
+  function testoRifiuto(rif, m) {
+    const r = rif.nome ? { ...rif, nome: accorcia(rif.nome) } : rif;
     const libera = scorciatoiaLibera(m);
     const perEsempio = libera ? `, per esempio ${libera}` : '';
+    if (r.salvata) return `Questo tasto è di «${r.altro}», quindi qui non parte: scegli un'altra scorciatoia${perEsempio}.`;
     if (r.tipo === 'senzaTastoProprio') return `Su questa tastiera «${r.nome}» non ha un tasto suo: premi la combinazione invece di scriverla.`;
     if (r.tipo === 'macControl') return `Su Mac le scorciatoie dei moduli si fanno con ${tasto('Ctrl')}, non con Control.`;
     if (r.tipo === 'win') return `Il tasto ${TASTI.piattaforma() === 'linux' ? 'Super' : 'Windows'} lo usa il sistema: usa Ctrl o Alt.`;
