@@ -259,7 +259,8 @@ class ImpegniTest {
         tocca("Ritiro alle 16:00 · Ricordamelo")
         tocca("Pranzo alle 12:00 · Ricordamelo")
         // Android, riaccendendosi, ha dimenticato le sveglie.
-        shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms.toList().forEach { app.getSystemService(AlarmManager::class.java).cancel(shadowOf(it).operation) }
+        app.getSystemService(AlarmManager::class.java).cancel(PendingIntent.getBroadcast(app, 0, Intent(app, Sveglia::class.java), PendingIntent.FLAG_IMMUTABLE))
+        assertEquals(0, sveglie.size)
         t.ora = il("2026-12-28T13:00")
         runBlocking { t.pezzi.agenda.suona() }
         assertTrue(t.righe.map { it.testo }.toString(), t.righe.any { it.testo.endsWith(": Pranzo alle 12:00") && !it.testo.startsWith("Ti ho avvisato") })
