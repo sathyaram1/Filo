@@ -327,7 +327,7 @@
   border-radius: 6px;
 }
 /* L'invio aspetta la consegna (#1667): la rotella dice che sta succedendo qualcosa. */
-.sn-fb-status--attesa { display: flex; align-items: center; gap: 6px; }
+.sn-fb-status--attesa { display: flex; align-items: first baseline; gap: 6px; }
 .sn-fb-status--attesa::before {
   content: '';
   flex: 0 0 auto;
