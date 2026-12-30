@@ -213,9 +213,9 @@ test('«Segna fidati tutti» sulla lista filtrata: chiede conferma, poi li segna
 });
 
 // Verifica #1926 giro 1, r1: il blocco segue la regola del tasto della singola scheda, perché il server segna tutto.
-async function mainFidati(app, pratiche, rimessi = []) {
+async function mainFidati(app, pratiche, rimessi = [], messi = []) {
   await mainFinto(app, { feedbacks: pratiche, riferimenti: {}, domande: [] });
-  await app.evaluate(({ ipcMain }, ripartono) => {
+  await app.evaluate(({ ipcMain }, [ripartono, entrano]) => {
     const sotto = ipcMain._invokeHandlers.get('filo:message');
     globalThis.__blocchi = [];
     ipcMain.removeHandler('filo:message');
