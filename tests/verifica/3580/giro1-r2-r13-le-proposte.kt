@@ -132,7 +132,7 @@ class Giro1VerificaTest {
         messaggio("la gita e giovedi 7:45", letto("Gita", "giovedì", "07:45"), chat = "Ada")
         assertEquals(1, testi().size)
         // Come risponde il modello vero: con «impegni» vuoto non ha un id da dare, e il giorno non lo ripete.
-        val nota = "\"impegni\"" in runBlocking { t.pezzi.agenda.dellaChat("finta.Chat|Ada") }.let { if (it.isEmpty()) "" else "\"impegni\"" }
+        val nota = runBlocking { t.pezzi.agenda.dellaChat("finta.Chat|Ada") }.isNotEmpty()
         messaggio("la gita e alle 8", letto("Gita", "non detto", "08:00", tipo = "cambia", di = if (nota) "a1" else ""), chat = "Ada")
         assertEquals(listOf("Gita, giovedì 31 alle 8:00 · Ricordamelo"), testi())
     }
