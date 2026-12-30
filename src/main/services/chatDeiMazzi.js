@@ -240,6 +240,8 @@ module.exports = function creaChatDeiMazzi(ctx) {
         apri: (url) => apriScheda(url, sender),
         // Le carte di una ricerca in corso, per la bolla che aspetta.
         mostra: (callId, dati) => push('filo:action', { kind: 'carte', type: 'CERCA_CARTE', callId, ...dati }),
+        // Gli altri mazzi e le loro bozze, le modifiche già fatte che si possono annullare, e ciò che si fa a turno finito (#977).
+        mazzi: [...others], altri: new Map(), fatte, annulli: [], esporta: [], pagina: [], apribili: [], extra: {}, eliminaMazzo: null,
         note: [], lista: null, ordine: '', retryable: false, rimedio: null, clearChat: false, ricercaFallita: null,
         // L'avanzamento della ricerca: la riga del nodo dice a che punto è (#382).
         avanza: (callId, fase, fatti, totali) => push('filo:action', { kind: 'progress', type: 'CERCA_CARTE', callId, fase, fatti, totali }),
