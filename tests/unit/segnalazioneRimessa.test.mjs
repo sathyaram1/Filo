@@ -28,6 +28,8 @@ test('la chiave scritta dal main è quella che il riquadro di quel sito legge', 
     assert.equal(R.chiaveRimessa(url), chiaveNellaPagina(url), url);
   }
   assert.equal(R.chiaveRimessa('https://sito.example/x'), 'sn_feedback_rimessa@https://sito.example');
+  // Chromium dà a un file del computer l'origine «file://», Node «null».
+  assert.equal(R.chiaveRimessa('file:///tmp/a.html'), 'sn_feedback_rimessa@file://');
   for (const senza of ['data:text/html,x', 'about:blank', '', null, 'non un indirizzo']) assert.equal(R.chiaveRimessa(senza), null, String(senza));
 });
 
