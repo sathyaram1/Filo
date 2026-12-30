@@ -191,7 +191,7 @@
       return { su: b ? b.dataset.elemento : '', nodo: b };
     };
     colonna.addEventListener('pointerdown', (e) => {
-      const b = e.button === 0 && e.target.closest('[data-elemento]');
+      const b = e.button === 0 && vale(e) && e.target.closest('[data-elemento]');
       if (!b) return;
       tira = { id: b.dataset.elemento, x: e.clientX, y: e.clientY, via: false, nodo: b };
       try { colonna.setPointerCapture(e.pointerId); } catch (_) {}
