@@ -146,6 +146,58 @@ test('una selezione con un collegamento: ogni campo la sua forma, e «Incolla co
   await expect.poll(() => valore(page, '#ricco')).toBe('Parte da questo articolo in grassetto.');
 });
 
+test('una voce con un collegamento scelta dalla cronologia prende la forma del campo, come una copia fresca', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await copiaSelezione(page, '#testo');
+  await expect.poll(() => negliAppunti(app)).toBe('Parte da questo articolo in grassetto.');
+  const scegli = async (sel) => {
+    await app.evaluate(({ clipboard }) => clipboard.writeText('copiato dopo'));
+    const s = await apriCronologia(app, page, sel);
+    await cliccaNellaCronologia(page, s.voci.find((v) => v.testo.includes('questo articolo')).incolla);
+  };
+  await scegli('#ricco');
+  await expect(page.locator('#ricco a')).toHaveAttribute('href', LINK);
+  await expect(page.locator('#ricco a')).toHaveText('questo articolo');
+  await expect(page.locator('#ricco')).toHaveText('Parte da questo articolo in grassetto.');
+  await scegli('#indirizzo');
+  await expect(page.locator('#indirizzo')).toHaveValue(LINK);
+});
+
+test('un indirizzo di posta copiato dal collegamento è buono per il campo email, e resta un collegamento dove si formatta', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await page.locator('#link').evaluate((a) => { a.href = 'mailto:anna@esempio.test?subject=Ciao'; a.textContent = 'scrivimi'; });
+  await page.locator('#link').click({ button: 'right' });
+  await menuDi(page).scegli('Condividi');
+  await expect.poll(() => negliAppunti(app)).toBe('anna@esempio.test');
+  await incolla(page, '#posta');
+  await expect(page.locator('#posta')).toHaveValue('anna@esempio.test');
+  expect(await page.locator('#posta').evaluate((el) => el.checkValidity())).toBe(true);
+  await incolla(page, '#ricco');
+  await expect(page.locator('#ricco a')).toHaveAttribute('href', 'mailto:anna@esempio.test?subject=Ciao');
+  await expect(page.locator('#ricco a')).toHaveText('scrivimi');
+});
+
+test('un campo che accetta solo testo semplice riceve il testo da «Incolla»', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await copiaSelezione(page, '#testo');
+  await expect.poll(() => negliAppunti(app)).toBe('Parte da questo articolo in grassetto.');
+  await incolla(page, '#solotesto');
+  await expect.poll(() => valore(page, '#solotesto')).toBe('Parte da questo articolo in grassetto.');
+});
+
+test('se il main non riesce a scrivere gli appunti la copia la fa la pagina, con la formattazione, e finisce in cronologia', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await app.evaluate(({ ipcMain }) => {
+    const sotto = ipcMain._invokeHandlers.get('filo:message');
+    ipcMain.removeHandler('filo:message');
+    ipcMain.handle('filo:message', (e, m) => (m && m.type === 'copy_text_to_clipboard' ? { ok: false } : sotto(e, m)));
+  });
+  await copiaSelezione(page, '#testo');
+  await expect.poll(() => negliAppunti(app)).toBe('Parte da questo articolo in grassetto.');
+  expect(await htmlNegliAppunti(app)).toContain('questo articolo</a>');
+  await expect.poll(() => app.evaluate(async () => (await globalThis.__filoAppunti.lista())[0]?.html || '')).toContain('questo articolo</a>');
+});
+
 test('le forme che gli appunti non hanno non compaiono: due collegamenti non danno un indirizzo solo, un testo nudo niente', async ({ app, openTab, testServer }) => {
   const { page } = await apri(app, openTab, testServer);
   await copiaSelezione(page, '#due');
