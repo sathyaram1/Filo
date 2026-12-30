@@ -102,9 +102,8 @@ interface TabellaRisposte {
     @Query("DELETE FROM risposte_pronte WHERE id = :id")
     suspend fun togli(id: Long)
 
-    /** Quelle che nessuno ha toccato, e ciò che si era capito di quei messaggi. */
-    @Query("DELETE FROM risposte_pronte WHERE conversazione = :conversazione AND sua = 0 AND stato IN ('NIENTE', 'PRONTA')")
-    suspend fun togliNonToccate(conversazione: String)
+    @Query("DELETE FROM risposte_pronte WHERE conversazione = :conversazione AND stato = 'RIFIUTATA'")
+    suspend fun togliRifiutate(conversazione: String)
 
     @Query("DELETE FROM risposte_pronte WHERE sua = 0 AND stato = 'PRONTA'")
     suspend fun togliNonToccate()
