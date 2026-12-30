@@ -31,7 +31,7 @@ Il fascicolo comincia da `fusioni`: quanti lavori sono pronti, quanti se ne sono
 aspetta il primo. Poi vengono lo stato coi segnali, il taccuino e le schede, spesso per differenze: ciò che manca non è
 cambiato.
 
-Il taccuino è la tua sola memoria fra un'accensione e l'altra, e porta le indicazioni dell'owner: valgono finché ci sono.
+Il taccuino è la tua sola memoria e porta le indicazioni dell'owner: valgono finché ci sono.
 Un lavoro fermo per un guasto, o su una domanda fatta a te, riparte solo con una tua nota o un tuo sblocco.
 
 I comandi li elenca `npm run manutentore`, senza altro. Un rifiuto del server dice il perché e non si aggira.
