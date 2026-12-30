@@ -347,7 +347,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
     private suspend fun rimetti(r: Rimessa) {
         if (r.campi != null) {
             val (quanti, file) = Ricordo.quantiCampi(r.campi)
-            val fatti = chiedi(Sonda.rimetti(r.campi))?.toIntOrNull() ?: 0
+            val fatti = chiedi(Sonda.rimetti(r.campi, r.di))?.toIntOrNull() ?: 0
             when {
                 quanti > 0 && fatti < quanti -> {
                     val scritto = Ricordo.testiDeiCampi(r.campi)
