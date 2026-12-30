@@ -1543,7 +1543,7 @@
         end: inputEl.selectionEnd ?? inputEl.value.length,
       };
     }
-    const ceEl = target.closest?.('[contenteditable=""], [contenteditable="true"]');
+    const ceEl = target.closest?.('[contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]');
     if (ceEl) {
       const sel = window.getSelection();
       let range = null;

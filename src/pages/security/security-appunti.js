@@ -184,6 +184,7 @@
     // Con un'immagine in lista anche le righe di testo tengono il posto della miniatura: il bordo sinistro resta dritto.
     const conMiniature = entries.some((e) => e && e.type === 'image' && e.dataUrl);
     const conNascoste = entries.some((e) => e && e.nascosta);
+    const daMostrare = [];
 
     for (const entry of entries) {
       const row = document.createElement('div');
@@ -210,7 +211,7 @@
           else icona.textContent = '🖼';
           thumb.replaceWith(icona);
         });
-        thumb.src = entry.dataUrl;
+        daMostrare.push({ dataUrl: entry.dataUrl, posto: thumb, metti: (src) => { thumb.src = src; } });
         copia.appendChild(thumb);
       } else if (conMiniature) {
         const spacer = document.createElement('span');
@@ -240,6 +241,7 @@
       segnaNascosta(row, !!entry.nascosta);
       list.appendChild(row);
     }
+    Clip.miniatureInFila(daMostrare);
     aggiornaAvvisoInAttesa();
     applyClipFilter();
     sincronizzaControlli();

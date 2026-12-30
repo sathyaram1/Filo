@@ -32,8 +32,7 @@ async function scrivi({ testo = '', html = '', immagine = null, riservata = fals
 
 /** Un collegamento copiato puntandolo: l'indirizzo, e la forma formattata con le sue parole. */
 function link(url, nome = '') {
-  const testo = String(url || '').trim();
-  return { testo, html: forme().diLink(testo, nome) };
+  return { testo: forme().nudo(url), html: forme().diLink(url, nome) };
 }
 
 /** Un'immagine: i pixel, il suo indirizzo se ne ha uno, e la forma formattata che porta anche il collegamento attorno. */

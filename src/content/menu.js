@@ -1131,6 +1131,7 @@
         try { target.focus({ preventScroll: true }); } catch (_) { try { target.focus(); } catch (__) {} }
       };
 
+      const daMostrare = [];
       entries.forEach((entry) => {
         // Riga = zona "incolla" (a sinistra) + "×" rimuovi (a destra). Sono due
         // bottoni fratelli, non annidati: il "×" non fa scattare l'incolla.
@@ -1156,15 +1157,16 @@
           // miniatura c'è già nella pagina della Sicurezza ed è quella che
           // toglie il dubbio. Se la pagina ospite vieta le immagini `data:`
           // (CSP), l'`onerror` rimette l'iconcina di prima.
+          iconaGenerica();
           if (entry.dataUrl) {
-            const thumb = document.createElement('img');
-            thumb.className = 'sn-menu-history-thumb';
-            thumb.alt = '';
-            thumb.addEventListener('error', () => { thumb.remove(); iconaGenerica(); });
-            thumb.src = entry.dataUrl;
-            icon.appendChild(thumb);
-          } else {
-            iconaGenerica();
+            daMostrare.push({ dataUrl: entry.dataUrl, posto: icon, metti: (src) => {
+              const thumb = document.createElement('img');
+              thumb.className = 'sn-menu-history-thumb';
+              thumb.alt = '';
+              thumb.addEventListener('error', iconaGenerica);
+              thumb.src = src;
+              icon.replaceChildren(thumb);
+            } });
           }
           const desc = document.createElement('span');
           desc.className = 'sn-menu-label';
@@ -1236,6 +1238,7 @@
       list.appendChild(noResults);
       list.appendChild(emptyMsg);
       sub.appendChild(list);
+      Clip.miniatureInFila(daMostrare);
 
       // Mentre l'utente cerca, non far chiudere il sotto-menu (mouse fuori).
       input.addEventListener('focus', () => {

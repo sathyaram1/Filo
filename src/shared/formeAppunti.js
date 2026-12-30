@@ -41,11 +41,12 @@
     'section', 'article', 'header', 'footer', 'main', 'aside', 'dl', 'dt', 'dd', 'figure', 'figcaption']);
   // Di questi si butta anche il contenuto.
   const MUTI = new Set(['script', 'style', 'title', 'template', 'noscript', 'iframe', 'object', 'svg', 'math', 'textarea', 'select', 'xml']);
-  const ENTITA = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', agrave: 'à', egrave: 'è', eacute: 'é', igrave: 'ì', ograve: 'ò', ugrave: 'ù',
-    Agrave: 'À', Egrave: 'È', Eacute: 'É', euro: '€', copy: '©', reg: '®', hellip: '…', ndash: '–', mdash: '—', laquo: '«', raquo: '»', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', bull: '•', middot: '·' };
+  if (!global.SN_ENTITA && typeof require === 'function') require('./entitaHtml.js');
+  const { carattere } = global.SN_ENTITA;
 
-  const decodifica = (s) => (s.includes('&') ? s.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,8});/gi, (tutto, nome) => {
-    if (nome[0] !== '#') return Object.prototype.hasOwnProperty.call(ENTITA, nome) ? ENTITA[nome] : tutto;
+  // Solo col «;»: in un indirizzo scritto senza escape «&copy=2» è un parametro.
+  const decodifica = (s) => (s.includes('&') ? s.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z][a-z0-9]{1,31});/gi, (tutto, nome) => {
+    if (nome[0] !== '#') return carattere(nome) ?? tutto;
     const n = /^#x/i.test(nome) ? parseInt(nome.slice(2), 16) : parseInt(nome.slice(1), 10);
     try { return n ? String.fromCodePoint(n) : ''; } catch (_) { return ''; }
   }) : s);
@@ -189,6 +190,14 @@
     const t = String(s || '').trim();
     return /^(?:[a-z][a-z0-9+.-]*:\/\/|(?:mailto|tel|sms|magnet):)\S+$/i.test(t) && eIndirizzo(t);
   }
+  // Un collegamento di posta o di telefono è per chi legge l'indirizzo o il numero: senza schema e senza la coda
+  // (oggetto, testo già pronto), che un campo email o telefono rifiuta (#2557.1).
+  function nudo(u) {
+    const t = String(u || '').trim();
+    const m = /^(?:mailto|tel|sms):([^?]+)/i.exec(t);
+    if (!m) return t;
+    try { return decodeURIComponent(m[1]).trim() || t; } catch (_) { return m[1]; }
+  }
   const immagineScritta = (u) => /^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=\s]+$/i.test(String(u || ''));
   const srcBuono = (u) => web(u) || immagineScritta(u);
   function stessoIndirizzo(a, b) {
@@ -263,8 +272,8 @@
       if (l && segna) riga += CHIUDE;
       if (!l || !indirizzi) return;
       const parole = senzaSpazi(l.parole);
-      const nudo = l.href.replace(/^mailto:|^tel:/i, '');
-      if (parole && parole !== nudo && !stessoIndirizzo(parole, l.href)) { senzaCoda(); riga += ` (${nudo})`; }
+      const suo = nudo(l.href);
+      if (parole && parole !== suo && !stessoIndirizzo(parole, l.href)) { senzaCoda(); riga += ` (${suo})`; }
     };
     for (const p of pezzi(html)) {
       if (p.t === 'testo') {
@@ -330,7 +339,7 @@
 
   // L'HTML che mette negli appunti la copia di un collegamento o di un'immagine: è lì che stanno i due indirizzi.
   function diLink(url, nome = '') {
-    return eIndirizzo(url) ? `<a href="${scrivi(String(url).trim())}">${scrivi(senzaSpazi(nome) || String(url).trim())}</a>` : '';
+    return eIndirizzo(url) ? `<a href="${scrivi(String(url).trim())}">${scrivi(senzaSpazi(nome) || nudo(url))}</a>` : '';
   }
   function diImmagine(src, alt = '', link = '') {
     if (!web(src)) return '';
@@ -352,7 +361,7 @@
     const unaImmagine = immagini.length === 1 && !senzaSpazi(letto);
     let cosa = 'testo';
     if ((immagine && !senzaSpazi(letto) && (!url || soloIndirizzo || immagineScritta(url))) || (unaImmagine && (!url || soloIndirizzo))) cosa = 'immagine';
-    else if (url && collegamenti.length === 1 && stessoIndirizzo(collegamenti[0].url, url)
+    else if (url && collegamenti.length === 1 && (nudo(collegamenti[0].url) === url || stessoIndirizzo(collegamenti[0].url, url))
       && senzaSpazi(letto) === collegamenti[0].testo) cosa = 'collegamento';
     return { testo: t, html: h, letto, immagine: !!immagine, collegamenti, immagini, cosa };
   }
@@ -363,10 +372,26 @@
       if (web(d.testo)) return d.testo.trim();
       return d.immagini.length && web(d.immagini[0].src) ? d.immagini[0].src : '';
     }
-    if (d.cosa === 'collegamento' || scrittoComeIndirizzo(d.testo)) return d.testo.trim();
+    if (d.cosa === 'collegamento' || scrittoComeIndirizzo(d.testo)) return nudo(d.testo);
     const diversi = new Set(d.collegamenti.map((c) => c.url));
-    return diversi.size === 1 ? d.collegamenti[0].url : '';
+    return diversi.size === 1 ? nudo(d.collegamenti[0].url) : '';
   }
+
+  /**
+   * I file che un Ctrl+V allega in una casella che tiene allegati; [] quando negli appunti vale il testo (le celle di un
+   * foglio di calcolo portano anche una foto di sé), che scrive il browser come farebbe «Incolla» (#2557.1).
+   */
+  function fileIncollati(dt) {
+    const file = Array.from((dt && dt.items) || []).filter((it) => it && it.kind === 'file').map((it) => it.getAsFile()).filter(Boolean);
+    if (!file.length || file.some((f) => !/^image\//i.test(f.type || ''))) return file;
+    const scritto = dt.getData('text/plain');
+    // Un file copiato dal gestore dei file porta come testo il suo nome o il suo percorso: resta un'immagine.
+    const nomi = new Set(file.map((f) => f.name));
+    const righe = String(scritto || '').split(/\r?\n/).filter((r) => r.trim());
+    if (righe.length && righe.every((r) => nomi.has(r.trim().split(/[\\/]/).pop()))) return file;
+    return leggi({ testo: scritto, html: dt.getData('text/html'), immagine: true }).cosa === 'immagine' ? file : [];
+  }
+  const immaginiIncollate = (dt) => fileIncollati(dt).filter((f) => /^image\//i.test(f.type || ''));
 
   function paroleDi(d) {
     if (d.cosa === 'immagine') return '';
@@ -443,6 +468,7 @@
   }
 
   global.SN_FORME = {
-    CAMPO, FORMA, pulisci, testo, conCollegamenti, contenuto, diLink, diImmagine, leggi, contenutoDi, indirizzoDi, scegli, daIncollare, altre, nome, campoDi, eIndirizzo,
+    CAMPO, FORMA, pulisci, testo, conCollegamenti, contenuto, diLink, diImmagine, leggi, contenutoDi, indirizzoDi, scegli, daIncollare, altre, nome, campoDi, eIndirizzo, nudo,
+    fileIncollati, immaginiIncollate,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -371,8 +371,7 @@
     // Ctrl+V di un'immagine e un'immagine lasciata sul pannello entrano come quelle lasciate sulla pagina: solo dall'utente.
     ta.addEventListener('paste', (e) => {
       if (!e.isTrusted) return;
-      const files = Array.from(e.clipboardData?.items || []).filter((it) => it.kind === 'file' && /^image\//i.test(it.type || ''))
-        .map((it) => it.getAsFile()).filter(Boolean);
+      const files = global.SN_FORME?.immaginiIncollate(e.clipboardData) || [];
       if (!files.length) return;
       e.preventDefault();
       allega(files);

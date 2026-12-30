@@ -103,10 +103,7 @@ module.exports = function osservaRilascio(win, { pronta, consegna, pannello = ()
   win.addEventListener('paste', (e) => {
     if (!e.isTrusted || !delPannello(e)) return;
     let files = [];
-    try {
-      files = Array.from((e.clipboardData && e.clipboardData.items) || [])
-        .filter((it) => it.kind === 'file' && /^image\//i.test(it.type || '')).map((it) => it.getAsFile()).filter(Boolean);
-    } catch (_) { files = []; }
+    try { files = globalThis.SN_FORME?.immaginiIncollate(e.clipboardData) || []; } catch (_) { files = []; }
     if (!files.length) return;
     e.preventDefault();
     e.stopImmediatePropagation();
