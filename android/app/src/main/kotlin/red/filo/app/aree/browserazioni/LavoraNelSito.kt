@@ -67,7 +67,6 @@ internal class LavoraNelSito(private val lavori: () -> Lavori) : Azione {
         private const val COMINCIA = "comincia"
         private const val CONTINUA = "continua"
         private const val FERMA = "ferma"
-        private const val NIENTE = "Adesso non sto lavorando su nessun sito"
 
         // Non dichiarati fra i parametri: il modello non li può dare, li usano solo le righe scritte da qui.
         private const val APRI = "_apri"
