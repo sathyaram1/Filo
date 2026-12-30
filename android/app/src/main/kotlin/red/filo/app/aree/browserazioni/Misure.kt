@@ -45,8 +45,9 @@ internal class Tetto(private val misura: Misura) {
         get() = if (spesa.toDouble() / misura.spesa > passi.toDouble() / misura.passi) "Ho speso ${dollari(spesa)} su ${dollari(misura.spesa * volte)}" else "Ho fatto $passi passi su ${misura.passi * volte}"
 }
 
-// Un compito tipico: dieci passi, e a ognuno il modello rilegge le istruzioni e due pagine.
-internal const val INGRESSO = 60_000L
+// Un compito tipico: dieci passi, e a ognuno il modello riceve una pagina nuova e rilegge quelle di prima. Una riletta costa un
+// decimo o meno, una nuova un quarto in più: in tutto quanto 66.000 token letti una volta.
+internal const val INGRESSO = 66_000L
 internal const val USCITA = 2_500L
 internal const val AL_MESE = 10
 
