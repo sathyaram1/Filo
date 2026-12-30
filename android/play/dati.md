@@ -36,7 +36,9 @@ OpenRouter lavorano la domanda per conto di chi la fa, quindi la risposta è **n
 A «I dati sono elaborati in modo temporaneo?» rispondi **no** per ogni riga: Anthropic tiene le richieste fino a un mese.
 
 Tutto il resto è **no**: posizione, indirizzo email e numero di telefono di chi usa Filo (quelli degli altri sono i Contatti, qui sopra),
-pagamenti, salute, video, musica, calendario, cronologia web. Le notifiche escono dal telefono solo con «Togli il rumore dalle notifiche»,
+pagamenti, salute, video, musica, calendario. La posizione, la fotocamera e il microfono di un sito vanno solo a quel sito, dopo un sì, e a Filo
+non arrivano: ciò che si dà a un sito navigando liberamente sul web, per quanto sappiamo delle regole di Google, qui non si dichiara. Se la
+Console dice altro, la posizione diventa **sì**: facoltativa, funzionalità dell'app. Le notifiche escono dal telefono solo con «Togli il rumore dalle notifiche»,
 che parte spento, o se chi usa Filo ne porta una in una domanda; quelle di banche, pagamenti e salute mai. Un codice QR letto esce solo se chi usa Filo lo porta in una domanda, e allora sta in «Altri messaggi in-app».
 
 ## Pubblico di destinazione
