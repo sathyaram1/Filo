@@ -11,6 +11,7 @@ import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.archivio.RigaSpesa
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Richiesta
+import red.filo.app.comune.finisceComeUnSito
 import red.filo.app.comune.inBusta
 import red.filo.app.comune.pulito
 
