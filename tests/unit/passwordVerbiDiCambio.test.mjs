@@ -43,8 +43,9 @@ test('ogni verbo, in ogni tempo e persona e col pronome attaccato', () => {
     `change the password to ${V}`, `updating the password to ${V}`, `cambia la password di Netflix in ${V}`,
     `come faccio a cambiare la password di Netflix in ${V} da qui?`,
   ]);
-  for (const t of ['sostituisci la password con «Mela! Verde77»', 'la password la cambio in «casa mia al mare»']) {
-    assert.doesNotMatch(P.oscura(t), /Mela|casa/, t);
+  for (const t of ['sostituisci la password con «Mela! Verde77»', 'la password la cambio in «casa mia al mare»',
+    'la password è cambiata in GattoNero', 'la password verrà cambiata in GattoNero']) {
+    assert.doesNotMatch(P.oscura(t), /Mela|casa|Gatto/, t);
   }
 });
 
