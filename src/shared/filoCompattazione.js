@@ -363,11 +363,7 @@
     const perN = new Map((Array.isArray(righe) ? righe : []).map((r) => [r.n, r]));
     const tutte = [...perN.values()];
     if (!tutte.length) return null;
-    // Senza righe citate (o citate a vuoto) vale tutto il pezzo.
-    const daDove = (o) => {
-      const citate = (o && Array.isArray(o.righe) ? o.righe : []).map(Number).map((n) => perN.get(n)).filter(Boolean);
-      return citate.length ? citate : tutte;
-    };
+    const citate = (o) => (o && Array.isArray(o.righe) ? o.righe : []).map(Number).map((n) => perN.get(n)).filter(Boolean);
     const ore = [];
     for (const o of j.ore) {
       const t = typeof o === 'string' ? o : (o && o.testo);
