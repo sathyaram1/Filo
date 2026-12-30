@@ -189,6 +189,7 @@
       if (!fine && t === '--') { fine = true; continue; }
       if (fine || !t.startsWith('-') || t === '-') {
         if (out.indice < 0) out.indice = i;
+        else if (eIndirizzo(CATALOGO[prog], t)) out.contatta = true;
         out.posizionali.push(t);
         continue;
       }
