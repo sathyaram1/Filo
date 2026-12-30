@@ -27,14 +27,16 @@ async function banco(app, { admin }) {
   }, { admin, TOKEN });
 }
 
-async function invia(app, submissionId) {
-  return app.evaluate(async (_e, { submissionId, mittente }) => {
+// `da`: il riquadro nello strato di Filo sopra un sito, lo stesso disegnato nel documento del sito, una pagina di Filo.
+async function invia(app, submissionId, da = 'strato') {
+  return app.evaluate(async (_e, { submissionId, mittente, da }) => {
     const MSG = globalThis.SN_MSG.MSG;
+    const wc = { _filoGestoUiAlle: Date.now() }; // il clic su «Invia»
     return globalThis.SN_HANDLE_MESSAGE({
       type: MSG.SUBMIT_FEEDBACK,
       payload: { submissionId, text: 'Il pulsante non risponde', images: [] },
-    }, { ...mittente, wc: { _filoGestoUiAlle: Date.now() } }); // il clic su «Invia»
-  }, { submissionId, mittente: SITO });
+    }, { ...mittente, wc, ...(da === 'strato' ? { strato: wc } : {}) });
+  }, { submissionId, mittente: da === 'filo' ? { url: 'filo://newtab/' } : SITO, da });
 }
 
 const banco$ = (app) => app.evaluate(() => globalThis.__banco);
