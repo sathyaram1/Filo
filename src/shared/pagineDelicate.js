@@ -109,6 +109,20 @@
     return pulisci(p && p.nonDelicati);
   }
 
+  // La sanità dal nome del sito: ospedali, ASL e fascicoli regionali sono troppi per un elenco. Lo decide il codice e non
+  // un modello perché è la risposta a «posso mandare questa pagina a un modello?». Restano fuori i sanitari del bagno
+  // (sanitari, sanitaer, sanitair), «sanitation», chi finisce in «-san» + Italia, «hospitality» e Ospedaletti.
+  const SANITA_NEL_NOME = new RegExp(['fascicolo', 'sanita(?!r|er|ir|ti|lia|ly)', '(?:azienda|socio|servizio?|polo)-?sanitari',
+    'referti', 'ospedal(?!ett)', 'policlinic', 'mychart', 'patient-?portal', 'hospital(?!i[tdz]|et)', 'h[oô]pita(?:l|ux)',
+    'krankenh(?:aus|aeus)', 'klinikum'].join('|'));
+  // «Salute» in inglese è un saluto, e le sigle corte altrove vogliono dire altro: valgono solo sui siti italiani.
+  const SANITA_ITALIANA = /salute|(?:^|[.-])(?:a?usl|asl|a?ulss)|(?:^|[.-])(?:asst|asp|aou|ao|aorn|aosp|irccs|fse|cup)\d*(?=[.-])/;
+  function dalNome(h, url) {
+    if (SANITA_NEL_NOME.test(h) || (/\.(?:it|ch|sm)$/.test(h) && SANITA_ITALIANA.test(h))) return 'sanita';
+    // Il portale MyChart di molti ospedali è una cartella del loro sito: https://ospedale.example/MyChart/.
+    return /^https?:\/\/[^/?#]+\/mychart(?:[-_]?(?:prd|prod|web))?(?:[/?#]|$)/i.test(String(url).trim()) ? 'sanita' : null;
+  }
+
   // Il motivo per cui una pagina è delicata ('utente', una categoria dell'elenco, 'campi'), o null. `campi(host)` dice se
   // il sito ha mostrato un campo password o carta.
   function classifica(url, { sitiUtente: propri = [], elenco: categorie = PREDEFINITI, campi = null, nonDelicati: tolti = [] } = {}) {
