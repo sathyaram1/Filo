@@ -265,7 +265,7 @@ export const COMANDI = Object.freeze({
     valida: (argv) => ignote('leggi', argv) || rif(senzaOpzioni(argv.slice(1))[0], 'leggi'),
     async esegui({ argv, cred }) {
       const breve = argv.includes('--breve');
-      const r = await chiama(cred, 'leggi', { numero: numeroDi(senzaOpzioni(argv.slice(1))[0]), ...(breve ? { breve: true } : {}) });
+      const r = await chiama(cred, 'leggi', { numero: rifDi(senzaOpzioni(argv.slice(1))[0]), ...(breve ? { breve: true } : {}) });
       if (r.ok === false) return esito(r);
       // Un server di prima di #3347 ignora la richiesta e dà tutto: lo si dice, non si spaccia per breve.
       if (breve && !r.breve) console.error('AVVISO: il server non conosce ancora la lettura breve: questa è la lettura intera.');
