@@ -265,11 +265,12 @@
     const tutte = (s) => [...aBarre(s), ...csv(s)].sort((x, y) => x.da - y.da);
 
     // Il testo con le tabelle lette come spazi, alla stessa lunghezza: chi cerca la risposta a una richiesta in chat
-    // prendeva «utente;password» per la richiesta e ogni riga sotto per la password (#2668).
+    // prendeva «utente;password» per la richiesta e ogni riga sotto per la password (#2668). Ciò che sta fra una riga e
+    // l'altra senza essere della tabella resta: può essere una richiesta con la sua risposta.
     function senzaTabelle(s) {
       let out = '';
-      for (const t of tutte(s)) {
-        if (t.certa === undefined ? !t.valori.length : !t.certa) continue;
+      const tratti = tutte(s).filter((t) => (t.certa === undefined ? t.valori.length : t.certa)).flatMap((t) => t.tratti);
+      for (const t of tratti.sort((x, y) => x.da - y.da)) {
         const da = Math.max(t.da, out.length);
         if (t.a > da) out += s.slice(out.length, da) + s.slice(da, t.a).replace(/[^\r\n]/g, ' ');
       }
