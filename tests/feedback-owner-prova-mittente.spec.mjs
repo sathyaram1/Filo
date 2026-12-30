@@ -90,6 +90,33 @@ test('un invio partito dal documento di un sito non è mai firmato dall’owner;
   }
 });
 
+// #3790: il titolo va in bacheca. L'email non arriva al modello che lo scrive, e se il modello la riporta non parte.
+test('un’email scritta nel feedback non finisce nel titolo generato', async ({ app, shell }) => {
+  void shell;
+  await banco(app, { admin: false });
+  await app.evaluate(() => {
+    const path = process.getBuiltinModule('path');
+    const req = process.getBuiltinModule('module').createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    const { Gate } = req('./services/impostazioniEffettive');
+    const orig = Gate.text.bind(Gate);
+    Gate.text = async (a) => {
+      if (a.action !== globalThis.SN_CONST.ACTIONS.FEEDBACK_TITLE) return orig(a);
+      globalThis.__banco.chiesto = JSON.stringify(a.messages);
+      return 'Non parte la posta a mario.bianchi@esempio.it';
+    };
+    const invia = globalThis.SN_FEEDBACK.submit;
+    globalThis.SN_FEEDBACK.submit = (p, o) => { globalThis.__banco.titolo = p.name; return invia(p, o); };
+    globalThis.__banco.rete = true;
+  });
+  const r = await invia(app, 'spec-titolo', 'strato', 'Non riesco a scrivere a mario.bianchi@esempio.it');
+  expect(r.ok, JSON.stringify(r)).toBe(true);
+  await expect.poll(async () => (await banco$(app)).titolo || '', { timeout: 20_000 }).toMatch(/^Non parte la posta a /);
+  const b = await banco$(app);
+  expect(b.titolo).not.toContain('bianchi');
+  expect(b.chiesto).toContain('Non riesco a scrivere a');
+  expect(b.chiesto).not.toContain('bianchi');
+});
+
 test('chi non è l’owner spedisce anonimo come prima, senza che si chieda un token', async ({ app, shell }) => {
   void shell;
   await banco(app, { admin: false });
