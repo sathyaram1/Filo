@@ -949,7 +949,7 @@
         if (!info.taglia) return { ok: false, frase: 'Questa versione di Filo non taglia i video.' };
         if (!pezzo && !completo()) return { ok: false, frase: 'Non c’è un pezzo segnato: servono da e a.' };
         const r = await presto(salvaPezzo({ pezzo: pezzo || s.pezzo, formato: c.valore || 'originale', daChat: true }));
-        return r && r.ok ? { ok: true, frase: r.inCorso ? 'Il pezzo si sta preparando: finirà nei Download.' : 'Salvato nei Download.' } : { ok: false, frase: (r && r.frase) || 'Il pezzo non è uscito.' };
+        return r && r.ok ? { ok: true, uscita: r.inCorso ? 'preparo' : 'salvato', frase: r.inCorso ? 'Il pezzo si sta preparando: finirà nei Download.' : 'Salvato nei Download.' } : { ok: false, frase: (r && r.frase) || 'Il pezzo non è uscito.' };
       } else if (c.cosa === 'salva_copia') {
         const chiede = copiaChiede(soloAudio ? {} : uscite.daScrivere());
         const resta = soloAudio ? '' : fuoriDallaCopia();
