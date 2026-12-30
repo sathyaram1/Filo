@@ -2661,8 +2661,10 @@
       dragCardId = row.dataset.cardId;
       row.classList.add('dk-dragging');
       if (e.dataTransfer) {
-        e.dataTransfer.effectAllowed = 'move';
-        try { e.dataTransfer.setData('text/plain', dragCardId); } catch (_) { /* alcuni browser lo vietano fuori da user gesture */ }
+        // Lasciata nella casella della chat la carta entra col suo nome: «togli questa» senza doverlo sapere (#977).
+        e.dataTransfer.effectAllowed = 'copyMove';
+        const card = cardsById[dragCardId];
+        try { e.dataTransfer.setData('text/plain', (card && card.name) || dragCardId); } catch (_) { /* alcuni browser lo vietano fuori da user gesture */ }
       }
     });
     list.addEventListener('dragend', (e) => {
