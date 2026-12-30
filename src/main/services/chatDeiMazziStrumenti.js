@@ -29,6 +29,19 @@ const TIPI = {
   svuota_chat: 'SVUOTA_CHAT',
   carte_mostrate: 'CARTE_MOSTRATE',
   apri_ricerca: 'APRI_RICERCA',
+  togli_carte: 'TOGLI_CARTE',
+  sposta_carte: 'SPOSTA_CARTE',
+  cambia_tag: 'CAMBIA_TAG',
+  altro_mazzo: 'ALTRO_MAZZO',
+  togli_commander: 'TOGLI_COMMANDER',
+  cambia_vista: 'CAMBIA_VISTA',
+  rinomina_mazzo: 'RINOMINA_MAZZO',
+  esporta_mazzo: 'ESPORTA_MAZZO',
+  annulla_modifica: 'ANNULLA_MODIFICA',
+  duplica_mazzo: 'DUPLICA_MAZZO',
+  elimina_mazzo: 'ELIMINA_MAZZO',
+  apri_carta: 'APRI_CARTA',
+  apri_mazzo: 'APRI_MAZZO',
 };
 
 function fn(name, description, properties, required = []) {
