@@ -143,7 +143,7 @@ class ImpegniTest : ConUnTelefono() {
         messaggio("non posso più", letto("", "", "", tipo = "disdice", di = "a1"))
         messaggio("scusa, salta", letto("", "", "", tipo = "disdice", di = "a1"), chat = "Ada")
         assertEquals(listOf("Non si fa più: Bruni alle 16:00 · Togli il promemoria"), testi())
-        assertTrue(t.impegni().single().siRicorda)
+        assertEquals("il promemoria c'è ancora", listOf("Bruni"), t.impegni().filter { it.siRicorda }.map { it.cosa })
         tocca("Non si fa più: Bruni alle 16:00 · Togli il promemoria")
         assertEquals(emptyList<String>(), testi())
         assertEquals(0, sveglie.size)
