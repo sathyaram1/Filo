@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { partiDeiMessaggi } from '../helpers/sorgenteMessaggi.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 createRequire(import.meta.url)(join(REPO, 'src/shared/elenchiFusione.js'));
