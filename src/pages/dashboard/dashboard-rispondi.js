@@ -265,16 +265,9 @@
   // torna a chi chiama).
   function rimetti(l, testo = '') {
     const lista = (Array.isArray(l) ? l : l ? [l] : []).filter((c) => c && typeof c === 'object' && !c.manca);
-    const t = String(testo || '');
-    if (!lista.length) return t.trim();
-    const ord = lista.map((c, k) => ({ c, k, pos: Math.min(Number.isInteger(c.pos) && c.pos > 0 ? c.pos : 0, t.length) }))
-      .sort((x, y) => x.pos - y.pos || x.k - y.k);
-    citate = ord.map(({ c, pos }, j) => {
-      const fine = j + 1 < ord.length ? ord[j + 1].pos : t.length;
-      const { pos: _p, ...resto } = c;
-      return { ...resto, commento: t.slice(pos, fine).trim() };
-    });
-    const testa = t.slice(0, ord[0].pos).trim();
+    if (!lista.length) return String(testo || '').trim();
+    const { testa, pezzi } = R().disponi(testo, lista);
+    citate = pezzi.map(({ c: { pos, ...resto }, commento }) => ({ ...resto, commento }));
     if (testa) citate[0].commento = unisci(testa, citate[0].commento);
     const ultimo = citate[citate.length - 1].commento;
     citate[citate.length - 1].commento = '';
