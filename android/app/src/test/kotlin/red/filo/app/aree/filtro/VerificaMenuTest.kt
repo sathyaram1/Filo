@@ -70,8 +70,8 @@ class VerificaMenuTest {
     fun ferma() = (app as FiloApp).ferma()
 
     private fun premi(testo: String) {
-        schermo.waitUntil(5_000) { schermo.onAllNodes(hasText(testo), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        schermo.onNodeWithText(testo, useUnmergedTree = true).performTouchInput { longClick() }
+        schermo.waitUntil(5_000) { schermo.onAllNodes(hasText(testo, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        schermo.onNodeWithText(testo, substring = true, useUnmergedTree = true).performTouchInput { longClick() }
     }
     private fun quanti(testo: String) = schermo.onAllNodes(hasText(testo, substring = true)).fetchSemanticsNodes().size
 
