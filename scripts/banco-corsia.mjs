@@ -87,8 +87,9 @@ export async function coseDi(modello, chiedi, { casi = CASI_COSE } = {}) {
   for (const { m, azioni, manca, risponde } of casiCose(casi)) {
     if (!lette.has(m)) lette.set(m, await conRitento(() => chiedi(modello, D.richiesta(m))));
     const { r, errore } = lette.get(m);
-    const detto = r ? D.restaAltro(D.leggi(r.answers).cose, azioni, { risponde }) : null;
-    const finale = detto != null ? detto : globalThis.SN_AUTO_FEEDBACK.domandaOltreAlComando(m, { azioni, risponde });
+    const cose = r ? D.leggi(r.answers).cose : null;
+    const detto = D.restaAltro(cose, azioni, { risponde });
+    const finale = D.resta(cose, m, { azioni, risponde });
     righe.push({ m, azioni, manca, detto, finale, errore: r ? null : errore || 'nessuna risposta' });
   }
   return { modello, righe };
