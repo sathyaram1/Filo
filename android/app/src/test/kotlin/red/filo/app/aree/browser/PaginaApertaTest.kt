@@ -193,6 +193,91 @@ class PaginaApertaTest {
     }
 
     @Test
+    fun `un modulo mandato con Invio non resta a metà, anche se il tocco è di prima`() = conPagine { p ->
+        val modulo = "https://scuola.it/visita"
+        Campi[modulo] = "Emma"
+        val pagina = apri(p, modulo, "Prenota una visita")
+        val vista = pagina.vista.value!!
+        val ora = SystemClock.uptimeMillis()
+        for (azione in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) vista.onTouchEvent(MotionEvent.obtain(ora, ora, azione, 50f, 50f, 0))
+        passa()
+        assertEquals("mentre si scrive", 1, servizi.archivio.pagine().aMeta().first().size)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11))
+        Testi["https://scuola.it/grazie"] = "Ti aspettiamo"
+        vista.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+        finta(pagina).vai("https://scuola.it/grazie")
+        passa()
+        assertEquals(emptyList<String>(), servizi.archivio.pagine().aMeta().first().map { it.indirizzo })
+    }
+
+    @Test
+    fun `se manca memoria si richiudono le altre, e quella in cui si torna no`() = conPagine { p ->
+        apri(p, "https://a.it/", "Una pagina")
+        val codice = apri(p, "https://banca.it/codice", "Scrivi il codice")
+        passa()
+        p.pagine.mancaMemoria()
+        passa()
+        assertEquals(listOf(codice), p.pagine.aperte.value.values.toList())
+    }
+
+    @Test
+    fun `il secondo file che scende si legge al posto del primo già arrivato`() = conPagine { p ->
+        val pagina = apri(p, "https://scuola.it/", "La scuola")
+        val gestore = shadowOf(contesto.getSystemService(DownloadManager::class.java))
+        suspend fun scarica(nome: String) {
+            p.pagine.scarichi.arriva(pagina, "https://scuola.it/$nome", null, null, "application/pdf", 0)
+            rispondi(pagina, "Scarica")
+            aspetta(nome) { p.pagine.scarichi.avvisi(false).value.firstOrNull()?.testo?.startsWith(nome) == true }
+        }
+        scarica("manuale.pdf")
+        shadowOf(gestore.getRequest(1)).setStatus(DownloadManager.STATUS_SUCCESSFUL)
+        aspetta("arrivato") { p.pagine.scarichi.avvisi(false).value.first().testo == "manuale.pdf · Apri" }
+        scarica("bolletta.pdf")
+        passa()
+        assertTrue(p.pagine.scarichi.avvisi(false).value.first().testo.startsWith("bolletta.pdf"))
+    }
+
+    @Test
+    fun `un documento fatto dalla pagina non si apre, e lo si legge dove si era`() = conPagine { p ->
+        val pagina = apri(p, "https://negozio.it/ordini", "I tuoi ordini")
+        fun detto() = pagina.avvisi.value.any { "solo da un altro browser" in it.testo }
+        pagina.altraApp("blob:https://negozio.it/42", true)
+        aspetta("nella stessa pagina") { detto() }
+        pagina.togli(Pagina.ALTRO_BROWSER)
+        p.pagine.figlia(pagina).altraApp("blob:https://negozio.it/42", true)
+        aspetta("in una finestra nuova") { detto() }
+        assertEquals("la finestra vuota non resta", listOf(pagina), p.pagine.aperte.value.values.toList())
+    }
+
+    @Test
+    fun `un link per le app che porta a una pagina resta nella pagina`() = conPagine { p ->
+        val pagina = apri(p, "https://negozio.it/", "Un negozio")
+        Testi["https://a.it/regalo"] = "Il regalo"
+        pagina.altraApp("intent://a.it/regalo#Intent;scheme=https;end", false)
+        pagina.avvisi.value.single { it.chi == Pagina.ALTRA_APP }.alTocco!!()
+        passa()
+        assertEquals("https://a.it/regalo", pagina.indirizzo)
+        assertNull("fuori da Filo", shadowOf(contesto as Application).nextStartedActivity)
+    }
+
+    @Test
+    fun `a un sito non arriva mai un file di Filo, nemmeno se lo nomina un'altra app`() = conPagine { p ->
+        val allegati = p.pagine.allegati
+        suspend fun allega(scelto: String): List<Uri>? {
+            var chiesto = false
+            var risposta: List<Uri>? = null
+            allegati.lancia = { chiesto = true }
+            allegati.chiedi(UnPdf) { risposta = it?.toList() }
+            aspetta("la scelta del telefono") { chiesto }
+            allegati.arrivati(Activity.RESULT_OK, Intent().setData(Uri.parse(scelto)))
+            return risposta
+        }
+        val nostro = contesto.packageName
+        for (no in listOf("content://$nostro.argomenti/x", "content://$nostro/x", "content://0@$nostro.argomenti/x", "file:///data/data/$nostro/databases/filo")) assertNull(no, allega(no))
+        assertEquals(listOf(Uri.parse("content://altra.app/modulo.pdf")), allega("content://altra.app/modulo.pdf"))
+    }
+
+    @Test
     fun `chiedendo di pagine già viste parte ciò che dicono, e di una delicata solo il nome`() = conPagine { p ->
         val annunci = (1..4).map { n -> RigaPagina(n.toLong(), n.toLong(), "2026-12-14", "https://affitti.it/$n", "affitti.it", "Annuncio $n", "Bilocale, canone mensile ${600 + n} euro. Carta 4111 1111 1111 1111 12/28") }
         val banca = RigaPagina(5, 5, "2026-12-14", "https://www.intesasanpaolo.com/conto", "intesasanpaolo.com", "Il mio conto", "", delicata = true)
