@@ -125,8 +125,8 @@ class Mucchio(val chiave: String, val nome: String, val righe: List<RigaNotifica
     val titolo = "$nome, " + when { righe.size == 1 -> if (persona) "1 messaggio" else "1 notifica"; persona -> "${righe.size} messaggi"; else -> "${righe.size} notifiche" }
 }
 
-fun mucchi(righe: List<RigaNotifica>): List<Mucchio> = righe.groupBy { if (it.conversazione != null || it.mittente != null) it.baseDellaChat else it.pacchetto }
-    .map { (chiave, sue) -> Mucchio(chiave, sue.last().let { if (it.conversazione != null || it.mittente != null) it.nomeDellaChat else it.app ?: it.pacchetto }, sue.sortedBy { it.quando }) }
+fun mucchi(righe: List<RigaNotifica>): List<Mucchio> = righe.partition { it.daUnaPersona }.let { (persone, app) -> perChat(persone) + app.groupBy { it.pacchetto } }
+    .map { (chiave, sue) -> Mucchio(chiave, sue.last().let { if (it.daUnaPersona) it.nomeDellaChat else it.app ?: it.pacchetto }, sue.sortedBy { it.quando }) }
     .sortedBy { it.righe.last().quando }
 
 /**
