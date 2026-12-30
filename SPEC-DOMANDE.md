@@ -27,11 +27,7 @@ Una **sessione sul PC** resta fidata dopo web, posta e connettori (l'elenco: `sc
 - Un **lavoro non fidato** che tocca una parte delicata (L5) si ferma e aspetta il sì dell'owner.
 - Un **lavoro fidato** a catena pulita non si ferma per L5, che resta registrato: la regola è nel server, in `routine/regolaDelServer.js` (#3314).
 - Le **automazioni di GitHub** (`.github/`) del server vogliono il sì dell'owner anche su un lavoro fidato. Quelle dell'app lo vogliono se il lavoro non è fidato.
-<<<<<<< origin/main
-- Un **lavoro fidato** a catena pulita bocciato dal controllo di sicurezza lo decide la stessa regola, chiunque l'abbia aperto: per sole regole prosegue, per un rilievo torna in correzione due volte, alla terza chiede all'owner. Un sospetto di attacco su un lavoro che non ha chiesto l'owner aspetta lui alla prima bocciatura (quali: `FEEDBACK-STATES.md`, #3978). Un dato a forma chiusa in più per il manutentore non è un sospetto.
-=======
-- Un **lavoro fidato** a catena pulita bocciato dal controllo di sicurezza lo decide la stessa regola, secondo chi l'ha chiesto. Uno dell'owner non si ferma su di lui, salvo se alla terza bocciatura tocca le guardie del manutentore o `.github/`, o il manutentore è spento (#3430). I casi: `FEEDBACK-STATES.md` § 5.
->>>>>>> 0692d65aae
+- Un **lavoro fidato** a catena pulita bocciato dal controllo di sicurezza lo decide la stessa regola, secondo chi l'ha chiesto. Uno dell'owner non si ferma su di lui, salvo se alla terza bocciatura tocca le guardie del manutentore o `.github/`, o il manutentore è spento (#3430). Un dato a forma chiusa in più per il manutentore non ferma nessuno di questi lavori (#4388). I casi: `FEEDBACK-STATES.md` § 5.
 
 **1.6 Nascita.** Un feedback fidato salta i giudici, uno non fidato no. Se arriva da un processo dell'owner ma non è fidato, aspetta il sì in Ricevuti. Un lavoro server parte solo se è fidato. Il feedback che lo smistamento apre da un guasto è fidato se lo sono la domanda e il biglietto che la smista.
 
