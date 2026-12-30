@@ -22,6 +22,7 @@ import red.filo.app.comune.archivio.RigaNotifica
 import red.filo.app.comune.componenti.TestoToccato
 import red.filo.app.comune.contratti.EsitoRisposta
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.Porta
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.servizi
 import red.filo.app.finti.ServiziFinti
