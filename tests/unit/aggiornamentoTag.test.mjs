@@ -322,11 +322,11 @@ const ANCORATA = async (tag) => ({ letta: true, impronte: tag === TAG ? { 'Filo-
 const SENZA_ANCORA = async () => ({ letta: true, impronte: null, altre: true });
 const ILLEGGIBILE = async () => ({ letta: false });
 
-async function avviaRelease({ sha, ancora, piattaforma = 'win32', modo, automatici = true }) {
+async function avviaRelease({ sha, ancora, piattaforma = 'win32', modo, automatici = true, versione = '0.2.233' }) {
   const dati = cartellaTemporanea('filo-ancora-dati-');
-  const { registro } = U.perProva({ piattaforma, versione: '0.2.233', cartella: dati, avvisoVero: false, ancora });
+  const { registro } = U.perProva({ piattaforma, versione, cartella: dati, avvisoVero: false, ancora });
   const carte = memoriaFinta();
-  const u = new ReleaseRiscritta({ sha, piattaforma });
+  const u = new ReleaseRiscritta({ sha, piattaforma, versione });
   await U.avviaAggiornatore(u, { automatici, chiesta: null, modo });
   await calma();
   const file = join(dati, 'aggiornamento-pronto.json');
