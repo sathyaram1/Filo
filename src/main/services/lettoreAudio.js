@@ -398,9 +398,11 @@ function rimetti(id) {
   return { ok: true, stato: stato(id) };
 }
 
+const vociVietate = () => [...effimere.values(), ...Object.values(leggiIndice().voci)].filter((v) => v.nonMandare);
+const vietati = () => vociVietate().map((v) => v.id);
 /** «Non mandare ai modelli» vale per quel contenuto da ogni strada: lo chiede anche la trascrizione delle pagine. */
 function vietato(byte, url = '', impronta = null) {
-  const vietate = [...effimere.values(), ...Object.values(leggiIndice().voci)].filter((v) => v.nonMandare);
+  const vietate = vociVietate();
   if (!vietate.length) return false;
   const i = byte ? improntaDeiByte(byte) : impronta;
   return vietate.some((v) => (i && v.impronta === i) || (url && v.url === url));
