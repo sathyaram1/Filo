@@ -45,8 +45,13 @@ internal data class Descrizione(val nome: String, val righe: List<List<Parte>>, 
     private fun senzaFatti() = conPassi { it.copy(fatto = false) }
 
     fun conPassi(come: (Cosa.Passo) -> Cosa.Passo) = copy(righe = righe.map { r -> r.map { p -> (p.cosa as? Cosa.Passi)?.let { c -> p.copy(cosa = Cosa.Passi(c.passi.map(come))) } ?: p } })
-    fun segna(parte: Parte, quale: Int) = copy(righe = righe.map { r ->
-        r.map { p -> if (p !== parte) p else p.copy(cosa = Cosa.Passi((p.cosa as Cosa.Passi).passi.mapIndexed { i, x -> if (i == quale) x.copy(fatto = !x.fatto) else x })) }
+
+    /** [riga] e [posto]: dove sta la lista. [quale]: il passo toccato. */
+    fun segna(riga: Int, posto: Int, quale: Int) = copy(righe = righe.mapIndexed { r, parti ->
+        parti.mapIndexed { p, parte ->
+            val lista = parte.cosa as? Cosa.Passi
+            if (r != riga || p != posto || lista == null) parte else parte.copy(cosa = Cosa.Passi(lista.passi.mapIndexed { i, x -> if (i == quale) x.copy(fatto = !x.fatto) else x }))
+        }
     })
 }
 
