@@ -556,7 +556,7 @@
   function costoSpedizioniDalTesto(cmd, c) {
     let costo = 0;
     let motivo = '';
-    for (const f of speditiDalTesto(cmd)) {
+    for (const f of speditiDalTesto(cmd, c)) {
       const p = posto(f, c);
       if (!p) continue;
       if (c.note) c.note.esce.add(p.assoluto);
