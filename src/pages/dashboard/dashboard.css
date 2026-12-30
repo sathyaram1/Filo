@@ -1610,8 +1610,6 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  accent-color: var(--sn-accent);
-  cursor: pointer;
 }
 .dash-sis-valore {
   flex: none;
