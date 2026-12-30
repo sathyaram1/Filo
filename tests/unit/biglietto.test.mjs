@@ -293,7 +293,7 @@ test('#3140: ripresa, compattazione e biforcazione (anche da un worktree) ritrov
     assert.equal(prese(), primaDi, 'nessun biglietto nuovo: ripresa, compattazione e biforcazione riusano quello della conversazione');
     assert.equal(await B.fiduciaLocale({ env: { CLAUDE_CODE_SESSION_ID: 'figlia' }, cwd: wt, deps: s.deps }), 'fidato', 'i comandi della figlia senza la variabile trovano lo stesso biglietto');
     // Lo stesso biglietto: ciò che legge la figlia sporca anche la madre, mai il contrario di quanto serve.
-    await B.sporca('letta una pagina web', { env: { CLAUDE_CODE_SESSION_ID: 'figlia' }, cwd: wt, deps: s.deps });
+    await B.sporca('letto #8', { letti: LETTI,env: { CLAUDE_CODE_SESSION_ID: 'figlia' }, cwd: wt, deps: s.deps });
     const sporca = await B.avvio({ input: { session_id: 'madre', source: 'compact' }, env: {}, cwd: wt, nowMs: ora + 90000, deps: s.deps, haCredenziale: conCredenziale });
     assert.equal(sporca.path, nata.path);
     assert.match(sporca.riga, /: sporco\b/, 'da sporco non si torna: la ripresa lo ritrova sporco');
@@ -451,7 +451,7 @@ test('da un worktree, senza la variabile come in PowerShell, il biglietto della 
     const altra = await B.avvio({ input: { session_id: 'sess-altra', source: 'startup' }, env: {}, cwd: wt, deps: s.deps, haCredenziale: async () => true });
     const powershell = { CLAUDE_CODE_SESSION_ID: 'sess-wt' };
     assert.equal(await B.fiduciaLocale({ env: powershell, cwd: wt, deps: s.deps }), 'fidato', 'il worktree vede il biglietto della sessione');
-    assert.equal((await B.sporca('letta una pagina web', { env: powershell, cwd: wt, deps: s.deps })).sporcati, 1);
+    assert.equal((await B.sporca('letto #8', { letti: LETTI,env: powershell, cwd: wt, deps: s.deps })).sporcati, 1);
     assert.equal(await B.fiduciaLocale({ env: { FILO_BIGLIETTO_FILE: altra.path }, cwd: dir, deps: s.deps }), 'fidato', 'l’altra sessione aperta non ha letto niente');
     assert.equal(await B.fiduciaLocale({ env: { FILO_BIGLIETTO_FILE: avvio.path }, cwd: wt, deps: s.deps }), 'non_fidato', 'da Bash, con la variabile, la sessione è sporca');
     const ripresa = await B.avvio({ input: { session_id: 'sess-wt', source: 'resume' }, env: {}, cwd: wt, deps: s.deps, haCredenziale: async () => true });
@@ -473,7 +473,7 @@ test('un figlio nasce con la fiducia di chi lo lancia anche da PowerShell: orche
     const powershell = (sessione) => ({ CLAUDE_CODE_SESSION_ID: sessione, CLAUDECODE: '1', PATH: '/bin' });
     const nasce = (sessione, env) => B.avvio({ input: { session_id: sessione, source: 'startup' }, env, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
     const padre = await nasce('padre', {});
-    assert.equal((await B.sporca('letta una pagina web', { env: powershell('padre'), cwd: dir, deps: s.deps })).sporcati, 1);
+    assert.equal((await B.sporca('letto #8', { letti: LETTI,env: powershell('padre'), cwd: dir, deps: s.deps })).sporcati, 1);
     // L'orchestratore lanciato da PowerShell non ha la variabile del percorso: ha il nome della sessione.
     const env = envFiglio(powershell('padre'), { cwd: dir });
     assert.equal(env.FILO_BIGLIETTO_FILE, padre.path);
