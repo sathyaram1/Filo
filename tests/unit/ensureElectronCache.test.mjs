@@ -28,6 +28,7 @@ exit 22
 
 let base;
 let zipBuono;
+let zipAlterato;
 
 /** Una radice col pacchetto electron senza binario, la cache dell'ambiente e un curl finto. */
 function radice(nome, { cache = [] } = {}) {
