@@ -14,6 +14,8 @@ import kotlinx.coroutines.sync.withLock
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaFrase
+import red.filo.app.comune.componenti.Ambiente
+import red.filo.app.comune.componenti.perSegnalare
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAnnulla
 import red.filo.app.comune.contratti.Evento
