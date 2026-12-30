@@ -1,6 +1,5 @@
 package red.filo.app.aree
 
-import red.filo.app.aree.aggiornamenti.Aggiornamenti
 import red.filo.app.aree.ascolto.Ascolto
 import red.filo.app.aree.azioni.Azioni
 import red.filo.app.aree.browser.Browser
