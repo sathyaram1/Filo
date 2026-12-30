@@ -766,7 +766,7 @@
             } catch (_) {}
           }
           root.style.visibility = '';
-          const full = (shot || topbarShot) ? await schermataAnnotata(shot, topbarShot) : null;
+          const full = (shot || topbarShot) ? await global.SN_IMMAGINI_CHAT.schermataAnnotata(shot, topbarShot, strokes, MAX_ATTACH_BYTES) : null;
           const perche = foto?.motivo === 'misura'
             ? 'la pagina non ha risposto in tempo, e senza sapere dove sono i campi password o carta non la mando.'
             : foto?.motivo === 'riquadri'
