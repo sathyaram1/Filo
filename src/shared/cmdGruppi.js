@@ -742,7 +742,17 @@
       let primo = true;
       let ignoto = false;
       let misure = 0;
-      for (const part of seq) {
+      for (const tubo of seq) {
+        if (tubo.length > 1) {
+          if (tubo.some((p) => usaUltimoArg(p, c))) return TRE;
+          for (const cc of cands) det = peggiore(det, classificaTubo(tubo, cc));
+          // Quale pezzo di un tubo giri nella shell stessa dipende dalla shell: `$_` e un suo `cd` dopo non si sanno.
+          primo = false;
+          ignoto = true;
+          if (tubo.some(sposta) && cands.every((x) => x.cwd)) cands = [...cands, { ...c, cwd: null }];
+          continue;
+        }
+        const part = tubo[0];
         let forme = [part];
         if (usaUltimoArg(part, c)) {
           misure += valori.size;
