@@ -27,3 +27,18 @@ test('r1 col testo di un audio già nella chat, vietarlo non blocca le altre dom
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'A Tokyo sono le nove' })).toBeVisible({ timeout: 20_000 });
   expect(JSON.stringify(await chiamateAlModello(app))).not.toContain('tre metri e quaranta');
 });
+
+test('r1 dopo una risposta che cita una frase, vietato l\'audio la casella del lettore risponde ancora', async ({ app }) => {
+  await trascrizioneFinta(app);
+  const p = await apri(app, vocale());
+  await trascrivi(p);
+  await modelloFinto(app, [{ text: '{"text":"A 0:00 dice: Il muro della cucina è tre metri e quaranta."}' }, { text: '{"text":"Rallentato.","formatta":[{"op":"velocita","valore":0.5}]}' }]);
+  await p.locator('#chiedi').fill('dove parla del muro?');
+  await p.keyboard.press('Enter');
+  await expect(p.locator('body')).toContainText('A 0:00 dice', { timeout: 20_000 });
+  await p.evaluate(() => window.SN_LETTORE_PAGINA.fai.vieta());
+  await expect(p.locator('#dati')).toContainText('non va ai modelli');
+  await p.locator('.sn-sidebar-input textarea').fill('rallenta a metà');
+  await p.keyboard.press('Enter');
+  await expect.poll(() => p.evaluate(() => document.getElementById('suono').playbackRate), { timeout: 15_000 }).toBe(0.5);
+});
