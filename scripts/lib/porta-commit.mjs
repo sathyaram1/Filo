@@ -5,7 +5,8 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { currentBranch, gitIn, isProtectedBranch, readExpectation, rigaDiErrore } from './branch-integrity.mjs';
-import { cloneDentroIlRepo, originDelServer, ramoAccettabile, urlSenzaSegreti } from './git-server.mjs';
+import { dentroIlRepo } from './dentro-il-repo.mjs';
+import { originDelServer, ramoAccettabile, urlSenzaSegreti } from './git-server.mjs';
 import { statoDirectory } from './dirty-tree.mjs';
 import { commitFuoriDa, fattiQui, giaPortati } from './lavoro-altrove.mjs';
 import { leggiTentativo } from './tentativi.mjs';
