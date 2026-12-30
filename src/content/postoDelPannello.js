@@ -66,13 +66,14 @@
       if (presa && presa.el === pannello()) metti(presa.el, presa.left + e.clientX - presa.x, presa.bottom - (e.clientY - presa.y));
     });
     window.addEventListener('mouseup', () => { presa = null; });
-    window.addEventListener('resize', () => {
+    function rientra() {
       const el = pannello();
-      // Nascosto non si misura: si rimette quando torna in vista, alla prima misura della finestra.
-      if (el && scelto && scelto.el === el && el.offsetWidth) posa(entro(el, scelto));
-    });
+      if (el && scelto && scelto.el === el) posa(entro(el, scelto));
+    }
+    window.addEventListener('resize', rientra);
 
-    return { trascinabile, scosta };
+    // `rientra` anche quando torna in vista: nascosto non si misurava, e la finestra può essersi stretta intanto.
+    return { trascinabile, scosta, rientra };
   }
 
   global.SN_POSTO_PANNELLO = { crea };
