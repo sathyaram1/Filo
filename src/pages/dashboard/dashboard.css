@@ -1439,7 +1439,7 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
   background: color-mix(in srgb, var(--dash-ink) 18%, transparent);
 }
 .sn-refine-panel {
-  width: min(360px, 90vw);
+  width: min(360px, 90vw / var(--sn-zoom, 1));
   background: var(--dash-card);
   color: var(--dash-ink);
   border: 1px solid var(--dash-line);
