@@ -303,7 +303,7 @@
     // `git@github.com:nome/progetto.git`
     const ssh = /^[\w.-]+@([\w.-]+):\/?([^/\s]+)/.exec(s);
     if (ssh) s = `ssh://${ssh[1]}/${ssh[2]}`;
-    const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/\s]*@)?([^/:?#\s]+)(?::\d+)?(\/[^?#\s]*)?/i.exec(s);
+    const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/\s]*@)?(\[[^\]/\s]*\]|[^/:?#\s]+)(?::\d+)?(\/[^?#\s]*)?/i.exec(s);
     if (!m) return '';
     const host = m[1].toLowerCase();
     const percorso = m[2] || '/';
