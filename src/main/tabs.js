@@ -14,7 +14,6 @@ const { installCookies } = require('./tabs/tabCookies');
 const { installRestaConnesso } = require('./tabs/tabRestaConnesso');
 const Permessi = require('./services/permessiPagine');
 const Sessioni = require('./services/sessioni');
-const FileDelComputer = require('./services/fileDelComputer');
 const Strade = require('./services/contatoriStrade');
 require('../shared/audioState');
 require('../shared/authPopup');
