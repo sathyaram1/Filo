@@ -43,7 +43,7 @@ function esitiPerModello(actions, tagliaInteri) {
       : `${out.fonte === 'scheda' ? 'dalla scheda aperta' : out.fonte === 'pagina' ? 'dal media della pagina' : 'scaricato'}, `
         + `durata ${out.durata || '?'}, ${out.pezzi || 1} pezzi`;
     blocks.push(`[Trascrizione del parlato di un audio o un video (${come})]\n`
-      + E.imbustaCampi({ tipo: 'PAGINA_WEB', campi: { Indirizzo: indirizzo }, corpo: String(out.trascrizione), conIntestazione: true, max: PageRead.MAX_TEXT_CHARS + 4000 })
+      + imbustata()
       + quale + seguito);
   }
   return blocks.join('\n\n');
