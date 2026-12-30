@@ -44,6 +44,9 @@ interface PaginaGuidata {
      */
     fun prendi(alTocco: () -> Unit): () -> Unit
 
-    /** La riga sopra la barra, finché la pagina si vede: cosa sta facendo Filo, o cosa chiede. Nullo: la toglie. */
+    /**
+     * La riga sopra la barra, finché la pagina si vede: cosa sta facendo Filo, o cosa chiede. Mandare via una domanda vale
+     * l'ultima delle risposte: è il no. Nullo: la toglie.
+     */
     fun dici(cosa: SottoIlMessaggio?)
 }
