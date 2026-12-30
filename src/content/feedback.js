@@ -715,9 +715,7 @@
       const mancano = images.length - pronte.length + daLeggere.size + (shotArmed || hasAnyDrawing() ? 1 : 0);
       const totale = pronte.length + files.length + mancano;
       // La bozza la toglie il main quando la segnalazione è al sicuro nella coda.
-      clearTimeout(saveTimer);
-      saveTimer = null;
-      saveDraft();
+      clearTimeout(saveTimer); saveTimer = null; saveDraft();
       try { chrome.runtime.sendMessage({ type: MSG.SUBMIT_FEEDBACK, payload: componi(pronte), rileggi, senzaRiquadro: { mancano, totale } })?.catch?.(() => {}); } catch (_) {}
       close();
     }
