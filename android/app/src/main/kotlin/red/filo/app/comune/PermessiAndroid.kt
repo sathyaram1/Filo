@@ -130,7 +130,7 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
             val daDire = permesso.dichiarazione?.takeIf { stato(permesso) !in listOf(StatoPermesso.DATO, StatoPermesso.IN_PARTE) }
             if (daDire != null && !haAccettato(daDire.copy(testo = listOfNotNull(daDire.testo, permesso.guida?.let { "$it." }).joinToString("\n\n")))) {
                 permesso.componente?.let(componenti::spegni)
-                return@withLock stato(permesso)
+                return@withLock StatoPermesso.MAI_CHIESTO
             }
             permesso.componente?.let(componenti::accendi)
             if (stato(permesso) == StatoPermesso.DATO) return@withLock StatoPermesso.DATO
