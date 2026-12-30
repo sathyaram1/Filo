@@ -205,7 +205,7 @@
     return CON_VALORE.has(nome) || PACCHETTO_DEL_LANCIO.has(nome);
   }
   // I sotto-comandi che scaricano e lanciano subito, e le opzioni che nominano il pacchetto da cui viene il comando.
-  const LANCIA = Object.freeze({ npm: ['exec', 'x'], yarn: ['dlx'], pnpm: ['dlx'], bun: ['x'], pipx: ['run'], uv: ['tool run'] });
+  const LANCIA = Object.freeze({ npm: ['exec', 'exe', 'x'], yarn: ['dlx'], pnpm: ['dlx'], bun: ['x'], pipx: ['run'], uv: ['tool run'] });
   const PACCHETTO_DEL_LANCIO = new Set(['--package', '--from', '--with', '--spec', '--with-editable']);
   // Lanciano un comando del progetto o già installato, senza scaricare: contano le loro parole come da sole.
   const LANCIA_DA_QUI = Object.freeze({ yarn: ['exec', 'node'], pnpm: ['exec'], bun: ['run'], deno: ['run'], go: ['run'], uv: ['run'], poetry: ['run'], pipenv: ['run'], pdm: ['run'], pipx: ['runpip'] });
