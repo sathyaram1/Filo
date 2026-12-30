@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.core.net.toUri
-import red.filo.app.aree.aggiornamenti.UsciteDiRiserva
 import red.filo.app.aree.dati.scriviCopiaDiRiserva
 import red.filo.app.aree.diventarecasa.ElencoDiRiserva
 import red.filo.app.aree.diventarecasa.mostraLaRiserva

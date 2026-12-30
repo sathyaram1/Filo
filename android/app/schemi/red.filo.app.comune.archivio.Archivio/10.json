@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 10,
-    "identityHash": "05f932eacddbd8310590764eb7393a9d",
+    "identityHash": "1152ab21828a249d916afd742a36a254",
     "entities": [
       {
         "tableName": "eventi",
@@ -321,7 +321,7 @@
       },
       {
         "tableName": "notifiche",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chiave` TEXT NOT NULL, `pacchetto` TEXT NOT NULL, `canale` TEXT, `conversazione` TEXT, `mittente` TEXT, `titolo` TEXT, `testo` TEXT, `coperta` INTEGER NOT NULL, `quando` INTEGER NOT NULL, `apertaIl` INTEGER, `toltaIl` INTEGER, `esito` TEXT, `giudizio` TEXT, `app` TEXT, `giorno` TEXT NOT NULL DEFAULT '', `suonata` INTEGER, `fine` TEXT, `riservata` TEXT, `nascosta` INTEGER NOT NULL DEFAULT 0, `perche` TEXT, `aspetta` INTEGER, `frase` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chiave` TEXT NOT NULL, `pacchetto` TEXT NOT NULL, `canale` TEXT, `conversazione` TEXT, `mittente` TEXT, `titolo` TEXT, `testo` TEXT, `coperta` INTEGER NOT NULL, `quando` INTEGER NOT NULL, `apertaIl` INTEGER, `toltaIl` INTEGER, `esito` TEXT, `giudizio` TEXT, `app` TEXT, `giorno` TEXT NOT NULL DEFAULT '', `suonata` INTEGER, `fine` TEXT, `riservata` TEXT, `nascosta` INTEGER NOT NULL DEFAULT 0, `perche` TEXT, `aspetta` INTEGER, `frase` TEXT, `rispostaIl` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -446,6 +446,11 @@
             "fieldPath": "frase",
             "columnName": "frase",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rispostaIl",
+            "columnName": "rispostaIl",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -1185,8 +1190,8 @@
         ]
       },
       {
-        "tableName": "pagine",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `quando` INTEGER NOT NULL, `giorno` TEXT NOT NULL, `indirizzo` TEXT NOT NULL, `sito` TEXT NOT NULL, `titolo` TEXT NOT NULL, `testo` TEXT NOT NULL, `punto` TEXT, `storia` TEXT, `delicata` INTEGER NOT NULL)",
+        "tableName": "risposte_pronte",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `conversazione` TEXT NOT NULL, `pacchetto` TEXT NOT NULL, `app` TEXT, `nome` TEXT NOT NULL, `fino` INTEGER NOT NULL, `impronta` TEXT NOT NULL, `frase` TEXT, `testo` TEXT NOT NULL, `prima` TEXT, `tipo` TEXT NOT NULL, `sua` INTEGER NOT NULL, `manca` INTEGER NOT NULL, `modello` TEXT, `stato` TEXT NOT NULL, `scritta` INTEGER NOT NULL, `cambiata` INTEGER NOT NULL, `evento` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -1195,34 +1200,44 @@
             "notNull": true
           },
           {
-            "fieldPath": "quando",
-            "columnName": "quando",
+            "fieldPath": "conversazione",
+            "columnName": "conversazione",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pacchetto",
+            "columnName": "pacchetto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "app",
+            "columnName": "app",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fino",
+            "columnName": "fino",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "giorno",
-            "columnName": "giorno",
+            "fieldPath": "impronta",
+            "columnName": "impronta",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "indirizzo",
-            "columnName": "indirizzo",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "sito",
-            "columnName": "sito",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "titolo",
-            "columnName": "titolo",
-            "affinity": "TEXT",
-            "notNull": true
+            "fieldPath": "frase",
+            "columnName": "frase",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "testo",
@@ -1231,20 +1246,55 @@
             "notNull": true
           },
           {
-            "fieldPath": "punto",
-            "columnName": "punto",
+            "fieldPath": "prima",
+            "columnName": "prima",
             "affinity": "TEXT"
           },
           {
-            "fieldPath": "storia",
-            "columnName": "storia",
-            "affinity": "TEXT"
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
           },
           {
-            "fieldPath": "delicata",
-            "columnName": "delicata",
+            "fieldPath": "sua",
+            "columnName": "sua",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "manca",
+            "columnName": "manca",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modello",
+            "columnName": "modello",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "stato",
+            "columnName": "stato",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scritta",
+            "columnName": "scritta",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cambiata",
+            "columnName": "cambiata",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evento",
+            "columnName": "evento",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -1255,138 +1305,29 @@
         },
         "indices": [
           {
-            "name": "index_pagine_giorno",
+            "name": "index_risposte_pronte_conversazione",
             "unique": false,
             "columnNames": [
-              "giorno"
+              "conversazione"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_pagine_giorno` ON `${TABLE_NAME}` (`giorno`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_risposte_pronte_conversazione` ON `${TABLE_NAME}` (`conversazione`)"
           },
           {
-            "name": "index_pagine_quando",
+            "name": "index_risposte_pronte_cambiata",
             "unique": false,
             "columnNames": [
-              "quando"
+              "cambiata"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_pagine_quando` ON `${TABLE_NAME}` (`quando`)"
-          },
-          {
-            "name": "index_pagine_indirizzo",
-            "unique": false,
-            "columnNames": [
-              "indirizzo"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_pagine_indirizzo` ON `${TABLE_NAME}` (`indirizzo`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_risposte_pronte_cambiata` ON `${TABLE_NAME}` (`cambiata`)"
           }
         ]
-      },
-      {
-        "tableName": "pagine_cercate",
-        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`indirizzo` TEXT NOT NULL, `titolo` TEXT NOT NULL, `testo` TEXT NOT NULL, tokenize=unicode61 `remove_diacritics=2`, content=`pagine`)",
-        "fields": [
-          {
-            "fieldPath": "indirizzo",
-            "columnName": "indirizzo",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "titolo",
-            "columnName": "titolo",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "testo",
-            "columnName": "testo",
-            "affinity": "TEXT",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": []
-        },
-        "ftsVersion": "FTS4",
-        "ftsOptions": {
-          "tokenizer": "unicode61",
-          "tokenizerArgs": [
-            "remove_diacritics=2"
-          ],
-          "contentTable": "pagine",
-          "languageIdColumnName": "",
-          "matchInfo": "FTS4",
-          "notIndexedColumns": [],
-          "prefixSizes": [],
-          "preferredOrder": "ASC"
-        },
-        "contentSyncTriggers": [
-          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_pagine_cercate_BEFORE_UPDATE BEFORE UPDATE ON `pagine` BEGIN DELETE FROM `pagine_cercate` WHERE `docid`=OLD.`rowid`; END",
-          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_pagine_cercate_BEFORE_DELETE BEFORE DELETE ON `pagine` BEGIN DELETE FROM `pagine_cercate` WHERE `docid`=OLD.`rowid`; END",
-          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_pagine_cercate_AFTER_UPDATE AFTER UPDATE ON `pagine` BEGIN INSERT INTO `pagine_cercate`(`docid`, `indirizzo`, `titolo`, `testo`) VALUES (NEW.`rowid`, NEW.`indirizzo`, NEW.`titolo`, NEW.`testo`); END",
-          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_pagine_cercate_AFTER_INSERT AFTER INSERT ON `pagine` BEGIN INSERT INTO `pagine_cercate`(`docid`, `indirizzo`, `titolo`, `testo`) VALUES (NEW.`rowid`, NEW.`indirizzo`, NEW.`titolo`, NEW.`testo`); END"
-        ]
-      },
-      {
-        "tableName": "campi_a_meta",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`pagina` INTEGER NOT NULL, `quando` INTEGER NOT NULL, `campi` TEXT NOT NULL, PRIMARY KEY(`pagina`))",
-        "fields": [
-          {
-            "fieldPath": "pagina",
-            "columnName": "pagina",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "quando",
-            "columnName": "quando",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "campi",
-            "columnName": "campi",
-            "affinity": "TEXT",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "pagina"
-          ]
-        }
-      },
-      {
-        "tableName": "giorni_pagine",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`giorno` TEXT NOT NULL, `evento` INTEGER, PRIMARY KEY(`giorno`))",
-        "fields": [
-          {
-            "fieldPath": "giorno",
-            "columnName": "giorno",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "evento",
-            "columnName": "evento",
-            "affinity": "INTEGER"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "giorno"
-          ]
-        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '05f932eacddbd8310590764eb7393a9d')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1152ab21828a249d916afd742a36a254')"
     ]
   }
 }
