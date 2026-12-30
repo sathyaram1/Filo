@@ -277,7 +277,7 @@ class CompitoTest {
         servizi.impostazioni.scrivi(BrowserAzioni.MISURA, Misura.PICCOLA)
         davantiA(EMMA)
         chiede("cerca")
-        while (modello.richieste.size < 17) avanti(1)
+        repeat(200) { if (modello.richieste.size < 17) avanti(1) }
         assertTrue(domanda, "passi su 20" in domanda && sotto!!.risposte.any { it.testo == "Continua" })
         avanti(3_600)
         assertEquals(20, modello.richieste.size)
