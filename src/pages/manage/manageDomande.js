@@ -601,8 +601,8 @@
       s.title = 'L’agente che la smista non è riuscito a riscriverla: la leggi come l’ha scritta chi chiedeva.';
       meta.appendChild(s);
     }
-    if (riscritta(d)) {
-      const aperto = originali.has(d.id);
+    if (D.riscritta(d)) {
+      const aperto = originaleAperto(d);
       const b = el('button', 'mg-dq-originale-btn', 'Testo originale');
       b.type = 'button';
       b.dataset.fai = 'originale';
