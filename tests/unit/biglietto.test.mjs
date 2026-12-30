@@ -133,15 +133,15 @@ test('sporca: il biglietto della sessione, col motivo, e nessun altro; senza big
   try {
     const s = server({ [SEGRETO('a')]: { fiducia: 'fidato' }, [SEGRETO('b')]: { fiducia: 'fidato' } });
     const sessA = { CLAUDE_CODE_SESSION_ID: 'a' };
-    assert.deepEqual(await B.sporca('pagina web', { env: sessA, cwd: dir, deps: s.deps }), { sporcati: 0, errori: [], senzaBiglietto: true });
+    assert.deepEqual(await B.sporca('letto #8', { letti: LETTI,env: sessA, cwd: dir, deps: s.deps }), { sporcati: 0, errori: [], senzaBiglietto: true });
     scriviBiglietto(dir, 'a', SEGRETO('a'), FP('1'));
     scriviBiglietto(dir, 'b', SEGRETO('b'), FP('2'));
-    const r = await B.sporca('pagina web', { env: sessA, cwd: dir, deps: s.deps });
+    const r = await B.sporca('letto #8', { letti: LETTI,env: sessA, cwd: dir, deps: s.deps });
     assert.equal(r.sporcati, 1);
     assert.deepEqual(s.chiamate.filter((c) => c.op === 'sporca').map((c) => [c.ticket, c.motivo]), [[SEGRETO('a'), 'pagina web']]);
     assert.equal(s.biglietti[SEGRETO('a')].fiducia, 'non_fidato');
     assert.equal(s.biglietti[SEGRETO('b')].fiducia, 'fidato', 'l’altra sessione aperta non ha letto niente: resta pulita');
-    assert.deepEqual(await B.sporca('pagina web', { env: {}, cwd: dir, deps: s.deps }), { sporcati: 0, errori: [], senzaBiglietto: true }, 'senza il nome della sessione non sporca le altre');
+    assert.deepEqual(await B.sporca('letto #8', { letti: LETTI,env: {}, cwd: dir, deps: s.deps }), { sporcati: 0, errori: [], senzaBiglietto: true }, 'senza il nome della sessione non sporca le altre');
     // Una sessione che all'avvio non ha preso il biglietto non registra col biglietto pulito di un'altra.
     assert.deepEqual(await B.registraRamo({ repo: 'app', ramo: 'claude/x', sha: 'a'.repeat(40), env: { CLAUDE_CODE_SESSION_ID: 'senza' }, cwd: dir, deps: { ...s.deps, commitDelRamo: () => [] } }), { ok: false, senzaBiglietto: true });
     assert.equal(s.biglietti[SEGRETO('b')].fiducia, 'fidato');
@@ -502,7 +502,7 @@ test('sporca col server giù: lo sporco resta annotato, il biglietto vale sporco
     const s = server({ [SEGRETO('a')]: { fiducia: 'fidato' } });
     const sess = { CLAUDE_CODE_SESSION_ID: 'a' };
     scriviBiglietto(dir, 'a', SEGRETO('a'), FP('1'));
-    const r = await B.sporca('pagina web', { env: sess, cwd: dir, deps: senzaSporca(s) });
+    const r = await B.sporca('letto #8', { letti: LETTI,env: sess, cwd: dir, deps: senzaSporca(s) });
     assert.deepEqual([r.sporcati, r.inAttesa, r.errori.length], [0, 1, 1]);
     assert.match(await B.rigaSporco('letto #9', ['testo non fidato'], { env: sess, cwd: dir, deps: senzaSporca(s) }), /annotato in locale/);
     assert.equal(s.biglietti[SEGRETO('a')].fiducia, 'fidato', 'il server non l’ha ricevuto');
@@ -534,10 +534,10 @@ test('sporca: se non riesce nemmeno ad annotare, il motivo va al server lo stess
     const s = server({ [SEGRETO('a')]: { fiducia: 'fidato' } });
     scriviBiglietto(dir, 'a', SEGRETO('a'), FP('1'));
     writeFileSync(join(B.cartellaBiglietti(dir), 'sporchi'), 'non una cartella');
-    const r = await B.sporca('pagina web', { env: { CLAUDE_CODE_SESSION_ID: 'a' }, cwd: dir, deps: s.deps });
+    const r = await B.sporca('letto #8', { letti: LETTI,env: { CLAUDE_CODE_SESSION_ID: 'a' }, cwd: dir, deps: s.deps });
     assert.equal(r.sporcati, 1);
     assert.deepEqual(s.chiamate.filter((c) => c.op === 'sporca').map((c) => c.motivo), ['pagina web']);
-    const giu = await B.sporca('pagina web', { env: { CLAUDE_CODE_SESSION_ID: 'a' }, cwd: dir, deps: server({}, { rompi: true }).deps });
+    const giu = await B.sporca('letto #8', { letti: LETTI,env: { CLAUDE_CODE_SESSION_ID: 'a' }, cwd: dir, deps: server({}, { rompi: true }).deps });
     assert.deepEqual([giu.sporcati, giu.inAttesa], [0, undefined], 'né annotato né consegnato: lo dice, non lo dà per fatto');
     assert.match(await B.rigaSporco('letto #9', ['x'], { env: { CLAUDE_CODE_SESSION_ID: 'a' }, cwd: dir, deps: server({}, { rompi: true }).deps }), /NON sporcato/);
   } finally { togliCartella(dir); }
@@ -558,7 +558,7 @@ test('avvio: chi eredita, o riprende, un biglietto con sporco solo annotato nasc
   try {
     const s = server({ [SEGRETO('p')]: { fiducia: 'fidato' } });
     const padre = scriviBiglietto(dir, 'padre', SEGRETO('p'), FP('3'));
-    await B.sporca('pagina web', { env: { FILO_BIGLIETTO_FILE: padre }, cwd: dir, deps: senzaSporca(s) });
+    await B.sporca('letto #8', { letti: LETTI,env: { FILO_BIGLIETTO_FILE: padre }, cwd: dir, deps: senzaSporca(s) });
     const figlio = await B.avvio({ input: { session_id: 'figlio', source: 'startup' }, env: { FILO_BIGLIETTO_FILE: padre }, cwd: dir, deps: senzaSporca(s), haCredenziale: conCredenziale });
     assert.match(figlio.riga, /: sporco/);
     assert.equal(figlio.path, padre);
@@ -578,13 +578,13 @@ test('chiudi: consegna prima lo sporco annotato; chiuso sul server toglie anche 
   try {
     const s = server({ [SEGRETO('c')]: { fiducia: 'fidato' }, [SEGRETO('d')]: { fiducia: 'fidato' } });
     scriviBiglietto(dir, 'c', SEGRETO('c'), FP('4'));
-    await B.sporca('pagina web', { env: { CLAUDE_CODE_SESSION_ID: 'c' }, cwd: dir, deps: senzaSporca(s) });
+    await B.sporca('letto #8', { letti: LETTI,env: { CLAUDE_CODE_SESSION_ID: 'c' }, cwd: dir, deps: senzaSporca(s) });
     const [b] = B.trovaBiglietti({ env: { CLAUDE_CODE_SESSION_ID: 'c' }, cwd: dir });
     assert.equal((await B.chiudi({ env: { CLAUDE_CODE_SESSION_ID: 'c' }, cwd: dir, deps: s.deps })).chiusi, 1);
     assert.deepEqual(s.chiamate.filter((c) => c.op === 'sporca' || c.op === 'chiudi').map((c) => c.op).slice(-2), ['sporca', 'chiudi']);
     assert.equal(existsSync(B.cartellaSporchi(b)), false);
     scriviBiglietto(dir, 'd', SEGRETO('d'), FP('5'));
-    await B.sporca('pagina web', { env: { CLAUDE_CODE_SESSION_ID: 'd' }, cwd: dir, deps: senzaSporca(s) });
+    await B.sporca('letto #8', { letti: LETTI,env: { CLAUDE_CODE_SESSION_ID: 'd' }, cwd: dir, deps: senzaSporca(s) });
     const [d] = B.trovaBiglietti({ env: { CLAUDE_CODE_SESSION_ID: 'd' }, cwd: dir });
     await B.chiudi({ env: { CLAUDE_CODE_SESSION_ID: 'd' }, cwd: dir, deps: server({}, { rompi: true }).deps });
     assert.equal(B.sporchiInAttesa(d).length, 1, 'aperto sul server, la copia di un figlio lo può ancora usare');
@@ -610,7 +610,7 @@ test('fine della sessione: lo sporco si chiude sul server e il file sparisce; il
     const fine = (sessione, { deps = s.deps, env = {}, haCredenziale = conCredenziale } = {}) => B.fineSessione({ input: { session_id: sessione }, env, cwd: dir, deps, haCredenziale });
     const pulita = await nasce('pulita', { transcript_path: tr });
     const sporca = await nasce('sporca');
-    await B.sporca('pagina web', { env: { CLAUDE_CODE_SESSION_ID: 'sporca' }, cwd: dir, deps: s.deps });
+    await B.sporca('letto #8', { letti: LETTI,env: { CLAUDE_CODE_SESSION_ID: 'sporca' }, cwd: dir, deps: s.deps });
     const ticketSporco = B.leggiFile(sporca.path).ticket;
     assert.deepEqual(await fine('sporca'), { esito: 'chiuso' });
     assert.equal(existsSync(sporca.path), false);
@@ -630,7 +630,7 @@ test('fine della sessione: lo sporco si chiude sul server e il file sparisce; il
     // Server giù, o sporco annotato che non parte: resta tutto, e alla prossima occasione prima lo sporco poi la chiusura.
     const giu = await nasce('giu');
     const ticketGiu = B.leggiFile(giu.path).ticket;
-    await B.sporca('pagina web', { env: { CLAUDE_CODE_SESSION_ID: 'giu' }, cwd: dir, deps: senzaSporca(s) });
+    await B.sporca('letto #8', { letti: LETTI,env: { CLAUDE_CODE_SESSION_ID: 'giu' }, cwd: dir, deps: senzaSporca(s) });
     assert.equal((await fine('giu', { deps: senzaSporca(s) })).esito, 'resta');
     assert.equal((await fine('giu', { deps: server({}, { rompi: true }).deps })).esito, 'resta');
     assert.equal(existsSync(giu.path), true);
@@ -649,7 +649,7 @@ test('fine della sessione: un biglietto che vive anche in un altro file resta ap
     const fine = (sessione, env, cwd = dir) => B.fineSessione({ input: { session_id: sessione }, env, cwd, deps: s.deps, haCredenziale: conCredenziale });
     const chiusure = () => s.chiamate.filter((c) => c.op === 'chiudi').length;
     const padre = await avvia('padre', {});
-    await B.sporca('pagina web', { env: { CLAUDE_CODE_SESSION_ID: 'padre' }, cwd: dir, deps: s.deps });
+    await B.sporca('letto #8', { letti: LETTI,env: { CLAUDE_CODE_SESSION_ID: 'padre' }, cwd: dir, deps: s.deps });
     // Il figlio dell'orchestratore finisce per primo: il padre è ancora al lavoro.
     const daPadre = { FILO_BIGLIETTO_FILE: padre.path };
     await avvia('figlio', daPadre);
@@ -665,7 +665,7 @@ test('fine della sessione: un biglietto che vive anche in un altro file resta ap
     assert.equal(chiusure(), 1);
     // Un figlio in un altro repo: la copia sta là, il padre qui, e il figlio che finisce non lo chiude.
     const padre2 = await avvia('padre2', {});
-    await B.sporca('pagina web', { env: { CLAUDE_CODE_SESSION_ID: 'padre2' }, cwd: dir, deps: s.deps });
+    await B.sporca('letto #8', { letti: LETTI,env: { CLAUDE_CODE_SESSION_ID: 'padre2' }, cwd: dir, deps: s.deps });
     await avvia('figlio2', { FILO_BIGLIETTO_FILE: padre2.path }, altro);
     assert.deepEqual(await fine('figlio2', { FILO_BIGLIETTO_FILE: padre2.path }, altro), { esito: 'file tolto' });
     assert.deepEqual([existsSync(padre2.path), chiusure()], [true, 1]);
