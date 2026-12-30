@@ -176,6 +176,7 @@ class EsploraGiro2 {
         schermo.onAllNodesWithText("Manda a Lia Finta")[0].performClick()
         finche("uscito") { usciti() == listOf("Sì, vengo") }
         siLegge("Affidato a Chat Finta")
+        ora = System.currentTimeMillis()
         arriva("Lia Finta", null, "Sì, vengo")
         siLegge("Mandato alle")
         chiude(); apri()
