@@ -592,6 +592,8 @@
     function prendiPosto(f) {
       if (!f || !eImmagine(f) || images.length >= MAX_IMAGES) return null;
       const posto = { attesa: true, name: String(f.name || '') };
+      if (!images.some((x) => x.attesa)) inPreparazione.clear();
+      inPreparazione.add(posto);
       images.push(posto);
       thumbsEl.insertBefore(miniatura(posto), thumbsEl.querySelector('.sn-fb-file-chip'));
       return posto;
