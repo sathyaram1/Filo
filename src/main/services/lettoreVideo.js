@@ -452,7 +452,7 @@ async function trascina(a, { dataUrl = '', t = 0, ruota = 0 }) {
   let file = girato ? a.girata.file : a.percorso;
   try {
     if (dataUrl) {
-      if (typeof dataUrl !== 'string' || dataUrl.length > FOTO_MAX || !FOTO.test(dataUrl)) return { ok: false };
+      if (!eUnaFoto(dataUrl)) return { ok: false };
       const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'filo-foto-'));
       file = path.join(dir, downloads().safeName(`${senzaEstensione(nomeDi(a.url, a.percorso)).slice(0, 90)} ${T(t).replace(/:/g, '.')}.png`));
       await fsp.writeFile(file, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
