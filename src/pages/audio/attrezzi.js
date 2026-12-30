@@ -113,6 +113,16 @@
     return campioniDi(r, rate);
   }
 
+  /** Falso per una diretta: un audio del web che non dice quanto è lungo e non smette di arrivare. */
+  async function finisce(id) {
+    const r = await fetch(indirizzo(id));
+    if (!r.ok || r.headers.get('content-length')) { r.body?.cancel().catch(() => {}); return true; }
+    try { await L.byteDi(r); return true; } catch (e) { return !(e && e.diretta); }
+  }
+
+  /** Vero se il main ha rifiutato un audio che arrivava da un altro paese, per non chiederlo dalla connessione vera. */
+  const altroPaese = async (id) => { try { const r = await fetch(indirizzo(id)); r.body?.cancel().catch(() => {}); return r.status === 451; } catch (_) { return false; } };
+
   /** «Musica o parlato» dai primi minuti. 'incerto' se il file non si legge a pezzi (un m4a con l'indice in fondo). */
   async function assaggia(id, { nome, etichette = {} }) {
     try {
