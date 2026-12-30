@@ -4,6 +4,34 @@
 const auth = require('../../../auth/google-auth');
 const { getPrivateKey } = require('../../chiaveFeedback');
 const { emailOwner } = require('./porta');
+const { creaCopiaRighe, togliSeInChiaro } = require('../../copiaRighe');
+const { togliTemporanei } = require('../../scritturaAtomica');
+const { portachiaviVero } = require('../../segretiLetti');
+
+const fileGestione = (nome) => {
+  try { return require('node:path').join(require('electron').app.getPath('userData'), nome); } catch (_) { return ''; }
+};
+
+// Le copie coi testi e i titoli dei feedback: cifrate con una chiave del portachiavi, e solo finché c'è l'owner (#3790).
+// Senza un portachiavi vero restano in memoria. Le schede no: sono già pubbliche.
+const LISTA = 'gestione-lista.json';
+const CHIARO = 'gestione-chiaro.json';
+const portachiavi = {
+  disponibile: () => auth.isAdmin() && portachiaviVero(require('electron').safeStorage),
+  custodisci: (chiave) => require('electron').safeStorage.encryptString(chiave.toString('base64')).toString('base64'),
+  apri: (testo) => Buffer.from(require('electron').safeStorage.decryptString(Buffer.from(testo, 'base64')), 'base64'),
+};
+
+/** All'avvio, dopo la sessione: senza l'owner le copie non restano, e con lui se ne va quella in chiaro di prima. */
+function copieAllAvvio() {
+  for (const nome of [LISTA, CHIARO]) {
+    const f = fileGestione(nome);
+    if (!f) continue;
+    if (auth.isAdmin()) togliSeInChiaro(f);
+    else { try { require('node:fs').rmSync(f, { force: true }); } catch (_) {} }
+    togliTemporanei(f).catch(() => {});
+  }
+}
 
 module.exports = function creaCopie() {
   // La collezione `feedback` non si legge senza credenziali e in una pagina filo:// l'ID token
