@@ -772,10 +772,21 @@
     let inviando = false;
     async function invia({ rileggi }) {
       if (inviando || activeRoot !== root) return;
+      // Le foto lasciate prima di «Invia» partono anche se si stanno ancora preparando (#1664.2). Il riquadro resta aperto:
+      // chiuso, lo strato sopra un sito può sparire con loro. «Chiudi» ferma l'invio, e il testo resta in bozza.
+      let suiAllegati = '';
+      if (lavori.size) {
+        inviando = true;
+        sendBtn.disabled = true;
+        suiAllegati = await aspettaAllegati();
+        inviando = false;
+        sendBtn.disabled = false;
+        if (suiAllegati === null) return;
+      }
       const text = textEl.value.trim();
       const wantShot = shotArmed || hasAnyDrawing();
       if (!text && images.length === 0 && files.length === 0 && !wantShot) {
-        statusEl.textContent = 'Scrivi qualcosa, allega un file/immagine o annota lo schermo.';
+        statusEl.textContent = suiAllegati || 'Scrivi qualcosa, allega un file/immagine o annota lo schermo.';
         return;
       }
       // Un esito che arriva col riquadro già chiuso (Esc durante l'invio) si legge in un avviso.
