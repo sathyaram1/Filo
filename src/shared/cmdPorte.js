@@ -29,7 +29,13 @@
     if (c.home) for (const p of PORTE.inCasa) if (c.win || !DI_WINDOWS.has(p[0])) out.push({ radice: c.home.radice, segs: c.home.segs.map(nomeNorm).concat(p) });
     // La cartella Documenti vera, che Windows può tenere in OneDrive (#3782).
     if (c.documenti) for (const p of PORTE.profiliPs) out.push({ radice: c.documenti.radice, segs: [...c.documenti.segs.map(nomeNorm), p] });
-    for (const p of PORTE.diSistema) if (DI_WINDOWS.has(p[0]) === !!c.win) out.push({ radice: c.win ? (c.home || c.cwd || {}).radice : '/', segs: p });
+    const radice = c.win ? (c.home || c.cwd || {}).radice : '/';
+    for (const p of PORTE.diSistema) {
+      if (DI_WINDOWS.has(p[0]) !== !!c.win) continue;
+      out.push({ radice, segs: p });
+      // Sul Mac /etc e /var sono collegamenti a /private/etc e /private/var.
+      if (p[0] === 'etc' || p[0] === 'var') out.push({ radice, segs: ['private', ...p] });
+    }
     return out;
   }
 
