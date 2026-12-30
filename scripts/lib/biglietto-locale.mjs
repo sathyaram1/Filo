@@ -989,7 +989,8 @@ export async function avvio({ input = {}, env = process.env, cwd = process.cwd()
       if (suo) {
         path = suo.path;
         segnaVivo(suo, trascrizione);
-        const attesa = (await consegnaSporchi(suo, { deps })).restano;
+        await consegnaSporchi(suo, { deps });
+        const attesa = attesaDi(suo).inAttesa;
         const s = await chiama('stato', { ticket: suo.ticket }, deps).catch(() => null);
         fiducia = s && s.fiducia === 'fidato' && s.chiuso !== true && !attesa ? 'fidato' : 'non_fidato';
       } else {
