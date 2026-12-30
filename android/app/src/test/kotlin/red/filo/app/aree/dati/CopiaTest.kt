@@ -127,7 +127,8 @@ class CopiaTest {
         servizi.archivio.codici().aggiungi(RigaCodice(quando = 1_790_000_300_000, giorno = "2026-09-21", da = RigaCodice.Da.FOTOCAMERA, testo = "https://menu.esempio.it", fatto = RigaCodice.Fatto.APERTO))
         servizi.archivio.codici().conta("2026-09-21", 1, 900)
         servizi.archivio.codici().scriviEvento("2026-09-21", domanda.id)
-        servizi.archivio.pagine().metti(RigaPagina(quando = 1_790_000_400_000, giorno = "2026-09-21", indirizzo = "https://affitti.esempio.it/1", sito = "affitti.esempio.it", titolo = "Due stanze", testo = "col balcone", punto = "{\"y\":9}"))
+        // Il numero di una pagina nasce dall'ora, ed è molto più grande degli altri.
+        servizi.archivio.pagine().metti(RigaPagina(id = 1_790_000_400_000_000, quando = 1_790_000_400_000, giorno = "2026-09-21", indirizzo = "https://affitti.esempio.it/1", sito = "affitti.esempio.it", titolo = "Due stanze", testo = "col balcone", punto = "{\"y\":9}"))
         servizi.archivio.pagine().scriviGiorno(RigaGiornoPagine("2026-09-21", domanda.id))
         servizi.ricerca.impara("app", "it.mappe", Parola("strada", Origine.UTENTE))
         servizi.impostazioni.scrivi(SFONDO, "foto")
