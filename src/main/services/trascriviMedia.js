@@ -350,7 +350,7 @@ function durata(s) {
 
 // Un video in streaming per la chat: i sottotitoli di YouTube, o l'audio da yt-dlp; se non si può, il perché e
 // l'alternativa per il modello.
-async function dalloStreamingPerLaChat(url, wc = null, signal = null) {
+async function dalloStreamingPerLaChat(url, wc = null, signal = null, avanza = undefined) {
   const s = await sottotitoli(url, wc, signal);
   if (s) return { sottotitoli: s };
   await require('./chiamateModello').controllaTrascrizione();
