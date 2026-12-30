@@ -172,7 +172,7 @@
   }
 
   global.SN_FB_STATUS = {
-    STATUSES, CANONICAL, isCanonical,
+    STATUSES, CANONICAL, isCanonical, STATI_LAVORO: DATA.STATI_LAVORO,
     tabFor,
     TRANSITIONS, ACTORS, canTransition, transitionsFrom, canReach,
     LEGACY_SIMPLE, LEGACY_STATUSES, isLegacy,
