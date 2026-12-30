@@ -478,7 +478,7 @@
     perLaRete: () => ({
       nomi: P.NOMI_RETE, git: P.GIT_RETE, fileNegliAltri: P.FILE_NEGLI_ALTRI, opzioni: P.argomentiDiRete, contesto,
       argomenti: P.argomenti, pezzi: P.pezziDelComando, nominaRete: P.nominaRete, nomeProgramma, nonLanciaAltro, indiceGit: gitIndiceSottoComando, gitLancia: gitProgrammaScritto,
-      hostNelleLetture: P.hostNelleLetture,
+      hostNelleLetture: P.hostNelleLetture, proxyNellAmbiente: P.proxyNellAmbiente,
     }),
     // Fuori si vede solo il livello col suo perché: il costo e le sue note li dà costoDettaglio.
     classify, classifyDetail: (cmd, ctx) => {
