@@ -19,7 +19,7 @@
   // parla col main al posto suo, `vale(e)` scarta i gesti finti, `vesti(bottone, id)` aggiunge i segni della pagina.
   function crea({ app, colonna, fianco = document.createElement('div'), strumenti, suFianco = () => {}, radice = document, memoria = null, vale = () => true, vesti = () => {} }) {
     const P = global.SN_PANNELLI_APP;
-    let stato = P.normalizza(app, null);
+    let stato = P.normalizza(app, memoria && memoria.stato);
     let aperto = '';
     let vivo = null;
     let piu = false;
