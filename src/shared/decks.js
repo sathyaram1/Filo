@@ -523,6 +523,7 @@
     addCard,
     mergeCard,
     removeCard,
+    removeCopies,
     restoreCard,
     importCards,
     renameDeck,
