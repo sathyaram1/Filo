@@ -775,6 +775,7 @@
       }
       if (info.parte) avanti();
       setTimeout(preparaFigurine, 800);
+      misuraDurata();
       misuraFps();
       muovi();
       aggiorna();
