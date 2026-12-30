@@ -1,6 +1,6 @@
 // Il lettore video di Filo (#3491): veste il documento che Chromium apre per un file video, del computer o da un link.
 // La scheda resta all'indirizzo del video; qui ci sono i comandi, il pezzo da ripetere, le proposte, i tasti. Le regole
-// senza schermo stanno in src/shared/lettoreVideo.js, i pezzi in lettoreBarra, lettorePannelli e colonnaStrumenti.
+// senza schermo stanno in src/shared/lettoreVideo.js, i pezzi in lettoreBarra e lettorePannelli, la colonna in shared/.
 // patterns/il-lettore-video-e-la-scheda-del-video-vestita.md
 
 (function (global) {
