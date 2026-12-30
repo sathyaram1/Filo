@@ -654,7 +654,7 @@ function gestoDiFilo(wc, { perFilo = true, alle = Date.now() } = {}) {
 const SEGNO_DOPO_L_INPUT_MS = 2000;
 function segnoDiFilo(wc) {
   if (!wc) return false;
-  const visto = Math.max(wc._filoGestoVeroAlle || 0, (wc._filoMenuAperto && wc._filoMenuAperto.alle) || 0);
+  const visto = Math.max(wc._filoGestoVeroAlle || 0, (wc._filoMenuAperto && wc._filoMenuAperto.alle) || 0, inputSulVestito(wc));
   const vero = Boolean(visto > (wc._filoPaginaDal || 0) && Date.now() - visto < SEGNO_DOPO_L_INPUT_MS);
   const gia = wc._filoGestoAlle || 0;
   gestoDiFilo(wc, { perFilo: vero, alle: Math.max(visto, gia) });
