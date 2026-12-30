@@ -127,7 +127,8 @@ test('«Segnala» sotto un rifiuto, in una chat che ha letto il web: resta di Fi
   await fillConfirmInput(dash, 'conferma');
   await scrollConfirmToEnd(dash);
   await clickConfirm(dash, 'danger');
-  await expect.poll(() => inviati(app)).toEqual([
+  await expect(dash.locator('.filo-rifiuto-btn')).toHaveText('Segnalato', { timeout: 20_000 });
+  expect(await inviati(app)).toEqual([
     { clientId: 'filo:chat', name: 'Un no di Filo che mi sembra sbagliato', opts: { idToken: TOKEN, soloAdmin: true } },
   ]);
 });
