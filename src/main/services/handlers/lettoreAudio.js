@@ -5,6 +5,7 @@ const { soloFilo, daFilo } = require('./origine');
 const Lettore = require('../lettoreAudio');
 const Testo = require('../lettoreAudioTesto');
 const Ascolto = require('../lettoreAudioAscolto');
+const { broadcastToFiloPages } = require('../broadcast');
 
 module.exports = function register(on, ctx) {
   const { MSG, winOf } = ctx;
