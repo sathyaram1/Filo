@@ -375,7 +375,9 @@ class Registro(
         val via = conFrase + inMezzo + if (inTesta.size == 1 && vivi.isNotEmpty() && nuove.isEmpty() && !haFattoPosto) inTesta else emptyList()
         via.forEach { notifiche.togli(it.id) }
         for (g in via.map { it.giorno }.toSet()) aggiornaGiorno(g)
-        return nuove.map { it.copy(id = notifiche.aggiungi(it)) }
+        val scritte = nuove.map { it.copy(id = notifiche.aggiungi(it)) }
+        vivi.filter { it.da == null }.maxOfOrNull { it.quando }?.let { notifiche.risposto(a.chiave, pronte(a, emptyList()).single().riga.conversazione, it) }
+        return scritte
     }
 
     /** Le app da cui sono arrivati SMS: quella scelta adesso, e quelle di prima. */
