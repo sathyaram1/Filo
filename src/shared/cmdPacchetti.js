@@ -237,6 +237,7 @@
       if (altraParola && sub && eIndirizzo(CATALOGO[prog], v) && altrove(v) && (INDIRIZZO.test(v) || /^(?:view|show)$/.test(sub))) out.contatta = true;
       if (conValore && !attaccato && capita) i += 1;
     }
+    if (incerte.slice(0, out.indice < 0 ? undefined : out.indice + 1).some(Boolean)) out.ignota = true;
     return out;
   }
   function prendeValore(prog, nome) {
