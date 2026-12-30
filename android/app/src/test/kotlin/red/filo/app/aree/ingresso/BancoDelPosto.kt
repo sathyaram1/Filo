@@ -194,3 +194,15 @@ internal class BancoDelPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_
 }
 
 internal fun conPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_000, prova: suspend BancoDelPosto.() -> Unit) = BancoDelPosto(conChiaveTua, pazienza).use { runBlocking { it.prova() } }
+
+/** Come [conPosto], ma dei lavori che aspettano parte per primo l'ultimo lanciato: l'ordine che su un telefono capita ogni tanto. */
+internal fun conPostoAllaRovescia(conChiaveTua: Boolean, prova: suspend BancoDelPosto.(apri: () -> Unit) -> Unit) {
+    val coda = object : LinkedBlockingDeque<Runnable>() { override fun offer(lavoro: Runnable) = offerFirst(lavoro) }
+    ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, coda).asCoroutineDispatcher().use { filo ->
+        BancoDelPosto(conChiaveTua, ambito = CoroutineScope(SupervisorJob() + filo)).use { banco ->
+            val lanciati = CountDownLatch(1)
+            filo.executor.execute { lanciati.await() }
+            runBlocking { banco.prova { banco.apri(); lanciati.countDown() } }
+        }
+    }
+}
