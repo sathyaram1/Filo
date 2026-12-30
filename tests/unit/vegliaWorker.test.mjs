@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync, utimesSync, readFileSync, appendFileSync } fr
 import { resolve, join } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { senzaSessione } from '../helpers/sessione.mjs';
+import { sorgenteCanale } from '../helpers/sorgenteCanale.mjs';
 
 const REPO = resolve(import.meta.dirname, '..', '..');
 const {
