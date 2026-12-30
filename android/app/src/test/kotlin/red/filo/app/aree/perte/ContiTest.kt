@@ -80,6 +80,10 @@ class ContiTest {
         val dopo = conta(prima, m("Ada Finta", "E domenica?"), risposte = listOf(r(Stato.MANDATA))).single()
         assertEquals(listOf("E domenica?"), dopo.righe.map { it.testo })
         assertNotEquals(base.impronta, dopo.impronta)
+        // Dalla tendina, dall'orologio o dall'auto.
+        val altrove = prima.copy(rispostaIl = ora)
+        assertTrue(conta(altrove).isEmpty())
+        assertEquals(listOf("E domenica?"), conta(altrove, m("Ada Finta", "E domenica?")).single().righe.map { it.testo })
     }
 
     @Test
