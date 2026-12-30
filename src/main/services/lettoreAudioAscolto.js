@@ -81,8 +81,9 @@ function ascolto(ora = Date.now()) {
   const aperta = schede().some((x) => !x.tm.incognito && Lettore.idDi(x.tab.url) === a.id);
   const suona = aperta && a.suona;
   if (!suona && !stessoGiorno(a.alle, ora)) return null;
-  const t = L.puntoAdesso({ ...a, suona, ripeti: Lettore.stato(a.id).ripeti }, ora);
-  return { ...a, t, alle: suona ? ora : a.alle, suona, aperta };
+  const ripeti = Lettore.stato(a.id).ripeti || null;
+  const t = L.puntoAdesso({ ...a, suona, ripeti }, ora);
+  return { ...a, ripeti, t, alle: suona ? ora : a.alle, suona, aperta };
 }
 
 /** La scheda se ne va, o cambia pagina: tace, e la carta offre «Riprendi». */
