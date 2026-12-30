@@ -13,7 +13,7 @@
 // alla pagina, ma il DOM (document, window) è condiviso. Esattamente come
 // in Chrome con i content script.
 
-const { ipcRenderer, webFrame } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 const path = require('node:path');
 // Ogni sorgente nel mondo della pagina va firmato: i suoi passi non finiscono negli errori della pagina (#1616.1).
 const { firmato } = require('./sembraNativa.js');
