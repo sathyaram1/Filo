@@ -4,7 +4,7 @@
 
 'use strict';
 
-const R = require('../correttoreRiservati');
+const R = require('./correttoreRiservati');
 
 const SENZA_VALORE = '[][][][nessuno]';
 // Le fonti da cui un segnaposto ha avuto il suo valore, per sito e domanda: la stessa x richiesta con altre parole, o
