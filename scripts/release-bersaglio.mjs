@@ -22,10 +22,16 @@ function gitVero(argomenti) {
   return execFileSync('git', argomenti, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 }
 
-/** Il registro delle impronte letto come lo legge l'app, che è l'unica a sapere la forma del documento. */
-async function registroVero(versione) {
-  const { leggiAncora } = createRequire(import.meta.url)('../src/main/ancoraRilascio.js');
-  return leggiAncora(versione, fetch);
+/**
+ * Il documento che l'app legge con src/main/ancoraRilascio.js. Caricare lei porterebbe accanto ai segreti del rilascio
+ * mezza app, `constants.js` compreso, che un ramo qualunque cambia; che le due letture combacino lo tiene la prova.
+ */
+export async function registroVero(versione, richiesta = fetch) {
+  try {
+    const r = await richiesta(`${FV.base(firebaseProjectId)}/ancoreRilascio/${versione}?key=${firebaseApiKey}`, { signal: AbortSignal.timeout(15_000) });
+    if (r.status === 404) return { letta: true, impronte: null };
+    return r.ok ? { letta: true, impronte: FV.fsDocToObject(await r.json()).file } : { letta: false };
+  } catch { return { letta: false }; }
 }
 
 /** Una release appena pubblicata GitHub può mostrarla in ritardo: si richiede. Le bozze qui rispondono 404. */
