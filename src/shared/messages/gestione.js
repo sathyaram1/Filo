@@ -120,7 +120,7 @@
     // parte, le indicazioni mandate con una chiave. L'owner lo rimette dal suo canale (fidato) o scarta le indicazioni.
     MANUTENTORE_TACCUINO_GET: 'manutentore_taccuino_get', // → { ok, attuale: { testo, at, vuotoArrivatoAt?, versione } | null, messoDaParte: { testo, il, fiducia, segno } | null, indicazioniNonFidate: [{ id, giorno, testo }] } | { ok:false, error }
     // Porta quello che la pagina mostrava; se intanto è cambiato il rifiuto torna con la rilettura in `taccuino`.
-    MANUTENTORE_TACCUINO_RIMETTI: 'manutentore_taccuino_rimetti', // { quale: 'attuale', versione } | { quale: 'messoDaParte', segno} | { quale: 'indicazioni', ids } → come GET | { ok:false, error, taccuino? }
+    MANUTENTORE_TACCUINO_RIMETTI: 'manutentore_taccuino_rimetti', // { quale: 'attuale', versione } | { quale: 'messoDaParte', segno } | { quale: 'indicazioni', ids } → come GET | { ok:false, error, taccuino? }
     MANUTENTORE_INDICAZIONI_SCARTA: 'manutentore_indicazioni_scarta', // { ids: ['I-3'] } → come GET | { ok:false, error }
     ROUTINE_CREDITI_GET: 'routine_crediti_get', // → { ok, numeri, accounts: { A, B }, freni } | { ok:false, error }
     ROUTINE_CREDITI_SET: 'routine_crediti_set', // { riservaA?, tettoB?, usdPer100?, rinnovoA?, rinnovoB?, provaFino? } → { ok, numeri, accounts?, freni? } | { ok:false, error }
