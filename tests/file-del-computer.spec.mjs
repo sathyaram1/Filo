@@ -66,7 +66,8 @@ function preparaIndice() {
     <p><button id="finestra" onclick="window.open('capitoli/cap4.html')">quattro</button></p>
     <p><a id="destro" href="capitoli/cap5.html">cinque</a></p>
     <p><a id="fuori" href="${href(fuori, 'segreto.html')}" target="_blank">fuori</a></p>
-    <p><a id="lettera" href="lettera.docx">lettera</a></p>
+    <p><a id="diapo" href="spese.pptx">spese</a></p>
+    <p><a id="word" href="lettera.docx">lettera</a></p>
     <p><a id="capitoli" href="capitoli/">capitoli</a></p>
     <p><a id="privata" href=".privata/conti.docx">conti</a></p>
     </body></html>`);
