@@ -87,4 +87,4 @@ async function racconta(modifiche, deckId) {
     : Mod().descrivi(p.diff, nome).map((f) => (p.deckId === deckId ? f : `In «${nomi.get(p.deckId) || 'un altro mazzo'}»: ${f}`)))).join(' '));
 }
 
-module.exports = { esegui, elenco, trova, NIENTE };
+module.exports = { esegui, elenco, racconta, trova, NIENTE };
