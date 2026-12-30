@@ -218,7 +218,7 @@ async function azioneImpostaPreferenza(action, { sender }) {
   const scritto = built.valore ? { campo: built.campo, valore: built.valore } : {};
   const fatto = built.fatto ? { fatto: built.fatto } : {};
   // Una voce della home mostrata a griglia piena sta nel «+»: la riga e Filo lo dicono, o sembrerebbe non riuscita.
-  const mostrate = Object.entries(partial.homeSistema || {}).filter(([, si]) => si === true).map(([v]) => v);
+  const mostrate = Object.entries((partial && partial.homeSistema) || {}).filter(([, si]) => si === true).map(([v]) => v);
   const Home = require('../carteHome');
   const l = mostrate.length ? await Home.leggi() : null;
   const nelPiu = l ? await Home.nomiSpinte(mostrate.filter((v) => !l.griglia.includes(v) && !l.assenti.includes(v)), mostrate[0]) : {};
