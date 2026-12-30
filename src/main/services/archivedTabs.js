@@ -346,6 +346,7 @@
     const d = await apri();
     const icone = d.tutti().map((t) => t.favicon);
     senzaCache(d.tutti().map((t) => t.url), d.tutti().flatMap((t) => (Array.isArray(t.originiTerze) ? t.originiTerze : [])));
+    senzaVideo({ indirizzi: d.tutti().map((t) => t.url) });
     d.svuota();
     uscita(null);
     Copie.togliSeOrfane(icone);
