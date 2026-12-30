@@ -87,9 +87,10 @@ export function scriviFile(path, { ticket, fp, natoIl, trascrizione }) {
   writeFileSync(path, `${JSON.stringify(dati, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
 }
 
-// Lo sporco che il server non ha ancora ricevuto (#1211): una voce per lettura accanto al biglietto, per impronta (la
-// copia di un figlio la condivide), tolta quando il server conferma. Finché ce n'è una il biglietto vale sporco anche
-// qui, e niente parte a suo nome. Il segno dice che il server l'ha già sporco: il gancio non lancia la consegna.
+// Le letture che il server non ha ancora ricevuto (#1211): una voce per lettura accanto al biglietto, per impronta (la
+// copia di un figlio la condivide), tolta quando il server conferma. Finché una può venire da un testo non fidato il
+// biglietto vale sporco anche qui, e niente parte a suo nome. Il segno dice che il server ha già avuto una lettura: il
+// gancio non lancia la consegna.
 const SEGNO_SUL_SERVER = 'sul-server';
 // Oltre, il motivo dice quando è avvenuta la lettura: il server segna l'ora in cui lo riceve.
 const RITARDO_MS = 60 * 1000;
