@@ -185,6 +185,28 @@
   }
   const circuitoDi = (raw) => cartaValida(raw, { nome: true });
 
+  // Accanto al numero stanno spesso la scadenza o il codice dietro, e il conto delle cifre li prenderebbe dentro (#1840.11).
+  // Si legge quindi anche il numero che finisce dove comincia «12/27», e quello scritto coi gruppi di una carta. I gruppi
+  // si guardano da ogni punto; in una fila più lunga di gruppi da quattro no: è la riga di una tabella.
+  const FORME_CARTA = [
+    CARTA_RE,
+    /\b(?=(\d(?:[ -]?\d){12,18})(?:[ -](?:0?[1-9]|1[0-2])|0[1-9]|1[0-2]) ?\/ ?(?:20)?\d{2}\b)/g,
+    /\b(?=(\d{13,19}|\d{4}[ -]\d{6}[ -]\d{4,5})\b)/g,
+    /(?<!\d{4}[ -]\d{4}[ -])\b(?=(\d{4}(?:[ -]\d{4}){3})\b(?![ -]\d{4}[ -]\d{4}\b))/g,
+  ];
+  // I numeri di carta di un testo, di sole cifre. Un pezzo di un IBAN non è una carta.
+  function carteNelTesto(testoLetto) {
+    const s = testo(testoLetto).replace(IBAN_RE, (m) => (ibanValido(m) ? 'IBAN' : m));
+    const out = new Set();
+    for (const re of FORME_CARTA) {
+      for (const m of s.matchAll(re)) {
+        const v = (m[1] || m[0]).replace(/[ -]/g, '');
+        if (cartaValida(v)) out.add(v);
+      }
+    }
+    return [...out];
+  }
+
   // L'host che una scritta NOMINA, se ne nomina uno: un indirizzo intero o un
   // nome di dominio scritto in chiaro.
   function hostNominato(etichetta) {
