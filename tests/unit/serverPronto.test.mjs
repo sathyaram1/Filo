@@ -117,6 +117,27 @@ test('clone già usato: modifiche lasciate messe da parte, ramo locale con commi
   assert.equal(git(clone, 'rev-parse', 'HEAD'), propria, 'i commit che il server non ha restano');
 });
 
+test('#2433.1: chi riparte sa del lavoro rimasto solo sul server; fusi, superati, di altri e nati prima di un «da capo» no', (t) => {
+  const base = cartellaTemporanea('filo-server-pronto-');
+  t.after(() => togliCartella(base));
+  const r = (id, giorno) => `worker/${id}-202611${giorno}T000000Z`;
+  const { remoto } = remotoServer(base, [r('F', '01'), r('F', '02'), r('F', '03'), r('F', '04'), r('altro', '04'), 'claude/legato']);
+  const scrittura = join(base, 'server-scrittura');
+  git(scrittura, 'merge', '-q', '--no-ff', '-m', `cancello: #1 ${r('F', '02')} su main del server`, r('F', '02'));
+  git(scrittura, 'push', '-q', 'origin', 'main');
+  const clone = join(base, 'filo-security');
+  const nomi = (bucket) => {
+    const e = serverPerIlRuolo({ role: 'new-work', id: 'F', ...bucket }, { lavoroServer: { repo: 'r' } }, { clone, rete: reteSu(remoto) }).esito;
+    assert.equal(e.ok, true, e.testo);
+    return e.stato.ripartenze.map((x) => x.ramo);
+  };
+  assert.deepEqual(nomi({ branch: r('F', '10') }), [r('F', '04'), r('F', '03')], 'dal più recente');
+  assert.deepEqual(nomi({ branch: r('F', '10') }), [r('F', '04'), r('F', '03')], 'anche se la preparazione si ripete sul ramo già nato');
+  assert.deepEqual(nomi({ branch: r('F', '11'), ramoLegato: 'claude/legato', ripartenza: { ramo: r('F', '03') } }), [r('F', '03'), r('F', '04'), 'claude/legato']);
+  assert.deepEqual(nomi({ branch: r('F', '12'), ramoLegato: 'claude/legato', daCapoMs: Date.UTC(2026, 10, 4) }), [r('F', '04')]);
+  assert.deepEqual(nomi({ branch: r('F', '04') }), [], 'sul suo ramo, che il lavoro ce l\'ha già');
+});
+
 test('serverPerIlRuolo: un lavoro server senza clone è un guasto col messaggio esatto; il no del server e il «se serve» arrivano al ruolo', () => {
   const testo = 'Cloning into x...\nfatal: unable to access \'https://github.com/x.git/\': 403\ngit-server: git è uscito con 128. In cloud il motivo è nel testo di git, sopra.';
   const rete = (uscita) => () => ({ uscita, testo });
@@ -218,9 +239,9 @@ function giro(casa, port, env) {
   });
 }
 
-async function conGiro(busta, env, prova) {
+async function conGiro(busta, env, prova, rami = []) {
   const base = cartellaTemporanea('filo-server-pronto-giro-');
-  const { remoto, punte } = remotoServer(base);
+  const { remoto, punte } = remotoServer(base, rami);
   const clone = join(base, 'filo-security');
   const log = join(base, 'canale.log');
   const casa = casaDiFilo(base);
@@ -253,6 +274,15 @@ test('#3279 giro vero: il ruolo arriva col clone del server già sul suo ramo, e
     assert.ok(r.istruzioni.includes(`Ramo \`${ramoApp}\`: nuovo, nato da \`origin/main\``));
     assert.doesNotMatch(r.istruzioni, /node "[^"]*" git-server clone/, 'nessun clone da lanciare a mano');
   });
+});
+
+test('#2433.1 giro vero: il ramo dell\'app è vuoto, ma le istruzioni nominano il lavoro di prima rimasto sul server', async () => {
+  const prima = 'worker/fid-3279-20261101T000000Z';
+  await conGiro(bustaServer({ repo: 'sathyaram1/filo-security' }), {}, async (r) => {
+    assert.equal(r.json && r.json.role, 'new-work', `${r.se}`);
+    assert.equal(r.json.payload.ripartenza, undefined, 'dal lato dell\'app non riparte da niente');
+    assert.ok(r.istruzioni.includes(`Tentativo di prima \`${prima}\`: ha una parte server`), r.istruzioni.slice(-1500));
+  }, [prima]);
 });
 
 test('#3279 giro vero: il clone che fallisce ferma il lavoro server con un guasto che porta il messaggio esatto', async () => {
