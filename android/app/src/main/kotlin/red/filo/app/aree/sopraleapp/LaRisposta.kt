@@ -21,9 +21,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaFrase
+import red.filo.app.comune.componenti.LocalAmbiente
 import red.filo.app.comune.componenti.MessaggioDelFilo
 import red.filo.app.comune.componenti.menuDelMessaggio
 import red.filo.app.comune.componenti.menuDelPezzo
+import red.filo.app.comune.componenti.perSegnalare
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAnnulla
