@@ -1410,8 +1410,6 @@
       // qualunque conta solo da solo in coda («Password: hunter»), non in testa a una frase.
       // Dopo un trattino il titolo di una sezione («Password - Guida») è comune: conta solo la forma di una password.
       if (inTestaAlTitolo(s, m.index)) continue;
-      const testa = m[1].includes('|') && teste.find((t) => t.da <= m.indices[1][0] && m.indices[1][0] < t.a);
-      if (testa && nomeDiColonna(testa, m[2])) continue;
       let v = '';
       if (m[1] === ':' || m[1] === '：' || m[1] === '=') {
         const pezzi = m[2].trim().split(/\s+/);
