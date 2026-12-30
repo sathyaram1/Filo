@@ -133,7 +133,7 @@ internal class ServerDeiPosti : AutoCloseable {
 }
 
 /** L'area «ingresso» intera, con l'orologio, la rete e il server in mano alla prova. */
-internal class BancoDelPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_000) : AutoCloseable {
+internal class BancoDelPosto(conChiaveTua: Boolean = false, pazienza: Long = 20_000, ambito: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)) : AutoCloseable {
     val server = ServerDeiPosti()
 
     /** Mercoledì 16 dicembre 2026, le dieci. */
