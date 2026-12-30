@@ -52,7 +52,7 @@ object Riflessione : Area {
             },
             stato = { "Rientra nel tetto di spesa del telefono. La prima notte guarda tutte le app, e costa di più.".takeIf { siPaga(servizi) } },
             menu = { modelli(servizi) },
-        ) { servizi.accendi(!servizi.impostazioni.leggi(ACCESA)) }
+        ) { if (servizi.impostazioni.leggi(ACCESA)) servizi.accendi(false) else servizi.accendiSeAccetta() }
         val uno = argomenti.map { a ->
             VoceDiPagina(
                 Posto.COSA_VEDE_FILO, a.titolo, a.spiegazione,
