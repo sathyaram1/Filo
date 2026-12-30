@@ -32,8 +32,8 @@ object Impegni : Area {
 
     internal class Pezzi(servizi: Servizi, adesso: () -> Long = System::currentTimeMillis) {
         val suono = Suono(servizi.contesto)
-        val agenda = Agenda(servizi, suono, adesso)
         val rifiuti = Rifiuti(servizi, adesso)
+        val agenda = Agenda(servizi, suono, rifiuti, adesso)
         val mosse = Mosse(servizi, agenda, rifiuti)
         val calendario = Calendario(servizi)
         val raccolta = Raccolta(servizi, agenda, adesso)
