@@ -2320,7 +2320,7 @@
   }
 
   docEl.addEventListener('input', (e) => {
-    if (ancorePiantate) togliAncore();
+    INCOLLA.dopoInput(e);
     RIGHE.dopoInput(e);
     onDocInput();
   });
