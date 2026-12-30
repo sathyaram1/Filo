@@ -451,7 +451,9 @@
         // `-e` è il progetto modificabile solo per pip e uv: per winget, brew e gli altri è «nome esatto».
         const delProgetto = PROGETTO.has(nome) && (catalogo === 'pypi' || !SOLO_PIP.has(nome));
         const cambiaRegistro = eRegistro(prog, nome);
-        const valore = v.length ? v.join('=') : (prendeValore(prog, nome) || cambiaRegistro || delProgetto ? resto[++i] : null);
+        const conValore = prendeValore(prog, nome) || cambiaRegistro || delProgetto;
+        const valore = v.length ? v.join('=') : conValore ? prossimo() : null;
+        if (valore && catalogo === 'npm' && !cambiaRegistro && eAncheUnPacchetto(prog, nome, valore, conValore, v.length > 0, sicura(nome))) aggiungi(valore);
         if (!sicura(nome) && !cambiaRegistro && !delProgetto && !(prog === 'winget' && /^(?:--id|--name|-q|--query)$/.test(nome))) out.opzioniIgnote = true;
         if (cambiaRegistro && valore != null && !(prog === 'winget' && /^(?:winget|msstore)$/i.test(valore))) {
           out.registro = autoreDi(valore) || String(valore);
