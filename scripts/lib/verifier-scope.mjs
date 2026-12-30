@@ -230,7 +230,7 @@ function righeFileDelServer(p) {
     const conflitto = nomi(z.fileInConflitto);
     const codice = nomi(z.codice).filter((f) => !conflitto.includes(f));
     const riga = (cosa, file, altri) => (file.length || altri
-      ? [`- ${cosa}: ${[...file.map((f) => `\`${f}\``), ...(altri ? [`altri ${altri} non elencati`] : [])].join(', ')}`] : []);
+      ? [`- ${cosa}: ${[...file.map((f) => `\`${f}\``), ...(altri ? [`non elencati: ${altri}`] : [])].join(', ')}`] : []);
     return {
       parziale: mancano('fileInConflitto') + mancano('codice') > 0,
       righe: [
