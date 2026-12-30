@@ -176,14 +176,16 @@
     const motivo = det.motivoPrima || det.motivo;
     const mai = () => false;
     const percorsi = (t) => PERCORSO_SCRITTO.test(t) && !(inst && inst.locali.includes(t));
-    // Il nome di un'opzione non è un file, e la prima parola di chmod e chown nemmeno.
-    const modo = /^(?:chmod|chown|chgrp)$/.test(prog) ? parole.slice(1).find((t) => !t.startsWith('-')) : null;
-    const parola = (t) => t !== modo && !/^(?:-.|--[\w-]+)$/.test(t);
+    // Non sono file il nome di un'opzione, un indirizzo, e la prima parola di chmod (il permesso), sed (il testo da cambiare)
+    // e git (il sotto-comando).
+    const prima = /^(?:chmod|chown|chgrp|sed|git)$/.test(prog) ? parole.slice(1).find((t) => !t.startsWith('-')) : null;
+    const parola = (t) => t !== prima && !/^(?:-.|--[\w-]+)$|^[a-z][a-z0-9+.-]+:\/\//i.test(t);
     if (NON_LAVORA_SUI_FILE.has(prog)) return { qui: false, nomi: mai };
     if (prog === 'git') {
-      const { sub, cartelle } = P.gitParti(parole);
-      if (GIT_SOLO_REGISTRO.has(sub)) return { qui: false, nomi: mai };
-      return { qui: !cartelle.length && !GIT_NON_QUI.has(sub), nomi: sub === 'config' ? mai : cartelle.length ? percorsi : parola };
+      const { sub, resto, cartelle } = P.gitParti(parole);
+      const soloIndice = sub === 'restore' && resto.some((t) => /^(?:-S|--staged)$/.test(t)) && !resto.some((t) => /^(?:-W|--worktree)$/.test(t));
+      if (soloIndice || GIT_SOLO_REGISTRO.has(sub)) return { qui: false, nomi: mai };
+      return { qui: !cartelle.length && !GIT_NON_QUI.has(sub), nomi: sub === 'config' ? mai : cartelle.length || sub === 'worktree' ? percorsi : parola };
     }
     const gestore = !!P.CATALOGO_DEI_GESTORI[prog];
     // Una lettura di npm o pip che costa per un'opzione che non si sa leggere non mette niente.
