@@ -2062,8 +2062,8 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
   position: relative;
   display: flex;
   flex-direction: column;
-  width: min(460px, calc(100vw - 48px));
-  max-height: calc(100vh - 64px);
+  width: min(460px, calc(100vw / var(--sn-zoom, 1) - 48px));
+  max-height: calc(100vh / var(--sn-zoom, 1) - 64px);
   background: var(--dash-card);
   color: var(--dash-ink);
   border: 1px solid var(--dash-line-strong);
