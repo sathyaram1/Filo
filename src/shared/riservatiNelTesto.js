@@ -711,8 +711,7 @@ const nomePw = (s) => nomeDiPassword(s.replace(/\s+/g, ' '));
 // degli annunci: anche il participio da solo («pw rimasta …», «pw became …») presenta il valore e non lo è (#1403.67).
 const AVVERBI = guardiano().AVVERBIO;
 const CAMBIATA = `${guardiano().PARTICIPI}|${guardiano().PASSATI}`;
-const CAMBIA = `(?:${guardiano().VERBI_CAMBIO.diventa.map((w) => esc(w).replace(/ /g, '\\s+')).join('|')})(?!\\p{L})`;
-const PRESENTATA = new RegExp(`^\\s*(?:${guardiano().COMPLEMENTO}\\s*)?(?:${AVVERBI}\\s+)?(?:[:=]|(?<!\\p{L})(?:${guardiano().ANNUNCIO_LARGO}|${CAMBIATA})(?!\\p{L})|(?<!\\p{L})${CAMBIA})`
+const PRESENTATA = new RegExp(`^\\s*(?:${guardiano().COMPLEMENTO}\\s*)?(?:${AVVERBI}\\s+)?(?:[:=]|(?<!\\p{L})(?:${guardiano().ANNUNCIO_LARGO}|${CAMBIATA})(?!\\p{L}))`
   + `(?:\\s+${AVVERBI}(?!\\p{L})){0,3}\\s*$`, 'u');
 // «Pass: Girasole2024», «user mario pass dovrebbe essere Girasole2024»: senza articolo «pass» è anche il pass del
 // concerto, e il valore deve avere la forma di una password. Fra i due ciò che lo presenta dopo «la pass» (#2678.19).
