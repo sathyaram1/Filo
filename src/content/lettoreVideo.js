@@ -382,7 +382,7 @@
     async function prendiFoto() {
       if (mini) return mini.foto();
       const { lista, scelto } = await vicini();
-      return { t: lista[scelto].t, tela: Foto.conModifiche(lista[scelto].tela, modifiche()) };
+      return { t: lista[scelto].t, tela: comeSiVede(lista[scelto].tela) };
     }
     async function fotogramma() {
       if (lavora || guasto) return;
