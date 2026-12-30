@@ -36,7 +36,7 @@
       if (dom) { apriDomandaDelFeedback(dom.dataset.domanda, fb._id); return; }
       if (pagina.currentTab === 'waiting' && !pagina.searchMode && sezioniAttendibili() && statoLeggibile(fb)) { apriFermoSullOwner(fb); return; }
       openDetail(fb._id);
-    });
+    }
 
     // ── Rendering colonna sinistra ────────────────────────────────────────────
     let disegni = 0;
