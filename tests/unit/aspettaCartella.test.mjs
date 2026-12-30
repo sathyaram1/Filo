@@ -51,8 +51,9 @@ test('l’elenco d’uso del canale nomina ogni suo comando', () => {
   const sorgente = readFileSync(CANALE, 'utf8');
   const elenco = (sorgente.match(/Uso: node "\$\{io\}" <([a-z|-]+)>/) || [])[1];
   assert.ok(elenco, 'la riga d’uso c’è');
-  const comandi = [...new Set([...sorgente.matchAll(/cmd === '([a-z-]+)'/g)].map((m) => m[1]))];
-  assert.deepEqual(comandi.filter((c) => !elenco.split('|').includes(c)), []);
+  const tabella = (sorgente.match(/^const COMANDI = \{\n([\s\S]*?)^\};$/m) || [])[1] || '';
+  const comandi = [...tabella.matchAll(/^ {2}'?([a-z-]+)'?:/gm)].map((m) => m[1]);
+  assert.deepEqual(comandi.sort(), elenco.split('|').sort());
 });
 
 test('esce 0 appena il processo finisce, senza aspettare il resto della fetta', async () => {
