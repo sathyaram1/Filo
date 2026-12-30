@@ -52,7 +52,6 @@ HOOK_EVENT=$(printf '%s' "$HOOK_INPUT" | sed -n 's/.*"hook_event_name"[[:space:]
 # Senza sottoprocessi: su Windows ogni processo costa decine di millisecondi,
 # secondi a macchina carica, e l'hook gira a ogni Edit (#1157). Le funzioni
 # rispondono in REPLY.
-BS='\'
 campo_json() {
   local re="\"($1)\"[[:space:]]*:[[:space:]]*\"(([^\"\\\\]|\\\\.)*)\""
   REPLY=''
