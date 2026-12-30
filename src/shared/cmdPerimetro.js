@@ -719,6 +719,12 @@
         percorsi.push(a.includes('=') ? contenuto : args[i + 1] || '');
         return;
       }
+      // I suoi elenchi di revisioni: le righe che non sa leggere le stampa nell'errore.
+      if (sub === 'blame') {
+        const elenco = opzioneLunga(a, 'ignore-revs-file', 11);
+        const revisioni = /^-[A-Za-z]*?S(.*)$/.exec(a);
+        if (elenco != null || revisioni) { percorsi.push((elenco != null && a.includes('=') ? elenco : revisioni && revisioni[1]) || args[i + 1] || ''); return; }
+      }
       if (a.startsWith('-')) return;
       if (libero || (sep >= 0 && i > sep) || (reteNome && (sep < 0 || i < sep))) { percorsi.push(a); return; }
       const m = /^[^:\\/]*:(.+)$/.exec(a);
