@@ -434,5 +434,5 @@
     return !!(el && el.closest && (el.closest('a.' + LINK_CLASS) || el.closest('[data-filo-verdetti]')));
   }
 
-  global.SN_MARKDOWN = { render, testo, senzaSpiegazioni, inlineMd, escapeHtml, disescapa, safeLinkUrl, bindLinks, scrittoDaUnModello, LINK_CLASS, SPIEGA_CLASS };
+  global.SN_MARKDOWN = { render, testo, velato, senzaVelo, VELO, senzaSpiegazioni, inlineMd, escapeHtml, disescapa, safeLinkUrl, bindLinks, scrittoDaUnModello, LINK_CLASS, SPIEGA_CLASS };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
