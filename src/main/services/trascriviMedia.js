@@ -36,8 +36,11 @@ const ESTENSIONE_MEDIA = /\.(mp3|wav|wave|ogg|oga|opus|m4a|aac|flac|weba|webm|mp
 
 const MEDIA = new Map();
 const RICORDATE = new Map();
+// Le trascrizioni fermate a metà, dall'impronta dell'audio: richieste di nuovo ripartono dal primo pezzo che manca, e
+// quelli già pagati non tornano al modello.
+const A_META = new Map();
 
-const errore = (code, message) => T.errore(code, message);
+const errore= (code, message) => T.errore(code, message);
 const FERMATA = () => errore('ABORTED', 'Trascrizione fermata.');
 const seFermata = (signal) => { if (signal && signal.aborted) throw FERMATA(); };
 const comeRisposta = (e) => ({ ok: false, code: e.code || 'UNKNOWN', error: e.message || String(e) });
