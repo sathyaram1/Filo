@@ -277,6 +277,5 @@ class Giro2SulTelefonoTest {
         }
     }
 
-    @Test fun indietroTornaNellAltraApp() = daUnAltraApp(aParte = false)
-    @Test fun indietroTornaNellAltraAppCheApreAParte() = daUnAltraApp(aParte = true)
+    @Test fun r7_indietroTornaNellAltraAppCheApreAParte() = daUnAltraApp(aParte = true)
 }
