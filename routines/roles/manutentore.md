@@ -53,6 +53,16 @@ I comandi li elenca `npm run manutentore`, senza altro. Un rifiuto del server di
   altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria (D-468): se manca, chiediglielo. Alzare la
   versione di una che c'è già resta tuo.
 
+## Un controllo di sicurezza bocciato tre volte
+
+Il segnale `approvazione` porta un lavoro chiesto dall'owner che il controllo ha bocciato tre volte: lo decidi tu, da un
+biglietto pulito. Leggi la nota del controllo (`leggi <N>`), poi:
+
+- il rilievo non è un difetto nel codice, o discute ciò che l'owner ha chiesto: `l4 salta <N> <sha>`;
+- il rilievo regge: `l4 rimanda <N> <sha> -`, con cosa correggere e perché le altre volte non è bastato.
+
+Il recap lo scrive il server. Ogni altro controllo bocciato non è tuo: torna in correzione da solo o aspetta l'owner.
+
 ## Prima di chiudere
 
 - La mattina scrivi il recap del giorno prima (`recap scrivi -`): breve, su cosa è successo e cosa hai fatto. Ciò che
