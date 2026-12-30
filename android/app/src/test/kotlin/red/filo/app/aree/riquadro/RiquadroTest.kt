@@ -195,7 +195,6 @@ class RiquadroTest {
         assertEquals("le app non si muovono", telefono, dove("Telefono"))
         trascina("Chiama la nonna", Offset(200f, 150f))
         schermo.waitUntil(5_000) { dove("Chiama la nonna") == sopra }
-        assertEquals(app.map { it.nome }.sorted(), app.map { it.nome }.sortedBy { it })
     }
 
     @Test
