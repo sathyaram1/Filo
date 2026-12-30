@@ -61,7 +61,7 @@
         return !!n && (n.nodeType === Node.TEXT_NODE || n.nodeName === 'BR');
       }
       while (n.parentNode !== docEl) n = n.parentNode;
-      return n.nodeType === Node.TEXT_NODE || /^(BR|SPAN|FONT|A|B|I|U|S|STRONG|EM)$/.test(n.nodeName);
+      return !BLOCCO.test(n.nodeName);
     }
 
     function mettiInRiga() {
