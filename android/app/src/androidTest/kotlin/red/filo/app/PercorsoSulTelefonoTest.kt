@@ -87,9 +87,18 @@ class PercorsoSulTelefonoTest {
         barra()
     }
 
-    private fun apriIlFilo() {
+    /** Un gesto perso da un telefono finto lento si rifà, come farebbe una persona, e la misura lo dice. Il gesto lo prova IlFiloSulTelefonoTest. */
+    private fun apriIlFiloELeggi(testo: String) {
         val (largo, alto) = app.resources.displayMetrics.run { widthPixels to heightPixels }
-        shell("input swipe ${largo / 2} ${alto * 3 / 10} ${largo / 2} ${alto * 8 / 10} 300")
+        var gesti = 0
+        finche("aperto il filo si legge «$testo»") {
+            gesti++
+            shell("input swipe ${largo / 2} ${alto * 3 / 10} ${largo / 2} ${alto * 8 / 10} 300")
+            val fine = SystemClock.uptimeMillis() + 5_000
+            while (nodo(testo) == null && SystemClock.uptimeMillis() < fine) Thread.sleep(50)
+            nodo(testo)
+        }
+        if (gesti > 1) misura("gesti per aprire il filo: $gesti")
     }
 
     private fun leQuattro() = finche("le quattro app") { Casa.stato(servizi).quattro.appAdesso().filterNotNull().map { it.nome }.takeIf { it.isNotEmpty() } }
