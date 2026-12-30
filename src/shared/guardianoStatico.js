@@ -472,7 +472,6 @@
   // Il valore nuovo detto da un verbo di cambio invece che da «è» («il pin diventa …», «è stata cambiata in …», «ho
   // cambiato il pin in …»): #1403.67, #2714. Parole intere. Il valore detto dopo la domanda ha la regola sua, nel pavimento.
   const VERBI_CAMBIO = Object.freeze({
-    diventa: DIVENTA,
     // I participi sono quelli di CAMBI_IT; in inglese (CAMBI_EN) il valore nuovo lo porta «to»: «changed my PIN in 2024» dice quando.
     verso: Object.freeze(['in', 'a', 'su', 'na']),
     versoInglese: Object.freeze(['to', 'into']),
