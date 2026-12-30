@@ -448,7 +448,7 @@
     const subVisto = String(resto[i - 1] || '').toLowerCase();
     const condaLike = /^(?:conda|mamba|micromamba)$/.test(prog);
     let remotoVisto = false;
-    let fine = false;
+    let fine = !!sue && resto.slice(0, i).includes('--');
     for (; i < resto.length; i++) {
       const p = resto[i];
       if (!fine && p === '--') { fine = true; continue; }
