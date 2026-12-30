@@ -77,7 +77,12 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, portachiavi = null, 
     let vecchia = null;
     let letto = null;
     try {
-      letto = await Righe.leggi(f, (v) => {
+      letto = await Righe.leggi(f, (scritta) => {
+        let v = scritta;
+        if (portachiavi) {
+          if (!sua) { if (v.v !== 3) return false; sua = portachiavi.apri(v.k); return true; }
+          try { v = decifraRiga(v, sua); } catch (_) { return false; }
+        }
         if (Array.isArray(v)) {
           viste += 1;
           if (v.length > 1) righe.set(String(v[0]), v[1]);
