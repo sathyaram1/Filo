@@ -45,7 +45,9 @@
   // Caratteri che girano il testo o non si vedono: «fattura<RLO>fdp.exe» si leggerebbe al contrario.
   const INVISIBILI = /[​-‏‪-‮⁠-⁯﻿­]/g;
   const CONTROLLO = /[\u0000-\u001f\u007f-\u009f]/g;
-  const RISERVATI_WIN = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+  // I nomi che Windows dà ai suoi dispositivi, con qualunque estensione: un file «NUL.txt» non si crea, o scrive altrove.
+  const RISERVATI_WIN = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)(?=\.|$)/i;
+  const nonRiservato = (nome) => String(nome == null ? '' : nome).replace(RISERVATI_WIN, '$1 (file)');
   const ESTENSIONI_NOTE = new RegExp(`\\.(${['pdf', 'doc', 'ppt', 'xls', ...[...IMMAGINI, ...DOCUMENTI, ...TESTO].map((e) => e.slice(1))].join('|')})$`, 'i');
   const NESSUN_NOME = /^nessun\s+nome\b/i;
 
