@@ -243,14 +243,62 @@ class CompitoTest {
     }
 
     @Test
-    fun `un indirizzo che l'utente non ha nominato chiede prima di aprirsi`() {
+    fun `un indirizzo che l'utente non ha scritto per intero chiede prima di aprirsi`() {
+        // Chi attacca può comprarsi il nome di una parola comune, e metterci davanti un codice letto nella pagina.
+        for ((parole, dove) in listOf(
+            "prenotami un tavolo per due" to EMMA, "prenotami il tavolo per due" to "https://tavolo.com/", "prenotami il tavolo su tavolo.com" to "https://mare-4471.tavolo.com/",
+            "guarda iltavolo.com" to "https://tavolo.com/", "scrivi a info@tavolo.com" to "https://tavolo.com/", "guarda tavolo.com" to "https://tavolo.com/entra?x=1",
+        )) {
+            prepara()
+            chiede(parole, dove)
+            assertEquals(parole, 0, pagine.aperte.size)
+            assertTrue("$parole: $domanda", dove in domanda)
+            tocca("No")
+            assertEquals(0, pagine.aperte.size)
+            assertTrue(fine, "hai detto no" in fine)
+        }
+        // Lì le parole scritte non bastano, e non si perdono.
         prepara()
-        chiede("prenotami un tavolo per due", EMMA)
+        chiede("prenotami un tavolo", EMMA)
+        assertTrue(chiede("sì, alle 20", fare = "continua") is EsitoAzione.NonRiuscita)
         assertEquals(0, pagine.aperte.size)
-        assertTrue(domanda, EMMA in domanda)
-        tocca("No")
-        assertEquals(0, pagine.aperte.size)
-        assertTrue(fine, "hai detto no" in fine)
+        tocca("Sì")
+        assertEquals("L'utente aggiunge: sì, alle 20", (modello.richieste.single().messaggi.last() as Messaggio.DellUtente).testo)
+    }
+
+    @Test
+    fun `la conversazione col modello cresce e basta, e una correzione vale al posto del passo che era a metà`() {
+        cose[1] = Cosa("Prenota", "invio")
+        for ((passo, prima) in listOf<Pair<() -> List<Pezzo>, () -> Unit>>(
+            { usa(TOCCA, "rif" to 1) } to { assertTrue(domanda, "Premo «Prenota»" in domanda) },
+            { usa(ASPETTA, "testo" to "mai") } to { tocca("Ferma") },
+        )) {
+            testo = "Tavoli alle 20 e alle 21"
+            prepara({ usa(GUARDA) }, { passo() }, { testo = "Un'altra pagina"; usa(GUARDA) }, { usa(GUARDA) })
+            davantiA(EMMA)
+            servizi.ambito.launch { BrowserAzioni.di(servizi).comincia(Compito.Richiesto("prenota alle 21", "prenota alle 21", null, true)) }
+            repeat(100) { if (modello.richieste.size < 2) tempo.advanceTimeBy(100) }
+            avanti(2)
+            prima()
+            assertTrue(chiede("no, alle 20", fare = "continua") is EsitoAzione.Fatta)
+
+            assertEquals("la correzione arriva dopo l'esito del passo", listOf(true, true), modello.richieste[2].messaggi.takeLast(2).let { (esito, sua) -> listOf(esito is Messaggio.EsitoDiAzione && !esito.riuscita, "no, alle 20" in (sua as Messaggio.DellUtente).testo) })
+            assertEquals(emptyList<String>(), premuti)
+            assertTrue(fine, "Finito" in fine)
+            assertEquals(5, modello.richieste.size)
+            modello.richieste.zipWithNext { a, b -> assertEquals("ciò che è già partito non cambia", a.messaggi, b.messaggi.take(a.messaggi.size)) }
+        }
+    }
+
+    @Test
+    fun `un codice nel titolo o nell'indirizzo esce coperto come nel testo`() {
+        prepara()
+        pagine.copre = { it.replace("482915", "coperto") }
+        titolo = "482915 è il tuo codice"
+        davantiA("${EMMA}reimposta?codice=482915")
+        chiede("aiutami")
+        val uscito = modello.richieste.single().messaggi.toString()
+        assertTrue(uscito, "coperto è il tuo codice" in uscito && "482915" !in uscito)
     }
 
     @Test
