@@ -176,5 +176,5 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
-  global.SN_AUDIO_ATTREZZI = { menu, chiudiMenu: chiudi, avviso, copia, pila, indirizzo, troppo, lungo, assaggia, siSuona, ascolta,wavDi, inBase64, daBase64, scarica };
+  global.SN_AUDIO_ATTREZZI = { menu, chiudiMenu: chiudi, avviso, copia, pila, indirizzo, usaChiave, finisce, altroPaese, troppo, lungo, assaggia, siSuona, ascolta, wavDi, inBase64, daBase64, scarica };
 })(window);
