@@ -3752,7 +3752,7 @@
       for (const c of a.querySelectorAll('input, textarea, [contenteditable]')) {
         if (c === el || el.contains(c) || c.contains(el)) continue;
         if (!(c.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
-        if (c.tagName === 'INPUT' ? !TIPI_TITOLO.has(c.type) : (c.tagName !== 'TEXTAREA' && (!c.isContentEditable || (c.parentElement && c.parentElement.isContentEditable)))) continue;
+        if (c.tagName === 'INPUT' ? !TIPI_TITOLO.has(c.type) : (c.tagName !== 'TEXTAREA' && global.SN_CAMPO_TESTO.radiceModificabile(c) !== c)) continue;
         if (typeof c.checkVisibility === 'function' && !c.checkVisibility({ visibilityProperty: true })) continue;
         ultimo = c;
       }
