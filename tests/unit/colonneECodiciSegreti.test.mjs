@@ -45,6 +45,14 @@ test('sotto la colonna della password esce coperta solo la sua cella, e il resto
     ['Utente | Password\n---|---\nmario | Nyckel!2024', `Utente | Password\n---|---\nmario | ${S}`],
     ['password | user_name\n:-|-:\ngattonero | mario', `password | user_name\n:-|-:\n${S} | mario`],
     [' utente | password\n--------+----------\n mario | hunter22', ` utente | password\n--------+----------\n mario | ${S}`],
+    ['| Password | Utente |\r\n|---|---|\r\n| Nyckel!2024 | mario |\r\n', `| Password | Utente |\r\n|---|---|\r\n| ${S} | mario |\r\n`],
+    ['| `Password` | Utente |\n|---|---|\n| Nyckel!2024 | mario |', `| \`Password\` | Utente |\n|---|---|\n| ${S} | mario |`],
+    ['👤 Utente | 🔑 Password\n---|---\nmario | Nyckel!2024', `👤 Utente | 🔑 Password\n---|---\nmario | ${S}`],
+    ['password;utente\nhunter22;mario.rossi', `password;utente\n${S};mario.rossi`],
+    ['password,utente,note\nhunter22,mario.rossi,ok', `password,utente,note\n${S},mario.rossi,ok`],
+    ['utente;password;\nmario;gattonero;', `utente;password;\nmario;${S};`],
+    ['utente;password\nmario;hunter22\n\nnome;ruolo\nanna;capo', `utente;password\nmario;${S}\n\nnome;ruolo\nanna;capo`],
+    ['utente,password\nmario,hunter22\n\nGrazie, ci vediamo domani', `utente,password\nmario,${S}\n\nGrazie, ci vediamo domani`],
   ]) {
     assert.equal(P.oscura(t), atteso);
     assert.equal(alCorrettore(t), atteso);
