@@ -154,9 +154,7 @@
     if (!parti.length) return null;
     const totale = Math.floor(Number(m.totale));
     return {
-      id: m.id, parti, ...(m.annullata === true ? { annullata: true } : {}),
-      ...(typeof m.esito === 'string' && m.esito ? { esito: m.esito.slice(0, 200) } : {}),
-      ...(totale > 0 ? { totale } : {}),
+      id: m.id, parti, ...(m.annullata === true ? { annullata: true } : {}),      ...(totale > 0 ? { totale } : {}),
     };
   }
 
