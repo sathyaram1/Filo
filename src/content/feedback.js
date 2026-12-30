@@ -820,27 +820,38 @@
       // Le foto lasciate prima di «Invia» partono anche se si stanno ancora preparando (#1664.2). Il riquadro resta aperto:
       // chiuso, lo strato sopra un sito può sparire con loro. «Chiudi» ferma l'invio, e il testo resta in bozza.
       let suiAllegati = '';
+      fermato = false;
+      const visti = new Set(images.filter((x) => x.avviso));
+      premuto = { rileggi: rileggi !== false, visti };
       if (lavori.size) {
         inviando = true;
         sendBtn.disabled = true;
         suiAllegati = await aspettaAllegati();
         inviando = false;
         sendBtn.disabled = false;
-        if (suiAllegati === null) return;
+        if (suiAllegati === null) { premuto = null; return; }
+        // Che una GIF parte ferma si legge prima dell'invio, anche se «Invia» è arrivato prima che Filo lo sapesse.
+        if (images.some((x) => x.avviso && !visti.has(x))) {
+          premuto = null;
+          fermato = true;
+          aggiornaStato(suiAllegati);
+          return;
+        }
       }
       const text = textEl.value.trim();
       const wantShot = shotArmed || hasAnyDrawing();
       if (!text && images.length === 0 && files.length === 0 && !wantShot) {
-        statusEl.textContent = suiAllegati || ultimoDetto || 'Scrivi qualcosa, allega un file/immagine o annota lo schermo.';
+        premuto = null;
+        aggiornaStato(suiAllegati || ultimoDetto || 'Scrivi qualcosa, allega un file/immagine o annota lo schermo.');
         return;
       }
       // Un esito che arriva col riquadro già chiuso (Esc durante l'invio) si legge in un avviso.
       const dici = (testo) => {
         statusEl.classList.remove('sn-fb-status--attesa');
-        if (activeRoot === root) statusEl.textContent = testo;
+        if (activeRoot === root) aggiornaStato(testo);
         else Popup?.showToast?.(testo, { duration: 6000 });
       };
-      const riprova = (testo) => { dici(testo); sendBtn.disabled = false; cancelBtn.disabled = false; inviando = false; };
+      const riprova = (testo) => { premuto = null; dici(testo); sendBtn.disabled = false; cancelBtn.disabled = false; inviando = false; };
       const testoInviato = textEl.value;
       inVolo.add(testoInviato);
       inviando = true;
