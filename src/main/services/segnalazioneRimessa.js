@@ -70,4 +70,4 @@ async function rimetti(payload, storage = require('../shim/storage')) {
   return true;
 }
 
-module.exports = { CHIAVE, chiaveRimessa, accoda, fraseRimessa, fraseScaduta, rimetti };
+module.exports = { CHIAVE, BOZZA, chiaveRimessa, fraseSenzaRiquadro, togliBozza, accoda, fraseRimessa, fraseScaduta, rimetti };
