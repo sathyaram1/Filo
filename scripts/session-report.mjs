@@ -1344,7 +1344,7 @@ export async function nascitaBiglietto(principale, ticket) {
   return '';
 }
 
-/** Il confine della finestra dell'orchestratore prima di `since`: { since: ISO, o '' = dall'inizio; continua }. */
+/** Il confine della finestra dell'orchestratore prima di `since`: { since: ISO, o '' = dall'inizio; contestoPrima }. */
 async function inizioFinestraPrima(principale, since) {
   const sinceMs = Date.parse(String(since));
   if (!Number.isFinite(sinceMs)) {
