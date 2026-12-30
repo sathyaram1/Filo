@@ -44,6 +44,8 @@ internal fun Permesso.diAndroid(): List<String> = when (this) {
     Permesso.CALENDARIO -> listOf(Manifest.permission.READ_CALENDAR)
     Permesso.FOTOCAMERA -> listOf(Manifest.permission.CAMERA)
     Permesso.MICROFONO -> listOf(Manifest.permission.RECORD_AUDIO)
+    // La prima è quella che basta: chi dà solo il punto approssimato ha detto di sì.
+    Permesso.POSIZIONE -> listOf(Manifest.permission.ACCESS_COARSE_LOCATION, PUNTO_ESATTO)
     Permesso.FOTO -> when {
         Build.VERSION.SDK_INT >= 34 -> listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, SOLO_ALCUNE)
         Build.VERSION.SDK_INT == 33 -> listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
@@ -56,6 +58,7 @@ internal fun Permesso.diAndroid(): List<String> = when (this) {
 
 /** Quello che resta dato quando si scelgono solo alcune foto: da solo non è il permesso intero. */
 private const val SOLO_ALCUNE = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+private const val PUNTO_ESATTO = Manifest.permission.ACCESS_FINE_LOCATION
 
 /** Se il manifesto di questa edizione lo chiede. */
 internal fun Context.dichiara(nome: String): Boolean =
@@ -148,8 +151,8 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
                 val inizio = SystemClock.elapsedRealtime()
                 apri(pagine(permesso), permesso.guida)
                 // Dopo qualche no Android rifiuta il ruolo da sé, senza mostrare la domanda: nessuno risponde così in fretta.
-                val muto = permesso == Permesso.CASA && SystemClock.elapsedRealtime() - inizio < RISPOSTA_DI_UN_DITO
-                if (muto && !dato(permesso)) apri(listOf(Intent(Settings.ACTION_HOME_SETTINGS)), permesso.guida)
+                val muto = (permesso == Permesso.CASA || permesso == Permesso.LINK) && SystemClock.elapsedRealtime() - inizio < RISPOSTA_DI_UN_DITO
+                if (muto && !dato(permesso)) apri(pagine(permesso).takeLast(1), permesso.guida)
             }
             chiesti.edit { putBoolean(permesso.name, true) }
             // Anche se era già acceso da prima: senza il permesso non deve restare.
@@ -187,7 +190,7 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     private fun haDaAndroid(nome: String) = ContextCompat.checkSelfPermission(contesto, nome) == PackageManager.PERMISSION_GRANTED
 
     private fun dato(permesso: Permesso): Boolean {
-        permesso.diAndroid().ifEmpty { null }?.let { nomi -> return (nomi - SOLO_ALCUNE).all(::haDaAndroid) }
+        permesso.diAndroid().ifEmpty { null }?.let { nomi -> return (nomi - SOLO_ALCUNE - PUNTO_ESATTO).all(::haDaAndroid) }
         return when (permesso) {
             Permesso.AVVISI -> NotificationManagerCompat.from(contesto).areNotificationsEnabled()
             // Finché la memoria non è montata, Android qui lancia invece di dire di no.
@@ -197,6 +200,7 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
             Permesso.NON_DISTURBARE -> contesto.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
             Permesso.INSTALLARE -> contesto.packageManager.canRequestPackageInstalls()
             Permesso.CASA -> ruolo(CASA) ?: (casaDiAdesso() == contesto.packageName)
+            Permesso.LINK -> ruolo(LINK) ?: (chiApreILink() == contesto.packageName)
             Permesso.ASSISTENTE -> ruolo(ASSISTENTE) ?: (Settings.Secure.getString(contesto.contentResolver, "assistant")?.startsWith("${contesto.packageName}/") == true)
             else -> false
         }
@@ -215,6 +219,9 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
     private fun casaDiAdesso(): String? = contesto.packageManager
         .resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
 
+    private fun chiApreILink(): String? = contesto.packageManager
+        .resolveActivity(Intent(Intent.ACTION_VIEW, "https://".toUri()).addCategory(Intent.CATEGORY_BROWSABLE), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+
     private fun paginaDiFilo() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, filo())
     private fun filo(): Uri = "package:${contesto.packageName}".toUri()
 
@@ -226,23 +233,25 @@ class PermessiAndroid(private val contesto: Context, private val componenti: Com
         Permesso.AVVISI -> listOf(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contesto.packageName))
         Permesso.FOTO_E_FILE ->
             if (Build.VERSION.SDK_INT < 30) emptyList() else listOf(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, filo()))
-        Permesso.CASA -> buildList {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val ruoli = contesto.getSystemService(RoleManager::class.java)
-                if (ruoli.isRoleAvailable(CASA)) add(ruoli.createRequestRoleIntent(CASA))
-            }
-            add(Intent(Settings.ACTION_HOME_SETTINGS))
-        }
+        Permesso.CASA -> domandaDelRuolo(CASA) + Intent(Settings.ACTION_HOME_SETTINGS)
+        Permesso.LINK -> domandaDelRuolo(LINK) + Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
         // Il ruolo dell'assistente Android non lo fa chiedere a un'app: si sceglie solo nella sua pagina.
         Permesso.ASSISTENTE -> listOf(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
         else -> emptyList()
     }
 
+    private fun domandaDelRuolo(nome: String): List<Intent> {
+        if (Build.VERSION.SDK_INT < 29) return emptyList()
+        val ruoli = contesto.getSystemService(RoleManager::class.java)
+        return if (ruoli.isRoleAvailable(nome)) listOf(ruoli.createRequestRoleIntent(nome)) else emptyList()
+    }
+
     private companion object {
         const val RISPOSTA_DI_UN_DITO = 600L
 
-        // RoleManager.ROLE_HOME e ROLE_ASSISTANT, che prima dell'API 29 non ci sono.
+        // RoleManager.ROLE_HOME, ROLE_BROWSER e ROLE_ASSISTANT, che prima dell'API 29 non ci sono.
         const val CASA = "android.app.role.HOME"
+        const val LINK = "android.app.role.BROWSER"
         const val ASSISTENTE = "android.app.role.ASSISTANT"
     }
 }

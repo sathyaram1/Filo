@@ -51,10 +51,3 @@ internal fun testoOLink(testo: String, titolo: String? = null): Allegato {
 private val SPAZI = Regex("\\s+")
 
 private val LINK = Regex("(.{0,200}?)(?<!\\S)(https?://\\S+)", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-
-/**
- * Un'app può nominare un file di Filo, che Filo sa leggere e lei no: entrerebbe nella barra come se l'avesse dato lei. Con
- * `file://` nominerebbe qualunque file di Filo.
- */
-internal fun siPuoPrendere(da: Uri, pacchetto: String) =
-    da.scheme == ContentResolver.SCHEME_CONTENT && da.authority.orEmpty().substringAfterLast('@').let { it.isNotEmpty() && it != pacchetto && !it.startsWith("$pacchetto.") }

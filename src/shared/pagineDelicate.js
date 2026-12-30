@@ -118,10 +118,11 @@
   // «Salute» in inglese è un saluto, e le sigle corte altrove vogliono dire altro: valgono solo sui siti italiani.
   // «ao» conta solo in testa: più avanti è la provincia di Aosta.
   const SANITA_ITALIANA = /salute|(?:^|[.-])(?:a?usl|asl|a?ulss)|^ao[.-]|(?:^|[.-])(?:asst|asp|aou|aorn|aosp|irccs|fse|cup)\d*[.-]/;
+  const SITO_ITALIANO = /\.(?:it|ch|sm)$/;
+  // Il portale MyChart di molti ospedali è una cartella del loro sito: https://ospedale.example/MyChart/.
+  const CARTELLA_MYCHART = /^https?:\/\/[^/?#]+\/mychart(?:[-_]?(?:prd|prod|web))?(?:[/?#]|$)/i;
   function sanitaNelNome(h, url) {
-    if (SANITA_NEL_NOME.test(h) || (/\.(?:it|ch|sm)$/.test(h) && SANITA_ITALIANA.test(h))) return true;
-    // Il portale MyChart di molti ospedali è una cartella del loro sito: https://ospedale.example/MyChart/.
-    return /^https?:\/\/[^/?#]+\/mychart(?:[-_]?(?:prd|prod|web))?(?:[/?#]|$)/i.test(String(url).trim());
+    return SANITA_NEL_NOME.test(h) || (SITO_ITALIANO.test(h) && SANITA_ITALIANA.test(h)) || CARTELLA_MYCHART.test(String(url).trim());
   }
 
   // Il motivo per cui una pagina è delicata ('utente', una categoria dell'elenco, 'campi'), o null. `campi(host)` dice se
@@ -175,7 +176,9 @@
     return NOMI[motivo] || String(motivo || '');
   }
 
-  // `pulisci` e `dentro` sono la forma unica degli elenchi di siti: li usano anche i livelli di privacy.
-  global.SN_PAGINE_DELICATE = { PREDEFINITI, CLASSI, host, pulisci, dentro, elenco, sitiUtente, nonDelicati, classifica, nome, risolviSchede };
+  // `pulisci` e `dentro` sono la forma unica degli elenchi di siti: li usano anche i livelli di privacy. SANITA_DAL_NOME
+  // serve alla prova che la confronta con la copia del telefono (Delicate.kt).
+  const SANITA_DAL_NOME = { SANITA_NEL_NOME, SANITA_ITALIANA, SITO_ITALIANO, CARTELLA_MYCHART };
+  global.SN_PAGINE_DELICATE = { PREDEFINITI, SANITA_DAL_NOME, CLASSI, host, pulisci, dentro, elenco, sitiUtente, nonDelicati, classifica, nome, risolviSchede };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAGINE_DELICATE;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

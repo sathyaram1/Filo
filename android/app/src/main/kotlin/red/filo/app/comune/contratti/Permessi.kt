@@ -54,9 +54,16 @@ enum class Permesso(val motivo: String, val guida: String? = null) {
     INSTALLARE("Fai installare a Filo i suoi aggiornamenti", "Accendi l'interruttore per Filo"),
     CASA("Fai di Filo la casa", "Scegli Filo come app iniziale"),
     ASSISTENTE("Chiama Filo da sopra le altre app", "Scegli Filo come assistente"),
+    LINK("Apri i link con Filo", "Scegli Filo come browser"),
+
+    /** Per un sito che la chiede, dopo il sì a quel sito. */
+    POSIZIONE("Fai sapere a Filo dove sei"),
 }
 
-/** Nulla dove non si legge niente di chi lo usa. Ogni frase è collegata al codice in android/play/garanzie.md. */
+/**
+ * Nulla dove non si legge niente di chi lo usa. Un permesso si chiede una volta sola: il suo testo dice tutti gli usi, anche
+ * quello che comincia dopo. Ogni frase è collegata al codice in android/play/garanzie.md.
+ */
 val Permesso.dichiarazione: Dichiarazione?
     get() = when (this) {
         Permesso.PERSONE -> Dichiarazione(
@@ -77,11 +84,18 @@ val Permesso.dichiarazione: Dichiarazione?
         )
         Permesso.FOTOCAMERA -> Dichiarazione(
             "Filo usa la fotocamera",
-            "Quando inquadri qualcosa con Filo aperto, la fotocamera si accende due secondi al massimo e cerca un codice QR. Le immagini non si salvano e non escono dal telefono.",
+            "Un sito la usa solo se gli dici di sì: vede ciò che inquadri finché la pagina resta aperta, o riceve la foto che scatti per lui. Cosa ne fa lo decide il sito.\n\n" +
+                "Per i codici QR, se li accendi, Filo la usa due secondi al massimo mentre inquadri qualcosa: quelle immagini non si salvano e non escono dal telefono.",
         )
         Permesso.MICROFONO -> Dichiarazione(
-            "Filo ascolta quando parli",
-            "Filo registra la tua voce mentre detti, per scriverla al posto tuo. La registrazione va a OpenRouter, che la fa trascrivere, e da questo telefono si cancella appena è scritta.",
+            "Filo usa il microfono",
+            "Quando detti, Filo registra la tua voce per scriverla al posto tuo. La registrazione va a OpenRouter, che la fa trascrivere, e da questo telefono si cancella appena è scritta.\n\n" +
+                "Un sito lo usa solo se gli dici di sì: sente ciò che dici finché la pagina resta aperta. Cosa ne fa lo decide il sito.",
+        )
+        Permesso.POSIZIONE -> Dichiarazione(
+            "Filo dice a un sito dove sei",
+            "Un sito che chiede dove sei riceve il punto in cui ti trovi solo se gli dici di sì, finché la pagina resta aperta. Cosa ne fa lo decide il sito. " +
+                "Filo non lo usa per sé e non lo conserva.",
         )
         Permesso.FOTO -> Dichiarazione(
             "Filo legge le tue foto",

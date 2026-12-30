@@ -332,6 +332,31 @@ test('le impronte prendono anche i descrittori che Gradle ha scaricato e non ha 
   assert.match(dopo, /<component group="a\.y" name="bom" version="2">\s*<artifact name="bom-2\.pom">\s*<sha256 value="dd"/);
 });
 
+test('sul telefono le pagine delicate, i livelli, il blocco della pubblicità e i nomi di casa sono gli stessi del PC', () => {
+  require('../../src/shared/pagineDelicate.js');
+  require('../../src/shared/livelliPrivacy.js');
+  const browser = (f) => leggi(`android/app/src/main/kotlin/red/filo/app/aree/browser/${f}.kt`);
+  const parole = (testo) => testo.trim().split(/\s+/).sort();
+  const dopo = (testo, nome, re) => { const m = testo.slice(testo.indexOf(nome)).match(re); assert.ok(m, nome); return m[1]; };
+  const delicate = browser('Delicate');
+  for (const [classe, siti] of Object.entries(globalThis.SN_PAGINE_DELICATE.PREDEFINITI)) {
+    assert.deepEqual(parole(dopo(delicate, `${classe.toUpperCase()}(`, /"""([^"]*)"""/)), [...siti].sort(), classe);
+  }
+  for (const [nome, regola] of Object.entries(globalThis.SN_PAGINE_DELICATE.SANITA_DAL_NOME)) {
+    assert.equal(dopo(delicate, `val ${nome} `, /"""([^"]*)"""/).replace(/\s+/g, ''), regola.source, nome);
+  }
+  for (const { id, nome } of globalThis.SN_LIVELLI_PRIVACY.LIVELLI) assert.ok(delicate.includes(`${id.toUpperCase()}("${nome}")`), nome);
+  const blocco = browser('Blocco');
+  const pc = leggi('src/main/services/adblock.js');
+  const citate = (testo) => [...testo.replace(/\/\/ .*/g, '').matchAll(/["']([^"'\s]+)["']/g)].map((m) => m[1]).sort();
+  assert.deepEqual(citate(dopo(blocco, 'val LISTE', /listOf\(([^)]*)\)/)), citate(dopo(pc, 'const DEFAULT_SOURCES', /\[([^\]]*)\]/)));
+  for (const [qui, la] of [['MAI_BLOCCATI', 'BASE_WHITELIST'], ['OPZIONI_DI_RETE', 'NET_OPTS']]) {
+    assert.deepEqual(parole(dopo(blocco, `val ${qui}`, /"""([^"]*)"""/)), citate(dopo(pc, `const ${la}`, /\[([^\]]*)\]/)), qui);
+  }
+  const casa = leggi('android/app/src/main/kotlin/red/filo/app/comune/DiCasa.kt');
+  assert.deepEqual(citate(dopo(casa, 'val FINALI_DI_CASA', /setOf\(([^)]*)\)/)), citate(dopo(leggi('src/shared/urlNav.js'), 'const LOCAL_NET_TLDS', /\[([^\]]*)\]/)));
+});
+
 test('ciò che Gradle e Android Studio rifanno da sé resta fuori da git e si pulisce col disco, i sorgenti no', () => {
   const ignorato = (f) => { try { execFileSync('git', ['check-ignore', '-q', '--no-index', f], { cwd: ROOT }); return true; } catch (_) { return false; } };
   // Due elenchi della stessa cosa: uno corretto da solo lascia sul disco le cartelle dei lavori già fusi.

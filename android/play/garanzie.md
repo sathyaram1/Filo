@@ -29,7 +29,12 @@ I file sono sotto `android/app/src/main/kotlin/red/filo/app/`, tranne quelli che
 | Dalla rubrica escono il nome e il numero di chi si chiama, o a cui si scrive, con Filo: ciò che resta nel filo | permessi, dati, informativa | `aree/azioni/Messaggio.kt` | `Numero pronto`, `Preparato per` |
 | La riga dei codici QR letti non arriva al modello | dati, informativa | `aree/qr/Codici.kt` | `soloQui = true` |
 | Un codice QR esce solo se lo si porta in una domanda, trascinandolo o con «Chiedi a Filo» | dati, informativa | `aree/qr/Elenco.kt` | `mossa.cosa` |
-| La fotocamera resta accesa due secondi al più | permessi, informativa | `aree/qr/Occhio.kt` | `ACCESA_AL_PIU = 2_000L` |
+| Un sito usa fotocamera, microfono e posizione solo dopo un sì a quel sito | permessi, dati, informativa | `aree/browser/Clienti.kt` | `consente` |
+| Il testo di una pagina esce solo con una domanda su di lei | dati, informativa | `aree/browser/Risposta.kt` | `SullaPagina` |
+| Su banche, sanità, pagine con una password e in incognito Filo chiede prima di mandarlo | informativa | `aree/browser/Delicate.kt` | `chiedePrima` |
+| La riga delle pagine viste non arriva al modello | dati, informativa | `aree/browser/Ricordo.kt` | `soloQui = true` |
+| Di banche, sanità, posta, enti pubblici e pagine con una password Filo tiene solo il titolo e l'indirizzo, dell'incognito niente | informativa | `aree/browser/Pagina.kt` | `soloIlNome`, `ricordo == null` |
+| Per leggere un codice QR la fotocamera resta accesa due secondi al più | permessi, informativa | `aree/qr/Occhio.kt` | `ACCESA_AL_PIU = 2_000L` |
 | La lettura dei QR parte spenta | permessi | `comune/Partenze.kt` | `const val QR = false` |
 | La registrazione si cancella appena è testo | permessi, informativa | `aree/voce/AllaBarra.kt` | `buttaLAudio` |
 | Se non si sa chi riceverebbe la registrazione, non parte | informativa | `aree/voce/Politica.kt` | `escluso` |

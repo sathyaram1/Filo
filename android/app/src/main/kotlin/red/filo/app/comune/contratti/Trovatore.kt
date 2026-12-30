@@ -55,3 +55,9 @@ class RigaInPiu(
     /** Può chiedere un permesso: finché non torna, la frase nella barra resta. */
     val alTocco: (suspend () -> Unit)? = null,
 )
+
+/** Una riga che fa qualcosa con ciò che si sta scrivendo: «Vai a affitti.it», «Cerca sul web». La porta una [FonteDiRicerca]. */
+class Mossa(val riga: RigaInPiu, val accesa: Accesa = Accesa.MAI) {
+    /** Se è lei che fa Invio. */
+    enum class Accesa { SEMPRE, SE_NIENT_ALTRO, MAI }
+}

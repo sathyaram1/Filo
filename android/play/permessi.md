@@ -8,12 +8,14 @@ L'elenco è quello del pacchetto «play», compreso ciò che aggiungono le libre
 | Permesso | A cosa serve, e senza cosa si perde | Si può restringere? | Cosa chiede Google |
 |---|---|---|---|
 | Casa del telefono (`HOME`, un ruolo) | Filo è la schermata iniziale. Senza, resta un'app come le altre | No, è un ruolo intero | Niente modulo. La descrizione deve dirlo, e lo dice nella prima riga |
-| Elenco delle app (`<queries>`, nessun permesso) | Mostrare e aprire le app | Già ristretto: solo quelle con un'icona, le case, la voce, gli assistenti. `QUERY_ALL_PACKAGES` non c'è | Niente modulo. L'elenco è un dato delicato: è dichiarato nel questionario sui dati |
+| Elenco delle app (`<queries>`, nessun permesso) | Mostrare e aprire le app | Già ristretto: solo quelle con un'icona, le case, i browser, la voce, gli assistenti. `QUERY_ALL_PACKAGES` non c'è | Niente modulo. L'elenco è un dato delicato: è dichiarato nel questionario sui dati |
 | Notifiche (`BIND_NOTIFICATION_LISTENER_SERVICE`, sul servizio) | La riga delle notifiche del giorno e, se lo si accende, togliere il suono a quelle che non contano | No: Android le dà tutte o nessuna. Filo toglie da sé codici, banche, pagamenti e salute | Dichiarazione dentro l'app prima della domanda: c'è |
 | Uso delle app (`PACKAGE_USAGE_STATS`) | Scegliere le quattro app giuste per l'ora | No | Dichiarazione dentro l'app: c'è. Se la Console chiede un modulo, il testo è sotto |
 | Contatti (`READ_CONTACTS`) | Trovare, chiamare e scrivere a una persona dalla barra | No: la scelta di un contatto alla volta non basta a chi cerca mentre si scrive | Un modulo, dal 27 gennaio 2027. Il testo è sotto |
-| Fotocamera (`CAMERA`) | Leggere un QR inquadrato con la casa davanti | Già ristretto: due secondi al massimo, con Filo aperto, spento di partenza | Dichiarazione dentro l'app: c'è |
-| Microfono (`RECORD_AUDIO`) | Dettare nella barra | Già ristretto: solo mentre si detta | Dichiarazione dentro l'app: c'è |
+| Fotocamera (`CAMERA`) | Leggere un QR inquadrato con la casa davanti. Nel browser: le videochiamate e le foto che un sito chiede | Già ristretto. QR: due secondi al massimo, con Filo aperto, spento di partenza. Siti: uno alla volta, dopo un sì a quel sito, finché la pagina resta aperta | Dichiarazione dentro l'app: c'è |
+| Microfono (`RECORD_AUDIO`) | Dettare nella barra. Nel browser: le chiamate e le registrazioni che un sito chiede | Già ristretto. Dettatura: solo mentre si detta. Siti: uno alla volta, dopo un sì a quel sito, finché la pagina resta aperta | Dichiarazione dentro l'app: c'è |
+| Posizione (`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`) | Nel browser: dire a un sito dove sei, per una mappa o una consegna. Senza, i siti chiedono di scrivere l'indirizzo | Già ristretto: solo con Filo aperto, dopo un sì a quel sito. Chi vuole dà ad Android il punto approssimato. In sottofondo (`ACCESS_BACKGROUND_LOCATION`) non c'è | Dichiarazione dentro l'app: c'è. Se la Console chiede un modulo, il testo è sotto |
+| Browser del telefono (`BROWSER`, un ruolo) | Aprire in Filo i link toccati nelle altre app | No, è un ruolo intero | Niente modulo |
 | Assistente (`ASSISTANT`, un ruolo) | Aprire la barra sopra un'altra app | Già ristretto: lo schermo non lo legge | Niente modulo |
 | Avvisi (`POST_NOTIFICATIONS`) | Dire che una risposta è pronta. Col filtro acceso, rimettere nella tendina le notifiche a cui ha tolto il suono, e far suonare quelle che contano | No | Niente |
 | Non disturbare (`ACCESS_NOTIFICATION_POLICY`) | «non disturbare fino alle 14» | No | Niente |
@@ -60,15 +62,21 @@ Italiano: raccoglie le notifiche in una riga al giorno, sul telefono. Vanno al m
 
 ### CAMERA
 
-> The camera reads a QR code that the user points at while Filo's home screen is open. It turns on for two seconds at most. Images are analysed on the device, never saved and never uploaded. The feature is off by default.
+> The camera has two uses. 1) It reads a QR code that the user points at while Filo's home screen is open. It turns on for two seconds at most. Images are analysed on the device, never saved and never uploaded. This feature is off by default. 2) Filo includes a web browser. A website can use the camera, for example for a video call or to take a photo to upload, only after the user says yes to that website, and only while its page is open. Those images go to the website, not to Filo. Filo shows an in-app disclosure before the request, and works without the permission.
 
-Italiano: legge un QR inquadrato con la casa davanti, due secondi al massimo. Le immagini non si salvano e non escono.
+Italiano: due usi. Legge un QR inquadrato con la casa davanti, due secondi al massimo: quelle immagini non si salvano e non escono. Nel browser la usa un sito, dopo un sì a quel sito e finché la sua pagina è aperta: le immagini vanno al sito, non a Filo.
 
 ### RECORD_AUDIO
 
-> The microphone is used only while the user dictates into the bar, started by a tap or a press. The recording is sent to OpenRouter to be transcribed and is deleted from the phone as soon as it becomes text. The feature appears only after the user adds their own OpenRouter key.
+> The microphone has two uses. 1) Dictation into the bar, started by a tap or a press. The recording is sent to OpenRouter to be transcribed and is deleted from the phone as soon as it becomes text. This feature appears only after the user adds their own OpenRouter key. 2) Filo includes a web browser. A website can use the microphone, for example for a call, only after the user says yes to that website, and only while its page is open. That audio goes to the website, not to Filo. Filo shows an in-app disclosure before the request, and works without the permission.
 
-Italiano: solo mentre si detta. La registrazione va a OpenRouter per essere trascritta, e dal telefono si cancella appena è testo.
+Italiano: due usi. La dettatura: la registrazione va a OpenRouter per essere trascritta, e dal telefono si cancella appena è testo. Nel browser lo usa un sito, dopo un sì a quel sito e finché la sua pagina è aperta: l'audio va al sito, non a Filo.
+
+### ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION
+
+> Filo includes a web browser. When a website asks for the user's location, for example to show a map or find the nearest shop, Filo asks the user first, naming that website. Only after a yes, and only while the page is open, the website receives the location. The user can choose the approximate location instead. Filo does not use the location for itself, does not store it and does not send it to anyone else. It is never read in the background. Filo shows an in-app disclosure before the request, and works without the permission.
+
+Italiano: solo nel browser. Quando un sito chiede dove sei, Filo lo chiede prima a te, col nome del sito: il punto va a quel sito, finché la sua pagina è aperta. Filo non lo usa per sé e non lo conserva.
 
 ## Da dove vengono le regole
 

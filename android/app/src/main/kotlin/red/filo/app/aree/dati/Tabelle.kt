@@ -247,6 +247,31 @@ internal val TABELLE: List<Tabella> = listOf(
         momento = null,
     ),
     Tabella(
+        "pagine", "pagina web", "pagine web", "Le pagine web aperte in Filo. Di posta, banche, sanità ed enti pubblici ci sono solo titolo e indirizzo.",
+        listOf("quando", "indirizzo"),
+        colonne = listOf(
+            Colonna("id", ID),
+            Colonna("quando", "l'ultima volta che è stata davanti", Forma.DATA),
+            Colonna("giorno", "il giorno, dov'era il telefono"),
+            Colonna("indirizzo", "l'indirizzo intero"),
+            Colonna("sito", "di chi è"),
+            Colonna("titolo", "il titolo"),
+            Colonna("testo", "ciò che c'era scritto"),
+            Colonna("punto", "dove si stava leggendo"),
+            Colonna("storia", "le pagine a cui porta indietro"),
+            Colonna("delicata", "vero se è di quelle di cui non si tiene il testo", Forma.SI_NO),
+        ),
+    ),
+    Tabella(
+        "giorni_pagine", "giorno di pagine web", "giorni di pagine web", "La riga del filo che tiene insieme le pagine di un giorno.",
+        listOf("giorno"), chiaveUnica = true,
+        colonne = listOf(
+            Colonna("giorno", "il giorno"),
+            Colonna("evento", "l'id della sua riga in eventi", puntaA = EVENTI),
+        ),
+        momento = null,
+    ),
+    Tabella(
         "imparate", "cosa imparata di notte", "cose imparate di notte", "Ciò che Filo ha imparato di notte, anche se poi è stato annullato.",
         listOf("argomento", "fonte", "chiave", "testo"), chiaveUnica = true,
         colonne = listOf(
@@ -296,6 +321,7 @@ internal val TABELLE: List<Tabella> = listOf(
 internal val FUORI_DAL_FILE = mapOf(
     "voci_di_ricerca" to "la riscrivono le sue fonti da ciò che c'è sul telefono: app, persone, impostazioni",
     "testi_dei_file" to "le prime righe dei documenti di questo telefono: si rileggono da lì",
+    "campi_a_meta" to "ciò che si era scritto in un modulo e non inviato: dura una settimana e serve solo qui",
     "tempi_ascolto" to "misura quanto ci mette questo telefono: sommata a quella di un altro non direbbe niente",
     "risposte_pronte" to "rispondono alle notifiche che questo telefono ha adesso: quelle mandate stanno già nel filo",
 )

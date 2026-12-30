@@ -28,6 +28,7 @@ OpenRouter lavorano la domanda per conto di chi la fa, quindi la risposta è **n
 | Attività nell'app > Cronologia delle ricerche in-app | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: le ricerche a vuoto |
 | Attività nell'app > App installate | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: i nomi delle app |
 | Attività nell'app > Altre azioni | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Le app aperte chiedendolo a Filo, che restano nel filo. Con «Impara di notte»: cosa si apre dopo una ricerca a vuoto |
+| Navigazione sul web > Cronologia web | Sì | Facoltativo | Funzionalità dell'app | Con una domanda su una pagina aperta nel browser: il suo indirizzo, il titolo e il testo, che restano nel filo e possono tornare con le domande dei tre giorni dopo. L'elenco delle pagine viste no |
 | Attività nell'app > Altri contenuti generati dagli utenti | Sì | Facoltativo | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | La risposta segnalata, con la sua domanda e il motivo |
 | Informazioni e prestazioni dell'app > Diagnostica | Sì | Obbligatorio | Prevenzione delle frodi e sicurezza | La versione di Filo e di Android; quale fornitore ha risposto, se non doveva |
 | ID dispositivo o altri ID | Sì | Obbligatorio | Funzionalità dell'app, Prevenzione delle frodi e sicurezza | L'identità anonima e casuale che tiene il posto |
@@ -35,7 +36,9 @@ OpenRouter lavorano la domanda per conto di chi la fa, quindi la risposta è **n
 A «I dati sono elaborati in modo temporaneo?» rispondi **no** per ogni riga: Anthropic tiene le richieste fino a un mese.
 
 Tutto il resto è **no**: posizione, indirizzo email e numero di telefono di chi usa Filo (quelli degli altri sono i Contatti, qui sopra),
-pagamenti, salute, video, musica, calendario, cronologia web. Le notifiche escono dal telefono solo con «Togli il rumore dalle notifiche»,
+pagamenti, salute, video, musica, calendario. La posizione, la fotocamera e il microfono di un sito vanno solo a quel sito, dopo un sì, e a Filo
+non arrivano: ciò che si dà a un sito navigando liberamente sul web, per quanto sappiamo delle regole di Google, qui non si dichiara. Se la
+Console dice altro, la posizione diventa **sì**: facoltativa, funzionalità dell'app. Le notifiche escono dal telefono solo con «Togli il rumore dalle notifiche»,
 che parte spento, o se chi usa Filo ne porta una in una domanda; quelle di banche, pagamenti e salute mai. Un codice QR letto esce solo se chi usa Filo lo porta in una domanda, e allora sta in «Altri messaggi in-app».
 
 ## Pubblico di destinazione
@@ -53,9 +56,9 @@ Categoria: **Utilità, produttività, comunicazione o altro**. Email di contatto
 |---|---|
 | Violenza, sesso, linguaggio volgare, droghe, gioco d'azzardo, paura | No a tutte |
 | Gli utenti possono parlarsi o scambiarsi contenuti dentro l'app? | No |
-| L'app mostra a terzi la posizione dell'utente? | No |
+| L'app mostra a terzi la posizione dell'utente? | Sì: un sito aperto nel browser la riceve, dopo un sì a quel sito. Se la domanda dice «ad altri utenti», No |
 | Si possono comprare beni digitali? | No |
-| L'app è un browser o un motore di ricerca? | No |
+| L'app è un browser o un motore di ricerca? | Sì, è anche un browser |
 | L'app contiene un'intelligenza artificiale che genera testo o immagini? | Sì, testo. Le risposte si segnalano tenendole premute |
 
 ## Il resto della pagina

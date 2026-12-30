@@ -40,7 +40,9 @@ import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.Disfa
+import red.filo.app.comune.contratti.LuogoDellaBarra
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Mossa
 import red.filo.app.comune.contratti.Origine
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.RigaInPiu
@@ -65,6 +67,8 @@ class Righe(
     val ultime: List<VoceDiRicerca> = emptyList(),
     val frasi: List<Bozza.Contenuto> = emptyList(),
     val trovate: Trovate = Trovate(),
+    val mosse: List<Mossa> = emptyList(),
+    val luogo: LuogoDellaBarra? = null,
 ) {
     private val risultati = esito?.risultati.orEmpty()
 
@@ -73,11 +77,15 @@ class Righe(
     val prima = if (davanti) risultati.filter { it.legame <= Legame.SCELTA_PRIMA } else risultati
     val dopo = if (davanti) risultati - prima.toSet() else emptyList()
 
-    /** Ciò che fa Invio; nulla vuol dire «Chiedi a Filo». */
+    private val sicura = mosse.find { it.accesa == Mossa.Accesa.SEMPRE }
+
+    /** Ciò che fa Invio; se non c'è nemmeno una [mossa] è «Chiedi a Filo». */
     val accesa: VoceDiRicerca? = when {
+        sicura != null -> null
         davanti -> esito?.accesa?.takeIf { it in prima }?.voce ?: trovate.accesa
         else -> esito?.accesa?.voce ?: trovate.accesa?.takeIf { risultati.isEmpty() }
     }
+    val mossa: Mossa? = sicura ?: mosse.find { accesa == null && it.accesa == Mossa.Accesa.SE_NIENT_ALTRO }
 
     private val soloQueste = trovate.voci.isEmpty() && risultati.isEmpty()
     val sotto = trovate.sotto.filter { soloQueste || !it.seNonCEAltro }
@@ -135,7 +143,7 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             combine(bozza.contenuto, giro) { c, _ -> c }.collectLatest { c ->
                 val righe = righe(c)
                 // Insieme, o le righe si sposterebbero sotto il dito quando arrivano le seconde.
-                _righe.value = if (righe.esito == null) righe else Righe(c, righe.esito.con(chiediAlleFonti(c.testo)), righe.proponiPersone, trovate = righe.trovate)
+                _righe.value = if (righe.esito == null) righe else Righe(c, righe.esito.con(chiediAlleFonti(c.testo)), righe.proponiPersone, trovate = righe.trovate, mosse = righe.mosse, luogo = righe.luogo)
             }
         }
         servizi.ambito.launch(Dispatchers.Main) { bozza.contenuto.collect(::cambiato) }
@@ -149,14 +157,29 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     private fun rifai() = giro.update { it + 1 }
 
     private fun righe(c: Bozza.Contenuto): Righe {
-        val pronto = tabella.pronto.value ?: return Righe(c)
-        if (c.allegati.isNotEmpty()) return Righe(c)
-        if (c.testo.isBlank()) return Righe(c, ultime = ultime(pronto), frasi = aMeta.tutte)
+        val luogo = luogo
+        val mosse = servizi.aree.fonti.flatMap { fonte ->
+            runCatching { fonte.mosse(c) }.onFailure { Log.w("Ricerca", "Senza le mosse di ${fonte.nome}", it) }.getOrDefault(emptyList())
+        }
+        val pronto = tabella.pronto.value ?: return Righe(c, mosse = mosse, luogo = luogo)
+        if (c.allegati.isNotEmpty()) return Righe(c, mosse = mosse, luogo = luogo)
+        if (c.testo.isBlank()) return Righe(c, ultime = if (luogo == null) ultime(pronto) else emptyList(), frasi = aMeta.tutte, mosse = mosse, luogo = luogo)
         val esito = pronto.motore.cerca(c.testo)
         val trovate = trovatore?.cerca(c.testo) ?: Trovate()
         val senzaPersone = servizi.permessi.stato(Permesso.PERSONE) != StatoPermesso.DATO && pronto.abitudini.rifiuti < RIFIUTI
-        return Righe(c, esito, senzaPersone && esito.nomeIgnoto && esito.accesa == null && !trovate.seNeParla, trovate = trovate)
+        return Righe(c, esito, senzaPersone && esito.nomeIgnoto && esito.accesa == null && !trovate.seNeParla, trovate = trovate, mosse = mosse, luogo = luogo)
     }
+
+    /** Dentro quale schermata sta la barra, se non è la casa. */
+    @Volatile
+    private var luogo: LuogoDellaBarra? = null
+
+    override fun sta(luogo: LuogoDellaBarra?) {
+        this.luogo = luogo
+        rifai()
+    }
+
+    fun menuDellaFonte(voce: VoceDiRicerca): Menu? = servizi.aree.fonti.find { it.nome == voce.fonte }?.menu(voce)
 
     fun delTrovatore(voce: VoceDiRicerca) = trovatore?.takeIf { it.nome == voce.fonte }
 
@@ -235,8 +258,9 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
             return
         }
         // Chi scrive e preme in fretta non deve aprire la riga delle lettere di prima.
-        val accesa = (righe.value.takeIf { it.contenuto == c } ?: righe(c)).accesa
-        if (accesa != null) apri(accesa) else chiedi()
+        val righe = righe.value.takeIf { it.contenuto == c } ?: righe(c)
+        righe.mossa?.let { return segui(it.riga) }
+        righe.accesa?.let { apri(it) } ?: chiedi()
     }
 
     /** [modo]: un altro modo di raggiungere una persona, scelto dal menu. */
@@ -260,7 +284,8 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
         val sbagliata = tornata?.voce?.takeIf { it.id != voce.id }
         val conLeLettere = tornata?.testo.takeIf { sbagliata != null }
         val testo = bozza.prendi().testo
-        aperta = Aperta(testo, voce, adesso(), servizi.navigazione.mosse.value, postiSotto).takeIf { testo.isNotBlank() }
+        // Tornando dentro una schermata si vuole rivedere quella: le lettere aprirebbero i risultati sopra.
+        aperta = Aperta(testo, voce, adesso(), servizi.navigazione.mosse.value, postiSotto).takeIf { testo.isNotBlank() && luogo == null }
         tornata = null
         chiudiAVuoto(testo)
         _chiuse.update { it + 1 }
@@ -283,14 +308,18 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     fun segui(riga: RigaInPiu) {
         servizi.ambito.launch(Dispatchers.Main) {
             val postiSotto = servizi.navigazione.pila.value.size
+            val mosse = servizi.navigazione.mosse.value
             chiede = true
             try {
                 riga.alTocco?.invoke()
             } finally {
                 chiede = false
             }
-            if (servizi.navigazione.pila.value.size > postiSotto) {
-                aperta = Aperta(bozza.prendi().testo, null, adesso(), servizi.navigazione.mosse.value, postiSotto)
+            // Anche se quella schermata era già davanti: ciò che si era scritto è servito.
+            if (servizi.navigazione.mosse.value != mosse) {
+                val testo = bozza.prendi().testo
+                aperta = if (servizi.navigazione.pila.value.size > postiSotto && luogo == null) Aperta(testo, null, adesso(), servizi.navigazione.mosse.value, postiSotto) else null
+                chiudiAVuoto(testo)
                 _chiuse.update { it + 1 }
             }
             rifai()
@@ -314,6 +343,11 @@ class Cercatore(private val servizi: Servizi, private val adesso: () -> Long = S
     fun apri(intento: Intent?): Boolean = intento != null && runCatching { servizi.contesto.startActivity(intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 
     fun chiedi() {
+        luogo?.let { qui ->
+            chiudiAVuoto(bozza.contenuto.value.testo)
+            _chiuse.update { it + 1 }
+            return qui.alChiedi()
+        }
         val contenuto = bozza.prendi()
         if (!contenuto.piena) return
         chiesto(contenuto)

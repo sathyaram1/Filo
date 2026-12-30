@@ -86,6 +86,7 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
 
     Column(modifier) {
         LazyColumn(Modifier.weight(1f, fill = false), lista, reverseLayout = true) {
+            items(righe.mosse) { RigaDelTrovatore(comandi, it.riga, accesa = it === righe.mossa) }
             if (scritto) {
                 items(righe.sotto) { RigaDelTrovatore(comandi, it) }
                 if (righe.proponiPersone) item("persone") { CercaFraLePersone(comandi) }
@@ -103,8 +104,8 @@ fun Elenco(righe: Righe, comandi: Comandi, modifier: Modifier = Modifier) {
         if (scritto) {
             // Il costo che dice è quello della frase di adesso: cambia mentre si scrive.
             val menu by comandi.menuDiChiedi.collectAsState(null)
-            RigaDiTesto(CHIEDI_A_FILO, icona = segno(Segno.FILO), accesa = accesa == null, menu = menu, alTocco = comandi.chiedi)
-        } else {
+            RigaDiTesto(righe.luogo?.chiedi ?: CHIEDI_A_FILO, icona = segno(Segno.FILO), accesa = accesa == null && righe.mossa == null, menu = menu.takeIf { righe.luogo == null }, alTocco = comandi.chiedi)
+        } else if (righe.luogo == null) {
             RigaDiTesto(TUTTE_LE_APP, icona = segno(Segno.GRIGLIA), alTocco = comandi.tutteLeApp)
         }
     }
@@ -118,12 +119,12 @@ private fun CercaFraLePersone(comandi: Comandi) = RigaDiTesto(
 )
 
 @Composable
-private fun RigaDelTrovatore(comandi: Comandi, riga: RigaInPiu) {
+private fun RigaDelTrovatore(comandi: Comandi, riga: RigaInPiu, accesa: Boolean = false) {
     if (riga.alTocco == null) {
         BasicText(riga.testo, Modifier.fillMaxWidth().padding(horizontal = Tema.margine, vertical = 8.dp), style = Tema.testoTenue.sulloSfondo())
     } else {
         // Dice cosa succede a chi la tocca: tagliata, un sì sarebbe al buio.
-        RigaDiTesto(riga.testo, sotto = riga.dettaglio, icona = riga.icona?.invoke(), intera = true, menu = riga.menu, alVia = riga.alVia) { comandi.segui(riga) }
+        RigaDiTesto(riga.testo, sotto = riga.dettaglio, icona = riga.icona?.invoke(), accesa = accesa, intera = true,menu = riga.menu, alVia = riga.alVia) { comandi.segui(riga) }
     }
 }
 

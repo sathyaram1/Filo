@@ -7,6 +7,7 @@ import android.text.util.Linkify
 import java.text.Normalizer
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import red.filo.app.comune.diCasa
 import red.filo.app.comune.pulito
 
 /**
@@ -19,8 +20,7 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
 
     private val soloNumeri = ':' in url.host || url.host.substringAfterLast('.').let { it.all(Char::isDigit) || it.startsWith("0x") }
 
-    /** Un apparecchio di casa: il modem, la stampante. Lì i numeri e l'assenza di protezione sono normali. */
-    private val inCasa = url.host == "localhost" || url.host.endsWith(".local") || IN_CASA.containsMatchIn(url.host)
+    private val inCasa = diCasa(url.host)
 
     /** Come si legge, lettere straniere comprese. */
     val host: String = (if ("xn--" in url.host) nelleSueLettere(url.host) else url.host).removePrefix("www.")
@@ -83,7 +83,6 @@ internal class Indirizzo private constructor(val url: HttpUrl) {
         private const val LUNGO = 60
         private const val TANTO = 500
         private val ESTENSIONI = listOf("apk", "apks", "apkm", "xapk", "aab")
-        private val IN_CASA = Regex("""^((10|127|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+(\.\d+)?$|f[cd][0-9a-f]{2}:|fe80:)""")
         private val CON_NOME = Regex("^https?://", RegexOption.IGNORE_CASE)
         private val CON_SPAZI = Regex("""^https?://[^\s/?#]+[/?#][^\r\n]*$""", RegexOption.IGNORE_CASE)
         private val NUDO = Regex("""^(?:www\.\S+\.\S+|(?:[^\s./?#:@]+\.)+([^\s./?#:@]{2,})\.?(?::\d+)?(?:[/?#]\S*)?)$""", RegexOption.IGNORE_CASE)

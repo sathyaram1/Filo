@@ -11,7 +11,10 @@ sealed interface Allegato {
      */
     data class Immagine(val indirizzo: String, val tipo: String, val nome: String? = null, val senzaPosizione: Boolean = false, val pezzi: Int = 1) : Allegato
 
-    /** [da] e [a]: le pagine che si leggono, contate da 1, quando non sono tutte. */
+    /**
+     * [da] e [a]: le pagine che si leggono, contate da 1, quando non sono tutte. [unaVolta]: il sì a mandarlo valeva per una
+     * domanda sola. Con le domande dopo parte solo il nome, e finita la risposta la copia si cancella.
+     */
     data class File(
         val indirizzo: String,
         val nome: String,
@@ -20,6 +23,7 @@ sealed interface Allegato {
         val pagine: Int? = null,
         val da: Int? = null,
         val a: Int? = null,
+        val unaVolta: Boolean = false,
     ) : Allegato
 }
 

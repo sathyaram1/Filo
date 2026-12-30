@@ -30,22 +30,23 @@ class Copertura(regole: JSONObject) {
         }.toList()
     }
     private val conMittenti = regole.testi("appConMittenti").toSet()
-    private val chiaviDeiLink = uno(regole.testi("link"))
+    internal val chiaviDeiLink = uno(regole.testi("link"))
     private val linkSe = uno(regole.testi("linkSe"), inizio = true)
     private val cancellati = regole.getJSONObject("cancellato").let { it.testi("intere").toSet() to it.testi("inFondo") }
 
     // --- Le parole dei codici: ognuna sta in un elenco solo, e ciò che vale per tutte si compone qui. ---
     private val codici = regole.getJSONObject("codici")
-    private val password = uno(codici.testi("password"))
+    internal val password = uno(codici.testi("password"))
+    internal val accessi = uno(codici.testi("altri"))
     private val nominati = codici.testi("password") + codici.testi("segreti")
     private val segreti = uno(nominati)
     private val annunci = uno(nominati + codici.testi("altri"))
     private val daRefuso = lunghe(nominati)
     private val passwordDaRefuso = lunghe(codici.testi("password"))
-    private val nonCodice = codici.testi("nonSonoIlCodice")
-    private val dopoLaPassword = uno(codici.testi("dopoLaPassword"))
-    private val sigle = codici.testi("sigleInnocue").toSet()
-    private val unita = Regex("(?<![\\d.,])\\d+(?:[.,]\\d+)*+\\s?${uno(codici.testi("unita")).pattern}", RegexOption.IGNORE_CASE)
+    internal val nonCodice = codici.testi("nonSonoIlCodice")
+    internal val dopoLaPassword = uno(codici.testi("dopoLaPassword"))
+    internal val sigle = codici.testi("sigleInnocue").toSet()
+    internal val unita =Regex("(?<![\\d.,])\\d+(?:[.,]\\d+)*+\\s?${uno(codici.testi("unita")).pattern}", RegexOption.IGNORE_CASE)
     private val aParole = codici.testi("cifreAParole").joinToString("|").let { Regex("$PRIMA(?:$it)$DOPO(?:[\\s,.\\-]{1,3}(?:$it)$DOPO){2,}+") }
 
     /** «Il codice di accesso è …», «PIN: …»: finisce dove comincia il codice. */
@@ -58,7 +59,7 @@ class Copertura(regole: JSONObject) {
     private val corti = Regex("${segreti.pattern}(?:\\s+\\p{L}+){0,2}\\s*(?:n[°.]|[.:=\\-–])?\\s*(\\p{Nd}{1,3})$DOPO(?![.,:/]\\p{Nd}|\\s?%|\\s?${uno(codici.testi("unita")).pattern})")
 
     /** «14 marzo 2026» è una data, anche se intorno si parla di un accesso. */
-    private val innocui = INNOCUI + Regex("$PRIMA\\d{1,2}°?\\s+(?:${codici.testi("mesi").joinToString("|")})\\p{L}*\\.?\\s+(?:19|20)\\d\\d$DOPO", RegexOption.IGNORE_CASE)
+    internal val innocui = INNOCUI +Regex("$PRIMA\\d{1,2}°?\\s+(?:${codici.testi("mesi").joinToString("|")})\\p{L}*\\.?\\s+(?:19|20)\\d\\d$DOPO", RegexOption.IGNORE_CASE)
 
     private val verbi = uno(codici.testi("primaDelCodice")).pattern
 
@@ -279,7 +280,7 @@ class Copertura(regole: JSONObject) {
         }
 
         /** Letti a mano: su una parola di migliaia di lettere un'espressione sola ricomincia da ogni lettera. */
-        private fun link(testo: String): List<IntRange> = NON_SPAZI.findAll(testo).mapNotNull { m ->
+        internal fun link(testo: String): List<IntRange> = NON_SPAZI.findAll(testo).mapNotNull { m ->
             val p = m.value
             val schema = p.indexOf("://")
             val dove = if (schema > 0 && p[schema - 1].isLetterOrDigit()) p.indiceDel(schema) { it.isLetterOrDigit() || it in "+.-" }
@@ -302,7 +303,7 @@ class Copertura(regole: JSONObject) {
         private fun String.indiceDel(fine: Int, cosa: (Char) -> Boolean): Int { var i = fine; while (i > 0 && cosa(this[i - 1])) i--; return i }
 
         /** Dentro il link c'è qualcosa che nessuno leggerebbe: è la chiave, non il titolo di un articolo. */
-        private fun opaco(link: String): Boolean = link.substringAfter("://").dropWhile { it != '/' && it != '?' }.split(NON_LETTERE).any { p ->
+        internal fun opaco(link: String): Boolean = link.substringAfter("://").dropWhile { it != '/' && it != '?' }.split(NON_LETTERE).any { p ->
             p.length >= 5 && (p.any(Char::isDigit) || MISTE.containsMatchIn(p) || SENZA_VOCALI.matches(p)) || p.length > 20
         }
 
@@ -310,7 +311,7 @@ class Copertura(regole: JSONObject) {
         private val NON_LETTERE = Regex("[^\\p{L}\\p{N}]+")
         private val PAROLA = Regex("\\p{L}{5,14}+(?!\\p{L})")
         private val MISTE = Regex("\\p{Ll}\\p{Lu}")
-        private val SENZA_VOCALI = Regex("$PRIMA[b-df-hj-np-tv-xzB-DF-HJ-NP-TV-XZ]{4,12}+$DOPO")
+        internal val SENZA_VOCALI =Regex("$PRIMA[b-df-hj-np-tv-xzB-DF-HJ-NP-TV-XZ]{4,12}+$DOPO")
         private val TELEFONO = Regex("\\+\\d[\\d\\s().-]{6,}|\\d[\\d\\s().-]{8,}")
 
         private const val ORA = "(?:[01]?\\d|2[0-3])"
@@ -323,10 +324,10 @@ class Copertura(regole: JSONObject) {
         )
 
         /** Un telefono col prefisso staccato: «02 5551234», «+39 333 …». */
-        private val PREFISSO = Regex("(?<![\\p{L}\\p{N}])(?:\\+|0)\\d{1,4}[\\s./\\-]{1,2}\\d{3,8}(?:[\\s.\\-]\\d{2,4})*+")
+        internal val PREFISSO =Regex("(?<![\\p{L}\\p{N}])(?:\\+|0)\\d{1,4}[\\s./\\-]{1,2}\\d{3,8}(?:[\\s.\\-]\\d{2,4})*+")
 
         /** «333 1234567», «333 123 4567»: dieci cifre, più di quante ne abbia un codice. */
-        private val CELLULARE = Regex("${PRIMA}3\\d\\d[\\s./\\-]?\\d{3}[\\s.\\-]?\\d{3,4}$DOPO")
+        internal val CELLULARE =Regex("${PRIMA}3\\d\\d[\\s./\\-]?\\d{3}[\\s.\\-]?\\d{3,4}$DOPO")
 
         /** Quante scritte più in là può stare un codice da quella che lo nomina. */
         private const val ACCANTO = 2
@@ -341,7 +342,7 @@ class Copertura(regole: JSONObject) {
          * Le forme di un codice, quando qualcosa intorno parla di accesso. Le più lunghe prima. Ciò che si ripete non torna
          * indietro (`+`): su un testo lungo tornare indietro esaurisce la memoria del filo.
          */
-        private val CODICI = listOf(
+        internal val CODICI = listOf(
             // «AB 12 CD 34», «A-4-B-9»: gruppi corti di maiuscole e cifre, con almeno una cifra.
             Regex("$PRIMA(?=[\\p{Lu} \\-]{0,60}\\p{Nd})[\\p{Lu}\\p{Nd}]{1,4}$DOPO(?:[ \\-][\\p{Lu}\\p{Nd}]{1,4}$DOPO){2,}+"),
             // «G-482913», «x7Kp2q», «AB12-CD34».
