@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import red.filo.app.AttivitaPrincipale
 import red.filo.app.FiloApp
 import red.filo.app.aree.browser.Browser
 import red.filo.app.aree.casa.Casa
