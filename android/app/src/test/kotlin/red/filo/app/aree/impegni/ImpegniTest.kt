@@ -311,8 +311,27 @@ class ImpegniTest : ConUnTelefono() {
         val spento = t.righe.last()
         assertEquals("Non ti propongo più i promemoria dai messaggi", spento.testo)
         assertEquals("Rimetti", spento.disfa!!.parola)
-        assertEquals("il tipo spento è quello delle proposte", Rifiuti.PROMEMORIA, spento.disfa.ricevuta)
-        assertEquals(2, t.servizi.archivio.scelte().di(red.filo.app.comune.archivio.RigaScelta.Dove.RIGA).first().count { it.tipo == Rifiuti.PROMEMORIA })
+
+        messaggio("cena alle 20", letto("Cena", "oggi", "20:00"), chat = "Ivo")
+        t.proposte()
+        assertEquals("nel filo non ne arrivano altre", listOf(spento), t.righe)
+        // «Rimetti» lo esegue la casa, con questa riga.
+        t.servizi.archivio.scelte().togliRifiuti(spento.disfa.ricevuta)
+        assertEquals(listOf("Cena alle 20:00 · Ricordamelo"), testi())
+        assertEquals("Cena alle 20:00", t.righe.last().testo)
+    }
+
+    @Test
+    fun `rifiutato uno spostamento il promemoria resta com'era e suona alla sua ora`() = runBlocking {
+        messaggio("alle 16", letto("Bruni", "oggi", "16:00"))
+        tocca("Bruni alle 16:00 · Ricordamelo")
+        messaggio("meglio alle 17", letto("", "", "17:00", tipo = "cambia", di = "a1"))
+        t.proposte().single().alVia!!()
+        assertEquals("Ti ricordo Bruni alle 15:30, è alle 16:00", t.righe.last().testo)
+        assertEquals(emptyList<String>(), testi())
+        t.ora = il("2026-12-28T15:30")
+        t.pezzi.agenda.suona()
+        assertEquals("Bruni alle 16:00", titolo())
     }
 
     @Test
