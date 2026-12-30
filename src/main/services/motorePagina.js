@@ -525,7 +525,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       if (!o) return { ok: false, errore: 'voce', voci: Array.from(el.options || []).slice(0, 30).map((x) => corto(x.text, 40)) };
       el.value = o.value;
     } else if (t === 'input' && /^(checkbox|radio)$/.test(tipoDi(el))) {
-      const vuole = !/^(no|false|0|togli|spegni)$/i.test(testo.trim());
+      const vuole = !R.spegne(testo);
       if (el.checked !== vuole) el.click();
       return { ok: true, valore: el.checked ? 'scelta' : 'non scelta' };
     } else if (el.isContentEditable && t !== 'input' && t !== 'textarea') {
