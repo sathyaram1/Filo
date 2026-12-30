@@ -760,8 +760,11 @@
         let forme = [part];
         if (usaUltimoArg(part, c)) {
           misure += valori.size;
-          if (primo || ignoto || valori.size > ULTIMI_MAX || misure > MISURE_MAX) return TRE;
-          forme = [...valori].map((v) => part.replace(ULTIMO_ARG_RE, () => comeParola(v)));
+          if (primo || ignoto || valori.size > ULTIMI_MAX || misure > MISURE_MAX) {
+            for (const cc of cands) det = peggiore(det, nonSiSa(tubo, cc));
+            ignoto = true;
+            forme = [];
+          } else forme = [...valori].map((v) => part.replace(ULTIMO_ARG_RE, () => comeParola(v)));
         }
         for (const f of forme) {
           for (const cc of cands) det = peggiore(det, classifyOneDet(f, cc));
