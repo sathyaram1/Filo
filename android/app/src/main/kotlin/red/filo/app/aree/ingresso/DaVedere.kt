@@ -73,11 +73,11 @@ internal fun vociDelPosto(servizi: Servizi, posto: Posto): List<VoceDiPagina> = 
         Dove.MODELLO, "Questa settimana", SPIEGA_LA_SETTIMANA,
         valore = combine(posto.stato, posto.ricordo, posto.guarda) { stato, ricordo, guarda -> if (guarda) "Guardo…" else quantoResta(stato, ricordo, posto.adesso()) },
         sotto = posto.stato.map { sotto(it, posto.adesso()) },
-        visibile = posto.chiaveTua.map { !it },
+        siVede = posto.chiaveTua.map { !it },
     ) { posto.aggiorna() },
     VoceDiPagina(
         Dove.MODELLO, "Ho un invito", SPIEGA_L_INVITO,
-        visibile = posto.stato.map { it is StatoDelPosto.InLista || it is StatoDelPosto.Irraggiungibile },
+        siVede = posto.stato.map { it is StatoDelPosto.InLista || it is StatoDelPosto.Irraggiungibile },
     ) { posto.appunti.incolla(posto) },
 )
 
