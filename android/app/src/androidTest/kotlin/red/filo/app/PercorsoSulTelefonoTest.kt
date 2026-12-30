@@ -125,9 +125,9 @@ class PercorsoSulTelefonoTest {
         tocca("Chiedi a Filo")
         siLegge(RISPOSTA_FINTA)
         tastoCasa()
-        finche("la casa senza il filo") { true.takeIf { nodo(RISPOSTA_FINTA) == null } }
-        apriIlFilo()
-        siLegge(RISPOSTA_FINTA)
+        // Fra una finestra e l'altra Android per un istante non ne dà nessuna, e lì il filo sembrerebbe già chiuso.
+        finche("la casa senza il filo") { true.takeIf { barra().isVisibleToUser && nodo(RISPOSTA_FINTA) == null && tutti().isNotEmpty() } }
+        apriIlFiloELeggi(RISPOSTA_FINTA)
 
         servizi.componenti.accendi(Componente.ASCOLTO)
         shell("cmd notification allow_listener ${ComponentName(app, ServizioAscolto::class.java).flattenToString()}")
