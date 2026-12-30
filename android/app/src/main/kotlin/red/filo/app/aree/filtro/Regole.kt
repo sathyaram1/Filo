@@ -45,6 +45,9 @@ sealed interface Stato {
 
     /** Se il suono si può fermare: solo per una decisione già presa prima che la notifica arrivasse. */
     val trattiene get() = this is Muta || this is Giudica && (zittita || condizione != null)
+
+    /** Se va al modello. */
+    val siChiede get() = this is Giudica || this is Passa && chiAspetta
 }
 
 const val PERCHE_COPERTA = "banche, salute e codici suonano sempre, e il testo resta sul telefono"
