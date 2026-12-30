@@ -575,16 +575,18 @@
       return fine({ ...prima, nascoste: prima.nascoste.filter((k) => k !== m.chiave) });
     }
     // Dalla home, dopo una lettura del computer: `voci` sono quelle da mostrare, e chi non ha ancora un posto prende il
-    // primo libero, nell'ordine del catalogo; `assenti` quelle che il computer non dice.
+    // primo libero, nell'ordine del catalogo, o il «+» a griglia piena; `assenti` quelle che il computer non dice.
     if (tipo === 'colloca') {
       const assenti = Array.isArray(m.assenti) ? DAL_COMPUTER.filter((id) => m.assenti.includes(id)) : prima.assenti;
       const voci = lista(m.voci).filter((id) => !assenti.includes(id));
-      const [l] = inVista({ ...prima, assenti }, (v) => {
+      // Una che l'utente ha nascosto esce da `riposti`: rimostrata, riprende un posto se c'è invece di restare nel «+».
+      const nascosta = (id) => Array.isArray(m.assenti) && ID_SISTEMA.includes(id) && !voci.includes(id) && !assenti.includes(id);
+      const [l] = inVista({ ...prima, assenti, riposti: prima.riposti.filter((id) => !nascosta(id)) }, (v) => {
         let x = v;
         for (const id of ID_SISTEMA) {
           if (!voci.includes(id) || x.griglia.includes(id) || x.riposti.includes(id)) continue;
           const libero = x.griglia.indexOf(null);
-          if (libero >= 0) x = posa(x, id, libero);
+          x = libero >= 0 ? posa(x, id, libero) : { ...x, riposti: [...x.riposti, id] };
         }
         return [x];
       });
