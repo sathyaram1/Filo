@@ -14,10 +14,12 @@ function esitiPerModello(actions, tagliaInteri) {
     const out = a._output;
     if (!out) continue;
     const indirizzo = E.perCanaleSistema(tagliaInteri(String(out.trascritto || globalThis.SN_ACTION_LEVELS.indirizzoDi(a) || ''), 500));
-    const imbustata = () => E.imbustaCampi({ tipo: 'PAGINA_WEB', campi: { Indirizzo: indirizzo }, corpo: String(out.trascrizione), conIntestazione: true, max: PageRead.MAX_TEXT_CHARS + 4000 });
+    const max = PageRead.MAX_TEXT_CHARS;
+    const testo = String(out.trascrizione || '');
+    const imbustata = () => E.imbustaCampi({ tipo: 'PAGINA_WEB', campi: { Indirizzo: indirizzo }, corpo: out.fermata ? testo.slice(0, max) : testo, conIntestazione: true, max: max + 4000 });
     if (out.fermata) {
       const perche = out.motivo ? `interrotta: ${E.perCanaleSistema(String(out.motivo))}` : 'fermata dall\'utente';
-      const manca = Number(out.mancano) > 0 ? ` Qui sotto mancano gli ultimi ${out.mancano} caratteri già trascritti, che l'utente vede nella chat.` : '';
+      const manca = testo.length > max ? ` Qui sotto mancano gli ultimi ${testo.length - max} caratteri già trascritti, che l'utente vede nella chat.` : '';
       blocks.push(`[Trascrizione PARZIALE di "${indirizzo}", ${perche}. Copre l'audio da 0:00 a ${out.fermata} di ${out.durata}; il resto non è trascritto.${manca} `
         + 'Se la usi, di\' fin dove arriva. Per finirla richiama web(trascrivi) con lo stesso url: riparte da lì senza rifare i pezzi già fatti.]\n'
         + (out.trascrizione ? imbustata() : '[In quel tratto non si sente parlato.]'));
