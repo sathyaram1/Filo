@@ -270,21 +270,36 @@ test('#2346: più citazioni scritte mentre Filo lavora: fermato tornano nel camp
   };
   const attesi = ['> Pasta al pomodoro', 'troppo semplice', '> Zuppa di lenticchie', 'questa mi piace'];
 
-  await alLavoro('per quanti?');
-  for (const [passo, commento] of [['Pasta al pomodoro', 'troppo semplice'], ['Zuppa di lenticchie', 'questa mi piace']]) {
-    await seleziona(risposta, passo);
-    await risposta.hover();
-    await risposta.getByRole('button', { name: 'Rispondi' }).click();
-    await input.fill(commento);
-  }
-  await input.press('Enter');
   const inAttesa = home.locator('#bubbles > .dash-bubble-user.dash-bubble-attesa');
-  expect(await pezziDellaBolla(inAttesa)).toEqual(attesi);
-  // Il quadrato ignora i clic appena comparso: si riprova finché ferma.
-  await expect(async () => {
-    await home.locator('#sendBtn').click();
-    await expect(inAttesa).toHaveCount(0, { timeout: 1500 });
-  }).toPass({ timeout: 15_000 });
+  const accodaDuePassi = async () => {
+    for (const [passo, commento] of [['Pasta al pomodoro', 'troppo semplice'], ['Zuppa di lenticchie', 'questa mi piace']]) {
+      await seleziona(risposta, passo);
+      await risposta.hover();
+      await risposta.getByRole('button', { name: 'Rispondi' }).click();
+      await input.fill(commento);
+    }
+    await input.press('Enter');
+    await expect(pezzi).toHaveCount(0);
+    expect(await pezziDellaBolla(inAttesa)).toEqual(attesi);
+  };
+
+  // Finito il lavoro il messaggio parte da solo, e il modello legge citazioni e commenti in ordine.
+  await alLavoro('per quanti?');
+  await accodaDuePassi();
+  await app.evaluate(() => globalThis.__sblocca());
+  await expect(home.locator('#bubbles > .dash-bubble-filo', { hasText: 'Capito.' })).toBeVisible({ timeout: 20_000 });
+  const detta = await ultimaDomanda(app);
+  const ordine = ['«Pasta al pomodoro»', 'troppo semplice', '«Zuppa di lenticchie»', 'questa mi piace'].map((s) => detta.indexOf(s));
+  expect(ordine[0]).toBeGreaterThanOrEqual(0);
+  expect(ordine).toEqual(ordine.slice().sort((x, y) => x - y));
+  expect(await pezziDellaBolla(home.locator('#bubbles > .dash-bubble-user', { hasText: 'questa mi piace' }))).toEqual(attesi);
+
+  // Fermato, tornano nel campo.
+  await alLavoro('e per due?');
+  await accodaDuePassi();
+  await quadratoPronto(home);
+  await home.locator('#stopBtn').click();
+  await expect(inAttesa).toHaveCount(0);
   await expect(pezzi).toHaveCount(2);
   await expect(pezzi.nth(0).locator('.dash-citazione-testo')).toHaveText('Pasta al pomodoro');
   await expect(pezzi.nth(0).locator('.dash-citazione-commento')).toHaveValue('troppo semplice');
