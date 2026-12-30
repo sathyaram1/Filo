@@ -67,7 +67,7 @@ class Invio(private val servizi: Servizi, private val tempi: Tempi, private val 
     }
 
     /** Mandato il sì, il no non serve più. */
-    private suspend fun togliLeAltre(questa: RigaRisposta) = risposte.di(questa.conversazione).filter { it.id != questa.id && it.fino == questa.fino && !it.sua && it.aperta }.forEach { risposte.togli(it.id) }
+    private suspend fun togliLeAltre(questa: RigaRisposta) = risposte.di(questa.conversazione).filter { it.id != questa.id && it.fino == questa.fino && it.aperta && (!it.sua || it.tipo != RigaRisposta.Tipo.TUA) }.forEach { risposte.togli(it.id) }
 
     /** Lo stato, e la stessa cosa nel filo: una riga sola, che si corregge se l'app conferma dopo. */
     private suspend fun segna(risposta: RigaRisposta, stato: Stato): RigaRisposta {
