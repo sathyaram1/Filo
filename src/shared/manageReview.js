@@ -813,7 +813,8 @@
   function giudizioPerLettura(fb) {
     const segnalato = segnalatoComeAttacco(fb);
     if (segnalato) return { esito: 'segnalato', motivo: segnalato };
-    if (judgesSkippedText(fb) || panelComplete(fb)) return { esito: 'leggibile', motivo: '' };
+    // La frase dei giudici saltati c'è anche su chi chiede la fiducia: a leggerlo apre solo la fiducia.
+    if ((isFidato(fb) && judgesSkippedText(fb)) || panelComplete(fb)) return { esito: 'leggibile', motivo: '' };
     const p = fb && fb.pipeline;
     const mai = (motivo) => ({ esito: 'mai_giudicato', motivo });
     if (p === undefined || p === null || p === '') return mai('nessun giudizio registrato');
