@@ -847,7 +847,7 @@ jobs:
           # feedback deve sapere quanto manca, non scoprirlo un file alla volta.
           echo "mancanti=${MANCANTI% }" >> "$GITHUB_OUTPUT"
           if [ -n "$MANCANTI" ]; then
-            echo "::error::mancano nella release ${{ steps.bersaglio.outputs.versione }}: ${MANCANTI% }"
+            echo "::error::mancano nella release ${VERSIONE}:${MANCANTI% }"
             exit 1
           fi
 
@@ -1148,7 +1148,7 @@ jobs:
           # feedback deve sapere quanto manca, non scoprirlo un file alla volta.
           echo "mancanti=${MANCANTI% }" >> "$GITHUB_OUTPUT"
           if [ -n "$MANCANTI" ]; then
-            echo "::error::mancano nella release ${{ steps.bersaglio.outputs.versione }}: ${MANCANTI% }"
+            echo "::error::mancano nella release ${VERSIONE}:${MANCANTI% }"
             exit 1
           fi
 
