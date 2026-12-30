@@ -14,7 +14,8 @@ function chiaveRimessa(url, nome = CHIAVE) {
   if (u.protocol === 'filo:') return nome;
   // Per l'URL di Node un file del computer non ha origine, per la pagina sì.
   if (u.protocol === 'file:') return `${nome}@file://`;
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  // Una pagina «blob:» ha l'origine del sito che l'ha creata.
+  if (!['http:', 'https:', 'blob:'].includes(u.protocol) || u.origin === 'null') return null;
   return `${nome}@${u.origin}`;
 }
 
