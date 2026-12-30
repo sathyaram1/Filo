@@ -8,6 +8,7 @@ import { isProtectedBranch, headSha, checkDelivery, readExpectation } from './br
 import { statoDirectory } from './dirty-tree.mjs';
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
 import { copieInScena, spedibileSenzaCopie, escludiInLocale, installaControlloSpedizione } from './copie-di-dati.mjs';
+import { RIMEDIO_SEGRETO, elencoSegreti, segretiInScena } from './segreti-nel-lavoro.mjs';
 import { isRoutineInstance } from './routine-role.mjs';
 import { leaseAtteso } from './lease-atteso.mjs';
 
