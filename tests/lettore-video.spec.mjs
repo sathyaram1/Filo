@@ -245,12 +245,12 @@ test('dalla casella: la chat manda il video al punto, e un minuto nella risposta
   await expect.poll(async () => Math.round((await video(p)).t)).toBe(130);
 
   // Con un altro video davanti il minuto resta del suo, e chiuso il video lo riapre a quel punto.
+  await p.keyboard.press('j');
+  await expect.poll(async () => Math.round((await video(p)).t)).toBe(120);
   const altro = join(base, 'altro.mp4');
   copyFileSync(saggio, altro);
   const q = await apriCon(app, altro);
   await q.keyboard.press(' ');
-  await p.keyboard.press('j');
-  await expect.poll(async () => Math.round((await video(p)).t)).toBe(120);
   await minuto.click();
   await expect.poll(async () => Math.round((await video(p)).t)).toBe(130);
   expect((await video(q)).t, 'l’altro video non si muove').toBeLessThan(20);
