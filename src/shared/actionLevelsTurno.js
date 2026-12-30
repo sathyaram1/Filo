@@ -67,5 +67,10 @@
     return !!esito && Object.prototype.hasOwnProperty.call(TERMINALI, t) && TERMINALI[t](esito);
   };
 
-  global.SN_LIVELLI_TURNO = { TERMINALI, parlaDaSe };
+  // Fra quelle, le sole che rispondono a una domanda, perché mettono davanti la cosa cercata: «dov'è la ricevuta?».
+  // Le altre cambiano qualcosa e la domanda resta aperta (#2593.1).
+  const MOSTRANO = new Set(['APRI_FILE', 'MOSTRA_SCHEDA', 'RIAPRI_SCHEDA']);
+  const mostraLaCosa = (type) => MOSTRANO.has(String(type || '').toUpperCase());
+
+  global.SN_LIVELLI_TURNO = { TERMINALI, parlaDaSe, mostraLaCosa };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
