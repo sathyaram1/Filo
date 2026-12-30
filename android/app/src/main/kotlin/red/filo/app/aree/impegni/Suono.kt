@@ -66,8 +66,8 @@ internal class Suono(private val contesto: Context) {
         if (prossimo == null) contesto.getSystemService(AlarmManager::class.java).cancel(chi) else contesto.sveglia(prossimo, chi)
     }
 
-    /** Quelli già suonati, senza nome, mentre il telefono era ancora bloccato dopo un riavvio. */
-    fun giaSuonati(): Set<String> = contesto.primaDelloSblocco(SUONATI).getStringSet(RIGHE, null).orEmpty().toSet()
+    /** Se ha già suonato, senza nome, mentre il telefono era ancora bloccato dopo un riavvio. Rimandato di dieci minuti, è un altro. */
+    fun giaSuonato(r: RigaImpegno) = r.perLoSblocco() in contesto.primaDelloSblocco(SUONATI).getStringSet(RIGHE, null).orEmpty()
 
     fun togli(chiave: String) = avvisi.cancel(PREFISSO + chiave, ID)
 
