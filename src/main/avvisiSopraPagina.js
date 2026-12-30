@@ -502,7 +502,11 @@ class AvvisiSopraPagina {
     collegaScorciatoie(wc, this.win);
     wc.on('ipc-message', (_e, canale, dati) => {
       if (canale === 'avvisi:misura') {
-        this.misura = { w: lato(dati && dati.w), h: lato(dati && dati.h) };
+        const misura = { w: lato(dati && dati.w), h: lato(dati && dati.h) };
+        const posti = Array.isArray(dati && dati.posti) ? dati.posti : [];
+        this.posti = new Map(posti.filter((p) => p && p.id).map((p) => [testo(p.id), { dx: coord(p.dx), dy: coord(p.dy), w: lato(p.w), h: lato(p.h) }]));
+        if (misura.w === this.misura.w && misura.h === this.misura.h) return;
+        this.misura = misura;
         this.posa();
       } else if (canale === 'avvisi:clic') {
         const id = testo(dati && dati.id);
