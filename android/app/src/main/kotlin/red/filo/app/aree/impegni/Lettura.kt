@@ -74,7 +74,7 @@ internal fun richiesta(v: DaLeggere, modello: String, codice: String): Richiesta
     val riga = testoDi(v.riga).put("app", v.riga.app ?: v.riga.pacchetto).put("arrivata", v.arrivo.detto())
         .put("chat", v.riga.conversazione?.takeIf { it != v.riga.mittente }).put("titolo", v.riga.titolo?.takeIf { it != v.riga.mittente && it != v.riga.conversazione })
     if (v.prima.isNotEmpty()) riga.put("prima", JSONArray(v.prima.map(::testoDi)))
-    if (v.aperti.isNotEmpty()) riga.put("impegni", JSONArray(v.aperti.mapIndexed { n, a -> JSONObject().put("id", "a${n + 1}").put("cosa", a.cosa).put("quando", (a.nuovo ?: a.quando).locale(v.arrivo.zone).detto()).put("luogo", a.luogo) }))
+    if (v.aperti.isNotEmpty()) riga.put("impegni", JSONArray(v.aperti.mapIndexed { n, a -> JSONObject().put("id", "a${n + 1}").put("cosa", a.cosa).put("quando", (a.nuovo ?: a.quando).locale(v.arrivo.zone).detto()).put("luogo", a.luogo).apply { if (a.saltato) put("disdetto", true) } }))
     val testo = inBusta(riga.toString(), codice) + "\n\nTrova gli impegni in \"testo\"."
     return Richiesta(listOf(Messaggio.DellUtente(testo)), ISTRUZIONI, modello = modello, perche = RigaSpesa.DEGLI_IMPEGNI, sforzo = "low", subito = true, daSola = true)
 }
