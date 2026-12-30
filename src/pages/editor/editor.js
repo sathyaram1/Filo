@@ -3715,19 +3715,33 @@
     return { c: r ? { nome: r.nome, tasto: r.tasto } : { nome: String(sc).trim() } };
   }
 
-  // Le scorciatoie salvate come testo si legano al tasto appena si sa com'è fatta la tastiera; quelle che non si
-  // convertono (un simbolo senza un tasto suo) restano testo, e il pannello dello strumento lo dice.
+  // «Ctrl+!» è il tasto da cui esce «!» con Shift, quando si sa qual è. Con Alt no: quel simbolo sarebbe un altro.
+  function dalSimbolo(sc) {
+    const p = TASTI.pressioneScritta(String(sc).trim());
+    const code = p && !p.altKey && (p.ctrlKey || p.metaKey) && [...p.key].length === 1 ? SIMBOLI.codiceDi(p.key) : '';
+    if (!code) return null;
+    const tasto = `${p.metaKey ? 'cm' : 'c'}s|${code}`;
+    return { nome: TASTI.nomeTastoFisico(tasto, layoutTastiera), tasto, car: p.key };
+  }
+
+  // Le scorciatoie salvate come testo si legano al tasto appena si sa com'è fatta la tastiera. Prima quelle scritte coi
+  // loro tasti, poi quelle col simbolo: se il tasto è già di un altro strumento restano testo, e il pannello lo dice.
   function convertiPannello() {
     if (!pannello || !PANNELLI) return;
-    for (const { id } of PANNELLI.catalogo('editor').elementi) {
-      const d = pannello.config(id);
-      if (typeof d.shortcut !== 'string' || !d.shortcut.trim() || TASTI.tastoValido(d.tasto)) continue;
-      const r = TASTI.tastoFisicoDaScritta(d.shortcut, layoutTastiera, TASTI.piattaforma());
-      if (!r || !r.tasto) continue;
-      pannello.configura(id, { ...d, shortcut: r.nome, tasto: r.tasto });
-    }
-    dichiaraCtrlZ();
+    const lega = (leggi, soloLiberi) => {
+      for (const { id, c } of elementiConScorciatoia()) {
+        if (c.tasto) continue;
+        const r = leggi(c.nome);
+        if (r && r.tasto && !(soloLiberi && tastoDiUnAltro(r.tasto, id))) legaScorciatoia(id, r);
+      }
+    };
+    lega((nome) => TASTI.tastoFisicoDaScritta(nome, layoutTastiera, TASTI.piattaforma()), false);
+    lega(dalSimbolo, true);
   }
+  function legaScorciatoia(id, { nome, tasto }) {
+    pannello.configura(id, { ...pannello.config(id), shortcut: nome, tasto });
+  }
+  const tastoDiUnAltro = (tasto, id) => elementiConScorciatoia().some((x) => x.id !== id && x.c.tasto === tasto);
 
   // I vecchi moduli (#1433) si leggono all'apertura, prima che il primo salvataggio li butti, e passano agli strumenti;
   // senza risposta dal main restano nei documenti, e la prossima apertura ci riprova.
