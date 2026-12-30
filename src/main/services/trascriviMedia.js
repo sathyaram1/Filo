@@ -594,11 +594,26 @@ async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], in
   // L'indirizzo di WhatsApp Web è sempre lo stesso e il vocale no: a una domanda nuova la scheda si riguarda.
   const daRivedere = !!(r && r.sorgente && !(Number(da) > 0) && schedaConIndirizzo(indirizzo, schede));
   if (!r || daRivedere) {
+    // Qui e non nell'errore: lo Stop chiude l'azione subito, senza aspettare chi stava lavorando.
+    const stato = { secondi: 0, durata: 0, testo: '' };
+    const dillo = (dettaglio, testo = '') => { try { if (avanzamento && !(signal && signal.aborted)) avanzamento(dettaglio, testo); } catch (_) {} };
+    const avanza = (a) => {
+      if (signal && signal.aborted) return;
+      if (a.fase) {
+        if (a.fase === 'scarico') dillo(a.totale > 0 ? `scarico il file, ${Math.min(100, Math.floor((a.ricevuti / a.totale) * 100))}%` : 'scarico il file');
+        return;
+      }
+      stato.secondi = a.secondi;
+      stato.durata = a.durata;
+      const nuovo = a.testo ? (stato.testo ? `\n\n${a.testo}` : a.testo) : '';
+      stato.testo += nuovo;
+      dillo(`${durata(a.secondi)} di ${durata(a.durata)}`, nuovo);
+    };
     try {
-      r = await conSegnale(trascriviIndirizzo(indirizzo, { origin, schede, analizza, quale, nota: r, signal }), signal);
+      r = await conSegnale(trascriviIndirizzo(indirizzo, { origin, schede, incognito, analizza, quale, nota: r, signal, avanza }), signal);
     } catch (errata) {
       const e = signal && signal.aborted ? FERMATA() : errata;
-      return { executed: false, kept: true, output: { errore: (e && e.code) || 'trascrizione', frase: (e && e.message) || 'La trascrizione non è riuscita.' } };
+      return { executed: false, kept: true, output: interrotta(url, e || {}, stato) };
     }
     if (r.errore) return { executed: false, kept: true, output: r };
     RICORDATE.set(chiave, r);
