@@ -6,9 +6,16 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 
 ## 1. Fiducia
 
-**1.1 Due valori.** Un testo è fidato o non fidato. Senza timbro è non fidato. Chi nasce da altri è fidato solo se lo sono tutti i genitori (server, `fiducia.js`).
+**1.1 Due valori.** Non fidato vuol dire una cosa sola: dentro può esserci testo di un estraneo che nessuno ha guardato (#4388). Nasce non fidato solo:
 
-**1.2 Biglietti che si sporcano.** Un testo non fidato può convincere l'agente che lo legge. Da lì tutto ciò che l'agente scrive è non fidato, senza ritorno. Sporcano feedback e note non fidati, web, posta, strumenti esterni. `scripts/lib/letture-esterne.mjs` elenca ciò che non sporca: il resto sporca. Un biglietto sporco sporca gli altri vivi della stessa sessione cloud.
+- ciò che viene dagli utenti (segnalazioni, riaperture dalla bacheca, segnalazioni di Filo per loro conto), e ciò che scrive chi l'ha letto prima che l'owner lo segni fidato;
+- ciò che scrive una routine cloud che ha letto web o posta.
+
+Il resto nasce fidato, anche quando la provenienza è ignota. Chi nasce da altri è fidato solo se lo sono tutti i genitori (server, `fiducia.js`).
+
+**1.2 Biglietti che si sporcano.** Un testo non fidato può convincere l'agente che lo legge. Da lì tutto ciò che l'agente scrive è non fidato, senza ritorno. Un biglietto sporco sporca gli altri vivi della stessa sessione cloud. In una routine sporcano anche web, posta e connettori.
+
+Una **sessione sul PC** resta fidata dopo web, posta e connettori (l'elenco: `scripts/lib/letture-esterne.mjs`), ma da lì ciò che apre non porta `fidatoDallOwner`: un sospetto di attacco del controllo di sicurezza si ferma dall'owner. Che un testo letto lì la inganni è un rischio accettato. Il suo biglietto resta aperto anche a sessione finita, perché chi la riprende lo ritrovi sporco se lo era.
 
 **1.3 Deleghe.** Un agente sporco passa agli altri numeri, mai testo: un riassunto porterebbe con sé l'ordine nascosto. Le unioni le fa il manutentore.
 
