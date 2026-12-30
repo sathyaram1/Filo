@@ -151,6 +151,23 @@ test('lo Stop mentre il modello trascrive chiude l\'azione e la finestra che dec
   assert.equal(finestre[0].chiusa, true);
 });
 
+test('fermata a metà: il testo già scritto torna col suo minuto, e la ripresa manda solo ciò che manca', { timeout: 8000 }, async () => {
+  M._dip.scarica = async () => audio(corpo({ quanti: 1, chiude: true }));
+  let chiamate = 0;
+  modello = () => (++chiamate === 1 ? Promise.resolve({ text: 'il primo mezzo minuto' }) : new Promise(() => {}));
+  const r = await fermaDopo(150, chiedi);
+  assert.match(r.output.trascrizione, /il primo mezzo minuto/);
+  assert.equal(r.output.fermata, '0:30');
+  assert.equal(r.output.durata, '0:40');
+  assert.equal(chiamate, 2);
+
+  modello = async () => { chiamate++; return { text: 'e il resto' }; };
+  const fine = await chiedi();
+  assert.equal(fine.executed, true, JSON.stringify(fine.output));
+  assert.match(fine.output.trascrizione, /il primo mezzo minuto[\s\S]*e il resto/);
+  assert.equal(chiamate, 3);
+});
+
 test('un\'azione già fermata non chiede niente al sito', async () => {
   let richieste = 0;
   M._dip.scarica = async () => { richieste++; return audio(corpo({ quanti: 1, chiude: true })); };
