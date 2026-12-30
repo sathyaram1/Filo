@@ -866,6 +866,17 @@ jobs:
             --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY" --commit "$(git rev-parse HEAD)" \
             --corsa "$CORSA" --verifica-dopo 45
 
+      # Senza, chi ha gia' Filo non installa questa versione. Una pagina che non si scrive non toglie l'aggiornamento:
+      # si registra comunque, basta che i file siano nella release.
+      - name: Registra le impronte dei file sul server
+        if: ${{ !cancelled() && steps.controllo.outcome == 'success' }}
+        id: ancora
+        env:
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
+        shell: bash
+        run: node "${{ runner.temp }}/strumenti/release-ancora.mjs" --piattaforma Mac --cartella dist --versione "$VERSIONE"
+
       # `continue-on-error` sul lavoro tiene in piedi la release Windows, e fin
       # qui e' giusto; il prezzo era il silenzio: dal 20/09 al 26/09 nessuno si
       # e' accorto che Filo per Linux non usciva (#733). Da qui il guasto
