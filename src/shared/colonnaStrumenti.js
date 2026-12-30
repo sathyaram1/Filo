@@ -234,10 +234,10 @@
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (tira) { lascia(); disegna(true); } else if (piu) { piu = false; disegna(); } else if (aperto && (fianco.contains(e.target) || e.target === document.body)) chiudi();
     });
-    document.addEventListener('mousedown', (e) => { if (piu && !colonna.contains(e.target)) { piu = false; disegna(); } });
+    radice.addEventListener('mousedown', (e) => { if (!colonna.contains(e.target)) apriPiu(false); });
 
     // La colonna c'è sempre: il main la sa aperta, così il bordo non prova a tirarla fuori come il pannello dell'Editor.
-    manda({ type: M().PANNELLO_APP_STATO, app, aperto: true, dentro: true, motivo: 'bloccato', transito: 0 });
+    if (!memoria) manda({ type: M().PANNELLO_APP_STATO, app, aperto: true, dentro: true, motivo: 'bloccato', transito: 0 });
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === M().PANNELLO_APP_CAMBIATO && msg.app === app && msg.stato) { stato = P.normalizza(app, msg.stato); disegna(true); }
