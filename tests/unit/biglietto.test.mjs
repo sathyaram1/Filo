@@ -317,7 +317,7 @@ test('#3140: una biforcazione da una sessione sporca nasce sporca; senza madre r
     const r = await B.avvio({ input: { session_id: 'figlia', source: 'fork', context_tokens: 1234, seconds_since_last_response: 3 }, env: {}, cwd: dir, nowMs: ora + 3000, deps: s.deps, haCredenziale: conCredenziale });
     assert.match(r.riga, /: sporco\b/);
     assert.equal(s.chiamate.some((c) => c.op === 'prendi'), false, 'eredita lo sporco della madre');
-    // Token che non combaciano con nessuna trascrizione: nasce sporca, e il motivo nomina la ricerca fallita.
+    // Token che non combaciano con nessuna trascrizione: il motivo nomina la ricerca fallita.
     const t = server();
     const r2 = await B.avvio({ input: { session_id: 'orfana', source: 'fork', context_tokens: 777, seconds_since_last_response: 3 }, env: {}, cwd: dir, nowMs: ora + 3000, deps: t.deps, haCredenziale: conCredenziale });
     assert.match(r2.riga, /: sporco\b/);
