@@ -325,7 +325,7 @@
         const m = /@(\[[^\]]*\]|[^:\s]+)/.exec(t);
         if (m) out.push(m[1]);
       }
-      return out;
+      return out.filter(altrove);
     }
     const suoi = PS_ALTRO_COMPUTER.has(prog);
     if (!suoi && !PS_READ.has(prog)) return out;
