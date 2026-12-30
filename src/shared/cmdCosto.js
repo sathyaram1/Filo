@@ -525,7 +525,7 @@
     if (prog !== 'curl' && prog !== 'wget') return false;
     const parole = argomenti(testo, c).map((a) => a.testo);
     const testi = parole.slice(parole.findIndex((p) => programOf(p) === prog) + 1);
-    return P.fileMandati(prog, testi).some((f) => /^(?:-|\.|\/dev\/stdin)(?=[<>]|$)/.test(f));
+    return P.fileMandati(prog, testi).some((f) => /^(?:-|\.|\/dev\/stdin)(?=[<>)]|$)/.test(f));
   }
   const LETTURE_IN_SOSTITUZIONE = /(?:\$\(|`|\()\s*(?:cat|type|get-content|gc|base64|xxd|head|tail)\s+((?:-\S+\s+)*)["']?([^\s"'`)|;&]+)|\$\(\s*<\s*["']?([^\s"'`)|;&]+)/gi;
   // I file che un pezzo legge per passarli al tubo: senza le opzioni coi loro valori, le lettere di tar (`czf`) e
