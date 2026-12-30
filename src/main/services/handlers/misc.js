@@ -811,7 +811,7 @@ module.exports = function register(on, ctx) {
         return { ok: false, frase: true, error: motivo };
       }
       const consegnato = esito.esito === 'consegnato';
-      return { ok: true, queued: !consegnato, consegnato, id: r?.id };
+      return { ok: true, queued: !consegnato, consegnato, id: r?.id, ...(esito.saltati ? { saltati: esito.saltati } : {}) };
     } catch (e) {
       console.error('[Filo feedback] submit failed', e);
       return { ok: false, error: e?.message || String(e) };
