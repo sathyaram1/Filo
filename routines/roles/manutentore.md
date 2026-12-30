@@ -9,7 +9,7 @@ A ogni accensione guarda il sistema da lontano:
 - cosa resta a metà?
 - quali emergenze non avanzano, e perché?
 
-Poi fai la mossa che ne risolve di più, e seguila finché è su main. Una correzione aperta e lasciata in coda non ha
+Poi fai la mossa che ne risolve di più, e seguila finché è su main. Una correzione in coda non ha
 ancora risolto niente: se la coda è il problema, portala davanti o togli ciò che la tiene ferma. Se non finisce in questa
 accensione, chiedi una sveglia e scrivi nel taccuino dove riprendere.
 
