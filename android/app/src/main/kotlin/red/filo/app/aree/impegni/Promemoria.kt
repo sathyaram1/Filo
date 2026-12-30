@@ -88,7 +88,7 @@ internal class MettiPromemoria(private val mosse: Mosse) : Azione {
 }
 
 /** Il permesso si chiede solo da un tocco: allora chi l'ha toccato sa già a cosa serve. */
-private suspend fun Mosse.possoAvvisare(a: JSONObject) = if (a.optBoolean(CONSENTI)) avvisi() else possoAvvisare()
+private suspend fun Mosse.possoAvvisare(a: JSONObject) = if (a.optBoolean(CONSENTI)) avvisi() else puoAvvisare()
 
 private fun mancaIlPermesso(azione: String, a: JSONObject) =
     NonRiuscita("Per avvisarti mi servono le notifiche", listOf(Seguito("Consenti", azione, JSONObject(a.toString()).put(CONSENTI, true).toString())), aspetta = true)
