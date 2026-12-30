@@ -671,6 +671,7 @@ service cloud.firestore {
         // `starred` (DB2): flag ⭐ "preferito"/parcheggiato, settabile su
         // qualunque feedback dall'owner. Booleano puro.
         && request.resource.data.get('starred', false) is bool
+        && request.resource.data.get('sicurezza', false) is bool
         // `priorityManual` (P6): flag booleano — l'owner ha impostato la priorità
         // a mano. Il giudice automatico (filo-security) lo rispetta e non sovrascrive.
         && request.resource.data.get('priorityManual', false) is bool
