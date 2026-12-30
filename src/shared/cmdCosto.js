@@ -594,8 +594,9 @@
       const come = P.classifyOneDet(String(raw).trim().replace(/^\S+/, PS_COPIA[prog]), c);
       d = metti(det, costoDi(come), come.motivoCosto || come.motivo);
     }
-    // `npx --version` chiede solo la versione: non lancia niente.
-    const domanda = det.level === 1 && P.isVersionQuery(dequote(raw), c);
+    // `npx --version` chiede solo la versione: non lancia niente. Yarn invece lancia il programma che il progetto indica
+    // (`yarn-path`), anche per dire la versione: lì vale come `yarn` da solo.
+    const domanda = prog !== 'yarn' && det.level === 1 && P.isVersionQuery(dequote(raw), c);
     const inst = domanda ? null : P.installazione(parole);
     const lancio = domanda ? null : inst ? (inst.lancio ? inst : null) : LANCIATORI.has(prog) ? { argomenti: parole.slice(1), comandi: [] } : P.lanciaDaQui(parole);
     if (inst) d = costoInstallazione(d, inst, c);
