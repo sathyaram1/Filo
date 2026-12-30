@@ -219,7 +219,9 @@ class EsploraGiro2 {
         siLegge("è fra quelle da parte")
         chiude()
         arriva("Bocciofila", "Ugo Finto", "Buongiorno a tutti", gruppo = true)
-        arriva("Bocciofila", "Ugo Finto", "Buona giornata", gruppo = true)
+        finche("giudicata") { notifiche().last().esito != null }
+        letta("Bocciofila")
+        arriva("Bocciofila", "Ugo Finto", "Buona giornata", gruppo = true, storia = false)
         finche("da parte ${notifiche()}") { notifiche().count { it.esito == Esito.DA_PARTE } == 2 }
         apri()
         siLegge("Bocciofila,")
