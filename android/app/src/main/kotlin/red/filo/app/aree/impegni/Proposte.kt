@@ -17,10 +17,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
-import red.filo.app.comune.RIFIUTI
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaImpegno
 import red.filo.app.comune.archivio.RigaScelta
+import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.FonteDiProposte
