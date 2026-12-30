@@ -723,10 +723,12 @@
     const aiuto = document.querySelector('html > .sn-sidebar:not(.sn-sidebar-nascosta)');
     const ra = aiuto && aiuto.getBoundingClientRect();
     const ca = aiuto && getComputedStyle(aiuto);
+    // Tutto in punti della finestra: col testo ingrandito le misure degli stili valgono lo zoom dell'elemento.
+    const px = (v, el) => parseFloat(v) * (Number(el.currentCSSZoom) || 1);
     return {
       vw: window.innerWidth, vh: window.innerHeight,
       testo: { left: col.left, top: rp.top, width: col.width, height: rp.height },
-      font: { size: parseFloat(cs.fontSize), lineHeight: parseFloat(cs.lineHeight), spazio: parseFloat(cs.marginBottom), famiglia: cs.fontFamily, colore: cs.color },
+      font: { size: px(cs.fontSize, p), lineHeight: px(cs.lineHeight, p), spazio: px(cs.marginBottom, p),famiglia: cs.fontFamily, colore: cs.color },
       sfondo: getComputedStyle(document.body).backgroundColor,
       colonna: ra && ra.width ? { left: ra.left, top: ra.top, width: ra.width, height: ra.height, sfondo: ca.backgroundColor, bordo: ca.borderTopColor, raggio: parseFloat(ca.borderTopLeftRadius) } : null,
     };
