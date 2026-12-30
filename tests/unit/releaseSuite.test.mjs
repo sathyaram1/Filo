@@ -753,7 +753,7 @@ describe('release.yml: si pubblica il commit più nuovo di main con le prove imp
 
   test('il lavoro Windows fa il checkout del commit scelto, non di main, e non rilegge main nell\'albero', () => {
     const r = release();
-    assert.match(r, /uses: actions\/checkout@v4\s*\n\s*with:\s*\n\s*ref:\s*\$\{\{\s*needs\.scegli\.outputs\.sha\s*\}\}/,
+    assert.match(r, /uses: actions\/checkout@\S+[^\n]*\n\s*with:\s*\n(?:\s*persist-credentials: false\n)?\s*ref:\s*\$\{\{\s*needs\.scegli\.outputs\.sha\s*\}\}/,
       'il checkout deve partire dallo sha scelto');
     assert.doesNotMatch(r, /ref:\s*main\b/, 'costruire la punta di main pubblicherebbe codice mai provato');
     assert.doesNotMatch(r, /git (pull|merge|rebase|reset|checkout)\b/, 'niente deve spostare l\'albero dal commit provato');
