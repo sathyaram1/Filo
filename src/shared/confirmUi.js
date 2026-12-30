@@ -556,10 +556,16 @@
     const doc = global.document;
     const voci = (Array.isArray(allegati) ? allegati : []).filter((v) => v && typeof v === 'object');
     const via = (Array.isArray(scartati) ? scartati : []).map(String).filter(Boolean);
-    for (const v of voci) v.tieni = !v.problema;
+    const daFare = voci.filter((v) => v.attesa);
+    for (const v of voci) v.tieni = !!v.attesa || !v.problema;
     // Lo stesso conto dell'invio: chi passa degli allegati ha già caricato il modulo.
     const oltre = () => (voci.length ? global.SN_ALLEGATI_SEGNALAZIONE.fraseDeiTetti(voci.filter((v) => v.tieni), limiti) : '');
-    if (!voci.length && !via.length) return { oltre };
+    const prepara = () => {
+      const n = daFare.filter((v) => v.tieni);
+      const pronte = n.filter((v) => !v.attesa).length;
+      return pronte < n.length ? `Preparo le foto: ${pronte + 1} di ${n.length}` : '';
+    };
+    if (!voci.length && !via.length) return { oltre, prepara };
     if (voci.length) {
       const fila = doc.createElement('div');
       fila.className = 'sn-confirm-allegati';
