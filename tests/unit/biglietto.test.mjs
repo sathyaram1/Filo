@@ -308,7 +308,7 @@ test('#3140: ripresa, compattazione e biforcazione (anche da un worktree) ritrov
   } finally { togliCartella(dir); }
 });
 
-test('#3140: una biforcazione da una sessione sporca nasce sporca; senza madre riconoscibile nasce sporca e il motivo dice la ricerca', async () => {
+test('#3140: una biforcazione da una sessione sporca nasce sporca; senza madre riconoscibile nasce senza il segno dell’owner, e il motivo dice la ricerca', async () => {
   const dir = repo();
   try {
     const ora = Date.parse('2026-12-11T10:00:00Z');
