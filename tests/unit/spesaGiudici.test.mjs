@@ -124,7 +124,7 @@ test('la riga di Gestione: spesa accanto al tetto, tetto pieno detto, ignoto col
   assert.equal(pieno.quota, 1);
   assert.match(pieno.dettaglio, /^Tetto raggiunto\. I nuovi feedback dei non fidati aspettano te fino alle \d{2}:\d{2}\.$/);
 
-  const zero = SG.rigaSpesa({ spesoUsd: 0, prenotatoUsd: 0 }, 0, ORA);
+  const zero = SG.rigaSpesa({ spesoUsd: 0, prenotatoUsd: 0, stimaUsd: 0.1 }, 0, ORA);
   assert.equal(zero.pieno, true, 'con tetto zero nessun non fidato va ai giudici');
 
   const ignoto = SG.rigaSpesa(null, 2, ORA);
