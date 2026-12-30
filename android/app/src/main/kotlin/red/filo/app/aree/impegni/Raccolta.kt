@@ -25,7 +25,7 @@ internal const val UN_GIORNO = 24 * UN_ORA
 
 /**
  * Porta all'agenda gli impegni dei messaggi nuovi. Al modello vanno solo le notifiche che ci vanno già per il filtro, e solo a
- * filtro acceso: è lo stesso sì dell'utente. [attesa]: quanto basta perché il filtro abbia deciso, e i messaggi in fila stiano insieme.
+ * filtro acceso: è lo stesso sì dell'utente. [attesa]: quanto basta perché il filtro abbia deciso.
  */
 internal class Raccolta(private val servizi: Servizi, private val agenda: Agenda, private val adesso: () -> Long, private val attesa: Long = 25_000, private val ancora: Long = 60_000) {
     private val notifiche get() = servizi.archivio.notifiche()
