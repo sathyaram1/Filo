@@ -333,10 +333,10 @@ test('#3140: una biforcazione da una sessione sporca nasce sporca; senza madre r
   } finally { togliCartella(dir); }
 });
 
-test('avvio: un figlio con FILO_BIGLIETTO_FILE vivo lo eredita; chiuso, ne prende uno suo', async () => {
+test('avvio: un figlio con FILO_BIGLIETTO_FILE vivo lo eredita; chiuso, ne prende uno suo che porta ciò che il padre aveva letto', async () => {
   const dir = repo();
   try {
-    const s = server({ [SEGRETO('p')]: { fiducia: 'non_fidato' }, [SEGRETO('q')]: { fiducia: 'fidato', chiuso: true } });
+    const s = server({ [SEGRETO('p')]: { fiducia: 'non_fidato' }, [SEGRETO('q')]: { fiducia: 'non_fidato', chiuso: true } });
     const padre = scriviBiglietto(dir, 'padre', SEGRETO('p'), FP('3'));
     const envFile = join(dir, 'env.sh');
     const r = await B.avvio({ input: { session_id: 'figlio', source: 'startup' }, env: { FILO_BIGLIETTO_FILE: padre, CLAUDE_ENV_FILE: envFile }, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
