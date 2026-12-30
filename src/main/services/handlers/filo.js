@@ -135,6 +135,7 @@ module.exports = function register(on, ctx) {
       // #1664 — le immagini che solo il riquadro sa ridisegnare: valgono per le voci che il main ha segnato da preparare.
       if (isFilo(origin) && msg.allegatiPreparati && typeof msg.allegatiPreparati === 'object') azione._allegatiPreparati = msg.allegatiPreparati;
     }
+    if (azione !== msg.action && Array.isArray(msg.allegatiFermi)) azione._allegatiFermi = msg.allegatiFermi;
     const r = await executeFiloAction(azione, { confirmed: true, sender, assistente: msg.assistente === true, parole: paroleDa(msg), domanda: domandaDa(msg), chatNelFilo: chatId, nelFilo: 'conferma', senzaRilettura });
     if (r && r.output && msg.assistente === true) segnaLetturaAiuto(sender, { ...msg.action, _output: r.output });
     // Dopo l'OK il pulsante dice la cosa fatta, non quella proposta («Filo vuole…»): il testo lo dà il registro,
