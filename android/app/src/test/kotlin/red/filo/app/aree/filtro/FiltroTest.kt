@@ -201,11 +201,21 @@ class FiltroTest {
         val prima = modello.uscito.size
         for (categoria in listOf(Notification.CATEGORY_CALL, Notification.CATEGORY_ALARM, Notification.CATEGORY_NAVIGATION, Notification.CATEGORY_REMINDER)) assertFalse(categoria, manda("ahah", categoria = categoria).tolta)
         assertFalse("banca", manda("ahah", riservata = Riservata.BANCA).tolta)
-        runBlocking { motore.fonti.cambia(Fonte(Genere.PERSONA, "", null, "Lia"), Come.SUONA_SEMPRE) }
-        regole { f -> f.size == 2 }
-        assertFalse("suona sempre, in un gruppo zittito", manda("ahah", chi = "Lia Inventata").tolta)
         Thread.sleep(200)
         assertEquals("niente è uscito", prima, modello.uscito.size)
+    }
+
+    @Test
+    fun `chi suona sempre suona anche nel rumore, e se aspetta una risposta si sa`() {
+        zittisci()
+        runBlocking { motore.fonti.cambia(Fonte(Genere.PERSONA, "", null, "Lia"), Come.SUONA_SEMPRE) }
+        regole { f -> f.size == 2 }
+        for ((testo, aspetta) in listOf("ahah" to false, "Nina ci sei giovedì?" to true)) {
+            val m = manda(testo, chi = "Lia Inventata")
+            assertFalse("in un gruppo zittito", m.tolta)
+            finche("il giudizio su «$testo»") { m.adesso().aspetta == aspetta }
+            assertEquals(Esito.SUONA to "hai detto che Lia suona sempre", m.adesso().let { it.esito to it.perche })
+        }
     }
 
     @Test

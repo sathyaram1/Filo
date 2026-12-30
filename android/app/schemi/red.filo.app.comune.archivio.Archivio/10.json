@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 10,
-    "identityHash": "9eb764e586266376d6e0569b8d46ff9e",
+    "identityHash": "1152ab21828a249d916afd742a36a254",
     "entities": [
       {
         "tableName": "eventi",
@@ -321,7 +321,7 @@
       },
       {
         "tableName": "notifiche",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chiave` TEXT NOT NULL, `pacchetto` TEXT NOT NULL, `canale` TEXT, `conversazione` TEXT, `mittente` TEXT, `titolo` TEXT, `testo` TEXT, `coperta` INTEGER NOT NULL, `quando` INTEGER NOT NULL, `apertaIl` INTEGER, `toltaIl` INTEGER, `esito` TEXT, `giudizio` TEXT, `app` TEXT, `giorno` TEXT NOT NULL DEFAULT '', `suonata` INTEGER, `fine` TEXT, `riservata` TEXT, `nascosta` INTEGER NOT NULL DEFAULT 0, `perche` TEXT, `aspetta` INTEGER, `frase` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `chiave` TEXT NOT NULL, `pacchetto` TEXT NOT NULL, `canale` TEXT, `conversazione` TEXT, `mittente` TEXT, `titolo` TEXT, `testo` TEXT, `coperta` INTEGER NOT NULL, `quando` INTEGER NOT NULL, `apertaIl` INTEGER, `toltaIl` INTEGER, `esito` TEXT, `giudizio` TEXT, `app` TEXT, `giorno` TEXT NOT NULL DEFAULT '', `suonata` INTEGER, `fine` TEXT, `riservata` TEXT, `nascosta` INTEGER NOT NULL DEFAULT 0, `perche` TEXT, `aspetta` INTEGER, `frase` TEXT, `rispostaIl` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -446,6 +446,11 @@
             "fieldPath": "frase",
             "columnName": "frase",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rispostaIl",
+            "columnName": "rispostaIl",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -1322,7 +1327,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9eb764e586266376d6e0569b8d46ff9e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1152ab21828a249d916afd742a36a254')"
     ]
   }
 }
