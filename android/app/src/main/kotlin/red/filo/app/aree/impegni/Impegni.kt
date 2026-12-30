@@ -47,7 +47,10 @@ object Impegni : Area {
     /** Nelle prove, dove l'ora la dice la prova. */
     internal fun di(servizi: Servizi, adesso: () -> Long): Pezzi = synchronized(tutti) { Pezzi(servizi, adesso).also { tutti[servizi] = it } }
 
-    override fun azioni(servizi: Servizi): List<Azione> = di(servizi).let { p -> listOf(MettiPromemoria(p.mosse), CambiaPromemoria(p.mosse), ElencaPromemoria(p.agenda), LeggiCalendario(servizi, p.calendario, p.agenda)) }
+    override fun azioni(servizi: Servizi): List<Azione> = di(servizi).let { p ->
+        val calendario = LeggiCalendario(servizi, p.calendario, p.agenda).takeIf { servizi.permessi.esiste(Permesso.CALENDARIO) }
+        listOfNotNull(MettiPromemoria(p.mosse), CambiaPromemoria(p.mosse), ElencaPromemoria(p.agenda), calendario)
+    }
 
     override fun proposte(servizi: Servizi): List<FonteDiProposte> = listOf(di(servizi).proposte)
 
