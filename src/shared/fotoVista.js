@@ -60,6 +60,7 @@
       const ly = Math.max(0, (h - a.h) / 2);
       zoom.x = Math.max(-lx, Math.min(lx, zoom.x));
       zoom.y = Math.max(-ly, Math.min(ly, zoom.y));
+      global.SN_PUNTI_FINESTRA.annulla(img);
       Object.assign(img.style, { width: `${w}px`, height: `${h}px`, left: `${a.x - r.left + (a.w - w) / 2 + zoom.x}px`, top: `${a.y - r.top + (a.h - h) / 2 + zoom.y}px` });
     }
     function misura(w, h) {
