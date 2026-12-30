@@ -160,8 +160,29 @@ test('"Allega screenshot" premuto si seleziona; il box si può trascinare con la
   });
   expect(Math.abs(after.left - before.left)).toBeGreaterThan(40);
   expect(Math.abs(after.top - before.top)).toBeGreaterThan(20);
-
   await page.evaluate(() => window.SN_FEEDBACK_UI.close());
+
+  // Stretta di colpo la finestra, «Invia» resta in vista: col box al centro e col box trascinato a destra (#1509.12).
+  const larga = (w) => app.evaluate(({ BrowserWindow }, n) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs).setSize(n, 800); }, w);
+  const larghezza = () => page.evaluate(() => innerWidth);
+  const invia = page.locator('.sn-fb-send');
+  const oltre = async () => { const b = await invia.boundingBox(); return b.x + b.width - await larghezza(); };
+  for (const trascinato of [false, true]) {
+    await larga(1280);
+    await expect.poll(larghezza).toBeGreaterThan(1200);
+    await page.evaluate(() => window.SN_FEEDBACK_UI.open());
+    if (trascinato) {
+      const m = await handle.boundingBox();
+      await page.mouse.move(m.x + m.width / 2, m.y + m.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(m.x + m.width / 2 + 600, m.y + m.height / 2, { steps: 4 });
+      await page.mouse.up();
+    }
+    await larga(720);
+    await expect.poll(larghezza).toBeLessThan(800);
+    await expect.poll(oltre, { message: `trascinato: ${trascinato}` }).toBeLessThanOrEqual(0);
+    await page.evaluate(() => window.SN_FEEDBACK_UI.close());
+  }
 });
 
 test('"Allega" apre un selettore file e aggiunge l\'immagine scelta tra le anteprime', async ({ app, shell }) => {
