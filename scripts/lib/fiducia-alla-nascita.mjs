@@ -64,19 +64,24 @@ export function perche(b) {
   return `la sessione ha letto ${motivi.slice(0, MOTIVI_DETTI).map((m) => `«${m}»`).join('; ')}${altre > 0 ? ` e altre ${altre} cose` : ''}`;
 }
 
+/** Perché, da fidato, non vale come scritto dall'owner; '' se vale. PURA. */
+function senzaSegno(b) {
+  if (!b || !b.fp) return 'da qui non trovo il biglietto della sessione';
+  return b.esterneInAttesa || (b.stato && b.stato.lettureEsterne === true) ? 'la sessione ha letto il web, la posta o un connettore' : '';
+}
+
 /**
- * La riga per chi apre il feedback: com'è nato, perché, e se «Segna fidato» lo potrà fare fidato. `nato` = leggiNascita
- * (null: il server non l'ha ancora scritta), `biglietto` = quello con cui è partito. PURA.
+ * La riga per chi apre il feedback: com'è nato e perché. `nato` = leggiNascita (null: il server non l'ha ancora
+ * scritta), `biglietto` = quello con cui è partito. PURA.
  */
 export function avvisoDiNascita({ nato = null, biglietto = null } = {}) {
   if (!nato) {
-    const atteso = biglietto && biglietto.fp && biglietto.fiducia === 'fidato' && !biglietto.inAttesa ? 'fidato' : 'non fidato';
+    const atteso = biglietto && biglietto.fp && biglietto.fiducia !== 'fidato' ? 'non fidato' : 'fidato';
     return `Il server non ha ancora scritto la fiducia: dal biglietto della sessione nasce ${atteso}. La vedi in Gestione, sul cartellino accanto a «🤝 Segna fidato».`;
   }
-  if (nato.fiducia === 'fidato') return 'Nasce fidato: niente giudici.';
-  if (nato.radici.includes(IGNOTA)) {
-    const p = perche(biglietto, { soloIgnota: true });
-    return `Nasce non fidato, con una provenienza che il server non sa nominare${p ? ` (${p})` : ''}: nessun timbro la toglie, «🤝 Segna fidato» risponderà «Resta non fidato» e alla fusione servirà il tuo via libera.`;
+  if (nato.fiducia === 'fidato') {
+    const s = senzaSegno(biglietto);
+    return `Nasce fidato: niente giudici.${s ? ` Non vale come scritto dall’owner, perché ${s}.` : ''}`;
   }
   const p = perche(biglietto);
   return `Nasce non fidato${p ? ` perché ${p}` : ''}: passa dai giudici, e in Gestione «🤝 Segna fidato» lo fa fidato dopo che l’hai letto.`;
