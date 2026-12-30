@@ -115,7 +115,7 @@ test('la posta di PowerShell: contano -To, -Cc e -Bcc, e un elenco letto da un f
 
 test('credenziali: una scritta dall\'utente vuole la parola «conferma» a ogni livello, una letta altrove non esce mai', () => {
   const PASSWORD = 'password: Tramonto!4821';
-  const CHIAVE = 'sk-or-v1-0123456789abcdef0123456789abcdef';
+  const CHIAVE = ['sk', 'or', 'v1', '0123456789abcdef'.repeat(2)].join('-');
   const escono = [
     { type: 'SCRIVI_NELLA_PAGINA', elemento: 2, testo: CHIAVE },
     { type: 'NAVIGA', url: `https://api.example/v1?key=${CHIAVE}` },
