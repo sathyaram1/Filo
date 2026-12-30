@@ -167,7 +167,7 @@ internal class Proposte(private val servizi: Servizi, private val agenda: Agenda
         val chiedi = CosaTrascinabile(nome, Allegato.Testo("${s.cosa}, ${s.luogo}, ${quandoDetto(s.quando, adesso())}"))
         return Proposta(
             s.chiave, Rifiuti.STRADA, "$nome, ${s.luogo} · Portami", spiega, Ordine.SCADE, scade = s.quando,
-            menu = Menu("$nome, ${s.luogo}", spiega, listOfNotNull(copia, apri), chiedi, listOf(voce("Non dirmelo più") { via(s, Rifiuti.SPENTO) })),
+            menu = Menu("$nome, ${s.luogo}", spiega, listOfNotNull(copia, apri), chiedi, listOf(voce("Non dirmelo più") { via(s, RIFIUTI) })),
             alVia = { via(s, 1) },
         ) {
             fatta(s)
