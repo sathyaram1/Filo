@@ -4,7 +4,8 @@
 //   SN_CONFIRM_UI.confirm({ title, text, parti, okLabel, cancelLabel, altroLabel }) → Promise<bool | 'altro'>
 //     Livello 2: popup che SPIEGA in chiaro la modifica, con OK e Annulla.
 //     `parti` (facoltativo, vince su `text`): stringhe di Filo e riquadri
-//     { citazione } / { elenco } col testo che non è suo (#592.7).
+//     { citazione } / { elenco } col testo che non è suo (#592.7). Con `correggibile` la citazione è un campo: ciò che
+//     l'utente ci scrive resta nel suo `citazione`. Solo dove il popup lo disegna Filo, mai dal documento di un sito.
 //     `altroLabel`: un secondo sì, diverso da OK, che risolve 'altro'; solo nelle pagine di Filo.
 //     `allegati`/`scartati`/`limiti`: le miniature di quello che parte (#1668); il `tieni` di ogni voce dice cosa resta.
 //
