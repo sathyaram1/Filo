@@ -46,7 +46,6 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 **Piano.** Un lavoro grosso lo consegna prima del codice, per chi riprende.
 
 **Motivo del correttore.** Chi riallinea o riprende dice perché (`leggiMotivoCorrettore`). Dopo un riallineamento la verifica si salta solo se nessun file di codice è riscritto (`giroDopoRiallineamento`); un conflitto risolto lasciando uguale la modifica del ramo non conta. Vale anche per chi applica la risposta del manutentore su un lavoro già passato: rifà la base su main e la verifica guarda solo i file cambiati (#4341). Con soli file di servizio riscritti il controllo di sicurezza passato resta valido finché il lavoro è fidato, e il cancello lo ricontrolla; per gli altri si rifà, e così dopo un salto dell'owner (#2508). Sul server non contano nemmeno le copie rigenerate dalle fonti di Filo e il registro del rigioco (`functions/tools/l5-rigioco.json`), se le regole del lavoro sono identiche e il registro porta la loro impronta (D-425); sulle copie rigenerate il sì dell'owner si richiede.
->>>>>>> origin/main
 
 **Pagina di disegno.** Un primo lavoro la consegna prima del codice (`routines/roles/disegno.md`) se cambia qualcosa che l'utente vede o usa in modo nuovo, o nel dubbio: lo decide chi lo prende, e nessuno strumento lo controlla. Con dei commit già sul ramo una pagina consegnata non si riscrive. La ricevono chi riprende e chi verifica, che ha anche gli `scostamenti` dichiarati; chi riallinea no.
 
