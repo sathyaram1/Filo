@@ -894,6 +894,8 @@ test('il pentagono dice con quale origine il lavoro è stato giudicato, e l’ho
     await expect(riga).toHaveAttribute('title', /Il controllo (cerca|guarda)/);
     await page.locator('#mgSide').screenshot({ path: `tests/.shots/livelli-pentagono-origine-${origine}.png` });
   }
+  await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
+  await page.locator('#mgSide').screenshot({ path: 'tests/.shots/livelli-pentagono-origine-scuro.png' });
 });
 
 test('l’esito del salto non diventa mai un «fatto» generico', async ({ openTab }) => {
