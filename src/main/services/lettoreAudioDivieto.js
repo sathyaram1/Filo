@@ -1,0 +1,91 @@
+// «Non mandare ai modelli» sul testo già trascritto (#3492): il cancello dei modelli chiede qui prima di ogni chiamata, le
+// foto chiedono qui prima di partire. Nessun'altra strada sa se un audio è vietato.
+// Prove: tests/lettore-audio-divieto.spec.mjs, tests/unit/lettoreAudioDivieto.test.mjs.
+'use strict';
+
+const { AsyncLocalStorage } = require('node:async_hooks');
+const Lettore = require('./lettoreAudio');
+
+const mittente = new AsyncLocalStorage();
+
+// Da qui in su è una citazione; sotto, parole che chiunque scrive. Una battuta più corta vale se c'è tutta.
+const DI_FILA = 8;
+const BATTUTA = 5;
+
+/** L'id dell'audio vietato mostrato a un indirizzo, o null. */
+function dellaPagina(url) {
+  const id = Lettore.idDi(url);
+  return id && Lettore.stato(id).nonMandare ? id : null;
+}
+
+/** L'id dell'audio vietato che si vede in una pagina, o null. */
+function dellaFoto(wc) {
+  try { return dellaPagina(wc.getURL()); } catch (_) { return null; }
+}
+
+/** Le chiamate che `fn` fa partire portano ciò che si vede a questo indirizzo. */
+function perConto(url, fn) {
+  return Lettore.ePagina(url) ? mittente.run(String(url), fn) : fn();
+}
+
+// L'Aiuto compone la sua scheda senza il testo del file, e una dettatura porta parole di chi parla.
+function senzaLaPagina(action) {
+  const A = globalThis.SN_CONST.ACTIONS;
+  return action === A.HELP || action === A.DICTATION_CLEANUP;
+}
+
+function errore(id) {
+  return Object.assign(new Error('Hai chiesto di non mandare questo file ai modelli: per continuare serve toglierlo.'), { code: 'VIETATO', audio: id });
+}
+
+// I minuti fra una frase e l'altra e gli a capo scritti dentro un JSON non spezzano una citazione.
+const parole = (t) => String(t).replace(/\[\d+(?::\d\d)+\]|\\[nrt]/g, ' ').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+
+const indici = new Map();
+function indiceDi(id) {
+  const frasi = ((Lettore.stato(id).testo || {}).frasi || []).map((f) => String(f.testo || ''));
+  const testo = frasi.join('\n');
+  const gia = indici.get(id);
+  if (gia && gia.testo === testo) return gia;
+  const pezzi = new Set();
+  const inizi = new Set();
+  const metti = (p) => { pezzi.add(p.join(' ')); inizi.add(p.slice(0, 3).join(' ')); };
+  const tutte = parole(testo);
+  for (let i = 0; i + DI_FILA <= tutte.length; i++) metti(tutte.slice(i, i + DI_FILA));
+  for (const f of frasi) {
+    const p = parole(f);
+    if (p.length >= BATTUTA && p.length < DI_FILA && new Set(p).size >= BATTUTA - 1) metti(p);
+  }
+  const nuovo = { testo, pezzi, inizi };
+  indici.set(id, nuovo);
+  return nuovo;
+}
+
+function cita(testo, indice) {
+  const p = parole(testo);
+  for (let i = 0; i + BATTUTA <= p.length; i++) {
+    if (!indice.inizi.has(`${p[i]} ${p[i + 1]} ${p[i + 2]}`)) continue;
+    for (let n = BATTUTA; n <= DI_FILA && i + n <= p.length; n++) if (indice.pezzi.has(p.slice(i, i + n).join(' '))) return true;
+  }
+  return false;
+}
+
+// Immagini e suoni viaggiano come testo senza spazi: non sono parole.
+const eTesto = (s) => !s.startsWith('data:') && (s.length < 2000 || /\s/.test(s.slice(0, 2000)));
+function* testiIn(x) {
+  if (typeof x === 'string') { if (eTesto(x)) yield x; } else if (x && typeof x === 'object' && !ArrayBuffer.isView(x)) for (const y of Object.values(x)) yield* testiIn(y);
+}
+
+/** Solleva VIETATO se quello che sta per partire viene da un audio vietato: dalla sua pagina, o citato altrove. */
+function controlla(valore, action = '') {
+  const qui = dellaPagina(mittente.getStore());
+  if (qui && !senzaLaPagina(action)) throw errore(qui);
+  const vietati = Lettore.vietati().map((id) => ({ id, indice: indiceDi(id) })).filter((v) => v.indice.pezzi.size);
+  if (!vietati.length) return;
+  for (const t of testiIn(valore)) {
+    const v = vietati.find((x) => cita(t, x.indice));
+    if (v) throw errore(v.id);
+  }
+}
+
+module.exports = { controlla, perConto, dellaPagina, dellaFoto, errore };
