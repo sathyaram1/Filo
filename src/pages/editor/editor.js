@@ -3866,7 +3866,9 @@
     if (t.scrittura) return tastoDiScrittura(e);
     if (!(e.ctrlKey || e.metaKey)) return false;
     if (t.delBrowser && TASTI.suMac()) return false;
-    if (t.prende) return t.prende(e);
+    return t.prende ? t.prende(e) : combinaVoce(t, e);
+  }
+  function combinaVoce(t, e) {
     return t.tasti.some((k) => TASTI.combacia(e, ['Ctrl', ...(t.shift ? ['Shift'] : []), k].join('+')));
   }
   // Perché una scorciatoia non partirebbe mai su questo modulo per i tasti dell'Editor o di un altro modulo ('' = va bene).
