@@ -158,8 +158,6 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
         memoria.edit { putLong(ULTIMO_USO, adesso()) }
     }
 
-    fun siSpegne() = spento()
-
     private fun guardaLoSchermo() {
         val chiavi = servizi.contesto.getSystemService(KeyguardManager::class.java)
         val schermo = object : BroadcastReceiver() {
