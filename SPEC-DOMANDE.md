@@ -65,7 +65,7 @@ Un «da fare» arriva all'owner solo se chiede le sue mani: un segreto, un'impos
 
 La revisione può assorbire in una domanda quelle che sono casi dello stesso problema, mai una che ferma un lavoro: solo la sua risposta lo riprende. Il ripensamento che le chiude tutte sta in `proposta`, e la fiducia della domanda scende a quella di chi l'ha scritto. Un'opzione, o il consiglio, decide solo il primo caso: per questo una domanda con `proposta` resta fuori dal consiglio in blocco, e le parole dell'owner passano sempre da «Gestisci la risposta».
 
-**3.8 Lavori fermi.** Diventano domanda solo se c'è una scelta. Un guasto non arriva all'owner. Un fermo di sicurezza va in Ricevuti. Casi in `src/shared/domande.js` e `FEEDBACK-STATES.md` § 5.
+**3.8 Lavori fermi.** Diventano domanda solo se c'è una scelta. Un guasto non arriva all'owner. Un fermo di sicurezza va in Aspettano. Casi in `src/shared/domande.js` e `FEEDBACK-STATES.md` § 5.
 
 ## 4. Compiti ricorrenti e gestione del lavoro
 
