@@ -940,7 +940,7 @@
       } else if (c.cosa === 'smetti') { const p = s.pezzo; annulli.push(() => mettiPezzo(p)); v.loop = false; mettiPezzo(null); } else if (c.cosa === 'velocita') cambia({ velocita: c.valore });
       else if (c.cosa === 'specchia') cambia({ specchio: c.valore });
       else if (c.cosa === 'ruota') cambia({ ruota: c.valore ?? (s.ruota + 90) % 360 });
-      else if (c.cosa === 'audio') v.muted = !c.valore;
+      else if (c.cosa === 'audio') v.muted = c.valore === undefined ? !v.muted : !c.valore;
       else if (c.cosa === 'fotogramma') {
         if (c.da != null) { v.pause(); vai(c.da, { conta: false }); await new Promise((ok) => { v.addEventListener('seeked', ok, { once: true }); setTimeout(ok, 3000); }); }
         const r = await salvaFoto(await prendiFoto(), true);
