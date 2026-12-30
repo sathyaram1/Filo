@@ -641,7 +641,7 @@ function crea({ sistema = null } = {}) {
   }
 
   // Dopo il gate: l'OK (o la finestra già guardata in questa richiesta) c'è. Torna solo testo.
-  async function guarda(action, { chiave = '', domanda = '', leggi, fraseErrore = null } = {}) {
+  async function guarda(action, { chiave = '', domanda = '', leggi, fraseErrore = null, vietata = () => {} } = {}) {
     const f = action._finestra;
     if (!f || !f.id) return { executed: false, kept: false, output: { errore: 'nessuna finestra scelta' } };
     if (!f.filo || f.delicata) approva(chiave, f.id);
