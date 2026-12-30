@@ -314,10 +314,11 @@
   }
 
   // Fra i nomi letti ce n'è uno in vista e mai usato: lo sceglie chiunque sia vicino. Da dove vengono i candidati lo
-  // segna il main (`candidatiNuovi`), perché lì arrivano come soli nomi (#3782).
+  // segna il main (`candidatiNuovi`), perché lì arrivano come soli nomi (#3782). `nuova` e `nuovo`: l'esito parla proprio
+  // di una rete o di un dispositivo mai usati prima di questo comando.
   function nomiDiSconosciuti(out) {
     const o = out && typeof out === 'object' ? out : {};
-    return nomiLetti({ nuove: o.nuove, nuovi: o.nuovi, candidati: o.candidatiNuovi === true ? o.candidati : null }).length > 0;
+    return o.nuova === true || o.nuovo === true || nomiLetti({ nuove: o.nuove, nuovi: o.nuovi, candidati: o.candidatiNuovi === true ? o.candidati : null }).length > 0;
   }
 
   // #3234 — la lettura di un elenco, a parole: la stessa frase nella ricevuta della conferma, nel diario e per il modello.
