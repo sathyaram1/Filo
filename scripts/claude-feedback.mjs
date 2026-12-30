@@ -34,7 +34,10 @@
 //                                                         [--allega <file>]…
 //                                                         [--aspetta 676,663.2]
 //                                                         [--sostituisce 3070]
+//                                                         [--sicurezza]
 //                                                         [--dry-run]
+//
+//   `--sicurezza` (#3790): il testo spiega una falla. Alla chiusura in bacheca va solo un titolo senza dettagli.
 //
 //   Gli allegati salgono tutti prima che il feedback nasca: uno che manca dopo tre tentativi non lo fa nascere (#3137).
 //   `--sostituisce N`: nato il nuovo, ritira N (owner-feedback.mjs --ritira) e gli passa chi aspettava N.
