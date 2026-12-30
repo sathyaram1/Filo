@@ -434,7 +434,9 @@ const COMANDI = {
     if (no) throw new Fermo(no);
     const foto = join(PROGETTO, 'app', 'build', 'outputs', 'connected_android_test_additional_output');
     rmSync(foto, { recursive: true, force: true });
-    await offline(qui, versioni, ['connectedDebugAndroidTest', '--rerun', ...args]);
+    // PROVOCAZIONE, da togliere (#4408).
+    await offline(qui, versioni, ['assembleDebug', 'assembleDebugAndroidTest']);
+    await (await import('./lib/android-provocazione.mjs')).provoca({ adb: (a) => lancia(adb, a, { cwd: qui.sdk }), apk: join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk'), pausa });
     const png = fileSotto(foto).filter((f) => f.endsWith('.png'));
     console.log(png.length ? `✓ Screenshot: ${png.map((f) => join(foto, f)).join(', ')}` : '✓ Prove verdi, ma nessuno screenshot è tornato dal telefono.');
     const collegati = [...String(devices).matchAll(/^(\S+)\tdevice\s*$/gm)].map((m) => m[1]);
