@@ -995,5 +995,5 @@
     }
   }
 
-  global.SN_FEEDBACK_UI = { open, close };
+  global.SN_FEEDBACK_UI = { open, close, paginaVia: () => vaVia?.() };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
