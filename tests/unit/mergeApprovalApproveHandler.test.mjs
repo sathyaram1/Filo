@@ -221,7 +221,7 @@ test('sentinella: rispostaPerCard lascia passare tutti i campi che outcomeMessag
   // `detail` compreso: escluso, la pagina da browser perdeva il comando da lanciare sul PC (#2199.10).
   assert.ok(letti.includes('esito') && letti.includes('result') && letti.includes('detail'), letti.join(','));
   const pieno = {};
-  for (const k of letti) pieno[k] = k === 'realigned' ? { from: 'a', to: 'b', mainSha: 'c' } : 'x';
+  for (const k of letti) pieno[k] = k === 'realigned' ? { from: 'a', to: 'b', mainSha: 'c' } : k === 'aspetta' ? ['D-1'] : 'x';
   const out = UI.rispostaPerCard({ ok: true, ...pieno });
   for (const k of letti) assert.ok(k in out, `rispostaPerCard perde «${k}»`);
 });
