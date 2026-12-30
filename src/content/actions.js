@@ -1429,7 +1429,7 @@
   // Il menu di Filo prende il posto di quello di Chromium ovunque: senza queste voci il
   // tasto destro su un filmato non offrirebbe nulla (#400).
 
-  const MEDIA_SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+  const { VELOCITA_MEDIA: MEDIA_SPEEDS, nomeVelocita: formatSpeed } = global.SN_CONST;
 
   function isAudioEl(el) {
     return !!el && el.tagName === 'AUDIO';
