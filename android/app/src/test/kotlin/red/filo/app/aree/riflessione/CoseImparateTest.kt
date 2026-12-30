@@ -103,7 +103,7 @@ class CoseImparateTest {
             servizi.permessi.diceAccetto = false
             strada()
             assertFalse("«Non ora» la lascia spenta", accesa())
-            servizi.permessi.dicePoiSi = true
+            servizi.permessi.diceAccetto = true
             strada()
             assertTrue(accesa())
             servizi.impostazioni.scrivi(ACCESA, false)
