@@ -475,7 +475,7 @@
   function fonteDeiNomi(k) {
     if (Object.hasOwn(FONTE_DEI_NOMI, k)) return FONTE_DEI_NOMI[k];
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
-    return global.SN_SISTEMA.fonteNomi(k) || 'dalle cose successe';
+    return global.SN_SISTEMA.fonteNomi(String(k).replace(/-nuov[ei]$/, '')) || 'dalle cose successe';
   }
   const foglie = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object'
     ? Object.entries(v).flatMap(([k, x]) => (k === 'scaricamento' || k === 'indirizzo' ? [] : foglie(x))) : []);
