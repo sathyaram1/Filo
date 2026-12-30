@@ -11,9 +11,8 @@ const RIGA = '09:12 incollati quattro capitoli della tesi sulle api, discussi co
 // Ogni riga della memoria, di ogni modulo, con le sue fonti: dalla fase 6 una memoria tenuta è subito una riga (#1565).
 const righeInMemoria = (app) => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.quaderno()).moduli.flatMap((m) => m.righe));
 
-// Tre scambi di tre ore fa in un'altra chat, ognuno da circa 23.000 token: insieme passano la soglia di serie e stanno
-// in una compattazione sola. Ognuno sta sotto il taglio di un messaggio lungo del tratto, e tutti e tre sopra la parte
-// fissa con qualche migliaio di token di margine: una riga in più nelle istruzioni non ne lascia fuori uno.
+// Tre scambi di tre ore fa in un'altra chat, 40.000 token circa in tutto: stanno in una compattazione sola, e ognuno
+// sotto il taglio di un messaggio lungo del tratto. La soglia che passano la mette la prova, sopra la parte fissa di oggi.
 const scriviVecchi = (app) => app.evaluate(async (_e, ore) => {
   const Chats = globalThis.SN_FILO_CHATS;
   const t0 = Date.now() - 3 * ore;
