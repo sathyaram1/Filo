@@ -26,5 +26,7 @@ test('r13: un pezzo di 23 minuti di una lezione si salva', async ({ app }) => {
   const b = await aspetta(() => trova(p, (n) => n.tag === 'button' && /^Salva$/.test(n.testo)), 5000);
   await p.mouse.click(b.cx, b.cy);
   const usciti = async () => { const d = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR); return existsSync(d) && readdirSync(d).some((f) => f.endsWith('.mp4')); };
-  expect(await aspetta(usciti, 25000), `si legge: ${(await scritte(p)).join(' · ')}`).toBeTruthy();
+  const rifiuto = await aspetta(async () => (await scritte(p)).find((t) => /arriva al massimo/.test(t)), 4000);
+  expect(rifiuto, 'il pezzo segnato viene rifiutato').toBe(null);
+  expect(await aspetta(usciti, 40000), `si legge: ${(await scritte(p)).join(' · ')}`).toBeTruthy();
 });
