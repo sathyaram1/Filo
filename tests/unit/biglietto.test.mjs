@@ -434,7 +434,7 @@ test('avvio pulito: la riga che arriva alla sessione dice cosa sporca da solo e 
     const r = await B.avvio({ input: { session_id: 'nuova', source: 'startup' }, env: { CLAUDE_ENV_FILE: join(dir, 'env.sh') }, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
     assert.match(r.riga, /^Biglietto della sessione: pulito\./);
     assert.ok(r.riga.includes('node scripts/biglietto.mjs sporca "'), r.riga);
-    for (const caso of ['pagine web', 'browser', 'posta', 'MCP', 'fuori dal repo', 'da sole', 'sotto-agenti', 'comando di shell']) assert.ok(r.riga.includes(caso), `manca «${caso}»: ${r.riga}`);
+    for (const caso of ['Pagine web', 'posta', 'MCP', 'da soli', 'sotto-agenti', 'dalla shell', 'file del PC non contano']) assert.ok(r.riga.includes(caso), `manca «${caso}»: ${r.riga}`);
     assert.equal(r.riga.split('\n').length, 1);
     const sporca = server({ [SEGRETO('z')]: { fiducia: 'non_fidato' } });
     scriviBiglietto(dir, 'ripresa-2', SEGRETO('z'), FP('9'));
