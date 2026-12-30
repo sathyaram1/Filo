@@ -671,7 +671,7 @@ test('da un file aperto un capitolo della stessa cartella si apre in una scheda 
   }
 });
 
-test('da un file aperto, un Word o una sottocartella della stessa cartella dicono perché non si aprono, da ogni strada, e il Word si apre col suo programma', async ({ app, avvisi }) => {
+test('da un file aperto, una presentazione o una sottocartella della stessa cartella dicono perché non si aprono, da ogni strada; la presentazione va al suo programma, un Word si apre in Filo', async ({ app, avvisi }) => {
   test.setTimeout(90_000);
   const { dir, file } = preparaIndice();
   await home(app);
