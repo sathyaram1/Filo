@@ -470,7 +470,7 @@ async function condividiVideo(a) {
   const C = require('./condividi');
   if (a.percorso) {
     const { esito: come } = C.condividiFile(a.percorso, { win: a.win, mostra: (p) => require('electron').shell.showItemInFolder(p) });
-    return { ok: true, frase: come === 'cartella' ? 'Il video è un file: te l’ho mostrato nella sua cartella, da lì lo alleghi o lo trascini.' : '' };
+    return { ok: true, uscita: come, frase: come === 'cartella' ?'Il video è un file: te l’ho mostrato nella sua cartella, da lì lo alleghi o lo trascini.' : '' };
   }
   const Copia = require('./copiaUnica');
   const voce = Copia.link(a.url, nomeDi(a.url, ''));
