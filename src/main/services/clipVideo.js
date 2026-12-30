@@ -50,7 +50,7 @@ function daRighe(riga) {
 
 // I momenti come li manda il modello → { pezzi: [{ da, a, titolo }] } o { frase } col perché, prima di scaricare niente.
 // Un momento è una riga «da-a titolo» o un oggetto { da, a, titolo }; più righe in una stringa sola valgono come elenco.
-function normalizza(pezzi) {
+function normalizza(pezzi, { durataMax = MAX_DURATA_S } = {}) {
   const grezzi = typeof pezzi === 'string' ? pezzi.split(/[\n;]+/) : (Array.isArray(pezzi) ? pezzi : []);
   const lista = grezzi.filter((p) => p != null && String(typeof p === 'object' ? 'x' : p).trim())
     .flatMap((p) => (typeof p === 'object' ? [p] : daRighe(p)));
