@@ -185,14 +185,18 @@
     return autore === P.autoreDi(codice) && String(nome).toLowerCase() === suo;
   }
 
-  // `git` con le opzioni globali tolte: { sub, resto, cartella } (`-C` sposta dove lavora).
+  // `git` con le opzioni globali tolte: { sub, resto, cartelle, progetti }. `-C` sposta dove lavora; `--git-dir` e
+  // `--work-tree` nominano un altro progetto da lì, il primo con la sua cartella `.git`.
   function gitParti(parole) {
     let i = 1;
     const cartelle = [];
+    const progetti = [];
     while (i < parole.length && parole[i].startsWith('-')) {
+      const altro = /^--(?:git-dir|work-tree)(?:=(.*))?$/.exec(parole[i]);
+      if (altro) progetti.push(String((altro[1] != null ? altro[1] : parole[i + 1]) || '').replace(/(^|[\\/])\.git[\\/]*$/i, (m, s) => s || '.'));
       if (parole[i] === '-C') { cartelle.push(parole[i + 1]); i += 2; } else i += /^(?:-c|--git-dir|--work-tree|--namespace)$/.test(parole[i]) ? 2 : 1;
     }
-    return { sub: String(parole[i] || '').toLowerCase(), resto: parole.slice(i + 1), cartelle };
+    return { sub: String(parole[i] || '').toLowerCase(), resto: parole.slice(i + 1), cartelle, progetti };
   }
   const CLONE_VALORE = new Set(['-b', '--branch', '-o', '--origin', '-c', '--config', '--depth', '--reference',
     '--reference-if-able', '--template', '-u', '--upload-pack', '-j', '--jobs', '--filter', '--separate-git-dir',
