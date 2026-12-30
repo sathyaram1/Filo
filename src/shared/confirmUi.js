@@ -560,11 +560,7 @@
     for (const v of voci) v.tieni = !!v.attesa || !v.problema;
     // Lo stesso conto dell'invio: chi passa degli allegati ha già caricato il modulo.
     const oltre = () => (voci.length ? global.SN_ALLEGATI_SEGNALAZIONE.fraseDeiTetti(voci.filter((v) => v.tieni), limiti) : '');
-    const prepara = () => {
-      const n = daFare.filter((v) => v.tieni);
-      const pronte = n.filter((v) => !v.attesa).length;
-      return pronte < n.length ? `Preparo le foto: ${pronte + 1} di ${n.length}` : '';
-    };
+    const prepara = () => (daFare.length ? global.SN_ALLEGATI_SEGNALAZIONE.contoFoto(daFare.filter((v) => v.tieni)) : '');
     if (!voci.length && !via.length) return { oltre, prepara };
     if (voci.length) {
       const fila = doc.createElement('div');
