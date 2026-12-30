@@ -149,20 +149,20 @@ jobs:
           SOLO_URGENTI: ${{ inputs.solo_urgenti }}
         run: node scripts/ultima-suite-verde.mjs
 
-  release:
+  # ─── CANCELLO PRIMA DELLA PUBBLICAZIONE ──────────────────────────────────
+  # Gli unit rifatti su Windows sul commit scelto, PRIMA del numero di versione: un rosso non ne consuma uno.
+  # In un lavoro a parte, senza ambiente, segreti ne' scrittura: una prova puo' riscrivere i file che girano dopo e
+  # leggere cio' che il lavoro ha in mano, e nessuna fusione le legge tutte (#1139.1, catenaPubblicazione.test.mjs).
+  cancello:
     needs: scegli
-    # Solo se `scegli` ha trovato un commit verde piu' nuovo dell'ultima versione;
     # `success()` per esteso: con `scegli` rosso qui non si parte.
     if: ${{ success() && needs.scegli.outputs.sha != '' }}
     runs-on: windows-latest
-    environment: rilascio
     permissions:
-      contents: write
+      contents: read
     outputs:
       should_release: ${{ steps.check.outputs.should_release }}
-      version: ${{ steps.bump.outputs.version }}
-      sha: ${{ steps.applica.outputs.sha }}
-      stabile: ${{ steps.stabile.outputs.segnata }}
+      unit: ${{ steps.gate.outcome }}
     steps:
       - name: Checkout del commit provato (con storia e tag completi)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
