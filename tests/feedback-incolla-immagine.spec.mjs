@@ -1,7 +1,9 @@
-// #2557 — un'immagine copiata da una pagina porta negli appunti anche il suo indirizzo come testo. Incollata nella casella
-// della segnalazione si allega e basta; una tabella copiata, che porta una foto di sé, lascia anche le sue celle.
+// #2557 — un'immagine copiata da una pagina porta negli appunti anche il suo indirizzo come testo, le celle di un foglio
+// di calcolo anche una foto di sé. Con Ctrl+V, in ogni casella che tiene immagini, la prima si allega e basta, le
+// seconde restano testo e basta (#2557.1).
 
 import { test, expect } from './fixtures/electron.mjs';
+import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 
 const incolla = async (app, page, forme) => {
   await app.evaluate(async ({ nativeImage, clipboard, ClipboardItem, webContents }, d) => {
@@ -19,21 +21,51 @@ const incolla = async (app, page, forme) => {
   }, { ...forme, url: page.url() });
 };
 
-test('l\'immagine copiata si allega alla segnalazione e il suo indirizzo non finisce nel testo; di una tabella resta anche il testo', async ({ app, openTab }) => {
-  const page = await openTab('filo://security/');
-  await page.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1');
-  await page.evaluate(() => window.SN_FEEDBACK_UI.open());
-  const casella = page.locator('.sn-fb-text');
-  await casella.click();
-  await casella.pressSequentially('guarda qui: ');
+const conFilo = (page) => page.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1');
+const CASELLE = {
+  segnalazione: async ({ openTab }) => {
+    const page = await openTab('filo://security/');
+    await conFilo(page);
+    await page.evaluate(() => window.SN_FEEDBACK_UI.open());
+    return { page, casella: page.locator('.sn-fb-text'), allegati: page.locator('.sn-fb-thumb') };
+  },
+  home: async ({ openTab }) => {
+    const page = await openTab('filo://newtab/');
+    await conFilo(page);
+    return { page, casella: page.locator('#input'), allegati: page.locator('#imgPreviews .dash-img-preview img') };
+  },
+  Aiuto: async ({ openTab }) => {
+    const page = await openTab('filo://security/');
+    await conFilo(page);
+    await page.evaluate(() => window.SN_SIDEBAR.open());
+    return { page, casella: page.locator('.sn-sidebar-input textarea'), allegati: page.locator('.sn-sidebar-allegati img') };
+  },
+  Gestione: async ({ app, openTab }) => {
+    await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [domanda(52, { titolo: 'Colore del bordo' })] });
+    const page = await openTab(MANAGE);
+    await aspettaAvvio(page);
+    await page.evaluate(() => {
+      window.SN_FEEDBACK.uploadAttachment = async (file, name) => ({ kind: 'img', url: 'https://firebasestorage.googleapis.com/v0/b/x/o/1', name, type: file.type });
+    });
+    await page.locator('.mg-sezione[data-sezione="domande"]').click();
+    const d = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-52"]');
+    return { page, casella: d.locator('.mg-dq-testo'), allegati: d.locator('.mg-dq-allegato') };
+  },
+};
 
-  const foto = 'https://esempio.test/gatto.png';
-  await incolla(app, page, { testo: foto, html: `<img src="${foto}" alt="un gatto">` });
-  await expect(page.locator('.sn-fb-thumb')).toHaveCount(1);
-  await expect(casella).toHaveValue('guarda qui: ');
+for (const [nome, apri] of Object.entries(CASELLE)) {
+  test(`${nome}: le celle incollate restano testo, l'immagine copiata si allega senza il suo indirizzo`, async ({ app, openTab }) => {
+    const { page, casella, allegati } = await apri({ app, openTab });
+    await casella.click();
+    await casella.pressSequentially('guarda qui: ');
+    await incolla(app, page, { testo: 'mele\t3', html: '<table><tr><td>mele</td><td>3</td></tr></table>' });
+    await expect(casella).toHaveValue('guarda qui: mele\t3');
+    await expect(allegati).toHaveCount(0);
 
-  await casella.click();
-  await incolla(app, page, { testo: 'mele\t3', html: '<table><tr><td>mele</td><td>3</td></tr></table>' });
-  await expect(page.locator('.sn-fb-thumb')).toHaveCount(2);
-  await expect(casella).toHaveValue('guarda qui: mele\t3');
-});
+    const foto = 'https://esempio.test/gatto.png';
+    await casella.click();
+    await incolla(app, page, { testo: foto, html: `<img src="${foto}" alt="un gatto">` });
+    await expect(allegati).toHaveCount(1);
+    await expect(casella).toHaveValue('guarda qui: mele\t3');
+  });
+}
