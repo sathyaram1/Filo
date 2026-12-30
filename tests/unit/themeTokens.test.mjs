@@ -340,7 +340,7 @@ test('motionFactor legge --sn-motion dal documento, con 1 se manca e un tetto', 
   assert.equal(TT.motionFactor(null), 1);
 });
 
-test('#2786.2 — scrollBehavior è immediato con le animazioni tolte nelle Preferenze o nel sistema', () => {
+test('#2786.2 #3927 — scorrimento e movimenti fatti a mano sono immediati con le animazioni tolte nelle Preferenze o nel sistema', () => {
   const doc = (v, ridotto) => ({ documentElement: { v }, defaultView: { matchMedia: () => ({ matches: ridotto }) } });
   const prima = globalThis.getComputedStyle;
   globalThis.getComputedStyle = (el) => ({ getPropertyValue: () => el.v });
