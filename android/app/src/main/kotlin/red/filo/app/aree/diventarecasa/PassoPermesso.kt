@@ -31,8 +31,7 @@ internal class PassoPermesso(private val servizi: Servizi, private val permesso:
 
     suspend fun avanti() {
         when (fase.value) {
-            Fase.PROPOSTA -> fase.value = Fase.GUIDA
-            Fase.GUIDA -> chiedi()
+            Fase.PROPOSTA -> chiedi()
             Fase.BLOCCATA -> fase.value = Fase.SBLOCCO
             Fase.SBLOCCO -> sblocca()
         }
