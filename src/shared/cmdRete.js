@@ -247,7 +247,8 @@
   // Quello che arriva lo può scegliere lui, quindi serve il sì anche per lui. '' se non si legge.
   const AL_POSTO = new Set(['proxy', 'preproxy', 'proxy1.0', 'socks4', 'socks4a', 'socks5', 'socks5-hostname', 'doh-url']);
   const numerico = (a) => (/^[0-9a-f]*:[0-9a-f:.]*:[0-9a-f:.]*$/i.test(a) ? `[${a}]` : a);
-  function rispondono(prog, testi) {
+  const nellAmbiente = (c) => (c && c.note && c.note.risponde) || [];
+  function rispondono(prog, testi, c) {
     const scritti = prog !== 'curl' && prog !== 'wget' ? scaricaPs(prog, testi).proxy : opzioniRete(prog, testi).opzioni.flatMap(({ nome, valore }) => {
       if (!valore) return [];
       if (AL_POSTO.has(nome)) return [valore];
