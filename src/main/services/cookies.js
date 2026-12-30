@@ -672,12 +672,15 @@ function partizioneIncognito(url, finestra) {
   const reg = registrableOf(url);
   if (!reg || !finestra || /^persist:/.test(finestra)) return null;
   const partition = `${finestra}-${spazioDelSito(reg)}`;
-  if (!jarIncognito.has(partition)) {
-    const ses = Sessioni.diIncognito(() => session.fromPartition(partition), finestra);
-    try { registerFiloProtocolForSession(ses); } catch (_) {}
-    jarIncognito.set(partition, { ses, finestra });
-  }
+  nasceNellIncognito(partition, finestra);
   return partition;
+}
+// Una sessione che muore con la sua finestra incognito (chiudiIncognito): il jar di un sito, la memoria di una cartella.
+function nasceNellIncognito(partition, finestra) {
+  if (jarIncognito.has(partition)) return;
+  const ses = Sessioni.diIncognito(() => session.fromPartition(partition), finestra);
+  try { registerFiloProtocolForSession(ses); } catch (_) {}
+  jarIncognito.set(partition, { ses, finestra });
 }
 const jarIncognito = new Map(); // partizione → { ses, finestra }
 
