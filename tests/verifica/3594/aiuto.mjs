@@ -52,5 +52,7 @@ export function verde(nome) {
   test.setTimeout(20 * 60_000);
   const { esiti, uscita } = esito();
   if (!(nome in esiti)) throw new Error(`«${nome}» non è girato: ${uscita.slice(-1500)}`);
-  return esiti[nome] === '' || esiti[nome];
+  if (esiti[nome] && !esiti[nome].includes('è partito')) throw new Error(`«${nome}» si è fermato prima: ${esiti[nome]}`);
+  console.log(`${nome}: ${esiti[nome] || 'verde'}`);
+  return esiti[nome] === '';
 }
