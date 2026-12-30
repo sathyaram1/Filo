@@ -10,7 +10,7 @@ import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { musica, parlato, scriviAudio } from '../helpers/audioDiProva.mjs';
 
 const require = createRequire(import.meta.url);
-for (const f of ['constants', 'messages', 'chatErrors']) require(`../../src/shared/${f}.js`);
+for (const f of ['constants', 'messages', 'chatErrors', 'nomiFile']) require(`../../src/shared/${f}.js`);
 const Lettore = require('../../src/main/services/lettoreAudio.js');
 const Testo = require('../../src/main/services/lettoreAudioTesto.js');
 const Ascolto = require('../../src/main/services/lettoreAudioAscolto.js');
