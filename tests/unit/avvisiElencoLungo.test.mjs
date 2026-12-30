@@ -59,11 +59,28 @@ describe('i due avvisi aprono il feedback anche con migliaia di commit dopo l\'u
     assert.match(testo, new RegExp(`elenco tagliato: altri ${N_COMMIT - 1 - 40} commit`), 'il taglio si dice');
   };
 
-  test('prove importanti', () => {
-    const r = avviso('Prove importanti rosse su main - apri un feedback');
+  // Il registro di Playwright quando un aiuto condiviso rotto fa rosso tutto: gli errori coi colori, poi l'elenco dei rossi.
+  const registroRotto = (n, causa) => {
+    const titolo = (i) => `tests/aggiornamento.spec.mjs:${i}:1 › caso ${i} ${'z'.repeat(90)}`;
+    const errori = Array.from({ length: n }, (_, i) => `  ${i + 1}) ${titolo(i)}\n\n    Error: \x1b[31m${causa}\x1b[39m\n\n${'    > 219 |   await apri();\n'.repeat(8)}`);
+    return `${errori.join('\n')}\n  ${n} failed\n${Array.from({ length: n }, (_, i) => `    ${titolo(i)} `).join('\n')}\n  0 passed (2.4m)\nROSSE in 147.9 s.\n`;
+  };
+
+  // #2313.1: nel feedback che il server tiene l'errore c'è sempre, i commit tagliati restano nel registro.
+  test('prove importanti e catena tutte rosse', () => {
+    const r = avviso('Prove importanti rosse su main - apri un feedback', {
+      'esiti-importanti/importanti.log': registroRotto(60, 'aiuto delle importanti rotto'),
+      'esiti-catena/catena.log': registroRotto(60, 'aiuto della catena rotto'),
+    });
     assert.equal(r.stato, 0, r.registro);
     assert.equal(r.titolo, 'Prove importanti rosse su main: commit non pubblicabile');
     quarantaCommit(r.testo);
+    const spedito = testoEntroIlTetto(r.testo);
+    assert.ok(spedito.includes('Error: aiuto delle importanti rotto\n'), spedito);
+    assert.ok(spedito.includes('Error: aiuto della catena rotto\n'), spedito);
+    assert.equal(spedito.match(/ROSSE in 147\.9 s\./g).length, 2, 'anche il riepilogo delle due corse');
+    assert.match(spedito, /Commit entrati su main dopo l'ultimo verde/);
+    quarantaCommit(r.registro);
   });
 
   test('unit su Windows, con migliaia di rossi', () => {
