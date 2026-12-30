@@ -95,6 +95,7 @@ const DEFINIZIONI = [
   }, ['carte']),
   fn('imposta_budget', 'Imposta il tetto di spesa del mazzo in euro, o lo toglie con null ("budget 40 euro", "togli il budget").', {
     euro: { type: ['number', 'null'], description: 'Il tetto in euro, o null per toglierlo.' },
+    finito: FINITO,
   }, ['euro']),
   fn('calcola_probabilita', 'Simula la probabilità di avere certe carte entro un turno ("che probabilità ho di avere 2 ramp e 3 terre al turno 10?"). Le condizioni della partita mettile solo se l\'utente le dice.', {
     turno: { type: 'integer', description: 'Il turno.' },
