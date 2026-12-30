@@ -369,7 +369,8 @@ export function rigaAperto({ soloLocale = false, server = false, r = {} } = {}) 
 }
 
 function uso() {
-  console.error('Uso: node scripts/claude-feedback.mjs "<titolo>" "<testo>" --locale|--non-locale [--server] [--priorita 0..3] [--url <indirizzo>] [--allega <file>]… [--aspetta 676,663.2] [--sostituisce 3070] [--dry-run]');
+  console.error('Uso: node scripts/claude-feedback.mjs "<titolo>" "<testo>" --locale|--non-locale [--server] [--priorita 0..3] [--url <indirizzo>] [--allega <file>]… [--aspetta 676,663.2] [--sostituisce 3070] [--sicurezza] [--dry-run]');
+  console.error('     --sicurezza: il testo spiega una falla, e in bacheca va solo un titolo senza dettagli.');
   console.error('     --sostituisce N: aperto il nuovo, con tutti gli allegati, ritira N (aperto da questa sessione) e gli passa chi aspettava N.');
   console.error('     Le unioni non si aprono da qui: le chiede il manutentore (npm run manutentore -- pacchetto 812,815).');
   console.error('     --non-locale lo apre per le routine; --locale è il lavoro di questa sessione, e nessuna routine lo prende.');
