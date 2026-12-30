@@ -986,6 +986,25 @@ test('#2338: bilanci e passa chiamano le operazioni del server coi campi loro, e
   assert.equal(s.corpi.length, n);
 });
 
+test('#3796: con un numero scritto su due feedback i comandi accettano l\'id che il server dà, e lo mandano com\'è', async (t) => {
+  const ID = 'HNgzAr4lreN25OPInPXq';
+  const s = serverFinto(t, {
+    leggi: [200, { ok: true, scheda: { num: '900', priorita: 1 } }],
+    schede: [200, { ok: true, schede: [] }],
+    priorita: [200, { ok: true, numero: '900', priorita: 2 }],
+    nota: [200, { ok: true, numero: '900' }],
+    dacapo: [200, { ok: true, numero: '900' }],
+    pacchetto: [200, { ok: true, numero: '901', unisce: ['900', '902'] }],
+  });
+  assert.equal(await M.main(['priorita', ID, '2'], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['nota', ID, 'si', 'fa', 'così'], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['dacapo', ID, 'da', 'rifare'], CHIAVE), 0, s.err.join('\n'));
+  assert.equal(await M.main(['pacchetto', ID, '902', '--perche', 'insieme'], CHIAVE), 0, s.err.join('\n'));
+  const dati = (op) => s.corpi.find((c) => c.op === op).dati;
+  assert.deepEqual([dati('priorita').numero, dati('nota').numero, dati('dacapo').numero], [ID, ID, ID]);
+  assert.deepEqual(dati('pacchetto').unisce, [ID, '902']);
+});
+
 test('i comandi scrivono le operazioni del server coi campi suoi', async (t) => {
   const s = serverFinto(t, {
     ordine: (b) => [200, { ok: true, ...b.dati, parallelismoEffettivo: 4 }],
