@@ -94,7 +94,7 @@ internal class NellaPagina(motore: () -> String) {
     private fun tasto(rif: Int, r: JSONObject) = Tasto(
         rif, r.optString("genere"), r.optBoolean("chiede", true), r.optString("nome"),
         r.optJSONArray("valori")?.let { v -> (0 until v.length()).map { v.getJSONObject(it) }.map { it.optString("etichetta") to it.optString("valore") } }.orEmpty(),
-        r.optString("verso"), r.optString("importo"), r.optString("cosa"), r.optString("impronta"), r.optBoolean("riservato"), r.optString("link"), r.optBoolean("scelta"),
+        r.optString("verso"), r.optString("aChi"), r.optString("importo"), r.optString("cosa"), r.optString("impronta"), r.optBoolean("riservato"), r.optString("link"), r.optBoolean("scelta"),
     )
 
     companion object {
