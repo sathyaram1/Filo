@@ -40,19 +40,29 @@ internal data class Partito(val sito: String, val tasto: String, val valori: Lis
     val frase get() = "ho premuto $tasto su $sito" + (if (importo.isEmpty()) "" else ", $importo") + if (valori.isEmpty()) "" else " (${detti(valori).replace("\n", ", ")})"
 }
 
-/**
- * La riga di fine lavoro. [conferma]: parole ritrovate nella pagina. [risposta]: del modello, e si legge solo dove non può far
- * credere partito ciò che il sito non conferma.
- */
-internal fun fine(sito: String, partiti: List<Partito>, rifiutati: List<String>, conferma: String?, risposta: String, perche: String?): String = buildList {
-    if (perche != null) add(perche)
-    if (partiti.isEmpty()) {
-        if (risposta.isNotBlank() && perche == null) add(risposta.trim())
-        add("Su $sito non ho mandato, pagato o cancellato niente")
-    } else {
-        add(partiti.joinToString("; ") { it.frase }.replaceFirstChar { it.uppercase() })
-        add(if (conferma != null) "Il sito dice ${fra(conferma)}" else "Il sito non dà una conferma che riesco a leggere: controlla lì")
-        if (conferma != null && risposta.isNotBlank()) add(risposta.trim())
-    }
-    if (rifiutati.isNotEmpty()) add("Non ho premuto ${rifiutati.distinct().joinToString(", ")}: hai detto no")
-}.joinToString(". ") { it.trimEnd('.') } + "."
+/** Cosa è successo davvero, segnato mentre succede. */
+internal class Registro {
+    val partiti = mutableListOf<Partito>()
+    val nelCarrello = mutableListOf<String>()
+    val rifiutati = mutableListOf<String>()
+
+    /** Scritto nei campi e non ancora mandato. */
+    var aMeta = false
+
+    /**
+     * La riga di fine lavoro. [conferma]: parole ritrovate nella pagina. [risposta]: del modello, e si legge solo dove non può
+     * far credere partito ciò che il sito non conferma. [perche]: se si è fermato prima.
+     */
+    fun inFine(sito: String, conferma: String?, risposta: String, perche: String?): String = buildList {
+        if (perche != null) add(perche)
+        if (partiti.isEmpty() && perche == null && risposta.isNotBlank()) add(risposta.trim())
+        if (nelCarrello.isNotEmpty()) add("Ho premuto ${nelCarrello.distinct().joinToString(", ")}")
+        if (partiti.isEmpty()) add("Su $sito non ho mandato, pagato o cancellato niente") else {
+            add(partiti.joinToString("; ") { it.frase }.replaceFirstChar { it.uppercase() })
+            add(if (conferma != null) "Il sito dice ${fra(conferma)}" else "Il sito non dà una conferma che riesco a leggere: controlla lì")
+            if (conferma != null && perche == null && risposta.isNotBlank()) add(risposta.trim())
+        }
+        if (aMeta) add("Ciò che ho scritto nei campi è rimasto lì, non è partito")
+        if (rifiutati.isNotEmpty()) add("Non ho premuto ${rifiutati.distinct().joinToString(", ")}: hai detto no")
+    }.joinToString(". ") { it.trimEnd('.') } + "."
+}
