@@ -355,8 +355,9 @@
   }
 
   // La risposta di chi compatta → righe delle ore con le fonti e l'intervallo, memorie con le fonti (le chiavi dei
-  // messaggi citati: il quaderno ne fa il punto del filo, e una riga tolta dall'utente non torna da lì). null se non si
-  // legge: il tratto resta com'è, mai un pezzo perso perché il riassunto non è arrivato.
+  // messaggi citati: il quaderno ne fa il punto del filo, e una riga tolta dall'utente non torna da lì; nessuna citata,
+  // nessuna fonte: «tutto il pezzo» la farebbe sembrare nata da cose nuove). null se non si legge: il tratto resta com'è,
+  // mai un pezzo perso perché il riassunto non è arrivato.
   function leggiRisposta(testo, righe, { id = () => `o${Math.random().toString(36).slice(2, 10)}` } = {}) {
     const j = jsonDi(testo);
     if (!j || typeof j !== 'object' || !Array.isArray(j.ore)) return null;
