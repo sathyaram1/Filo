@@ -66,8 +66,8 @@ test('il segno si mette e si toglie dal tasto destro e dalla segnalazione aperta
   const testata = page.locator('#mgDetailHead .mg-sicurezza-segno');
   await expect(testata).toBeVisible();
   const btn = page.locator('#mgSicurezzaBtn');
-  await expect(btn).toHaveText('Non è un problema di sicurezza');
-  await expect(btn).toHaveAttribute('title', 'Alla chiusura titolo e testo ripulito vanno in bacheca.');
+  await expect(btn).toHaveAccessibleName('Non è un problema di sicurezza');
+  await expect(btn).toHaveAttribute('title', 'Non è un problema di sicurezza. Alla chiusura titolo e testo ripulito vanno in bacheca.');
   for (const t of ['light', 'dark']) {
     await page.evaluate((x) => document.documentElement.setAttribute('data-sn-theme', x), t);
     await page.screenshot({ path: `tests/.shots/manage-sicurezza-${t}.png`, animations: 'disabled' });
