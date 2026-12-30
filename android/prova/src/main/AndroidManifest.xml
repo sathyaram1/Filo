@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:name=".AppDiProva" android:label="Prova delle mani" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
-        <service android:name=".ServizioPassword" android:exported="true" android:permission="android.permission.BIND_AUTOFILL_SERVICE">
-            <intent-filter><action android:name="android.service.autofill.AutofillService" /></intent-filter>
-        </service>
+    <application android:label="Prova delle mani" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <activity android:name=".ApreUnLink" android:exported="true" />
         <!-- singleTask: riaperta da Filo resta sulla schermata in cui era, come fanno le app vere. -->
         <activity android:name=".AttivitaDiProva" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="stateHidden">
             <intent-filter>
