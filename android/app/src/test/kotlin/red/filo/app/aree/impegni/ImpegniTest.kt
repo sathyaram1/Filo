@@ -40,54 +40,10 @@ import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.fai
 import red.filo.app.finti.ModelloFinto
 
-/** Dal messaggio alla proposta, al promemoria, alla notifica. Il modello qui risponde ciò che dice la prova: quanto capisce lo misura BancoDegliImpegniTest. */
+/** Dal messaggio alla proposta, al promemoria, alla notifica. */
 @RunWith(AndroidJUnit4::class)
-class ImpegniTest {
-    private val fuso = TimeZone.getDefault()
-    private val modello = ModelloFinto(emptyList())
-    private lateinit var t: Telefonino
-    private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val avvisi = app.getSystemService(NotificationManager::class.java)
+class ImpegniTest : ConUnTelefono() {
     private val sveglie get() = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
-
-    @Before
-    fun prepara() {
-        qui("Europe/Rome")
-        ciSonoLeMappe()
-        ShadowAlarmManager.setCanScheduleExactAlarms(true)
-        t = Telefonino(modello, il("2026-12-28T10:00"))
-    }
-
-    @After
-    fun chiudi() {
-        t.chiudi()
-        TimeZone.setDefault(fuso)
-    }
-
-    private fun qui(zona: String) = TimeZone.setDefault(TimeZone.getTimeZone(zona))
-
-    private fun ciSonoLeMappe() {
-        val mappe = ComponentName("finta.mappe", "finta.mappe.Mappa")
-        shadowOf(app.packageManager).apply {
-            addActivityIfNotPresent(mappe)
-            addIntentFilterForActivity(mappe, IntentFilter(Intent.ACTION_VIEW).apply { addCategory(Intent.CATEGORY_DEFAULT); addDataScheme("geo") })
-        }
-    }
-
-    /** Arriva un messaggio, e il modello ci legge [impegni]. */
-    private fun messaggio(testo: String, vararg impegni: String, chat: String = "Bruni", quando: Long = t.ora) {
-        t.arriva(testo, chat, quando = quando)
-        modello.pezzi = listOf(Pezzo.Testo("""{"perche":"","impegni":[${impegni.joinToString(",")}]}"""), Pezzo.Fine(ModelloFinto.CONSUMO))
-        t.leggi()
-    }
-
-    private fun letto(cosa: String, giorno: String, ora: String, tipo: String = "nuovo", di: String = "", certa: Boolean = true, parole: String = "", altre: String = "", luogo: String = "", zona: String = "", citta: String = "") =
-        """{"tipo":"$tipo","di":"$di","cosa":"$cosa","giorno":"$giorno","ora":"$ora","certa":$certa,"parole":"$parole","altre":[$altre],"luogo":"$luogo","zona":"$zona","citta":"$citta"}"""
-
-    private fun testi() = t.proposte().map { it.testo }
-    private fun tocca(proposta: String) = runBlocking { t.proposte().first { it.testo == proposta }.alTocco() }
-    private fun suonata() = avvisi.activeNotifications.filter { it.tag?.startsWith("impegno:") == true }
-    private fun azione(nome: String, vararg argomenti: Pair<String, Any>) = runBlocking { t.servizi.aree.azioni.first { it.nome == nome }.fai(JSONObject(argomenti.toMap()), t.ora) }
 
     // --- Dal messaggio al promemoria ---
 
