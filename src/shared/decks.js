@@ -397,10 +397,7 @@
         return String(a.card && a.card.name || '').localeCompare(String(b.card && b.card.name || ''));
       });
     }
-    const canon = view === 'tipo' ? TIPO_ORDINE
-      : view === 'colore' ? COLORE_ORDINE
-      : view === 'cmc' ? ['0', '1', '2', '3', '4', '5', '6', '7+']
-      : [...tagOrder, 'Senza tag'];
+    const canon = GRUPPI[view] || [...tagOrder, 'Senza tag'];
     const names = [...buckets.keys()].sort((a, b) => {
       const ia = canon.indexOf(a); const ib = canon.indexOf(b);
       if (ia >= 0 && ib >= 0) return ia - ib;
