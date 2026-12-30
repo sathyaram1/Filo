@@ -366,7 +366,7 @@ async function esce(a, { pezzo = null, formato = 'originale', modifiche = {}, in
   let id = '';
   const r = await Clip().perLaChat({
     url: a.percorso ? FD().indirizzoDi(a.percorso) : a.url, pezzi: pezzo ? [{ ...pezzo, titolo }] : [], intero, titolo, formato, modifiche,
-    webContents: a.wc, scope: scopeDi(a), suVoce: (v) => { id = v.id; a.inUscita = id; },
+    webContents: a.wc, scope: scopeDi(a), durataMax: Infinity, suVoce: (v) => { id = v.id; a.inUscita = id; },
   });
   if (!r.executed) {
     // La frase può arrivare al modello (perLaChat): qui senza il nome del video, che è di chi l'ha fatto.
