@@ -334,9 +334,9 @@
               ...(s.cartelle || []).map((c, i) => ({ label: `Estrai in ${c.nome}`, nota: c.percorso, onClick: () => estrai({ nomi, dove: i }) }))];
           },
         },
-        {
-          id: 'cerca', nome: 'Cerca', icona: 'search', acceso: () => !campo.hidden, clic: () => { if (!chiudiCerca()) cerca(); },
-          voci: () => [{ label: 'Cerca solo nei nomi', onClick: dove(true) }, ...(s.testi ? [{ label: 'Cerca anche nei testi', onClick: dove(false) }] : [])],
+        cerca: {
+          icona: 'search', acceso: () => !campo.hidden, clic: () => { if (!chiudiCerca()) cerca(); },
+          destro: () => [{ label: 'Cerca solo nei nomi', onClick: dove(true) }, ...(s.testi ? [{ label: 'Cerca anche nei testi', onClick: dove(false) }] : [])],
         },
         {
           id: 'ordina', nome: 'Ordina', icona: 'sort', acceso: () => !!elenco && elenco.ordine() !== 'cartelle',
