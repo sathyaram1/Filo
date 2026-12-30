@@ -207,7 +207,7 @@
     'fiduciaScritta', 'titoloFiducia', 'titoloTogliFiducia', 'reflectFiducia', 'impostaFiducia',
     'caricaAttesiFuori', 'testoStatiAttese', 'attesaBadgeHtml', 'reflectAttese', 'accodaAttese', 'apriCasellaAttese',
     'reflectAssorbite',
-    'apriMenu', 'closeSortMenu',
+    'apriMenu', 'closeSortMenu', 'menuRiga', 'descriviRiga', 'clicSuRiga', 'disegnaNatiFidati',
     'leggiSegno', 'disegnaSegnoTestata', 'aggiornaBottoneSegno', 'chiudiConfermaSegno', 'disegnaSegnoMittente',
     'verdictByName', 'renderThread',
     'openDetail', 'reflectManage', 'setManageMsg', 'setActionMsg', 'openSidebar', 'closeSidebar', 'segnaForma',
