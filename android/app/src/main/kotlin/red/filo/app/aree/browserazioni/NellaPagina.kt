@@ -65,8 +65,8 @@ internal class NellaPagina(motore: () -> String) {
 
     suspend fun scorri(pagina: PaginaGuidata, verso: String): Boolean = fai(pagina, comando("scorri").put("verso", verso))?.optBoolean("ok") == true
 
-    /** → nullo se quel numero non indica più niente. */
-    suspend fun guarda(pagina: PaginaGuidata, rif: Int): Tasto? = fai(pagina, comando("guarda", rif))?.takeIf { it.optBoolean("ok") }?.let { tasto(rif, it) }
+    /** [testo]: ciò che ci si vuole scrivere, se si guarda per quello. → nullo se quel numero non indica più niente. */
+    suspend fun guarda(pagina: PaginaGuidata, rif: Int, testo: String? = null): Tasto? = fai(pagina, comando("guarda", rif).put("testo", testo))?.takeIf { it.optBoolean("ok") }?.let { tasto(rif, it) }
 
     suspend fun premi(pagina: PaginaGuidata, tasto: Tasto): Esito = esito(tasto.rif, fai(pagina, comando("premi", tasto.rif).put("impronta", tasto.impronta)))
 
