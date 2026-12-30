@@ -99,4 +99,16 @@ test('r0 senza modello la frase si legge una volta', async ({ app }) => {
   await page.screenshot({ path: 'tests/.shots/3848-g5-senza-modello.png' });
   const t = await page.evaluate(() => document.body.innerText);
   console.log('TESTO', t.slice(0, 900), '\nVOLTE', (t.match(/preparando il tuo accesso/g) || []).length);
+  const volte = async (n) => { const x = await page.evaluate(() => document.body.innerText); console.log('VOLTE', n, (x.match(/preparando il tuo accesso/g) || []).length); await page.screenshot({ path: `tests/.shots/3848-g5-${n}.png` }); };
+  await page.locator('#input').fill('/echo prova');
+  await page.locator('#input').press('Enter');
+  await page.waitForTimeout(3000);
+  await volte('dopo-terminale');
+  await page.locator('#input').fill('come va?');
+  await page.locator('#input').press('Enter');
+  await page.waitForTimeout(4000);
+  await volte('secondo-messaggio');
+  await page.reload();
+  await page.waitForTimeout(5000);
+  await volte('ricaricata');
 });
