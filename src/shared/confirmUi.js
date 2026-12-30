@@ -778,7 +778,7 @@
       const box = q('.sn-confirm-box');
       return {
         title: (q('.sn-confirm-title') && q('.sn-confirm-title').textContent) || '',
-        text: pezzi.map((n) => (n.nodeType === 1 && n.classList.contains('sn-confirm-quote') ? voci(n) : n.textContent)).join('\n'),
+        text: pezzi.map((n) => (n.nodeType === 1 && n.classList.contains('sn-confirm-quote') ? voci(n) : n.value ?? n.textContent)).join('\n'),
         citazioni: quote.map(voci),
         // Per ogni voce dei riquadri: quante righe occupa a schermo, se è tagliata e dove puntare per il suo hover (#1317).
         vociAVista: quote.flatMap((n) => Array.from(n.children)).map((c) => {
