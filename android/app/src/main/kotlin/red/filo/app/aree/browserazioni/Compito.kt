@@ -318,7 +318,8 @@ internal class Compito(
 
     // ---- La pagina
 
-    private fun dato(testo: String) = inBusta(testo, codiceDellaBusta(servizi.impostazioni, "sito"))
+    /** Ciò che il modello riceve di una pagina passa tutto di qui: un codice può stare anche nel titolo o nell'indirizzo. */
+    private fun dato(testo: String) = inBusta(pagina!!.daMandare(testo), codiceDellaBusta(servizi.impostazioni, "sito"))
 
     /** Finché carica non si legge e non si tocca, e finché il sito aspetta una risposta dell'utente nemmeno. */
     private suspend fun assesta() {
