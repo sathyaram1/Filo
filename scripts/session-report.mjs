@@ -819,6 +819,10 @@ export async function analizzaRighe(righe, { role = '', ticket = '', since = '',
         if (b.is_error === true && /timed out/i.test(testoDi(b.content).split('\n')[0])) rep.tools.timeouts += 1;
         if (b.is_error === true) rep.tools.errors += 1;
         const chiamata = chiamate.get(b.tool_use_id) || { nome: '_', cosa: '', firma: '' };
+        if (chiamata.vietati && chiamata.vietati.length && rifiutataDaUnGancio(chiamata.nome, testoDi(b.content), b.is_error)) {
+          contaVietati(chiamata.vietati, -1);
+          chiamata.vietati = [];
+        }
         if (b.is_error === true) {
           const voce = { strumento: chiamata.nome, ...(chiamata.cosa ? { cosa: chiamata.cosa } : {}), errore: rigaErrore(b.content), dopo: '' };
           rep.falliti.push(voce);
