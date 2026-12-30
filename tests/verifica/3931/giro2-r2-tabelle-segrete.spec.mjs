@@ -17,12 +17,12 @@ function resta(testo, pezzi) {
   for (const fuori of cancelli(testo)) for (const s of pezzi) expect.soft(fuori, testo).toContain(s);
 }
 
-test('r1 dopo una riga vuota, una password col separatore non fa uscire sé stessa e quelle sotto', () => {
+test('r2dopo una riga vuota, una password col separatore non fa uscire sé stessa e quelle sotto', () => {
   via('utente;password\nmario;hunter22\n\nluca;Tuli!pano;88\nanna;Gatto!77\npaolo;Mela!99', ['hunter22', 'Tuli!pano', 'Gatto!77', 'Mela!99']);
   via('sito;utente;password\na.it;mario;hunter22\n\nb.it;luca\nc.it;anna;Gatto!77', ['hunter22', 'Gatto!77']);
 });
 
-test('r1 un titolo o una nota fra le righe non fa uscire le password sotto', () => {
+test('r2un titolo o una nota fra le righe non fa uscire le password sotto', () => {
   via('utente,password\nmario,sunflower\n## Ufficio\nluca,bluebird\nanna,tulipano', ['sunflower', 'bluebird', 'tulipano']);
   via('sito;utente;password\na.it;mario;hunter22\n\nCasa\nb.it;luca;sunflower', ['hunter22', 'sunflower']);
   via('utente;password\nmario;hunter22\nCasa\n\nluca;Gatto!77', ['hunter22', 'Gatto!77']);
