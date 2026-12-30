@@ -9,7 +9,7 @@ import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs'
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { createServer } from 'node:http';
 
-const SANITA = 'sanita-di-prova.test';
+const SANITA = 'fascicolosanitario.regione-di-prova.test';
 const POSTA = 'posta-di-prova.test';
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -34,13 +34,12 @@ async function modelliFinti(app) {
 }
 const immaginiMandate = (app) => app.evaluate(() => globalThis.__mandato.filter((m) => m.includes('image_url')).length);
 
-// Una pagina col suo nome da internet: l'elenco di serie si allunga di un sito di prova per categoria.
+// Una pagina col suo nome da internet: la posta di prova va nell'elenco di serie, la sanità si riconosce dal nome.
 async function siteDiProva(app) {
-  await app.evaluate(({}, { SANITA, POSTA }) => {
+  await app.evaluate(({}, { POSTA }) => {
     const P = globalThis.SN_PAGINE_DELICATE.PREDEFINITI;
-    if (!P.sanita.includes(SANITA)) P.sanita.push(SANITA);
     if (!P.posta.includes(POSTA)) P.posta.push(POSTA);
-  }, { SANITA, POSTA });
+  }, { POSTA });
 }
 const CON_IMMAGINE = `<!doctype html><html><head><title>Referto</title></head><body style="margin:0;padding:40px">
   <img id="foto" src="${PNG}" style="width:160px;height:120px;display:block"><p>Esito delle analisi</p></body></html>`;
