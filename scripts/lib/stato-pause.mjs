@@ -201,8 +201,10 @@ function numeriDelConto(c) {
   // Nella storia chi tiene un posto è già una riga senza battito (pacemaker.contoDellaStoria).
   const chi = (Array.isArray(c.chi) ? c.chi : []).map((l) => (typeof l === 'string' ? unaRiga(l)
     : `${unaRiga(l && (l.numero || l.risorsa)) || '?'}${l && l.ruolo ? ` ${unaRiga(l.ruolo)}` : ''}, battito ${istanteIso(l && l.battitoMs)}`));
-  const attese = (Array.isArray(c.attese) ? c.attese : []).map((a) => `${unaRiga(a && a.account) || '?'}${a && a.numero ? ` #${unaRiga(a.numero).replace(/^#/, '')}` : ''} accesa ${istanteIso(a && a.ms)}`);
+  const attese = (Array.isArray(c.attese) ? c.attese : []).map((a) => `${unaRiga(a && a.account) || '?'}${a && a.voce ? ` ${unaRiga(a.voce)}` : ''}${a && a.numero ? ` #${unaRiga(a.numero).replace(/^#/, '')}` : ''} accesa ${istanteIso(a && a.ms)}`);
   const elenco = (xs) => (xs.length ? ` (${xs.join('; ')})` : '');
+  const sonda = (Array.isArray(c.sonda) ? c.sonda : []).map((a) => `${unaRiga(a && a.account) || '?'} accesa ${istanteIso(a && a.ms)}`);
+  const suoi = c.suoi && typeof c.suoi === 'object' ? c.suoi : null;
   return `al lavoro ${n(c.alLavoro)}${elenco(chi)}; `
     + `fra due biglietti ${n(c.traBiglietti)}${Number(c.traBiglietti) ? ` (rilascio ${istanteIso(c.rilascioMs)})` : ''}; in viaggio ${n(c.inViaggio)}${elenco(attese)}; `
     + `N ${n(c.n)}, posti di N ${n(c.postiN)} (priorità 3 pronte ${n(c.urgenti)}, passano N al lavoro o in viaggio ${n(c.urgentiVive)})`
