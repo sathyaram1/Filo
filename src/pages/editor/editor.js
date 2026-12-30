@@ -3800,11 +3800,13 @@
     else document.documentElement.dataset.filoCtrlZ = a.ctrlZ;
     chiediTasti(false);
   }
-  window.addEventListener('keydown', (e) => {
-    if (!ascolto || e.target !== ascolto.el || !(e.ctrlKey || e.metaKey || e.altKey || TASTI.tastoFunzione(e))) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if (e.isComposing || e.repeat) return;
+  window.addEventListener('keydown', (ev) => {
+    const e = conAltGr(ev);
+    SIMBOLI.impara(e);
+    if (!ascolto || ev.target !== ascolto.el || !(e.ctrlKey || e.metaKey || e.altKey || TASTI.tastoFunzione(e))) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    if (ev.isComposing || ev.repeat) return;
     ascolto.premuto(e);
   }, true);
   window.addEventListener('keyup', (e) => { if (ascolto && e.target === ascolto.el) ascolto.lasciato(e); }, true);
