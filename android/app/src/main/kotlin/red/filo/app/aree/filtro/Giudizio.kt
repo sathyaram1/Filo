@@ -143,8 +143,8 @@ class Giudice(private val servizi: Servizi) {
             val stato = stati[riga.id]?.takeIf { it.siChiede } ?: return@mapNotNull null
             val fonte = fonteDaZittire(riga).chiave
             // Un esempio porta fuori il testo quanto la notifica da giudicare: nella stessa chat può averlo scritto chi non va mandato fuori.
-            val prima = recenti[riga.pacchetto].orEmpty().filter { it.id != riga.id && it.quando <= riga.quando && (soloDel == null || it.giorno == soloDel) && fonteDaZittire(it).chiave == fonte && regole.stato(it, adesso) is Stato.Giudica }
-            DaGiudicare(riga, stato.condizione, prima)
+            val prima = recenti[riga.pacchetto].orEmpty().filter { it.id != riga.id && it.quando <= riga.quando && (soloDel == null || it.giorno == soloDel) && fonteDaZittire(it).chiave == fonte && regole.stato(it, adesso).siChiede }
+            DaGiudicare(riga, (stato as? Stato.Giudica)?.condizione, prima)
         }, stati)
     }
 
