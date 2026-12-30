@@ -68,7 +68,15 @@
     // L'incolla lungo allarga la selezione fino in fondo al blocco, e Chrome annullando riseleziona quella: la lettera
     // dopo cancellava testo che l'utente non aveva scelto (#3380.2). Il passo si riconosce da un nodo che è entrato con lui.
     const incollati = [];
-    const punto = () => { const s = global.getSelection(); return [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset]; };
+    // Un posto contato fra i figli di un titolo Chrome lo sbaglia quando la freccia che lo chiude si rifà: si tiene il
+    // testo, o l'a capo, che gli sta accanto.
+    function posto(n, i) {
+      const dopo = n.nodeType === 1 && n.childNodes[i];
+      if (dopo && /^(#text|BR|IMG)$/.test(dopo.nodeName)) return [dopo, 0];
+      const prima = n.nodeType === 1 && n.childNodes[i - 1];
+      return prima && prima.nodeType === 3 ? [prima, prima.length] : [n, i];
+    }
+    const punto = () => { const s = global.getSelection(); return [...posto(s.anchorNode, s.anchorOffset), ...posto(s.focusNode, s.focusOffset)]; };
     function torna([a, ai, f, fi]) {
       const sta = (n, i) => docEl.contains(n) && i <= (n.nodeType === 3 ? n.length : n.childNodes.length);
       if (sta(a, ai) && sta(f, fi)) global.getSelection().setBaseAndExtent(a, ai, f, fi);
