@@ -772,17 +772,22 @@
     h.addEventListener('blur', alBlur);
     h.addEventListener('keydown', tasti);
   }
-  async function rinomina(nome, { esatto = false, muto = false } = {}) {
-    const r = await manda({ type: MSG.LETTORE_AUDIO_RINOMINA, id: d.id, nome, esatto });
+  // `id`: il file del nome scritto, anche se intanto è partito il brano dopo.
+  async function rinomina(nome, { id = d.id, esatto = false, muto = false } = {}) {
+    const r = await manda({ type: MSG.LETTORE_AUDIO_RINOMINA, id, nome, esatto });
     if (!r || !r.ok) { A.avviso((r && r.frase) || 'Non sono riuscito a rinominarlo.'); return false; }
-    d.nome = r.nome;
-    if (r.percorso) d.percorso = r.percorso;
-    mostraTitolo();
+    if (d.id === id) {
+      d.nome = r.nome;
+      if (r.percorso) d.percorso = r.percorso;
+      mostraTitolo();
+      racconta();
+    }
     leggiCoda();
-    racconta();
     if (muto || r.nome === r.prima) return true;
-    const g = pila.fai({ fa() { if (this.fatta) rinomina(r.nome, { esatto: true, muto: true }); this.fatta = true; }, disfa: () => rinomina(r.prima, { esatto: true, muto: true }) });
-    A.avviso(`Ora il file si chiama «${r.nome}».`, { label: 'Annulla', fn: () => pila.annulla(g) });
+    const torna = () => rinomina(r.prima, { id, esatto: true, muto: true });
+    const g = { fa() { if (this.fatta) rinomina(r.nome, { id, esatto: true, muto: true }); this.fatta = true; }, disfa: torna };
+    if (d.id === id) pila.fai(g);
+    A.avviso(`Ora il file si chiama «${r.nome}».`, { label: 'Annulla', fn: () => pila.annulla(g) || torna() });
     return true;
   }
   $('titolo').addEventListener('click', modificaTitolo);
