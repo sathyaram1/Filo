@@ -153,7 +153,7 @@ test('sugli elenchi veri: due righe aggiunte nello stesso punto dei messaggi', (
   const righe = base.split('\n');
   const i = righe.findIndex((r) => /^\s+SAVE_LINK:/.test(r));
   const con = (riga) => [...righe.slice(0, i + 1), riga, ...righe.slice(i + 1)].join('\n');
-  const r = E.uniscaElenco({ file: MSG, base, main: con("    PROVA_DI_MAIN: 'prova_di_main',"), ramo: con("    PROVA_DEL_RAMO: 'prova_del_ramo',") });
+  const r = E.uniscaElenco({ file: PARTE, base, main: con("    PROVA_DI_MAIN: 'prova_di_main',"), ramo: con("    PROVA_DEL_RAMO: 'prova_del_ramo',") });
   assert.equal(r.ok, true, r.motivo);
   assert.deepEqual(r.src.split('\n').slice(i + 1, i + 3), ["    PROVA_DI_MAIN: 'prova_di_main',", "    PROVA_DEL_RAMO: 'prova_del_ramo',"]);
   assert.equal(r.src.split('\n').length, righe.length + 2);
