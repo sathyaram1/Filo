@@ -283,7 +283,7 @@ test('dalla chat una GIF animata oltre i 4 MB parte ferma, e la conferma e il mo
 
   await expect.poll(async () => (await depositati(app)).length, { timeout: 15_000 }).toBe(1);
   expect((await depositati(app))[0].images).toHaveLength(1);
-  expect(await esitoAlModello(app)).toMatch(/partita con 1 allegato; GIF partita ferma[^\n]*menu-che-trema\.gif/);
+  await expect.poll(() => esitoAlModello(app), { timeout: 15_000 }).toMatch(/partita con 1 allegato; GIF partita ferma[^\n]*menu-che-trema\.gif/);
   await rimetti(app);
   await ripristina(app);
 });
