@@ -36,9 +36,12 @@ internal class ModelloAnthropic(private val qui: DomandeAFilo) : Modello {
     /** Col posto i modelli li decide l'owner: chi ne chiede uno di questi riceve quello, se c'è, o il suo di partenza. */
     override val offerti get() = if (!qui.rispondeLaChiave) emptyList() else ModelloClaude.entries.map { m -> Offerto(m.name, m.nome, (m.prezzi.ingresso * UN_DOLLARO).toLong(), (m.prezzi.uscita * UN_DOLLARO).toLong()) }
 
-    /** I blocchi com'erano, per la prima azione di ognuno: Anthropic li rivuole intatti insieme all'esito. */
+    /**
+     * I blocchi com'erano, per la prima azione di ognuno: Anthropic li rivuole intatti insieme all'esito, per tutta la conversazione.
+     * La più lunga è un lavoro in un sito, che va avanti finché l'utente dice «Continua».
+     */
     private val interi = Collections.synchronizedMap(object : LinkedHashMap<String, JSONArray>() {
-        override fun removeEldestEntry(eldest: Map.Entry<String, JSONArray>) = size > 50
+        override fun removeEldestEntry(eldest: Map.Entry<String, JSONArray>) = size > 500
     })
 
     override fun chiedi(richiesta: Richiesta): Flow<Pezzo> = flow {
