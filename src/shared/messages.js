@@ -610,7 +610,7 @@
     SFONDO_A_PAROLE: 'sfondo_a_parole',             // solo pagine di Filo (#3498): { testo } o { azione } confermata → { ok, immagini, avviso } | { conferma, azione } | { ok: false, frase, immagini }
     // Il lettore audio (#3492): solo pagine di Filo, tranne APRI (dal tasto destro di un sito, dopo la scelta nel menu).
     LETTORE_AUDIO_LEGGI: 'lettore_audio_leggi',         // { id } → { ok, nome, percorso, stato, etichette, parti, impostazioni… }
-    LETTORE_AUDIO_SALVA: 'lettore_audio_salva',         // { id, cambi } → { ok }
+    LETTORE_AUDIO_SALVA: 'lettore_audio_salva',         // { id, cambi } → { ok }; segni: { togli, metti }, il resto valori interi
     LETTORE_AUDIO_DIMENTICA: 'lettore_audio_dimentica', // { id, annulla? } → { ok, stato? }: testo, segni, ripetizione e punto
     LETTORE_AUDIO_RINOMINA: 'lettore_audio_rinomina',   // { id, nome, esatto? } → { ok, nome, prima } | { ok: false, frase }
     LETTORE_AUDIO_CARTELLA: 'lettore_audio_cartella',   // { id, scelte? } → { ok, brani, tipi, scelte }
