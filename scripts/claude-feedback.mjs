@@ -157,16 +157,16 @@ export function exitCodeForError(err) {
 export { PRIORITA_AMMESSE, parsePriorita };
 
 /**
- * Cosa il feedback porta del biglietto della sessione `b`. PURA. Uno sporco rimasto solo in locale il server non lo
- * vede, e `nonFidato` porta scritti di chi non è fidato (SPEC-DOMANDE § 1.3): lì il biglietto va per il solo segno
- * riservato, che non dà fiducia. Il segno rimasto sul PC si dichiara: il server ancora non ce l'ha (#2027.4).
+ * Cosa il feedback porta del biglietto della sessione `b`. PURA. Un testo forse non fidato rimasto solo in locale il
+ * server non lo vede, e `nonFidato` porta scritti di chi non è fidato (SPEC-DOMANDE § 1.3): lì il biglietto va per il
+ * solo segno riservato, che non dà fiducia. Col web rimasto in locale il biglietto non parte: darebbe il segno
+ * dell'owner (#4388). Il segno riservato che il server non può leggere si dichiara (#2027.4).
  */
 export function campiDelBiglietto(b, { nonFidato = '' } = {}) {
   if (!b || !b.fp) return {};
-  return Object.assign(
-    b.inAttesa || nonFidato ? { bigliettoDelSegno: b.fp } : { bigliettoLocale: b.fp },
-    b.riservatoInAttesa ? { riservatoDichiarato: true } : {},
-  );
+  if (b.inAttesa || nonFidato) return Object.assign({ bigliettoDelSegno: b.fp }, b.riservatoInAttesa ? { riservatoDichiarato: true } : {});
+  if (b.esterneInAttesa) return b.riservatoInAttesa || !b.stato || b.stato.riservato === true ? { riservatoDichiarato: true } : {};
+  return Object.assign({ bigliettoLocale: b.fp }, b.riservatoInAttesa ? { riservatoDichiarato: true } : {});
 }
 
 /**
