@@ -128,7 +128,7 @@
       fila.appendChild(b);
     }
 
-    const s = bottone(classe, 'Segnala', 'Di\' a chi fa Filo che questo no è sbagliato: prima leggi cosa parte');
+    const s = bottone(classe, 'Segnala', 'Di\' a chi fa Filo che questo no è sbagliato: prima leggi e correggi cosa parte');
     s.dataset.segnala = '1';
     const fatta = () => { s.textContent = 'Segnalato'; s.title = 'La ritrovi fra le tue segnalazioni'; s.disabled = true; };
     if (segnalati().includes(impronta(d))) fatta();
