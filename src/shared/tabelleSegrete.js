@@ -168,8 +168,8 @@
     // Cos'è la riga sotto: `riga` di valori, `altro` (un titolo, una nota, una frase) o `fine`. Nel dubbio la tabella
     // continua: chiusa per sbaglio, lascia uscire le password di tutte le righe dopo, e una riga vuota, un titolo o una
     // password col separatore dentro non bastano. La chiudono un'altra intestazione (dopo un'interruzione, o con la
-    // password in un'altra colonna: «user,user» può essere una riga di valori) e, dopo un'interruzione, una riga di
-    // un'altra misura dove niente ha la forma di una password.
+    // password in un'altra colonna: «user,user» può essere una riga di valori) e, dopo un'interruzione, una riga più
+    // larga dove niente ha la forma di una password.
     function cosaE(celle, tab, interrotta) {
       if (celle.length === 1) return !interrotta && !/\s/.test(celle[0].v.trim()) && conLaForma(celle[0].v) ? 'riga' : 'altro';
       if (celle.every((c) => nomeDiColonna(c.v)) && (interrotta || celle.some((c, k) => colonnaSegreta(c.v, { csv: true }) && !tab.colonne.some(({ i }) => i === k)))) return 'fine';
