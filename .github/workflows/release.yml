@@ -1112,10 +1112,11 @@ jobs:
         id: istruzioni
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
         shell: bash
         run: |
           set -e
-          gh release upload "${{ steps.bersaglio.outputs.versione }}" \
+          gh release upload "$VERSIONE" \
             "build/Se-Filo-non-si-apre-Linux.txt" \
             --repo "${{ github.repository }}" --clobber
 
