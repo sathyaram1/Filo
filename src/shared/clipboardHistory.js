@@ -145,5 +145,5 @@
     return testo;
   }
 
-  global.SN_CLIPBOARD = { SEGNAPOSTO, chiave, normalizza, etichetta, descrizioneVera, miniatura, origine, peso, entroITetti, testoConferma };
+  global.SN_CLIPBOARD = { SEGNAPOSTO, chiave, normalizza, etichetta, descrizioneVera, miniatureInFila, origine, peso, entroITetti, testoConferma };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
