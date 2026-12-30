@@ -414,7 +414,7 @@
       const wrap = document.createElement('div');
       wrap.className = 'sn-fb-thumb';
       nodi.set(img, wrap);
-      const togli = () => { images.splice(images.indexOf(img), 1); immaginiSegnate.delete(img); ultimoDetto = ''; bumpSubmissionId(); renderThumbs(); mostraConto(); };
+      const togli = () => { images.splice(images.indexOf(img), 1); immaginiSegnate.delete(img); ultimoDetto = ''; bumpSubmissionId(); renderThumbs(); aggiornaStato(); };
       if (img.attesa) {
         wrap.classList.add('sn-fb-thumb--attesa');
         wrap.title = img.name || 'immagine';
