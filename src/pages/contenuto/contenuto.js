@@ -352,9 +352,9 @@
 
   // L'Aiuto aperto occupa il bordo destro: la colonna gli sta accanto, e la pagina fa posto a tutti e due.
   const html = document.documentElement;
-  const aiuto = () => document.querySelector('html > .sn-sidebar');
+  const pannelloAiuto = () => document.querySelector('html > .sn-sidebar');
   function faiPosto() {
-    const a = aiuto();
+    const a = pannelloAiuto();
     const r = a && !a.classList.contains('sn-sidebar-nascosta') && !a.classList.contains('sn-sidebar-collapsed') ? a.getBoundingClientRect() : null;
     const largo = r && r.width && r.right > window.innerWidth - 420 ? Math.max(0, window.innerWidth - r.left + 4) : 0;
     html.style.setProperty('--cs-destra', `${Math.round(largo)}px`);
