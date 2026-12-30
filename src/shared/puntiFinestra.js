@@ -15,8 +15,9 @@
   function posa(el, x, y, margine = 4) {
     const z = zoom(el);
     const { w, h } = misura(el);
-    el.style.left = `${Math.max(margine, Math.min(x, global.innerWidth - w - margine)) / z}px`;
-    el.style.top = `${Math.max(margine, Math.min(y, global.innerHeight - h - margine)) / z}px`;
+    const vista = el.ownerDocument.defaultView || global;
+    el.style.left = `${Math.max(margine, Math.min(x, vista.innerWidth - w - margine)) / z}px`;
+    el.style.top = `${Math.max(margine, Math.min(y, vista.innerHeight - h - margine)) / z}px`;
   }
 
   // Per ciò che ricalca una cosa già sullo schermo (una cornice, un velo, una tela): dentro `el`, già nella pagina, un px
