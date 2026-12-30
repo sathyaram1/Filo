@@ -12,6 +12,7 @@
       version: '0.3.66', date: '2026-12-30',
       fixes: [
         { testo: 'In «Invia feedback» puoi lasciare le foto e premere subito «Invia»: Filo finisce di prepararle, ti dice a quale è arrivato e poi le manda. Prima partiva solo il testo. Se una GIF animata pesa troppo e parte ferma, ora lo leggi prima dell\'OK anche nella chat e nell\'Aiuto.', segnalazione: 1664 },
+        { testo: 'Se affianchi la finestra di Filo a mezzo schermo mentre scrivi nell\'Aiuto, in una traduzione o in «Invia feedback», il riquadro resta in vista e continui a scriverci. Prima finiva fuori dalla finestra.', segnalazione: 1509 },
       ],
     },
     {
