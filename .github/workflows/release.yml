@@ -539,6 +539,47 @@ jobs:
         # conta da li').
         run: gh release edit "${{ steps.bump.outputs.version }}" --draft=false --latest --target "${{ steps.applica.outputs.sha }}"
 
+      # Le impronte che Filo confronta prima di installare le tiene il server (#1501), che rifiuta le bozze: quindi dopo
+      # la pubblicazione. Un rifiuto non ferma il lavoro: con lui rosso Mac e Linux non partirebbero.
+      - name: Registra le impronte dei file sul server
+        if: steps.check.outputs.should_release == 'true'
+        id: ancora
+        continue-on-error: true
+        env:
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          VERSIONE: ${{ steps.bump.outputs.version }}
+        shell: bash
+        run: |
+          set -e
+          git show "${GITHUB_SHA}:scripts/release-ancora.mjs" > "${RUNNER_TEMP}/release-ancora.mjs"
+          node "${RUNNER_TEMP}/release-ancora.mjs" --piattaforma Windows --cartella dist --versione "$VERSIONE"
+
+      # Negli esiti c'e' solo il passo fallito: per intero porterebbero anche il token dell'app di pubblicazione.
+      - name: Impronte non registrate - apri un feedback (la release resta)
+        if: steps.check.outputs.should_release == 'true' && steps.ancora.outcome == 'failure'
+        continue-on-error: true
+        env:
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          PIATTAFORMA: Windows
+          VERSIONE: ${{ steps.bump.outputs.version }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ESECUZIONE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ESITI: '{"ancora":{"outcome":"failure"}}'
+        shell: bash
+        run: |
+          set -e
+          mkdir -p "${RUNNER_TEMP}/allarme"
+          for F in release-platform-alarm build-alarm release-pagina release-impronte; do
+            git show "${GITHUB_SHA}:scripts/${F}.mjs" > "${RUNNER_TEMP}/allarme/${F}.mjs"
+          done
+          for ATTESA in 15 30 0; do
+            if node "${RUNNER_TEMP}/allarme/release-platform-alarm.mjs"; then exit 0; fi
+            if [ "$ATTESA" -gt 0 ]; then sleep "$ATTESA"; fi
+          done
+          echo "::error::le impronte di ${VERSIONE} per Windows non sono registrate e l'avviso non e' partito: chi ha gia' Filo non riceve questa versione."
+          exit 1
+
       # La suite completa di questo commit già verde: la versione esce segnata «stabile» (#2501). Altrimenti la segna
       # suite.yml, con la corsa che chiede `suite-della-versione`. Un segno che non riesce non tocca una versione già uscita.
       - name: Segna stabile, se la suite completa di questo commit e' verde
