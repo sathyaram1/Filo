@@ -832,7 +832,7 @@ async function wifi(q, aiuti) {
   }
   if (!r.ok) {
     const extra = rete.nuova && r.errore === 'nuova-non-collegata' && rete.chiedePassword ? { servePassword: true } : {};
-    return { ...fallito(r.errore, { ...q, nome: rete.nome }), rete: rete.nome, accesoPrima: acceso, ...extra };
+    return { ...male(r.errore), accesoPrima: acceso, ...extra };
   }
   annunciaCambio({ wifi: { acceso: true } });
   // Una rete aperta può avere davanti la sua pagina d'accesso: si apre in una scheda, e l'esito lo dice.
