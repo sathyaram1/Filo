@@ -9,27 +9,31 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import red.filo.app.comune.RIFIUTI
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaImpegno
 import red.filo.app.comune.archivio.RigaScelta
 import red.filo.app.comune.contratti.Allegato
-import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.CosaTrascinabile
-import red.filo.app.comune.contratti.Disfa
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Proposta
 import red.filo.app.comune.contratti.Proposta.Ordine
-import red.filo.app.comune.contratti.RIMETTI
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.davanti
+import red.filo.app.comune.inOre
+import red.filo.app.comune.rifiuta
+import red.filo.app.comune.spento
 
 /** I no alle proposte. La casa non mostra ciò che è spento, e qui non lo si prepara nemmeno: nel filo ci arriverebbe lo stesso. */
 internal class Rifiuti(private val servizi: Servizi, private val adesso: () -> Long) {
