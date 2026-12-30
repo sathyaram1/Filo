@@ -50,6 +50,12 @@ interface FiltroDelleNotifiche {
 
     /** Falso se l'utente ha detto di non mandarne fuori il testo: allora non si porta nemmeno sulla barra. */
     fun siPuoChiedere(riga: RigaNotifica): Boolean
+
+    /** Se il filtro è acceso. */
+    val lavora: Flow<Boolean>
+
+    /** Rumore già noto prima di quel momento: Filo o l'utente avevano già tolto il suono a chi l'ha mandata. */
+    fun giaNota(riga: RigaNotifica, prima: Long): Boolean
 }
 
 /** L'esito come si legge accanto a una notifica. */
