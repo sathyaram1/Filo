@@ -1,8 +1,9 @@
 // Client Scryfall per il deck builder e il commander: la pagina non parla mai con Scryfall
 // direttamente, così rate limit e cache restano condivisi fra tutte le superfici.
 
-const { soloFilo } = require('./origine');
+const { soloFilo, daFilo } = require('./origine');
 const creaChatDeiMazzi = require('../chatDeiMazzi');
+const Esporta = require('../deckEsporta');
 const { JUDGE_MAX_CARDS } = require('../chatDeiMazziStrumenti');
 require('../../../shared/numeri.js');
 
