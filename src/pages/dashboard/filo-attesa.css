@@ -188,7 +188,7 @@
   position: fixed;
   z-index: 30;
   pointer-events: none;
-  max-width: 60vw;
+  max-width: calc(60vw / var(--sn-zoom, 1));
   width: max-content;
   overflow-wrap: anywhere;
   background: var(--dash-ink);
