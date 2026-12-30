@@ -539,6 +539,30 @@ test('sporca col server giù: lo sporco resta annotato, il biglietto vale sporco
   } finally { togliCartella(dir); }
 });
 
+test('#4388: il web lascia fidata la sessione anche col server giù, ma da lì non parte il biglietto; un feedback non fidato ferma la scrittura', async () => {
+  const dir = repo();
+  try {
+    const s = server({ [SEGRETO('a')]: { fiducia: 'fidato' } });
+    const opz = (deps) => ({ env: { CLAUDE_CODE_SESSION_ID: 'a' }, cwd: dir, deps });
+    scriviBiglietto(dir, 'a', SEGRETO('a'), FP('1'));
+    assert.deepEqual(await B.perScrivere(opz(s.deps)), { segreto: SEGRETO('a'), motivo: '' });
+    await B.sporca('WebFetch (esempio.it)', { ...opz(senzaSporca(s)), radici: ['web:https://esempio.it/'] });
+    const b = await B.trovaBiglietto(opz(senzaSporca(s)));
+    assert.deepEqual([b.fiducia, b.inAttesa, b.esterneInAttesa], ['fidato', undefined, 1]);
+    const p = await B.perScrivere(opz(senzaSporca(s)));
+    assert.equal(p.segreto, '', 'col biglietto il server gli darebbe il segno dell’owner');
+    assert.match(p.motivo, /non vale come scritto dall’owner/);
+    // Il server torna: riceve la lettura, e il biglietto riparte con le scritture.
+    assert.deepEqual(await B.perScrivere(opz(s.deps)), { segreto: SEGRETO('a'), motivo: '' });
+    assert.deepEqual([s.biglietti[SEGRETO('a')].fiducia, s.biglietti[SEGRETO('a')].lettureEsterne], ['fidato', true]);
+    // Senza biglietto lo scritto nascerebbe fidato: con un testo non fidato in attesa non si scrive.
+    await B.sporca('letto #8', { ...opz(senzaSporca(s)), letti: LETTI });
+    await assert.rejects(B.perScrivere(opz(senzaSporca(s))), /Non ho scritto niente/);
+    assert.equal((await B.perScrivere(opz(s.deps))).segreto, SEGRETO('a'));
+    assert.equal(s.biglietti[SEGRETO('a')].fiducia, 'non_fidato');
+  } finally { togliCartella(dir); }
+});
+
 test('sporca: se non riesce nemmeno ad annotare, il motivo va al server lo stesso', async () => {
   const dir = repo();
   try {
