@@ -68,8 +68,9 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, portachiavi = null, 
 
   async function leggi() {
     const f = percorso();
-    if (!f) return null;
+    if (!f || (portachiavi && !portachiavi.disponibile())) return null;
     const mio = giro;
+    let sua = null;
     const righe = new Map();
     let testa = null;
     let viste = 0;
