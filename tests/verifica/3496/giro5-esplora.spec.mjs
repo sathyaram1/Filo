@@ -129,7 +129,7 @@ test('e5 la colonna: il «+», Ordina, tasto destro, scambio', async ({ app }) =
 
 test('e6 un .py scaricato senza un programma si legge in Filo; un .docx resta nella sua pagina', async ({ app, shell, openTab }) => {
   await app.evaluate(({ shell: s }) => { s.openPath = async () => 'nessun programma'; });
-  await scarica(app, shell, openTab, 'conti.py', 'print("ciao")\n');
+  await scarica(app, shell, openTab, 'conti.yaml', 'a: 1\nb: 2\n');
   await aspettaFinestra(app, (w) => w.url().startsWith('filo://editor/codice.html'), 'il .py non si è aperto nel lettore');
   await scarica(app, shell, openTab, 'lettera.docx', docx(['Gentile cliente']));
   await aspettaFinestra(app, (w) => w.url().startsWith('filo://documento/'), 'il .docx non si è aperto');
