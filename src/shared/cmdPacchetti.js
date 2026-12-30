@@ -231,7 +231,7 @@
       if (!capita || (altraParola && (sub ? sub === 'config' : recente || fa(sue, v)))) out[sub ? 'ignotaDopo' : 'ignota'] = true;
       // Dopo il sotto-comando, per un npm che non la conosce il valore è un altro argomento. `list -w cartella/pacchetto`
       // è la forma di sempre: `utente/progetto` conta solo dove npm lo andrebbe a cercare.
-      if (altraParola && sub && eIndirizzo(CATALOGO[prog], v) && (INDIRIZZO.test(v) || /^(?:view|show)$/.test(sub))) out.contatta = true;
+      if (altraParola && sub && eIndirizzo(CATALOGO[prog], v) && altrove(v) && (INDIRIZZO.test(v) || /^(?:view|show)$/.test(sub))) out.contatta = true;
       if (conValore && !attaccato && capita) i += 1;
     }
     return out;
