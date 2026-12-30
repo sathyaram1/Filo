@@ -34,8 +34,8 @@ internal class ApriMappe(telefono: Telefono) : AzioneDelTelefono(telefono) {
 
     override suspend fun fai(argomenti: JSONObject): EsitoAzione {
         val meta = argomenti.testo("meta") ?: return EsitoAzione.NonRiuscita("Dove? Scrivi l'indirizzo o il nome del posto")
-        val mappe = Intent(Intent.ACTION_VIEW, "geo:0,0?q=${Uri.encode(meta)}".toUri())
-        val aperto = telefono.apri(mappe, Intent(Intent.ACTION_VIEW, "https://www.google.com/maps/search/?api=1&query=${Uri.encode(meta)}".toUri()))
+        val strade = versoLeMappe(meta)
+        val aperto = telefono.apri(*strade.toTypedArray())
             ?: return EsitoAzione.NonRiuscita("Su questo telefono non c'è un'app di mappe né un browser")
         val riapri = argomenti.seguito("Apri", resta = true)
         return EsitoAzione.Fatta(if (aperto === mappe) "Aperte le mappe su: $meta" else "Aperta la mappa nel browser su: $meta", tocco = riapri, seguiti = listOf(riapri))
