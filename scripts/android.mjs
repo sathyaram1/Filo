@@ -17,7 +17,6 @@ import {
 } from './lib/android-deposito.mjs';
 import { provaRiavvio } from './lib/android-riavvio.mjs';
 import { TRACCE, tracceVietate } from './lib/android-edizioni.mjs';
-import { portaVetrina } from './lib/android-vetrina.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROGETTO = join(ROOT, CARTELLA);
