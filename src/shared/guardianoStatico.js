@@ -427,7 +427,7 @@
   // cambiarla («devo cambiare la password in PayPal», «il cambio della password in …», «update the password in …»), dopo
   // «una password a …», chi la sostituisce con qualcos'altro («… con FaceID») e chi la reimposta a qualcuno («… a mario.rossi»).
   const UN_NOME = '[ \\t]+[A-Za-zÀ-ÿ]+(?:[.\'’-][A-Za-zÀ-ÿ]+)*[.,;:?!)]*(?=[\\s|]|$)';
-  const CHIEDE_DI_CAMBIARE = `(?:${ALL_INFINITO}|(?:il|un|del|al|nel|dal)${SP}(?:cambio|reset|ripristino|rinnovo)|(?:la|una|della|alla|nella)${SP}modifica${SP}d(?:i|ella)`
+  const CHIEDE_DI_CAMBIARE = `(?:${ALL_INFINITO}|(?:il|un|del|al|nel|dal)${SP}(?:cambio|reset|ripristino|rinnovo)|(?:cambio|modifica|ripristino|rinnovo)(?=${SP}pass)|(?:la|una|della|alla|nella)${SP}modifica${SP}d(?:i|ella)`
     + '|chang(?:e|ing)|updat(?:e|ing)|replac(?:e|ing)|(?:re)?set(?:ting)?)';
   const PRIMA_DI = (verbo, prep) => `(?<=(?<![A-Za-zÀ-ÿ])(?=${verbo}${SP})[^\\n.!?;]{4,100}(?<![A-Za-zÀ-ÿ])(?:${prep}))`;
   // Un file col suo tipo in fondo («contratto.pdf», «Bilancio2024.xlsx», «.env») dice dove, qualunque verbo ci sia prima.
