@@ -12,6 +12,7 @@ require('../../shared/trascriviMedia.js');
 const { MONDO: MONDO_CONTENT_SCRIPT } = require('../../preload/mondo-esente.js');
 const { safeFetch, leggiTesto, conSegnale } = require('./safe-fetch');
 const { sorveglia, INATTIVITA_MS } = require('./scaricoSorvegliato');
+const { conDecodificatore, entro } = require('./decodificaMedia');
 
 const T = globalThis.SN_TRASCRIVI_MEDIA;
 const A = () => globalThis.SN_CONST.ACTIONS;
