@@ -54,7 +54,7 @@ test('r8: un pezzo di un video che il sito dà solo a chi è entrato si salva', 
   } finally { s.chiudi(); }
 });
 
-test('r10: in un video senza durata scritta la barra porta al punto', async ({ app }) => {
+test('r9: in un video senza durata scritta la barra porta al punto', async ({ app }) => {
   test.setTimeout(90_000);
   const p = await apriCon(app, riunione);
   await dormi(2500);
