@@ -149,7 +149,7 @@
     let y;
     if (punto) {
       x = punto.x;
-      y = punto.y + h > vh - 4 ? punto.y - h : punto.y;
+      y = punto.y + h > global.innerHeight - 4 ? punto.y - h : punto.y;
     } else {
       const r = ancora.getBoundingClientRect();
       x = r.right - w;
