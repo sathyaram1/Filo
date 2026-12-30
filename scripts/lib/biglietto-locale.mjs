@@ -811,23 +811,8 @@ export async function fineSessione({ input = {}, env = process.env, cwd = proces
     const b = radice ? leggiFile(join(cartellaBiglietti(radice), `${sessione}.json`)) : null;
     if (!b) return { esito: 'senza biglietto' };
     if (!(await haCredenziale())) return { esito: 'senza credenziale' };
-    const d = conTokenUnico(deps);
-    const consegna = await consegnaSporchi(b, { deps: d });
-    if (consegna.restano) return { esito: 'resta', errore: consegna.errore || 'sporco annotato non consegnato' };
-    let s;
-    try { s = await chiama('stato', { ticket: b.ticket }, d); } catch (e) { return { esito: 'resta', errore: String((e && e.message) || e) }; }
-    if (s.fiducia === 'fidato' && s.chiuso !== true) return { esito: 'pulito' };
-    if (inAltriFile(b, { env, cwd, sessione })) {
-      togliFile(b.path);
-      return { esito: 'file tolto' };
-    }
-    if (s.chiuso !== true) {
-      const r = await chiudiSulServer(b, d);
-      if (!r.chiuso) return { esito: 'resta', errore: r.errore };
-    }
-    togliFile(b.path);
-    togliSporchi(b);
-    return { esito: 'chiuso' };
+    const consegna = await consegnaSporchi(b, { deps });
+    return consegna.restano ? { esito: 'resta', errore: consegna.errore || 'letture annotate non consegnate' } : { esito: 'consegnato' };
   } catch (e) {
     return { esito: 'guasto', errore: String((e && e.message) || e) };
   }
