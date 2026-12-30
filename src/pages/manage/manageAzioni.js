@@ -344,6 +344,7 @@
       dove('Lo segno fidato…', '');
       let r;
       try {
+        await commentoAlSicuro(id);
         r = await sendToMain({ type: FIDUCIA_SEGNA, feedbackId: id });
         if (!r || r.ok === false) throw new Error((r && r.error) || 'il server non ha risposto');
       } catch (e) {
