@@ -40,7 +40,7 @@ const RICORDATE = new Map();
 // quelli già pagati non tornano al modello.
 const A_META = new Map();
 
-const errore= (code, message) => T.errore(code, message);
+const errore = (code, message) => T.errore(code, message);
 const FERMATA = () => errore('ABORTED', 'Trascrizione fermata.');
 const seFermata = (signal) => { if (signal && signal.aborted) throw FERMATA(); };
 const comeRisposta = (e) => ({ ok: false, code: e.code || 'UNKNOWN', error: e.message || String(e) });
