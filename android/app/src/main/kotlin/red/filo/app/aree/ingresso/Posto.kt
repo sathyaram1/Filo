@@ -235,6 +235,8 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         unoAllaVolta.withLock {
             if (passi != prima) return
             try {
+                // Chiesto qui e non ricordato: chi tiene il ricordo può non essere ancora partito, e il posto andrebbe a chi ha una chiave.
+                conChiaveTua = chiaveTua.first()
                 if (conChiaveTua != true && faiUnPasso(forza)) passi++
             } catch (e: CancellationException) {
                 throw e
