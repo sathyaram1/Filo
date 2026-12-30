@@ -81,7 +81,13 @@ export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
 export async function coseDi(modello, chiedi, { casi = CASI_COSE } = {}) {
   const lette = new Map();
   const righe = [];
-x
+  for (const { m, azioni, manca, risponde } of casiCose(casi)) {
+    if (!lette.has(m)) lette.set(m, await conRitento(() => chiedi(modello, D.richiesta(m))));
+    const { r, errore } = lette.get(m);
+    const detto = r ? D.restaAltro(D.leggi(r.answers).cose, azioni, { risponde }) : null;
+    const finale = detto != null ? detto : globalThis.SN_AUTO_FEEDBACK.domandaOltreAlComando(m, { azioni, risponde });
+    righe.push({ m, azioni, manca, detto, finale, errore: r ? null : errore || 'nessuna risposta' });
+  }
   return { modello, righe };
 }
 export function resocontoCose({ modello, righe }) {
