@@ -338,10 +338,11 @@
           icona: 'search', acceso: () => !campo.hidden, clic: () => { if (!chiudiCerca()) cerca(); },
           destro: () => [{ label: 'Cerca solo nei nomi', onClick: dove(true) }, ...(s.testi ? [{ label: 'Cerca anche nei testi', onClick: dove(false) }] : [])],
         },
-        {
-          id: 'ordina', nome: 'Ordina', icona: 'sort', acceso: () => !!elenco && elenco.ordine() !== 'cartelle',
-          clic: (b) => {
-            const r = b.getBoundingClientRect();
+        ordina: {
+          icona: 'sort', acceso: () => !!elenco && elenco.ordine() !== 'cartelle',
+          clic: () => {
+            // Scelto dal «+», che si richiude: il menu si apre da lì.
+            const r = (fila.querySelector('[data-elemento="ordina"]') || fila.querySelector('.cs-piu')).getBoundingClientRect();
             window.SN_MENU.open({ x: r.left, y: r.bottom, items: Object.entries(ORDINI).map(([k, label]) => ({ type: 'item', label: elenco.ordine() === k ? `${label} ✓` : label, dato: true, onClick: () => { elenco.ordina(k); colonna.aggiorna(); } })) });
           },
         },
