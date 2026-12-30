@@ -16,6 +16,8 @@ const MAX_GIRI = 8;
 const LISTE_PER_ESTESO = 3;
 const RIGHE_DI_STORICO = 30;
 const FERMATI_PRIMA_TTL_MS = 60_000;
+// Le modifiche che il modello può annullare per numero. Più indietro ci arriva il tasto sotto la risposta che le ha fatte.
+const MODIFICHE_NEL_CONTESTO = 15;
 
 module.exports = function creaChatDeiMazzi(ctx) {
   const { handleAIRequest } = ctx;
