@@ -506,10 +506,10 @@ internal class Compito(
         val storti = mutableListOf<String>()
         dentro()
         for (chiave in voluti.keys().asSequence().toList()) {
-            vivo(giro)
+            vivo()
             val p = pagina!!
             val valore = voluti.optString(chiave)
-            val tasto = chiave.trim('[', ']', ' ').toIntOrNull()?.let { nella.guarda(p, it) }
+            val tasto = chiave.trim('[', ']', ' ').toIntOrNull()?.let { nella.guarda(p, it, valore) }
             if (tasto == null) { storti += "$chiave: non indica niente"; continue }
             if (tasto.riservato) { storti += "$chiave: riservato all'utente, usa $TOCCA_A_LUI"; continue }
             val da = confini.portato(valore, sito)
