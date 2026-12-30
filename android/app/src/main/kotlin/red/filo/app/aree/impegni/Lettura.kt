@@ -24,7 +24,7 @@ private val ADESSO = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, H:mm", Local
 /** [arrivo]: quando, e nel fuso di quel momento. [prima]: gli ultimi della stessa chat. [aperti]: gli impegni che ne sono già nati. */
 internal class DaLeggere(val riga: RigaNotifica, val arrivo: ZonedDateTime, val prima: List<RigaNotifica> = emptyList(), val aperti: List<RigaImpegno> = emptyList())
 
-/** Un impegno come lo racconta un messaggio. [di]: «a2» uno dei suoi [DaLeggere.aperti], «n3» quello nato dalla notifica 3 della stessa domanda. */
+/** Un impegno come lo racconta un messaggio. [di]: «a2», il secondo dei suoi [DaLeggere.aperti]. */
 internal data class Letto(val tipo: Tipo, val di: String?, val cosa: String?, val detto: Detto, val luogo: String?) {
     enum class Tipo { NUOVO, CAMBIA, DISDICE }
 }
