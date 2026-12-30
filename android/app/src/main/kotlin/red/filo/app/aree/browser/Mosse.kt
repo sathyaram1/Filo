@@ -151,8 +151,9 @@ internal class Mosse(private val pagine: Pagine) : FonteDiRicerca {
 
     /** Dalla più vicina alla barra. [vai]: apre un indirizzo, dove dice chi chiama. */
     fun scrivendo(testo: String, qui: Pagina?, vai: (String) -> Unit): List<Mossa> {
-        if (testo.length > FRASE_CHE_SI_CERCA) return emptyList()
         val dove = indirizzoScritto(testo)
+        // Un indirizzo può essere lungo quanto vuole: solo una frase, oltre, non si cerca più.
+        if (dove == null && testo.length > FRASE_CHE_SI_CERCA) return emptyList()
         val cerca = qui != null && dove == null && !sembraUnaDomanda(testo)
         // La frase non deve restare nella barra di tutti: lì sarebbe la traccia che l'incognito non lascia.
         val inIncognito = VoceDiMenu("Cerca in incognito") { servizi.bozza.prendiTutto(); pagine.apri(cercaSulWeb(testo), incognito = true) }.takeIf { pagine.incognitoSiPuo && qui?.incognito != true }
