@@ -8,6 +8,7 @@ import { isProtectedBranch, headSha, checkDelivery, readExpectation } from './br
 import { statoDirectory } from './dirty-tree.mjs';
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
 import { copieInScena, spedibileSenzaCopie, escludiInLocale, installaControlloSpedizione } from './copie-di-dati.mjs';
+import { RIMEDIO_SEGRETO, elencoSegreti, segretiInScena } from './segreti-nel-lavoro.mjs';
 import { isRoutineInstance } from './routine-role.mjs';
 import { leaseAtteso } from './lease-atteso.mjs';
 
@@ -165,7 +166,7 @@ export function testoRiallineamentoNonSpedito(sped) {
     `Riallineamento NON consegnato: ${sped.reason}.`,
     'Il server non ha registrato niente: chi verifica dopo di te legge il ramo da origin, e senza il rebase lì troverebbe il commit già verificato.',
     sped.tipo === 'spedizione'
-      ? 'Non spingere a mano: in cloud il controllo dei permessi ferma il push. Se la causa sta nel ramo (una copia dei dati nella storia, detta qui sopra) toglila e rilancia lo stesso comando; altrimenti è un guasto: fai la domanda di fine sessione e rilascia con --guasto "guasto: github: <il messaggio qui sopra>" --senza-push. Il lavoro resta sul suo ramo e riparte quando il manutentore lo sblocca.'
+      ? 'Non spingere a mano: in cloud il controllo dei permessi ferma il push. Se la causa sta nel ramo (una copia dei dati o un segreto, detti qui sopra) sistemala e rilancia lo stesso comando; altrimenti è un guasto: fai la domanda di fine sessione e rilascia con --guasto "guasto: github: <il messaggio qui sopra>" --senza-push. Il lavoro resta sul suo ramo e riparte quando il manutentore lo sblocca.'
       : sped.tipo === 'base'
         ? 'Rifai la base sulla linea principale (`git fetch origin main`, poi `git rebase origin/main`), poi rilancia lo stesso comando. Gli unit non li rifai per intero: solo le prove dei file che questo rebase mette in conflitto, se ce ne sono; quelli sulla fusione li rifà il cancello.'
         : 'Riporta la cartella sul ramo del lavoro, a rebase finito, poi rilancia lo stesso comando.',
@@ -212,6 +213,13 @@ export function commitRestante(root, { exec = execFileSync, env = process.env, p
   let fuori = [];
   try { fuori = copieInScena(root).map((c) => c.file); } catch (_) { /* la spedizione ricontrolla i commit */ }
   for (const f of fuori) if (!run(['reset', '-q', '--', f]).ok) run(['rm', '-q', '--cached', '--', f]);
+  // Un segreto ferma e non resta fuori in silenzio: quel file è lavoro, e il contenitore sta per morire (#3154).
+  let segreti = [];
+  try { segreti = segretiInScena(root); } catch (_) { /* la spedizione ricontrolla i commit */ }
+  if (segreti.length) {
+    for (const f of new Set(segreti.map((s) => s.file))) if (!run(['reset', '-q', '--', f]).ok) run(['rm', '-q', '--cached', '--', f]);
+    return { ok: false, skipped: false, committed: [], fuori, reason: `${elencoSegreti(segreti)}, e il repo è pubblico. ${RIMEDIO_SEGRETO}` };
+  }
   let restano = st.lines;
   if (fuori.length) {
     try { escludiInLocale(root, fuori); } catch (_) { /* l'avviso parte lo stesso */ }

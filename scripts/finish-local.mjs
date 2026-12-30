@@ -79,7 +79,7 @@ import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInAr
 import { apriProvaSulCommit, flagDelRegistro, leggiRossiDellaCorsa, pulisciResti, gitIn, provaUnitSullaFusione, refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { unitLontane, VAR_LONTANE, specSulPc, cambiatiDelRamo } from './lib/unit-sul-pc.mjs';
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
-import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
+import { motivoNonSpedibile, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
 import { esitoUnitDelRamo } from './lib/unit-del-ramo.mjs';
 import { TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, minutiDelTetto, minutiPreparaAndroid, stimaDelLancio, uscitaAlTetto } from './lib/tetto-controlli.mjs';
@@ -173,11 +173,11 @@ function git(args, opts = {}) {
  * questa macchina scrive su origin: qualunque cosa sia successa prima, il ramo principale non parte.
  */
 function spedisciIlRamo({ branch, cur, principale }) {
-  // Una copia dei dati del server nei commit da spedire ferma: qui la storia non si riscrive, è quella controllata (#1108).
-  let copie = [];
+  // Una copia dei dati del server (#1108) o un segreto (#3154) nei commit da spedire ferma: qui la storia non si riscrive, è quella controllata.
+  let fermo = '';
   try { installaControlloSpedizione(ROOT); } catch (_) { /* per i push a mano dopo: questo lo controlla la riga sotto */ }
-  try { copie = copieDaSpedire(ROOT); } catch (_) { /* senza elenco si spedisce: la sentinella resta la seconda rete */ }
-  if (copie.length) return avvisoSpedizione(copie);
+  try { fermo = motivoNonSpedibile(ROOT); } catch (_) { /* senza elenco si spedisce: la sentinella resta la seconda rete */ }
+  if (fermo) return fermo;
   if (isProtectedBranch(branch, principale)) return `'${branch}' è il ramo principale: da qui non si spedisce.`;
   // La DESTINAZIONE è dichiarata dentro pushArgs: non la sceglie la configurazione locale di git.
   const pushed = git(pushArgs(branch));
