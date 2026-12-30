@@ -283,6 +283,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
             e = { esito: 'fallita', riga: 'Azione non riuscita', perModello: `Non è riuscita: ${S.friendlyChatError(err)}` };
           }
           if (signal.aborted) return fermata();
+          esiti.push(e);
           const tipo = S.TIPI[c.name] || 'AZIONE_MAZZO';
           const parti = Array.isArray(e.riga) ? e.riga : null;
           const voce = { tipo, testo: S.piatta(e.riga), esito: e.esito, ...(parti ? { parti } : {}) };
