@@ -184,7 +184,7 @@ private fun Dentro(pezzi: Browser.Pezzi, pagina: Pagina) {
                     ) { id, seguito -> servizi.ambito.launch { servizi.segui(id, seguito) } }
                 }
                 val avviso = avvisi.firstOrNull() ?: rimetti(pagine).takeIf { tolta != null && !pagina.incognito } ?: scarichi.firstOrNull()
-                if (avviso != null) key(avviso.chi) { RigaDellAvviso(avviso) { pagina.togli(avviso.chi); avviso.alVia() } }
+                if (avviso != null) key(avviso.chi) { RigaDellAvviso(avviso, alPiu) { pagina.togli(avviso.chi); avviso.alVia() } }
             },
             barra = {
                 Box(Modifier.onGloballyPositioned { posto[1] = it.boundsInRoot() }) {
