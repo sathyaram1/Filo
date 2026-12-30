@@ -49,10 +49,10 @@ function minutiCliccabili() {
   function videoDi(bolla, davanti) {
     const tutte = [...bubblesEl.querySelectorAll('.dash-bubble-user, .dash-bubble-md')];
     const domande = tutte.slice(0, tutte.indexOf(bolla)).filter((b) => b.classList.contains('dash-bubble-user')).reverse();
-    const suo = domande.length ? conRiferimento(domande[0]) : '';
+    const suo = domande.length ? conRiferimento(domande[0]) : null;
     if (suo) return suo;
     if (davanti && tutte[tutte.length - 1] === bolla) return davanti;
-    return domande.map(conRiferimento).find(Boolean) || '';
+    return domande.map(conRiferimento).find(Boolean) || null;
   }
   bubblesEl.addEventListener('click', vai);
   bubblesEl.addEventListener('keydown', vai);
