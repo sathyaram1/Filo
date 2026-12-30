@@ -55,5 +55,6 @@ export const ORIGINI = Object.freeze(['owner', 'manutentore', 'altro']);
 export function contestoSecaudit(ctx) {
   const prec = controlloPrecedente(ctx && ctx.controlloPrecedente);
   const solo = soloFile(ctx && ctx.soloFile);
-  return { ...(prec ? { controlloPrecedente: prec } : {}), ...(solo ? { soloFile: solo } : {}) };
+  const origine = ORIGINI.includes(ctx && ctx.origine) ? ctx.origine : 'altro';
+  return { origine, ...(prec ? { controlloPrecedente: prec } : {}), ...(solo ? { soloFile: solo } : {}) };
 }
