@@ -222,7 +222,13 @@
     return Math.round(peso * (dura / durata) * (qualita === 'massima' ? 1.6 : 1));
   }
 
+  // Come si vede il video se è girato o allo specchio, detto alla chat; '' se è com'è nel file.
+  const vista = (s) => [s && s.specchio ? 'allo specchio' : '', s && s.ruota ? `ruotato di ${s.ruota}°` : ''].filter(Boolean).join(' e ');
+  // Dove finisce ciò che un comando fa uscire: la riga della chat e il modello dicono questo, non «fatto».
+  const USCITE = Object.freeze(['preparo', 'chiede', 'salvato', 'riquadro', 'cartella', 'appunti']);
+
   global.SN_LETTORE_VIDEO = Object.freeze({
+    vista, USCITE,
     pesoStimato, LEGGERA_KBPS, ESTENSIONI, get VELOCITA() { return velocita(); }, PAUSE_RIPETI, PROPOSTE, STRUMENTI, COMANDI, SCRIVONO, DI_SERIE, PEZZI_MAX, PEZZO_MIN_S, PEZZO_CORTO,
     estensione, eVideo, tagliabile, inArrivo, tempo, secondi, riprendiDa, trattoRipetuto, proposteVere, disposizione, sposta, pezzoValido, daRicordare, comando,
   });
