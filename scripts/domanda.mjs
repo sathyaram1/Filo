@@ -865,7 +865,7 @@ export async function esegui(argv, io = {}) {
       const stampate = conTesti ? voci : voci.filter((v) => v && v.fiducia === 'fidato');
       const tenuti = tenutiDalServer(r);
       if (!tenuti && stampate.length < voci.length) errore(SERVER_DI_PRIMA);
-      const riga = await sporcaPerLeDomande(sporca, `registro per «${visibile(a.parole).slice(0, 60)}»`, tenuti ? stampate : voci);
+      const riga = await sporcaPerLeDomande(sporca, `registro per «${visibile(a.parole).slice(0, 60)}»`, tenuti ? stampate : voci, r.lettura);
       if (riga) errore(riga);
       const tolte = conTesti ? 0 : (Number(r.nonFidateTolte) || 0) + voci.length - stampate.length;
       scrivi(formattaRegistro(Object.assign({}, r, { voci: stampate, nonFidateTolte: tolte }), {
