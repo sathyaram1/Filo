@@ -20,9 +20,9 @@ const { classeLettaDelCompito, executeFiloAction } = require('./autonomiaFonti')
 const PerimetroCompiti = require('./perimetroCompiti');
 const LavoroFuori = require('./altreApp/lavoroFuori');
 const {
-  RISPOSTA_PROXY_NON_DISPONIBILE, unisciTesti, soloLetture, fraseSenzaRisposta, observationsForPrompt, maybeProposeFeedbackAction,
-  maybeAutoFeedback,
+  RISPOSTA_PROXY_NON_DISPONIBILE, unisciTesti, soloLetture, fraseSenzaRisposta, observationsForPrompt,
 } = require('./osservazioniPerModello');
+const { maybeProposeFeedbackAction, maybeAutoFeedback } = require('./segnalazioniDellaChat');
 const NovitaInArrivo = require('./novitaInArrivo');
 const { fileNominatiDallaRisposta, segnaSalvateNominate } = require('./nominatiDallaRisposta');
 const { compattaDaFermo } = require('./chiamateModello');
@@ -219,7 +219,8 @@ async function chiudiTurno(T) {
   const uscitaAccesa = !(settingsChat && settingsChat.rifiutoModello && settingsChat.rifiutoModello.enabled === false);
   const rifiuto = Rifiuto.leggi(textReply, { parole: uscitaAccesa && turnoDellUtente && !daFuori ? userMessage : '' });
   // Se l'utente aveva chiesto la cosa che manca o ne ragionava, lo dice il modello col suo segno (#2371.1).
-  const segnale = Rifiuto.richiesta(textReply);
+  // Un segno da solo, senza una risposta, non ammette niente.
+  const segnale = rifiuto.testo.trim() ? Rifiuto.richiesta(textReply) : '';
   textReply = rifiuto.testo;
   const citate = Immagini.controllaConFonti(textReply, conLeConfermate(T), require('./immaginiDelleRisposte').giaViste());
   const fonti = citate.fonti;

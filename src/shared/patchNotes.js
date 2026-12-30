@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.67', date: '2026-12-30',
+      fixes: [
+        { testo: 'Se in chat chiedi una cosa che Filo non sa fare, come «si potrebbero mettere le schede in basso?» o «mi apri una finestra anonima?», trovi sotto la risposta la segnalazione già scritta, da mandare con un OK. Prima mancava quando Filo ti diceva di no con parole insolite.', segnalazione: 2371 },
+      ],
+    },
+    {
       version: '0.3.66', date: '2026-12-30',
       fixes: [
         { testo: 'In «Invia feedback» puoi lasciare le foto e premere subito «Invia»: Filo finisce di prepararle, ti dice a quale è arrivato e poi le manda. Prima partiva solo il testo. Se una GIF animata pesa troppo e parte ferma, ora lo leggi prima dell\'OK anche nella chat e nell\'Aiuto.', segnalazione: 1664 },

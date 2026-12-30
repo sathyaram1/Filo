@@ -653,22 +653,32 @@
 
   // Radici (prime 6 lettere) delle parole significative: bastano a far combaciare
   // «ingrandisci» con «ingrandire» senza tirare dentro un analizzatore morfologico.
+  // «Nuova» non dice di cosa: «una nuova finestra anonima» non è la scheda nuova.
   function stems(phrase) {
     const out = [];
     const words = normalize(phrase).replace(/[^a-zà-ÿ0-9\s]/g, ' ').split(/\s+/);
     for (const w of words) {
-      if (w.length < 4 || TITLE_STOPWORDS.has(w)) continue;
+      if (w.length < 4 || TITLE_STOPWORDS.has(w) || /^nuov[oaie]$/.test(w)) continue;
       const s = w.slice(0, 6);
       if (!out.includes(s)) out.push(s);
     }
     return out;
   }
 
+  const hayOf = (t) => ` ${normalize(t).replace(/[^a-zà-ÿ0-9\s]/g, ' ')} `;
+  const RADICI_DI_COMANDO = new Set(VERBI_DI_COMANDO.map((v) => v.slice(0, 6)));
+
+  // L'utente la nomina da sé, con almeno due parole del titolo: una sola («schede») è di tante voci.
+  function nominataDallUtente(userText, cap) {
+    const hayUser = hayOf(userText);
+    return stems(cap.title || '').filter((s) => hayUser.includes(s)).length >= 2;
+  }
+
   // Servono almeno due radici in comune, di cui una lunga: una parola sola non identifica
   // niente. La RICHIESTA pesa il doppio: la risposta nomina di passaggio anche cose vicine.
+  // Il verbo del comando pesa la metà: «apri una finestra anonima» non è «Apri una nuova scheda».
   function matchCapabilityByWords(userText, replyText, capabilities) {
     if (!capabilities || !Array.isArray(capabilities)) return null;
-    const hayOf = (t) => ` ${normalize(t).replace(/[^a-zà-ÿ0-9\s]/g, ' ')} `;
     const hayUser = hayOf(userText);
     const hayReply = hayOf(replyText);
     let best = null;
@@ -679,7 +689,7 @@
       const hit = st.filter((s) => hayUser.includes(s) || hayReply.includes(s));
       if (hit.length < 2) continue;
       if (!hit.some((s) => s.length >= 5)) continue;
-      const score = hit.reduce((n, s) => n + (hayUser.includes(s) ? 2 : 1), 0);
+      const score = hit.reduce((n, s) => n + (hayUser.includes(s) && !RADICI_DI_COMANDO.has(s) ? 2 : 1), 0);
       if (score > bestScore) { best = cap.id; bestScore = score; }
     }
     return best;
@@ -723,9 +733,9 @@
     normalizzaDomanda, senzaCortesia, diParere, PRONOMI, TESTA, COMANDO_RE, RICHIESTA_CORTESE_RE, RICHIESTA_CHE_RE, PORTA_CONTENUTO_RE, APRE_DOMANDA_RE,
   });
 
-  function guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities) {
+  function guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities, segnale) {
     if (!Array.isArray(capabilities) || (Array.isArray(actions) && actions.length)) return null;
-    if (![...MANUAL_HOWTO_PHRASES, ...NOT_CAPABLE_PHRASES, ...COMPLAINT_PHRASES].some((p) => replyNorm.includes(p))) return null;
+    if (segnale !== 'chiesto' && ![...MANUAL_HOWTO_PHRASES, ...NOT_CAPABLE_PHRASES, ...COMPLAINT_PHRASES].some((p) => replyNorm.includes(p))) return null;
     const nominata = lamentela(user, reply, capabilities);
     if (!nominata) return null;
     const { cap } = nominata;
@@ -750,29 +760,47 @@
   // La risposta dice di non saper fare la cosa chiesta, anche quando il manifesto ha una voce che ci somiglia (#3487).
   // `segnale` pesa come in analyzeReply: dove di là nasce una segnalazione, di qua si guarda prima la versione nuova.
   function ammetteMancanza(textReply, userMessage, { segnale = '' } = {}) {
-    if (segnale === 'discusso') return false;
+    if (segnale) return segnale === 'chiesto';
     const r = normalize(textReply);
-    return (segnale === 'chiesto' || chiedeAzione(userMessage) || chiedeInformazione(userMessage)) && NOT_CAPABLE_PHRASES.some((p) => r.includes(p));
+    return (chiedeAzione(userMessage) || chiedeInformazione(userMessage)) && NOT_CAPABLE_PHRASES.some((p) => r.includes(p));
+  }
+
+  // Il modello ha detto col suo segno che la cosa chiesta non è stata fatta: qui si decide solo come chiamarla. Tace in due
+  // casi: spiega a mano una voce nominata dall'utente che la chat sa comandare, o dà le istruzioni che voleva.
+  // Una voce che somiglia non basta a darle il nome, serve un'altra prova: la nomina l'utente, la risposta la spiega a
+  // mano, o il modello l'ha letta nel manifesto prima di rispondere (`lette`).
+  function mancanzaDettaDalModello(user, reply, replyNorm, azione, capabilities, lette) {
+    const aMano = MANUAL_HOWTO_PHRASES.some((p) => replyNorm.includes(p));
+    const istruzioni = isHowtoQuestion(user);
+    const cap = voceDi(matchCapabilityByWords(user, reply, capabilities) || guessCapabilityId(replyNorm, capabilities), capabilities);
+    const nominata = !!cap && nominataDallUtente(user, cap);
+    if (nominata && aMano && haStrumento(cap)) return { kind: null };
+    if (cap && !haStrumento(cap) && (nominata || aMano || lette.includes(cap.id))) return azione && !istruzioni ? nonAzionabile(cap) : { kind: null };
+    if (istruzioni && aMano && !NOT_CAPABLE_PHRASES.some((p) => replyNorm.includes(p))) return { kind: null };
+    return { kind: 'capability-gap', capabilityId: null, genericDesc: 'Richiesta di funzione non disponibile in Filo' };
   }
 
   // Ritorna { kind, capabilityId?, capabilityTitle?, categoria?, genericDesc }, kind fra 'capability-gap', 'complaint' e
   // 'capability-uncommandable'. `userMessage` serve ai segnali, mai a finire nel feedback.
   // `segnale`: cosa ha capito il modello che ha letto la conversazione, 'chiesto' o 'discusso' (SN_RIFIUTO_MODELLO.
-  // richiesta). Vince sulle regole sulle parole, che restano per quando non l'ha scritto.
-  function analyzeReply(textReply, actions, userMessage, capabilities, { segnale = '' } = {}) {
+  // richiesta). Vince sulle regole sulle parole, che restano per quando non l'ha scritto: né gli elenchi di frasi né la
+  // lunghezza della risposta fermano un 'chiesto'. `lette`: gli id delle voci del manifesto che il modello ha letto nel turno.
+  function analyzeReply(textReply, actions, userMessage, capabilities, { segnale = '', lette = [] } = {}) {
     const reply = String(textReply || '');
-    if (reply.length < MIN_REPLY_LENGTH) return { kind: null };
+    if (segnale === 'chiesto' ? !reply.trim() : reply.length < MIN_REPLY_LENGTH) return { kind: null };
     const user = String(userMessage || '');
     // Niente richiesta, niente segnalazione: una discussione non ha una cosa mancata da riferire (#2348).
     if (segnale === 'discusso' || !user.trim()) return { kind: null };
     const replyNorm = normalize(reply);
-    const guasto = guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities);
+    const guasto = guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities, segnale);
     if (guasto) return guasto;
     const informazione = chiedeInformazione(user);
     const azione = chiedeAzione(user, capabilities) || (segnale === 'chiesto' && !informazione);
     if (!azione && !informazione) return { kind: null };
 
     const hasNotCapable = NOT_CAPABLE_PHRASES.some((p) => replyNorm.includes(p));
+    const hasComplaint = COMPLAINT_PHRASES.some((p) => replyNorm.includes(p));
+    if (segnale === 'chiesto' && (hasNotCapable || !hasComplaint)) return mancanzaDettaDalModello(user, reply, replyNorm, azione, capabilities, lette);
     if (hasNotCapable) {
       const capabilityId = guessCapabilityId(replyNorm, capabilities) || matchCapabilityByWords(user, reply, capabilities);
       const cap = capabilityId ? voceDi(capabilityId, capabilities) : null;
@@ -782,7 +810,6 @@
       return { kind: 'capability-gap', capabilityId: null, genericDesc: 'Richiesta di funzione non disponibile in Filo' };
     }
 
-    const hasComplaint = COMPLAINT_PHRASES.some((p) => replyNorm.includes(p));
     if (hasComplaint) {
       return {
         kind: 'complaint',
