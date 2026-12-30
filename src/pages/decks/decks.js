@@ -1602,130 +1602,101 @@
     dkToastTempo = dkToastTempi.avvia(window.SN_AVVISI.durata(3400, { testo: text, pulsante: !!azione }), () => hideToast(el));
   }
 
-  // Import/Export rigido: il parser è DETERMINISTICO, mai LLM. L'import mostra sempre
-  // un'anteprima con conferma; le righe non riconosciute sono segnalate, mai indovinate.
-  let ioOverlayEl = null;
-  function closeIoOverlay() {
-    if (ioOverlayEl) { ioOverlayEl.remove(); ioOverlayEl = null; }
-    document.removeEventListener('keydown', ioOverlayKey, true);
-  }
-  function ioOverlayKey(e) { if (e.key === 'Escape') closeIoOverlay(); }
+  // I dialoghi di importazione ed esportazione e i gesti sul file esportato (decks-io.js).
+  const io = window.SN_DK_IO.crea({
+    esc, send, MSG, inCoda, prendi: Salva.prendi, mazzo: () => current,
+    disegna: () => renderBuilder(), avvisa: showToast, errore: toastErrore,
+  });
 
-  function buildIoOverlay(title) {
-    closeIoOverlay();
-    const overlay = document.createElement('div');
-    overlay.className = 'dk-io-overlay';
-    const box = document.createElement('div');
-    box.className = 'dk-io-box';
-    box.innerHTML = `<div class="dk-io-title">${esc(title)}</div><div class="dk-io-body"></div>`;
-    overlay.appendChild(box);
-    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeIoOverlay(); });
-    document.body.appendChild(overlay);
-    ioOverlayEl = overlay;
-    document.addEventListener('keydown', ioOverlayKey, true);
-    return box.querySelector('.dk-io-body');
-  }
+  // Ciò che una risposta ha fatto al mazzo: «Annulla», il file, la copia da aprire (decks-esiti.js, #977).
+  const esiti = window.SN_DK_ESITI.crea({
+    esc, io, mazzo: () => current, copia: copyText, avvisa: showToast,
+    annulla: annullaModifica, apriMazzo: vaiAlMazzo, elimina: deleteDeck,
+    salvaBolla: (m) => { if (current && m.turn) editChat(current.id, { op: 'fill', turn: m.turn, message: m }); },
+    ridisegna: () => { if (current && !$('screenBuilder').hidden) renderChat(); },
+  });
 
-  function openExportDialog(deckId) {
-    const body = buildIoOverlay('Esporta mazzo');
-    body.innerHTML = `
-      <textarea class="dk-io-textarea" readonly rows="14">(generazione…)</textarea>
-      <div class="dk-io-row">
-        <button class="dk-io-btn" data-io="close">Chiudi</button>
-        <button class="dk-io-btn dk-io-btn-ok" data-io="copy">Copia</button>
-      </div>`;
-    const ta = body.querySelector('textarea');
-    send({ type: MSG.DECKS_EXPORT, id: deckId }).then((r) => {
-      ta.value = (r && r.ok) ? r.text : 'Non riuscito a generare la lista.';
-      ta.focus();
-      ta.select();
-    });
-    body.querySelector('[data-io="close"]').addEventListener('click', closeIoOverlay);
-    body.querySelector('[data-io="copy"]').addEventListener('click', async (e) => {
-      try {
-        await navigator.clipboard.writeText(ta.value);
-      } catch (_) {
-        ta.focus();
-        ta.select();
-        try { document.execCommand('copy'); } catch (_) { /* copia manuale, il testo resta selezionato */ }
+  function vaiAlMazzo(id) { location.hash = `#/deck/${encodeURIComponent(id)}`; }
+
+  function segnaAnnullate(lista) {
+    for (const { id, annullata } of lista) {
+      for (const m of chatMsgs()) {
+        if (!m.modifica || m.modifica.id !== id) continue;
+        const { annullata: _via, ...resto } = m.modifica;
+        m.modifica = annullata ? { ...resto, annullata: true } : resto;
       }
-      const btn = e.currentTarget;
-      // L'etichetta vera resta da parte: un secondo clic durante la conferma non la perde.
-      const prev = btn.dataset.etichetta || btn.textContent;
-      btn.dataset.etichetta = prev;
-      btn.textContent = 'Copiata ✓';
-      window.SN_AVVISI.conferma(btn, () => { if (btn.isConnected) btn.textContent = prev; });
-    });
+    }
   }
 
-  function openImportDialog() {
-    const body = buildIoOverlay('Importa mazzo');
-    body.innerHTML = `
-      <textarea class="dk-io-textarea" rows="14" placeholder="Incolla qui la lista (una carta per riga, es. «1 Sol Ring»)…"></textarea>
-      <div class="dk-io-row">
-        <button class="dk-io-btn" data-io="cancel">Annulla</button>
-        <button class="dk-io-btn dk-io-btn-ok" data-io="parse">Analizza</button>
-      </div>`;
-    body.querySelector('[data-io="cancel"]').addEventListener('click', closeIoOverlay);
-    body.querySelector('[data-io="parse"]').addEventListener('click', async () => {
-      const ta = body.querySelector('textarea');
-      const text = ta.value;
-      if (!text.trim()) return;
-      const btn = body.querySelector('[data-io="parse"]');
-      btn.disabled = true;
-      btn.textContent = 'Analizzo…';
-      const r = await send({ type: MSG.DECKS_IMPORT_PREVIEW, id: current.id, text });
-      if (!r || !r.ok) {
-        btn.disabled = false;
-        btn.textContent = 'Analizza';
-        toastErrore('Analisi non riuscita.');
-        return;
-      }
-      renderImportPreview(body, r);
+  // Dal tasto sotto una risposta (`id`) o da tastiera (l'ultima, e lo dice un avviso perché la bolla può essere lontana).
+  async function annullaModifica({ id = '', verso = 'annulla', racconta = false } = {}) {
+    const r = await inCoda(async (deckId) => {
+      const out = await send({ type: MSG.DECKS_ANNULLA, deckId, id, verso, clientId: chatClientId }).catch(() => null);
+      if (out && out.ok) Salva.prendi(deckId, out.decks[deckId]);
+      return out;
     });
+    if (r === false) return;
+    if (!r || !r.ok) {
+      const frase = window.SN_DK_ESITI.piana((r && r.frase) || 'Non sono riuscito a cambiare il mazzo: riprova.');
+      if (r) showToast(frase); else toastErrore(frase);
+      return;
+    }
+    if (current) {
+      segnaAnnullate([r]);
+      await renderBuilder();
+    }
+    if (racconta) showToast(window.SN_DK_ESITI.piana(r.frase));
   }
 
-  function renderImportPreview(body, r) {
-    const resolved = r.entries.filter((e) => e.card);
-    const unresolved = r.entries.filter((e) => !e.card).map((e) => e.name);
-    const dirty = [...unresolved, ...r.dirtyLines];
-    const commanderNote = r.commander
-      ? (r.commander.card
-        ? `<div class="dk-io-note">Commander riconosciuto: ${esc(r.commander.card.name)}${current.commander ? ' — il mazzo ha già un commander, resterà quello attuale.' : '.'}</div>`
-        : `<div class="dk-io-note dk-io-warn">Commander «${esc(r.commander.name)}» non trovato su Scryfall.</div>`)
-      : '';
-    body.innerHTML = `
-      ${commanderNote}
-      <div class="dk-io-note">${resolved.length} cart${resolved.length === 1 ? 'a' : 'e'} riconosciut${resolved.length === 1 ? 'a' : 'e'} su ${r.entries.length}.</div>
-      ${dirty.length ? `<div class="dk-io-note dk-io-warn">${dirty.length} riga/righe non riconosciut${dirty.length === 1 ? 'a' : 'e'}:<ul class="dk-io-dirty">${dirty.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
-      <div class="dk-io-row">
-        <button class="dk-io-btn" data-io="cancel">Annulla</button>
-        <button class="dk-io-btn dk-io-btn-ok" data-io="apply" ${resolved.length ? '' : 'disabled'}>Importa ${resolved.length} cart${resolved.length === 1 ? 'a' : 'e'}</button>
-      </div>`;
-    body.querySelector('[data-io="cancel"]').addEventListener('click', closeIoOverlay);
-    const applyBtn = body.querySelector('[data-io="apply"]');
-    if (!applyBtn) return;
-    applyBtn.addEventListener('click', async () => {
-      applyBtn.disabled = true;
-      applyBtn.textContent = 'Importo…';
-      const entries = resolved.map((e) => ({ scryfallId: e.card.id, qty: e.qty }));
-      const res = await inCoda(async (id) => {
-        const commanderId = (r.commander && r.commander.card && !current.commander) ? r.commander.card.id : '';
-        const out = await send({ type: MSG.DECKS_IMPORT_APPLY, id, entries, commanderId });
-        if (out && out.ok) Salva.prendi(id, out.deck);
-        return out;
-      });
-      if (res && res.ok) {
-        closeIoOverlay();
-        await renderBuilder();
-        const total = res.addedCount + res.updatedCount;
-        showToast(`${total === 1 ? 'Importata 1 carta' : `Importate ${total} carte`}${res.updatedCount ? ` (${res.updatedCount} aggiornat${res.updatedCount === 1 ? 'a' : 'e'})` : ''}.`);
-      } else {
-        toastErrore('Import non riuscito.');
-        applyBtn.disabled = false;
-        applyBtn.textContent = `Importa ${resolved.length} cart${resolved.length === 1 ? 'a' : 'e'}`;
+  // Le carte appena toccate da una richiesta si accendono e sfumano, senza far scorrere l'elenco.
+  function evidenzia(ids) {
+    const ms = window.SN_THEME_TOKENS.motionMs(2600);
+    for (const id of ids || []) {
+      const row = $('deckList').querySelector(`.dk-row[data-card-id="${CSS.escape(id)}"]`);
+      if (!row) continue;
+      row.classList.add('dk-toccata');
+      setTimeout(() => row.classList.remove('dk-toccata'), ms);
+    }
+  }
+
+  function scegliModulo(key) {
+    layout.module = key;
+    persistLayout();
+    const cur = currentDetailCard();
+    if (cur) renderDetailModule(cur);
+  }
+
+  // Ciò che il turno chiede alla pagina: gruppi aperti o chiusi, il riquadro, una carta grande, un altro mazzo.
+  async function faiInPagina(azioni) {
+    for (const a of azioni || []) {
+      if (a.fai === 'gruppi') {
+        for (const g of a.chiudi) collapsedGroups.add(g);
+        for (const g of a.apri) collapsedGroups.delete(g);
+        renderDeckList();
+      } else if (a.fai === 'riquadro') scegliModulo(a.modulo);
+      else if (a.fai === 'carosello' || a.fai === 'parere') {
+        openCarousel([a.id], 0);
+        if (a.fai === 'carosello') continue;
+        requestOpinions([a.id], { refresh: true }).catch(() => {});
+        scegliModulo('opinion');
+      } else if (a.fai === 'apri_mazzo') vaiAlMazzo(a.id);
+      else if (a.fai === 'nuovo_mazzo') {
+        const r = await send({ type: MSG.DECKS_CREATE, nome: a.nome }).catch(() => null);
+        if (r && r.ok) vaiAlMazzo(r.deck.id); else toastErrore('Non sono riuscito a creare il mazzo: riprova.');
       }
-    });
+    }
+  }
+
+  // Il mazzo aperto è cambiato da un'altra scheda, o da un turno partito qui: la pagina lo rilegge.
+  function onMazzoCambiato(msg) {
+    if (!msg || msg.type !== MSG.DECKS_CAMBIATO || !current || msg.id !== current.id) return;
+    inCoda(async (id) => {
+      if (!current || current.id !== id || current.versione >= msg.versione) return;
+      const r = await send({ type: MSG.DECKS_GET, id }).catch(() => null);
+      if (!r || !r.ok || !current || current.id !== id || r.deck.versione <= current.versione) return;
+      Salva.prendi(id, r.deck);
+      if (!$('screenBuilder').hidden) await renderBuilder();
+    }, msg.id);
   }
 
   // Risoluzione fuzzy una-tantum dei nomi in prosa. Ritorna una Promise dell'id: il
