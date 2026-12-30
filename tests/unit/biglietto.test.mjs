@@ -611,7 +611,7 @@ function vecchio(p) {
   return p;
 }
 
-test('fine della sessione: lo sporco si chiude sul server e il file sparisce; il pulito resta, e la ripresa lo ritrova pulito', async () => {
+test('fine della sessione: il biglietto resta, pulito o sporco, e la ripresa lo ritrova com’era (#4388)', async () => {
   const dir = repo();
   try {
     const s = server();
