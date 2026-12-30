@@ -40,7 +40,7 @@ I file sono sotto `android/app/src/main/kotlin/red/filo/app/`, tranne quelli che
 | Con la segnalazione vanno solo le versioni di Filo e di Android | dati, informativa | `aree/edizioni/Coda.kt` | `Build.VERSION.RELEASE` |
 | Nessun account: un'identità anonima e casuale | scheda, dati | `aree/ingresso/Servizio.kt` | `accounts:signUp` |
 | Le chiavi sono cifrate con la sicurezza del telefono | informativa | `comune/Cifra.kt` | `AndroidKeyStore` |
-| I dati si salvano in un file | scheda | `aree/dati/Copia.kt` | `class` |
+| I dati si salvano in un file | scheda | `aree/dati/Copia.kt` | `class Contenuto` |
 | «Cancella tutto» cancella tutto dal telefono | scheda, informativa | `aree/dati/Cancellazione.kt` | `completa` |
 | La copia automatica di Google non prende i dati | informativa | `android/app/src/main/AndroidManifest.xml` | `android:allowBackup="false"` |
 | Nemmeno il passaggio a un telefono nuovo | informativa | `android/app/src/main/res/xml/regole_dati.xml` | `device-transfer` |
