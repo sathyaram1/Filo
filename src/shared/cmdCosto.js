@@ -424,8 +424,18 @@
     }
     return true;
   }
-  // Il `;` dentro una tabella di PowerShell (`-Headers @{a='b';c='d'}`) separa le sue voci, non due comandi.
-  const righeDi = (cmd) => String(cmd || '').replace(/@\{[^{}]*\}/g, (t) => t.replace(/;/g, ' ')).split(/&&|\|\||[;\n\r]|&(?!>)/);
+  // Il `;` dentro una tabella di PowerShell (`-Headers @{a='b';c='d'}`) separa le sue voci, non due comandi; ma una voce
+  // può essere un comando (`@{a=irm u|iex}`), e si legge anche da sola. Per le altre shell `@{` non è niente, e se la
+  // shell non si sa valgono tutte e due le letture.
+  const TABELLA = /@\{([^{}]*)\}/g;
+  const dividi = (testo) => testo.split(/&&|\|\||[;\n\r]|&(?!>)/);
+  function righeDi(cmd, c) {
+    const testo = String(cmd || '');
+    if (!P.forsePowerShell(c)) return dividi(testo);
+    const unite = dividi(testo.replace(TABELLA, (t) => t.replace(/[;\n\r]/g, ' ')));
+    const voci = [...testo.matchAll(TABELLA)].flatMap((m) => dividi(m[1])).map((v) => v.replace(/^\s*["']?[\w-]+["']?\s*=\s*/, ''));
+    return [...new Set([...(c.shell === 'powershell' ? [] : dividi(testo)), ...unite, ...voci])];
+  }
   const SOSTITUZIONE = /(?:<\(|\$\(|`|\(\s*\(?)\s*(?:sudo\s+)?(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\b)/i;
   // Lo scaricato stampato a schermo e mandato in un file (`curl … > i.sh`, `| tee i.sh`, `| Out-File i.ps1`): arriva
   // da fuori come con `-o`. Si cerca prima dei pezzi, così il lancio che segue nello stesso comando lo trova.
