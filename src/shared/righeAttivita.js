@@ -337,8 +337,12 @@
       const testi = {
         stato: 'Guardato a che punto è il video', riproduci: 'Video ripartito', pausa: 'Video in pausa', smetti: 'Smesso di ripetere',
         vai: `Video portato a ${o.da || '-'}`, ripeti: o.da ? `Video ripetuto da ${o.da} a ${o.a}` : 'Pezzo ripetuto',
-        velocita: `Velocità del video ${o.velocita || 1}×`, specchia: 'Video specchiato', ruota: 'Video ruotato', audio: 'Audio del video cambiato',
-        fotogramma: 'Fotogramma salvato nei Download', salva_pezzo: 'Pezzo di video salvato', salva_copia: 'Copia del video salvata', condividi: 'Video condiviso',
+        velocita: `Velocità del video ${o.velocita || 1}×`, specchia: o.specchio ? 'Video specchiato' : 'Specchio tolto al video',
+        ruota: o.ruota ? `Video ruotato di ${o.ruota}°` : 'Video rimesso dritto', audio: o.muto ? 'Video senza audio' : 'Audio del video acceso',
+        fotogramma: 'Fotogramma salvato nei Download',
+        salva_pezzo: o.uscita === 'preparo' ? 'Pezzo di video in preparazione: finirà nei Download' : 'Pezzo di video salvato nei Download',
+        salva_copia: { preparo: 'Copia del video in preparazione: finirà nei Download', chiede: 'Aperta la finestra che chiede dove salvare il video' }[o.uscita] || 'Copia del video salvata',
+        condividi: { appunti: 'Copiato l’indirizzo del video', cartella: 'Video mostrato nella sua cartella' }[o.uscita] || 'Aperta la finestra per condividere il video',
       };
       return { text: testi[o.cosa] || 'Comandato il video' };
     },
