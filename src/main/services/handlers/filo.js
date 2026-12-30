@@ -125,7 +125,11 @@ module.exports = function register(on, ctx) {
     if (a && String(a.type || '').toUpperCase() === 'INVIA_FEEDBACK' && AS && AS.haAllegati(a) && msg.assistente === true) {
       // #1664 — dall'Aiuto: le immagini che l'utente gli ha dato e ha tenuto nel riquadro, che sta nello strato di Filo e
       // non nel sito. L'azione resta com'era, perché la conferma da un sito combacia con la richiesta solo così.
-      azione = { ...a, _allegatiIndicati: true, _immaginiAiuto: msg.immaginiAiuto && typeof msg.immaginiAiuto === 'object' ? msg.immaginiAiuto : {} };
+      // Una conferma che le immagini non le ha elencate non fa partire il solo testo: l'Aiuto ha detto che le allegava.
+      if (!msg.immaginiAiuto || typeof msg.immaginiAiuto !== 'object') {
+        return { ok: true, executed: false, output: { error: 'la segnalazione non è partita: non sono riuscito ad allegare le immagini. Riprova, o mandala da «Invia feedback»' } };
+      }
+      azione = { ...a, _allegatiIndicati: true, _immaginiAiuto: msg.immaginiAiuto };
     } else if (a && String(a.type || '').toUpperCase() === 'INVIA_FEEDBACK' && AS && AS.haAllegati(a)) {
       azione = { ...AS.soloQuesti(a, isFilo(origin) && Array.isArray(msg.allegatiScelti) ? msg.allegatiScelti : []), _allegatiIndicati: true };
       // #1664 — le immagini che solo il riquadro sa ridisegnare: valgono per le voci che il main ha segnato da preparare.
