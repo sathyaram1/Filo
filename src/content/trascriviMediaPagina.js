@@ -75,9 +75,12 @@
   }
 
   // La riga d'avanzamento del riquadro (popup.js): l'audio che scende dal sito (in percentuale solo se il peso è noto),
-  // poi «Trascrivo: 2 di 5» con la durata. → { durata, riga?, meta? }
+  // poi il minuto raggiunto. Fermata da un errore, `interrotta` lo dice e `da` è il minuto da cui riprende.
+  // → { durata, riga?, meta?, interrotta?, da? }
   function avanzamento(a, durata = '') {
     if (typeof a.durata === 'string' && a.durata) durata = I18n.t('popup_transcribe_duration', a.durata);
+    const fatti = typeof a.fatti === 'string' && typeof a.durata === 'string' ? a.fatti : '';
+    if (a.fermata) return { durata, ...(fatti ? { interrotta: I18n.t('popup_transcribe_stopped', fatti, a.durata), da: fatti } : {}) };
     if (a.fase === 'programma') return { durata, riga: I18n.t('streaming_fase_programma') };
     if (a.fase === 'scarico') {
       const pct = a.totale > 0 ? `${Math.min(100, Math.round((100 * (a.ricevuti || 0)) / a.totale))}%` : '';
