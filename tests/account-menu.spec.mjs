@@ -10,7 +10,8 @@
 // I body dei test sono identici agli originali (stessi assert): cambia solo da
 // dove arrivano `app`/`shell` (app condivisa lanciata in beforeAll).
 
-import { _electron as electron, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

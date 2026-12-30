@@ -16,25 +16,34 @@
 
   // Cosa fare di un errore di un classificatore che gira su tanti lavori insieme (decideAll). `risposto`: il modello
   // ha già risposto almeno una volta, quindi un 400 è colpa di quella richiesta e non del modello. Prima della prima
-  // risposta, con nessun'altra richiesta in volo, un guasto passeggero (server, rete) ha UN nuovo tentativo ad attesa
+  // risposta, con nessun'altra richiesta mai caduta in volo, un guasto passeggero (server, rete) ha UN nuovo tentativo ad attesa
   // corta: un servizio giù ripiega in un attimo. Un 429 invece è un servizio che risponde: aspetta quanto chiede e si
   // riprova come sempre (#1118). Prove: tests/unit/cancelloDecisioni.test.mjs.
   const TENTATIVI_PRIMA_RISPOSTA = 1;
   const ATTESA_PRIMA_RISPOSTA_MS = 1500;
-  function esitoDecisione(err, risposto, tentativo = 0, altriInVolo = false) {
+
+  // La regola unica «riprovo o mi fermo» per un errore del fornitore, di ogni coda che chiama modelli (anche l'indice
+  // delle schede chiuse): 'lento' (troppe richieste), 'passeggero' (server, rete giù), 'fatale' (il resto).
+  function tipoErrore(err) {
     const s = Number(err && err.status);
     if (err && (err.name === 'AbortError' || err.code === 'ABORT_ERR')) return 'fatale';
-    if (s === 400) return risposto ? 'scarta' : 'fatale';
-    let tipo = 'fatale';
-    if (s === 429) tipo = 'lento';
-    else if (s >= 500 || s === 408) tipo = 'passeggero';
-    else if (!s) {
+    if (s === 429) return 'lento';
+    if (s >= 500 || s === 408) return 'passeggero';
+    if (!s) {
       const W = global.SN_WALLET;
       const rete = W && typeof W.isNetworkError === 'function'
         ? W.isNetworkError(err)
         : /fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|socket hang up/i.test(String((err && err.message) || ''));
-      if (rete) tipo = 'passeggero';
+      if (rete) return 'passeggero';
     }
+    return 'fatale';
+  }
+
+  function esitoDecisione(err, risposto, tentativo = 0, altriInVolo = false) {
+    const s = Number(err && err.status);
+    if (err && (err.name === 'AbortError' || err.code === 'ABORT_ERR')) return 'fatale';
+    if (s === 400) return risposto ? 'scarta' : 'fatale';
+    const tipo = tipoErrore(err);
     if (tipo === 'passeggero' && !risposto && !altriInVolo && tentativo >= TENTATIVI_PRIMA_RISPOSTA) return 'fatale';
     return tipo;
   }
@@ -59,6 +68,12 @@
 
   function hasProvider(name) { return Boolean(providerOf(name)); }
 
+  // I modelli che hanno rifiutato il ragionamento spento (#3445), per la nota delle pagine dei modelli.
+  function modelliCheRagionanoSempre(name = 'openrouter') {
+    const P = providerOf(name);
+    try { return P && typeof P.modelliCheRagionanoSempre === 'function' ? P.modelliCheRagionanoSempre() : []; } catch (_) { return []; }
+  }
+
   function supports(name, method) {
     const P = providerOf(name);
     return Boolean(P && typeof P[method] === 'function');
@@ -81,6 +96,12 @@
     return P.hostVerdict({ apiKey, model, providerRouting, filoPays });
   }
 
+  // L'elenco degli host senza aspettarlo, null se non è ancora letto (#1371). Non spende.
+  function hostGiaLetti({ provider = 'openrouter', ...chiede } = {}) {
+    const P = providerOf(provider);
+    return P && typeof P.hostGiaLetti === 'function' ? P.hostGiaLetti(chiede) : null;
+  }
+
   function limitError() {
     const I18n = global.SN_I18N;
     return codeError(I18n ? I18n.t('err_limit_reached') : 'Limite di spesa mensile raggiunto.', 'LIMIT_REACHED');
@@ -98,6 +119,25 @@
     const violation = Boolean(servedBy && C && typeof C.servedViolationOf === 'function'
       && C.servedViolationOf(settings, result));
     return { servedBy, violation };
+  }
+
+  function normalizza(lista) {
+    return (Array.isArray(lista) ? lista : [])
+      .map((x) => (typeof x === 'string' ? { valore: x, tipo: '' } : { valore: String((x && x.valore) || ''), tipo: String((x && x.tipo) || ''), password: !!(x && x.password) }))
+      .filter((x) => x.valore);
+  }
+  function segretiFuori(valore, lista) {
+    const G = global.SN_GUARDIANO_STATICO;
+    return G && typeof G.oscuraSegreti === 'function' && lista.length ? G.oscuraSegreti(valore, lista) : valore;
+  }
+  // Il filtro di quello che esce verso un modello, e degli errori allegati a un feedback (#2117): prima i segreti che
+  // Filo custodisce (#810), poi il pavimento della privacy (#1589: password, carte, codici, chiavi e token), letto in
+  // un thread perché il processo non si fermi (#2844). `tolti` si chiama se è sparito un segreto custodito.
+  async function filtro(valore, segreti, tolti = null) {
+    const lista = normalizza(segreti);
+    const fuori = segretiFuori(valore, lista);
+    if (fuori !== valore && typeof tolti === 'function') tolti();
+    return require('./pavimentoIsolato').oscuraTutto(fuori);
   }
 
   function create(deps = {}) {
@@ -119,6 +159,8 @@
       contatore = () => null,
       // La durata della cache della parte fissa della chat, dalle impostazioni ('5m' o '1h'); null = quella di serie.
       durataCache = () => null,
+      // «Più veloce» con l'ordine misurato qui (#1371): (tentativo, action) → il tentativo da mandare.
+      ordinaHost = (a) => a,
     } = deps;
 
     // I contatori giornalieri (#969): ogni chiamata è un uso della sua funzione, con l'attesa fino alla prima cosa
@@ -192,7 +234,7 @@
       return err;
     }
     const DAL_ROUTER = new Set(['complete', 'streamComplete', 'embed']);
-    // La ritenzione zero (#831) e la regola dei crediti (#830) hanno la frase condivisa su ogni strada; le altre frasi
+    // La ritenzione zero (#831) e la regola su cosa paga Filo (#830) hanno la frase condivisa su ogni strada; le altre frasi
     // di voce e dettatura restano loro.
     const condivisa = (err) => Boolean(err && /^(zdr|crediti$)/.test(String(err.reason || '')));
     const conLaFrase = (err, s, action, method) => (DAL_ROUTER.has(method) || condivisa(err) ? conLaFunzione(err, s, action) : err);
@@ -203,27 +245,21 @@
     // contiene diventano letti, e la porta delle uscite li ferma (#810).
     async function senzaSegreti(messages, action) {
       try { ricordaEsterni(messages); } catch (_) {}
-      const G = global.SN_GUARDIANO_STATICO;
-      if (!G || typeof G.oscuraSegreti !== 'function') return messages;
       const lista = await custoditi();
-      const fuori = G.oscuraSegreti(messages, lista.map((x) => x.valore));
-      if (fuori !== messages) contaTolti(action, lista, (valori) => G.oscuraSegreti(messages, valori) !== messages);
-      return fuori;
+      return filtro(messages, lista, () => contaTolti(action, lista, (valori) => segretiFuori(messages, valori) !== messages));
     }
 
     async function custoditi() {
       let lista = [];
       try { lista = await segreti(); } catch (_) { lista = []; }
-      return (Array.isArray(lista) ? lista : [])
-        .map((x) => (typeof x === 'string' ? { valore: x, tipo: '' } : { valore: String((x && x.valore) || ''), tipo: String((x && x.tipo) || '') }))
-        .filter((x) => x.valore);
+      return normalizza(lista);
     }
 
     // Chiamata solo quando qualcosa è sparito, cioè quasi mai: `toglie(valori)` rifà l'oscuramento per un tipo (#1474).
     function contaTolti(action, lista, toglie) {
       try {
         const perTipo = new Map();
-        for (const x of lista) perTipo.set(x.tipo, [...(perTipo.get(x.tipo) || []), x.valore]);
+        for (const x of lista) perTipo.set(x.tipo, [...(perTipo.get(x.tipo) || []), x]);
         const tipi = perTipo.size === 1 ? [...perTipo.keys()] : [...perTipo].filter(([, valori]) => toglie(valori)).map(([t]) => t);
         segretiTolti(action, tipi.length ? tipi : ['']);
       } catch (_) {}
@@ -255,20 +291,33 @@
       }
     }
 
-    async function chainFor({ action, settings, attempts }) {
+    async function chainFor({ action, settings, attempts, messages }) {
       const s = settings || await getSettings();
-      const chain = attempts || buildChain(s, modelFor(s, action), action);
+      const chain = conSpazioPerIlSeguito(attempts || buildChain(s, modelFor(s, action), action), messages);
       await ensureUnderLimit(s);
       contaServizio('catena', action, chain);
-      return { s, chain };
+      return { s, chain: chain.map((a) => ordinaHost(a, action)) };
     }
 
-    async function settleChain(s, action, chain, r, m = MUTO) {
+    // Un «Continua» riparte con un tetto più largo (#1302): copie, perché la catena che arriva da fuori torna a ogni giro.
+    function conSpazioPerIlSeguito(chain, messages) {
+      const CE = globalThis.SN_CHAT_ERRORS;
+      const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
+      if (!CE || !LR || !Array.isArray(chain) || !CE.chiedeIlSeguito(messages)) return chain;
+      return chain.map((a) => (a && a.maxTokens ? { ...a, maxTokens: LR.perSeguito(a.maxTokens) } : a));
+    }
+
+    async function settleChain(s, action, chain, r, m = MUTO, onCostoTardivo) {
       const res = r || {};
       const provider = res.provider || (chain[0] && chain[0].provider);
       const model = res.model || (chain[0] && chain[0].model);
       const { servedBy, violation } = noteServed(s, action, { ...res, model });
       const costEur = await recordCost(s, action, provider, model, res.usage);
+      // Una risposta tornata senza conto (interrotta dopo aver scritto, #1302) si è pagata: il costo lo dice il router dopo.
+      if (res.generationId && !carriesCost(res.usage)) {
+        const keySource = (res.usage && res.usage.keySource) || '';
+        auditLater({ s, action, provider, model, apiKey: res.keyUsed || (chain[0] && chain[0].apiKey), generationId: res.generationId, withCost: true, keySource, m, onCosto: onCostoTardivo });
+      }
       m.chiamata(chiamataDi(res, model, { tentativo: res.tentativo, spesa: spesaDi(s, model, res.usage) }));
       // Testo e streaming dicono chi ha servito nella risposta, o non lo dicono più.
       contaServizio('servita', action, { modello: model, provider, keySource: res.usage && res.usage.keySource, ignota: !servedBy });
@@ -284,13 +333,13 @@
       } catch (e) { m.fine(false); maiPartita(opts.action, e); throw e; }
     }
 
-    async function completeMisurato({ action, settings, attempts, messages, tools, toolChoice, signal, onFallback } = {}, m) {
-      const { s, chain } = await chainFor({ action, settings, attempts });
+    async function completeMisurato({ action, settings, attempts, messages, tools, toolChoice, signal, onFallback, modalities, proporzioni, risoluzione } = {}, m) {
+      const { s, chain } = await chainFor({ action, settings, attempts, messages });
       let r;
       try {
         const daMandare = await senzaSegreti(messages, action);
         r = await providers().completeWithFallback({
-          attempts: chain, messages: daMandare, cache: pianoCache(action, daMandare, s), tools, toolChoice, signal, onFallback, onTentativoFallito: m.errore,
+          attempts: chain, messages: daMandare, cache: pianoCache(action, daMandare, s), tools, toolChoice, signal, onFallback, onTentativoFallito: m.errore, modalities, proporzioni, risoluzione,
         });
       } catch (e) {
         throw conLaFunzione(e, s, action);
@@ -299,10 +348,10 @@
     }
 
     // Un tentativo rotto a metà si è già pagato: il suo costo il router lo dice solo dopo, e lo si chiede come per la voce.
-    function auditBroken(s, action, list, m) {
+    function auditBroken(s, action, list, m, onCosto) {
       if (Array.isArray(list) && list.length) contaServizio('ripiego', action, 'spezzato', list.length);
       for (const b of list || []) {
-        auditLater({ s, action, provider: b.provider, model: b.model, apiKey: b.apiKey, generationId: b.generationId, withCost: true, keySource: b.keySource, m });
+        auditLater({ s, action, provider: b.provider, model: b.model, apiKey: b.apiKey, generationId: b.generationId, withCost: true, keySource: b.keySource, m, onCosto });
       }
     }
 
@@ -315,8 +364,9 @@
       } catch (e) { m.fine(false); maiPartita(opts.action, e); throw e; }
     }
 
-    async function streamMisurato({ action, settings, attempts, messages, tools, toolChoice, signal, onDelta, onReasoning, onToolCall, onFallback, onReset } = {}, m) {
-      const { s, chain } = await chainFor({ action, settings, attempts });
+    // `onCostoTardivo(eur)`: il costo che il router dice dopo (tentativi rotti, risposta senza conto), per chi scrive la Cronologia.
+    async function streamMisurato({ action, settings, attempts, messages, tools, toolChoice, signal, onDelta, onReasoning, onToolCall, onFallback, onReset, onCostoTardivo } = {}, m) {
+      const { s, chain } = await chainFor({ action, settings, attempts, messages });
       let r;
       try {
         const daMandare = await senzaSegreti(messages, action);
@@ -326,12 +376,12 @@
           onFallback, onReset, onTentativoFallito: m.errore,
         });
       } catch (e) {
-        auditBroken(s, action, e && e.brokenAttempts, m);
+        auditBroken(s, action, e && e.brokenAttempts, m, onCostoTardivo);
         throw conLaFunzione(e, s, action);
       }
       const { brokenAttempts, ...rest } = r || {};
-      auditBroken(s, action, brokenAttempts, m);
-      return settleChain(s, action, chain, rest, m);
+      auditBroken(s, action, brokenAttempts, m, onCostoTardivo);
+      return settleChain(s, action, chain, rest, m, onCostoTardivo);
     }
 
     // Chi chiede solo il testo lo legge come dati (un'etichetta, un giudizio, un JSON): un pezzo tagliato è un errore.
@@ -344,7 +394,7 @@
 
     // Chi ha servito e quanto è costato, chiesti a posteriori: best-effort e fuori dal cammino della risposta.
     // `ignota`: una risposta servita, che a tentativi finiti senza chi l'ha servita conta fra le ignote (#1472).
-    function auditLater({ s, action, provider, model, apiKey, generationId, withCost, keySource, onServedBy, m = MUTO, ignota = false }) {
+    function auditLater({ s, action, provider, model, apiKey, generationId, withCost, keySource, onServedBy, onCosto, m = MUTO, ignota = false }) {
       const P = providerOf(provider);
       if (!P || typeof P.lookupServedBy !== 'function') {
         if (ignota) contaServizio('servitaIgnota', action, model);
@@ -365,8 +415,9 @@
         try { r = await P.lookupServedBy({ apiKey, generationId }); } catch (_) { r = null; }
         if (r && !costDone && Number.isFinite(r.costUsd) && r.costUsd > 0) {
           costDone = true;
-          await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' });
+          const eur = await recordCost(s, action, provider, model, { costUsd: r.costUsd, keySource: keySource || '' });
           m.tardiva(model, r.costUsd);
+          if (typeof onCosto === 'function' && eur > 0) { try { onCosto(eur); } catch (_) {} }
         }
         if (!r || !r.servedBy) { schedule(); return; }
         const seen = noteServed(s, action, { servedBy: r.servedBy, model, keySource: keySource || '' });
@@ -406,7 +457,8 @@
         apiKey: a.apiKey,
         model: a.model,
         ...(a.reasoning !== undefined ? { reasoning: a.reasoning } : {}),
-        providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a),
+        ...(a.quality ? { quality: a.quality } : {}),
+        providerRouting: ordinaHost({ ...a, providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a) }, action).providerRouting,
       };
       // Il testo passa dal router, che per complete e streamComplete ha già il suo smistamento per nome.
       const router = providers();
@@ -422,9 +474,10 @@
       const { servedBy, violation } = noteServed(s, action, { ...r, model: r.model || a.model });
       const later = !servedBy && Boolean(r.generationId);
       const costNow = carriesCost(usage) || (!later && Boolean(usage));
-      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, usage) : 0;
-      m.chiamata(chiamataDi(r, r.model || a.model, { spesa: costNow ? spesaDi(s, a.model, usage) : null }));
       const keySourceUsata = r.keySource || (usage && usage.keySource) || '';
+      // Chi ha pagato decide se il costo conta per il limite di spesa (#591.4): la voce lo dice fuori da `usage`.
+      const costEur = costNow ? await recordCost(s, action, a.provider, a.model, { ...usage, keySource: keySourceUsata }) : 0;
+      m.chiamata(chiamataDi(r, r.model || a.model, { spesa: costNow ? spesaDi(s, a.model, usage) : null }));
       contaServizio('servita', action, { modello: r.model || a.model, provider: a.provider, keySource: keySourceUsata, ignota: !servedBy && !later });
       if (later) {
         auditLater({
@@ -442,11 +495,11 @@
       return { ...r, servedBy, violation, costEur };
     }
 
-    // Crediti finiti: lo stesso avviso delle chat, una volta, e nessun altro tentativo con la stessa chiave.
-    function fineCrediti(err) {
+    // Tetto della chiave raggiunto: lo stesso avviso delle chat, una volta, e nessun altro tentativo con la stessa chiave.
+    function tettoRaggiunto(err) {
       const W = global.SN_WALLET;
-      if (!W || typeof W.isOutOfCredits !== 'function' || !W.isOutOfCredits(err)) return false;
-      try { global.SN_WALLET_MAIN?.outOfCreditsNotice(err); } catch (_) {}
+      if (!W || typeof W.isTettoRaggiunto !== 'function' || !W.isTettoRaggiunto(err)) return false;
+      try { global.SN_WALLET_MAIN?.tettoRaggiunto(err); } catch (_) {}
       return true;
     }
 
@@ -469,30 +522,31 @@
       const Coda = global.SN_CODA_ADATTIVA;
       if (!Coda) throw codeError('Coda dei lavori non caricata', 'GATE_METHOD');
       const lista = await custoditi();
-      const G = global.SN_GUARDIANO_STATICO;
-      const oscura = (v, valori = lista.map((x) => x.valore)) => (G && typeof G.oscuraSegreti === 'function' ? G.oscuraSegreti(v, valori) : v);
       const prima = (Array.isArray(requests) ? requests : []).map((r) => ({ state: r && r.state, questions: r && r.questions }));
-      const richieste = prima.map((r) => ({ state: oscura(r.state), questions: oscura(r.questions) }));
-      const toglie = (valori) => prima.some((r) => oscura(r.state, valori) !== r.state || oscura(r.questions, valori) !== r.questions);
-      if (richieste.some((r, i) => r.state !== prima[i].state || r.questions !== prima[i].questions)) contaTolti(action, lista, toglie);
+      const toglie = (valori) => prima.some((r) => segretiFuori(r.state, valori) !== r.state || segretiFuori(r.questions, valori) !== r.questions);
+      if (toglie(lista)) contaTolti(action, lista, toglie);
+      const richieste = await Promise.all(prima.map(async (r) => ({ state: await filtro(r.state, lista), questions: await filtro(r.questions, lista) })));
       let ultimo = null;
       for (const [indice, a] of usable.entries()) {
         const P = providerOf(a.provider);
         const somma = { promptTokens: 0, completionTokens: 0, costUsd: 0, keySource: '' };
         let risposte = 0;
-        let inVolo = 0;
+        // Conta come «altra in volo» solo una richiesta mai caduta: con un servizio giù cadono tutte insieme, e
+        // ognuna vedeva le altre in volo, già cadute, e riprovava ancora (#2962).
+        const inVolo = new Set();
+        const cadute = new Set();
         let servedBy = null;
         // I numeri di ogni richiesta servita, per i contatori: partono insieme alla fine del giro.
         const servite = [];
-        const fai = async (req) => {
-          inVolo++;
+        const fai = async (req, i) => {
+          inVolo.add(i);
           let r;
           try {
             r = (await P.decisions({
               apiKey: a.apiKey, model: a.model, state: req.state, questions: req.questions,
               providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a), signal,
             })) || {};
-          } finally { inVolo--; }
+          } catch (e) { cadute.add(i); throw e; } finally { inVolo.delete(i); }
           risposte++;
           servite.push(chiamataDi(r, r.model || a.model, { tentativo: indice + 1, spesa: spesaDi(s, a.model, r.usage) }));
           const u = r.usage || {};
@@ -507,7 +561,7 @@
         const esito = await Coda.esegui(richieste, fai, {
           parallelo: parallel, signal,
           classifica: (err, tentativo) => {
-            const tipo = esitoDecisione(err, risposte > 0, tentativo, inVolo > 0);
+            const tipo = esitoDecisione(err, risposte > 0, tentativo, [...inVolo].some((j) => !cadute.has(j)));
             contaServizio('ripiego', action, tipo);
             return tipo;
           },
@@ -526,7 +580,7 @@
           costEur = await recordCost(s, action, a.provider, a.model, somma);
         }
         if (esito.fermo) conLaFrase(esito.fermo, s, action, 'decisions');
-        if (esito.fermo && fineCrediti(esito.fermo) && !risposte) throw esito.fermo;
+        if (esito.fermo && tettoRaggiunto(esito.fermo) && !risposte) throw esito.fermo;
         if (esito.fermo && !risposte && !esito.interrotto) {
           ultimo = esito.fermo;
           continue;
@@ -543,5 +597,5 @@
     return { complete, stream, text, call, decideAll, ensureUnderLimit, supports, hasProvider, keyInfo, hostVerdict };
   }
 
-  global.SN_MODEL_GATE = { create, hasProvider, supports, keyInfo, hostVerdict, limitError, PAID, CAMPI_TESTO };
+  global.SN_MODEL_GATE = { create, filtro, hasProvider, supports, keyInfo, hostVerdict, hostGiaLetti, limitError, tipoErrore, modelliCheRagionanoSempre, PAID, CAMPI_TESTO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -1,14 +1,17 @@
-// Handler di dominio dei contatori anonimi (#969, #1461, #1462, #1465, #1467, #1471, #1472, #1473, #1474): crea il servizio, segue le impostazioni,
+// Handler di dominio dei contatori anonimi (#969, #1461, #1462, #1465, #1467, #1468, #1471, #1472, #1473, #1474): crea il servizio, segue le impostazioni,
 // riceve i gesti contati nelle pagine e dà all'owner le somme, mai sotto le cinque copie. Cosa si conta: src/main/services/contatori.js.
 // Le pagine mandano solo nomi da elenchi chiusi e numeri: qui si rifiuta il resto.
 
 const { soloFilo, daFilo } = require('./origine');
+const { schedaIn } = require('../../schedaDellaPagina');
 const auth = require('../../auth/google-auth');
 const Servizio = require('../contatori');
 const Finestra = require('../contatoriFinestra');
 const Sicurezza = require('../contatoriSicurezza');
 const HomePagina = require('../contatoriHomePagina');
 const MisureServizio = require('../contatoriServizio');
+const Strade = require('../contatoriStrade');
+const Tempi = require('../contatoriTempi');
 const Somme = require('../contatoriSomme');
 const Disco = require('../../shim/storage');
 const Registro = require('../registroCambi');
@@ -19,6 +22,16 @@ const numero = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 // La proposta di restare connessi è un avviso della finestra: come se ne va è la sua risposta (#1473).
 const RISPOSTE_RESTA_CONNESSO = Object.freeze({
   azione_0: 'accettata', chiusa_x: 'rifiutata', scaduta: 'ignorata', sostituita: 'ignorata', chiuse_tutte: 'ignorata', ritirata: 'ignorata',
+});
+const sitiDelMenu = (s) => {
+  const l = s && s.menuDelSito && s.menuDelSito.siti;
+  return Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === 'string' && x))] : [];
+};
+// Dalle pagine arrivano le sole strade che vede soltanto la pagina (#1468): il box del tasto destro, la scorciatoia
+// muta, il menu nativo. Il resto lo conta il main dove arriva il gesto.
+const STRADE_DELLE_PAGINE = Object.freeze({
+  azioni: ['help', 'zoom_reset', 'explain-selection'], vie: ['tasto_destro_altro'],
+  vuoti: ['filo_spento_sul_sito', 'pagina_interna'], nativo: ['shift_tasto_destro', 'menu_del_sito:voce'],
 });
 const sitiCoiBanner = (s) => {
   const l = s && s.security && s.security.cookies && s.security.cookies.bannerSites;
@@ -39,8 +52,7 @@ function seguiCrash(contatori, C) {
     for (const w of finestre()) {
       const incognito = !!w._filoIncognito;
       if (w.webContents === wc) return { dove: 'finestra', incognito };
-      const tm = w._filoTabs;
-      if (tm && Array.isArray(tm.tabs) && tm.tabs.some((t) => t.view && t.view.webContents === wc)) return { dove: 'scheda', incognito };
+      if (schedaIn(w._filoTabs, wc)) return { dove: 'scheda', incognito };
       // Le viste accanto alle schede (barra, assistente, menu) hanno la sessione di sempre anche in una finestra incognito.
       let figli = [];
       try { figli = (w.contentView && w.contentView.children) || []; } catch (_) {}
@@ -95,6 +107,12 @@ module.exports = function register(on, ctx) {
   // La home e quello che Filo fa da sé sulla pagina (#1473).
   const homePagina = HomePagina.crea({ contatori });
   globalThis.SN_CONTATORI_HOME_PAGINA_MAIN = homePagina;
+  // Le strade (#1468): da dove parte ogni azione, i tasti dei browser, il tasto destro, la cronologia, le pagine e l'Aiuto.
+  const strade = Strade.crea({ contatori });
+  globalThis.SN_CONTATORI_STRADE_MAIN = strade;
+  // I tempi di risposta (#3181): i gesti che misurano le superfici di Filo e le attese fra più viste.
+  const tempi = Tempi.crea({ contatori });
+  globalThis.SN_CONTATORI_TEMPI_MAIN = tempi;
   // Il servizio (#1472): politica dei modelli, chiavi, crediti, identità, accesso e segnalazioni; quello che è arrivato
   // prima, all'avvio, entra adesso.
   MisureServizio.avvia(MisureServizio.crea({ contatori }));
@@ -118,6 +136,14 @@ module.exports = function register(on, ctx) {
     }
     const prov = Registro.corrente();
     if (prov && prov.via === 'migrazione') return;
+    // «Sempre su questo sito» acceso o spento, da qualunque strada scelta da una persona (#1468): mai il sito.
+    if (['mano', 'chat'].includes(C.viaDi(prov))) {
+      const intere = globalThis.SN_STORAGE.normalizza;
+      const prima = sitiDelMenu(intere(c.oldValue));
+      const dopo = sitiDelMenu(intere(c.newValue));
+      for (const x of dopo) if (!prima.includes(x)) strade.nativo('menu_del_sito:sempre_acceso', { incognito });
+      for (const x of prima) if (!dopo.includes(x)) strade.nativo('menu_del_sito:sempre_spento', { incognito });
+    }
     contatori.impostazioniCambiate(c.oldValue, c.newValue, {
       via: C.viaDi(prov), incognito, normalizza: globalThis.SN_STORAGE && globalThis.SN_STORAGE.normalizza,
     });
@@ -194,6 +220,8 @@ module.exports = function register(on, ctx) {
       if (k) contatori.finitaInCorso(k);
       return { ok: contatori.attivita(fine[0], fine[1]) };
     }
+    // L'errore si legge nella pagina, ma l'icona premuta può stare nella barra laterale: decide lei se è la sua.
+    if (m.misura === 'avviso' || m.misura === 'errore-modello') { try { ctx.winOf(sender)._filoTabs.barra.errore(); } catch (_) {} }
     const attese = { vistoMs: numero(m.vistoMs), fineMs: numero(m.fineMs) };
     let ok = false;
     switch (m.misura) {
@@ -225,8 +253,6 @@ module.exports = function register(on, ctx) {
       // I riquadri AI e l'Editor (#1465): la voce si costruisce dai soli campi degli elenchi, il resto del messaggio si perde.
       case 'riquadro': ok = contatori.riquadro(C.voceRiquadro(testo(m.cosa), m)); break;
       case 'reazione': ok = contatori.reazione(testo(m.voce)); break;
-      // L'unico rimedio dei crediti che resta nella pagina (#1472): apre il campo della chiave, il main non lo vede.
-      case 'rimedio-crediti': ok = testo(m.id) === 'chiave' && MisureServizio.misura('avviso', 'rimedio', 'chiave'); break;
       case 'copia': ok = contatori.copia(testo(m.ruolo)); break;
       case 'ricerca-web-tetto': ok = contatori.attivita('ricercaWeb', { da: 'aiuto', alTetto: true }); break;
       case 'suggerimento': ok = contatori.attivita('suggerimenti', { tipo: testo(m.tipo), posizione: numero(m.posizione), etaMs: numero(m.etaMs) }); break;
@@ -245,6 +271,19 @@ module.exports = function register(on, ctx) {
       case 'risali-fine': ok = homePagina.fineInCorso(chiaveInCorso(sender, 'risali', 'home')); break;
       // Dalle pagine web arriva solo quello che vede soltanto la pagina: la pubblicità saltata.
       case 'automatismo': ok = testo(m.tipo) === 'pubblicita_saltata' && homePagina.fatto('pubblicita_saltata'); break;
+      // Le strade (#1468): una voce del box del tasto destro, l'Aiuto aperto da lì.
+      case 'strada': {
+        const azione = testo(m.id);
+        const via = testo(m.via);
+        ok = STRADE_DELLE_PAGINE.azioni.includes(azione) && STRADE_DELLE_PAGINE.vie.includes(via) && strade.azione(azione, via);
+        if (ok && azione === 'help') strade.aiuto('tasto_destro');
+        break;
+      }
+      // Muta nella pagina: conta solo se l'ultima consegnata è quella, e partiva dal tasto.
+      case 'a-vuoto': ok = STRADE_DELLE_PAGINE.vuoti.includes(testo(m.motivo)) && require('../../shortcuts').daTastoDaPoco(testo(m.comando))
+        && strade.aVuoto(testo(m.comando), testo(m.motivo)); break;
+      case 'menu-nativo': ok = STRADE_DELLE_PAGINE.nativo.includes(testo(m.voce)) && strade.nativo(testo(m.voce)); break;
+      case 'contesto-box': ok = Array.isArray(m.bandiere) && strade.contesto(m.bandiere.filter((b) => typeof b === 'string').slice(0, 12)); break;
       default: ok = false;
     }
     return { ok: Boolean(ok) };
@@ -268,6 +307,22 @@ module.exports = function register(on, ctx) {
         ok: true,
         somme: await contatori.somme({
           idToken: await auth.getIdToken(), dal: testo(m.dal), al: testo(m.al), app: testo(m.app), os: testo(m.os), forza: m.forza === true,
+        }),
+      };
+    } catch (e) {
+      return { ok: false, error: String((e && e.message) || e) };
+    }
+  }));
+
+  on(MSG.CONTATORI_TEMPI, soloFilo(async (msg) => {
+    if (!ctx.isAdmin()) return { ok: false, error: 'not_admin' };
+    const m = msg && typeof msg === 'object' ? msg : {};
+    try {
+      return {
+        ok: true,
+        tempi: await contatori.sommeTempi({
+          idToken: await auth.getIdToken(), dal: testo(m.dal), al: testo(m.al), app: testo(m.app), os: testo(m.os),
+          classe: testo(m.classe), confronto: testo(m.confronto), forza: m.forza === true,
         }),
       };
     } catch (e) {

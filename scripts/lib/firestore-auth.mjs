@@ -40,7 +40,7 @@ export const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${cf
 export const FIREBASE_API_KEY = cfg.firebaseApiKey;
 
 function git(args) {
-  return execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
+  return execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8', windowsHide: true }).trim();
 }
 
 // Trova FILO_ADMIN_REFRESH_TOKEN: prima da env, poi dal tests/agent/.env della

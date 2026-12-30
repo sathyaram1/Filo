@@ -8,11 +8,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 for (const f of ['constants', 'tasti', 'modelUsage', 'wallet', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi',
-  'disposizioneIcone', 'carteHome', 'themeTokens', 'tabColor', 'contatoriGiornalieri', 'gestiContati']) {
+  'disposizioneIcone', 'carteHome', 'themeTokens', 'tabColor', 'contatoriGiornalieri', 'gestiContati', 'indirizziTrascinati']) {
   require(join(ROOT, 'src', 'shared', `${f}.js`));
 }
 require(join(ROOT, 'src', 'main', 'services', 'modelGate.js'));
@@ -169,6 +170,9 @@ test('il segno dei trascinamenti: l’origine di Filo, o la classe di quello che
   assert.equal(G.origineDi(dt({ [G.TIPO_ORIGINE]: 'carta_home', 'text/plain': 'Editor' })), 'carta_home');
   assert.equal(G.origineDi(dt({ Files: '' })), 'file_disco');
   assert.equal(G.origineDi(dt({ Files: '', 'text/uri-list': 'https://x.it/a.png', 'text/html': '<img src="a.png">' })), 'immagine');
+  // #2890.1 — dal gestore dei file di Linux arriva anche l'indirizzo, ma è del disco.
+  assert.equal(G.origineDi(dt({ Files: '', 'text/uri-list': '# commento\r\nfile:///home/a/foto.png' })), 'file_disco');
+  assert.equal(G.origineDi(dt({ Files: '', 'text/uri-list': 'https://x.it/a.png' })), 'immagine');
   assert.equal(G.origineDi(dt({ 'text/uri-list': 'https://x.it/a.png', 'text/html': '<meta charset="utf-8"><img src="a.png">' })), 'immagine');
   assert.equal(G.origineDi(dt({ 'text/plain': 'una frase della pagina', 'text/html': '<b>una</b> frase' })), 'testo_pagina');
   assert.equal(G.origineDi(dt({})), '');
@@ -176,6 +180,9 @@ test('il segno dei trascinamenti: l’origine di Filo, o la classe di quello che
   const ev = G.rilascio(dt({ 'text/plain': 'ciao Mario' }), 'chat_home');
   assert.deepEqual(ev, { misura: 'gesto', gesto: 'trascinamento', da: 'testo_pagina', a: 'chat_home', esito: 'posato' });
   assert.equal(G.rilascio(dt({ 'text/plain': 'x' }), 'griglia_editor', false).esito, 'annullato');
+  // Chi sa l'esito solo dopo l'evento (il riferimento chiesto al main, #2300) passa l'origine letta durante.
+  assert.deepEqual(G.rilascio('file_da_chat', 'chat_aiuto', false),
+    { misura: 'gesto', gesto: 'trascinamento', da: 'file_da_chat', a: 'chat_aiuto', esito: 'annullato' });
   assert.deepEqual(G.fine({ dataTransfer: { dropEffect: 'none' } }, 'voce_sistema'),
     { misura: 'gesto', gesto: 'trascinamento', da: 'voce_sistema', a: 'nessuna', esito: 'annullato' });
   assert.equal(G.fine({ dataTransfer: { dropEffect: 'copy' } }, 'voce_sistema'), null, 'il rilascio preso lo conta chi lo prende');
@@ -315,28 +322,33 @@ test('ogni gesto nominato nel codice è una misura, ogni origine e destinazione 
 });
 
 test('i tipi dei moduli dell’Editor sono quelli che i contatori conoscono', () => {
-  const editor = leggi('src/pages/editor/editor.js');
-  const blocco = /const MODULE_TYPES = \{([\s\S]*?)\n  \};/.exec(editor);
-  assert.ok(blocco, 'MODULE_TYPES si legge');
-  const tipi = [...blocco[1].matchAll(/^ {4}'?([a-z-]+)'?:\s+\{/gm)].map((m) => m[1]);
-  assert.deepEqual(tipi, [...C.MODULI_EDITOR]);
-  const g = /GRID_MIN_COLS = (\d+), GRID_MAX_COLS = (\d+)/.exec(editor) || /GRID_MIN_COLS = (\d+)[\s\S]*?GRID_MAX_COLS = (\d+)/.exec(editor);
-  const r = /GRID_MIN_ROWS = (\d+)[\s\S]*?GRID_MAX_ROWS = (\d+)/.exec(editor);
-  assert.deepEqual([C.COLONNE_GRIGLIA[0], C.COLONNE_GRIGLIA[C.COLONNE_GRIGLIA.length - 1]], [g[1], g[2]]);
-  assert.deepEqual([C.RIGHE_GRIGLIA[0], C.RIGHE_GRIGLIA[C.RIGHE_GRIGLIA.length - 1]], [r[1], r[2]]);
-  assert.deepEqual([...C.VOCI_SISTEMA], JSON.parse(/const ORDINE = (\[[^\]]*\]);/.exec(leggi('src/pages/dashboard/dashboard-sistema.js'))[1].replace(/'/g, '"')));
+  // Gli strumenti del pannello di destra (#1433) si contano coi nomi dei moduli della vecchia griglia, che non c'è più.
+  require(join(ROOT, 'src', 'shared', 'pannelliApp.js'));
+  const strumenti = globalThis.SN_PANNELLI_APP.catalogo('editor').elementi.map((e) => e.id);
+  assert.ok(strumenti.length >= 10, 'il catalogo dell’Editor si legge');
+  for (const id of strumenti) assert.ok(C.MODULI_EDITOR.includes(id), `«${id}» non è in SN_CONTATORI.MODULI_EDITOR`);
+  assert.doesNotMatch(leggi('src/pages/editor/editor.js'), /contaGesto\(\{[^}]*(colonne|impostazioni):/, 'la griglia non si misura più');
+  // Le voci del computer contate sono quelle dell'elenco unico (#2781.1).
+  require(join(ROOT, 'src', 'shared', 'sistema.js'));
+  assert.deepEqual([...C.VOCI_SISTEMA].sort(), [...globalThis.SN_SISTEMA.VOCI].sort());
   assert.deepEqual([...C.VOCI_BARRA].sort(), ['account', 'apps', 'history', 'redteam', 'settings']);
 });
 
 test('ogni posa delle icone passa da una porta sola, e ognuna dice la sua via', () => {
-  // Le icone stanno solo nella barra laterale: la posa dell'utente passa da `_posa` (registro dei cambi), quella chiesta da `posa` del gestore della chat.
-  const pose = [...sorgenti()].flatMap(([f, s]) => [...s.matchAll(/(?:Layout|require\('\.\/layoutIcone'\))\.posa\(/g)].map(() => f));
-  assert.deepEqual([...new Set(pose)].sort(), ['src/main/barraLaterale.js', 'src/main/services/handlers.js'], 'nessun’altra porta scrive la disposizione');
+  // La posa dell'utente nella barra passa da `_posa` (registro dei cambi), quella nella fila del tasto destro dal gestore
+  // della barra con la stessa porta (#1434), quella chiesta da `posa` del gestore della chat.
+  const pose = [...sorgenti()].flatMap(([f, s]) => [...s.matchAll(/(?:Layout|require\('\.\.?\/layoutIcone'\))\.posa\(/g)].map(() => f));
+  assert.deepEqual([...new Set(pose)].sort(), ['src/main/barraLaterale.js', 'src/main/services/azioni/impostazioni.js', 'src/main/services/handlers/barra.js'],
+    'nessun’altra porta scrive la disposizione');
+  // Dal menu del tasto destro: un cambio «dal menu del tasto destro», e da dove viene l'icona per i contatori.
+  const dalMenu = leggi('src/main/services/handlers/barra.js');
+  assert.match(dalMenu, /Registro\.con\(\{ via: 'interfaccia', dove: 'tasto-destro' \},\s*\(\) => Layout\.posa\([^;]*origine \}\)\)/);
+  assert.match(dalMenu, /'icona_barra' : 'icona_menu'/);
   const barra = leggi('src/main/barraLaterale.js');
   const viaBarra = [...barra.matchAll(/this\._posa\(([^;]*)\);/g)].map((m) => m[1]).join('\n');
   assert.match(viaBarra, /via: 'rimessa_nel_menu'/);
   assert.match(viaBarra, /origine: 'icona_barra'/);
-  assert.match(leggi('src/main/services/handlers.js'), /layoutIcone'\)\.posa\([\s\S]{0,200}via: 'chat'/);
+  assert.match(sorgenteHandlers(), /layoutIcone'\)\.posa\([\s\S]{0,200}via: 'chat'/);
   // «Altro…» della barra: le aperture e l'icona scelta lì.
   assert.match(barra, /'altro_del_menu', \{ aperto: true \}/);
   assert.match(barra, /'altro_del_menu', \{ icona: id \}/);

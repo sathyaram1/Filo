@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/chatErrors.js');
@@ -99,7 +100,9 @@ test('429/5xx del provider → sovraccarico, riprova più tardi', () => {
 test('400 del provider riconosciuto anche senza marcatore strutturato', () => {
   const out = CE.friendly(new Error('OpenRouter 400: invalid model'));
   assert.ok(!/400/.test(out), out);
-  assert.match(out, /modello/i);
+  // Il modello lo nomina solo a chi l'ha scelto (#3444).
+  assert.equal(out, 'Filo non è riuscito a rispondere. Riprova tra poco.');
+  assert.match(CE.friendly(Object.assign(new Error('OpenRouter 400: invalid model'), { modelloScelto: true })), /modello/i);
 });
 
 // ── Errori applicativi già scritti per l'utente ───────────────────────────────
@@ -173,7 +176,7 @@ test('ogni errore che il main scrive per l’utente è nella lista dei codici gi
   const { fileURLToPath } = await import('node:url');
   const { dirname, join } = await import('node:path');
   const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-  const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers.js'), 'utf8');
+  const src = sorgenteHandlers();
   const righe = src.split('\n');
   for (let i = 0; i < righe.length; i += 1) {
     const m = /\b\w+\.code\s*=\s*'([A-Z_]+)'/.exec(righe[i]);
@@ -275,7 +278,7 @@ test('l’errore dello stream porta gli stessi campi della risposta dell’IPC, 
   for (const campo of ['message', 'code', 'status', 'provider', 'userMessage']) {
     assert.match(invio[1], new RegExp(`\\b${campo}\\s*:`), `lo stream non manda più ${campo}`);
   }
-  for (const f of ['page-preload.js', 'internal-preload.js']) {
+  for (const f of ['page-preload.js', 'chrome-shim.js']) {
     const src = readFileSync(join(ROOT, 'src', 'preload', f), 'utf8');
     const m = /onMessage\(\{\s*type:\s*'error',([^}]*)\}\)/.exec(src);
     assert.ok(m, `${f} non inoltra più l'errore dello stream`);

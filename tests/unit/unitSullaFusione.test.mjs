@@ -1,5 +1,5 @@
-// Gli unit sul risultato della fusione prima di chiederla (#929): l'esito dai due lati, il campo per il server, i
-// tentativi quando main si muove, e la pulizia che non deve MAI attraversare il collegamento a node_modules.
+// Gli unit rossi del ramo rifatti sul risultato della fusione, per dire se sono suoi (#929, #1009): l'esito dai due
+// lati, e la pulizia che non deve MAI attraversare il collegamento a node_modules.
 // La prova vera gira su un repo finto con origin, col lanciatore vero degli unit copiato dentro.
 
 import { test } from 'node:test';
@@ -13,16 +13,16 @@ import { cartellaTemporanea, collegaCartella, togliCartella } from '../helpers/p
 import { pidMorto } from '../helpers/processi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import {
-  decidiEsito, campoPerIlServer, chiaveTest, fileDellaChiave, testoProva, togliCollegamento, chiudiAlbero, gitIn,
-  provaUnitSullaFusione, chiediConProva, provaDaRiusare, pulisciResti, TETTO_ROSSI, assicuraStoria, testoStoria,
+  decidiEsito, chiaveTest, fileDellaChiave, testoProva, togliCollegamento, chiudiAlbero, gitIn,
+  lanciaUnit, provaUnitSullaFusione, rossiDellaCorsa, pulisciResti, assicuraStoria, testoStoria, FILE_NOVITA,
 } from '../../scripts/lib/unit-sulla-fusione.mjs';
+import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SHA = 'a'.repeat(40);
 
-test('esito: verde, contenuto, conflitto, e un rosso si giudica solo dopo averlo riprovato su main', () => {
-  assert.deepEqual(decidiEsito({ contenuto: true }), { esito: 'main_contenuto' });
+test('esito: verde, conflitto, e un rosso si giudica solo dopo averlo riprovato su main', () => {
   assert.equal(decidiEsito({ conflitto: ['a.js'] }).esito, 'conflitto');
   assert.deepEqual(decidiEsito({ fusione: { ok: true, rossi: [] } }), { esito: 'verde' });
   assert.deepEqual(decidiEsito({ fusione: { ok: false, rossi: ['x'] } }), { serveMain: true });
@@ -30,7 +30,7 @@ test('esito: verde, contenuto, conflitto, e un rosso si giudica solo dopo averlo
     { esito: 'rosso_sulla_fusione', rossi: ['x'] });
 });
 
-test('esito: rosso anche su main fonde, ma non se la fusione rompe test che su main passano', () => {
+test('esito: rosso anche su main non è del ramo, salvo se la fusione rompe test che su main passano', () => {
   assert.equal(decidiEsito({ fusione: { ok: false, rossi: ['x'] }, main: { ok: false, rossi: ['x'] } }).esito, 'rosso_anche_su_main');
   const nuovi = decidiEsito({ fusione: { ok: false, rossi: ['x', 'y'] }, main: { ok: false, rossi: ['x'] } });
   assert.deepEqual(nuovi, { esito: 'rosso_sulla_fusione', rossi: ['y'], rossiMain: 1 });
@@ -72,65 +72,6 @@ test('una chiave rimasta assoluta, in qualunque forma, non è un file da riprova
   assert.equal(fileDellaChiave('? › n'), '');
 });
 
-test('il campo per il server: niente campo senza origin, «non_provata» col motivo, elenco dei rossi col tetto dichiarato', () => {
-  assert.equal(campoPerIlServer({ saltata: true, motivo: 'nessun origin' }), null);
-  assert.deepEqual(campoPerIlServer({ errore: 'git giù' }), { esito: 'non_provata', motivo: 'git giù' });
-  assert.deepEqual(campoPerIlServer({ esito: 'verde', mainSha: SHA }), { esito: 'verde', mainSha: SHA });
-  const tanti = Array.from({ length: TETTO_ROSSI + 5 }, (_, i) => `t${i}`);
-  const c = campoPerIlServer({ esito: 'rosso_sulla_fusione', mainSha: SHA, rossi: tanti });
-  assert.equal(c.rossi.length, TETTO_ROSSI);
-  assert.equal(c.altriRossi, 5, 'un taglio si dice');
-  assert.match(testoProva({ esito: 'rosso_sulla_fusione', mainSha: SHA, rossi: ['tests/unit/a.test.mjs › n'] }), /✖ tests\/unit\/a\.test\.mjs › n/);
-});
-
-test('main mosso: si rifà la prova fino al tetto, poi ci si ferma senza fondere', async () => {
-  let prove = 0;
-  const chieste = [];
-  const prova = () => { prove++; return { esito: 'verde', mainSha: String(prove).repeat(40).slice(0, 40) }; };
-  const muto = () => {};
-  const r = await chiediConProva({
-    prova, scrivi: muto, tentativi: 3,
-    chiedi: async (campo) => { chieste.push(campo.mainSha); return { result: chieste.length < 2 ? 'main_moved' : 'merged' }; },
-    mainMosso: (x) => x.result === 'main_moved',
-  });
-  assert.equal(r.reply.result, 'merged');
-  assert.equal(prove, 2, 'una prova nuova per ogni main mosso');
-  assert.notEqual(chieste[0], chieste[1], 'la seconda richiesta porta lo sha della seconda prova');
-  const sempre = await chiediConProva({ prova, scrivi: muto, tentativi: 3, chiedi: async () => ({ result: 'main_moved' }), mainMosso: (x) => x.result === 'main_moved' });
-  assert.equal(sempre.esaurito, true);
-  assert.equal(sempre.tentativi, 3);
-  const fermo = await chiediConProva({
-    prova: () => ({ esito: 'rosso_sulla_fusione', mainSha: SHA, rossi: ['x'] }), scrivi: muto,
-    fermaSe: (p) => p.esito === 'rosso_sulla_fusione', chiedi: async () => assert.fail('un rosso sulla fusione non si chiede'), mainMosso: () => false,
-  });
-  assert.equal(fermo.fermo, true);
-});
-
-test('la prova fatta per gli unit rossi del ramo vale al primo tentativo della richiesta, e solo lì (#1009)', async () => {
-  const P = '1'.repeat(40);
-  const verde = { esito: 'verde', mainSha: SHA };
-  assert.equal(provaDaRiusare({ fatta: { prova: verde, punta: P }, punta: P }), verde);
-  assert.equal(provaDaRiusare({ fatta: { prova: { esito: 'rosso_anche_su_main', mainSha: SHA }, punta: P }, punta: P }).esito, 'rosso_anche_su_main');
-  assert.equal(provaDaRiusare({ fatta: { prova: verde, punta: P }, punta: '2'.repeat(40) }), null, 'il ramo si è mosso: si riprova');
-  assert.equal(provaDaRiusare({ fatta: { prova: { ...verde, contenuto: true }, punta: P }, punta: P }), null, 'con main dentro la richiesta porta main_contenuto');
-  for (const p of [{ esito: 'rosso_sulla_fusione', mainSha: SHA }, { esito: 'conflitto', mainSha: SHA }, { errore: 'x' }, { saltata: true, motivo: 'm' }]) {
-    assert.equal(provaDaRiusare({ fatta: { prova: p, punta: P }, punta: P }), null);
-  }
-  assert.equal(provaDaRiusare({ fatta: null, punta: P }), null);
-
-  let prove = 0;
-  const chieste = [];
-  const r = await chiediConProva({
-    primaProva: verde, scrivi: () => {}, tentativi: 3,
-    prova: () => { prove++; return { esito: 'verde', mainSha: '3'.repeat(40) }; },
-    chiedi: async (campo) => { chieste.push(campo.mainSha); return { result: chieste.length < 2 ? 'main_moved' : 'merged' }; },
-    mainMosso: (x) => x.result === 'main_moved',
-  });
-  assert.equal(r.reply.result, 'merged');
-  assert.deepEqual(chieste, [SHA, '3'.repeat(40)], 'la prima richiesta porta la prova già fatta, la seconda una nuova');
-  assert.equal(prove, 1, 'una prova nuova solo dopo main mosso');
-});
-
 test('togliere il collegamento a node_modules non tocca la cartella a cui punta', () => {
   const casa = cartellaTemporanea('filo-929-collegamento-');
   try {
@@ -165,7 +106,7 @@ function repoFinto() {
   execFileSync('git', ['init', '-q', '--bare', '--initial-branch=main', origin]);
   mkdirSync(join(lavoro, 'scripts', 'lib'), { recursive: true });
   mkdirSync(join(lavoro, 'tests', 'unit'), { recursive: true });
-  for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
+  for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/node-del-progetto.cjs', 'scripts/lib/riga-di-comando.mjs','scripts/lib/git-senza-firma.cjs', 'scripts/lib/lanci-nascosti.cjs','scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
     copyFileSync(join(ROOT, f), join(lavoro, f));
   }
   writeFileSync(join(lavoro, '.gitignore'), 'node_modules\n', 'utf8');
@@ -209,7 +150,7 @@ test('prova vera: main dentro il ramo, verde, conflitto', () => {
   try {
     const dentro = r.ramo('claude/dentro', () => r.scrivi('nuovo.txt', 'x\n'));
     const p0 = provaIn(r, dentro);
-    assert.equal(p0.esito, 'main_contenuto');
+    assert.deepEqual([p0.esito, p0.contenuto], ['verde', true]);
     r.suMain(() => r.scrivi('altro.txt', 'y\n'));
     r.ok(['checkout', '-q', 'claude/dentro']);
     const p1 = provaIn(r, dentro);
@@ -258,31 +199,29 @@ test('prova vera: rosso solo sulla fusione ferma con l\'elenco, rosso anche su m
 });
 
 // Il finish giudica così un unit rosso sul ramo (#1009): con main già dentro, il risultato della fusione è il ramo.
-test('prova vera con ancheContenuto: il ramo che contiene main si prova lui, e un rosso si confronta con main da solo', () => {
+test('prova vera: il ramo che contiene main si prova lui, e un rosso si confronta con main da solo', () => {
   const r = repoFinto();
   try {
     r.suMain(() => r.scrivi('tests/unit/valore.test.mjs', TEST_VALORE));
     const verde = r.ramo('claude/verde', () => r.scrivi('innocuo.txt', 'x\n'));
-    const v = provaUnitSullaFusione({ root: r.lavoro, punta: verde, scrivi: () => {}, ancheContenuto: true });
+    const v = provaUnitSullaFusione({ root: r.lavoro, punta: verde, scrivi: () => {} });
     assert.deepEqual([v.esito, v.contenuto], ['verde', true], JSON.stringify(v));
     pulita(r);
 
     const rompe = r.ramo('claude/rompe', () => r.scrivi('valore.txt', 'due\n'));
     const righe = [];
-    const p = provaUnitSullaFusione({ root: r.lavoro, punta: rompe, scrivi: (s) => righe.push(s), ancheContenuto: true });
+    const p = provaUnitSullaFusione({ root: r.lavoro, punta: rompe, scrivi: (s) => righe.push(s) });
     assert.equal(p.esito, 'rosso_sulla_fusione', JSON.stringify(p));
     assert.equal(p.contenuto, true);
     assert.deepEqual(p.rossi, ['tests/unit/valore.test.mjs › il valore è uno']);
     assert.ok(righe.some((s) => /sul ramo, che contiene già main/.test(s)), righe.join('\n'));
     assert.match(testoProva(p), /^✗ Unit sul ramo, che contiene già main/);
     pulita(r);
-    assert.equal(provaUnitSullaFusione({ root: r.lavoro, punta: rompe, scrivi: () => {} }).esito, 'main_contenuto', 'senza l\'opzione, come prima');
 
     r.suMain(() => r.scrivi('tests/unit/rotto.test.mjs', TEST_ROTTO));
     const innocuo = r.ramo('claude/innocuo', () => r.scrivi('altro.txt', 'y\n'));
-    const q = provaUnitSullaFusione({ root: r.lavoro, punta: innocuo, scrivi: () => {}, ancheContenuto: true });
+    const q = provaUnitSullaFusione({ root: r.lavoro, punta: innocuo, scrivi: () => {} });
     assert.deepEqual([q.esito, q.contenuto], ['rosso_anche_su_main', true], JSON.stringify(q));
-    assert.doesNotMatch(testoProva(q), /si fonde/, 'qui non si sta fondendo niente');
     pulita(r);
   } finally {
     togliCartella(r.casa);
@@ -333,24 +272,14 @@ test('chiudiAlbero toglie prima il collegamento: con un collegamento che non si 
 
 // ─── I clienti: cosa si manda, come si legge la risposta ─────────────────────
 
-const { askServerMerge, classifyOwnerMerge, exitCodeForOwnerMerge, messageForOwnerMerge } = await import('../../scripts/lib/owner-merge.mjs');
+const { askServerMerge } = await import('../../scripts/lib/owner-merge.mjs');
 const { erroreDiSocket } = await import('../../scripts/lib/rete.mjs');
-const { fermoDopoLaProva } = await import('../../scripts/finish-local.mjs');
 
-test('finish: la prova viaggia con la richiesta, e «main mosso»/«unit rossi» hanno un nome e un\'uscita', async () => {
+test('finish: una connessione chiusa dall\'altra parte si ritenta una volta (#933)', async () => {
   process.env.FILO_ADMIN_REFRESH_TOKEN = 'refresh-finto';
   const vero = globalThis.fetch;
   globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ id_token: 'id-finto' }), text: async () => '' });
-  const corpi = [];
   try {
-    const campo = { esito: 'verde', mainSha: SHA };
-    const r = await askServerMerge({
-      branch: 'claude/x', sha: SHA, provaUnit: campo, url: 'https://esempio/ownerMerge',
-      fetchImpl: async (_u, o) => { corpi.push(JSON.parse(o.body)); return { status: 200, text: async () => JSON.stringify({ result: { ok: true, result: 'main_moved', mainSha: 'b'.repeat(40) } }) }; },
-    });
-    assert.deepEqual(corpi[0].data.provaUnit, campo);
-    assert.deepEqual(r, { outcome: 'main_moved', mainSha: 'b'.repeat(40) });
-    // #933: dopo minuti di test la connessione può essere chiusa dall'altra parte; un secondo tentativo.
     let volte = 0;
     const r2 = await askServerMerge({
       branch: 'claude/x', sha: SHA, url: 'https://esempio/ownerMerge', attese: [0],
@@ -366,13 +295,6 @@ test('finish: la prova viaggia con la richiesta, e «main mosso»/«unit rossi»
     delete process.env.FILO_ADMIN_REFRESH_TOKEN;
   }
   assert.equal(erroreDiSocket(Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } })), false, 'un nome che non si risolve non si ritenta');
-  const rossi = classifyOwnerMerge(200, { result: { ok: true, result: 'unit_rossi', reason: 'unit rossi: 2' } });
-  assert.equal(rossi.outcome, 'unit_rossi');
-  assert.equal(exitCodeForOwnerMerge(rossi), 20);
-  assert.equal(exitCodeForOwnerMerge({ outcome: 'main_moved' }), 1);
-  assert.match(messageForOwnerMerge({ outcome: 'main_moved', mainSha: 'b'.repeat(40) }), /Main si è mosso a ogni prova/);
-  assert.match(fermoDopoLaProva({ esito: 'rosso_sulla_fusione' }), /non ho chiesto la fusione/);
-  assert.match(fermoDopoLaProva({ errore: 'git giù' }), /git giù/);
 });
 
 test('prova vera: un rosso instabile si riprova da solo e non ferma la fusione', () => {
@@ -388,44 +310,54 @@ test('prova vera: un rosso instabile si riprova da solo e non ferma la fusione',
     const righe = [];
     const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
     assert.equal(p.esito, 'verde', JSON.stringify(p));
-    assert.deepEqual(p.instabili, ['tests/unit/tempo.test.mjs › a tempo']);
+    assert.deepEqual(p.nonRipetuti, ['tests/unit/tempo.test.mjs › a tempo']);
     assert.ok(!righe.some((s) => /su main da solo/.test(s)), 'verde alla riprova: main non serve');
-    assert.match(testoProva(p), /instabili/);
+    assert.match(testoProva(p), /tests\/unit\/tempo\.test\.mjs › a tempo/, 'chi non si ripete si nomina');
     pulita(r);
   } finally {
     togliCartella(r.casa);
   }
 });
 
-test('prova vera: due test verdi da soli che si rompono sempre insieme non sono instabili, e fermano la fusione', () => {
+// #4168: coi rossi della corsa intera in mano, fusione e main rifanno solo i loro file. Un file che main non ha, lanciato
+// lì, sarebbe un rosso «anche su main» e assolverebbe il ramo.
+test('prova vera: coi rossi della corsa intera, un test nuovo rotto dal ramo ferma anche se su main il suo file non c\'è', () => {
   const r = repoFinto();
   try {
-    // Il test di main lascia un segno legato alla corsa (il `node --test` padre), quello del ramo cade se lo trova: da
-    // solo passa sempre, nella stessa suite mai. La suite del repo finto gira un file alla volta, in ordine (main.test
-    // prima di ramo.test): in parallelo il segno arrivava a tempo solo a macchina scarica (#1063).
-    const diMain = "import { test } from 'node:test';\nimport { writeFileSync } from 'node:fs';\nimport { join } from 'node:path';\n"
-      + "test('main da solo', () => writeFileSync(join(process.cwd(), '..', `segno-${process.ppid}`), 'x'));\n";
-    const delRamo = "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { existsSync } from 'node:fs';\n"
-      + "import { join } from 'node:path';\n"
-      + "test('ramo da solo', () => assert.ok(!existsSync(join(process.cwd(), '..', `segno-${process.ppid}`)), 'insieme a main no'));\n";
-    const inFila = "import { fileURLToPath } from 'node:url';\n"
-      + "process.argv.splice(1, 1, fileURLToPath(new URL('./run-unit-tests-vero.mjs', import.meta.url)));\n"
-      + "process.argv.push('--test-concurrency=1');\nawait import('./run-unit-tests-vero.mjs');\n";
-    r.suMain(() => {
-      r.scrivi('scripts/run-unit-tests-vero.mjs', readFileSync(join(r.lavoro, 'scripts', 'run-unit-tests.mjs'), 'utf8'));
-      r.scrivi('scripts/run-unit-tests.mjs', inFila);
+    r.suMain(() => r.scrivi('tests/unit/rotto.test.mjs', TEST_ROTTO));
+    const punta = r.ramo('claude/nuovo', () => { r.scrivi('valore.txt', 'due\n'); r.scrivi('tests/unit/valore.test.mjs', TEST_VALORE); });
+    const lanci = [];
+    const prova = (corsa) => provaUnitSullaFusione({
+      root: r.lavoro, punta, corsa, scrivi: () => {}, lancia: (dir, base, nome, o = {}) => { lanci.push([nome, o.file || 'tutti']); return lanciaUnit(dir, base, nome, o); },
     });
-    const punta = r.ramo('claude/insieme', () => r.scrivi('tests/unit/ramo.test.mjs', delRamo));
-    r.suMain(() => r.scrivi('tests/unit/main.test.mjs', diMain));
-    r.ok(['checkout', '-q', 'claude/insieme']);
-    const p = provaIn(r, punta);
-    assert.equal(p.esito, 'rosso_sulla_fusione', JSON.stringify(p));
-    assert.ok(p.rossi.length >= 1, JSON.stringify(p));
-    assert.ok(!p.instabili, 'niente instabili: si rompono a ogni suite intera');
+    const nuovo = { rossi: ['tests/unit/valore.test.mjs › il valore è uno'], file: ['tests/unit/valore.test.mjs'] };
+    const p = prova(nuovo);
+    assert.deepEqual([p.esito, p.rossi], ['rosso_sulla_fusione', nuovo.rossi], JSON.stringify(p));
+    assert.deepEqual(lanci.splice(0), [['riprova', nuovo.file]]);
+
+    const due = { rossi: ['tests/unit/rotto.test.mjs › rotto su main', ...nuovo.rossi], file: ['tests/unit/rotto.test.mjs', ...nuovo.file] };
+    const q = prova(due);
+    assert.deepEqual([q.esito, q.rossi], ['rosso_sulla_fusione', nuovo.rossi], JSON.stringify(q));
+    assert.deepEqual(lanci.splice(0), [['riprova', due.file], ['main', ['tests/unit/rotto.test.mjs']]]);
+
+    assert.equal(prova({ rossi: ['tests/unit/tolto.test.mjs › x'], file: ['tests/unit/tolto.test.mjs'] }).esito, 'rosso_sulla_fusione');
+    assert.deepEqual(lanci[0], ['fusione', 'tutti'], 'un file rosso che la fusione non ha più: si prova intera');
     pulita(r);
   } finally {
     togliCartella(r.casa);
   }
+});
+
+test('i soli file rossi bastano se la corsa intera è arrivata in fondo e ogni rosso ha il suo file di prova', () => {
+  const dir = resolve(tmpdir(), 'albero');
+  const f = (n) => join(dir, 'tests', 'unit', n);
+  const riga = (file, esito = 'pass') => ({ esito, nome: 'x', file, causa: esito === 'fail' ? 'testCodeFailure' : null });
+  const attesi = [f('a.test.mjs'), f('b.test.mjs')];
+  const file = (righe) => rossiDellaCorsa(righe, dir, attesi).file;
+  assert.deepEqual(rossiDellaCorsa([riga(attesi[0]), riga(attesi[1], 'fail')], dir, attesi), { rossi: ['tests/unit/b.test.mjs › x'], file: ['tests/unit/b.test.mjs'] });
+  assert.equal(file([riga(attesi[1], 'fail')]), null, 'a.test.mjs non ha dato un esito: la corsa si è fermata a metà');
+  assert.equal(file([riga(attesi[0]), riga(attesi[1])]), null, 'rossa senza un rosso registrato');
+  assert.equal(file([riga(attesi[0]), riga(attesi[1]), riga(f('../helpers/aiuto.mjs'), 'fail')]), null, 'un rosso definito in un aiuto non dice quale file rifare');
 });
 
 // ─── Una prova interrotta a metà (Ctrl+C, timeout di chi la lancia) ──────────
@@ -472,7 +404,7 @@ test('i resti di una prova interrotta si tolgono alla richiesta dopo anche se il
     collegaCartella(join(r.lavoro, 'node_modules'), join(base, 'node_modules'));
     r.ok(['worktree', 'add', '--detach', '--quiet', join(base, 'fusione'), 'HEAD']);
     const punta = r.ok(['rev-parse', 'HEAD']);
-    assert.equal(provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: () => {} }).esito, 'main_contenuto');
+    assert.equal(provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: () => {}, lancia: () => ({ ok: true, rossi: [] }) }).contenuto, true);
     assert.ok(!existsSync(base), 'i resti sono stati tolti');
     pulita(r);
   } finally {
@@ -529,11 +461,6 @@ test('clone poco profondo: la prova scarica la storia che manca e gira davvero s
     const p = provaUnitSullaFusione({ root: clone, punta, scrivi: () => {} });
     assert.equal(p.esito, 'verde', `la prova deve girare, non fallire per la storia tagliata: ${JSON.stringify(p)}`);
     assert.equal(p.mainSha, g(['rev-parse', 'origin/main']).out);
-    assert.equal(p.storia.superficiale, true);
-    assert.ok(p.storia.approfondito > 0, 'la storia scaricata si misura');
-    const campo = campoPerIlServer(p);
-    assert.equal(campo.storia.superficiale, true, 'la profondità del clone arriva al server');
-    assert.equal(campo.storia.approfondito, p.storia.approfondito);
   } finally {
     togliCartella(r.casa);
   }
@@ -548,8 +475,8 @@ test('clone poco profondo: un ramo che contiene già main si riconosce solo dopo
     r.ok(['push', '-q', 'origin', 'claude/dentro']);
     execFileSync('git', ['clone', '-q', '--depth', '1', '--branch', 'claude/dentro', pathToFileURL(join(r.casa, 'origin.git')).href, clone]);
     const punta = gitIn(clone)(['rev-parse', 'HEAD']).out;
-    const p = provaUnitSullaFusione({ root: clone, punta, scrivi: () => {}, lancia: () => assert.fail('main è già dentro: niente unit') });
-    assert.equal(p.esito, 'main_contenuto', JSON.stringify(p));
+    const p = provaUnitSullaFusione({ root: clone, punta, scrivi: () => {}, lancia: () => ({ ok: true, rossi: [] }) });
+    assert.deepEqual([p.esito, p.contenuto], ['verde', true], JSON.stringify(p));
   } finally {
     togliCartella(r.casa);
   }
@@ -597,11 +524,9 @@ test('storia: si scarica a passi, poi tutta; un clone intero non si tocca; senza
 
   const rotto = finto({ fetchRotto: true });
   assert.match(assicuraStoria({ git: rotto.git, mainSha: SHA, punta: SHA }).errore, /storia che manca \(fatal: rete giù\)/);
-  assert.deepEqual(campoPerIlServer({ errore: 'x', storia: { superficiale: true, approfondito: 50, intera: false } }),
-    { esito: 'non_provata', motivo: 'x', storia: { superficiale: true, approfondito: 50, intera: false } });
 });
 
-test('clone del solo ramo: il primo download di main ha il tetto della storia, e se fallisce la misura arriva lo stesso', () => {
+test('clone del solo ramo: il primo download di main ha il tetto della storia', () => {
   const r = repoFinto();
   const clone = join(r.casa, 'clone');
   try {
@@ -627,7 +552,6 @@ test('clone del solo ramo: il primo download di main ha il tetto della storia, e
     const vero2 = gitIn(clone2);
     const senzaRete = provaUnitSullaFusione({ root: clone2, punta, gitStoria: (args) => (args[0] === 'fetch' ? { ok: false, out: 'fatal: rete giù' } : vero2(args)), scrivi: () => {} });
     assert.match(senzaRete.errore, /non riesco a scaricare main/);
-    assert.equal(campoPerIlServer(senzaRete).storia.superficiale, true, 'il registro sa che il clone era poco profondo');
   } finally {
     togliCartella(r.casa);
   }
@@ -660,7 +584,7 @@ test('la riprova dei rossi sulla fusione passa dal lanciatore: un file fermo si 
     mkdirSync(join(dir, 'scripts', 'lib'), { recursive: true });
     mkdirSync(join(dir, 'tests', 'unit'), { recursive: true });
     mkdirSync(base);
-    for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/riga-di-comando.mjs', 'scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
+    for (const f of ['scripts/run-unit-tests.mjs', 'scripts/lib/node-del-progetto.cjs', 'scripts/lib/riga-di-comando.mjs','scripts/lib/git-senza-firma.cjs', 'scripts/lib/lanci-nascosti.cjs','scripts/lib/riepilogo-unit.mjs', 'scripts/lib/avanzamento-unit.mjs']) {
       copyFileSync(join(ROOT, f), join(dir, f));
     }
     writeFileSync(join(dir, 'tests', 'unit', 'fermo.test.mjs'), "import { test } from 'node:test';\ntest('prima di fermarsi', () => {});\nsetInterval(() => {}, 1000);\n");
@@ -686,4 +610,178 @@ test('gli unit della prova non hanno un tempo d\'orologio sopra: li ferma solo l
   const corpo = testo.slice(da, testo.indexOf('\n}\n', da));
   assert.ok(da >= 0 && corpo.includes('spawnSync('), 'la prova lancia ancora il lanciatore degli unit');
   assert.doesNotMatch(corpo, /\btimeout\s*:/, 'con la macchina carica la corsa intera supera qualunque tempo fisso');
+});
+
+// ─── Le novità sulla fusione (#2543): spostate o unite prima della prova, come farà la fusione vera ───────────
+
+createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'novitaFusione.js'));
+const NOVITA = globalThis.SN_NOVITA_FUSIONE.FILE;
+
+test('la prova e la regola condivisa nominano lo stesso registro', () => assert.equal(FILE_NOVITA, NOVITA));
+const registroFinto = (blocchi) => `(function (global) {\n  'use strict';\n\n  const NOTES = [\n${blocchi.map(([version, features]) => [
+  '    {', `      version: '${version}', date: '2026-11-01',`, '      features: [', ...features.map((r) => `        '${r}',`), '      ],', '      fixes: [],', '    },',
+].join('\n')).join('\n')}\n  ];\n\n  global.SN_PATCH_NOTES = { NOTES };\n})(typeof globalThis !== 'undefined' ? globalThis : this);\n`;
+// La sentinella del registro vero, ridotta: rossa se la fusione lascia una riga del ramo sotto una versione uscita.
+const SENTINELLA_NOVITA = "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { execFileSync } from 'node:child_process';\nimport { readFileSync } from 'node:fs';\n"
+  + `import { aggiunteSottoUscite, registroDa } from ${JSON.stringify(pathToFileURL(join(ROOT, 'scripts', 'lib', 'novita-in-cima.mjs')).href)};\n`
+  + "test('nessuna riga nuova sotto una versione già uscita', () => {\n"
+  + "  const base = execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { encoding: 'utf8' }).trim();\n"
+  + `  const prima = registroDa(execFileSync('git', ['show', base + ':${NOVITA}'], { encoding: 'utf8' }));\n`
+  + `  const dopo = registroDa(readFileSync('${NOVITA}', 'utf8'));\n`
+  + "  assert.deepEqual(aggiunteSottoUscite(prima, dopo, JSON.parse(readFileSync('package.json', 'utf8')).version), []);\n"
+  + '});\n';
+
+function repoConNovita() {
+  const r = repoFinto();
+  r.ok(['checkout', '-q', 'main']);
+  r.scrivi('package.json', '{ "name": "prova", "version": "0.2.10" }\n');
+  r.scrivi(NOVITA, registroFinto([['0.2.11', ['a']], ['0.2.10', ['vecchia']]]));
+  r.scrivi('tests/unit/novita.test.mjs', SENTINELLA_NOVITA);
+  r.ok(['add', '-A']);
+  r.ok(['commit', '-qm', 'registro']);
+  r.ok(['push', '-q', 'origin', 'main']);
+  return r;
+}
+
+test('prova vera: main pubblica la versione su cui il ramo scriveva, e la fusione è verde con la riga nel blocco in cima', () => {
+  const r = repoConNovita();
+  try {
+    const punta = r.ramo('claude/novita', () => r.scrivi(NOVITA, registroFinto([['0.2.11', ['a', 'del ramo']], ['0.2.10', ['vecchia']]])));
+    r.suMain(() => {
+      r.scrivi('package.json', '{ "name": "prova", "version": "0.2.11" }\n');
+      r.scrivi(NOVITA, registroFinto([['0.2.12', ['di main']], ['0.2.11', ['a']], ['0.2.10', ['vecchia']]]));
+    });
+    const righe = [];
+    const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
+    assert.equal(p.esito, 'verde', `${JSON.stringify(p)}\n${righe.join('\n')}`);
+    assert.match(righe.join('\n'), /una riga del ramo sotto versioni già uscite su main portata nel blocco in cima/);
+    pulita(r);
+  } finally {
+    togliCartella(r.casa);
+  }
+});
+
+test('prova vera: il conflitto sul solo registro si risolve tenendo le righe dei due lati, e la fusione è verde', () => {
+  const r = repoConNovita();
+  try {
+    const punta = r.ramo('claude/conflitto', () => r.scrivi(NOVITA, registroFinto([['0.2.11', ['a', 'del ramo', 'uguale']], ['0.2.10', ['vecchia']]])));
+    r.suMain(() => r.scrivi(NOVITA, registroFinto([['0.2.11', ['a', 'di main', 'uguale']], ['0.2.10', ['vecchia']]])));
+    const righe = [];
+    const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
+    assert.equal(p.esito, 'verde', JSON.stringify(p));
+    assert.match(righe.join('\n'), /conflitto sul registro risolto tenendo le righe dei due lati/);
+    pulita(r);
+    // Con un altro file in conflitto il registro non basta: resta un conflitto, coi due file.
+    const lati = (riga) => registroFinto([['0.2.11', ['a', 'di main', 'uguale', riga]], ['0.2.10', ['vecchia']]]);
+    const due = r.ramo('claude/due', () => { r.scrivi(NOVITA, lati('altra del ramo')); r.scrivi('valore.txt', 'tre\n'); });
+    r.suMain(() => { r.scrivi(NOVITA, lati('altra di main')); r.scrivi('valore.txt', 'quattro\n'); });
+    const p2 = provaIn(r, due);
+    assert.equal(p2.esito, 'conflitto');
+    assert.deepEqual(p2.file.sort(), [NOVITA, 'valore.txt']);
+    pulita(r);
+  } finally {
+    togliCartella(r.casa);
+  }
+});
+
+test('#3036 prova vera: due aggiunte nello stesso punto di un elenco condiviso si tengono tutte e due, e gli unit girano su quell’unione', () => {
+  const MSG = 'src/shared/messages.js';
+  const messaggi = (righe) => `(function (global) {\n  const MSG = {\n${righe.map((x) => `    ${x},\n`).join('')}  };\n  global.SN_MSG = MSG;\n})(globalThis);\n`;
+  const r = repoConNovita();
+  try {
+    r.ok(['checkout', '-q', 'main']);
+    r.scrivi(MSG, messaggi(["A: 'a'", "Z: 'z'"]));
+    r.scrivi('tests/unit/messaggi.test.mjs', "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { readFileSync } from 'node:fs';\n"
+      + `test('le due righe', () => { const t = readFileSync('${MSG}', 'utf8'); assert.match(t, /DI_MAIN/); assert.match(t, /DEL_RAMO/); });\n`);
+    r.ok(['add', '-A']);
+    r.ok(['commit', '-qm', 'messaggi']);
+    r.ok(['push', '-q', 'origin', 'main']);
+    const punta = r.ramo('claude/elenchi', () => r.scrivi(MSG, messaggi(["A: 'a'", "DEL_RAMO: 'del_ramo'", "Z: 'z'"])));
+    r.suMain(() => r.scrivi(MSG, messaggi(["A: 'a'", "DI_MAIN: 'di_main'", "Z: 'z'"])));
+    const righe = [];
+    const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
+    assert.equal(p.esito, 'verde', `${JSON.stringify(p)}\n${righe.join('\n')}`);
+    assert.match(righe.join('\n'), /Elenchi: il conflitto su src\/shared\/messages\.js risolto tenendo le aggiunte dei due lati/);
+    assert.doesNotMatch(righe.join('\n'), /Novità/, 'il registro non c’entra, e non lo si dice');
+    pulita(r);
+    // La stessa riga cambiata dai due lati resta un conflitto.
+    const urta = r.ramo('claude/urta-elenchi', () => r.scrivi(MSG, messaggi(["A: 'del_ramo'", "DI_MAIN: 'di_main'", "Z: 'z'"])));
+    r.suMain(() => r.scrivi(MSG, messaggi(["A: 'di_main'", "DI_MAIN: 'di_main'", "Z: 'z'"])));
+    const p2 = provaIn(r, urta);
+    assert.equal(p2.esito, 'conflitto');
+    assert.deepEqual(p2.file, [MSG]);
+    pulita(r);
+  } finally {
+    togliCartella(r.casa);
+  }
+});
+
+test('#3036 prova vera: registro ed elenco in conflitto insieme si uniscono tutti e due', () => {
+  const MSG = 'src/shared/messages.js';
+  const messaggi = (righe) => `(function (global) {\n  const MSG = {\n${righe.map((x) => `    ${x},\n`).join('')}  };\n  global.SN_MSG = MSG;\n})(globalThis);\n`;
+  const registro = (riga) => registroFinto([['0.2.11', ['a', riga]], ['0.2.10', ['vecchia']]]);
+  const r = repoConNovita();
+  try {
+    r.ok(['checkout', '-q', 'main']);
+    r.scrivi(MSG, messaggi(["A: 'a'", "Z: 'z'"]));
+    r.scrivi('tests/unit/messaggi.test.mjs', "import { test } from 'node:test';\nimport assert from 'node:assert';\nimport { readFileSync } from 'node:fs';\n"
+      + `test('le due righe', () => { const t = readFileSync('${MSG}', 'utf8'); assert.match(t, /DI_MAIN/); assert.match(t, /DEL_RAMO/); });\n`);
+    r.ok(['add', '-A']);
+    r.ok(['commit', '-qm', 'messaggi']);
+    r.ok(['push', '-q', 'origin', 'main']);
+    const punta = r.ramo('claude/registro-ed-elenchi', () => {
+      r.scrivi(NOVITA, registro('del ramo'));
+      r.scrivi(MSG, messaggi(["A: 'a'", "DEL_RAMO: 'del_ramo'", "Z: 'z'"]));
+    });
+    r.suMain(() => {
+      r.scrivi(NOVITA, registro('di main'));
+      r.scrivi(MSG, messaggi(["A: 'a'", "DI_MAIN: 'di_main'", "Z: 'z'"]));
+    });
+    const righe = [];
+    const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
+    assert.equal(p.esito, 'verde', `${JSON.stringify(p)}\n${righe.join('\n')}`);
+    const testo = righe.join('\n');
+    assert.match(testo, /Elenchi: il conflitto su src\/shared\/messages\.js risolto tenendo le aggiunte dei due lati/);
+    assert.match(testo, /conflitto sul registro risolto tenendo le righe dei due lati/);
+    pulita(r);
+  } finally {
+    togliCartella(r.casa);
+  }
+});
+
+test('#2959.1: la prova unisce il registro solo quando lo decide la regola condivisa, la stessa che chiama il server', () => {
+  const NF = globalThis.SN_NOVITA_FUSIONE;
+  const vera = NF.decidiUnione;
+  const chieste = [];
+  NF.decidiUnione = (x) => { chieste.push(x.conflitto); return { unisci: false, altrimenti: Array.isArray(x.conflitto) && x.conflitto.length ? 'conflitto' : 'git' }; };
+  const r = repoConNovita();
+  try {
+    const punta = r.ramo('claude/conflitto', () => r.scrivi(NOVITA, registroFinto([['0.2.11', ['a', 'del ramo']], ['0.2.10', ['vecchia']]])));
+    r.suMain(() => r.scrivi(NOVITA, registroFinto([['0.2.11', ['a', 'di main']], ['0.2.10', ['vecchia']]])));
+    const p = provaIn(r, punta);
+    assert.equal(p.esito, 'conflitto', 'la regola dice di non unire: il conflitto sul solo registro resta un conflitto');
+    assert.deepEqual(chieste, [[NOVITA]]);
+    pulita(r);
+  } finally {
+    NF.decidiUnione = vera;
+    togliCartella(r.casa);
+  }
+});
+
+test('prova vera: un ramo che ha riscritto una riga uscita non si sposta a macchina, e la fusione resta rossa', () => {
+  const r = repoConNovita();
+  try {
+    const punta = r.ramo('claude/riscritta', () => r.scrivi(NOVITA, registroFinto([['0.2.11', ['A riscritta', 'del ramo']], ['0.2.10', ['vecchia']]])));
+    r.suMain(() => {
+      r.scrivi('package.json', '{ "name": "prova", "version": "0.2.11" }\n');
+      r.scrivi(NOVITA, registroFinto([['0.2.12', ['di main']], ['0.2.11', ['a']], ['0.2.10', ['vecchia']]]));
+    });
+    const righe = [];
+    const p = provaUnitSullaFusione({ root: r.lavoro, punta, scrivi: (s) => righe.push(s) });
+    assert.equal(p.esito, 'rosso_sulla_fusione', JSON.stringify(p));
+    assert.match(righe.join('\n'), /non si spostano a macchina \(nel blocco 0\.2\.11 il ramo ha tolto o riscritto/);
+    pulita(r);
+  } finally {
+    togliCartella(r.casa);
+  }
 });

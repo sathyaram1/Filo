@@ -1,11 +1,12 @@
 // L'icona di un sito per la home e la chat (#848): la copia già vista in una scheda aperta, o quella che Filo tiene per le pagine
-// salvate e archiviate (#1273); solo per un sito che Filo non ha fra le sue voci, /favicon.ico del sito stesso, senza cookie.
-// Mai un servizio di icone di terzi. Prove: tests/unit/iconeSiti.test.mjs, tests/icone-dei-siti.spec.mjs.
+// salvate e archiviate (#1273); solo per un sito che Filo non ha fra le sue voci, /favicon.ico o quella che dichiara la home
+// (#2950), senza cookie e mai con la regola del paese (#1273.3). Mai un servizio di icone di terzi. Prove: tests/unit/iconeSiti.test.mjs.
 
 'use strict';
 
 const IconaScheda = require('./iconaScheda');
 const Copie = require('./copieIcone');
+const ProxyTab = require('./proxyTab');
 
 // Oltre le prime tre copie per lo stesso sito c'è quasi sempre la stessa icona.
 const MAX_COPIE = 3;
@@ -50,8 +51,8 @@ function copieDi(voci) {
 const Vecchie = () => require('./iconeVecchie');
 
 function crea({
-  adesso = () => Date.now(), iconaPer = IconaScheda.iconaPer, leggiCopia = Copie.comeDato,
-  completaVoci = () => Vecchie().completa(), daChiedere = (v) => Vecchie().daChiedere(v),
+  adesso = () => Date.now(), iconaPer = IconaScheda.iconaPer, dallaHome = IconaScheda.iconaDallaHome, leggiCopia = Copie.comeDato,
+  completaVoci = () => Vecchie().completa(), daChiedere = (v) => Vecchie().daChiedere(v), regole = ProxyTab.leggiRegole,
 } = {}) {
   const ricordate = new Map();
   const inCorso = new Map();
@@ -77,6 +78,10 @@ function crea({
     const chiave = `${incognito ? 'i' : 'n'}|${sito.host}`;
     const nota = ricordate.get(chiave);
     if (nota && nota.dato) return nota.dato;
+    // Un sito con la regola del paese esce solo dal proxy: dalla connessione vera niente, restano le copie già in casa.
+    let conRegola = true;
+    try { conRegola = !!ProxyTab.regolaPer(url, await regole()); } catch (_) {}
+    if (conRegola) soloCopie = true;
     const proprieDi = async () => {
       try { return (await voci()).filter((v) => v && stessoSito(v.url, sito)); } catch (_) { return []; }
     };
@@ -102,9 +107,12 @@ function crea({
     const giro = (async () => {
       await turno();
       try {
-        const { dato } = await iconaPer(ses, [`${sito.origine}/favicon.ico`], { cookie: false });
-        if (!incognito) ricorda(chiave, dato || '');
-        return dato || '';
+        const r = await iconaPer(ses, [`${sito.origine}/favicon.ico`], { cookie: false, pagina: `${sito.origine}/` });
+        let dato = r.dato || '';
+        // Dopo un guasto passeggero la home letta potrebbe essere quella di un portale: si riprova al giro dopo.
+        if (!dato && !r.passeggero) dato = (await dallaHome(ses, `${sito.origine}/`)).dato;
+        if (!incognito) ricorda(chiave, dato);
+        return dato;
       } catch (_) {
         return '';
       } finally {

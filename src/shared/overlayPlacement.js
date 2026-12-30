@@ -1,6 +1,5 @@
 // Geometria degli overlay posati sopra la pagina (menu del tasto destro, riquadro di Filo).
 // CRESCONO dopo essere stati posati, e misurarli solo all'apertura taglia la roba in coda.
-// Qui solo numeri, senza DOM.
 
 (function (global) {
   'use strict';
@@ -29,6 +28,34 @@
     if (left < 4) left = 4;
     if (top < 4) top = 4;
     return { left, top };
+  }
+
+  // Lo scarto fra il testo selezionato e il menu accanto; sotto `MINIMO_ACCANTO` px liberi un lato non regge il menu.
+  const SCARTO_SELEZIONE = 4;
+  const MINIMO_ACCANTO = 96;
+
+  // Il menu su un testo selezionato (#1450): sotto la selezione all'altezza orizzontale del punto, sopra se sotto non ci
+  // sta, mai sopra il testo; `null` (il menu al punto) se il lato libero è più lontano dal punto di `distanza`. `lato`
+  // già scelto si tiene mentre il menu cresce; `limite` è l'altezza oltre la quale scorre dentro. `sopraIlMenu`: il posto
+  // della riga del nome che compare sopra il menu.
+  function accantoAllaSelezione({ x, y, visW, visH, vw, vh, sel, distanza, lato = null, sopraIlMenu = 0, gap = GAP }) {
+    if (!sel || ![x, y, sel.x, sel.y, sel.w, sel.h].every(Number.isFinite) || !(distanza > 0)) return null;
+    const fondoSopra = sel.y - SCARTO_SELEZIONE;
+    const cimaSotto = sel.y + sel.h + SCARTO_SELEZIONE;
+    const spazio = { sotto: vh - gap - cimaSotto - sopraIlMenu, sopra: fondoSopra - Math.max(gap, sopraIlMenu + 8) };
+    const vicino = { sotto: Math.abs(cimaSotto - y) <= distanza, sopra: Math.abs(y - fondoSopra) <= distanza };
+    const minimo = Math.min(visH, MINIMO_ACCANTO);
+    const regge = (k) => vicino[k] && spazio[k] >= minimo;
+    let l = lato;
+    if (l !== 'sotto' && l !== 'sopra') {
+      if (regge('sotto') && spazio.sotto >= visH) l = 'sotto';
+      else if (regge('sopra') && spazio.sopra >= visH) l = 'sopra';
+      else if (regge('sotto') || regge('sopra')) l = regge('sotto') && (!regge('sopra') || spazio.sotto >= spazio.sopra) ? 'sotto' : 'sopra';
+      else return null;
+    } else if (spazio[l] < minimo) return null;
+    const left = Math.max(4, Math.min(x, vw - visW - gap));
+    const top = l === 'sotto' ? cimaSotto + sopraIlMenu : fondoSopra - Math.min(visH, spazio[l]);
+    return { left, top, lato: l, limite: spazio[l] };
   }
 
   function readScale(el) {
@@ -88,7 +115,37 @@
     return () => { try { ro.disconnect(); } catch (_) {} };
   }
 
+  // Un riquadro centrato dal foglio di stile, spostato dalla maniglia. Il limite sta nella posa: vale anche quando la
+  // finestra si stringe dopo, e riallargata il riquadro torna dov'era stato lasciato.
+  const BORDO_TRASCINA = 4;
+  function trascinaPerManiglia(box, maniglia) {
+    let presa = null;
+    const metti = (x, y) => {
+      // `v` e `misura` sono punti della finestra: col testo ingrandito in px dello stile valgono `z` volte meno.
+      const z = global.SN_PUNTI_FINESTRA.zoom(box);
+      const fino = (v, misura) => `max(${BORDO_TRASCINA / z}px, min(${Math.round(v) / z}px, 100% - ${(Math.ceil(misura) + BORDO_TRASCINA) / z}px))`;
+      box.style.bottom = 'auto';
+      box.style.left = fino(x, presa.w);
+      box.style.top = fino(y, presa.h);
+    };
+    maniglia.addEventListener('pointerdown', (e) => {
+      const r = box.getBoundingClientRect();
+      presa = { dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height };
+      metti(r.left, r.top);
+      try { maniglia.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault();
+    });
+    maniglia.addEventListener('pointermove', (e) => { if (presa) metti(e.clientX - presa.dx, e.clientY - presa.dy); });
+    const lascia = (e) => {
+      if (!presa) return;
+      presa = null;
+      try { maniglia.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+    maniglia.addEventListener('pointerup', lascia);
+    maniglia.addEventListener('pointercancel', lascia);
+  }
+
   global.SN_PLACE = {
-    GAP, computeCap, computeOffset, computePinnedLimit, readScale, applyCap, observeGrowth,
+    GAP, computeCap, computeOffset, accantoAllaSelezione, computePinnedLimit, readScale, applyCap, observeGrowth, trascinaPerManiglia,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

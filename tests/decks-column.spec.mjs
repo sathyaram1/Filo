@@ -1,9 +1,10 @@
-// Colonna mazzo del deck builder (task 4, §8): righe con simboli di mana,
+// Colonna mazzo del deck builder (task 4): righe con simboli di mana,
 // gruppi collassabili per tipo, cambio vista, tasto destro (rimuovi / sposta
 // in gruppo / imposta come commander) e check di legalità (identity).
 // Scryfall è mockato nel main: niente rete.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const CARDS = {
   'c-bolt': {
@@ -140,7 +141,8 @@ test('cambio vista (per costo) e override di gruppo dal tasto destro', async ({ 
   await page.click('#groupBy');
   await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'per tipo' }).click();
   await page.locator('.dk-row', { hasText: 'Lightning Bolt' }).click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Sposta in gruppo' }).click();
+  await menuDi(page).scegli('Sposta in gruppo');
+  // I gruppi sono valori: restano scritti (#2555).
   await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Creature' }).click();
   const creature = page.locator('.dk-group[data-group="Creature"] .dk-row');
   await expect(creature).toHaveCount(2);
@@ -155,18 +157,18 @@ test('imposta come commander dal tasto destro: header, identity check e rimozion
 
   // Il drago diventa commander: esce dall'elenco, entra nell'header.
   await page.locator('.dk-row', { hasText: 'Shivan Dragon' }).click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Imposta come commander' }).click();
+  await menuDi(page).scegli('Imposta come commander');
   await expect(page.locator('#commanderLine')).toHaveText(/Shivan Dragon/);
   await expect(page.locator('.dk-row', { hasText: 'Shivan Dragon' })).toHaveCount(0);
 
-  // Identity check (§8.4): le Island (identity U) sono fuori dai colori del
+  // Identity check: le Island (identity U) sono fuori dai colori del
   // commander mono-R → compare l'avviso.
   await expect(page.locator('#deckLegality')).toBeVisible();
   await expect(page.locator('#deckLegality')).toContainText('Island');
 
   // Rimuovi le Island: l'avviso sparisce e il conteggio scende.
   await page.locator('.dk-row', { hasText: 'Island' }).click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Rimuovi' }).click();
+  await menuDi(page).scegli('Rimuovi');
   await expect(page.locator('#deckLegality')).toBeHidden();
   await expect(page.locator('#deckCount')).toHaveText('1/100 carte');
 });

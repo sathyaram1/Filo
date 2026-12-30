@@ -244,6 +244,23 @@ test('scrivere un biglietto vuoto non crea un marcatore fasullo', () => {
   } finally { togliCartella(root); }
 });
 
+// #2841/#2868: schede.mjs dalla copia degli strumenti cercava il marcatore nella copia, e prendeva la strada dell'owner.
+test('dalla copia fissata degli strumenti il biglietto si trova nel clone del lavoro', async () => {
+  const { repoMarkFile } = await import('../../scripts/lib/tools-pin.mjs');
+  const { readTicketSince } = await import('../../scripts/lib/routine-ticket.mjs');
+  const clone = tempRoot();
+  const copia = cartellaTemporanea('filo-ticket-copia-');
+  try {
+    writeTicket(clone, 'biglietto-del-clone');
+    assert.equal(readTicket(copia), '', 'senza il segno della copia la cartella resta una qualunque');
+    writeFileSync(repoMarkFile(copia), `${clone}\n`, 'utf8');
+    assert.equal(readTicket(copia), 'biglietto-del-clone');
+    assert.ok(readTicketSince(copia, { ticket: 'biglietto-del-clone' }), 'e l’ora del giro, per il rapporto');
+    clearTicket(clone);
+    assert.equal(readTicket(copia), '', 'rilasciato il biglietto, la copia non ne inventa uno');
+  } finally { togliCartella(clone); togliCartella(copia); }
+});
+
 // ── La consegna dalla riga di comando ───────────────────────────────────────
 //
 // REGRESSIONE VERA: le ricette dei ruoli passavano il report come ultimo

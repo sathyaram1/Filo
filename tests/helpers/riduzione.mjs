@@ -1,6 +1,6 @@
 // Riduce a icona la finestra di Filo in uno spec e la rialza. Senza gestore di finestre (xvfb: routine
 // e suite in GitHub) `minimize()` cade nel vuoto: si finge la risposta del sistema, non un'altra uscita
-// dalla vista. Racconto: patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md.
+// dalla vista.
 
 import { test } from '@playwright/test';
 

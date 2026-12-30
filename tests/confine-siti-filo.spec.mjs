@@ -5,6 +5,7 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
+import { serviSiti } from './helpers/reteChiusa.mjs';
 
 const OPZIONI = 'filo://options/options.html';
 const HOME = 'filo://newtab/';
@@ -127,17 +128,10 @@ test('dai canali dei content script un sito apre una pagina di Filo solo dopo il
 
 // Le pagine https della finestrella le serve Filo stesso, come in tests/finestrella-di-accesso.spec.mjs.
 async function servi(app, pagine) {
-  await app.evaluate(({ session, net }, pg) => {
-    const risposta = (req) => {
-      const u = new URL(req.url);
-      const html = pg[u.hostname + u.pathname];
-      if (html) return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
-      return net.fetch(req, { bypassCustomProtocolHandlers: true });
-    };
-    try { session.defaultSession.protocol.unhandle('https'); } catch (_) {}
-    session.defaultSession.protocol.handle('https', risposta);
+  await serviSiti(app, pagine, { schemi: ['https'] });
+  await app.evaluate(() => {
     globalThis.SN_SAFEBROWSE.setProviders({ gsb: null, rdap: null, ct: null, sandbox: null, llm: null });
-  }, pagine);
+  });
 }
 const GOOGLE = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=1&redirect_uri=x';
 const finestrella = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
@@ -182,17 +176,28 @@ setTimeout(function(){ window.open(${JSON.stringify(ERRORE)}); }, 400);</script>
 
 // La home nuda è l'unica pagina di Filo che un sito può chiedere: arriva come home vera, anche da un rinvio del server.
 test('un rinvio del server verso la home la apre come home vera di Filo', async ({ app, openTab, testServer }) => {
-  const sito = testServer.html(`<title>Va a casa</title><script>setTimeout(function(){ location.href = ${JSON.stringify(rinvio('home'))}; }, 200)</script>`);
-  await openTab(sito);
+  // Il salto parte dopo che openTab ha visto la scheda sul sito: con un timer della pagina, su una macchina lenta la
+  // scheda era già sulla home e openTab aspettava il sito fino al timeout (#2333).
+  const page = await openTab(testServer.html('<title>Va a casa</title><h1>Va a casa</h1>'));
+  await page.evaluate((u) => { setTimeout(() => { location.href = u; }, 0); }, rinvio('home'));
   const ultima = () => app.evaluate(async ({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
     const t = tm.tabs[tm.tabs.length - 1];
+    const wc = t.view.webContents;
     let servizi = '';
-    try { servizi = await t.view.webContents.executeJavaScript('typeof (window.chrome && chrome.runtime && chrome.runtime.sendMessage)'); } catch (_) {}
-    return { vista: t.view.webContents.getURL(), interna: t.isInternal, servizi };
+    // Chiesto alla vista del sito mentre il rinvio la sostituisce, executeJavaScript non risponde più: senza scadenza
+    // la sonda restava appesa e il poll non riprovava (#2333).
+    try {
+      servizi = await Promise.race([
+        wc.executeJavaScript('typeof (window.chrome && chrome.runtime && chrome.runtime.sendMessage)'),
+        new Promise((r) => setTimeout(() => r('nessuna risposta'), 1000)),
+      ]);
+    } catch (_) {}
+    let vista = '';
+    try { vista = wc.getURL(); } catch (_) {}
+    return { vista, interna: t.isInternal, servizi };
   });
-  await expect.poll(async () => (await ultima()).vista, { timeout: 8000 }).toBe(HOME);
-  await expect.poll(ultima, { message: 'la home è una scheda di Filo, coi suoi servizi', timeout: 8000 })
+  await expect.poll(ultima, { message: 'la home è una scheda di Filo, coi suoi servizi', timeout: 15000 })
     .toEqual({ vista: HOME, interna: true, servizi: 'function' });
 });
 

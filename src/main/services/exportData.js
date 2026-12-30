@@ -10,42 +10,37 @@
 //                   "images/img-1.png"), così il JSON resta leggero e l'utente
 //                   può sfogliare le immagini come file veri.
 //
-// Modulo puro (niente Electron): riceve i dati e ritorna un Buffer ZIP, così è
+// Modulo puro (niente Electron): riceve i dati e ritorna lo ZIP, intero o a pezzi, così è
 // testabile in isolamento. Lo ZIP usa il metodo STORE (nessuna compressione):
 // non servono dipendenze esterne ed è perfettamente standard.
 
 'use strict';
 
-// CRC32, tabella standard (polinomio 0xEDB88320).
-let CRC_TABLE = null;
-function crcTable() {
-  if (CRC_TABLE) return CRC_TABLE;
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-    t[n] = c >>> 0;
-  }
-  CRC_TABLE = t;
-  return t;
-}
-function crc32(buf) {
-  const t = crcTable();
-  let c = 0xFFFFFFFF;
-  for (let i = 0; i < buf.length; i++) c = t[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
-  return (c ^ 0xFFFFFFFF) >>> 0;
-}
+const zlib = require('node:zlib');
+const { tagliaBlocchi } = require('./leggiARighe');
 
-// entries: [{ name: string, buffer: Buffer }].
-function zipStore(entries) {
+const { crc32 } = zlib;
+
+// Lo zip senza le estensioni a 64 bit: oltre, le misure girerebbero e l'archivio nascerebbe rovinato in silenzio.
+const ZIP_BYTE_MAX = 0xFFFFFFFE;
+const ZIP_VOCI_MAX = 0xFFFE;
+const comeBlocchi = (dato) => (Array.isArray(dato) ? dato : [...tagliaBlocchi(Buffer.isBuffer(dato) ? dato : Buffer.from(String(dato ?? ''), 'utf8'))]);
+const pesoDi = (blocchi) => blocchi.reduce((n, b) => n + b.length, 0);
+
+// entries: [{ name, buffer: Buffer } | { name, blocchi: [Buffer] }]. Ritorna i pezzi dell'archivio in ordine: il filo può
+// superare quello che sta in un pezzo solo, e chi scrive il file li manda uno alla volta (#1525).
+function pezziZip(entries) {
   const chunks = [];
   const central = [];
   let offset = 0;
+  if (entries.length > ZIP_VOCI_MAX) throw new Error('zip_too_big');
 
   for (const e of entries) {
     const nameBuf = Buffer.from(e.name, 'utf8');
-    const data = e.buffer;
-    const crc = crc32(data);
+    const blocchi = e.blocchi || [e.buffer];
+    const peso = pesoDi(blocchi);
+    if (offset + 30 + nameBuf.length + peso > ZIP_BYTE_MAX) throw new Error('zip_too_big');
+    const crc = blocchi.reduce((c, b) => crc32(b, c), 0);
 
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);   // local file header signature
@@ -55,12 +50,13 @@ function zipStore(entries) {
     local.writeUInt16LE(0, 10);           // mod time
     local.writeUInt16LE(0, 12);           // mod date
     local.writeUInt32LE(crc, 14);         // crc32
-    local.writeUInt32LE(data.length, 18); // compressed size
-    local.writeUInt32LE(data.length, 22); // uncompressed size
+    local.writeUInt32LE(peso, 18);        // compressed size
+    local.writeUInt32LE(peso, 22);        // uncompressed size
     local.writeUInt16LE(nameBuf.length, 26);
     local.writeUInt16LE(0, 28);           // extra len
 
-    chunks.push(local, nameBuf, data);
+    chunks.push(local, nameBuf);
+    for (const b of blocchi) chunks.push(b);
 
     const cd = Buffer.alloc(46);
     cd.writeUInt32LE(0x02014b50, 0);      // central dir signature
@@ -71,8 +67,8 @@ function zipStore(entries) {
     cd.writeUInt16LE(0, 12);              // mod time
     cd.writeUInt16LE(0, 14);              // mod date
     cd.writeUInt32LE(crc, 16);
-    cd.writeUInt32LE(data.length, 20);
-    cd.writeUInt32LE(data.length, 24);
+    cd.writeUInt32LE(peso, 20);
+    cd.writeUInt32LE(peso, 24);
     cd.writeUInt16LE(nameBuf.length, 28);
     cd.writeUInt16LE(0, 30);              // extra len
     cd.writeUInt16LE(0, 32);              // comment len
@@ -82,7 +78,7 @@ function zipStore(entries) {
     cd.writeUInt32LE(offset, 42);         // offset of local header
     central.push(Buffer.concat([cd, nameBuf]));
 
-    offset += local.length + nameBuf.length + data.length;
+    offset += local.length + nameBuf.length + peso;
   }
 
   const centralBuf = Buffer.concat(central);
@@ -96,8 +92,10 @@ function zipStore(entries) {
   end.writeUInt32LE(offset, 16);          // offset of central dir
   end.writeUInt16LE(0, 20);               // comment len
 
-  return Buffer.concat([...chunks, centralBuf, end]);
+  chunks.push(centralBuf, end);
+  return chunks;
 }
+const zipStore = (entries) => Buffer.concat(pezziZip(entries));
 
 const DATA_URL_RE = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i;
 
@@ -133,67 +131,99 @@ const VOCE_FILO = 'filo/eventi.jsonl';
 
 // I segreti dell'utente (SN_CONST.campiSegreti) entrano nell'archivio solo se chi esporta lo chiede (#905).
 // Una chiave incollata in chat o copiata negli appunti è nell'archivio quanto quella delle Opzioni: si toglie ovunque.
-const SEGRETO_MIN = 12;
 const SEGRETO_TOLTO = '[chiave tolta dall’esportazione]';
-const CAMPI_PROXY = ['datacenter', 'residential'];
+const campiProxy = () => costanti().CAMPI_PROXY;
 const pieno = (v) => typeof v === 'string' && v.trim() !== '';
 
 function costanti() {
   if (!globalThis.SN_CONST) require('../../shared/constants.js');
   return globalThis.SN_CONST;
 }
+function compitiRicorrenti() {
+  costanti();
+  if (!globalThis.SN_URL_NAV) require('../../shared/urlNav.js');
+  if (!globalThis.SN_COMPITI_RICORRENTI) require('../../shared/compitiRicorrenti.js');
+  return globalThis.SN_COMPITI_RICORRENTI;
+}
+function guardiano() {
+  if (!globalThis.SN_GUARDIANO_STATICO) require('../../shared/guardianoStatico.js');
+  return globalThis.SN_GUARDIANO_STATICO;
+}
 const campiSegreti = (settings) => costanti().campiSegreti(settings);
 const haSegreti = (storageData) => costanti().haSegreti(storageData && storageData.settings);
 
-function sostituisci(testo, segreti) {
+// Lo stesso carattere scritto in una forma formattata (la copia di un testo, #2557) o dentro una riga del filo in JSON.
+const SCRITTI_ALTRIMENTI = {
+  '&': '(?:&amp;|&#38;|&#x26;|&)', '<': '(?:&lt;|&#60;|&#x3[cC];|<)', '>': '(?:&gt;|&#62;|&#x3[eE];|>)',
+  '"': '(?:&quot;|&#34;|&#x22;|\\\\?")', "'": "(?:&#0?39;|&#x27;|&apos;|')", '\\': '\\\\{1,2}', '\u00a0': '(?:&nbsp;|&#160;|&#x[aA]0;|\u00a0)',
+};
+const cercatori = (segreti) => segreti.map((s) => new RegExp(
+  Array.from(s, (c) => SCRITTI_ALTRIMENTI[c] || c.replace(/[.*+?^${}()|[\]/]/g, '\\$&')).join(''), 'g'));
+
+function sostituisci(testo, trova) {
   let t = testo;
-  for (const s of segreti) if (t.includes(s)) t = t.split(s).join(SEGRETO_TOLTO);
+  for (const re of trova) t = t.replace(re, SEGRETO_TOLTO);
   return t;
 }
 
-function oscura(nodo, segreti) {
+function oscura(nodo, trova) {
   if (Array.isArray(nodo) || isPlainObject(nodo)) {
     for (const k of Object.keys(nodo)) {
-      if (typeof nodo[k] === 'string') nodo[k] = sostituisci(nodo[k], segreti);
-      else oscura(nodo[k], segreti);
+      if (typeof nodo[k] === 'string') nodo[k] = sostituisci(nodo[k], trova);
+      else oscura(nodo[k], trova);
     }
   }
 }
 
 // Del proxy il segreto è utente e password, non l'indirizzo: senza, l'archivio rimesso altrove perdeva il proxy (#905.1).
-const CREDENZIALI_PROXY = /^([a-z][a-z0-9+.-]*:\/\/)([^/@\s]+)@/i;
-const proxySenzaCredenziali = (v) => v.trim().replace(CREDENZIALI_PROXY, '$1');
-const haCredenziali = (v) => pieno(v) && CREDENZIALI_PROXY.test(v.trim());
+const credenzialiProxy = (v) => costanti().credenzialiProxy(v);
+const haCredenziali = (v) => !!credenzialiProxy(v);
 
 // Toglie i segreti da una copia dei dati, e dal filo. Il campo va via, non diventa vuoto: all'importazione un campo
-// assente lascia quello di chi importa. `proxy`: i campi del proxy rimasti col solo indirizzo.
+// assente lascia quello di chi importa. `proxy`: i campi del proxy rimasti col solo indirizzo. `filo` e il suo ritorno
+// sono blocchi che finiscono a fine riga, quindi un segreto non è mai a cavallo di due.
 function togliSegreti(dati, filo) {
   const s = dati && dati.settings;
   const campi = campiSegreti(s);
-  const segreti = new Set();
+  const segreti = new Map();
+  const segna = (x) => { if (!segreti.has(x.valore)) segreti.set(x.valore, x); };
   const proxy = [];
   for (const [o, k] of campi) {
     if (!pieno(o[k])) { delete o[k]; continue; }
     const v = o[k].trim();
-    segreti.add(v);
-    const m = isPlainObject(s) && o === s.proxy ? CREDENZIALI_PROXY.exec(v) : null;
+    segna({ valore: v });
+    const m = isPlainObject(s) && o === s.proxy ? credenzialiProxy(v) : null;
     if (!m) { delete o[k]; continue; }
-    segreti.add(m[2]);
-    if (m[2].includes(':')) segreti.add(m[2].slice(m[2].indexOf(':') + 1));
-    o[k] = proxySenzaCredenziali(v);
+    // Gli stessi valori che i segreti custoditi tengono lontani da uscite e modelli.
+    for (const x of costanti().segretiDelProxy(v)) segna(x);
+    // Una riga che non si legge non ha un indirizzo da tenere: va via intera, come una chiave.
+    if (!m.senza) { delete o[k]; continue; }
+    o[k] = m.senza;
     proxy.push(k);
   }
-  if (isPlainObject(s)) { delete s.apiKeys; delete s.apiKeysEnc; }
+  if (isPlainObject(s)) { delete s.apiKeys; delete s.apiKeysEnc; delete s[costanti().CAMPO_SEGRETI_CIFRATI]; }
   // Il più lungo prima: l'indirizzo intero del proxy contiene la sua password.
-  const daTogliere = [...segreti].filter((v) => v.length >= SEGRETO_MIN).sort((a, b) => b.length - a.length);
-  if (daTogliere.length) oscura(dati, daTogliere);
-  if (!daTogliere.length || !filo || !filo.length) return { filo, proxy };
-  return { filo: Buffer.from(sostituisci(Buffer.isBuffer(filo) ? filo.toString('utf8') : String(filo), daTogliere), 'utf8'), proxy };
+  const G = guardiano();
+  const daTogliere = [...segreti.values()].map((x) => G.segretoDi(x)).filter((x) => x.v.length >= x.min)
+    .map((x) => x.v).sort((a, b) => b.length - a.length);
+  if (!daTogliere.length) return { filo, proxy };
+  const trova = cercatori(daTogliere);
+  oscura(dati, trova);
+  const pulito = (blocco) => {
+    const testo = blocco.toString('utf8');
+    const senza = sostituisci(testo, trova);
+    return senza === testo ? blocco : Buffer.from(senza, 'utf8');
+  };
+  return { filo: filo.map(pulito), proxy };
 }
 
-// Costruisce il Buffer ZIP a partire dallo storage Filo e, se c'è, dal filo. `chiavi`: anche i segreti.
-function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } = {}) {
+// I pezzi dello ZIP a partire dallo storage Filo e, se c'è, dal filo (Buffer, testo o i blocchi di ilFilo.esporta).
+// `chiavi`: anche i segreti.
+function pezziExportZip(storageData, { filo: filoIntero = null, chiavi = false } = {}) {
+  const filoDato = comeBlocchi(filoIntero);
   const clone = JSON.parse(JSON.stringify(storageData ?? {}));
+  // Le chiavi del main non escono nemmeno con «chiavi» (#1042).
+  for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) delete clone[k];
   const { filo, proxy } = chiavi ? { filo: filoDato, proxy: [] } : togliSegreti(clone, filoDato);
   const images = [];
   extractImages(clone, images);
@@ -202,7 +232,7 @@ function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } =
     app: 'Filo',
     exportedAt: new Date().toISOString(),
     imageCount: images.length,
-    filo: !!(filo && filo.length),
+    filo: pesoDi(filo) > 0,
     chiavi: haSegreti(clone),
     ...(proxy.length ? { proxySenzaCredenziali: proxy } : {}),
     note: 'Esportazione dati Filo. data.json contiene le impostazioni e i '
@@ -213,16 +243,15 @@ function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } =
   const entries = [
     { name: 'data.json', buffer: Buffer.from(JSON.stringify(clone, null, 2), 'utf8') },
     { name: 'manifest.json', buffer: Buffer.from(JSON.stringify(manifest, null, 2), 'utf8') },
-    ...(filo && filo.length ? [{ name: VOCE_FILO, buffer: Buffer.isBuffer(filo) ? filo : Buffer.from(String(filo), 'utf8') }] : []),
+    ...(pesoDi(filo) ? [{ name: VOCE_FILO, blocchi: filo }] : []),
     ...images,
   ];
-  return zipStore(entries);
+  return pezziZip(entries);
 }
+const buildExportZip = (storageData, opts) => Buffer.concat(pezziExportZip(storageData, opts));
 
 // IMPORTAZIONE, l'inverso esatto dell'export: un backup che non si può ripristinare non è
 // un backup. Si accetta anche DEFLATE e data.json in una cartella: l'utente ricomprime.
-
-const zlib = require('node:zlib');
 
 // --- ZIP reader (STORE + DEFLATE) -------------------------------------------
 const FIRMA_FINE = 0x06054b50;
@@ -411,7 +440,7 @@ function readExportZip(zipBuffer) {
       dichiarate = Number.isInteger(m.imageCount) && m.imageCount > 0 ? m.imageCount : 0;
       if (typeof m.filo === 'boolean') filoDichiarato = m.filo;
       contoNoto = Number.isInteger(m.imageCount);
-      if (Array.isArray(m.proxySenzaCredenziali)) proxyTolti = CAMPI_PROXY.filter((k) => m.proxySenzaCredenziali.includes(k));
+      if (Array.isArray(m.proxySenzaCredenziali)) proxyTolti = campiProxy().filter((k) => m.proxySenzaCredenziali.includes(k));
     } catch (_) {}
   }
 
@@ -497,7 +526,13 @@ const istante = (v) => {
 function unisciAppunti(local, imported, tetto) {
   const qui = Array.isArray(local) ? local : [];
   const tutte = mergeClipboardHistory(qui, Array.isArray(imported) ? imported : []);
-  return entroIlTetto(tutte, qui, { quando: (x) => istante(x && x.ts), chiave: chiaveAppunto, tetto });
+  const quando = (x) => istante(x && x.ts);
+  // Il tetto è anche di peso (#2557): diventa un numero di voci, così chi resta fuori si conta allo stesso modo.
+  const inOrdine = tutte.slice().sort((a, b) => quando(b) - quando(a));
+  const max = tetto > 0 ? tetto : Infinity;
+  const ciStanno = globalThis.SN_CLIPBOARD.entroITetti(inOrdine, { max, byte: costanti().CLIPBOARD_HISTORY_MAX_BYTE }).length;
+  // `perPeso`: la conferma non può dire «ne tiene 200» se le ha fermate il peso.
+  return { ...entroIlTetto(tutte, qui, { quando, chiave: chiaveAppunto, tetto: ciStanno }), perPeso: ciStanno < Math.min(max, inOrdine.length) };
 }
 
 function unisciDownload(local, imported, tetto) {
@@ -520,11 +555,12 @@ function mergeValue(local, imported) {
 }
 
 // Un backup vecchio non riavvolge i conti né lo stato di questa installazione (#1088): una regola per nome di
-// STORAGE_KEYS, e una chiave che qui non c'è è contenuto. Perché: patterns/se-un-dato-esce-da-filo-deve-poter-rientrare-e-limport.md;
-// sentinella su ogni STORAGE_KEYS: tests/unit/importRegole.test.mjs.
+// STORAGE_KEYS, e una chiave che qui non c'è è contenuto.
+// Sentinella su ogni STORAGE_KEYS: tests/unit/importRegole.test.mjs.
 const REGOLE_IMPORT = {
   SETTINGS: 'contenuto',
   SAVED_PAGES: 'pagine',
+  SAVED_PAGES_TOLTE: 'contenuto',
   HISTORY: 'contenuto',
   DOWNLOADS: 'download',
   ARCHIVED_TABS: 'contenuto',
@@ -538,12 +574,11 @@ const REGOLE_IMPORT = {
   DECK_TAG_CACHE: 'contenuto',
   DECK_SEARCH_CACHE: 'contenuto',
   DECK_CHATS: 'contenuto',
+  CHAT_PURA: 'contenuto',
   COSTS: 'spesa',
-  CREDITS: 'stato',
   FEEDBACK_OUTBOX: 'stato',
   FEEDBACK_SYNC_AT: 'stato',
   PATHS_OUTBOX: 'stato',
-  CATEGORIES: 'contenuto',
   BLOCKLIST: 'contenuto',
   // Dice cosa ricordano i cookie di QUESTO profilo, e i cookie non sono nel backup.
   COOKIE_SITES: 'stato',
@@ -555,6 +590,7 @@ const REGOLE_IMPORT = {
   // Un elenco di siti con un conto: dice dove si è scritto, come i cookie.
   CORRETTORE_STILI: 'stato',
   ICON_LAYOUT: 'contenuto',
+  ICON_USI: 'contenuto',
   OPEN_TABS: 'stato',
   FILO_RAW_LOG: 'stato',
   FILO_LESSONS_BUFFER: 'contenuto',
@@ -562,15 +598,24 @@ const REGOLE_IMPORT = {
   FILO_MEMORY: 'contenuto',
   FILO_MEMORY_FONTI: 'contenuto',
   FILO_DASHBOARD_CACHE: 'stato',
+  // #533 — cosa potevano fare le richieste di QUESTO profilo: un backup non lo riscrive.
+  FILO_COMPITI: 'stato',
+  FILO_RICORRENTI: 'ricorrenti',
   FILO_NOTES: 'contenuto',
   FILO_TIMERS: 'sveglie',
   FILO_NOTIFICATIONS: 'stato',
   FILO_CARTE_HOME: 'contenuto',
+  // Il riflesso della partita che il gioco tiene da sé, e che non viaggia nel backup.
+  SCACCHISSIMI_PARTITA: 'stato',
+  FILO_BARRA_SITI: 'contenuto',
+  SFONDO_CAROSELLO: 'stato',
   FILO_SESSION: 'stato',
   FILO_WELCOMED: 'stato',
   FILO_ONBOARDING: 'stato',
   FILO_TERMINAL_CWD: 'stato',
   FILO_TERMINALE_SPIEGATO: 'stato',
+  // Un backup non accende la fiducia in un autore, come non alza l'autonomia (#530, #1313).
+  FILO_TERMINALE_FIDUCIA: 'stato',
   SITI_CON_CAMPI: 'contenuto',
   // Viaggia con la cronologia appunti, che porta le immagini stesse.
   IMMAGINI_DELICATE: 'contenuto',
@@ -579,13 +624,16 @@ const REGOLE_IMPORT = {
   LAST_SEEN_NOTES: 'stato',
   FILO_PROXY_RULES: 'contenuto',
   FILO_KEEP_OPEN: 'contenuto',
+  ZOOM_SITI: 'contenuto',
+  // Un'abitudine di chi usa Filo, come la disposizione delle icone.
+  VOCI_MENU_USATE: 'contenuto',
   FILO_CAMBI: 'stato',
   // Un backup non accende le operazioni automatiche, come non alza l'autonomia (#530).
   AUTO_MODE: 'stato',
   AUTOMATION_CAP3: 'stato',
   AUTOMATION_CAP2: 'stato',
   AUTOMATION_CAP1: 'stato',
-  AUTOMATION_CAP0: 'stato',
+  AUTOMATION_TETTO_VERIFICHE: 'stato',
 };
 // Fuori da STORAGE_KEYS, per chiave: code e segni del portafoglio, avvisi già dati, bandierine di migrazione.
 const REGOLE_ALTRE_CHIAVI = {
@@ -593,17 +641,20 @@ const REGOLE_ALTRE_CHIAVI = {
   walletOwnKeyRefusal: 'stato',
   walletNotice: 'stato',
   walletPendingInvite: 'stato',
-  walletUsageQueue: 'stato',
-  walletUsageLog: 'stato',
+  segnalazioniAnnunciate: 'stato',
   // I contatori di questa copia di Filo (#969): portati su un'altra, la stessa copia conterebbe due volte.
   contatoriGiornalieri: 'stato',
-  // Il diario dei crediti spesi su questa copia: lo tiene in memoria chi avvisa, e il backup non lo riavvolge.
-  walletConsumo: 'stato',
+  // Percorsi di questo computer, con le modifiche in file accanto: l'elenco di un altro staccherebbe le une dagli altri.
+  sn_documenti_aperti: 'stato',
+  // Le chiavi del motore dei crediti tolto con #3239: un backup di prima non le rimette.
+  ...Object.fromEntries(require('./chiaviRitirate').map((k) => [k, 'stato'])),
+  avvisoCreditiRimedi: 'stato',
   avvisoChiaviInChiaro: 'stato',
   'filo.editor.notesMigrated': 'stato',
   sn_qr_in_primary_migrated: 'stato',
   sn_aiuto_di_serie_migrated: 'stato',
   sn_correttore_due_segni_migrated: 'stato',
+  sn_suoneria_di_serie_migrated: 'stato',
 };
 
 let regolePerChiave = null;
@@ -613,6 +664,8 @@ function regolaImport(chiave) {
     for (const [nome, valore] of Object.entries(costanti().STORAGE_KEYS)) {
       if (REGOLE_IMPORT[nome]) regolePerChiave.set(valore, REGOLE_IMPORT[nome]);
     }
+    // Un backup di un Filo vecchio non rimette in storage.json le chiavi del main (#1042).
+    for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) regolePerChiave.set(k, 'stato');
   }
   return regolePerChiave.get(chiave) || 'contenuto';
 }
@@ -674,21 +727,22 @@ function unisciSveglie(local, imported, prossima, adesso) {
   return out;
 }
 
-// `opzioni`: { tettoPagine, tettoAppunti, tettoDownload, prossimaSveglia(t, adesso) → ms, adesso }. Le statistiche
-// contano le sezioni di primo livello; `restano` sono quelle del backup che non si importano perché sono stato.
-// Una chiave vuota nel backup (chi esportava non l'aveva) non cancella quella che c'è qui (#905); un proxy arrivato
-// senza utente e password non prende il posto di quello di qui che li ha.
-function senzaSegretiVuoti(dati, cur) {
+// `opzioni`: { tettoPagine, tettoAppunti, tettoDownload, prossimaSveglia(t, adesso) → ms, adesso, proxySenzaCredenziali }.
+// Le statistiche contano le sezioni di primo livello; `restano` sono quelle del backup che non si importano perché sono stato.
+// Una chiave vuota nel backup (chi esportava non l'aveva) non cancella quella che c'è qui (#905); un proxy a cui
+// l'esportazione ha tolto utente e password (`tolti`, dal manifesto) non prende il posto di quello di qui che li ha.
+// Uno che non li aveva, perché autorizza per indirizzo, vince come ogni altra impostazione (#905.5).
+function senzaSegretiVuoti(dati, cur, tolti) {
   if (!isPlainObject(dati.settings)) return dati;
   const settings = JSON.parse(JSON.stringify(dati.settings));
   const via = (o, campi) => { if (isPlainObject(o)) for (const k of campi) if (k in o && !pieno(o[k])) delete o[k]; };
   via(settings.apiKeys, isPlainObject(settings.apiKeys) ? Object.keys(settings.apiKeys) : []);
-  via(settings.proxy, CAMPI_PROXY);
+  via(settings.proxy, campiProxy());
   const proxyQui = isPlainObject(cur) && isPlainObject(cur.settings) && isPlainObject(cur.settings.proxy) ? cur.settings.proxy : {};
-  if (isPlainObject(settings.proxy)) {
-    for (const k of CAMPI_PROXY) {
+  if (isPlainObject(settings.proxy) && Array.isArray(tolti)) {
+    for (const k of campiProxy()) {
       const v = settings.proxy[k];
-      if (pieno(v) && !haCredenziali(v) && haCredenziali(proxyQui[k])) delete settings.proxy[k];
+      if (tolti.includes(k) && pieno(v) && !haCredenziali(v) && haCredenziali(proxyQui[k])) delete settings.proxy[k];
     }
   }
   via(isPlainObject(settings.security) ? settings.security.safeBrowse : null, ['safeBrowsingKey']);
@@ -712,12 +766,13 @@ function tettoSpesa(qui, backup) {
 function mergeImportedData(current, imported, opzioni = {}) {
   const cur = current && typeof current === 'object' ? current : {};
   const prima = require('./interruttoreAiuto').perImportazione(imported && typeof imported === 'object' ? imported : {});
-  const imp = senzaSegretiVuoti(require('./correttoreMigrazione').perImportazione(prima), cur);
+  const conLivello = require('./suoneriaMigrazione').perImportazione(require('./privacyMigrazione').perImportazione(prima));
+  const imp = senzaSegretiVuoti(require('./correttoreMigrazione').perImportazione(conLivello), cur, opzioni.proxySenzaCredenziali);
   const adesso = Number.isFinite(opzioni.adesso) ? opzioni.adesso : Date.now();
   const merged = { ...cur };
   const stats = {
     added: 0, updated: 0, unchanged: 0, restano: 0,
-    pagineFuori: 0, pagineMieFuori: 0, appuntiFuori: 0, appuntiMieFuori: 0, downloadFuori: 0, downloadMieFuori: 0,
+    pagineFuori: 0, pagineMieFuori: 0, appuntiFuori: 0, appuntiMieFuori: 0, appuntiPerPeso: false, downloadFuori: 0, downloadMieFuori: 0,
     tettoSpesa: null, tettoSceso: null,
   };
   const tetti = {
@@ -734,12 +789,14 @@ function mergeImportedData(current, imported, opzioni = {}) {
     let next;
     if (regola === 'spesa') next = piuAlto(cur[k], imp[k]);
     else if (regola === 'sveglie') next = unisciSveglie(cur[k], imp[k], opzioni.prossimaSveglia, adesso);
+    else if (regola === 'ricorrenti') next = compitiRicorrenti().conBackup(cur[k], imp[k]);
     else if (unisci[regola]) {
       if (!Array.isArray(imp[k])) { stats.unchanged++; continue; }
       const r = unisci[regola](cur[k], imp[k], tetti[regola]);
       next = r.lista;
       stats[`${regola}Fuori`] = r.fuori;
       stats[`${regola}MieFuori`] = r.mieFuori;
+      if (r.perPeso) stats[`${regola}PerPeso`] = true;
     } else next = k in cur ? mergeValue(cur[k], imp[k]) : imp[k];
     if (k === IMPOSTAZIONI && isPlainObject(next) && isPlainObject(imp[k]) && 'monthlyLimitEur' in imp[k]) {
       const t = tettoSpesa(isPlainObject(cur[k]) ? cur[k].monthlyLimitEur : undefined, imp[k].monthlyLimitEur);
@@ -770,6 +827,8 @@ function proxyDaCompletare(merged, campi) {
 
 module.exports = {
   buildExportZip,
+  pezziExportZip,
+  ZIP_BYTE_MAX,
   proxyDaCompletare,
   zipStore,
   crc32,
@@ -780,4 +839,5 @@ module.exports = {
   REGOLE_IMPORT,
   REGOLE_ALTRE_CHIAVI,
   regolaImport,
+  unisciAppunti,
 };

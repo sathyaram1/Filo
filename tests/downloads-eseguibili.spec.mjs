@@ -14,7 +14,7 @@
 // clic → rossi.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { existsSync, readdirSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -22,6 +22,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const PDF = Buffer.from('%PDF-1.4\n% finto pdf di prova\n' + 'x'.repeat(2048));
 const EXE = Buffer.from('MZ finto eseguibile di prova\n' + 'z'.repeat(2048));
@@ -488,7 +489,7 @@ test('risposto altrove, la domanda nel pannello si ritira', async ({ app, shell,
     // 3) Voce tolta dall'elenco col tasto destro, senza rispondere.
     await expect(rigaDl('tre.exe')).toBeVisible({ timeout: 15000 });
     await rigaDl('tre.exe').click({ button: 'right' });
-    await dl.locator('.dl-ctxmenu .sn-select-option', { hasText: 'Rimuovi dalla lista' }).click();
+    await menuDi(dl).scegli('Rimuovi');
     await expect.poll(() => voce(shell, 'tre.exe'), { timeout: 10000 }).toBeNull();
     await expect(domanda(shell, 'tre.exe')).toHaveCount(0, { timeout: 10000 });
   } finally {

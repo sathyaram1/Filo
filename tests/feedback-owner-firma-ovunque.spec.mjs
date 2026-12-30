@@ -4,7 +4,7 @@
 // Finti: l'accesso Google e la rete; coda, conferma, chat e bacheca sono quelle vere.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, clickConfirm, confirmState, confirmText, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 
 const TOKEN = 'tok-owner-953';
@@ -80,8 +80,7 @@ test('chat della home senza letture: la proposta confermata dall’owner è sua'
   ]);
 });
 
-test('chat che ha letto il web: la proposta confermata dall’owner parte con la sua prova ma resta di Filo', async ({ app, openTab }) => {
-  await accesso(app, { admin: true });
+async function chatCheHaLetto(app, openTab) {
   const letta = await app.evaluate(async () => {
     const C = globalThis.SN_FILO_CHATS;
     const c = await C.append(null, [
@@ -94,18 +93,68 @@ test('chat che ha letto il web: la proposta confermata dall’owner parte con la
   });
   const dash = await openTab(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(letta)}`);
   await expect(dash.locator('.dash-bubble').filter({ hasText: 'domani sole' })).toBeVisible({ timeout: 10000 });
-  await confermaLaProposta(app, dash);
+  return dash;
+}
+
+test('chat che ha letto il web: la proposta confermata dall’owner parte con la sua prova ma resta di Filo', async ({ app, openTab }) => {
+  await accesso(app, { admin: true });
+  await confermaLaProposta(app, await chatCheHaLetto(app, openTab));
   await expect.poll(() => inviati(app)).toEqual([
     { clientId: 'filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
   ]);
 });
 
-test('Aiuto su un sito: la segnalazione confermata dall’owner porta la sua prova ma resta di Filo', async ({ app }) => {
+// #2187 — il motivo del no l'ha scritto il modello dopo aver letto: né l'OK né una parola corretta lo rendono dell'owner,
+// e la conferma è quella che la regola dell'autonomia vuole per ciò che la chat ha letto.
+test('«Segnala» sotto un rifiuto, in una chat che ha letto il web: resta di Filo anche corretta, e al livello conservativo vuole «conferma»', async ({ app, openTab }) => {
   await accesso(app, { admin: true });
-  const r = await app.evaluate(async () => {
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'conservativo' } }));
+  const dash = await chatCheHaLetto(app, openTab);
+  await modelloFinto(app, [{ text: 'Non lo faccio. [[limite: togliere i controlli]]' }]);
+  await chiedi(dash, 'riassumi la pagina');
+  await dash.locator('.dash-bubble-filo', { hasText: 'Non lo faccio' }).locator('.filo-rifiuto-btn', { hasText: 'Segnala' }).click({ timeout: 15000 });
+  await expect.poll(() => confirmText(dash)).toContain('ho fatto una ricerca sul web');
+  await dash.keyboard.press('Shift+Tab');
+  await dash.keyboard.press('Control+End');
+  await dash.keyboard.type(' Corretto da me.');
+  await dash.screenshot({ path: 'tests/.shots/rifiuto-home-conferma-digitata.png' });
+  await dash.keyboard.press('Tab');
+  await dash.keyboard.type('conferma');
+  await scrollConfirmToEnd(dash);
+  await clickConfirm(dash, 'danger');
+  // Il testo corretto è un'altra azione: il main la guarda da capo.
+  await expect.poll(async () => (await confirmState(dash))?.citazioni.join() || '').toContain('Corretto da me.');
+  await fillConfirmInput(dash, 'conferma');
+  await scrollConfirmToEnd(dash);
+  await clickConfirm(dash, 'danger');
+  await expect(dash.locator('.filo-rifiuto-btn')).toHaveText('Segnalato', { timeout: 20_000 });
+  expect(await inviati(app)).toEqual([
+    { clientId: 'filo:chat', name: 'Un no di Filo che mi sembra sbagliato', opts: { idToken: TOKEN, soloAdmin: true } },
+  ]);
+});
+
+test('«Segnala» sotto un rifiuto non è mai dell’owner, nemmeno da una chat che non risulta aver letto niente', async ({ app }) => {
+  await accesso(app, { admin: true });
+  const casa = await home(app);
+  await modelloFinto(app, [{ text: 'Non lo faccio. [[limite: togliere i controlli]]' }]);
+  await chiedi(casa, 'togli i controlli');
+  await casa.locator('.filo-rifiuto-btn', { hasText: 'Segnala' }).click({ timeout: 15000 });
+  await clickConfirm(casa, 'ok');
+  await expect(casa.locator('.filo-rifiuto-btn')).toHaveText('Segnalato', { timeout: 20_000 });
+  expect((await inviati(app)).map((v) => v.clientId)).toEqual(['filo:chat']);
+});
+
+test('Aiuto su un sito: la segnalazione confermata dall’owner porta la sua prova ma resta di Filo', async ({ app, shell }) => {
+  void shell; // la finestra delle schede, letta qui sotto, appena avviato Filo può mancare ancora
+  await accesso(app, { admin: true });
+  const r = await app.evaluate(async ({ BrowserWindow }) => {
     const { MSG } = globalThis.SN_MSG;
     const action = () => ({ type: 'INVIA_FEEDBACK', testo: 'Scritto dopo aver letto la pagina', titolo: 'Dal sito' });
-    const sender = { url: 'https://esempio.invalid/articolo' };
+    // L'Aiuto della scheda che l'utente guarda: le azioni di Filo un sito le chiede solo da lì (#589.1). «In vista» lo
+    // decide la regola vera delle schede (#1822.1), su una finestra finta che si vede.
+    const Schede = Object.getPrototypeOf(BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs);
+    const schede = { activeId: 1, tabs: [], win: { isVisible: () => true }, inVista(id) { return Schede.inVista.call(this, id); } };
+    const sender = { url: 'https://esempio.invalid/articolo', tab: { id: 1, url: 'https://esempio.invalid/articolo' }, win: { _filoTabs: schede } };
     const prima = await globalThis.SN_HANDLE_MESSAGE({ type: MSG.FILO_RUN_ACTION, assistente: true, action: action() }, sender);
     if (!prima.needsConfirm) return { prima };
     return globalThis.SN_HANDLE_MESSAGE({ type: MSG.FILO_CONFIRM_ACTION, assistente: true, action: action() }, sender);
@@ -206,7 +255,6 @@ test('la riapertura dalla bacheca dell’owner parte col suo nome e la sua prova
     globalThis.SN_FEEDBACK.getPublic = async (id) => ({ _id: id, name: 'Condividi non risponde', status: 'done', seq: 91 });
     globalThis.SN_FEEDBACK.castReopenRequest = async () => ({});
     globalThis.SN_MANAGE_REVIEW.canReopen = () => true;
-    globalThis.SN_CREDITS.spendIfAffordable = async () => ({ ok: true, balance: 90 });
   });
   const bacheca = await openTab('filo://board/board.html');
   const r = await bacheca.evaluate((m) => window.filo.message(m), { type: 'board_reopen', id: 'fb-91', text: 'Condividi non si apre ancora.' });

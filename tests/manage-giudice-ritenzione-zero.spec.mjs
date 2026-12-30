@@ -41,15 +41,8 @@ test('il giudice senza host a ritenzione zero dice perché non ha votato e quale
   const page = await apri(openTab, FB);
   await page.locator('#mgLivelliRow .mg-dot--empty').click();
   const testo = page.locator('#mgSide .mg-liv-testo');
-  await expect(testo).toContainText('Nessun host di «z-ai/glm-5.2» si impegna a non conservare i dati');
+  await expect(testo).toContainText('Nessun host di «z-ai/glm-5.2» promette di non conservare i dati');
   await expect(testo).toContainText('Modelli di supporto');
   await expect(testo).not.toContainText('scaduto il tempo');
   await page.locator('#mgSide').screenshot({ path: 'tests/.shots/851-giudice-ritenzione-zero.png' });
-});
-
-test('senza una causa registrata resta la frase di sempre', async ({ openTab }) => {
-  const { judgeFailures, ...pipeline } = FB.pipeline; // eslint-disable-line no-unused-vars
-  const page = await apri(openTab, { ...FB, _id: 'fb-zdr-851-b', pipeline });
-  await page.locator('#mgLivelliRow .mg-dot--empty').click();
-  await expect(page.locator('#mgSide .mg-liv-testo')).toContainText('scaduto il tempo, credito esaurito o modello non configurato');
 });

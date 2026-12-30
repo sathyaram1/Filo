@@ -11,12 +11,31 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 require(join(__dirname, '..', '..', 'src', 'shared', 'zoomPagina.js'));
 
 const Z = globalThis.SN_ZOOM;
+
+test('i valori dell\'icona della dimensione nel tasto destro sono gli scatti di Ctrl +/−, fino ai limiti (#2555)', () => {
+  // Da 120%: lo scatto dopo è quello di Ctrl+, non un elenco a parte.
+  const da120 = Z.scatti(Z.livello(120));
+  const su = Z.risolvi(Z.livello(120), { verso: 'in' }).percentuale;
+  assert.ok(da120.includes(120) && da120.includes(su), JSON.stringify(da120));
+  assert.equal(da120[da120.indexOf(120) + 1], su);
+  // Oltre il 200% c'è ancora dove andare, fino al 500%; e sotto, fino al 25%.
+  const alto = Z.scatti(Z.livello(400));
+  assert.equal(alto[alto.length - 1], Z.MAX_PERCENTUALE);
+  assert.ok(alto.some((p) => p < 400) && alto.includes(400));
+  assert.equal(Z.scatti(Z.MIN_LIVELLO)[0], Z.MIN_PERCENTUALE);
+  for (const l of [Z.livello(120), 0, Z.MAX_LIVELLO]) {
+    const s = Z.scatti(l);
+    assert.deepEqual(s, [...s].sort((a, b) => a - b));
+    assert.equal(new Set(s).size, s.length);
+  }
+});
 
 test('si registra su globalThis con la sua API', () => {
   assert.ok(Z);
@@ -109,12 +128,9 @@ test('un livello corrente illeggibile vale come 100%', () => {
   assert.equal(Z.risolvi(NaN, { verso: 'in' }).percentuale, Z.risolvi(0, { verso: 'in' }).percentuale);
 });
 
-// #686, primo giro di verifica — Filo diceva al modello che lo zoom di un sito
-// «resta anche dopo il riavvio». Non resta: alla riapertura le pagine tornano
-// al 100%, perché nessuno salva il livello su disco. Chi chiedeva «resta così?»
-// si sentiva dire di sì. Finché il livello non si salva davvero, nessuno dei
-// testi con cui Filo si descrive può prometterlo.
-test('nessun testo promette che lo zoom sopravviva alla chiusura di Filo', () => {
+// Chi chiede a Filo «resta così?» riceve la risposta da questi due testi: devono dire quello che l'app fa, cioè che lo
+// zoom di un sito resta dopo la chiusura (#2815.1). Che resti davvero lo prova tests/zoom-dopo-la-chiusura.spec.mjs.
+test('lo strumento e il manifesto dicono che lo zoom di un sito resta dopo la chiusura di Filo', () => {
   require(join(__dirname, '..', '..', 'src', 'shared', 'actionTools.js'));
   require(join(__dirname, '..', '..', 'src', 'shared', 'capabilities.js'));
 
@@ -123,13 +139,10 @@ test('nessun testo promette che lo zoom sopravviva alla chiusura di Filo', () =>
   assert.ok(voce, 'la voce page-zoom del manifesto esiste');
 
   for (const [dove, testo] of [['strumento', strumento], ['manifesto', `${voce.desc} ${voce.invoke}`]]) {
-    assert.match(testo, /riavvi|riapr|chiud/i, `${dove}: dice cosa succede quando Filo si chiude`);
-    assert.doesNotMatch(
-      testo,
-      /(resta|rimane|dura|si mantiene)[^.]{0,60}anche dopo il riavvio/i,
-      `${dove}: promette una persistenza che non c'è`,
-    );
+    assert.match(testo, /(resta riaprendo|anche dopo aver chiuso e riaperto) Filo/i, `${dove}: dice che resta alla riapertura`);
+    assert.doesNotMatch(testo, /finché Filo non si chiude|finché resta aperto/i, `${dove}: dice ancora che si perde`);
   }
+  assert.match(voce.desc, /Cancellando dalla cronologia[^.]*zoom/i, 'il manifesto dice come se ne va');
 });
 
 // #686 (secondo e terzo giro) — LO ZOOM SI MUOVE PER I GESTI VERI DELL'UTENTE,
@@ -222,11 +235,16 @@ test('il campo ha un tetto largo, e oltre non cambia in silenzio quello che c\'�
 
 test('ogni scheda e ogni finestra di login passano i tasti dello zoom dal main', () => {
   const { readFileSync } = require('node:fs');
-  const tabs = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'tabs.js'), 'utf8');
+  const tabs = sorgenteSchede();
   const cablaggi = tabs.match(/installZoom\((wc|pwc)\)/g) || [];
   assert.deepEqual(cablaggi.sort(), ['installZoom(pwc)', 'installZoom(wc)'], 'schede e finestre di login');
   const zoom = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'tabs', 'tabZoom.js'), 'utf8');
-  assert.match(zoom, /before-input-event[\s\S]{0,200}tastoZoom\(input\)[\s\S]{0,120}preventDefault\(\)/);
+  assert.match(zoom, /function zoomDaTasto\(wc, input\)[\s\S]{0,200}tastoZoom\(input\)[\s\S]{0,120}'filo:zoom-key'/);
+  assert.match(zoom, /before-input-event[\s\S]{0,200}zoomDaTasto\(wc, input\)[\s\S]{0,60}preventDefault\(\)/);
+  // Scrivendo in un riquadro di Filo sopra la pagina (#1509.1) tasti e rotella dello zoom restano della pagina.
+  const strato = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'stratoDeiRiquadri.js'), 'utf8');
+  assert.match(strato, /before-input-event[\s\S]{0,300}zoomDaTasto\(s\.wc, input\)/);
+  assert.match(strato, /'zoom-changed'[\s\S]{0,200}rotellaZoom\(s\.wc, dir\)/);
   // Un gesto di un riquadro vale solo se viene da un riquadro, e solo in forma nota.
   assert.match(zoom, /'filo:zoom-gesto'[\s\S]{0,120}principale\(e\)[\s\S]{0,80}gestoValido/);
 });

@@ -1,0 +1,140 @@
+/* Cronologia AI: elenco delle richieste ai modelli e dettaglio di una voce (#847). */
+
+.sn-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* Le voci fuori schermo non si impaginano (ogni lettera della ricerca ne impaginava cento per mostrarne otto): l'altezza
+   stimata vale finché la voce non è stata vista. Il clic apre il dettaglio (#847), il bordo risponde al passaggio. */
+.sn-history-item {
+  border: 1px solid var(--sn-border);
+  border-radius: var(--sn-radius);
+  padding: 12px;
+  background: var(--sn-bg);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
+  cursor: pointer;
+  transition: border-color calc(0.12s * var(--sn-motion, 1)) ease;
+}
+
+.sn-history-item:hover { border-color: var(--sn-muted); }
+
+.sn-history-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--sn-muted);
+  margin-bottom: 6px;
+}
+
+.sn-history-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Richiesta servita da un fornitore escluso dalla politica sui modelli. Sta accanto al nome di chi
+   ha servito, perché è quel nome a essere il problema. */
+.sn-history-policy-warn {
+  margin-left: 8px;
+  color: var(--sn-error);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: help;
+}
+
+/* Quota di testo in ingresso riusata da una richiesta precedente: dato di servizio, discreto accanto
+   al costo, si spiega al passaggio del mouse (pagina consultata di rado). */
+.sn-history-reuse {
+  white-space: nowrap;
+  cursor: help;
+  border-bottom: 1px dotted var(--sn-border);
+}
+
+.sn-history-reuse:hover {
+  color: var(--sn-fg);
+}
+
+/* Tempi del turno: come il riuso, dato di servizio che si spiega al passaggio del mouse. */
+.sn-history-timing {
+  white-space: nowrap;
+  cursor: help;
+  border-bottom: 1px dotted var(--sn-border);
+}
+
+.sn-history-timing:hover {
+  color: var(--sn-fg);
+}
+
+.sn-history-remove {
+  border: none;
+  background: none;
+  color: var(--sn-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: var(--sn-radius);
+  opacity: 0;
+  transition: opacity calc(0.12s * var(--sn-motion, 1)) ease, color calc(0.12s * var(--sn-motion, 1)) ease, background calc(0.12s * var(--sn-motion, 1)) ease;
+}
+
+.sn-history-item:hover .sn-history-remove,
+.sn-history-remove:focus-visible {
+  opacity: 1;
+}
+
+.sn-history-remove:hover {
+  color: var(--sn-fg);
+  background: var(--sn-hover);
+}
+
+.sn-history-input {
+  font-size: 12px;
+  color: var(--sn-muted);
+  margin-bottom: 6px;
+  white-space: pre-wrap;
+}
+
+.sn-history-output {
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
+/* Il dettaglio prende il posto dell'elenco, senza riquadro: la pagina intera è la voce. */
+.sn-toolbar[hidden] { display: none; }
+.sn-history-list.sn-history-dietro { height: 0; margin: 0; overflow: hidden; }
+.sn-history-dettaglio { margin-top: 16px; }
+.sn-history-dettaglio .sn-history-meta { font-size: 12px; margin-bottom: 14px; }
+.sn-history-dettaglio-titolo { display: flex; align-items: center; cursor: grab; }
+.sn-history-back {
+  border: none;
+  background: none;
+  color: var(--sn-fg);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px 8px;
+  margin-right: 6px;
+  border-radius: var(--sn-radius);
+  cursor: pointer;
+}
+.sn-history-back:hover { background: var(--sn-hover); }
+
+/* La frase da cui è partita la richiesta, con la parte selezionata segnata dentro. */
+.sn-history-frase {
+  margin: 0 0 16px;
+  padding-left: 12px;
+  border-left: 3px solid var(--sn-border);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+.sn-history-frase mark { background: rgba(var(--sn-accent-rgb), 0.22); color: inherit; border-radius: 2px; }
+.sn-history-turno { margin-bottom: 18px; }
+/* Una domanda fatta dopo, nel riquadro: si distingue dalla risposta come nella chat. */
+.sn-history-domanda { font-size: 13px; font-weight: 600; white-space: pre-wrap; margin-bottom: 6px; }
+.sn-history-dettaglio .sn-history-output { font-size: 14px; line-height: 1.5; }

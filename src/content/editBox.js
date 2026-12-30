@@ -15,13 +15,19 @@
     restorePasteContext: () => false,
   };
 
-  function openEditBox(originalText) {
-    if (!deps.getPasteContext()) {
+  // `sostituisci`: nello strato sopra un sito il campo sta nella pagina sotto, e il testo scelto torna a lei (#1509.1).
+  function openEditBox(originalText, { sostituisci: altrove = null } = {}) {
+    if (!altrove && !deps.getPasteContext()) {
       // Rivalido al volo: senza editable il "Sostituisci" non avrebbe senso.
       Popup.toastErrore('err_no_selection');
       return;
     }
-    const savedCtx = deps.getPasteContext(); // congelo il riferimento per il momento del replace
+    const savedCtx = altrove ? null : deps.getPasteContext(); // congelo il riferimento per il momento del replace
+    if (savedCtx && global.SN_RIQUADRI_SOPRA?.apri('modifica', { testo: originalText, contesto: savedCtx }, () => apriQui(originalText, savedCtx, null))) return;
+    apriQui(originalText, savedCtx, altrove);
+  }
+
+  function apriQui(originalText, savedCtx, altrove) {
 
     const root = document.createElement('div');
     root.className = 'sn-editbox-overlay';
@@ -103,8 +109,9 @@
     let inFlight = false;
     let $nota = null; // la riga del ripiego sui crediti di Filo, della proposta in vista
     let $interrotta = null; // la riga della proposta fermata dal tetto di lunghezza (#1097.3)
-    async function runEdit() {
-      const instruction = $instr.value.trim();
+    // `richiesta`: quella del «Riprova» sotto l'errore, la stessa che non è andata anche se il campo è cambiato.
+    async function runEdit(richiesta = null) {
+      const instruction = (typeof richiesta === 'string' ? richiesta : $instr.value).trim();
       if (!instruction || inFlight) return;
       inFlight = true;
       if ($nota) { $nota.remove(); $nota = null; }
@@ -124,7 +131,7 @@
         if (!res?.ok || !res.text) {
           // Perché la riscrittura non è partita, con la strada per rimediare: la regola sta in
           // SN_CHAT_ERRORS, non un elenco di casi per riquadro (#663).
-          mostraErrore(res);
+          mostraErrore(res, instruction);
           return;
         }
         currentResult = res.text.trim();
@@ -139,17 +146,17 @@
         $replace.disabled = !!global.SN_CHAT_ERRORS?.troncata?.(res.finishReason);
         if ($replace.disabled) conta({ scorciatoia, tagliata: true });
       } catch (e) {
-        mostraErrore({ message: e?.message });
+        mostraErrore({ message: e?.message }, instruction);
       } finally {
         inFlight = false;
       }
     }
     // Il motivo prende il posto della proposta, ma non il suo aspetto né quello dell'attesa: chi legge di sfuggita
-    // non lo deve scambiare per la riscrittura (#663).
-    function mostraErrore(res) {
+    // non lo deve scambiare per la riscrittura (#663). Sotto, «Riprova» rifà la stessa richiesta (#2750).
+    function mostraErrore(res, instruction) {
       $prop.classList.remove('sn-editbox-empty');
       $prop.classList.add('sn-editbox-errore');
-      Popup.scriviErrore($prop, res);
+      Popup.scriviErrore($prop, res, { riprova: () => runEdit(instruction) });
     }
 
     $instr.addEventListener('keydown', (e) => {
@@ -165,39 +172,25 @@
       }
     });
     $cancel.addEventListener('click', close);
-    $copy.addEventListener('click', (e) => {
+    // La strada delle copie del menu (SN_ACTIONS.scriviNegliAppunti): anche dove la pagina non ha gli appunti (#589.9).
+    $copy.addEventListener('click', async (e) => {
       if (!e.isTrusted) return;
-      navigator.clipboard.writeText(currentResult).then(() => {
-        Popup.showToast(I18n.t('toast_copied'));
-        fine('copiato');
-        close();
-      }, () => Popup.toastErrore('err_provider_failed'));
+      const scrivi = global.SN_ACTIONS?.scriviNegliAppunti
+        || ((t) => navigator.clipboard.writeText(t).then(() => true, () => false));
+      if (!(await scrivi(currentResult))) { Popup.toastErrore('appunti_non_scritti'); return; }
+      Popup.showToast(I18n.t('toast_copied'));
+      fine('copiato');
+      close();
     });
     $replace.addEventListener('click', (e) => {
       if (!e.isTrusted) return;
-      deps.setPasteContext(savedCtx);
-      deps.restorePasteContext();
-      // In contenteditable l'inserimento passa da execCommand dopo aver ripristinato la selezione,
-      // così Ctrl+Z funziona.
-      if (savedCtx.kind === 'input') {
-        const el = savedCtx.el;
-        const start = savedCtx.start, end = savedCtx.end;
-        const caret = start + currentResult.length;
-        // Come una battuta: il rosso del correttore sulle altre parole resta (#1111).
-        if (global.SN_SPELLCHECK?.sostituisciComeBattuta?.(el, { start, end }, currentResult)) {
-          el.setSelectionRange(start, caret);
-        } else {
-          el.value = el.value.slice(0, start) + currentResult + el.value.slice(end);
-          el.setSelectionRange(start, caret);
-          // Il campo può stare in un riquadro di Filo, chiuso ai gesti finti: la sostituzione è nostra e deve sentirla.
-          const ev = new Event('input', { bubbles: true });
-          el.dispatchEvent(global.SN_FILO_UI?.nostro ? global.SN_FILO_UI.nostro(ev) : ev);
-        }
-      } else if (savedCtx.kind === 'ce') {
-        try { document.execCommand('insertText', false, currentResult); } catch (_) {}
+      if (altrove) {
+        fine('sostituito');
+        close();
+        altrove(currentResult);
+        return;
       }
-      Popup.modificaDiFilo(savedCtx.el || document.activeElement, 'modifica-testo');
-      Popup.showToast(I18n.t('edit_box_replaced'));
+      sostituisci(savedCtx, currentResult);
       fine('sostituito');
       close();
     });
@@ -225,6 +218,28 @@
     $instr.value = '';
     // No autorun — l'utente deve dare istruzione esplicita.
     $prop.textContent = '—';
+  }
+
+  // Il testo scelto entra nel campo e nella selezione di quando la Modifica è stata chiesta.
+  function sostituisci(savedCtx, testo) {
+    if (!savedCtx) return;
+    deps.setPasteContext(savedCtx);
+    deps.restorePasteContext();
+    // In contenteditable l'inserimento passa da execCommand dopo aver ripristinato la selezione,
+    // così Ctrl+Z funziona.
+    if (savedCtx.kind === 'input') {
+      const el = savedCtx.el;
+      const start = savedCtx.start, end = savedCtx.end;
+      const caret = start + testo.length;
+      // Come una battuta: il rosso del correttore sulle altre parole resta (#1111), e il sito conta il testo (#2052).
+      global.SN_SPELLCHECK?.scriviNellaCasella?.(el, { start, end }, testo);
+      try { el.setSelectionRange(start, caret); } catch (_) {}
+    } else if (savedCtx.kind === 'ce') {
+      try { global.SN_SPELLCHECK?.scriveFilo?.(savedCtx.el || document.activeElement, testo); } catch (_) {}
+      try { document.execCommand('insertText', false, testo); } catch (_) {}
+    }
+    Popup.modificaDiFilo(savedCtx.el || document.activeElement, 'modifica-testo');
+    Popup.showToast(I18n.t('edit_box_replaced'));
   }
 
   function renderDiff(container, original, proposed) {
@@ -268,5 +283,5 @@
 
   function init(d) { deps = { ...deps, ...d }; }
 
-  global.SN_EDITBOX = { init, openEditBox };
+  global.SN_EDITBOX = { init, openEditBox, sostituisci };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

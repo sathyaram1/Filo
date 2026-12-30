@@ -198,6 +198,9 @@
   const nomiDi = (fasce) => Object.freeze(fasce.map(([k]) => k));
   const ND_ETA = 'nd';
   const conNd = (fasce) => Object.freeze([...nomiDi(fasce), ND_ETA]);
+  const COSE_COMPITI = Object.freeze(['acceso', 'giro', 'aperto']);
+  const TIPI_COMPITO = Object.freeze(['bonus', 'utente']);
+  const FASCE_MOSTRATI = Object.freeze([['n1', 1], ['n2_5', 5], ['n6_20', 20], ['oltre', Infinity]]);
   // Per misura, le forme possibili della combinazione: ogni forma è l'elenco chiuso di ogni sua parte.
   const DIMENSIONI_ATTIVITA = Object.freeze({
     aiuto: [[ESITI_AIUTO, nomiDi(FASCE_PASSI), nomiDi(FASCE_PASSI), nomiDi(FASCE_TROVATI), nomiDi(FASCE_TROVATI)]],
@@ -211,8 +214,12 @@
     riaperte: [[CHIUSE_DA, nomiDi(ETA_RIAPERTA)]],
     home: [[ESITI_HOME]],
     suggerimenti: [[TIPO_SUGGERIMENTO, nomiDi(POSIZIONI_SUGGERIMENTO), conNd(ETA_HOME)]],
+    // I compiti ricorrenti (#3452): quanti, e se è il cerca bonus. Mai cosa cercano né un dato del profilo.
+    compiti: [[COSE_COMPITI, TIPI_COMPITO], [['mostrati'], TIPI_COMPITO, nomiDi(FASCE_MOSTRATI)]],
   });
   const MISURE_ATTIVITA = Object.freeze(Object.keys(DIMENSIONI_ATTIVITA));
+  // Nate dopo la versione 1: una copia vecchia non le manda, e le regole la lasciano passare senza.
+  const ATTIVITA_AGGIUNTE = Object.freeze(['compiti']);
   const CAMPI_ATTIVITA = Object.freeze(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', ...MISURE_ATTIVITA]);
   // Le combinazioni diverse di una misura in un'ora: oltre, la nuova si somma in «altro», e il conto non perde niente.
   const TETTO_VOCI_ATTIVITA = 100;
@@ -246,6 +253,21 @@
     ['oltre', Infinity]]);
   const DOCUMENTO_CHAT = Object.freeze(['intero', 'oltre_tetto']);
   const FORMATI = Object.freeze([['f0', 0], ['f1', 1], ['f2_5', 5], ['oltre', Infinity]]);
+  // Il livello di privacy delle pagine delicate (D-72, #1004.1) nella famiglia degli anticipi e di «Chiedi»: l'anticipo
+  // che la pagina non lascia partire, e il gesto che costa a chi poi lo chiede (il tasto destro, «Cerca» sul segnaposto).
+  const ANTICIPI_PRIVACY = Object.freeze(['spiega', 'segnaposto']);
+  const ESITI_PRIVACY = Object.freeze(['saltato', 'chiesto']);
+  // La famiglia del correttore dopo #1461. Le fonti sono quelle di SN_CORRETTORE_AUTO.FONTI (#1447).
+  const FONTI_AUTOMATICA = Object.freeze(['personale', 'fisso', 'nome']);
+  // «imparata»: dopo i rifiuti Filo smette di correggere da sé quella parola.
+  const ESITI_AUTOMATICA = Object.freeze(['fatta', 'annullata', 'imparata']);
+  const ESITI_VALUTA = Object.freeze(['chiesta', 'con_correzioni', 'senza_correzioni', 'correzione_mostrata',
+    'correzione_accettata', 'correzione_tolta']);
+  // Da dove viene il valore di un segnaposto (#1448): una ricerca partita da sola, una chiesta col clic, la memoria del
+  // modello senza ricerca. «delicata»: la ricerca da sola non parte su una pagina delicata.
+  const VIE_SEGNAPOSTO = Object.freeze(['da_solo', 'su_richiesta', 'memoria']);
+  const ESITI_SEGNAPOSTO = Object.freeze(['cercato', 'trovato', 'nessuno', 'fallito', 'delicata', 'bloccata', 'riempito',
+    'rifiutato']);
   const RIQUADRI = Object.freeze({
     anticipo_al_gesto: misuraNav(ANTICIPATE, [STATI_ANTICIPO]),
     riquadro_chiuso_prima: misuraNav(FUNZIONI_RIQUADRO, [NOMI_FASCE]),
@@ -255,9 +277,18 @@
     traduzione_pagina: misuraNav(ESITI_TRADUZIONE, [coppie(nomi(RIMASTO), ['si', 'no'])]),
     editor_titolo: misuraNav(TITOLI, [[...ESITI_TITOLO, ...nomi(ETA_TITOLO).map((e) => `riscritto_${e}`)]]),
     editor_chat: misuraNav(DOCUMENTO_CHAT, [[...nomi(FORMATI), 'formato_non_trovato', 'continua']]),
+    anticipo_privacy: misuraNav(ANTICIPI_PRIVACY, [ESITI_PRIVACY]),
+    correttore_automatica: misuraNav(FONTI_AUTOMATICA, [ESITI_AUTOMATICA]),
+    correttore_valuta: misuraNav(ESITI_VALUTA, [UNO]),
+    correttore_segnaposto: misuraNav(VIE_SEGNAPOSTO, [ESITI_SEGNAPOSTO]),
   });
   const MISURE_RIQUADRI = Object.freeze(Object.keys(RIQUADRI));
+  // Le misure arrivate dopo la forma v1 (#1586): campi facoltativi, che partono solo se hanno qualcosa. Così le regole
+  // accettano anche le copie vecchie, e la versione non cambia.
+  const MISURE_RIQUADRI_FACOLTATIVE = Object.freeze(['anticipo_privacy', 'correttore_automatica', 'correttore_valuta',
+    'correttore_segnaposto']);
   const CAMPI_RIQUADRI = Object.freeze(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', ...MISURE_RIQUADRI]);
+  const CAMPI_RIQUADRI_FISSI = Object.freeze(CAMPI_RIQUADRI.filter((c) => !MISURE_RIQUADRI_FACOLTATIVE.includes(c)));
   // Tutto quello che un'ora tiene sul disco, nei sei documenti.
   const MISURE = Object.freeze([...MISURE_ORA, ...MISURE_CHIAMATE, ...MISURE_GESTI, ...MISURE_NAVIGAZIONE, ...MISURE_ATTIVITA,
     ...MISURE_RIQUADRI]);
@@ -288,16 +319,23 @@
     'memory-eviction', 'altro']);
   // Il guasto che una persona legge in una risposta: i tipi delle chiamate più i rifiuti che non sono guasti di rete.
   const TIPI_ERRORE_VISTO = Object.freeze([...ERRORI, 'senza_chiave', 'limite_spesa', 'senza_modello', 'senza_pesi_aperti',
-    'dati_fornitore', 'risposta_tagliata', 'tetto_risposta', 'modello_assente', 'moderazione', 'troppe_richieste', 'altro']);
+    'dati_fornitore', 'risposta_tagliata', 'tetto_risposta', 'modello_assente', 'moderazione', 'troppe_richieste', 'altro',
+    // I rifiuti del servizio che prima finivano tutti in «fornitore» (#3444); quello generico porta lo status per seconda chiave.
+    'credito_fornitore', 'parametro_rifiutato', 'richiesta_rifiutata']);
+  // 408 e 429 non ci arrivano: sono «tempo» e «troppe_richieste».
+  const STATI_RIFIUTATI = Object.freeze(['400', '404', '413', '422', 'altro']);
   // Gli avvisi d'errore dei content script, per chiave del testo: mai il testo (tests/unit/contatoriAgganci.test.mjs).
-  const AVVISI_ERRORE = Object.freeze(['toast_paste_failed', 'err_no_selection', 'toast_save_failed', 'toast_image_save_failed',
+  const AVVISI_ERRORE = Object.freeze(['toast_paste_failed', 'err_no_selection', 'toast_save_failed', 'toast_image_save_failed', 'toast_image_copy_failed',
     'toast_video_save_failed', 'toast_audio_save_failed', 'toast_file_save_failed', 'toast_pip_failed', 'err_provider_failed',
-    'err_color_picker_unsupported', 'qr_error', 'toast_page_translate_failed', 'tts_model_fallback_reason',
-    'toast_cannot_paste_image', 'toast_not_an_address', 'toast_media_stream_only', 'tts_not_supported',
+    'err_color_picker_failed', 'err_color_not_copied', 'err_color_picker_permesso', 'toast_color_solo_pagina',
+    'toast_color_solo_pagina_permesso', 'qr_error', 'toast_page_translate_failed', 'tts_model_fallback_reason',
+    'toast_cannot_paste_image', 'toast_not_an_address', 'toast_media_stream_only', 'streaming_non_riuscito', 'tts_not_supported',
     'menu_dictate_not_supported', 'toast_transcribe_empty', 'download_failed',
+    'toast_media_transcribe_failed', 'toast_media_avvio_fallito', 'appunti_non_scritti', 'toast_cut_failed',
+    'toast_not_an_address_save',
     // Quelli che Filo manda a tutte le schede dal main, e quelli delle sue pagine (la barra delle schede, i Mazzi).
-    'crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'allegati_non_caricati', 'accesso_non_riuscito',
-    'mazzi_non_riuscito',
+    'crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'fornitore_escluso', 'non_dal_produttore',
+    'allegati_non_caricati', 'accesso_non_riuscito', 'mazzi_non_riuscito',
     // Quelli della cornice della finestra, della barra delle schede e dell'Editor.
     'dati_illeggibili', 'dati_non_salvati', 'segnalazione_non_partita', 'aggiornamento_non_avviato', 'scheda_da_altro_paese',
     'file_non_aperto', 'cartella_non_aperta', 'nome_non_rimesso', 'editor_non_salvato', 'titolo_non_generato',
@@ -313,7 +351,8 @@
   const AGENTI = Object.freeze(['filo-chat']);
   const ESITI_TURNO = Object.freeze(['risposta', 'tetto_giri', 'fermato', 'tagliato', 'muto_dopo_letture', 'non_disponibile',
     'vuoto', 'errore']);
-  // I giri di un turno: il dodicesimo è il tetto del ciclo. Un turno fermato o fallito prima del primo vale un giro.
+  // I giri di un turno. `tetto` è il nome di quando il ciclo si fermava a dodici e lo tengono le regole Firestore: oggi
+  // conta i turni da dodici giri in su. Un turno fermato o fallito prima del primo vale un giro.
   const GIRI = Object.freeze([['g1', 1], ['g2', 2], ['g3', 3], ['g4_6', 6], ['g7_11', 11], ['tetto', Infinity]]);
   const NOMI_GIRI = Object.freeze(GIRI.map(([k]) => k));
   // Le strade di riserva di un turno: ognuna dice una debolezza del modello scelto. Si conta il turno, non le volte.
@@ -377,7 +416,7 @@
   // ── Gli elenchi chiusi del sistema (#1466) ────────────────────────────────
   // Un codice (il tipo di un processo, il nome di un'eccezione, l'errore del disco) si mappa sul suo elenco, e il resto
   // diventa «altro» o non esce: messaggi, stack, percorsi e chiavi dello storage non arrivano mai qui.
-  const PASSI_AVVIO = Object.freeze(['impostazioni_lette', 'protocollo_ipc', 'adblock', 'fingerprint', 'permessi',
+  const PASSI_AVVIO = Object.freeze(['moduli_caricati', 'impostazioni_lette', 'protocollo_ipc', 'adblock', 'fingerprint', 'permessi',
     'finestra_creata', 'prima_scheda_visibile', 'sessione_ripristinata']);
   const TIPI_AVVIO = Object.freeze(['freddo', 'dopo_aggiornamento', 'seconda_istanza']);
   // I processi che non sono schede come li nomina Electron (`details.type`), più la scheda rimorta mentre si recuperava.
@@ -614,18 +653,19 @@
     share: 'share-copy-link', saveForLater: 'save-for-later', qrCode: 'qr-code', colorPicker: 'color-picker',
     fullscreen: 'fullscreen', back: 'navigate-back-forward', forward: 'navigate-back-forward', reload: 'reload',
     closeTab: 'close-tab', newTab: 'new-tab', incognito: 'incognito', openOptions: 'options-models', home: 'home',
-    editorApp: 'editor', feedbackApp: 'feedback',
+    editorApp: 'editor', feedbackApp: 'feedback', registra: 'record-screen', tastiera: 'on-screen-keyboard',
   });
 
   // Le pagine di Filo aperte da un gesto (una voce del menu «App», un'icona, la barra): l'azione è la pagina che si
   // apre, da qualunque strada ci si arrivi.
   const AZIONE_DI_PAGINA = Object.freeze({
-    'filo://editor/': 'editor', 'filo://feedback/': 'feedback', 'filo://options/options.html': 'options-models',
+    'filo://editor/': 'editor', 'filo://documento/': 'documento-word', 'filo://manage/': 'feedback', 'filo://feedback/': 'feedback', 'filo://options/options.html': 'options-models',
     'filo://options/': 'preferences', 'filo://preferences/': 'preferences', 'filo://history/': 'history',
     'filo://downloads/': 'downloads-list', 'filo://board/': 'board', 'filo://redteam/': 'red-team',
     'filo://home/': 'open-for-later', 'filo://credits/': 'credits', 'filo://quaderno/': 'filo-memory',
     'filo://decks/': 'deck-builder', 'filo://security/': 'security', 'filo://transparency/': 'transparency-docs',
-    'filo://spellcheck/': 'spellcheck-manage',
+    'filo://spellcheck/': 'spellcheck-manage', 'filo://novita/': 'patch-notes', 'filo://scacchissimi/': 'scacchissimi',
+    'filo://password/': 'gestore-password', 'filo://ricorrenti/': 'compiti-ricorrenti',
   });
   function azioneDiPagina(url) {
     const u = String(url || '');
@@ -735,23 +775,37 @@
     if (a === 'crash') return DOVE_CRASH.includes(b) && MOTIVI_CRASH.includes(c) ? s : '';
     if (a === 'bloccata') return DOVE_CRASH.includes(b) && c === undefined ? s : '';
     if (a === 'rete') return /^(-\d{1,4}|bloccato)$/.test(b || '') && c === undefined ? s : '';
-    if (a === 'chat' || a === 'modello') return TIPI_ERRORE_VISTO.includes(b) && c === undefined ? s : '';
+    if (a === 'chat' || a === 'modello') {
+      const stato = c === undefined || (b === 'richiesta_rifiutata' && STATI_RIFIUTATI.includes(c));
+      return TIPI_ERRORE_VISTO.includes(b) && stato && s.split(':').length <= 3 ? s : '';
+    }
     if (a === 'avviso') return AVVISI_ERRORE.includes(b) && c === undefined ? s : '';
+    if (a === 'config') return motiviConfig().includes(b) && c === undefined ? s : '';
     return '';
+  }
+  // Perché la configurazione dei modelli non è arrivata (#3305): l'elenco chiuso sta in src/shared/configModelli.js.
+  function motiviConfig() {
+    const CM = global.SN_CONFIG_MODELLI;
+    return CM ? [...CM.MOTIVI, CM.SOLO_SISTEMA] : [];
   }
 
   // Il guasto che una risposta non arrivata mostra: il codice che il cancello o il router ha dato, nell'elenco chiuso.
   const CODICI_VISTI = Object.freeze({
     NO_API_KEY: 'senza_chiave', LIMIT_REACHED: 'limite_spesa', NO_MODEL_FOR_ACTION: 'senza_modello',
     NO_OPEN_WEIGHTS_MODEL: 'senza_pesi_aperti', NO_ALLOWED_HOST: 'nessun_host', NO_PROVIDER_ALLOWED: 'nessun_host',
-    NO_TOOL_HOST: 'nessun_host', DATA_POLICY: 'dati_fornitore', RISPOSTA_TAGLIATA: 'risposta_tagliata',
+    NO_TOOL_HOST: 'nessun_host', PARAMETRI_HOST: 'nessun_host', DATA_POLICY: 'dati_fornitore', RISPOSTA_TAGLIATA: 'risposta_tagliata',
     TETTO_RISPOSTA: 'tetto_risposta', MODEL_UNAVAILABLE: 'modello_assente',
+    CREDITO_FORNITORE: 'credito_fornitore', PARAMETRO_RIFIUTATO: 'parametro_rifiutato',
   });
   function tipoErroreVisto(err) {
     if (!err) return '';
     const code = String(err.code || err.errorCode || '');
     if (err.name === 'AbortError' || code === 'ABORT_ERR') return '';
     if (has(CODICI_VISTI, code)) return CODICI_VISTI[code];
+    if (code === 'RICHIESTA_RIFIUTATA' || code === 'FILE_NON_LETTO') {
+      const st = String(Number(err.status) || '');
+      return `richiesta_rifiutata:${STATI_RIFIUTATI.includes(st) ? st : ALTRO}`;
+    }
     const st = Number(err.status) || 0;
     if (st === 429) return 'troppe_richieste';
     if (/moderat/i.test(code) || /moderat/i.test(String(err.message || ''))) return 'moderazione';
@@ -798,7 +852,7 @@
   // partita perché mancano chiave, modello o margine di spesa) e non si conta fra gli errori.
   const MAI_PARTITE = new Set(['NO_API_KEY', 'LIMIT_REACHED', 'NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL',
     'GATE_METHOD', 'PROVIDER_METHOD_MISSING', 'NO_KEY_INFO']);
-  const SENZA_HOST = new Set(['NO_ALLOWED_HOST', 'DATA_POLICY', 'NO_PROVIDER_ALLOWED', 'MODEL_UNAVAILABLE', 'NO_TOOL_HOST']);
+  const SENZA_HOST = new Set(['NO_ALLOWED_HOST', 'DATA_POLICY', 'NO_PROVIDER_ALLOWED', 'MODEL_UNAVAILABLE', 'NO_TOOL_HOST', 'PARAMETRI_HOST']);
   const RETE_RE = /fetch failed|failed to fetch|network error|networkerror|ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|ECONNABORTED|EPIPE|EHOSTUNREACH|ENETUNREACH|ENETDOWN|socket hang up|other side closed/i;
   const TEMPO_RE = /ETIMEDOUT|timed out|timeout/i;
 
@@ -813,13 +867,14 @@
     const code = String(err.code || '');
     if (err.name === 'AbortError' || code === 'ABORT_ERR') return null;
     if (MAI_PARTITE.has(code)) return null;
-    // Un modello che i crediti di Filo non pagano (#830) non è partito: conta solo la chiave propria che è stata rifiutata.
+    // Un modello che la chiave di Filo non paga (#830) non è partito: conta solo la chiave propria che è stata rifiutata.
     if (code === 'NO_ALLOWED_HOST' && err.reason === 'crediti') return err.chiaveRifiutata ? 'chiave' : null;
     // Il produttore che non risponde (#829) porta il codice del «nessun host», ma è un guasto del servizio: si conta per status.
     if (SENZA_HOST.has(code) && err.reason !== 'produttore') return 'nessun_host';
     const W = global.SN_WALLET;
     const st = Number(err.status) || 0;
-    if (st === 402 || (W && typeof W.isOutOfCredits === 'function' && W.isOutOfCredits(err))) return 'crediti';
+    // Il credito finito detto da chi fa girare il modello, con un 400 (#3444), è lo stesso guasto.
+    if (st === 402 || code === 'CREDITO_FORNITORE' || (W && typeof W.isTettoRaggiunto === 'function' && W.isTettoRaggiunto(err))) return 'crediti';
     if (st === 401 || (W && typeof W.keyRefusalOf === 'function' && W.keyRefusalOf(err))) return 'chiave';
     if (err.name === 'TimeoutError' || st === 408 || st === 504 || st === 524) return 'tempo';
     if (!st) {
@@ -1037,6 +1092,8 @@
   function fineDi(f) {
     const s = String(f == null ? '' : f).toLowerCase();
     if (s === 'content_filter') return 'filtro';
+    // Il tetto finito nel ragionamento (#1302) resta, per i contatori, un tetto raggiunto.
+    if (s === 'tetto_ragionamento') return 'length';
     return ['stop', 'length', 'tool_calls', 'error'].includes(s) ? s : ALTRO;
   }
   function tentativoDi(t) {
@@ -1295,8 +1352,8 @@
 
   // ── I gesti della personalizzazione (#1471) ─────────────────────────────
   // Ogni misura è una mappa: per chiave (un'icona, una carta, un'origine…) le voci di elenco chiuso e il loro conto.
-  // Le zone che il server accetta. 'primary' (la fila del tasto destro, #1343) non si scrive più ma resta accettata per le
-  // copie non aggiornate; la disposizione si misura sulle zone che ha davvero (sentinella negli unit).
+  // Le zone che il server accetta. 'primary' è la fila del tasto destro: dal #1434 una per contesto, che si contano
+  // tutte come lei; la disposizione si misura sulle zone della barra (sentinella negli unit).
   const ZONE_ICONE = Object.freeze(['primary', 'secondary', 'bar']);
   // La posa: trascinata, spostata dal tasto destro su un'icona della barra (fra «Altro…» e le icone in vista), o chiesta a Filo.
   const VIE_POSA = Object.freeze(['trascina', 'rimessa_nel_menu', 'chat']);
@@ -1317,7 +1374,8 @@
   const TUTTE_LE_CARTE = 'tutte';
   const VOCI_SISTEMA = Object.freeze(['ora', 'batteria', 'rete', 'bluetooth', 'volume']);
   const GESTI_SISTEMA = Object.freeze(['clic', 'tasto_destro', 'tastiera', 'trascina_in_chat', 'comando_dato']);
-  // I tipi dei moduli dell'Editor, come MODULE_TYPES di src/pages/editor/editor.js (la sentinella li tiene uguali).
+  // I tipi dei moduli dell'Editor: gli strumenti del pannello di destra (src/shared/pannelliApp.js, la sentinella li
+  // tiene dentro) e quelli della vecchia griglia, che il server accetta ancora.
   const MODULI_EDITOR = Object.freeze(['switch', 'word-count', 'search-replace', 'comment', 'chat', 'bold', 'italic',
     'underline', 'undo', 'redo', 'text-size', 'align', 'font', 'settings']);
   const EVENTI_MODULO = Object.freeze(['aggiunto', 'tolto', 'spostato', 'ridimensionato', 'configurato', 'usato',
@@ -1337,8 +1395,9 @@
     ['h1', 60 * 60 * 1000], ['oltre', Infinity]]);
   // I cambi che non sono impostazioni, per tipo: la loro chiave porta un dominio o un id, che non esce.
   const CAMBI_NON_IMPOSTAZIONI = Object.freeze({ timer: 'cambio.timer', proxy: 'cambio.proxy', zoom: 'cambio.zoom' });
-  // Accettate ma non più segnate da nessuno, come 'primary': la fila di icone del tasto destro non c'è più (#1343).
-  const RITIRATI_TRASCINA = Object.freeze(['icona_menu', 'riga_menu']);
+  // Accettate ma non più segnate da nessuno: la griglia dei moduli dell'Editor con la sua tavolozza e la sua chat (#1433).
+  // La fila del tasto destro è tornata contestuale (#1434), e con lei 'icona_menu', 'riga_menu' e la zona 'primary'.
+  const RITIRATI_TRASCINA = Object.freeze(['palette_editor', 'griglia_editor', 'chat_modulo_editor']);
   const ORIGINI_TRASCINA = Object.freeze(['carta_home', 'voce_sistema', 'file_da_chat', 'pagina_salvata', 'icona_barra',
     'icona_menu', 'scheda', 'modulo_editor', 'palette_editor', 'testo_pagina', 'file_disco', 'immagine']);
   const DESTINAZIONI_TRASCINA = Object.freeze(['chat_home', 'chat_aiuto', 'chat_modulo_editor', 'colonna_home', 'altro_home',
@@ -1352,7 +1411,7 @@
   function icone() { const D = global.SN_DISPOSIZIONE_ICONE; return D && oggetto(D.ICONE) ? Object.keys(D.ICONE) : []; }
   function carte() {
     const H = global.SN_CARTE_HOME;
-    const ids = H ? [...(H.CARTE || []), ...(H.APP || [])].map((c) => c && c.id).filter(Boolean) : [];
+    const ids = H ? [...(H.CARTE || []), ...(H.TASTI || H.APP || [])].map((c) => c && c.id).filter(Boolean) : [];
     return [...ids, ...TIPI_CARTA_SINISTRA, TUTTE_LE_CARTE];
   }
   function cartaDi(chiave) {
@@ -1371,7 +1430,7 @@
     const mossa = MOSSE_DI_TIPO[m.tipo];
     if (mossa === 'ripristina') return { carta: TUTTE_LE_CARTE, mossa };
     const sinistra = ['nascondi', 'mostra', 'ordina-sinistra'].includes(m.tipo);
-    const carta = sinistra ? cartaDi(m.chiave) : (H.IDS.includes(m.carta) ? m.carta : H.risolvi(m.carta));
+    const carta = sinistra ? cartaDi(m.chiave) : ([...H.IDS, ...(H.ID_TASTI || [])].includes(m.carta) ? m.carta : H.risolvi(m.carta));
     return carta ? { carta, mossa } : null;
   }
   function nomiToken() { const T = global.SN_THEME_TOKENS; return T && typeof T.names === 'function' ? T.names() : []; }
@@ -1590,6 +1649,10 @@
     editor_chat: (d) => [typeof d.oltreTetto === 'boolean' ? (d.oltreTetto ? 'oltre_tetto' : 'intero') : '',
       d.continua === true ? 'continua' : d.nonTrovato === true ? 'formato_non_trovato'
         : Number.isInteger(d.formati) && d.formati >= 0 ? inFascia(FORMATI, d.formati) : ''],
+    anticipo_privacy: (d) => [nel(d.funzione, ANTICIPI_PRIVACY), nel(d.esito, ESITI_PRIVACY)],
+    correttore_automatica: (d) => [nel(d.fonte, FONTI_AUTOMATICA), nel(d.esito, ESITI_AUTOMATICA)],
+    correttore_valuta: (d) => [nel(d.esito, ESITI_VALUTA), 'n'],
+    correttore_segnaposto: (d) => [nel(d.via, VIE_SEGNAPOSTO), nel(d.esito, ESITI_SEGNAPOSTO)],
   });
   function voceRiquadro(misura, dati) {
     if (!has(RIQUADRO_DI, misura) || !oggetto(dati)) return null;
@@ -1706,6 +1769,7 @@
       case 'riaperte': return [o.chiusaDa, fasciaIn(ETA_RIAPERTA, o.etaMs)];
       case 'home': return [o.esito];
       case 'suggerimenti': return [tipoSuggerimento(o.tipo), posizioneSuggerimento(o.posizione), fasciaEtaNd(ETA_HOME, o.etaMs)];
+      case 'compiti': return o.cosa === 'mostrati' ? [o.cosa, o.tipo, fasciaIn(FASCE_MOSTRATI, quanti(o.quanti))] : [o.cosa, o.tipo];
       default: return null;
     }
   }
@@ -1764,8 +1828,10 @@
   }
 
   // La home servita senza un modello, col motivo di SN_CONST.whyCannotServe.
+  // La configurazione non arrivata (#3305) resta fra i «senza modelli», come era contata prima: il suo motivo esce a parte,
+  // fra gli errori visti (`config:<motivo>`), senza toccare la forma che le regole tengono.
   function esitoHome(motivo) {
-    return { chiave: 'senza_ai_chiave', 'pesi-aperti': 'senza_ai_pesi_aperti', modelli: 'senza_ai_modelli' }[motivo] || '';
+    return { chiave: 'senza_ai_chiave', 'pesi-aperti': 'senza_ai_pesi_aperti', modelli: 'senza_ai_modelli', config: 'senza_ai_modelli' }[motivo] || '';
   }
 
   // ── Il documento che esce ─────────────────────────────────────────────────
@@ -2238,9 +2304,13 @@
   }
 
   // Il documento a conti della stessa ora, accanto all'ora: stesso pseudonimo, stessa ora, stesso id.
-  function documentoAConti(tabella, v, { pseudonimo, chiave, app, os, dati }) {
+  // Una misura facoltativa senza conti non c'è: finché le regole pubblicate non la conoscono, le ore che non l'hanno
+  // passano lo stesso.
+  function documentoAConti(tabella, v, { pseudonimo, chiave, app, os, dati }, facoltative = []) {
     const d = normale(oggetto(dati) ? JSON.parse(JSON.stringify(dati)) : {});
     const [giorno, ora] = String(chiave || '').split('T');
+    const misure = Object.keys(tabella).map((c) => [c, contiDellaTabella(tabella, d[c], c)])
+      .filter(([c, conti]) => !facoltative.includes(c) || Object.keys(conti).length);
     return {
       v,
       pseudonimo: String(pseudonimo || ''),
@@ -2249,13 +2319,13 @@
       ora: String(ora || ''),
       app: versioneApp(app),
       os: OS.includes(os) ? os : ALTRO,
-      ...Object.fromEntries(Object.keys(tabella).map((c) => [c, contiDellaTabella(tabella, d[c], c)])),
+      ...Object.fromEntries(misure),
     };
   }
   const senzaConti = (tabella, doc) => Object.keys(tabella).every((c) => !oggetto(doc && doc[c]) || !Object.keys(doc[c]).length);
   const documentoNavigazione = (base) => documentoAConti(NAVIGAZIONE, VERSIONE_NAVIGAZIONE, base);
   const senzaNavigazione = (doc) => senzaConti(NAVIGAZIONE, doc);
-  const documentoRiquadri = (base) => documentoAConti(RIQUADRI, VERSIONE_RIQUADRI, base);
+  const documentoRiquadri = (base) => documentoAConti(RIQUADRI, VERSIONE_RIQUADRI, base, MISURE_RIQUADRI_FACOLTATIVE);
   const senzaRiquadri = (doc) => senzaConti(RIQUADRI, doc);
 
   // La chat della stessa ora, nel suo documento (#1463): parte solo se ha qualcosa, e l'id è quello dell'ora più «_chat».
@@ -2492,16 +2562,18 @@
     return { ok: true, motivo: '' };
   }
 
-  function validaAConti(doc, { tabella, campi, v, forme, tetti }) {
+  function validaAConti(doc, { tabella, campi, v, forme, tetti, facoltative = [] }) {
     const no = (motivo) => ({ ok: false, motivo });
     if (!oggetto(doc)) return no('non è un documento');
     const chiavi = Object.keys(doc);
-    if (chiavi.length !== campi.length || !campi.every((k) => has(doc, k))) return no(`campi: ${chiavi.join(',')}`);
+    const fissi = campi.filter((k) => !facoltative.includes(k));
+    if (!chiavi.every((k) => campi.includes(k)) || !fissi.every((k) => has(doc, k))) return no(`campi: ${chiavi.join(',')}`);
     if (doc.v !== v) return no('versione');
     const base = validaTesta(doc);
     if (base) return no(base);
     if (!ORA_RE.test(String(doc.ora))) return no('ora');
     for (const c of Object.keys(tabella)) {
+      if (facoltative.includes(c) && !has(doc, c)) continue;
       if (!oggetto(doc[c])) return no(c);
       for (const [k, x] of Object.entries(doc[c])) {
         if (!tabella[c].chiavi.includes(k)) return no(`${c}: chiave ${k}`);
@@ -2513,7 +2585,7 @@
   const validaNavigazione = (doc) => validaAConti(doc, { tabella: NAVIGAZIONE, campi: CAMPI_NAVIGAZIONE, v: VERSIONE_NAVIGAZIONE,
     forme: NAVIGAZIONE_RE, tetti: TETTI_VOCE_NAVIGAZIONE });
   const validaRiquadri = (doc) => validaAConti(doc, { tabella: RIQUADRI, campi: CAMPI_RIQUADRI, v: VERSIONE_RIQUADRI,
-    forme: RIQUADRI_RE, tetti: TETTI_VOCE_RIQUADRI });
+    forme: RIQUADRI_RE, tetti: TETTI_VOCE_RIQUADRI, facoltative: MISURE_RIQUADRI_FACOLTATIVE });
 
   function mappeFuoriForma(doc, mappe) {
     for (const [campo, [chiaviAmmesse, formaValore, tetto]] of Object.entries(mappe)) {
@@ -2690,13 +2762,14 @@
     VERSIONE_NAVIGAZIONE, COLLEZIONE_NAVIGAZIONE, CAMPI_NAVIGAZIONE, MISURE_NAVIGAZIONE, NAVIGAZIONE, NAV, CODICI_RETE, FONTI_GEO,
     CLASSI_GEO, MOTIVI_GEO, PAESI_PROXY, TIER_PROXY, LISTE, ESITI_LISTA, FASCE_ETA, FASCE_DOMINI, ORIGINI_BLOCCO, ESITI_BANNER,
     ESITI_PULIZIA, SERVIZI_RIQUADRO, EVENTI_RIQUADRO, ESITI_SCARICAMENTO, FASCE_MB_SCARICAMENTO, FASCE_DURATA, CLASSI_PROGRAMMA, EVENTI_PROGRAMMA,
-    VERSIONE_ATTIVITA, COLLEZIONE_ATTIVITA, CAMPI_ATTIVITA, MISURE_ATTIVITA, DIMENSIONI_ATTIVITA, TIPO_SUGGERIMENTO,
+    VERSIONE_ATTIVITA, COLLEZIONE_ATTIVITA, CAMPI_ATTIVITA, MISURE_ATTIVITA, ATTIVITA_AGGIUNTE, DIMENSIONI_ATTIVITA, TIPO_SUGGERIMENTO,
     TETTO_VOCI_ATTIVITA, ESITI_AIUTO, DA_RICERCA, FORNITORI_RICERCA, MOTIVI_DETTATURA, INVII_DETTATURA, VOCI_LETTURA,
     CODICI_LETTURA, MOTIVI_LETTURA, FINO_LETTURA, ESITI_COMPATTAZIONE, VIE_MEMORIA, OPERAZIONI_MEMORIA, RIGHE_MEMORIA,
     TRIGGER_PULIZIA, CHIUSE_DA, ESITI_HOME,
     VERSIONE_RIQUADRI, COLLEZIONE_RIQUADRI, CAMPI_RIQUADRI, MISURE_RIQUADRI, RIQUADRI, ANTICIPATE, STATI_ANTICIPO, FUNZIONI_RIQUADRO,
     DOMANDE, USI_RIQUADRO, SCORCIATOIE, ESITI_RISCRITTURA, PROPOSTE, TAGLIATA, ESITI_OCR, ESITI_TRADUZIONE, RIMASTO, ORIGINALE_MS,
-    TITOLI, ESITI_TITOLO, ETA_TITOLO, DOCUMENTO_CHAT, FORMATI,
+    TITOLI, ESITI_TITOLO, ETA_TITOLO, DOCUMENTO_CHAT, FORMATI, MISURE_RIQUADRI_FACOLTATIVE, CAMPI_RIQUADRI_FISSI,
+    ANTICIPI_PRIVACY, ESITI_PRIVACY, FONTI_AUTOMATICA, ESITI_AUTOMATICA, ESITI_VALUTA, VIE_SEGNAPOSTO, ESITI_SEGNAPOSTO,
     voceRiquadro, registraRiquadro, documentoRiquadri, senzaRiquadri, validaRiquadri, leggiRiquadri,
     VIE, PANNELLI, TIPI_PROPOSTA, ESITI_PROPOSTA, LIVELLI_AUTONOMIA, STATI_COMPITO, COSTI, PERIMETRI, ORIGINI, RISPOSTE,
     ESITI_CONFERMA, ANNULLABILI_IN_PAGINA, DOVE_CRASH, MOTIVI_CRASH, TIPI_ERRORE_VISTO, AVVISI_ERRORE, SCELTE_INTERVISTA,

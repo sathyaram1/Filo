@@ -22,6 +22,8 @@ async function banco(app, { admin }) {
       if (!globalThis.__banco.rete) throw new Error('timeout — rete assente (spec)');
       return { id: 'doc-spec', seq: 1, failed: [], ...(opts && opts.idToken ? { senderProof: 'admin' } : {}) };
     };
+    // Dal riquadro dentro un sito il segno dell'installazione lo mette il main, non la pagina (#589.1).
+    await globalThis.SN_STORAGE.setRaw('sn_feedback_client_id', 'abc123');
   }, { admin, TOKEN });
 }
 
@@ -30,8 +32,8 @@ async function invia(app, submissionId) {
     const MSG = globalThis.SN_MSG.MSG;
     return globalThis.SN_HANDLE_MESSAGE({
       type: MSG.SUBMIT_FEEDBACK,
-      payload: { submissionId, clientId: 'abc123', text: 'Il pulsante non risponde', images: [] },
-    }, mittente);
+      payload: { submissionId, text: 'Il pulsante non risponde', images: [] },
+    }, { ...mittente, wc: { _filoGestoUiAlle: Date.now() } }); // il clic su «Invia»
   }, { submissionId, mittente: SITO });
 }
 

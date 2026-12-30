@@ -150,6 +150,14 @@
     return { deck: touch({ ...deck, carte }), removed: true };
   }
 
+  // Rimette una carta tolta con le sue copie, tag e gruppo; rientrata nel frattempo da un'altra strada, resta quella.
+  function restoreCard(deck, voce, posto) {
+    const id = String((voce && voce.scryfall_id) || '').trim();
+    if (!id || id === deck.commander || deck.carte.some((c) => c.scryfall_id === id)) return { deck, restored: false };
+    const i = Math.max(0, Math.min(deck.carte.length, Number(posto) || 0));
+    return { deck: touch({ ...deck, carte: [...deck.carte.slice(0, i), voce, ...deck.carte.slice(i)] }), restored: true };
+  }
+
   // Le carte già presenti aggiornano la qty e TENGONO i loro tag: reimportare non li perde.
   // UN solo touch, e solo se c'è almeno una modifica reale.
   function importCards(deck, entries) {
@@ -230,11 +238,24 @@
       // Solo virgole: una sola è il decimale italiano, più d'una non è un numero.
       if (s.indexOf(',') !== lastComma) return { ok: false };
       s = s.replace(',', '.');
+    } else if (Number.isFinite(numeri().migliaia(s))) {
+      // Solo punti a gruppi di tre: sono le migliaia, come le scrive l'intestazione («Budget: 1.500 €»).
+      s = String(numeri().migliaia(s));
     }
     if (!/^\d+(\.\d+)?$/.test(s)) return { ok: false };
     const n = Number(s);
     if (!Number.isFinite(n)) return { ok: false };
     return { ok: true, value: n };
+  }
+
+  // Il tetto come lo legge l'utente, nell'intestazione e in chat: «1.500» se tondo, «40,50» se no.
+  function budgetTesto(n) {
+    return numeri().cifra(n, Number.isInteger(n) ? 0 : 2);
+  }
+
+  function numeri() {
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    return global.SN_NUMERI;
   }
 
   function setBudget(deck, budget) {
@@ -492,11 +513,13 @@
     addCard,
     mergeCard,
     removeCard,
+    restoreCard,
     importCards,
     renameDeck,
     setCommander,
     replaceCommander,
     parseBudgetInput,
+    budgetTesto,
     setBudget,
     deckCount,
     duplicateDeck,

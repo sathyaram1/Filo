@@ -1,4 +1,4 @@
-// Logica PURA del client Scryfall (DECK-BUILDER-SPEC.md §13.2): query, semplificazione
+// Logica PURA del client Scryfall: query, semplificazione
 // delle carte, costi di mana, freschezza cache. La parte I/O vive in
 // src/main/services/scryfall.js.
 
@@ -15,7 +15,7 @@
     return code || 'C';
   }
 
-  // Ogni ricerca dentro un mazzo è filtrata con `id<=…` (§4), ma se l'utente ha già scritto un
+  // Ogni ricerca dentro un mazzo è filtrata con `id<=…`, ma se l'utente ha già scritto un
   // vincolo di identity a mano la sua query passa invariata: l'esplicito vince.
   function buildSearchQuery(userQuery, identity) {
     const q = String(userQuery || '').trim();
@@ -25,12 +25,57 @@
   }
 
   // Messaggio scritto TUTTO in sintassi Scryfall: la query è già la richiesta esatta, e il giudice dei risultati
-  // (§4.1) non ha niente da aggiungere. Basta una parola libera e la richiesta torna «a parole» (#382).
+  // non ha niente da aggiungere. Basta una parola libera e la richiesta torna «a parole» (#382).
   const SYNTAX_TERM = /^-?[a-z]+(?::|<=|>=|!=|<|>|=)\S+$/i;
   function isPureSyntax(text) {
     const tokens = String(text || '').replace(/"[^"]*"/g, 'Q').replace(/[()]/g, ' ').split(/\s+/).filter(Boolean);
     const terms = tokens.filter((t) => !/^(or|and)$/i.test(t));
     return terms.length > 0 && terms.every((t) => SYNTAX_TERM.test(t));
+  }
+
+  // Le parti di una query che decidono QUALI carte tornano, senza badare a maiuscole e spazi: l'ordine chiesto non ne
+  // cambia nessuna, e senza OR né parentesi nemmeno la posizione dei termini.
+  function queryKey(q) {
+    const s = String(q || '').toLowerCase().replace(/([()])/g, ' $1 ');
+    const parts = (s.match(/(?:"[^"]*"|[^\s"])+/g) || []).filter((t) => !/^(?:order|direction|dir)[:=]/.test(t));
+    return (parts.some((t) => /^(?:or|[()])$/.test(t)) ? parts : parts.filter((t) => t !== 'and').sort()).join(' ');
+  }
+  // Il vincolo che `buildSearchQuery` aggiunge in coda: nelle query già partite non è una scelta di chi ha scritto.
+  const senzaIdentity = (q) => String(q || '').replace(/\s+id<=[WUBRGC]+$/, '');
+
+  // La richiesta che ha prodotto l'ultima ricerca della chat, coi restringimenti in sintassi venuti dopo: si risale di
+  // ricerca in ricerca finché un messaggio non la regge da solo (parole, o una query partita com'era scritta).
+  function requestBefore(history) {
+    const list = Array.isArray(history) ? history : [];
+    const poi = [];
+    for (let i = list.length - 1; i > 0; i -= 1) {
+      const m = list[i];
+      const ask = list[i - 1];
+      if (!m || m.role !== 'assistant' || !m.query || !ask || ask.role !== 'user') continue;
+      const text = String(ask.content || '').trim();
+      if (!text) continue;
+      const daSola = !isPureSyntax(text) || [m.query, senzaIdentity(m.query)].some((q) => queryKey(q) === queryKey(text));
+      if (daSola) return [text, ...poi];
+      poi.unshift(text);
+    }
+    return poi;
+  }
+
+  // Il giudice si salta solo se parte ESATTAMENTE la ricerca scritta dall'utente (#1269): se il modello ci ha aggiunto
+  // qualcosa, le carte si controllano con la richiesta di prima. `criterio` '' = salta.
+  function judgePlan({ testo, query, criterio = '', storico = [] } = {}) {
+    const text = String(testo || '').trim();
+    const own = String(criterio || '').trim();
+    if (!isPureSyntax(text)) return { criterio: own || text, conPrecedenti: !own };
+    if (queryKey(query) === queryKey(text)) return { criterio: '', conPrecedenti: false };
+    const [prima, ...poi] = requestBefore(storico);
+    return { criterio: prima ? `${prima}, e in più: ${[...poi, text].join(' ')}` : text, conPrecedenti: true };
+  }
+
+  // La pagina di Scryfall con la stessa ricerca e lo stesso ordine: una sola per il tasto destro e per la chat.
+  const SCRYFALL_ORDER = { cmc: 'cmc', name: 'name', price: 'eur' };
+  function searchUrl(query, sort) {
+    return `https://scryfall.com/search?q=${encodeURIComponent(String(query || ''))}&order=${SCRYFALL_ORDER[sort] || 'cmc'}&dir=asc`;
   }
 
   // Titolo della lista che il modello scrive per la riga di sintesi (#788): una riga di italiano, mai la query.
@@ -54,7 +99,7 @@
   }
 
   // Una carta è DENTRO l'identità di colore del commander se OGNI colore della
-  // sua color identity è tra i colori del commander (regola Commander §8.4, la
+  // sua color identity è tra i colori del commander (regola Commander, la
   // stessa del check di legalità). Le incolori (identity vuota) sono sempre
   // ammesse. `commanderColors` null/non-array = nessun commander → nessun
   // vincolo, tutto ammesso. È il filtro DURO sui DATI reali della carta: a
@@ -108,12 +153,12 @@
       backName: backFace ? String(backFace.name || '') : '',
       artCrop: String(img.art_crop || ''),
       priceEur: Number.isFinite(price) ? price : null,
-      // Mana prodotto (terre, rock, dork) per le statistiche §9.1. Sempre array (vuoto = non
+      // Mana prodotto (terre, rock, dork) per le statistiche. Sempre array (vuoto = non
       // produce): `undefined` marca le entry di cache vecchio schema da rifare.
       producedMana: Array.isArray(api.produced_mana) ? api.produced_mana.map(String) : [],
-      // Testo Oracle per i giudizi LLM (§7, §6). Sempre stringa; `undefined` = cache vecchia.
+      // Testo Oracle per i giudizi LLM. Sempre stringa; `undefined` = cache vecchia.
       oracleText: String(oracleText || ''),
-      // Forza e costituzione ('' se non è una creatura): il giudice della ricerca (§4.1) le deve vedere per
+      // Forza e costituzione ('' se non è una creatura): il giudice della ricerca le deve vedere per
       // criteri come «creature con forza 4 o più».
       power: String(api.power != null ? api.power : (front.power != null ? front.power : '')),
       toughness: String(api.toughness != null ? api.toughness : (front.toughness != null ? front.toughness : '')),
@@ -129,17 +174,8 @@
     return now - t < ttlMs;
   }
 
-  // ── Chat unificata (§3): parsing della risposta dell'agente ───────────────
-  // L'agente risponde con un JSON { reply?, query?, cards?, budget?, prob? }.
-  // I modelli a volte lo avvolgono in ```json … ``` o aggiungono testo attorno:
-  // qui si estrae il primo oggetto JSON valido in modo tollerante. Output
-  // sempre normalizzato: { reply, query, cards } sempre presenti; in più
-  //   hasBudget/budget  → l'utente ha chiesto di impostare (numero ≥ 0) o
-  //                       rimuovere (null) il tetto di budget (§9.2)
-  //   prob              → richiesta al calcolatore di probabilità (§9.3):
-  //                       { turn: int ≥ 1, needs: [{ tag, n }], game, mulligans,
-  //                       keep: [{ tag, n }], extraDraws } oppure null. `game`
-  //                       resta grezzo: lo valida SN_DECK_STATS.gameOf.
+  // La richiesta al calcolatore di probabilità dagli argomenti del modello: { turn: int ≥ 1, needs: [{ tag, n }],
+  // game, mulligans, keep: [{ tag, n }], extraDraws } oppure null. `game` resta grezzo: lo valida SN_DECK_STATS.gameOf.
   function normalizeNeeds(raw) {
     const needs = [];
     if (Array.isArray(raw)) {
@@ -178,72 +214,7 @@
     };
   }
 
-  function parseAgentReply(text) {
-    const none = {
-      reply: '', query: '', filter: '', title: '', sort: '', cards: [], hasBudget: false, budget: null, prob: null, evaluate: '',
-      tagWith: [], import: [], commanderName: '', replaceCommander: false, clearChat: false,
-    };
-    const raw = String(text || '').trim();
-    if (!raw) return none;
-    const candidates = [];
-    const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(raw);
-    if (fence) candidates.push(fence[1].trim());
-    candidates.push(raw);
-    const brace = raw.indexOf('{');
-    if (brace >= 0) candidates.push(raw.slice(brace, raw.lastIndexOf('}') + 1));
-    for (const c of candidates) {
-      try {
-        const o = JSON.parse(c);
-        if (!o || typeof o !== 'object' || Array.isArray(o)) continue;
-        // Budget presente = intenzione esplicita: null lo rimuove, un numero valido lo imposta, il
-        // resto si ignora. La virgola decimale è valida («40,50»), come nel campo Budget.
-        let hasBudget = false; let budget = null;
-        if ('budget' in o) {
-          const rawB = typeof o.budget === 'string' ? o.budget.trim().replace(',', '.') : o.budget;
-          if (o.budget === null) { hasBudget = true; budget = null; }
-          else if (Number.isFinite(Number(rawB)) && Number(rawB) >= 0) {
-            hasBudget = true; budget = Number(rawB);
-          }
-        }
-        return {
-          reply: typeof o.reply === 'string' ? o.reply.trim() : '',
-          query: typeof o.query === 'string' ? o.query.trim() : '',
-          // Filtro semantico (§4.1): un LLM economico tiene solo le carte che rispettano il
-          // criterio.
-          filter: typeof o.filter === 'string' ? o.filter.trim() : '',
-          title: listTitle(o.title),
-          sort: listSort(o.sort, o.query),
-          cards: Array.isArray(o.cards) ? o.cards.map(String).filter(Boolean) : [],
-          hasBudget,
-          budget,
-          prob: normalizeProb(o.prob),
-          // Valutazione batch (§6.1): 'deck' | 'results'; un `true` dei modelli vale 'deck'.
-          evaluate: o.evaluate === 'deck' || o.evaluate === 'results' ? o.evaluate
-            : (o.evaluate === true ? 'deck' : ''),
-          tagWith: Array.isArray(o.tagWith)
-            ? o.tagWith.map((t) => String(t).trim().toLowerCase()).filter(Boolean) : [],
-          // Import via chat (§11.2): nomi indovinati dal modello, MAI scryfall_id — la risoluzione
-          // la fa il sistema via fuzzy match, e di un id inventato dal modello non ci si fida.
-          import: Array.isArray(o.import)
-            ? o.import.map((it) => ({
-                name: typeof (it && it.name) === 'string' ? it.name.trim() : '',
-                qty: Math.max(1, Math.floor(Number(it && it.qty)) || 1),
-              })).filter((it) => it.name)
-            : [],
-          commanderName: typeof o.commander === 'string' ? o.commander.trim() : '',
-          // Sostituire un commander già impostato vuole questo segnale esplicito del modello: una menzione non basta.
-          replaceCommander: o.replaceCommander === true && typeof o.commander === 'string' && !!o.commander.trim(),
-          // Svuotare la chat chiesto a parole: la pagina chiede conferma, qui solo l'intenzione.
-          clearChat: o.clearChat === true,
-        };
-      } catch (_) { /* prova il prossimo candidato */ }
-    }
-    // Nessun JSON: il testo grezzo diventa la reply (degradazione garbata); di un involucro tagliato a metà, il suo testo.
-    const salvato = raw.includes('{') ? global.SN_CHAT_ERRORS?.campoDaJsonTagliato?.(raw, ['reply']) : null;
-    return { ...none, reply: salvato ?? raw };
-  }
-
-  // Prosa coi nomi marcati [[Nome Carta]] (§3.5) → segmenti tipizzati; il renderer rende i
+  // Prosa coi nomi marcati [[Nome Carta]] → segmenti tipizzati; il renderer rende i
   // segmenti 'card' span hoverable risolti via fuzzy. Marcatori vuoti restano testo.
   function proseSegments(text) {
     const s = String(text || '');
@@ -263,7 +234,7 @@
   }
 
   global.SN_SCRYFALL_Q = {
-    WUBRG, identityCode, buildSearchQuery, isPureSyntax, listTitle, listSort, withinIdentity, parseManaCost, simplifyCard, isFresh,
-    parseAgentReply, proseSegments,
+    WUBRG, identityCode, buildSearchQuery, isPureSyntax, judgePlan, searchUrl, listTitle, listSort, withinIdentity, parseManaCost, simplifyCard, isFresh,
+    normalizeProb, proseSegments,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

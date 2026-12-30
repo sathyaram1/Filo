@@ -34,21 +34,26 @@ async function configura(app) {
 }
 
 // Quante volte `ago` compare nel testo, e quante fuori da un recinto TESTO_SALVATO.
+// Dentro un recinto: quello dei testi salvati, o quello delle cose successe che la chat riceve davanti a un messaggio
+// (#1562: la sveglia messa al turno prima vi arriva come cambio).
 async function conta(app, testo, ago) {
-  const m = await app.evaluate(() => globalThis.SN_ESTERNO.marcature('TESTO_SALVATO'));
+  const recinti = await app.evaluate(() => ['TESTO_SALVATO', 'FILO_ACCADUTI', 'MEMORIA_FILO'].map((t) => globalThis.SN_ESTERNO.marcature(t)));
   let volte = 0;
   let fuori = 0;
   for (let p = testo.indexOf(ago); p >= 0; p = testo.indexOf(ago, p + 1)) {
     volte += 1;
-    const apre = testo.lastIndexOf(m.inizio, p);
-    const chiude = testo.indexOf(m.fine, p);
-    if (apre < 0 || chiude < 0 || testo.indexOf(m.fine, apre) !== chiude) fuori += 1;
+    const dentro = recinti.some((m) => {
+      const apre = testo.lastIndexOf(m.inizio, p);
+      const chiude = testo.indexOf(m.fine, p);
+      return apre >= 0 && chiude >= 0 && testo.indexOf(m.fine, apre) === chiude;
+    });
+    if (!dentro) fuori += 1;
   }
   return { volte, fuori };
 }
 
 // Dopo ogni turno partono anche le lezioni e la home: si riconoscono dall'inizio.
-const APRE_CHAT = 'Sei Filo, un assistente personale. L\'utente interagisce';
+const APRE_CHAT = 'Sei Filo, l\'assistente dentro il browser Filo';
 const APRE_HOME = 'Sei Filo, un assistente personale. Il tuo compito è preparare la dashboard';
 
 test('sveglia e appunto messi dal modello: al messaggio dopo il loro nome arriva recintato', async ({ app, shell }) => {
@@ -103,8 +108,8 @@ test('sveglia e appunto messi dal modello: al messaggio dopo il loro nome arriva
 
   const calls = await app.evaluate(() => globalThis.__calls);
   expect(calls).toHaveLength(2);
-  // Istruzioni e contesto di adesso (#868: il contesto sta subito prima della domanda, non nel messaggio di sistema).
-  const sistema = calls[1].filter((m) => m.role === 'system' || String(m.content).startsWith('═══ CONTESTO DI ADESSO')).map((m) => m.content).join('\n');
+  // Il CONTESTO nel system e quello che è cambiato dopo nella domanda (SPEC-CONTESTO fase 3): sveglia e appunto sono nuovi.
+  const sistema = [calls[1][0], calls[1][calls[1].length - 1]].map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
   // Il modello li vede (sa quali sveglie e quali appunti ci sono)…
   const { volte, fuori } = await conta(app, sistema, AGO);
   expect(volte).toBeGreaterThanOrEqual(2);
@@ -200,7 +205,7 @@ test('il testo di un file dell\'editor letto per intero torna recintato', async 
   // La chiusura scritta nel file non ha chiuso niente: ne resta una sola, la vera.
   const m = await app.evaluate(() => globalThis.SN_ESTERNO.marcature('TESTO_SALVATO'));
   const inizioFile = prompt.indexOf('[Contenuto completo del file');
-  const fineFile = prompt.indexOf('═══ CONTESTO DI ADESSO', inizioFile);
+  const fineFile = prompt.indexOf('═══ DA FILO, PRIMA DI QUESTO MESSAGGIO', inizioFile);
   const dopoIlFile = prompt.slice(inizioFile, fineFile < 0 ? undefined : fineFile);
   expect(dopoIlFile.split(m.fine).length - 1).toBe(1);
 });
@@ -350,10 +355,13 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
       }
       globalThis.__calls.push(JSON.parse(JSON.stringify(messages)));
       const testo = (m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content || ''));
+      const ultima = messages[messages.length - 1];
       const t = messages.some((m) => m.role === 'user' && testo(m).includes(domandaDopo)) ? 'Va bene.'
-        : messages.some((m) => m.role === 'tool' && m.tool_call_id === 'l1') ? 'Me lo segno, se mi dai l\'OK.'
-          : null;
-      if (!t) {
+        // Dopo l'OK il modello riparte con l'esito (#1373): la lezione era tutto, e tace.
+        : ultima && ultima.role === 'user' && testo(ultima).includes('richiesta di conferma qui sopra') ? ''
+          : messages.some((m) => m.role === 'tool' && m.tool_call_id === 'l1') ? 'Me lo segno, se mi dai l\'OK.'
+            : null;
+      if (t == null) {
         try { if (testoDelGiro) onDelta && onDelta(testoDelGiro); } catch (_) {}
         return {
           ...base, text: testoDelGiro, finishReason: 'tool_calls',
@@ -395,12 +403,12 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
   expect(sottoLaSeconda).not.toContain('Ricordato');
   await expect.poll(() => app.evaluate(async () => {
     const M = globalThis.SN_FILO_MEMORY;
-    return JSON.stringify({ memoria: await M.getMemory(), lezioni: (await M.getLessonsBuffer()).map((l) => l.text) });
+    return JSON.stringify({ memoria: await M.getMemory() });
   }), { timeout: 5_000 }).toContain('sviluppatore di Filo');
 
   const calls = await app.evaluate(() => globalThis.__calls);
   expect(calls, rivedeEsito ? 'col testo scritto insieme il modello rivede l\'esito «in attesa»' : 'la lezione da sola chiude il turno sul popup')
-    .toHaveLength(rivedeEsito ? 3 : 2);
+    .toHaveLength(rivedeEsito ? 4 : 3);
   const nota = /«voce 1» è un segnaposto tuo[^\n]*l'utente non lo vede da nessuna parte[^\n]*non scriverlo mai/;
   if (rivedeEsito) {
     // Nell'esito «in attesa»: il modello sa che nel popup l'utente legge il testo vero.
@@ -409,13 +417,17 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
     expect(esito.content).toMatch(/^In attesa della conferma/);
     expect(esito.content).toMatch(nota);
   }
-  // Al turno dopo, nel riepilogo della conferma arrivata a risposta già scritta.
-  const riepilogo = calls[calls.length - 1].filter((m) => m.role === 'assistant').map((m) => String(m.content || '')).join('\n');
+  // La conferma arrivata a risposta già scritta sta in testa alla domanda dopo: il turno già mandato non cambia (#1562.1).
+  const domanda = calls[calls.length - 1].filter((m) => m.role === 'user').at(-1);
+  const riepilogo = typeof domanda.content === 'string' ? domanda.content
+    : domanda.content.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('\n');
+  expect(riepilogo).toContain(DOMANDA_DOPO);
   expect(riepilogo).toContain('ha CONFERMATO');
   expect(riepilogo).toMatch(/- Ricordato: «voce 1»\n/);
   expect(riepilogo).toMatch(nota);
   expect(riepilogo).toContain('il popup di conferma si è chiuso con quel sì');
-  const { volte, fuori } = await conta(app, riepilogo, 'sviluppatore di Filo');
-  expect(volte).toBe(1);
-  expect(fuori).toBe(0);
+  const conferma = await conta(app, riepilogo.slice(riepilogo.indexOf('ha CONFERMATO')), 'sviluppatore di Filo');
+  expect(conferma.volte).toBe(1);
+  // Lo stesso messaggio porta la lezione anche fra le cose successe e nella memoria nuova: ovunque sta in un recinto.
+  expect((await conta(app, riepilogo, 'sviluppatore di Filo')).fuori).toBe(0);
 });

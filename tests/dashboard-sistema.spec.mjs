@@ -31,20 +31,24 @@ async function cambia(app, lettura) {
   await app.evaluate((_, l) => { globalThis.__sistemaFinto = l; }, lettura);
 }
 
+// Quello che arriva a un turno di chat: le sezioni dell'ultima lettura, senza aspettarne una (#3271).
+const perLaChat = (app) => app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ subito: true })).sezioniChat.map((s) => s.testo).join('\n'));
+
 const PIENO = {
   batteria: { livello: 42, inCarica: false, collegata: false },
   rete: { online: true, tipo: 'wifi', nome: 'Casa di Anna' },
   bluetooth: { acceso: true, dispositivi: ['Cuffie'] },
 };
 
-const voce = (page, v) => page.locator(`#sistema .dash-sis-voce[data-voce="${v}"]`);
+// Le voci sono app della griglia della colonna destra (#2781).
+const voce = (page, v) => page.locator(`#altro .dash-sis-voce[data-voce="${v}"]`);
 
 test('la home mostra ora, batteria, rete e Bluetooth, e ognuna si aggiorna da sola entro pochi secondi', async ({ app }) => {
   await finto(app, PIENO);
   const page = await newtab(app);
 
-  await expect(page.locator('#sistema')).toBeVisible({ timeout: 8_000 });
-  const ora = await voce(page, 'ora').textContent();
+  await expect(voce(page, 'ora')).toBeVisible({ timeout: 8_000 });
+  const ora = await voce(page, 'ora').locator('.dash-sis-icona').textContent();
   const adesso = await page.evaluate(() => {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
@@ -56,7 +60,7 @@ test('la home mostra ora, batteria, rete e Bluetooth, e ognuna si aggiorna da so
   await expect(voce(page, 'batteria')).toHaveAttribute('title', 'A batteria');
   await expect(voce(page, 'rete')).toHaveText('Casa di Anna');
   await expect(voce(page, 'rete')).toHaveAttribute('title', 'Wi-Fi');
-  await expect(voce(page, 'bluetooth')).toHaveText('1');
+  await expect(voce(page, 'bluetooth')).toHaveText('1 collegato');
   await expect(voce(page, 'bluetooth')).toHaveAttribute('title', 'Bluetooth acceso');
 
   // Ogni icona ha il suo hover di una o due parole.
@@ -131,12 +135,13 @@ test('un nome di rete con dentro HTML resta testo, e uno lunghissimo non allarga
   await finto(app, { ...PIENO, rete: { online: true, tipo: 'wifi', nome } });
   const page = await newtab(app);
   await expect(voce(page, 'rete')).toBeVisible({ timeout: 8_000 });
-  await expect(page.locator('#sistema img')).toHaveCount(0);
+  await expect(page.locator('#altro .dash-sis-voce img')).toHaveCount(0);
   expect(await page.evaluate(() => document.body.dataset.preso || '')).toBe('');
   const larghezze = await page.evaluate(() => ({
-    riga: document.getElementById('sistema').getBoundingClientRect().width,
-    colonna: document.getElementById('right').getBoundingClientRect().width,
-    scroll: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    riga: document.querySelector('#altro .dash-sis-voce[data-voce="rete"]').closest('.dash-altro-cella').getBoundingClientRect().width,
+    colonna: document.getElementById('right').getBoundingClientRect().width / 3,
+    scroll: document.documentElement.scrollWidth > document.documentElement.clientWidth
+      || document.getElementById('right').scrollWidth > document.getElementById('right').clientWidth,
   }));
   expect(larghezze.riga).toBeLessThanOrEqual(larghezze.colonna + 1);
   expect(larghezze.scroll).toBe(false);
@@ -144,8 +149,9 @@ test('un nome di rete con dentro HTML resta testo, e uno lunghissimo non allarga
 
 test('la chat sa batteria, rete e Bluetooth dallo STATO, coi nomi recintati, e offline lo dice', async ({ app }) => {
   await finto(app, PIENO);
-  const testo = await app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText);
-  expect(testo).toContain('SISTEMA');
+  await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.leggiOra());
+  const testo = await perLaChat(app);
+  expect(testo).toMatch(/SISTEMA \(letto dal computer \d\d\/\d\d \d\d:\d\d;/);
   expect(testo).toContain('Batteria: 42%, non collegata alla corrente.');
   expect(testo).toContain('Rete: collegato via Wi-Fi');
   expect(testo).toContain('Bluetooth: acceso, 1 dispositivo collegato');
@@ -159,7 +165,7 @@ test('la chat sa batteria, rete e Bluetooth dallo STATO, coi nomi recintati, e o
 
   await cambia(app, { ...PIENO, rete: { online: false } });
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.leggiOra());
-  const offline = await app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText);
+  const offline = await perLaChat(app);
   expect(offline).toContain('Rete: OFFLINE');
   // Un turno che fallisce perché la rete non c'è dice che il computer è offline, non «problema di rete».
   const frase = await app.evaluate(() => globalThis.SN_CHAT_ERRORS.sentence(new Error('fetch failed')));
@@ -181,7 +187,7 @@ test('un sito non legge il nome della rete né dei dispositivi', async ({ app })
   expect(JSON.stringify(r)).not.toContain('Casa di Anna');
 });
 
-test('tasto destro: dettagli, copia, nascondi; la voce torna dallo stesso riquadro e dalle Preferenze', async ({ app, shell }) => {
+test('tasto destro: dettagli, nascondi; la voce torna dallo stesso riquadro e dalle Preferenze', async ({ app, shell }) => {
   await finto(app, PIENO);
   const page = await newtab(app);
   await expect(voce(page, 'batteria')).toBeVisible({ timeout: 8_000 });
@@ -194,17 +200,17 @@ test('tasto destro: dettagli, copia, nascondi; la voce torna dallo stesso riquad
   await page.keyboard.press('Escape');
   await expect(box).toHaveCount(0);
 
-  // Da tastiera: Invio apre lo stesso riquadro, le frecce scorrono le voci, Copia copia la frase.
+  // Da tastiera: il tasto del menu apre lo stesso riquadro (Invio sulla rete apre la sua app, #2400), le frecce scorrono
+  // le voci. «Copia» non c'è più (#2394).
   await voce(page, 'rete').focus();
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('Shift+F10');
   await expect(box.locator('.dash-sis-info')).toContainText('Collegato al Wi-Fi «Casa di Anna»');
-  // Prima di Copia ci sono i comandi della voce (#874): le frecce li attraversano.
-  const copiaInFuoco = () => box.getByText('Copia', { exact: true }).evaluate((el) => el === document.activeElement);
-  for (let i = 0; i < 10 && !(await copiaInFuoco()); i++) await page.keyboard.press('ArrowDown');
-  await expect(box.getByText('Copia', { exact: true })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(box.getByText('Copiato', { exact: true })).toBeVisible();
-  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Collegato al Wi-Fi «Casa di Anna»');
+  await expect(box.getByText('Copia', { exact: true })).toHaveCount(0);
+  // Prima di Nascondi ci sono i comandi della voce (#874): le frecce li attraversano.
+  const nascondi = box.getByText('Nascondi la rete', { exact: true });
+  for (let i = 0; i < 10 && !(await nascondi.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('ArrowDown');
+  await expect(nascondi).toBeFocused();
+  await page.keyboard.press('Escape');
   await expect(box).toHaveCount(0);
 
   await voce(page, 'batteria').click({ button: 'right' });
@@ -221,7 +227,7 @@ test('tasto destro: dettagli, copia, nascondi; la voce torna dallo stesso riquad
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.leggiOra());
   await expect(voce(page, 'batteria')).toBeHidden();
 
-  await voce(page, 'rete').click();
+  await voce(page, 'rete').click({ button: 'right' });
   await expect(box.getByText('Mostra la batteria', { exact: true })).toBeVisible();
   await box.getByText('Mostra la batteria', { exact: true }).click();
   await expect(voce(page, 'batteria')).toBeVisible();
@@ -445,19 +451,21 @@ test('dopo una pausa del lettore, se la lettura nuova tarda, la chat non riceve 
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN.ferma());
   const giro = await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.GIRO_MS);
   await new Promise((r) => setTimeout(r, giro * 2 + 1_000));
-  const testo = await app.evaluate(async () => {
+  await app.evaluate(() => {
     globalThis.__sistemaFinto = { batteria: { livello: 30, inCarica: false, collegata: false }, rete: null, bluetooth: null };
     globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => {
       await new Promise((r) => setTimeout(r, 5_000));
       return globalThis.__sistemaFinto;
     });
-    return (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText;
   });
-  expect(testo).not.toContain('Batteria: 80%');
-  expect(testo).toContain('il computer non ha risposto');
+  const t0 = Date.now();
+  const testo = await perLaChat(app);
+  expect(Date.now() - t0, 'il turno non aspetta la lettura').toBeLessThan(1_500);
+  expect(testo).not.toMatch(/letto dal computer adesso/);
+  if (testo.includes('Batteria: 80%')) expect(testo).toMatch(/letto dal computer \d\d\/\d\d \d\d:\d\d/);
+  else expect(testo).toMatch(/mai letto finora/);
   // Quando la lettura arriva, il turno dopo la sa.
-  await expect.poll(async () => app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText),
-    { timeout: 10_000 }).toContain('Batteria: 30%');
+  await expect.poll(() => perLaChat(app), { timeout: 10_000 }).toContain('Batteria: 30%');
 });
 
 test('con batteria, rete, Bluetooth e volume nascoste la home non sveglia il lettore, neanche tornando davanti; rimettendone una riparte', async ({ app, openTab, testServer }) => {
@@ -491,30 +499,20 @@ test('con batteria, rete, Bluetooth e volume nascoste la home non sveglia il let
   await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.veglia(0));
 });
 
-test('con la colonna destra più alta della finestra ora e batteria restano dentro la finestra', async ({ app }) => {
+test('su una finestra bassa ora e batteria si vedono appena aperta la home: stanno in cima alla colonna', async ({ app }) => {
   await finto(app, PIENO);
-  // Gli avvisi stanno nella colonna sinistra (#870): a destra la colonna si allunga solo se la finestra è bassa.
   // Prima la home: appena lanciata l'app la finestra può non esserci ancora, e il ridimensionamento cadrebbe nel vuoto.
   const page = await newtab(app);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs).setSize(1280, 520); });
   await expect.poll(() => page.evaluate(() => window.innerHeight)).toBeLessThan(520);
   await expect(voce(page, 'batteria')).toHaveText('42%', { timeout: 8_000 });
-  const dentro = () => page.evaluate(() => {
-    const r = document.querySelector('#sistema .dash-sis-voce[data-voce="batteria"]').getBoundingClientRect();
-    return r.top >= 0 && r.bottom <= window.innerHeight;
-  });
-  await expect.poll(dentro).toBe(true);
-  // Scorrendo la colonna fino in fondo la riga resta lì, sopra le carte e non dietro.
-  await page.mouse.move(1100, 200);
-  await page.mouse.wheel(0, 3000);
-  await expect.poll(() => page.evaluate(() => Math.max(document.documentElement.scrollTop, document.body.scrollTop, document.getElementById('right').scrollTop))).toBeGreaterThan(0);
-  await expect.poll(dentro).toBe(true);
-  const sopra = await page.evaluate(() => {
-    const r = document.querySelector('#sistema .dash-sis-voce[data-voce="batteria"]').getBoundingClientRect();
+  const dentro = (v) => page.evaluate((x) => {
+    const r = document.querySelector(`#altro .dash-sis-voce[data-voce="${x}"]`).getBoundingClientRect();
     const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return !!(el && el.closest('#sistema'));
-  });
-  expect(sopra).toBe(true);
+    return r.top >= 0 && r.bottom <= window.innerHeight && !!(el && el.closest(`[data-voce="${x}"]`));
+  }, v);
+  await expect.poll(() => dentro('batteria')).toBe(true);
+  await expect.poll(() => dentro('ora')).toBe(true);
   await page.screenshot({ path: 'tests/.shots/873-colonna-lunga.png' }).catch(() => {});
 });
 

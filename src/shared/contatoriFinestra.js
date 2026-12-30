@@ -31,9 +31,11 @@
   // Una scheda spostata a mano entro questo tempo da un riordino per colore disfa il riordino.
   const SPOSTATA_MS = 60 * 1000;
   const FASCE_DISTANZA = Object.freeze([['d1', 1], ['d2_3', 3], ['d4_10', 10], ['oltre', Infinity]]);
-  // Le voci del tasto destro su una scheda (src/renderer/shell.js); «Chiudi» lo conta la chiusura.
+  // Le voci del tasto destro su una scheda (src/shared/menuLinguetta.js); «Chiudi» lo conta la chiusura. `tab-help` e
+  // `tab-permessi-azzera` non sono più nel menu (#2087) ma restano: le versioni già uscite le mandano ancora.
   const VOCI_MENU_SCHEDA = Object.freeze(['tab-duplicate', 'tab-mute', 'tab-help', 'tab-proxy-pick', 'tab-proxy-clear',
-    'tab-proxy-default', 'tab-cookies-auto', 'tab-cookies-show', 'tab-connesso-si', 'tab-connesso-no', 'tab-permessi-azzera']);
+    'tab-proxy-default', 'tab-cookies-auto', 'tab-cookies-show', 'tab-connesso-si', 'tab-connesso-no', 'tab-permessi-azzera',
+    'tab-blocca', 'tab-sblocca', 'tab-permesso-togli']);
   // «vecchia»: la foto c'è ma la scheda ne aspetta una più nuova (è cambiata, o era a metà caricamento).
   const STATI_FOTO = Object.freeze(['pronta', 'vecchia', 'assente']);
   const ESITI_ANTEPRIMA = Object.freeze(['clic_sulla_scheda', 'via']);
@@ -42,10 +44,18 @@
   const TIPI_NOTIFICA_PROPRI = Object.freeze([
     'avviso_crediti', 'invito_prodotti_google', 'prodotti_google_rifiutati', 'accesso_nel_browser', 'accesso_non_ricordato',
     'segnalazione_automatica', 'segnalazione_in_attesa', 'segnalazione_non_ritirata', 'filo_spento_sito', 'menu_del_sito',
-    'aiuto_spento', 'pagine_salvate_tetto', 'download_finito', 'download_nome_dato', 'download_senza_nome', 'nome_rimesso',
-    'resta_connesso_proposta', 'resta_connesso_rientro', 'resta_connesso_scelta', 'permessi_azzerati', 'aperta_da_paese',
-    'indirizzo_fermato', 'riordino_schede', 'scheda_ponte_chiusa', 'sito_bloccato', 'popup_bloccato', 'aggiornamento',
+    'aiuto_spento', 'pagine_salvate_tetto', 'download_avviato', 'download_finito', 'download_nome_dato', 'download_senza_nome', 'nome_rimesso',
+    'file_ritrovato', 'download_tolto',
+    'resta_connesso_proposta', 'resta_connesso_rientro', 'resta_connesso_scelta', 'permessi_azzerati', 'permesso_tolto', 'scheda_bloccata', 'aperta_da_paese',
+    'indirizzo_fermato', 'riordino_schede', 'scheda_ponte_chiusa', 'sito_bloccato', 'popup_bloccato', 'eccezione_sito', 'aggiornamento',
     'proposta_email_spenta', 'dati_avviso', 'filo_illeggibile', 'filo_pesante', 'cancella_tutto', 'riordino_mancato',
+    'nessuna_chiusa', 'giudici_fermi', 'sito_fidato', 'altre_schede_restano', 'blocco_youtube_ripiego',
+    'memorie_in_attesa', 'timer_scaduto', 'doppio_ctrl', 'salva_pagina_interna', 'registrazione',
+    'categorie_modello', 'sito_dimenticato', 'chiave_api_space', 'osserva', 'osserva_tetto',
+    'indirizzo_copiato', 'bluetooth_acceso', 'dati_salvati', 'combinazione_non_qui',
+    // Gli avvisi di Filo che stavano nelle pagine e ora stanno nella barra (#1509).
+    'ripiego_chiave', 'giudizio_siti_fermo', 'limite_leggera', 'modello_scelto_perso', 'indice_chiuse_fermo',
+    'segnalazione_non_aperta', 'copia_troppo_grande',
   ]);
   // «sostituita»: una gemella con la stessa chiave ha preso il suo posto; «ritirata»: Filo l'ha tolta perché il suo
   // stato è cambiato; «chiuse_tutte»: il «Chiudi tutti» della pila. «azione_2» vale anche per le azioni dopo la terza.

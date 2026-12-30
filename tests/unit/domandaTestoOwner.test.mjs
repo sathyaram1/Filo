@@ -1,25 +1,18 @@
 // #1455: il testo di una domanda per l'owner non nomina file di codice né usa lineette, e un pro vuoto non passa.
-// Lo controlla la validazione comune (script e server); le note per gli agenti restano libere. I ruoli che scrivono
-// domande ricevono la regola una volta sola, dal pezzo condiviso.
+// Lo controlla la validazione comune (script e server); le note per gli agenti restano libere.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const RUOLI = join(ROOT, 'routines', 'roles');
 require(join(ROOT, 'src', 'shared', 'domande.js'));
 const D = globalThis.SN_DOMANDE;
-const { readRoleInstructions } = await import('../../scripts/dispatch.mjs');
 const { leggiDomandaJson } = await import('../../scripts/domanda.mjs');
-
-const SEZIONE = "## Una domanda per l'owner si scrive per lui";
-const piatto = (s) => s.replace(/\s+/g, ' ');
 
 function pulita(extra) {
   return {
@@ -76,7 +69,7 @@ test('una lineetta lunga, anche nella forma breve, si rifiuta col campo e il num
   assert.match(una.dettaglio, /«problema» ha una lineetta/);
 });
 
-test('un pro vuoto come «Nessuno» si rifiuta; un pro assente resta ammesso', () => {
+test('un pro o un contro vuoto come «Nessuno» si rifiuta, e anche assente (#1790)', () => {
   for (const vuoto of ['Nessuno', 'nessuno.', ' niente ', 'N/A', '-']) {
     const r = D.validaDomanda(pulita({ opzioni: [pulita().opzioni[0], { ...pulita().opzioni[1], pro: vuoto }] }), { conOrigine: false });
     assert.equal(r.errore, 'testo_non_per_owner', vuoto);
@@ -84,9 +77,12 @@ test('un pro vuoto come «Nessuno» si rifiuta; un pro assente resta ammesso', (
     assert.match(r.dettaglio, /senza un pro vero si toglie/);
   }
   const { pro: _p, ...senzaPro } = pulita().opzioni[1];
-  assert.ok(D.validaDomanda(pulita({ opzioni: [pulita().opzioni[0], senzaPro] }), { conOrigine: false }).ok);
-  assert.ok(D.validaDomanda(pulita({ opzioni: [{ ...pulita().opzioni[0], contro: 'Nessuno' }, pulita().opzioni[1]] }), { conOrigine: false }).ok,
-    'il contro non è il pro');
+  const assente = D.validaDomanda(pulita({ opzioni: [pulita().opzioni[0], senzaPro] }), { conOrigine: false });
+  assert.equal(assente.errore, 'pro_mancante');
+  assert.equal(assente.campo, 'opzioni[1].pro');
+  const contro = D.validaDomanda(pulita({ opzioni: [{ ...pulita().opzioni[0], contro: 'Nessuno' }, pulita().opzioni[1]] }), { conOrigine: false });
+  assert.equal(contro.campo, 'opzioni[0].contro');
+  assert.match(contro.dettaglio, /scrivi il contro vero/);
 });
 
 test('più campi sporchi: un rifiuto solo li elenca tutti, così si correggono insieme', () => {
@@ -98,35 +94,3 @@ test('più campi sporchi: un rifiuto solo li elenca tutti, così si correggono i
   assert.match(D.validaDomanda(pulita({ contesto: tanti }), { conOrigine: false }).dettaglio, /f5\.js e altri 3/, 'oltre i primi si dice quanti');
 });
 
-test('ogni ruolo che lavora riceve la regola una volta sola, dal pezzo condiviso, e chi scrive domande la richiama', () => {
-  const ruoli = [['new-work', {}], ['fixer', {}], ['fixer', { caso: 'ripresa' }], ['fixer', { caso: 'riallineamento' }],
-    ['verifier', { scope: 'pieno' }], ['verifier', { scope: 'chiusura' }], ['verifier', { scope: 'riallineamento' }], ['secaudit', {}], ['risposta', {}]];
-  for (const [ruolo, opts] of ruoli) {
-    const t = readRoleInstructions(ruolo, opts);
-    assert.equal(t.split(SEZIONE).length - 1, 1, `${ruolo} ${JSON.stringify(opts)}: la regola una volta sola`);
-    const regola = piatto(t.slice(t.indexOf(SEZIONE)));
-    assert.match(regola, /unslop\/SKILL\.md` a titolo, contesto, problema, opzioni \(testo, pro, contro\) e consiglio/);
-    assert.match(regola, /non ci siano nomi di file, funzioni, rami, commit o comandi/);
-    assert.match(regola, /I dettagli tecnici e i messaggi esatti vanno in `notePerAgenti`/);
-  }
-  const dove = readdirSync(RUOLI).filter((f) => f.endsWith('.md') && /unslop/.test(readFileSync(join(RUOLI, f), 'utf8')));
-  assert.deepEqual(dove, ['_domanda-per-owner.md'], 'la regola vive in un pezzo solo');
-  for (const f of ['_guasto-con-domanda.md', '_guasto-in-attesa.md']) {
-    assert.ok(piatto(readFileSync(join(RUOLI, f), 'utf8')).includes('«Una domanda per l\'owner si scrive per lui»'), `${f} la richiama`);
-  }
-  assert.match(readFileSync(join(RUOLI, '_guasto-con-domanda.md'), 'utf8'), /<!-- includi: _domanda-per-owner\.md -->/);
-});
-
-test('il modello della domanda di guasto: errore in parole, cosa fa l’owner, strade che sbloccano, la riparazione a parte, il messaggio nelle note', () => {
-  const pezzo = readFileSync(join(RUOLI, '_guasto-in-attesa.md'), 'utf8');
-  const d = JSON.parse(/```json\n([\s\S]*?)\n\s*```/.exec(pezzo)[1]);
-  assert.match(d.contesto, /cosa vuol dire l'errore, in parole tue/);
-  assert.doesNotMatch(d.contesto, /messaggio|esatto/i, 'il messaggio esatto non sta nel testo per l’owner');
-  assert.match(d.problema, /<cosa deve fare l'owner>/);
-  // In una fermata ogni strada sblocca il lavoro (#1577): la riparazione da un agente va in una domanda a parte.
-  assert.ok(d.opzioni.every((o) => ['riprendi', 'archivia'].includes(o.azione.tipo)), 'ogni strada riprende o archivia');
-  assert.match(piatto(pezzo), /Una riparazione che un agente col repo può fare la proponi in una domanda a parte \(`domanda\.mjs chiedi`, azione `compito`, senza `blocca`\)/);
-  assert.ok(d.opzioni.every((o) => !/^nessuno$/i.test(o.pro)), 'nessun «Nessuno» nel modello');
-  assert.match(d.notePerAgenti, /il messaggio esatto/);
-  assert.match(piatto(pezzo), /tieni quelle che per questo guasto hanno un pro vero/);
-});

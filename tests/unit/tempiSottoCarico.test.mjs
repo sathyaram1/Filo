@@ -1,6 +1,6 @@
 // Sentinella (#943): negli unit test il tempo di un lavoro sincrono non si confronta con millisecondi fissi, perché gli
 // unit girano in parallelo e su una macchina carica la soglia cade senza che il codice sia cambiato. Si chiede a
-// costoInUnita (tests/helpers/tempoRelativo.mjs); racconto in patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md.
+// costoInUnita (tests/helpers/tempoRelativo.mjs).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

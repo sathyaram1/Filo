@@ -5,7 +5,16 @@
 (function (global) {
   'use strict';
 
-  const VOCI = ['ora', 'batteria', 'rete', 'bluetooth', 'volume'];
+  // Le voci del computer nella home, l'unico elenco (#2781.1): la griglia, le Preferenze, la pagina e la chat le prendono
+  // da qui, nomi a parole compresi. L'ordine è quello in cui prendono posto nella griglia. `dalComputer`: la legge il main.
+  const CATALOGO = Object.freeze([
+    { id: 'ora', titolo: 'Ora', detto: "l'ora", icona: 'timer', dalComputer: false, nomi: ['ora', 'orologio', 'data e ora'] },
+    { id: 'rete', titolo: 'Rete', detto: 'la rete', icona: 'wifi', dalComputer: true, nomi: ['rete', 'wifi', 'wi-fi', 'internet', 'connessione'] },
+    { id: 'bluetooth', titolo: 'Bluetooth', detto: 'il Bluetooth', icona: 'bluetooth', dalComputer: true, nomi: ['bluetooth'] },
+    { id: 'volume', titolo: 'Volume', detto: 'il volume', icona: 'volume', dalComputer: true, nomi: ['volume', 'audio'] },
+    { id: 'batteria', titolo: 'Batteria', detto: 'la batteria', icona: 'battery', dalComputer: true, nomi: ['batteria'] },
+  ].map((v) => Object.freeze({ ...v, nomi: Object.freeze(v.nomi) })));
+  const VOCI = Object.freeze(CATALOGO.map((v) => v.id));
   // Un SSID sta in 32 byte; un nome Bluetooth arriva a 248. Oltre, il taglio si vede.
   const NOME_MAX = 64;
   const DISPOSITIVI_MAX = 30;
@@ -13,6 +22,13 @@
   const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto',
     'settembre', 'ottobre', 'novembre', 'dicembre'];
+
+  // «al 25%», ma «allo 0%» e «all'8%», «all'11%», «all'80%»: l'articolo si legge col numero detto a voce.
+  function alPercento(n) {
+    const s = String(n);
+    if (s === '0') return 'allo 0%';
+    return /^(1|8|11|8\d)$/.test(s) ? `all'${s}%` : `al ${s}%`;
+  }
 
   // Il nome di una rete o di un dispositivo lo sceglie chi la gestisce: niente caratteri invisibili né a capo.
   function pulisciNome(v) {
@@ -43,7 +59,9 @@
     return { online: true, tipo, nome: tipo === 'wifi' ? pulisciNome(r.nome) : null };
   }
 
+  // `acceso: null`: c'è un Bluetooth ma il sistema non dice se è acceso («Unknown» di Windows): non è spento.
   function normalizzaBluetooth(b) {
+    if (b && typeof b === 'object' && b.acceso === null) return { acceso: null, dispositivi: null };
     if (!b || typeof b !== 'object' || typeof b.acceso !== 'boolean') return null;
     if (!b.acceso) return { acceso: false, dispositivi: [] };
     let lista = b.dispositivi;
@@ -95,6 +113,8 @@
     return {
       testo: ore,
       hover: giorno,
+      // Sotto l'orologio della griglia (#2781): «dom 29».
+      breve: `${GIORNI[d.getDay()].slice(0, 3)} ${d.getDate()}`,
       icona: null,
       dettaglio: [`${giorno.charAt(0).toUpperCase()}${giorno.slice(1)} ${d.getFullYear()}`, `Ore ${ore}`],
       copia: `${giorno} ${d.getFullYear()}, ore ${ore}`,
@@ -113,14 +133,15 @@
       icona: b.inCarica ? 'batteryCharging' : b.collegata ? 'batteryPlugged' : 'battery',
       livello: b.livello,
       bassa: !b.collegata && b.livello <= 15,
-      dettaglio: [`Batteria al ${b.livello}%`, `${frase.charAt(0).toUpperCase()}${frase.slice(1)}`],
-      copia: `Batteria al ${b.livello}%, ${frase}`,
+      dettaglio: [`Batteria ${alPercento(b.livello)}`, `${frase.charAt(0).toUpperCase()}${frase.slice(1)}`],
+      copia: `Batteria ${alPercento(b.livello)}, ${frase}`,
     };
   }
 
   function descriviRete(r, w) {
-    if (!r) {
-      // Senza lettura della rete, la radio spenta basta a dirlo: il tasto per riaccenderla deve restare raggiungibile.
+    // Senza lettura della rete, la radio spenta basta a dirlo: il tasto per riaccenderla deve restare raggiungibile. Lo
+    // stesso col Wi-Fi spento dopo la rete letta (un comando): collegati al Wi-Fi non si è più (#1696.1).
+    if (!r || (r.online && r.tipo === 'wifi' && w && w.acceso === false)) {
       if (w && w.acceso === false) return { testo: '', hover: 'Wi-Fi spento', icona: 'wifiOff', offline: false, spento: true, wifi: false, dettaglio: ['Wi-Fi spento'], copia: 'Wi-Fi spento' };
       return null;
     }
@@ -165,15 +186,20 @@
       livello: v.livello,
       muto: v.muto,
       spento: v.muto,
-      dettaglio: v.muto ? [`Volume al ${v.livello}%`, 'Muto'] : [`Volume al ${v.livello}%`],
-      copia: v.muto ? `Volume al ${v.livello}%, muto` : `Volume al ${v.livello}%`,
+      dettaglio: v.muto ? [`Volume ${alPercento(v.livello)}`, 'Muto'] : [`Volume ${alPercento(v.livello)}`],
+      copia: v.muto ? `Volume ${alPercento(v.livello)}, muto` : `Volume ${alPercento(v.livello)}`,
     };
   }
 
-  function descriviBluetooth(b) {
+  // `vecchio`: l'ultima lettura ha più di due giri e il lettore la sta rifacendo; né acceso né spento finché non arriva.
+  function descriviBluetooth(b, vecchio = false) {
     if (!b) return null;
+    if (vecchio || b.acceso === null) {
+      const riga = vecchio ? 'Leggo lo stato del Bluetooth…' : 'Il sistema non dice se il Bluetooth è acceso';
+      return { testo: '', hover: vecchio ? 'Bluetooth: leggo lo stato' : 'Bluetooth', breve: 'Bluetooth', icona: 'bluetooth', spento: false, ignoto: true, leggendo: vecchio, dettaglio: [riga], copia: riga };
+    }
     if (!b.acceso) {
-      return { testo: '', hover: 'Bluetooth spento', icona: 'bluetoothOff', spento: true, dettaglio: ['Bluetooth spento'], copia: 'Bluetooth spento' };
+      return { testo: '', hover: 'Bluetooth spento', breve: 'Spento', icona: 'bluetoothOff', spento: true, dettaglio: ['Bluetooth spento'], copia: 'Bluetooth spento' };
     }
     const lista = b.dispositivi;
     let righe;
@@ -191,6 +217,7 @@
     return {
       testo: lista && lista.length ? String(lista.length) : '',
       hover: 'Bluetooth acceso',
+      breve: lista && lista.length ? `${lista.length} ${lista.length === 1 ? 'collegato' : 'collegati'}` : 'Acceso',
       icona: 'bluetooth',
       spento: false,
       dettaglio: righe,
@@ -198,30 +225,48 @@
     };
   }
 
+  // Le radio che il main dà come lette più di due giri fa (`stato.vecchio`, statoSistema.js): non si dicono accese né spente.
+  const vecchie = (stato) => (stato && Array.isArray(stato.vecchio) ? stato.vecchio : []);
+
   // Le voci della home: null dove il dato manca, e la voce non compare.
   function descrivi(stato, adesso = new Date()) {
     const s = normalizza(stato);
+    const v = vecchie(stato);
     return {
       ora: descriviOra(adesso),
       batteria: descriviBatteria(s.batteria),
-      rete: descriviRete(s.rete, s.wifi),
-      bluetooth: descriviBluetooth(s.bluetooth),
+      rete: descriviRete(s.rete, v.includes('wifi') ? null : s.wifi),
+      bluetooth: descriviBluetooth(s.bluetooth, v.includes('bluetooth')),
       volume: descriviVolume(s.volume),
     };
   }
 
   // Le righe del prompt: `righe` sono parole di Filo, `nomi` li sceglie chi gestisce la rete o il dispositivo e
-  // vanno recintati da chi compone il prompt.
-  function righePrompt(stato) {
+  // vanno recintati da chi compone il prompt. `solo`: la sola 'batteria', 'rete' o 'bluetooth', così una domanda sulla
+  // batteria non fa entrare nomi scelti da altri.
+  function righePrompt(stato, { solo = '' } = {}) {
     const s = normalizza(stato);
     const righe = [];
     const nomi = [];
-    const b = s.batteria;
-    if (!b) righe.push('Batteria: nessuna (computer fisso, o il sistema non la dice).');
-    else if (b.inCarica) righe.push(`Batteria: ${b.livello}%, in carica.`);
-    else if (b.collegata) righe.push(`Batteria: ${b.livello}%, collegata alla corrente (non in carica).`);
-    else righe.push(`Batteria: ${b.livello}%, non collegata alla corrente.`);
-    const r = s.rete;
+    const con = (voce) => !solo || solo === voce;
+    if (con('batteria')) righe.push(rigaBatteria(s.batteria));
+    // #2407 — quanto dura, stimato dal main: «quanto mi dura?» si risponde da qui, senza un'azione.
+    if (s.batteria && con('batteria') && typeof stato.batteriaDurata === 'string' && stato.batteriaDurata) righe.push(`Durata: ${stato.batteriaDurata}.`);
+    if (con('rete')) righeRete(s, righe, nomi);
+    if (con('bluetooth')) righeBluetooth(s.bluetooth, righe, nomi);
+    if (s.wifi && con('rete')) righe.push(`Wi-Fi: ${s.wifi.acceso ? 'acceso' : 'spento'}.`);
+    if (!solo) righe.push(s.volume ? `Volume: ${s.volume.livello}%${s.volume.muto ? ', in muto' : ''}.` : 'Volume: il sistema non lo dice.');
+    return { righe, nomi };
+  }
+
+  function rigaBatteria(b) {
+    if (!b) return 'Batteria: nessuna (computer fisso, o il sistema non la dice).';
+    if (b.inCarica) return `Batteria: ${b.livello}%, in carica.`;
+    if (b.collegata) return `Batteria: ${b.livello}%, collegata alla corrente (non in carica).`;
+    return `Batteria: ${b.livello}%, non collegata alla corrente.`;
+  }
+
+  function righeRete({ rete: r }, righe, nomi) {
     if (!r) righe.push('Rete: il sistema non lo dice.');
     else if (!r.online) righe.push('Rete: OFFLINE, il computer non è collegato a nessuna rete.');
     else if (r.tipo === 'wifi') {
@@ -229,8 +274,11 @@
       if (r.nome) nomi.push(`Rete Wi-Fi: ${r.nome}`);
     } else if (r.tipo === 'cavo') righe.push('Rete: collegato via cavo.');
     else righe.push('Rete: collegato.');
-    const bt = s.bluetooth;
+  }
+
+  function righeBluetooth(bt, righe, nomi) {
     if (!bt) righe.push('Bluetooth: nessun adattatore (o il sistema non lo dice).');
+    else if (bt.acceso === null) righe.push('Bluetooth: c\'è, ma il sistema non dice se è acceso.');
     else if (!bt.acceso) righe.push('Bluetooth: spento.');
     else if (bt.dispositivi === null) righe.push('Bluetooth: acceso (quali dispositivi sono collegati il sistema non lo dice).');
     else if (!bt.dispositivi.length) righe.push('Bluetooth: acceso, nessun dispositivo collegato.');
@@ -241,11 +289,6 @@
       const resto = n > DISPOSITIVI_MAX ? ` e altri ${n - DISPOSITIVI_MAX}` : '';
       nomi.push(`Dispositivi Bluetooth collegati: ${elenco}${resto}`);
     }
-    if (s.wifi) righe.push(`Wi-Fi: ${s.wifi.acceso ? 'acceso' : 'spento'}.`);
-    const v = s.volume;
-    if (!v) righe.push('Volume: il sistema non lo dice.');
-    else righe.push(`Volume: ${v.livello}%${v.muto ? ', in muto' : ''}.`);
-    return { righe, nomi };
   }
 
   // Le voci che l'utente tiene nella home (Preferenze, chat, tasto destro): senza scelta, tutte.
@@ -256,5 +299,57 @@
     return out;
   }
 
-  global.SN_SISTEMA = { VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome };
+  // I nomi che un esito di VOLUME, BLUETOOTH, WIFI o LEGGI_COMPUTER fa leggere al modello senza che li abbia chiesti
+  // (l'elenco, i candidati di un nome ambiguo, i dispositivi nuovi e le reti nuove in vista, chi suona di #2406, chi è
+  // collegato): una regola per le uscite e per l'autonomia (#2305). Il nome di un collegamento è quello chiesto.
+  function nomiLetti(out) {
+    const o = out && typeof out === 'object' ? out : {};
+    const di = (l) => (Array.isArray(l) ? l.map((x) => x && (x.alModello || x.nome)) : []);
+    const nudi = (l) => (Array.isArray(l) ? l : []);
+    const audio = o.audio || {};
+    const consuma = o.consumi && Array.isArray(o.consumi.righe) ? o.consumi.righe.filter((x) => x && (x.tipo === 'programma' || x.tipo === 'scheda')) : [];
+    return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...di(audio.uscite), ...di(audio.ingressi), ...di(audio.programmi), ...di(consuma),
+      ...nudi(o.candidati), ...nudi(o.trovati), ...nudi(o.nomi)]
+      .filter((n) => typeof n === 'string' && n.trim());
+  }
+
+  // #3234 — la lettura di un elenco, a parole: la stessa frase nella ricevuta della conferma, nel diario e per il modello.
+  const FRASI_LETTO =Object.freeze({
+    wifi: 'Lette le reti Wi-Fi conosciute e quelle in vista',
+    bluetooth: 'Letti i dispositivi Bluetooth abbinati',
+    cerca: 'Cercati i dispositivi Bluetooth nuovi',
+  });
+
+  // Le scelte dell'utente sui dispositivi e sulle reti, dal valore salvato: `bluetoothPreferiti` (indirizzi), e
+  // `bluetoothNomi` o `wifiNomi` (indirizzo o rete → nome dato). Chi le usa, main o pagine, le legge da qui (#2395.1).
+  function preferitiBluetooth(v) {
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x) : [];
+  }
+  function nomiDati(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    return Object.fromEntries(Object.entries(v).filter(([k, n]) => k && typeof n === 'string' && n.trim()));
+  }
+
+  // Il codice di abbinamento Bluetooth (#2396.1): quali richieste del dispositivo si mostrano nella home (confermare,
+  // scrivere, mostrare) e che forma ha un codice scritto. Lo stesso per chi parla col sistema e per chi lo chiede.
+  const CODICE_BT = Object.freeze({ CONFERMA: 'ConfirmPinMatch', SCRIVI: 'ProvidePin', MOSTRA: 'DisplayPin', MAX: 16 });
+  const codiceDaMostrare = (tipo) => [CODICE_BT.CONFERMA, CODICE_BT.SCRIVI, CODICE_BT.MOSTRA].includes(tipo);
+  // → il codice ripulito, o null se non può essere un codice.
+  function codiceScritto(v) {
+    const pin = String(v == null ? '' : v).trim();
+    return pin.length <= CODICE_BT.MAX && /^[0-9A-Za-z]+$/.test(pin) ? pin : null;
+  }
+
+  // Da dove vengono quei nomi, come lo dicono le uscite; null per un'azione che non è del computer.
+  const FONTI_NOMI = Object.freeze({
+    VOLUME: 'dai nomi di chi suona e delle uscite audio', BLUETOOTH: 'dai nomi di reti e dispositivi', WIFI: 'dai nomi di reti e dispositivi',
+    BATTERIA: 'dai nomi di programmi e schede',
+    LEGGI_COMPUTER: 'dai nomi di reti e dispositivi',
+  });
+  const fonteNomi = (tipo) => FONTI_NOMI[String(tipo || '').toUpperCase()] || null;
+
+  global.SN_SISTEMA = {
+    CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, fonteNomi,
+    FRASI_LETTO, preferitiBluetooth, nomiDati, CODICE_BT, codiceDaMostrare, codiceScritto,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

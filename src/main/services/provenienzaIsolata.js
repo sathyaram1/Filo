@@ -58,6 +58,7 @@ function codiceThread() {
     const jpeg = fs.readFileSync(DECODIFICA_JPEG, 'utf8');
     codice = [
       condiviso('provenienzaImmagine.js'),
+      condiviso('misureImmagine.js'),
       condiviso('marchiInvisibili.js'),
       `const decodificaJpeg = (function () { const module = { exports: {} };\n${jpeg}\n;return module.exports; })();`,
       CORPO_THREAD,

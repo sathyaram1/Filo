@@ -107,6 +107,17 @@ test('interrotta da fuori si ferma, anche mentre aspetta di riprovare', async ()
   assert.ok(Date.now() - t0 < 2000, 'l\'attesa si rompe con l\'interruzione');
 });
 
+test('un errore definitivo ferma subito anche chi stava aspettando di riprovare (#2962)', async () => {
+  const t0 = Date.now();
+  const r = await esegui(['a', 'b'], async (x) => {
+    if (x === 'a') throw errore(503);
+    await ritardo(20);
+    throw errore(401);
+  }, { parallelo: 2, classifica, attesa: () => 10000 });
+  assert.equal(r.fermo.status, 401);
+  assert.ok(Date.now() - t0 < 2000, `fermata dopo ${Date.now() - t0} ms: l'attesa di «a» non si è rotta`);
+});
+
 test('l\'attesa predefinita segue quella chiesta dal server, con un tetto', () => {
   const { attesaPredefinita, ATTESA_MAX_MS } = globalThis.SN_CODA_ADATTIVA;
   assert.ok(attesaPredefinita(1, { retryAfterMs: 2000 }) >= 2000);

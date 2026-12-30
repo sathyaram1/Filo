@@ -142,7 +142,7 @@ function matchTokens(host, ids, classes) { return matchTokensIn(list, host, ids,
 
 function cacheFile() {
   let base = '';
-  try { base = require('electron').app.getPath('userData'); } catch (_) { base = process.env.FILO_USER_DATA || '.'; }
+  try { base = require('electron').app.getPath('userData'); } catch (_) { base = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') || '.'; }
   return path.join(base, 'adblock', 'cookie-banners.json');
 }
 
@@ -216,7 +216,7 @@ function refresh({ force = false } = {}) {
 }
 
 function offline() {
-  return process.env.NODE_ENV === 'test' || !!process.env.FILO_SMOKE;
+  return process.env.NODE_ENV === 'test' || !!require('../variabiliDiProva').variabileDiProva('FILO_SMOKE');
 }
 
 // Un giro fallito si ritenta a tempo finché la lista serve: vedi retryList.js.

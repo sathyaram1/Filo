@@ -16,7 +16,7 @@
 // verifica di idempotenza (il secondo avvio non deve duplicare nulla).
 
 import { test, expect } from '@playwright/test';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

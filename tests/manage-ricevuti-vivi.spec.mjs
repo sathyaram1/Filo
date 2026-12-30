@@ -59,7 +59,8 @@ async function ilServerScrive(page, id, campi) {
 
 const ids = (page) => page.locator('#mgList .mg-item').evaluateAll((els) => els.map((e) => e.dataset.id));
 
-test('una pratica fermata al cancello arriva nei Ricevuti da sola, in cima anche con l\'ordine per numero', async ({ openTab }) => {
+// Un lavoro fermo al cancello aspetta l'owner: arriva in Aspettano (#3114), non nei Ricevuti.
+test('una pratica fermata al cancello arriva in Aspettano da sola, anche con l\'ordine per numero', async ({ openTab }) => {
   const docs = [
     fb('f716', 716, 'design'), fb('f709', 709, 'design'), fb('f653', 653, 'design', { statusReason: 'clarify' }),
     fb('f597', 597, 'design', { statusReason: 'loop' }), fb('f530', 530, 'design'),
@@ -68,26 +69,27 @@ test('una pratica fermata al cancello arriva nei Ricevuti da sola, in cima anche
   ];
   const page = await apri(openTab, docs);
   // L'ordine salvato dall'owner: per numero, recenti prima.
-  await page.evaluate(() => { window.__mgTest.setSortMode('num'); window.__mgTest.setTab('inbox'); });
-  await expect.poll(() => ids(page)).toEqual(['f716', 'f709', 'f653', 'f597', 'f530', 'f503']);
+  await page.evaluate(() => { window.__mgTest.setSortMode('num'); window.__mgTest.setTab('waiting'); });
+  await expect.poll(() => ids(page)).toEqual(['f503']);
   await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(1)');
+  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(5)');
 
   await ilServerScrive(page, 'f515', { status: 'design', statusReason: 'l5' });
 
-  // Senza ricaricare: in cima (la fusione ferma è una decisione che aspetta
-  // l'owner), segnata come arrivata, e la sezione In coda si svuota.
-  await expect.poll(() => ids(page), { timeout: 10_000 }).toEqual(['f515', 'f716', 'f709', 'f653', 'f597', 'f530', 'f503']);
+  // Senza ricaricare: segnata come arrivata, e la Fila si svuota; i Ricevuti non cambiano.
+  await expect.poll(() => ids(page), { timeout: 10_000 }).toEqual(['f515', 'f503']);
   const arrivata = page.locator('.mg-item[data-id="f515"]');
   await expect(arrivata).toHaveClass(/mg-item--fusione/);
   await expect(arrivata).toHaveClass(/mg-item--arrivata/);
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveClass(/mg-tab--arrivi/);
+  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveClass(/mg-tab--arrivi/);
   await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(0)');
+  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(5)');
   expect(await page.evaluate(() => window.__nonRicaricata)).toBe(true);
 
   // Aperta, l'arrivo è visto: il segno se ne va.
   await arrivata.click();
   await expect(arrivata).not.toHaveClass(/mg-item--arrivata/);
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).not.toHaveClass(/mg-tab--arrivi/);
+  await expect(page.locator('.mg-tab[data-tab="waiting"]')).not.toHaveClass(/mg-tab--arrivi/);
 });
 
 test('arrivata In coda: il punto sta nella riga del titolo, che resta all\'altezza delle altre schede', async ({ openTab }) => {
@@ -141,9 +143,10 @@ test('in secondo piano, ridotta a icona o nascosta non legge; tornando in vista 
   // Da qui in poi il ritmo è di minuti: se il cambio si vede in pochi secondi,
   // lo ha portato il rientro.
   await page.evaluate(() => window.__mgTest.setLiveTiming({ pollMs: 10 * 60 * 1000 }));
-  await ilServerScrive(page, 'f515', { status: 'design', statusReason: 'l5' });
+  // Torna da decidere (un L5 andrebbe in Aspettano, #3114): arriva nei Ricevuti.
+  await ilServerScrive(page, 'f515', { status: 'design', statusReason: 'clarify' });
   await shell.evaluate((id) => window.filoShell.tabs.activate(id), gestione);
-  await expect.poll(() => ids(page), { timeout: 4000 }).toEqual(['f515', 'f716']);
+  await expect.poll(async () => (await ids(page)).sort(), { timeout: 4000 }).toEqual(['f515', 'f716']);
 
   await fuoriVistaERitorno(page, {
     esci: () => riduciAIcona(app),

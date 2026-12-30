@@ -5,6 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
 import { GESTIONE, apriScheda, ricaricaSu } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = 'tests/.shots';
 
@@ -32,6 +33,8 @@ async function mainFinto(app) {
         C.registraAzione(o, 'new-tab', { visto: 300, fine: 1500 });
         C.registraAzione(o, 'new-tab', { visto: 300, fine: 1500 });
         C.registraImpostazione(o, 'theme', 'dark', 'mano');
+        C.registraImpostazione(o, 'autonomia.livello', 'default', 'mano');
+        C.registraIntervista(o, 'autonomia', 'default');
       }));
     }
     for (let i = 0; i < 3; i++) {
@@ -107,8 +110,10 @@ test('le copie attive per giorno e per ora, le attese e le impostazioni: sotto l
     await page.locator('#mgCtFinestra .mg-chip[data-preset="7"]').click();
     await expect(page.locator('#mgCtDati')).toBeVisible({ timeout: 15_000 });
 
-    // Le copie: sei ieri, tre tre giorni fa (che non si contano a numero); a cavallo di due mesi una copia conta due volte.
-    await expect(page.locator('#mgCtTotale b')).toHaveText(atteso.stessoMese ? '6' : '9');
+    // Le copie: sei ieri, tre tre giorni fa (che non si contano a numero); a cavallo di due mesi una copia conta due volte,
+    // e il 2 e il 3 di ogni mese ieri e tre giorni fa stanno in due mesi.
+    const copie = atteso.stessoMese ? 6 : 9;
+    await expect(page.locator('#mgCtTotale b')).toHaveText(String(copie));
     const colonne = page.locator('#mgCtPeriodi .mg-ct-col');
     await expect(colonne).toHaveCount(7);
     await expect(colonne.nth(5)).toHaveAttribute('title', `${breve(atteso.ieri)}: 6 copie`);
@@ -130,7 +135,7 @@ test('le copie attive per giorno e per ora, le attese e le impostazioni: sotto l
     // Le attese: «Apri una nuova scheda» si mostra; «Ricarica la pagina» (tre copie) sta fra le voci sotto soglia.
     const nuova = riga(page, 'azioni', 'Apri una nuova scheda');
     await expect(nuova.locator('td').nth(1)).toHaveText('15');
-    await expect(nuova.locator('td').nth(1)).toHaveAttribute('title', '15 da 6 copie');
+    await expect(nuova.locator('td').nth(1)).toHaveAttribute('title', `15 da ${copie} copie`);
     await expect(nuova.locator('.mg-ct-fascia').first()).toHaveAttribute('title', 'fino a 0,5 s: 15');
     await expect(nuova.locator('.mg-ct-fascia--sotto')).toHaveCount(12);
     await expect(riga(page, 'azioni', 'Ricarica la pagina')).toHaveCount(0);
@@ -152,6 +157,11 @@ test('le copie attive per giorno e per ora, le attese e le impostazioni: sotto l
     await expect(tema.locator('td').nth(3)).toHaveText('6');
     await expect(tema.locator('td').nth(4)).toHaveText('meno di 5');
     expect(await page.locator('#panel-contatori').innerHTML()).not.toMatch(/c0ffee/);
+    // Il livello d'autonomia col nome delle Preferenze, mai con l'id salvato (#1462.2).
+    await expect(riga(page, 'impostazioni', 'Quanto Filo fa da solo').locator('.mg-ct-chip')).toHaveText(['Normale 6']);
+    await expect(riga(page, 'intervista', 'Quanto vuole che Filo faccia da solo').locator('.mg-ct-chip')).toHaveText(['Normale 6']);
+    await expect(blocco(page, 'impostazioni')).not.toContainText('default');
+    await expect(blocco(page, 'intervista')).not.toContainText('default');
 
     // Una riga si apre sul suo andamento (clic, Invio, tasto destro) ed Esc la chiude.
     await nuova.click();
@@ -165,8 +175,11 @@ test('le copie attive per giorno e per ora, le attese e le impostazioni: sotto l
     await page.keyboard.press('Enter');
     await expect(andamento).toHaveCount(1);
     await nuova.click({ button: 'right' });
-    await expect(page.locator('.mg-ctxmenu .sn-select-option')).toHaveText(['Nascondi l’andamento', 'Copia la riga', 'Copia la tabella', 'Rileggi']);
-    await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Copia la riga' }).click();
+    // A icone (#2555): le stesse voci, ogni icona seguita dalle varianti del suo verbo.
+    const menu = menuDi(page);
+    await expect(menu.principale).toBeVisible();
+    expect(await menu.vociScritte()).toEqual(['Nascondi l’andamento', 'Copia la riga', 'Copia la tabella', 'Rileggi']);
+    await menu.scegli('Copia la riga');
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toMatch(/^Apri una nuova scheda\t15\tfino a 0,5 s: 15, fino a 1 s: meno di 5/);
     // Una riga sotto soglia non si apre: niente andamento, né dal clic né dal menu.
     await altre.click();
@@ -174,9 +187,12 @@ test('le copie attive per giorno e per ora, le attese e le impostazioni: sotto l
     await ricarica.click();
     await expect(blocco(page, 'azioni').locator('.mg-ct-andamento')).toHaveCount(1);
     await ricarica.click({ button: 'right' });
-    await expect(page.locator('.mg-ctxmenu .sn-select-option')).toHaveText(['Copia la riga', 'Copia la tabella', 'Rileggi']);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.mg-ctxmenu')).toHaveCount(0);
+    await expect(menu.principale).toBeVisible();
+    expect(await menu.vociScritte()).toEqual(['Copia la riga', 'Copia la tabella', 'Rileggi']);
+    // Un Esc solo: un secondo arriverebbe alla pagina e chiuderebbe l'andamento. A menu aperto il tasto è del menu, che
+    // sta nello strato sopra la scheda (#1055.1).
+    await menu.tastiera.press('Escape');
+    await expect(menu.pannelli).toHaveCount(0);
     await expect(blocco(page, 'azioni').locator('.mg-ct-andamento')).toHaveCount(1);
 
     // I filtri non rileggono: la stessa finestra è già in mano al main.
@@ -192,7 +208,7 @@ test('le copie attive per giorno e per ora, le attese e le impostazioni: sotto l
     await scegli(page, 'mgCtSistema', 'mac');
     await expect(page.locator('#mgCtTotale b')).toHaveText('meno di 5');
     await scegli(page, 'mgCtSistema', '');
-    await expect(page.locator('#mgCtTotale b')).toHaveText(atteso.stessoMese ? '6' : '9');
+    await expect(page.locator('#mgCtTotale b')).toHaveText(String(copie));
     expect(await letture(app)).toBe(prima);
     // «Rileggi» sì.
     await page.locator('#mgCtRileggi').click();

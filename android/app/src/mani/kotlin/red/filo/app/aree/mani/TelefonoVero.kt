@@ -1,0 +1,215 @@
+package red.filo.app.aree.mani
+
+import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Rect
+import android.media.AudioManager
+import android.os.Bundle
+import android.text.InputType
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
+import kotlin.coroutines.resume
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+
+private const val SISTEMA = "com.android.systemui"
+
+/**
+ * Gli occhi e le mani su Android. Fuori da un compito ([collega], [scollega]) non chiede niente e non riceve niente. Tocca
+ * solo con le azioni degli elementi, mai a coordinate: per questo ogni tocco sullo schermo è della persona.
+ */
+@RequiresApi(34)
+internal class TelefonoVero(private val servizio: AccessibilityService, private val apriApp: (String) -> Boolean) : Telefono {
+    private val audio = servizio.getSystemService(AudioManager::class.java)
+    private val blocco = servizio.getSystemService(KeyguardManager::class.java)
+    private val aiuti = servizio.getSystemService(AccessibilityManager::class.java)
+    @Volatile private var ascolta: ((Interruzione) -> Unit)? = null
+    val collegato get() = ascolta != null
+
+    private val schermo = object : BroadcastReceiver() {
+        override fun onReceive(contesto: Context, intent: Intent) { ascolta?.invoke(Interruzione.SCHERMO) }
+    }
+    private val chiamate = AudioManager.OnModeChangedListener(::chiamata)
+
+    private fun chiamata(modo: Int) {
+        if (modo != AudioManager.MODE_NORMAL) ascolta?.invoke(Interruzione.CHIAMATA)
+    }
+
+    override fun collega(alSuccedere: (Interruzione) -> Unit) {
+        ascolta = alSuccedere
+        ContextCompat.registerReceiver(servizio, schermo, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+        audio.addOnModeChangedListener(servizio.mainExecutor, chiamate)
+        chiamata(audio.mode)
+        // Con la lettura dello schermo i tocchi arrivano come gesti, e la striscia non li vede: solo quel segnale, senza testo.
+        if (aiuti.isTouchExplorationEnabled) eventi(AccessibilityEvent.TYPE_TOUCH_INTERACTION_START)
+    }
+
+    override fun scollega() {
+        if (ascolta == null) return
+        ascolta = null
+        runCatching { servizio.unregisterReceiver(schermo) }
+        runCatching { audio.removeOnModeChangedListener(chiamate) }
+        eventi(0)
+        // Android tiene una copia delle ultime schermate lette: finito il compito non deve restare neanche quella.
+        servizio.clearCache()
+    }
+
+    private fun eventi(quali: Int) {
+        servizio.serviceInfo = servizio.serviceInfo?.apply { eventTypes = quali } ?: return
+    }
+
+    override fun davanti(): Davanti? {
+        if (!collegato) return null
+        if (blocco.isKeyguardLocked) return Davanti(SISTEMA, -1)
+        val finestra = finestraDavanti() ?: return null
+        val pacchetto = finestra.getRoot(0)?.packageName?.toString() ?: if (finestra.type == AccessibilityWindowInfo.TYPE_SYSTEM) SISTEMA else return null
+        return Davanti(pacchetto, finestra.id)
+    }
+
+    /** Quella che riceve i tasti: con due app sullo schermo è una sola, e una tendina o una domanda di Android la prendono loro. */
+    private fun finestraDavanti(): AccessibilityWindowInfo? = servizio.windows
+        .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION || it.type == AccessibilityWindowInfo.TYPE_SYSTEM }
+        .let { f -> f.find { it.isFocused } ?: f.find { it.isActive && it.type == AccessibilityWindowInfo.TYPE_APPLICATION } }
+
+    override suspend fun leggi(davanti: Davanti, vivo: () -> Unit): Contenuto {
+        when (protetta(davanti.finestra)) {
+            true -> return Contenuto.Protetto
+            null -> return Contenuto.NonSiLegge
+            false -> vivo()
+        }
+        // Senza eventi la copia di Android non si aggiorna da sé.
+        servizio.clearCache()
+        val radice = finestraDavanti()?.takeIf { it.id == davanti.finestra }?.root ?: return Contenuto.NonSiLegge
+        if (radice.packageName?.toString() != davanti.pacchetto) return Contenuto.NonSiLegge
+        val conta = Conta(vivo)
+        return Contenuto.Aperto(conta.albero(radice, 0), conta.tagliato)
+    }
+
+    private class Conta(private val vivo: () -> Unit) {
+        private var quanti = 0
+        var tagliato = false
+
+        fun albero(n: AccessibilityNodeInfo, sotto: Int): Grezzo {
+            vivo()
+            quanti++
+            val figli = ArrayList<Grezzo>(n.childCount)
+            for (i in 0 until n.childCount) {
+                if (quanti >= TROPPI || sotto >= PROFONDO) { tagliato = true; break }
+                val f = n.getChild(i) ?: continue
+                if (f.isVisibleToUser) figli += albero(f, sotto + 1)
+            }
+            return grezzo(n, figli)
+        }
+    }
+
+    /**
+     * Android non dice a un servizio se una finestra è protetta: lo dice solo negandole la fotografia. L'immagine, quando
+     * arriva, si butta senza guardarla. → nullo se non lo si riesce a sapere, e allora non si legge.
+     */
+    private suspend fun protetta(finestra: Int): Boolean? {
+        repeat(PROVE) {
+            val esito = suspendCancellableCoroutine { fatto ->
+                servizio.takeScreenshotOfWindow(finestra, servizio.mainExecutor, object : AccessibilityService.TakeScreenshotCallback {
+                    override fun onSuccess(foto: AccessibilityService.ScreenshotResult) {
+                        foto.hardwareBuffer.close()
+                        if (fatto.isActive) fatto.resume(0)
+                    }
+
+                    override fun onFailure(errore: Int) {
+                        if (fatto.isActive) fatto.resume(errore)
+                    }
+                })
+            }
+            when (esito) {
+                0 -> return false
+                AccessibilityService.ERROR_TAKE_SCREENSHOT_SECURE_WINDOW -> return true
+                // Android ne concede una ogni terzo di secondo.
+                AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT -> delay(INTERVALLO)
+                else -> return null
+            }
+        }
+        return null
+    }
+
+    override fun fai(elemento: Grezzo, gesto: Gesto): Riuscita {
+        val n = elemento.nodo as? AccessibilityNodeInfo ?: return Riuscita.NO
+        // La conferma è di Filo, e Filo non la può premere.
+        if (!collegato || n.packageName?.toString() == servizio.packageName) return Riuscita.NO
+        if (!n.refresh() || !n.isVisibleToUser) return Riuscita.CAMBIATO
+        val ora = grezzo(n, emptyList())
+        if (ora.testo != elemento.testo || ora.descrizione != elemento.descrizione || ora.id != elemento.id || ora.segni != elemento.segni) return Riuscita.CAMBIATO
+        val fatto = when (gesto) {
+            Gesto.Tocca -> n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            Gesto.ToccaALungo -> n.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+            is Gesto.Scrivi -> n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, gesto.testo) })
+            is Gesto.Scorri -> n.performAction(if (gesto.avanti) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+            Gesto.Indietro -> false
+        }
+        return if (fatto) Riuscita.SI else Riuscita.NO
+    }
+
+    override fun indietro() = collegato && servizio.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+
+    override fun apri(pacchetto: String) = collegato && apriApp(pacchetto)
+
+    companion object {
+        private const val TROPPI = 4_000
+        private const val PROFONDO = 80
+        private const val PROVE = 5
+        private const val INTERVALLO = 350L
+
+        private val PASSWORD = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
+
+        private fun password(tipo: Int): Boolean {
+            val variante = tipo and InputType.TYPE_MASK_VARIATION
+            return when (tipo and InputType.TYPE_MASK_CLASS) {
+                InputType.TYPE_CLASS_TEXT -> variante in PASSWORD
+                InputType.TYPE_CLASS_NUMBER -> variante == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+                else -> false
+            }
+        }
+
+        /** Di un campo password, o che l'app dichiara riservato, il testo non si chiede nemmeno. */
+        @Suppress("DEPRECATION") // isChecked: quello nuovo c'è solo da Android 16.
+        fun grezzo(n: AccessibilityNodeInfo, figli: List<Grezzo>): Grezzo {
+            val segni = buildSet {
+                if (n.isClickable) add(Segno.TOCCA)
+                if (n.isLongClickable) add(Segno.LUNGO)
+                if (n.isScrollable) add(Segno.SCORRE)
+                if (n.isEditable) add(Segno.SCRIVE)
+                if (n.isCheckable) add(Segno.SPUNTABILE)
+                if (n.isChecked) add(Segno.SPUNTATO)
+                if (!n.isEnabled) add(Segno.SPENTO)
+                if (n.isPassword || password(n.inputType)) add(Segno.PASSWORD)
+                if (n.isAccessibilityDataSensitive) add(Segno.RISERVATO)
+                if (n.isHeading) add(Segno.TITOLO)
+                if (n.isEditable && !n.isMultiLine) add(Segno.RIGA_SOLA)
+            }
+            val chiuso = Segno.PASSWORD in segni || Segno.RISERVATO in segni
+            val dove = Rect().also(n::getBoundsInScreen)
+            val suggerito = n.hintText?.toString() ?: n.text?.toString().takeIf { !chiuso && n.isShowingHintText }
+            return Grezzo(
+                classe = n.className?.toString(),
+                id = n.viewIdResourceName,
+                testo = if (chiuso || n.isShowingHintText) null else n.text?.toString(),
+                descrizione = if (Segno.RISERVATO in segni) null else n.contentDescription?.toString(),
+                suggerimento = suggerito,
+                etichetta = if (n.isEditable) n.labeledBy?.text?.toString() else null,
+                segni = segni,
+                lungo = n.maxTextLength,
+                cima = dove.top,
+                fondo = dove.bottom,
+                figli = figli,
+                nodo = n,
+            )
+        }
+    }
+}

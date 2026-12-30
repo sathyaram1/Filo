@@ -92,6 +92,16 @@ test('ricopiata apposta torna in cronologia; copiare altro (o incollarla dalla c
   assert.equal(await t.daTenere(testo('password'), 'paste'), true);
 });
 
+test('la guardia degli appunti che la rivede non la rimette; vista un\'altra copia, la sospensione finisce', async () => {
+  const a = ambiente();
+  a.appunti.t = 'password';
+  await a.apri().voceTolta(testo('password'));
+  const t = a.apri();
+  assert.equal(await t.daTenere(testo('password'), 'guardia'), false);
+  assert.equal(await t.daTenere(testo('nota'), 'guardia'), true);
+  assert.equal(await t.daTenere(testo('password'), 'guardia'), true);
+});
+
 test('svuotata: resta fuori ciò che era in cronologia ed è ancora negli appunti, testo e immagine', async () => {
   const a = ambiente();
   a.appunti.t = 'password';

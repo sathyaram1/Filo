@@ -3,7 +3,7 @@
 // menu, e il sottomenu appeso a una sua voce lo segue, o si chiude quando la voce esce dal bordo.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, nelMondoDelMenu } from './helpers/menuContestuale.mjs';
 
 const LINK = 'https://example.com/articolo-lungo';
 
@@ -47,7 +47,8 @@ async function geometria(page) {
   return menuDi(page).valuta(() => {
     const menu = document.querySelector('.sn-menu:not(.sn-menu-sub)');
     if (!menu) return { error: 'menu chiuso' };
-    const voci = menu.querySelectorAll('.sn-menu-item');
+    // Le voci a schermo: le icone rare dietro il «+» chiuso non contano, il «+» non è un'azione (#2555).
+    const voci = [...menu.querySelectorAll('.sn-menu-item:not(.sn-menu-row-overflow)')].filter((v) => v.getClientRects().length);
     const ultima = voci[voci.length - 1];
     const m = menu.getBoundingClientRect();
     const u = ultima ? ultima.getBoundingClientRect() : null;
@@ -70,6 +71,14 @@ async function attendiRientro(page) {
   }, { timeout: 5000 }).toBeLessThanOrEqual(0);
 }
 
+async function attendiUltimaVoceCliccabile(app, page) {
+  await expect.poll(() => nelMondoDelMenu(app, page, () => {
+    const voci = [...document.querySelectorAll('.sn-menu:not(.sn-menu-sub) .sn-menu-item:not(.sn-menu-row-overflow)')]
+      .filter((v) => v.getClientRects().length);
+    return voci.length > 0;
+  }), { timeout: 5000, message: 'l\'ultima voce non compare' }).toBe(true);
+}
+
 async function apriMenuSu(page, selector, opts = {}) {
   await page.locator(selector).click({ button: 'right', ...opts });
   const menu = menuDi(page).locator('.sn-menu');
@@ -79,7 +88,7 @@ async function apriMenuSu(page, selector, opts = {}) {
   return menu;
 }
 
-test('#500 la spiegazione cresce: il menu del collegamento rientra invece di farsi tagliare', async ({ openTab, testServer }) => {
+test('#500 la spiegazione cresce: il menu del collegamento rientra invece di farsi tagliare', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, paginaLink());
   const menu = await apriMenuSu(page, '#link');
 
@@ -96,8 +105,9 @@ test('#500 la spiegazione cresce: il menu del collegamento rientra invece di far
 
   // E si può davvero puntare e cliccare l'ultima voce: Playwright rifiuta di
   // agire su un elemento fuori dalla finestra, quindi questo è il test vero.
-  const ultima = menu.locator('.sn-menu-item').last();
+  const ultima = menu.locator('.sn-menu-item:not(.sn-menu-row-overflow):visible').last();
   await ultima.hover({ timeout: 3000 });
+  await attendiUltimaVoceCliccabile(app, page);
   await ultima.click({ timeout: 3000 });
   await expect(menu).toHaveCount(0);
 });
@@ -117,7 +127,7 @@ test('#500 il menu di una scheda filmato dentro un collegamento rientra a sua vo
   const g = await geometria(page);
   expect(g.menuTop).toBeGreaterThanOrEqual(0);
   if (!g.scorrevole) expect(g.ultimaBottom).toBeLessThanOrEqual(g.vh);
-  await menu.locator('.sn-menu-item').last().hover({ timeout: 3000 });
+  await menu.locator('.sn-menu-item:not(.sn-menu-row-overflow):visible').last().hover({ timeout: 3000 });
 });
 
 test('#500 se la spiegazione supera la finestra intera il menu diventa scorrevole', async ({ openTab, testServer }) => {
@@ -179,8 +189,9 @@ async function rotellaSulMenu(page, giri, passo = 200) {
     const m = document.querySelector('.sn-menu:not(.sn-menu-sub)').getBoundingClientRect();
     return { x: Math.round(m.left + m.width / 2), y: Math.round(m.top + m.height / 2) };
   });
-  await page.mouse.move(c.x, c.y);
-  for (let i = 0; i < giri; i++) await page.mouse.wheel(0, passo);
+  const { mouse } = menuDi(page);
+  await mouse.move(c.x, c.y);
+  for (let i = 0; i < giri; i++) await mouse.wheel(0, passo);
 }
 
 async function statoScorrimento(page) {
@@ -195,7 +206,7 @@ async function statoScorrimento(page) {
   return { ...menu, paginaY: await page.evaluate(() => Math.round(window.scrollY)) };
 }
 
-test('#500 letta la spiegazione fino in fondo, un giro di rotella in più non porta via il menu', async ({ openTab, testServer }) => {
+test('#500 letta la spiegazione fino in fondo, un giro di rotella in più non porta via il menu', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, paginaLunga());
   const menu = await apriMenuSu(page, '#link');
   await rendiScorrevole(page);
@@ -218,8 +229,9 @@ test('#500 letta la spiegazione fino in fondo, un giro di rotella in più non po
   await expect(menu).toBeVisible();
 
   // E l'ultima voce si raggiunge davvero, scorrendo.
-  const ultima = menu.locator('.sn-menu-item').last();
+  const ultima = menu.locator('.sn-menu-item:not(.sn-menu-row-overflow):visible').last();
   await ultima.hover({ timeout: 3000 });
+  await attendiUltimaVoceCliccabile(app, page);
   await ultima.click({ timeout: 3000 });
   await expect(menu).toHaveCount(0);
 });
@@ -230,10 +242,17 @@ test('#500 letta la spiegazione fino in fondo, un giro di rotella in più non po
 // un sottomenu appeso a lei (#975): il pannello che deve muoversi col menu.
 const conMenuDelSito = (html) => html.replace('<body ', '<body oncontextmenu="return false" ');
 
+// Un clic durante la comparsa del menu (sn-fade-in) fa scorrere a Playwright un menu già scorrevole: la freccetta
+// finisce in cima e lo scorrimento breve del test la porta giù invece che su (#2323). Una persona non scorre cliccando.
+// La «freccetta» oggi è l'icona «Menu di <sito>», e il suo sottomenu si apre col tasto destro su di lei (#2555).
 async function apriSottomenu(page, menu) {
-  const freccetta = menu.locator('.sn-menu-split-arrow').first();
+  const freccetta = menu.locator('.sn-menu-griglia [data-sn-verbo="siteMenu"]').first();
   await expect(freccetta).toBeVisible();
-  await freccetta.click();
+  await expect.poll(() => menuDi(page).valuta(() => {
+    const m = document.querySelector('.sn-menu:not(.sn-menu-sub)');
+    return m ? m.getAnimations().filter((a) => a.playState === 'running').length : -1;
+  }), { timeout: 3000, message: 'la comparsa del menu non finisce' }).toBe(0);
+  await freccetta.click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu-sub')).toBeVisible();
 }
 
@@ -241,24 +260,25 @@ async function apriSottomenu(page, menu) {
 async function ancoraEPannello(page) {
   return menuDi(page).valuta(() => {
     const menu = document.querySelector('.sn-menu:not(.sn-menu-sub)');
-    const freccetta = menu && menu.querySelector('.sn-menu-split-arrow');
+    const freccetta = menu && menu.querySelector('.sn-menu-griglia [data-sn-verbo="siteMenu"]');
     const sub = document.querySelector('.sn-menu-sub');
     return {
       menuTop: menu ? Math.round(menu.getBoundingClientRect().top) : null,
+      scorrimento: menu ? Math.round(menu.scrollTop) : null,
       ancoraTop: freccetta ? Math.round(freccetta.getBoundingClientRect().top) : null,
       pannelloTop: sub ? Math.round(sub.getBoundingClientRect().top) : null,
       pannelloAperto: !!sub,
+      // Il più in basso che il pannello può stare intero nella finestra: 8 px dal bordo.
+      pannelloMassimo: sub ? Math.round(window.innerHeight - sub.offsetHeight - 8) : null,
     };
   });
 }
 
-// Il pannello è rimasto appeso alla sua freccetta: la distanza fra i due è la
-// stessa di prima. Tolleranza di 2px, che è il subpixel dell'arrotondamento —
-// il difetto che stiamo escludendo vale decine di pixel (nella verifica: 180).
-function restaAttaccato(prima, dopo) {
-  const deriva = (dopo.pannelloTop - dopo.ancoraTop) - (prima.pannelloTop - prima.ancoraTop);
-  expect(dopo.pannelloAperto).toBe(true);
-  expect(Math.abs(deriva)).toBeLessThanOrEqual(2);
+// Il pannello è appeso alla sua freccetta: alla sua altezza, o quanto più vicino la finestra gli lascia (col menu
+// dell'icona, #2556, è più alto). 2px sono l'arrotondamento: il difetto escluso vale decine di pixel.
+function restaAttaccato(s) {
+  expect(s.pannelloAperto).toBe(true);
+  expect(Math.abs(s.pannelloTop - Math.min(s.ancoraTop, s.pannelloMassimo))).toBeLessThanOrEqual(2);
 }
 
 test('#500 la spiegazione fa scivolare il menu: il sottomenu appeso a una voce scivola con lui', async ({ openTab, testServer }) => {
@@ -276,8 +296,9 @@ test('#500 la spiegazione fa scivolare il menu: il sottomenu appeso a una voce s
   const dopo = await ancoraEPannello(page);
   // Il menu si è mosso davvero (senza, il resto non proverebbe niente)…
   expect(dopo.menuTop).toBeLessThan(prima.menuTop);
-  // …e il pannello si è mosso con lui: stessa distanza dalla freccetta di prima.
-  restaAttaccato(prima, dopo);
+  // …e il pannello si è mosso con lui.
+  restaAttaccato(prima);
+  restaAttaccato(dopo);
   expect(dopo.pannelloTop).toBeLessThan(prima.pannelloTop);
 });
 
@@ -288,6 +309,8 @@ test('#500 scorrendo un menu troppo alto il sottomenu segue la freccetta, e spar
   await apriSottomenu(page, menu);
 
   const prima = await ancoraEPannello(page);
+  // Lo scorrimento breve qui sotto è assoluto: vale solo se il menu parte da cima.
+  expect(prima.scorrimento).toBe(0);
 
   // Uno scorrimento breve: la freccetta è ancora lì, il pannello la segue.
   // (Lo scorrimento arriva come evento, quindi si aspetta invece di misurare
@@ -312,7 +335,7 @@ test('#500 scorrendo un menu troppo alto il sottomenu segue la freccetta, e spar
 // che sopravvive apposta agli eventi di scorrimento, il menu restava esatto
 // dov'era con le ultime voci fuori dal bordo.
 
-// Cambia l'altezza della finestra e aspetta che la pagina se ne accorga.
+// Cambia l'altezza della finestra e aspetta che la pagina abbia quella finale.
 // Ritorna la funzione che rimette le misure di prima.
 async function accorciaFinestra(app, page, quanto) {
   const vhPrima = await page.evaluate(() => window.innerHeight);
@@ -322,9 +345,14 @@ async function accorciaFinestra(app, page, quanto) {
     w.setBounds({ ...b, height: Math.max(240, b.height - d) });
     return b;
   }, quanto);
-  await expect
-    .poll(async () => page.evaluate(() => window.innerHeight), { timeout: 5000 })
-    .toBeLessThan(vhPrima);
+  // In GitHub l'altezza può passare per una misura di mezzo (#1794): un rientro misurato lì non dice niente.
+  let letta = null;
+  await expect.poll(async () => {
+    const vh = await page.evaluate(() => window.innerHeight);
+    const ferma = vh < vhPrima && vh === letta;
+    letta = vh;
+    return ferma;
+  }, { timeout: 5000, intervals: [200] }).toBe(true);
   return async () => {
     await app.evaluate(async ({ BrowserWindow }, b) => {
       BrowserWindow.getAllWindows().find((x) => x._filoTabs).setBounds(b);
@@ -368,8 +396,9 @@ test('#500 la finestra si accorcia sotto al menu di una selezione: il menu rient
 
     // La prova vera: Playwright rifiuta di puntare e cliccare un elemento
     // fuori dalla finestra.
-    const ultima = menu.locator('.sn-menu-item').last();
+    const ultima = menu.locator('.sn-menu-item:not(.sn-menu-row-overflow):visible').last();
     await ultima.hover({ timeout: 3000 });
+    await attendiUltimaVoceCliccabile(app, page);
     await ultima.click({ timeout: 3000 });
     await expect(menu).toHaveCount(0);
   } finally {
@@ -390,7 +419,7 @@ test('#500 la finestra si accorcia sotto al menu di un collegamento: resta apert
     const dopo = await geometria(page);
     expect(dopo.menuTop).toBeGreaterThanOrEqual(0);
     expect(dopo.menuBottom).toBeLessThanOrEqual(dopo.vh);
-    await menu.locator('.sn-menu-item').last().hover({ timeout: 3000 });
+    await menu.locator('.sn-menu-item:not(.sn-menu-row-overflow):visible').last().hover({ timeout: 3000 });
   } finally {
     await ripristina();
   }

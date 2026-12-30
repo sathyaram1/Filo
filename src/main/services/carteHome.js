@@ -24,6 +24,34 @@ function modifica(mossa) {
   return giro;
 }
 
+// I collegamenti dell'utente (#2711) sono app della griglia: dopo ogni cambio delle voci, e alla lettura per chi le
+// aveva prima che ci stessero. `voci`: quelle di src/main/services/barraSiti.js, se chi chiama le ha già.
+async function allineaCollegamenti(voci) {
+  const elenco = Array.isArray(voci) ? voci : await require('./barraSiti').leggi();
+  return modifica({ tipo: 'collegamenti', ids: elenco.map((v) => Carte().PREFISSO_COLLEGAMENTO + v.id) });
+}
+// Una voce del computer da mostrare che è finita nel «+» perché la griglia era piena prende il primo posto libero: la sua
+// impostazione è già accesa, e da sola non la sposterebbe. Vale per ogni strada che la accende (applySettingsUpdate).
+async function mostraVoce(id) {
+  const layout = await leggi();
+  if (layout.griglia.includes(id) || layout.assenti.includes(id)) return { layout, cambiato: false };
+  return modifica({ tipo: 'aggiungi', carta: id });
+}
+// Il nome di ogni collegamento per id della griglia, per chi descrive la home al modello.
+async function nomiCollegamenti() {
+  const nomi = {};
+  for (const v of await require('./barraSiti').leggi()) nomi[Carte().PREFISSO_COLLEGAMENTO + v.id] = v.nome;
+  return nomi;
+}
+// Le app che una mossa ha lasciato nel «+» (`spinte`), coi nomi che vede l'utente: le dicono la riga della chat e Filo
+// (osservazioniPerModello). L'id dice se il nome è dell'utente o di un sito, e va recintato; `mossa` segna l'app che la
+// richiesta voleva in vista (`chiesta`), che di sé non può dire «ora è fra le app».
+async function nomiSpinte(spinte, chiesta = null) {
+  if (!Array.isArray(spinte) || !spinte.length) return {};
+  const nomi = await nomiCollegamenti().catch(() => ({}));
+  return { finiteNelPiu: spinte.map((id) => ({ id, nome: Carte().titoloDi(id, nomi), ...(id === chiesta ? { mossa: true } : {}) })) };
+}
+
 // Per i contatori (#1471): la mossa, e la carta che muove (del catalogo, o il tipo di una carta di sinistra).
 function contaMossa(mossa) {
   const K = globalThis.SN_CONTATORI_MAIN;
@@ -35,4 +63,13 @@ function contaMossa(mossa) {
   } catch (_) {}
 }
 
-module.exports = { leggi, modifica };
+// In incognito il segno «già accolto» arriva dal disco per regola dello storage (#1661, #2578).
+async function primoIncontro(settings) {
+  try {
+    const K = globalThis.SN_CONST;
+    const onb = await globalThis.SN_FILO_MEMORY.getOnboarding();
+    return Carte().primoIncontro(onb, K.whyCannotServe(settings, [K.ACTIONS.FILO_DASHBOARD, K.ACTIONS.FILO_CHAT]));
+  } catch (_) { return false; }
+}
+
+module.exports = { leggi, modifica, mostraVoce,primoIncontro, allineaCollegamenti, nomiCollegamenti, nomiSpinte };

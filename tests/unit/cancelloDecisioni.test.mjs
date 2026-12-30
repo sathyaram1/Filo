@@ -89,7 +89,8 @@ test('cento richieste, un solo conto: la somma di quello che il router ha detto'
 
 test('oltre il limite di spesa non parte niente', async () => {
   impostazioni.monthlyLimitEur = 1;
-  await Costs.record({ action: ACTIONS.FILO_CHAT, provider: 'openrouter', model: 'x', usage: { costUsd: 2 }, usdToEur: 1 });
+  // Il limite conta solo la chiave propria (#591.4).
+  await Costs.record({ action: ACTIONS.FILO_CHAT, provider: 'openrouter', model: 'x', usage: { costUsd: 2, keySource: 'own' }, usdToEur: 1 });
   await assert.rejects(cancello(UNO).decideAll({ action: AZIONE, requests: richieste(3) }), { code: 'LIMIT_REACHED' });
   assert.equal(viste.length, 0);
 });
@@ -196,6 +197,22 @@ test('una richiesta che cade due volte mentre le altre sono ancora in volo non f
   const r = await cancello(UNO).decideAll({ action: AZIONE, requests: richieste(6), parallel: 3 });
   assert.equal(r.answered, 6);
   assert.equal(r.error, null);
+});
+
+// Le richieste cadono tutte insieme: ognuna, cadendo, vede le altre ancora in volo, ma sono già cadute anche loro.
+test('servizio giù con tutte le richieste in volo: ci si ferma al secondo tentativo, senza la terza attesa (#2962)', async () => {
+  for (const errore of [
+    Object.assign(new Error('OpenRouter 503: upstream'), { status: 503 }),
+    new TypeError('fetch failed'),
+  ]) {
+    viste = [];
+    rispondi = async () => { await new Promise((ok) => setTimeout(ok, 30)); throw errore; };
+    const t0 = Date.now();
+    await assert.rejects(cancello(UNO).decideAll({ action: AZIONE, requests: richieste(3), parallel: 3 }));
+    const ms = Date.now() - t0;
+    assert.ok(ms < 1400, `${errore.message}: ripiego dopo ${ms} ms`);
+    assert.ok(viste.length <= 6, `${errore.message}: ${viste.length} chiamate`);
+  }
 });
 
 test('dopo la prima risposta un guasto passeggero si ritenta', async () => {

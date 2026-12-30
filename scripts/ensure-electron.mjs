@@ -20,24 +20,29 @@
 //      (committato dall'owner dal suo PC; in cloud arriva col fetch git → nessun
 //      download esterno). È la via consigliata quando la network policy blocca
 //      github (osservato 2026-07-09: github.com/releases → 403 anche con curl).
-//   4. `FILO_ELECTRON_URL=https://…` — un mirror esplicito dell'owner.
-//   5. Mirror npmmirror (Alibaba, default di rete; override con ELECTRON_MIRROR):
-//      github.com/releases/download è negato dallo *scope GitHub* della sessione,
-//      npmmirror invece è raggiungibile con accesso di rete pieno.
-//   6. URL ufficiale su github.com (curl). Funziona SOLO se scope/policy lo consentono.
+//   4. La cache dell'ambiente cloud: `/opt/filo-cache/<zip>` (FILO_CACHE_DIR nelle prove), riempita dallo
+//      script di configurazione dell'ambiente col binario della versione di main. Il nome porta la versione:
+//      uno zip di un'altra versione non si usa mai (#2127).
+//   5. `FILO_ELECTRON_URL=https://…` — un mirror esplicito dell'owner.
+//   6. URL ufficiale su github.com (curl): nell'ambiente «filo» passa, e lo usa anche la cache.
+//   7. Il mirror di `ELECTRON_MIRROR`, solo se la variabile c'è: per un ambiente che nega github.
 //
-//   Il criterio di "già installato" replica isInstalled() di
-//   node_modules/electron/install.js: dist/version == versione del package,
-//   path.txt == 'electron' (ESATTO, senza newline), binario presente.
+//   Ogni zip, da qualunque sorgente, si estrae solo se ha l'impronta scritta nel pacchetto npm (checksums.json), che il
+//   lockfile inchioda: mai una presa dal sito dello zip (#3779). Uno alterato si scarta e si prova la sorgente dopo.
+//
+//   Il criterio di "già installato" (dist/version == versione del package,
+//   path.txt ESATTO, binario presente) sta in scripts/lib/motore-electron.mjs.
 //
 // AMBITO: solo Linux x64 (l'ambiente delle routine). Su altri OS non fa nulla:
 // in locale (Windows/macOS) il download normale dell'installer funziona.
 
 import { existsSync, readFileSync, writeFileSync, chmodSync, mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
+import { statoDelMotore } from './lib/motore-electron.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -75,15 +80,9 @@ if (delLock && delLock !== version) {
   process.exit(1);
 }
 
-function isInstalled() {
-  try {
-    if (readFileSync(join(DIST, 'version'), 'utf8').replace(/^v/, '') !== version) return false;
-    if (readFileSync(join(ELECTRON_DIR, 'path.txt'), 'utf8') !== PLATFORM_PATH) return false;
-    return existsSync(join(DIST, PLATFORM_PATH));
-  } catch {
-    return false;
-  }
-}
+// I controlli sono gli stessi del lanciatore degli unit (#1420). Qui si rimette la cartella del pacchetto: un
+// ELECTRON_OVERRIDE_DIST_PATH di chi lancia non conta.
+const isInstalled = () => statoDelMotore({ cartella: ELECTRON_DIR, env: {}, platform: 'linux' }).pronto;
 
 if (isInstalled()) {
   log(`Electron v${version} già pronto.`);
@@ -93,11 +92,26 @@ if (isInstalled()) {
 const ZIP_NAME = `electron-v${version}-linux-x64.zip`;
 const tmpZip = join(os.tmpdir(), ZIP_NAME);
 
+let attesa = '';
+try { attesa = String(JSON.parse(readFileSync(join(ELECTRON_DIR, 'checksums.json'), 'utf8'))[ZIP_NAME] || ''); } catch { /* lo dice il controllo qui sotto */ }
+if (!/^[0-9a-f]{64}$/.test(attesa)) {
+  log(`il pacchetto electron non dice l'impronta di ${ZIP_NAME} (checksums.json): senza, nessuno zip si estrae. Rifai \`npm ci\`.`);
+  process.exit(1);
+}
+
+/** Lo zip in `file` se ha l'impronta attesa, altrimenti null. */
+function seIntegro(file, label) {
+  const vera = createHash('sha256').update(readFileSync(file)).digest('hex');
+  if (vera === attesa) return file;
+  log(`SCARTATO lo zip da ${label}: l'impronta è ${vera}, quella del pacchetto npm ${attesa}.`);
+  return null;
+}
+
 function curlTo(url, dest, label) {
   log(`scarico Electron v${version} da ${label} con curl…`);
   try {
-    execFileSync('curl', ['-sSL', '--fail', '--max-time', '300', '-o', dest, url], { stdio: ['ignore', 'ignore', 'inherit'] });
-    return dest;
+    execFileSync('curl', ['-sSL', '--fail', '--max-time', '300', '-o', dest, url], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
+    return seIntegro(dest, label);
   } catch (e) {
     log(`  download da ${label} fallito: ${e && e.message ? e.message : e}`);
     return null;
@@ -108,33 +122,32 @@ function curlTo(url, dest, label) {
 // uniche affidabili quando la policy blocca github), poi quelle di rete.
 function resolveZip() {
   const envZip = process.env.FILO_ELECTRON_ZIP;
-  if (envZip) {
-    if (existsSync(envZip)) { log(`uso lo zip da FILO_ELECTRON_ZIP: ${envZip}`); return envZip; }
-    log(`FILO_ELECTRON_ZIP="${envZip}" non esiste — provo le altre sorgenti.`);
+  if (envZip && !existsSync(envZip)) log(`FILO_ELECTRON_ZIP="${envZip}" non esiste — provo le altre sorgenti.`);
+  for (const [file, label] of [
+    [envZip, 'FILO_ELECTRON_ZIP'],
+    [join(ROOT, 'vendor', 'electron', ZIP_NAME), 'vendor/electron'],
+    [join(process.env.FILO_CACHE_DIR || '/opt/filo-cache', ZIP_NAME), 'cache dell\'ambiente'],
+  ]) {
+    if (!file || !existsSync(file) || !seIntegro(file, label)) continue;
+    log(`uso lo zip da ${label}: ${file}`);
+    return file;
   }
-  const vendored = join(ROOT, 'vendor', 'electron', ZIP_NAME);
-  if (existsSync(vendored)) { log(`uso lo zip vendored nel repo: ${vendored}`); return vendored; }
   if (process.env.FILO_ELECTRON_URL) {
     const got = curlTo(process.env.FILO_ELECTRON_URL, tmpZip, 'FILO_ELECTRON_URL');
     if (got) return got;
   }
-  // 5. Mirror npmmirror (Alibaba) — mirror ufficiale supportato da @electron/get,
-  //    ed è il default di RETE qui: github.com/releases/download è negato dallo
-  //    *scope GitHub* della sessione (non dalla rete), mentre npmmirror è
-  //    raggiungibile con accesso di rete pieno. Override con ELECTRON_MIRROR.
-  const mirror = (process.env.ELECTRON_MIRROR || 'https://npmmirror.com/mirrors/electron/').replace(/\/*$/, '/');
-  const mirrorGot = curlTo(`${mirror}v${version}/${ZIP_NAME}`, tmpZip, 'npmmirror');
-  if (mirrorGot) return mirrorGot;
-  // 6. URL ufficiale github (solo se lo scope/policy lo consente).
   const ghUrl = `https://github.com/electron/electron/releases/download/v${version}/${ZIP_NAME}`;
-  return curlTo(ghUrl, tmpZip, 'github.com');
+  const ghGot = curlTo(ghUrl, tmpZip, 'github.com');
+  if (ghGot) return ghGot;
+  if (!process.env.ELECTRON_MIRROR) return null;
+  return curlTo(`${process.env.ELECTRON_MIRROR.replace(/\/*$/, '/')}v${version}/${ZIP_NAME}`, tmpZip, 'ELECTRON_MIRROR');
 }
 
 const zip = resolveZip();
 if (!zip) {
   log('IMPOSSIBILE procurare il binario Electron da nessuna sorgente.');
-  log("La network policy dell'ambiente blocca il download da github (403) e non");
-  log('esiste uno zip locale/vendored. Opzioni per l\'owner (fuori sessione):');
+  log('Se sopra c\'è uno zip SCARTATO, quella sorgente dà un file alterato o interrotto. Altrimenti la network policy');
+  log('blocca github (403) e non c\'è uno zip locale/vendored. Opzioni per l\'owner (fuori sessione):');
   log('  a) allowlist di github.com / objects.githubusercontent.com nella network policy;');
   log(`  b) vendoring: committa lo zip in vendor/electron/${ZIP_NAME} dal tuo PC (arriva col fetch git);`);
   log('  c) esporta FILO_ELECTRON_ZIP=/path/…zip oppure FILO_ELECTRON_URL=<mirror allowlistato>.');
@@ -146,7 +159,7 @@ log('estraggo in node_modules/electron/dist…');
 try {
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(DIST, { recursive: true });
-  execFileSync('unzip', ['-q', '-o', zip, '-d', DIST], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync('unzip', ['-q', '-o', zip, '-d', DIST], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
   // niente newline: isInstalled() confronta path.txt in modo esatto con 'electron'
   writeFileSync(join(ELECTRON_DIR, 'path.txt'), PLATFORM_PATH);
   chmodSync(join(DIST, PLATFORM_PATH), 0o755);
@@ -160,5 +173,5 @@ if (!isInstalled()) {
   process.exit(1);
 }
 
-log(`Electron v${version} pronto in node_modules/electron/dist. Nota: in cloud (root, senza schermo) npx playwright test si accende da solo lo schermo virtuale con la sandbox spenta; gli altri comandi che aprono Electron si lanciano con node scripts/lancia-electron.mjs <comando>.`);
+log(`Electron v${version} pronto in node_modules/electron/dist. Nota: in cloud (root, senza schermo) npx playwright test, test:smoke, test:shoot, test:explore e test:prova si accendono da soli lo schermo virtuale con la sandbox spenta; un altro comando che apre Electron si lancia con node scripts/lancia-electron.mjs <comando>.`);
 process.exit(0);

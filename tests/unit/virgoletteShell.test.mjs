@@ -219,3 +219,56 @@ test('il main guarda il disco dalla cartella del terminale, con la shell che gir
     togliCartella(dir);
   }
 });
+
+// ─────────────── #968.1: file trascinati sulla riga di un comando ───────────────
+
+const nelPunto = (riga, punto = riga.length) => ({ riga, inizio: punto, fine: punto });
+
+test('#968.1: un file trascinato su «/ls » scrive il percorso fra virgolette, non un allegato', () => {
+  const x = nelPunto('/ls ');
+  const s = V.percorsiTrascinati({ ...x, percorsi: ['C:\\Nome Cognome\\file.txt'], shell: 'powershell' });
+  assert.equal(applica(x.riga, s), '/ls "C:\\Nome Cognome\\file.txt"');
+  assert.equal(applica(x.riga, V.percorsiTrascinati({ ...x, percorsi: ['C:\\Nome Cognome\\file.txt'], shell: 'cmd' })),
+    '/ls "C:\\Nome Cognome\\file.txt"');
+  assert.equal(applica(x.riga, V.percorsiTrascinati({ ...x, percorsi: ['/home/Nome Cognome/file.txt'], shell: 'sh' })),
+    '/ls "/home/Nome Cognome/file.txt"');
+  // Senza spazi le virgolette ci sono lo stesso: ogni percorso trascinato le prende.
+  assert.equal(applica(x.riga, V.percorsiTrascinati({ ...x, percorsi: ['/tmp/a.txt'], shell: 'bash' })), '/ls "/tmp/a.txt"');
+});
+
+test('#968.1: due file sono due percorsi separati da spazio, ognuno fra virgolette', () => {
+  const x = nelPunto('/ls');
+  const s = V.percorsiTrascinati({ ...x, percorsi: ['C:\\Nome Cognome\\a.txt', 'C:\\Nome Cognome\\b.txt'], shell: 'powershell' });
+  assert.equal(applica(x.riga, s), '/ls "C:\\Nome Cognome\\a.txt" "C:\\Nome Cognome\\b.txt"', 'attaccato al comando prende uno spazio davanti');
+  // Nel mezzo della riga: uno spazio dopo, se dopo c'è una parola.
+  const m = nelPunto('/cp  destinazione', 4);
+  assert.equal(applica(m.riga, V.percorsiTrascinati({ ...m, percorsi: ['/x y/f'], shell: 'sh' })), '/cp "/x y/f" destinazione');
+});
+
+test('#968.1: al posto del programma PowerShell vuole «&», e dentro virgolette aperte non si scrive', () => {
+  const x = nelPunto('/');
+  assert.equal(applica(x.riga, V.percorsiTrascinati({ ...x, percorsi: ['C:\\Nome Cognome\\script.ps1'], shell: 'powershell' })),
+    '/& "C:\\Nome Cognome\\script.ps1"');
+  assert.equal(V.percorsiTrascinati({ ...nelPunto('/echo "ciao '), percorsi: ['/a b'], shell: 'sh' }), null);
+  assert.equal(V.percorsiTrascinati({ ...nelPunto('/ls '), percorsi: ['a\nb'], shell: 'sh' }), null, 'un a capo non si sa scrivere');
+});
+
+test('#968.1: a terminale spento, fuori da un comando o senza percorsi resta l\'allegato', () => {
+  assert.equal(V.rilascioNellaRiga({ terminale: true, riga: '/ls ', cursore: 4 }), true);
+  assert.equal(V.rilascioNellaRiga({ terminale: false, riga: '/ls ', cursore: 4 }), false, 'modalità terminale spenta');
+  assert.equal(V.rilascioNellaRiga({ terminale: true, riga: '', cursore: 0 }), false, 'riga vuota: un allegato per Filo');
+  assert.equal(V.rilascioNellaRiga({ terminale: true, riga: 'guarda questo ', cursore: 14 }), false, 'un messaggio per Filo');
+  assert.equal(V.rilascioNellaRiga({ terminale: true, riga: '/ls ', cursore: 0 }), false, 'col cursore prima della barra');
+  assert.equal(V.percorsiTrascinati({ ...nelPunto('/ls '), percorsi: ['/a b'], shell: 'sh', terminale: false }), null);
+  assert.equal(V.percorsiTrascinati({ ...nelPunto('ciao '), percorsi: ['/a b'], shell: 'sh' }), null);
+  assert.equal(V.percorsiTrascinati({ ...nelPunto('/ls '), percorsi: [], shell: 'sh' }), null);
+});
+
+test('#968.1: il main scrive i percorsi con la shell che gira davvero', async () => {
+  const effettiva = T.resolveShell('powershell');
+  const x = nelPunto('/ls ');
+  const s = await S.virgoletteIncollando({ ...x, percorsi: ['/Nome Cognome/f.txt'], shell: 'powershell' });
+  assert.equal(applica(x.riga, s), `/ls ${V.quota('/Nome Cognome/f.txt', effettiva)}`);
+  assert.equal(await S.virgoletteIncollando({ ...x, percorsi: [42], shell: 'powershell' }), null);
+  assert.equal(await S.virgoletteIncollando({ ...x, percorsi: 'x', shell: 'powershell' }), null);
+});

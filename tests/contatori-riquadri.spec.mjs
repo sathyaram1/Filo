@@ -4,33 +4,12 @@
 // Forma, spedizione e regole: tests/unit/contatoriRiquadri.test.mjs e firestoreRulesContatori.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { statoDi, conta, clicca, scrivi } from './helpers/riquadri.mjs';
+import { statoDi, conta, clicca, scrivi, paginaDelloStrato } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
-
-// Le ore di oggi sommate, misura per misura.
-const oggi = (app) => app.evaluate(async () => {
-  const s = await globalThis.SN_CONTATORI_MAIN.letto();
-  const g = globalThis.SN_CONTATORI.giornoDi(Date.now());
-  const out = {};
-  for (const [k, ora] of Object.entries(s.ore || {})) {
-    if (!k.startsWith(`${g}T`)) continue;
-    for (const m of globalThis.SN_CONTATORI.MISURE_RIQUADRI) {
-      for (const [chiave, conti] of Object.entries(ora[m] || {})) {
-        const a = ((out[m] = out[m] || {})[chiave] = (out[m] || {})[chiave] || conti.map(() => 0));
-        conti.forEach((n, i) => { a[i] += n; });
-      }
-    }
-  }
-  return out;
-});
-// La voce di una misura per nome, letta con l'elenco dell'app: { voce: conto }.
-const voceOra = async (app, misura, chiave) => {
-  const conti = ((await oggi(app))[misura] || {})[chiave];
-  if (!conti) return null;
-  const nomi = await app.evaluate((_e, m) => globalThis.SN_CONTATORI.RIQUADRI[m].gruppi.flat(), misura);
-  return Object.fromEntries(nomi.map((n, i) => [n, conti[i]]).filter(([, n]) => n > 0));
-};
+import { apriAiuto, chiediAllAiuto } from './helpers/strumentiEditor.mjs';
+import { voceOggi as voceOra, chiestiOggi } from './helpers/riquadriOggi.mjs';
+import { livelloPrivacy } from './helpers/privacy.mjs';
 
 // I modelli finti nel main: le risposte a pezzi si fermano finché la prova non le libera, se `__ferma`.
 async function modelliFinti(app) {
@@ -94,24 +73,20 @@ test('nel riquadro di Traduci contano Copia e la domanda dopo la risposta; quell
   await expect.poll(() => conta(app, page, '.sn-msg-copia'), { timeout: 15_000 }).toBe(1);
   await clicca(app, page, '.sn-msg-copia');
   await scrivi(app, page, '.sn-popup-input', 'e al plurale? <b>gatti</b> 🐈');
-  await page.keyboard.press('Enter');
+  // Il riquadro sta nello strato sopra la scheda (#1509.1): la tastiera è lì, non nella pagina.
+  await (await paginaDelloStrato(app, page)).keyboard.press('Enter');
   await expect.poll(() => conta(app, page, '.sn-msg-copia'), { timeout: 15_000 }).toBe(2);
   await clicca(app, page, '.sn-popup-close');
   await expect.poll(() => voceOra(app, 'riquadro_uso', 'translate-selection'), { timeout: 10_000 }).toEqual({ copia: 1, d1: 1 });
 
-  // Approfondisci che resta sull'attesa e si chiude: contato col suo tempo, e niente domande per lui.
-  await app.evaluate(() => { globalThis.__ferma = true; });
+  // Approfondisci su un sito è la chat della home accanto alla pagina (#2259): il riquadro non nasce e non conta.
   await page.locator('#parola').dblclick();
   await comando(app, 'explain-selection');
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.visibile || false, { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.chatAccanto.aperta), { timeout: 10_000 }).toBe(true);
   await page.waitForTimeout(700);
-  await clicca(app, page, '.sn-popup-close');
-  await expect.poll(() => voceOra(app, 'riquadro_chiuso_prima', 'explain-deep'), { timeout: 10_000 }).not.toBeNull();
-  const chiuso = await voceOra(app, 'riquadro_chiuso_prima', 'explain-deep');
-  expect(Object.values(chiuso)).toEqual([1]);
-  expect(Object.keys(chiuso)[0], 'sette decimi di secondo di attesa non stanno nel mezzo secondo').not.toBe('ms500');
+  expect((await statoDi(app, page, '.sn-popup'))?.visibile || false).toBe(false);
+  expect(await voceOra(app, 'riquadro_chiuso_prima', 'explain-deep')).toBeNull();
   expect(await voceOra(app, 'riquadro_uso', 'explain-deep')).toBeNull();
-  await app.evaluate(() => { globalThis.__ferma = false; globalThis.__libera?.(); });
 
   // Nessun testo di quello che si è scritto nel riquadro arriva fra i contatori.
   const disco = await app.evaluate(async () => JSON.stringify(await globalThis.SN_CONTATORI_MAIN.letto()));
@@ -148,6 +123,35 @@ test('la spiegazione preparata alla selezione e aperta col tasto destro è «pro
   await expect.poll(() => voceOra(app, 'riscrittura', 'formale'), { timeout: 10_000 }).toEqual({ 'sostituito|p1': 1 });
 });
 
+test('su una pagina delicata la spiegazione non preparata conta come costo della privacy, e il tasto destro che la chiede pure', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await modelliFinti(app);
+  await livelloPrivacy(app, 'delicate');
+  const page = await testServer.openReady(openTab, PAGINA);
+  await app.evaluate(async (_e, u) => { await globalThis.SN_DELICATE.segnaCampi(u); }, page.url());
+  await page.locator('#parola').dblclick();
+  await expect.poll(() => voceOra(app, 'anticipo_privacy', 'spiega'), { timeout: 10_000 }).toEqual({ saltato: 1 });
+  expect(await app.evaluate(() => globalThis.__spiegazioni), 'da una pagina delicata non parte niente da solo').toBe(0);
+  await page.locator('#parola').click({ button: 'right' });
+  const menu = menuDi(page);
+  // #1589 — aperto il menu non parte niente: parte al clic su «Spiega».
+  await menu.locator('.sn-menu-inline-explain .sn-menu-inline-chiedi-tasto').click({ timeout: 10_000 });
+  await expect(menu.locator('.sn-menu-inline-explain')).toContainText('Un felino', { timeout: 10_000 });
+  await expect.poll(() => voceOra(app, 'anticipo_privacy', 'spiega'), { timeout: 10_000 }).toEqual({ saltato: 1, chiesto: 1 });
+  expect(await voceOra(app, 'anticipo_al_gesto', 'spiega'), 'fermata dalla privacy, non dal tetto delle automatiche').toBeNull();
+  await expect.poll(() => chiestiOggi(app, 'explain'), { timeout: 5000 }).toBe(1);
+  // Riaperta, la stessa spiegazione non è un gesto in più.
+  await page.keyboard.press('Escape');
+  await page.locator('#parola').click({ button: 'right' });
+  await expect(menu.locator('.sn-menu-inline-explain')).toContainText('Un felino', { timeout: 10_000 });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  expect(await voceOra(app, 'anticipo_privacy', 'spiega')).toEqual({ saltato: 1, chiesto: 1 });
+  expect(await chiestiOggi(app, 'explain'), 'riaperta non è una richiesta in più').toBe(1);
+  const disco = await app.evaluate(async () => JSON.stringify(await globalThis.SN_CONTATORI_MAIN.letto()));
+  expect(disco, 'il sito non esce').not.toContain(new URL(page.url()).host);
+});
+
 test('la pagina tradotta intera e riportata all’originale entro un minuto conta il ritorno', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   await modelliFinti(app);
@@ -161,7 +165,7 @@ test('la pagina tradotta intera e riportata all’originale entro un minuto cont
   await expect.poll(() => voceOra(app, 'traduzione_pagina', 'intera'), { timeout: 10_000 }).toEqual({ 'r10|si': 1 });
 });
 
-test('nell’Editor il titolo automatico riscritto a mano conta quando, e la chat che formatta conta le modifiche', async ({ app, openTab }) => {
+test('nell’Editor il titolo automatico riscritto a mano conta quando, e l’Aiuto che formatta conta le modifiche', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   const page = await openTab('filo://editor/editor.html');
   await page.waitForSelector('#docSwitch');
@@ -189,23 +193,20 @@ test('nell’Editor il titolo automatico riscritto a mano conta quando, e la cha
   await expect.poll(() => voceOra(app, 'editor_titolo', 'automatico'), { timeout: 10_000 }).toEqual({ applicato: 1 });
 
   await page.click('#docSwitch', { button: 'right' });
-  await page.locator('.ed-title-ctxmenu').getByText('Rinomina', { exact: true }).click();
+  await menuDi(page).scegli('Rinomina');
   const campo = page.locator('.ed-doc-title-input');
   await campo.fill('Appunti di Mario');
   await campo.press('Enter');
   await expect(page.locator('#docTitle')).toHaveText('Appunti di Mario');
   await expect.poll(() => voceOra(app, 'editor_titolo', 'automatico'), { timeout: 10_000 }).toEqual({ applicato: 1, riscritto_ora: 1 });
 
-  await page.locator('.ed-switch-icon').nth(1).click();
-  await page.waitForSelector('.ed-module[data-type="chat"]');
+  // La chat dell'Editor è l'Aiuto (#1433): la sua richiesta passa dalla pagina, finta come quella del titolo.
   await page.evaluate(() => {
-    window.__risposta = '```json\n{"actions":[{"op":"format","target":"headings","style":"bold","value":true}],"reply":"Fatto."}\n```';
+    window.__risposta = JSON.stringify({ text: 'Fatto.', formatta: [{ op: 'format', target: 'headings', style: 'bold', value: true }] });
   });
-  const input = page.locator('.ed-module[data-type="chat"] [data-chat="input"]');
-  await input.click();
-  await input.fill('metti in grassetto i titoli');
-  await input.press('Enter');
-  await expect(page.locator('.ed-chat-msg.assistant').last()).toHaveText('Fatto.');
+  await apriAiuto(app, page);
+  await chiediAllAiuto(page, 'metti in grassetto i titoli');
+  await expect(page.locator('.sn-sidebar-msg-assistant').last()).toContainText('Fatto.');
   await expect.poll(() => voceOra(app, 'editor_chat', 'intero'), { timeout: 10_000 }).toEqual({ f1: 1 });
 
   const disco = await app.evaluate(async () => JSON.stringify(await globalThis.SN_CONTATORI_MAIN.letto()));

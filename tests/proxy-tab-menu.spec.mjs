@@ -1,5 +1,5 @@
-// Menu tasto destro su tab — voce "Apri da un altro paese" + indicatore (#148,
-// spec in proxy-per-tab-spec.md §3). I test esercitano il flusso UI reale:
+// Menu tasto destro su tab — voce "Apri da un altro paese" + indicatore (#148).
+// I test esercitano il flusso UI reale:
 //
 //   - con un endpoint configurato, il right-click sulla tab mostra la voce
 //     "Apri da un altro paese" (mai le parole VPN/proxy); il click diretto
@@ -86,13 +86,13 @@ async function rightClickTab(shell) {
 // ripete (ri)aprendo il menu finché l'esito non si verifica.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Lettura non bloccante: testo del popup che contiene `needle`, o null se assente.
+// Lettura non bloccante: le voci del popup che ha `needle` fra le sue, o null se assente. Solo le voci: nel documento
+// del menu c'è anche il sorgente del suo script.
 async function readMenuOnce(app, needle) {
   for (const w of app.windows()) {
     try {
-      const t = await w.evaluate((n) =>
-        (document.body && document.body.innerText.includes(n)) ? document.body.innerText : null, needle);
-      if (t != null) return t;
+      const t = await w.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.textContent).join('\n'));
+      if (t.includes(needle)) return t;
     } catch (_) {}
   }
   return null;
@@ -125,7 +125,7 @@ async function tryClick(app, needle, sel, labelRe) {
   for (const w of app.windows()) {
     try {
       const r = await w.evaluate(({ n, s, l }) => {
-        if (!document.body || !document.body.innerText.includes(n)) return 'no';
+        if (!document.body || !document.body.textContent.includes(n)) return 'no';
         const nodes = [...document.querySelectorAll(s)];
         const btn = l ? nodes.find((b) => new RegExp(l).test(b.textContent)) : nodes[0];
         if (!btn) return 'no';
@@ -162,7 +162,7 @@ test('dal menu si proxa col default, l\'indicatore appare, "Torna in Italia" lo 
   test.setTimeout(120_000);
   const socks = await startSocks5();
   try {
-    const url = testServer.html('<title>MENU_PROXY</title><h1 id="ok">pagina</h1>');
+    const url = testServer.html('<title>MENU_PAESE</title><h1 id="ok">pagina</h1>');
     const page = await openTab(url);
     await page.waitForSelector('#ok');
     await configureProvider(app, socks.port);
@@ -226,7 +226,21 @@ test('la freccia apre la lista paesi e "Francia" proxa da fr', async ({ app, she
     // è ripetuta finché il picker compare (il menu di primo livello può chiudersi).
     const openPicker = async () => {
       await rightClickTab(shell);
-      for (let i = 0; i < 15; i++) { if (await tryClick(app, 'Apri da un altro paese', 'button.subarrow')) break; await sleep(40); }
+      // Il menu della linguetta è a icone (#2555): l'elenco dei paesi è il tasto destro dell'icona.
+      const destroSullIcona = async () => {
+        for (const w of app.windows()) {
+          try {
+            if (await w.evaluate(() => {
+              const c = document.body && document.body.textContent.includes('Apri da un altro paese') && document.querySelector('[data-sub]');
+              if (!c) return false;
+              c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+              return true;
+            })) return true;
+          } catch (_) {}
+        }
+        return false;
+      };
+      for (let i = 0; i < 15; i++) { if (await destroSullIcona()) break; await sleep(40); }
       await sleep(80);
     };
     const text = await openAndRead(app, openPicker, 'Stati Uniti');

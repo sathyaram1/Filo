@@ -17,17 +17,37 @@ const SG = globalThis.SN_SPESA_GIUDICI;
 
 const ORA = Date.UTC(2026, 9, 22, 15, 30);
 
-test('di fabbrica: 2 dollari al giorno e 40.000 caratteri', () => {
-  assert.deepEqual(SG.leggiImpostazioni({}), { tettoUsd: 2, maxCaratteri: 40000 });
-  assert.deepEqual(SG.leggiImpostazioni(null), { tettoUsd: 2, maxCaratteri: 40000 });
-  assert.deepEqual(SG.CAMPI, { tetto: 'judgeBudgetUsd', caratteri: 'judgeMaxChars' });
+const FABBRICA = { tettoUsd: 2, maxCaratteri: 40000, settimanaUsd: 20 };
+
+test('di fabbrica: 2 dollari al giorno, 40.000 caratteri e 20 dollari a settimana', () => {
+  assert.deepEqual(SG.leggiImpostazioni({}), FABBRICA);
+  assert.deepEqual(SG.leggiImpostazioni(null), FABBRICA);
+  assert.deepEqual(SG.CAMPI, { tetto: 'judgeBudgetUsd', caratteri: 'judgeMaxChars', settimana: 'modelsWeeklyBudgetUsd' });
 });
 
 test('un valore scritto nel documento vale, uno storto torna di fabbrica', () => {
-  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: 0.5, judgeMaxChars: 20000 }), { tettoUsd: 0.5, maxCaratteri: 20000 });
-  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: 0 }), { tettoUsd: 0, maxCaratteri: 40000 });
-  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: -1, judgeMaxChars: 999999 }), { tettoUsd: 2, maxCaratteri: 40000 });
-  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: '5', judgeMaxChars: 'tanti' }), { tettoUsd: 2, maxCaratteri: 40000 });
+  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: 0.5, judgeMaxChars: 20000, modelsWeeklyBudgetUsd: 30 }), { tettoUsd: 0.5, maxCaratteri: 20000, settimanaUsd: 30 });
+  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: 0 }), { ...FABBRICA, tettoUsd: 0 });
+  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: -1, judgeMaxChars: 999999, modelsWeeklyBudgetUsd: 0 }), FABBRICA);
+  assert.deepEqual(SG.leggiImpostazioni({ judgeBudgetUsd: '5', judgeMaxChars: 'tanti' }), FABBRICA);
+});
+
+// #3435: un numero che il server non dà è un trattino, e «sopra» lo dicono sia la previsione sia la spesa già fatta.
+test('il budget della settimana: speso, previsto, sopra il budget, e la spesa posto per posto', () => {
+  const conto = { settimana: { spesa: 6.4, minimo: false, giudicati: 100, medio: 0.064, aMonte: 1.2 }, prima: { medio: null }, proiezione: 14.93 };
+  const r = SG.rigaBudget(conto, 20);
+  assert.equal(`${r.speso}, ${r.previsto}`, 'Speso questa settimana: 6,40 $, previsto a domenica: 14,93 $');
+  assert.equal(r.sopra, false);
+  assert.match(r.dettaglio, /In 20,00 \$ stanno circa 312 segnalazioni/);
+  assert.match(r.dettaglio, /tranne la commissione: questa settimana 1,20 \$/);
+  assert.equal(SG.rigaBudget(conto, 10).sopra, true, 'previsto oltre');
+  assert.equal(SG.rigaBudget({ ...conto, proiezione: null }, 5).sopra, true, 'già speso oltre');
+  const vuoto = SG.rigaBudget(null, 20);
+  assert.deepEqual([vuoto.speso, vuoto.previsto, vuoto.sopra], ['Speso questa settimana: —', 'previsto a domenica: —', false]);
+  const riga = (nome, chiave, extra = {}) => ({ nome, settimana: { chiamate: 3, chiave }, ...extra });
+  assert.deepEqual(SG.perPosto([riga('giudice 1', 0.8), riga('menu', 9, { suaChiave: true }), riga('giudice 2', 2), { nome: 'fermo', settimana: { chiamate: 0, chiave: 0 } }, riga('riassunto', null)]),
+    ['giudice 2: 2,00 $', 'giudice 1: 0,80 $', 'riassunto: —']);
+  assert.equal(SG.perPosto(undefined), null);
 });
 
 test('valida: i numeri dell\'owner come li scrive, con la frase di rifiuto e niente aggiustato in silenzio', () => {
@@ -55,11 +75,37 @@ test('il giorno del contatore è quello di Greenwich, e riparte a mezzanotte di 
 });
 
 test('spesa di oggi: un documento di ieri o assente è zero, uno non letto è ignoto', () => {
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1.95, prenotatoUsd: 0.1 }, ORA), { spesoUsd: 1.95, prenotatoUsd: 0.1 });
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-21', spesoUsd: 7 }, ORA), { spesoUsd: 0, prenotatoUsd: 0 });
-  assert.deepEqual(SG.spesaDiOggi({}, ORA), { spesoUsd: 0, prenotatoUsd: 0 });
-  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: -3, prenotatoUsd: 'x' }, ORA), { spesoUsd: 0, prenotatoUsd: 0 });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1.95, prenotatoUsd: 0.1 }, ORA), { spesoUsd: 1.95, prenotatoUsd: 0.1, stimaUsd: null });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-21', spesoUsd: 7, stimaUsd: 0.3 }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
+  assert.deepEqual(SG.spesaDiOggi({}, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: -3, prenotatoUsd: 'x', stimaUsd: 'x' }, ORA), { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null });
+  assert.deepEqual(SG.spesaDiOggi({ giorno: '2026-10-22', spesoUsd: 1, stimaUsd: 0.3 }, ORA), { spesoUsd: 1, prenotatoUsd: 0, stimaUsd: 0.3 });
   assert.equal(SG.spesaDiOggi(null, ORA), null);
+});
+
+// #1515.1: il server non prenota un giudizio se speso + prenotato + stima supera il tetto, quindi la spesa si ferma
+// poco sotto il tetto; Gestione deve dire «raggiunto» da lì, non solo a tetto pieno.
+test('tetto raggiunto con la soglia del server: spesa, prenotato e un giudizio stimato oltre il tetto', () => {
+  const doc = (spesoUsd, extra = {}) => SG.spesaDiOggi(Object.assign({ giorno: '2026-10-22', spesoUsd }, extra), ORA);
+
+  const fermo = SG.rigaSpesa(doc(1.95, { stimaUsd: 0.3 }), 2, ORA);
+  assert.equal(fermo.pieno, true);
+  assert.match(fermo.dettaglio, /^Tetto raggiunto\. /);
+  assert.equal(SG.rigaSpesa(doc(1.75, { stimaUsd: 0.3 }), 2, ORA).pieno, true, 'con la stima a 0,30 il server si ferma già da 1,75');
+  assert.equal(SG.rigaSpesa(doc(1.5, { prenotatoUsd: 0.3, stimaUsd: 0.3 }), 2, ORA).pieno, true, 'conta anche il prenotato');
+
+  const libero = SG.rigaSpesa(doc(1.6, { stimaUsd: 0.3 }), 2, ORA);
+  assert.equal(libero.pieno, false);
+  assert.match(libero.dettaglio, /^Il contatore riparte da zero alle /);
+  // Uguale al tetto ci sta ancora, come per il server; al milionesimo, così le somme di decimali non sbagliano.
+  assert.equal(SG.rigaSpesa(doc(1.7, { stimaUsd: 0.3 }), 2, ORA).pieno, false);
+  assert.equal(SG.rigaSpesa(doc(0.1, { prenotatoUsd: 0.2, stimaUsd: 0.3 }), 0.6, ORA).pieno, false);
+
+  // Senza stima, o con una che non vale, come prima: fermo solo a tetto pieno.
+  assert.equal(SG.rigaSpesa(doc(1.95), 2, ORA).pieno, false);
+  assert.equal(SG.rigaSpesa(doc(1.95, { stimaUsd: -1 }), 2, ORA).pieno, false);
+  assert.equal(SG.rigaSpesa(doc(2), 2, ORA).pieno, true);
+  assert.equal(SG.rigaSpesa({ spesoUsd: 1.95, prenotatoUsd: 0 }, 2, ORA).pieno, false, 'una spesa senza il campo della stima');
 });
 
 test('la riga di Gestione: spesa accanto al tetto, tetto pieno detto, ignoto col trattino', () => {
@@ -115,14 +161,14 @@ function conFirestore(docs, fn, { contatoreGiu = false } = {}) {
 test('il main legge tetto, lunghezza e spesa di oggi; documento vuoto = di fabbrica e niente speso', async () => {
   await conFirestore({ 'config/automation': { enabled: 'x' } }, async () => {
     const r = await Defaults.getJudgeBudget('token');
-    assert.deepEqual(r, { tettoUsd: 2, maxCaratteri: 40000, spesa: { spesoUsd: 0, prenotatoUsd: 0 }, oraMs: ORA });
+    assert.deepEqual(r, { ...FABBRICA, spesa: { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null }, oraMs: ORA });
   });
   await conFirestore({
     'config/automation': { judgeBudgetUsd: 3, judgeMaxChars: 50000 },
-    'identities/spesa-giudici': { giorno: '2026-10-22', spesoUsd: 1.25, prenotatoUsd: 0.1 },
+    'identities/spesa-giudici': { giorno: '2026-10-22', spesoUsd: 1.25, prenotatoUsd: 0.1, stimaUsd: 0.3 },
   }, async () => {
     const r = await Defaults.getJudgeBudget('token');
-    assert.deepEqual(r, { tettoUsd: 3, maxCaratteri: 50000, spesa: { spesoUsd: 1.25, prenotatoUsd: 0.1 }, oraMs: ORA });
+    assert.deepEqual(r, { ...FABBRICA, tettoUsd: 3, maxCaratteri: 50000, spesa: { spesoUsd: 1.25, prenotatoUsd: 0.1, stimaUsd: 0.3 }, oraMs: ORA });
   });
 });
 
@@ -179,4 +225,13 @@ test('Gestione spiega perché un non fidato non è stato giudicato, e come farlo
   assert.equal(MR.reasonText('lunghezza_giudici'), 'troppo lungo per i giudici');
   // Resta fra i «non filtrati»: è la strada con cui l'owner lo manda ai giudici lo stesso.
   assert.equal(MR.classifyBlock({ status: 'unlabeled', statusReason: 'budget_giudici', pipeline: {} }).reason, 'unfiltered');
+});
+
+test('ogni motivo con cui il server ferma un non fidato senza giudici Gestione lo spiega, non lo mostra grezzo', () => {
+  const motivi = Object.values(SG.MOTIVI);
+  assert.ok(motivi.length >= 2);
+  for (const m of motivi) {
+    assert.notEqual(MR.reasonText(m), m, m);
+    assert.match(MR.judgesNote({ status: 'unlabeled', statusReason: m, pipeline: {} }).text, /^Non giudicato/, m);
+  }
 });

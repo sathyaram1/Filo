@@ -49,6 +49,19 @@ test('risolviFeedback: #N → l’id del documento col sotto-numero giusto', asy
   assert.equal(r2.id, 'figlio');
 });
 
+// #1517: un documento estraneo col numero di un altro non diventa «quella» pratica per finish, fondi o leggi.
+test('risolviFeedback: due documenti #5 → rifiuta ed elenca gli id; lettura piena → non sceglie', async () => {
+  const doc = (id, sub) => ({ document: { name: `p/documents/feedback/${id}`, ...(sub == null ? { fields: {} } : { fields: { subSeq: { integerValue: String(sub) } } }) } });
+  const due = rete(() => ({ status: 200, body: [doc('vero', null), doc('estraneo', 0), doc('figlio', 1)] }));
+  const r = await risolviFeedback('#5', { bearer: 't', base: 'B', fetchImpl: due.fetchImpl });
+  assert.equal(r.ok, false);
+  assert.match(r.motivo, /#5 è il numero di 2 feedback \(vero, estraneo\)/);
+  assert.deepEqual(r.doppi, ['vero', 'estraneo']);
+  assert.deepEqual(await risolviFeedback('#5.1', { bearer: 't', base: 'B', fetchImpl: due.fetchImpl }), { ok: true, id: 'figlio', seq: 5 });
+  const piena = rete(() => ({ status: 200, body: [doc('vero', 0), ...Array.from({ length: 199 }, (_, i) => doc(`f${i}`, i + 1))] }));
+  assert.match((await risolviFeedback('#5', { bearer: 't', base: 'B', fetchImpl: piena.fetchImpl })).motivo, /non so dire se è uno solo/);
+});
+
 test('risolviFeedback: numero che non esiste, id che non esiste, rete che risponde male', async () => {
   const vuota = rete(() => ({ status: 200, body: [{ readTime: 'x' }] }));
   assert.match((await risolviFeedback('5', { bearer: 't', base: 'B', fetchImpl: vuota.fetchImpl })).motivo, /nessun feedback #5/);
@@ -109,11 +122,13 @@ test('notaDelGiro: il giro che parte, e il precedente coi rilievi in una frase e
   const { notaDelGiro } = await import('../../scripts/verify-local.mjs');
   const primo = notaDelGiro({ rounds: [] }, { branch: 'claude/x', sha: 'abcdef1234567' });
   assert.equal(primo, 'Verifica locale, giro 1: avviata sul ramo claude/x (abcdef12).');
-  const critica = 'Ho provato tutto.\n[2i] Il salvataggio non parte. Passi lunghi.\n    passi\n[0e] Un menu esce dallo schermo.';
+  const critica = 'Ho provato tutto.\n[2i] Il salvataggio non parte. Passi lunghi.\n    passi\n[e] Un menu esce dallo schermo.';
   const secondo = notaDelGiro({ rounds: [{ outcome: 'corretto', critique: critica }] }, { branch: 'claude/x', sha: 'ff00ff00ff' });
   assert.match(secondo, /^Verifica locale, giro 2: avviata sul ramo claude\/x \(ff00ff00\)\./);
   assert.match(secondo, /Giro 1: corretto, 2 rilievi\./);
   assert.match(secondo, /· livello 2: Il salvataggio non parte\./);
-  assert.match(secondo, /· livello 0, di un altro lavoro: Un menu esce dallo schermo\./);
+  // L'esterno non ha livello (#2339): la riga lo dice esterno, senza un «livello null».
+  assert.match(secondo, /· (?!livello)[^\n]*: Un menu esce dallo schermo\./);
+  assert.doesNotMatch(secondo, /null/);
   assert.doesNotMatch(secondo, /\[\d[iev]/, 'niente quadre col livello: nella conversazione sembrerebbero rilievi');
 });

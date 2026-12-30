@@ -1,0 +1,92 @@
+/* L'app Bluetooth della colonna destra (#2396): le righe e i comandi sono quelli del riquadro di sistema
+   (dashboard.css, .dash-sis-*), qui solo quello che cambia stando nella colonna invece che a comparsa. */
+.dash-bt { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 2px; }
+.dash-bt[hidden] { display: none; }
+/* La X della ricerca, nello stesso angolo. */
+.dash-bt-x { position: absolute; top: 4px; right: 2px; z-index: 1; }
+/* Nella colonna non è un riquadro: niente bordo né ombra, tutta la larghezza, scorre lei. */
+.dash-sis-box.dash-bt-vista {
+  position: static;
+  min-width: 0;
+  max-width: none;
+  max-height: none;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  font-size: 13px;
+  color: var(--sn-fg);
+}
+.dash-bt-vista .dash-sis-info { padding-right: 36px; }
+.dash-bt-vista .dash-sis-comandi { border-top: none; }
+.dash-bt-vista .sn-select-option {
+  padding: 7px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color calc(0.12s * var(--sn-motion, 1));
+}
+.dash-sis-box.dash-bt-vista .sn-select-option.dash-sis-disp { padding-top: 7px; padding-bottom: 7px; }
+/* Il menu della riga: sempre al suo posto, acceso al passaggio o col fuoco (una riga non salta quando compare). */
+.dash-bt-piu {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sn-muted);
+  opacity: 0.35;
+  cursor: pointer;
+  transition: opacity calc(0.12s * var(--sn-motion, 1)), background-color calc(0.12s * var(--sn-motion, 1));
+}
+.sn-select-option:hover > .dash-bt-piu,
+.sn-select-option:focus-within > .dash-bt-piu { opacity: 1; }
+.dash-bt-piu:hover,
+.dash-bt-piu:focus-visible { background: rgba(var(--sn-accent-rgb), 0.18); color: var(--sn-fg); outline: none; }
+.dash-sis-box .sn-select-option.dash-sis-disp.dash-sis-preferito > .dash-bt-piu { margin-left: 6px; }
+.dash-sis-box .sn-select-option.dash-sis-disp.dash-sis-preferito:has(> .dash-bt-piu)::after { order: 1; }
+.dash-sis-box .sn-select-option.dash-sis-disp.dash-sis-preferito:has(> .dash-bt-piu) > .dash-bt-piu { order: 2; }
+.dash-bt-nuovi { margin-top: 4px; }
+.dash-bt-titolo { display: flex; align-items: center; cursor: default; }
+.dash-sis-box .sn-select-option.dash-bt-nuovo .dash-sis-disp-icona { color: var(--sn-muted); opacity: 0.8; }
+/* Il codice da confermare: grande e leggibile a colpo d'occhio, accanto al dispositivo che lo mostra. */
+.dash-bt-codice {
+  margin: 6px 4px;
+  padding: 10px 8px 6px;
+  border: 1px solid rgba(var(--sn-accent-rgb), 0.45);
+  border-radius: 12px;
+  background: rgba(var(--sn-accent-rgb), 0.07);
+}
+.dash-bt-codice[hidden] { display: none; }
+.dash-bt-codice-frase { padding: 0 4px 4px; line-height: 1.4; overflow-wrap: anywhere; }
+.dash-bt-codice-valore {
+  padding: 2px 4px 6px;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--dash-accent, var(--sn-accent));
+}
+.dash-bt-codice-valore:empty { display: none; }
+.dash-bt-codice-campo {
+  width: calc(100% - 8px);
+  margin: 2px 4px 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--sn-border);
+  border-radius: 8px;
+  background: var(--sn-bg);
+  color: var(--sn-fg);
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  outline: none;
+}
+.dash-bt-codice-campo:focus { border-color: var(--sn-accent); }
+.dash-bt-codice-campo.dash-bt-codice-errato { border-color: var(--dash-accent, var(--sn-accent)); animation: dash-bt-scuoti calc(0.25s * var(--sn-motion, 1)); }
+@keyframes dash-bt-scuoti { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .dash-bt-codice-campo.dash-bt-codice-errato { animation: none; } }

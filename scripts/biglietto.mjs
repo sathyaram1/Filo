@@ -1,5 +1,5 @@
-// biglietto.mjs — il biglietto della sessione locale (SPEC-DOMANDE.md §1.2). Lo prende l'hook di avvio; da qui ci si
-// dichiara sporchi, si legge lo stato, si chiude. Nessuna strada per tornare puliti né per «segna fidato» (§1.4).
+// biglietto.mjs — il biglietto della sessione locale (SPEC-DOMANDE.md §1.2). Lo prende l'hook di avvio; da qui si
+// dichiara una lettura esterna, si legge lo stato, si chiude. Nessuna strada per tornare puliti né per «segna fidato» (§1.4).
 // Le op stanno in scripts/lib/biglietto-locale.mjs; `gancio`/`consegna`, `fine`/`chiusura` e `scadenze` sono dei ganci.
 
 import { realpathSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import * as B from './lib/biglietto-locale.mjs';
 import { gancio } from './lib/letture-esterne.mjs';
 
-export const USO = 'Uso: node scripts/biglietto.mjs prendi [--sporco "<motivo>"] | sporca "<motivo>" | stato | chiudi';
+export const USO = 'Uso: node scripts/biglietto.mjs prendi [--sporco "<motivo>"] | sporca "<motivo>" | riservato "<cosa hai letto>" | stato | chiudi';
 
 /** Le parole della riga di comando. PURA. @returns {{ cmd, motivo?, sporco? } | { errore }} */
 export function leggiArgomenti(argv) {
@@ -20,6 +20,10 @@ export function leggiArgomenti(argv) {
   if (cmd === 'sporca') {
     const motivo = a.slice(1).join(' ').trim();
     return motivo ? { cmd, motivo } : { errore: `sporca vuole il motivo: cosa hai letto che il server non vede. ${USO}` };
+  }
+  if (cmd === 'riservato') {
+    const motivo = a.slice(1).join(' ').trim();
+    return motivo ? { cmd, motivo } : { errore: `riservato vuole il motivo: quali dati privati hai letto. ${USO}` };
   }
   if (cmd === 'prendi') {
     if (a.length === 1) return { cmd, sporco: false };
@@ -86,27 +90,39 @@ async function main() {
   if (args.cmd === 'sporca') {
     const r = await B.sporca(args.motivo);
     if (r.senzaBiglietto) {
-      console.error('Nessun biglietto trovato da qui, quindi niente sporcato: ciò che scrivi da questo repo nasce non fidato, ma se la sessione ne ha uno in un altro repo dichiaralo da lì.');
+      console.error('Nessun biglietto trovato da qui: ciò che scrivi da questo repo già non vale come scritto dall’owner. Se la sessione ne ha uno in un altro repo dichiaralo da lì.');
       return 1;
     }
-    if (r.sporcati) console.log(`Biglietto sporcato (${r.sporcati}): da qui ciò che scrivi nasce non fidato.`);
-    if (r.inAttesa) console.log(`Server non raggiunto (${r.errori.join('; ')}): lo sporco è annotato in locale e parte alla prossima occasione; intanto ciò che scrivi nasce non fidato.`);
-    else if (r.errori.length) console.error(`Non sporcati: ${r.errori.join('; ')}`);
-    return r.sporcati || r.inAttesa ? 0 : 1;
+    if (r.sporcati) console.log(`Biglietto sporco (${r.sporcati}): ciò che scrivi da qui nasce non fidato.`);
+    else if (r.puliti) console.log('Annotato: la sessione resta fidata, ma ciò che apre da qui non vale come scritto dall’owner.');
+    if (r.inAttesa) console.log(`Server non raggiunto (${r.errori.join('; ')}): la lettura è annotata in locale e parte alla prossima occasione; intanto ciò che scrivi non vale come scritto dall’owner.`);
+    else if (r.errori.length) console.error(`Non annotato: ${r.errori.join('; ')}`);
+    return r.sporcati || r.puliti || r.inAttesa ? 0 : 1;
+  }
+  if (args.cmd === 'riservato') {
+    const r = await B.segnaRiservato(args.motivo);
+    if (r.senzaBiglietto) { console.error('Nessun biglietto trovato da qui: niente da segnare, e i compiti e le domande che scrivi da questo repo nascono riservati.'); return 1; }
+    if (r.segnati) console.log('Biglietto riservato: compiti, feedback e domande che scrivi da qui portano il segno.');
+    if (r.inAttesa) console.log(`Server non raggiunto (${r.errori.join('; ')}): il segno riservato è annotato in locale e parte alla prossima chiamata; intanto i compiti e le domande che scrivi nascono riservati.`);
+    else if (r.errori.length) console.error(`Non segnati: ${r.errori.join('; ')}`);
+    return r.segnati || r.inAttesa ? 0 : 1;
   }
   if (args.cmd === 'stato') {
     const trovati = B.trovaBiglietti();
-    if (!trovati.length) { console.log('Nessun biglietto trovato da qui: ciò che la sessione scrive da questo repo vale non fidato.'); return 0; }
+    if (!trovati.length) { console.log('Nessun biglietto trovato da qui: ciò che la sessione scrive da questo repo non vale come scritto dall’owner, e i compiti e le domande nascono riservati.'); return 0; }
     const b = await B.trovaBiglietto();
     console.log(`${b.fiducia === 'fidato' ? 'Pulito' : 'Sporco'}: ${b.path}`);
     if (b.errore) console.log(`Stato non letto: ${b.errore}`);
-    if (b.inAttesa) console.log(`Letture esterne annotate solo in locale, non ancora ricevute dal server: ${b.inAttesa}.`);
+    if (b.stato && b.stato.lettureEsterne === true) console.log(`Ha letto il web, la posta o un connettore${b.stato.lettureEsterneMotivo ? ` (${String(b.stato.lettureEsterneMotivo).replace(/[\u0000-\u001f\u007f]/g, ' ')})` : ''}: ciò che apre non vale come scritto dall’owner.`);
+    if (b.inAttesa || b.esterneInAttesa) console.log(`Letture annotate solo in locale, non ancora ricevute dal server: ${(b.inAttesa || 0) + (b.esterneInAttesa || 0)}.`);
+    if (b.riservatoInAttesa) console.log(`Letture di dati privati annotate solo in locale, non ancora ricevute dal server: ${b.riservatoInAttesa}.`);
     const motivi = (b.stato && Array.isArray(b.stato.sporcatoDa)) ? b.stato.sporcatoDa : [];
     for (const m of motivi) console.log(`  - ${new Date(Number(m.at) || 0).toISOString()} ${String(m.motivo || '').replace(/[\u0000-\u001f\u007f]/g, ' ')}`);
     return 0;
   }
   // chiudi
   const r = await B.chiudi();
+  if (r.spinte) console.error(r.spinte);
   if (r.errori.length) console.error(`Non chiusi sul server: ${r.errori.join('; ')}`);
   console.log(r.chiusi ? `Biglietti chiusi: ${r.chiusi}.` : 'Nessun biglietto da chiudere.');
   return 0;

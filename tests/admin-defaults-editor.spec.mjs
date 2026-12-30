@@ -305,6 +305,22 @@ test('il nome del fornitore escluso si sceglie dal catalogo e un refuso si segna
   await expect(page2.locator('#excludedList .sn-excluded-row .sn-model-row-msg')).toBeEmpty();
 });
 
+// #1354: «Qwen» di serie è una riserva voluta, anche se nessun host si chiama così; un nome inventato dall'owner sì.
+test('le voci di serie non danno l\'avviso del nome sconosciuto, un nome inventato aggiunto a mano sì', async ({ openTab }) => {
+  const page = await openStubbedEditor(openTab);
+  const righe = page.locator('#excludedList .sn-excluded-row');
+  await page.click('#addExcludedRow');
+  const inventata = righe.last();
+  await inventata.locator('.sn-excluded-name').fill('Fornitore Inventato');
+  await expect(inventata.locator('.sn-model-row-msg')).toContainText('non esclude nessuno');
+
+  const nomi = await righe.locator('.sn-excluded-name').evaluateAll((els) => els.map((e) => e.value));
+  expect(nomi).toContain('Qwen');
+  await expect(righe.nth(nomi.indexOf('Qwen')).locator('.sn-model-row-msg')).toBeEmpty();
+  await expect(page.locator('#excludedList .sn-excluded-row.sn-row-invalid')).toHaveCount(1);
+  await page.screenshot({ path: 'tests/.shots/admin-defaults-excluded-qwen.png', fullPage: true }).catch(() => {});
+});
+
 test('ogni fornitore escluso dice perché, e il perché si salva', async ({ openTab }) => {
   const page = await openStubbedEditor(openTab, {
     excludedProviders: ['Google', 'Novita'],

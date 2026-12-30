@@ -3,25 +3,41 @@
 // e log solo in <tmpdir>/filo-k/, mai nel repo; i clone spediscono su un repo nudo locale, mai su GitHub. Prove: misuraK.
 //   node scripts/misura-k.mjs [--corse 1,1,2,3,4] [--comando "npm run finish:check"] [--ramo <ref>] [--spec a,b] [--tieni]
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from './lib/lanci-nascosti.cjs';
 import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allineaPacchetti, preparaClone, togliClone } from './lib/clone-worker.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
-import { pinnedRepoRoot, TOOLS_ROOT } from './lib/tools-pin.mjs';
+import { specDellElenco } from './lib/rossi-noti.mjs';
+import { repoDelLavoro, TOOLS_ROOT } from './lib/tools-pin.mjs';
 import { memoriaContenitore, statoContenitore } from './routine-channel.mjs';
+import { rigaRossaDelLanciatore } from './rossi-unit.mjs';
 
 // Per ogni N: ogni worker finisce tutti i test, nessun rosso in più di un worker solo (rossi noti esclusi), nessun
 // guasto d'infrastruttura, picco di memoria sotto l'85% del tetto, tempo medio entro 1,5 volte quello di uno solo.
 export const SOGLIE = Object.freeze({ memoria: 0.85, tempo: 1.5 });
 export const CORSE_PREDEFINITE = Object.freeze([1, 1, 2, 3, 4]);
 export const CAMPIONE_MS = 5000;
-// Sul ramo della misura finish:check non trova aree toccate e non corre spec: senza questi la misura vedrebbe solo gli
-// unit. Quattro spec di aree diverse, quanti ne sceglie la mediana di un ramo vero, lanciati dopo il comando come li
-// lancia finish:check, perché pesino Electron e i display come in un lavoro.
+// Sul ramo della misura finish:check non trova aree toccate e non corre spec: senza questi la misura vedrebbe solo unit
+// e prove importanti. Quattro spec di aree diverse, quanti ne sceglie la mediana di un ramo vero, lanciati dopo il
+// comando come li lancia finish:check, perché pesino Electron e i display come in un lavoro.
 export const SPEC_MISURA = Object.freeze(['tab-archive', 'options', 'feedback-attach-files', 'context-menu']);
+export const SEGNO_MISURA = '.misura-k';
+
+/** Il ramo della misura in un clone: un file in più rispetto a `ramo`, o finish:check lo vedrebbe uguale a main e salterebbe le prove (#3920). '' o il motivo. */
+export function apriRamoDellaMisura(dir, ramo) {
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+    return r.status === 0 ? '' : String(r.stderr || (r.error && r.error.message) || 'git non risponde').trim() || `git ${args[0]} è uscito con ${r.status}`;
+  };
+  const no = git('checkout', '-q', '-B', 'misura-k', ramo);
+  if (no) return no;
+  writeFileSync(join(dir, SEGNO_MISURA), 'Ramo di una misura: non si fonde.\n');
+  return git('add', '-f', SEGNO_MISURA)
+    || git('-c', 'user.name=misura-k', '-c', 'user.email=misura-k@localhost', '-c', 'commit.gpgsign=false', 'commit', '-q', '--no-verify', '-m', 'misura-k: ramo diverso da main');
+}
 
 /** L'ambiente di un worker della corsa: il suo numero e quanti insieme. PURA. */
 export function ambienteWorker(env, indice, paralleli) {
@@ -144,10 +160,12 @@ export function estraiRossi(testo) {
     }
     // Il fermo del lanciatore degli unit chiude la corsa con una riga sua: il file fermo e quelli chiusi insieme
     // restano senza esito, ed è il guasto tipico di più worker sulla stessa macchina.
-    const fermo = riga.match(/^\[test:unit\] ROSSO: (?:(.+?) non è andato avanti per |per .+? non è andato avanti niente)/);
-    if (fermo) { rossi.add(fermo[1] ? file(fermo[1]) : 'test:unit fermo'); continue; }
-    const chiusi = riga.match(/^\[test:unit\] chiusi insieme, senza esito: (.+?)\.?\s*$/);
-    if (chiusi) { for (const f of chiusi[1].split(', ')) if (f.trim()) rossi.add(file(f)); continue; }
+    const delLanciatore = rigaRossaDelLanciatore(riga);
+    if (delLanciatore) {
+      if (!delLanciatore.file.length) rossi.add('test:unit fermo');
+      for (const f of delLanciatore.file) rossi.add(file(f));
+      continue;
+    }
     if (!/(✘|✖|×|^\s*\d+\)\s)/.test(riga)) continue;
     // Un tentativo caduto di un test passato a uno dopo: per Playwright e per finish:check è verde (verifica #1157 giro 5).
     if (instabili.has(testDiPlaywright(riga))) continue;
@@ -172,11 +190,9 @@ export function cpuDelCgroup(testo) {
 
 /** I rossi noti dei due elenchi di tests/rossi-noti.json, come nomi di file. PURA. */
 export function rossiNotiDa(json) {
-  const nome = (x) => (typeof x === 'string' ? x : String((x && (x.spec || x.file)) || '')).replace(/\\+/g, '/');
   // L'elenco scrive gli spec senza estensione («tests/transparency-page»), i rossi letti dai log la portano.
-  const comeNeiLog = (n) => (/\.m?js$/.test(n) ? n : `${n}.spec.mjs`);
   const j = json || {};
-  return [...(j.specs || []), ...((j.contenitore && j.contenitore.specs) || [])].map(nome).filter(Boolean).map(comeNeiLog);
+  return [...specDellElenco(j.specs), ...specDellElenco(j.contenitore && j.contenitore.specs)].map((n) => `${n}.spec.mjs`);
 }
 
 const media = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN);
@@ -344,8 +360,7 @@ async function main() {
   const ramo = opzione(args, '--ramo', 'origin/main');
   const spec = opzione(args, '--spec', SPEC_MISURA.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
   const tieni = args.includes('--tieni');
-  const principale = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT)
-    : (pinnedRepoRoot() || resolve(fileURLToPath(new URL('..', import.meta.url))));
+  const principale = repoDelLavoro();
   const dir = resolve(opzione(args, '--base', join(os.tmpdir(), 'filo-k', new Date().toISOString().replace(/[:.]/g, '-'))));
   mkdirSync(dir, { recursive: true });
   const nudo = join(dir, 'nudo.git');
@@ -363,8 +378,8 @@ async function main() {
       // Fuori dal registro del principale: i suoi numeri sono dei worker veri, che una misura non deve togliere.
       const p = preparaClone(principale, i, { dest: join(cartella, `clone-${i}`), paralleli: n, pushUrl: nudo, strumentiDa: TOOLS_ROOT, basePin: join(dir, 'strumenti'), registra: false });
       if (!p.ok) { console.error(`[misura-k] clone ${i} della corsa ${r + 1} non pronto: ${p.why}`); process.exitCode = 1; return; }
-      const c = spawnSync('git', ['checkout', '-q', '-B', 'misura-k', ramo], { cwd: p.dir, encoding: 'utf8' });
-      if (c.status !== 0) { console.error(`[misura-k] ${ramo} non si apre nel clone: ${String(c.stderr).trim()}`); process.exitCode = 1; return; }
+      const no = apriRamoDellaMisura(p.dir, ramo);
+      if (no) { console.error(`[misura-k] ${ramo} non si apre nel clone: ${no}`); process.exitCode = 1; return; }
       const pk = allineaPacchetti(p.dir, principale);
       if (!pk.ok) { console.error(`[misura-k] pacchetti del clone ${i}: ${pk.why}`); process.exitCode = 1; return; }
       cloni.push(p.dir);

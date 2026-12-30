@@ -65,6 +65,8 @@ percorso_json 'file_path|notebook_path'; HOOK_FILE=$REPLY
 percorso_json cwd; HOOK_CWD=$REPLY
 percorso_json transcript_path; HOOK_TRANSCRIPT=$REPLY
 campo_json session_id; HOOK_SESSION=$REPLY
+# Il pre-push dichiara la spinta col biglietto della sessione (#1362): a un hook la sessione la dice stdin.
+[ -n "$HOOK_SESSION" ] && export CLAUDE_CODE_SESSION_ID="$HOOK_SESSION"
 minuscolo() {
   if [ "${BASH_VERSINFO[0]:-0}" -ge 4 ]; then eval 'REPLY=${1,,}'; else REPLY=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]'); fi
   while [[ $REPLY == */ ]]; do REPLY=${REPLY%/}; done
@@ -175,7 +177,7 @@ biglietto_finito() {
   [ -f "$1/.claude/routine-ticket.json" ] && grep -q '"morto"' "$1/.claude/routine-ticket.json" 2>/dev/null
 }
 
-# ─── Chi sta lavorando? (spec ROUTINE-BRANCH-INTEGRITY.md §Via 1) ────────────
+# ─── Chi sta lavorando? ────────────
 #
 # Fino al 2026-08-07 questo hook distingueva "lavoro di una routine, da
 # trattenere" da "lavoro dell'owner, da pubblicare" GUARDANDO IL NOME DEL RAMO:
@@ -185,16 +187,14 @@ biglietto_finito() {
 # lavoro ha pubblicato il proprio codice direttamente, saltando il cancello di
 # sicurezza — che nel frattempo esaminava un gemello abbandonato.
 #
-# Ora la sessione si DICHIARA. `FILO_ROUTINE=1` (lo esporta l'orchestratore, e
-# lo eredita ogni worker) significa: nessuna pubblicazione automatica, mai,
-# qualunque sia il nome del ramo. Al ramo principale le porta solo il server,
-# dopo verifica e controllo di sicurezza.
-#
-# È anche la risposta alla domanda "questo commit da dove è arrivato?": senza
-# marcatura, nella storia il lavoro di una routine e quello di una sessione
-# locale sono indistinguibili (stesso autore, stesso ramo, stesso aspetto).
+# Ora al ramo principale non pubblica niente, mai (piu' sotto). La routine si
+# riconosce per dire nella storia da dove arriva un commit (l'autore): e' la
+# domanda di isRoutineInstance (scripts/lib/routine-role.mjs), nella forma che
+# non costa un processo. L'export di FILO_ROUTINE non arriva al gancio, che
+# Claude Code lancia col suo ambiente (#1966): vale il biglietto che dispatch
+# scrive nella cartella.
 is_routine_session() {
-  [ -n "$FILO_ROUTINE" ] && [ "$FILO_ROUTINE" != "0" ]
+  { [ -n "$FILO_ROUTINE" ] && [ "$FILO_ROUTINE" != "0" ]; } || [ -f "$CARTELLA/.claude/routine-ticket.json" ]
 }
 
 # I prefissi restano come RETE, non più come regola primaria: proteggono anche
@@ -237,12 +237,19 @@ spedisci_ramo() {
       segnala_fallimento "$dove" "il ramo '$ramo' NON e' arrivato su origin. Il server remoto ha RIFIUTATO il push (una regola del repo, un pre-receive, il push protection?): $(motivo_git "$esito")"
       return 1 ;;
     *rejected*|*non-fast-forward*|*"fetch first"*|*"stale info"*)
-      # --force-if-includes: il lease da solo si fida del ref remoto che questa
-      # copia conosce, e dopo un `git fetch` quel ref e' gia' il commit
-      # dell'altro: il lease combacia e il rinvio lo sovrascrive (verifica del
-      # giro 2). Con --force-if-includes git rifiuta se quel commit non e' mai
-      # passato dalla storia locale di questo ramo.
-      esito2=$(git push --force-with-lease="refs/heads/$ramo" --force-if-includes origin "refs/heads/$ramo:refs/heads/$ramo" 2>&1) && return 0
+      # Il lease col valore atteso di lease-atteso.mjs, stessa regola del rilascio (#1776). Senza node resta
+      # --force-if-includes: in un clone appena nato rifiuta sempre, ma non calpesta nessuno.
+      local regola="$dove/scripts/lib/lease-atteso.mjs" atteso
+      [ -f "$regola" ] || regola="$HOOK_SCRIPTS/lib/lease-atteso.mjs"
+      if [ -f "$regola" ] && command -v node >/dev/null 2>&1; then
+        if ! atteso=$(node "$regola" "$dove" "$ramo" 2>/dev/null); then
+          segnala_fallimento "$dove" "il ramo '$ramo' NON e' arrivato su origin. Storia divergente, e il rinvio con --force-with-lease non parte: su origin '$ramo' e' a un commit che questo ramo non ha mai avuto (qualcun altro ha spinto su questo ramo?)"
+          return 1
+        fi
+        esito2=$(git push --force-with-lease="refs/heads/$ramo:$atteso" origin "refs/heads/$ramo:refs/heads/$ramo" 2>&1) && return 0
+      else
+        esito2=$(git push --force-with-lease="refs/heads/$ramo" --force-if-includes origin "refs/heads/$ramo:refs/heads/$ramo" 2>&1) && return 0
+      fi
       segnala_fallimento "$dove" "il ramo '$ramo' NON e' arrivato su origin. Storia divergente, e anche il rinvio con --force-with-lease e' stato rifiutato (qualcun altro ha spinto su questo ramo?): $(motivo_git "$esito2")"
       return 1 ;;
   esac
@@ -292,12 +299,34 @@ togli_copie_di_dati() {
   [ -n "$elenco" ] && segnala_avviso "$wt" "NON committo e NON spedisco $elenco: ha la forma di una copia dei dati del server (documenti Firestore o feedback con testo e identificativi), e il repo e' pubblico. Spostalo nella cartella temporanea del sistema (os.tmpdir()); i dati finti per le prove vanno in tests/fixtures/. In questa cartella git non lo vede piu'; il resto del lavoro e' salvato."
   return 0
 }
-# Il controllo che conta e' sulla spedizione: un commit fatto a mano, o dal rilascio, non passa da quello sopra.
-# Toglie le copie dai commit da spedire e stampa cosa ha fatto; esce 3 se il ramo non puo' partire.
+# ─── UN SEGRETO NON PARTE (#3154) ────────────────────────────────────────────
+#
+# Il biglietto della sessione o una chiave incollati in un file, anche di codice: il file resta fuori dal commit finche'
+# il valore c'e', e git continua a vederlo (corretto, parte al salvataggio dopo). Il filtro e' FORSE_SEGRETI di
+# scripts/lib/segreti-nel-lavoro.mjs, copiato perche' leggerlo di la' costerebbe node a ogni Edit: una sentinella le confronta.
+FORSE_SEGRETI='[A-Za-z0-9_-]{32,}|(sk-|sk_|pk_|rk_|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|glpat-|tvly-|eyJ|[0-9]{8}:AA)[A-Za-z0-9_-]{10}|(M[CEHI][A-Za-z0-9+/]{4}|b3Blbn)[A-Za-z0-9+/]{14}|PRIVATE KEY|Private-Lines'
+forse_segreti() { tr -d '\000' | LC_ALL=C grep -qE "$FORSE_SEGRETI"; }
+togli_segreti() {
+  local wt="$1" f avviso="" controllo
+  controllo=$(controllo_copie "$wt") || return 0
+  # In un ramo nato prima dei segreti il suo controllo non li conosce: vale quello accanto a questo hook.
+  grep -q -e '--segreti' "$controllo" 2>/dev/null || controllo="$HOOK_SCRIPTS/copie-in-scena.mjs"
+  git diff --cached -U0 --text --no-color --no-ext-diff 2>/dev/null | forse_segreti || return 0
+  while IFS= read -r -d '' f; do
+    [ -n "$avviso" ] || { avviso=$f; continue; }
+    git reset -q -- "$f" >/dev/null 2>&1 || git rm -q --cached -- "$f" >/dev/null 2>&1
+  done < <(node "$controllo" --segreti "$wt" 2>/dev/null)
+  [ -n "$avviso" ] && segnala_avviso "$wt" "$avviso"
+  return 0
+}
+# Il controllo che conta e' sulla spedizione: un commit fatto a mano, o dal rilascio, non passa da quelli sopra.
+# Toglie copie e segreti dai commit da spedire e stampa cosa ha fatto; esce 3 se il ramo non puo' partire.
 copie_da_spedire() {
   local wt="$1" ramo="$2" controllo
   controllo=$(controllo_copie "$wt") || return 0
-  git log --format= --name-only -z --diff-filter=ACMR "refs/heads/$ramo" --not --remotes=origin 2>/dev/null | forse_dati || return 0
+  git log --format= --name-only -z --diff-filter=ACMR "refs/heads/$ramo" --not --remotes=origin 2>/dev/null | forse_dati \
+    || git log --format=%B --cc -U0 --text --no-color --no-ext-diff "refs/heads/$ramo" --not --remotes=origin 2>/dev/null | forse_segreti \
+    || return 0
   node "$controllo" --spedizione "$wt" "$COMMIT_AS_NAME" "$COMMIT_AS_EMAIL" 2>/dev/null
 }
 # Questo hook gira in ogni sessione: mette il pre-push che ferma la copia su ogni altra strada (push a mano, nota
@@ -371,6 +400,7 @@ salva_cartella() {
     return 0
   }
   togli_copie_di_dati "$wt"
+  togli_segreti "$wt"
   if git diff --cached --quiet 2>/dev/null; then
     return 0
   fi
@@ -436,7 +466,7 @@ salva_cartella "$CARTELLA"
 # principale. Ci si arriva solo da:
 #
 #   - `npm run finish`            (locale: controlli, poi si chiede la fusione)
-#   - il server                   (routine: dopo verifica, controllo di sicurezza e unit sulla fusione)
+#   - il server                   (routine: dopo verifica e controllo di sicurezza)
 #
 # La regola non dipende da FILO_ROUTINE: quella marcatura distingue le
 # provenienze nella storia, ma appenderci la sicurezza rimetterebbe la
@@ -505,9 +535,12 @@ if [ -s "$FALLIMENTI_FILE" ] || [ -s "$AVVISI_FILE" ]; then
   TESTO=$(cat "$FALLIMENTI_FILE" "$AVVISI_FILE" 2>/dev/null | stringa_json)
   CODA=""
   [ -s "$FALLIMENTI_FILE" ] && CODA="\\nIl lavoro e' committato in locale ma NON e' su origin: sistemalo prima di consegnare (git push del ramo; se la storia diverge, un rebase su origin e poi il push)."
-  # Con una copia dei dati nei commit il push e' proprio cio' che non va fatto: prima la copia esce dalla storia.
+  # In una routine un push a mano resta fermo sul controllo dei permessi, che in cloud nessuno approva (#1797).
+  is_routine_session && [ -s "$FALLIMENTI_FILE" ] \
+    && CODA="\\nIl lavoro e' committato in locale ma NON e' su origin: il salvataggio riprova al prossimo file che modifichi e il rilascio lo rispedisce da se'. Non spingere a mano: in cloud il controllo dei permessi lo ferma. Se anche il rilascio non riesce a spedirlo, e' un guasto da dichiarare."
+  # Con una copia dei dati o un segreto nei commit il push e' proprio cio' che non va fatto: prima escono dalla storia.
   grep -q 'NON spedisco il ramo:' "$FALLIMENTI_FILE" 2>/dev/null \
-    && CODA="\\nIl lavoro e' committato in locale ma NON e' su origin: prima togli la copia dalla storia come detto sopra, poi il salvataggio spedisce da solo; un push a mano viene fermato dallo stesso controllo."
+    && CODA="\\nIl lavoro e' committato in locale ma NON e' su origin: prima fai quello che e' detto qui sopra, poi il salvataggio spedisce da solo; un push a mano viene fermato dallo stesso controllo."
   printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"SALVATAGGIO: %s%s"}}\n' "$HOOK_EVENT" "$TESTO" "$CODA"
 fi
 rm -f "$FALLIMENTI_FILE" "$AVVISI_FILE" 2>/dev/null

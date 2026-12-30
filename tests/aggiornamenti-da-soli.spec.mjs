@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { mkdirSync } from 'node:fs';
 
 const SHOTS = 'tests/.shots';
@@ -86,10 +87,11 @@ for (const s of SISTEMI) test(`spenta: la versione nuova non parte da sola; «In
 
   // Il tasto destro offre le stesse azioni dei pulsanti, e la strada per la preferenza.
   await carta.click({ button: 'right', position: { x: 30, y: 12 } });
-  const menu = home.locator('.dash-menu');
-  await expect(menu).toBeVisible();
-  await expect(menu.locator('.dash-menu-voce', { hasText: 'Installa' })).toHaveCount(1);
-  await expect(menu.locator('.dash-menu-voce', { hasText: 'Preferenze sugli aggiornamenti' })).toHaveCount(1);
+  // A icone (#2555): ogni azione è un'icona col suo nome.
+  const menu = menuDi(home);
+  await expect(menu.principale).toBeVisible();
+  await expect(menu.voce('Installa')).toHaveCount(1);
+  await expect(menu.voce('Preferenze sugli aggiornamenti')).toHaveCount(1);
   mkdirSync(SHOTS, { recursive: true });
   const foto = (nome) => `${SHOTS}/aggiornamenti-carta-${nome}-${s.piattaforma}.png`;
   await home.screenshot({ path: foto('menu') });
@@ -106,7 +108,8 @@ for (const s of SISTEMI) test(`spenta: la versione nuova non parte da sola; «In
   await carta.locator('.dash-carta-az.principale').click();
   await expect(carta.locator('.dash-carta-stato')).toHaveText('Scarico la versione 9.9.9: 37%', { timeout: 5_000 });
   await expect(carta.locator('.dash-carta-avanza')).toBeVisible();
-  await expect(carta.locator('.dash-carta-az.principale')).toHaveCount(0);
+  // Finché l'installazione non parte la richiesta si ritira (#786.1).
+  await expect(carta.locator('.dash-carta-az.principale')).toHaveText('Annulla');
   expect(await finto(app)).toEqual({ scaricamenti: 1, autoDownload: false, autoInstallOnAppQuit: s.allaChiusura });
   await home.screenshot({ path: foto('scarica') });
 
@@ -165,7 +168,7 @@ test('la voce del tasto destro della carta porta alla preferenza, anche in fondo
   const carta = home.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: 'versione 9.9.9' });
   await expect(carta).toBeVisible({ timeout: 8_000 });
   await carta.click({ button: 'right', position: { x: 30, y: 12 } });
-  await home.locator('.dash-menu .dash-menu-voce', { hasText: 'Preferenze sugli aggiornamenti' }).click();
+  await menuDi(home).scegli('Preferenze sugli aggiornamenti');
   const pref = await trovaPagina(app, (u) => u.startsWith('filo://preferences/'));
   const casella = pref.locator('#aggiornamentiAutomatici');
   await expect(casella).not.toBeChecked({ timeout: 8_000 });
@@ -207,14 +210,17 @@ test('«non aggiornarti da solo» in chat: la conferma spiega il rischio, e solo
   const pref = await openTab('filo://preferences/preferences.html');
   await expect(pref.locator('#aggiornamentiAutomatici')).toBeChecked({ timeout: 8_000 });
 
-  // Un'impostazione ferma sulla conferma chiude il turno (#1130): la frase va scritta insieme.
+  // Ferma sulla conferma, col testo il modello riparte (#1130): la frase è il giro 2. Con un giro solo il finto lo
+  // ripeterebbe fino al tetto dei giri, e la bolla arrivava solo lì (#2796).
   await modelloFinto(app, [
     { text: 'Ti chiedo conferma.', toolCalls: [{ id: 'a1', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'aggiornamenti_automatici', valore: false }) }] },
+    { text: 'Ti chiedo conferma.' },
   ]);
   await chat.bringToFront();
   await chat.locator('#input').fill('non aggiornarti da solo');
   await chat.locator('#sendBtn').click();
   await expect(chat.locator('.dash-bubble-filo', { hasText: 'Ti chiedo conferma.' })).toBeVisible({ timeout: 10_000 });
+  expect(await app.evaluate(() => globalThis.__chiamateFinte.length), 'il turno finisce sulla risposta').toBe(2);
   await expect.poll(async () => (await confirmState(chat))?.text || '', { timeout: 5_000 }).toContain('Installa gli aggiornamenti da solo');
   expect((await confirmState(chat)).text).toMatch(/problemi di sicurezza già corretti/);
   expect((await impostazioni(app)).aggiornamenti.automatici, 'cambiata prima dell\'OK').toBe(true);

@@ -1,8 +1,8 @@
-// Rigenera src/vendor/consent-o-matic/rules.json dalle regole di Consent-O-Matic (MIT): `node scripts/aggiorna-consent-o-matic.mjs`.
+// Rigenera src/vendor/consent-o-matic/rules.json dalle regole di Consent-O-Matic (MIT): `npm run vendor:consent`.
 // Segue rules-list.json del progetto (le regole che il progetto stesso esclude restano fuori) e copia anche la licenza.
 // Chi le usa: src/main/services/consentRules.js.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
