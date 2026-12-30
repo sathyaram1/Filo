@@ -88,7 +88,7 @@ class VerificaGiro3 {
     }
 
     @Test
-    fun `r3 la foto da allegare di nuovo si legge, anche se si era più in basso`() = prova(900, emptyList(), 1) { _, avvisi ->
+    fun `r4 la foto da allegare di nuovo si legge, anche se si era più in basso`() = prova(900, emptyList(), 1) { _, avvisi ->
         assertTrue("$avvisi", avvisi.any { "La foto va allegata di nuovo" in it })
     }
 }
