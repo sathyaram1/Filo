@@ -19,5 +19,13 @@
     el.style.top = `${Math.max(margine, Math.min(y, global.innerHeight - h - margine)) / z}px`;
   }
 
-  global.SN_PUNTI_FINESTRA = { zoom, misura, posa };
+  // Per ciò che ricalca una cosa già sullo schermo (una cornice, un velo, una tela): dentro `el`, già nella pagina, un px
+  // torna un punto della finestra. Un riquadro da leggere no: con `posa` resta ingrandito come il resto.
+  function annulla(el) {
+    const z = zoom(el) / (Number(el.style.zoom) || 1);
+    if (Math.abs(z - 1) < 0.001) el.style.removeProperty('zoom');
+    else el.style.setProperty('zoom', String(1 / z), 'important');
+  }
+
+  global.SN_PUNTI_FINESTRA = { zoom, misura, posa, annulla };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
