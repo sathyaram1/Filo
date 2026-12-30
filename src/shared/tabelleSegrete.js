@@ -20,7 +20,7 @@
   const SOLO_COLONNE = 'id|host|hostname|port|porta|url|uri|link|sito|site|web|website|servizio|service|app|applicazione|dispositivo|device'
     + '|note?|notes|commenti|comments?|ruolo|role|cognome|surname|azienda|company|descrizione|description|stato|status|forza|strength'
     + '|livello|level|tipo|type|data|date|scadenza|expiry|ultim[oa]|last|accesso|access|modifica|modified|created|updated|aggiornamento'
-    + '|cliente|customer|codice|code|carta|card|titolo|title|categoria|category|gruppo|group|banca|bank|piano|plan|ip|mac|dominio|domain|database|db|et[àa]|age'
+    + '|recupero|recovery|cliente|customer|codice|code|carta|card|titolo|title|categoria|category|gruppo|group|banca|bank|piano|plan|ip|mac|dominio|domain|database|db|et[àa]|age'
     + '|benutzer|benutzername|usuario|usuário|utilisateur|gebruiker|gebruikersnaam|användare';
   const PAROLA_DI_CAMPO = new RegExp(`^(?:${ALTRI_CAMPI}|${SOLO_COLONNE})$`, 'iu');
   const LEGA = /^(?:di|del|della|of|the)$/i;
