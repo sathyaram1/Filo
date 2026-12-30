@@ -9,8 +9,8 @@ interface Permessi {
 
     /**
      * Chiede e aspetta la risposta. Chi chiama ha già mostrato il [Permesso.motivo] nella riga che è stata toccata. Se il
-     * permesso ha una [dichiarazione], prima di Android la mostra Filo, e un «Non ora» finisce lì. Dove Android vuole un
-     * interruttore in una sua pagina la apre, e dice quale riga toccare con [Permesso.guida]. Il componente legato al
+     * permesso ha una [dichiarazione], prima di Android la mostra Filo, e un «Non ora» finisce lì: dà
+     * [StatoPermesso.MAI_CHIESTO], anche se Android aveva già detto di no. Dove Android vuole un interruttore in una sua pagina la apre, e dice quale riga toccare con [Permesso.guida]. Il componente legato al
      * permesso lo accende da sé, e dopo un no lo rispegne.
      */
     suspend fun chiedi(permesso: Permesso): StatoPermesso
