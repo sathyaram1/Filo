@@ -223,16 +223,7 @@
       return copiaSovrascrive(ops.slice(0, -1), ops[ops.length - 1], c);
     }
     // Gli scaricamenti di Windows su un file col suo nome: certutil con -f, bitsadmin.
-    if (prog === 'certutil' && testi.some((t) => /^[-/]urlcache$/i.test(t))) {
-      if (!testi.some((t) => /^[-/]f$/i.test(t))) return '';
-      const ops = testi.filter((t) => !/^[-/][A-Za-z]+$/.test(t));
-      const u = ops.findIndex((t) => /^[a-z][a-z0-9+.-]*:\/\//i.test(t));
-      return u >= 0 ? meta(ops[u + 1] || nomeDaIndirizzo(ops[u])) : '';
-    }
-    if (prog === 'bitsadmin' && testi.some((t) => /^\/(?:transfer|addfile)$/i.test(t))) {
-      const u = testi.findIndex((t) => /^[a-z][a-z0-9+.-]*:\/\//i.test(t));
-      return u >= 0 && testi[u + 1] ? meta(testi[u + 1]) : '';
-    }
+    if (prog === 'bitsadmin' || (prog === 'certutil' && testi.some((t) => /^[-/]f$/i.test(t)))) return metaDiTutti(P.scaricoDiWindows(prog, testi).map((x) => x.file), meta);
     if (stile !== 'powershell') return '';
     switch (prog) {
       case 'clear-content': case 'clc': {
