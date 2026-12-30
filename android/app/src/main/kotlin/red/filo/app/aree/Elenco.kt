@@ -41,9 +41,7 @@ val AREE: List<Area> = listOf(
     Browser,
     BrowserAzioni,
     Riflessione,
-    File,
     SopraLeApp,
     Riquadro,
     Qr,
-    Aggiornamenti,
 ) + SEPARABILI
