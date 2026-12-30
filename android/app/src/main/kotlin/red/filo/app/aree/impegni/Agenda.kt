@@ -111,10 +111,19 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
 
     // --- Dall'utente ---
 
-    /** → com'è adesso, o niente se non c'è più o se [vista], l'ora che si leggeva toccando, intanto è cambiata. */
-    suspend fun cambia(chiave: String, vista: Long? = null, come: (RigaImpegno) -> RigaImpegno): RigaImpegno? = unoAllaVolta.withLock {
+    /**
+     * → com'è adesso, o niente se non c'è più o se [vista], l'ora che si leggeva toccando, intanto è cambiata. [inChat]: lo si è
+     * chiesto a parole, e la riga nuova la scrive chi ha chiesto.
+     */
+    suspend fun cambia(chiave: String, vista: Long? = null, inChat: Boolean = false, come: (RigaImpegno) -> RigaImpegno): RigaImpegno? = unoAllaVolta.withLock {
         val prima = tabella.leggi(chiave)?.takeIf { vista == null || (it.nuovo ?: it.quando) == vista } ?: return@withLock null
-        salva(come(prima), prima = prima)
+        if (!inChat) return@withLock salva(come(prima), prima = prima)
+        evento(prima)?.let { filo.togli(it) }
+        val dopo = come(prima).copy(evento = null)
+        tabella.scrivi(dopo)
+        suono.togli(chiave)
+        rimettiLaSveglia()
+        dopo
     }
 
     /** Chiesto a parole. La sua riga la scrive chi ha chiesto. Una proposta dello stesso impegno diventa questa. */
