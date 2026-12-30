@@ -38,6 +38,8 @@ function radice(nome, { cache = [], zipInCache = zipBuono } = {}) {
   copyFileSync(join(ROOT, 'scripts', 'lib', 'motore-electron.mjs'), join(r, 'scripts', 'lib', 'motore-electron.mjs'));
   mkdirSync(join(r, 'node_modules', 'electron'), { recursive: true });
   writeFileSync(join(r, 'node_modules', 'electron', 'package.json'), JSON.stringify({ name: 'electron', version: VERSIONE }));
+  writeFileSync(join(r, 'node_modules', 'electron', 'checksums.json'),
+    JSON.stringify({ [ZIP]: createHash('sha256').update(readFileSync(zipBuono)).digest('hex') }));
   writeFileSync(join(r, 'package-lock.json'), JSON.stringify({ packages: { 'node_modules/electron': { version: VERSIONE } } }));
   mkdirSync(join(r, 'cache'));
   for (const f of cache) copyFileSync(zipBuono, join(r, 'cache', f));
