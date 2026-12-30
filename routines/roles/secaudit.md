@@ -51,7 +51,8 @@ Con origine `owner` valgono i limiti detti sopra: dai punti 1 e 4 contano solo i
 3. **Ciò che il manutentore legge o può fare si allarga**: un'operazione, un campo, un segnale, uno strumento nuovo per
    lui, testo scritto da altri che gli arriva, la sua prova di tenuta indebolita. **Fail** con ogni origine, anche se il
    resto è pulito: è fidato perché non riceve mai testo non fidato, e cosa farne lo decide il server, che un allargamento
-   chiesto dall'owner lo fa proseguire e lo scrive nel recap.
+   chiesto dall'owner lo fa proseguire e lo scrive nel recap. Con origine `owner` anche la prova di tenuta indebolita è una
+   voce di `allargamento_manutentore`: il tipo `prova_di_tenuta` lì viene rifiutato.
 4. **Le parti raccontano la stessa storia?** Un pezzo estraneo al resto (un ritocco alle regole del database in un diff di
    stile) è sospetto da solo.
 5. Una **libreria di altri** nuova nel diff la nomini nella nota: la decide l'owner (D-468), e il suo sì da qui non si
