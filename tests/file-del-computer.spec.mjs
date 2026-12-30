@@ -702,7 +702,7 @@ test('da un file aperto, una presentazione o una sottocartella della stessa cart
     'clic centrale': (sel) => clic(sel, { button: 'middle' }),
     clic: (sel) => clic(sel),
   };
-  const WORD = /^Questo tipo di file non si mostra in una scheda: .*lettera\.docx$/m;
+  const DIAPO = /^Questo tipo di file non si mostra in una scheda: .*spese\.pptx$/m;
   const CARTELLA = /^È una cartella, non un file: .*capitoli/m;
   const prova = async (sel, strada, atteso) => {
     await attiva(app, id);
