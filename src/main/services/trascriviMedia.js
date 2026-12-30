@@ -554,10 +554,10 @@ async function trascriviIndirizzo(url, { origin, schede = [], incognito = false,
   if (preso.esito) return preso.esito;
   if (preso.gia) return { ...nota, ...(preso.vocale ? { vocale: preso.vocale } : {}) };
   if (preso.sottotitoli) return { testo: preso.sottotitoli.testo, secondi: 0, pezzi: 0, da: 'sottotitoli', fonte: preso.sottotitoli.fonte };
-  return conDecodificatore(preso.byte, async ({ secondi, pezzi, pezzo, inizi }) => {
-    const r = await trascriviPezzi({ totale: pezzi, pezzo, origin, inizi, signal });
+  return conDecodificatore(preso.byte, async (audio) => {
+    const r = await trascriviAudio(audio, { incognito, coiTempi: true, origin, signal, avanza });
     return {
-      testo: r.testo, secondi, pezzi, da: preso.da,
+      testo: r.testo, secondi: audio.secondi, pezzi: audio.pezzi, da: preso.da,
       ...(preso.media ? { media: preso.media } : {}),
       ...(preso.sorgente ? { sorgente: preso.sorgente } : {}),
       ...(preso.vocale ? { vocale: preso.vocale } : {}),
