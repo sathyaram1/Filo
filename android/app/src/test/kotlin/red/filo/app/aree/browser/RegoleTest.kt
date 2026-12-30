@@ -102,6 +102,30 @@ class RegoleTest {
     }
 
     @Test
+    fun `password e codici che aprono qualcosa non escono mai, gli altri codici di una pagina sì`() {
+        val copertura = Copertura.da(ApplicationProvider.getApplicationContext())
+        fun parte(testo: String) = copertura.comeParte("Una pagina", "https://a.it/", testo).substringAfter("\n\n")
+        for ((scritto, segreto) in listOf(
+            "Il tuo codice di verifica è 482913." to "482913", "Il codice di verifica è 482 913, scade fra 10 minuti" to "482 913", "Your verification code is 482913" to "482913",
+            "Ciao Rosa\nEcco il codice per accedere al tuo conto\n\n482913\n\nSe non sei stata tu, ignora questa mail" to "482913", "Codice OTP: 48291" to "48291", "G-482913 è il tuo codice Google" to "482913",
+            "PIN della carta 4821" to "4821", "CVV 123" to "123", "Codice di recupero: a1b2-c3d4" to "a1b2-c3d4", "Il codice di accesso è KXRTPL" to "KXRTPL",
+            "Password: Girasole!23" to "Girasole!23", "La tua nuova password è girasole" to "girasole", "Password provvisoria\nGira2024sole" to "Gira2024sole", "Utente rosa, password: tulipano, a presto" to "tulipano",
+            "Password del wifi casa-Rosa99" to "casa-Rosa99", "Entra da https://banca.it/entra?token=a1b2c3d4e5f6a7b8c9d0 entro domani" to "a1b2c3d4e5f6",
+            "ftp https://rosa:tulipano9@nas.it/foto" to "tulipano9",
+            "gatto luna pane sole mare vento fiume casa ponte libro strada notte" to "gatto luna",
+        )) parte(scritto).let { assertFalse("«$scritto» → «$it»", segreto in it) }
+        val nellIndirizzo = copertura.comeParte("Codice di verifica 482913", "https://negozio.it/reset?token=a1b2c3d4e5f6a7b8c9d0", "Scegli")
+        assertTrue(nellIndirizzo, "negozio.it" in nellIndirizzo && "a1b2c3d4" !in nellIndirizzo && "482913" !in nellIndirizzo)
+        for (resta in listOf(
+            "Codice errore E4: manca acqua nel circuito, aprire il rubinetto", "Errore E04 o codice 1234 sul display", "Codice articolo AB1234, 23,90 €", "Il tuo codice fiscale è BRNRSO80A41E648X",
+            "Usa il codice ESTATE10 per il 10% di sconto", "Codice sconto: BENVENUTO20", "CAP 26900 Lodi, tel. 0371 123456", "Consegna il 14/12/2026 alle 10:30", "Il modello legge 128.000 token per volta",
+            "Come cambio la password? Apri le impostazioni e scegli «Cambia password». La password deve avere almeno 8 caratteri.", "Password dimenticata? Recuperala con la mail.", "Accedi con utente e password",
+            "Ordine 20261214 del 14 dicembre, codice cliente 88123", "Vedi https://affitti.it/annuncio/bilocale-in-centro?id=1234&pagina=2 per le foto", "Codice postale 26900", "Your ZIP code is 90210",
+            "Codice colore RAL 9010, codice EAN 8001234567890", "Il codice civile, articolo 1571",
+        )) assertEquals(resta, parte(resta))
+    }
+
+    @Test
     fun `la pubblicità lasciata passare su un sito si ferma da qualunque sua parte`() {
         val siti = Siti(ApplicationProvider.getApplicationContext())
         siti.lasciaPassare("giornale.it", true)
