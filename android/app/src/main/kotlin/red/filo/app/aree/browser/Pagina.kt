@@ -252,7 +252,7 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
         pagine.blocca()
     }
 
-    private fun eProtetto(indirizzo: String) = !indirizzo.startsWith("http:") && ospiteDi(indirizzo) !in accettati
+    private fun eProtetto(indirizzo: String) = !indirizzo.startsWith("http:") && ospiteDi(indirizzo).let { it !in certificatiAccettati && it !in truffeAccettate }
 
     internal fun aggiornaIlBlocco() {
         passaLaPubblicita = pagine.lasciaPassare(sito, incognito)
