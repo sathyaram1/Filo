@@ -61,6 +61,19 @@
     return el;
   }
 
+  // Nella chat riaperta il testo di una trascrizione sta chiuso sotto la sua riga, come nel nodo in diretta (#1815.1).
+  function rigaColTrascritto(riga, testo) {
+    const el = document.createElement('details');
+    el.className = 'dash-esito-trascritto';
+    const testa = document.createElement('summary');
+    testa.append(riga);
+    const corpo = document.createElement('div');
+    corpo.className = 'dash-activity-trascritto';
+    corpo.textContent = testo;
+    el.append(testa, corpo);
+    return el;
+  }
+
   // Una riga a pezzi (SN_ESITO.primaRigaParti): le parole di Filo come testo, quello che non è suo nel suo riquadro,
   // riempito con textContent. Ricucito nella frase, il nome scelto dal modello si leggeva come parola di Filo (#592.25).
   // Il disegno sta col filo dell'attesa, che lo usa per i titoli dei nodi: uno solo.
@@ -98,6 +111,8 @@
     if (row) {
       activity.addRow(row.tipo || a.type, row.icona, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
       if (rifiutataDallaRegola(a) && activity.mostra) activity.mostra(a);
+      const trascritto = global.SN_ESITO.testoTrascritto(a);
+      if (trascritto && activity.trascritto) activity.trascritto(a._callId, trascritto, { intero: true });
       return true;
     }
     // Un link aperto resta un bottone sotto la risposta, ma il nodo del filo lo conta e lo nomina.
@@ -218,7 +233,7 @@
   }
 
   global.SN_DASH_ATT_RIGHE = {
-    init, segnaSistema, segnoRiga, makeActivityRow, conRiquadri, activityRowFor, tellActionInActivity, spiegazioneDi, notaPrimaVolta,
+    init, segnaSistema, segnoRiga, makeActivityRow, rigaColTrascritto, conRiquadri, activityRowFor, tellActionInActivity, spiegazioneDi, notaPrimaVolta,
     renderCommandResult, stepTrace,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

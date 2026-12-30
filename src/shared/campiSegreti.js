@@ -168,13 +168,17 @@
 
     // Un numero con la forma di una carta anche se sbagliato: l'utente chiede aiuto proprio quando il sito lo rifiuta.
     // Dalle 14 cifre in su e con la prima di un circuito, per lasciare fuori telefoni e codici a barre.
+    // Vale anche con la scadenza subito dopo, ed eventualmente il codice dietro («4111 … 1111 12/27 123»).
     function formaDiCarta(valore) {
-      const t = String(valore || '').trim();
-      if (!/^\d[\d\s-]*$/.test(t)) return false;
-      const cifre = t.replace(/\D/g, '');
-      if (cifre.length < 12 || cifre.length > 19) return false;
-      if (typeof cartaValida === 'function' && cartaValida(t)) return true;
-      return cifre.length >= 14 && /^[2-6]/.test(cifre);
+      const intero = String(valore || '').trim();
+      const numero = intero.replace(/[\s-]*(?:0[1-9]|1[0-2]|\b[1-9])\s?[/. -]?\s?(?:20)?\d{2}(?:\s+\d{3,4})?$/, '');
+      return [intero, numero].some((t) => {
+        if (!/^\d[\d\s-]*$/.test(t)) return false;
+        const cifre = t.replace(/\D/g, '');
+        if (cifre.length < 12 || cifre.length > 19) return false;
+        if (typeof cartaValida === 'function' && cartaValida(t)) return true;
+        return cifre.length >= 14 && /^[2-6]/.test(cifre);
+      });
     }
 
     // Lo dice il tipo, l'autocompletamento, i puntini, il nome che il sito gli dà, o il valore stesso quando ha la

@@ -65,9 +65,17 @@
   // Partita e finita male (un comando uscito con errore): non si racconta come «non eseguita».
   function partita(a) {
     const o = a && a._output;
+    if (aMeta(a)) return true;
     return !!o && String(a.type || '').toUpperCase() === 'ESEGUI_COMANDO' && !o.blocked && !o.no
       && (o.timedOut === true || (typeof o.code === 'number' && o.code !== 0));
   }
+  // Una trascrizione fermata con del testo già scritto (#1815.1).
+  const aMeta = (a) => String((a && a.type) || '').toUpperCase() === 'TRASCRIVI_MEDIA' && !!(a._output && a._output.fermata);
+  // Il testo di una trascrizione per chi legge la chat: tutto, sotto la prima richiesta. I seguiti (`da`) sono del modello.
+  const testoTrascritto = (a) => {
+    const o = String((a && a.type) || '').toUpperCase() === 'TRASCRIVI_MEDIA' && a._output;
+    return o && !o.da ? String(o.intero || o.trascrizione || '') : '';
+  };
 
   // Un esito che il riassunto può nominare. «Conferma chiesta» e i fallimenti
   // hanno la loro riga nel diario, ma in cima non si contano: «Ha cambiato
@@ -182,6 +190,8 @@
       if (o.nessuna) return ['nessuna finestra ', { citazione: pulito(o.richiesta) }];
       if (o.errore) return [...(o.finestra ? [{ citazione: pulito(o.finestra) }, ': '] : []), pulito(o.errore)];
     }
+    if (aMeta(a)) return `${o.motivo ? 'interrotta' : 'fermata'} a ${o.fermata} di ${o.durata}${o.motivo ? `: ${pulito(o.motivo)}` : ''}`;
+    if (tipo === 'TRASCRIVI_MEDIA' && o.errore) return pulito(o.frase);
     // #781 — il perché di un gesto non fatto è una frase di Filo, senza i nomi scritti dall'altra applicazione.
     if (tipo === 'USA_COMPUTER' && o.perche) return pulito(o.perche);
     // Un indirizzo fermato dice quale, come lo dice al modello (#1318).
@@ -400,6 +410,8 @@
     if (v.salvate) out.salvate = v.salvate;
     if (v.proposta) out.proposta = v.proposta;
     if (v.evento) out.evento = v.evento;
+    // Il testo di una trascrizione è costato: riaperta, la chat lo ridà (#1815.1). Il tetto è tre ore di parlato fitto.
+    if (v.type === 'TRASCRIVI_MEDIA' && typeof v.trascritto === 'string' && v.trascritto) out.trascritto = v.trascritto.slice(0, 400000);
     if (v.partita) out.partita = true;
     if (v.riprova) out.riprova = true;
     if (v.no) out.no = true;
@@ -662,7 +674,7 @@
         evento: type === 'EVENTO_CALENDARIO' && x.esito === PROPOSTO && x.evento ? eventoDi(x.evento) : null,
         partita: x.esito === FALLITO && x.partita === true, riprova: x.esito === FALLITO && x.riprova === true,
         no: x.esito === FALLITO && x.no === true, senzaEffetto: x.senzaEffetto === true,
-        autore: x.autore, ...segnalazioneDi(type, x, true),
+        trascritto: x.trascritto, autore: x.autore, ...segnalazioneDi(type, x, true),
         ...(generica ? {} : bottoneDi(x, type, x.azione, x.conferma)),
         ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi, alla: x.alla,
         turno: typeof x.turno === 'string' && x.turno.length <= 40 && !Number.isNaN(Date.parse(x.turno)) ? x.turno : '',
@@ -729,7 +741,7 @@
     return conRidisegno(senzaVuoti({
       type, esito, riga: breve(riga, MAX_RIGA), parti, file, link, salvate, evento,
       ...(pm && pm.parti ? { motivo: pm.riga, motivoParti: pm.parti } : { motivo: breve(perche, MAX_MOTIVO) }),
-      partita: esito === FALLITO && partita(x),
+      partita: esito === FALLITO && partita(x), trascritto: testoTrascritto(x),
       // Un no della regola di autonomia: riaperta, la riga dice «Non dimenticato» come il diario in diretta.
       no: esito === FALLITO && !!(o && o.no),
       // La proposta della segnalazione automatica (#360) non l'ha scritta l'assistente: il modello lo deve sapere (#2371).
@@ -966,7 +978,7 @@
   global.SN_ESITO = {
     ripartenza,
     daRaccontare,
-    esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
+    esitoAzione, senzaEffetto, nomiFatti, successa, partita, trascrittaAMeta: aMeta, testoTrascritto, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
     perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, conBottone, siRisponde, idConferma, firmaRidisegno, domandaDi, mostratiDi, soloNo,
     unisciDopo, rispostaDelTurno, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MAX_RIGA, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };

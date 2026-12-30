@@ -552,17 +552,10 @@ const nomeDaPercorso = (p) => String(p || '').split(/[\\/]/).pop() || String(p |
 let immaginiInFila = Promise.resolve();
 inputForm.addEventListener('paste', (e) => {
   testoIncollato = e.target === inputEl ? (e.clipboardData?.getData('text/plain') ?? null) : null;
-  const items = e.clipboardData?.items;
-  if (!items) return;
-  // Incolla TUTTE le immagini presenti negli appunti (non solo la prima).
-  let found = false;
-  for (const item of items) {
-    if (item.type.startsWith('image/')) {
-      found = true;
-      handleImageFile(item.getAsFile());
-    }
-  }
-  if (found) e.preventDefault();
+  const immagini = window.SN_FORME.immaginiIncollate(e.clipboardData);
+  if (!immagini.length) return;
+  e.preventDefault();
+  for (const f of immagini) handleImageFile(f);
 });
 // Immagini da «Incolla → cronologia» del menu Filo: Ctrl+V passa dal listener 'paste' qui
 // sopra, il menu dispatcha invece questo evento custom.

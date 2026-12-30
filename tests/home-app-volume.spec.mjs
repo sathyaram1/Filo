@@ -202,6 +202,8 @@ test('#2406 un\'uscita col clic diventa quella del computer; dal menu di una rig
   const m = menuDi(page);
   await expect(m.voce('Porta su «LG HDR 4K»').first()).toBeVisible();
   for (const v of ['Volume allo 0%', 'Volume al 50%', 'Metti muto', 'Impostazioni audio del sistema']) await expect(m.voce(v)).not.toHaveCount(0);
+  // #2406.1: il muto si riconosce dal disegno, non è la graffetta degli allegati.
+  await expect(m.voce('Metti muto').first().locator('svg')).toHaveAttribute('data-ic', 'volumeMute');
   await expect(m.voce('Porta su «WH-1000XM4»')).toHaveCount(0);
   await page.screenshot({ path: join(SHOTS, '2406-menu-riga.png') });
   await m.voce('Porta su «LG HDR 4K»').first().click();

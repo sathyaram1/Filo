@@ -13,6 +13,13 @@
       fixes: [
         { testo: 'Nel quaderno delle memorie, se togli una riga proprio mentre Filo la sposta in un altro argomento, la riga se ne va davvero. Prima leggevi «Non c\'era più» e la ritrovavi nell\'altro argomento.', segnalazione: 3202 },
         { testo: 'Se in chat chiedi di togliere una pagina da «Aperti per dopo», come in «togli dalle pagine salvate quella del campeggio», Filo la toglie subito. Prima a volte ti chiedeva un OK in più. Lo stesso quando chiedi di aprirla o di rimetterla.', segnalazione: 3204 },
+        { testo: 'Nel tema scuro la parte vuota dei cursori (volume, voce, suonerie, ritocco delle foto) non è più bianca: segue i colori del tema. Nel tasto destro sul volume «Metti muto» ha l\'altoparlante barrato, e i volumi pronti si distinguono dal disegno.', segnalazione: 2406 },
+        { testo: 'Mentre Filo trascrive un audio in chat vedi a che minuto è, leggi il testo già scritto aprendo la riga del lavoro e lo fermi con Stop: da lì non spendi più. Se la richiedi riparte da dove era. Ora si trascrivono anche i video pesanti, fino a 3 ore.', segnalazione: 1815 },
+        { testo: 'Le celle copiate da un foglio di calcolo si incollano come testo anche con Ctrl+V nella chat, nell\'Aiuto e nelle segnalazioni. Un indirizzo email copiato da un collegamento entra pulito nel campo email, e «Incolla» del tasto destro scrive anche nei campi di solo testo.', segnalazione: 2557 },
+        { testo: 'Se in chat chiedi di segnare un evento che finisce a mezzanotte, come «la festa sabato dalle 20 a mezzanotte», il bottone «Aggiungi al calendario» compare sempre. Prima a volte mancava.', segnalazione: 567 },
+        { testo: 'Nell\'editor, un solo Annulla dopo «# », «- », «1. » o «> » ti ridà i caratteri scritti, col cursore subito dopo. E queste scorciatoie funzionano anche dopo aver cancellato l\'ultima riga del foglio, e sotto una tabella.', segnalazione: 2279 },
+        { testo: 'Una pagina HTML del tuo computer che salva quello che ci scrivi, come un blocco di note o una lista, lo ritrova quando la riapri, anche dopo aver chiuso Filo. Prima ripartiva vuota a ogni scheda.', segnalazione: 1905 },
+        'Se in un messaggio o in una pagina il numero di una carta ha accanto la scadenza («… 1111 12/27»), Filo lo copre prima di mandare il testo a un modello, come quando il numero è scritto da solo.',
       ],
     },
     {

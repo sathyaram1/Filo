@@ -113,6 +113,7 @@ internal fun CosaNelFilo.scritta(): CosaScritta = when (this) {
             "parola" to disfa?.parola, "dopo" to disfa?.dopo,
             "tocco" to tocco?.inJson(), "seguiti" to JSONArray(seguiti.map { it.inJson() }), "daScegliere" to daScegliere,
             "domanda" to domanda, "aspetta" to aspetta.takeIf { it }, "haLetto" to haLetto.takeIf { it },
+            "perche" to perche, "soloQui" to soloQui.takeIf { it },
         ).toString(),
     )
     is CosaNelFilo.Gruppo -> CosaScritta("gruppo", testoIntero, oggetto("quanti" to quanti, "righe" to JSONArray(righe), "riferimento" to riferimento, "schermata" to schermata, "soloQui" to soloQui, solo(titolo)).toString())
@@ -137,6 +138,8 @@ internal fun CosaScritta.letta(): CosaNelFilo {
             o.numero("domanda"),
             o.optBoolean("aspetta"),
             o.optBoolean("haLetto"),
+            o.testo("perche"),
+            o.optBoolean("soloQui"),
         )
         "gruppo" -> CosaNelFilo.Gruppo(
             o.testo("solo") ?: testo, o.getInt("quanti"), o.getJSONArray("righe").elenco { getString(it) }, o.testo("riferimento"), o.testo("schermata"), o.optBoolean("soloQui", false),

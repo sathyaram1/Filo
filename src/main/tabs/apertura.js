@@ -227,7 +227,7 @@ class AperturaSchede {
     }
     // SICUREZZA (#247) — un loadURL programmatico non emette will-navigate: qui convergono
     // TUTTI gli handler IPC che aprono una scheda, e il cammino IPC → file:// va tenuto chiuso.
-    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome, base: fileBase }) : null;
+    const fileConcesso = fileDelComputer && !adotta ? FileDelComputer.concedi(url, { come: fileCome, base: fileBase, finestra: this.partition }) : null;
     if (!fileConcesso && isWebUnsafeNav(url)) {
       // mailto:/tel:/sms: → consegnati all'OS, il resto bloccato; l'invito chiesto da un sito senza gesto resta fermo.
       fermaNavigazione(url, { win: this.win, wc: mittente || null });
@@ -235,7 +235,6 @@ class AperturaSchede {
     }
     const bloccata = apriComunque ? null : this._decisioneBlocco(null, url);
     if (bloccata && !bloccoInPagina) {
-      FileDelComputer.revoca(fileConcesso);
       this._notifyBlocked(bloccata);
       this._contaBloccato(bloccata);
       return null;
@@ -292,7 +291,7 @@ class AperturaSchede {
       // Zoom da ripristinare in una copia (0 = 100%), una volta a fine carico.
       restoreZoomLevel: typeof restoreZoomLevel === 'number' ? restoreZoomLevel : null,
       partition,
-      // La sessione del file che questa scheda ha aperto: vale finché la scheda vive (FileDelComputer.revoca).
+      // La sessione della cartella del file che questa scheda ha aperto (FileDelComputer.concedi).
       _fileConcesso: fileConcesso || null,
       partitionSite: isInternal ? null : (adotta && adotta.sito) || Cookies.registrableOf(url),
       // Proxy per-tab ("Apri da un altro paese"): { country, tier } finché la

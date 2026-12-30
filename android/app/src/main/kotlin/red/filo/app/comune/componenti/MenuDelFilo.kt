@@ -24,6 +24,7 @@ fun menuDelMessaggio(contesto: Context, cosa: CosaNelFilo, quando: String, togli
     val comeTogliere = if (cosa is CosaNelFilo.Gruppo && cosa.quanti > 1) "Togli dal filo tutte e ${cosa.quanti}" else "Togli dal filo"
     return Menu(
         quando,
+        (cosa as? CosaNelFilo.Azione)?.perche,
         voci = if (testo.isBlank()) emptyList() else copiaECondividi(contesto, testo),
         cosa = testo.ifBlank { null }?.let { CosaTrascinabile(it.lineSequence().first { riga -> riga.isNotBlank() }, Allegato.Testo(it)) },
         inFondo = listOf(VoceDiMenu(comeTogliere, togli)),

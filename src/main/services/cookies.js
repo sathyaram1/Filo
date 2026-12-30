@@ -578,6 +578,7 @@ function buttaJar(partition, ses) {
 // in quella sessione, i dati, gli accessi, le connessioni aperte.
 function svuotaSessione(ses) {
   try { require('./permessiPagine').dimenticaSessione(ses); } catch (_) {}
+  try { require('./memoriaPagineLocali').dimentica(ses); } catch (_) {}
   const pulisci = (fn) => Promise.resolve().then(fn).catch(() => {});
   return Promise.all([
     pulisci(() => (typeof ses.clearData === 'function' ? ses.clearData() : Promise.all([ses.clearStorageData(), ses.clearCache()]))),
@@ -672,12 +673,15 @@ function partizioneIncognito(url, finestra) {
   const reg = registrableOf(url);
   if (!reg || !finestra || /^persist:/.test(finestra)) return null;
   const partition = `${finestra}-${spazioDelSito(reg)}`;
-  if (!jarIncognito.has(partition)) {
-    const ses = Sessioni.diIncognito(() => session.fromPartition(partition), finestra);
-    try { registerFiloProtocolForSession(ses); } catch (_) {}
-    jarIncognito.set(partition, { ses, finestra });
-  }
+  nasceNellIncognito(partition, finestra);
   return partition;
+}
+// Una sessione che muore con la sua finestra incognito (chiudiIncognito): il jar di un sito, la memoria di una cartella.
+function nasceNellIncognito(partition, finestra) {
+  if (jarIncognito.has(partition)) return;
+  const ses = Sessioni.diIncognito(() => session.fromPartition(partition), finestra);
+  try { registerFiloProtocolForSession(ses); } catch (_) {}
+  jarIncognito.set(partition, { ses, finestra });
 }
 const jarIncognito = new Map(); // partizione → { ses, finestra }
 
@@ -946,6 +950,7 @@ module.exports = {
   deviaInRete,
   gpcPerPagina,
   chiudiIncognito,
+  nasceNellIncognito,
   jarEffimero,
   dimenticaJar,
   ensureRequestHook,

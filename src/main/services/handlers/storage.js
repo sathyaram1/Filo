@@ -469,7 +469,7 @@ module.exports = function register(on, ctx) {
     const scrivi = async (u) => {
       const c = CopiaUnica().link(u, typeof msg.nome === 'string' ? msg.nome.slice(0, NOME_MAX) : '');
       if (!(await CopiaUnica().scrivi(c))) return false;
-      await inCronologia({ ...entry, html: c.html }, sender);
+      await inCronologia({ type: 'text', text: c.testo, html: c.html }, sender);
       return true;
     };
     const r = await require('../condividi').condividi(url, { win: (sender && winOf(sender)) || null, scrivi });

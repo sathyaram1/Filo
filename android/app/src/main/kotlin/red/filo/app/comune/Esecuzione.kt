@@ -82,7 +82,7 @@ private suspend fun Azione.prova(argomenti: JSONObject): EsitoAzione = try {
 /** [haLetto]: chi l'ha scelta aveva davanti un testo di altri, e la riga può riportarlo. */
 fun EsitoAzione.nelFilo(azione: String, domanda: Long?, haLetto: Boolean = false) = when (this) {
     is EsitoAzione.Fatta ->
-        CosaNelFilo.Azione(frase, ricevuta?.let { Disfa(azione, it, annulla, dopo) }, tocco = tocco, seguiti = seguiti, domanda = domanda, haLetto = haLetto)
+        CosaNelFilo.Azione(frase, ricevuta?.let { Disfa(azione, it, annulla, dopo) }, tocco = tocco, seguiti = seguiti, domanda = domanda, haLetto = haLetto, soloQui = soloQui)
     is EsitoAzione.NonRiuscita ->
         CosaNelFilo.Azione(frase, seguiti = seguiti, daScegliere = daScegliere, domanda = domanda, aspetta = aspetta, haLetto = haLetto)
 }

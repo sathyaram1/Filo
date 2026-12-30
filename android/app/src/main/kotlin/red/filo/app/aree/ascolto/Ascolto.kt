@@ -5,7 +5,6 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.core.net.toUri
 import java.util.WeakHashMap
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import red.filo.app.comune.Area
 import red.filo.app.comune.Schermata
@@ -35,6 +34,8 @@ object Ascolto : Area {
     private val registri = WeakHashMap<Servizi, Registro>()
     fun registro(servizi: Servizi): Registro = synchronized(registri) { registri.getOrPut(servizi) { Registro(servizi) } }
 
+    override fun registroNotifiche(servizi: Servizi) = registro(servizi)
+
     override fun avvia(servizi: Servizi) = registro(servizi).avvio()
 
     override fun schermate(servizi: Servizi) = listOf(
@@ -50,14 +51,11 @@ object Ascolto : Area {
                 Posto.COSA_VEDE_FILO, "Notifiche al giorno, in media",
                 "Conto le notifiche nuove e i messaggi nuovi in una chat. Non conto gli aggiornamenti, come un download che avanza o una canzone che cambia. " +
                     "Valgono solo i giorni interi, senza ore in cui non ho visto.",
-                combine(servizi.archivio.notifiche().perGiorno(), ascolto().buchiFra(0, Long.MAX_VALUE)) { conti, buchi ->
-                    mediaAlGiorno(conti.associate { it.giorno to it.quante }, buchi, registro.primo, System.currentTimeMillis())
-                        ?.let { (media, giorni) -> "$media, su ${if (giorni == 1) "1 giorno" else "$giorni giorni"}" } ?: NON_SI_SA
-                },
+                registro.media.map { conto -> conto?.let { (media, giorni) -> "$media, su ${if (giorni == 1) "1 giorno" else "$giorni giorni"}" } ?: NON_SI_SA },
             ) {},
             VoceDiPagina(
                 Posto.COSA_VEDE_FILO, "Tempo per riceverne una",
-                "Il tempo fra l'arrivo di una notifica e quando la vedo, con lo schermo acceso e spento. Servirà a sapere se posso zittirne una prima che suoni.",
+                "Il tempo fra l'arrivo di una notifica e quando la vedo, con lo schermo acceso e spento. Se tolgo il suono a una fonte, per questo tempo ne senti l'inizio.",
                 ascolto().tempi().map { tempi(it, Cosa.ARRIVO) },
             ) {},
             VoceDiPagina(

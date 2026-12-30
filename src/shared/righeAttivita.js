@@ -323,7 +323,8 @@
     },
     TRASCRIVI_MEDIA: (a) => {
       const o = a._output || {};
-      return { text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
+      const lunga = o.durata && o.durata !== '-' ? ` di ${o.durata}` : '';
+      return { text: `Trascritto un audio${lunga}`, ...(o.trascritto ? { title: pulito(o.trascritto) } : {}) };
     },
     RITAGLIA_VIDEO: (a) => {
       const n = Array.isArray((a._output || {}).clip) ? a._output.clip.length : 0;
@@ -766,8 +767,9 @@
     CANCELLA_MEMORIA: 'Memoria non cancellata', CANCELLA_ARCHIVIO: 'Archivio non svuotato',
     INVIA_FEEDBACK: 'Segnalazione non inviata',
   };
-  // Partita e finita male (un comando uscito con errore): «non eseguito» direbbe che non è nemmeno partita.
-  const FALLITE_DOPO_PARTENZA = { ESEGUI_COMANDO: 'Comando non riuscito' };
+  // Partita e finita male (un comando uscito con errore, una trascrizione a metà): «non eseguito» direbbe che non è
+  // nemmeno partita.
+  const FALLITE_DOPO_PARTENZA = { ESEGUI_COMANDO: 'Comando non riuscito', TRASCRIVI_MEDIA: 'Trascrizione' };
   function etichettaFallita(type, partita) {
     if (partita && Object.hasOwn(FALLITE_DOPO_PARTENZA, type)) return FALLITE_DOPO_PARTENZA[type];
     return Object.hasOwn(FAILED_LABELS, type) ? FAILED_LABELS[type] : '';

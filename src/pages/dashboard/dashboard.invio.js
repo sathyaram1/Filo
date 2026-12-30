@@ -276,8 +276,11 @@ function vociAttesa(target) {
   const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
   const blocco = el && el.closest('.dash-activity');
   const tasto = el && el.closest('#stopBtn, #sendBtn');
-  if (!blocco && !tasto) return [];
+  const nodo = el && el.closest('.dash-activity-seg, .dash-esito-trascritto');
+  const trascritto = nodo && nodo.querySelector('.dash-activity-trascritto');
+  if (!blocco && !tasto && !trascritto) return [];
   const voci = [];
+  if (trascritto) voci.push({ type: 'item', label: 'Copia la trascrizione', onClick: () => window.SN_AZIONI_MESSAGGIO.copiaTesto(trascritto.textContent) });
   const t = turnoVivo;
   if (t && !t.fermato && (tasto || t.attivita.el === blocco)) voci.push({ type: 'item', label: 'Ferma', onClick: () => fermaTurno() });
   if (ripresa && !sending && (tasto || ripresa.blocco === blocco)) voci.push({ type: 'item', label: 'Riprendi da dove si era fermato', onClick: () => riprendi() });

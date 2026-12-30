@@ -232,7 +232,9 @@
   // Un valore che è un numero di carta o un IBAN, anche in un campo dal nome muto.
   function valoreDiPagamento(valore) {
     const v = String(valore == null ? '' : valore).replace(/[\s-]/g, '').toUpperCase();
-    if (/^\d{13,19}$/.test(v)) return luhn(v);
+    if (/^\d{13,19}$/.test(v) && luhn(v)) return true;
+    // Il numero con accanto la scadenza o il codice dietro lo legge la regola che copre le carte verso i modelli.
+    if (/^[\d/.]{13,40}$/.test(v)) return global.SN_GUARDIANO_STATICO.carteNelTesto(valore).length > 0;
     return ibanValido(v);
   }
 

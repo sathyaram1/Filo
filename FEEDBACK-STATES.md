@@ -80,7 +80,7 @@ I lavori server hanno il segno `localOnly`.
 
 ### 4c. Chi nasce senza giudici
 
-I fidati e i processi dell'owner con la prova del mittente: i giudici servono per gli estranei. Un processo non fidato chiede prima la fiducia. Un lavoro nato da un feedback non fidato ne aspetta la fusione. La domanda su un rilievo già corretto con la scelta consigliata si chiude col lavoro, salvo risposta diversa. Regole in `functions/src/nascita.js` (filo-security).
+I fidati e i processi dell'owner con la prova del mittente: i giudici servono per gli estranei. Un processo non fidato chiede prima la fiducia. Un lavoro nato da un feedback non fidato ne aspetta la fusione. La domanda su un rilievo già corretto con la scelta consigliata si chiude col lavoro; se il lavoro non lo chiude, perché la risposta è diversa o il lavoro si archivia, il rilievo non fidato chiede prima la fiducia. Regole in `functions/src/nascita.js` (filo-security).
 
 ## 5. I casi di `design`
 
@@ -89,7 +89,7 @@ Il giro automatico si è fermato. Il perché sta in `statusReason` (frasi in `RE
 - **Domanda** (`domandaId`): si risponde lì e il lavoro riprende dal suo ramo, se c'è. Regole in `SPEC-DOMANDE.md` § 3.8; le attese vecchie si migrano con `npm run domande:migra`.
 - **Controllo di sicurezza bocciato** (`secaudit`): decide l'owner, mai il manutentore. Un lavoro fidato a catena pulita, chiunque l'abbia aperto, non si ferma qui: la regola del server (`functions/src/routine/regolaDelServer.js`) lo fa proseguire se è bocciato per sole regole, e con un rilievo lo rimanda in correzione due volte; alla terza nasce una domanda. Aspettano l'owner alla prima bocciatura i sospetti di attacco su un lavoro che non ha chiesto lui (poteri nuovi al manutentore, la sua prova di tenuta, istruzioni a chi controlla, segreti, file binari, `.gitattributes`: `SOSPETTI` in `motiviSecaudit.js` del server) e un rilievo scritto da un controllo non fidato, che chi corregge non riceverebbe. Un lavoro già fermo con una domanda aperta riparte solo dopo la risposta (#3978).
 - **Fermo al cancello** (`l5`, il controllo sui file toccati prima di una fusione): decide sempre l'owner. Ci arrivano solo un lavoro non fidato, uno a catena sporca (sul ramo dell'app o su quello del server) e uno che tocca `.github/` di filo-security. Ogni altro lavoro fidato, chiunque l'abbia aperto, si fonde, e i file protetti che tocca vanno nel recap del giorno (#3314).
-- **Fiducia** (`fidato`, `chiede_fiducia`): l'owner lo segna fidato.
+- **Fiducia** (`fidato`, `chiede_fiducia`): l'owner lo segna fidato, e nello stesso gesto entra in coda. Chi altro ci entra lo dice `entraColSi` (`src/shared/domande.js`, la stessa del server): mai un segnalato come attacco, neanche da un giudice solo.
 - **Permesso** (`permesso`): un comando negato, col messaggio del rifiuto riportato da chi lavorava. Uno strumento rimasto senza risposta è un guasto.
 
 Un guasto non porta in `design`: il lavoro resta in coda finché il manutentore, se acceso, lo sblocca.

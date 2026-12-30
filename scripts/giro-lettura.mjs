@@ -58,6 +58,8 @@ export function leggiJson(f) {
 
 const leggiTesto = (f) => { try { return readFileSync(f, 'utf8'); } catch (_) { return ''; } };
 
+const haFileServer = (g) => Array.isArray(g.fileServer) && g.fileServer.length > 0;
+
 /** Il testo per l'agente: il ruolo, poi il blocco del giro coi percorsi relativi alla sua cartella. PURA. */
 export function promptGiro(ruolo, { giro }) {
   const dati = { conteggi: giro.conteggi, fusioniAlGiorno: giro.fusioniAlGiorno, config: giro.config, posti: giro.posti, candidati: giro.candidati,
@@ -66,7 +68,8 @@ export function promptGiro(ruolo, { giro }) {
     ruolo.trim(), '',
     '## Il giro', '',
     'Nella tua cartella: `testi/<N>.md` il testo di ogni feedback, `schede/<N>.json` la scheda di una lettura di prima (se c\'è), '
-      + '`git/<N>.txt` le fusioni di main che lo citano, `main/` il codice di main.',
+      + '`git/<N>.txt` le fusioni di main che lo citano, `main/` il codice di main'
+      + `${haFileServer(giro) ? ', `server-file.txt` i nomi dei file del server' : ''}.`,
     'Un numero che non si conosce vale null.', '',
     '```json', JSON.stringify(dati, null, 1), '```',
   ].join('\n');
@@ -347,6 +350,7 @@ export async function giro(argv, { chiama = null, materiale = null, corse = () =
     }
   } else {
     const togli = materiale ? await materiale(cartella, g) : null;
+    if (!haFileServer(g)) console.log('I nomi dei file del server non sono arrivati: le schede stimano solo i file dell\'app.');
     try {
       const claude = await preparaClaude(cartella, lancio, env);
       if (!claude.ok) { console.error(`GUASTO: ${claude.errore}. Niente consegnato.`); return 3; }
@@ -446,6 +450,8 @@ export function materialeVero(ticket, { root = ROOT, leggiTesto = null, leggiSch
         writeFileSync(join(cartella, 'fila', 'testi', `${n}.md`), t ? `# ${String(t.name || '')}\n\n${String(t.text || '')}\n` : 'Testo non arrivato: decidi sulla scheda.\n');
       }
     }
+    // Del server chi legge testo non fidato vede solo i nomi dei file (D-422), scritti come li vuole `file_probabili`.
+    if (haFileServer(g)) writeFileSync(join(cartella, 'server-file.txt'), g.fileServer.map((f) => `filo-security/${f}\n`).join(''));
     const main = join(cartella, 'main');
     execFileSync('git', ['-C', root, 'worktree', 'add', '--detach', main, 'origin/main'], { stdio: 'ignore' });
     return () => {

@@ -839,6 +839,7 @@
     if (!e || !e.ok || d.stato !== 'chiusa') return '';
     const il = e.applicataIl ? ` ${ilGiorno(e.applicataIl)}` : '';
     if (e.nonServiva) return 'Non serviva: il lavoro è già fuso con questa scelta.';
+    if (e.chiedeFiducia) return `Fatto${il}: il lavoro è nei Ricevuti, parte quando lo segni fidato.`;
     if (e.accodata) return `Fatto${il}: la prende il prossimo giro di lavoro.`;
     if (e.rimandata) return `Fatto${il}: il lavoro torna in verifica con la ${e.automatica ? '' : 'tua '}risposta.`;
     if (e.lavoroArchiviato) return 'Il lavoro è archiviato: la risposta non lo riapre.';
@@ -1170,7 +1171,7 @@
       if (ok.length) box.appendChild(el('p', 'mg-dom-conferma-ok', `Applicato a ${ok.length === 1 ? 'una domanda' : `${ok.length} domande`}:`));
       if (ok.length) box.appendChild(elenco(ok.map((e) => ({ id: e.id, testo: conNota(e) }))));
       if (acc.length) box.appendChild(el('p', 'mg-dom-conferma-fuori', `Decisione accodata per ${acc.length === 1 ? 'una domanda' : `${acc.length} domande`}, il lavoro resta dov'è:`));
-      if (acc.length) box.appendChild(elenco(acc.map((e) => ({ id: e.id, testo: e.nota || [e.etichetta, `non era fermo: è ${statoDetto(e.esito.statoLavoro)}, la decisione resta accodata`].filter(Boolean).join(', ') }))));
+      if (acc.length) box.appendChild(elenco(acc.map((e) => ({ id: e.id, testo: e.nota || [e.etichetta, e.esito.chiedeFiducia ? 'il lavoro è nei Ricevuti, parte quando lo segni fidato' : `non era fermo: è ${statoDetto(e.esito.statoLavoro)}, la decisione resta accodata`].filter(Boolean).join(', ') }))));
       if (ko.length) box.appendChild(el('p', 'mg-dom-conferma-err', `Non applicato a ${ko.length === 1 ? 'una domanda' : `${ko.length} domande`}:`));
       if (ko.length) box.appendChild(elenco(ko.map((e) => ({ id: e.id, testo: e.dettaglio || e.errore || 'errore' }))));
     } else if (voci.length) {

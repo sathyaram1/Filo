@@ -523,7 +523,8 @@ test('riaperta, «Aggiungi al calendario» porta la stessa fine dell\'evento pro
     ['dalle 10 alle 13:30', { data: '2026-12-01', ora: '10:00', ora_fine: '13:30', titolo: 'Corso' }],
     ['dalle 22 alle 2', { data: '2026-12-01', ora: '22:00', ora_fine: '02:00', titolo: 'Festa' }],
     ['da lunedì alle 9 a mercoledì', { data: '2026-12-07', ora: '09:00', data_fine: '2026-12-09', titolo: 'Fiera' }],
-    ['tre giorni interi', { data: '2026-12-07', durata_min: 3 * 24 * 60, titolo: 'Ritiro' }],
+    ['da lunedì alle 9 alla mezzanotte di mercoledì', { data: '2026-12-07', ora: '09:00', data_fine: '2026-12-09', ora_fine: '24:00', titolo: 'Fiera' }],
+    ['tre giorni interi',{ data: '2026-12-07', durata_min: 3 * 24 * 60, titolo: 'Ritiro' }],
   ];
   for (const [nome, args] of casi) {
     const diretta = C.normalize(args);

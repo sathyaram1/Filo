@@ -16,6 +16,7 @@ class FinestraFinta {
   constructor() {
     this.chiusa = false;
     this.webContents = {
+      once() {},
       executeJavaScript: async (codice) => {
         if (codice.includes('T.decodifica')) return { secondi: 40, pezzi: 2, inizi: [0, 30] };
         return codice.includes('wavDelPezzo(window') ? 'AAAA' : 0;
@@ -28,7 +29,7 @@ class FinestraFinta {
 
   destroy() { this.chiusa = true; }
 }
-metti('electron', { app: { getPath: () => TMP }, BrowserWindow: FinestraFinta });
+metti('electron', { app: { getPath: () => TMP }, BrowserWindow: FinestraFinta, session: { fromPartition: () => ({ protocol: { handle() {} } }) } });
 
 let modello = async () => ({ text: 'ciao', costEur: 0 });
 metti('../../src/main/services/chiamateModello.js', {
@@ -83,11 +84,12 @@ beforeEach(() => {
   modello = async () => ({ text: 'ciao', costEur: 0 });
   Object.assign(M._dip, { inattivitaMs, totaleMs });
   M._ricordate.clear();
+  M._aMeta.clear();
 });
 
-test('le attese vere: mezzo minuto di silenzio, mezz\'ora in tutto', () => {
+test('le attese vere: mezzo minuto di silenzio, tre ore in tutto', () => {
   assert.equal(inattivitaMs, 30000);
-  assert.equal(totaleMs, 30 * 60 * 1000);
+  assert.equal(totaleMs, 3 * 3600 * 1000);
 });
 
 test('il sito non risponde: lo Stop chiude l\'azione e la richiesta', { timeout: 8000 }, async () => {
@@ -147,6 +149,23 @@ test('lo Stop mentre il modello trascrive chiude l\'azione e la finestra che dec
   await new Promise((ok) => setImmediate(ok));
   assert.equal(finestre.length, 1);
   assert.equal(finestre[0].chiusa, true);
+});
+
+test('fermata a metà: il testo già scritto torna col suo minuto, e la ripresa manda solo ciò che manca', { timeout: 8000 }, async () => {
+  M._dip.scarica = async () => audio(corpo({ quanti: 1, chiude: true }));
+  let chiamate = 0;
+  modello = () => (++chiamate === 1 ? Promise.resolve({ text: 'il primo mezzo minuto' }) : new Promise(() => {}));
+  const r = await fermaDopo(150, chiedi);
+  assert.match(r.output.trascrizione, /il primo mezzo minuto/);
+  assert.equal(r.output.fermata, '0:30');
+  assert.equal(r.output.durata, '0:40');
+  assert.equal(chiamate, 2);
+
+  modello = async () => { chiamate++; return { text: 'e il resto' }; };
+  const fine = await chiedi();
+  assert.equal(fine.executed, true, JSON.stringify(fine.output));
+  assert.match(fine.output.trascrizione, /il primo mezzo minuto[\s\S]*e il resto/);
+  assert.equal(chiamate, 3);
 });
 
 test('un\'azione già fermata non chiede niente al sito', async () => {

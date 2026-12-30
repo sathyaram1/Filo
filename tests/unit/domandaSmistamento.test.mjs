@@ -427,5 +427,7 @@ test('rispondi: una ripresa accodata su un lavoro non fermo lo dice, con lo stat
   const e = esitoRisposta({ ok: true, accodata: true, statoLavoro: 'revision_capability', azione: { tipo: 'riprendi', feedbackId: 'f1' } }, rif, { conScelta: true });
   assert.equal(e.riga, 'accodata: Riprendi #1482 con questa scelta (#1482 non era fermo: è revision_capability, la decisione resta accodata per il giro dopo)');
   assert.equal(e.avviso, '');
+  const f = esitoRisposta({ ok: true, accodata: true, chiedeFiducia: true, statoLavoro: 'design', azione: { tipo: 'riprendi', feedbackId: 'f1' } }, rif, { conScelta: true });
+  assert.match(f.riga, /#1482 è nei Ricevuti, e parte quando l'owner lo segna fidato/, 'non promette il giro dopo (#3917)');
   assert.equal(esitoRisposta({ ok: true, azione: { tipo: 'riprendi', feedbackId: 'f1' } }, rif, { conScelta: true }).riga, 'applicata: Riprendi #1482 con questa scelta');
 });

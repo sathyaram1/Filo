@@ -205,6 +205,22 @@ test('un ultimo giorno uguale al primo non tiene la serata di qua dalla mezzanot
   assert.equal(domenica.fine, '20261025T020000');
 });
 
+test('le 24:00 sono la mezzanotte che chiude quel giorno, alla fine e all\'inizio', () => {
+  const casi = [
+    [{ ora: '20:00', ora_fine: '24:00' }, '20261024T200000', '20261025T000000'],
+    [{ ora: '20:00', ora_fine: '24:00', data_fine: '2026-10-24' }, '20261024T200000', '20261025T000000'],
+    [{ ora: '20:00', ora_fine: '24:00', data_fine: '2026-10-26' }, '20261024T200000', '20261027T000000'],
+    [{ ora: '24:00', ora_fine: '03:00', data_fine: '2026-10-24' }, '20261025T000000', '20261025T030000'],
+  ];
+  for (const [campi, inizio, fine] of casi) {
+    const v = C.verifica({ titolo: 'Festa', data: '2026-10-24', ...campi });
+    assert.equal(v.errore, undefined, JSON.stringify(campi));
+    assert.deepEqual([v.evento.inizio, v.evento.fine], [inizio, fine], JSON.stringify(campi));
+    assert.deepEqual(C.normalize(v.evento), v.evento, 'dal bottone torna uguale');
+  }
+  assert.match(C.verifica({ titolo: 'F', data: '2026-10-24', ora: '20:00', ora_fine: '24:30' }).errore, /«24:30» non è un'ora/);
+});
+
 test('una fine che non si può rispettare si rifiuta col suo perché', () => {
   const casi = [
     [{ titolo: 'Mostra', data: '2026-08-15', data_fine: '2026-08-10' }, /ultimo giorno \(10\/08\/2026\) viene prima del primo \(15\/08\/2026\)/],

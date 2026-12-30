@@ -43,16 +43,17 @@
     try { return F.pulisci(Md.render(Md.senzaSpiegazioni(scritto))); } catch (_) { return ''; }
   }
 
-  // La copia di ogni messaggio: tutte le forme insieme (#2557). `scritto`: il markdown di cui `testo` è la lettura; `html`
-  // per chi la forma formattata ce l'ha già. Gli appunti li scrive il main, che li mette anche in cronologia; in un
-  // riquadro incorporato la pagina non ne ha il permesso. Se il main dice no (o il canale non c'è), ci prova la pagina.
+  // La copia di un messaggio, e di ogni voce del tasto destro (SN_ACTIONS): tutte le forme insieme (#2557). `scritto`: il
+  // markdown di cui `testo` è la lettura; `html` per chi la forma formattata ce l'ha già. Gli appunti li scrive il main,
+  // che li mette anche in cronologia: la pagina può non averne il permesso o il fuoco (#1343). Se il main dice no (o il
+  // canale non c'è) ci prova la pagina, e la voce in cronologia la chiede lei.
   async function copiaTesto(testo, { scritto = '', html = '' } = {}) {
     const MSG = global.SN_MSG && global.SN_MSG.MSG;
     const formattato = html || htmlDi(scritto);
+    const voce = { text: testo, ...(formattato ? { html: formattato } : {}) };
+    const alMain = async (m) => (MSG && global.chrome && global.chrome.runtime ? global.chrome.runtime.sendMessage(m) : null);
     try {
-      const r = MSG && global.chrome && global.chrome.runtime
-        ? await global.chrome.runtime.sendMessage({ type: MSG.COPY_TEXT_TO_CLIPBOARD, text: testo, ...(formattato ? { html: formattato } : {}) })
-        : null;
+      const r = await alMain({ type: MSG.COPY_TEXT_TO_CLIPBOARD, ...voce });
       if (r && r.ok) return true;
     } catch (_) {}
     try {
@@ -61,8 +62,9 @@
           'text/plain': new Blob([testo], { type: 'text/plain' }), 'text/html': new Blob([formattato], { type: 'text/html' }),
         })]);
       } else await navigator.clipboard.writeText(testo);
-      return true;
     } catch (_) { return false; }
+    alMain({ type: MSG && MSG.PUSH_CLIPBOARD_ENTRY, entry: { type: 'text', ...voce } }).catch(() => {});
+    return true;
   }
 
   // La citazione che apre il messaggio dopo, come nelle email: una riga che comincia con «>», che il modello legge. In un

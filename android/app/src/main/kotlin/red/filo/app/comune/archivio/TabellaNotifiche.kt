@@ -47,6 +47,12 @@ data class RigaNotifica(
     val riservata: Riservata? = null,
     /** Tolta dall'utente. Il testo se ne va poco dopo, la riga resta: se la notifica è ancora nella tendina non deve rientrare. */
     @ColumnInfo(defaultValue = "0") val nascosta: Boolean = false,
+    /** Perché quell'[esito], detto a chi usa il telefono. */
+    val perche: String? = null,
+    /** Se qualcuno aspetta una risposta. Nullo se nessuno l'ha giudicata. */
+    val aspetta: Boolean? = null,
+    /** Cosa dice, in breve. */
+    val frase: String? = null,
 ) {
     // In tabella ci sono i nomi: non si cambiano più (InTestoTest).
     enum class Esito { SUONA, SENZA_SUONO, DA_PARTE }
@@ -101,6 +107,13 @@ interface TabellaNotifiche {
     @Query("SELECT * FROM notifiche WHERE id > :dopo ORDER BY id LIMIT :quante")
     suspend fun pagina(dopo: Long, quante: Int): List<RigaNotifica>
 
+    /** Dalla più recente. */
+    @Query("SELECT * FROM notifiche WHERE pacchetto = :pacchetto AND nascosta = 0 ORDER BY quando DESC, id DESC LIMIT :quante")
+    suspend fun ultimeDi(pacchetto: String, quante: Int): List<RigaNotifica>
+
+    @Query("SELECT * FROM notifiche WHERE nascosta = 0 AND riservata IS NULL ORDER BY quando DESC, id DESC LIMIT :quante")
+    fun ultime(quante: Int): Flow<List<RigaNotifica>>
+
     @Query("SELECT COUNT(*) FROM notifiche WHERE pacchetto = :pacchetto AND nascosta = 0")
     suspend fun quanteDi(pacchetto: String): Int
 
@@ -115,7 +128,7 @@ interface TabellaNotifiche {
 
     /** Di ciò che l'utente ha tolto non resta niente da leggere, tranne quelle in [tranne], che può ancora rimettere. */
     @Query(
-        "UPDATE notifiche SET canale = NULL, conversazione = NULL, mittente = NULL, titolo = NULL, testo = NULL, app = NULL, giudizio = NULL " +
+        "UPDATE notifiche SET canale = NULL, conversazione = NULL, mittente = NULL, titolo = NULL, testo = NULL, app = NULL, giudizio = NULL, perche = NULL, frase = NULL " +
             "WHERE nascosta = 1 AND id NOT IN (:tranne)",
     )
     suspend fun svuotaNascoste(tranne: List<Long>)

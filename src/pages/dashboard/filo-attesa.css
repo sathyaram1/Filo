@@ -110,7 +110,7 @@
 .dash-activity-seg-head:hover,
 .dash-activity-seg-aperta > .dash-activity-seg-head,
 .dash-activity[data-phase="act"] .dash-activity-seg:last-child > .dash-activity-seg-head { color: var(--dash-ink-soft); }
-.dash-activity-seg-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-activity-seg-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dash-activity-seg[data-stato="pensa"] > .dash-activity-seg-head,
 .dash-activity-seg[data-stato="coda"] > .dash-activity-seg-head { display: none; }
 
@@ -152,6 +152,20 @@
 .dash-activity-reasoning { white-space: pre-wrap; word-wrap: break-word; }
 /* Commento a metà lavoro («Provo subito tutti e tre…»): è una nota, non una bolla. */
 .dash-activity-note { color: var(--dash-ink-soft); }
+/* Il testo di una trascrizione: quello che si legge, quindi più scuro del resto del nodo. */
+.dash-activity-trascritto { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dash-ink); user-select: text; }
+/* Riaperta la chat, lo stesso testo sta chiuso sotto la sua riga. */
+.dash-esito-trascritto { width: 100%; }
+.dash-esito-trascritto > summary { list-style: none; cursor: pointer; }
+.dash-esito-trascritto > summary::-webkit-details-marker { display: none; }
+.dash-esito-trascritto > summary:hover { color: var(--dash-ink-soft); }
+.dash-esito-trascritto > .dash-activity-trascritto {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 6px 10px 4px 24px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
 .dash-activity-esiti { display: flex; flex-direction: column; gap: 4px; color: var(--dash-ink-mute); }
 .dash-activity-esiti:empty { display: none; }
 .dash-activity-esiti:not(:first-child) { border-top: 1px solid var(--dash-line); padding-top: 7px; }

@@ -80,6 +80,7 @@ test('di una scheda con più vocali il modello sa quale ha letto, e il seguito r
 });
 
 test('i tetti dicono il numero', () => {
-  assert.match(T.troppoGrande(400 * 1024 * 1024).message, /400 MB.*150 MB/);
+  assert.match(T.troppoGrande(400 * 1024 * 1024, T.MAX_BYTE_PAGINA).message, /400 MB.*150 MB/);
+  assert.match(T.troppoGrande(5 * 1024 ** 3, T.tettoByte('video/mp4')).message, /5 GB.*4 GB/);
   assert.match(T.troppoLungo(5 * 3600).message, /5 ore.*3 ore/);
 });

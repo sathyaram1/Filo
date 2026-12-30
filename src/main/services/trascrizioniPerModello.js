@@ -14,6 +14,17 @@ function esitiPerModello(actions, tagliaInteri) {
     const out = a._output;
     if (!out) continue;
     const indirizzo = E.perCanaleSistema(tagliaInteri(String(out.trascritto || globalThis.SN_ACTION_LEVELS.indirizzoDi(a) || ''), 500));
+    const max = PageRead.MAX_TEXT_CHARS;
+    const testo = String(out.trascrizione || '');
+    const imbustata = () => E.imbustaCampi({ tipo: 'PAGINA_WEB', campi: { Indirizzo: indirizzo }, corpo: out.fermata ? testo.slice(0, max) : testo, conIntestazione: true, max: max + 4000 });
+    if (out.fermata) {
+      const perche = out.motivo ? `interrotta: ${E.perCanaleSistema(String(out.motivo).replace(/\.$/, ''))}` : 'fermata dall\'utente';
+      const manca = testo.length > max ? ` Qui sotto mancano gli ultimi ${testo.length - max} caratteri già trascritti, che l'utente vede nella chat.` : '';
+      blocks.push(`[Trascrizione PARZIALE di "${indirizzo}", ${perche}. Copre l'audio da 0:00 a ${out.fermata} di ${out.durata}; il resto non è trascritto.${manca} `
+        + 'Se la usi, di\' fin dove arriva. Per finirla richiama web(trascrivi) con lo stesso url: riparte da lì senza rifare i pezzi già fatti.]\n'
+        + (testo ? imbustata() : '[In quel tratto non si sente parlato.]'));
+      continue;
+    }
     if (out.errore) {
       const frase = E.perCanaleSistema(String(out.frase || 'trascrizione non riuscita'));
       const alternativa = out.alternativa ? ` ${E.perCanaleSistema(String(out.alternativa))}` : '';
@@ -34,7 +45,7 @@ function esitiPerModello(actions, tagliaInteri) {
       : `${out.fonte === 'scheda' ? 'dalla scheda aperta' : out.fonte === 'pagina' ? 'dal media della pagina' : 'scaricato'}, `
         + `durata ${out.durata || '?'}, ${out.pezzi || 1} pezzi`;
     blocks.push(`[Trascrizione del parlato di un audio o un video (${come})]\n`
-      + E.imbustaCampi({ tipo: 'PAGINA_WEB', campi: { Indirizzo: indirizzo }, corpo: String(out.trascrizione), conIntestazione: true, max: PageRead.MAX_TEXT_CHARS + 4000 })
+      + imbustata()
       + quale + seguito);
   }
   return blocks.join('\n\n');

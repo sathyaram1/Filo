@@ -88,6 +88,10 @@ sealed interface CosaNelFilo {
         val aspetta: Boolean = false,
         /** Come in [Risposta]: un titolo o un indirizzo può venire da un testo di altri. */
         val haLetto: Boolean = false,
+        /** Perché è successo, quando non l'ha chiesto l'utente: si legge in testa alla pressione lunga. */
+        val perche: String? = null,
+        /** Non va al modello con le domande dopo. Copiarla o trascinarla sulla barra resta un gesto dell'utente. */
+        val soloQui: Boolean = false,
     ) : CosaNelFilo
 
     /**

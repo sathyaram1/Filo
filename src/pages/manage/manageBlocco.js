@@ -7,7 +7,7 @@
   function init(pagina) {
     const {
       MR, mgReevalBar, mgAlignedBar, TAB_LABELS, mgList, statoLeggibile, sezioniAttendibili, sendToMain, renderList,
-      fiduciaScritta, openDetail, updateTabCounts, cssSel, loadData,
+      fiduciaScritta, openDetail, updateTabCounts, cssSel, loadData, opzSezioni, commentoAlSicuro, reflectManage,
     } = pagina;
 
     const mgReevalBtn     = document.getElementById('mgReevalBtn');
@@ -121,16 +121,20 @@
         ? '1 segnalato come attacco, spam o file sospetto resta fuori: guardalo e segnalo dalla sua scheda.'
         : `${s} segnalati come attacco, spam o file sospetto restano fuori: guardali e segnali dalla loro scheda.`;
     }
+    // Come il gesto singolo: chi col «Segna fidato» finisce anche nella Fila lo si sa prima di confermare (#3917).
+    const vaInCoda = (fb) => !!(MR.dopoIlSi(fb, opzSezioni()) || {}).inCoda;
     function updateFidatiBar() {
       if (!mgFidatiBar || !mgFidatiBtn) return;
-      const n = nonFidatiInLista().length;
+      const lista = nonFidatiInLista();
+      const n = lista.length;
       const show = pagina.isAdmin && pagina.soloNonFidate && !pagina.searchMode && (n > 0 || fidatiInCorso || !!(mgFidatiMsg && mgFidatiMsg.textContent));
       mgFidatiBar.hidden = !show;
       if (fidatiInCorso) return;
       if (!n) { annullaConfermaFidati(); mgFidatiBtn.hidden = true; return; }
       mgFidatiBtn.hidden = false;
       mgFidatiBtn.textContent = fidatiConferma ? `Confermi? Sono ${n}` : `Segna fidati tutti (${n})`;
-      mgFidatiBtn.title = fidatiConferma ? 'Clicca di nuovo per segnarli fidati' : 'Segna fidati i feedback di questa lista: chiede conferma';
+      mgFidatiBtn.title = fidatiConferma ? 'Clicca di nuovo per segnarli fidati'
+        : `Segna fidati i feedback di questa lista${lista.some(vaInCoda) ? `, e mette nella ${TAB_LABELS.queue} quelli che aspettano solo questo` : ''}: chiede conferma`;
     }
     function annullaConfermaFidati() {
       if (fidatiConferma) clearTimeout(fidatiConferma);
@@ -140,7 +144,11 @@
       const lista = nonFidatiInLista();
       if (!lista.length || fidatiInCorso) return;
       if (!fidatiConferma) {
-        if (mgFidatiMsg) mgFidatiMsg.textContent = fuoriDalBlocco();
+        const inCoda = lista.filter(vaInCoda).length;
+        if (mgFidatiMsg) {
+          mgFidatiMsg.textContent = [inCoda ? `${inCoda} ${inCoda === 1 ? 'va' : 'vanno'} anche nella ${TAB_LABELS.queue}.` : '', fuoriDalBlocco()]
+            .filter(Boolean).join(' ');
+        }
         // La conferma cade dove è caduto il primo clic: il tasto non cambia misura. La
         // misura è quella frazionaria: offsetWidth arrotonda, e con lo schermo al 125% il tasto si stringerebbe.
         mgFidatiBtn.style.minWidth = `${mgFidatiBtn.getBoundingClientRect().width}px`;
@@ -152,7 +160,9 @@
       fidatiInCorso = true;
       mgFidatiBtn.disabled = true;
       mgFidatiBtn.textContent = `Segno fidati ${lista.length}…`;
-      const r = await sendToMain({ type: FIDUCIA_SEGNA_BLOCCO, feedbackIds: lista.map((fb) => fb._id) })
+      const aperta = lista.find((fb) => fb._id === pagina.selectedId);
+      const r = await Promise.resolve(aperta && vaInCoda(aperta) ? commentoAlSicuro(aperta._id) : null)
+        .then(() => sendToMain({ type: FIDUCIA_SEGNA_BLOCCO, feedbackIds: lista.map((fb) => fb._id) }))
         .catch((err) => ({ ok: false, error: err && err.message }));
       fidatiInCorso = false;
       mgFidatiBtn.disabled = false;
@@ -165,6 +175,7 @@
       const falliti = [];
       let fatti = 0;
       let ripartiti = 0;
+      const entrati = new Set();
       for (const e of Array.isArray(r.esiti) ? r.esiti : []) {
         const fb = perId.get(e && e.feedbackId);
         if (!fb) continue;
@@ -172,15 +183,21 @@
         fiduciaScritta(fb, true, e);
         fatti += 1;
         if (e.rimessoInCoda) ripartiti += 1;
+        if (e.rimessoInCoda || e.inCoda) entrati.add(fb._id);
       }
       if (mgFidatiMsg) {
-        const coda = ripartiti ? `, ${ripartiti === 1 ? '1 è ripartito' : `${ripartiti} sono ripartiti`} nella ${TAB_LABELS.queue} come lavoro server` : '';
+        const nuovi = entrati.size - ripartiti;
+        const coda = (nuovi ? `, ${nuovi} ${nuovi === 1 ? 'è' : 'sono'} nella ${TAB_LABELS.queue}` : '')
+          + (ripartiti ? `, ${ripartiti === 1 ? '1 è ripartito' : `${ripartiti} sono ripartiti`} nella ${TAB_LABELS.queue} come lavoro server` : '');
         const fuori = fuoriDalBlocco();
         mgFidatiMsg.textContent = (falliti.length
           ? `${fatti} segnati fidati${coda}, ${falliti.length} no: ${String(falliti[0].error || 'rifiutato dal server').replace(/[.\s]+$/, '')}.`
           : `${fatti} segnati fidati${coda}.`) + (fuori ? ` ${fuori}` : '');
       }
-      if (ripartiti && pagina.selectedId && perId.has(pagina.selectedId)) openDetail(pagina.selectedId, { ridisegno: true });
+      // Il ridisegno intero svuota la casella del commento: solo dove il commento è già partito.
+      const scelta = perId.get(pagina.selectedId);
+      if (scelta && entrati.has(scelta._id)) openDetail(scelta._id, { ridisegno: true });
+      else if (scelta) reflectManage(scelta);
       renderList();
       updateTabCounts();
     }
