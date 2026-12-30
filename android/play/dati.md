@@ -56,9 +56,9 @@ Categoria: **Utilità, produttività, comunicazione o altro**. Email di contatto
 |---|---|
 | Violenza, sesso, linguaggio volgare, droghe, gioco d'azzardo, paura | No a tutte |
 | Gli utenti possono parlarsi o scambiarsi contenuti dentro l'app? | No |
-| L'app mostra a terzi la posizione dell'utente? | No |
+| L'app mostra a terzi la posizione dell'utente? | Sì: un sito aperto nel browser la riceve, dopo un sì a quel sito. Se la domanda dice «ad altri utenti», No |
 | Si possono comprare beni digitali? | No |
-| L'app è un browser o un motore di ricerca? | No |
+| L'app è un browser o un motore di ricerca? | Sì, è anche un browser |
 | L'app contiene un'intelligenza artificiale che genera testo o immagini? | Sì, testo. Le risposte si segnalano tenendole premute |
 
 ## Il resto della pagina
