@@ -25,8 +25,8 @@ const { rapportoVuoto, slugProgetto } = await import('../../scripts/session-repo
 const { ambientePerITest } = await import('../../scripts/run-unit-tests.mjs');
 
 test('il rapporto di ripiego, quando generarlo fallisce, porta la stessa versione di quello vero', () => {
-  const src = readFileSync(resolve(REPO, 'scripts', 'routine-channel.mjs'), 'utf8');
-  const m = src.match(/rapporto = \{ v: (\d+), role: ruolo/);
+  const src = sorgenteCanale(REPO);
+  const m = src.match(/rapporto =\{ v: (\d+), role: ruolo/);
   assert.ok(m, 'il rapporto di ripiego c\'è ancora');
   assert.equal(Number(m[1]), rapportoVuoto().v);
 });
