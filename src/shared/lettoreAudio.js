@@ -415,9 +415,11 @@
 
   global.SN_LETTORE_AUDIO = {
     PROPOSTE, PARTENZE, opzioni,
-    ESTENSIONI, SENZA_SUONO, TIPI, VELOCITA,
+    ESTENSIONI, SENZA_SUONO, TIPI,
+    get VELOCITA() { return global.SN_CONST.VELOCITA_MEDIA; },
+    nomeVelocita: (v) => global.SN_CONST.nomeVelocita(v),
     nomeDi, estensione, senzaEstensione, eAudio, eAudioMuto, estensioneDelTipo, sembraRegistrazione,
-    tempo, secondi, nomeVelocita, ondaDi, musicaOParlato, spezzaInFrasi, frasiConTempo, fraseA, pezzoRipetuto,
+    tempo, secondi, ondaDi, musicaOParlato, spezzaInFrasi, frasiConTempo, fraseA, pezzoRipetuto, puntoAdesso, conSegni, byteDi,
     perNome, prossimo, wav, testoDi, citazione,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
