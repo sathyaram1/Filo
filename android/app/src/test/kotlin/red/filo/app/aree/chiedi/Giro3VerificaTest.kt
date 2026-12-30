@@ -24,10 +24,9 @@ class Giro3VerificaTest {
         fermo()
         assertEquals(prima, filo().first { it.id == id }.quando)
         assertEquals("Va bene.", risposta())
-        println("CORPO " + server.dalPosto.single())
         assertEquals(GRANDE.id, server.dalPosto.single().getString("model"))
         assertEquals(0, server.richieste.size)
-        assertTrue("8" in server.dalPosto.single().toString())
+        assertTrue("120 minuti fa" in server.dalPosto.single().toString())
     }
 
     @Test
