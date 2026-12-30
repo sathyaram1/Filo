@@ -469,7 +469,10 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
 
     /** «Apri» dalla pressione lunga: l'ha scelto l'utente, qualunque cosa sia. */
     internal fun apri(link: String) {
-        if (eWeb(link)) pagine.apri(link, incognito) else versoUnAltraApp(link, pagine.contesto.packageName)?.let(::esci)
+        if (eWeb(link)) { pagine.apri(link, incognito); return }
+        if (fattoDalSito(link)) return altraApp(link, true)
+        val intento = versoUnAltraApp(link, pagine.contesto.packageName) ?: return
+        paginaDi(intento)?.let { pagine.apri(it, incognito) } ?: esci(intento)
     }
 
     /** «Apri lo stesso»: per questa visita, e la barra continua a dire che non è sicura. */
