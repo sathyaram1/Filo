@@ -33,6 +33,7 @@
   const {
     LETTERE, CVV_ALTRE_LINGUE, ALTRE_LINGUE, NOMI, ETICHETTA, ETICHETTA_NUDA,
   } = global.SN_ETICHETTE_SEGRETE;
+  if (!global.SN_TABELLE_SEGRETE && typeof require === 'function') require('./tabelleSegrete.js');
   // Le parole che fanno polacca la frase, per il suo «to» dopo un nome che non è solo polacco come PIN e CVV («Mój PIN
   // to 4829», #1403.80): in inglese «send the PIN to …» è una destinazione. Senza \p{L}, perché vale anche senza flag u.
   const POSSESSIVO_POLACCO = `(?:moj[${LETTERE}]*|mój|twoj[${LETTERE}]*|twój|swoj[${LETTERE}]*|swój|nasz[${LETTERE}]*|wasz[${LETTERE}]*)`;
