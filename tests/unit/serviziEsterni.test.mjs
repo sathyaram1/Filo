@@ -163,7 +163,6 @@ const NOMI_NON_CONTATTATI = [
   { file: 'src/main/services/adblock.js', costante: 'BASE_WHITELIST', perche: 'i siti che il blocco della pubblicità non blocca mai' },
   { file: 'src/shared/feedback.js', costante: 'BUCKET', perche: 'il nome del deposito degli allegati, che sta nel percorso dell’indirizzo' },
   { file: 'src/main/services/trascrizioneYoutube.js', costante: 'HOST_BREVE', perche: 'riconosce l’indirizzo breve di un video; la trascrizione si chiede a www.youtube.com' },
-  { file: 'src/main/services/handlers/auth.js', costante: 'OP_TACCUINO', perche: 'nomi delle operazioni di ownerManutentore (taccuino.rimetti…), non siti' },
   { file: 'src/shared/feedback.js', costante: 'PREFISSI_ALLEGATO', perche: 'riconosce un allegato di Filo anche nella forma storage.googleapis.com; Filo li scrive tutti sotto firebasestorage' },];
 // Un testo col punto è un dominio solo se finisce con un dominio di primo livello vero: una chiave d'impostazione
 // (adblock.enabled), un nome di file (cambi.jsonl) o codice per la pagina (document.title) no (#849.3). Restano

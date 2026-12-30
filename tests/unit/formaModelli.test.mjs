@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { sorgenteGestione } from '../helpers/sorgenteGestione.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -32,7 +33,7 @@ test('l’app usa le liste e le regole della politica, non copie sue', () => {
 test('nessuna copia a mano rimasta: livelli, slug, campi delle funzioni, cataloghi dei crediti', () => {
   assert.doesNotMatch(leggi('src', 'shared', 'profiloLeggero.js'), /'medium',\s*'high'|SLUG_RE\s*=/);
   assert.doesNotMatch(leggi('src', 'shared', 'modelli.js'), /\['auto', 'off', 'low'|\['auto', 'throughput'/);
-  assert.doesNotMatch(leggi('src', 'main', 'services', 'handlers', 'auth.js'), /\(models\|profiloLeggero\)/);
+  assert.doesNotMatch(sorgenteGestione(), /\(models\|profiloLeggero\)/);
   // I modelli di decisione si chiedono solo per il prezzo (#3271): ogni altra lista viene dalla politica.
   const liste = leggi('src', 'main', 'services', 'costoModelli.js').match(/\?output_modalities=\w+/g);
   assert.deepEqual(liste, ['?output_modalities=decisions']);
