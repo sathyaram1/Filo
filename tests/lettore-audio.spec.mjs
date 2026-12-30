@@ -342,7 +342,7 @@ test('col divieto il testo già fatto non raggiunge un modello da nessuna strada
   const visto = await app.evaluate(async ({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const wc = win._filoTabs.tabs.find((t) => t.id === win._filoTabs.activeId).view.webContents;
-    return globalThis.SN_EXECUTE_FILO_ACTION({ type: 'VEDI_SCHERMO', finestra: 'Filo', domanda: 'cosa dice?' }, { sender: { wc }, win });
+    return globalThis.SN_EXECUTE_FILO_ACTION({ type: 'VEDI_SCHERMO', finestra: 'Filo', domanda: 'cosa dice?' }, { sender: { wc, url: wc.getURL() }, win });
   });
   expect(JSON.stringify(visto), 'la chat non sa perché non ha visto').toContain('Non mandare ai modelli');
   await expect(p.locator('.sn-toast').getByText('Togli e continua')).toBeVisible({ timeout: 10_000 });
