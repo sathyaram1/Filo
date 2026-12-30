@@ -42,4 +42,26 @@ class Giro4Test : ConUnTelefono() {
         t.servizi.impostazioni.scrivi(Impegni.MESSAGGI, false)
         assertEquals(emptyList<String>(), testi())
     }
+
+    @Test
+    fun `r5 il promemoria che ha già suonato è ancora un impegno del giorno`() {
+        Robolectric.buildContentProvider(CalendarioDiProva::class.java).create(CalendarContract.AUTHORITY)
+        t.servizi.permessi.stati[Permesso.CALENDARIO] = StatoPermesso.DATO
+        messaggio("alle 16", letto("Bruni", "oggi", "16:00"))
+        tocca("Bruni alle 16:00 · Ricordamelo")
+        t.ora = il("2026-12-28T15:30")
+        runBlocking { t.pezzi.agenda.suona() }
+        t.ora = il("2026-12-28T15:45")
+        assertTrue("Bruni" in azione("leggi_calendario", "dal" to "2026-12-28").frase)
+    }
+
+    @Test
+    fun `r5 un impegno spostato conta nel giorno nuovo`() {
+        Robolectric.buildContentProvider(CalendarioDiProva::class.java).create(CalendarContract.AUTHORITY)
+        t.servizi.permessi.stati[Permesso.CALENDARIO] = StatoPermesso.DATO
+        messaggio("giovedì alle 9", letto("Bruni", "giovedì", "09:00"))
+        tocca("Bruni, giovedì 31 alle 9:00 · Ricordamelo")
+        messaggio("facciamo venerdì", letto("", "venerdì", "", tipo = "cambia", di = "a1"))
+        assertTrue("Bruni" in azione("leggi_calendario", "dal" to "2027-01-01").frase)
+    }
 }
