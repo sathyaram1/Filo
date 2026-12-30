@@ -125,7 +125,7 @@ object PerTe : Area {
             valore = impostazioni.flusso(RISPOSTE).map { if (it) "Acceso" else "Spento" },
             sotto = combine(impostazioni.flusso(MODELLO), impostazioni.flusso(RISPOSTE)) { scelto, _ ->
                 quante = alGiorno(servizi)
-                speso = servizi.archivio.spesa().di(RigaSpesa.DELLE_RISPOSTE, inizioMese())
+                speso = servizi.archivio.spesa().di(RigaSpesa.DELLE_RISPOSTE, Mese(System.currentTimeMillis()).inizio)
                 "Manda ad Anthropic i messaggi di chi aspetta una tua risposta, e gli ultimi della stessa chat. Mai banche, salute, codici e chi hai escluso. " +
                     costo(quante, servizi.modello.offerti.find { it.id == scelto }).replaceFirstChar { it.uppercase() }
             },
