@@ -629,6 +629,7 @@ function mostraSenzaModello(testo, spiega = null, configAssente = false) {
   mostraONascondiSenzaModello();
 }
 // La risposta appena data dice già la stessa frase, col suo rimedio sotto: due volte nella stessa schermata no (#1908.2).
+// Quello che stampa il terminale non è una risposta: la frase sta ancora in quella prima.
 function mostraONascondiSenzaModello() {
   if (!bolleOsservate) {
     bolleOsservate = new MutationObserver(mostraONascondiSenzaModello);
