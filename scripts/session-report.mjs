@@ -107,8 +107,8 @@ export function rapportoVuoto({ role = '', ticket = '' } = {}) {
     durationS: 0,
     turns: 0,
     coldTurns: 0,
-    // Cache scaduta anche solo in parte (scrive più di quanto legge): i
-    // sotto-agenti hanno la cache a 5 minuti, un comando lungo la fa scadere.
+    // I turni che riscrivono contesto già del turno prima, e i token riscritti (tokRiscritti): i sotto-agenti hanno la
+    // cache a 5 minuti, un comando lungo la fa scadere.
     rewarmTurns: 0,
     rewarmTokens: 0,
     maxContextTokens: 0,
