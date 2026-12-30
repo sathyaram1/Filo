@@ -545,7 +545,7 @@ module.exports = {
   leggiIndice, salvaIndice, daPartire,
   _perProve: {
     chiave,
-    usaCartella(c) { cartellaDiProva = c; indice = null; stati.clear(); effimere.clear(); },
+    usaCartella(c) { cartellaDiProva = c; indice = null; stati.clear(); effimere.clear(); sessioni.clear(); },
     finito: () => Promise.all([...code.values()]),
   },
 };
