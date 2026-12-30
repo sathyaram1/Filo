@@ -77,9 +77,25 @@ class Giro1ModelloTest {
         "NO chiusura" to listOf("Condominio|Condominio|09:00|Domani dalle 9 alle 12 mancherà l'acqua"),
     )
 
+    /** Il giorno detto rispetto alla settimana, ognuno più volte. */
+    private val giorni = listOf(
+        "07/01" to "Teo|Teo|09:00|giovedì della settimana prossima alle 18 assemblea in comune, ti aspettiamo",
+        "06/01" to "Dott Riva|Dott Riva|09:00|La aspetto mercoledì della prossima settimana alle 9 per la visita",
+        "08/01" to "Zia|Zia|09:00|venite a cena da noi venerdì prossimo, non questo, quello dopo? alle 20",
+        "05/01" to "Capo|Capo|09:00|riunione martedì della settimana prossima alle 15",
+        "04/01" to "Capo|Capo|09:00|ci vediamo tra una settimana esatta alle 11 in ufficio per il contratto",
+        "09/01" to "Ugo|Ugo|09:00|partita sabato prossimo, il 9, alle 16. Vieni?",
+        "03/01" to "Ugo|Ugo|09:00|domenica 3 alle 12 grigliata da me, ti aspetto",
+        "12/01" to "Ugo|Ugo|09:00|dentista per te martedì tra due settimane alle 8:30, segnatelo",
+    ).flatMap { (giorno, m) -> List(4) { giorno to listOf(m) } }
+
     @Test
-    fun `messaggi miei col modello vero`() {
-        val dove = System.getenv("GIRO1_DOVE")
+    fun `il giorno della settimana prossima`() = prova(System.getenv("GIRO1_DOVE")?.let { "$it.giorni" }, giorni)
+
+    @Test
+    fun `messaggi miei col modello vero`() = prova(System.getenv("GIRO1_DOVE").takeIf { System.getenv("GIRO1_TUTTI") != null }, casi)
+
+    private fun prova(dove: String?, casi: List<Pair<String, List<String>>>) {
         assumeTrue(dove != null)
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome"))
         val mani = Executors.newFixedThreadPool(5)
