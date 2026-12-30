@@ -273,7 +273,8 @@
   }
 
   global.SN_ALLEGATI_SEGNALAZIONE = {
-    richiesti, haAllegati, inventario, scegli, senzaDoppioni, soloQuesti, problemaDi, fraseDeiTetti, oltreIlimiti, payload, anteprime, conPreparati, vociAiuto,
+    richiesti, haAllegati, inventario, scegli, senzaDoppioni, soloQuesti, problemaDi, fraseDeiTetti, oltreIlimiti, payload, anteprime, conPreparati,
+    confermaAiuto, vociAiuto,
     nomeDi, limiti, campi, fumetto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
