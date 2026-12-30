@@ -163,7 +163,7 @@ test('una bozza che sembra contenere un segreto aspetta l\'invio, anche scritta 
   }
 });
 
-test('un codice d\'invito aspetta l\'invio, una parola di otto lettere no', () => {
+test('un codice d\'invito aspetta l\'invio, una parola di otto lettere no', async () => {
   for (const t of ['ABCD-EFGH', 'abcdefgh', 'ho l\'invito abcd-efgh', 'riscatta ABCDEFGH', 'riscatta abcd efg7', 'apri filo.red/i/abcdefgh', 'cara Sara, ecco ABCD EFGH']) {
     assert.equal(await Bozza.sembraSegreto(t),true, t);
   }
