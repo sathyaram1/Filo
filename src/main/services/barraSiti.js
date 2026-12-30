@@ -150,7 +150,8 @@ async function daChat(action) {
   const voci = B.descrivi(esito.voci);
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, voci } };
   const suo = esito.voce ? globalThis.SN_CARTE_HOME.PREFISSO_COLLEGAMENTO + esito.voce.id : null;
-  const finite = [...(esito.nelPiu ? [suo] : []), ...(esito.spinte || [])];
+  // Di uno che c'era già, che sta nel «+» lo dice la frase del «già» (B.giaCosi).
+  const finite = [...(esito.nelPiu && !esito.gia ? [suo] : []), ...(esito.spinte || [])];
   return {
     executed: true,
     kept: true,
