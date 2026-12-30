@@ -99,7 +99,7 @@ test('se il server rifiuta il segno torna com’era, lo dice, e «Riprova» lo m
   const avviso = page.locator('#mgToast.show');
   await expect(avviso).toContainText('#1 non è segnata come problema di sicurezza: il server non risponde.');
   await expect(segno(page, 1)).toHaveCount(0);
-  await expect(page.locator('#mgSicurezzaBtn')).toHaveText('Problema di sicurezza');
+  await expect(page.locator('#mgSicurezzaBtn')).toHaveAccessibleName('Problema di sicurezza');
 
   await page.evaluate(() => { window.__rifiuta = false; });
   await avviso.getByRole('button', { name: 'Riprova' }).click();
