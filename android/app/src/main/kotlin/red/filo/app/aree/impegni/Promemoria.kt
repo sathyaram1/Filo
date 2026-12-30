@@ -75,16 +75,19 @@ internal class MettiPromemoria(private val mosse: Mosse) : Azione {
         ore.firstNotNullOfOrNull { it as? Ora.No }?.let { return it.esito }
         val r = riga(argomenti, ore[0].quando, ore[1].quando) ?: return NonRiuscita("Cosa ti ricordo, e quando?")
         if (!mosse.possoAvvisare(argomenti)) return mancaIlPermesso(nome, argomenti)
-        val messo = agenda.metti(r.cosa, r.quando, r.suona!!, r.luogo)
-        return Fatta(ricordo(messo, adesso, agenda.suono.esatte()), ricevuta = messo.chiave, seguiti = seguitiDelPromemoria(messo))
+        val (messo, proposta) = agenda.metti(r.cosa, r.quando, r.suona!!, r.luogo)
+        return Fatta(ricordo(messo, adesso, agenda.suono.esatte()), ricevuta = proposta?.inTesto() ?: messo.chiave, seguiti = seguitiDelPromemoria(messo), soloQui = !agenda.esce(messo))
     }
 
+    // La ricevuta è la chiave del promemoria, o la proposta che c'era prima, per intero.
+    private fun proposta(ricevuta: String) = if (ricevuta.startsWith("{")) leggiRiga(ricevuta) else null
+
     override suspend fun annulla(ricevuta: String): Boolean {
-        agenda.togli(ricevuta)
+        proposta(ricevuta)?.let { agenda.ripristina(it) } ?: agenda.togli(ricevuta)
         return true
     }
 
-    override suspend fun siAnnullaAncora(ricevuta: String) = agenda.leggi(ricevuta)?.siRicorda == true
+    override suspend fun siAnnullaAncora(ricevuta: String) = agenda.leggi(proposta(ricevuta)?.chiave ?: ricevuta)?.siRicorda == true
 }
 
 private suspend fun Mosse.possoAvvisare(a: JSONObject) = if (a.optBoolean(CONSENTI)) avvisi() else puoAvvisare()
