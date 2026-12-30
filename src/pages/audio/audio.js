@@ -704,8 +704,9 @@
       out.push(x);
     }
     const spenta = (q) => imp.spente.includes(q);
-    const aMeta = !!(S.testo && !S.testo.completo && frasi().length);
-    if (d && !d.manca && !guasto && !corso && !spenta('trascrivi') && !S.nonMandare && tipo() !== 'musica' && S.tipo && (!S.testo || aMeta)) {
+    const fatto = !!(S.testo && S.testo.completo);
+    const aMeta = !fatto && frasi().length > 0;
+    if (d && !d.manca && !guasto && !diretta && !corso && !spenta('trascrivi') && !S.nonMandare && tipo() !== 'musica' && S.tipo && !fatto) {
       const chi = d.modello ? `al modello ${d.modello.split('/').pop()}, quello scelto per «Detta»` : 'al modello scelto per «Detta»';
       out.push(chip('trascrivi', aMeta ? 'Finisci di trascrivere' : 'Trascrivi', 'transcribe', `Circa ${inParole(stima())}. L'audio va ${chi}.`, trascrivi,
         [imp.trascriviDaSolo ? { label: 'Non farlo più da solo', icona: 'toggleOff', onClick: () => preferenza({ trascriviDaSolo: false }) }
