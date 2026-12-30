@@ -390,7 +390,7 @@ internal class Compito(
                 val cosa = testo("testo").ifEmpty { return no("Manca la scritta.") }
                 passo("Aspetto che compaia «${cosa.pulito()}»")
                 assesta()
-                val trovato = withTimeoutOrNull(COMPARE) { while (!nella.cerca(p, cosa)) { vivo(giro); delay(500) }; true } ?: false
+                val trovato = withTimeoutOrNull(COMPARE) { while (!nella.cerca(p, cosa)) { vivo(); delay(500) }; true } ?: false
                 Risultato(if (trovato) "È comparsa." else "Non è comparsa.", leggi())
             }
             INDIETRO -> { passo("Torno indietro"); if (p.indietro()) Risultato("Ecco.", leggi()) else no("Prima di questa non c'è niente.") }
