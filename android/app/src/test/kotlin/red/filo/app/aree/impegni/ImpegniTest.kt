@@ -103,6 +103,19 @@ class ImpegniTest {
         assertEquals("nessuna sveglia rimasta", 0, sveglie.size)
     }
 
+    /** Lavorerebbe senza fermarsi, e la batteria se ne andrebbe con un promemoria solo. */
+    @Test
+    fun `con un promemoria e una proposta in attesa Filo sta fermo`() = runBlocking {
+        messaggio("alle 16", letto("Bruni", "oggi", "16:00"))
+        tocca("Bruni alle 16:00 · Ricordamelo")
+        messaggio("il ritiro è alle 16:30", letto("Ritiro", "oggi", "16:30"), chat = "Classe")
+        val scritte = AtomicInteger()
+        val lavori = listOf(launch(Dispatchers.IO) { t.pezzi.agenda.tutti.collect { scritte.incrementAndGet() } }, launch(Dispatchers.IO) { t.pezzi.proposte.ascolta() })
+        delay(3_000)
+        lavori.forEach { it.cancel() }
+        assertTrue("la tabella è cambiata ${scritte.get()} volte in tre secondi", scritte.get() in 1..3)
+    }
+
     @Test
     fun `passata l'ora la proposta sparisce, dalla riga e dal filo`() {
         messaggio("il ritiro è alle 16:30", letto("Ritiro", "oggi", "16:30"))
