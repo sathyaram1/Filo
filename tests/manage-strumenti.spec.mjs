@@ -222,11 +222,11 @@ async function mainFidati(app, pratiche, rimessi = [], messi = []) {
     ipcMain.handle('filo:message', async (event, msg) => {
       if (msg && msg.type === 'fiducia_segna_blocco') {
         globalThis.__blocchi.push(msg.feedbackIds);
-        return { ok: true, esiti: msg.feedbackIds.map((id) => Object.assign({ feedbackId: id, ok: true }, ripartono.includes(id) ? { rimessoInCoda: true } : {})) };
+        return { ok: true, esiti: msg.feedbackIds.map((id) => Object.assign({ feedbackId: id, ok: true }, ripartono.includes(id) ? { rimessoInCoda: true } : {}, entrano.includes(id) ? { inCoda: true } : {})) };
       }
       return sotto(event, msg);
     });
-  }, rimessi);
+  }, [rimessi, messi]);
 }
 
 test('«Segna fidati tutti» lascia fuori un segnalato come attacco dicendolo, e chi riparte In coda lascia i Ricevuti', async ({ app, openTab }) => {
