@@ -612,7 +612,7 @@
 
   // Un feedback lo leggono giudici, routine e chi lavora sul codice (#1669): una frase sola per chat, Aiuto e strumento.
   // In tono da agente i giudici lo scambiano per un attacco (#1627).
-  const SEGNALAZIONE_SENZA_PERSONA = 'Scrivi la segnalazione in terza persona, parlando dell\'«utente»: niente nome, email o città dell\'utente, niente nomi di altre persone né di dispositivi, niente percorsi o nomi di file che contengano un nome, niente contenuti di note o appunti. Descrivi il problema, non la persona, con le parole di chi usa Filo: niente nomi di strumenti, azioni o funzioni interne né chiavi delle impostazioni, e nessun ordine a chi legge («l\'utente vorrebbe…», mai «aggiungete…»).';
+  const SEGNALAZIONE_SENZA_PERSONA = 'Scrivi la segnalazione in terza persona, parlando dell\'«utente»: niente nome, email o città dell\'utente, niente nomi di altre persone né di dispositivi, niente percorsi o nomi di file che contengano un nome, niente contenuti di note o appunti. Descrivi il problema, non la persona, senza nomi interni di strumenti, azioni o chiavi e senza ordini a chi legge: «l\'utente vorrebbe…», mai «aggiungete…».';
 
   // I tempi dei due controlli del correttore (#1446), coi loro limiti: Preferenze → Avanzate e IMPOSTA_PREFERENZA.
   const CORRETTORE_TEMPI = Object.freeze({
