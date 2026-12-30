@@ -26,6 +26,7 @@
       if (documento.tipo === 'codice') return PROMPTS.fileCodiceAiuto(documento);
       if (documento.tipo === 'word') return PROMPTS.documentoWordAiuto(documento);
       if (documento.tipo === 'audio') return PROMPTS.audioAiuto(documento);
+      if (documento.tipo === 'archivio' || documento.tipo === 'file') return PROMPTS.fileContenutoAiuto(documento);
       const titolo = String(documento.titolo || '').slice(0, 300);
       // #2389 — la parte selezionata è il contesto della domanda, e la sola che «riscrivi» può cambiare (intera, o niente).
       const selezione = typeof documento.selezione === 'string' && documento.selezione.trim() ? documento.selezione : '';
