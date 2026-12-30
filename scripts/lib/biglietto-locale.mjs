@@ -148,7 +148,7 @@ function vociInCoda(coda, b) {
       const d = JSON.parse(readFileSync(file, 'utf8'));
       return Object.assign({ file, motivo: String((d && d.motivo) || '').trim() || coda.predefinito, at: Number(d && d.at) || 0 }, cosaLetto(d || {}));
     } catch (_) {
-      return { file, motivo: `${coda.predefinito} (annotazione illeggibile)`, at: 0 };
+      return { file, motivo: `${coda.predefinito} (annotazione illeggibile)`, at: 0, illeggibile: true };
     }
   });
 }
