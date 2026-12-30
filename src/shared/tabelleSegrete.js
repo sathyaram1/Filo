@@ -65,7 +65,10 @@
         const coppia = !separata && celle.filter(Boolean).length === 2;
         const colonne = celle.map((c, i) => ({ i, tipo: colonnaSegreta(c) })).filter((c) => c.tipo && !(c.i === 0 && coppia));
         if (!colonne.length) return;
-        const testa = { da: inizio, a: inizio + riga.length, separata, nomi: true, due: celle.length === 2 && !NOME_DI_CAMPO.test(celle[1]) };
+        // `accanto`: le celle dopo una colonna di password; `fine`: dove finisce la riga di separazione.
+        const accanto = separata ? intere.slice(0, celle.length).filter((c, i) => i > 0 && colonne.some((k) => k.i === i - 1 && k.tipo === 'password'))
+          .map(({ v, a }) => ({ v, a: inizio + a })) : [];
+        const testa = { a: inizio + riga.length, fine: separata ? o + righe[r + 1].length : 0, accanto, nomi: true, due: celle.length === 2 && !NOME_DI_CAMPO.test(celle[1]) };
         qui = { da: inizio, a: inizio + riga.length, barre, separata, colonne, testa, valori: [] };
         tabelle.push(qui);
       });
