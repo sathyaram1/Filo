@@ -343,7 +343,7 @@
   // in quale. Quello che hanno sopra si legge per ultimo, perché la pagina lo calcola a richiesta.
   function gemelli(a, b) {
     if (!a || !b || a.tag !== EDITOR || b.tag !== EDITOR || a.id !== b.id || a.nome !== b.nome || a.etichetta !== b.etichetta) return false;
-    if (a.risposta && b.risposta) return stessaRisposta({ ...a.risposta, fra: 0 }, { ...b.risposta, fra: 0 });
+    if (a.risposta && b.risposta) return stessaRisposta({ ...a.risposta, fra: 0, tratto: [] }, { ...b.risposta, fra: 0 });
     return (a.contesto || '') === (b.contesto || '');
   }
 
