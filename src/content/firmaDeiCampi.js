@@ -10,7 +10,7 @@
   const E = global.SN_EDITOR_SITO;
   if (!R || !E) return;
 
-  // Quanto testo sopra un editor si guarda per ritrovare quello che c'era: in una chat, i messaggi arrivati dopo.
+  // Quanto testo sopra un campo si guarda per ritrovare quello che c'era: in una chat, i messaggi arrivati dopo.
   const SOPRA_LETTERE = 20000;
 
   const eEditor = (el) => el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA';
