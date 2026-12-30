@@ -124,6 +124,8 @@
         const r = await sendToMain(valore ? { type: FIDUCIA_SEGNA, feedbackId: id } : { type: FIDUCIA_SEGNA, feedbackId: id, fidato: false });
         if (!r || r.ok === false) throw new Error((r && r.error) || 'il server non ha risposto');
         const ora = pagina.allFeedbacks.find((f) => f._id === id) || fb;
+        const { segnalato } = MR.fiduciaCheck(ora);
+        const dopo = valore ? MR.dopoIlSi(ora, opzSezioni()) : null;
         fiduciaScritta(ora, valore, r);
         if (pagina.selectedId === id) { if (r.rimessoInCoda || r.inCoda) openDetail(id, { ridisegno: true }); else reflectManage(ora); }
         renderList();
