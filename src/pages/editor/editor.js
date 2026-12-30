@@ -1832,9 +1832,24 @@
   function exec(cmd, val) {
     docEl.focus();
     document.execCommand(cmd, false, val);
-    // Dentro l'input di un comando Chromium ne rifiuta un altro: dal pulsante la conversione si finisce di annullare qui.
-    if (cmd === 'undo' || cmd === 'redo') RIGHE.finoInFondo(cmd);
     onDocInput();
+  }
+  // Gli strumenti Indietro e Avanti, e Ctrl+Z col cursore fuori dal foglio: la foto in mano, o l'ultima modifica del testo.
+  let nienteDaFare = null;
+  function annullaFoglio(verso) {
+    if (fotoScelta && fotoScelta.annulla(verso)) return;
+    if (RIGHE.annullaNelFoglio(verso === 'indietro' ? 'undo' : 'redo')) { onDocInput(); return; }
+    tornaNelFoglio();
+    if (nienteDaFare) removeEdToast(nienteDaFare);
+    nienteDaFare = showEditorToast(verso === 'indietro' ? 'Niente da annullare.' : 'Niente da ripetere.');
+  }
+  // Il fuoco al foglio, col cursore (o la selezione) dov'era.
+  function tornaNelFoglio(range = ultimaSelezioneFoglio) {
+    docEl.focus({ preventScroll: true });
+    if (!range || !range.startContainer.isConnected || !docEl.contains(range.startContainer)) return;
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
   }
   // Forza il CSS inline per i comandi che vogliamo serializzare puliti (allineamento,
   // dimensione), poi torna false: grassetto e corsivo restano <b>/<i>, che il serializzatore sa.
