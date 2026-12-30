@@ -1060,6 +1060,8 @@
     'titoloPubblico',
     // Li scrive solo il server alla fusione: le Statistiche contano le fusioni del giorno (#3115).
     'fusoIl', 'fusioneSha',
+    // Le scrive solo il server (#1918): lo scudo di un non fidato dice da dove viene (#4388).
+    'radici',
     // Li scrive solo il server (SPEC-FILA § 2.1, § 2.7): Gestione ne legge il posto e il fermo di ogni riga.
     ...campiFila(),
   ];
