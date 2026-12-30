@@ -111,8 +111,9 @@
     // Lo scudo della fiducia (#1575): pieno se fidata, vuoto e tratteggiato se no; il colore lo ripete il bordo destro.
     function fiduciaSegnoHtml(x, segno) {
       const s = segno || MR.segnoFiducia(x);
-      const perche = segno || MR.isFidato(x) ? '' : `${window.SN_MANAGE_RADICI.perche(x, feedbackConId)} `;
-      return `<span class="mg-fiducia-segno mg-fiducia-segno--${s.classe}" title="${esc(perche + s.testo)}" aria-label="${esc(s.parola)}" role="img">`
+      const testo = segno || MR.isFidato(x) ? s.testo
+        : `${s.parola}. ${window.SN_MANAGE_RADICI.perche(x, feedbackConId)}${s.testo.slice(s.parola.length + 1)}`;
+      return `<span class="mg-fiducia-segno mg-fiducia-segno--${s.classe}" title="${esc(testo)}" aria-label="${esc(s.parola)}" role="img">`
         + `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${FORME_SVG.scudo}"/></svg></span>`;
     }
     function localSignText(fb) {
