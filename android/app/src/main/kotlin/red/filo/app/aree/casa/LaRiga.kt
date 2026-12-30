@@ -146,6 +146,6 @@ class ProposteSpente(private val servizi: Servizi) : Azione {
     }
 
     companion object {
-        const val NOME = "proposte_spente"
+        const val NOME = PROPOSTE_SPENTE
     }
 }
