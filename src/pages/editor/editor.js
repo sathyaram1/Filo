@@ -3683,9 +3683,14 @@
     if (!c.tasto) return c.nome;
     return TASTI.etichettaScritta((layoutTastiera && TASTI.nomeTastoFisico(c.tasto, layoutTastiera)) || c.nome, TASTI.piattaforma());
   }
+  // Il carattere visto premendola o, con Shift, quello che si sa di quel tasto.
+  function carDi(c) {
+    const [mod, code] = String(c.tasto || '').split('|');
+    return c.car || (code && mod.includes('s') && !mod.includes('a') ? SIMBOLI.conShift(code) : '');
+  }
   function pressioneDi(c) {
     if (!c) return null;
-    return c.tasto ? TASTI.pressioneFisica(c.tasto, layoutTastiera, TASTI.piattaforma(), c.car) : TASTI.pressioneScritta(c.nome);
+    return c.tasto ? TASTI.pressioneFisica(c.tasto, layoutTastiera, TASTI.piattaforma(), carDi(c)) : TASTI.pressioneScritta(c.nome);
   }
   function colpisce(c, e) {
     return !!c && !!e && (c.tasto ? TASTI.combaciaFisico(e, c.tasto) : matchShortcut(e, c.nome));
