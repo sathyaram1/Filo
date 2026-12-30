@@ -218,6 +218,7 @@
     corte: Object.keys(T.corte).filter((l) => T.lunghe.has(T.corte[l])).join(''),
     lunghe: new RegExp(`^--(?:${[...T.lunghe.keys()].join('|').replace(/\./g, '\\.')})$`),
   });
+  const OPZIONI_RETE = { curl: CURL, wget: WGET };
   const OPZIONI_CON_VALORE = { curl: conValore(CURL), wget: conValore(WGET) };
 
   // Di un'opzione di curl e wget, il valore è un testo o nomina un file? E quel file esce dal computer? (#3599)
