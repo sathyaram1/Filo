@@ -485,7 +485,7 @@
         r *= 1 - avv.m * 0.5;
         if (nd.tipo && !nd.riaperto) {
           // Il segno nasce grande (2,6 volte) e si stringe nella durata del cappio: la forma si legge mentre è grande.
-          const p = calmo || nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.segnoNato) / nd.durata);
+          const p = nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.segnoNato) / nd.durata);
           nd.segnoFatto = p >= 1;
           if (nd.u !== nd.ua) {
             const q = calmo || !k ? 1 : Math.min(1, (ora - nd.uT0) / (500 * k));
