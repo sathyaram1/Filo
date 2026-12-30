@@ -73,8 +73,8 @@
       { label: 'Copia il minuto', icona: 'copy', onClick: () => A.copia(L.tempo(t)) },
     ]),
     pezzoMenu: (x, y, n) => A.menu(x, y, [
-      { label: 'Salva il pezzo', icona: 'download', onClick: salvaPezzo },
-      { label: 'Copia', icona: 'copy', onClick: copiaPezzo },
+      { label: 'Salva il pezzo', icona: 'download', onClick: esce.salvaPezzo },
+      { label: 'Copia', icona: 'copy', onClick: esce.copiaPezzo },
       { label: 'Togli la ripetizione', icona: 'remove', onClick: () => ripeti(null) },
     ], n),
     sopra(t) {
