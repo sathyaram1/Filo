@@ -75,7 +75,44 @@ fun ElencoPerTe(servizi: Servizi, argomento: String?) {
     // Si disegna quando si sa dove porta ogni tasto: comparsi dopo, sposterebbero le righe sotto il dito.
     val viste = remember(giorno) { mutableMapOf<Long, RigaNotifica>() }
     val strade = vivo?.let { v -> strade(servizi, remember(v) { v.conversazioni.forEach { viste[it.ultima.id] = it.ultima }; viste.values.toList() }, v) }
-    if (strade != null) vivo?.let { Elenco(servizi, motore, it, strade, diAdesso = giorno == null, porta = argomento?.takeIf { a -> a.startsWith(PerTe.DI) }?.removePrefix(PerTe.DI)) }
+    ConLaBarra(servizi) {
+        if (strade != null) vivo?.let { Elenco(servizi, motore, it, strade, diAdesso = giorno == null, porta = argomento?.takeIf { a -> a.startsWith(PerTe.DI) }?.removePrefix(PerTe.DI)) }
+    }
+}
+
+/** Con la barra in fondo, dove si lascia un messaggio per dire cosa farne. Ciò che trova chi scrive copre l'elenco senza toglierlo: dopo, è dov'era. */
+@Composable
+internal fun ConLaBarra(servizi: Servizi, sopra: @Composable () -> Unit) {
+    val risultati = servizi.aree.risultati
+    val scritto by servizi.bozza.contenuto.collectAsState()
+    val cerca = risultati != null && scritto.testo.isNotBlank()
+    val fuoco = remember { FocusRequester() }
+    var allegati by remember { mutableStateOf(scritto.allegati.size) }
+    LaunchedEffect(scritto.allegati.size) {
+        if (scritto.allegati.size > allegati) runCatching { fuoco.requestFocus() }
+        allegati = scritto.allegati.size
+    }
+    var avviso by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(scritto) { if (!scritto.vuoto) avviso = null }
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(if (cerca) Modifier.clearAndSetSemantics {} else Modifier) { sopra() }
+            if (cerca) {
+                Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) {})
+                risultati?.Righe(Modifier.align(Alignment.BottomStart))
+            }
+        }
+        avviso?.let { RigaDiTesto(it, alTocco = null) }
+        Barra(
+            servizi.bozza,
+            alInvio = { risultati?.invio() },
+            modifier = Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 8.dp),
+            menu = menuDellaBarra(servizi, 0, { runCatching { fuoco.requestFocus() } }, { avviso = "Ciò che hai copiato non si apre" }),
+            alFuoco = { risultati?.fuoco(it) },
+            fuoco = fuoco,
+            microfono = servizi.aree.microfono,
+        )
+    }
 }
 
 /** Cosa si è visto aprendo, e cosa si è fatto da allora. Ciò che arriva intanto non sposta niente: si aggiunge toccando «1 nuova». */
