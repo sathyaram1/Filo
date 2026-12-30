@@ -107,10 +107,7 @@ internal fun ConLaBarra(servizi: Servizi, sopra: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Box(if (cerca) Modifier.clearAndSetSemantics {} else Modifier) { sopra() }
-            if (cerca) {
-                Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) {})
-                risultati?.Righe(Modifier.align(Alignment.BottomStart))
-            }
+            if (cerca) Box(Modifier.fillMaxSize().background(Tema.sfondo).pointerInput(Unit) {}, contentAlignment = Alignment.BottomStart) { risultati?.Righe(Modifier) }
         }
         avviso?.let { RigaDiTesto(it, alTocco = null) }
         Barra(
