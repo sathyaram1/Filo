@@ -82,6 +82,26 @@ test('una riga irregolare non chiude il CSV: né la sua password né quelle sott
   via('utente;password\nuser;user\nmario;Gatto!77\n\nLavoro:\nluca;Mela!99', ['Gatto!77', 'Mela!99']);
 });
 
+test('una riga vuota, un titolo o una nota fra le righe non fanno uscire le password sotto', () => {
+  via('utente;password\nmario;hunter22\n\nluca;Tuli!pano;88\nanna;Gatto!77', ['hunter22', 'Tuli!pano', 'Gatto!77']);
+  via('sito;utente;password\na.it;mario;hunter22\n\nb.it;luca\nc.it;anna;Gatto!77', ['Gatto!77']);
+  via('utente,password\nmario,sunflower\n## Ufficio\nluca,bluebird\nanna,tulipano', ['sunflower', 'bluebird', 'tulipano']);
+  via('utente;password\nmario;hunter22\n\nCasa\nTitolo due\nluca;Gatto!77', ['hunter22', 'Gatto!77']);
+  via('| Utente | Password |\n|---|---|\n| mario | hunter22 |\n\nCasa\n| luca | canebianco |', ['hunter22', 'canebianco']);
+  via('utente;password\nmario;hunter22\nLa password è:\nGatto2024\nluca;Mela!99', ['Gatto2024', 'Mela!99']);
+});
+
+test('una tabella incollata nella chat si legge come da sola, con la data e la chat davanti al messaggio', () => {
+  for (const [t, segreto, intero] of [
+    ['| Password | Utente |\n|---|---|\n| Nyckel!2024 | mario |', 'Nyckel!2024', '| mario |'],
+    ['utente;password\nmario.rossi;hunter22\nfine della tabella\nnome;ruolo;altro\nanna;Tulipano!88;x', 'hunter22', 'fine della tabella\nnome;ruolo;altro\nanna;Tulipano!88;x'],
+  ]) {
+    const { content } = FC.rendiMessaggio({ chat: 'ab12', role: 'user', text: t, ts: '2026-12-30T22:50:00.000Z', actions: [] }, null, { tetto: 100000 });
+    const fuori = P.oscura(content);
+    assert.ok(!fuori.includes(segreto) && fuori.includes(intero), fuori);
+  }
+});
+
 test('senza la riga di separazione due celle con la password in testa restano una coppia nome-valore', () => {
   resta('| Password | gattonero |\n| Server | imap.esempio.it |', 'imap.esempio.it');
   resta('Password, poi premi invio\nciao, come stai', 'ciao');
