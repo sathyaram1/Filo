@@ -82,7 +82,7 @@
       const s = (S.segni || []).find((x) => Math.abs(x.t - t) < durata() / 200);
       return [L.tempo(t), s && s.nome, f && (f.testo.length > 70 ? `${f.testo.slice(0, 69)}…` : f.testo)].filter(Boolean).join('  ');
     },
-    trascina: portaFuori,
+    trascina: esce.portaFuori,
   });
 
   const testo = window.SN_AUDIO_TESTO.crea($('scorre'), {
