@@ -84,6 +84,7 @@ beforeEach(() => {
   modello = async () => ({ text: 'ciao', costEur: 0 });
   Object.assign(M._dip, { inattivitaMs, totaleMs });
   M._ricordate.clear();
+  M._aMeta.clear();
 });
 
 test('le attese vere: mezzo minuto di silenzio, tre ore in tutto', () => {
