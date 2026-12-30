@@ -199,7 +199,7 @@ class EsploraGiro2 {
         apri()
         println("ESITO b riaperto subito:\n" + schermo.onRoot().printToString())
         chiude()
-        arriva("Bocciofila", "Ugo Finto", "Ahah", gruppo = true)
+        arriva("Bocciofila", "Ugo Finto", "Ahah", gruppo = true, storia = false)
         finche("da parte due") { notifiche().count { it.esito == Esito.DA_PARTE } == 2 }
         apri()
         siLegge("Bocciofila,")
