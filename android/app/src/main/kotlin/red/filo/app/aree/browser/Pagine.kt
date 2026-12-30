@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import red.filo.app.comune.Copertura
 import red.filo.app.comune.Servizi
 
 /** Le pagine aperte: chi le apre, chi le richiude quando nessuno le guarda, e chi le ritrova. Sta sul filo principale. */
