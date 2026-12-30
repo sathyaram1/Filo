@@ -227,18 +227,26 @@ async function byteDi(v) {
   if (!v.url) throw illeggibile('L\'audio non è più dove stava: rimettilo al suo posto e riprova.');
   try {
     const r = await scaricaDallaRete(v, null);
-    if (r.ok) return Buffer.from(await r.arrayBuffer());
-  } catch (_) { throw illeggibile('L\'audio non si scarica: controlla la connessione e riprova.'); }
+    if (r.ok) return Buffer.from(await L.byteDi(r, DIRETTA_MS));
+  } catch (e) {
+    if (e && e.altroPaese) throw e;
+    throw illeggibile(e && e.diretta ? 'Questo audio è una diretta: non ha una fine, e non si può leggere tutto.' : 'L\'audio non si scarica: controlla la connessione e riprova.');
+  }
   throw illeggibile('L\'audio non si scarica: il sito non lo dà più.');
 }
+// Qui si aspetta di più che per disegnare l'onda: l'ha chiesto l'utente, e un file lento prima o poi finisce.
+const DIRETTA_MS = 20000;
 
-function scaricaDallaRete(v, range) {
-  const ses = sessioni.get(v.id) || require('electron').session.defaultSession;
+async function scaricaDallaRete(v, range) {
+  const ses = await sessioneDi(v);
   return ses.fetch(v.url, { credentials: 'include', headers: range ? { Range: range } : {}, bypassCustomProtocolHandlers: true });
 }
 
-// Solo la pagina del lettore legge i byte: un sito non conosce l'id, che è casuale.
+// Una richiesta a filo:// non dice in modo sicuro da quale pagina parte: la riconosce questa chiave, nuova a ogni avvio,
+// che il main dà solo alla pagina del lettore.
+const chiave = crypto.randomBytes(16).toString('hex');
 async function risposta(request, rel) {
+  if (new URL(request.url).searchParams.get('k') !== chiave) return new Response('', { status: 403 });
   const v = voce(String(rel || '').replace(/\/+$/, ''));
   if (!v) return new Response('', { status: 404 });
   const A_Pezzi = require('./rispostaAPezzi');
