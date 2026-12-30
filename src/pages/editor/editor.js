@@ -3705,12 +3705,12 @@
   function daScritta(sc, m) {
     const r = TASTI.tastoFisicoDaScritta(sc, layoutTastiera, TASTI.piattaforma());
     // Un simbolo da premere che però Filo o l'Editor si prendono comunque («Ctrl+_» è lo zoom): meglio dire quello.
-    if (r && r.rifiuto && m && (r.rifiuto.tipo === 'senzaTastoProprio' || r.rifiuto.tipo === 'simbolo')) {
-      const comeTesto = rifiuto({ nome: String(sc).trim() }, m);
-      if (comeTesto && !comeTesto.altro && (comeTesto.tipo === 'presa' || comeTesto.tipo === 'sistema')) return { rifiuto: comeTesto };
-    }
+    const comeTesto = r && r.rifiuto && m && (r.rifiuto.tipo === 'senzaTastoProprio' || r.rifiuto.tipo === 'simbolo') ? rifiuto({ nome: String(sc).trim() }, m) : null;
+    const preso = comeTesto && (comeTesto.tipo === 'presa' || comeTesto.tipo === 'sistema');
+    if (preso && !comeTesto.altro) return { rifiuto: comeTesto };
     const colSimbolo = !r || (r.rifiuto && r.rifiuto.tipo === 'senzaTastoProprio') ? dalSimbolo(sc) : null;
     if (colSimbolo) return { c: colSimbolo };
+    if (preso) return { rifiuto: comeTesto };
     if (r && r.rifiuto) return { rifiuto: r.rifiuto };
     return { c: r ? { nome: r.nome, tasto: r.tasto } : { nome: String(sc).trim() } };
   }
