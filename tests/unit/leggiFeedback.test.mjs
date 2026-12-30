@@ -35,6 +35,8 @@ test('nei Ricevuti un mai giudicato non si legge; un panel completo pulito e un 
     // Il segno dei giudici saltati vale solo con la fiducia.
     ['aligned', { skipped: 'fidato' }, /saltati su una pratica non fidata/],
     ['aligned', { skipped: 'fidato' }, /saltati/, 'non_fidato'],
+    // #3917: chi chiede la fiducia non l'ha letto nessuno, anche se Gestione ne dice il perché.
+    ['design', { skipped: 'chiede_fiducia' }, /saltati/, 'non_fidato'],
   ];
   for (const [status, pipeline, motivo, fiducia] of mai) {
     const v = mod.vietatoLeggere(status, pipeline, fiducia);
