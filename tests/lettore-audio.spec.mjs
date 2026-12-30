@@ -386,6 +386,50 @@ test('la carta «In ascolto» aperta nel filo porta il nome del file come testo 
   }
 });
 
+test('vietato un audio il cui testo è già nella chat della home, le altre domande hanno risposta e il testo non parte con loro', async ({ app, openTab }) => {
+  await trascrizioneFinta(app);
+  await apriConFilo(app, vocale(25));
+  const p = await lettore(app);
+  await p.locator('[data-proposta="trascrivi"]').click();
+  await expect(p.locator('#scorre')).toContainText(FRASI[0], { timeout: 20_000 });
+  const titolo = await p.evaluate(() => {
+    const dt = new DataTransfer();
+    document.getElementById('titolo').dispatchEvent(new DragEvent('dragstart', { dataTransfer: dt, bubbles: true }));
+    return dt.getData('text/plain');
+  });
+  await modelloFinto(app, [{ text: 'Parla di piastrelle.' }]);
+  await openTab('filo://newtab/dashboard.html');
+  const chat = await home(app);
+  await chat.locator('#input').click();
+  await chat.keyboard.insertText(`${titolo}\ndi cosa parla?`);
+  await chat.keyboard.press('Enter');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Parla di piastrelle' })).toBeVisible({ timeout: 20_000 });
+  expect(JSON.stringify(await chiamateAlModello(app))).toContain('tre metri e quaranta');
+  await p.evaluate(() => window.SN_LETTORE_PAGINA.fai.vieta());
+  await expect(p.locator('#dati')).toContainText('non va ai modelli');
+  await modelloFinto(app, [{ text: 'A Tokyo sono le nove.' }]);
+  await chiedi(chat, 'che ore sono a Tokyo?');
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'A Tokyo sono le nove' })).toBeVisible({ timeout: 20_000 });
+  expect(JSON.stringify(await chiamateAlModello(app))).not.toContain('tre metri e quaranta');
+});
+
+test('una correzione e una domanda lasciate a metà si ritrovano riaprendo il lettore', async ({ app }) => {
+  await trascrizioneFinta(app);
+  await apriConFilo(app, vocale(25));
+  const p = await lettore(app);
+  await p.locator('[data-proposta="trascrivi"]').click();
+  await p.locator('.au-frase', { hasText: 'muro' }).first().dblclick({ timeout: 20_000 });
+  await p.keyboard.press('End');
+  await p.keyboard.type(' E mezzo.');
+  await p.waitForTimeout(1500);
+  await p.reload();
+  await expect(p.locator('#scorre')).toContainText('E mezzo');
+  await p.locator('#chiedi').fill('domanda a metà');
+  await p.waitForTimeout(1500);
+  await p.reload();
+  await expect(p.locator('#chiedi')).toHaveValue('domanda a metà');
+});
+
 test('coi crediti finiti la trascrizione lo dice in parole, e «Riprova» la fa', async ({ app }) => {
   await trascrizioneFinta(app);
   await app.evaluate(() => {
