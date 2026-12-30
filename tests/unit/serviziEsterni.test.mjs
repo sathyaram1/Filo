@@ -99,7 +99,7 @@ const CHIAMATE_LOCALI = {
   'src/shared/fotoRitocco.js': 'fetch solo su data:, blob: e filo: (la foto da ritoccare già nella pagina); una foto del web la scarica il main (IMAGE_BYTES)',
   'src/pages/foto/foto.js': 'fetch sul data: della foto che il main consegna col gettone, per farne un blob:',
   'src/pages/audio/attrezzi.js': 'fetch su filo://audio-file/, i byte dell’audio aperto che serve il main (un audio del web lo chiede lui: voce «audio-del-web»)',
-  'src/pages/audio/audio.js': 'fetch su filo://audio-file/, per salvare la copia dell’audio aperto',
+  'src/pages/audio/esce.js': 'fetch su filo://audio-file/, per salvare la copia dell’audio aperto',
 };
 
 // Una pagina di Filo contatta un sito anche senza fetch: un'immagine il cui indirizzo viene dai dati (#849.6, #1273).
