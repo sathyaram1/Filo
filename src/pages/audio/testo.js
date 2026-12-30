@@ -219,7 +219,9 @@
 
     return {
       metti(f) { frasi = f; if (inModifica) arrivate = true; else disegna(); },
-      a(t) { const i = L.fraseA(frasi, t); if (i !== corrente) segna(i); },
+      /** Il testo di un altro file, dal principio. */
+      nuovo(f) { corrente = -1; scorsoAlle = 0; frasi = f; disegna(); contenitore.scrollTop = 0; },
+      a(t, subito = false) { const i = L.fraseA(frasi, t); if (i !== corrente) segna(i, true, subito); },
       cambia(frase) { const n = nodi[indice(frase)]; if (n) n.textContent = frase.testo; },
       modifica: (frase) => modifica(indice(frase)),
       sotto(frase, testo) {
