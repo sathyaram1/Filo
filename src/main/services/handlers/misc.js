@@ -714,7 +714,19 @@ module.exports = function register(on, ctx) {
     return { clientId: id, clientIdHash };
   }
 
+  // `senzaRiquadro`: la pagina se n'è andata fra «Invia» e la partenza (#1664.2). L'esito lo dice la finestra; se non
+  // c'è una finestra a dirlo (Filo che si chiude) non parte niente, e il testo resta in bozza.
   on(MSG.SUBMIT_FEEDBACK, async (msg, sender, origin) => {
+    const r = await mandaFeedback(msg, sender, origin);
+    if (msg.senzaRiquadro && !r.ok && !r.detto) {
+      avvisoNellaFinestra(`Il tuo feedback non è partito. ${r.frase || r.cifratura ? r.error : 'Riapri il riquadro e riprova.'}`, { errore: 'segnalazione_non_partita' });
+    }
+    return r;
+  });
+  let inUscita = false;
+  try { require('electron').app.on('before-quit', () => { inUscita = true; }); } catch (_) {}
+
+  async function mandaFeedback(msg, sender, origin) {
     try {
       if (!globalThis.SN_FEEDBACK?.submit) {
         throw new Error('SN_FEEDBACK non caricato nel main process');
