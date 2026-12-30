@@ -14,6 +14,7 @@ import red.filo.app.comune.Componenti
 import red.filo.app.comune.componente
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Argomenti
+import red.filo.app.comune.contratti.Ascolto
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Consumo
 import red.filo.app.comune.contratti.Costo
@@ -26,6 +27,7 @@ import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.LimitiDelModello
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Messaggio
+import red.filo.app.comune.contratti.Microfono
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Permessi
@@ -152,7 +154,27 @@ class DomandeFinte : Domande {
     override val menu = MutableStateFlow<Menu?>(null)
     override val stati = MutableStateFlow(emptyMap<Long, SottoIlMessaggio>())
     override val inCorso = MutableStateFlow(emptySet<Long>())
-    override suspend fun manda(contenuto: Bozza.Contenuto) { mandate += contenuto }
+
+    /** Come si risponde a chi manda: l'id del messaggio nato nel filo. */
+    var nasce: suspend (Bozza.Contenuto, Long?) -> Long? = { _, _ -> null }
+
+    override suspend fun manda(contenuto: Bozza.Contenuto, quando: Long?): Long? {
+        mandate += contenuto
+        return nasce(contenuto, quando)
+    }
+}
+
+/** Sta come gli dici: [stato], [livello] e [menu] si cambiano dal loro `value`. [fatti]: i tocchi che ha ricevuto. */
+class MicrofonoFinto(iniziale: Ascolto = Ascolto.Riposo, forte: Float = 0f) : Microfono {
+    override val stato = MutableStateFlow(iniziale)
+    override val livello = MutableStateFlow(forte)
+    override val menu = MutableStateFlow<Menu?>(null)
+    override val sotto = MutableStateFlow(emptyMap<Long, SottoIlMessaggio>())
+    val fatti = mutableListOf<String>()
+
+    override fun tocca() { fatti += "tocca" }
+    override fun trattieni() { fatti += "trattieni" }
+    override fun continua(dove: Int) { fatti += "continua $dove" }
 }
 
 /** Le proposte che le dai: si cambiano da `proposte.value`. */

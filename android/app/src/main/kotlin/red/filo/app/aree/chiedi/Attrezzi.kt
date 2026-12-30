@@ -1,36 +1,25 @@
 package red.filo.app.aree.chiedi
 
-import android.app.Activity
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
-import android.os.Bundle
-import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.net.toUri
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
 import red.filo.app.R
+import red.filo.app.comune.Cifra
+import red.filo.app.comune.CifraDelTelefono
 import red.filo.app.comune.Servizi
+import red.filo.app.comune.Telefono
+import red.filo.app.comune.TelefonoVero
 import red.filo.app.comune.componenti.senzaSegni
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.davanti
+import red.filo.app.comune.tornaLaRete
 import red.filo.app.comune.versoIlFilo
 
 /** Ciò che sta fuori dall'app, e che nelle prove è finto. */
@@ -55,66 +44,17 @@ internal interface Avvisi {
     fun togliTutti()
 }
 
-/** Le tre cose che si chiedono al telefono mentre si usa Filo. */
-internal interface Telefono {
-    suspend fun copiato(): String?
-    fun apriPagina(indirizzo: String)
-    suspend fun dici(testo: String)
-}
-
 internal fun attrezziVeri(servizi: Servizi): Attrezzi {
     val contesto = servizi.contesto
     return Attrezzi(
         anthropic = Anthropic(),
         cifra = CifraDelTelefono,
-        tornaLaRete = reteVera(contesto),
+        tornaLaRete = tornaLaRete(contesto),
         sveglia = { LavoroInSottofondo.metti(contesto) },
         avvisi = AvvisiDelTelefono(servizi),
         davanti = davanti(contesto.applicationContext as Application),
         telefono = TelefonoVero(contesto),
     )
-}
-
-private fun reteVera(contesto: Context): Flow<Unit> = callbackFlow {
-    val reti = contesto.getSystemService(ConnectivityManager::class.java)
-    val ascolto = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) { trySend(Unit) }
-    }
-    val buone = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED).build()
-    reti.registerNetworkCallback(buone, ascolto)
-    awaitClose { reti.unregisterNetworkCallback(ascolto) }
-}.conflate()
-
-private fun davanti(app: Application): StateFlow<Boolean> {
-    val aperte = MutableStateFlow(0)
-    val davanti = MutableStateFlow(false)
-    fun conta(quante: Int) {
-        aperte.update { it + quante }
-        davanti.value = aperte.value > 0
-    }
-    app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-        override fun onActivityStarted(activity: Activity) = conta(1)
-        override fun onActivityStopped(activity: Activity) = conta(-1)
-        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-        override fun onActivityResumed(activity: Activity) {}
-        override fun onActivityPaused(activity: Activity) {}
-        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
-        override fun onActivityDestroyed(activity: Activity) {}
-    })
-    return davanti
-}
-
-private class TelefonoVero(private val contesto: Context) : Telefono {
-    override suspend fun copiato(): String? = withContext(Dispatchers.Main) {
-        contesto.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(contesto)?.toString()
-    }
-
-    override fun apriPagina(indirizzo: String) {
-        // Senza un browser Android risponde con un errore: la pagina non si apre, e Filo resta aperto.
-        runCatching { contesto.startActivity(Intent(Intent.ACTION_VIEW, indirizzo.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    }
-
-    override suspend fun dici(testo: String) = withContext(Dispatchers.Main) { Toast.makeText(contesto, testo, Toast.LENGTH_LONG).show() }
 }
 
 internal class AvvisiDelTelefono(private val servizi: Servizi) : Avvisi {

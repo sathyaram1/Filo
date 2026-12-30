@@ -17,6 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import red.filo.app.comune.CifraDelTelefono
 import red.filo.app.comune.Navigazione
 import red.filo.app.comune.servizi
 

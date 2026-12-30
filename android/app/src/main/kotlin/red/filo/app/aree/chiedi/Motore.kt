@@ -2,7 +2,9 @@ package red.filo.app.aree.chiedi
 
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -20,7 +22,6 @@ import kotlinx.coroutines.sync.withLock
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.archivio.RigaFrase
 import red.filo.app.comune.archivio.allegatiInTesto
-import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.CHIAVE_DI_ANTHROPIC
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.ErroreModello
@@ -98,38 +99,44 @@ internal class Motore(private val qui: DomandeAFilo) {
 
     // ---- Mandare
 
-    fun manda(presa: Bozza.Contenuto, modello: ModelloClaude) {
+    /** L'id della domanda nel filo, appena c'è. */
+    fun manda(presa: Bozza.Contenuto, modello: ModelloClaude, quando: Long? = null): Deferred<Long?> {
         // Ciò che si incolla nella barra entra come allegato: una chiave si cerca anche lì.
         val scritti = listOf(presa.testo) + presa.allegati.map { it.scritto }
         if (scritti.any(::haChiavi)) {
             scritti.firstNotNullOfOrNull(CHIAVE_DI_ANTHROPIC::find)?.let { chiaveTrovata.value = it.value }
-            presa.senzaLeChiavi().let { rimettiNellaBarra(it.testo.trim(), it.allegati) }
+            rimettiNellaBarra(presa.senzaLeChiavi())
             servizi.ambito.launch { attrezzi.telefono.dici("Questa è una chiave: non l'ho mandata") }
-            return
+            // Col nome del parametro: senza, è un'attesa che non finisce mai.
+            return CompletableDeferred(value = null)
         }
-        if (presa.testo.isBlank() && presa.allegati.isEmpty()) return
+        if (presa.testo.isBlank() && presa.allegati.isEmpty()) return CompletableDeferred(value = null)
         val testo = presa.testo.trim().ifEmpty { "Cos'è e cosa mi chiede?" }
         val allegati = presa.allegati
-        val scritta = attrezzi.adesso()
+        val scritta = quando ?: attrezzi.adesso()
+        val nata = CompletableDeferred<Long?>()
         // Comincia subito, e in fila: due domande di seguito restano nell'ordine in cui sono state scritte.
         servizi.ambito.launch(start = CoroutineStart.UNDISPATCHED) {
             val id = inFila.withLock {
                 val domanda = servizi.filo.aggiungi(CosaNelFilo.Domanda(testo, allegati), scritta)
-                val dati = Dati(modello = modello.name, sopraUnApp = presa.sopraUnApp)
+                if (presa.aVoce) servizi.aree.microfono?.nataAVoce(domanda.id)
+                val dati = Dati(modello = modello.name, sopraUnApp = presa.sopraUnApp, aVoce = presa.aVoce)
                 val riga = RigaFrase(testo = testo, allegati = allegatiInTesto(allegati), scritta = scritta, evento = domanda.id, perche = ErroreModello.RETE, dati = dati.inTesto())
-                frasi.aggiungi(riga).also { segna(it); note = note?.plus(it) }
+                frasi.aggiungi(riga).also { segna(it); note = note?.plus(it); nata.complete(domanda.id) }
             }
             attrezzi.sveglia()
             pronto.await()
             corri(id)
-        }
+        }.invokeOnCompletion { nata.complete(null) }
+        return nata
     }
 
     /** Ciò che c'è già non si scrive una seconda volta: il tocco si può ripetere. */
-    private fun rimettiNellaBarra(testo: String, allegati: List<Allegato>) {
+    private fun rimettiNellaBarra(presa: Bozza.Contenuto) {
+        val testo = presa.testo.trim()
         val adesso = servizi.bozza.contenuto.value.testo
-        if ("\n$testo\n" !in "\n$adesso\n") servizi.bozza.scrivi(listOf(adesso, testo).filter { it.isNotBlank() }.joinToString("\n"))
-        allegati.forEach(servizi.bozza::allega)
+        if ("\n$testo\n" !in "\n$adesso\n") servizi.bozza.scrivi(listOf(adesso, testo).filter { it.isNotBlank() }.joinToString("\n"), presa.aVoce)
+        presa.allegati.forEach(servizi.bozza::allega)
     }
 
     // ---- Le corse
@@ -211,7 +218,7 @@ internal class Motore(private val qui: DomandeAFilo) {
             }
             Fermo.RIFIUTO, Fermo.LUNGA -> {
                 val cosa = aperta.domanda.cosa as CosaNelFilo.Domanda
-                return@tocco rimettiNellaBarra(cosa.testo, cosa.allegati)
+                return@tocco rimettiNellaBarra(Bozza.Contenuto(cosa.testo, cosa.allegati, dati.aVoce))
             }
             else -> Unit
         }

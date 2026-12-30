@@ -14,6 +14,16 @@ fun LocalDate.inTesta(oggi: LocalDate = LocalDate.now()): String = when (this) {
     else -> format(DateTimeFormatter.ofPattern(if (year == oggi.year) "EEEE d MMMM" else "EEEE d MMMM yyyy", Locale.ITALIAN)).replaceFirstChar { it.uppercase() }
 }
 
+/** «10 minuti», «1 ora, 2 minuti e 30 secondi». */
+fun durataDetta(secondi: Int): String {
+    val pezzi = listOf(secondi / 3600 to ("ora" to "ore"), secondi / 60 % 60 to ("minuto" to "minuti"), secondi % 60 to ("secondo" to "secondi"))
+        .filter { it.first > 0 }.map { (n, nomi) -> "$n ${if (n == 1) nomi.first else nomi.second}" }
+    return if (pezzi.size < 2) pezzi.joinToString() else pezzi.dropLast(1).joinToString(", ") + " e " + pezzi.last()
+}
+
+/** Le spese si contano in milionesimi di dollaro. */
+const val UN_DOLLARO = 1_000_000L
+
 /** Da milionesimi di dollaro: «0,03 $», «20 $», con lo spazio che non va a capo. Sotto il centesimo non si scrive zero: qualcosa è costato. */
 fun dollari(micro: Long): String = when {
     micro in 1 until 10_000 -> "meno di 0,01\u00A0$"

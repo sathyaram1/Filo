@@ -35,6 +35,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.Duration
@@ -45,10 +46,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.Bozza
 import red.filo.app.comune.contratti.Allegato
+import red.filo.app.comune.contratti.Ascolto
 import red.filo.app.comune.contratti.CHIEDI_A_FILO
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.CosaTrascinabile
@@ -62,6 +65,7 @@ import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.chi
 import red.filo.app.finti.ArgomentiFinti
+import red.filo.app.finti.MicrofonoFinto
 
 // Robolectric non manda a capo una riga lunga: per tagliarne una servono i suoi a capo.
 private val DieciRighe = List(10) { "riga $it" }.joinToString("\n")
@@ -120,6 +124,44 @@ class ComponentiTest {
         assertTrue(schermo.onNodeWithText("Speso", useUnmergedTree = true).fetchSemanticsNode().size.width > 0)
         val riga = schermo.onNodeWithText("Speso").fetchSemanticsNode().size.width
         assertTrue(schermo.onNodeWithText(valore, useUnmergedTree = true).fetchSemanticsNode().size.width <= riga / 2)
+    }
+
+    @Test
+    fun `a destra c'è il microfono finché non si scrive, e in attesa la parola toccata la ferma e ci mette il cursore`() {
+        val microfono = MicrofonoFinto()
+        mostra { Column(Modifier.padding(top = 300.dp)) { Barra(bozza, { fatti += "inviata" }, microfono = microfono) } }
+        fun faccia(nome: String) = schermo.onNodeWithContentDescription(nome)
+        val posto = faccia("Parla a Filo").fetchSemanticsNode().boundsInRoot
+        faccia("Parla a Filo").performClick()
+        assertEquals(listOf("tocca"), microfono.fatti)
+
+        microfono.stato.value = Ascolto.InAscolto(true)
+        schermo.onNodeWithText("Ti ascolto").performClick()
+        assertEquals("un tocco ovunque smette", listOf("tocca", "tocca"), microfono.fatti)
+
+        val detto = "Zamboni a 560 euro"
+        microfono.stato.value = Ascolto.InAttesa(detto)
+        assertEquals("il secondo tocco cade dov'è caduto il primo", posto, faccia("Non mandare").fetchSemanticsNode().boundsInRoot)
+        schermo.onNodeWithText(detto).performTouchInput { click(Offset(1f, centerY)) }
+        assertEquals("trattieni", microfono.fatti.last())
+        schermo.runOnUiThread { bozza.scrivi(detto); microfono.stato.value = Ascolto.Riposo }
+        schermo.onNode(hasSetTextAction()).assertIsFocused()
+        assertEquals(TextRange(0), schermo.onNode(hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+        faccia("Parla a Filo").assertDoesNotExist()
+        faccia("Invia").performClick()
+        assertEquals(listOf("inviata"), fatti)
+
+        schermo.runOnUiThread { bozza.scrivi(""); microfono.stato.value = Ascolto.Assente }
+        faccia("Parla a Filo").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `col carattere più grande dieci righe dette si vedono tutte prima che partano`() {
+        val microfono = MicrofonoFinto(Ascolto.InAttesa(DieciRighe))
+        mostra { Barra(bozza, {}, microfono = microfono) }
+        val testo = schermo.onNodeWithText("riga 0", substring = true, useUnmergedTree = true).fetchSemanticsNode()
+        assertEquals(testo.size.height.toFloat(), testo.boundsInRoot.height, 1f)
     }
 
     private fun argomento(nome: String) = schermo.onNodeWithContentDescription(nome, substring = true)

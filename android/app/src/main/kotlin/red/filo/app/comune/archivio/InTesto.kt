@@ -42,13 +42,15 @@ private fun allegato(o: JSONObject): Allegato = when (val tipo = o.getString("ti
 }
 
 fun lasciateInTesto(lasciate: List<Bozza.Lasciata>): String =
-    JSONArray(lasciate.map { oggetto("quando" to it.quando, "testo" to it.contenuto.testo, "allegati" to JSONArray(it.contenuto.allegati.map { a -> a.inJson() })) }).toString()
+    JSONArray(lasciate.map {
+        oggetto("quando" to it.quando, "testo" to it.contenuto.testo, "allegati" to JSONArray(it.contenuto.allegati.map { a -> a.inJson() }), "aVoce" to it.contenuto.aVoce.takeIf { a -> a })
+    }).toString()
 
 /** Una frase che non si legge più non si porta via le altre. */
 fun lasciateDaTesto(testo: String): List<Bozza.Lasciata> = JSONArray(testo).elenco { i ->
     runCatching {
         val o = getJSONObject(i)
-        Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").cheSiLeggono()))
+        Bozza.Lasciata(o.getLong("quando"), Bozza.Contenuto(o.getString("testo"), o.getJSONArray("allegati").cheSiLeggono(), o.optBoolean("aVoce")))
     }.getOrNull()
 }.filterNotNull()
 

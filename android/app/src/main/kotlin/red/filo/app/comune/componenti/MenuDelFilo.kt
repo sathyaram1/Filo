@@ -13,9 +13,10 @@ import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.contratti.testoIntero
 
-/** La pressione lunga su un messaggio del filo, uguale dovunque lo si legga. [quando]: si legge in testa. */
-fun menuDelMessaggio(contesto: Context, cosa: CosaNelFilo, quando: String, togli: () -> Unit): Menu {
+/** La pressione lunga su un messaggio del filo, uguale dovunque lo si legga. [quando]: si legge in testa. [segnaposto]: di suo non ha un testo. */
+fun menuDelMessaggio(contesto: Context, cosa: CosaNelFilo, quando: String, togli: () -> Unit, segnaposto: Boolean = false): Menu {
     val testo = when {
+        segnaposto -> ""
         cosa is CosaNelFilo.Risposta -> testoDaCopiare(cosa.testo)
         cosa is CosaNelFilo.Gruppo && cosa.soloQui -> ""
         else -> cosa.testoIntero

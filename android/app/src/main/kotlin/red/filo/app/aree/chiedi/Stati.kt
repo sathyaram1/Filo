@@ -2,6 +2,7 @@ package red.filo.app.aree.chiedi
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import red.filo.app.comune.UN_DOLLARO
 import red.filo.app.comune.contratti.ErroreModello
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.Permesso

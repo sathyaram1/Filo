@@ -29,13 +29,15 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     data class Contenuto(
         val testo: String = "",
         val allegati: List<Allegato> = emptyList(),
+        /** Il testo, o un suo pezzo, è stato detto al microfono. Va con la frase ovunque: sotto la risposta c'è «Ascolta». */
+        val aVoce: Boolean = false,
         /** Mandata dalla barra sopra un'altra app: chi risponde lo deve sapere. Lo mette solo [prendi]. */
         val sopraUnApp: Boolean = false,
     ) {
         val vuoto get() = testo.isBlank() && allegati.isEmpty()
 
         /** Ciò che ne resta, mandata o ricordata: di una barra con la sola chiave, niente. */
-        fun senzaLeChiavi() = Contenuto(if (soloChiavi(testo)) "" else senzaChiavi(testo), senzaChiavi(allegati))
+        fun senzaLeChiavi() = copy(testo = if (soloChiavi(testo)) "" else senzaChiavi(testo), allegati = senzaChiavi(allegati))
     }
 
     /** Una frase rimasta a metà quando si è usciti da Filo. */
@@ -68,7 +70,8 @@ class Bozza(iniziale: Contenuto = Contenuto(), lasciate: List<Lasciata> = emptyL
     @Volatile
     var sopraUnApp = false
 
-    fun scrivi(testo: String) = _contenuto.update { it.copy(testo = testo) }
+    /** Una frase detta e poi corretta resta detta [aVoce]: smette solo quando la si cancella tutta. */
+    fun scrivi(testo: String, aVoce: Boolean = false) = _contenuto.update { it.copy(testo = testo, aVoce = testo.isNotBlank() && (aVoce || it.aVoce)) }
 
     fun allega(allegato: Allegato) {
         _tolti.update { prima -> prima.filterNot { it.chi == allegato.chi } }
@@ -159,7 +162,7 @@ internal fun bozzaSalvata(contesto: Context): Pair<Bozza.Contenuto, List<Bozza.L
     // Allegati che non si leggono più non devono portarsi via la frase, né fermare l'app a ogni avvio.
     val allegati = runCatching { allegatiDaTesto(file.getString("allegati", null) ?: "[]") }.getOrDefault(emptyList())
     val lasciate = runCatching { lasciateDaTesto(file.getString("lasciate", null) ?: "[]") }.getOrDefault(emptyList())
-    return Bozza.Contenuto(file.getString("testo", null).orEmpty(), allegati) to lasciate
+    return Bozza.Contenuto(file.getString("testo", null).orEmpty(), allegati, file.getBoolean("a_voce", false)) to lasciate
 }
 
 /**
@@ -179,6 +182,7 @@ fun bozzaRicordata(contesto: Context, ambito: CoroutineScope): Bozza {
                 val pulita = adesso.senzaLeChiavi()
                 putString("testo", pulita.testo)
                 putString("allegati", allegatiInTesto(pulita.allegati))
+                putBoolean("a_voce", pulita.aVoce)
                 putString("lasciate", lasciateInTesto(messeDaParte.map { it.copy(contenuto = it.contenuto.senzaLeChiavi()) }.filterNot { it.contenuto.vuoto }))
             }
         }

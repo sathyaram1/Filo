@@ -27,6 +27,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `trovatore` | chi cerca fra cose troppo numerose per la tabella della ricerca (i file): risponde a ogni lettera, e dice anche menu, icona e apertura. Lo porta un'area sola |
 | `argomenti` | chi apre, tiene e prepara per il modello ciò che si allega a una domanda: lo porta un'area sola |
 | `correzioni` | le notifiche su cui l'utente ha corretto il filtro, da cui di notte si ricavano preferenze: già senza ciò che non può uscire dal telefono. Lo porta il filtro |
+| `microfono` | chi ascolta dalla barra: la barra ne disegna lo stato e gli passa i tocchi. Lo porta un'area sola |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
@@ -124,13 +125,20 @@ Le cose che non si vedono dal codice:
   dalla barra: Invio, la riga «Chiedi a Filo» e ogni altra strada chiamano quella. Ciò che
   non ha scritto l'utente (condiviso, incollato, trascinato) è un allegato, mai nel testo: è
   così che Filo sa di doversene fidare meno.
+- **Un testo detto porta `aVoce` finché la barra non si svuota**: chi lo toglie, lo tiene da parte
+  o lo rimette copia il `Contenuto` intero, o sotto la risposta manca «Ascolta».
 - **Ciò che era nella barra e si scrive in un file passa da `senzaLeChiavi()`** (un testo solo
   da `senzaChiavi`): una chiave, di qualunque servizio, può esserci stata incollata per sbaglio.
+- **Una chiave si salva chiusa con `Cifra`**, e ciò che si chiede al telefono (la rete che torna, se
+  Filo è sullo schermo, gli appunti, un avviso breve) sta in `comune/AttornoAFilo.kt`.
 - **Tre conti si fanno in un posto solo**: cosa è una chiave (`comune/contratti/Chiavi.kt`), quanti
   token pesa un testo (`Token.kt`: `diSolito` per il costo, `alMassimo` dove un conto sotto il
   vero farebbe rifiutare o sforare il tetto), la busta di ciò che hanno scritto altri (`comune/Busta.kt`).
-- **Chi disegna il filo passa `sotto = stati[evento.id]`** (da `servizi.aree.domande.stati`) a
-  `MessaggioDelFilo`: ci stanno «parte appena c'è rete», il sì e il no, «Ferma». Senza, una
+  Una frase detta e mandata in ritardo porta `quando` è stata detta: con quell'ora si decide
+  se ha ancora senso.
+- **Chi disegna il filo passa `sotto = sotto[evento.id]`** (da `servizi.aree.sotto`, che unisce chi
+  manda le domande e il microfono) a `MessaggioDelFilo`: ci stanno «parte appena c'è rete», il
+  sì e il no, «Ferma», «Ascolta». Senza, una
   conferma non si può dare. La sua schermata si chiama `Navigazione.FILO`, e l'argomento è
   l'id dell'evento su cui aprirsi: ce lo porta il tocco sulla notifica.
 - **Il costo di un'azione decide se chiede** (`comune/Regola.kt`, una regola sola per tutta

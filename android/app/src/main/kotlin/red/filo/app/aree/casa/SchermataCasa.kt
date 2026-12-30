@@ -222,7 +222,8 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
                 }
             }
             // Ciò che parla di una cosa appena arrivata nella barra: i risultati, che le stanno sopra, la coprirebbero.
-            if (cerca && vista.riga?.proposta?.nellaBarra == true) Riga(casa, vista.riga, coperta = false)
+            // Lo stesso vale per il filo, che copre la casa: lì si parla a Filo leggendo.
+            if ((cerca || slitta.coperta) && vista.riga?.proposta?.nellaBarra == true) Riga(casa, vista.riga, coperta = false)
             Barra(
                 servizi.bozza,
                 alInvio = { risultati?.invio() },
@@ -234,6 +235,7 @@ fun DisegnoCasa(casa: StatoDellaCasa, vista: VistaDellaCasa, sfondoScuro: Boolea
                     if (preso && navigazione.pila.value.last().schermata == Navigazione.TUTTE_LE_APP) { perScrivere[0] = true; navigazione.indietro() }
                 },
                 fuoco = fuoco,
+                microfono = servizi.aree.microfono,
             )
         }
     }

@@ -63,6 +63,8 @@ internal data class Dati(
     val tetto: Int = 0,
     /** Chiesta dalla barra sopra un'altra app. */
     val sopraUnApp: Boolean = false,
+    /** La frase è stata detta al microfono: rimessa nella barra, lo resta. */
+    val aVoce: Boolean = false,
 ) {
     fun inTesto(): String = JSONObject().apply {
         put("modello", modello)
@@ -82,6 +84,7 @@ internal data class Dati(
         put("mese", mese)
         put("tetto", tetto)
         put("sopraUnApp", sopraUnApp)
+        put("aVoce", aVoce)
     }.toString()
 
     companion object {
@@ -112,6 +115,7 @@ internal data class Dati(
                 haLetto = o.optBoolean("haLetto"),
                 diAltri = o.optBoolean("diAltri"),
                 accettata = o.optBoolean("accettata"),
+                aVoce = o.optBoolean("aVoce"),
                 fatti = elenco("fatti") { Fatto(it.getString("nome"), it.getString("argomenti"), t("esito", it), it.optBoolean("riuscita"), it.optBoolean("aspetta")) },
                 conferme = elenco("conferme") { Conferma(it.getString("nome"), it.getString("argomenti"), it.getString("scritta"), it.getString("perche"), it.getString("resta")) },
                 accordate = testi("accordate"),

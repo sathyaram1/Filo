@@ -43,6 +43,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -56,16 +57,22 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.flowOf
 import red.filo.app.comune.Bozza
+import red.filo.app.comune.contratti.Ascolto
+import red.filo.app.comune.contratti.CONTINUA_A_VOCE
 import red.filo.app.comune.contratti.Menu
+import red.filo.app.comune.contratti.Microfono
+import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.comune.contratti.attivo
 import red.filo.app.comune.contratti.chi
 import red.filo.app.comune.contratti.nomeBreve
 
 const val SCRIVI_A_FILO = "Scrivi a Filo"
 
 /**
- * La barra, sempre in basso. Mostra e cambia la [bozza], che è una per tutta l'app. A destra c'è [aRiposo] (il microfono)
- * finché è vuota, poi l'invio: lo spazio è uno.
+ * La barra, sempre in basso. Mostra e cambia la [bozza], che è una per tutta l'app. A destra c'è il [microfono], se c'è,
+ * finché non ha un testo, poi l'invio: lo spazio è uno. Mentre si parla, al posto del campo c'è ciò che si è capito.
  */
 @Composable
 fun Barra(
@@ -79,7 +86,7 @@ fun Barra(
     fuoco: FocusRequester = remember { FocusRequester() },
     /** Ciò che si legge quando è vuota, dove quello che si scrive non va a Filo. */
     invito: String = SCRIVI_A_FILO,
-    aRiposo: @Composable () -> Unit = {},
+    microfono: Microfono? = null,
 ) = Column(modifier.fillMaxWidth()) {
     val tolti by bozza.tolti.collectAsState()
     if (tolti.isNotEmpty()) {
@@ -88,17 +95,29 @@ fun Barra(
             contentAlignment = Alignment.CenterStart,
         ) { Rimetti(tolti.singleOrNull()?.nomeBreve ?: "tutti e ${tolti.size}") }
     }
-    CorpoDellaBarra(bozza, alInvio, menu, alFuoco, fuoco, invito, aRiposo)
+    CorpoDellaBarra(bozza, alInvio, menu, alFuoco, fuoco, invito, microfono)
 }
 
 @Composable
-private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFuoco: (Boolean) -> Unit, fuoco: FocusRequester, invito: String, aRiposo: @Composable () -> Unit) {
+private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFuoco: (Boolean) -> Unit, fuoco: FocusRequester, invito: String, microfono: Microfono?) {
     val contenuto by bozza.contenuto.collectAsState()
-    var valore by remember { mutableStateOf(contenuto.testo.colCursoreInFondo()) }
+    var valore by remember { mutableStateOf(contenuto.testo.colCursore()) }
+    // Dove si è toccato il testo capito a voce: lì va il cursore, appena quel testo arriva nella barra.
+    var toccato by remember { mutableStateOf<Int?>(null) }
     // Si confronta con la bozza di adesso, non con quella disegnata: una lettera appena battuta verrebbe tolta. Guarda anche il
     // campo: scritta e messa da parte prima di un disegno, la bozza torna vuota senza che qui si veda cambiare.
-    LaunchedEffect(contenuto.testo, valore.text) { bozza.contenuto.value.testo.let { if (it != valore.text) valore = it.colCursoreInFondo() } }
+    LaunchedEffect(contenuto.testo, valore.text) {
+        bozza.contenuto.value.testo.let { if (it != valore.text) valore = it.colCursore(toccato) }
+        toccato = null
+    }
     var scrive by remember { mutableStateOf(false) }
+    val ascolto = microfono?.stato?.collectAsState()?.value ?: Ascolto.Assente
+    val voce by remember(microfono) { microfono?.menu ?: flowOf(null) }.collectAsState(null)
+    val gestoreFuoco = LocalFocusManager.current
+    LaunchedEffect(ascolto.attivo) { if (ascolto.attivo) gestoreFuoco.clearFocus() }
+    // Il campo si toglie quando ha già lasciato la tastiera: prima, chi ha la barra non saprebbe che non si scrive più.
+    val siParla = ascolto.attivo && !scrive
+    if (microfono != null) MentreAscolta(microfono, ascolto)
     val ambiente = LocalAmbiente.current
     var dove by remember { mutableStateOf(Rect.Zero) }
     val (ricevente, sopra) = riceve { bozza.allega(it.allegato) }
@@ -110,8 +129,8 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
     val vuoleLaTastiera by bozza.vuoleLaTastiera.collectAsState()
     val davanti = LocalWindowInfo.current.isWindowFocused
     val tastiera = LocalSoftwareKeyboardController.current
-    LaunchedEffect(vuoleLaTastiera, davanti) {
-        if (vuoleLaTastiera && davanti) {
+    LaunchedEffect(vuoleLaTastiera, davanti, ascolto.attivo) {
+        if (vuoleLaTastiera && davanti && !ascolto.attivo) {
             fuoco.requestFocus()
             tastiera?.show()
             bozza.tastieraAperta()
@@ -120,12 +139,19 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
 
     Column(
         Modifier.fillMaxWidth().then(ricevente).clip(forma).background(Tema.pieno)
-            .border(2.dp, if (sopra) Tema.accento else Color.Transparent, forma),
+            .background(if (ascolto is Ascolto.InAscolto) Tema.accento.copy(alpha = Tema.VELO_ACCESO) else Color.Transparent)
+            .border(2.dp, if (sopra || ascolto is Ascolto.InAscolto) Tema.accento else Color.Transparent, forma),
     ) {
         // Il campo si misura per primo: con la tastiera aperta e i caratteri grandi cedono posto gli argomenti.
         if (contenuto.allegati.isNotEmpty()) ArgomentiInBarra(bozza, contenuto.allegati, Modifier.weight(1f, fill = false))
         Row(Modifier.heightIn(min = Tema.riga), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (siParla && microfono != null) {
+                SiSente(microfono, ascolto, invito, Modifier.weight(1f)) { dove ->
+                    toccato = dove
+                    microfono.trattieni()
+                    bozza.apriLaTastiera()
+                }
+            } else Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 // La forma nuova del campo avvisa di ogni lettera un attimo dopo: chi invia di fretta perderebbe l'ultima.
                 @Suppress("DEPRECATION")
                 BasicTextField(
@@ -166,19 +192,21 @@ private fun CorpoDellaBarra(bozza: Bozza, alInvio: () -> Unit, menu: Menu?, alFu
                     Box(Modifier.matchParentSize().clearAndSetSemantics {}.premibile(menu) { fuoco.requestFocus() })
                 }
             }
-            if (piena) {
+            if (microfono != null && (ascolto.attivo || ascolto == Ascolto.Riposo && contenuto.testo.isBlank())) {
+                FacciaDelMicrofono(microfono, ascolto, voce)
+            } else if (piena) {
+                val sua = if (microfono == null || ascolto == Ascolto.Assente) null
+                else voce?.let { m -> m.copy(voci = listOf(VoceDiMenu(CONTINUA_A_VOCE) { microfono.continua(valore.selection.end) }) + m.voci) }
                 Box(
-                    Modifier.size(Tema.riga).clip(forma).premibile(alTocco = alInvio).semantics { contentDescription = "Invia" },
+                    Modifier.size(Tema.riga).clip(forma).premibile(sua, alInvio).semantics { contentDescription = "Invia" },
                     contentAlignment = Alignment.Center,
                 ) { Image(Invio, contentDescription = null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(Tema.accento)) }
-            } else {
-                aRiposo()
             }
         }
     }
 }
 
-private fun String.colCursoreInFondo() = TextFieldValue(this, TextRange(length))
+private fun String.colCursore(dove: Int? = null) = TextFieldValue(this, TextRange((dove ?: length).coerceIn(0, length)))
 
 /** L'aeroplanino di carta. */
 private val Invio: ImageVector = ImageVector.Builder("Invio", 24.dp, 24.dp, 24f, 24f).apply {

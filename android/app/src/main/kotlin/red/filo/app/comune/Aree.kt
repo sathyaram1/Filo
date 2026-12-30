@@ -1,6 +1,10 @@
 package red.filo.app.comune
 
 import android.util.Log
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CorrezioniDelleNotifiche
@@ -8,8 +12,10 @@ import red.filo.app.comune.contratti.Domande
 import red.filo.app.comune.contratti.FonteDiProposte
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Impostazione
+import red.filo.app.comune.contratti.Microfono
 import red.filo.app.comune.contratti.Modello
 import red.filo.app.comune.contratti.Risultati
+import red.filo.app.comune.contratti.SottoIlMessaggio
 import red.filo.app.comune.contratti.Trovatore
 
 /** Ciò che portano tutte le aree insieme, ognuno chiesto una volta sola. L'elenco delle aree sta in `aree/Elenco.kt`. */
@@ -32,6 +38,18 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val domande: Domande? by lazy { unoSolo("le domande") { it.domande(servizi) } }
     val argomenti: Argomenti? by lazy { unoSolo("gli argomenti") { it.argomenti(servizi) } }
     val correzioni: CorrezioniDelleNotifiche? by lazy { unoSolo("le correzioni sulle notifiche") { it.correzioni(servizi) } }
+    val microfono: Microfono? by lazy { unoSolo("il microfono") { it.microfono(servizi) } }
+
+    /** Cosa sta sotto ogni messaggio del filo, per id. Dove chi risponde ha già qualcosa da dire, il microfono sta nella pressione lunga. */
+    val sotto: Flow<Map<Long, SottoIlMessaggio>> by lazy {
+        combine(listOf(domande?.stati, microfono?.sotto).map { (it ?: flowOf(emptyMap())).catch { emit(emptyMap()) } }) { (primi, suoi) ->
+            primi + suoi.mapValues { (id, suo) ->
+                val primo = primi[id] ?: return@mapValues suo
+                if (primo.testo == null && primo.risposte.isEmpty()) primo.copy(risposte = suo.risposte, voci = primo.voci + suo.voci)
+                else primo.copy(voci = primo.voci + suo.risposte + suo.voci)
+            }
+        }
+    }
 
     suspend fun capisci(frase: String): Intesa? = aree.firstNotNullOfOrNull { it.capisci(servizi, frase) }
 
