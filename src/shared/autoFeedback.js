@@ -780,10 +780,11 @@
   // Ritorna { kind, capabilityId?, capabilityTitle?, categoria?, genericDesc }, kind fra 'capability-gap', 'complaint' e
   // 'capability-uncommandable'. `userMessage` serve ai segnali, mai a finire nel feedback.
   // `segnale`: cosa ha capito il modello che ha letto la conversazione, 'chiesto' o 'discusso' (SN_RIFIUTO_MODELLO.
-  // richiesta). Vince sulle regole sulle parole, che restano per quando non l'ha scritto.
+  // richiesta). Vince sulle regole sulle parole, che restano per quando non l'ha scritto: né gli elenchi di frasi né la
+  // lunghezza della risposta fermano un 'chiesto'.
   function analyzeReply(textReply, actions, userMessage, capabilities, { segnale = '' } = {}) {
     const reply = String(textReply || '');
-    if (reply.length < MIN_REPLY_LENGTH) return { kind: null };
+    if (segnale === 'chiesto' ? !reply.trim() : reply.length < MIN_REPLY_LENGTH) return { kind: null };
     const user = String(userMessage || '');
     // Niente richiesta, niente segnalazione: una discussione non ha una cosa mancata da riferire (#2348).
     if (segnale === 'discusso' || !user.trim()) return { kind: null };
