@@ -82,9 +82,9 @@ for (const scala of [1.5, 2]) {
     await page.keyboard.press('Escape');
 
     // La nuvoletta di un nodo del filo.
+    // Un timer riuscito chiude il turno: la risposta arriva con lui.
     await modelloFinto(app, [
-      { toolCalls: [{ id: 't1', name: 'TIMER', arguments: JSON.stringify({ label: 'Pasta', seconds: 600 }) }] },
-      { text: 'Timer partito.' },
+      { toolCalls: [{ id: 't1', name: 'TIMER', arguments: JSON.stringify({ etichetta: 'Pasta', secondi: 600 }) }], text: 'Timer partito.' },
     ]);
     try {
       await page.fill('#input', 'timer per la pasta');
