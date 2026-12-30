@@ -14,7 +14,7 @@
 
     // Le attese che segue il server: la fusione e, per un lavoro server, il PC (#1159).
     const ATTESE_SERVER = Object.freeze({
-      fusione: ['Fusione in arrivo', 'Verifica e controllo di sicurezza sono passati: il server lo porta su main al prossimo giro, entro cinque minuti.'],
+      fusione: ['Fusione in arrivo', 'Il lavoro è pronto: il server lo porta su main entro cinque minuti da quando nessuno ci lavora più.'],
       pc: ['Pronto: aspetta il PC', 'Il cancello non può portare il ramo su main di filo-security: il lavoro aspetta il tuo PC. Lo porta su main npm run orchestra -- fusioni-server, che parte anche con avvia, prima la parte dell’app e poi quella del server.'],
     });
 

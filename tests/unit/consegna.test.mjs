@@ -101,8 +101,15 @@ test('il minimo: un ramo che tocca il formato dei dati salvati esce irreparabile
   assert.deepEqual(server.zone, [{ chiave: 'fusione', nome: 'chi può fondere o è fidato', percorsi: ['server: functions/src/routine/mergeGate.js'] }]);
   // Chi decide se una correzione salta la seconda verifica non la salta (#4245).
   assert.equal(C.minimoDaiPercorsi({ app: ['src/shared/consegna.js'] }).classe, 'irreparabile');
-  for (const f of ['deliver', 'correzioneDiretta', 'consegna', 'consegnaCondivisa', 'classiVerifica']) assert.equal(C.minimoDaiPercorsi({ server: [`functions/src/routine/${f}.js`] }).classe, 'irreparabile', f);
+  // Né chi decide se il controllo di sicurezza serve (#2508).
+  for (const f of ['deliver', 'correzioneDiretta', 'consegna', 'consegnaCondivisa', 'classiVerifica', 'controlloSicurezza', 'regolaDelServer']) assert.equal(C.minimoDaiPercorsi({ server: [`functions/src/routine/${f}.js`] }).classe, 'irreparabile', f);
   assert.deepEqual(C.classeFinale('irreparabile', ''), { classe: 'irreparabile', decisaDa: 'chi lavora' });
+  // Chi decide la fiducia di un feedback o di una risposta sta nella zona di chi è fidato (#2508): il lavoro fidato
+  // che la tocca passa dal controllo di sicurezza. Il resto delle domande no.
+  const fiducia = ['functions/src/nascita.js', 'functions/src/mittente.js', 'functions/src/fidatoDallOwner.js', 'functions/src/radici.js',
+    'functions/src/radiciRicalcolo.js', 'functions/src/domande/modello.js', 'functions/src/domande/fiduciaAperte.js', 'functions/src/domande/conferma.js'];
+  for (const p of fiducia) assert.deepEqual(C.minimoDaiPercorsi({ server: [p] }).zone.map((z) => z.chiave), ['fusione'], p);
+  assert.equal(C.minimoDaiPercorsi({ server: ['functions/src/domande/smistamento.js', 'functions/test/nascita.test.js'] }).classe, '');
   // Il file che scrive su disco i dati salvati (e cifra i segreti a riposo) è il cuore della zona dei dati.
   assert.deepEqual(C.minimoDaiPercorsi({ app: ['src/main/shim/storage.js'] }).zone.map((z) => z.chiave), ['dati']);
   assert.equal(C.minimoDaiPercorsi({ app: ['tests/unit/storageDurevole.test.mjs'] }).classe, '');

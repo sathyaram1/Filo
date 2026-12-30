@@ -605,7 +605,7 @@ export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
       budgets ? `Bilanci: ${budgets}` : null,
       // Il commit che le toglie lo spedisce il rilascio, che registra la punta (#1555, #2021).
       testoProveUscite(proveDelGiro),
-      'Il lavoro prosegue verso il controllo di sicurezza: rilascia il biglietto.',
+      'Il lavoro prosegue verso il controllo di sicurezza, o la fusione se non gli serve: rilascia il biglietto.',
     ].filter((l) => l !== null).join('\n');
   }
   // Il server ha accettato la critica ma non ha detto l'esito: non è un pass,
@@ -629,7 +629,7 @@ export function fixedReplyText(id, reply, conDomanda = false, proveDelGiro = nul
   if (reply && reply.controlloUnico) {
     const domanda = reply.outcome === 'provvisoria' ? ` La domanda ${reply.domanda || ''} non ferma il lavoro: vale la consigliata finché l'owner non risponde.`
       : conDomanda ? ' ATTENZIONE: la consegna portava una domanda ma il server non ha fermato il lavoro; la domanda è consegnata lo stesso.' : '';
-    return [`stato ${id}: consegnato, va al controllo di sicurezza senza un'altra verifica.${domanda}`, testoProveUscite(proveDelGiro)].filter(Boolean).join('\n');
+    return [`stato ${id}: consegnato, va avanti senza un'altra verifica: al controllo di sicurezza, o alla fusione se non gli serve.${domanda}`, testoProveUscite(proveDelGiro)].filter(Boolean).join('\n');
   }
   // «blocca»: false (#1577): la domanda è aperta e la correzione va in verifica con la consigliata.
   if (reply && reply.outcome === 'provvisoria') return `stato ${id}: consegnato, torna in coda per la verifica. La domanda ${reply.domanda || ''} non ferma il lavoro: vale la consigliata finché l'owner non risponde.`;

@@ -16,7 +16,7 @@ Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il perme
 
 **1.5 Fusione.** Un lavoro è fidato se lo è il feedback e se ogni consegna del ramo viene da un biglietto pulito (server, `fiduciaRamo.js`).
 
-- Il **controllo di sicurezza** passa anche sui lavori fidati: un agente pulito può scrivere un buco per errore.
+- Il **controllo di sicurezza** passa su ogni lavoro non fidato, e su quello fidato solo se tocca una zona delicata: l'ha deciso l'owner (#2508 del 14/11/2026, confermato in D-481 e D-658), accettando che un agente pulito possa scrivere un buco per errore fuori da quelle zone. Quando serve: `FEEDBACK-STATES.md` § 3a.
 - Un **lavoro non fidato** che tocca una parte delicata (L5) si ferma e aspetta il sì dell'owner.
 - Un **lavoro fidato** a catena pulita non si ferma per L5, che resta registrato: la regola è nel server, in `routine/regolaDelServer.js` (#3314).
 - Le **automazioni di GitHub** (`.github/`) del server vogliono il sì dell'owner anche su un lavoro fidato. Quelle dell'app lo vogliono se il lavoro non è fidato.
@@ -103,7 +103,7 @@ La revisione può assorbire in una domanda quelle che sono casi dello stesso pro
 
 ## 7. Lavori server
 
-L'agente riceve un permesso di scrittura di un'ora, legato a un biglietto pulito e vivo, e lo perde se si sporca. Su main scrive solo il cancello, dopo verifica e controllo di sicurezza. Per `.github/` serve l'owner. Dettagli in `docs/ROUTINE-AUTH-SPEC.md` § 14.
+L'agente riceve un permesso di scrittura di un'ora, legato a un biglietto pulito e vivo, e lo perde se si sporca. Su main scrive solo il cancello, dopo la verifica e, quando serve (§ 1.5), il controllo di sicurezza. Per `.github/` serve l'owner. Dettagli in `docs/ROUTINE-AUTH-SPEC.md` § 14.
 
 ## 8. Crediti
 
