@@ -53,6 +53,9 @@ internal class ServerDeiPosti : AutoCloseable {
     @Volatile var usato = 0.4
     @Volatile var chiave = CHIAVE
     @Volatile var linkGiaToccato: String? = null
+
+    /** Il no a chi richiede la chiave persa. */
+    @Volatile var noAllaNuova: String? = null
     var config: String? = null
 
     /** Fino a quando l'owner frena tutti. */
@@ -117,7 +120,7 @@ internal class ServerDeiPosti : AutoCloseable {
                 pieno && !daRitirare -> attesa().put("status", "attesa")
                 else -> ok()
             }
-            "walletReissue" -> ok()
+            "walletReissue" -> noAllaNuova?.let { JSONObject().put("status", it) } ?: ok()
             "walletPendingInvite" -> linkGiaToccato?.let { JSONObject().put("status", "ok").put("code", it) } ?: JSONObject().put("status", "none")
             "walletState" -> (if (posto == "attesa") attesa() else JSONObject()).put("configured", true).put("posto", posto).put("disabled", sospeso).put("sogliaLeggera", 90).put("chiaveDaRitirare", daRitirare)
                 .put("frenoComune", freno?.let { JSONObject().put("acceso", true).put("fino", it) })

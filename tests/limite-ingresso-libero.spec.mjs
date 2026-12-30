@@ -8,7 +8,8 @@
 //   (6) chi torna dopo una pausa (chiave spenta, posto liberato, #3460): la stessa domanda risponde con la chiave nuova;
 //   (7) al completo legge perché, e il posto dopo arriva da solo;
 //   (8) accesso sospeso: la frase, niente chiave nuova, e riacceso Filo risponde;
-//   (9) con una chiave propria il posto non si richiede finché non serve.
+//   (9) con una chiave propria il posto non si richiede finché non serve;
+//   (10) persa la chiave, un «fra poco» del server non costa un giorno senza Filo (#1503).
 // Un HTTP locale finge identità, funzioni wallet* (FILO_FUNCTIONS_BASE) e OpenRouter (fetch del main ridiretto, come in
 // ripiego-crediti.spec.mjs). FILO_TEST_INGRESSO_LIBERO accende l'ingresso libero, spento nelle prove senza server finto.
 
@@ -35,6 +36,7 @@ let promosso = false;      // in lista, il posto è arrivato (chiaveDaRitirare)
 let dentro = false;        // la chiave è stata consegnata
 let limite402 = false;     // OpenRouter rifiuta la chiave personale col limite della settimana
 let restoSettimana = 8;    // limit_remaining su 11 $
+let noAllaNuova = null;    // i no di walletReissue in ordine, poi la chiave; null = non la dà mai
 
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -74,7 +76,11 @@ test.beforeAll(async () => {
         if (postoLibero || promosso) return consegna();
         return json(res, 200, { result: { status: 'attesa', posizione: 3, motivo: 'pieno' } });
       }
-      if (url === '/walletReissue') { seen.reissues += 1; return json(res, 200, { result: { status: sospeso ? 'disabled' : 'provider_error' } }); }
+      if (url === '/walletReissue') {
+        seen.reissues += 1;
+        if (noAllaNuova && !noAllaNuova.length) return json(res, 200, { result: { status: 'ok', key: chiaveViva, pseudonym: PSEUDONYM } });
+        return json(res, 200, { result: { status: sospeso ? 'disabled' : (noAllaNuova ? noAllaNuova.shift() : 'provider_error') } });
+      }
       if (url === '/api/v1/key') {
         seen.keyReads.push(bearer);
         if (!chiaveViva || bearer !== chiaveViva) return json(res, 401, { error: { message: 'User not found.' } });
@@ -124,6 +130,7 @@ test.beforeEach(() => {
   dentro = false;
   limite402 = false;
   restoSettimana = 8;
+  noAllaNuova = null;
 });
 
 // OpenRouter ha l'indirizzo scritto nel codice: nel main il `fetch` lo ridirige qui. Nessuna chiave di fabbrica: risponde
@@ -408,5 +415,23 @@ test('(9) con una chiave propria il posto liberato non si richiede; quando la pr
   propriaBuona = false;
   await expect(await chiedi(h, 'e adesso?')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
   expect(seen.redeems).toEqual(['', '']);
+  expect(seen.completions.at(-1).key).toBe(NUOVA_KEY);
+});
+
+test('(10) chiave persa sul computer e server che dice «fra poco»: Filo la richiede da solo e torna a rispondere, senza aspettare un giorno', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  const h = await giaDentro(app, shell);
+  chiaveViva = NUOVA_KEY;
+  noAllaNuova = ['busy', 'too_soon', 'conflict'];
+  await app.evaluate(() => {
+    const path = process.getBuiltinModule('path');
+    const req = process.getBuiltinModule('module').createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    req('./auth/wallet-store').metteDaParte();
+    globalThis.SN_INGRESSO_MAIN.ricontrolla();
+  });
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 10_000 }).toBe('prepara');
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 30_000 }).toBe('ok');
+  expect(seen.reissues, 'i tre no e la chiave').toBe(4);
+  await expect(await chiedi(h, 'ci sei?')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
   expect(seen.completions.at(-1).key).toBe(NUOVA_KEY);
 });

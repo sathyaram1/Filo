@@ -353,6 +353,8 @@ internal class Posto(private val servizi: Servizi, private val attrezzi: Attrezz
         return when {
             r.optString("status") == "ok" && nuova != null -> { dentro(nuova, conInvito = false); EsitoInvito.DENTRO }
             r.optString("status") == "disabled" -> { sospeso(); EsitoInvito.SOSPESO }
+            // Passa da solo in dieci minuti e nessuna chiave è stata data (#1503): il giorno non è consumato.
+            r.optString("status") in setOf("busy", "too_soon", "conflict") -> fallito(ora + UN_QUARTO)
             else -> { cambia { it.copy(rifatta = ora) }; fallito(ora + UN_GIORNO) }
         }
     }
