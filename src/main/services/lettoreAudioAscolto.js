@@ -4,6 +4,7 @@
 'use strict';
 
 const Lettore = require('./lettoreAudio');
+const L = globalThis.SN_LETTORE_AUDIO;
 
 // Un avviso di chat o un clic sonoro finiscono prima: la musica si ferma per ciò che dura.
 const ALTRO_SUONO_MS = 1500;
