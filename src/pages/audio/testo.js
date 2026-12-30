@@ -162,6 +162,7 @@
         if (ev.key === 'Enter') { ev.preventDefault(); fine(true); }
         if (ev.key === 'Escape') { ev.preventDefault(); fine(false); }
       };
+      n.addEventListener('input', alTasto);
       n.addEventListener('blur', alBlur);
       n.addEventListener('keydown', tasti);
     }
