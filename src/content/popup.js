@@ -1173,14 +1173,19 @@
         // E va letto in italiano: la riga grezza del servizio («OpenRouter 402:
         // {…}») non dice niente a chi ha finito i crediti (#663).
         // Una trascrizione fermata a metà tiene il testo scritto, con l'errore sotto.
-        const resta = trascrizione && buf.trim();
+        const testo = trascrizione ? (buf.trim() ? buf : ferma.testo) : '';
+        ferma = { ...ferma, testo };
+        // Un file oltre i limiti, o che non c'è più, riprovando non passa.
+        const daRifare = /^MEDIA_(TROPPO|SCADUTO)$/.test(String(m.code || '')) ? null : riprova;
+        // Ferma, la riga in basso non dice più che lavora: il minuto raggiunto sta accanto al motivo.
+        if (trascrizione) setMeta(popup, durata || (popup.model ? `${I18n.t('popup_model')}: ${popup.model}` : ''));
         scrollaConservando(popup, () => {
-          if (resta) { bubble.text.innerHTML = renderMarkdown(buf); tastoCopia(bubble.wrap, buf); }
-          // Una trascrizione a metà tiene il suo testo, e le domande dopo partono da lì: niente «Riprova».
-          scriviErrore(resta ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m, resta ? undefined : { riprova });
-          if (!resta) { bubble.wrap.classList.add('sn-msg-error'); bubble.wrap._riprova = riprova; }
+          if (testo) { bubble.text.innerHTML = renderMarkdown(testo); tastoCopia(bubble.wrap, testo); }
+          scriviErrore(testo ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m,
+            { riprova: daRifare, interrotta: ferma.interrotta, da: ferma.da });
+          if (!testo) { bubble.wrap.classList.add('sn-msg-error'); if (daRifare) bubble.wrap._riprova = daRifare; }
         }, true);
-        if (resta) { domandeSulTesto(); try { onAssistantDone && onAssistantDone(buf); } catch (_) {} }
+        if (testo) { domandeSulTesto(); inConversazione = true; try { onAssistantDone && onAssistantDone(testo); } catch (_) {} }
         popup.activePort = null;
       }
     });
