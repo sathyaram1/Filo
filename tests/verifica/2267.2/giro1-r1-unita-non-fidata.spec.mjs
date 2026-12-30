@@ -30,12 +30,14 @@ test('r1 pacchetto server fermo per un’unita non fidata: Gestione nomina l’u
     window.__mgTest.setTab('queue');
   }, [pacchetto, unita, altra]);
 
-  await page.locator('.mg-item[data-id="pac"]').click();
-  const fermo = page.locator('#mgWorkState .mg-attesa-server');
+  const fermo = page.locator('.mg-item[data-id="pac"] .mg-attesa-server');
   await expect(fermo).toHaveText('Fermo: resta locale');
-  await page.screenshot({ path: 'tests/.shots/2267-2-pacchetto-fermo.png' });
   const gesto = String(await fermo.getAttribute('title')).split('serve un gesto.')[1] || '';
   // Il pacchetto è già fidato: il gesto che serve è sull'unita.
   expect.soft(gesto, 'il gesto suggerito nomina l’unita').toMatch(/#12/);
-  expect.soft(await page.evaluate((u) => window.SN_MANAGE_REVIEW.fiduciaCheck(u).ok, unita), 'l’unita si può segnare fidata').toBe(true);
+
+  await page.locator('.mg-item[data-id="pac"]').click();
+  await page.locator('#mgAssorbiteLista .mg-attesa[data-id="u1"] button').click();
+  await expect(page.locator('#mgAssorbite')).toContainText('Assorbita nel pacchetto');
+  await expect.soft(page.locator('#mgFiduciaBtn'), 'l’unita si può segnare fidata').toBeVisible();
 });
