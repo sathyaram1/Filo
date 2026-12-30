@@ -504,5 +504,5 @@
   }
   const cartellaVera = (c) => { try { return !!c.esiste && c.esiste(assolutoDi(c.cwd, c)) === 'cartella'; } catch (_) { return false; } };
 
-  Object.assign(P, { classifyOneLetto, classifyOneDet, spostati, dopoIlCd, chiaveCwd, puoEssere, SOVRASCRIVE, PUO_SOVRASCRIVERE });
+  Object.assign(P, { classifyOneLetto, classifyOneDet, gitAltrove, spostati, dopoIlCd, chiaveCwd, puoEssere, SOVRASCRIVE, PUO_SOVRASCRIVERE });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
