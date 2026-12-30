@@ -717,7 +717,7 @@
   function posaDelPasso(id, rect) {
     if (!id || id !== passoQui) return;
     if (!rect) { togliNotaPasso(); return; }
-    ensureNotOverTarget(rect);
+    posto.scosta(rect);
     if (!notaPasso || notaPasso.id !== id) return;
     const tip = notaPasso.el;
     tip.style.maxWidth = `${Math.min(360, window.innerWidth - 16)}px`;
