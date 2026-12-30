@@ -40,7 +40,7 @@ test('chi legge nomina cosa ha letto: al server vanno le letture e le radici, ma
 
 test('se il server dice che era tutto fidato la sessione non si dice sporca, e non resta il segno di sporco', async () => {
   const { dir, file, b } = biglietto();
-  const s = server({ fiducia: 'fidato', pulito: true });
+  const s = server({ fiducia: 'fidato' });
   const riga = await rigaSporco('letto #1500', ['conversazione con scritti di routine o sessioni'], {
     env: { [ENV_FILE]: file }, cwd: dir, letti: [{ tipo: 'feedback', id: 'abc' }], deps: s.deps,
   });
