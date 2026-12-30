@@ -150,8 +150,12 @@ async function salvaCopia(id, { testo, formato, originale: orig = false, nome = 
   const o = orig ? (await Originali.leggi(v.percorso, opz)).originale : null;
   if (orig && !o) return { ok: false, motivo: 'assente' };
   const { name, ext } = path.parse(nome ? path.basename(String(nome)) : v.nome);
-  const proposto = path.join(path.dirname(v.percorso), `${name}${nome ? '' : (orig ? ' (originale)' : ' (copia)')}${ext}`);
-  const { dialog } = require('electron');
+  const { app, dialog } = require('electron');
+  const R = require('./archivi/registro');
+  // Accanto a una copia aperta da un archivio c'è una cartella di passaggio di Filo: si propone Documenti, col suo nome.
+  const daArchivio = R.eCopia(v.percorso);
+  const proposto = path.join(daArchivio ? app.getPath('documents') : path.dirname(v.percorso),
+    `${name}${nome || daArchivio ? '' : (orig ? ' (originale)' : ' (copia)')}${ext}`);
   const r = await dialog.showSaveDialog(win && !win.isDestroyed() ? win : undefined, { title: 'Salva una copia', defaultPath: proposto });
   if (!r || r.canceled || !r.filePath) return { ok: false, annullato: true };
   try {
