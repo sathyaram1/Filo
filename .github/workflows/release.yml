@@ -114,8 +114,9 @@ jobs:
       node: ${{ steps.versione-node.outputs.versione }}
     steps:
       - name: Checkout di main (con storia e tag completi)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: main
           fetch-depth: 0
 
@@ -153,8 +154,9 @@ jobs:
       sha: ${{ steps.applica.outputs.sha }}
     steps:
       - name: Checkout del commit provato (con storia e tag completi)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: ${{ needs.scegli.outputs.sha }}
           fetch-depth: 0
 
@@ -679,8 +681,9 @@ jobs:
 
       - name: Checkout del codice di questa versione
         id: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: ${{ steps.bersaglio.outputs.codice }}
 
       - name: Setup Node
@@ -973,8 +976,9 @@ jobs:
 
       - name: Checkout del codice di questa versione
         id: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: ${{ steps.bersaglio.outputs.codice }}
 
       - name: Setup Node
