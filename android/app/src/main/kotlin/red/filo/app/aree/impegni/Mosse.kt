@@ -61,11 +61,15 @@ internal fun rigaDelFilo(r: RigaImpegno, adesso: Long, vecchia: CosaNelFilo.Azio
         haLetto = diAltri || vecchia?.haLetto == true, perche = perche, soloQui = vecchia?.soloQui ?: diAltri,
     )
     val togli = r.seguito("Togli il promemoria", Fai.TOGLI)
+    val sposta = if (r.nuovo != null && r.nuovo > adesso) listOf(r.seguito("Sposta", Fai.SPOSTA), r.seguito("Cambia ora", Fai.OROLOGIO)) else emptyList()
+    val era = r.avviso?.let { quandoDetto(it, adesso) }
     return when {
-        perso != null -> riga("$perso: ${r.scritto(adesso)}", listOf(apri))
+        r.suonato != null && r.saltato -> riga(r.annuncio(adesso), listOf(apri))
+        perso != null -> riga("$perso: ${r.annuncio(adesso)}", sposta + apri)
+        r.suonato != null && r.nuovo != null -> riga("${r.annuncio(adesso)}. Il promemoria era $era", sposta + portami + apri, aspetta = sposta.isNotEmpty())
         r.suonato != null -> riga("Ti ho avvisato: ${r.scritto(adesso)}", listOf(r.seguito("Fra 10 minuti", Fai.FRA_POCO), portami, apri))
-        r.siRicorda && r.saltato -> riga("Non si fa più: ${r.scritto(adesso)}", listOf(togli, apri), aspetta = true)
-        r.siRicorda && r.nuovo != null -> riga("${r.cosa} passa ${quandoDetto(r.nuovo, adesso)}. Il promemoria è ancora ${quandoDetto(r.suona!!, adesso)}", listOf(r.seguito("Sposta", Fai.SPOSTA), r.seguito("Cambia ora", Fai.OROLOGIO), togli, apri), aspetta = true)
+        r.siRicorda && r.saltato -> riga(r.annuncio(adesso), listOf(togli, apri), aspetta = true)
+        r.siRicorda && r.nuovo != null -> riga("${r.annuncio(adesso)}. Il promemoria è ${if (r.avviso == r.suona) "ancora " else ""}$era", sposta + togli + apri, aspetta = true)
         r.siRicorda -> riga(ricordo(r, adesso, esatte), seguitiDelPromemoria(r), annulla ?: Disfa(CambiaPromemoria.NOME, r.copy(suona = null).inTesto()))
         r.via -> riga("Tolto il promemoria: ${r.scritto(adesso)}", emptyList(), annulla)
         else -> riga(r.scritto(adesso), listOf(r.seguito("Ricordamelo", Fai.RICORDA)) + altreOre(r).map { r.seguito(orario(it).replaceFirstChar(Char::uppercase), Fai.ALLE, it.inOre()) } + listOf(r.seguito("Cambia ora", Fai.OROLOGIO), portami, apri, r.seguito("Non dirmelo più", Fai.VIA)), aspetta = true)
