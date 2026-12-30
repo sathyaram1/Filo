@@ -24,6 +24,7 @@ import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.inOre
 import red.filo.app.comune.piano
 import red.filo.app.comune.pulito
 
