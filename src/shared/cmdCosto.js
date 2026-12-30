@@ -461,7 +461,7 @@
   }
   function scaricaELancia(cmd, c) {
     const out = [];
-    for (const riga of righeDi(cmd)) {
+    for (const riga of righeDi(cmd, c)) {
       const tappe = riga.split(/\|(?!\|)/);
       tappe.forEach((t, i) => {
         if (!SCARICA.test(t)) return;
