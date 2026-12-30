@@ -926,10 +926,15 @@ test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso 
   try {
     const M = globalThis.SN_FILO_MEMORY;
     const ora = Date.now();
-    const prova = async (sospetta) => {
+    const GATTI = 'L\'utente ha due gatti, Miso e Pepe.';
+    const prova = async (sospetta, { memorie = [{ testo: GATTI, righe: [1] }], perSempre = false, meteo = false } = {}) => {
       disco.clear();
-      azzera({ memorie: [{ testo: 'L\'utente ha due gatti, Miso e Pepe.', righe: [1] }] });
+      azzera({ memorie });
       Comp.imposta({ applicaMemoria: Comp.scriviMemoria });
+      if (meteo) {
+        await scrivi('me01', 'user', 'che tempo fa domani?', new Date(ora - 6 * ORA_MS).toISOString());
+        await scrivi('me01', 'filo', 'Sole.', new Date(ora - 6 * ORA_MS + 1000).toISOString());
+      }
       await scrivi('ab12', 'user', 'ho due gatti, Miso e Pepe', new Date(ora - 5 * ORA_MS).toISOString());
       const c = await scrivi('ab12', 'filo', 'Che bei nomi.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
       if (sospetta) Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [PAGINA] });
