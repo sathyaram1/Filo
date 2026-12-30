@@ -67,7 +67,7 @@ async function azioneVediSchermo(action, { sender, chatId, segnale, domanda, mos
     // Un audio col divieto (#3492): il modello racconta che non ha visto, il tasto per toglierlo lo dà l'avviso a chi chiede.
     vietata: (wc) => {
       const e = require('../lettoreAudioDivieto').errore(require('../lettoreAudio').idDi(wc.getURL()));
-      if (sender && sender.wc) spingiAllaScheda(sender.wc, { type: globalThis.SN_MSG.MSG.SHOW_TOAST, text: e.message, duration: 15000, tipo: 'audio_vietato', rimedio: { code: e.code, audio: e.audio } });
+      if (sender && sender.wc) require('../impostazioniPerOrigine').spingiAllaScheda(sender.wc, { type: globalThis.SN_MSG.MSG.SHOW_TOAST, text: e.message, duration: 15000, tipo: 'audio_vietato', rimedio: { code: e.code, audio: e.audio } });
     },
   });
   const chatDellaFoto = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
