@@ -87,7 +87,6 @@ internal class MettiPromemoria(private val mosse: Mosse) : Azione {
     override suspend fun siAnnullaAncora(ricevuta: String) = agenda.leggi(ricevuta)?.siRicorda == true
 }
 
-/** Il permesso si chiede solo da un tocco: allora chi l'ha toccato sa già a cosa serve. */
 private suspend fun Mosse.possoAvvisare(a: JSONObject) = if (a.optBoolean(CONSENTI)) avvisi() else puoAvvisare()
 
 private fun mancaIlPermesso(azione: String, a: JSONObject) =
