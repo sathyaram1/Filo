@@ -2,10 +2,13 @@
 
 [← Tutti i pattern](../PATTERNS.md)
 
-**Regola.** Un file locale si apre in una sessione `file-del-computer:<n>` tutta sua. Lì Filo serve da sé ogni richiesta
-`file:`: passa solo la cartella concessa a quella scheda, con una CSP senza rete. La pagina mostra immagini e script
+**Regola.** Un file locale si apre nella sessione della sua cartella, `persist:file-del-computer-<impronta>`. Lì Filo serve
+da sé ogni richiesta `file:`: passa solo quella cartella, con una CSP senza rete. La pagina mostra immagini e script
 accanto ma non ne legge il contenuto. Per il main è un sito, con gli stessi cancelli. La provenienza la giudica chi apre,
 prima di `openTab(…, { fileDelComputer: true })`.
+
+Quello che la pagina salva per sé resta fra un'apertura e l'altra, comune alle pagine della cartella. Dove la cartella non
+si concede (la casa, la radice di un disco) la memoria è del file solo. In incognito sta nella finestra e muore con lei.
 
 **Perché.** Con le impostazioni di Electron una pagina locale legge ogni file dell'utente e lo spedisce in rete.
 
