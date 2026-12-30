@@ -438,7 +438,7 @@
       if (!vivo || !wrap.isConnected) { corre = false; return; }
       const ora = Date.now();
       const k = motion();
-      onda.amp += (onda.ampA - onda.amp) * (calmo || !k ? 1 : 0.06);
+      onda.amp += (onda.ampA - onda.amp) * (k ? 0.06 : 1);
       onda.vel += (onda.velA - onda.vel) * 0.08;
       onda.fase += onda.vel / lentezzaOnda();
 
