@@ -232,7 +232,8 @@ internal class Scarichi(private val pagine: Pagine) {
     companion object {
         private const val TOCCO = 10_000L
         private const val RESTA = "Resta nel telefono anche dopo l'incognito"
-        const val NON_SI_APRE = "Il file non c'è più, o nel telefono manca l'app per aprirlo"
+        private const val NON_SCENDE = "Questo file scende solo da un altro browser"
+        const val NON_SI_APRE ="Il file non c'è più, o nel telefono manca l'app per aprirlo"
         private val SCOMODI = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]+")
 
         /** Il nome lo sceglie il sito: qui perde ciò che porterebbe in un'altra cartella o nasconderebbe che cos'è. */
