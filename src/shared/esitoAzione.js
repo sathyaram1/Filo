@@ -436,7 +436,7 @@
   // deve poterla spiegare anche dopo un no, e la chat riaperta mostrarla nel fumetto della riga (#1704.1).
   function segnalazioneDi(type, x, giaFatta) {
     if (type !== 'INVIA_FEEDBACK' || !x) return {};
-    const conto = ({ allegati, allegatiNonSaliti }) => ({ allegati, allegatiNonSaliti });
+    const conto = ({ allegati, allegatiNonSaliti, allegatiFermi }) => ({ allegati, allegatiNonSaliti, allegatiFermi });
     if (giaFatta) return { segnalazione: x.segnalazione, titoloSegnalazione: x.titoloSegnalazione, ...conto(x) };
     const S = moduloSegnalazione();
     const c = S ? S.campi(x) : { titolo: '', testo: '' };
