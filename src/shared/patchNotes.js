@@ -12,6 +12,7 @@
       version: '0.3.67', date: '2026-12-30',
       features: [
         { testo: 'Filo arriva fino al passo dopo: scrivi solo il titolo di un film e ti dice dove vederlo, chiedi di spendere meno e ti dice cosa cambiare. Se riceve un no, sotto la risposta leggi se il limite è di Filo o del modello, e con «Segnala» puoi dire che è sbagliato.', segnalazione: 2187 },
+        { testo: 'Nella chat dei Mazzi chiedi a parole ciò che facevi col mouse: «togli quella col ragno», «raggruppa per costo», «chiamalo il mazzo della mamma», «esportalo». Sotto la risposta c\'è «Annulla», che vale anche dopo aver riavviato, e Ctrl+Z (Cmd+Z su Mac) disfa l\'ultima modifica.', segnalazione: 977, apri: 'filo://decks/decks.html' },
       ],
       fixes: [
         { testo: 'Se in chat chiedi una cosa che Filo non sa fare, come «si potrebbero mettere le schede in basso?» o «mi apri una finestra anonima?», trovi sotto la risposta la segnalazione già scritta, da mandare con un OK. Prima mancava quando Filo ti diceva di no con parole insolite.', segnalazione: 2371 },
