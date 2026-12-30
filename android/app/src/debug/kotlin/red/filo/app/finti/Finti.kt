@@ -87,9 +87,9 @@ class PermessiFinti(
     val chiesti = mutableListOf<Permesso>()
 
     /** Falso: a ciò che Filo dichiara si risponde «Non ora». */
-    var dicePoiSi = true
+    var diceAccetto = true
 
-    override suspend fun accetta(dichiarazione: Dichiarazione) = dicePoiSi
+    override suspend fun accetta(dichiarazione: Dichiarazione) = diceAccetto
 
     init {
         dati.mapNotNull { it.componente }.forEach(componenti::accendi)
