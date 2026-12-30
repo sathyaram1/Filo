@@ -207,16 +207,19 @@
   function costoGit(det, parole, c) {
     const d = costoGitDaSolo(det, parole, c);
     if (typeof c.gitLanciaScrivendo !== 'function' || !scrive(det) || costoDi(d) >= 4) return d;
-    const { sub, cartelle } = gitParti(parole);
-    if (sub === 'clone') return d;
-    let qui = c;
-    for (const x of cartelle) { const r = dove(x, qui); qui = { ...c, cwd: r && typeof r === 'object' ? r : null }; }
-    const cartella = cartellaDiLavoro(qui);
-    const da = cartella && arrivato(cartella, c);
-    if (!da) return d;
-    let lancia = IGNOTO;
-    try { lancia = c.gitLanciaScrivendo(cartella); } catch (_) { lancia = IGNOTO; }
-    return lancia ? peggiore(d, conFiducia(det, da.autore, c, da.scaricato ? 'file' : 'progetto')) : d;
+    const { sub, resto, cartelle, progetti } = gitParti(parole);
+    if (sub === 'clone' || P.gitSoloGuarda(sub, resto)) return d;
+    const spostato = (x, da) => { const r = dove(x, da); return { ...c, cwd: r && typeof r === 'object' ? r : null }; };
+    const qui = cartelle.reduce((da, x) => spostato(x, da), c);
+    let costo = d;
+    for (const cartella of new Set([qui, ...progetti.map((x) => spostato(x, qui))].map(cartellaDiLavoro))) {
+      const da = cartella && arrivato(cartella, c);
+      if (!da) continue;
+      let lancia = IGNOTO;
+      try { lancia = c.gitLanciaScrivendo(cartella); } catch (_) { lancia = IGNOTO; }
+      if (lancia) costo = peggiore(costo, conFiducia(det, da.autore, c, da.scaricato ? 'file' : 'progetto'));
+    }
+    return costo;
   }
   function costoGitDaSolo(det, parole, c) {
     const { sub, resto, cartelle } = gitParti(parole);
