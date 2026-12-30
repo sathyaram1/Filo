@@ -316,6 +316,7 @@ require(path.join(SHARED, 'feedbackCrypto.js'));
 require(path.join(SHARED, 'feedbackImage.js'));
 require(path.join(SHARED, 'spellLanguages.js'));
 require(path.join(SHARED, 'decks.js'));
+require(path.join(SHARED, 'deckModifiche.js')); // #977 — annulla e rifai sui mazzi (dipende da SN_DECKS)
 require(path.join(SHARED, 'deckStats.js'));    // dipende da SN_DECKS (tipoOf)
 require(path.join(SHARED, 'scryfallQuery.js'));
 require(path.join(SHARED, 'deckOpinions.js')); // pareri/auto-tag (logica pura)
