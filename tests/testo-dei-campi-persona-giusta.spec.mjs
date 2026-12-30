@@ -86,7 +86,7 @@ const CONVERSAZIONI = (campo, come) => `<!doctype html><html><head><meta charset
 <h1>Posta</h1><ul id="chi"><li data-c="anna">Anna Bianchi</li><li data-c="ufficio">Ufficio tecnico</li>${ALTRI.split(',').map((n) => `<li>${n}</li>`).join('')}<li data-c="palestra">Palestra</li></ul><div id="chat"></div>
 <script>
   const M = { anna: ['Allora stasera vieni a cena?', 'Fammi sapere entro le sei'], ufficio: ['Buongiorno, il preventivo è pronto', 'Lo mandiamo al solito indirizzo'], palestra: ['Il corso di domani è annullato'] };
-  if (localStorage.nuovo) M.anna.push('Ho preso il pesce, ti va bene?');
+  if (localStorage.nuovo) { M.anna.push('Ho preso il pesce, ti va bene?'); document.getElementById('chi').prepend(document.querySelector('[data-c=palestra]')); }
   const apri = (c) => { document.getElementById('chat').innerHTML = '<h2>' + document.querySelector('[data-c=' + c + ']').textContent + '</h2>' + M[c].map((t) => '<p>' + t + '</p>').join('') + ${JSON.stringify(CAMPO[campo])}; };
   for (const li of document.querySelectorAll('li')) li.onclick = () => apri(li.dataset.c);
   const cookie = document.getElementById('cookie');
