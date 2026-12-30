@@ -144,10 +144,7 @@
 
   // Al clic il riquadro sta sopra la voce, o sotto se sopra non c'è posto; al tasto destro parte dal puntatore.
   function posiziona(el, ancora, punto) {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
+    const { w, h } = global.SN_PUNTI_FINESTRA.misura(el);
     let x;
     let y;
     if (punto) {
