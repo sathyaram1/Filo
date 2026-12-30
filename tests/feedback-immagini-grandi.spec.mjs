@@ -156,12 +156,56 @@ test('riquadro: «Invia» premuto mentre le foto si preparano le aspetta, e part
   for (const im of p.images) expect(im.dataUrl).toMatch(/^data:image\/(jpeg|png);base64,/);
 });
 
-test('riquadro: una GIF animata oltre i 4 MB entra ferma, e il riquadro lo dice', async ({ app, shell }) => {
+// #1664.2 — la pagina che cambia porta via lo strato e le foto a metà: prima non partiva niente, e nessuno lo diceva.
+test('riquadro su un sito: cambiando pagina mentre le foto si preparano parte ciò che è pronto, e la finestra dice cosa manca', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await app.evaluate(() => {
+    globalThis.__depositati = [];
+    globalThis.SN_FEEDBACK.submit = async (p) => { globalThis.__depositati.push(String(p.text)); return { id: 'fb-1' }; };
+  });
+  const avvisi = await spiaAvvisiDellaBarra(app);
+  const page = await testServer.openReady(openTab, '<!doctype html><title>Sito</title><p>Un sito.</p>');
+  await nelMondoDiFilo(app, page, () => { globalThis.SN_FEEDBACK_UI.open(); });
+  const strato = await paginaDelloStrato(app, page);
+  await strato.locator('.sn-fb-text').fill('Il sito si vede male.');
+  const foto = Buffer.from(await strato.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 3000; c.height = 2000;
+    const g = c.getContext('2d');
+    const im = g.createImageData(c.width, c.height);
+    for (let i = 0; i < im.data.length; i++) im.data[i] = (Math.random() * 256) | 0;
+    g.putImageData(im, 0, 0);
+    return c.toDataURL('image/jpeg', 1).split(',')[1];
+  }), 'base64');
+  const dir = cartellaTemporanea('filo-foto-');
+  const file = ['a.jpg', 'b.jpg', 'c.jpg'].map((n) => join(dir, n));
+  for (const f of file) writeFileSync(f, foto);
+  await strato.locator('.sn-fb-file').setInputFiles(file);
+  await strato.locator('.sn-fb-send').click();
+  await expect(strato.locator('.sn-fb-status')).toContainText('Preparo le foto');
+  await page.evaluate(() => { location.href = `${location.pathname}?due`; }).catch(() => {});
+
+  await expect.poll(() => app.evaluate(() => globalThis.__depositati), { timeout: 20_000 }).toEqual(['Il sito si vede male.']);
+  expect((await avvisi.testi()).join(' ')).toMatch(/il tuo feedback parte senza (un allegato|\d allegati|gli allegati)/);
+  // Partita: riaprendo il riquadro il testo non è più lì, pronto per una seconda copia.
+  await page.waitForFunction(() => location.search === '?due' && document.documentElement.dataset.filoReady === '1', null, { timeout: 10_000 });
+  await nelMondoDiFilo(app, page, () => { globalThis.SN_FEEDBACK_UI.open(); });
+  const nuovo = await paginaDelloStrato(app, page);
+  await nuovo.waitForTimeout(500);
+  await expect(nuovo.locator('.sn-fb-text')).toHaveValue('');
+});
+
+test('riquadro: una GIF animata oltre i 4 MB entra ferma, e non parte finché chi manda non l\'ha letto', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await app.evaluate(() => {
+    globalThis.__depositati = [];
+    globalThis.SN_FEEDBACK.submit = async (p) => { globalThis.__depositati.push(p.images.map((i) => i.name)); return { id: 'fb-1' }; };
+  });
   const page = await newtabPage(app);
   await page.evaluate(() => window.SN_FEEDBACK_UI.open());
-  await expect(page.locator('.sn-fb-modal')).toBeVisible();
+  await page.locator('.sn-fb-text').fill('Il menu trema.');
+  await preparaFoto(page);
   const gif = gifAnimataGrande();
   expect(gif.length).toBeGreaterThan(TETTO);
   await page.evaluate((b64) => {
