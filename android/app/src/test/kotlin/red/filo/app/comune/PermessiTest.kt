@@ -124,6 +124,7 @@ class PermessiTest {
         for ((permesso, diAndroid) in domande) {
             assertEquals("$permesso", StatoPermesso.NEGATO, chiedi(permesso) { it.rispondi(false, diAndroid) })
             assertEquals("$permesso", StatoPermesso.NEGATO, permessi.stato(permesso))
+            if (permesso.dichiarazione != null) assertEquals("«Non ora» non è il no di Android", StatoPermesso.MAI_CHIESTO, chiedi(permesso, accetta = false) {})
             assertEquals("$permesso", StatoPermesso.DATO, chiedi(permesso) { it.rispondi(true, diAndroid) })
             assertEquals("chi l'ha già non si disturba", StatoPermesso.DATO, chiedi(permesso) { assertNull(shadowOf(it).lastRequestedPermission) })
         }
