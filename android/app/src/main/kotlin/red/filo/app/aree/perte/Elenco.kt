@@ -217,6 +217,13 @@ private fun UnaChat(servizi: Servizi, motore: Motore, vista: Vista, chat: Conver
     }
 }
 
+/** Un testo [cambiato] mentre si guarda prende le righe di quello che non vale più; intero, con gli altri, è nella pressione lunga. */
+@Composable
+private fun AlSuoPosto(testo: String, stile: TextStyle, cambiato: Boolean) {
+    var linee by remember { mutableStateOf(1) }
+    BasicText(testo, style = stile, minLines = if (cambiato) linee else 1, maxLines = if (cambiato) linee else RIGHE, overflow = TextOverflow.Ellipsis, onTextLayout = { if (!cambiato) linee = it.lineCount })
+}
+
 /** Chi, dove, e dove porta il tocco. Coi caratteri ingranditi l'ultima va sotto: accanto, al nome resterebbe una colonna stretta. */
 @Composable
 private fun Testata(chi: String, dove: String, porta: String?, dentro: Boolean = false) {
