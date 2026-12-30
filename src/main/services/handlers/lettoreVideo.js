@@ -7,7 +7,7 @@
 const Lettore = require('../lettoreVideo');
 const { soloFilo } = require('./origine');
 
-const COL_GESTO = new Set(['esce', 'copia', 'foto', 'modifica-foto', 'chiedi', 'cartella', 'fuori', 'trascina', 'condividi', 'disponi', 'rimetti', 'non-proporre', 'annulla-uscita']);
+const COL_GESTO = new Set(['esce', 'copia', 'foto', 'modifica-foto', 'chiedi', 'cartella', 'fuori', 'trascina', 'condividi', 'disponi', 'non-proporre', 'annulla-uscita']);
 
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
