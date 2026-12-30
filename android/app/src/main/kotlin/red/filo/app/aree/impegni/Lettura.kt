@@ -16,9 +16,10 @@ import red.filo.app.comune.pulito
 
 // Cosa si chiede al modello dei messaggi arrivati, e come si legge la risposta: ciò che non torna non diventa un impegno.
 
-internal const val PER_VOLTA = 8
+// Una notifica per domanda: in gruppo (8, prova del 30/12/2026) il modello ne sbagliava quattro volte tante, e una può parlare delle altre.
 private const val LETTERE = 1_500
 private const val AL_PIU = 3
+private const val NON_DETTO = "non detto"
 private val ADESSO = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, H:mm", Locale.ITALIAN)
 
 /** [arrivo]: quando, e nel fuso di quel momento. [prima]: gli ultimi della stessa chat. [aperti]: gli impegni che ne sono già nati. */
