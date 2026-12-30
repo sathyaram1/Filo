@@ -174,6 +174,7 @@
     const n = Math.floor((c0 ? c0.length : 0) / h);
     const aSecondo = Math.round(1 / TRATTO_S);
     let voce = 0;
+    let rumore = 0;
     if (artista && album) voce -= 3;
     if (sembraRegistrazione(nome)) voce += 2;
     if (n >= aSecondo) {
