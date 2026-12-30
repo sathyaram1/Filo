@@ -185,7 +185,7 @@
     // ── In vista o no ──────────────────────────────────────────────────────
     let timerFermo = null;
     let vista = null;
-    const trattenuto = () => v.paused || guasto || soloAudio || !!(campo && campo.value.trim()) || !!pannello || !!mini || colonna.aperta() || barra.trascina() || !!(Menu() && Menu().isOpen());
+    const trattenuto = () => v.paused || guasto || soloAudio || !!(campo && campo.value.trim()) || !!pannello || !!mini || colonna.piuAperto() || barra.trascina() || !!(Menu() && Menu().isOpen());
     function mostra(si) {
       if (vista === si) return;
       vista = si;
