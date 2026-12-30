@@ -1585,7 +1585,7 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
   min-width: 190px;
   max-width: 280px;
   /* Con l'elenco dei dispositivi e un errore da leggere il riquadro si allunga: scorre solo oltre lo schermo. */
-  max-height: calc(100vh - 16px);
+  max-height: calc(100vh / var(--sn-zoom, 1) - 16px);
 }
 .dash-sis-box .dash-sis-info {
   padding: 8px 12px 8px;
