@@ -4,6 +4,9 @@
 'use strict';
 
 const S = require('./chatDeiMazziStrumenti');
+const { problemiNuovi } = require('./chatDeiMazziAzioni');
+const Annulla = require('./deckAnnulla');
+const Esporta = require('./deckEsporta');
 
 // Giri di strumenti in un turno: una richiesta normale ne usa uno o due, una query da correggere tre o quattro.
 // All'ultimo il modello non può più chiamarne e risponde con quello che ha.
@@ -13,6 +16,8 @@ const MAX_GIRI = 8;
 const LISTE_PER_ESTESO = 3;
 const RIGHE_DI_STORICO = 30;
 const FERMATI_PRIMA_TTL_MS = 60_000;
+// Le modifiche che il modello può annullare per numero. Più indietro ci arriva il tasto sotto la risposta che le ha fatte.
+const MODIFICHE_NEL_CONTESTO = 15;
 
 module.exports = function creaChatDeiMazzi(ctx) {
   const { handleAIRequest } = ctx;
@@ -92,6 +97,30 @@ module.exports = function creaChatDeiMazzi(ctx) {
     return withId ? `  - ${name} [id: ${entry.scryfall_id}]${tags}` : `  - ${name}${tags}`;
   }
 
+  // Le carte del mazzo aperto, con ciò che serve a scegliere «quelle sopra i 6 mana» o «le creature» (#977): copie, costo
+  // e tipo. Il gruppo solo dove l'utente l'ha cambiato.
+  function rigaMazzo(entry, card, vista) {
+    const D = globalThis.SN_DECKS;
+    const copie = entry.qty > 1 ? `${entry.qty}× ` : '';
+    const dati = card ? ` · costo ${Number(card.cmc) || 0} · ${D.tipoOf(card)}` : '';
+    const spostata = entry.gruppo_override && entry.gruppo_override[vista] ? ` · nel gruppo «${entry.gruppo_override[vista]}»` : '';
+    return `  - ${copie}${(card && card.name) || entry.scryfall_id}${dati}${spostata}${entry.tags.length ? ` — tag: ${entry.tags.join(', ')}` : ''}`;
+  }
+
+  // Cosa ha davanti l'utente, detto dalla pagina: serve a «questa», «chiudi le terre», «il drago che sto guardando».
+  function quelloCheVede(deck, vista, known) {
+    const D = globalThis.SN_DECKS;
+    const v = vista && typeof vista === 'object' ? vista : {};
+    const nomi = globalThis.SN_DECK_MODIFICHE.NOMI_VISTA;
+    const chiusi = (Array.isArray(v.gruppiChiusi) ? v.gruppiChiusi : []).filter((x) => typeof x === 'string');
+    const gruppi = D.groupDeck(deck, known).map((x) => `${x.name}${chiusi.includes(x.name) ? ' (chiuso)' : ''}`);
+    const carta = known[v.carta];
+    return [
+      `Elenco raggruppato per ${nomi[deck.raggruppamento]}: ${gruppi.join(', ') || 'nessun gruppo'}`,
+      carta ? `Carta che sta guardando: ${carta.name}` : '',
+    ].filter(Boolean).join('\n');
+  }
+
   // La stessa strada del tasto destro sulla lista: la porta delle uscite, poi una scheda nuova.
   async function apriScheda(url, sender) {
     const win = ctx.winOf && ctx.winOf(sender);
@@ -111,13 +140,14 @@ module.exports = function creaChatDeiMazzi(ctx) {
       .map((m) => ({
         role: m.role, content: m.content,
         ...(m.role === 'assistant' && typeof m.query === 'string' && m.query ? { query: m.query } : {}),
+        chiamate: m.role === 'assistant' && Array.isArray(m.chiamate) ? m.chiamate : [],
         ...(m.role === 'assistant' && idList(m.cardIds).length
           ? { cardIds: idList(m.cardIds), sort: String(m.sort || ''), title: typeof m.title === 'string' ? m.title : '' } : {}),
       }));
     const liste = voci.filter((m) => m.cardIds).reverse();
     const ids = [...new Set(liste.slice(0, LISTE_PER_ESTESO).flatMap((l) => l.cardIds))];
     const cards = ids.length ? await Scry().cards(ids, { cacheOnly: true }).catch(() => ({})) : {};
-    const messages = voci.map((m) => {
+    const testoDi = (m) => {
       // La ricerca esatta (col filtro dei colori) è quella del tasto destro sulla lista: senza, il modello ne inventa una (#1269).
       const query = m.query ? S.queryPerModello(m.query) : '';
       if (!m.cardIds) {
@@ -129,8 +159,83 @@ module.exports = function creaChatDeiMazzi(ctx) {
         ? `, nell'ordine in cui la vede l'utente:\n${S.righeLista(m.cardIds, cards, m.sort, { max: RIGHE_DI_STORICO })}`
         : ': rileggila con carte_mostrate.';
       return { role: 'assistant', content: `${m.content}\n\n[Lista ${k} mostrata con questa risposta, «${label}»${query ? ` (ricerca esatta su Scryfall: ${query})` : ''}${corpo}]` };
+    };
+    // Le azioni di una risposta tornano come chiamate vere: lette solo come frasi («Tolta…»), il modello le imita e dice
+    // fatto senza chiamare lo strumento, 3 volte su 13 azioni in fila col modello vero (#977).
+    const messages = voci.flatMap((m, i) => {
+      const calls = m.chiamate.map((c, j) => ({ id: `prima_${i}_${j}`, name: Object.keys(S.TIPI).find((n) => S.TIPI[n] === c.tipo), arguments: String(c.argomenti || '{}'), esito: String(c.esito || '') }))
+        .filter((c) => c.name);
+      if (!calls.length) return [testoDi(m)];
+      return [Tools.assistantMessage({ text: '', toolCalls: calls }), ...calls.map((c) => Tools.toolMessage(c.id, c.esito)), testoDi(m)];
     });
     return { messages, liste };
+  }
+
+  // Il turno finito diventa vero (#977): prima gli annulli chiesti, poi le modifiche in una scrittura sola (una richiesta,
+  // un «Annulla»), poi la lista esportata. Torna le righe da mettere nella risposta e ciò che la pagina deve sapere.
+  async function scrivi(st, sender) {
+    const D = globalThis.SN_DECKS;
+    const Mod = globalThis.SN_DECK_MODIFICHE;
+    const out = { prima: [], dopo: [], risposta: {} };
+    const conta = (n) => `${n} ${n === 1 ? 'carta' : 'carte'}, commander incluso`;
+    const era = new Map(); // mazzo toccato → com'era all'inizio
+    let ora = null;
+    if (st.annulli.length || st.modifiche.length) for (const d of await Store().list()) era.set(d.id, d);
+    for (const a of st.annulli) {
+      const r = await Annulla.esegui({ deckId: st.deck.id, id: a.id, verso: a.verso });
+      out.prima.push(r.frase);
+      if (!r.ok) continue;
+      (out.risposta.annullate ||= []).push({ id: r.id, annullata: r.annullata });
+      if (r.decks[st.deck.id]) ora = r.decks[st.deck.id];
+    }
+    let modifica = null;
+    const toccati = new Map();
+    if (st.modifiche.length) {
+      const r = await Store().cambia((mondo) => { for (const f of st.modifiche) f(mondo); });
+      ora = r.mondo.get(st.deck.id) || ora;
+      modifica = r.modifica;
+      for (const c of r.cambiati) toccati.set(c.deck.id, c.deck);
+    }
+    if (ora) {
+      out.risposta.deck = ora;
+      toccati.set(ora.id, ora);
+    }
+    for (const [id, d] of toccati) {
+      const p = era.get(id);
+      if (!p) continue;
+      const qui = id === st.deck.id;
+      const cambiaNumero = D.totale(p) !== D.totale(d);
+      out.dopo.push(...problemiNuovi(p, d, st.carte).map((f) => (qui ? f : `In «${d.nome}»: ${f}`)));
+      if (!qui && cambiaNumero) out.dopo.push(`«${d.nome}» ora ha ${conta(D.totale(d))}.`);
+      // Il totale sta nella riga di «Annulla»; un turno che ha solo annullato non ne ha una sua, e lo dice a parole.
+      if (qui && cambiaNumero && !modifica) out.dopo.push(`Ora ${conta(D.totale(d))}.`);
+      if (qui) {
+        const diff = Mod.differenza(p, d);
+        const toccate = diff ? diff.carte.filter((c) => c.dopo).map((c) => c.id) : [];
+        if (toccate.length) out.risposta.toccate = toccate;
+        if (modifica) out.risposta.modifica = { id: modifica.id, parti: modifica.parti, ...(cambiaNumero ? { totale: D.totale(d) } : {}) };
+      }
+    }
+    if (modifica && !out.risposta.modifica) out.risposta.modifica = { id: modifica.id, parti: modifica.parti };
+    for (const { foto, soloTesto } of st.esporta) {
+      const avvisi = Esporta.avvisi(foto);
+      if (soloTesto) {
+        const ok = await require('./copiaUnica').copia({ testo: foto.testo }, ctx.winOf ? ctx.winOf(sender) : null);
+        out.dopo.push(ok ? 'La lista è negli appunti: incollala dove ti serve.' : 'Non sono riuscito a copiare la lista. Riprova, o chiedimi il file.', ...avvisi);
+        continue;
+      }
+      try {
+        const file = await Esporta.salva(foto, ctx.winOf ? ctx.winOf(sender) : null);
+        (out.risposta.file ||= []).push(file);
+        out.dopo.push('Ho salvato la lista nella cartella dei download.', ...avvisi);
+      } catch (e) {
+        console.warn('[Filo] mazzo non esportato:', (e && e.message) || e);
+        out.dopo.push(`Non ho salvato il file: ${Esporta.perche(e)}`);
+      }
+    }
+    // Tre mazzi esportati insieme: la stessa frase una volta sola, i file tutti.
+    out.dopo = [...new Set(out.dopo)];
+    return out;
   }
 
   async function turno(msg, sender) {
@@ -178,13 +283,19 @@ module.exports = function creaChatDeiMazzi(ctx) {
       const others = all.filter((d) => d.id !== deck.id);
       const allIds = [];
       for (const d of [deck, ...others]) for (const c of d.carte) allIds.push(c.scryfall_id);
+      const vista = msg?.vista && typeof msg.vista === 'object' ? msg.vista : {};
+      if (typeof vista.carta === 'string' && vista.carta) allIds.push(vista.carta);
       const known = await Scry().cards(allIds, { signal }).catch(() => ({}));
+      const fatte = (await Annulla.elenco(deck.id)).slice(0, MODIFICHE_NEL_CONTESTO);
+      const racconti = await Annulla.racconta(fatte, deck.id);
       const identity = (deck.commanderMeta && Array.isArray(deck.commanderMeta.colors)) ? deck.commanderMeta.colors : null;
       const sys = PROMPTS.decksChat({
         deckName: deck.nome,
         commanderName: deck.commanderMeta && deck.commanderMeta.name,
         identity: identity ? globalThis.SN_SCRYFALL_Q.identityCode(identity) : '',
-        deckCards: deck.carte.map((c) => cardLine(c, known[c.scryfall_id], false)).join('\n'),
+        deckCards: deck.carte.map((c) => rigaMazzo(c, known[c.scryfall_id], deck.raggruppamento)).join('\n'),
+        view: quelloCheVede(deck, vista, known),
+        changes: fatte.map((m, i) => `${i + 1}. ${m.annullata ? '(annullata) ' : ''}${racconti[i].replace(/\[\[|\]\]/g, '').replace(/\{\{([^|{}]*)\|([^{}]*)\}\}/g, '$2')}`).join('\n'),
         otherDecks: others.map((d) => (
           `Mazzo "${d.nome}"${d.commanderMeta && d.commanderMeta.name ? ` (commander: ${d.commanderMeta.name})` : ''}:\n` +
           (d.carte.length ? d.carte.map((c) => cardLine(c, known[c.scryfall_id], true)).join('\n') : '  (vuoto)')
@@ -205,6 +316,8 @@ module.exports = function creaChatDeiMazzi(ctx) {
         apri: (url) => apriScheda(url, sender),
         // Le carte di una ricerca in corso, per la bolla che aspetta.
         mostra: (callId, dati) => push('filo:action', { kind: 'carte', type: 'CERCA_CARTE', callId, ...dati }),
+        // Gli altri mazzi e le loro bozze, le modifiche già fatte che si possono annullare, e ciò che si fa a turno finito (#977).
+        mazzi: [...others], altri: new Map(), fatte, annulli: [], esporta: [], pagina: [], apribili: [], extra: {}, eliminaMazzo: null,
         note: [], lista: null, ordine: '', retryable: false, rimedio: null, clearChat: false, ricercaFallita: null,
         // L'avanzamento della ricerca: la riga del nodo dice a che punto è (#382).
         avanza: (callId, fase, fatti, totali) => push('filo:action', { kind: 'progress', type: 'CERCA_CARTE', callId, fase, fatti, totali }),
@@ -237,6 +350,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
         messages.push(Tools.assistantMessage({ text: r.text, toolCalls: calls, reasoningDetails: r.reasoningDetails }));
         giro.nota = globalThis.SN_RIFIUTO_MODELLO.nascondi(r.text).trim();
         // In fila: l'esito di uno può decidere gli argomenti del successivo, anche nello stesso giro.
+        const esiti = [];
         for (const c of calls) {
           let e;
           try { e = await S.esegui(st, c); } catch (err) {
@@ -245,15 +359,18 @@ module.exports = function creaChatDeiMazzi(ctx) {
             e = { esito: 'fallita', riga: 'Azione non riuscita', perModello: `Non è riuscita: ${S.friendlyChatError(err)}` };
           }
           if (signal.aborted) return fermata();
+          esiti.push(e);
           const tipo = S.TIPI[c.name] || 'AZIONE_MAZZO';
           const parti = Array.isArray(e.riga) ? e.riga : null;
           const voce = { tipo, testo: S.piatta(e.riga), esito: e.esito, ...(parti ? { parti } : {}) };
-          giro.voci.push(voce);
+          giro.voci.push({ ...voce, argomenti: typeof c.arguments === 'string' ? c.arguments : JSON.stringify(c.arguments || {}) });
           push('filo:action', { kind: 'done', type: tipo, callId: String(c.id || ''), ...voce });
           messages.push(Tools.toolMessage(c.id, e.perModello));
         }
         push('filo:action', { kind: 'round', text: giro.nota });
-        if (st.clearChat) break;
+        if (st.clearChat || st.eliminaMazzo) break;
+        // Il modello ha detto di aver finito, e tutto è riuscito: niente giro in più per commentare (FINITO).
+        if (esiti.some((e) => e.finito) && esiti.every((e) => e.esito === 'ok' && !e.resta)) break;
       }
 
       // Svuotare la chat è della pagina, con la sua conferma: il testo è di Filo, non del modello, e il mazzo non cambia.
@@ -270,7 +387,12 @@ module.exports = function creaChatDeiMazzi(ctx) {
       }
       const hadList = st.lastResults.length > 0;
       const scartate = st.lista && st.lista.scartate;
-      let reply = [testo, ...st.note, scartate && scartate.nota].filter(Boolean).join('\n');
+      if (signal.aborted) return fermata();
+      // Le modifiche al mazzo chieste nel turno si scrivono insieme alla fine, sul mazzo riletto: un turno fermato o
+      // caduto a metà non ne lascia nessuna (#792). Da qui un «Ferma» non toglie più la risposta.
+      volo.committing = true;
+      const scritto = await scrivi(st, sender);
+      let reply = [testo, ...scritto.prima, ...st.note, ...scritto.dopo, scartate && scartate.nota].filter(Boolean).join('\n');
       // Un ordine senza carte nuove è per la lista appena mostrata, che riordina la pagina (#788).
       if (st.ordine && !st.lista && !reply) {
         reply = hadList ? `Ho riordinato la lista per ${S.SORT_WORDS[st.ordine]}.` : 'Non ho una lista di carte da riordinare.';
@@ -279,20 +401,15 @@ module.exports = function creaChatDeiMazzi(ctx) {
       const interrotta = globalThis.SN_CHAT_ERRORS?.rispostaInterrotta?.(finale && finale.finishReason);
       if (interrotta) reply = [reply, interrotta].filter(Boolean).join('\n');
 
-      if (signal.aborted) return fermata();
-      // Le modifiche al mazzo chieste nel turno si scrivono insieme alla fine, sul mazzo riletto: un turno fermato o
-      // caduto a metà non ne lascia nessuna (#792). Da qui un «Ferma» non toglie più la risposta.
-      let deckOut = null;
-      if (st.modifiche.length) {
-        volo.committing = true;
-        const saved = await Store().edit(deck.id, (fresh) => st.modifiche.reduce((d, f) => f(d), fresh));
-        if (saved) deckOut = saved;
-      }
       const L = st.lista;
       const sort = L ? L.sort : st.ordine;
       return {
         ok: true, reply,
-        cardIds: L ? L.cardIds : [], cards: L ? L.cards : {}, query: L ? L.query : '',
+        cardIds: L ? L.cardIds : [], cards: { ...st.extra, ...(L ? L.cards : {}) }, query: L ? L.query : '',
+        ...scritto.risposta,
+        ...(st.pagina.length ? { pagina: st.pagina } : {}),
+        ...(st.apribili.length ? { mazzi: st.apribili } : {}),
+        ...(st.eliminaMazzo ? { eliminaMazzo: st.eliminaMazzo } : {}),
         ...(L && L.title && L.cardIds.length ? { title: L.title } : {}),
         ...(sort && ((L && L.cardIds.length) || hadList) ? { sort } : {}),
         ...(L && L.uncheckedIds.length ? { uncheckedIds: L.uncheckedIds } : {}),
@@ -300,7 +417,6 @@ module.exports = function creaChatDeiMazzi(ctx) {
         ...(testo && letta.uscita ? { rifiuto: letta.uscita } : {}),
         ...(st.retryable ? { retryable: true } : {}),
         ...(st.rimedio ? { rimedio: st.rimedio } : {}),
-        ...(deckOut ? { deck: deckOut } : {}),
         ...(L && L.importPending ? { importPending: L.importPending } : {}),
         attivita: attivita(),
       };

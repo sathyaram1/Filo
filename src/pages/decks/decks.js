@@ -63,6 +63,9 @@
     // Il grid ha larghezza reale solo da visibile: ri-clampa ora, o un mazzo riaperto con
     // larghezze salvate più grandi dello spazio corrente perde la colonna centrale.
     if (screen === 'builder') applyLayout();
+    // Nel banco Ctrl/Cmd+Z disfa la modifica del mazzo, non torna alla pagina prima (src/content/content.js).
+    if (screen === 'builder') document.documentElement.dataset.filoCtrlZ = 'pagina';
+    else delete document.documentElement.dataset.filoCtrlZ;
     microfono(screen === 'builder');
   }
 
@@ -341,18 +344,23 @@
     if (res && res.ok) await loadLibrary();
   }
 
+  // Dalla libreria, dal menu del mazzo e dalla chat, che può nominarne uno non aperto.
   async function deleteDeck(id) {
-    const deck = decks.find((d) => d.id === id);
+    const r = await send({ type: MSG.DECKS_GET, id }).catch(() => null);
+    if (!r || !r.ok) { toastErrore('Questo mazzo non c\'è più.'); return; }
+    const { nome } = r.deck;
     const ok = await window.SN_CONFIRM_UI.confirm({
       title: 'Eliminare il mazzo?',
-      text: `"${deck ? deck.nome : ''}" verrà eliminato definitivamente.`,
-      parti: deck && deck.nome ? ['Il mazzo', { citazione: deck.nome }, 'verrà eliminato definitivamente.'] : null,
+      text: `"${nome}" verrà eliminato definitivamente.`,
+      parti: nome ? ['Il mazzo', { citazione: nome }, 'verrà eliminato definitivamente.'] : null,
       okLabel: 'Elimina',
     });
     if (!ok) return;
     stopTurnOf(chatByDeck.get(id));
     await send({ type: MSG.DECKS_DELETE, id });
-    await loadLibrary();
+    if (!current) await loadLibrary();
+    else if (current.id === id) location.hash = '#/';
+    else showToast(`Eliminato il mazzo «${nome}».`);
   }
 
   // Il campo parte dal tetto come lo mostra l'intestazione: Decks.parseBudgetInput lo rilegge uguale.
@@ -681,8 +689,7 @@
       <div class="dk-type-row" data-type="${esc(t.name)}">
         <span>${esc(t.name)}</span><span class="dk-type-n">${t.n}</span>
       </div>`).join('');
-    const total = Decks.deckCount(current) + (current.commander ? 1 : 0);
-    $('statTotal').textContent = `Totale: ${total}/100 (commander incluso)`;
+    $('statTotal').textContent = `Totale: ${Decks.totale(current)}/100 (commander incluso)`;
     renderStatLegality();
     renderBudget();
     Prob.disegnaModulo();
@@ -772,32 +779,27 @@
   }
 
   // Se la destinazione ha già la carta le quantità si SOMMANO, mai un no-op silenzioso.
-  // L'origine si svuota solo dopo che la destinazione è salvata; ogni esito ha il suo toast.
+  // I due mazzi cambiano insieme (DECKS_PORTA), così «Annulla» li riporta indietro tutti e due.
   async function chooseDeck(x, y, cardId, move) {
     const res = await send({ type: MSG.DECKS_LIST });
     const others = Decks.sortForLibrary((res && res.decks) || [])
       .filter((d) => d.id !== current.id);
     if (!others.length) return;
-    const entry = current.carte.find((c) => c.scryfall_id === cardId);
     const cardName = (cardsById[cardId] && cardsById[cardId].name) || 'Carta';
     openCtx(x, y, others.map((d) => ({
       label: d.nome,
       run: async () => {
-        const verb = move ? 'Spostare' : 'Copiare';
-        const t = await send({ type: MSG.DECKS_GET, id: d.id });
-        if (!t || !t.ok) {
-          toastErrore(`${verb} non riuscito: mazzo "${d.nome}" non raggiungibile.`);
-          return;
-        }
-        const { deck: target, merged } = Decks.mergeCard(t.deck, cardId, {
-          qty: entry ? entry.qty : 1, tags: entry ? entry.tags : [],
+        const r = await inCoda(async (id) => {
+          const out = await send({ type: MSG.DECKS_PORTA, id, a: d.id, cardId, sposta: move }).catch(() => null);
+          if (out && out.ok) Salva.prendi(id, out.deck);
+          return out;
         });
-        const up = await send({ type: MSG.DECKS_UPDATE, deck: target });
-        if (!up || !up.ok) {
-          toastErrore(`${verb} non riuscito: "${d.nome}" non è stato aggiornato.`);
+        if (!r || !r.ok) {
+          toastErrore(`${move ? 'Spostare' : 'Copiare'} non riuscito: "${d.nome}" non è stato aggiornato.`);
           return;
         }
-        if (move) await removeFromDeck(cardId);
+        if (move && current) await renderBuilder();
+        const { merged } = r;
         const done = move ? 'spostata' : 'copiata';
         showToast(merged
           ? `${cardName} ${done} in "${d.nome}" (copie sommate a quelle già presenti).`
@@ -1104,6 +1106,7 @@
     }
     if (m.rifiuto) parts.push('<div data-rifiuto="1"></div>');
     // Sopra la lista: con decine di righe, sotto non lo vedrebbe nessuno.
+    parts.push(esiti.html(m));
     if (via) parts.push(via);
     if (m.retryable) parts.push(retry);
     if (m.clearChat) {
@@ -1359,8 +1362,11 @@
     let wantsClear = false;
     let r = null;
     let failure = null;
+    // Cosa ha davanti l'utente, per «questa» e «chiudi le terre» (#977).
+    const guardata = currentDetailCard();
+    const vista = { carta: guardata ? guardata.id : '', gruppiChiusi: [...collapsedGroups] };
     try {
-      r = await send({ type: MSG.DECKS_CHAT, deckId, text, history, lastResults, reasoningReqId });
+      r = await send({ type: MSG.DECKS_CHAT, deckId, text, history, lastResults, vista, reasoningReqId });
     } catch (e) {
       failure = e;
     }
@@ -1427,20 +1433,28 @@
       // aggiornato torna nella risposta → header e statistiche si rinfrescano. Uno più vecchio di quello della pagina
       // (un + salvato mentre la chat pensava) non lo rimpiazza.
       if (r.deck && current && r.deck.id === current.id && r.deck.versione >= current.versione) { current = r.deck; deckChanged = true; }
+      // Ciò che il turno ha fatto al mazzo resta nella bolla, coi suoi tasti (decks-esiti.js).
+      for (const k of ['modifica', 'file', 'mazzi', 'eliminaMazzo']) if (r[k]) bot[k] = r[k];
+      if (r.annullate && current && chatByDeck.get(current.id) === msgs) segnaAnnullate(r.annullate);
       // «Svuota la chat» chiesto a parole: stessa conferma della gomma, dopo aver mostrato la risposta. La bolla
       // tiene il tasto: se la conferma non arriva adesso (Annulla, mazzo lasciato), la richiesta resta lì.
       wantsClear = !!r.clearChat && !turno.stopped;
       if (wantsClear) bot.clearChat = true;
     }
     turno.stopped = false;
+    const qui = () => onScreen() && current.id === deckId && chatByDeck.get(deckId) === msgs;
     if (onScreen()) {
       if (deckChanged) await renderBuilder();
       else renderChat(seguiva);
-      if (seguiva && chatByDeck.get(current.id) === msgs) log.scrollTop = log.scrollHeight;
+      if (seguiva && current && chatByDeck.get(current.id) === msgs) log.scrollTop = log.scrollHeight;
+      if (r && r.ok && qui()) evidenzia(r.toccate);
     }
     await saveAndRelease();
     syncWait();
-    if (wantsClear && onScreen() && current.id === deckId && chatByDeck.get(deckId) === msgs) clearChat();
+    if (!qui()) return;
+    if (r && r.ok) await faiInPagina(r.pagina);
+    if (wantsClear) clearChat();
+    else if (r && r.ok && r.eliminaMazzo) deleteDeck(r.eliminaMazzo.id);
   }
 
   // Tasto destro sulla riga di sintesi di una lista (#788): la ricerca esatta, l'ordinamento, la stessa ricerca su
@@ -1602,130 +1616,101 @@
     dkToastTempo = dkToastTempi.avvia(window.SN_AVVISI.durata(3400, { testo: text, pulsante: !!azione }), () => hideToast(el));
   }
 
-  // Import/Export rigido: il parser è DETERMINISTICO, mai LLM. L'import mostra sempre
-  // un'anteprima con conferma; le righe non riconosciute sono segnalate, mai indovinate.
-  let ioOverlayEl = null;
-  function closeIoOverlay() {
-    if (ioOverlayEl) { ioOverlayEl.remove(); ioOverlayEl = null; }
-    document.removeEventListener('keydown', ioOverlayKey, true);
-  }
-  function ioOverlayKey(e) { if (e.key === 'Escape') closeIoOverlay(); }
+  // I dialoghi di importazione ed esportazione e i gesti sul file esportato (decks-io.js).
+  const io = window.SN_DK_IO.crea({
+    esc, send, MSG, inCoda, prendi: Salva.prendi, mazzo: () => current,
+    disegna: () => renderBuilder(), avvisa: showToast, errore: toastErrore,
+  });
 
-  function buildIoOverlay(title) {
-    closeIoOverlay();
-    const overlay = document.createElement('div');
-    overlay.className = 'dk-io-overlay';
-    const box = document.createElement('div');
-    box.className = 'dk-io-box';
-    box.innerHTML = `<div class="dk-io-title">${esc(title)}</div><div class="dk-io-body"></div>`;
-    overlay.appendChild(box);
-    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeIoOverlay(); });
-    document.body.appendChild(overlay);
-    ioOverlayEl = overlay;
-    document.addEventListener('keydown', ioOverlayKey, true);
-    return box.querySelector('.dk-io-body');
-  }
+  // Ciò che una risposta ha fatto al mazzo: «Annulla», il file, la copia da aprire (decks-esiti.js, #977).
+  const esiti = window.SN_DK_ESITI.crea({
+    esc, io, mazzo: () => current, copia: copyText, avvisa: showToast,
+    annulla: annullaModifica, apriMazzo: vaiAlMazzo, elimina: deleteDeck,
+    salvaBolla: (m) => { if (current && m.turn) editChat(current.id, { op: 'fill', turn: m.turn, message: m }); },
+    ridisegna: () => { if (current && !$('screenBuilder').hidden) renderChat(); },
+  });
 
-  function openExportDialog(deckId) {
-    const body = buildIoOverlay('Esporta mazzo');
-    body.innerHTML = `
-      <textarea class="dk-io-textarea" readonly rows="14">(generazione…)</textarea>
-      <div class="dk-io-row">
-        <button class="dk-io-btn" data-io="close">Chiudi</button>
-        <button class="dk-io-btn dk-io-btn-ok" data-io="copy">Copia</button>
-      </div>`;
-    const ta = body.querySelector('textarea');
-    send({ type: MSG.DECKS_EXPORT, id: deckId }).then((r) => {
-      ta.value = (r && r.ok) ? r.text : 'Non riuscito a generare la lista.';
-      ta.focus();
-      ta.select();
-    });
-    body.querySelector('[data-io="close"]').addEventListener('click', closeIoOverlay);
-    body.querySelector('[data-io="copy"]').addEventListener('click', async (e) => {
-      try {
-        await navigator.clipboard.writeText(ta.value);
-      } catch (_) {
-        ta.focus();
-        ta.select();
-        try { document.execCommand('copy'); } catch (_) { /* copia manuale, il testo resta selezionato */ }
+  function vaiAlMazzo(id) { location.hash = `#/deck/${encodeURIComponent(id)}`; }
+
+  function segnaAnnullate(lista) {
+    for (const { id, annullata } of lista) {
+      for (const m of chatMsgs()) {
+        if (!m.modifica || m.modifica.id !== id) continue;
+        const { annullata: _via, ...resto } = m.modifica;
+        m.modifica = annullata ? { ...resto, annullata: true } : resto;
       }
-      const btn = e.currentTarget;
-      // L'etichetta vera resta da parte: un secondo clic durante la conferma non la perde.
-      const prev = btn.dataset.etichetta || btn.textContent;
-      btn.dataset.etichetta = prev;
-      btn.textContent = 'Copiata ✓';
-      window.SN_AVVISI.conferma(btn, () => { if (btn.isConnected) btn.textContent = prev; });
-    });
+    }
   }
 
-  function openImportDialog() {
-    const body = buildIoOverlay('Importa mazzo');
-    body.innerHTML = `
-      <textarea class="dk-io-textarea" rows="14" placeholder="Incolla qui la lista (una carta per riga, es. «1 Sol Ring»)…"></textarea>
-      <div class="dk-io-row">
-        <button class="dk-io-btn" data-io="cancel">Annulla</button>
-        <button class="dk-io-btn dk-io-btn-ok" data-io="parse">Analizza</button>
-      </div>`;
-    body.querySelector('[data-io="cancel"]').addEventListener('click', closeIoOverlay);
-    body.querySelector('[data-io="parse"]').addEventListener('click', async () => {
-      const ta = body.querySelector('textarea');
-      const text = ta.value;
-      if (!text.trim()) return;
-      const btn = body.querySelector('[data-io="parse"]');
-      btn.disabled = true;
-      btn.textContent = 'Analizzo…';
-      const r = await send({ type: MSG.DECKS_IMPORT_PREVIEW, id: current.id, text });
-      if (!r || !r.ok) {
-        btn.disabled = false;
-        btn.textContent = 'Analizza';
-        toastErrore('Analisi non riuscita.');
-        return;
-      }
-      renderImportPreview(body, r);
+  // Dal tasto sotto una risposta (`id`) o da tastiera (l'ultima, e lo dice un avviso perché la bolla può essere lontana).
+  async function annullaModifica({ id = '', verso = 'annulla', racconta = false } = {}) {
+    const r = await inCoda(async (deckId) => {
+      const out = await send({ type: MSG.DECKS_ANNULLA, deckId, id, verso, clientId: chatClientId }).catch(() => null);
+      if (out && out.ok) Salva.prendi(deckId, out.decks[deckId]);
+      return out;
     });
+    if (r === false) return;
+    if (!r || !r.ok) {
+      const frase = window.SN_DK_ESITI.piana((r && r.frase) || 'Non sono riuscito a cambiare il mazzo: riprova.');
+      if (r) showToast(frase); else toastErrore(frase);
+      return;
+    }
+    if (current) {
+      segnaAnnullate([r]);
+      await renderBuilder();
+    }
+    if (racconta) showToast(window.SN_DK_ESITI.piana(r.frase));
   }
 
-  function renderImportPreview(body, r) {
-    const resolved = r.entries.filter((e) => e.card);
-    const unresolved = r.entries.filter((e) => !e.card).map((e) => e.name);
-    const dirty = [...unresolved, ...r.dirtyLines];
-    const commanderNote = r.commander
-      ? (r.commander.card
-        ? `<div class="dk-io-note">Commander riconosciuto: ${esc(r.commander.card.name)}${current.commander ? ' — il mazzo ha già un commander, resterà quello attuale.' : '.'}</div>`
-        : `<div class="dk-io-note dk-io-warn">Commander «${esc(r.commander.name)}» non trovato su Scryfall.</div>`)
-      : '';
-    body.innerHTML = `
-      ${commanderNote}
-      <div class="dk-io-note">${resolved.length} cart${resolved.length === 1 ? 'a' : 'e'} riconosciut${resolved.length === 1 ? 'a' : 'e'} su ${r.entries.length}.</div>
-      ${dirty.length ? `<div class="dk-io-note dk-io-warn">${dirty.length} riga/righe non riconosciut${dirty.length === 1 ? 'a' : 'e'}:<ul class="dk-io-dirty">${dirty.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}
-      <div class="dk-io-row">
-        <button class="dk-io-btn" data-io="cancel">Annulla</button>
-        <button class="dk-io-btn dk-io-btn-ok" data-io="apply" ${resolved.length ? '' : 'disabled'}>Importa ${resolved.length} cart${resolved.length === 1 ? 'a' : 'e'}</button>
-      </div>`;
-    body.querySelector('[data-io="cancel"]').addEventListener('click', closeIoOverlay);
-    const applyBtn = body.querySelector('[data-io="apply"]');
-    if (!applyBtn) return;
-    applyBtn.addEventListener('click', async () => {
-      applyBtn.disabled = true;
-      applyBtn.textContent = 'Importo…';
-      const entries = resolved.map((e) => ({ scryfallId: e.card.id, qty: e.qty }));
-      const res = await inCoda(async (id) => {
-        const commanderId = (r.commander && r.commander.card && !current.commander) ? r.commander.card.id : '';
-        const out = await send({ type: MSG.DECKS_IMPORT_APPLY, id, entries, commanderId });
-        if (out && out.ok) Salva.prendi(id, out.deck);
-        return out;
-      });
-      if (res && res.ok) {
-        closeIoOverlay();
-        await renderBuilder();
-        const total = res.addedCount + res.updatedCount;
-        showToast(`${total === 1 ? 'Importata 1 carta' : `Importate ${total} carte`}${res.updatedCount ? ` (${res.updatedCount} aggiornat${res.updatedCount === 1 ? 'a' : 'e'})` : ''}.`);
-      } else {
-        toastErrore('Import non riuscito.');
-        applyBtn.disabled = false;
-        applyBtn.textContent = `Importa ${resolved.length} cart${resolved.length === 1 ? 'a' : 'e'}`;
+  // Le carte appena toccate da una richiesta si accendono e sfumano, senza far scorrere l'elenco.
+  function evidenzia(ids) {
+    const ms = window.SN_THEME_TOKENS.motionMs(2600);
+    for (const id of ids || []) {
+      const row = $('deckList').querySelector(`.dk-row[data-card-id="${CSS.escape(id)}"]`);
+      if (!row) continue;
+      row.classList.add('dk-toccata');
+      setTimeout(() => row.classList.remove('dk-toccata'), ms);
+    }
+  }
+
+  function scegliModulo(key) {
+    layout.module = key;
+    persistLayout();
+    const cur = currentDetailCard();
+    if (cur) renderDetailModule(cur);
+  }
+
+  // Ciò che il turno chiede alla pagina: gruppi aperti o chiusi, il riquadro, una carta grande, un altro mazzo.
+  async function faiInPagina(azioni) {
+    for (const a of azioni || []) {
+      if (a.fai === 'gruppi') {
+        for (const g of a.chiudi) collapsedGroups.add(g);
+        for (const g of a.apri) collapsedGroups.delete(g);
+        renderDeckList();
+      } else if (a.fai === 'riquadro') scegliModulo(a.modulo);
+      else if (a.fai === 'carosello' || a.fai === 'parere') {
+        openCarousel([a.id], 0);
+        if (a.fai === 'carosello') continue;
+        requestOpinions([a.id], { refresh: true }).catch(() => {});
+        scegliModulo('opinion');
+      } else if (a.fai === 'apri_mazzo') vaiAlMazzo(a.id);
+      else if (a.fai === 'nuovo_mazzo') {
+        const r = await send({ type: MSG.DECKS_CREATE, nome: a.nome }).catch(() => null);
+        if (r && r.ok) vaiAlMazzo(r.deck.id); else toastErrore('Non sono riuscito a creare il mazzo: riprova.');
       }
-    });
+    }
+  }
+
+  // Il mazzo aperto è cambiato da un'altra scheda, o da un turno partito qui: la pagina lo rilegge.
+  function onMazzoCambiato(msg) {
+    if (!msg || msg.type !== MSG.DECKS_CAMBIATO || !current || msg.id !== current.id) return;
+    inCoda(async (id) => {
+      if (!current || current.id !== id || current.versione >= msg.versione) return;
+      const r = await send({ type: MSG.DECKS_GET, id }).catch(() => null);
+      if (!r || !r.ok || !current || current.id !== id || r.deck.versione <= current.versione) return;
+      Salva.prendi(id, r.deck);
+      if (!$('screenBuilder').hidden) await renderBuilder();
+    }, msg.id);
   }
 
   // Risoluzione fuzzy una-tantum dei nomi in prosa. Ritorna una Promise dell'id: il
@@ -2297,12 +2282,7 @@
       e.preventDefault();
       openCtx(e.clientX, e.clientY, Object.entries(DETAIL_MODULES).map(([key, mod]) => ({
         label: mod.label + (layout.module === key ? ' ✓' : ''),
-        run: () => {
-          layout.module = key;
-          persistLayout();
-          const cur = currentDetailCard();
-          if (cur) renderDetailModule(cur);
-        },
+        run: () => scegliModulo(key),
       })), { valori: true });
     };
     $('previewModule').addEventListener('contextmenu', openModuleMenu);
@@ -2375,8 +2355,8 @@
       const r = await send({ type: MSG.DECKS_DUPLICATE, id: current.id });
       if (r && r.ok) location.hash = `#/deck/${encodeURIComponent(r.deck.id)}`;
     });
-    add('Importa…', () => openImportDialog(), 'dk-sw-sep');
-    add('Esporta…', () => openExportDialog(current.id));
+    add('Importa…', () => io.importa(), 'dk-sw-sep');
+    add('Esporta…', () => io.esporta(current.id));
     add('Rinomina…', () => startEdit('deckNameEdit', current.nome, async (v) => {
       await saveDeck((d) => Decks.renameDeck(d, v));
     }));
@@ -2392,18 +2372,7 @@
     // Solo se c'è un commander da togliere (feedback #302): senza, non c'è modo di annullarlo.
     if (current.commander) add('Rimuovi commander', () => removeCommander());
     if ((chatByDeck.get(current.id) || []).length) add('Svuota la chat…', () => clearChat());
-    add('Elimina…', async () => {
-      const ok = await window.SN_CONFIRM_UI.confirm({
-        title: 'Eliminare il mazzo?',
-        text: `"${current.nome}" verrà eliminato definitivamente.`,
-      parti: current.nome ? ['Il mazzo', { citazione: current.nome }, 'verrà eliminato definitivamente.'] : null,
-        okLabel: 'Elimina',
-      });
-      if (!ok) return;
-      stopTurnOf(chatByDeck.get(current.id));
-      await send({ type: MSG.DECKS_DELETE, id: current.id });
-      location.hash = '#/';
-    });
+    add('Elimina…', () => deleteDeck(current.id));
 
     $('deckHead').appendChild(pop);
     switcherEl = pop;
@@ -2472,7 +2441,7 @@
       const id = card.dataset.deckId;
       openCtx(e.clientX, e.clientY, [
         { label: 'Duplica', run: () => duplicateDeck(id) },
-        { label: 'Esporta…', run: () => openExportDialog(id) },
+        { label: 'Esporta…', run: () => io.esporta(id) },
         { label: 'Rinomina…', run: () => renameFromLibrary(id) },
         { label: 'Elimina…', run: () => deleteDeck(id) },
       ], { elemento: card });
@@ -2493,6 +2462,7 @@
     });
     if (chrome.runtime.onMessage && chrome.runtime.onMessage.addListener) {
       chrome.runtime.onMessage.addListener(onChatChangedElsewhere);
+      chrome.runtime.onMessage.addListener(onMazzoCambiato);
       // Rimesso in pausa dall'owner (#1592) mentre la pagina è aperta: si ricarica, e il main serve la pausa.
       chrome.runtime.onMessage.addListener((msg) => {
         if (msg && msg.type === MSG.IN_PAUSA_CAMBIATO && msg.nome === 'mazzi' && msg.visible === false) location.reload();
@@ -2542,6 +2512,8 @@
     log.addEventListener('click', (e) => {
       // Il filo dell'attesa ha i suoi clic (nodi, gomitolo): non sono della bolla.
       if (e.target.closest('.dk-attesa')) return;
+      const bolla = e.target.closest('[data-msg-i]');
+      if (bolla && esiti.clic(e.target, chatMsgs()[Number(bolla.dataset.msgI)])) return;
       if (e.target.closest('[data-retry]')) { retryLastTurn(); return; }
       const via = e.target.closest('[data-rimedio]');
       if (via) {
@@ -2604,7 +2576,18 @@
     // #2388 — le spiegazioni al passaggio; «Spiegami di più» è una domanda nuova nella chat del mazzo.
     window.SN_SPIEGAZIONI?.attacca(log, { chiedi: (testo) => sendChat(testo) });
     // Tasto destro su un risultato o su un nome citato: le stesse azioni della carta, compreso il commander.
+    log.addEventListener('dragstart', (e) => {
+      const bolla = e.target.closest && e.target.closest('[data-msg-i]');
+      if (bolla) esiti.trascina(e, chatMsgs()[Number(bolla.dataset.msgI)]);
+    });
     log.addEventListener('contextmenu', async (e) => {
+      const bolla = e.target.closest('[data-msg-i]');
+      const voci = bolla && esiti.menu(e.target, chatMsgs()[Number(bolla.dataset.msgI)]);
+      if (voci) {
+        e.preventDefault();
+        openCtx(e.clientX, e.clientY, voci, { elemento: bolla });
+        return;
+      }
       const sum = e.target.closest('[data-toggle-list], [data-toggle-discarded]');
       if (sum) {
         const bubble = sum.closest('[data-msg-i]');
@@ -2682,8 +2665,10 @@
       dragCardId = row.dataset.cardId;
       row.classList.add('dk-dragging');
       if (e.dataTransfer) {
-        e.dataTransfer.effectAllowed = 'move';
-        try { e.dataTransfer.setData('text/plain', dragCardId); } catch (_) { /* alcuni browser lo vietano fuori da user gesture */ }
+        // Lasciata nella casella della chat la carta entra col suo nome: «togli questa» senza doverlo sapere (#977).
+        e.dataTransfer.effectAllowed = 'copyMove';
+        const card = cardsById[dragCardId];
+        try { e.dataTransfer.setData('text/plain', (card && card.name) || dragCardId); } catch (_) { /* alcuni browser lo vietano fuori da user gesture */ }
       }
     });
     list.addEventListener('dragend', (e) => {
@@ -2722,6 +2707,17 @@
         { label: 'per costo di mana', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'cmc')) },
         { label: 'per colore', run: () => saveDeck((d) => Decks.setRaggruppamento(d, 'colore')) },
       ], { valori: true });
+    });
+
+    // Ctrl/Cmd+Z annulla l'ultima modifica del mazzo e con Maiusc la rifà (#977). In un campo che ha del testo la
+    // scorciatoia resta del testo.
+    document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || !current || $('screenBuilder').hidden) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || String(e.key).toLowerCase() !== 'z') return;
+      if (e.target.matches?.('input, textarea') && (e.target.id !== 'chatInput' || e.target.value)) return;
+      if (document.querySelector('.dk-io-overlay')) return;
+      e.preventDefault();
+      if (!e.repeat) annullaModifica({ verso: e.shiftKey ? 'rifai' : 'annulla', racconta: true });
     });
 
     window.addEventListener('hashchange', route);

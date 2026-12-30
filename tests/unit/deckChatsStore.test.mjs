@@ -35,6 +35,7 @@ const mazzi = new Set();
 globalThis.SN_DECK_STORE = {
   get: async (id) => (mazzi.has(id) ? { id, carte: [] } : null),
   remove: async (id) => mazzi.delete(id),
+  suCambio: () => {},
 };
 globalThis.SN_DECK_OPINIONS_SVC = { dropDeck: async () => {} };
 

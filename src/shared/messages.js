@@ -89,9 +89,19 @@
     // Imposta il commander di un mazzo: il main risolve la carta via
     // Scryfall e scrive commander + commanderMeta (nome, identity, art crop).
     DECKS_SET_COMMANDER: 'decks_set_commander', // { id, scryfallId }
+    // Annulla o rifà una modifica del mazzo (#977, src/main/services/deckAnnulla.js), solo dalle pagine filo://.
+    // { deckId, id?, verso:'annulla'|'rifai', clientId } (senza id: l'ultima) → { ok, id, annullata, decks, frase } | { ok:false, frase }
+    DECKS_ANNULLA: 'decks_annulla',
+    // Una carta in un altro mazzo, copiata o spostata: { id, a, cardId, sposta } → { ok, deck, merged }
+    DECKS_PORTA: 'decks_porta',
+    // Broadcast alle pagine filo:// dopo ogni scrittura di un mazzo: { id, versione }
+    DECKS_CAMBIATO: 'decks_cambiato',
     // Chat unificata del Builder sul motore a strumenti (#976, src/main/services/chatDeiMazzi.js), solo dalle
-    // pagine filo://. { deckId, text, history?, lastResults?, reasoningReqId? } → { ok, reply, cardIds, cards, query,
-    // deck?, clearChat?, attivita } | { ok:false, stopped:true, attivita }. `history` porta con ogni risposta la lista
+    // pagine filo://. { deckId, text, history?, lastResults?, vista?, reasoningReqId? } → { ok, reply, cardIds, cards, query,
+    // deck?, clearChat?, attivita } | { ok:false, stopped:true, attivita }. Con le azioni sul mazzo (#977) anche `modifica`
+    // (ciò che «Annulla» disfa), `annullate`, `file`, `mazzi`, `eliminaMazzo`, `toccate` (le carte da evidenziare) e
+    // `pagina` (cosa la pagina apre o chiude). `vista`: { carta, gruppiChiusi }, ciò che l'utente ha davanti.
+    // `history` porta con ogni risposta la lista
     // che ha mostrato (cardIds, sort, title); `lastResults` sono gli id dell'ultima CardList; `clearChat`: l'utente
     // ha chiesto a parole di svuotare la chat, la pagina chiede conferma. Il lavoro arriva in diretta col reqId sui canali
     // della chat principale (filo:reasoning, filo:answer, filo:action), e `attivita` lo riassume giro per giro.
@@ -137,7 +147,7 @@
     // PREVIEW risolve ogni nome via Scryfall PRIMA di applicare: mai un import a scatola chiusa.
     DECKS_IMPORT_PREVIEW: 'decks_import_preview', // { id, text } → { ok, entries:[{name,qty,card}], commander:{name,card}|null, dirtyLines }
     DECKS_IMPORT_APPLY: 'decks_import_apply',     // { id, entries:[{scryfallId,qty}], commanderId? } → { ok, deck, addedCount, updatedCount }
-    DECKS_EXPORT: 'decks_export',                 // { id } → { ok, text } (stesso formato testuale dell'import)
+    DECKS_EXPORT: 'decks_export',                 // { id, file? } → { ok, text, avvisi, file? } (stesso formato testuale dell'import; `file`: scritto nei Download)
     // Client Scryfall, tutto nel main (rate limit + cache condivisi).
     SCRYFALL_SEARCH: 'scryfall_search',   // { query, deckId? } → identity auto dal commander
     SCRYFALL_NAMED: 'scryfall_named',     // { name } (risoluzione fuzzy)

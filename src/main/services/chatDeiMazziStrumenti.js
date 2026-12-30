@@ -29,15 +29,36 @@ const TIPI = {
   svuota_chat: 'SVUOTA_CHAT',
   carte_mostrate: 'CARTE_MOSTRATE',
   apri_ricerca: 'APRI_RICERCA',
+  togli_carte: 'TOGLI_CARTE',
+  sposta_carte: 'SPOSTA_CARTE',
+  cambia_tag: 'CAMBIA_TAG',
+  altro_mazzo: 'ALTRO_MAZZO',
+  togli_commander: 'TOGLI_COMMANDER',
+  cambia_vista: 'CAMBIA_VISTA',
+  rinomina_mazzo: 'RINOMINA_MAZZO',
+  esporta_mazzo: 'ESPORTA_MAZZO',
+  annulla_modifica: 'ANNULLA_MODIFICA',
+  duplica_mazzo: 'DUPLICA_MAZZO',
+  elimina_mazzo: 'ELIMINA_MAZZO',
+  apri_carta: 'APRI_CARTA',
+  apri_mazzo: 'APRI_MAZZO',
 };
 
+// `finito` è sempre obbligatorio: lasciato facoltativo il modello lo dimentica una volta su due, e paga un giro in più.
 function fn(name, description, properties, required = []) {
-  return { type: 'function', function: { name, description, parameters: { type: 'object', properties, required } } };
+  return { type: 'function', function: { name, description, parameters: { type: 'object', properties, required: properties.finito ? [...required, 'finito'] : required } } };
 }
 const categorie = {
   type: 'object',
   additionalProperties: { type: 'integer' },
   description: 'Categoria → quante carte. Categorie valide: i tag del mazzo, più "terre".',
+};
+
+// Il giro in più serviva solo a commentare un'azione già fatta (#977): se il modello sa di aver finito, il turno si
+// chiude sull'esito, che lo scrive Filo. Lo decide lui, con la richiesta davanti.
+const FINITO = {
+  type: 'boolean',
+  description: 'true se con questa chiamata hai fatto tutto ciò che l\'utente ha chiesto e non hai altro da dirgli: Filo mostra l\'esito e il turno si chiude subito.',
 };
 
 // Uguali per ogni turno e ogni mazzo: la parte fissa della richiesta resta in cache.
@@ -55,6 +76,7 @@ const DEFINIZIONI = [
   fn('imposta_commander', 'Imposta il commander del mazzo corrente quando l\'utente vuole costruirci attorno o dichiara qual è il suo commander. Se il mazzo ne ha già uno lo cambia solo con sostituisci=true, e solo se l\'utente chiede ESPLICITAMENTE di sostituirlo: il vecchio torna nel mazzo come carta normale. Le ricerche dopo restano nei colori del commander nuovo. Non usarlo per un nome detto in una domanda o in un paragone.', {
     nome: { type: 'string', description: 'Nome inglese ufficiale della carta.' },
     sostituisci: { type: 'boolean', description: 'true solo se l\'utente chiede esplicitamente di sostituire il commander già impostato.' },
+    finito: FINITO,
   }, ['nome']),
   fn('importa_lista', 'Per una lista di carte INCOLLATA dall\'utente, anche sporca (typo, "1x Nome", nomi in italiano). Filo risolve ogni nome su Scryfall e mostra all\'utente l\'elenco da confermare: nessuna carta entra nel mazzo finché non la conferma lui.', {
     carte: {
@@ -70,9 +92,11 @@ const DEFINIZIONI = [
       type: 'array',
       items: { type: 'object', properties: { id: { type: 'string', description: 'scryfall_id di una carta già mostrata.' }, nome: { type: 'string', description: 'Nome inglese ufficiale, se non hai l\'id.' }, quantita: { type: 'integer' } } },
     },
+    finito: FINITO,
   }, ['carte']),
   fn('imposta_budget', 'Imposta il tetto di spesa del mazzo in euro, o lo toglie con null ("budget 40 euro", "togli il budget").', {
     euro: { type: ['number', 'null'], description: 'Il tetto in euro, o null per toglierlo.' },
+    finito: FINITO,
   }, ['euro']),
   fn('calcola_probabilita', 'Simula la probabilità di avere certe carte entro un turno ("che probabilità ho di avere 2 ramp e 3 terre al turno 10?"). Le condizioni della partita mettile solo se l\'utente le dice.', {
     turno: { type: 'integer', description: 'Il turno.' },
@@ -139,9 +163,15 @@ async function mazzoDiAdesso(st) {
   if (st.bozza) return st.bozza;
   return (await g().SN_DECK_STORE.get(st.deck.id)) || st.deck;
 }
-function modifica(st, deck, fnModifica) {
-  st.bozza = deck;
-  st.modifiche.push(fnModifica);
+// Un altro mazzo com'è a questo punto del turno: lo toccano solo le azioni che lo nominano (#977).
+const bozzaDi = (st, d) => (d.id === st.deck.id ? st.bozza : st.altri.get(d.id)) || d;
+function tieniBozza(st, deck) {
+  if (deck.id === st.deck.id) st.bozza = deck; else st.altri.set(deck.id, deck);
+}
+// `f(mazzo) → mazzo` si rifà a turno finito sul mazzo riletto; `mondo`: id → mazzo.
+function modifica(st, deck, f) {
+  tieniBozza(st, deck);
+  st.modifiche.push((mondo) => { const d = mondo.get(deck.id); if (d) mondo.set(deck.id, f(d)); });
 }
 function nota(st, testo) {
   if (testo) st.note.push(testo);
@@ -628,7 +658,11 @@ async function carteMostrate(st, a) {
   };
 }
 
+const Azioni = require('./chatDeiMazziAzioni')({ fn, FINITO, mazzoDiAdesso, bozzaDi, tieniBozza, modifica, nota, giaDetta, suo, scryfallDownText });
+DEFINIZIONI.push(...Azioni.DEFINIZIONI);
+
 const ESEGUI = {
+  ...Azioni.ESEGUI,
   cerca_carte: cercaCarte,
   carte_dei_mazzi: carteDeiMazzi,
   imposta_commander: impostaCommander,
@@ -655,7 +689,10 @@ async function esegui(st, call) {
       return { esito: 'fallita', riga: 'Argomenti illeggibili', perModello: 'Gli argomenti non sono un JSON valido: richiama lo strumento.' };
     }
   }
-  return f(st, a && typeof a === 'object' ? a : {}, String(call.id || ''));
+  a = a && typeof a === 'object' ? a : {};
+  const r = await f(st, a, String(call.id || ''));
+  // Con qualcosa di non riuscito il modello ha ancora da lavorare, anche se credeva di aver finito.
+  return { ...r, finito: a.finito === true && r.esito === 'ok' && !r.resta };
 }
 
 module.exports = {

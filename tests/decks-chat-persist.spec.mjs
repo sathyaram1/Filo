@@ -162,7 +162,8 @@ test('ricaricata la pagina la chat c\'è ancora: liste, nomi in prosa, + e stori
 
   // La conversazione prosegue: il modello riceve lo storico di prima della ricarica.
   await ask(page, 'e adesso?');
-  const last = await app.evaluate(() => globalThis.__chatCalls.at(-1).map((m) => `${m.role}:${m.content}`));
+  // Senza le chiamate agli strumenti, che lo storico ridà a parte (#977, tests/decks-chat-azioni.spec.mjs).
+  const last = await app.evaluate(() => globalThis.__chatCalls.at(-1).filter((m) => m.role !== 'tool' && !m.tool_calls).map((m) => `${m.role}:${m.content}`));
   // Ogni risposta porta la sua lista, nell'ordine in cui la vede l'utente (#976) e con la ricerca esatta (#1269); la più recente è la lista 1.
   expect(last.slice(1)).toEqual([
     'user:modi per dare haste',

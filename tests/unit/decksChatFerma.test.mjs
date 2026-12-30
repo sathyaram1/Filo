@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { aspettaChe } from '../helpers/attese.mjs';
 import { chiamateDaiCampi } from '../helpers/mazziFinti.mjs';
+import { mazziSuDisco } from '../helpers/mazziSuDisco.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -60,20 +61,8 @@ globalThis.SN_DECK_OPINIONS_SVC = {
   },
 };
 
-const db = new Map();
-let puts = 0;
-globalThis.SN_DECK_STORE = {
-  get: async (id) => db.get(id) || null,
-  put: async (deck) => { puts += 1; db.set(deck.id, deck); return deck; },
-  edit: async (id, fn) => {
-    const d = db.get(id);
-    if (!d) return null;
-    const next = fn(d);
-    if (next === d) return d;
-    puts += 1; db.set(id, next); return next;
-  },
-  list: async () => [...db.values()],
-};
+const disco = mazziSuDisco();
+const { db } = disco;
 
 // Modello finto: `modelHangs` non risponde mai finché la chiamata non viene annullata. `aiReply` dice cosa decide il
 // modello coi campi di una volta: il primo giro li chiama come strumenti (chiamateDaiCampi), quello dopo gli esiti scrive
@@ -124,7 +113,7 @@ function seedDeck() {
 }
 
 beforeEach(() => {
-  db.clear(); puts = 0; aiCalls.length = 0;
+  disco.azzera(); aiCalls.length = 0;
   aiReply = '{}'; modelHangs = false; searchHangs = false; searchError = null; cancello = null; aiTurno = null;
 });
 
@@ -176,7 +165,7 @@ test('fermato durante la ricerca: commander e budget chiesti nello stesso turno 
   await ferma('r2', wc);
   const r = await turno;
   assert.equal(r.stopped, true);
-  assert.equal(puts, 0, 'nessuna scrittura del mazzo');
+  assert.equal(disco.scritture(), 0,'nessuna scrittura del mazzo');
   assert.ok(!db.get(deck.id).commander);
   assert.equal(db.get(deck.id).budget, null);
 });
@@ -194,7 +183,7 @@ test('a risposta arrivata commander e budget si scrivono insieme, sul mazzo rile
   libera();
   const r = await turno;
   assert.equal(r.ok, true);
-  assert.equal(puts, 1, 'una scrittura sola, alla fine');
+  assert.equal(disco.scritture(), 1,'una scrittura sola, alla fine');
   const saved = db.get(deck.id);
   assert.equal(saved.commander, 'niv-1');
   assert.equal(saved.budget, 40);

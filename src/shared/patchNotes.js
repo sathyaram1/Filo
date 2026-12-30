@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.68', date: '2026-12-30',
+      features: [
+        { testo: 'Nella chat dei Mazzi chiedi a parole ciò che facevi col mouse: «togli quella col ragno», «raggruppa per costo», «chiamalo il mazzo della mamma», «esportalo». Sotto la risposta c\'è «Annulla», che vale anche dopo aver riavviato, e Ctrl+Z (Cmd+Z su Mac) disfa l\'ultima modifica.', segnalazione: 977, apri: 'filo://decks/decks.html' },
+      ],
+    },
+    {
       version: '0.3.67', date: '2026-12-30',
       features: [
         { testo: 'Filo arriva fino al passo dopo: scrivi solo il titolo di un film e ti dice dove vederlo, chiedi di spendere meno e ti dice cosa cambiare. Se riceve un no, sotto la risposta leggi se il limite è di Filo o del modello, e con «Segnala» puoi dire che è sbagliato.', segnalazione: 2187 },

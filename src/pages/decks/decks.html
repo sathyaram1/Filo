@@ -32,6 +32,7 @@
   <script src="filo://shared/spiegazioni.js"></script>
   <script src="filo://shared/paneLayout.js"></script>
   <script src="filo://shared/decks.js"></script>
+  <script src="filo://shared/deckModifiche.js"></script>
   <script src="filo://shared/deckStats.js"></script>
   <script src="filo://shared/scryfallQuery.js"></script>
   <script src="filo://shared/deckChat.js"></script>
@@ -218,6 +219,12 @@
       background: color-mix(in srgb, var(--sn-accent) 12%, transparent);
       border-radius: 6px;
     }
+    /* La carta che una richiesta in chat ha appena toccato: si accende e sfuma, l'elenco non si muove. */
+    .dk-row.dk-toccata { animation: dk-toccata calc(2.6s * var(--sn-motion, 1)) ease-out; }
+    @keyframes dk-toccata {
+      0%, 35% { background-color: color-mix(in srgb, var(--sn-accent) 26%, transparent); }
+      100% { background-color: transparent; }
+    }
     .dk-row-qty { color: var(--sn-muted); font-size: 12px; flex: 0 0 auto; }
     .dk-row-name {
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -267,6 +274,24 @@
     /* Il tasto che toglie l'ostacolo è quello in evidenza: «Riprova» accanto resta per dopo (#828.1). */
     .dk-retry.dk-rimedio { margin-right: 6px; background: var(--sn-accent); border-color: var(--sn-accent); color: var(--sn-on-accent, #fff); }
     .dk-retry.dk-rimedio:hover, .dk-retry.dk-rimedio:focus-visible { filter: brightness(1.05); background: var(--sn-accent); }
+    /* «Annulla» e «Rifai» stanno a sinistra e larghi uguali: il testo accanto cambia, il tasto resta sotto il puntatore. */
+    .dk-esito { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+    .dk-esito .dk-retry { margin-top: 0; min-width: 66px; }
+    .dk-esito-testo { color: var(--sn-muted); font-size: 12px; }
+    .dk-file {
+      margin: 4px 0; padding: 8px 10px; border: 1px solid var(--sn-border); border-radius: 8px;
+      cursor: grab;
+    }
+    .dk-file-apri {
+      display: flex; align-items: center; gap: 8px; width: 100%; padding: 2px; border: 0; border-radius: 5px;
+      background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+    }
+    .dk-file-apri:hover, .dk-file-apri:focus-visible { background: var(--sn-hover); outline: none; }
+    .dk-file-ico { display: inline-flex; flex: 0 0 auto; color: var(--sn-accent); }
+    .dk-file-testi { display: flex; flex-direction: column; min-width: 0; }
+    .dk-file-nome { overflow-wrap: anywhere; }
+    .dk-file-dati { color: var(--sn-muted); font-size: 12px; }
+    .dk-file-piede { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .dk-chat-cap { color: var(--sn-muted); font-size: 12px; margin: 0; }
     /* Il filo dell'attesa della home (filo-attesa.css), coi colori del tema di questa pagina (#1372). */
     :root {
@@ -824,6 +849,8 @@
   <script src="salvataggio.js"></script>
   <script src="decks-attesa.js"></script>
   <script src="decks-lista.js"></script>
+  <script src="decks-io.js"></script>
+  <script src="decks-esiti.js"></script>
   <script src="decks.js"></script>
 </body>
 </html>

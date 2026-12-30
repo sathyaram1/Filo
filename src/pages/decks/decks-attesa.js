@@ -19,6 +19,19 @@
     SVUOTA_CHAT: 'Preparo la conferma…',
     CARTE_MOSTRATE: 'Rileggo una lista di prima…',
     APRI_RICERCA: 'Apro la ricerca su Scryfall…',
+    TOGLI_CARTE: 'Tolgo le carte…',
+    SPOSTA_CARTE: 'Sposto le carte…',
+    CAMBIA_TAG: 'Cambio i tag…',
+    ALTRO_MAZZO: 'Porto le carte nell\'altro mazzo…',
+    TOGLI_COMMANDER: 'Tolgo il commander…',
+    CAMBIA_VISTA: 'Cambio la vista…',
+    RINOMINA_MAZZO: 'Rinomino il mazzo…',
+    ESPORTA_MAZZO: 'Preparo la lista…',
+    ANNULLA_MODIFICA: 'Rimetto com\'era…',
+    DUPLICA_MAZZO: 'Duplico il mazzo…',
+    ELIMINA_MAZZO: 'Preparo la conferma…',
+    APRI_CARTA: 'Cerco la carta…',
+    APRI_MAZZO: 'Apro il mazzo…',
   };
   // Il riassunto del gomitolo («Ha cercato carte e aggiunto carte al mazzo»): i verbi di questi strumenti.
   const VERBI = {
@@ -35,6 +48,19 @@
     SVUOTA_CHAT: () => 'chiesto di svuotare la chat',
     CARTE_MOSTRATE: () => 'riletto una lista',
     APRI_RICERCA: () => 'aperto la ricerca su Scryfall',
+    TOGLI_CARTE: () => 'tolto carte dal mazzo',
+    SPOSTA_CARTE: () => 'spostato carte di gruppo',
+    CAMBIA_TAG: () => 'cambiato i tag',
+    ALTRO_MAZZO: () => 'portato carte in un altro mazzo',
+    TOGLI_COMMANDER: () => 'tolto il commander',
+    CAMBIA_VISTA: () => 'cambiato la vista',
+    RINOMINA_MAZZO: () => 'rinominato il mazzo',
+    ESPORTA_MAZZO: () => 'esportato il mazzo',
+    ANNULLA_MODIFICA: () => 'annullato una modifica',
+    DUPLICA_MAZZO: () => 'duplicato il mazzo',
+    ELIMINA_MAZZO: () => 'chiesto di eliminare il mazzo',
+    APRI_CARTA: (n) => (n > 1 ? `mostrato ${n} carte` : 'mostrato una carta'),
+    APRI_MAZZO: () => 'aperto un mazzo',
   };
   const blocco = (box) => global.SN_DASH_ATTIVITA.create(box, { verbi: VERBI });
   const inCorso = (tipo) => IN_CORSO[String(tipo || '').toUpperCase()] || 'Lavoro sul mazzo…';

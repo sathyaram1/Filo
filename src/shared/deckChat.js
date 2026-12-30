@@ -4,6 +4,7 @@
 (function (global) {
   'use strict';
   if (!global.SN_RIFIUTO_MODELLO && typeof require === 'function') require('./rifiutoModello.js');
+  if (!global.SN_DECK_MODIFICHE && typeof require === 'function') { require('./decks.js'); require('./deckModifiche.js'); }
 
   // Tetto di sicurezza, non di uso: 2500 scambi su un mazzo solo. Oltre, si rifiuta il salvataggio e la pagina
   // lo dice; niente rotazione delle bolle vecchie.
@@ -54,6 +55,11 @@
   // Il lavoro di una risposta, giro per giro (#1372): il pensiero, la nota scritta fra un giro e l'altro e le azioni con
   // il loro esito. Riaprendo la chat la bolla ridisegna da qui il suo filo dell'attesa.
   const TIPO_AZIONE = /^[A-Z_]{1,40}$/;
+  // Argomenti che un fornitore accetta di nuovo: un oggetto JSON, non uno rotto.
+  const argomentiBuoni = (t) => {
+    if (typeof t !== 'string' || t.length > 4000) return false;
+    try { const o = JSON.parse(t); return !!o && typeof o === 'object' && !Array.isArray(o); } catch (_) { return false; }
+  };
   function attivitaDi(v) {
     if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
     const giri = (Array.isArray(v.giri) ? v.giri : []).map((x) => {
@@ -68,6 +74,8 @@
             .filter((p) => p !== null);
           return {
             tipo: a.tipo, testo: str(a.testo), esito: a.esito === 'fallita' ? 'fallita' : 'ok',
+            // Per lo storico del modello. Una lista incollata di centinaia di carte non torna: la rilegge dal mazzo.
+            ...(argomentiBuoni(a.argomenti) ? { argomenti: a.argomenti } : {}),
             ...(parti.some((p) => typeof p !== 'string') ? { parti } : {}),
           };
         });
@@ -143,7 +151,27 @@
     if (qty) out.importQty = qty;
     const cmd = str(m.importCommanderId);
     if (cmd) out.importCommanderId = cmd;
+    // Il lavoro fatto sul mazzo (#977): si annulla e il file si riprende anche dopo un riavvio.
+    const modifica = global.SN_DECK_MODIFICHE.pulisci(m.modifica);
+    if (modifica) out.modifica = modifica;
+    const file = (Array.isArray(m.file) ? m.file : []).map(fileDi).filter(Boolean);
+    if (file.length) out.file = file;
+    const mazzi = (Array.isArray(m.mazzi) ? m.mazzi : []).map(mazzoDi).filter(Boolean);
+    if (mazzi.length) out.mazzi = mazzi;
+    const elimina = mazzoDi(m.eliminaMazzo);
+    if (elimina) out.eliminaMazzo = elimina;
     return out;
+  }
+
+  const mazzoDi = (v) => (v && str(v.id) ? { id: v.id, nome: str(v.nome) } : null);
+
+  // Il file esportato: l'id fra gli scaricamenti (lo apre il main, mai un percorso), e la lista com'era.
+  function fileDi(v) {
+    if (!v || typeof v !== 'object' || !str(v.id) || !str(v.nome)) return null;
+    return {
+      id: v.id, nome: v.nome, deckId: str(v.deckId), testo: str(v.testo), firma: str(v.firma),
+      carte: Math.max(0, Math.floor(Number(v.carte)) || 0), ...(str(v.commander) ? { commander: v.commander } : {}),
+    };
   }
 
   function cleanChat(list) {
@@ -209,6 +237,14 @@
       cur[i] = cleanMessage({ ...rest, sort: c.sort });
       return { list: cur };
     }
+    // Annullata o rifatta da qualunque strada: la risposta che l'aveva fatta gira il suo tasto (#977).
+    if (c.op === 'annullata') {
+      const i = cur.findIndex((m) => m.modifica && m.modifica.id === str(c.id));
+      if (i < 0) return { error: 'gone' };
+      const { annullata, ...rest } = cur[i].modifica;
+      cur[i] = { ...cur[i], modifica: c.annullata === true ? { ...rest, annullata: true } : rest };
+      return { list: cur };
+    }
     if (c.op === 'names') {
       const i = turnIndex(cur, str(c.turn));
       if (i < 0) return { error: 'gone' };
@@ -260,7 +296,11 @@
       .map((m) => {
         if (m.who === 'user') return { role: 'user', content: m.text };
         const ids = idList(m.cardIds);
-        const ricerca = str(m.query) ? { query: m.query } : {};
+        const giri = (m.attivita && Array.isArray(m.attivita.giri) && m.attivita.giri) || [];
+        // Cosa la risposta ha fatto con gli strumenti: il main lo ridà al modello come chiamate vere (#977).
+        const chiamate = giri.flatMap((x) => (Array.isArray(x.voci) ? x.voci : []).filter((v) => argomentiBuoni(v.argomenti))
+          .map((v) => ({ tipo: v.tipo, argomenti: v.argomenti, esito: `${v.esito === 'fallita' ? 'Non riuscita. ' : ''}${str(v.testo)}` })));
+        const ricerca = { ...(str(m.query) ? { query: m.query } : {}), ...(chiamate.length ? { chiamate } : {}) };
         if (!ids.length) return { role: 'assistant', content: m.reply, ...ricerca };
         return {
           role: 'assistant', content: str(m.reply), cardIds: ids, ...ricerca,

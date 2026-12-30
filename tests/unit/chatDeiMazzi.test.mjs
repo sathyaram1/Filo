@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { EventEmitter } from 'node:events';
+import { mazziSuDisco } from '../helpers/mazziSuDisco.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -47,13 +48,8 @@ globalThis.SN_DECK_OPINIONS_SVC = {
   },
 };
 
-const db = new Map();
-let scritture = 0;
-globalThis.SN_DECK_STORE = {
-  get: async (id) => db.get(id) || null,
-  list: async () => [...db.values()],
-  edit: async (id, fn) => { const next = fn(db.get(id)); scritture += 1; db.set(id, next); return next; },
-};
+const disco = mazziSuDisco();
+const { db, scritture } = disco;
 
 // Il modello finto risponde giro per giro; `chiamate` tiene i messaggi e gli argomenti di ogni giro.
 let giri = [];
@@ -84,7 +80,7 @@ function mazzo() {
   return d;
 }
 
-beforeEach(() => { db.clear(); scritture = 0; giri = []; chiamate.length = 0; eventi.length = 0; scarta = []; criteri.length = 0; aperte.length = 0; });
+beforeEach(() => { disco.azzera(); giri = []; chiamate.length = 0; eventi.length = 0; scarta = []; criteri.length = 0; aperte.length = 0; });
 
 test('due strumenti in fila: l\'esito del primo torna al modello e il secondo lo usa; il mazzo si scrive una volta', async () => {
   const d = mazzo();
@@ -102,7 +98,7 @@ test('due strumenti in fila: l\'esito del primo torna al modello e il secondo lo
   assert.equal(r.ok, true);
   assert.equal(chiamate.length, 3);
   assert.deepEqual(db.get(d.id).carte.map((c) => c.scryfall_id), ['c2']);
-  assert.equal(scritture, 1);
+  assert.equal(scritture(), 1);
   assert.deepEqual(r.cardIds, ['c2']);
   // Prima le parole del modello, poi le frasi di Filo nell'ordine degli strumenti.
   assert.equal(r.reply, 'Fatto.\nHo escluso 1 carta fuori dai colori del commander.\nAggiunta al mazzo: [[Shock]].');
@@ -212,7 +208,7 @@ test('svuotare la chat chiede conferma e non tocca il mazzo, anche se nello stes
   const r = await chat({ deckId: d.id, text: 'svuota la chat' });
   assert.equal(r.clearChat, true);
   assert.equal(chiamate.length, 1);
-  assert.equal(scritture, 0);
+  assert.equal(scritture(), 0);
 });
 
 test('ogni strumento ha il suo nome nel filo dell\'attesa: titolo del nodo, riga in corso e verbo del riassunto', () => {
