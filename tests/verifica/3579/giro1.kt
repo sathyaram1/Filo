@@ -48,7 +48,13 @@ import red.filo.app.comune.contratti.FiltroDelleNotifiche
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.contratti.VoceDiMenu
+import red.filo.app.FiloApp
+import red.filo.app.comune.AREE_SENZA_INTERNET
+import red.filo.app.comune.componenti.SCRIVI_A_FILO
 import red.filo.app.comune.normalizza
+import red.filo.app.comune.senzaAvvio
+import org.robolectric.annotation.Config
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import red.filo.app.finti.AreaDelRegistro
 import red.filo.app.finti.ModelloFinto
 import red.filo.app.finti.ServiziFinti
