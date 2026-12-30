@@ -381,14 +381,24 @@
     let registro = '';
     let lancio = lanciaSubito;
     const sicura = (nome) => SICURE.has(nome) || (nome === '-s' && !S_CON_VALORE.has(prog));
+    const sue = proprieDi(prog);
+    // Il valore dopo un'opzione; uno che comincia col trattino resta lì, e si legge come opzione.
+    const prossimo = () => (String(resto[i + 1] || '').startsWith('-') ? '' : String(resto[++i] || ''));
     if (!lanciaSubito) {
-      // Le opzioni prima del sotto-comando (`npm --prefix x install`, `brew --cask install`) si saltano.
-      while (i < resto.length && resto[i].startsWith('-')) {
+      // Le opzioni prima del sotto-comando (`npm --prefix x install`, `brew --cask install`) si saltano. Se non si è certi
+      // che prendano (o non prendano) la parola dopo, il sotto-comando può essere un altro: niente sconto.
+      prima = !!sue && leggiGestore(prog, resto).ignota;
+      for (; i < resto.length && resto[i].startsWith('-'); i++) {
         const [nome, ...v] = resto[i].split('=');
-        if (eCartella(prog, nome)) { cartella = v.length ? v.join('=') : String(resto[i + 1] || ''); i += v.length ? 1 : 2; continue; }
-        if (eRegistro(prog, nome)) registro = v.length ? v.join('=') : String(resto[i + 1] || '');
+        const diCartella = eCartella(prog, nome);
+        const diRegistro = eRegistro(prog, nome);
+        const conValore = diCartella || diRegistro || prendeValore(prog, nome);
+        const valore = v.length ? v.join('=') : conValore ? prossimo() : '';
+        if (diCartella) cartella = valore;
+        else if (diRegistro) registro = valore;
         else if (!sicura(nome)) prima = true;
-        i += !v.length && (prendeValore(prog, nome) || eRegistro(prog, nome)) ? 2 : 1;
+        if (conValore ? !valore || valore.startsWith('-') : v.length) prima = true;
+        if (!sue && conValore && !diRegistro && !(CARTELLA_PRIMA[prog] || []).includes(nome)) prima = true;
       }
       // `yarn` da solo installa il progetto; `yarn global add x` aggiunge in globale, come `yarn add x`.
       if (prog === 'yarn' && String(resto[i] || '').toLowerCase() === 'global') i += 1;
