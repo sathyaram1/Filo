@@ -594,7 +594,8 @@ async function linkCheChiedonoOk(testo, { sender = null, contesto = null, proven
       if (sempre || !Levels) return true;
       if (!impostazioni) { try { impostazioni = await Storage.getSettings(); } catch (_) { impostazioni = {}; } }
       const verdetto = u.nonCompare ? { _nonCompare: true } : { _exfil: true };
-      const ing = Levels.ingressi({ type: 'NAVIGA', url, ...verdetto, _exfilReason: u.reason }, { richiesta, impostazioni });
+      const action = { type: 'NAVIGA', url, ...verdetto, _exfilReason: u.reason };
+      const ing = Levels.ingressi(action, { richiesta, impostazioni, uscitaLetta: await uscitaLetta(action) });
       return !ing || decisioneAutonomia(ing, { sender, contesto, fontiLette, assistente: false, origine, dentroPerimetro: ing.dentroPerimetro, impostazioni }).risposta !== 'si';
     },
   });
