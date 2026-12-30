@@ -173,7 +173,7 @@ test('un file che non si capisce o vuoto vale come nessuna copia', async () => {
 });
 
 test('seimila righe grosse si leggono e si scrivono senza fermare il thread', async () => {
-  const f = discoRighe(() => null);
+  const f = discoRighe(() => null, { portachiavi: portachiaviDiProva });
   const righe = new Map(Array.from({ length: 6000 }, (_, i) => [`r${i}`, { testo: `${i} ${'parole di prova '.repeat(300)}` }]));
   let fermo = 0;
   let ultimo = performance.now();
