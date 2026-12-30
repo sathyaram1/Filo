@@ -21,6 +21,21 @@ document.getElementById('chi').innerHTML = ordine.map((c) => '<div class="c" dat
 for (const d of document.querySelectorAll('.c')) d.onclick = () => { const c = d.dataset.c;
   document.getElementById('chat').innerHTML = '<h2>' + N[c] + '</h2>' + M[c].map((t) => '<p>' + t + '</p>').join('') + ${JSON.stringify(CAMPO[campo])}; };
 </script></body></html>`;
+for (const campo of ['casella', 'editor']) test(`r3 (${campo}) sotto il messaggio di Carla è comparso «Piace a Gianni»: la risposta a Carla torna`, async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Discussione</title></head><body style="padding:24px;font-family:sans-serif"><h1>Buon compleanno a Luca</h1><div id="el"></div><script>
+    const M = [['anna', 'Anna', 'Ci vediamo alle otto davanti al cinema, chi viene con me?'], ['carla', 'Carla', 'Io porto il dolce, qualcuno è allergico alle noci oppure al latte?']];
+    document.getElementById('el').innerHTML = M.map(([id, n, t]) => '<div id="' + id + '" class="msg"><b>' + n + '</b><p>' + t + '</p>' + (localStorage.piace && id === 'carla' ? '<p>Piace a Gianni</p>' : '') + '<a href="#" class="rispondi">Rispondi</a><div class="qui"></div></div>').join('');
+    for (const m of document.querySelectorAll('.msg')) m.querySelector('.rispondi').onclick = (e) => { e.preventDefault(); const q = m.querySelector('.qui'); if (!q.firstChild) q.innerHTML = ${JSON.stringify(CAMPO[campo])}; q.firstChild.focus(); };
+    </script></body></html>`);
+  await page.locator('#carla .rispondi').click();
+  await page.keyboard.type('per carla');
+  await expect.poll(() => quanti(app), { timeout: 8000 }).toBe(1);
+  await page.evaluate(() => { localStorage.piace = '1'; });
+  await ricarica(page);
+  await page.locator('#carla .rispondi').click();
+  await expect.poll(() => testo(page, '#carla .scrivi'), { timeout: 9000 }).toBe('per carla');
+});
+
 for (const campo of ['casella', 'editor']) for (const [nome, prima, poi, scrive] of [
   ['scrive un altro, e sale in cima all\'elenco', ['anna', 'ufficio'], ['ufficio', 'anna'], 'ufficio'],
   ['Anna era l\'ultima, scrive e sale in cima', ['palestra', 'ufficio', 'anna'], ['anna', 'palestra', 'ufficio'], 'anna'],
