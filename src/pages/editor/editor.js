@@ -1649,7 +1649,8 @@
 
   // Le marche sono { type, attrs? }: i tag B/I/U/S danno marche semplici; il font-size, che è
   // stile inline, diventa una marca con attrs.size così sopravvive al round-trip.
-  const ANCORA = String.fromCharCode(0x200b);
+  const { ANCORA } = window.SN_EDITOR_INCOLLA;
+  const INCOLLA = window.SN_EDITOR_INCOLLA.crea({ docEl });
   function inlineToPM(parent, marks) {
     const out = [];
     parent.childNodes.forEach((node) => {
