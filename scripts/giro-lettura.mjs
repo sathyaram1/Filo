@@ -205,8 +205,8 @@ export function righeApplicato(r) {
     `Applicato: ${a(r.fila).length} in fila (${elenco(a(r.fila))}), ${a(r.rimandati).length} rimandati, ${a(r.catalogo).length} in catalogo, `
       + `${a(r.fermi).length} fermi, ${a(r.archiviati).length} archiviati; ${trattino(r.schede)} schede salvate.`,
     ...a(r.fermi).map((f) => `#${f.numero} fermo sulla domanda ${f.domanda}.`),
-    ...a(r.nonApplicati).map((x) => `#${x.numero}: ${x.esito} non applicato (${x.motivo}): resta da giudicare.`),
-    ...a(r.scartati).map((x) => `#${x.numero}: non toccato (${x.motivo}).`),
+    ...a(r.nonApplicati).map((x) => `#${x.numero}: ${x.esito} non applicato (${detto(x.motivo)}): resta da giudicare.`),
+    ...a(r.scartati).map((x) => `#${x.numero}: non toccato (${detto(x.motivo)}).`),
     ...Object.keys(SS.DECLASSATI).map((m) => [m, a(r.declassati).filter((x) => x.motivo === m).map((x) => x.numero)])
       .filter(([, l]) => l.length).map(([m, l]) => `Restano da giudicare, ${SS.DECLASSATI[m]}: ${elenco(l)}.`),
     ...doppioni,
