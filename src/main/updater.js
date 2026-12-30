@@ -472,8 +472,8 @@ function rifiutoDelCancello(messaggio, info) {
   return Object.assign(new Error(messaggio), { rifiutata: String((info && info.version) || '?') });
 }
 
-// Allegati e latest.yml li riscrive chi ha un token del repo, l'àncora no (#1501). Firestore che non risponde non è
-// una release falsa: l'aggiornamento si rimanda come senza rete, senza dire all'utente che non è sicura.
+// Allegati e latest.yml li riscrive chi ha un token del repo, l'àncora no (#1501). Firestore che non risponde, o una
+// release pubblicata da poco e non ancora ancorata, non è falsa: si rimanda, senza dire all'utente che non è sicura.
 async function controllaAncora(tag, info) {
   const ancora = await dip.leggiAncora(tag);
   const a = R.esitoAncora({ file: R.fileDaAncorare(info), ancora });
