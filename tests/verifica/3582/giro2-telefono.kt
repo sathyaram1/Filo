@@ -211,7 +211,7 @@ class Giro2SulTelefonoTest {
     }
 
     @Test
-    fun dallIncognitoNonSiEsceConUnLink() {
+    fun r1_dallIncognitoNonSiEsceConUnLink() {
         val p = vai("/salta", incognito = true)
         tocca(p, "via")
         SystemClock.sleep(4_000)
