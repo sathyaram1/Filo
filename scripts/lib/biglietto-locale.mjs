@@ -202,6 +202,18 @@ export function sporchiInAttesa(b) {
   return vociInCoda(CODE.sporco, b);
 }
 
+/** Una voce che può venire da un testo non fidato: nomina un documento, o non si legge. Il web e i connettori no. PURA. */
+function puoSporcare(v) {
+  return v.illeggibile === true || !!(v.letti && v.letti.length) || !!(v.radici && v.radici.some((r) => /^feedback:/i.test(r)));
+}
+
+/** Quante voci in attesa possono togliere la fiducia, e quante solo il segno dell'owner. */
+function attesaDi(b) {
+  const voci = sporchiInAttesa(b);
+  const inAttesa = voci.filter(puoSporcare).length;
+  return { inAttesa, esterneInAttesa: voci.length - inAttesa };
+}
+
 export function sporcoSulServer(b) {
   return existsSync(join(cartellaSporchi(b), SEGNO_SUL_SERVER));
 }
