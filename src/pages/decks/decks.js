@@ -1359,8 +1359,11 @@
     let wantsClear = false;
     let r = null;
     let failure = null;
+    // Cosa ha davanti l'utente, per «questa» e «chiudi le terre» (#977).
+    const guardata = currentDetailCard();
+    const vista = { carta: guardata ? guardata.id : '', gruppiChiusi: [...collapsedGroups] };
     try {
-      r = await send({ type: MSG.DECKS_CHAT, deckId, text, history, lastResults, reasoningReqId });
+      r = await send({ type: MSG.DECKS_CHAT, deckId, text, history, lastResults, vista, reasoningReqId });
     } catch (e) {
       failure = e;
     }
