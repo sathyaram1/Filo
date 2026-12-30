@@ -108,7 +108,6 @@ internal fun Elenco(servizi: Servizi, motore: Motore, vivo: Quadro, strade: Map<
     }
     val chat = vista.quadro.conversazioni
     val mucchi = remember(vista) { mucchi(vista.daParte) }
-    val strade = strade(servizi, chat.map { it.ultima }, vivo)
     val stato = rememberLazyListState(remember { chat.indexOfFirst { it.chiave == porta }.coerceAtLeast(0) })
     val nuove = vivo.conversazioni.count { c -> c.righe.none { it.id in vista.righe } && c.base !in chat.map { it.base } || c.daVedere.any { !it.sua && it.aperta && it.id !in vista.risposte } }
 
