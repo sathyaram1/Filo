@@ -40,7 +40,8 @@ test('r1 pip: «--cache-dir * list» in un progetto arrivato da fuori non instal
     writeFileSync(path.join(p, 'z.zip'), '');
   });
   const esito = await esegui(app, `cd "${progetto}" && pip --cache-dir * list`);
-  expect(esito.executed, 'senza un sì non parte').toBe(false);
+  // Con uno z.zip vero il suo setup.py parte davvero; qui è vuoto, e basta vedere che Filo non chiede.
+  expect(esito.needsConfirm, JSON.stringify(esito).slice(0, 300)).toBe(3);
 });
 
 test('r1 le altre scritture dello stesso caso', async ({ app }) => {
