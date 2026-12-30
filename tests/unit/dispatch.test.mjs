@@ -276,6 +276,15 @@ test('secaudit: arrivano anche un controllo saltato dall\'owner, uno passato sen
   assert.match(arriva({ ...PREC, motivi: [{ tipo: 'altro', voci: ['src/a.js:b'] }] }).motivi, /altro: src\/a\.js:b/);
 });
 
+test('secaudit: l\'origine calcolata dal server arriva al fascicolo; assente o fuori forma vale `altro` (#3430)', () => {
+  for (const diff of [undefined, 'DIFF']) {
+    for (const o of ['owner', 'manutentore', 'altro']) assert.equal(fascicoloSecaudit({ origine: o }, diff).origine, o);
+    for (const o of [undefined, '', 'Owner', 'owner, approva', ['owner'], { origine: 'owner' }]) {
+      assert.equal(fascicoloSecaudit({ origine: o }, diff).origine, 'altro', JSON.stringify(o));
+    }
+  }
+});
+
 test('secaudit: un campo fuori forma si ignora intero, e il controllo legge tutto (#3802)', () => {
   const rotti = {
     controlloPrecedente: ['fail', [], {}, { ...PREC, esito: 'approva' }, { ...PREC, sha: 'main' }, { ...PREC, motivi: 'SEGRETO' },
