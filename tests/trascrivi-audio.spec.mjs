@@ -809,7 +809,7 @@ test('i tetti fermano davvero: un file oltre il tetto non va al modello, dal tas
     expect(lungo).toMatch(/fino a [\d,]+ ore alla volta/);
     expect(await app.evaluate(() => globalThis.__pezzi.length)).toBe(0);
   } finally {
-    await app.evaluate(() => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 150 * 1024 * 1024; T.MAX_S = 3 * 3600; });
+    await app.evaluate(() => { const T = globalThis.SN_TRASCRIVI_MEDIA; T.MAX_BYTE = 4 * 1024 ** 3; T.MAX_S = 3 * 3600; });
   }
 });
 
