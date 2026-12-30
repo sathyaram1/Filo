@@ -36,6 +36,7 @@ class CambiaOra : ComponentActivity() {
 
     companion object {
         private const val CHI = "chiave"
+        internal suspend fun passata(contesto: Context) = withContext(Dispatchers.Main) { Toast.makeText(contesto, "È già passata", Toast.LENGTH_LONG).show() }
         fun apri(contesto: Context, chiave: String) = contesto.startActivity(Intent(contesto, CambiaOra::class.java).putExtra(CHI, chiave).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
