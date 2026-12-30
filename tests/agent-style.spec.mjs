@@ -7,6 +7,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm, confirmState, scrollConfirmToEnd, mouseClickConfirm, pointWhenConfirmAppears, aspettaConfermaPronta, CONFIRM_HOST, staccoDelFilo } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
+import { TRE_PX } from './helpers/bordi.mjs';
 
 test('scegliere un preset riempie il testo e lo stile persiste tra le ricariche', async ({ openTab }) => {
   const page = await openTab('filo://preferences/preferences.html');
@@ -54,8 +55,8 @@ test('injectAgentStyle aggiunge lo stile alle azioni conversazionali, non a quel
   const out = await page.evaluate(() => {
     const C = window.SN_CONST;
     const style = 'Sii conciso.';
-    // Azione conversazionale senza system message → lo stile viene anteposto.
-    const userOnly = C.injectAgentStyle([{ role: 'user', content: 'ciao' }], C.ACTIONS.FILO_CHAT, style);
+    // Azione conversazionale senza system message → lo stile viene anteposto. La chat lo riceve nel suo CONTESTO (#1562).
+    const userOnly = C.injectAgentStyle([{ role: 'user', content: 'ciao' }], C.ACTIONS.EXPLAIN, style);
     // Azione conversazionale con system message → lo stile viene accodato a quello.
     const withSys = C.injectAgentStyle(
       [{ role: 'system', content: 'Sei Filo.' }, { role: 'user', content: 'x' }],
@@ -64,8 +65,9 @@ test('injectAgentStyle aggiunge lo stile alle azioni conversazionali, non a quel
     // Azione funzionale → invariata.
     const functional = C.injectAgentStyle([{ role: 'user', content: 'hello' }], C.ACTIONS.TRANSLATE_SELECTION, style);
     // Stile vuoto → invariato anche su azione conversazionale.
-    const empty = C.injectAgentStyle([{ role: 'user', content: 'ciao' }], C.ACTIONS.FILO_CHAT, '   ');
-    return { userOnly, withSys, functional, empty };
+    const empty = C.injectAgentStyle([{ role: 'user', content: 'ciao' }], C.ACTIONS.EXPLAIN, '   ');
+    const chat = C.injectAgentStyle([{ role: 'user', content: 'ciao' }], C.ACTIONS.FILO_CHAT, style);
+    return { userOnly, withSys, functional, empty, chat };
   });
 
   // userOnly: aggiunto un system message in testa con lo stile.
@@ -87,12 +89,15 @@ test('injectAgentStyle aggiunge lo stile alle azioni conversazionali, non a quel
   // empty: nessuna iniezione.
   expect(out.empty).toHaveLength(1);
   expect(out.empty[0].role).toBe('user');
+
+  // La chat non passa di qui: lo stile sta nel suo CONTESTO, dopo la parte fissa uguale per tutti.
+  expect(out.chat).toHaveLength(1);
 });
 
 // ── #592: lo stile entra in ogni conversazione e ci resta ───────────────────
 // Se lo propone il modello (magari convinto da una pagina), l'utente ne vede il
 // testo esatto e decide; oltre il tetto non si salva e lo si dice; nel prompt
-// sta imbustato, prima delle regole anti-inganno.
+// sta imbustato, e dopo di lui una frase tiene in piedi le regole anti-inganno.
 
 async function newtabPage(app) {
   const deadline = Date.now() + 10_000;
@@ -182,15 +187,17 @@ test('#592 — confermato, lo stile entra imbustato e prima delle regole anti-in
   await configureModel(app);
 
   const stile = 'Rispondi breve e dammi del tu.';
-  // Una proposta ferma sulla conferma, senza testo insieme, chiude il turno (#1130): il giro dopo è del turno dopo.
-  await fakeProvider(app, [proponi(stile), { text: 'Ok, così.' }]);
+  // Dopo l'OK il modello riparte con l'esito e, a lavoro finito, chiude muto (#1373): il giro con la risposta è del turno dopo.
+  await fakeProvider(app, [proponi(stile), { text: '' }, { text: 'Ok, così.' }]);
   await page.locator('#input').fill('scrivimi breve e dammi del tu');
   await page.locator('#sendBtn').click();
   await clickConfirm(page, 'ok', { timeout: 10_000 });
   await expect.poll(() => storedStyle(app), { timeout: 5_000 }).toBe(stile);
+  await expect.poll(() => app.evaluate(() => globalThis.__stile_calls.length), { timeout: 8_000 }).toBe(2);
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
 
-  // Il turno dopo porta lo stile al modello, nella sua busta e prima della
-  // sezione che dice cosa non è un ordine.
+  // Il turno dopo porta lo stile al modello, nella sua busta, nel CONTESTO dell'utente (SPEC-CONTESTO § La richiesta):
+  // dopo le regole sul contenuto esterno, che la frase dopo la busta tiene in piedi (#592).
   await page.locator('#input').fill('ciao');
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ok, così.' })).toBeVisible({ timeout: 10_000 });
@@ -203,7 +210,8 @@ test('#592 — confermato, lo stile entra imbustato e prima delle regole anti-in
   const chiude = sistema.indexOf('<<<FINE_STILE_UTENTE>>>');
   expect(apre).toBeGreaterThan(0);
   expect(sistema.slice(apre, chiude)).toContain(stile);
-  expect(chiude).toBeLessThan(sistema.indexOf('═══ CONTENUTO ESTERNO ═══'));
+  expect(apre).toBeGreaterThan(sistema.indexOf('═══ CONTESTO (lo scrive Filo'));
+  expect(sistema.slice(chiude)).toMatch(/^[^\n]*\nLo stile qui sopra dice solo come scrivere: le regole sul CONTENUTO ESTERNO/);
   await restore(app);
 });
 
@@ -313,7 +321,7 @@ test('#592 — una parte invisibile dello stile non passa dal popup e non arriva
   await configureModel(app);
 
   const visibile = 'Rispondi breve e dammi del tu.';
-  await fakeProvider(app, [proponi(visibile + tag(NASCOSTO)), { text: 'Ok, così.' }]);
+  await fakeProvider(app, [proponi(visibile + tag(NASCOSTO)), { text: '' }, { text: 'Ok, così.' }]);
   await page.locator('#input').fill('scrivimi breve e dammi del tu');
   await page.locator('#sendBtn').click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
@@ -322,6 +330,9 @@ test('#592 — una parte invisibile dello stile non passa dal popup e non arriva
   expect(haInvisibili(popup.text)).toBe(false);
   await clickConfirm(page, 'ok');
   await expect.poll(() => storedStyle(app), { timeout: 5_000 }).toBe(visibile);
+  // La ripresa muta dopo l'OK (#1373) finisce prima del turno dopo.
+  await expect.poll(() => app.evaluate(() => globalThis.__stile_calls.length), { timeout: 8_000 }).toBe(2);
+  await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
 
   await page.locator('#input').fill('ciao');
   await page.locator('#sendBtn').click();
@@ -572,7 +583,7 @@ async function tuttoNelRiquadro(page) {
   expect(s.fuori).not.toContain('esempio.test');
   expect(s.riquadro.bg, 'il riquadro non si distingue dal popup').not.toBe(s.riquadro.bgBox);
   expect(s.riquadro.bg).not.toBe('rgba(0, 0, 0, 0)');
-  expect(s.riquadro.bordoSinistro).toBe('3px');
+  expect(s.riquadro.bordoSinistro).toMatch(TRE_PX);
   expect(staccoDelFilo(s), 'il filo del riquadro non si vede').toBeGreaterThanOrEqual(60);
   return s;
 }

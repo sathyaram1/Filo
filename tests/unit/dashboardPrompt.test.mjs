@@ -1,4 +1,4 @@
-// Unit test per il prompt della home (dashboard) — src/shared/constants.js.
+// Unit test per il prompt della home (dashboard) — src/shared/prompts.js.
 //
 // Regressione del feedback "ho ricaricato ma rimane la stessa scritta (sono le
 // 10 di mattina)": il prompt chiede all'LLM di adattare saluto e tono "al

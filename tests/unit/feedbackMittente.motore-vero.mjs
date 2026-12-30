@@ -1,4 +1,4 @@
-// La prova del mittente (#595), la fiducia (#1148) e gli interruttori (#896, #1592) contro il
+// La prova del mittente (#595), l'authUid (#1075), la fiducia (#1148) e gli interruttori (#896, #1592) contro il
 // MOTORE VERO delle regole. Non è un unit test (nome senza `.test.mjs`): serve
 // l'emulatore Firestore e Java. Si lancia come pathsRegole.motore-vero.mjs,
 // accanto (stessa cartella usa-e-getta), con questo file al posto di quello:
@@ -11,7 +11,7 @@
 import {
   initializeTestEnvironment, assertFails, assertSucceeds,
 } from '@firebase/rules-unit-testing';
-import { doc, setDoc, updateDoc, deleteDoc, getDoc, Timestamp } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, deleteDoc, getDoc, Timestamp, serverTimestamp } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 
 const env = await initializeTestEnvironment({
@@ -75,6 +75,28 @@ await prova('create anonima col biglietto locale: rifiutata', () =>
   assertFails(setDoc(doc(anon, 'feedback/big3'), { ...FEEDBACK, bigliettoLocale: 'a'.repeat(64) })));
 await prova('update admin del biglietto locale: rifiutato', () =>
   assertFails(updateDoc(doc(admin, 'feedback/big1'), { bigliettoLocale: 'b'.repeat(64) })));
+
+// #1075: authUid è il mittente su cui il server conta il tetto; vale solo se è di chi scrive. Le date e l'id come
+// li vuole la create anonima (#1517).
+const anonFirebase = env.authenticatedContext('uid-anonimo', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+const NUOVO = { text: 'ciao', clientId: 'tester', statusPublic: 'open', createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+const idN = (n) => `feedback/authuid-prova-0000-${n}`;
+await prova('create senza accesso con authUid: rifiutata', () =>
+  assertFails(setDoc(doc(anon, idN(1)), { ...NUOVO, authUid: 'uid-anonimo' })));
+await prova('create con authUid di un altro: rifiutata', () =>
+  assertFails(setDoc(doc(anonFirebase, idN(2)), { ...NUOVO, authUid: 'chiunque' })));
+await prova('create di un account anonimo col proprio authUid: accettata', () =>
+  assertSucceeds(setDoc(doc(anonFirebase, idN(3)), { ...NUOVO, authUid: 'uid-anonimo' })));
+await prova('create di un account anonimo senza authUid: accettata', () =>
+  assertSucceeds(setDoc(doc(anonFirebase, idN(4)), NUOVO)));
+await prova('create senza accesso né authUid: accettata (le versioni uscite)', () =>
+  assertSucceeds(setDoc(doc(anon, idN(5)), NUOVO)));
+await prova('create con authUid vuoto: rifiutata', () =>
+  assertFails(setDoc(doc(anonFirebase, idN(6)), { ...NUOVO, authUid: '' })));
+await prova('un loggato non cambia authUid a un documento', () =>
+  assertFails(updateDoc(doc(anonFirebase, idN(3)), { authUid: 'altro' })));
+await prova('l’admin non cambia authUid a un documento', () =>
+  assertFails(updateDoc(doc(admin, idN(3)), { authUid: 'altro' })));
 
 await prova('config/redteam: lo legge chiunque', () =>
   assertSucceeds(getDoc(doc(anon, 'config/redteam'))));

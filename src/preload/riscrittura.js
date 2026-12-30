@@ -1,6 +1,6 @@
 // Il mondo isolato di Filo si segna i suoi ascoltatori su finestra e documento: li rimette se la pagina si riscrive
 // (document.open) e consegna loro l'Esc prima degli script del sito (#859). Va installato prima di ogni altro ascoltatore.
-// Regole: patterns/un-documento-riscritto-non-spegne-filo.md e patterns/esc-chiude-prima-il-riquadro-aperto-poi-la-modalita.md.
+// Regole: patterns/esc-chiude-prima-il-riquadro-aperto-poi-la-modalita.md.
 
 // I segni che Filo tiene sulla radice (tema, moduli pronti); quelli dello zoom
 // descrivono una modalità che col documento vecchio si è chiusa.
@@ -133,9 +133,11 @@ module.exports = function tieniFiloNellaRiscrittura() {
       radice = nuova;
       rimetti();
       if (!nuova) return;
+      // La prima radice del caricamento non è una riscrittura: prima di lei non c'era un documento.
+      const daCapo = !!ultima && ultima !== nuova;
       ricopiaSegni(ultima, nuova);
       ultima = nuova;
-      for (const fn of dopo) { try { fn(); } catch (_) {} }
+      for (const fn of dopo) { try { fn({ daCapo }); } catch (_) {} }
     }).observe(document, { childList: true });
   } catch (_) {}
 

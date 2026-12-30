@@ -112,6 +112,10 @@ function creaCancello({ leggi, scrivi, soloOwner }) {
     return () => ascoltatori.delete(fn);
   }
 
+  // Chi entra o esce cambia «visibile» senza che l'interruttore si muova: da ogni porta, anche il rinnovo
+  // rifiutato e la sessione ricaricata, non solo dal menu del Profilo (#991.2).
+  if (typeof auth.suAccount === 'function') auth.suAccount(notificaSeCambia);
+
   return {
     SCADENZA_MS,
     stato,
@@ -121,8 +125,6 @@ function creaCancello({ leggi, scrivi, soloOwner }) {
     rileggiOra: () => rileggi(),
     impostaApertoATutti,
     suCambio,
-    // Chi è entrato o uscito cambia «visibile» senza che l'interruttore si muova.
-    accessoCambiato: () => notificaSeCambia(),
     _setAdesso: (fn) => { adesso = typeof fn === 'function' ? fn : () => Date.now(); },
   };
 }

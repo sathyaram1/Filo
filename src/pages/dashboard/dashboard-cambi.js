@@ -25,7 +25,7 @@
     const area = s.bolla.parentElement;
     if (!area) return;
     const spazio = s.bolla.getBoundingClientRect().top - area.getBoundingClientRect().top;
-    s.bolla.classList.toggle('dash-cambi-sotto', spazio < s.pop.offsetHeight + 16);
+    s.bolla.classList.toggle('dash-cambi-sotto', spazio < global.SN_PUNTI_FINESTRA.misura(s.pop).h + 16);
   }
 
   function crea(bolla) {
@@ -58,7 +58,11 @@
     const testo = document.createElement('span');
     testo.className = 'dash-cambi-frase';
     const frase = (v.frasi && v.frasi.length) ? v.frasi.join('; ') : 'era già così';
-    testo.textContent = v.annulla ? `rimesso com'era · ${frase}` : frase;
+    const prima = v.annulla ? 'rimesso com\'era · ' : '';
+    // I valori non di Filo nel loro riquadro, come nella riga del diario sotto (#2657).
+    const parti = v.frasi && v.frasi.length ? global.SN_ESITO.partiDellaRiga(v.frasiParti, frase) : null;
+    if (parti) global.SN_FILO_ATTESA.scriviAPezzi(testo, [prima, ...parti]);
+    else testo.textContent = `${prima}${frase}`;
     r.appendChild(testo);
     if (v.annullatoDa) {
       r.classList.add('dash-cambi-annullato');
@@ -73,7 +77,7 @@
       const stato = document.createElement('span');
       stato.className = 'dash-cambi-stato';
       stato.textContent = 'non si annulla';
-      stato.title = 'Il valore di prima è un segreto: Filo non lo conserva';
+      stato.title = v.perche || '';
       r.appendChild(stato);
     }
     return r;
@@ -91,7 +95,10 @@
       b.disabled = true;
       b.classList.add('dash-cambi-in-corso');
       const r = await esegui(s, id);
-      if (!r || !r.ok) {
+      if (r && r.rinuncia) {
+        b.disabled = false;
+        b.classList.remove('dash-cambi-in-corso');
+      } else if (!r || !r.ok) {
         b.disabled = false;
         b.classList.remove('dash-cambi-in-corso');
         b.textContent = 'non riuscito';
@@ -105,8 +112,41 @@
 
   // Annulla (o rifà) e ridisegna: la stessa cosa dal bottone della pastiglia e dal tasto destro.
   async function esegui(s, id) {
-    const r = await send({ type: MSG.CAMBI_ANNULLA, id });
+    const r = await annulla(id);
     if (r && r.ok) await aggiorna([s]);
+    return r;
+  }
+
+  // L'unico annullo delle pagine: rimettere com'era un cambio che stringeva quanto esce verso i modelli lo riallarga
+  // (#1589), e il main lo rifiuta finché non c'è la parola scritta. Detto no: `{ ok: false, rinuncia: true }`.
+  async function annulla(id) {
+    let r = null;
+    try { r = await send({ type: MSG.CAMBI_ANNULLA, id }); } catch (_) { r = null; }
+    if (r && r.error === 'conferma' && r.conferma) {
+      const C = global.SN_CONFIRM_UI;
+      const ok = C ? await C.confirmTyped(r.conferma).catch(() => false) : false;
+      if (!ok) return { ok: false, rinuncia: true };
+      try { r = await send({ type: MSG.CAMBI_ANNULLA, id, confermato: true }); } catch (_) { r = null; }
+    }
+    return r;
+  }
+
+  // Il fiocco di un nodo (#1374): gli stessi annulla e rifai della pastiglia, per i cambi del nodo. `daQui`: il blocco.
+  async function tiraCambi(daQui, ids, verso = 'annulla') {
+    const bolla = bollaUtenteDi(daQui);
+    const s = [...segni].find((x) => x.bolla === bolla);
+    if (!s) return { ok: false };
+    const vista = (id) => s.viste.get(id);
+    const da = (Array.isArray(ids) ? ids : []).map(vista).filter(Boolean)
+      .map((v) => (verso === 'annulla' ? (v.annullabile && !v.annullatoDa ? v.id : '') : (v.annullatoDa || '')))
+      .filter(Boolean);
+    if (!da.length) return { ok: false, error: 'niente da fare' };
+    let r = null;
+    for (const id of da) {
+      r = await annulla(id);
+      if (!r || !r.ok) break;
+    }
+    await aggiorna([s]).catch(() => {});
     return r;
   }
 
@@ -159,6 +199,12 @@
       const viste = ids.map((id) => s.viste.get(id));
       const annullata = viste.every((v) => v && v.annullatoDa);
       r.classList.toggle('dash-cambi-annullato', annullata);
+      // Il fiocco del nodo (#1374) legge lo stato della riga: sciolto se annullata, puntino se non si annulla.
+      const perFiocco = annullata ? 'annullato' : (viste.some((v) => !v || (v.annullabile && !v.annullatoDa)) ? 'annullabile' : 'fisso');
+      if (r.dataset.cambiStato !== perFiocco) {
+        r.dataset.cambiStato = perFiocco;
+        r.dispatchEvent(new CustomEvent('dash-cambi-stato', { bubbles: true }));
+      }
       let stato = r.querySelector('.dash-cambi-stato');
       if (annullata && !stato) {
         stato = document.createElement('span');
@@ -185,7 +231,7 @@
   }
 
   // `daQui`: la bolla dell'utente, o un elemento che le sta sotto (il blocco di attività del turno).
-  // `cambi`: gli id, o le voci { id, frase } che il main manda con l'azione.
+  // `cambi`: gli id, o le voci { id, frase, parti } che il main manda con l'azione.
   function segna(daQui, cambi) {
     const bolla = bollaUtenteDi(daQui);
     const voci = (Array.isArray(cambi) ? cambi : []).map((c) => (typeof c === 'string' ? { id: c } : c)).filter((c) => c && c.id);
@@ -197,7 +243,7 @@
       if (s.ids.includes(c.id)) continue;
       s.ids.push(c.id);
       // Subito la frase arrivata con l'azione; lo stato preciso arriva dal main un attimo dopo.
-      if (c.frase && !s.viste.has(c.id)) s.viste.set(c.id, { id: c.id, frasi: [c.frase], annullabile: true });
+      if (c.frase && !s.viste.has(c.id)) s.viste.set(c.id, { id: c.id, frasi: [c.frase], ...(c.parti ? { frasiParti: c.parti } : {}), annullabile: true });
     }
     disegna(s);
     aggiorna([s]).catch(() => {});
@@ -247,5 +293,5 @@
     });
   }
 
-  global.SN_DASH_CAMBI = { init, segna, aggiorna, fotografa, rimetti };
+  global.SN_DASH_CAMBI = { init, segna, aggiorna, fotografa, rimetti, annulla, tiraCambi };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -29,8 +29,8 @@ async function vistaFinta(page) {
     };
   }, Array.from({ length: 120 }, (_, i) => ({
     pseudonym: pseudo(i),
-    balance: { credits: 100 + i },
-    invitedBy: 'owner',
+    limiteUsd: 10,
+    usoSettimanaUsd: i % 10,
     createdAt: new Date(Date.UTC(2026, 8, 1) - i * 60_000).toISOString(),
   })));
 }
@@ -48,8 +48,8 @@ test('l’elenco delle persone dice quante sono, quali mostra e come vedere le a
   const ultima = () => bolle.locator('.dash-bubble-filo').last();
 
   await scrivi(page, '/users');
-  await expect(ultima()).toContainText('Persone con un portafoglio 1-50 di 120', { timeout: 8000 });
-  await expect(ultima()).toContainText(`• ${pseudo(0)} — 100 crediti, invitata da te`);
+  await expect(ultima()).toContainText('Persone con un posto 1-50 di 120', { timeout: 8000 });
+  await expect(ultima()).toContainText(`• ${pseudo(0)} — settimana 0%, limite 10 $`);
   await expect(ultima()).toContainText(pseudo(49));
   await expect(ultima()).not.toContainText(pseudo(50));
   await expect(ultima()).toContainText('/users altri');
@@ -57,12 +57,12 @@ test('l’elenco delle persone dice quante sono, quali mostra e come vedere le a
   await page.screenshot({ path: 'tests/.shots/679-utenti-prima-pagina.png', fullPage: false });
 
   await scrivi(page, '/users altri');
-  await expect(ultima()).toContainText('Persone con un portafoglio 51-100 di 120', { timeout: 8000 });
+  await expect(ultima()).toContainText('Persone con un posto 51-100 di 120', { timeout: 8000 });
   await expect(ultima()).toContainText(pseudo(50));
 
   await scrivi(page, '/users altri');
-  await expect(ultima()).toContainText('Persone con un portafoglio 101-120 di 120', { timeout: 8000 });
-  await expect(ultima()).toContainText(`• ${pseudo(119)} — 219 crediti`);
+  await expect(ultima()).toContainText('Persone con un posto 101-120 di 120', { timeout: 8000 });
+  await expect(ultima()).toContainText(`• ${pseudo(119)} — settimana 90%, limite 10 $`);
   await expect(ultima()).not.toContainText('/users altri');
   await page.screenshot({ path: 'tests/.shots/679-utenti-ultima-pagina.png', fullPage: false });
 
@@ -80,7 +80,7 @@ test('scrivendo l’inizio dello pseudonimo dopo /users si vede quella persona s
   const ultima = () => bolle.locator('.dash-bubble-filo').last();
 
   await scrivi(page, `/users ${pseudo(99).slice(0, 6).toUpperCase()}`);
-  await expect(ultima()).toContainText(`${pseudo(99)} — 199 crediti`, { timeout: 8000 });
+  await expect(ultima()).toContainText(`${pseudo(99)} — settimana 90%, limite 10 $`, { timeout: 8000 });
   await expect(ultima()).toContainText('Trovata:');
   await expect(bolle).not.toContainText(pseudo(0));
   await page.screenshot({ path: 'tests/.shots/679-3-utenti-cerca.png', fullPage: false });

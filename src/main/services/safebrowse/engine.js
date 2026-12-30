@@ -7,6 +7,8 @@
 const { normalize } = require('./normalize');
 const { isWhitelisted, hostedPlatform, pagePath } = require('./whitelist');
 const { localSignals } = require('./signals');
+const { legitBrandOf, dominioUfficiale } = require('./brands');
+const { esente } = require('./piuVisitati');
 
 const ESE = globalThis.SN_ESEGUIBILI || (require('../../../shared/eseguibili.js'), globalThis.SN_ESEGUIBILI);
 
@@ -53,30 +55,53 @@ function nomeFile(n) {
   return v.length > 60 ? `${v.slice(0, 36)}…${v.slice(-20)}` : v;
 }
 
+// Il corpo dell'avviso è a pezzi: stringhe di Filo e { citazione } per il nome scelto da chi serve il file, che
+// l'avviso disegna nel suo riquadro. Fra virgolette il nome le chiudeva da sé e continuava come parola di Filo (#592.25).
+function frase(...pezzi) {
+  const out = [];
+  for (const p of pezzi.flat(Infinity)) {
+    if (p == null || p === '') continue;
+    if (typeof p === 'string' && typeof out[out.length - 1] === 'string') out[out.length - 1] += p;
+    else out.push(p);
+  }
+  return out;
+}
+const nome = (n) => ({ citazione: nomeFile(n) });
+// Il testo piatto, per chi legge l'avviso come testo (il confronto fra due verdetti, la segnalazione di un falso allarme).
+const piatto = (parti) => parti.map((p) => (typeof p === 'string' ? p : `«${p.citazione}»`)).join('');
+function conMaiuscola(parti) {
+  const [primo, ...resto] = parti;
+  return typeof primo === 'string' ? [primo.replace(/^./, (c) => c.toUpperCase()), ...resto] : parti;
+}
+function messaggio(title, parti) {
+  const p = frase(parti);
+  return { title, body: piatto(p), ...(p.some((x) => typeof x !== 'string') ? { parti: p } : {}) };
+}
+
 // I segnali che non dipendono da chi è il sito: `sola` apre l'avviso, `coda` si mette in fila ai fatti di un'impersonazione.
 function fattiPagina({ dom, autoDl, doubleExt, insecureForm }) {
   const out = [];
-  const travestito = (n) => `«${nomeFile(n)}», che sembra un documento ma è un programma`;
+  const travestito = (n) => [nome(n), ', che sembra un documento ma è un programma'];
   const stesso = !!(autoDl && doubleExt && doubleExt.where === 'download' && doubleExt.name === autoDl.name);
   if (autoDl) {
-    const cosa = stesso ? travestito(autoDl.name) : `un programma${autoDl.name ? ` («${nomeFile(autoDl.name)}»)` : ''}`;
+    const cosa = stesso ? travestito(autoDl.name) : ['un programma', autoDl.name ? [' ', nome(autoDl.name)] : []];
     out.push({
       titolo: 'Scaricamento partito da solo',
-      sola: `Questa pagina di ${dom} ha avviato da sola lo scaricamento di ${cosa}.`,
-      coda: `la pagina ha avviato da sola lo scaricamento di ${cosa}`,
+      sola: frase(`Questa pagina di ${dom} ha avviato da sola lo scaricamento di `, cosa, '.'),
+      coda: frase('la pagina ha avviato da sola lo scaricamento di ', cosa),
     });
   }
   if (doubleExt && !stesso) {
     const t = travestito(doubleExt.name);
     out.push(doubleExt.where === 'url'
-      ? { titolo: 'File travestito', sola: `Il link porta a «${nomeFile(doubleExt.name)}»: sembra un documento, ma è un programma che si avvia sul computer.`, coda: `il link porta a ${t}` }
-      : { titolo: 'Programma travestito da documento', sola: `Questa pagina di ${dom} ti fa scaricare ${t}.`, coda: `la pagina ti fa scaricare ${t}` });
+      ? { titolo: 'File travestito', sola: frase('Il link porta a ', nome(doubleExt.name), ': sembra un documento, ma è un programma che si avvia sul computer.'), coda: frase('il link porta a ', t) }
+      : { titolo: 'Programma travestito da documento', sola: frase(`Questa pagina di ${dom} ti fa scaricare `, t, '.'), coda: frase('la pagina ti fa scaricare ', t) });
   }
   if (insecureForm) {
     out.push({
       titolo: 'Dati in chiaro',
-      sola: `I dati che scrivi qui viaggiano in chiaro: il modulo di ${dom} li manda a un indirizzo non cifrato.`,
-      coda: 'i dati che scrivi qui viaggiano in chiaro',
+      sola: [`I dati che scrivi qui viaggiano in chiaro: il modulo di ${dom} li manda a un indirizzo non cifrato.`],
+      coda: ['i dati che scrivi qui viaggiano in chiaro'],
     });
   }
   return out;
@@ -104,29 +129,22 @@ function buildMessage({ level, norm, gsb, imp, ageDays, cert, hasPassword, hasPa
   if (hasPassword) facts.push('ti sta chiedendo la password');
   else if (hasPayment) facts.push('ti chiede i dati di pagamento');
   if (sandboxBad) facts.push('analizzato in isolamento, mostra comportamento ingannevole');
-  const tail = facts.length ? (', ' + joinIt(facts) + '.') : '.';
+  const tail = facts.length ? frase(', ', joinIt(facts), '.') : ['.'];
 
   // 2) Impersonazione stretta (e typo su brand corto quando un altro segnale conferma).
   const somiglianzaSola = imp && imp.kind === 'weak_typo' && level !== 'pericoloso';
   if (imp && imp.kind !== 'broad_impersonation' && !somiglianzaSola) {
-    return {
-      title: `Attenzione: questo non è ${imp.brand.display}`,
-      body: `Questo non è ${imp.brand.display}. Il dominio è ${dom}${tail}`,
-    };
+    return messaggio(`Attenzione: questo non è ${imp.brand.display}`, [`Questo non è ${imp.brand.display}. Il dominio è ${dom}`, tail]);
   }
   // 2bis) Solo somiglianza: accusare un sito vero di essere un falso sarebbe peggio del rischio (#728).
   if (somiglianzaSola) {
-    return {
-      title: `${imp.brand.display}? Controlla l'indirizzo`,
-      body: `${dom} assomiglia all'indirizzo di ${imp.brand.display}, ma non è un suo indirizzo ufficiale${tail}`,
-    };
+    return messaggio(`${imp.brand.display}? Controlla l'indirizzo`,
+      [`${dom} assomiglia all'indirizzo di ${imp.brand.display}, ma non è un suo indirizzo ufficiale`, tail]);
   }
   // 3) Impersonazione larga.
   if (imp && imp.kind === 'broad_impersonation') {
-    return {
-      title: `${imp.brand.display}? Controlla l'indirizzo`,
-      body: `${dom} usa il nome "${imp.brand.display}" ma non è un indirizzo ufficiale di ${imp.brand.display}${tail}`,
-    };
+    return messaggio(`${imp.brand.display}? Controlla l'indirizzo`,
+      [`${dom} usa il nome "${imp.brand.display}" ma non è un indirizzo ufficiale di ${imp.brand.display}`, tail]);
   }
   // 4) Un file o un modulo della pagina: dice cosa sta succedendo, gli altri fatti seguono.
   if (pagina.length) {
@@ -138,8 +156,8 @@ function buildMessage({ level, norm, gsb, imp, ageDays, cert, hasPassword, hasPa
     if (hasPassword) altri.push('la pagina ti chiede la password');
     else if (hasPayment) altri.push('la pagina ti chiede i dati di pagamento');
     if (sandboxBad) altri.push('aperta in isolamento, mostra un comportamento ingannevole');
-    const seguito = altri.length ? ` ${joinIt(altri).replace(/^./, (c) => c.toUpperCase())}.` : '';
-    return { title: prima.titolo, body: prima.sola + seguito };
+    const seguito = altri.length ? [' ', conMaiuscola(joinIt(altri)), '.'] : [];
+    return messaggio(prima.titolo, [prima.sola, seguito]);
   }
   // 5) Solo segnali non legati all'identità.
   if (certBad) {
@@ -154,9 +172,12 @@ function buildMessage({ level, norm, gsb, imp, ageDays, cert, hasPassword, hasPa
   return { title: 'Sito potenzialmente sospetto', body: `Fai attenzione su ${dom}.` };
 }
 
+// Elenco «a, b e c» di frasi o di pezzi: torna pezzi.
 function joinIt(arr) {
-  if (arr.length <= 1) return arr.join('');
-  return arr.slice(0, -1).join(', ') + ' e ' + arr[arr.length - 1];
+  if (arr.length <= 1) return frase(arr);
+  const out = [];
+  arr.forEach((x, i) => { out.push(i === 0 ? '' : i === arr.length - 1 ? ' e ' : ', ', x); });
+  return frase(out);
 }
 
 // Valutazione completa. `asyncData` opzionale: { gsb, ageDays, cert, ctAgeDays, sandbox, llm }. `ctx` opzionale: gli
@@ -206,6 +227,8 @@ function evaluate(url, ctx = {}, asyncData = {}) {
   const fileRisk = !!(doubleExt || autoDl);
   const sensitive = hasPassword || hasPayment;
   const fatti = { autoDl, doubleExt, insecureForm };
+  const file = segnaliDeiFile(doubleExt, autoDl);
+  // `diPagina`: l'avviso parla di cosa fa la pagina (un file, un modulo), non di chi è il sito; la fiducia nel sito (#967) non lo tace.
 
   // La whitelist certifica l'IDENTITÀ: niente impersonazione/LLM. Restano i controlli indipendenti dal contenuto:
   // certificato, file della pagina, modulo in chiaro.
@@ -215,7 +238,7 @@ function evaluate(url, ctx = {}, asyncData = {}) {
     const message = buildMessage({ level, norm, cert, hasPassword, hasPayment, ...fatti });
     return {
       level, reasons: reasons.concat(certBad ? ['cert_' + cert.status] : [], ['whitelisted']),
-      norm, message, cert, needsLlm: false, whitelisted, scope,
+      norm, message, cert, needsLlm: false, whitelisted, scope, diPagina: fileRisk || insecureForm, file,
     };
   }
 
@@ -232,13 +255,14 @@ function evaluate(url, ctx = {}, asyncData = {}) {
     return {
       level: 'pericoloso',
       reasons: reasons.concat(young ? ['young_domain'] : [], certBad ? ['cert_' + cert.status] : [], sandboxBad ? ['sandbox_dangerous'] : []),
-      norm, message, imp, ageDays, cert, needsLlm: false, whitelisted, hosted, scope,
+      norm, message, imp, ageDays, cert, needsLlm: false, whitelisted, hosted, scope, file,
     };
   }
 
   const llmSus = llm && llm.suspicious;
   const impSus = weakTypo || broad;
-  const suspectTriggers = !!(impSus || young || certBad || (sigs.some((s) => s.kind === 'insecure_transport') && sensitive) || fileRisk || insecureForm || sandboxSus || llmSus);
+  const salti = troppiSalti(ctx) ? Math.floor(Number(ctx.salti)) : 0;
+  const suspectTriggers = !!(impSus || young || certBad || (sigs.some((s) => s.kind === 'insecure_transport') && sensitive) || fileRisk || insecureForm || sandboxSus || llmSus || salti);
   if (suspectTriggers) {
     let message = buildMessage({ level: 'sospetto', norm, imp: impSus, ageDays: young ? ageDays : null, cert, hasPassword, hasPayment, sandbox, hosted, ...fatti });
     // Su una pagina ospitata il dominio è della piattaforma: nominarlo farebbe credere che la pagina sia sua.
@@ -248,14 +272,21 @@ function evaluate(url, ctx = {}, asyncData = {}) {
         body: `Questa pagina è su ${hosted}, dove chiunque può pubblicare: non l'ha scritta chi gestisce ${norm.hostUnicode || norm.host}.`,
       };
     }
+    if (salti && !impSus && !certBad && !fileRisk && !insecureForm) {
+      message = {
+        title: 'Arrivata dopo troppi salti',
+        body: `Prima di arrivare qui la scheda ha cambiato pagina da sola ${salti} volte di fila, senza un tuo clic: è un trucco usato per nascondere dove porta un link.`,
+      };
+    }
     // LLM rinforza il testo se ha una motivazione fissa.
-    if (llmSus && llm.reason && !impSus && !young && !certBad) {
-      message.body = `${message.body} ${llm.reason}`.trim();
+    if (llmSus && llm.reason && !impSus && !young && !certBad && !salti) {
+      message = message.parti ? messaggio(message.title, [message.parti, ` ${llm.reason}`]) : { ...message, body: `${message.body} ${llm.reason}`.trim() };
     }
     return {
       level: 'sospetto',
       reasons: reasons.concat(young ? ['young_domain'] : [], certBad ? ['cert_' + cert.status] : [], llmSus ? ['llm'] : []),
-      norm, message, imp: impSus, ageDays, cert, needsLlm: false, whitelisted, hosted, scope,
+      norm, message, imp: impSus, ageDays, cert, needsLlm: false, whitelisted, hosted, scope, diPagina: fileRisk || insecureForm, file,
+      ...(salti ? { salti } : {}),
     };
   }
 
@@ -273,4 +304,113 @@ function checkSync(url, ctx = {}) {
   return evaluate(url, ctx, {});
 }
 
-module.exports = { evaluate, checkSync, buildMessage, agePhrase, gsbText, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS };
+// #1310 — Salti automatici di fila nella stessa scheda (`ctx.salti`, contati da tabSafebrowse.js): oltre la soglia la
+// pagina d'arrivo è sospetta senza giudizio del modello. Larga di proposito: un accesso SSO rimbalza 3-5 volte.
+const SALTI_SOSPETTI = 10;
+const troppiSalti = (ctx) => Number(ctx && ctx.salti) > SALTI_SOSPETTI;
+
+// I segnali di cui parla un avviso: chiuderlo li tace, uno nuovo dello stesso sito avvisa ancora (#1308). Il trasporto
+// http e il campo password sono rinforzi che la pagina aperta aggiunge al verdetto del link (un «confermo» li copre già),
+// e le voci di servizio non sono segnali. Età del dominio, certificato e giudizio AI arrivano anche dopo il clic su
+// «Continua»: dicono di più sul sito, non un fatto nuovo della pagina, e non riaprono l'avviso chiuso (#1809 r1).
+// Senza altro resta il sito (`SOLO_SITO`, non un motivo).
+const NON_SEGNALI = new Set(['insecure_transport', 'sensitive_input', 'whitelisted', 'clean', 'link', 'unparsable', 'local_host',
+  'young_domain', 'llm']);
+const SOLO_SITO = 'sito';
+// Un file travestito o partito da solo è un segnale col suo nome (#965.2): la conferma di un file non vale per un altro,
+// e quella data al sito intero non copre un file travestito (`eTravestito`, tabSafebrowse.js giaChiuso). Chi chiede se
+// un segnale è di un file lo chiede a `eDiFile`: l'elenco è questo solo.
+const SEGNALI_DI_FILE = ['double_extension', 'auto_download'];
+const SEGNALE_SALTI = 'salti';
+const eTravestito = (s) => String(s).startsWith('double_extension:');
+const eDiFile = (s) => SEGNALI_DI_FILE.some((k) => String(s).startsWith(k + ':'));
+function segnaliDeiFile(doubleExt, autoDl) {
+  const chiave = (n) => (typeof n === 'string' ? ESE.nomeVero(n).trim().toLowerCase() : '');
+  const out = [];
+  if (doubleExt) out.push(`double_extension:${chiave(doubleExt.name)}`);
+  if (autoDl) out.push(`auto_download:${chiave(autoDl.name)}`);
+  return out;
+}
+function segnaliDi(verdict) {
+  const file = (verdict && Array.isArray(verdict.file)) ? verdict.file.filter((f) => typeof f === 'string') : [];
+  const s = [...new Set(((verdict && verdict.reasons) || [])
+    .filter((r) => typeof r === 'string' && !NON_SEGNALI.has(r) && !r.startsWith('cert_'))
+    .flatMap((r) => {
+      if (!SEGNALI_DI_FILE.includes(r)) return [r];
+      const suoi = file.filter((f) => f.startsWith(r + ':'));
+      return suoi.length ? suoi : [`${r}:`];
+    }))];
+  // I salti di fila (#1310) non sono un motivo del motore, che i contatori conoscono: l'avviso ne parla, e chiuderlo li tace.
+  if (verdict && verdict.salti) s.push(SEGNALE_SALTI);
+  return s.length ? s : [SOLO_SITO];
+}
+
+// Il marchio che l'indirizzo imita, dal solo indirizzo: è il giudizio dell'avviso all'apertura, e lo chiede
+// anche il menu dei link (#725.8), così la stessa pagina non è sospetta per uno e pulita per l'altro.
+function imitazione(url) {
+  const v = evaluate(url);
+  if (!v.imp) return null;
+  const n = v.norm;
+  const somiglia = v.imp.reason === 'typo' || v.imp.reason === 'confusable';
+  const straniero = /[^\x00-\x7f]/.test(v.imp.sld || '');
+  return {
+    somiglia, straniero, grave: v.level === 'pericoloso', brand: v.imp.brand, reason: v.imp.reason, publicSuffix: n.publicSuffix,
+    dove: n.registrableUnicode || n.registrable,
+  };
+}
+
+// Il sito che un pezzo d'indirizzo nomina (www.paypal.com prima della chiocciola, #725.8): il dominio, o l'indirizzo
+// ufficiale intero che lo riconosce (amazon.com.be), col marchio; `vero` se è un sito che esiste davvero (un marchio o
+// uno dei più visitati). Nulla se non nomina un sito.
+function sitoNominato(url) {
+  const n = normalize(url);
+  if (!n || !n.ok || n.isIp || n.single || n.suffixOnly || !n.registrable) return null;
+  const ufficiale = dominioUfficiale(n.registrable, n.host);
+  const brand = ufficiale ? legitBrandOf(ufficiale) : null;
+  return {
+    registrable: n.registrable, dove: ufficiale || n.registrableUnicode || n.registrable, brand, vero: !!brand || esente(n),
+  };
+}
+
+// https://www.paypal.com@altro.net si legge come il sito vero, ma porta a quello dopo la chiocciola: la sola regola per il
+// tasto destro e il clic (#1816). Conta il nome con cui il pezzo comincia: una seconda chiocciola in codice
+// (www.poste.it%40x.net@altro.net) non lo sposta. Torna il sito nominato (`sito`, `brand`) o il marchio che imita (`imp`).
+function primaDellaChiocciola(url) {
+  let u;
+  try { u = new URL(String(url)); } catch (_) { return null; }
+  if (!u.username && !u.password) return null;
+  const arrivo = sitoNominato(u.href);
+  const dove = arrivo ? arrivo.dove : u.hostname;
+  for (const prima of [u.username, u.password]) {
+    let testo = prima || '';
+    try { testo = decodeURIComponent(testo); } catch (_) {}
+    const nome = testo.replace(/^[a-z]+:\/\//i, '').match(/^[^@:/?#\\\s%]+/);
+    if (!nome) continue;
+    // Un nome senza punto (secure-paypal@altro.net) si giudica come il nome di un sito qualunque.
+    const come = 'https://' + nome[0] + (nome[0].includes('.') ? '' : '.invalid');
+    const nominato = sitoNominato(come);
+    if (!nominato || (arrivo && arrivo.dove === nominato.dove)) continue;
+    if (nominato.vero) return { sito: nominato.dove, brand: nominato.brand, dove, grave: true };
+    const imp = imitazione(come);
+    if (imp) return { imp, dove, grave: !!imp.grave || imp.straniero };
+  }
+  return null;
+}
+
+// Il verdetto del clic per un link col nome di un altro sito prima della «@», con le parole dell'avviso.
+function verdettoChiocciola(url) {
+  const c = primaDellaChiocciola(url);
+  if (!c) return null;
+  const chi = c.brand ? c.brand.display : c.imp ? c.imp.brand.display : c.sito;
+  const nome = c.sito ? ` con ${c.sito}` : ` con un nome che ricorda ${chi}`;
+  const body = `Il link comincia${nome}, ma porta ${/^a/i.test(c.dove) ? 'ad' : 'a'} ${c.dove}.`;
+  const message = { title: c.grave ? `Attenzione: questo non è ${chi}` : `${chi}? Controlla l'indirizzo`, body };
+  // I motivi sono quelli di un'imitazione: i contatori della sicurezza li conoscono già.
+  return { level: c.grave ? 'pericoloso' : 'sospetto', reasons: [c.grave ? 'strict_impersonation' : 'broad_impersonation'], message, scope: c.dove };
+}
+
+module.exports = {
+  evaluate, checkSync, imitazione, sitoNominato, primaDellaChiocciola, verdettoChiocciola, buildMessage, agePhrase, gsbText,
+  segnaliDi, eTravestito, eDiFile,
+  SEGNALI_DI_FILE, troppiSalti, SALTI_SOSPETTI, SOLO_SITO, YOUNG_DOMAIN_DAYS, VERY_YOUNG_DOMAIN_DAYS,
+};

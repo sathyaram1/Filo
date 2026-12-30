@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../src/shared/chatArchive.js';
+import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 
 const CA = globalThis.SN_CHAT_ARCHIVE;
 const X = CA.CHAT_CANCELLATA;
@@ -60,4 +61,54 @@ test('la trascrizione di una chat lunga, tagliata in mezzo, perde il testo anche
   assert.match(trascrizione, /omessa/);
   const redatta = CA.redigiChat(trascrizione, CA.formeDaDimenticare(messaggi.map((m) => m.text)));
   assert.ok(!/padre|dispiace/.test(redatta), redatta);
+});
+
+// Il filtro grezzo della Cronologia AI (#1259) scarta una riga senza leggerla: se scartasse una copia che il confronto
+// fine riconosce, quel testo resterebbe su disco. Ogni copia riconosciuta, scritta come riga JSON (anche annidata),
+// passa il filtro.
+test('ogni copia che il confronto fine riconosce passa il filtro grezzo, scritta come JSON anche annidato', () => {
+  const messaggi = [
+    'La mia diagnosi è "seria"\nche faccio?',
+    'Ho ricevuto i risultati delle analisi e vorrei capire cosa significano. '.repeat(5),
+    'ok',
+    'Il giorno in cui mio padre è stato male\n\n- primo\t punto\\ con barra',
+    '🙂 emoji in testa, poi parole che continuano abbastanza a lungo da superare il seme',
+  ];
+  const forme = CA.formeDaDimenticare(messaggi);
+  const passa = CA.filtroGrezzo(forme);
+  const copie = [];
+  for (const m of messaggi) {
+    const piatto = m.replace(/\s+/g, ' ');
+    copie.push(m, piatto, `\n ${m} \t`, `Domanda: ${piatto.slice(0, 40)}…`, `…${piatto.slice(-40)}`, { text: m },
+      JSON.stringify({ messages: [{ content: m }] }), [{ role: 'user', content: m }]);
+  }
+  let riconosciute = 0;
+  for (const c of copie) {
+    if (!CA.riguardaChat(c, forme)) continue;
+    riconosciute++;
+    for (const riga of [JSON.stringify({ r: { input: c } }), JSON.stringify({ r: { input: JSON.stringify(c) } })]) {
+      assert.ok(passa(riga), `scartata: ${riga.slice(0, 120)}`);
+    }
+  }
+  assert.ok(riconosciute > 20);
+  // Le righe di altre conversazioni non passano, nemmeno quando contengono la parola corta dentro una frase.
+  for (const altra of ['un’altra chat sul Barocco', 'ho detto ok a tutti', 'okay, si parte']) {
+    assert.equal(passa(JSON.stringify({ r: { input: { userMessage: altra } } })), false, altra);
+  }
+  // Una forma senza caratteri utili non dà un filtro: allora non si scarta niente.
+  assert.equal(CA.filtroGrezzo(CA.formeDaDimenticare(['" " "  "" "'])), null);
+});
+
+// #1259: la ripulitura cede il passo fra una voce e l'altra, non dentro una: una voce con un documento letto in chat
+// (centinaia di KB in un messaggio) deve togliere il testo in pochi millisecondi, non in secondi.
+test('il testo di una chat si toglie in fretta anche da una copia di 600 KB, col documento letto nello stesso messaggio', () => {
+  const messaggio = 'Messaggio OMEGA1Z della chat sul contratto, con qualche parola in più per essere riconoscibile.';
+  const forme = CA.formeDaDimenticare([messaggio, 'ok', 'Risposta breve del modello alla domanda sul contratto.']);
+  const documento = 'Articolo del contratto di locazione,\n  con le sue clausole e le eccezioni previste. '.repeat(7500);
+  const copia = { threadMessages: [{ role: 'user', content: `${messaggio}\n\n[file letto]\n${documento}` }], pageText: documento };
+  let via = null;
+  const c = costoInUnita(() => { assert.ok(CA.riguardaChat(copia, forme)); via = CA.redigiChat(copia, forme); }, { tetto: 40 });
+  assert.ok(!JSON.stringify(via).includes('OMEGA1Z'));
+  assert.equal(via.pageText, documento);
+  assert.ok(c.entro, c.come);
 });

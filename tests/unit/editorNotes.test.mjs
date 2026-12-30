@@ -204,3 +204,11 @@ test('MIGRAZIONE: una data illeggibile non finisce nel file come "Invalid Date"'
   assert.ok(!/Invalid/i.test(txt), txt);
   assert.match(txt, /x/);
 });
+
+// #2389.1 — la stessa regola fa i paragrafi degli appunti e della bozza del campo della home: righe ripulite, a capo
+// di Windows, del vecchio Mac e di Linux uguali, le righe vuote restano paragrafi vuoti.
+test('il testo diventa paragrafi una riga per paragrafo, qualunque a capo', () => {
+  const testi = (t) => NOTES.textToParagraphs(t).map((p) => (p.content[0] ? p.content[0].text : ''));
+  assert.deepEqual(testi('  Caro condominio,\r\n\r\n\tvi scrivo\rSaluti\n'), ['Caro condominio,', '', 'vi scrivo', 'Saluti', '']);
+  assert.deepEqual(testi(''), ['']);
+});

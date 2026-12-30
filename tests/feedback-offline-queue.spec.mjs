@@ -67,12 +67,12 @@ test('offline: il box si chiude subito e il feedback parte quando torna la rete'
   const queued = await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.size());
   expect(queued, 'il feedback deve restare in coda finché non c\'è rete').toBeGreaterThan(0);
 
-  // 3) La connessione torna → un flush lo consegna e svuota la coda.
-  const drained = await app.evaluate(async () => {
+  // 3) La connessione torna → un flush lo consegna e svuota la coda. La rilettura prima dell'invio (#1403) tiene la voce
+  // finché non ha finito, e ora non ferma più il processo intanto (#2844): il flush si ripete fino a lì.
+  await expect.poll(() => app.evaluate(async () => {
     globalThis.__fbTest.online = true;
     return await globalThis.SN_FEEDBACK_OUTBOX.flush();
-  });
-  expect(drained, 'con la rete la coda si svuota').toBe(true);
+  }), { message: 'con la rete la coda si svuota', timeout: 15_000 }).toBe(true);
 
   const sizeAfter = await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.size());
   expect(sizeAfter, 'niente più feedback in coda').toBe(0);

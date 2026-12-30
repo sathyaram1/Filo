@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il disegno nasce da assets/icons/filo-logo.svg: scripts/rigenera-icone.mjs. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/fondo_icona" />
+    <foreground android:drawable="@drawable/icona_filo" />
+</adaptive-icon>

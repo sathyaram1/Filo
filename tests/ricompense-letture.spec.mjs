@@ -7,7 +7,7 @@
 // per persona, e il numero cresce da solo a ogni fix che esce.
 //
 // COSA ASSERISCE: chi ha mandato una segnalazione chiusa riceve lo stesso il
-// suo annuncio e i suoi crediti — e per saperlo Filo ha chiesto al server SOLO
+// suo annuncio — e per saperlo Filo ha chiesto al server SOLO
 // le proprie schede, non la bacheca. Dieci aperture della home dopo, di letture
 // non ne sono partite altre.
 
@@ -22,12 +22,6 @@ const QUANTE = 300;
 async function database(app, { clientId, quante, mie }) {
   return app.evaluate(async (_electron, { clientId, quante, mie }) => {
     await globalThis.chrome.storage.local.set({ sn_feedback_client_id: clientId });
-    const fresh = globalThis.SN_CREDITS.freshState();
-    // Isola la ricompensa di risoluzione dal bonus giornaliero del feedback
-    // autonomo, che altrimenti sporcherebbe il saldo atteso.
-    fresh.lastAutoFeedbackBonusDate = globalThis.SN_CREDITS.dateKey();
-    await globalThis.SN_CREDITS.writeState(fresh);
-
     const H = globalThis.SN_FEEDBACK_CLIENT_ID_HASH;
     const mioHash = await H.hashClientId(clientId);
     const schede = [];
@@ -69,9 +63,8 @@ async function database(app, { clientId, quante, mie }) {
 }
 
 const conta = (app) => app.evaluate(() => globalThis.__conta);
-const saldo = (app) => app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance);
 
-test('dieci aperture della home: la ricompensa arriva, la bacheca non si scarica mai', async ({ app, openTab }) => {
+test('dieci aperture della home: il grazie arriva, la bacheca non si scarica mai', async ({ app, openTab }) => {
   const page = await openTab('filo://newtab/');
   await page.waitForLoadState('domcontentloaded');
   await page.waitForTimeout(500); // lascia esaurire l'init senza clientId
@@ -86,11 +79,10 @@ test('dieci aperture della home: la ricompensa arriva, la bacheca non si scarica
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
 
-  // La ricompensa DOVUTA compare, con la sua frase e i suoi crediti.
+  // Il grazie dovuto compare, con la sua frase.
   await expect(page.locator('#thanksOverlay')).toBeVisible();
   await expect(page.locator('.dash-thanks-item-title')).toHaveText('#8 Fix numero 7');
   await expect(page.locator('.dash-thanks-item-body')).toHaveText('Sistemato il numero 7.');
-  await expect.poll(() => saldo(app)).toBe(1050);
   await page.locator('.dash-recap-done').click();
 
   const dopoIlPrimo = await conta(app);
@@ -108,7 +100,7 @@ test('dieci aperture della home: la ricompensa arriva, la bacheca non si scarica
   const dopoDieci = await conta(app);
   expect(dopoDieci.documenti).toBe(1);
   expect(dopoDieci.complete).toBe(0);
-  expect(await saldo(app)).toBe(1050); // niente doppio premio
+  await expect(page.locator('#thanksOverlay')).toHaveCount(0); // detto una volta sola
 });
 
 test('chi non ha mai segnalato non chiede niente al server', async ({ app, openTab }) => {

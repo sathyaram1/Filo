@@ -8,7 +8,7 @@ const SHA = 'a1b2c3d4'.repeat(5);
 
 const MODELLI = {
   sanitizer: 'flash', judge1: 'flash, flash-or', judge2: 'flash', judge3: 'flash',
-  judgeDynamic: 'flash', judgeRedTeam: 'flash', judgePriority: 'flash', manageSearch: 'flash',
+  judgeDynamic: 'flash', judgeRedTeam: 'flash', judgeDesign: 'flash', manageSearch: 'flash',
   judgeRegistry: { flash: { model: 'deepseek/deepseek-v4-flash' }, 'flash-or': { model: 'deepseek/deepseek-v4-pro' } },
   openrouterKeyPresent: true, judgeTimeoutMs: 60000,
 };
@@ -40,7 +40,7 @@ async function apri(app, openTab, { admin = true, recent = STORIA.slice(0, 6), p
       if (t === 'support_models_get') return { ok: true, models: cfg.modelli };
       if (t === 'merge_approvals_get') return { ok: true, pending: [], failed: [], recent: cfg.recent, preapproved: cfg.preapproved, ttlMs: 7 * 864e5 };
       if (t === 'automation_get') return { ok: true, enabled: true, routinesEnabled: true, autoApprove: {} };
-      if (t === 'automation_caps_get') return { ok: true, cap3: 3, cap2: 2, cap1: 1, cap0: 0, fixInstructions: '', giroStretto: true };
+      if (t === 'automation_caps_get') return { ok: true, cap3: 3, cap2: 2, cap1: 1, fixInstructions: '', giroStretto: true };
       if (t === 'automation_sessions_get') return { ok: true, letto: true, maxSessions: 4, priorityAccount: '', accountAOff: false, accountBOff: false };
       return orig(msg);
     };

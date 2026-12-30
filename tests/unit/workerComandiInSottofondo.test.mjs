@@ -1,0 +1,77 @@
+// Il «primo piano» è del lancio del worker, non dei suoi comandi (#1914): il ruolo gli chiede finish:check in sottofondo,
+// e un prompt che glielo vietasse metterebbe due regole che non si rispettano insieme.
+
+import '../helpers/senzaSessione.mjs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RADICE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const leggi = (...p) => readFileSync(join(RADICE, ...p), 'utf8').replace(/\r\n/g, '\n');
+const una = (s) => s.replace(/\s+/g, ' ');
+
+test('ogni worker sa dalla sua definizione che i comandi lunghi vanno in sottofondo, qualunque cosa dica il prompt', () => {
+  for (const nome of ['routine-worker', 'routine-nuovo-lavoro', 'routine-secaudit']) {
+    const corpo = una(leggi('.claude', 'agents', `${nome}.md`).split(/^---$/m).slice(2).join('---'));
+    assert.match(corpo, /quelli lunghi in sottofondo, anche se il prompt dice altro/, nome);
+    assert.match(corpo, /il «primo piano» vale per il tuo lancio, non per i tuoi comandi/, nome);
+    // #3106: un «non lanciare altri agenti» nel prompt faceva negare la lettura del diff chiesta dal ruolo.
+    assert.match(corpo, /Lo stesso per i sotto-agenti che il ruolo ti chiede di lanciare/, nome);
+  }
+});
+
+// In cloud un'attesa scritta nella shell (#1685) e un file scritto da un interprete o da un heredoc (#1563) chiedono un
+// permesso che nessuno approva, e il worker muore in silenzio: nessun testo che un agente riceve li propone, li nomina
+// solo la regola che li vieta.
+// `timeout N <comando>` sì, «(timeout 90 s)» no: è il parametro della chiamata Bash, che va bene.
+const ATTESE = [/\bsleep\b/, /\btail\s+--pid/, /\buntil\b/, /\btimeout\s+\d+\s+(?:-|[a-z]{2,}\b)/];
+const SCRITTURE = [/\b(?:python3?|perl|ruby)\s+(?:-\s*<<|-[cei]\b)/, /\bnode\s+-e\b/, /\bsed\s+-i\b/, /\bcat\s*>/, /<<-?\s*['"]?\w+['"]?\s*>/];
+const REGOLA_ATTESE = /Mai `sleep`, cicli o `tail --pid`/;
+const REGOLA_FILE = /Mai dalla shell \(`sed -i`/;
+const REGOLA_CLAUDE = /attese nella shell \(`sleep`, cicli `until`\)/;
+
+function superfici() {
+  const ruoli = join(RADICE, 'routines', 'roles');
+  const agenti = join(RADICE, '.claude', 'agents');
+  return [
+    ...readdirSync(ruoli).filter((n) => n.endsWith('.md')).map((n) => [n, leggi('routines', 'roles', n)]),
+    // La testa degli agenti sono i ganci, eseguiti dall'harness e non proposti al modello.
+    ...readdirSync(agenti).filter((n) => n.endsWith('.md')).map((n) => [`agente ${n}`, leggi('.claude', 'agents', n).split(/^---$/m).slice(2).join('---')]),
+    ['CLAUDE.md', leggi('CLAUDE.md')],
+  ];
+}
+
+test('nessun testo per gli agenti propone un’attesa nella shell o un file scritto dalla shell: li nomina solo la regola', () => {
+  const fuori = [];
+  for (const [nome, t] of superfici()) {
+    const resto = t.replace(REGOLA_ATTESE, '').replace(REGOLA_FILE, '').replace(REGOLA_CLAUDE, '');
+    for (const re of [...ATTESE, ...SCRITTURE]) {
+      const m = new RegExp(re.source, 'g').exec(resto);
+      if (m) fuori.push(`${nome}: …${resto.slice(Math.max(0, m.index - 40), m.index + 40).replace(/\s+/g, ' ')}…`);
+    }
+  }
+  assert.deepEqual(fuori, []);
+  // La sentinella vede le due forme che hanno fermato i worker, e lascia stare i testi passati al canale.
+  const comando1685 = "timeout 235 bash -c 'until [ $(grep -c x finish.log) -eq 0 ]; do sleep 15; done'";
+  assert.ok(ATTESE.some((re) => re.test(comando1685)));
+  assert.ok(ATTESE.some((re) => re.test('`timeout 240 tail --pid=<pid> -f /dev/null`')));
+  assert.ok(ATTESE.some((re) => re.test('`timeout 240 node scripts/x.mjs`')), 'il tetto in un comando');
+  assert.ok(SCRITTURE.some((re) => re.test("python3 - <<'EOF'\ns=open(p).read()\nEOF")));
+  assert.ok(SCRITTURE.some((re) => re.test("cat <<'EOF' > ../domanda.json")));
+  assert.ok(!SCRITTURE.some((re) => re.test("node scripts/routine-channel.mjs segnala <<'FINE'")));
+});
+
+// #2793: la cache scade dopo cinque minuti, e una chiamata in primo piano più lunga la fa riscrivere al turno dopo. Il
+// tetto è quello che il rapporto misura (ATTESA_BLOCCANTE_MAX_S).
+test('nessun testo per gli agenti propone un timeout in primo piano oltre il tetto', async () => {
+  const { ATTESA_BLOCCANTE_MAX_S } = await import('../../scripts/session-report.mjs');
+  const fuori = [];
+  for (const [nome, t] of superfici()) {
+    for (const m of t.matchAll(/\btimeout\b\D{0,24}?(\d[\d_.]{5,})/gi)) {
+      if (Number(m[1].replace(/[_.]/g, '')) > ATTESA_BLOCCANTE_MAX_S * 1000) fuori.push(`${nome}: ${m[0]}`);
+    }
+  }
+  assert.deepEqual(fuori, []);
+});

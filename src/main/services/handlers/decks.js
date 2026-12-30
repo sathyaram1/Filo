@@ -24,7 +24,9 @@ module.exports = function register(on, ctx) {
   });
 
   on(MSG.DECKS_UPDATE, async (msg) => {
-    const saved = await Store.put(msg?.deck);
+    const base = Number.isInteger(msg?.base) ? msg.base : undefined;
+    const saved = await Store.put(msg?.deck, { base });
+    if (saved && saved.conflict) return { ok: false, error: 'conflict', deck: saved.conflict };
     return saved ? { ok: true, deck: saved } : { ok: false, error: 'not_found' };
   });
 
@@ -40,7 +42,7 @@ module.exports = function register(on, ctx) {
     return { ok: removed, ...(removed ? {} : { error: 'not_found' }) };
   });
 
-  // ── Chat per mazzo (§3.2) ─────────────────────────────────────────────────
+  // ── Chat per mazzo ─────────────────────────────────────────────────
   // Solo le pagine filo:// (la chat la scrive la pagina dei mazzi); un sito non ha niente da leggere né da scrivere qui.
   const isFilo = (origin) => String(origin || '').startsWith('filo://');
   const changed = (deckId, clientId) => broadcastToFiloPages({
@@ -108,15 +110,10 @@ module.exports = function register(on, ctx) {
     } catch (e) {
       // La frase per chi legge, e quello che serve alla pagina per il tasto della pagina dove si rimedia (#663).
       const CE = globalThis.SN_CHAT_ERRORS;
-      const W = globalThis.SN_WALLET;
       return {
         ok: false,
         error: (CE ? CE.friendly(e) : '') || 'parere non disponibile',
-        ...(e && e.code ? { code: e.code } : {}),
-        ...(W && W.keyRefusalOf && W.keyRefusalOf(e) ? { keyRefused: true } : {}),
-        ...(e && e.reason === 'crediti' ? { reason: 'crediti' } : {}),
-        ...(e && Number(e.maxTokens) > 0 ? { maxTokens: Number(e.maxTokens) } : {}),
-        ...(e && e.finishReason ? { finishReason: e.finishReason } : {}),
+        ...(CE ? CE.rimedioDellErrore(e) : {}),
       };
     }
   });

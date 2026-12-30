@@ -73,12 +73,17 @@ test('configureFromSettings legge security.siteBlock', () => {
   assert.equal(SB.shouldBlockNavigation('https://bad.example/x').block, true);
 });
 
-test('voci senza estensione (es. "facebook") non entrano nella blacklist e non fingono di bloccare', () => {
-  // Pre-condizione: senza validazione, "facebook" entrava nel Set ma non
-  // matchava mai un host reale (facebook.com/com), dando falsa sicurezza.
+test('voci senza estensione (es. "faceb") non entrano nella blacklist e non fingono di bloccare', () => {
+  // Pre-condizione: senza validazione, "faceb" entrava nel Set ma non
+  // matchava mai un host reale, dando falsa sicurezza.
+  SB.setForTest({ enabled: true, useAdblockLists: false, blacklist: ['faceb'] });
+  assert.equal(SB.status().blacklistSize, 0, '"faceb" non deve entrare nel Set');
+  assert.equal(SB.shouldBlockNavigation('https://www.faceb.com/feed').block, false);
+});
+
+test('#590.7: un nome noto senza estensione salvato in blacklist blocca il sito che vuol dire', () => {
   SB.setForTest({ enabled: true, useAdblockLists: false, blacklist: ['facebook'] });
-  assert.equal(SB.status().blacklistSize, 0, '"facebook" non deve entrare nel Set');
-  assert.equal(SB.shouldBlockNavigation('https://www.facebook.com/feed').block, false);
+  assert.equal(SB.shouldBlockNavigation('https://www.facebook.com/feed').block, true);
 });
 
 test('un URL intero in blacklist viene normalizzato a dominio e blocca davvero', () => {
@@ -96,7 +101,7 @@ test('un IP non entra nella blacklist (non è un host per suffisso)', () => {
 test('configureFromSettings scarta le voci non valide dalla blacklist salvata', () => {
   SB.configureFromSettings({
     security: { siteBlock: { enabled: true, useAdblockLists: false,
-      blacklist: ['facebook', 'evil.example', 'localhost', 'ADS.test/path'] } },
+      blacklist: ['faceb', 'evil.example', 'localhost', 'ADS.test/path'] } },
   });
   // Solo evil.example e ads.test sono domini validi.
   assert.equal(SB.status().blacklistSize, 2);
@@ -128,5 +133,20 @@ test('#590: «.sito.it» e «*.sito.it», la forma «il sito e i sottodomini» d
   assert.equal(SB.status().blacklistSize, 2);
   for (const u of ['https://evil.example/', 'https://m.evil.example/x', 'https://ads.test/', 'https://cdn.ads.test/']) {
     assert.equal(SB.shouldBlockNavigation(u).block, true, u);
+  }
+});
+
+test('#1813.1: «è già fra i bloccati?» risponde come il blocco, anche a blocco spento', () => {
+  const voci = ['m.facebook.com', 'www.evil.example', 'non un sito'];
+  // m.facebook.com in lista non ferma www.facebook.com: per il menu della scheda non c'è ancora.
+  assert.deepEqual(SB.vociCheBloccano('https://www.facebook.com/', voci), []);
+  assert.deepEqual(SB.vociCheBloccano('https://m.facebook.com/x', voci), ['m.facebook.com']);
+  assert.deepEqual(SB.vociCheBloccano('https://cdn.evil.example/', voci), ['www.evil.example']);
+  SB.setForTest({ enabled: false, useAdblockLists: false, blacklist: voci });
+  assert.deepEqual(SB.vociCheBloccano('https://m.facebook.com/', voci), ['m.facebook.com']);
+  assert.deepEqual(SB.vociCheBloccano('filo://home/', voci), []);
+  SB.setForTest({ enabled: true, useAdblockLists: false, blacklist: voci });
+  for (const u of ['https://www.facebook.com/', 'https://m.facebook.com/x', 'https://cdn.evil.example/']) {
+    assert.equal(SB.shouldBlockNavigation(u).block, SB.vociCheBloccano(u, voci).length > 0, u);
   }
 });

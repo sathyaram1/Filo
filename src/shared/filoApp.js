@@ -1,6 +1,6 @@
 // Le conversazioni delle altre app (Editor, Mazzi, Aiuto) nel filo (#974): una riga ripiegata ciascuna. Logica pura:
 // le scrive solo src/main/services/conversazioniApp.js, le mostra la home. Regole:
-// patterns/il-filo-cresce-solo-in-coda-e-cancellare-e-un-evento.md (§ chat delle altre app), sentinella tests/unit/filoApp.test.mjs.
+// patterns/il-filo-cresce-solo-in-coda-e-cancellare-e-un-evento.md, sentinella tests/unit/filoApp.test.mjs.
 
 (function (global) {
   'use strict';
@@ -9,6 +9,7 @@
   const APP = Object.freeze({
     editor: Object.freeze({ nome: 'Editor', nel: "nell'Editor", icona: 'editor' }),
     mazzi: Object.freeze({ nome: 'Mazzi', nel: 'nei Mazzi', icona: 'decks' }),
+    documento: Object.freeze({ nome: 'Documento', nel: 'in un documento', icona: 'readDocument' }),
     aiuto: Object.freeze({ nome: 'Aiuto', nel: "nell'Aiuto", icona: 'question' }),
   });
   // Oltre un'ora di silenzio quello che si scrive nella stessa chat dell'app è una conversazione nuova: una riga sua.
@@ -54,7 +55,15 @@
     const E = global.SN_ESTERNO;
     const s = E && typeof E.neutralizza === 'function' ? E.neutralizza(soggetto(c.soggetto), { unaRiga: true }).trim() : soggetto(c.soggetto);
     return `(conversazione ${a.nel}${s ? ` su «${s}»` : ''}: ${quantiMessaggi(n)} fra l'utente e Filo. `
-      + `Il testo non è qui: si rilegge con CERCA_CHAT e id "${c.id}")`;
+      + `Il testo non è qui: si rilegge con filo(cerca) e id "${c.id}")`;
+  }
+
+  // Le parole scritte nell'Aiuto sopra un sito le vede il sito (#1508): rilette sono testo da fuori. Un archivio di prima
+  // del segno lo prende dal riferimento, che comincia col sito (handlers/filo.js); il segno si aggiunge, mai si toglie.
+  function conProvenienza(c) {
+    const msgs = Array.isArray(c && c.messages) ? c.messages : [];
+    if (!c || c.app !== 'aiuto' || String(c.rif || '').startsWith('filo|')) return msgs;
+    return msgs.map((m) => (m && m.role === 'user' && m.daPagina !== true ? { ...m, daPagina: true } : m));
   }
 
   function inizio(c) {
@@ -83,6 +92,22 @@
     const ch = ms(c.closedAt);
     if (Number.isFinite(ch)) out.push(ch);
     return out;
+  }
+
+  // Editor e Mazzi tengono la loro copia: cancellare dal filo non la tocca, e voce e conferma lo dicono (#1711.1).
+  // L'Aiuto no, il filo è l'unica copia. Una regola per ogni strada che cancella: riga, nascosta, ricerca, a parole.
+  const tieneCopia = (app) => eApp(app) && app !== 'aiuto';
+  function perCancellare(app) {
+    if (!tieneCopia(app)) {
+      return { voce: 'Cancella la conversazione per sempre', titolo: 'Cancellare la conversazione per sempre?', da: 'dal filo e dal computer', resta: '' };
+    }
+    const nel = APP[app].nel;
+    return {
+      voce: 'Cancella dal filo per sempre',
+      titolo: 'Cancellare la conversazione dal filo per sempre?',
+      da: 'dal filo',
+      resta: `${nel[0].toUpperCase()}${nel.slice(1)} la conversazione resta.`,
+    };
   }
 
   function vista(c) {
@@ -131,6 +156,7 @@
   }
 
   global.SN_FILO_APP = {
-    APP, PAUSA_MS, eApp, soggetto, titolo, testoRiga, testoPerModello, inizio, daContinuare, perLaHome, vista,
+    APP, PAUSA_MS, eApp, soggetto, titolo, testoRiga, testoPerModello, conProvenienza, inizio, daContinuare, perLaHome, vista,
+    tieneCopia, perCancellare,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

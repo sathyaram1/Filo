@@ -1,6 +1,6 @@
-// Sentinella sulle regole dei contatori anonimi (#969, #1461, #1464, #1466, #1469, #1471): collezioni a sola creazione,
-// lette solo dall'admin, nella forma che l'app costruisce: ore (v3, più v2 e giorni v1 delle copie vecchie), chiamate,
-// navigazione e gesti di un'ora; e gli elenchi della navigazione uguali al codice che li possiede. Il motore vero: contatoriRegole.motore-vero.mjs.
+// Sentinella sulle regole dei contatori anonimi (#969, #1461, #1463, #1464, #1465, #1466, #1467, #1469, #1471): collezioni a sola creazione,
+// lette solo dall'admin, nella forma che l'app costruisce: ore (v3, più v2 e giorni v1 delle copie vecchie), la loro chat (v4),
+// chiamate, navigazione, riquadri, gesti e attività di un'ora; e gli elenchi della navigazione uguali al codice che li possiede. Il motore vero: contatoriRegole.motore-vero.mjs.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,8 +14,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
 const RULES = readFileSync(join(ROOT, 'firestore.rules'), 'utf8');
 
-for (const f of ['constants', 'tasti', 'modelUsage', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi',
-  'disposizioneIcone', 'carteHome', 'themeTokens', 'tabColor', 'contatoriGiornalieri']) {
+for (const f of ['constants', 'tasti', 'modelUsage', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi', 'actionTools',
+  'chatArchive', 'disposizioneIcone', 'carteHome', 'themeTokens', 'tabColor', 'contatoriGiornalieri']) {
   require(join(ROOT, 'src', 'shared', `${f}.js`));
 }
 const C = globalThis.SN_CONTATORI;
@@ -34,6 +34,8 @@ const B = blocco(C.COLLEZIONE);
 const BC = blocco(C.COLLEZIONE_CHIAMATE);
 const BG = blocco(C.COLLEZIONE_GESTI);
 const BN = blocco(C.COLLEZIONE_NAVIGAZIONE);
+const BA = blocco(C.COLLEZIONE_ATTIVITA);
+const BR = blocco(C.COLLEZIONE_RIQUADRI);
 // Le funzioni che le ore e le loro chiamate condividono stanno fra l'intestazione dei contatori e il blocco delle ore.
 const CONDIVISE = (() => {
   const a = RULES.indexOf('    // ── I contatori anonimi');
@@ -41,7 +43,7 @@ const CONDIVISE = (() => {
   assert.ok(a >= 0 && b > a, 'le funzioni condivise dei contatori stanno prima del blocco delle ore');
   return senzaCommenti(RULES.slice(a, b));
 })();
-const TUTTO = [CONDIVISE, B, BC, BG, BN].join('\n');
+const TUTTO = [CONDIVISE, B, BC, BG, BN, BA, BR].join('\n');
 
 // Il corpo di una funzione delle regole, coi `let` già sostituiti dove sono usati: la rilettura vede quello che si valuta.
 function corpo(nome) {
@@ -62,6 +64,9 @@ const TESTA = corpo('testaOra');
 const MISURE_ORA = corpo('misureOra');
 const GESTI = corpo('contatoriGesti');
 const NAVIGAZIONE = corpo('contatoriNavigazione');
+const RIQUADRI = corpo('contatoriRiquadri');
+const CHAT = corpo('contatoriChat');
+const ATTIVITA = corpo('contatoriAttivita');
 
 function regole(testo) {
   const out = [];
@@ -126,9 +131,26 @@ function passa(doc, misure = M) {
     // Il server unisce anche i numeri (un numero è un numero): una mappa o una lista dentro, invece, fa fallire l'unione.
     const valori = Object.values(v);
     if (!valori.every((x) => typeof x === 'string' || Number.isInteger(x))) return `${campo}: un valore non si unisce`;
-    if (valori.join('#').length > r.tetto || !new RegExp(r.valori).test(valori.join('#'))) return `${campo}: valori fuori forma`;
+    // Il caso peggiore cresce a ogni azione nuova (circa 1.340 caratteri nelle conferme): il rosso dice quanto, col tetto.
+    if (valori.join('#').length > r.tetto) return `${campo}: valori lunghi ${valori.join('#').length}, il tetto delle regole è ${r.tetto}`;
+    if (!new RegExp(r.valori).test(valori.join('#'))) return `${campo}: valori fuori forma`;
   }
   return '';
+}
+
+// Ogni tetto delle regole sta sopra il caso peggiore dell'app, e lo passa al più del doppio o di cinquemila caratteri:
+// oltre, è spazio che riempie solo chi scrive a mano (#1547). Dà le misure fuori, col tetto e il caso peggiore.
+function larghi(doc, misure) {
+  const fuori = [];
+  const largo = (tetto, n) => tetto > Math.max(2 * n, n + 5000);
+  for (const [campo, r] of Object.entries(misure)) {
+    const v = doc[campo];
+    const valori = r.stringa ? String(v) : r.lista ? v.join('#') : Object.values(v).join('#');
+    if (largo(r.tetto, valori.length)) fuori.push(`${campo}: ${r.tetto} per ${valori.length}`);
+    const chiavi = r.tettoChiavi ? Object.keys(v).join('#') : '';
+    if (r.tettoChiavi && largo(r.tettoChiavi, chiavi.length)) fuori.push(`${campo}, chiavi: ${r.tettoChiavi} per ${chiavi.length}`);
+  }
+  return fuori;
 }
 
 test('si legge solo da admin, si crea una volta e non si tocca più', () => {
@@ -140,9 +162,9 @@ test('si legge solo da admin, si crea una volta e non si tocca più', () => {
   }
   assert.ok(per('write').length === 0, 'una `write` scavalcherebbe il no a update e delete');
   assert.equal(per('create').length, 1);
-  assert.equal(per('create')[0].cond, 'contatori(request.resource.data)');
+  assert.equal(per('create')[0].cond, 'request.auth != null && contatori(request.resource.data)');
   // La forma si sceglie dalla versione: provarle tutte in fila passerebbe il tetto di mille espressioni a richiesta.
-  assert.equal(corpo('contatori'), '(d.v == 3 && contatoriOra3(d)) || (d.v == 2 && contatoriOra(d)) || (d.v == 1 && contatoriGiorno(d))');
+  assert.equal(corpo('contatori'), '(d.v == 3 && contatoriOra3(d)) || (d.v == 2 && contatoriOra(d)) || (d.v == 4 && contatoriChat(d)) || (d.v == 1 && contatoriGiorno(d))');
 });
 
 test('i campi dell’ora sono quelli che l’app costruisce, tutti obbligatori; le ore v2 e i giorni di prima tengono la loro forma', () => {
@@ -231,7 +253,8 @@ test('i valori annidati hanno la forma dell’app, e i tetti reggono il document
   const ora = C.oraVuota();
   const modello = (i) => `${'m'.repeat(60)}/${'x'.repeat(50)}${i}`;
   for (const f of C.funzioni()) {
-    for (let i = 0; i < 80; i++) C.registraErrore(ora, f, { modello: modello(i), host: 'H'.repeat(48), tipo: 'fornitore' });
+    // Ottanta errori diversi per funzione, i più lunghi col modello e host, e la riga «altro» di ogni tipo.
+    for (let i = 0; i < 80; i++) C.registraErrore(ora, f, { modello: modello(i), host: 'H'.repeat(48), tipo: i < 74 ? 'nessun_host' : C.ERRORI[i - 74] });
     for (const ms of [100, 900, 1500, 4000, 9000, 20000, 99999]) C.registraUso(ora, f, { visto: ms, fine: ms * 2, ripetuta: true });
     C.registraAnticipo(ora, f, 'preparato'); C.registraAnticipo(ora, f, 'aperto'); C.registraChiesto(ora, f);
     C.registraPrimaVolta(ora, f);
@@ -240,8 +263,14 @@ test('i valori annidati hanno la forma dell’app, e i tetti reggono il document
     for (const ms of [100, 900, 1500, 4000, 9000, 20000, 99999]) C.registraAzione(ora, a, { visto: ms, fine: ms, ripetuta: true });
     C.registraPrimaVolta(ora, a);
   }
+  // Ogni valore nominato di ogni impostazione, oltre ad acceso, spento e cambiato.
+  const nominati = (k) => {
+    const v = C.IMPOSTAZIONI_EXTRA[k] ? { valoriContati: C.IMPOSTAZIONI_EXTRA[k] } : (globalThis.SN_CAMBI.VOCI[k] || {});
+    return Array.isArray(v.valoriContati) ? v.valoriContati : v.valori && typeof v.valori === 'object' ? Object.keys(v.valori) : [];
+  };
   for (const k of C.chiaviImpostazioni()) {
-    for (const via of C.VIE) for (const v of [true, false, 'dark', 'light', 'system', 'yolo', 3, 'x'.repeat(200)]) C.registraImpostazione(ora, k, v, via);
+    const valori = [...nominati(k)].sort((a, b) => b.length - a.length);
+    for (const via of C.VIE) for (const v of [...valori, true, false, 3, 'x'.repeat(200)]) C.registraImpostazione(ora, k, v, via);
   }
   for (const p of C.PANNELLI) {
     C.registraRicerca(ora, p, { esito: 'aperta' }); C.registraRicerca(ora, p, { esito: 'vuota' });
@@ -284,6 +313,10 @@ test('i valori annidati hanno la forma dell’app, e i tetti reggono il document
   const doc = C.documento({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T23', app: '9999.9999.999999', os: 'win', dati: ora });
   assert.equal(C.valida(doc).ok, true, C.valida(doc).motivo);
   assert.equal(passa(doc), '', 'il documento più carico dell’app deve passare le regole');
+  assert.deepEqual(larghi(doc, M), [], 'tetti dell’ora oltre il doppio del caso peggiore');
+  // Gli errori hanno il tetto del documento (#1547): decine di KB, non centinaia, per chi riempie le ore a mano.
+  assert.ok(M.errori.tetto <= 64000, `il tetto degli errori nelle regole è ${M.errori.tetto}`);
+  assert.equal(Object.values(doc.errori).flatMap((e) => C.leggiErrori(e)).filter((x) => x.modello !== 'altro' || x.host).length, C.TETTO_ERRORI_DOCUMENTO);
   const letto = C.leggiSistema(doc.sistema);
   for (const campo of C.MISURE_SISTEMA) assert.ok(Object.keys(letto[campo]).length, `${campo} è pieno nel documento più carico`);
   assert.ok(doc.sistema.length <= T.TETTO_CARATTERI_SISTEMA, `il sistema più carico è lungo ${doc.sistema.length}`);
@@ -314,8 +347,41 @@ test('i valori annidati hanno la forma dell’app, e i tetti reggono il document
   assert.notEqual(manomesso('sistema', 'aggiornamento.trovato|1;'.repeat(2000)), '', 'oltre il tetto');
 });
 
+test('il giorno di prima più carico che l’app costruisce passa, e i suoi errori hanno il tetto del documento (#1547)', () => {
+  const tetto = (campo) => Number(new RegExp(`d\\.${campo}\\.values\\(\\)\\.join\\('#'\\)\\.size\\(\\) <= (\\d+)`).exec(GIORNO)[1]);
+  assert.ok(tetto('errori') <= 64000, `il tetto degli errori del giorno nelle regole è ${tetto('errori')}`);
+  const modello = (i) => `${'m'.repeat(60)}/${'x'.repeat(50)}${i}`;
+  const dati = { uso: {}, errori: {} };
+  for (const f of C.funzioni()) {
+    dati.uso[f] = { n: 999999999, fasce: Object.fromEntries(C.NOMI_FASCE.map((k) => [k, 142857142])) };
+    dati.errori[f] = {};
+    for (let i = 0; i < 80; i++) dati.errori[f][`${modello(i)}|${'H'.repeat(48)}|${i < 74 ? 'nessun_host' : C.ERRORI[i - 74]}`] = 999999999;
+  }
+  const doc = C.documentoGiorno({ pseudonimo: 'a'.repeat(20), giorno: '2026-10-14', app: '9999.9999.999999', os: 'win', dati });
+  assert.equal(C.valida(doc).ok, true, C.valida(doc).motivo);
+  for (const campo of ['uso', 'errori']) {
+    const valori = Object.values(doc[campo]).join('#');
+    assert.ok(valori.length <= tetto(campo), `${campo}: ${valori.length} caratteri, oltre il tetto delle regole`);
+    const forma = new RegExp(`d\\.${campo}\\.values\\(\\)\\.join\\('#'\\)\\.matches\\('([^']+)'\\)`).exec(GIORNO)[1];
+    assert.match(valori, new RegExp(forma), `${campo}: fuori dalla forma delle regole`);
+  }
+});
+
+test('ogni collezione dei contatori si crea solo con un’identità: la chiave web da sola non basta (#1547)', () => {
+  const blocchi = [...RULES.matchAll(/^ {4}match\s+\/(contatori-[a-z-]+)\/\{/gm)].map((m) => m[1]);
+  assert.deepEqual(blocchi.sort(), [C.COLLEZIONE, C.COLLEZIONE_CHIAMATE, C.COLLEZIONE_GESTI, C.COLLEZIONE_NAVIGAZIONE, C.COLLEZIONE_ATTIVITA,
+    C.COLLEZIONE_RIQUADRI, 'contatori-finestra', 'contatori-sicurezza', 'contatori-home-pagina', 'contatori-servizio', 'contatori-strade', 'contatori-tempi'].sort(),
+    'una collezione dei contatori nuova va aggiunta qui, e la sua creazione chiede l’identità');
+  for (const nome of blocchi) {
+    const create = per('create', regole(blocco(nome)));
+    assert.equal(create.length, 1, `${nome}: una sola regola di creazione`);
+    assert.match(create[0].cond, /^request\.auth != null && \w+\(request\.resource\.data\)$/, `${nome}: la creazione non chiede l’identità`);
+    assert.ok(per('write', regole(blocco(nome))).length === 0, `${nome}: una write scavalcherebbe la regola di creazione`);
+  }
+});
+
 test('pseudonimo, giorno, ora, versione e sistema hanno la forma dell’app, e l’id dice pseudonimo, giorno e ora', () => {
-  for (const testo of [GIORNO, TESTA, CHIAMATE, GESTI, NAVIGAZIONE]) {
+  for (const testo of [GIORNO, TESTA, CHAT, CHIAMATE, GESTI, NAVIGAZIONE, ATTIVITA, RIQUADRI]) {
     const pattern = (campo) => {
       const m = new RegExp(`d\\.${campo}\\.matches\\('([^']+)'\\)`).exec(testo);
       assert.ok(m, `manca il controllo di forma su ${campo}`);
@@ -333,7 +399,7 @@ test('pseudonimo, giorno, ora, versione e sistema hanno la forma dell’app, e l
     assert.deepEqual(stringhe(os[1]), [...C.OS]);
   }
   assert.match(GIORNO, /docId == d\.pseudonimo \+ '_' \+ d\.giorno &&/);
-  for (const testo of [TESTA, CHIAMATE, GESTI, NAVIGAZIONE]) {
+  for (const testo of [TESTA, CHIAMATE, GESTI, NAVIGAZIONE, ATTIVITA, RIQUADRI]) {
     assert.match(testo, /docId == d\.pseudonimo \+ '_' \+ d\.giorno \+ '_' \+ d\.ora/);
     const ora = /d\.ora is string && d\.ora\.matches\('([^']+)'\)/.exec(testo);
     assert.ok(ora);
@@ -358,7 +424,7 @@ test('le chiamate: sola creazione, lette dall’admin, con gli stessi campi e la
   assert.deepEqual(per('list', RC).map((r) => r.cond), ['isAdmin()']);
   assert.ok(!per('read', RC).length && !per('write', RC).length);
   for (const v of ['update', 'delete']) assert.ok(per(v, RC).length >= 1 && per(v, RC).every((r) => r.cond === 'false'));
-  assert.deepEqual(per('create', RC).map((r) => r.cond), ['contatoriChiamate(request.resource.data)']);
+  assert.deepEqual(per('create', RC).map((r) => r.cond), ['request.auth != null && contatoriChiamate(request.resource.data)']);
   assert.deepEqual(elencoDopo(CHIAMATE, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_CHIAMATE]);
   assert.deepEqual(elencoDopo(CHIAMATE, 'd\\.keys\\(\\)\\.hasAll\\('), [...C.CAMPI_CHIAMATE]);
   assert.equal(Number(/d\.v == (\d+)/.exec(CHIAMATE)[1]), C.VERSIONE_CHIAMATE);
@@ -392,11 +458,13 @@ test('le chiamate: ogni misura si chiude sulle funzioni con la forma dell’app,
         ora[c][f][`altro|${r}`] = 999999999;
       }
     }
-    for (const n of [1, 2, 4, 9, 40]) { C.registraChiamate(ora, f, n); ora.chiamate[f] = Object.fromEntries(Object.keys(ora.chiamate[f]).map((x) => [x, 999999999])); }
+    // Ogni fascia piena, col totale che sta ancora nel conto più alto.
+    for (const n of [1, 2, 4, 9, 40]) { C.registraChiamate(ora, f, n); ora.chiamate[f] = Object.fromEntries(Object.keys(ora.chiamate[f]).map((x) => [x, 199999999])); }
   }
   const doc = C.documentoChiamate({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T23', app: '9999.9999.999999', os: 'win', dati: ora });
   assert.equal(C.validaChiamate(doc).ok, true, C.validaChiamate(doc).motivo);
   assert.equal(passa(doc, MC), '', 'le chiamate più cariche dell’app devono passare le regole');
+  assert.deepEqual(larghi(doc, MC), [], 'tetti delle chiamate oltre il doppio del caso peggiore');
   for (const c of C.MISURE_MODELLI) {
     const voci = Object.values(doc[c]).flatMap((v) => C.leggiModelli(c, v));
     assert.equal(voci.filter((x) => x.modello !== 'altro').length, C.TETTO_MODELLI_ORA, `${c}: le voci col modello si fermano al tetto`);
@@ -444,7 +512,7 @@ test('la navigazione: sola creazione, letta dall’admin, coi campi e la version
   assert.deepEqual(per('list', RN).map((r) => r.cond), ['isAdmin()']);
   assert.ok(!per('read', RN).length && !per('write', RN).length);
   for (const v of ['update', 'delete']) assert.ok(per(v, RN).length >= 1 && per(v, RN).every((r) => r.cond === 'false'));
-  assert.deepEqual(per('create', RN).map((r) => r.cond), ['contatoriNavigazione(request.resource.data)']);
+  assert.deepEqual(per('create', RN).map((r) => r.cond), ['request.auth != null && contatoriNavigazione(request.resource.data)']);
   assert.deepEqual(elencoDopo(NAVIGAZIONE, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_NAVIGAZIONE]);
   assert.deepEqual(elencoDopo(NAVIGAZIONE, 'd\\.keys\\(\\)\\.hasAll\\('), [...C.CAMPI_NAVIGAZIONE]);
   assert.equal(Number(/d\.v == (\d+)/.exec(NAVIGAZIONE)[1]), C.VERSIONE_NAVIGAZIONE);
@@ -469,6 +537,7 @@ test('la navigazione: ogni misura ha le chiavi, il tetto e la forma dell’app, 
   const doc = C.documentoNavigazione({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T23', app: '9999.9999.999999', os: 'linux', dati: ora });
   assert.equal(C.validaNavigazione(doc).ok, true, C.validaNavigazione(doc).motivo);
   assert.equal(passa(doc, MN), '', 'la navigazione più carica dell’app deve passare le regole');
+  assert.deepEqual(larghi(doc, MN), [], 'tetti della navigazione oltre il doppio del caso peggiore');
   assert.ok(JSON.stringify(doc).length < 1000000);
   const vuoto = C.documentoNavigazione({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T00', app: '0.2.249', os: 'win', dati: C.oraVuota() });
   assert.equal(passa(vuoto, MN), '');
@@ -510,6 +579,84 @@ test('gli elenchi della navigazione sono la copia di quelli del codice: cambiarn
   assert.deepEqual(CODICI_REGOLE, [...C.CODICI_RETE, 'altro']);
 });
 
+// ── Le attività di un'ora (#1467) ────────────────────────────────────────
+const CONTI_VALORI = '^([0-9]{1,9}(#[0-9]{1,9})*)?$';
+function misureConti(testo) {
+  const out = {};
+  // Un campo aggiunto dopo si legge con `d.get('nome', {})`: una copia vecchia non lo manda.
+  for (const m of testo.matchAll(/conti\(d\.(?:get\('(?=\w+', \{\}\)))?(\w+)(?:', \{\}\))?, '([^']+)', (\d+), (\d+)\)/g)) {
+    out[m[1]] = { formaChiavi: m[2], tettoChiavi: Number(m[3]), tetto: Number(m[4]), valori: CONTI_VALORI };
+  }
+  return out;
+}
+const MA = misureConti(ATTIVITA);
+// Tutte le combinazioni di una forma, col tipo d'azione dei suggerimenti preso dall'elenco dell'app.
+const combinazioni = (forma) => forma
+  .reduce((acc, d) => acc.flatMap((p) => (d === C.TIPO_SUGGERIMENTO ? C.tipiSuggerimento() : d).map((x) => [...p, x])), [[]])
+  .map((p) => p.join('|'));
+
+test('le attività: sola creazione, lette dall’admin, con gli stessi campi e la stessa versione dell’app', () => {
+  const RA = regole(BA);
+  assert.deepEqual(per('get', RA).map((r) => r.cond), ['isAdmin()']);
+  assert.deepEqual(per('list', RA).map((r) => r.cond), ['isAdmin()']);
+  assert.ok(!per('read', RA).length && !per('write', RA).length);
+  for (const v of ['update', 'delete']) assert.ok(per(v, RA).length >= 1 && per(v, RA).every((r) => r.cond === 'false'));
+  assert.deepEqual(per('create', RA).map((r) => r.cond), ['request.auth != null && contatoriAttivita(request.resource.data)']);
+  assert.deepEqual(elencoDopo(ATTIVITA, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_ATTIVITA]);
+  assert.deepEqual(elencoDopo(ATTIVITA, 'd\\.keys\\(\\)\\.hasAll\\('), C.CAMPI_ATTIVITA.filter((k) => !C.ATTIVITA_AGGIUNTE.includes(k)), 'una copia vecchia manda ancora la sua ora');
+  for (const m of C.ATTIVITA_AGGIUNTE) assert.ok(ATTIVITA.includes(`conti(d.get('${m}', {}), `), `${m}: senza il campo la regola non deve fermarsi`);
+  assert.equal(Number(/d\.v == (\d+)/.exec(ATTIVITA)[1]), C.VERSIONE_ATTIVITA);
+  const doc = C.documentoAttivita({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T09', app: '0.2.250', os: 'win', dati: C.oraVuota() });
+  assert.deepEqual(Object.keys(doc), [...C.CAMPI_ATTIVITA]);
+  assert.equal(C.idDocumento(doc), `${'a'.repeat(20)}_2026-10-15_09`, 'lo stesso id della sua ora');
+  assert.ok(!/primo/.test(ATTIVITA), 'il segno del primo documento è dell’ora');
+  assert.equal(corpo('conti'), "m is map && m.keys().join('#').size() <= tettoChiavi && m.keys().join('#').matches(chiavi) "
+    + `&& m.values().join('#').size() <= tetto && m.values().join('#').matches('${CONTI_VALORI}')`);
+});
+
+test('le attività: ogni combinazione degli elenchi dell’app passa le regole, un testo no, e il documento più carico passa', () => {
+  assert.deepEqual(Object.keys(MA).sort(), [...C.MISURE_ATTIVITA].sort(), 'ogni misura ha il suo controllo nelle regole, e nessuna in più');
+  for (const m of C.MISURE_ATTIVITA) {
+    assert.equal(MA[m].formaChiavi, unite(F.ATTIVITA[m]), `forma delle chiavi di ${m}`);
+    assert.equal(MA[m].tettoChiavi, C.TETTI.CHIAVI_ATTIVITA[m], `tetto delle chiavi di ${m}`);
+    assert.equal(MA[m].tetto, C.TETTI.TETTO_CARATTERI_ATTIVITA, `tetto dei conti di ${m}`);
+    const chiave = new RegExp(F.ATTIVITA[m]);
+    for (const forma of C.DIMENSIONI_ATTIVITA[m]) {
+      for (const k of combinazioni(forma)) assert.ok(chiave.test(k) && C.combinazioneValida(m, k), `${m}: «${k}»`);
+    }
+    for (const k of ['mario rossi', 'https://x.it/a', 'relazione finale.docx', '<script>', 'fatto|p0|p0|n0|n0|ciao', 'NAVIGA|1|ora|https://x.it', '']) {
+      assert.ok(!chiave.test(k), `${m}: «${k}» passerebbe le regole`);
+    }
+  }
+
+  // Ogni combinazione di ogni misura, la più lunga per prima: oltre il tetto dell'ora va in «altro».
+  const ora = C.oraVuota();
+  for (const m of C.MISURE_ATTIVITA) {
+    const tutte = C.DIMENSIONI_ATTIVITA[m].flatMap(combinazioni).sort((a, b) => b.length - a.length);
+    ora[m] = Object.fromEntries([...tutte.map((k) => [k, 999999999]), ['altro', 999999999]]);
+  }
+  const doc = C.documentoAttivita({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T23', app: '9999.9999.999999', os: 'win', dati: ora });
+  assert.equal(C.validaAttivita(doc).ok, true, C.validaAttivita(doc).motivo);
+  assert.equal(passa(doc, MA), '', 'le attività più cariche dell’app devono passare le regole');
+  assert.deepEqual(larghi(doc, MA), [], 'tetti delle attività oltre il doppio del caso peggiore');
+  for (const m of C.MISURE_ATTIVITA) {
+    const tutte = C.DIMENSIONI_ATTIVITA[m].flatMap(combinazioni).length;
+    assert.equal(Object.keys(doc[m]).length, Math.min(tutte, C.TETTO_VOCI_ATTIVITA) + 1, `${m}: al tetto, più la riga «altro»`);
+  }
+  const totale = Object.values(MA).reduce((a, r) => a + r.tetto + r.tettoChiavi, 0);
+  assert.ok(totale <= 1000000, `i tetti delle attività sommano ${totale}: oltre, un documento passerebbe il limite di Firestore (1 MiB)`);
+
+  const vuoto = C.documentoAttivita({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T00', app: '0.2.250', os: 'win', dati: C.oraVuota() });
+  assert.equal(passa(vuoto, MA), '');
+  assert.equal(C.senzaAttivita(vuoto), true, 'un’ora senza attività non ha il terzo documento');
+  const manomesso = (campo, v) => passa({ ...doc, [campo]: v }, MA);
+  assert.notEqual(manomesso('aiuto', { 'cerca il volo per Roma': '1' }), '');
+  assert.notEqual(manomesso('ricercaWeb', { 'chat|tavily|no|r3_5': '1 ricerca' }), '');
+  assert.notEqual(manomesso('memoria', { 'quaderno|togli|profilo|giorno': { testo: 'faccio il medico' } }), '');
+  assert.notEqual(manomesso('suggerimenti', { 'NAVIGA|1|ora|https://mario.it': '1' }), '');
+  assert.notEqual(manomesso('lettura', { 'browser|il modello non risponde|q25': '1' }), '');
+});
+
 test('le due funzioni di controllo delle mappe sono quelle che si credono', () => {
   assert.equal(corpo('chiuse'), "m is map && m.keys().hasOnly(chiavi) && m.values().join('#').size() <= tetto && m.values().join('#').matches(valori)");
   assert.equal(corpo('aForma'), "m is map && m.keys().join('#').size() <= tettoChiavi && m.keys().join('#').matches(chiavi) && m.values().join('#').size() <= tetto && m.values().join('#').matches(valori)");
@@ -545,7 +692,7 @@ test('i gesti: sola creazione, letti dall’admin, coi campi e la versione dell�
   assert.deepEqual(per('list', RG).map((r) => r.cond), ['isAdmin()']);
   assert.ok(!per('read', RG).length && !per('write', RG).length);
   for (const v of ['update', 'delete']) assert.ok(per(v, RG).length >= 1 && per(v, RG).every((r) => r.cond === 'false'));
-  assert.deepEqual(per('create', RG).map((r) => r.cond), ['contatoriGesti(request.resource.data)']);
+  assert.deepEqual(per('create', RG).map((r) => r.cond), ['request.auth != null && contatoriGesti(request.resource.data)']);
   assert.deepEqual(elencoDopo(GESTI, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_GESTI]);
   assert.deepEqual(elencoDopo(GESTI, 'd\\.keys\\(\\)\\.hasAll\\('), [...C.CAMPI_GESTI]);
   assert.equal(Number(/d\.v == (\d+)/.exec(GESTI)[1]), C.VERSIONE_GESTI);
@@ -568,6 +715,7 @@ test('i gesti: chiavi e valori di ogni misura hanno la forma dell’app, e il do
   const doc = gestiPieni();
   assert.equal(C.validaGesti(doc).ok, true, C.validaGesti(doc).motivo);
   assert.equal(passa(doc, MG), '', 'i gesti più carichi dell’app devono passare le regole');
+  assert.deepEqual(larghi(doc, MG), [], 'tetti dei gesti oltre il doppio del caso peggiore');
   const totale = Object.values(MG).reduce((a, r) => a + r.tetto + (r.tettoChiavi || 0), 0);
   assert.ok(totale <= 1000000, `i tetti dei gesti sommano ${totale}: oltre, un documento passerebbe il limite di Firestore (1 MiB)`);
   assert.ok(JSON.stringify(doc).length < 1000000);
@@ -594,4 +742,156 @@ test('le funzioni di controllo delle mappe stanno fra quelle comuni: ore, chiama
   assert.match(CONDIVISE, /function chiuse\(/);
   assert.match(CONDIVISE, /function aForma\(/);
   assert.equal((TUTTO.match(/function aForma\(/g) || []).length, 1, 'una regola sola, in un posto');
+});
+
+// ── La chat dell'ora (#1463) ────────────────────────────────────────────────
+// Nell'ora le regole non hanno più posto: il motore valuta al più mille espressioni per scrittura, e l'ora ne usa quasi
+// tutte. La chat ha il suo documento, coi suoi elenchi chiusi e le sue forme, tutte uguali a quelle dell'app.
+function misureDellaChat() {
+  const out = {};
+  for (const m of CHAT.matchAll(/chiuse\(d\.(\w+), (\[[^\]]*\]), (\d+), '([^']+)'\)/g)) {
+    out[m[1]] = { chiavi: stringhe(m[2]), tetto: Number(m[3]), valori: m[4] };
+  }
+  return out;
+}
+const MCHAT = misureDellaChat();
+const formaChat = {
+  chatTurni: F.TURNI_FORMA, chatRecuperi: F.CONTO_FORMA, strumenti: F.STRUMENTI_FORMA, azioniPerGiro: F.AZIONI_PER_GIRO_FORMA,
+  chatReazioni: F.CONTO_FORMA, chatCopie: F.CONTO_FORMA, chatChiuse: F.CHIUSE_FORMA,
+};
+const chiaviChat = {
+  chatTurni: C.AGENTI, strumenti: C.AGENTI, azioniPerGiro: C.AGENTI, chatRecuperi: C.RECUPERI, chatReazioni: C.REAZIONI,
+  chatCopie: C.RUOLI_COPIA, chatChiuse: C.VIE_CHIUSURA,
+};
+function passaChat(doc) {
+  for (const [campo, r] of Object.entries(MCHAT)) {
+    const v = doc[campo];
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return `${campo} non è una mappa`;
+    if (!Object.keys(v).every((k) => r.chiavi.includes(k))) return `${campo}: chiave fuori elenco`;
+    const valori = Object.values(v);
+    if (!valori.every((x) => typeof x === 'string' || Number.isInteger(x))) return `${campo}: un valore non si unisce`;
+    if (valori.join('#').length > r.tetto || !new RegExp(r.valori).test(valori.join('#'))) return `${campo}: valori fuori forma`;
+  }
+  return '';
+}
+
+test('la chat dell’ora ha i campi, le chiavi chiuse e le forme dell’app, e l’id dell’ora con «_chat»', () => {
+  assert.deepEqual(elencoDopo(CHAT, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_CHAT]);
+  assert.deepEqual(elencoDopo(CHAT, 'd\\.keys\\(\\)\\.hasAll\\('), [...C.CAMPI_CHAT]);
+  assert.equal(Number(/d\.v == (\d+)/.exec(CHAT)[1]), C.VERSIONE_CHAT);
+  assert.match(CHAT, /docId == d\.pseudonimo \+ '_' \+ d\.giorno \+ '_' \+ d\.ora \+ '_chat'/);
+  assert.ok(new Set([C.VERSIONE, C.VERSIONE_GIORNO, C.VERSIONE_CHAT]).size === 3);
+  assert.deepEqual(Object.keys(MCHAT).sort(), [...C.MISURE_CHAT].sort(), 'ogni misura della chat ha il suo controllo, e nessuna in più');
+  for (const campo of C.MISURE_CHAT) {
+    assert.deepEqual(MCHAT[campo].chiavi, [...chiaviChat[campo]], `chiavi di ${campo}`);
+    assert.equal(MCHAT[campo].valori, unite(formaChat[campo]), `forma dei valori di ${campo}`);
+  }
+  const ora = /d\.ora is string && d\.ora\.matches\('([^']+)'\)/.exec(CHAT);
+  assert.ok(ora);
+  for (let h = 0; h < 24; h++) assert.ok(new RegExp(ora[1]).test(String(h).padStart(2, '0')));
+  const doc = C.documentoChat({ pseudonimo: 'b'.repeat(20), chiave: '2026-10-15T07', app: '0.2.243', os: 'mac', dati: C.oraVuota() });
+  assert.deepEqual(Object.keys(doc), [...C.CAMPI_CHAT]);
+  assert.equal(C.idDocumento(doc), `${'b'.repeat(20)}_2026-10-15_07_chat`);
+  // Il tipo di una chat è quello dell'archivio, più «nessuno»; ogni strumento ha un nome che le regole accettano.
+  assert.deepEqual([...C.TIPI_CHAT], [...globalThis.SN_CHAT_ARCHIVE.KINDS, C.SENZA_TIPO]);
+  const nomi = globalThis.SN_ACTION_TOOLS.NAMES;
+  assert.ok(nomi.length >= 50);
+  assert.deepEqual(nomi.filter((n) => !new RegExp(F.NOME_STRUMENTO_FORMA).test(n)), []);
+  assert.deepEqual(C.strumenti(), [...nomi]);
+});
+
+test('la chat più carica che l’app sa fare passa le regole, e una manomessa no', () => {
+  const dati = C.oraVuota();
+  for (const f of C.AGENTI) {
+    for (const esito of C.ESITI_TURNO) for (const giri of [1, 2, 3, 5, 9, 12, 40]) C.registraTurno(dati, f, { esito, giri });
+    for (const nome of [...C.strumenti(), ...Array.from({ length: 80 }, (_, i) => `INVENTATO_${i}`)]) {
+      for (const esito of C.ESITI_STRUMENTO) C.registraStrumento(dati, f, nome, esito, 999999999);
+    }
+    for (const n of [1, 2, 4, 30]) C.registraAzioniDelGiro(dati, f, n, 999999999);
+  }
+  for (const v of C.RECUPERI) for (let i = 0; i < 3; i++) C.registraRecupero(dati, v);
+  for (const v of C.REAZIONI) C.registraReazione(dati, v);
+  for (const r of C.RUOLI_COPIA) C.registraCopia(dati, r);
+  for (const via of C.VIE_CHIUSURA) for (const messaggi of [1, 2, 4, 8, 50]) for (const durataMs of [0, 2e5, 6e5, 2e6, 1e9]) {
+    for (const tipo of C.TIPI_CHAT) C.registraChatChiusa(dati, { via, messaggi, durataMs, tipo });
+  }
+  const gonfia = (o) => { for (const k of Object.keys(o)) { if (Number.isInteger(o[k])) o[k] = 999999999; else if (o[k] && typeof o[k] === 'object') gonfia(o[k]); } };
+  gonfia(dati);
+  const doc = C.documentoChat({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T23', app: '9999.9999.999999', os: 'win', dati });
+  assert.equal(C.valida(doc).ok, true, C.valida(doc).motivo);
+  assert.equal(passaChat(doc), '', 'la chat più carica dell’app deve passare le regole');
+  assert.deepEqual(larghi(doc, MCHAT), [], 'tetti della chat oltre il doppio del caso peggiore');
+  assert.ok(JSON.stringify(doc).length < 200000);
+  const vuota = C.documentoChat({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T00', app: '0.2.243', os: 'win', dati: C.oraVuota() });
+  assert.equal(passaChat(vuota), '');
+  const manomesso = (campo, v) => passaChat({ ...doc, [campo]: v });
+  assert.notEqual(manomesso('strumenti', { 'filo-chat': 'cerca mario rossi|eseguito|1' }), '');
+  assert.notEqual(manomesso('strumenti', { 'filo-chat': 'NAVIGA|https://x.it|1' }), '');
+  assert.notEqual(manomesso('strumenti', { explain: 'NAVIGA|eseguito|1' }), '');
+  assert.notEqual(manomesso('chatTurni', { 'filo-chat': 'risposta|g1|1 ciao' }), '');
+  assert.notEqual(manomesso('chatChiuse', { home: 'm1|min1|chat con mario|1' }), '');
+  assert.notEqual(manomesso('chatReazioni', { 'ferma perché sbagliava': '1' }), '');
+  assert.notEqual(manomesso('chatCopie', { risposta: 'il testo copiato' }), '');
+  assert.notEqual(manomesso('chatRecuperi', { sollecito: { n: 1, nota: 'ciao' } }), '', 'una mappa al posto della stringa non si unisce');
+});
+
+// ── I riquadri AI e l'Editor di un'ora (#1465) ─────────────────────────────
+// Una misura arrivata dopo la v1 (#1586) si controlla solo se c'è: `(!('x' in d) || chiuse(d.x, …))`.
+const MR = (() => {
+  const out = {};
+  for (const m of RIQUADRI.matchAll(/(\(!\('(\w+)' in d\) \|\| )?chiuse\(d\.(\w+), (\[[^\]]*\]), (\d+), '([^']+)'\)/g)) {
+    assert.ok(!m[1] || m[2] === m[3], `${m[3]}: il controllo facoltativo guarda un altro campo («${m[2]}»)`);
+    out[m[3]] = { chiavi: stringhe(m[4]), tetto: Number(m[5]), valori: m[6], facoltativa: Boolean(m[1]) };
+  }
+  return out;
+})();
+const passaRiquadri = (doc) => passa(doc, Object.fromEntries(Object.entries(MR).filter(([c, r]) => !r.facoltativa || c in doc)));
+
+test('i riquadri: sola creazione, letti dall’admin, coi campi e la versione dell’app e lo stesso id dell’ora', () => {
+  const RR = regole(BR);
+  assert.deepEqual(per('get', RR).map((r) => r.cond), ['isAdmin()']);
+  assert.deepEqual(per('list', RR).map((r) => r.cond), ['isAdmin()']);
+  assert.ok(!per('read', RR).length && !per('write', RR).length);
+  for (const v of ['update', 'delete']) assert.ok(per(v, RR).length >= 1 && per(v, RR).every((r) => r.cond === 'false'));
+  assert.deepEqual(per('create', RR).map((r) => r.cond), ['request.auth != null && contatoriRiquadri(request.resource.data)']);
+  assert.deepEqual(elencoDopo(RIQUADRI, 'd\\.keys\\(\\)\\.hasOnly\\('), [...C.CAMPI_RIQUADRI]);
+  assert.deepEqual(elencoDopo(RIQUADRI, 'd\\.keys\\(\\)\\.hasAll\\('), [...C.CAMPI_RIQUADRI_FISSI]);
+  assert.equal(Number(/d\.v == (\d+)/.exec(RIQUADRI)[1]), C.VERSIONE_RIQUADRI, 'i campi facoltativi non cambiano la versione');
+  const doc = C.documentoRiquadri({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T09', app: '0.2.249', os: 'win', dati: C.oraVuota() });
+  assert.deepEqual(Object.keys(doc), [...C.CAMPI_RIQUADRI_FISSI], 'una misura facoltativa senza conti non parte');
+  assert.equal(C.idDocumento(doc), `${'a'.repeat(20)}_2026-10-15_09`, 'lo stesso id della sua ora');
+  assert.ok(!/primo/.test(RIQUADRI), 'il segno del primo documento è dell’ora');
+  const lunghe = [...BR.matchAll(/'(\^[^']*)'/g)].map((m) => m[1].length).filter((n) => n > 4096);
+  assert.deepEqual(lunghe, [], 'una forma oltre i 4096 caratteri: le regole non si pubblicano');
+});
+
+test('i riquadri: ogni misura ha le chiavi, il tetto e la forma dell’app; il documento più carico passa, uno manomesso no', () => {
+  assert.deepEqual(Object.keys(MR).sort(), [...C.MISURE_RIQUADRI].sort(), 'ogni misura ha il suo controllo, e nessuna in più');
+  for (const c of C.MISURE_RIQUADRI) {
+    assert.deepEqual(MR[c].chiavi, [...C.RIQUADRI[c].chiavi], `${c}: le chiavi delle regole sono quelle dell’app`);
+    assert.equal(MR[c].tetto, C.TETTI.RIQUADRI[c], `${c}: il tetto`);
+    assert.equal(MR[c].valori, unite(C.FORME.RIQUADRI[c]), `${c}: la forma dei valori`);
+    assert.equal(MR[c].facoltativa, C.MISURE_RIQUADRI_FACOLTATIVE.includes(c), `${c}: facoltativa nelle regole se lo è nell’app`);
+  }
+  const ora = C.oraVuota();
+  for (const c of C.MISURE_RIQUADRI) {
+    const n = C.RIQUADRI[c].gruppi.reduce((a, g) => a + g.length, 0);
+    for (const k of C.RIQUADRI[c].chiavi) ora[c][k] = Array(n).fill(999999999);
+  }
+  const doc = C.documentoRiquadri({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T23', app: '9999.9999.999999', os: 'linux', dati: ora });
+  assert.deepEqual(Object.keys(doc), [...C.CAMPI_RIQUADRI]);
+  assert.equal(C.validaRiquadri(doc).ok, true, C.validaRiquadri(doc).motivo);
+  assert.equal(passaRiquadri(doc), '', 'i riquadri più carichi dell’app devono passare le regole');
+  const vuoto = C.documentoRiquadri({ pseudonimo: 'a'.repeat(20), chiave: '2026-10-15T00', app: '0.2.249', os: 'win', dati: C.oraVuota() });
+  assert.equal(passaRiquadri(vuoto), '');
+  assert.equal(C.senzaRiquadri(vuoto), true, 'un’ora senza riquadri non ha il loro documento');
+  const manomesso = (campo, v) => passaRiquadri({ ...doc, [campo]: v });
+  assert.notEqual(manomesso('correttore_segnaposto', { da_solo: '1,0,0,0,0,0,0' }), '', 'un esito del segnaposto che manca');
+  assert.notEqual(manomesso('correttore_automatica', { Marco: '1,0,0' }), '', 'la parola corretta come chiave');
+  assert.notEqual(manomesso('anticipo_privacy', { 'banca.it': '1,0' }), '', 'un sito come chiave');
+  assert.notEqual(manomesso('riscrittura', { 'rendilo più gentile': '1,0,0,0,0,0,0,0,0,0' }), '', 'un’istruzione scritta come chiave');
+  assert.notEqual(manomesso('riquadro_uso', { explain: '1,0,0,0,0,0,0 <b>copiato</b>' }), '', 'del testo dentro il valore');
+  assert.notEqual(manomesso('editor_titolo', { 'Lettera a Mario': '1,0,0,0,0,0,0' }), '', 'un titolo come chiave');
+  assert.notEqual(manomesso('traduzione_pagina', { parziale: '1,0,0,0' }), '', 'un conto che manca');
+  assert.notEqual(manomesso('ocr', { copiato: { n: 1 } }), '', 'una mappa al posto della stringa');
 });

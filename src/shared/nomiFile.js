@@ -10,7 +10,9 @@
   const MAX_BASE = 120;
 
   const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
-  const DOCUMENTI = new Set(['.docx', '.odt', '.pptx', '.odp', '.xlsx', '.ods']);
+  // I documenti di testo di Word e LibreOffice: chi li apre, li legge, li cerca o ne fa una copia usa questo elenco.
+  const SCRITTI = new Set(['.docx', '.docm', '.dotx', '.odt', '.ott']);
+  const DOCUMENTI = new Set([...SCRITTI, '.pptx', '.odp', '.xlsx', '.ods']);
   // I file di configurazione (.ini, .env, .conf…) restano fuori: un programma li cerca per nome.
   const TESTO = new Set(['.txt', '.md', '.markdown', '.csv', '.tsv', '.log', '.json', '.xml', '.srt', '.vtt', '.tex']);
 
@@ -19,6 +21,12 @@
     const i = s.lastIndexOf('.');
     if (i <= 0 || i === s.length - 1) return { base: s, ext: '' };
     return { base: s.slice(0, i), ext: s.slice(i) };
+  }
+
+  // L'estensione di un documento di testo di Word o LibreOffice, minuscola; '' per tutto il resto.
+  function estensioneScritto(nome) {
+    const e = /\.[a-z]+$/i.exec(String(nome == null ? '' : nome));
+    return e && SCRITTI.has(e[0].toLowerCase()) ? e[0].toLowerCase() : '';
   }
 
   // 'pdf' | 'immagine' | 'documento' | 'testo' | null (Filo non sa leggerlo).
@@ -38,7 +46,7 @@
   const INVISIBILI = /[​-‏‪-‮⁠-⁯﻿­]/g;
   const CONTROLLO = /[\u0000-\u001f\u007f-\u009f]/g;
   const RISERVATI_WIN = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
-  const ESTENSIONI_NOTE = /\.(pdf|png|jpe?g|webp|gif|docx?|odt|pptx?|odp|xlsx?|ods|txt|md|markdown|csv|tsv|log|json|xml|srt|vtt|tex)$/i;
+  const ESTENSIONI_NOTE = new RegExp(`\\.(${['pdf', 'doc', 'ppt', 'xls', ...[...IMMAGINI, ...DOCUMENTI, ...TESTO].map((e) => e.slice(1))].join('|')})$`, 'i');
   const NESSUN_NOME = /^nessun\s+nome\b/i;
 
   function nomeVisibile(nome) {
@@ -128,5 +136,12 @@
       && !/^(?:[\\/]{2}|[\\/]\?\?[\\/])/.test(s);
   }
 
-  global.SN_NOMI_FILE = { MAX_BASE, scomponi, tipoDi, pulisci, nomeLibero, nomeSenzaSenso, nomeVisibile, percorsoLocale };
+  // Il file che un bottone dei documenti apre: uno di questo computer, o uno di rete che il main ha visto dentro una
+  // cartella dell'elenco (`inElenco`, l'esito della regola di #1499.1: l'elenco la pagina non lo conosce).
+  function fileDelBottone(p, inElenco) {
+    const s = String(p || '').trim();
+    return percorsoLocale(s) || (inElenco === true && /^(?:[\\/]{2}[^\\/?.]|[a-z]:[\\/])/i.test(s));
+  }
+
+  global.SN_NOMI_FILE = { MAX_BASE, DOCUMENTI, estensioneScritto, scomponi, tipoDi, pulisci, nomeLibero, nomeSenzaSenso, nomeVisibile, percorsoLocale, fileDelBottone };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

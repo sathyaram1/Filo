@@ -3,24 +3,22 @@ dist/
 # Chiavi di default incastonate dalla CI nel build (contiene segreti veri):
 # non deve mai tornare nel repo pubblico. La scrive scripts/bake-default-config.mjs.
 src/main/config/default-keys.generated.json
+src/main/config/config-modelli.generated.json
 .feedback-images/
 # Screenshot/artefatti dei test: output rigenerato, MAI committare (i PNG
 # binari generano conflitti di rebase tra sessioni locali e routine cloud).
 tests/.report/
 tests/.shots/
 tests/.smoke/
+# Gli esiti del banco delle prestazioni (#3182): numeri di una macchina, lo storico vero sta nei registri di GitHub.
+tests/.banco/
 # Spec di audit usate dalle routine cloud per RIPRODURRE un ritrovamento prima
 # di accodarlo come feedback: sono usa-e-getta (asseriscono che il bug ESISTE,
 # quindi diventano rosse appena il bug viene fixato). Non vanno mai committate —
 # l'hook auto-commit fa `git add -A`, quindi senza questa regola finivano su main.
 tests/_audit*.spec.mjs
-# NIENTE regola per le prove dei verifier (prefisso _verify / _vcheck): erano
-# usa-e-getta, non lo sono più. Le prove di un giro di verifica restano nel ramo,
-# in tests/verifica/<numero>/, e si lanciano nominando quella cartella: chi
-# corregge prima di consegnare, il giro dopo per ritrovare le porte già chiuse.
-# La suite completa NON le raccoglie (playwright.config.js), nemmeno dopo la
-# fusione: il ramo è l'unico posto in cui esistono. Escluderle di nuovo — anche
-# solo per il nome vecchio — le farebbe
+# NIENTE regola per le prove dei verifier (tests/verifica/<numero>/): fra un giro
+# e l'altro viaggiano nel ramo, ed escono alla fusione. Escluderle le farebbe
 # sparire in silenzio: non finirebbero in nessun commit e non comparirebbero
 # nemmeno nel controllo dei file non salvati, che i file esclusi non li vede.
 # Eccezione: le copie che la consegna rimette per un attimo per rilanciare le prove tolte
@@ -60,6 +58,8 @@ filo-security/
 # Esito della verifica indipendente del lavoro locale: riguarda questa macchina
 # e questo momento (ramo + commit verificato), non ha senso versionarlo.
 .claude/verify-local.json
+# Il compito che start dà a chi verifica: stesso giro, stessa natura.
+.claude/verify-local-compito.md
 # La sua copia per i lavori con il server, nel checkout principale: server:fondi la legge a worktree tolto (#1062).
 .claude/verdetti-server.json
 # Ruolo dell'istanza al lavoro (esplorazione/sviluppo/verifica): stessa natura,
@@ -70,7 +70,7 @@ filo-security/
 # ma qui l'ignoranza NON è solo pulizia: è un SEGRETO, e questo repo è pubblico.
 # Il salvataggio automatico committa e spedisce a ogni modifica di file: senza
 # questa riga, un biglietto vivo finirebbe nella storia pubblica — cioè
-# esattamente il difetto che la spec ROUTINE-AUTH-SPEC.md viene a togliere,
+# esattamente il difetto che la spec docs/ROUTINE-AUTH-SPEC.md viene a togliere,
 # ricreato dal marcatore che serve a toglierlo.
 .claude/routine-ticket.json
 
@@ -104,3 +104,16 @@ filo-security/
 # Il preload delle pagine web impacchettato per la sandbox (src/main/preloadPacchetto.js): lo rigenera
 # electron-builder a ogni pacchetto (build.beforePack), e senza pacchetto Filo lo compone da sé nella cartella dati.
 generato/
+# Il progetto Android: ciò che Gradle, Kotlin e Android Studio rifanno da sé, e il percorso dell'SDK di una macchina.
+android/**/build/
+android/**/.gradle/
+android/**/.kotlin/
+android/**/local.properties
+android/**/.idea/
+android/**/*.iml
+# Le viste disegnate vanno in build/immagini; il plugin, lanciato da Android Studio, le metterebbe qui.
+android/app/src/screenshotTest*/reference/
+# Il lanciatore di Gradle, se Android Studio lo rimette: è un programma compilato, e nel repo non ne entrano.
+android/gradle/wrapper/gradle-wrapper.jar
+android/gradlew
+android/gradlew.bat

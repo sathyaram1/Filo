@@ -29,9 +29,10 @@
 //     judge2:        "flash",
 //     judge3:        "flash",
 //     judgeDynamic:  "flash",
+//     judgeDesign:   "opusAlto", // l'unico che vota design, e dice le emergenze (#3431)
 //     judgeRedTeam:  "flash",
-//     judgePriority: "flash",
-//     manageSearch:  "flash",   // ricerca fra i feedback: gira nell'app dell'owner
+//     summary:       "flash",
+//     manageSearch: "flash",   // ricerca fra i feedback: gira nell'app dell'owner
 //     manageSearchClassifier: "jev", // il suo classificatore (decisioni, non chat): gira nell'app dell'owner
 //     judgeRegistry: { "<nick>": { provider: "openrouter", model: "...", label?: "..." } },
 //   }
@@ -49,7 +50,8 @@ const JUDGE_SECRETS_DOC = 'config/judgeSecrets';
 // I 3 giudici fissi del panel L2 + il giudice dinamico hanno ciascuno il proprio
 // slot (judge1/judge2/judge3/judgeDynamic). Il vecchio slot unico `judgeL2`,
 // non letto da nessuno, è stato rimosso.
-const SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeRedTeam', 'judgePriority', 'manageSearch', 'manageSearchClassifier'];
+// `summary`: il commento di Filo sui feedback fermati dai giudici, che il server legge da qui (#3226).
+const SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign', 'judgeRedTeam', 'summary', 'manageSearch', 'manageSearchClassifier'];
 
 // Slot spostati qui dalle Opzioni (#465): campo assente nel doc = null, e vale ancora la scelta di
 // prima; una stringa vuota invece è una scelta (nessun modello).
@@ -222,7 +224,7 @@ async function get() {
   // nel codice per un singhiozzo di rete.
   const out = doc.risposto
     ? (doc.doc ? sanitize(doc.doc) : emptyModels())
-    : (ultimaBuona ? clona(ultimaBuona.valore) : emptyModels());
+    : (ultimaBuona ? clona(ultimaBuona.valore) : { ...emptyModels(), letto: false });
   // La chiave vera non esce mai da qui: solo presente/assente. Se la sua
   // lettura non è partita non si inventa un «non c'è» (#679, primo giro).
   if (secrets.risposto) {

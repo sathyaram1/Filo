@@ -5,10 +5,13 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync, unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { menuDi } from './helpers/menuContestuale.mjs';
-import { riquadroDelSegno } from './helpers/segniDelCorrettore.mjs';
+import { menuDi, davanti } from './helpers/menuContestuale.mjs';
+import { riquadroDelSegno, segniDi } from './helpers/segniDelCorrettore.mjs';
 import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
-import { barraPage, comandaBarra, menuAperto } from './helpers/barra.mjs';
+import { barraPage, comandaBarra, menuAperto, premiNellaBarra } from './helpers/barra.mjs';
+import { EDITOR, aggiungiStrumento, strumento } from './helpers/strumentiEditor.mjs';
+import { batti } from './helpers/tastiera.mjs';
+import { campoRicerca } from './helpers/tastiHome.mjs';
 
 const SHOTS = 'tests/.shots';
 
@@ -215,11 +218,13 @@ test('Preferenze: i contatori sono accesi di serie, spenti buttano quello che as
   await pref.locator('#contatoriAttivi').scrollIntoViewIfNeeded();
   await pref.locator('#sec-contatori').screenshot({ path: `${SHOTS}/contatori-preferenze-scuro.png` });
 
-  // Dal link della sezione alla pagina Privacy, che dice cosa esce e come si spengono.
+  // «Cosa esce, nel dettaglio» porta alla privacy completa, sulla sezione dei contatori: la privacy breve non li
+  // racconta (#2563).
   await pref.locator('#contatoriPrivacy').click();
-  await expect.poll(() => pref.url(), { timeout: 8_000 }).toContain('transparency/transparency.html?doc=privacy');
+  await expect.poll(() => pref.url(), { timeout: 8_000 }).toContain('transparency/transparency.html?doc=privacy-completa#contatori-e-percorsi');
   await expect(pref.locator('body')).toContainText('Si spengono', { timeout: 8_000 });
   await expect(pref.locator('body')).toContainText('Manda i contatori anonimi');
+  await expect(pref.locator('#contatori-e-percorsi')).toBeInViewport({ timeout: 8_000 });
 });
 
 test('«spegni i contatori» in chat li spegne, butta quello che aspettava, e le Preferenze aperte seguono', async ({ app, shell, openTab }) => {
@@ -309,9 +314,14 @@ test('la pagina dell’owner mostra le installazioni attive di ieri e del mese, 
 
     // Il tasto destro copia il numero; «Rileggi» chiede di nuovo, e un guasto è un trattino che dice perché.
     await riquadri.nth(1).click({ button: 'right' });
-    await expect(page.locator('.sn-wallet-ctx .sn-select-option')).toHaveText(['Copia il numero', 'Apri i contatori', 'Rileggi']);
+    // A icone (#2555): le voci sono icone o varianti nel menu di un'icona.
+    const menu = menuDi(page);
+    await expect(menu.principale).toBeVisible();
+    expect(await menu.vociScritte()).toEqual(['Copia il numero', 'Apri i contatori', 'Rileggi']);
     await app.evaluate(() => { globalThis.__installazioniGuaste = true; });
-    await page.locator('.sn-wallet-ctx .sn-select-option', { hasText: 'Rileggi' }).click();
+    await menu.scegli('Rileggi');
+    // L'icona scelta può lasciare il puntatore sul riquadro, e il suggerimento in corso ne tiene il title.
+    await page.mouse.move(1, 1);
     await expect(riquadri.nth(1).locator('.sn-wallet-numero-valore')).toHaveText('—', { timeout: 5_000 });
     await expect(riquadri.nth(1).locator('.sn-wallet-numero-nota')).toHaveText('non letti');
     const meseDiOggi = new Date().toLocaleDateString('it-IT', { month: 'long' });
@@ -420,8 +430,7 @@ test('tradurre una pagina lunga è un uso, non uno per blocco', async ({ app, op
   const paragrafi = Array.from({ length: 12 }, (_, i) => `<p>Paragraph ${i} ${'the quick brown fox jumps over the lazy dog '.repeat(25)}</p>`).join('');
   const page = await testServer.openReady(openTab, `<!doctype html><html lang="en"><meta charset="utf-8"><body>${paragrafi}</body></html>`, { pubblico: true });
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
-  await page.locator('body').click({ button: 'right', position: { x: 5, y: 5 } });
-  await menuDi(page).locator('[data-sn-icon-id="translate"]').click();
+  await premiNellaBarra(app, 'translate');
   await expect(page.locator('p').last()).toHaveText(/^IT /, { timeout: 20_000 });
   const chiamate = await app.evaluate(() => globalThis.__chiamate.traduci);
   expect(chiamate, 'la pagina è abbastanza lunga da partire a più blocchi').toBeGreaterThan(2);
@@ -513,12 +522,10 @@ test('un’impostazione cambiata conta il valore solo se è di un elenco chiuso,
 
 test('la ricerca fra i font dell’Editor conta l’attesa e la posizione della scelta, e la chiusura senza scelta', async ({ app, openTab }) => {
   test.setTimeout(60_000);
-  const page = await openTab('filo://editor/editor.html');
-  await page.waitForSelector('.ed-grid');
-  await page.locator('.ed-cell-empty').first().click();
-  await page.locator('.ed-overlay [data-add="font"]').click();
-  const mod = page.locator('.ed-module[data-type="font"]');
-  await expect(mod).toHaveCount(1);
+  const page = await openTab(EDITOR);
+  await page.waitForSelector('#doc');
+  await aggiungiStrumento(page, 'font');
+  const mod = strumento(page, 'font');
   await mod.locator('.ed-font-button').click();
   await mod.locator('.ed-font-search').fill('garam');
   await mod.locator('.ed-font-list .sn-select-option:visible').first().click();
@@ -540,45 +547,50 @@ test('una pagina d’errore di rete e una scheda caduta sono errori visti, col n
   const url = testServer.html('<!doctype html><title>viva</title><p>contenuto</p>');
   await openTab(url);
   await app.evaluate(({ webContents, BrowserWindow }, target) => {
-    const shellWc = webContents.getAllWebContents().find((w) => w.getURL().startsWith('filo://shell/'));
-    const mainWin = BrowserWindow.fromWebContents(shellWc);
+    const mainWin = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
     const wc = webContents.getAllWebContents().find((w) => w.getURL() === target && BrowserWindow.fromWebContents(w) === mainWin);
     process.kill(wc.getOSProcessId(), 'SIGKILL');
   }, url);
   await expect.poll(async () => Object.keys((await oggi(app))?.erroriVisti || {}).filter((k) => k.startsWith('crash:scheda:')).length, { timeout: 15_000 }).toBe(1);
 
-  // Un sito che non esiste: la pagina d'errore conta col codice di Chromium.
+  // Un sito che non risponde: la pagina d'errore conta col codice di Chromium. Porta locale chiusa e non un dominio
+  // inesistente: dietro un intermediario di rete (il contenitore delle routine) il dominio inesistente non fallisce (#1463).
+  const chiusa = createServer(() => {});
+  await new Promise((r) => chiusa.listen(0, '127.0.0.1', r));
+  const porta = chiusa.address().port;
+  await new Promise((r) => chiusa.close(r));
   const id = await schedaDavanti(app);
-  await app.evaluate(({ BrowserWindow }, i) => {
+  await app.evaluate(({ BrowserWindow }, [i, u]) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    w._filoTabs.navigate(i, 'http://sito-che-non-esiste.invalid/');
-  }, id);
+    w._filoTabs.navigate(i, u);
+  }, [id, `http://127.0.0.1:${porta}/conto-di-mario`]);
   await expect.poll(async () => Object.keys((await oggi(app))?.erroriVisti || {}).filter((k) => /^rete:-\d+$/.test(k)).length, { timeout: 20_000 }).toBe(1);
   const tutto = JSON.stringify(await statoContatori(app));
-  expect(tutto).not.toContain('invalid');
-  expect(tutto).not.toContain('127.0.0.1');
+  for (const t of ['127.0.0.1', 'conto-di-mario', 'http']) expect(tutto).not.toContain(t);
 });
 
 test('una conferma di Filo detta di no si conta coi suoi ingressi, e l’azione non parte', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  // Riordinare le schede è costo 2: a Normale chiede col suo bottone. Il costo 4 (cancellare per sempre) i contatori non
+  // lo distinguono ancora, perché le regole del server ne tengono la forma.
   await chatCheFa(app, [
-    { toolCalls: [{ id: 'c1', name: 'CANCELLA_PAGINE', arguments: JSON.stringify({ periodo: 'tutto' }) }] },
+    { toolCalls: [{ id: 'c1', name: 'PULISCI_TAB', arguments: '{}' }] },
     { text: 'Te lo chiedo prima.' },
   ]);
   const home = await homeDi(app);
-  await home.locator('#input').fill('cancella tutta la cronologia');
+  await home.locator('#input').fill('riordinami le schede');
   await home.locator('#sendBtn').click();
   const bottone = home.locator('.dash-action-btn').last();
   await expect(bottone).toBeVisible({ timeout: 15_000 });
   await bottone.click();
   await expect(home.locator('.sn-confirm-host')).toBeVisible({ timeout: 8_000 });
   await home.evaluate(() => window.SN_CONFIRM_UI._test.click('cancel'));
-  await expect.poll(async () => (await oggi(app))?.conferme?.CANCELLA_PAGINE || null, { timeout: 8_000 }).not.toBeNull();
-  const conferme = Object.keys((await oggi(app)).conferme.CANCELLA_PAGINE);
+  await expect.poll(async () => (await oggi(app))?.conferme?.PULISCI_TAB || null, { timeout: 8_000 }).not.toBeNull();
+  const conferme = Object.keys((await oggi(app)).conferme.PULISCI_TAB);
   expect(conferme).toHaveLength(1);
   const [livello, stato, costo, perimetro, origine, risposta, esito] = conferme[0].split('|');
-  expect({ livello, costo, perimetro, origine, esito }).toEqual({ livello: 'default', costo: '3', perimetro: 'dentro', origine: 'chat', esito: 'rifiutata' });
+  expect({ livello, costo, perimetro, origine, esito }).toEqual({ livello: 'default', costo: '2', perimetro: 'dentro', origine: 'chat', esito: 'rifiutata' });
   expect(['chiede', 'conferma']).toContain(risposta);
   expect(['pulito', 'contaminato']).toContain(stato);
 });
@@ -587,7 +599,7 @@ test('«Cerca nel filo» conta l’apertura del pannello e la chiusura senza sce
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const home = await homeDi(app);
-  const campo = home.locator('#cercaInput');
+  const campo = (await campoRicerca(home));
   await expect(campo).toBeVisible({ timeout: 10_000 });
   await campo.fill('zanzibar quattro');
   await expect(home.locator('#cercaRisultati')).toBeVisible({ timeout: 8_000 });
@@ -637,7 +649,7 @@ test('il correttore conta le proposte mostrate, accettate e ignorate, per tipo e
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   await page.locator('#ta').click();
   await page.keyboard.type('oggi ho andato al mare con le ragazzo e basta ');
-  const segno = (testo) => page.locator('.sn-spell-overlay .sn-errore:not(.sn-dubbio)', { hasText: testo });
+  const segno = (testo) => segniDi(page, '.sn-spell-overlay .sn-errore:not(.sn-dubbio)', { hasText: testo });
   await expect(segno('ho andato al')).toHaveCount(1, { timeout: 8000 });
   await expect(segno('le ragazzo')).toHaveCount(1, { timeout: 8000 });
   const frase = async () => Object.entries((await oggi(app))?.correttore?.frase || {});
@@ -688,7 +700,7 @@ test('la barra laterale e il box del tasto destro contano l’apertura, la scelt
   await expect.poll(async () => (await oggi(app))?.ricerche?.['tasto-destro']?.vuote || 0, { timeout: 8_000 }).toBe(1);
   await page.locator('#p').click({ button: 'right' });
   await expect(menu.principale).toBeVisible({ timeout: 8_000 });
-  await menu.icona('newTab').click();
+  await menu.voce('Chiedi a Filo').first().click();
   await expect.poll(async () => quante((await oggi(app))?.ricerche?.['tasto-destro']?.posizioni), { timeout: 8_000 }).toBe(1);
   b = (await oggi(app)).ricerche['tasto-destro'];
   expect([b.aperte, quante(b.scelte), b.vuote]).toEqual([2, 1, 1]);
@@ -708,8 +720,8 @@ test('la stessa azione conta da ogni strada: l’Editor dal menu «App», la cro
   await sceltaNelMenu(app, shell, 'nav-apps', 'Editor');
   await expect.poll(async () => (await oggi(app))?.azioni?.editor?.n || 0, { timeout: 10_000 }).toBe(1);
   expect(quante((await oggi(app)).azioni.editor.fine), 'l’Editor fino alla pagina caricata').toBe(1);
-  const editor = await trovaPagina(app, (u) => u.startsWith('filo://editor/'));
-  await editor.evaluate(() => chrome.runtime.sendMessage({ type: 'open_history' }));
+  const salvate = await openTab('filo://home/home.html');
+  await salvate.locator('#openHistory').click();
   await expect.poll(async () => (await oggi(app))?.azioni?.history?.n || 0, { timeout: 10_000 }).toBe(1);
 
   const page = await testServer.openReady(openTab, '<!doctype html><title>da salvare</title><p>ciao</p>');
@@ -768,7 +780,7 @@ test('Ctrl+Z conta l’annullo di una correzione di Filo, non quello di ciò che
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   // Scrive ancora dopo la correzione, e disfa la sua frase: la correzione resta, e non è un annullo di Filo.
   await page.locator('#t').click();
-  await page.keyboard.type('perchè ', { delay: 30 });
+  await batti(page, 'perchè ', { delay: 30 });
   await expect.poll(() => page.locator('#t').inputValue(), { timeout: 8_000 }).toBe('perché ');
   await page.waitForTimeout(600);
   await page.keyboard.type('scrivo ancora una frase mia', { delay: 20 });
@@ -779,7 +791,7 @@ test('Ctrl+Z conta l’annullo di una correzione di Filo, non quello di ciò che
   expect(await annullatiOggi(app)).toEqual({});
   // Disfa la correzione appena fatta: questo sì.
   await page.locator('#u').click();
-  await page.keyboard.type('perchè ', { delay: 30 });
+  await batti(page, 'perchè ', { delay: 30 });
   await expect.poll(() => page.locator('#u').inputValue(), { timeout: 8_000 }).toBe('perché ');
   await page.keyboard.press('Control+Z');
   await expect.poll(() => page.locator('#u').inputValue()).not.toBe('perché ');
@@ -934,6 +946,52 @@ test('Cerca e Cerca immagine dal tasto destro contano l’attesa fino alla pagin
   await conImmagine.locator('#img').click({ button: 'right' });
   await expect(menuImg.principale).toBeVisible({ timeout: 8_000 });
   await menuImg.voce('Cerca immagine').first().click();
+  await expect.poll(() => caricata('lens\\.google\\.com'), { timeout: 15_000 }).toBe(true);
+  await expect.poll(async () => (await oggi(app))?.azioni?.['search-image']?.n || 0, { timeout: 8_000 }).toBe(1);
+  expect(Object.keys((await oggi(app)).azioni['search-image'].fine)).toEqual(['s5']);
+  expect((await oggi(app)).azioni['search-web'].n, 'nessuna misura doppia').toBe(1);
+});
+
+// Le stesse voci da una pagina di Filo (#1461.1): prima la misura si chiudeva al clic, nella fascia del mezzo secondo.
+test('Cerca e Cerca immagine da una pagina di Filo contano l’attesa fino alla pagina dei risultati', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const sito = await testServer.openReady(openTab, '<!doctype html><body><p>sessione dei siti</p></body>');
+  await app.evaluate(async ({ webContents }, url) => {
+    const ses = webContents.getAllWebContents().find((w) => w.getURL() === url).session;
+    ses.protocol.handle('https', async (req) => {
+      if (!/(^|\.)google\.com$/.test(new URL(req.url).hostname)) return new Response('', { status: 404 });
+      await new Promise((r) => setTimeout(r, 3000));
+      return new Response('<!doctype html><title>risultati</title><p>risultati</p>', { headers: { 'content-type': 'text/html' } });
+    });
+  }, sito.url());
+  const caricata = (re) => app.evaluate(({ webContents }, src) => webContents.getAllWebContents()
+    .some((w) => new RegExp(src).test(w.getURL()) && !w.isLoading()), re);
+
+  const page = await openTab('filo://transparency/transparency.html');
+  await expect(page.locator('#doc-body p').first()).toBeVisible({ timeout: 10_000 });
+  await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
+  const menu = menuDi(page);
+  const testo = page.locator('#doc-body p').first();
+  await testo.evaluate((p) => { const r = document.createRange(); r.selectNodeContents(p); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+  await testo.click({ button: 'right' });
+  await expect(menu.principale).toBeVisible({ timeout: 8_000 });
+  await menu.voce('Cerca').first().click();
+  await expect.poll(() => caricata('google\\.com/search'), { timeout: 15_000 }).toBe(true);
+  await expect.poll(async () => (await oggi(app))?.azioni?.['search-web']?.n || 0, { timeout: 8_000 }).toBe(1);
+  expect(Object.keys((await oggi(app)).azioni['search-web'].fine)).toEqual(['s5']);
+
+  // Il menu sta nello strato sopra la scheda davanti (#1055.1).
+  await davanti(app, page);
+  const svg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect width="120" height="80" fill="#c84"/></svg>');
+  await page.evaluate((src) => {
+    const img = Object.assign(document.createElement('img'), { id: 'img-prova', src, width: 120, height: 80 });
+    document.getElementById('doc-body').prepend(img);
+  }, `data:image/svg+xml,${svg}`);
+  await page.evaluate(() => getSelection().removeAllRanges());
+  await page.locator('#img-prova').scrollIntoViewIfNeeded();
+  await page.locator('#img-prova').click({ button: 'right' });
+  await expect(menu.principale).toBeVisible({ timeout: 8_000 });
+  await menu.voce('Cerca immagine').first().click();
   await expect.poll(() => caricata('lens\\.google\\.com'), { timeout: 15_000 }).toBe(true);
   await expect.poll(async () => (await oggi(app))?.azioni?.['search-image']?.n || 0, { timeout: 8_000 }).toBe(1);
   expect(Object.keys((await oggi(app)).azioni['search-image'].fine)).toEqual(['s5']);

@@ -1,5 +1,5 @@
-// Coi crediti di Filo girano solo le tre categorie della politica sui modelli (#830): Anthropic, pesi aperti, modelli
-// stretti ammessi per nome. Un modello fuori categoria con la chiave dei crediti non parte e lo dice con la frase di
+// Coi crediti di Filo girano solo le quattro categorie della politica sui modelli (#830): Anthropic, pesi aperti, modelli
+// stretti ammessi per nome, produttori di sole immagini (produttoriImmagini.test.mjs). Un modello fuori categoria con la chiave dei crediti non parte e lo dice con la frase di
 // #828; con la chiave propria parte; la chiave propria rifiutata non ripiega sui crediti per quel modello.
 
 import { test, beforeEach, afterEach } from 'node:test';
@@ -72,11 +72,11 @@ beforeEach(() => {
 });
 afterEach(() => { delete globalThis.SN_WALLET_MAIN; global.fetch = realFetch; });
 
-test('le tre categorie: Anthropic, pesi aperti (gpt-oss compreso), modelli stretti per nome; il resto no', () => {
-  for (const m of [APERTO, CLAUDE, '~anthropic/claude-sonnet-latest', JEV, 'openai/gpt-oss-120b', 'hexgrad/kokoro-82m', 'openai/whisper-large-v3-turbo', 'moonshotai/kimi-k3']) {
+test('le categorie di testo e voce: Anthropic, pesi aperti (gpt-oss compreso), modelli stretti per nome; il resto no', () => {
+  for (const m of [APERTO, CLAUDE, '~anthropic/claude-sonnet-latest', JEV, 'perplexity/pplx-decider-v1.2', '~perplexity/pplx-decider-latest', 'openai/gpt-oss-120b', 'hexgrad/kokoro-82m', 'openai/whisper-large-v3-turbo', 'moonshotai/kimi-k3']) {
     assert.equal(C.creditsAllowModel(m), true, m);
   }
-  for (const m of [CHIUSO, 'amazon/nova-pro-v1', 'perplexity/sonar', 'deepgram/aura-2', 'google/gemini-3.1-flash-lite-preview', 'x-ai/grok-4']) {
+  for (const m of [CHIUSO, 'amazon/nova-pro-v1', 'perplexity/sonar', 'perplexity/sonar-pro', 'perplexity/pplx-deciderone-1', 'deepgram/aura-2', 'google/gemini-3.1-flash-lite-preview', 'x-ai/grok-4']) {
     assert.equal(C.creditsAllowModel(m), false, m);
   }
   assert.equal(C.creditsAllowModel('acme/modello-x', 'open'), true, 'la voce del registro dichiarata aperta vince sul nome');
@@ -121,9 +121,9 @@ test('coi crediti un modello fuori categoria non parte: codice e frase condivisi
     await assert.rejects(OR.complete({ apiKey: key, model: CHIUSO, messages: [] }), (e) => {
       assert.equal(e.code, 'NO_ALLOWED_HOST');
       assert.ok(CE.CODICI_GIA_SCRITTI.includes(e.code), 'la frase passa invariata');
-      assert.equal(e.message, CE.fraseNessunHost({ modello: CHIUSO, motivo: CE.MOTIVO_CREDITI, rimedio: CE.rimedioCrediti('opzioni') }));
-      assert.match(e.message, /coi crediti di Filo questo modello non si usa/);
-      assert.match(e.message, /tua chiave OpenRouter nella pagina Crediti/);
+      assert.equal(e.message, CE.fraseNessunHost({ modello: CHIUSO, motivo: CE.MOTIVO_CHIAVE_DI_FILO, rimedio: CE.rimedioChiaveDiFilo('opzioni') }));
+      assert.match(e.message, /con la chiave di Filo questo modello non si usa/);
+      assert.match(e.message, /tua chiave OpenRouter nella pagina Uso di Filo/);
       assert.match(e.message, /Opzioni → Modelli per azione/);
       assert.equal(CE.friendly(e), e.message);
       assert.equal(CE.rimedioPagina({ code: e.code, reason: e.reason }).url, 'filo://credits/credits.html', 'il tasto porta a Crediti');
@@ -166,8 +166,8 @@ test('ripiego: chiave propria rifiutata con un modello fuori categoria → nessu
   await assert.rejects(OR.complete({ apiKey: 'sk-own', model: CHIUSO, messages: [] }), (e) => {
     assert.equal(e.code, 'NO_ALLOWED_HOST');
     assert.equal(e.reason, 'crediti');
-    assert.match(e.message, /OpenRouter ha rifiutato la tua chiave, e coi crediti di Filo questo modello non si usa/);
-    assert.match(e.message, /Controlla la tua chiave nella pagina Crediti/);
+    assert.match(e.message, /OpenRouter ha rifiutato la tua chiave, e con la chiave di Filo questo modello non si usa/);
+    assert.match(e.message, /Controlla la tua chiave nella pagina Uso di Filo/);
     return true;
   });
   assert.deepEqual(chiamateVere().map((c) => c.key), ['sk-own'], 'i crediti non pagano');
@@ -203,17 +203,17 @@ function gate({ funzione = '', dove = 'opzioni' } = {}) {
 test('chi conosce la funzione la nomina, e il rimedio dice dove si sceglie il modello; la prova delle Opzioni dice «Filo»', async () => {
   const attempt = { provider: 'openrouter', apiKey: 'sk-personal', model: CHIUSO };
   await assert.rejects(gate({ funzione: 'Spiega' }).call({ action: 'explain', attempt, method: 'streamComplete', args: { messages: [] } }), (e) => {
-    assert.equal(e.message, 'La funzione «Spiega» non può usare «openai/gpt-5» perché coi crediti di Filo questo modello non si usa. '
-      + 'Per usarlo metti una tua chiave OpenRouter nella pagina Crediti, o scegline un altro in Opzioni → Modelli per azione.');
+    assert.equal(e.message, 'La funzione «Spiega» non può usare «openai/gpt-5» perché con la chiave di Filo questo modello non si usa. '
+      + 'Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo, o scegline un altro in Opzioni → Modelli per azione.');
     return true;
   });
   // La voce ha frasi sue per gli host; questa no: è la stessa ovunque.
   await assert.rejects(gate({ funzione: 'Leggi ad alta voce', dove: 'predefiniti' }).call({
     action: 'tts', attempt: { ...attempt, model: 'deepgram/aura-2' }, method: 'synthesizeSpeech', args: { text: 'ciao' },
-  }), /La funzione «Leggi ad alta voce» non può usare «deepgram\/aura-2» perché coi crediti di Filo questo modello non si usa\. Per usarlo metti una tua chiave OpenRouter nella pagina Crediti; per sceglierne un altro togli «Usa modelli predefiniti»/);
+  }), /La funzione «Leggi ad alta voce» non può usare «deepgram\/aura-2» perché con la chiave di Filo questo modello non si usa\. Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo; per sceglierne un altro togli «Usa modelli predefiniti»/);
   // Il «Prova» di una riga: nessuna funzione, la stessa frase.
   await assert.rejects(gate().call({ action: C.ACTIONS.PROVIDER_TEST, attempt, method: 'streamComplete', args: { messages: [] } }),
-    (e) => /^Filo non può usare «openai\/gpt-5» perché coi crediti di Filo questo modello non si usa\. Per usarlo metti una tua chiave OpenRouter nella pagina Crediti/.test(e.message));
+    (e) => /^Filo non può usare «openai\/gpt-5» perché con la chiave di Filo questo modello non si usa\. Per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo/.test(e.message));
   assert.equal(calls.length, 0);
 });
 

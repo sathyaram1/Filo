@@ -83,6 +83,17 @@ test('la config predefinita effettiva espone la chiave di fabbrica senza nessun 
   assert.equal(JSON.parse(out.trim()), 'gsb-di-fabbrica');
 });
 
+test('alle pagine di gestione la chiave arriva solo come «c\'è»: mai il valore (#597)', () => {
+  const code = `const D = require(${JSON.stringify(join(ROOT, 'src', 'main', 'services', 'defaultsStore.js'))});`
+    + `console.log(JSON.stringify(D.getPublicForAdmin()))`;
+  const out = execFileSync(process.execPath, ['-e', code], {
+    env: { ...process.env, FILO_DEFAULT_SAFEBROWSING_KEY: 'gsb-di-fabbrica' },
+    encoding: 'utf8',
+  }).trim();
+  assert.equal(JSON.parse(out).safeBrowsingKeyPresent, true);
+  assert.ok(!out.includes('gsb-di-fabbrica'));
+});
+
 test('il bake scrive la chiave Safe Browsing nel file che finisce nell’eseguibile', () => {
   const dir = cartellaTemporanea('filo-bake-');
   const out = join(dir, 'default-keys.generated.json');

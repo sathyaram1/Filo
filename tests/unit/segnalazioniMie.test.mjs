@@ -96,6 +96,22 @@ test('mandata, inviata, risolta: la voce cambia stato e lo dice alle pagine aper
   assert.equal((await M.elenco()).find((x) => x.id === 'sub-2').stato, 'chiusa');
 });
 
+test('una segnalazione scritta da Filo in chat resta sua, e chi la risolve dice in quale versione: B6 le cerca lì (#3487)', async () => {
+  await M.registra({ id: 'sub-filo', testo: 'Schermo intero', daFilo: true });
+  await M.registra({ id: 'sub-mia', testo: 'Il tasto Salva' });
+  await M.inviata('sub-filo', { feedbackId: 'fbFilo' });
+  await M.chiusa('fbFilo', { stato: 'risolta', risposta: 'Premi F11.', versione: '0.3.31' });
+  M = avvia();
+  const voci = await M.elenco();
+  const filo = voci.find((x) => x.id === 'sub-filo');
+  assert.equal(filo.daFilo, true);
+  assert.equal(filo.versione, '0.3.31');
+  const mia = voci.find((x) => x.id === 'sub-mia');
+  assert.equal(mia.daFilo, undefined);
+  assert.equal(mia.versione, undefined);
+  for (const id of ['sub-filo', 'sub-mia']) await M.togli(id);
+});
+
 test('un invio che non parte resta scritto come «non partito», mai «in partenza» per sempre', async () => {
   await M.registra({ id: 'sub-3', testo: 'senza rete' });
   await M.nonPartita('sub-3');
@@ -199,6 +215,22 @@ test('l\'annuncio di una segnalazione più vecchia dell\'elenco la fa entrare; u
   M = avvia();
   await M.elenco();
   assert.equal(Date.parse(readFileSync(join(cartella(), 'nato-il.txt'), 'utf8').trim()), nato);
+});
+
+test('i numeri dell\'elenco: tutte le voci partite, e a parte quelle ancora da chiudere; niente dall\'incognito (#1338)', async () => {
+  await M.svuota();
+  await M.registra({ id: 'sub-n1', testo: 'dal riquadro, ancora in partenza' });
+  await M.registra({ id: 'fbChat', feedbackId: 'fbChat', testo: 'dalla chat', stato: 'inviata' });
+  await M.registra({ id: 'fbRiap', feedbackId: 'fbRiap', testo: 'Ancora rotto', stato: 'inviata' });
+  await M.registra({ id: 'sub-n2', testo: 'dal riquadro, partita' });
+  await M.inviata('sub-n2', { feedbackId: 'fbBox' });
+  await M.chiusa('fbRiap', { stato: 'risolta' });
+  const n = await M.numeri();
+  assert.deepEqual([...n.tutti].sort(), ['fbBox', 'fbChat', 'fbRiap']);
+  assert.deepEqual([...n.aperti].sort(), ['fbBox', 'fbChat']);
+  await M.togli('fbChat');
+  assert.deepEqual([...(await M.numeri()).tutti].sort(), ['fbBox', 'fbRiap'], 'una voce tolta non è più seguita');
+  assert.deepEqual(await Disco.runIncognito(() => M.numeri()), { tutti: [], aperti: [] });
 });
 
 test('chi aveva già segnalato lo sa il registro dei numeri', async () => {

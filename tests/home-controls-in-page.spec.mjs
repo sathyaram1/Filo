@@ -1,16 +1,17 @@
-// #871 porta le icone che stavano in alto a destra nella home nella barra laterale; in alto a destra
-// restano Impostazioni e Profilo, dove ogni app li mette. Gli assert verificano il SUCCESSO: le voci
-// stanno nella barra, il profilo mostra l'avatar e App apre davvero il menu nativo accanto alla barra.
+// #871 porta le icone che stavano in alto a destra nella home nella barra laterale; Impostazioni e Profilo sono
+// app della griglia come le altre (#2372, #2781). Gli assert verificano il SUCCESSO: le voci stanno nella barra, il
+// profilo mostra l'avatar e App apre davvero il menu nativo accanto alla barra.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, menuAperto, pannelloFermo } from './helpers/barra.mjs';
+import { homeIntera, TASTO } from './helpers/tastiHome.mjs';
 
-test('In alto a destra nella home restano Impostazioni e Profilo; le altre voci stanno nella barra laterale', async ({ app, openTab }) => {
+test('Nella home Impostazioni e Profilo sono app della griglia; le altre voci stanno nella barra laterale', async ({ app, openTab }) => {
+  await homeIntera(app);
   const page = await openTab('filo://newtab/');
-  await page.waitForSelector('#dashControls .dash-ctrl', { timeout: 8_000 });
-  const commands = await page.$$eval('#dashControls .dash-ctrl', (els) => els.map((e) => e.dataset.command));
-  expect(commands).toEqual(['settings', 'account']);
-  expect(await page.$$eval('#dashControls .dash-ctrl svg', (els) => els.length)).toBe(2);
+  await expect(page.locator('.dash-altro-griglia.vista .dash-altro-app[data-id="impostazioni"]')).toBeVisible({ timeout: 8_000 });
+  await expect(page.locator('.dash-altro-griglia.vista .dash-altro-app[data-id="profilo"]')).toBeVisible();
+  expect(await page.$$eval(`${TASTO('impostazioni')} svg, ${TASTO('profilo')} svg`, (els) => els.length)).toBe(2);
   const barra = await barraPage(app);
   const nav = await barra.$$eval('#nav .ico', (els) => els.map((e) => e.dataset.id));
   expect(nav).toContain('home');
@@ -47,17 +48,23 @@ test("L'icona profilo della barra mostra l'avatar quando loggato", async ({ app 
   await expect(account.locator('img.avatar')).toHaveCount(0);
   await expect(account).toHaveAttribute('aria-label', 'Accedi');
 
-  // Il login arriva alla shell come dopo il sign-in; la shell lo passa alla barra. Una foto vera
-  // (https) non si carica nei test: l'errore riporta l'icona, quindi si guarda l'etichetta e la src.
-  const picture = 'https://lh3.googleusercontent.com/a/foto-di-prova';
-  await app.evaluate(({ BrowserWindow }, pic) => {
+  // Il login arriva alla shell come dopo il sign-in; la shell lo passa alla barra. La foto è la copia che il main
+  // tiene nella cartella dati (#1273): un indirizzo di Google la barra non lo carica.
+  const accedi = (pic) => app.evaluate(({ BrowserWindow }, p) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     w.webContents.send('filo:broadcast', {
       type: 'auth_changed', signedIn: true,
-      profile: { name: 'Mario Rossi', email: 'mario@example.it', picture: pic },
+      profile: { name: 'Mario Rossi', email: 'mario@example.it', picture: p },
     });
-  }, picture);
+  }, pic);
+  await accedi('https://lh3.googleusercontent.com/a/foto-di-prova');
   await expect(account).toHaveAttribute('aria-label', 'Profilo: Mario Rossi');
+  await expect(account.locator('img.avatar')).toHaveCount(0);
+  const copia = await app.evaluate(() => globalThis.__filoCopieIcone.conserva(
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4YaMBAAL8AS3/gzpXAAAAAElFTkSuQmCC'));
+  await accedi(copia);
+  await expect(account.locator('img.avatar')).toHaveAttribute('src', copia);
+  await expect.poll(() => account.locator('img.avatar').evaluate((i) => i.naturalWidth)).toBe(1);
 
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);

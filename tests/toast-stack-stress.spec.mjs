@@ -71,7 +71,7 @@ test('il menu del tasto destro resta aperto mentre gli avvisi compaiono e scadon
   // Riempiamo la pila, poi apriamo il menu: gli avvisi scadranno mentre il menu
   // è sullo schermo. Se la pila muove il proprio scorrimento, il menu si chiude
   // da solo e l'utente perde il click a metà.
-  for (let i = 0; i < 4; i++) await runLinkAction(page, 'Copia URL', { exclude: 'immagine', settle: 60 });
+  for (let i = 0; i < 4; i++) await runLinkAction(page, 'Condividi link', { settle: 60 });
 
   await page.locator('#link').click({ button: 'right', position: { x: 8, y: 8 } });
   const menu = menuDi(page).locator('.sn-menu');
@@ -87,7 +87,7 @@ test('il menu del tasto destro resta aperto mentre gli avvisi compaiono e scadon
 test('gli avvisi continuano ad apparire dopo che la pagina rifà il proprio DOM', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, PAGE);
 
-  await runLinkAction(page, 'Copia URL', { exclude: 'immagine' });
+  await runLinkAction(page, 'Condividi link');
   await expect(page.locator('.sn-toast')).toHaveCount(1);
 
   // Una SPA che rimpiazza il contenuto può portarsi via il contenitore degli
@@ -95,7 +95,7 @@ test('gli avvisi continuano ad apparire dopo che la pagina rifà il proprio DOM'
   await page.evaluate(() => { document.querySelectorAll('.sn-toasts').forEach((n) => n.remove()); });
   await expect(page.locator('.sn-toast')).toHaveCount(0);
 
-  await runLinkAction(page, 'Copia URL', { exclude: 'immagine' });
+  await runLinkAction(page, 'Condividi link');
   await expect(page.locator('.sn-toast'), 'dopo che la pagina ha rifatto il DOM gli avvisi non compaiono più').toHaveCount(1);
 
   const boxes = await overlayBoxes(page);
@@ -115,7 +115,7 @@ test('finestra bassissima: gli avvisi restano dentro la finestra e il più recen
 
   try {
     await page.waitForTimeout(300);
-    for (let i = 0; i < 4; i++) await runLinkAction(page, 'Copia URL', { exclude: 'immagine', settle: 60 });
+    for (let i = 0; i < 4; i++) await runLinkAction(page, 'Condividi link', { settle: 60 });
     await page.waitForTimeout(200);
 
     const vh = await page.evaluate(() => window.innerHeight);
@@ -142,7 +142,7 @@ test('gli avvisi non aggiungono barre di scorrimento alla pagina ospite', async 
     w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight,
   }));
 
-  for (let i = 0; i < 4; i++) await runLinkAction(page, 'Copia URL', { exclude: 'immagine', settle: 60 });
+  for (let i = 0; i < 4; i++) await runLinkAction(page, 'Condividi link', { settle: 60 });
 
   const after = await page.evaluate(() => ({
     w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight,

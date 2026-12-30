@@ -3,6 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -77,7 +78,7 @@ test('in locale la critica su un codice cambiato dall\'avvio non si registra', (
 
 test('le due registrazioni, locale e routine, passano da questo controllo', () => {
   const locale = readFileSync(resolve(ROOT, 'scripts', 'verify-local.mjs'), 'utf8');
-  const routine = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
+  const routine = sorgenteDispatch(ROOT);
   assert.match(locale, /codiceCambiatoDallAvvio\(prev\.requestedSha/);
   assert.match(routine, /codiceCambiatoDallAvvio\(avvio/);
 });

@@ -90,7 +90,30 @@ function parseFrontMatter(raw) {
 // Inline: link → nota numerata, poi grassetto. L'ordine conta: si escapa PRIMA
 // (così il testo del documento non può iniettare HTML), poi si applicano i
 // pattern, che sopravvivono all'escape perché usano solo [ ] ( ) e *.
-function renderInline(text, sources) {
+// Un link fra documenti si scrive col solo id del documento, `[testo](models)` o `[testo](privacy#sezione)`:
+// diventa un link alla pagina, non una fonte numerata. Un id che non esiste ferma la generazione.
+const LINK_INTERNO = /^([a-z0-9][a-z0-9-]*)(#[a-z0-9-]+)?$/;
+function linkInterno(url, docIds) {
+  const m = LINK_INTERNO.exec(url);
+  if (!m) return null;
+  if (!docIds.has(m[1])) throw new Error(`link a un documento che non esiste: «${url}» (documenti: ${[...docIds].join(', ')})`);
+  return { id: m[1], ancora: m[2] || '' };
+}
+
+// `{modello:<funzione>|<id>|<nome>}`: il modello che una funzione usa di serie oggi. Il predefinito cambia sul server senza
+// passare di qui, quindi dentro Filo pagina e chat dicono quello in uso; il sito, che non lo sa, tiene il nome scritto.
+const MODELLO_IN_USO = /\{modello:([a-z_]+)\|([^|{}]+)\|([^|{}]+)\}/g;
+function modelliNominati(body) {
+  const voci = new Map([...body.matchAll(MODELLO_IN_USO)].map(([tutto, funzione, diSerie, nome]) => [tutto, { funzione, diSerie, nome }]));
+  return [...voci.values()];
+}
+
+// La pagina dentro Filo sceglie il documento con la query, il sito con un file per documento.
+function htmlPerSito(html) {
+  return html.replace(/<span data-modello="[^"]*" data-di-serie="[^"]*">([^<]*)<\/span>/g, '$1').replace(/ href="\?doc=([a-z0-9-]+)(#[a-z0-9-]+)?"/g, (_a, id, ancora) => ` href="./${id}.html${ancora || ''}"`);
+}
+
+function renderInline(text, sources, docIds) {
   let out = escapeHtml(text);
 
   // Un comando da copiare (`…`) si mette da parte prima di link e grassetto: dentro non vale nessun altro segno.
@@ -98,6 +121,10 @@ function renderInline(text, sources) {
   out = out.replace(/`([^`]+)`/g, (_all, c) => `${codici.push(c) - 1}`);
 
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_all, label, url) => {
+    const interno = linkInterno(url, docIds);
+    if (interno) {
+      return `<a class="sn-doc-link" href="?doc=${interno.id}${interno.ancora}">${label}</a>`;
+    }
     const clean = url.replace(/&amp;/g, '&');
     let idx = sources.findIndex((s) => s.url === clean);
     if (idx === -1) {
@@ -112,10 +139,11 @@ function renderInline(text, sources) {
   });
 
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(MODELLO_IN_USO, '<span data-modello="$1" data-di-serie="$2">$3</span>');
   return out.replace(/(\d+)/g, (_all, i) => `<code>${codici[Number(i)]}</code>`);
 }
 
-function renderBody(body, sources) {
+function renderBody(body, sources, docIds) {
   const lines = body.split(/\r?\n/);
   const html = [];
   const sections = [];
@@ -124,7 +152,7 @@ function renderBody(body, sources) {
 
   const flushPara = () => {
     if (!para.length) return;
-    html.push(`<p>${renderInline(para.join(' '), sources)}</p>`);
+    html.push(`<p>${renderInline(para.join(' '), sources, docIds)}</p>`);
     para = [];
   };
   const flushList = () => {
@@ -146,7 +174,7 @@ function renderBody(body, sources) {
       const title = h2[1].trim();
       const id = slugify(title);
       sections.push({ id, title });
-      html.push(`<h2 id="${id}">${renderInline(title, sources)}</h2>`);
+      html.push(`<h2 id="${id}">${renderInline(title, sources, docIds)}</h2>`);
       continue;
     }
 
@@ -154,7 +182,7 @@ function renderBody(body, sources) {
     if (ol) {
       flushPara();
       if (list !== 'ol') { flushList(); html.push('<ol>'); list = 'ol'; }
-      html.push(`<li>${renderInline(ol[2], sources)}</li>`);
+      html.push(`<li>${renderInline(ol[2], sources, docIds)}</li>`);
       continue;
     }
 
@@ -162,7 +190,7 @@ function renderBody(body, sources) {
     if (ul) {
       flushPara();
       if (list !== 'ul') { flushList(); html.push('<ul>'); list = 'ul'; }
-      html.push(`<li>${renderInline(ul[1], sources)}</li>`);
+      html.push(`<li>${renderInline(ul[1], sources, docIds)}</li>`);
       continue;
     }
 
@@ -176,15 +204,18 @@ function renderBody(body, sources) {
 
 // Testo piano per l'agente: niente marcatori, i numeri delle fonti restano come
 // [1] così se Filo cita un passaggio può dire anche da dove viene.
-function renderPlain(body, sources) {
+function renderPlain(body, sources, docIds) {
   const seen = [];
   let out = body
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_a, label, url) => {
+      const interno = linkInterno(url, docIds);
+      if (interno) return `${label} (documento «${interno.id}»)`;
       let idx = seen.indexOf(url);
       if (idx === -1) { seen.push(url); idx = seen.length - 1; }
       return `${label} [${idx + 1}]`;
     })
     .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(MODELLO_IN_USO, '$3')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/^##\s+/gm, '\n')
     .replace(/^---$/gm, '')
@@ -241,14 +272,30 @@ const UI_RUNTIME = `
     var node;
     while ((node = walker.nextNode())) pending.push(node);
 
+    // Si glossa la prima occorrenza nell'ordine di lettura; a pari posto vince la chiave più lunga, così
+    // «fornitori dei modelli» non lo copre una chiave «fornitori». Solo parole intere: «server» non glossa «serverless».
+    var LETTERA = /[a-z0-9à-öø-ÿ]/;
+    function trova(testo, parola) {
+      for (var da = 0; ;) {
+        var pos = testo.indexOf(parola, da);
+        if (pos === -1) return -1;
+        if (!LETTERA.test(testo.charAt(pos - 1)) && !LETTERA.test(testo.charAt(pos + parola.length))) return pos;
+        da = pos + 1;
+      }
+    }
     for (var i = 0; i < pending.length; i++) {
       var textNode = pending[i];
-      for (var t = 0; t < terms.length; t++) {
-        var term = terms[t];
-        if (done[term]) continue;
+      while (textNode) {
         var value = textNode.nodeValue;
-        var at = value.toLowerCase().indexOf(term.toLowerCase());
-        if (at === -1) continue;
+        var lower = value.toLowerCase();
+        var at = -1;
+        var term = null;
+        for (var t = 0; t < terms.length; t++) {
+          if (done[terms[t]]) continue;
+          var pos = trova(lower, terms[t].toLowerCase());
+          if (pos !== -1 && (at === -1 || pos < at)) { at = pos; term = terms[t]; }
+        }
+        if (!term) break;
         var before = value.slice(0, at);
         var match = value.slice(at, at + term.length);
         var after = value.slice(at + term.length);
@@ -265,7 +312,7 @@ const UI_RUNTIME = `
         if (after) { tail = textNode.ownerDocument.createTextNode(after); frag.appendChild(tail); }
         textNode.parentNode.replaceChild(frag, textNode);
         done[term] = true;
-        if (tail) { textNode = tail; } else { break; }
+        textNode = tail;
       }
     }
   }
@@ -310,17 +357,18 @@ function buildDocs() {
   for (const [k, v] of Object.entries(glossaryRaw)) if (k.charAt(0) !== '_') glossary[k] = v;
 
   const files = readdirSync(SRC_DIR).filter((f) => f.endsWith('.md')).sort();
-  const docs = files.map((file) => {
-    // Fine riga normalizzati SUBITO: su Windows git riscrive i .md in CRLF, e
-    // il testo generato veniva diverso a seconda di come il file era stato
-    // estratto dal repo (la riga `---` sopravviveva alla ripulitura perché
-    // `$` non passa il `\r`). Risultato: il controllo di allineamento diventava
-    // rosso dopo un rebase senza che nessuno avesse toccato il documento.
-    const raw = readFileSync(join(SRC_DIR, file), 'utf8').replace(/\r\n/g, '\n');
-    const { meta, body } = parseFrontMatter(raw);
+  // Fine riga normalizzati SUBITO: su Windows git riscrive i .md in CRLF, e
+  // il testo generato veniva diverso a seconda di come il file era stato
+  // estratto dal repo (la riga `---` sopravviveva alla ripulitura perché
+  // `$` non passa il `\r`). Risultato: il controllo di allineamento diventava
+  // rosso dopo un rebase senza che nessuno avesse toccato il documento.
+  const letti = files.map((file) => ({ file, ...parseFrontMatter(readFileSync(join(SRC_DIR, file), 'utf8').replace(/\r\n/g, '\n')) }));
+  // Un link può portare a ogni documento scritto e a ogni area annunciata, che ha già la sua pagina.
+  const docIds = new Set([...letti.map(({ file, meta }) => meta.id || file.replace(/\.md$/, '')), ...AREE_ANNUNCIATE.map((a) => a.id)]);
+  const docs = letti.map(({ file, meta, body }) => {
     const sources = [];
-    const { html, sections } = renderBody(body, sources);
-    const plain = renderPlain(body, sources);
+    const { html, sections } = renderBody(body, sources, docIds);
+    const plain = renderPlain(body, sources, docIds);
     return {
       id: meta.id || file.replace(/\.md$/, ''),
       title: meta.title || file,
@@ -333,6 +381,7 @@ function buildDocs() {
       sources,
       html: html + '\n' + renderSources(sources),
       text: plain,
+      modelli: modelliNominati(body),
     };
   }).sort((a, b) => a.order - b.order);
 
@@ -370,11 +419,24 @@ function buildNav(docs) {
   return voci.sort((a, b) => a.order - b.order).map(({ order, ...v }) => v);
 }
 
+// Un testo a più righe si scrive una riga per riga: in un solo letterale una frase cambiata rifà nel diff una riga
+// da 80.000 caratteri, che chi controlla deve ricostruire a mano (#2236).
+const SEGNAPOSTO_RIGHE = /^( *)(.*)"@@righe:(\d+)@@"/gm;
+function aRighe(testi, sorgente) {
+  return sorgente.replace(SEGNAPOSTO_RIGHE, (_, rientro, prima, i) => {
+    const righe = testi[Number(i)].split(/(?<=\n)/);
+    if (righe.length < 2) return `${rientro}${prima}${JSON.stringify(testi[Number(i)])}`;
+    return `${rientro}${prima}[\n${righe.map((r) => `${rientro}  ${JSON.stringify(r)}`).join(',\n')}\n${rientro}].join('')`;
+  });
+}
+
 function emitModule({ docs, glossary }) {
   const NAV = buildNav(docs);
+  const testi = [];
+  const segna = (s) => `@@righe:${testi.push(String(s)) - 1}@@`;
   const payload = docs.map((d) => ({
     id: d.id, title: d.title, subtitle: d.subtitle, updated: d.updated,
-    sections: d.sections, sources: d.sources, html: d.html, text: d.text,
+    sections: d.sections, sources: d.sources, ...(d.modelli.length ? { modelli: d.modelli } : {}), html: segna(d.html), text: segna(d.text),
   }));
   return `// GENERATO da scripts/build-transparency.mjs — NON modificare a mano.
 // La sorgente sono i markdown in transparency/. Per rigenerare:
@@ -389,7 +451,7 @@ function emitModule({ docs, glossary }) {
 
   const NAV = ${JSON.stringify(NAV, null, 2).replace(/\n/g, '\n  ')};
   const GLOSSARY = ${JSON.stringify(glossary, null, 2).replace(/\n/g, '\n  ')};
-  const DOCS = ${JSON.stringify(payload, null, 2).replace(/\n/g, '\n  ')};
+  const DOCS = ${aRighe(testi, JSON.stringify(payload, null, 2).replace(/\n/g, '\n  '))};
 
   function all() { return DOCS.slice(); }
   // Una sezione si chiede col nome interno, con quello della barra o col titolo:
@@ -412,15 +474,26 @@ function emitModule({ docs, glossary }) {
   }
   function conNota() { return NAV.filter((n) => n.nota).map((n) => ({ ...n })); }
 
+  // Come si chiama il modello di una funzione nominata in un documento: il nome scritto finché è quello di serie, se no
+  // l'id di quello in uso, come lo mostrano le Opzioni.
+  function nomeModello(voce, inUso) {
+    const id = String(inUso || '').trim();
+    return !id || id.toLowerCase().indexOf(String(voce.diSerie).toLowerCase()) === 0 ? voce.nome : id;
+  }
+
   // Testo per l'agente. Senza id torna l'indice dei documenti disponibili, così
   // può scegliere quale leggere invece di indovinare. Con un id che NON esiste
   // lo dice in chiaro, nominandolo: prima tornava l'elenco e basta, che a valle
   // si legge come una risposta qualunque — l'agente chiedeva «privacy», riceveva
   // «disponibili: models» e rispondeva lo stesso, a memoria (#515).
-  function asText(id) {
+  // \`inUso\` ({ funzione: id }): i modelli di adesso, per le funzioni che il documento nomina (\`doc.modelli\`).
+  function asText(id, inUso = {}) {
     const key = String(id == null ? '' : id).replace(/\\s+/g, ' ').trim().toLowerCase().slice(0, 120);
     const doc = get(key);
-    if (doc) return doc.title + (doc.updated ? ' — aggiornato ' + doc.updated : '') + '\\n\\n' + doc.text;
+    if (doc) {
+      const testo = (doc.modelli || []).reduce((t, m) => t.split(m.nome).join(nomeModello(m, inUso[m.funzione])), doc.text);
+      return doc.title + (doc.updated ? ' — aggiornato ' + doc.updated : '') + '\\n\\n' + testo;
+    }
     // La nota è la risposta voluta dall'owner: va riferita com'è, perché sui
     // numeri non vuole impegni prima dei pagamenti (#888).
     const voce = NAV.find((n) => n.id === idDi(key) && n.nota);
@@ -440,7 +513,7 @@ function emitModule({ docs, glossary }) {
       + 'Documenti di trasparenza disponibili: ' + elenco + '.';
   }
 
-  global.SN_TRANSPARENCY = { NAV, GLOSSARY, all, get, ids, idDi, nota, conNota, asText };
+  global.SN_TRANSPARENCY = { NAV, GLOSSARY, all, get, ids, idDi, nota, conNota, nomeModello, asText };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 `;
 }
@@ -499,7 +572,7 @@ ${css}
   <p class="sn-doc-sub">${escapeHtml(doc.subtitle)}</p>
   <p class="sn-doc-meta">Ultima revisione: ${escapeHtml(doc.updated)}</p>
   <article id="doc-body">
-${doc.html}
+${htmlPerSito(doc.html)}
   </article>
 </main>
 <div class="sn-gloss-pop" id="gloss-pop" hidden></div>

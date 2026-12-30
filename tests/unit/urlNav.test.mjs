@@ -24,6 +24,14 @@ const {
   canonicalizeFiloUrl, isShareableAddress,
 } = globalThis.SN_URL_NAV;
 
+// #2371.1: una regola sola per menu, barra, Alt+S, Aiuto e chat; la lista riapre solo http e https.
+test('nonSiSalvaPerDopo: il web si salva, le pagine di Filo e tutto il resto no, ognuno col suo perché', () => {
+  const perche = globalThis.SN_URL_NAV.nonSiSalvaPerDopo;
+  for (const u of ['https://a.example/', 'http://127.0.0.1:3000/x', 'HTTPS://A.EXAMPLE/']) assert.equal(perche(u), '', u);
+  for (const u of ['filo://newtab/', 'filo://history/']) assert.equal(perche(u), 'interna', u);
+  for (const u of ['file:///home/x/a.html', 'about:blank', 'data:text/html,x', '', null]) assert.equal(perche(u), 'non_web', String(u));
+});
+
 // ─── il cuore del fix #398: gli indirizzi locali sono INDIRIZZI ──────────────
 
 test('#398 looksLikeAddress riconosce gli indirizzi locali che prima cadevano', () => {
@@ -123,6 +131,25 @@ test('isLocalHost copre loopback, *.localhost e gli IP privati', () => {
   assert.equal(isLocalHost('2001:db8::1'), false);
   assert.equal(isLocalHost('8.8.8.8'), false);  // IP pubblico
   assert.equal(isLocalHost('example.com'), false);
+});
+
+test('un indirizzo di casa scritto come IPv6 è di casa anche come lo riscrive URL (#1528)', () => {
+  const { isLanAddress, questoComputer } = globalThis.SN_URL_NAV;
+  const host = (ip) => new URL(`http://[${ip}]/`).hostname;
+  for (const ip of ['::ffff:192.168.1.1', '64:ff9b::192.168.1.1', '2002:c0a8:101::1', 'fe90::1', 'fec0::1', 'fd12::3']) {
+    assert.equal(isLocalHost(host(ip)), true, ip);
+    assert.equal(isLanAddress(host(ip)), true, ip);
+    assert.equal(questoComputer(host(ip)), false, ip);
+  }
+  for (const ip of ['::ffff:127.0.0.1', '::1']) {
+    assert.equal(isLocalHost(host(ip)), true, ip);
+    assert.equal(questoComputer(host(ip)), true, ip);
+    assert.equal(isLanAddress(host(ip)), false, `${ip}: il computer stesso non è un altro apparecchio`);
+  }
+  for (const ip of ['::ffff:8.8.8.8', '64:ff9b::8.8.8.8', '2001:db8::1']) {
+    assert.equal(isLocalHost(host(ip)), false, ip);
+    assert.equal(isLanAddress(host(ip)), false, ip);
+  }
 });
 
 // ─── #433: i nomi della rete di casa sono host LOCALI ────────────────────────

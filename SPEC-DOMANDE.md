@@ -1,1236 +1,135 @@
-# Domande all'owner, fiducia e lavoro che si organizza da solo
+# Domande, fiducia e compiti
 
-Specifica decisa con l'owner l'08–09/10/2026; compiti e urgenze (§ 6) il 12/10;
-gestione del lavoro (§ 4.3–4.8) il 13/10; guasti, segnalazioni e addetto
-comunicazioni il 23/10.
-È il riferimento per i feedback che la realizzano: chi ne lavora uno legge la
-sezione che gli tocca, non tutto il file.
+Se testo e codice divergono, vale il codice. «Server» è `functions/src/` del repo filo-security.
 
-## 0. Perché
-
-I limiti del piano non sono più il collo di bottiglia. Lo sono due cose:
-
-- **L'attenzione dell'owner.** Ogni lavoro produce un report con decine di
-  domande, ogni domanda vive in un posto diverso (chat, pagine HTML, Ricevuti,
-  note), le risposte si copiano a mano, e da ogni report nascono altre
-  conversazioni. Ogni salto fra un posto e l'altro è una distrazione.
-- **Il portatile dell'owner.** Si spegne quando lo sposta e rallenta con dieci
-  sessioni che fanno prove. Una sessione persa butta crediti in avvii a freddo.
-
-La soluzione è invertire i ruoli. Gli agenti organizzano e fanno il lavoro;
-l'owner dà il giudizio, da **un posto solo** dentro Filo, quando può.
-
-Principio cardine: la **bitter lesson**. Un agente generico capace, con buone
-prove e permessi imposti dal server, al posto di meccanismi scritti a mano per
-ogni caso.
-
-Regole che valgono per tutta la specifica:
-
-1. **Nessun agente accetta un blocco di sicurezza**, di nessun livello. Lo decide
-   l'owner, oppure la fiducia calcolata dal server (§ 1.5): mai il giudizio di
-   un agente.
-2. **Meno domande, raggruppate.** Una domanda che una decisione già presa
-   risolve non arriva all'owner (§ 3.6).
-3. **Niente scadenze automatiche.** Una domanda senza risposta resta aperta.
-   Conta la priorità.
-4. **Permessi minimi.** Ogni ruolo ha solo le operazioni che il suo compito
-   richiede (§ 5).
-5. **Quello che l'owner approva lo deve poter vedere senza fidarsi di un
-   agente**: l'azione di un pulsante si legge dai dati, non dal testo di chi
-   chiede (§ 3.3); un blocco di sicurezza si approva leggendo il testo
-   originale, non un riassunto (§ 2.2).
+Una **domanda** è una scelta che spetta all'owner. Un **biglietto** è il permesso con cui un agente parla col server per un solo compito.
 
 ## 1. Fiducia
 
-### 1.1 Due livelli soli
+**1.1 Due valori.** Non fidato vuol dire una cosa sola: dentro può esserci testo di un estraneo che nessuno ha guardato (#4388). Nasce non fidato solo:
 
-Feedback, domande, compiti e biglietti hanno un campo `fiducia`: `fidato` o
-`non_fidato`. Lo calcola e lo scrive **solo il server**.
+- ciò che viene dagli utenti (segnalazioni, riaperture dalla bacheca, segnalazioni di Filo per loro conto), e ciò che scrive chi l'ha letto prima che l'owner lo segni fidato;
+- ciò che scrive una routine cloud che ha letto web o posta.
 
-È **fidato** solo ciò che nasce da:
+Il resto nasce fidato, anche quando la provenienza è ignota. Chi nasce da altri è fidato solo se lo sono tutti i genitori (server, `fiducia.js`).
 
-- **l'owner**: un feedback scritto da lui, una sua risposta;
-- **un'approvazione dell'owner**: un feedback che l'owner segna come fidato
-  dopo aver letto il testo originale (in Ricevuti, § 2.2);
-- **un biglietto pulito** (§ 1.2);
-- **il server**: allarmi, istanze dei compiti ricorrenti scritti dall'owner.
+**1.2 Biglietti che si sporcano.** Un testo non fidato può convincere l'agente che lo legge. Da lì tutto ciò che l'agente scrive è non fidato, senza ritorno. Un biglietto sporco sporca gli altri vivi della stessa sessione cloud. In una routine sporcano anche web, posta e connettori.
 
-Tutto il resto è **non fidato**: i feedback degli utenti, quelli che Filo apre
-per conto di un utente, e ogni cosa scritta da un biglietto sporco.
+Una **sessione sul PC** resta fidata dopo web, posta e connettori (l'elenco: `scripts/lib/letture-esterne.mjs`), ma da lì ciò che apre non porta `fidatoDallOwner`: un sospetto di attacco del controllo di sicurezza si ferma dall'owner. Che un testo letto lì la inganni è un rischio accettato. Il suo biglietto resta aperto anche a sessione finita, perché chi la riprende lo ritrovi sporco se lo era.
 
-Il mittente (`clientId`) resta, ma serve **solo alle statistiche** (§ 10). Non dà
-più nessun permesso.
+**1.3 Deleghe.** Un agente sporco passa agli altri numeri, mai testo: un riassunto porterebbe con sé l'ordine nascosto. Le unioni le fa il manutentore.
 
-### 1.2 Biglietti che si sporcano
+**1.4 Chi parla lo dice il canale.** Autore e fiducia vengono dalle credenziali, mai dal testo. Le azioni di consenso partono solo da un gesto dell'owner nella finestra (server, `domande/effetti.js`).
 
-Ogni sessione che lavora, in cloud o in locale, ha un **biglietto** del server.
-Il biglietto nasce pulito o sporco (pulito se il lavoro da cui nasce è
-fidato) e **si sporca** appena il server gli consegna qualcosa di non fidato:
+**1.5 Fusione.** Un lavoro è fidato se lo è il feedback e se ogni consegna del ramo viene da un biglietto pulito (server, `fiduciaRamo.js`).
 
-- il testo di un feedback, una domanda o una conversazione non fidati (il
-  server li decifra: sa cosa consegna);
-- la posta;
-- le pagine web che il server cerca per un compito (§ 5.1);
-- registri che possono citare testo di utenti;
-- un ramo scritto da un biglietto sporco.
+- Il **controllo di sicurezza** passa su ogni lavoro non fidato, e su quello fidato solo se tocca una zona delicata: l'ha deciso l'owner (#2508 del 14/11/2026, confermato in D-481 e D-658), accettando che un agente pulito possa scrivere un buco per errore fuori da quelle zone. Quando serve: `FEEDBACK-STATES.md` § 3a.
+- Un **lavoro non fidato** che tocca una parte delicata (L5) si ferma e aspetta il sì dell'owner.
+- Un **lavoro fidato** a catena pulita non si ferma per L5, che resta registrato: la regola è nel server, in `routine/regolaDelServer.js` (#3314).
+- Le **automazioni di GitHub** (`.github/`) del server vogliono il sì dell'owner anche su un lavoro fidato. Quelle dell'app lo vogliono se il lavoro non è fidato.
+- Un **lavoro fidato** a catena pulita bocciato dal controllo di sicurezza lo decide la stessa regola, chiunque l'abbia aperto: per sole regole prosegue, per un rilievo torna in correzione due volte, alla terza chiede all'owner. Un sospetto di attacco su un lavoro che non ha chiesto l'owner aspetta lui alla prima bocciatura (quali: `FEEDBACK-STATES.md`, #3978). Un dato a forma chiusa in più per il manutentore non è un sospetto.
 
-Uno sporco non torna pulito. Quello che un biglietto scrive prende la fiducia
-che il biglietto ha **in quel momento**.
+**1.6 Nascita.** Un feedback fidato salta i giudici, uno non fidato no. Se arriva da un processo dell'owner ma non è fidato, aspetta il sì in Ricevuti. Un lavoro server parte solo se è fidato. Il feedback che lo smistamento apre da un guasto è fidato se lo sono la domanda e il biglietto che la smista.
 
-Quello che non passa dal server (pagine web, file fuori dal repo) il server non
-lo vede:
+**1.7 Chi scrive il timbro.** Solo il server. Le regole del database lo vietano ai client.
 
-- **in cloud:** gli ambienti dei lavori fidati hanno la rete limitata al repo
-  e ai pacchetti, e le loro sessioni partono senza gli strumenti web propri
-  della sessione: la ricerca web la fa il fornitore del modello, fuori dal
-  contenitore, e la rete limitata non la ferma;
-- **in cloud, l'ambiente dei riservati** (§ 5.1) ha una regola sola: l'unica
-  uscita è il server. Il clone e i pacchetti li prepara l'ambiente prima che
-  la sessione parta; da lì la rete arriva al server e, in sola lettura, al
-  repo. La sessione parte senza strumenti web propri, senza permesso di
-  scrittura su GitHub e senza salvataggio automatico, che spingerebbe il ramo
-  sul repo pubblico a ogni modifica. Quello che produce lo consegna al server
-  come dati. Un canale che non passa dal server resta chiuso, anche uno nuovo.
-  È l'unico ambiente a cui il server consegna testo riservato (§ 5.1);
-- **in locale:** un gancio sporca il biglietto dopo ogni strumento, tranne un
-  elenco chiuso di quelli che non portano dentro niente da fuori (la shell, le
-  ricerche nel disco, le scritture, i sotto-agenti locali, i compiti); uno
-  strumento nuovo sporca finché qualcuno non lo mette nell'elenco. Un file
-  letto sporca solo fuori dal repo. Uno strumento che apre un canale da cui il
-  testo arriva dopo, senza passare da uno strumento (un sotto-agente che gira
-  nel cloud, un artefatto pubblicato che riceve commenti), sporca quando parte.
-  Il gancio non conta sulla sessione, che un testo malevolo può ingannare;
-  col server giù lo sporco resta annotato accanto al biglietto, che intanto
-  vale sporco, e parte alla prossima occasione. Il resto (un comando di shell
-  che scarica qualcosa) lo dichiara la sessione (`biglietto.mjs sporca
-  "motivo"`), e gli strumenti che stampano testo esterno lo fanno da soli. È un
-  limite accettato: in locale c'è l'owner.
+**1.8 Radici.** Ogni testo ricorda da dove viene; quali radici tolgono la fiducia lo dice `radici.js` del server. La fiducia la dà solo l'owner da Gestione; una sessione può solo toglierla. Un comando per darla manca apposta: lo userebbe un agente ingannato. La radice di un feedback usa l'id del documento, perché il numero lo sceglie il client.
 
-Le sessioni locali prendono il biglietto all'avvio (hook), come le routine.
-Alla fine (hook) chiudono il biglietto se è sporco; uno pulito resta, perché la
-sessione si può riprendere senza nascere sporca. Quelli fermi da più di 30
-giorni, o di sessioni morte senza l'hook di fine, li chiude l'avvio di una
-sessione successiva.
+**1.9 I non fidati di prima** (#4388). La regola nuova non li fa risalire da sola. Gestione elenca nei Ricevuti quelli che oggi nascerebbero fidati, e l'owner li segna con un gesto solo, che si annulla: valgono come nati fidati, senza `fidatoDallOwner`. Quelli di provenienza ignota stanno a parte e si segnano uno alla volta.
 
-### 1.3 Unire senza sporcare: la delega
+## 2. Gestione
 
-Chi riordina la coda legge testo di utenti, quindi è sporco. Se scrivesse lui il
-feedback unito, il risultato sarebbe non fidato anche quando i genitori sono
-tutti fidati. Quindi non lo scrive: chiede al server un **biglietto di
-unione**, che porta solo dati strutturati, cioè il ruolo `unisci` e i numeri
-dei feedback, senza testo. Il biglietto di unione:
+**2.1 Sezioni.** Sono in `src/shared/manageReview.js`.
 
-- nasce pulito;
-- legge i genitori dal server, e si sporca se uno di loro è non fidato;
-- scrive il feedback unito con `genitori`.
-
-Il figlio è fidato se e solo se lo sono tutti i genitori. Lo stesso schema vale
-ogni volta che un agente sporco deve far nascere qualcosa che può restare
-fidato: passa numeri e ruoli, mai testo.
-
-### 1.4 Le parole dell'owner
-
-Una risposta dell'owner è un **turno a sé**, scritto col suo token e
-riconoscibile dal server. Questo non pulisce niente. Un agente che legge la
-risposta insieme a una domanda non fidata resta sporco, e quello che scrive
-nasce non fidato.
-
-Serve a una cosa sola: chi legge sa quali parole sono certamente dell'owner. Le
-azioni che chiedono il suo consenso (approvare, segnare fidato) le applica il
-server solo da un turno dell'owner, mai da un testo che dice «l'owner ha
-detto».
-
-### 1.5 La fiducia decide L5
-
-- **Lavoro fidato:** tutti i biglietti che hanno scritto sul ramo (primo
-  lavoro, correzioni, riallineamenti) sono rimasti puliti, e il feedback è
-  fidato. Non conta lo sporco della domanda di fine turno della gestione del
-  lavoro, che arriva quando il biglietto non scrive più sul ramo (§ 5.4). In
-  questo caso **L5 non si applica**: il blocco si registra in
-  Automazioni, non ferma. L'owner non legge il codice e non saprebbe
-  distinguere un blocco giusto da uno sbagliato meglio della catena pulita.
-- **Lavoro non fidato:** L5 si applica come oggi. L'owner approva in Ricevuti,
-  leggendo il testo originale dell'utente (§ 2.2), e può chiedere un parere a
-  una sessione.
-
-Sparisce `mergePreapproved` («fondi senza chiedermelo»). Il suo posto lo
-prende «segna fidato», che vale prima del lavoro, non a lavoro fatto.
-
-La verifica cieca (secaudit) resta su tutto: costa poco, e un buco di sicurezza
-lo può scrivere anche un agente pulito.
-
-### 1.6 Cos'altro cambia con la fiducia
-
-- **Lavori server.** Un lavoro che tocca filo-security, le regole del database o
-  i segreti dev'essere fidato (§ 7). Se un feedback non fidato ne ha bisogno,
-  il worker si ferma e il feedback va in Ricevuti come «chiede di diventare
-  fidato».
-- **Giudici alla nascita (L2):** restano per i soli non fidati.
-- **Ordine della coda:** fiducia e figli sono gradini dell'urgenza dentro la
-  casella di priorità e fase (§ 6.3): prima i fidati, poi i principali prima
-  dei figli, poi l'età. Finché i compiti (§ 13, punto 5) non ci sono, lo
-  stesso ordine fa da spareggio provvisorio a pari priorità, al posto di
-  `senderClass` in `selectTodoWinner` (filo-security
-  `functions/src/routine/select.js`). I rami in revisione non hanno più la
-  precedenza assoluta (#1451): la priorità viene prima, rami e nuovi insieme;
-  a pari priorità i rami prima dei nuovi e fra i rami l'ordine per ruolo
-  (`REVIEW_RANK`); il controllo di sicurezza di un ramo finito passa a
-  qualunque priorità. Con i compiti spariscono spareggio e ordine per ruolo:
-  un feedback iniziato passa davanti a uno nuovo solo con un gradino di
-  priorità in più, e la priorità 3 passa sopra tutto.
-
-### 1.7 Dati
-
-- `fiducia` su feedback, domande, compiti e biglietti. La scrive solo l'Admin
-  SDK; le regole la vietano ai client.
-- `riservato` su feedback, domande, compiti e biglietti (§ 5.1), scritto come
-  `fiducia`.
-- `genitori: [id…]` sul feedback derivato.
-- `scrittoDa: [{biglietto, fiducia}]` sul ramo di lavoro, per il § 1.5.
-- **Migrazione:** fidati i feedback con mittente provato (`senderProof` admin o
-  server, prefisso owner/local) e quelli con `mergePreapproved`; tutti gli
-  altri non fidati, `routine:residuo` compreso. I rami già in lavorazione
-  restano sotto L5 finché non si chiudono.
-
-## 2. Gestione: un posto solo per tutto Filo
-
-### 2.1 Sezioni
-
-La pagina Gestione (`src/pages/manage/`) passa da una barra piatta di 10 schede a
-una **barra di sezioni**, ciascuna con le sue schede:
-
-| Sezione | Schede | Quando |
-|---|---|---|
-| **Domande** | Da rispondere · In lavorazione · Risposte automatiche · Archivio | adesso |
-| **Feedback** | Ricevuti · In coda · Aspettano · Risolti · Archiviati · Statistiche · Red Team | adesso (spostate) |
-| **Routine** | Automazioni · Crediti · Gestione del lavoro · Log · Compiti · Compiti ricorrenti | adesso (spostate più le nuove) |
-| **Utenti** | Inviti e utenti (la pagina che era `credits/owner.html`) | spostata (#1414) |
-| **Impostazioni predefinite** | Modelli predefiniti, poi tutte le impostazioni predefinite di Filo | spostata (#1414); i Modelli di supporto restano in Automazioni (#1110) |
-| **Statistiche d'uso** | — | lavoro a parte |
-
-- Si apre su Domande se c'è una domanda bloccante, su Ricevuti se c'è un blocco
-  di sicurezza, altrimenti sull'ultima sezione usata.
-- Ogni sezione ha un contatore.
-- Le schede esistenti si spostano senza essere rifatte.
-
-### 2.2 Ricevuti: solo i blocchi di sicurezza
-
-In Ricevuti stanno **solo i giudizi di sicurezza**, non quelli di prodotto. Lì
-l'owner deve leggere il **testo originale** dell'utente, non il riassunto di un
-agente che potrebbe essere stato ingannato. Ci finiscono, per livello:
-
-- **L1–L2:** i nuovi non ancora giudicati, i sospetti, gli attacchi, lo spam;
-- **L3:** un worker che giudica il feedback un attacco o spam, o che chiede di
-  renderlo fidato perché il lavoro ha bisogno del server;
-- **L4:** i blocchi della verifica cieca (secaudit);
-- **L5:** i blocchi di fusione dei lavori non fidati.
-
-Le decisioni di prodotto di L3 («decisione da prendere») **non** vanno in
-Ricevuti: stanno solo in Domande. Il feedback resta nella coda, con un segno
-che dice che aspetta una domanda (§ 3.8).
-
-In testa alla colonna, cinque pulsanti **L1 L2 L3 L4 L5**:
-
-- premuto uno, si vedono solo i feedback fermi a quel livello;
-- se ne premono più insieme, si vedono quelli fermi a uno qualunque dei livelli;
-- tutti spenti, si vede tutto.
-
-Ogni pulsante porta il suo conteggio.
-
-Chi risolve, corregge o verifica può segnare un feedback come attacco o spam
-(#1358, motivo `worker`, Ricevuti L3): è lo stesso giudizio dei giudici, dato
-da chi ha letto il feedback da vicino.
+**2.2 Ricevuti e Domande.** In Ricevuti l'owner giudica la sicurezza sul testo originale, in Domande fa scelte di prodotto. Un feedback fermo per sicurezza non si sblocca da una domanda: il suo testo può averlo scritto chi attacca. Fa eccezione un lavoro fidato a catena pulita, che per la sicurezza decide la regola del server (server, `regolaDelServer.js`): la risposta vale, un lavoro bocciato torna in correzione e uno fermo alla fusione ripassa dalla verifica.
 
 ## 3. Domande
 
-### 3.1 Cos'è una domanda
+**3.1 Forma.** Campi, limiti e azioni sono in `src/shared/domande.js`. Una domanda **blocca** se andare avanti farebbe un danno che dopo non si rimedia, o se manca un fatto che sa solo l'owner. Nel dubbio blocca. Altrimenti si prosegue con l'opzione consigliata. Un **«da fare»** è un passo che può compiere solo l'owner (quali, in fondo all'elenco chiuso). Il testo dei tasti lo genera il codice dall'azione, mai chi chiede: un'etichetta falsa farebbe approvare altro. In una scelta visiva ogni opzione porta una `bozza`, la schermata di come verrebbe: lo strumento la carica cifrata e il server accetta solo il link di un caricamento di Filo. Una riscrittura dello smistamento che le perde tutte si rifiuta.
 
-Un documento a sé (collezione `domande`), cifrato come i feedback, leggibile
-dall'owner e dal server. Campi:
+**`passi`** (#1972): la guida di ciò che l'owner deve fare di persona, un elenco ordinato di `{ testo, link, opzione }`. Serve ogni volta che un'opzione chiede qualcosa alla sua macchina o alle sue credenziali (GitHub, un segreto, Firebase), ed è obbligatoria in un «da fare»: quelli nati prima la portano in `problema`. `testo` è una riga e una cosa sola da fare, e può nominare il file o il pulsante che l'owner deve trovare sulla pagina. `link` è l'indirizzo intero della pagina da aprire, http o https; scritto nel testo si rifiuta, perché lì non si clicca. `opzione` è l'indice, da 0, di quella che chiede il passo; in un «da fare» senza vale 0, «Fatto». Gestione li mostra sotto «Cosa deve fare lei», dopo le opzioni, e in un «da fare» prima dei pulsanti. I tetti di righe del testo per l'owner non li contano. Una riscrittura dello smistamento che tiene un'opzione e ne perde i passi si rifiuta (`passi_persi`).
 
-- `titolo`: una riga.
-- `contesto`: quanto basta per decidere senza aprire altro.
-- `problema`: cosa succede in pratica. Per un buco, cosa fa un attaccante; per
-  una funzione, cosa vede l'utente.
-- `opzioni`: per ciascuna testo, pro, contro e `azione` strutturata (§ 3.3).
-  Vuote in un resoconto senza niente da decidere (§ 4.8): l'owner lo chiude
-  con «letto».
-- `consiglio`: l'opzione che sceglierebbe chi chiede, e perché.
-- `priorita`: `bloccante`, `importante`, `quando_puoi`.
-- `origine` e `collegamenti`: feedback, rami, compiti, altre domande.
-- `notePerAgenti`: testo privato per chi riprenderà la domanda (§ 3.2).
-- `gruppo`: il tema, per il raggruppamento.
-- `blocca` (#1577): una domanda legata a un feedback (un'opzione `riprendi`
-  lo riprende) dice se lo ferma; lo decide chi la apre, e col biglietto senza
-  si rifiuta. Blocca se andare avanti con la consigliata, e poi l'owner sceglie
-  altro, lascia un danno che un altro giro non rimedia (soldi, dati
-  dell'utente, sicurezza e segreti, politica sui modelli, terzi, account e
-  credenziali), o se serve un fatto che sa solo l'owner; nel dubbio blocca.
-  Una bloccante aperta toglie il feedback alla coda (`todo` o in revisione):
-  il server ne scrive l'id in `domandeBloccanti` sul feedback, che in Gestione
-  sta fra quelli che aspettano col segno «aspetta D-n»; alla risposta riparte
-  con la decisione in `payload.decisioni`. Una non bloccante non ferma: il
-  lavoro va avanti con la consigliata, scritta come decisione provvisoria
-  nella conversazione (`payload.provvisorie` per chi viene dopo). Una risposta
-  diversa dalla provvisoria riporta in coda anche un fuso (`done` → `todo`);
-  la stessa, senza parole in più, su un fuso risponde «non serviva». Una
-  risposta che arriva mentre il lavoro è in coda, in mano a qualcuno o in
-  verifica non sposta lo stato: la decisione si accoda e la prende il giro
-  dopo. Un lavoro già passato, al controllo di sicurezza, torna in verifica
-  con la risposta (sicurezza e fusione non leggono le decisioni), salvo la
-  stessa scelta della provvisoria. Un lavoro che l'owner ha archiviato dopo
-  la nascita della domanda resta archiviato: la risposta si scrive nella sua
-  conversazione e non lo riapre; una domanda nata su un lavoro già chiuso lo
-  riapre. Finché una bloccante è aperta la fusione non parte. Una fermata
-  (§ 3.8) blocca da sé. `legata`, `provvisoria` e `nataSuChiuso` le scrive il
-  server. I guasti fermi da prima senza la loro domanda la prendono dalla
-  migrazione che parte da sola col server nuovo.
-- `destinatario`: l'owner, oppure la gestione del lavoro per le domande di
-  guasto (§ 4.3), tranne quelle dell'addetto comunicazioni.
-- `soloOwner`: sulle domande dell'addetto comunicazioni (§ 4.1), che nessun
-  compito legge.
-- `fiducia`: § 1.
-- `stato`: `aperta`, `in_lavorazione`, `chiusa`, `superata`.
-- `conversazione`: i turni, con autore (owner o biglietto) e ora.
-- `creataIl` e `modificataIl`: la seconda è l'ultima volta che un agente ha
-  aggiunto un turno o cambiato qualcosa.
+**L'elenco chiuso** (#3412, decisione dell'owner del 18/12/2026). Sta solo qui: ruoli e CLAUDE.md rimandano a questa voce, non la copiano. All'owner arriva solo una domanda che tocca:
 
-Il formato per l'owner è quello del report delle 102 domande: contesto,
-problema in pratica, opzioni con pro e contro, scelta consigliata. Nessun nome
-di file o di funzione nel testo per l'owner. Prima di scriverla si applica
-`.claude/skills/unslop/SKILL.md`. La validazione comune, quella dello script e
-del server, rifiuta nei campi per l'owner un nome di file di codice, una
-lineetta o un pro vuoto, e dice quale campo; `notePerAgenti` resta libero.
+- soldi (una spesa sua: un abbonamento, un servizio a pagamento, i crediti degli utenti);
+- dati degli utenti e privacy;
+- sicurezza, segreti e permessi, compresa una libreria di altri da aggiungere (D-468);
+- terzi e account: siti, servizi esterni, licenze, credenziali;
+- un modello o un fornitore fuori dalla politica sui modelli: un modello stretto non elencato, un fornitore nuovo;
+- la direzione del prodotto: cosa fare o non fare, non come farlo;
+- un fatto che sa solo l'owner.
 
-### 3.2 Note per gli agenti
+«Tocca» ha il criterio di «blocca»: scegliere male lascia un danno che un altro giro non rimedia. Un riquadro che mostra dei prezzi non tocca i soldi. Una domanda che mescola le due cose tocca l'elenco: meno chiamate al modello, ma un testo cancellato che il modello vede ancora (D-427), resta dell'owner. Nel dubbio su sicurezza, soldi e dati decide l'owner, e lo stesso in ogni dubbio su una domanda non fidata; negli altri dubbi decide l'agente.
 
-Chi chiede ha di solito già esplorato:
+Tutto il resto lo decide l'agente col consiglio, senza chiedere: l'interfaccia; la sola ottimizzazione, un compromesso fra risorse tecniche in cui ogni opzione dà lo stesso risultato all'utente (memoria contro tempo, durata delle prove, spazio su disco, banda, numero di chiamate, quota degli agenti; D-339); le scelte tecniche; un modello dentro la politica; il processo. Chi lavora scrive la scelta in una riga nel report; una domanda nata lo stesso la chiude lo smistamento (§ 3.5).
 
-- i punti del codice;
-- le cause;
-- le strade scartate;
-- cosa serve per applicare ciascuna opzione.
+Un «da fare» arriva all'owner solo se chiede le sue mani: un segreto, un'impostazione di GitHub o di Firebase, una prova dal suo PC, un gesto di fiducia o di approvazione. Un passo che può fare un agente o una sessione locale, come impostare un modello predefinito, è un lavoro: lo smistamento lo passa a un feedback.
 
-Lo scrive in `notePerAgenti`. Nella pagina sono **chiuse** in fondo alla
-domanda: l'owner le apre solo se vuole. Chi riprende la domanda le legge e non
-riesplora da capo.
+**3.2 Note per agenti.** Stanno chiuse in fondo alla domanda. Se non sono fidate, sporcano chi le riceve.
 
-Stanno nel documento della domanda, sul server: non in un feedback (una domanda
-non è sempre una cosa da fare) e non nel repo pubblico. Se il lavoro esiste già,
-la domanda ha un feedback o un ramo nei `collegamenti`, e le note puntano lì.
+**3.4 Risposta.** Una scelta applica la sua azione. Le sole parole non applicano niente: nasce il compito «Gestisci la risposta». Se il feedback non è fermo, la decisione si accoda e lo stato non cambia. Una risposta diversa dalla provvisoria su un lavoro già fuso continua in un figlio, e il fuso resta chiuso.
 
-### 3.3 Azioni strutturate
+**3.5 Prima dell'owner.** Ogni domanda passa dallo smistamento (`routines/roles/smistamento.md`), che ferma guasti, doppioni, cose già decise, cose fuori dall'elenco chiuso e cose del manutentore. Prima di aprire il feedback di un guasto, se la chiave non ne trova uno, il server elenca quelli aperti da Filo nelle ultime 24 ore: lo smistamento ne sceglie uno o li dichiara guardati, e due smistamenti insieme si vedono (#3737). All'owner resta l'elenco chiuso (§ 3.1). Se non riesce, la domanda esce com'è. Fuori dall'elenco risponde il consiglio di chi chiedeva, senza un principio: è una risposta automatica che l'owner può riaprire, e il recap del manutentore conta quante sono e quante ne riapre, il dato che dice se l'elenco è giusto. Che una domanda tocchi l'elenco lo giudica il compito, non il server: per questo può scegliere solo il consiglio, mai una mail o un gesto dell'owner. «Gestisci la risposta» non esegue mai azioni di consenso, e non abbassa, archivia o mette in attesa una priorità 3: lì chiede all'owner di scegliere l'opzione (D-293).
+**3.6 Registro.** Una risposta può lasciare un principio, e prima di chiedere si guarda lì. Un principio non fidato non arriva a un biglietto pulito; uno contestato non si riusa; nessuno chiude un «da fare». Una risposta scritta da una sessione locale vale come dell'owner; su un lavoro server lui la conferma.
 
-Ogni opzione ha un'`azione` fatta di **dati**: un tipo fra quelli ammessi più i
-suoi parametri. Il pulsante mostra un'etichetta generata dalla pagina a partire
-dall'azione («Priorità di #813: 1 → 3», «Archivia #902», «Riprendi #1073 con
-questa scelta»), non il testo scritto dall'agente. Un agente sporco può mentire
-nel testo dell'opzione, ma non sull'effetto del pulsante.
+La revisione può assorbire in una domanda quelle che sono casi dello stesso problema, mai una che ferma un lavoro: solo la sua risposta lo riprende. Il ripensamento che le chiude tutte sta in `proposta`, e la fiducia della domanda scende a quella di chi l'ha scritto. Un'opzione, o il consiglio, decide solo il primo caso: per questo una domanda con `proposta` resta fuori dal consiglio in blocco, e le parole dell'owner passano sempre da «Gestisci la risposta».
 
-Tipi ammessi:
+**3.8 Lavori fermi.** Diventano domanda solo se c'è una scelta. Un guasto non arriva all'owner. Un fermo di sicurezza va in Ricevuti. Casi in `src/shared/domande.js` e `FEEDBACK-STATES.md` § 5.
 
-- `riprendi` (il feedback torna `todo` e la decisione arriva al worker in
-  `payload.decisioni`, come oggi);
-- `priorita`;
-- `archivia`;
-- `approva_locale`;
-- `automazione` (accendi o spegni una voce);
-- `ambito` (approva un ambito nuovo, § 5.3);
-- `attendi` (il feedback fermo aspetta il feedback indicato, che ne corregge
-  la causa: quando quello si fonde, il server anticipa l'istanza della
-  gestione del lavoro, che controlla e riprende, § 4.3);
-- `esperimento` (approva un esperimento della gestione del lavoro oltre il suo
-  budget, § 4.8);
-- `cancella_rami` (cancella i rami elencati nell'azione, § 4.7);
-- `invia_mail` (il server manda la mail: destinatario, oggetto, testo, e i
-  solleciti con il loro testo e dopo quanti giorni lavorativi. Un sollecito
-  parte solo se nella stessa conversazione non è arrivata risposta. L'owner
-  può correggere il testo prima di approvare, e il testo corretto è suo);
-- `compito` (l'opzione richiede lavoro: nasce il compito della § 3.5).
+## 4. Compiti ricorrenti e gestione del lavoro
 
-Le azioni di sicurezza non stanno qui: si fanno in Ricevuti (§ 2.2).
+**4.1 Ricorrenti.** Sono in `src/shared/ricorrenti.js` e li cambia solo l'owner. Il rapporto che ognuno lascia al giro dopo conserva la sua fiducia, o un testo sporco tornerebbe pulito.
 
-### 3.4 Rispondere
+**4.2 Suite e versione stabile.** È stabile solo una versione con la suite completa verde. L'audit di sicurezza apre feedback fino a priorità 2: alla 3 li porta solo l'owner.
 
-1. **Scegliere un'opzione.** Il server applica l'azione, senza agenti. Se è
-   `compito`, nasce il compito della § 3.5.
-2. **Scrivere.** Nasce sempre il compito della § 3.5.
-3. **Applicare il consiglio**, su una domanda sola o su tutte quelle
-   selezionate.
-4. **Discuterne.** Il pulsante copia una riga sola («Discutiamo la domanda
-   D-123») da incollare in una sessione locale. La sessione legge la domanda con
-   `domanda.mjs mostra` e risponde con `domanda.mjs rispondi`.
-5. **Letto**, su un resoconto senza opzioni (§ 3.1): la domanda si chiude,
-   senza agenti.
+**4.3 Manutentore.** Regole in `routines/roles/manutentore.md` e `FEEDBACK-STATES.md` § 3b. Non riceve testo non fidato, non scrive codice, non risponde al posto dell'owner e non allenta le proprie guardie.
 
-### 3.5 Il compito «Gestisci la risposta»
+**4.4 Sprechi.** Contesto inutile, lavoro a vuoto e cache scaduta sono indizi, non obiettivi.
 
-- Un compito senza feedback (§ 6), urgenza 47: passa davanti a tutto tranne i
-  feedback a priorità 3.
-- Lo lavora **Opus col repo**: una decisione capita male costa più di qualunque
-  risparmio sul modello.
-- Il biglietto nasce con la fiducia della domanda (§ 1.2).
-- Non lavora le domande dell'addetto comunicazioni: una risposta scritta su
-  una di quelle la riceve l'addetto stesso (§ 4.1).
-- Legge la domanda con conversazione e note, i collegamenti e il registro
-  delle decisioni, e poi fa una o più di queste cose:
-  - apre o aggiorna feedback;
-  - riprende il feedback d'origine;
-  - scrive un **chiarimento**: aggiunge un turno, e la domanda torna `aperta`
-    come mini-conversazione;
-  - apre una domanda nuova;
-  - scrive il principio (§ 3.6);
-  - aggiorna `notePerAgenti`.
+**4.7 Rami.** Cosa cancellare lo decide una regola del server (`routine/potatura.js`), che prima salva nome e commit.
 
-### 3.6 Registro, raggruppamento, risposte automatiche
+## 5. Ambiti
 
-- **Principio.** Ogni domanda chiusa porta, quando c'è, la regola generale che
-  la risposta stabilisce («zero fiducia nei crediti dichiarati dal client»).
-- **Il registro** sono le domande chiuse col loro principio, interrogabili con
-  `domanda.mjs`. Nessun file a parte.
-- **Prima di chiedere**, un agente cerca nel registro. Se un principio risponde,
-  lo applica e lo cita.
-- **Revisione quotidiana** (§ 4). Lavora sulle domande per l'owner, tranne
-  quelle dell'addetto comunicazioni (§ 4.1). Il compito:
-  - raggruppa le domande aperte;
-  - assorbe in una domanda sola quelle che sono casi dello stesso problema e
-    propone il ripensamento del sistema (le assorbite diventano `superata`);
-  - rivede le priorità;
-  - risponde coi principi. Queste risposte vanno nella scheda «Risposte
-    automatiche», e l'owner può riaprirle: una riapertura corregge anche il
-    principio. Un'opzione con un'azione che esce (`invia_mail`) non si
-    applica da una risposta automatica: la sceglie solo l'owner (§ 1.4), che
-    legge la mail prima che parta.
+**5.1 La triade.** Nessun compito ha insieme testo non fidato, dati privati e un modo di agire all'esterno. Insieme, un inganno porta via i dati.
 
-### 3.7 Ordine
+**5.2 Elenco chiuso.** È in `src/shared/ambiti.js`. Un ambito nuovo lo approva l'owner e il server ricontrolla la triade. Nessuno può approvare blocchi, dare fiducia, creare ambiti o toccare chiavi.
 
-Prima `bloccante`, poi `importante`, poi `quando_puoi`. Dentro ciascuna, per
-gruppo e poi per età. Un gruppo si apre come un blocco solo.
+**5.3 Riservati.** I dati privati si leggono solo nell'ambiente che ha il server come unica uscita, e il segno «riservato» passa a ciò che si scrive dopo. Tre eccezioni sono accettate, da non «correggere»: il lavoro su un feedback aperto da un biglietto riservato finisce nel repo pubblico; il manutentore può fare la sua domanda di fine turno; e il manutentore legge il testo di ogni feedback fidato, chiunque l'abbia segnato riservato, anche se un dato privato può finire in una sua nota e da lì nel repo pubblico (D-386, owner, 16/12/2026). Gli restano chiusi i feedback non fidati e la casella, le domande, i rapporti e il taccuino dell'addetto.
 
-### 3.8 Cosa diventa domanda fra le attese di oggi
-
-| Oggi | Dove va |
-|---|---|
-| `design` + `clarify`/`decisione`, segnalazione L3 | domanda, azione `riprendi` |
-| `design` + `locale` | nessuna domanda per il codice del server: un lavoro fidato prende il segno dei lavori server e lo fa la loro routine (#1253); uno non fidato va in Ricevuti L3 come richiesta di renderlo fidato (motivo `fidato`), e «Segna fidato» lo rimette in coda. Diventa domanda solo ciò che chiede il suo PC o un suo passo (una prova sulla sua macchina, segreti, automazioni GitHub), scritta da chi si ferma (#1358) |
-| `design` + `guasto` | domanda, azioni `riprendi` / `archivia`: la scrive chi cade sul guasto, col gruppo `guasto: <la cosa rotta>`, e la consegna con la fermata (#1577; senza, la consegna è rifiutata). Va alla gestione del lavoro, che risponde con le azioni `riprendi`, `attendi` o `archivia` (§ 4.3), dal punto 9 dell'ordine di lavoro (§ 13); fino ad allora, e sempre per l'addetto comunicazioni (§ 4.1), va all'owner |
-| `design` + `attesa_chiusa`, `loop`, `arenato`; `aligned` + `origine_chiusa`/`origine_mancante` | domanda, azioni `riprendi` / `archivia` |
-| `design` + `secaudit`, `l5`, `fidato`; attacchi, spam (anche segnati dal worker, L3), sospetti | Ricevuti, e nessun altro |
-
-Il feedback in attesa resta `design` (o `aligned`) col suo motivo e prende
-`domandaId`: la macchina a stati non cambia. Per l'owner, però, un `design` con una domanda
-aperta si vede nella scheda **In coda**, col segno «aspetta una domanda» che
-porta alla domanda, e non in Ricevuti. Il dettaglio di come nasce, si risponde e
-si migra sta in FEEDBACK-STATES.md §5.
-
-## 4. Compiti ricorrenti, pubblicazione, gestione del lavoro
-
-### 4.1 Compiti ricorrenti
-
-Un compito ricorrente lo scrive l'owner (quindi è fidato): un testo di
-istruzioni, una cadenza, un ambito, un'urgenza, un modello e uno sforzo.
-All'ora giusta il server ne crea un'istanza: un compito fidato (§ 6) con
-`nonPrimaDi`. L'orchestratore lo prende come ogni altro lavoro. Un'istanza non
-ancora iniziata quando nasce la successiva si chiude come «superata»: le
-istanze non si accumulano.
-
-Un ruolo generico `compito` esegue il testo del ricorrente. I permessi li dà
-l'ambito, non il ruolo. I testi dei ricorrenti stanno nel repo privato del
-server (§ 9), non in questa spec.
-
-Ogni istanza chiude con un **rapporto**: cosa ha fatto, cosa ha trovato, da
-dove deve ripartire la prossima. Resta legato al ricorrente: l'istanza
-successiva lo riceve col biglietto, con la fiducia che aveva. È così che
-l'audit sa da quale commit ripartire e la potatura quanti rami sono nuovi.
-Riordino e potatura lo scrivono anche nel taccuino della gestione del lavoro
-(§ 4.3). Un ricorrente che segue cose lunghe settimane ha anche un
-**taccuino** suo sul server, come la gestione del lavoro: oggi l'addetto
-comunicazioni, con le opportunità e le loro pratiche.
-
-**L'addetto comunicazioni** è un compito solo con due ambiti in fila (§ 5.1):
-prima `opportunita` cerca sul web, poi il server consegna la casella e da lì
-vale `posta`, che non esce più. Quello che l'istanza scrive dopo la casella (il
-rapporto, la parte del taccuino) è figlio della casella: l'istanza successiva
-lo riceve insieme alla casella, non col biglietto. Uno spunto arrivato per mail
-non si cerca: diventa una domanda per l'owner.
-
-Le sue domande sono solo per l'owner (`soloOwner`, § 3.1), e nessun altro
-compito le legge: né la revisione, né «Gestisci la risposta», né la gestione
-del lavoro, che delle sue istanze vede solo i numeri (costo, durata, esito),
-non sessioni, registri, taccuino o rapporti. Per la stessa ragione le sue
-segnalazioni libere, le sue domande di guasto e le sue risposte alla domanda
-di fine turno vanno all'owner, `soloOwner` come le altre sue domande, e non
-alla gestione del lavoro (§ 4.3, § 5.4).
-Una risposta scritta dell'owner
-su una di quelle anticipa l'istanza dell'addetto, che la riceve insieme alla
-casella. La mail resta
-fra l'addetto comunicazioni e l'owner.
-
-| Quando (ora italiana) | Compito | Ambito | Urgenza | Modello iniziale | Sforzo iniziale |
-|---|---|---|---|---|---|
-| ogni giorno | revisione delle domande (§ 3.6) | `domande` | 30 | Opus | `high` |
-| ogni giorno | addetto comunicazioni: incentivi, crediti, programmi sul web; poi la casella di Filo | `opportunita`, poi `posta` | 30 | Opus | `high` |
-| ogni giorno | gestione del lavoro (§ 4.3) | `gestione_lavoro` | 45 | Opus | `high` |
-| lunedì | riordino della coda (§ 6.6) | `coda` | 45 | Opus; Haiku da provare (rischia i 100k token) | `high` |
-| lunedì | potatura dei rami (§ 4.7) | `rami` | 5 | Opus; Haiku da provare | `high` |
-| domenica | audit di sicurezza | `audit` | 45 | Opus | `high` |
-
-Lo sforzo parte da `high`, come nelle fasi di un feedback dopo il primo lavoro
-(§ 6.4), perché nessun ricorrente costruisce codice da zero. Modello e sforzo si
-vedono e si cambiano su ciascuno, in Routine → Compiti ricorrenti. La gestione
-del lavoro (§ 4.3) può lanciare riordino e potatura anche fuori cadenza.
-
-### 4.2 Due canali di aggiornamento
-
-- **Veloce** (com'è oggi): una versione ogni sei ore, il commit più nuovo con la
-  suite verde.
-- **Stabile** (nuovo): una versione minor il lunedì alle 00:00. Esce solo se non
-  c'è nessun feedback di sicurezza a priorità 3 aperto. La domenica l'audit li
-  cerca; le routine hanno 24 ore per chiuderli. Se ne resta uno aperto, quella
-  settimana la minor non esce: nessuna domanda, lo dice la gestione del lavoro.
-
-L'utente sceglie il canale nelle impostazioni. Il canale stabile è per chi
-preferisce un'esperienza più ferma, con le verifiche fatte poco prima.
-
-### 4.3 Gestione del lavoro
-
-Tre compiti gestiscono il lavoro delle routine: la **gestione del lavoro**, che
-decide (fino al 23/10 si chiamava monitoraggio), e il **riordino della coda**
-(§ 6.6) e la **potatura dei rami** (§ 4.7), che lavorano per lei. Lo scopo è
-uno: fondere più lavoro utile possibile per ogni credito speso, a cominciare
-dal più urgente. Decisioni dell'owner del 13/10 e del 23/10.
-
-La gestione del lavoro legge i registri: costi e giri delle routine, fusioni e
-tempi, accensioni a vuoto, sessioni, suite, rilasci, esecuzioni in cloud, e
-**tutte le domande passate** con le risposte. Dell'addetto comunicazioni vede
-solo i numeri (§ 4.1): niente domande, sessioni, registri o taccuino suoi.
-
-- **Il suo contesto è sempre non fidato:** legge testo scritto da chiunque.
-  Quindi non scrive codice e non cambia feedback. Apre feedback e domande, e i
-  suoi feedback che toccano L5 li approva l'owner (§ 1.5).
-- **Lancia riordino e potatura per numeri.** Chiede al server di anticipare
-  l'istanza di un ricorrente, al massimo con dei numeri di feedback, mai testo.
-  Come per l'unione (§ 1.3), l'istanza nasce fidata e lavora col suo ambito.
-- **Riordino e potatura le fanno rapporto:** a fine istanza scrivono nel suo
-  taccuino cosa hanno fatto e cosa hanno trovato.
-- **Le arrivano i problemi dei worker.** I worker sanno che esiste e le
-  segnalano quello che non va: le segnalazioni libere (§ 5.4) e le domande di
-  guasto delle routine (§ 3.8) vanno a lei, non all'owner, tranne quelle
-  dell'addetto comunicazioni, che vanno all'owner (§ 4.1). Per ciascuna cerca
-  la causa, apre il feedback della correzione, mette il feedback fermo in
-  attesa di quello e lo riprende quando la causa è sparita. Quando la
-  segnalazione o la domanda dice già la causa, il feedback della correzione lo
-  fa nascere per numero, come l'unione (§ 1.3): il testo resta di chi ha
-  segnalato, con la sua fiducia. Quello che scrive lei nasce non fidato.
-- **Sulle domande di guasto risponde solo con le azioni** `riprendi`,
-  `attendi` o `archivia` (§ 3.3), mai con testo, come per i lanci per numeri:
-  così il feedback ripreso resta fidato. Le sue risposte si vedono in Domande →
-  Risposte automatiche, e l'owner può riaprirle.
-- **All'owner** arrivano solo le domande di prodotto e le sue, quando dopo
-  l'indagine la scelta spetta a lui: soldi, sicurezza, permessi, gusto.
-- **Le sue leve:** ritmo e parallelismo (§ 4.5), quando lanciare riordino e
-  potatura, indagini ed esperimenti (§ 4.6), la domanda di fine turno dei ruoli
-  (§ 5.4), lo spegnimento in emergenza.
-- **Non sono sue leve:** la priorità dei feedback, i criteri di verifica, i
-  prompt dei ruoli, i blocchi di sicurezza. Può proporre di cambiarli con una
-  domanda. Così non può migliorare i suoi indicatori verificando di meno o
-  gonfiando le priorità.
-- **Spegne in emergenza** routine o account, e riaccende solo quello che ha
-  spento lei, mai quello che ha spento l'owner.
-- **Taccuino**, persistente sul server: appunti da ricontrollare, ipotesi,
-  modifiche in studio, i rapporti di riordino e potatura, i guasti e le
-  segnalazioni che segue. Lo legge a ogni accensione.
-- **Una sessione al giorno**, che riparte dal taccuino, non un contesto che vive
-  per sempre. Un guasto le anticipa l'istanza: una sessione al giorno non basta
-  a un feedback fermo. Le indagini lunghe le fanno sotto-agenti, e il suo
-  contesto resta piccolo.
-- **Segue un problema da vicino:**
-  - resta accesa quanto serve e si risveglia da sola ogni 55 minuti al
-    massimo, così la cache (60 minuti) resta calda;
-  - per attese più lunghe chiede al server una **sveglia**, che il pacemaker
-    rispetta con un tetto suo, separato da quello del lavoro.
-- **Chi controlla lei:** se il server non la vede scrivere nel taccuino da 26
-  ore, apre una domanda.
-
-### 4.4 Cosa minimizzare
-
-La gestione del lavoro non ha un numero da massimizzare: qualunque conteggio si
-gonfia, spezzando un lavoro in tre, aprendo ogni ritrovamento a parte o alzando
-le priorità. Ha indicatori da tenere bassi, e li usa come indizi, non come
-regole.
-
-- **Lavoro a vuoto:** spesa che non finisce in una fusione al primo colpo.
-  - accensioni a vuoto e compiti morti;
-  - giri di verifica oltre il primo;
-  - riallineamenti con main;
-  - lavori archiviati dopo averci speso.
-- **Contesto inutile:** token letti che al compito non servivano. File interi
-  al posto di un pezzo, uscite non filtrate, istruzioni che il ruolo non usa,
-  rapporti di sotto-agenti incollati interi. Si giudica caso per caso, leggendo
-  le sessioni.
-- **Cache freddata:** contesto scritto in cache e non riletto prima che scada.
-  Pause più lunghe della durata della cache dentro una sessione, sessioni che
-  muoiono subito dopo una scrittura grossa, cambi di modello a metà sessione.
-
-**Vincoli**, che non devono peggiorare: regressioni dopo una fusione, suite
-rossa nuova, feedback riaperti.
-
-**Andamento**, da leggere e non da inseguire: le **radici chiuse**. Una radice
-è una segnalazione nata fuori dalle routine: dell'owner, di un utente, di una
-sessione locale. Figli e derivati non contano come risultato, e il loro costo
-si somma a quello della radice da cui vengono. Un'unione di tre radici ne
-chiude tre. I feedback che le routine aprono da sole (audit, gestione del
-lavoro) contano solo come spesa. Il costo per radice dipende anche da
-cosa c'è in coda, quindi da solo non dice se il processo è migliorato: lo
-dicono gli esperimenti (§ 4.6).
-
-### 4.5 Ritmo e parallelismo
-
-- La gestione del lavoro scrive una **curva**: quanti lavori insieme (N, § 12.2) in
-  base alla quota usata e alle ore che mancano al rinnovo di ciascun account.
-  Il server la applica a ogni battito del pacemaker (10 minuti). La
-  gestione del lavoro non è sempre accesa, e a pieno ritmo la quota sale di circa
-  1,4% l'ora (26/09: 662 $ in 21,5 ore).
-- **Niente tetto.** Bruciare una settimana costa solo un po' di efficienza, in
-  riallineamenti: il lavoro resta fatto. Il parallelismo giusto è quello che
-  fonde di più, non quello che spende di più. Oltre un certo N i conflitti con
-  main crescono, e la gestione del lavoro lo misura.
-- **Inizio settimana più pieno:** spendere presto sfrutta un rinnovo
-  anticipato, se arriva.
-- **Fine quota senza compiti morti.** Vicino al limite la curva scende, per
-  esempio 4 lavori fino al 95% e poi 1. Il server dà biglietti solo ai compiti
-  il cui costo tipico, per fase e ruolo, sta nella quota rimasta. Abbassare N
-  non ferma i lavori in corso (§ 12.2).
-- Resta la **riserva dell'owner** su A (§ 8.2). Non è un tetto al
-  parallelismo: è la quota per le sessioni locali.
-- **Senza curva**, perché la gestione del lavoro non è mai partita o la
-  curva è scaduta, vale il passo del § 8.2.
-
-### 4.6 Indagini ed esperimenti
-
-- **Indagini.** Quando un indicatore va male, la gestione del lavoro scende nel
-  caso:
-  un feedback con molti giri di verifica (per esempio 4 o più), una sessione
-  con molto contesto inutile, una fila di compiti morti. Un sotto-agente legge
-  i motivi (rilievi dei giri, registro della sessione), e l'ipotesi va nel
-  taccuino.
-- **Esperimenti.** Un'ipotesi si prova rifacendo un lavoro già fatto con una
-  cosa cambiata: prompt del ruolo, modello, sforzo, contesto. Un esperimento è
-  un compito con ambito `esperimento`:
-  - parte da un commit fissato, lo stato di allora, col numero del feedback;
-  - porta il testo alternativo scritto dalla gestione del lavoro, quindi non
-    fidato;
-  - è riservato (§ 5.1): il testo della gestione del lavoro porta con sé
-    quello che lei ha letto. Quindi gira nell'ambiente dei riservati (§ 1.2),
-    che non può spingere su GitHub, dove i rami sono pubblici: consegna
-    l'esito al server, come dati (il diff e il rapporto);
-  - non fonde, non apre feedback né domande;
-  - non vede il `main` di oggi: in una copia del repo il ref `main` è quello
-    attuale, e un esperimento che lo legge falsa il confronto (lab di Haiku,
-    12/10);
-  - l'esito lo confronta con l'originale un giudice cieco, un compito con
-    ambito `giudizio`: riceve i due esiti dal server senza sapere quale sia
-    l'esperimento, ed è riservato anch'esso;
-  - non ha la segnalazione libera né la domanda di fine turno (§ 5.4): quello
-    che segnalerebbe o risponderebbe lo scrive nell'esito, che legge la
-    gestione del lavoro.
-
-  Ha meno permessi di un primo lavoro, per questo lo decide la gestione del
-  lavoro da sola, dentro il budget (§ 4.8). L'urgenza dell'esperimento e del
-  suo giudice è fissa (§ 6.3): la gestione del lavoro non la sceglie.
-- **Proposte.** Se un esperimento conferma l'ipotesi, la gestione del lavoro
-  apre una domanda con la modifica (a un prompt, ai criteri, a una regola) e le prove.
-  La approva l'owner, perché tocca tutti i lavori futuri. Gli sprechi che si
-  correggono nel codice diventano feedback.
-
-### 4.7 Potatura dei rami
-
-- **La cancellazione è meccanica.** La fa il server il lunedì, per regola: un
-  ramo fuso in `main` che nessun feedback aperto nomina. L'agente non allunga
-  l'elenco.
-- **L'agente capisce perché i rami sono lì.** Prima della cancellazione legge
-  i candidati e gli altri rami fermi (non fusi, o di feedback chiusi senza
-  fusione) e li raggruppa per causa, non uno per uno: il 07/10 erano 617. Per
-  ogni causa:
-  - un problema del processo (per esempio nessuno cancella il ramo dopo la
-    fusione) → un feedback;
-  - lavoro non fuso che forse serve → una domanda, con azioni `riprendi` o
-    `cancella_rami`.
-- Il rapporto va alla gestione del lavoro (§ 4.3).
-
-### 4.8 Budget e rapporto settimanale
-
-- **Budget:** 200 € a settimana per tutta la manutenzione del processo:
-  sessioni della gestione del lavoro, indagini, esperimenti, e le pulizie della coda e
-  dei rami (riordino e potatura, anche quelle del lunedì). È circa
-  il 10% della settimana di un account (§ 8.1). La gestione del lavoro lo divide
-  come crede; sforare di poco va bene. Si conta come nei rapporti delle routine.
-- **Oltre il budget** chiede con una domanda, azione `esperimento`.
-- **Rapporto settimanale:** una domanda, anche senza opzioni se non c'è niente
-  da decidere. Contiene:
-  - cosa ha fatto: curve, indagini, esperimenti, feedback e domande aperti;
-  - l'andamento degli indicatori (§ 4.4) rispetto alle settimane prima;
-  - una **stima del risparmio** e quanto è costato lui, per decidere se il
-    ruolo serve ancora e con che budget. È una stima con l'incertezza
-    dichiarata: dagli esperimenti quando ci sono, altrimenti dal prima e dopo
-    di ogni modifica.
-- **In mezzo alla settimana** le domande arrivano quando servono, come tutte le
-  altre.
-
-## 5. Ambiti: i permessi stanno sul server
-
-### 5.1 Regole
-
-Gli agenti in cloud non hanno credenziali del database. Il biglietto porta un
-**ambito**: un elenco chiuso di operazioni che il server accetta.
-
-- **Permessi minimi:** l'ambito contiene solo le operazioni del compito.
-- **La triade.** Un ambito non mette mai insieme tutte e tre queste cose:
-  - leggere testo non fidato;
-  - vedere segreti o dati privati;
-  - agire verso l'esterno.
-- **La triade segue il testo.** Il testo libero porta con sé quello che ha
-  visto chi lo scrive, quindi la triade non si guarda solo sulle operazioni di
-  un ambito:
-  - un biglietto che riceve dati privati diventa **riservato**. Sono dati
-    privati la casella e quello che ne è figlio (§ 4.1), le sessioni e i
-    registri, i testi di feedback e domande che non sono del suo lavoro;
-  - come lo sporco (§ 1.2), il segno non si toglie e passa a quello che il
-    biglietto scrive; numeri, ruoli e dati strutturati non lo portano (§ 1.3);
-  - un compito che nasce da testo riservato, o lo riceve, è riservato e per la
-    triade vede dati privati. Quindi non agisce verso l'esterno: gira
-    nell'ambiente dei riservati (§ 1.2), che esce solo verso il server e non
-    può spingere su GitHub, dove i rami sono pubblici, e non fa partire azioni
-    che escono (§ 3.6);
-  - il segno si prende alla consegna, l'ambiente si sceglie quando la sessione
-    parte e non cambia dopo. Quindi **il server consegna testo riservato solo
-    a un biglietto che gira già nell'ambiente dei riservati**, e a ogni altro
-    lo rifiuta, come rifiuta le ricerche alla posta dopo la casella. Chi lo
-    legge per mestiere parte lì: oggi l'addetto comunicazioni, la gestione del
-    lavoro, l'audit, la revisione delle domande, «Gestisci la risposta», il
-    riordino della coda, la potatura dei rami, gli esperimenti e il loro
-    giudice (§ 4.6);
-    l'unione e i compiti figli (§ 12.2) quando uno dei testi che riceveranno è
-    riservato, cosa che il server sa già quando li crea. Le eccezioni sono
-    due, tutte e due limiti accettati dall'owner: il lavoro su un feedback,
-    qui sotto, e la domanda di fine turno della gestione del lavoro (§ 5.4).
-    Un'eccezione nuova non si aggiunge senza una sua decisione.
-- **Limite accettato dall'owner (21/10):** un feedback aperto o cambiato da
-  un biglietto riservato (l'addetto comunicazioni dalle mail degli utenti, la
-  gestione del lavoro, l'audit, «Gestisci la risposta») è testo riservato, ma
-  il lavoro su un feedback spinge il suo ramo sul repo pubblico. Quel lavoro
-  è un'eccezione alla regola sopra e va come gli altri: per portare fuori dati
-  privati da qui vanno ingannati due agenti di fila, chi apre il feedback e
-  chi lo lavora. L'owner ha scartato sia la lettura in Ricevuti di quei
-  feedback sia i rami su un repo privato: non è un difetto da segnalare.
-- **Nessun ambito** può approvare blocchi di sicurezza, cambiare la fiducia,
-  creare ambiti o toccare le chiavi.
-- **I segreti** stanno solo nell'ambiente cloud del compito che li usa. Gli
-  ambienti li crea l'owner.
-- **La casella di posta** la legge e la scrive solo il server: le credenziali
-  non arrivano mai a un agente. Chi legge la posta legge testo non fidato, e
-  con la password potrebbe anche spedire. L'agente riceve i messaggi come dati
-  e propone bozze; il server manda quelle approvate (azione `invia_mail`,
-  § 3.3).
-- **Due ambiti in fila.** Un compito che deve sia uscire sia leggere dati
-  privati li fa in due tempi, con due ambiti: oggi solo l'addetto
-  comunicazioni (§ 4.1). Gira dall'inizio nell'ambiente dei riservati
-  (§ 1.2), dove l'unica uscita è il server: le ricerche sul web le fa il
-  server per lui, come la posta, quindi le vede e le può fermare. Quando
-  l'agente chiede la casella, il server passa il biglietto da `opportunita` a
-  `posta` prima di consegnarla, e da lì rifiuta ogni ricerca.
-  Non si torna indietro.
-
-### 5.2 Gli ambiti iniziali
-
-| Ambito | Può | Non può |
-|---|---|---|
-| `lavoro` | lavorare il suo feedback, spingere il suo ramo, chiedere la fusione, aprire feedback e domande | tutto il resto |
-| `coda` | leggere i feedback **in coda** (non quelli in Ricevuti né quelli fermi per attacco), cambiare priorità, chiedere un biglietto di unione (§ 1.3), archiviare, scrivere nel taccuino della gestione del lavoro | scrivere testi di feedback, cancellare, toccare Ricevuti |
-| `unisci` | leggere i genitori indicati, scrivere il figlio, chiudere i genitori col rimando | leggere altro |
-| `domande` | leggere le domande per l'owner, tranne quelle dell'addetto comunicazioni, e il registro; raggruppare, cambiare priorità, rispondere coi principi | rispondere senza un principio, cambiare i principi |
-| `opportunita` | cercare sul web attraverso il server; leggere la parte del suo taccuino scritta prima della casella e scriverci; aprire domande con bozze di mail, solo per l'owner; chiedere la casella, che passa il biglietto all'ambito `posta` (§ 5.1) | ricevere la casella e quello che ne è figlio (la parte del taccuino scritta dopo, il rapporto dell'istanza prima); mandare mail |
-| `posta` | ricevere dal server i messaggi della casella di Filo, con la parte del taccuino scritta dopo la casella e il rapporto dell'istanza prima; tenere il suo taccuino; aprire domande con bozze di mail, solo per l'owner; aprire feedback dalle mail degli utenti | uscire in rete, nemmeno attraverso il server; tornare all'ambito `opportunita`; mandare mail; vedere le credenziali della casella |
-| `gestione_lavoro` | leggere registri, sessioni, domande passate, feedback e rami; il suo taccuino; ricevere le segnalazioni e le domande di guasto, tranne quelle dell'addetto comunicazioni, e rispondere a queste con le azioni `riprendi`, `attendi`, `archivia`; far nascere per numero un feedback da una segnalazione o da una domanda di guasto; scrivere la curva del parallelismo (§ 4.5); anticipare riordino e potatura; lanciare esperimenti nel budget; cambiare la domanda di fine turno; spegnere, e riaccendere quello che ha spento lei; chiedere una sveglia; aprire domande e feedback | scrivere codice; cambiare feedback, priorità, criteri di verifica, prompt dei ruoli; rispondere con testo a una domanda di guasto; leggere dell'addetto comunicazioni altro che i numeri (domande, segnalazioni, sessioni, registri, taccuino, rapporti); riaccendere quello che ha spento l'owner |
-| `rami` | leggere rami, storia di git e feedback; aprire feedback e domande; scrivere nel taccuino della gestione del lavoro | cancellare rami: lo fa la regola del server (§ 4.7) |
-| `audit` | leggere il codice di Filo e del server, i metadati dei feedback aperti e i testi che servono; provare il codice nel contenitore; aprire feedback e domande | spingere rami, chiedere fusioni, cambiare feedback |
-| `esperimento` | lavorare dal commit indicato nell'ambiente dei riservati (§ 1.2); consegnare l'esito al server, come dati | fondere, aprire feedback o domande, spingere su GitHub, uscire in rete, leggere il `main` di oggi |
-| `giudizio` | ricevere dal server l'esito di un esperimento e quello dell'originale, senza sapere quale sia quale; consegnare il verdetto | tutto il resto, uscire in rete compreso |
-| `server` | come `lavoro`, più spingere un ramo su filo-security (§ 7) | — solo per biglietti puliti |
-
-### 5.3 Ambiti nuovi
-
-Un agente che ne ha bisogno apre una domanda con la proposta: le operazioni,
-cosa non può, il controllo della triade. L'azione `ambito` la approva, e da lì
-vale per tutti i compiti di quel tipo.
-
-### 5.4 Segnalazioni e domanda di fine turno
-
-- **Domanda di fine turno:** si può impostare per **ogni ruolo**, compiti
-  compresi, o per tutti insieme, come oggi per le routine. Serve a indagare
-  una cosa precisa. Quella scritta dalla gestione del lavoro arriva a tutti i
-  ruoli, come quella scritta dall'owner (D-141).
-- **La domanda della gestione del lavoro arriva dopo l'ultima scrittura.** È
-  testo non fidato e sporca chi la riceve (§ 1.2). Quindi il server la
-  consegna solo al rilascio, dopo la consegna dell'esito e il salvataggio del
-  ramo; da lì il rilascio non salva più niente e la risposta va al server. Il
-  ramo resta scritto da un biglietto pulito e il lavoro resta fidato (§ 1.5).
-  Una spinta sul ramo arrivata dopo la consegna della domanda è del biglietto
-  sporco: il lavoro diventa non fidato.
-- **Limite accettato dall'owner (23/10), accanto a quello dei feedback
-  (§ 5.1):** la domanda della gestione del lavoro è testo riservato, e chi la
-  riceve fuori dall'ambiente dei riservati può ancora scrivere un file che il
-  salvataggio automatico spinge sul repo pubblico. Per portare fuori dati privati da qui
-  vanno ingannati due agenti di fila, la gestione del lavoro e chi riceve la
-  domanda. La posta non c'è, perché dell'addetto comunicazioni la gestione del
-  lavoro vede solo i numeri (§ 4.1): da una mail servono tre agenti
-  ingannati, l'addetto che ne apre un feedback, la gestione del lavoro che lo
-  legge e chi riceve la domanda.
-- **Segnalazione libera:** ogni biglietto ha un comando `segnala "testo"` anche
-  senza domanda. Serve per un errore avuto, un problema trovato, un permesso
-  che mancava. Il server la consegna alla **gestione del lavoro** (§ 4.3), non
-  all'owner, con la fiducia del biglietto; quelle dell'addetto comunicazioni
-  vanno all'owner (§ 4.1). Lei ne cerca la causa e, se serve,
-  apre il feedback della correzione o lo fa nascere dalla segnalazione per
-  numero. Una richiesta di permessi la trasforma in una proposta d'ambito
-  (§ 5.3), che decide l'owner.
-- **Gli esperimenti** non hanno né l'una né l'altra: scrivono tutto nell'esito
-  (§ 4.6).
+**5.4 Segnalare.** Può farlo ogni biglietto. La segnalazione ne prende la fiducia e parte da priorità 0.
 
 ## 6. Feedback e compiti
 
-Due oggetti, decisi dall'owner il 12/10:
+**6.1 Una sola verità.** Lo stato sta nel feedback; il compito si ricava da lì (server, `compiti/fasi.js`). Alcuni compiti non hanno feedback, come i ricorrenti.
 
-- **Feedback**: una cosa da fare, segnalata da un utente, da un agente o
-  dall'owner. Ha una **priorità** da 0 a 3 e, se è un cambio di codice, il suo
-  ciclo: ramo, verifica, controllo cieco, fusione. Non porta un modello.
-- **Compito**: una chiamata di un agente. Ha **urgenza**, **modello**,
-  **sforzo**, **ambito**, fiducia e, se c'è, il feedback a cui è legato con la
-  sua **fase**, o il compito padre se è un figlio (§ 12.2). Il biglietto è un
-  tentativo di eseguire un compito: un compito ne può avere più di uno, per
-  esempio dopo un arenamento.
+**6.3 Urgenza.** Tabella sul server, in `compiti/urgenza.js`. La fiducia non fa mai scavalcare una priorità più alta.
 
-### 6.1 Da dove nascono i compiti
+**6.4 Modello.** Modello e sforzo li sceglie il server secondo le scelte dell'owner.
 
-**Dalle fasi di un feedback.** Quale compito serve a un feedback lo dice una
-funzione sola e pura, dallo stato del feedback: è la scelta del ruolo che il
-server fa già oggi. Le fasi sono primo lavoro, verifica, correzione come ripresa
-e controllo cieco. La funzione gira in due momenti:
+**6.5 Numeri.** I compiti hanno numeri propri (`src/shared/compiti.js`).
 
-- a ogni modifica del feedback, con un trigger: copre anche le modifiche che
-  l'owner fa da Gestione senza passare dal server;
-- ogni 10 minuti nel pacemaker, come rete. Un feedback che ha bisogno di un
-  compito e non ce l'ha lo riceve. Un compito aperto il cui feedback è andato
-  avanti si chiude come «superato».
+**6.6 Riordino.** Tocca solo lavori non iniziati.
 
-Lo stato vero resta sul feedback: il compito lo registra, non decide niente.
-Invariante, con sentinella: al massimo un compito di fase aperto per feedback.
-I compiti figli, qui sotto, non contano.
+## 7. Lavori server
 
-**Senza feedback:** le istanze dei ricorrenti (§ 4.1), «Gestisci la risposta»
-(§ 3.5), l'unione (§ 1.3), gli esperimenti della gestione del lavoro (§ 4.6),
-che rifanno un lavoro già fatto ma non sono una fase del suo feedback, e i
-compiti creati a mano dall'owner o da una sessione locale.
-
-**Da un altro compito:** i figli (§ 12.2). Un figlio è legato al compito padre,
-non al feedback, e al feedback arriva attraverso il padre. Così un padre di fase
-con i suoi figli aperti resta, per l'invariante, un compito solo. I figli
-seguono il padre: quando il trigger o il pacemaker ne ricalcola l'urgenza
-o lo chiude come «superato», lo stesso vale per i figli ancora aperti.
-
-**Non sono compiti**, perché non chiamano un agente: la fusione (la fa il
-server), l'invio di una mail approvata (lo fa il server, § 5.1), il blocco di
-sicurezza (diventa una domanda), la segnalazione (va alla gestione del lavoro, § 5.4).
-
-### 6.2 Le fasi di un cambio di codice
-
-- **Primo lavoro.**
-- **Verifica:** un compito solo, compresa la correzione dei rilievi trovati nel
-  giro.
-- **Correzione**, solo come ripresa: dopo una risposta dell'owner, o dopo un
-  conflitto con main (riallineamento). Da valutare: riprendere da qui anche
-  quando l'agente della verifica muore a metà correzione, invece di rifare la
-  verifica.
-- **Controllo cieco.**
-
-### 6.3 Urgenza
-
-Il server dà il biglietto al compito pronto con l'urgenza più alta; a pari
-urgenza, al più vecchio.
-
-**Compiti di un feedback.** Ogni casella va dalla priorità del feedback e dalla
-fase:
-
-| Fase | p0 | p1 | p2 | p3 |
-|---|---|---|---|---|
-| Primo lavoro | 0–3 | 5–8 | 20–23 | 50–53 |
-| Verifica | 10–13 | 25–28 | 35–38 | 55–58 |
-| Correzione (ripresa) | 10–13 | 25–28 | 35–38 | 55–58 |
-| Controllo cieco | 15–18 | 30–33 | 40–43 | 60–63 |
-
-Dentro la casella il gradino lo dà la provenienza, al posto degli spareggi di
-oggi: +3 fidato, +2 fidato e figlio di un altro feedback, +1 non fidato, +0 non
-fidato e figlio. I nipoti contano come figli.
-
-**Compiti senza feedback:**
-
-| Compito | Urgenza |
-|---|---|
-| Gestisci la risposta | 47 |
-| Gestione del lavoro, audit di sicurezza, riordino della coda | 45 |
-| Esperimento della gestione del lavoro, e il giudice cieco che ne confronta l'esito (§ 4.6) | 44 |
-| Revisione delle domande, addetto comunicazioni | 30 |
-| Unione di feedback | 20 |
-| Potatura dei rami | 5 |
-
-Cosa garantisce la scala:
-
-- **La priorità 3 passa sopra tutto**, in qualunque fase, compresi i cicli già
-  avviati degli altri feedback e i ricorrenti. Un agente già partito finisce il
-  suo compito: il 3 prende il primo posto libero. Per ora il 3 vale anche per
-  il lavoro sul processo (routine, gestione dei feedback, strumenti): finché non
-  ci sono utenti conta più della sicurezza.
-- **Sotto il 3, un feedback iniziato** passa davanti a uno nuovo con un gradino
-  di priorità in più, non con due.
-- **Fiducia e figli** non scavalcano mai una casella: fra una casella e l'altra
-  c'è sempre almeno un numero libero.
-
-La tabella delle fasi vive sul server come dati e si regola lì; l'urgenza dei
-ricorrenti si cambia su ciascuno. Quando cambia la priorità di un feedback, il
-trigger ricalcola l'urgenza del suo compito aperto.
-
-### 6.4 Modello e sforzo
-
-- Il compito porta modello (gli alias `opus`, `sonnet`, `haiku`, `fable`, che
-  seguono da soli l'ultima versione) e sforzo. Il server li manda col biglietto,
-  e il gancio dell'orchestratore li impone al lancio, qualunque cosa abbia
-  scritto l'orchestratore.
-- **Fasi di un feedback:** modello e sforzo per fase, scelti dall'owner in
-  Routine → Automazioni. Oggi: primo lavoro Opus `xhigh`, le altre Opus `high`.
-- **Compiti senza feedback:** dal ricorrente (§ 4.1) o da chi crea il compito.
-  «Gestisci la risposta» resta Opus (§ 3.5), sforzo `high`.
-- **Compiti figli** (§ 12.2): modello e sforzo del padre.
-- Ogni agente può lanciare sotto-agenti, fino a tre livelli sotto la sessione
-  principale, e sceglierne il modello.
-
-Transizione: dal 12/10 il server manda modello e sforzo col biglietto (#1192)
-e li legge da `config/routines.roleModels` (la scelta per fase, scrivibile in
-Automazioni con #1193). Il gancio che li impone è #1189. Il server legge anche
-`model` ed `effort` sul feedback, per primo lavoro e correzione, ma nessuno li
-scrive: con i compiti quella lettura si toglie.
-
-### 6.5 Numerazione e dove si vedono
-
-- I feedback tengono la loro numerazione (#N, #N.k). I compiti ne hanno una
-  loro; quelli di un feedback si mostrano come «#N · fase».
-- I feedback restano in Gestione → Feedback. I compiti hanno una scheda loro,
-  Routine → Compiti: aperti, in corso e storico, con modello, costo ed esito di
-  ogni chiamata. L'owner la guarda di rado.
-
-### 6.6 La coda dei feedback
-
-- Unire vuol dire creare un feedback nuovo con `genitori`, per delega (§ 1.3).
-- Il riordino del lunedì lavora tutta la coda insieme:
-  - unisce i doppioni;
-  - archivia gli stantii e i già fatti;
-  - rivede le priorità con la scala 3/2/1/0.
-
-  Quelli che aspettano una scelta li segnala alla revisione delle domande. Il
-  rapporto va alla gestione del lavoro, che può anche lanciare il riordino
-  fuori cadenza (§ 4.3).
-- I feedback a bassa priorità che si accumulano sono normali: aspettano i
-  crediti (§ 8).
-- I lavori `localOnly` di oggi diventano **lavori server**: lavori che hanno
-  bisogno di altro oltre al repo pubblico.
-
-## 7. Lavori server dalla cloud
-
-- **Oggi:** l'orchestratore clona solo Filo, e i lavori sul server si fanno in
-  locale.
-- **Domani:** il biglietto `server` porta con sé un **token GitHub di breve
-  durata**. Lo crea il server, da un'applicazione GitHub dedicata («filo-lavori»,
-  non il cancello di fusione) installata solo su filo-security, con un solo
-  permesso: scrivere i contenuti, su quel repo soltanto.
-
-  Un token di applicazione GitHub dura al massimo un'ora: è un limite di
-  GitHub, non una scelta. Per il worker vale **finché il lavoro serve**:
-  - ogni git che parla con GitHub passa da un comando fisso del canale
-    (`routine-channel.mjs git-server`, #1233), che chiede il token al server e
-    lo dà solo a quella chiamata: niente aiutante di credenziali, che il
-    controllo dei permessi della sessione cloud blocca. Il token viaggia
-    nell'URL riscritto solo per quella chiamata (scelta dell'owner su #1233),
-    perché il proxy della sessione sostituisce l'intestazione di
-    autorizzazione; se a respingerlo è il proxy e non GitHub, il comando lo
-    dice. La prova vera da una sessione cloud la fa il primo lavoro server
-    dopo la fusione (#1221);
-  - il worker non se ne accorge;
-  - alla chiusura del biglietto il server revoca il token in corso.
-
-  Rispetto a un token da 24 ore, così un biglietto che si sporca perde l'accesso
-  entro l'ora, e uno chiuso subito.
-
-  Il server lo dà solo a un biglietto pulito su un feedback fidato, e non lo
-  rinnova a un biglietto che si è sporcato. Il worker clona filo-security con
-  quel token e spinge il suo ramo.
-- **Una routine a parte (#1253).** Dalla cloud il clone passa solo se la routine
-  ha filo-security fra i suoi repo: il proxy della sessione vede solo quelli.
-  Quindi i lavori server li fa una routine dedicata, con Filo e filo-security
-  collegati e la rete limitata:
-  - la sua parola d'ordine ha `lavori: server` (`routine-keys.mjs lavori`) e
-    riceve solo lavori server fidati; le altre chiavi non
-    ricevono mai lavoro server, salvo il controllo di sicurezza, che legge il
-    diff dal server senza clonare;
-  - ce n'è una per account (#1426), e il pacemaker le accende con voci sue,
-    fuori dall'alternanza della routine normale: A con `routineIdServer` e il
-    segreto `CC_ROUTINE_FIRE_TOKEN_SERVER`, B con `routineIdServerB` e
-    `CC_ROUTINE_FIRE_TOKEN_SERVER_B`. Una voce senza id o senza segreto non
-    esiste, e accende solo con la sua parola d'ordine server (`lavori: server`,
-    rete limitata) sul suo account; una parola d'ordine server senza account
-    vale per A. Una parola d'ordine server a rete aperta viva sul suo account
-    la ferma, e il log del pacemaker la nomina a ogni giro (#1251);
-  - accende solo se c'è un lavoro server che nascerebbe pulito. Decide prima
-    di A/B, che altrimenti riempirebbero ogni posto, e prende i posti che
-    spettano ai lavori server nell'ordine di priorità della coda: a pari
-    priorità il server, e un lavoro normale più urgente non lo ferma se A/B non
-    possono accendere;
-  - fra le due voci sceglie con le regole di A/B, senza tetto giornaliero
-    (#996): pausa a chi fallisce o nasce morta, riserva dei crediti, account
-    prioritario, alternanza. La pausa di ogni voce, col motivo, si legge in
-    Gestione → Automazioni. Una voce si ferma con l'account
-    escluso o con la sua esclusione (`accountServerOff`, `accountServerBOff`);
-    il tetto delle sessioni è comune.
-- **Su `main` di filo-security** scrive solo il cancello di fusione (regola come
-  per Filo):
-  - una suite su GitHub Actions prova i rami;
-  - il server fonde se il feedback è fidato e la suite è verde;
-  - un'automazione su `main` fa il deploy con l'identità federata di GitHub verso
-    Google Cloud, senza nessuna chiave salvata.
-
-  Nessun agente tiene mai credenziali di deploy.
-- **Passi dell'owner, una volta:**
-  - creare l'applicazione «filo-lavori»;
-  - installare il cancello anche su filo-security, con token ristretti al repo;
-  - mettere la regola su `main`;
-  - configurare l'identità federata.
+L'agente riceve un permesso di scrittura di un'ora, legato a un biglietto pulito e vivo, e lo perde se si sporca. Su main scrive solo il cancello, dopo la verifica e, quando serve (§ 1.5), il controllo di sicurezza. Per `.github/` serve l'owner. Dettagli in `docs/ROUTINE-AUTH-SPEC.md` § 14.
 
 ## 8. Crediti
 
-I numeri restano dell'owner, in Routine → Crediti.
+**8.1 Misura.** La percentuale vera la dà solo la barra di stato di Claude Code.
 
-### 8.1 Misurare
+**8.2 Freno.** I crediti dicono quanto spendere, mai cosa viene prima. Se il dato manca non si frena (`src/shared/routineCrediti.js`).
 
-- **Oggi:** alla chiusura del biglietto uno script legge il registro della
-  sessione e allega al rilascio i token usati. Non costa niente al modello. Ma
-  i biglietti contano solo il 60% circa del consumo vero: mancano
-  l'orchestratore e i biglietti morti senza rilascio.
-- **Domani: a ogni battito.** Il battito parte già ogni pochi minuti da un
-  processo che non è il modello. Si allega il consumo progressivo, letto
-  dalla parte nuova del registro: costa millisecondi e zero token. Lo fa anche
-  l'orchestratore, che oggi non è contato. Un biglietto morto ha almeno il
-  consumo fino all'ultimo battito.
-- **La misura vera è la percentuale del piano** (settimanale e cinque ore).
-  Claude Code la passa, documentata, solo allo script della **barra di stato**
-  (`rate_limits.five_hour` e `rate_limits.seven_day`, con l'ora del rinnovo). Da
-  nessun'altra parte.
-  - **In locale:** la barra di stato dell'owner salva il dato, e il battito della
-    sessione lo manda al server. Basta una sessione aperta per sapere la
-    percentuale vera di quell'account.
-  - **In cloud:** non è documentato se la barra di stato giri. Va provato con
-    una routine di prova. Se gira, il battito delle routine allega la
-    percentuale di ciascun account.
-  - **Altrimenti:** si stima dai token con la taratura (100% ≈ 2.150 $ a
-    settimana per account), e la taratura si corregge ogni volta che arriva una
-    lettura vera da una sessione locale sullo stesso account.
+## 9. Istruzioni dei ruoli
 
-  I token servono comunque a ripartire la spesa fra i lavori (quanto costa un
-  giro, un ruolo, un feedback).
+I testi dei ricorrenti li consegna il server, gli altri sono pubblici in `routines/roles/`. La difesa sono i permessi, non il segreto.
 
-### 8.2 Decidere
+## 10. Mittenti
 
-- **Riserva dell'owner:** sull'**account A**, il principale dell'owner, il
-  10% resta sempre libero: il pacemaker non ci accende più niente oltre il 90%
-  della settimana. Le sessioni locali dell'owner consumano da A: col dato della
-  barra di stato entrano nel conto da sole. L'account B può arrivare al 100%.
-- **Passo:** lo decide la curva della gestione del lavoro (§ 4.5). Senza curva, ogni
-  giorno si spende al massimo il rimasto diviso i giorni che mancano al
-  rinnovo.
-- **Ordine:** quello della coda, cioè l'urgenza dei compiti (§ 6.3). Il passo
-  e la riserva dicono quanto si spende, non cosa viene prima: la priorità 3
-  resta sopra le risposte e i ricorrenti.
-- **Fine settimana:** nelle ultime 24 ore prima del rinnovo la quota non spesa
-  si perderebbe, quindi si apre alle priorità basse (0 e 1).
-- **Controllo:** la gestione del lavoro confronta speso e passo, e apre una domanda se
-  la quota non basta per le priorità 3.
+Il mittente (`src/shared/mittenti.js`) serve alle statistiche e non dà permessi.
 
-## 9. Istruzioni dei ruoli: dal repo al server
+## 12. Sessioni e posti
 
-- Le **istruzioni dei ruoli** (`routines/roles/*.md`), i criteri di verifica e
-  le regole sui livelli si spostano in un repo **privato** del server. Il
-  biglietto le consegna intere, insieme al resto del contesto del lavoro.
-  Vantaggi:
-  - una sola fonte (oggi sono in parte nel server, in parte nei file);
-  - si cambiano senza fondere su Filo;
-  - ogni ruolo riceve solo le sue;
-  - chi prepara un attacco non le può studiare.
+**12.1 Sessioni.** Un worker per sessione (`SPEC-RIDISEGNO-LAVORO.md`). I posti li conta il server; abbassarli non chiude chi lavora.
 
-  Non sono una difesa in sé: la difesa restano i permessi.
-- **Restano nel repo pubblico:**
-  - `CLAUDE.md`, `filo_filosofia.txt`, `filo_design.txt`;
-  - `PATTERNS.md` con `patterns/`;
-  - le spec.
-
-  Descrivono il codice e cambiano insieme al codice, nello stesso commit, e le
-  leggono anche le sessioni locali.
-- Le decisioni dell'owner sono già sul server (`payload.decisioni`) e diventano
-  il registro della § 3.6.
-
-## 10. Mittenti: solo statistica
-
-`clientId` resta con tutti i mittenti, senza più permessi. Il server aggiunge
-una classe normalizzata, `mittenteClasse`:
-
-- `owner`;
-- `utente`;
-- `filo_per_utente`;
-- `sessione_locale`;
-- `routine`, con il ruolo in `mittenteRuolo`;
-- `server`;
-- `test`.
-
-Oggi le etichette sono più di venti, scritte senza criterio (`routine:residuo`,
-`routine:routine:nice-wozniak`, `verifica-3e`, `agent:gemma-4-31b-it`, …): una
-migrazione le mappa. Il codice che decide in base al prefisso
-(`isTrustedClient`, i gruppi di `autoApprove`, `nascita.js`) passa a leggere
-`fiducia`.
-
-## 11. Dove gira il lavoro
-
-- **In locale quasi niente:** l'owner che risponde in Filo, le discussioni in
-  chat, quello che richiede il suo PC.
-- **Le prove con Electron** girano nei contenitori delle routine.
-- **La cartella padre** (LOCAL.md, report, laboratori) diventa leggibile dalle
-  sessioni cloud pulite come repo privato. Si verifica se basta
-  `sathyaram1/filo-backup` (privato, backup giornaliero). Restano fuori per
-  regola, controllata prima di ogni spinta:
-  - i `.env` e ogni file con chiavi;
-  - `node_modules`;
-  - video e modelli pesanti.
-
-## 12. Orchestratore
-
-### 12.1 Oggi
-
-- Il pacemaker accende fino a `maxSessions` orchestratori, una sessione cloud
-  ciascuno. Ogni orchestratore fa lavorare un worker alla volta, in fila.
-- Un orchestratore chiude quando:
-  - la coda è vuota;
-  - il suo contesto supera il 70%;
-  - c'è un guasto o arriva un limite di sessione.
-- Il pacemaker ne riaccende un altro dai battiti. Nessun tetto giornaliero
-  (#996): un'accensione che claude.ai rifiuta mette l'account in pausa, e
-  Gestione → Automazioni ne dice il motivo.
-- L'orchestratore gira col modello della sessione, e la sua rilettura del
-  contesto fra un biglietto e l'altro è buona parte del 40% di consumo che i
-  biglietti non contano.
-
-### 12.2 Domani
-
-- **Un orchestratore Haiku.** Non legge feedback e non sceglie niente: lancia,
-  aspetta e rilascia. Modello e sforzo di ogni worker vengono dal compito, col
-  biglietto (§ 6.4).
-- **Lavori in parallelo dentro la stessa sessione.** Chiede un biglietto, lancia
-  il worker in sottofondo, e ripete finché il server dice di sì.
-- **I posti li conta solo il server.** Un biglietto nuovo esce solo se i lavori
-  vivi, di tutti gli orchestratori insieme, sono meno di N. L'orchestratore non
-  fa conti: chiede, e il server risponde sì o no. Così più orchestratori
-  possono convivere e i lavori non superano mai N.
-- **N lo decide la curva della gestione del lavoro** (§ 4.5), applicata dal server.
-- **Abbassare N** non chiude niente: il server smette di dare biglietti, e i
-  lavori in corso finiscono.
-- **Vita di 4 ore.** Dopo 4 ore, o col contesto oltre il 70%, l'orchestratore
-  smette di chiedere biglietti, aspetta che i suoi worker finiscano e chiude.
-- **Il pacemaker** accende un orchestratore nuovo ogni 4 ore, o prima se
-  nessun orchestratore vivo sta ancora chiedendo biglietti e ci sono posti
-  liberi. Le accensioni scendono a circa 6 al giorno.
-- **Un tetto per sessione, K.** Oltre ai posti totali N, un orchestratore non
-  tiene più di K worker insieme. K si misura sul contenitore: CPU e memoria con
-  le prove Electron in parallelo (il battito misura già la memoria).
-  - Con N maggiore di K, il pacemaker accende più orchestratori.
-  - K limita anche il danno di un crash: oggi muore un lavoro, domani tutti
-    quelli della sessione.
-
-Da sistemare prima dei worker in parallelo:
-
-- **Una copia del repo per worker.** Oggi il worker porta l'unica cartella del
-  progetto sul suo ramo. Due worker lavorano su rami diversi, ma hanno bisogno
-  di due cartelle. Le cartelle di lavoro di git condividono la stessa `.git`:
-  scaricare e spingere insieme si contendono i lock dei riferimenti. In più il
-  salvataggio automatico passa da tutte le cartelle. Quindi ogni worker ha il
-  suo **clone**, con la cache dei pacchetti condivisa, e il salvataggio salva
-  solo la cartella di chi ha modificato.
-- **Sotto-lavori.** Un worker può lanciare sotto-agenti suoi (fino a tre
-  livelli sotto la sessione principale) per il lavoro interno: esplorazioni,
-  raccolte, prove. Quando invece un lavoro va diviso in pezzi che contano nei
-  posti e hanno un biglietto loro (una revisione grande, per esempio), il worker
-  chiede al server dei compiti figli (§ 6), col ruolo e i numeri, mai testo
-  libero, come per l'unione (§ 1.3). Ognuno ha il suo biglietto, e
-  l'orchestratore li lancia come gli altri, dentro N e K. I figli sono legati
-  al padre, non al feedback (§ 6.1), e ne ereditano urgenza, modello e
-  sforzo, e la fiducia che il padre ha in quel momento. Il padre aspetta i loro esiti
-  dal server.
-  Le chiusure a metà e i crash li segue la gestione del lavoro.
-- **Le prove** non devono contendersi display virtuali, porte o cartelle: vanno
-  provate con 2, 3 e 4 worker insieme.
-- **Account:** ogni orchestratore consuma dall'account che lo ha acceso.
-  Accende su A solo sotto il 90% (§ 8.2).
-
-## 13. Ordine di lavoro
-
-Ogni punto è un feedback fidato. Finché il § 7 non è fatto, i punti *server* si
-lavorano in locale.
-
-1. *server*: biglietti che si sporcano, campo `fiducia`, migrazione, spareggio
-   provvisorio (§ 1.6; lo sostituisce l'urgenza al punto 5), L5 decisa dalla
-   fiducia, fine di `mergePreapproved`, sessioni cloud dei lavori fidati senza
-   strumenti web propri.
-2. *server*: collezione `domande`, regole, operazioni, azioni strutturate.
-3. App: barra delle sezioni, sezione Domande, Ricevuti coi filtri L1–L5.
-4. Le attese di oggi diventano domande (§ 3.8); `domanda.mjs` per tutti.
-   Le domande di guasto vanno all'owner fino al punto 9.
-5. *server*: compiti (§ 6): collezione, funzione delle fasi col trigger e il
-   controllo nel pacemaker, urgenza al posto dell'ordine di oggi, biglietto
-   legato al compito, modello e sforzo dal compito, segno riservato che segue
-   il testo (§ 5.1) e ambiente dei riservati (§ 1.2: uscita solo verso il
-   server, senza scrittura su GitHub e senza salvataggio automatico), prima
-   di ogni compito che legge testo riservato; app: scheda Routine → Compiti.
-   Serve ai punti 6 e 8.
-6. Compito «Gestisci la risposta», chiarimenti, «discutiamone», note per gli
-   agenti.
-7. Registro, revisione quotidiana, risposte automatiche.
-8. Compiti ricorrenti, ruolo `compito`, ambiti `coda`/`unisci`/`domande`/
-   `gestione_lavoro`/`rami`/`audit`, rapporto che passa all'istanza
-   successiva, domanda di fine turno per tutti i ruoli.
-9. Gestione del lavoro (§ 4.3–4.8): taccuino, sveglie, controllo della
-   gestione del lavoro, segnalazioni e domande di guasto che vanno a lei
-   (campo `destinatario`, istanza anticipata da un guasto, feedback per
-   numero, azione `attendi`), la sua domanda di fine turno consegnata dopo
-   l'ultima scrittura (§ 5.4), lanci per numeri, curva del parallelismo applicata dal
-   server, indicatori, ambiti `esperimento` e `giudizio` con l'esito
-   consegnato al server, budget, rapporto settimanale,
-   potatura per regola sul server, azioni `esperimento` e `cancella_rami`.
-10. Crediti (§ 8), dopo la conferma dei numeri.
-11. Lavori server dalla cloud (§ 7).
-12. Istruzioni dei ruoli sul server (§ 9).
-13. Canale stabile (§ 4.2).
-14. Addetto comunicazioni: il server legge e scrive la casella con le sue
-    credenziali e cerca sul web per il compito, che gira nell'ambiente dei
-    riservati, ambiti `opportunita` e `posta` col passaggio dall'uno
-    all'altro, azione `invia_mail` coi solleciti, taccuino, domande
-    `soloOwner` con le risposte scritte che tornano all'addetto.
-15. Mittenti normalizzati (§ 10).
-16. Cartella padre per le sessioni cloud (§ 11).
-17. Orchestratore Haiku con worker in parallelo (§ 12): prima la misura di K e
-    il salvataggio per cartella.
-
-I punti 1–4 danno già il risultato principale: un posto solo, con le domande
-ordinate per priorità e i blocchi di sicurezza letti sul testo originale.
+**12.2 Cloni e figli.** Ogni worker ha un clone suo: più worktree sullo stesso `.git` si contendono i lock. Un compito figlio eredita la fiducia del padre.

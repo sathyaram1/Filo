@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
+require(join(__dirname, '..', '..', 'src', 'shared', 'chatErrors.js'));
 require(join(__dirname, '..', '..', 'src', 'shared', 'scryfallQuery.js'));
 
 const Q = globalThis.SN_SCRYFALL_Q;
@@ -30,6 +31,56 @@ test('isPureSyntax: solo un messaggio tutto in sintassi Scryfall salta il giudic
   for (const q of ['carte che danno haste', 'o:haste a 2 mana', 'draghi', 'Lightning Bolt', '', '   ', 'or and', '(( ))']) {
     assert.equal(Q.isPureSyntax(q), false, q);
   }
+});
+
+// #1269: decide la ricerca che parte, non il messaggio scritto.
+const haste = [
+  { role: 'user', content: 'carte che danno haste' },
+  { role: 'assistant', content: 'Eccola.', query: '(o:"gains haste" or o:"have haste") id<=R', cardIds: ['h'] },
+];
+
+test('judgePlan: una ricerca uguale a quella scritta salta il giudice, anche se il modello scrive un criterio', () => {
+  for (const [testo, query] of [
+    ['t:dragon cmc<=3', 't:dragon cmc<=3'],
+    ['T:Dragon  cmc<=3', 'cmc<=3 t:dragon'],
+    ['o:haste', 'o:haste order:cmc'],
+    ['kw:flying and pow>=4', 'kw:flying pow>=4'],
+    ['(t:elf or t:goblin) cmc<=2', '( t:elf or t:goblin ) cmc<=2'],
+  ]) {
+    assert.equal(Q.judgePlan({ testo, query, criterio: 'sono veloci', storico: haste }).criterio, '', `${testo} → ${query}`);
+  }
+});
+
+test('judgePlan: una ricerca diversa da quella scritta si controlla con la richiesta a parole di prima', () => {
+  for (const testo of ['cmc<=3', 't:creature', 'pow>=3']) {
+    const p = Q.judgePlan({ testo, query: `(o:"gains haste" or o:"have haste") ${testo}`, criterio: 'costa poco', storico: haste });
+    assert.equal(p.criterio, `carte che danno haste, e in più: ${testo}`);
+    assert.equal(p.conPrecedenti, true);
+  }
+  // Una query tutta in sintassi che il modello allarga da sé: senza una richiesta di prima vale quella scritta.
+  assert.equal(Q.judgePlan({ testo: 'o:haste', query: 'o:haste or o:"first strike"' }).criterio, 'o:haste');
+});
+
+test('judgePlan: dopo due restringimenti in sintassi la richiesta resta quella a parole, coi vincoli in fila', () => {
+  const storico = [...haste,
+    { role: 'user', content: 'cmc<=3' },
+    { role: 'assistant', content: 'Ecco.', query: '(o:"gains haste" or o:"have haste") cmc<=3 id<=R' },
+    { role: 'user', content: 'grazie' }, { role: 'assistant', content: 'Prego.' }];
+  assert.equal(Q.judgePlan({ testo: 't:creature', query: 'o:haste cmc<=3 t:creature', storico }).criterio,
+    'carte che danno haste, e in più: cmc<=3 t:creature');
+  // Una ricerca di prima partita com'era scritta regge da sola: non si risale oltre.
+  const sola = [...haste, { role: 'user', content: 't:dragon' }, { role: 'assistant', content: 'Ecco.', query: 't:dragon id<=R' }];
+  assert.equal(Q.judgePlan({ testo: 'cmc<=3', query: 't:dragon cmc<=3', storico: sola }).criterio, 't:dragon, e in più: cmc<=3');
+});
+
+test('judgePlan: una richiesta a parole passa sempre dal giudice, col criterio del modello se c\'è', () => {
+  assert.deepEqual(Q.judgePlan({ testo: 'draghi', query: 't:dragon', criterio: 'sono draghi' }), { criterio: 'sono draghi', conPrecedenti: false });
+  assert.deepEqual(Q.judgePlan({ testo: 'draghi', query: 't:dragon' }), { criterio: 'draghi', conPrecedenti: true });
+});
+
+test('searchUrl: la pagina di Scryfall con la ricerca esatta e lo stesso ordine della lista', () => {
+  assert.equal(Q.searchUrl('t:dragon id<=UR', 'price'), 'https://scryfall.com/search?q=t%3Adragon%20id%3C%3DUR&order=eur&dir=asc');
+  assert.equal(Q.searchUrl('a&b', ''), 'https://scryfall.com/search?q=a%26b&order=cmc&dir=asc');
 });
 
 test('buildSearchQuery: aggiunge id<= con l\'identity del commander (§4)', () => {
@@ -189,130 +240,46 @@ test('isFresh: dentro il TTL sì, oltre no, timestamp rotto no', () => {
   assert.equal(Q.isFresh(null, ttl, now), false);
 });
 
-// ── parseAgentReply (chat unificata §3): JSON tollerante ─────────────────────
-
-const NONE = {
-  reply: '', query: '', filter: '', title: '', sort: '', cards: [], hasBudget: false, budget: null, prob: null, evaluate: '',
-  tagWith: [], import: [], commanderName: '', replaceCommander: false, clearChat: false,
-};
+// ── Gli argomenti degli strumenti della chat dei Mazzi (#976) ─────────────────
 
 // #788 — il titolo della lista è una riga d'italiano: con dentro la sintassi della query vale il ripiego.
-test('parseAgentReply: title — frase leggibile tenuta, sintassi Scryfall scartata', () => {
-  assert.equal(Q.parseAgentReply('{"query":"o:haste","title":"carte che danno rapidità"}').title, 'carte che danno rapidità');
-  assert.equal(Q.parseAgentReply('{"query":"o:haste","title":"  «carte\\nche danno rapidità»  "}').title, 'carte che danno rapidità');
-  assert.equal(Q.parseAgentReply('{"query":"o:haste","title":"risultati per o:haste"}').title, '');
-  assert.equal(Q.parseAgentReply('{"query":"o:haste","title":"haste (id<=UR)"}').title, '');
-  assert.equal(Q.parseAgentReply('{"query":"o:haste","title":"rimozioni: istantanee"}').title, 'rimozioni: istantanee');
-  assert.equal(Q.parseAgentReply('{"query":"o:haste","title":42}').title, '');
+test('listTitle: frase leggibile tenuta, sintassi Scryfall scartata', () => {
+  assert.equal(Q.listTitle('carte che danno rapidità'), 'carte che danno rapidità');
+  assert.equal(Q.listTitle('  «carte\nche danno rapidità»  '), 'carte che danno rapidità');
+  assert.equal(Q.listTitle('risultati per o:haste'), '');
+  assert.equal(Q.listTitle('haste (id<=UR)'), '');
+  assert.equal(Q.listTitle('rimozioni: istantanee'), 'rimozioni: istantanee');
+  assert.equal(Q.listTitle(42), '');
   assert.equal(Q.listTitle('x'.repeat(500)).length, 200);
 });
 
-// #788 — l'ordine di una lista si chiede anche a parole: il campo del modello, o l'order: che ha scritto nella query.
-test('parseAgentReply: sort — dal campo o dall\'order: della query, sconosciuto ignorato', () => {
-  assert.equal(Q.parseAgentReply('{"sort":"price"}').sort, 'price');
-  assert.equal(Q.parseAgentReply('{"sort":"Prezzo","query":"o:haste"}').sort, 'price');
-  assert.equal(Q.parseAgentReply('{"sort":"name"}').sort, 'name');
-  assert.equal(Q.parseAgentReply('{"query":"o:haste order:eur"}').sort, 'price');
-  assert.equal(Q.parseAgentReply('{"query":"(o:haste) order:name dir:desc"}').sort, 'name');
-  assert.equal(Q.parseAgentReply('{"query":"o:haste order:rarity"}').sort, '');
-  assert.equal(Q.parseAgentReply('{"query":"o:\\"border:black\\""}').sort, '');
-  assert.equal(Q.parseAgentReply('{"sort":"colore"}').sort, '');
+// #788 — l'ordine di una lista si chiede anche a parole: l'argomento del modello, o l'order: che ha scritto nella query.
+test('listSort: dall\'argomento o dall\'order: della query, sconosciuto ignorato', () => {
+  assert.equal(Q.listSort('price', ''), 'price');
+  assert.equal(Q.listSort('Prezzo', 'o:haste'), 'price');
+  assert.equal(Q.listSort('name', ''), 'name');
+  assert.equal(Q.listSort('', 'o:haste order:eur'), 'price');
+  assert.equal(Q.listSort(undefined, '(o:haste) order:name dir:desc'), 'name');
+  assert.equal(Q.listSort('', 'o:haste order:rarity'), '');
+  assert.equal(Q.listSort('', 'o:"border:black"'), '');
+  assert.equal(Q.listSort('colore', ''), '');
 });
 
-test('parseAgentReply: JSON pulito → campi normalizzati', () => {
-  const r = Q.parseAgentReply('{"reply":"Ecco","query":"o:haste","cards":["a","b"]}');
-  assert.deepEqual(r, { ...NONE, reply: 'Ecco', query: 'o:haste', cards: ['a', 'b'] });
-});
-
-test('parseAgentReply: filter — criterio semantico estratto, stringa vuota/assente ignorata', () => {
-  const r = Q.parseAgentReply('{"query":"(o:return or o:reanimate)","filter":"riporta creature dal cimitero"}');
-  assert.equal(r.query, '(o:return or o:reanimate)');
-  assert.equal(r.filter, 'riporta creature dal cimitero');
-  // Filter assente o non-stringa → resta stringa vuota (nessun filtro).
-  assert.equal(Q.parseAgentReply('{"query":"t:dragon"}').filter, '');
-  assert.equal(Q.parseAgentReply('{"query":"t:dragon","filter":42}').filter, '');
-});
-
-test('parseAgentReply: tollera fence ```json e testo attorno', () => {
-  const fenced = 'Certo!\n```json\n{"query":"t:dragon"}\n```\ngrazie';
-  assert.equal(Q.parseAgentReply(fenced).query, 't:dragon');
-  const attorno = 'premessa {"reply":"ok","cards":[]} coda';
-  assert.equal(Q.parseAgentReply(attorno).reply, 'ok');
-});
-
-test('parseAgentReply: non-JSON → il testo grezzo diventa reply', () => {
-  const r = Q.parseAgentReply('Non ho capito la richiesta');
-  assert.deepEqual(r, { ...NONE, reply: 'Non ho capito la richiesta' });
-});
-
-test('parseAgentReply: campi mancanti/tipi sbagliati → default sicuri', () => {
-  assert.deepEqual(Q.parseAgentReply('{"query":42,"cards":"no"}'), NONE);
-  assert.deepEqual(Q.parseAgentReply(''), NONE);
-  assert.deepEqual(Q.parseAgentReply(null), NONE);
-});
-
-test('parseAgentReply: budget — numero imposta, null rimuove, spazzatura si ignora', () => {
-  assert.deepEqual(Q.parseAgentReply('{"budget":40}'), { ...NONE, hasBudget: true, budget: 40 });
-  assert.deepEqual(Q.parseAgentReply('{"budget":"25"}'), { ...NONE, hasBudget: true, budget: 25 });
-  assert.deepEqual(Q.parseAgentReply('{"budget":null}'), { ...NONE, hasBudget: true, budget: null });
-  assert.deepEqual(Q.parseAgentReply('{"budget":"boh"}'), NONE);
-  assert.deepEqual(Q.parseAgentReply('{"budget":-5}'), NONE);
-});
-
-test('parseAgentReply: prob — needs come oggetto o array, tag normalizzati, invalidi scartati', () => {
+test('normalizeProb: needs come oggetto o array, tag normalizzati, invalidi scartati', () => {
   const noCond = { game: '', mulligans: 0, keep: [], extraDraws: 0 };
-  const asObj = Q.parseAgentReply('{"prob":{"turn":10,"needs":{"Ramp":2,"terre":3}}}');
-  assert.deepEqual(asObj.prob, { turn: 10, needs: [{ tag: 'ramp', n: 2 }, { tag: 'terre', n: 3 }], ...noCond });
-  const asArr = Q.parseAgentReply('{"prob":{"turn":"4","needs":[{"tag":"Draw","n":"1"}]}}');
-  assert.deepEqual(asArr.prob, { turn: 4, needs: [{ tag: 'draw', n: 1 }], ...noCond });
-  assert.equal(Q.parseAgentReply('{"prob":{"turn":0,"needs":{"a":1}}}').prob, null);
-  assert.equal(Q.parseAgentReply('{"prob":{"turn":5,"needs":{"a":0}}}').prob, null);
-  assert.equal(Q.parseAgentReply('{"prob":"domani"}').prob, null);
+  assert.deepEqual(Q.normalizeProb({ turn: 10, needs: { Ramp: 2, terre: 3 } }), { turn: 10, needs: [{ tag: 'ramp', n: 2 }, { tag: 'terre', n: 3 }], ...noCond });
+  assert.deepEqual(Q.normalizeProb({ turn: '4', needs: [{ tag: 'Draw', n: '1' }] }), { turn: 4, needs: [{ tag: 'draw', n: 1 }], ...noCond });
+  assert.equal(Q.normalizeProb({ turn: 0, needs: { a: 1 } }), null);
+  assert.equal(Q.normalizeProb({ turn: 5, needs: { a: 0 } }), null);
+  assert.equal(Q.normalizeProb('domani'), null);
 });
 
 // #791: «in 1 contro 1 andando per secondo, con un mulligan se ho meno di 2 terre» arriva intero al motore.
-test('parseAgentReply: prob — partita, mulligan con mano da tenere e pescate extra', () => {
-  const p = Q.parseAgentReply('{"prob":{"turn":3,"needs":{"terre":3},"game":" Draw ","mulligans":"1","keep":{"Terre":2},"extraDraws":2}}').prob;
+test('normalizeProb: partita, mulligan con mano da tenere e pescate extra', () => {
+  const p = Q.normalizeProb({ turn: 3, needs: { terre: 3 }, game: ' Draw ', mulligans: '1', keep: { Terre: 2 }, extraDraws: 2 });
   assert.deepEqual(p, { turn: 3, needs: [{ tag: 'terre', n: 3 }], game: 'draw', mulligans: 1, keep: [{ tag: 'terre', n: 2 }], extraDraws: 2 });
-  const bad = Q.parseAgentReply('{"prob":{"turn":3,"needs":{"terre":3},"game":7,"mulligans":-2,"keep":"due terre","extraDraws":"tante"}}').prob;
+  const bad = Q.normalizeProb({ turn: 3, needs: { terre: 3 }, game: 7, mulligans: -2, keep: 'due terre', extraDraws: 'tante' });
   assert.deepEqual(bad, { turn: 3, needs: [{ tag: 'terre', n: 3 }], game: '', mulligans: 0, keep: [], extraDraws: 0 });
-});
-
-test('parseAgentReply: evaluate — "deck"/"results" passano, true legacy → deck, altro si scarta', () => {
-  assert.equal(Q.parseAgentReply('{"evaluate":"deck"}').evaluate, 'deck');
-  assert.equal(Q.parseAgentReply('{"evaluate":"results"}').evaluate, 'results');
-  assert.equal(Q.parseAgentReply('{"evaluate":true}').evaluate, 'deck');
-  assert.equal(Q.parseAgentReply('{"evaluate":"tutto"}').evaluate, '');
-  assert.equal(Q.parseAgentReply('{}').evaluate, '');
-});
-
-test('parseAgentReply: tagWith — tag normalizzati minuscoli, spazzatura scartata', () => {
-  assert.deepEqual(Q.parseAgentReply('{"tagWith":["Ramp"," DRAW ",""]}').tagWith, ['ramp', 'draw']);
-  assert.deepEqual(Q.parseAgentReply('{"tagWith":"ramp"}').tagWith, []);
-});
-
-test('parseAgentReply: import — nomi/quantità normalizzati, voci senza nome scartate', () => {
-  const r = Q.parseAgentReply('{"import":[{"name":"Sol Ring","qty":1},{"name":" Forest ","qty":"10"},{"qty":2},{"name":""}]}');
-  assert.deepEqual(r.import, [{ name: 'Sol Ring', qty: 1 }, { name: 'Forest', qty: 10 }]);
-});
-
-test('parseAgentReply: import — qty mancante/non valida default a 1', () => {
-  assert.deepEqual(Q.parseAgentReply('{"import":[{"name":"Sol Ring"}]}').import, [{ name: 'Sol Ring', qty: 1 }]);
-  assert.deepEqual(Q.parseAgentReply('{"import":[{"name":"Sol Ring","qty":"boh"}]}').import, [{ name: 'Sol Ring', qty: 1 }]);
-});
-
-test('parseAgentReply: commander — stringa non vuota si accetta, tipi sbagliati scartati', () => {
-  assert.equal(Q.parseAgentReply('{"commander":" Niv-Mizzet, Parun "}').commanderName, 'Niv-Mizzet, Parun');
-  assert.equal(Q.parseAgentReply('{"commander":42}').commanderName, '');
-  assert.equal(Q.parseAgentReply('{}').commanderName, '');
-});
-
-test('parseAgentReply: replaceCommander vale solo se è true ed è accompagnato dal nome (#789)', () => {
-  assert.equal(Q.parseAgentReply('{"commander":"Atraxa, Praetors\' Voice","replaceCommander":true}').replaceCommander, true);
-  assert.equal(Q.parseAgentReply('{"commander":"Atraxa, Praetors\' Voice"}').replaceCommander, false, 'una menzione non sostituisce');
-  assert.equal(Q.parseAgentReply('{"commander":"Atraxa","replaceCommander":"true"}').replaceCommander, false);
-  assert.equal(Q.parseAgentReply('{"replaceCommander":true}').replaceCommander, false, 'senza nome non c\'è niente da mettere');
-  assert.equal(Q.parseAgentReply('{"commander":"  ","replaceCommander":true}').replaceCommander, false);
 });
 
 // ── proseSegments ([[Nome Carta]] §3.5) ──────────────────────────────────────
@@ -335,10 +302,4 @@ test('proseSegments: testo senza marcatori / vuoto / marcatore vuoto', () => {
     { type: 'text', text: '[[ ]]' },
     { type: 'text', text: ' b' },
   ]);
-});
-
-test('parseAgentReply: «svuota la chat» chiesto a parole arriva come intenzione, solo se è proprio true', () => {
-  assert.equal(Q.parseAgentReply('{"clearChat":true}').clearChat, true);
-  assert.equal(Q.parseAgentReply('{"clearChat":"true","reply":"ok"}').clearChat, false);
-  assert.equal(Q.parseAgentReply('{"reply":"ciao"}').clearChat, false);
 });

@@ -113,7 +113,8 @@ test('riscrivi: il testo corretto sparisce dal disco, e si riscrivono solo i mes
   const togli = (r) => (JSON.stringify(r).includes('segreto-866')
     ? { ...r, summary: '[tolto]', snippet: '[tolto]' } : r);
   const visto = await spiaDiscoSincrono(cartella, () => assert.equal(d.riscrivi(togli), 1));
-  assert.deepEqual(visto.map(({ n }) => n), ['writeFileSync', 'renameSync'], JSON.stringify(visto));
+  // Un mese solo, con la scrittura atomica: temporaneo, rinomina sul file, sync della cartella (#1087.2).
+  assert.deepEqual(visto.map(({ n }) => n), ['openSync', 'renameSync', 'openSync'], JSON.stringify(visto));
   assert.ok(!testoDiTutto(cartella).includes('segreto-866'));
   assert.equal(readFileSync(join(cartella, '2026-06.jsonl'), 'utf8'), giugno);
   assert.equal(d.riscrivi(togli), 0);

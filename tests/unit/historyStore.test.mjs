@@ -225,6 +225,63 @@ test('la pagina riceve la domanda anche quando la richiesta la tiene fra i messa
   assert.equal(domandaVista({ lang: 'it', seconds: 3 }), undefined);
 });
 
+test('cancellata una chat, al confronto fine passano solo le voci nate dopo il suo inizio che ne contengono un pezzo (#1259)', async () => {
+  require(join(ROOT, 'src', 'shared', 'chatArchive.js'));
+  const CA = globalThis.SN_CHAT_ARCHIVE;
+  const messaggi = ['Il referto dice che la lesione è benigna, cosa vuol dire per me?', 'grazie'];
+  const forme = CA.formeDaDimenticare(messaggi);
+  const inizio = Date.now() - 1000;
+  const prima = new Date(inizio - 3_600_000).toISOString();
+  await H.importa([
+    { ...vecchia(1), id: 'f-prima', timestamp: prima, input: { userMessage: messaggi[0] } },
+  ]);
+  const senza = await H.append(domanda('una domanda che non c\'entra'));
+  const annidata = await H.append(domanda('x', { input: { body: JSON.stringify({ messages: [{ role: 'user', content: messaggi[0] }] }) } }));
+  const visti = [];
+  const cambiate = await H.redigi((it) => {
+    visti.push(it.id);
+    return CA.riguardaChat([it.input, it.output], forme)
+      ? { ...it, input: CA.redigiChat(it.input, forme), output: CA.redigiChat(it.output, forme) } : it;
+  }, { inizio, grezza: CA.filtroGrezzo(forme) });
+  assert.deepEqual(visti, [annidata.id], 'la voce di prima e quella senza pezzi non arrivano al confronto fine');
+  assert.ok(!visti.includes(senza.id));
+  assert.equal(cambiate, 1);
+  assert.ok(!(await H.list()).find((it) => it.id === annidata.id).input.body.includes('lesione'));
+  assert.ok((await H.list()).find((it) => it.id === 'f-prima').input.userMessage.includes('lesione'), 'una voce di prima della chat resta com\'era');
+  await H.remove('f-prima');
+  await H.remove(senza.id);
+  await H.remove(annidata.id);
+});
+
+test('il dettaglio legge l\'ingresso intero dal disco e mette in fila i turni della stessa conversazione (#847)', async () => {
+  const frase = `Nel testo ${'molto '.repeat(120)}lungo compare la parola anacoluto, che non conosco.`;
+  const sel = `anacoluto ${'esteso '.repeat(80)}`;
+  const conv = 'conv-847-abcdef';
+  const primo = await H.append({ action: 'explain_selection', model: 'm', input: { selection: sel, sentence: frase, conversazione: conv }, output: 'Una figura retorica.' });
+  await H.append(domanda('in mezzo, da un\'altra parte'));
+  const turni = [{ role: 'assistant', content: 'Una figura retorica.' }, { role: 'user', content: 'Un esempio?' }];
+  const secondo = await H.append({ action: 'explain_selection', model: 'm', input: { selection: sel, sentence: frase, turniDopo: turni, conversazione: conv }, output: 'Eccone uno.' });
+  const terzo = await H.append({ action: 'explain_selection', model: 'm', input: { selection: sel, sentence: frase, turniDopo: [...turni, { role: 'assistant', content: 'Eccone uno.' }, { role: 'user', content: 'E un altro?' }] }, output: 'Un altro.', conversazione: conv });
+  assert.equal(primo.conversazione, conv);
+  const nellaPagina = (await H.listaPagina()).find((it) => it.id === secondo.id);
+  assert.equal(nellaPagina.input.sentence, undefined, 'la lista non porta la frase');
+  for (const id of [primo.id, terzo.id]) {
+    const d = await H.dettaglio(id);
+    assert.equal(d.conversazione, conv);
+    assert.deepEqual(d.turni.map((t) => t.id), [primo.id, secondo.id, terzo.id]);
+    assert.equal(d.turni[0].selezione, sel);
+    assert.equal(d.turni[0].frase, frase);
+    assert.deepEqual(d.turni.map((t) => t.domanda), ['', 'Un esempio?', 'E un altro?']);
+    assert.deepEqual(d.turni.map((t) => t.output), ['Una figura retorica.', 'Eccone uno.', 'Un altro.']);
+  }
+  // Una voce di prima, senza conversazione, si apre da sola; un codice che non è un codice non si registra.
+  const sola = await H.append({ action: 'translate_selection', input: { selection: 'ciao' }, output: 'hello', conversazione: '<b>x</b>' });
+  assert.equal(sola.conversazione, undefined);
+  assert.deepEqual((await H.dettaglio(sola.id)).turni.map((t) => t.output), ['hello']);
+  assert.equal(await H.dettaglio('non-esiste'), null);
+  for (const id of [primo.id, secondo.id, terzo.id, sola.id]) await H.remove(id);
+});
+
 test('l\'incognito tiene le sue voci in RAM: non vede la cronologia e non scrive su disco', async () => {
   const prima = (await H.list()).length;
   const dentro = await Disco.runIncognito(async () => {

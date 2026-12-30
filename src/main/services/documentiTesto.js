@@ -16,8 +16,9 @@ const MAX_PAGINE = 40;
 const MAX_BYTE = 64 * 1024 * 1024;
 const TESTA_TESTO = 1024 * 1024;
 
+require('../../shared/nomiFile.js');
 const PDF = new Set(['.pdf']);
-const OFFICE = new Set(['.docx', '.odt', '.xlsx', '.ods', '.pptx', '.odp']);
+const OFFICE = globalThis.SN_NOMI_FILE.DOCUMENTI;
 const TESTO = new Set(['.txt', '.md', '.markdown', '.csv', '.tsv']);
 // Documenti che Filo non sa ancora leggere dentro: si trovano per nome, e l'esito dice perché il testo manca.
 const SOLO_NOME = new Set(['.doc', '.xls', '.ppt', '.rtf', '.pages', '.numbers', '.key']);
@@ -29,6 +30,13 @@ function tipoDi(percorso) {
   if (TESTO.has(ext)) return 'testo';
   if (SOLO_NOME.has(ext)) return 'nome';
   return '';
+}
+
+// Quello che Filo apre col programma del sistema (bottone in chat, avviso di un file aperto): un documento o
+// un'immagine, mai un programma. Il percorso può averlo scritto un modello o una pagina.
+const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.tif', '.tiff']);
+function apribileColProgramma(percorso) {
+  return !!tipoDi(percorso) || IMMAGINI.has(path.extname(String(percorso || '')).toLowerCase());
 }
 
 function taglia(t) {
@@ -79,12 +87,10 @@ async function estrai(percorso) {
         const { bytesRead } = await fh.read(buf, 0, buf.length, 0);
         buf = buf.subarray(0, bytesRead);
       } finally { await fh.close(); }
-      const letto = DR.decodeTextDettaglio(buf);
-      const pulito = DR.senzaRumore(letto.text);
-      if (pulito.persi > DR.RUMORE_TOLLERATO && DR.quotaNonTesto(letto.text) >= DR.QUOTA_NON_TESTO) {
-        return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
-      }
-      return { testo: taglia(pulito.text), pagine: 0, vuoto: false, errore: '' };
+      // La regola di chi legge il documento, una sola: l'indice non segna illeggibile un file che la lettura apre (#1317).
+      const letto = DR.testoDiUnFile(buf);
+      if (!letto.ok) return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
+      return { testo: taglia(letto.text), pagine: 0, vuoto: false, errore: '' };
     }
     if (tipo === 'office') {
       const t = await require('./nomiFile').testoDocumento(percorso);
@@ -98,4 +104,4 @@ async function estrai(percorso) {
   }
 }
 
-module.exports = { estrai, tipoDi, MAX_CARATTERI, MAX_PAGINE, MAX_BYTE };
+module.exports = { estrai, tipoDi, apribileColProgramma, MAX_CARATTERI, MAX_PAGINE, MAX_BYTE };

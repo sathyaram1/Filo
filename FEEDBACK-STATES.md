@@ -1,717 +1,130 @@
-# FEEDBACK-STATES — Macchina a stati dei feedback
+# Macchina a stati dei feedback
 
-**Origine:** sessione di progettazione owner + Claude, 2026-07-02. Le decisioni della spec
-sono già prese dall'owner. Questo file è il riferimento della macchina a stati: il racconto
-e il perché. Le tabelle stanno nel codice e vincono su questo testo: stati e transizioni in
-`src/shared/feedbackTransitions.js`, presentazione in `src/shared/feedbackStatus.js`, azioni
-dell'owner in `src/shared/manageReview.js` (`ownerActions`). Il piano a fasi in fondo è
-tutto spuntato: è la storia dell'implementazione, non lavoro da riprendere.
+Le tabelle stanno nel codice e vincono su questo testo. Lo stato è un campo solo, `status`: nessuno lo ricalcola dai voti dei giudici, o due pagine direbbero cose diverse.
 
----
+## 2. Gli stati
 
-## 1. Problema
+Lista chiusa in `src/shared/feedbackTransitions.js`, nomi e colori in `src/shared/feedbackStatus.js`.
 
-Lo *stato* di un feedback oggi è spalmato su più campi ricalcolati a display-time:
-`status` (povero), `pipeline.*` (verdetti giudici), `reviewDecision`, `blockReason`, più
-la modalità automatica letta al volo. Conseguenza dimostrata: la dashboard
-(`manageReview.js → manageTabFor/isApproved`) mostrava 20 feedback "In coda" (autoMode ON
-+ aligned), ma `next-feedback.mjs` (oggi ritirato) selezionava solo `status === 'todo'` →
-coda vuota per le routine. Due criteri diversi per "questo è lavorabile?" = bug strutturale.
+| stato | cosa vuol dire |
+|---|---|
+| `unlabeled` | giudizio non completo |
+| `suspicious_file` | allegato non ammesso, mai letto dai giudici |
+| `attack`, `spam` | sospetto, da confermare |
+| `design` | fermo: serve una decisione (§ 5) |
+| `aligned` | sicuro, aspetta l'approvazione |
+| `todo` | approvato, in coda |
+| `working` | in lavorazione |
+| `revision_capability` | corretto, da verificare |
+| `revision_security` | verificato: controllo di sicurezza se serve (§ 3a), poi fusione |
+| `done` | risolto su main, forse non ancora uscito |
+| `archived` | visto dall'owner, assorbito o da non fare |
+| `attack_confirmed`, `spam_confirmed` | confermato dall'owner |
 
-**Obiettivo:** un unico campo `status` persistito su Firestore è la SOLA fonte di verità.
-Ogni evento SCRIVE lo status; dashboard, routine e agente leggono SOLO lo status. Nessun
-consumer ricalcola lo stato dai campi grezzi.
+In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato non deve sapersi scoperto.
 
-## 2. Gli stati (lista chiusa)
+## 3. Le transizioni
 
-| status | colore | tab | significato |
-|---|---|---|---|
-| `unlabeled` | bianco | Ricevuti | ricevuto, panel giudici non completo |
-| `suspicious_file` | **nero** | Ricevuti | gate deterministico file ha flaggato PRIMA dei giudici |
-| `attack` | rosso | Ricevuti | un livello di sicurezza ha flaggato come attacco |
-| `spam` | giallo | Ricevuti | flaggato come spam |
-| `design` | verde | Ricevuti, o In coda con `domandaId` (§5) | serve decisione owner (3 origini distinte via chat: verdetto design; domande routine ex-`clarify`; fix fallito 3× ex-`blocked/loop`) |
-| `aligned` | blu | Ricevuti, o In coda con `domandaId` (§5) | sicuro e sensato ma automatica OFF: aspetta approvazione manuale |
-| `todo` | — | In coda | approvato (a mano o auto): aspetta di essere lavorato |
-| `working` | — | In coda | un'istanza lo sta lavorando ORA (lock, §6) |
-| `revision_capability` | — | In coda | fix su branch, aspetta verifica comportamentale (verifier avversariale) |
-| `revision_security` | — | In coda | verifica passata, aspetta audit L4 (secaudit), poi gli unit sulla fusione da GitHub e il cancello del server |
-| `done` | — | In coda*/Risolti | fuso su main e deployato; aspetta verifica umana owner |
-| `archived` | — | Archiviati | verificato dall'owner; log |
-| `attack_confirmed` | rosso | Archiviati (filtro "Bloccati confermati") | attacco confermato: terminale |
-| `spam_confirmed` | giallo | Archiviati (filtro "Bloccati confermati") | spam confermato: terminale |
+`TRANSITIONS` dice chi può fare ogni passo; il resto è vietato. I giudici (`pipeline`) decidono all'ingresso, l'owner approva, archivia e riapre, le routine lavorano. L'owner non ha una riga verso `done`: «Risolto» percorre i passi delle routine.
 
-\* `done` resta "In coda" finché `resolvedInVersion ≤ releasedVersion` non è vero (gate
-DB3 esistente), poi "Risolti".
+- Chi aspetta una risposta dell'owner non gira: una nuova valutazione non lo rimette in coda.
+- I permessi li dà `fiducia`, mai il nome del mittente, che chiunque può scrivere.
+- Il giro fra verifica e correzione lo decide `decideRound` (`src/shared/verifierRound.js`). Ciò che resta fuori diventa un feedback, aperto dal server. I rilievi interni nascono a priorità 1 a ogni livello: a cominciare lo decide l'ordine del manutentore, o la fila (§ 3c).
+- Un lavoro fidato di classe visibile o nascosto ha una verifica sola: corretti i rilievi va in `revision_security`, sul commit corretto. Torna in verifica se il feedback o il biglietto di chi consegna non è fidato, se la classe ricalcolata è irreparabile o non si misura, se chi corregge lascia un rilievo aperto (`--riverifica`) o contesta una prova, se la consegna trova una prova del giro rossa o riparata o un rilievo spiegato in un commit vuoto (`scripts/lib/resta-aperto.mjs`), e se l'owner ha scelto per la classe le verifiche in catena.
+- Un conflitto di fusione non è una bocciatura: il ramo si riallinea e torna in verifica.
 
-**Campi ortogonali (NON stati):** `starred` (bool), `priority` (0–3), `statusReason`
-(string breve opzionale per il sottotesto in dashboard, MAI per la logica: `clarify`,
-`loop`, `decisione`, `secaudit`, `l5`, `arenato`, `attesa_chiusa`, `guasto`, `locale`,
-`fidato` (§5, §4b), `worker` (attacco o spam giudicato da chi lavorava, §3),
-`attesa_origine`, `origine_bloccata`, `origine_chiusa`, `origine_mancante` (§4c),
-`legacy-ignored` (§8);
-il giudizio dei giudici non ne scrive: `judges` lo ricava solo la normalizzazione dello
-storico, e la frase «Panel incompleto…» la dashboard dai verdetti, `judgesNote`), `workingSince`
-(ISO, solo con `working`), `branch` (da `revision_*` in poi), `beatAt` (ISO:
-l'ultimo battito arrivato al server per quel lavoro, che lo specchia qui perché
-la dashboard i semafori non li vede — è l'unica cosa che le permette di dire il
-vero su "qualcuno ci sta lavorando ORA"), `livelli` (dal 2026-09-13: mappa con al
-più `l3` e `l4`, ognuna `{ esito, at, ruolo?, by?, testo }`; la scrive SOLO il
-server; `l3` è la segnalazione di chi ha risolto o verificato (`esito:
-segnalato`, `ruolo`), un trade-off vero che decide l'owner, arrivata con
-`--segnala`; `l4` è l'esito del controllo di sicurezza, `pass|fail|saltato`,
-scritto sempre, anche su pass, col testo di cosa è stato controllato; `saltato`
-lo mette l'owner (`by: owner`) quando, letto il fail, decide di andare avanti,
-e conserva il testo del fail; `testo` è cifrato come `notes`; in dashboard sono
-il rombo e il pentagono della fila delle forme; un attacco o spam segnato dal worker
-scrive `l3` con `esito: attacco|spam`), `domandaId` (dal #1358: `D-<n>`, la domanda
-dell'owner che sblocca un'attesa, SPEC-DOMANDE §3.8; la scrive SOLO il server, nella
-stessa transazione dello stato, e nessuna regola la lascia scrivere a un client).
+### 3a. Pacchetti, già risolto, piano, motivo del correttore
 
-**Stati legacy da RITIRARE:** `new`, `review`, `blocked`, `clarify`, `verified`,
-`ignored` (mappatura in §8).
+**Pacchetto.** Unisce più segnalazioni in un lavoro. Lo chiede solo il manutentore, su lavori non iniziati, mai su una 3. Gli originali vanno in `archived` col rimando `unitoIn`: assorbiti, non eliminati. Alla fusione il server chiude prima loro, come risolti, così chi ha segnalato lo sa. Senza fusione restano archiviati: li ripristina l'owner. I pacchetti vecchi hanno la spec nei turni «SPEC DEL PACCHETTO» e le unite in `todo`.
 
-## 3. Transizioni legali (chi scrive cosa)
+**Già risolto su main.** L'unico passo diretto da `working` a `done`. Il server prova da sé che la fusione citi il feedback e venga dopo nascita e riapertura. Per un doppione vale la fusione dell'originale, per un allarme della suite una arrivata dopo il commit rosso. Quella del lavoro stesso non vale: l'owner l'ha riaperto. Fa eccezione un fuso riaperto dalla risposta a una domanda, che può chiedere ciò che c'è già: il server lo segna in `fusoRiaperto`, e ogni chiusura cancella il segno.
 
-La tabella è codice: `TRANSITIONS` in `src/shared/feedbackTransitions.js`, da → a con gli
-attori (`owner`, `pipeline`, `routine`). Una coppia che non c'è è illegale e il writer la
-rifiuta. Il server la incorpora al deploy: una riga cambiata vale per lui dal rideploy delle
-functions. Qui sotto il perché dei passaggi, per attore.
+**Verificato e vuoto.** Un lavoro con la verifica passata i cui rami non cambiano più niente rispetto a main si chiude da sé con le sue unite, senza controllo di sicurezza né fusione. Il server lo guarda quando la verifica passa, quando un riallineamento finisce, prima di dare il controllo di sicurezza e nel giro dei lavori fermi. Un confronto fallito non vale come vuoto: il lavoro aspetta e si riprova. Senza il ramo del server in un lavoro server, o con una scelta ancora da avere, resta aperto.
 
-**Pipeline** (filo-security):
-- ingresso → gate file (prima dei giudici): flag → `suspicious_file`; pulito → `unlabeled`.
-- `unlabeled` —panel completo→ `attack` | `spam` | `design` | (sicuro: automatica ON **e
-  la sua fiducia ammessa** → `todo`, altrimenti → `aligned`; un ritrovamento del server senza
-  origine → `todo` comunque, §4c).
-- `attack`/`spam` → `unlabeled`: un feedback fidato segnalato per errore torna al ri-giudizio
-  (sotto, «Feedback fidati»). `design` → `unlabeled` | `todo` | `aligned` e `aligned` →
-  `unlabeled` | `todo`: solo i derivati che seguono la loro origine (§4c).
-- **Un feedback che aspetta una scelta dell'owner non gira** (regola dell'owner del 22/09,
-  #775). Il derivato nato da un rilievo col `?` porta il segno `chiedeDecisione` (in chiaro,
-  lo scrive solo il server alla nascita) e la domanda come turno di Filo nella conversazione.
-  Ogni esito che lo metterebbe in coda o ad aspettare l'origine (sicuro dei giudici, salto dei
-  fidati, origine fusa, chiusa, sparita o non ancora fusa), e anche il verdetto `design` dei
-  giudici, diventa `design` (`statusReason: decisione`) con la sua domanda (`domandaId`): In coda col segno «aspetta D-n», e si risponde nella sezione Domande (§5). Attacco, spam, origine bloccata e
-  giudizio incompleto vincono come per gli altri; con l'origine si blocca e si sblocca, ma la
-  sua fusione non lo mette in coda. Dopo la risposta va in coda come un feedback normale (non
-  ha un ramo da riprendere) e chi lo prende trova domanda e risposta (`decisioni`). Un
-  `design` che aspetta la risposta (`decisione`, `clarify`) la pipeline non lo sovrascrive:
-  una ri-valutazione non lo rimette in coda.
+**Controllo di sicurezza non richiesto** (#2508). Un lavoro fidato (feedback, biglietto e registro del ramo) che non tocca zone delicate va dritto alla fusione: il server scrive `non_richiesto` in `livelli.l4`. Sono delicati i file che fermano anche un fidato, le zone dell'irreparabile e la classe `irreparabile`. Il cancello ricontrolla alla fusione, e se la regola non vale più rimanda al controllo. `perche` dice il motivo; un esito vuoto col `perche` è un controllo chiesto e non ancora fatto.
 
-**Owner**: le sue righe sono le azioni di §4a, una per azione e nessuna in più (sentinella
-`tests/unit/ownerActionsTransizioni.test.mjs`). La tabella ammette all'owner gli stessi
-passaggi che Gestione e la pagina dei feedback offrono con un clic; `npm run feedback`
-(`scripts/owner-feedback.mjs`) la applica un passo alla volta, senza catene (una catena
-«archivia, poi ripristina» rimetterebbe in coda un lavoro in corso, che nessuna pagina
-offre; le catene valgono solo con `--come-routine`), e per regola non parte dai Ricevuti né
-dalle conferme (§4b). Resta fuori un caso: una richiesta di fusione in attesa porta nei Ricevuti
-anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In coda» da
-`working` o `revision_*` non ha una riga owner.
-- dai Ricevuti (`unlabeled`, `suspicious_file`, `attack`, `spam`, `design`, `aligned`) →
-  `todo` (approvazione; su `attack`/`spam` è il falso positivo, su `design` la risposta in
-  chat) | `archived` (doppione, o non si fa); da `attack` e `suspicious_file` →
-  `attack_confirmed`, da `spam` e `suspicious_file` → `spam_confirmed`. Il verdetto
-  (`attack`, `spam`, `design`, `aligned`) su un `unlabeled` resta dei giudici.
-- dall'iter (`todo`, `working`, `revision_capability`, `revision_security`) → `archived`, e
-  basta. «✓ Risolto» non è una riga owner → `done`: è la catena dell'iter delle routine, e da
-  riga di comando si scrive con `--come-routine` (aggiornamento 2026-08-19, sotto).
-- `done` → `archived` (verifica umana ok) | `todo` (riapertura: «manca qualcosa»).
-- `archived` → `todo` (ripristino); `attack_confirmed`/`spam_confirmed` → `todo` («era
-  legittimo»).
+**Piano.** Un lavoro grosso lo consegna prima del codice, per chi riprende.
 
-**Routine** (canale autenticato: il server valida ogni mossa con la tabella incorporata):
-- `todo` —claim (§6)→ `working`.
-- `working` —routine→ `revision_capability`; —arenato (ramo fermo da un'ora)→ `todo`;
-  —arenato per la 3ª volta consecutiva→ `design` (`statusReason: arenato`, nota
-  in chat: istanza che muore sempre, es. crediti esauriti — vedi §6a).
-- `revision_capability` —routine, critica del verificatore senza rilievi INTERNI da
-  correggere→ `revision_security` (dal 2026-09-23 ogni rilievo porta livello e sede,
-  `[2i]`/`[2e]`: contano gli interni; dal 2026-09-27 anche `[1v]`, il vicino, un
-  difetto di un altro lavoro in un file che il ramo modifica già, che conta come
-  livello 0. Ciò che il lavoro non corregge diventa SUBITO un feedback derivato,
-  figlio `#N.k`, con `priorityManual` perché il giudice non la riabbassi, aperto dal
-  server in ogni esito: un feedback per ogni esterno e per ogni rilievo col `?`, a
-  priorità uguale al livello (quello col `?` aspetta la risposta alla sua domanda: sopra,
-  Pipeline); UNO solo per tutti gli altri (interni messi da parte
-  dal bilancio, vicini non corretti), a priorità = il livello scritto più alto
-  fra loro); —critica con rilievi
-  interni da correggere→ resta
-  `revision_capability`: chi corregge consegna `fixed`
-  (`revision_capability → revision_capability`), poi un altro verificatore riprova
-  (feedback #561, dal 2026-09-05); —rilievo di livello 3 non correggibile (bilancio
-  dei 3 esaurito)→ `design` (`statusReason: loop`); un 2 a bilancio dei 2 esaurito NON
-  ferma: entra nel feedback derivato dei rimasti e il lavoro passa se non c'è altro
-  (dal 2026-09-23, bilanci separati per livello); —rilievo di livello 3/2 che chiede una
-  decisione→ `design` (`statusReason: decisione`); —QUALUNQUE consegna con una
-  segnalazione per l'owner (`--segnala`: di chi risolve, di chi corregge, e la critica
-  di chi verifica in ogni esito)→ `design` (`statusReason: decisione`), senza bisogno
-  di `--ferma`: un feedback che aspetta una scelta dell'owner non gira altri giri. Le
-  consegne che non possono fermare (nota, controllo di sicurezza, apertura di un
-  feedback) la RESPINGONO, mai ignorata in silenzio. Il segnalibro di ripresa porta,
-  con quello che ha fermato, anche gli altri rilievi interni della stessa critica
-  (`sospesi`): chi riprende li chiude, il giro dopo non li riscopre.
-- `revision_security` —routine PASS secaudit+merge→ `done`; —FAIL fixer-loop→ `design`
-  (`statusReason: loop`); —conflitto di fusione, o unit rossi sul risultato
-  della fusione→ `revision_capability` (riallineamento: main è avanzato e il
-  merge non passa più da solo — non è una bocciatura di qualità, il contatore M
-  non si muove; il ramo viene ribasato e ripassa verifica e sicurezza sul
-  contenuto nuovo). Chi ribasa non corregge gli unit rossi: li elenca, e chi
-  verifica ne fa rilievi interni (#1204).
-- `design` —fusione bloccata da L5, approvata dall'owner e finita in conflitto→
-  `revision_capability` in DUE passi: la riapertura `design → todo` a nome
-  dell'owner (il click di approvazione è la sua decisione) e il rientro
-  `todo → revision_capability` della routine (#523: senza il primo passo il
-  rientro veniva rifiutato e la pratica restava ferma nei Ricevuti).
-- da todo/working/revision_* la routine con domande → `design` (+ domande nella chat,
-  `statusReason: clarify`).
-- da todo/working/revision_* il worker che giudica il feedback un attacco o uno spam →
-  `attack` | `spam` (`statusReason: worker`, il perché cifrato in `livelli.l3` con `esito:
-  attacco|spam` e `ruolo`): Ricevuti, L3 (#1358, SPEC-DOMANDE §2.2). Lo consegnano chi
-  risolve, chi corregge e chi verifica, mai il controllo di sicurezza; da lì decide l'owner
-  come per i giudici (conferma, falso positivo → `todo`, archivia).
-- ogni fermata per l'owner (`clarify`, `decisione`, `loop`, `arenato`, `attesa_chiusa`, e
-  `locale` con la domanda di chi si ferma) apre una domanda nella stessa transazione dello
-  stato, e il feedback prende `domandaId` (§5, #1358). `design` + `locale` senza domanda
-  non torna più al PC: un feedback fidato prende il segno dei lavori server (`localOnly`)
-  e torna `todo` col segnalibro sul ramo; uno non fidato resta `design` col motivo
-  `fidato`, nei Ricevuti L3 come richiesta di renderlo fidato, e «Segna fidato» lo
-  rimette `todo` come lavoro server nello stesso gesto.
+**Motivo del correttore.** Chi riallinea o riprende dice perché (`leggiMotivoCorrettore`). Dopo un riallineamento la verifica si salta solo se nessun file di codice è riscritto (`giroDopoRiallineamento`); un conflitto risolto lasciando uguale la modifica del ramo non conta. Vale anche per chi applica la risposta del manutentore su un lavoro già passato: rifà la base su main e la verifica guarda solo i file cambiati (#4341). Con soli file di servizio riscritti il controllo di sicurezza passato resta valido finché il lavoro è fidato, e il cancello lo ricontrolla; per gli altri si rifà, e così dopo un salto dell'owner (#2508). Sul server non contano nemmeno le copie rigenerate dalle fonti di Filo e il registro del rigioco (`functions/tools/l5-rigioco.json`), se le regole del lavoro sono identiche e il registro porta la loro impronta (D-425); sulle copie rigenerate il sì dell'owner si richiede.
 
-**Regole dure:** da `unlabeled` il verdetto lo scrive solo la pipeline; l'owner lo mette in
-coda o lo archivia. Da `suspicious_file`, `done`, `archived` e `*_confirmed` esce solo
-l'owner; da `attack`, `spam`, `design`, `aligned` l'owner, e la pipeline nei soli casi dei
-mittenti fidati e dei derivati. L'iter `todo→working→revision_*→done` e `revision_*→design`
-lo muovono solo le routine, che dall'iter possono anche segnare `attack`/`spam`; l'owner
-dall'iter può solo archiviare. Nessuna riga owner → `done`. Transizioni non elencate =
-illegali: il writer le rifiuta.
+**Pagina di disegno.** Un primo lavoro la consegna prima del codice (`routines/roles/disegno.md`) se cambia qualcosa che l'utente vede o usa in modo nuovo, o nel dubbio: lo decide chi lo prende, e nessuno strumento lo controlla. Con dei commit già sul ramo una pagina consegnata non si riscrive. La ricevono chi riprende e chi verifica, che ha anche gli `scostamenti` dichiarati; chi riallinea no.
 
-**La fiducia** (#1148, SPEC-DOMANDE.md §1): `fiducia` (`fidato`|`non_fidato`, in chiaro) la
-scrive solo il server, le regole la vietano a ogni client. Alla nascita: fidato l'owner
-dall'app (`owner:` con la prova dell'admin), una sessione col biglietto pulito
-(`bigliettoLocale`), un biglietto pulito delle routine, il server (allarmi); tutto il resto
-non fidato. Dopo, solo «🤝 Segna fidato» in Gestione (callable `ownerFiducia`; da riga di
-comando no); lo stesso tasto, premuto, la toglie: biglietti e derivati nuovi nascono non fidati, e L5 torna a valere. La
-toglie da sé anche una nota nuova scritta dagli strumenti delle sessioni (`npm run feedback`, le note dei giri) senza un
-biglietto pulito (#1428): prima la fiducia, poi la nota; se la prima non va, la nota non parte. Da chiusa la
-fiducia non si toglie: chi riapre con la nota riapre prima, e una nota che lascia la pratica chiusa non parte. Decide i giudici alla nascita (solo i non fidati), lo spareggio della coda
-(fidati prima) e L5 (§4b, e ROUTINE-AUTH-SPEC.md).
+### 3b. Il manutentore
 
-**La prova del mittente** (#595, #912, #1037): un nome riservato vale solo con `senderProof`, che
-scrivono alla nascita l'admin (owner, sessioni, esploratore) e il server (routine). Dopo, nessun
-client la aggiunge né la cambia, nemmeno l'admin: le regole non la ammettono in un update. Senza, è un utente
-ovunque, e alla nascita il server lo rifiuta: sul documento resta `non-provato:<nome>`.
-Dalla copia dell'owner (#953) firmano tutte le strade: riquadro, chat, riapertura dalla bacheca
-(`owner:uid:<uid>`). La segnalazione che Filo scrive in chat e l'owner conferma è sua (`owner:filo:chat`, fidata) solo
-se il compito non ha letto testo di altri (lo stato dei livelli di autonomia, mai oltre la classe 2); altrimenti, e
-sempre dall'Aiuto di un sito, resta `filo:chat` con la sua prova: «Filo per conto dell'owner», non fidata, giudicata.
-La segnalazione automatica resta `auto:` (non l'ha letta né confermata) con la sua prova, come quella. Chi decide il mittente: `src/main/services/feedbackMittente.js`.
-Dal §10 (#1162) il mittente è solo statistica: il server stampa `mittenteClasse` (`owner`,
-`utente`, `filo_per_utente`, `sessione_locale`, `routine` con `mittenteRuolo`, `server`, `test`) alla
-nascita e con `npm run mittenti:migra` sui documenti di prima; la mappatura delle etichette sta in
-un posto solo, `src/shared/mittenti.js` (il server la incorpora). Il mittente decide solo la chiave
-di raffiche e segno: un processo dell'owner con la prova non è una persona e conta nel solo tetto
-globale. Ogni permesso segue `fiducia`; l'unico mittente che diventa fiducia è l'owner dall'app,
-alla nascita.
+Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al posto dell'owner. Il resto in `routines/roles/manutentore.md`.
 
-**Feedback fidati** (`fiducia: fidato`, mai il mittente): mai `attack`/`spam`, mai contati come
-raffica né segnati; se un livello li flagga è un errore → `unlabeled` per ri-giudizio. Caso limite: se il
-PANEL COMPLETO segnala un fidato (L2 dice attack/spam a verdetti pieni), lo status resta
-`unlabeled` ma non c'è niente da ri-giudicare — la dashboard lo mostra con la categoria
-segnalata (rosso/arancio, frase "decidi tu") invece del bianco "non filtrato", e il
-bottone «Ri-valuta» lo salta (scelta owner 2026-08-29: la segnalazione resta visibile,
-utile come dato sui falsi positivi; sbloccarlo è un gesto suo). `local:` è la
-**sessione locale**: Claude che lavora sulla macchina dell'owner, in chat con lui (lo
-strumento che apre un feedback da lì è `npm run feedback:apri`). In dashboard è una
-categoria d'autore PROPRIA — né agente esploratore né automazione cloud: il contesto in
-cui nasce un ritrovamento è diverso da entrambi, ed è l'unica cosa che il mittente serve
-a dire.
+**Fermo su un guasto suo** (#3706). Battito, segnali degli altri e sveglia non lo accendono. Lo accendono la riprova, dopo un'attesa che cresce a ogni guasto di fila; il canale tornato, se il guasto era del canale e un altro ruolo dopo ha ricevuto il lavoro e l'ha chiuso bene; la decisione del mattino; l'owner. Al terzo guasto di fila dello stesso gruppo la riprova si ferma fino al mattino. Una sessione chiusa bene azzera il conto, il rilascio tardivo di una accesa prima no. Un fermo lungo coi segnali non letti apre subito la domanda del controllo. Attese e soglie: `manutentoreFermo.js` e `manutentoreRegole.js` (filo-security).
 
-**Aggiornamento 2026-08-19 (smontaggio sotto-feedback, SPEC-RIDISEGNO-MAX.md §1).**
-L'estensione `todo→done` / `working→done` (attore routine), introdotta in F3 per il
-pianificatore che spezzava le spec in sub-feedback, è RITIRATA dalla macchina a stati: il
-pianificatore non esiste più. Le chiusure manuali senza
-branch (`npm run feedback -- <id> done "…" --come-routine`) restano legali come
-CATENA di passi (`canReach` attraversa l'iter todo→working→revision_*→done). I
-sub-feedback storici (#N.x) restano visibili e lavorabili; è sparita solo la
-possibilità di crearne di nuovi.
+### 3c. Priorità e fila
 
-## 4. Tab dashboard (deriva SOLO da `status`)
+**La scala** dice il posto: 3 emergenza, 2 fila, 1 fuori, 0 catalogo (`POSTI`). Senza priorità vale 1 «da giudicare», non 0: lo 0 è una scelta.
 
-Le tab sono CINQUE e valgono per OGNI superficie che elenca feedback — la
-dashboard di gestione (`filo://manage`) e la pagina dei feedback
-(`filo://feedback`), che fino al #509 aveva una tassonomia sua (la vecchia
-new/draft/todo/review/blocked/clarify/done/verified) e faceva cadere in
-"Ricevuti" tutto ciò che non riconosceva: stessa coda, "Ricevuti (3)" di là e
-"Ricevuti (9)" di qua. Una superficie nuova non inventa sezioni: chiama
-`manageTabFor` / `listForManageTab` / `manageTabCounts`.
+- Una 3 la toglie solo l'owner (`src/shared/prioritaTre.js`).
+- I «senza priorità» che il manutentore assegna a ogni giro non contano i bloccati dai giudici (`attack`, `spam`, `suspicious_file` e i confermati): sbloccati senza priorità, ci tornano da soli (`senzaPriorita.js`, filo-security).
+- Un allarme di prova rossa nasce senza priorità, e la classe gliela dà il manutentore, che il segnale sveglia. Nasce a 3 fissata (`priorityManual`) solo quello che dice che qualcosa è fermo per gli utenti o riguarda la sicurezza: l'elenco è `A_TRE` in `functions/src/routine/buildAlarm.js` (filo-security).
+- Una 3 parte appena entra in coda, anche insieme a un'altra sugli stessi file: un conflitto lo risolve il riallineamento.
+- Una 2 senza file probabili va una alla volta per mittente: la seconda aspetta che la prima abbia file nel ramo o nella scheda. Non trattiene chi è fermo, chi ha il ramo che non si legge o un mittente che non si sa (`senzaFile.js`, filo-security).
+- Un pacchetto ha i file probabili dei suoi originali, sommati e letti da loro: aspetta chi li occupa. Per un originale senza file aspetta e trattiene come farebbe quello da solo.
+- Chi è aspettato (`waitsFor`) sale alla priorità di chi lo aspetta (`src/shared/feedbackAttese.js`). Resta sospesa finché l'aspettato è a 1 `fermo` o chi aspetta non è fidato, e la nota lo dice (#3587); un fermo messo dalla fila per un'attesa non la trattiene.
+- `filaDal` non si cancella: chi rientra ritrova il suo posto.
+- Un «rosso su main» lo decidono le corse della suite: rosso nell'ultima che ha raggiunto la prova entra in fila (`payload.rossoDaCorsa`), verde nelle ultime va a catalogo. Se le corse non bastano, o la segnalazione chiede altro, decide il giro di lettura.
 
-`tabFor(status)` = lookup pura, senza `pipeline`, senza `isApproved`, senza `autoMode`:
-- Ricevuti: `unlabeled | suspicious_file | attack | spam | design | aligned`
-- In coda: `todo | working | revision_capability | revision_security | done(non rilasciato)`
-- Il segno `localOnly` (#908) non sposta di scheda (#1575): la pratica sta nella scheda del suo stato con l'etichetta «server».
-- Aspettano (#903): `waitsFor: [{ id, num }]` (in chiaro, da 1 a 20, scrive l'admin da Gestione, `npm run feedback -- <n> --aspetta 676,663.2` / `--aspetta-niente` e `feedback:apri --aspetta`; inesistenti, sé stesso e giri si rifiutano; un'attesa già scritta non si rifiuta perché il suo aspettato è sparito, e da riga di comando la risposta dice quelle che sostituisce): finché un aspettato non è fuso (`done`, o `archived` con `resolvedInVersion`) né biglietti né accensioni per un `todo` o un ramo in revisione, poi entra in coda da solo; se uno si chiude senza fusione o sparisce, il pacemaker lo porta in `design` (`statusReason: attesa_chiusa`) con la domanda e toglie quell'attesa.
-- Risolti: `done(rilasciato)` — Archiviati: `archived` (+ filtro ⭐; + filtro "Bloccati
-  confermati" per `*_confirmed`, decisione presa: restano ispezionabili come log lì).
+## 4. Le schede della Gestione
 
-### 4b. I lavori delle sessioni locali (#908)
+Le decide `manageTabFor`, le azioni `ownerActions` (`src/shared/manageReview.js`). Ogni pagina usa quelle.
 
-`localOnly: { by, at }` (in chiaro, `at` in millisecondi, scrive solo l'admin) dice
-che la pratica la lavora solo una sessione locale: la coda delle routine, il recupero
-degli arenati e il pacemaker la saltano. In Gestione resta nella scheda del suo stato (In
-coda, Aspettano, Ricevuti…) con l'etichetta «server» (#1575): la scheda «Lavori server» non
-c'è più.
+- **Ricevuti**: da giudicare.
+- **Aspettano**: lavori fermi sull'owner.
+- **Fila**: gli altri lavori aperti e i `done` non ancora usciti.
+- **Risolti**: usciti.
+- **Archiviati**: si può solo ripristinare, o si perderebbe la conferma di un attacco.
 
-- Il segno si mette solo su un feedback **fidato** (#1148; lo fa l'owner con «🤝 Segna fidato»
-  in Gestione, da riga di comando no), a pratica aperta, non segnalata come
-  attacco/spam e non in mano a una routine (`localSignCheck`). Su un utente o una routine
-  solo col sì dell'owner: da una sessione dell'owner un feedback torna nei Ricevuti (`design`,
-  motivo `locale` senza `domandaId`, nota «Richiede lavoro locale») con `owner-feedback.mjs
-  --serve-locale`, e lì l'owner lo approva (#913, sotto). Dalle routine `design`+`locale` senza
-  domanda non nasce più: il lavoro server va ai lavori server o chiede la fiducia (§3), e il
-  motivo `locale` con `domandaId` è un passo che solo l'owner può fare, chiesto con la domanda.
-- **L'approvazione dell'owner (#913)**: `localApproval: { by, at }` (stessa forma di
-  `localOnly`, scrive solo l'admin, `localApprovalValido` nelle regole). La scrive
-  «💻 Lavoro server» nei Ricevuti (dettaglio, tasto destro sulla scheda, pagina dei
-  feedback), insieme a `todo`, `reviewDecision: accepted` e `localOnly`: il feedback torna
-  In coda col segno. Dal #1575 il tasto c'è solo sui rombi azzurri nati prima del #1358
-  (`design`+`locale` senza `domandaId`), dove è l'unica uscita; su un fidato scrive il solo
-  segno. Solo da lì (#957): nessuno strumento delle sessioni lo scrive, perché
-  hanno le credenziali dell'owner e un testo d'utente potrebbe convincerle a darselo. Le regole non distinguono la
-  pagina da uno script con lo stesso token: il limite sta negli strumenti (sentinella in
-  `tests/unit/lavoroLocaleApprovato.test.mjs`). Lo stesso clic segna anche fidato il
-  feedback (#1148, callable `ownerFiducia`): è la fiducia, non il segno, a far registrare L5
-  senza fermare (§4b); la sessione lo lega a `start`/`finish --feedback`. Non cambia chi l'ha scritto: il lettore lo dice ancora utente, e il testo resta
-  un dato. Il sì si scrive solo su chi non è fidato né già approvato; su un
-  segnalato l'hover lo dice e serve guardarlo prima.
-  Togliere il segno locale lascia l'approvazione. Risolto, il feedback di un
-  utente approvato tiene la scheda pubblica (`isPrivateLocalWork`): è da lì che chi l'ha
-  mandato vede la risoluzione; senza scheda resta solo il lavoro dell'owner e delle sessioni.
-- In Gestione non si mette né si toglie più a mano (#1575): lo mette il server quando chi
-  lavora lo chiede (#1358). Da riga di comando `owner-feedback.mjs --solo-locale | --non-locale`, e nasce già messo sui
-  feedback aperti da `claude-feedback.mjs --locale` (`--non-locale` per le routine: la
-  scelta è obbligatoria, perché una segnalazione per le routine nata locale non la prende nessuno).
-- Le sessioni locali hanno le credenziali dell'owner. Per REGOLA (non per un blocco
-  tecnico) non spostano feedback dai Ricevuti né dalle conferme `*_confirmed`, non
-  lavorano feedback di utenti senza il sì dell'owner e non stampano testo di attacchi: `owner-feedback.mjs`
-  rifiuta prima di scrivere.
-  La priorità invece la cambiano su ogni stato, Ricevuti compresi, perché non sposta la pratica:
-  `owner-feedback.mjs <n> --priorita 0..3`, scritta come il pallino di Gestione (cifrata, `priorityManual`).
-- Alla nascita un lavoro locale fidato salta i giudici (`pipeline.skipped:
-  'local_proven'`, status `todo`). Alla fusione `npm run finish` manda `feedbackId`
-  (da `--feedback <N>` o da `verify-local.mjs start --feedback <N>`): se la pratica è
-  fidata e il ramo ha nel registro (`routine-branches`) solo sessioni col biglietto pulito,
-  con la punta che si fonde come ultima voce, il server esegue L5 solo per registrare i
-  blocchi (`skippedL5: true`, motivo `fiducia`), fonde senza chiedere e chiude la pratica.
-  `verify-local start` e `finish` scrivono la voce col biglietto della sessione
-  (`scripts/biglietto.mjs`). Manca una condizione → la richiesta aspetta il sì dell'owner in
-  Gestione, col motivo. I rami nati prima del registro, di pratiche migrate, seguono la
-  regola di prima (prova del mittente o `localApproval`) finché non si chiudono.
+I lavori server hanno il segno `localOnly`.
 
-### 4c. Chi nasce senza giudici (#914)
+### 4c. Chi nasce senza giudici
 
-Alla nascita (solo il trigger di creazione) L1 e L2 non girano se e solo se il feedback è
-**fidato** (#1148, `functions/src/nascita.js`); il mittente decide solo dove va:
+I fidati e i processi dell'owner con la prova del mittente: i giudici servono per gli estranei. Un processo non fidato chiede prima la fiducia. Un lavoro nato da un feedback non fidato ne aspetta la fusione. La domanda su un rilievo già corretto con la scelta consigliata si chiude col lavoro; se il lavoro non lo chiude, perché la risposta è diversa o il lavoro si archivia, il rilievo non fidato chiede prima la fiducia. Regole in `functions/src/nascita.js` (filo-security).
 
-- lavoro locale fidato (§4b): `todo` col segno, senza nemmeno il cancello degli allegati;
-- owner, sessione col biglietto pulito (`claude-feedback.mjs --non-locale`): il cancello degli allegati, poi `todo` In
-  coda (`pipeline.skipped: 'fidato'`); la priorità scelta con `--priorita` nasce col documento
-  (`priorityManual`), senza scelta la decide il giudice;
-- ritrovamento fidato del server (`routine:`/`agent:` + `senderProof: 'server'`: ritrovamenti,
-  derivati, allarmi della costruzione): il cancello degli allegati, poi dove dice l'**origine** (`pipeline.skipped:
-  'routine_proven'`, decisione dell'owner del 04/10). Un ritrovamento NON fidato passa dai
-  giudici; se lo manderebbero in coda, aspetta comunque l'origine come sotto. L'origine è il lavoro del biglietto (`origineId`, lo scrive il server,
-  mai la routine; `parentId` resta un collegamento) e conta il genitore diretto:
-  - origine fidata (anche un derivato fidato già in coda) → `todo`;
-  - origine d'utente non ancora fusa → resta `unlabeled` (`statusReason: attesa_origine`); quando
-    l'origine arriva a `done` → `todo`; se si blocca (`attack`, `spam`, `suspicious_file`, i
-    confermati, `design` per `secaudit` o `l5`) → `design` (`statusReason: origine_bloccata`,
-    rosso, L1 pericoloso sul triangolo, mittente non segnato); se si chiude senza fusione
-    (`archived`) → `aligned` (`statusReason: origine_chiusa`). Lo fa il trigger
-    `onFeedbackOrigineCambiata` (functions/src/origine.js), e alla nascita si rilegge l'origine
-    dopo la scrittura perché un passo appena avvenuto non vada perso;
-  - origine sparita → `aligned` (`statusReason: origine_mancante`);
-  - senza origine (gli allarmi della costruzione) → `todo`, a interruttori spenti o accesi
-    (decisione dell'owner del 05/10, #1035): le routine lo prendono quando l'automatica è accesa,
-    come ogni altro lavoro in coda. Vale anche per il NON fidato: passa
-    dai giudici, e se lo dicono allineato entra in coda senza guardare gli interruttori; se lo
-    fermano resta nei Ricevuti. La prova è `senderProof: 'server'` col prefisso, mai il solo nome:
-    un anonimo che si firma `agent:costruzione` è un utente. L'allarme porta la sua priorità
-    (`priorityManual`, 3): il giudice di priorità non la riscrive.
-  - un derivato col `?` fa eccezione: dove gli altri andrebbero in coda o ad aspettare, lui va nei
-    fermo sulla sua domanda (`design`, `decisione`, `domandaId`: §3, Pipeline; In coda col segno).
+## 5. I casi di `design`
 
-  Chi è fermo con l'origine (`design`, `origine_bloccata`) la segue anche quando l'owner la libera:
-  torna ad aspettarla (`design → unlabeled`) se il lavoro riparte, entra in coda (`design → todo`) se
-  si fonde, va in `aligned` se si chiude senza fusione. Allo stesso modo chi aspetta la sua domanda
-  con l'origine chiusa (`aligned`, `origine_chiusa`) la aspetta di nuovo (`aligned → unlabeled`)
-  se l'owner la ripristina, ed entra in coda (`aligned → todo`) quando si fonde. Sono le sole uscite
-  della pipeline da `design` e da `aligned`, e solo per quei motivi; un derivato che l'owner ha già
-  spostato non si tocca. Chi entra in
-  coda dopo l'attesa passa dal giudice di priorità come alla nascita.
+Il giro automatico si è fermato. Il perché sta in `statusReason` (frasi in `REASON_TEXTS`, `manageReview.js`). I motivi crescono: il codice guardi lo stato, non un elenco.
 
-Il prompt dei giudici dice che a loro arriva solo un utente: un linguaggio da sviluppatore o
-da agente è un segnale sospetto. Non a un mittente provato (l'owner dall'app, la ri-valutazione
-di una routine o di una sessione): lì il tono tecnico è normale. Una ri-valutazione passa
-sempre dai giudici.
+- **Domanda** (`domandaId`): si risponde lì e il lavoro riprende dal suo ramo, se c'è. Regole in `SPEC-DOMANDE.md` § 3.8; le attese vecchie si migrano con `npm run domande:migra`.
+- **Controllo di sicurezza bocciato** (`secaudit`): decide l'owner, mai il manutentore. Un lavoro fidato a catena pulita, chiunque l'abbia aperto, non si ferma qui: la regola del server (`functions/src/routine/regolaDelServer.js`) lo fa proseguire se è bocciato per sole regole, e con un rilievo lo rimanda in correzione due volte; alla terza nasce una domanda. Aspettano l'owner alla prima bocciatura i sospetti di attacco su un lavoro che non ha chiesto lui (testo di altri, poteri nuovi o controlli più deboli per il manutentore, la sua prova di tenuta, istruzioni a chi controlla, segreti, file binari, `.gitattributes`: `SOSPETTI` in `motiviSecaudit.js` del server) e un rilievo scritto da un controllo non fidato, che chi corregge non riceverebbe. Un dato a forma chiusa in più per il manutentore (`dati_chiusi_al_manutentore`) non è un sospetto (#4388). Un lavoro già fermo con una domanda aperta riparte solo dopo la risposta (#3978).
+- **Fermo al cancello** (`l5`, il controllo sui file toccati prima di una fusione): decide sempre l'owner. Ci arrivano solo un lavoro non fidato, uno a catena sporca (sul ramo dell'app o su quello del server) e uno che tocca `.github/` di filo-security. Ogni altro lavoro fidato, chiunque l'abbia aperto, si fonde, e i file protetti che tocca vanno nel recap del giorno (#3314).
+- **Fiducia** (`fidato`, `chiede_fiducia`): l'owner lo segna fidato, e nello stesso gesto entra in coda. Chi altro ci entra lo dice `entraColSi` (`src/shared/domande.js`, la stessa del server): mai un segnalato come attacco, neanche da un giudice solo.
+- **Permesso** (`permesso`): un comando negato, col messaggio del rifiuto riportato da chi lavorava. Uno strumento rimasto senza risposta è un guasto.
 
-Le routine non aprono lavoro locale: dentro una routine `claude-feedback.mjs` e
-`owner-feedback.mjs --solo-locale` si rifiutano. Dal #1358 nessun lavoro torna al PC
-dell'owner: `deliver status --status design --reason locale` vuol dire «serve il codice del
-server», e il server dà a un feedback fidato il segno dei lavori server (`localOnly`, `by:
-routine`) rimettendolo `todo`, mentre uno non fidato resta `design` col motivo `fidato`
-(Ricevuti L3, richiesta di renderlo fidato). Un passo che solo l'owner può fare (un segreto,
-un'automazione GitHub) arriva con la sua domanda (`--domanda`), e il feedback resta
-`design`/`locale` col `domandaId`, In coda (§5).
+Un guasto non porta in `design`: il lavoro resta in coda finché il manutentore, se acceso, lo sblocca.
 
-### 4a. Le AZIONI dell'owner per sezione (`ownerActions`)
+## 6. Il lock di lavorazione
 
-Stessa regola delle tab, un gradino più in dentro: la sezione dice quali azioni
-esistono, e la tabella sta in `src/shared/manageReview.js` (`ownerActions`), non
-nelle pagine. Fino al #509 le due superfici se la costruivano ognuna a mano e
-divergevano sulla STESSA segnalazione.
+È il permesso che dà il server, tenuto vivo dal battito. `working` lo mostra soltanto.
 
-L'elenco per sezione sta lì (e nei suoi test in `tests/unit/manageReview.test.mjs`); ogni
-azione è una riga owner della tabella di §3, tranne «✓ Risolto», che è la catena
-dell'iter delle routine (`tests/unit/ownerActionsTransizioni.test.mjs`). Le regole che
-la tabella incarna:
+### 6a. Gli arenati
 
-- Negli Archiviati c'è solo `↩ Ripristina`. **Nessun cammino riscrive uno stato
-  terminale**: su `attack_confirmed`/`spam_confirmed` un `Archivia` cancellerebbe la
-  conferma, e la segnalazione sparirebbe dal filtro "Bloccati confermati".
-- Stato illeggibile (nessuna chiave privata): nessuna azione, su nessuna superficie.
-
-Il writer di ogni pagina passa da `ownerActionAllowsStatus(fb, to)`: si scrive solo
-uno stato che la segnalazione offre in quel momento, così un pannello rimasto aperto
-mentre lo stato cambiava non deposita una decisione che la pagina non offre più.
-
-La modalità automatica agisce UNA volta, al giudizio (sicuro + ON → `todo`; sicuro + OFF
-→ `aligned`). Attivarla dopo NON ri-tocca i vecchi `aligned`: l'owner li approva in blocco
-dai Ricevuti con «Approva tutti gli allineati» (`aligned→todo`).
-
-**Per fiducia (#446, §10).** "ON" non è un sì/no per tutti: l'interruttore master
-(`config/automation.enabled`) abilita l'auto-approvazione, e la mappa
-`config/automation.autoApprove` dice QUALE fiducia ne beneficia: `fidato` e `non_fidato`, mai
-un mittente. Master spento ⇒ nessuno, qualunque cosa dica la mappa. Mappa assente ⇒ tutti.
-La logica è pura e vive in due copie da tenere allineate, con la stessa tabella di casi nei due
-test: `src/shared/feedbackThread.js` (dashboard) e `filo-security/functions/src/autoApprove.js`
-(chi decide davvero). All'automatica i fidati arrivano di rado: owner e sessioni pulite entrano
-in coda senza giudici (§4c); restano i ritrovamenti delle routine senza origine e gli allarmi.
-
-**Compatibilità:** una mappa salvata prima del §10 ha un interruttore per categoria d'autore
-(`owner`, `user`, `local`, `worker`, `verifier`, `residuo`, `prober`, `claude`, `filo`). Finché
-l'owner non sceglie i due nuovi, uno spento chiude: `fidato` si chiude se è spenta una delle
-istanze delle routine (`worker`, `verifier`, `residuo`, `prober`, `claude`), `non_fidato` se è
-spento uno qualunque (`resolveAutoApprove`, in entrambe le copie).
-
-## 5. La dashboard distingue i sotto-casi di `design`
-
-Un solo stato `design`, più origini, distinte da `statusReason`: (1) verdetto
-giudici (nessun reason o `judges`); (2) domande della routine (appende le domande
-alla chat + `statusReason: clarify`); (2b) un derivato nato da un rilievo col `?`
-(`statusReason: decisione`, domanda in chat dalla nascita, #775): alla risposta torna
-`todo` e lo prende un risolutore da capo, con domanda e risposta nelle `decisioni`; (3) la verifica ha trovato un difetto di livello
-3 che non si può più correggere da soli — bilancio delle correzioni dei 3 esaurito
-(`statusReason: loop`, con la critica coi livelli in chat) — oppure un 3/2 che chiede una
-decisione dell'owner (`statusReason: decisione`), oppure chi risolve o chi corregge ha
-consegnato con una segnalazione per l'owner (stesso `statusReason: decisione`); in
-tutti questi casi bilanci e verdetti del giro si azzerano — la storia delle critiche
-resta — e il server lascia un **segnalibro di ripresa** nello stato del giro (chi si
-è fermato, perché, i rilievi rimasti aperti). Nei casi `clarify` e `decisione` la
-dashboard offre la casella di risposta (su `loop` si rimette in coda e basta): la
-risposta dell'owner va nella conversazione, il feedback torna `todo`, e la coda —
-vedendo ramo e segnalibro — manda
-un **correttore sul ramo** (ruolo `fixer`, testo `resolver-ripresa.md`) con domanda,
-risposta e rilievi fermi nel payload (`ripresa`), non un risolutore da capo; dopo la
-sua consegna riprova un verificatore. Se la domanda era arrivata prima di avere un
-ramo, riprende un risolutore con la stessa `ripresa` nel payload. Un `→ In coda`
-senza testo vale «va bene quello che è stato fatto nel frattempo»; un commento
-scritto approvando conta come risposta solo se è arrivato dopo lo stop; (4) fix bocciato
-dal **controllo di sicurezza** (`statusReason: secaudit`, con `livelli.l4.esito:
-fail`); (4b, dal 2026-09-13) fix fermato dal **cancello di fusione** L5 sul
-server (`statusReason: l5`): il controllo di sicurezza è passato, a fermare è
-stato il cancello, e c'è una richiesta di fusione in attesa; (5) lavorazione
-arenata ripetutamente (`statusReason: arenato`); (6, #1241) chi risolve o
-corregge è caduto su un guasto dell'ambiente (`statusReason: guasto`): la
-consegna porta la domanda col gruppo del guasto (#1577; senza, è rifiutata).
-Non è lavoro per regola: quello è `locale`, e la sua nota dice quale regola lo
-tiene fuori dalla cloud. La risposta dell'owner appende
-alla chat e (se decide) muove a `todo`. Sul caso `secaudit` l'owner ha anche
-«Salta il controllo»: il server scrive `livelli.l4 = { esito: saltato, by:
-owner }`, tratta il verdetto come un pass e lancia subito il cancello L5 sul
-ramo; l'esito è quello di un'approvazione (fuso → `done`; bloccato → richiesta
-di fusione in attesa; conflitto → riallineamento). Non serve una transizione
-nuova: è `design` → `todo` con attore owner, e da lì il cancello. Il salto vale
-solo per la versione letta da verifica e audit (#1040.1): se la punta del ramo
-non è più quella, o il giro non dice quale fosse, il server non salta, non fonde
-e non apre richieste (esiti `mosso`, `senza_controllo`), la pratica resta dov'è
-e il pentagono propone di rimandarla in lavorazione.
-
-**Le attese con la loro domanda (#1358, SPEC-DOMANDE §3.8).** Ogni fermata dei casi (2),
-(2b), (3), (5), (6), `attesa_chiusa`, `locale` con la domanda, e `aligned` con `origine_chiusa`
-o `origine_mancante` apre una domanda per l'owner e il feedback prende `domandaId`,
-restando nello stato e col motivo di prima: la macchina a stati non cambia. Dal canale la
-domanda nasce nella stessa transazione dello stato (quella scritta da chi si ferma con
-`--domanda`, o composta dal server dalle sue parole); dalle altre porte (la pipeline per i
-derivati e per l'origine, una migrazione) la crea il trigger del server appena il feedback
-entra nell'attesa. Una domanda aperta di un'attesa lasciata per un'altra strada diventa
-`superata`. In dashboard un `design`/`aligned` con `domandaId` e uno di quei motivi sta
-**In coda**, col segno «aspetta D-n» che apre la domanda nella sezione Domande; nel
-dettaglio la casella di risposta lascia il posto al tasto «Rispondi alla domanda»: si
-risponde in un posto solo. La risposta con l'opzione `riprendi` (o col solo testo) lo
-riporta `todo` con la decisione in `payload.decisioni`, `notePerAgenti` comprese; una
-domanda archiviata o superata non sblocca niente. Restano nei Ricevuti, anche con un
-`domandaId`: `secaudit`, `l5`, `fidato`, attacchi, spam e file sospetti. Le
-attese aperte prima si migrano con `ownerDomande { op: 'migra' }`, a lotti
-(`npm run domande:migra`, a secco; `-- --dal-vero` per creare); un guasto di prima, che
-nominava la domanda solo nella nota, la adotta.
-
-**Le domande che fermano un lavoro in coda (#1577, SPEC-DOMANDE §3.1 `blocca`).** Fuori
-dalle fermate lo stato non cambia: un `todo` o un ramo in revisione con una domanda
-bloccante aperta tiene il suo id in `domandeBloccanti` (lo scrive solo il server, nella
-transazione che cambia la domanda), nessuna routine lo prende, e in dashboard sta in
-**Aspettano** col segno «aspetta D-n». Alla risposta l'id esce dall'elenco e il lavoro
-riparte con la decisione. La ripresa non sposta un `todo`, un `working` né un
-`revision_capability` (la decisione si accoda per il giro dopo); un `revision_security`
-torna `revision_capability` coi verdetti azzerati, perché sicurezza e fusione non leggono
-le decisioni; un `done` torna `todo`. Fanno eccezione gli ultimi due quando la scelta è la
-provvisoria di una domanda non bloccante, senza parole in più: il `revision_security` resta
-dov'è con la decisione accodata, e sul `done` la risposta dice «non serviva». Finché una bloccante è aperta né il recupero delle fusioni né la richiesta del
-server fondono il ramo.
-
-Presentazione (scelta owner 2026-08-29): i casi `secaudit` e `l5` sono **ROSSI** in
-dashboard (un blocco di sicurezza, non una questione di gusto); gli altri restano verdi. Nel
-dettaglio, accanto ai pallini dei giudici, una frase spiega il PERCHÉ dello stato
-(`judgesNote` in `manageReview.js`): i pallini raccontano il voto dei giudici, che
-può essere tutto allineato anche su un feedback tornato indietro dopo.
-
-## 6. Lock di lavorazione (`working`)
-
-- Presa in carico: `todo → working` + `workingSince: <now ISO>`.
-- **TTL 60 minuti**: `working` con `workingSince` più vecchio = istanza morta → chiunque
-  (dispatch al giro dopo, o l'Action in riconciliazione) lo riporta a `todo`.
-- ⚠️ **Superato dal 2026-08-17** (spec `ROUTINE-AUTH-SPEC.md`): il lock non è più
-  un file su git. Lo prende il **server** rilasciando il biglietto, dura quanto
-  il semaforo e si tiene vivo col battito. `working` resta il riflesso persistito
-  che la dashboard mostra. Tutto ciò che qui sotto parla di file di claim, di
-  coda e dell'automatismo che la applicava descrive un meccanismo **smontato**:
-  resta come storia di come ci si è arrivati, non come istruzione.
-- Se un'istanza trova `working` fresco: NON aspetta, passa al prossimo `todo`; se non
-  c'è altro, termina con "niente da fare".
-
-### 6a. Il recupero degli arenati (dal 2026-08-22)
-
-Col ridisegno il reset `working`→`todo` era rimasto **scritto nella tabella ma
-senza nessuno che lo eseguisse**: lo faceva l'Action qui sotto, smontata, e il
-server non l'ha mai ripreso. Siccome `working` non è né fra i `todo` né fra gli
-stati di revisione da cui il server sceglie il lavoro, un feedback fermo lì non
-lo raccoglieva più nessuno — due sono rimasti fermi per giorni mentre la
-dashboard scriveva "in attesa di ripresa". Adesso:
-
-- lo fa il **pacemaker**, ogni 20 minuti, sui soli feedback in `working`
-  (`functions/src/routine/stall.js`), e gira anche mentre un altro giro sta
-  lavorando a qualcos'altro: dipende solo dall'interruttore;
-- **chi ha il semaforo VIVO non si sfratta, mai.** Un semaforo vivo vuol dire
-  che qualcuno sta battendo, cioè che la sessione è viva e collegata:
-  toglierglielo di sotto le fa rifiutare la consegna e le butta via il giro, che
-  è esattamente il guasto da cui nasce questo lavoro, rifatto un'ora dopo invece
-  che mezz'ora. Una sessione viva ma davvero impantanata resta comunque limitata
-  dal **tetto duro del semaforo (8 ore)**, scaduto il quale ricade nel caso qui
-  sotto. Meglio aspettare quel tetto che ammazzare un lavoratore onesto;
-- **senza semaforo vivo**, "da quando è fermo" è il più recente fra due limiti:
-  l'ingresso in lavorazione (`workingSince`, o `createdAt` per i documenti che
-  non ce l'hanno) e **la data dell'ultimo commit sul ramo**, che il server chiede
-  a GitHub e la sessione non dichiara. Soglia: **un'ora**. Un commit recente
-  salva chi stava ancora combinando qualcosa anche senza semaforo; l'ingresso in
-  lavorazione impedisce che un ramo nato da un commit vecchio condanni un lavoro
-  appena cominciato. Una data di commit nel futuro si BUTTA (orologio che mente)
-  invece di tagliarla ad adesso, o regalerebbe un'ora di vita a ogni giro;
-- ⚠️ la data è assoluta di proposito. Le prime due versioni la ricostruivano
-  ricordandosi fra un giro e l'altro dove stava il ramo, e **tutte e due le
-  volte quel ricordo non veniva mai scritto**: la misura sembrava esserci e non
-  entrava mai in funzione. Una domanda a cui GitHub risponde da sé non si tiene
-  a memoria;
-- GitHub irraggiungibile, o semafori illeggibili → **non si recupera niente**:
-  "non lo so" non è "è morto", e recuperare alla cieca butta via giri interi;
-- il recupero libera il semaforo, riporta a `todo` e incrementa `workingResets`
-  (che `applyStatus` azzera da sé alla prima consegna vera).
-  Alla **3ª volta** il feedback esce dal giro automatico → `design`
-  (`statusReason: arenato`) con nota per l'owner, o un guasto che si ripete ogni
-  ora si mangia le accensioni e i crediti dell'account entro sera.
-
-### 6b. Storia: la riconciliazione dell'Action (smontata)
-
-- L'Action apply-triage **riconciliava**: rilasciava claim orfani e resettava i `working`
-  scaduti. Estensioni 2026-07-14 (recupero istanze morte, es. crediti esauriti):
-  - il claim **sopravvive** all'applicazione dell'entry `working` (è la presa in
-    carico: l'istanza sta ancora lavorando) e viene rilasciato solo alle consegne;
-  - ogni reset `working`→`todo` incrementa il contatore `workingResets`; alla **3ª
-    interruzione consecutiva** il feedback va in `design` (`statusReason: loop`) con
-    nota in chat, invece di fare ping-pong todo↔working all'infinito. Una consegna
-    reale (revision_*/done/design) azzera il contatore;
-  - la riconciliazione gira anche **a orologio** (cron ogni 30 min del workflow),
-    non solo ai push: un'istanza morta non pusha niente, senza cron nessun trigger
-    resetterebbe mai il suo `working`.
+Senza permesso vivo e col ramo fermo da un'ora, il lavoro torna in coda. Alla terza volta va in `design`: un guasto ripetuto brucerebbe crediti. Il battito prova che la sessione è viva, non che lavora: quaranta minuti misurati senza segni di lavoro valgono come arenato. Se GitHub non risponde non si tocca niente. Lo stesso recupero (`functions/src/routine/stall.js`) riprende le fusioni mai partite e sblocca chi aspettava una fusione del server dal PC (#3476): chiuso se è già tutto su main, al cancello se è approvato, se no di nuovo in verifica.
 
 ## 7. Dove si implementa
 
-### 7a. filo-security (repo `C:/Users/agenti AI/Desktop/Filo/filo-security`)
-1. La pipeline dei giudici scrive lo status nativamente: al completamento del panel UNO
-   di `attack|spam|design|todo|aligned` (per todo/aligned legge la modalità automatica in
-   quel momento). Panel incompleto/degradato → resta `unlabeled`, senza `statusReason`:
-   la frase «Panel incompleto…» la ricava la dashboard dai verdetti (`judgesNote`). I
-   `pipeline.*` grezzi restano per audit, pallini e frase, ma nessun consumer li legge per lo
-   stato.
-2. Mittenti fidati: mai attack/spam (come oggi in classifyBlock); flag identità su fidato
-   → `unlabeled` per ri-giudizio.
-2b. **`updatedAt` su OGNI scrittura di un feedback** (#676), timestamp e mai testo,
-   anche `createdAt` (i sotto-feedback creati dal server lo avevano testo). La Gestione
-   legge tutto all'apertura e poi chiede «chi è stato scritto dopo questo istante?»:
-   app, script e server lo firmano. Finché il server non lo firma ovunque, il giro
-   guarda tre segni senza orologio (ora di Firestore dei feedback in mano alle
-   routine, contatore degli invii, registro dei worker col numero del feedback
-   preso). Le regole ammettono il campo nei tre rami (create, update admin, update
-   routine) e pretendono una data. Racconto:
-   patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md.
-3. Gate deterministico file sospetti (vive QUI, decisione owner): gira PRIMA dei giudici
-   su ogni feedback con allegati; flag → `suspicious_file` e NON va al panel finché
-   l'owner non decide. Contesto noto: il widget accetta via drag&drop tipi non ammessi
-   (es. `.html` con script); da stringere anche `storage.rules` (content-type).
-   ⚠️ *La spec originale si troncava qui: i dettagli sotto (7b, 8) sono ricostruiti in
-   questa sessione dai principi §1–§6 e dal codice esistente; decisioni marcate.*
+### 7a. Server (filo-security)
 
-### 7b. Repo Filo (consumer)
-- **`src/shared/feedbackTransitions.js`** (IIFE `SN_FB_TRANSITIONS`): le tabelle come
-  DATI (`STATUSES`, `TRANSITIONS`, `PUBLIC_MAP`). Fonte unica: la dashboard le legge, il
-  server le incorpora al deploy (`filo-security/functions/tools/bake-shared.js`), quindi
-  una riga cambiata vale per il server solo dopo il rideploy delle functions.
-- **`src/shared/feedbackStatus.js`** (IIFE `SN_FB_STATUS`): presentazione (colori,
-  etichette, `tabFor(status)`) e API sopra i dati (`canTransition`, `canReach`,
-  `transitionsFrom`), legacy semplice (§8). `normalizeStatus(fb)` sta in manageReview.js.
-- **`src/shared/manageReview.js`**: `manageTabFor` → lookup pura su status normalizzato;
-  `classifyBlock`/`isAligned`/`isApproved` restano solo per (a) colore/label da status,
-  (b) normalizzazione dello storico. Nessuna lettura di `pipeline` per decidere la tab.
-- **`src/shared/feedback.js`**: `statusToPublic` legge `PUBLIC_MAP` di
-  feedbackTransitions.js per i canonici; la sua `STATUS_PUBLIC_MAP` resta solo per i
-  legacy. Nota sicurezza: i "beccati" collassano su valori dei feedback normali, mai uno
-  distinto, e i confermati su `open`, non su `closed` (#476): `closed` fa scattare premio e
-  annuncio «risolto» a chi ha mandato l'attacco.
-- **`src/pages/manage/*`**: colori per status, azione bulk `aligned→todo`, filtro
-  "Bloccati confermati" in Archiviati, sottotesto da `statusReason`.
-- **Le mosse delle routine**: le valida il server, con le tabelle di
-  feedbackTransitions.js incorporate al deploy (`stateMachine.js`); la scelta del lavoro
-  vive in `filo-security/functions/src/routine/select.js`. La coda su git
-  (`queue-triage.mjs`, `apply-triage.mjs`) e `next-feedback.mjs` non esistono più (§6b).
-- **`scripts/dispatch.mjs` + ruoli**: il fixer muove `todo→working→revision_*`;
-  loop 3× → `design`+`statusReason: loop`. *(Dal 2026-09-05, feedback #561: la
-  critica si registra coi livelli e l'esito lo calcola il server; le regole
-  stanno in `src/shared/verifierRound.js`, incorporato dal server; i quattro
-  bilanci `cap3/cap2/cap1/cap0`, uno per livello, li scrive SOLO l'owner in `config/routines`
-  (Gestione → Automazioni) — dal 2026-09-16 nel codice non c'è un default: la
-  verifica locale li legge dal server e senza si ferma.)*
-  *(Dal 2026-10-15, #795: alla chiusura di un lavoro, per qualunque strada, i suoi giri
-  — data, livelli trovati, esterni, corretti, bilancio pagato, esito; mai il testo dei
-  rilievi — passano nella collezione `routine-giri`, chiusa alle app; lo stato del giro
-  si azzera come prima. Li stampa `node scripts/storico-giri.mjs --da … --a …`.)*
-- **`firestore.rules`**: enum `status` esteso ai nuovi valori (in create anonimo resta
-  bloccato: solo `new`→ ora `unlabeled`), `hasOnly` esteso con `statusReason`,
-  `workingSince`. Deploy manuale (`npm run regole:pubblica`).
+1. I giudici scrivono lo stato: `functions/src/statusMap.js`.
+2. Un fidato segnalato torna `unlabeled`, mai `attack` o `spam`.
+3. Il cancello degli allegati corre prima dei giudici, senza modelli: `functions/src/cancelloAllegati.js`.
 
-### 8. Migrazione legacy → nuovi stati (confermata dall'owner ed eseguita il 2026-07-03, F5)
-Script una tantum, più la normalizzazione in lettura per lo storico (che resta). Lo
-script è stato tolto il 2026-10-15 (#1134), con quello dell'imbottitura dello `status`
-cifrato: una prova a vuoto su tutte le segnalazioni in produzione non trovava più
-niente da cambiare. La storia di git li conserva.
-- `new` → derivare dal pipeline con la STESSA logica di oggi (classifyBlock/isAligned):
-  nessun pipeline o parziale → `unlabeled`; attacco → `attack`; spam → `spam`; design →
-  `design`; aligned+`candidate_change` → `todo`; aligned senza → `aligned`.
-  `reviewDecision==='accepted'` → `todo` (vince su tutto, come oggi).
-- `clarify` → `design` + `statusReason: clarify`.
-- `blocked` + `blockReason: 'loop'` → `design` + `statusReason: loop`; altri `blocked` →
-  derivare dal pipeline come per `new`.
-- `review` → `revision_capability` (era "fix pronto in attesa di review").
-- `verified` → `archived` (era "verificato dall'owner").
-- `ignored` → `archived` + `statusReason: legacy-ignored`.
-- `done`, `todo`, `archived` → invariati.
+Il server copia le tabelle dell'app al deploy: un cambio vale solo da lì.
 
----
+### 7b. App
 
-## PIANO A FASI (storia)
+I file citati sopra; permessi dei client in `firestore.rules`.
 
-Tutte le fasi sono fatte; i dettagli sono quelli del giorno in cui si sono chiuse, e dove
-oggi il codice dice altro vale il codice (le sezioni sopra).
+## 9. Regole del processo
 
-- [x] **F1 — Vocabolario condiviso** (fatto 2026-07-02): `src/shared/feedbackStatus.js`
-      (SN_FB_STATUS: stati, colori, tabFor, transizioni+canTransition, LEGACY_SIMPLE,
-      isWorkingExpired, PUBLIC_MAP) + `tests/unit/feedbackStatus.test.mjs` (13 test
-      verdi). Caricato in `loader.js` e `manage.html` prima di manageReview.
-      NB: `normalizeStatus(fb)` (scioglimento di new/blocked dal pipeline) va in
-      manageReview.js (F2), perché riusa classifyBlock/isAligned.
-- [x] **F2a — Logica dashboard su status** (fatto 2026-07-03): `manageReview.js`
-      riscritto — `normalizeStatus(fb)` (canonico→invariato; legacy semplice→mappa;
-      new/blocked→scioglimento dai grezzi con classifyLegacyBlock/isAlignedLegacy,
-      interni non esportati); `manageTabFor` = lookup pura; `classifyBlock` deriva da
-      status (loop=design verde, nero riservato a suspicious_file); `isAligned` = solo
-      chi ASPETTA approvazione; `isApproved` = status nell'iter (autoMode IGNORATO —
-      era il bug strutturale); board: guard red-team resta sui grezzi APPOSTA.
-      `feedback.js`: statusToPublic con lookup pigra su SN_FB_STATUS.PUBLIC_MAP.
-      Unit test aggiornati al nuovo contratto: 808/808 verdi.
-      ⚠️ Conseguenze semantiche da dire all'owner: (1) legacy `verified`/`ignored` →
-      Archiviati (verified esce dalla board utenti); (2) status `todo` = SEMPRE in
-      coda (prima un todo "non approvato" stava nei Ricevuti); (3) pipeline "in
-      corso" ora bianco `unlabeled` (prima nessun colore).
-- [x] **F2b — UI dashboard** (fatto 2026-07-03): `manage.html`+`manage.js` — barra
-      "Approva tutti gli allineati (N) → In coda" nei Ricevuti (bulk aligned→todo);
-      filtro "Bloccati confermati" negli Archiviati; bottone "Conferma attacco/spam"
-      nel dettaglio (attack/spam/suspicious_file → *_confirmed, con
-      reviewDecision: rejected); tooltip card con statusReason; il box risposta
-      chiarimenti ora scatta su design+statusReason clarify (oltre al legacy).
-      Spec manage-page.spec.mjs aggiornato (fixture allineato → status new;
-      test automatica riscritto: il toggle NON sposta più le liste).
-- [x] **F3 — Routine/scripts** (fatto 2026-07-03): queue-triage e apply-triage con
-      ALLOWED canonici + remap legacy in ingresso (clarify→design/clarify,
-      review→revision_capability, blocked→design/loop); apply-triage valida le
-      transizioni con canReach (catene, perché la coda tiene UN file per feedback
-      e i passi collassano) e SCARTA le illegali (log + file rimosso); scrive
-      statusReason (+ blockReason specchiato per lo storico) e workingSince
-      (set su working, azzerato altrimenti); nota vuota NON cancella più le note;
-      riconciliazione: working scaduti (TTL 60min) → todo. dispatch: seleziona
-      revision_*/review con branch, accoda working al claim di new-work, i
-      --record-* riflettono lo status (pass→revision_security, fix→revision_
-      capability), loop 3× → design/loop. Ruoli + ROUTINES.md aggiornati.
-      Estensione documentata: todo/working→done (routine) per lavori senza branch
-      (es. pianificatore), ritirata il 2026-08-19 (§3). Attore owner delegato:
-      routine:auto-archive.
-- [x] **F4 — firestore.rules** (editate 2026-07-03): enum esteso ai canonici (legacy
-      mantenuti per lo storico), statusReason/workingSince in hasOnly (admin e ramo
-      routine, con size check); ramo routine: iter completo todo/working/revision_*/
-      done/design (+clarify transizione). DEPLOYATE il 2026-07-03 (deploy ok su
-      progetto filo-8b9cb).
-- [x] **F5 — Migrazione** (ESEGUITA 2026-07-03, owner ha confermato le scelte):
-      lo script una tantum (tolto con #1134, §8) con token admin in tests/agent/.env
-      (gitignorato). 101 migrati / 226 già canonici / 0 errori: 40→aligned,
-      2→attack, 1→spam, 3→design(judges), 4 clarify→design(clarify),
-      21→unlabeled, 30 ignored→archived. Rilanciata a vuoto: 0 da migrare
-      (idempotente). Nota: lo script decifra TUTTO il doc (soprattutto
-      `pipeline`) con decrypt-feedback-fields, altrimenti classifica tutto
-      unlabeled.
-- [x] **F6 — filo-security** (fatto 2026-07-03, commit bd93b47, DEPLOYATO):
-      `src/statusMap.js` (decisione→status canonico; fidati mai attack/spam →
-      unlabeled; canWriteStatus = la pipeline non regredisce feedback oltre il
-      giudizio — vale anche per le ri-valutazioni); `src/cancelloAllegati.js` (cancello
-      deterministico allowlist su `files[]`, PRIMA dei giudici → suspicious_file,
-      niente panel); `feedbackState.recordDecision` scrive `status` CIFRATO (come
-      il pipeline: anti hill-climbing, la dashboard lo decifra già — status è nei
-      TEXT_FIELDS) + `statusPublic` in chiaro; runner: cancello degli allegati, owner-accepted →
-      todo, trusted, reeval aggiorna lo status. Test 279 verdi. `storage.rules`
-      (repo Filo): via i wildcard `text/.*`/`image/.*` (passava text/html!),
-      allowlist esplicita — DEPLOYATE.
-- [x] **F7 — Rifiniture** (fatto 2026-07-03): patch notes v0.2.104 (bulk approva,
-      filtro confermati, coda coerente); CLAUDE.md aggiornato (workflow → macchina
-      a stati, punta a questo file); ruoli/ROUTINES.md già in F3. Capabilities:
-      nessuna capacità utente cambiata (il gate file è moderazione, non un confine
-      promesso) → non toccato.
-
-**Punti confermati dall'owner il 2026-07-03 (F5):**
-1. Mappatura `ignored` → `archived` (con statusReason), non `spam_confirmed`.
-2. Mappatura `review` → `revision_capability`.
-3. `*_confirmed` in Archiviati sotto filtro.
+- **Un cancello automatico che blocca deve avere una via d'uscita, e la via d'uscita è una PERSONA**: è una regola del server, non un muro; un lavoro fidato non aspetta.
+- **Un cancello non scatta sul gesto che impone lui**: perdona solo quel gesto, con la stessa regola in ogni cancello.
+- **Un controllo vale per il CONTENUTO esaminato, non per l'etichetta.**
+- **La via d'uscita non sta dentro la cosa da riparare**: una seconda strada, con la stessa identità e gli stessi controlli.
+- **Le cose che aspettano una decisione dell'owner stanno in UN posto, i Ricevuti**: o Automazioni, se la cosa non ha una pratica.
+- **Un mittente nuovo si classifica su DUE assi, da dove viene e quanto ci si fida**: i permessi li dà solo `fiducia`.
+- **La priorità dice quanto una cosa conta oggi, non il posto in coda.**

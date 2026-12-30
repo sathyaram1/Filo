@@ -29,17 +29,23 @@
     'resolvedAt',        // data di chiusura (ISO)
     'clientIdTag',       // impronta di QUESTA scheda per chi l'ha segnalata (vedi sotto)
     'userNote',          // la frase per chi ha segnalato (l'unico dei due testi in chiaro)
-    // L'annuncio della ricompensa gira sulla macchina di chi ha segnalato, che dei feedback
-    // veri non legge nulla: qui va la CIFRA, non la priorità, che resta un giudizio interno.
-    'reward',
     'publishedAt',       // quando questa scheda è stata scritta (diagnostica)
   ]);
 
-  // Li scrivono gli utenti (voto, riapertura) con le regole chiave == uid.
+  // I voti li scrive chi vota (regole chiave == uid), le riaperture il server (#1076).
   // Il publisher scrive sempre con la maschera sui CARD_FIELDS, o li cancellerebbe tutti.
   const USER_FIELDS = Object.freeze(['votes', 'reopenRequests']);
 
-  // `archived` c'è perché il popup ricompense premia anche ciò che l'owner ha archiviato.
+  // Il testo della segnalazione entra solo ripulito e corretto dal server alla chiusura (#987), mai com'è
+  // arrivato. Fuori dalla maschera del publisher, come i voti: una ripubblicazione non lo cancella.
+  const SERVER_FIELDS = Object.freeze(['publicText']);
+  // Il tetto delle regole: è quello del testo del feedback, quindi non taglia una segnalazione vera.
+  const PUBLIC_TEXT_MAX = 10000;
+  // Il testo per chi ha segnalato, com'è nelle regole. Server e scheda tagliano senza dirlo: il canale delle routine
+  // rifiuta prima un testo più lungo.
+  const FRASE_MAX = 500;
+
+  // `archived` c'è perché l'avviso a chi ha segnalato vale anche per ciò che l'owner ha archiviato.
   // Gli stati terminali della sicurezza non sono qui, e il guard sotto li rifiuta comunque.
   const PUBLISHABLE_STATUSES = Object.freeze(['done', 'archived']);
 
@@ -61,16 +67,6 @@
     const m = global.SN_FEEDBACK_CLIENT_ID_HASH;
     if (!m) throw new Error('SN_FEEDBACK_CLIENT_ID_HASH mancante: carica shared/feedbackClientIdHash.js prima di feedbackPublicView.js');
     return m;
-  }
-
-  // I crediti che spettano a chi ha segnalato, dalla fascia di priorità.
-  // La tabella è una sola, la stessa con cui il portafoglio li accredita.
-  function rewardFor(priority) {
-    const C = global.SN_CONST && global.SN_CONST.CREDIT;
-    const table = (C && C.FEEDBACK_RESOLVE_BY_PRIORITY) || null;
-    if (!table) throw new Error('SN_CONST mancante: carica shared/constants.js prima di feedbackPublicView.js');
-    const p = Math.max(0, Math.min(3, Math.round(Number(priority) || 0)));
-    return Number(table[p]) || Number(table[0]) || 0;
   }
 
   function str(v, max) {
@@ -120,17 +116,22 @@
     return false;
   }
 
-  // Null se non deve averne una. Chi chiama passa il feedback già decifrato.
-  function cardFor(fb) {
+  // Null se non deve averne una. Chi chiama passa il feedback già decifrato, e in `tutti` (elenco o indice per id) i
+  // documenti fra cui cercare il pacchetto di un originale assorbito.
+  function cardFor(fb, tutti) {
     if (isFlagged(fb)) return null;
     // #908: il lavoro locale dell'owner è una pratica interna, non un fix da mostrare (decisione owner); un utente approvato no (#913).
     if (MR().isPrivateLocalWork(fb)) return null;
     const { status } = MR().normalizeStatus(fb);
     if (!PUBLISHABLE_STATUSES.includes(status)) return null;
+    // Un originale assorbito in un pacchetto (#2270) non è chiuso per chi l'ha mandato: la scheda nasce quando la
+    // fusione del pacchetto lo porta a risolto, con la frase, e l'avviso è «risolta» invece di un «chiusa» muto.
+    if (status === 'archived' && MR().assorbito(fb, tutti)) return null;
 
     const publicMap = FS().PUBLIC_MAP || {};
     const card = {
-      name: str(fb.name, 200),
+      // Il titolo ripulito dal server (#3794); quello originale solo finché lui non è arrivato.
+      name: str(fb.titoloPubblico || fb.name, 200),
       seq: int(fb.seq, 1000000),
       subSeq: int(fb.subSeq, 100000),
       status,
@@ -140,27 +141,11 @@
       resolvedAt: str(fb.resolvedAt, 40),
       // Impronta di QUESTA scheda, non dell'installazione: vedi feedbackClientIdHash.js.
       clientIdTag: CIH().cardTagSync(fb._id, fb.clientIdHash),
-      userNote: str(fb.userNote, 500),
-      reward: rewardFor(fb.priority),
+      userNote: str(fb.userNote, FRASE_MAX),
     };
     // Un titolo rimasto cifrato non si pubblica: meglio senza nome che un blob in bacheca.
     if (MR().valueUnreadable && MR().valueUnreadable(card.name)) card.name = '';
     return card;
-  }
-
-  // I voti e le riaperture rimasti sul DOCUMENTO: senza portarli dentro ogni conteggio
-  // riparte da zero e un fix già segnalato come rotto torna riapribile una seconda volta.
-  function carryUserFields(fb, before) {
-    const out = {};
-    for (const f of USER_FIELDS) {
-      const fromDoc = (fb && typeof fb[f] === 'object' && fb[f]) || null;
-      if (!fromDoc) continue;
-      const fromCard = (before && typeof before[f] === 'object' && before[f]) || {};
-      const mancanti = Object.keys(fromDoc).filter((k) => !(k in fromCard));
-      if (!mancanti.length) continue;
-      out[f] = { ...fromDoc, ...fromCard };
-    }
-    return out;
   }
 
   /** Le due schede dicono la stessa cosa? PURA, confronto campo per campo. */
@@ -185,19 +170,16 @@
     }
     const upsert = [];
     const wanted = new Set();
+    const perId = new Map((Array.isArray(feedbacks) ? feedbacks : []).filter((f) => f && f._id).map((f) => [String(f._id), f]));
     for (const fb of Array.isArray(feedbacks) ? feedbacks : []) {
       const id = fb && fb._id ? String(fb._id) : '';
       if (!id) continue;
-      const card = cardFor(fb);
+      const card = cardFor(fb, perId);
       if (!card) continue;
       wanted.add(id);
       const before = now.get(id);
-      // Il travaso è un motivo per riscrivere la scheda anche se i suoi campi non cambiano.
-      const carry = carryUserFields(fb, before);
-      const daPortare = Object.keys(carry).length > 0;
-      if (!before || !sameCard(before, card) || daPortare) {
-        upsert.push({ id, card: daPortare ? { ...card, ...carry } : card });
-      }
+      // Voti e riaperture rimasti sul documento non si portano sulla scheda (#1076): li scriveva chiunque.
+      if (!before || !sameCard(before, card)) upsert.push({ id, card });
     }
     // Una scheda che non deve più esserci si TOGLIE, ma solo fra i feedback davvero guardati:
     // un caricamento parziale non deve svuotare la bacheca dei più vecchi.
@@ -214,8 +196,8 @@
     return { upsert, remove };
   }
 
-  // Voti e riaperture vivono sulla SCHEDA, l'unico documento che chi vota può aprire.
-  // La scheda vince chiave per chiave: chi fa i conti continua a leggere `fb.votes`.
+  // Voti e riaperture vivono sulla SCHEDA: chi fa i conti continua a leggere `fb.votes`. Con la scheda vale solo
+  // lei (#1076): sul documento chiunque poteva scriverli.
   function mergeUserFields(rows, cards) {
     if (!Array.isArray(rows) || rows.length === 0) return Array.isArray(rows) ? rows : [];
     const byId = new Map();
@@ -228,10 +210,9 @@
       if (!card) return r;
       const out = { ...r };
       for (const f of USER_FIELDS) {
-        const fromDoc = (r && typeof r[f] === 'object' && r[f]) || {};
-        const fromCard = (typeof card[f] === 'object' && card[f]) || {};
-        const merged = { ...fromDoc, ...fromCard };
-        if (Object.keys(merged).length) out[f] = merged;
+        const fromCard = (card[f] && typeof card[f] === 'object') ? card[f] : null;
+        if (fromCard && Object.keys(fromCard).length) out[f] = { ...fromCard };
+        else delete out[f];
       }
       return out;
     });
@@ -241,11 +222,12 @@
     COLLECTION,
     CARD_FIELDS,
     USER_FIELDS,
+    SERVER_FIELDS,
+    PUBLIC_TEXT_MAX,
+    FRASE_MAX,
     PUBLISHABLE_STATUSES,
     isFlagged,
-    rewardFor,
     cardFor,
-    carryUserFields,
     sameCard,
     planSync,
     mergeUserFields,
