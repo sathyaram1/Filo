@@ -67,13 +67,11 @@ export function chiaveFinta(valore) {
 const INTESTAZIONE = `-----BEGIN ${'PRIVATE'} KEY-----`;
 const SENZA_CORPO = /^(?:-----|Private-Lines)(?![^]*[A-Za-z0-9+/]{40})/;
 let forme = null;
-/** Le forme cercate, di guardianoStatico.js e nomiDiChiave.js; un'eccezione se uno dei due non si legge. */
+/** Le forme cercate, di src/shared/formeChiave.js; un'eccezione se non si legge. */
 export function formeChiave() {
   if (!forme) {
-    const G = guardiano();
-    if (!globalThis.SN_NOMI_DI_CHIAVE) createRequire(import.meta.url)('../../src/shared/nomiDiChiave.js');
-    const N = globalThis.SN_NOMI_DI_CHIAVE;
-    forme = [...G.FORME_CHIAVE.filter((re) => !re.test(INTESTAZIONE)), N.CORPO_PEM, N.CORPO_PUTTY, N.TOKEN_TELEGRAM].map((re) => new RegExp(re.source, 'g'));
+    const F = elencoForme();
+    forme = [...F.FORME_CHIAVE.filter((re) => !re.test(INTESTAZIONE)), F.CORPO_PEM, F.CORPO_PUTTY, F.TOKEN_TELEGRAM].map((re) => new RegExp(re.source, 'g'));
   }
   return forme;
 }
