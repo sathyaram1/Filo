@@ -413,6 +413,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra, assorbi
       if (soloDaFilo(o.azione)) segni.push('solo dalla finestra di Filo');
       if (x.consiglio && x.consiglio.opzione === i) segni.push('consigliata');
       righe.push(`  ${i + 1}. ${visibile(o.testo)}  [${segni.join(' · ')}]`);
+      if (diPartenza[i]) righe.push(rientro(`${D.CHI_LAVORA} ${diPartenza[i]}`, '     '));
       if (o.pro) righe.push(rientro(`Pro: ${o.pro}`, '     '));
       if (o.contro) righe.push(rientro(`Contro: ${o.contro}`, '     '));
       if (o.bozza) righe.push('     Bozza: ha una schermata, che l\'owner vede in Gestione');
