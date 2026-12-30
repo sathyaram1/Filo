@@ -78,7 +78,7 @@ function aggiornaPacchettiNoti() {
 }
 
 // Il perimetro del comando con quello che serve al costo: chi è fidato, cosa è arrivato, la sonda dei segreti.
-async function nelPerimetro(perimetro) {
+async function nelPerimetro(perimetro, comando = '') {
   if (!perimetro || typeof perimetro !== 'object') return perimetro;
   aggiornaPacchettiNoti();
   const d = await leggi();
