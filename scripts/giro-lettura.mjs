@@ -58,6 +58,8 @@ export function leggiJson(f) {
 
 const leggiTesto = (f) => { try { return readFileSync(f, 'utf8'); } catch (_) { return ''; } };
 
+const haFileServer = (g) => Array.isArray(g.fileServer) && g.fileServer.length > 0;
+
 /** Il testo per l'agente: il ruolo, poi il blocco del giro coi percorsi relativi alla sua cartella. PURA. */
 export function promptGiro(ruolo, { giro }) {
   const dati = { conteggi: giro.conteggi, fusioniAlGiorno: giro.fusioniAlGiorno, config: giro.config, posti: giro.posti, candidati: giro.candidati,
