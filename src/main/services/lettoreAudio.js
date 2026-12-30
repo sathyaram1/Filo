@@ -239,7 +239,16 @@ const DIRETTA_MS = 20000;
 
 async function scaricaDallaRete(v, range) {
   const ses = await sessioneDi(v);
-  return ses.fetch(v.url, { credentials: 'include', headers: range ? { Range: range } : {}, bypassCustomProtocolHandlers: true });
+  const ferma = new AbortController();
+  const r = await ses.fetch(v.url, { credentials: 'include', headers: range ? { Range: range } : {}, bypassCustomProtocolHandlers: true, signal: ferma.signal });
+  if (!r.body) return r;
+  // Chi smette di leggere non basta a Electron per chiudere la connessione: una diretta continuerebbe a scendere.
+  const fonte = r.body.getReader();
+  const corpo = new ReadableStream({
+    async pull(c) { const { done, value } = await fonte.read(); if (done) c.close(); else c.enqueue(value); },
+    cancel() { ferma.abort(); },
+  });
+  return new Response(corpo, { status: r.status, headers: r.headers });
 }
 
 // Una richiesta a filo:// non dice in modo sicuro da quale pagina parte: la riconosce questa chiave, nuova a ogni avvio,
