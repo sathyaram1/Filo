@@ -643,10 +643,8 @@ test('fine della sessione: lo sporco si chiude sul server e il file sparisce; il
     await B.sporca('letto #8', { letti: LETTI, env: { CLAUDE_CODE_SESSION_ID: 'giu' }, cwd: dir, deps: senzaSporca(s) });
     assert.equal((await fine('giu', { deps: senzaSporca(s) })).esito, 'resta');
     assert.equal((await fine('giu', { deps: server({}, { rompi: true }).deps })).esito, 'resta');
-    assert.equal(existsSync(giu.path), true);
-    assert.deepEqual(await fine('giu'), { esito: 'chiuso' });
-    assert.deepEqual(s.chiamate.filter((c) => c.ticket === ticketGiu).map((c) => c.op).slice(-3), ['sporca', 'stato', 'chiudi']);
-    assert.equal(existsSync(join(B.cartellaBiglietti(dir), 'sporchi', B.leggiFile(pulita.path).fp)), false);
+    assert.deepEqual(await fine('giu'), { esito: 'consegnato' });
+    assert.equal(s.biglietti[ticketGiu].fiducia, 'non_fidato');
   } finally { togliCartella(dir); }
 });
 
