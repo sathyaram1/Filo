@@ -287,9 +287,15 @@
     if (a.fra !== b.fra) return false;
     const quanto = (x) => Math.min(RIGHE, x.unico + x.blocco.length);
     if (stessaCoda([...a.righe, ...a.blocco], [...b.righe, ...b.blocco], Math.max(quanto(a), quanto(b)))) return true;
-    if (!a.blocco.length) return false;
-    if (b.blocco.length) return stessaCoda(a.righe, b.righe, Math.max(a.unico, b.unico)) && restaIlBlocco(a, [b.testa, ...b.blocco.slice(b.blocco.length < RIGHE ? 1 : 0)]);
-    return sola && b.righe.some((x, i) => x === a.testa && stessaCoda(b.righe.slice(0, i), a.righe, a.unico) && restaIlBlocco(a, b.righe.slice(i)));
+    if (!a.blocco.length) return !b.blocco.length && stessoTratto(a, b);
+    // Scelta da un elenco, la conversazione la dicono il nome in cima e i messaggi: l'elenco si riordina da sé.
+    const daElenco = !!a.elenco && a.blocco.length > 1;
+    if (b.blocco.length) {
+      return (daElenco || stessaCoda(a.righe, b.righe, Math.max(a.unico, b.unico)) || stessoTratto(a, b))
+        && restaIlBlocco(a, [b.testa, ...b.blocco.slice(b.blocco.length < RIGHE ? 1 : 0)]);
+    }
+    return sola && b.righe.some((x, i) => x === a.testa
+      && (daElenco ? b.righe.indexOf(x) < i : stessaCoda(b.righe.slice(0, i), a.righe, a.unico)) && restaIlBlocco(a, b.righe.slice(i)));
   }
   // Lo stesso contesto senza guardare numeri e segni: i blocchi di un documento hanno sopra tutti la stessa cosa.
   const stesseParole = (a, b) => inFila(a).join(' ') === inFila(b).join(' ');
