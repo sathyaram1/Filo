@@ -23,7 +23,10 @@ test('r1 su un sito: premuto «Invia» con le foto in preparazione, un cambio di
     g.putImageData(im, 0, 0);
     return c.toDataURL('image/jpeg', 1).split(',')[1];
   }), 'base64');
-  await strato.locator('.sn-fb-file').setInputFiles(['a.jpg', 'b.jpg', 'c.jpg'].map((name) => ({ name, mimeType: 'image/jpeg', buffer: foto })));
+  const dir = cartellaTemporanea('filo-verifica-foto-');
+  const files = ['a.jpg', 'b.jpg', 'c.jpg'].map((n) => join(dir, n));
+  for (const f of files) writeFileSync(f, foto);
+  await strato.locator('.sn-fb-file').setInputFiles(files);
   await strato.locator('.sn-fb-send').click();
   await expect(strato.locator('.sn-fb-status')).toContainText('Preparo le foto');
   await page.evaluate(() => { location.href = `${location.pathname}?due`; }).catch(() => {});
