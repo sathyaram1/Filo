@@ -951,10 +951,11 @@
   // Ciò che l'Aiuto legge e fa qui (aiuto.js).
   window.SN_LETTORE_PAGINA = {
     voce: () => d, stato: () => S, titolo, tipo, frasi, durata, adesso: () => el.currentTime, suona, dopo, poi, corso: () => corso, guasto: () => guasto,
+    diretta: () => diretta, coda: () => coda, tradotta: (f) => traduzioni.has(f.da),
     fai: {
-      vai: (t) => vai(t), play, pausa: () => el.pause(), velocita, ripeti, segno,
-      togliSegno: (s) => cambiaSegni(S.segni.filter((x) => x !== s)),
-      trascrivi, tipo: scegliTipo, prossimo: avanti, rinomina, correggi, copia: salvaCopia, pezzo: salvaPezzo, fermati, vieta: () => nonMandare(true), togliDivieto,
+      vai: (t) => vai(t), play, pausa: () => el.pause(), velocita, ripeti, segno: segni.segno, togliSegno: segni.togli,
+      trascrivi, tipo: scegliTipo, prossimo: avanti, rinomina, correggi, traduci, copia: esce.salvaCopia, pezzo: esce.salvaPezzo, fermati, vieta: () => nonMandare(true), togliDivieto,
+      saltaSempre, ordina, registrazioni, dimentica,
       annulla: () => { if (!pila.ultimo()?.divieto) return pila.annulla(); togliDivieto(); return true; },
     },
   };
