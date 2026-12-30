@@ -274,11 +274,11 @@
 
   // Dove riprovare non serve: la modifica resta qui ed esce con una copia.
   const SENZA_RIPROVA = new Set(['archivio', 'solaLettura', 'permessi']);
-  async function salvaCopia() {
+  async function salvaCopiaESegui() {
     const testo = vista.valore();
-    const r = await manda({ type: MSG.CODICE_SALVA_COPIA, id: file.id, testo, formato: file.formato });
+    const r = await manda({ type: MSG.CODICE_SALVA_COPIA, id: file.id, testo, formato: file.formato, segui: true });
     if (!r || !r.ok) {
-      if (r && r.motivo !== 'annullato') avviso(`${FRASI_SALVA[r.motivo] || 'Il file non si è salvato.'} La copia non c'è: riprova in un'altra cartella.`);
+      if (r && !r.annullato) avviso(`${FRASI_SALVA[r.motivo] || 'Il file non si è salvato.'} La copia non c'è: riprova in un'altra cartella.`);
       return;
     }
     try { localStorage.removeItem(CHIAVE_SOSPESO); } catch (_) {}
