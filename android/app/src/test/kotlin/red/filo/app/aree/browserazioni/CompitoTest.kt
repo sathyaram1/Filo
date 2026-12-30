@@ -152,7 +152,7 @@ class CompitoTest {
         prepara({ usa(TOCCA, "rif" to 1) }, { usa(TOCCA, "rif" to 1) })
         davantiA(EMMA)
         servizi.ambito.launch { BrowserAzioni.di(servizi).comincia(Compito.Richiesto("guarda", "guarda", null, true)) }
-        while (sotto?.risposte?.any { it.testo == "Sì" } != true) tempo.advanceTimeBy(10)
+        repeat(1_000) { if (sotto?.risposte?.any { it.testo == "Sì" } != true) tempo.advanceTimeBy(10) }
         assertTrue(domanda, "Può pagare 12,00 €" in domanda)
         sotto!!.risposte.first().alTocco()
         avanti()
