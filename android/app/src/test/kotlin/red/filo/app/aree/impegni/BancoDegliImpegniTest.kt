@@ -211,13 +211,7 @@ class BancoDegliImpegniTest {
         val prima = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome"))
         try {
-            // Alle dieci ciò che è di prima delle dieci è passato: in gruppo si legge a quell'ora.
-            val soloAltri = System.getenv("FILO_BANCO_MODELLO") != null
-            val testi = listOfNotNull(
-                racconta("uno per volta", prova(CASI.map { listOf(it) }, insieme = false)),
-                if (soloAltri) null else racconta("tutti insieme, a $PER_VOLTA per chiamata", prova(CASI.shuffled(Random(7)).chunked(12), insieme = true)),
-            )
-            File(dove!!).writeText("$modello\n" + testi.joinToString("\n"))
+            File(dove!!).writeText("$modello\n" + racconta(prova()))
         } finally {
             TimeZone.setDefault(prima)
         }
