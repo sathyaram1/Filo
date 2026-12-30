@@ -1,5 +1,5 @@
-// La versione per il Play Store si costruisce senza il modulo che usa le altre app (android/app/src/mani): Google vieta alle
-// app di agire da sole con quel permesso, e una traccia rimasta basta a far rifiutare l'app.
+// L'edizione per il Play Store si costruisce senza le aree che Google non ammette (android/app/src/mani e src/soloFile): una
+// traccia rimasta, anche solo un permesso, basta a far rifiutare l'app.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
