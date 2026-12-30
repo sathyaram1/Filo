@@ -236,6 +236,7 @@ class Registro(
     fun sparisce(chiave: String, motivo: Int, gruppo: String?, riepilogo: Boolean) = metti {
         if (riepilogo && gruppo != null) motiviDeiGruppi[gruppo] = motivo
         figli[gruppo]?.remove(chiave)
+        risposte.sparita(chiave)
         val fine = fine(motivo, motiviDeiGruppi[gruppo])
         val ora = adesso()
         for (r in notifiche.dellaChiave(chiave, Long.MAX_VALUE)) {
