@@ -11,7 +11,6 @@ import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { clickConfirm } from './helpers/confirm.mjs';
 import { condividiComeSuMac } from './helpers/condividiComeSuMac.mjs';
 
 // Le tre pagine salvate stanno sulla rete finta: aprirle carica una pagina vera, non una d'errore.
@@ -110,7 +109,7 @@ test('«aprila» al turno dopo: la pagina trovata si apre e lascia la lista; con
       { text: 'Fatto.' },
       { toolCalls: [{ id: 'a2', name: 'APRI_SALVATA', arguments: JSON.stringify({ id: 'p1', tieni: 'true' }) }] },
       { text: 'Aperta, ed è rimasta in lista.' },
-    ], { famiglie: { aprila: ['scheda'], 'apri anche la carbonara, ma tienila': ['scheda'] } });
+    ]);
     const page = await home(app);
     // «Aperti per dopo» resta aperta in un'altra scheda: tornandoci non deve mostrare la pagina che la chat ha aperto.
     await shell.evaluate(() => window.filoShell.tabs.open('filo://home/home.html'));
@@ -205,9 +204,6 @@ const tolteDi = (app) => app.evaluate(async () => (await globalThis.SN_SAVED_PAG
 
 test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimette, e a parole si rimette dalle tolte', async ({ app, rete }) => {
   test.setTimeout(90_000);
-  const TOGLI = 'togli dalle pagine salvate quella del campeggio';
-  const TOGLI_ANCHE = 'togli dalle salvate anche la carbonara';
-  const RIMETTI = 'rimetti fra le pagine salvate quella che hai tolto';
   const { SALVATE } = pagineDi(rete);
   await semina(app, SALVATE);
   await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
@@ -221,9 +217,9 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
       { toolCalls: [{ id: 's2', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'carbonara', tolte: 'true' }) }] },
       { toolCalls: [{ id: 't3', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p1', rimetti: true }) }] },
       { text: 'Rimessa.' },
-    ], { famiglie: Object.fromEntries([TOGLI, TOGLI_ANCHE, RIMETTI].map((m) => [m, ['scheda']])) });
+    ]);
     const page = await home(app);
-    await chiedi(page, TOGLI);
+    await chiedi(page, 'togli dalle pagine salvate quella del campeggio');
     // La riga sta nel diario e accanto al suo «Annulla».
     const riga = page.locator('.dash-activity-row', { hasText: 'Tolta da «Aperti per dopo»' }).first();
     await expect(riga).toHaveCount(1, { timeout: 20_000 });
@@ -241,9 +237,9 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
     expect(await tolteDi(app)).toEqual([]);
 
     // Tolta a parole, rimessa a parole: il modello la trova fra le tolte e la rimette.
-    await chiedi(page, TOGLI_ANCHE);
+    await chiedi(page, 'togli anche la carbonara');
     await expect.poll(() => salvate(app), { timeout: 20_000 }).toEqual(['p2', 'p3']);
-    await chiedi(page, RIMETTI);
+    await chiedi(page, 'no, rimettila');
     await expect.poll(() => salvate(app), { timeout: 20_000 }).toEqual(['p1', 'p2', 'p3']);
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Rimessa.' })).toBeVisible({ timeout: 20_000 });
     const chiamate = await chiamateAlModello(app);
@@ -262,7 +258,6 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
 // L'«Annulla» rimasto sotto una risposta trova la pagina già rimessa a parole: è riuscito, non «non riuscito: riprova».
 test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta dice che è già in lista', async ({ app, rete }) => {
   test.setTimeout(90_000);
-  const RIMETTI = 'rimetti fra le pagine salvate quella del campeggio';
   const { SALVATE } = pagineDi(rete);
   await semina(app, SALVATE);
   await app.evaluate(async () => globalThis.chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.SAVED_PAGES_TOLTE]: [] }));
@@ -271,21 +266,16 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
       { toolCalls: [DICHIARA, { id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
       { text: 'Tolta.' },
       { toolCalls: [{ id: 't2', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
-      { text: 'Rimessa.' },
       // Rimetterla di nuovo a parole: è già in lista, e lo strumento lo dice riuscito.
       { toolCalls: [{ id: 't3', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
-    ], { famiglie: { [RIMETTI]: ['scheda'] } });
+    ]);
     const page = await home(app);
     await chiedi(page, 'togli dalle salvate quella del campeggio');
     const annulla = page.locator('.dash-action-btn', { hasText: 'Annulla' });
     await expect(annulla).toHaveCount(1, { timeout: 20_000 });
     expect(await salvate(app)).toEqual(['p1', 'p3']);
 
-    // Da sole queste parole non dicono quale uscita chiedono, e la chat ha letto un titolo scritto da un sito: basta un OK.
     await chiedi(page, 'no, rimettila');
-    await page.locator('.dash-action-btn-primary', { hasText: 'Rimettere' }).click({ timeout: 20_000 });
-    expect(await salvate(app)).toEqual(['p1', 'p3']);
-    await clickConfirm(page, 'ok');
     await expect.poll(() => salvate(app), { timeout: 20_000 }).toEqual(['p1', 'p2', 'p3']);
 
     await annulla.first().click();
@@ -293,7 +283,7 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
     await expect(page.locator('.dash-action-btn', { hasText: 'non riuscito' })).toHaveCount(0);
     expect(await salvate(app)).toEqual(['p1', 'p2', 'p3']);
 
-    await chiedi(page, RIMETTI);
+    await chiedi(page, 'rimettila');
     await expect(page.locator('.dash-activity-row', { hasText: 'Era già in «Aperti per dopo»' }).first()).toContainText('Campeggio sul lago', { timeout: 20_000 });
     await expect(page.locator('.dash-activity-row', { hasText: /non rimessa/i })).toHaveCount(0);
     expect(await salvate(app)).toEqual(['p1', 'p2', 'p3']);

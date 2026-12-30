@@ -33,35 +33,19 @@ export async function home(app, { scheda } = {}) {
   return win;
 }
 
-/** `famiglie`: messaggio dell'utente → le uscite che chiede (#3269), come le direbbe il modello che legge solo quello; un
- *  messaggio che non c'è non ne chiede nessuna. Senza, quel modello non c'è e dopo una lettura ogni azione chiede l'OK. */
-export async function modelloFinto(app, giri, { famiglie = null } = {}) {
-  await app.evaluate(async (_electron, conFamiglie) => {
+export async function modelloFinto(app, giri) {
+  await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', ...(conFamiglie ? { [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash' } : {}) },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
-  }, !!famiglie);
-  await app.evaluate(async (_electron, { g, famiglie }) => {
+  });
+  await app.evaluate(async (_electron, g) => {
     const orig = globalThis.SN_PROVIDERS.streamCompleteWithFallback;
-    const origIntera = globalThis.SN_PROVIDERS.completeWithFallback;
-    // Si rimette solo ciò che si è finto: uno spec può aver montato dopo la sua finta su completeWithFallback.
-    globalThis.__chatFinta_restore = () => {
-      globalThis.SN_PROVIDERS.streamCompleteWithFallback = orig;
-      if (famiglie) globalThis.SN_PROVIDERS.completeWithFallback = origIntera;
-    };
-    if (famiglie) {
-      globalThis.SN_PROVIDERS.completeWithFallback = async (o) => {
-        const { prompt } = globalThis.SN_DOMANDE_TURNO;
-        const [sistema, parole] = o.messages.map((m) => m.content);
-        if (sistema !== prompt('x')[0].content) return origIntera(o);
-        const detto = Object.keys(famiglie).find((m) => prompt(m)[1].content === parole);
-        return { model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {}, text: JSON.stringify({ chiede: famiglie[detto] || [] }) };
-      };
-    }
+    globalThis.__chatFinta_restore = () => { globalThis.SN_PROVIDERS.streamCompleteWithFallback = orig; };
     globalThis.__chatFinta_calls = [];
     let n = 0;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta, onToolCall }) => {
@@ -83,7 +67,7 @@ export async function modelloFinto(app, giri, { famiglie = null } = {}) {
         finishReason: calls.length ? 'tool_calls' : 'stop',
       };
     };
-  }, { g: giri, famiglie });
+  }, giri);
 }
 
 export const chiamateAlModello = (app) => app.evaluate(() => globalThis.__chatFinta_calls || []);
