@@ -13,8 +13,11 @@
   const FINESTRA_S = 0.2;
   // Un resto più corto si attacca al pezzo prima: da solo sarebbe una chiamata per un respiro.
   const RESTO_MIN_S = 2;
-  // Tetti per la memoria della decodifica (16 kHz per canale, in float): tre ore di podcast ci stanno con margine.
-  const MAX_BYTE = 150 * 1024 * 1024;
+  // Di un MP4 si legge solo la traccia audio, a tratti (tracciaAudio.js): i 4 GB sono tre ore in alta definizione a
+  // 3 Mbit/s. Gli altri formati si aprono interi (un webm da 1 GB: 2 GB di memoria), e un blob: attraversa la pagina.
+  const MAX_BYTE = 4 * 1024 * 1024 * 1024;
+  const MAX_BYTE_INTERO = 1024 * 1024 * 1024;
+  const MAX_BYTE_PAGINA = 150 * 1024 * 1024;
   const MAX_S = 3 * 3600;
 
   function energia(c, da, a) {
