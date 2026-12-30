@@ -447,6 +447,31 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
   }
   const el = elemento(cmd.rif);
   if (!el) return { ok: false, errore: 'rif' };
+  // Tutto ciò che partirebbe premendo `rif`, con le parole della pagina: Filo sul telefono lo scrive nella conferma.
+  if (op === 'riassunto') {
+    const form = moduloDi(el);
+    const valoreDi = (c) => {
+      const t = tag(c);
+      const k = tipoDi(c);
+      if (t === 'input' && /^(submit|button|reset|image|hidden)$/.test(k)) return '';
+      if (t === 'input' && /^(checkbox|radio)$/.test(k)) return c.checked ? 'sì' : '';
+      if (t === 'input' && k === 'file') return Array.from(c.files || []).map((f) => f.name).join(', ');
+      if (t === 'select') return Array.from(c.selectedOptions || []).filter((o) => o.value !== '').map((o) => corto(o.text, 200)).join(', ');
+      const v = String((t === 'input' || t === 'textarea' ? c.value : c.innerText) || '').trim();
+      return v && (segreto(c) || riempitoDaFilo(c)) ? 'quello che hai scritto tu' : v;
+    };
+    const valori = [];
+    for (const c of (form || document).querySelectorAll('input, select, textarea, [contenteditable]')) {
+      if (c === el || (c.isContentEditable && globalThis.SN_CAMPO_TESTO.radiceModificabile(c) !== c)) continue;
+      const valore = valoreDi(c);
+      if (!valore) continue;
+      const gruppo = tipoDi(c) === 'radio' && c.closest('fieldset') && c.closest('fieldset').querySelector('legend');
+      valori.push(gruppo ? { etichetta: corto(gruppo.textContent, 80), valore: corto(etichettaDi(c), 200) } : { etichetta: corto(etichettaDi(c), 200), valore });
+    }
+    let verso = '';
+    try { verso = form ? new URL(el.getAttribute('formaction') || form.getAttribute('action') || location.href, document.baseURI).href : ''; } catch (_) {}
+    return { ok: true, valori, verso };
+  }
   const tr = tratti(el);
   if (op === 'tratti') return { ok: true, tratti: tr, giudizio: R.classifica(tr), credenziale: R.credenziale(tr) };
   if (op === 'clicca') {
