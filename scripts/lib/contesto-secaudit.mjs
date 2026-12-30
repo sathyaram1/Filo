@@ -28,8 +28,8 @@ function motiviInBusta(motivi) {
 
 function controlloPrecedente(x) {
   if (!oggetto(x)) return null;
-  const salto = x.saltoDellOwner;
-  const conEsito = x.esito !== undefined;
+  const salto = x.saltoDellOwner ?? undefined;
+  const conEsito = x.esito != null;
   if (!conEsito && salto === undefined) return null;
   // Un pass si consegna senza motivi: l'elenco assente non è un campo rotto.
   const conMotivi = x.motivi !== undefined && x.motivi !== null;
