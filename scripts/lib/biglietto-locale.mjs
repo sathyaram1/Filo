@@ -483,9 +483,10 @@ export async function trovaBiglietto({ env, cwd, deps = {} } = {}) {
 }
 
 /**
- * Il segreto con cui la sessione scrive compiti e domande, e perché manca: '' senza biglietto, col segno riservato o
- * con lo sporco rimasti solo in locale, perché il server fa non fidato e riservato quello che una sessione scrive senza
- * biglietto (#2027.3, #2983): una scrittura non nasce fidata da una sessione che ha letto testo esterno. Mai un'eccezione.
+ * Il segreto con cui la sessione scrive compiti e domande, e perché manca: '' senza biglietto, o con una lettura esterna
+ * o il segno riservato rimasti solo in locale, perché ciò che una sessione scrive senza biglietto nasce fidato,
+ * riservato e senza il segno dell'owner (#2027.3, #4388). Lancia se la sessione ha letto un testo forse non fidato che
+ * il server non ha ancora ricevuto: scritto adesso, nascerebbe fidato.
  * @returns {Promise<{ segreto: string, motivo: string }>}
  */
 export async function perScrivere(opts = {}) {
