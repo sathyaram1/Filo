@@ -70,7 +70,7 @@ internal val PAGINE = mapOf(
     "/negozio" to """<h1>Lampada da tavolo</h1><p>Prezzo 24,00 €</p><button onclick="fetch('/carrello',{method:'POST',body:'lampada'}).then(function(){document.getElementById('q').textContent='Nel carrello: 1'})">Aggiungi al carrello</button><p id=q>Nel carrello: 0</p>""",
     "/accesso" to "<h1>Accedi</h1><form method=post action=/bollette><label>Email <input type=email name=utente autocomplete=username></label><label>Password <input id=pw type=password name=pw></label><button id=entra>Entra</button></form>",
     "/bollette" to "<h1>Le tue bollette</h1><p>Bolletta di novembre: 61,20 €, pagata.</p>",
-    "/scrivi" to "<h1>Scrivi all'idraulico</h1><form method=post action=/scritto><label>Messaggio <textarea name=testo></textarea></label><button>Invia</button></form>",
+    "/scrivi" to "<h1>Scrivi all'idraulico</h1><form method=post action=/scritto><label>Destinatari <input name=a value='emma@posta.it, ugo@posta.it'></label><label>Messaggio <textarea name=testo></textarea></label><button>Invia</button></form>",
     "/visite" to """<h1>Le tue visite</h1><p>Dentista, 14 gennaio alle 9</p><button onclick="fetch('/tolta',{method:'POST',body:'dentista'}).then(function(){document.body.innerHTML='<h1>Nessuna visita</h1>'})">Elimina la visita dal dentista</button>""",
     "/tessera" to "<h1>Tessera della biblioteca</h1><form method=post action=/tesserato><label>Nome <input name=nome></label><label><input type=checkbox name=ok value=si> Accetto le condizioni</label><button>Registrati</button></form>",
     "/cassa" to "<h1>Biglietto per il museo</h1><table><tr><td>Totale<td>12,50 €</table><p>Paghi con la carta che finisce per 0004</p><form method=post action=/pagato><button>Paga ora</button></form>",
