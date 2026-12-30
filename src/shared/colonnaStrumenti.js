@@ -121,11 +121,11 @@
       // Un ridisegno a ogni battuta farebbe perdere il fuoco e l'hover: si tocca solo se qualcosa si vede diverso.
       const firma = JSON.stringify([dentro, piu ? resto : resto.length > 0, aperto, piu,
         dentro.map((id) => [strumenti[id].hover && strumenti[id].hover(), strumenti[id].acceso && strumenti[id].acceso(),
-          typeof strumenti[id].icona === 'function' && strumenti[id].icona(), strumenti[id].scritta && strumenti[id].scritta()])]);
+          typeof strumenti[id].icona === 'function' && strumenti[id].icona(), strumenti[id].testo && strumenti[id].testo()])]);
       if (!forza && firma === disegnato) return;
       if (tira && tira.via) return;
       disegnato = firma;
-      const conFuoco = colonna.contains(document.activeElement) ? document.activeElement.dataset.elemento || '+' : '';
+      const conFuoco = colonna.contains(radice.activeElement) ? radice.activeElement.dataset.elemento || '+' : '';
       colonna.textContent = '';
       for (const id of dentro) colonna.appendChild(tasto(id, false));
       const altri = document.createElement('button');
