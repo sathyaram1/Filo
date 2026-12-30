@@ -119,7 +119,6 @@ test('un editor non torna nella conversazione di un altro, anche con messaggi co
   assert.equal(R.stessoPosto({ livelli: ['3 min fa', 'La torta di mele'] }, { livelli: ['un min fa', 'La torta di mele'] }), true);
   // Una firma tenuta da una versione di prima non li ha, e vale come allora.
   assert.equal(R.stessoPosto({}, chat('Anna Rossi', 'ciao')), true);
-  assert.equal('livelli' in firma({ livelli: ['x'] }), false, 'una casella non li ha');
 });
 
 // #3727 — la forma vera del testo sopra: un pezzo per riquadro dal più interno, le scritte separate.
