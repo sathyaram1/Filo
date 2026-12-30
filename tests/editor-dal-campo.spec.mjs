@@ -132,6 +132,7 @@ for (const scala of [1, 1.5]) test(`testo ${scala * 100}%: il velo finisce dove 
   // Nessun salto: l'ultimo fotogramma del velo ha il testo dove l'editor lo disegna.
   expect(Math.abs(ultimo.testo.left - vero.left)).toBeLessThan(2);
   expect(Math.abs(ultimo.testo.top - vero.top)).toBeLessThan(2);
+  expect(Math.abs(ultimo.testo.height - vero.height)).toBeLessThan(2);
 
   // Chiuso l'editor, la home torna davanti e il velo si restringe nel campo, poi sparisce.
   await h.evaluate(() => { window.__veli = []; });
