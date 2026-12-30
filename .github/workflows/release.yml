@@ -207,7 +207,6 @@ jobs:
 
       # Il commit provato dalla suite può essere più vecchio dello script che ritenta: lì resta il `npm ci` semplice.
       - name: Install dipendenze
-        if: steps.check.outputs.should_release == 'true'
         shell: bash
         run: if [ -f scripts/npm-ci-ritenta.mjs ]; then node scripts/npm-ci-ritenta.mjs; else npm ci; fi
 
@@ -222,7 +221,6 @@ jobs:
       # Gira PRIMA del bump di versione: se e' rosso non si consuma un numero di
       # versione e non si sporca la storia.
       - name: Controlli automatici (cancello di pubblicazione)
-        if: steps.check.outputs.should_release == 'true'
         id: gate
         continue-on-error: true
         shell: bash
@@ -300,7 +298,6 @@ jobs:
         # del bump, come l'altro cancello: un giro fermato non deve consumare un
         # numero di versione né lasciare sul ramo principale un "release: vX"
         # che non corrisponde a niente di pubblicato.
-        if: steps.check.outputs.should_release == 'true'
         env:
           # Parola d'ordine che apre SOLO le chiavi di default, e nient'altro.
           # Prima qui c'era il token dell'account robot: una credenziale piena,
@@ -340,7 +337,6 @@ jobs:
       # i casi diversi da zero il lavoro si ferma: costruire senza sapere quale
       # numero è su `main` pubblicherebbe sopra una release già esistente.
       - name: Chiedi al server il numero della versione nuova
-        if: steps.check.outputs.should_release == 'true'
         id: bump
         env:
           FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
@@ -355,7 +351,6 @@ jobs:
       # manifesto di questo albero, e non si spinge niente. Le fusioni entrate
       # dopo il commit verde escono quando le loro prove importanti sono verdi.
       - name: Applica il numero al commit provato (in locale)
-        if: steps.check.outputs.should_release == 'true'
         id: applica
         shell: bash
         run: |
@@ -389,7 +384,6 @@ jobs:
       # risposta escono le righe dei worker, con l'avviso.
       - name: Le novita' del redattore (in locale)
         id: novita
-        if: steps.check.outputs.should_release == 'true'
         env:
           FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
           VERSIONE: ${{ steps.bump.outputs.version }}
@@ -399,7 +393,6 @@ jobs:
       # electron-builder manda installer e blockmap insieme, e ognuno, se la bozza non c'e', ne apre una sua: la v0.3.36
       # e' nata doppia, e Mac e Linux hanno attaccato i file alla bozza rimasta nascosta (#3623). Qui la trova gia' aperta.
       - name: Una bozza sola per questa versione
-        if: steps.check.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
           VERSIONE: ${{ steps.bump.outputs.version }}
@@ -410,7 +403,6 @@ jobs:
           node "${RUNNER_TEMP}/release-pagina.mjs" --bozza --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY"
 
       - name: Build e upload su GitHub Releases (come bozza)
-        if: steps.check.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"   # app non firmata: salta la ricerca certificati
@@ -419,7 +411,6 @@ jobs:
       # Cosa porta questa versione, letto dalle copie più vecchie: a chi chiede una cosa che c'è già, Filo risponde «Arriva
       # con l'aggiornamento» (#3487). Se manca, la chat risponde come prima: non ferma la pubblicazione.
       - name: Le novità allegate per le copie più vecchie
-        if: steps.check.outputs.should_release == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
@@ -434,7 +425,6 @@ jobs:
       # build.beforePack): senza quel file nell'asar, o con uno vecchio, ogni sito resterebbe senza Filo. La bozza
       # allora non si pubblica. Un commit di prima della sandbox non ha il file da confrontare, e passa.
       - name: Il pacchetto per Windows porta il preload delle pagine web?
-        if: steps.check.outputs.should_release == 'true'
         shell: bash
         run: |
           set -e
@@ -456,7 +446,6 @@ jobs:
       # scrive after-pack; qui si rileggono sull'exe finito, dopo tutti i ritocchi di electron-builder, e senza la fila
       # attesa (o con un'impronta dell'archivio che fermerebbe Filo all'avvio) la bozza non si pubblica.
       - name: L'eseguibile per Windows ha le protezioni attese?
-        if: steps.check.outputs.should_release == 'true'
         shell: bash
         run: |
           if [ ! -f scripts/controlla-fusibili.mjs ]; then echo "versione senza controllo dei fusibili: niente da controllare"; exit 0; fi
@@ -465,7 +454,6 @@ jobs:
       # Gestione attività, «Apri con», mixer e firewall mostrano la descrizione del file: deve essere il nome
       # dell'app, non una frase (#3184). Si legge sugli eseguibili prodotti, perché la decide electron-builder.
       - name: Gli eseguibili per Windows si chiamano col nome dell'app?
-        if: steps.check.outputs.should_release == 'true'
         shell: pwsh
         run: |
           $atteso = (Get-Content package.json -Raw | ConvertFrom-Json).build.productName
@@ -485,7 +473,6 @@ jobs:
       # Si guarda la bozza VERA prima di renderla pubblica: senza l'installer
       # il sito risponde 404, senza latest.yml l'aggiornamento automatico tace.
       - name: I file per Windows sono davvero nella bozza?
-        if: steps.check.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
         shell: bash
@@ -512,7 +499,6 @@ jobs:
       # Le impronte entrano nella bozza prima che diventi pubblica: nessuna versione esce senza «Verifica».
       # Lo strumento e' quello di questa corsa: il commit provato puo' essere piu' vecchio di lui.
       - name: Impronte dei file nella sezione Verifica
-        if: steps.check.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
           VERSIONE: ${{ steps.bump.outputs.version }}
@@ -531,7 +517,6 @@ jobs:
         # ORA, a build+upload finiti, cosi' l'auto-update non vede mai una
         # release con asset incompleti. La marchiamo anche come "latest" perche'
         # l'URL .../releases/latest/download/Filo-Setup.exe punti a questa.
-        if: steps.check.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
         shell: bash
@@ -543,7 +528,6 @@ jobs:
       # Le impronte che Filo confronta prima di installare le tiene il server (#1501), che rifiuta le bozze: quindi dopo
       # la pubblicazione. Un rifiuto non ferma il lavoro: con lui rosso Mac e Linux non partirebbero.
       - name: Registra le impronte dei file sul server
-        if: steps.check.outputs.should_release == 'true'
         id: ancora
         continue-on-error: true
         env:
@@ -585,7 +569,6 @@ jobs:
       # suite.yml, con la corsa che chiede `suite-della-versione`. Un segno che non riesce non tocca una versione già uscita.
       - name: Segna stabile, se la suite completa di questo commit e' verde
         id: stabile
-        if: steps.check.outputs.should_release == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
@@ -596,7 +579,6 @@ jobs:
           node "${RUNNER_TEMP}/segna-stabile.mjs" --commit "${{ steps.applica.outputs.sha }}" --se-suite-verde
 
       - name: Riepilogo
-        if: steps.check.outputs.should_release == 'true'
         shell: bash
         run: echo "Pubblicata ${{ steps.bump.outputs.version }}"
 
