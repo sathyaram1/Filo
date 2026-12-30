@@ -52,7 +52,7 @@
     function reflectFiducia(fb) {
       if (!mgFiduciaBtn) return;
       const on = MR.isFidato(fb);
-      const c = on ? MR.fiduciaTogliCheck(fb) : MR.fiduciaCheck(fb);
+      const c = on ? siPuoTogliere(fb) : siPuoSegnare(fb);
       // Dove c'è «Fidato e in coda» quel tasto è il suo «Segna fidato» (#3225): un tasto solo per lo stesso gesto.
       mgFiduciaBtn.hidden = !pagina.isAdmin || !c.ok || (!on && !!MR.fidatoEInCoda(fb, opzSezioni()));
       mgFiduciaBtn.disabled = false;
