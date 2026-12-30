@@ -62,9 +62,9 @@ Italiano: raccoglie le notifiche in una riga al giorno, sul telefono. Vanno al m
 
 ### CAMERA
 
-> The camera reads a QR code that the user points at while Filo's home screen is open. It turns on for two seconds at most. Images are analysed on the device, never saved and never uploaded. The feature is off by default.
+> The camera has two uses. 1) It reads a QR code that the user points at while Filo's home screen is open. It turns on for two seconds at most. Images are analysed on the device, never saved and never uploaded. This feature is off by default. 2) Filo includes a web browser. A website can use the camera, for example for a video call or to take a photo to upload, only after the user says yes to that website, and only while its page is open. Those images go to the website, not to Filo. Filo shows an in-app disclosure before the request, and works without the permission.
 
-Italiano: legge un QR inquadrato con la casa davanti, due secondi al massimo. Le immagini non si salvano e non escono.
+Italiano: due usi. Legge un QR inquadrato con la casa davanti, due secondi al massimo: quelle immagini non si salvano e non escono. Nel browser la usa un sito, dopo un sì a quel sito e finché la sua pagina è aperta: le immagini vanno al sito, non a Filo.
 
 ### RECORD_AUDIO
 
