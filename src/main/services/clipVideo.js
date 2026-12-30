@@ -229,7 +229,9 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
     if (!annunciato) { annunciato = true; tutte((v) => v.nota(t('streaming_fase_programma'), { azzera: true })); }
     tutte((v) => v.progress(ricevuti, totale));
   };
-  const r = locale ? daTagliareQui(locale.percorso, voci[0].cartella()) : await SV.scaricaInLavoro({
+  const r = locale ? daTagliareQui(locale.percorso, voci[0].cartella()) : contesto ? await scaricaPerLaScheda(indirizzo, contesto, voci[0].cartella(), {
+    fermato: () => !vive().length, avanza: (ricevuti, totale) => tutte((v) => v.progress(ricevuti, totale)),
+  }) : await SV.scaricaInLavoro({
     url: indirizzo, audio: false, ses, paese, base: () => voci[0].cartella(), strumenti, uscita,
     su: {
       fermato: () => !vive().length,
