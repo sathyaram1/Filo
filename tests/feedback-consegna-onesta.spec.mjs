@@ -259,7 +259,8 @@ test('mandato da una scheda che poi si chiude, il testo non resta pronto nel riq
   await expect.poll(bozza).toBe('Il tema scuro è troppo chiaro');
   await app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    tm.activate(tm.tabs.find((t) => t.view.webContents.getURL().startsWith('filo://history')).id);
+    // La scheda chiusa dalla prova resta in elenco senza la sua pagina.
+    tm.activate(tm.tabs.find((t) => t.view.webContents?.getURL().startsWith('filo://history')).id);
   });
   await cambiata.locator('.sn-fb-send').click();
   await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.length), { timeout: 12_000 }).toBe(2);
