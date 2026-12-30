@@ -219,7 +219,7 @@ class Giro2SulTelefonoTest {
     }
 
     @Test
-    fun laPubblicitaLasciataInIncognitoNonResta() {
+    fun r6_laPubblicitaLasciataInIncognitoNonResta() {
         runBlocking { servizi.impostazioni.scrivi(Browser.BLOCCA, true) }
         try {
             val p = vai("/annuncio", incognito = true)
