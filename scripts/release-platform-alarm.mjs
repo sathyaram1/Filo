@@ -263,7 +263,7 @@ export function componiAllarme({ piattaforma, versione, passo, esecuzione, repo,
     return {
       titolo: `Il lavoro che attacca Filo per ${nome} a una release si è fermato subito${coda}`,
       testo: [
-        `Il lavoro che costruisce Filo per ${nome} si è fermato prima di sapere a quale release attaccarsi: nessuna release è stata toccata, e nessun file è andato perso. Succede quando lo si avvia a mano senza scrivere il numero della versione nella sua casella.`,
+        `Il lavoro che costruisce Filo per ${nome} si è fermato prima di sapere a quale release attaccarsi: nessuna release è stata toccata, e nessun file è andato perso. Succede quando lo si avvia a mano senza scrivere il numero della versione nella sua casella, o scrivendolo male.`,
         '',
         rigaPasso(p, 'Passo fallito: non identificato. Il registro dell\'esecuzione dice quale si è fermato.'),
         ...registro,
