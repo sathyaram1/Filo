@@ -39,7 +39,9 @@ async function fetchToFile({ sender, contesto = null, url, file = '', politiche,
   try {
     let res;
     try {
-      res = await sorveglianza.entro(perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: sorveglianza.signal }));
+      res = file ? await require('../rispostaAPezzi').risposta(null, file, { tipo: 'video/mp4' })
+        : await sorveglianza.entro(perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: sorveglianza.signal }));
+      if (!res) throw new Error('il file non c’è più');
     } catch (e) {
       throw new Error(interrotto() || (e && e.message) || 'richiesta fallita');
     }
