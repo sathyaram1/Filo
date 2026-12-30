@@ -185,6 +185,19 @@ class BrowserSulTelefonoTest {
         assertEquals("niente è partito verso il sito", 0, chieste.count { it.startsWith("GET /modulo?") || it.startsWith("POST") })
     }
 
+    /** Lo script può arrivare quando la vista è già passata a un altro sito: lì non deve scrivere, né dare il testo a chi ascolta. */
+    @Test
+    fun ilTestoDiUnSitoNonSiRimetteInUnAltro() {
+        val p = vai("/modulo")
+        js(p, "window.sentito='';JSON.parse=(function(vera){return function(t){sentito+=t;return vera(t)}})(JSON.parse)")
+        val campi = campiInTesto(listOf(Campo("INPUT|text|nome|nome|0", "emma")), 0)
+        fun visto() = js(p, "document.getElementById('nome').value + sentito")
+        assertEquals("\"0\"", js(p, Sonda.rimetti(campi, "http://localhost:${server.localPort}/modulo")))
+        assertEquals("\"\"", visto())
+        assertEquals("nel suo sì", "\"1\"", js(p, Sonda.rimetti(campi, "$sito/altro")))
+        assertTrue(visto()!!.startsWith("\"emma"))
+    }
+
     @Test
     fun unModuloLasciatoConIndietroSubitoDopoUnToccoSiRitrova() {
         val p = vai("/scuola")
