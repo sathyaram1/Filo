@@ -162,6 +162,71 @@ module.exports = function creaChatDeiMazzi(ctx) {
     return { messages, liste };
   }
 
+  // Il turno finito diventa vero (#977): prima gli annulli chiesti, poi le modifiche in una scrittura sola (una richiesta,
+  // un «Annulla»), poi la lista esportata. Torna le righe da mettere nella risposta e ciò che la pagina deve sapere.
+  async function scrivi(st, sender) {
+    const D = globalThis.SN_DECKS;
+    const Mod = globalThis.SN_DECK_MODIFICHE;
+    const out = { prima: [], dopo: [], risposta: {} };
+    const conta = (n) => `${n} ${n === 1 ? 'carta' : 'carte'}, commander incluso`;
+    const era = new Map(); // mazzo toccato → com'era all'inizio
+    let ora = null;
+    if (st.annulli.length || st.modifiche.length) for (const d of await Store().list()) era.set(d.id, d);
+    for (const a of st.annulli) {
+      const r = await Annulla.esegui({ deckId: st.deck.id, id: a.id, verso: a.verso });
+      out.prima.push(r.frase);
+      if (!r.ok) continue;
+      (out.risposta.annullate ||= []).push({ id: r.id, annullata: r.annullata });
+      if (r.decks[st.deck.id]) ora = r.decks[st.deck.id];
+    }
+    let modifica = null;
+    const toccati = new Map();
+    if (st.modifiche.length) {
+      const r = await Store().cambia((mondo) => { for (const f of st.modifiche) f(mondo); });
+      ora = r.mondo.get(st.deck.id) || ora;
+      modifica = r.modifica;
+      for (const c of r.cambiati) toccati.set(c.deck.id, c.deck);
+    }
+    if (ora) {
+      out.risposta.deck = ora;
+      toccati.set(ora.id, ora);
+    }
+    for (const [id, d] of toccati) {
+      const p = era.get(id);
+      if (!p) continue;
+      const qui = id === st.deck.id;
+      const cambiaNumero = D.totale(p) !== D.totale(d);
+      out.dopo.push(...problemiNuovi(p, d, st.carte).map((f) => (qui ? f : `In «${d.nome}»: ${f}`)));
+      if (!qui && cambiaNumero) out.dopo.push(`«${d.nome}» ora ha ${conta(D.totale(d))}.`);
+      // Il totale sta nella riga di «Annulla»; un turno che ha solo annullato non ne ha una sua, e lo dice a parole.
+      if (qui && cambiaNumero && !modifica) out.dopo.push(`Ora ${conta(D.totale(d))}.`);
+      if (qui) {
+        const diff = Mod.differenza(p, d);
+        const toccate = diff ? diff.carte.filter((c) => c.dopo).map((c) => c.id) : [];
+        if (toccate.length) out.risposta.toccate = toccate;
+        if (modifica) out.risposta.modifica = { id: modifica.id, parti: modifica.parti, ...(cambiaNumero ? { totale: D.totale(d) } : {}) };
+      }
+    }
+    if (modifica && !out.risposta.modifica) out.risposta.modifica = { id: modifica.id, parti: modifica.parti };
+    for (const { foto, soloTesto } of st.esporta) {
+      const avvisi = Esporta.avvisi(foto);
+      if (soloTesto) {
+        const ok = await require('./copiaUnica').copia({ testo: foto.testo }, ctx.winOf ? ctx.winOf(sender) : null);
+        out.dopo.push(ok ? 'La lista è negli appunti: incollala dove ti serve.' : 'Non sono riuscito a copiare la lista. Riprova, o chiedimi il file.', ...avvisi);
+        continue;
+      }
+      try {
+        const file = await Esporta.salva(foto, ctx.winOf ? ctx.winOf(sender) : null);
+        (out.risposta.file ||= []).push(file);
+        out.dopo.push('Ho salvato la lista nella cartella dei download.', ...avvisi);
+      } catch (e) {
+        console.warn('[Filo] mazzo non esportato:', (e && e.message) || e);
+        out.dopo.push(`Non ho salvato il file: ${Esporta.perche(e)}`);
+      }
+    }
+    return out;
+  }
+
   async function turno(msg, sender) {
     const wc = sender && sender.wc;
     const reqId = msg?.reasoningReqId ? String(msg.reasoningReqId) : '';
