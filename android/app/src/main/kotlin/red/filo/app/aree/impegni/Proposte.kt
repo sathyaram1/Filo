@@ -116,7 +116,7 @@ internal class Proposte(private val servizi: Servizi, private val agenda: Agenda
         val altrove = eventi.find { stessi(r, it) }?.takeIf { it.inizio != r.quando }?.let { "(nel calendario: ${it.inizio.locale().inOre()})" }
         val ore = altre(r, adesso).map { a -> voce(a.testo) { if (!mosse.altrimenti(r.chiave, a.codice)) CambiaOra.passata(servizi.contesto) } }
         val portami = r.luogo?.let { listOf(voce("Portami") { mosse.portami(it) }) }.orEmpty()
-        val menu = menu(detto, r, ore + voce("Cambia ora") { CambiaOra.apri(servizi.contesto, r.chiave) } + portami, altrove) { mosse.via(r.chiave, volte = Rifiuti.SPENTO) }
+        val menu = menu(detto, r, ore + voce("Cambia ora") { CambiaOra.apri(servizi.contesto, r.chiave) } + portami, altrove) { mosse.via(r.chiave, volte = RIFIUTI) }
         return Proposta(
             "impegno:${r.chiave}", Rifiuti.PROMEMORIA, testo, menu.spiegazione.orEmpty(), ordine(r.quando, adesso), scade = r.quando,
             evidenza = r.quando.locale().inOre().takeIf { it in testo }, menu = menu, alVia = { mosse.via(r.chiave) },
