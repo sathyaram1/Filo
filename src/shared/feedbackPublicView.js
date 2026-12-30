@@ -45,7 +45,7 @@
   // rifiuta prima un testo più lungo.
   const FRASE_MAX = 500;
 
-  // `archived` c'è perché il popup ricompense premia anche ciò che l'owner ha archiviato.
+  // `archived` c'è perché l'avviso a chi ha segnalato vale anche per ciò che l'owner ha archiviato.
   // Gli stati terminali della sicurezza non sono qui, e il guard sotto li rifiuta comunque.
   const PUBLISHABLE_STATUSES = Object.freeze(['done', 'archived']);
 
