@@ -122,10 +122,12 @@
   }
 
   // Dopo `azioni` azioni fatte resta qualcosa di chiesto? null se il classificatore non lo sa dire con sicurezza.
-  function restaAltro(cose, azioni) {
+  // `risponde`: fra le azioni ce n'è una che può rispondere a una domanda.
+  function restaAltro(cose, azioni, { risponde = true } = {}) {
     if (!cose || !(azioni > 0)) return null;
     const oltre = (cose.almeno || {})[azioni + 1];
     if (cose.parole != null && cose.parole >= SI_COSE) return true;
+    if (!risponde && cose.sola != null && cose.sola > NO_SOLA) return cose.sola >= SI_SOLA ? true : null;
     if (oltre == null || cose.parole == null) return null;
     if (oltre >= SI_COSE) return true;
     return oltre <= NO_COSE && cose.parole <= NO_COSE ? false : null;
