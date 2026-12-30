@@ -353,9 +353,12 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
 }
 
 // «Riprova» o «Ri-scarica» su una clip (downloads.js, quandoRiprovaClip): la ritaglia coi suoi tempi e il suo formato,
-// dalla sessione e dal paese della prima volta. `dip`: le dipendenze di perLaChat, nelle prove.
-function riprova({ id = '', url, scope = '', sessione = null, paese = null, clip }, dip = {}) {
+// dalla sessione e dal paese della prima volta. `perConto`: gli accessi della scheda da cui era partita, se il video era nel
+// lettore. `dip`: le dipendenze di perLaChat, nelle prove.
+async function riprova({ id = '', url, scope = '', sessione = null, paese = null, clip, perConto = null }, dip = {}) {
+  const uscita = perConto ? await require('./uscitaRifacimento').sessionePerRifare({ ses: sessione, url, paese, scope }) : null;
   return perLaChat({
+    durataMax: Infinity, contesto: uscita && uscita.ses ? { ...perConto, ses: uscita.ses } : null,
     url, pezzi: [{ da: clip.da, a: clip.a, titolo: clip.titolo }], formato: clip.formato, scope,
     modifiche: clip.modifiche || null, intero: clip.intero === true, titolo: clip.titolo, riusa: id, sessione, paese, ...dip,
   });
