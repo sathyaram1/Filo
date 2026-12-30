@@ -243,6 +243,7 @@
     onda.carica({ onda: ondaSalvata(), durata: S.durata || 0 });
     onda.segni(S.segni || []);
     onda.pezzo(S.ripeti || null);
+    esce.preparaPezzo();
     onda.punto(S.punto || 0);
     testo.nuovo(frasi());
     $('manca').hidden = true;
