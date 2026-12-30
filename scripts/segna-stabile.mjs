@@ -57,8 +57,8 @@ async function main() {
   if (!repo) { console.error('manca GITHUB_REPOSITORY'); process.exit(2); }
   let corsa = opt.corsa;
   if (opt.seSuiteVerde) {
-    const runs = JSON.parse(sh('gh', ['api', `repos/${repo}/actions/workflows/suite.yml/runs?head_sha=${opt.commit}&status=success&per_page=20`,
-      '--jq', '[.workflow_runs[] | {head_sha, conclusion, status, html_url}]']));
+    const runs = JSON.parse(sh('gh', ['api', `repos/${repo}/actions/workflows/suite.yml/runs?head_sha=${opt.commit}&event=push&status=success&per_page=20`,
+      '--jq', '[.workflow_runs[] | {event, head_sha, conclusion, status, html_url}]']));
     const verde = corsaVerdeDi(runs, opt.commit);
     if (!verde) { console.log(`La suite completa non è (ancora) verde su ${opt.commit.slice(0, 10)}: la versione si segna quando lo diventa.`); return; }
     corsa ||= verde.html_url || '';
