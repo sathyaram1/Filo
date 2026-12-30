@@ -1,7 +1,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { chiediAllAiuto, pixelRosa } from './aiuto.mjs';
 
-// I puntini della copertura si fermano prima di x=200: le cifre scritte arrivano oltre.
+// I puntini della copertura si fermano prima di x=260: le cifre scritte arrivano oltre.
 for (const valore of ['4111 1111 1111 1111 12/27', '4111 1111 1111 1111, 12/27', '4111 1111 1111 1111 (12/27)', '12/27 4111 1111 1111 1111']) {
   test(`r2 nella foto per l’Aiuto il campo con «${valore}» è coperto`, async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(90_000);
