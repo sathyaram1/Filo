@@ -151,7 +151,7 @@
     // una riga vuota (`vuota`) tutto ciò che non ha la sua misura.
     function dellaTabella(celle, tab, vuota) {
       if (celle.length === 1) return !vuota && !/\s/.test(celle[0].v.trim()) && conLaForma(celle[0].v);
-      if (celle.every((c) => nomeDiColonna(c.v))) return false;
+      if (celle.every((c) => nomeDiColonna(c.v)) && (vuota || celle.some((c, k) => colonnaSegreta(c.v, { csv: true }) && !tab.colonne.some(({ i }) => i === k)))) return false;
       const attaccate = !tab.stretta || celle.slice(1).some((c) => !/^\s/.test(c.v));
       if (celle.length !== tab.n) return !vuota && attaccate;
       return !vuota || attaccate || tab.colonne.some(({ i }) => conLaForma(celle[i].v));
