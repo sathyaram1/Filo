@@ -318,7 +318,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
         const ultimo = (suoi.length ? suoi : pezzo).reduce((a, b) => (Date.parse(b.ts) >= Date.parse(a.ts) ? b : a));
         const annuncio = { chat: ultimo.chat, ts: ultimo.ts };
         const dove = m.argomento ? { argomento: m.argomento } : {};
-        if (scritta(await _dip.applicaMemoria(m.testo, { fonti: origine.length ? origine : tuttoIlPezzo, origine, annuncio, ...dove }))) scritte++;
+        if (scritta(await _dip.applicaMemoria(m.testo, { fonti, origine, daSola: true, annuncio, ...dove }))) scritte++;
       } catch (e) { console.warn('[Filo] memoria della compattazione non scritta:', e?.message || e); }
     }
     // La parte dell'utente si rifotografa adesso: chi è e preferenze oltre il loro tetto si riordinano prima (§ Le memorie).
