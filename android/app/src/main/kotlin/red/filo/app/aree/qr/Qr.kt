@@ -149,7 +149,7 @@ object Qr : Area {
 
     private fun interruttore(servizi: Servizi, quale: Impostazione<Boolean>, nome: String, spiegazione: String): VoceDiPagina {
         fun acceso() = servizi.impostazioni.leggi(quale)
-        fun manca() = servizi.permessi.stato(permessoDi(quale)) != StatoPermesso.DATO
+        fun manca() = manca(servizi, quale)
         val valore: Flow<String?> = combine(servizi.impostazioni.flusso(quale), di(servizi).codici.giro) { acceso, _ ->
             when {
                 !acceso -> "Spento"
