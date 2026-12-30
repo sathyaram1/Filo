@@ -32,6 +32,7 @@ La cartella c'è già, col suo oggetto vuoto. Si riempie quello, senza toccare
 | `registroNotifiche` | chi tiene le notifiche arrivate e ne scrive l'esito: lo porta l'ascolto |
 | `filtro` | chi decide cosa suona: l'ascolto lo chiama prima di ogni altra cosa. Lo porta un'area sola |
 | `segnalazioni` | chi manda a chi fa Filo una risposta segnalata: il menu della risposta mostra «Segnala» solo se c'è. Lo porta un'area sola |
+| `riquadro` | il riquadro chiesto a parole: la casa gli dà lo spazio che avanza a riga, app e barra, e se non basta non si disegna. Lo porta un'area sola |
 | `avvia` | lavoro lanciato quando parte l'app, senza aspettarlo |
 
 - Un'area non ne nomina un'altra (sentinella in `tests/unit/android.test.mjs`): si
