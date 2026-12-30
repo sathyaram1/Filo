@@ -411,7 +411,7 @@
   const PASSATI_EN = 'became|become|remained|stayed';
   // I verbi di cambio in ogni tempo e persona stanno in verbiDiCambio.js, un elenco solo anche per pavimento e correttore.
   if (!global.SN_VERBI_DI_CAMBIO && typeof require === 'function') require('./verbiDiCambio.js');
-  const { CAMBI_IT, CAMBI_EN, CAMBI, CAMBI_INFINITI, DIVENTARE, DIVENTA } = global.SN_VERBI_DI_CAMBIO;
+  const { CAMBI_IT, CAMBI_EN, CAMBI, CAMBI_IN_BREVE, CAMBI_INFINITI, ALL_INFINITO, DIVENTARE } = global.SN_VERBI_DI_CAMBIO;
   const PASSATI = DIVENTARE;
   // Chi l'ha dimenticata o persa: un elenco solo per la domanda, il titolo dei passi e la risposta (pavimento e riservatiNelTesto.js).
   const DIMENTICATA = 'dimentica[a-zà-ÿ]*|scordat[aoie]|smarrit[aoie]|pers[aoie]|forgot(?:ten)?|lost|oubli[a-zà-ÿ]*|olvid[a-zà-ÿ]*|vergessen';
