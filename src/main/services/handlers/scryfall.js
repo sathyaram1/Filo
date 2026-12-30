@@ -158,18 +158,18 @@ module.exports = function register(on, ctx) {
     }
   });
 
-  // Esporta nello STESSO formato testuale dell'import (§11.1).
-  on(MSG.DECKS_EXPORT, async (msg) => {
+  // Esporta nello STESSO formato testuale dell'import (§11.1); con `file` lo scrive anche nei Download, come la chat (#977).
+  on(MSG.DECKS_EXPORT, async (msg, sender, origin) => {
     try {
       const deck = await Store.get(String(msg?.id || ''));
       if (!deck) return { ok: false, error: 'not_found' };
-      const known = await Scry.cards(deck.carte.map((c) => c.scryfall_id)).catch(() => ({}));
-      const entries = deck.carte
-        .map((c) => ({ name: (known[c.scryfall_id] && known[c.scryfall_id].name) || c.scryfall_id, qty: c.qty }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-      const commanderName = (deck.commanderMeta && deck.commanderMeta.name) || '';
-      const text = IE.formatDecklist({ commanderName, entries });
-      return { ok: true, text };
+      const foto = await Esporta.fotografa(deck);
+      const base = { ok: true, text: foto.testo, avvisi: Esporta.avvisi(foto) };
+      if (!msg?.file) return base;
+      if (!daFilo(origin, sender)) return { ok: false, error: 'forbidden' };
+      try { return { ...base, file: await Esporta.salva(foto, ctx.winOf ? ctx.winOf(sender) : null) }; } catch (e) {
+        return { ok: false, error: 'file', frase: `Non ho salvato il file: ${Esporta.perche(e)}` };
+      }
     } catch (e) {
       return { ok: false, error: e?.message || 'export fallito' };
     }
