@@ -203,10 +203,12 @@ export function chiaviAllarme(piattaforma, { versione, rilasci, impronteLette = 
 /**
  * L'id del primo passo fallito, letto da `toJSON(steps)` di Actions (che li
  * elenca nell'ordine in cui sono girati). Stringa vuota se non si capisce
- * quale sia: l'allarme parte lo stesso, dirlo è meglio che tacere. PURA.
+ * quale sia: l'allarme parte lo stesso, dirlo è meglio che tacere. `ancora` vince
+ * sul resto: gira anche dopo un guasto della pagina, e ferma gli aggiornamenti. PURA.
  */
 export function passoFallito(esiti) {
   const passi = esiti && typeof esiti === 'object' ? esiti : {};
+  if (passi.ancora?.outcome === 'failure') return 'ancora';
   for (const [id, stato] of Object.entries(passi)) {
     if (stato && typeof stato === 'object' && stato.outcome === 'failure') return String(id);
   }
