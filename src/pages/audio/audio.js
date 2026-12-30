@@ -456,7 +456,9 @@
     guasti.add(d.nome);
     const mia = apertura;
     if (oltre && (await avanti() || mia !== apertura)) return;
-    assente('Questo file non si riesce a suonare.', d.percorso ? { label: 'Apri col suo programma', fn: conProgramma }
+    const paese = !!d.url && await A.altroPaese(d.id);
+    if (mia !== apertura) return;
+    assente(paese ? 'Questo audio arrivava da un altro paese, ma adesso quella connessione non è disponibile: per non mostrare al sito la tua, non l\'ho chiesto.' : 'Questo file non si riesce a suonare.', d.percorso ? { label: 'Apri col suo programma', fn: conProgramma }
       : d.url ? { label: 'Riprova', fn: () => apri(d.id) } : null);
     mostraProposte();
     racconta();
