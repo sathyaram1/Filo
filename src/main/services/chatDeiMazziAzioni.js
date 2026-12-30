@@ -428,10 +428,8 @@ module.exports = function azioni({ fn, FINITO, mazzoDiAdesso, bozzaDi, tieniBozz
     const d = await mazzoDiAdesso(st);
     const nome = String(a.nome || '').trim();
     const r = await risolvi(st, d, [{ id: a.id, nome }]);
-    let id = r.trovate.length ? r.trovate[0].id : (r.commander ? d.commander : '');
-    if (!id) id = (st.carte[a.id] && a.id) || Object.keys(st.carte).find((k) => nome && piano(nomeDi(st, k)) === piano(nome)) || '';
-    // risolvi() ha già chiesto a Scryfall: la carta che ha riconosciuto è fra quelle del turno, anche se non è nel mazzo.
-    if (!id && nome) id = Object.keys(st.carte).find((k) => r.frasi.some((f) => f.includes(`[[${nomeDi(st, k)}]]`))) || '';
+    // Una carta che non è nel mazzo si apre lo stesso: con l'id dell'elenco mostrato, o come l'ha riconosciuta Scryfall.
+    const id = r.trovate.length ? r.trovate[0].id : (r.commander ? d.commander : (String(a.id || '') || r.cercate[0] || ''));
     if (id && !st.carte[id]) Object.assign(st.carte, await g().SN_SCRYFALL.cards([id], { signal: st.signal }).catch(() => ({})));
     const card = id && st.carte[id];
     if (!card) return fine(st, { esito: 'fallita', riga: 'Carta non trovata', frasi: [`Non ho trovato la carta «${nome || a.id || ''}».`] });
