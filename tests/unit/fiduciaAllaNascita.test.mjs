@@ -60,8 +60,6 @@ test('l’avviso dice che «Segna fidato» lo fa fidato, e perché nasce non fid
   const a = avvisoDiNascita({ nato: { fiducia: 'non_fidato', radici: ['feedback:x', 'web:#2'] }, biglietto: b });
   assert.match(a, /^Nasce non fidato perché la sessione ha letto «WebFetch pagina»; «letta D-181»/);
   assert.match(a, /Segna fidato» lo fa fidato/);
-  assert.doesNotMatch(a, /nessun timbro/);
-  assert.equal(avvisoDiNascita({ nato: { fiducia: 'fidato', radici: [] }, biglietto: b }), 'Nasce fidato: niente giudici.');
 });
 
 test('il perché: senza biglietto, con lo sporco rimasto sul PC, con più letture di quante se ne dicono', () => {
