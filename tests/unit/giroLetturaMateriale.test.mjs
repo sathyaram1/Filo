@@ -41,7 +41,7 @@ test('il materiale: testi, scheda di prima senza i timbri, fusioni che citano il
       leggiTesto: async (n, o) => (n === '13' ? { codice: 3, errore: 'il server non risponde' } : { testo: `Testo del ${n}, letto con ${o.ticket}` }),
       leggiSchede: async (ticket, o) => {
         chiesteSchede.push({ ticket, ...o });
-        return { ok: true, voci: [{ num: '#12', scheda: { numero: '12', titolo_breve: 'La barra', riassunto: 'Prima lettura.', _fonte: { id: 'x' } } }] };
+        return { ok: true, voci: [{ num: '#12', scheda: { numero: '12', titolo_breve: 'La barra', riassunto: 'Prima lettura.', _fonte: { id: 'x', at: '2026-12-01T10:00:00.000Z' } } }] };
       },
     });
     const g = { candidati: [{ numero: '12', conScheda: true }, { numero: '13', conScheda: false }], fileServer: ['functions/index.js', 'firebase.json'] };
