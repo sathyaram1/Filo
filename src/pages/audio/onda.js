@@ -88,7 +88,6 @@
       const mezzo = h / 2;
       const px = aX(t);
       const n = livelli ? livelli.length : Math.floor(w / PASSO);
-      const zona = acceso || null;
       const giro = (da, a, colore) => {
         c.fillStyle = colore;
         c.beginPath();
