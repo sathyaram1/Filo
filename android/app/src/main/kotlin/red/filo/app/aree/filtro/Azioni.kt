@@ -232,7 +232,8 @@ class FiltroNome(private val servizi: Servizi) : Azione {
 
     override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
         val prima = servizi.impostazioni.leggi(Filtro.NOME)
-        val detto = argomenti.testo("nome").orEmpty().take(100)
+        val detto = argomenti.testo("nome").orEmpty()
+        if (detto.length > LUNGO) return EsitoAzione.NonRiuscita("Sono ${detto.length} caratteri e ne tengo al massimo $LUNGO: scrivi solo il nome e come ti chiamano")
         servizi.impostazioni.scrivi(Filtro.NOME, detto)
         return EsitoAzione.Fatta(if (detto.isEmpty()) "Ho dimenticato il tuo nome" else "Ti riconosco come $detto nei messaggi. Il nome lo mando insieme alle notifiche da giudicare", ricevuta = prima)
     }
