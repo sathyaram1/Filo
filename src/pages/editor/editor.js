@@ -2902,7 +2902,9 @@
       const n = doc ? doc.comments.filter((c) => !c.resolved).length : 0;
       pad.querySelector('.cm-count').textContent = n;
       pad.querySelector('.wc-cap').textContent = n === 1 ? 'aperto' : 'aperti';
-      pad.querySelector('.ed-cm-elenco').hidden = !(doc && doc.comments.length);
+      const ceNeSono = !!(doc && doc.comments.length);
+      pad.querySelector('.ed-cm-elenco').hidden = !ceNeSono;
+      pad.querySelector('.ed-cm-nuovo').title = ceNeSono ? 'Commenta il testo selezionato, o apri i commenti' : 'Commenta il testo selezionato';
     };
     fill();
     host._cmFill = fill;
