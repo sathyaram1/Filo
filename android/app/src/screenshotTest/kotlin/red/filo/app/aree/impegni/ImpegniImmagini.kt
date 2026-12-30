@@ -40,6 +40,7 @@ fun LeProposteNellaRiga() = Foglio {
     Column {
         NellaCasa("${Ritiro.scritto(Adesso)} · Ricordamelo", "16:30")
         NellaCasa("${Contratto.scritto(Adesso)} · Ricordamelo", "14:00")
+        NellaCasa("${Call.scritto(Adesso)} · Ricordamelo", "16:00")
         NellaCasa("Bruni, via Mazzini 12 · Portami")
         NellaCasa("Riunione straordinaria di condominio, piazza San Giovanni in Laterano 114, Roma · Portami")
         NellaCasa("Bruni passa alle 17:00 · Sposta", "17:00")
