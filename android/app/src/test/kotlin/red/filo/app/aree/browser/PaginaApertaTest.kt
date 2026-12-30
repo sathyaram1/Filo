@@ -48,7 +48,10 @@ import red.filo.app.comune.contratti.CosaNelFilo
 private val Testi = mutableMapOf<String, String>()
 private val Campi = mutableMapOf<String, String>()
 private val ConPassword = mutableSetOf<String>()
-private val Rimessi = mutableListOf<String>()
+/** Un indirizzo che il sito manda altrove. */
+private val Rimandi = mutableMapOf<String, String>()
+/** Ogni script che Filo ha lanciato, e su quale pagina. */
+private val Lanciati = mutableListOf<Pair<String, String>>()
 
 /** Va dove le si dice, da Filo o da un sito, e risponde agli script di Filo. Un indirizzo che non è fra i [Testi] non arriva mai. */
 @Implements(WebView::class)
