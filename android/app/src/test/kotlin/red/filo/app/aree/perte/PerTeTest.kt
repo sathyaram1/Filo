@@ -120,6 +120,8 @@ class PerTeTest {
     private fun menuDi(testo: String) = schermo.onNodeWithText(testo, substring = true).performTouchInput { longClick() }
     private fun voce(testo: String) =
         schermo.onNode(hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)) and SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick) and hasText(testo)).performClick()
+    /** Dove si scrive la risposta: in fondo c'è anche la barra. */
+    private fun campo(a: String) = schermo.onNode(hasSetTextAction() and hasContentDescription("Scrivi a $a"))
     private fun partite() = registro.registro.partite.map { it.second }
     private fun proposte(): List<Proposta> = runBlocking { servizi.aree.proposte.flatMap { it.proposte.first() } }
     private fun nelFilo() = runBlocking { servizi.filo.flusso().first() }.mapNotNull { (it.cosa as? CosaNelFilo.Azione)?.testo }
