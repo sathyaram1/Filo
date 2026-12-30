@@ -1841,9 +1841,12 @@
     }
     // Un difetto da correggere su un lavoro fidato torna da solo in correzione (#2628): niente da decidere, niente salto.
     const daSolo = esito === 'fail' && l.rimandoDaSolo === true;
-    const righe = [riga('Esito', daSolo ? 'Bocciato, tornato in correzione da solo' : info.etichetta)];
+    const saltatoDa = esito === 'saltato' ? voceDi(L4_SALTATO_DA, l.by) : null;
+    const righe = [riga('Esito', daSolo ? 'Bocciato, tornato in correzione da solo' : saltatoDa || info.etichetta)];
     const perche = L4_PERCHE[String(l.perche || '')];
     if (perche) righe.push(riga('Perché', perche));
+    const origine = voceDi(L4_ORIGINE, l.origine);
+    if (origine) righe.push(Object.assign(riga('Giudicato', origine[0]), { nota: origine[1] }));
     // Il commit che l'audit ha letto: il salto lo rimanda al server, che salta solo quello (#1502).
     const sha = /^[0-9a-f]{40}$/.test(String(l.sha || '')) ? String(l.sha) : '';
     if (sha) righe.push(riga(esito === 'non_richiesto' ? 'Commit' : 'Commit esaminato', sha.slice(0, 8)));
