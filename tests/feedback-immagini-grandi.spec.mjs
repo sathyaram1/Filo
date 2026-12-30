@@ -214,9 +214,21 @@ test('riquadro: una GIF animata oltre i 4 MB entra ferma, e non parte finché ch
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     window.__gif = new Blob([u], { type: 'image/gif' });
   }, gif.toString('base64'));
+  // «Invia» arriva prima che Filo sappia che la GIF è ferma.
   await rilascia(page, '__gif', 'difetto.gif', 'image/gif');
-  await expect(page.locator('.sn-fb-thumb img')).toHaveCount(1, { timeout: 20_000 });
-  await expect(page.locator('.sn-fb-status')).toContainText('«difetto.gif» parte ferma');
+  await page.locator('.sn-fb-send').click();
+  const stato = page.locator('.sn-fb-status');
+  await expect(stato).toContainText(/Non è ancora partito[^]*«difetto\.gif» parte ferma/, { timeout: 20_000 });
+  await page.screenshot({ path: 'tests/.shots/feedback-gif-ferma.png' });
+  // Un altro allegato non toglie l'avviso: la GIF è ancora lì.
+  await rilascia(page, '__piccola', 'schermata.webp', 'image/webp');
+  await expect(page.locator('.sn-fb-thumb img')).toHaveCount(2, { timeout: 20_000 });
+  await expect(stato).toContainText('«difetto.gif» parte ferma');
+  expect(await app.evaluate(() => globalThis.__depositati)).toEqual([]);
+
+  await page.locator('.sn-fb-send').click();
+  await expect(page.locator('.sn-toast', { hasText: 'con 2 immagini' })).toHaveCount(1, { timeout: 30_000 });
+  expect(await app.evaluate(() => globalThis.__depositati)).toEqual([['difetto.gif', 'schermata.webp']]);
 });
 
 test('Gestione: una foto oltre i 4 MB allegata a una risposta sale rimpicciolita', async ({ openTab }) => {
