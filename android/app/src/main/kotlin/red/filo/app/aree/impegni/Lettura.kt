@@ -37,7 +37,7 @@ Leggi una notifica arrivata a una persona e trovi gli impegni che la riguardano,
 È un impegno solo se ci sono tutte e tre queste cose: qualcosa che lei deve fare o a cui deve essere, un'ora che si può ricavare, e un messaggio che lo dice sul serio. Vale anche se glielo stanno chiedendo e non ha ancora risposto («vieni tu a prendere Leo alle 16:30?»).
 Non lo sono:
 - battute, esagerazioni, ipotesi, modi di dire;
-- ciò che fa chi scrive, o un altro, senza di lei («io ho il dentista alle 15», «domani mi alzo alle 5 per correre»), cose già successe, racconti;
+- ciò che fa chi scrive, o un altro, senza di lei («io ho il dentista alle 15», «domani mi alzo alle 5 per correre», «Pietro ha l'esame alle 9», «zia arriva alle 20, la prende Ugo»), cose già successe, racconti;
 - pubblicità, offerte che scadono, webinar e dirette a cui è solo invitata da un'azienda, orari di apertura, programmi TV, notizie;
 - consegne e corrieri con una fascia oraria, stati di un ordine, password e codici che scadono;
 - un'ora che non c'è o che resta vaga («in serata ci sentiamo», «ci vediamo giovedì», «più tardi passo»);
