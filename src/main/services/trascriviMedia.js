@@ -63,6 +63,9 @@ function prepara(msg, sender) {
     if (byte.length) voce = { byte };
   } else if (/^https?:\/\//i.test(String(m.url || '').trim()) && sender && sender.wc) {
     voce = { url: String(m.url).trim(), politiche: require('./handlers/misc').politicheDi(m), sender };
+  } else if (m.url && sender && sender.wc) {
+    const file = require('./lettoreVideo').fileDellaScheda(sender);
+    if (file) voce = { file, sender };
   } else if (m.streaming === true && sender && sender.wc) {
     const url = require('./salvaVideoStreaming').indirizzoPerScheda(sender, m.indirizzo);
     if (url) voce = { streaming: url, sender };
