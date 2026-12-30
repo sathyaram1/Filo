@@ -101,12 +101,18 @@ test('di uno stile non esce ciò che carica, sposta o scappa dall\'attributo', (
 });
 
 test('un indirizzo è quello delle voci Copia: anche magnet, ftp e file, mai uno che esegue; una frase coi due punti resta una frase', () => {
-  for (const u of ['magnet:?xt=urn:btih:abc&dn=x', 'ftp://a.it/f.zip', 'file:///home/x/y.pdf', 'tel:+39', 'sms:+39']) {
+  for (const [u, semplice = u] of [['magnet:?xt=urn:btih:abc&dn=x'], ['ftp://a.it/f.zip'], ['file:///home/x/y.pdf'],
+    ['tel:+39', '+39'], ['sms:+39', '+39'], ['mailto:Anna%20B%40a@a.it?subject=Ciao&body=x', 'Anna B@a@a.it']]) {
     assert.ok(F.eIndirizzo(u), u);
-    const a = { testo: u, html: F.diLink(u, 'le sue parole') };
-    assert.match(incolla(RICCO, a).html, />le sue parole<\/a>$/, u);
-    assert.equal(incolla(SEMPLICE, a).testo, u);
-    assert.equal(F.contenutoDi(F.leggi({ testo: 'vedi qui', html: `vedi <a href="${u.replace(/&/g, '&amp;')}">qui</a>` }), 'indirizzo').testo, u);
+    assert.equal(F.nudo(u), semplice);
+    // `testo: u`: un altro programma può scrivere l'indirizzo con lo schema.
+    for (const testo of new Set([semplice, u])) {
+      const a = { testo, html: F.diLink(u, 'le sue parole') };
+      assert.ok(incolla(RICCO, a).html.startsWith(`<a href="${u.replace(/&/g, '&amp;')}">le sue parole`), u);
+      assert.equal(incolla(INDIRIZZO, a).testo, semplice);
+    }
+    assert.equal(incolla(SEMPLICE, { testo: semplice, html: F.diLink(u, 'le sue parole') }).testo, semplice);
+    assert.equal(F.contenutoDi(F.leggi({ testo: 'vedi qui', html: `vedi <a href="${u.replace(/&/g, '&amp;')}">qui</a>` }), 'indirizzo').testo, semplice);
   }
   for (const u of ['javascript:alert(1)', 'java\nscript:alert(1)', 'vbscript:x', 'data:text/html,x', 'blob:https://a.it/1', 'relativo', '']) assert.ok(!F.eIndirizzo(u), u);
   assert.equal(F.pulisci('<a href="&#106;avascript:x">a</a><a href="java&#10;script:x">b</a>'), 'ab');
