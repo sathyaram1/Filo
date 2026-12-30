@@ -29,7 +29,7 @@ class FinestraFinta {
 
   destroy() { this.chiusa = true; }
 }
-metti('electron', { app: { getPath: () => TMP }, BrowserWindow: FinestraFinta });
+metti('electron', { app: { getPath: () => TMP }, BrowserWindow: FinestraFinta, session: { fromPartition: () => ({ protocol: { handle() {} } }) } });
 
 let modello = async () => ({ text: 'ciao', costEur: 0 });
 metti('../../src/main/services/chiamateModello.js', {
