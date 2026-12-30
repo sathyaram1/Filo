@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Permessi e componenti di tutte le aree, dichiarati qui una volta. Un componente nasce spento, e chi lo accende lo dice
+<!-- Permessi e componenti di tutte le aree, dichiarati qui una volta: quelli che il Play Store non ammette stanno in
+     src/soloFile e src/mani. Un componente nasce spento, e chi lo accende lo dice
      comune/Componenti.kt; un permesso si chiede solo quando serve (comune/PermessiAndroid.kt).
      Regole: patterns/android-aree-e-contratti.md. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
