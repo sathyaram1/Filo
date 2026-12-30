@@ -19,9 +19,9 @@ export const STATO = pieno(blocco('STATO'));
 
 /** Apre una pagina come la apre Filo, la fa usare a `fai` e dice cosa Filo ne terrebbe. */
 export async function dopo(html, fai) {
-  const browser = await chromium.launch();
+  const browser = await _electron.launch({ args: [join(QUI, 'finestra.cjs')] });
   try {
-    const page = await browser.newPage({ viewport: { width: 411, height: 780 } });
+    const page = await browser.firstWindow();
     await page.setContent(html);
     await page.evaluate(ASCOLTA);
     await fai(page);
