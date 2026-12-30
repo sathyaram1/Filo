@@ -5,7 +5,10 @@
 (function (global) {
   'use strict';
 
-  const FILE = Object.freeze(['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', 'PATTERNS.md', 'PATTERNS-SICUREZZA.md']);
+  // Le parti di messages.js (#2497): i tipi nuovi entrano lì.
+  const PARTI_MESSAGGI = ['comuni', 'schede', 'siti', 'scaricamenti', 'documenti', 'chat', 'filo', 'wallet', 'giochi', 'feedback', 'gestione', 'redteam']
+    .map((nome) => `src/shared/messages/${nome}.js`);
+  const FILE = Object.freeze(['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', ...PARTI_MESSAGGI, 'PATTERNS.md', 'PATTERNS-SICUREZZA.md']);
   // Righe diverse fra un lato e la base oltre le quali l'unione non si tenta (resta un conflitto, col motivo): il conto
   // tiene in memoria circa il quadrato di questo numero, e anche un ramo vecchio di settimane ne cambia poche centinaia.
   const TETTO_DIFFERENZE = 3000;
