@@ -86,25 +86,44 @@
   const diTestata = (p) => { const t = p.closest('header, [role="banner"]'); return !!t && !t.closest('main, article, section, [role="main"], [role="region"], [role="dialog"]'); };
   const postoDi = (el, tetto = POSTO_LETTERE) => livelliDi(el, tetto, { basta: tetto, posto: true });
 
-  // Le caselle che la pagina aveva prima del primo gesto dell'utente, e dove stavano: una nata o spostata dopo può essere
-  // la risposta aperta sotto un messaggio, e il suo nome da solo non dice quale (#3377). Una foto sola, al primo gesto.
-  let nate = null;
-  function catena(el) {
-    const out = [];
-    for (let n = el.parentNode || el.host; n; n = n.parentNode || n.host) out.push(n);
+  // Il gesto dopo cui è comparsa la casella, 0 se è nata con la pagina: aperta dopo, può essere la risposta a un messaggio,
+  // e il suo nome da solo non dice quale (#3377).
+  const N = global.SN_NASCITA_CAMPI;
+  const aperta = (el) => (N ? N.dellaCasella(el, R.chiavePagina) : 0);
+
+  // Le scritte e i campi della pagina in fila, come li legge livelliDi: [{ riga, t, lato }] o [{ el, gruppo }].
+  const gruppoDi = (el) => `${tagDi(el)}|${tipoDi(el)}`;
+  function filaDi(radice = document, out = [], prof = 0) {
+    const w = document.createTreeWalker(radice, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (n) => {
+      if (n.nodeType === 3) return NodeFilter.FILTER_ACCEPT;
+      const campo = /^(INPUT|TEXTAREA)$/.test(n.tagName) || n.isContentEditable;
+      if (campo && (!eEditor(n) || E.eRadice(n))) out.push({ el: n, gruppo: gruppoDi(n) });
+      if (n.shadowRoot && prof < 8 && !campo) filaDi(n.shadowRoot, out, prof + 1);
+      return campo || n.matches(NON_CONTESTO) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+    });
+    while (w.nextNode()) {
+      const t = w.currentNode;
+      const riga = R.riga(t.nodeValue);
+      if (riga && t.parentElement) out.push({ riga, t, lato: t.parentElement.closest(LATO) });
+    }
     return out;
   }
-  function fotografa(e) {
-    if (nate || !e.isTrusted) return;
-    nate = new WeakMap();
-    for (const el of tuttiICampi()) nate.set(el, catena(el));
-  }
-  for (const tipo of ['pointerdown', 'keydown']) window.addEventListener(tipo, fotografa, true);
-  function aperta(el) {
-    if (!nate) return false;
-    const prima = nate.get(el);
-    const ora = catena(el);
-    return !prima || prima.length !== ora.length || prima.some((n, i) => n !== ora[i]);
+  // A quale messaggio risponde la casella, per R.stessaRisposta. `tenuta`: per il disco, dove il testo sopra non sta tutto.
+  function rispostaDi(el, fila, gesto) {
+    const qui = fila.findIndex((x) => x.el === el);
+    if (qui < 0) return null;
+    const suo = (x) => x.t && (!x.lato || x.lato.contains(el));
+    const sopra = fila.slice(0, qui).filter(suo);
+    const ultima = fila.slice(0, qui).findLastIndex(suo);
+    const gruppo = gruppoDi(el);
+    let taglio = sopra.length;
+    if (gesto) while (taglio > 0 && N.delTesto(sopra[taglio - 1].t) >= gesto) taglio--;
+    const righe = sopra.slice(0, taglio).map((x) => x.riga);
+    const blocco = sopra.slice(taglio).map((x) => x.riga);
+    return {
+      righe, blocco, testa: blocco[0] || '', unico: R.quanteUniche(righe, fila.filter(suo).map((x) => x.riga)),
+      fra: fila.slice(ultima + 1, qui).filter((x) => x.gruppo === gruppo).length,
+    };
   }
 
   // Quale nome della casella basta a riconoscerla, contate le altre della pagina.
