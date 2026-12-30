@@ -101,14 +101,23 @@
   // file da leggere, una variabile) è un elenco che non si vede.
   function diPowerShell(pezzi, campi) {
     let ignoti = false;
-    let nome = 'cc';
+    let letti = false;
+    let par = '';
+    let aperte = 0;
     pezzi.forEach((p, i) => {
-      const par = /^-([a-z]+)(?::(.*))?$/i.exec(p);
-      if (par && !/^-(usessl|bodyashtml)$/i.test(p)) nome = /^(to|cc|bcc?)$/i.test(par[1]) ? (/^b/i.test(par[1]) ? 'bcc' : 'cc') : '';
-      const v = par ? par[2] : p;
-      if (!nome || !v || /^[@(),]+$/.test(v)) return;
-      if (indirizzi(v).length) campi.push({ nomi: nome, testo: v }); else ignoti = true;
-      if (!par && !/,$/.test(p) && !/^,/.test(pezzi[i + 1] || '')) nome = '';
+      const m = /^-([a-z]+)(?::(.*))?$/i.exec(p);
+      if (m) { par = /^(usessl|bodyashtml)$/i.test(m[1]) ? '' : m[1].toLowerCase(); aperte = 0; }
+      const v = m ? m[2] : p;
+      if (!v) return;
+      const suo = /^(to|cc|bcc?)$/.test(par) || (!par && !letti);
+      if (suo && !/^[@(),]+$/.test(v)) {
+        if (indirizzi(v).length) campi.push({ nomi: /^b/.test(par) ? 'bcc' : 'cc', testo: v }); else ignoti = true;
+      }
+      if (suo && !/^c|^b/.test(par)) letti = true;
+      aperte += v.split('(').length - v.split(')').length;
+      // Un elenco continua dopo la virgola o finché la parentesi è aperta.
+      if (aperte > 0 || /,$/.test(v) || /^,/.test(pezzi[i + 1] || '')) par = par || 'to';
+      else par = '';
     });
     return ignoti;
   }
