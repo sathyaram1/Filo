@@ -239,4 +239,9 @@ class FiltroNome(private val servizi: Servizi) : Azione {
     }
 
     override suspend fun annulla(ricevuta: String): Boolean = true.also { servizi.impostazioni.scrivi(Filtro.NOME, ricevuta) }
+
+    private companion object {
+        /** Parte con ogni notifica da giudicare, e si paga ogni volta. */
+        const val LUNGO = 100
+    }
 }
