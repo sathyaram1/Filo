@@ -10,8 +10,8 @@ const SOLO_POSTI = 'posti finiti';
 const TUTTA_LA_FILA = 'npm run manutentore -- stato --fila';
 
 /**
- * In `lavori` restano le 3, chi parte, chi ha un perché suo e gli incagliati; chi aspetta solo un posto diventa un
- * numero, col comando che li mostra. Di chi è già partito e va avanti restano i numeri, perché `stato --fila` non li
+ * In `lavori` restano le 3, chi parte, chi ha un perché suo e gli incagliati; chi aspetta solo un posto, anche già iniziato,
+ * diventa un numero, col comando che li mostra. Di chi è già partito e va avanti restano i numeri, perché `stato --fila` non li
  * elenca. PURA.
  */
 export function filaPerLaConsegna(f) {
