@@ -499,7 +499,7 @@ internal class Compito(
 
     private val siPortano = mutableSetOf<String>()
 
-    private suspend fun compila(campi: String, poi: Int?, giro: Int): Risultato {
+    private suspend fun compila(campi: String, poi: Int?): Risultato {
         val voluti = runCatching { JSONObject(campi) }.getOrNull() ?: return no("I campi non sono in JSON.")
         val scelte = mutableListOf<Scelta>()
         val scritti = mutableListOf<Pair<String, String>>()
