@@ -246,6 +246,7 @@ export async function apri({ titolo, testo, url = '', priorita = null, allegati 
     ok: true, id: res.id, seq: res.seq, clientId: CLIENT_ID, name, allegati: caricati,
     senderProof: (res && res.senderProof) || '', locale: !!(res && res.localOnly), attese,
     priorita: Number.isInteger(priorita) && res && res.senderProof === 'admin' ? priorita : null,
+    sicurezza: !!(sicurezza && res && res.senderProof === 'admin'),
     biglietto: b && b.fp ? (b.fiducia === 'fidato' ? 'pulito' : 'sporco') : 'assente',
     datiBiglietto: b || null,
   };
