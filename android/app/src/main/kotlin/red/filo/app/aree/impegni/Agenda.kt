@@ -163,7 +163,7 @@ internal class Agenda(private val servizi: Servizi, val suono: Suono, val adesso
 
     /** La sua riga nel filo: di un promemoria chiesto a parole l'ha scritta chi ha chiesto, e la si riconosce da come si annulla. */
     suspend fun evento(r: RigaImpegno): Long? =
-        r.evento ?: if (r.suona == null) null else filo.flusso(300).first().lastOrNull { (it.cosa as? CosaNelFilo.Azione)?.disfa?.ricevuta == r.chiave }?.id
+        r.evento ?: if (r.suona == null) null else filo.flusso(300).first().lastOrNull { e -> (e.cosa as? CosaNelFilo.Azione)?.let { !it.annullata && it.disfa?.ricevuta?.contains(r.chiave) == true } == true }?.id
 
     // --- L'ora ---
 
