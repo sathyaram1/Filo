@@ -113,7 +113,7 @@
   // un modello perché è la risposta a «posso mandare questa pagina a un modello?». Restano fuori i sanitari del bagno
   // (sanitari, sanitaer, sanitair), «sanitation», chi finisce in «-san» + Italia, «hospitality» e Ospedaletti.
   const SANITA_NEL_NOME = new RegExp(['fascicolo', 'sanita(?!r|er|ir|ti|lia|ly)', '(?:azienda|socio|servizio?|polo)-?sanitari',
-    'referti', 'ospedal(?!ett)', 'policlinic', 'mychart', 'patient-?portal', 'hospital(?!i[tdz]|et)', 'h[oô]pita(?:l|ux)',
+    'referti', 'ospedal(?!ett)', 'policlinic', 'mychart', 'patient-?portal', 'hospital(?!i[tdz]|et)', 'hopita(?:l|ux)',
     'krankenh(?:aus|aeus)', 'klinikum'].join('|'));
   // «Salute» in inglese è un saluto, e le sigle corte altrove vogliono dire altro: valgono solo sui siti italiani.
   const SANITA_ITALIANA = /salute|(?:^|[.-])(?:a?usl|asl|a?ulss)|(?:^|[.-])(?:asst|asp|aou|ao|aorn|aosp|irccs|fse|cup)\d*(?=[.-])/;
