@@ -696,7 +696,32 @@
     return `${nome}: ${detta.charAt(0).toLocaleLowerCase('it')}${detta.slice(1)}`;
   }
 
-  const numeroDiAzione = (o) => (isOggetto(o) && isOggetto(o.azione) ? numeroScritto(o.azione.feedbackId) : '');
+  /**
+   * Riscritta per l'owner dal compito che la smista (§3.5): il testo di chi chiedeva resta intero nelle note per gli
+   * agenti. Non lo è una uscita com'era (smistamento fallito), né una chiusa prima di arrivare all'owner. PURA.
+   */
+  function riscritta(d) {
+    if (!isOggetto(d)) return false;
+    const e = isOggetto(d.esito) ? d.esito : {};
+    return !!String(d.notePerAgenti || '').trim() && !d.illeggibile && d.stato !== 'in_smistamento' && d.smistamento !== 'fallito'
+      && !d.soloOwner && !e.automatica && !e.smistata;
+  }
+
+  const CHI_LAVORA = 'Chi lavora leggerà:';
+  /**
+   * Cosa legge chi lavora al posto delle opzioni riscritte da un agente non fidato, che potrebbe averle scambiate (#3798):
+   * { allineate, testi } per indice, '' dove il testo è lo stesso. null se le ha riscritte un fidato, o nessuno. PURA.
+   */
+  function testiPerChiLavora(d) {
+    if (!riscritta(d) || d.riscrittaDaFidato === true) return null;
+    const testo = (o) => String((o && o.testo) || '').trim();
+    const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
+    const sue = isOggetto(d.perIlLavoro) && Array.isArray(d.perIlLavoro.opzioni) ? d.perIlLavoro.opzioni : [];
+    if (!ops.length || sue.length !== ops.length) return { allineate: false, testi: [] };
+    return { allineate: true, testi: ops.map((o, i) => (testo(sue[i]) === testo(o) ? '' : testo(sue[i]))) };
+  }
+
+  const numeroDiAzione = (o) =>(isOggetto(o) && isOggetto(o.azione) ? numeroScritto(o.azione.feedbackId) : '');
   const numeroDiCollegamento = (c) => (isOggetto(c) && c.tipo === 'feedback' ? numeroScritto(c.id) : '');
   const elenco = (domanda, campo) => (isOggetto(domanda) && Array.isArray(domanda[campo]) ? domanda[campo] : []);
 
