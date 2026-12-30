@@ -146,7 +146,7 @@ test('la risposta di chi compatta: righe delle ore con le fonti citate e l\'inte
   assert.equal(r.ore.length, 1);
   assert.deepEqual(r.ore[0].fonti, ['ab|t2']);
   assert.equal(r.ore[0].da, new Date('2026-11-04T10:05:00Z').toISOString());
-  assert.deepEqual(r.memorie, [{ testo: 'ha due gatti', fonti: ['ab|t1', 'ab|t2'] }], 'senza righe citate la memoria nasce da tutto il pezzo');
+  assert.deepEqual(r.memorie, [{ testo: 'ha due gatti', fonti: [] }], 'senza righe citate la memoria non dice da dove nasce');
   // Una memoria che cita le sue righe nasce solo da quei messaggi: il punto del filo nel quaderno.
   const citata = L.leggiRisposta('{"ore":["10:00 a"],"memorie":[{"testo":"ha due gatti","righe":[1]}]}', righe);
   assert.deepEqual(citata.memorie, [{ testo: 'ha due gatti', fonti: ['ab|t1'] }]);
