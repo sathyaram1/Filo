@@ -35,10 +35,14 @@ import red.filo.app.comune.contratti.Arrivo
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.CosaTrascinabile
 import red.filo.app.comune.contratti.Decisione
+import red.filo.app.comune.componenti.TestoToccato
+import red.filo.app.comune.contratti.EsitoRisposta
 import red.filo.app.comune.contratti.Evento
 import red.filo.app.comune.contratti.Permesso
+import red.filo.app.comune.contratti.Porta
 import red.filo.app.comune.contratti.RegistroDelleNotifiche
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.contratti.Strada
 import red.filo.app.comune.inTesta
 
 internal class Ultime<V> : LinkedHashMap<String, V>() {
