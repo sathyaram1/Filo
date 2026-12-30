@@ -69,6 +69,57 @@ internal fun inParole(eventi: List<InCalendario>, da: LocalDate, a: LocalDate, z
         "${giorno.inBreve(giorno.minusYears(1))}: " + suoi.joinToString("; ").ifEmpty { "niente in calendario" }
     }
 
+/** «Sono libero giovedì?»: la strada da cui gli impegni del calendario escono dal telefono, e solo quelli dei giorni chiesti. */
+internal class LeggiCalendario(private val servizi: Servizi, private val calendario: Calendario, private val agenda: Agenda) : Azione {
+    override val nome = NOME
+    override val descrizione = "Legge gli impegni dell'utente nel calendario del telefono e i suoi promemoria di Filo, nei giorni chiesti. Solo se la domanda parla dei suoi impegni. " +
+        "Rispondi con gli impegni, gli spazi vuoti e il nome dei calendari letti. Un giorno vuoto è «non hai niente in calendario», mai «sei libero»: un calendario che non sta sul telefono Filo non lo vede."
+    override val parametri = listOf(Parametro("dal", "Il primo giorno, AAAA-MM-GG"), Parametro("al", "L'ultimo giorno compreso, AAAA-MM-GG. Al più $AL_PIU giorni", obbligatorio = false))
+    override val costo = Costo.IN_CHAT
+    override val senzaRete = true
+    override val portaDentro = true
+
+    override suspend fun esegui(argomenti: JSONObject): EsitoAzione {
+        fun giorno(nome: String) = runCatching { LocalDate.parse(argomenti.optString(nome)) }.getOrNull()
+        val da = giorno("dal") ?: return EsitoAzione.NonRiuscita("Di quale giorno?")
+        val a = (giorno("al") ?: da).coerceAtLeast(da)
+        if (a >= da.plusDays(AL_PIU)) return EsitoAzione.NonRiuscita("Posso leggere al più $AL_PIU giorni per volta")
+        val chiesto = argomenti.optBoolean(CONSENTI)
+        if (!calendario.siLegge()) {
+            if (!chiesto || servizi.permessi.chiedi(Permesso.CALENDARIO) != StatoPermesso.DATO) {
+                val si = Seguito("Consenti", nome, JSONObject(argomenti.toString()).put(CONSENTI, true).toString())
+                return EsitoAzione.NonRiuscita(if (chiesto) "Senza il calendario non posso saperlo" else "Per risponderti devo leggere il calendario", listOf(si), aspetta = true)
+            }
+        }
+        if (chiesto && riparte()) return EsitoAzione.Fatta("Leggo il calendario")
+        val nomi = calendario.nomi()
+        val letti = if (nomi.isEmpty()) "Su questo telefono non c'è nessun calendario." else "Calendari letti: ${nomi.joinToString(", ")}.\n" + inParole(calendario.eventi(da, a), da, a)
+        val promemoria = agenda.tutti.first().filter { it.siRicorda && !it.saltato && it.quando.locale().toLocalDate() in da..a }.joinToString("\n") { it.scritto(agenda.adesso()) }
+        return EsitoAzione.Fatta(letti + if (promemoria.isEmpty()) "" else "\nPromemoria di Filo:\n$promemoria")
+    }
+
+    /** Dopo il sì la domanda riparte da sola, al posto di quella rimasta senza risposta. → falso se non c'è più. */
+    private suspend fun riparte(): Boolean {
+        val filo = servizi.filo
+        val domande = servizi.aree.domande ?: return false
+        val eventi = filo.flusso(300).first()
+        fun CosaNelFilo.aspetta() = this is CosaNelFilo.Azione && seguiti.any { it.azione == NOME }
+        val id = (eventi.lastOrNull { it.cosa.aspetta() }?.cosa as? CosaNelFilo.Azione)?.domanda ?: return false
+        val evento = filo.leggi(id) ?: return false
+        val domanda = evento.cosa as? CosaNelFilo.Domanda ?: return false
+        eventi.filter { (it.cosa as? CosaNelFilo.Risposta)?.domanda == id || it.cosa.aspetta() && (it.cosa as CosaNelFilo.Azione).domanda == id }.forEach { filo.togli(it.id) }
+        filo.togli(id)
+        domande.manda(Bozza.Contenuto(domanda.testo, domanda.allegati), evento.quando)
+        return true
+    }
+
+    private companion object {
+        const val NOME = "leggi_calendario"
+        const val CONSENTI = "_consenti"
+        const val AL_PIU = 31L
+    }
+}
+
 // Se è una via lo decide una regola e non il modello: gli impegni del calendario escono solo per una domanda dell'utente. Al più
 // manca una strada, che si può sempre chiedere.
 private val VIA = Regex("""\b(via|viale|v\.le|piazza|p\.za|piazzale|corso|c\.so|largo|vicolo|strada|lungo\w+|contrada|localita|rue|avenue|street|road|calle|avenida|rua|\w*stra(ss|ß)e|platz)\b|\b\d{5}\b""")
