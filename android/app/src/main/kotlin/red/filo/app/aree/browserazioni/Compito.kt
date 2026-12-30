@@ -269,8 +269,8 @@ internal class Compito(
             return prendi(davanti)
         }
         val stesso = davanti != null && sitoDi(davanti.stato.value.indirizzo) == sitoDi(voluto)
-        if (!stesso && !confini.nominato(voluto) && !si("Per questo lavoro apro ${intero(voluto)}. Va bene?")) throw Finito(perche = "Non ho aperto il sito: hai detto no")
-        confini.permetti(voluto)
+        val nuovo = "Per questo lavoro apro un sito.".takeUnless { stesso || confini.nominato(voluto) }
+        if (!siApre(voluto, nuovo, entrare = true)) throw Finito(perche = "Non ho aperto il sito: hai detto no")
         prendi(guidate.apri(voluto))
         passo("Apro ${sitoDi(voluto)}")
     }
