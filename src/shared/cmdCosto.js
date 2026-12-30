@@ -146,7 +146,7 @@
   function conFiducia(det, autore, c, cosa) {
     if (fidato(autore, c)) return almeno(det, 3, M.fidato);
     segnaFiducia(autore, c, cosa);
-    return metti(det, 4, M.fiducia);
+    return metti(det, 4, senzaNome(autore) ? M.senzaAutore : M.fiducia);
   }
 
   const ADMIN = new Set(['sudo', 'su', 'doas', 'pkexec', 'runas', 'gsudo', 'run0', 'sudo-rs']);
