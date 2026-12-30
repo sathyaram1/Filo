@@ -81,7 +81,10 @@ class RegoleTest {
     @Test
     fun `banche, sanità, password e incognito chiedono prima a ogni livello, il resto secondo il livello`() {
         for (livello in Livello.entries) {
-            for (sito in listOf("https://areaclienti.intesasanpaolo.com/x", "https://doctolib.it")) assertTrue("$livello $sito", chiedePrima(livello, delicata(sito), password = false, incognito = false))
+            for (sito in listOf(
+                "https://areaclienti.intesasanpaolo.com/x", "https://doctolib.it", "https://www.humanitas.it/referto", "https://www.auslromagna.it/", "https://asl.milano.it./",
+                "https://www.ospedaleniguarda.it/", "https://salute.regione.emilia-romagna.it/fse", "https://clinica.example/MyChart/Login",
+            )) assertTrue("$livello $sito", chiedePrima(livello, delicata(sito), password = false, incognito = false))
             assertTrue(chiedePrima(livello, null, password = true, incognito = false))
             assertTrue(chiedePrima(livello, null, password = false, incognito = true))
         }
