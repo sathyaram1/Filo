@@ -463,7 +463,7 @@
           const p = k ? Math.min(1, (ora - nd.riaperto) / (340 * k)) : 1;
           nd.stretta = 1 - 0.62 * facile(p);
         } else if (nd.stretta < 1) {
-          nd.stretta = calmo || nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.nato) / nd.durata);
+          nd.stretta = nd.durata <= 0 ? 1 : Math.min(1, (ora - nd.nato) / nd.durata);
           if (nd.stretta >= 1 && nd.dopo) { const fs = nd.dopo; nd.dopo = null; fs.forEach((f) => f()); }
         }
         let cx = X;
