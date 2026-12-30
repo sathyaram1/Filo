@@ -15,9 +15,11 @@ import red.filo.app.comune.contratti.StatoPermesso
 /** I due interruttori, chiesti a parole o da «Non guardare più i QR». */
 internal class GuardaIQr(private val servizi: Servizi) : Azione {
     override val nome = NOME
-    override val descrizione = "Accende o spegne la lettura dei codici QR: quelli che l'utente inquadra con la casa davanti, quelli nelle schermate e nelle foto condivise, o tutti"
+    private val dove = if (Qr.leggeLeSchermate(servizi)) "nelle schermate" else "nelle foto che condividi"
+    private val doveInTutto = if (Qr.leggeLeSchermate(servizi)) "nelle schermate e nelle foto condivise con Filo" else "nelle foto condivise con Filo"
+    override val descrizione = "Accende o spegne la lettura dei codici QR: quelli che l'utente inquadra con la casa davanti, quelli $doveInTutto, o tutti"
     override val parametri = listOf(
-        Parametro("cosa", "inquadrati: con la fotocamera. schermate: nelle schermate e nelle foto condivise con Filo", scelte = listOf(INQUADRATI, SCHERMATE, TUTTI)),
+        Parametro("cosa", "inquadrati: con la fotocamera. schermate: $doveInTutto",scelte = listOf(INQUADRATI, SCHERMATE, TUTTI)),
         Parametro("acceso", "vero per accendere, falso per spegnere", Parametro.Tipo.SI_NO),
     )
     override val costo = Costo.SI_DISFA
