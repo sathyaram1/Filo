@@ -107,6 +107,7 @@ class Motore(private val servizi: Servizi, private val tempi: Tempi = Tempi(), p
             val nessuna = cancellate(ci, risposte)
             if (!acceso) return@combine Quadro(emptyList(), emptyList(), false, nessuna, risposte, ci, ora)
             val parte = daParte(righe, segni.guardato)
+            parteDiOggi = daParte(righe, 0).filter { ora - it.quando < UN_GIORNO }
             Quadro(conversazioni(righe, risposte, segni, maxOf(ora, adesso()), giaZittita = ::giaZittita), parte, parte.any { filtro?.giaNota(it, segni.guardatoIl) != true }, nessuna, risposte, ci, ora)
         }.flowOn(Dispatchers.Default).stateIn(servizi.ambito, SharingStarted.Eagerly, null)
     }
