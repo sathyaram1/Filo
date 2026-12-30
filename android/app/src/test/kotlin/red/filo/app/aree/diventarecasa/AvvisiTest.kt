@@ -101,8 +101,6 @@ class AvvisiTest {
     @Test
     fun `dopo «Non ora» la riga torna com'era, e del blocco di Android si parla solo dopo averci provato`() {
         shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode("android:access_restricted_settings", Process.myUid(), app.packageName, AppOpsManager.MODE_ERRORED)
-        AreaConLaChiave.data.value = true
-        servizi.permessi.stati[Permesso.USO_DELLE_APP] = StatoPermesso.DATO
         val passo = PassoPermesso(servizi, Permesso.NOTIFICHE)
         fun dopo(risposta: StatoPermesso) = runBlocking {
             servizi.permessi.risposta = risposta
