@@ -127,7 +127,7 @@ test('disegnare fa diventare il bottone "Cancella" (selezionato); cliccarlo canc
   await page.evaluate(() => window.SN_FEEDBACK_UI.close());
 });
 
-test('"Allega screenshot" premuto si seleziona; il box si può trascinare con la maniglia', async ({ app, shell }) => {
+test('"Allega screenshot" premuto si seleziona; il box si può trascinare con la maniglia e resta nella finestra che si stringe', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
 
