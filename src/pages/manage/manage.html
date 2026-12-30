@@ -2447,6 +2447,20 @@
             <span class="mg-reeval-msg" id="mgFidatiMsg" role="status"></span>
           </div>
           <div class="mg-col-body" id="mgListBody">
+            <!-- I non fidati di prima di #4388: temporanea, sparisce quando l'elenco è vuoto (manageNatiFidati.js). -->
+            <section class="mg-nati" id="mgNati" aria-label="Non fidati di prima" hidden>
+              <div class="mg-nati-testa" id="mgNatiTesta">
+                <h3 id="mgNatiTitolo"></h3>
+                <button type="button" class="sn-btn" id="mgNatiBtn"></button>
+              </div>
+              <div class="mg-nati-testa" id="mgNatiEsito" hidden>
+                <span class="mg-reeval-msg" id="mgNatiMsg" role="status"></span>
+                <button type="button" class="sn-btn sn-btn-secondary" id="mgNatiAnnulla">Annulla</button>
+              </div>
+              <div class="mg-list" id="mgNatiLista"></div>
+              <button type="button" class="mg-nati-ignoti" id="mgNatiIgnotiBtn" aria-expanded="false" aria-controls="mgNatiIgnoti"></button>
+              <div class="mg-list" id="mgNatiIgnoti" hidden></div>
+            </section>
             <div class="mg-loading" id="mgListLoading">Caricamento…</div>
             <div class="mg-list" id="mgList" hidden></div>
             <div class="mg-list-empty" id="mgListEmpty" hidden>Nessun feedback bloccato.</div>
