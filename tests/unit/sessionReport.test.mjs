@@ -1377,14 +1377,14 @@ test('#2869 rewarm: per ogni turno riscaldato cosa ha preceduto l\'attesa, quant
     assistant('r6', OPUS, uso(26000, 0), [{ type: 'text', text: 'riprendo' }], H2869('25:05')),
   ];
   const rep = await analizzaRighe(righe);
-  assert.equal(rep.rewarmTurns, 5);
+  assert.equal(rep.rewarmTurns, 4);
   const per = rep.rewarm.perCausa;
-  // Opus 5.5: scrittura della cache a 5 $/M.
-  assert.deepEqual(per.Bash, { turni: 1, tok: 31000, usd: 0.155, s: 420, scaduti: 1, scadutiUsd: 0.155 });
-  assert.deepEqual(per.notifica, { turni: 1, tok: 32000, usd: 0.16, s: 355, scaduti: 1, scadutiUsd: 0.16 });
-  assert.deepEqual(per.Agent, { turni: 1, tok: 40000, usd: 0.2, s: 28, scaduti: 0, scadutiUsd: 0 });
+  // Opus 5.5: scrittura della cache a 5 $/M, sui soli token che il turno prima aveva già.
+  assert.deepEqual(per.Bash, { turni: 1, tok: 30000, usd: 0.15, s: 420, scaduti: 1, scadutiUsd: 0.15 });
+  assert.deepEqual(per.notifica, { turni: 1, tok: 31000, usd: 0.155, s: 355, scaduti: 1, scadutiUsd: 0.155 });
+  assert.equal(per.Agent, undefined);
   assert.deepEqual(per.compattazione, { turni: 1, tok: 25000, usd: 0.125, s: 29, scaduti: 0, scadutiUsd: 0 });
-  assert.deepEqual(per.messaggio, { turni: 1, tok: 26000, usd: 0.13, s: 659, scaduti: 1, scadutiUsd: 0.13 });
+  assert.deepEqual(per.messaggio, { turni: 1, tok: 25000, usd: 0.125, s: 659, scaduti: 1, scadutiUsd: 0.125 });
   const somma = Object.values(per).reduce((t, g) => t + g.turni, 0);
   assert.equal(somma, rep.rewarmTurns, 'il conto per causa copre ogni rewarm');
   // Le voci dalla più cara, col comando senza il `cd` e il sommario della notifica.
