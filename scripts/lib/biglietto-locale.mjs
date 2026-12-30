@@ -241,13 +241,28 @@ export async function consegnaSporchi(b, { deps = {}, nowMs = Date.now(), aggiun
     return { consegnati: 0, restano: voci.length, errore: String((e && e.message) || e).slice(0, 200) };
   }
   for (const v of voci) { try { rmSync(v.file, { force: true }); } catch (_) { /* si riconsegna: un doppione non sporca di più */ } }
-  if (!pulito) {
-    try {
-      mkdirSync(cartellaSporchi(b), { recursive: true });
-      writeFileSync(join(cartellaSporchi(b), SEGNO_SUL_SERVER), `${nowMs}\n`, 'utf8');
-    } catch (_) { /* il gancio richiamerà il server: costa una chiamata */ }
-  }
+  if (!pulito) ricordaSporcoSulServer(b, nowMs);
   return Object.assign({ consegnati: tutte.length, restano: sporchiInAttesa(b).length }, pulito ? { pulito: true } : {});
+}
+
+function ricordaSporcoSulServer(b, nowMs) {
+  try {
+    mkdirSync(cartellaSporchi(b), { recursive: true });
+    writeFileSync(join(cartellaSporchi(b), SEGNO_SUL_SERVER), `${nowMs}\n`, 'utf8');
+  } catch (_) { /* il gancio richiamerà il server: costa una chiamata */ }
+}
+
+/**
+ * La lettura che il server ha già segnato sul biglietto prima di rispondere (`lettura` nella risposta, #3290), nella forma
+ * di `sporca`. null se serve ancora la chiamata: server di prima, nessun biglietto qui, o altro sporco da consegnare.
+ */
+function giaSegnata(lettura, { env, cwd, nowMs = Date.now() } = {}) {
+  if (!lettura || lettura.segnata !== true) return null;
+  const b = trovaBiglietti({ env, cwd })[0];
+  if (!b || sporchiInAttesa(b).length) return null;
+  if (lettura.sporca === false) return { sporcati: 0, puliti: 1, errori: [] };
+  ricordaSporcoSulServer(b, nowMs);
+  return { sporcati: 1, errori: [] };
 }
 
 /** Annota in locale una lettura di dati privati del biglietto `b`. Lancia se non riesce a scrivere. */
@@ -382,17 +397,28 @@ const DURATA_TOKEN_MS = 50 * 60 * 1000;
 let tokenDelProcesso = null;
 let tokenConiatoIl = 0;
 
-async function coniaDalPc() {
-  const { findAdminRefreshToken, mintIdToken } = await import('./firestore-auth.mjs');
-  const refresh = findAdminRefreshToken();
-  return refresh ? mintIdToken(refresh) : '';
+/** Quello che un comando di prima ha lasciato sul disco, o uno nuovo che si lascia lì. deps: { refresh, mint, cartella } */
+export async function coniaDalPc(nowMs = Date.now(), deps = {}) {
+  const auth = await import('./firestore-auth.mjs');
+  const refresh = deps.refresh || auth.findAdminRefreshToken();
+  if (!refresh) return '';
+  const disco = await import('./token-su-disco.mjs');
+  const pronto = disco.leggiToken(refresh, { nowMs, durataMs: DURATA_TOKEN_MS, cartella: deps.cartella });
+  if (pronto) return pronto;
+  const nuovo = { token: await (deps.mint || auth.mintIdToken)(refresh), coniatoIl: nowMs };
+  if (nuovo.token) disco.scriviToken(refresh, nuovo, { cartella: deps.cartella });
+  return nuovo;
 }
 
-/** Il token dell'owner del processo; `conia` lo sostituiscono le prove. */
+/** Il token dell'owner del processo; `conia` lo sostituiscono le prove, e risponde col token o con { token, coniatoIl }. */
 export async function tokenOwner(conia = coniaDalPc, nowMs = Date.now()) {
   if (!tokenDelProcesso || nowMs - tokenConiatoIl > DURATA_TOKEN_MS) {
     tokenConiatoIl = nowMs;
-    const p = Promise.resolve().then(conia);
+    const p = Promise.resolve().then(() => conia(nowMs)).then((r) => {
+      if (!r || typeof r !== 'object') return r;
+      if (tokenDelProcesso === p) tokenConiatoIl = r.coniatoIl;
+      return r.token;
+    });
     tokenDelProcesso = p;
     p.catch(() => { if (tokenDelProcesso === p) tokenDelProcesso = null; });
   }
@@ -464,11 +490,12 @@ export function segretoPerLeggere({ env, cwd } = {}) {
 
 /**
  * Per gli strumenti che stampano testo esterno: sporca la sessione col motivo e dice in una riga com'è andata. Va
- * chiamata PRIMA di stampare. `cosa` = cosa si sta leggendo («letto #813»), `motivi` = motiviDiLettura.
+ * chiamata PRIMA di stampare. `cosa` = cosa si sta leggendo («letto #813»), `motivi` = motiviDiLettura, `opts.lettura` =
+ * il segno che il server ha già scritto rispondendo.
  */
 export async function rigaSporco(cosa, motivi, opts = {}) {
   const testo = `${cosa}: ${motivi.join('; ')}`;
-  const r = await sporca(testo, Object.assign({}, opts, { deps: Object.assign({ tempoMs: TEMPO_SPORCO_MS }, opts.deps) }));
+  const r = giaSegnata(opts.lettura, opts) || await sporca(testo, Object.assign({}, opts, { deps: Object.assign({ tempoMs: TEMPO_SPORCO_MS }, opts.deps) }));
   if (r.puliti && !r.sporcati && !r.errori.length) return `Biglietto della sessione NON sporcato: ${cosa} viene da testo fidato.`;
   if (r.senzaBiglietto) return `Nessun biglietto trovato da qui, quindi niente sporcato: ciò che scrivi da questo repo nasce non fidato, ma se la sessione ne ha uno in un altro repo dichiaralo da lì con node scripts/biglietto.mjs sporca "${cosa}".`;
   if (r.sporcati) return `Biglietto della sessione sporcato (${motivi.join('; ')}): da qui ciò che scrivi nasce non fidato.`;

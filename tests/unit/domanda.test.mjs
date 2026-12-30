@@ -5,7 +5,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leggiArgomenti, leggiDomandaJson, soloDaFilo, messaggioErrore, formattaDomanda, formattaElenco, esegui, nonFidate, motivoNonFidate } from '../../scripts/domanda.mjs';
+import { leggiArgomenti, leggiDomandaJson, soloDaFilo, messaggioErrore, formattaDomanda, formattaElenco, esegui } from '../../scripts/domanda.mjs';
+import { nonFidate, motivoNonFidate } from '../../scripts/lib/domande-lette.mjs';
 
 const DOMANDA = {
   titolo: 'Archiviare il doppione?', priorita: 'importante', contesto: 'Due feedback uguali.',
