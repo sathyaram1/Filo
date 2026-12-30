@@ -1103,6 +1103,7 @@
     }
     if (m.rifiuto) parts.push('<div data-rifiuto="1"></div>');
     // Sopra la lista: con decine di righe, sotto non lo vedrebbe nessuno.
+    parts.push(esiti.html(m));
     if (via) parts.push(via);
     if (m.retryable) parts.push(retry);
     if (m.clearChat) {
