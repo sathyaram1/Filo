@@ -776,7 +776,7 @@ test('nessun fornitore sa trascrivere col modello scelto: l\'avviso manda dove i
 test('i tetti fermano davvero: un file oltre il tetto non va al modello, dal tasto destro e dalla chat', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   await trascrittoreFinto(app);
-  // Il tetto vero è di 150 MB: qui lo si abbassa, così un file di 640 kB lo supera.
+  // Il tetto vero è di gigabyte: qui lo si abbassa, così un file di 640 kB lo supera.
   await app.evaluate(() => { globalThis.SN_TRASCRIVI_MEDIA.MAX_BYTE = 100_000; });
   try {
     const src = testServer.asset(wav(40), 'audio/wav');
