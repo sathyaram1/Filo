@@ -60,6 +60,7 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val registroNotifiche:RegistroDelleNotifiche? by lazy { unoSolo("il registro delle notifiche") { it.registroNotifiche(servizi) } }
     val filtro: FiltroDelleNotifiche? by lazy { unoSolo("il filtro delle notifiche") { it.filtro(servizi) } }
     val segnalazioni: Segnalazioni? by lazy { unoSolo("le segnalazioni") { it.segnalazioni(servizi) } }
+    val copiaDeiDati: CopiaDeiDati? by lazy { unoSolo("la copia dei dati") { it.copiaDeiDati(servizi) } }
 
     suspend fun capisci(frase: String): Intesa? = aree.firstNotNullOfOrNull { it.capisci(servizi, frase) }
 
