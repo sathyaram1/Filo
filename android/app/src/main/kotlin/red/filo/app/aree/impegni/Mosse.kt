@@ -31,7 +31,7 @@ private fun RigaImpegno.seguito(testo: String, fai: Fai, quanto: String? = null)
     JSONObject().put(CHIAVE, chiave).put(FAI, fai.name).put(VISTA, nuovo ?: quando).apply { quanto?.let { put(QUANTO, it) } }.toString(), resta = true,
 )
 
-/** «Ti ricordo Ritiro alle 16:00, è alle 16:30». */
+/** «Ti ricordo Ritiro alle 16:00, è alle 16:30, via Verdi 8». */
 internal fun ricordo(r: RigaImpegno, adesso: Long, esatte: Boolean = true): String {
     val suona = r.suona ?: r.quando
     val dopo = when {
