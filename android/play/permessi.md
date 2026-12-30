@@ -36,7 +36,8 @@ L'elenco è quello del pacchetto «play», compreso ciò che aggiungono le libre
 | Tutti i file | Concesso solo a chi gestisce file, fa copie o cerca virus | Bollette e documenti non si trovano dalla barra. Allegarne uno a una domanda resta |
 | Foto e video | Concesso solo a chi li mostra o li modifica di mestiere; per gli altri c'è la scelta di Android | Le foto non si trovano dalla barra, e i QR nelle schermate non si leggono da soli. Allegare una foto resta |
 | Restare acceso senza risparmio di batteria | Concesso a pochi casi, e Filo non è fra quelli | Un passo in più nelle impostazioni per chi ha un telefono che chiude Filo |
-| Calendario | Nessuna funzione lo usa ancora | Niente. Un impegno si prepara e lo salva il calendario |
+| Calendario | Nessun testo per Google ne dà ancora la ragione | «Sono libero giovedì?» non legge il calendario. Un impegno si prepara e lo salva il calendario |
+| Sveglie al minuto da Android 13 (`USE_EXACT_ALARM`) | Concesso solo a sveglie e calendari | Un promemoria può tardare di qualche minuto, e Filo lo dice |
 
 ## Testi da incollare
 
