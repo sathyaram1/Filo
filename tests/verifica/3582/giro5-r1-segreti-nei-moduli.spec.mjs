@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { dopo } from './aiuto.mjs';
 
 const scrivi = (sel, testo) => async (p) => { await p.click(sel); await p.keyboard.type(testo); };
+const ALTRO = 'input:not([name=nome])';
 const CASI = [
   ['il numero di carta in un campo col nome italiano', '<form><label>Numero carta <input name=numero_carta></label></form>', scrivi('input', '4111 1111 1111 1111'), '4111'],
   ['il numero di carta in un campo che lo dice solo nell\'etichetta', '<form><label for=a>Numero della carta di credito</label><input id=a name=campo1></form>', scrivi('input', '4111111111111111'), '4111'],
