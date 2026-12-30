@@ -63,7 +63,15 @@
       return n.nodeType === Node.TEXT_NODE || /^(BR|SPAN|FONT|A|B|I|U|S|STRONG|EM)$/.test(n.nodeName);
     }
 
-    // Il salvataggio legge un blocco solo per volta: un elenco DENTRO un paragrafo, un titolo o una citazione, dove lo
+    function mettiInRiga() {
+      const sel = global.getSelection();
+      const { anchorNode, anchorOffset } = sel;
+      document.execCommand('formatBlock', false, 'P');
+      // Chromium lascia il cursore davanti al testo appena spostato.
+      if (anchorNode !== docEl && docEl.contains(anchorNode)) sel.collapse(anchorNode, anchorOffset);
+    }
+
+    // Il salvataggio legge un blocco solo per volta:un elenco DENTRO un paragrafo, un titolo o una citazione, dove lo
     // mette insertUnorderedList di Chromium, tornava testo. La riga già vuotata si sostituisce con l'elenco, in passi che
     // l'Annulla conosce (#2279, #2604).
     function apriElenco(cmd) {
