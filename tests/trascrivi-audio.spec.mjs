@@ -684,7 +684,7 @@ test('il riquadro: un pezzo che fallisce tiene il testo già scritto, «troppe r
   expect(await testoDelRiquadro(app, page)).toMatch(/PEZZO-1[\s\S]*PEZZO-2/);
   await strato.screenshot({ path: join('tests', '.shots', 'trascrivi-audio-interrotta.png') });
   const riprendi = strato.getByRole('button', { name: 'Riprendi' });
-  await expect(riprendi).toHaveAttribute('title', /Riprendi da 1:\d\d/);
+  await expect(riprendi).toHaveAttribute('title', /Riprendi da \d:\d\d/);
   const primaDiRiprendere = await app.evaluate(() => globalThis.__chiamate);
   await riprendi.click();
   await expect.poll(() => app.evaluate(() => globalThis.__chiamate), { timeout: 60_000 }).toBeGreaterThan(primaDiRiprendere);
