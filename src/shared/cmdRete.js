@@ -191,6 +191,18 @@
     return { urls, scaricati, accessori, posti };
   }
 
+  // Gli scaricamenti di Windows con certutil e bitsadmin: [{ url, file }]. Il file è la parola dopo l'indirizzo, e un
+  // indirizzo seguito da un altro è il nome dato al lavoro (`bitsadmin /transfer <nome> <indirizzo> <file>`).
+  function scaricoDiWindows(prog, testi) {
+    if (!(prog === 'certutil' ? testi.some((t) => /^[-/]urlcache$/i.test(t)) : prog === 'bitsadmin' && testi.some((t) => /^\/(?:transfer|addfile)$/i.test(t)))) return [];
+    const ops = testi.filter((t) => !/^[-/][A-Za-z]/.test(t) || SCHEMA.test(t));
+    return ops.flatMap((url, k) => {
+      if (!SCHEMA.test(url) || SCHEMA.test(ops[k + 1] || '')) return [];
+      const file = ops[k + 1] || (prog === 'certutil' ? nomeDaIndirizzo(url) : '');
+      return file ? [{ url, file }] : [];
+    });
+  }
+
   // ── di chi è ciò che arriva (#1908.2) ─────────────────────────────────────
   // I parametri dei programmi di PowerShell che scaricano. Con uno che non è qui non si sa quale parola sia l'indirizzo.
   const PS_WEB = {
