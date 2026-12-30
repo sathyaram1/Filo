@@ -326,6 +326,9 @@
   const CMC_ORDINE = ['0', '1', '2', '3', '4', '5', '6', '7+'];
   const COLORE_NOME = { W: 'Bianco', U: 'Blu', B: 'Nero', R: 'Rosso', G: 'Verde' };
 
+  // I gruppi di ogni vista, nel loro ordine. Quelli della vista per tag sono i tag del mazzo.
+  const GRUPPI = { tipo: TIPO_ORDINE, colore: COLORE_ORDINE, cmc: CMC_ORDINE };
+
   function tipoOf(card) {
     const t = String((card && card.typeLine) || '');
     // La parte davanti al «—» e PRIMA dello slash delle bifronte.
