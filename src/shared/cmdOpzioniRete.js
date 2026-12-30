@@ -151,10 +151,12 @@
     return base && tab.senza.has(base) ? { nome: base, no: true } : null;
   }
 
-  // Un nome accorciato che può essere di più opzioni: vale quella che esce dal computer, e il valore di un'opzione che non
-  // si conosce può essere un computer.
-  const accorciata = (T, nome) => {
-    const classi = [...T.lunghe].filter(([n]) => n.startsWith(nome)).map(([, c]) => c);
+  // Che cos'è il valore di un'opzione. Un nome accorciato che può essere di più opzioni: vale quella che esce dal computer,
+  // e il valore di un'opzione che non si conosce può essere un computer.
+  const classeDiRete = (prog, nome) => {
+    const { lunghe } = OPZIONI_RETE[prog];
+    if (lunghe.has(nome)) return lunghe.get(nome);
+    const classi = [...lunghe].filter(([n]) => n.startsWith(nome)).map(([, c]) => c);
     return classi.find((c) => c === 'testo' || c === 'sito') || classi.find((c) => c === 'nome') || classi[0] || 'nome';
   };
 
