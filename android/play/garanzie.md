@@ -33,7 +33,7 @@ I file sono sotto `android/app/src/main/kotlin/red/filo/app/`, tranne quelli che
 | Il testo di una pagina esce solo con una domanda su di lei | dati, informativa | `aree/browser/Risposta.kt` | `SullaPagina` |
 | Su banche, sanità, pagine con una password e in incognito Filo chiede prima di mandarlo | informativa | `aree/browser/Delicate.kt` | `chiedePrima` |
 | La riga delle pagine viste non arriva al modello | dati, informativa | `aree/browser/Ricordo.kt` | `soloQui = true` |
-| Di quelle pagine Filo tiene solo il titolo e l'indirizzo, e dell'incognito niente | informativa | `aree/browser/Pagina.kt` | `soloIlNome`, `ricordo == null` |
+| Di banche, sanità, posta, enti pubblici e pagine con una password Filo tiene solo il titolo e l'indirizzo, dell'incognito niente | informativa | `aree/browser/Pagina.kt` | `soloIlNome`, `ricordo == null` |
 | Per leggere un codice QR la fotocamera resta accesa due secondi al più | permessi, informativa | `aree/qr/Occhio.kt` | `ACCESA_AL_PIU = 2_000L` |
 | La lettura dei QR parte spenta | permessi | `comune/Partenze.kt` | `const val QR = false` |
 | La registrazione si cancella appena è testo | permessi, informativa | `aree/voce/AllaBarra.kt` | `buttaLAudio` |
