@@ -66,7 +66,7 @@ function normalizza(pezzi, { durataMax = MAX_DURATA_S } = {}) {
     if (!Number.isFinite(da)) return { frase: `Nella clip ${i + 1} «${String(daGrezzo ?? '').slice(0, 40)}» non è un tempo: scrivilo come 1:20 o 1:02:03.` };
     if (!Number.isFinite(a)) return { frase: `Nella clip ${i + 1} «${String(aGrezzo ?? '').slice(0, 40)}» non è un tempo: scrivilo come 1:20 o 1:02:03.` };
     if (a <= da) return { frase: `La clip ${i + 1} finisce prima di cominciare (da ${tempo(da)} a ${tempo(a)}).` };
-    if (a - da > MAX_DURATA_S) return { frase: `La clip ${i + 1} dura ${tempo(a - da)}: una clip arriva al massimo a ${tempo(MAX_DURATA_S)}.` };
+    if (a - da > durataMax) return { frase: `La clip ${i + 1} dura ${tempo(a - da)}: una clip arriva al massimo a ${tempo(durataMax)}.` };
     const titolo = String(p.titolo ?? p.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
     out.push({ da, a, titolo });
   }
