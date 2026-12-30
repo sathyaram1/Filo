@@ -1,6 +1,6 @@
 // #3848 giro 5 — la richiesta rifatta coi passi dell'utente, nell'app vera. Sola esplorazione.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput } from '../../helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, scrollConfirmToEnd, aspettaConfermaPronta } from '../../helpers/confirm.mjs';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
