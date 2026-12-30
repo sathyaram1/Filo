@@ -241,7 +241,27 @@
     const resto = opz[T.da] == null ? posizionali.slice(1) : posizionali;
     const da = String((opz[T.da] == null ? posizionali[0] : opz[T.da]) || '');
     const file = opz[T.file] || (T === PS_BITS ? resto[0] || nomeDaIndirizzo(da) : '');
-    return { url: certo ? indirizzoScritto(da) : '', file: typeof file === 'string' ? file : '' };
+    return { url: certo ? indirizzoScritto(da) : '', file: typeof file === 'string' ? file : '', proxy: [opz.proxy, opz.proxylist].filter(Boolean) };
+  }
+  // Chi risponde al posto del sito scritto nell'indirizzo: un proxy, chi scioglie il nome, il computer a cui ci si collega.
+  // Quello che arriva lo può scegliere lui, quindi serve il sì anche per lui. '' se non si legge.
+  const AL_POSTO = new Set(['proxy', 'preproxy', 'proxy1.0', 'socks4', 'socks4a', 'socks5', 'socks5-hostname', 'doh-url']);
+  const numerico = (a) => (/^[0-9a-f]*:[0-9a-f:.]*:[0-9a-f:.]*$/i.test(a) ? `[${a}]` : a);
+  function rispondono(prog, testi) {
+    const scritti = prog !== 'curl' && prog !== 'wget' ? scaricaPs(prog, testi).proxy : opzioniRete(prog, testi).opzioni.flatMap(({ nome, valore }) => {
+      if (!valore) return [];
+      if (AL_POSTO.has(nome)) return [valore];
+      if (nome === 'dns-servers') return valore.split(',').map(numerico);
+      if (/unix-socket$/.test(nome)) return [''];
+      if (nome === 'connect-to') {
+        const m = /^(?:\[[^\]]*\]|[^:]*):[^:]*:(\[[^\]]*\]|[^:]*):/.exec(valore);
+        return m ? [m[1]].filter(Boolean) : [''];
+      }
+      if (nome !== 'resolve' || valore.startsWith('-')) return [];
+      const m = /^\+?(?:\[[^\]]*\]|[^:]*):[^:]*:(.+)$/.exec(valore);
+      return m ? m[1].split(',').map(numerico) : [''];
+    });
+    return scritti.map((v) => (v ? indirizzoScritto(conSchema(String(v))) : ''));
   }
 
   // Quante righe fra virgolette si aprono, una dentro l'altra.
