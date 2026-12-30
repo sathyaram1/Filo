@@ -322,7 +322,7 @@
   const proxyNellAmbiente = (comando) => [...String(comando || '').replace(/[\\^`"']/g, '').matchAll(/(?:https?|all|ftp)[_.]proxy\s*=\s*([^\s;&|)]+)/gi)].map((m) => m[1]);
 
   Object.assign(P, {
-    proxyNellAmbiente, NOMI_RETE, GIT_RETE, PROGRAMMI_RETE, FILE_NEGLI_ALTRI, OPZIONI_RETE: { curl: CURL, wget: WGET }, nomeIntero, rigaDiWget, argomentiDiRete,
+    proxyNellAmbiente, NOMI_RETE, GIT_RETE, PROGRAMMI_RETE, FILE_NEGLI_ALTRI, OPZIONI_RETE, nomeIntero, rigaDiWget, argomentiDiRete,
     OPZIONI_CON_VALORE, valoreDiRete, opzioneDiRete, opzioniDiRete,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
