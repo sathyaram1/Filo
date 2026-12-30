@@ -66,7 +66,7 @@
       };
     }
     const disegnaFidati = lista(el('mgNatiLista'), (fb) => [{
-      testo: '🤝 Lascia non fidato', titolo: 'Esce da questo elenco e resta com’è', azione: () => lasciaNonFidato(fb),
+      testo: 'Lascia non fidato', verbo: 'ignore', titolo: 'Esce da questo elenco e resta com’è', azione: () => lasciaNonFidato(fb),
     }]);
     const disegnaIgnoti = lista(listaIgnoti);
 
