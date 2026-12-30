@@ -174,12 +174,59 @@
       rimaste += p.n;
       if (!persa) sopra += p.n;
     }
-    return !persa || sopra >= RESTA_SOPRA || (rimaste >= RESTA_TANTO && rimaste * 3 >= prima.reduce((n, p) => n + p.n, 0) * 2);
+    const tutte = prima.reduce((n, p) => n + p.n, 0);
+    // Il nome del sito in cima, uguale per tutti, non basta se della conversazione non è rimasto quasi niente.
+    return !persa || (sopra >= RESTA_SOPRA && rimaste * 2 >= tutte) || (rimaste >= RESTA_TANTO && rimaste * 3 >= tutte * 2);
   }
-  // La scritta più vicina al campo è quella di prima: due risposte aperte una alla volta hanno sopra quasi le stesse cose.
-  function stessoVicino(a, b) {
-    const [x, y] = [a, b].map((f) => (inScritte(f)[0] || []).at(-1)?.t);
-    return x === y;
+
+  // --- La stessa risposta? (#3377) ------------------------------------------------------------------------------------
+  // { righe, unico, blocco, testa, fra }: `righe` le scritte che c'erano già sopra la casella, dalla più lontana; `unico`
+  // quante delle più vicine servono perché di seguito compaiano una volta sola nella pagina (la barra «Mi piace,
+  // Rispondi» è uguale sotto ogni messaggio, il messaggio può esserlo); `blocco` le scritte nate con la casella, i
+  // messaggi di una conversazione appena aperta o l'intestazione del modulo, e `testa` la prima; `fra` quante caselle
+  // uguali ci sono dopo l'ultima scritta.
+  const RIGHE = 24;
+  const RIGA_LETTERE = 80;
+  // Una scritta senza l'ora né i numeri, che cambiano da sé; vuota se non resta niente.
+  const riga = (s) => inFila(s).filter((w) => !TEMPO.test(w)).join(' ').slice(-RIGA_LETTERE).trim();
+  function quanteUniche(righe, tutte) {
+    let posti = tutte.map((_, i) => i);
+    for (let n = 1; n <= Math.min(RIGHE, righe.length); n++) {
+      posti = posti.filter((i) => tutte[i - n + 1] === righe.at(-n));
+      if (posti.length <= 1) return n;
+    }
+    return Math.min(RIGHE, righe.length);
+  }
+  function rispostaPulita(r) {
+    if (!r || typeof r !== 'object' || !Array.isArray(r.righe) || !Array.isArray(r.blocco)) return null;
+    const righe = (l) => l.slice(-RIGHE).map(riga);
+    return { righe: righe(r.righe), unico: Math.min(RIGHE, intero(r.unico)), blocco: righe(r.blocco), testa: riga(r.testa), fra: intero(r.fra) };
+  }
+  function stessaCoda(a, b, n) {
+    for (let i = 1; i <= n; i++) if (a.at(-i) !== b.at(-i)) return false;
+    return true;
+  }
+  // Della conversazione è rimasto quasi tutto, dal nome in cima; i messaggi nuovi non contano.
+  function restaIlBlocco(r, ora) {
+    if (r.testa !== ora[0]) return false;
+    const quante = new Map();
+    for (const x of ora) quante.set(x, (quante.get(x) || 0) + 1);
+    let perse = 0;
+    for (const x of r.blocco) {
+      if (quante.get(x) > 0) quante.set(x, quante.get(x) - 1);
+      else perse += x.length;
+    }
+    return perse * 4 <= r.blocco.join('').length;
+  }
+  // `sola`: `b` è una casella nata con la pagina e senza gemelle. Può essere la conversazione che allora si era aperta con
+  // un clic.
+  function stessaRisposta(a, b, sola = false) {
+    if (a.fra !== b.fra) return false;
+    const quanto = (x) => Math.min(RIGHE, x.unico + x.blocco.length);
+    if (stessaCoda([...a.righe, ...a.blocco], [...b.righe, ...b.blocco], Math.max(quanto(a), quanto(b)))) return true;
+    if (!a.blocco.length) return false;
+    if (b.blocco.length) return stessaCoda(a.righe, b.righe, Math.max(a.unico, b.unico)) && restaIlBlocco(a, [b.testa, ...b.blocco.slice(b.blocco.length < RIGHE ? 1 : 0)]);
+    return sola && b.righe.some((x, i) => x === a.testa && stessaCoda(b.righe.slice(0, i), a.righe, a.unico) && restaIlBlocco(a, b.righe.slice(i)));
   }
   // Lo stesso contesto senza guardare numeri e segni: i blocchi di un documento hanno sopra tutti la stessa cosa.
   const stesseParole = (a, b) => inFila(a).join(' ') === inFila(b).join(' ');
