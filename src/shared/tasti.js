@@ -655,23 +655,34 @@
   }
 
   // Combinazioni che il sistema operativo intercetta prima di Filo: il menu Start, il cambio
-  // finestra o app, Spotlight, le istantanee dello schermo, l'uscita forzata, la sessione.
+  // finestra o app, Spotlight, le istantanee dello schermo, l'uscita forzata, la sessione. Con cosa fanno: lo dice il rifiuto.
+  const ISTANTANEA = 'fotografa lo schermo';
   const PRESI_DAL_SISTEMA = {
-    win32: ['Ctrl+Escape', 'Ctrl+Shift+Escape', 'Alt+Tab', 'Alt+Shift+Tab', 'Alt+Escape', 'Alt+F4',
-      'Ctrl+Alt+Delete'],
+    win32: [['Ctrl+Escape', 'apre il menu Start'], ['Ctrl+Shift+Escape', 'apre Gestione attività'],
+      ['Alt+Tab', 'cambia finestra'], ['Alt+Shift+Tab', 'cambia finestra'], ['Alt+Escape', 'cambia finestra'],
+      ['Ctrl+Alt+Tab', 'mostra le finestre aperte'], ['Ctrl+Alt+Shift+Tab', 'mostra le finestre aperte'],
+      ['Alt+F4', 'chiude la finestra'], ['Ctrl+Alt+Delete', 'apre le opzioni di sicurezza']],
     // F11 da solo mostra la scrivania.
-    darwin: ['Ctrl+Space', 'Ctrl+Alt+Space', 'Ctrl+Shift+3', 'Ctrl+Shift+4', 'Ctrl+Shift+5',
-      'Ctrl+Tab', 'Ctrl+Shift+Tab', 'Ctrl+Alt+Escape', 'Ctrl+Shift+Q', 'F11'],
-    linux: ['Alt+Tab', 'Alt+Shift+Tab', 'Alt+F4', 'Ctrl+Alt+Delete'],
+    darwin: [['Ctrl+Space', 'apre Spotlight'], ['Ctrl+Alt+Space', 'cerca nel Finder'],
+      ['Ctrl+Shift+3', ISTANTANEA], ['Ctrl+Shift+4', ISTANTANEA], ['Ctrl+Shift+5', ISTANTANEA],
+      ['Ctrl+Tab', 'cambia app'], ['Ctrl+Shift+Tab', 'cambia app'], ['Ctrl+`', 'cambia finestra'],
+      ['Ctrl+Alt+D', 'mostra e nasconde il Dock'], ['Ctrl+F5', 'accende VoiceOver, che legge lo schermo'],
+      ['Ctrl+Alt+Escape', 'apre l\'uscita forzata'], ['Ctrl+Shift+Q', 'esce dalla sessione'], ['F11', 'mostra la scrivania']],
+    linux: [['Alt+Tab', 'cambia finestra'], ['Alt+Shift+Tab', 'cambia finestra'], ['Alt+F4', 'chiude la finestra'],
+      ['Alt+F2', 'apre la finestra dei comandi'], ['Ctrl+Alt+T', 'apre il terminale'], ['Ctrl+Alt+Delete', 'esce dalla sessione']],
   };
-  function delSistema(accel, esplicita) {
-    const f = forma(accel);
-    if (!f) return false;
-    // Stamp lo cattura il sistema (istantanea dello schermo) con qualunque modificatore.
-    if (f.endsWith('|printscreen')) return true;
+  // Cosa fa il sistema con quella combinazione, '' se non è sua. `prende`: come si confronta con una voce dell'elenco.
+  function cosaFaIlSistema(prende, esplicita) {
     const lista = PRESI_DAL_SISTEMA[piattaforma(esplicita)] || PRESI_DAL_SISTEMA.linux;
-    return lista.some((a) => forma(a) === f);
+    return (lista.find(([a]) => prende(a)) || [])[1] || '';
   }
+  function presaDalSistema(accel, esplicita) {
+    const f = forma(accel);
+    if (!f) return '';
+    // Stamp lo cattura il sistema (istantanea dello schermo) con qualunque modificatore.
+    return f.endsWith('|printscreen') ? ISTANTANEA : cosaFaIlSistema((a) => forma(a) === f, esplicita);
+  }
+  function delSistema(accel, esplicita) { return !!presaDalSistema(accel, esplicita); }
 
   // ── Una scorciatoia scelta dall'utente: perché non partirebbe ─────────────
   // La regola comune a chi fa scegliere un tasto (i moduli dell'Editor, le quattro
