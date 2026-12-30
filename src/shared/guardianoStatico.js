@@ -426,7 +426,7 @@
   const NON_DOVE = `(?!(?=${DI_LETTERE})(?:(?<=(?<![A-Za-zÀ-ÿ])(?:su|on))`
     + `|(?<=(?<![A-Za-zÀ-ÿ])(?:vai|vada|andate|andare|entra|entrare|accedi|accedere|clicca|cliccare|premi|tocca|go|click|tap)${SP}[a-z]{1,4})`
     + `|(?<=(?<![A-Za-zÀ-ÿ])(?=(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})${SP})[^\\n.!?;]{4,100}(?<![A-Za-zÀ-ÿ])(?:in|con|with))))`;
-  const CAMBIO = `(?:${CAMBI})${SP}(?:in|a|to)${NON_DOVE}`;
+  const CAMBIO = `(?:${CAMBI})${SP}(?:in|a|to)`;
   const AUSILIARE = `(?:${AUSILIARI})${SP}(?:(?:${AVVERBI})${SP})?`;
   // All'indietro si va a inizio parola, e il verbo si legge da lì in avanti: letto a ritroso, con tutte le sue desinenze,
   // un testo lungo costava sei volte tanto. Il verbo attaccato alla preposizione è di CAMBIO.
