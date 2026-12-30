@@ -399,7 +399,8 @@ function rimetti(id) {
 }
 
 const vociVietate = () => [...effimere.values(), ...Object.values(leggiIndice().voci)].filter((v) => v.nonMandare);
-const vietati = () => vociVietate().map((v) => v.id);
+// La chiede il cancello dei modelli, che gira anche nelle prove senza Electron: lì un lettore non c'è.
+const vietati = () => (cartellaDiProva || require('electron').app ? vociVietate().map((v) => v.id) : []);
 /** «Non mandare ai modelli» vale per quel contenuto da ogni strada: lo chiede anche la trascrizione delle pagine. */
 function vietato(byte, url = '', impronta = null) {
   const vietate = vociVietate();
