@@ -570,9 +570,7 @@ jobs:
         run: |
           set -e
           mkdir -p "${RUNNER_TEMP}/allarme"
-          for F in release-platform-alarm build-alarm release-pagina release-impronte; do
-            git show "${GITHUB_SHA}:scripts/${F}.mjs" > "${RUNNER_TEMP}/allarme/${F}.mjs"
-          done
+          cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs "${RUNNER_TEMP}/allarme/"
           for ATTESA in 15 30 0; do
             if node "${RUNNER_TEMP}/allarme/release-platform-alarm.mjs"; then exit 0; fi
             if [ "$ATTESA" -gt 0 ]; then sleep "$ATTESA"; fi
