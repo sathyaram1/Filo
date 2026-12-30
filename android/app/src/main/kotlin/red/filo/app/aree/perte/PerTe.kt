@@ -118,7 +118,6 @@ object PerTe : Area {
         val filtro = servizi.aree.filtro ?: return emptyList()
         var quante: Double? = null
         var speso = 0L
-        val inizioMese = { LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }
         val impostazioni = servizi.impostazioni
         return listOf(VoceDiPagina(
             Posto.COSA_VEDE_FILO, TITOLO,
