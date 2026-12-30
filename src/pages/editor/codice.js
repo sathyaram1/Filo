@@ -150,6 +150,7 @@
     assente: 'La cartella del file non c\'è più.',
     grande: 'Il file è diventato più grande di quanto Filo salva.',
     ignoto: 'Il file non è più fra quelli aperti in Filo: riaprilo.',
+    archivio: 'Questo file sta dentro un archivio, che non cambia.',
   };
 
   // «Salvato» si legge un attimo e se ne va, «Non salvato» resta finché lo è.
