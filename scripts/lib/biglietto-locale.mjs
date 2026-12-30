@@ -811,7 +811,7 @@ export async function fineSessione({ input = {}, env = process.env, cwd = proces
 }
 
 /**
- * La scadenza (sessioni morte senza il gancio di fine): chiude i biglietti fermi da più di SCADENZA_MS e ne toglie i
+ * La scadenza: chiude i biglietti fermi da più di SCADENZA_MS e ne toglie i
  * file. Un biglietto che ha ancora un file vivo resta aperto, e se ne tolgono solo i file scaduti; restano sempre quello
  * della sessione e quello di chi l'ha lanciata. Al primo guasto del server si ferma: riprova la volta dopo.
  * @returns {Promise<{ chiusi: number, tolti: number, errori: string[] }>}
