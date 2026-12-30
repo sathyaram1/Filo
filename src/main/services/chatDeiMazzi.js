@@ -325,15 +325,6 @@ module.exports = function creaChatDeiMazzi(ctx) {
       const interrotta = globalThis.SN_CHAT_ERRORS?.rispostaInterrotta?.(finale && finale.finishReason);
       if (interrotta) reply = [reply, interrotta].filter(Boolean).join('\n');
 
-      if (signal.aborted) return fermata();
-      // Le modifiche al mazzo chieste nel turno si scrivono insieme alla fine, sul mazzo riletto: un turno fermato o
-      // caduto a metà non ne lascia nessuna (#792). Da qui un «Ferma» non toglie più la risposta.
-      let deckOut = null;
-      if (st.modifiche.length) {
-        volo.committing = true;
-        const saved = await Store().edit(deck.id, (fresh) => st.modifiche.reduce((d, f) => f(d), fresh));
-        if (saved) deckOut = saved;
-      }
       const L = st.lista;
       const sort = L ? L.sort : st.ordine;
       return {
