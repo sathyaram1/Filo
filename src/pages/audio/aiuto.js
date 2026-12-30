@@ -25,8 +25,25 @@
       S.nonMandare ? 'L\'utente ha chiesto di non mandare questo file ai modelli: il testo qui non c\'è.'
         : P.frasi().length ? `Trascrizione${S.testo.completo ? '' : ' (non finita)'}:\n${L.testoDi(P.frasi(), { minuti: true })}`
           : P.corso() ? 'La trascrizione è in corso.' : 'Non è ancora trascritto.',
+      coda(),
     ].filter(Boolean).join('\n');
   }
+
+  // I brani della cartella servono a chi vuole saltarne o spostarne uno; con un parlato la coda non c'è.
+  function coda() {
+    const c = P.coda();
+    if (!c || c.brani.length < 2 || P.tipo() === 'parlato') return '';
+    const altri = c.brani.length - CODA_MAX;
+    return [`Coda (${c.scelte.registrazioni ? 'registrazioni incluse' : 'le registrazioni si saltano'}):`,
+      ...c.brani.slice(0, CODA_MAX).map((n) => `- ${L.senzaEstensione(n)}${n === c.qui ? ' (è questo)' : ''}${c.scelte.salta.includes(n) ? ' (saltato sempre)' : ''}`),
+      altri > 0 ? `e altri ${altri} che qui non vedi` : ''].filter(Boolean).join('\n');
+  }
+  const brano = (nome) => {
+    const c = P.coda();
+    const n = String(nome || '').trim().toLowerCase();
+    if (!c) return null;
+    return n ? c.brani.find((x) => x.toLowerCase() === n || L.senzaEstensione(x).toLowerCase() === n) || null : c.qui;
+  };
 
   const OP = {
     vai: (a) => { const t = L.secondi(a.a); if (t === null) return false; P.fai.vai(t); P.fai.play(); return true; },
