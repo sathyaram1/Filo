@@ -2,8 +2,8 @@ package red.filo.app.aree.impegni
 
 import kotlinx.coroutines.flow.first
 import org.json.JSONObject
-import red.filo.app.comune.RIFIUTI
 import red.filo.app.comune.archivio.RigaImpegno
+import red.filo.app.comune.archivio.RigaScelta.Companion.RIFIUTI
 import red.filo.app.comune.contratti.Anteprima
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Costo
