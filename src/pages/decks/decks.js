@@ -2706,6 +2706,17 @@
       ], { valori: true });
     });
 
+    // Ctrl/Cmd+Z annulla l'ultima modifica del mazzo e con Maiusc la rifà (#977). In un campo che ha del testo la
+    // scorciatoia resta del testo.
+    document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || !current || $('screenBuilder').hidden) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || String(e.key).toLowerCase() !== 'z') return;
+      if (e.target.matches?.('input, textarea') && (e.target.id !== 'chatInput' || e.target.value)) return;
+      if (document.querySelector('.dk-io-overlay')) return;
+      e.preventDefault();
+      if (!e.repeat) annullaModifica({ verso: e.shiftKey ? 'rifai' : 'annulla', racconta: true });
+    });
+
     window.addEventListener('hashchange', route);
 
     // La finestra che si rimpicciolisce deve ri-adattare le larghezze: con misure salvate più
