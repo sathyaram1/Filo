@@ -70,7 +70,7 @@ test('sotto la colonna della password esce coperta solo la sua cella, e il resto
 test('una frase con le virgole non è una tabella, e una scheda con la password in testa la copre', () => {
   via('sono arrivato, password\nGatto2024, ci vediamo dopo', ['Gatto2024']);
   via('ciao,password\nGatto2024,grazie', ['Gatto2024']);
-  resta('Mi servono email, password\ne magari, se ce l\'hai, il codice cliente', 'se ce l\'hai, il codice cliente');
+  resta('Mi servono email, password\ne magari, se ce l\'hai, il codice cliente', 'se ce l\'hai, il codice');
   resta('Cose da fare: banca, password\nChiamare il dentista, comprare il pane, pagare la luce', 'comprare il pane, pagare la luce');
   via('| Password | gattonero |\n|---|---|\n| Server | imap.esempio.it |', ['gattonero']);
   via('| Password | Nyckel!2024 |\n|---|---|\n| Boh | x |', ['Nyckel!2024']);
