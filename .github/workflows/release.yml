@@ -618,11 +618,6 @@ jobs:
           COMMIT: ${{ needs.release.outputs.sha }}
         shell: bash
         run: |
-          VERDI=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/suite.yml/runs?head_sha=${COMMIT}&status=success&per_page=1" --jq '.total_count')
-          if [ "${VERDI:-0}" != "0" ]; then
-            echo "La suite di ${COMMIT:0:10} e' gia' verde: la versione e' uscita segnata."
-            exit 0
-          fi
           gh workflow run suite.yml --repo "${GITHUB_REPOSITORY}" --ref main -f commit="${COMMIT}"
           echo "Chiesta la suite completa su ${COMMIT:0:10}: se e' verde, la versione si segna stabile."
 
