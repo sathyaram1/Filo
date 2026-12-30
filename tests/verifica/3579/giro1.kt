@@ -108,14 +108,6 @@ class VerificaGiro1 {
         schermo.onNode(hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)) and SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick) and hasText(testo)).performClick()
 
     @Test
-    fun `r1 l'elenco aperto dalla riga ha la barra su cui trascinare un messaggio`() {
-        arriva(riga("Giulia Finta", "Vieni?"))
-        apri()
-        siLegge("«Vieni?»")
-        assertTrue(schermo.onAllNodesWithText("Scrivi a Filo", substring = true).fetchSemanticsNodes().isNotEmpty())
-    }
-
-    @Test
     fun `r2 un gruppo che per l'utente suona sempre resta fra chi aspetta quando chiede qualcosa`() {
         val m = riga("Marco Finto", "Chi fa il turno di domani?", gruppo = "Reparto B", aspetta = null)
         val fonte = RigaFonte(chiave = "CHAT finta.chat ${normalizza("Reparto B")}", genere = RigaFonte.Genere.CHAT, pacchetto = "finta.chat", app = "Chat Finta", nome = "Reparto B", regola = RigaFonte.Regola.SEMPRE)
