@@ -265,7 +265,7 @@ internal class Compito(
             val chieste = mutableListOf<Pezzo.VuoleAzione>()
             var errore: ErroreModello? = null
             var speso = 0L
-            servizi.modello.chiedi(Richiesta(perIlModello(), ISTRUZIONI_DEL_COMPITO, STRUMENTI, servizi.impostazioni.leggi(BrowserAzioni.MODELLO), BrowserAzioni.PERCHE)).collect {
+            servizi.modello.chiedi(Richiesta(perIlModello(), ISTRUZIONI_DEL_COMPITO, STRUMENTI, servizi.impostazioni.leggi(BrowserAzioni.MODELLO), RigaSpesa.DEI_SITI)).collect {
                 when (it) {
                     is Pezzo.Testo -> testo.append(it.testo)
                     is Pezzo.VuoleAzione -> chieste += it
