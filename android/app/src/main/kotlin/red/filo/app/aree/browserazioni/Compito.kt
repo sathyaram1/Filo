@@ -117,8 +117,8 @@ internal class Compito(
         if (libera?.complete(parole) == true) return null
         val aperta = domanda != null
         aggiunte += if (aperta && !soloTocco) "Davanti all'ultima domanda di Filo l'utente non ha toccato «Sì»: ha scritto «$parole». Se è un sì rifai lo stesso passo: Filo glielo richiede, e vale solo il tocco." else "L'utente aggiunge: $parole"
-        if (aperta && soloTocco) return "Prima serve il suo tocco su «Sì» o «No», sotto i passi: ciò che ha scritto lo leggo dopo. Se invece vuole un'altra cosa, comincia da capo con ciò che ha detto adesso"
         interrotto++
+        if (aperta && soloTocco) return "Prima serve il suo tocco su «Sì» o «No», sotto i passi: ciò che ha scritto lo leggo dopo. Se invece vuole un'altra cosa, comincia da capo con ciò che ha detto adesso"
         tocco?.complete(false)
         riprendi()
         return null
