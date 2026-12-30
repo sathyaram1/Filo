@@ -14,7 +14,7 @@ delete process.env.FILO_SA_KEY;
 delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
 delete process.env.FILO_FEEDBACK_PRIVKEY;
 
-const { publishPublicView } = await import('../../scripts/publish-public-view.mjs');
+const { publishPublicView, righeDelPiano } = await import('../../scripts/publish-public-view.mjs');
 const FB = globalThis.SN_FEEDBACK;
 
 const TETTO = FB.LIST_PAGE_SIZE;
