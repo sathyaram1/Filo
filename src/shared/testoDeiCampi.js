@@ -241,8 +241,8 @@
   const numeroLungo = (s) => /\d{4,}/.test(String(s == null ? '' : s));
 
   // { tag: 'input'|'textarea'|'editor', tipo, id, nome, etichetta, ordine, contesto, sola, livelli }; null se non descrive
-  // un campo di testo. Senza `sola` e senza contesto è un testo tenuto prima che esistessero. `livelli`, di un editor, è
-  // il contesto diviso per riquadro, dal più interno.
+  // un campo di testo. Senza `sola` e senza contesto è un testo tenuto prima che esistessero. `livelli` è il contesto
+  // diviso per riquadro, dal più interno; `risposta` vedi stessaRisposta.
   function firmaPulita(f) {
     if (!f || typeof f !== 'object') return null;
     const tag = String(f.tag || '').toLowerCase();
