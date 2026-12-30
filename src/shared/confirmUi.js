@@ -731,6 +731,7 @@
         else if (!troppoPresto(e)) done(true);
       };
       input.addEventListener('input', aggiorna);
+      if (campo) campo.addEventListener('input', aggiorna);
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); premi(e); }
       });
