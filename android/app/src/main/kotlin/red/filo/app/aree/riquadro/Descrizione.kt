@@ -102,9 +102,9 @@ private fun parte(p: JSONObject): Parte {
             Cosa.Conto(verso, p.testo("nome", 60, "il nome del conto alla rovescia"))
         }
         "quotazione" -> {
-            val (di, in_) = p.optString("di").trim().uppercase() to p.optString("in").trim().uppercase().ifEmpty { "EUR" }
-            if (in_ !in VALUTE || di !in VALUTE && di !in CRIPTO || di == in_) throw Rifiuto("Non conosco la quotazione di ${di.pulito().take(20)}")
-            Cosa.Quotazione(di, in_)
+            val (di, valuta) = p.optString("di").trim().uppercase() to p.optString("in").trim().uppercase().ifEmpty { "EUR" }
+            if (valuta !in VALUTE || di !in VALUTE && di !in CRIPTO || di == valuta) throw Rifiuto("Non conosco la quotazione di ${di.pulito().take(20)}")
+            Cosa.Quotazione(di, valuta)
         }
         "testo" -> Cosa.Testo(p.testo("testo", TESTO_MASSIMO, "il testo").ifEmpty { throw Rifiuto("Il testo è vuoto") })
         "passi" -> {
