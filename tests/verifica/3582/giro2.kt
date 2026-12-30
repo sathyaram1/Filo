@@ -97,9 +97,7 @@ class VerificaGiro2 {
     private fun testi() = schermo.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().mapNotNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }?.take(90) }
 
     private fun scrivi(frase: String) {
-        barra.performClick()
-        barra.performTextClearance()
-        barra.performTextInput(frase)
+        schermo.runOnUiThread { servizi.bozza.scrivi(frase) }
         gira()
     }
 
