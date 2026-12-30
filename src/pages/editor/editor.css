@@ -248,6 +248,7 @@ html[data-filo-foto] .ed-topbar, html[data-filo-foto] .ed-toasts { right: calc(6
   max-width: 460px;
   max-height: 80vh;
   overflow-y: auto;
+  outline: none;
 }
 .ed-overlay-box h3 { margin: 0 0 14px; font-size: 16px; }
 .ed-stat-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--sn-border); font-size: 14px; }
