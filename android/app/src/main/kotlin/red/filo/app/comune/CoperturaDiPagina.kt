@@ -144,6 +144,8 @@ private val NUMERO = Regex("\\p{Nd}(?:[ \\-]?\\p{Nd}){3,7}")
 private val DA_SOLO = Regex("$NUMERO|(?=\\S*\\p{Nd})(?:\\p{Lu}{1,3}-)?[\\p{L}\\p{Nd}]{5,12}|(?=.*\\p{Nd})[\\p{Lu}\\p{Nd}]{2,6}(?:[ \\-][\\p{Lu}\\p{Nd}]{2,6}){1,5}")
 
 private val LA_DICE = Regex("[^:=.?!\\u0001]{0,40}?(?:[:=]|\\s(?:e'?|is)\\s)\\s*[\"'«“]*([^\\s,;\"»”]{3,})")
+/** «Password provvisoria», e poi a capo la password. */
+private val IN_SOSPESO = Regex("[\\p{L}\\s]{0,30}:?\\s*")
 private val ATTACCATA = Regex("(?:\\s+(?:del\\s+|per\\s+il\\s+)?wi-?fi)?\\s+[\"'«“]*([^\\s,;\"»”]{6,})")
 
 /** Le parole che riaprono un portafoglio: da dodici a ventiquattro, corte e senza una virgola. */
