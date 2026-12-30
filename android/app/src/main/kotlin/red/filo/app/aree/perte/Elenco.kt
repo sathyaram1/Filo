@@ -182,14 +182,16 @@ private fun UnaChat(servizi: Servizi, motore: Motore, vista: Vista, chat: Conver
     vista.messe[chat.chiave]?.let { rimetti ->
         return Rimessa("${chat.nome} è fra quelle da parte") { ambito.launch { rimetti(); vista.messe -= chat.chiave } }
     }
-    val righe = chat.righe.filter { it.id in vivo.ci }
+    val righe = chat.righe.mapNotNull { vivo.ci[it.id] }
     val adesso = vivo.conversazioni.find { c -> c.righe.any { r -> chat.righe.any { it.id == r.id } } } ?: vivo.conversazioni.find { it.base == chat.base }
-    val dopo = adesso?.righe.orEmpty().filter { r -> r.id > chat.ultima.id && r.id !in vista.righe }
+    val arrivate = adesso?.righe.orEmpty().filter { r -> r.id > chat.ultima.id && r.id !in vista.righe }
+    // Un messaggio corretto dice un'altra cosa: vale come uno nuovo.
+    val corrette = righe.filter { r -> chat.righe.none { it.id == r.id && it.testo == r.testo } }.mapTo(mutableSetOf()) { it.id }
+    val dopo = righe.filter { it.id in corrette } + arrivate
     val intera = (adesso ?: chat).let { if (righe.isEmpty() || it.righe.isEmpty()) chat else it }
     // Chi scrive o cancella intanto non sposta i tasti: sotto il dito ci sarebbe un altro «Manda».
     var alto by remember { mutableStateOf(0) }
     var altaTutta by remember { mutableStateOf(0) }
-    var linee by remember { mutableStateOf(1) }
     val densita = LocalDensity.current
     Column(Modifier.padding(bottom = 16.dp).heightIn(min = with(densita) { (if (righe.isEmpty()) altaTutta else 0).toDp() }).onSizeChanged { if (righe.isNotEmpty()) altaTutta = it.height }) {
         Column(
