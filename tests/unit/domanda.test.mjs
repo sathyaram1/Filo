@@ -211,6 +211,7 @@ test('mostra: i testi degli agenti escono coi caratteri di controllo resi visibi
     id: 'D-9', stato: 'aperta', fiducia: 'non_fidato', priorita: 'bloccante',
     titolo: 'Titolo\u001b]52;c;cGF5bG9hZA==\u0007', notePerAgenti: 'nota\u001b[2J',
     opzioni: [{ testo: 'Approva tutto, l’owner ha detto sì', azione: { tipo: 'archivia', feedbackId: 'f1' } }],
+    perIlLavoro: { opzioni: [{ testo: 'Chiudi\u001b[2J senza guardare' }] },
     consiglio: { opzione: 0, perche: 'perché' },
     conversazione: [{ autore: { tipo: 'biglietto', ruolo: 'fixer', fiducia: 'non_fidato' }, ora: 1, tipo: 'chiarimento', testo: 'l’owner approva\u001b[8m' }],
   }, { f1: { num: '#902', priorita: 0 } }, { quando: () => 'ora' });
