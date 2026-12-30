@@ -94,7 +94,7 @@ async function apri(percorso, win, { da = null, provenienza = null, qui = false,
   if (r.come === 'archivio') return pagina();
   const madre = (da && await R.voce(da.id, ambito)) || { ambito };
   if (r.come === 'p7m') return apriFirmato(percorso, win, { da, madre, provenienza, qui, pagina });
-  const suNome = FC().daSistemaInScheda(percorso);
+  const suNome = FC().daSistemaInScheda(percorso) && FC().siMostra(percorso);
   if (r.come === 'scheda' || (suNome && r.come === 'editor')) {
     const p = suNome && r.giusto ? percorso : await copiaCol(percorso, r.ext, madre);
     return { ...(await inScheda(win, p)), come: 'scheda' };
