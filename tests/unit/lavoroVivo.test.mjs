@@ -396,7 +396,8 @@ test('il rilascio di un worker aspetta i suoi sotto-agenti in sottofondo', async
     const r = await rilascio(vivo);
     assert.equal(r.code, USCITA_LAVORO_VIVO, r.se);
     assert.match(r.se, /LAVORO VIVO.*sotto-agente Explore «scettico» al lavoro/);
-    assert.match(r.se, /un sotto-agente con lo strumento TaskStop/);
+    // Fermato con TaskStop, un figlio resta senza `finished` e blocca il rilascio fino alla soglia (#2304.2).
+    assert.match(r.se, /a un sotto-agente chiedi con SendMessage di chiudere subito/);
     assert.ok(!chiamate.some((u) => u.endsWith('/routineRelease')));
     const ok = await rilascio(chiuso);
     assert.equal(ok.code, 0, ok.se);
