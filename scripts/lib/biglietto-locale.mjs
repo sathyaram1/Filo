@@ -180,8 +180,10 @@ async function segnaInCoda(coda, consegna, motivo, { env, cwd, deps = {}, nowMs 
     try { annotaInCoda(coda, b, m, nowMs, { radici, letti }); } catch (_) { aggiunta = m; }
     const r = await consegna(b, { deps, nowMs, aggiunta, cosa: { radici, letti } });
     // Il server ha letto le radici di ciò che si è letto, e sono tutte fidate: niente da sporcare.
-    if (!r.errore && r.pulito) out.puliti = (out.puliti || 0) + 1;
-    else if (!r.errore) out.fatti += 1;
+    if (!r.errore && r.pulito) {
+      out.puliti = (out.puliti || 0) + 1;
+      if (r.esterne) out.esterne = (out.esterne || 0) + 1;
+    } else if (!r.errore) out.fatti += 1;
     else {
       out.errori.push(r.errore);
       if (r.restano) inAttesa += 1;
