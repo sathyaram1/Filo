@@ -978,7 +978,7 @@
   global.SN_ESITO = {
     ripartenza,
     daRaccontare,
-    esitoAzione, senzaEffetto, nomiFatti, successa, partita, trascrittaAMeta: aMeta, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
+    esitoAzione, senzaEffetto, nomiFatti, successa, partita, trascrittaAMeta: aMeta, testoTrascritto, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
     perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, conBottone, siRisponde, idConferma, firmaRidisegno, domandaDi, mostratiDi, soloNo,
     unisciDopo, rispostaDelTurno, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MAX_RIGA, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };
