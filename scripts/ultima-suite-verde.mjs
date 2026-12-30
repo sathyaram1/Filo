@@ -148,7 +148,7 @@ export function testoRilascioFermo({ tag, oreDallUltima, commitDopoTag, verde, c
   righe.push(
     '',
     'Cosa fare: apri le corse rosse qui sopra, capisci quali rossi si ripetono e correggili finché un commit di main non torna verde. Ogni corsa rossa delle prove importanti su main ha già aperto il suo feedback, anche quando il rosso sono gli unit test su Windows: parti da quelli.',
-    'Dalla cloud registro e allegati di una corsa non si scaricano: i suoi rossi stanno nelle annotazioni del lavoro, che si leggono con l\'API (gh api repos/<repo>/actions/runs/<corsa>/jobs, poi gh api repos/<repo>/check-runs/<id del lavoro>/annotations).',
+    'I rossi di una corsa stanno nelle annotazioni dei suoi lavori, che dalla cloud si leggono con l\'API (gh api repos/<repo>/actions/runs/<corsa>/jobs, poi gh api repos/<repo>/check-runs/<id del lavoro>/annotations); il registro intero di un lavoro lo stampa gh api repos/<repo>/actions/jobs/<id del lavoro>/logs. Gli allegati dalla cloud non si scaricano.',
   );
   if (esecuzione) righe.push('', `Registro di questa esecuzione: ${esecuzione}`);
   return { titolo: `Pubblicazione ferma${tag ? ` alla ${tag}` : ''} da ${giorni} giorni: nessun commit di main con le prove importanti verdi`, testo: righe.join('\n') };
