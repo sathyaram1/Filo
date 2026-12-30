@@ -19,7 +19,7 @@
     { base: ' 1234567890ß ü+#öä<,.-', shift: '°!"§$%&/()=?  *\'  >;:_',
       altgr: { Digit2: '²', Digit3: '³', Digit7: '{', Digit8: '[', Digit9: ']', Digit0: '}', Minus: '\\', BracketRight: '~',
         IntlBackslash: '|', KeyQ: '@', KeyE: '€', KeyM: 'µ' } },
-    { base: '²&é"\'(-è_çà)= $*mù<;:!', shift: ' 1234567890°+ £µ %>?./',
+    { base: '²&é"\'(-è_çà)= $*mù<;:!', shift: ' 1234567890°+ £µ %>?.§',
       altgr: { Digit2: MORTO, Digit3: '#', Digit4: '{', Digit5: '[', Digit6: '|', Digit7: MORTO, Digit8: '\\', Digit9: '^', Digit0: '@',
         Minus: ']', Equal: '}', BracketRight: '¤', KeyE: '€' } },
     { base: 'º1234567890\'¡ +çñ <,.-', shift: 'ª!"·$%&/()=?¿ *   >;:_',
