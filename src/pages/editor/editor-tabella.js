@@ -62,6 +62,7 @@
       // L'a capo in fondo a un blocco non si vede: tenuto, una riga vuota diventava due.
       if (x.lastChild && x.lastChild.nodeName === 'BR') x.lastChild.remove();
       if (x.previousSibling) x.before(document.createElement('br'));
+      if (x.nextSibling && !/^(P|DIV)$/.test(x.nextSibling.nodeName)) x.after(document.createElement('br'));
     });
     const dentro = inlineToPM(copia, []);
     if (dentro.length && dentro[dentro.length - 1].type === 'hardBreak') dentro.pop();
