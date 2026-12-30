@@ -45,9 +45,10 @@ const PAROLE_NELLA_LUNGA = /finta|prova|example/;
 const TROPPO_CORTA = /^(?:sk-(?:or-v1-|ant-api\d\d-|proj-)?.{0,31}|AIza.{0,34})$/;
 const FILE_CHIARE = ['0123456789abcdefghijklmnopqrstuvwxyz', '1234567890'];
 
-const guardiano = () => {
-  if (!globalThis.SN_GUARDIANO_STATICO) createRequire(import.meta.url)('../../src/shared/guardianoStatico.js');
-  return globalThis.SN_GUARDIANO_STATICO;
+// Caricato quando serve, non in testa: rotto a metà modifica, il biglietto si cerca lo stesso.
+const elencoForme = () => {
+  if (!globalThis.SN_FORME_CHIAVE) createRequire(import.meta.url)('../../src/shared/formeChiave.js');
+  return globalThis.SN_FORME_CHIAVE;
 };
 
 /** Una chiave scritta per una prova: lo dicono una parola, sei caratteri in fila o la misura. Una vera ci cade 1 volta su migliaia. PURA. */
