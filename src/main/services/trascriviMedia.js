@@ -509,7 +509,7 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
 
 const quanto = (ms) => (ms >= 60000 ? `${Math.round(ms / 60000)} minuti` : `${Math.round(ms / 1000)} secondi`);
 
-async function dallaRete(url, fermo, sorveglianza, niente) {
+async function dallaRete(url, fermo, sorveglianza, niente, avanza) {
   const scarica = (u) => sorveglianza.entro(_dip.scarica(u, { headers: { accept: 'audio/*,video/*,*/*;q=0.8' }, signal: sorveglianza.signal }));
   let res;
   try { res = await scarica(url); } catch (e) {
