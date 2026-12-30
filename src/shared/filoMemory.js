@@ -176,27 +176,23 @@
 
   // Toglie una riga dalla memoria senza buttarla: finisce fra le nascoste del quaderno, con le sue fonti, e da lì si
   // rimette o si cancella per sempre. Il prompt non la vede più dal messaggio dopo. Torna l'id della nascosta, o null.
-  // `fonti`: come per editLine, per ritrovare la riga sotto un campo rimasto aperto mentre il riordino la spostava.
+  // `fonti`: gli eventi che chi chiama mostrava per la riga (doveSta).
   async function hideLine(via, { fonti = [] } = {}) {
     const ora = new Date().toISOString();
     if (via && via.lezione && typeof via.lezione === 'object') return (await hideLesson(via.lezione, { fonti }))[0] || null;
     if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
+      const dove = await doveSta(via, fonti);
+      if (!dove) return null;
+      const { modulo } = dove;
       const mem = await getMemory();
-      const testo = typeof mem[via.modulo] === 'string' ? mem[via.modulo] : null;
-      if (!via.riga.trim()) return null;
-      const righe = testo == null ? [] : testo.split(/\r?\n/);
-      const i = righe.findIndex((r) => r.trim() === via.riga.trim());
-      if (i < 0) {
-        const e = await erede(via.riga, fonti);
-        return e ? hideLine(e) : null;
-      }
-      const [tolta] = righe.splice(i, 1);
-      await setMemory({ ...mem, [via.modulo]: righe.join('\n').trim() });
+      const righe = mem[modulo].split(/\r?\n/);
+      const [tolta] = righe.splice(righe.findIndex((r) => r.trim() === dove.riga), 1);
+      await setMemory({ ...mem, [modulo]: righe.join('\n').trim() });
       const meta = await getFonti();
-      const m = Q() ? Q().metaDi(meta, via.modulo, tolta) : null;
-      if (m) meta.righe[via.modulo] = meta.righe[via.modulo].filter((x) => x !== m);
+      const m = Q() ? Q().metaDi(meta, modulo, tolta) : null;
+      if (m) meta.righe[modulo] = meta.righe[modulo].filter((x) => x !== m);
       const n = {
-        id: uuid(), testo: tolta.trim(), modulo: via.modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora,
+        id: uuid(), testo: tolta.trim(), modulo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, tolta: ora,
         ...(m && m.lezioni ? { lezioni: m.lezioni } : {}), ...(m && m.pezzi ? { pezzi: m.pezzi } : {}),
       };
       meta.nascoste.push(n);
@@ -207,11 +203,12 @@
   }
 
   // Che riga è e quando è nata, per i contatori (#1467): il modulo e la data, mai il testo.
-  async function descriviRiga(via) {
+  async function descriviRiga(via, { fonti = [] } = {}) {
     if (via && via.lezione && typeof via.lezione === 'object') return { modulo: '', lezione: true, nata: via.lezione.ts || null };
     if (!via || typeof via.modulo !== 'string' || typeof via.riga !== 'string') return null;
-    const m = Q() ? Q().metaDi(await getFonti(), via.modulo, via.riga) : null;
-    return { modulo: via.modulo, lezione: false, nata: (m && m.nata) || null };
+    const { modulo, riga } = await doveSta(via, fonti) || via;
+    const m = Q() ? Q().metaDi(await getFonti(), modulo, riga) : null;
+    return { modulo, lezione: false, nata: (m && m.nata) || null };
   }
   async function descriviNascosta(id) {
     const n = (await getFonti()).nascoste.find((x) => x.id === id);
@@ -251,6 +248,23 @@
       : meta.nascoste.filter((x) => x !== n);
     await setFonti(meta);
     return true;
+  }
+
+  // Dove sta adesso la riga vista in `via`: chi l'ha mostrata può non sapere ancora che il riordino l'ha spostata in un
+  // altro argomento (#3202). La stessa riga altrove, se è una sola; se no l'erede dalle fonti. → { modulo, riga } o null.
+  async function doveSta(via, fonti = []) {
+    const cercata = via.riga.trim();
+    if (!cercata) return null;
+    const norma = (r) => (Q() ? Q().norma(r) : r);
+    const uguali = [];
+    for (const [modulo, v] of Object.entries(await getMemory())) {
+      if (typeof v !== 'string') continue;
+      for (const riga of v.split(/\r?\n/).map((r) => r.trim())) {
+        if (modulo === via.modulo && riga === cercata) return { modulo, riga };
+        if (riga === cercata || (norma(riga) && norma(riga) === norma(cercata))) uguali.push({ modulo, riga });
+      }
+    }
+    return uguali.length === 1 ? uguali[0] : erede(cercata, fonti);
   }
 
   // La riga che il compattatore ha appena fatto da una lezione o da una riga sotto un campo ancora aperto: stesse fonti
@@ -365,7 +379,7 @@
 
   // La correzione dell'utente prende il posto della riga e tiene le sue fonti: vale dal messaggio dopo, e il riordino
   // la sposta com'è. `testo` arriva già controllato (tetto e caratteri, SN_PREF.lezioneDaAzione).
-  // `fonti`: gli eventi che il quaderno mostrava per la riga, per ritrovarla se nel frattempo è stata riordinata.
+  // `fonti`: gli eventi che il quaderno mostrava per la riga (doveSta).
   async function editLine(via, testo, { fonti = [] } = {}) {
     const nuovo = String(testo || '').trim();
     if (!nuovo || /[\r\n]/.test(nuovo)) return false;
@@ -376,34 +390,31 @@
       return dove ? editLine({ modulo: dove.modulo, riga: dove.riga }, nuovo) : false;
     }
     if (via && typeof via.modulo === 'string' && typeof via.riga === 'string') {
+      const dove = await doveSta(via, fonti);
+      if (!dove) return false;
+      const { modulo } = dove;
       const mem = await getMemory();
-      const testoMod = typeof mem[via.modulo] === 'string' ? mem[via.modulo] : null;
-      if (testoMod == null) return false;
-      const righe = testoMod.split(/\r?\n/);
-      const i = righe.findIndex((r) => r.trim() === via.riga.trim());
-      if (i < 0) {
-        const e = await erede(via.riga, fonti);
-        return e ? editLine(e, nuovo) : false;
-      }
+      const righe = mem[modulo].split(/\r?\n/);
+      const i = righe.findIndex((r) => r.trim() === dove.riga);
       const meta = await getFonti();
-      const m = Q() ? Q().metaDi(meta, via.modulo, via.riga) : null;
-      const lista = (meta.righe[via.modulo] || []).filter((x) => x !== m);
+      const m = Q() ? Q().metaDi(meta, modulo, dove.riga) : null;
+      const lista = (meta.righe[modulo] || []).filter((x) => x !== m);
       // Corretta in una riga che c'è già: ne resta una, con le fonti di tutte e due (due righe uguali il quaderno non
       // le sa distinguere).
       const doppia = righe.findIndex((r, j) => j !== i && Q().norma(r) && Q().norma(r) === Q().norma(nuovo));
       let riga;
       if (doppia >= 0) {
-        const altra = Q().metaDi(meta, via.modulo, righe[doppia]);
+        const altra = Q().metaDi(meta, modulo, righe[doppia]);
         const nate = [altra && altra.nata, m && m.nata].filter(Boolean).sort();
         riga = { testo: righe[doppia].trim(), fonti: Q().unisci(altra ? altra.fonti : [], m ? m.fonti : []), nata: nate[0] || null, corretta: ora };
         righe.splice(i, 1);
-        meta.righe[via.modulo] = [...lista.filter((x) => x !== altra), riga];
+        meta.righe[modulo] = [...lista.filter((x) => x !== altra), riga];
       } else {
         righe[i] = nuovo;
         riga = { testo: nuovo, fonti: m ? m.fonti : [], nata: m ? m.nata : null, corretta: ora };
-        meta.righe[via.modulo] = [...lista, riga];
+        meta.righe[modulo] = [...lista, riga];
       }
-      await setMemory({ ...mem, [via.modulo]: righe.join('\n').trim() });
+      await setMemory({ ...mem, [modulo]: righe.join('\n').trim() });
       await setFonti(toccata(meta));
       return true;
     }
