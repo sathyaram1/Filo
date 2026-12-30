@@ -827,10 +827,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALLARME: ${{ runner.temp }}/allarme/scripts
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
         shell: bash
         run: |
           set -e
-          ELENCO=$(gh release view "${{ steps.bersaglio.outputs.versione }}" \
+          ELENCO=$(gh release view "$VERSIONE" \
             --repo "${{ github.repository }}" --json assets \
             --jq '.assets[].name')
           echo "Allegati nella release:"
@@ -1127,10 +1128,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALLARME: ${{ runner.temp }}/allarme/scripts
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
         shell: bash
         run: |
           set -e
-          ELENCO=$(gh release view "${{ steps.bersaglio.outputs.versione }}" \
+          ELENCO=$(gh release view "$VERSIONE" \
             --repo "${{ github.repository }}" --json assets \
             --jq '.assets[].name')
           echo "Allegati nella release:"
