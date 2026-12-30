@@ -77,10 +77,10 @@ for (const [nome, layout] of [['americana', US], ['italiana', IT]]) {
     await page.fill('#cfgShortcut', 'Ctrl+Shift+1');
     await page.click('#cfgSave');
     await expect(page.locator('#cfgShortcutTaken')).toContainText('«Conteggio»');
-    // Scritto col simbolo, «!» non ha un tasto suo: Filo chiede di premerlo.
+    // Scritto col simbolo che esce da quel tasto con Shift, è ancora lo stesso (#1264).
     await page.fill('#cfgShortcut', 'Ctrl+!');
     await page.click('#cfgSave');
-    await expect(page.locator('#cfgShortcutTaken')).toContainText('premi la combinazione');
+    await expect(page.locator('#cfgShortcutTaken')).toContainText('«Conteggio»');
     // Premuto, il rifiuto arriva subito.
     await page.locator('#cfgShortcut').click();
     await page.keyboard.press('Control+Shift+Digit1');
