@@ -50,6 +50,12 @@ test('ci sono tutti: per chi lavora, cosa vuole, la domanda guida, il passo dopo
   })) assert.match(testo, re, cosa);
 });
 
+// Coi principi soli il messaggio della home si inventava prezzi e consegne «cercati», 16 volte su 18 (#2187).
+test('il messaggio della home sa che da lì non si cerca', () => {
+  const s = FISSI['messaggio della home'];
+  assert.match(s.slice(s.indexOf('1) MESSAGGIO')), /non puoi cercare sul web[\s\S]*niente prezzi/);
+});
+
 test('i segni che i principi chiedono sono quelli che Filo sa leggere', () => {
   const segni = blocco(FISSI['chat della home']).match(/\[\[\w+/g).map((s) => s.slice(2));
   assert.deepEqual([...new Set(segni)].sort(), ['limite', 'rifiuto']);
