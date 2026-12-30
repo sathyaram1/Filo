@@ -61,7 +61,8 @@ export {
   LISTINO, NOMI_TARIFFA, PREZZI, VELOCE, VELOCE_RIPIEGO, VERSIONI, confrontaVersioni, famigliaPrezzo, scrittureCache, ultimaVersione, valutaUso,
   velocitaPrezzo,
 } from './lib/listino-modelli.mjs';
-import { NOTA_RETE, chiamaLaRete, leggiNotaRete, notaRete, programmaDiRete } from './routine-rete-shell.mjs';
+import { NOTA_RETE, leggiNotaRete, notaRete, rifiutataDaUnGancio, vietatiNellaChiamata } from './routine-rete-shell.mjs';
+export { STRUMENTO_RAMI, STRUMENTO_RETE, chiamaLaRete, leggeIRamiDeiWorker } from './routine-rete-shell.mjs';
 import { marcatoreWorker } from './lib/dati-worker.mjs';
 import { confrontoDecisione, decisioneDelBiglietto, dirImpostazioniUtente, modelloForzato } from './lib/orchestratore-cieco.mjs';
 
