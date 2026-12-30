@@ -542,7 +542,8 @@ class Pagina internal constructor(internal val pagine: Pagine, val id: Long, ind
 
     // --- Avvisi, domande, video ---
 
-    internal fun mostra(avviso: Avviso) = _avvisi.update { tutti -> (tutti.filter { it.chi != avviso.chi } + avviso).sortedBy { it.ordine } }
+    /** Ciò che dice Filo mentre ci lavora sta sotto le domande del sito: finché non hanno risposta il sito è fermo. */
+    internal fun mostra(avviso: Avviso) = _avvisi.update { tutti -> (tutti.filter { it.chi != avviso.chi } + avviso).sortedWith(compareBy({ it.ordine }, { it.chi == GUIDA })) }
 
     fun togli(vararg chi: String) = _avvisi.update { tutti -> tutti.filter { it.chi !in chi } }
 
