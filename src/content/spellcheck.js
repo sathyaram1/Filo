@@ -1281,10 +1281,10 @@
     }
     const n = (k) => Math.round(k * 10) / 10;
     // Lo specchio sta sul campo, lo strato dei valori nell'angolo della finestra: lo stesso ritaglio, da due origini.
-    const percorso = (x, y) => (!pezzi ? '' : pezzi.length
-      ? `path('${pezzi.map((p) => `M${n(p.l - x)} ${n(p.t - y)}H${n(p.r - x)}V${n(p.b - y)}H${n(p.l - x)}Z`).join('')}')`
+    const percorso = (x, y, z) => (!pezzi ? '' : pezzi.length
+      ? `path('${pezzi.map((p) => `M${n((p.l - x) / z)} ${n((p.t - y) / z)}H${n((p.r - x) / z)}V${n((p.b - y) / z)}H${n((p.l - x) / z)}Z`).join('')}')`
       : 'inset(50%)');
-    const clip = percorso(box.l, box.t);
+    const clip = percorso(box.l, box.t, P.zoom(o));
     if (clip !== state.ritaglio) {
       state.ritaglio = clip;
       o.style.clipPath = clip;
