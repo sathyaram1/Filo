@@ -31,7 +31,7 @@ interface Azione {
 
     /**
      * La chiama solo comune/Esecuzione.kt: `Servizi.esegui` scrive la riga nel filo e ferma ciò che viene da un testo di
-     * altri. Fra gli argomenti c'è sempre [SCRITTA].
+     * altri. Fra gli argomenti ci sono sempre [SCRITTA] e [PULITA].
      */
     suspend fun esegui(argomenti: JSONObject): EsitoAzione
 
