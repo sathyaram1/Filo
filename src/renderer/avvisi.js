@@ -265,7 +265,8 @@
     if (fondo > 0 && vassoio.scrollTop !== dove) vassoio.scrollTop = dove;
   }
   try { new ResizeObserver(misura).observe(pila); } catch (_) {}
-  window.addEventListener('resize', inVista);
+  window.addEventListener('resize', () => { inVista(); misura(); });
+  vassoio.addEventListener('scroll', misura, { passive: true });
 
   pila.addEventListener('click', (e) => {
     const p = e.target.closest('.avvisi-testa button[data-pila]');
