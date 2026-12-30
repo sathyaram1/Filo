@@ -76,7 +76,7 @@ test('ogni file che la pagina carica esiste, e l\'SDK di Google è una versione 
 
 test('l\'indirizzo del server e quello della pagina non si prendono da fuori', () => {
   assert.equal(W.FUNZIONE, 'https://europe-west1-filo-8b9cb.cloudfunctions.net/ownerMergeApprovals');
-  // Il salto passa dalla stessa funzione della scheda di Filo (handlers/auth.js), non da una sua.
+  // Il salto passa dalla stessa funzione della scheda di Filo (handlers/gestione/fusioni.js), non da una sua.
   assert.equal(W.FUNZIONE_SALTA, 'https://europe-west1-filo-8b9cb.cloudfunctions.net/ownerSkipSecaudit');
   const app = readFileSync(join(ROOT, 'src', 'main', 'services', 'handlers', 'gestione', 'fusioni.js'), 'utf8');
   assert.match(app, /callSecurityFunction\('ownerSkipSecaudit'/);
