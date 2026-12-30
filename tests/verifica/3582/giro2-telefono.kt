@@ -202,7 +202,7 @@ class Giro2SulTelefonoTest {
     }
 
     @Test
-    fun unDocumentoCreatoDalSitoSiApreOLoDice() {
+    fun r4_unDocumentoCreatoDalSitoSiApreOLoDice() {
         val p = vai("/ricevuta")
         val prima = aSchermo()
         tocca(p, "apri")
