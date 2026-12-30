@@ -106,6 +106,7 @@
     },
     dimentica: () => { if (!P.frasi().length && !(P.stato().segni || []).length) return false; P.fai.dimentica(); return true; },
     copia: (a) => {
+      if (P.diretta()) return false;
       if (a.cosa === 'pezzo') { if (!P.stato().ripeti) return false; P.fai.pezzo(); return true; }
       if (!['tutto', 'audio', 'testo', 'minuti'].includes(a.cosa) || (/testo|minuti/.test(a.cosa) && !P.frasi().length)) return false;
       P.fai.copia(a.cosa);
