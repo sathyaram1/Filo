@@ -90,7 +90,8 @@
   const N = global.SN_NASCITA_CAMPI;
   const aperta = (el) => (N ? N.dellaCasella(el, R.chiavePagina) : 0);
 
-  // Le scritte e i campi della pagina in fila, come li legge livelliDi: [{ riga, t, lato }] o [{ el, gruppo }].
+  // Le scritte, i campi e i pulsanti della pagina in fila, come li legge livelliDi: [{ riga, t, lato }], [{ el, gruppo }] o
+  // [{ tasto, lato }].
   const gruppoDi = (el) => `${tagDi(el)}|${tipoDi(el)}`;
   function filaDi(radice = document, out = [], prof = 0) {
     const w = document.createTreeWalker(radice, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (n) => {
