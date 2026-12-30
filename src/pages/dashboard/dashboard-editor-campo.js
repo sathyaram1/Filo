@@ -122,6 +122,7 @@
     // sul bottone non lo deve interrompere.
     el.addEventListener('pointerdown', () => { if (velo && velo.stato === 'aperto') togli(); });
     document.body.appendChild(el);
+    el.style.zoom = String(1 / zoom());
     return { el, colonna, scritto };
   }
 
