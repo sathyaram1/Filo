@@ -24,7 +24,7 @@ internal class Indirizzi(
     val funzioni: HttpUrl = "https://europe-west1-filo-8b9cb.cloudfunctions.net/".toHttpUrl(),
     val identita: HttpUrl = "https://identitytoolkit.googleapis.com/v1/accounts:signUp".toHttpUrl(),
     val rinnovo: HttpUrl = "https://securetoken.googleapis.com/v1/token".toHttpUrl(),
-    val archivio: HttpUrl = "https://firestore.googleapis.com/v1/projects/filo-8b9cb/databases/(default)/documents/".toHttpUrl(),
+    val archivio: HttpUrl = DOCUMENTI_DEL_SERVER,
     val chiavi: HttpUrl = "https://openrouter.ai/api/v1/key".toHttpUrl(),
 )
 
