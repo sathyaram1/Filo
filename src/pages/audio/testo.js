@@ -74,7 +74,7 @@
       const n = nodi[i];
       if (!n) return;
       n.classList.add('ora');
-      if (scorri && !inModifica && Date.now() - scorsoAlle > TORNA_A_SEGUIRE_MS && getSelection().isCollapsed) porta(n, false);
+      if (scorri && !inModifica && Date.now() - scorsoAlle > TORNA_A_SEGUIRE_MS && getSelection().isCollapsed) porta(n, subito);
     }
 
     // `contenitore` scorre da sé: scrollIntoView muoverebbe anche la pagina.
