@@ -53,7 +53,29 @@ import red.filo.app.finti.AreaDelRegistro
 import red.filo.app.finti.ModelloFinto
 import red.filo.app.finti.ServiziFinti
 
-private class FiltroDelGiro : Area, FiltroDelleNotifiche {
+class AppDelGiro : FiloApp() {
+    override val elenco = AREE_SENZA_INTERNET.map { it.senzaAvvio() }
+}
+
+/** La finestra vera, con tutte le aree. */
+@RunWith(AndroidJUnit4::class)
+@Config(application = AppDelGiro::class, qualifiers = "w411dp-h891dp-mdpi")
+class VerificaGiro1Finestra {
+    @get:Rule
+    val schermo = createAndroidComposeRule<AttivitaPrincipale>()
+
+    private fun barre() = schermo.onAllNodesWithContentDescription(SCRIVI_A_FILO, useUnmergedTree = true).fetchSemanticsNodes().count { it.layoutInfo.isPlaced }
+
+    @Test
+    fun `r1 l'elenco aperto dalla riga ha la barra su cui trascinare un messaggio`() {
+        schermo.waitUntil("la casa ha la barra", 10_000) { barre() == 1 }
+        schermo.runOnUiThread { (schermo.activity.application as FiloApp).servizi.navigazione.apri(PerTe.ELENCO) }
+        schermo.waitForIdle()
+        assertEquals("barre in vista con l'elenco aperto", 1, barre())
+    }
+}
+
+private class FiltroDelGiro: Area, FiltroDelleNotifiche {
     override val nome = "filtro_del_giro"
     override fun filtro(servizi: Servizi) = this
     override val lavora = MutableStateFlow(true)
