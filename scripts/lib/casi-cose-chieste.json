@@ -63,5 +63,6 @@
     ["testo bianco e sfondo nero", 2], ["togli tutti i timer e le sveglie", 2], ["apri gmail, youtube e spotify", 3], ["metti il tema scuro, la barra a sinistra e apri il corriere", 3]
   ],
   "regolaSbaglia": ["set a timer for 10 minutes and open youtube", "metti il tema scuro, si vede male", "apri wikipedia e cerca dante", "timer 10 minuti pasta e fagioli",
-    "cancella la cronologia e i cookie"]
+    "cancella la cronologia e i cookie", "esiste un tema scuro?", "il tema scuro fa bene agli occhi?", "il wifi consuma batteria?", "riesci ad aprire youtube?",
+    "can you turn on dark mode?", "si può avere lo sfondo blu?", "è possibile avere il tema scuro?", "e se mettessi il tema scuro?", "non riesco a leggere, è tutto piccolo"]
 }
