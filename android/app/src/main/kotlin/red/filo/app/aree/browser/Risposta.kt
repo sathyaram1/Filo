@@ -55,7 +55,7 @@ internal class SullaPagina(private val pagine: Pagine) {
                 pagina.mostra(Avviso(MANDA, Avviso.Ordine.AVVISO, "La pagina è molto lunga: leggo solo l'inizio$parte"))
             }
             val com = pagina.come.value
-            val parte = withContext(Dispatchers.Default) { comeParte(com.titolo, if (eWeb(com.indirizzo)) com.indirizzo else com.diChiE, testo.take(TESTO_MASSIMO)) }
+            val parte = withContext(Dispatchers.Default) { pagine.copertura.comeParte(com.titolo, if (eWeb(com.indirizzo)) com.indirizzo else com.diChiE, testo.take(TESTO_MASSIMO)) }
             if (pagina.indirizzo == dove) manda(pagina, bozza, parte, unaVolta = vuoleIlSi)
         }
     }
