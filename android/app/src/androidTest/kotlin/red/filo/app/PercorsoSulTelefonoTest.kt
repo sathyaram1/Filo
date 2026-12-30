@@ -162,8 +162,7 @@ class PercorsoSulTelefonoTest {
         assertTrue("la copia non si rilegge: ${(letta as? Rimessa.Rifiutata)?.frase}", letta is Rimessa.DaConfermare)
         val manca = (letta as Rimessa.DaConfermare).anteprima.novita
         assertEquals("tutto ciò che era nella copia c'è ancora: ${manca.ilResto()}", 0L, manca.nuove)
-        apriIlFilo()
-        siLegge(RISPOSTA_FINTA)
+        apriIlFiloELeggi(RISPOSTA_FINTA)
         tastoCasa()
         scrivi("e quanto dista il sole")
         tocca("Chiedi a Filo")
