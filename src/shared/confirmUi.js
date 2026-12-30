@@ -884,7 +884,7 @@
     return 'no';
   }
   // Manda l'azione confermata. La rilettura può fermare una segnalazione: il riquadro lo dice, e un secondo sì la manda.
-  async function mandaConfermata(manda, conferma) {
+  async function mandaDopoIlSi(manda, conferma) {
     const messaggio = { type: global.SN_MSG.MSG.FILO_CONFIRM_ACTION, ...conferma };
     const r = await manda(messaggio);
     const riletta = r && !r.executed && r.output && r.output.rilettura;
