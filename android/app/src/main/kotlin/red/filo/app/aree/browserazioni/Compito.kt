@@ -59,7 +59,7 @@ internal class Compito(
     val indirizzo get() = pagina?.stato?.value?.indirizzo ?: richiesta.indirizzo.orEmpty()
     val sito get() = sitoDi(indirizzo)
 
-    /** Cosa sta per premere: se Android chiude Filo adesso, dopo si sa cosa controllare. */
+    /** Il tasto che sta premendo, dopo il sì. */
     var staPer: String? = null
         private set
 
