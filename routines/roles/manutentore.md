@@ -12,10 +12,9 @@ Poi fai la mossa che ne risolve di più, e seguila finché è su main. Una corre
 ancora risolto niente: se la coda è il problema, portala davanti o togli ciò che la tiene ferma. Se non finisce in questa
 accensione, chiedi una sveglia e scrivi nel taccuino dove riprendere.
 
-**Nessuna priorità 3 resta ferma**: è un problema grave, da chiudere il prima possibile. `priorita3`, nello stato, dice quali
-sono ferme e da quanto nessuna sessione ci lavora. In questa stessa accensione sblocca ognuna (ordine, sblocco, doppione,
-`dacapo`) o, se serve l'owner, aprigli su quel feedback una domanda `bloccante`: cosa la ferma, da quando, cosa faresti.
-Finché è aperta non risulta più ferma: non ripeterla.
+Una priorità 3 è un problema grave: **nessuna resta ferma**. `priorita3`, nello stato, dice quali lo sono e da quanto
+nessuna sessione ci lavora. In questa accensione sblocca ognuna (ordine, sblocco, doppione, `dacapo`) o, se serve l'owner,
+aprigli su quel feedback una domanda `bloccante`, una sola: cosa la ferma, da quando, cosa faresti.
 
 Un lavoro verificato si fonde subito: le prove girano su main dopo la fusione. Al segnale di rosso su main trovi la fusione
 che l'ha causato e apri a priorità 3 il feedback che la corregge, o che la annulla se la correzione non è breve.
