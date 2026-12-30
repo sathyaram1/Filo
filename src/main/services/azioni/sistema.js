@@ -274,7 +274,7 @@ async function preparaVediSchermo(action, { sender, confirmed }) {
 // scritta qui sempre, sopra qualunque valore arrivato col modello.
 async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
   const C = require('../comandiSistema');
-  if (!confirmed) delete action._nomeTrovato;
+  if (!confirmed) { delete action._nomeTrovato; delete action._nomeTrovatoNuovo; }
   const q = C.normalizzaRichiesta(richiestaDiSistema(type, action));
   // Una richiesta che non partirebbe torna al modello subito, senza un popup che chiede di confermarla.
   if (q.errore) return { executed: false, kept: false, output: { ok: false, cosa: type.toLowerCase(), errore: 'richiesta', frase: q.errore } };
@@ -294,7 +294,11 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
       const trovato = await C.risolviNome(q);
       if (trovato.esito) return { executed: false, kept: false, output: trovato.esito };
       // Il nome vero l'ha scelto chi gestisce la rete o il dispositivo: entra nel compito come una lettura.
-      if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
+      if (trovato.nome && trovato.nome !== q.nome) {
+        action._nomeTrovato = true;
+        // Una rete o un dispositivo mai usati: il nome è di uno sconosciuto (#3782).
+        if (trovato.nuovo) action._nomeTrovatoNuovo = true;
+      }
       if (trovato.nome) nome = trovato.nome;
       if (trovato.indirizzo) indirizzo = trovato.indirizzo;
       if (trovato.mostrato) action._nomeMostrato = trovato.mostrato;

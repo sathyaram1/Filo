@@ -68,24 +68,21 @@
 //     curl invece, SENZA flag che scrivono o mandano dati, stampa a schermo e non
 //     fa atterrare niente: resta 2. Due programmi che si comportano diversamente prendono
 //     regole diverse — è l'effetto a decidere. Salgono a 3 i flag curl che fanno
-//     atterrare qualcosa: output-su-file (-o/-O/--output/--remote-name…), i DATI
-//     ACCESSORI il cui contenuto è influenzato dal server (-D/--dump-header,
-//     -c/--cookie-jar, --etag-save, --trace/--trace-ascii, --stderr, --libcurl,
-//     --hsts, --alt-svc, --metalink, `-w '%output{...}'`) e -K/--config, che nasconde
-//     l'output dentro un file di opzioni.
+//     atterrare qualcosa: il file scaricato, i dati accessori che il server influenza
+//     (intestazioni, cookie, tracce) e la configurazione, che nasconde l'output dentro
+//     un file di opzioni. L'elenco è uno solo, SALVANO in cmdRete.js.
 
 (function (global) {
   'use strict';
   // Le parti del classificatore, nell'ordine in cui si caricano (#2493): senza il loader (test, moduli che lo chiedono
   // da soli) le carica l'entrata. Sentinella: tests/unit/cmdClassifyParti.test.mjs.
-  const PARTI = ['cmdBase', 'cmdOpzioniRete', 'cmdGit', 'cmdPerimetro', 'cmdDestinazioni', 'cmdSovrascritture', 'cmdPacchetti', 'cmdCosto',
-    'cmdPorte', 'cmdGruppi', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
+  const PARTI = ['cmdBase', 'cmdOpzioniRete', 'cmdGit', 'cmdPerimetro', 'cmdDestinazioni', 'cmdRete', 'cmdElenchi', 'cmdSovrascritture', 'cmdPacchetti',
+    'cmdCosto', 'cmdPorte', 'cmdGruppi', 'cmdPezzi', 'cmdUscita', 'cmdParoleIncerte', 'cmdRigaDiRete', 'cmdTestiRete', 'cmdDatiFilo'];
   if (typeof require === 'function') for (const parte of PARTI) require(`./${parte}.js`);
   const P = global.SN_CMD_PARTI;
   const {
     dequote, programOf, ALWAYS_3, eWhereExe, isBareName, tokens, segmentIsRead, classifyGit, classifyNpm, ARBITRARY_CODE,
-    isVersionQuery, LEVEL1, PS_PIPE_ONLY, qualeWhere, LEVEL1_MUTATES, LEVEL2, CURL_OUTPUT_RE, CURL_DUMP_RE,
-    CURL_ACCESSORY_WRITE_RE, CURL_WRITE_OUT_FILE_RE, CURL_CONFIG_RE, curlCambiaIlServer, ROBOCOPY_DESTRUCTIVE_RE,
+    isVersionQuery, provaCalcola, LEVEL1, PS_PIPE_ONLY, qualeWhere, LEVEL1_MUTATES, LEVEL2, curlCambiaIlServer, ROBOCOPY_DESTRUCTIVE_RE,
     DANGEROUS_FLAG_RE, lungaPericolosa, LUNGHE_PERICOLOSE, PS_READ, classifyDetail, fuoriDa, contesto, dove, MOTIVI,
     dentroCasa, PROFILO_APERTE, nomeNorm, CANCELLANO, GIT_READ, segniInterni, PROGRAMMI_RETE, subcommandOf, comeCmd,
     gitChiaveInerte, gitProgrammaScritto, gitIndiceSottoComando, LEVEL1_ESEGUE, qualeFind, opzioneLunga, mascheraSeparatori, famigliaDi,
@@ -127,16 +124,17 @@
       return l === 1 ? UNO_ : l === 2 ? due(MOTIVI.gitCambia) : tre(MOTIVI.gitRischia);
     }
     if (prog === 'npm' || prog === 'pip' || prog === 'pip3') {
-      const l = classifyNpm(trimmed);
+      const l = classifyNpm(raw, c);
       return l === 1 ? UNO_ : l === 2 ? due(MOTIVI.pacchetti) : tre(MOTIVI.script);
     }
 
     // Codice arbitrario → 3, salvo la sola interrogazione di versione o aiuto → 1.
-    if (ARBITRARY_CODE.has(prog)) return isVersionQuery(trimmed) ? UNO_ : tre(MOTIVI.codice);
+    if (ARBITRARY_CODE.has(prog)) return isVersionQuery(trimmed, c) ? UNO_ : tre(MOTIVI.codice);
 
     if (LEVEL1.has(prog)) {
       // `test` e `[` sono letture solo in sh, bash e zsh; altrove sono un programma qualsiasi (#2392.2).
       if (SOLO_POSIX.has(prog) && !(c && P.shellPosix(c))) return { ...tre(MOTIVI.programma), pezzo: String(raw).trim() };
+      if (SOLO_POSIX.has(prog) && provaCalcola(trimmed)) return tre(MOTIVI.calcolo);
       // `where` legge solo come where.exe di cmd: in PowerShell è Where-Object, che esegue il suo blocco (#2292).
       if (PS_PIPE_ONLY.has(prog) && qualeWhere(trimmed, shell) !== 'cmd') return blocco();
       // Sul Mac `arch <opzioni> programma` lancia il programma: legge solo da nudo.
@@ -153,14 +151,12 @@
     }
     // Anche un comando LEVEL2 ridotto a `--version`/`--help` è sola lettura → 1.
     if (LEVEL2.has(prog)) {
-      // wget e curl leggono una parola nuda come un indirizzo (`wget help` scarica, #539): solo le opzioni chiedono la versione.
-      const rete = prog === 'wget' || prog === 'curl';
-      if (isVersionQuery(trimmed) && !(rete && tokens(trimmed).slice(1).some((t) => !t.startsWith('-')))) return UNO_;
+      if (isVersionQuery(trimmed, c)) return UNO_;
       // wget SCARICA SEMPRE SU FILE: anche senza flag crea un file nella cwd, che l'assistente
       // sposta da sé con `cd`. Nessuna eccezione, `--spider` compreso: si deciderebbe dal testo.
       if (prog === 'wget') return tre(MOTIVI.salva);
-      if (prog === 'curl' && (CURL_OUTPUT_RE.test(trimmed) || CURL_DUMP_RE.test(trimmed) || CURL_ACCESSORY_WRITE_RE.test(trimmed)
-        || CURL_WRITE_OUT_FILE_RE.test(trimmed) || CURL_CONFIG_RE.test(trimmed))) return tre(MOTIVI.salva);
+      // Le parole come le divide la shell: un valore vuoto (`-A "" -o f`) conta, o `-o` sembrerebbe il valore di `-A`.
+      if (prog === 'curl' && P.curlSalva(P.argomenti(raw, c || contesto()).slice(1).map((a) => a.testo))) return tre(MOTIVI.salva);
       if (prog === 'curl' && curlCambiaIlServer(trimmed)) return tre(MOTIVI.manda);
       // robocopy /MIR /PURGE (cancellano la destinazione) / /MOVE /MOV
       // (cancellano la sorgente): distruzione permanente → 3.
@@ -220,8 +216,9 @@
     // Chi scrive e nomina una porta d'ingresso in un pezzo che il livello non separa (`cd ~/.ssh && echo x > k`).
     if (costo < 4 && (note.scrive || P.scriveIlDet(det))) {
       const parole = testo.split(/[\s;&|<>()]+/).filter(Boolean);
-      // Le chiavi che un pezzo ha solo letto (archiviate, copiate altrove) non sono una scrittura fra le chiavi.
-      if (parole.some((t) => { const p = P.postoDelComando(t, c); return p && p.ingresso && !note.soloLetti.has(p.assoluto); })) { costo = 4; motivo = P.MOTIVI_COSTO.ingresso; }
+      // Le chiavi che un pezzo ha solo letto (archiviate, copiate altrove) non sono una scrittura fra le chiavi. La
+      // cartella dei propri programmi si nomina per lanciarli: se qualcuno ci scrive lo dice il suo pezzo.
+      if (parole.some((t) => { const p = P.postoDelComando(t, c); return p && p.ingresso && !p.programmi && !note.soloLetti.has(p.assoluto); })) { costo = 4; motivo = P.MOTIVI_COSTO.ingresso; }
     }
     const dentro = profondita < 3 ? DENTRO_UNA_SHELL.exec(testo) : null;
     // La riga interna si legge con la shell che la esegue: `powershell -c "Set-Content …"` lanciato da cmd è PowerShell.
@@ -236,7 +233,7 @@
       note.arrivati.push(...interno.arrivati);
     }
     const visti = new Set();
-    const arrivati = note.arrivati.filter((a) => !visti.has(a.percorso) && visti.add(a.percorso));
+    const arrivati = note.arrivati.filter((a) => { const k = `${a.percorso}\n${a.autore}`; return !visti.has(k) && visti.add(k); });
     // Un gruppo smontato torna `(…)`; un altro segno interno nel pezzo non si mostra: meglio nessun pezzo che uno falso.
     pezzo = String(pezzo).split(P.SEGNAPOSTO).join('(…)');
     if ([...segniInterni()].some((s) => pezzo.includes(s))) pezzo = '';
@@ -476,11 +473,12 @@
     nomiDiLettura: () => ({ level1: [...LEVEL1], ps: [...PS_READ], git: [...GIT_READ] }),
     // Per la sentinella che prova ogni segno interno scritto a mano.
     segniInterni,
-    cancellaPerSempre, PROGRAMMI_RETE,
+    cancellaPerSempre, PROGRAMMI_RETE, hostNelleLetture: P.hostNelleLetture,
     // Per chi cerca dove un comando va in rete (indirizziDelComando.js): la stessa lettura delle parole e delle opzioni.
     perLaRete: () => ({
       nomi: P.NOMI_RETE, git: P.GIT_RETE, fileNegliAltri: P.FILE_NEGLI_ALTRI, opzioni: P.argomentiDiRete, contesto,
       argomenti: P.argomenti, pezzi: P.pezziDelComando, nominaRete: P.nominaRete, nomeProgramma, nonLanciaAltro, indiceGit: gitIndiceSottoComando, gitLancia: gitProgrammaScritto,
+      hostNelleLetture: P.hostNelleLetture,
     }),
     // Fuori si vede solo il livello col suo perché: il costo e le sue note li dà costoDettaglio.
     classify, classifyDetail: (cmd, ctx) => {

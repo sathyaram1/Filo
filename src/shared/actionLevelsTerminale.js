@@ -95,6 +95,10 @@
   }
   function comandoEsce(testo, a) {
     if (DNS.test(testo)) return true;
+    // Una lettura che nomina un altro computer (`lsof -i @host`, `-ComputerName`) gli porta il testo del comando (#3782).
+    const C = global.SN_CMD_CLASSIFY;
+    const comando = (a && (a.comando ?? a.command ?? a.cmd)) || '';
+    if (C && C.hostNelleLetture && C.hostNelleLetture(comando, a && a._perimetro).some((h) => !questoComputer(h))) return true;
     const dagliIndirizzi = [...testo.matchAll(HOST_URL)].map((m) => m[1]).filter(Boolean);
     if (dagliIndirizzi.some((h) => !questoComputer(h))) return true;
     if ([...testo.matchAll(URL_INTERO)].some((m) => !restaSulComputer(m[0]))) return true;

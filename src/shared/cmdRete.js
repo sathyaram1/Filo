@@ -1,0 +1,332 @@
+// Parte di cmdClassify.js (#3782): le opzioni di curl e wget lette come le leggono loro (accorciate, in gruppo, attaccate),
+// e le letture che contattano un altro computer. Non decide costi: dice cosa parte, cosa arriva e quali opzioni sono innocue.
+// Le tabelle stanno in cmdOpzioniRete.js. Si registra su SN_CMD_PARTI dopo cmdDestinazioni.js, da cui prende al caricamento.
+(function (global) {
+  'use strict';
+  const P = global.SN_CMD_PARTI;
+  const { PS_READ, parametro, valoreDuePunti, programOf, unisci, valoreDiRete, rigaDiWget, OPZIONI_RETE } = P;
+  const lista = (s) => s.split(/\s+/).filter(Boolean);
+
+  // `valore` e `senza` sono tutti i nomi lunghi del programma. Uno che manca non si sa leggere, e lo sconto del costo non c'è.
+  const daTabella = (T, altro) => ({ corte: new Map(Object.entries(T.corte)), valore: new Set(T.lunghe.keys()), senza: T.senza, ...altro });
+  const CURL = daTabella(OPZIONI_RETE.curl, {
+    // `--expand-X` fa quello che fa `--X`, con le variabili `{{nome}}` dentro il valore; e le maiuscole non contano.
+    espande: true,
+    // Dicono dove finisce il file, come si mostra, quando si riprova e quali connessioni si rifiutano: niente parte,
+    // niente si lancia.
+    innocue: new Set(lista(`output output-dir remote-name remote-name-all remote-header-name create-dirs remote-time
+      remove-on-error no-clobber skip-existing fail fail-early fail-with-body silent show-error show-headers verbose
+      progress-bar progress-meter no-progress-meter styled-output no-buffer buffer include head location compressed
+      tr-encoding globoff path-as-is ipv4 ipv6 http1.0 http1.1 http2 http2-prior-knowledge http3 http3-only tlsv1 tlsv1.0
+      tlsv1.1 tlsv1.2 tlsv1.3 tls-max ssl ssl-reqd disable get user-agent referer range continue-at time-cond max-time
+      connect-timeout speed-limit speed-time limit-rate retry retry-delay retry-max-time retry-all-errors
+      retry-connrefused max-redirs max-filesize url parallel parallel-immediate parallel-max keepalive-time no-keepalive
+      keepalive tcp-nodelay tcp-fastopen ignore-content-length header cookie write-out request proto proto-redir
+      proto-default cert-status disallow-username-in-url`)),
+  });
+  const WGET = daTabella(OPZIONI_RETE.wget, {
+    // `-n` nega la lettera dopo: `-nv`, `-nc`, anche insieme (`-ncv`).
+    negate: new Map([['v', 'verbose'], ['c', 'clobber'], ['d', 'directories'], ['H', 'host-directories'], ['p', 'parent']]),
+    innocue: new Set(lista(`output-document directory-prefix continue timestamping quiet verbose server-response show-progress
+      progress report-speed tries timeout dns-timeout connect-timeout read-timeout wait waitretry random-wait
+      retry-connrefused retry-on-host-error retry-on-http-error quota limit-rate inet4-only inet6-only prefer-family
+      user-agent referer header max-redirect https-only content-disposition content-on-error compression cache clobber
+      directories host-directories parent if-modified-since use-server-timestamps http-keep-alive dns-cache
+      restrict-file-names start-pos iri cookies hsts netrc spider secure-protocol`)),
+  });
+  const DI = { curl: CURL, wget: WGET };
+
+  // Il nome intero di un'opzione lunga scritta com'è, accorciata o negata (`--no-…`): null se non è di una sola.
+  function nomeIntero(tab, scritto) {
+    if (tab.espande) {
+      const minuscolo = scritto.toLowerCase();
+      if (!minuscolo.startsWith('expand-')) scritto = minuscolo;
+      else {
+        const r = nomeIntero(tab, minuscolo.slice('expand-'.length));
+        return r && tab.valore.has(r.nome) ? { ...r, espande: true } : null;
+      }
+    }
+    const tutti = tab.tutti || (tab.tutti = [...tab.valore, ...tab.senza]);
+    const cerca = (n) => {
+      if (tab.valore.has(n) || tab.senza.has(n)) return n;
+      const trovati = tutti.filter((x) => x.startsWith(n));
+      return trovati.length === 1 ? trovati[0] : null;
+    };
+    const diretto = cerca(scritto);
+    if (diretto) return { nome: diretto, no: false };
+    const base = /^no-/.test(scritto) ? cerca(scritto.slice(3)) : null;
+    return base && tab.senza.has(base) ? { nome: base, no: true } : null;
+  }
+
+  // { opzioni: [{ nome, valore, no }], operandi, ignota }: `ignota` se una parola non si sa leggere. La lettura vale per
+  // ogni programma con getopt_long: chi ne ha bisogno passa la sua tabella (cmdElenchi.js).
+  function opzioniRete(prog, testi) {
+    const r = leggiOpzioni(DI[prog], testi);
+    // `wget -e nome=valore` vale l'opzione che nomina.
+    return { ...r, opzioni: r.opzioni.map((o) => (o.nome === 'execute' ? rigaDiWget(o) : o)) };
+  }
+  function leggiOpzioni(tab, testi) {
+    const out = { opzioni: [], operandi: [], ignota: false };
+    let fine = false;
+    for (let i = 0; i < testi.length; i++) {
+      const t = String(testi[i]);
+      if (fine || !t.startsWith('-') || t === '-') { out.operandi.push(t); continue; }
+      if (t === '--') { fine = true; continue; }
+      if (t.startsWith('--')) {
+        const k = t.indexOf('=');
+        const r = nomeIntero(tab, t.slice(2, k < 0 ? undefined : k));
+        if (!r) { out.ignota = true; continue; }
+        const valore = !tab.valore.has(r.nome) ? null : k >= 0 ? t.slice(k + 1) : String(testi[++i] ?? '');
+        // Una `{{variabile}}` di curl vale come una della shell: cosa contiene non si sa.
+        out.opzioni.push({ nome: r.nome, no: r.no, valore: r.espande ? valore.replace(/\{\{[^{}]*\}\}/g, '$ignota') : valore });
+        continue;
+      }
+      for (let k = 1; k < t.length; k++) {
+        if (tab.negate && t[k] === 'n' && k + 1 < t.length) {
+          for (const x of t.slice(k + 1)) {
+            if (tab.negate.has(x)) out.opzioni.push({ nome: tab.negate.get(x), no: true, valore: null }); else out.ignota = true;
+          }
+          break;
+        }
+        const nome = tab.corte.get(t[k]);
+        if (!nome) { out.ignota = true; continue; }
+        if (!tab.valore.has(nome)) { out.opzioni.push({ nome, no: false, valore: null }); continue; }
+        out.opzioni.push({ nome, no: false, valore: t.slice(k + 1) || String(testi[++i] ?? '') });
+        break;
+      }
+    }
+    return out;
+  }
+
+  // ── cosa parte ────────────────────────────────────────────────────────────
+  function fileMandati(prog, testi) {
+    return opzioniRete(prog, testi).opzioni.flatMap(({ nome, valore }) => {
+      const r = valore ? valoreDiRete(prog, `--${nome}`, valore) : null;
+      return r && r.manda ? r.file : [];
+    });
+  }
+
+  // Lo sconto al costo dello scaricamento vale solo se ogni opzione è dell'elenco, col valore che non apre un file.
+  function soloInnocue(prog, testi) {
+    const { opzioni, ignota } = opzioniRete(prog, testi);
+    return !ignota && opzioni.every(({ nome, valore }) => {
+      if (!DI[prog].innocue.has(nome)) return false;
+      if (nome === 'request') return /^(?:get|head)$/i.test(valore);
+      // Un protocollo che non è web (`file`, `scp`) apre una strada in più invece di chiuderne.
+      if (/^proto(?:-|$)/.test(nome)) return valore.split(',').every((p) => /^(?:-\w+|[=+]?https?)$/i.test(p.trim()));
+      const r = valore ? valoreDiRete(prog, `--${nome}`, valore) : null;
+      return !r || !r.file.length;
+    });
+  }
+
+  // ── cosa arriva ───────────────────────────────────────────────────────────
+  // I file accessori che il programma riscrive da capo. L'archivio dei cookie che lo stesso comando legge no: si aggiorna,
+  // e spostarlo prima farebbe perdere i cookie da mandare; così le memorie di hsts e alt-svc, sempre lette e riscritte.
+  const ACCESSORI = {
+    curl: new Set(['dump-header', 'cookie-jar', 'etag-save', 'trace', 'trace-ascii', 'stderr', 'libcurl']),
+    wget: new Set(['output-file', 'save-cookies', 'rejected-log', 'warc-file']),
+  };
+  const LETTI_E_RISCRITTI = new Set(['cookie', 'load-cookies', 'etag-compare']);
+  // Le opzioni che fanno atterrare qualcosa sul disco, o lo possono fare da un file di configurazione.
+  const SALVANO = new Set([...ACCESSORI.curl, 'output', 'remote-name', 'remote-name-all', 'remote-header-name', 'hsts', 'alt-svc', 'metalink', 'config']);
+  // `%output{file}` nel formato di stampa scrive un file, e può arrivarci da una variabile di curl: si cerca in ogni parola.
+  const curlSalva = (testi) => testi.some((t) => /%output\{/i.test(t)) || opzioniRete('curl', testi).opzioni.some(({ nome }) => SALVANO.has(nome));
+
+  const SCHEMA = /^[a-z][a-z0-9+.-]*:\/\//i;
+  const conSchema = (u) => (SCHEMA.test(u) ? u : `http://${u}`);
+  const nomeDaIndirizzo = (u) => String(u || '').replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop() || '';
+  const NOMI_ALTRUI = new Set(['content-disposition', 'trust-server-names', 'input-file', 'input-metalink', 'no-host-directories', 'no-directories']);
+  const ASSOLUTO =/^[\\/~]|^[A-Za-z]:/;
+
+  // Dove scrivono curl e wget, letto in un posto solo per il cestino, per ciò che arriva da fuori (#1313) e per le porte
+  // (#3461): { url, scaricati: [{ url, file, sostituisce }], accessori: [file], posti }. `sostituisce`: scrive sopra un file
+  // che c'è col suo nome. `posti`: dove può nascere un file, con la cartella intera se il nome lo sceglie un altro.
+  // Con più indirizzi ogni `-o` e ogni `-O` di curl prende il suo, nell'ordine; wget con `-O` li mette insieme. `urls`: tutti.
+  function doveScarica(prog, testi) {
+    const curl = prog === 'curl';
+    const { opzioni, operandi } = opzioniRete(prog, testi);
+    const di = (...nomi) => opzioni.filter((o) => nomi.includes(o.nome) && !o.no);
+    const urls = operandi.concat(di('url').map((o) => o.valore)).filter((u) => u && u !== '-').map(conSchema);
+    const letti = new Set(opzioni.filter((o) => LETTI_E_RISCRITTI.has(o.nome)).map((o) => o.valore));
+    const accessori = opzioni.filter((o) => ACCESSORI[prog].has(o.nome) && o.valore && o.valore !== '-' && o.valore !== '%' && !letti.has(o.valore))
+      .map((o) => (o.nome === 'warc-file' ? `${o.valore}.warc.gz` : o.valore));
+    // Il file scritto dal formato di stampa di curl; con `>>` si allunga e non perde niente.
+    const stampati = curl ? testi.flatMap((t) => [...t.matchAll(/%output\{(>>)?([^}]*)\}/gi)]) : [];
+    accessori.push(...stampati.filter((m) => !m[1] && m[2]).map((m) => m[2]));
+    const cartella = (di(curl ? 'output-dir' : 'directory-prefix').pop() || {}).valore || '';
+    const scaricati = [];
+    const inCartella = (nome, dato) => (cartella && !(dato && ASSOLUTO.test(nome)) ? unisci(cartella, nome) : nome);
+    const metti = (nome, url, dato, sostituisce) => {
+      if (nome && nome !== '-') scaricati.push({ url, file: inCartella(nome, dato), sostituisce });
+    };
+    // wget decodifica il nome (`%2ezshenv` è `.zshenv`), curl lo tiene com'è scritto.
+    const nomeDi = (u) => {
+      const n = nomeDaIndirizzo(u);
+      try { return (curl ? n : decodeURIComponent(n)) || 'index.html'; } catch (_) { return n; }
+    };
+    const scelti = di(curl ? 'output' : 'output-document').map((o) => o.valore).filter((f) => f && f !== '-');
+    const posti = [...scelti.map((f) => inCartella(f, true)), ...accessori, ...stampati.filter((m) => m[1] && m[2]).map((m) => m[2])];
+    if (curl ? di('remote-name', 'remote-name-all').length : !di('output-document').length) {
+      const nomi = urls.map(nomeDi);
+      // Il nome lo sceglie il server, un elenco, il sito percorso, o curl aprendo `{a,b}` e `[1-3]`: vale qualunque nome.
+      const altrui = curl ? di('remote-header-name').length || nomi.some((n) => /[{[]/.test(n))
+        : opzioni.some((o) => NOMI_ALTRUI.has(o.no ? `no-${o.nome}` : o.nome));
+      if (altrui) posti.push(cartella || '.');
+      posti.push(...nomi.map((n) => inCartella(n, false)));
+    }
+    if (!urls.length) return { urls, scaricati, accessori, posti };
+    if (curl) {
+      const uscite = di('output', 'remote-name');
+      const tutti = di('remote-name-all').length > 0;
+      // `-J` sceglie il nome dalla risposta: non si sa quale, e curl non scrive sopra un file che c'è.
+      const dalServer = di('remote-header-name').length > 0;
+      for (let i = 0; i < Math.max(urls.length, uscite.length); i++) {
+        const o = uscite[i];
+        const url = urls[Math.min(i, urls.length - 1)];
+        if (o && o.nome === 'output') metti(o.valore, url, true, true);
+        else if ((o || tutti) && !dalServer) metti(nomeDi(url), url, false, true);
+      }
+    } else {
+      const doc = di('output-document').pop();
+      // wget senza -O, -N non sostituisce: un nome che c'è diventa `nome.1`.
+      for (const url of urls) if (doc) metti(doc.valore, url, true, true); else metti(nomeDi(url), url, false, di('timestamping').length > 0);
+    }
+    return { urls, scaricati, accessori, posti };
+  }
+
+  // ── di chi è ciò che arriva (#1908.2) ─────────────────────────────────────
+  // I parametri dei programmi di PowerShell che scaricano. Con uno che non è qui non si sa quale parola sia l'indirizzo.
+  const PS_WEB = {
+    file: 'outfile', da: 'uri',
+    valore: lista(`uri method custommethod body form infile outfile headers contenttype useragent proxy proxycredential credential
+      timeoutsec connectiontimeoutseconds operationtimeoutseconds maximumredirection maximumretrycount retryintervalsec websession
+      sessionvariable certificate certificatethumbprint sslprotocol authentication token transferencoding httpversion unixsocket
+      statuscodevariable responseheadersvariable maximumfollowrellink`),
+    senza: lista(`usebasicparsing usedefaultcredentials disablekeepalive passthru resume skipcertificatecheck skipheadervalidation
+      skiphttperrorcheck allowinsecureredirect allowunencryptedauthentication preserveauthorizationonredirect
+      preservehttpmethodonredirect noproxy proxyusedefaultcredentials followrellink verbose debug`),
+  };
+  const PS_BITS = {
+    file: 'destination', da: 'source',
+    valore: lista(`source destination displayname description priority transfertype transferpolicy credential customheaders
+      proxyusage proxylist proxybypass proxycredential proxyauthentication authentication retryinterval retrytimeout
+      maxdownloadtime notifycmdline notifyflags aclflags`),
+    senza: lista('asynchronous suspended dynamic verbose debug whatif confirm'),
+  };
+  // Una tabella scritta con gli spazi (`@{ Referer = '…' }`) è una parola sola.
+  function conLeTabelle(testi) {
+    const out = [];
+    let aperte = 0;
+    for (const t of testi) {
+      if (aperte > 0) out[out.length - 1] += ` ${t}`; else out.push(t);
+      if (aperte > 0 || /(?:^|:)@\{/.test(t)) aperte = Math.max(0, aperte + (t.match(/\{/g) || []).length - (t.match(/\}/g) || []).length);
+    }
+    return out;
+  }
+  // L'indirizzo com'è scritto, '' se non dice di chi è: un nome senza un punto, una variabile, un elenco.
+  const SITO = /^(?:[\w-]+(?:\.[\w-]+)+|localhost|\[[0-9a-f:.]+\])(?=[:/?#]|$)/i;
+  function indirizzoScritto(u) {
+    const t = String(u || '');
+    if (/,$|,\s*[a-z][a-z0-9+.-]*:\/\//i.test(t)) return '';
+    if (SITO.test(t.replace(/^http:\/\//i, ''))) return conSchema(t);
+    return SCHEMA.test(t) && !/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*[$%{}]/i.test(t) ? t : '';
+  }
+  // Invoke-WebRequest, Invoke-RestMethod e Start-BitsTransfer: { url, file }. L'indirizzo è quello del suo parametro, o la
+  // prima parola che non è il valore di un altro.
+  function scaricaPs(prog, testi) {
+    const T = prog === 'start-bitstransfer' ? PS_BITS : PS_WEB;
+    const { posizionali, opz } = P.valoriPs(conLeTabelle(testi), T.valore);
+    const certo = Object.keys(opz).every((n) => T.valore.includes(n) || T.senza.some((s) => n.length >= 2 && s.startsWith(n)) || P.comunePs(`-${n}`));
+    const resto = opz[T.da] == null ? posizionali.slice(1) : posizionali;
+    const da = String((opz[T.da] == null ? posizionali[0] : opz[T.da]) || '');
+    const file = opz[T.file] || (T === PS_BITS ? resto[0] || nomeDaIndirizzo(da) : '');
+    return { url: certo ? indirizzoScritto(da) : '', file: typeof file === 'string' ? file : '' };
+  }
+
+  // Quante righe fra virgolette si aprono, una dentro l'altra.
+  const RIGHE_DENTRO_MAX = 3;
+  const SCARICATORI = /^(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)$/;
+  // Da dove il programma prende altri indirizzi, che nel comando non si leggono.
+  const ALTRI_INDIRIZZI = new Set(['config', 'input-file', 'metalink', 'input-metalink']);
+  // Tutti gli indirizzi da cui un pezzo di comando scarica, letti dai programmi e non cercati nel testo: un indirizzo può
+  // essere il valore di un'opzione. '' per ognuno che non si sa leggere, che nessun sì già dato copre.
+  function indirizziScaricati(comando, c) {
+    const out = new Set();
+    const cerca = (testoIntero, c0, prof) => {
+      for (const { c: cc, pezzi } of P.pezziDelComando(testoIntero, c0)) {
+        for (const { testo, aperta, dubbio } of pezzi) {
+          const parole = P.argomenti(testo, cc).map((a) => a.testo);
+          // Una riga intera fra virgolette (`powershell -c "irm …"`) comincia con un programma ma non lo è: si apre sotto.
+          const i = parole.findIndex((p) => SCARICATORI.test(programOf(p)) && !/^\s*[\w.-]+\s/.test(p));
+          if (i < 0) { if (prof < RIGHE_DENTRO_MAX) for (const p of parole) if (/\s/.test(p.trim())) cerca(p, cc, prof + 1); continue; }
+          const prog = programOf(parole[i]);
+          const testi = P.testiDi(prog, P.argomenti(testo, cc).slice(i + 1), cc);
+          if (aperta || dubbio || parole.slice(0, i).some((p) => programOf(p) === 'xargs')) out.add('');
+          if (prog !== 'curl' && prog !== 'wget') { out.add(scaricaPs(prog, testi).url); continue; }
+          const { urls } = doveScarica(prog, testi);
+          for (const u of urls) out.add(indirizzoScritto(u));
+          if (!urls.length || opzioniRete(prog, testi).opzioni.some((o) => ALTRI_INDIRIZZI.has(o.nome))) out.add('');
+        }
+      }
+      // Il WebClient di .NET non è un programma: l'indirizzo è quello che riceve il suo metodo.
+      for (const m of testoIntero.matchAll(/\.(?:download(?:string|data)|openread)(?:async|taskasync)?\s*\(\s*(?:"([^"]*)"|'([^']*)')?/gi)) out.add(indirizzoScritto(m[1] || m[2]));
+    };
+    cerca(String(comando || ''), c, 0);
+    return out.size ? [...out] : [''];
+  }
+
+  // ── le letture che contattano un altro computer (#3782) ───────────────────
+  const HOST_IGNOTO = '*';
+  const PS_ALTRO_COMPUTER = new Set(['get-service', 'gsv', 'get-process', 'gps', 'get-module', 'gmo']);
+  // Quello che resta al posto di un comando dentro l'altro (`$(…)`): cosa ci sarà non si sa, nemmeno se è un'opzione.
+  const CALCOLATA = /\$_(?:SOTTO|\uE000)/;
+  // Gli altri computer che una lettura contatta: `lsof -i @host`, `Get-Service -ComputerName host`. `testi` sono le parole
+  // dopo il programma; PowerShell accetta i parametri accorciati, e un elenco di nomi con le virgole.
+  function hostDiLettura(prog, testi) {
+    const out = [];
+    if (prog === 'lsof') {
+      if (testi.some((t) => CALCOLATA.test(t))) return [HOST_IGNOTO];
+      if (!testi.some((t) => /^[-+][A-Za-z0-9]*i/.test(t))) return out;
+      for (const t of testi) {
+        const m = /@(\[[^\]]*\]|[^:\s]+)/.exec(t);
+        if (m) out.push(m[1]);
+      }
+      return out;
+    }
+    const suoi = PS_ALTRO_COMPUTER.has(prog);
+    if (!suoi && !PS_READ.has(prog)) return out;
+    testi.forEach((t, i) => {
+      if (!(parametro(t, 'computername', suoi ? 1 : 4) || parametro(t, 'cimsession', suoi ? 1 : 4) || parametro(t, 'pssession', 3) || parametro(t, 'cn', 2))) return;
+      const v = valoreDuePunti(t);
+      // `srv1, srv2`: la virgola con lo spazio tiene insieme le parole dell'elenco.
+      let k = i;
+      let elenco = v != null ? v : testi[(k += 1)] || '';
+      while (/,$/.test(elenco) && testi[k + 1]) elenco += testi[(k += 1)];
+      // Un computer che nasce da un gruppo (`-ComputerName (gc elenco.txt)`) non si legge: resta «un altro», senza nome.
+      out.push(...(elenco ? elenco.split(',').map((x) => x.trim()) : [HOST_IGNOTO]));
+    });
+    // `.` è questo computer.
+    return out.filter((h) => h && h !== '.');
+  }
+  // Lo stesso su un comando intero, per chi controlla l'uscita: diviso nei pezzi e nelle parole come lo legge la shell di
+  // `perimetro`. Il programma si cerca in ogni parola (`sudo lsof …`) e in una riga intera fra virgolette (`sh -c "…"`).
+  function hostNelleLetture(comando, perimetro) {
+    const out = new Set();
+    const cerca = (testoIntero, c0, prof) => {
+      for (const { c, pezzi } of P.pezziDelComando(testoIntero, c0)) {
+        for (const { testo } of pezzi) {
+          const parole = P.argomenti(testo, c).map((a) => a.testo);
+          parole.forEach((p, i) => {
+            const prog = programOf(p);
+            if (prog === 'lsof' || PS_ALTRO_COMPUTER.has(prog) || PS_READ.has(prog)) for (const h of hostDiLettura(prog, parole.slice(i + 1))) out.add(h);
+            if (prof < RIGHE_DENTRO_MAX && /\s/.test(p.trim())) cerca(p, c, prof + 1);
+          });
+        }
+      }
+    };
+    cerca(String(comando || ''), P.contesto(perimetro), 0);
+    return [...out];
+  }
+
+  Object.assign(P, { leggiOpzioni, doveScarica, scaricaPs, indirizziScaricati, fileMandati, soloInnocue, curlSalva, hostDiLettura, hostNelleLetture, nomeDaIndirizzo });
+})(typeof globalThis !== 'undefined' ? globalThis : self);

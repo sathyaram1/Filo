@@ -48,6 +48,7 @@
     accento: 'ha un accento grave (`), che cambia come la shell legge il comando',
     graffe: 'ha un ${…}, che può leggere un file o una variabile',
     dentro: 'esegue un comando dentro un altro',
+    calcolo: 'ha un calcolo che la shell risolve da sé, e può lanciare altri comandi',
     forma: 'ha una forma che non so leggere',
   };
   // Stampano il contenuto dei file che ricevono come operandi.
@@ -470,6 +471,8 @@
       win: !!x.win, maiuscole: !!x.maiuscole, home: null, cwd: null, reti: new Set(reti), shell, sistemaIgnoto: x === SENZA_CONTESTO,
       esiste: typeof x.esiste === 'function' ? x.esiste : null,
       gitLancia: typeof x.gitLancia === 'function' ? x.gitLancia : null,
+      gitLanciaScrivendo: typeof x.gitLanciaScrivendo === 'function' ? x.gitLanciaScrivendo : null,
+      documenti: null,
       // #1313 — per il costo: cosa è arrivato da fuori (cloni, scaricati), di chi l'utente si fida, se un file ha un segreto.
       segretoIn: typeof x.segretoIn === 'function' ? x.segretoIn : null,
       fiducia: {
@@ -480,6 +483,8 @@
     };
     const h = dove(String(x.home || ''), c);
     if (h && typeof h === 'object') c.home = h;
+    const doc = typeof x.documenti === 'string' && x.documenti ? dove(x.documenti, c) : null;
+    if (doc && typeof doc === 'object') c.documenti = doc;
     const cw = String(x.cwd || '');
     if (cw) {
       const r = dove(cw, c);
@@ -842,6 +847,14 @@
     if (!stampaSoltanto && args.some((a) => a.ignoto)) return due(MOTIVI.ignoto);
     if (PROCESSI.has(prog)) return due(MOTIVI.processi);
     if (prog === 'git') return gitPerimetro(raw, c);
+    // Un nome di computer o un file d'elenco che arrivano da un'opzione (#3782).
+    if (P.hostDiLettura(prog, testi).length) return due(MOTIVI.rete);
+    const elenco = P.daElenco(prog, testi, c);
+    if (elenco) {
+      if (elenco.ignoto) return due(MOTIVI.ignoto);
+      const m = primoFuori(elenco.file, c);
+      if (m.level > 1) return m;
+    }
     if (LETTORI.has(prog)) return primoFuori(operandiLettore(prog, testi), c);
     if (cerca && cerca.nomi) return elencoDi(cerca.nomi, true, c);
     if (cerca) {

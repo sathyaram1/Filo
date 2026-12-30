@@ -10,7 +10,7 @@
     forsePowerShell, PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, forseDash, APICE_CHE_DASH_CHIUDE, sequenzaDiTubi, UNO, classifyOneDet,
     gitAltrove, spostati, chiaveCwd, segmentIsRead, LETTI_DAL_TUBO, PERCORSO_DAL_TUBO, CERCANO_NOME, argomenti,
     parametro, ELENCA_OGGETTI, PS_PIPE_ONLY, perimetroDi, CHAIN_RE, SEGNO_GRUPPO, graffe, mascheraSeparatori, rimettiSeparatori,
-    LEVEL1_ESEGUE, tre,
+    LEVEL1_ESEGUE, tre, calcoloVecchio,
   } = P;
   // Le forme composte di PowerShell (#1314) valgono dove la shell è di sicuro PowerShell: in sh e in cmd `"a" + x`
   // lancia un programma, e senza contesto la shell non si sa.
@@ -663,7 +663,9 @@
     if (letture == null) return TRE;
     const contesti = forseDash(c) && APICE_CHE_DASH_CHIUDE.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
     const righe = psCerta(c) ? (l) => ambitiSemplici(graffeSemplici(unisciRighe(l))) : (l) => l;
-    return letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
+    const det = letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
+    // Sulla riga intera: un calcolo dentro un gruppo, un tubo o una redirezione lo risolve la stessa shell (#3782).
+    return c.shell !== 'powershell' && c.shell !== 'cmd' && calcoloVecchio(cmd) ? peggiore(tre(MOTIVI.calcolo), det) : det;
   }
 
   // In una riga sola di PowerShell `$global:x` (e script, local, private, variable) legge la stessa `$x`: si misura

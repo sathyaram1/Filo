@@ -1,13 +1,13 @@
 // Parte di cmdClassify.js (#2493): le sovrascritture (#892.2), il livello di un comando letto come lo riceve il programma, il `cd`.
 // Non pubblica niente per conto suo: si registra su SN_CMD_PARTI, e la compone cmdClassify.js, dove stanno le regole.
-// Si carica dopo cmdBase.js, cmdGit.js e cmdPerimetro.js, da cui prende al caricamento.
+// Si carica dopo cmdBase.js, cmdGit.js, cmdPerimetro.js e cmdRete.js, da cui prende al caricamento.
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
   const {
     dove, assolutoDi, pezzi, JOLLY, shellPosix, opzioneLunga, programOf, dequote, argomenti,
     uniqUscita, treeUscita, gitUscita, forsePowerShell, graffe, gitScriveFile, perimetroDi, cartellaDa, nomeNorm, nomeCorto, peggiore,
-    GIT_GLOBALI_INNOCUE, TRE, argomentiDiRete, stileDi, testiDi, letturePosix, leggiCmd, leggiPowerShell, operandiConRete, RSYNC_CON_VALORE, remoto, lettureTar,
+    GIT_GLOBALI_INNOCUE, TRE, doveScarica, nomeDaIndirizzo, stileDi, testiDi, letturePosix, leggiCmd, leggiPowerShell, operandiConRete, RSYNC_CON_VALORE, remoto, lettureTar,
     leggiEstrazioni, valoriPs, nomeDi, unisci,
   } = P;
   // Da una parte caricata dopo: si cerca alla chiamata, perché classifyOne e segmentIsRead si chiamano a vicenda.
@@ -171,50 +171,12 @@
 
   // Chi scrive sopra un file senza essere una copia (#1313): scaricare con un nome, tee, dd, sort -o, le cmdlet di
   // PowerShell che scrivono o estraggono. Il livello resta 3; il costo manda nel cestino il file che c'è già.
-  const nomeDaIndirizzo = (u) => String(u || '').replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop() || '';
-  // Dove scrivono curl e wget, letto in un posto solo per il cestino e per ciò che arriva da fuori (#1313):
-  // { url, file (null se nessuno: curl stampa a schermo), sostituisce (scrive sopra un file che c'è col suo nome),
-  // posti (tutto ciò che può nascere, con più indirizzi o col nome scelto dal server: come `atterraggi`, #3461) }.
-  // Le opzioni le divide argomentiDiRete (cmdOpzioniRete.js), l'elenco unico di curl e wget.
-  function doveScarica(prog, testi) {
-    const curl = prog === 'curl';
-    let file = null;
-    let cartella = '';
-    let remoto = false;
-    let dalServer = false;
-    // wget: i nomi li sceglie il server, un elenco o il sito percorso. argomentiDiRete non riporta `-nH` e `-nd`.
-    let nomiAltrui = !curl && testi.some((t) => /^-n[Hd]$/.test(t));
-    const urls = [];
-    const scelti = [];
-    for (const { arg: t, nome, valore } of argomentiDiRete(prog, testi)) {
-      if (t != null) { urls.push(/^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `http://${t}`); continue; }
-      if (nome === (curl ? 'output' : 'output-document')) { file = valore; scelti.push(valore); }
-      else if (nome === (curl ? 'output-dir' : 'directory-prefix')) cartella = valore;
-      else if (nome === 'url') urls.push(valore);
-      else if (nome === 'remote-name' || nome === 'remote-name-all' || nome === 'timestamping') remoto = true;
-      else if (nome === 'remote-header-name') dalServer = true;
-      else if (!curl && /^(?:content-disposition|trust-server-names|no-host-directories|no-directories|input-file)$/.test(nome)) nomiAltrui = true;
-    }
-    const url = urls[0] || '';
-    const inCartella = (f, scritto) => (cartella && !(scritto && /^[\\/~]|^[A-Za-z]:/.test(f)) ? unisci(cartella, f) : f);
-    const posti = scelti.filter((f) => f && f !== '-').map((f) => inCartella(f, true));
-    if (curl ? remoto : file == null) {
-      // wget decodifica il nome (`%2ezshenv` è `.zshenv`), curl lo tiene com'è scritto.
-      const vero = (n) => { try { return curl ? n : decodeURIComponent(n); } catch (_) { return n; } };
-      const nomi = urls.map((u) => vero(nomeDaIndirizzo(u)) || 'index.html');
-      // `-J` sceglie il nome dalla risposta, `{a,b}` e `[1-3]` li apre curl: qualunque nome nella cartella.
-      if (dalServer || nomiAltrui || (curl && nomi.some((n) => /[{[]/.test(n)))) posti.push(cartella || '.');
-      posti.push(...nomi.map((n) => inCartella(n, false)));
-    }
-    if (!url) return { url: '', file: null, sostituisce: false, posti };
-    // Con `-J` curl non scrive sopra un file che c'è.
-    if (curl && dalServer && file == null) return { url, file: null, sostituisce: false, posti };
-    const nome = file != null ? file : (remoto || !curl) ? (nomeDaIndirizzo(url) || 'index.html') : '';
-    if (!nome || nome === '-') return { url, file: null, sostituisce: false, posti };
-    // wget senza -O, -N non sostituisce: un nome che c'è diventa `nome.1`.
-    return { url, file: inCartella(nome, file != null), sostituisce: file != null || remoto, posti };
+  // Più file in un comando solo: quelli che ci sono vanno tutti nel cestino, e uno che non si sa vale per tutti.
+  function metaDiTutti(files, meta) {
+    let motivo = '';
+    for (const f of files) { const m = meta(f); if (m === PUO_SOVRASCRIVERE) return m; motivo = m || motivo; }
+    return motivo;
   }
-  P.doveScarica = (prog, testi) => doveScarica(prog, testi);
 
   function scriveSopra(raw, c) {
     if (!c.esiste) return '';
@@ -224,13 +186,10 @@
     const stile = stileDi(c);
     if (prog === 'curl' || prog === 'wget') {
       const d = doveScarica(prog, testi);
-      return d.sostituisce ? meta(d.file) : '';
+      return metaDiTutti([...d.scaricati.filter((x) => x.sostituisce).map((x) => x.file), ...d.accessori], meta);
     }
     if (prog === 'tee') {
-      if (testi.some((t) => t === '-a' || t === '--append')) return '';
-      let motivo = '';
-      for (const t of testi.filter((x) => !x.startsWith('-'))) { const m = meta(t); if (m === PUO_SOVRASCRIVERE) return m; motivo = m || motivo; }
-      return motivo;
+      return testi.some((t) => t === '-a' || t === '--append') ? '' : metaDiTutti(testi.filter((x) => !x.startsWith('-')), meta);
     }
     if (prog === 'dd') {
       const of = testi.find((t) => t.startsWith('of='));
@@ -253,9 +212,7 @@
         if (/^-[sr]$|^--(?:size|reference)$/.test(testi[i])) i += 1;
         else if (!testi[i].startsWith('-')) files.push(testi[i]);
       }
-      let motivo = '';
-      for (const f of files) { const m = meta(f); if (m === PUO_SOVRASCRIVERE) return m; motivo = m || motivo; }
-      return motivo;
+      return metaDiTutti(files, meta);
     }
     // install e rsync fra due posti del disco copiano come cp; rsync verso un altro computer non tocca file di qui.
     if (prog === 'install') return copiaPosix(prog, testi, c);
@@ -282,11 +239,8 @@
         const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'filter', 'include', 'exclude', 'stream', 'credential']);
         return meta(opz.path || opz.literalpath || posizionali[0]);
       }
-      case 'start-bitstransfer': {
-        const { posizionali, opz } = valoriPs(testi, ['source', 'destination', 'displayname', 'description', 'priority', 'transfertype', 'credential', 'proxyusage', 'proxylist', 'authentication']);
-        const sorgente = opz.source || posizionali[0];
-        return meta(opz.destination || (opz.source ? posizionali[0] : posizionali[1]) || nomeDaIndirizzo(sorgente));
-      }
+      case 'start-bitstransfer': case 'invoke-webrequest': case 'iwr': case 'invoke-restmethod': case 'irm':
+        return meta(P.scaricaPs(prog, testi).file);
       case 'set-content': {
         const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'value', 'encoding', 'filter', 'include', 'exclude', 'stream', 'credential']);
         return meta(opz.path || opz.literalpath || posizionali[0]);
@@ -301,10 +255,6 @@
         if (!opz.force || /^(?:directory|dir)$/i.test(String(opz.itemtype || opz.type || ''))) return '';
         const p = opz.path || posizionali[0] || '.';
         return meta(opz.name ? unisci(p, opz.name) : p);
-      }
-      case 'invoke-webrequest': case 'iwr': case 'invoke-restmethod': case 'irm': {
-        const { opz } = valoriPs(testi, ['outfile', 'uri', 'method', 'body', 'infile', 'headers', 'contenttype', 'useragent', 'proxy', 'credential', 'timeoutsec', 'maximumredirection', 'websession', 'sessionvariable']);
-        return typeof opz.outfile === 'string' ? meta(opz.outfile) : '';
       }
       case 'compress-archive': {
         const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'destinationpath', 'compressionlevel']);

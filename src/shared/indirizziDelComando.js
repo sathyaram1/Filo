@@ -135,6 +135,15 @@
     }
     const N = global.SN_URL_NAV;
     const qui = (url) => !!(N && N.restaSulComputer && N.restaSulComputer(url));
+    // Le letture che contattano un altro computer (`lsof -i @host`, `Get-Service -ComputerName srv`) lo nominano senza
+    // schema, e anche con una parola sola (#3782).
+    for (const h of C.hostNelleLetture(comando, a._perimetro)) {
+      let url = '';
+      try { url = /[$*%]/.test(h) ? '' : new URL(`http://${h}`).href.replace(/\/$/, ''); } catch (_) { /* non è un nome: non si sa dire */ }
+      if (url && qui(url)) continue;
+      esito.rete = true;
+      if (url) metti(url); else esito.illeggibile = true;
+    }
 
     // Dopo curl e wget ogni argomento è un indirizzo: uno che non si legge è un sito che non si sa dire.
     function certo(parola, tieni) {
@@ -176,7 +185,7 @@
       for (const o of C.opzioni(prog, args.map((p) => p.testo))) {
         if (o.arg != null) fuori = certo(args[o.i], metti) || fuori;
         // I siti di `-K file` e `-i file` li dice un file, o quello che stampa il comando prima.
-        else if (/^expand-/.test(o.nome) || o.nome === (prog === 'curl' ? 'config' : 'input-file')) { esito.illeggibile = true; fuori = true; } else if (o.classe === 'sito') fuori = certo({ ...args[o.i], testo: o.valore }, metti) || fuori;
+        else if (o.espansa || o.nome === (prog === 'curl' ? 'config' : 'input-file')) { esito.illeggibile = true; fuori = true; } else if (o.classe === 'sito') fuori = certo({ ...args[o.i], testo: o.valore }, metti) || fuori;
         else if (o.classe === 'nome') fuori = daCercare(args[o.i], o.valore) || fuori;
         else if (o.classe === 'comando') lanciato(o.valore, c, prof);
         else if (o.classe === 'testo' && o.valore.trim()) testi.push({ opzione: o.nome, valore: o.valore });

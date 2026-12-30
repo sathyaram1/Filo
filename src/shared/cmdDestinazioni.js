@@ -393,5 +393,5 @@
   }
 
   Object.assign(P, { stileDi, testiDi, letturePosix, leggiCmd, leggiPowerShell, operandiConRete, RSYNC_CON_VALORE, remoto, lettureTar, leggiEstrazioni,
-    valoriPs, nomeDi, unisci, atterraggi, POSANO });
+    valoriPs, comunePs, nomeDi, unisci, atterraggi, POSANO });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

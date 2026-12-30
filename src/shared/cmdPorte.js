@@ -27,6 +27,8 @@
   function porteDi(c) {
     const out = [];
     if (c.home) for (const p of PORTE.inCasa) if (c.win || !DI_WINDOWS.has(p[0])) out.push({ radice: c.home.radice, segs: c.home.segs.map(nomeNorm).concat(p) });
+    // La cartella Documenti vera, che Windows può tenere in OneDrive (#3782).
+    if (c.documenti) for (const p of PORTE.profiliPs) out.push({ radice: c.documenti.radice, segs: [...c.documenti.segs.map(nomeNorm), p] });
     for (const p of PORTE.diSistema) if (DI_WINDOWS.has(p[0]) === !!c.win) out.push({ radice: c.win ? (c.home || c.cwd || {}).radice : '/', segs: p });
     return out;
   }

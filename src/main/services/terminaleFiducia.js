@@ -16,7 +16,9 @@ const Storage = () => globalThis.SN_STORAGE;
 
 function pulisci(v) {
   const x = v && typeof v === 'object' ? v : {};
-  const fidati = Array.isArray(x.fidati) ? [...new Set(x.fidati.filter((a) => typeof a === 'string' && a.trim()).map((a) => a.trim().toLowerCase()))] : [];
+  // «ignoto» non è un autore: una versione vecchia lo ricordava, e valeva per ogni programma senza provenienza (#1908.2).
+  const fidati = Array.isArray(x.fidati)
+    ? [...new Set(x.fidati.filter((a) => typeof a === 'string' && a.trim()).map((a) => a.trim().toLowerCase()))].filter((a) => a !== 'ignoto') : [];
   const arrivati = Array.isArray(x.arrivati)
     ? x.arrivati.filter((a) => a && typeof a.percorso === 'string' && a.percorso && typeof a.autore === 'string' && a.autore)
       .map((a) => ({ percorso: a.percorso, autore: a.autore.toLowerCase(), cartella: a.cartella === true, quando: Number(a.quando) || 0 }))
@@ -123,10 +125,10 @@ async function dopoIlLancio(dettaglio, { riuscito = false } = {}) {
   const d = await leggi();
   for (const a of nuoviFidati) if (!d.fidati.includes(a)) d.fidati.push(a);
   const ora = Date.now();
-  for (const a of nuoviArrivati) {
-    d.arrivati = d.arrivati.filter((x) => x.percorso !== a.percorso);
-    d.arrivati.push({ percorso: a.percorso, autore: String(a.autore).toLowerCase(), cartella: a.cartella === true, quando: ora });
-  }
+  // I vecchi se ne vanno prima, tutti insieme: un file nuovo può avere più autori, e restano tutti.
+  const rifatti = new Set(nuoviArrivati.map((a) => a.percorso));
+  d.arrivati = d.arrivati.filter((x) => !rifatti.has(x.percorso));
+  for (const a of nuoviArrivati) d.arrivati.push({ percorso: a.percorso, autore: String(a.autore).toLowerCase(), cartella: a.cartella === true, quando: ora });
   await scrivi(d);
 }
 

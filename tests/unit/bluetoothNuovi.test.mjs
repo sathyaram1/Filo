@@ -241,6 +241,7 @@ test('abbina: il «no» dell\'utente annulla, un codice scritto male non vale, e
   assert.equal(nessuno.ok, false);
   assert.equal(nessuno.errore, 'nessun-nuovo');
   assert.deepEqual(nessuno.candidati, ['Tastiera K380']);
+  assert.equal(nessuno.candidatiNuovi, true, 'i nomi sono di dispositivi mai abbinati');
 });
 
 // ── Il dialogo vero col sistema (#2396.1) ──

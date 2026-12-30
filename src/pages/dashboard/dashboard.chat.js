@@ -612,11 +612,28 @@ async function refreshLive() {
 // Senza un modello servibile la frase che dice perché, con la strada alla pagina dell'uso, sta in fondo al filo.
 // `spiega`: la parola della frase che porta il perché al passaggio (la configurazione dei modelli non arrivata, #3305).
 // `configAssente`: la frase dice «riprova», quindi accanto c'è il tasto che rilegge subito la configurazione.
+let senzaModello = '';
+let erroreInFondo = '';
+let bolleOsservate = null;
 function mostraSenzaModello(testo, spiega = null, configAssente = false) {
+  senzaModello = testo || '';
   if (testo && spiega && self.SN_SPIEGAZIONI?.testoCon) homeMessageEl.replaceChildren(self.SN_SPIEGAZIONI.testoCon(document, testo, spiega));
   else homeMessageEl.textContent = testo || '';
   if (testo && configAssente) homeMessageEl.appendChild(tastoRiprovaConfigurazione());
-  homeMessageEl.hidden = !testo;
+  mostraONascondiSenzaModello();
+}
+// La risposta appena data dice già la stessa frase, col suo rimedio sotto: due volte nella stessa schermata no (#1908.2).
+function mostraONascondiSenzaModello() {
+  if (!bolleOsservate) {
+    bolleOsservate = new MutationObserver(mostraONascondiSenzaModello);
+    bolleOsservate.observe(bubblesEl, { childList: true });
+  }
+  const ultima = [...bubblesEl.querySelectorAll('.dash-bubble')].pop();
+  // Con un giro in corso non si sa ancora: la riga resta com'è, senza comparire e sparire a ogni «Riprova».
+  if (!ultima || !ultima.matches('.dash-bubble-user, .dash-bubble-pending, .dash-bubble-streaming')) {
+    erroreInFondo = (ultima && ultima._errore) || '';
+  }
+  homeMessageEl.hidden = !senzaModello || (!!erroreInFondo && senzaModello.startsWith(erroreInFondo));
 }
 function tastoRiprovaConfigurazione() {
   const row = document.createElement('div');

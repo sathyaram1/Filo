@@ -1369,8 +1369,8 @@ async function risolviNome(richiesta) {
   if (q.abbina) {
     const t = await require('./bluetoothNuovi').trovaNuovo(q, aiutiNuovi());
     if (t.esito) return t.esito.ok ? {} : { esito: t.esito };
-    if (t.d) return { nome: t.d.nome, gia: false, indirizzo: t.d.indirizzo, ...(t.d.mostrato && t.d.mostrato !== t.d.nome ? { mostrato: t.d.mostrato } : {}) };
-    return { esito: { ...fallito(t.candidati ? 'ambiguo' : 'nessun-nuovo', { ...q, nomi: t.nomi }), candidati: t.candidati || t.nomi, chiesto: q.nome } };
+    if (t.d) return { nome: t.d.nome, nuovo: true, gia: false, indirizzo: t.d.indirizzo, ...(t.d.mostrato && t.d.mostrato !== t.d.nome ? { mostrato: t.d.mostrato } : {}) };
+    return { esito: { ...fallito(t.candidati ? 'ambiguo' : 'nessun-nuovo', { ...q, nomi: t.nomi }), candidati: t.candidati || t.nomi, candidatiNuovi: true, chiesto: q.nome } };
   }
   const r = await comanda({ cosa: q.cosa, elenca: true });
   if (!r.ok || !Array.isArray(r.elenco) || r.parziale) return {};
@@ -1386,10 +1386,10 @@ async function risolviNome(richiesta) {
       : q.cosa === 'wifi' ? x.attiva === true : typeof x.collegato === 'boolean' && x.collegato === q.collega;
     // Il nome della riga della home accanto al vero: due omonimi si distinguono anche nella conferma (#2395 r4).
     const mostrato = x.mostrato && x.mostrato !== x.nome ? { mostrato: x.mostrato } : {};
-    return { nome: x.nome, gia, ...mostrato, ...(q.cosa === 'bluetooth' && x.indirizzo ? { indirizzo: x.indirizzo } : {}) };
+    return { nome: x.nome, gia, ...(nuove.includes(x) ? { nuovo: true } : {}), ...mostrato, ...(q.cosa === 'bluetooth' && x.indirizzo ? { indirizzo: x.indirizzo } : {}) };
   }
   const errore = s.candidati ? 'ambiguo' : q.cosa === 'wifi' ? 'nessuna-rete' : 'nessun-dispositivo';
-  return { esito: { ...fallito(errore, { ...q, nomi }), candidati: s.candidati || nomi, chiesto: q.nome } };
+  return { esito: { ...fallito(errore, { ...q, nomi }), ...Wifi.candidatiDi(s, r.elenco, nuove), chiesto: q.nome } };
 }
 
 function uriImpostazioni(chiave) {

@@ -355,6 +355,19 @@ test('#2400 un comando dalla riga arriva a quella rete anche se un\'altra si chi
     .toEqual(['TIM-87654321']);
 });
 
+test('#3782 chiesta dalla chat, una rete mai usata sporca il compito come il testo di uno sconosciuto; una conosciuta no', async ({ app }) => {
+  await computerFinto(app);
+  const classe = (nome) => app.evaluate(async (_e, n) => {
+    const a = { type: 'WIFI', nome: n };
+    const r = await globalThis.SN_EXECUTE_FILO_ACTION(a, {});
+    const fonte = globalThis.SN_ACTION_LEVELS.fonteDi({ ...a, _output: r.output || { ok: true } });
+    return fonte && fonte.classe;
+  }, nome);
+  expect(await classe('stazione'), 'il nome vero l\'ha scelto chi è vicino').toBe(5);
+  expect(await classe('frigorifero'), 'fra le reti lette ci sono le nuove').toBe(5);
+  expect(await classe('fastweb')).toBe(3);
+});
+
 test('#2400 la pagina d\'accesso di una rete aperta si apre davvero in una scheda di Filo', async ({ app, testServer }) => {
   const pagina = testServer.html('<title>Accedi</title><p>Accedi alla rete della stazione</p>');
   await computerFinto(app, { portale: pagina, apriVero: true });

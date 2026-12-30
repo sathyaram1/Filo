@@ -313,6 +313,13 @@
       .filter((n) => typeof n === 'string' && n.trim());
   }
 
+  // Fra i nomi letti ce n'è uno in vista e mai usato: lo sceglie chiunque sia vicino. Da dove vengono i candidati lo
+  // segna il main (`candidatiNuovi`), perché lì arrivano come soli nomi (#3782).
+  function nomiDiSconosciuti(out) {
+    const o = out && typeof out === 'object' ? out : {};
+    return nomiLetti({ nuove: o.nuove, nuovi: o.nuovi, candidati: o.candidatiNuovi === true ? o.candidati : null }).length > 0;
+  }
+
   // #3234 — la lettura di un elenco, a parole: la stessa frase nella ricevuta della conferma, nel diario e per il modello.
   const FRASI_LETTO =Object.freeze({
     wifi: 'Lette le reti Wi-Fi conosciute e quelle in vista',
@@ -349,7 +356,7 @@
   const fonteNomi = (tipo) => FONTI_NOMI[String(tipo || '').toUpperCase()] || null;
 
   global.SN_SISTEMA = {
-    CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, fonteNomi,
+    CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, nomiDiSconosciuti, fonteNomi,
     FRASI_LETTO, preferitiBluetooth, nomiDati, CODICE_BT, codiceDaMostrare, codiceScritto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

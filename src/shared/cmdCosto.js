@@ -4,11 +4,12 @@
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
-  const { dove, dentroCasa, nomeNorm, argomenti, programOf, dequote, assolutoDi, MOTIVI, peggiore, costoDi } = P;
+  const { dove, dentroCasa, nomeNorm, argomenti, programOf, dequote, assolutoDi, MOTIVI, peggiore, costoDi, nomeDaIndirizzo } = P;
 
   const M = Object.freeze({
     filo: 'copia sul computer il codice di Filo',
     scarica: 'scarica un file da internet',
+    scaricaOpzioni: 'scarica un file con delle opzioni che possono avviare programmi, mandare dati o scrivere altri file',
     clona: 'copia sul computer un progetto da internet, senza lanciarlo',
     noto: 'installa un pacchetto molto usato del suo catalogo, che può lanciare i suoi programmi di installazione',
     ignoto: 'installa un pacchetto che non è fra i più usati del suo catalogo: controlla che sia quello giusto',
@@ -29,22 +30,31 @@
     perdeModifiche: 'butta via per sempre delle modifiche o dei salvataggi di git che non hai salvato altrove',
     registro: 'cambia da dove arrivano i pacchetti: quelli installati dopo vengono da quell\'indirizzo',
   });
+  const SCARICANO = new Set([M.scarica, M.scaricaOpzioni]);
   const simile = (k) => `installa un pacchetto dal nome simile a «${k}», molto più usato: controlla di averlo scritto giusto`;
 
   const metti = (det, costo, motivo) => ({ ...det, costo, motivoCosto: motivo });
   const almeno = (det, costo, motivo) => (costoDi(det) >= costo ? det : metti(det, costo, motivo));
 
   // ── posti delicati e porte d'ingresso, dalla cartella personale o dalla radice ─────────────────────────────
+  // Le cartelle dei profili di PowerShell, dentro Documenti: quella col nome di serie e quella vera (profiloPs).
+  const PROFILI_PS = ['powershell', 'windowspowershell'];
   const INGRESSO_IN_CASA = [
     ['.ssh'], ['.bashrc'], ['.bash_profile'], ['.bash_login'], ['.bash_logout'], ['.profile'], ['.zshrc'], ['.zprofile'],
-    ['.zshenv'], ['.zlogin'], ['.xprofile'], ['.xinitrc'], ['.pam_environment'], ['.config', 'fish'],
-    ['.config', 'autostart'], ['.config', 'systemd', 'user'], ['.config', 'environment.d'], ['library', 'launchagents'],
-    ['documents', 'powershell'], ['documents', 'windowspowershell'],
+    ['.zshenv'], ['.zlogin'], ['.zlogout'], ['.bash_aliases'], ['.xprofile'], ['.xinitrc'], ['.pam_environment'], ['.config', 'fish'],
+    ['.config', 'autostart'], ['.config', 'autostart-scripts'], ['.config', 'plasma-workspace', 'env'], ['.config', 'plasma-workspace', 'shutdown'],
+    ['.config', 'systemd', 'user'], ['.config', 'environment.d'], ['library', 'launchagents'],
+    ...PROFILI_PS.map((p) => ['documents', p]),
     ['appdata', 'roaming', 'microsoft', 'windows', 'start menu', 'programs', 'startup'],
   ];
+  // Le cartelle personali dei programmi: chi ci scrive sceglie cosa parte al prossimo comando con quel nome.
+  const PROGRAMMI_IN_CASA = [['.local', 'bin'], ['bin']];
+  const PROFILO_PS = /^(?:microsoft\.[\w.]+_)?profile\.ps1$/;
   const INGRESSO_DI_SISTEMA = [
     ['etc', 'profile'], ['etc', 'profile.d'], ['etc', 'ssh'], ['etc', 'sudoers'], ['etc', 'sudoers.d'], ['etc', 'crontab'],
-    ['etc', 'cron.d'], ['etc', 'systemd'], ['etc', 'init.d'], ['etc', 'xdg', 'autostart'], ['etc', 'bash.bashrc'],
+    ['etc', 'cron.d'], ['etc', 'cron.hourly'], ['etc', 'cron.daily'], ['etc', 'cron.weekly'], ['etc', 'cron.monthly'],
+    ['etc', 'cron.yearly'], ['etc', 'anacrontab'], ['var', 'spool', 'cron'], ['var', 'cron'], ['var', 'at'], ['usr', 'lib', 'cron'],
+    ['etc', 'systemd'], ['etc', 'init.d'], ['etc', 'xdg', 'autostart'], ['etc', 'bash.bashrc'],
     ['etc', 'zshrc'], ['etc', 'environment'], ['library', 'launchagents'], ['library', 'launchdaemons'],
     ['library', 'startupitems'], ['programdata', 'microsoft', 'windows', 'start menu', 'programs', 'startup'],
   ];
@@ -61,7 +71,17 @@
   const NOME_DELICATO = /^(?:\.env(?:\..+)?|id_(?:rsa|dsa|ecdsa|ed25519)|.+\.(?:pem|key|p12|pfx|kdbx|keychain-db)|credentials(?:\.json)?|\.htpasswd|\.netrc|_netrc|\.pgpass|\.git-credentials|\.npmrc|\.pypirc|key[34]\.db|logins\.json)$/;
   const inizia = (segs, pre) => pre.length <= segs.length && pre.every((s, i) => segs[i] === s);
 
-  // Il posto di un percorso: { assoluto, ingresso, delicato }, null se non si sa dove porta.
+  // I profili di PowerShell stanno nella cartella Documenti vera, che il sistema può tenere altrove (OneDrive, un nome
+  // tradotto): la dice il main. Il file si riconosce anche dal nome, ovunque stia.
+  function profiloPs(r, segs, c) {
+    if (PROFILO_PS.test(segs[segs.length - 1] || '')) return true;
+    const doc = c.documenti;
+    if (!doc || doc.radice !== r.radice) return false;
+    const base = doc.segs.map(nomeNorm);
+    return inizia(segs, base) && PROFILI_PS.includes(segs[base.length]);
+  }
+
+  // Il posto di un percorso: { assoluto, ingresso, delicato, programmi }, null se non si sa dove porta.
   function posto(testo, c) {
     const t = String(testo || '').replace(/^@/, '').replace(/^[^=\s]*=@?/, (m) => (/^[\w.-]+=@?$/.test(m) ? '' : m));
     // Il profilo di PowerShell parte a ogni apertura della shell: dove stia lo sa solo PowerShell, che cosa sia sì.
@@ -77,9 +97,12 @@
       : elenco.some((p) => p[0].startsWith('.') && segs.some((_, i) => inizia(segs.slice(i), p))));
     // Una chiave privata o un file di credenziali lì dentro si legge per spedirlo, non decide chi entra: è delicato.
     const nomeDelicato = NOME_DELICATO.test(segs[segs.length - 1] || '');
-    const ingresso = !nomeDelicato && (inUnaCasa(INGRESSO_IN_CASA) || INGRESSO_DI_SISTEMA.some((p) => inizia(segs, p)));
+    // Sul Mac /etc e /var sono collegamenti a /private/etc e /private/var.
+    const diSistema = segs[0] === 'private' ? segs.slice(1) : segs;
+    const programmi = !!inUnaCasa(PROGRAMMI_IN_CASA);
+    const ingresso = !nomeDelicato && (programmi || inUnaCasa(INGRESSO_IN_CASA) || profiloPs(r, segs, c) || INGRESSO_DI_SISTEMA.some((p) => inizia(diSistema, p)));
     const delicato = inUnaCasa(DELICATI_IN_CASA) || nomeDelicato;
-    return { assoluto: assolutoDi(r, c), ingresso: !!ingresso, delicato: !!delicato };
+    return { assoluto: assolutoDi(r, c), ingresso: !!ingresso, delicato: !!delicato, programmi };
   }
   const chiave = (p, c) => { const s = String(p).replace(/\\/g, '/').replace(/\/+$/, ''); return c.maiuscole ? s.toLowerCase() : s; };
   const dentro = (figlio, padre, c) => { const f = chiave(figlio, c); const p = chiave(padre, c); return !!p && (f === p || f.startsWith(`${p}/`)); };
@@ -93,14 +116,29 @@
   // ── fiducia per autore: i progetti e i file arrivati da fuori, e gli autori a cui l'utente ha detto sì ───────
   function arrivato(percorso, c) {
     const f = c.fiducia;
-    for (const a of f.arrivati.concat(c.note ? c.note.arrivati : [])) {
-      if (a && a.percorso && (a.cartella ? dentro(percorso, a.percorso, c) : chiave(percorso, c) === chiave(a.percorso, c))) return a;
-    }
+    const trovati = f.arrivati.concat(c.note ? c.note.arrivati : [])
+      .filter((a) => a && a.percorso && (a.cartella ? dentro(percorso, a.percorso, c) : chiave(percorso, c) === chiave(a.percorso, c)))
+      // Un arrivo ricordato prima di #3782 può avere l'autore di tutti: vale il posto da cui viene.
+      .map((a) => (senzaNome(a.autore) ? { ...a, autore: `file:${chiave(a.percorso, c)}` } : a));
+    // Un file può avere più autori (due indirizzi nello stesso scaricamento): il sì dato a uno non copre gli altri.
+    if (trovati.length) return trovati.find((a) => !fidato(a.autore, c)) || trovati[0];
     if (f.scaricati && dentro(percorso, f.scaricati, c)) return { percorso, autore: `file:${chiave(percorso, c)}`, scaricato: true };
     return null;
   }
-  const fidato = (autore, c) => c.fiducia.fidati.includes(String(autore).toLowerCase());
-  const segnaFiducia = (autore, c, cosa) => { if (c.note) c.note.fiducia.set(String(autore).toLowerCase(), cosa); };
+  // Un autore che non dice chi è (o che dipende da una variabile) è lo stesso per tutti gli sconosciuti: un sì dato a uno
+  // varrebbe per ogni altro, quindi non si ricorda e non è mai fidato (#1908.2).
+  const IGNOTO = 'ignoto';
+  const senzaNome = (a) => !a || (!/^file:/.test(a) && (a === IGNOTO || /[$`{}]|%[^%\s]+%/.test(a)));
+  // Chi tiene un indirizzo; se l'indirizzo non lo dice, il file in cui atterra o l'indirizzo stesso.
+  function autoreDa(url, file = '') {
+    const chi = P.autoreDi(url);
+    if (!senzaNome(chi)) return chi;
+    if (file) return `file:${file}`;
+    const u = String(url || '').trim().toLowerCase();
+    return senzaNome(u) ? IGNOTO : u;
+  }
+  const fidato = (autore, c) => !senzaNome(String(autore).toLowerCase()) && c.fiducia.fidati.includes(String(autore).toLowerCase());
+  const segnaFiducia = (autore, c, cosa) => { if (c.note && !senzaNome(String(autore).toLowerCase())) c.note.fiducia.set(String(autore).toLowerCase(), cosa); };
   function conFiducia(det, autore, c, cosa) {
     if (fidato(autore, c)) return almeno(det, 3, M.fidato);
     segnaFiducia(autore, c, cosa);
@@ -156,7 +194,23 @@
     '--reference-if-able', '--template', '-u', '--upload-pack', '-j', '--jobs', '--filter', '--separate-git-dir',
     '--shallow-since', '--shallow-exclude', '--server-option', '--bundle-uri', '--revision']);
 
+  // Una scrittura in un progetto arrivato da fuori fa partire i programmi che il progetto si porta dietro (gli hook di
+  // commit, checkout, push): è il codice di quell'autore. Se ce ne sono lo dice la sonda del main (#3782).
   function costoGit(det, parole, c) {
+    const d = costoGitDaSolo(det, parole, c);
+    if (typeof c.gitLanciaScrivendo !== 'function' || !scrive(det) || costoDi(d) >= 4) return d;
+    const { sub, cartelle } = gitParti(parole);
+    if (sub === 'clone') return d;
+    let qui = c;
+    for (const x of cartelle) { const r = dove(x, qui); qui = { ...c, cwd: r && typeof r === 'object' ? r : null }; }
+    const cartella = cartellaDiLavoro(qui);
+    const da = cartella && arrivato(cartella, c);
+    if (!da) return d;
+    let lancia = IGNOTO;
+    try { lancia = c.gitLanciaScrivendo(cartella); } catch (_) { lancia = IGNOTO; }
+    return lancia ? peggiore(d, conFiducia(det, da.autore, c, da.scaricato ? 'file' : 'progetto')) : d;
+  }
+  function costoGitDaSolo(det, parole, c) {
     const { sub, resto, cartelle } = gitParti(parole);
     const flag = (re) => resto.some((t) => re.test(t));
     if (sub === 'push' && (flag(/^(?:-f|--force(?:-with-lease(?:=.*)?|-if-includes)?|--mirror|--delete|-d|--prune)$/) || resto.some((t) => /^\+|^:/.test(t)))) return metti(det, 4, M.storia);
@@ -199,7 +253,7 @@
     const autore = (a, cosa) => (fidato(a, c) ? [3, M.fidato] : (segnaFiducia(a, c, cosa), [4, M.fiducia]));
     for (const a of inst.registro ? inst.indirizzi.concat(inst.registro) : inst.indirizzi) voci.push(a ? autore(a, 'pacchetto') : [4, M.fiducia]);
     if (inst.progetto) {
-      const locali = inst.locali.concat(inst.cartella ? [inst.cartella] : []).map((l) => posto(l, c)).filter(Boolean).map((p) => p.assoluto);
+      const locali = inst.locali.concat(inst.cartella ? [inst.cartella] : []).map((l) => posto(senzaFile(l), c)).filter(Boolean).map((p) => p.assoluto);
       const da = [...locali, cartellaDiLavoro(c)].map((p) => p && arrivato(p, c)).find(Boolean);
       voci.push(da ? autore(da.autore, da.scaricato ? 'file' : 'progetto') : [3, M.progetto]);
     }
@@ -208,42 +262,91 @@
       if (!P.noto(inst.catalogo, n)) voci.push([3, k ? simile(k) : M.ignoto]);
       else voci.push(inst.opzioniIgnote ? [3, M.opzioni] : [2, M.noto]);
     }
+    // In fondo: a pari costo resta il motivo che dice di più (un nome sconosciuto, un autore).
+    if (inst.lancio) voci.push([3, MOTIVI.codice]);
     // Senza niente di riconosciuto (un sotto-comando strano) resta il costo del livello.
     if (!voci.length) return det;
     const [costo, motivo] = voci.reduce((a, b) => (b[0] > a[0] ? b : a));
     return metti(det, costo, motivo);
   }
 
+  // ── lanciare quello che sta scritto dopo (`npx tsx f.ts`, `yarn exec …`, `npx -c "…"`), #3782 ───────────────
+  // Fra i pacchetti noti ci sono esecutori di script e di comandi: file e comandi negli argomenti si misurano come
+  // lanciati da soli. Quale parola sia un comando lo sa solo il pacchetto: si prova da ognuna, e vale la peggiore.
+  const NOMI_DA_SOLI = new Set(['yarn', 'pnpm', 'bun']);
+  const LANCIO_PAROLE_MAX = 200;
+  const LANCIO_DENTRO_MAX = 3;
+  function fraVirgolette(t, c) {
+    if (/^[\w./:=@%+,~\\-]+$/.test(t)) return t;
+    const q = (c.shell === 'cmd' || t.includes("'")) && !t.includes('"') ? '"' : "'";
+    return q + t.split(q).join(' ') + q;
+  }
+  const conValori = (parole) => parole.flatMap((t) => [t, ...(/^-[^=]*=(.+)$/.exec(t) || []).slice(1)]);
+  // Un pacchetto preso da una cartella si scrive anche `file:<cartella>`, col nome davanti (`nome@file:…`).
+  const senzaFile = (t) => String(t).replace(/^(?:@?[\w./-]+@)?file:(?:\/\/(?=\/))?/i, '');
+  // Il codice arrivato da fuori che un lancio nomina, in ogni parola del comando: il file, la cartella in cui il lanciatore
+  // lavora e il valore delle sue opzioni (`--script-shell`). I nomi relativi si cercano anche in quella cartella.
+  function conCodiceDaFuori(d0, det, parole, c) {
+    let d = d0;
+    const cartella = P.cartellaDelGestore(parole);
+    const r = cartella ? dove(cartella, c) : null;
+    const basi = r && typeof r === 'object' ? [c, { ...c, cwd: r }] : [c];
+    const nomi = conValori(parole.slice(1)).flatMap((t) => (/\s/.test(t) ? t.split(/\s+/) : [t])).map(senzaFile);
+    const posti = basi.flatMap((b) => [...nomi.map((t) => posto(t, b)), { assoluto: cartellaDiLavoro(b) }]);
+    for (const a of new Set(posti.filter((p) => p && p.assoluto).map((p) => p.assoluto))) {
+      const da = arrivato(a, c);
+      if (da) d = peggiore(d, conFiducia(det, da.autore, c, da.scaricato ? 'file' : 'progetto'));
+    }
+    return d;
+  }
+  function costoLancio(det, { argomenti: parole, comandi }, tutte, c) {
+    const livello = c.nelLancio || 0;
+    if (parole.length > LANCIO_PAROLE_MAX || livello > LANCIO_DENTRO_MAX) return metti(det, 4, MOTIVI.codice);
+    let d = conCodiceDaFuori(almeno(det, 3, MOTIVI.codice), det, tutte, c);
+    // Le code di un lancio dentro un altro sono già fra quelle di fuori.
+    if (c.nellaCoda) return d;
+    const misura = (pezzi, altro) => {
+      const note = { ...noteVuote(), arrivati: c.note ? c.note.arrivati.slice() : [] };
+      const cc = { ...c, note, ...altro };
+      const s = costoDeiPezzi(pezzi, cc, { level: 1, motivo: '' });
+      const r = altro.nellaCoda ? { costo: 0 } : redirezioni(pezzi.join(' ; '), cc, note);
+      const costo = Math.max(costoDi(s), r.costo);
+      if (costo > costoDi(d)) d = metti(d, costo, r.costo === costo ? r.motivo : s.motivoCosto || s.motivo);
+      // Non si sa se quella parola sia davvero il comando: il file che sostituirebbe si dice, non si sposta.
+      if (note.cestino.size) d = almeno(d, 4, M.sovrascriveIgnoto);
+      if (!c.note) return;
+      for (const f of note.esce) c.note.esce.add(f);
+      for (const [a, cosa] of note.fiducia) c.note.fiducia.set(a, cosa);
+      c.note.arrivati.push(...note.arrivati.filter((a) => !c.note.arrivati.includes(a)));
+    };
+    const scritte = parole.map((t) => fraVirgolette(t, c));
+    parole.forEach((t, i) => { if (t && !t.startsWith('-')) misura([scritte.slice(i).join(' ')], { nellaCoda: true }); });
+    // Un argomento con degli spazi può essere una riga intera (`concurrently "npm run a" "npm run b"`).
+    for (const t of comandi.concat(conValori(parole).filter((x) => /\s/.test(x.trim())))) misura(t.split(/&&|\|\||[;&|\r\n]/), { nelLancio: livello + 1 });
+    return d;
+  }
+
   // Il file che wget o curl fanno atterrare, con l'autore del suo indirizzo: lanciarlo dopo è codice di quell'autore.
   // Ogni programma che scarica su un file, non solo curl e wget: le cmdlet di PowerShell, certutil, bitsadmin, il
   // WebClient. Un file arrivato così e lanciato dopo è la prima esecuzione di un autore sconosciuto (#1313).
-  const nomeDaIndirizzo = (u) => String(u || '').replace(/[?#].*$/, '').split('/').slice(3).filter(Boolean).pop() || '';
-  function valorePs(parole, nomi) {
-    for (let i = 1; i < parole.length; i++) {
-      const m = /^-([a-z]+)(?::(.*))?$/i.exec(parole[i]);
-      if (m && nomi.some((n) => n.startsWith(m[1].toLowerCase()) && m[1].length >= 2)) return m[2] != null ? m[2] : parole[i + 1];
-    }
-    return null;
-  }
   const SCARICANO_ALTRI = /^(?:invoke-webrequest|iwr|invoke-restmethod|irm|start-bitstransfer|certutil|bitsadmin)$/;
+  // Un indirizzo che non si legge ('') non toglie il file da quelli arrivati: il suo autore è lui stesso.
+  function arrivo(file, url, c) {
+    const p = file ? posto(file, c) : null;
+    return p ? [{ percorso: p.assoluto, autore: autoreDa(url, chiave(p.assoluto, c)), cartella: false }] : [];
+  }
   function scaricatoDa(prog, parole, c) {
-    const arrivo = (file, url) => {
-      const p = file && url ? posto(file, c) : null;
-      return p ? [{ percorso: p.assoluto, autore: P.autoreDi(url) || 'ignoto', cartella: false }] : [];
-    };
-    const ops = parole.slice(1).filter((t) => !/^[-/][A-Za-z]/.test(t) || URL_RE.test(t));
-    const url = ops.find((t) => URL_RE.test(t)) || '';
-    if (prog === 'curl' || prog === 'wget') { const d = P.doveScarica(prog, parole.slice(1)); return arrivo(d.file, d.url); }
-    if (/^(?:invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)) {
-      return arrivo(valorePs(parole, ['outfile']), valorePs(parole, ['uri']) || url);
+    if (prog === 'curl' || prog === 'wget') return P.doveScarica(prog, parole.slice(1)).scaricati.flatMap((x) => arrivo(x.file, x.url, c));
+    if (!SCARICANO_ALTRI.test(prog)) return [];
+    if (prog === 'certutil' ? parole.some((t) => /^[-/]urlcache$/i.test(t)) : prog === 'bitsadmin' && parole.some((t) => /^\/(?:transfer|addfile)$/i.test(t))) {
+      // Il file è la parola dopo l'indirizzo: per bitsadmin prima ce n'è un'altra, il nome dato al lavoro.
+      const ops = parole.slice(1).filter((t) => !/^[-/][A-Za-z]/.test(t) || URL_RE.test(t));
+      const i = ops.findIndex((t, k) => URL_RE.test(t) && !URL_RE.test(ops[k + 1] || ''));
+      return i < 0 ? [] : arrivo(ops[i + 1] || nomeDaIndirizzo(ops[i]), ops[i], c);
     }
-    if (prog === 'start-bitstransfer') {
-      const sorgente = valorePs(parole, ['source']) || url;
-      return arrivo(valorePs(parole, ['destination']) || ops.find((t) => !URL_RE.test(t)) || nomeDaIndirizzo(sorgente), sorgente);
-    }
-    if (prog === 'certutil' && parole.some((t) => /^[-/]urlcache$/i.test(t))) return arrivo(ops[ops.indexOf(url) + 1] || nomeDaIndirizzo(url), url);
-    if (prog === 'bitsadmin' && parole.some((t) => /^\/(?:transfer|addfile)$/i.test(t))) return arrivo(ops[ops.indexOf(url) + 1], url);
-    return [];
+    if (prog === 'certutil' || prog === 'bitsadmin') return [];
+    const { url, file } = P.scaricaPs(prog, parole.slice(1));
+    return arrivo(file, url, c);
   }
 
   // Un archivio arrivato da fuori, estratto: quello che ne esce è dello stesso autore. Senza una cartella di
@@ -261,15 +364,8 @@
 
   // I file che un comando spedisce: curl, wget, scp, rsync, Invoke-WebRequest.
   function fileCheEscono(prog, parole) {
-    const out = [];
-    if (prog === 'curl' || prog === 'wget') {
-      for (const { nome, valore } of P.opzioniDiRete(prog, parole.slice(1))) {
-        const v = nome && P.valoreDiRete(prog, nome, valore);
-        if (v && v.esce) out.push(...v.file);
-      }
-    } else if (/^(?:invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)) {
-      parole.forEach((t, i) => { if (/^-infile$/i.test(t)) out.push(parole[i + 1]); });
-    }
+    const out = prog === 'curl' || prog === 'wget' ? P.fileMandati(prog, parole.slice(1)) : [];
+    if (/^(?:invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)) parole.forEach((t, i) => { if (/^-infile$/i.test(t)) out.push(parole[i + 1]); });
     // Le copie verso un servizio di archiviazione: il file locale sta prima della destinazione remota.
     const servizio = (prog === 'aws' && /^s3$/i.test(parole[1] || '') && /^(?:cp|mv|sync)$/i.test(parole[2] || '')) ? parole.slice(3)
       : (prog === 'gsutil' && /^(?:cp|mv|rsync)$/i.test(parole[1] || '')) ? parole.slice(2)
@@ -325,44 +421,38 @@
     }
     return true;
   }
+  // Il `;` dentro una tabella di PowerShell (`-Headers @{a='b';c='d'}`) separa le sue voci, non due comandi.
+  const righeDi = (cmd) => String(cmd || '').replace(/@\{[^{}]*\}/g, (t) => t.replace(/;/g, ' ')).split(/&&|\|\||[;\n\r]|&(?!>)/);
   const SOSTITUZIONE = /(?:<\(|\$\(|`|\(\s*\(?)\s*(?:sudo\s+)?(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\b)/i;
-  const indirizzo = (s) => { const m = /[a-z][a-z0-9+.-]*:\/\/[^\s"'`)|;&]+/i.exec(s); return m ? m[0] : ''; };
   // Lo scaricato stampato a schermo e mandato in un file (`curl … > i.sh`, `| tee i.sh`, `| Out-File i.ps1`): arriva
   // da fuori come con `-o`. Si cerca prima dei pezzi, così il lancio che segue nello stesso comando lo trova.
   const SCRIVE_LO_STDIN = new Set(['tee', 'tee-object', 'out-file', 'set-content', 'add-content']);
   const RIMANDO = /(?:^|[^<>&\d])1?>>?\|?\s*("[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
   function scaricatiNelTubo(cmd, c) {
     const out = [];
-    for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
+    for (const riga of righeDi(cmd)) {
       const tappe = riga.split(/\|(?!\|)/);
       const i0 = tappe.findIndex((t) => SCARICA.test(t));
-      const url = i0 >= 0 ? indirizzo(tappe[i0]) : '';
-      if (!url) continue;
+      if (i0 < 0) continue;
       const file = [];
       tappe.slice(i0).forEach((t, k) => {
         for (const m of t.matchAll(RIMANDO)) file.push(m[1].replace(/^["']|["']$/g, ''));
         const p = prima(t);
         if (k > 0 && SCRIVE_LO_STDIN.has(p.prog)) file.push(...p.originali.filter((a) => a && !a.startsWith('-') && !/^[|<>]/.test(a)));
       });
-      for (const f of file) {
-        const p = posto(f, c);
-        if (p) out.push({ percorso: p.assoluto, autore: P.autoreDi(url) || 'ignoto', cartella: false });
-      }
+      if (file.length) for (const url of P.indirizziScaricati(tappe[i0], c)) out.push(...file.flatMap((f) => arrivo(f, url, c)));
     }
     // Il WebClient di .NET in una riga di PowerShell, che a pezzi non si legge.
-    for (const m of String(cmd || '').matchAll(/\.downloadfile(?:async)?\s*\(\s*["']([^"']+)["']\s*,\s*["']([^"']+)["']/gi)) {
-      const p = posto(m[2], c);
-      if (p) out.push({ percorso: p.assoluto, autore: P.autoreDi(m[1]) || 'ignoto', cartella: false });
-    }
+    for (const m of String(cmd || '').matchAll(/\.downloadfile(?:async)?\s*\(\s*["']([^"']+)["']\s*,\s*["']([^"']+)["']/gi)) out.push(...arrivo(m[2], m[1], c));
     return out;
   }
-  function scaricaELancia(cmd) {
+  function scaricaELancia(cmd, c) {
     const out = [];
-    for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
+    for (const riga of righeDi(cmd)) {
       const tappe = riga.split(/\|(?!\|)/);
       tappe.forEach((t, i) => {
         if (!SCARICA.test(t)) return;
-        if (tappe.slice(i + 1).some((dopo) => leggeLoStdin(prima(dopo)))) out.push(indirizzo(t));
+        if (tappe.slice(i + 1).some((dopo) => leggeLoStdin(prima(dopo)))) out.push(...P.indirizziScaricati(t, c));
       });
       // Una sostituzione col codice scaricato al posto del programma: `bash <(curl …)`, `sh -c "$(curl …)"`, `iex (iwr …)`.
       for (const t of tappe) {
@@ -371,7 +461,7 @@
         const dopoIlProgramma = daQui.slice(daQui.indexOf(p.prog) + p.prog.length);
         const interprete = INTERPRETI.has(p.prog) || ESEGUE_IL_TESTO.has(p.prog);
         const posto = new RegExp(`^(?:\\s+-[\\w-]+)*\\s*["']?${SOSTITUZIONE.source}`, 'i');
-        if ((interprete && posto.test(dopoIlProgramma)) || (/\[scriptblock\]::create\s*\(/i.test(t) && SCARICA.test(t))) out.push(indirizzo(t));
+        if ((interprete && posto.test(dopoIlProgramma)) || (/\[scriptblock\]::create\s*\(/i.test(t) && SCARICA.test(t))) out.push(...P.indirizziScaricati(t, c));
       }
     }
     return [...new Set(out)];
@@ -393,9 +483,10 @@
   function costoScaricaELancia(cmd, c) {
     let costo = 0;
     let motivo = '';
-    const voci = scaricaELancia(cmd).map((u) => [u, M.fiducia]).concat(registriDaFuori(cmd).map((u) => [u, M.registro]));
+    const voci = scaricaELancia(cmd, c).map((u) => [u, M.fiducia]).concat(registriDaFuori(cmd).map((u) => [u, M.registro]));
     for (const [url, perche] of voci) {
-      const autore = (url && (P.autoreDi(url) || (URL_RE.test(url) ? '' : `anaconda.org/${url.toLowerCase()}`))) || 'ignoto';
+      const canale = perche === M.registro && url && !URL_RE.test(url) && !P.autoreDi(url);
+      const autore = canale ? `anaconda.org/${url.toLowerCase()}` : autoreDa(url);
       if (perche === M.registro && /^(?:defaults|conda-forge|bioconda|pytorch|nvidia)$/i.test(url)) continue;
       const [k, m] = c && c.fiducia && fidato(autore, c) ? [3, M.fidato] : (segnaFiducia(autore, c || {}, 'file'), [4, perche]);
       if (k > costo) { costo = k; motivo = m; }
@@ -407,7 +498,7 @@
   // `<` o da una sostituzione (`curl -d "$(cat k)" …`). Il riquadro deve dire anche questi.
   const SPEDISCE = new Set(['curl', 'wget', 'nc', 'ncat', 'netcat', 'socat', 'telnet', 'ssh', 'http', 'https', 'xh',
     'invoke-webrequest', 'iwr', 'invoke-restmethod', 'irm', 'gh', 'mail', 'mailx', 'sendmail', 'mutt']);
-  const DA_STDIN = /(?:-d|--data(?:-binary|-raw|-ascii|-urlencode)?|--json|--post-file|--body-file)(?:\s+|=)["']?(?:[^\s"'=@]*=)?@?(?:-|\/dev\/stdin)(?=[\s"']|$)|(?:-T|--upload-file)\s*["']?[-.](?=[\s"']|$)|-F\s*["']?[^=\s]+=[@<]-/i;
+  const DA_STDIN = /(?:-d|--(?:expand-)?(?:data(?:-binary|-raw|-ascii|-urlencode)?|json|post-file|body-file))(?:\s+|=)["']?(?:[^\s"'=@]*=)?@?(?:-|\/dev\/stdin)(?=[\s"']|$)|(?:-T|--(?:expand-)?upload-file)\s*["']?[-.](?=[\s"']|$)|(?:-F|--(?:expand-)?form)\s*["']?[^=\s]+=[@<]-/i;
   const LETTURE_IN_SOSTITUZIONE = /(?:\$\(|`|\()\s*(?:cat|type|get-content|gc|base64|xxd|head|tail)\s+((?:-\S+\s+)*)["']?([^\s"'`)|;&]+)|\$\(\s*<\s*["']?([^\s"'`)|;&]+)/gi;
   // I file che un pezzo legge per passarli al tubo: senza le opzioni coi loro valori, le lettere di tar (`czf`) e
   // l'archivio scritto sullo standard output (`-`).
@@ -428,7 +519,7 @@
   }
   function speditiDalTesto(cmd) {
     const out = [];
-    for (const riga of String(cmd || '').split(/&&|\|\||[;\n\r]|&(?!>)/)) {
+    for (const riga of righeDi(cmd)) {
       const tappe = riga.split(/\|(?!\|)/);
       tappe.forEach((t, i) => {
         const { prog, resto, originali } = prima(t);
@@ -488,10 +579,18 @@
       d = metti(det, costoDi(come), come.motivoCosto || come.motivo);
     }
     const inst = P.installazione(parole);
+    const lancio = inst ? (inst.lancio ? inst : null) : LANCIATORI.has(prog) ? { argomenti: parole.slice(1), comandi: [] } : P.lanciaDaQui(parole);
     if (inst) d = costoInstallazione(d, inst, c);
     else if (prog === 'git') d = costoGit(d, parole, c);
-    else if (prog === 'wget' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva)) d = metti(d, 2, M.scarica);
-    else if (prog === 'curl' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva) && !parole.some((t) => /^(?:-K|--config)/.test(t))) d = metti(d, 2, M.scarica);
+    else if ((prog === 'wget' || prog === 'curl') && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva)) {
+      d = P.soloInnocue(prog, parole.slice(1)) ? metti(d, 2, M.scarica) : metti(d, 3, M.scaricaOpzioni);
+    }
+    if (lancio) d = costoLancio(d, lancio, parole, c);
+    // `yarn tsx f.ts` è `yarn exec tsx f.ts`: il nome dopo può essere un programma del progetto, uno script o un
+    // sotto-comando, e non si misura come lanciato da solo (`yarn format`); i file che riceve sì.
+    else if (!inst && ESEGUONO.has(det.motivo) && (NOMI_DA_SOLI.has(prog) || P.cartellaDelGestore(parole))) {
+      d = conCodiceDaFuori(d, det, NOMI_DA_SOLI.has(prog) ? parole : [parole[0], P.cartellaDelGestore(parole)], c);
+    }
     if (c.note) {
       const testi = [parole[0], ...P.testiDi(prog, argomenti(raw, c).slice(1), c)];
       c.note.arrivati.push(...scaricatoDa(prog, testi, c), ...estrattoDa(prog, testi, c));
@@ -499,7 +598,7 @@
     // Codice preso dalla rete e lanciato da un programma di Windows che lo esegue (mshta, msiexec, regsvr32).
     if (LANCIANO_UN_INDIRIZZO.has(prog)) {
       const u = parole.slice(1).map((t) => t.replace(/^\/i:/i, '')).find((t) => URL_RE.test(t));
-      if (u) d = peggiore(d, conFiducia(det, P.autoreDi(u) || 'ignoto', c, 'file'));
+      if (u) d = peggiore(d, conFiducia(det, autoreDa(u), c, 'file'));
     }
 
     // Spedire un file: 3, 4 se il file è delicato o contiene un segreto. Il riquadro dice quali.
@@ -513,14 +612,16 @@
 
     // Codice lanciato dritto da un indirizzo (`deno run https://…`, `go run modulo@versione`): come installarlo da lì.
     const remoto = inst ? null : codiceDaIndirizzo(prog, parole);
-    if (remoto) d = peggiore(d, conFiducia(det, P.autoreDi(remoto) || 'ignoto', c, 'pacchetto'));
+    if (remoto) d = peggiore(d, conFiducia(det, autoreDa(remoto), c, 'pacchetto'));
 
     // Codice da fuori: un file scaricato, un progetto appena clonato. La prima volta per autore costa 4.
+    let lanciato = null;
     if (!inst && ESEGUONO.has(det.motivo) && d.motivoCosto !== M.nelCestino && d.motivoCosto !== M.clona) {
       // Le opzioni di Windows con la barra (`msiexec /i x.msi`) non sono il file lanciato.
       const opzione = (t) => t.startsWith('-') || (c.win && /^\/[a-z?]+(?::.*)?$/i.test(t) && !/[\\.]/.test(t.slice(1)));
       const file = det.motivo === MOTIVI.percorso ? parole[0] : parole.slice(1).find((t, i, a) => !opzione(t) && !/^-[mc]$/.test(a[i - 1] || ''));
-      const candidati = [file && posto(file, c), { assoluto: cartellaDiLavoro(c) }].filter((x) => x && x.assoluto);
+      lanciato = file ? posto(file, c) : null;
+      const candidati = [lanciato, { assoluto: cartellaDiLavoro(c) }].filter((x) => x && x.assoluto);
       const da = candidati.map((x) => arrivato(x.assoluto, c)).find(Boolean);
       if (da) d = peggiore(d, conFiducia(det, da.autore, c, da.scaricato ? 'file' : 'progetto'));
     }
@@ -530,19 +631,28 @@
       for (const f of c.note.sostituiti.splice(0)) c.note.cestino.add(f);
       // Una copia o uno spostamento torna al 2 delle modifiche; chi era già 3 per conto suo (tee, Set-Content) resta lì.
       if (costoDi(d) === 3 && !det.restaTre) d = metti(d, 2, M.cestino);
-      else if (costoDi(d) < 4 && d.motivoCosto !== M.scarica) d = metti(d, costoDi(d), M.cestino);
+      else if (costoDi(d) < 4 && !SCARICANO.has(d.motivoCosto)) d = metti(d, costoDi(d), M.cestino);
     } else if (det.motivo === P.PUO_SOVRASCRIVERE) d = almeno(d, 4, M.sovrascriveIgnoto);
 
     // Dove scrive e cosa legge: le porte d'ingresso valgono 4 a chi scrive, i posti delicati 3 a chi li legge.
-    const scrivente = scrive(det) || (inst && costoDi(d) >= 2) || prog === 'wget' || prog === 'curl' && d.motivoCosto === M.scarica;
+    const scrivente = scrive(det) || (inst && costoDi(d) >= 2) || prog === 'wget' || prog === 'curl' && SCARICANO.has(d.motivoCosto);
     if (scrivente && c.note) c.note.scrive = true;
-    const posti = parole.slice(1).flatMap((t) => [t, ...(/^[-/][^=:]*[=:](.+)$/.exec(t) || []).slice(1)]).map((t) => posto(t, c)).filter(Boolean);
+    // Lanciare un programma dalla cartella dei propri programmi, o stando lì, non ci scrive: né il suo file né i suoi
+    // argomenti (`mio.py uno`) sono scritti. Di un programma che non si conosce il nome che riceve può esserlo.
+    const qui = c.cwd && c.cwd.segs ? posto(cartellaDiLavoro(c), c) : null;
+    // Un comando scritto per intero (`sh -c "cp a ls"`) può scriverci, e nessun altro lo misura da questa cartella.
+    const inRiga = det.motivo === MOTIVI.shell && parole.some((t) => /^(?:-[a-z]*c|-command|\/c)$/i.test(t));
+    const lancia = !inRiga && (inst ? !!inst.lancio : ESEGUONO.has(det.motivo));
+    const quiNo = lancia && !!qui && qui.programmi;
+    const eDelLancio = (t, p) => lancia && (!!lancio || det.motivo !== MOTIVI.programma) && p.programmi
+      && ((lanciato && p.assoluto === lanciato.assoluto) || (quiNo && !/^(?:[~/\\$%]|[A-Za-z]:)/.test(t) && dentro(p.assoluto, qui.assoluto, c)));
+    const posti = parole.slice(1).flatMap((t) => [t, ...(/^[-/][^=:]*[=:](.+)$/.exec(t) || []).slice(1)]).map((t) => [t, posto(t, c)])
+      .filter(([t, p]) => p && !eDelLancio(t, p)).map(([, p]) => p);
     // Chi copia o archivia scrive solo nella meta: le chiavi da cui legge restano una lettura delicata, non un ingresso.
     const meta = scrittoSolo(prog, parole);
     const scritti = meta ? meta.map((t) => posto(t, c)).filter(Boolean) : posti;
     if (meta && c.note) for (const p of posti) if (!scritti.some((s) => s.assoluto === p.assoluto)) c.note.soloLetti.add(p.assoluto);
-    const qui = c.cwd && c.cwd.segs ? posto(cartellaDiLavoro(c), c) : null;
-    if (scrivente && (scritti.some((p) => p.ingresso) || (qui && qui.ingresso))) d = almeno(d, 4, M.ingresso);
+    if (scrivente && (scritti.some((p) => p.ingresso) || (qui && qui.ingresso && !quiNo))) d = almeno(d, 4, M.ingresso);
     // Spostarsi in una cartella delicata non legge niente: conta quello che si fa dopo, lì dentro.
     else if ((!P.SPOSTAMENTI.has(prog) && posti.some((p) => p.delicato)) || (qui && qui.delicato && parole.length === 1 && P.ELENCHI.has(prog))) d = almeno(d, 3, M.delicato);
     return d;
@@ -624,5 +734,5 @@
 
   const base = P.classifyOneDet;
   P.classifyOneDet = (raw, c) => costoPezzo(raw, c, base(raw, c));
-  Object.assign(P, { PORTE: { inCasa: INGRESSO_IN_CASA, diSistema: INGRESSO_DI_SISTEMA }, LANCIATORI, SCARICANO_ALTRI, scaricatoDa, costoPezzo, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
+  Object.assign(P, { PORTE: { inCasa: INGRESSO_IN_CASA.concat(PROGRAMMI_IN_CASA), diSistema: INGRESSO_DI_SISTEMA, profiliPs: PROFILI_PS }, LANCIATORI, SCARICANO_ALTRI, scaricatoDa, costoPezzo, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

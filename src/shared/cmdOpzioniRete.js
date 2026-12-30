@@ -18,7 +18,10 @@
   // server riceve, `nome` che il programma cerca in rete se è di un computer (o una scheda di rete, o un IP di qui), `altro`
   // (numeri, formati, scelte: né cercati né spediti). Un'opzione che qui manca non si prende la parola dopo: quella si legge
   // come un indirizzo, e nel dubbio si chiede.
-  const per = (classe, nomi) => nomi.split(' ').map((n) => [n, classe]);
+  // `senza`: le opzioni che non ne prendono. I due elenchi servono interi: un nome accorciato vale solo se è di una sola
+  // (cmdRete.js), e uno che non è né qui né lì lascia il dubbio su cosa sia la parola dopo.
+  const nomi = (s) => new Set(s.split(/\s+/));
+  const per = (classe, n) => n.split(' ').map((x) => [x, classe]);
   const CURL = {
     lunghe: new Map([
       ...per('file', 'output output-dir cookie-jar dump-header trace trace-ascii stderr libcurl cacert capath cert key crlfile pubkey config '
@@ -44,28 +47,60 @@
       b: 'cookie', u: 'user', d: 'data', F: 'form', r: 'range', z: 'time-cond', Q: 'quote', t: 'telnet-option', T: 'upload-file',
       U: 'proxy-user', X: 'request', m: 'max-time', C: 'continue-at', Y: 'speed-limit', y: 'speed-time', w: 'write-out', P: 'ftp-port',
       h: 'help', O: 'remote-name', J: 'remote-header-name',
+      0: 'http1.0', 1: 'tlsv1', 2: 'sslv2', 3: 'sslv3', 4: 'ipv4', 6: 'ipv6', a: 'append', B: 'use-ascii', f: 'fail', g: 'globoff', G: 'get',
+      i: 'include', I: 'head', j: 'junk-session-cookies', k: 'insecure', l: 'list-only', L: 'location', M: 'manual', n: 'netrc', N: 'no-buffer',
+      p: 'proxytunnel', q: 'disable', R: 'remote-time', s: 'silent', S: 'show-error', v: 'verbose', V: 'version', Z: 'parallel',
+      '#': 'progress-bar', ':': 'next',
     },
+    senza: nomi(`anyauth append basic ca-native cert-status compressed compressed-ssh create-dirs crlf digest disable
+      disable-eprt disable-epsv disallow-username-in-url doh-cert-status doh-insecure fail fail-early fail-with-body
+      false-start form-escape ftp-create-dirs ftp-pasv ftp-pret ftp-skip-pasv-ip ftp-ssl-ccc ftp-ssl-control get globoff
+      haproxy-protocol head http0.9 http1.0 http1.1 http2 http2-prior-knowledge http3 http3-only
+      ignore-content-length include insecure ipv4 ipv6 junk-session-cookies list-only location location-trusted
+      mail-rcpt-allowfails manual metalink negotiate netrc netrc-optional next no-alpn no-buffer no-clobber no-keepalive
+      no-npn no-progress-meter no-sessionid ntlm ntlm-wb parallel parallel-immediate path-as-is post301 post302 post303
+      progress-bar proxy-anyauth proxy-basic proxy-ca-native proxy-digest proxy-http2 proxy-insecure proxy-negotiate
+      proxy-ntlm proxy-ssl-allow-beast proxy-ssl-auto-client-cert proxy-tlsv1 proxytunnel raw remote-header-name
+      remote-name remote-name-all remote-time remove-on-error retry-all-errors retry-connrefused sasl-ir show-error silent
+      show-headers skip-existing socks5-basic socks5-gssapi socks5-gssapi-nec ssl ssl-allow-beast ssl-auto-client-cert
+      ssl-no-revoke ssl-reqd ssl-revoke-best-effort sslv2 sslv3 styled-output suppress-connect-headers tcp-fastopen
+      tcp-nodelay tftp-no-options tlsv1 tlsv1.0 tlsv1.1 tlsv1.2 tlsv1.3 tr-encoding trace-ids trace-time use-ascii verbose
+      version xattr`),
   };
   const WGET = {
     lunghe: new Map([
       ...per('file', 'output-document output-file append-output input-file directory-prefix config rejected-log load-cookies save-cookies '
-        + 'certificate private-key ca-certificate ca-directory crl-file random-file warc-file warc-dedup warc-tempdir hsts-file'),
+        + 'certificate private-key ca-certificate ca-directory crl-file random-file egd-file warc-file warc-dedup warc-tempdir hsts-file input-metalink'),
       ...per('sito', 'base dns-servers'),
       ...per('nome', 'bind-address bind-dns-address'),
       ...per('comando', 'use-askpass'),
-      ...per('testo', 'header user-agent referer user password http-user http-password ftp-user ftp-password proxy-user proxy-password '
+      ...per('testo', 'header user-agent referer user password http-user http-password http-passwd ftp-user ftp-password proxy-user proxy-password '
         + 'post-data post-file body-data body-file method execute'),
       ...per('altro', 'tries timeout dns-timeout connect-timeout read-timeout wait waitretry quota limit-rate '
-        + 'restrict-file-names prefer-family local-encoding remote-encoding cut-dirs default-page compression '
+        + 'prefer-family local-encoding remote-encoding cut-dirs default-page compression '
         + 'secure-protocol certificate-type private-key-type pinnedpubkey ciphers warc-header warc-max-size level accept reject '
         + 'accept-regex reject-regex regex-type domains exclude-domains follow-tags ignore-tags include-directories '
-        + 'exclude-directories report-speed retry-on-http-error start-pos progress max-redirect'),
+        + 'exclude-directories retry-on-http-error start-pos progress max-redirect metalink-index preferred-location'),
     ]),
     corte: {
       O: 'output-document', o: 'output-file', a: 'append-output', i: 'input-file', P: 'directory-prefix', B: 'base', U: 'user-agent',
       e: 'execute', t: 'tries', T: 'timeout', w: 'wait', Q: 'quota', l: 'level', A: 'accept', R: 'reject', D: 'domains',
       I: 'include-directories', X: 'exclude-directories', N: 'timestamping',
+      4: 'inet4-only', 6: 'inet6-only', b: 'background', c: 'continue', d: 'debug', E: 'adjust-extension', F: 'force-html', H: 'span-hosts',
+      h: 'help', K: 'backup-converted', k: 'convert-links', L: 'relative', m: 'mirror', p: 'page-requisites', q: 'quiet', r: 'recursive',
+      S: 'server-response', V: 'version', v: 'verbose', x: 'force-directories',
     },
+    // Le prime tre hanno un valore solo con `=`: la parola dopo resta un indirizzo.
+    senza: nomi(`backups restrict-file-names report-speed
+      version help background debug quiet verbose force-html retry-connrefused retry-on-host-error clobber no-config
+      netrc continue show-progress timestamping if-modified-since use-server-timestamps server-response spider random-wait
+      proxy dns-cache ignore-case inet4-only inet6-only ask-password iri unlink xattr directories force-directories
+      host-directories protocol-directories cache adjust-extension html-extension ignore-length save-headers
+      http-keep-alive cookies keep-session-cookies content-disposition content-on-error auth-no-challenge https-only
+      check-certificate hsts remove-listing glob passive-ftp preserve-permissions retr-symlinks ftps-implicit
+      ftps-resume-ssl ftps-clear-data-connection ftps-fallback-to-ftp warc-cdx warc-compression warc-digests
+      warc-keep-log recursive delete-after convert-links convert-file-only backup-converted mirror page-requisites
+      strict-comments follow-ftp span-hosts relative trust-server-names parent metalink-over-http keep-badhash`),
   };
   // Le opzioni dei sotto-comandi di git che parlano con un altro computer (dopo il nome del sotto-comando).
   const GIT = {
@@ -126,10 +161,13 @@
       if (t === '--') { fine = true; continue; }
       if (t.startsWith('--')) {
         const k = t.indexOf('=');
-        const nome = t.slice(2, k < 0 ? undefined : k);
+        const scritto = t.slice(2, k < 0 ? undefined : k);
+        // `--expand-X` di curl è `--X` con le `{{variabili}}` dentro il valore (`espansa`: cosa ci sarà non si sa).
+        const nome = prog === 'curl' ? scritto.replace(/^expand-/, '') : scritto;
         const classe = T.lunghe.get(nome);
-        if (k >= 0) out.push({ nome, classe: classe || accorciata(T, nome), valore: t.slice(k + 1), i });
-        else if (classe && i + 1 < testi.length) { i += 1; out.push({ nome, classe, valore: String(testi[i]), i }); } else out.push({ nome });
+        const conValore = (valore) => out.push({ nome, classe: classe || accorciata(T, nome), valore, i, espansa: nome !== scritto && valore.includes('{{') });
+        if (k >= 0) conValore(t.slice(k + 1));
+        else if (classe && i + 1 < testi.length) { i += 1; conValore(String(testi[i])); } else out.push({ nome });
         continue;
       }
       // wget ha opzioni di due lettere che cominciano con n (`-nc`, `-nv`, `-nd`): nessuna prende un valore.
@@ -174,8 +212,9 @@
       '-A': mai, '-e': mai, '-u': mai, '-X': mai, '-m': mai,
       '-H': corpo, '-d': corpo, '-F': { file: delModulo, esce: true }, '-T': carica,
       '-w': { file: (v) => dopoChiocciola(v).concat([...v.matchAll(/%output\{([^}]*)\}/gi)].map((m) => m[1])), esce: false },
-      // `-b` è un testo quando ha un `=`, se no è il file dei cookie.
-      '-b': { file: (v) => (v.includes('=') ? [] : [v]), esce: false },
+      // `-b` è un testo quando ha un `=`, se no è il file dei cookie: `manda`, ne escono solo quelli del sito.
+      '-b': { file: (v) => (v.includes('=') ? [] : [v]), esce: false, manda: true },
+      '--etag-compare': carica, '--variable': conNome,
       '--data-raw': mai, '--form-string': mai, '--data-urlencode': conNome, '--url-query': conNome,
       '--connect-timeout': mai, '--retry': mai, '--retry-delay': mai, '--retry-max-time': mai, '--limit-rate': mai, '-r': mai,
       '--noproxy': mai, '-x': mai, '--proxy-user': mai, '--resolve': mai, '--connect-to': mai, '--oauth2-bearer': mai,
@@ -183,6 +222,7 @@
     wget: {
       '-T': mai, '-t': mai, '-U': mai, '--header': mai, '--user-agent': mai, '--referer': mai, '--user': mai, '--password': mai, '--method': mai,
       '--tries': mai, '--timeout': mai, '--post-data': mai, '--body-data': mai, '--post-file': carica, '--body-file': carica,
+      '--load-cookies': carica,
     },
   };
   const LUNGHE = {
@@ -196,30 +236,19 @@
     const r = REGOLE[prog] && REGOLE[prog][prog === 'curl' && LUNGHE[nome] ? LUNGHE[nome] : nome];
     if (!r) return null;
     const file = r.file(String(valore == null ? '' : valore).trim());
-    return { file, esce: r.esce };
+    return { file, esce: r.esce, manda: r.esce || !!r.manda };
   }
 
-  // Le opzioni che si sa per certo non prendere un valore. Una che non è qui né fra quelle con valore (nuova, abbreviata, o
-  // `--`) lascia il dubbio su cosa sia la parola dopo: presa per un testo, potrebbe essere un indirizzo `file:` che curl apre.
+  // Le opzioni che si sa per certo non prendere un valore, anche negate (`--no-…`). Una che non è qui né fra quelle con valore
+  // (nuova, abbreviata, o `--`) lascia il dubbio su cosa sia la parola dopo: presa per un testo, potrebbe essere un indirizzo
+  // `file:` che curl apre.
+  const senzaValore = (T) => ({
+    corte: Object.keys(T.corte).filter((l) => !T.lunghe.has(T.corte[l])).join(''),
+    lunghe: new Set([...T.senza].flatMap((n) => [n, `no-${n}`])),
+  });
   const SENZA_VALORE = {
-    curl: {
-      corte: ':#012346aBfGgIijJkLlMNnOpqRSsVvZ',
-      lunghe: new Set(('anyauth append basic ca-native cert-status compressed compressed-ssh create-dirs crlf digest disable disable-eprt disable-epsv '
-        + 'disallow-username-in-url fail fail-early fail-with-body ftp-pasv get globoff head http0.9 http1.0 http1.1 http2 http2-prior-knowledge http3 '
-        + 'http3-only include insecure ipv4 ipv6 junk-session-cookies list-only location location-trusted negotiate netrc netrc-optional next no-alpn '
-        + 'no-buffer no-clobber no-keepalive no-progress-meter no-sessionid ntlm parallel parallel-immediate path-as-is post301 post302 post303 '
-        + 'progress-bar proxy-insecure proxytunnel raw remote-header-name remote-name remote-name-all remote-time remove-on-error retry-all-errors '
-        + 'retry-connrefused show-error silent ssl ssl-no-revoke ssl-reqd ssl-revoke-best-effort styled-output tcp-fastopen tcp-nodelay tlsv1 tlsv1.0 '
-        + 'tlsv1.1 tlsv1.2 tlsv1.3 tr-encoding trace-ids trace-time use-ascii verbose version xattr').split(' ')),
-    },
-    wget: {
-      corte: '46bcdEFHhKkLmNpqrSVvx',
-      lunghe: new Set(('background debug quiet verbose no-verbose force-html no-config retry-connrefused retry-on-host-error no-clobber no-netrc continue '
-        + 'show-progress timestamping no-if-modified-since no-use-server-timestamps server-response spider random-wait no-proxy no-dns-cache inet4-only '
-        + 'inet6-only no-directories force-directories no-host-directories no-cache adjust-extension ignore-length save-headers no-http-keep-alive '
-        + 'no-cookies keep-session-cookies content-disposition content-on-error https-only no-check-certificate no-hsts recursive delete-after '
-        + 'convert-links backup-converted mirror page-requisites span-hosts relative no-parent').split(' ')),
-    },
+    curl: senzaValore(CURL),
+    wget: senzaValore(WGET),
   };
 
   // Quale opzione porta una parola di un comando, com'è scritta nella riga, e con quanto di lei comincia il valore: `-sSd@x` è
@@ -259,6 +288,7 @@
   }
 
   Object.assign(P, {
-    NOMI_RETE, GIT_RETE, PROGRAMMI_RETE, FILE_NEGLI_ALTRI, argomentiDiRete, OPZIONI_CON_VALORE, valoreDiRete, opzioneDiRete, opzioniDiRete,
+    NOMI_RETE, GIT_RETE, PROGRAMMI_RETE, FILE_NEGLI_ALTRI, OPZIONI_RETE: { curl: CURL, wget: WGET }, rigaDiWget, argomentiDiRete,
+    OPZIONI_CON_VALORE, valoreDiRete, opzioneDiRete, opzioniDiRete,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
