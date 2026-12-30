@@ -390,11 +390,11 @@
       aggiorna();
       try {
         const { lista, scelto } = await vicini();
-        const finite = lista.map((f) => ({ t: f.t, tela: Foto.conModifiche(f.tela, modifiche()) }));
-        await copiaFoto(finite[scelto]);
+        const finite = lista.map((f) => ({ t: f.t, tela: comeSiVede(f.tela) }));
+        const copiato = await copiaFoto(finite[scelto]);
         if (mini) mini.chiudi();
         mini = global.SN_LETTORE_PANNELLI.miniatura({
-          lista: finite, scelto, copia: copiaFoto,
+          lista: finite, scelto, copiato, copia: copiaFoto,
           apri: modificaFoto,
           trascina: (f) => op('trascina', { dataUrl: png(f), t: f.t }).then(diNo),
           chiusa: () => { mini = null; muovi(); },
