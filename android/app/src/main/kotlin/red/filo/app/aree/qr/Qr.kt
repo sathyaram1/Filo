@@ -186,7 +186,7 @@ object Qr : Area {
                 listOfNotNull(
                     if (di(servizi).codici.cEQualcosa.first()) voce("letti", "Codici QR letti", null, TipoDiVoce.PAGINA, Apertura.Schermata(ELENCO), "qr", "codice qr", "codici") else null,
                     if (haLaFotocamera(servizi)) voce("inquadrati", "QR che inquadri", "Pagina di Filo", TipoDiVoce.IMPOSTAZIONE, pagina, "qr", "codice qr", "leggere qr", "fotocamera qr") else null,
-                    voce("schermate", "QR nelle schermate", "Pagina di Filo", TipoDiVoce.IMPOSTAZIONE, pagina, "qr", "codice qr", "schermata"),
+                    voce("schermate", nomeDelleSchermate(servizi),"Pagina di Filo", TipoDiVoce.IMPOSTAZIONE, pagina, "qr", "codice qr", "schermata"),
                 ),
             )
         }
