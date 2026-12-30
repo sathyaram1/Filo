@@ -49,7 +49,7 @@
       const blob = await blobDi(src);
       if (blob) {
         const T = global.SN_TRASCRIVI_MEDIA;
-        if (T && blob.size > T.MAX_BYTE) { Popup.showToast(T.troppoGrande(blob.size).message, { duration: 9000 }); return; }
+        if (T && blob.size > T.MAX_BYTE_PAGINA) { Popup.showToast(T.troppoGrande(blob.size, T.MAX_BYTE_PAGINA).message, { duration: 9000 }); return; }
         try { richiesta = { base64: await base64DelBlob(blob) }; } catch (_) { richiesta = null; }
       } else if (/^blob:/i.test(src)) {
         // Un blob: di MediaSource arriva a segmenti e non è un file: lo prende il main dalla pagina (sottotitoli o yt-dlp).
@@ -75,17 +75,21 @@
   }
 
   // La riga d'avanzamento del riquadro (popup.js): l'audio che scende dal sito (in percentuale solo se il peso è noto),
-  // poi «Trascrivo: 2 di 5» con la durata. → { durata, riga?, meta? }
+  // poi il minuto raggiunto. Fermata da un errore, `interrotta` lo dice e `da` è il minuto da cui riprende.
+  // → { durata, riga?, meta?, interrotta?, da? }
   function avanzamento(a, durata = '') {
     if (typeof a.durata === 'string' && a.durata) durata = I18n.t('popup_transcribe_duration', a.durata);
+    const fatti = typeof a.fatti === 'string' && typeof a.durata === 'string' ? a.fatti : '';
+    if (a.fermata) return { durata, ...(fatti ? { interrotta: I18n.t('popup_transcribe_stopped', fatti, a.durata), da: fatti } : {}) };
     if (a.fase === 'programma') return { durata, riga: I18n.t('streaming_fase_programma') };
+    if (a.fase === 'leggo') return { durata, riga: I18n.t('popup_transcribe_reading') };
     if (a.fase === 'scarico') {
       const pct = a.totale > 0 ? `${Math.min(100, Math.round((100 * (a.ricevuti || 0)) / a.totale))}%` : '';
       return { durata, riga: I18n.t('popup_transcribe_fetching', pct).trim() };
     }
-    if (!(Number.isFinite(a.totale) && a.totale > 0)) return { durata };
-    const riga = I18n.t('popup_transcribe_progress', String(a.fatti || 0), String(a.totale));
-    return { durata, riga, meta: durata ? `${riga} • ${durata}` : riga };
+    if (!fatti) return { durata };
+    const riga = I18n.t('popup_transcribe_progress', fatti, a.durata);
+    return { durata, riga, meta: riga };
   }
 
   // I lettori disegnati dal sito: il vocale di WhatsApp Web è un riquadro suo, con un <audio> nascosto o creato fuori dal

@@ -1,6 +1,6 @@
 // La trascrizione di un audio o di un video intero (#1815): dal tasto destro (#1660, in streaming nel riquadro della
-// risposta) e dalla chat (#519, TRASCRIVI_MEDIA). Il main non decodifica media che non ha prodotto lui: lo fa una finestra
-// nascosta e isolata con SN_TRASCRIVI_MEDIA; ogni pezzo va al modello della dettatura, con la sua politica.
+// risposta) e dalla chat (#519, TRASCRIVI_MEDIA). Il media lo decodifica decodificaMedia.js; ogni pezzo va al modello della
+// dettatura, con la sua politica.
 
 'use strict';
 
@@ -12,6 +12,7 @@ require('../../shared/trascriviMedia.js');
 const { MONDO: MONDO_CONTENT_SCRIPT } = require('../../preload/mondo-esente.js');
 const { safeFetch, leggiTesto, conSegnale } = require('./safe-fetch');
 const { sorveglia, INATTIVITA_MS } = require('./scaricoSorvegliato');
+const { conDecodificatore, entro } = require('./decodificaMedia');
 
 const T = globalThis.SN_TRASCRIVI_MEDIA;
 const A = () => globalThis.SN_CONST.ACTIONS;
@@ -24,11 +25,10 @@ const RITENTA_429 = 3;
 const SCADENZA_MS = 60 * 60 * 1000;
 const IN_ATTESA_MAX = 4;
 const RICORDATE_MAX = 5;
-const PARTE_BYTE = 4 * 1024 * 1024;
 const HTML_MAX = 2 * 1024 * 1024;
-const DECODIFICA_MS = 10 * 60 * 1000;
-// Il file più grande che si trascrive arriva in mezz'ora anche a 0,7 Mbit/s: oltre, chi manda sta gocciolando.
-const SCARICO_MS = 30 * 60 * 1000;
+// Il file più grande che si trascrive arriva in tre ore a 3,2 Mbit/s: oltre, chi manda sta gocciolando.
+const SCARICO_MS = 3 * 60 * 60 * 1000;
+const AVANZA_MS = 250;
 
 // I siti che mandano il video a segmenti (o protetto): il file non esiste, e scaricare la pagina non lo dà.
 const STREAMING = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com|twitch\.tv|tiktok\.com|instagram\.com|facebook\.com|fb\.watch|netflix\.com|primevideo\.com|disneyplus\.com|raiplay\.it|mediasetinfinity\.mediaset\.it|spotify\.com|dailymotion\.com|x\.com|twitter\.com)$/i;
@@ -36,6 +36,9 @@ const ESTENSIONE_MEDIA = /\.(mp3|wav|wave|ogg|oga|opus|m4a|aac|flac|weba|webm|mp
 
 const MEDIA = new Map();
 const RICORDATE = new Map();
+// Le trascrizioni fermate a metà, dall'impronta dell'audio: richieste di nuovo ripartono dal primo pezzo che manca, e
+// quelli già pagati non tornano al modello.
+const A_META = new Map();
 
 const errore = (code, message) => T.errore(code, message);
 const FERMATA = () => errore('ABORTED', 'Trascrizione fermata.');
@@ -54,7 +57,7 @@ function prepara(msg, sender) {
   let voce = null;
   if (typeof m.base64 === 'string' && m.base64) {
     const byte = Buffer.from(m.base64, 'base64');
-    if (byte.length > T.MAX_BYTE) return comeRisposta(T.troppoGrande(byte.length));
+    if (byte.length > T.MAX_BYTE_PAGINA) return comeRisposta(T.troppoGrande(byte.length, T.MAX_BYTE_PAGINA));
     if (byte.length) voce = { byte };
   } else if (/^https?:\/\//i.test(String(m.url || '').trim()) && sender && sender.wc) {
     voce = { url: String(m.url).trim(), politiche: require('./handlers/misc').politicheDi(m), sender };
@@ -64,47 +67,69 @@ function prepara(msg, sender) {
   }
   if (!voce) return comeRisposta(errore('MEDIA_ILLEGGIBILE', 'Questo audio non si può leggere: la pagina non dà il file.'));
   const id = crypto.randomBytes(16).toString('hex');
-  MEDIA.set(id, { ...voce, scade: Date.now() + SCADENZA_MS });
+  let incognito = false;
+  try { incognito = !!(sender && require('./handlersComuni').winOf(sender)?._filoTabs?.incognito); } catch (_) {}
+  MEDIA.set(id, { ...voce, incognito, scade: Date.now() + SCADENZA_MS });
   while (MEDIA.size > IN_ATTESA_MAX) MEDIA.delete(MEDIA.keys().next().value);
   return { ok: true, id };
 }
 
+const fileTemporaneo = () => path.join(require('electron').app.getPath('temp'), `filo-media-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
+
+// L'avanzamento di uno scarico, al più quattro volte al secondo: un file grande arriva in decine di migliaia di pezzi.
+function scarico(avanza) {
+  let ultimo = 0;
+  return (ricevuti, totale) => {
+    if (!avanza || Date.now() - ultimo < AVANZA_MS) return;
+    ultimo = Date.now();
+    avanza({ fase: 'scarico', ricevuti, totale: totale || 0 });
+  };
+}
+
 // Scaricato come «Salva audio come» (sessione della scheda, Referer ridotto), su un file temporaneo e col tetto.
-async function byteDallaScheda({ sender, url, politiche }, signal) {
-  const { app } = require('electron');
+// → { file, lunghezza }: il file lo cancella conDecodificatore.
+async function byteDallaScheda({ sender, url, politiche }, signal, avanza = null) {
   const { fetchToFile } = require('./handlers/misc');
-  const tmp = path.join(app.getPath('temp'), `filo-media-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
+  const tmp = fileTemporaneo();
   let troppo = 0;
+  let tetto = T.tettoByte('', url);
+  const conta = scarico(avanza);
   try {
-    await fetchToFile({
+    const r = await fetchToFile({
       sender, url, politiche, kind: 'audio',
-      onHeaders: ({ totalBytes }) => { if (totalBytes > T.MAX_BYTE) troppo = totalBytes; return tmp; },
-      onProgress: (ricevuti) => { if (ricevuti > T.MAX_BYTE) troppo = ricevuti; },
+      onHeaders: ({ totalBytes, contentType, servito }) => {
+        tetto = T.tettoByte(contentType, servito || url);
+        if (totalBytes > tetto) { troppo = totalBytes; throw new Error('annullato'); }
+        return tmp;
+      },
+      onProgress: (ricevuti, totale) => { if (ricevuti > tetto) troppo = ricevuti; conta(ricevuti, totale); },
       shouldStop: () => troppo > 0,
       signal,
       totaleMs: SCARICO_MS,
     });
-    return await fs.promises.readFile(tmp);
+    return { file: tmp, lunghezza: r.receivedBytes };
   } catch (e) {
+    fs.promises.unlink(tmp).catch(() => {});
     seFermata(signal);
-    if (troppo) throw T.troppoGrande(troppo);
+    if (troppo) throw T.troppoGrande(troppo, tetto);
     if (e && e.message === 'timeout') throw errore('MEDIA_ILLEGGIBILE', 'L\'audio non si scarica: il sito ha smesso di mandarlo, o lo manda troppo piano.');
     throw errore('MEDIA_ILLEGGIBILE', `L'audio non si scarica (${(e && e.message) || 'errore'}): forse è protetto o la pagina non è più aperta.`);
-  } finally {
-    fs.promises.unlink(tmp).catch(() => {});
   }
 }
 
-// Il corpo di una risposta, fermandosi al tetto: chi lo supera riceve il numero, non un file a metà.
-async function byteDellaRisposta(res, sorveglianza) {
-  const dichiarati = parseInt(res.headers.get('content-length'), 10);
-  if (dichiarati > T.MAX_BYTE) {
+// Il corpo di una risposta, fermandosi al tetto: chi lo supera riceve il numero, non un file a metà. → { file, lunghezza }
+async function byteDellaRisposta(res, sorveglianza, { url = '', avanza = null } = {}) {
+  const dichiarati = parseInt(res.headers.get('content-length'), 10) || 0;
+  const tetto = T.tettoByte(res.headers.get('content-type'), res.url || url);
+  if (dichiarati > tetto) {
     Promise.resolve().then(() => res.body?.cancel?.()).catch(() => {});
-    throw T.troppoGrande(dichiarati);
+    throw T.troppoGrande(dichiarati, tetto);
   }
   const reader = res.body && res.body.getReader ? res.body.getReader() : null;
   if (!reader) return Buffer.alloc(0);
-  const parti = [];
+  const conta = scarico(avanza);
+  const tmp = fileTemporaneo();
+  const fh = await fs.promises.open(tmp, 'w');
   let tot = 0;
   let finita = false;
   try {
@@ -113,68 +138,17 @@ async function byteDellaRisposta(res, sorveglianza) {
       if (done) { finita = true; break; }
       sorveglianza.vivo();
       tot += value.length;
-      if (tot > T.MAX_BYTE) throw T.troppoGrande(tot);
-      parti.push(Buffer.from(value));
+      if (tot > tetto) throw T.troppoGrande(tot, tetto);
+      await fh.writeFile(value);
+      conta(tot, dichiarati);
     }
   } finally {
     // Senza aspettarlo: un corpo che tace può tacere anche alla chiusura.
     if (!finita) Promise.resolve().then(() => reader.cancel()).catch(() => {});
+    await fh.close().catch(() => {});
+    if (!finita) fs.promises.unlink(tmp).catch(() => {});
   }
-  return Buffer.concat(parti);
-}
-
-function entro(promessa, ms, motivo, signal = null) {
-  let timer;
-  const scadenza = new Promise((_, rej) => { timer = setTimeout(() => rej(errore('MEDIA_ILLEGGIBILE', motivo)), ms); });
-  return conSegnale(Promise.race([promessa, scadenza]), signal).finally(() => clearTimeout(timer));
-}
-
-let fonteDellaPagina = '';
-function fonte() {
-  if (!fonteDellaPagina) {
-    const shared = path.join(__dirname, '..', '..', 'shared');
-    fonteDellaPagina = ['dictationSegmenter.js', 'trascriviMedia.js'].map((f) => fs.readFileSync(path.join(shared, f), 'utf8')).join('\n;\n');
-  }
-  return fonteDellaPagina;
-}
-
-// La finestra nascosta riceve i byte a pezzi, decodifica, e tiene i campioni: i WAV dei pezzi li dà uno alla volta.
-async function conDecodificatore(byte, lavoro, signal = null) {
-  seFermata(signal);
-  const { BrowserWindow } = require('electron');
-  const win = new BrowserWindow({
-    show: false, width: 64, height: 64, skipTaskbar: true, focusable: false,
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, partition: 'filo-decodifica', backgroundThrottling: false },
-  });
-  try {
-    const wc = win.webContents;
-    await entro(win.loadURL('data:text/html;charset=utf-8,'), 15000, 'Il decodificatore audio non è partito.', signal);
-    await wc.executeJavaScript(`${fonte()}\n;window.__parti = []; 0`);
-    for (let i = 0; i < byte.length; i += PARTE_BYTE) {
-      seFermata(signal);
-      const b64 = byte.subarray(i, i + PARTE_BYTE).toString('base64');
-      await wc.executeJavaScript(`(() => { const s = atob(${JSON.stringify(b64)}); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); __parti.push(u); return 0; })()`);
-    }
-    const info = await entro(wc.executeJavaScript(`(async () => {
-      const T = SN_TRASCRIVI_MEDIA;
-      const tot = __parti.reduce((s, p) => s + p.length, 0);
-      const b = new Uint8Array(tot);
-      let o = 0;
-      for (const p of __parti) { b.set(p, o); o += p.length; }
-      window.__parti = null;
-      try { window.__c = await T.decodifica(b, ${Number(T.MAX_S)}); } catch (e) { return { errore: { code: e.code || 'MEDIA_ILLEGGIBILE', message: e.message || '' } }; }
-      window.__p = T.pezzi(window.__c, T.RATE);
-      return { secondi: window.__c.length / T.RATE, pezzi: window.__p.length, inizi: window.__p.map((p) => p.da / T.RATE) };
-    })()`), DECODIFICA_MS, 'La decodifica dell\'audio non è finita in tempo.', signal);
-    if (!info || info.errore) throw errore((info && info.errore.code) || 'MEDIA_ILLEGGIBILE', (info && info.errore.message) || 'Il file non contiene un audio che si possa leggere.');
-    const pezzo = (i) => entro(wc.executeJavaScript(`SN_TRASCRIVI_MEDIA.wavDelPezzo(window.__c, SN_TRASCRIVI_MEDIA.RATE, window.__p[${Number(i)}])`), 60000, 'Un pezzo dell\'audio non si è preparato in tempo.', signal);
-    return await lavoro({ ...info, pezzo });
-  } catch (e) {
-    seFermata(signal);
-    throw e;
-  } finally {
-    try { win.destroy(); } catch (_) {}
-  }
+  return { file: tmp, lunghezza: tot };
 }
 
 const troppeRichieste = (e) => Number(e && e.status) === 429 || /\b429\b|rate.?limit|too many requests/i.test(String((e && e.message) || ''));
@@ -183,20 +157,23 @@ const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 // I pezzi al modello, al più PARALLELI insieme; il testo esce in ordine. Un errore ferma: quello già uscito resta.
 // `inizi` (secondi di ogni pezzo): ogni pezzo porta il suo «[m:ss]», come i sottotitoli di YouTube, così chi legge
 // sa dove cade una frase nel video (#3076: per tagliarne i momenti).
-async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, onTesto, inizi = null }) {
+// `testi`: i pezzi già fatti da una fermata di prima, che non tornano al modello; qui si aggiungono i nuovi.
+// `onAvanzamento(usciti)`: quanti pezzi di seguito dall'inizio sono pronti, e quindi fin dove si legge.
+async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, onTesto, inizi = null, testi = new Array(totale) }) {
   const Modello = require('./chiamateModello');
-  const testi = new Array(totale);
+  const colTempo = (t, i) => (t && Array.isArray(inizi) ? `[${require('./trascrizioneYoutube').tempo((Number(inizi[i]) || 0) * 1000)}] ${t}` : t);
   let prossimo = 0;
   let usciti = 0;
-  let fatti = 0;
   let paralleli = PARALLELI;
   let costEur = 0;
   let fermo = null;
   const consegna = () => {
+    const prima = usciti;
     while (usciti < totale && testi[usciti] !== undefined) {
-      try { if (onTesto) onTesto(testi[usciti], usciti); } catch (_) {}
+      try { if (onTesto) onTesto(colTempo(testi[usciti], usciti), usciti); } catch (_) {}
       usciti++;
     }
+    if (usciti > prima || !usciti) { try { if (onAvanzamento) onAvanzamento(usciti); } catch (_) {} }
   };
   // Le chiamate in volo non superano `paralleli`, anche i tentativi dopo un 429: chi era già partito si mette in fila.
   let inVolo = 0;
@@ -230,58 +207,91 @@ async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, on
     while (!fermo && prossimo < totale && k < paralleli) {
       if (signal && signal.aborted) { fermo = FERMATA(); return; }
       const i = prossimo++;
+      if (testi[i] !== undefined) continue;
       try {
         const r = await uno(i);
-        const t = String((r && r.text) || '').trim();
-        testi[i] = t && Array.isArray(inizi) ? `[${require('./trascrizioneYoutube').tempo((Number(inizi[i]) || 0) * 1000)}] ${t}` : t;
+        testi[i] = String((r && r.text) || '').trim();
         costEur += Number(r && r.costEur) || 0;
-        fatti++;
-        try { if (onAvanzamento) onAvanzamento(fatti, totale); } catch (_) {}
         consegna();
       } catch (e) {
         fermo = fermo || (signal && signal.aborted ? FERMATA() : e);
       }
     }
   };
+  consegna();
   await Promise.all(Array.from({ length: PARALLELI }, (_, k) => lavoratore(k)));
   if (fermo) throw fermo;
-  return { testo: testi.filter(Boolean).join('\n\n'), costEur };
+  return { testo: testi.map(colTempo).filter(Boolean).join('\n\n'), costEur };
+}
+
+// Un audio decodificato → il suo testo, ripartendo da dove si era fermato. `avanza({ secondi, durata, testo })`: fin dove
+// si legge, quanto dura, e il pezzo di testo nuovo ('' se in quel tratto non parla nessuno).
+async function trascriviAudio({ secondi, pezzi, inizi, impronta, pezzo }, { incognito = false, coiTempi = false, origin, signal, avanza }) {
+  const chiave = `${incognito ? 'incognito' : 'normale'}|${impronta}`;
+  const testi = A_META.get(chiave) || new Array(pezzi);
+  // Rimessa in coda: a uscire è la più vecchia.
+  A_META.delete(chiave);
+  A_META.set(chiave, testi);
+  while (A_META.size > RICORDATE_MAX) A_META.delete(A_META.keys().next().value);
+  let nuovo = '';
+  const r = await trascriviPezzi({
+    totale: pezzi, pezzo, origin, signal, testi, inizi: coiTempi ? inizi : null,
+    onTesto: (t) => { if (t) nuovo += nuovo ? `\n\n${t}` : t; },
+    onAvanzamento: (usciti) => {
+      const testo = nuovo;
+      nuovo = '';
+      avanza({ secondi: usciti >= pezzi ? secondi : inizi[usciti], durata: secondi, testo });
+    },
+  });
+  A_META.delete(chiave);
+  return r;
 }
 
 // Il riquadro della risposta: `meta` porta modello e avanzamento, `delta` il testo pezzo dopo pezzo.
 async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
   const voce = MEDIA.get(String((payload && payload.mediaId) || ''));
   if (!voce) throw errore('MEDIA_SCADUTO', 'Questa trascrizione non è più disponibile: chiedi di nuovo «Trascrivi» sull\'audio.');
-  MEDIA.delete(payload.mediaId);
   const meta = (m) => { try { if (onMeta) onMeta(m); } catch (_) {} };
-  const wc = voce.sender && voce.sender.wc && !voce.sender.wc.isDestroyed() ? voce.sender.wc : null;
-  if (voce.streaming) {
-    const s = await sottotitoli(voce.streaming, wc, signal);
-    if (s) {
-      if (s.testo && onDelta) onDelta(s.testo);
-      return { costEur: 0, fonte: s.fonte, vuota: !s.testo };
+  // Fin dove si era arrivati: se il lavoro si ferma, il riquadro lo scrive al posto dell'avanzamento.
+  let dove = null;
+  try {
+    const wc = voce.sender && voce.sender.wc && !voce.sender.wc.isDestroyed() ? voce.sender.wc : null;
+    if (voce.streaming) {
+      const s = await sottotitoli(voce.streaming, wc, signal);
+      if (s) {
+        if (s.testo && onDelta) onDelta(s.testo);
+        MEDIA.delete(payload.mediaId);
+        return { costEur: 0, fonte: s.fonte, vuota: !s.testo };
+      }
     }
+    const { model, provider } = await require('./chiamateModello').controllaTrascrizione();
+    meta({ model, provider, avanzamento: { fase: 'leggo' } });
+    const avanza = (a) => meta({ avanzamento: a });
+    const preso = voce.byte || (voce.streaming
+      ? await audioDalloStreaming(voce.streaming, { wc, signal, avanza })
+      : await byteDallaScheda(voce, signal, avanza));
+    avanza({ fase: 'leggo' });
+    const fine = await conDecodificatore(preso, async (audio) => {
+      let primo = true;
+      const r = await trascriviAudio(audio, {
+        incognito: voce.incognito, origin, signal,
+        avanza: ({ secondi, durata: lunga, testo }) => {
+          if (testo && onDelta) { onDelta(primo ? testo : `\n\n${testo}`); primo = false; }
+          dove = { fatti: durata(secondi), durata: durata(lunga), qualcosa: secondi > 0 };
+          meta({ avanzamento: { fatti: dove.fatti, durata: dove.durata } });
+        },
+      });
+      return { costEur: r.costEur, model, provider, vuota: !r.testo, secondi: audio.secondi };
+    }, signal);
+    MEDIA.delete(payload.mediaId);
+    return fine;
+  } catch (e) {
+    // Dopo un errore l'audio resta pronto per «Riprendi»; a riquadro chiuso non serve più.
+    if (signal && signal.aborted) MEDIA.delete(payload.mediaId);
+    voce.scade = Date.now() + SCADENZA_MS;
+    if (!signal || !signal.aborted) meta({ avanzamento: { fermata: true, ...(dove && dove.qualcosa ? { fatti: dove.fatti, durata: dove.durata } : {}) } });
+    throw e;
   }
-  const { model, provider } = await require('./chiamateModello').controllaTrascrizione();
-  meta({ model, provider, avanzamento: { fase: 'leggo' } });
-  const byte = voce.byte || (voce.streaming
-    ? await audioDalloStreaming(voce.streaming, { wc, signal, avanza: (a) => meta({ avanzamento: a }) })
-    : await byteDallaScheda(voce, signal));
-  return conDecodificatore(byte, async ({ secondi, pezzi, pezzo }) => {
-    const lunga = durata(secondi);
-    meta({ avanzamento: { fatti: 0, totale: pezzi, durata: lunga } });
-    let primo = true;
-    const r = await trascriviPezzi({
-      totale: pezzi, pezzo, origin, signal,
-      onAvanzamento: (fatti, totale) => meta({ avanzamento: { fatti, totale, durata: lunga } }),
-      onTesto: (t) => {
-        if (!t || !onDelta) return;
-        onDelta(primo ? t : `\n\n${t}`);
-        primo = false;
-      },
-    });
-    return { costEur: r.costEur, model, provider, vuota: !r.testo, secondi };
-  }, signal);
 }
 
 // ── La chat (#519) ───────────────────────────────────────────────────────────
@@ -314,7 +324,7 @@ async function audioDalloStreaming(url, { wc = null, signal = null, avanza = () 
   let r;
   try { r = await conSegnale(_dip.audioInStreaming({ url, webContents: wc, signal, avanza }), signal); } catch (e) { seFermata(signal); throw e; }
   if (r && r.byte) {
-    if (r.byte.length > T.MAX_BYTE) throw T.troppoGrande(r.byte.length);
+    if (r.byte.length > T.MAX_BYTE_INTERO) throw T.troppoGrande(r.byte.length, T.MAX_BYTE_INTERO);
     return r.byte;
   }
   if (r && r.annullato) throw FERMATA();
@@ -340,12 +350,12 @@ function durata(s) {
 
 // Un video in streaming per la chat: i sottotitoli di YouTube, o l'audio da yt-dlp; se non si può, il perché e
 // l'alternativa per il modello.
-async function dalloStreamingPerLaChat(url, wc = null, signal = null) {
+async function dalloStreamingPerLaChat(url, wc = null, signal = null, avanza = undefined) {
   const s = await sottotitoli(url, wc, signal);
   if (s) return { sottotitoli: s };
   await require('./chiamateModello').controllaTrascrizione();
   try {
-    return { byte: await audioDalloStreaming(url, { wc, signal }), da: wc ? 'scheda' : 'indirizzo' };
+    return { byte: await audioDalloStreaming(url, { wc, signal, avanza }), da: wc ? 'scheda' : 'indirizzo' };
   } catch (e) {
     if (!e || e.code !== 'MEDIA_STREAMING') throw e;
     return {
@@ -410,7 +420,7 @@ const CODICE_SCHEDA = `(async () => {
   try {
     const r = await fetch(src);
     const b = new Uint8Array(await r.arrayBuffer());
-    if (b.length > ${T.MAX_BYTE}) return { troppo: b.length };
+    if (b.length > ${T.MAX_BYTE_PAGINA}) return { troppo: b.length };
     let s = '';
     for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
     return { base64: btoa(s), sorgente: src };
@@ -423,7 +433,7 @@ async function vocaleDellaScheda(wc, quale, signal = null) {
   // Senza un modello che trascriva il vocale non si fa partire: il sito lo segnerebbe come ascoltato per niente.
   const premi = await require('./chiamateModello').controllaTrascrizione().then(() => true, () => false);
   seFermata(signal);
-  const codice = `globalThis.SN_ACTIONS ? SN_ACTIONS.vocaleDellaScheda(${JSON.stringify({ quale, premi, max: T.MAX_BYTE })}) : null`;
+  const codice = `globalThis.SN_ACTIONS ? SN_ACTIONS.vocaleDellaScheda(${JSON.stringify({ quale, premi, max: T.MAX_BYTE_PAGINA })}) : null`;
   try {
     return await require('./pageRead').conMisuraVera(wc, () => entro(
       wc.executeJavaScriptInIsolatedWorld(MONDO_CONTENT_SCRIPT, [{ code: codice }]), 120000, 'La pagina non ha dato il vocale in tempo.', signal));
@@ -444,7 +454,7 @@ const VOCALE_MANCANTE = (quale, totale) => ({
 // → { byte, da, media?, sorgente?, vocale? } | { sottotitoli, da } | { esito } (il perché per il modello) | { gia: true }.
 // `analizza`: il rilevatore della finestra di chi chiede, che ferma i siti pericolosi come la lettura delle pagine.
 // `sorgenteNota`: il media già trascritto di questa scheda; se è ancora lui, non si riscarica.
-async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNota = '', signal = null } = {}) {
+async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNota = '', signal = null, avanza = undefined } = {}) {
   const PageRead = require('./pageRead');
   const fermo = (u) => { const p = PageRead.pericoloso(u, analizza); return p ? { esito: PERICOLOSO(u, p) } : null; };
   const subito = fermo(url);
@@ -464,26 +474,26 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
       try { r = await entro(wc.executeJavaScriptInIsolatedWorld(1837, [{ code: CODICE_SCHEDA }]), 120000, 'La pagina non ha dato l\'audio in tempo.', signal); } catch (_) { r = null; }
       seFermata(signal);
     }
-    if (r && r.streaming) return dalloStreamingPerLaChat(url, wc, signal);
-    if (r && r.troppo) throw T.troppoGrande(r.troppo);
+    if (r && r.streaming) return dalloStreamingPerLaChat(url, wc, signal, avanza);
+    if (r && r.troppo) throw T.troppoGrande(r.troppo, T.MAX_BYTE_PAGINA);
     if (r && (r.base64 || r.src)) {
       const sorgente = r.sorgente || r.src;
       const preso = { da: 'scheda', sorgente, ...(r.vocale ? { vocale: r.vocale } : {}) };
       if (sorgente === sorgenteNota) return { ...preso, gia: true };
       await controlla();
       if (r.base64) return { ...preso, byte: Buffer.from(r.base64, 'base64') };
-      return { ...preso, byte: await byteDallaScheda({ sender: { wc, url: wc.getURL(), win: aperta.win }, url: r.src, politiche: [] }, signal) };
+      return { ...preso, byte: await byteDallaScheda({ sender: { wc, url: wc.getURL(), win: aperta.win }, url: r.src, politiche: [] }, signal, avanza) };
     }
   }
   let host = '';
   try { host = new URL(url).hostname; } catch (_) { return { esito: { errore: 'indirizzo', frase: `«${url}» non è un indirizzo web.` } }; }
   // La pagina di un sito di video non dà il file: si va dritti ai sottotitoli o a yt-dlp.
-  if (STREAMING.test(host) && !ESTENSIONE_MEDIA.test(url)) return dalloStreamingPerLaChat(url, null, signal);
+  if (STREAMING.test(host) && !ESTENSIONE_MEDIA.test(url)) return dalloStreamingPerLaChat(url, null, signal, avanza);
   await controlla();
   const { inattivitaMs, totaleMs } = _dip;
   const sorveglianza = sorveglia({ signal, inattivitaMs, totaleMs });
   try {
-    return await dallaRete(url, fermo, sorveglianza, niente);
+    return await dallaRete(url, fermo, sorveglianza, niente, avanza);
   } catch (e) {
     seFermata(signal);
     const frase = {
@@ -499,7 +509,7 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
 
 const quanto = (ms) => (ms >= 60000 ? `${Math.round(ms / 60000)} minuti` : `${Math.round(ms / 1000)} secondi`);
 
-async function dallaRete(url, fermo, sorveglianza, niente) {
+async function dallaRete(url, fermo, sorveglianza, niente, avanza) {
   const scarica = (u) => sorveglianza.entro(_dip.scarica(u, { headers: { accept: 'audio/*,video/*,*/*;q=0.8' }, signal: sorveglianza.signal }));
   let res;
   try { res = await scarica(url); } catch (e) {
@@ -517,7 +527,7 @@ async function dallaRete(url, fermo, sorveglianza, niente) {
   if (arrivo) { await chiudi(res); return arrivo; }
   const tipo = String(res.headers.get('content-type') || '').toLowerCase();
   const media = /^(audio|video)\//.test(tipo) || /^application\/(ogg|octet-stream)/.test(tipo) || (!tipo && ESTENSIONE_MEDIA.test(url));
-  if (media) return { byte: await byteDellaRisposta(res, sorveglianza), da: 'indirizzo' };
+  if (media) return { byte: await byteDellaRisposta(res, sorveglianza, { url, avanza }), da: 'indirizzo' };
   if (/html|xml/.test(tipo)) {
     const { testo } = await leggiTesto(res, HTML_MAX, { sorveglianza });
     const dentro = mediaNellaPagina(testo, res.url || url);
@@ -528,7 +538,7 @@ async function dallaRete(url, fermo, sorveglianza, niente) {
       try { r2 = await scarica(dentro); } catch (e) { if (sorveglianza.motivo()) throw e; r2 = null; }
       const altrove = r2 && r2.ok && r2.url && r2.url !== dentro ? fermo(r2.url) : null;
       if (altrove) { await chiudi(r2); return altrove; }
-      if (r2 && r2.ok) return { byte: await byteDellaRisposta(r2, sorveglianza), da: 'pagina', media: dentro };
+      if (r2 && r2.ok) return { byte: await byteDellaRisposta(r2, sorveglianza, { url: dentro, avanza }), da: 'pagina', media: dentro };
       await chiudi(r2);
     }
     return niente(NON_MEDIA(url));
@@ -537,16 +547,18 @@ async function dallaRete(url, fermo, sorveglianza, niente) {
   return niente(NON_MEDIA(url));
 }
 
-async function trascriviIndirizzo(url, { origin, schede = [], analizza = null, quale = 0, nota = null, signal = null } = {}) {
+async function trascriviIndirizzo(url, { origin, schede = [], incognito = false, analizza = null, quale = 0, nota = null, signal = null, avanza = () => {} } = {}) {
   seFermata(signal);
-  const preso = await byteDellIndirizzo(url, schede, analizza, { quale, sorgenteNota: nota ? nota.sorgente : '', signal });
+  const preso = await byteDellIndirizzo(url, schede, analizza, { quale, sorgenteNota: nota ? nota.sorgente : '', signal, avanza });
   if (preso.esito) return preso.esito;
   if (preso.gia) return { ...nota, ...(preso.vocale ? { vocale: preso.vocale } : {}) };
   if (preso.sottotitoli) return { testo: preso.sottotitoli.testo, secondi: 0, pezzi: 0, da: 'sottotitoli', fonte: preso.sottotitoli.fonte };
-  return conDecodificatore(preso.byte, async ({ secondi, pezzi, pezzo, inizi }) => {
-    const r = await trascriviPezzi({ totale: pezzi, pezzo, origin, inizi, signal });
+  // Di un audio di tre ore la decodifica dura mezzo minuto: senza, resterebbe scritto lo scarico.
+  avanza({ fase: 'leggo' });
+  return conDecodificatore(preso.byte, async (audio) => {
+    const r = await trascriviAudio(audio, { incognito, coiTempi: true, origin, signal, avanza });
     return {
-      testo: r.testo, secondi, pezzi, da: preso.da,
+      testo: r.testo, secondi: audio.secondi, pezzi: audio.pezzi, da: preso.da,
       ...(preso.media ? { media: preso.media } : {}),
       ...(preso.sorgente ? { sorgente: preso.sorgente } : {}),
       ...(preso.vocale ? { vocale: preso.vocale } : {}),
@@ -554,9 +566,24 @@ async function trascriviIndirizzo(url, { origin, schede = [], analizza = null, q
   }, signal);
 }
 
+// L'esito di una trascrizione che non è arrivata in fondo: il perché e, se qualche pezzo c'era, il testo e fin dove arriva.
+function interrotta(url, e, stato) {
+  const ferma = e.code === 'ABORTED';
+  const E = globalThis.SN_CHAT_ERRORS;
+  const motivo = ferma ? '' : String((E && E.friendly(e)) || e.message || '').trim();
+  return {
+    errore: e.code || 'trascrizione',
+    frase: ferma ? e.message : motivo || 'La trascrizione non è riuscita.',
+    ...(stato.secondi > 0 ? {
+      trascritto: url, fermata: durata(stato.secondi), durata: durata(stato.durata), motivo, trascrizione: stato.testo,
+    } : {}),
+  };
+}
+
 // L'azione TRASCRIVI_MEDIA: { url, vocale, da } → l'esito per il modello. Il testo lungo torna a tratti, come una pagina.
 // `schede`: quelle che la finestra di chi chiede può leggere; una trascrizione fatta in incognito non torna a una normale.
-async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], incognito = false, analizza = null, signal = null }) {
+// `avanzamento(dettaglio, testo)`: a che punto è, a parole, e il testo appena arrivato.
+async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], incognito = false, analizza = null, signal = null, avanzamento = null }) {
   const indirizzo = String(url || '').trim();
   if (!indirizzo) return { executed: false, kept: true, output: { errore: 'indirizzo', frase: 'Manca l\'indirizzo dell\'audio o del video da trascrivere.' } };
   const quale = Math.max(0, Math.trunc(Number(vocale)) || 0);
@@ -565,11 +592,27 @@ async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], in
   // L'indirizzo di WhatsApp Web è sempre lo stesso e il vocale no: a una domanda nuova la scheda si riguarda.
   const daRivedere = !!(r && r.sorgente && !(Number(da) > 0) && schedaConIndirizzo(indirizzo, schede));
   if (!r || daRivedere) {
+    // Qui e non nell'errore: lo Stop chiude l'azione subito, senza aspettare chi stava lavorando.
+    const stato = { secondi: 0, durata: 0, testo: '' };
+    const dillo = (dettaglio, testo = '') => { try { if (avanzamento && !(signal && signal.aborted)) avanzamento(dettaglio, testo); } catch (_) {} };
+    const avanza = (a) => {
+      if (signal && signal.aborted) return;
+      if (a.fase) {
+        if (a.fase === 'scarico') dillo(a.totale > 0 ? `scarico il file, ${Math.min(100, Math.floor((a.ricevuti / a.totale) * 100))}%` : 'scarico il file');
+        else if (a.fase === 'leggo') dillo('preparo l\'audio');
+        return;
+      }
+      stato.secondi = a.secondi;
+      stato.durata = a.durata;
+      const nuovo = a.testo ? (stato.testo ? `\n\n${a.testo}` : a.testo) : '';
+      stato.testo += nuovo;
+      dillo(`${durata(a.secondi)} di ${durata(a.durata)}`, nuovo);
+    };
     try {
-      r = await conSegnale(trascriviIndirizzo(indirizzo, { origin, schede, analizza, quale, nota: r, signal }), signal);
+      r = await conSegnale(trascriviIndirizzo(indirizzo, { origin, schede, incognito, analizza, quale, nota: r, signal, avanza }), signal);
     } catch (errata) {
       const e = signal && signal.aborted ? FERMATA() : errata;
-      return { executed: false, kept: true, output: { errore: (e && e.code) || 'trascrizione', frase: (e && e.message) || 'La trascrizione non è riuscita.' } };
+      return { executed: false, kept: true, output: interrotta(url, e || {}, stato) };
     }
     if (r.errore) return { executed: false, kept: true, output: r };
     RICORDATE.set(chiave, r);
@@ -587,12 +630,14 @@ async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], in
     ...(r.vocale ? { vocale: r.vocale } : {}),
     ...(quale ? { chiesto: quale } : {}),
     trascrizione: tratto || '',
+    // Chi legge la chat la vuole tutta, una volta: SN_ESITO.testoTrascritto.
+    ...(inizio ? { da: inizio } : seguito !== null ? { intero: r.testo } : {}),
     ...(r.testo ? {} : { nota: 'Nell\'audio non si sente parlato.' }),
     ...(seguito !== null ? { seguito, nota: `Il testo continua: richiama con da: ${seguito}.` } : {}),
   };
   return { executed: true, kept: true, output };
 }
 
-const API = { prepara, inStreaming, perLaChat, trascriviPezzi, mediaNellaPagina, schedaConIndirizzo, PERICOLOSO, _dip, _media: MEDIA, _ricordate: RICORDATE };
+const API = { prepara, inStreaming, perLaChat, trascriviPezzi, mediaNellaPagina, schedaConIndirizzo, PERICOLOSO, _dip, _media: MEDIA, _ricordate: RICORDATE, _aMeta: A_META };
 globalThis.SN_TRASCRIVI_MEDIA_MAIN = API;
 module.exports = API;

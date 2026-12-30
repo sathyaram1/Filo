@@ -399,13 +399,14 @@ async function indirizzoDelMedia(action, sender, schedeViste) {
   return { url };
 }
 
-async function azioneTrascriviMedia(action, { sender, schedeViste, segnale = null }) {
+async function azioneTrascriviMedia(action, { sender, schedeViste, segnale = null, avanzamento = null }) {
   const { url, esito } = await indirizzoDelMedia(action, sender, schedeViste);
   if (esito) return esito;
   const da = Number(action.da ?? action.offset ?? 0) || 0;
   const incognito = !!winOf(sender)?._filoTabs?.incognito;
   return require('../trascriviMedia').perLaChat({
     url, da, vocale: action.vocale, origin: 'chat', schede: schedeLeggibili(sender), incognito, analizza: require('../porteUscita').analizzaPer(sender), signal: segnale,
+    avanzamento: avanzamento && ((dettaglio, testo) => avanzamento(0, 0, dettaglio, testo)),
   });
 }
 
