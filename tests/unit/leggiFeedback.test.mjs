@@ -49,6 +49,7 @@ test('nei Ricevuti un mai giudicato non si legge; un panel completo pulito e un 
   assert.match(mod.vietatoLeggere('unlabeled', undefined), /Ri-valuta i non filtrati/);
   assert.doesNotMatch(mod.vietatoLeggere('spam', undefined), /Ri-valuta/, 'il tasto ri-valuta solo i non filtrati');
   assert.equal(mod.vietatoLeggere('aligned', { skipped: 'fidato' }, 'fidato'), '');
+  assert.equal(mod.vietatoLeggere('design', { skipped: 'chiede_fiducia' }, 'fidato'), '');
   assert.equal(mod.vietatoLeggere('unlabeled', PANEL_PULITO), '');
   assert.equal(mod.vietatoLeggere('spam', { l2Class: 'spam', verdicts: [1, 2, 3, 4].map(() => ({ class: 'spam' })) }), '');
   // L'opzione non apre un segnalato.
