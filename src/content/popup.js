@@ -1623,7 +1623,8 @@
     if (pagina) {
       mostraRimedio(t, opts.rimedio, { dopo: close });
       // Dal tasto destro sull'avviso la stessa strada: il clic che il menu girerebbe al tasto non è vero.
-      azioni = [{ label: pagina.label, fn: () => { apriRimedio(pagina); close(); } }];
+      const tasto = tastoDelRimedio(pagina);
+      azioni = [{ label: tasto.label, fn: () => { tasto.fa(); close(); } }];
       if (durata) durata = Math.max(durata, DURATA_CON_RIMEDIO_MS);
     }
     // `segnala`: la segnalazione già scritta da Filo (#1478). Un avviso che dice «Segnalalo» porta il tasto per farlo.
