@@ -274,7 +274,8 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } 
   await require('./terminaleFiducia').nelPerimetro(action._perimetro, cmd);
   // Battuto a mano, il comando sono parole dell'utente: un segreto dentro l'ha scritto lui. Incollato no (#1840).
   const contesto = { impostazioni, richiesta: daFuori === true ? '' : cmd, aMano: daFuori === false };
-  const ing = Levels ? Levels.ingressi(action, { ...contesto, uscitaLetta: await require('./pavimentoIsolato').uscitaLetta(action) }) : null;
+  contesto.uscitaLetta = await require('./pavimentoIsolato').uscitaLetta(action);
+  const ing = Levels ? Levels.ingressi(action, contesto) : null;
   if (!cmd || !ing) return { risposta: 'no', digita: false, no: 'Questo comando non lo lancio.' };
   let d = decisioneAutonomia(ing, { impostazioni, fontiLette: daFuori === true ? [FONTE_COMANDO_DA_FUORI] : null });
   // Il terminale della home è la strada «lo fai tu»: una riga incollata che cancella per sempre vuole la parola, non il
