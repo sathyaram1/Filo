@@ -93,7 +93,7 @@ test('Mac: LaunchServices per ogni tipo, e allo spegnimento il programma di prim
 test('la ricetta del Mac dichiara gli stessi tipi dell\'elenco unico, come programma alternativo e mai predefinito', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const tutti = pkg.build.mac.extendInfo.CFBundleDocumentTypes;
-  const a = L.associazioni();
+  const a = L.associazioni({ csv: true, log: true, txt: true });
   assert.ok(tutti.every((t) => t.LSHandlerRank === 'Alternate'), 'installato, Filo non si prende nessun tipo da solo');
   // I video (#3491) non sono codice: li apre la scheda, non l'Editor.
   const tipiDoc = tutti.filter((t) => t.CFBundleTypeName !== 'Video');

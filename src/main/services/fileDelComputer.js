@@ -23,10 +23,10 @@ const VISIBILI = new Set([
   'ogg', 'mp3', 'wav', 'm4a', 'flac', 'opus',
   ...VIDEO,
 ]);
-// Dal sistema («Apri con», doppio clic) testo e codice vanno nell'Editor, che li modifica (#1435); il resto in una scheda.
-const DAL_SISTEMA_NELL_EDITOR = new Set(['txt', 'log', 'json', 'xml']);
-// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, i fogli nel loro lettore.
-const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp',
+// Fra questi, quelli che hanno il loro posto nel lettore (#3493): la scheda li mostra solo se il lettore non li regge.
+const TESTI_IN_SCHEDA = new Set(['txt', 'log', 'json', 'xml']);
+// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, i fogli e i documenti nel loro lettore.
+const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'docx', 'odt',
   ...VIDEO, ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI]);
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce

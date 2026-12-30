@@ -1817,6 +1817,9 @@ function apriScaricato(rec, opts) {
   if (globalThis.SN_FOGLIO_LETTURA?.eFoglio(rec.savePath)) {
     return require('./fogli').apriDaiDownload(rec.savePath, scopeOf(rec)).then((si) => (si ? { ok: true } : colProgramma(rec, opts)), () => colProgramma(rec, opts));
   }
+  if (!(opts && opts.colProgramma) && require('./documentiAperti').eDocumento(rec.savePath)) {
+    return require('./documentiScaricati').apri(rec, scopeOf(rec)).then((r) => (r.ok ? r : { ok: false, error: r.frase }));
+  }
   // Un video si apre nel lettore di Filo (#3491), nella sua finestra; se lì non si può, col programma del computer.
   if (!rec.exe && globalThis.SN_LETTORE_VIDEO?.eVideo(rec.savePath)) {
     return require('./lettoreVideo').apriScaricato(rec.savePath, scopeOf(rec)).catch(() => false).then((si) => (si ? { ok: true } : colProgramma(rec)));

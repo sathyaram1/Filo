@@ -127,6 +127,7 @@
         videoProponiRipeti: 'lettoreVideo.proposte.ripeti',
         videoProponiPezzo: 'lettoreVideo.proposte.salvaPezzo',
         videoProponiCopia: 'lettoreVideo.proposte.tieniCopia',
+        precaricoPagina: 'precarico.paginaPronta',
         schedePagineGiudizio: 'schedePagine.giudizio',
         feedbackRilettura: 'feedbackRilettura.enabled',
         menuRigheSelezione: 'menuNelloStrato.righeSelezione',

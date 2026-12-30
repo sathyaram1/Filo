@@ -105,6 +105,11 @@ async function consegna(win, voci) {
   if (!altre.length) return aperti;
   const fogli = await soloFogli(altre);
   if (fogli && await require('./services/fogli').apriInSchede(fogli, win)) return true;
+  const file = altre.map((v) => (v && typeof v.percorso === 'string' && path.isAbsolute(v.percorso) ? v.percorso : '')).filter(Boolean);
+  if (file.length && !inArrivo(altre, { casa: false })) {
+    await require('./services/fileDelComputer').apriDalSistema(file.slice(0, 50), win);
+    return true;
+  }
   return allaScheda(tab, altre, { incognito: !!(win && win._filoIncognito) });
 }
 
