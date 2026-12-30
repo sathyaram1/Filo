@@ -23,7 +23,7 @@ data class RigaImpegno(
     val parole: String? = null,
     /** L'ora o il giorno li ha ricavati Filo. */
     val dedotta: Boolean = false,
-    /** Le altre ore che poteva voler dire: «04:00 05:00». */
+    /** Le altre ore, e l'altro giorno, che poteva voler dire: «04:00 2027-01-07». */
     val altre: String = "",
     /** L'altro fuso nominato dal messaggio e come lo chiama: «Europe/Lisbon Lisbona». */
     val zona: String? = null,
