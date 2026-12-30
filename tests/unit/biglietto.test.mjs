@@ -630,7 +630,8 @@ test('fine della sessione: lo sporco si chiude sul server e il file sparisce; il
     assert.equal(existsSync(pulita.path), true, 'una sessione pulita si può riprendere: il suo biglietto resta');
     assert.deepEqual(s.chiamate.filter((c) => c.op === 'chiudi').map((c) => c.ticket), [ticketSporco]);
     assert.match((await B.avvio({ input: { session_id: 'pulita', source: 'resume', transcript_path: tr }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale })).riga, /: pulito/);
-    assert.match((await B.avvio({ input: { session_id: 'sporca', source: 'resume' }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale })).riga, /: sporco/, 'da sporco non si torna');
+    const ripresa = await B.avvio({ input: { session_id: 'sporca', source: 'resume' }, env: {}, cwd: dir, deps: s.deps, haCredenziale: conCredenziale });
+    assert.match(ripresa.riga, /: sporco/, 'da sporco non si torna');
     // Niente biglietto, niente credenziale, una routine, un nome storto: nessuna chiamata.
     const prima = s.chiamate.length;
     assert.equal((await fine('mai-vista')).esito, 'senza biglietto');
