@@ -339,7 +339,7 @@
 
   // L'HTML che mette negli appunti la copia di un collegamento o di un'immagine: è lì che stanno i due indirizzi.
   function diLink(url, nome = '') {
-    return eIndirizzo(url) ? `<a href="${scrivi(String(url).trim())}">${scrivi(senzaSpazi(nome) || String(url).trim())}</a>` : '';
+    return eIndirizzo(url) ? `<a href="${scrivi(String(url).trim())}">${scrivi(senzaSpazi(nome) || nudo(url))}</a>` : '';
   }
   function diImmagine(src, alt = '', link = '') {
     if (!web(src)) return '';
