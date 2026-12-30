@@ -57,7 +57,7 @@ internal fun momento(detto: Detto, arrivo: ZonedDateTime): Momento? {
         else -> {
             val giorno = GIORNI[scritto]
             if (giorno != null) il(oggi.plusDays(((giorno.value - oggi.dayOfWeek.value + 6) % 7 + 1).toLong())) to true
-            else (try { il(LocalDate.parse(detto.giorno.trim())) } catch (_: DateTimeException) { return null }) to true
+            else il(data(detto.giorno.trim(), oggi) ?: return null) to true
         }
     }
     return Momento(quando, dedotta = !detto.certa || !sicuro).takeIf { quando > arrivo.millis && quando < arrivo.millis + PIU_LONTANO }
