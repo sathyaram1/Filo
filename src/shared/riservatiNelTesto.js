@@ -274,6 +274,15 @@ const COPULE = ['diventa', 'rimane', 'sarebbe', 'risulta', 'becomes', 'remains']
 const PARTICIPI_DEL_CAMBIO = ['stata', 'stato'];
 const CAMBI_DEL_VALORE = ['cambiata', 'cambiato', 'impostata', 'impostato', 'modificata', 'modificato', 'aggiornata',
   'aggiornato', 'changed'];
+// Accanto al nome vale il refuso di ogni verbo di cambio («canbia la password in …»); dopo «e» solo quelli qui sopra, i
+// participi: «la password e cambia il nome» lega due cose.
+let verboDiCambio = null;
+function refusoDiCambio(w) {
+  if (w.length < 5 || w.length > 13) return false;
+  const G = guardiano();
+  if (!verboDiCambio && G) verboDiCambio = new RegExp(`^(?:${G.CAMBI})$`, 'iu');
+  return !(verboDiCambio && verboDiCambio.test(w)) && vicino(w, globalThis.SN_VERBI_DI_CAMBIO.PER_I_REFUSI);
+}
 const AUSILIARE = /^(?:è|e|é|e['’]|is|was|has|ha)$/;
 const ACCENTO_SBAGLIATO = /^(?:è['’`]|é['’`]|e`)$/;
 const PRIMA_DEL_VERBO = /^(?:del|della|dello|di|per|for|of|il|la|lo|the|my|mio|mia|tuo|tua|nuova|new|attuale|current|wifi)$/;
@@ -291,7 +300,7 @@ function verbiDopoIlNome(s) {
     // Chi l'ha cambiata la nomina dopo il verbo («ho cmbiato la password in …»).
     const prima = s.slice(Math.max(0, m.index - 30), m.index).split('\n').pop();
     for (const x of [...prima.matchAll(/\S+/g)].slice(-3)) {
-      if (vicino(x[0].toLowerCase(), CAMBI_DEL_VALORE)) metti({ i: m.index - prima.length + x.index, w: x[0] }, 'messo');
+      if (refusoDiCambio(x[0].toLowerCase())) metti({ i: m.index - prima.length + x.index, w: x[0] }, 'messo');
     }
     const da = m.index + m[0].length;
     const riga = s.slice(da, da + 80).split('\n')[0];
@@ -305,7 +314,7 @@ function verbiDopoIlNome(s) {
       if (k === 0 && !NON_IS.test(t.l) && /^[a-z]{1,3}$/.test(t.l) && NOVITA().distanza(t.l, 'is', 1) <= 1 && INGLESE_PRIMA.test(s.slice(Math.max(0, m.index - 8), m.index))) { metti(t, 'is'); break; }
       if (vicino(t.l, COPULE)) { metti(t, 'è'); break; }
       if (k > 0 && AUSILIARE.test(parole[k - 1].l) && vicino(t.l, PARTICIPI_DEL_CAMBIO)) { metti(t, ''); continue; }
-      if (/^(?:in|a|to)$/.test(dopo) && vicino(t.l, CAMBI_DEL_VALORE)) { metti(t, 'messa'); break; }
+      if (/^(?:in|a|to)$/.test(dopo) && refusoDiCambio(t.l)) { metti(t, 'messa'); break; }
       if (AUSILIARE.test(t.l) || tra(t.l, PARTICIPI_DEL_CAMBIO) || tra(t.l, CAMBI_DEL_VALORE) || PRIMA_DEL_VERBO.test(t.l)) continue;
       break;
     }
@@ -681,9 +690,6 @@ const LIBERE = {
   credenziali: new RegExp(`(?<![\\p{L}\\p{N}])(?:credenziali|credentials|dati\\s+(?:di\\s+)?(?:accesso|login))(?:\\s+${ANNUNCIO})?\\s*[:=]?\\s*(\\S{1,128}?)${FRA}(\\S+)`, 'gu'),
   // «Credenziali: mario Girasole2024»: senza la barra il secondo valore deve avere la forma di una password.
   credenzialiSpazio: new RegExp(`(?<![\\p{L}\\p{N}])(?:credenziali|credentials|dati\\s+(?:di\\s+)?(?:accesso|login))(?:\\s+${ANNUNCIO})?\\s*[:=]?\\s*\\S{1,128}?\\s+(\\S+)`, 'gu'),
-  // «Pass: Girasole2024», «user mario pass Girasole2024»: senza articolo «pass» è anche il pass del concerto, e il
-  // valore deve avere la forma di una password.
-  pass: new RegExp(`(?<![\\p{L}\\p{N}])pass(?![\\p{L}\\p{N}])\\s*(?:[:=]|${ANNUNCIO})?\\s*(\\S+)`, 'gu'),
   // «Login: mario / Girasole2024»: etichette più generiche, il valore deve avere la forma di una password.
   accesso: new RegExp(`(?<![\\p{L}\\p{N}])(?:login|account|accesso|utenza|access)\\s*[:=]\\s*(\\S{1,128}?)${FRA}(\\S+)`, 'gu'),
   accedi: /(?<![\p{L}\p{N}])(?:accedi|entra|login|log\s*in|sign\s*in)\s+(?:con|with)\s*:?\s*(\S{1,128}?)\s*\/\s*(\S+)/gu,
@@ -705,10 +711,27 @@ const nomePw = (s) => nomeDiPassword(s.replace(/\s+/g, ' '));
 // degli annunci: anche il participio da solo («pw rimasta …», «pw became …») presenta il valore e non lo è (#1403.67).
 const AVVERBI = guardiano().AVVERBIO;
 const CAMBIATA = `${guardiano().PARTICIPI}|${guardiano().PASSATI}`;
-const CAMBIA = `(?:${guardiano().VERBI_CAMBIO.diventa.map((w) => esc(w).replace(/ /g, '\\s+')).join('|')})(?!\\p{L})`;
-const PRESENTATA = new RegExp(`^\\s*(?:${guardiano().COMPLEMENTO}\\s*)?(?:${AVVERBI}\\s+)?(?:[:=]|(?<!\\p{L})(?:${guardiano().ANNUNCIO_LARGO}|${CAMBIATA})(?!\\p{L})|(?<!\\p{L})${CAMBIA})`
+const PRESENTATA = new RegExp(`^\\s*(?:${guardiano().COMPLEMENTO}\\s*)?(?:${AVVERBI}\\s+)?(?:[:=]|(?<!\\p{L})(?:${guardiano().ANNUNCIO_LARGO}|${CAMBIATA})(?!\\p{L}))`
   + `(?:\\s+${AVVERBI}(?!\\p{L})){0,3}\\s*$`, 'u');
-const PONTE = new RegExp(`^(?:${AVVERBI}|${guardiano().AVVERBI}|${guardiano().MODALI}|${ANNUNCIO}|${CAMBIATA}|${guardiano().CAMBI}|${CAMBIA})$`, 'u');
+// «Pass: Girasole2024», «user mario pass dovrebbe essere Girasole2024»: senza articolo «pass» è anche il pass del
+// concerto, e il valore deve avere la forma di una password. Fra i due ciò che lo presenta dopo «la pass» (#2678.19).
+const PASS_NUDO = /(?<![\p{L}\p{N}])pass(?![\p{L}\p{N}])/gu;
+const PASS_DI_ALTRO = new RegExp(`^\\s*${guardiano().COMPLEMENTO}`, 'u');
+const AVVERBIO_SOLO = new RegExp(`^(?:${AVVERBI}|${guardiano().AVVERBI})$`, 'u');
+const PRESENTA_DA_SOLO = new RegExp(`^(?:${ANNUNCIO}|${CAMBIATA}|${guardiano().CAMBI})$`, 'u');
+const DI_CAMBIO = new RegExp(`(?<!\\p{L})(?:${guardiano().CAMBI})(?!\\p{L})`, 'u');
+const VERSO_IL_VALORE = new RegExp(`^(?:${guardiano().VERSO}|su)$`, 'u');
+// I legami fra «pass», il cambio e il valore: «pass l'ho cambiata in …», «pass è cambiata e ora è …».
+const LEGA_IL_CAMBIO = /^(?:e|ed|and|la|lo|te|me|ve|l['’](?:ho|hai|ha|abbiamo|avete|hanno))$/u;
+const PONTE = new RegExp(`^(?:${AVVERBI}|${guardiano().AVVERBI}|${guardiano().MODALI}|${ANNUNCIO}|${CAMBIATA}|${guardiano().CAMBI})$`, 'u');
+// Fra «pass» e il valore solo parole che lo presentano, e l'ultima è un annuncio o, dopo un verbo di cambio (anche prima
+// del nome, «cambia pass in …»), una preposizione.
+function passPresentata(prima, fra) {
+  const parole = fra.split(/[\s,]+/).filter((w) => w && !AVVERBIO_SOLO.test(w));
+  const ultima = parole[parole.length - 1] || '';
+  if (!parole.every((w) => PONTE.test(w) || LEGA_IL_CAMBIO.test(w) || VERSO_IL_VALORE.test(w))) return false;
+  return PRESENTA_DA_SOLO.test(ultima) || (VERSO_IL_VALORE.test(ultima) && (DI_CAMBIO.test(fra) || DI_CAMBIO.test(prima.split(/[\n.!?;]/).pop())));
+}
 const ACCANTO = /^\s*$/u;
 
 // La password detta prima del suo nome (#2695.8): «gattonero è la password», «usa Gatto2024 come password del wifi». Con
@@ -808,7 +831,17 @@ function formeLibere(testo) {
   for (const m of l.matchAll(LIBERE.credenzialiSpazio)) out.push(...forma(m[1]));
   for (const m of l.matchAll(LIBERE.accesso)) out.push(...forma(m[2]));
   for (const m of l.matchAll(LIBERE.accedi)) out.push(...forma(m[2]));
-  for (const m of l.matchAll(LIBERE.pass)) out.push(...forma(m[1]));
+  for (const m of l.matchAll(PASS_NUDO)) {
+    const coda = l.slice(m.index + m[0].length, m.index + m[0].length + 200);
+    for (const p of coda.matchAll(/[:=]*(\S+)/gu)) {
+      const v = forma(p[1]);
+      if (!v.length) continue;
+      const fra = coda.slice(0, p.index + p[0].length - p[1].length);
+      if (ACCANTO.test(fra) || (PRESENTATA.test(fra) && !PASS_DI_ALTRO.test(fra))
+        || passPresentata(l.slice(Math.max(0, m.index - 60), m.index), fra)) out.push(...v);
+      break;
+    }
+  }
   for (const m of l.matchAll(LIBERE.rete)) out.push(...forma(m[1]));
   for (const m of l.matchAll(LIBERE.chiaveRete)) out.push(...valore(m[1]));
   for (const m of l.matchAll(LIBERE.corte)) {

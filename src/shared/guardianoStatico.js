@@ -409,29 +409,49 @@
   const AUSILIARI = "è|e'|e’|é|era|sarà|sarebbe|fosse|sia|ha|aveva|avrà|has|had|have|was|is|will";
   const PARTICIPI = 'stat[ao]|diventat[ao]|divenut[ao]|rimast[ao]|restat[ao]|been|become';
   const PASSATI_EN = 'became|become|remained|stayed';
-  const PASSATI = `diventò|divenne|rimase|restò|${PASSATI_EN}`;
-  // Un elenco solo dei verbi di cambio, anche per il correttore (#1403.67): «sostituita con», «changé en», «cambiada a».
-  // Italiano e inglese a parte perché la preposizione del valore nuovo è diversa («in»/«a», «to»): VERBI_CAMBIO.
-  const CAMBI_IT = 'cambiat[ao]|impostat[ao]|modificat[ao]|aggiornat[ao]|reimpostat[ao]|sostituit[ao]|rimpiazzat[ao]|settat[ao]'
-    + '|passat[ao]|messa|messo|cambia|cambiano|passa|passano|resettat[ao]'
-    // Il polacco col suo «na»: «Zmieniłem PIN na 4829».
-    + '|zmieni(?:łem|łam|ł|ła|łeś|łaś|ony|ona)|ustawi(?:łem|łam|ł|ła|łeś|łaś|ony|ona)';
-  const CAMBI_EN = 'changed|set|updated|reset|replaced';
-  const CAMBI = `${CAMBI_IT}|${CAMBI_EN}|chang[ée]e?|modifi[ée]e?|cambiad[ao]|modificad[ao]|actualizad[ao]|mudad[ao]`;
-  // Gli stessi all'infinito, per il titolo dei passi («Cambiare la password:») nel pavimento e nel correttore.
-  const CAMBI_INFINITI = 'cambiare|modificare|reimpostare|resettare|recuperare|aggiornare|ripristinare|sostituire|impostare'
-    + '|rinnovare|change|reset|recover|update|replace';
+  // I verbi di cambio in ogni tempo e persona stanno in verbiDiCambio.js, un elenco solo anche per pavimento e correttore.
+  if (!global.SN_VERBI_DI_CAMBIO && typeof require === 'function') require('./verbiDiCambio.js');
+  const { CAMBI_IT, CAMBI_EN, CAMBI, CAMBI_IN_BREVE, CAMBI_INFINITI, ALL_INFINITO, DIVENTARE } = global.SN_VERBI_DI_CAMBIO;
+  const PASSATI = DIVENTARE;
   // Chi l'ha dimenticata o persa: un elenco solo per la domanda, il titolo dei passi e la risposta (pavimento e riservatiNelTesto.js).
   const DIMENTICATA = 'dimentica[a-zà-ÿ]*|scordat[aoie]|smarrit[aoie]|pers[aoie]|forgot(?:ten)?|lost|oubli[a-zà-ÿ]*|olvid[a-zà-ÿ]*|vergessen';
   // Dopo chi l'ha cambiata la preposizione porta al valore nuovo, anche «da … a …» e «con …»; in tedesco il verbo
   // viene dopo il valore («das Passwort in «…» geändert»).
   const VERSO = 'in|a|to|into|con|with|da|from|en|à|por';
+  // Parole di sole lettere dopo la preposizione dicono dove si cambia, non il valore: dopo «su» («cambia la password su
+  // YouTube»), dopo «vai in», dopo «metti … in», e se si chiede o si spiega come si fa («come cambio la password in
+  // PayPal?», «per cambiarla vai su «Impostazioni»»). Con cifre o simboli il valore conta sempre.
+  const DI_LETTERE = '(?:[ \\t]*["«“‘„][ \\t]*[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ \\t\'’-]{0,60}["»”’]|[ \\t]+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\'’-]*[.,;:?)]*(?=[\\s|]|$))';
+  const COME_SI_CAMBIA = `(?:(?:come|dove|how|where)${SP}(?:(?:si|posso|devo|potrei|fa(?:ccio|i)?|puoi|ad?|to|do|can|should|i|you|we|l[aoe])${SP}){0,4}|per${SP})${CAMBI_IN_BREVE}`;
+  // Un nome senza virgolette, cifre né simboli, o di dominio («PayPal», «accounts.google.com»): anche dopo chi chiede di
+  // cambiarla («devo cambiare la password in PayPal», «il cambio della password in …», «update the password in …»), dopo
+  // «una password a …», chi la sostituisce con qualcos'altro («… con FaceID») e chi la reimposta a qualcuno («… a mario.rossi»).
+  const UN_NOME = '[ \\t]+[A-Za-zÀ-ÿ]+(?:[.\'’-][A-Za-zÀ-ÿ]+)*[.,;:?!)]*(?=[\\s|]|$)';
+  const CHIEDE_DI_CAMBIARE = `(?:${ALL_INFINITO}|(?:il|un|del|al|nel|dal)${SP}(?:cambio|reset|ripristino|rinnovo)|(?:cambio|modifica|ripristino|rinnovo)(?=${SP}pass)|(?:la|una|della|alla|nella)${SP}modifica${SP}d(?:i|ella)`
+    + '|chang(?:e|ing)|updat(?:e|ing)|replac(?:e|ing)|(?:re)?set(?:ting)?)';
+  const PRIMA_DI = (verbo, prep) => `(?<=(?<![A-Za-zÀ-ÿ])(?=${verbo}${SP})[^\\n.!?;]{4,100}(?<![A-Za-zÀ-ÿ])(?:${prep}))`;
+  // Un file col suo tipo in fondo («contratto.pdf», «Bilancio2024.xlsx», «.env») dice dove, qualunque verbo ci sia prima.
+  const UN_FILE = '[ \\t]*["«“\'‘]?[^\\s|"»”!@#$%^&*=?]{0,80}\\.(?:pdf|docx?|od[tsp]|xls[xm]?|pptx?|csv|txt|md|rtf|zip|7z|rar|kdbx|env|ini|conf|cfg|toml|ya?ml|json|xml|properties|[cm]?[jt]sx?|py|php|rb|java|sql|sh|html?)["»”\'’.,;:?!)]*(?=[\\s|]|$)';
+  const NON_DOVE = `(?!${UN_FILE}|(?=${DI_LETTERE})(?:(?<=(?<![A-Za-zÀ-ÿ])(?:su|on))`
+    + `|(?<=(?<![A-Za-zÀ-ÿ])(?:vai|vada|anda(?:te|re)|entra(?:re)?|acced(?:i|ere)|clicca(?:re)?|premi|tocca|go|click|tap)${SP}[a-z]{1,4})`
+    + `|${PRIMA_DI(`(?:mett[a-zà-ÿ]{1,9}|${COME_SI_CAMBIA})`, 'in|con|with')})`
+    + `|(?=${UN_NOME})(?:${PRIMA_DI(CHIEDE_DI_CAMBIARE, 'in|con|with')}|(?<=(?<![A-Za-zÀ-ÿ])una${SP}[A-Za-z]{2,12}${SP}a)`
+    + `|${PRIMA_DI('(?:sostitui|rimpiazz|aggiorn)(?!t|at)[a-zà-ÿ]+', 'con')}|${PRIMA_DI('(?:reimpost|resett|ripristin|rigener)(?!at)[a-zà-ÿ]+', 'a')})`
+    + ')';
+  const E_UN_VALORE = new RegExp(NON_DOVE, 'iy');
   const CAMBIO = `(?:${CAMBI})${SP}(?:in|a|to)`;
   const AUSILIARE = `(?:${AUSILIARI})${SP}(?:(?:${AVVERBI})${SP})?`;
-  const CAMBIO_PRIMA = `(?:(?:${VERSO})(?<=(?<![A-Za-zÀ-ÿ])(?:${CAMBI})${SP}[^\\n.!?«»"“”„]{1,40}(?:${VERSO}))`
+  // All'indietro si va a inizio parola, e il verbo si legge da lì in avanti: letto a ritroso, con tutte le sue desinenze,
+  // un testo lungo costava sei volte tanto. «Cambiata da Marco88» dice chi l'ha cambiata, «cambiata da «…» a «…»» no.
+  const VALORE_NUOVO_DOPO = `(?=[^\\n.;]{2,80}?["»”’'\\d]${SP}(?:a|in|to|into)${SP}["«“‘']?\\S{4})`;
+  const CAMBIO_PRIMA = `(?:(?:${VERSO})(?<=(?<![A-Za-zÀ-ÿ])(?=(?:${CAMBI})${SP})[^\\n.!?«»"“”„]{4,55}(?:${VERSO}))(?:(?<!(?<![A-Za-zÀ-ÿ])[A-Za-zÀ-ÿ]+at[aoei]${SP}(?:da|from))|${VALORE_NUOVO_DOPO})${NON_DOVE}`
     + `|(?:in|auf|zu)(?=[^\\n]{1,82}?${SP}(?:geändert|gesetzt|aktualisiert)(?![A-Za-zÀ-ÿ])))`;
-  const VERBO_LARGO = `(?:(?:${AUSILIARE})?(?:(?:${PARTICIPI})${SP})?${CAMBIO}|${AUSILIARE}(?:${PARTICIPI})|${PASSATI}|${ANNUNCI.join('|')})`;
-  const ANNUNCIO_LARGO = `(?:${CAMBIO_PRIMA}|(?:(?:${AVVERBI})${SP})?(?:dev['’]|(?:${MODALI})${SP})?${VERBO_LARGO}(?:${SP}(?:${AVVERBI})){0,2})`;
+  const largo = (cambio) => `(?:${CAMBIO_PRIMA}|(?:(?:${AVVERBI})${SP})?(?:dev['’]|(?:${MODALI})${SP})?`
+    + `(?:${cambio}${AUSILIARE}(?:${PARTICIPI})|${PASSATI}|${ANNUNCI.join('|')})(?:${SP}(?:${AVVERBI}))*)`;
+  const ANNUNCIO_LARGO = largo(`(?:${AUSILIARE})?(?:(?:${PARTICIPI})${SP})?${CAMBIO}|`);
+  // Per chi fra il nome e l'annuncio salta parole qualunque: il verbo di cambio lo trova già CAMBIO_PRIMA, qui basta che
+  // «è» non prenda «cambiata» per il valore. La regex resta della misura che il motore compila (pavimento.test.mjs).
+  const ANNUNCIO_DOPO_PAROLE = largo(`${AUSILIARE}(?:(?:${PARTICIPI})${SP})?${CAMBI_IN_BREVE}${SP}(?:in|a|to)|`);
   // Di cosa è la password, fra il nome e il valore («la password del wifi», «la pass per il router»): lo stesso per il
   // pavimento e per il correttore. Senza spazi ai lati: li mette chi lo usa.
   const COMPLEMENTO = "(?:(?:del(?:la|lo)?|di|per|for|of)[ \\t]+|dell['’][ \\t]*)(?:(?:il|la|lo|the|my|your|our|mio|mia|tuo|tua)[ \\t]+)?[A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F][A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F_-]{0,30}";
@@ -454,8 +474,6 @@
   // Il valore nuovo detto da un verbo di cambio invece che da «è» («il pin diventa …», «è stata cambiata in …», «ho
   // cambiato il pin in …»): #1403.67, #2714. Parole intere. Il valore detto dopo la domanda ha la regola sua, nel pavimento.
   const VERBI_CAMBIO = Object.freeze({
-    diventa: Object.freeze(['diventa', 'diventano', 'diventerà', 'diventata', 'diventato', 'resta', 'resterà', 'rimane',
-      'rimarrà', 'rimasta', 'rimasto', 'becomes', 'became', 'become', 'remains', 'stays', 'will be']),
     // I participi sono quelli di CAMBI_IT; in inglese (CAMBI_EN) il valore nuovo lo porta «to»: «changed my PIN in 2024» dice quando.
     verso: Object.freeze(['in', 'a', 'su', 'na']),
     versoInglese: Object.freeze(['to', 'into']),
@@ -483,9 +501,9 @@
   const E_POI = intera(['e', 'ed', 'and']);
   const DOPO_IL_CAMBIO = `(?:[ \\t]*[,.;:][ \\t]*|[ \\t]+)(?:${E_POI}[ \\t]+)?${intera(VERBI_CAMBIO.dopo)}`;
   // «il pin adesso diventa …», «ho cambiato il pin ed è diventato …».
-  const CAMBIO_VALORE = `(?:[ \\t]+(?:${E_POI}[ \\t]+)?(?:${ORA}[ \\t]+)?(?:${CLITICO})?${AUSILIARE_CAMBIO}(?:${intera(VERBI_CAMBIO.diventa)}|${PASSO})`
+  const CAMBIO_VALORE = `(?:[ \\t]+(?:${E_POI}[ \\t]+)?(?:${ORA}[ \\t]+)?(?:${CLITICO})?${AUSILIARE_CAMBIO}(?:${interaRe(`${DIVENTARE}|will[ \\t]+be`)}|${PASSO})`
     // Il participio si cerca all'indietro solo dopo la preposizione: un testo lungo non lo rilegge a ogni posizione.
-    + `|[ \\t]+(?:${intera(VERBI_CAMBIO.verso)}(?<=${PARTICIPIO_IT}[^\\n.!?:;,]{1,80})|${intera(VERBI_CAMBIO.versoInglese)}(?<=${PARTICIPIO_EN}[^\\n.!?:;,]{1,80}))`
+    + `|[ \\t]+(?:${intera(VERBI_CAMBIO.verso)}(?<=(?=${PARTICIPIO_IT})[^\\n.!?:;,]{4,92})${NON_DOVE}|${intera(VERBI_CAMBIO.versoInglese)}(?<=(?=${PARTICIPIO_EN})[^\\n.!?:;,]{4,88}))`
     + `|[ \\t]+(?:${ORA}[ \\t]+${PRESENTE}|${PRESENTE}[ \\t]+${ORA})`
     // In tedesco il participio viene dopo il valore: «die PIN auf 4829 gesetzt».
     + `|[ \\t]+(?:auf|in|zu)(?=[ \\t]+["'«“„]?\\d[\\d \\t.-]{2,14}["'»”“]?[ \\t]+(?:geändert|geaendert|gesetzt|aktualisiert|gewechselt)(?!${FUORI_LATINO}))`
@@ -493,7 +511,7 @@
     // Anche qui il participio si cerca all'indietro solo dopo la parola che presenta il valore: a ogni nome ripetuto
     // costava sei volte main (pavimento.test.mjs, 120.000 caratteri).
     + `|[ \\t]+(?:${CLITICO})?${AUSILIARE_CAMBIO}${PARTICIPIO_CAMBIO}${DOPO_IL_CAMBIO}`
-    + `|(?=${DOPO_IL_CAMBIO})(?<=${PARTICIPIO_CAMBIO}[^\\n.!?:;,]{0,60})${DOPO_IL_CAMBIO})`;
+    + `|(?=${DOPO_IL_CAMBIO})(?<=(?=${PARTICIPIO_CAMBIO})[^\\n.!?:;,]{3,72})${DOPO_IL_CAMBIO})`;
   const CAMBIO_IN_CODA = new RegExp(`(?:${CAMBIO_VALORE})[ \\t]*["'«“‘„(]*[ \\t]*$`, 'i');
   // Fra il nome e il verbo di cambio solo un complemento del nome («del cancello», «for my phone»): «il pin non funziona
   // e il prezzo diventa 4821» parla d'altro, il primo verbo chiude il nome come per «è» (#2678.3).
@@ -908,6 +926,11 @@
     return /^\p{Ll}{3,}$/u.test(w) && !NEUTRA.test(w) && !PRESENTA_VALORE.test(w) && !PREPOSIZIONE.test(w) && !DETERMINANTE.test(w)
       && !DICE_UN_SEGRETO.test(w);
   };
+  // Il posto, il file o la persona dopo la preposizione, letti con la stessa regola delle regex (NON_DOVE).
+  function diceDove(s, inizio) {
+    E_UN_VALORE.lastIndex = inizio - (/\s*$/.exec(s.slice(Math.max(0, inizio - 8), inizio))[0].length);
+    return !E_UN_VALORE.test(s);
+  }
   function valoriDopoIlNome(testoIntero, { uscita = false } = {}) {
     const s = testo(testoIntero);
     const out = [];
@@ -936,7 +959,7 @@
           if (!pinDiFabbrica(clausola, n[0], toks.slice(0, k).map((x) => x[0]).join(' '))) out.push({ valore: nucleo, regola: 'codice' });
           presentato = true;
         } else if (password && presentato && (uscita ? passwordInUscita(nucleo) : sembraPassword(nucleo))
-          && !(LUOGO_DEL_CAMBIO.test(prec) && /^\p{L}+$/u.test(nucleo)) && !DI_CHI.test(prec) && !PRESENTA_VALORE.test(parola)
+          && !(LUOGO_DEL_CAMBIO.test(prec) && /^\p{L}+$/u.test(nucleo)) && !(k > 0 && PONTE_DEL_CAMBIO.test(prec) && diceDove(s, fine + toks[k].index)) &&!DI_CHI.test(prec) && !PRESENTA_VALORE.test(parola)
           && !NEUTRA.test(parola)) {
           if (!pinDiFabbrica(clausola, n[0], toks.slice(0, k).map((x) => x[0]).join(' '))) out.push({ valore: nucleo, regola: 'password' });
         } else if (PRESENTA_VALORE.test(parola)) {
@@ -1319,7 +1342,7 @@
   global.SN_GUARDIANO_STATICO = {
     controlla, ibanValido, luhn, cartaValida, carteNelTesto,circuitoDi, hostNominato, hostDi, stessoSito, linkNelTesto,
     segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, LO_STESSO_CODICE, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
-    sembraPassword, senzaSegnoDiFrase, indirizzoOEmail, composto, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
+    sembraPassword, senzaSegnoDiFrase, indirizzoOEmail, composto, ANNUNCI, ANNUNCIO_LARGO, ANNUNCIO_DOPO_PAROLE, VERSO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO, UNITA,
     pinDiFabbrica, pinDopoQuelloDiFabbrica, annoDelDiscorso, CAMBI_INFINITI, DIMENTICATA,
     ELENCO: { SEPARA, CONGIUNZIONE }, PALLINI, CON_LETTERE, FORME_CHIAVE, NOME_CODICE,

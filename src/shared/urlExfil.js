@@ -482,12 +482,17 @@
   // di cambio prima: «è cambiata, è …» sì, «la pass giornaliera, è carissima» no.
   const RACCORDO = "(?<raccordo>(?:(?:e|ed|ma|però|pero|comunque|quindi|allora|poi|inoltre|cmq|and|but|so|anyway|however|et|mais|donc|y|und|aber|also)\\s+){0,2})";
   let cambioDavanti = null;
+  if (!global.SN_VERBI_DI_CAMBIO && typeof require === 'function') require('./verbiDiCambio.js');
+  // Il pronome davanti al verbo: «è scaduta, la cambio in …», «è debole, la vorrei cambiare in …».
+  const LA_CAMBIO = `(?:la|lo)\\s+(?:(?:voglio|vorrei|vuoi|posso|puoi|devo|dovrei|sto|ho)\\s+)?(?:${global.SN_VERBI_DI_CAMBIO.CAMBI})\\s+(?:a|in|con)`
+    + `|(?:i(?:['’](?:ll|m|ve))?\\s+(?:will\\s+|have\\s+)?)?(?:${global.SN_VERBI_DI_CAMBIO.CAMBI_EN})\\s+it\\s+to`;
   const RINVIO = new RegExp('^(?:[.,;!?]+|\\n)[^\\S\\n]*' + RACCORDO + '(?:'
     + "(?:(?:la|il|quella|quello|una|un)\\s+)?(?:nuov[ao]|giust[ao]|corrett[ao]|ver[ao]|vecchi[ao]|attuale|prossim[ao]|definitiv[ao])"
     + '|(?:ri)?prova(?:\\s+con)?|usa|metti|inserisci|scrivi|digita|adesso|ora|invece|da\\s+(?:oggi|adesso|ora)'
     + '|(?:ri)?(?:mett|impost|cambi)(?:ila|ilo|ala|alo)(?:\\s+(?:a|in|con|su))?|(?:te|ve|ti|vi|me|ce)\\s+la|eccola'
+    + `|${LA_CAMBIO}`
     + "|(?:the\\s+)?(?:new|right|correct|real|old|current|next)(?:\\s+one)?|try(?:\\s+with)?|use|enter|type|now|instead"
-    + "|it['’]?s\\s+now|it\\s+is\\s+now|from\\s+now\\s+on|(?:set|change)\\s+it\\s+to|here\\s+it\\s+is|here['’]?s"
+    + "|it['’]?s\\s+now|it\\s+is\\s+now|from\\s+now\\s+on|here\\s+it\\s+is|here['’]?s"
     + "|(?:la\\s+|le\\s+)?nouve(?:lle|au)|essaie|essayez|maintenant|(?:la\\s+|el\\s+)?nuev[ao]"
     + "|prueba|ahora|(?:das\\s+|die\\s+|der\\s+)?neue[sr]?|versuch(?:e|s)?|jetzt"
     + "|(?<annuncio>è|e['’]|é|sarà|is|est|es|ist)"
