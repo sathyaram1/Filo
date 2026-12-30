@@ -77,7 +77,7 @@ internal class Raccolta(private val servizi: Servizi, private val agenda: Agenda
         val voce = DaLeggere(r, r.quando.locale(fusoDi(r.id)), prima.take(CONTESTO).reversed(), agenda.dellaChat(chatDi(r)))
         val testo = StringBuilder()
         var errore: ErroreModello? = null
-        servizi.modello.chiedi(richiesta(voce,servizi.impostazioni.leggi(Impegni.MODELLO), codiceDellaBusta(servizi.impostazioni, "impegni"))).collect { pezzo ->
+        servizi.modello.chiedi(richiesta(voce, servizi.impostazioni.leggi(Impegni.MODELLO), codiceDellaBusta(servizi.impostazioni, "impegni"))).collect { pezzo ->
             when (pezzo) {
                 is Pezzo.Testo -> testo.append(pezzo.testo)
                 is Pezzo.Errore -> errore = pezzo.causa
