@@ -38,7 +38,7 @@ abstract class Archivio : RoomDatabase() {
     abstract fun testiDeiFile(): TabellaTestiDeiFile
     abstract fun riflessione(): TabellaRiflessione
     abstract fun fonti(): TabellaFonti
-    abstract fun risposte(): TabellaRisposte
+    abstract fun pagine(): TabellaPagine
 
     companion object {
         const val VERSIONE = 10
