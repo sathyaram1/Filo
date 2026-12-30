@@ -1,7 +1,34 @@
 // I comandi del lettore video stanno in un'ombra chiusa: qui si trovano dall'albero vero della pagina e si premono con clic
 // veri, come fa chi guarda.
 
+import { existsSync, readdirSync } from 'node:fs';
+import { basename } from 'node:path';
+import { expect } from '../fixtures/electron.mjs';
+
 const dormi = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export async function pagina(app, fine) {
+  let p = null;
+  await expect.poll(() => Boolean(p = app.windows().find((w) => w.url().endsWith(fine))), { timeout: 15_000 }).toBe(true);
+  return p;
+}
+export const video = (p) => p.evaluate(() => { const v = document.querySelector('video'); return { t: v.currentTime, durata: v.duration, fermo: v.paused, velocita: v.playbackRate, largo: v.videoWidth, alto: innerHeight }; });
+export const chiudiScheda = (app) => app.evaluate(({ BrowserWindow }) => { const T = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; T.closeTab(T.activeId); });
+
+// Come «Apri con» dal sistema; torna col video che va.
+export async function apriCon(app, file) {
+  await app.evaluate(({ app: a }, f) => { a.emit('second-instance', {}, ['electron', '.', f], process.cwd()); }, file);
+  const p = await pagina(app, basename(file));
+  await expect.poll(async () => (await video(p)).t, { timeout: 20_000 }).toBeGreaterThan(0.1);
+  return p;
+}
+
+// I video che il lettore ha lasciato nei Download.
+export async function usciti(app) {
+  const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+  return existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.mp4')).sort() : [];
+}
+
 const cdp = async (p) => p.__cdp || (p.__cdp = await p.context().newCDPSession(p));
 
 async function nodi(p) {
