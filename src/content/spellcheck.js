@@ -3051,7 +3051,8 @@
     }
     const v = strato(state);
     v.dataset.snTheme = document.documentElement.dataset.snTheme || '';
-    const corpo = parseFloat(window.getComputedStyle(state.el).fontSize) || 16;
+    global.SN_PUNTI_FINESTRA.annulla(v);
+    const corpo = (parseFloat(window.getComputedStyle(state.el).fontSize) || 16) * global.SN_PUNTI_FINESTRA.zoom(state.el);
     v.style.setProperty('--sn-valore-corpo', `${corpo}px`);
     const usati = new Set();
     for (const s of valori) {
