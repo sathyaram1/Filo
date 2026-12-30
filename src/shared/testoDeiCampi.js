@@ -239,14 +239,18 @@
   // che si ripetono sotto ogni messaggio (la barra, o un TASTO), e lo stesso pezzo di pagina più su è la fine di quello
   // prima. Vuoto se non si riconosce. `prima` scritte e tasti sopra la casella, `tutte` quelli della pagina.
   function trattoDi(prima, tutte) {
-    const coda = Math.max(quanteUniche(prima, tutte) - 1, prima.at(-1) === TASTO ? 1 : 0);
-    if (!coda) return [];
-    let da = prima.length - coda;
-    while (da > 0 && !stessaCoda(prima.slice(0, da), prima, coda)) da--;
-    const tratto = prima.slice(da);
+    const uniche = quanteUniche(prima, tutte);
+    let tratto = [];
+    // Il pezzo più corto che basta: la barra può avere due volte la stessa parola.
+    for (let coda = 1; tratto.length < uniche; coda++) {
+      if (coda >= uniche && prima.at(-1) !== TASTO) return [];
+      let da = prima.length - coda;
+      while (da > 0 && !stessaCoda(prima.slice(0, da), prima, coda)) da--;
+      tratto = prima.slice(da);
+    }
     const scritte = tratto.filter((x) => x !== TASTO);
     // Un nome solo può stare sopra due messaggi della stessa persona.
-    return tratto.length > coda && tratto.length <= RIGHE && (scritte.length > 1 || scritte.join('').length >= 20) ? tratto : [];
+    return tratto.length <= RIGHE && (scritte.length > 1 || scritte.join('').length >= 20) ? tratto : [];
   }
   function rispostaPulita(r) {
     if (!r || typeof r !== 'object' || !Array.isArray(r.righe) || !Array.isArray(r.blocco)) return null;
