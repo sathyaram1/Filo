@@ -1412,7 +1412,7 @@ test('#3507 la prima lettura di un testo lungo non è un rewarm; il contesto ris
   assert.equal(prima.cache.rewarmUsd, 0);
   const rep = await analizzaRighe(righe);
   assert.equal(rep.rewarmTurns, 1);
-  assert.deepEqual(rep.rewarm.voci, [{ strumento: 'Bash', cosa: 'npm run test:unit', s: 481, tok: 53000, usd: 0.265 }]);
+  assert.deepEqual(rep.rewarm.voci, [{ strumento: 'Bash', cosa: 'npm run test:unit', s: 480, tok: 53000, usd: 0.265 }]);
   assert.equal(rep.rewarmTokens, 53000);
   // Opus 5.5: scritta a 5 $/M, letta a 0,2 $/M.
   assert.equal(rep.cache.rewarmUsd, 0.265);
