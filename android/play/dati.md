@@ -21,7 +21,7 @@ OpenRouter lavorano la domanda per conto di chi la fa, quindi la risposta è **n
 | Foto e video > Foto | Sì | Facoltativo | Funzionalità dell'app | Una foto allegata a una domanda |
 | File e documenti | Sì | Facoltativo | Funzionalità dell'app | Un PDF o un testo allegato |
 | Audio > Registrazioni vocali | Sì | Facoltativo | Funzionalità dell'app | La frase dettata, mandata a trascrivere |
-| Contatti | Sì | Facoltativo | Funzionalità dell'app | Il nome di una persona dentro una domanda, o di notte. La rubrica intera no |
+| Contatti | Sì | Facoltativo | Funzionalità dell'app | Il nome e il numero di chi si chiama, o a cui si scrive, con Filo: restano nel filo e vanno con le domande dei tre giorni dopo. Di notte può uscire un nome. La rubrica intera no |
 | Attività nell'app > Cronologia delle ricerche in-app | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: le ricerche a vuoto |
 | Attività nell'app > App installate | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: i nomi delle app |
 | Attività nell'app > Altre azioni | Sì | Facoltativo | Funzionalità dell'app, Personalizzazione | Con «Impara di notte»: cosa si apre dopo una ricerca a vuoto |
