@@ -53,21 +53,13 @@ const corto = (m) => {
   return s.length > MOTIVO_MAX ? `${s.slice(0, MOTIVO_MAX - 1)}…` : s;
 };
 
-/**
- * Perché quello che la sessione scrive nasce non fidato, dal biglietto `b` di trovaBiglietto; '' se non si sa.
- * `soloIgnota`: le letture che hanno portato `ignota`, se il biglietto le dice. PURA.
- */
-export function perche(b, { soloIgnota = false } = {}) {
-  if (!b || !b.fp) return 'da qui non trovo il biglietto della sessione';
-  if (b.inAttesa) return 'una lettura esterna della sessione il server non l’ha ancora ricevuta';
+/** Perché quello che la sessione scrive nasce non fidato, dal biglietto `b` di trovaBiglietto; '' se non si sa. PURA. */
+export function perche(b) {
+  if (!b || !b.fp) return '';
+  if (b.inAttesa) return 'la sessione ha letto un testo forse non fidato, che il server non ha ancora ricevuto';
   const voci = (b.stato && Array.isArray(b.stato.sporcatoDa) ? b.stato.sporcatoDa : []).filter((v) => v && v.motivo);
-  const conIgnota = voci.filter((v) => Array.isArray(v.radici) && v.radici.includes(IGNOTA));
-  const scelte = soloIgnota && conIgnota.length ? conIgnota : voci;
-  if (!scelte.length) {
-    if (b.errore) return `il server non mi ha detto lo stato del biglietto (${b.errore})`;
-    return b.stato && b.stato.chiuso ? 'il biglietto della sessione è chiuso' : '';
-  }
-  const motivi = [...new Set(scelte.map((v) => corto(v.motivo)).reverse())];
+  if (!voci.length) return b.errore ? `il server non mi ha detto lo stato del biglietto (${b.errore})` : '';
+  const motivi = [...new Set(voci.map((v) => corto(v.motivo)).reverse())];
   const altre = motivi.length - MOTIVI_DETTI;
   return `la sessione ha letto ${motivi.slice(0, MOTIVI_DETTI).map((m) => `«${m}»`).join('; ')}${altre > 0 ? ` e altre ${altre} cose` : ''}`;
 }
