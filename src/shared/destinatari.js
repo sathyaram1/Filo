@@ -82,7 +82,7 @@
   }
 
   // Un comando di posta: chi riceve si legge dal comando. Un elenco che arriva da fuori (un ciclo, un file) non si conta.
-  const PROGRAMMA = /(?:^|[|;&\n(]|\b(?:do|then|sudo|xargs)\b[^|;&\n]*?)\s*(?:[\w./\\-]*[/\\])?(mail|mailx|s-nail|mutt|neomutt|sendmail|msmtp|swaks|send-mailmessage)(?:\.exe)?(?=\s|$)/gi;
+  const PROGRAMMA = /(?:^|[|;&\n({]|\b(?:do|then|sudo|xargs)\b[^|;&\n]*?)\s*(?:[\w./\\-]*[/\\])?(mail|mailx|s-nail|mutt|neomutt|sendmail|msmtp|swaks|send-mailmessage)(?:\.exe)?(?=\s|$)/gi;
   const DA_FUORI = /\b(?:for|while|foreach|foreach-object|xargs|parallel)\b/i;
   const SENZA_PERSONE = /^(?:-s|-r|-f|-F|-A|-S|-a|-i|-e|--?from|--?subject|--?attachments?|--?smtpserver|--?server|--?body|--?header|--?h-from|-au|-ap|--auth-user|--auth-password|-u|--user)$/;
   function pezziDi(testo) {
