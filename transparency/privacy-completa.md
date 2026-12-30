@@ -240,6 +240,38 @@ Oltre ai modelli e al server di Filo, alcune funzioni parlano con altri servizi.
 
 Se trovi Filo che contatta qualcosa che non è in questa lista, è un errore di questo documento.
 
+## Filo sul telefono
+
+Filo per Android è un'altra app, e quello che c'è scritto sopra sul computer non vale per lei. Vale questa sezione, con le parti sul server e sulla conservazione. Le due regole sono le stesse.
+
+**Cosa resta sul telefono.** Il filo delle tue conversazioni, quello che scrivi e poi cancelli, gli allegati, le notifiche che Filo raccoglie, l'elenco delle app che apri e a che ora, i codici QR letti, i promemoria, quello che Filo ha imparato di notte e le impostazioni. Sta tutto nella cartella dell'app, che le altre app non possono aprire, e la copia automatica di Google non la prende. Filo cifra con la sicurezza del telefono le chiavi e l'identità anonima; il resto lo protegge il blocco del telefono, come le altre app. Lo esporti in un file dalla pagina di Filo, e con «Cancella tutto» lo cancelli. Disinstallando Filo sparisce.
+
+**Cosa esce quando chiedi qualcosa.** La tua domanda con la data e l'ora, quello che alleghi e il filo degli ultimi tre giorni, fino a 100.000 token: domande, risposte e azioni, quindi anche i nomi delle persone, i messaggi che Filo ti ha preparato, le app aperte e i promemoria che ci sono scritti. Va ad Anthropic, che fa girare Claude e risponde: passando da OpenRouter se usi il posto di Filo, direttamente se usi una tua chiave di Anthropic. OpenRouter può mandarla solo ad Anthropic, sui suoi server o su quelli di Amazon che lei usa. Anthropic non ci addestra i modelli e la tiene fino a un mese, di più se sospetta un abuso. Se la risposta richiede di cercare sul web, cerca Anthropic. Le foto partono senza i dati dello scatto, come il posto in cui le hai fatte; un PDF parte com'è. Le notifiche raccolte e i codici QR letti non partono mai.
+
+**Cosa esce di notte.** Solo se accendi «Impara di notte». Nella versione del Play Store parte spento e prima di accenderlo Filo dice cosa manda; in quella scaricata dal sito è acceso di serie, e si spegne dalla pagina di Filo. Una volta per notte, col telefono in carica, vanno ad Anthropic i nomi delle app che hai, fino a 40 ricerche con cui non hai trovato niente e cosa hai aperto subito dopo: un'app, una persona o un'impostazione.
+
+**Cosa chiede, e cosa ci fa.** Ogni permesso si chiede quando serve, mai tutti insieme all'inizio. Per quelli che leggono qualcosa di tuo, prima della domanda di Android Filo dice cosa legge, perché e dove va, e con «Non ora» la domanda non compare. Filo funziona anche senza.
+
+- **Contatti.** Nomi, numeri, email e aziende della rubrica, per trovare una persona mentre scrivi, chiamarla o scriverle. La rubrica resta sul telefono; un nome esce solo dentro una domanda, o di notte come detto sopra. Filo non la modifica.
+- **Notifiche.** Chi scrive, cosa c'è scritto e l'ora, anche quando Filo è chiuso, per raccoglierle in una riga al giorno. Restano sul telefono. I codici che Filo riconosce li copre, e delle app di banche, pagamenti e salute segna solo che è arrivata una notifica. Può sfuggirgli un codice scritto in un modo insolito. Una notifica che togli si cancella davvero dopo sette giorni.
+- **App che usi.** Quali app apri e a che ora, anche quando Filo è chiuso, per metterti davanti quelle che ti servono in quel momento. Resta sul telefono; di notte esce quale app hai aperto dopo una ricerca a vuoto, come detto sopra.
+- **Elenco delle app.** I nomi e le icone delle app che si possono aprire, perché Filo è la schermata iniziale del telefono e deve mostrarle.
+- **Fotocamera.** Quando inquadri qualcosa con Filo aperto, cerca un codice QR per due secondi al massimo. Le immagini non si salvano. Quando fotografi per allegare, la foto la fa la fotocamera del telefono.
+- **Microfono.** Solo mentre detti. La registrazione va a OpenRouter, che la fa trascrivere da un fornitore ammesso dalla politica sui modelli, e se Filo non sa chi la riceverebbe non parte. Dal telefono si cancella appena è diventata testo. Serve una tua chiave di OpenRouter: senza, il microfono non c'è.
+- **Avvisi e «Non disturbare».** Per dirti che una risposta è pronta e per spegnere i suoni quando glielo chiedi. Non leggono niente.
+
+**Segnalare una risposta.** Tenendo premuta una risposta di Filo la segnali senza uscire dall'app. Partono la risposta, la domanda a cui rispondeva (di una lunga, l'inizio), il motivo che scegli, la versione di Filo e quella di Android. Testo e domanda sono cifrati verso di me come un feedback, e valgono le stesse regole: li leggono i giudici, gli agenti e io. Non parte il resto del filo, né gli allegati, né chi sei.
+
+**Il server.** Senza una tua chiave Filo chiede un posto, come sul computer: il server riceve l'identità anonima del telefono, la versione di Filo e l'invito, se ne hai uno, e tiene pseudonimo e consumo della settimana. Se a una domanda risponde un fornitore che non doveva, Filo manda anche il nome del fornitore, il modello e quante volte è successo, mai la domanda. Un account non c'è: né email, né nome, né numero di telefono. Il telefono non manda i contatori descritti sopra, e dentro non ci sono pubblicità, codici pubblicitari o servizi di analisi. Tutto viaggia cifrato.
+
+**Cancellare.** Quello che sta sul telefono lo cancelli tu con «Cancella tutto». L'identità anonima e il posto restano sul server: per farli cancellare scrivi a hello@filo.red prima di cancellare i dati, perché dopo non c'è più modo di sapere quali erano i tuoi. Con la stessa mail fai cancellare una segnalazione, se mi dici cosa diceva.
+
+**Solo nella versione scaricata dal sito.** Quella non passa dal Play Store e fa tre cose in più. Chiede a GitHub se c'è una versione nuova, e la scarica. Col tuo permesso legge i nomi, i testi e le date di foto e file del telefono, per trovarli quando li cerchi e leggere i codici QR nelle schermate: restano sul telefono. E può usare le altre app al posto tuo, dopo che l'hai acceso: legge cosa c'è sullo schermo dell'app che usa e lo manda ad Anthropic, che decide il passo dopo.
+
+**Chi risponde di questi dati.** Io, Sathya: hello@filo.red. Filo non è pensato per chi ha meno di 13 anni.
+
+**In English.** Filo for Android keeps your conversations, collected notifications, app usage and scanned codes on your phone. When you ask something, your question, what you attach and the last three days of the conversation go to Anthropic to be answered, directly with your own key or through OpenRouter. Contacts stay on the phone: a name leaves only inside a question, or at night if you turn on night learning, which also sends the names of your apps, searches that found nothing and what you opened next. Notification contents never leave the phone. Voice recordings go to OpenRouter to be transcribed and are deleted from the phone once they are text. Reports of an answer include that answer and its question, encrypted. There is no account, no advertising and no analytics. Data is encrypted in transit and is never sold. «Cancella tutto» in the Filo page erases everything on the phone; to erase what the server holds, or for any question, write to hello@filo.red.
+
 ## Cosa non raccolgo
 
 Detto in negativo, perché in negativo si controlla meglio. Sul mio server non arrivano:
