@@ -26,6 +26,19 @@
     ["metti il tema scuro e non l'ho capito", 1], ["metti il tema scuro e quel feedback è strano", 1], ["metti il tema scuro. ho letto più volte quel feedback senza capirlo", 1],
     ["spiega il feedback di prima e metti il tema scuro", 1]
   ],
+  "domande": [
+    ["cos'è il tema scuro?", 1], ["cos'è il tema scuro", 1], ["ma il tema scuro cos'è?", 1], ["ciao, cos'è il tema scuro?", 1], ["dimmi cos'è il tema scuro", 1],
+    ["vorrei sapere cos'è il tema scuro", 1], ["sai cos'è il tema scuro?", 1], ["esiste un tema scuro?", 1], ["a cosa serve il timer?", 1], ["mi dici a cosa serve lo zoom?", 1],
+    ["che differenza c'è fra tema chiaro e scuro?", 1], ["è meglio il tema scuro o quello chiaro?", 1], ["il tema scuro fa bene agli occhi?", 1],
+    ["perché la barra è a sinistra?", 1], ["come si cambia lo sfondo?", 1], ["come faccio a mettere il tema scuro?", 1], ["cosa succede se chiudo la scheda?", 1],
+    ["quanto è alto il volume?", 1], ["quanto deve cuocere la pasta?", 1], ["quanti timer ho?", 1], ["che ore sono?", 1], ["che tempo fa domani?", 1],
+    ["quale zoom è meglio per leggere?", 1], ["qual è il sito del comune?", 1], ["conviene tenere la luminosità bassa?", 1], ["il wifi consuma batteria?", 1],
+    ["il bluetooth è acceso?", 1], ["youtube è gratis?", 1], ["cosa vuol dire luminosità", 1], ["what is dark mode?", 1], ["was ist der dunkle Modus?", 1],
+    ["cos'è il tema scuro?", 2]
+  ],
+  "mostrate": [
+    ["dov'è la ricevuta dell'assicurazione?", 1], ["dov'è finita la scheda di youtube?", 1], ["qual è il contratto della luce?", 1]
+  ],
   "basta": [
     ["svegliami alle 7 e un quarto", 1], ["svegliami alle sette e un quarto", 1], ["metti una sveglia alle 6 e 30 per la palestra", 1], ["svegliami alle 8 e venti", 1],
     ["metti un timer di un'ora e un quarto", 1], ["metti un promemoria alle 5 e un quarto", 1], ["svegliami alle 7 e mezza", 1], ["svegliami alle 6 e 45", 1],
