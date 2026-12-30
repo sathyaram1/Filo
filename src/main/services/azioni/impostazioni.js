@@ -206,6 +206,10 @@ async function azioneImpostaPreferenza(action, { sender }) {
   }
   const CM = built.modelloFunzione ? require('../costoModelli') : null;
   if (CM && !(partial && partial.modelliScelti && catene)) partial = CM.pezzoDelCambio(built, correnti, require('../defaultsStore').get());
+  const Home = require('../carteHome');
+  const mostrate = Object.entries((partial && partial.homeSistema) || {}).filter(([, si]) => si === true).map(([v]) => v);
+  const fuori = (l) => mostrate.filter((v) => !l.griglia.includes(v) && !l.assenti.includes(v));
+  const eranoFuori = mostrate.length ? fuori(await Home.leggi()) : [];
   // Chiesta per nome è una scelta anche se il valore è già quello della partenza; «torna alla partenza» no (#3072).
   await applySettingsUpdate(partial, { scelta: true, detti: globalThis.SN_PARTENZE.nominate(partial), partenza: built.partenza || [] });
   // #1602 — la risposta dice cosa è cambiato e chi serve il modello adesso: il modello della chat lo legge dall'esito.
