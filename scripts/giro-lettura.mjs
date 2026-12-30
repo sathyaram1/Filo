@@ -350,6 +350,7 @@ export async function giro(argv, { chiama = null, materiale = null, corse = () =
     }
   } else {
     const togli = materiale ? await materiale(cartella, g) : null;
+    if (!haFileServer(g)) console.log('I nomi dei file del server non sono arrivati: le schede stimano solo i file dell\'app.');
     try {
       const claude = await preparaClaude(cartella, lancio, env);
       if (!claude.ok) { console.error(`GUASTO: ${claude.errore}. Niente consegnato.`); return 3; }
