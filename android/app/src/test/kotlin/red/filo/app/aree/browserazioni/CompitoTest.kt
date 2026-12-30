@@ -48,10 +48,11 @@ class CompitoTest {
     /** Ciò che si tocca in una pagina. [porta]: dove va premendolo. */
     private class Cosa(
         var nome: String, val genere: String = "naviga", var importo: String = "", val valori: List<Pair<String, String>> = emptyList(),
-        val riservato: Boolean = false, val link: String = "", val scelta: Boolean = false, val porta: String? = null,
+        val riservato: Boolean = false, val link: String = "", val scelta: Boolean = false, val porta: String? = null, val verso: String = "",
     ) {
         val chiede get() = genere != "naviga"
         fun detta(): JSONObject = JSONObject().put("ok", true).put("genere", genere).put("chiede", chiede).put("nome", nome).put("importo", importo).put("riservato", riservato).put("link", link).put("scelta", scelta)
+            .put("qui", "trattoriadaemma.it").put("verso", verso)
             .put("valori", JSONArray(valori.map { (e, v) -> JSONObject().put("etichetta", e).put("valore", v) })).let { it.put("impronta", it.toString()) }
     }
 
