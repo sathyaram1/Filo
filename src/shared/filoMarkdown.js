@@ -273,7 +273,7 @@
       if ((m = trimmed.match(TITOLO))) {
         flushPara(); flushList();
         out.push({ k: 'h', livello: Math.min(m[1].length + 2, 6), riga: m[2] });
-      } else if ((m = trimmed.match(/^[-*]\s+(.+)$/))) {
+      } else if ((m = trimmed.match(PUNTO))) {
         flushPara();
         if (!lista || lista.k !== 'ul') { flushList(); lista = { k: 'ul', voci: [] }; }
         lista.voci.push(m[1]);
