@@ -446,7 +446,7 @@
     mostraPlay();
     racconta();
   });
-  window.addEventListener('pagehide', salvaPunto);
+  window.addEventListener('pagehide', () => { chiudiScrittura(); salvaPunto(); salvaDomanda(); });
 
   // L'errore del suono e il rifiuto di play() arrivano tutti e due per lo stesso file.
   async function nonSuona() {
