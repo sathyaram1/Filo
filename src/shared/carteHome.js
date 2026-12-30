@@ -554,6 +554,7 @@
     // Quello che il computer dice non è una scelta dell'utente: resta.
     // I collegamenti sono dati dell'utente: tornano nei primi posti liberi.
     if (tipo === 'ripristina') {
+      daDire = true;
       const suoi = unici([...prima.griglia, ...prima.riposti].filter(collegamento));
       return fine(inVista({ ...predefinita(), assenti: prima.assenti }, (v) => [posaCollegamenti(v, suoi)])[0]);
     }
