@@ -84,22 +84,43 @@
   // Un comando di posta: chi riceve si legge dal comando. Un elenco che arriva da fuori (un ciclo, un file) non si conta.
   const PROGRAMMA = /(?:^|[|;&\n({]|\b(?:do|then|sudo|xargs)\b[^|;&\n]*?)\s*(?:[\w./\\-]*[/\\])?(mail|mailx|s-nail|mutt|neomutt|sendmail|msmtp|swaks|send-mailmessage)(?:\.exe)?(?=\s|$)/gi;
   const DA_FUORI = /\b(?:for|while|foreach|foreach-object|xargs|parallel)\b/i;
-  const SENZA_PERSONE = /^(?:-s|-r|-f|-F|-A|-S|-a|-i|-e|--?from|--?subject|--?attachments?|--?smtpserver|--?server|--?body|--?header|--?h-from|-au|-ap|--auth-user|--auth-password|-u|--user)$/;
+  const SENZA_PERSONE = /^(?:-s|-r|-f|-F|-A|-S|-a|-i|-e|--?from|--?subject|--?attachments?|--?server|--?body|--?header|--?h-from|-au|-ap|--auth-user|--auth-password|-u|--user)$/;
+  // Gli argomenti di un programma. Il file dopo «<» o «>» non è un argomento, e dopo di lui possono essercene altri.
   function pezziDi(testo) {
     const out = [];
+    let rimando = false;
     for (const m of String(testo).matchAll(/"((?:\\.|[^"\\])*)"|'([^']*)'|([|;&\n<>])|([^\s"'|;&\n<>]+)/g)) {
+      if (m[3] === '<' || m[3] === '>' || (m[3] === '&' && rimando)) { rimando = true; continue; }
       if (m[3]) break;
-      out.push(m[1] ?? m[2] ?? m[4]);
+      if (!rimando) out.push(m[1] ?? m[2] ?? m[4]);
+      rimando = false;
     }
     return out;
   }
+  // Send-MailMessage: chi riceve sta in -To, -Cc e -Bcc, o nel primo valore senza nome. Lì ciò che non è un indirizzo (un
+  // file da leggere, una variabile) è un elenco che non si vede.
+  function diPowerShell(pezzi, campi) {
+    let ignoti = false;
+    let nome = 'cc';
+    pezzi.forEach((p, i) => {
+      const par = /^-([a-z]+)(?::(.*))?$/i.exec(p);
+      if (par && !/^-(usessl|bodyashtml)$/i.test(p)) nome = /^(to|cc|bcc?)$/i.test(par[1]) ? (/^b/i.test(par[1]) ? 'bcc' : 'cc') : '';
+      const v = par ? par[2] : p;
+      if (!nome || !v || /^[@(),]+$/.test(v)) return;
+      if (indirizzi(v).length) campi.push({ nomi: nome, testo: v }); else ignoti = true;
+      if (!par && !/,$/.test(p) && !/^,/.test(pezzi[i + 1] || '')) nome = '';
+    });
+    return ignoti;
+  }
   function delComando(comando) {
-    const cmd = String(comando || '');
+    // Una riga che continua sotto è lo stesso comando.
+    const cmd = String(comando || '').replace(/[\\`]\r?\n/g, ' ');
     const campi = [];
     let ignoti = false;
     const aggiungi = (nome, v) => { if (indirizzi(v).length) campi.push({ nomi: nome, testo: v }); else if (/[$`%*]/.test(v)) ignoti = true; };
     for (const m of cmd.matchAll(PROGRAMMA)) {
       const pezzi = pezziDi(cmd.slice(m.index + m[0].length));
+      if (/^send-mailmessage$/i.test(m[1])) { ignoti = diPowerShell(pezzi, campi) || ignoti; continue; }
       for (let i = 0; i < pezzi.length; i++) {
         const p = pezzi[i];
         if (SENZA_PERSONE.test(p)) { i++; continue; }
