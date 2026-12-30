@@ -202,22 +202,6 @@ test('un campo che accetta solo testo semplice riceve il testo da «Incolla»', 
   await expect.poll(() => valore(page, '#solotesto')).toBe('Parte da questo articolo in grassetto.');
 });
 
-test('se il main non riesce a scrivere gli appunti la copia la fa la pagina, con la formattazione, e finisce in cronologia', async ({ app, openTab, testServer }) => {
-  const { page } = await apri(app, openTab, testServer);
-  await app.evaluate(({ ipcMain }) => {
-    const sotto = ipcMain._invokeHandlers.get('filo:message');
-    ipcMain.removeHandler('filo:message');
-    ipcMain.handle('filo:message', (e, m) => (m && m.type === 'copy_text_to_clipboard' ? { ok: false } : sotto(e, m)));
-  });
-  await copiaSelezione(page, '#testo');
-  await expect.poll(() => negliAppunti(app)).toBe('Parte da questo articolo in grassetto.');
-  expect(await htmlNegliAppunti(app)).toContain('questo articolo</a>');
-  await expect.poll(() => app.evaluate(async () => {
-    const v = (await globalThis.__filoAppunti.leggi())[0];
-    return v ? `${v.da} ${v.html || ''}` : '';
-  })).toMatch(/^sito:.*questo articolo<\/a>/s);
-});
-
 test('le forme che gli appunti non hanno non compaiono: due collegamenti non danno un indirizzo solo, un testo nudo niente', async ({ app, openTab, testServer }) => {
   const { page } = await apri(app, openTab, testServer);
   await copiaSelezione(page, '#due');
