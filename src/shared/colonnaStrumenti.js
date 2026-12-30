@@ -39,9 +39,10 @@
     const fuori = () => P.catalogo(app).elementi.map((e) => e.id).filter((id) => pronto(id) && !stato.elementi.includes(id));
 
     async function mossa(op) {
-      const r = await manda({ type: M().PANNELLO_APP_MODIFICA, app, ...op });
+      const r = memoria ? { ok: true, stato: await memoria.mossa(op) } : await manda({ type: M().PANNELLO_APP_MODIFICA, app, ...op });
       if (r && r.ok && r.stato) { stato = P.normalizza(app, r.stato); disegna(true); }
     }
+    function apriPiu(si) { if (piu === !!si) return; piu = !!si; disegna(); }
 
     // ── il riquadro a fianco ────────────────────────────────────────────────
     function chiudi() {
