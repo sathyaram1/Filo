@@ -403,7 +403,7 @@ test('registraNelRegistro: i commit si leggono nel deposito di ciascun ramo, e l
   assert.doesNotMatch(righe[1], /sporcata/);
 });
 
-test('avvio: il figlio il cui biglietto del padre non si legge (file sparito, o stato che non risponde) nasce sporco', async () => {
+test('avvio: il figlio il cui biglietto del padre non si legge (file sparito, o stato che non risponde) ne prende uno che lo dice al server', async () => {
   const dir = repo();
   try {
     const s = server();
