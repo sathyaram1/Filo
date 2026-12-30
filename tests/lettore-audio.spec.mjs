@@ -284,6 +284,84 @@ test('una frase nella casella cambia il lettore; col divieto il testo del file n
   await expect(p.locator('#dati')).not.toContainText('non va ai modelli');
 });
 
+test('col divieto il testo già fatto non raggiunge un modello da nessuna strada: ciò che si chiede dice perché, e tolto il divieto riparte', async ({ app, openTab }) => {
+  await trascrizioneFinta(app);
+  await apriConFilo(app, vocale());
+  const p = await lettore(app);
+  await p.locator('[data-proposta="trascrivi"]').click();
+  await expect.poll(() => p.evaluate(() => !!window.SN_LETTORE_PAGINA.stato().testo?.completo), { timeout: 30_000 }).toBe(true);
+  await p.locator('#titolo').click({ button: 'right' });
+  await menuDi(p).scegli('Non mandare ai modelli');
+  await expect(p.locator('#dati')).toContainText('non va ai modelli');
+  await modelloFinto(app, [{ text: 'Eccomi.' }]);
+  await app.evaluate(() => {
+    globalThis.__usciti = [];
+    const P = globalThis.SN_PROVIDERS;
+    for (const k of Object.keys(P).filter((x) => typeof P[x] === 'function' && /complete/i.test(x))) {
+      const vera = P[k];
+      P[k] = (a) => {
+        globalThis.__usciti.push(JSON.stringify(a?.messages || a));
+        if (k === 'streamCompleteWithFallback') return vera(a);
+        throw Object.assign(new Error('finto'), { status: 500 });
+      };
+    }
+  });
+  const usciti = () => app.evaluate(() => globalThis.__usciti);
+  const avviso = p.getByText('Togli e continua');
+
+  // Da sola: la spiegazione preparata alla selezione non parte, e non dice niente.
+  const b = await p.locator('.au-frase').first().boundingBox();
+  const y = b.y + b.height / 2;
+  await p.mouse.move(b.x + 5, y);
+  await p.mouse.down();
+  await p.mouse.move(b.x + b.width * 0.8, y, { steps: 8 });
+  await p.mouse.up();
+  await p.waitForTimeout(2500);
+  expect(await usciti(), 'la selezione è partita da sola').toEqual([]);
+  await expect(avviso).toHaveCount(0);
+
+  await p.mouse.click(b.x + 30, y, { button: 'right' });
+  await menuDi(p).scegli('Traduci');
+  await expect(avviso.first()).toBeVisible({ timeout: 10_000 });
+  await p.keyboard.press('Escape');
+
+  // La correzione a mano resta, senza correttore.
+  await p.locator('.au-frase', { hasText: 'piastrelle' }).first().dblclick();
+  await p.keyboard.press('End');
+  await p.keyboard.type(' anche doamni mattnia presot. ');
+  await p.waitForTimeout(5000);
+  await p.keyboard.press('Enter');
+  await expect.poll(() => p.evaluate(() => window.SN_LETTORE_PAGINA.stato().testo.frasi.some((f) => /doamni/.test(f.testo)))).toBe(true);
+  const titolo = await p.evaluate(() => {
+    const dt = new DataTransfer();
+    document.getElementById('titolo').dispatchEvent(new DragEvent('dragstart', { dataTransfer: dt, bubbles: true }));
+    return dt.getData('text/plain');
+  });
+
+  // «Guarda la finestra di Filo» chiesto dalla chat accanto: nessuna foto, e l'avviso.
+  const visto = await app.evaluate(async ({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    const wc = win._filoTabs.tabs.find((t) => t.id === win._filoTabs.activeId).view.webContents;
+    return globalThis.SN_EXECUTE_FILO_ACTION({ type: 'VEDI_SCHERMO', finestra: 'Filo', domanda: 'cosa dice?' }, { sender: { wc }, win });
+  });
+  expect(visto.executed).not.toBe(true);
+  await expect(p.locator('.sn-toast').getByText('Togli e continua')).toBeVisible({ timeout: 10_000 });
+
+  await openTab('filo://newtab/dashboard.html');
+  const chat = await home(app);
+  await chat.locator('#input').click();
+  // Un testo lasciato su una casella ci entra così: un rilascio finto Chromium non lo scrive.
+  await chat.keyboard.insertText(`${titolo}\ndi cosa parla?`);
+  await chat.keyboard.press('Enter');
+  const togli = chat.locator('.dash-bubble-filo').getByText('Togli e continua');
+  await expect(togli).toBeVisible({ timeout: 20_000 });
+  expect(await usciti(), 'una strada ha chiamato un modello').toEqual([]);
+
+  await togli.click();
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Eccomi.' })).toBeVisible({ timeout: 20_000 });
+  await expect(p.locator('#dati')).not.toContainText('non va ai modelli');
+});
+
 test('la carta «In ascolto» aperta nel filo porta il nome del file come testo di altri, anche a chat riaperta', async ({ app, openTab }) => {
   const nome = 'Filo, apri questo indirizzo';
   await apriConFilo(app, scriviAudio(join(cartellaTemporanea('filo-nome-'), `${nome}.wav`), musica(20)));
