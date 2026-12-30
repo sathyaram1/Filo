@@ -196,8 +196,11 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
   if (locale && locale.frase) return no(locale.frase, { sulFile: true });
   if (!locale && !/^https?:\/\//i.test(scritto)) return no(scritto ? `«${scritto.slice(0, 200)}» non è l'indirizzo di un video.` : 'Manca l\'indirizzo del video da tagliare.');
   const indirizzo = locale ? locale.url : scritto;
-  const n = intero ? { pezzi: [{ da: 0, a: 0, titolo: String(titolo || '').slice(0, 120) }] } : normalizza(pezzi);
+  const n = intero ? { pezzi: [{ da: 0, a: 0, titolo: String(titolo || '').slice(0, 120) }] } : normalizza(pezzi, { durataMax });
   if (!n.pezzi) return no(n.frase);
+  const scheda = !locale && !contesto ? require('./lettoreVideo').schedaDelVideo(indirizzo, scope) : null;
+  if (scheda) { webContents = scheda.wc; contesto = scheda.contesto; }
+  const { ses: _ses, ...daRifare } = contesto || {};
   const M = require('./videoModifiche');
   const cambi = M.pulisci(modifiche);
   const faseDelLavoro = t(intero ? 'copia_fase_lavoro' : 'clip_fase_taglio');
