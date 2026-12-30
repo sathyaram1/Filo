@@ -323,7 +323,8 @@
     },
     TRASCRIVI_MEDIA: (a) => {
       const o = a._output || {};
-      return { text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
+      const lunga = o.durata && o.durata !== '-' ? ` di ${o.durata}` : '';
+      return { text: `Trascritto un audio${lunga}`, ...(o.trascritto ? { title: pulito(o.trascritto) } : {}) };
     },
     RITAGLIA_VIDEO: (a) => {
       const n = Array.isArray((a._output || {}).clip) ? a._output.clip.length : 0;
