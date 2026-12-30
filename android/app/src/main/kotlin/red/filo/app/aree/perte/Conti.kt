@@ -35,7 +35,7 @@ data class Conversazione(
      * Nullo se di uno non si sa: si leggono le parole vere.
      */
     val frase get() = risposte.lastOrNull { it.impronta == impronta && it.frase != null }?.frase
-        ?: righe.filter { it.aspetta != false }.map { it.frase ?: return@map null }.takeIf { it.isNotEmpty() && null !in it }?.distinct()?.joinToString(". ")
+        ?: righe.filter { it.aspetta != false }.map { it.frase }.distinct().takeIf { it.isNotEmpty() && null !in it }?.joinToString(". ")
     val daVedere get() = risposte.filter { it.stato != Stato.NIENTE && it.stato != Stato.RIFIUTATA }
     val chiede get() = risposte.any { it.stato != Stato.NIENTE && it.tipo != RigaRisposta.Tipo.TUA }
 }
