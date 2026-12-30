@@ -322,7 +322,10 @@ async function main() {
   const primoGenitore = righeDi(gitForse('rev-list', '--first-parent', `--max-count=${PROFONDITA}`, 'HEAD'));
   const indizi = opzioniDegliIndizi(process.argv.slice(2));
   if (indizi) {
-    console.log(indiziDelRosso({ ...indizi, repo, primoGenitore }));
+    const testo = indiziDelRosso({ ...indizi, repo, primoGenitore });
+    console.log(testo);
+    // Il passo che lo cattura lo mette in un feedback, che può tagliarlo: nel registro resta intero.
+    console.error(testo);
     return;
   }
   let runs = [];
