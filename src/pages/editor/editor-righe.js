@@ -7,6 +7,7 @@
 
   function crea({ docEl, exec }) {
     const RIGA = /^(P|DIV|H1|H2|H3|LI|BLOCKQUOTE)$/;
+    const BLOCCO = /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|PRE|TABLE)$/;
     const SEGNO = /^(#{1,3}|>|[-*]|1\.)\s$/;
 
     function bloccoAlCursore() {
