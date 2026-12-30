@@ -50,7 +50,6 @@ const tokenDi = (app, messages) => app.evaluate((_e, messages) => {
 test('una chat oltre la soglia compatta prima di rispondere: la richiesta sta sotto i 100.000 token e niente si perde', async ({ app }) => {
   const page = await home(app);
   expect(await scriviVecchi(app)).toBe(6);
-  await conSoglia(app, (await base(app)) + 35000);
   await modelloFinto(app, [{ text: 'Sì, ricordo la tesi sulle api.' }]);
   await compattatoreFinto(app, RIGA);
   try {
