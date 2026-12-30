@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../../src/shared/contenutoEsterno.js';
+import '../../src/shared/filoMarkdown.js';
 import '../../src/shared/rispostaA.js';
 import '../../src/shared/chatArchive.js';
 import '../../src/shared/filoApp.js';
