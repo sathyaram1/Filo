@@ -228,7 +228,7 @@
       etichetta.style.left = `${Math.max(mezzo, Math.min(largo() - mezzo, x))}px`;
     }
 
-    new ResizeObserver(() => { calcola(); disegna(); }).observe(contenitore);
+    new ResizeObserver(() => { calcola(); disegna(); sfalsa(); }).observe(contenitore);
     // Il tema può cambiare a pagina aperta, anche dal sistema.
     new MutationObserver(() => { colori = null; disegna(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sn-theme', 'style', 'class'] });
 
