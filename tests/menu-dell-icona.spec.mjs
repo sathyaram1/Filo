@@ -147,7 +147,6 @@ test('«Altro» in una finestrella: il nome che il sito si dà arriva al modello
   await pannello.locator('.sn-sidebar-input textarea').fill('a cosa serve?');
   await pannello.locator('.sn-sidebar-input textarea').press('Enter');
   const turno = await turnoDellAiuto(app, 'a cosa serve?');
-  console.log(pannello.url(), JSON.stringify(turno.filter((m) => m.role !== 'system')).slice(0, 6000));
   const nota = turno.map((m) => (typeof m.content === 'string' ? m.content : '')).find((t) => t.includes('azione del menu del tasto destro'));
   expect(nota, 'il modello sa di quale azione si parla').toContain(ORDINE);
   const buste = await app.evaluate(() => globalThis.SN_ESTERNO.marcature('ELEMENTO_PAGINA'));
