@@ -162,7 +162,7 @@
     const pigro = (k, fai) => { let v = null; Object.defineProperty(firma, k, { enumerable: true, get: () => (v ??= fai()) }); };
     pigro('contesto', () => R.contestoPulito(contestoDi(el)));
     pigro('sola', () => solaDi(el, (pagina.nomi ??= nomiDi(pagina.tutti)), false));
-    pigro('livelli', () => postoDi(el, SOPRA_LETTERE));
+    pigro('livelli', () => postoDi(el));
     pigro('sopra', () => inFila(firma.livelli));
     pigro('risposta', () => rispostaDi(el, (pagina.fila ??= filaDi()), aperta(el)));
     return firma;
