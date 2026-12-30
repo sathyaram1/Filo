@@ -444,7 +444,7 @@ internal class Compito(
                     if (daPremere.chiede) registro.partiti += Partito(sito, nomeDi(daPremere), daPremere.valori, daPremere.importo)
                     else if (tasto.genere == "carrello") registro.nelCarrello += nomeDi(tasto)
                     registro.aMeta = false
-                    attrezzi.segna(this)
+                    segna(this)
                     esito.vai?.let(p::vai)
                     return Risultato("Premuto.", leggi())
                 }
