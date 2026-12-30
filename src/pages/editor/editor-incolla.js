@@ -217,6 +217,9 @@
         return true;
       }
       const tag = /^(H[1-6]|BLOCKQUOTE|DIV)$/.test(blocco.tagName) ? blocco.tagName.toLowerCase() : 'p';
+      // Riscritto intero, il blocco resta allineato com'era, e una sezione chiusa resta chiusa.
+      const attributi = /^T[DH]$/.test(blocco.tagName) ? ''
+        : `${blocco.style.textAlign ? ` style="text-align:${blocco.style.textAlign}"` : ''}${blocco.dataset.collapsed === '1' ? ' data-collapsed="1"' : ''}`;
       // Testo prima della selezione: la si porta in fondo al blocco, così l'HTML entra dopo di lui e la prima riga si unisce
       // al testo; quello che seguiva chiude l'ultima riga.
       if (pieno(prima) && !daCapo) {
