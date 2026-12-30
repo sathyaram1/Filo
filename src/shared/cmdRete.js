@@ -169,22 +169,24 @@
       if (altrui) posti.push(cartella || '.');
       posti.push(...nomi.map((n) => inCartella(n, false)));
     }
-    if (!urls.length) return { urls, scaricati, accessori, posti };
+    // Gli indirizzi possono stare tutti nel file di un'opzione: quali siano non si legge, il file che nasce sì.
+    const indirizzi = urls.length || !di(...ALTRI_INDIRIZZI).length ? urls : [''];
+    if (!indirizzi.length) return { urls, scaricati, accessori, posti };
     if (curl) {
       const uscite = di('output', 'remote-name');
       const tutti = di('remote-name-all').length > 0;
       // `-J` sceglie il nome dalla risposta: non si sa quale, e curl non scrive sopra un file che c'è.
       const dalServer = di('remote-header-name').length > 0;
-      for (let i = 0; i < Math.max(urls.length, uscite.length); i++) {
+      for (let i = 0; i < Math.max(indirizzi.length, uscite.length); i++) {
         const o = uscite[i];
-        const url = urls[Math.min(i, urls.length - 1)];
+        const url = indirizzi[Math.min(i, indirizzi.length - 1)];
         if (o && o.nome === 'output') metti(o.valore, url, true, true);
-        else if ((o || tutti) && !dalServer) metti(nomeDi(url), url, false, true);
+        else if (url && (o || tutti) && !dalServer) metti(nomeDi(url), url, false, true);
       }
     } else {
       const doc = di('output-document').pop();
       // wget senza -O, -N non sostituisce: un nome che c'è diventa `nome.1`.
-      for (const url of urls) if (doc) metti(doc.valore, url, true, true); else metti(nomeDi(url), url, false, di('timestamping').length > 0);
+      for (const url of doc ? indirizzi : urls) if (doc) metti(doc.valore, url, true, true); else metti(nomeDi(url), url, false, di('timestamping').length > 0);
     }
     return { urls, scaricati, accessori, posti };
   }
