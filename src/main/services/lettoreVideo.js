@@ -494,7 +494,7 @@ function nonArrivato(sender) {
   } catch (_) { return ''; }
 }
 
-// La pagina d'errore del sito al posto di un video.Vale per ciò che si è già visto qui, e per l'indirizzo di un file video
+// La pagina d'errore del sito al posto di un video. Vale per ciò che si è già visto qui, e per l'indirizzo di un file video
 // che il sito dice di non avere più: un altro no può essere una pagina che serve (un accesso).
 // `codice`: la risposta del sito, che la pagina conosce prima che qui arrivi l'evento della navigazione.
 async function assente(sender, codice) {
