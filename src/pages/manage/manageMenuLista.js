@@ -8,7 +8,7 @@
     const {
       mgList, FB, MR, ATT, togliTutte, FILA, TITOLO_FIDATO_IN_CODA, openDetail, applyAction, apriDomandaDelFeedback,
       opzSezioni, apriCasellaAttese, testoStatiAttese, trovaAtteso, accodaAttese, sezioniAttendibili, titoloLavoroLocale,
-      fidatoEInCodaGesto, titoloFiducia, impostaFiducia, titoloTogliFiducia, setManageMsg,
+      fidatoEInCodaGesto, titoloFiducia, impostaFiducia, titoloTogliFiducia, voceSicurezza, setManageMsg,
     } = pagina;
 
     let sortMenu = null;
