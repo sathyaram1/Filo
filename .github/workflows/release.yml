@@ -33,8 +33,8 @@
 #     job che ne legge uno lo dichiara, cosi' un workflow spinto su un ramo
 #     non li vede (#1073, tests/unit/catenaPubblicazione.test.mjs).
 #   · GITHUB_TOKEN effimero di Actions: crea la bozza e allega i file. I
-#     permessi li dichiara questo file: le impostazioni del repo possono
-#     restare su sola lettura.
+#     permessi li dichiara questo file, scrittura solo ai tre lavori che
+#     caricano: le impostazioni del repo possono restare su sola lettura.
 #   · L'app di pubblicazione, se nell'ambiente c'e' la variabile
 #     `FILO_PUBLISH_APP_ID` (chiave privata nel segreto `FILO_PUBLISH_APP_KEY`):
 #     i nomi che la guida fa creare all'owner, li segue il codice (#1406).
