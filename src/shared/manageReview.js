@@ -583,6 +583,8 @@
       if (sch && sch.breve) return { text: `${sch.breve}.`, color: sch.classe ? LIVELLO_COLORI[sch.classe] : null };
       if (!verdicts.length) return { text: 'In attesa del giudizio.', color: null };
       const missing = Math.max(0, panelSize(p) - verdicts.length);
+      const nonVisti = missing ? [] : immaginiNonViste(fb);
+      if (nonVisti.length) return { text: `${nonVisti.join(' ')} «Ri-valuta i non filtrati» riprova ad aprirlo.`, color: null };
       return { text: `Panel incompleto: ${missing} giudic${missing === 1 ? 'e' : 'i'} senza verdetto.`, color: null };
     }
     return null;
