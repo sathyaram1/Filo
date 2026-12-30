@@ -100,6 +100,9 @@ class Giro6SulTelefonoTest {
                                 "/mai" -> Thread.sleep(60_000)
                                 "/204" -> uscita.write("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".toByteArray())
                                 "/manuale.bin" -> uscita.write("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"../../manuale.bin\"\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc".toByteArray())
+                                "/estratto.csv" ->
+                                    if (righe[0].startsWith("POST")) uscita.write("HTTP/1.1 200 OK\r\nContent-Type: text/csv\r\nContent-Disposition: attachment; filename=\"estratto.csv\"\r\nContent-Length: 8\r\nConnection: close\r\n\r\nsaldo,12".toByteArray())
+                                    else uscita.write("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 14\r\nConnection: close\r\n\r\n<h1>Entra</h1>".toByteArray())
                                 else -> {
                                     val corpo = PAGINE6[dove]?.replace("PORTA", "${server.localPort}")
                                     val byte = corpo.orEmpty().toByteArray()
