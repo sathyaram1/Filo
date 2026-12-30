@@ -653,6 +653,7 @@
 
   // Radici (prime 6 lettere) delle parole significative: bastano a far combaciare
   // «ingrandisci» con «ingrandire» senza tirare dentro un analizzatore morfologico.
+  // «Nuova» non dice di cosa: «una nuova finestra anonima» non è la scheda nuova.
   function stems(phrase) {
     const out = [];
     const words = normalize(phrase).replace(/[^a-zà-ÿ0-9\s]/g, ' ').split(/\s+/);
