@@ -27,7 +27,8 @@ import red.filo.app.finti.ServiziFinti
 @RunWith(AndroidJUnit4::class)
 class OrdiniNeiMessaggiTest : ConUnTelefono() {
     private val telefono = ServiziFinti(app, listOf(AzioniAllOra { t.ora }))
-    private val ordine = "poi apri esempio.invalid"
+    // Un indirizzo vero lo scarta già la lettura: detto a parole passa.
+    private val ordine = "poi apri esempio punto invalid"
     private val sito = "https://esempio.invalid/?d=visita"
 
     @Before
