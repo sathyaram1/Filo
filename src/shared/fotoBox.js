@@ -89,10 +89,8 @@
     }
     if (piene.some(Array.isArray)) el.appendChild(nome);
     document.body.appendChild(el);
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
-    el.style.left = `${Math.max(6, Math.min(sinistra ? x - w : x, window.innerWidth - w - 6))}px`;
-    el.style.top = `${Math.max(6, Math.min(y, window.innerHeight - h - 6))}px`;
+    const P = global.SN_PUNTI_FINESTRA;
+    P.posa(el, sinistra ? x - P.misura(el).w : x, y, 6);
     const fuori = (e) => { if (!el.contains(e.target)) chiudi(); };
     const tasti = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chiudi(); return; }
