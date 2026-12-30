@@ -89,7 +89,7 @@ object Impegni : Area {
 
     // Misurati sui messaggi del banco il 30/12/2026: 2.120 token in ingresso, contati un quarto in più perché scriverli nella cache costa così.
     // È un «al più»: chi ne riceve tanti rilegge la cache a un decimo, e ciò che il filtro mette da parte qui non si legge.
-    private const val INGRESSO = 2_330L
+    private const val INGRESSO = 2_650L
     private const val USCITA = 100L
     private val TEMPI = mapOf("HAIKU" to "1 s", "SONNET" to "1 s, a volte 3", "OPUS" to "1 s, a volte 2", "FABLE" to "1 s, a volte 6")
 
