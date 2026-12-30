@@ -250,16 +250,24 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     return { fatto: false, motivo: 'illeggibile' };
   }
   // Le cose successe (pagine, azioni fuori dalla chat) vanno con le righe del messaggio in testa al quale il modello le
-  // legge, anche se accadute prima del pezzo: tolte dal filo, quelle righe escono con loro. Quelle che nessun messaggio
-  // porta (dentro un turno) vanno con la riga della loro ora; quelle oltre il limite dei giorni, mai lette, con nessuna.
+  // legge, o con quelle della sua risposta, anche se accadute prima del pezzo: tolte dal filo, quelle righe escono con
+  // loro. Se nessuna cita quel turno, o nessun messaggio le porta, vanno con la riga che copre la loro ora, se c'è: la più
+  // vicina uscirebbe cancellando una cosa che non racconta. Quelle oltre il limite dei giorni, mai lette, con nessuna.
   let fontiDa = Infinity;
   try {
-    const rigaDellOra = (t) => letto.ore.find((o) => t <= Date.parse(o.a)) || letto.ore[letto.ore.length - 1];
-    const lega = (ev, righe) => {
+    const lega = (ev, delTurno = []) => {
       const t0 = Date.parse(ev && ev.ts);
       if (!ev || !ev.id || !Number.isFinite(t0) || ev.tipo === 'cambio') return;
-      for (const r of righe) if (!r.fonti.includes(ev.id)) r.fonti.push(ev.id);
+      const sue = delTurno.length ? delTurno : letto.ore.filter((o) => t0 >= Date.parse(o.da) && t0 <= Date.parse(o.a)).slice(0, 1);
+      if (!sue.length) return;
+      for (const r of sue) if (!r.fonti.includes(ev.id)) r.fonti.push(ev.id);
       fontiDa = Math.min(fontiDa, t0);
+    };
+    const cheCitano = (chiavi) => letto.ore.filter((o) => chiavi.some((k) => o.fonti.includes(k)));
+    const risposteA = (i) => {
+      const dopo = pezzo.slice(i + 1).filter((m) => m.chat === pezzo[i].chat);
+      const altra = dopo.findIndex((m) => m.role === 'user');
+      return (altra < 0 ? dopo : dopo.slice(0, altra)).map((m) => FC().chiave(m));
     };
     const inizio = Date.parse(pezzo[0].ts);
     const { perMessaggio, eventi, saltati } = await CF().eventiDavanti({ dal: inizio, giorni: t.giorni, incognito });
