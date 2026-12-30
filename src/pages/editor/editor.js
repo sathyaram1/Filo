@@ -2341,7 +2341,7 @@
     if (!d.collegamenti.some((c) => LINK_OK.test(c.url))) { INCOLLA.incollaTesto(d.testo || d.letto); return; }
     const righe = window.SN_FORME.conCollegamenti(d.html, { rendi: window.SN_EDITOR_INCOLLA.spaziVisibili,buono: (u) => LINK_OK.test(u) });
     if (righe.length === 1) document.execCommand('insertHTML', false, righe[0]);
-    else incollaLungo(righe, { giaHtml: true });
+    else INCOLLA.incollaLungo(righe, { giaHtml: true });
   });
   // Nel documento restano i pixel, non l'indirizzo del sito: l'immagine c'è anche quando il sito non c'è più.
   async function incollaImmagine(file, d) {
