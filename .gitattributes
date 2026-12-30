@@ -49,6 +49,7 @@ src/shared/patchNotes.js merge=novita
 src/shared/capabilities.js merge=elenchi
 src/shared/constants.js merge=elenchi
 src/shared/messages.js merge=elenchi
+src/shared/messages/*.js merge=elenchi
 PATTERNS.md merge=elenchi
 PATTERNS-SICUREZZA.md merge=elenchi
 
