@@ -339,8 +339,7 @@
       // Un computer che nasce da un gruppo (`-ComputerName (gc elenco.txt)`) non si legge: resta «un altro», senza nome.
       out.push(...(elenco ? elenco.split(',').map((x) => x.trim()) : [HOST_IGNOTO]));
     });
-    // `.` è questo computer.
-    return out.filter((h) => h && h !== '.');
+    return out.filter(altrove);
   }
   // Lo stesso su un comando intero, per chi controlla l'uscita: diviso nei pezzi e nelle parole come lo legge la shell di
   // `perimetro`. Il programma si cerca in ogni parola (`sudo lsof …`) e in una riga intera fra virgolette (`sh -c "…"`).
