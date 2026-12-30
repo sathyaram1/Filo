@@ -362,7 +362,7 @@ internal class Dialogo(private val qui: DomandeAFilo, aperta: Aperta, detto: Str
     }
 
     private suspend fun fai(azione: Azione, argomenti: JSONObject) =
-        withTimeoutOrNull(60_000) { azione.fai(argomenti, domanda.quando) } ?: EsitoAzione.NonRiuscita("Non so se è riuscita: controlla tu")
+        withTimeoutOrNull(60_000) { azione.fai(argomenti, domanda.quando, !segnata) } ?: EsitoAzione.NonRiuscita("Non so se è riuscita: controlla tu")
 
     private suspend fun finisci(azione: Azione, cominciata: Fatto, esito: EsitoAzione, poiRisponde: Boolean): Fatto = withContext(NonCancellable) {
         val fatta = esito as? EsitoAzione.Fatta
