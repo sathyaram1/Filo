@@ -171,24 +171,12 @@ export function righeDoppioni(dp) {
   return [`Unioni: ${u.length ? u.map(gruppo).join(', ') : '-'}. Doppioni da archiviare: ${d.length ? d.map((x) => `#${x.numero} (di #${x.doppioneDi})`).join(', ') : '-'}.`];
 }
 
-const giaIn = (l) => (l || []).map((p) => `#${p.numero} era già nel pacchetto #${p.pacchetto}`).join(', ');
-
-/**
- * Un'unione non fatta perché un originale sta già in un pacchetto (#3338): il comando per farla a mano, col pacchetto al
- * posto dell'originale. PURA.
- */
-function unioneAMano(x) {
-  const dentro = new Map((x.pacchetti || []).map((p) => [String(p.numero), String(p.pacchetto)]));
-  const numeri = [...new Set((x.numeri || []).map((n) => dentro.get(String(n)) || String(n)))];
-  return `${gruppo(x.numeri)}: unione non fatta (${x.motivo}); ${giaIn(x.pacchetti)}. Uniscili a mano quando si può: npm run manutentore -- pacchetto ${numeri.join(',')}.`;
-}
-
 /** Quello che il server ha applicato. PURA. */
 export function righeApplicato(r) {
   const a = (l) => l || [];
   const doppioni = r.unioni || r.doppioniArchiviati || r.nonUniti || r.doppioniNonArchiviati ? [
-    `Unioni fatte: ${a(r.unioni).length ? a(r.unioni).map((x) => `${gruppo(x.numeri)} in #${x.pacchetto}${a(x.pacchetti).length ? ` (${giaIn(x.pacchetti)}: assorbito anche lui)` : ''}`).join(', ') : '-'}; doppioni archiviati: ${elenco(a(r.doppioniArchiviati).map((x) => x.numero))}.`,
-    ...a(r.nonUniti).map((x) => (a(x.pacchetti).length ? unioneAMano(x) : `${gruppo(x.numeri)}: unione non fatta (${x.motivo}).`)),
+    `Unioni fatte: ${a(r.unioni).length ? a(r.unioni).map((x) => `${gruppo(x.numeri)} in #${x.pacchetto}`).join(', ') : '-'}; doppioni archiviati: ${elenco(a(r.doppioniArchiviati).map((x) => x.numero))}.`,
+    ...a(r.nonUniti).map((x) => `${gruppo(x.numeri)}: unione non fatta (${x.motivo}).`),
     ...a(r.doppioniNonArchiviati).map((x) => `#${x.numero}: doppione non archiviato (${x.motivo}).`),
   ] : [];
   return [
@@ -201,28 +189,6 @@ export function righeApplicato(r) {
       .filter(([, l]) => l.length).map(([m, l]) => `Restano da giudicare, ${SS.DECLASSATI[m]}: ${elenco(l)}.`),
     ...doppioni,
   ];
-}
-
-const ESITI_COMPITO = Object.freeze({ rapporto: 'rapporto consegnato', tentativi_finiti: 'tentativi finiti senza esito', oltre_tetto: 'oltre il tetto di costo',
-  annullato: 'annullato', superato: 'superato' });
-const volte = (n, una, tante) => `${trattino(n)} ${n === 1 ? una : tante}`;
-
-/** I giri lanciati (#3321): quanti aperti, e lo stato di ogni compito del giro, da codici e numeri del server. PURA. */
-export function righeLanciati(g) {
-  const compiti = Array.isArray(g.compiti) ? g.compiti : [];
-  const righe = [`Giri aperti: ${trattino(g.giriAperti)} (compiti del giro nati e non chiusi).`];
-  for (const c of compiti) {
-    const conti = `${volte(c.tentativi, 'tentativo', 'tentativi')}${c.guasti ? `, ${volte(c.guasti, 'guasto', 'guasti')}` : ''}`;
-    const giro = c.esitoGiro === 'nessuno' ? 'nessun esito consegnato' : `esito ${trattino(c.giro)} ${c.esitoGiro === 'applicato' ? 'applicato' : 'da applicare'}`;
-    let stato;
-    if (c.stato === 'al_lavoro') stato = `al lavoro, biglietto preso da ${trattino(c.bigliettoDaMin)} min, ultimo battito ${c.battitoDaMin === null || c.battitoDaMin === undefined ? '-' : `${c.battitoDaMin} min fa`}`;
-    else if (c.stato === 'in_attesa') stato = 'aspetta un biglietto';
-    else if (c.stato === 'fermo_guasto') stato = 'fermo per un guasto, finché non lo sblocchi';
-    else if (c.stato === 'chiuso') stato = `chiuso il ${trattino(c.chiuso)} (${ESITI_COMPITO[c.esito] || trattino(c.esito)})`;
-    else stato = trattino(c.stato);
-    righe.push(`  ${c.compito}, nato il ${trattino(c.nato)}: ${stato}; ${conti}; ${giro}.`);
-  }
-  return righe;
 }
 
 /** Due consumi in uno (Opus e i controlli di Haiku). PURA. */
@@ -520,7 +486,6 @@ export async function manutentoreGiro(argv, chiama) {
   const g = await chiama('giro', {});
   if (!g || g.ok === false) { console.error(`RIFIUTATO dal server: ${(g && g.reason) || 'nessuna risposta'}${g && g.detail ? `: ${g.detail}` : ''}`); return 4; }
   console.log(righeGiro(g).join('\n'));
-  console.log(righeLanciati(g).join('\n'));
   const consegne = Array.isArray(g.consegne) ? g.consegne : [];
   if (!consegne.length) console.log('Nessun esito consegnato da applicare.');
   for (const c of consegne) {
