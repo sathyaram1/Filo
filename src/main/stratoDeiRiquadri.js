@@ -805,9 +805,11 @@ class StratoDeiRiquadri {
     s.visibile = false;
     try { if (this.win && !this.win.isDestroyed()) this.win.contentView.removeChildView(s.cornice); } catch (_) {}
     s.buttato = true;
-    // Chiusa di colpo, la vista non riceve il pagehide e perde ciò che stava mandando (#1664.2): glielo dice il main.
+    // Chiusa di colpo, la vista non riceve il pagehide e perde ciò che stava mandando (#1664.2): glielo dice il main. Il
+    // gesto vero dato ai suoi riquadri resta suo: la pagina d'arrivo non lo eredita, e senza l'invio sarebbe rifiutato.
     if (s.pronta) {
       s.pronta = false;
+      s.vista.webContents._filoGestoUiAlle = s.gestoAlle || 0;
       this._manda(s, 'riquadri:addio');
       setTimeout(() => this._chiudiVista(s), ADDIO_MS).unref?.();
     } else this._chiudiVista(s);
