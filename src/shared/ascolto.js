@@ -127,12 +127,23 @@
 
     const lang = op.lang || navigator.language || 'it-IT';
     const s = { fermata: false, frasi: 0, errore: false, annullata: false, inVolo: false, coda: Promise.resolve(), fine: null };
+    // Per i contatori (#1467): finché ascolta, il main sa cosa contare se la scheda si chiude. `invioSeLasciata`:
+    // l'invio di una dettatura rimasta a metà con delle frasi (di serie nessuno: Detta scrive in un campo).
+    const id = `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const inCorso = () => segnaSessione({ frasi: s.frasi, motivo: 'altro', provvisorie: !!op.provvisorie, id },
+      s.frasi > 0 ? op.invioSeLasciata || 'nessuno' : 'nessuno');
+    // `op.ripulisci()`: dove andrà la frase definitiva ({ campo, prima }), chiesto a ogni frase perché il cursore si muove (#1369).
+    const doveVa = () => {
+      if (typeof op.ripulisci !== 'function') return null;
+      try { return op.ripulisci() || null; } catch (_) { return null; }
+    };
     const manda = (seg, interim) => chrome.runtime.sendMessage({
       type: MSG.AI_REQUEST,
       action: ACTIONS.TRANSCRIBE_AUDIO,
       payload: {
         audioBase64: Seg.bytesToBase64(Seg.pcm16ToWav(Seg.floatToInt16(seg.samples), seg.sampleRate)),
         format: 'wav', lang, interim,
+        ...(interim ? {} : { ripulisci: doveVa() || undefined }),
       },
     });
     const sessione = {};
@@ -167,11 +178,18 @@
           try { res = await manda(seg, false); } catch (_) { res = null; }
           if (s.annullata) return;
           if (!res || !res.ok) { guasto(res); return; }
+          // La frase è entrata com'era trascritta: perché non è stata ripulita si dice una volta per dettatura.
+          if (res.avvisoRipulitura && !s.ripulituraDetta) {
+            s.ripulituraDetta = true;
+            const a = res.avvisoRipulitura;
+            avvisa(t('voce_ripulitura_saltata', String(a.error || t('voce_riprova'))), SPIEGATI.includes(a.code) ? a : null);
+          }
           const testo = String(res.text || '').trim();
           if (!testo) return;
           s.frasi++;
           chiama(op.suProvvisoria, '');
           chiama(op.suFrase, testo);
+          inCorso();
         });
       },
     });
@@ -208,18 +226,51 @@
         if (!s.frasi && !s.errore && !s.annullata && motivo !== 'altro') {
           avvisa(t(motivo === 'muto' ? 'voce_err_muto' : 'voce_vuoto'));
         }
-        const esito = { frasi: s.frasi, errore: s.errore, motivo };
+        const esito = { frasi: s.frasi, errore: s.errore, motivo, provvisorie: !!op.provvisorie, id };
         chiama(op.suFine, esito);
         return esito;
       });
       return s.fine;
     };
     attiva = sessione;
+    inCorso();
     return sessione;
   }
 
+  function mandaConto(esito, invio, misura) {
+    try {
+      const r = chrome.runtime.sendMessage({
+        type: global.SN_MSG.MSG.CONTATORI_EVENTO, misura, cosa: 'dettatura', motivo: esito.motivo, frasi: esito.frasi,
+        invio: String(invio || ''), provvisorie: !!esito.provvisorie, id: esito.id,
+      });
+      if (r && typeof r.catch === 'function') r.catch(() => {});
+    } catch (_) {}
+  }
+  // Le sessioni non ancora contate, per id, con quello che conterebbero adesso: una pagina che se ne va nella stessa scheda
+  // (ricaricata, un'altra pagina) non distrugge la scheda, e allora le conta lei, come il main a scheda chiusa.
+  const inSospeso = new Map();
+  const contate = new Set();
+  // Una sessione si conta una volta (#1467), da chi sa che fine ha fatto il testo: `invio` dall'elenco dei contatori
+  // (SN_CONTATORI.INVII_DETTATURA). Escono il motivo, quante frasi e l'invio, mai le parole.
+  function contaSessione(esito, invio) {
+    if (!esito || esito.contata || (esito.id && contate.has(esito.id))) return;
+    esito.contata = true;
+    if (esito.id) { inSospeso.delete(esito.id); contate.add(esito.id); }
+    mandaConto(esito, invio, 'dettatura');
+  }
+  // Quello che si conterebbe se la pagina se ne andasse adesso, col testo ancora da mandare.
+  function segnaSessione(esito, invio) {
+    if (!esito || esito.contata || !esito.id || contate.has(esito.id)) return;
+    inSospeso.set(esito.id, { esito, invio });
+    mandaConto(esito, invio, 'in-corso');
+  }
+  function congeda() {
+    for (const { esito, invio } of [...inSospeso.values()]) contaSessione(esito, invio);
+  }
+  try { if (typeof global.addEventListener === 'function') global.addEventListener('pagehide', congeda); } catch (_) {}
+
   global.SN_ASCOLTO = {
-    avvia, supportato, fraseMicrofono, fraseTrascrizione,
+    avvia, supportato, fraseMicrofono, fraseTrascrizione, contaSessione, segnaSessione,
     attiva: () => attiva,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

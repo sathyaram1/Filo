@@ -1,7 +1,7 @@
 // Il menu del tasto destro quando quello di Filo nella pagina non parte (guasto, caricamento, Filo spento, Shift: #1122):
 // l'utente ha sempre almeno le azioni del browser. Lo chiede il page-preload; voci e posizione dal `context-menu`.
 
-const { BrowserWindow, clipboard } = require('electron');
+const { BrowserWindow } = require('electron');
 const { showPopupMenu } = require('./popup-menu');
 
 const ULTIMI = new WeakMap(); // webContents → { params, alle }
@@ -35,13 +35,17 @@ function voci(params, wc, conSchede, spento = false) {
   } else if (f.canCopy && params.selectionText) {
     out.push({ label: t('menu_copy', 'Copia'), action: 'copy' });
   }
+  // Un'immagine scritta nella pagina (data:image/) si copia anche lei (#456).
+  const urlImmagine = params.mediaType === 'image' && /^(https?:|data:image\/)/i.test(params.srcURL || '');
   if (/^https?:/i.test(params.linkURL || '')) {
     if (conSchede) out.push({ label: t('menu_open_in_new_tab', 'Apri in nuova tab'), action: 'link-apri' });
-    out.push({ label: t('menu_copy_link', 'Copia URL'), action: 'link-copia' });
+    out.push(urlImmagine
+      ? { label: t('menu_copy_link_of_link', 'Copia URL link'), action: 'link-copia' }
+      : { label: t('menu_copy_link', 'Copia URL'), action: 'link-copia' });
   }
   if (params.mediaType === 'image') {
     out.push({ label: t('menu_copy_image', 'Copia immagine'), action: 'immagine-copia' });
-    if (/^https?:/i.test(params.srcURL || '')) out.push({ label: t('menu_copy_image_link', 'Copia URL immagine'), action: 'immagine-url' });
+    if (urlImmagine) out.push({ label: t('menu_copy_image_link', 'Copia URL immagine'), action: 'immagine-url' });
   }
   if (out.length) out.push({ type: 'separator' });
   const h = wc.navigationHistory;
@@ -75,9 +79,14 @@ function esegui(azione, params, wc, schede, tab, { win = null, frame = '', incog
     return;
   }
   if (['cut', 'copy', 'paste', 'selectAll'].includes(azione)) { wc[azione](); return; }
-  if (azione === 'link-copia') { clipboard.writeText(params.linkURL); return; }
-  if (azione === 'immagine-copia') { wc.copyImageAt(params.x, params.y); return; }
-  if (azione === 'immagine-url') { clipboard.writeText(params.srcURL); return; }
+  // Come le stesse voci nel menu di Filo: tutte le forme insieme, e in cronologia (#2557).
+  const C = require('./services/copiaUnica');
+  if (azione === 'link-copia') { C.copia(C.link(params.linkURL, params.linkText), win).catch(() => {}); return; }
+  if (azione === 'immagine-copia') {
+    C.completaImmagine(() => wc.copyImageAt(params.x, params.y), { src: params.srcURL, alt: params.altText, dentro: params.linkURL }, win).catch(() => {});
+    return;
+  }
+  if (azione === 'immagine-url') { C.copia(C.link(params.srcURL), win).catch(() => {}); return; }
   if (azione === 'link-apri') {
     let da = '';
     try { da = wc.getURL(); } catch (_) {}
@@ -102,7 +111,7 @@ async function mostra(wc, params, frame) {
   if (!win) win = BrowserWindow.fromWebContents(wc);
   if (!win || win.isDestroyed()) return;
   // In incognito l'elenco dei siti è quello della sessione, come per le sue pagine.
-  const incognito = !!win._filoIncognito;
+  const incognito = require('./mittente').incognitoDi(wc, win);
   const spento = incognito
     ? await require('./shim/storage').runIncognito(() => spentoQui(wc, frame))
     : await spentoQui(wc, frame);

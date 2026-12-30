@@ -3,7 +3,8 @@
 // caduta, dopo un aggiornamento, seconda apertura). Forma e prove per misura: tests/unit/contatoriSistema.test.mjs.
 
 import { expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron, test } from '@playwright/test';
+import { test } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -54,7 +55,7 @@ test('l’avvio, la sessione, le pagine, il disco e la memoria si contano; il se
       s = await sistema(app);
       return s && Object.keys(s.avvioPasso).sort().join(',');
     }, { timeout: 60_000, message: 'ogni passo dell’avvio ha il suo tempo' })
-      .toBe(['adblock', 'finestra_creata', 'fingerprint', 'impostazioni_lette', 'permessi', 'prima_scheda_visibile', 'protocollo_ipc', 'sessione_ripristinata'].join(','));
+      .toBe(['adblock', 'finestra_creata', 'fingerprint', 'impostazioni_lette', 'moduli_caricati', 'permessi', 'prima_scheda_visibile', 'protocollo_ipc', 'sessione_ripristinata'].join(','));
     expect(s.avvioTipo).toEqual({ freddo: 1 });
     expect(s.uscitaPrecedente).toEqual({});
     // La sessione con le due schede: la scheda in vista caricata e la coda finita, ognuna nella sua fascia.
@@ -62,9 +63,10 @@ test('l’avvio, la sessione, le pagine, il disco e la memoria si contano; il se
     expect(s.sessione.schede).toEqual({ n5: 1 });
     expect(somma(s.sessione.vista)).toBe(1);
     expect(somma(s.sessione.coda)).toBe(1);
-    // Le pagine web hanno chiesto le loro risposte sincrone prima dei loro script.
-    expect(somma(s.ipcSincrono['fp-config'])).toBeGreaterThanOrEqual(2);
-    expect(somma(s.ipcSincrono['adblock-css'])).toBeGreaterThanOrEqual(2);
+    // Le pagine web hanno chiesto le loro risposte sincrone prima dei loro script. Letto una volta e non atteso: la
+    // sessione si conta solo a coda caricata, e una coda detta finita con l'ultima pagina appena partita qui dà 1 (#1337).
+    expect(somma(s.ipcSincrono['fp-config']), 'le due schede della sessione, entrambe caricate').toBeGreaterThanOrEqual(2);
+    expect(somma(s.ipcSincrono['adblock-css']), 'le due schede della sessione, entrambe caricate').toBeGreaterThanOrEqual(2);
     expect(s.storageEsito.lettura_ok).toBe(1);
 
     // Un rifiuto che nessuno gestisce: il nome della classe, mai il messaggio.

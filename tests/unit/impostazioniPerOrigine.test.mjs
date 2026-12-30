@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, readdirSync } from 'node:fs';
+import { sorgenteDeiPrompt } from '../helpers/sorgentePrompt.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -128,11 +129,19 @@ test('da un sito si chiedono solo le azioni della barra d\'aiuto, confermate o n
 test('sentinella: ogni azione di Filo che la barra d\'aiuto chiede è fra quelle ammesse dai siti', () => {
   require(join(ROOT, 'src', 'shared', 'preferences.js'));
   require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
-  const src = readFileSync(join(ROOT, 'src', 'shared', 'constants.js'), 'utf8');
+  // La parte del prompt che vede solo l'Editor (#1433, `documentoEditorAiuto`) non arriva mai a un sito.
+  const tutto = sorgenteDeiPrompt();
+  const soloEditor = /\n {4}documentoEditorAiuto: \(documento\) => \{[\s\S]*?\n {4}\},\n/.exec(tutto);
+  assert.ok(soloEditor, 'la sentinella non trova più la parte del prompt dell\'Aiuto riservata all\'Editor');
+  // Lo stesso vale per la parte del lettore dei documenti Word (#3494), che la domanda porta solo da filo://documento/.
+  const soloWord = /\n {4}documentoWordAiuto: \(documento\) => \{[\s\S]*?\n {4}\},\n/.exec(tutto);
+  assert.ok(soloWord, 'la sentinella non trova più la parte del prompt dell\'Aiuto riservata ai documenti Word');
+  const src = tutto.replace(soloEditor[0], '\n').replace(soloWord[0], '\n');
   const descritte = [...src.matchAll(/"action":\s*"filo",\s*"filo":\s*\{\s*"type":\s*"([A-Z_]+)"/g)].map((m) => m[1]);
   assert.ok(descritte.includes('INVIA_FEEDBACK'), 'la sentinella non vede più le azioni del prompt della barra d\'aiuto');
   const siti = scriptDeiSiti().map((x) => x.src).join('\n');
-  const mandate = [...siti.matchAll(/runFiloAction\(\s*\{\s*type:\s*['"]([A-Za-z_]+)['"]/g)].map((m) => m[1].toUpperCase());
+  // Anche quelle che la pagina rimanda all'Aiuto da far partire (src/content/aiutoPagina.js, `{ filo: { action } }`).
+  const mandate = [...siti.matchAll(/(?:runFiloAction\(\s*|\{\s*filo:\s*\{\s*action:\s*)\{\s*type:\s*['"]([A-Za-z_]+)['"]/g)].map((m) => m[1].toUpperCase());
   assert.ok(mandate.includes('NAVIGA'), 'la sentinella non vede più le azioni che la barra manda da sé');
   // #843 — IMPOSTA_PREFERENZA passa solo nella forma stretta del prompt (Filo spento sul sito stesso): la prova sotto.
   assert.deepEqual([...descritte, ...mandate].filter((t) => !W.AZIONI_WEB.has(t) && t !== 'IMPOSTA_PREFERENZA'), [], 'azioni della barra d\'aiuto non ammesse dai siti');
@@ -410,7 +419,7 @@ test('sentinella: ogni campo letto dai siti dentro una sezione elencata campo pe
 // Un campo nuovo in una di queste sezioni non arriva ai siti finché qualcuno non
 // sceglie: nella lista se il codice dei siti lo usa, qui se resta a casa. I modelli
 // per funzione restano fuori: se ne aggiungono spesso e ai siti ne serve uno solo.
-const RESTANO_A_CASA = { tts: ['modelVoice'], featureFlags: ['categorize'], tabColor: [], notifications: ['soundEnabled', 'sound', 'soundVolume'], dictation: [], menuDelSito: [], correttore: ['segnapostiWeb'] };
+const RESTANO_A_CASA = { tts: ['modelVoice'], featureFlags: [], tabColor: [], notifications: ['soundEnabled', 'sound', 'soundVolume'], dictation: ['ripulisci'], menuDelSito: [], correttore: ['segnapostiWeb'], strumentiSviluppo: [] };
 test('sentinella: ogni campo delle sezioni elencate campo per campo è stato deciso', () => {
   for (const S of SEZIONI_A_CAMPI.filter((k) => k !== 'models')) {
     assert.ok(S in RESTANO_A_CASA, `sezione ${S} elencata campo per campo senza la sua decisione qui`);
@@ -443,7 +452,9 @@ test('sentinella: ogni scomparto del magazzino usato dai content script è fra q
     }
   }
   assert.ok([...usati].some((u) => u.startsWith('sn_personal_dict ')), 'la sentinella non vede più il dizionario del correttore');
-  const mancanti = [...usati].filter((u) => !W.CHIAVI_STORAGE_WEB.includes(u.split(' ')[0]));
+  // feedback.js legge il segno dell'installazione solo nelle pagine di Filo: a un sito lo mette il main (#589.1).
+  const soloNellePagineDiFilo = new Set(['sn_feedback_client_id']);
+  const mancanti = [...usati].filter((u) => !W.CHIAVI_STORAGE_WEB.includes(u.split(' ')[0]) && !soloNellePagineDiFilo.has(u.split(' ')[0]));
   assert.deepEqual(mancanti, [], 'scomparti usati sui siti ma non ammessi in impostazioniPerOrigine.js');
 });
 
@@ -568,7 +579,7 @@ test('le bozze dei riquadri: un sito legge e scrive solo quelle con la sua origi
   const b = 'https://b.example';
   const suaB = `sn_feedback_draft_text@${b}`;
   const diA = 'sn_feedback_draft_text@https://a.example';
-  assert.deepEqual(W.BOZZE_PER_SITO, ['sn_feedback_draft_text', 'sn_redteam_attack_draft', 'sn_redteam_desc_draft']);
+  assert.deepEqual(W.BOZZE_PER_SITO, ['sn_feedback_draft_text', 'sn_feedback_rimessa', 'sn_redteam_attack_draft', 'sn_redteam_desc_draft']);
   for (const bozza of W.BOZZE_PER_SITO) {
     assert.equal(W.scritturaStorageAmmessa([`${bozza}@${b}`], pagina, b), true, bozza);
     assert.equal(W.scritturaStorageAmmessa([bozza], pagina, b), false, `${bozza} senza origine`);

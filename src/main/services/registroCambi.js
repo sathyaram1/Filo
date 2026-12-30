@@ -1,10 +1,11 @@
 // Il registro dei cambi (#867): ogni scrittura dello stato (impostazioni, timer e sveglie, regole del
-// proxy, disposizione delle icone) diventa un evento del filo (src/main/services/ilFilo.js) nel momento in cui si salva,
+// proxy, disposizione delle icone, icone del desktop) diventa un evento del filo (src/main/services/ilFilo.js) nel momento in cui si salva,
 // chiunque l'abbia chiesta. Chi chiede dichiara solo da dove viene (`con`). Frasi, esclusioni e annullo: src/shared/cambi.js.
 
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { randomUUID } = require('node:crypto');
 const Disco = require('../shim/storage');
+require('../../shared/partenze.js');
 
 const provenienze = new AsyncLocalStorage();
 const K = () => globalThis.SN_CAMBI;
@@ -80,7 +81,8 @@ function salva(evento, incognito) {
 }
 
 function raccogli(ctx, evento) {
-  const voce = { id: evento.id, frase: K().frase(evento), tipo: evento.tipo };
+  // `parti`: la stessa frase coi valori non di Filo nel loro riquadro, per la riga della chat (#2648.1).
+  const voce = { id: evento.id, frase: K().frase(evento), tipo: evento.tipo, ...aPezzi(evento) };
   for (let c = ctx; c; c = c.padre) if (Array.isArray(c.raccolti)) c.raccolti.push(voce);
 }
 
@@ -113,7 +115,7 @@ function osserva(changes, { incognito }) {
   // Una scrittura che toglie le impostazioni intere è la cancellazione dei dati (ESCLUSIONI.azzeramento).
   if (s && s.newValue && typeof s.newValue === 'object') {
     const cambi = K().cambiImpostazioni(s.oldValue, s.newValue, globalThis.SN_STORAGE.normalizza);
-    registra({ tipo: 'impostazioni', cambi }, { incognito });
+    registra({ tipo: 'impostazioni', cambi: globalThis.SN_PARTENZE.segnaCambi(cambi, s.oldValue, s.newValue) }, { incognito });
   }
   const t = changes[C.FILO_TIMERS];
   if (t && Array.isArray(t.newValue)) registra({ tipo: 'timer', cambi: K().cambiTimer(t.oldValue, t.newValue, adesso) }, { incognito });
@@ -131,8 +133,8 @@ function avvia() {
   if (!staccato) staccato = Disco.onScrittura(osserva, [C.SETTINGS, C.FILO_TIMERS, C.FILO_PROXY_RULES, C.ICON_LAYOUT]);
 }
 
-// Lo zoom non passa dallo storage: lo salva Chromium per sito. Il punto in cui il main lo viene a
-// sapere (tabs.js) è il suo salvataggio.
+// Lo zoom non si osserva sullo storage: la memoria per sito (src/main/tabs/zoomPerSito.js) non sa prima e dopo di una
+// raffica. Lo registra il punto in cui il main lo viene a sapere (src/main/tabs/).
 function registraZoom({ host, prima, dopo }, { incognito } = {}) {
   const a = Math.round(Number(prima));
   const b = Math.round(Number(dopo));
@@ -146,21 +148,29 @@ function daRimettere(e, lista) {
   if (!e || !e.annulla || (Array.isArray(e.cambi) && e.cambi.length)) return e;
   const originale = lista.find((x) => x.id === e.annulla);
   if (!originale) return e;
-  return { ...e, tipo: originale.tipo, cambi: originale.cambi.map((c) => ({ ...c, prima: c.dopo, dopo: c.prima, vuotoPrima: c.vuotoDopo, vuotoDopo: c.vuotoPrima })) };
+  const rovescio = (c) => ({ ...c, prima: c.dopo, dopo: c.prima, vuotoPrima: c.vuotoDopo, vuotoDopo: c.vuotoPrima, seguivaPrima: c.seguivaDopo, seguivaDopo: c.seguivaPrima, ...('testoDopo' in c ? { testoPrima: c.testoDopo, testoDopo: c.testoPrima } : {}) });
+  return { ...e, tipo: originale.tipo, cambi: originale.cambi.map(rovescio) };
 }
 
+const minuscola = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+const ritorno = (e) => (K().annullabile(e) ? { annullabile: true } : { annullabile: false, perche: K().percheNonSiAnnulla(e) });
+
+// `parti` e `frasiParti`: `frase` e le `frasi` unite da «; », coi valori non di Filo nel riquadro (#2657).
 function vista(e, lista) {
   const chiusi = K().annullati(lista);
+  const tutte = K().fraseAPezzi(e, Infinity);
   return {
     id: e.id,
     ts: e.agg || e.ts,
     tipo: e.tipo,
     frasi: K().frasi(e),
+    ...(tutte ? { frasiParti: tutte } : {}),
     frase: K().frase(e),
+    ...aPezzi(e),
     provenienza: K().provenienza(e),
     annulla: e.annulla || null,
     annullatoDa: chiusi.get(e.id) || null,
-    annullabile: K().annullabile(daRimettere(e, lista)),
+    ...ritorno(daRimettere(e, lista)),
   };
 }
 
@@ -179,8 +189,8 @@ async function tutti() {
   const lista = await leggiLista();
   const chiusi = K().annullati(lista);
   return lista.map((e) => ({
-    id: e.id, ts: e.ts, ...(e.agg && e.agg !== e.ts ? { agg: e.agg } : {}), tipo: e.tipo, via: e.via || 'filo', frase: K().frase(e), provenienza: K().provenienza(e),
-    annulla: e.annulla || null, annullatoDa: chiusi.get(e.id) || null, annullabile: K().annullabile(daRimettere(e, lista)),
+    id: e.id, ts: e.ts, ...(e.agg && e.agg !== e.ts ? { agg: e.agg } : {}), tipo: e.tipo, via: e.via || 'filo', frase: K().frase(e), ...aPezzi(e), provenienza: K().provenienza(e),
+    annulla: e.annulla || null, annullatoDa: chiusi.get(e.id) || null, ...ritorno(daRimettere(e, lista)),
   }));
 }
 
@@ -200,7 +210,25 @@ async function livelloDi(id) {
   await attesa();
   const lista = await leggiLista();
   const e = daRimettere(bersaglio(lista, id), lista);
-  return e ? { livello: K().livello(e), frase: K().frase(e), id: e.id } : null;
+  const chiavi = ((e && e.cambi) || []).map((c) => String((c && c.chiave) || ''));
+  return e ? { livello: K().livello(e), frase: K().frase(e), ...aPezzi(e), id: e.id, chiavi, ...(await annulloAllenta(e)) } : null;
+}
+function aPezzi(e) {
+  const parti = K().fraseAPezzi(e);
+  return parti ? { parti } : {};
+}
+// Il verso del freno lo giudica la regola delle preferenze sul pezzo che l'annullo scriverebbe adesso (#1840): rimettere
+// com'era una protezione la stringe. Senza saperlo giudicare, vale come abbassata. `dove`: la pagina per farlo a mano.
+const DOVE_IGNOTO = 'Si rimette a mano nelle impostazioni di Filo, dove sta la voce.';
+async function annulloAllenta(e) {
+  try {
+    if (e.tipo === 'gestione') return require('./gestioneDaChat').annulloAllenta(e);
+    const P = globalThis.SN_PREF;
+    if (!P || typeof P.doveSeAllenta !== 'function') return { allenta: true, dove: DOVE_IGNOTO };
+    const correnti = await globalThis.SN_STORAGE.getSettings();
+    const dove = P.doveSeAllenta(K().annulloImpostazioni(e, correnti, globalThis.SN_STORAGE.REPLACE_KEYS), correnti);
+    return { allenta: !!dove, dove };
+  } catch (_) { return { allenta: true, dove: DOVE_IGNOTO }; }
 }
 
 // Senza id: l'ultimo cambio ancora in piedi che non sia a sua volta un annullo.
@@ -232,16 +260,40 @@ async function annullaOra(id, prov = {}) {
   if (!trovato) return { ok: false, motivo: id ? 'cambio non trovato' : 'nessun cambio da annullare' };
   if (K().annullati(lista).has(trovato.id)) return { ok: false, motivo: 'già annullato', id: trovato.id };
   const e = daRimettere(trovato, lista);
-  if (!K().annullabile(e)) return { ok: false, motivo: 'il valore di prima non è conservato (è un segreto)', id: e.id };
+  if (!K().annullabile(e)) return { ok: false, motivo: minuscola(K().percheNonSiAnnulla(e)), id: e.id };
+  // Rimettere com'era un cambio che stringeva quanto esce verso i modelli lo riallarga: vuole «conferma» (#1589). Lo
+  // stesso per un controllo di Gestione (#2249): il tasto accanto al messaggio non è una strada più corta della chat. La
+  // chat ci arriva dopo il suo riquadro con la parola scritta, le pagine la chiedono e ritornano con `confermato`.
+  if (e.tipo === 'impostazioni' && prov.confermato !== true) {
+    const LP = globalThis.SN_LIVELLI_PRIVACY;
+    const correnti = await globalThis.SN_STORAGE.getSettings();
+    const parziale = K().annulloImpostazioni(e, correnti, globalThis.SN_STORAGE.REPLACE_KEYS);
+    const sec = (s) => (s && s.security && typeof s.security === 'object' ? s.security : {});
+    const dopo = {
+      security: {
+        privacy: { ...(sec(correnti).privacy || {}), ...(sec(parziale).privacy || {}) },
+        pagineDelicate: { ...(sec(correnti).pagineDelicate || {}), ...(sec(parziale).pagineDelicate || {}) },
+      },
+    };
+    if (LP && parziale && parziale.security && LP.alzaTutto(correnti, dopo)) {
+      return { ok: false, motivo: 'conferma', id: e.id, conferma: LP.confermaAnnullo(K().frase(e)) };
+    }
+  }
+  if (e.tipo === 'gestione' && prov.confermato !== true && require('./gestioneDaChat').annulloAllenta(e).allenta) {
+    return { ok: false, motivo: 'conferma', id: e.id, conferma: globalThis.SN_IMPOSTAZIONI_GESTIONE.confermaAnnullo(K().frase(e)) };
+  }
   const raccolti = [];
   let saltati = [];
   let riuscito = true;
+  let motivo = 'la pagina di quel sito non è aperta';
+  let perche = 'perché nel frattempo sarebbero già scaduti';
   await con({ via: prov.via || 'interfaccia', ...(prov.dove ? { dove: prov.dove } : {}), annulla: e.id, raccolti }, async () => {
     if (e.tipo === 'impostazioni') {
       const correnti = await globalThis.SN_STORAGE.getSettings();
       const parziale = K().annulloImpostazioni(e, correnti, globalThis.SN_STORAGE.REPLACE_KEYS);
-      if (app.applicaImpostazioni) await app.applicaImpostazioni(parziale);
-      else await globalThis.SN_STORAGE.updateSettings(parziale);
+      const scelte = globalThis.SN_PARTENZE.scelteDellAnnullo(e.cambi, parziale);
+      if (app.applicaImpostazioni) await app.applicaImpostazioni(parziale, scelte);
+      else await globalThis.SN_STORAGE.updateSettings(parziale, scelte);
     } else if (e.tipo === 'timer') {
       const FM = globalThis.SN_FILO_MEMORY;
       const r = K().annulloTimer(e, await FM.listTimers());
@@ -264,13 +316,25 @@ async function annullaOra(id, prov = {}) {
     } else if (e.tipo === 'zoom') {
       const c = e.cambi[0];
       riuscito = !!(app.zoomSu && await app.zoomSu(String(c.chiave).slice(5), c.prima));
+    } else if (e.tipo === 'desktop') {
+      const r = await require('./iconeDesktop').rimetti(e.cambi[0].prima);
+      riuscito = !!(r && r.ok);
+      if (!riuscito) motivo = [r && r.frase, r && r.dove].filter(Boolean).join(' ') || 'le icone del desktop non si sono spostate';
+      else if (r.sparite) {
+        saltati = [r.sparite === 1 ? 'un\'icona' : `${r.sparite} icone`];
+        perche = 'perché non sono più sul desktop';
+      }
+    } else if (e.tipo === 'gestione') {
+      const r = await require('./gestioneDaChat').rimetti(e);
+      riuscito = r.ok;
+      if (!r.ok) motivo = r.motivo;
     }
     // Lo stato era già quello di prima (rimesso a mano nel frattempo): l'annullo resta come evento.
     if (riuscito && !raccolti.length) registra({ tipo: e.tipo, cambi: [] }, { vuoto: true });
   });
-  if (!riuscito) return { ok: false, motivo: 'la pagina di quel sito non è aperta', id: e.id };
+  if (!riuscito) return { ok: false, motivo, id: e.id };
   try { app.annullato([...new Set([String(id || ''), String(trovato.id), String(e.id)])].filter(Boolean), trovato); } catch (_) {}
-  return { ok: true, id: e.id, frase: K().frase(e), eventi: raccolti, saltati };
+  return { ok: true, id: e.id, frase: K().frase(e), ...aPezzi(e), eventi: raccolti, saltati, ...(saltati.length ? { saltatiPerche: perche } : {}) };
 }
 
 module.exports = { avvia, con, conDettaglio, corrente, registra, registraZoom, leggi, tutti, lista, ultimi, livelloDi, annulla, collega, attesa };

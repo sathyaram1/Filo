@@ -11,7 +11,7 @@
 //   3) confine d'origine: una pagina web non può innescare l'import.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 import { createRequire } from 'node:module';
 import { writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
@@ -29,6 +29,10 @@ const { buildExportZip } = require('../src/main/services/exportData.js');
 const RED_PNG_B64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const RED_PNG_URL = `data:image/png;base64,${RED_PNG_B64}`;
+// Gli appunti copiati hanno un file loro (#1258).
+const appuntiSuDisco = (userData) => {
+  try { return JSON.parse(readFileSync(join(userData, 'appunti.json'), 'utf8')).voci || []; } catch (_) { return []; }
+};
 
 // Attende la Page del WebContentsView di una pagina interna filo://<host>/.
 async function findInternalPage(app, hostname, timeout = 10000) {
@@ -102,19 +106,18 @@ test('pagina Sicurezza: "Importa dati" ripristina davvero i dati di un backup', 
     await page.screenshot({ path: 'tests/.shots/import-data-confirm.png' });
     await clickConfirm(page, 'ok');
 
-    // I dati del backup sono davvero nell'app: lo storage su disco li contiene.
+    // I dati del backup sono davvero nell'app: lo storage su disco li contiene, gli appunti nel loro file (#1258).
+    await expect.poll(() => appuntiSuDisco(userData).length, { timeout: 10000 }).toBe(1);
     await expect.poll(() => {
-      try {
-        const d = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
-        return d.clipboardHistory ? d.clipboardHistory.length : 0;
-      } catch (_) { return 0; }
-    }, { timeout: 10000 }).toBe(1);
+      try { return (JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).savedPages || []).length; } catch (_) { return 0; }
+    }, { timeout: 10000 }).toBe(2);
 
     const stored = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
 
     // 1) Le sezioni assenti in locale arrivano dal backup, immagine inclusa —
     //    ricomposta come data-URL, non lasciata come percorso "images/…".
-    expect(stored.clipboardHistory[0].dataUrl).toBe(RED_PNG_URL);
+    expect(appuntiSuDisco(userData)[0].dataUrl).toBe(RED_PNG_URL);
+    expect(stored.clipboardHistory).toBeUndefined();
 
     // 2) Le liste si UNISCONO: la pagina locale non è stata cancellata.
     const ids = stored.savedPages.map((p) => p.id).sort();
@@ -248,8 +251,9 @@ test('una pagina web non può innescare né applicare un import', async ({ app, 
 });
 
 // #1088 — un backup vecchio e ricompresso: la conferma dice cosa non si legge, le immagini perse restano vuote invece
-// di diventare il testo «images/img-N.png», e la spesa del mese e i crediti di qui non tornano indietro.
-test('backup rovinato e vecchio: la conferma dice cosa manca, e spesa e crediti restano quelli di qui', async () => {
+// di diventare il testo «images/img-N.png», la spesa del mese di qui non torna indietro e il saldo dei crediti di
+// allora non rientra (#3239).
+test('backup rovinato e vecchio: la conferma dice cosa manca, la spesa resta quella di qui e il vecchio saldo non rientra', async () => {
   const { conMetodo } = await import('./helpers/zipRovinato.mjs');
   const userData = cartellaTemporanea('filo-imp-rov-');
   const mese = new Date().toISOString().slice(0, 7);
@@ -293,18 +297,18 @@ test('backup rovinato e vecchio: la conferma dice cosa manca, e spesa e crediti 
     expect(testo).toContain('1 immagine');
     expect(testo).toContain('Immagini che non si leggono: 1.');
     expect(testo).toContain('Della spesa resta, mese per mese, la più alta fra adesso e il backup.');
-    expect(testo).toContain('I crediti e le schede aperte restano quelli di adesso.');
+    expect(testo).toContain('Il posto in Filo e le schede aperte restano quelli di adesso.');
     await page.screenshot({ path: 'tests/.shots/import-data-rovinato.png' });
     await clickConfirm(page, 'ok');
 
+    await expect.poll(() => appuntiSuDisco(userData).length, { timeout: 10000 }).toBe(2);
+    expect(appuntiSuDisco(userData).map((x) => x.dataUrl)).toEqual([RED_PNG_URL, null]);
     await expect.poll(() => {
-      try { return (JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).clipboardHistory || []).length; }
-      catch (_) { return 0; }
-    }, { timeout: 10000 }).toBe(2);
+      try { return JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).costs?.months?.[mese]?.totalEur; } catch (_) { return null; }
+    }, { timeout: 10000 }).toBe(4);
     const stored = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
-    expect(stored.clipboardHistory.map((x) => x.dataUrl)).toEqual([RED_PNG_URL, null]);
     expect(stored.costs.months[mese].totalEur).toBe(4);
-    expect(stored.credits.balance).toBeLessThan(999999);
+    expect(stored.credits, 'il backup ha rimesso il vecchio saldo').toBeUndefined();
   } finally {
     try { await app.close(); } catch (_) {}
     rmSync(userData, { recursive: true, force: true });
@@ -330,7 +334,57 @@ async function importaDaSicurezza(zipPath, userData) {
   return { app, page };
 }
 
-test('indice dell\'archivio rotto sulla voce delle chat: la conferma dice che chat e pagine visitate non si leggono', async () => {
+// #905.5: il backup vince anche sul proxy; resta quello di qui solo se l'esportazione ha tolto utente e password.
+for (const [caso, proxyDelBackup, atteso] of [
+  ['un proxy del backup che autorizza per indirizzo prende il posto di quello di qui', 'nuovo.esempio.com:3128', 'nuovo.esempio.com:3128'],
+  ['un proxy a cui l\'esportazione ha tolto la password lascia quello di qui', 'http://anna:pw-del-backup@vecchio.esempio.com:8080', null],
+]) {
+  test(`importa dati: ${caso} (#905.5)`, async () => {
+    const userData = cartellaTemporanea('filo-imp-proxy-');
+    const qui = 'http://mario:password-di-qui@vecchio.esempio.com:8080';
+    writeFileSync(join(userData, 'storage.json'), JSON.stringify({ settings: { theme: 'light', proxy: { datacenter: qui } } }), 'utf8');
+    const zipPath = join(userData, 'proxy.zip');
+    writeFileSync(zipPath, buildExportZip({ settings: { theme: 'dark', proxy: { datacenter: proxyDelBackup } } }));
+    const { app, page } = await importaDaSicurezza(zipPath, userData);
+    try {
+      await expect.poll(() => confirmText(page), { timeout: 10000 }).toContain('proxy.zip');
+      expect(await confirmText(page)).not.toContain('Il proxy arriva senza utente e password');
+      await clickConfirm(page, 'ok');
+      const impostazioni = () => app.evaluate(async () => globalThis.SN_STORAGE.getSettings());
+      await expect.poll(async () => (await impostazioni()).theme, { timeout: 10000 }).toBe('dark');
+      expect((await impostazioni()).proxy.datacenter).toBe(atteso || qui);
+    } finally {
+      try { await app.close(); } catch (_) {}
+      rmSync(userData, { recursive: true, force: true });
+    }
+  });
+}
+
+// #2556 — le combinazioni delle icone del tasto destro: quella che qui è già presa resta fuori, e si sa prima del sì.
+test('una combinazione del tasto destro già presa qui non entra: la conferma dice quale e di chi è, le altre arrivano', async () => {
+  const userData = cartellaTemporanea('filo-imp-combinazioni-');
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({ settings: { theme: 'light', combinazioni: { search: 'Alt+J' } } }), 'utf8');
+  const zipPath = join(userData, 'combinazioni.zip');
+  writeFileSync(zipPath, buildExportZip({ settings: { theme: 'dark', combinazioni: { share: 'Alt+J', translate: 'Alt+K' } } }));
+  const { app, page } = await importaDaSicurezza(zipPath, userData);
+  try {
+    await expect.poll(() => confirmText(page), { timeout: 10000 }).toContain('combinazioni.zip');
+    const testo = await confirmText(page);
+    expect(testo).toMatch(/«Condividi»[^\n]*Alt\+J[^\n]*«Cerca»/);
+    expect(testo).not.toContain('«Traduci»');
+    await clickConfirm(page, 'ok');
+    const combinazioni = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).combinazioni);
+    await expect.poll(async () => (await combinazioni()).translate, { timeout: 10000 }).toBe('Alt+K');
+    const dopo = await combinazioni();
+    expect(dopo.search).toBe('Alt+J');
+    expect(dopo.share || '').toBe('');
+  } finally {
+    try { await app.close(); } catch (_) {}
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
+
+test('indice dell\'archivio rotto sulla voce delle chat:la conferma dice che chat e pagine visitate non si leggono', async () => {
   const { conIndiceRotto } = await import('./helpers/zipRovinato.mjs');
   const userData = cartellaTemporanea('filo-imp-indice-');
   const zip = buildExportZip({ settings: { theme: 'dark' } }, { filo: Buffer.from('{"t":"chat"}\n', 'utf8') });
@@ -374,12 +428,8 @@ test('indice rotto sulla riga dell\'immagine: la conferma conta il file e l\'imm
     expect(await confirmText(page)).toContain('File dentro l’archivio che non si leggono: 1.');
     expect(await confirmText(page)).toContain('Immagini che non si leggono: 1.');
     await clickConfirm(page, 'ok');
-    await expect.poll(() => {
-      try { return (JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8')).clipboardHistory || []).length; }
-      catch (_) { return 0; }
-    }, { timeout: 10000 }).toBe(1);
-    const stored = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
-    expect(stored.clipboardHistory[0].dataUrl).toBeNull();
+    await expect.poll(() => appuntiSuDisco(userData).length, { timeout: 10000 }).toBe(1);
+    expect(appuntiSuDisco(userData)[0].dataUrl).toBeNull();
   } finally {
     try { await app.close(); } catch (_) {}
     rmSync(userData, { recursive: true, force: true });

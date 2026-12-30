@@ -25,7 +25,7 @@ password — la sicurezza è un requisito di design, non un'aggiunta successiva.
 
 - **L'accesso è facoltativo.** Filo funziona anche senza account: crea da sé
   un'identità anonima per la tua installazione, ed è su quella che poggiano
-  crediti e portafoglio. Se vuoi, puoi accedere con Google: non creiamo né
+  il tuo posto e la sua chiave. Se vuoi, puoi accedere con Google: non creiamo né
   conserviamo password, e 2FA e recupero li gestisce Google (§1).
 - **Le tue credenziali restano sul tuo dispositivo**, cifrate dal sistema
   operativo: l'accesso Google, l'identità anonima e la chiave personale dei
@@ -46,11 +46,10 @@ password — la sicurezza è un requisito di design, non un'aggiunta successiva.
   (`src/pages/dashboard/dashboard.js`). L'elenco intero sta nel documento
   sulla privacy (`transparency/privacy.md`, «Gli altri servizi»).
 - **Il server di Filo riceve** i feedback che mandi, l'identità anonima
-  dell'installazione, il portafoglio dei crediti con una riga per ogni
-  chiamata ai modelli (funzione, modello, token e costo, senza il testo), i
-  voti della bacheca, il nome del sito su cui usi l'Aiuto e, se partecipi al
-  red team, i tuoi tentativi. Se accedi con Google, anche email, nome e quanto
-  usi ogni funzione (§6).
+  dell'installazione con il suo posto (pseudonimo e quanto spende in una
+  settimana, mai per cosa), i voti della bacheca, il nome del sito su cui usi
+  l'Aiuto e, se partecipi al red team, i tuoi tentativi. Se accedi con Google,
+  il servizio di accesso tiene email e nome (§6).
 - **I feedback che invii** (testo, indirizzo della pagina, allegati) partono
   cifrati per l'owner del progetto. Li leggono lui, gli agenti che lavorano
   la segnalazione e i giudici automatici, cioè dei modelli che la
@@ -71,12 +70,12 @@ password — la sicurezza è un requisito di design, non un'aggiunta successiva.
 
 Per usare Filo non serve un account. Al primo bisogno Filo crea da sé
 un'**identità anonima per la tua installazione**: un account Firebase senza
-email né password, su cui poggiano crediti e portafoglio
+email né password, su cui poggiano il tuo posto e la sua chiave
 (`src/main/auth/anon-auth.js`).
 
 L'accesso con **"Accedi con Google"** (Google OAuth 2.0) è facoltativo. Se lo
 fai, Filo collega l'account Google all'identità della tua installazione, così
-crediti e portafoglio restano dove sono. Se quell'account è già collegato a
+posto e chiave restano dove sono. Se quell'account è già collegato a
 un'altra installazione, per esempio su un secondo computer, l'accesso riesce
 lo stesso, ma le due installazioni restano due identità distinte
 (`src/main/auth/google-auth.js`).
@@ -246,8 +245,8 @@ con una chiave che apre solo l'owner del progetto; se la cifratura non è
 disponibile, il feedback non parte (`src/shared/feedback.js`, `submit`).
 Accanto viaggiano l'impronta dell'identificativo (`clientIdHash`), che serve a
 riconoscere i tuoi feedback senza decifrarli, e, se questa copia di Filo ha un
-portafoglio, il suo pseudonimo, che serve a darti il premio per la
-segnalazione. Restano in chiaro anche il titolo breve, il titolo della
+posto, il suo pseudonimo, che lega la segnalazione al posto senza dire chi
+sei. Restano in chiaro anche il titolo breve, il titolo della
 pagina, lo user agent e i nomi dei file allegati. "In chiaro" vuol dire non
 cifrato, non pubblico: chi può leggere il documento lo dicono le regole del
 §7.
@@ -256,7 +255,7 @@ Questi dati vengono salvati su Google Firebase (Firestore + Storage) e ci
 servono solo per correggere bug e migliorare l'app. Oltre alle persone il
 testo lo leggono i **giudici automatici**, modelli scelti fra quelli ammessi
 dalla politica sui modelli, che decidono se un feedback è legittimo, spam o un
-attacco (`FEEDBACK-STATES.md`, `filo-model-policy.md`), e gli **agenti** che
+attacco (`FEEDBACK-STATES.md`, `transparency/models.md`), e gli **agenti** che
 lavorano la segnalazione. **Non includere in un feedback dati che non vuoi
 condividere.**
 
@@ -270,18 +269,17 @@ problemi» (`src/shared/autoFeedback.js`).
 
 I feedback non sono l'unica cosa che arriva al server. Ci sono anche:
 
-- l'**identità anonima** dell'installazione (§1) e, se usi i crediti, il
-  **portafoglio**, con una riga per ogni chiamata ai modelli fatta con la
-  chiave personale: funzione, modello, chi l'ha servita, token e costo, senza
-  il testo della richiesta né della risposta
-  (`src/main/services/handlers/wallet.js`, regole `wallet-usage` in
+- l'**identità anonima** dell'installazione (§1) e il suo **posto**:
+  pseudonimo, impronta della chiave e quanto spende in una settimana, mai per
+  cosa (`src/main/services/handlers/wallet.js`, regole `wallet-accounts` in
   `firestore.rules`);
 - i **voti** e le richieste di riapertura che lasci sulla bacheca
-  (`firestore.rules`, `feedback-public`);
+  (`firestore.rules`, `feedback-public`; la riapertura passa dal server, nella
+  funzione `bachecaRiapri`);
 - se partecipi al **red team**, i tuoi tentativi
   (`src/main/services/handlers/redteam.js`);
-- se accedi con Google, **email e nome** dell'account e quanto usi ogni
-  funzione (`src/main/services/handlers/credits.js`);
+- se accedi con Google, **email e nome** dell'account, che restano nel
+  servizio di accesso di Firebase (`src/main/auth/google-auth.js`);
 - quando usi l'Aiuto, il **nome del sito** di cui chiede i percorsi (§8,
   `src/shared/paths.js`).
 
@@ -312,18 +310,24 @@ Le regole (Firebase Security Rules) dicono:
   vecchio link non apre più niente.
 - Quello che tutti possono vedere è la **bacheca dei miglioramenti**, e sono
   solo i campi pensati per stare lì: il titolo breve di un problema già
-  risolto, il suo numero, le date, lo stato, la versione in cui è uscito, la
-  frase scritta per chi l'aveva segnalato, il premio, i voti e le richieste di
-  riapertura. Non il testo, non l'indirizzo della pagina, non gli screenshot,
-  non le note di lavorazione. Quei campi vivono in una raccolta separata, una
+  risolto, il testo della segnalazione riscritto dal server alla chiusura
+  senza email, nomi e altri dati che identificano qualcuno e con gli errori
+  corretti, il suo numero, le date, lo
+  stato, la versione in cui è uscito, la frase scritta per chi l'aveva
+  segnalato, il premio, i voti e le richieste di riapertura. Non il testo
+  com'è arrivato, non l'indirizzo della pagina, non gli screenshot, non le
+  note di lavorazione. Quei campi vivono in una raccolta separata, una
   vetrina che riempie chi gestisce i feedback. La raccolta vera resta chiusa.
 - **Gli amministratori** (un elenco ristretto di email autorizzate) possono
   **gestire** i feedback: cambiarne lo stato, la priorità, le note, o
   cancellarli. Gli agenti autorizzati possono solo farli avanzare di stato e
   scriverci le note di lavorazione: niente priorità, niente archivio, niente
-  cancellazioni. Un utente qualunque, su un feedback altrui, può solo
-  aggiungere il proprio voto o chiedere che un problema risolto venga
-  riaperto; lo stato lo cambia solo chi gestisce i feedback.
+  cancellazioni. Chi ha il suo posto in Filo, su un feedback altrui, può solo
+  aggiungere il proprio voto, con un peso uguale per tutti, o chiedere che un
+  problema risolto venga riaperto: la richiesta la scrive il server, insieme
+  alla segnalazione collegata, con un tetto al giorno per posto. Un
+  account anonimo senza posto non scrive niente sulla bacheca (può solo
+  ritirare un voto che porta il suo nome); lo stato lo cambia solo chi gestisce i feedback.
 - La lista degli amministratori è una raccolta dedicata sul server: per
   aggiungere un collaboratore basta aggiungere la sua email, senza modificare
   il codice dell'app.
@@ -374,9 +378,12 @@ server, l'app la riceve e la conserva cifrata come le credenziali di accesso
 ### Le regole cambiano solo quando le pubblichi
 
 Se le regole sono l'unico confine, il confine si sposta quando le regole
-arrivano sul progetto Firebase, non quando il file cambia nel repo. Nessun
-automatismo le pubblica: si fa a mano, da main allineato a origin/main (la
-guardia rifiuta un ramo o una modifica non fusa), con
+arrivano sul progetto Firebase, non quando il file cambia nel repo. Le
+pubblica GitHub (regole.yml di filo-security) subito dopo ogni fusione su main
+che le tocca: il server lo accende, rimanda il segnale se dopo un'ora non sono
+uscite, e alle sei ore apre l'allarme in Gestione; l'orario della corsa fa da
+rete. A mano resta il rimedio, da main allineato a origin/main (la guardia
+rifiuta un ramo o una modifica non fusa):
 
 ```bash
 npm run regole:pubblica    # regole e indici di Firestore, regole dello storage, pagina delle approvazioni
@@ -532,7 +539,7 @@ Il contratto della callable, per chi la implementa nel backend:
 - accetta anche richieste **senza login**, così il mittente resta anonimo.
   L'identità arriva come `Authorization: Bearer <ID token>` e c'è sempre: è
   quella dell'installazione, l'account anonimo che Filo si crea da sé (lo
-  stesso di crediti e portafoglio), non il login Google, che è opzionale. Il
+  stesso del tuo posto), non il login Google, che è opzionale. Il
   server la verifica. Se per un guasto non arrivasse, restano il `clientId`
   della richiesta e l'IP, ma sono ripieghi: il primo se lo dichiara il
   mittente, il secondo cambia da solo;

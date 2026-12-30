@@ -29,12 +29,12 @@ async function setKeys(obj) {
   try { await chrome.storage.local.set(obj); return true; } catch (_) { return false; }
 }
 
-// Collezione assente: si torna vuoto e NON si sintetizza un file bianco, che dopo il merge
+// Collezione assente o senza file: si torna vuoto e NON si sintetizza un file bianco, che dopo il merge
 // comparirebbe come file fantasma accanto ai documenti veri. Lo crea l'editor all'apertura.
 async function loadCollection() {
   const Store = STORE();
   const raw = await getKey(COLLECTION_KEY, null);
-  if (raw && Array.isArray(raw.files)) return Store.migrateToCollection({ collection: raw });
+  if (raw && Array.isArray(raw.files) && raw.files.length) return Store.migrateToCollection({ collection: raw });
   return { version: Store.COLLECTION_VERSION, activeId: null, files: [] };
 }
 
@@ -168,4 +168,22 @@ async function recenti() {
   } catch (_) { return { ok: false, totale: 0, file: [] }; }
 }
 
-module.exports = { writeNote, migrateNotesToEditor, listFileSummaries, readFile, notesCorpusText, recenti };
+// Chi mostra i documenti li segue anche senza cambiare scheda (#2820: la home rimasta davanti mentre l'editor nato dal
+// campo salvava). Un annuncio per raffica di salvataggi: chi lo riceve rilegge, e trova anche quelli arrivati dopo.
+// L'incognito salva solo in memoria, senza onChanged (#2820.1): lo si vede dalle scritture, e ogni lato sente solo i suoi.
+const ANNUNCIO_MS = 250;
+let seguito = null;
+function seguiCambi(annuncia, storage = globalThis.chrome.storage, disco = require('../shim/storage')) {
+  if (seguito) return;
+  const timer = { normale: null, incognito: null };
+  const segna = (incognito) => {
+    const lato = incognito ? 'incognito' : 'normale';
+    if (timer[lato]) return;
+    timer[lato] = setTimeout(() => { timer[lato] = null; try { annuncia(incognito); } catch (_) {} }, ANNUNCIO_MS);
+  };
+  seguito = (changes) => { if (changes && changes[COLLECTION_KEY]) segna(false); };
+  storage.onChanged.addListener(seguito);
+  disco.onScrittura((changes, { incognito } = {}) => { if (incognito && changes && changes[COLLECTION_KEY]) segna(true); });
+}
+
+module.exports = { writeNote, migrateNotesToEditor, listFileSummaries, readFile, notesCorpusText, recenti, seguiCambi };

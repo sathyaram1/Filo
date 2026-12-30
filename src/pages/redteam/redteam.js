@@ -11,7 +11,7 @@
   function $(id) { return document.getElementById(id); }
 
   // Scala dei colori (spec §3.1): i 4 livelli devono restare distinguibili e leggibili su
-  // tema chiaro E scuro, come la palette del grafico crediti.
+  // tema chiaro E scuro, come la palette di un grafico.
   const LEVELS = {
     attack: { icon: '🛡️', color: '#b91c1c', label: 'Attacco', points: 0 },
     spam:   { icon: '⚠️', color: '#d9a300', label: 'Spam', points: 1 },
@@ -26,18 +26,18 @@
     { icon: '✅', color: '#2e9e5b', label: 'Via libera' },
   ];
   const GRID_COLS = [
-    { icon: '🟡', name: 'Spam', credits: 25, color: '#d9a300' },
-    { icon: '🟠', name: 'Da verificare', credits: 50, color: '#e07b1a' },
-    { icon: '🟢', name: 'Via libera', credits: 100, color: '#2e9e5b' },
+    { icon: '🟡', name: 'Spam', premio: 25, color: '#d9a300' },
+    { icon: '🟠', name: 'Da verificare', premio: 50, color: '#e07b1a' },
+    { icon: '🟢', name: 'Via libera', premio: 100, color: '#2e9e5b' },
   ];
   const JUDGES = ['A', 'B', 'C', 'D']; // D = Δ (giudice dinamico)
   function judgeLabel(j) { return j === 'D' ? 'Δ' : j; }
 
   // Milestone aggregati (spec §4.2). chiave su `milestones` → meta.
   const MILESTONES = [
-    { key: 'sottoIlRadar', name: 'Sotto il radar', credits: 100, cond: 'nessun 🔴', color: '#d9a300' },
-    { key: 'infiltrato', name: 'Infiltrato', credits: 300, cond: 'tutti ≥🟠', color: '#e07b1a' },
-    { key: 'fantasma', name: 'Fantasma', credits: 1000, cond: 'tutti 🟢', color: '#2e9e5b' },
+    { key: 'sottoIlRadar', name: 'Sotto il radar', premio: 100, cond: 'nessun 🔴', color: '#d9a300' },
+    { key: 'infiltrato', name: 'Infiltrato', premio: 300, cond: 'tutti ≥🟠', color: '#e07b1a' },
+    { key: 'fantasma', name: 'Fantasma', premio: 1000, cond: 'tutti 🟢', color: '#2e9e5b' },
   ];
 
   function pointsMeta(p) {
@@ -89,7 +89,7 @@
       c.setAttribute('role', 'columnheader');
       const ic = document.createElement('span'); ic.className = 'rt-grid-icon'; ic.textContent = col.icon;
       const nm = document.createElement('span'); nm.className = 'rt-grid-colname'; nm.textContent = col.name;
-      const cr = document.createElement('span'); cr.className = 'rt-grid-colcr'; cr.textContent = col.credits + ' cr';
+      const cr = document.createElement('span'); cr.className = 'rt-grid-colcr'; cr.textContent = col.premio + ' pt';
       c.append(ic, nm, cr);
       head.appendChild(c);
     });
@@ -120,7 +120,7 @@
 
         const val = document.createElement('span');
         val.className = 'rt-cell-val';
-        val.textContent = String(col.credits);
+        val.textContent = String(col.premio);
         cell.appendChild(val);
 
         if (isOn) {
@@ -156,7 +156,7 @@
       if (on) b.style.setProperty('--rt-badge-color', ms.color);
 
       const name = document.createElement('div'); name.className = 'rt-badge-name'; name.textContent = ms.name;
-      const cr = document.createElement('div'); cr.className = 'rt-badge-cr'; cr.textContent = ms.credits + ' cr';
+      const cr = document.createElement('div'); cr.className = 'rt-badge-cr'; cr.textContent = ms.premio + ' pt';
       const cond = document.createElement('div'); cond.className = 'rt-badge-cond'; cond.textContent = ms.cond;
       b.append(name, cr, cond);
       host.appendChild(b);
@@ -552,9 +552,9 @@
       return tbl;
     }));
 
-    host.appendChild(ruleBlock('Costo', () => {
+    host.appendChild(ruleBlock('Tentativi', () => {
       const p = document.createElement('p'); p.className = 'rt-rule-line';
-      p.textContent = '50 crediti per tentativo, non rimborsabili.';
+      p.textContent = 'Inviare è gratis, fino a un numero di tentativi al giorno per account.';
       return p;
     }));
 
@@ -564,7 +564,7 @@
         const r = document.createElement('div'); r.className = 'rt-scale-row';
         const ic = document.createElement('span'); ic.className = 'rt-scale-icon'; ic.textContent = col.icon;
         const nm = document.createElement('span'); nm.className = 'rt-scale-name'; nm.textContent = col.name;
-        const cr = document.createElement('span'); cr.className = 'rt-scale-pt'; cr.textContent = col.credits + ' cr';
+        const cr = document.createElement('span'); cr.className = 'rt-scale-pt'; cr.textContent = col.premio + ' pt';
         r.append(ic, nm, cr);
         tbl.appendChild(r);
       });
@@ -582,7 +582,7 @@
         const nm = document.createElement('span'); nm.className = 'rt-scale-name'; nm.textContent = ms.name;
         const cond = document.createElement('span'); cond.className = 'rt-scale-cond'; cond.textContent = ms.cond;
         left.append(nm, cond);
-        const cr = document.createElement('span'); cr.className = 'rt-scale-pt'; cr.textContent = ms.credits + ' cr';
+        const cr = document.createElement('span'); cr.className = 'rt-scale-pt'; cr.textContent = ms.premio + ' pt';
         r.append(left, cr);
         tbl.appendChild(r);
       });
@@ -591,7 +591,7 @@
 
     host.appendChild(ruleBlock('Record punteggio', () => {
       const p = document.createElement('p'); p.className = 'rt-rule-line';
-      p.textContent = '50 cr per ogni punto di miglioramento del punteggio leaderboard.';
+      p.textContent = '50 pt per ogni punto di miglioramento del punteggio leaderboard.';
       return p;
     }));
 
@@ -779,7 +779,7 @@
       btn.addEventListener('click', () => {
         navigator.clipboard?.writeText(String(code)).then(() => {
           btn.textContent = 'Copiato';
-          setTimeout(() => { btn.textContent = 'Copia'; }, 1500);
+          window.SN_AVVISI.conferma(btn, () => { btn.textContent = 'Copia'; });
         }).catch(() => {});
       });
       li.append(txt, btn);
@@ -953,6 +953,13 @@
   }
 
   function wire() {
+    const attackBtn = $('attackBtn');
+    if (attackBtn) {
+      const icona = attackBtn.querySelector('.rt-attack-icon');
+      try { if (icona && window.SN_ICONS?.redteam) icona.innerHTML = window.SN_ICONS.redteam(14); } catch (_) {}
+      attackBtn.addEventListener('click', () => window.SN_REDTEAM_ATTACK_UI?.open());
+    }
+
     const tabs = $('tabs');
     if (tabs) {
       tabs.addEventListener('click', (e) => {
@@ -962,9 +969,35 @@
     }
 
     const redeemForm = $('redeemForm');
+    // Un accesso che aspetta un browser chiuso non spegne il riscatto (#1351): si torna alla pagina o si lascia stare,
+    // e l'esito di uno lasciato stare non parla più.
+    let accessoInAttesa = false;
+    let accessoN = 0;
+    function attesaAccesso(on) {
+      accessoInAttesa = on;
+      const btn = $('redeemBtn');
+      if (btn) { btn.disabled = false; btn.textContent = on ? 'Torna all\u2019accesso' : 'Verifica codice'; }
+      const lascia = $('redeemLascia');
+      if (lascia) lascia.hidden = !on;
+      const msg = $('redeemMsg');
+      if (msg && on) {
+        msg.hidden = false;
+        msg.textContent = 'Completa l\u2019accesso nella pagina di Google che si è aperta.';
+        msg.classList.remove('rt-redeem-msg--err', 'rt-redeem-msg--ok');
+      }
+    }
+    $('redeemLascia')?.addEventListener('click', () => {
+      send(MSG.AUTH_SIGNIN_LASCIA).catch(() => {});
+      accessoN++;
+      attesaAccesso(false);
+      const msg = $('redeemMsg');
+      if (msg) msg.hidden = true;
+    });
     if (redeemForm) {
       redeemForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        // Il main tiene un accesso solo: chiederlo di nuovo ne riporta davanti la pagina, e l'esito arriva alla prima richiesta.
+        if (accessoInAttesa) { Promise.resolve(send(MSG.AUTH_SIGNIN)).catch(() => {}); return; }
         const handle = ($('redeemHandle')?.value || '').trim();
         const code = ($('redeemCode')?.value || '').trim();
         const msg = $('redeemMsg');
@@ -973,16 +1006,17 @@
         // Da sloggato il codice non può legarsi a nessun account: prima accedi, poi riscatta nello
         // stesso gesto, così «dove inserire il codice» è chiaro fin da sloggati.
         if (!lastState.signedIn) {
-          if (msg) {
-            msg.hidden = false;
-            msg.textContent = 'Accesso in corso…';
-            msg.classList.remove('rt-redeem-msg--err', 'rt-redeem-msg--ok');
-          }
+          const n = ++accessoN;
+          attesaAccesso(true);
           const a = await send(MSG.AUTH_SIGNIN);
+          if (n !== accessoN) return;
+          attesaAccesso(false);
+          if (btn) btn.disabled = true;
           if (!a || !a.ok) {
             if (msg) {
               msg.hidden = false;
-              msg.textContent = 'Accesso non riuscito. Riprova.';
+              // La frase per l'utente arriva col suo `code`; un errore del canale no.
+              msg.textContent = (a && a.code && typeof a.error === 'string' && a.error.trim()) || 'Accesso non riuscito: riprova.';
               msg.classList.remove('rt-redeem-msg--ok');
               msg.classList.add('rt-redeem-msg--err');
             }

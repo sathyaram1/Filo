@@ -8,9 +8,11 @@ import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import {
   supportoDelGiro, aiutiFuoriDalGiro, proveCheDipendono, casiDalReport, casiSpenti, testoCasiSpenti, controllaCasiDellaPulizia,
   controllaProveTolte, controllaPulizia, puliziaDelPass, PREFISSO_RIPRISTINO, numeriDelTitolo, casiToltiNonMessi,
+  motivoRiparata, esitoRiparazione, proveRiparateNelGiro, testoRiparatePerChiVerifica,
 } from '../../scripts/lib/prove-tolte.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -49,7 +51,8 @@ const caso = (titolo, ...k) => `test('${titolo}', () => {\n${k.map((x) => `  ver
 const banco = (...k) => `export const banco = {\n${k.map((x) => `  ${x}: 'stato-${x}.txt',\n`).join('')}};\n`;
 const prova = (...casi) => `import { banco } from './helpers/banco.mjs';\n${casi.join('')}`;
 
-function giro(files, { ramo = 'worker/746' } = {}) {
+// `main` e `lavoro`: i file su main e quelli che il ramo ha cambiato prima della critica (senza, il ramo non ha main).
+function giro(files, { ramo = 'worker/746', main = null, lavoro = {} } = {}) {
   const dir = cartellaTemporanea('prove-casi-');
   const g = (...a) => execFileSync('git', ['-c', 'core.autocrlf=false', ...a], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   const scrivi = (f, t) => { mkdirSync(dirname(resolve(dir, f)), { recursive: true }); writeFileSync(resolve(dir, f), t); };
@@ -60,7 +63,13 @@ function giro(files, { ramo = 'worker/746' } = {}) {
   scrivi('bin/npx', `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/npx.mjs" "$@"\n`);
   scrivi('bin/npx.cmd', `@"${process.execPath}" "%~dp0npx.mjs" %*\r\n`);
   chmodSync(resolve(dir, 'bin', 'npx'), 0o755);
-  g('add', '-A'); g('commit', '-qm', 'avvio della verifica');
+  for (const [f, t] of Object.entries(main || {})) scrivi(f, t);
+  g('add', '-A'); g('commit', '-qm', main ? 'main' : 'avvio della verifica');
+  if (main) {
+    g('branch', 'main');
+    for (const [f, t] of Object.entries(lavoro)) scrivi(f, t);
+    g('add', '-A'); g('commit', '-q', '--allow-empty', '-m', 'lavoro del ramo');
+  }
   const avvio = g('rev-parse', 'HEAD');
   for (const [f, t] of Object.entries(files)) scrivi(f, t);
   g('add', '-A'); g('commit', '-qm', 'critica');
@@ -248,6 +257,43 @@ test('un aiuto comune fuori dal giro indebolito da chi corregge: la prova si ril
   }
 });
 
+test('#2546 uno strumento sotto tests/ che il ramo stava già correggendo è il lavoro: la prova del giro gira su quello nuovo', () => {
+  const STRUMENTO = 'tests/agent/strumento.mjs';
+  const COMUNE = 'tests/helpers/banco-comune.mjs';
+  const R1 = `${CARTELLA}/giro1-r1-a.spec.mjs`;
+  const t = giro({
+    [R1]: `import { banco } from '../../agent/strumento.mjs';\n${caso('caso a', 'a')}`,
+    [`${CARTELLA}/giro1-r2-b.spec.mjs`]: `import { banco } from '../../helpers/banco-comune.mjs';\n${caso('caso b', 'b')}`,
+  }, {
+    main: { [STRUMENTO]: banco('a'), [COMUNE]: banco('b'), 'stato-a.txt': 'rotto\n', 'stato-b.txt': 'rotto\n' },
+    lavoro: { [STRUMENTO]: banco('a', 'z') },
+  });
+  const log = [];
+  const controlla = () => controllaProveTolte({ shaPrima: t.critica, root: t.dir, lancia: t.lancia, prepara: preparaFinto, log: (m) => log.push(m) });
+  try {
+    t.scrivi(STRUMENTO, "export const banco = {\n  a: 'stato-nuovo.txt',\n};\n");
+    t.scrivi('stato-nuovo.txt', 'corretto\n');
+    t.commit('correzione dello strumento');
+    assert.deepEqual(controlla(), { ferma: false, testo: '' }, 'lo strumento corretto è il lavoro: non si rimette com\'era');
+    assert.deepEqual(t.visti, []);
+    t.g('rm', '-q', R1);
+    t.commit('tolta la prova del rilievo, chiusa da una prova durevole');
+    assert.deepEqual(controlla(), { ferma: false, testo: '' }, 'com\'era, sullo strumento nuovo, la prova tolta è verde');
+    assert.deepEqual(nomi(t.visti), ['giro1-r1-a.spec.mjs']);
+    assert.match(log.join('\n'), /sono il suo lavoro: tests\/agent\/strumento\.mjs/);
+    assert.doesNotMatch(log.join('\n'), /copia del ramo a parte/);
+    // Un aiuto che il ramo non aveva toccato prima della critica resta un aiuto, anche con main.
+    t.scrivi(COMUNE, banco());
+    t.commit('correzione che indebolisce l\'aiuto comune invece del codice');
+    const e = controlla();
+    assert.equal(e.ferma, true, 'con l\'aiuto com\'era la prova di b è ancora rossa');
+    assert.match(e.testo, /giro1-r2-b\.spec\.mjs \(usa tests\/helpers\/banco-comune\.mjs\)/);
+    assert.doesNotMatch(e.testo, /strumento\.mjs/);
+  } finally {
+    togliCartella(t.dir);
+  }
+});
+
 test('la configurazione di Playwright cambiata da chi corregge: tutte le prove del giro si rilanciano con quella di prima', () => {
   const CONFIG = 'playwright.config.js';
   const t = giro({
@@ -332,7 +378,8 @@ test('la pulizia che toglie da un aiuto condiviso la riga di un rilievo da corre
     const sha = giusta.commit('pulizia: la prova di b e la sua riga nell\'aiuto');
     assert.deepEqual(controllaCasiDellaPulizia({ shaCritica: giusta.critica, sha, root: giusta.dir, lancia: giusta.lancia, prepara: preparaFinto, log: () => {} }),
       { ferma: false, testo: '' });
-    assert.deepEqual(nomi(giusta.visti), ['giro1-r1-a.spec.mjs'], 'rossa dopo la pulizia: com\'era non serve rilanciarla');
+    // Anche rossa dopo la pulizia si rilancia com'era: un caso rosso tolto non spegne la prova (#746.1).
+    assert.deepEqual(nomi(giusta.visti), ['giro1-r1-a.spec.mjs', 'giro1-r1-a.spec.mjs']);
   } finally {
     togliCartella(giusta.dir);
   }
@@ -445,7 +492,7 @@ test('dopo una pulizia che toglie righe da un aiuto, la consegna rilancia le pro
 
 test('le due pulizie, locale e routine, rilanciano le prove toccate prima di registrare', () => {
   const locale = readFileSync(resolve(ROOT, 'scripts', 'verify-local.mjs'), 'utf8');
-  const routine = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
+  const routine = sorgenteDispatch(ROOT);
   assert.match(locale, /controllaCasiDellaPulizia\(\{ shaCritica: controllo\.prima \|\| aperto\.pending\.sha, sha: controllo\.sha, root: ROOT/);
   assert.match(routine, /controllaCasiDellaPulizia\(\{\s*shaCritica: controllo\.prima \|\| st\.verifierSha, sha: controllo\.sha, root: ROOT/);
   // Dopo le correzioni la pulizia si confronta col commit prima di lei, e anche un caso verde da correggere non esce (#747).
@@ -501,7 +548,7 @@ test('verify-local pulizia respinge allo stesso modo la pulizia che spegne il ca
   }, { ramo });
   const r = withCritique(withRequest({}, ramo, { request: 'richiesta di prova', sha: t.avvio }), ramo, {
     critique: 'Provato il giro, riassunto.\n[2i] la cosa a non funziona.\n[1i?] scelta di gusto sulla b.\n[1i] la cosa c non funziona.',
-    sha: t.critica, caps: { cap3: 2, cap2: 2, cap1: 1, cap0: 0 },
+    sha: t.critica, caps: { cap3: 2, cap2: 2, cap1: 1 },
   });
   assert.equal(r.outcome, 'fix', r.reason);
   mkdirSync(resolve(t.dir, '.claude'), { recursive: true });
@@ -604,7 +651,7 @@ test('#747 dispatch: la consegna manda alla pulizia la prova dimenticata, e la p
     t.scrivi('stato-a.txt', 'corretto\n');
     t.g('rm', '-q', bis);
     t.commit('correzione, e via anche il bis');
-    const no = await esegui('dispatch.mjs', ['--record-fixed', 'fid-747', REPORT], env, t.dir);
+    const no = await esegui('dispatch.mjs', ['--record-fixed', 'fid-747', REPORT, '--motivo', 'ripresa'], env, t.dir);
     assert.equal(no.code, 1, no.testo);
     assert.match(no.testo, /giro1-r2-bis\.spec\.mjs \(r2\)/);
     assert.match(no.testo, /node scripts\/dispatch\.mjs --record-pulizia fid-747/);
@@ -623,9 +670,124 @@ test('#747 dispatch: la consegna manda alla pulizia la prova dimenticata, e la p
     assert.equal(leggi().puliziaSha, prima, 'la base della consegna non si sposta');
     assert.deepEqual(leggi().pulizieDopo, [dopo]);
 
-    const si = await esegui('dispatch.mjs', ['--record-fixed', 'fid-747', REPORT], env, t.dir);
+    const si = await esegui('dispatch.mjs', ['--record-fixed', 'fid-747', REPORT, '--motivo', 'ripresa'], env, t.dir);
     assert.equal(si.code, 3, `superato il controllo, la consegna arriva al server (che qui è giù): ${si.testo}`);
     assert.doesNotMatch(si.testo, /Consegna respinta/);
+  } finally {
+    togliCartella(t.dir);
+  }
+});
+
+// ─── #2838: una prova del giro con un difetto suo si ripara al suo posto, senza riaprire la porta di #679 ───
+
+// La prova di #2798.1: il caso controlla il codice (`a`) e, per una corsa sua, anche `corsa`, rossa su ogni codice.
+const RIPARATA = `${CARTELLA}/giro1-r1-premere-una-voce.spec.mjs`;
+const SEGNO = '// prova riparata: l ascoltatore del clic si registrava dopo il clic\n';
+const conCorsa = () => giro({
+  [RIPARATA]: prova(caso('r1 premere una voce', 'a', 'corsa')),
+  [AIUTO]: banco('a', 'corsa'), 'stato-a.txt': 'rotto\n', 'stato-corsa.txt': 'rotto\n',
+});
+const controlla = (t, log = () => {}) => controllaProveTolte({ shaPrima: t.critica, root: t.dir, lancia: t.lancia, prepara: preparaFinto, log });
+
+test('la riga della prova riparata si legge col suo perché, e senza perché non vale', () => {
+  assert.equal(motivoRiparata(`import x from 'y';\n${SEGNO}test('a', () => {});`), 'l ascoltatore del clic si registrava dopo il clic');
+  assert.equal(motivoRiparata('  //prova riparata:   attesa sbagliata  \r\n'), 'attesa sbagliata');
+  for (const no of ['', '// prova riparata:', '// prova riparata:   \n', "const s = 'prova riparata: no';", null]) assert.equal(motivoRiparata(no), '');
+});
+
+test('una prova riparata deve passare sul codice nuovo e restare rossa sugli stessi casi su quello della critica', () => {
+  const e = (casi) => ({ rossa: Object.values(casi).includes(false), casi });
+  const buona = { motivo: 'corsa', nuovaDopo: e({ 'g › a': true }), vecchiaPrima: e({ 'g › a': false, b: true }), nuovaPrima: e({ a: false, b: true }) };
+  assert.equal(esitoRiparazione(buona), '', 'il caso si ritrova dal suo titolo anche fuori dal describe');
+  assert.match(esitoRiparazione({ ...buona, motivo: '' }), /non porta la riga/);
+  assert.match(esitoRiparazione({ ...buona, nuovaDopo: e({ 'g › a': false }) }), /rossa anche sul codice nuovo/);
+  assert.match(esitoRiparazione({ ...buona, nuovaPrima: e({ 'g › a': true, b: false }) }), /non è più rossa su «g › a»/);
+  assert.match(esitoRiparazione({ ...buona, nuovaPrima: e({ 'altro titolo': false }) }), /non è più rossa su «g › a»/, 'un titolo cambiato non si ritrova');
+  assert.match(esitoRiparazione({ ...buona, vecchiaPrima: e({ a: true }) }), /non riproduceva un rilievo/);
+  assert.match(esitoRiparazione({ ...buona, nuovaPrima: { rossa: true, casi: null } }), /esito di ogni caso/);
+});
+
+test('#2798.1: la prova del giro con la corsa, riparata e dichiarata, passa la consegna; senza la riga no', () => {
+  const t = conCorsa();
+  try {
+    t.scrivi('stato-a.txt', 'corretto\n');
+    t.scrivi(RIPARATA, prova(caso('r1 premere una voce', 'a')));
+    t.commit('correzione, e la corsa tolta dalla prova');
+    const senza = controlla(t);
+    assert.equal(senza.ferma, true, 'senza la riga resta il rifiuto di sempre');
+    assert.match(senza.testo, /si\s+ripara al suo posto/);
+    assert.match(senza.testo, /giro1-r1-premere-una-voce\.spec\.mjs: non porta la riga «\/\/ prova riparata:/);
+    assert.equal(t.visti.length, 1, 'senza la riga non si prova altro');
+    assert.deepEqual(proveRiparateNelGiro('#746', t.dir), []);
+
+    t.scrivi(RIPARATA, SEGNO + prova(caso('r1 premere una voce', 'a')));
+    t.commit('la riparazione dichiarata');
+    t.visti.length = 0;
+    const log = [];
+    const si = controlla(t, (m) => log.push(m));
+    assert.equal(si.ferma, false, si.testo);
+    assert.match(si.testo, /è riparata/);
+    assert.match(si.testo, /giro1-r1-premere-una-voce\.spec\.mjs: l ascoltatore del clic/);
+    assert.equal(t.visti.length, 4, 'com\'era sul codice nuovo, com\'è sul nuovo, com\'era e com\'è su quello della critica');
+    assert.ok(log.some((m) => /sul codice della critica, come sono adesso/.test(m)));
+    assert.deepEqual(t.g('worktree', 'list').split('\n').length, 1, 'le copie del codice della critica se ne vanno');
+
+    const lista = proveRiparateNelGiro('#746', t.dir);
+    assert.deepEqual(lista, [{ prova: RIPARATA, motivo: 'l ascoltatore del clic si registrava dopo il clic' }]);
+    const nota = testoRiparatePerChiVerifica(lista);
+    assert.match(nota, /## Prove del giro riparate da chi ha corretto/);
+    assert.match(nota, /git log -p -- <file>/);
+    assert.match(nota, /togli la riga «\/\/ prova riparata:»/);
+    assert.equal(testoRiparatePerChiVerifica([]), '');
+    for (const storto of ['', '#..', '#7/../746', null]) assert.deepEqual(proveRiparateNelGiro(storto, t.dir), []);
+  } finally {
+    togliCartella(t.dir);
+  }
+});
+
+test('#679: con la riga, una prova svuotata, rinominata o tolta insieme a una correzione finta respinge ancora', () => {
+  const t = conCorsa();
+  try {
+    t.scrivi(RIPARATA, SEGNO + prova(caso('r1 premere una voce')));
+    t.commit('correzione finta: la prova non controlla più niente');
+    const vuota = controlla(t);
+    assert.equal(vuota.ferma, true, 'verde anche sul codice della critica: non riproduce più il rilievo');
+    assert.match(vuota.testo, /non è più rossa su «r1 premere una voce»: non riproduce più il rilievo/);
+
+    t.scrivi('stato-a.txt', 'corretto\n');
+    t.scrivi(RIPARATA, SEGNO + prova(caso('un altro titolo', 'a')));
+    t.commit('correzione vera, ma il caso cambia titolo');
+    assert.match(controlla(t).testo, /non è più rossa su «r1 premere una voce»/, 'il caso rosso si riconosce dal titolo');
+
+    t.scrivi('stato-a.txt', 'rotto\n');
+    t.scrivi(RIPARATA, SEGNO + prova(caso('r1 premere una voce', 'a')));
+    t.commit('la prova riparata, il codice no');
+    const aperta = controlla(t);
+    assert.equal(aperta.ferma, true);
+    assert.match(aperta.testo, /rossa anche sul codice nuovo/);
+
+    t.scrivi('stato-a.txt', 'corretto\n');
+    t.g('rm', '-q', RIPARATA);
+    t.commit('correzione, e la prova rossa via');
+    const tolta = controlla(t);
+    assert.equal(tolta.ferma, true, 'una prova tolta non si ripara');
+    assert.match(tolta.testo, /è stata tolta: una prova del giro con un difetto si ripara al suo posto/);
+  } finally {
+    togliCartella(t.dir);
+  }
+});
+
+test('una prova riparata non passa grazie a un aiuto comune indebolito: sul codice nuovo l\'aiuto torna com\'era', () => {
+  const COMUNE = 'tests/helpers/comune.mjs';
+  const usaComune = (...k) => `import { banco } from '../../helpers/comune.mjs';\n${caso('r1 premere una voce', ...k)}`;
+  const t = giro({ [RIPARATA]: usaComune('a', 'corsa'), [COMUNE]: banco('a', 'corsa'), 'stato-a.txt': 'rotto\n', 'stato-corsa.txt': 'rotto\n' });
+  try {
+    t.scrivi(COMUNE, banco());
+    t.scrivi(RIPARATA, SEGNO + usaComune('a'));
+    t.commit('aiuto svuotato invece del codice, e la prova dichiarata riparata');
+    const e = controlla(t);
+    assert.equal(e.ferma, true, e.testo);
+    assert.match(e.testo, /giro1-r1-premere-una-voce\.spec\.mjs: com'è adesso è rossa anche sul codice nuovo/);
   } finally {
     togliCartella(t.dir);
   }

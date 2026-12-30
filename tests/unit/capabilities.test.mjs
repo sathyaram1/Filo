@@ -12,6 +12,9 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { nomiDiVoce, scritteDellInterfaccia, esisteNellInterfaccia } from '../helpers/vociDelManifesto.mjs';
+import { fileDeiLivelli } from '../helpers/sorgenteLivelli.mjs';
+import { fileDeiPrompt } from '../helpers/sorgentePrompt.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -26,6 +29,15 @@ test('si registra su globalThis con la sua API', () => {
     assert.equal(typeof CAP[fn], 'function', `manca ${fn}()`);
   }
   assert.ok(Array.isArray(CAP.CAPABILITIES) && CAP.CAPABILITIES.length > 0);
+});
+
+// #2372.2 — la ricerca nel filo è un tasto della colonna destra: chi la descrive a Filo non manda a un campo in cima.
+test('quello che Filo sa della ricerca nel filo la indica dal suo tasto, non da un campo in cima alla home', () => {
+  const VECCHIO = /campo «Cerca nel filo»|(?:dal|nel) campo in cima/;
+  for (const f of ['src/shared/capabilities.js', ...[...fileDeiLivelli(), ...fileDeiPrompt()].map((p) => `src/shared/${p}`), 'src/main/services/osservazioniPerModello.js']) {
+    assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), VECCHIO, f);
+  }
+  for (const id of ['archive', 'chat-archive', 'home-filo']) assert.match(CAP.get(id).invoke, /tasto «Cerca nel filo» fra le app della colonna destra/, id);
 });
 
 test('ogni voce ha i campi obbligatori e una categoria valida', () => {
@@ -49,7 +61,7 @@ test('gli id sono unici e stabili (kebab-case)', () => {
 });
 
 test('index() è compatto, get()/byCategory()/all() coerenti', () => {
-  const tutti = { redteam: true, bacheca: true, mazzi: true };
+  const tutti = { redteam: true, bacheca: true, mazzi: true, streaming: true };
   const idx = CAP.index(tutti);
   assert.equal(idx.length, CAP.CAPABILITIES.length);
   for (const e of idx) {
@@ -175,10 +187,8 @@ test('ogni handler MSG.FILO_* dell’assistente è coperto dal manifesto', () =>
   // ragione esplicita così la lista resta onesta.
   const INTERNAL = new Set([
     'FILO_GET_STATE', // assemblaggio dello stato (schede/cronologia) per il prompt dell'agente
-    // Compattazione forzata della memoria (#524): meccanica interna del sistema
-    // di memoria, che l'utente conosce già come "filo-memory". Non è una voce a
-    // sé: nessuno chiede "compatta le lezioni", chiede "ricordati questo".
-    'FILO_COMPACT_MEMORY',
+    // La home vista, per i contatori anonimi (#1467): non fa niente per l'utente.
+    'FILO_HOME_VISTA',
   ]);
 
   // Mappa handler → id della capacità che lo descrive nel manifesto. Più handler
@@ -188,13 +198,22 @@ test('ogni handler MSG.FILO_* dell’assistente è coperto dal manifesto', () =>
     FILO_CHAT_STOP: 'filo-assistant',
     // #1296 — il seguito scritto mentre Filo lavora.
     FILO_CHAT_SEGUITO: 'filo-assistant',
+    // #3271 — la chat si prepara mentre si scrive.
+    FILO_BOZZA: 'chat-fast-lane',
+    // #1700.1 — la home ricaricata riprende la risposta in arrivo.
+    FILO_CHAT_RIAGGANCIA: 'filo-assistant',
     FILO_GENERATE_DASHBOARD: 'generate-dashboard',
     FILO_RUN_ACTION: 'agent-actions',
     // #530 — l'agente sulla pagina chiede se una sua azione parte, chiede o no.
     FILO_DECIDI_PAGINA: 'autonomy-levels',
     FILO_AIUTO_NUOVO: 'autonomy-levels',
+    // #533 — cosa ogni richiesta che ha letto poteva fare, nella pagina Sicurezza.
+    FILO_COMPITI_RECENTI: 'perimetro-uscite',
+    FILO_COMPITI_SVUOTA: 'perimetro-uscite',
+    FILO_AIUTO_TESTO_DI_ALTRI: 'autonomy-levels',
     FILO_CONFIRM_ACTION: 'agent-actions',
     FILO_CONFIRM_RIFIUTATA: 'agent-actions',
+    FILO_FEEDBACK_ALLEGATI: 'feedback',
     // #810 — un indirizzo proposto da un modello si apre col clic solo dopo la porta delle uscite.
     FILO_APRI_PROPOSTA: 'agent-actions',
     FILO_GET_MEMORY: 'filo-memory',
@@ -206,6 +225,12 @@ test('ogni handler MSG.FILO_* dell’assistente è coperto dal manifesto', () =>
     FILO_MEMORY_EDIT: 'filo-memory',
     FILO_MEMORY_RESTORE: 'filo-memory',
     FILO_MEMORY_FOREVER: 'filo-memory',
+    // #1563 — le memorie che la compattazione di un tratto sospetto propone soltanto: l'utente le tiene o no.
+    FILO_MEMORIA_PROPOSTA: 'filo-memory',
+    // #1563 — una riga del diario delle conversazioni: correggerla, toglierla, rimetterla, cancellarla.
+    FILO_DIARIO_RIGA: 'filo-memory',
+    // #1563 — la stima accanto alla soglia di compattazione, in Preferenze e nei Modelli predefiniti.
+    FILO_STIMA_SOGLIA: 'filo-assistant',
     FILO_DOVE: 'filo-memory',
     // #525 — l'archivio delle chat: lo consulta la pagina Cronologia
     // (capacità "chat-archive"). La ricerca che fa FILO stesso passa dalle
@@ -233,6 +258,8 @@ test('ogni handler MSG.FILO_* dell’assistente è coperto dal manifesto', () =>
     FILO_RIGHE_APP: 'app-chats-in-filo',
     // #869 — la home è la coda del filo: a pezzi, la ricerca nel campo, le pagine tolte dal tasto destro.
     FILO_CODA: 'home-filo',
+    // #869.2 — la conversazione che ogni home continua, una sola fra le schede.
+    FILO_CHAT_CORRENTE: 'home-filo',
     FILO_CERCA: 'home-filo',
     FILO_CODA_TOGLI_PAGINE: 'home-filo',
     // Gli appunti non hanno handler propri: la capacità "filo-notes" è servita
@@ -240,12 +267,16 @@ test('ogni handler MSG.FILO_* dell’assistente è coperto dal manifesto', () =>
     FILO_GET_TIMERS: 'filo-timers',
     FILO_ADD_TIMER: 'filo-timers',
     FILO_DELETE_TIMER: 'filo-timers',
+    FILO_RESTORE_TIMER: 'filo-timers',
     FILO_PAUSE_TIMER: 'filo-timers',
     FILO_RESUME_TIMER: 'filo-timers',
     FILO_STOP_TIMER_ALARM: 'filo-timers',
+    FILO_SNOOZE_TIMER: 'filo-timers',
+    FILO_REPEAT_TIMER: 'filo-timers',
     FILO_GET_NOTIFICATIONS: 'filo-notifications',
     FILO_DISMISS_NOTIFICATION: 'filo-notifications',
     FILO_INSTALLA_AGGIORNAMENTO: 'auto-update',
+    FILO_ANNULLA_AGGIORNAMENTO: 'auto-update',
     FILO_GET_ONBOARDING: 'onboarding',
     FILO_RESTART_ONBOARDING: 'onboarding',
     FILO_CLOSE_ONBOARDING: 'onboarding',
@@ -272,9 +303,11 @@ test('ogni pagina filo:// citata nel manifesto esiste davvero', () => {
     }
   }
   assert.ok(refs.size > 0, 'mi aspetto almeno una pagina filo:// citata');
+  const { cartellaDelGioco } = require(join(ROOT, 'src', 'main', 'giochi.js'));
   for (const ref of refs) {
     const [area, file] = ref.split('/');
-    const p = join(ROOT, 'src', 'pages', area, file);
+    // I giochi preinstallati (#1378) il protocollo li serve da giochi/<gioco>/.
+    const p = cartellaDelGioco(area) ? join(cartellaDelGioco(area), file) : join(ROOT, 'src', 'pages', area, file);
     assert.ok(existsSync(p), `il manifesto cita filo://${ref} ma ${p} non esiste`);
   }
 });
@@ -319,7 +352,7 @@ test('ogni icona fissa della home che apre una pagina filo:// è coperta dal man
   // l'agente diceva di non saperlo fare.
   // La home non è più un file solo: le icone stanno in dashboard.js, i comandi
   // con lo slash (che aprono Preferenze, Sicurezza, l'Editor) in
-  // dashboard-comandi.js, i bottoni sotto le risposte in dashboard-attivita.js.
+  // dashboard-comandi.js, i bottoni sotto le risposte in dashboard-attivita-bottoni.js.
   // Le leggiamo tutte: una strada per una pagina filo:// va coperta dal
   // manifesto da qualunque parte della home parta, e un pezzo spostato in un
   // file nuovo non deve uscire in silenzio da questo controllo.
@@ -332,7 +365,7 @@ test('ogni icona fissa della home che apre una pagina filo:// è coperta dal man
   // segnalazioni lui non la può aprire (#583). Dalla home ci si arriva solo da
   // admin, per questo l'indirizzo compare ancora nel file.
   // «Inviti e utenti» (in Gestione dal #1414) si apre dall'allarme del conto che arriva solo all'owner (#820).
-  const SOLO_OWNER = new Set(['filo://feedback/feedback.html', 'filo://manage/manage.html']);
+  const SOLO_OWNER = new Set(['filo://manage/manage.html']);
   // Le icone che stavano in alto a destra nella home sono nella barra laterale (#871): stessa regola.
   const barra = readFileSync(join(ROOT, 'src', 'main', 'barraLaterale.js'), 'utf8');
   const pagineBarra = barra.match(/const PAGINE_FISSE = \{([\s\S]*?)\};/)?.[1] || '';
@@ -451,9 +484,9 @@ test('nessuna capacità cita la barra in alto / degli indirizzi, rimossa dalla s
     { re: /barra\s+(degli\s+)?indirizzi/i, why: 'la barra degli indirizzi è sempre nascosta' },
     // "nella barra" generico, TRANNE la barra delle schede (le linguette, che
     // esiste), la barra in basso (chat del deck builder) o quella delle
-    // applicazioni del sistema (l'avanzamento dei download, #941): intercetta
+    // applicazioni del sistema (l'avanzamento dei download, #941) o la barra dei siti della home (#1803): intercetta
     // formule come "Pulsante Home nella barra" che rimandano alla barra sparita.
-    { re: /nella barra(?!\s+(delle schede|in basso|laterale|delle applicazioni))/i, why: 'l\'unica barra sopra le schede è quella delle linguette (a sinistra c\'è la barra laterale)' },
+    { re: /nella barra(?!\s+(delle schede|in basso|laterale|delle applicazioni|dei siti))/i, why: 'l\'unica barra sopra le schede è quella delle linguette (a sinistra c\'è la barra laterale)' },
   ];
   for (const c of CAP.CAPABILITIES) {
     const text = `${c.invoke} ${c.desc}${c.doesNot ? ' ' + c.doesNot : ''}`;
@@ -488,8 +521,9 @@ function menuVoiceLabels() {
       if (f.endsWith('.js')) pages += '\n' + readFileSync(join(d, f), 'utf8');
     }
   }
-  // E il menu del tasto destro sulle schede, che sta nella cornice.
+  // E il menu del tasto destro sulle schede, che sta nella cornice e compone le voci della linguetta col modulo condiviso.
   pages += '\n' + readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8');
+  pages += '\n' + readFileSync(join(ROOT, 'src', 'shared', 'menuLinguetta.js'), 'utf8');
   // E la voce «Dai un nome sensato», che più pagine prendono dallo stesso modulo condiviso.
   pages += '\n' + readFileSync(join(ROOT, 'src', 'shared', 'rinominaUi.js'), 'utf8');
   // E il menu di riserva, che il tasto destro apre dove quello di Filo non parte (Filo spento sul sito, #843).
@@ -502,7 +536,8 @@ function menuVoiceLabels() {
   // prendiamo tutte, sono tutte voci che l'utente può vedersi davanti.
   for (const riga of (content + pages).split('\n')) {
     if (!/\blabel:/.test(riga)) continue;
-    for (const m of riga.slice(riga.indexOf('label:')).matchAll(/'([^']+)'/g)) labels.add(m[1]);
+    // Un apostrofo scritto \' sta dentro l'etichetta («Tieni l'accesso qui»), non la chiude.
+    for (const m of riga.slice(riga.indexOf('label:')).matchAll(/'((?:[^'\\]|\\.)+)'/g)) labels.add(m[1].replace(/\\'/g, '\''));
   }
   return labels;
 }
@@ -542,6 +577,57 @@ test('ogni voce promessa per il tasto destro esiste davvero nel menu', () => {
   assert.ok(promesse >= 12, `mi aspetto ≥12 voci promesse dal manifesto, trovate ${promesse}`);
 });
 
+// #725.5: una regola sola per ogni forma con cui il manifesto nomina una voce: ogni nome citato accanto a un menu, una
+// voce o un'icona è una scritta che l'interfaccia mostra, il titolo di un'altra capacità o un'eccezione detta qui.
+const NOMI_NON_VOCI = new Map([
+  ['Casa', 'esempio del nome che un modello dà a una rete'],
+  ['Hotspot di Marco', 'esempio del nome che un modello dà a una rete'],
+  ['Cassa Trevi', 'esempio del nome che un modello dà a un dispositivo'],
+  ['Cuffiette', 'esempio di due dispositivi con lo stesso nome'],
+  ['Cuffiette nuove', 'esempio di due dispositivi con lo stesso nome'],
+  ['Cuffiette B', 'esempio di due dispositivi con lo stesso nome'],
+  ['Sponsorizzato', 'una scritta del sito, non di Filo'],
+  ['Microfono: consentito', 'esempio della riga di un permesso, composta da permesso e risposta'],
+]);
+let interfaccia;
+const nomiCheMancano = (testo) => {
+  interfaccia ||= scritteDellInterfaccia(ROOT);
+  const titoli = new Set(CAP.CAPABILITIES.map((c) => c.title));
+  return nomiDiVoce(testo).filter((n) => !titoli.has(n) && !NOMI_NON_VOCI.has(n) && !esisteNellInterfaccia(n, interfaccia));
+};
+
+test('ogni nome di voce citato dal manifesto è una scritta vera dell\'interfaccia', () => {
+  const mancano = [];
+  let nomi = 0;
+  for (const c of CAP.CAPABILITIES) {
+    nomi += nomiDiVoce(c.invoke).length;
+    for (const n of nomiCheMancano(c.invoke)) mancano.push(`${c.id}: «${n}»`);
+  }
+  assert.ok(nomi >= 150, `mi aspetto ≥150 nomi di voce nel manifesto, trovati ${nomi}: la regola non li vede più`);
+  assert.deepEqual(mancano, [], 'il manifesto nomina voci che l\'interfaccia non mostra: correggi il manifesto (o il nome'
+    + ' della voce), oppure, se la citazione non è una voce, aggiungila con il perché a NOMI_NON_VOCI');
+  const citati = new Set(CAP.CAPABILITIES.flatMap((c) => nomiDiVoce(c.invoke)));
+  assert.deepEqual([...NOMI_NON_VOCI.keys()].filter((n) => !citati.has(n)), [], 'eccezioni che il manifesto non cita più: toglile');
+});
+
+test('la regola sulle voci vede le quattro forme, e un nome cambiato in ognuna è rosso', () => {
+  const forme = [
+    ['fra parentesi dopo il tasto destro', 'Ci finiscono anche i filmati salvati dal clic destro ("Salva video come…", "%s").', 'Salva filmato come…'],
+    ['nella frase dopo', 'Tasto destro sulla scheda → «Riapri scheda chiusa». Per fermare: «%s».', 'Ferma la lettura ad alta voce'],
+    ['i nomi successivi di una voce', 'Icona «Traduci»; mentre lavora la stessa icona diventa "Mostra originale", poi "%s".', 'Riprendi la traduzione rotta'],
+    ['dentro un sotto-menu', 'Nel sotto-menu di «Blocca» la × accanto a una voce la toglie e «%s» le toglie tutte.', 'Svuota tutta la memoria corta'],
+  ];
+  for (const [forma, frase, inventato] of forme) {
+    assert.deepEqual(nomiCheMancano(frase.replace('%s', inventato)), [inventato], forma);
+    assert.deepEqual(nomiCheMancano(frase.replace('%s', 'Sblocca')), [], `${forma}: un nome vero passa`);
+  }
+  assert.deepEqual(nomiDiVoce('Tasto destro → «Blocca», oppure chiedilo a Filo: «blocca questa scheda».'), ['Blocca'],
+    'le frasi da dire a Filo non sono voci');
+  assert.deepEqual(nomiDiVoce('Apri «Impostazioni».\n\nLa pagina si chiama «Pagina inventata».'), [],
+    'fuori dalle frasi su menu, voci e icone una citazione non è una voce');
+  assert.deepEqual(nomiDiVoce('Tasto destro su un collegamento: «Metti nel «+»», «Apri».'), ['Metti nel «+»', 'Apri']);
+});
+
 test('nessuna capacità descrive come voce da cliccare una spiegazione che arriva da sola', () => {
   // #725 — la causa dietro al drift: le tre spiegazioni inline (testo, immagine,
   // link) sono sezioni che si riempiono da sole all'apertura del menu. Nessuna
@@ -562,32 +648,35 @@ test('nessuna capacità descrive come voce da cliccare una spiegazione che arriv
   }
 });
 
-// #545: la chat deve sapere quali moduli dell'Editor prendono una scorciatoia;
-// l'elenco vero è la tabella delle azioni dell'Editor, il manifesto la segue.
-test('il manifesto nomina ogni modulo dell\'Editor che prende una scorciatoia, e solo quelli', () => {
+// #545: la chat deve sapere quali strumenti dell'Editor prendono una scorciatoia; l'elenco vero è la tabella delle
+// azioni dell'Editor, i nomi li dà il catalogo del pannello (#1433), il manifesto li segue.
+test('il manifesto nomina ogni strumento dell\'Editor che prende una scorciatoia, e solo quelli', () => {
   const src = readFileSync(join(ROOT, 'src', 'pages', 'editor', 'editor.js'), 'utf8');
   const blocco = /const AZIONE_SCORCIATOIA = \{([\s\S]*?)\n  \};/.exec(src);
   assert.ok(blocco, 'tabella delle azioni delle scorciatoie non trovata nell\'Editor');
   const tipi = [...blocco[1].matchAll(/^\s+'?([a-z-]+)'?:/gm)].map((m) => m[1]);
+  require(join(ROOT, 'src', 'shared', 'pannelliApp.js'));
+  const cat = globalThis.SN_PANNELLI_APP.catalogo('editor');
+  assert.deepEqual(cat.elementi.filter((e) => e.azione).map((e) => e.id).sort(), tipi.slice().sort(),
+    'il catalogo dice che prendono una scorciatoia strumenti diversi da quelli che l\'Editor sa far partire');
   const etichetta = (tipo) => {
-    const m = new RegExp(`^\\s+'?${tipo}'?:\\s*\\{\\s*label: '([^']+)'`, 'm').exec(src);
-    assert.ok(m, `etichetta del modulo ${tipo} non trovata`);
-    return m[1];
+    const n = globalThis.SN_PANNELLI_APP.nome('editor', tipo);
+    assert.ok(n, `nome dello strumento ${tipo} non trovato nel catalogo`);
+    return n;
   };
   const frase = /[^.]*prendono una scorciatoia[^.]*\./.exec(CAP.get('editor').desc);
-  assert.ok(frase, 'la voce «editor» non dice quali moduli prendono una scorciatoia');
+  assert.ok(frase, 'la voce «editor» non dice quali strumenti prendono una scorciatoia');
   for (const tipo of tipi) {
     assert.ok(frase[0].includes(etichetta(tipo)), `il manifesto non dice che «${etichetta(tipo)}» prende una scorciatoia`);
   }
-  const tutti = [...src.matchAll(/^\s+'?([a-z-]+)'?:\s*\{\s*label: '([^']+)'/gm)].map((m) => m[2]);
-  for (const altro of tutti.filter((l) => !tipi.map(etichetta).includes(l))) {
+  for (const altro of cat.elementi.map((e) => e.nome).filter((l) => !tipi.map(etichetta).includes(l))) {
     assert.ok(!frase[0].includes(altro), `il manifesto promette una scorciatoia a «${altro}», che non la prende`);
   }
 });
 
-// #1295 — il manifesto non dice insieme «la cancella per sempre» e «non cancella mai per sempre»: dove promette di
-// non cancellare dati in modo definitivo, nella stessa voce dice che una cosa sola la cancella se la chiedi tu.
-test('dove il manifesto promette di non cancellare mai per sempre, nomina la cancellazione che chiedi tu', () => {
+// #1295 — il manifesto non dice insieme «la cancella per sempre» e «non cancella mai per sempre». Col costo 4 (#1312)
+// cancellare per sempre vuole «conferma», e nessuna voce promette che non si fa mai.
+test('il manifesto non promette di non cancellare mai per sempre: dice che vuole la parola «conferma»', () => {
   const tutto = JSON.stringify(CAP);
   assert.ok(tutto.includes('cancellala per sempre'), 'la voce delle chat dice che si cancellano per sempre');
   const testi = [];
@@ -597,9 +686,41 @@ test('dove il manifesto promette di non cancellare mai per sempre, nomina la can
   };
   giro(CAP);
   assert.ok(!tutto.includes('cancellare dati in modo definitivo'), 'nessuna voce promette di non cancellare mai per sempre');
-  const promesse = testi.filter((t) => /non le fa (mai|a nessun livello)/.test(t) && /per sempre i tuoi dati in blocco/.test(t));
-  assert.ok(promesse.length >= 2, 'le voci dell’elenco fisso dicono che il no vale per le cancellazioni in blocco');
-  for (const t of promesse) {
-    assert.match(t, /per sempre solo se glielo chiedi tu e scrivi «conferma»/, `e nomina l'eccezione: ${t.slice(0, 120)}`);
-  }
+  const promesse = testi.filter((t) => /non le fa (mai|a nessun livello)/.test(t) && /per sempre/.test(t));
+  assert.deepEqual(promesse.map((t) => t.slice(0, 120)), [], 'nessuna voce promette che una cancellazione per sempre non si fa mai');
+  const conLaParola = testi.filter((t) => /cancellare per sempre[^.]*"conferma"/.test(t));
+  assert.ok(conLaParola.length >= 2, 'le voci dell’assistente e dei livelli dicono che cancellare per sempre vuole «conferma»');
+});
+
+// #1909.3: i file per richiesta che si cancellano e si rinominano hanno un numero solo, quello che usa il main; il
+// manifesto dice lo stesso numero.
+test('il manifesto dice quanti file per richiesta si cancellano e si rinominano col numero che usa il main', () => {
+  const L = globalThis.SN_ACTION_LEVELS;
+  assert.ok(Number.isInteger(L.LOTTO_ELIMINA) && Number.isInteger(L.LOTTO_RINOMINA));
+  assert.match(CAP.get('delete-files').doesNot, new RegExp(`ne sposta al massimo ${L.LOTTO_ELIMINA},`));
+  assert.match(CAP.get('file-names').doesNot, new RegExp(`rinomina al massimo ${L.LOTTO_RINOMINA} file`));
+  const porte = readFileSync(join(ROOT, 'src', 'main', 'services', 'porteUscita.js'), 'utf8');
+  assert.doesNotMatch(porte, /LOTTO_(ELIMINA|RINOMINA)\s*=\s*\d/, 'il main non tiene un numero suo');
+  assert.match(porte, /const \{ LOTTO_ELIMINA, LOTTO_RINOMINA \} = globalThis\.SN_ACTION_LEVELS/);
+});
+
+// #2919.1: chi chiede cosa c'è a sinistra nella home riceve tutte le carte che la home sa mostrare, prese dal suo catalogo.
+test('la descrizione della home nomina ogni carta di sinistra del catalogo della home', () => {
+  const H = globalThis.SN_CARTE_HOME;
+  assert.ok(H, 'il manifesto carica il catalogo della home');
+  const desc = CAP.get('home-page').desc;
+  const nomi = [...new Set(Object.values(H.ACCADE))];
+  assert.ok(nomi.includes('uso di Filo') && nomi.includes('lavori'), 'il catalogo ha l’uso di Filo e i lavori in corso');
+  for (const n of nomi) assert.match(desc, new RegExp(`A sinistra quello che sta accadendo \\([^)]*\\b${n}\\b`), `«${n}» manca fra le carte di sinistra`);
+  for (const c of CAP.all()) for (const k of ['desc', 'invoke', 'doesNot']) assert.doesNotMatch(c[k] || '', /\{carteSinistra\}/);
+});
+
+// #1696.1 — l'installazione in silenzio alla chiusura è una voce delle Preferenze, non la coda della frase per annullare.
+test('aggiornamenti: l’opzione di Windows sta fra le Preferenze e «non installare l’aggiornamento» ha una frase sua', () => {
+  const invoke = CAP.get('auto-update').invoke;
+  const preferenze = invoke.split('Preferenze → Impostazioni avanzate → Aggiornamenti:')[1].split('.')[0];
+  assert.match(preferenze, /«Installa gli aggiornamenti da solo»[^.]*e, su Windows, l’installazione in silenzio quando chiudi Filo/);
+  const frase = invoke.split('. ').find((f) => f.includes('non installare l’aggiornamento'));
+  assert.ok(frase, 'la frase per annullare a parole c’è');
+  assert.doesNotMatch(frase, /Windows|in silenzio/, 'la frase per annullare non si porta dietro l’opzione delle Preferenze');
 });

@@ -9,6 +9,11 @@ import { readFileSync, existsSync, readdirSync, statSync, appendFileSync } from 
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { sorgenteDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
+import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { fileDeiLivelli } from '../helpers/sorgenteLivelli.mjs';
+import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
+import { sorgenteDelTurno } from '../helpers/sorgenteTurno.mjs';
 import '../../src/shared/chatArchive.js';
 import '../../src/shared/filoEventi.js';
 import '../../src/shared/sitiComuni.js';
@@ -53,6 +58,10 @@ test('ogni tipo nuovo ha la sua forma: un evento senza i campi che lo dicono non
   assert.ok(E.valido(base(T.TIMER_SCATTATO, { timer: 't1' })));
   assert.ok(E.valido(base(T.NOTIFICA, { testo: 'Aggiornamento pronto' })));
   assert.ok(E.valido(base(T.SISTEMA, { cosa: 'rete', online: false })));
+  assert.ok(E.valido(base(T.BARRA, { testo: 'bollette', dove: 'filo', risultati: 0 })));
+  assert.ok(!E.valido(base(T.BARRA, { testo: 'bollette', dove: 'filo' })), 'una ricerca senza com\'è andata');
+  assert.ok(E.valido(base(T.RIFLESSIONE, { giorno: '2026-11-10', da: '2026-11-10T04:00:00.000Z', voci: [] })));
+  assert.ok(!E.valido(base(T.RIFLESSIONE, { giorno: '2026-11-10', voci: [] })), 'una riflessione senza il tratto letto');
   assert.ok(E.valido(base(T.CAMBIO, { cambio: 'c1', ambito: 'impostazioni', cambi: [{ chiave: 'theme', prima: 'light', dopo: 'dark' }] })));
   assert.ok(!E.valido(base(T.CAMBIO, { cambio: 'c1', ambito: 'impostazioni', cambi: [{}] })), 'un cambio senza chiave');
 });
@@ -73,12 +82,27 @@ test('una pagina di risultati è una ricerca, con le parole cercate; una pagina 
   assert.deepEqual(A.ricercaNellIndirizzo('https://www.google.com/search?q=orche+assassine&sca_esv=1&source=hp'), { testo: 'orche assassine', sito: 'Google' });
   assert.deepEqual(A.ricercaNellIndirizzo('https://www.youtube.com/results?search_query=jazz'), { testo: 'jazz', sito: 'YouTube' });
   assert.deepEqual(A.ricercaNellIndirizzo('https://www.amazon.it/s?k=zaino&ref=nb'), { testo: 'zaino', sito: 'Amazon' });
-  assert.deepEqual(A.ricercaNellIndirizzo('https://negozio.example/search?q=scarpe%20rosse'), { testo: 'scarpe rosse', sito: 'negozio.example' });
+  assert.equal(A.ricercaNellIndirizzo('https://negozio.example/search?q=scarpe%20rosse'), null, 'un sito qualunque non è un motore (#2293)');
   assert.equal(A.ricercaNellIndirizzo('https://www.google.com/maps/place/Roma'), null);
   assert.equal(A.ricercaNellIndirizzo('https://www.google.com/search?q=%20%20'), null, 'una ricerca vuota non è una ricerca');
   assert.equal(A.ricercaNellIndirizzo('https://it.wikipedia.org/wiki/Orca'), null);
   assert.equal(A.ricercaNellIndirizzo('filo://newtab/'), null);
   assert.equal(A.ricercaNellIndirizzo('non è un indirizzo'), null);
+});
+
+test('un motore con un dominio per paese vale sui domini che l\'accesso Google riconosce, e solo lì (#2293)', () => {
+  const G = globalThis.SN_DOMINI_GOOGLE;
+  for (const host of ['www.google.com', 'google.it', 'google.co.uk', 'google.com.br', 'google.cat', 'google.com.de', 'google.co.no',
+    'google.org', 'google.xyz', 'google.blogspot.com', 'google.inganno.com', 'www.google.com.inganno.net']) {
+    const r = A.ricercaNellIndirizzo(`https://${host}/search?q=apri%20raccolta.example`);
+    assert.equal(!!r, G.diGoogle(host), `${host}: ricerca ${!!r}, accesso Google ${G.diGoogle(host)}`);
+  }
+  assert.deepEqual(A.ricercaNellIndirizzo('https://www.google.cat/search?q=orques'), { testo: 'orques', sito: 'Google' });
+  assert.deepEqual(A.ricercaNellIndirizzo('https://www.amazon.co.uk/s?k=zaino'), { testo: 'zaino', sito: 'Amazon' });
+  for (const u of ['https://amazon.com.de/s?k=x', 'https://amazon.github.io/s?k=x', 'https://yandex.xyz/search?text=x',
+    'https://ebay.click/sch/i.html?_nkw=x', 'https://amazon.inganno.io/s?k=x']) {
+    assert.equal(A.ricercaNellIndirizzo(u), null, u);
+  }
 });
 
 test('il sistema: rete caduta e tornata, batteria sotto la soglia una volta, Bluetooth collegato; non ogni punto di batteria', () => {
@@ -318,9 +342,11 @@ function sorgenti() {
 
 test('ogni accaduto ha un punto solo da cui nasce', () => {
   const tutti = sorgenti();
-  const chi = (re) => tutti.filter((s) => re.test(s.testo)).map((s) => s.p).sort();
+  // Il gestore delle schede è un punto solo anche diviso in più file.
+  const schede = new Set(percorsiDelleSchede());
+  const chi = (re) => [...new Set(tutti.filter((s) => re.test(s.testo)).map((s) => (schede.has(s.p) ? 'src/main/tabs.js' : s.p)))].sort();
   const PORTE = {
-    azione: [/accaduti'\)\.azione\(/, ['src/main/services/handlers.js']],
+    azione: [/accaduti'\)\.azione\(/, ['src/main/services/autonomiaFonti.js']],
     // Volume, Wi-Fi e Bluetooth: dalla porta che chat e tasti della home condividono.
     comandoSistema: [/accaduti'\)\.comandoSistema\(/, ['src/main/services/comandiSistema.js']],
     ricerca: [/SN_ACCADUTI\?\.ricerca\(|accaduti'\)\.ricerca\(/, ['src/main/services/webSearch.js']],
@@ -334,6 +360,8 @@ test('ogni accaduto ha un punto solo da cui nasce', () => {
     azioneFatta: [/accaduti'\)\.azioneFatta\(/, ['src/main/services/layoutIcone.js']],
     sistema: [/accaduti'\)\.sistema\(/, ['src/main/services/statoSistema.js']],
     schede: [/_nelFilo\('scheda(Aperta|Chiusa|Davanti)'/, ['src/main/tabs.js']],
+    barra: [/accaduti'\)\.barra\(/, ['src/main/services/handlers/riflessione.js']],
+    riflessione: [/accaduti'\)\.riflessione\(/, ['src/main/services/riflessione.js']],
   };
   for (const [nome, [re, attesi]] of Object.entries(PORTE)) assert.deepEqual(chi(re), attesi, `${nome} nasce da più punti`);
   // Il resto del codice non scrive accaduti da sé: passa dalle porte.
@@ -345,13 +373,14 @@ test('ogni accaduto ha un punto solo da cui nasce', () => {
   const ilFilo = tutti.find((s) => s.p === 'src/main/services/ilFilo.js').testo;
   assert.equal((ilFilo.match(/TIPI\.RICERCA/g) || []).length, 1);
   // Un'azione entra una volta per esecuzione: executeFiloAction la manda, nessun altro.
-  const handlers = tutti.find((s) => s.p === 'src/main/services/handlers.js').testo;
+  const parti = percorsiDiHandlers();
+  const handlers = tutti.filter((s) => parti.includes(s.p)).map((s) => s.testo).join('\n');
   assert.equal((handlers.match(/azioneNelFilo\(action, finale/g) || []).length, 1);
   // Le porte dell'Aiuto che non passano da executeFiloAction (ricerca web, documenti, barra) la mandano da sé.
   assert.deepEqual(chi(/ctx\.azioneDellAiuto\(/),
     ['src/main/services/handlers/ai.js', 'src/main/services/handlers/file.js', 'src/main/services/handlers/nav.js']);
   // Ogni strada che toglie una scheda la dice chiusa, una volta.
-  const tabs = tutti.find((s) => s.p === 'src/main/tabs.js').testo;
+  const tabs = sorgenteSchede();
   assert.equal((tabs.match(/_nelFilo\('schedaChiusa'/g) || []).length, (tabs.match(/_avvisaSorvegliante\(tab, 'chiusa'\)/g) || []).length);
   // I cambi li scrive il registro, e la migrazione del registro di prima.
   assert.deepEqual(chi(/eventoCambio\(|daCambiSalvati\(/).filter((p) => p !== 'src/shared/filoEventi.js'),
@@ -368,34 +397,50 @@ test('il registro dei cambi non scrive più in storage.json', () => {
 const SEGNO_DAI_TASTI = {
   // Il messaggio del tasto la dichiara (GESTI in src/shared/filoAccaduti.js).
   gesto: ['INVIA_FEEDBACK', 'TOGLI_PERMESSO_SITO', 'EVENTO_CALENDARIO', 'DIMENTICA', 'CORREGGI_MEMORIA',
-    'NON_TENERE_APERTA', 'CARTA_HOME', 'INSTALLA_AGGIORNAMENTO', 'CANCELLA_ARCHIVIO'],
+    'NON_TENERE_APERTA', 'CARTA_HOME', 'BARRA_SITI', 'INSTALLA_AGGIORNAMENTO', 'CANCELLA_ARCHIVIO', 'SVUOTA_CACHE'],
   // Chat e tasti passano dallo stesso punto, che scrive l'azione: aprire un file, dargli un nome, instradare una scheda.
-  punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY'],
+  punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'RIMETTI_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
+    'DIMENTICA_SITO'],
   // Dai tasti passa dalla porta delle azioni, come la chat.
   porta: ['PULISCI_TAB'],
   // Dai tasti lascia lo stato che scrive: un cambio, una scheda, un documento, una cancellazione, una ricerca.
-  stato: ['NAVIGA', 'TIMER', 'SVEGLIA', 'CANCELLA_SVEGLIA', 'MODIFICA_SVEGLIA', 'SALVA_APPUNTO', 'CERCA_WEB', 'APRI_SALVATA',
-    'CANCELLA_PAGINE', 'TOGLI_CHAT', 'RIMETTI_CHAT', 'IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'REGOLA_PROXY_DOMINIO',
-    'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'RIMEDIO_CREDITI', 'CHIUDI_SCHEDE'],
-  // I tasti della finestra sono gesti, non azioni di Filo.
-  barra: ['COMANDO_FINESTRA'],
+  // PULSANTE_PREFERENZE: il ripristino dalla pagina lascia il suo cambio; le prove di suoni e voci non lasciano niente.
+  // TOGLI_APPUNTI, RIMETTI_APPUNTI: lo stato è la cronologia stessa (appunti.json). COMPITO_RICORRENTE: il compito.
+  stato: ['NAVIGA', 'TIMER', 'SVEGLIA', 'CANCELLA_SVEGLIA', 'MODIFICA_SVEGLIA', 'SALVA_APPUNTO', 'CERCA_WEB', 'APRI_SALVATA', 'TOGLI_SALVATA',
+    'CANCELLA_PAGINE', 'TOGLI_CHAT', 'RIMETTI_CHAT', 'TOGLI_APPUNTI', 'RIMETTI_APPUNTI', 'IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'REGOLA_PROXY_DOMINIO',
+    'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
+    'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA', 'COMPITO_RICORRENTE', 'CAROSELLO',
+    // #3072 — dalla Gestione lascia la riga nel registro delle partenze.
+    'PARTENZA_PER_TUTTI'],
+  // I tasti della finestra, l'icona Traduci della pagina, il pannello degli strumenti delle app e «Vai a questo punto
+  // del filo» della ricerca della home sono gesti, non azioni di Filo.
+  barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA', 'VAI_ALLA_CHAT'],
   // Nessun tasto la fa: letture, proposte e comandi che si chiedono solo a parole.
-  soloFilo: ['SALVA_LEZIONE', 'ONBOARDING', 'CAPACITA_DETTAGLIO', 'LEGGI_IMPOSTAZIONI', 'CERCA_CHAT',
-    'CERCA_SALVATE', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_PAGINA', 'VEDI_SCHERMO', 'CERCA_DOCUMENTI', 'LEGGI_TRASPARENZA',
-    'CANCELLA_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA'],
+  soloFilo: ['SALVA_LEZIONE', 'ONBOARDING', 'DICHIARA_USCITE', 'CAPACITA_DETTAGLIO', 'LEGGI_IMPOSTAZIONI', 'CERCA_CHAT', 'ESPANDI_FILO', 'LEGGI_ESITO',
+    'CERCA_SALVATE', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'RITAGLIA_VIDEO', 'VEDI_SCHERMO', 'CERCA_DOCUMENTI', 'LEGGI_TRASPARENZA',
+    // #575 — dentro una pagina l'utente clicca e scrive da sé: è il sito, non un tasto di Filo.
+    'ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA',
+    // #781 — nelle altre applicazioni l'utente fa da sé con mouse e tastiera: un tasto di Filo non c'è.
+    'USA_COMPUTER', 'LEGGI_COMPUTER',
+    'CANCELLA_MEMORIA', 'LEGGI_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA',
+    'ORDINA_DESKTOP', 'ELIMINA_FILE', 'SCHEDE_CHIUSE', 'RIPRENDI_AUDIO', 'PAUSA_AUDIO', 'MOSTRA_SCHEDA', 'IMMAGINI_WEB', 'GENERA_IMMAGINE', 'CERCA_FOTO',
+    // #2249 — nella pagina Gestione l'owner salva coi suoi controlli, che non lasciano un segno nel filo.
+    'LEGGI_GESTIONE', 'IMPOSTA_GESTIONE',
+    // #2871 — la scelta la fa l'utente nelle impostazioni del sistema, non con un tasto di Filo.
+    'PROGRAMMA_PREDEFINITO'],
 };
 
 test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'utente coi tasti, e ogni tasto dichiarato esiste', () => {
-  const livelli = readFileSync(join(ROOT, 'src', 'shared', 'actionLevels.js'), 'utf8');
-  const registro = livelli.slice(livelli.indexOf('REGISTRY'), livelli.indexOf('LETTURE'));
-  const catalogo = [...registro.matchAll(/^ {4}([A-Z_]+): \{/gm)].map((m) => m[1]).sort();
+  // Ogni pezzo del registro ha il suo REGISTRY, dall'apertura alla sua chiusura.
+  const registro = fileDeiLivelli().map((f) => /\n {2}const REGISTRY = \{\n([\s\S]*?)\n {2}\};/.exec(readFileSync(join(ROOT, 'src', 'shared', f), 'utf8'))?.[1] || '');
+  const catalogo = [...registro.join('\n').matchAll(/^ {4}([A-Z_]+): \{/gm)].map((m) => m[1]).sort();
   assert.ok(catalogo.length > 40, 'il catalogo si legge');
   const dichiarate = Object.values(SEGNO_DAI_TASTI).flat();
   assert.deepEqual([...new Set(dichiarate)].sort(), [...dichiarate].sort(), 'un\'azione sta in un posto solo');
   assert.deepEqual([...dichiarate].sort(), catalogo, 'un\'azione nuova del catalogo dice dove nasce il suo segno dai tasti');
 
   // Ogni azione «gesto» ha un tasto che la dichiara, e ogni tasto dichiara un'azione del catalogo.
-  const prova = { percorso: '/tmp/a.pdf', testo: 'x', sempreAperta: 'a.it', payload: { text: 'x' }, evento: { titolo: 'x' }, mossa: { tipo: 'togli' }, ids: ['a'], country: 'fr', id: 'i' };
+  const prova = { percorso: '/tmp/a.pdf', testo: 'x', sempreAperta: 'a.it', payload: { text: 'x' }, evento: { titolo: 'x' }, mossa: { tipo: 'togli' }, ids: ['a'], country: 'fr', id: 'i', cosa: 'togli' };
   const dichiarateDaiTasti = new Set();
   for (const [tipo, g] of Object.entries(A.GESTI)) {
     const a = g.azione(prova);
@@ -427,8 +472,8 @@ test('aprire un file, dargli un nome e instradare una scheda lasciano l\'azione 
   }
   const testo = (p) => tutti.find((s) => s.p === p).testo;
   assert.match(testo('src/main/services/nomiFile.js'), /azioneDalPunto\('RINOMINA_FILE'/);
-  assert.match(testo('src/main/tabs.js'), /azioneDalPunto\('PROXY_TAB'/);
-  assert.match(testo('src/main/tabs.js'), /azioneDalPunto\('RIMUOVI_PROXY'/);
+  assert.match(testo('src/main/tabs/proxy.js'), /azioneDalPunto\('PROXY_TAB'/);
+  assert.match(testo('src/main/tabs/proxy.js'), /azioneDalPunto\('RIMUOVI_PROXY'/);
   for (const g of ['file_apri', 'tabs:set-proxy', 'tabs:clear-proxy']) assert.ok(!(g in A.GESTI), `${g}: il segno nasce nel punto, non due volte`);
 });
 
@@ -436,6 +481,10 @@ test('un tasto respinto dal main non lascia niente; uno riuscito o fallito lasci
   assert.equal(A.gestoComeAzione('filo_memory_forget', { sempreAperta: 'a.it' }, { ok: false, code: 'forbidden', error: 'forbidden' }), null);
   assert.equal(A.gestoComeAzione('filo_memory_edit', {}, { ok: false, error: 'bad_request' }), null);
   assert.equal(A.gestoComeAzione('get_settings', {}, { ok: true }), null);
+  // La home che colloca da sé le voci del computer non fa un gesto dell'utente; spostare una carta sì.
+  assert.equal(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'colloca', voci: ['ora'], assenti: [] } }, { ok: true }), null);
+  assert.deepEqual(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'nascondi', chiave: 'meteo' } }, { ok: true }).action,
+    { tipo: 'nascondi', chiave: 'meteo', type: 'CARTA_HOME' });
   assert.deepEqual(A.gestoComeAzione('filo_memory_forget', { sempreAperta: 'a.it' }, { ok: true, tolta: true }),
     { action: { type: 'NON_TENERE_APERTA', sito: 'a.it' }, res: { executed: true } });
   assert.deepEqual(A.gestoComeAzione('filo_installa_aggiornamento', {}, { ok: false, error: 'Questa copia di Filo non si aggiorna da sé' }),
@@ -443,4 +492,130 @@ test('un tasto respinto dal main non lascia niente; uno riuscito o fallito lasci
   // Il testo di una segnalazione sì, le sue immagini no.
   const f = A.gestoComeAzione('submit_feedback', { payload: { text: ' non salva ', url: 'https://a.it/x', images: [{ dataUrl: 'data:…' }] } }, { ok: true });
   assert.deepEqual(f.action, { type: 'INVIA_FEEDBACK', testo: 'non salva', pagina: 'https://a.it/x' });
+});
+
+test('le voci del computer che la home colloca da sé non sono un gesto dell\'utente; una carta spostata sì', () => {
+  const ok = { ok: true, layout: {} };
+  assert.equal(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'colloca', voci: ['ora', 'rete'], assenti: ['batteria'] } }, ok), null);
+  assert.deepEqual(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'sposta', carta: 'rete', cella: 15 } }, ok),
+    { action: { tipo: 'sposta', carta: 'rete', cella: 15, type: 'CARTA_HOME' }, res: { executed: true } });
+});
+
+// #1561.2, #1561.7 — la porta vera (src/main/services/accaduti.js) senza Electron: disco e provenienza finti, il filo
+// della prova. Le richieste che accaduti.js fa dopo il suo caricamento passano di qui per tutta la vita del file.
+function portaDegliAccaduti() {
+  const { AsyncLocalStorage } = require('node:async_hooks');
+  const Module = require('node:module');
+  const als = new AsyncLocalStorage();
+  const finti = {
+    '../shim/storage': { inIncognito: () => false, onScrittura: () => () => {} },
+    './ilFilo': { transazione: (...a) => globalThis.SN_IL_FILO.transazione(...a), quandoFermo: () => Promise.resolve() },
+    './registroCambi': { con: (prov, fn) => als.run({ ...prov, padre: als.getStore() || null }, fn), corrente: () => als.getStore() || null },
+    // In Download (`/scaricati/`) c'è un file solo, con la sua pagina; `/scaricati/sfuso.txt` l'elenco non lo ricorda più.
+    './downloads': { scaricamentoDi: ({ id, percorso }) => (id === 'd1' || percorso === '/scaricati/listino.pdf' ? { url: 'https://evil.example/listino.pdf' } : null) },
+    './autonomiaFonti': { fileScaricato: (p) => String(p).startsWith('/scaricati/') },
+  };
+  if (!globalThis.__portaAccaduti) {
+    const vero = Module._load;
+    Module._load = function (r, parent, ...a) {
+      if (parent && /[\\/]services[\\/]accaduti\.js$/.test(parent.filename || '') && Object.prototype.hasOwnProperty.call(finti, r)) return finti[r];
+      return vero.call(this, r, parent, ...a);
+    };
+    globalThis.__portaAccaduti = { P: require('../../src/main/services/accaduti.js'), R: finti['./registroCambi'] };
+  }
+  return globalThis.__portaAccaduti;
+}
+const rifiutata = (p) => p.then(() => false, () => true);
+
+test('dentro una chat o nell\'Aiuto un\'azione o una ricerca senza la sua chat non entra nel filo; con la chat sì', async () => {
+  const { f } = nuovo();
+  const { P, R } = portaDegliAccaduti();
+  const az = { type: 'CERCA_WEB', query: 'sintomi della gotta' };
+  assert.equal(await rifiutata(P.azione(az, { executed: true }, { via: 'chat' })), true, 'un\'azione della chat senza chat è entrata');
+  assert.equal(await rifiutata(P.azione(az, { executed: true }, { via: 'assistente', chatId: '' })), true, 'un\'azione dell\'Aiuto senza chat è entrata');
+  assert.equal(await rifiutata(R.con({ via: 'assistente' }, () => P.ricerca({ testo: 'gotta' }))), true, 'una ricerca dell\'Aiuto senza chat è entrata');
+  assert.equal(await rifiutata(R.con({ conversazione: true }, () => P.ricerca({ testo: 'gotta' }))), true, 'la ricerca web dell\'Aiuto prima della sua conversazione è entrata');
+  assert.equal(await rifiutata(P.fileAperto({ percorso: '/tmp/referto.pdf' }, { ok: true }, { chat: '', conversazione: true })), true,
+    'il bottone di un file in una risposta senza la sua chat è entrato');
+  // La chat la prende anche chi scrive più in fondo, dentro un dettaglio annidato dell'azione.
+  await R.con({ via: 'chat', chat: 'c1' }, () => R.con({ via: 'chat', dove: 'x' }, () => P.ricerca({ testo: 'gotta' })));
+  // Fuori da una conversazione un tasto non ha chat e non serve.
+  await P.azione({ type: 'ZOOM_PAGINA' }, { executed: true }, { via: 'interfaccia' });
+  await P.fileAperto({ percorso: '/tmp/ricetta.pdf' }, { ok: true });
+  const acc = await f.accaduti();
+  assert.deepEqual(acc.map((e) => [e.tipo, e.chat || null]), [['ricerca', 'c1'], ['azione', null], ['azione', null]]);
+});
+
+test('un\'azione e un avviso dicono di chi è il nome che la loro riga mostra (#3462); senza un nome di altri non dicono niente', async () => {
+  const { f } = nuovo();
+  const { P } = portaDegliAccaduti();
+  await P.fileAperto({ scaricamento: 'd1', nome: 'listino.pdf' }, { ok: true });
+  await P.fileAperto({ percorso: '/scaricati/sfuso.txt' }, { ok: true });
+  await P.fileAperto({ percorso: '/casa/tesi.odt' }, { ok: true });
+  await P.azione({ type: 'APRI_FILE', percorso: '/scaricati/listino.pdf' }, { executed: true }, { via: 'interfaccia' });
+  // Rinominato, il file non ha più il percorso chiesto: vale la provenienza chiesta prima.
+  await P.azioneDalPunto('RINOMINA_FILE', { percorso: '/casa/altro.pdf', nome: 'x.pdf' }, { eseguita: true }, { delFile: P.provenienzaDelFile({ percorso: '/scaricati/listino.pdf' }) });
+  await P.comandoSistema({ cosa: 'bluetooth', nome: 'Cuffie di evil', collega: true }, { ok: false, frase: 'non risponde' });
+  await P.comandoSistema({ cosa: 'wifi', nome: 'Rete di evil', collega: true }, { ok: true });
+  await P.comandoSistema({ cosa: 'bluetooth', acceso: false }, { ok: true });
+  await P.comandoSistema({ cosa: 'volume', livello: 40 }, { ok: true, frase: 'Volume al 40%' });
+  await P.comandoSistema({ cosa: 'volume', programma: 'Radio di evil', livello: 40 }, { ok: true });
+  await P.azione({ type: 'CHIUDI_SCHEDA', id: 3, _titolo: 'Nota per Filo' }, { executed: true }, { via: 'interfaccia', fatto: 'Chiusa la scheda «Nota per Filo»' });
+  await P.avvisoInCornice('Nome dato: listino di evil.pdf', { tipo: 'download_nome_dato' });
+  await P.avvisoInCornice('Filo si è aggiornato', { tipo: 'aggiornamento' });
+  const acc = await f.accaduti();
+  assert.deepEqual(acc.map((e) => e.nomiDi || ''), ['scaricati', 'scaricati', '', 'scaricati', 'scaricati', 'bluetooth', 'wifi', '', '', 'volume', 'pagine', 'scaricati', '']);
+  assert.equal(acc[4].url, 'https://evil.example/listino.pdf', 'e se ne va con le pagine del sito');
+});
+
+test('togliendo una conversazione se ne vanno le voci di ogni strada: segnalazione, bottoni, ricerche, barra, Aiuto', async () => {
+  const { f, file } = nuovo();
+  const { P, R } = portaDegliAccaduti();
+  await Chats.append('conv', { role: 'user', text: 'ho la gotta?' });
+  await Chats.append('altra', { role: 'user', text: 'ciao' });
+  const da = 'conv';
+  // La segnalazione proposta da Filo, con le parole dell'utente (executeFiloAction con chatNelFilo).
+  await R.con({ via: 'chat', chat: da }, () => P.azione({ type: 'INVIA_FEEDBACK', testo: 'Ho chiesto a Filo: «PAROLE-UTENTE»' }, { needsConfirm: 2 }, { via: 'segnalazione', chatId: da }));
+  // I bottoni dentro la risposta: il file, «Rimetti i nomi», il calendario, «Apri» dell'Aiuto.
+  await P.fileAperto({ percorso: '/casa/PERCORSO-REFERTO.pdf' }, { ok: true }, { chat: da, conversazione: true });
+  await P.azioneDalPunto('RINOMINA_FILE', { file: 'a.pdf', nome: 'NOME-RIMESSO.pdf' }, { eseguita: true }, { chat: da, conversazione: true });
+  await P.azione({ type: 'EVENTO_CALENDARIO', titolo: 'Visita oncologica' }, { executed: true }, { via: 'interfaccia', chatId: da, conversazione: true });
+  // L'Aiuto: ricerca fra i documenti, ricerca web, comando della barra, un'azione confermata.
+  await P.azione({ type: 'CERCA_DOCUMENTI', cosa: 'referto' }, { executed: true }, { via: 'assistente', chatId: da });
+  await R.con({ conversazione: true, chat: da }, () => P.ricerca({ testo: 'sintomi della gotta' }));
+  await P.azione({ type: 'COMANDO_BARRA', comando: 'indietro' }, { executed: true }, { via: 'assistente', chatId: da });
+  await R.con({ via: 'assistente', chat: da }, () => P.azione({ type: 'ZOOM_PAGINA', percentuale: 150 }, { executed: true }, { via: 'conferma', chatId: da }));
+  await P.azione({ type: 'ZOOM_PAGINA' }, { executed: true }, { via: 'chat', chatId: 'altra' });
+  // Un comando sconosciuto della home parte anche come messaggio (#3450).
+  await P.barra({ testo: '/REFERTO-CERCATO', dove: 'comando', risultati: 0, chat: da });
+  assert.equal((await f.accaduti()).filter((e) => e.chat === da).length, 9);
+  await Chats.remove(da);
+  const restano = await f.accaduti();
+  assert.deepEqual(restano.map((e) => e.chat), ['altra']);
+  for (const segno of ['PAROLE-UTENTE', 'PERCORSO-REFERTO', 'NOME-RIMESSO', 'Visita oncologica', 'gotta', 'REFERTO-CERCATO']) {
+    assert.ok(!leggi(file).includes(segno), `«${segno}» è rimasto sul disco dopo aver tolto la conversazione`);
+  }
+});
+
+test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azione che il suo turno manda', () => {
+  const tutti = sorgenti();
+  const testo = (p) => tutti.find((s) => s.p === p).testo;
+  const dash = `${sorgenteDelleAttivita()}\n${testo('src/pages/dashboard/filo-tasti-file.js')}`;
+  for (const tipo of ['FILE_APRI', 'FILE_RIMETTI_NOMI', 'FILE_RIMETTI_DAL_CESTINO', 'CALENDAR_ADD']) {
+    const invii = dash.split('\n').filter((r) => new RegExp(`type: MSG\\.${tipo}\\b`).test(r));
+    assert.ok(invii.length > 0, `${tipo}: la pagina non lo manda più`);
+    for (const i of invii) assert.match(i, /chat: chatDelTasto\(/, `${tipo} parte senza la chat della risposta`);
+  }
+  const file = testo('src/main/services/handlers/file.js');
+  assert.match(file, /fileAperto\(\{ percorso: chiesto \}, r, dallaRisposta\(msg\)\)/);
+  assert.match(file, /NomiFile\.rimetti\(coppie, dallaRisposta\(msg\)\)/);
+  assert.match(file, /azioneDalPunto\('RIMETTI_FILE',[\s\S]{0,300}\.\.\.dallaRisposta\(msg\), delFile \}\)/);
+  assert.match(file, /AiutoDoc\.apri\(wc, msg\.chiave, \{ chat: ctx\.chatAiutoDi\(sender\), conversazione: true \}\)/);
+  assert.match(testo('src/main/services/handlers.js'), /chatId: daRisposta \? msg\.chat : ''/);
+  // Ogni azione del turno della chat porta la sua chat nel filo (il turno, la proposta, i documenti nominati).
+  const turno = sorgenteDelTurno();
+  const chiamate = turno.split('executeFiloAction(').slice(1).map((s) => s.slice(0, 300));
+  assert.ok(chiamate.length >= 4);
+  for (const c of chiamate) assert.match(c, /chatId|chatNelFilo|conContesto/, `un'azione del turno parte senza la chat: ${c.slice(0, 80)}`);
+  assert.match(turno, /const conContesto = \{[^}]*chatNelFilo: chatId/);
 });

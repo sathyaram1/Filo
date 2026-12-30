@@ -1,4 +1,4 @@
-// #409 — due avvisi ravvicinati DENTRO la pagina (Copia URL e Salva link per dopo su un collegamento) si disegnavano
+// #409 — due avvisi ravvicinati DENTRO la pagina (Condividi e Salva link per dopo su un collegamento) si disegnavano
 // uno sopra l'altro. Adesso stanno in pila senza toccarsi, una raffica ha un tetto e non esce dalla finestra, e la
 // conferma cliccabile di «Salva per dopo» (dalla barra laterale) sta nella stessa pila.
 
@@ -12,12 +12,12 @@ const PAGE = `<!doctype html><html><body style="margin:0;padding:24px;font:16px 
   <a id="link" href="https://example.com/articolo">Un collegamento di prova</a>
 </body></html>`;
 
-// Riquadri di TUTTI gli avvisi ancorati all'angolo (toast + conferme cliccabili),
-// nell'ordine del DOM.
+// Riquadri di TUTTI gli avvisi ancorati all'angolo (toast + conferme cliccabili) a schermo, nell'ordine del DOM: quelli
+// oltre il tetto aspettano fuori vista dietro il «+N» (#1477.1).
 const OVERLAY_SEL = '.sn-toast, .sn-save-confirm, .sn-dictate-pill';
 
 async function overlayBoxes(page) {
-  return page.evaluate((sel) => Array.from(document.querySelectorAll(sel)).map((el) => {
+  return page.evaluate((sel) => Array.from(document.querySelectorAll(sel)).filter((el) => el.getClientRects().length > 0).map((el) => {
     const r = el.getBoundingClientRect();
     return {
       text: (el.textContent || '').trim(),
@@ -69,7 +69,7 @@ test('due avvisi ravvicinati si impilano invece di sovrapporsi', async ({ openTa
   const page = await testServer.openReady(openTab, PAGE);
 
   // Il flusso esatto della segnalazione: due azioni di fila sullo stesso link.
-  await runLinkAction(page, 'Copia URL', { exclude: 'immagine' });
+  await runLinkAction(page, 'Condividi link');
   await runLinkAction(page, 'Salva link per dopo');
 
   // Entrambi vivi insieme (durata 2200ms: siamo ampiamente dentro la finestra
@@ -105,7 +105,7 @@ test('una raffica di avvisi non si accavalla e non straripa dalla finestra', asy
   // Azioni di fila, una dietro l'altra: dopo ognuna guardiamo com'è messa la
   // pila. Ne restano sempre parecchie vive insieme (durata 2200ms).
   for (let i = 0; i < 8; i++) {
-    await runLinkAction(page, 'Copia URL', { exclude: 'immagine' });
+    await runLinkAction(page, 'Condividi link');
     const boxes = await overlayBoxes(page);
     maxLive = Math.max(maxLive, boxes.length);
     expect(firstOverlap(boxes), `gli avvisi si intersecano al giro ${i + 1}`).toBeNull();
@@ -130,7 +130,7 @@ test('la conferma cliccabile di "Salva per dopo" sta nella pila con gli avvisi',
   await expect(page.locator('.sn-save-confirm')).toBeVisible({ timeout: 5000 });
 
   // Mentre la conferma è ancora sullo schermo, un avviso normale.
-  await runLinkAction(page, 'Copia URL', { exclude: 'immagine' });
+  await runLinkAction(page, 'Condividi link');
 
   const boxes = await overlayBoxes(page);
   expect(boxes.length, 'la conferma e l\'avviso non sono entrambi presenti').toBe(2);

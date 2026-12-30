@@ -182,7 +182,7 @@ test('#429 — con la cima in due colori la scheda attiva prende quello che prev
 // e l'attiva, che ha esattamente la sua, perderebbe un pixel e mezzo nome.
 test('#429 — con la fila piena la scheda attiva non taglia il suo nome per un pixel', async ({ app, shell }) => {
   for (const u of ['filo://manage/manage.html', 'filo://options/options.html', 'filo://history/history.html',
-    'filo://feedback/feedback.html', 'filo://downloads/downloads.html']) await shell.evaluate((x) => window.filoShell.tabs.open(x), u);
+    'filo://security/security.html', 'filo://downloads/downloads.html']) await shell.evaluate((x) => window.filoShell.tabs.open(x), u);
   await expect(shell.locator('#tabs .tab')).toHaveCount(6, { timeout: 15_000 });
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getBounds().width > 600)?.setSize(760, 600));
   await expect(shell.locator('.tab.active .title')).toHaveText('Download');

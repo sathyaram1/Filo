@@ -3,6 +3,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, menuAperto, statoBarra } from './helpers/barra.mjs';
+import { aspettaGriglia, scegli } from './helpers/menuLinguetta.mjs';
 
 const PAGINA = `<!doctype html><html><body style="margin:0;padding:40px;font:16px sans-serif;height:1400px">
   <h1>Schermo intero</h1><p id="p">Pagina di prova.</p></body></html>`;
@@ -20,6 +21,15 @@ const stato = (app) => app.evaluate(({ BrowserWindow }) => {
     barraY: tm.barra.vista ? tm.barra.vista.getBounds().y : null,
   };
 });
+// #2097 — la vista delle schede scese sopra la pagina.
+async function vistaDellaFila(app) {
+  let p = null;
+  await expect.poll(() => {
+    p = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/fila-schermo-intero.html'); } catch (_) { return false; } });
+    return !!p;
+  }, { timeout: 8000 }).toBe(true);
+  return p;
+}
 // Il mouse di Playwright arriva alla scheda come quello vero, senza tasti premuti (sendInputEvent li dà per premuti).
 const muovi = (page, x, y) => page.mouse.move(x, y);
 const schermoIntero = (app, on) => app.evaluate(({ BrowserWindow }, v) => {
@@ -35,17 +45,19 @@ test('a schermo intero, col puntatore fermo in alto le schede compaiono; portand
   await muovi(page, 400, 0);
   await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000 }).toBe(true);
   const s = await stato(app);
-  expect(s.alto, 'la pagina scende sotto la fila delle schede').toBe(s.fila);
+  // #2097 — le schede scendono in una vista sopra la pagina, che non si sposta.
+  expect(s.alto, 'la pagina resta in cima').toBe(0);
   expect(s.barraY, 'la barra laterale comincia sotto le schede').toBe(s.fila);
-  await expect(shell.locator('.tab').first()).toBeVisible();
+  const fila = await vistaDellaFila(app);
+  await expect(fila.locator('.tab').first()).toBeVisible();
   // Sulla fila il puntatore la tiene giù.
-  await shell.mouse.move(200, 10);
+  await fila.mouse.move(200, 10);
   await pausa(700);
   expect((await stato(app)).visibili).toBe(true);
 
   await muovi(page, 400, 300);
-  await expect.poll(async () => (await stato(app)).alto, { timeout: 4000 }).toBe(0);
-  expect((await stato(app)).visibili).toBe(false);
+  await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000 }).toBe(false);
+  expect((await stato(app)).alto).toBe(0);
   expect((await stato(app)).schermoIntero, 'resta a schermo intero').toBe(true);
 });
 
@@ -133,6 +145,55 @@ test('sopra un riquadro di un altro sito in cima le schede compaiono; sul bordo 
   await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000 }).toBe(true);
 });
 
+// #1343.5 — durante l'entrata la pagina è già in cima alla finestra e la finestra non ancora in cima allo schermo (su Mac
+// l'animazione dura quasi un secondo): una cima della pagina misurata lì e tenuta faceva scendere le schede col puntatore
+// fermo sulla prima riga di un riquadro a metà pagina. Qui il sistema che conferma lo fa la prova, spostando la finestra.
+test('entrando a schermo intero col puntatore fermo sulla prima riga di un riquadro a metà pagina le schede non scendono (#1343.5)', async ({ app, openTab, testServer }) => {
+  const dentro = testServer.html('<!doctype html><html><body style="margin:0;background:#cde;height:100vh">Video</body></html>', { pubblico: true });
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0">
+    <div style="height:200px">Articolo</div>
+    <iframe id="meta" src="${dentro}" style="display:block;width:600px;height:250px;border:0;margin-left:100px"></iframe>
+    <div style="height:900px"></div></body></html>`);
+  await expect.poll(() => page.frames().length).toBeGreaterThan(1);
+  const prima = await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const b = w.getBounds();
+    w.setBounds({ x: b.x, y: 320, width: b.width, height: b.height });
+    // L'entrata resta a metà finché la prova non la finisce.
+    globalThis.__veroSchermoIntero = w.setFullScreen;
+    w.setFullScreen = () => {};
+    return b;
+  });
+  try {
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).getContentBounds().y)).toBeGreaterThan(250);
+    await pausa(300);
+    await schermoIntero(app, true);
+    await expect.poll(async () => (await stato(app)).alto).toBe(0);
+    const meta = await page.locator('#meta').boundingBox();
+    const x = Math.round(meta.x + 200);
+    const y = Math.round(meta.y + 1);
+    await muovi(page, x, y);
+    await muovi(page, x + 1, y);
+    await pausa(400);
+
+    // L'entrata finisce: la finestra va in cima allo schermo, sotto il puntatore fermo.
+    await app.evaluate(({ BrowserWindow }, b) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+      w.setBounds({ x: b.x, y: 0, width: b.width, height: b.height });
+    }, prima);
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).getContentBounds().y)).toBeLessThan(5);
+    await pausa(300);
+    for (let i = 0; i < 4; i += 1) { await muovi(page, x + (i % 2), y); await pausa(80); }
+    await pausa(1000);
+    expect((await stato(app)).visibili, 'il puntatore sulla prima riga di un riquadro a metà pagina non è sul bordo dello schermo').toBe(false);
+  } finally {
+    await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+      if (globalThis.__veroSchermoIntero) w.setFullScreen = globalThis.__veroSchermoIntero;
+    });
+  }
+});
+
 // Le schede scoperte: due schede, così la fila ha una scheda su cui aprire il menu.
 async function scopri(app, openTab, testServer) {
   await testServer.openReady(openTab, '<!doctype html><html><head><title>Prima</title></head><body><h1>Prima</h1></body></html>');
@@ -144,9 +205,6 @@ async function scopri(app, openTab, testServer) {
   await expect.poll(async () => (await stato(app)).visibili, { timeout: 4000 }).toBe(true);
   return page;
 }
-const allaShell = (app, ev) => app.evaluate(({ BrowserWindow }, e) => {
-  BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).webContents.sendInputEvent(e);
-}, ev);
 const allaPagina = (app, ev) => app.evaluate(({ BrowserWindow }, e) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
   tm.tabs.find((x) => x.id === tm.activeId).view.webContents.sendInputEvent(e);
@@ -208,45 +266,75 @@ test('un collegamento trascinato contro il bordo alto fa arrivare le schede; una
 
 test('il quadrato fra le schede scoperte dice «Esci da schermo intero» e ne esce; fuori torna «Massimizza» (#1343)', async ({ app, shell, openTab, testServer }) => {
   await scopri(app, openTab, testServer);
-  const max = shell.locator('#win-max');
-  await expect(max).toHaveAttribute('aria-label', 'Esci da schermo intero');
-  const box = await max.boundingBox();
-  await shell.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await max.click();
+  // #2097 — scese, le schede stanno nella vista sopra la pagina, col suo quadrato.
+  const fila = await vistaDellaFila(app);
+  const esci = fila.locator('#esci');
+  await expect(esci).toHaveAttribute('aria-label', 'Esci da schermo intero');
+  await expect(shell.locator('#win-max')).toHaveAttribute('aria-label', 'Esci da schermo intero');
+  await esci.click();
   await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 3000 }).toBe(false);
+  const max = shell.locator('#win-max');
   await expect(max).toHaveAttribute('aria-label', 'Massimizza');
   await expect(max).toHaveAttribute('data-tip', 'Massimizza');
 });
 
-for (const [nome, dove] of [['di una scheda', '.tab:has-text("Prima")'], ['della linguetta della barra', '#barra-maniglia']]) {
-  test(`col menu ${nome} aperto dalla fila le schede restano finché il menu è aperto (#1343)`, async ({ app, shell, openTab, testServer }) => {
+// #2817.3 — il nome dell'uscita è quello dell'azione, scritto in un posto solo: se l'azione cambia nome il quadrato lo
+// segue, senza una frase sua di riserva.
+test('il quadrato fra le schede si chiama come l\'azione che esce dallo schermo intero, anche quando quel nome cambia', async ({ app, shell, openTab, testServer }) => {
+  await app.evaluate(() => { globalThis.SN_I18N.STRINGS.menu_exit_fullscreen = 'Torna alla finestra'; });
+  await scopri(app, openTab, testServer);
+  const max = shell.locator('#win-max');
+  await expect(max).toHaveAttribute('aria-label', 'Torna alla finestra');
+  await expect(max).toHaveAttribute('data-tip', 'Torna alla finestra');
+  const esci = (await vistaDellaFila(app)).locator('#esci');
+  await expect(esci).toHaveAttribute('aria-label', 'Torna alla finestra');
+});
+
+// #2097 — scese, le schede stanno nella vista sopra la pagina: i menu si aprono da lì.
+async function menuDallaFilaLaTiene(app, openTab, testServer, dove) {
+  {
     await scopri(app, openTab, testServer);
-    const bersaglio = shell.locator(dove).first();
+    const fila = await vistaDellaFila(app);
+    const bersaglio = fila.locator(dove).first();
     const box = await bersaglio.boundingBox();
-    await shell.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await fila.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await bersaglio.click({ button: 'right' });
     const menu = await menuAperto(app);
     expect(menu, 'il menu si apre').not.toBeNull();
-    // Il puntatore scende nel menu: la shell sotto lo sente uscire.
-    await allaShell(app, { type: 'mouseLeave', x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height + 20) });
+    // Il puntatore scende nel menu: la fila sotto lo sente uscire.
+    await app.evaluate(({ BrowserWindow }, e) => {
+      BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.filaSchermoIntero.vista.webContents.sendInputEvent(e);
+    }, { type: 'mouseLeave', x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height + 20) });
     await menu.mouse.move(20, 20);
     await menu.mouse.move(30, 40, { steps: 3 });
     await pausa(1200);
     expect((await stato(app)).visibili).toBe(true);
-  });
+  }
 }
+test('col menu di una scheda aperto dalla fila le schede restano finché il menu è aperto (#1343)', async ({ app, openTab, testServer }) => {
+  await menuDallaFilaLaTiene(app, openTab, testServer, '.tab:has-text("Prima")');
+});
+test('col menu della fila aperto dalla fila le schede restano finché il menu è aperto (#1343)', async ({ app, openTab, testServer }) => {
+  await menuDallaFilaLaTiene(app, openTab, testServer, '.vuoto');
+});
 
-test('la barra laterale aperta dalla linguetta nella fila resta ferma sotto il puntatore (#1343)', async ({ app, shell, openTab, testServer }) => {
+// #2097 — scese sopra la pagina, la fila apre la barra laterale dal suo tasto destro (la linguetta sta nella shell).
+test('la barra laterale aperta dalla fila resta ferma sotto il puntatore (#1343)', async ({ app, openTab, testServer }) => {
   await scopri(app, openTab, testServer);
-  const maniglia = shell.locator('#barra-maniglia');
-  const box = await maniglia.boundingBox();
-  await shell.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await maniglia.click();
+  const fila = await vistaDellaFila(app);
+  const vuoto = fila.locator('.vuoto');
+  const box = await vuoto.boundingBox();
+  await fila.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await vuoto.click({ button: 'right' });
+  await aspettaGriglia(app, ['Barra laterale']);
+  await scegli(app, 'Barra laterale');
   const barra = await barraPage(app);
   await expect.poll(async () => (await statoBarra(app)).aperta).toBe(true);
   await pausa(400);
   const prima = await statoBarra(app);
-  await allaShell(app, { type: 'mouseLeave', x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height + 4) });
+  await app.evaluate(({ BrowserWindow }, e) => {
+    BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.filaSchermoIntero.vista.webContents.sendInputEvent(e);
+  }, { type: 'mouseLeave', x: 20, y: Math.round(box.y + box.height + 4) });
   const home = await barra.locator('#nav .ico[data-id="home"]').boundingBox();
   const x = home.x + home.width / 2;
   const y = home.y + home.height / 2;

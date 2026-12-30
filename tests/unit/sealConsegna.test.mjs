@@ -16,6 +16,7 @@ import { createServer } from 'node:http';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { argomentiConsegna } from '../helpers/consegnaDiProva.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -59,7 +60,7 @@ test('deliver status (primo passaggio) lascia il punto fermo sulla consegna', as
     const r = await new Promise((done) => {
       execFile(process.execPath, [resolve(REPO, 'scripts', 'routine-channel.mjs'),
         'deliver', 'biglietto-di-prova', 'status',
-        '--status', 'revision_capability', '--notes', 'report', '--branch', 'worker/900',
+        '--status', 'revision_capability', '--notes', 'report', '--branch', 'worker/900', ...argomentiConsegna(casa, { base: base }),
       ], {
         env: {
           ...process.env,

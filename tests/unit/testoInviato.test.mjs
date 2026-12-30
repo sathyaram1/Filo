@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { testoDellaRichiesta, corpoDa, essenziale, LIMITE_CORPO } = require('../../src/main/services/testoInviato.js');
+const { testoDellaRichiesta, corpoDa, LIMITE_CORPO } = require('../../src/main/services/testoInviato.js');
+const { essenziale } = require('../../src/shared/testoScritto.js');
 
 const corpo = (s) => [{ bytes: Buffer.from(s, 'utf8') }];
 const leggi = ({ url, uploadData }) => testoDellaRichiesta({ url, corpo: corpoDa(uploadData) });

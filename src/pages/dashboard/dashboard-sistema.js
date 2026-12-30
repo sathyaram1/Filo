@@ -1,24 +1,28 @@
-// Ora, batteria, rete, Bluetooth e volume in fondo alla colonna destra della home (#873); dal loro riquadro si comandano (#874).
-// Non legge il computer e non lo comanda (lo fa il main, dalla stessa porta della chat) e non sceglie le parole
-// (src/shared/sistema.js): disegna, e si aggiorna senza rifare i nodi. Il DOM lo tocca init().
+// Ora, batteria, rete, Bluetooth e volume come app della griglia della home (#873, #2781): dal loro riquadro, e tutte tranne
+// l'ora dalla loro app della colonna (#2396, #2400, #2406, #2407), si comandano (#874). Non legge né comanda il computer (il main), non
+// sceglie le parole (src/shared/sistema.js) né il posto (dashboard-carte.js): disegna le voci senza rifare i nodi.
 (function (global) {
   'use strict';
 
-  const ORDINE = ['ora', 'batteria', 'rete', 'bluetooth', 'volume'];
+  // Le voci e i loro nomi sono quelli di src/shared/sistema.js: li prende init(), il caricamento non tocca niente.
+  let ORDINE = [];
   // L'ora la sa la pagina; le altre le legge il main, e solo per loro la home tiene sveglio il lettore.
-  const DAL_COMPUTER = ['batteria', 'rete', 'bluetooth', 'volume'];
-  const NOMI = { ora: "l'ora", batteria: 'la batteria', rete: 'la rete', bluetooth: 'il Bluetooth', volume: 'il volume' };
+  let DAL_COMPUTER = [];
+  let NOMI = {};
   // Il main legge finché qualcuno chiede: una home in vista chiede più spesso di quanto il lettore si addormenti.
   const RICHIAMO_MS = 30 * 1000;
-  const ICONA_PX = 16;
+  const ICONA_PX = 20;
 
   let send = null;
   let MSG = null;
-  let host = null;
-  let riga = null;
   let ICONS = {};
+  // Chi tiene la griglia, da avvisare quando una voce compare o sparisce; e quali voci nascoste stanno nel suo «+».
+  let cambiate = null;
+  let nelPiu = () => [];
+  let mostrateFirma = '';
   let stato = null;
-  let visibili = { ora: true, batteria: true, rete: true, bluetooth: true, volume: true };
+  // Senza scelta una voce si vede.
+  let visibili = {};
   const voci = {};
   let box = null;
   let richiamo = null;
@@ -31,19 +35,21 @@
   const descrizione = () => Sis().descrivi(stato, new Date());
 
   function init(deps) {
+    const catalogo = Sis().CATALOGO;
+    ORDINE = catalogo.map((v) => v.id);
+    DAL_COMPUTER = catalogo.filter((v) => v.dalComputer).map((v) => v.id);
+    NOMI = Object.fromEntries(catalogo.map((v) => [v.id, v.detto]));
     send = deps.send;
     MSG = deps.MSG;
-    host = deps.host;
     ICONS = deps.ICONS || {};
-    // L'ora sopra, grande; sotto la riga delle icone, che in una colonna stretta va a capo da sola.
-    riga = document.createElement('div');
-    riga.className = 'dash-sis-icone';
+    global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
+    if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
     for (const v of ORDINE) voci[v] = creaVoce(v);
     disegna();
     // La prima richiesta aspetta le impostazioni: chi ha nascosto le tre voci non sveglia il lettore a ogni scheda.
-    setTimeout(() => { if (!impostazioniLette) { impostazioniLette = true; chiedi(); } }, 2000);
+    setTimeout(() => { if (!impostazioniLette) { impostazioniLette = true; chiedi(); precaricaElenchi(); } }, 2000);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { disegna(); chiedi({ subito: true }); }
+      if (document.visibilityState === 'visible') { disegna(); chiedi({ subito: true }); precaricaElenchi(); }
       programmaRichiamo();
     });
     // Il browser se ne accorge per primo: il main rilegge subito invece di aspettare il suo giro.
@@ -54,13 +60,17 @@
     // Chi usa la home sta per mandare un turno anche senza scrivere (un suggerimento, «Riprova», «Continua»), e una
     // bozza lasciata lì parte con un Invio anche dopo una pausa lunga: finché è così il lettore resta sveglio (#1097.1).
     for (const t of ['pointermove', 'pointerdown', 'keydown', 'wheel']) document.addEventListener(t, () => scrive(), { passive: true, capture: true });
-    setInterval(() => { if (deps.bozza && deps.bozza() && document.hasFocus()) scrive(); }, 60 * 1000);
+    // A tempo è un riscaldamento, non un gesto: con l'utente via da minuti il main non legge (#1302).
+    setInterval(() => { if (deps.bozza && deps.bozza() && document.hasFocus()) scrive({ riscalda: true }); }, 60 * 1000);
+    // Tornati alla finestra (Alt+Tab) con una bozza, il prossimo gesto è un Invio: il lettore parte adesso (#1302).
+    window.addEventListener('focus', () => { if (deps.bozza && deps.bozza()) scrive({ entra: true }); });
   }
 
   async function chiedi({ subito = false } = {}) {
     if (!segue()) return;
     let r = null;
     try { r = await send({ type: MSG.SISTEMA_STATO, subito }); } catch (_) {}
+    if (r && Array.isArray(r.pannelli)) pannelli = r.pannelli;
     if (r && r.ok && r.stato) aggiornato(r.stato);
   }
 
@@ -68,14 +78,15 @@
   // subito, così all'invio la lettura è pronta (#1097.1). Anche con la home che lo segue: dopo una pausa dorme.
   // `entra`: il campo ha appena preso il fuoco, cosa rara: non aspetta il passo dei tasti e non lo consuma, così il
   // primo tasto dopo un fuoco preso all'apertura della home sveglia comunque il lettore che nel frattempo dorme.
-  function scrive({ entra = false } = {}) {
+  function scrive({ entra = false, riscalda = false } = {}) {
     if (!send || document.visibilityState === 'hidden') return;
     if (!entra) {
       const adesso = Date.now();
       if (adesso - svegliatoPerChat < 20 * 1000) return;
-      svegliatoPerChat = adesso;
+      // Un riscaldamento a vuoto (utente assente) non consuma il passo dei gesti veri.
+      if (!riscalda) svegliatoPerChat = adesso;
     }
-    send({ type: MSG.SISTEMA_STATO, perChat: true }).catch(() => {});
+    send({ type: MSG.SISTEMA_STATO, perChat: true, ...(riscalda ? { riscalda: true } : {}) }).catch(() => {});
   }
 
   function programmaRichiamo() {
@@ -94,6 +105,7 @@
   function aggiornato(nuovo) {
     stato = nuovo && typeof nuovo === 'object' ? nuovo : null;
     disegna();
+    if (global.SN_DASH_BATTERIA) global.SN_DASH_BATTERIA.batteriaCambiata(stato && stato.batteria);
   }
 
   // Una voce del computer che ricompare si legge subito; l'ultima che sparisce lascia dormire il lettore.
@@ -102,14 +114,41 @@
     visibili = nuove;
     impostazioniLette = true;
     disegna();
+    precaricaElenchi();
     if (prima === segue()) return;
     if (segue()) chiedi({ subito: true });
     else send({ type: MSG.SISTEMA_STATO, segue: false }).catch(() => {});
   }
 
+  let nomiDati = '{}';
   function applicaImpostazioni(settings) {
+    const prima = JSON.stringify(preferiti) + nomiDati;
+    const s = settings || {};
+    preferiti = Sis().preferitiBluetooth(s.bluetoothPreferiti);
+    // Anche la scelta all'accensione (#2398): la riga ne mostra nel tasto destro le altre due.
+    nomiDati = JSON.stringify([Sis().nomiDati(s.bluetoothNomi), Sis().nomiDati(s.wifiNomi), s.bluetoothAccesiPer || {}, s.bluetoothAccesi || '']);
     cambiaVisibili(Sis().vociVisibili(settings));
+    // Un preferito o un nome cambiato mentre l'elenco è aperto (anche dalla chat): l'elenco si rilegge.
+    if (prima === JSON.stringify(preferiti) + nomiDati) return;
+    for (const q of viste()) if (q.elenco) caricaElenco(q);
   }
+
+  // #2395, #2400 — l'elenco ridecorato dal main (un sondaggio, un nome nuovo): diventa l'ultimo letto, e la vista
+  // aperta lo ridisegna.
+  function elencoArrivato(msg) {
+    if (msg && msg.cosa === 'bluetooth-nuovi') { if (global.SN_DASH_BLUETOOTH) global.SN_DASH_BLUETOOTH.nuoviArrivati(msg.nuovi); return; }
+    if (!msg || !['bluetooth', 'wifi'].includes(msg.cosa) || !msg.r || !msg.r.ok || !Array.isArray(msg.r.elenco)) return;
+    ultimiElenchi[msg.cosa] = { r: msg.r, quando: Date.now() };
+    // Le righe si rifanno solo se il dato è cambiato, e mai sotto un comando in corso: un clic non attraversa la
+    // sostituzione della sua riga (patterns/una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md).
+    for (const q of viste()) {
+      if (cosaDi(q) !== msg.cosa || !q.elenco || !q.elencoMostrato) continue;
+      if (q.firmaElenco === firmaDi(msg.r) || q.el.querySelector('.dash-sis-occupato')) continue;
+      disegnaElenco(q, msg.cosa, msg.r, { aggiorno: !!q.leggendo });
+    }
+  }
+  const cosaDi = (q) => (q.voce === 'rete' ? 'wifi' : 'bluetooth');
+  const firmaDi = (r) => JSON.stringify([r.elenco, r.nuove || null]);
 
   // I gesti sul riquadro (#1471): per voce, come la si apre o la si trascina, e i comandi dati da qui.
   function contaGesto(campi) {
@@ -118,48 +157,16 @@
   const contaVoce = (voce, come) => contaGesto({ gesto: 'riquadro_sistema', voce, come });
 
   function creaVoce(v) {
-    const el = document.createElement('div');
-    el.className = 'dash-sis-voce';
-    el.dataset.voce = v;
-    el.tabIndex = 0;
-    el.setAttribute('role', 'button');
-    el.draggable = true;
-    el.hidden = true;
-    const icona = document.createElement('span');
-    icona.className = 'dash-sis-icona';
-    const testo = document.createElement('span');
-    testo.className = 'dash-sis-testo';
-    el.append(icona, testo);
-    el.addEventListener('click', () => { contaVoce(v, 'clic'); apriBox(v, el); });
-    el.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      contaVoce(v, 'tasto_destro');
-      apriBox(v, el, { x: e.clientX, y: e.clientY });
+    // #2396, #2400, #2406, #2407 — queste sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
+    const app = { bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI, batteria: global.SN_DASH_BATTERIA, volume: global.SN_DASH_VOLUME }[v];
+    return P().creaVoce(v, {
+      apri: (el) => (app ? app.apri() : apriBox(v, el)),
+      riquadro: (el, punto) => apriBox(v, el, punto),
+      passa: v === 'batteria' && app && app.precarica,
+      frase: () => (descrizione()[v] || {}).copia,
+      conta: (come) => contaVoce(v, come),
+      gesto: contaGesto,
     });
-    el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
-        e.preventDefault();
-        contaVoce(v, 'tastiera');
-        apriBox(v, el);
-      }
-    });
-    // Trascinata in una chat, la voce porta la sua frase: «Batteria al 42%, in carica».
-    el.addEventListener('dragstart', (e) => {
-      const d = descrizione()[v];
-      if (!d || !e.dataTransfer) { e.preventDefault(); return; }
-      e.dataTransfer.setData('text/plain', d.copia);
-      e.dataTransfer.effectAllowed = 'copy';
-      global.SN_GESTI?.marca(e.dataTransfer, 'voce_sistema');
-    });
-    // Presa da una chat, la voce è trascinata in chat; lasciata dove nessuno la prende, un trascinamento a vuoto.
-    el.addEventListener('dragend', (e) => {
-      const ev = global.SN_GESTI && global.SN_GESTI.fine(e, 'voce_sistema');
-      if (ev) contaGesto(ev);
-      else if (global.SN_GESTI) contaVoce(v, 'trascina_in_chat');
-    });
-    if (v === 'ora') host.append(el, riga);
-    else riga.appendChild(el);
-    return { el, icona, testo, chiaveIcona: null };
   }
 
   function svgDi(d, px = ICONA_PX) {
@@ -168,33 +175,43 @@
     return d.icona === 'battery' ? f(px, d.livello) : f(px);
   }
 
+  const mostra = (v, d) => !!d[v] && visibili[v] !== false;
+
   function disegna() {
-    if (!host) return;
+    if (!send) return;
     const d = descrizione();
-    let qualcuna = false;
-    let icone = false;
     for (const v of ORDINE) {
       const x = d[v];
       const voce = voci[v];
-      const mostra = !!x && visibili[v] !== false;
-      if (voce.el.hidden !== !mostra) voce.el.hidden = !mostra;
-      if (!mostra) continue;
-      qualcuna = true;
-      if (v !== 'ora') icone = true;
-      const chiave = x.icona ? `${x.icona}:${x.livello == null ? '' : x.livello}` : '';
+      if (voce.el.hidden !== !mostra(v, d)) voce.el.hidden = !mostra(v, d);
+      if (!mostra(v, d)) continue;
+      // L'orologio è l'ora stessa; le altre voci hanno il loro disegno.
+      const chiave = v === 'ora' ? `ora:${x.testo}` : x.icona ? `${x.icona}:${x.livello == null ? '' : x.livello}` : '';
       if (voce.chiaveIcona !== chiave) {
-        voce.icona.innerHTML = x.icona ? svgDi(x) : '';
+        if (v === 'ora') voce.icona.textContent = x.testo;
+        else voce.icona.innerHTML = x.icona ? svgDi(x) : '';
         voce.chiaveIcona = chiave;
       }
-      if (voce.testo.textContent !== x.testo) voce.testo.textContent = x.testo;
-      voce.testo.hidden = !x.testo;
+      const nome = x.breve || x.testo || x.hover;
+      if (voce.testo.textContent !== nome) voce.testo.textContent = nome;
       voce.el.title = x.hover;
       voce.el.setAttribute('aria-label', x.dettaglio.join(', '));
-      voce.el.dataset.stato = x.offline ? 'offline' : x.bassa ? 'bassa' : x.spento ? 'spento' : '';
+      voce.el.dataset.stato = x.offline ? 'offline' : x.bassa ? 'bassa' : x.spento ? 'spento' : x.leggendo ? 'leggendo' : '';
+      global.SN_MOTO?.inCorso(voce.el, voce.el.dataset.stato === 'leggendo');
     }
-    host.hidden = !qualcuna;
-    riga.hidden = !icone;
-    if (box) aggiornaBox(d);
+    // Anche una voce nascosta che il computer smette di dire cambia la griglia: il «+» non la tiene più.
+    const firma = `${stato ? 'letta' : ''}:${ORDINE.map((v) => (mostra(v, d) ? 2 : d[v] ? 1 : 0)).join('')}`;
+    if (firma !== mostrateFirma) {
+      mostrateFirma = firma;
+      if (cambiate) cambiate();
+    }
+    const firmaI = JSON.stringify(interruttori());
+    if (firmaI !== firmaInterruttori) {
+      firmaInterruttori = firmaI;
+      if (perInterruttori) perInterruttori();
+    }
+    for (const q of viste()) aggiornaVista(q, d);
+    global.SN_DASH_VOLUME?.statoNuovo(d.volume);
   }
 
   // ── Il riquadro della voce: tasto destro, clic, Invio. Dice tutto quello che la voce sa, e la toglie ──
@@ -209,20 +226,24 @@
     window.removeEventListener('scroll', scorre, true);
     window.removeEventListener('resize', chiudiBox);
   }
-  function fuori(e) { if (box && !box.el.contains(e.target)) chiudiBox(); }
-  // Si chiude se scorre la pagina sotto, non se scorre il suo elenco (reti e dispositivi possono superare lo schermo).
-  function scorre(e) { if (box && !(e.target instanceof Node && box.el.contains(e.target))) chiudiBox(); }
+  // Il menu del tasto destro aperto su una riga del riquadro, e la conferma che chiede, non lo chiudono: la loro azione
+  // ha bisogno della riga per dire com'è andata.
+  function fuori(e) {
+    if (!box || box.el.contains(e.target)) return;
+    if (e.target && e.target.closest && e.target.closest('.sn-menu, .sn-confirm-host')) return;
+    chiudiBox();
+  }
+  // Si chiude se scorre la pagina sotto, non se scorre il suo elenco (reti e dispositivi possono superare lo schermo) né
+  // per uno scorrimento finito prima dell'apertura (#2452, #2586).
+  function scorre(e) {
+    if (box && box.scorsoDopo(e)) chiudiBox();
+  }
   function tasto(e) {
     if (!box) return;
+    // Il campo di Rinomina usa da sé Esc e Invio.
+    if (e.target && e.target.classList && e.target.classList.contains('dash-sis-rinomina')) return;
     if (e.key === 'Escape') { e.preventDefault(); const da = box.ancora; chiudiBox(); if (da && da.isConnected) da.focus(); return; }
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    if (e.target && e.target.type === 'range') return;
-    const opzioni = [...box.el.querySelectorAll('.sn-select-option:not([aria-disabled="true"]):not([hidden])')];
-    if (!opzioni.length) return;
-    e.preventDefault();
-    const i = opzioni.indexOf(document.activeElement);
-    const passo = e.key === 'ArrowDown' ? 1 : -1;
-    opzioni[(i + passo + opzioni.length) % opzioni.length].focus();
+    global.SN_DASH_SIS_PEZZI.frecce(e, box.el);
   }
 
   function righeInfo(contenitore, d) {
@@ -233,181 +254,452 @@
     }));
   }
 
-  function aggiornaBox(d) {
-    const x = d[box.voce];
-    if (!x || visibili[box.voce] === false) { chiudiBox(); return; }
+  // L'app della colonna resta aperta anche con la voce tolta dalla griglia: l'utente ci sta lavorando.
+  function aggiornaVista(q, d) {
+    const x = d[q.voce];
+    if (!x || (q === box && visibili[q.voce] === false)) { if (q === box) chiudiBox(); return; }
     const testo = x.dettaglio.join('\n');
-    if (box.info.dataset.testo !== testo) {
-      righeInfo(box.info, x);
-      box.info.dataset.testo = testo;
+    if (q.info.dataset.testo !== testo) {
+      righeInfo(q.info, x);
+      q.info.dataset.testo = testo;
     }
-    box.copia = x.copia;
-    aggiornaComandi(x);
+    aggiornaComandi(q, x);
   }
 
   // ── I comandi nel riquadro (#874): la stessa porta dell'azione della chat, quindi lo stesso risultato ──
 
-  // Il volume chiesto mentre un altro sta ancora partendo: vale l'ultimo, gli altri non si mettono in fila.
-  let volumeVoluto = null;
-  let volumeInVolo = false;
-
+  // L'opzione, l'attesa e l'errore sono gli stessi nelle app della colonna: dashboard-sistema-pezzi.js.
+  const P = () => global.SN_DASH_SIS_PEZZI;
+  const creaOpzione = (...a) => P().creaOpzione(...a);
+  const inAttesa = (...a) => P().inAttesa(...a);
+  const rigaAttesa = (testo) => P().rigaAttesa(testo);
   async function comanda(richiesta) {
     let r = null;
     try { r = await send({ type: MSG.SISTEMA_COMANDA, richiesta }); } catch (_) {}
-    return r && typeof r === 'object' ? r : { ok: false, frase: 'Filo non ha risposto: riprova.' };
+    return r && typeof r === 'object' ? r : { ok: false, frase: P().NON_RISPOSTO };
   }
-
-  function creaOpzione(testo, fn, cls = '') {
-    const opt = document.createElement('div');
-    opt.className = `sn-select-option${cls ? ` ${cls}` : ''}`;
-    opt.setAttribute('role', 'menuitem');
-    opt.tabIndex = 0;
-    opt.textContent = testo;
-    const vai = () => { if (opt.getAttribute('aria-disabled') !== 'true') fn(opt); };
-    opt.addEventListener('click', vai);
-    opt.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vai(); }
-    });
-    return opt;
-  }
-
-  function inAttesa(opt, si) {
-    if (!opt) return;
-    opt.classList.toggle('dash-sis-occupato', si);
-    if (si) opt.setAttribute('aria-disabled', 'true');
-    else opt.removeAttribute('aria-disabled');
-    if (si && !opt.querySelector('.dash-sis-rotella')) {
-      const r = document.createElement('span');
-      r.className = 'dash-sis-rotella';
-      r.setAttribute('aria-hidden', 'true');
-      opt.prepend(r);
-    } else if (!si) {
-      const r = opt.querySelector('.dash-sis-rotella');
-      if (r) r.remove();
-    }
-  }
-
-  // Un comando non riuscito dice perché, e se manca un permesso apre il posto dove si concede.
+  // Il riquadro a comparsa si riposiziona quando un errore lo allunga; la colonna no.
   function mostraErrore(dove, r) {
-    if (!dove) return;
-    dove.replaceChildren();
-    dove.hidden = !r;
-    if (!r) return;
-    try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave: 'comando_sistema_non_riuscito' })).catch(() => {}); } catch (_) {}
-    const frase = document.createElement('div');
-    frase.textContent = r.frase || 'Il sistema non ha eseguito il comando.';
-    dove.appendChild(frase);
-    if (r.dove) {
-      const come = document.createElement('div');
-      come.className = 'dash-sis-come';
-      come.textContent = r.dove;
-      dove.appendChild(come);
-    }
-    if (r.apri) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'dash-sis-apri';
-      b.textContent = 'Apri le impostazioni';
-      b.addEventListener('click', () => { send({ type: MSG.SISTEMA_APRI_IMPOSTAZIONI, chiave: r.apri }).catch(() => {}); });
-      dove.appendChild(b);
-    }
-    if (box) posiziona(box.el, box.ancora, box.punto);
+    P().mostraErrore(dove, r);
+    if (box && dove && box.el.contains(dove)) posiziona(box.el, box.ancora, box.punto);
   }
+
+  // #2396 — le viste di una voce: il riquadro a comparsa (`box`) e l'app Bluetooth nella colonna (`app`), anche insieme.
+  let app = null;
+  const viste = () => [box, app].filter(Boolean);
+  const viva = (q) => !!q && (q === box || q === app);
+  const vistaDi = (el) => viste().find((q) => q.el.contains(el)) || null;
 
   async function esegui(opt, richiesta, dopo) {
-    const questo = box;
+    const questo = vistaDi(opt) || box;
     inAttesa(opt, true);
     const r = await comanda(richiesta);
     if (r.ok && questo) contaVoce(questo.voce, 'comando_dato');
-    if (!questo || box !== questo) return;
+    if (!viva(questo)) return;
     inAttesa(opt, false);
     // L'annuncio del nuovo stato può arrivare mentre l'opzione aspettava: la si rietichetta adesso.
     const x = descrizione()[questo.voce];
-    if (x) aggiornaComandi(x);
+    if (x) aggiornaComandi(questo, x);
     mostraErrore(questo.errore, r.ok ? null : r);
     if (r.ok && dopo) dopo(r);
   }
 
-  async function chiediVolume(livello) {
-    volumeVoluto = livello;
-    if (volumeInVolo) return;
-    volumeInVolo = true;
-    const questo = box;
-    if (questo && questo.cursoreRiga) questo.cursoreRiga.classList.add('dash-sis-occupato');
-    while (volumeVoluto != null) {
-      const n = volumeVoluto;
-      volumeVoluto = null;
-      const r = await comanda({ cosa: 'volume', livello: n });
-      if (r.ok) contaVoce('volume', 'comando_dato');
-      if (box && box === questo) mostraErrore(questo.errore, r.ok ? null : r);
-      if (!r.ok) volumeVoluto = null;
-    }
-    volumeInVolo = false;
-    if (questo && questo.cursoreRiga) questo.cursoreRiga.classList.remove('dash-sis-occupato');
-  }
+  const radioAccesa = (voce, x) => P().radioAccesa(voce, x);
+  const etichettaRadioWifi = (x) => P().etichettaRadioWifi(x);
 
-  function etichettaRadioWifi(x) {
-    if (x.wifi === true || (x.wifi == null && x.icona === 'wifi')) return 'Spegni il Wi-Fi';
-    if (x.wifi === false || x.offline) return 'Accendi il Wi-Fi';
-    return null;
-  }
-
-  // L'elenco è una foto della radio: accesa o spenta da qui, dalla chat o dal sistema, si rilegge.
-  const firmaRadio = (voce, x) => (voce === 'bluetooth' ? String(!!(x && x.spento)) : String(x ? x.wifi : null));
+  // L'elenco è una foto della radio: accesa o spenta da qui, dalla chat o dal sistema, si rilegge. Una radio di cui
+  // il main non sa ancora lo stato (`ignoto`) non cambia la foto: la lettura dell'elenco è proprio quella che lo dice.
+  const firmaRadio = (voce, x) => (voce === 'bluetooth' ? (x && x.ignoto ? null : String(!!(x && x.spento))) : String(x ? x.wifi : null));
   const elencoDaLeggere = (voce, x) => voce === 'bluetooth' || !!etichettaRadioWifi(x);
 
+  // #2394 — l'ultimo elenco letto, per cosa: si mostra subito all'apertura del riquadro mentre arriva quello nuovo, e
+  // si legge già quando la home si apre, prima del clic.
+  const ultimiElenchi = { bluetooth: null, wifi: null };
+  const ELENCO_FRESCO_MS = 60 * 1000;
+  function leggiElenco(cosa, { precarica = false } = {}) {
+    const p = comanda({ cosa, elenca: true, ...(precarica ? { precarica: true } : {}) });
+    p.then((r) => { if (r && r.ok && Array.isArray(r.elenco)) ultimiElenchi[cosa] = { r, quando: Date.now() }; });
+    return p;
+  }
+  // Abbinati e reti in vista, dove leggerli non chiede permessi: lo decide il main (su Windows le reti vogliono la
+  // posizione, patterns/il-computer-si-legge-senza-permessi-e-finche-serve.md).
+  function precaricaElenchi() {
+    if (document.visibilityState === 'hidden') return;
+    for (const [cosa, voce] of [['bluetooth', 'bluetooth'], ['wifi', 'rete']]) {
+      const u = ultimiElenchi[cosa];
+      if (visibili[voce] !== false && (!u || Date.now() - u.quando > ELENCO_FRESCO_MS)) leggiElenco(cosa, { precarica: true }).catch(() => {});
+    }
+    if (visibili.volume !== false) global.SN_DASH_VOLUME?.precarica().catch(() => {});
+  }
+
+  // #2396 — i nuovi dell'app Bluetooth (`inserto`, un nodo dell'app) stanno sotto i conosciuti in vista e sopra «Non in
+  // vista»: anche mentre l'elenco si legge o non arriva.
+  function conInserto(q) {
+    if (q.inserto && q.inserto.parentNode !== q.elenco) q.elenco.appendChild(q.inserto);
+  }
+  // #2400 — il ridisegno stacca e rimette l'inserto: un campo in cui si scrive (password del Wi-Fi, codice del
+  // Bluetooth) perderebbe il fuoco, e i tasti dopo finirebbero nella chat. Ogni ridisegno dell'elenco passa da qui.
+  function rifaiElenco(q, disegna) {
+    const c = q.inserto && q.inserto.contains(document.activeElement) ? document.activeElement : null;
+    const sel = c && typeof c.selectionStart === 'number' ? [c.selectionStart, c.selectionEnd] : null;
+    try { disegna(); } finally {
+      if (c && c.isConnected && document.activeElement !== c) { c.focus({ preventScroll: true }); if (sel) c.setSelectionRange(...sel); }
+    }
+  }
+
   // Gli elenchi (dispositivi abbinati, reti conosciute) si chiedono all'apertura: il primo che l'utente cerca è lì.
-  async function caricaElenco(questo) {
+  // `daCapo`: la radio è cambiata, l'elenco mostrato non vale più (un «Scollega» con la radio spenta).
+  async function caricaElenco(questo, { daCapo = false } = {}) {
     const cosa = questo.voce === 'rete' ? 'wifi' : 'bluetooth';
-    questo.firma = firmaRadio(questo.voce, descrizione()[questo.voce]);
+    const firma = firmaRadio(questo.voce, descrizione()[questo.voce]);
+    if (firma !== null) questo.firma = firma;
+    if (daCapo) { questo.elencoMostrato = false; ultimiElenchi[cosa] = null; }
     // Le letture non aspettano i comandi e possono incrociarsi: vale l'ultima chiesta, non quella che arriva per ultima.
     const giro = (questo.letture = (questo.letture || 0) + 1);
     const lista = questo.elenco;
-    lista.replaceChildren();
-    const attesa = document.createElement('div');
-    attesa.className = 'dash-sis-attesa';
-    const rot = document.createElement('span');
-    rot.className = 'dash-sis-rotella';
-    rot.setAttribute('aria-hidden', 'true');
-    attesa.append(rot, document.createTextNode(cosa === 'wifi' ? 'Leggo le reti conosciute…' : 'Leggo i dispositivi abbinati…'));
-    lista.appendChild(attesa);
-    const r = await comanda({ cosa, elenca: true });
-    if (box !== questo || questo.letture !== giro) return;
-    lista.replaceChildren();
+    const prima = ultimiElenchi[cosa];
+    if (prima && !questo.elencoMostrato) disegnaElenco(questo, cosa, prima.r, { aggiorno: true });
+    else if (!questo.elencoMostrato) {
+      rifaiElenco(questo, () => {
+        lista.replaceChildren(rigaAttesa(cosa === 'wifi' ? 'Leggo le reti…' : 'Leggo i dispositivi abbinati…'));
+        conInserto(questo);
+      });
+    } else {
+      const segno = lista.querySelector('.dash-sis-aggiorno');
+      if (segno) segno.hidden = false;
+    }
+    questo.leggendo = true;
+    const r = await leggiElenco(cosa);
+    if (questo.letture === giro) questo.leggendo = false;
+    if (!viva(questo) || questo.letture !== giro) return;
     if (!r.ok) {
-      const err = document.createElement('div');
-      err.className = 'dash-sis-errore';
-      lista.appendChild(err);
-      mostraErrore(err, r);
+      questo.elencoMostrato = false;
+      rifaiElenco(questo, () => {
+        lista.replaceChildren();
+        const err = document.createElement('div');
+        err.className = 'dash-sis-errore';
+        lista.appendChild(err);
+        mostraErrore(err, r);
+        lista.appendChild(creaOpzione('Rileggi l\'elenco', () => caricaElenco(questo)));
+        conInserto(questo);
+      });
       return;
     }
+    disegnaElenco(questo, cosa, r);
+  }
+
+  // `aggiorno`: è l'elenco di prima, mostrato mentre arriva quello nuovo. Un nome in corso di modifica non si perde: il
+  // disegno aspetta che finisca.
+  function disegnaElenco(questo, cosa, r, { aggiorno = false } = {}) {
+    if (questo.rinominando) { questo.daRidisegnare = { cosa, r, aggiorno }; return; }
+    rifaiElenco(questo, () => disegnaElencoOra(questo, cosa, r, aggiorno));
+  }
+  function disegnaElencoOra(questo, cosa, r, aggiorno) {
+    const lista = questo.elenco;
     const voci = Array.isArray(r.elenco) ? r.elenco : [];
+    lista.replaceChildren();
     const titolo = document.createElement('div');
     titolo.className = 'dash-sis-titolo';
     titolo.textContent = voci.length
       ? (cosa === 'wifi' ? 'Reti conosciute' : 'Dispositivi abbinati')
       : (cosa === 'wifi' ? 'Il computer non conosce nessuna rete Wi-Fi' : 'Nessun dispositivo abbinato');
+    const segno = document.createElement('span');
+    segno.className = 'dash-sis-rotella dash-sis-aggiorno';
+    segno.setAttribute('aria-hidden', 'true');
+    segno.title = 'Aggiorno';
+    segno.hidden = !aggiorno;
+    titolo.appendChild(segno);
     lista.appendChild(titolo);
-    for (const v of voci) lista.appendChild(voceElenco(questo, cosa, v));
+    disegnaGruppi(questo, lista, voci, cosa);
+    // Il sistema ha smesso di rispondere a metà: quello che c'è è vero, ma può mancare qualcosa.
+    if (r.parziale && !aggiorno) {
+      const nota = document.createElement('div');
+      nota.className = 'dash-sis-errore dash-sis-parziale';
+      nota.textContent = cosa === 'wifi'
+        ? 'Il sistema non ha finito di leggere le reti in tempo: ne può mancare qualcuna.'
+        : 'Il sistema non ha finito di leggere i dispositivi in tempo: ne può mancare qualcuno.';
+      lista.appendChild(nota);
+      lista.appendChild(creaOpzione('Rileggi l\'elenco', () => caricaElenco(questo)));
+    }
+    questo.elencoMostrato = true;
+    questo.firmaElenco = firmaDi(r);
+    // #2400 — le reti nuove in vista le disegna l'app Wi-Fi, nel suo inserto.
+    if (questo.conElenco) questo.conElenco(r, { aggiorno, questo });
   }
 
-  function voceElenco(questo, cosa, v) {
-    if (cosa === 'wifi') {
-      if (v.attiva && !(questo.ultimo && questo.ultimo.wifi === false)) {
-        const opt = creaOpzione(`Collegato a ${v.nome}`, () => {}, 'dash-sis-attuale');
-        opt.setAttribute('aria-disabled', 'true');
-        return opt;
-      }
-      const opt = creaOpzione(`Collegati a ${v.nome}`, (o) => esegui(o, { cosa: 'wifi', rete: v.nome }, () => caricaElenco(questo)));
-      opt.title = v.nome;
-      return opt;
+  // Le righe delle reti (#2400) sono di dashboard-wifi.js, nel riquadro come nell'app.
+  const voceElenco = (questo, cosa, v) => (cosa === 'wifi' ? global.SN_DASH_WIFI.riga(questo, v) : rigaDispositivo(questo, v));
+
+  // ── Le righe dei dispositivi (#2395): la riga è il dispositivo, il clic lo collega o lo scollega ──
+  // L'ordine, i gruppi, il nome mostrato e l'icona li decide il main (dispositiviVicini.js): qui si disegnano.
+  const GRUPPI = [['altri', 'Altri'], ['lontani', 'Non in vista']];
+  const etichettaGruppo = (g, etichetta, cosa) => (cosa === 'wifi' && g === 'altri' ? 'Altre reti conosciute' : etichetta);
+  const nomeDi = (v) => P().nomeDi(v);
+
+  // Bluetooth e Wi-Fi (#2395, #2400): i primi, poi «Altri» e «Non in vista» chiusi; fra i due, i nuovi dell'app.
+  function disegnaGruppi(questo, lista, voci, cosa) {
+    questo.aperti = questo.aperti || {};
+    const spiega = (g) => (g === 'lontani'
+      ? (cosa === 'wifi' ? 'Le reti salvate che il computer adesso non vede' : 'I dispositivi abbinati che Filo adesso non trova')
+      : cosa === 'wifi' ? 'Le altre reti salvate in vista' : 'Gli altri dispositivi in vista');
+    // Senza gruppo (l'ordine non è arrivato) tutti sono «primi»: meglio un elenco lungo che uno nascosto.
+    for (const v of voci.filter((x) => !x.gruppo || x.gruppo === 'primi')) lista.appendChild(voceElenco(questo, cosa, v));
+    for (const [g, etichetta] of GRUPPI) {
+      if (g === 'lontani') conInserto(questo);
+      const dentro = voci.filter((x) => x.gruppo === g);
+      if (!dentro.length) continue;
+      const aperto = !!questo.aperti[g];
+      const testa = creaOpzione('', () => {
+        questo.aperti[g] = !questo.aperti[g];
+        const ora = !!questo.aperti[g];
+        testa.setAttribute('aria-expanded', String(ora));
+        for (const r of righe) r.hidden = !ora;
+        testa.title = ora ? 'Chiudi' : spiega(g);
+      }, 'dash-sis-gruppo');
+      testa.dataset.gruppo = g;
+      testa.setAttribute('aria-expanded', String(aperto));
+      testa.title = aperto ? 'Chiudi' : spiega(g);
+      const freccia = document.createElement('span');
+      freccia.className = 'dash-sis-freccia';
+      freccia.setAttribute('aria-hidden', 'true');
+      const quanti = document.createElement('span');
+      quanti.className = 'dash-sis-quanti';
+      quanti.textContent = String(dentro.length);
+      testa.append(freccia, document.createTextNode(etichettaGruppo(g, etichetta, cosa)), quanti);
+      lista.appendChild(testa);
+      const righe = dentro.map((v) => {
+        const riga = voceElenco(questo, cosa, v);
+        riga.hidden = !aperto;
+        lista.appendChild(riga);
+        return riga;
+      });
     }
+    conInserto(questo);
+  }
+
+  function rigaDispositivo(questo, v) {
     // Col Bluetooth spento niente è collegato, anche se la lettura è arrivata un attimo prima che si spegnesse.
     const collegato = v.collegato === true && !(questo.ultimo && questo.ultimo.spento);
-    const opt = creaOpzione(`${collegato ? 'Scollega' : 'Collega'} ${v.nome}`, (o) => esegui(o, { cosa: 'bluetooth', dispositivo: v.nome, collega: !collegato }, () => caricaElenco(questo)));
-    opt.title = v.nome;
+    const nome = nomeDi(v);
+    const opt = creaOpzione('', (o) => esegui(o, { cosa: 'bluetooth', dispositivo: v.nome, indirizzo: v.indirizzo, collega: !collegato }, () => caricaElenco(questo)), 'dash-sis-disp');
+    const ico = document.createElement('span');
+    ico.className = 'dash-sis-disp-icona';
+    ico.innerHTML = P().iconaDispositivo(v);
+    const testo = document.createElement('span');
+    testo.className = 'dash-sis-disp-testo';
+    const n = document.createElement('span');
+    n.className = 'dash-sis-disp-nome';
+    n.textContent = nome;
+    testo.appendChild(n);
+    if (nome !== v.nome) {
+      const vero = document.createElement('span');
+      vero.className = 'dash-sis-disp-vero';
+      vero.textContent = v.nome;
+      testo.appendChild(vero);
+    }
+    opt.append(ico, testo);
+    opt.dataset.indirizzo = v.indirizzo || '';
+    opt.dataset.collegato = collegato ? '1' : '0';
+    opt.dataset.icona = v.icona || '';
+    opt.setAttribute('aria-label', `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}${collegato ? ', collegato' : ''}`);
+    // L'hover dice cosa fa il clic, e i nomi interi che la riga può tagliare.
+    opt.title = `${collegato ? 'Scollega' : 'Collega'} «${nome}»${nome !== v.nome ? `\n${v.nome}` : ''}`;
     if (collegato) opt.classList.add('dash-sis-attuale');
+    if (v.preferito === true || preferito(v)) opt.classList.add('dash-sis-preferito');
+    opt._riga = { cosa: 'bluetooth', v, questo, collegato };
+    trascinabile(opt, () => `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}${collegato ? ', collegato' : ''}`);
+    if (questo.decoraRiga) questo.decoraRiga(opt);
     return opt;
+  }
+
+  // #2396 — una riga di dispositivo trascinata in una chat porta il suo nome e lo stato, come la voce della griglia.
+  function trascinabile(opt, frase) {
+    opt.draggable = true;
+    opt.addEventListener('dragstart', (e) => {
+      if (!e.dataTransfer || opt.querySelector('.dash-sis-rinomina')) { e.preventDefault(); return; }
+      e.dataTransfer.setData('text/plain', frase());
+      e.dataTransfer.effectAllowed = 'copy';
+      global.SN_GESTI?.marca(e.dataTransfer, 'voce_sistema');
+    });
+    opt.addEventListener('dragend', (e) => {
+      const ev = global.SN_GESTI && global.SN_GESTI.fine(e, 'voce_sistema');
+      if (ev) contaGesto(ev);
+    });
+  }
+
+  // «Rinomina…» dal tasto destro: il nome diventa un campo nella riga. Invio o uscire dal campo salvano, Esc lascia com'era;
+  // vuoto ridà il nome scelto da Filo. Il nome vero resta sotto.
+  function rinomina(opt) {
+    const { v, questo } = opt._riga;
+    const n = opt.querySelector('.dash-sis-disp-nome');
+    if (!n || !opt.isConnected || questo.rinominando) return;
+    questo.rinominando = true;
+    const campo = document.createElement('input');
+    campo.type = 'text';
+    campo.className = 'dash-sis-rinomina';
+    campo.value = nomeDi(v);
+    campo.maxLength = global.SN_CONST.NOME_DISPOSITIVO_MAX;
+    campo.setAttribute('aria-label', `Nuovo nome per ${v.nome}`);
+    campo.placeholder = v.nome;
+    n.replaceWith(campo);
+    let finito = false;
+    const fine = async (salva) => {
+      if (finito) return;
+      finito = true;
+      const nuovo = campo.value.replace(/\s+/g, ' ').trim();
+      const cambia = salva && nuovo !== nomeDi(v);
+      if (cambia) {
+        n.textContent = nuovo || v.nome;
+        campo.replaceWith(n);
+        inAttesa(opt, true);
+        const r = await comanda(richiestaDi(opt, { rinomina: nuovo }));
+        inAttesa(opt, false);
+        questo.rinominando = false;
+        if (viva(questo)) {
+          mostraErrore(questo.errore, r.ok ? null : r);
+          if (r.ok) contaVoce(questo.voce, 'comando_dato');
+          caricaElenco(questo);
+        }
+        return;
+      }
+      if (campo.isConnected) campo.replaceWith(n);
+      questo.rinominando = false;
+      const dopo = questo.daRidisegnare;
+      questo.daRidisegnare = null;
+      if (dopo && viva(questo)) disegnaElenco(questo, dopo.cosa, dopo.r, { aggiorno: dopo.aggiorno });
+    };
+    // Il campo è dentro la riga: i suoi tasti e clic non la collegano.
+    campo.addEventListener('click', (e) => e.stopPropagation());
+    campo.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); fine(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); fine(false); opt.focus(); }
+    });
+    campo.addEventListener('blur', () => fine(true));
+    campo.focus();
+    campo.select();
+  }
+
+  // ── I preferiti e il tasto destro sulle righe del riquadro (#2096) ──
+  // I preferiti sono un'impostazione (bluetoothPreferiti, scritta dal main): la pagina li legge per metterli in cima.
+  let preferiti = [];
+  let pannelli = [];
+  const preferito = (v) => !!v && preferiti.includes(v.indirizzo);
+  const iconaMenu = (nome) => (typeof ICONS[nome] === 'function' ? ICONS[nome](16) : '');
+  const voceMenu = (label, nomeIcona, fai) => ({ type: 'item', icon: iconaMenu(nomeIcona), label, onClick: () => { Promise.resolve(fai()).catch(() => {}); } });
+  const apriPannello = (pannello) => send({ type: MSG.SISTEMA_APRI_IMPOSTAZIONI, pannello }).catch(() => {});
+
+  async function copiaNome(nome) {
+    try { await navigator.clipboard.writeText(nome); } catch (_) {}
+  }
+  // Il comando su una riga: il dispositivo col suo indirizzo, la rete col suo nome vero.
+  const richiestaDi = (opt, resto) => {
+    const { cosa, v } = opt._riga;
+    return cosa === 'bluetooth' ? { cosa, dispositivo: v.nome, indirizzo: v.indirizzo, ...resto } : { cosa, rete: v.nome, ...resto };
+  };
+  // Un comando dato dal menu di una riga: la riga mostra l'attesa, il riquadro l'errore, e l'elenco si rilegge.
+  async function dallaRiga(opt, richiesta) {
+    const q = opt._riga && opt._riga.questo;
+    if (q && viva(q) && opt.isConnected) return esegui(opt, richiesta, () => caricaElenco(q));
+    const r = await comanda(richiesta);
+    const dove = viva(q) ? q : box || app;
+    if (!r.ok && dove && dove.errore) mostraErrore(dove.errore, r);
+    return r;
+  }
+  async function dimentica(opt) {
+    const { cosa, v } = opt._riga;
+    const C = global.SN_CONFIRM_UI;
+    const bt = cosa === 'bluetooth';
+    // Col nome della riga, che distingue due omonimi; il nome vero accanto, quello che il sistema mostrerà.
+    const detto = nomeDi(v);
+    const chi = detto !== v.nome ? `${detto} (${v.nome})` : v.nome;
+    const ok = C ? await C.confirm({
+      title: bt ? 'Dimenticare il dispositivo?' : 'Dimenticare la rete?',
+      parti: [bt ? 'Il computer dimentica' : 'Il computer dimentica la rete', { citazione: chi },
+        bt ? 'Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.' : 'Per ricollegarti servirà di nuovo la password.'],
+      text: bt ? `Il computer dimentica «${chi}». Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.`
+        : `Il computer dimentica la rete «${chi}». Per ricollegarti servirà di nuovo la password.`,
+      okLabel: 'Dimentica',
+    }) : false;
+    if (!ok) return null;
+    return dallaRiga(opt, richiestaDi(opt, { dimentica: true }));
+  }
+
+  const ACCENSIONI = [['collega', 'Quando si accende: collegalo', 'check'], ['chiedi', 'Quando si accende: chiedi', 'bell'],
+    ['niente', 'Quando si accende: niente', 'blocked']];
+  function vociRiga(opt) {
+    const { cosa, v, collegato } = opt._riga;
+    const out = [];
+    const bt = cosa === 'bluetooth';
+    if (bt) {
+      out.push(voceMenu(collegato ? 'Scollega' : 'Collega', 'bluetooth', () => dallaRiga(opt, richiestaDi(opt, { collega: !collegato }))));
+      const fra = preferito(v);
+      out.push(voceMenu(fra ? 'Togli dai preferiti' : 'Metti fra i preferiti', 'pin', () => dallaRiga(opt, richiestaDi(opt, { preferito: !fra }))));
+    } else if (!collegato) {
+      // #2400 — una rete nuova la collega l'app (la password, la pagina d'accesso).
+      out.push(voceMenu('Collegati', 'wifi', () => (opt._collega ? opt._collega() : dallaRiga(opt, richiestaDi(opt, {})))));
+    }
+    out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
+    if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, richiestaDi(opt, { rinomina: '' }))));
+    // #2398 — cosa fa Filo quando si accende: le due scelte che non valgono adesso (solo cuffie, casse e impianti).
+    if (bt) {
+      for (const [scelta, label, ic] of ACCENSIONI) {
+        if (v.accensione && v.accensione !== scelta) out.push(voceMenu(label, ic, () => dallaRiga(opt, richiestaDi(opt, { accensione: scelta }))));
+      }
+    }
+    if (!v.nuova) out.push(voceMenu(bt ? 'Dimentica…' : 'Dimentica la rete…', 'trash', () => dimentica(opt)));
+    out.push(voceMenu('Copia il nome', 'copy', () => copiaNome(bt ? nomeDi(v) : v.nome)));
+    const pannello = bt ? 'bluetooth' : 'wifi';
+    if (pannelli.includes(pannello)) out.push(voceMenu(bt ? 'Impostazioni Bluetooth del sistema' : 'Impostazioni Wi-Fi del sistema', 'options', () => apriPannello(pannello)));
+    return out;
+  }
+
+  // Il volume e gli interruttori del riquadro: valori pronti, muto, e il pannello del sistema.
+  function vociComandi(q, el) {
+    if (q.voce === 'volume') return global.SN_DASH_VOLUME.vociRiquadro(q);
+    if (!q.radio || !q.radio.contains(el)) return [];
+    const wifi = q.voce === 'rete';
+    const out = [];
+    if (!q.radio.hidden && q.radio.textContent) out.push(voceMenu(q.radio.textContent, wifi ? 'wifi' : 'bluetooth', () => q.radio.click()));
+    if (pannelli.includes(wifi ? 'wifi' : 'bluetooth')) {
+      out.push(voceMenu(wifi ? 'Impostazioni Wi-Fi del sistema' : 'Impostazioni Bluetooth del sistema', 'options', () => apriPannello(wifi ? 'wifi' : 'bluetooth')));
+    }
+    return out;
+  }
+
+  // Letto da src/content/content.js: le voci del tasto destro sulle righe del riquadro aperto.
+  // Una riga di sistema nella chat (dashboard-attivita-righe.js, segnaSistema): il riquadro della sua voce, e il comando che
+  // la disfa dove c'è. I preferiti no: sono un'impostazione, e il filo ha già il suo Annulla per quel cambio.
+  function vociRigaChat(riga) {
+    const s = riga._sistema;
+    const out = [voceMenu('Apri il riquadro di sistema', s.voce === 'rete' ? 'wifi' : s.voce, () => apri(s.voce))];
+    if (s.annulla) {
+      out.push(voceMenu(`Annulla · ${P().fraseAnnulla(s.annulla)}`, 'undo', async () => {
+        const r = await comanda(s.annulla);
+        if (r.ok) s.annulla = null;
+        else apri(s.voce, r);
+      }));
+    }
+    return out;
+  }
+  // Il riquadro di una voce aperto da fuori (una riga della chat); `errore`, se c'è, lo dice subito.
+  function apri(v, errore = null) {
+    const x = voci[v];
+    if (!x) return;
+    apriBox(v, x.el);
+    if (errore && box && box.errore) mostraErrore(box.errore, errore);
+  }
+
+  function vociMenu(target) {
+    const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
+    const rigaChat = el && el.closest('.dash-activity-row');
+    if (rigaChat && rigaChat._sistema) return vociRigaChat(rigaChat);
+    const q = el && vistaDi(el);
+    if (!q) return [];
+    const opt = el.closest('.sn-select-option');
+    if (opt && opt._riga) return vociRiga(opt);
+    if (q.comandi && q.comandi.contains(el)) return vociComandi(q, el);
+    return [];
   }
 
   function creaComandi(questo, x) {
@@ -415,29 +707,11 @@
     if (v !== 'volume' && v !== 'bluetooth' && v !== 'rete') return null;
     const wrap = document.createElement('div');
     wrap.className = 'dash-sis-comandi';
-    if (v === 'volume') {
-      const riga = document.createElement('div');
-      riga.className = 'dash-sis-cursore';
-      const ico = document.createElement('span');
-      ico.className = 'dash-sis-icona';
-      const cursore = document.createElement('input');
-      cursore.type = 'range';
-      cursore.min = '0';
-      cursore.max = '100';
-      cursore.step = '1';
-      cursore.setAttribute('aria-label', 'Volume del computer');
-      const valore = document.createElement('span');
-      valore.className = 'dash-sis-valore';
-      cursore.addEventListener('input', () => { valore.textContent = `${cursore.value}%`; });
-      cursore.addEventListener('change', () => chiediVolume(Number(cursore.value)));
-      riga.append(ico, cursore, valore);
-      const muto = creaOpzione('', (o) => esegui(o, { cosa: 'volume', muto: !(questo.ultimo && questo.ultimo.muto) }));
-      wrap.append(riga, muto);
-      Object.assign(questo, { cursore, valore, muto, icoVolume: ico, cursoreRiga: riga });
-    } else {
+    if (v === 'volume') global.SN_DASH_VOLUME.comandiRiquadro(questo, wrap);
+    else {
       const radio = creaOpzione('', (o) => {
         const x2 = questo.ultimo || {};
-        const acceso = v === 'rete' ? (o.dataset.accendi === '1') : !!x2.spento;
+        const acceso = v === 'rete' ? (o.dataset.accendi === '1') : radioAccesa('bluetooth', x2) !== true;
         esegui(o, { cosa: v === 'rete' ? 'wifi' : 'bluetooth', acceso });
       });
       wrap.appendChild(radio);
@@ -454,42 +728,69 @@
     return wrap;
   }
 
-  function aggiornaComandi(x) {
-    if (!box || !box.comandi) return;
-    box.ultimo = x;
-    if (box.voce === 'volume') {
-      const fermo = !volumeInVolo && volumeVoluto == null && document.activeElement !== box.cursore;
-      if (fermo) {
-        box.cursore.value = String(Math.min(100, x.livello));
-        box.valore.textContent = `${x.livello}%`;
-      }
-      box.icoVolume.innerHTML = svgDi(x, 14);
-      if (!box.muto.classList.contains('dash-sis-occupato')) box.muto.textContent = x.muto ? 'Togli il muto' : 'Metti muto';
-      return;
+  function aggiornaComandi(q, x) {
+    if (!q || !q.comandi) return;
+    q.ultimo = x;
+    if (q.voce === 'volume') { global.SN_DASH_VOLUME.aggiornaRiquadro(q, x); return; }
+    const firma = firmaRadio(q.voce, x);
+    if (firma !== null && q.firma !== undefined && q.firma !== firma && elencoDaLeggere(q.voce, x)) {
+      caricaElenco(q, { daCapo: true });
+      if (q.radioCambiata) q.radioCambiata(radioAccesa(q.voce, x));
+    } else if (firma !== null && q.firma === undefined && q.letture) {
+      q.firma = firma;
+      if (q.radioCambiata) q.radioCambiata(radioAccesa(q.voce, x));
     }
-    if (box.firma !== undefined && box.firma !== firmaRadio(box.voce, x) && elencoDaLeggere(box.voce, x)) caricaElenco(box);
-    if (box.radio.classList.contains('dash-sis-occupato')) return;
-    if (box.voce === 'bluetooth') {
-      box.radio.textContent = x.spento ? 'Accendi il Bluetooth' : 'Spegni il Bluetooth';
+    if (q.radio.classList.contains('dash-sis-occupato')) return;
+    if (q.voce === 'bluetooth') {
+      // Mentre rilegge, nessun interruttore: quale dei due lo dice la lettura che arriva. Se il sistema non sa dire se è
+      // acceso, «Accendi» (su una radio già accesa non cambia niente).
+      q.radio.hidden = !!x.leggendo;
+      q.radio.textContent = radioAccesa('bluetooth', x) === true ? 'Spegni il Bluetooth' : 'Accendi il Bluetooth';
       return;
     }
     const etichetta = etichettaRadioWifi(x);
-    box.radio.hidden = !etichetta;
+    q.radio.hidden = !etichetta;
     if (etichetta) {
-      box.radio.textContent = etichetta;
-      box.radio.dataset.accendi = etichetta === 'Accendi il Wi-Fi' ? '1' : '0';
+      q.radio.textContent = etichetta;
+      q.radio.dataset.accendi = etichetta === 'Accendi il Wi-Fi' ? '1' : '0';
     }
+  }
+
+  // #2396, #2400 — le app Bluetooth e Wi-Fi della colonna: le stesse parti del riquadro (stato, interruttore, elenco,
+  // errore) montate in `host`, senza «Nascondi» e senza posizione. `estra`: { voce, inserto, decoraRiga, radioCambiata,
+  // conElenco } dell'app.
+  function vistaInColonna(host, estra = {}) {
+    lasciaColonna();
+    const voce = estra.voce || 'bluetooth';
+    const x = descrizione()[voce] || { dettaglio: [voce === 'rete' ? 'Wi-Fi' : 'Bluetooth'] };
+    const el = document.createElement('div');
+    el.className = 'dash-sis-box dash-bt-vista';
+    el.dataset.voce = voce;
+    const info = document.createElement('div');
+    info.className = 'dash-sis-info';
+    righeInfo(info, x);
+    info.dataset.testo = x.dettaglio.join('\n');
+    const q = { el, info, inColonna: true, ...estra, voce };
+    const comandi = creaComandi(q, x);
+    el.append(info, comandi);
+    q.comandi = comandi;
+    host.appendChild(el);
+    app = q;
+    // Senza una lettura della radio nessun interruttore: quale dei due lo dirà la prima lettura.
+    if (descrizione()[voce]) aggiornaComandi(q, x);
+    else q.radio.hidden = true;
+    caricaElenco(q);
+    return q;
+  }
+  function lasciaColonna() {
+    if (!app) return;
+    app.el.remove();
+    app = null;
   }
 
   function imposta(voce, mostra) {
     cambiaVisibili({ ...visibili, [voce]: mostra });
     send({ type: MSG.UPDATE_SETTINGS, settings: { homeSistema: { [voce]: mostra } } }).catch(() => {});
-  }
-
-  async function copia(opt) {
-    try { await navigator.clipboard.writeText(box ? box.copia : ''); } catch (_) { chiudiBox(); return; }
-    opt.textContent = 'Copiato';
-    setTimeout(chiudiBox, 700);
   }
 
   function apriBox(v, ancora, punto) {
@@ -506,14 +807,15 @@
     righeInfo(info, x);
     info.dataset.testo = x.dettaglio.join('\n');
     el.appendChild(info);
-    const questo = { el, info, voce: v, ancora, punto, copia: x.copia };
+    const a = punto || (() => { const r = ancora.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })();
+    const scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(a.x, a.y, el) || (() => true);
+    const questo = { el, info, voce: v, ancora, punto, scorsoDopo };
     const comandi = creaComandi(questo, x);
     if (comandi) { el.appendChild(comandi); questo.comandi = comandi; }
-    const azioni = [['Copia', (opt) => copia(opt)], [`Nascondi ${NOMI[v]}`, () => { chiudiBox(); imposta(v, false); }]];
-    for (const altra of ORDINE) {
-      if (altra !== v && visibili[altra] === false && d[altra]) {
-        azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); imposta(altra, true); }]);
-      }
+    // #2394 — niente «Copia» del riquadro: la frase la porta chi trascina la voce in chat, il nome lo copia il tasto destro.
+    const azioni = [[`Nascondi ${NOMI[v]}`, () => { chiudiBox(); imposta(v, false); }]];
+    for (const altra of nelPiu()) {
+      if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); global.SN_DASH_CARTE.rimettiVoce(altra); }]);
     }
     const altre = document.createElement('div');
     altre.className = 'dash-sis-altre';
@@ -521,7 +823,7 @@
     el.appendChild(altre);
     document.body.appendChild(el);
     box = questo;
-    aggiornaComandi(x);
+    aggiornaComandi(questo, x);
     posiziona(el, ancora, punto);
     if (questo.elenco && elencoDaLeggere(v, x)) caricaElenco(questo);
     // L'attesa, l'elenco, un errore cambiano l'altezza: il riquadro resta ancorato e non copre la voce (un clic lì
@@ -538,25 +840,58 @@
     }, 0);
   }
 
-  // Al clic il riquadro sale sopra la voce, che sta in fondo alla pagina; al tasto destro parte dal puntatore.
-  function posiziona(el, ancora, punto) {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
-    let x;
-    let y;
-    if (punto) {
-      x = punto.x;
-      y = punto.y + h > vh - 4 ? punto.y - h : punto.y;
-    } else {
-      const r = ancora.getBoundingClientRect();
-      x = r.right - w;
-      y = r.top - h - 6 >= 4 ? r.top - h - 6 : r.bottom + 6;
+  const posiziona = (el, ancora, punto) => P().posiziona(el, ancora, punto);
+
+  // ── Bluetooth, Wi-Fi e muto come interruttori delle Impostazioni rapide (#874.3) ──
+  // Lo stato è quello delle voci (radioAccesa), il comando passa dalla porta dei riquadri e della chat. `acceso: null`:
+  // non si sa. Una radio che il computer non ha non compare; senza la voce della rete vale la lettura della radio.
+  let firmaInterruttori = '';
+  let perInterruttori = null;
+  const inVolo = new Set();
+  function interruttori() {
+    if (!stato) return [];
+    const d = descrizione();
+    const fuori = [];
+    if (d.bluetooth) fuori.push({ cosa: 'bluetooth', acceso: radioAccesa('bluetooth', d.bluetooth) });
+    if (stato.wifi) {
+      const letta = (stato.vecchio || []).includes('wifi') || typeof stato.wifi.acceso !== 'boolean' ? null : stato.wifi.acceso;
+      fuori.push({ cosa: 'wifi', acceso: d.rete ? radioAccesa('rete', d.rete) : letta });
     }
-    el.style.left = `${Math.max(4, Math.min(x, vw - w - 4))}px`;
-    el.style.top = `${Math.max(4, Math.min(y, vh - h - 4))}px`;
+    if (d.volume) fuori.push({ cosa: 'muto', acceso: d.volume.muto === true });
+    return fuori.map((x) => ({ ...x, inVolo: inVolo.has(x.cosa) }));
+  }
+  async function commuta(cosa) {
+    const x = interruttori().find((i) => i.cosa === cosa);
+    if (!x || x.inVolo) return null;
+    const richiesta = cosa === 'muto' ? { cosa: 'volume', muto: !x.acceso } : { cosa, acceso: x.acceso !== true };
+    inVolo.add(cosa);
+    disegna();
+    const r = await comanda(richiesta);
+    inVolo.delete(cosa);
+    disegna();
+    // Un rifiuto non è muto: la frase del main, e dove si rimedia.
+    if (!r.ok) {
+      try { global.SN_POPUP?.showToast?.([r.frase || P().NON_RISPOSTO, r.dove].filter(Boolean).join(' ')); } catch (_) {}
+    }
+    return r;
   }
 
-  global.SN_DASH_SISTEMA = { init, aggiornato, applicaImpostazioni, chiudiBox, scrive };
+  // Per la griglia: il nodo di ogni voce (resta lo stesso, la griglia lo sposta nel suo posto), quali si vedono, quali
+  // dice il computer (`letta`: c'è una lettura) e quali tiene l'utente. Quali nascoste stanno nel «+» lo dice la griglia.
+  global.SN_DASH_SISTEMA = {
+    interruttori, commuta,
+    quandoInterruttori: (fn) => { perInterruttori = fn; },
+    init, aggiornato, applicaImpostazioni, elencoArrivato, chiudiBox, scrive, apri, imposta,
+    voce: (v) => (voci[v] ? voci[v].el : null),
+    mostrata: (v) => ORDINE.includes(v) && mostra(v, descrizione()),
+    letta: () => !!stato,
+    dice: (v) => !!descrizione()[v],
+    visibili: () => ({ ...visibili }),
+    quandoCambia: (fn, piu) => { cambiate = fn; if (piu) nelPiu = piu; },
+    // #2396, #2400, #2406 — per le app della colonna (dashboard-bluetooth.js, dashboard-wifi.js, dashboard-volume.js).
+    vistaInColonna, lasciaColonna, vociRiga, nomeDi, trascinabile, comanda, mostraErrore, esegui,
+    contaVoce, voceMenu, apriPannello, copiaNome, viva, haPannello: (p) => pannelli.includes(p), descritto: (v) => descrizione()[v],
+    ricarica: () => { if (app) caricaElenco(app); },
+    ricaricaVista: (q) => { if (viva(q)) caricaElenco(q); },
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

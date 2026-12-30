@@ -17,6 +17,7 @@
 //   theme,                  // 'light' | 'dark'
 //   overrides,              // mappa { token: valore } corrente (include il
 //                           //   valore appena messo da Filo)
+//   correnti(),             // facoltativo: la mappa salvata adesso, per gli altri token
 //   applyLive(overrides),   // applica live alle superfici, SENZA persistere
 //   persist(overrides, token), // persiste il solo `token` (il chiamante può
 //                           //   debouncare e fondere con lo stato fresco)
@@ -33,7 +34,7 @@
   function controlTypeFor(name, Tokens) {
     const t = Tokens && Tokens.get && Tokens.get(name);
     const type = t && t.type;
-    if (type === 'color' || type === 'opacity' || type === 'size' || type === 'font' || type === 'time' || type === 'factor' || type === 'linea' || type === 'pixel') return type;
+    if (type === 'color' || type === 'opacity' || type === 'size' || type === 'font' || type === 'time' || type === 'factor' || type === 'linea' || type === 'pixel' || type === 'scelta') return type;
     return 'color';
   }
 
@@ -47,6 +48,7 @@
     factor: 'Regola col cursore',
     linea: 'Cambia lo stile della linea',
     pixel: 'Regola la larghezza',
+    scelta: 'Scegli fra i valori',
     color: 'Scegli il colore esatto',
   };
   const NOMI_LINEA = { dotted: 'Puntini', dashed: 'Trattini', wavy: 'Onda', solid: 'Linea', double: 'Doppia' };
@@ -110,21 +112,30 @@
 
     const theme = deps.theme === 'dark' ? 'dark' : 'light';
     const type = controlTypeFor(name, Tokens);
-    // Si parte dagli override correnti, che includono il valore già messo da Filo: «Annulla» ci
-    // ritorna, e ogni modifica lavora su una copia.
+    // Il box possiede il suo token soltanto: gli altri si leggono vivi a ogni passo (`deps.correnti`), perché una
+    // fotografia dell'apertura cancellava a schermo e in memoria quelli cambiati altrove (#667, #1895).
     const startOverrides = { ...(deps.overrides || {}) };
-    const working = { ...startOverrides };
+    const iniziale = startOverrides[name];
+    let valore = iniziale;
+    let toccato = false;
+    const correnti = () => {
+      try { const c = typeof deps.correnti === 'function' && deps.correnti(); if (c) return c; } catch (_) {}
+      return startOverrides;
+    };
+    const mappa = () => Tokens.conModifica(correnti(), { [name]: valore });
+    let working = mappa();
 
     const apply = () => { try { deps.applyLive && deps.applyLive({ ...working }); } catch (_) {} };
-    // La mappa qui dentro è la fotografia di quando il box si è aperto: chi
-    // persiste deve sapere quale token scrivere, o cancella gli altri (#667).
-    const save = () => { try { deps.persist && deps.persist({ ...working }, name); } catch (_) {} };
+    // Aprire e chiudere senza toccare non scrive niente: il token può essere cambiato altrove nel frattempo.
+    const save = () => { if (toccato) try { deps.persist && deps.persist({ ...working }, name); } catch (_) {} };
 
     function setValue(rawVal) {
       const v = String(rawVal == null ? '' : rawVal).trim();
-      if (v === '' || v === Tokens.defaultValue(name, theme)) delete working[name];
-      else if (Tokens.validate(name, v)) working[name] = v;
+      if (v === '' || v === Tokens.defaultValue(name, theme)) valore = undefined;
+      else if (Tokens.validate(name, v)) valore = v;
       else return; // valore non valido: ignora (i controlli nativi non li producono)
+      toccato = true;
+      working = mappa();
       updateSample();
       apply();
       save();
@@ -225,6 +236,11 @@
         txt.style.textUnderlineOffset = '4px';
         txt.textContent = 'Testo di esempio';
         sample.appendChild(txt);
+      } else if (type === 'scelta') {
+        const txt = doc.createElement('span');
+        txt.className = 'sn-refine-sample-text';
+        txt.textContent = (t.scelte.find((s) => s.valore === eff) || t.scelte[0]).nome;
+        sample.appendChild(txt);
       } else if (type === 'font') {
         const txt = doc.createElement('span');
         txt.className = 'sn-refine-sample-text';
@@ -301,13 +317,14 @@
         const n = Math.min(max, Math.max(0, Math.round((parseFloat(control.value) || 0) * 4) / 4));
         setValue(String(n));
       });
-    } else if (type === 'linea') {
+    } else if (type === 'linea' || type === 'scelta') {
       control = doc.createElement('select');
       control.className = 'sn-refine-input sn-refine-select';
       control.setAttribute('aria-label', t.label || name);
-      for (const v of Tokens.STILI_LINEA || []) {
+      const nomi = type === 'scelta' ? Object.fromEntries(t.scelte.map((s) => [s.valore, s.nome])) : NOMI_LINEA;
+      for (const v of type === 'scelta' ? Object.keys(nomi) : Tokens.STILI_LINEA || []) {
         const o = doc.createElement('option');
-        o.value = v; o.textContent = NOMI_LINEA[v] || v;
+        o.value = v; o.textContent = nomi[v] || v;
         if (v === startEff) o.selected = true;
         control.appendChild(o);
       }
@@ -340,9 +357,13 @@
     cancel.className = 'sn-refine-btn sn-refine-cancel';
     cancel.textContent = 'Annulla';
     cancel.addEventListener('click', () => {
-      // Ripristina lo stato di apertura (il valore messo da Filo) e persiste.
-      try { deps.applyLive && deps.applyLive({ ...startOverrides }); } catch (_) {}
-      try { deps.persist && deps.persist({ ...startOverrides }, name); } catch (_) {}
+      // Rimette il valore di apertura (quello messo da Filo) del solo suo token, se l'utente l'aveva cambiato.
+      if (toccato) {
+        valore = iniziale;
+        working = mappa();
+        apply();
+        save();
+      }
       close();
     });
     footer.appendChild(cancel);
@@ -375,8 +396,11 @@
     if (!doc || !Tokens) return null;
     const name = action.token ?? action.nome ?? action.name ?? action.chiave ?? action.elemento;
     // Token sconosciuto: openOverlay non aprirebbe nulla e resterebbe un
-    // bottone che al click non fa niente (PATTERNS: in chat non deve esistere).
+    // bottone che al click non fa niente.
     if (!(Tokens.get && Tokens.get(name))) return null;
+    // Un token senza cursore (l'immagine della home, #2649) si ritocca da quello che lo regola: quanto si vede.
+    const ritocco = Tokens.get(name).ritocco;
+    if (ritocco && ritocco !== name) return buildButton({ token: ritocco }, deps);
     const btn = doc.createElement('button');
     btn.type = 'button';
     btn.className = 'dash-action-btn sn-refine-trigger';

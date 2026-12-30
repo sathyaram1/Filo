@@ -1,0 +1,122 @@
+/* La tastiera su schermo (#1982): riempie la sua finestra trasparente, che il main misura sul lato del tasto (--tasto).
+   Colori e font dal tema di Filo; i tasti hanno il bordo basso più spesso, come quelli veri. */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--sn-font);
+  color: var(--sn-fg);
+  user-select: none;
+}
+:root { --tasto: 44px; --spazio: 4px; }
+
+.tastiera {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spazio);
+  padding: 0 8px 8px;
+  background: var(--sn-overlay-bg);
+  border: 1px solid var(--sn-border);
+  border-radius: 12px;
+  position: relative;
+}
+
+.testata {
+  flex: 0 0 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  position: relative;
+}
+.testata.presa-attiva { cursor: grabbing; }
+/* La presa: tre trattini al centro dicono «da qui si trascina» senza una parola. */
+.presa {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--sn-border);
+  transition: background-color calc(0.12s * var(--sn-motion, 1)) ease;
+}
+.testata:hover .presa { background: var(--sn-muted); }
+
+.chiudi {
+  position: absolute;
+  right: -4px;
+  top: 2px;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sn-muted);
+  cursor: pointer;
+  transition: background-color calc(0.12s * var(--sn-motion, 1)) ease, color calc(0.12s * var(--sn-motion, 1)) ease;
+}
+.chiudi:hover { background: var(--sn-hover); color: var(--sn-fg); }
+.chiudi svg { display: block; }
+
+.tasti {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spazio);
+  min-height: 0;
+}
+.riga {
+  flex: 1;
+  display: flex;
+  gap: var(--spazio);
+  min-height: 0;
+}
+
+.tasto {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--sn-border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--sn-bg);
+  color: var(--sn-fg);
+  font: inherit;
+  font-size: calc(var(--tasto) * 0.4);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color calc(0.08s * var(--sn-motion, 1)) ease, border-color calc(0.08s * var(--sn-motion, 1)) ease,
+    transform calc(0.06s * var(--sn-motion, 1)) ease;
+}
+.tasto.speciale { font-size: calc(var(--tasto) * 0.3); color: var(--sn-muted); }
+.tasto:hover { background: var(--sn-hover); border-color: var(--sn-accent); }
+/* Premuto: scende di un pixel e prende il colore dell'accento, come un tasto che scatta. */
+.tasto.giu {
+  transform: translateY(1px);
+  border-bottom-width: 1px;
+  background: color-mix(in srgb, var(--sn-accent) 22%, var(--sn-bg));
+}
+/* Maiusc e Bloc Maiusc accesi, lo strato dei simboli scelto. */
+.tasto.acceso { border-color: var(--sn-accent); color: var(--sn-accent); }
+
+.maniglia {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  border-bottom-right-radius: 12px;
+  background: linear-gradient(135deg, transparent 55%, var(--sn-border) 55%, var(--sn-border) 65%, transparent 65%,
+    transparent 75%, var(--sn-border) 75%, var(--sn-border) 85%, transparent 85%);
+}
+.maniglia:hover { background-color: var(--sn-hover); }

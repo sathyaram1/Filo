@@ -42,7 +42,7 @@ async function preparaProvider(app) {
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.TRANSLATE_SELECTION]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     globalThis.__origArrivo = globalThis.SN_PROVIDER_OPENROUTER;
@@ -76,8 +76,9 @@ async function passaSopraMentreArriva(page, riquadroCaricato) {
   return i;
 }
 
-// SUCCESSO dal punto di vista di chi usa il riquadro: seleziona una parola lì dentro, Alt+E, e la spiegazione si apre
-// dentro il riquadro. Se il riquadro ha perso il preload, Filo lì dentro non c'è e la spiegazione non arriva mai.
+// SUCCESSO dal punto di vista di chi usa il riquadro: seleziona una parola lì dentro, il tasto, e il riquadro di Filo si
+// apre dentro il riquadro. Se il riquadro ha perso il preload, Filo lì dentro non c'è e il riquadro non arriva mai. Il
+// tasto è quello di Traduci: Alt+E su un sito apre la chat della home accanto alla pagina (#2259).
 async function spiegazioneDentroIlRiquadro(app, page, src) {
   let frame = null;
   await expect.poll(() => {
@@ -89,7 +90,7 @@ async function spiegazioneDentroIlRiquadro(app, page, src) {
     .toContain('supercalifragilistico');
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
+    globalThis.__filoShortcuts.dispatch('translate-selection', win);
   });
   const riquadriAperti = async () => {
     try { return await conta(app, page, '.sn-popup', frame); } catch (e) {

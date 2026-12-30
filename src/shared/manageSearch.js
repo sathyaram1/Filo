@@ -21,17 +21,45 @@
     return '(senza titolo)';
   }
 
+  const perModello = (text, tetto) => String(text || '').replace(/\s+/g, ' ').trim().slice(0, tetto);
+
   // Riduce la lista di feedback ai campi utili alla ricerca. Salta quelli senza
-  // id (non selezionabili) e normalizza/tronca il testo.
-  function buildCandidates(feedbacks, maxText) {
+  // id (non selezionabili) e normalizza/tronca il testo. `testi`: quelli letti dal main per le righe leggere (nelTesto).
+  function buildCandidates(feedbacks, maxText, testi = null) {
     const list = Array.isArray(feedbacks) ? feedbacks : [];
     const tetto = Number(maxText) > 0 ? Number(maxText) : MAX_TEXT;
     const out = [];
     for (const fb of list) {
       const id = fb && (fb._id || fb.id);
       if (!id) continue;
-      const text = String((fb && fb.text) || '').replace(/\s+/g, ' ').trim().slice(0, tetto);
-      out.push({ id: String(id), title: titleOf(fb), text });
+      const dalMain = testi && testi[id];
+      out.push({ id: String(id), title: titleOf(fb), text: dalMain ? dalMain.testo.slice(0, tetto) : perModello(fb.text, tetto) });
+    }
+    return out;
+  }
+
+  // La metà della ricerca che ha bisogno del testo intero, per chi ce l'ha (il main): { id: { testo, parole } }, con
+  // l'inizio che passa al modello e le parole cercate che ci sono, ovunque stiano.
+  function nelTesto(feedbacks, query, maxText) {
+    const tokens = tokensOf(query);
+    const out = {};
+    for (const fb of Array.isArray(feedbacks) ? feedbacks : []) {
+      if (!fb || !fb._id) continue;
+      const text = String(fb.text || '').toLowerCase();
+      out[fb._id] = { testo: perModello(fb.text, maxText || CLASSIFIER.MAX_TEXT), parole: tokens.filter((t) => text.includes(t)) };
+    }
+    return out;
+  }
+
+  // Lo stesso per il main, che non può fermarsi su migliaia di testi lunghi (#3413): `fetta` è quella di righeSuDisco.js.
+  const PER_FETTA = 25;
+  async function nelTestoAFette(feedbacks, query, { maxText, fetta }) {
+    const list = Array.isArray(feedbacks) ? feedbacks : [];
+    const out = {};
+    for (let i = 0; i < list.length; i += PER_FETTA) {
+      Object.assign(out, nelTesto(list.slice(i, i + PER_FETTA), query, maxText));
+      // eslint-disable-next-line no-await-in-loop
+      if (fetta.scaduta()) await fetta.pausa();
     }
     return out;
   }
@@ -119,11 +147,8 @@
 
   // Ripiego per PAROLE: titolo peso 3, testo peso 1, e solo i feedback con almeno una
   // parola in comune. Usato quando il modello non c'è o la sua risposta non è valida.
-  function keywordSearch(feedbacks, query) {
-    const tokens = String(query || '')
-      .toLowerCase()
-      .split(/[^\p{L}\p{N}]+/u)
-      .filter((t) => t.length >= 2);
+  function keywordSearch(feedbacks, query, testi = null) {
+    const tokens = tokensOf(query);
     const list = Array.isArray(feedbacks) ? feedbacks : [];
     if (!tokens.length) return [];
     const scored = [];
@@ -131,12 +156,13 @@
       const id = fb && (fb._id || fb.id);
       if (!id) continue;
       const title = titleOf(fb).toLowerCase();
-      const text = String((fb && fb.text) || '').toLowerCase();
+      const dalMain = testi && testi[id];
+      const text = dalMain ? '' : String(fb.text || '').toLowerCase();
       let score = 0;
       const matched = [];
       for (const tok of tokens) {
         if (title.includes(tok)) { score += 3; if (!matched.includes(tok)) matched.push(tok); }
-        else if (text.includes(tok)) { score += 1; if (!matched.includes(tok)) matched.push(tok); }
+        else if (dalMain ? dalMain.parole.includes(tok) : text.includes(tok)) { score += 1; if (!matched.includes(tok)) matched.push(tok); }
       }
       if (score > 0) {
         scored.push({
@@ -254,6 +280,8 @@
     buildMessages,
     parseRanking,
     keywordSearch,
+    nelTesto,
+    nelTestoAFette,
     classifierOrder,
     buildDecisionRequests,
     probabilityOf,

@@ -2,10 +2,11 @@
 // clone dello stesso origin come quelli dei worker (#1157). Le prove stanno in più file perché girino in parallelo,
 // lontane dal tetto di tempo per file (#1063); il repo di partenza si costruisce una volta per processo e si copia.
 
+import './senzaSessione.mjs';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, copyFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea, togliCartella } from './percorsi.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -57,6 +58,18 @@ export function scene({ poison = false } = {}) {
   mkdirSync(resolve(work, '.claude', 'hooks'), { recursive: true });
   for (const h of HOOKS) copyFileSync(resolve(HOOKS_DIR, h), resolve(work, '.claude', 'hooks', h));
   return { base, origin, work };
+}
+
+/** Il controllo di copie e segreti nella cartella `work`, come in un ramo vero: un rimando a quello del repo, coi suoi moduli. */
+export function mettiControlli(work) {
+  mkdirSync(resolve(work, 'scripts'), { recursive: true });
+  writeFileSync(resolve(work, 'scripts', 'copie-in-scena.mjs'), `import ${JSON.stringify(pathToFileURL(resolve(ROOT, 'scripts', 'copie-in-scena.mjs')).href)}; // --segreti\n`, 'utf8');
+}
+
+/** Lo stesso con una copia vera dei moduli, per romperne uno: in `work/scripts`, fuori da git. */
+export function mettiControlliVeri(work) {
+  for (const p of ['scripts/copie-in-scena.mjs', 'scripts/lib', 'src/shared']) cpSync(resolve(ROOT, p), resolve(work, p), { recursive: true });
+  writeFileSync(resolve(work, '.git', 'info', 'exclude'), '\n/scripts/\n/src/\n', { flag: 'a' });
 }
 
 export function togliScene() {
@@ -111,8 +124,8 @@ export const stdinEdit = (file, extra = {}) => JSON.stringify({ hook_event_name:
 /** Un clone del finto origin, come lo fa scripts/lib/clone-worker.mjs: fuori dalle worktree, stesso origin. */
 export function clone(origin, base, nome, ramo) {
   const dir = resolve(base, nome);
-  execFileSync('git', ['clone', '-q', origin, dir], { stdio: 'ignore' });
-  git(dir, ['config', 'core.autocrlf', 'false']);
+  // autocrlf va spento prima del checkout: dopo, su Windows i file già scritti a CRLF risultano modificati (#1993).
+  execFileSync('git', ['clone', '-q', '-c', 'core.autocrlf=false', origin, dir], { stdio: 'ignore' });
   if (ramo) git(dir, ['checkout', '-q', '-b', ramo]);
   return dir;
 }

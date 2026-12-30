@@ -9,6 +9,7 @@
 // l'URL non esisterebbe → rosso.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { createServer } from 'node:http';
 import { existsSync, readdirSync } from 'node:fs';
 
@@ -66,14 +67,15 @@ test('la pagina Scaricamenti elenca un download recente con le sue azioni', asyn
     // 3) Tasto destro → menu contestuale con TUTTE le azioni (copia percorso,
     //    ri-scarica), coerente con la centralità del tasto destro in Filo.
     await item.click({ button: 'right' });
-    const menu = dl.locator('.dl-ctxmenu');
-    await expect(menu).toBeVisible();
-    await expect(menu.locator('.sn-select-option', { hasText: 'Copia percorso' })).toBeVisible();
-    await expect(menu.locator('.sn-select-option', { hasText: 'Ri-scarica' })).toBeVisible();
-    await expect(menu.locator('.sn-select-option', { hasText: 'Rimuovi dalla lista' })).toBeVisible();
-    // Chiudi il menu (clic fuori) per non interferire col passo dopo.
-    await dl.locator('h1').click();
-    await expect(menu).toHaveCount(0);
+    const menu = menuDi(dl);
+    await expect(menu.principale).toBeVisible();
+    await expect(menu.voce('Copia percorso')).toBeVisible();
+    await expect(menu.voce('Ri-scarica')).toBeVisible();
+    await expect(menu.voce('Rimuovi')).toBeVisible();
+    // Chiudi il menu (clic fuori) per non interferire col passo dopo: il clic cade sullo strato sopra la scheda (#1055.1).
+    const titolo = await dl.locator('h1').boundingBox();
+    await menu.mouse.click(titolo.x + 5, titolo.y + 5);
+    await expect(menu.pannelli).toHaveCount(0);
 
     // 4) "Rimuovi" fa sparire la voce DAVVERO (invariante UX: ciò che è in lista
     //    si può togliere), e comparire lo stato vuoto.
@@ -81,6 +83,23 @@ test('la pagina Scaricamenti elenca un download recente con le sue azioni', asyn
     await expect(dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'report.pdf' }) }))
       .toHaveCount(0, { timeout: 10000 });
     await expect(dl.locator('#empty')).toBeVisible();
+  } finally {
+    try { fileServer.closeAllConnections?.(); } catch (_) {}
+    await new Promise((r) => fileServer.close(r));
+  }
+});
+
+test('«Copia link» dal tasto destro mette negli appunti l\'indirizzo del file e lo dice', async ({ app, shell, openTab, testServer }) => {
+  const { fileServer } = await downloadReportPdf({ app, shell, openTab, testServer });
+  try {
+    await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+    const dl = await openTab('filo://downloads/downloads.html');
+    const item = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'report.pdf' }) });
+    await item.click({ button: 'right' });
+    await menuDi(dl).voce('Copia link').click();
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 6000 })
+      .toBe(`http://127.0.0.1:${fileServer.address().port}/report.pdf`);
+    await expect(dl.getByText('Collegamento copiato')).toBeVisible();
   } finally {
     try { fileServer.closeAllConnections?.(); } catch (_) {}
     await new Promise((r) => fileServer.close(r));

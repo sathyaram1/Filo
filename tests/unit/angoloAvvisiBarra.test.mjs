@@ -1,6 +1,6 @@
 // Sentinella: tutto ciò che Filo ancora nell'angolo in basso a destra di una pagina sale sopra gli avvisi
 // della barra, che il main disegna lì sopra e di cui scrive l'altezza in --filo-avvisi-barra (#588.5).
-// Regola e racconto: patterns/la-shell-non-disegna-sopra-la-pagina.md (§ L'angolo si divide).
+// Regola: patterns/la-shell-non-disegna-sopra-la-pagina.md.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

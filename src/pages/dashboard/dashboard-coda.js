@@ -15,7 +15,7 @@
 
   const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-  const ICONE_CAMBIO = { impostazioni: 'options', timer: 'timer', proxy: 'globe', zoom: 'zoom', icone: 'pin' };
+  const ICONE_CAMBIO = { impostazioni: 'options', timer: 'timer', proxy: 'globe', zoom: 'zoom', icone: 'pin', desktop: 'desktopIcons', gestione: 'options' };
 
   function icona(nome, size = 14) {
     const I = global.SN_ICONS;
@@ -48,12 +48,31 @@
     return n;
   }
 
+  // I clic su «risali» di fila, per i contatori (#1473): la serie finisce con un'altra cosa fatta nella home, con
+  // l'inizio del filo o con la pagina che se ne va; se la scheda si chiude la conta il main.
+  let pezziDiFila = 0;
+  function contaRisali(misura, campi = {}) {
+    try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, misura, ...campi })).catch(() => {}); } catch (_) {}
+  }
+  function fineRisali() {
+    if (!pezziDiFila) return;
+    pezziDiFila = 0;
+    contaRisali('risali-fine');
+  }
+  async function risaliCliccato() {
+    if (caricando || finito || !primo) return;
+    pezziDiFila += 1;
+    contaRisali('risali', { pezzi: pezziDiFila });
+    await sali();
+    if (finito) fineRisali();
+  }
+
   function bottoneRisali() {
     if (risali && risali.isConnected) return risali;
     risali = el('div', 'dash-risali');
     const b = el('button', 'dash-risali-btn', 'risali il filo');
     b.type = 'button';
-    b.addEventListener('click', () => { sali().catch(() => {}); });
+    b.addEventListener('click', () => { risaliCliccato().catch(() => {}); });
     risali.appendChild(b);
     d.bubblesEl.insertBefore(risali, d.bubblesEl.firstChild);
     return risali;
@@ -77,7 +96,12 @@
     const btn = el('button', 'dash-cambio-annulla');
     btn.type = 'button';
     btn.addEventListener('click', (e) => { e.stopPropagation(); annullaCambio(r).catch(() => {}); });
-    r.append(el('span', 'dash-cambio-ora'), ic, el('span', 'dash-cambio-testo'), stato, btn);
+    const testo = el('span', 'dash-cambio-testo');
+    // Tagliata coi puntini, la frase si legge intera all'hover.
+    testo.addEventListener('mouseenter', () => {
+      if (global.SN_FILO_ATTESA.tagliata(testo)) testo.title = testo.textContent; else testo.removeAttribute('title');
+    });
+    r.append(el('span', 'dash-cambio-ora'), ic, testo, stato, btn);
     statoCambio(r, v);
     return r;
   }
@@ -85,11 +109,18 @@
   function statoCambio(r, v) {
     r._vista = v;
     r.querySelector('.dash-cambio-ora').textContent = ora(v.ts);
-    r.querySelector('.dash-cambio-testo').textContent = `${v.annulla ? 'rimesso com’era · ' : ''}${v.frase || 'era già così'} · ${v.provenienza}`;
+    const testo = r.querySelector('.dash-cambio-testo');
+    const prima = v.annulla ? 'rimesso com’era · ' : '';
+    const dopo = ` · ${v.provenienza}`;
+    // Un valore scelto dal modello o scritto dall'utente resta nel suo riquadro: ricucito, si leggeva come parola di Filo (#2657).
+    const parti = v.frase && global.SN_ESITO.partiDellaRiga(v.parti, v.frase);
+    if (parti) global.SN_FILO_ATTESA.scriviInRiga(testo, [prima, ...parti, dopo]);
+    else testo.textContent = `${prima}${v.frase || 'era già così'}${dopo}`;
     const btn = r.querySelector('.dash-cambio-annulla');
     const stato = r.querySelector('.dash-cambio-stato');
     r.classList.toggle('dash-cambi-annullato', !!v.annullatoDa);
     stato.textContent = v.annullatoDa ? 'annullato' : (!v.annullabile && !v.annulla ? 'non si annulla' : '');
+    stato.title = !v.annullatoDa && !v.annullabile && !v.annulla ? v.perche || '' : '';
     if (v.annullatoDa) { btn.textContent = 'rifai'; btn.title = 'Rimetti questo cambio'; btn.hidden = false; }
     else if (v.annullabile) { btn.textContent = 'annulla'; btn.title = 'Rimetti com’era prima'; btn.hidden = false; }
     else btn.hidden = true;
@@ -99,8 +130,10 @@
     if (!v) return;
     const btn = r.querySelector('.dash-cambio-annulla');
     btn.disabled = true;
-    const res = await d.send({ type: MSG.CAMBI_ANNULLA, id: v.annullatoDa || v.id });
+    const id = v.annullatoDa || v.id;
+    const res = await global.SN_DASH_CAMBI.annulla(id);
     btn.disabled = false;
+    if (res && res.rinuncia) return;
     if (!res || !res.ok) {
       btn.textContent = 'non riuscito';
       btn.title = res && res.error ? `Non riuscito: ${res.error}` : 'Non riuscito';
@@ -116,7 +149,7 @@
     let tolte = false;
     for (const r of righe) {
       const v = per.get(r.dataset.id);
-      if (v) statoCambio(r, { ...r._vista, frase: v.frase, annullabile: v.annullabile, annullatoDa: v.annullatoDa });
+      if (v) statoCambio(r, { ...r._vista, frase: v.frase, parti: v.parti || null, annullabile: v.annullabile, perche: v.perche, annullatoDa: v.annullatoDa });
       // Ritoccato fino al valore di partenza, il cambio non c'è più (cambi.js, fondi): nemmeno la sua riga.
       else if (r.isConnected) { r.remove(); tolte = true; }
     }
@@ -146,23 +179,75 @@
     disegnaGruppo(r, g);
     return r;
   }
+  // Un gruppo può avere migliaia di pagine (#1095): nel DOM ne stanno un primo schermo, le altre arrivano scorrendo
+  // l'elenco aperto. Le righe si riconciliano per id (patterns/una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md).
+  const RIGHE_A_PEZZI = 60;
+  const firmaRiga = (p) => `${p.url}\u0000${p.titolo || ''}\u0000${p.ts || ''}\u0000${p.altrove ? 1 : 0}`;
+  function riempiRiga(a, p) {
+    a._pagina = p;
+    if (a._firma === firmaRiga(p)) return;
+    a._firma = firmaRiga(p);
+    const dove = global.SN_FILO_CODA.daAprire(p);
+    a.href = dove ? dove.url : '#';
+    a.title = dove && dove.sito ? `${dove.url} · indirizzo troppo lungo, si apre il sito` : p.url;
+    a.replaceChildren(el('span', 'dash-pagina-titolo', String(p.titolo || '').trim() || sito(p.url)), el('span', 'dash-pagina-sito', `${sito(p.url)} · ${ora(p.ts)}`));
+    if (p.altrove) a.append(el('span', 'dash-pagina-sito', 'da un altro dispositivo'));
+  }
+  function nuovaRiga(p) {
+    const a = el('a', 'dash-pagina');
+    a.dataset.id = p.id;
+    // La voce di adesso, non quella della prima volta: la riga resta fra un ridisegno e l'altro.
+    a.addEventListener('click', (e) => { e.preventDefault(); riapri(a._pagina).catch(() => {}); });
+    riempiRiga(a, p);
+    return a;
+  }
+  let osservaAltre = null;
+  function sentinella(r) {
+    const s = el('div', 'dash-pagine-altre');
+    s.setAttribute('aria-hidden', 'true');
+    if (!osservaAltre && typeof IntersectionObserver === 'function') {
+      osservaAltre = new IntersectionObserver((voci) => {
+        for (const v of voci) {
+          const gruppo = v.isIntersecting && v.target.closest('.dash-pagine');
+          if (!gruppo || !gruppo._gruppo) continue;
+          gruppo._quante = (gruppo._quante || RIGHE_A_PEZZI) + RIGHE_A_PEZZI;
+          disegnaRighe(gruppo);
+        }
+      }, { rootMargin: '400px 0px' });
+    }
+    if (osservaAltre) osservaAltre.observe(s);
+    return s;
+  }
+  function disegnaRighe(r) {
+    const g = r._gruppo;
+    const elenco = r.querySelector('.dash-pagine-elenco');
+    const tutte = g.pagine.slice().reverse();
+    const pagine = tutte.slice(0, Math.max(RIGHE_A_PEZZI, r._quante || 0));
+    const vecchie = new Map();
+    for (const a of elenco.querySelectorAll(':scope > .dash-pagina')) vecchie.set(a.dataset.id, a);
+    const righe = pagine.map((p) => {
+      const a = vecchie.get(String(p.id));
+      if (!a) return nuovaRiga(p);
+      vecchie.delete(String(p.id));
+      riempiRiga(a, p);
+      return a;
+    });
+    for (const a of vecchie.values()) a.remove();
+    let s = elenco.querySelector(':scope > .dash-pagine-altre');
+    if (tutte.length > pagine.length) { if (!s) s = sentinella(r); righe.push(s); } else if (s) { if (osservaAltre) osservaAltre.unobserve(s); s.remove(); }
+    // Solo i nodi fuori posto si spostano: una riga che resta non si stacca.
+    let prima = elenco.firstChild;
+    for (const n of righe) {
+      if (n === prima) { prima = n.nextSibling; continue; }
+      elenco.insertBefore(n, prima);
+    }
+  }
   function disegnaGruppo(r, g) {
     r._gruppo = g;
     r.querySelector('.dash-pagine-ora').textContent = ora(g.ts);
     r.querySelector('.dash-pagine-testo').textContent = testoGruppo(g);
     r.querySelector('.dash-pagine-testa').title = r.classList.contains('dash-pagine-aperte') ? 'Chiudi le pagine' : 'Mostra le pagine';
-    const elenco = r.querySelector('.dash-pagine-elenco');
-    elenco.replaceChildren(...g.pagine.slice().reverse().map((p) => {
-      const a = el('a', 'dash-pagina');
-      a.dataset.id = p.id;
-      const dove = global.SN_FILO_CODA.daAprire(p);
-      a.href = dove ? dove.url : '#';
-      a.title = dove && dove.sito ? `${dove.url} · indirizzo troppo lungo, si apre il sito` : p.url;
-      a.append(el('span', 'dash-pagina-titolo', String(p.titolo || '').trim() || sito(p.url)), el('span', 'dash-pagina-sito', `${sito(p.url)} · ${ora(p.ts)}`));
-      if (p.altrove) a.append(el('span', 'dash-pagina-sito', 'da un altro dispositivo'));
-      a.addEventListener('click', (e) => { e.preventDefault(); riapri(p).catch(() => {}); });
-      return a;
-    }));
+    disegnaRighe(r);
   }
   function apriGruppo(r, aperta = !r.classList.contains('dash-pagine-aperte')) {
     r.classList.toggle('dash-pagine-aperte', aperta);
@@ -175,22 +260,30 @@
   async function riapri(p) {
     const dove = global.SN_FILO_CODA.daAprire(p);
     if (!dove) return;
-    const riaperta = p.archivio && !dove.sito ? await d.send({ type: MSG.REOPEN_ARCHIVED_TAB, id: p.archivio }) : null;
+    const riaperta = p.archivio ? await d.send({ type: MSG.REOPEN_ARCHIVED_TAB, id: p.archivio })
+      : !dove.sito ? await d.send({ type: MSG.REOPEN_ARCHIVED_TAB, url: dove.url, perIndirizzo: true }) : null;
     if (!riaperta || !riaperta.ok) d.send({ type: MSG.OPEN_URL, url: dove.url });
+  }
+
+  // Tolta dal filo una pagina non torna: si chiede sempre, dal filo e dalla ricerca (#2556).
+  async function confermaTogliPagine(n) {
+    const C = global.SN_CONFIRM_UI;
+    if (!C) return false;
+    return (await C.confirm(n > 1 ? {
+      title: 'Togliere queste pagine dal filo?',
+      text: `${n} pagine spariscono dal filo e dal disco, e Filo non le ritrova più cercando.`,
+      okLabel: 'Togli',
+    } : {
+      title: 'Togliere la pagina dal filo?',
+      text: 'Sparisce dal filo e dal disco, e Filo non la ritrova più cercando.',
+      okLabel: 'Togli',
+    })) === true;
   }
 
   async function togliPagine(r, ids) {
     const g = r._gruppo;
     if (!g || !ids.length) return;
-    if (ids.length > 1) {
-      const C = global.SN_CONFIRM_UI;
-      const ok = C ? await C.confirm({
-        title: 'Togliere queste pagine dal filo?',
-        text: `${ids.length} pagine spariscono dal filo e dal disco, e Filo non le ritrova più cercando.`,
-        okLabel: 'Togli',
-      }) : false;
-      if (!ok) return;
-    }
+    if (!(await confermaTogliPagine(ids.length))) return;
     const res = await d.send({ type: MSG.FILO_CODA_TOGLI_PAGINE, ids });
     if (!res || !res.ok) return;
     const via = new Set(ids);
@@ -218,6 +311,7 @@
     if (v.k === 'cambio') return rigaCambio(v);
     if (v.k === 'pagine') return rigaPagine(v);
     if (v.k === 'app') return d.righe.daCoda(v.vista);
+    if (v.k === 'riflessione') return global.SN_DASH_RIFLESSIONE.riga(v);
     return null;
   }
 
@@ -348,7 +442,8 @@
     let cima = null;
     if (ancora && a.clientHeight > 0) {
       const box = a.getBoundingClientRect();
-      const y = (v) => v - box.top - a.clientTop + a.scrollTop;
+      const z = global.SN_PUNTI_FINESTRA.zoom(a);
+      const y = (v) => (v - box.top) / z - a.clientTop + a.scrollTop;
       // Il segno del giorno subito sopra va su con lei: dice di quando è. Quello che c'è prima esce intero dalla vista.
       const prima = ancora.previousElementSibling;
       const testa = prima && prima.classList.contains('dash-giorno') ? prima : ancora;
@@ -358,7 +453,9 @@
       for (let n = a.lastElementChild; n && n !== ancora; n = n.previousElementSibling) if (aSchermo(n)) { fondo = n; break; }
       cima = sopra ? Math.max(0, Math.ceil(y(sopra.getBoundingClientRect().bottom))) : 0;
       const base = (parseFloat(getComputedStyle(a).paddingBottom) || 0) - vuoto;
-      serve = Math.max(0, Math.ceil(cima + a.clientHeight - y(fondo.getBoundingClientRect().bottom) - base));
+      // Il margine sotto l'ultima riga (lo spazio dei tasti di una risposta, #1620) allunga lo scorrimento come il vuoto.
+      const giu = y(fondo.getBoundingClientRect().bottom) + (parseFloat(getComputedStyle(fondo).marginBottom) || 0);
+      serve = Math.max(0, Math.ceil(cima + a.clientHeight - giu - base));
       // Uno scambio che ha riempito lo schermo ha consumato il vuoto: non torna se poi qualcosa si accorcia.
       if (!serve && !inApertura()) ancora = null;
     }
@@ -397,6 +494,7 @@
     return p;
   }
   async function caricaOra() {
+    fineRisali();
     primo = null;
     finito = false;
     const res = await d.send({ type: MSG.FILO_CODA });
@@ -449,13 +547,14 @@
 
   // Quello che è arrivato dopo l'ultima lettura, al suo posto. I messaggi della conversazione di questa scheda li ha già
   // disegnati il turno: tornano solo se la scheda era nascosta e a scriverli è stata un'altra (`daAltrove`).
-  function allinea({ daAltrove = false } = {}) {
+  // `mancanti`: dopo un turno ripreso a metà (#1700.1), anche quelli che la pagina ricaricata non ha fatto in tempo a vedere.
+  function allinea({ daAltrove = false, mancanti = false } = {}) {
     if (!d || ultimo == null) return Promise.resolve();
-    const p = coda.then(() => allineaOra(daAltrove), () => allineaOra(daAltrove));
+    const p = coda.then(() => allineaOra(daAltrove, mancanti), () => allineaOra(daAltrove, mancanti));
     coda = p.then(() => {}, () => {});
     return p;
   }
-  async function allineaOra(daAltrove) {
+  async function allineaOra(daAltrove, mancanti = false) {
     if (d.occupata()) return;
     const res = await d.send({ type: MSG.FILO_CODA, dopo: ultimo });
     if (!res || !res.ok) return;
@@ -466,7 +565,9 @@
     for (const v of res.elementi || []) {
       const c = conChiave(v.key);
       if (c) { aggiorna(c, v); continue; }
-      if (v.k === 'msg' && v.chat === qui && !daAltrove) { riconosci(v); continue; }
+      if (v.k === 'msg' && v.chat === qui && !daAltrove) {
+        if (riconosci(v) || !mancanti || v.role !== 'user' || !String(v.text || '').trim()) continue;
+      }
       // La riga tardiva di una chat lasciata da qui (#1295): se la sua bolla è già a schermo non se ne disegna un'altra.
       if (v.k === 'msg' && d.chatLasciata && d.chatLasciata(v.chat) && riconosci(v)) continue;
       metti(v, { scorri: false });
@@ -498,6 +599,7 @@
   function aggiorna(n, v) {
     if (v.k === 'pagine' && n._gruppo) disegnaGruppo(n, v);
     else if (v.k === 'cambio' && n._vista) statoCambio(n, v);
+    else if (v.k === 'riflessione') global.SN_DASH_RIFLESSIONE.aggiorna(n, v);
     else if (v.k === 'msg' && v.spontaneo && n.classList.contains('dash-bubble')) d.setBubbleText(n, v.text);
   }
 
@@ -534,6 +636,11 @@
         if (!stessoGruppo(r._gruppo, v)) disegnaGruppo(r, v);
       }
       for (const v of gruppi.values()) { metti(v, { scorri: false }); messi++; }
+      // Le riflessioni che una cancellazione della cronologia ha portato via.
+      const riflessioni = new Map((res.elementi || []).filter((v) => v.k === 'riflessione').map((v) => [v.key, v]));
+      for (const r of [...d.bubblesEl.querySelectorAll('.dash-riflessione')]) {
+        if (riflessioni.has(r.dataset.key)) aggiorna(r, riflessioni.get(r.dataset.key)); else r.remove();
+      }
       if (importate) {
         const qui = d.chatId();
         for (const v of res.elementi || []) {
@@ -569,6 +676,7 @@
 
   // Va al punto del filo dove sta una conversazione (o un suo messaggio), caricando i pezzi che mancano.
   async function vaiA({ chat, i = null, app = false, ts = null }) {
+    fineRisali();
     const chiave = app ? `a:${chat}` : (i != null ? `m:${chat}:${i}` : null);
     const trova = () => (chiave && conChiave(chiave))
       || [...d.bubblesEl.querySelectorAll('[data-chat]')].find((n) => n.dataset.chat === chat) || null;
@@ -587,8 +695,43 @@
     return true;
   }
 
+  // Una pagina trovata dalla ricerca (#2372): la sua riga di pagine al centro, aperta sull'elenco. Quella aperta così
+  // prima si richiude: passare sui risultati non lascia il filo pieno di elenchi aperti.
+  let apertaDaRicerca = null;
+  async function vaiAPagina({ url, ts = null }) {
+    fineRisali();
+    const trova = () => {
+      const righe = [...d.bubblesEl.querySelectorAll('.dash-pagine')].filter((n) => n._gruppo && n._gruppo.pagine.some((p) => p.url === url));
+      if (!righe.length) return null;
+      const t = ms(ts);
+      return Number.isFinite(t) ? righe.reduce((a, b) => (Math.abs(ms(b.dataset.ts) - t) < Math.abs(ms(a.dataset.ts) - t) ? b : a)) : righe[righe.length - 1];
+    };
+    let n = trova();
+    if (!n && ts && !finito) {
+      await sali({ fino: ts });
+      n = trova();
+    }
+    if (!n) return false;
+    if (apertaDaRicerca && apertaDaRicerca !== n && apertaDaRicerca.isConnected) apriGruppo(apertaDaRicerca, false);
+    apertaDaRicerca = n.classList.contains('dash-pagine-aperte') && apertaDaRicerca !== n ? null : n;
+    apriGruppo(n, true);
+    fissa = false;
+    n.scrollIntoView({ block: 'center' });
+    n.classList.remove('dash-trovato');
+    void n.offsetWidth;
+    n.classList.add('dash-trovato');
+    return true;
+  }
+  function richiudiPagine() {
+    if (apertaDaRicerca && apertaDaRicerca.isConnected) apriGruppo(apertaDaRicerca, false);
+    apertaDaRicerca = null;
+  }
+
   function togliChat(id) {
-    for (const n of [...d.bubblesEl.querySelectorAll('[data-chat]')]) if (n.dataset.chat === id && !n.classList.contains('dash-riga-app')) n.remove();
+    // `data-turno`: i nodi disegnati in diretta (segnaIlTurno), che il filo non ha ancora riconosciuto o non conosce.
+    for (const n of [...d.bubblesEl.querySelectorAll('[data-chat], [data-turno]')]) {
+      if ((n.dataset.chat || n.dataset.turno) === id && !n.classList.contains('dash-riga-app')) n.remove();
+    }
     segnaGiorni();
   }
 
@@ -605,10 +748,12 @@
     segnaGiorni();
   }
 
-  function rigaNascosta(id, prima) {
+  // `app`: la conversazione era di un'altra app (#974); la voce che la cancella lo deve sapere (#1711.1).
+  function rigaNascosta(id, prima, app = '') {
     const riga = el('div', 'dash-nascosta');
     riga.dataset.nascosta = id;
     riga.dataset.ts = prima.dataset.ts || '';
+    if (app) riga.dataset.app = app;
     const ic = el('span', 'dash-nascosta-ico');
     ic.innerHTML = icona('eyeOff', 13);
     const b = el('button', 'dash-nascosta-rimetti', 'Rimetti');
@@ -630,10 +775,12 @@
   function nascostaAltrove(id) {
     if (!d || !id) return;
     const gia = [...d.bubblesEl.querySelectorAll('.dash-nascosta')].some((n) => n.dataset.nascosta === id);
-    const primo = [...d.bubblesEl.querySelectorAll('[data-chat]')].find((n) => n.dataset.chat === id);
-    if (!gia && primo && primo.parentNode) rigaNascosta(id, primo);
+    const nodi = [...d.bubblesEl.querySelectorAll('[data-chat]')].filter((n) => n.dataset.chat === id);
+    if (!gia && nodi[0] && nodi[0].parentNode) rigaNascosta(id, nodi[0], appDi(nodi));
     togliChat(id);
   }
+
+  const appDi = (nodi) => (nodi.find((n) => n.dataset.app) || { dataset: {} }).dataset.app || '';
 
   // Nascondere si disfa (#1295): al posto della conversazione resta una riga che la rimette, finché la pagina è aperta.
   // La riga nasce prima della risposta: l'annuncio del main toglie le bolle anche da qui, e potrebbe arrivare prima.
@@ -643,7 +790,7 @@
     if (vicino && vicino.isConnected && !nodi.includes(vicino)) nodi.unshift(vicino);
     // Chi l'ha nascosta da tastiera ritrova il fuoco su «Rimetti», non sulla pagina.
     const daTastiera = nodi.some((n) => n.contains(document.activeElement));
-    const riga = nodi[0] && nodi[0].parentNode ? rigaNascosta(id, nodi[0]) : null;
+    const riga = nodi[0] && nodi[0].parentNode ? rigaNascosta(id, nodi[0], appDi(nodi)) : null;
     const b = riga && riga.querySelector('button');
     if (riga) riga.hidden = true;
     let res = null;
@@ -661,16 +808,19 @@
   function vociMenu(target) {
     const e = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
     if (!e || !d || !d.bubblesEl.contains(e)) return [];
+    const riflessione = global.SN_DASH_RIFLESSIONE.vociMenu(e);
+    if (riflessione) return riflessione;
     const pagina = e.closest('.dash-pagina');
     const gruppo = e.closest('.dash-pagine');
     if (pagina && gruppo && gruppo._gruppo) {
       const p = gruppo._gruppo.pagine.find((x) => x.id === pagina.dataset.id);
       if (!p) return [];
       const dove = global.SN_FILO_CODA.daAprire(p);
+      // `elemento`: la pagina stessa, così Riapri e Copia prendono il clic all'icona del collegamento (#2555).
       return [
-        { type: 'item', icon: icona('globe', 16), label: dove && dove.sito ? 'Apri il sito' : 'Riapri la pagina', onClick: () => { riapri(p).catch(() => {}); } },
-        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', onClick: () => { navigator.clipboard.writeText(dove && dove.sito ? dove.url : p.url).catch(() => {}); } },
-        { type: 'item', icon: icona('trash', 16), label: 'Togli dal filo', onClick: () => { togliPagine(gruppo, [p.id]).catch(() => {}); } },
+        { type: 'item', icon: icona('globe', 16), label: dove && dove.sito ? 'Apri il sito' : 'Riapri la pagina', elemento: pagina, onClick: () => { riapri(p).catch(() => {}); } },
+        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', elemento: pagina, onClick: () => { global.SN_ACTIONS.copyUrlToClipboard(...(dove && dove.sito ? [dove.url] : [p.url, p.titolo])); } },
+        { type: 'item', icon: icona('trash', 16), label: 'Togli dal filo', elemento: pagina, onClick: () => { togliPagine(gruppo, [p.id]).catch(() => {}); } },
       ];
     }
     if (gruppo && gruppo._gruppo) {
@@ -694,29 +844,48 @@
       const id = bolla.dataset.chat;
       return [
         { type: 'item', icon: icona('eyeOff', 16), label: 'Nascondi la conversazione', azione: 'chat-archive', onClick: () => { nascondiConversazione(id).catch(() => {}); } },
-        { type: 'item', icon: icona('trash', 16), label: 'Togli la conversazione dal filo', azione: 'chat-archive', onClick: () => { togliConversazione(id).catch(() => {}); } },
+        { type: 'item', icon: icona('trash', 16), label: voceCancella(), azione: 'chat-archive', onClick: () => { cancellaConversazione(id).catch(() => {}); } },
       ];
     }
     const nascosta = e.closest('.dash-nascosta');
     if (nascosta && nascosta.dataset.nascosta) {
-      return [{ type: 'item', icon: icona('restore', 16), label: 'Rimetti la conversazione nel filo', azione: 'chat-archive', onClick: () => { nascosta.querySelector('button').click(); } }];
+      const id = nascosta.dataset.nascosta;
+      const app = nascosta.dataset.app || '';
+      return [
+        { type: 'item', icon: icona('restore', 16), label: 'Rimetti la conversazione nel filo', azione: 'chat-archive', onClick: () => { nascosta.querySelector('button').click(); } },
+        { type: 'item', icon: icona('trash', 16), label: voceCancella(app), azione: 'chat-archive', onClick: () => { cancellaConversazione(id, { app }).catch(() => {}); } },
+      ];
     }
     return [];
   }
 
-  async function togliConversazione(id) {
+  // «Togli», a parole, nasconde (#1295.1): la voce che cancella dice che cancella. Una sola conferma per la conversazione
+  // visibile e per quella nascosta, dalla home o dalla ricerca; quella di un'altra app dice che lì resta. Vero se
+  // l'ha cancellata.
+  const voceCancella = (app) => global.SN_FILO_APP.perCancellare(app).voce;
+  async function cancellaConversazione(id, { app = '' } = {}) {
     const C = global.SN_CONFIRM_UI;
+    const c = global.SN_FILO_APP.perCancellare(app);
     const ok = C ? await C.confirm({
-      title: 'Togliere la conversazione dal filo?',
-      text: 'Tutti i suoi messaggi spariscono dal filo e dal computer, e Filo non la ritrova più cercando.',
-      okLabel: 'Togli',
+      title: c.titolo,
+      text: `Tutti i suoi messaggi spariscono ${c.da}, e Filo non la ritrova più cercando.${c.resta ? ` ${c.resta}` : ''}`,
+      okLabel: 'Cancella',
     }) : false;
-    if (!ok) return;
-    await d.send({ type: MSG.FILO_CHAT_DELETE, id });
+    if (!ok) return false;
+    const res = await d.send({ type: MSG.FILO_CHAT_DELETE, id });
+    if (!res || !res.ok) return false;
+    cancellata(id);
+    return true;
+  }
+
+  // Cancellata (da qui o altrove): non resta nemmeno la riga «Conversazione nascosta».
+  function cancellata(id) {
+    for (const n of [...d.bubblesEl.querySelectorAll('.dash-nascosta')]) if (n.dataset.nascosta === id) n.remove();
     togliChat(id);
   }
 
   let attesaCambi = null;
+  let righeDaRifare = false;
   let attesaPagine = null;
   function init(deps) {
     d = deps;
@@ -747,9 +916,20 @@
     }, { passive: true });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') allinea({ daAltrove: true }).catch(() => {});
+      else fineRisali();
     });
     try {
       global.chrome.runtime.onMessage.addListener((m) => {
+        // #2876 — un turno della scheda osservata è scritto da un'altra strada: entra al suo posto, anche se la home sta
+        // rispondendo adesso (allora appena ha finito).
+        if (m && m.type === MSG.OSSERVA_AGGIORNATA) {
+          const prova = (n) => {
+            if (d && d.occupata() && n > 0) { setTimeout(() => prova(n - 1), 1000); return; }
+            allinea({ daAltrove: true }).catch(() => {});
+          };
+          prova(120);
+          return;
+        }
         if (m && m.type === MSG.FILO_PAGINE_CAMBIATE) {
           // Una visita e il titolo che la pagina si dà subito dopo: una rilettura sola.
           clearTimeout(attesaPagine);
@@ -759,15 +939,19 @@
         if (m && m.type === MSG.DATI_IMPORTATI) { ripassaPagine({ importate: true }).catch(() => {}); return; }
         if (!m || m.type !== MSG.CAMBI_AGGIORNATI) return;
         clearTimeout(attesaCambi);
+        righeDaRifare = righeDaRifare || !!m.righe;
         attesaCambi = setTimeout(() => {
           allinea().catch(() => {});
           rileggiCambi().catch(() => {});
+          // I crediti sono tornati e la giornata è stata riletta: la riga che lo negava non c'è più nel filo.
+          if (righeDaRifare || d.bubblesEl.querySelector('.dash-riflessione[data-crediti]')) ripassaPagine().catch(() => {});
+          righeDaRifare = false;
         }, 120);
       });
     } catch (_) {}
   }
 
   global.SN_DASH_CODA = {
-    init, carica, sali, allinea, metti, vaiA, daCapo, togliChat, rimettiChat, nascondi: nascondiConversazione, nascostaAltrove, togliIndirizzo, segnaGiorni, nomeDelGiorno,
+    init, carica, sali, fineRisali, allinea, metti, vaiA, vaiAPagina, richiudiPagine, daCapo, togliChat, rimettiChat, nascondi: nascondiConversazione, nascostaAltrove, cancella: cancellaConversazione, cancellata, voceCancella, confermaTogliPagine, togliIndirizzo, segnaGiorni, nomeDelGiorno,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -7,6 +7,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { sorgenteHandlers, percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -37,8 +39,13 @@ test('ogni avviso d’errore dei content script si conta per chiave, e la chiave
 test('un’icona della barra si conta una volta sola: quelle della pagina nella pagina, quelle della finestra nel main', () => {
   const D = globalThis.SN_DISPOSIZIONE_ICONE;
   const icone = leggi('src', 'content', 'menuIcons.js');
-  // Il registro della pagina ha solo le sue azioni (#1246), e le conta tutte dal clic alla fine.
-  const nelRegistro = [...icone.matchAll(/^\s+(\w+):\s*\{ id: '(\w+)'/gm)].map((m) => m[2]);
+  // Il registro della pagina ha solo le sue azioni (#1246), e le conta tutte dal clic alla fine. Quelle della finestra
+  // portate nella fila del tasto destro (#1434) stanno in un registro a parte e le esegue il main.
+  const registro = /\n {2}function registro\(\) \{\n([\s\S]*?)\n {2}\}\n/.exec(icone);
+  assert.ok(registro, 'manca registro() in menuIcons.js');
+  const nelRegistro = [...registro[1].matchAll(/^\s+(\w+):\s*\{ id: '(\w+)'/gm)].map((m) => m[2]);
+  const finestra = /\n {2}function registroFinestra\(\) \{\n([\s\S]*?)\n {2}\}\n/.exec(icone);
+  assert.ok(finestra && !/contaIcona/.test(finestra[1]), 'le icone della finestra non si contano nella pagina');
   const dellaPagina = Object.keys(D.ICONE).filter((id) => D.ICONE[id].tipo === 'pagina');
   assert.deepEqual([...nelRegistro].sort(), [...dellaPagina].sort());
   assert.match(icone, /for \(const \[id, voce\] of Object\.entries\(reg\)\) contaIcona\(id, voce\)/);
@@ -59,17 +66,48 @@ test('un’icona della barra si conta una volta sola: quelle della pagina nella 
 test('i gesti contati nelle pagine mandano solo nomi da elenchi chiusi e numeri', () => {
   const tutto = contenuti.map(([, s]) => s).join('\n')
     + leggi('src', 'pages', 'dashboard', 'dashboard-cerca.js') + leggi('src', 'pages', 'editor', 'editor.js') + leggi('src', 'shared', 'comboBox.js')
-    + leggi('src', 'pages', 'dashboard', 'dashboard.js');
+    + leggi('src', 'shared', 'ascolto.js') + sorgenteHome();
   for (const m of tutto.matchAll(/misura: '([a-z-]+)'/g)) {
     assert.ok(['azione', 'icona', 'ricerca', 'proposta', 'annullato', 'chiesto', 'avviso', 'errore-modello', 'intervista',
-      'tasto-annulla', 'anticipo-aperto', 'conferma', 'gesto', 'reazione', 'copia'].includes(m[1]), m[1]);
-    assert.match(leggi('src', 'main', 'services', 'handlers', 'contatori.js'), new RegExp(`case '${m[1]}':`), `il main riceve «${m[1]}»`);
+      'tasto-annulla', 'anticipo-aperto', 'conferma', 'gesto', 'reazione', 'copia', 'aiuto', 'ricerca-web-tetto', 'dettatura', 'lettura',
+      'suggerimento', 'in-corso', 'riquadro', 'comando-home', 'risali', 'risali-fine', 'automatismo', 'strada', 'a-vuoto', 'menu-nativo',
+      'contesto-box'].includes(m[1]), m[1]);
+    assert.match(leggi('src', 'main', 'services', 'handlers', 'contatori.js'), new RegExp(`case '${m[1]}':|misura === '${m[1]}'`), `il main riceve «${m[1]}»`);
   }
-  for (const m of tutto.matchAll(/pannello: '([a-z-]+)'/g)) assert.ok(C.PANNELLI.includes(m[1]), m[1]);
+  // Solo negli oggetti che partono come gesto contato: lo stato del pannello dell'Aiuto («chiuso») non è un pannello contato.
+  const pannelli = [...tutto.matchAll(/\{[^{}]*\bmisura: [^{}]*\}/g)].flatMap((o) => [...o[0].matchAll(/pannello: '([a-z-]+)'/g)]);
+  assert.ok(pannelli.length >= 5, `pannelli contati trovati: ${pannelli.length}`);
+  for (const m of pannelli) assert.ok(C.PANNELLI.includes(m[1]), m[1]);
   // La ricerca porta l'esito, l'attesa e la posizione: mai la query.
   for (const s of [leggi('src', 'pages', 'dashboard', 'dashboard-cerca.js'), leggi('src', 'shared', 'comboBox.js'), leggi('src', 'pages', 'editor', 'editor.js')]) {
     for (const m of s.matchAll(/contaRicerca\(\{([^}]*)\}\)/g)) assert.doesNotMatch(m[1], /\bq\b|value|testo|query|search\.value/, m[1]);
   }
+});
+
+// Le attività contate nelle pagine (#1467) portano numeri e nomi: nessun campo per un selettore, una query, un testo.
+// Lo stesso oggetto va al main finché l'attività è aperta («in-corso») e quando finisce.
+test('le attività contate nelle pagine mandano solo i campi della loro misura', () => {
+  const campi = {
+    aiuto: ['esito', 'passiDaSolo', 'passiCliccati', 'nonTrovati', 'documenti', 'id'],
+    dettatura: ['motivo', 'frasi', 'invio', 'provvisorie', 'id'],
+    lettura: ['voce', 'ripiego', 'codice', 'chiaveRifiutata', 'senzaModello', 'quota', 'finita', 'id'],
+    suggerimento: ['tipo', 'posizione', 'etaMs'],
+  };
+  const fonti = {
+    aiuto: [leggi('src', 'content', 'sidebar.js'), /const datiSessione = \(s\) => \(\{([^}]*)\}\)/g],
+    dettatura: [leggi('src', 'shared', 'ascolto.js'), /MSG\.CONTATORI_EVENTO, misura, cosa: 'dettatura',([^}]*)\}/g],
+    lettura: [leggi('src', 'content', 'tts.js'), /misura: 'lettura',([^}]*)\}/g],
+    suggerimento: [sorgenteHome(), /misura: 'suggerimento',([^}]*)\}/g],
+  };
+  for (const [misura, [s, re]] of Object.entries(fonti)) {
+    const viste = [...s.matchAll(re)];
+    assert.equal(viste.length, 1, `${misura}: un solo punto che la compone`);
+    const chiavi = [...viste[0][1].replace(/\([^()]*\)/g, '').matchAll(/(?:^|[,{\s])(\w+):/g)].map((m) => m[1]).filter((k) => k !== 'type');
+    assert.deepEqual(chiavi.sort(), [...campi[misura]].sort(), `${misura}: ${chiavi}`);
+  }
+  // Chi manda le attività le compone da lì, e da nessun'altra parte.
+  assert.doesNotMatch(leggi('src', 'content', 'sidebar.js'), /misura: 'aiuto', (?!\.\.\.datiSessione)/);
+  assert.match(leggi('src', 'content', 'sidebar.js'), /misura: 'ricerca-web-tetto' \}/, 'il tetto delle ricerche dell’Aiuto non porta la query');
 });
 
 // Gli avvisi d'errore che non nascono in una pagina web (quelli che il main manda a tutte le schede, quelli delle
@@ -77,11 +115,11 @@ test('i gesti contati nelle pagine mandano solo nomi da elenchi chiusi e numeri'
 test('gli avvisi d’errore del main e delle pagine di Filo si contano, con una chiave dell’elenco chiuso', () => {
   const fuori = [
     ['src', 'main', 'services', 'handlers', 'wallet.js'], ['src', 'main', 'services', 'handlers', 'ai.js'],
-    ['src', 'main', 'services', 'handlers.js'], ['src', 'main', 'services', 'handlers', 'misc.js'],
+    ['src', 'main', 'services', 'tettoAutomatiche.js'], ...percorsiDiHandlers().map((p) => p.split('/')), ['src', 'main', 'services', 'handlers', 'misc.js'],
     ['src', 'renderer', 'shell.js'], ['src', 'pages', 'decks', 'decks.js'], ['src', 'pages', 'editor', 'editor.js'],
     ['src', 'main', 'shim', 'storage.js'], ['src', 'main', 'updater.js'],
     ['src', 'pages', 'downloads', 'downloads.js'], ['src', 'pages', 'dashboard', 'dashboard-carte.js'],
-    ['src', 'pages', 'dashboard', 'dashboard-sistema.js'],
+    ['src', 'pages', 'dashboard', 'dashboard-sistema.js'], ['src', 'pages', 'dashboard', 'dashboard-sistema-pezzi.js'],
   ].map((p) => [p.join('/'), leggi(...p)]);
   const chiavi = new Set();
   for (const [f, s] of fuori) {
@@ -91,7 +129,12 @@ test('gli avvisi d’errore del main e delle pagine di Filo si contano, con una 
       chiavi.add(k);
     }
   }
-  for (const k of ['crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'allegati_non_caricati', 'accesso_non_riuscito', 'mazzi_non_riuscito',
+  // Le varianti dell'avviso fuori politica si contano con la chiave della loro tabella (#1461.4).
+  for (const k of Object.keys(require('../../src/main/services/avvisiFuoriPolitica.js').VARIANTI)) {
+    assert.ok(C.AVVISI_ERRORE.includes(k), `avvisiFuoriPolitica.js: «${k}» non è in SN_CONTATORI.AVVISI_ERRORE`);
+    chiavi.add(k);
+  }
+  for (const k of ['crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'fornitore_escluso', 'non_dal_produttore', 'allegati_non_caricati', 'accesso_non_riuscito', 'mazzi_non_riuscito',
     'dati_illeggibili', 'dati_non_salvati', 'segnalazione_non_partita', 'aggiornamento_non_avviato', 'scheda_da_altro_paese',
     'file_non_aperto', 'cartella_non_aperta', 'nome_non_rimesso', 'editor_non_salvato', 'titolo_non_generato',
     'comando_sistema_non_riuscito']) {
@@ -102,9 +145,9 @@ test('gli avvisi d’errore del main e delle pagine di Filo si contano, con una 
   assert.doesNotMatch(fuori.find(([f]) => f.endsWith('dashboard-carte.js'))[1], /\bavviso\(\(?(res|r)\b[^)]*\.error/);
   // Nella barra delle schede e nei Mazzi un avviso d'errore passa dalla funzione che lo conta.
   assert.doesNotMatch(fuori.find(([f]) => f.endsWith('shell.js'))[1], /(showToast|NOTIFS\.show)\([^)]*(non riuscit|Non sono riuscito|Non è stato possibile|non c’è più)/);
-  // Nell'Editor un errore letto passa dal conto: la bolla della chat, il titolo, il salvataggio.
+  // Nell'Editor un errore letto passa dal conto: il titolo, il salvataggio. La chat del documento è l'Aiuto (#1433),
+  // che conta la sua bolla più sotto.
   const editor = fuori.find(([f]) => f.endsWith('editor.js'))[1];
-  assert.match(editor, /const erroreInChat = \(res, ripiego\) => \{\s*contaModello\(res\);/);
   const titolo = /showEditorToast\('Non sono riuscito a generare il titolo\.'\)/g;
   const contato = /(contaModello\(r\)|contaErroreVisto\(\{ misura: 'avviso', chiave: 'titolo_non_generato' \}\)); showEditorToast\('Non sono riuscito a generare il titolo\.'\)/g;
   assert.equal([...editor.matchAll(contato)].length, [...editor.matchAll(titolo)].length);
@@ -117,7 +160,7 @@ test('gli avvisi d’errore del main e delle pagine di Filo si contano, con una 
 // la fa il menu stesso (`azione` sulla voce), una regola per tutte; le funzioni coi modelli si contano come usi.
 test('ogni voce del tasto destro che fa un’azione del catalogo la misura, e il menu la misura da solo', () => {
   const menu = leggi('src', 'content', 'menu.js');
-  assert.match(menu, /function open\(\{ x, y, items, keepOnScroll, alChiudere \}\) \{\s*misuraLeAzioni\(items\);/);
+  assert.match(menu, /function open\(\{ x, y, items, keepOnScroll, alChiudere[^}]*\}\) \{\s*misuraLeAzioni\(items\);/);
   assert.match(leggi('src', 'content', 'menuNelloStrato.js'), /Menu\.open = \(o\) => \{ if \(o\) Menu\.misuraLeAzioni\(o\.items\);/);
   // Le pagine di Filo danno le loro voci allo stesso menu (SN_VOCI_PAGINA): un'azione lì si misura come nel resto.
   const pagine = readdirSync(join(ROOT, 'src', 'pages'), { recursive: true }).filter((f) => String(f).endsWith('.js'))
@@ -158,8 +201,8 @@ test('i menu a comparsa contano apertura, scelta con il posto e chiusura senza s
 // La chat (#1463): le reazioni e le copie che la home manda sono dell'elenco chiuso, e ogni chiusura di una chat dice
 // la sua via; una chiusura senza via non si conterebbe.
 test('la home manda reazioni e copie dell’elenco chiuso, e ogni chiusura di una chat dice come è finita', () => {
-  const home = leggi('src', 'pages', 'dashboard', 'dashboard.js');
-  const handlers = leggi('src', 'main', 'services', 'handlers.js');
+  const home = sorgenteHome();
+  const handlers = sorgenteHandlers();
   const filo = leggi('src', 'main', 'services', 'handlers', 'filo.js');
   const dette = [...home.matchAll(/contaReazione\('([a-z_]+)'\)/g)].map((m) => m[1]);
   assert.deepEqual(dette.filter((v) => !C.REAZIONI.includes(v)), []);
@@ -178,7 +221,9 @@ test('la home manda reazioni e copie dell’elenco chiuso, e ogni chiusura di un
   }
   assert.match(home, /document\.addEventListener\('copy',/);
   assert.match(home, /document\.addEventListener\('filo-copia',/);
-  assert.match(leggi('src', 'content', 'content.js'), /onClick: copia \}/, 'il Copia del tasto destro lo dice alla pagina');
+  // Voci e fila prendono il Copia dallo stesso posto (#1434.2).
+  assert.match(leggi('src', 'content', 'content.js'), /out\.copy = \(\) => \{ Actions\.copySelection\(selInfo\.selection\); copiatoNellaPagina\(target\); \};/,
+    'il Copia del tasto destro lo dice alla pagina');
 
   const chiamate = [...`${handlers}\n${filo}`.matchAll(/closeAndTriageChat\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map((m) => m[1])
     .filter((a) => !/^chatId, opz = \{\}$/.test(a));

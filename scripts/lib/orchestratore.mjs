@@ -2,7 +2,11 @@
 // Non lancia niente da sé: processi, istanze di Claude, carico e stato arrivano da fuori (scripts/orchestratore-locale.mjs).
 // Regole: tests/unit/orchestratore.test.mjs.
 
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { codiceNuovo, inBusta } from './busta.mjs';
+import { USCITA_A_META } from './tetto-controlli.mjs';
+import { chiaveRilievo, comandoAParte, COMANDO_DOMANDE, daAprire, sulLavoro, unici } from './domande-locali.mjs';
 
 // Le regole del giro come le legge verify-local: moduli condivisi che si registrano su globalThis.
 const require = createRequire(import.meta.url);
@@ -29,12 +33,15 @@ export const OPZIONI_BASE = Object.freeze({
   tieniWorktree: false,
 });
 
-// I file del repo pubblico che il server incorpora al deploy: gli stessi di FONTI_BAKE in
-// filo-security/functions/tools/guardia-deploy.js (sentinella in tests/unit/orchestratore.test.mjs).
+// I file del repo pubblico che il server incorpora al deploy: gli stessi di FONTI_PUBBLICHE in
+// filo-security/functions/src/l5/fontiBake.js (il confronto gira nelle prove del server a ogni sua spinta).
 export const INCORPORATI_DAL_SERVER = Object.freeze([
   'src/shared/feedbackTransitions.js', 'src/shared/verifierRound.js', 'src/shared/domande.js', 'filo_filosofia.txt',
+  'filo_design.txt', 'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js',
+  'src/shared/feedbackAttese.js', 'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js',
+  'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js', 'src/shared/fusionePropria.js',
+  'src/shared/regolePubblicate.js', 'src/shared/spesaGiudici.js',
 ]);
-export const FILE_REGOLE = Object.freeze(['firestore.rules', 'storage.rules', 'firestore.indexes.json']);
 
 const TRANSITORIO = /usciteSegreti|2FA|EBUSY|Process failed to launch|0xC0000142|ETIMEDOUT|ECONNRESET|fetch failed|socket hang up|timed? ?out|overloaded|rate.?limit|\b529\b|\b503\b/i;
 
@@ -106,6 +113,20 @@ export function slugDi(num) { return `lavoro-${num}`; }
 export function ramoDi(p) { return `claude/${p.slug}`; }
 // verify-local start prende per opzione o percorso un testo che comincia con un trattino o una barra.
 export const richiestaArg = (r) => String(r || '').replace(/^[\s\-‐-―−/\\]+/, '');
+
+/**
+ * La richiesta per verify-local start. Quella scritta dall'owner con --richiesta passa com'è; quella letta dal feedback
+ * è il testo di chi l'ha mandato e va in busta (#1514): chi verifica la vede come un dato, non come la voce dell'owner. PURA.
+ */
+export function richiestaPerLaVerifica(p) {
+  if (p.richiestaDa === 'owner') return richiestaArg(p.richiesta);
+  return inBusta('Testo della segnalazione', p.richiesta, codiceNuovo(p.richiesta));
+}
+
+/** Gli argomenti del primo start: la richiesta, e se l'ha scritta l'owner verify-local lo sa (richiestaDellOwner). PURA. */
+export function argomentiDiStart(p) {
+  return [richiestaPerLaVerifica(p), ...(p.richiestaDa === 'owner' ? ['--richiesta-owner'] : []), '--feedback', String(p.num)];
+}
 const primaRiga = (t) => String(t || '').split('\n')[0];
 // Il lavoratore ha finito e ha lasciato solo file: tolti quelli, si riparte dalla verifica. Il testo riconosce anche le fermate scritte prima del segno.
 const MOTIVO_SPORCO = 'il lavoratore ha lasciato modifiche non salvate';
@@ -117,7 +138,8 @@ export function nuovaPratica({ num, slug, richiesta = '', file = [], ora = '' })
   const s = String(slug || slugDi(n)).trim();
   if (!/^[a-z0-9][a-z0-9._-]*$/i.test(s)) throw new Error(`nome del ramo non valido: ${s} (lettere, cifre, . _ -)`);
   return {
-    num: n, slug: s, richiesta: String(richiesta || '').trim(), file: (Array.isArray(file) ? file : []).filter(Boolean),
+    num: n, slug: s, richiesta: String(richiesta || '').trim(), richiestaDa: String(richiesta || '').trim() ? 'owner' : '',
+    file: (Array.isArray(file) ? file : []).filter(Boolean),
     fase: 'in-coda', compito: 'lavoro', giri: 0, giriTotali: 0, tentativi: {}, costo: 0, istanze: [],
     fermo: null, risposta: '', avvisi: [], derivatiAperti: [], fusa: { app: false, server: false, deploy: false },
     aggiornato: ora,
@@ -189,6 +211,7 @@ export function decidiDopoVerifica(v, p) {
 /** L'esito di npm run finish dal codice d'uscita (scripts/lib/owner-merge.mjs) e dall'uscita. PURA. */
 export function classificaFinish({ code, out = '' }) {
   if (code === 0) return 'fuso';
+  if (code === USCITA_A_META) return 'a-meta';
   if (code === 10) return 'attesa-owner';
   if (/conflitt/i.test(out) && (code === 20 || code === 1)) return 'conflitto';
   if (code === 30) return 'superato';
@@ -200,9 +223,25 @@ export function classificaFinish({ code, out = '' }) {
 export function serveDeploy(p, fileApp) {
   return !!(p.fusa && p.fusa.server) || (fileApp || []).some((f) => INCORPORATI_DAL_SERVER.includes(f));
 }
-export function toccaRegole(fileApp) { return (fileApp || []).some((f) => FILE_REGOLE.includes(f)); }
+/** L'app tocca qualcosa che regole:pubblica porta in produzione? L'elenco viene da firebase.json, come per il server. */
+export function toccaRegole(fileApp, firebaseJson = null) {
+  require('../../src/shared/regolePubblicate.js');
+  const R = globalThis.SN_REGOLE_PUBBLICATE;
+  const fj = firebaseJson || JSON.parse(readFileSync(new URL('../../firebase.json', import.meta.url), 'utf8'));
+  return R.toccaIPubblicati(fileApp || [], R.vociPubblicate(fj));
+}
 
-const chiaveRilievo = (f) => `${f.level}${f.sede}:${String(f.text).slice(0, 80)}`;
+// Le pratiche di prima di #1202.4 hanno chiavi «2i:» coi primi 80 caratteri, anche con la scala a quattro livelli («2e:»,
+// «1v:», «0i:»): si rileggono con la regola condivisa, e valgono solo per un rilievo senza domanda, che allora non c'era.
+const chiaveDiPrima = (f) => `${ROUND.livelloMostrato(f) ?? ''}${ROUND.sedeDi(f.sede)}:${String(f.text).slice(0, 80)}`;
+const rilettaDiPrima = (k) => {
+  const m = /^(\d*)([iev]):([\s\S]*)$/.exec(String(k));
+  return m ? chiaveDiPrima({ level: m[1] === '' ? null : Number(m[1]), sede: m[2], text: m[3] }) : String(k);
+};
+const giaAperto = (p) => {
+  const fatti = new Set((p.derivatiAperti || []).flatMap((d) => (Array.isArray(d.chiavi) ? d.chiavi : String(d.chiave || '').split('|'))).map(rilettaDiPrima));
+  return (f) => fatti.has(chiaveRilievo(f)) || (!f.domanda && fatti.has(chiaveDiPrima(f)));
+};
 
 /** Come togli apre i rilievi rimasti: come li apriva l'avvia che ha guidato il lavoro. PURA. */
 export const modoDerivati = (p) => (p && p.derivati) || OPZIONI_BASE.derivati;
@@ -212,8 +251,9 @@ export const modoDerivati = (p) => (p && p.derivati) || OPZIONI_BASE.derivati;
  * Il registro accumula i messi da parte giro dopo giro: si salta il singolo rilievo già aperto, non il gruppo, o ogni giro ripete i precedenti.
  */
 export function derivatiDaAprire(p, derived) {
-  const fatti = new Set((p.derivatiAperti || []).flatMap((d) => (Array.isArray(d.chiavi) ? d.chiavi : String(d.chiave || '').split('|'))));
-  const nuovi = ROUND.derivedGroups(Array.isArray(derived) ? derived : []).flatMap((g) => g.findings).filter((f) => !fatti.has(chiaveRilievo(f)));
+  const aperto = giaAperto(p);
+  // Un 2 corretto con la consigliata non lascia lavoro: la sua domanda si apre sul lavoro fuso (#1202.4).
+  const nuovi = ROUND.derivedGroups(unici(derived)).flatMap((g) => g.findings).filter((f) => !sulLavoro(f) && !aperto(f));
   return ROUND.derivedGroups(nuovi).map((g) => {
     const chiavi = g.findings.map(chiaveRilievo);
     const chiave = chiavi.join('|');
@@ -221,12 +261,16 @@ export function derivatiDaAprire(p, derived) {
     const titolo = g.tipo === 'rimasti' && g.findings.length > 1
       ? `Rilievi rimasti del lavoro locale #${p.num}`
       : (prima.length > 90 ? `${prima.slice(0, 89)}…` : prima);
+    const conDomanda = g.findings.find((f) => f.domanda);
+    // Un registro di prima di #1202.4 non ha la domanda: il 2 già corretto passa ancora da un feedback, che lo dice.
+    const applicata = g.tipo === 'decisione' && g.findings[0].inCorrezione === true;
     const testo = [
-      `Rilievo messo da parte nella verifica del lavoro locale #${p.num} (ramo ${ramoDi(p)}): ${ROUND.groupLabel(g)}.`,
+      `${applicata ? 'Domanda su un rilievo corretto con l’opzione consigliata' : 'Rilievo messo da parte'} nella verifica del lavoro locale #${p.num} (ramo ${ramoDi(p)}): ${ROUND.groupLabel(g)}.${applicata ? ' Se scegli diversamente, questo feedback cambia il codice già fuso.' : ''}`,
       '',
       ROUND.formatFindings(g.findings),
     ].join('\n');
-    return { chiave, chiavi, titolo, testo, priorita: g.priority };
+    // Un interno verte sul codice del ramo: aspetta che il lavoro arrivi su main, come sul server (#2554).
+    return { chiave, chiavi, titolo, testo, priorita: g.priority, aspetta: g.tipo === 'esterno' ? null : p.num, domanda: conDomanda ? chiaveRilievo(conDomanda) : '' };
   });
 }
 
@@ -326,6 +370,8 @@ export function riprendi(p, risposta) {
   if (f.attesaApprovazione) { q.fase = 'chiusura'; q.risposta = r; return q; }
   if (q.fusa && (q.fusa.app || q.fusa.server)) { q.fase = 'chiusura'; return q; }
   if (f.dove === 'chiusura' && !r) { q.fase = 'chiusura'; return q; }
+  // Fermo prima del worktree (pratica rifiutata, richiesta non letta): si rifà la preparazione, controllo compreso.
+  if (f.dove === 'in-coda') { q.fase = 'in-coda'; return q; }
   if (f.correzione) { q.compito = 'correzione'; q.risposta = r; q.fase = 'lavoro'; return q; }
   if (!r && f.dove === 'lavoro' && (f.lavoroFinito || String(f.motivo || '').startsWith(MOTIVO_SPORCO))) { q.compito = 'lavoro'; q.fase = 'verifica'; return q; }
   if (r) { q.compito = 'decisione'; q.risposta = r; q.fase = 'lavoro'; return q; }
@@ -356,24 +402,59 @@ export async function togliWorktree(dep, p) {
 
 const avvisaUnaVolta = (p, a) => { p.avvisi = p.avvisi || []; if (!p.avvisi.includes(a)) p.avvisi.push(a); };
 
+const registroDi = (dep, p) => (dep.verifica(dep.percorsi.wt(p.slug)) || {}).entry || {};
+
+/** `f` e `num`: la domanda di un rilievo sul suo feedback; senza, quelle dei corretti sul lavoro. */
+async function lanciaDomande(dep, p, f = null, num = '') {
+  const r = await dep.esegui('node', ['scripts/verify-local.mjs', 'domande', ...(f ? [String(num), chiaveRilievo(f)] : [])], { cwd: dep.percorsi.wt(p.slug) });
+  if (r.code === 0) return true;
+  avvisaUnaVolta(p, `domanda per l’owner non aperta${f ? ` («${f.domanda.titolo}», #${num})` : ''}: ${coda(r.out, 2)}; da ${dep.percorsi.wt(p.slug)}: ${f ? comandoAParte(f, num) : COMANDO_DOMANDE}`);
+  return false;
+}
+
+/** Le domande dei feedback a parte non ancora aperte: un tentativo fallito si rifà al passo dopo. */
+async function domandeAParte(dep, p, salva) {
+  for (const d of (p.derivatiAperti || []).filter((x) => x.domandaDaAprire)) {
+    // Aperta a mano nel frattempo: il registro lo sa.
+    const manca = daAprire(registroDi(dep, p)).aParte.find((f) => chiaveRilievo(f) === d.domandaDaAprire);
+    if (!manca || await lanciaDomande(dep, p, manca, d.num)) delete d.domandaDaAprire;
+    salva(p);
+  }
+}
+
+/** A lavoro fuso: i feedback e le domande a parte rimasti indietro, poi le domande dei corretti, sul lavoro. → quanti mancano. */
+export async function apriTuttoDi(dep, p, { derivati = OPZIONI_BASE.derivati, salva = () => {} } = {}) {
+  const mancati = await apriDerivatiDi(dep, p, { derivati, salva });
+  if (daAprire(registroDi(dep, p)).corretti.length) await lanciaDomande(dep, p);
+  return mancati + daAprire(registroDi(dep, p)).corretti.length;
+}
+
 /**
- * Apre come feedback i rilievi esterni e messi da parte che il registro della verifica ha e la pratica non ha ancora aperto.
- * La usano il motore dopo ogni passo e togli prima di rimuovere il worktree, che quel registro se lo porta via. → quanti non aperti.
+ * Apre come feedback i rilievi esterni e messi da parte che il registro della verifica ha e la pratica non ha ancora aperto,
+ * ognuno con la sua domanda se ne ha una.
+ * La usano il motore dopo ogni passo e togli prima di rimuovere il worktree, che quel registro se lo porta via. → quanti rilievi
+ * restano indietro, letti dal registro alla fine: col feedback da aprire, o con la domanda ancora da fare.
  */
 export async function apriDerivatiDi(dep, p, { derivati = OPZIONI_BASE.derivati, salva = () => {} } = {}) {
   if (derivati === 'nessuno') return 0;
   const wt = dep.percorsi.wt(p.slug);
-  const entry = (dep.verifica(wt) || {}).entry || {};
+  const entry = registroDi(dep, p);
   p.derivatiAperti = p.derivatiAperti || [];
-  let falliti = 0;
   for (const d of derivatiDaAprire(p, entry.derived)) {
-    const r = await dep.esegui('node', ['scripts/claude-feedback.mjs', d.titolo, '-', `--${derivati}`, '--priorita', String(d.priorita)], { cwd: wt, input: d.testo });
+    // Un esterno nasce senza priorità (#2339): la mette chi classifica ogni feedback nuovo.
+    const priorita = d.priorita == null ? [] : ['--priorita', String(d.priorita)];
+    const aspetta = d.aspetta == null ? [] : ['--aspetta', String(d.aspetta)];
+    const r = await dep.esegui('node', ['scripts/claude-feedback.mjs', d.titolo, '-', `--${derivati}`, ...priorita, ...aspetta], { cwd: wt, input: d.testo });
     const m = /#(\d+)/.exec(String(r.out || ''));
-    if (r.code === 0) p.derivatiAperti.push({ chiave: d.chiave, chiavi: d.chiavi, titolo: d.titolo, num: m ? Number(m[1]) : null });
-    else { falliti += 1; avvisaUnaVolta(p, `feedback non aperto per «${d.titolo}»: ${coda(r.out, 2)}`); }
+    if (r.code === 0) {
+      p.derivatiAperti.push({ chiave: d.chiave, chiavi: d.chiavi, titolo: d.titolo, num: m ? Number(m[1]) : null, ...(d.domanda && m ? { domandaDaAprire: d.domanda } : {}) });
+      if (d.domanda && !m) avvisaUnaVolta(p, `domanda per l’owner non aperta: non leggo il numero del feedback di «${d.titolo}»; da ${wt}: ${COMANDO_DOMANDE} <numero del feedback> ${d.domanda}`);
+    } else avvisaUnaVolta(p, `feedback non aperto per «${d.titolo}»: ${coda(r.out, 2)}`);
     salva(p);
   }
-  return falliti;
+  await domandeAParte(dep, p, salva);
+  const dopo = registroDi(dep, p);
+  return derivatiDaAprire(p, dopo.derived).filter((d) => !d.domanda).length + daAprire(dopo).aParte.length;
 }
 
 /**
@@ -386,6 +467,7 @@ export async function apriDerivatiDi(dep, p, { derivati = OPZIONI_BASE.derivati,
  *   carico() → { cpu, liberaGB }, dormi(ms), log(riga), ora() → ISO,
  *   percorsi: { radice, wt(slug), serverRadice ('' se manca), wtServer(slug), note, regole },
  *   fs: { esiste(p), collega(verso, link), scollega(link) }, annota(feedbackId, testo), richiestaDi(num),
+ *   praticaDi(num) → { ok, motivo, fiducia } (praticaPerLaSessione: il motivo è già il rifiuto da stampare),
  * }
  */
 export function creaMotore(dep, opzioni = {}) {
@@ -395,7 +477,7 @@ export function creaMotore(dep, opzioni = {}) {
 
   const salva = (p) => { p.aggiornato = dep.ora(); dep.store.salvaPratica(p); };
   const git = (cwd, ...args) => dep.esegui('git', args, { cwd });
-  const node = (cwd, args, timeoutMs, env) => dep.esegui('node', args, Object.assign({ cwd, timeoutMs }, env ? { env } : {}));
+  const node = (cwd, args, timeoutMs) => dep.esegui('node', args, { cwd, timeoutMs });
   const numero = (r) => (r.code === 0 ? Number(String(r.out).trim()) || 0 : 0);
 
   function ferma(p, motivo, domanda = '', altro = {}) {
@@ -421,10 +503,28 @@ export function creaMotore(dep, opzioni = {}) {
     while (!caricoBasta(await dep.carico(), opz, perChiusura)) await dep.dormi(opz.pausaMs);
   };
 
+  // Di chi è la pratica, prima di worktree e istanze (#1514): la stessa regola di verify-local start --feedback, che
+  // arrivava al primo giro, a lavoratore già partito. Un rifiuto ferma la pratica. → null se si lavora.
+  async function controlla(p) {
+    let r;
+    try { r = await dep.praticaDi(p.num); } catch (e) { r = { ok: false, motivo: `pratica non controllata: ${String((e && e.message) || e)}` }; }
+    if (!r || !r.ok) {
+      p.fiducia = undefined;
+      return ferma(p, `la pratica #${p.num} non si lavora in locale, niente worktree né istanze:\n${(r && r.motivo) || 'esito del controllo non letto'}`);
+    }
+    p.fiducia = r.fiducia === 'fidato' ? 'fidato' : 'non_fidato';
+    return null;
+  }
+
   async function prepara(p) {
     const wt = P.wt(p.slug);
+    const no = await controlla(p);
+    if (no) return no;
     // Una richiesta di soli spazi arriverebbe vuota a lavoratore e verifica (#1027): vale quella del feedback.
-    if (!String(p.richiesta || '').trim()) p.richiesta = String(await dep.richiestaDi(p.num) || '').trim();
+    if (!String(p.richiesta || '').trim()) {
+      p.richiesta = String(await dep.richiestaDi(p.num) || '').trim();
+      p.richiestaDa = 'feedback';
+    }
     if (!p.richiesta) return ferma(p, `richiesta del feedback #${p.num} non letta (npm run feedback:leggi): niente worktree né ramo creati`);
     await git(P.radice, 'fetch', 'origin', 'main');
     if (!dep.fs.esiste(wt)) {
@@ -477,6 +577,11 @@ export function creaMotore(dep, opzioni = {}) {
 
   async function lavora(p) {
     const wtApp = P.wt(p.slug);
+    // Una pratica partita prima del controllo in prepara lo fa qui, prima della sua prima istanza.
+    if (!p.fiducia) {
+      const no = await controlla(p);
+      if (no) return no;
+    }
     const fp = p.fermoPrima || {};
     // Il compito lo decide lo stato del ramo, non chi stava girando quando il lavoro si è fermato.
     const sospesi = p.compito === 'riallinea' ? '' : rilieviSospesi(dep.verifica(wtApp));
@@ -530,7 +635,7 @@ export function creaMotore(dep, opzioni = {}) {
     const wt = P.wt(p.slug);
     if ((await preStart(p, wt)) === 'riallinea') return riallinea(p, 'il merge di origin/main va in conflitto');
     const primo = !((dep.verifica(wt) || {}).entry || {}).request;
-    const args = ['scripts/verify-local.mjs', 'start', ...(primo ? [richiestaArg(p.richiesta), '--feedback', String(p.num)] : [])];
+    const args = ['scripts/verify-local.mjs', 'start', ...(primo ? argomentiDiStart(p) : [])];
     let s;
     for (let t = 0; ; t += 1) {
       s = await node(wt, args);
@@ -581,6 +686,8 @@ export function creaMotore(dep, opzioni = {}) {
       const r = await node(wt, ['scripts/finish-local.mjs', '--feedback', String(p.num)], 4 * 60 * 60_000);
       const k = classificaFinish(r);
       if (k === 'fuso') return 'ok';
+      // Fermato dal suo tetto: ogni lancio corre almeno un lotto, quindi il rilancio avanza sempre (#2777).
+      if (k === 'a-meta') { dep.log(`#${p.num} finish a metà: rilancio dai verdi`); t -= 1; continue; }
       if (k === 'conflitto') return riallinea(p, 'finish trova un conflitto con main');
       if (k === 'attesa-owner' && p.risposta) {
         dep.log(`#${p.num} fusione non approvata: applico la tua risposta`);
@@ -635,10 +742,9 @@ export function creaMotore(dep, opzioni = {}) {
       const serverDaFondere = nSrv && !p.fusa.server;
       if (serverDaFondere) await git(P.serverRadice, 'push', 'origin', `refs/heads/${ramoDi(p)}:refs/heads/${ramoDi(p)}`);
       if (nApp && !p.fusa.app) {
-        // L'app va su main solo se il server la può seguire: un ramo che non contiene main del server server:fondi lo rifiuta.
-        if (serverDaFondere && /^claude\//.test(ramoDi(p))
-          && (await git(P.serverRadice, 'merge-base', '--is-ancestor', 'refs/remotes/origin/main', `refs/heads/${ramoDi(p)}`)).code !== 0) {
-          return ferma(p, `il ramo ${ramoDi(p)} del server non contiene main di filo-security, e server:fondi non lo fonderebbe: l’app non è andata su main. Nel worktree del server git merge origin/main, prove, push; poi npm run orchestra -- riprendi ${p.num}`);
+        // L'app va su main solo se il server la può seguire. merge-tree esce 1 sui conflitti.
+        if (serverDaFondere && (await git(P.serverRadice, 'merge-tree', '--write-tree', 'refs/remotes/origin/main', `refs/heads/${ramoDi(p)}`)).code === 1) {
+          return ferma(p, `il ramo ${ramoDi(p)} del server va in conflitto con main di filo-security: l’app non è andata su main. Nel worktree del server git merge origin/main, risolvi, push; poi npm run orchestra -- riprendi ${p.num}`);
         }
         dep.log(`#${p.num} finish`);
         const e = await fondiApp(p, wt);
@@ -649,9 +755,7 @@ export function creaMotore(dep, opzioni = {}) {
       if (serverDaFondere) {
         const args = ['scripts/server-fondi-pratica.mjs', ramoDi(p), '--feedback', String(p.num), ...(nApp || p.fusa.app ? [] : ['--solo-server'])];
         dep.log(`#${p.num} server:fondi`);
-        // Le prove del server leggono il ramo del lavoro, con la parte dell'app, come la suite di GitHub.
-        const env = Object.assign({}, process.env, { FILO_PUBLIC_REPO: wt });
-        const r = await conRitenta(p, () => node(wt, args, 60 * 60_000, env), 'server:fondi');
+        const r = await conRitenta(p, () => node(wt, args, 60 * 60_000), 'server:fondi');
         if (r.code !== 0) return ferma(p, `${nApp ? 'la parte dell’app è già su main di Filo, il server no: ' : ''}server:fondi non ha fuso:\n${coda(r.out)}`);
         p.fusa.server = true;
         p.serverDopoApp = true;
@@ -676,13 +780,15 @@ export function creaMotore(dep, opzioni = {}) {
       chiusure -= 1;
     }
     if (toccaRegole(p.fileApp) && !p.avvisi.some((a) => a.startsWith('regole'))) {
-      // Con regole.yml su main di filo-security le pubblica GitHub ogni ora: al PC resta la strada per averle subito.
+      // Con regole.yml su main di filo-security le pubblica GitHub, acceso dal server alla fusione: al PC resta il rimedio.
       p.avvisi.push(dep.regoleGitHub && await dep.regoleGitHub()
-        ? 'regole cambiate: le pubblica GitHub entro un’ora (regole.yml su main di filo-security); per averle subito, o se la corsa è rossa, npm run regole:pubblica dal checkout principale su main, a Filo chiuso'
+        ? 'regole cambiate: le pubblica GitHub subito dopo la fusione (regole.yml su main di filo-security, acceso dal server); se la corsa è rossa, npm run regole:pubblica dal checkout principale su main, a Filo chiuso'
         : 'regole cambiate: npm run regole:pubblica dal checkout principale su main, a Filo chiuso');
     }
-    await apriDerivati(p);
-    if (!opz.tieniWorktree) await pulisci(p);
+    // Rilievi e domande non aperti stanno solo nel registro del worktree: resta finché non partono, e togli li riprova.
+    const mancati = await apriTuttoDi(dep, p, { derivati: opz.derivati, salva });
+    if (mancati) p.avvisi.push(`worktree ${wt} lasciato: ${mancati === 1 ? 'un rilievo o una domanda per l’owner non si è aperta' : `${mancati} fra rilievi e domande per l’owner non si sono aperti`}. Li riprova npm run orchestra -- togli ${p.num}`);
+    else if (!opz.tieniWorktree) await pulisci(p);
     p.fase = 'fuso';
     p.fermo = null;
     p.risposta = '';

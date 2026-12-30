@@ -4,6 +4,8 @@
 // Scryfall e provider finti nel main; i messaggi passano dal cammino IPC vero della pagina.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 async function mockScryfall(app) {
   await app.evaluate(() => {
@@ -61,6 +63,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function newDeck(page) {
@@ -90,7 +93,8 @@ async function seed(page, id, { commander, cards = [] }) {
   await expect(page.locator('#screenBuilder')).toBeVisible();
 }
 
-const menu = (page) => page.locator('.dk-ctxmenu .sn-select-option');
+// Le voci del menu della carta, a icone (#2555): il nome di ognuna è il suo testo nascosto alla vista.
+const menu = (page) => menuDi(page).locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow)');
 
 test('tasto destro su un risultato in chat: imposta come commander, aggiungi e rimuovi, apri su Scryfall', async ({ app, openTab }) => {
   test.setTimeout(60_000);
@@ -191,6 +195,12 @@ test('sostituire il commander dall\'elenco rimette il vecchio nel mazzo e lo dic
   await expect(page.locator('#commanderLine')).toContainText('Nessun commander');
   await expect(page.locator('#deckList .dk-row[data-card-id="niv-1"]')).toHaveCount(1);
   await expect(page.locator('#dkToast')).toContainText('Niv-Mizzet, Parun torna nel mazzo come carta normale');
+  await page.locator('#dkToast button', { hasText: 'Rimetti' }).click();
+  await expect(page.locator('#commanderLine')).toContainText('Niv-Mizzet, Parun');
+  await expect(page.locator('#deckList .dk-row[data-card-id="niv-1"]')).toHaveCount(0);
+  const rimesso = await getDeck(page, deckId);
+  expect(rimesso.commander).toBe('niv-1');
+  expect(rimesso.carte.map((c) => c.scryfall_id).sort()).toEqual(['bolt-1', 'elf-1']);
 });
 
 test('il nome del commander nell\'intestazione: anteprima al passaggio, carosello al clic', async ({ app, openTab }) => {

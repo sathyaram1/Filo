@@ -12,6 +12,7 @@
 // crediti ci sono).
 
 import { test, expect } from './fixtures/electron.mjs';
+import { paginaDelloStrato } from './helpers/riquadri.mjs';
 
 test.use({ accoglienzaFatta: false });
 
@@ -94,6 +95,19 @@ async function paginaDellaVista(app, wcId) {
   return trovata;
 }
 
+// La scheda nuova chiede «Filo è pronto?» una volta sola, aprendosi (#1120.1): la configurazione finta si mette a giro
+// d'avvio della home finito, e la scheda si apre quando il main, alla stessa domanda, risponde già sì.
+async function configuraPrimaDellaScheda(app) {
+  const prima = await newtabPage(app);
+  await expect(prima.locator('#homeMessage')).toContainText(/preparando il tuo accesso/i, { timeout: 15_000 });
+  await configCondivisa(app, { provider: 'gemini' });
+  await stubProviders(app);
+  await expect.poll(() => prima.evaluate(async () => {
+    const r = await chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_GET_ONBOARDING, peek: true });
+    return Boolean(r && r.ready);
+  }), { timeout: 10_000, message: 'la configurazione finta non è arrivata al main' }).toBe(true);
+}
+
 // Il «+» della barra, come fa l'utente: la scheda che arriva davanti, diversa da quella di prima.
 async function apriSchedaNuova(app, shell) {
   const vecchia = await vistaDavanti(app);
@@ -110,8 +124,7 @@ async function apriSchedaNuova(app, shell) {
 test('lo stesso vale aprendo una scheda nuova, senza ricaricare niente', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  await configCondivisa(app, { provider: 'gemini' });
-  await stubProviders(app);
+  await configuraPrimaDellaScheda(app);
   const page = await apriSchedaNuova(app, shell);
 
   await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 15_000 });
@@ -135,7 +148,7 @@ test.describe('con la home già pronta per la scheda nuova', () => {
     let pronta = 0;
     await expect.poll(async () => (pronta = await riserva()), { timeout: 20_000 }).toBeGreaterThan(0);
     const inAttesa = await paginaDellaVista(app, pronta);
-    await expect(inAttesa.locator('#homeMessage')).toContainText(/codice d.invito/i, { timeout: 15_000 });
+    await expect(inAttesa.locator('#homeMessage')).toContainText(/preparando il tuo accesso/i, { timeout: 15_000 });
 
     // La chiave arriva come la mette l'utente nelle Opzioni, non scritta di nascosto nell'archivio.
     await app.evaluate(() => {
@@ -165,8 +178,7 @@ for (const indirizzo of ['filo://newtab/', 'filo://newtab/newtab.html']) {
   test(`lo stesso vale aprendo una scheda nuova su ${indirizzo}, senza ricaricare niente`, async ({ app, shell, openTab }) => {
     test.setTimeout(90_000);
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-    await configCondivisa(app, { provider: 'gemini' });
-    await stubProviders(app);
+    await configuraPrimaDellaScheda(app);
     const page = await openTab(indirizzo);
     await expect(shell.locator('.tab')).toHaveCount(2, { timeout: 10_000 });
 
@@ -181,14 +193,14 @@ test('arrivati i crediti, l’accoglienza parte sulla home già aperta', async (
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 10_000 });
-  await expect(page.locator('#homeMessage')).toContainText(/codice d.invito/i, { timeout: 15_000 });
+  await expect(page.locator('#homeMessage')).toContainText(/preparando il tuo accesso/i, { timeout: 15_000 });
 
   // Il riscatto dell'invito visto da qui: la chiave compare e il main avvisa
   // le pagine. Chi è già sulla home non deve aspettare la scheda dopo.
   await stubProviders(app);
   await app.evaluate(async () => {
     await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: 'k-test' } });
-    globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.CREDITS_CHANGED });
+    globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.USO_CAMBIATO });
   });
 
   await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 20_000 });
@@ -211,7 +223,7 @@ test('se davvero non c’è nessun modello da chiamare, la home lo dice invece d
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 10_000 });
   const messaggio = page.locator('#homeMessage');
   await expect(messaggio).toContainText(/nessun modello/i, { timeout: 15_000 });
-  await expect(messaggio).not.toContainText(/codice d.invito/i);
+  await expect(messaggio).not.toContainText(/preparando il tuo accesso/i);
 });
 
 // ── Il silenzio può finire mentre la home è già aperta ──────────────────────
@@ -326,7 +338,7 @@ test('«solo modelli a pesi aperti» senza sostituti: la home nomina l’interru
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 10_000 });
   const messaggio = page.locator('#homeMessage');
   await expect(messaggio).toContainText(/pesi aperti/i, { timeout: 15_000 });
-  await expect(messaggio).not.toContainText(/codice d.invito/i);
+  await expect(messaggio).not.toContainText(/preparando il tuo accesso/i);
 });
 
 // ── La chiave che non passa dalle impostazioni ──────────────────────────────
@@ -375,11 +387,11 @@ test('riscattato l’invito, la home già aperta smette di mandare a riscattarlo
   await page.waitForLoadState('domcontentloaded');
 
   await expect(page.locator('body')).toHaveAttribute('data-state', 'home', { timeout: 15_000 });
-  await expect(page.locator('#homeMessage')).toContainText(/codice d.invito/i, { timeout: 20_000 });
+  await expect(page.locator('#homeMessage')).toContainText(/preparando il tuo accesso/i, { timeout: 20_000 });
 
   await chiaveNelPortafoglio(app, 'sk-or-personale-dall-invito');
 
-  await expect(page.locator('#homeMessage')).not.toContainText(/codice d.invito/i, { timeout: 30_000 });
+  await expect(page.locator('#homeMessage')).not.toContainText(/preparando il tuo accesso/i, { timeout: 30_000 });
 });
 
 test('l’invitato che accende «solo modelli a pesi aperti»: la home lo dice subito', async ({ app, shell }) => {
@@ -521,10 +533,10 @@ async function scriviOpzioni(page, settings) {
   }, settings);
 }
 
-// Chi tiene il conto di «Filo può rispondere» nasce senza una risposta, e il
-// primo salvataggio della sessione avvisa comunque le home. Un salvataggio che
-// non tocca la prontezza porta il conto al punto in cui si trova ogni sessione
-// che ha già vissuto: da lì in poi si misura quello che conta.
+// Le prove scrivono configurazione e impostazioni passando accanto a chi tiene
+// il conto di «Filo può rispondere», che resta a com'era all'avvio. Un
+// salvataggio che non tocca la prontezza lo porta dove sta la home: da lì in
+// poi si misura quello che conta.
 async function contoGiaAvviato(page) {
   await scriviOpzioni(page, { theme: 'system' });
 }
@@ -606,8 +618,7 @@ test('scelto il modello che la home chiedeva, la home smette di chiederlo', asyn
 const PAGINA_QUALUNQUE = '<!doctype html><meta charset="utf-8"><title>Una pagina</title><p>Contenuto.</p>';
 
 // L'Aiuto si apre col comando di pagina, lo stesso che gli mandano il menu del
-// tasto destro e la scorciatoia: su una pagina esterna i moduli di Filo vivono
-// nel mondo isolato del preload e da fuori non si chiamano.
+// tasto destro e la scorciatoia; su una pagina esterna nasce nello strato sopra la scheda (#1509.3).
 async function apriAiuto(app, page) {
   await app.evaluate(({ BrowserWindow }) => {
     for (const w of BrowserWindow.getAllWindows()) {
@@ -619,22 +630,24 @@ async function apriAiuto(app, page) {
       }
     }
   });
-  await page.waitForSelector('.sn-sidebar-input textarea', { timeout: 20_000 });
-  await page.fill('.sn-sidebar-input textarea', 'cosa posso fare qui?');
-  await page.press('.sn-sidebar-input textarea', 'Enter');
+  const aiuto = await paginaDelloStrato(app, page);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 20_000 });
+  await aiuto.fill('.sn-sidebar-input textarea', 'cosa posso fare qui?');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  return aiuto;
 }
 
-test('senza crediti, l’Aiuto su una pagina web dice che serve un invito', async ({ app, openTab, testServer }) => {
+test('senza chiave, l’Aiuto su una pagina web dice che l’accesso non è pronto e la strada della chiave propria', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await app.evaluate(async () => {
     await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: '' }, openWeightsOnly: false });
   });
   const page = await testServer.openReady(openTab, PAGINA_QUALUNQUE);
-  await apriAiuto(app, page);
+  const aiuto = await apriAiuto(app, page);
 
-  const bolla = page.locator('.sn-sidebar-msg-error').last();
+  const bolla = aiuto.locator('.sn-sidebar-msg-error').last();
   await expect(bolla).toBeVisible({ timeout: 30_000 });
-  await expect(bolla).toContainText(/invito|crediti/i, { timeout: 15_000 });
+  await expect(bolla).toContainText(/preparando il tuo accesso.*tua chiave/i, { timeout: 15_000 });
   await expect(bolla).not.toContainText(/qualcosa è andato storto/i);
 });
 
@@ -654,9 +667,9 @@ test('con «solo modelli a pesi aperti» che esclude tutto, l’Aiuto su una pag
     await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: 'k-test' }, openWeightsOnly: true });
   });
   const page = await testServer.openReady(openTab, PAGINA_QUALUNQUE);
-  await apriAiuto(app, page);
+  const aiuto = await apriAiuto(app, page);
 
-  const bolla = page.locator('.sn-sidebar-msg-error').last();
+  const bolla = aiuto.locator('.sn-sidebar-msg-error').last();
   await expect(bolla).toBeVisible({ timeout: 30_000 });
   await expect(bolla).toContainText(/pesi aperti/i, { timeout: 15_000 });
   await expect(bolla).not.toContainText(/qualcosa è andato storto/i);

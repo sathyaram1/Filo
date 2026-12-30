@@ -38,6 +38,7 @@ import { rmSync, writeFileSync, readFileSync, existsSync, mkdirSync } from 'node
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { argomentiConsegna } from '../helpers/consegnaDiProva.mjs';
 
 const {
   applySecaudit,
@@ -159,7 +160,7 @@ test('canale deliver secaudit: lo sha lo timbra lo strumento, e uno dichiarato p
       (err, so, se) => r({ status: err ? (err.code ?? 1) : 0, stdout: String(so || ''), stderr: String(se || '') })));
 
     const atteso = punta();
-    const r = await lancia(['deliver', 'biglietto-finto', 'secaudit', '--verdict', 'pass']);
+    const r = await lancia(['deliver', 'biglietto-finto', 'secaudit', '--verdict', 'pass', '--notes', 'Letto il diff: niente da segnalare.']);
     assert.equal(r.status, 0, `la consegna doveva partire: ${r.stderr}`);
     const primo = ricevuti.find((x) => x.url.includes('routineDeliver'));
     assert.equal((primo.body.data || {}).sha, atteso,
@@ -176,7 +177,7 @@ test('canale deliver secaudit: lo sha lo timbra lo strumento, e uno dichiarato p
     assert.equal(ricevuti.length, quanti, 'e il server non deve nemmeno essere chiamato');
 
     // Dichiarare quello VERO va bene: è una conferma, non una sostituzione.
-    const confermato = await lancia(['deliver', 'biglietto-finto', 'secaudit', '--verdict', 'pass', '--sha', atteso]);
+    const confermato = await lancia(['deliver', 'biglietto-finto', 'secaudit', '--verdict', 'pass', '--notes', 'Letto il diff: niente da segnalare.', '--sha', atteso]);
     assert.equal(confermato.status, 0, confermato.stderr);
     assert.equal((ricevuti[ricevuti.length - 1].body.data || {}).sha, atteso);
   } finally {
@@ -198,7 +199,7 @@ test('canale deliver: correzione e revisione partono con lo sha timbrato, e uno 
     const f = await lancia(['deliver', 'biglietto-finto', 'fixed', '--report', 'corretto il difetto', '--frase', 'ora va']);
     assert.equal(f.status, 0, f.stderr);
     assert.equal(ultimo().sha, atteso);
-    const v = await lancia(['deliver', 'biglietto-finto', 'status', '--status', 'revision_capability', '--notes', 'fatto', '--frase', 'ora va']);
+    const v = await lancia(['deliver', 'biglietto-finto', 'status', '--status', 'revision_capability', '--notes', 'fatto', '--frase', 'ora va', ...argomentiConsegna(dir)]);
     assert.equal(v.status, 0, v.stderr);
     assert.equal(ultimo().sha, atteso);
     const quanti = ricevuti.length;

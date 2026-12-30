@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nessun tipo di evento: Android non manda a Filo niente di ciò che succede nelle altre app. Durante un compito Filo chiede
+     lui, una schermata alla volta (TelefonoVero). -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagReportViewIds|flagIncludeNotImportantViews"
+    android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
+    android:description="@string/mani_descrizione"
+    android:isAccessibilityTool="false"
+    android:summary="@string/mani_riassunto" />

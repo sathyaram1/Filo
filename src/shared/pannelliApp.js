@@ -1,0 +1,293 @@
+// Il pannello di destra delle app di Filo, come dati: cosa può starci per ogni app, cosa c'è di partenza e le mosse
+// (posa, togli, configura, migrazione dai moduli della vecchia griglia). Logica pura: la pagina disegna, il main
+// conserva. Regole: patterns/globale-nella-barra-contestuale-nel-tasto-destro.md.
+
+(function (global) {
+  'use strict';
+
+  const CONTI = Object.freeze(['words', 'chars', 'sentences', 'paragraphs']);
+
+  // `azione`: l'elemento fa una cosa sola, quindi prende una scorciatoia che fa quello che fa il suo clic.
+  // `parole`: come lo chiama chi parla con Filo, oltre al nome.
+  const CATALOGHI = Object.freeze({
+    editor: Object.freeze({
+      nome: 'Editor',
+      partenza: Object.freeze(['word-count', 'search-replace', 'comment']),
+      elementi: Object.freeze([
+        { id: 'word-count', nome: 'Conteggio', azione: true, parole: ['conteggio parole', 'conta parole', 'parole', 'caratteri', 'contatore'] },
+        { id: 'search-replace', nome: 'Cerca e sostituisci', azione: true, parole: ['cerca', 'sostituisci', 'trova', 'ricerca'] },
+        { id: 'comment', nome: 'Commenta', azione: true, parole: ['commenti', 'commento', 'commentare'] },
+        { id: 'text-size', nome: 'Dimensione testo', parole: ['dimensione', 'grandezza del testo', 'dimensione del testo'] },
+        { id: 'align', nome: 'Allineamento', parole: ['allinea', 'allineare'] },
+        { id: 'font', nome: 'Font', parole: ['carattere', 'tipo di carattere', 'caratteri tipografici'] },
+        { id: 'undo', nome: 'Indietro', azione: true, parole: ['annulla'] },
+        { id: 'redo', nome: 'Avanti', azione: true, parole: ['ripeti', 'rifai'] },
+        { id: 'settings', nome: 'Impostazioni', parole: ['ingranaggio', 'impostazioni degli strumenti'] },
+        { id: 'bold', nome: 'Grassetto', azione: true, parole: ['neretto'] },
+        { id: 'italic', nome: 'Corsivo', azione: true, parole: [] },
+        { id: 'underline', nome: 'Sottolineato', azione: true, parole: ['sottolinea'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
+    // Il lettore dei file di testo e di codice (#3493, src/pages/editor/codice.html): qui il pannello è una colonna di icone.
+    codice: Object.freeze({
+      nome: 'Lettore dei file',
+      partenza: Object.freeze(['search-replace', 'forma', 'esegui', 'cambi']),
+      // La colonna è la seconda forma di questi strumenti: chi ne aveva aggiunti alla prima li ritrova sotto i nuovi.
+      forma: 2,
+      partenzaPrima: Object.freeze(['posizione', 'lingua', 'esegui']),
+      elementi: Object.freeze([
+        { id: 'search-replace', nome: 'Cerca', parole: ['cerca e sostituisci', 'sostituisci', 'trova', 'ricerca'] },
+        { id: 'forma', nome: 'Forma o testo', parole: ['forma', 'mostra come testo', 'testo grezzo', 'tabella', 'pagina impaginata'] },
+        { id: 'esegui', nome: 'Esegui', parole: ['esegui nel terminale', 'lancia', 'avvia', 'terminale', 'esegui il file'] },
+        { id: 'cambi', nome: 'Cosa è cambiato', parole: ['cambi', 'modifiche', 'originale', 'differenze', 'versioni'] },
+        { id: 'porta-fuori', nome: 'Porta fuori', parole: ['copia tutto', 'salva una copia', 'esporta'] },
+        { id: 'posizione', nome: 'Vai alla riga', parole: ['riga', 'colonna', 'riga e colonna', 'posizione del cursore'] },
+        { id: 'undo', nome: 'Indietro', parole: ['annulla'] },
+        { id: 'redo', nome: 'Avanti', parole: ['ripeti', 'rifai'] },
+        { id: 'testo', nome: 'Dimensione del testo', parole: ['dimensione', 'grandezza del testo', 'ingrandisci il testo'] },
+        { id: 'lingua', nome: 'Linguaggio', parole: ['lingua', 'linguaggio di programmazione', 'evidenziazione', 'colori della sintassi'] },
+        { id: 'rientro', nome: 'Rientro', parole: ['indentazione', 'tab', 'spazi', 'rientri'] },
+        { id: 'codifica', nome: 'Codifica', parole: ['utf-8', 'fine riga', 'a capo del file', 'charset'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
+    // Una foto aperta (#3489): la colonna di icone di src/shared/fotoColonna.js. Gli elementi sono quelli in vista; gli
+    // altri stanno dietro il «+». Annulla e Copia non si spostano, quindi non sono qui.
+    foto: Object.freeze({
+      nome: 'Foto',
+      etichetta: 'Strumenti della foto',
+      partenza: Object.freeze(['copri', 'segna', 'ritaglia', 'ruota']),
+      forma: 2,
+      elementi: Object.freeze([
+        { id: 'copri', nome: 'Copri', parole: ['censura', 'nascondi', 'oscura', 'copertura'] },
+        { id: 'segna', nome: 'Segna', parole: ['penna', 'freccia', 'riquadro', 'testo', 'evidenzia', 'scrivi'] },
+        { id: 'ritaglia', nome: 'Ritaglia', parole: ['taglia', 'ritaglio', 'proporzioni', 'quadrato', 'raddrizza'] },
+        { id: 'ruota', nome: 'Ruota', parole: ['gira', 'specchia', 'capovolgi', 'rotazione'] },
+        { id: 'peso', nome: 'Peso e formato', parole: ['peso', 'formato', 'dimensioni', 'megabyte', 'riduci'] },
+        { id: 'luce', nome: 'Luce e colore', parole: ['luce', 'colore', 'luminosità', 'contrasto', 'saturazione', 'calore', 'schiarisci', 'scurisci'] },
+        { id: 'filtri', nome: 'Filtri', parole: ['filtro', 'bianco e nero', 'seppia', 'vivido', 'sbiadito'] },
+        { id: 'dati', nome: 'Dati dello scatto', parole: ['posizione', 'metadati', 'luogo', 'data dello scatto'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
+    // Un foglio di calcolo o un CSV aperto come tabella (#3495, src/pages/foglio/).
+    foglio: Object.freeze({
+      nome: 'Fogli',
+      etichetta: 'Strumenti del foglio',
+      partenza: Object.freeze(['cerca', 'filtra']),
+      elementi: Object.freeze([
+        { id: 'cerca', nome: 'Cerca', parole: ['trova', 'ricerca', 'cerca nel foglio'] },
+        { id: 'filtra', nome: 'Filtra', parole: ['filtro', 'filtri', 'mostra solo', 'valori della colonna'] },
+        { id: 'programma', nome: 'Apri col suo programma', parole: ['excel', 'libreoffice', 'programma', 'apri fuori'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
+    // Un documento Word o LibreOffice (#3494): colonna stretta sempre in vista, non il pannello. Disegna colonnaStrumenti.js.
+    documento: Object.freeze({
+      nome: 'Documento',
+      etichetta: 'Strumenti del documento',
+      partenza: Object.freeze(['manda', 'cerca', 'firma']),
+      elementi: Object.freeze([
+        { id: 'manda', nome: 'Manda', parole: ['rimanda', 'esporta', 'salva una copia', 'invia'] },
+        { id: 'cerca', nome: 'Cerca e capitoli', parole: ['cerca', 'trova', 'sostituisci', 'indice', 'capitoli'] },
+        { id: 'firma', nome: 'Firma', parole: ['firmare'] },
+        { id: 'ingrandisci', nome: 'Ingrandisci', parole: ['zoom', 'grandezza'] },
+        { id: 'stampa', nome: 'Stampa', parole: ['stampare'] },
+        { id: 'originale', nome: 'Torna all\'originale', parole: ['originale', 'ripristina'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
+  });
+
+  // I gruppi di prima (#2347) erano altri e più grossi: chi li aveva disposti a modo suo ritrova in vista quelli che aveva
+  // messo in vista; chi non li aveva toccati parte dai quattro strumenti. Vale per un salvato senza `forma`.
+  const FOTO_DI_PRIMA = Object.freeze(['orienta', 'ritaglia', 'luce', 'colore', 'filtri', 'modifiche', 'esporta']);
+  function daiGruppiDiPrima(o) {
+    const c = CATALOGHI.foto;
+    const vecchi = lista(o.elementi);
+    if (vecchi.join() === FOTO_DI_PRIMA.join()) return c.partenza;
+    const suoi = vecchi.map((id) => (id === 'orienta' ? 'ruota' : id === 'colore' ? 'luce' : id));
+    return [...c.partenza, ...suoi.filter((id) => ['luce', 'filtri'].includes(id))];
+  }
+
+  const lista = (v) => (Array.isArray(v) ? v : []);
+  const testo = (v) => (typeof v === 'string' ? v : '');
+
+  function catalogo(app) {
+    return Object.prototype.hasOwnProperty.call(CATALOGHI, app) ? CATALOGHI[app] : null;
+  }
+
+  function elemento(app, id) {
+    const c = catalogo(app);
+    return (c && c.elementi.find((e) => e.id === id)) || null;
+  }
+
+  function noto(app, id) { return !!elemento(app, id); }
+
+  function nome(app, id) {
+    const e = elemento(app, id);
+    return e ? e.nome : '';
+  }
+
+  // Solo i campi che l'elemento sa usare, e solo nella forma che serve a chi li legge.
+  function pulisciConfig(app, id, v) {
+    const e = elemento(app, id);
+    const o = v && typeof v === 'object' ? v : {};
+    const out = {};
+    if (!e) return out;
+    if (e.azione) {
+      const sc = testo(o.shortcut).trim();
+      if (sc && sc.length <= 80) out.shortcut = sc;
+      const T = global.SN_TASTI;
+      if (out.shortcut && typeof o.tasto === 'string' && (!T || typeof T.tastoValido !== 'function' || T.tastoValido(o.tasto))) out.tasto = o.tasto;
+    }
+    if (id === 'word-count' && CONTI.includes(o.count)) out.count = o.count;
+    return out;
+  }
+
+  // Un salvato illeggibile, o mai scritto, riparte dagli elementi di partenza: nessuna mossa lo rende vuoto per sbaglio.
+  function normalizza(app, v) {
+    const c = catalogo(app);
+    if (!c) return null;
+    const o = v && typeof v === 'object' ? v : null;
+    const elementi = [];
+    const vecchia = !!(c.forma && o && Array.isArray(o.elementi) && o.forma !== c.forma);
+    const scelti = !(o && Array.isArray(o.elementi)) ? c.partenza
+      : app === 'foto' ? (o.forma ? o.elementi : daiGruppiDiPrima(o))
+        : vecchia ? [...c.partenza, ...o.elementi.filter((id) => !c.partenzaPrima.includes(id))] : o.elementi;
+    for (const id of scelti) {
+      if (typeof id === 'string' && noto(app, id) && !elementi.includes(id)) elementi.push(id);
+    }
+    const config = {};
+    const grezza = o && o.config && typeof o.config === 'object' ? o.config : {};
+    for (const e of c.elementi) {
+      if (!Object.prototype.hasOwnProperty.call(grezza, e.id)) continue;
+      const pulita = pulisciConfig(app, e.id, grezza[e.id]);
+      if (Object.keys(pulita).length) config[e.id] = pulita;
+    }
+    return { elementi, config, migrato: !!(o && o.migrato), ...(c.forma ? { forma: c.forma } : {}) };
+  }
+
+  // La disposizione di partenza, senza perdere le regolazioni degli strumenti.
+  function rimetti(app, stato) {
+    const s = normalizza(app, stato);
+    return s && { ...s, elementi: [...catalogo(app).partenza] };
+  }
+
+  // Dentro il pannello, davanti a `primaDi` (in fondo se manca): vale per chi entra e per chi si sposta.
+  function posa(app, stato, id, primaDi = null) {
+    const s = normalizza(app, stato);
+    if (!s || !noto(app, id)) return null;
+    const resto = s.elementi.filter((x) => x !== id);
+    const i = primaDi && primaDi !== id ? resto.indexOf(primaDi) : -1;
+    if (i >= 0) resto.splice(i, 0, id);
+    else resto.push(id);
+    return { ...s, elementi: resto };
+  }
+
+  // `id` e `con` si danno il posto: due che stanno già dentro si scambiano, uno che viene da fuori prende il posto dell'altro.
+  function scambia(app, stato, id, con) {
+    const s = normalizza(app, stato);
+    if (!s || !noto(app, id) || id === con || !s.elementi.includes(con)) return null;
+    return { ...s, elementi: s.elementi.map((x) => (x === con ? id : x === id ? con : x)) };
+  }
+
+  function togli(app, stato, id) {
+    const s = normalizza(app, stato);
+    if (!s || !s.elementi.includes(id)) return null;
+    return { ...s, elementi: s.elementi.filter((x) => x !== id) };
+  }
+
+  // La configurazione data sostituisce quella di prima dell'elemento: chi svuota la scorciatoia la toglie.
+  function configura(app, stato, id, conf) {
+    const s = normalizza(app, stato);
+    if (!s || !noto(app, id)) return null;
+    const config = { ...s.config };
+    const pulita = pulisciConfig(app, id, conf);
+    if (Object.keys(pulita).length) config[id] = pulita;
+    else delete config[id];
+    return { ...s, config };
+  }
+
+  // I vecchi moduli (#1433): passa solo quello che un elemento sa ancora usare. Vince il documento aperto, poi i più
+  // recenti; una scorciatoia già data a un altro elemento resta al primo.
+  function configDaModuli(app, collezione) {
+    if (app !== 'editor') return {};
+    const files = lista(collezione && collezione.files).filter((f) => f && typeof f === 'object');
+    const attivo = collezione && collezione.activeId;
+    const ora = (f) => Date.parse((f.meta && f.meta.modified) || '') || 0;
+    const ordinati = files.slice().sort((a, b) => (b.id === attivo) - (a.id === attivo) || ora(b) - ora(a));
+    const config = {};
+    const tasti = new Set();
+    for (const f of ordinati) {
+      for (const m of lista(f.modules)) {
+        const id = m && testo(m.type);
+        if (!noto(app, id) || config[id]) continue;
+        const pulita = pulisciConfig(app, id, m.data);
+        const chiave = pulita.tasto || pulita.shortcut;
+        if (chiave && tasti.has(chiave)) { delete pulita.shortcut; delete pulita.tasto; }
+        if (chiave && pulita.shortcut) tasti.add(chiave);
+        if (Object.keys(pulita).length) config[id] = pulita;
+      }
+    }
+    return config;
+  }
+
+  // Una volta sola, sul salvato che non l'ha ancora avuta: dopo, la configurazione è del pannello. Quella che
+  // l'utente ha già dato a un elemento vince su quella dei vecchi moduli.
+  function migraConfig(app, stato, conf) {
+    const s = normalizza(app, stato);
+    if (!s || s.migrato) return null;
+    const config = {};
+    const grezza = conf && typeof conf === 'object' ? conf : {};
+    for (const id of Object.keys(grezza)) {
+      const pulita = noto(app, id) ? pulisciConfig(app, id, grezza[id]) : {};
+      if (Object.keys(pulita).length) config[id] = pulita;
+    }
+    const finale = { ...config, ...s.config };
+    // Chi aveva dato una scorciatoia a un vecchio modulo ritrova lo strumento nel pannello, oltre al suo tasto.
+    const elementi = s.elementi.slice();
+    for (const e of catalogo(app).elementi) {
+      if (config[e.id] && finale[e.id] && finale[e.id].shortcut && !elementi.includes(e.id)) elementi.push(e.id);
+    }
+    return { ...s, elementi, config: finale, migrato: true };
+  }
+
+  function migra(app, stato, collezione) {
+    return migraConfig(app, stato, configDaModuli(app, collezione));
+  }
+
+  // Le scorciatoie degli elementi, dentro o fuori dal pannello (valgono comunque), per chi le confronta con le altre di Filo.
+  function scorciatoie(app, stato) {
+    const s = normalizza(app, stato);
+    if (!s) return [];
+    return catalogo(app).elementi.map((e) => e.id)
+      .filter((id) => s.config[id] && s.config[id].shortcut)
+      .map((id) => ({ id, nome: nome(app, id), shortcut: s.config[id].shortcut, tasto: s.config[id].tasto || '' }));
+  }
+
+  const piano = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+
+  // L'elemento che chi parla con Filo ha nominato: l'id, il nome o una delle sue parole. null se non si capisce.
+  function risolvi(app, detto) {
+    const c = catalogo(app);
+    const d = piano(detto);
+    if (!c || !d) return null;
+    const esatto = c.elementi.find((e) => e.id === String(detto).trim() || piano(e.nome) === d || e.parole.some((p) => piano(p) === d));
+    if (esatto) return esatto.id;
+    const contiene = c.elementi.filter((e) => d.includes(piano(e.nome)) || e.parole.some((p) => d.includes(piano(p))));
+    return contiene.length === 1 ? contiene[0].id : null;
+  }
+
+  // Il nome di uno strumento detto a parole, quando chi racconta la mossa non sa quale app aveva davanti.
+  function nomeDetto(detto, app) {
+    for (const a of catalogo(app) ? [app] : ['editor', 'codice']) {
+      const id = risolvi(a, detto);
+      if (id) return nome(a, id);
+    }
+    return '';
+  }
+
+  global.SN_PANNELLI_APP = Object.freeze({
+    nomeDetto,
+    CATALOGHI, CONTI, catalogo, elemento, noto, nome, normalizza, posa, togli, scambia, rimetti, configura, configDaModuli, migra, migraConfig,
+    scorciatoie, risolvi,
+  });
+})(typeof globalThis !== 'undefined' ? globalThis : this);

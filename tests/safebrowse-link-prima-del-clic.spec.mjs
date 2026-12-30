@@ -3,8 +3,9 @@
 // Prima del clic non esce niente: né verso i link né verso Google, i registri, il modello o la finestra isolata.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { vistaAvviso, copertura, scriviDallaTastiera, COPERTA } from './helpers/avvisoSito.mjs';
+import { vistaAvviso, copertura, scriviDallaTastiera, COPERTA, nomeNellAvviso } from './helpers/avvisoSito.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { serviSiti, richiesteVerso } from './helpers/reteChiusa.mjs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 
@@ -17,36 +18,21 @@ async function foto(avviso, nome) {
 const MODULO = '<title>Accedi</title><form><input name="email" placeholder="Email">'
   + '<input type="password" id="pw" name="pw" placeholder="Password"><button>Accedi</button></form>';
 
-// Ogni richiesta della sessione passa di qui e si conta; i siti finti si servono, il mini server prosegue, il resto non
-// esce: un nome finto (paypa1.com) su internet esiste davvero, e può non rispondere mai (#1456).
+// Ogni richiesta della sessione si conta, con la rete chiusa delle prove (tests/helpers/reteChiusa.mjs).
 // I fornitori di rete del rilevatore sono finti e contano le chiamate.
 async function contaLaRete(app, pagine = {}) {
-  await app.evaluate(async ({ session, net }, pg) => {
-    globalThis.__richieste = [];
+  await serviSiti(app, pagine);
+  await app.evaluate(async () => {
     globalThis.__fornitori = [];
-    const risposta = (req) => {
-      globalThis.__richieste.push(req.url);
-      const u = new URL(req.url);
-      const html = pg[u.hostname + u.pathname];
-      if (html) return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
-      if (u.hostname === '127.0.0.1') return net.fetch(req, { bypassCustomProtocolHandlers: true });
-      return Response.error();
-    };
-    for (const s of ['http', 'https']) {
-      try { session.defaultSession.protocol.unhandle(s); } catch (_) {}
-      session.defaultSession.protocol.handle(s, risposta);
-    }
     const conta = (nome) => async (x) => { globalThis.__fornitori.push(`${nome}:${typeof x === 'string' ? x : JSON.stringify(x)}`); return null; };
     globalThis.SN_SAFEBROWSE.setProviders({
       gsb: conta('gsb'), gsbPeek: null, rdap: conta('rdap'), ct: conta('ct'), llm: conta('llm'), sandbox: conta('sandbox'),
     });
-  }, pagine);
+    // Il «Continua» salva il sito fra quelli fidati (#967), e ogni salvataggio rimetterebbe i fornitori veri.
+    globalThis.SN_SAFEBROWSE.configure = () => {};
+  });
 }
 
-// `host`: il nome del sito, o un'espressione sul nome quando i siti sono tanti.
-const richiesteVerso = (app, host) => app.evaluate((_, { h, re }) => globalThis.__richieste.filter((u) => {
-  try { const n = new URL(u).hostname; return re ? new RegExp(re).test(n) : n === h || n.endsWith('.' + h); } catch (_) { return false; }
-}), host instanceof RegExp ? { re: host.source } : { h: host });
 const fornitori = (app) => app.evaluate(() => globalThis.__fornitori);
 
 // Il verdetto che il main tiene pronto per un link della scheda che lo mostra (null: non esaminato o pulito).
@@ -153,6 +139,26 @@ test('link a un\'imitazione di marchio: verdetto pronto senza rete, al clic l\'a
   await expect(pagina.locator('#pw')).toHaveValue('ok');
 });
 
+// #965.3 — l'accorciatore ufficiale di un marchio è del marchio: il link di un amico ad apple.co si apre al clic.
+test('un link all\'accorciatore ufficiale di Apple si apre al clic senza l\'avviso intermedio', async ({ app, openTab, testServer }) => {
+  await contaLaRete(app, { 'apple.co/3abcdef': '<title>Apple</title><p id="mela">Apple Music</p>' });
+  const pagina = await testServer.openReady(openTab, '<title>Chat</title><p>Senti questa: '
+    + '<a id="amico" href="https://apple.co/3abcdef">apple.co/3abcdef</a> e non questa: '
+    + '<a id="truffa" href="https://paypa1.com/login">paypa1</a></p>');
+  await fuocoAllaPagina(app);
+  // Il sosia accanto dice che i link della pagina sono già stati esaminati: quello di Apple non ha verdetto.
+  await expect.poll(() => verdettoPronto(app, 'https://paypa1.com/login')).toBe('pericoloso');
+  expect(await verdettoPronto(app, 'https://apple.co/3abcdef')).toBe(null);
+
+  const t0 = Date.now();
+  await clicFermato(app, '#amico');
+  await pagina.waitForURL('https://apple.co/3abcdef');
+  await expect(pagina.locator('#mela')).toBeVisible();
+  console.log(`[965.3] dal clic alla pagina di apple.co: ${Date.now() - t0} ms`);
+  await verdettiFiniti(app);
+  expect((await copertura(app)).coperta).toBe(false);
+});
+
 test('link sospetto che si apre in una scheda nuova: l\'avviso compare sulla pagina, «Continua» apre la scheda senza ripeterlo', async ({ app, openTab, testServer }) => {
   await contaLaRete(app, { 'paypal-login.com/conto': '<title>Conto</title><p>conto</p>' });
   const pagina = await testServer.openReady(openTab, '<title>Notizie</title>'
@@ -174,6 +180,9 @@ test('link sospetto che si apre in una scheda nuova: l\'avviso compare sulla pag
   await continua.click();
   await expect.poll(() => schedeWeb(app)).toEqual([forum, 'https://paypal-login.com/conto']);
   await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
+  // Come il «Continua» sulla pagina, quello sul link fa entrare il sito fra quelli di cui ti fidi (#967).
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).security.safeBrowse.trustedSites))
+    .toEqual(['paypal-login.com']);
   await verdettiFiniti(app);
   expect((await copertura(app)).coperta).toBe(false);
   // A sito aperto i controlli di rete partono: i fornitori finti delle altre prove contano davvero.
@@ -235,7 +244,8 @@ test('un link a un file travestito: l\'avviso nomina il file prima che parta', a
   await clicFermato(app, '#file');
   const avviso = await vistaAvviso(app);
   await expect(avviso.getByText('File travestito')).toBeVisible();
-  await expect(avviso.getByText(/«fattura\.pdf\.exe»: sembra un documento, ma è un programma/)).toBeVisible();
+  await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
+  await expect(avviso.locator('#corpo')).toContainText(': sembra un documento, ma è un programma');
   await foto(avviso, '965-file-travestito.png');
   expect(await richiesteVerso(app, 'archivio-documenti.example.com')).toEqual([]);
 });
@@ -264,21 +274,40 @@ test('una pagina con 5.000 link resta reattiva: esame a lotti, prima i link a sc
   test.setTimeout(120_000);
   await contaLaRete(app, {});
   const N = 5000;
-  // In colonna rovesciata il primo link della pagina sta in fondo, fuori schermo, e l'ultimo in cima.
-  const righe = [];
-  for (let i = 0; i < N - 2; i++) righe.push(`<a href="https://risultato-${i}.esempio-${i % 997}.com/pagina/${i}">risultato ${i}</a>`);
-  const html = '<title>Risultati</title><style>#lista{display:flex;flex-direction:column-reverse}</style><div id="lista">'
-    + '<a id="giu" href="https://paypa1.com/in-fondo">in fondo</a>' + righe.join('')
-    + '<a id="su" href="https://paypal-login.com/in-cima">in cima</a></div>';
+  // In colonna rovesciata il primo link della pagina sta in fondo, fuori schermo, e l'ultimo in cima. Compaiono tutti
+  // insieme: scritti nell'HTML, su una macchina carica arrivano a pezzi e i primi partono quando quello in cima non c'è
+  // ancora, e lì nessun ordine è sbagliato (#1792).
+  const html = '<title>Risultati</title><style>#lista{display:flex;flex-direction:column-reverse}</style><div id="lista"></div>'
+    + `<script>(function () { var h = '<a id="giu" href="https://paypa1.com/in-fondo">in fondo</a>';`
+    + ` for (var i = 0; i < ${N - 2}; i++) h += '<a href="https://risultato-' + i + '.esempio-' + (i % 997) + '.com/pagina/' + i + '">risultato ' + i + '</a>';`
+    + ` document.getElementById('lista').innerHTML = h + '<a id="su" href="https://paypal-login.com/in-cima">in cima</a>'; })();</script>`;
 
-  // Il main misura i suoi buchi: il tempo più lungo in cui non ha potuto rispondere a nient'altro.
-  await app.evaluate(() => {
+  // Il main misura i suoi buchi con un esame in corso o partito dentro (uno in un blocco solo nasce e muore nello stesso
+  // buco), in tempo di processore: aprire la scheda o un sistema carico lo fermano senza che i link c'entrino (#1792).
+  await app.evaluate(({ BrowserWindow }) => {
     globalThis.__buco = { max: 0, attivo: true };
+    const schede = () => BrowserWindow.getAllWindows().flatMap((w) => (w._filoTabs && w._filoTabs.tabs) || []);
+    const inEsame = () => schede().some((t) => (t._sbLinkInCoda || 0) > 0);
+    // Ogni esame chiesto mette in coda una promessa nuova: se una è cambiata, nel buco un esame è partito.
+    const code = () => new Map(schede().map((t) => [t, t._sbLinkCoda]));
+    const partito = (a, b) => [...b].some(([t, c]) => c && a.get(t) !== c);
+    const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
     let prima = performance.now();
+    let cpuPrima = cpu();
+    let eraInEsame = inEsame();
+    let eranoCode = code();
     const giro = () => {
       const ora = performance.now();
-      globalThis.__buco.max = Math.max(globalThis.__buco.max, ora - prima);
+      const cpuOra = cpu();
+      const adesso = inEsame();
+      const codeOra = code();
+      if (eraInEsame || adesso || partito(eranoCode, codeOra)) {
+        globalThis.__buco.max = Math.max(globalThis.__buco.max, Math.min(ora - prima, cpuOra - cpuPrima));
+      }
       prima = ora;
+      cpuPrima = cpuOra;
+      eraInEsame = adesso;
+      eranoCode = codeOra;
       if (globalThis.__buco.attivo) setTimeout(giro, 1);
     };
     setTimeout(giro, 1);
@@ -388,7 +417,8 @@ test('un link «scarica» a un file travestito: al clic l\'avviso, il file non p
     await contaScaricamenti(app);
     await clicFermato(app, '#file');
     const avviso = await vistaAvviso(app);
-    await expect(avviso.getByText(/«fattura\.pdf\.exe»: sembra un documento, ma è un programma/)).toBeVisible();
+    await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
+    await expect(avviso.locator('#corpo')).toContainText(': sembra un documento, ma è un programma');
     await expect.poll(() => copertura(app)).toEqual(COPERTA);
     expect(await scaricamenti(app)).toEqual([]);
     const continua = avviso.getByRole('button', { name: 'Continua' });
@@ -403,7 +433,7 @@ test('un link «scarica» a un file travestito: al clic l\'avviso, il file non p
     await fuocoAllaPagina(app);
     await contaScaricamenti(app);
     await clicFermato(app, '#nominato');
-    await expect(avviso.getByText(/«ricevuta\.jpg\.scr»/)).toBeVisible();
+    await expect(nomeNellAvviso(avviso, 'ricevuta.jpg.scr')).toBeVisible();
     await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
     expect(await scaricamenti(app)).toEqual([]);
   } finally { await s.chiudi(); }
@@ -417,7 +447,7 @@ test('un file travestito che il sito nomina solo rispondendo: l\'avviso lo ferma
     await contaScaricamenti(app);
     await clicFermato(app, '#allegato');
     const avviso = await vistaAvviso(app);
-    await expect(avviso.getByText(/«fattura\.pdf\.exe»/)).toBeVisible();
+    await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
     await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
     expect(await scaricamenti(app)).toEqual([{ nome: 'fattura.pdf.exe', fermato: true }]);
   } finally { await s.chiudi(); }
@@ -433,7 +463,8 @@ test('un file travestito che la pagina costruisce da sé (blob, data): l\'avviso
   await contaScaricamenti(app);
   await clicFermato(app, '#blob');
   const avviso = await vistaAvviso(app);
-  await expect(avviso.getByText(/«fattura\.pdf\.exe»: sembra un documento, ma è un programma/)).toBeVisible();
+  await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
+  await expect(avviso.locator('#corpo')).toContainText(': sembra un documento, ma è un programma');
   await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
   expect(await scaricamenti(app)).toEqual([{ nome: 'fattura.pdf.exe', fermato: true }]);
   await expect(avviso.getByRole('button', { name: 'Continua' })).toBeEnabled({ timeout: 5_000 });
@@ -451,7 +482,7 @@ test('un file travestito che la pagina costruisce da sé (blob, data): l\'avviso
   await app.evaluate(() => { globalThis.__scaricamenti = []; });
   await clicFermato(app, '#data');
   await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
-  await expect(avviso.getByText(/«fattura\.pdf\.exe»/)).toBeVisible();
+  await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
   expect(await scaricamenti(app)).toEqual([{ nome: 'fattura.pdf.exe', fermato: true }]);
 });
 
@@ -464,7 +495,8 @@ test('un file travestito su un sito noto (Dropbox, il CDN di Discord): al clic l
   await expect.poll(() => verdettoPronto(app, 'https://cdn.discordapp.com/attachments/1/2/foto.jpg.scr')).toBe('sospetto');
   await clicFermato(app, '#dropbox');
   const avviso = await vistaAvviso(app);
-  await expect(avviso.getByText(/«fattura\.pdf\.exe»: sembra un documento/)).toBeVisible();
+  await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
+  await expect(avviso.locator('#corpo')).toContainText(': sembra un documento');
   await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
   expect(await richiesteVerso(app, 'dropbox.com')).toEqual([]);
 });
@@ -546,4 +578,112 @@ test('un collegamento aperto da una pagina di Filo o dall\'assistente sopra una 
   expect((await schedeWeb(app)).filter((u) => u.includes('/da-assistente'))).toEqual([]);
   expect((await schedaAttiva(app)).url).toBe(articolo);
   expect((await richiesteVerso(app, 'paypa1.com')).filter((u) => u.includes('/da-assistente'))).toEqual([]);
+});
+
+// #965.2 — «Continua» su un file travestito vale per quel file: sul forum coi due allegati il secondo avvisa ancora.
+test('due allegati travestiti sullo stesso forum: «Continua» sul primo non fa scendere il secondo senza avviso', async ({ app, openTab }) => {
+  const s = await sitoProprio({
+    '/': '<title>Forum</title><a id="primo" download href="/allegati/fattura.pdf.exe">fattura</a>'
+      + '<a id="secondo" download href="/allegati/foto.jpg.scr">foto</a>',
+  });
+  try {
+    await apriSito(openTab, s.origin + '/');
+    await fuocoAllaPagina(app);
+    await contaScaricamenti(app);
+    await clicFermato(app, '#primo');
+    const avviso = await vistaAvviso(app);
+    await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
+    const continua = avviso.getByRole('button', { name: 'Continua' });
+    await expect(continua).toBeEnabled({ timeout: 5_000 });
+    await continua.click();
+    await expect.poll(() => scaricamenti(app)).toEqual([{ nome: 'fattura.pdf.exe', fermato: false }]);
+    await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
+
+    await fuocoAllaPagina(app);
+    await clicFermato(app, '#secondo');
+    await expect(nomeNellAvviso(avviso, 'foto.jpg.scr')).toBeVisible();
+    await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
+    expect(await scaricamenti(app)).toEqual([{ nome: 'fattura.pdf.exe', fermato: false }]);
+  } finally { await s.chiudi(); }
+});
+
+// #965.2 — la conferma data al sito «sospetto» non copre i suoi file travestiti.
+test('un sito sospetto confermato con «Continua»: il suo file travestito avvisa lo stesso', async ({ app, openTab }) => {
+  await contaLaRete(app, {
+    'paypal-fatture965.com/': '<title>Fatture</title><a id="file" download href="/documenti/fattura.pdf.exe">la fattura</a>',
+  });
+  await apriSito(openTab, 'https://paypal-fatture965.com/');
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByRole('heading', { name: 'PayPal? Controlla l\'indirizzo' })).toBeVisible({ timeout: 8_000 });
+  await avviso.getByRole('button', { name: 'Continua' }).click();
+  await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
+
+  await fuocoAllaPagina(app);
+  await contaScaricamenti(app);
+  await clicFermato(app, '#file');
+  await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
+  await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
+  expect(await scaricamenti(app)).toEqual([]);
+});
+
+// #965.2 — il testo cercato nel percorso non è un file: la ricerca si apre; il link diretto al file avvisa.
+test('una ricerca col nome di un file travestito apre i risultati; il link diretto al file avvisa', async ({ app, openTab, testServer }) => {
+  await contaLaRete(app, {
+    'www.virustotal.com/gui/search/fattura.pdf.exe': '<title>Risultati</title><p id="risultati">0 rilevamenti</p>',
+  });
+  await testServer.openReady(openTab, '<title>Blog</title>'
+    + '<a id="ricerca" href="https://www.virustotal.com/gui/search/fattura.pdf.exe">cerca su VirusTotal</a> '
+    + '<a id="diretto" href="https://file-sconosciuti965.com/fattura.pdf.exe">scarica</a>');
+  await fuocoAllaPagina(app);
+  await expect.poll(() => verdettoPronto(app, 'https://file-sconosciuti965.com/fattura.pdf.exe')).toBe('sospetto');
+  expect(await verdettoPronto(app, 'https://www.virustotal.com/gui/search/fattura.pdf.exe')).toBe(null);
+
+  await clicFermato(app, '#diretto');
+  const avviso = await vistaAvviso(app);
+  await expect(nomeNellAvviso(avviso, 'fattura.pdf.exe')).toBeVisible();
+  await avviso.getByRole('button', { name: 'Non aprire' }).click();
+  await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
+
+  await fuocoAllaPagina(app);
+  await clicFermato(app, '#ricerca');
+  await expect.poll(async () => (await schedaAttiva(app)).url).toBe('https://www.virustotal.com/gui/search/fattura.pdf.exe');
+  await expect.poll(async () => (await schedaAttiva(app, 'document.getElementById("risultati")?.textContent || null')).valore).toBe('0 rilevamenti');
+  await verdettiFiniti(app);
+  expect((await copertura(app)).coperta).toBe(false);
+});
+
+// #965.2 — un link in un riquadro incorporato che apre il sito nel riquadro stesso: l'avviso compare prima che il sito
+// imitato si carichi, e nessun campo password si vede. Confermato, si carica lì dentro.
+test('un riquadro incorporato che apre un\'imitazione al suo interno: avviso, niente password a schermo', async ({ app, openTab, testServer }) => {
+  await contaLaRete(app, { 'paypa1.com/login': MODULO });
+  const annuncio = '<a id="vai" style="display:block;width:280px;height:80px;background:#eee" href="https://paypa1.com/login">Accedi a PayPal</a>';
+  await testServer.openReady(openTab, `<title>Notizie</title><p>Articolo</p><iframe id="annuncio" style="border:0;width:320px;height:120px" srcdoc='${annuncio}'></iframe>`);
+  await fuocoAllaPagina(app);
+  const dentro = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+    return wc.mainFrame.frames.map((f) => f.url);
+  });
+  await expect.poll(dentro).toEqual(['about:srcdoc']);
+  await app.evaluate(async ({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+    const r = await wc.executeJavaScript(`(() => { const f = document.getElementById('annuncio').getBoundingClientRect();
+      const a = document.getElementById('annuncio').contentDocument.getElementById('vai').getBoundingClientRect();
+      return { x: Math.round(f.x + a.x + a.width / 2), y: Math.round(f.y + a.y + a.height / 2) }; })()`);
+    const p = { x: r.x, y: r.y, button: 'left', clickCount: 1 };
+    wc.sendInputEvent({ type: 'mouseMove', x: p.x, y: p.y });
+    wc.sendInputEvent({ type: 'mouseDown', ...p });
+    wc.sendInputEvent({ type: 'mouseUp', ...p });
+  });
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByText('Attenzione: questo non è PayPal')).toBeVisible();
+  await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
+  expect(await dentro()).toEqual(['about:srcdoc']);
+  expect(await richiesteVerso(app, 'paypa1.com')).toEqual([]);
+
+  await avviso.getByPlaceholder('confermo').fill('confermo');
+  await avviso.getByRole('button', { name: 'Procedi comunque' }).click();
+  await expect.poll(dentro).toEqual(['https://paypa1.com/login']);
+  expect((await schedaAttiva(app)).url).toMatch(/^http:\/\/127\.0\.0\.1/);
 });

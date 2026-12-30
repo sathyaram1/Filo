@@ -9,8 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import vm from 'node:vm';
-import { prossimaVersione, CAMPO } from '../helpers/prossimaVersione.mjs';
+import { prossimaVersione, CAMPO, aggiunteSottoUscite as aggiunte, chiaviDoppie, registroDa, testoChiaviDoppie } from '../../scripts/lib/novita-in-cima.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -37,31 +36,37 @@ function problemiInCima(manifesto, notes) {
       : `. Un salto di versione si dichiara nel manifesto, col campo «${CAMPO}»`)];
 }
 
-const righe = (n) => [...(n.features || []), ...(n.fixes || [])];
+// #2270: `segnalazione` è un numero o l'elenco dei numeri (la riga di un pacchetto collega ogni assorbito nato da un
+// utente). La forma la decide una regola sola, che registro, pubblicazione e redattore chiamano.
+test('segnalazione: un numero, o un elenco di numeri diversi entro il tetto; la riga li porta tutti, puliti', () => {
+  assert.equal(PN.segnalazioneValida(1956), true);
+  assert.equal(PN.segnalazioneValida([1956, 1960]), true);
+  for (const storta of [[], [1956, 1956], [0], ['12'], Array.from({ length: PN.SEGNALAZIONI_MAX + 1 }, (_, i) => i + 1), '12', 0, null]) {
+    assert.equal(PN.segnalazioneValida(storta), false, JSON.stringify(storta));
+  }
+  assert.deepEqual(PN.riga({ testo: 'Il menu si apre.', segnalazione: [1956, '#1960', 1956] }), { testo: 'Il menu si apre.', segnalazioni: [1956, 1960] });
+  assert.deepEqual(PN.riga({ testo: 'Uno.', segnalazione: 12 }).segnalazioni, [12]);
+  assert.deepEqual(PN.riga('Solo testo.').segnalazioni, []);
+  for (const n of PN.NOTES) {
+    for (const r of [...(n.features || []), ...(n.fixes || [])].filter((x) => x && typeof x === 'object')) {
+      assert.ok(PN.segnalazioneValida(r.segnalazione), `${n.version}: «${String(r.testo).slice(0, 60)}» ha una segnalazione storta`);
+    }
+  }
+});
+
+// Una riga può essere { testo, segnalazione }: le guardie confrontano il testo.
+const righe = (n) => [...(n.features || []), ...(n.fixes || [])].map(PN.testo);
 const righeDi = (notes) => notes.flatMap(righe);
 
 // Il registro com'era a un commit: serve la storia del repo, che in un clone parziale può mancare.
 function registroA(ref) {
   const src = execFileSync('git', ['show', `${ref}:src/shared/patchNotes.js`],
     { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
-  const sandbox = {};
-  vm.runInNewContext(src, sandbox);
-  return sandbox.SN_PATCH_NOTES.NOTES;
+  return registroDa(src);
 }
 
-// Le righe che `dopo` aggiunge rispetto a `prima` sotto le versioni fino a `uscita` compresa. Si contano le righe
-// per blocco: riscrivere una riga già uscita o spostarla nel blocco della prossima versione resta lecito.
-function aggiunteSottoUscite(prima, dopo, uscita) {
-  const vecchie = new Map(prima.map((n) => [n.version, righe(n)]));
-  const out = [];
-  for (const n of dopo) {
-    if (PN.cmpVersion(n.version, uscita) > 0) continue;
-    const prec = vecchie.get(n.version) || [];
-    if (righe(n).length <= prec.length) continue;
-    for (const r of righe(n)) if (!prec.includes(r)) out.push({ version: n.version, riga: r });
-  }
-  return out;
-}
+// Il confronto delle righe vive con lo strumento che le riporta in cima: qui conta solo blocco e testo.
+const aggiunteSottoUscite = (prima, dopo, uscita) => aggiunte(prima, dopo, uscita).map(({ version, riga }) => ({ version, riga }));
 
 function conNote(notes, fn) {
   const salvate = PN.NOTES.splice(0, PN.NOTES.length, ...notes);
@@ -70,10 +75,16 @@ function conNote(notes, fn) {
 
 test('si registra su globalThis con la sua API', () => {
   assert.ok(PN, 'SN_PATCH_NOTES assente');
-  for (const fn of ['since', 'countBehind', 'latestVersion', 'cmpVersion', 'fotografia', 'recap']) {
+  for (const fn of ['since', 'countBehind', 'latestVersion', 'cmpVersion', 'fotografia', 'recap', 'riquadro', 'apriDi']) {
     assert.equal(typeof PN[fn], 'function', `manca ${fn}()`);
   }
   assert.ok(Array.isArray(PN.NOTES) && PN.NOTES.length > 0);
+});
+
+// #2966.1: chi aggiorna Filo non sa cos'è Electron, e un suo difetto lo vedeva solo chi avvia Filo dai sorgenti.
+test('nessuna riga di novità nomina Electron', () => {
+  const conElectron = righeDi(PN.NOTES).filter((t) => /electron/i.test(t));
+  assert.deepEqual(conElectron, []);
 });
 
 test('sopra package.json c\'è al massimo il blocco della prossima versione, in cima', () => {
@@ -137,7 +148,8 @@ test('nessuna riga nuova sotto una versione già uscita (#432)', (t) => {
   const sbagliate = aggiunteSottoUscite(prima, PN.NOTES, pkg.version);
   assert.deepEqual(sbagliate, [],
     `righe aggiunte sotto versioni già uscite (l'app è alla ${pkg.version}): chi ha già quella versione non le vedrà mai. `
-    + `Spostale nel blocco ${prossimaVersione(pkg).versione || 'della prossima versione'} in cima al registro:\n`
+    + `Spostale nel blocco ${prossimaVersione(pkg).versione || 'della prossima versione'} in cima al registro `
+    + '(lo fa `node scripts/novita-in-cima.mjs --commit`):\n'
     + sbagliate.map((s) => `  ${s.version}: ${s.riga.slice(0, 100)}`).join('\n'));
 });
 
@@ -193,10 +205,16 @@ test('il conteggio delle novità regge anche se le ultime versioni non hanno voc
   assert.equal(PN.countBehind(PN.latestVersion()), 0);
 });
 
-test('nessun blocco del changelog è vuoto (almeno una feature o un fix)', () => {
+test('nessun blocco del changelog è vuoto (almeno una feature o un fix), tranne la minor che racconta il mese', () => {
   for (const n of PN.NOTES) {
+    if (/^\d+\.\d+\.0$/.test(n.version)) continue;
     assert.ok(righe(n).length > 0, `il blocco ${n.version} non ha né features né fixes`);
   }
+});
+
+test('nessun blocco scrive due volte la stessa chiave: vincerebbe l\'ultima e le righe dell\'altra sparirebbero (#2320)', () => {
+  const doppie = chiaviDoppie(readFileSync(join(ROOT, 'src', 'shared', 'patchNotes.js'), 'utf8'));
+  assert.deepEqual(doppie, [], `${testoChiaviDoppie(doppie)}. Succede quando un rebase unisce due elenchi aperti nello stesso blocco da strade diverse.`);
 });
 
 test('le versioni sono ordinate dalla più recente alla più vecchia, senza duplicati', () => {
@@ -295,5 +313,76 @@ test('una riga fusa dopo che la sua versione è uscita arriva a chi aggiorna, in
     // Riavviare la stessa versione, o tornare indietro, non è un aggiornamento.
     assert.deepEqual(PN.recap('0.2.230', '0.2.230', foto), []);
     assert.deepEqual(PN.recap('0.2.230', '0.2.229', foto), []);
+  });
+});
+
+// ── I punti della home (#3487) ─────────────────────────────────────────────
+
+const testiDi = (r) => r.punti.map((p) => p.testo);
+
+test('registro: `punti` è un elenco di righe entro il tetto, e `apri` solo una pagina di Filo', () => {
+  for (const n of PN.NOTES) {
+    if (n.punti !== undefined) {
+      assert.ok(Array.isArray(n.punti) && n.punti.length <= PN.PUNTI_MAX, `${n.version}: punti storti`);
+      for (const p of n.punti) assert.ok(PN.testo(p).trim(), `${n.version}: un punto senza testo`);
+    }
+    for (const r of [...(n.features || []), ...(n.fixes || []), ...(n.punti || [])]) {
+      if (r && typeof r === 'object' && r.apri !== undefined) assert.ok(PN.apriValido(r.apri), `${n.version}: «${r.apri}» non è una pagina di Filo`);
+    }
+  }
+  for (const no of ['https://example.com', 'javascript:alert(1)', 'filo:', 'filo://board/" onclick', '', null, 3]) assert.equal(PN.apriValido(no), false, String(no));
+  assert.equal(PN.apriValido('filo://options/options.html#sfondo'), true);
+});
+
+test('sei righe di chi ha lavorato: il riquadro ne mostra al massimo cinque, e con la scelta del redattore mostra quella', () => {
+  const righe6 = ['uno', 'due', 'tre', 'quattro'];
+  conNote([{ version: '0.3.39', date: '2026-12-24', features: righe6, fixes: ['cinque', 'sei'] }], () => {
+    assert.deepEqual(testiDi(PN.riquadro('0.3.38', '0.3.39')), ['uno', 'due', 'tre', 'quattro', 'cinque']);
+  });
+  conNote([{ version: '0.3.39', date: '2026-12-24', features: righe6, fixes: ['cinque', 'sei'], punti: [{ testo: 'Il punto.', segnalazione: 12, apri: 'filo://board/board.html' }] }], () => {
+    assert.deepEqual(PN.riquadro('0.3.38', '0.3.39'), { punti: [{ testo: 'Il punto.', segnalazioni: [12], apri: 'filo://board/board.html' }], mese: '' });
+  });
+});
+
+test('giornata senza niente da usare, stessa versione o primo avvio: nessun riquadro', () => {
+  conNote([{ version: '0.3.39', date: '2026-12-24', features: ['interna'], fixes: [], punti: [] }], () => {
+    assert.deepEqual(PN.riquadro('0.3.38', '0.3.39'), { punti: [], mese: '' });
+    assert.deepEqual(PN.riquadro('0.3.39', '0.3.39').punti, []);
+    assert.deepEqual(PN.riquadro(null, '0.3.39').punti, []);
+  });
+});
+
+test('più versioni saltate: il primo punto di ogni giorno passa prima dei secondi, sempre entro cinque', () => {
+  conNote([
+    { version: '0.3.41', date: '2026-12-26', features: ['x'], fixes: [], punti: ['a1', 'a2', 'a3'] },
+    { version: '0.3.40', date: '2026-12-25', features: ['x'], fixes: [], punti: [] },
+    { version: '0.3.39', date: '2026-12-24', features: ['b1'], fixes: ['b2'] },
+    { version: '0.3.38', date: '2026-12-23', features: ['già vista'], fixes: [] },
+  ], () => {
+    assert.deepEqual(testiDi(PN.riquadro('0.3.38', '0.3.41')), ['a1', 'b1', 'a2', 'b2', 'a3']);
+  });
+});
+
+test('la minor racconta il mese: la scelta scritta, o il primo punto di ogni giorno fino alla minor prima', () => {
+  const giorni = [
+    { version: '0.3.60', date: '2026-12-31', features: ['x'], fixes: [], punti: ['ultimo giorno', 'dettaglio'] },
+    { version: '0.3.59', date: '2026-12-30', features: ['x'], fixes: [], punti: ['penultimo'] },
+    { version: '0.3.0', date: '2026-12-01', features: ['x'], fixes: [], punti: ['novembre'] },
+    { version: '0.2.9', date: '2026-11-30', features: ['x'], fixes: [], punti: ['vecchio'] },
+  ];
+  conNote([{ version: '0.4.0', date: '2027-01-01', features: [], fixes: [], punti: ['Il mese in un punto.'] }, ...giorni], () => {
+    assert.deepEqual(PN.riquadro('0.3.60', '0.4.0'), { punti: [{ testo: 'Il mese in un punto.', segnalazioni: [] }], mese: 'dicembre' });
+  });
+  conNote([{ version: '0.4.0', date: '2027-01-01', features: [], fixes: [] }, ...giorni], () => {
+    const r = PN.riquadro('0.3.60', '0.4.0');
+    assert.deepEqual([testiDi(r), r.mese], [['ultimo giorno', 'penultimo', 'novembre'], 'dicembre']);
+  });
+});
+
+test('apriDi: dove si prova ciò che ha chiuso una segnalazione, anche di un pacchetto o con la parte dopo il punto', () => {
+  conNote([{ version: '0.3.39', features: [{ testo: 'a', segnalazione: [12, 15], apri: 'filo://board/board.html' }, { testo: 'b', segnalazione: 16 }], fixes: [] }], () => {
+    assert.equal(PN.apriDi(15), 'filo://board/board.html');
+    assert.equal(PN.apriDi('#12.1'), 'filo://board/board.html');
+    for (const senza of [16, 99, null, '']) assert.equal(PN.apriDi(senza), '', String(senza));
   });
 });

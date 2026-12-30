@@ -1,6 +1,6 @@
 // Il preload delle pagine web in un file solo: nella sandbox di Chromium `require` conosce solo electron, events,
 // timers e url, quindi i moduli che page-preload.js richiede, e i fogli che i content script leggono, viaggiano dentro.
-// Regole: patterns/il-preload-delle-pagine-web-gira-in-sandbox.md; sentinella tests/unit/preloadPacchetto.test.mjs.
+// Sentinella: tests/unit/preloadPacchetto.test.mjs.
 
 'use strict';
 
@@ -13,6 +13,11 @@ const INGRESSO = 'src/preload/page-preload.js';
 // Il file che il pacchetto di Filo porta con sé: lo scrive beforePack qui sotto prima che nasca l'asar. Fuori da src/,
 // perché chi legge i sorgenti (sentinelle, mappe) non trovi tutto due volte.
 const NEL_PACCHETTO = path.join(RADICE, 'generato', 'page-preload.js');
+// Ogni preload che gira in sandbox e il file che il pacchetto porta per lui: anche lo strato dei riquadri sopra un sito.
+const PACCHETTI = Object.freeze({
+  [INGRESSO]: NEL_PACCHETTO,
+  'src/preload/riquadri-preload.js': path.join(RADICE, 'generato', 'riquadri-preload.js'),
+});
 // Quelli che la sandbox dà da sé: li chiede il preload vero, a chiamata.
 const DELLA_SANDBOX = new Set(['electron', 'events', 'timers', 'url']);
 // Quelli di Node che il pacchetto rifà: `path` sui suoi percorsi, `fs` in sola lettura sui testi che porta; `url` lo completa.
@@ -75,6 +80,20 @@ function testiLetti(src, cartella, radice) {
   return out;
 }
 
+// Nelle pagine l'esame di un link lo fa il main (#1816): il controllo dei siti pericolosi coi suoi elenchi, oltre un
+// megabyte, linkSospetto.js lo chiede solo fuori da un renderer.
+const SOLO_NEL_MAIN = Object.freeze({ '/src/shared/linkSospetto.js': '/src/main/services/safebrowse/' });
+
+const soloNelMain = (chi, chiesto) => !!SOLO_NEL_MAIN[chi] && chiesto.startsWith(SOLO_NEL_MAIN[chi]);
+
+// Un solo carattere oltre l'ASCII e V8 tiene l'intero pacchetto a due byte per carattere, in ogni pagina e in ogni riquadro.
+const inAscii = (testo) => testo.replace(/[^\u0000-\u007f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+// Il sorgente come viaggia: senza le righe di solo commento (restano vuote, così gli errori portano la riga vera).
+const snellisci = (src) => inAscii(src
+  .replace(/^[ \t]*\/\*(?:(?!\*\/)[^])*\*\/[ \t]*$/gm, (m) => m.replace(/[^\n]+/g, ''))
+  .replace(/^[ \t]*\/\/.*$/gm, ''));
+
 /**
  * Compone il preload impacchettato. `codice` è il file; `moduli` e `testi` cosa porta; `assenti` i moduli di Node che
  * qualcuno chiede e la sandbox non ha (a chiamata la sandbox li rifiuta, come farebbe senza pacchetto); `dinamici` le
@@ -108,6 +127,7 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
       if (spec == null) { dinamici.push(`${chiave.slice(1)}:${riga(src, m.index)} require(${arg})`); continue; }
       if (spec.startsWith('.') || spec.startsWith('/')) {
         const voluto = spec.startsWith('/') ? posix.normalize(spec) : posix.join(cartella, spec);
+        if (soloNelMain(chiave, voluto)) continue;
         const trovato = risolviFile(radice, voluto);
         if (!trovato) throw new Error(`[preload impacchettato] ${chiave.slice(1)}:${riga(src, m.index)} chiede ${spec}, che non esiste`);
         coda.push(trovato);
@@ -127,8 +147,8 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
   ];
   const rotti = [];
   for (const [chiave, src] of moduli) {
-    parti.push(`// ── ${chiave.slice(1)}`);
-    const corpo = chiave.endsWith('.json') ? `module.exports = ${src.trim()};` : `\n${src}\n`;
+    parti.push(`// ${chiave.slice(1)}`);
+    const corpo = chiave.endsWith('.json') ? `module.exports = ${inAscii(src.trim())};` : `\n${snellisci(src)}\n`;
     const testa = 'function (exports, require, module, __filename, __dirname) {';
     // Come da disco: un file che non si legge cade da solo, al suo require, invece di spegnere tutto il pacchetto.
     try {
@@ -138,14 +158,14 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
       const motivo = `${chiave.slice(1)}: ${e.message}`;
       rotti.push(motivo);
       console.error('[preload impacchettato] non si legge, resta fuori:', motivo);
-      parti.push(`${JSON.stringify(chiave)}: function () { throw new SyntaxError(${JSON.stringify(motivo)}); },`);
+      parti.push(`${JSON.stringify(chiave)}: function () { throw new SyntaxError(${inAscii(JSON.stringify(motivo))}); },`);
     }
   }
   parti.push('};');
   parti.push('const TESTI = {');
-  for (const [chiave, src] of fogli) parti.push(`${JSON.stringify(chiave)}: ${JSON.stringify(src)},`);
+  for (const [chiave, src] of fogli) parti.push(`${JSON.stringify(chiave)}: ${inAscii(JSON.stringify(src))},`);
   parti.push('};');
-  parti.push(`(${runtime.toString()})(MODULI, TESTI, richiestaDellaSandbox)(${JSON.stringify('/' + ingresso)});`);
+  parti.push(`(${snellisci(runtime.toString())})(MODULI, TESTI, richiestaDellaSandbox)(${JSON.stringify('/' + ingresso)});`);
   parti.push('})(require);');
   return {
     codice: parti.join('\n') + '\n',
@@ -241,9 +261,11 @@ function runtime(MODULI, TESTI, richiestaDellaSandbox) {
   const inUnicode = (dominio) => {
     const ascii = inAscii(dominio);
     if (!ascii) return '';
-    try {
-      return ascii.split('.').map((e) => (/^xn--/i.test(e) ? decodifica(e.slice(4)) : e)).join('.');
-    } catch (_) { return ''; }
+    // Un'etichetta xn-- che non si decodifica resta com'è, come nel Node 24 di Electron.
+    return ascii.split('.').map((e) => {
+      if (!/^xn--/i.test(e)) return e;
+      try { return decodifica(e.slice(4)) || e; } catch (_) { return e; }
+    }).join('.');
   };
   let indirizzi = null;
   const moduloUrl = () => {
@@ -315,22 +337,30 @@ function scrivi(dest, opzioni) {
   return dest;
 }
 
-let scelto = null;
+const scelti = new Map();
 // Il pacchetto di Filo usa il suo file e basta; senza (npm start, i test) si compone dai sorgenti di adesso.
-function percorsoDelPreload() {
-  if (scelto) return scelto;
+function percorsoDelPreload(ingresso = INGRESSO) {
+  if (scelti.has(ingresso)) return scelti.get(ingresso);
+  const nelPacchetto = PACCHETTI[ingresso];
+  if (!nelPacchetto) throw new Error(`[preload impacchettato] ${ingresso} non è fra i preload in sandbox`);
   const { app } = require('electron');
-  if (app.isPackaged && fs.existsSync(NEL_PACCHETTO)) return (scelto = NEL_PACCHETTO);
-  if (app.isPackaged) console.error('[preload impacchettato] manca nel pacchetto:', NEL_PACCHETTO, '— lo compongo adesso');
-  scelto = scrivi(path.join(app.getPath('userData'), 'preload-pacchetto', 'page-preload.js'));
+  let scelto = null;
+  if (app.isPackaged && fs.existsSync(nelPacchetto)) scelto = nelPacchetto;
+  else {
+    if (app.isPackaged) console.error('[preload impacchettato] manca nel pacchetto:', nelPacchetto, '— lo compongo adesso');
+    scelto = scrivi(path.join(app.getPath('userData'), 'preload-pacchetto', path.basename(nelPacchetto)), { ingresso });
+  }
+  scelti.set(ingresso, scelto);
   return scelto;
 }
 
 // build.beforePack di electron-builder, che chiama il `default` di questo modulo: scrive dai sorgenti di adesso, sempre
 // uguale a sé stesso (il Mac universale impacchetta due copie che devono coincidere).
 async function beforePack() {
-  scrivi(NEL_PACCHETTO);
-  console.log(`[preload impacchettato] scritto per il pacchetto: ${NEL_PACCHETTO}`);
+  for (const [ingresso, dest] of Object.entries(PACCHETTI)) {
+    scrivi(dest, { ingresso });
+    console.log(`[preload impacchettato] scritto per il pacchetto: ${dest}`);
+  }
 }
 
-module.exports = { componi, scrivi, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO };
+module.exports = { componi, snellisci, scrivi, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO, PACCHETTI };

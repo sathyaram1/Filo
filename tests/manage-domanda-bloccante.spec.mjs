@@ -2,6 +2,7 @@
 // segno «aspetta D-n», che apre la domanda; la domanda dice se ferma il suo lavoro; il guasto con la sua domanda sta In
 // coda, non nei Ricevuti. Le risposte che non spostano il lavoro dicono cosa è successo.
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const base = { clientId: 'tester@example.com', createdAt: '2026-10-01T08:00:00Z', images: [], subSeq: 0, text: 'x' };
@@ -102,6 +103,9 @@ test('il segno apre la domanda, che dice se ferma il suo lavoro', async ({ openT
   const avanti = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-24"] .mg-dq-ferma');
   await expect(avanti).toHaveText('#1002 va avanti');
   await expect(avanti).not.toHaveClass(/mg-dq-ferma--si/);
+  // Nasce sotto il puntatore rimasto sul segno di D-21: il title lo tiene il fumetto, e si chiede a lui cosa dice.
+  await expect.poll(() => avanti.evaluate((el) => window.SN_SUGGERIMENTO.testoPer(el))).toMatch(/anche se è già fuso/);
+  await page.mouse.move(0, 0);
   await expect(avanti).toHaveAttribute('title', /anche se è già fuso/);
 });
 
@@ -110,18 +114,24 @@ test('tasto destro e dettaglio fanno la stessa cosa del segno', async ({ openTab
   await apri(page);
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Bordo delle schede').click({ button: 'right' });
-  await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Rispondi alla domanda D-21' }).click();
+  await menuDi(page).scegli('Rispondi alla domanda D-21');
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"]')).toBeVisible();
   await page.locator('.mg-sezione[data-sezione="feedback"]').click();
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  // In Aspettano il clic sulla riga apre la domanda (#3114); il dettaglio si apre dal tasto destro, e porta lì.
   await riga(page, 'Bordo delle schede').locator('.mg-item-title').click();
+  await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"]')).toBeVisible();
+  await page.locator('.mg-sezione[data-sezione="feedback"]').click();
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  await riga(page, 'Bordo delle schede').click({ button: 'right' });
+  await menuDi(page).scegli('Apri');
   await expect(page.locator('#mgDomandaBtn')).toHaveText('Rispondi alla domanda D-21');
 });
 
-test('il guasto con la sua domanda sta In coda col segno; uno di prima, senza, resta nei Ricevuti', async ({ openTab }) => {
+test('il guasto con la sua domanda sta in Aspettano col segno; uno di prima, senza, resta nei Ricevuti', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await expect(riga(page, 'Installazione rotta').locator('.mg-domanda-badge')).toHaveText('aspetta D-23');
   await expect(riga(page, 'Installazione rotta').locator('.mg-domanda-badge')).toHaveAttribute('title', /domanda D-23 \(fermo per un guasto\)/);
   await expect(riga(page, 'Guasto di prima')).toHaveCount(0);
@@ -136,6 +146,7 @@ test('il guasto con la sua domanda sta In coda col segno; uno di prima, senza, r
 
 for (const [esito, testo] of [
   [{ accodata: true }, /la prende il prossimo giro di lavoro/],
+  [{ chiedeFiducia: true, accodata: true }, /il lavoro è nei Ricevuti, parte quando lo segni fidato/],
   [{ nonServiva: true }, /Non serviva: il lavoro è già fuso con questa scelta/],
   [{ rimandata: true }, /il lavoro torna in verifica con la tua risposta/],
   [{ lavoroArchiviato: true }, /Il lavoro è archiviato: la risposta non lo riapre/],

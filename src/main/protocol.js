@@ -3,8 +3,12 @@
 // non deve MAI servire un file fuori dalla root del progetto (filo://icone: dalla cartella dati).
 
 const { protocol, net } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { dentro } = require('./services/dentroCartella');
+const { cartellaDelGioco } = require('./giochi');
+const misure = require('./misure');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'src');
@@ -20,6 +24,8 @@ const FILO_PAGE_CSP = [
   "font-src 'self' filo: data:",
   "connect-src 'self' filo: https: data: blob:",
   "frame-src 'self' filo: https:",
+  // Un sito non incornicia una pagina di Filo (#1506).
+  "frame-ancestors 'self' filo:",
   "object-src 'none'",
   "base-uri 'none'",
 ].join('; ');
@@ -49,12 +55,14 @@ function registerProtocolSchemes() {
 // Le pagine in pausa, Red Team (#896) e Deck builder (#1592): a chi non le vede, ogni indirizzo della loro cartella
 // risponde con la sola frase. Si decide dalla cartella, non dal nome: Windows porta allo stesso file anche con altri
 // nomi (`::$DATA`, nome corto). La Bacheca no: in pausa resta la parte con le segnalazioni dell'utente.
+// Lo script della pausa passa: è lui che la riapre quando la funzione torna visibile (#3002).
 const CARTELLE_IN_PAUSA = [
   ['redteam', () => require('./services/redteamGate')],
   ['decks', () => require('./services/inPausa').cancello('mazzi')],
 ].map(([cartella, cancello]) => ({
-  dir: path.join(SRC, 'pages', cartella) + path.sep,
+  dir: path.join(SRC, 'pages', cartella),
   pausa: path.join(SRC, 'pages', cartella, 'pausa.html'),
+  liberi: ['pausa.html', 'pausa.js'].map((f) => path.join(SRC, 'pages', cartella, f).toLowerCase()),
   cancello,
 }));
 
@@ -62,7 +70,7 @@ const CARTELLE_IN_PAUSA = [
 async function paginaInPausa(resolved) {
   const p = resolved.toLowerCase();
   for (const c of CARTELLE_IN_PAUSA) {
-    if (!(p + path.sep).startsWith(c.dir.toLowerCase()) || p === c.pausa.toLowerCase()) continue;
+    if (!dentro(c.dir.toLowerCase(), p) || c.liberi.includes(p)) continue;
     return (await c.cancello().assicura()).visible ? null : c.pausa;
   }
   return null;
@@ -74,12 +82,24 @@ function relIsUnsafe(rel) {
 
 // Le pagine dell'owner entrate in Gestione (#1414): l'indirizzo di prima, da un link, un avviso salvato o una scheda
 // riaperta, porta alla sezione. Qui e non nelle pagine: è l'unico punto da cui passano tutte le strade.
+// La vecchia posta dei feedback è tolta (#1051): Gestione la sostituisce.
 const INDIRIZZI_SPOSTATI = Object.freeze({
+  'feedback/feedback.html': 'filo://manage/manage.html',
   'admin-defaults/admin-defaults.html': 'filo://manage/manage.html#predefiniti',
   'credits/owner.html': 'filo://manage/manage.html#utenti',
 });
 function indirizzoSpostato(host, rel) {
   return INDIRIZZI_SPOSTATI[`${host}/${rel || `${host}.html`}`.toLowerCase()] || null;
+}
+
+// Codice, fogli e pagine si leggono dal disco e basta: net.fetch rifà per ogni file il giro della rete, e la home ne chiede
+// più di cento (#3183). Gli altri tipi restano a net.fetch, che il tipo lo sa da sé.
+const TIPI_LETTI = Object.freeze({ '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' });
+
+async function leggi(file) {
+  const tipo = TIPI_LETTI[path.extname(file).toLowerCase()];
+  if (!tipo) return net.fetch(pathToFileURL(file).href);
+  return new Response(await fs.promises.readFile(file), { headers: { 'Content-Type': `${tipo}; charset=utf-8` } });
 }
 
 // Risolutore della richiesta filo:// → Response. Estratto come funzione pura
@@ -118,20 +138,26 @@ async function filoHandler(request) {
       // Il codice portato chiama chrome.runtime.getURL('src/...') e lo shim
       // costruisce filo://src/..., che atterra qui.
       fsPath = path.join(SRC, rel);
+    } else if (cartellaDelGioco(host)) {
+      // I giochi preinstallati (#1378) stanno fuori da src/, e non escono dalla loro cartella.
+      const cartella = cartellaDelGioco(host);
+      fsPath = path.join(cartella, rel || `${host}.html`);
+      if (!dentro(cartella, path.resolve(fsPath))) return new Response('Forbidden', { status: 403 });
     } else {
       // filo://<page>/<file?> → src/pages/<page>/<file or page.html>
       fsPath = path.join(SRC, 'pages', host, rel || `${host}.html`);
     }
 
-    // Il confine include il separatore: senza, una cartella sorella che inizia
-    // con la stessa stringa ("Filo-altro" accanto a "Filo") passerebbe.
     const resolved = path.resolve(fsPath);
-    if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) {
+    if (!dentro(ROOT, resolved)) {
       return new Response('Forbidden', { status: 403 });
     }
 
     const servito = (await paginaInPausa(resolved)) || resolved;
-    const res = await net.fetch(pathToFileURL(servito).href);
+    misure.richiesta(servito);
+    const media = await require('./services/rispostaAPezzi').risposta(request, servito);
+    if (media) return media;
+    const res = await leggi(servito);
     // CSP solo per i documenti HTML (le pagine privilegiate filo://): rete di
     // sicurezza contro un eventuale XSS futuro su una pagina che ha accesso a
     // storage + shellExec. Oggi nessun XSS sfruttabile (gli innerHTML esaminati
@@ -148,6 +174,13 @@ async function filoHandler(request) {
     if (/text\/html/i.test(ct)) {
       const headers = new Headers(res.headers);
       headers.set('Content-Security-Policy', FILO_PAGE_CSP);
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+    }
+    // Gli stili di Filo li carica anche una pagina web che non dichiara la codifica: senza charset il browser li legge
+    // con quella della pagina e «›» diventa «â€º» (#839.4).
+    if (/^(text\/|application\/(javascript|json))/i.test(ct) && !/charset=/i.test(ct)) {
+      const headers = new Headers(res.headers);
+      headers.set('Content-Type', `${ct}; charset=utf-8`);
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }
     return res;

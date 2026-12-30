@@ -37,6 +37,7 @@
   const STR_PREFIX = 'FENC1:';
   const EPH_LEN = 65; // chiave pubblica P-256 in formato raw (0x04 || X || Y)
   const IV_LEN = 12;  // nonce AES-GCM
+  const TAG_LEN = 16; // etichetta AES-GCM, in coda al ct
 
   function subtle() {
     const c = (global && global.crypto) || (typeof crypto !== 'undefined' ? crypto : null);
@@ -175,6 +176,13 @@
     return openBytes(packed instanceof Uint8Array ? packed : new Uint8Array(packed), privKeyB64);
   }
 
+  // Quanti byte in chiaro stanno in un cifrato lungo al più `tetto` caratteri: il cifrato ha lunghezza fissa per
+  // lunghezza di chiaro, e le regole contano i caratteri del cifrato (#3093.1).
+  function byteChiariMassimi(tetto) {
+    const b64 = Math.max(0, Number(tetto) - STR_PREFIX.length);
+    return Math.max(0, Math.floor(b64 * 3 / 4) - (1 + EPH_LEN + IV_LEN + TAG_LEN));
+  }
+
   function isEncrypted(value) {
     return typeof value === 'string' && value.startsWith(STR_PREFIX);
   }
@@ -198,6 +206,7 @@
     isEncryptedBytes,
     hasPublicKey,
     isEnabled,
+    byteChiariMassimi,
     STR_PREFIX,
     VERSION,
   };
