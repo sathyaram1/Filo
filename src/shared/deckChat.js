@@ -297,9 +297,10 @@
         if (m.who === 'user') return { role: 'user', content: m.text };
         const ids = idList(m.cardIds);
         const giri = (m.attivita && Array.isArray(m.attivita.giri) && m.attivita.giri) || [];
-        const azioni = giri.flatMap((x) => (Array.isArray(x.voci) ? x.voci : []).map((v) => v.tipo));
-        // Senza, il modello legge «Tolta…» come una frase sua e la ripete invece di chiamare lo strumento (#977).
-        const ricerca = { ...(str(m.query) ? { query: m.query } : {}), ...(azioni.length ? { azioni } : {}) };
+        // Cosa la risposta ha fatto con gli strumenti: il main lo ridà al modello come chiamate vere (#977).
+        const chiamate = giri.flatMap((x) => (Array.isArray(x.voci) ? x.voci : []).filter((v) => argomentiBuoni(v.argomenti))
+          .map((v) => ({ tipo: v.tipo, argomenti: v.argomenti, esito: `${v.esito === 'fallita' ? 'Non riuscita. ' : ''}${str(v.testo)}` })));
+        const ricerca = { ...(str(m.query) ? { query: m.query } : {}), ...(chiamate.length ? { chiamate } : {}) };
         if (!ids.length) return { role: 'assistant', content: m.reply, ...ricerca };
         return {
           role: 'assistant', content: str(m.reply), cardIds: ids, ...ricerca,
