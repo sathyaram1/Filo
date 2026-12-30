@@ -7,36 +7,6 @@ import { EDITOR, apriDocConStrumenti, apriImpostazioni, strumentiSalvati } from 
 const WC = 'word-count';
 const COMMENT = 'comment';
 
-const lettere = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => [`Key${c}`, c.toLowerCase()]));
-const cifre = Object.fromEntries([...'1234567890'].map((d) => [`Digit${d}`, d]));
-const US = { ...lettere, ...cifre, Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\',
-  Semicolon: ';', Quote: '\'', Backquote: '`', Comma: ',', Period: '.', Slash: '/', IntlBackslash: '<' };
-const IT = { ...lettere, ...cifre, Minus: '\'', Equal: 'ì', BracketLeft: 'è', BracketRight: '+', Backslash: 'ù',
-  Semicolon: 'ò', Quote: 'à', Backquote: '\\', Comma: ',', Period: '.', Slash: '-', IntlBackslash: '<' };
-const FR = { ...lettere, KeyQ: 'a', KeyA: 'q', KeyW: 'z', KeyZ: 'w', KeyM: ',', Semicolon: 'm',
-  Digit1: '&', Digit2: 'é', Digit3: '"', Digit4: '\'', Digit5: '(', Digit6: '-', Digit7: 'è', Digit8: '_', Digit9: 'ç', Digit0: 'à',
-  Minus: ')', Equal: '=', BracketLeft: '^', BracketRight: '$', Backslash: '*', Quote: 'ù', Backquote: '²',
-  Comma: ';', Period: ':', Slash: '!', IntlBackslash: '<' };
-
-async function tastiera(page, layout) {
-  await page.addInitScript((voci) => {
-    const mappa = new Map(voci);
-    Object.defineProperty(navigator.keyboard, 'getLayoutMap', { configurable: true, value: async () => mappa });
-  }, Object.entries(layout));
-}
-
-// L'Editor chiede il sistema a SN_TASTI.piattaforma() e lo passa alle regole: basta cambiare quella.
-async function sistema(page, plat) {
-  await page.addInitScript((p) => {
-    let tasti;
-    Object.defineProperty(window, 'SN_TASTI', {
-      configurable: true,
-      get: () => tasti,
-      set: (v) => { tasti = v; if (v) { v.piattaforma = () => p; v.suMac = () => p === 'darwin'; } },
-    });
-  }, plat);
-}
-
 async function impostazioni(page, id) {
   await apriImpostazioni(page, id);
   await expect(page.locator('#cfgShortcut')).toBeVisible();
