@@ -749,6 +749,7 @@
     errorMessage,
     durataMs,
     motionFactor,
+    animazioniTolte,
     motionMs,
     durataAnimazione,
     scrollBehavior,
