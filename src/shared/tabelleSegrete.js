@@ -188,22 +188,17 @@
     // prima colonna, coi nomi di campo.
     function righeCsv(s, tab) {
       const righe = [];
-      let i = tab.fine;
+      let fine = tab.fine;
       let vuota = false;
-      while (i < s.length) {
+      let altre = 0;
+      for (let i = fine; i < s.length;) {
         const r = rigaCsv(s, i, tab.sep);
         senzaCoda(r.celle, tab.n);
-        if (r.celle.length === 1 && !r.celle[0].v.trim()) { vuota = righe.length > 0; i = r.fine; continue; }
-        if (!dellaTabella(r.celle, tab, vuota)) {
-          // Un titolo in mezzo («Lavoro:») non la chiude, se sotto c'è un'altra riga della stessa forma con una password.
-          const poi = r.celle.length === 1 && righe.length && rigaCsv(s, r.fine, tab.sep).celle;
-          if (!poi || poi.length !== tab.n || !strette(poi) || !dellaTabella(poi, tab, false) || !tab.colonne.some(({ i: k }) => conLaForma(poi[k].v))) break;
-          i = r.fine;
-          continue;
-        }
-        righe.push(r);
-        vuota = false;
         i = r.fine;
+        if (r.celle.length === 1 && !r.celle[0].v.trim()) { vuota = righe.length > 0; continue; }
+        const cosa = cosaE(r.celle, tab, vuota || altre > 0);
+        if (cosa === 'riga') { righe.push(r); fine = i; vuota = false; altre = 0; continue; }
+        if (cosa === 'fine' || ++altre > MAX_ALTRE || !(righe.length || tab.stretta)) break;
       }
       const attaccate = tab.stretta && righe.every((r) => strette(r.celle));
       const intera = tab.n > 2 || (righe.length >= 2 && (tab.nomi || attaccate)) || (tab.noti && attaccate);
