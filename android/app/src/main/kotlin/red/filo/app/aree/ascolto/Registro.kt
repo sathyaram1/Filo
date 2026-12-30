@@ -343,7 +343,7 @@ class Registro(
         if (prima.nascosta) return
         val dopo = prima.copy(
             app = nuova.app, canale = nuova.canale, conversazione = nuova.conversazione, mittente = nuova.mittente, titolo = nuova.titolo, testo = nuova.testo,
-            coperta = nuova.coperta, riservata = nuova.riservata,
+            coperta = nuova.coperta, riservata = nuova.riservata, frase = prima.frase.takeIf { nuova.testo == prima.testo },
         )
         if (dopo != prima) notifiche.aggiorna(dopo)
     }
