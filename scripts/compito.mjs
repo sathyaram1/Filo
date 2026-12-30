@@ -95,7 +95,7 @@ export async function chiamaOwner(data, { fetchImpl = fetch } = {}) {
   return body.result || {};
 }
 
-/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, il server lo fa non fidato e riservato. */
+/** Il biglietto della sessione per scrivere: { segreto, motivo }; senza, nasce riservato e non vale come scritto dall'owner. */
 async function segretoLocale() {
   const { perScrivere } = await import('./lib/biglietto-locale.mjs');
   return perScrivere();
