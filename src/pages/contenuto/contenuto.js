@@ -9,7 +9,7 @@
   const ORDINI = window.SN_CONTENUTO_ELENCO.ORDINI;
   const { DENTRO } = window.SN_CERCA_ARCHIVIO;
   const $ = (id) => document.getElementById(id);
-  const [passi, campo, corpo, casella, domanda, lettiEl, avvisi] = ['passi', 'cerca', 'corpo', 'casella', 'domanda', 'letti', 'avvisi'].map($);
+  const [passi, campo, corpo, casella, domanda, lettiEl, avvisi, fila] = ['passi', 'cerca', 'corpo', 'casella', 'domanda', 'letti', 'avvisi', 'colonna'].map($);
   const id = new URLSearchParams(location.search).get('id') || '';
 
   let s = null;
