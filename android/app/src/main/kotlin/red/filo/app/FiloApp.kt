@@ -43,6 +43,7 @@ open class FiloApp : Application(), ConServizi {
      */
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
+        if (soloPerLoSblocco()) return
         Cancellazione.completa(this)
         riserva = Riserva(this).apply { ascolta(); allAvvio() }
     }
