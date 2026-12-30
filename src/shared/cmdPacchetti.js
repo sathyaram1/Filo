@@ -536,6 +536,8 @@
       else if (catalogo === 'go') out.indirizzi.push(autoreDi(`https://${p.split('@')[0]}`) || p);
       else out.nomi.push(nomeDi(catalogo, p));
     }
+    if (sfasato) for (const p of resto.slice(0, i + 1).flatMap((x) => [x, ...(/^-[^=]*=(.+)$/.exec(x) || []).slice(1)])) if (eIndirizzo(catalogo, p)) aggiungi(p);
+    if (diviso) out.opzioniIgnote = true;
     // Senza nomi né indirizzi `install` mette le dipendenze del progetto (npm install, pip install -r, uv sync).
     if (!out.nomi.length && !out.indirizzi.length && !out.registro && !lancio) out.progetto = true;
     return out;
