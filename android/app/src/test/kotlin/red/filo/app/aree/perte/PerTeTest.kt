@@ -103,11 +103,12 @@ class PerTeTest {
 
     private fun finche(cosa: String, vero: () -> Boolean) = runCatching { schermo.waitUntil(8_000) { vero() } }.getOrElse { throw AssertionError("mai successo: $cosa", it) }
     private var giro = 0
-    private fun arriva(chi: String, testo: String, gruppo: String? = null, chiave: String = gruppo ?: chi, aspetta: Boolean? = true) = runBlocking {
+    private fun arriva(chi: String, testo: String, gruppo: String? = null, chiave: String = gruppo ?: chi, aspetta: Boolean? = true, esito: Esito = Esito.SUONA) = runBlocking {
         val adesso = System.currentTimeMillis() - 5_000 + giro++
-        val riga = RigaNotifica(0, chiave, "finta.chat", "Messaggi", gruppo ?: chi, chi, null, testo, false, adesso, app = "Chat Finta", esito = Esito.SUONA, aspetta = aspetta, giorno = java.time.LocalDate.now().toString())
+        val riga = RigaNotifica(0, chiave, "finta.chat", "Messaggi", gruppo ?: chi, chi, null, testo, false, adesso, app = "Chat Finta", esito = esito, aspetta = aspetta, giorno = java.time.LocalDate.now().toString())
         servizi.archivio.notifiche().aggiungi(riga)
     }
+    private fun cambia(id: Long, come: (RigaNotifica) -> RigaNotifica) = runBlocking { servizi.archivio.notifiche().let { it.aggiorna(come(it.leggi(id)!!)) } }
 
     private fun tutte(): List<RigaRisposta> = runBlocking { risposte.da(0).first() }
     private fun pronte(quante: Int) = finche("$quante risposte pronte, invece di ${tutte()}") { tutte().count { it.stato == Stato.PRONTA } == quante }
