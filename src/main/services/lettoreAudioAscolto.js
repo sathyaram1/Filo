@@ -85,9 +85,7 @@ function schedaVia(tab) {
   const l = tab && tab._lettore;
   if (!l) return;
   tab._lettore = null;
-  const passati = l.suona ? ((Date.now() - l.alle) / 1000) * l.velocita : 0;
-  const giro = Lettore.voce(l.id) && Lettore.stato(l.id).ripeti;
-  const t = Math.min(l.durata || Infinity, giro && l.t <= giro.a ? giro.a : Infinity, l.t + passati);
+  const t = L.puntoAdesso({ ...l, ripeti: Lettore.voce(l.id) ? Lettore.stato(l.id).ripeti : null });
   // Una scheda che si chiude non fa in tempo a dire l'ultimo punto: lo scrive il main, che lo sa dal racconto.
   if (t > 0) Lettore.salva(l.id, { punto: l.durata && t >= l.durata ? 0 : t });
   const a = Lettore.leggiIndice().ascolto;
