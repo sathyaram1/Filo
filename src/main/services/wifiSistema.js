@@ -793,9 +793,12 @@ async function wifi(q, aiuti) {
     return { ok: true, cosa: 'wifi', rete: rete.nome, dimenticata: true };
   }
   if (rete.attiva) return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: true, gia: true };
+  // Il segno resta anche su un esito andato male: chi lo rilegge sa che il nome è di una rete mai usata.
+  const segno = rete.nuova ? { nuova: true } : {};
+  const male = (errore) => ({ ...fallito(errore, { ...q, nome: rete.nome }), rete: rete.nome, ...segno });
   if (rete.nuova) {
     // Protetta ma senza una password da scrivere nell'app (aziendale, WEP): si configura nelle impostazioni del sistema.
-    if (rete.protetta && !rete.chiedePassword) return { ...fallito('rete-non-gestita', { ...q, nome: rete.nome }), rete: rete.nome };
+    if (rete.protetta && !rete.chiedePassword) return male('rete-non-gestita');
     if (rete.chiedePassword && !q.password) {
       // Chiesta a parole: la home apre già l'app Wi-Fi sul campo della sua password (l'app stessa la chiede da sé).
       try { require('./handlers').broadcastToFiloPages({ type: globalThis.SN_MSG.MSG.SISTEMA_WIFI_PASSWORD, rete: rete.nome }); } catch (_) {}
