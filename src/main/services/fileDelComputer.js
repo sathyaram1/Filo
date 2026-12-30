@@ -419,9 +419,13 @@ async function apriDalSistema(percorsi, win) {
     try {
       // Un audio che Filo non sa suonare lo dice l'avviso, col suo programma: come testo sarebbe rumore.
       if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA.eFoglio(p) || globalThis.SN_LETTORE_AUDIO?.eAudioMuto(p)) { await apriDaUnClic(win, indirizzoDi(p), { inFilo: true }); continue; }
-      const inScheda = VISIBILI.has(path.extname(p).slice(1).toLowerCase());
-      const r = await require('./fileCodice').apriInSchede([p], win, { avvisa: !inScheda });
-      if (inScheda && r.errori.length) await apriDaUnClic(win, indirizzoDi(p));
+      const g = { motivo: 'tipo', percorso: String(p) };
+      const r = await perIlLettore(g) ? await require('./fileCodice').apriInSchede([p], win, { avvisa: false }) : null;
+      if (r && r.aperti.length) continue;
+      // Il sistema l'ha già dato a Filo: il resto si riconosce dal contenuto, e va alla pagina che lo spiega invece che
+      // a un rimando al suo programma.
+      if (siMostra(p)) await apriDaUnClic(win, indirizzoDi(p));
+      else await apriOAvvisa(win, g, { forza: true });
     } catch (e) { console.warn('[Filo] file dal sistema non aperto:', e?.message || e); }
   }
 }
