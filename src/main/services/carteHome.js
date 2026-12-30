@@ -36,12 +36,13 @@ async function nomiCollegamenti() {
   for (const v of await require('./barraSiti').leggi()) nomi[Carte().PREFISSO_COLLEGAMENTO + v.id] = v.nome;
   return nomi;
 }
-// Le app finite nel «+» per far posto a un'altra (`spinte` di una mossa), coi nomi che vede l'utente: le dicono la riga
-// della chat e Filo (osservazioniPerModello). L'id dice se il nome è dell'utente o di un sito, e va recintato.
-async function nomiSpinte(spinte) {
+// Le app che una mossa ha lasciato nel «+» (`spinte`), coi nomi che vede l'utente: le dicono la riga della chat e Filo
+// (osservazioniPerModello). L'id dice se il nome è dell'utente o di un sito, e va recintato; `mossa` segna l'app che la
+// richiesta voleva in vista (`chiesta`), che di sé non può dire «ora è fra le app».
+async function nomiSpinte(spinte, chiesta = null) {
   if (!Array.isArray(spinte) || !spinte.length) return {};
   const nomi = await nomiCollegamenti().catch(() => ({}));
-  return { finiteNelPiu: spinte.map((id) => ({ id, nome: Carte().titoloDi(id, nomi) })) };
+  return { finiteNelPiu: spinte.map((id) => ({ id, nome: Carte().titoloDi(id, nomi), ...(id === chiesta ? { mossa: true } : {}) })) };
 }
 
 // Per i contatori (#1471): la mossa, e la carta che muove (del catalogo, o il tipo di una carta di sinistra).
