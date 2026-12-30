@@ -39,7 +39,10 @@ class VerificaGiro1 {
     }
 
     @After
-    fun chiudi() = telefono.archivio.close()
+    fun chiudi() {
+        Davanti.adesso.value = false
+        telefono.archivio.close()
+    }
 
     private fun Banco.numeroUscito() = server.richieste.any { "1234567" in it.toString().filter(Char::isLetterOrDigit) }
 
