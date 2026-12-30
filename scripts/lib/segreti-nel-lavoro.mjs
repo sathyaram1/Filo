@@ -56,7 +56,7 @@ export function chiaveFinta(valore) {
   const v = String(valore);
   if (LUNGA.test(v) ? PAROLE_NELLA_LUNGA.test(v) : TROPPO_CORTA.test(v) || /^[a-z]+(-[a-z]+)+$/.test(v)) return true;
   // Il prefisso è di tutte le chiavi di quel tipo, vere comprese: il «test» di sk_test_ non dice che è finta.
-  const proprio = LUNGA.test(v) ? v : v.replace(guardiano().PREFISSO_FISSO, '');
+  const proprio = LUNGA.test(v) ? v : v.replace(elencoForme().PREFISSO_FISSO, '');
   if (!LUNGA.test(v) && PAROLE_FINTE.test(proprio)) return true;
   const min = proprio.toLowerCase();
   for (const fila of FILE_CHIARE) for (let i = 0; i + 6 <= fila.length; i++) if (min.includes(fila.slice(i, i + 6))) return true;
