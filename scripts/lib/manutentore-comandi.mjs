@@ -407,7 +407,7 @@ export const COMANDI = Object.freeze({
   },
   attesa: {
     vuoleArg: true,
-    valida: ([, a, b]) => num(a, 'attesa') || (voceDi(b) ? '' : `attesa: chi aspetta: «${String(b ?? '').slice(0, 20)}» non è un numero di feedback né l'id di un compito (C-12)`),
+    valida: ([, a, b]) => rif(a, 'attesa') || (voceDi(b) || rifDi(b) ? '' : `attesa: chi aspetta: «${String(b ?? '').slice(0, 20)}» non è un numero di feedback né l'id di un compito (C-12)`),
     async esegui({ argv, arg, cred }) {
       const togli = argv.includes('--togli');
       const atteso = voceDi(argv[2]);
