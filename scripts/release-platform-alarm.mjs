@@ -34,7 +34,7 @@ export const PIATTAFORME = {
 export const PASSI = {
   strumento: 'il prelievo del codice di questa corsa, quello che porta lo strumento di questo avviso',
   riparo: "la copia degli strumenti di questa corsa (questo avviso, l'installazione che ritenta, le impronte) fuori dalla copia di lavoro",
-  bersaglio: 'la scelta della versione a cui attaccarsi e del codice da costruire',
+  bersaglio: 'la scelta della versione a cui attaccarsi e del codice da costruire: deve essere una versione pubblicata, passata da main, senza impronte già registrate per questi file',
   checkout: 'il prelievo del codice di questa versione',
   node: 'la preparazione di Node',
   dipendenze: "l'installazione delle dipendenze (npm ci)",
