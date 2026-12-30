@@ -128,7 +128,7 @@
         });
         mgActionsRow.appendChild(b);
       }
-      // Su un non fidato di una sessione locale l'owner fa sempre i due gesti: qui uno, primo e pieno; «→ In coda» resta.
+      // Chi chiede la fiducia, chiunque l'abbia aperto: i due gesti in uno, primo e pieno (#3225.2); «→ In coda» resta.
       if (pagina.isAdmin && MR.fidatoEInCoda(fb, opzSezioni())) {
         const b = document.createElement('button');
         b.type = 'button';
