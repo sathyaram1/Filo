@@ -1,6 +1,9 @@
 // r1 — «Invia» premuto con le foto in preparazione, poi la pagina cambia: la segnalazione non parte e nessuno lo dice.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { nelMondoDiFilo, paginaDelloStrato } from '../../helpers/riquadri.mjs';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
+import { nelMondoDiFilo,paginaDelloStrato } from '../../helpers/riquadri.mjs';
 
 const SITO = '<!doctype html><html><head><meta charset="utf-8"><title>Sito</title></head><body style="margin:0;height:100vh"><p>Un sito.</p></body></html>';
 
