@@ -150,7 +150,7 @@ test('#2346.1: un passo che attraversa ciò che a schermo non si vede si cita in
 
   // Il messaggio nell'archivio è un po' diverso da quello che ha la pagina: il passo è lo stesso, anche se si ripete.
   const pagina = 'Prendi il treno. Poi il [treno](https://x.it/treno) delle 9.';
-  const archivio = 'Allora, prendi il treno. Poi il **[treno](https://altro.it/un-treno)** delle 9.';
+  const archivio = 'Ok, prendi il treno. Poi il **[treno](https://altro.it/un-treno)** delle 9.';
   const sel = R.misuraPasso(pagina, { testo: 'treno', prima: 'Prendi il treno. Poi il ' }, 'filo');
   const la = R.portaPasso(pagina, sel, { scritto: archivio }, 'filo');
   assert.equal(la.da, archivio.indexOf('treno]'));
