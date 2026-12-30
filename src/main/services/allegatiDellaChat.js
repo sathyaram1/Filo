@@ -75,4 +75,11 @@ async function anteprima(action, chatId) {
   return { allegati: AS().anteprime(v), scartati, limiti: { immagini: L.immagini, file: L.file, byte: L.byte } };
 }
 
-module.exports = { voci, anteprima };
+// I byte di una foto da ridisegnare, chiesti dal riquadro una per volta: solo un file che l'azione indica e la chat ha.
+async function daRidisegnare(action, chatId, id) {
+  const v = (await scelteDi(action, chatId)).voci.find((x) => x.tipo === 'file' && x.id === id);
+  const letta = v ? await leggiFile(v, { intera: true }) : null;
+  return letta && letta.daPreparare ? letta.dataUrl : '';
+}
+
+module.exports = { voci, anteprima, daRidisegnare };
