@@ -83,7 +83,9 @@ class PerTeTest {
     private val filtro = FiltroDiProva()
     private val modello = ModelloFinto.cheRisponde(DECISIONE)
     private val servizi by lazy { ServiziFinti(schermo.activity, listOf(registro, filtro, PerTe), modello = modello) }
-    private val motore by lazy { Motore(servizi, Tempi(quiete = 0, limite = 0, conferma = 300, confermaTardi = 60_000)) }
+    /** Quanto l'orologio di Filo è avanti. */
+    private var avanti = 0L
+    private val motore by lazy { Motore(servizi, Tempi(quiete = 0, limite = 0, conferma = 300, confermaTardi = 60_000)) { System.currentTimeMillis() + avanti } }
     private val risposte get() = servizi.archivio.risposte()
 
     @Before
