@@ -319,10 +319,6 @@ function baseDella(c, url) {
 }
 const baseDi = (partizione, url) => baseDella(partizione ? concessioni.get(partizione) : null, url);
 
-function revoca(partizione) {
-  if (partizione) concessioni.delete(partizione);
-}
-
 // Un collegamento da un file aperto a un altro che la sua scheda può leggere si segue come sul web.
 function concessoDaLink(partizione, input) {
   return permesso(concessioni.get(partizione), percorsoDi(input));
