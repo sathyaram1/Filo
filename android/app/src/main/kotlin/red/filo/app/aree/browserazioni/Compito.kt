@@ -462,7 +462,7 @@ internal class Compito(
                     return no("L'utente ha detto no: non è partito niente.")
                 }
             }
-            vivo(giro)
+            vivo()
             var daPremere = tasto
             if (scelte.isNotEmpty()) {
                 for (s in scelte) {
