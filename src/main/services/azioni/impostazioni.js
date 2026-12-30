@@ -461,7 +461,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
     const v = globalThis.SN_BARRA_SITI.trova(voci, x, { esatto: true });
     return v ? CH.PREFISSO_COLLEGAMENTO + v.id : x;
   };
-  action = { ...action, carta: perCollegamento(action.carta), prima_di: perCollegamento(action.prima_di) };
+  action = { ...action, carta: perCollegamento(action.carta) };
   // Il posto nella griglia delle app (#2781), contato da 1 come lo dice l'utente.
   const posto = Number(action.posto);
   const cella = Number.isInteger(posto) && posto >= 1 && posto <= CH.CELLE ? posto - 1 : undefined;
