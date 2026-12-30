@@ -57,7 +57,7 @@ internal class Registro {
         if (perche != null) add(perche)
         if (partiti.isEmpty() && perche == null && risposta.isNotBlank()) add(risposta.trim())
         if (nelCarrello.isNotEmpty()) add("Ho premuto ${nelCarrello.distinct().joinToString(", ")}")
-        if (partiti.isEmpty()) add("Su $sito non ho mandato, pagato o cancellato niente") else {
+        if (partiti.isEmpty()) { if (sito.isNotEmpty()) add("Su $sito non ho mandato, pagato o cancellato niente") } else {
             add(partiti.joinToString("; ") { it.frase }.replaceFirstChar { it.uppercase() })
             add(if (conferma != null) "Il sito dice ${fra(conferma)}" else "Il sito non dà una conferma che riesco a leggere: controlla lì")
             if (conferma != null && perche == null && risposta.isNotBlank()) add(risposta.trim())
