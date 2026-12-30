@@ -370,7 +370,7 @@ async function inStreaming({ payload, origin, signal, onDelta, onMeta }) {
   meta({ model, provider, avanzamento: { fase: 'leggo' } });
   const byte = voce.byte || (voce.streaming
     ? await audioDalloStreaming(voce.streaming, { wc, signal, avanza: (a) => meta({ avanzamento: a }) })
-    : voce.file ? await byteDelFile(voce.file) : await byteDallaScheda(voce, signal));
+    : voce.file ? await byteDelFile(voce.file, { signal, avanza: (a) => meta({ avanzamento: a }) }) : await byteDallaScheda(voce, signal));
   return conDecodificatore(byte, async ({ secondi, pezzi, pezzo }) => {
     const lunga = durata(secondi);
     meta({ avanzamento: { fatti: 0, totale: pezzi, durata: lunga } });
