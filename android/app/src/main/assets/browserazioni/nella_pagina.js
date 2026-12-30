@@ -56,9 +56,9 @@ function siSposta(el, tr, scritta) {
     const qui = location.href.split('#')[0];
     const [la, dentro] = tr.href.split('#');
     if (/^https?:/i.test(la) && la !== qui) return true;
-    if (dentro && la === qui && document.getElementById(decodeURIComponent(dentro))) return true;
+    if (dentro && la === qui && document.getElementById(dentro)) return true;
   }
-  if (tr.espande || el.hasAttribute('aria-haspopup')) return true;
+  if (tr.espande || !/^(false)?$/.test(el.getAttribute('aria-haspopup') || '')) return true;
   if (!scritta) return false;
   if (/^(tab|option|radio|menuitemradio|checkbox|slider)$/.test(tr.ruolo)) return true;
   if (R.PREZZO_TESTO.test(scritta)) return false;
