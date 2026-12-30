@@ -439,6 +439,10 @@ class StratoDeiRiquadri {
         // Un riquadro che copre la pagina, tornato a vedersi, riprende la tastiera: dietro di lui non si scrive. Così chi
         // scriveva nello strato prima di cambiare scheda: i tasti dopo il ritorno sono suoi, non del sito.
         if (s.modale || s.scriveQui) s.vuoleTastiera = true;
+      } else if (s.scriveQui && !WebContents.getFocusedWebContents()) {
+        // La finestra stretta di colpo ha lasciato fuori la cornice per un attimo, e Chromium ha tolto la tastiera allo
+        // strato senza darla a nessuno: chi ci scriveva continua a scrivere lì.
+        s.vuoleTastiera = true;
       }
       if (s.vuoleTastiera) {
         s.vuoleTastiera = false;
@@ -497,7 +501,10 @@ class StratoDeiRiquadri {
   // La vista è grande quanto la scheda, così i riquadri si posano come nella pagina; la cornice la ritaglia alla zona
   // dove c'è qualcosa, e fuori la pagina riceve i suoi gesti veri: trascinamenti, file dal computer, dita.
   _bordi(s, area) {
-    const z = s.zona;
+    // Stretta la finestra, la zona può restarne tutta fuori: ritagliato lì, lo strato non si ridisegna e non può più dire
+    // dove il riquadro si sposta. Finché non lo ridice, la cornice è la scheda intera.
+    const vede = (r) => r.x < area.width && r.y < area.height && r.x + r.width > 0 && r.y + r.height > 0;
+    const z = s.zona && vede(s.zona) ? s.zona : null;
     const x = z ? Math.max(0, z.x) : 0;
     const y = z ? Math.max(0, z.y) : 0;
     const w = z ? Math.min(area.width, z.x + z.width) - x : area.width;

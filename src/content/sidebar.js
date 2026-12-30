@@ -229,6 +229,7 @@
     if (session && session.chiusaPrima) { session.chiusaPrima = false; segnaSessione(); }
     root.classList.remove('sn-sidebar-nascosta');
     expand({ ai: false });
+    posto.rientra();
     try { root.querySelector('.sn-sidebar-input textarea')?.focus(); } catch (_) {}
     cambiato();
   }
@@ -337,7 +338,7 @@
       apri({ source: 'casella' });
     });
     root.querySelector('.sn-sidebar-collapse').addEventListener('click', () => collapse({ ai: false }));
-    if (!inCasella()) makeDraggable(root.querySelector('.sn-sidebar-header'));
+    if (!inCasella()) posto.trascinabile(root.querySelector('.sn-sidebar-header'));
     const form = root.querySelector('.sn-sidebar-input');
     const ta = form.querySelector('textarea');
     // #2085 — una scheda lasciata sul campo diventa un gettone; all'invio il main ne legge la pagina.
@@ -717,7 +718,7 @@
   function posaDelPasso(id, rect) {
     if (!id || id !== passoQui) return;
     if (!rect) { togliNotaPasso(); return; }
-    ensureNotOverTarget(rect);
+    posto.scosta(rect);
     if (!notaPasso || notaPasso.id !== id) return;
     const tip = notaPasso.el;
     tip.style.maxWidth = `${Math.min(360, window.innerWidth - 16)}px`;
@@ -729,79 +730,7 @@
     tip.style.visibility = '';
   }
 
-  // ---------- Drag header ----------
-
-  // Anche spostato, nell'angolo degli avvisi della barra (carte larghe al più 392px) il pannello sta sopra di
-  // loro (--filo-avvisi-barra, #588.5); altrove resta dove l'hanno messo.
-  const ANGOLO_PX = 400;
-  const bassoPer = (px, left, w) => (left + w > window.innerWidth - ANGOLO_PX
-    ? `max(${Math.round(px)}px, var(--filo-avvisi-barra, 0px))`
-    : `${Math.round(px)}px`);
-
-  // Drag dall'header. Mantiene l'ancoraggio al BOTTOM (la barra input resta
-  // dov'è quando il pannello si collassa, anche dopo un drag manuale).
-  function makeDraggable(handleEl) {
-    if (!handleEl || !root) return;
-    handleEl.classList.add('sn-sidebar-drag');
-    let dragging = false;
-    let startX = 0, startY = 0, startLeft = 0, startBottom = 0;
-    handleEl.addEventListener('mousedown', (e) => {
-      if (e.target.closest('button')) return;
-      const rect = root.getBoundingClientRect();
-      dragging = true;
-      startX = e.clientX; startY = e.clientY;
-      startLeft = rect.left;
-      startBottom = window.innerHeight - rect.bottom;
-      root.style.left = `${rect.left}px`;
-      root.style.bottom = bassoPer(startBottom, rect.left, rect.width);
-      root.style.right = 'auto';
-      root.style.top = 'auto';
-      root.dataset.spostata = '1';
-      cambiato();
-      e.preventDefault();
-    });
-    window.addEventListener('mousemove', (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      const w = root.offsetWidth, h = root.offsetHeight;
-      const maxLeft = Math.max(0, window.innerWidth - w);
-      const maxBottom = Math.max(0, window.innerHeight - h);
-      const newLeft = Math.min(maxLeft, Math.max(0, startLeft + dx));
-      // muovendo il mouse in basso (dy > 0) il bottom deve diminuire.
-      const newBottom = Math.min(maxBottom, Math.max(0, startBottom - dy));
-      root.style.left = `${newLeft}px`;
-      root.style.bottom = bassoPer(newBottom, newLeft, w);
-    });
-    window.addEventListener('mouseup', () => { dragging = false; });
-  }
-
-  // Sposta la sidebar di lato se copre il rettangolo: cambia solo X, il bottom resta.
-  function ensureNotOverTarget(rect) {
-    if (!root || !rect) return;
-    const sr = root.getBoundingClientRect();
-    const intersects = !(rect.right <= sr.left || rect.left >= sr.right
-                       || rect.bottom <= sr.top || rect.top >= sr.bottom);
-    if (!intersects) return;
-
-    const w = root.offsetWidth;
-    const margin = 16;
-    const targetCenter = (rect.left + rect.right) / 2;
-    const newLeft = targetCenter > window.innerWidth / 2
-      ? margin
-      : Math.max(0, window.innerWidth - w - margin);
-
-    // Mantieni l'ancoraggio bottom: se è già fissato in stile inline tengo quella
-    // distanza, altrimenti uso il default 16px.
-    const fissato = /^(?:max\()?(-?\d+(?:\.\d+)?)px/.exec(root.style.bottom || '');
-    const currentBottom = fissato ? Number(fissato[1]) : 16;
-    root.style.left = `${newLeft}px`;
-    root.style.right = 'auto';
-    root.style.top = 'auto';
-    root.style.bottom = bassoPer(currentBottom, newLeft, w);
-    root.dataset.spostata = '1';
-    cambiato();
-  }
+  const posto = global.SN_POSTO_PANNELLO.crea({ pannello: () => root, suSposta: () => cambiato() });
 
   // ---------- Allegati (#1623) ----------
 
@@ -3116,7 +3045,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   }
 
   global.SN_SIDEBAR = {
-    open, close: chiudi, isOpen, ensureNotOverTarget, paroleUtente, notaFermata, fileSotto, passo, stato, allega, allegaDaFuori, valuta, rilascio,
+    open, close: chiudi, isOpen, ensureNotOverTarget: posto.scosta, paroleUtente, notaFermata, fileSotto, passo, stato, allega, allegaDaFuori, valuta, rilascio,
     suCambio: (fn) => { ascoltaCambi = typeof fn === 'function' ? fn : null; },
     // Un'immagine lasciata dove la pagina non la vuole è dell'Aiuto, salvo dove Filo è spento.
     accoglieRilascio: () => chiuso() !== 'sito',

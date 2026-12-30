@@ -1172,6 +1172,7 @@ function loadScripts() {
   try { require(path.join(CONTENT_DIR, 'campoValutato.js')); } catch (e) { console.error('[Filo CS] campoValutato', e); } // #1449.1 — PRIMA di aiutoPagina.js e sidebar.js
   try { require(path.join(CONTENT_DIR, 'correzioniValuta.js')); } catch (e) { console.error('[Filo CS] correzioniValuta', e); } // #1449.1 — PRIMA di sidebar.js
   try { require(path.join(CONTENT_DIR, 'aiutoPagina.js')); } catch (e) { console.error('[Filo CS] aiutoPagina', e); } // #1509.3 — quello che l'Aiuto fa sulla pagina, anche dallo strato: DOPO highlight.js
+  try { require(path.join(CONTENT_DIR, 'postoDelPannello.js')); } catch (e) { console.error('[Filo CS] postoDelPannello', e); } // PRIMA di sidebar.js
   try { require(path.join(CONTENT_DIR, 'sidebar.js')); } catch (e) { console.error('[Filo CS] sidebar', e); }
   try { require(path.join(CONTENT_DIR, 'coerenza.js')); } catch (e) { console.error('[Filo CS] coerenza', e); } // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
   try { require(path.join(CONTENT_DIR, 'correttoreRegole.js')); } catch (e) { console.error('[Filo CS] correttoreRegole', e); } // #1446 — PRIMA di spellcheck.js
