@@ -939,8 +939,10 @@ test('una memoria tolta dall\'utente non torna dalla compattazione dello stesso 
       const c = await scrivi('ab12', 'filo', 'Che bei nomi.', new Date(ora - 5 * ORA_MS + 1000).toISOString());
       if (sospetta) Contesto.ricordaEsiti('ab12', c.messages.at(-1).ts, { azioni: [PAGINA] });
       // La memoria nata dallo scambio, come la scrive memoria(scrivi), e poi tolta dal quaderno.
-      const w = await M.scriviLezione('L\'utente ha due gatti, Miso e Pepe.', { fonti: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids });
-      assert.ok(await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } }));
+      const w = await M.scriviLezione(GATTI, { fonti: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids });
+      const nascosta = await M.hideLine({ lezione: { ts: w.riga.ts, text: w.riga.text } });
+      assert.ok(nascosta);
+      if (perSempre) assert.ok(await M.forgetHiddenForever(nascosta));
       assert.equal((await M.getMemory()).PREFERENZE, '');
       return Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
     };
