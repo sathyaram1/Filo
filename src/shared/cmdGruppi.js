@@ -718,7 +718,11 @@
       if (!FONTI_NOTE.has(progs[i]) || (i > 0 && CALCOLANO.has(progs[i])) || (c.valoriIgnoti && p.includes(SEGNAPOSTO))) noto = false;
       if (ELENCA_OGGETTI.has(progs[i]) || p.includes(SEGNAPOSTO)) elenco = true;
       const cs = { ...cg, dalTubo: i > 0, stampaLibera: cp.stampaLibera && i === tubo.length - 1 };
-      if (!PS_PIPE_ONLY.has(progs[i])) det = peggiore(det, perimetroDi(p, cs));
+      if (PS_PIPE_ONLY.has(progs[i])) return;
+      det = peggiore(det, perimetroDi(p, cs));
+      // Il costo è quello del pezzo da solo (#1994.5). Chi filtra soltanto ciò che riceve non apre niente: in
+      // `ls -a | grep .env` quel nome è testo cercato, non un file.
+      if (i === 0 || !P.filtroDelTubo(tubo[i], c)) det = peggiore(det, P.costoPezzo(tubo[i], c, UNO));
     });
     return det;
   }
