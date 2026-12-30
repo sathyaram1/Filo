@@ -130,6 +130,7 @@ module.exports = function azioni({ fn, FINITO, mazzoDiAdesso, bozzaDi, tieniBozz
           if (card) {
             if (eCommander(card.id, card.name)) { out.commander = true; continue; }
             st.carte[card.id] = card;
+            out.cercate.push(card.id);
             entry = deck.carte.find((c) => c.scryfall_id === card.id) || perNome(card.name);
             chi = `[[${card.name}]]`;
           }
