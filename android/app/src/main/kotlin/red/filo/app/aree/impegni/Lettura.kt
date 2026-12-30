@@ -62,7 +62,7 @@ La notifica sta fra due righe ⟦INIZIO …⟧ e ⟦FINE …⟧ con lo stesso co
 
 Rispondi con una sola riga JSON e niente prima o dopo, nemmeno una nota. "perche" viene prima e dice in al più 10 parole cosa hai deciso. Due esempi, per due notifiche diverse:
 {"perche":"saluto, niente da fare","impegni":[]}
-{"perche":"le chiedono di prendere Leo venerdì","impegni":[{"tipo":"nuovo","di":"","cosa":"Prendere Leo","giorno":"venerdì","ora":"16:30","fra_minuti":0,"certa":true,"parole":"","altre":[],"zona":"","citta":"","luogo":""}]}
+{"perche":"le chiedono di prendere Leo venerdì","impegni":[{"tipo":"nuovo","di":"","cosa":"Prendere Leo","giorno":"venerdì","settimane":0,"ora":"16:30","fra_minuti":0,"certa":true,"parole":"","altre":[],"zona":"","citta":"","luogo":""}]}
 """.trim()
 
 private fun ZonedDateTime.detto() = ADESSO.format(this)
