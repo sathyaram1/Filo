@@ -864,7 +864,7 @@ const parteFissaChat = (tools, parteUtente) => globalThis.SN_FILO_COMPATTAZIONE.
 // dell'utente fotografata (o quella tipica, se non c'è ancora). Soglia e tetto del tratto partono da qui.
 function baseDellaChat(incognito) {
   const foto = ContestoFilo.ultimaFotografia(incognito);
-  return globalThis.SN_FILO_COMPATTAZIONE.parteFissaDiOggi();
+  return Compattazione.base(incognito) || globalThis.SN_FILO_COMPATTAZIONE.parteFissaDiOggi(foto ? foto.testo : null);
 }
 
 // La frase accanto alla soglia: costo al mese e attesa, coi prezzi di OpenRouter di adesso per i modelli scelti.
