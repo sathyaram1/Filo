@@ -922,16 +922,20 @@
     return segnalato ? { ok: true, segnalato } : { ok: true };
   }
 
-  // Chiusa, e nessun lavoro verrà da lei. Un originale assorbito in un pacchetto ancora aperto, anche annidato, è archiviato
-  // ma lo si sta per lavorare: la sua fiducia decide se il pacchetto parte. `tutti`: dove cercare il pacchetto.
+  // Chiusa, e nessun lavoro verrà da lei. Un originale unito in un pacchetto ancora aperto è archiviato ma lo si sta per
+  // lavorare: la sua fiducia decide se il pacchetto parte. Si sale fino al primo pacchetto aperto, che un pacchetto
+  // dentro un altro è archiviato anche lui. `tutti`: dove cercarli.
   function chiusaPerLaFiducia(fb, tutti) {
-    const chiusa = (x) => String(x.statusPublic || 'open') === 'closed';
-    if (!chiusa(fb)) return false;
     const perId = perIdDi(tutti);
     const visti = new Set();
     let x = fb;
-    while (assorbito(x, perId) && !visti.has(x._id)) { visti.add(x._id); x = perId.get(x.unitoIn.trim()); }
-    return chiusa(x);
+    while (String(x.statusPublic || 'open') === 'closed') {
+      visti.add(String(x._id));
+      const p = perId.get(String(x.unitoIn || '').trim());
+      if (!p || visti.has(String(p._id)) || !assorbitiDi(p).some((u) => u.id === String(x._id))) return true;
+      x = p;
+    }
+    return false;
   }
 
   /**
