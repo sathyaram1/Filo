@@ -173,46 +173,6 @@
     return voce && voce.nome !== 'execute' ? { ...o, ...voce, valore: o.valore.slice(k + 1).trim() } : o;
   }
 
-  // Gli argomenti di curl, wget o git come li divide il programma: { nome, classe, valore } per un'opzione (classe e valore
-  // solo se ne prende uno, `i` = la parola dove sta il valore), { arg } per un indirizzo. null per gli altri programmi. Le
-  // corte si attaccano (`-fsSLo f`, `-qO f`): quella che prende un valore chiude il gruppo.
-  function argomentiDiRete(prog, testi) {
-    const T = TABELLE[prog];
-    if (!T) return null;
-    const out = [];
-    let fine = false;
-    for (let i = 0; i < testi.length; i++) {
-      const t = String(testi[i]);
-      if (fine || t === '-' || !t.startsWith('-')) { out.push({ arg: t, i }); continue; }
-      if (t === '--') { fine = true; continue; }
-      if (t.startsWith('--')) {
-        const k = t.indexOf('=');
-        const scritto = t.slice(2, k < 0 ? undefined : k);
-        // `espansa`: il valore ha dentro delle `{{variabili}}` di curl, e cosa ci sarà non si sa.
-        const intero = T.valore ? nomeIntero(T, scritto) : null;
-        const nome = intero ? intero.nome : prog === 'curl' ? scritto.replace(/^expand-/, '') : scritto;
-        const classe = T.lunghe.get(nome);
-        const conValore = (valore) => out.push({ nome, classe: classe || accorciata(T, nome), valore, i, espansa: /^expand-/i.test(scritto) && valore.includes('{{') });
-        if (k >= 0) conValore(t.slice(k + 1));
-        else if (classe && i + 1 < testi.length) { i += 1; conValore(String(testi[i])); } else out.push({ nome });
-        continue;
-      }
-      // wget ha opzioni di due lettere che cominciano con n (`-nc`, `-nv`, `-nd`): nessuna prende un valore.
-      if (prog === 'wget' && /^-n[a-zA-Z]$/.test(t)) continue;
-      for (let k = 1; k < t.length; k++) {
-        const nome = T.corte[t[k]];
-        const classe = nome && T.lunghe.get(nome);
-        if (!classe) { if (nome) out.push({ nome }); continue; }
-        const attaccato = t.slice(k + 1);
-        const dopo = !attaccato && i + 1 < testi.length;
-        if (dopo) i += 1;
-        out.push({ nome, classe, valore: dopo ? String(testi[i]) : attaccato, i });
-        break;
-      }
-    }
-    return prog === 'wget' ? out.map((o) => (o.nome && 'execute'.startsWith(o.nome) && o.valore != null ? rigaDiWget(o) : o)) : out;
-  }
-
   // Le opzioni di curl e wget che prendono la parola dopo, dalle stesse tabelle.
   const conValore = (T) => ({
     corte: Object.keys(T.corte).filter((l) => T.lunghe.has(T.corte[l])).join(''),
