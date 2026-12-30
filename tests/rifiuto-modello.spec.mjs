@@ -154,6 +154,10 @@ test('una risposta normale non ha la riga, e nemmeno un rifiuto con la riga spen
   await expect(bolla).not.toContainText('[[');
   await expect(casa.locator('.filo-rifiuto')).toHaveCount(0);
   await ripristina(app);
+  // Riaccesa, la riga torna anche sotto i no ricevuti mentre era spenta.
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ rifiutoModello: { enabled: true } }));
+  await casa.reload();
+  await expect(riga(casa.locator('.dash-bubble-filo', { hasText: 'Non lo apro' }))).toHaveText(DEL_MODELLO, { timeout: 15_000 });
 });
 
 test('nell’Aiuto sopra un sito: la stessa riga, e «Segnala» manda dopo la conferma', async ({ app, openTab, testServer }) => {
