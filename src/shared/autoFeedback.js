@@ -676,7 +676,7 @@
 
   // Servono almeno due radici in comune, di cui una lunga: una parola sola non identifica
   // niente. La RICHIESTA pesa il doppio: la risposta nomina di passaggio anche cose vicine.
-  // Il verbo del comando pesa solo a parità: «apri una finestra anonima» non è «Apri una nuova scheda».
+  // Il verbo del comando pesa la metà: «apri una finestra anonima» non è «Apri una nuova scheda».
   function matchCapabilityByWords(userText, replyText, capabilities) {
     if (!capabilities || !Array.isArray(capabilities)) return null;
     const hayUser = hayOf(userText);
