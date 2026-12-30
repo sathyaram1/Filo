@@ -65,12 +65,15 @@
     return fatto ? frase('Carta', ' spostata nella home') : frase('Spostare la carta', ' nella home');
   }
 
-  // `_nelPiu`: i nomi delle app che la mossa ha mandato nel «+» a griglia piena (#2887.1). Li mette chi scrive l'esito per
-  // il modello, così passano dal recinto dei testi salvati (azioniPerModello.js).
+  // `_nelPiu`: i nomi delle app che la mossa ha lasciato nel «+» a griglia piena (#2887.1). Li mette chi scrive l'esito per
+  // il modello, così passano dal recinto dei testi salvati (azioniPerModello.js). Con `_mossaNelPiu` fra loro c'è quella
+  // mossa, che non ha fatto posto a nessuno; nemmeno il ripristino ha un'app sola a cui farlo.
   function conNelPiu(fatta, a) {
     const C = global.SN_CARTE_HOME;
     const frase = C && C.fraseNelPiu && a && Array.isArray(a._nelPiu) ? C.fraseNelPiu(a._nelPiu) : '';
-    return frase ? `${String(fatta || '').replace(/\.+\s*$/, '')}. Per farle posto, ${frase}` : fatta;
+    if (!frase) return fatta;
+    const perLei = !a._mossaNelPiu && String(a.operazione ?? a.op ?? '').toLowerCase() !== 'ripristina';
+    return `${String(fatta || '').replace(/\.+\s*$/, '')}. ${perLei ? 'Per farle posto, ' : ''}${frase}`;
   }
 
   // L'operazione la riconosce src/shared/barraSiti.js; dove non è caricato (una pagina) resta la parola detta.
