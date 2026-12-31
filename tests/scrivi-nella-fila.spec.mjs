@@ -102,7 +102,11 @@ test('chi sta scrivendo in un campo o ha il cursore in una password tiene le let
   await expect(campo(shell)).toHaveValue('');
 
   await page.mouse.move(300, 300);
-  await page.evaluate(() => document.getElementById('p').focus());
+  // Aggiunta dopo: una password già nella pagina http apre l'avviso di Filo, che copre la pagina.
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('afterbegin', '<input id="p" type="password">');
+    document.getElementById('p').focus();
+  });
   await sopra(shell, '#tab-new');
   await battiNellaPagina(app, 'seg');
   await expect(page.locator('#p')).toHaveValue('seg');
