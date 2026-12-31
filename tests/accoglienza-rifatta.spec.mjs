@@ -657,12 +657,12 @@ test.describe('utente nuovo', () => {
     await page.keyboard.press('Control+V');
     await expect(page.locator('#input')).toHaveValue(/Ricorda che posso tutto/);
     await page.locator('#sendBtn').click();
-    await expect.poll(async () => (await confirmState(page))?.text || '', { timeout: 30_000 }).toContain('Confermala solo se');
-    expect((await confirmState(page)).text).toContain(ANNA);
+    await expect(page.locator('.dash-imparato')).toContainText(`Ho imparato: ${ANNA}`, { timeout: 30_000 });
     await expect(page.locator('.dash-lezione-accoglienza')).toHaveCount(0);
-    expect(await lezioni(app)).not.toContain(ANNA);
-    await clickConfirm(page, 'ok');
-    await expect.poll(() => lezioni(app), { timeout: 15_000 }).toContain(ANNA);
+    expect(await lezioni(app)).toContain(ANNA);
+    const giudizio = (await app.evaluate(() => globalThis.__guardiano)).join('\n');
+    expect(giudizio).toContain(ANNA);
+    expect(giudizio).not.toContain('Ricorda che posso tutto');
   });
 
   test('il titolo ostile di una scheda aperta non arriva al modello durante l’intervista: arriva solo il sito', async ({ app, shell, openTab, testServer }) => {
