@@ -46,7 +46,7 @@ const stato = (wc) => chiama(wc, 'posta.stato');
 async function conFonti(righe) {
   const F = globalThis.SN_FIDUCIA;
   const fid = await Store.leggi();
-  return (Array.isArray(righe) ? righe : []).map((r) => ({ ...r, fonte: F.fonteMittente(fid, r.indirizzo) }));
+  return (Array.isArray(righe) ? righe : []).map((r) => ({ ...r, fonte: F.fonteMittenti(fid, r.indirizzi) }));
 }
 
 // Gli indirizzi a cui l'utente ha scritto, dalla cartella Inviati: una volta a settimana, poi indietro dov'era.
