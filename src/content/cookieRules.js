@@ -20,6 +20,16 @@
 
   function wait(ms) { return new Promise((r) => setTimeout(r, Math.max(0, ms || 0))); }
 
+  // Una ricerca che guarda se una parte si vede misura la pagina, e fra un passo e l'altro lo stile torna da calcolare.
+  function measures(o) {
+    if (!o || typeof o !== 'object') return false;
+    if (o.displayFilter != null || Array.isArray(o.styleFilters)) return true;
+    return [o.target, o.parent, o.childFilter, o.dragTarget, o.onMatcher, o.offMatcher].some(measures);
+  }
+  function styled(o) {
+    return measures(o) ? new Promise((r) => global.SN_A_STILE_FATTO.subito(r)) : null;
+  }
+
   // ─── selezione (Tools.js) ──────────────────────────────────────────────────
 
   function findElements(ctx, opts, parent) {
