@@ -91,7 +91,7 @@ import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './lib/codice-fermo
 import { MAX_CRITIQUE_BYTES, criticaTroppoLunga, reportTroppoLungo } from './lib/tetto-critica.mjs';
 import { conGiriPassati, criticaRimandata } from './lib/rinvio-critica.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
-import { VERIFIER_SCOPE_FILE, verifierScope, perimetroNote } from './lib/verifier-scope.mjs';
+import { VERIFIER_SCOPE_FILE } from './lib/verifier-scope.mjs';
 import {
   PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameStatus, diffDopoLaVerifica as diffTraCommit,
   testoProveUscite, togliProveDelGiro,
