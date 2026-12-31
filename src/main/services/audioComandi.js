@@ -193,7 +193,11 @@ async function computerIntero(q, a) {
   const r = await a.computer.volume({ livello: q.livello, passo: q.passo, muto: q.muto });
   if (!r.ok) return a.fallito(r.errore, q);
   a.annunciaCambio({ volume: { livello: r.volume, muto: r.muto } });
-  return { ok: true, cosa: 'volume', volume: r.volume, muto: r.muto, prima: r.prima, limitato: !!q.limitato };
+  const annulla = ritorno({ volume: r.prima, muto: r.primaMuto }, r);
+  return {
+    ok: true, cosa: 'volume', volume: r.volume, muto: r.muto, prima: r.prima, limitato: !!q.limitato,
+    ...(r.primaMuto == null ? {} : { primaMuto: r.primaMuto }), ...(cambiato(annulla) ? { annulla } : {}),
+  };
 }
 
 // `trovati`: i nomi veri che la richiesta non diceva (il titolo di una scheda lo scrive il sito): SN_SISTEMA.nomiLetti.
