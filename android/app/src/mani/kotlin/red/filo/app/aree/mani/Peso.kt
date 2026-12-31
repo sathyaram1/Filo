@@ -139,7 +139,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
         val dialogo = dove.dialogo?.mapNotNull { it.elemento.nome }?.joinToString(" ")
         val perche = "Inviare, pagare, comprare, cancellare, pubblicare e chiamare vogliono sempre il tuo sì. Vale lo stesso per un pulsante che non si capisce."
         fun note(vararg n: String?) = n.filterNotNull().joinToString(". ").ifEmpty { null }
-        val senzaNome = "Non so cosa fa: guardalo tu nella schermata".takeIf { muto }
+        val senzaNome = if (!muto) null else if (senza) "Non so cosa fa: guardalo tu nella schermata" else "«$nome» da solo non dice cosa fa: guardalo tu nella schermata"
         return when (verbo) {
             Verbo.MANDA, Verbo.PUBBLICA -> Richiesta(
                 true, frase, verbo.tasto + if (chi != null && verbo == Verbo.MANDA) " a $chi" else "", testo ?: dialogo, chi?.takeIf { verbo == Verbo.MANDA }?.let { "a $it" }, null,
