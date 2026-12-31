@@ -259,6 +259,12 @@
     // «Gatto2024, ci vediamo dopo»): celle attaccate alla virgola o tutte nomi di campo conosciuti, o un valore con la
     // forma di una password in ogni riga.
     // Delle prime l'intestazione è `muta`: i valori sono già tutti letti, e «password» lì non annuncia la riga sotto.
+    // Dopo una premessa, con uno spazio a ogni virgola («credenziali: password, PIN, chiavi») è un elenco.
+    function dopoPremessa(s, i, riga) {
+      const k = premessa(riga);
+      const tab = k ? intestazioneCsv(s, i + k) : null;
+      return tab && tab.stretta ? tab : intestazioneCsv(s, i);
+    }
     function csv(s) {
       const tabelle = [];
       let i = 0;
