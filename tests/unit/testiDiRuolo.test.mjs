@@ -76,10 +76,36 @@ test('gli ambiti della verifica condividono livelli, critica e registrazione', (
 // stanno in tests/helpers/formule-vietate.mjs, e ogni superficie le prende da lì.
 test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', () => {
   assert.ok(SPIE_DEL_RUOLO.length > 5);
-  for (const scope of ['pieno', 'chiusura', 'riallineamento']) {
-    const t = readRoleInstructions('verifier', { scope });
-    assert.deepEqual(spieNelTesto(t), [], `ambito ${scope}: frase da riscrivere (spie di tests/helpers/formule-vietate.mjs)`);
+  for (const opzioni of [{ scope: 'pieno' }, { scope: 'pieno', ripresa: true }, { scope: 'riallineamento' }]) {
+    const t = readRoleInstructions('verifier', opzioni);
+    assert.deepEqual(spieNelTesto(t), [], `${JSON.stringify(opzioni)}: frase da riscrivere (spie di tests/helpers/formule-vietate.mjs)`);
   }
+});
+
+// #1203: dopo la risposta dell'owner riparte il ruolo che si era fermato, col pezzo condiviso.
+test('chi riprende riceve il suo ruolo intero più il pezzo della ripresa, e la strada di prima non c\'è più', async () => {
+  const { FIXER_CASE_FILE } = await import('../../scripts/lib/dispatch-payload.mjs');
+  const pezzo = '# Stai riprendendo un lavoro fermo';
+  for (const [ruolo, opzioni, titolo] of [['new-work', {}, 'risolvi un feedback, intero'], ['verifier', { scope: 'pieno' }, 'verifier'],
+    ['fixer', { caso: 'riallineamento' }, 'stai facendo un rebase'], ['fixer', { caso: 'correzione' }, 'correggi i rilievi rimasti aperti']]) {
+    const con = readRoleInstructions(ruolo, { ...opzioni, ripresa: true });
+    assert.equal(con.split(pezzo).length, 2, `${ruolo} ${JSON.stringify(opzioni)}`);
+    assert.ok(con.slice(0, 200).includes(titolo), `${ruolo}: il suo ruolo viene per primo`);
+    assert.ok(!readRoleInstructions(ruolo, opzioni).includes(pezzo), `${ruolo} senza ripresa`);
+  }
+  assert.ok(!readRoleInstructions('secaudit', { ripresa: true }).includes(pezzo));
+  assert.ok(!Object.hasOwn(FIXER_CASE_FILE, 'ripresa'));
+  const vecchi = /giroStretto|verifier-chiusura|resolver-ripresa/;
+  assert.deepEqual(readdirSync(RUOLI).filter((n) => vecchi.test(n)), []);
+  const nominano = [];
+  const cerca = (d) => {
+    for (const v of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, v.name);
+      if (v.isDirectory()) { if (v.name !== 'node_modules') cerca(p); } else if (/\.(m?js|cjs|md|html|json)$/.test(v.name) && vecchi.test(readFileSync(p, 'utf8'))) nominano.push(p);
+    }
+  };
+  for (const d of ['scripts', 'src', 'routines', 'docs', 'patterns', '.claude/agents']) cerca(join(ROOT, d));
+  assert.deepEqual(nominano, []);
 });
 
 // Documenti e commenti dei file di prova vanno a capo negli stessi punti: una frase presa in un posto è presa nell'altro.
