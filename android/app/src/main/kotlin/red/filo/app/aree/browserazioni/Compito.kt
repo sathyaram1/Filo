@@ -240,7 +240,7 @@ internal class Compito(
 
     suspend fun lavora() {
         confini.haDetto(richiesta.parole)
-        if (richiesta.puliti) confini.haCapito(richiesta.compito) else confini.haLetto(Confini.PRIMA, richiesta.compito)
+        senti(richiesta.compito, richiesta.puliti)
         parti()
         storia += Messaggio.DellUtente("Oggi è ${LocalDate.now()}. L'utente ha scritto: «${richiesta.parole}»\nCosa fare: ${richiesta.compito}\nQuesta è la pagina.\n${leggi()}")
         while (true) {
