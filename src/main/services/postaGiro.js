@@ -416,5 +416,11 @@ function spegni() {
 
 const stato = () => ({ coda: coda ? coda.stato() : null, cercando: !!cercando, guasto });
 
-module.exports = { imposta, avvia, controlla, giro, vecchie, riprova, spegni, stato, casellaUrl: async () => ((await trovaCasella()) || {}).url || '', finito: async () => { while (cercando) await cercando; if (coda) await coda.finito(); return stato(); }, _dip };
+async function inBreve() {
+  const voci = await Archivio.voci();
+  const prima = voci.map((v) => v.data).filter((d) => /^\d{4}-\d{2}-\d{2}/.test(String(d))).sort()[0];
+  return { lette: voci.length, dal: prima ? prima.slice(0, 10).split('-').reverse().join('/') : '' };
+}
+
+module.exports = { imposta, avvia, controlla, giro, vecchie, riprova, spegni, stato, inBreve, casellaUrl: async () => ((await trovaCasella()) || {}).url || '', finito: async () => { while (cercando) await cercando; if (coda) await coda.finito(); return stato(); }, _dip };
 globalThis.SN_POSTA_GIRO_MAIN = module.exports;
