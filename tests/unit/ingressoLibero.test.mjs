@@ -57,9 +57,11 @@ test('chiave rifiutata: il posto liberato si richiede, l\'accesso sospeso si dic
     assert.deepEqual(I.dopoRifiuto(s), { azione: 'riscatta' }, JSON.stringify(s));
   }
   for (const posto of ['si', 'no']) assert.deepEqual(I.dopoRifiuto({ posto, disabled: true }), { azione: 'fermo' });
-  // Il posto c'è e la chiave è quella consegnata, o il server non sa dire: niente posti chiesti a caso.
-  for (const s of [{ posto: 'si', hasWallet: true }, { posto: 'no', configured: false }, {}, null]) {
-    assert.deepEqual(I.dopoRifiuto(s), { azione: 'niente' }, JSON.stringify(s));
+  // Il posto c'è e la chiave risulta consegnata: quella buona si è persa per strada (#3460.1).
+  assert.deepEqual(I.dopoRifiuto({ posto: 'si', hasWallet: true }), { azione: 'ritira' });
+  // Il server non sa dire: niente posti chiesti a caso.
+  for (const s of [{ posto: 'no', configured: false }, {}, null]) {
+    assert.deepEqual(I.dopoRifiuto(s), { azione: 'ritenta' }, JSON.stringify(s));
   }
   assert.deepEqual(I.dopoRiscatto({ status: 'disabled' }), { azione: 'fermo' });
 });
