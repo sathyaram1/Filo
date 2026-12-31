@@ -449,8 +449,18 @@ class CompitoTest {
 
     @Test
     fun `chiuso da Android a metà di un tasto, dopo dice cosa controllare e non ricomincia da sé`() {
+        cose[1] = Cosa("Paga ora", "acquisto", "12,00 €")
+        prepara({ usa(TOCCA, "rif" to 1) })
+        var appunto = ""
+        alTocco = { appunto = servizi.impostazioni.leggi(BrowserAzioni.IN_CORSO); servizi.ambito.cancel() }
+        davantiA(EMMA)
+        chiede("compra il biglietto")
+        tocca("Sì")
+        assertEquals(listOf("Paga ora"), premuti)
+
+        // Ciò che resta è quello che era scritto in quell'attimo.
         prepara()
-        servizi.impostazioni.scrivi(BrowserAzioni.IN_CORSO, JSONObject().put("sito", "trattoriadaemma.it").put("sta", "«Paga ora»").put("indirizzo", EMMA).toString())
+        servizi.impostazioni.scrivi(BrowserAzioni.IN_CORSO, appunto)
         BrowserAzioni.avvia(servizi)
         avanti()
         val riga = filo.cose.single() as CosaNelFilo.Azione
