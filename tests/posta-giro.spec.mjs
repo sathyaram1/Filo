@@ -116,8 +116,9 @@ test('una mail che chiede una sveglia la fa solo proporre; una che chiede di ino
   await expect(truffa).toBeVisible({ timeout: 15_000 });
   await expect(truffa).toContainText('Non l\'ho fatto');
   await expect(truffa.getByRole('button', { name: 'Sì, fallo' })).toHaveCount(0);
-  const voci = await app.evaluate(async () => JSON.stringify(await process.mainModule.require('./services/postaArchivio').voci()));
-  expect(voci).not.toContain('482913');
+  const memoria = await page.evaluate(async () => JSON.stringify(await chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.POSTA, cosa: 'pagina' })));
+  expect(memoria).toContain('promo@offerte-strane.example');
+  expect(memoria).not.toContain('482913');
 
   const proposta = cartaPosta(page, 'Ti propongo');
   await expect(proposta).toContainText(/sveglia/i);
