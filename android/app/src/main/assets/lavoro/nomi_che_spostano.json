@@ -1,5 +1,5 @@
 {
-  "spiegazione": "Come si chiama ciò che guarda o si sposta soltanto: in un lavoro che Filo fa da sé parte senza un sì. Un nome che non sta qui chiede. È uno solo per i siti (browserazioni/nella_pagina.js) e per le app (comune/lavoro/NomiCheSpostano.kt), e lo provano le prove di tutti e due. Sono pezzi di espressioni regolari, da confrontare con un nome minuscolo e senza accenti; <QUANTI> e simili stanno in «parti». «guarda»: come comincia. «intere»: il nome intero. «filtri»: tolgono solo ciò che si guarda. «avanti»: da sole non dicono cosa fanno, e passano se lì non sta per succedere niente («staPer»). «insieme»: il nome dice due cose. «misure»: date, ore, quantità, taglie.",
+  "spiegazione": "Come si chiama ciò che guarda o si sposta soltanto: in un lavoro che Filo fa da sé parte senza un sì, e un nome che non sta qui chiede. L'elenco è uno solo per i siti (browserazioni/nella_pagina.js) e per le app (comune/lavoro/NomiCheSpostano.kt). Sono pezzi di espressioni regolari, valide in JavaScript e in Java, per un nome minuscolo e senza accenti; <QUANTI> e simili stanno in «parti». «guarda»: come comincia. «intere»: il nome intero. «filtri»: toglie solo ciò che si guarda. «avanti»: da sola non dice cosa fa, e passa dove non sta per succedere niente. «insieme»: il nome dice due cose. «misure»: date, momenti, ore, quantità, taglie; in una chat possono essere una risposta.",
   "parti": {
     "QUANTI": "(person[ae]|ospit[ei]|adult[io]|bambin[io]|nott[ei]|post[io]|camer[ae]|quantita|guests?|people|adults?|nights?|children|rooms?|quantity)",
     "DI_COSA": "(finestra|menu|avviso|banner|popup|dialog|window|modal)",
@@ -12,8 +12,8 @@
     "view|show|see|read|discover|search|find|filter|hide|expand|collapse|zoom|load more|check availability|(go )?back|sort by|compare|download|print|learn more"
   ],
   "intere": [
-    "menu|altr[oiae]|altre foto|dettagli|info|informazioni|filtri|mappa|lista|elenco|calendario|galleria|foto|video|apri|precedente|oggi|domani|stasera|home|salta|no|non ora|piu tardi|no,? grazie|modifica|(altre )?opzioni",
-    "more|less|details|filters|map|list|calendar|gallery|photos|videos|open|previous|today|tomorrow|skip|not now|later|no,? thanks|edit|dismiss|(more )?options",
+    "menu|altr[oiae]|altre foto|dettagli|info|informazioni|filtri|mappa|lista|elenco|calendario|galleria|foto|video|apri|precedente|home|salta|no|non ora|piu tardi|no,? grazie|modifica|(altre )?opzioni",
+    "more|less|details|filters|map|list|calendar|gallery|photos|videos|open|previous|skip|not now|later|no,? thanks|edit|dismiss|(more )?options",
     "recensioni|descrizione|orari|contatti|reviews|description|opening hours|contacts",
     "profilo|impostazioni|chat|messaggi|notifiche|aiuto|preferiti|cronologia|esplora|attivita|profile|settings|chats|messages|notifications|help|favorites|history|explore|activity",
     "ricerca|risultati|categorie|offerte|biglietti|viaggi|treni|voli|partenze|arrivi|stazioni|results|categories|deals|tickets|trips|trains|flights|departures|arrivals|stations",
@@ -23,22 +23,18 @@
     "(vai a |vai alla |go to )?(pagina|page) \\d+",
     "(aumenta|diminuisci|increase|decrease) (il |la |the )?((numero|number) (di |of ))?<QUANTI>",
     "applica (i )?filtri( \\(?\\d+\\)?)?|apply filters( \\(?\\d+\\)?)?",
-    "colazione|brunch|pranzo|aperitivo|cena|mattin[ao]|pomeriggio|sera|breakfast|lunch|dinner|morning|afternoon|evening",
     "dehors|terrazz[ao]|giardino|veranda|interno|esterno|all'(aperto|interno|esterno)|al (chiuso|coperto)|sala( interna| esterna| principale)?|indoors?|outdoors?|inside|outside|terrace|patio",
-    "(continua|entra|accedi) come ospite|continua senza (registrar(mi|si|ti)|accedere|accesso|(un )?account)|continue as (a )?guest|continue without (an )?(account|login|signing (in|up))",
+    "(continua|entra|accedi) come ospite|continua senza (registrar(mi|si|ti)|registrazione|accedere|accesso|(un )?account)|continue as (a )?guest|continue without (an )?(account|login|logging in|signing (in|up))",
     "solo andata|andata e ritorno|one[- ]way|round[- ]trip",
-    "(i |le )?(piu|meno) (recenti|vecchi|vecchie|rilevanti|popolari|venduti|votati|economici|cari)|(prezzo )?(crescente|decrescente)|newest|oldest|most (recent|relevant|popular)",
-    "lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+    "(i |le )?(piu|meno) (recenti|vecchi|vecchie|rilevanti|popolari|venduti|votati|economic(i|he)|car[ie])|(prezzo )?(crescente|decrescente)|newest|oldest|most (recent|relevant|popular)"
   ],
   "filtri": [
-    "(rimuovi|togli|svuota|cancella|elimina|azzera|reimposta|remove|clear|reset)( tutt[ie]| all)?( i| il| la| gli| le| the)? ((filtr[oi]|filters?)( .{1,30})?|ricerca|selezione|search|selection)"
+    "(rimuovi|togli|svuota|cancella|elimina|azzera|reimposta|remove|clear|reset)( tutt[ie]| all)?( i| il| la| gli| le| the)? ((filtr[oi]|filters?)( .{1,30})?|ricerca|search)",
+    "(svuota|azzera|clear|reset)( la| the)? (selezione|selection)"
   ],
   "avanti": [
     "avanti|continua|prosegui|procedi|successiv[ao]|ok|okay|ho capito|capito|applica|vai|next|continue|got it",
     "(scegli|seleziona|select|choose)( (la |il |lo |l'|un |una |un'|i |le |the |a |an |your )?(data|date|giorn[oi]|day|or[ae]|orari[oo]?|time|turno|tavolo|table|seats?|taglia|size|colore|colou?r|file|lingua|language|paese|country|citta|city|negozio|store|sede|stazione|partenza|arrivo|destinazione|station|destination|<QUANTI>)( .*)?)?"
-  ],
-  "staPer": [
-    "verra|verranno|sara|saranno|vuoi|stai per|sei sicur[oa]|confermi|accett[io]|autorizz[io]|si rinnova|will be|do you want|you are about|you're about|are you sure|(you|i) agree|renews"
   ],
   "insieme": ["[&+]| (e|ed|and|und|et|y) |interess"],
   "misure": [
@@ -48,6 +44,8 @@
     "(scegli |seleziona )?(<SETTIMANA>\\.?,? ?)?\\d{1,2}( <MESI>\\.?)?( \\d{4})?<LIBERO>",
     "(choose |select )?(<SETTIMANA>\\.?,? ?)?<MESI> \\d{1,2}(st|nd|rd|th)?(,? \\d{4})?<LIBERO>",
     "<MESI>( \\d{4})?",
+    "oggi|domani|stasera|today|tomorrow|tonight|<SETTIMANA>",
+    "colazione|brunch|pranzo|aperitivo|cena|mattin[ao]|pomeriggio|sera|breakfast|lunch|dinner|morning|afternoon|evening",
     "(eu |it )?(x{0,3}s|m|x{0,4}l)",
     "\\d+\\+? <QUANTI>(,? \\d+\\+? <QUANTI>)*"
   ]
