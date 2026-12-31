@@ -59,6 +59,29 @@ async function azionePosta(action, { sender }) {
   return { executed: out.ok === true, kept: type === 'POSTA_BOZZA' && out.ok === true, output: out };
 }
 
+// La memoria del giro in sottofondo (#535): non apre la scheda, e risponde anche a giro spento.
+const MAX_FONTI = 60;
+async function azioneMemoria(action) {
+  const Archivio = require('../postaArchivio');
+  const query = String(action.query ?? '').trim();
+  const [voci, nonLette] = await Promise.all([Archivio.voci(), Archivio.nonLette()]);
+  const g = require('../postaGiro').stato();
+  const output = {
+    ok: true, memoria: true, query, totale: voci.length, nonLette: nonLette.length,
+    inCorso: g.cercando || !!(g.coda && !g.coda.finito), testo: globalThis.SN_POSTA_MEMORIA.sezioneChat(voci, { domanda: query }),
+  };
+  // Solo se tutte le mail in vista sono di fidati la lettura è di un fidato.
+  const inVista = [...globalThis.SN_POSTA_MEMORIA.cerca(voci, query), ...voci.slice(0, MAX_FONTI)];
+  if (voci.length) output.fonte = voci.length > MAX_FONTI ? SCONOSCIUTA : F().peggiore(inVista.map((v) => v.fonte || SCONOSCIUTA));
+  return { executed: true, kept: false, output };
+}
+const SCONOSCIUTA = Object.freeze({ classe: 5, campo: 'posta', chiave: 'posta:?', motivo: 'ho letto la memoria della posta' });
+
+async function azioneVecchie() {
+  const r = await require('../postaGiro').vecchie();
+  return { executed: r.ok, kept: r.ok, output: r.ok ? { ok: true, finite: !!r.finite } : { ok: false, errore: 'giro', dettaglio: r.error } };
+}
+
 async function azioneElencaFidati(action) {
   const v = await Fiducia.vista();
   return { executed: true, kept: false, output: { ok: true, mittenti: v.mittenti, siti: v.siti } };
