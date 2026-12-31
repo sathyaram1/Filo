@@ -930,6 +930,7 @@ module.exports = {
   setAssistantCwd,
   cartellaDelComando,
   displayCwd,
+  cartellaMostrata,
   pendingConfirmKey,
   recordPendingConfirm,
   consumePendingConfirm,
