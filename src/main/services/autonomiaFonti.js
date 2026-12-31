@@ -234,7 +234,7 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
   const costoDi = (c) => A.costoReale({ costo: c, difesa: ing.difesa, campo: ing.campo, manopole: aut.manopole }) ?? 0;
   const costo = costoDi(ing.costo);
   const fonti = fontiDelCompito(sender, contesto, fontiLette, assistente);
-  const statoPer = (c) => A.stato({ fonti: A.fontiPerCosto(fonti, c), livello, spostamenti: aut.fonti, manopole: aut.manopole });
+  const statoPer = (c, lette = fonti) => A.stato({ fonti: A.fontiPerCosto(lette, c), livello, spostamenti: aut.fonti, manopole: aut.manopole });
   const st = statoPer(costo);
   const ingressi = {
     livello, stato: st.stato, costo: ing.costo, campo: ing.campo, manopole: aut.manopole,
