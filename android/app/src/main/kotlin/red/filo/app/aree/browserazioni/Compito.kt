@@ -504,7 +504,7 @@ internal class Compito(
                     return Risultato("Premuto.", leggi())
                 }
                 is Esito.Cambiata -> cambiata = true
-                is Esito.No -> return no("Non premuto: ${esito.frase}.", leggi())
+                is Esito.No -> return no("Non premuto.\n${dato(esito.frase)}", leggi())
                 Esito.Riservato -> return no("È riservato all'utente: usa $TOCCA_A_LUI.")
             }
         }
