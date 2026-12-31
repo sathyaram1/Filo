@@ -377,6 +377,8 @@ async function main() {
   const oreDallUltima = pubblicataIl ? (Date.now() - Date.parse(pubblicataIl)) / 3.6e6 : NaN;
   const commitDopoTag = tag ? soloCodice(tag, 'HEAD') : 0;
   const verdeDopoTag = verdePiuNuovoDelTag(verde, tagSha, eAntenato);
+  // Un verde vecchio trovato non basta a dire che dopo il tag non ce n'è, se i lavori di una corsa più nuova non si sono letti.
+  const nonLette = erroreApi || (verdeDopoTag ? '' : erroreLavori);
   const stabile = process.argv.includes('--stabile');
   const soloUrgenti = process.env.SOLO_URGENTI === 'true';
   // La minor dovuta esce da qualunque corsa del lunedì, anche dalla riserva o da quella di una priorità 3 già uscita.
