@@ -159,6 +159,7 @@ class ScriviNellaFila {
     if (!this.attivo) return;
     this.attivo = false;
     this.confermati = this.battuti;
+    this._manda('scrivi:lascia', {});
     const altra = this._fila() === this.win.webContents ? null : this.win.webContents;
     if (altra) this._manda('scrivi:bozza', { testo: this.testo, daFuori: this.daFuori }, altra);
   }
