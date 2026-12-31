@@ -8,6 +8,7 @@ import red.filo.app.aree.aggiornamenti.Aggiornamenti
 import red.filo.app.aree.aggiornamenti.UsciteDiRiserva
 import red.filo.app.aree.file.File
 import red.filo.app.aree.mani.Mani
+import red.filo.app.aree.usaleapp.UsaLeApp
 import red.filo.app.comune.Area
 
 /** Le aree che l'edizione per il Play Store non ha: lì al posto di questa cartella entra `src/soloPlay`. */
