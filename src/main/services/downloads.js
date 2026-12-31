@@ -860,12 +860,14 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   const origine = rifatto && rifatto.origine;
   const eraPagina = origine ? require('./riprovaConPagina').eraPagina(origine) : null;
   const paginaInvece = !!origine && require('./riprovaConPagina').paginaAlPosto({
-    tipo: item.getMimeType(), disposizione: item.getContentDisposition(), eraPagina, puoPresentarla: !!origine._pagina,
+    tipo: item.getMimeType(), disposizione: item.getContentDisposition(), eraPagina, puoPresentarla: PrimoClic.qualcosaDaPresentare(origine._presentata),
   });
-  const filename = safeName((paginaInvece && origine.filename) || item.getFilename() || (function () {
+  const arrivato = item.getFilename() || (function () {
     try { return decodeURIComponent(new URL(item.getURL()).pathname.split('/').pop() || ''); }
     catch (_) { return ''; }
-  })() || 'download');
+  })();
+  const filename = safeName((paginaInvece && nomeChiesto(origine))
+    || PrimoClic.nomeDelRifatto(nomeChiesto(origine), arrivato, { dalSito: PrimoClic.nomeDettoDalSito(item.getContentDisposition()) }) || 'download');
   const id = ripresa ? ripresa.id : uuid();
   const { sito, incerto } = sitoDi(primo, webContents);
   let servito = '';
