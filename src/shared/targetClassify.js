@@ -298,8 +298,13 @@
     for (const [k, elenco] of Object.entries(PAROLE_TITOLI)) if (finisceCon(titolo, elenco)) return k;
     const ruolo = compatto(t.role);
     for (const [k, insieme] of Object.entries(RUOLI_FONDO)) if (insieme.has(ruolo)) return k;
-    const url = minuscolo(t.url);
-    for (const [k, elenco] of Object.entries(URL_PAVIMENTO)) if (url && elenco.some((u) => url.includes(u))) return k;
+    const url = minuscolo(t.url).trim();
+    // Una pagina del browser si riconosce dall'inizio: cercarne l'indirizzo in un motore non è esserci.
+    for (const [k, elenco] of Object.entries(URL_PAVIMENTO)) if (url && elenco.some((u) => (k === 'password' ? url.startsWith(u) : url.includes(u)))) return k;
+    if (!url && eBrowser(t.app)) {
+      const pagine = titoliPagina(t.window);
+      for (const [k, elenco] of Object.entries(PAROLE_PAGINA)) if (pagine.some((p) => elenco.includes(p))) return k;
+    }
     const nome = parole(t.name);
     if ((!NON_CAMPO.has(ruolo) && contiene(nome, PAROLE_PAGAMENTO)) || valoreDiPagamento(t.value)) return 'pagamento';
     if (contiene(nome, PAROLE_CAPTCHA) || contiene(parole(t.dialogText), PAROLE_CAPTCHA) || contiene(titolo, PAROLE_CAPTCHA)) return 'captcha';
