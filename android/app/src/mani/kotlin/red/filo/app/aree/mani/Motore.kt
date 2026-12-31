@@ -649,7 +649,7 @@ class Motore internal constructor(
 
         override suspend fun apri(pacchetto: String): Risposta {
             var partito: Risposta? = null
-            val risposta = intera { vivo ->
+            val risposta = intera({ partito }) { vivo ->
                 partito ?: sbloccata {
                     ancora(vivo)
                     entra(pacchetto, vivo)
