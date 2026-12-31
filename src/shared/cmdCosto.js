@@ -556,6 +556,7 @@
   }
   function speditiDalTesto(cmd, c) {
     const out = [];
+    let ingresso = false;
     for (const riga of righeDi(cmd, c)) {
       const tappe = riga.split(/\|(?!\|)/);
       tappe.forEach((t, i) => {
