@@ -133,11 +133,15 @@
     prober: 'Esplorazione',
     idle: 'Fermo',
     off: 'Routine spente',
+    // Le chiavi `ruolo/motivo` (SN_FEEDBACK_STATS.mestiereDi): il rebase dopo un conflitto non è una correzione (#532).
+    'fixer/riallineamento': 'Riallineamento',
+    'verifier/riallineamento': 'Verifica del riallineamento',
   };
-  /** Il nome di un ruolo per l'owner; '' se manca. PURA. */
+  /** Il nome di un ruolo per l'owner; '' se manca. Un motivo sconosciuto non cancella il mestiere. PURA. */
   function etichettaRuolo(role) {
     var r = String(role == null ? '' : role).trim();
-    return Object.prototype.hasOwnProperty.call(RUOLI, r) ? RUOLI[r] : r;
+    var nota = [r, r.split('/')[0]].filter(function (k) { return Object.prototype.hasOwnProperty.call(RUOLI, k); })[0];
+    return nota ? RUOLI[nota] : r;
   }
 
   // Chi ha chiesto la fusione: la superficie esiste per SEPARARE chi chiede da chi approva.
