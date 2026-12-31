@@ -133,6 +133,14 @@ function ricordaGiro(chat, ts, { messaggi, testo, reasoningDetails, azioni, segu
   while (giri.size > MAX_ESITI) giri.delete(giri.keys().next().value);
 }
 
+// Un ricordo fermato dal guardiano (#4500): alla domanda dopo il modello sa solo che non è stato salvato, mai cosa diceva.
+const ricordiFermi = new Map();
+function segnaRicordoFermo(chat, mossa) {
+  if (!chat) return;
+  if (require('../shim/storage').inIncognito()) chatIncognito.add(chat);
+  ricordiFermi.set(chat, [...(ricordiFermi.get(chat) || []), globalThis.SN_RIGHE_ATTIVITA.fraseRicordoFermo(mossa)]);
+}
+
 // Le righe di memoria e del diario cancellate per sempre (#3267, #1563.2), solo in memoria: le copie da ripulire vivono quanto Filo aperto, e il
 // turno in corso o la storia di una scheda possono riportarle dopo la cancellazione. `componi` le toglie a ogni richiesta.
 const righeCancellate = new Set();
