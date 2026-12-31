@@ -21,7 +21,6 @@ function mappaDi(ses, crea = false) {
 // Da services/cookies.js, l'unico ascolto delle intestazioni in partenza.
 function partita(ses, details, intestazioni) {
   if (!ses || !details || !TIPI.has(details.resourceType) || !/^https?:/i.test(details.url || '')) return;
-  mettiProvenienza(ses, details, intestazioni);
   const nome = Object.keys(intestazioni || {}).find((k) => k.toLowerCase() === 'referer');
   const m = mappaDi(ses, true);
   const k = chiave(details.url);
