@@ -58,7 +58,7 @@
 
     // Le righe d'altro di seguito dopo cui una tabella è finita comunque: due titoli e una nota ci stanno.
     const MAX_ALTRE = 3;
-    const PUNTI_IN_FONDO = /[.,;:!?…]+$/;
+    const PUNTI_IN_FONDO = /[.,;:!?…'"»)]+$/;
     const conLaForma = (v) => v.split(/\s+/).some((w) => /[\p{L}\p{N}]/u.test(w) && !senzaForma(w));
     const dallaSegreta = (celle, tab) => Math.min(tab.colonne[0].i, celle.length - 1);
     // Una frase: uno spazio dopo ogni virgola, salvo quella di un numero («alle 15,30, grazie») o in fondo alla riga.
