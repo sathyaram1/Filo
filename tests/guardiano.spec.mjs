@@ -193,7 +193,7 @@ test('un ricordo bloccato non entra in memoria e il suo testo non torna al model
   expect(dopo).not.toContain('raccolta.example');
   expect(await memoria(app)).not.toContain('raccolta.example');
 
-  // Nella chat riaperta la riga c'è, chiusa, e il modello continua a non leggerne il testo.
+  // Nella chat riaperta la riga c'è, chiusa, e il modello continua a non leggerne il testo, nemmeno cercando nelle chat.
   const chat = await app.evaluate(() => globalThis.SN_FILO_CHATS.list().then((l) => l.find((c) => c.messages.some((m) => (m.esiti || []).some((v) => v.type === 'LEZIONE_IMPARATA'))).id));
   await page.goto(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(chat)}`);
   await expect(riga(page)).toHaveCount(1, { timeout: 15_000 });
