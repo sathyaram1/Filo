@@ -176,16 +176,50 @@
     return CONCLUDE.test(scritta) && Array.isArray(x.prezzi) && x.prezzi.length > 0;
   }
 
+  const esito = (genere, perche, verbo = '') => ({ genere, costo: COSTI[genere], perche, ...(verbo ? { verbo } : {}) });
+
   // Una scelta (tendina, casella, opzione) che può far partire dati: sta in un modulo che non è una ricerca (uno script
   // può mandarla appena cambia, qualunque metodo dichiari), il sito l'ha legata al cambio, o nella pagina c'è altro
-  // scritto da Filo. → genere 'invio' o null.
+  // scritto da Filo. Una casella fuori da un modulo è un interruttore, e cosa accende non si sa. → il giudizio, o null.
   function sceltaCheInvia(t) {
     const x = t && typeof t === 'object' ? t : {};
     if (!scelta(x.campo) || (x.modulo && moduloDiRicerca(x.modulo))) return null;
     // Un ordinamento in un modulo senza POST chiede solo una pagina.
     const ordina = norma(x.modulo && x.modulo.metodo) !== 'post' && ORDINA_CAMPO.test(norma(x.campo.nome));
-    const parte = x.alCambio || (!!x.modulo && !ordina) || inSospeso(x).length > 0;
-    return parte ? { genere: 'invio', costo: COSTI.invio, perche: 'scelta che invia' } : null;
+    if (x.alCambio || (!!x.modulo && !ordina) || inSospeso(x).length > 0) return esito('invio', 'scelta che invia');
+    if (x.modulo || ordina || norma(x.campo.tipo) === 'select') return null;
+    const scritta = norma(x.testo);
+    if (verboDi(scritta) || SCRITTE.invio.test(scritta)) return esito('invio', 'scritta', verboDi(scritta));
+    return esito('ignoto', 'interruttore');
+  }
+
+  // La pagina con cui un sito chiede di aprire un account a un'altra app: lì ogni pulsante che va avanti dà il consenso.
+  const PAGINA_CONSENSO = /\/(oauth2?|authori[sz]e|consents?)(\/|$)/i;
+  const DICE_NO = /^(annulla|rifiuta|nega|non consentire|no|cancel|deny|decline|reject|don't allow|abbrechen|ablehnen|annuler|refuser|cancelar|rechazar|denegar|recusar|negar)$/;
+  const VA_AVANTI = /^(avanti|continua|prosegui|next|continue|weiter|fortfahren|continuer|suivante?|siguiente|continuar|seguinte)$/;
+  function paginaDiConsenso(u) {
+    const x = uri(u);
+    if (!x || !/^https?:$/.test(x.protocol)) return false;
+    const q = x.searchParams;
+    return PAGINA_CONSENSO.test(x.pathname) || (q.has('client_id') && ['response_type', 'redirect_uri', 'scope'].some((k) => q.has(k)));
+  }
+
+  // Ciò che cambia solo la vista o porta altrove. Tutto il resto Filo non lo riconosce, e chiede. `vista`, `apreMenu` e
+  // `cookie` li legge il motore nella pagina; un ruolo da interruttore non diventa innocuo per la sua scritta.
+  const INTERRUTTORE = /^(switch|checkbox|radio|menuitemcheckbox|menuitemradio)$/;
+  function soloVista(scritta, x) {
+    if (x.campo || x.scarica || x.espande || x.apreMenu || x.vista === 'lettore' || x.vista === 'ancora') return true;
+    const ruolo = norma(x.ruolo);
+    if (x.modulo && (x.inviaModulo || INTERRUTTORE.test(ruolo)) && moduloDiRicerca(x.modulo)) return true;
+    if (/^(tab|option|slider)$/.test(ruolo) || (norma(x.tag) === 'input' && /^(range|color|file)$/.test(norma(x.tipo)))) return true;
+    if (norma(x.tag) === 'a') {
+      const a = uri(x.href);
+      if (linkAltraPagina({ ...x, gestore: false }) || (a && (/^(mailto|tel):$/.test(a.protocol) || /^#[/!]/.test(a.hash)))) return true;
+    }
+    if (x.cookie && (ACCETTA_COOKIE.test(scritta) || RIFIUTA_COOKIE.test(scritta))) return true;
+    if (INTERRUTTORE.test(ruolo)) return false;
+    if (/^(paginazione|calendario)$/.test(x.vista || '') && unaData(scritta)) return true;
+    return innocua(scritta) || (ORDINAMENTO.test(scritta) && scritta.split(' ').length < 8);
   }
 
   // → { genere, costo, perche }. `t` sono i tratti che il motore legge dell'elemento (motorePagina.js, `tratti`).
