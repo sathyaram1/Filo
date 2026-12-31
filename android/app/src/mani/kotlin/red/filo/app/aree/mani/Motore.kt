@@ -438,7 +438,7 @@ class Motore internal constructor(
             val scelta = giudizio.scelta ?: chiedi<Scelta>(Stato.AppNuova(nome, pacchetto), vivo)?.also { portiere.scegli(pacchetto, it); ammesse += pacchetto }
                 ?: rifiuta("Non apro $nome, per ora")
             if (scelta == Scelta.MAI) vietata(portiere.perche(pacchetto), Esito.APP_VIETATA, pacchetto.takeIf { !giudizio.fissa })
-            if (guidato != null && pacchetto != guidato?.prima && pacchetto !in ammesse) {
+            if (guidato?.nominata(pacchetto) == false && pacchetto !in ammesse) {
                 chiedi<Any>(Stato.AltraApp(nome), vivo) ?: throw Bloccata(Risposta(Esito.RIFIUTATO, "Per questo lavoro l'utente non vuole che si usi $nome"))
                 ammesse += pacchetto
             }
