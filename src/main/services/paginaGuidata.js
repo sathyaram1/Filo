@@ -5,7 +5,7 @@
 function paginaGuidata() {
   'use strict';
 
-  const VERSIONE = 5;
+  const VERSIONE = 6;
   if (window.__filoPagina && window.__filoPagina.versione === VERSIONE) return;
 
   const BLOCCHI = new Set(['block', 'flex', 'grid', 'list-item', 'table', 'table-row', 'table-caption', 'flow-root',
