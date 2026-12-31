@@ -1953,6 +1953,8 @@
     ritardoAnteprimaSchede,
     AGGIORNAMENTI_ORE,
     oreControlloAggiornamenti,
+    SCRIVI_FILA_MODI,
+    scriviNellaFila,
     CTRL_TAB_MODI,
     CTRL_TAB_LIMITI,
     POSTA_LIMITI,
