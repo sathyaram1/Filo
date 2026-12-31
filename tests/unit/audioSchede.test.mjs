@@ -29,6 +29,7 @@ function scheda({ url = 'https://www.youtube.com/watch', uscite = [], win = {} }
   const w = { isDestroyed: () => false, _filoTabs: { tabs: [tab], setMuted: (_i, si) => { tab.muted = si; } }, ...win };
   Object.assign(porte, { 'filo:volume-lettore': Schede.lettore, 'filo:volume-uscite': Schede.apreUscite, 'filo:volume-fatto': Schede.fatto });
   Schede._perProve.usaFinestre(() => [w]);
+  Schede._perProve.usaRilettura(async () => {});
   const origine = new URL(url).origin;
   const cerca = { n: 0 };
   const pagina = Object.assign(new EventTarget(), {
