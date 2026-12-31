@@ -1521,6 +1521,8 @@
   // Ctrl+Tab (#2376): un modo sconosciuto prende quello di serie, l'attesa dell'elenco sta fra 0 e 2 s.
   const CTRL_TAB_MODI = Object.freeze(['recenti', 'barra', 'spento']);
   const CTRL_TAB_LIMITI = Object.freeze({ elencoMs: Object.freeze([0, 2000]) });
+  // Oltre dieci mail insieme il fornitore risponde «troppe richieste» (#535).
+  const POSTA_LIMITI = Object.freeze({ parallelo: Object.freeze([1, 10]) });
   function ctrlTab(v) {
     const o = v && typeof v === 'object' ? v : {};
     const modo = CTRL_TAB_MODI.includes(o.modo) ? o.modo : DEFAULT_SETTINGS.ctrlTab.modo;
