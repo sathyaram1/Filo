@@ -284,6 +284,7 @@ require(path.join(SHARED, 'pageRestyle.js'));
 require(path.join(SHARED, 'osservaScheda.js'));  // #2876 — la scheda osservata: righe nuove, orologi, cornice (logica pura)
 require(path.join(SHARED, 'osservaChat.js'));  // #2984 — le app di messaggi osservate chat per chat (logica pura)
 require(path.join(SHARED, 'zoomPagina.js'));  // zoom della pagina: passo, limiti, livello↔percentuale (una regola sola per tasti e chat)
+require(path.join(SHARED, 'pagineFilo.js'));  // i nomi delle pagine di Filo per host: prima di cambi.js
 require(path.join(SHARED, 'cambi.js'));  // #867 — i cambi di stato come eventi del filo: frasi, confronto, annullo (logica pura)
 require(path.join(SHARED, 'impostazioniGestioneModelli.js'));  // #2249 — le voci di Impostazioni predefinite: prima di chi le raccoglie
 require(path.join(SHARED, 'versioniRitirate.js'));  // #2120 — le versioni ritirate: numeri, controlli e voce per la chat dell'owner

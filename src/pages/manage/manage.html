@@ -30,6 +30,8 @@
   <!-- Toglie le email dal titolo di ripiego (feedback.js, fallbackName). -->
   <script src="filo://shared/pathsSafety.js"></script>
   <script src="filo://shared/feedback.js"></script>
+  <script src="filo://shared/pagineFilo.js"></script>
+  <script src="filo://shared/origineSegnalazione.js"></script>
   <!-- Le caselle di risposta allegano: senza chi cifra ogni allegato si rifiuta (#1337). -->
   <script src="filo://shared/feedbackPublicKey.js"></script>
   <script src="filo://shared/feedbackCrypto.js"></script>
@@ -1264,6 +1266,16 @@
       font-weight: 600;
     }
     .mg-sender-link:hover { text-decoration: underline; }
+    /* La pagina di partenza: una riga che non va mai a capo. Stringendosi cede prima il percorso, poi il sito, e il sito
+       dalla testa (rtl): la sua fine è il posto vero. */
+    .mg-origine {
+      display: flex; width: fit-content; max-width: 100%; margin-top: 2px;
+      text-decoration: none; white-space: nowrap;
+    }
+    a.mg-origine:hover { text-decoration: underline; }
+    .mg-origine > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .mg-origine-sito { flex: 0 1 auto; direction: rtl; color: var(--sn-fg); }
+    .mg-origine-percorso { flex: 0 9999 auto; color: var(--sn-muted); }
     /* Le cinque forme in fila — triangolo, cerchi, rombo, pentagono, quadrato — stanno sempre nello stesso ordine.
        Un livello senza parere resta al suo posto, grigio: la fila ha sempre la stessa lunghezza e un buco si vede. */
     .mg-livelli-row {

@@ -26,6 +26,18 @@
     // da sé quando arrivano, non a ogni ridisegno dopo che l'owner l'ha chiuso.
     let attesaDisegnata = null;
 
+    // La pagina da cui è partita (#3071). `target="_blank"` porta il clic dalla porta delle uscite: l'indirizzo l'ha
+    // scritto chi segnala, e niente lo contatta prima.
+    function origineHtml(fb) {
+      const o = MR.valueUnreadable(fb.url) ? null : window.SN_ORIGINE.origine(fb.url, fb.userAgent);
+      if (!o) return '';
+      const testo = [['sito', o.sito], ['percorso', o.percorso]].filter(([, t]) => t)
+        .map(([parte, t]) => `<span class="mg-origine-${parte}"><bdi>${esc(t)}</bdi></span>`).join('');
+      return o.href
+        ? `<a class="mg-origine" href="${esc(o.href)}" target="_blank" rel="noopener noreferrer" title="${esc(o.hover)}">${testo}</a>`
+        : `<div class="mg-origine" title="${esc(o.hover)}">${testo}</div>`;
+    }
+
     // ── Rendering pannello centrale ───────────────────────────────────────────
     // `opts.ridisegno` = questo non è l'owner che apre una segnalazione, è il
     // pannello che si ridipinge da solo (un aggiornamento arrivato da remoto).
@@ -78,7 +90,7 @@
       // Chi ha scritto, in chiaro (#443): l'identificativo grezzo diceva
       // "filo:chat" dove serviva leggere "Filo, per conto di un utente". Resta
       // ispezionabile passandoci sopra e nel pannello del mittente.
-      mgDetailHead.innerHTML = `Da <a class="mg-sender-link" id="senderLink" href="#" data-client="${esc(clientId)}" title="${esc(clientId)}">${esc(senderLabel(fb))}</a> il ${dateStr} <span id="mgSicurezzaTestata"></span><div class="mg-segno" id="mgSegnoTestata" hidden></div>`;
+      mgDetailHead.innerHTML = `Da <a class="mg-sender-link" id="senderLink" href="#" data-client="${esc(clientId)}" title="${esc(clientId)}">${esc(senderLabel(fb))}</a> il ${dateStr} <span id="mgSicurezzaTestata"></span>${origineHtml(fb)}<div class="mg-segno" id="mgSegnoTestata" hidden></div>`;
       document.getElementById('senderLink').addEventListener('click', (e) => {
         e.preventDefault();
         LIVELLI.openSidebarSender(senderKeyOf(fb));
