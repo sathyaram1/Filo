@@ -299,7 +299,11 @@ function charsetDi(tipo, buf) {
   let testa = buf.subarray(0, 65536).toString('latin1');
   const corpo = testa.search(/<body[\s>]/i);
   if (corpo > 0) testa = testa.slice(0, corpo);
-  m = /<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i.exec(testa) || /^\s*<\?xml[^>]+encoding\s*=\s*["']([\w.:-]+)/i.exec(testa);
+  for (const { attr } of tag(testa, 'meta')) {
+    m = /charset\s*=\s*["']?([\w.:-]+)/i.exec(attr);
+    if (m) return m[1];
+  }
+  m = /^\s*<\?xml[^>]+encoding\s*=\s*["']([\w.:-]+)/i.exec(testa);
   return m ? m[1] : 'utf-8';
 }
 
