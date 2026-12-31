@@ -500,6 +500,7 @@ a.sn-mac-voce-dove:focus-visible { outline: 2px solid var(--sn-accent); outline-
 }
 .sn-mac-intorno-riga { white-space: pre; }
 .sn-mac-intorno-riga[data-segno='piu'] { color: var(--sn-fg); }
+.sn-mac-voce-testo[data-segno='meno'],
 .sn-mac-intorno-riga[data-segno='meno'] { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--sn-muted) 60%, transparent); }
 .sn-mac-intorno-riga.is-voce {
   color: var(--sn-fg);
