@@ -350,10 +350,10 @@ export function statoDelGiro(state, branch, { request, sha, pratica = null, rich
 }
 
 /** Il compito del giro dallo stato del ramo: la richiesta, e se è la voce dell'owner, dalla pratica registrata. PURA. */
-export function compitoDelGiro(entry, { branch, recipe, scope, server = null }) {
+export function compitoDelGiro(entry, { branch, recipe, server = null }) {
   return buildVerifierBrief({
     request: entry.request, branch, recipe, history: historyFromRounds(entry.rounds),
-    scope, perimetro: entry.chiusura, server, fidata: richiestaDellOwner(entry),
+    server, fidata: richiestaDellOwner(entry),
   });
 }
 
