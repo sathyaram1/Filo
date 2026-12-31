@@ -502,7 +502,7 @@
         : voce ? { togli: 'Voce nascosta', rimetti: 'Voce rimessa in vista', aggiungi: 'Voce rimessa in vista', sposta: 'Voce spostata' }
           : { togli: 'Carta tolta', rimetti: 'Carta rimessa', aggiungi: 'Carta rimessa', sposta: 'Carta spostata' })[op];
       if (op === 'ripristina') return { text: 'Carte della home alla disposizione di partenza' };
-      if (op === 'riprendi') return { text: 'Rimesse le tue carte della home' };
+      if (op === 'annulla_ripristino') return { text: 'Rimesse le tue carte della home' };
       // Finita nel «+», la nomina già la frase che segue.
       if (mossaNelPiu(o)) nome = '';
       return { text: `${cosa || 'Carta della home'}${nome ? ` · ${nome}` : ''}` };
