@@ -288,7 +288,7 @@
     if (!g || !oggetto(msg)) return null;
     if (oggetto(res) && (res.code === 'forbidden' || res.error === 'forbidden' || res.error === 'bad_request')) return null;
     let action = null;
-    try { action = g.azione(msg); } catch (_) { action = null; }
+    try { action = g.azione(msg, res); } catch (_) { action = null; }
     if (!action) return null;
     const ok = g.riuscita(res);
     return { action, res: { executed: ok, ...(ok ? {} : { error: erroreDi(res) }) } };
