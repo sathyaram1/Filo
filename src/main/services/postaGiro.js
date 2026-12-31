@@ -166,8 +166,8 @@ async function leggiUna(m, oggetto) {
   if (await Archivio.conosce(mail.id)) return;
   const stato = await compito(m, oggetto);
   const voce = senzaSegreti(M().voce(mail, stato.voce, _dip.adesso()));
-  const avviso = await avvisoDa(stato, voce, (await Archivio.stato()).classi);
-  // Le mail di prima dell'accensione si ricordano, ma di una cosa vecchia non si avvisa.
+  // Una mail vecchia riletta a richiesta si ricorda, ma non se ne avvisa più.
+  const avviso = vecchia ? null : await avvisoDa(stato, voce, (await Archivio.stato()).classi);
   await Archivio.registra({ ...voce, fonte: stato.fonte, ...(avviso ? { avviso, ...(stato.fermata ? {} : { proposte: stato.proposte }) } : {}) });
   if (avviso) await Archivio.cambiaStato((s) => ({ classi: N().registra(s.classi, avviso.classe, 'mostrata') }));
 }
