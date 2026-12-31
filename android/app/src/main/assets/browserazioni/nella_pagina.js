@@ -44,7 +44,7 @@ const AVANTI = new RegExp(`^(avanti|continua|prosegui|procedi|successiv[ao]|ok|o
 const STA_PER = /\b(verra|verranno|sara|saranno|vuoi|stai per|sei sicur[oa]|confermi|si rinnova|will be|do you want|you are about|you're about|are you sure|renews)\b/;
 const DIALOGO = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog';
 const ALTRO_INSIEME = /[&+]| (e|ed|and|und|et|y) |interess/;
-const MESI = '(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic|jan|may|jun|jul|aug|sep|oct|dec)[a-z]*';
+const MESI = '(gen(naio)?|feb(braio|ruary)?|mar(zo|ch)?|apr(ile?)?|mag(gio)?|giu(gno)?|lug(lio)?|ago(sto)?|set(tembre)?|ott(obre)?|nov(embre|ember)?|dic(embre)?|jan(uary)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|dec(ember)?)';
 const SETTIMANA = '(lun|mar|mer|gio|ven|sab|dom|mon|tue|wed|thu|fri|sat|sun)[a-z]*';
 const LIBERO = '(,? (non )?(disponibile|available|selezionat[oa]|selected|oggi|today))*';
 const UNA_MISURA = new RegExp([
