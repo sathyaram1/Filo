@@ -124,6 +124,7 @@ async function azione(vivo, tipo, parametri) {
   const valore = action.type === 'ESEGUI_COMANDO' ? String(action.comando ?? action.command ?? action.cmd ?? '') : esce;
   const nata = !!esce && PB().nataNellaPagina(valore, { html: pagina.html, richiesta: parole });
   if (nata) action._nonCompare = true;
+  const perche = nata ? FRASE_NATA : nonControllabile(action, esce && valore, { azioni, parole, provenienza }) ? FRASE_LETTO : '';
   // Il perimetro delle uscite (#533) è quello del turno che ha scritto la pagina, e dura quanto la pagina aperta.
   const Compiti = require('./perimetroCompiti');
   const compito = await ctx.esegui(() => {
