@@ -464,7 +464,7 @@ class Motore internal constructor(
             vivo()
             if (detta == null) pausa("Aspettavo una risposta")
             vivo()
-            _stato.value = if (prima is Stato.Lavora) prima else Stato.Lavora(null)
+            _stato.value = if (prima is Stato.Lavora) prima else lavora(null)
             @Suppress("UNCHECKED_CAST")
             return if (detta == false) null else detta as R
         }
