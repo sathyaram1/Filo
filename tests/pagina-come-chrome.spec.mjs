@@ -82,6 +82,58 @@ test('le funzioni che Filo sostituisce non si distinguono dalle native, nemmeno 
   });
 });
 
+// #4485: il testo di una sottoclasse faceva rincorrere i toString di Filo all'infinito, e GitHub restava bloccato.
+for (const pubblico of [true, false]) {
+  test(`il testo di classi e sottoclassi è quello di Chrome e la pagina risponde, ${pubblico ? 'su un sito pubblico' : 'sul computer stesso'}`, async ({ openTab, testServer }) => {
+    const dentro = testServer.html('<title>DENTRO</title><script>class Sua {}\nclass Figlia extends Sua {}</script>', { pubblico });
+    const page = await testServer.openReady(openTab, `<title>CLASSI</title><iframe id="carico" src="${dentro}"></iframe>`, { pubblico });
+    const esiti = page.evaluate(() => {
+      const testo = Function.prototype.toString;
+      const vuoto = document.body.appendChild(document.createElement('iframe')).contentWindow;
+      const carico = document.getElementById('carico').contentWindow;
+      const nato = vuoto.eval('class Sua {}\nclass Figlia extends Sua {}\n({ Sua, Figlia })');
+      class A { static toString() { return 'della pagina'; } }
+      class B extends A {}
+      class C extends B {}
+      class E extends HTMLElement {}
+      class DiLa extends vuoto.HTMLElement {}
+      const senza = Object.setPrototypeOf(function senza() {}, null);
+      const giro = new Proxy(function () {}, { getPrototypeOf: () => giro });
+      const nativo = (w, f) => w.Function.prototype.toString.call(f) === `function ${f.name}() { [native code] }`;
+      const out = {
+        pagina: [A, B, C, E, DiLa, senza].map((f) => testo.call(f)),
+        nativi: [HTMLElement, Array.prototype.map, testo, window.chrome.csi, WebSocket.prototype.send].map((f) => nativo(window, f)),
+        giro: testo.call(giro),
+        dallaPagina: [nato.Sua, nato.Figlia, carico.eval('Figlia')].map((f) => testo.call(f)),
+        dalRiquadro: [vuoto, carico].map((w) => [B, E].map((f) => w.Function.prototype.toString.call(f))),
+        incroci: [vuoto, carico].flatMap((w) => [w.HTMLElement, w.Function.prototype.toString, w.chrome.csi, w.EventTarget.prototype.addEventListener, w.HTMLCanvasElement.prototype.toDataURL].map((f) => nativo(window, f))
+          .concat([navigator.credentials.get, testo, window.chrome.csi, WebSocket.prototype.send].map((f) => nativo(w, f)))),
+      };
+      // Un sito che dà al riquadro il toString della pagina.
+      carico.Function.prototype.toString = testo;
+      vuoto.Function.prototype.toString = testo;
+      out.prestato = [nato.Figlia, carico.eval('Figlia')].map((f) => testo.call(f));
+      return out;
+    });
+    esiti.catch(() => {});
+    let timer;
+    const tetto = new Promise((r) => { timer = setTimeout(() => r('la pagina non risponde'), 10_000); });
+    const r = await Promise.race([esiti, tetto]);
+    clearTimeout(timer);
+    const si = (n) => Array(n).fill(true);
+    const [b, e] = ['class B extends A {}', 'class E extends HTMLElement {}'];
+    expect(r).toEqual({
+      pagina: ['class A { static toString() { return \'della pagina\'; } }', b, 'class C extends B {}', e, 'class DiLa extends vuoto.HTMLElement {}', 'function senza() {}'],
+      nativi: si(5),
+      giro: 'function () { [native code] }',
+      dallaPagina: ['class Sua {}', 'class Figlia extends Sua {}', 'class Figlia extends Sua {}'],
+      dalRiquadro: [[b, e], [b, e]],
+      incroci: si(18),
+      prestato: ['class Figlia extends Sua {}', 'class Figlia extends Sua {}'],
+    });
+  });
+}
+
 test('nella finestra incognito, sessione sempre nuova, la pagina riceve i client hints come in una scheda normale', async ({ app, shell }) => {
   const sito = await sitoCheAnnota('<title>INCOGNITO</title><p>ok</p>');
   try {
