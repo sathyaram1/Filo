@@ -48,6 +48,8 @@
     aperte: new Set(),
     conferma: '',
     annullando: new Set(),
+    sbloccando: new Set(),
+    erroreSblocco: new Map(),
     erroreAzione: new Map(),
     creando: false,
   };
