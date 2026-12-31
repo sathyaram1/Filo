@@ -260,8 +260,7 @@
     TRANSCRIBE_AUDIO: 'transcribe_audio',
     // Un modello di testo piccolo che ripulisce la frase trascritta sapendo dove andrà (#1369).
     DICTATION_CLEANUP: 'dictation_cleanup',
-    // Serve un modello di sintesi vocale, altrimenti la lettura ripiega sulla voce del
-    // browser.
+    // Serve un modello di sintesi vocale, altrimenti la lettura ripiega sulla voce del browser.
     TTS: 'tts',
     // I due controlli del correttore (#1446): il rapido trova gli errori, il ragionato i suggerimenti e i fatti.
     SPELLCHECK_SEMANTIC: 'spellcheck_semantic',
