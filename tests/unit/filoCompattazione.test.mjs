@@ -65,6 +65,11 @@ function azzera({ chiama = null, memorie = [], guardiano = 'passa' } = {}) {
   });
   return { cartella, scritte, fontiScritte, opzioniScritte, chiamate };
 }
+async function compattaEGiudica(o) {
+  const r = await Comp.compatta(o);
+  await r.esame;
+  return r;
+}
 
 // ── La logica pura ─────────────────────────────────────────────────────────
 
