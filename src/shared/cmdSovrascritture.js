@@ -328,9 +328,12 @@
     const base = classifyOneDettaglio(raw, c.shell, c);
     if (base.level === 3 || c.shell === 'cmd' || !/[\\${,]/.test(raw)) return base;
     const elenchi = forsePowerShell(c);
+    const prog = programOf(dequote(raw));
+    // Il blocco di un cmdlet l'ha già giudicato il primo passaggio, e senza le sue variabili non sarebbe più quello.
+    const riga = elenchi && (P.PS_READ.has(prog) || P.PS_PIPE_ONLY.has(prog)) ? raw.replace(/\{[^{}]*\}/g, '{ 0 }') : raw;
     let det = base;
     for (const vuote of [false, true]) {
-      const parole = argomenti(raw, { ...c, vuote, elenchi }).map((a) => a.testo);
+      const parole = argomenti(riga, { ...c, vuote, elenchi }).map((a) => a.testo);
       const aperte = shellPosix(c) || c.sistemaIgnoto ? graffe(parole) : parole;
       if (!aperte) return TRE;
       det = peggiore(det, classifyOneDettaglio(aperte.map(comeArgomento).join(' '), c.shell, c));
