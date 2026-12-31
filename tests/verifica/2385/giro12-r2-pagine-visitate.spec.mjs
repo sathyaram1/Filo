@@ -4,7 +4,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
 import { mkdirSync } from 'node:fs';
 
-test('r1 le pagine visitate nella home restano righe sottili, anche col tema scuro', async ({ app, openTab, testServer }) => {
+test('r2 le pagine visitate nella home restano righe sottili, anche col tema scuro', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   mkdirSync('tests/.shots', { recursive: true });
   await home(app);
