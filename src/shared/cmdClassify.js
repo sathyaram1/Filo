@@ -116,7 +116,7 @@
     // disco che si chiama come un comando fidato è un eseguibile arbitrario → 3.
     // where.exe senza percorso è il where di cmd, l'unico modo di chiamarlo da PowerShell: lo trova la stessa ricerca.
     if (eWhereExe(trimmed)) return UNO_;
-    if (!isBareName(tokens(trimmed)[0])) return tre(MOTIVI.percorso);
+    if (!isBareName(tokens(trimmed)[0]) || P.nomeConSpazi(raw)) return tre(MOTIVI.percorso);
     const blocco = () => (segmentIsRead(raw, false) ? UNO_ : tre(MOTIVI.blocco));
     // In PowerShell Where-Object e `?` sono il filtro di `where`: esegue solo il suo blocco (#2292).
     if ((prog === 'where-object' || prog === '?') && shell !== 'cmd') return blocco();
