@@ -312,7 +312,7 @@ internal class CompitoApp(
         val campi = voluti.map { (rif, testo) -> (elemento(rif) ?: return no("$rif non indica niente.", leggi())) to testo }
         val poi = if (chiesta.testo("poi_tocca").isEmpty()) null else elemento(chiesta.numero("poi_tocca")) ?: return no("${chiesta.testo("poi_tocca")} non indica niente.", leggi())
         val presi = voluti.mapNotNull { (rif, testo) -> preso(testo, frasi[rif]) }.filter { "$qui ${it.valore}" !in portati }
-        val questo = "$qui ${campi.joinToString { (e, t) -> "${e.nome}=$t" }} ${poi?.nome}"
+        val questo = campi.joinToString { (e, t) -> "${e.nome}=$t" } + cheCosa(poi)
         if (questo in negati) return no("L'utente ha già detto no a questo.")
         passo("Scrivo " + campi.joinToString(", ") { (e, t) -> fra(t) + e.nome?.let { " in ${fra(it)}" }.orEmpty() } + poi?.let { ", poi tocco ${nomeDi(it)}" }.orEmpty())
         val r = pesante(poi?.let(::nomeDi) ?: "ciò che scrivevo") { mano!!.compila(campi, poi, chiesta.sul(presi)) }
