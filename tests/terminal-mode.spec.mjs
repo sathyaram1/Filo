@@ -363,7 +363,7 @@ test('un comando confermato scrive nella cartella che Filo aveva mostrato', asyn
     ).toContain('filo-conferma-cwd-');
 
     // La conferma dell'utente è per forza un messaggio nuovo.
-    const fatto = await eseguiComando(page, 'mkdir prova-di-filo');
+    const fatto = await eseguiComando(page, 'mkdir prova-di-filo', base);
     expect(fatto.executed, `la conferma non ha eseguito: ${JSON.stringify(fatto).slice(0, 300)}`).toBe(true);
     expect(
       existsSync(join(base, 'prova-di-filo')),
