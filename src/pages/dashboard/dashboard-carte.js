@@ -1578,7 +1578,7 @@
       const vuota = c.el && c.el.classList.contains('vuota') ? c : { cella: null, el: null };
       apriMenu(e.clientX, e.clientY, [
         ...vociAggiungi(vuota.el || altroEl.querySelector('#altroPiu'), vuota.cella),
-        { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
+        ...vociDisposizione(),
       ], vuota.el || altroEl);
     });
     // Un indirizzo, un collegamento o un programma portati da fuori diventano un'app: nel posto in cui li si lascia.
