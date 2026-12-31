@@ -38,6 +38,6 @@ node scripts/dispatch.mjs --record-fixed <id> "[report]" --motivo "[motivo]" [--
 Il motivo è uno di questi, ed è obbligatorio:
 
 - `conflitto: <file>, <file>`, o `conflitto: nessuno` a rebase liscio;
-- `altro: <cosa è successo>`.
+- `altro: <cosa è successo>`, anche quando hai corretto un rosso fuori dai conflitti.
 
 Poi rilascia con `--role resolver`.
