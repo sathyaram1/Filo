@@ -133,7 +133,7 @@ async function adessoTrova(e, { pagine }) {
   return cose.size ? `; adesso trova ${[...cose].slice(0, 3).join(', ')}` : '';
 }
 // Chi ha fatto un cambio, fra le vie del registro, quando l'ha fatto Filo: un cambio a mano annullato non è un suo errore.
-const VIE_DI_FILO = new Set(['chat', 'assistente', 'riflessione', 'filo']);
+const VIE_DI_FILO = new Set(['chat', 'assistente', 'riflessione', 'posta', 'filo']);
 
 // `pagine`: l'interruttore «Manda al modello le pagine visitate». La riflessione parte da sola: spento, non ne vede.
 const FONTI = {
