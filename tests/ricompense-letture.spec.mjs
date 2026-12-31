@@ -52,12 +52,6 @@ async function database(app, { clientId, quante, mie }) {
       globalThis.__conta.documenti += out.length;
       return out.map((s) => ({ ...s }));
     };
-    // Le schede pubblicate dopo `since`: qui la data di pubblicazione è quella d'invio, salvo `__ripubblicata`.
-    FB.listPublicChangedSince = async ({ since }) => {
-      const out = schede.filter((s) => (globalThis.__ripubblicata?.[s._id] || s.createdAt) > since);
-      globalThis.__conta.documenti += out.length;
-      return { rows: out.map((s) => ({ ...s })), complete: true };
-    };
     FB.getManyPublic = async (ids) => {
       globalThis.__conta.mirate += 1;
       const voluti = new Set((ids || []).map(String));
@@ -109,32 +103,7 @@ test('dieci aperture della home: il grazie arriva, la bacheca non si scarica mai
   await expect(page.locator('#thanksOverlay')).toHaveCount(0); // detto una volta sola
 });
 
-test('una segnalazione di prima del registro, risolta dopo mesi, riceve il suo grazie', async ({ app, openTab }) => {
-  const page = await openTab('filo://newtab/');
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForTimeout(500);
-
-  await database(app, { clientId: CLIENT_ID, quante: QUANTE, mie: ['scheda-0007'] });
-  // Il registro non la conosce, e il mese in cui la ricerca si spegneva è finito da un pezzo.
-  await app.evaluate(async () => {
-    const giorno = 24 * 60 * 60 * 1000;
-    const ultimo = Date.now() - 60 * giorno;
-    globalThis.__ripubblicata = { 'scheda-0007': new Date().toISOString() };
-    await globalThis.SN_FEEDBACK_MINE.scrivi({
-      ids: [], checkedAt: ultimo, ereditaFinoA: ultimo + giorno, ereditaUltimoGiro: ultimo,
-    });
-  });
-  await page.reload();
-  await page.waitForLoadState('domcontentloaded');
-
-  await expect(page.locator('#thanksOverlay')).toBeVisible();
-  await expect(page.locator('.dash-thanks-item-title')).toHaveText('#8 Fix numero 7');
-  const c = await conta(app);
-  expect(c.complete).toBe(0);
-  expect(c.documenti).toBe(1);
-});
-
-test('chi non ha mai segnalato non chiede niente al server',async ({ app, openTab }) => {
+test('chi non ha mai segnalato non chiede niente al server', async ({ app, openTab }) => {
   const page = await openTab('filo://newtab/');
   await page.waitForLoadState('domcontentloaded');
   await page.waitForTimeout(500);

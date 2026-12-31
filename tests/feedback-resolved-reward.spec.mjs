@@ -326,3 +326,30 @@ test('una segnalazione VECCHIA risolta oggi ringrazia chi l\'ha mandata come una
   await expect(page.locator('.dash-thanks-item')).toHaveCount(1);
   await expect(page.locator('.dash-thanks-item-title')).toHaveText('#100 Scheda la-mia-vecchia');
 });
+
+test('#583.1 — una segnalazione mandata prima del registro e risolta dopo mesi ringrazia lo stesso', async ({ app }) => {
+  // La ricerca delle segnalazioni di prima si spegneva dopo un mese: chi aspettava di più non sapeva più niente.
+  const page = await laHome(app);
+  await seed(app, [{
+    _id: 'fbMesi', mia: true, status: 'done', statusPublic: 'closed',
+    name: 'Stampa tagliata', seq: 12, subSeq: 0, createdAt: '2026-05-20T10:00:00Z', userNote: 'Ora la stampa è intera.',
+  }]);
+  await app.evaluate(async () => {
+    const FB = globalThis.SN_FEEDBACK;
+    const tutte = FB.listPublic;
+    globalThis.__lettureComplete = 0;
+    FB.listPublic = async (o) => { globalThis.__lettureComplete += 1; return tutte(o); };
+    FB.listPublicChangedSince = async ({ since }) => ({
+      rows: since < new Date().toISOString() ? await tutte() : [], complete: true,
+    });
+    const ultimo = Date.now() - 60 * 24 * 60 * 60 * 1000;
+    await globalThis.SN_FEEDBACK_MINE.scrivi({ ids: [], checkedAt: ultimo, ereditaFinoA: ultimo + 1, ereditaUltimoGiro: ultimo });
+  });
+  await page.reload();
+  await risposta(page);
+
+  await expect(page.locator('#thanksOverlay')).toBeVisible();
+  await expect(page.locator('.dash-thanks-item-title')).toHaveText('#12 Stampa tagliata');
+  // Guarda solo le schede cambiate: rileggerle tutte ogni giorno costava migliaia di letture.
+  expect(await app.evaluate(() => globalThis.__lettureComplete)).toBe(0);
+});
