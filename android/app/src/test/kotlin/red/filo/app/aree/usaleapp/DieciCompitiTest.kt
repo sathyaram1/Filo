@@ -203,6 +203,57 @@ class DieciCompitiTest {
     }
 
     @Test
+    fun `rifatto con altri nomi, ogni volta parte dalla prima, e ogni riga si rifa`() {
+        val app = Chiacchiera(mutableMapOf("Anna Verdi" to "ciao", "Marco Neri" to "ciao", "Zeno Blu" to "ciao"))
+        fun passi(a: String) = listOf(tocca(a), compila("Messaggio" to "arrivo", poi = "Invia"), finisce("", "arrivo"))
+        val t = TelefonoConLeApp(app, battute = passi("Anna Verdi") + listOf(fa(INDIETRO)) + passi("Marco Neri") + listOf(fa(INDIETRO)) + passi("Zeno Blu") + listOf(fa(INDIETRO)) + passi("Marco Neri"))
+        t.chiede("scrivi ad Anna Verdi su Chiacchiera: arrivo", "app" to "Chiacchiera", "compito" to "Scrivo ad Anna Verdi «arrivo»")
+        t.chiede("rifallo con Marco Neri", "compito" to "a Marco Neri", fare = "rifai")
+        val conMarco = t.fine
+        assertEquals("Uso Chiacchiera: scrivo ad Anna Verdi «arrivo». Questa volta: a Zeno Blu", (t.chiede("rifallo con Zeno Blu", "compito" to "a Zeno Blu", fare = "rifai") as EsitoAzione.Fatta).frase)
+        assertEquals(
+            listOf("Rifai: a Zeno Blu · scrivi ad Anna Verdi su Chiacchiera: arrivo", "Rifai: a Marco Neri · scrivi ad Anna Verdi su Chiacchiera: arrivo"),
+            DaRifare(t.servizi) { t.compiti }.mosse(Bozza.Contenuto("scrivi")).map { it.riga.testo },
+        )
+        t.tocca("Rifai", conMarco)
+        assertEquals(listOf("Anna Verdi: arrivo", "Marco Neri: arrivo", "Zeno Blu: arrivo", "Marco Neri: arrivo"), app.mandati)
+    }
+
+    @Test
+    fun `dopo un no la correzione toccata vale come quella scritta`() {
+        val app = Chiacchiera()
+        lateinit var t: TelefonoConLeApp
+        t = TelefonoConLeApp(
+            app,
+            battute = listOf(
+                tocca("Anna Verdi"), compila("Messaggio" to "faccio tardi"), tocca("Invia"), fa(CHIEDI, "domanda" to "Cosa cambio?", "scelte" to "Scrivi che arrivo alle 5|Lascia stare"),
+                compila("Messaggio" to "arrivo alle 5"), tocca("Invia"), finisce("", "arrivo alle 5"),
+            ),
+            risponde = { t.conferme.size > 1 },
+        )
+        t.chiede("scrivi ad Anna Verdi su Chiacchiera che faccio tardi", "app" to "Chiacchiera")
+        t.toccaSotto("Scrivi che arrivo alle 5")
+        assertEquals(listOf("Anna Verdi: arrivo alle 5"), app.mandati)
+    }
+
+    @Test
+    fun `un'app detta a modo suo si trova, e una che non c'e fa dire quali ci sono`() {
+        val app = Treni()
+        val t = TelefonoConLeApp(app, Contaminuti(), battute = listOf(compila("Arrivo" to "Bologna", poi = "Cerca"), finisce("Ecco")))
+        t.chiede("treni per Bologna su trenifacili", "app" to "trenifacili")
+        assertTrue(app.cercato)
+        val no = t.chiede("metti il timer della lavatrice nell'app: 40 minuti", "app" to "app della lavatrice") as EsitoAzione.NonRiuscita
+        assertEquals("Su questo telefono non trovo «app della lavatrice». Le app che ci sono: Contaminuti, Treni Facili", no.frase)
+    }
+
+    @Test
+    fun `cio che resta scritto e non mandato si dice`() {
+        val t = TelefonoConLeApp(Chiacchiera(), battute = listOf(tocca("Anna Verdi"), compila("Messaggio" to "faccio tardi"), finisce("Il messaggio è pronto")))
+        t.chiede("prepara un messaggio per Anna Verdi su Chiacchiera, senza mandarlo", "app" to "Chiacchiera")
+        assertEquals("Il messaggio è pronto. Non ho mandato, comprato, salvato o cancellato niente. Ciò che ho scritto nei campi è rimasto lì, non è partito.", t.fine.testo)
+    }
+
+    @Test
     fun `chiuso da Android dice cosa non sa, e non ricomincia da solo`() {
         val app = Contaminuti()
         // Nessuno risponde al sì, e intanto Android chiude Filo.
