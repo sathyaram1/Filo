@@ -179,11 +179,11 @@ async function azioneClicca(action, ctx) {
   if (s.errore) return errore(s.errore);
   const b = action._bersaglio || null;
   let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
+  const k = chiaveMostrata(s.wc, rif);
+  const visto = mostrati.get(k);
+  mostrati.delete(k);
   // Al sì vale quello che la domanda ha mostrato: un clic che adesso costa di più, o un importo cambiato, non parte.
   if (ctx.confirmed) {
-    const k = chiaveMostrata(s.wc, rif);
-    const visto = mostrati.get(k);
-    mostrati.delete(k);
     costoMax = visto ? visto.costo : 0;
     if (visto && visto.genere === 'acquisto' && action._scontrino && action._scontrino.importo !== visto.importo) {
       return errore('l\'importo è cambiato dopo la tua conferma: non ho cliccato. Rileggi la pagina e richiedi', { cambiata: true });
