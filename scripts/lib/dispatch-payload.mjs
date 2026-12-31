@@ -341,6 +341,7 @@ export function readRoleInstructions(role, { scope, caso, ripresa = false } = {}
  *   - fixer    (caso `riallineamento`): il feedback, per capire le intenzioni
  *              in conflitto, e il perché scritto dal server (`critique`): i
  *              file del conflitto.
+ *   - fixer    (caso `correzione`): il feedback e i rilievi rimasti aperti, in `ripresa`.
  *   - new-work (resolver, caso `primo-passaggio`): il feedback decifrato.
  *
  * @param {object} bucket  bucket costruito dalla busta del server
