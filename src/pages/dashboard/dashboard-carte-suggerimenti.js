@@ -48,7 +48,7 @@
     const voci = visibili.map((s, i) => {
       const w = doveApre(s);
       return {
-        testo: s.text, iconaEl: faviconDi(s, { el, d }), fai: (b) => d.onSuggestionClick(s, b, i + 1), filo: `Ti suggerisco: ${conSito(s)}`,
+        testo: s.text, iconaEl: faviconDi(s, el), fai: (b) => d.onSuggestionClick(s, b, i + 1), filo: `Ti suggerisco: ${conSito(s)}`,
         ...(w ? { coda: w.sito, codaSito: true, titolo: `${s.text}\n${w.indirizzo}`, spiegazione: w.indirizzo } : {}),
       };
     });
