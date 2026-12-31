@@ -89,6 +89,7 @@ test('«annulla l\'ultimo cambio» rimette quello che la domanda nominava, anche
   const cambia = (settings) => page.evaluate((s) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: s }), settings);
   try {
     await livelloAutonomia(app, 'conservativo');
+    await cambia({ terminal: { enabled: true } });
     // Il modello finto scrive anche lui nelle impostazioni: il cambio da annullare viene dopo.
     await modelloFinto(app, [{ text: 'Te lo chiedo.', toolCalls: [{ id: 'a1', name: 'ANNULLA_CAMBIO', arguments: '{}' }] }, { text: 'Aspetto il tuo sì.' }]);
     await cambia({ terminal: { enabled: false } });
