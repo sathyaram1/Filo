@@ -82,7 +82,7 @@ function allAvvio(app) {
   if (!segno) return null;
   // Una seconda copia aperta mentre la prima esce svuoterebbe la cartella sotto i suoi piedi: svuota chi tiene il lucchetto.
   try { if (!app.requestSingleInstanceLock()) return null; } catch (_) {}
-  const rimasti = svuota(dir, segno);
+  const rimasti = [...svuota(dir, segno), ...buttaCopie(segno)];
   const tentativi = (Number(segno.tentativi) || 0) + 1;
   if (rimasti.length && tentativi < TENTATIVI_MASSIMI) {
     try { scriviSegno(dir, { ancheIdentita: segno.ancheIdentita === true, soli: rimasti, tentativi }); } catch (_) {}
