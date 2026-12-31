@@ -800,7 +800,7 @@
     if (comWorking) return;
     const fb = findRejectText(document, false, { hidden: false });
     if (fb && clickEl(fb)) { noteRejected('testo'); return; }
-    if (IS_TOP) { bannerTick(hand.any || com.firstSeen.size > 0); comHideTick(); }
+    if (IS_TOP) { if (!bannerTick(hand.any || com.firstSeen.size > 0)) comHideTick(); }
     else frameTick(hand.any);
   }
 
