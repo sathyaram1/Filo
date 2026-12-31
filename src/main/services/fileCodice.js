@@ -274,4 +274,4 @@ async function scegli(win) {
   return r && !r.canceled && Array.isArray(r.filePaths) ? r.filePaths : [];
 }
 
-module.exports = { CHIAVE, URL_VISTA, MAX_ELENCO, urlDi, registra, leggi, scrivi, originale, versione, dimentica, salvaCopia, stato, elenco, togli, rimetti, percorsoDi, frase, altrove, apriInSchede, scegli, fileDaArgv };
+module.exports = { CHIAVE, URL_VISTA, MAX_ELENCO, urlDi, registra, leggi, scrivi, originale, versione, dimentica, salvaCopia, stato, elenco, togli, rimetti, percorsoDi, frase, altrove, apriInSchede, scegli };
