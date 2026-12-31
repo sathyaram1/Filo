@@ -41,7 +41,7 @@
     const premessa = (v) => (/^.*(?:[:\]]\s+|,\s+(?=[^\s,;]+(?:[,;][^\s,;]+)+\s*$))(?=\S)/.exec(v) || [''])[0].length;
     function senzaPremessa(cella) {
       const k = colonnaSegreta(cella.v) ? 0 : premessa(cella.v);
-      return { v: cella.v.slice(k), a: cella.a + k };
+      return { ...cella, v: cella.v.slice(k), a: cella.a + k };
     }
 
     // Le celle di una riga col loro posto nel testo (da `a` a `b`), senza quella vuota dopo la barra in fondo.
