@@ -18,7 +18,7 @@ test('r1 con quindici prove rosse il feedback dice che sono quindici', () => {
     .find((p) => p.nome === 'Prove importanti rosse su main - apri un feedback');
   const n = 15;
   const titolo = (i) => `tests/aggiornamento.spec.mjs:${100 + i}:1 › caso ${i} ${'con un titolo lungo come quelli veri '.repeat(3)}`;
-  const registro = `${Array.from({ length: n }, (_, i) => `  ${i + 1}) ${titolo(i)}\n\n    Error: aiuto condiviso rotto\n`).join('\n')}\n`
+  const registro = `${Array.from({ length: n }, (_, i) => `  ${i + 1}) ${titolo(i)}\n\n${`    Error: aiuto condiviso rotto\n\n${'    > 219 |   await expect(chat.locator(".dash-bubble-filo")).toBeVisible();\n'.repeat(12)}\n`.repeat(3)}`).join('\n')}\n`
     + `  ${n} failed\n${Array.from({ length: n }, (_, i) => `    ${titolo(i)}`).join('\n')}\n  12 passed (2.4m)\nCatena degli aggiornamenti: ROSSE in 147.9 s.\n`;
   const r = eseguiPasso(`cd "$CARTELLA_PASSO"\n${scriptDelPasso(passo.corpo)}`, {
     env: { CARTELLA_PASSO: '{{dir}}', COMMIT_PROVATO: 'ab'.padEnd(40, '0'), ESITO_IMPORTANTI: 'success', ESITO_CATENA: 'failure' },
