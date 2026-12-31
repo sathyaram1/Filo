@@ -33,7 +33,7 @@
 
   // Dove si è e cosa si sa mentre la riga scorre. `cands`: le cartelle possibili. `valori`: le variabili che la riga ha
   // assegnato, null se il valore si sa solo eseguendo. `ultimi`: i valori possibili di `$_`, `null` se non si sa.
-  const statoDa = (c) => ({ cands: [c], valori: new Map(), ultimi: null, incerto: 0, conti: { giri: 0, ultimi: 0 } });
+  const statoDa = (c) => ({ cands: [c], valori: new Map(), ultimi: null, incerto: 0, nelCiclo: 0, conti: { giri: 0, ultimi: 0 } });
   const copia = (st, libera = true) => ({
     ...st, valori: new Map(st.valori), ultimi: st.ultimi && new Set(st.ultimi), cands: libera ? st.cands.slice() : st.cands.map((c) => ({ ...c, stampaLibera: false })),
   });
