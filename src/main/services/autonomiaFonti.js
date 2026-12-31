@@ -218,16 +218,7 @@ async function classeLettaDelCompito(sender, { contesto = null, fontiLette = nul
     let aut = {};
     try { aut = (await Storage.getSettings()).autonomia || {}; } catch (_) {}
     const classeDi = (fonti) => A.stato({ fonti, livello: A.livelloAttivo(aut.livello), spostamenti: aut.fonti, manopole: aut.manopole }).classe;
-    const davanti = Array.isArray(contesto) ? contesto : [];
-    const altrove = (a) => !!altrui && altrui.has(a);
-    const letture = davanti.flatMap((a) => {
-      const passate = P.ereditateDellAzione(a);
-      if (!altrove(a)) return passate;
-      const f = globalThis.SN_ACTION_LEVELS.fonteDi(P.senzaEreditate(a));
-      return f ? [...passate, { classe: classeDi([f]), ts: altrui.get(a) }] : passate;
-    });
-    const ereditate = P.unisciLetture(letture);
-    const sue = davanti.filter((a) => !altrove(a)).map(P.senzaEreditate);
+    const { sue, ereditate } = globalThis.SN_PRUDENZA.dividi(contesto, { altrui, classeDi: (a) => classeDi([globalThis.SN_ACTION_LEVELS.fonteDi(a)]) });
     return { classeLetta: classeDi(fontiDelCompito(sender, sue, fontiLette)), ...(ereditate.length ? { ereditate } : {}) };
   } catch (_) { return { classeLetta: 5 }; }
 }
