@@ -476,7 +476,7 @@ test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo curs
     await r.locator('.dash-vol-nome').click({ button: 'right' });
     await expect(m.voce('Vai alla scheda').first()).toBeVisible();
     await page.waitForTimeout(400);
-    await page.screenshot({ path: join(SHOTS, `2406-vai-alla-scheda-${t}.png`) });
+    await superficieDelMenu(page).screenshot({ path: join(SHOTS, `2406-vai-alla-scheda-${t}.png`) });
     await page.keyboard.press('Escape');
     await expect(m.voce('Vai alla scheda')).toHaveCount(0);
   }
