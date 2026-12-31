@@ -134,17 +134,22 @@
             qui.interrotta = true;
             return;
           }
-          const celle = senzaBarraInTesta(celleDi(riga, qui.barre), riga, qui);
           if ((qui.barre ? inTesta || (qui.separata && conBarra) : !inTesta && riga.includes('\t'))
-            && !(qui.interrotta && (celle.length > qui.n || separaBarre(righe[r + 1] || '') || celle.every((c) => nomeDiColonna(c.v))))) {
-            qui.tratti.push({ da: inizio, a: inizio + riga.length });
-            for (const { i, tipo, scheda } of qui.colonne) {
-              const x = celle[i] && !(scheda && campoNoto(celle[i].v)) && valoreDiColonna(tipo, celle[i].v, inizio + celle[i].a, false);
-              if (x) qui.valori.push(x);
+            && !(qui.interrotta && separaBarre(righe[r + 1] || ''))) {
+            const celle = senzaBarraInTesta(celleDi(riga, qui.barre, inizio), riga, qui);
+            const cosa = cosaE(celle, qui, qui.interrotta);
+            if (cosa === 'altro' && qui.altre < MAX_ALTRE) {
+              qui.altre++;
+              qui.interrotta = true;
+              return;
             }
-            qui.altre = 0;
-            qui.interrotta = false;
-            return;
+            if (cosa === 'riga') {
+              qui.tratti.push({ da: inizio, a: inizio + riga.length });
+              qui.valori.push(...valoriDi(s, celle, qui, qui.colonne, false));
+              qui.altre = 0;
+              qui.interrotta = false;
+              return;
+            }
           }
           qui = null;
         }
