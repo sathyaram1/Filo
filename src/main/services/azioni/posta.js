@@ -73,7 +73,6 @@ async function azioneMemoria(action) {
   if (voci.length) output.fonte = F().peggiore(voci.map((v) => v.fonte || SCONOSCIUTA));
   return { executed: true, kept: false, output };
 }
-const SCONOSCIUTA = Object.freeze({ classe: 5, campo: 'posta', chiave: 'posta:?', motivo: 'ho letto la memoria della posta' });
 
 async function azioneVecchie() {
   const r = await require('../postaGiro').vecchie();
