@@ -56,7 +56,7 @@ test('la nota per la chat e la risposta stampata dicono che i sospesi restano da
 });
 
 test('il compito della verifica locale insegna il formato che il lettore accetta', () => {
-  const brief = buildVerifierBrief({ request: 'Prova.', branch: 'claude/prova', recipe: '', history: [], scope: 'pieno', perimetro: [] });
+  const brief = buildVerifierBrief({ request: 'Prova.', branch: 'claude/prova', recipe: '', history: [] });
   const esempi = brief.split('\n').filter((l) => /^\s*\[(\d|e\b)/.test(l));
   assert.ok(esempi.length >= 2, 'il compito porta righe d\'esempio');
   for (const riga of esempi) {
