@@ -47,7 +47,6 @@
     `(?:carica|load|charger|cargar|carregar) (?:altr[aeio]|di piu|ancora|more|plus|mas|mais)${CON_COSA}|mehr (?:anzeigen|laden)|weiterlesen`,
     `(?:apri|open|toggle|offnen|ouvrir|abrir) ${UN}(?:menu|mappa|filtri|calendario|dettagli|galleria|navigazione|map|filters|calendar|details|gallery|navigation)`,
     'pausa|pause|riprendi|muto|mute|unmute|volume|schermo intero|esci da(?:llo)? schermo intero|(?:exit )?full ?screen|vollbild|plein ecran|pantalla completa|tela cheia|replay|rivedi|sottotitoli|captions|subtitles|velocita|speed|qualita|quality',
-    "(?:attiva|disattiva|riattiva|turn (?:on|off)|enable|disable) (?:l'|i |the )?(?:audio|volume|suono|sottotitoli|riproduzione automatica|sound|captions|subtitles|autoplay)",
     "(?:copia|copy)(?: (?:il |the )?(?:link|codice|testo|indirizzo|code|text|url))?",
     'menu|home|aiuto|help|altro|altre|altri|more|mehr|plus|mas|mais|info|informazioni|dettagli|details|filtri|filters|mappa|map|lista|list|griglia|grid|calendario|calendar|galleria|gallery|oggi|domani|today|tomorrow|panoramica|overview|descrizione|description|recensioni|reviews|crescente|decrescente|vista (?:mensile|settimanale|giornaliera|elenco|lista|griglia|mappa)|(?:list|grid|map|month|week|day) view',
   ].join('|')})$`);
