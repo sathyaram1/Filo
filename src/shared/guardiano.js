@@ -215,17 +215,17 @@ Rispondi solo con JSON: {"testo":"il ricordo riscritto, o vuoto"}`;
   }
 
   // ── Il testo che l'utente ha incollato ─────────────────────────────────────
-  // Il messaggio come lo può leggere il guardiano: ogni pezzo entrato da fuori diventa un segnaposto. Se di un messaggio
-  // si sa solo che dentro c'è testo di altri, e non quale, vale tutto come testo di altri.
+  // Il messaggio come lo può leggere il guardiano: ogni pezzo entrato da fuori diventa un segnaposto. Un pezzo che
+  // non si ritrova più è stato ritoccato: non si sa quali parole siano dell'utente, e vale tutto come testo di altri.
   const INCOLLATO = '[testo incollato]';
-  function parolePropie(testo, { incollati = [], daFuori = false } = {}) {
+  function parolePropie(testo, incollati = []) {
     const t = String(testo == null ? '' : testo);
     const pezzi = (Array.isArray(incollati) ? incollati : []).map((x) => String(x || '').trim()).filter(Boolean)
       .sort((a, b) => b.length - a.length);
+    if (pezzi.some((p) => !t.includes(p))) return INCOLLATO;
     let out = t;
     for (const p of pezzi) out = out.split(p).join(INCOLLATO);
-    if (out !== t) return out;
-    return daFuori && t.trim() ? INCOLLATO : t;
+    return out;
   }
 
   global.SN_GUARDIANO = Object.freeze({
