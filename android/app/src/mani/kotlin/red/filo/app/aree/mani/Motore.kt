@@ -528,7 +528,7 @@ class Motore internal constructor(
                     val quale = if (cercato == null) letta.figura else letta.letti.find { it.impronta == cercato.impronta }?.grezzo ?: return@sbloccata Risposta(Esito.CAMBIATO, "Intanto è cambiato")
                     val zona = quale?.zona ?: return@sbloccata Risposta(Esito.NON_TROVATO, "Qui non vedo una figura: di' di quale elemento la vuoi")
                     val davanti = telefono.davanti() ?: return@sbloccata Risposta(Esito.NON_SI_LEGGE, "Non riesco a leggere la schermata")
-                    val foto = telefono.fotografa(davanti, zona, letta.letti.filter { it.elemento.coperto }.map { it.grezzo.zona }) ?: return@sbloccata Risposta(Esito.NON_RIUSCITO, "Non sono riuscito a fare l'immagine")
+                    val foto = telefono.fotografa(davanti, zona, letta.coperte) ?: return@sbloccata Risposta(Esito.NON_RIUSCITO, "Non sono riuscito a fare l'immagine")
                     // Fra la lettura e l'immagine può essere comparso altro, e non sarebbe coperto.
                     if (schermata(vivo).letti.map { it.impronta to it.valore } != letta.letti.map { it.impronta to it.valore }) return@sbloccata Risposta(Esito.CAMBIATO, "La schermata si muove: niente immagine")
                     Risposta(Esito.FATTO, foto = foto)
