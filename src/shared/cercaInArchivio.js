@@ -18,5 +18,5 @@
     return cercate.every((p) => n.includes(p));
   }
 
-  global.SN_CERCA_ARCHIVIO = Object.freeze({ DENTRO, norma, parole, leHa });
+  global.SN_CERCA_ARCHIVIO = Object.freeze({ DENTRO, DOCUMENTI_MAX, GB_MAX, norma, parole, leHa });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
