@@ -235,7 +235,7 @@ async function fai(q, a) {
 
 // Nel registro delle azioni va il nome, non l'identificativo di un tasto.
 function perIlFilo(q, r) {
-  const { idProgramma, idUscita, idMicrofono, ...resto } = q;
+  const { idProgramma, idUscita, idMicrofono, volumeDi, ...resto } = q;
   for (const k of ['programma', 'uscita', 'microfono']) if (r && r[k]) resto[k] = r[k];
   return resto;
 }
