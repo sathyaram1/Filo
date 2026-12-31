@@ -1191,19 +1191,10 @@ export function buildVerifierBrief({ request, branch, recipe, history, server = 
     String(recipe || '(file-ruolo non trovato)'),  ].join('\n');
 }
 
-/**
- * Giro stretto solo se la classe dei giri locali (l'irreparabile, #2506) ha la parte «verifica» E c'è una correzione
- * appena consegnata. Il mandato corto qui non c'è: senza una consegna con la tabella si verifica tutto. PURA.
- */
-export function ambitoLocale(config, entry) {
-  const c = entry && entry.chiusura;
-  const ultima = c && Array.isArray(c.rilievi) && c.rilievi.length ? 'correzione' : '';
-  return config && globalThis.SN_CONSEGNA.ambitoDellaVerifica(config.parteLocale, ultima) === 'chiusura' ? 'chiusura' : 'pieno';
-}
-
-export function readRecipe(root = ROOT, scope = 'pieno') {
+/** In locale la verifica è sempre piena, anche dopo una correzione: il mandato corto vuole la tabella di una consegna. */
+export function readRecipe(root = ROOT) {
   const dir = resolve(root, 'routines', 'roles');
-  const f = resolve(dir, VERIFIER_SCOPE_FILE[verifierScope(scope).scope]);
+  const f = resolve(dir, VERIFIER_SCOPE_FILE.pieno);
   return existsSync(f) ? espandiInclusioni(readFileSync(f, 'utf8'), dir) : '';
 }
 
