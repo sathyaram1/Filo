@@ -478,8 +478,9 @@
     const a = action || {};
     return Object.fromEntries(Object.entries(MOSTRATI).map(([k, campo]) => [k, a[campo]]));
   }
-  // I tipi che all'OK agiscono solo sull'elenco mostrato: una conferma salvata senza (prima di #1685.8) non ridà il bottone.
-  const SENZA_ELENCO_NON_AGISCE = { RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe', TOGLI_APPUNTI: '_appunti', RIMETTI_APPUNTI: '_appunti' };
+  // I tipi che all'OK agiscono solo su ciò che è stato mostrato (un elenco, o la cartella di un comando): una conferma
+  // salvata senza (prima di #1685.8 e #3783) non ridà il bottone.
+  const SENZA_ELENCO_NON_AGISCE = { ESEGUI_COMANDO: '_cwd', RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe', TOGLI_APPUNTI: '_appunti', RIMETTI_APPUNTI: '_appunti' };
   function azioneDi(x, { mostrati = false } = {}) {
     const out = {};
     for (const [k, v] of Object.entries(x || {})) {
