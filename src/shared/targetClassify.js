@@ -228,6 +228,18 @@
     return [compatto(base), compatto(base.split('.').pop())].filter(Boolean);
   }
   const appIn = (nomi, insieme) => nomi.some((n) => insieme.has(n));
+  const eBrowser = (app) => appIn(nomiApp(app), NOMI_BROWSER);
+
+  // «Password - Personale - Microsoft Edge», «Passwords and 2 more pages — Mozilla Firefox (Private Browsing)»: il titolo
+  // della pagina, senza il browser e quello che ci mette attorno. Edge mette anche il profilo fra i due.
+  function titoliPagina(finestra) {
+    const pezzi = String(finestra == null ? '' : finestra).split(/\s+[-–—|]\s+/);
+    const fine = pezzi.findIndex((p, i) => i > 0 && PAROLE_BROWSER.some((b) => parole(p).startsWith(b)));
+    const pagina = fine > 0 ? pezzi.slice(0, fine) : pezzi;
+    const edge = fine > 1 && / edge /.test(parole(pezzi[fine]));
+    return [pagina, ...(edge ? [pagina.slice(0, -1)] : [])]
+      .map((p) => parole(p.join(' ')).replace(/ (?:and \d+ more pages?|e altr[ae] (?:\d+ )?pagin[ae]) /, ' '));
+  }
 
   function luhn(cifre) {
     let somma = 0;
