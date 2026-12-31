@@ -179,7 +179,7 @@
     const di = (...nomi) => opzioni.filter((o) => nomi.includes(o.nome) && !o.no);
     const urls = operandi.concat(di('url').map((o) => o.valore)).filter((u) => u && u !== '-').map(conSchema);
     const letti = new Set(opzioni.filter((o) => LETTI_E_RISCRITTI.has(o.nome)).map((o) => o.valore));
-    const accessori = opzioni.filter((o) => ACCESSORI[prog].has(o.nome) && o.valore && o.valore !== '-' && o.valore !== '%' && !letti.has(o.valore))
+    const accessori = opzioni.filter((o) => ACCESSORI[prog].has(o.nome) && o.valore && !aSchermo(prog, o) && !letti.has(o.valore))
       .map((o) => (o.nome === 'warc-file' ? `${o.valore}.warc.gz` : o.valore));
     // Il file scritto dal formato di stampa di curl; con `>>` si allunga e non perde niente.
     const stampati = curl ? testi.flatMap((t) => [...t.matchAll(/%output\{(>>)?([^}]*)\}/gi)]) : [];
