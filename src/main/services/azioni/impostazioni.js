@@ -500,7 +500,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
     const rimessa = await rimettiSinistraDaChat({ action, sender, chatId });
     if (rimessa) return rimessa;
   }
-  if (tipo !== 'ripristina') {
+  if (!tutta) {
     const sx = await carteSinistraPerChat(sender, chatId);
     const perChiave = sx.find((v) => v.chiave === String(action.carta ?? '').trim());
     if (perChiave || !CH.risolvi(action.carta, { esatto: true })) {
