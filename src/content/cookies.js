@@ -643,6 +643,10 @@
   function hideFrame(m) {
     if (!IS_TOP) return;
     if (!cfg) { pendingFrames.push(m); return; }
+    global.SN_A_STILE_FATTO.subito(() => hideFrameNow(m));
+  }
+
+  function hideFrameNow(m) {
     const B = global.SN_COOKIE_BANNERS;
     if (!active || !banners || !B) return;
     let frames = [];
