@@ -51,7 +51,7 @@ internal class Ricordati(private val servizi: Servizi, private val adesso: () ->
     /** Lo stesso, rifatto, prende il posto di quello di prima. */
     @Synchronized
     fun aggiungi(r: Ricordato) {
-        val uguale = tutti().find { it.app == r.app && normalizza(it.compito) == normalizza(r.compito) }
+        val uguale = tutti().find { it.app == r.app && normalizza(it.compito) == normalizza(r.compito) && normalizza(it.cambi.novita) == normalizza(r.cambi.novita) }
         scrivi((tutti() - setOfNotNull(uguale) + r.copy(taciuto = uguale?.taciuto == true)).takeLast(QUANTI))
     }
 
