@@ -565,8 +565,6 @@ export function withFixed(state, branch, { report, sha, at, dirty = false, dirty
   const rounds = Array.isArray(prev.rounds) ? prev.rounds.slice() : [];
   const pending = Array.isArray(prev.pending.findings) ? prev.pending.findings : [];
   if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'corretto' };
-  const chiusura = { rilievi: pending, shaPrima: partenza };
-  if (!serverFermo && puntaServer) Object.assign(chiusura, { ramoServer: server.ramo, shaPrimaServer: partenzaServer });
   s[branch] = {
     ...prev,
     pending: null,
