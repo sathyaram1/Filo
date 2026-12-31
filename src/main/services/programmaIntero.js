@@ -5,10 +5,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-// Dove stanno se il PATH non li ha: i programmi di sistema che Filo avvia con una cartella dell'utente.
+// I programmi di Windows e la loro cartella: si cercano prima lì, perché una cartella del PATH può scriverla l'utente.
 const DI_SISTEMA = {
   'powershell.exe': ['System32', 'WindowsPowerShell', 'v1.0'],
   'cmd.exe': ['System32'],
+  'net.exe': ['System32'],
+  'reg.exe': ['System32'],
+  'rundll32.exe': ['System32'],
+  'taskkill.exe': ['System32'],
   'where.exe': ['System32'],
   'wsl.exe': ['System32'],
 };
