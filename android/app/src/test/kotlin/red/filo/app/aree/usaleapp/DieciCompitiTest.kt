@@ -293,7 +293,7 @@ class DieciCompitiTest {
         val alla = telefono()
         val quale = alla.oggi() as EsitoAzione.NonRiuscita
         assertEquals("Quale Calendario?" to true, quale.frase to quale.daScegliere)
-        alla.tocca("Càlendario (${altra.pacchetto})", CosaNelFilo.Azione(quale.frase, seguiti = quale.seguiti))
+        alla.segui(quale.seguiti.single { it.testo == "Càlendario (${altra.pacchetto})" })
         assertEquals(altra.pacchetto, alla.telefono.davanti)
 
         val sa = telefono()
