@@ -1841,9 +1841,14 @@ function fuoriDaiFogli(rec, opts) {
 // Da dove è arrivato un file, per la domanda sui programmi che contiene: come per un programma scaricato da solo.
 const provenienza = (rec) => ({ id: String(rec.id), sito: cliccatoDi(rec), incerto: !!rec.siteUncertain, servito: servitoDi(rec) });
 
+// Cancellato un file, un altro può prenderne il nome da un altro sito: vale l'ultimo arrivato.
 function provenienzaDi(percorso, scope = '') {
-  for (const rec of records.values()) if (scopeOf(rec) === scope && rec.savePath && stessoPercorso(rec.savePath, percorso)) return provenienza(rec);
-  return null;
+  let ultimo = null;
+  for (const rec of records.values()) {
+    if (scopeOf(rec) !== scope || !rec.savePath || !stessoPercorso(rec.savePath, percorso)) continue;
+    if (!ultimo || String(rec.startedAt || '') > String(ultimo.startedAt || '')) ultimo = rec;
+  }
+  return ultimo && provenienza(ultimo);
 }
 
 function openFolder(id, scope = '', opts = {}) {
