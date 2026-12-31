@@ -71,6 +71,20 @@ function svuota(dir, segno) {
   return rimasti;
 }
 
+// Le copie dei file aperti da dentro un archivio (#3496) stanno fuori dalla cartella dei dati, e sono dati dell'utente.
+function buttaCopie(segno) {
+  let copie = '';
+  try {
+    copie = dip.copie();
+    if (Array.isArray(segno.soli) && !segno.soli.includes(copie)) return [];
+    fs.rmSync(copie, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    return [];
+  } catch (e) {
+    console.warn('[Filo] cancella tutto: copie degli archivi non cancellate', e?.code || e?.message || e);
+    return copie ? [copie] : [];
+  }
+}
+
 // L'esito dell'ultimo avvio, per l'avviso nella finestra: storage.json è appena nato, non lo può tenere lui.
 let esito = null;
 
