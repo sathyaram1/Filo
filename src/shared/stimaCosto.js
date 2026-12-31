@@ -89,6 +89,7 @@
     [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
     [A.RIFLESSIONE]: ['riflessione', U('passo', 'passi')],
     [A.COMPITO_RICORRENTE]: ['compito', U('passo', 'passi')],
+    [A.POSTA_GIRO]: ['mail', U('mail', 'mail')],
     [A.SCHEDA_PAGINA]: ['breve', U('scheda', 'schede')],
     [A.EMBED_COOKIE_CHECK]: ['immagine', U('riquadro', 'riquadri')],
     [A.IMAGE_GEN]: ['generazione', U('immagine', 'immagini')],
