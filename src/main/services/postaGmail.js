@@ -274,4 +274,7 @@ async function bozza(win, { a = '', oggetto = '', testo = '', rispondi = null, t
   });
 }
 
-module.exports = { eGmail, accessoGmail, schedaGmail, elenco, cerca, leggiMessaggio, bozza };
+module.exports = {
+  eGmail, accessoGmail, schedaGmail, elenco, cerca, leggiMessaggio, bozza,
+  origine, stato, forseInviati, cercaIn, leggiConversazione,
+};
