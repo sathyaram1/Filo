@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import red.filo.app.comune.contratti.Foto
 import red.filo.app.comune.contratti.SulGesto
 
 /** Cosa dice la striscia. */
