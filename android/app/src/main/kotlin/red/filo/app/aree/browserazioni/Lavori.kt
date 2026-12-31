@@ -13,6 +13,7 @@ import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.lavoro.Attrezzi
 import red.filo.app.comune.lavoro.Finito
+import red.filo.app.comune.lavoro.SeSiChiude
 import red.filo.app.comune.lavoro.Turno
 
 /** Il compito di adesso in un sito: chi lo guarda da fuori, e cosa ne resta se Android chiude Filo. */
