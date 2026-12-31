@@ -1,4 +1,4 @@
-// Verifica #2385 giro 11, rilievo 3: se a restare fermo è Filo (o il computer in sospensione), le pagine sane restano aperte
+// Verifica #2385 giro 12, rilievo 5: se a restare fermo è Filo (o il computer in sospensione), le pagine sane restano aperte
 // con quello che l'utente ci aveva scritto.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
