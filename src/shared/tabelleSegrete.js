@@ -58,6 +58,58 @@
 
     // Le righe d'altro di seguito dopo cui una tabella è finita comunque: due titoli e una nota ci stanno.
     const MAX_ALTRE = 3;
+    const PUNTI_IN_FONDO = /[.,;:!?…]+$/;
+    const conLaForma = (v) => v.split(/\s+/).some((w) => /[\p{L}\p{N}]/u.test(w) && !senzaForma(w));
+    const dallaSegreta = (celle, tab) => Math.min(tab.colonne[0].i, celle.length - 1);
+    // Una frase: uno spazio dopo ogni virgola, salvo quella di un numero («alle 15,30, grazie»).
+    const frase = (celle) => celle.slice(1).some((c) => /^\s/.test(c.v))
+      && celle.slice(1).every((c, k) => /^\s/.test(c.v) || (/\d$/.test(celle[k].v) && /^\d/.test(c.v)));
+    // Cos'è la riga sotto, in ogni tabella: `riga` di valori, `altro` (un titolo, una nota, una frase) o `fine`. Nel
+    // dubbio la tabella continua: chiusa per sbaglio, lascia uscire le password di tutte le righe dopo. La chiude solo
+    // un'altra intestazione: dopo un'interruzione, o con la password in un'altra colonna («user,user» può essere una
+    // riga di valori). Una riga più larga la chiude a tabulazioni, che in una password non ci stanno.
+    function cosaE(celle, tab, interrotta) {
+      if (celle.length === 1 && tab.n > 1) return !interrotta && !/\s/.test(celle[0].v.trim()) && conLaForma(celle[0].v) ? 'riga' : 'altro';
+      const nomi = celle.filter((c) => nomeDiColonna(c.v)).length;
+      const da = dallaSegreta(celle, tab);
+      if (interrotta && nomi * 2 > celle.length && nomeDiColonna(celle[da].v) && (nomi === celle.length || celle.length > 2)) return 'fine';
+      if (nomi === celle.length && celle.some((c, k) => colonnaSegreta(c.v, { csv: true }) && !tab.colonne.some(({ i }) => i === k))) return 'fine';
+      const storta = celle.length !== tab.n;
+      const sotto = celle.slice(da).map((c) => c.v.trim());
+      if (tab.csv && frase(celle)) {
+        if (storta || (interrotta && tab.stretta)) {
+          return sotto.some((v) => !/\s/.test(v) && conLaForma(v.replace(PUNTI_IN_FONDO, ''))) ? 'riga' : 'altro';
+        }
+        // La richiesta attaccata al CSV («Ciao Filo, mi riordini le righe?»): più parole dopo l'unico spazio della tabella.
+        if (tab.stretta && sotto.every((v) => v.split(/\s+/).length > 2 && !conLaForma(v.replace(PUNTI_IN_FONDO, '')))) return 'altro';
+      }
+      if (!storta || !interrotta || sotto.some(conLaForma)) return 'riga';
+      if (celle.length < tab.n) return 'altro';
+      return tab.tabulata ? 'fine' : 'riga';
+    }
+    // I valori di una riga, in ogni tabella. Con le celle fuori misura non si sa quale è spezzata: dalla colonna segreta
+    // fino a quante ne restano dopo è un valore solo («luca,Tuli!pano,88»), se una di quelle celle lo è.
+    function valoriDi(s, celle, tab, colonne, forma) {
+      const mie = colonne.filter(({ i, scheda }) => !(scheda && celle[i] && campoNoto(celle[i].v)));
+      if (!mie.length) return [];
+      if (celle.length === tab.n) {
+        return mie.flatMap(({ i, tipo }) => {
+          const c = celle[i];
+          const x = valoreDiColonna(tipo, c.v, c.a, forma);
+          if (!x) return [];
+          // Fra virgolette quella dentro il valore è scritta doppia: si toglie com'è nel CSV, e altrove com'è davvero.
+          return c.b - c.a === c.v.length ? [x] : [{ valore: s.slice(c.a, c.b), regola: x.regola, inizio: c.a }, { valore: x.valore, regola: x.regola }];
+        });
+      }
+      const ultima = celle.length - 1;
+      const da = Math.min(mie[0].i, ultima);
+      const a = Math.max(da, ultima - (tab.n - 1 - mie[mie.length - 1].i));
+      const pezzi = celle.slice(da, celle.length < tab.n ? ultima + 1 : a + 1);
+      if (!pezzi.some((c) => mie.some(({ tipo }) => valoreDiColonna(tipo, c.v, c.a, forma)))) return [];
+      const grezzo = s.slice(pezzi[0].a, pezzi[pezzi.length - 1].b);
+      return [{ valore: grezzo.trim(), regola: 'password', inizio: pezzi[0].a + grezzo.search(/\S/) }];
+    }
+
     // Le tabelle a barre o a tabulazioni: `[{ da, tratti, nomi, muta, valori }]`, con `tratti` le righe sue. Una riga di due celle con «Password» in testa è
     // una coppia nome-valore («Password | x», poi «Server | imap…»): il valore lo toglie la regola della cella, e le righe
     // sotto sono altri campi. Con la riga di separazione sotto è un'intestazione, anche di una colonna sola, e lì la barra
