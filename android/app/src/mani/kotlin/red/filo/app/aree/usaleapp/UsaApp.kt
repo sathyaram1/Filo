@@ -39,6 +39,7 @@ internal class UsaApp(private val compiti: () -> Compiti) : Azione {
         if (argomenti.has(APRI)) return apri(c, argomenti.getString(APRI))
         if (argomenti.has(MANDATO)) return EsitoAzione.Fatta("Aperto").also { c.servizi.navigazione.apri(SCHERMATA_MANDATO, "${argomenti.getLong(MANDATO)}") }
         if (argomenti.has(ACCENDI)) return accendi(c, daJson(argomenti) ?: return NON_SO)
+        if (argomenti.has(CAMBIA)) return cambia(c, argomenti)
         if (argomenti.has(RIPRENDI)) return parte(c, daJson(argomenti) ?: return NON_SO)
         val domanda = c.servizi.filo.domandaDi(argomenti)
         val parole = domanda?.testo.orEmpty()
