@@ -246,28 +246,34 @@ class PagineNelleBolle {
   _sorveglia() {
     if (this.controllo) return;
     const L = PB().LIMITI;
+    let prima = PB().misura(metriche());
     this.controllo = setInterval(() => {
       for (const v of this.vive.values()) if (v.wc && !vivo(v.wc)) this._ferma(v);
       const aperte = [...this.vive.values()].filter((v) => v.wc && vivo(v.wc));
       if (!aperte.length) { clearInterval(this.controllo); this.controllo = null; return; }
       const adesso = Date.now();
-      let metriche = null;
+      const ora = PB().misura(metriche());
+      const { cresciuta, pid: colpevole } = PB().cresciutaFuori(prima, ora);
       for (const v of aperte) {
         if (adesso - v.battito > L.silenzioMs) { this._ferma(v); continue; }
-        if (!metriche) { try { metriche = app.getAppMetrics(); } catch (_) { metriche = []; } }
         let pid = 0;
         try { pid = v.wc.getOSProcessId(); } catch (_) {}
-        const m = pid ? metriche.find((x) => x.pid === pid) : null;
-        if (m && m.memory && m.memory.workingSetSize > L.memoriaMB * 1024) this._ferma(v);
+        if (v.fuoriPrima == null) v.fuoriPrima = prima.fuori;
+        if (pid && pid === colpevole) v.fuori += cresciuta;
+        const altrove = Math.min(v.fuori, Math.max(0, ora.fuori - v.fuoriPrima));
+        if ((ora.dentro.get(pid) || 0) + altrove > L.memoriaMB * 1024) this._ferma(v);
       }
-    }, L.battitoMs);
+      prima = ora;
+    }, L.controlloMs);
   }
 
   posa() {
     for (const v of this.vive.values()) {
       if (!v.cornice) continue;
-      const area = this.davanti(v.host) ? this.vistaDi(v.host) : null;
-      const d = v.dove;
+      const davanti = [...v.posti.keys()].find((h) => vivo(h) && this.davanti(h));
+      if (davanti && davanti !== v.host) this._passa(v, davanti);
+      const area = davanti ? this.vistaDi(davanti) : null;
+      const d = v.posti.get(v.host);
       const r = d && d.ritaglio;
       if (!area || !d || d.coperta || !r || !(r.larghezza > 0) || !(r.altezza > 0)) { v.cornice.setVisible(false); continue; }
       const b = area.getBounds();
