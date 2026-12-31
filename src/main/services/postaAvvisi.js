@@ -96,7 +96,8 @@ async function apri(id, sender) {
   const parole = String(r.oggetto || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
   const query = [r.da.indirizzo ? `from:${r.da.indirizzo}` : r.da.nome, parole].filter(Boolean).join(' ');
   tm.openTab(`${casella}#search/${encodeURIComponent(query)}`, { activate: true, origine: { tipo: 'filo', gesto: true } });
-  if (r.avviso && r.avviso.stato === 'attesa' && !inAttesa(r).length) await segna(r, 'aperto', 'seguita');
+  // Con una proposta ancora aperta l'avviso resta: l'utente ha letto la mail, non ancora risposto.
+  if (r.avviso && r.avviso.stato === 'attesa') await segna(r, inAttesa(r).length ? 'attesa' : 'aperto', 'seguita');
   return { ok: true };
 }
 
