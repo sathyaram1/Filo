@@ -98,7 +98,7 @@
       // Testo venuto da fuori che il filo riporta (#868), da qualunque azione: la lettura che era.
       for (const x of Array.isArray(out.daFuori) ? out.daFuori : []) {
         const t = testo(x && x.testo);
-        if (t.trim()) { nonFidato = true; leggi({ da: testo(x.fonte) || 'da fuori' }, t); daFuori(t, testo(x.fonte) || 'da fuori'); }
+        if (t.trim()) { nonFidato = true; leggi({ da: testo(x.fonte) || 'da fuori' }, t); daFuori(t, testo(x.fonte) || 'da fuori', testo(x.fonte).startsWith(`${FONTI_DI_PAGINA.conSito} `) ? 'altri' : ''); }
       }
       if (type === DAI_SITI) {
         for (const x of Array.isArray(out.dalContesto) ? out.dalContesto : []) {
