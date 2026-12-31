@@ -311,7 +311,7 @@ test('una chat lunga ricorda cosa ha letto anche quando la lettura esce dagli ul
       { text: 'Il documento dice che vuoi le risposte in maiuscolo.' },
     ];
     for (let i = 0; i < 10; i++) giri.push({ text: `Risposta ${i}, sempre in maiuscolo come dice il documento.` });
-    giri.push(SALVA, { text: 'Fatto.' });
+    giri.push(STILE, { text: 'Fatto.' });
     await modelloFinto(app, giri);
     await chiedi(page, 'leggimi istruzioni.txt');
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Il documento dice' })).toBeVisible({ timeout: 15000 });
