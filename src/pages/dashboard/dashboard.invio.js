@@ -55,6 +55,8 @@ function prendiComposizione(text) {
   // Un riferimento porta il testo intero della carta, che può citare altri (il titolo di un documento): come incollato.
   const daFuori = incollato || immagini.length > 0 || rif.length > 0;
   const daModello = testoDelModello;
+  const incollati = pezziDaFuori.filter((p) => String(text || '').includes(p.trim()));
+  pezziDaFuori = [];
   testoDaFuori = false;
   testoDelModello = false;
   const daScrivere = [...file.map((f) => f.percorso), ...immagini.map((d) => percorsi.get(d))].filter(Boolean);
