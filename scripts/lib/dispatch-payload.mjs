@@ -14,7 +14,7 @@ import { contestoSecaudit } from './contesto-secaudit.mjs';
 import { sottoLaCartella } from './dentro-il-repo.mjs';
 import { cartellaCloneServer } from './git-server.mjs';
 import { attesePerLaConsegna, filaPerLaConsegna } from './consegna-manutentore.mjs';
-import { MAIN_BRANCH, ROLES_DIR, ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
+import { MAIN_BRANCH, ROLES_DIR, ROOT } from './dispatch-config.mjs';
 import { RUOLI_LAVORABILI, testoRipartenzaPersa } from './dispatch-run.mjs';
 
 // ─── Payload per-ruolo + inlining del file-ruolo ──────────────────────────────
