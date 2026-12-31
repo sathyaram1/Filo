@@ -2027,7 +2027,7 @@ test('#2392 — una sottoshell di sola lettura in bash e sh resta una lettura; $
       assert.equal(C.classify(cmd, ctx), 1, `${shell}: ${cmd}`);
     }
     // La sottoshell non cambia il `$_` di chi la lancia: resta quello del comando prima.
-    for (const cmd of ['(rm x)', 'echo --output=x; (pwd); git log $_', 'echo --output=x; ls (pwd); git log $_']) {
+    for (const cmd of ['(rm x)', 'echo (pwd)', 'echo --output=x; (pwd); git log $_', 'echo --output=x; ls (pwd); git log $_']) {
       assert.equal(C.classify(cmd, ctx), 3, `${shell}: ${cmd}`);
     }
     // Ogni segno interno scritto da chi manda il comando, presi dal modulo: non si fa passare per un gruppo già misurato.
