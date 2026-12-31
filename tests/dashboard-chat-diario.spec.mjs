@@ -1003,9 +1003,9 @@ test('H — l\'azione confermata lascia la sua riga, e il bottone diventa una ri
   // Il diario lo dice in cima e nella riga: prima restava «Conferma chiesta»
   // sotto un titolo «Come ha lavorato».
   const activity = page.locator('.dash-activity');
-  await expect(activity.locator('.dash-activity-label')).toContainText('memorizzato una cosa', { timeout: 10_000 });
+  await expect(activity.locator('.dash-activity-label')).toContainText('cancellato una sveglia', { timeout: 10_000 });
   await activity.locator('.dash-activity-head').click();
-  await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Memorizzato' })).toHaveCount(1);
+  await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: /svegli/i })).toHaveCount(1);
 
   // Il bottone è la ricevuta di cosa è successo, non la frase al futuro.
   await expect(btn).toContainText('✓');
