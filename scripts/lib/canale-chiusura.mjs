@@ -198,7 +198,8 @@ export async function releaseConRapporto(t, fault, report, opts, spedito = null)
 export function corpoChiusura(op, { passphrase = '', ticket = '', id = '', answer, requestId = '', report = null } = {}) {
   if (!passphrase === !ticket) throw new Error('serve esattamente una fra parola d\'ordine e biglietto');
   const corpo = passphrase ? { passphrase: String(passphrase), op } : { ticket: String(ticket), op };
-  if (op === 'question' && passphrase && requestId) corpo.requestId = String(requestId);
+  if ((op === 'question' || op === 'report') && passphrase && requestId) corpo.requestId = String(requestId);
+  if (op === 'report') corpo.report = report;
   if (op === 'answer') {
     if (passphrase) corpo.id = String(id || '');
     corpo.answer = String(answer ?? '');
