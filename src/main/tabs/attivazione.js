@@ -137,6 +137,7 @@ class AttivazioneSchede {
     this.barraIndirizzo.posa();
     this.strato.posa();
     if (this.chatAccanto) this.chatAccanto.posa();
+    if (this.pagineBolle) this.pagineBolle.posa();
   }
 
   // Solo la scheda davanti si vede; una aperta dietro resta «visibile» a 0×0 finché non ha l'anteprima (#430).
