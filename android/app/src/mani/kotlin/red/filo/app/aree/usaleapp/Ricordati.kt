@@ -33,7 +33,7 @@ internal class Ricordati(private val servizi: Servizi, private val adesso: () ->
         (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
             val s = o.getJSONArray("strada")
-            Ricordato(o.getLong("evento"), o.getLong("riga"), o.getString("parole"), o.getString("compito"), o.getString("app"), o.getString("nome"), (0 until s.length()).map(s::getString), o.getBoolean("puliti"), o.getLong("quando"), o.optBoolean("taciuto"))
+            Ricordato(o.getLong("evento"), o.getLong("riga"), o.getString("parole"), o.getString("compito"), o.getString("app"), o.getString("nome"), (0 until s.length()).map(s::getString), o.getBoolean("puliti"), o.getLong("quando"), UsaApp.cambi(o), o.optBoolean("taciuto"))
         }
     }.getOrDefault(emptyList())
 
