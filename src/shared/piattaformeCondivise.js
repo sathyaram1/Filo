@@ -62,7 +62,7 @@
     { host: /^api\.github\.com$/ },
     { host: /(^|\.)sourceforge\.net$/, owner: /^\/(projects?|p|sourceforge)\/[^/]+/, a: true },
     { host: /^deno\.land$/, owner: /^\/(x\/[^/@]+|std(?=[/@]))/ },
-    { host: /^(raw|rawcdn|cdn\.raw)\.?(githack|git)\.com$|^rawgit\.com$/, owner: PROPRIETARIO },
+    { host: /^((raw|rawcdn|gl|glcdn|bb|bbcdn)\.githack\.com|(cdn\.)?rawgit\.com)$/, owner: PROPRIETARIO },
     { host: /^cdn\.statically\.io$/, owner: /^\/(gh|gl|bb)\/[^/]+/ },
     // I cataloghi dei pacchetti dati per indirizzo, i pacchetti serviti come codice, i file per impronta.
     { host: /^(registry\.(npmjs\.org|yarnpkg\.com)|files\.pythonhosted\.org|pypi\.org|(static\.)?crates\.io|rubygems\.org|proxy\.golang\.org|gopkg\.in)$/ },
