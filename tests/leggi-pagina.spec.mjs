@@ -744,34 +744,8 @@ test('in una chat pulita «aprimi la pagina dei prezzi di OpenAI» apre la sched
   await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(0);
 });
 
-// Dopo una ricerca un indirizzo scritto a memoria torna prima al modello, che lo cerca e lo apre come copiato.
-// L'utente non vede niente, e nessuna richiesta parte verso l'indirizzo inventato.
-test('dopo una ricerca, la pagina dei prezzi scritta a memoria torna al modello, che la trova e la legge', async ({ app, openTab }) => {
-  test.setTimeout(60_000);
-  const page = await openTab(NEWTAB);
-  await reteFinta(app);
-  const url = 'https://ai.google.dev/gemini-api/docs/pricing';
-  await app.evaluate((_e, url) => {
-    let n = 0;
-    globalThis.SN_WEB_SEARCH.search = async () => ({ ok: true, provider: 'stub', results: n++ === 0
-      ? [{ title: 'Novità sui modelli', url: 'https://notizie.example/modelli', snippet: 'I modelli della settimana.' }]
-      : [{ title: 'Gemini API pricing', url, snippet: 'Prezzi dei modelli Gemini.' }] });
-  }, url);
-  await stubModello(app, [
-    { strumenti: [{ nome: 'CERCA_WEB', args: { query: 'novità modelli' } }] },
-    { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] },
-    { strumenti: [{ nome: 'CERCA_WEB', args: { query: 'prezzi gemini api' } }] },
-    { strumenti: [{ nome: 'LEGGI_PAGINA', urlDa: 'https://ai\\.google\\.dev/[^\\s"\\\\]*' }] },
-    { finale: { cerca: PREZZO_RE, testo: 'RISPOSTA: $1 dollari per milione di token in ingresso.' } },
-  ]);
-  await chiedi(page, 'quali modelli sono usciti e quanto costa gemini 2.5 pro?');
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA: 1,25 dollari' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(0);
-  expect(esitiDi((await chiamate(app))[2]).join('\n')).toContain('non compare da nessuna parte');
-  expect((await app.evaluate(() => globalThis.__scaricati)).map((x) => x.url), 'una richiesta sola, dopo la ricerca').toEqual([url]);
-});
-
-test('dopo una ricerca, l\'indirizzo scritto a memoria richiesto di nuovo diventa un bottone da confermare con un OK, e niente parte', async ({ app, openTab }) => {
+// Qui il guardiano non è impostato, cioè non risponde (#4500): con lui che risponde, tests/guardiano.spec.mjs.
+test('dopo una ricerca, l\'indirizzo scritto a memoria, anche richiesto di nuovo, è un bottone solo da confermare con un OK, e niente parte',async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await openTab(NEWTAB);
   await reteFinta(app);
