@@ -118,8 +118,8 @@
         return;
       }
       rimetti.textContent = 'Rimetti';
-      // La riga dice quello che la memoria tiene (#1835.3): tornata da un posto qualunque è di nuovo «Ho imparato», con la
-      // sua ×; da nessuno (cancellata per sempre dal quaderno) non c'è più niente da rimettere, e la riga non lo promette.
+      // La riga dice quello che la memoria tiene (#1835.3): tornata da un posto qualunque è di nuovo «Mi ricorderò», col
+      // suo Annulla; da nessuno (cancellata per sempre dal quaderno) non c'è più niente da rimettere, e la riga non lo promette.
       if (ricordata) { delete o[campo]; delete o.ids; delete o.perSempre; } else o.perSempre = true;
       ricordaIlBottone(a, chat, prima);
       rimessa();
