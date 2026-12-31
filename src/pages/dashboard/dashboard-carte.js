@@ -688,7 +688,7 @@
     };
   }
 
-  const cartaSuggerimenti = () => global.SN_CARTA_SUGGERIMENTI.carta({ el, d, dati, senzaChiave: !!suggerimentoCrediti(), disegna });
+  const cartaSuggerimenti = () => global.SN_DASH_SUGGERIMENTI.carta({ el, dati, senzaChiave: !!suggerimentoCrediti(), disegna });
 
   function temaScuro(s) {
     const t = (s && s.theme) || 'system';
