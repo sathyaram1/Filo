@@ -3,6 +3,8 @@
 // su ogni sistema (#3069.2): qui `copia`, nelle pagine SN_ACTIONS.copyUrlToClipboard. Prove: tests/unit/condividi.test.mjs.
 'use strict';
 
+require('../../shared/i18n');
+
 const AVVISO = Object.freeze({ appunti: 'toast_copied', fallito: 'appunti_non_scritti' });
 
 // Il riquadro di condivisione Electron lo dà solo su Mac (ShareMenu); su Windows e Linux non c'è.
