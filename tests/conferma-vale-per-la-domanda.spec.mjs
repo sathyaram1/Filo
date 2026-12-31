@@ -109,3 +109,60 @@ test('«annulla l\'ultimo cambio» rimette quello che la domanda nominava, anche
     await ripristina(app);
   }
 });
+
+test('il sì a «Invia» non compra se intanto Filo ha chiesto di premere «Compra ora», e la chat dice cosa è cambiato; il sì a una domanda vecchia vale ancora', async ({ app }) => {
+  test.setTimeout(120_000);
+  const ricevuti = [];
+  const server = http.createServer((req, res) => {
+    let corpo = '';
+    req.on('data', (d) => { corpo += d; });
+    req.on('end', () => {
+      if (req.method === 'POST') ricevuti.push(corpo);
+      res.setHeader('content-type', 'text/html; charset=utf-8');
+      res.end(`<!doctype html><meta charset="utf-8"><title>Cuffie</title><h1>Cuffie Aurora</h1><p>Totale: 49,90 €</p><button id="b">Invia</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/premuto', { method: 'POST', body: document.getElementById('b').textContent }));</script>`);
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/shop`;
+  const azione = (id, name, args) => ({ id, name, arguments: JSON.stringify(args) });
+  const domanda = (fine) => modelloFinto(app, [{ toolCalls: [azione('g', 'ELEMENTI_PAGINA', { url })] }, { toolCalls: [azione('c', 'CLICCA', { url, elemento: 1 })] }, { text: fine }]);
+  const bottone = (page, t) => page.locator('.dash-bubble-filo .dash-action-btn', { hasText: t });
+  const diSi = async (page, t) => {
+    await bottone(page, t).click();
+    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+    const stato = await confirmState(page);
+    if (stato.hasInput) await fillConfirmInput(page, 'conferma');
+    await scrollConfirmToEnd(page);
+    await clickConfirm(page, stato.hasInput ? 'danger' : 'ok');
+  };
+  try {
+    const page = await home(app);
+    await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u, { activate: false }); }, url);
+    await expect.poll(() => app.evaluate(async (_e, u) => (await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'ELEMENTI_PAGINA', url: u }, {})).output?.testo || '', url), { timeout: 15_000 }).toContain('Invia');
+    await domanda('Primo.');
+    await chiedi(page, 'invia la richiesta');
+    await expect(bottone(page, 'Inviare')).toBeVisible({ timeout: 20_000 });
+    await app.evaluate(({ BrowserWindow }, u) => {
+      const t = BrowserWindow.getAllWindows().flatMap((w) => w._filoTabs?.tabs || []).find((x) => x.view.webContents.getURL() === u);
+      return t.view.webContents.executeJavaScript('document.getElementById("b").textContent = "Compra ora"');
+    }, url);
+    await domanda('Secondo.');
+    await chiedi(page, 'e allora?');
+    await expect(bottone(page, 'Comprare')).toBeVisible({ timeout: 20_000 });
+    await diSi(page, 'Inviare');
+    const fermo = bottone(page, 'Non cliccato');
+    await expect(fermo, 'il tasto dice cosa c\'era e cosa c\'è').toContainText(/pagina cambiata.*Invia.*Compra ora/, { timeout: 15_000 });
+    await fermo.screenshot({ path: 'tests/.shots/3783-non-cliccato.png' });
+    await page.screenshot({ path: 'tests/.shots/3783-non-cliccato-pagina.png' });
+    expect(ricevuti, 'nessun acquisto parte da un sì a «Invia»').toEqual([]);
+
+    await app.evaluate(() => { globalThis.__ora = Date.now; Date.now = () => globalThis.__ora.call(Date) + 40 * 60 * 1000; });
+    await diSi(page, 'Comprare');
+    await expect.poll(() => ricevuti, { timeout: 10_000 }).toEqual(['Compra ora']);
+  } finally {
+    await app.evaluate(() => { if (globalThis.__ora) Date.now = globalThis.__ora; });
+    await ripristina(app);
+    server.close();
+  }
+});
