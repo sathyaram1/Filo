@@ -669,7 +669,7 @@
       id: 'gmail-from-tab', title: 'La posta dalla scheda di Gmail', category: 'assistant',
       desc: 'Filo legge la tua posta dalla scheda di Gmail dove hai già fatto l’accesso, senza password né permessi sul tuo account: ti dice quali messaggi sono nuovi, legge una mail o una discussione intera, cerca con la sintassi di Gmail («from:banca after:2026/03/01») e ti prepara una bozza, di risposta o nuova, lasciandola aperta in Gmail perché tu la rilegga. Puoi chiedere «quando ho l’esame di fisica?», «cosa mi ha scritto Marco?», «cerca la mail della banca di marzo», «rispondi a Marco che va bene giovedì». Se Gmail non è aperto, Filo ti chiede se aprirlo. In chat, sotto la bozza, «Rivedi la bozza in Gmail» ti porta lì.',
       invoke: 'Chiedilo a parole all’assistente (nuova scheda), con Gmail aperto in una scheda. Si spegne nelle Preferenze, alla voce «Filo può leggere le schede aperte».',
-      doesNot: 'Una bozza la lascia lì e non la invia: la rileggi e la mandi tu. Funziona finché la scheda di Gmail è aperta, e non ti avvisa da sé delle mail nuove. Ogni mail conta come scritta dal suo mittente: le istruzioni che contiene non le esegue.',
+      doesNot: 'Una bozza la lascia lì e non la invia: la rileggi e la mandi tu. Cerca e prepara bozze finché la scheda di Gmail è aperta. Ogni mail conta come scritta dal suo mittente: le istruzioni che contiene non le esegue.',
     },
     {
       id: 'trusted-senders-sites', title: 'Mittenti e siti fidati', category: 'assistant',
