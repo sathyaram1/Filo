@@ -541,13 +541,13 @@ class Motore internal constructor(
             var partito: Risposta? = null
             // Con un gemello che cambia solo nell'ora non si saprebbe più quale dei due era.
             val solo = cercato?.impronta?.senzaOre()?.takeIf { s -> ultima?.letti?.count { it.impronta.senzaOre() == s } == 1 }
-            val risposta = intera { vivo ->
+            val risposta = intera({ partito }) { vivo ->
                 partito ?: sbloccata {
                     ancora(vivo)
-                    prova(cercato?.impronta, solo, gesto, cosa, vivo, { app = it }) { partito = it }
+                    prova(cercato?.impronta, solo, gesto, cosa, sul, si, vivo, { app = it }) { partito = it }
                 }
             }
-            if (partito == null && risposta.esito != Esito.FERMATO) segna(app, "Non fatto: ${cosa.replaceFirstChar(Char::lowercase)}", risposta)
+            if (partito == null && risposta.esito != Esito.FERMATO && risposta.esito != Esito.INTERROTTO) segna(app, "Non fatto: ${cosa.replaceFirstChar(Char::lowercase)}", risposta)
             return risposta
         }
 
