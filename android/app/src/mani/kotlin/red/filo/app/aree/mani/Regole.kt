@@ -166,7 +166,7 @@ class Regole internal constructor(json: JSONObject, private val copertura: Coper
         private val INSIEME = setOf("e", "ed", "and", "und", "et", "y")
 
         fun da(contesto: Context, copertura: Copertura = Copertura.da(contesto)) =
-            Regole(JSONObject(contesto.assets.open("mani/regole.json").bufferedReader().use { it.readText() }), copertura)
+            Regole(JSONObject(contesto.assets.open("mani/regole.json").bufferedReader().use { it.readText() }), copertura, NomiCheSpostano.da(contesto))
 
         private fun JSONObject.testi(nome: String): List<String> = getJSONArray(nome).let { a -> List(a.length()) { a.getString(it) } }
 
