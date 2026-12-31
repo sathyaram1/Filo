@@ -11,7 +11,6 @@ import red.filo.app.comune.contratti.Parametro
 import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.lavoro.domandaDi
 import red.filo.app.comune.nominaApp
-import red.filo.app.comune.normalizza
 
 /**
  * «Cerca il treno delle 8 su Trenitalia». Parte senza chiedere, perché chiede dopo: prima di un'app che l'utente non ha
