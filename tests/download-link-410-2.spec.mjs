@@ -86,8 +86,8 @@ test('clic destro su un link a un file → "Salva file" scarica e registra il fi
   }
 });
 
-// Un sito che dà il file solo a chi arriva dalla sua pagina, e lo tiene su un altro sito: come al clic, il nome è quello
-// della pagina, il primo sito vede da dove si arriva e il secondo solo l'origine.
+// Un sito che dà il file solo a chi arriva da una pagina: come al clic, il nome è quello della pagina, il suo sito vede da
+// dove si arriva, un altro solo l'origine, e nessuno se il collegamento chiede di tacerlo.
 test('«Salva file» prende il nome dato dalla pagina e dice da dove si arriva quanto il clic', async ({ shell, openTab }) => {
   const viste = {};
   let deposito = '';
