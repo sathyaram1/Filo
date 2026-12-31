@@ -5,7 +5,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src http:";
+const CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src http:; img-src http://blocked.test:*";
 
 // `foto(nome)`: l'indirizzo di un'immagine su un altro server, che segna chi la chiede.
 const PAGINE = {
