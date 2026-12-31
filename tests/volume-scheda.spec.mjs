@@ -93,6 +93,30 @@ test('«metti Lofi radio sulle cuffie» porta lì quella scheda sola, e il sito 
   expect(await page.evaluate(() => lettore.sinkId)).toBe('');
 });
 
+test('#2406.2 spente le cuffie di una scheda, restandoci sopra: il suono torna all\'uscita del computer da sé, e subito a un nuovo play', async ({ app, openTab, testServer }) => {
+  await computer(app);
+  const src = testServer.asset(wav(120), 'audio/wav');
+  const page = await testServer.openReady(openTab, `${pagina(src, '')}<script>
+    var lettore = document.body.appendChild(new Audio(SRC)); lettore.play();</script></body></html>`);
+  await expect.poll(async () => (await schede(app)).length).toBe(1);
+  const accese = (si) => app.evaluate((_, x) => { globalThis.__senzaCuffie = !x; }, si);
+  const sink = () => page.evaluate(() => lettore.sinkId);
+  // La home aperta nell'altra scheda non rilegge: chi se ne accorge è la scheda.
+  expect((await comanda(app, { programma: 'lofi', uscita: 'cuffie' })).ok).toBe(true);
+  expect(await sink()).not.toBe('');
+  await accese(false);
+  await expect.poll(sink, { timeout: 9_000, message: 'mentre suona, da sé' }).toBe('');
+
+  await accese(true);
+  expect((await comanda(app, { programma: 'lofi', uscita: 'cuffie' })).ok).toBe(true);
+  await page.evaluate(() => lettore.pause());
+  await page.waitForTimeout(1600);
+  await accese(false);
+  await page.evaluate(() => lettore.play());
+  await expect.poll(sink, { timeout: 2_500, message: 'al nuovo play' }).toBe('');
+  expect(await page.evaluate(() => lettore.paused)).toBe(false);
+});
+
 test('un sito che chiede l\'elenco dei dispositivi senza sosta non legge i nomi, da nessuna porta, nemmeno ripartendo lui', async ({ app, openTab, testServer }) => {
   await computer(app);
   const src = testServer.asset(wav(120), 'audio/wav');
