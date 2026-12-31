@@ -38,7 +38,7 @@ test('contare i file di una cartella e buttare via gli errori sono letture; scri
   const dash = { ...sh, shell: 'sh' };
   const costo = (riga, ctx) => C.costoDettaglio(riga, ctx).costo;
   for (const [ctx, righe] of [
-    [sh, ['ls /tmp; ls /tmp | wc -l', 'if test -d /tmp; then ls /tmp | wc -l; else echo no; fi', 'ls x 2>/dev/null', 'ls x 2>&1',
+    [sh, ['echo a\\>/dev/null', 'if test -d x; then cd x; fi; cat y', 'ls /tmp; ls /tmp | wc -l', 'if test -d /tmp; then ls /tmp | wc -l; else echo no; fi', 'ls x 2>/dev/null', 'ls x 2>&1',
       'ls x >/dev/null 2>&1', 'ls x &>/dev/null', 'ls "$HOME/Documenti" 2>/dev/null | wc -l']],
     [ps, ['Get-ChildItem x 2>$null', 'Get-ChildItem x *> $null', 'Get-ChildItem x 2>&1 | Measure-Object']],
     [cmd, ['dir x 2>nul', 'dir x >NUL 2>&1']],
