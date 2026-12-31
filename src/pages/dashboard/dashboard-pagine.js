@@ -175,7 +175,7 @@
       } else if (m.type === MSG.PAGINE_BOLLE_CONFERMA) {
         conferma(m).catch(() => {});
       } else if (m.type === MSG.PAGINE_BOLLE_CHIEDI) {
-        if (mandaInChat) mandaInChat({ testo: String(m.testo || ''), messaggio: String(m.messaggio || ''), chatId: String(m.chatId || '') });
+        if (mandaInChat) mandaInChat({ testo: String(m.testo || ''), messaggio: String(m.messaggio || '') });
       }
     });
   }
