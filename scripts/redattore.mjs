@@ -30,7 +30,8 @@ const PROMESSA_RE = parole([
   '\\p{L}+(?:rà|ranno)', 'lavoriamo (?:per|a|su)', 'domani', 'prossim[aoie] (?:settiman[ae]|mes[ei]|giorn[oi])',
   'in cantiere', 'in programma', 'in arrivo', 'presto', 'prossimamente', 'a breve', 'in futuro', 'più avanti', 'coming soon',
   'soon', 'sta(?:nno)? per', 'stiamo (?:lavorando|preparando|costruendo|sviluppando)', 'in (?:preparazione|lavorazione|sviluppo)',
-  '(?:nella|nelle|in una|con la|col|con il|nel) prossim[aoie] (?:versione|versioni|aggiornament[oi]|rilasci[o]?)',
+  '(?:prossim|futur|successiv)[aoie] (?:versione|versioni|aggiornament[oi]|rilasci[o]?)',
+  '(?:versione|versioni|aggiornament[oi]|rilasci[o]?) (?:dopo|che viene|(?:prossim|futur|successiv)[aoie])',
 ]);
 const IMPOSTAZIONI_RE = /preferenze|impostazioni|→/iu;
 const CHIEDI_A_FILO_RE = /(?:chied|domand)\p{L}*[^.;:!?]{0,40}(?<!\p{L})filo(?!\p{L})|(?:scriv|dill|dì|di')\p{L}*[^.;:!?]{0,20}(?<!\p{L})a filo(?!\p{L})/iu;
