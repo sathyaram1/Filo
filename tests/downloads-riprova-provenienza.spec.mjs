@@ -111,7 +111,6 @@ test('un link rifiutato lo dice subito e col motivo; «Riprova» non rivela la p
   } finally { await srv.close(); }
 });
 
-// Il nuovo tentativo segue i rimandi da sé: uno che da un sito pubblico porta in casa non si segue.
 // #2817.3 — «Ri-scarica» rifà il file come «Riprova»: dall'indirizzo cliccato, prima del rimando a quello firmato che
 // vale una volta sola, e con la pagina da cui partiva il clic.
 test('«Ri-scarica» su un link protetto che rimanda a un indirizzo firmato riparte dal clic, con la sua pagina, e il file arriva', async ({ shell, openTab }) => {
