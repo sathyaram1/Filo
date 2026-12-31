@@ -481,7 +481,7 @@
       segretoIn: typeof x.segretoIn === 'function' ? x.segretoIn : null,
       fiducia: {
         arrivati: Array.isArray(x.arrivati) ? x.arrivati.filter((a) => a && typeof a.percorso === 'string' && typeof a.autore === 'string') : [],
-        fidati: Array.isArray(x.fidati) ? x.fidati.filter((a) => typeof a === 'string').map((a) => a.toLowerCase()) : [],
+        fidati: Array.isArray(x.fidati) ? x.fidati.filter((a) => typeof a === 'string') : [],
         scaricati: typeof x.scaricati === 'string' ? x.scaricati : '',
       },
     };
