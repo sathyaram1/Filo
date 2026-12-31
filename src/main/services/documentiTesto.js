@@ -74,10 +74,11 @@ async function testoPdf(buf, max, pagineMax) {
 
 /**
  * → { testo, pagine, vuoto, errore, tagliato } — `vuoto`: un PDF senza testo (una scansione); `errore`: perché il testo
- * manca ('grande' | 'illeggibile' | 'tipo' | 'non_trovato'); `tagliato`: ne è uscita solo una parte. `caratteri` e
- * `paginePdf`: di più, per chi ci cerca dentro (gli archivi).
+ * manca ('grande' | 'illeggibile' | 'tipo' | 'non_trovato'), con `codice` quando a dire no è il disco; `tagliato`: ne è
+ * uscita solo una parte, e `parziale` se manca perché il documento, aperto, supera il tetto. `caratteri`, `paginePdf` e
+ * `byte`: di più, per chi ci cerca dentro (gli archivi) o lo legge intero (la chat).
  */
-async function estrai(percorso, { caratteri = MAX_CARATTERI, paginePdf = MAX_PAGINE } = {}) {
+async function estrai(percorso, { caratteri = MAX_CARATTERI, paginePdf = MAX_PAGINE, byte = MAX_BYTE } = {}) {
   const tipo = tipoDi(percorso);
   if (!tipo) return { testo: '', pagine: 0, vuoto: false, errore: 'tipo' };
   if (tipo === 'nome') return { testo: '', pagine: 0, vuoto: false, errore: 'tipo' };
