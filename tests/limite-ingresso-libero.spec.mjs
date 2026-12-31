@@ -41,6 +41,8 @@ let dentro = false;        // la chiave è stata consegnata
 let limite402 = false;     // OpenRouter rifiuta la chiave personale col limite della settimana
 let restoSettimana = 8;    // limit_remaining su 11 $
 let noAllaNuova = null;    // i no di walletReissue in ordine, poi la chiave; null = non la dà mai
+let postiGiu = false;      // le funzioni wallet* rispondono 503
+let attesaIdentita = null; // una promessa: finché non si scioglie l'app non ha un'identità, e l'avvio aspetta
 
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
