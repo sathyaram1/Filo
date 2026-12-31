@@ -1760,7 +1760,12 @@
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === MSG.LETTORE_AUDIO_ASCOLTO_CAMBIATO) Ascolto.ricevi(msg.ascolto);
-      else if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) { layout = C.normalizza(msg.layout); disegna(); }
+      else if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) {
+        layout = C.normalizza(msg.layout);
+        disegna();
+        // Chiesta a parole: la stessa strada per tornare indietro del tasto destro.
+        if (msg.tornate && TORNATE[msg.tornate.tipo] && document.visibilityState === 'visible') avvisaTornate(msg.tornate.tipo, msg.tornate.prima, '');
+      }
       else if (msg.type === MSG.DOWNLOADS_UPDATED) ricaricaDownloadsPresto();
       else if (msg.type === MSG.LAVORI_CAMBIATI && Array.isArray(msg.lavori)) { dati.lavori = msg.lavori; disegna(); }
       else if (msg.type === MSG.AVVISI_COLONNA && Array.isArray(msg.carte)) riceviCornice(msg.carte);
