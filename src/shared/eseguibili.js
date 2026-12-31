@@ -45,7 +45,7 @@
   // Aprirle non esegue niente: monta un disco dove i programmi sono a un doppio
   // clic. La frase deve dire questo, o chi legge «è un programma» su un .iso
   // pensa a un errore e prosegue.
-  const IMMAGINI_DISCO = new Set(['iso', 'img', 'vhd', 'vhdx', 'dmg']);
+  const IMMAGINI_DISCO = new Set(['iso', 'img', 'vhd', 'vhdx', 'vhds', 'dmg', 'sparseimage']);
 
   function eImmagineDisco(nome) {
     return IMMAGINI_DISCO.has(estensione(nome));
