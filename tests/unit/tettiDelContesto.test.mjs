@@ -27,7 +27,8 @@ const FC = globalThis.SN_FILO_CONTESTO;
 // +1.450 per i principi comuni a tutte le chat (#2187): da che parte sta Filo, il passo dopo, quando smettere di cercare
 // un prezzo e i limiti con la strada lecita, nella parte in cache.
 // +60 per la segnalazione senza nomi interni né ordini (#1627): mezza frase, nella parte in cache.
-const TETTO_PARTE_FISSA = 10570;
+// +10 per la posta letta in sottofondo (#535): il suo nome nell'elenco di ciò che Filo sa fare, nella parte in cache.
+const TETTO_PARTE_FISSA = 10580;
 // +300 per guarda, clicca e scrivi nelle pagine (#575): tre righe già ridotte all'osso, nella parte in cache.
 // +100 per le chat di un'app di messaggi osservata (#2984): due parametri e mezza riga, nella parte in cache.
 // +200 per filo_su_di_se(dichiara) (#533): una riga e l'elenco delle famiglie, nella parte in cache.
