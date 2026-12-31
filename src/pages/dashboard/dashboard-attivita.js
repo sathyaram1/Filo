@@ -258,6 +258,7 @@
       nota.textContent = summarizeActivity(lista, false);
       nota.title = riuscite.join('\n');
     }
+    if (ricordi) wrap.appendChild(ricordi);
     return { righe: wrap.childElementCount ? wrap : null, nota };
   }
 
