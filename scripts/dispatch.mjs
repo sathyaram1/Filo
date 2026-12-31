@@ -400,10 +400,8 @@ if (isMainModule) {
             || `(routines/roles/${perFeedback ? 'sessione' : 'orchestrator'}.md mancante: segnala il guasto e fermati)`);
           process.exit(0);
         }
-        if (r.kind === 'off') console.log(`[dispatch] SPENTO: ${r.message}`);
-        else console.error(`[dispatch] GUASTO (${r.kind}): ${r.message}`);
-        process.exit(preflightExitCode(r));
-      }).catch((e) => { console.error(`[dispatch] GUASTO (transient): ${e?.message || e}`); process.exit(3); });
+        ferma(r);
+      }).catch((e) => guasto(e?.message || e));
     } else if (flag === '--linea-principale') {
       const r = tornaAllaLineaPrincipale();
       if (r.vivo) {
