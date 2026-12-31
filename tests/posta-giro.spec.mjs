@@ -150,7 +150,8 @@ test('dalle Preferenze le mail lette si cercano, si dimenticano e si cancellano 
   test.setTimeout(150_000);
   const { page } = await gmailDietro(app, shell, openTab, testServer, { posta: [...POSTA, { ...POSTA[0], id: 'm4', oggetto: 'Appunti', indirizzo: 'lia@uni.it', da: 'Lia' }] });
   await modello(app, [{ text: 'ok' }]);
-  await giroFinto(app, { 'marco@uni.it': ESAME, 'promo@offerte-strane.example': PUBBLICITA, 'lia@uni.it': { giri: [[letta('Lia manda gli appunti.')]] } });
+  await giroFinto(app, { 'marco@uni.it': ESAME, 'promo@offerte-strane.example': PUBBLICITA, 'lia@uni.it': { giri: [[letta('Lia manda gli appunti.')]] },
+    'avvisi@bancaesempio.it': { giri: [[letta('La banca manda l\'estratto conto.', [{ tipo: 'importo', testo: 'Saldo 1.250,40 euro' }]), chiama('avvisa', { cosa: 'Estratto conto', classe: 'pagamento' })]] } });
   await faiIlGiro(app);
   await expect(cartaPosta(page, 'L\'esame di fisica')).toBeVisible({ timeout: 15_000 });
 
