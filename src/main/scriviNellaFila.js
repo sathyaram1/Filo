@@ -152,7 +152,7 @@ class ScriviNellaFila {
       const col = aFuoco();
       if (col === this._fila()) return;
       const t = this._davanti();
-      if (this.win.isFocused() && t && t.view.webContents === col) this._fuoco();
+      if (t && t.view.webContents === col) this._fuoco();
       else this._smetti();
     }, 60);
   }
