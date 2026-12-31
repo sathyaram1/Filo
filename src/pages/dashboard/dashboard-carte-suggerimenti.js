@@ -40,7 +40,7 @@
     } catch (_) { return null; }
   }
 
-  function carta({ el, d, dati, senzaChiave, disegna }) {
+  function carta({ el, dati, senzaChiave, disegna }) {
     const tutti = dati.suggerimenti.filter((s) => s && s.text && s.carta !== 'crediti')
       .sort((a, b) => (b.importance || 0) - (a.importance || 0));
     const visibili = dati.tuttiSuggerimenti ? tutti : tutti.slice(0, VISIBILI);
