@@ -70,9 +70,7 @@ async function azioneMemoria(action) {
     ok: true, memoria: true, query, totale: voci.length, nonLette: nonLette.length,
     inCorso: g.cercando || !!(g.coda && !g.coda.finito), testo: globalThis.SN_POSTA_MEMORIA.sezioneChat(voci, { domanda: query }),
   };
-  // Solo se tutte le mail in vista sono di fidati la lettura è di un fidato.
-  const inVista = [...globalThis.SN_POSTA_MEMORIA.cerca(voci, query), ...voci.slice(0, MAX_FONTI)];
-  if (voci.length) output.fonte = voci.length > MAX_FONTI ? SCONOSCIUTA : F().peggiore(inVista.map((v) => v.fonte || SCONOSCIUTA));
+  if (voci.length) output.fonte = F().peggiore(voci.map((v) => v.fonte || SCONOSCIUTA));
   return { executed: true, kept: false, output };
 }
 const SCONOSCIUTA = Object.freeze({ classe: 5, campo: 'posta', chiave: 'posta:?', motivo: 'ho letto la memoria della posta' });
