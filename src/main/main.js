@@ -571,7 +571,7 @@ app.on('window-all-closed', () => {
 });
 
 // La seconda apertura porta davanti la finestra normale, e la rifà se Filo è rimasto acceso senza (#1606).
-app.on('second-instance', (_event, argv) => {
+app.on('second-instance', (_event, argv, cartella) => {
   try { contatori()?.secondaIstanza(); } catch (_) {}
   ridaiFinestraNormale();
   // Su Windows e Linux un `filo://…` aperto mentre Filo è già acceso arriva
