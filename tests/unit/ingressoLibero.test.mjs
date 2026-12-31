@@ -52,7 +52,7 @@ test('stato mentre si aspetta: posto arrivato con la chiave da ritirare → si r
 });
 
 // #3460 — OpenRouter rifiuta la chiave personale: chi torna dopo una pausa richiede il posto, chi è sospeso no.
-test('chiave rifiutata: il posto liberato si richiede, l\'accesso sospeso si dice, il resto non è affar nostro', () => {
+test('chiave rifiutata: il posto liberato si richiede, l\'accesso sospeso si dice, la chiave persa si rifà, senza risposta si riprova', () => {
   for (const s of [{ posto: 'no' }, { posto: 'attesa', posizione: 2 }, { posto: 'si', chiaveDaRitirare: true }]) {
     assert.deepEqual(I.dopoRifiuto(s), { azione: 'riscatta' }, JSON.stringify(s));
   }
