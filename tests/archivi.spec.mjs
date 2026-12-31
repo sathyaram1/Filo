@@ -389,7 +389,7 @@ test('ciò che la chat apre fuori da Filo aspetta il sì dell\'utente; ciò che 
   await aspettaFinestra(app, (w) => /^file:.*pianta\.pdf/.test(w.url()), 'il PDF non si è aperto');
 
   // Un archivio interno si apre in Filo, e il suo unico file da solo: la domanda resta.
-  const interno = readFileSync(await archivio(join(dir, 'x', 'i.zip'), { 'accordo.docm': docx }));
+  const interno = readFileSync(await archivio(join(dir, 'x', 'i.zip'), { 'riunione.pptx': pptx }));
   await app.evaluate(({ app: a }, p) => { a.emit('second-instance', {}, ['electron', '.', p], process.cwd()); }, await archivio(join(dir, 'b.zip'), { 'allegato.zip': interno, 'leggimi.txt': 'x' }));
   const altra = await aspettaFinestra(app, (w) => w !== page && w.url().startsWith('filo://contenuto/'), 'b.zip non si è aperto');
   await expect(riga(altra, 'allegato.zip')).toBeVisible();
