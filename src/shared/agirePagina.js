@@ -250,7 +250,7 @@
     if (x.campo || x.scarica || x.espande || x.apreMenu || x.vista === 'lettore' || x.vista === 'ancora') return true;
     const ruolo = norma(x.ruolo);
     if (x.modulo && (x.inviaModulo || INTERRUTTORE.test(ruolo)) && moduloDiRicerca(x.modulo)) return true;
-    if (/^(tab|option|slider)$/.test(ruolo) || (norma(x.tag) === 'input' && /^(range|color|file)$/.test(norma(x.tipo)))) return true;
+    if (/^(tab|option|slider)$/.test(ruolo) || (OPZIONE.test(ruolo) && !x.modulo) || (norma(x.tag) === 'input' && /^(range|color|file)$/.test(norma(x.tipo)))) return true;
     if (norma(x.tag) === 'a') {
       const a = uri(x.href);
       if (linkAltraPagina({ ...x, gestore: false }) || (a && (/^(mailto|tel):$/.test(a.protocol) || /^#[/!]/.test(a.hash)))) return true;
