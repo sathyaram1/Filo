@@ -57,10 +57,22 @@ internal class UsaApp(private val compiti: () -> Compiti) : Azione {
         if (app.isEmpty() || compito.isEmpty()) return EsitoAzione.NonRiuscita("Manca quale app, o cosa farci")
         // Questa frase la legge solo il modello della chat, che dall'elenco può scegliere o proporre.
         val trovata = c.trova(app)
-        val quale = trovata.app ?: return EsitoAzione.NonRiuscita(trovata.no)
         // L'ha detta lui, o la chat l'ha capita senza avere davanti testi di altri. Se no lo si chiede sulla striscia.
-        val nominata = puliti || nominaApp(parole, quale.nome)
-        return parte(c, CompitoApp.Richiesto(parole, compito, puliti, quale.pacchetto, nominata))
+        fun richiesto(quale: AppInstallata) = CompitoApp.Richiesto(parole, compito, puliti, quale.pacchetto, puliti || nominaApp(parole, quale.nome))
+        val scelte = trovata.uguali.map { seguito(Compiti.distinta(it), inJson(richiesto(it))) }
+        val quale = trovata.app ?: return if (scelte.isEmpty()) EsitoAzione.NonRiuscita(trovata.no) else fraUguali(trovata.uguali[0].nome, scelte)
+        val esito = parte(c, richiesto(quale))
+        if (esito !is EsitoAzione.Fatta || scelte.isEmpty()) return esito
+        return esito.copy(seguiti = listOf(Seguito("Cambia", NOME, JSONObject().put(CAMBIA, quale.nome).put(SCELTE, JSONArray(scelte.map { JSONArray(listOf(it.testo, it.argomenti)) })).toString())))
+    }
+
+    private fun fraUguali(nome: String, scelte: List<Seguito>) = EsitoAzione.NonRiuscita("Quale $nome?", scelte.map { it.copy(resta = false) }, daScegliere = true)
+
+    /** Era l'altra con lo stesso nome: quella cominciata si ferma prima di chiedere. */
+    private fun cambia(c: Compiti, argomenti: JSONObject): EsitoAzione {
+        c.ferma()
+        val scelte = argomenti.getJSONArray(SCELTE)
+        return fraUguali(argomenti.getString(CAMBIA), List(scelte.length()) { i -> scelte.getJSONArray(i).let { Seguito(it.getString(0), NOME, it.getString(1)) } })
     }
 
     private suspend fun parte(c: Compiti, r: CompitoApp.Richiesto): EsitoAzione {
