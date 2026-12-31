@@ -13,7 +13,8 @@ il content script veste il documento che Chromium fa per quel file (`document.co
 - Il main accetta un'operazione solo dalla scheda che ha aperto quel video, e lavora sul percorso che ha visto lui: dal
   lettore arrivano numeri e nomi da un elenco, mai un percorso.
 - ffmpeg riconosce un file dal contenuto, non dal nome: davanti a ogni `-i` va `SOLO_IL_FILE` (`videoModifiche.js`). Senza,
-  un elenco chiamato `.avi` gli fa aprire i file che nomina, anche su un altro computer.
+  un elenco chiamato `.avi` gli fa aprire i file che nomina, anche su un altro computer. Contenitori e codec ammessi stanno
+  lì: un tipo di video nuovo si aggiunge col suo campione in `tests/unit/videoCodec.test.mjs`.
 - Il nome del video lo sceglie chi l'ha fatto: nell'esito di un comando dato in chat non entra.
 - Uno strumento sta una volta nel catalogo dei pannelli (`src/shared/pannelliApp.js`, voce `video`), col nome che colonna,
   «+», menu e chat mostrano; l'icona e il tasto sono in `src/shared/lettoreVideo.js`.
