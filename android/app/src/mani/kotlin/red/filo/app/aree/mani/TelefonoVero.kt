@@ -142,6 +142,14 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
         return null
     }
 
+    override suspend fun fotografa(davanti: Davanti, dove: Zona?, coperte: List<Zona>): File? {
+        val finestra = finestraDavanti()?.takeIf { it.id == davanti.finestra } ?: return null
+        val angolo = Rect().also(finestra::getBoundsInScreen)
+        var presa: Bitmap? = null
+        if (scatta(davanti.finestra) { f -> presa = Bitmap.wrapHardwareBuffer(f.hardwareBuffer, f.colorSpace)?.copy(Bitmap.Config.ARGB_8888, true) } != false) return null
+        return presa?.let { withContext(Dispatchers.IO) { coperta(it, dove, coperte, angolo.left, angolo.top, servizio.cacheDir) } }
+    }
+
     override fun fai(elemento: Grezzo, gesto: Gesto): Riuscita {
         val n = elemento.nodo as? AccessibilityNodeInfo ?: return Riuscita.NO
         // La conferma è di Filo, e Filo non la può premere.
