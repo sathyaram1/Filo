@@ -25,7 +25,7 @@ module.exports = function registra(on) {
     return r;
   }));
   on(MSG.FOGLIO_NELLA_CARTELLA, conVoce((v) => {
-    try { require('electron').shell.showItemInFolder(v.percorso); return { ok: true }; } catch (_) { return { ok: false, motivo: 'altro' }; }
+    try { require('electron').shell.showItemInFolder(require('../archivi/colProgramma').doveSta(v.percorso)); return { ok: true }; } catch (_) { return { ok: false, motivo: 'altro' }; }
   }));
   // «Mostra come testo»: solo CSV e simili, che la vista codice sa mostrare com'è scritto il file.
   on(MSG.FOGLIO_COME_TESTO, conVoce(async (v, win) => {
