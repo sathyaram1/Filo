@@ -2,6 +2,8 @@
 // non deve partire, dopo deve esserci lei e intera. Si guida da fuori, perché una prova di Android muore col telefono. Solo su
 // un emulatore: mette un PIN e riavvia.
 
+import { eRimastaSpenta, riaccendiLaRete, spegniLaRete } from './android-rete.mjs';
+
 const PACCHETTO = 'red.filo.app';
 const PROVE = `${PACCHETTO}.test`;
 const PIN = '1234';
@@ -49,8 +51,8 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
   await adb(['uninstall', PACCHETTO]);
   await deve(['install', '-r', apk], "l'app non si installa");
   try {
-    // Appena è la casa parte l'app vera: con la rete chiederebbe un posto vero, e a ogni corsa ne occuperebbe uno.
-    await deve(['shell', 'svc wifi disable; svc data disable'], 'la rete non si spegne');
+    // Appena è la casa parte l'app vera: con la rete chiederebbe un posto vero.
+    await spegniLaRete({ adb, attendi: pausa, log });
     await deve(['install', '-r', apkDiProva], 'le prove non si installano');
     await deve(['shell', `pm enable ${PACCHETTO}/${PACCHETTO}.aree.diventarecasa.CasaDelTelefono`], 'il tasto casa di Filo non si accende');
     await deve(['shell', `cmd role add-role-holder android.app.role.HOME ${PACCHETTO}`], 'Filo non prende il ruolo di casa');
@@ -64,6 +66,7 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     await deve(['wait-for-disconnect'], 'il telefono non si riavvia');
     await deve(['wait-for-device'], 'il telefono non è tornato dopo il riavvio');
     await finche(async () => (await shell('getprop sys.boot_completed')) === '1', "l'accensione non è finita");
+    await spegniLaRete({ adb, attendi: pausa, log });
     if ((await shell('getprop sys.user.0.ce_available')) === 'true') throw new Error('Riavvio: i dati erano già aperti prima del codice, e la prova non vale.');
     if (await shell(`pidof ${PACCHETTO}`)) throw new Error('Riavvio: Filo è partita prima del codice di sblocco.');
     await finche(async () => Number(await shell(`dumpsys notification | grep -c 'pkg=${PACCHETTO}.*tag=impegno:'`)) > 0,'il promemoria messo prima non ha suonato a telefono ancora bloccato');
@@ -81,11 +84,12 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     log(`MISURA memoria di Filo: ${davanti} con la casa davanti, ${await memoria()} dietro un'altra app`);
     await percorso('dopoIlRiavvio');
     await nonRotta();
+    await eRimastaSpenta({ adb });
     log(`✓ Riavvio: prima del codice Filo non parte e il promemoria suona, dopo la casa è lei, coi dati di prima, e non si è rotta. Tutto il percorso: ${Math.round((Date.now() - inizio) / 1000)} s.`);
   } finally {
-    await adb(['shell', `locksettings clear --old ${PIN}; svc wifi enable; svc data enable`]);
+    await adb(['shell', `locksettings clear --old ${PIN}`]);
     await adb(['shell', 'settings delete global hide_error_dialogs']);
     await adb(['uninstall', PROVE]);
-    await adb(['uninstall', PACCHETTO]);
+    await riaccendiLaRete({ adb, pacchetto: PACCHETTO });
   }
 }

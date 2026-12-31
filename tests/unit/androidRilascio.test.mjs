@@ -203,10 +203,13 @@ describe('la release Android', () => {
 
 /**
  * Un Android in memoria: tiene l'app, la sua firma e i suoi dati. `file`: percorso → { versione, firma, siApre, vecchia }.
- * `davanti`: cosa si vede quando Filo ha una versione pronta, dalla riga alla conferma.
+ * `davanti`: cosa si vede quando Filo ha una versione pronta, dalla riga alla conferma. `letture`: cosa dice la rete
+ * a ogni lettura dopo che la si è spenta (1 accesa, 0 spenta), poi resta spenta; `posti`: quante volte Filo, aperto con la rete, ne ha chiesto uno vero.
  */
-function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false } = {}) {
+function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false, letture = '1' } = {}) {
   let app = null; let tolta = null; let utente = 10000; let pronta = null; let davanti = 'casa';
+  let accesa = true; let restano = letture; let posti = 0;
+  const chiede = () => { if (app && (accesa || restano.includes('1'))) posti += 1; };
   const VISTE = { casa: ['Telefono', ''], riga: ['Filo nuovo pronto · Installa', ''], conferma: ['Aggiorna', 'android:id/button1'] };
   const aggiorna = () => { app = { ...app, ...pronta, aggiornata: true }; pronta = null; davanti = 'casa'; };
   const ok = (uscita = '') => ({ ok: true, uscita });
@@ -233,8 +236,16 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
     if (c === 'input tap 50 20') { if (davanti === 'conferma' || senzaConferma) aggiorna(); else davanti = 'conferma'; return ok(); }
     if (c.includes('grep -i resumedactivity')) return ok(davanti === 'conferma' ? 'com.google.android.packageinstaller/.Conferma' : 'red.filo.app/.CasaDelTelefono');
     if (c.includes('Ora hai Filo 0.0.7')) return app.aggiornata && !senzaNota ? ok() : no('');
+    if (c.includes('svc wifi disable')) { accesa = false; return ok(); }
+    if (c.includes('svc wifi enable')) { accesa = true; chiede(); return ok(); }
+    if (c.startsWith('dumpsys connectivity')) {
+      const su = accesa || restano[0] === '1';
+      if (!accesa) restano = restano.slice(1);
+      return ok(`Active default network: ${su ? '100' : 'none'}\n`);
+    }
     if (c.startsWith('dumpsys')) return ok(app ? `    userId=${app.utente}\n    versionCode=${app.versione} minSdk=26\n    firstInstallTime=${app.nata}\n${app.vecchia ? '' : '  red.filo.app/.aree.aggiornamenti.EsitoInstallazione\n'}` : '');
     if (c.startsWith('cmd package resolve-activity')) return ok(app?.senzaIcona ? 'No activity found\n' : 'priority=0 preferredOrder=0\nred.filo.app/.AttivitaPrincipale\n');
+    if (c.startsWith('am start')) chiede();
     if (c.startsWith('am start')) return ok(c.endsWith('-n red.filo.app/.AttivitaPrincipale') ? 'Status: ok\nComplete\n' : 'Error: Activity not started\n');
     if (c.startsWith('pidof'))return app?.siApre ? ok('4242\n') : no('');
     if (c.startsWith('echo')) { app.dati = 'dati di prima'; return ok(); }
@@ -242,7 +253,7 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
     return ok();
   };
   // La prova alla fine la toglie: conta com'era allora.
-  return { adb, get app() { return app ?? tolta; } };
+  return { adb, get app() { return app ?? tolta; }, get posti() { return posti; }, get inRete() { return accesa; } };
 }
 const FILE = {
   prima: { versione: 6, firma: 'una', siApre: true },
@@ -274,6 +285,22 @@ describe('la prova d\'aggiornamento', () => {
     await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, vecchia: true } })), /non sa aggiornarsi/);
     // Quella di prima può non saperlo fare ancora: lì la riga non si prova, e la versione esce lo stesso.
     await provaSu(telefono({ ...FILE, prima: { ...FILE.prima, vecchia: true }, nuova: { ...FILE.nuova, vecchia: false } }));
+  });
+
+  // #4444: appena acceso il telefono non ha ancora rete, sembra spenta e arriva dopo: ogni corsa prendeva un posto vero.
+  test('non chiede mai un posto vero, neanche se la rete tarda a spegnersi, torna, non si spegne o la prova è rossa', async () => {
+    for (const [opzioni, file, rossa] of [
+      [{ letture: '111' }, FILE, null],
+      [{ letture: '00111' }, FILE, null],
+      [{ letture: '1'.repeat(1000) }, FILE, /rete del telefono non si spegne/],
+      [{}, { ...FILE, nuova: { ...FILE.nuova, siApre: false } }, /si apre e si chiude/],
+      [{ senzaNota: true }, FILE, /nel filo non c'è scritto/],
+    ]) {
+      const t = telefono(file, opzioni);
+      if (rossa) await assert.rejects(provaSu(t), rossa); else await provaSu(t);
+      assert.equal(t.posti, 0, String(rossa));
+      assert.ok(t.inRete, 'alla fine la rete è di nuovo accesa');
+    }
   });
 
   test('non tocca un telefono vero: disinstallerebbe l\'app di chi lo usa', async () => {

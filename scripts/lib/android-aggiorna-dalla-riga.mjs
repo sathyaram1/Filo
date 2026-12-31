@@ -2,6 +2,7 @@
 // Si fa da fuori perché una prova di Android muore con l'app che si aggiorna. Solo su un emulatore, come amministratore.
 
 import { setTimeout as pausa } from 'node:timers/promises';
+import { spegniLaRete } from './android-rete.mjs';
 
 const RICEVITORE = 'EsitoInstallazione';
 const ARRIVO = '/data/local/tmp/filo-nuova.apk';
@@ -39,7 +40,7 @@ export async function aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione,
   if (!saAggiornarsi()) return log('· la versione di prima non sa ancora aggiornarsi da sola: la riga si prova dalla prossima');
 
   // Senza rete: il giro di ogni giorno troverebbe pubblicata una versione più bassa di questa, e la ritirerebbe.
-  shell('svc wifi disable; svc data disable');
+  await spegniLaRete({ adb, attendi, log });
   try {
     deve(['shell', `am start -W -n ${pacchetto}/.AttivitaPrincipale`], 'la versione di prima non si apre');
     await finche(() => adb(['shell', `ls ${dati}/shared_prefs`]).ok, 'la versione di prima non ha scritto niente');
@@ -79,8 +80,6 @@ export async function aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione,
     await finche(() => adb(['shell', `cat ${dati}/databases/filo.db* | grep -aqF 'Ora hai Filo ${nome}'`]).ok, 'nel filo non c\'è scritto cosa è cambiato');
     log(`✓ dalla riga la ${prima.versione} diventa la ${versione} con la conferma di Android, e Filo torna casa coi suoi dati`);
   } finally {
-    // Prima si toglie: con la rete l'app vera chiederebbe un posto vero, e a ogni corsa ne occuperebbe uno.
-    adb(['uninstall', pacchetto]);
-    shell(`svc wifi enable; svc data enable; rm -f ${ARRIVO}`);
+    shell(`rm -f ${ARRIVO}`);
   }
 }

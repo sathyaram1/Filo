@@ -6,7 +6,7 @@ con le aggiunte segnate «in più». Il pacchetto dell'app lo legge da qui; le r
 ## `walletState` (callable, nessun argomento)
 
 - `posto`: `"si"` | `"attesa"` | `"no"` (in più: `"no"` è chi non ha ancora chiesto il posto, o l'aveva e il giro
-  gliel'ha liberato perché fermo da più di `giorniPostoAttivo`, #3460).
+  gliel'ha liberato perché fermo da più di `giorniPostoAttivo`, #3460, o mai usato per `giorniPostoMaiUsato`, #4444).
 - `posizione`: numero in lista, solo con `"attesa"`.
 - `motivo` (in più, con `"attesa"`): `"pieno"` (alpha piena) o `"rete"` (tetto dei posti nuovi della connessione);
   con `"rete"` c'è `riapreIl` (ISO), l'ora in cui la connessione torna a poter entrare.
@@ -33,6 +33,7 @@ Un posto liberato non ha una chiave viva: OpenRouter risponde 401. L'app allora 
 lista) richiede il posto con `walletRedeem {}` e rifà la stessa chiamata con la chiave nuova, o dice la lista; con
 `disabled` dice che l'accesso è sospeso; con `"si"` e la chiave consegnata il rifiuto ha un'altra causa e risale com'è.
 Chi era entrato col codice dell'owner rientra anche ad alpha piena, senza consumare un altro uso.
+Chi torna non conta nel tetto dei posti nuovi della sua connessione, e ha i giorni di un posto attivo (#4444).
 
 ## Profilo leggero (in più)
 
@@ -44,7 +45,7 @@ non ancora aggiornate.
 ## Manopole (Gestione → Utenti)
 
 In `config/credits`, scritte dall'admin come oggi: `limiteSettimanaleUsd` (11), `sogliaLeggeraPct` (90),
-`postiMassimi` (25), `giorniPostoAttivo` (14), `postiNuoviPerRete` (3), `sogliaFrenoComunePct` (10),
+`postiMassimi` (25), `giorniPostoAttivo` (14), `giorniPostoMaiUsato` (1), `postiNuoviPerRete` (3), `sogliaFrenoComunePct` (10),
 `chiaviAnthropic` (`[{ rinnovoGiorno, importoUsd }]`, di partenza 13 e 20, 200 $), `ripiegoPagamento` (true),
 `invitesMaxUses` (persone per link, 3), `moltiplicatore` (3), `margineFinitoUsd` (5, in più: sotto questo il credito
 conta come finito). Il giro a orario porta il limite alle chiavi; `walletApplicaManopole` (solo owner) lo fa subito.

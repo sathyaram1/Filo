@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { setTimeout as pausa } from 'node:timers/promises';
 import { aggiornaDallaRiga } from './android-aggiorna-dalla-riga.mjs';
+import { eRimastaSpenta, riaccendiLaRete, spegniLaRete } from './android-rete.mjs';
 
 export const TAG = 'android';
 export const SCHEDA = 'filo-android.json';
@@ -220,25 +221,29 @@ export async function provaAggiornamento({ adb, base, nuova, altraFirma, pacchet
   };
 
   adb(['uninstall', pacchetto]);
-  fai(['install', base], 'la versione di prima non si installa');
-  // Con la rete l'app chiederebbe un posto vero, e a ogni corsa ne occuperebbe uno. La riaccende `aggiornaDallaRiga`.
-  shell('svc wifi disable; svc data disable');
-  await apri('la versione di prima');
-  shell(`echo 'dati di prima' > ${segno}`);
-  const prima = installata();
-  log(`✓ installata la ${prima.versione}, con dei dati dentro`);
+  try {
+    await spegniLaRete({ adb, attendi, log });
+    fai(['install', base], 'la versione di prima non si installa');
+    await apri('la versione di prima');
+    shell(`echo 'dati di prima' > ${segno}`);
+    const prima = installata();
+    log(`✓ installata la ${prima.versione}, con dei dati dentro`);
 
-  fai(['install', '-r', nuova], 'la versione nuova non si installa sopra quella di prima');
-  const dopo = intatti(prima, 'dopo l\'aggiornamento');
-  if (dopo.versione !== versione || dopo.versione <= prima.versione) throw new Error(`dopo l'aggiornamento il telefono ha la ${dopo.versione}, doveva essere la ${versione}`);
-  await apri('la versione nuova');
-  log(`✓ la ${versione} si installa sopra la ${prima.versione}, i dati restano e l'app si apre`);
+    fai(['install', '-r', nuova], 'la versione nuova non si installa sopra quella di prima');
+    const dopo = intatti(prima, 'dopo l\'aggiornamento');
+    if (dopo.versione !== versione || dopo.versione <= prima.versione) throw new Error(`dopo l'aggiornamento il telefono ha la ${dopo.versione}, doveva essere la ${versione}`);
+    await apri('la versione nuova');
+    log(`✓ la ${versione} si installa sopra la ${prima.versione}, i dati restano e l'app si apre`);
 
-  const altra = adb(['install', '-r', altraFirma]);
-  // Il motivo si guarda: un file rovinato viene rifiutato anche lui, e non proverebbe niente sulla firma.
-  if (altra.ok || !/INSTALL_FAILED_UPDATE_INCOMPATIBLE/.test(altra.uscita)) throw new Error(`un file con un'altra firma non viene rifiutato per la firma: ${altra.uscita.trim()}`);
-  if (intatti(prima, 'dopo il file con un\'altra firma').versione !== versione) throw new Error('il file con un\'altra firma ha cambiato la versione');
-  log('✓ un file con un\'altra firma viene rifiutato, e l\'app resta com\'era');
+    const altra = adb(['install', '-r', altraFirma]);
+    // Il motivo si guarda: un file rovinato viene rifiutato anche lui, e non proverebbe niente sulla firma.
+    if (altra.ok || !/INSTALL_FAILED_UPDATE_INCOMPATIBLE/.test(altra.uscita)) throw new Error(`un file con un'altra firma non viene rifiutato per la firma: ${altra.uscita.trim()}`);
+    if (intatti(prima, 'dopo il file con un\'altra firma').versione !== versione) throw new Error('il file con un\'altra firma ha cambiato la versione');
+    log('✓ un file con un\'altra firma viene rifiutato, e l\'app resta com\'era');
 
-  await aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione, nome: nomeVersione(versione), installata, log, attendi });
+    await aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione, nome: nomeVersione(versione), installata, log, attendi });
+    await eRimastaSpenta({ adb });
+  } finally {
+    await riaccendiLaRete({ adb, pacchetto });
+  }
 }
