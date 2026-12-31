@@ -3010,6 +3010,7 @@
       const nome = contesto.link ? I18n.t('menu_share_link') : m.share.label;
       azioni.share = { su: { media: { label: nome, onClick: m.share.onClick, azione: 'share-copy-link' } } };
     }
+    copieSuMac(contesto, azioni);
     const comuni = azioniComuni(sito, target);
     // Su un'immagine «Chiedi a Filo» allega l'immagine; l'Aiuto senza immagine resta nel menu dell'icona.
     if (comuni.help && azioni.help && azioni.help.su) {
