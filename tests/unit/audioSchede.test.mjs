@@ -158,6 +158,21 @@ test('una scheda va sulle cuffie col nome del sistema; il sito quei nomi non li 
   assert.equal(await s.porte['filo:volume-uscite'](s.mittente, { apri: true }), false, 'un sito da solo non può farseli mostrare');
 });
 
+test('spente le cuffie di una scheda, basta premere play: le uscite si rileggono senza la home, e la scheda torna al computer', async () => {
+  const s = scheda({ uscite: [{ kind: 'audiooutput', deviceId: 'abc', label: 'Cuffie (Sony)' }] });
+  let letture = 0;
+  let collegate = true;
+  Schede._perProve.usaRilettura(async () => { letture += 1; Schede.riportaOrfane([{ id: 'u1' }, ...(collegate ? [{ id: 'u2' }] : [])]); });
+  const el = lettore();
+  await s.parte(el);
+  assert.equal(letture, 0, 'una scheda che segue il computer non fa rileggere niente');
+  await Schede.porta('scheda:t1', { id: 'u2', nome: 'Cuffie (Sony)' });
+  collegate = false;
+  await s.parte(el);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual([el.sinkId, letture], ['', 1]);
+});
+
 test('zittita suona ancora; ferma da poco è in pausa; ferma da ore non c\'è; il muto si toglie alzando', async () => {
   const s = scheda();
   await s.parte(lettore());
