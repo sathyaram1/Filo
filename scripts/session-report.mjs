@@ -1427,7 +1427,7 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
  * Il rapporto della chiusura dell'orchestratore: i suoi turni dopo l'ultimo rapporto arrivato (la cache
  * riscritta dopo l'ultimo worker, il biglietto che risponde «niente da fare», la domanda e la risposta di fine
  * sessione) o, in un'accensione senza worker, tutta la sessione. Nessun rilascio li porta: viaggia con la sua
- * risposta alla domanda di fine sessione. Non lancia mai.
+ * risposta alla domanda di fine sessione, o da solo se l'accensione si è fermata al controllo iniziale. Non lancia mai.
  */
 export async function rapportoChiusura({ transcript = '', cwd = process.cwd(), env = process.env, configDir = '' } = {}) {
   const base = { v: 3, listino: LISTINO, role: 'orchestrator', closing: true, sessionId: '', notes: [] };
