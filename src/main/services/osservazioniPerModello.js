@@ -1472,8 +1472,9 @@ function toolResultText({ action, res, rendered }, giro = null) {
   // conferma forgiata). `kept: false` NON vuol dire fallita: vuol dire che in
   // chat non c'è niente da mostrare (un appunto scritto, una lezione fissata,
   // una spunta dell'accoglienza): l'esito lo dice `executed`.
-  if (res && (res.nonCompare || res.senzaModulo)) return res.error;
+  if (res && res.senzaModulo) return res.error;
   const nome = chiamataPerModello(type);
+  if (res && res.output && res.output.blocked === 'guardiano') return fermatoDalGuardiano(nome, res.output);
   if (res && res.ripetuta) {
     return `Azione ${nome} NON ripetuta: la stessa proposta aspetta già l'OK dell'utente, col suo pulsante in chat. Non `
       + 'riproporla: se non hai altro da fare, chiudi senza scrivere altro.';
