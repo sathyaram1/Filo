@@ -65,7 +65,7 @@
     const via = { etichetta: 'Chiudi', fai: () => chiudi(a) };
     return {
       icona: a.classe === 'sicurezza' ? 'warning' : 'mailOpen', titolo: a.da.nome || indirizzo,
-      stato: x ? `${testo}\nTi propongo${quante}: ${x.testo}` : testo, lungo: true,
+      stato: x ? `${testo}\nTi propongo${quante}: ${farei}` : testo, lungo: true,
       hover: `Da ${[a.da.nome, `<${indirizzo}>`].filter(Boolean).join(' ')}\n«${a.oggetto || 'senza oggetto'}»${a.giorno ? `, ${a.giorno}` : ''}\n\n${testo}${x ? `\nTi propongo${quante}: ${x.testo}` : ''}`,
       principale: x ? { etichetta: 'Sì, fallo', forte: true, verbo: 'apply', fai: () => accetta(a, x) } : { ...apriMail, forte: true },
       secondaria: x ? { etichetta: 'No, grazie', verbo: 'remove', fai: fai('proposta', { id: a.id, proposta: x.id, si: false }) } : via,
