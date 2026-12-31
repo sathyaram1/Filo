@@ -83,17 +83,24 @@ async function aggiorna(id, patch) {
 }
 
 const adesso = () => new Date().toISOString();
-// La riga dell'elenco è stata letta tutta: del suo testo non resta niente.
-async function segnaVista(idDellaRiga) {
+// La riga dell'elenco è stata letta: del suo testo non resta niente. `parziale`: i messaggi più vecchi no.
+async function segnaVista(idDellaRiga, { parziale = false } = {}) {
   const d = await apri();
   const c = d.prendi(idDellaRiga);
-  if (c && c.nonLetta) d.togli([idDellaRiga]);
-  d.aggiungi({ id: idDellaRiga, vista: true, quando: adesso() });
+  if (c) d.togli([idDellaRiga]);
+  d.aggiungi({ id: idDellaRiga, vista: true, quando: adesso(), ...(parziale ? { parziale: true } : {}) });
   if (c && c.nonLetta) cambiata();
+}
+// Una riga già passata di qui non si riapre; le più vecchie riaprono quelle lette in parte.
+async function rigaConosciuta(idDellaRiga, { vecchie = false } = {}) {
+  const r = (await apri()).prendi(idDellaRiga);
+  return !!r && !(vecchie && r.parziale);
 }
 async function segnaNonLetta(idDellaRiga, riga, errore) {
   const r = (await apri()).aggiungi({
     id: idDellaRiga, nonLetta: true, quando: adesso(), errore: String(errore || ''),
+    // Serve a «Riprova» anche dopo un riavvio.
+    riga: { firma: riga.firma, indirizzi: riga.indirizzi || [], mittente: riga.mittente, oggetto: riga.oggetto, data: riga.data },
     da: M().mittente({ indirizzo: (riga.indirizzi || [])[0], nome: riga.mittente }), data: M().dataGmail(riga.data), oggetto: String(riga.oggetto || ''),
   });
   if (r) cambiata();
