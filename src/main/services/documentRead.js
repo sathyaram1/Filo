@@ -512,17 +512,18 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
 
   if (kind === 'office') {
     base.kind = 'office';
-    let t = '';
-    try {
-      t = String(await require('./nomiFile').testoDocumento(full) || '').trim();
-    } catch (e) {
-      const permesso = e && (e.code === 'EACCES' || e.code === 'EPERM' || e.code === 'EBUSY');
+    const r = await require('./documentiLettore').estraiSubito(full, { caratteri: Infinity });
+    if (r.errore === 'grande') return { ...base, error: 'too_big', detail: 'aperto, è troppo grande per leggerlo' };
+    if (r.errore) {
+      const permesso = ['EACCES', 'EPERM', 'EBUSY'].includes(r.codice);
       return {
         ...base,
         error: permesso ? 'unreadable' : 'office_failed',
-        detail: permesso ? 'il file non si riesce ad aprire (permessi o file in uso)' : 'il documento è danneggiato o protetto da password',
+        detail: permesso ? 'il file non si riesce ad aprire (permessi o file in uso)'
+          : r.scaduto ? 'il documento è costruito male e non si riesce a leggerlo' : 'il documento è danneggiato o protetto da password',
       };
     }
+    const t = r.testo;
     if (!t) {
       // Un archivio vero e vuoto è un documento senza testo; un file che non è nemmeno un archivio è rotto.
       let firma = '';
