@@ -30,7 +30,10 @@ function direct(ses, url) {
 function attach(ses) {
   if (!ses || !ses.webRequest || ses._filoReteDiCasa) return false;
   try {
-    ses.webRequest.onResponseStarted({ urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] }, (d) => {
+    ses.webRequest.onResponseStarted({ urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame', 'other'] }, (d) => {
+      // Uno scaricamento (`other`) cade prima che la sua richiesta risulti finita: se il sito l'ha rifiutato si sa solo da qui.
+      try { require('./primoClicDelFile').arrivata(ses, d); } catch (_) {}
+      if (!d || d.resourceType === 'other') return;
       try { Cifratura.registraRisposta(d); } catch (_) {}
       // Gli hint che la pagina chiede (Accept-CH) partono dalla richiesta dopo (#1616.3).
       try { ClientHints.ricordaRichiesti(ses, d); } catch (_) {}
