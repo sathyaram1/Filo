@@ -253,27 +253,54 @@ export async function domandaChiusura(cred, opts) {
   return r;
 }
 
+/** Una chiamata di chiusura col rapporto, e la ritentata senza `listino`. → { r, avvisi }: `r` è l'ultima risposta utile. */
+async function chiusuraConRapporto(op, dati, report, opts) {
+  const avvisi = [];
+  const tenta = async (rap) => {
+    const { status, body } = await call('routineClosing', { ...corpoChiusura(op, { ...dati, report: rap }), ...creditiDi(opts) }, opts);
+    return { ok: classifyReply(status, body) === 'ok', status, body, reason: String((body && body.reason) || '') };
+  };
+  const r = await tenta(report);
+  return { tenta, avvisi, r: report ? await ritentaSenzaListino(tenta, report, r, avvisi) : r };
+}
+
+const conAvviso = (r, avvisi) => ({ ...leggiRispostaChiusura(r.status, r.body), ...(avvisi.length ? { avviso: avvisi.join(' ') } : {}) });
+
 /**
- * `report` (solo orchestratore): i suoi turni dopo l'ultimo rapporto arrivato. Se il server non lo prende
- * (`report_too_big`, `report_malformed`), la risposta riparte senza e lo si dice: la risposta conta più del rapporto.
+ * `report` (solo orchestratore): i suoi turni dopo l'ultimo rapporto arrivato. Se il server non lo prende nemmeno senza
+ * `listino`, la risposta riparte senza rapporto e lo si dice: la risposta conta più del rapporto.
  */
 export async function rispostaChiusura(cred, answer, opts, report = null) {
-  const tenta = (rap) => call('routineClosing', { ...corpoChiusura('answer', { ...cred, answer, report: rap }), ...creditiDi(opts) }, opts);
-  let { status, body } = await tenta(report);
-  if (report && cred.passphrase && body && (body.reason === 'report_too_big' || body.reason === 'report_malformed')) {
-    const motivo = `${body.reason}${body.bytes ? ` (${body.bytes} byte, massimo ${body.max ?? '?'})` : ''}${body.detail ? `: ${body.detail}` : ''}`;
-    ({ status, body } = await tenta(null));
-    return { ...leggiRispostaChiusura(status, body), avviso: `il server non ha preso il rapporto della chiusura (${motivo}): risposta mandata SENZA rapporto.` };
+  const allegato = cred.passphrase ? report : null;
+  const { tenta, avvisi, r } = await chiusuraConRapporto('answer', { ...cred, answer }, allegato, opts);
+  if (allegato && (r.reason === 'report_too_big' || r.reason === 'report_malformed')) {
+    const b = r.body || {};
+    const motivo = `${r.reason}${b.bytes ? ` (${b.bytes} byte, massimo ${b.max ?? '?'})` : ''}${dettaglioDi(r)}`;
+    return conAvviso(await tenta(null), [`il server non ha preso il rapporto della chiusura (${motivo}): risposta mandata SENZA rapporto.`]);
   }
-  return leggiRispostaChiusura(status, body);
+  return conAvviso(r, avvisi);
+}
+
+/**
+ * Il rapporto da solo, senza domanda di fine sessione: l'accensione fermata dal controllo iniziale (#1170.1). Una
+ * domanda per ognuna riempirebbe l'elenco dell'owner di risposte vuote.
+ */
+export async function soloRapportoChiusura(cred, report, opts) {
+  const { avvisi, r } = await chiusuraConRapporto('report', { ...cred, requestId: randomUUID() }, report, opts);
+  return conAvviso(r, avvisi);
 }
 
 /**
  * Le parole di `domanda` e `risposta`: la parola d'ordine (orchestratore) o
- * `--biglietto` (worker), mai tutte e due. PURA.
- * @returns {{ cred: object } | { errore: string }}
+ * `--biglietto` (worker), mai tutte e due. `chiusura` è solo dell'orchestratore. PURA.
+ * @returns {{ cred: object, motivo?: string } | { errore: string }}
  */
 export function argomentiChiusura(cmd, args, data = {}) {
+  if (cmd === 'chiusura') {
+    const uso = 'Uso: chiusura "<parola-d-ordine>" "<perché l\'accensione si è fermata>"';
+    if (Object.keys(data).length || args.length !== 2 || args.some((a) => !String(a).trim())) return { errore: uso };
+    return { cred: { passphrase: args[0] }, motivo: String(args[1]).trim() };
+  }
   const uso = cmd === 'risposta'
     ? 'risposta "<parola-d-ordine>" <id>  oppure  risposta --biglietto <biglietto>, col testo da stdin'
     : 'domanda "<parola-d-ordine>"  oppure  domanda --biglietto <biglietto>';
