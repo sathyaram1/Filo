@@ -385,6 +385,7 @@
     LIVELLI,
     classify,
     classifyDetail,
+    eBrowser,
     // Per la sentinella che vuole ogni elenco pieno: uno vuoto spegnerebbe una regola senza dirlo.
     elenchi: () => ({
       GESTI_INERTI, SOLO_ETICHETTA, FRASI_INNOCUE, RINUNCE, NEGAZIONI, RUOLI_DESCRITTIVI, RUOLI_NAVIGAZIONE, RUOLI_LINK,
