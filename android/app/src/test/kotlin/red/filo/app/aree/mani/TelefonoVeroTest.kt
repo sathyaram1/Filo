@@ -84,6 +84,19 @@ class TelefonoVeroTest {
         ambito.cancel()
     }
 
+    @Test
+    fun `premendo Filo non si ferma da solo, un dito sì`() {
+        val telefono = TelefonoVero(servizio) { true }.apply { collega {} }
+        val android = MotionEvent.obtain(0, 0, MotionEvent.ACTION_OUTSIDE, 0f, 0f, 0)
+        val dito = MotionEvent.obtain(0, 0, MotionEvent.ACTION_OUTSIDE, 1, arrayOf(MotionEvent.PointerProperties()), arrayOf(MotionEvent.PointerCoords()), 0, 0, 1f, 1f, 4, 0, 0, 0)
+        assertFalse(telefono.suo(android))
+        val n = AccessibilityNodeInfo().apply { text = "Apri"; packageName = CHAT; isClickable = true; isVisibleToUser = true; isEnabled = true }
+        telefono.fai(TelefonoVero.grezzo(n, emptyList()), Gesto.Tocca)
+        assertTrue(telefono.suo(android))
+        assertFalse(telefono.suo(dito))
+        telefono.scollega()
+    }
+
     private fun View.accetta(segni: Int): Boolean {
         val dito = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 1, arrayOf(MotionEvent.PointerProperties()), arrayOf(MotionEvent.PointerCoords()), 0, 0, 1f, 1f, 0, 0, 0, segni)
         return onFilterTouchEventForSecurity(dito).also { dito.recycle() }
