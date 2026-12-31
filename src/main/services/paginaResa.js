@@ -204,13 +204,9 @@ function caricamento(wc, url, iniziale) {
   });
 }
 
-async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) {
-  const t0 = Date.now();
-  let host = '';
-  try { host = new URL(url).hostname; } catch (_) { return { nonResa: 'indirizzo' }; }
-  const PR = require('./pageRead');
-  try { await PR._dip.pubblico(host); } catch (_) { return { nonResa: 'rete-locale' }; }
-  const ses = await sessionePer(E, url, senzaAccessi);
+// Una vista che nessuno vede: niente immagini, finestre, suoni, dialoghi né scaricamenti, e la rete di casa chiusa.
+function vistaNascosta(E, ses, host) {
+  installaCancello();
   senzaScaricamenti(ses);
   const view = new E.WebContentsView({
     webPreferences: {
