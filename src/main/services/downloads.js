@@ -1582,15 +1582,28 @@ function riscarica(id, scope = '') {
   return riscaricaFile(rec, scope);
 }
 
+// Una copia che il server non fa mai partire non deve restare in coda a marcare il prossimo clic sullo stesso file.
+// Torna come toglierla.
+function accodaCopia(scope, indirizzo, origine) {
+  const voce = { id: '', origine };
+  const k = accoda(scope, indirizzo, voce);
+  const togli = () => { const coda = riprove.get(k); const i = coda ? coda.indexOf(voce) : -1; if (i >= 0) coda.splice(i, 1); if (coda && !coda.length) riprove.delete(k); };
+  setTimeout(togli, RIPROVA_MS).unref?.();
+  return togli;
+}
+
+// «Salva file» (misc.js): come una copia di «Ri-scarica», col nome che la pagina dà al file; se il sito lo nega senza
+// sapere da dove si arriva, si rifà dicendo quello che avrebbe detto il clic (`referer(verso)`).
+function salvaDalMenu(wc, url, { scope = '', nome = '', referer }) {
+  const togli = accodaCopia(scope, url, { url, _primo: url, _nome: nome, _dalMenu: { referer } });
+  try { wc.downloadURL(url); } catch (e) { togli(); throw e; }
+}
+
 async function riscaricaFile(rec, scope) {
   const { errore, ses, indirizzo, conPagina } = await rifacimento(rec, '');
   if (errore) return { ok: false, error: errore, ...elenco(scope) };
   if (conPagina) return { ok: true, ...elenco(scope) };
-  const voce = { id: '', origine: rec };
-  const k = accoda(scope, indirizzo, voce);
-  // Una copia che il server non fa mai partire non deve restare in coda a marcare il prossimo clic sullo stesso file.
-  const togli = () => { const coda = riprove.get(k); const i = coda ? coda.indexOf(voce) : -1; if (i >= 0) coda.splice(i, 1); if (coda && !coda.length) riprove.delete(k); };
-  setTimeout(togli, RIPROVA_MS).unref?.();
+  const togli = accodaCopia(scope, indirizzo, rec);
   try {
     ses.downloadURL(indirizzo);
   } catch (_) {
