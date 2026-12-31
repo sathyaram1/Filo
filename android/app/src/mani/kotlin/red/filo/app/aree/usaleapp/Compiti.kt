@@ -75,7 +75,7 @@ internal class Compiti(
         corrente.value?.let { if (!it.siLascia) return@withContext null to "Sto già usando ${it.nome}. Fermami lì, o aspetta che finisca" }
         libera()
         val evento = servizi.filo.aggiungi(CosaNelFilo.Gruppo("Filo lavora in ${guide.nome(richiesta.app)}", 0, emptyList())).id
-        val vie = CompitoApp.Vie({ trova(it).singleOrNull()?.pacchetto }, tornaAlFilo, { c, nuovi, consumo -> mandati.segna(c.evento, guide.nome(c.qui), nuovi, consumo) }, ::segna)
+        val vie = CompitoApp.Vie(::trova, tornaAlFilo, { c, nuovi, consumo -> mandati.segna(c.evento, guide.nome(c.qui), nuovi, consumo) }, ::segna)
         val compito = CompitoApp(servizi, attrezzi, guide, evento, richiesta, vie) { ferma() }
         segna(compito)
         parte(compito)
