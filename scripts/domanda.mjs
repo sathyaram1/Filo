@@ -970,8 +970,7 @@ export async function esegui(argv, io = {}) {
         const o = c && Array.isArray(domanda.opzioni) ? domanda.opzioni[c.opzione] : null;
         if (!o) { errore(`${id}: nessun consiglio da applicare.`); rifiutate++; continue; }
         if (soloDaFilo(o.azione)) { errore(`${id}: il consiglio vale solo dalla finestra di Filo (Gestione, Domande).`); rifiutate++; continue; }
-        const p = a.ids.length > 1 ? D.testiPerChiLavora(domanda) : null;
-        if (p && !p.allineate) { errore(`${id}: riscritta da un agente non fidato con altre opzioni, leggi l'originale (mostra) e rispondi da sola.`); rifiutate++; continue; }
+        diceChiLavora(domanda, c.opzione);
         daMandare.push(id);
       }
       if (!daMandare.length) { errore('RIFIUTATO: nessun consiglio applicabile da qui.'); return 1; }
