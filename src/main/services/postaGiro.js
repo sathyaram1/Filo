@@ -422,5 +422,5 @@ async function inBreve() {
   return { lette: voci.length, dal: prima ? prima.slice(0, 10).split('-').reverse().join('/') : '' };
 }
 
-module.exports = { imposta, avvia, controlla, giro, vecchie, riprova, spegni, stato, inBreve, casellaUrl: async () => ((await trovaCasella()) || {}).url || '', finito: async () => { while (cercando) await cercando; if (coda) await coda.finito(); return stato(); }, _dip };
+module.exports = { imposta, avvia, controlla, giro, vecchie, riprova, spegni, stato, inBreve, casellaUrl: async () => ((await trovaCasella()) || {}).url || `${Gmail.origine().origin}/mail/u/0/`, finito: async () => { while (cercando) await cercando; if (coda) await coda.finito(); return stato(); }, _dip };
 globalThis.SN_POSTA_GIRO_MAIN = module.exports;
