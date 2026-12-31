@@ -1,4 +1,4 @@
-// Verifica #2385 giro 11, rilievo 4: il tasto destro sopra un testo dentro una pagina apre il menu di Filo.
+// Verifica #2385 giro 12, rilievo 6: il tasto destro sopra un testo dentro una pagina apre il menu di Filo.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
