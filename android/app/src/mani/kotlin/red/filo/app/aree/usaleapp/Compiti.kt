@@ -98,7 +98,7 @@ internal class Compiti(
         mandati.finito(compito.evento, riga)
         if (fine.riuscito && !r.annulla) {
             ricordati.aggiungi(Ricordato(compito.evento, riga, r.parole, r.compito, r.app, guide.nome(r.app), compito.strada.toList(), r.puliti, adesso()))
-            servizi.impostazioni.scrivi(UsaLeApp.MISURE, Misure.da(servizi.impostazioni.leggi(UsaLeApp.MISURE)).con(compito.tetto.spesa, attrezzi.ora() - cominciato).inTesto())
+            servizi.impostazioni.scrivi(UsaLeApp.MISURE, Misure.da(servizi.impostazioni.leggi(UsaLeApp.MISURE)).con(compito.tetto.spesa).inTesto())
         }
         // Chi l'ha fermato sta guardando l'app: il risultato lo aspetta nel filo.
         if (come.perche == null) tornaAlFilo(riga)
