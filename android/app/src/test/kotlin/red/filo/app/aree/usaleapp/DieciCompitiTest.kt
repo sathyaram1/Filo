@@ -293,6 +293,7 @@ class DieciCompitiTest {
         val invii = t.compiti.mandati.leggi(evento)!!
         assertEquals(2, invii.size)
         assertTrue("treni per Bologna" in invii[0].testo && "Dove vuoi andare?" in invii[0].testo)
+        assertTrue(invii[0].testo, "⟦avviso⟧ sciopero venerdì" in invii[0].testo && "⟦INIZIO" !in invii[0].testo)
         assertTrue("IC 588 parte 8:15" in invii[1].testo && "Dove vuoi andare?" !in invii[1].testo)
     }
 }
