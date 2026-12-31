@@ -225,8 +225,9 @@ test('ogni handler MSG.FILO_* dell’assistente è coperto dal manifesto', () =>
     FILO_MEMORY_EDIT: 'filo-memory',
     FILO_MEMORY_RESTORE: 'filo-memory',
     FILO_MEMORY_FOREVER: 'filo-memory',
-    // #1563 — le memorie che la compattazione di un tratto sospetto propone soltanto: l'utente le tiene o no.
+    // #4500 — i ricordi che il guardiano non ha giudicato, e i gesti sulla riga di un ricordo in chat.
     FILO_MEMORIA_PROPOSTA: 'filo-memory',
+    FILO_RICORDO: 'filo-memory',
     // #1563 — una riga del diario delle conversazioni: correggerla, toglierla, rimetterla, cancellarla.
     FILO_DIARIO_RIGA: 'filo-memory',
     // #1563 — la stima accanto alla soglia di compattazione, in Preferenze e nei Modelli predefiniti.
