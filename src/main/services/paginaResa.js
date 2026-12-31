@@ -283,7 +283,7 @@ async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) 
       ok: true, url: letto.url || finale, html: letto.html, tagliata: !!letto.tagliata, coperture: cop, cliccati: sg.cliccati, ms: Date.now() - t0,
     };
   } finally {
-    try { wc.close({ waitForBeforeUnload: false }); } catch (_) { try { wc.destroy(); } catch (_) {} }
+    chiudiVista(wc);
   }
 }
 
