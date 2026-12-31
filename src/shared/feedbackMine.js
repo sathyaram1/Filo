@@ -149,7 +149,6 @@
   global.SN_FEEDBACK_MINE = {
     KEY,
     INTERVALLO_MS,
-    EREDITA_MS,
     EREDITA_GIRO_MS,
     MAX_ID,
     vuoto,
