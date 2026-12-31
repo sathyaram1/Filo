@@ -27,8 +27,8 @@ internal class Interrotto : Exception()
 /** [parole]: dell'utente, alla lettera. [compito]: come l'ha capito il modello della chat. [puliti]: non aveva davanti testi di altri. */
 internal open class Incarico(val parole: String, val compito: String, val puliti: Boolean)
 
-/** L'esito di uno strumento, per il modello. [lettura]: com'è adesso il posto in cui lavora. */
-internal class Risultato(val testo: String, val lettura: String? = null, val riuscito: Boolean = true)
+/** L'esito di uno strumento, per il modello. [lettura]: com'è adesso il posto in cui lavora. [foto]: cosa ha chiesto di vedere. */
+internal class Risultato(val testo: String, val lettura: String? = null, val riuscito: Boolean = true, val foto: Foto? = null)
 
 /**
  * Un compito che Filo fa da sé, in un sito o in un'app, dalla richiesta alla riga finale. Il modello sceglie i passi; quando ci
