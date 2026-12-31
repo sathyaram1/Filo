@@ -88,14 +88,15 @@
       return tab.tabulata ? 'fine' : 'riga';
     }
     // I valori di una riga, in ogni tabella. Con le celle fuori misura non si sa quale è spezzata: dalla colonna segreta
-    // fino a quante ne restano dopo è un valore solo («luca,Tuli!pano,88»), se una di quelle celle lo è.
+    // fino a quante ne restano dopo è un valore solo («luca,Tuli!pano,88»), se una di quelle celle lo è. Fuori dai CSV le
+    // celle che mancano sono le ultime, e una tabulazione non spezza un valore: lì il posto delle altre resta certo.
     function valoriDi(s, celle, tab, colonne, forma) {
       const mie = colonne.filter(({ i, scheda }) => !(scheda && celle[i] && campoNoto(celle[i].v)));
       if (!mie.length) return [];
-      if (celle.length === tab.n || (tab.tabulata && celle.length > tab.n)) {
+      if (celle.length === tab.n || (!tab.csv && celle.length > 1 && (tab.tabulata || celle.length < tab.n))) {
         return mie.flatMap(({ i, tipo }) => {
           const c = celle[i];
-          const x = valoreDiColonna(tipo, c.v, c.a, forma);
+          const x = c && valoreDiColonna(tipo, c.v, c.a, forma);
           if (!x) return [];
           // Fra virgolette quella dentro il valore è scritta doppia: si toglie com'è nel CSV, e altrove com'è davvero.
           return c.b - c.a === c.v.length ? [x] : [{ valore: s.slice(c.a, c.b), regola: x.regola, inizio: c.a }, { valore: x.valore, regola: x.regola }];
