@@ -109,6 +109,7 @@ test('una tabella incollata nella chat si legge come da sola, con la data e la c
   for (const [t, segreto, intero] of [
     ['| Password | Utente |\n|---|---|\n| Nyckel!2024 | mario |', 'Nyckel!2024', '| mario |'],
     ['utente;password\nmario.rossi;hunter22\nfine della tabella\nnome;ruolo;altro\nanna;Tulipano!88;x', 'hunter22', 'fine della tabella\nnome;ruolo;altro\nanna;Tulipano!88;x'],
+    ['Password\tUtente\tNote\ngattonero\tmario\tcasa', 'gattonero', '\tmario\tcasa'],
   ]) {
     const { content } = FC.rendiMessaggio({ chat: 'ab12', role: 'user', text: t, ts: '2026-12-30T22:50:00.000Z', actions: [] }, null, { tetto: 100000 });
     const fuori = P.oscura(content);
