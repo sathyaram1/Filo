@@ -210,7 +210,7 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
   let app = null; let tolta = null; let utente = 10000; let pronta = null; let davanti = 'casa';
   let accesa = true; let restano = letture; let posti = 0;
   const chiede = () => { if (app && (accesa || restano.includes('1'))) posti += 1; };
-  const VISTE = { casa: ['Telefono', ''], riga: ['Filo nuovo pronto · Installa', ''], conferma: ['Aggiorna', 'android:id/button1'] };
+  const VISTE = { casa: ['Telefono', ''], altraCasa: ['Gmail', ''], riga: ['Filo nuovo pronto · Installa', ''], conferma: ['Aggiorna', 'android:id/button1'] };
   const aggiorna = () => { app = { ...app, ...pronta, aggiornata: true }; pronta = null; davanti = 'casa'; };
   const ok = (uscita = '') => ({ ok: true, uscita });
   const no = (uscita) => ({ ok: false, uscita });
