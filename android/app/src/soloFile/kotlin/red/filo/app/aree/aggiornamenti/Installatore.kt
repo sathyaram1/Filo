@@ -71,6 +71,7 @@ private fun consegna(contesto: Context, file: File) {
  */
 class EsitoInstallazione(private val di: (Context) -> Motore = { Motore.di(it) }) : BroadcastReceiver() {
     override fun onReceive(contesto: Context, intento: Intent) {
+        diag(contesto, intento)
         if (intento.action != ESITO) return
         val motore = di(contesto)
         val stato = intento.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
