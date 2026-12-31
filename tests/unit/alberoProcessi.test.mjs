@@ -41,8 +41,8 @@ async function comeSuWindows(taskkill, fn) {
   const dir = join(base, `taskkill-${taskkill}`);
   mkdirSync(dir, { recursive: true });
   if (TASKKILL_FINTO[taskkill]) {
-    writeFileSync(join(dir, 'taskkill'), TASKKILL_FINTO[taskkill]);
-    chmodSync(join(dir, 'taskkill'), 0o755);
+    writeFileSync(join(dir, 'taskkill.exe'), TASKKILL_FINTO[taskkill]);
+    chmodSync(join(dir, 'taskkill.exe'), 0o755);
   }
   const piattaforma = Object.getOwnPropertyDescriptor(process, 'platform');
   const PATH = process.env.PATH;
