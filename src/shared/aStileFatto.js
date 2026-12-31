@@ -49,7 +49,8 @@
     let fatto = false;
     const una = () => { if (!fatto) { fatto = true; f(); } };
     const alFotogramma = () => { if (!fatto) aStileFatto(window, una); };
-    if (!nellaPagina) { alFotogramma(); return; }
+    // Le pagine di Filo non hanno un mondo a parte.
+    if (!nellaPagina) { una(); return; }
     nellaPagina(CALCOLA).then(una, alFotogramma);
     // Un riquadro senza script non risponde mai.
     setTimeout(alFotogramma, 300);
