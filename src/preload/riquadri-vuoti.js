@@ -12,7 +12,7 @@ function buildRiquadriVuotiSource(corpi) {
   'use strict';
   // Presi prima degli script della pagina: una pagina che riscrive call, apply o Object.prototype non deve far lanciare
   // i sostituti né vederli passare (#798). Per questo niente .call/.apply e descrittori senza prototipo.
-  var D = Object.getOwnPropertyDescriptor, def = Object.defineProperty, R = Reflect.apply, protoDi = Object.getPrototypeOf;
+  var D = Object.getOwnPropertyDescriptor, def = Object.defineProperty, R = Reflect.apply;
   var proprio = Object.prototype.hasOwnProperty, suEvento = EventTarget.prototype.addEventListener, allora = Promise.prototype.then;
   function campo(x, k) { return x && R(proprio, x, [k]) ? x[k] : undefined; }
   // I sostituti somigliano ai nativi a chi li ispeziona (#799): niente prototype né new, lunghezza e prototipo da
