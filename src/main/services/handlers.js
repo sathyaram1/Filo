@@ -165,6 +165,16 @@ async function eseguiAzioneFilo(action, {
     && (type !== 'ESEGUI_COMANDO' || Levels.costoFor({ ...action, _nonCompare: false, _exfil: false, _uscitaComando: '' }) < 3)) {
     decisione = { ...decisione, digita: false };
   }
+  // Leggere o aprire una pagina non chiede a nessun livello: l'indirizzo era già davanti a Filo, o è passato dal
+  // guardiano. Se il guardiano non ha risposto chiede sempre: il silenzio non è un sì.
+  if (guardato && guardato.muto) {
+    decisione = {
+      ...decisione, risposta: origine === 'automazione' ? 'propone' : 'chiede', digita: false,
+      perche: [decisione.perche, 'Te lo chiedo perché il controllo automatico non risponde.'].filter(Boolean).join('\n\n'),
+    };
+  } else if (guardato && guardato.libero && decisione.risposta !== 'si' && ing.costo <= 1 && !ing.difesa && !ing.segreto) {
+    decisione = { ...decisione, risposta: 'si', digita: false, perche: '' };
+  }
   const perimetroDentro = dentroPerimetro && ing.dentroPerimetro && !fuoriCompito;
   const contati = ingressiContati(ing, decisione, { origine, dentroPerimetro: perimetroDentro });
   if (decisione.risposta === 'no') {
