@@ -1,148 +1,68 @@
 package red.filo.app.aree.browserazioni
 
-import java.time.LocalDate
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
-import red.filo.app.comune.PRIMA_DEL_TOCCO
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.archivio.RigaSpesa
 import red.filo.app.comune.codiceDellaBusta
 import red.filo.app.comune.contratti.CosaNelFilo
-import red.filo.app.comune.contratti.ErroreModello
-import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.PaginaGuidata
 import red.filo.app.comune.contratti.PagineGuidate
 import red.filo.app.comune.contratti.Pezzo
-import red.filo.app.comune.contratti.Richiesta
 import red.filo.app.comune.contratti.SottoIlMessaggio
-import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.inBusta
+import red.filo.app.comune.lavoro.Attrezzi
+import red.filo.app.comune.lavoro.Finito
+import red.filo.app.comune.lavoro.Giro
+import red.filo.app.comune.lavoro.Incarico
+import red.filo.app.comune.lavoro.Risultato
+import red.filo.app.comune.lavoro.numero
+import red.filo.app.comune.lavoro.testo
 import red.filo.app.comune.pulito
 
-/** Il lavoro è finito. [perche]: se si è fermato prima della fine. */
-internal class Finito(val risposta: String = "", val conferma: String = "", val perche: String? = null) : Exception(perche)
-
-/** L'utente ci ha messo le mani mentre un passo era a metà. */
-private class Interrotto : Exception()
-
-/**
- * Un lavoro dentro un sito, dalla richiesta alla riga finale. Il modello sceglie i passi; ciò che chiede un sì, dove si può
- * andare e quando ci si ferma lo decide questo codice. Gira tutto sul filo principale di Android.
- */
+/** Un lavoro dentro un sito. Ciò che chiede un sì, e dove si può andare, lo decide questo codice e non il modello. */
 internal class Compito(
-    private val servizi: Servizi,
-    private val attrezzi: Attrezzi,
+    servizi: Servizi,
+    attrezzi: Attrezzi,
     private val guidate: PagineGuidate,
     private val nella: NellaPagina,
-    /** Il gruppo coi passi, nel filo. */
-    val evento: Long,
+    evento: Long,
     val richiesta: Richiesto,
     /** Prima e dopo ciò che non torna indietro: se Android chiude Filo, dopo si sa cosa controllare. */
     private val segna: (Compito) -> Unit,
-    private val alBasta: () -> Unit,
-) {
-    /** [parole]: dell'utente, alla lettera. [compito]: come l'ha capito il modello della chat. [puliti]: non aveva davanti testi di altri. */
-    class Richiesto(val parole: String, val compito: String, val indirizzo: String?, val puliti: Boolean)
+    alBasta: () -> Unit,
+) : Giro(servizi, attrezzi, evento, richiesta, alBasta) {
+    class Richiesto(parole: String, compito: String, val indirizzo: String?, puliti: Boolean) : Incarico(parole, compito, puliti)
 
-    val sotto = MutableStateFlow<SottoIlMessaggio?>(null)
-    val registro = Registro()
     private val confini = Confini()
-    private val tetto = Tetto(servizi.impostazioni.leggi(BrowserAzioni.MISURA))
-    private val passi = mutableListOf<String>()
+    override val provenienza get() = confini
+    override val posto = "la pagina"
+    override val istruzioni = ISTRUZIONI_DEL_COMPITO
+    override val strumenti = STRUMENTI
+    override val modello get() = servizi.impostazioni.leggi(BrowserAzioni.MODELLO)
+    override val perche = RigaSpesa.DEI_SITI
+
+    val registro = Registro()
     var pagina: PaginaGuidata? = null
         private set
     private var lascia: (() -> Unit)? = null
 
     val indirizzo get() = pagina?.stato?.value?.indirizzo ?: richiesta.indirizzo.orEmpty()
     val sito get() = sitoDi(indirizzo)
+    override fun titolo(cosa: String) = if (sito.isEmpty()) cosa else "$cosa su $sito"
 
     /** Il tasto che sta premendo, dopo il sì. */
     var staPer: String? = null
         private set
 
-    // ---- Fermarsi, e ripartire
-
-    private var interrotto = 0
-
-    /** Quante volte era stato interrotto quando il modello ha deciso i passi di adesso. */
-    private var deciso = 0
-    private var pausa: CompletableDeferred<Unit>? = null
-    private var domanda: String? = null
-    private var tocco: CompletableDeferred<Boolean>? = null
-    private var soloTocco = false
-    private var libera: CompletableDeferred<String>? = null
-    private var delSito: String? = null
-    private var adesso = "Comincio"
-
-    val inPausa get() = pausa != null
-
-    /** Cosa aspetta dall'utente, e da chi: Filo o il sito. */
-    val aspetta get() = domanda ?: delSito
-
-    /** Può lasciare il posto a un altro compito: è fermo, o aspetta ancora il sì per entrare in un sito. */
-    val siLascia get() = inPausa || domanda != null && soloTocco
-
-    /** Il tocco su «Ferma», quello sulla pagina, o il tempo finito. Mentre aspetta un sì è già fermo. */
-    fun ferma(perche: String = "Fermo. Continua tu, o fammi riprendere") {
-        if (pausa != null || domanda != null) return
-        interrotto++
-        fermati(perche)
-    }
-
-    private fun fermati(perche: String, invito: String = "Riprendi") {
-        pausa = CompletableDeferred()
+    override fun lascia(perche: String) {
         lascia?.invoke()
         lascia = null
-        mostra(SottoIlMessaggio(perche, listOf(VoceDiMenu(invito, ::riprendi), basta), chiede = false))
-        if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, perche)
     }
 
-    fun riprendi() {
-        val era = pausa ?: return
-        pausa = null
-        era.complete(Unit)
-    }
-
-    /**
-     * Ciò che l'utente ha scritto nella barra per questo lavoro: risponde a una domanda, o lo corregge. Davanti a un sì vale come
-     * un no, e il modello decide di nuovo sapendolo. [capito] e [puliti]: come in [Richiesto], «il solito» lo spiega il filo.
-     * → cosa serve ancora, per il modello della chat.
-     */
-    fun rispondi(parole: String, capito: String, puliti: Boolean): String? {
-        confini.haDetto(parole)
-        senti(capito, puliti)
-        val intero = if (parole.isEmpty()) capito else if (capito.isEmpty() || capito == parole) parole else "$parole (la chat ha capito: $capito)"
-        negati.clear()
-        if (libera?.complete(intero) == true) return null
-        val aperta = domanda != null
-        aggiunte += if (aperta && !soloTocco) "Davanti all'ultima domanda di Filo l'utente non ha toccato «Sì»: ha scritto «$intero». Se è un sì rifai lo stesso passo: Filo glielo richiede, e vale solo il tocco." else "L'utente aggiunge: $intero"
-        interrotto++
-        if (aperta && soloTocco) return "Prima serve il suo tocco su «Sì» o «No», sotto i passi: ciò che ha scritto lo leggo dopo. Se invece vuole un'altra cosa, comincia da capo con ciò che ha detto adesso"
-        tocco?.complete(false)
-        riprendi()
-        return null
-    }
-
-    /** Ciò che la chat ha capito vale come detto dall'utente solo se non aveva davanti testi di altri. */
-    private fun senti(capito: String, puliti: Boolean) { if (puliti) confini.haCapito(capito) else confini.haLetto(Confini.PRIMA, capito) }
-
-    private val basta = VoceDiMenu("Basta così") { alBasta() }
-
-    /** Da chiamare prima di ogni passo: finché è fermo aspetta qui. */
-    private suspend fun cancello() {
-        if (pausa == null) return
-        passiFatti()
-        while (true) (pausa ?: break).await()
-        lavora("Riprendo")
-        if (pagina != null) ritrova()
-    }
-
-    /** Dopo un'interruzione ciò che il modello aveva deciso non vale più. */
-    private fun vivo() { if (deciso != interrotto) throw Interrotto() }
+    override fun mostraLi(cosa: SottoIlMessaggio) { pagina?.dici(cosa) }
 
     private fun prendi(quale: PaginaGuidata) {
         lascia?.invoke()
@@ -152,129 +72,9 @@ internal class Compito(
     }
 
     /** Android può averla richiusa mentre si aspettava. */
-    private suspend fun ritrova() = prendi(guidate.ritrova(pagina!!.chiave) ?: throw Finito(perche = "La pagina non c'è più"))
+    override suspend fun ritrova() { pagina?.let { prendi(guidate.ritrova(it.chiave) ?: throw Finito(perche = "La pagina non c'è più")) } }
 
-    // ---- Cosa si legge
-
-    private fun mostra(nelFilo: SottoIlMessaggio, sullaPagina: SottoIlMessaggio = nelFilo) {
-        sotto.value = nelFilo
-        pagina?.dici(sullaPagina)
-    }
-
-    private fun lavora(cosa: String) {
-        adesso = cosa
-        val ferma = VoceDiMenu("Ferma") { ferma() }
-        val quasi = tetto.quasi
-        val risposte = if (quasi == null) listOf(ferma) else listOf(VoceDiMenu("Continua") { tetto.allarga(); if (pausa == null && domanda == null) lavora(adesso) }, ferma)
-        mostra(SottoIlMessaggio(listOfNotNull(cosa, quasi).joinToString("\n"), risposte, chiede = false), SottoIlMessaggio(cosa, listOf(ferma), chiede = false))
-    }
-
-    /** Quello di adesso si legge sotto il gruppo: entra fra i passi quando sotto c'è altro. */
-    private suspend fun passo(cosa: String) {
-        val fatti = passi.toList()
-        passi += cosa
-        lavora(cosa)
-        servizi.filo.aggiorna(evento, gruppo("Filo lavora", fatti))
-    }
-
-    private suspend fun passiFatti() = servizi.filo.aggiorna(evento, gruppo("Filo lavora"))
-
-    private fun gruppo(cosa: String, quali: List<String> = passi.toList()) = CosaNelFilo.Gruppo(if (sito.isEmpty()) cosa else "$cosa su $sito", quali.size, quali)
-
-    // ---- Le domande all'utente
-
-    /**
-     * Finché non risponde non si muove niente. [entrare]: la fa Filo per entrare in un sito, non per un passo del modello. Lì ciò
-     * che l'utente scrive non lo legge ancora nessuno: la domanda resta, e vale solo il tocco.
-     */
-    private suspend fun si(chiesta: String, entrare: Boolean = false): Boolean {
-        while (true) {
-            cancello()
-            if (!entrare) vivo()
-            val arrivata = CompletableDeferred<Boolean>()
-            val da = attrezzi.ora()
-            fun voce(nome: String, vale: Boolean) = VoceDiMenu(nome) { if (attrezzi.ora() - da >= PRIMA_DEL_TOCCO) arrivata.complete(vale) }
-            domanda = chiesta
-            soloTocco = entrare
-            tocco = arrivata
-            val risposta = try {
-                passiFatti()
-                mostra(SottoIlMessaggio(chiesta, listOf(voce("Sì", true), voce("No", false)), voci = listOf(basta)))
-                if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, chiesta)
-                withTimeoutOrNull(ATTESA) { arrivata.await() }
-            } finally {
-                domanda = null
-                soloTocco = false
-                tocco = null
-            }
-            lavora(AVANTI)
-            if (!entrare) vivo()
-            if (risposta != null) return risposta
-            fermati("Aspettavo un tuo sì, e mi sono fermato. Non è partito niente")
-        }
-    }
-
-    private suspend fun chiediLibero(chiesta: String, scelte: List<String>): String {
-        // Nel filo, perché la risposta scritta nella barra arrivi al modello della chat insieme alla domanda.
-        servizi.filo.aggiungi(CosaNelFilo.Risposta(chiesta, finita = true, haLetto = true))
-        while (true) {
-            cancello()
-            vivo()
-            val arrivata = CompletableDeferred<String>()
-            libera = arrivata
-            domanda = chiesta
-            passiFatti()
-            val voci = scelte.map { s -> VoceDiMenu(s) { arrivata.complete(s) } } + basta
-            mostra(SottoIlMessaggio("Aspetto la tua risposta: scrivila nella barra" + if (scelte.isEmpty()) "" else ", o scegli", voci, chiede = false), SottoIlMessaggio(chiesta, voci))
-            if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, chiesta)
-            val risposta = try { withTimeoutOrNull(ATTESA) { arrivata.await() } } finally { domanda = null; libera = null }
-            lavora(AVANTI)
-            if (risposta != null) return risposta
-            fermati("Aspettavo una tua risposta, e mi sono fermato")
-        }
-    }
-
-    // ---- Il giro
-
-    /**
-     * Si aggiunge e basta: Anthropic rifiuta una conversazione cambiata sotto i ragionamenti che le rimandiamo, e una uguale la
-     * rilegge a un decimo del prezzo.
-     */
-    private val storia = mutableListOf<Messaggio>()
-
-    /** Scritto dall'utente mentre un passo era a metà: va dopo l'esito di quel passo. */
-    private val aggiunte = mutableListOf<String>()
-
-    suspend fun lavora() {
-        confini.haDetto(richiesta.parole)
-        senti(richiesta.compito, richiesta.puliti)
-        parti()
-        storia += Messaggio.DellUtente("Oggi è ${LocalDate.now()}. L'utente ha scritto: «${richiesta.parole}»\nCosa fare: ${richiesta.compito}\nQuesta è la pagina.\n${leggi()}")
-        while (true) {
-            val (testo, chieste) = pensa()
-            if (chieste.isEmpty()) {
-                if (aggiunte.isEmpty()) throw Finito(testo)
-                if (testo.isNotBlank()) storia += Messaggio.DiFilo(testo)
-                continue
-            }
-            storia += Messaggio.DiFilo(testo, chieste)
-            var cambiata = false
-            for (chiesta in chieste) {
-                val esito = if (cambiata) no("Non fatto: la pagina può essere cambiata, guarda com'è adesso.") else try {
-                    vivo()
-                    fai(chiesta)
-                } catch (_: Interrotto) {
-                    // Il passo a metà non si riprende: chi ha toccato la pagina può averla cambiata.
-                    cancello()
-                    no("Passo interrotto: l'utente è intervenuto. Riparti dalla pagina com'è adesso.", leggi())
-                }
-                cambiata = cambiata || esito.lettura != null
-                storia += Messaggio.EsitoDiAzione(chiesta.id, listOfNotNull(esito.testo, esito.lettura).joinToString("\n"), esito.riuscito)
-            }
-        }
-    }
-
-    private suspend fun parti() {
+    override suspend fun parti() {
         val davanti = guidate.davanti()
         val voluto = richiesta.indirizzo
         if (voluto == null || davanti != null && davanti.stato.value.indirizzo == voluto) {
@@ -286,47 +86,6 @@ internal class Compito(
         if (!siApre(voluto, nuovo, entrare = true)) throw Finito(perche = "Non ho aperto il sito: hai detto no")
         prendi(guidate.apri(voluto) ?: throw Finito(perche = "Quell'indirizzo non si apre"))
         passo("Apro ${sitoDi(voluto)}")
-    }
-
-    private suspend fun fermoDalTetto() {
-        if (!tetto.finito) return
-        fermati("${tetto.detto}. Vado avanti?", "Continua")
-        cancello()
-        if (tetto.finito) tetto.allarga()
-    }
-
-    private suspend fun pensa(): Pair<String, List<Pezzo.VuoleAzione>> {
-        var guasti = 0
-        while (true) {
-            cancello()
-            fermoDalTetto()
-            aggiunte.mapTo(storia) { Messaggio.DellUtente(it) }
-            aggiunte.clear()
-            deciso = interrotto
-            val testo = StringBuilder()
-            val chieste = mutableListOf<Pezzo.VuoleAzione>()
-            var errore: ErroreModello? = null
-            var speso = 0L
-            servizi.modello.chiedi(Richiesta(storia.toList(), ISTRUZIONI_DEL_COMPITO, STRUMENTI, servizi.impostazioni.leggi(BrowserAzioni.MODELLO), RigaSpesa.DEI_SITI)).collect {
-                when (it) {
-                    is Pezzo.Testo -> testo.append(it.testo)
-                    is Pezzo.VuoleAzione -> chieste += it
-                    is Pezzo.Fine -> speso = it.consumo.microdollari
-                    is Pezzo.Errore -> errore = it.causa
-                }
-            }
-            when (val e = errore) {
-                null -> { tetto.conta(speso); return testo.toString() to chieste }
-                ErroreModello.RETE if guasti < 10 -> {
-                    guasti++
-                    if (pausa == null) lavora("Senza rete. Riparto da solo appena torna")
-                    attrezzi.tornaLaRete.first()
-                    delay(ANCORA)
-                }
-                ErroreModello.ALTRO if guasti < 2 -> { guasti++; delay(ANCORA) }
-                else -> { if (pausa == null) fermati(e.frase, "Riprova"); guasti = 0 }
-            }
-        }
     }
 
     // ---- La pagina
@@ -343,8 +102,8 @@ internal class Compito(
             val chiesta = "Il sito ti chiede una cosa: rispondi nella pagina"
             lavora(chiesta)
             if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, chiesta)
-            delSito = chiesta
-            try { p.stato.first { !it.ferma } } finally { delSito = null }
+            daAltri = chiesta
+            try { p.stato.first { !it.ferma } } finally { daAltri = null }
         }
         delay(UN_ATTIMO)
     }
@@ -367,7 +126,9 @@ internal class Compito(
         siLeggono += qui
     }
 
-    private suspend fun leggi(da: Int = 0): String {
+    override suspend fun leggi() = leggi(0)
+
+    private suspend fun leggi(da: Int): String {
         repeat(5) { volta ->
             assesta()
             val p = pagina!!
@@ -385,22 +146,15 @@ internal class Compito(
         return "La pagina non risponde. Riprova a guardarla, o torna indietro."
     }
 
-    private class Risultato(val testo: String, val lettura: String? = null, val riuscito: Boolean = true)
-
-    private fun no(testo: String, lettura: String? = null) = Risultato(testo, lettura, riuscito = false)
-
-    private suspend fun fai(chiesta: Pezzo.VuoleAzione): Risultato {
-        val a = chiesta.argomenti
-        fun testo(nome: String) = a.optString(nome).trim().takeUnless { it == "null" }.orEmpty()
-        fun numero(nome: String) = a.optString(nome).trim().trim('[', ']').toDoubleOrNull()?.toInt()
+    override suspend fun fai(chiesta: Pezzo.VuoleAzione): Risultato {
         val p = pagina!!
         return when (chiesta.nome) {
-            GUARDA -> { passo("Leggo la pagina"); Risultato("Ecco.", leggi(numero("da") ?: 0)) }
-            TOCCA -> premi(numero("rif") ?: return no("Manca il numero."), emptyList())
-            COMPILA -> compila(testo("campi"), numero("poi_premi"))
-            SCORRI -> { passo("Scorro la pagina"); dentro(); nella.scorri(p, testo("verso").ifEmpty { "giu" }); Risultato("Ecco.", leggi()) }
+            GUARDA -> { passo("Leggo la pagina"); Risultato("Ecco.", leggi(chiesta.numero("da") ?: 0)) }
+            TOCCA -> premi(chiesta.numero("rif") ?: return no("Manca il numero."), emptyList())
+            COMPILA -> compila(chiesta.testo("campi"), chiesta.numero("poi_premi"))
+            SCORRI -> { passo("Scorro la pagina"); dentro(); nella.scorri(p, chiesta.testo("verso").ifEmpty { "giu" }); Risultato("Ecco.", leggi()) }
             ASPETTA -> {
-                val cosa = testo("testo").ifEmpty { return no("Manca la scritta.") }
+                val cosa = chiesta.testo("testo").ifEmpty { return no("Manca la scritta.") }
                 passo("Aspetto che compaia «${cosa.pulito()}»")
                 assesta()
                 val trovato = withTimeoutOrNull(COMPARE) { while (!nella.cerca(p, cosa)) { vivo(); delay(500) }; true } ?: false
@@ -408,7 +162,7 @@ internal class Compito(
             }
             INDIETRO -> { passo("Torno indietro"); if (p.indietro()) Risultato("Ecco.", leggi()) else no("Prima di questa non c'è niente.") }
             VAI -> {
-                val dove = testo("indirizzo")
+                val dove = chiesta.testo("indirizzo")
                 if (sitoDi(dove).isEmpty()) return no("Non è un indirizzo del web.")
                 if (!altrove(dove)) return no("L'utente non vuole andare lì.")
                 vivo()
@@ -417,27 +171,24 @@ internal class Compito(
                 Risultato("Ecco.", leggi())
             }
             CHIEDI -> {
-                val domanda = testo("domanda").ifEmpty { return no("Manca la domanda.") }
-                val risposta = chiediLibero(domanda, testo("scelte").split('|').map { it.trim() }.filter { it.isNotEmpty() })
+                val domanda = chiesta.testo("domanda").ifEmpty { return no("Manca la domanda.") }
+                val risposta = chiediLibero(domanda, chiesta.testo("scelte").split('|').map { it.trim() }.filter { it.isNotEmpty() })
                 Risultato("L'utente risponde: $risposta", leggi())
             }
             TOCCA_A_LUI -> {
-                val cosa = testo("cosa").pulito().trimEnd('.').ifEmpty { "Qui tocca a te" }
-                fermati("$cosa. Poi tocca «Riprendi»")
+                val cosa = chiesta.testo("cosa").pulito().trimEnd('.').ifEmpty { "Qui tocca a te" }
+                fermati("$cosa. Poi tocca «$invito»")
                 cancello()
                 passi += cosa
                 vivo()
                 Risultato("L'utente dice di aver finito.", leggi())
             }
-            FINITO -> throw Finito(testo("risposta"), testo("conferma"))
+            FINITO -> throw Finito(chiesta.testo("risposta"), chiesta.testo("conferma"))
             else -> no("Questo strumento non c'è.")
         }
     }
 
     // ---- Toccare e scrivere
-
-    /** Ciò a cui ha già detto no: la stessa cosa, scritta uguale, non si richiede. */
-    private val negati = mutableSetOf<String>()
 
     private suspend fun altrove(dove: String) = siApre(dove, "Vado su un altro sito, ${sitoDi(dove)}.".takeUnless { confini.dentro(dove) || confini.nominato(dove) })
 
@@ -568,9 +319,7 @@ internal class Compito(
         return Risultato("Scritto.", leggi())
     }
 
-    // ---- La fine
-
-    suspend fun chiudi(come: Finito) {
+    override suspend fun chiudi(come: Finito) {
         val p = pagina
         val conferma = come.conferma.takeIf { it.length > 2 && p != null && confini.dentro(indirizzo) && nella.cerca(p, it) }
         val testo = registro.inFine(sito, conferma, come.risposta, come.perche)
@@ -584,13 +333,9 @@ internal class Compito(
     }
 
     private companion object {
-        /** Una domanda che nessuno guarda non tiene viva una pagina per sempre. */
-        const val ATTESA = 30 * 60_000L
         const val UN_ATTIMO = 300L
         const val CARICA = 20_000L
         const val COMPARE = 15_000L
-        const val ANCORA = 3_000L
-        const val AVANTI = "Vado avanti"
 
         val SPAZI = Regex("[\\s\\p{Z}\\uFEFF\\u200B]+")
 
