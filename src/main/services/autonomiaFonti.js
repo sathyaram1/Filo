@@ -281,7 +281,7 @@ async function decisioneAzionePagina({ costo, campo = 'web', sender = null } = {
   }
   return {
     risposta: d.risposta, digita: d.digita, perche: d.perche, ...(conferma ? { conferma } : {}),
-    ...(d.risposta === 'no' ? { no: fraseNo(ing, d, sender).breve } : {}),
+    ...(d.risposta === 'no' ? { no: fraseNo(ing, d).breve } : {}),
   };
 }
 
