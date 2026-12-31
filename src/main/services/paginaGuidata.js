@@ -412,7 +412,7 @@ function paginaGuidata() {
   }
   function righeVive(max = 100) {
     const rows = [...principale().querySelectorAll('[role=row]')]
-      .filter((r) => !r.querySelector('[role=columnheader]') && inVista(r));
+      .filter((r) => !r.querySelector('[role=columnheader]') && inVista(r) && !r.closest('a,label,[role=listitem]'));
     const out = [];
     for (const r of rows) {
       if (out.length >= max) break;
