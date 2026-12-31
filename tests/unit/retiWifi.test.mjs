@@ -383,8 +383,9 @@ test('collegarsi a una rete nuova: con la password chiede, sbagliata lo dice, gi
     assert.equal((await C.risolviNome({ cosa: 'wifi', rete: 'frigorifero' })).esito.candidatiNuovi, true);
     assert.equal((await C.comanda({ cosa: 'wifi', rete: 'frigorifero' })).candidatiNuovi, true);
     // Anche dare un nome lascia il segno: nel racconto il nome vero è quello scelto da chi è vicino.
-    assert.equal((await C.comanda({ cosa: 'wifi', rete: 'Stazione', rinomina: 'Bar' })).nuova, true);
-    assert.ok(!(await C.comanda({ cosa: 'wifi', rete: 'Casa', rinomina: 'Mia' })).nuova);
+    // Col nome vuoto l'esito è lo stesso, senza scrivere le impostazioni che qui non ci sono.
+    const nome = async (rete) => { const r = await C.comanda({ cosa: 'wifi', rete, rinomina: '' }); return [r.ok, r.rinominato, r.nuova]; };
+    assert.deepEqual([await nome('Stazione'), await nome('Casa')], [[true, '', true], [true, '', undefined]]);
   } finally {
     C._perProve.usaComputer(null);
     A.comandoSistema = prima;
