@@ -816,6 +816,8 @@
     // Ctrl+Tab (#2376): 'recenti' (la scheda usata prima, come Alt+Tab), 'barra' (l'ordine della barra) o 'spento'.
     // elencoMs: quanto si tiene Ctrl dopo il primo Tab prima che compaia l'elenco delle recenti (al secondo Tab subito).
     ctrlTab: { modo: 'recenti', elencoMs: 200 },
+    // Lo spazio dopo il «+» (#4023): si scrive col solo puntatore lì sopra ('puntatore'), solo dopo un 'clic', o mai ('spento').
+    scriviNellaFila: 'puntatore',
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },
