@@ -148,20 +148,29 @@
         codice.textContent = short;
         btn.replaceChildren(riga, codice);
       };
-      if (isCmd) {
-        // Un comando che non sta su una riga va a capo: la pillola si fa riquadro come col «cosa fa».
-        if (cosa || short.length > 60) btn.classList.add('dash-cmd-btn');
-        if (short !== cmdText) btn.title = cmdText;
-        segnaComando('▶');
-      } else {
+      // Il bottone da premere, e di nuovo da premere dopo un no alla domanda rifatta, che può dire un'altra cosa (#3783).
+      const daPremere = () => {
+        const domanda = global.SN_ESITO.rigaDellaDomanda(a._confirm);
+        a._rigaChiesta = domanda.riga;
+        a._rigaChiestaParti = domanda.parti;
+        if (isCmd) {
+          // Un comando che non sta su una riga va a capo: la pillola si fa riquadro come col «cosa fa».
+          if (cosa || short.length > 60) btn.classList.add('dash-cmd-btn');
+          if (short !== cmdText) btn.title = cmdText;
+          segnaComando('▶');
+          return;
+        }
+        // Il testo completo (cosa fa + rischi, #183) vive nel popup: sul bottone basta la prima riga, senza i due punti
+        // che annunciano il resto.
         if (domanda.parti) {
           const s = document.createElement('span');
           conRiquadri(s, domanda.parti);
           btn.replaceChildren(s);
-        } else btn.textContent = shortLabel;
+        } else btn.textContent = global.SN_ESITO.primaRigaConferma(String(a._confirm.text || '')) || 'Esegui';
         const segnalazione = RA.testoSegnalazione(a);
         if (segnalazione) btn.title = segnalazione;
-      }
+      };
+      daPremere();
       // #159/#414 — le azioni di livello 2 che Filo PROPONE da sé aprono il
       // popup di conferma da sole: marchiamo il bottone perché renderActions lo
       // possa aprire automaticamente. Oltre alle impostazioni (preferenza/
