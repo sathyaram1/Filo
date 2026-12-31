@@ -295,6 +295,7 @@ const fs = require('fs');
 const p = process.argv.find((a) => a.startsWith('repos/')) || '';
 const s = JSON.parse(fs.readFileSync(process.env.FAKE_GH_STATO, 'utf8'));
 fs.appendFileSync(process.env.FAKE_GH_ARGV, JSON.stringify(process.argv) + '\\n');
+if ((s.illeggibili || []).some((x) => p.includes(x))) { process.stderr.write('gh: Server Error (HTTP 502)'); process.exit(1); }
 if (p.includes('/actions/workflows/importanti.yml/runs')) {
   const runs = s.runs.filter((r) => !p.includes('status=success') || r.conclusion === 'success')
     .map((r) => (s.zavorra ? { ...r, head_commit: { message: 'z'.repeat(s.zavorra) } } : r));
