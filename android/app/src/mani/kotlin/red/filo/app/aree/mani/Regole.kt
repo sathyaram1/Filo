@@ -185,7 +185,8 @@ class Regole internal constructor(json: JSONObject, private val copertura: Coper
 
         /** «Vedi e accetta» fa due cose. */
         private val INSIEME = setOf("e", "ed", "and", "und", "et", "y")
-        private val ORA = Regex("\\d{1,2}[:.]\\d{2}([\\s–-]+\\d{1,2}[:.]\\d{2})?")
+        private val DOMANDA = Regex(" (dove|quando|quale|quali|quanti|quante|where|when|which) (vuoi|do you want) ")
+        private val ORA =Regex("\\d{1,2}[:.]\\d{2}([\\s–-]+\\d{1,2}[:.]\\d{2})?")
 
         fun da(contesto: Context, copertura: Copertura = Copertura.da(contesto)) =
             Regole(JSONObject(contesto.assets.open("mani/regole.json").bufferedReader().use { it.readText() }), copertura, NomiCheSpostano.da(contesto))
