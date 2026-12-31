@@ -41,9 +41,8 @@
       describe: () => 'Salvare un appunto',
     },
     SALVA_LEZIONE: {
-      // Una memoria entra in ogni conversazione e ci resta, come lo stile: se la
-      // propone il modello, l'utente ne conferma il testo esatto (#592). Vuota
-      // o oltre il tetto → 1: niente da confermare, il dispatch la respinge. Così anche
+      // Una memoria entra in ogni conversazione e ci resta (#592): il testo lo giudica il guardiano (#4500), e dove non
+      // arriva resta la domanda. Vuota o oltre il tetto → 1: niente da confermare, il dispatch la respinge. Così anche
       // `_tolta`, che scrive solo il main: dice una riga che l'utente ha tolto (D-65, #1565).
       costo: (a) => { const l = lezione(a); return l.testo && !l.rifiuto && !lezioneDellAccoglienza(a) && !(a && a._tolta === true) ? 2 : 1; },
       campo: null,
