@@ -7,7 +7,7 @@ import { righeFila } from './fila-stato.mjs';
 import { TIMBRATA, validaScheda } from '../schede.mjs';
 import { rigaRichiesteGithub } from './richieste-github.mjs';
 import { righePause, righeSegnale, righeMancate, righeAvvii, righeBiglietti, rigaGiro } from './stato-pause.mjs';
-import { righeAttese, righeCompitiAttese } from './stato-attese.mjs';
+import { righeAttese, righeCompitiAttese, righeCompitiFermi } from './stato-attese.mjs';
 import { rigaFermiStato } from './manutentore-fermi-costi.mjs';
 import { righeFusioni } from './manutentore-fusioni.mjs';
 import { righeTre } from './manutentore-tre.mjs';
