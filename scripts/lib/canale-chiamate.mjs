@@ -484,9 +484,14 @@ export async function attivitaDi(t, opts = {}) {
   const o = opts || {};
   try {
     if (o.attivitaDi) return o.attivitaDi(t);
-    const { segniDiVita, attivitaPerBattito } = await import('./veglia-worker.mjs');
+    const { segniDiVita, attivitaPerBattito, spesaPerBattito } = await import('./veglia-worker.mjs');
     const { corsaPerBattito } = await import('./corsa-controlli.mjs');
-    const out = attivitaPerBattito(segniDiVita({ root: o.root || ROOT, ticket: t }));
+    const { readRole } = await import('./routine-role.mjs');
+    const segni = segniDiVita({ root: o.root || ROOT, ticket: t });
+    const out = attivitaPerBattito(segni);
+    // Solo un compito riparte da capo: per lui il server deve sapere la spesa anche se la sessione muore (#2705).
+    const spesa = readRole(o.root || ROOT) === 'compito' ? await spesaPerBattito(segni).catch(() => null) : null;
+    if (spesa) out.spesa = spesa;
     // La fase di finish:check (#3248): il pid serve solo a chi osserva le uscite, al server no.
     const corsa = corsaPerBattito(o.root || ROOT);
     if (corsa) { const { pid, ...finishCheck } = corsa; out.finishCheck = finishCheck; }
