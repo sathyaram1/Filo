@@ -986,58 +986,10 @@ test('la coda locale è il testo del server più le sole differenze locali', asy
   assert.match(coda, /verify-local\.mjs corretto/);
 });
 
-// ─── Giro stretto: dopo una correzione, la verifica controlla la chiusura ────
+// ─── Dopo una correzione la verifica è sempre completa (#1203) ───────────────
 
-// Un giro locale non ha la classe della consegna: segue quella dell'irreparabile (#2506), il vecchio interruttore no.
-test('giro stretto: la parte della classe irreparabile si legge coi bilanci; assente o storta vale la catena', async () => {
-  const conCampi = (extra) => async () => ({ ok: true, status: 200, json: async () => ({ fields: { cap3: { integerValue: '5' }, cap2: { integerValue: '5' }, cap1: { integerValue: '2' }, ...extra } }) });
-  const leggi = (extra) => leggiBilanci({ fetchImpl: conCampi(extra), env: { FILO_ADMIN_ID_TOKEN: 't' } });
-  const classi = (parte) => ({ classiVerifica: { mapValue: { fields: { irreparabile: { mapValue: { fields: { parte } } } } } } });
-  assert.equal((await leggi({})).parteLocale, 'catena', 'campo assente = la partenza');
-  assert.equal((await leggi({ giroStretto: { booleanValue: true } })).parteLocale, 'catena', 'il vecchio interruttore non conta più');
-  assert.equal((await leggi(classi({ stringValue: 'tutto' }))).parteLocale, 'catena', 'un valore storto non accorcia la verifica');
-  assert.equal((await leggi(classi({ stringValue: 'verifica' }))).parteLocale, 'verifica');
-});
-
-test('giro stretto: il perimetro nasce dalla correzione consegnata e vale solo per la verifica subito dopo', () => {
-  const giro = withCritique(withRequest({}, 'r', { request: 'fai X', sha: SHA }), 'r', { critique: 'Provato.\n[2i] Salva non salva col titolo vuoto\n[1i?] bordo caldo o freddo', sha: SHA });
-  const corretto = withFixed(giro.state, 'r', { report: 'corretto il salvataggio', sha: ALTRO_SHA });
-  assert.equal(corretto.outcome, 'fixed');
-  const dopo = withRequest(corretto.state, 'r', { request: 'fai X', sha: ALTRO_SHA });
-  assert.equal(dopo.r.chiusura.shaPrima, SHA, 'lo sha di prima è quello della critica');
-  assert.deepEqual(dopo.r.chiusura.rilievi.map((f) => f.level), [2], 'solo i rilievi che il giro doveva correggere');
-  const stretto = { parteLocale: 'verifica' };
-  assert.equal(ambitoLocale(stretto, dopo.r), 'chiusura');
-  assert.equal(ambitoLocale({ parteLocale: 'catena' }, dopo.r), 'pieno', 'la catena = verifica piena');
-  assert.equal(ambitoLocale({}, dopo.r), 'pieno', 'parte assente = verifica piena');
-  // Uno start rilanciato (verificatore morto a metà) resta di chiusura.
-  assert.equal(ambitoLocale(stretto, withRequest(dopo, 'r', { request: 'fai X', sha: ALTRO_SHA }).r), 'chiusura');
-  // Al primo giro, e dopo un pass, non c'è niente da chiudere: in locale il mandato corto non c'è, si verifica tutto.
-  assert.equal(ambitoLocale(stretto, withRequest({}, 'r', { request: 'fai X', sha: SHA }).r), 'pieno');
-  const passato = withCritique(dopo, 'r', { critique: 'Provato tutto il perimetro: regge.', sha: ALTRO_SHA });
-  assert.equal(passato.outcome, 'pass');
-  assert.equal(ambitoLocale(stretto, withRequest(passato.state, 'r', { request: 'fai X', sha: ALTRO_SHA }).r), 'pieno');
-});
-
-test('giro stretto: il compito consegna il testo di chiusura col perimetro leggibile; il giro pieno resta com\'era', () => {
-  const chiusura = buildVerifierBrief({
-    request: 'fai X', branch: 'claude/x', recipe: readRecipe(_ROOT, 'chiusura'), history: [], scope: 'chiusura',
-    perimetro: { rilievi: [{ level: 2, text: 'Salva non salva col titolo vuoto' }], shaPrima: 'abc1234' },
-  });
-  assert.match(chiusura, /controllo di chiusura/);
-  assert.match(chiusura, /Perimetro di questo giro[\s\S]*\[2i\] Salva non salva col titolo vuoto/);
-  assert.match(chiusura, /git diff abc1234\.\.HEAD/);
-  assert.match(chiusura, /seconda eccezione/, 'il divieto del diff dichiara la sua eccezione');
-  assert.deepEqual(spieNelTesto(chiusura), [], 'spie di tests/helpers/formule-vietate.mjs nel compito di chiusura');
-  const pieno = buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: readRecipe(_ROOT), history: [] });
-  assert.doesNotMatch(pieno, /Perimetro di questo giro|seconda eccezione|controllo di chiusura/);
-  assert.match(pieno, /prova a far fallire la cosa chiesta/);
-  // Uno scope storto non restringe niente.
-  assert.equal(readRecipe(_ROOT, 'lampo'), readRecipe(_ROOT));
-});
-
-test('CLI giro stretto: dopo «corretto», start consegna la chiusura solo con la classe irreparabile alla parte «verifica»', async () => {
-  const acceso = await fintoConfigRoutines({ FINTO_CAPS: JSON.stringify({ ...CAPS_TEST, classiVerifica: { irreparabile: { parte: 'verifica' } } }) });
+test('CLI: dopo «corretto», start consegna la verifica completa anche coi vecchi interruttori accesi', async () => {
+  const acceso = await fintoConfigRoutines({ FINTO_CAPS: JSON.stringify({ ...CAPS_TEST, giroStretto: true, classiVerifica: { irreparabile: { parte: 'verifica' } } }) });
   try {
     const casa = depositoUsaEGetta();
     const env = { ...process.env, FILO_REPO_ROOT: casa, FILO_ROUTINE_CONFIG_URL: acceso.url };
