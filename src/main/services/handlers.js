@@ -214,6 +214,7 @@ async function eseguiAzioneFilo(action, {
     if (fuoriCompito) { action._compito = compitoVivo.id; action._uscita = vp.famiglia; segnaNelCompito('chiesta'); }
     // Da qui in poi QUESTO mittente potrà confermare questa stessa azione
     // (difesa in profondità #250): registriamo il pending prima di sospendere.
+    action._livelloChiesto = decisione.digita ? 3 : 2;
     recordPendingConfirm(sender, action);
     contaSe('confermaChiesta', pendingConfirmKey(sender, action), type, contati);
     // #811 — quanto ci mette l'utente a rispondere: chi conferma tutto al volo riceve una volta il consiglio di un livello.
