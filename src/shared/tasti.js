@@ -972,6 +972,13 @@
     }
     moduliPresi = lista;
   }
+  // Le scelte qui sopra come dati, dal main allo strato del menu: lì le impostazioni non arrivano, e una combinazione già
+  // presa si rifiuta appena premuta (#2556.1).
+  const sceltePrese = () => ({ scorciatoie: { ...sceltaFilo }, moduli: moduliPresi.map((x) => [...x]) });
+  function usaSceltePrese(s) {
+    usaScorciatoieFilo(s && s.scorciatoie);
+    moduliPresi = (s && Array.isArray(s.moduli) ? s.moduli : []).filter((x) => Array.isArray(x) && x.every((t) => typeof t === 'string'));
+  }
 
   // La frase che l'utente legge per un rifiuto di `rifiutoScorciatoiaFilo` o di `scorciatoiaDa*`.
   function testoRifiutoFilo(r, esplicita) {
