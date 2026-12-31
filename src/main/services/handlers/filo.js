@@ -106,9 +106,9 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_CONFIRM_ACTION, async (msg, sender, origin) => {
     const a = msg && msg.action;
     const id = isFilo(origin) && a && a._confirm ? a._confirm.id : '';
-    // Fermata dalla rilettura (#1403.1), la segnalazione aspetta un altro sì: non è ancora partita.
+    // Fermata dalla rilettura (#1403.1), o con la domanda da rifare (#3783), aspetta un altro sì: non è ancora partita.
     return require('../confermeDate').unaVolta(sender, { id, pagina: msg && msg.pagina },
-      () => eseguiConfermata(msg, sender, origin), (r) => !(r && !r.executed && r.output && r.output.rilettura));
+      () => eseguiConfermata(msg, sender, origin), (r) => !(r && !r.executed && (r.needsConfirm || (r.output && r.output.rilettura))));
   });
   async function eseguiConfermata(msg, sender, origin) {
     // La chat dice solo dove l'azione resta nel filo: da una pagina di Filo, mai da un sito.
