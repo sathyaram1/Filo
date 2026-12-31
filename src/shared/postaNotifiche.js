@@ -48,13 +48,13 @@
     };
   }
 
-  // Il testo che il guardiano legge è tutto quello che l'utente vedrà, anche l'oggetto della mail.
-  function testoDaControllare(p) {
-    return [p.cosa, p.serve, p.oggetto].filter(Boolean).join('\n');
+  // Il testo che il guardiano legge è tutto quello che l'utente vedrà, anche l'oggetto della mail e le proposte.
+  function testoDaControllare(p, proposte) {
+    return [p.cosa, p.serve, p.oggetto, ...proposte].filter(Boolean).join('\n');
   }
 
   // Finché il guardiano delle notifiche non c'è, i soli controlli statici; senza nemmeno quelli, non passa niente.
-  function controlla(p, { segreti = [], link = [] } = {}) {
+  function controlla(p, { segreti = [], link = [], proposte = [] } = {}) {
     const G = global.SN_GUARDIANO_STATICO;
     if (!p) return { blocca: true, regola: 'vuota', motivo: 'non diceva niente' };
     if (!G || typeof G.controlla !== 'function') return { blocca: true, regola: 'guardiano', motivo: 'non c\'era chi la controllasse' };
