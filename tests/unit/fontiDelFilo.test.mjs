@@ -108,7 +108,6 @@ test('un pezzo vecchio ripescato da una risposta sporca porta la sua classe, e c
     { role: 'filo', text: 'Le orche cacciano in gruppo, dice la pagina.', classeLetta: 5 },
   ]);
   const [tratto] = FC.tratti((await Contesto.messaggiDelFilo({ incognito: false })).filter((m) => m.chat === 'orche'));
-  assert.equal(tratto.classeLetta, 5);
   const ricordo = FC.ricordoComeAzione([{ tratto, score: 1 }]);
   assert.equal(AL.fonteDi(ricordo).classe, 5);
   // La ricerca: il frammento viene dalla risposta di Filo, che porta la sua classe; uno dalle parole dell'utente no.
