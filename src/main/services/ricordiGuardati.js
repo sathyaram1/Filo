@@ -134,7 +134,7 @@ async function esame(ps, voci, { ripetuto = false } = {}) {
 const vociDi = (righe) => globalThis.SN_ESITO.vociArchivio(righe.map((o) => ({ type: 'LEZIONE_IMPARATA', _executed: true, _output: o })));
 const archivia = (chat, esiti) => require('./archivioChat').appendToChatArchive(chat, { role: 'filo', text: '', esiti, confermaDopo: true });
 function annunciaAllePagine(m) {
-  try { broadcastToTabs({ type: MSG.FILO_LEZIONI_IMPARATE, ...m }, { incognito: Disco.inIncognito() }); } catch (_) {}
+  try { annunciaAlLato(Disco.inIncognito(), { type: MSG.FILO_LEZIONI_IMPARATE, ...m }); } catch (_) {}
 }
 
 // Sotto la risposta del turno (`turno`, la sua ora). `dopo` al posto di `turno`: l'ora di un messaggio, e il turno è la
