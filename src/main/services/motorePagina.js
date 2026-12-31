@@ -102,7 +102,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     const detta = etichettaDi(c) || vicina;
     const nomi = R.norma([detta, vicina, ...['name', 'id', 'placeholder'].map((a) => c.getAttribute(a) || '')].join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' '));
     if (tag(c) !== 'select' && RISPOSTA_SEGRETA.test(nomi)) return true;
-    if (!SCADENZA.test(nomi) && !MESE_O_ANNO.test(R.norma(detta))) return false;
+    if (!scadenza(c, detta) && !MESE_O_ANNO.test(R.norma(detta))) return false;
     return Array.from((moduloDi(c) || document).querySelectorAll('input')).slice(0, 300)
       .some((x) => x !== c && !/^(password|hidden)$/.test(tipoDi(x)) && segretoDiSuo(x));
   };
