@@ -49,7 +49,8 @@ const CAMPIONI = {
 };
 
 test('ogni tipo di video promesso si apre: durata, clip e copia di lavoro', async () => {
-  assert.deepEqual(Object.keys(CAMPIONI).sort(), [...TAGLIABILI].sort(), 'un campione per ogni tipo');
+  assert.deepEqual(ESTENSIONI.filter((e) => !CAMPIONI[e]), [], 'un campione per ogni tipo');
+  assert.ok(Object.keys(CAMPIONI).every((e) => tagliabile(`x.${e}`)));
   for (const [est, argomenti] of Object.entries(CAMPIONI)) {
     const file = scrivi(`campione.${est}`, argomenti);
     const rapporto = await C.rapportoDi(ffmpeg, file);
