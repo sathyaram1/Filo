@@ -12,7 +12,9 @@
 
   const CARTELLE_MAX = 8;
   // Le misure di tutti i giri di tutti i cicli di una riga: annidati si moltiplicano, e il conto gira nel main.
-  const GIRI_MAX = 1000;
+  const GIRI_MAX = 4096;
+  // Quanto può crescere un comando coi valori delle variabili al posto dei nomi.
+  const RIGA_MAX = 131072;
   // I valori di `$_` in una riga, le misure che ne nascono e la lunghezza di uno: attaccato a sé stesso (`$_$_`) raddoppia a
   // ogni comando (#1994.2).
   const ULTIMI_MAX = 16;
