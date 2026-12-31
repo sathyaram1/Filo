@@ -22,9 +22,16 @@ export function nascitaDaCampi(fields) {
   return { fiducia: f, radici: (Array.isArray(v) ? v : []).map((x) => x && x.stringValue).filter((s) => typeof s === 'string' && s) };
 }
 
+/** { seq } se il server ha già dato il numero (#4489), altrimenti {}. PURA. */
+function numeroDaCampi(fields) {
+  const n = Number(fields && fields.seq && fields.seq.integerValue);
+  return Number.isInteger(n) && n > 0 ? { seq: n } : {};
+}
+
 /**
- * La fiducia di nascita del feedback `id`, aspettando il server fino a `attesaMs`. null se non arriva in tempo o non si
- * legge: chi chiama lo dice. Un rifiuto (permessi, documento sparito) non si riprova.
+ * La fiducia di nascita del feedback `id` e il suo numero, che il server scrive per primo, aspettandolo fino a
+ * `attesaMs`. Senza fiducia ma col numero: { fiducia: '', seq }. null se non arriva niente in tempo o non si legge: chi
+ * chiama lo dice. Un rifiuto (permessi, documento sparito) non si riprova.
  */
 export async function leggiNascita(id, idToken, { fetchImpl, base = FIRESTORE_BASE, attesaMs = ATTESA_MS, passoMs = PASSO_MS, dormi = dormiDavvero, ora = Date.now } = {}) {
   if (!id || !idToken) return null;
@@ -32,17 +39,21 @@ export async function leggiNascita(id, idToken, { fetchImpl, base = FIRESTORE_BA
   if (serverVeroInProva({ fetchImpl, url })) return null;
   const f = fetchImpl || fetch;
   const fine = ora() + attesaMs;
+  let soloNumero = null;
   for (;;) {
     try {
       const res = await f(url, { headers: { Authorization: `Bearer ${idToken}` } });
       if (res.ok) {
-        const n = nascitaDaCampi(((await res.json()) || {}).fields);
-        if (n) return n;
+        const { fields } = (await res.json()) || {};
+        const numero = numeroDaCampi(fields);
+        const n = nascitaDaCampi(fields);
+        if (n) return { ...n, ...numero };
+        if (numero.seq) soloNumero = { fiducia: '', radici: [], ...numero };
       } else if (res.status < 500 && res.status !== 429) {
         return null;
       }
     } catch (_) { /* la rete: si riprova fino al tetto */ }
-    if (ora() + passoMs > fine) return null;
+    if (ora() + passoMs > fine) return soloNumero;
     await dormi(passoMs);
   }
 }
@@ -74,7 +85,7 @@ function senzaSegno(b) {
  * scritta), `biglietto` = quello con cui è partito. PURA.
  */
 export function avvisoDiNascita({ nato = null, biglietto = null } = {}) {
-  if (!nato) {
+  if (!nato || !nato.fiducia) {
     const atteso = biglietto && biglietto.fp && biglietto.fiducia !== 'fidato' ? 'non fidato' : 'fidato';
     return `Il server non ha ancora scritto la fiducia: dal biglietto della sessione nasce ${atteso}. La vedi in Gestione, sul cartellino accanto a «🤝 Segna fidato».`;
   }

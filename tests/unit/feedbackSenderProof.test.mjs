@@ -29,10 +29,6 @@ function rete(createStatuses = [200]) {
     // La create passa da `:commit` (#1517): il documento è la scrittura.
     const r = { url: u, method: opts.method || 'GET', headers: { ...(opts.headers || {}) }, body: corpo && corpo.writes ? corpo.writes[0].update : corpo };
     richieste.push(r);
-    if (u.includes('/counters/')) {
-      if (r.method === 'PATCH') return { ok: true, status: 200, json: async () => ({}) };
-      return { ok: true, status: 200, json: async () => ({ fields: { value: { integerValue: '5' } }, updateTime: 't' }) };
-    }
     create.push(r);
     const status = createStatuses[ci++] ?? 200;
     if (status === 200) return { ok: true, status, json: async () => ({ name: 'projects/p/databases/(default)/documents/feedback/DOC' }) };
@@ -53,7 +49,7 @@ test('senza account: passa dalla funzione, senza prova, e il database non si toc
   } finally { f.restore(); }
 });
 
-test('col token admin: create autenticata con senderProof admin; il token va solo al contatore e alla create', async () => {
+test('col token admin: create autenticata con senderProof admin, e nient’altro: il numero lo dà il server (#4489)', async () => {
   const f = rete();
   try {
     const r = await FB.submit({ text: 'ciao', clientId: 'local:claude' }, { idToken: 'tok-admin' });
@@ -63,10 +59,10 @@ test('col token admin: create autenticata con senderProof admin; il token va sol
     assert.equal(f.create[0].headers.Authorization, 'Bearer tok-admin');
     assert.deepEqual(f.create[0].body.fields.senderProof, { stringValue: 'admin' });
     assert.equal(r.senderProof, 'admin');
-    assert.equal(r.seq, 6);
-    const col = f.richieste.filter((q) => JSON.stringify(q).includes('tok-admin'));
-    assert.deepEqual(col.map((q) => q.method), ['PATCH', 'POST'], 'il contatore lo muove solo l’owner (#1440)');
-    assert.ok(col.every((q) => new URL(q.url).host === 'firestore.googleapis.com'));
+    assert.equal(r.seq, null);
+    assert.ok(!('seq' in f.create[0].body.fields), 'un numero scelto da qui il server non lo cambierebbe');
+    assert.deepEqual(f.richieste.map((q) => q.method), ['POST'], 'il contatore non si tocca');
+    assert.equal(new URL(f.create[0].url).host, 'firestore.googleapis.com');
   } finally { f.restore(); }
 });
 

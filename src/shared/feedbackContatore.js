@@ -1,47 +1,16 @@
-// Il contatore dei numeri dei feedback (counters/feedbackSeq) e il numero più alto davvero dato. Lo scrivono l'owner e il
-// server: a chi manda senza account il numero lo assegna la funzione d'invio (#1440). Si usa da SN_FEEDBACK, che lo carica
-// quando serve. Prove: tests/unit/contatoreNumeroAnonimo.test.mjs, tests/unit/feedbackPublicViewRest.test.mjs.
+// Il contatore dei numeri dei feedback (counters/feedbackSeq) e il numero più alto davvero dato. I numeri li dà il server,
+// uno solo per tutti (#4489); da qui l'owner rimette solo il contatore in pari. Si usa da SN_FEEDBACK, che lo carica
+// quando serve. Prove: tests/unit/contatoreNumeroAnonimo.test.mjs.
 
 (function (global) {
   'use strict';
 
   const COUNTERS_COLLECTION = 'counters';
   const SEQ_COUNTER = 'feedbackSeq';
-  const SEQ_RETRIES = 5;
 
   const FB = () => global.SN_FEEDBACK;
   const urlContatore = () => `${FB().rest.FIRESTORE_BASE}/${COUNTERS_COLLECTION}/${SEQ_COUNTER}`;
   const chiave = () => FB().rest.API_KEY;
-
-  // Il numero di un feedback creato dall'owner con la sua credenziale. `null` invece di un errore quando il contatore non
-  // c'è: meglio un feedback senza numero che un invio bloccato.
-  async function nextSeq({ idToken = '' } = {}) {
-    const docUrl = urlContatore();
-    const auth = idToken ? { Authorization: `Bearer ${idToken}` } : {};
-    for (let attempt = 0; attempt < SEQ_RETRIES; attempt++) {
-      const res = await fetch(`${docUrl}?key=${chiave()}`);
-      if (res.status === 404) return null;
-      if (!res.ok) throw new Error(`firestore nextSeq fallito (${res.status})`);
-      const doc = await res.json();
-      const current = Number(FB().fromFsValue(doc.fields?.value));
-      const next = (Number.isInteger(current) && current > 0 ? current : 0) + 1;
-      const qs = [
-        'updateMask.fieldPaths=value',
-        `currentDocument.updateTime=${encodeURIComponent(doc.updateTime || '')}`,
-        `key=${chiave()}`,
-      ].join('&');
-      const w = await fetch(`${docUrl}?${qs}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...auth },
-        body: JSON.stringify({ fields: { value: { integerValue: String(next) } } }),
-      });
-      if (w.ok) return next;
-      // 400/409/412: qualcun altro ha scritto nel frattempo, si rilegge e si riprova.
-      if (w.status === 400 || w.status === 409 || w.status === 412) continue;
-      throw new Error(`firestore nextSeq fallito (${w.status})`);
-    }
-    return null;
-  }
 
   // La prova del mittente (#595) la scrivono solo l'owner e il server: gemello di SENDER_PROOFS in feedbackThread.js.
   // `seqDalServer` lo scrive solo il server, sui numeri che ha dato lui a chi manda senza account (#1440).
@@ -175,5 +144,5 @@
     return value;
   }
 
-  global.SN_FEEDBACK_CONTATORE = { nextSeq, maxSeq, maxSeqProvato, maxSeqVero, ensureSeqCounter, VUOTO_MAX };
+  global.SN_FEEDBACK_CONTATORE = { maxSeq, maxSeqProvato, maxSeqVero, ensureSeqCounter, VUOTO_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

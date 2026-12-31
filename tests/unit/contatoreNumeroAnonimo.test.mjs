@@ -162,7 +162,6 @@ test('#1440 contatore spinto al tetto da un anonimo: Gestione lo riporta al nume
   assert.equal(f.db.contatore, 905);
   const r = await FB.submit({ text: 'il prossimo', submissionId: 'dopo-il-tetto-0001' });
   assert.equal(r.seq, 906);
-  assert.equal(await FB.nextSeq({ idToken: 'token-owner' }), 907);
 });
 
 test('un numero con la prova del mittente oltre il contatore lo alza ancora, e solo fin lì', async () => {
@@ -175,7 +174,6 @@ test('un numero con la prova del mittente oltre il contatore lo alza ancora, e s
   });
   await apriGestione(f);
   assert.equal(f.db.contatore, 950);
-  assert.equal(await FB.nextSeq({ idToken: 'token-owner' }), 951);
 });
 
 test('un contatore gonfiato di uno in uno torna ancora giù, fino al numero più alto in uso', async () => {
@@ -188,7 +186,6 @@ test('un contatore gonfiato di uno in uno torna ancora giù, fino al numero più
   });
   await apriGestione(f);
   assert.equal(f.db.contatore, 900);
-  assert.equal(await FB.nextSeq({ idToken: 'token-owner' }), 901);
 });
 
 test('un contatore che manca rinasce oltre ogni numero in uso, non sul solo numero provato', async () => {
@@ -201,5 +198,4 @@ test('un contatore che manca rinasce oltre ogni numero in uso, non sul solo nume
   });
   await apriGestione(f);
   assert.equal(f.db.contatore, 900, 'dal solo numero provato i prossimi invii riprenderebbero numeri già dati');
-  assert.equal(await FB.nextSeq({ idToken: 'token-owner' }), 901);
 });

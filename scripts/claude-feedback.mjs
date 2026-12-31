@@ -191,9 +191,8 @@ export function motivoAllegatiMancanti(falliti) {
 /**
  * Deposita il feedback. Ritorna { ok, id, seq } oppure { ok:false, ... }.
  *
- * `seq` è il numero leggibile (#N): è best-effort già nell'app (se la query di
- * numerazione non risponde il feedback parte lo stesso, senza numero), quindi
- * qui può tornare null senza che sia un errore.
+ * `seq`, il numero leggibile (#N), qui è null: lo dà il server dopo la nascita
+ * (#4489), e `main` lo legge con `nascita.leggi`.
  */
 export async function apri({ titolo, testo, url = '', priorita = null, allegati = [], dryRun = false, idToken = '', locale = true, sicurezza = false, biglietto = null, attese = [] } = {}) {
   const name = String(titolo || '').trim();
@@ -513,14 +512,16 @@ export async function main(argvIn) {
     return EXIT.FATTO;
   }
 
-  // Il numero è quello che l'owner userà per parlarne. Se manca lo si dice:
-  // fingere che ci sia manderebbe a cercare un "#" che non esiste.
+  // Numero e fiducia li scrive il server appena il feedback nasce. Il numero è quello che l'owner userà per parlarne: se
+  // manca lo si dice, fingere che ci sia manderebbe a cercare un "#" che non esiste.
+  const nato = await nascita.leggi(r.id, cred.idToken).catch(() => null);
+  if (!r.seq && nato && nato.seq) r.seq = nato.seq;
   console.log(r.seq
     ? `OK: feedback #${r.seq} aperto (${r.id}), mittente ${r.clientId}.`
-    : `OK: feedback aperto (${r.id}), mittente ${r.clientId}. Numero non assegnato (la numerazione non ha risposto).`);
+    : `OK: feedback aperto (${r.id}), mittente ${r.clientId}. Il server non gli ha ancora dato il numero: arriva da solo entro una decina di minuti, e lo leggi con npm run feedback -- ${r.id}`);
   console.log(rigaAperto({ soloLocale, server, r }));
   // Detto alla nascita, non al clic dell'owner su «Segna fidato» (#3143).
-  console.log(avvisoDiNascita({ nato: await nascita.leggi(r.id, cred.idToken).catch(() => null), biglietto: r.datiBiglietto }));
+  console.log(avvisoDiNascita({ nato, biglietto: r.datiBiglietto }));
 
   if (r.attese && r.attese.length) console.log(`Aspetta ${globalThis.SN_FB_ATTESE.testoAttese(r.attese)}: nessuna routine lo prende finché non sono tutti fusi, poi entra in coda da solo.`);
   if (r.allegati) console.log(`Allegati caricati: ${r.allegati}.`);

@@ -1,4 +1,4 @@
-// #912: il feedback dell'owner che aspetta la sua firma non brucia numeri col token rifiutato, senza rete non lo manda
+// #912: il feedback dell'owner col token rifiutato aspetta la sua firma, senza rete non lo manda
 // a rifare l'accesso, e se l'accesso è caduto prima non parte da anonimo. Rete finta nel main, sessione finta
 // nella cartella dati isolata: niente Firestore vero.
 import { test, expect } from './fixtures/electron.mjs';
@@ -28,10 +28,9 @@ async function preparaOwner(app, rete) {
     const cfg = req('./auth/config');
     req('./auth/token-store').save({ refreshToken: 'rt-finto', email: cfg.adminEmails[0], name: 'Owner' });
     req('./auth/google-auth').restore();
-    const t = { rete, numeri: 0, create: [] };
+    const t = { rete, create: [] };
     globalThis.__fo = t;
     const J = (s, b) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
-    let contatore = 500;
     globalThis.fetch = async (url, init = {}) => {
       const u = String(url);
       const m = (init.method || 'GET').toUpperCase();
@@ -39,10 +38,6 @@ async function preparaOwner(app, rete) {
       if (u.includes('securetoken')) {
         if (t.rete === 'revocato') return J(400, { error: { message: 'TOKEN_EXPIRED' } });
         return J(200, { id_token: 'h.eyJ1c2VyX2lkIjoib3duZXIifQ.s', refresh_token: 'rt-finto', expires_in: 3600 });
-      }
-      if (u.includes('/counters/')) {
-        if (m === 'PATCH') { t.numeri++; contatore++; return J(200, {}); }
-        return J(200, { fields: { value: { integerValue: String(contatore) } }, updateTime: `t${contatore}` });
       }
       // La create passa da `:commit` (#1517).
       if (u.includes('/documents:commit') && m === 'POST') {
@@ -79,7 +74,7 @@ async function rientra(app) {
   }, MAIN);
 }
 
-test('token admin rifiutato: il feedback dell\'owner consuma un numero solo, aspetta, e parte firmato quando rientra', async ({ app, shell }) => {
+test('token admin rifiutato: il feedback dell\'owner aspetta, e parte firmato quando rientra', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await preparaOwner(app, 'rifiuta');
   await mandaDalRiquadro(app, 'Feedback dell\'owner col token rifiutato');
@@ -88,7 +83,6 @@ test('token admin rifiutato: il feedback dell\'owner consuma un numero solo, asp
   await new Promise((r) => setTimeout(r, 3_000));
   const t = await app.evaluate(() => globalThis.__fo);
   expect(t.create, 'nessun invio anonimo').not.toContain('anonimo');
-  expect(t.numeri, `numeri consumati da un feedback in attesa (giri: ${t.create.length})`).toBeLessThanOrEqual(1);
   await expect(shell.locator('body')).toContainText('il server non accetta il tuo accesso');
 
   await rientra(app);

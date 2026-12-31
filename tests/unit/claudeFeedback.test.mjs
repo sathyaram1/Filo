@@ -243,7 +243,7 @@ test('numero assegnato: si stampa, e quando manca non lo si inventa', async () =
     await conSubmit(async () => ({ id: 'd2', seq: null }), () => SCRIPT.main(['T', 'X', '--locale']));
   } finally { console.log = orig; }
   assert.ok(righe.some((r) => r.includes('#777')), 'il numero assegnato va stampato');
-  assert.ok(righe.some((r) => /Numero non assegnato/.test(r)), 'senza numero lo si deve dire');
+  assert.ok(righe.some((r) => /non gli ha ancora dato il numero/.test(r)), 'senza numero lo si deve dire');
   assert.ok(!righe.some((r) => /#null|#undefined|#NaN/.test(r)), 'mai un numero inventato');
 });
 

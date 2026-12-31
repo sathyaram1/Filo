@@ -813,14 +813,6 @@
     if (idToken) {
       // Quello che vale senza la prova, se il token viene rifiutato e si passa dalla funzione.
       const senzaProva = { ...doc.fields };
-      let seq = null;
-      // Best-effort: il feedback parte anche senza numero, invece di bloccare l'invio.
-      try { seq = await contatore().nextSeq({ idToken }); }
-      catch (e) { console.warn('[SN feedback] numerazione non disponibile:', e?.message || e); }
-      if (seq) {
-        doc.fields.seq = { integerValue: String(seq) };
-        doc.fields.subSeq = { integerValue: '0' };
-      }
       doc.fields.senderProof = toFsValue('admin');
       // L'impronta del biglietto della sessione locale (#1148): il server ne legge la fiducia alla nascita.
       const biglietto = opts && typeof opts.bigliettoLocale === 'string' && /^[0-9a-f]{64}$/.test(opts.bigliettoLocale) ? opts.bigliettoLocale : '';
@@ -864,7 +856,8 @@
           const errText = await res.text().catch(() => '');
           throw new Error(`firestore create fallito (${res.status}): ${errText.slice(0, 300)}`);
         }
-        return { id: docId, seq, images: uploaded, files: uploadedFiles, failed, ...prova };
+        // Il numero lo dà il server qualche secondo dopo (#4489): chi lo vuole rilegge il documento.
+        return { id: docId, seq: null, images: uploaded, files: uploadedFiles, failed, ...prova };
       }
     }
     // #912: un nome riservato senza token è un utente, nello stesso spazio in cui lo mette il server
@@ -2245,7 +2238,6 @@
     publishPublicCard,
     unpublishPublicCard,
     ensureSeqCounter: (...a) => contatore().ensureSeqCounter(...a),
-    nextSeq: (...a) => contatore().nextSeq(...a),
     maxSeq: (...a) => contatore().maxSeq(...a),
     maxSeqProvato: (...a) => contatore().maxSeqProvato(...a),
     maxSeqVero: (...a) => contatore().maxSeqVero(...a),

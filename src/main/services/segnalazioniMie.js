@@ -83,7 +83,7 @@
       patch.stato = evento;
       if (dati.risposta) patch.risposta = String(dati.risposta);
       if (dati.versione) patch.versione = String(dati.versione);
-    } else {
+    } else if (evento !== 'numero') {
       return null;
     }
     if (dati.num) patch.num = String(dati.num);
@@ -243,6 +243,18 @@
     };
   }
 
+  /**
+   * Il numero di una segnalazione dell'owner lo dà il server dopo che è partita (#4489): qui si completa. `leggi(ids)` →
+   * [{ _id, num }], solo quando manca a qualcuna.
+   */
+  async function completaNumeri(leggi) {
+    if (Disco.inIncognito()) return;
+    const senza = (await apri()).tutti().filter((v) => v.feedbackId && !v.num).map((v) => v.feedbackId);
+    if (!senza.length) return;
+    // Le più recenti: stanno in cima, e una richiesta sola non ne regge quante se ne vuole.
+    for (const f of await leggi([...new Set(senza)].slice(0, 100))) if (f && f.num) await aggiorna(perFeedback(f._id), 'numero', { num: f.num });
+  }
+
   async function togli(id) {
     if (Disco.inIncognito()) return [];
     const d = await apri();
@@ -278,7 +290,7 @@
   global.SN_SEGNALAZIONI_MIE = {
     CHIAVE_BACKUP, STATI,
     nomiAllegati, voce, applica, rimandate,
-    registra, inviata, nonPartita, ritirata, chiusa, elenco, numeri, togli, svuota, importa, cartella, haPrecedenti,
+    registra, inviata, nonPartita, ritirata, chiusa, elenco, numeri, completaNumeri, togli, svuota, importa, cartella, haPrecedenti,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 
