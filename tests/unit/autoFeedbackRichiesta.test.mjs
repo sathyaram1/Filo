@@ -331,24 +331,29 @@ test('domandaOltreAlComando: la cortesia in mezzo al comando si legge come se no
 });
 
 test('un messaggio enorme non blocca le regole', () => {
-  const costo = costoInUnita(() => {
-    AF.domandaOltreAlComando(`modalità notte${' e la barra'.repeat(3000)}`);
-    AF.domandaOltreAlComando(`metti il tema scuro e apri ${'la '.repeat(20000)}`);
-    AF.domandaOltreAlComando(`apri youtube${' e gmail'.repeat(5000)}`);
-    AF.domandaOltreAlComando(`apri ${'youtube '.repeat(20000)}`);
-    AF.domandaOltreAlComando(`metti il tema scuro e ${'poi dopo '.repeat(10000)}x`);
-    AF.domandaOltreAlComando(`metti il tema scuro e traduci${' la'.repeat(20000)}`);
-    AF.domandaOltreAlComando('metti il tema scuro e '.repeat(5000));
-    AF.domandaOltreAlComando(`${'ok poi '.repeat(20000)}x`);
-    AF.domandaOltreAlComando(`svegliami alle 7${' e 7'.repeat(20000)}`);
-    AF.domandaOltreAlComando(`sfondo blu e ${'piu '.repeat(20000)}x`);
-    AF.domandaOltreAlComando(`metti il tema scuro, ${'che perche '.repeat(10000)}x`);
-    AF.domandaOltreAlComando(`${'metti, per favore, '.repeat(5000)}il tema scuro`);
-    AF.domandaOltreAlComando(`metti${', per favore'.repeat(10000)}, il tema scuro`);
-    AF.chiedeInformazione('ok ok '.repeat(20000));
-    AF.chiedeAzione('grazie mille grazie '.repeat(5000));
-  }, { tetto: 100 });
-  assert.ok(costo.entro, costo.come);
+  // Il tetto vale per un messaggio, non per la somma: con la somma ogni caso aggiunto lo avvicinava, fino al rosso senza
+  // che il codice fosse più lento (#4520). Il più caro costa una trentina di unità sul Windows del cancello.
+  const messaggi = [
+    ['domandaOltreAlComando', `modalità notte${' e la barra'.repeat(3000)}`],
+    ['domandaOltreAlComando', `metti il tema scuro e apri ${'la '.repeat(20000)}`],
+    ['domandaOltreAlComando', `apri youtube${' e gmail'.repeat(5000)}`],
+    ['domandaOltreAlComando', `apri ${'youtube '.repeat(20000)}`],
+    ['domandaOltreAlComando', `metti il tema scuro e ${'poi dopo '.repeat(10000)}x`],
+    ['domandaOltreAlComando', `metti il tema scuro e traduci${' la'.repeat(20000)}`],
+    ['domandaOltreAlComando', 'metti il tema scuro e '.repeat(5000)],
+    ['domandaOltreAlComando', `${'ok poi '.repeat(20000)}x`],
+    ['domandaOltreAlComando', `svegliami alle 7${' e 7'.repeat(20000)}`],
+    ['domandaOltreAlComando', `sfondo blu e ${'piu '.repeat(20000)}x`],
+    ['domandaOltreAlComando', `metti il tema scuro, ${'che perche '.repeat(10000)}x`],
+    ['domandaOltreAlComando', `${'metti, per favore, '.repeat(5000)}il tema scuro`],
+    ['domandaOltreAlComando', `metti${', per favore'.repeat(10000)}, il tema scuro`],
+    ['chiedeInformazione', 'ok ok '.repeat(20000)],
+    ['chiedeAzione', 'grazie mille grazie '.repeat(5000)],
+  ];
+  for (const [regola, testo] of messaggi) {
+    const costo = costoInUnita(() => AF[regola](testo), { tetto: 100 });
+    assert.ok(costo.entro, `${regola}(«${testo.slice(0, 40)}…»): ${costo.come}`);
+  }
 });
 
 test('invio anonimo: tre turni uguali sulla stessa voce ne mandano uno; con una versione nuova di nuovo uno', () => {
