@@ -137,7 +137,8 @@ export function fileInConflitto(root, { prima, base = 'origin/main' } = {}) {
  * Dopo un riallineamento, i file in cui la punta nuova non è quello che git ottiene da sé rifacendo la modifica
  * verificata sopra la base nuova: lì il correttore ha scritto qualcosa, anche solo spostato una riga nello stesso file
  * (un confronto delle righe cambiate senza la loro posizione non lo vede). Più quelli che erano in conflitto con main.
- * Un riallineamento pulito dà due elenchi vuoti, anche se main ha cambiato le righe vicine.
+ * Un riallineamento pulito dà due elenchi vuoti, anche se main ha cambiato le righe vicine. Le prove del giro tolte dopo
+ * la verifica non contano (proveTolteFra).
  * → { ok: true, file, conflitti, basi } | { ok: false, errore }
  */
 export function fileRiscritti(root, { prima, dopo = 'HEAD', base = 'origin/main' } = {}) {
