@@ -1344,16 +1344,12 @@ if (isMain) {
         ? `Pratica ${chi}: ${a.from === a.to ? 'giro annotato' : 'presa in carico («In lavorazione») e giro annotato'}.`
         : `Pratica ${chi} non aggiornata (${a.motivo}): in Gestione questo giro non compare.`);
     }
-    const scope = ambitoLocale(capsStart, state[b]);
-    // Come in cloud (#1363): la verifica piena lascia la richiesta al lettore del diff, la chiusura la toglie. Col ramo
-    // omonimo nel server anche il checkout del server, che la lettura legge insieme all'app (#2049).
-    const conLettura = verifierScope(scope).scope === 'pieno';
+    // Come in cloud (#1363): la verifica lascia la richiesta al lettore del diff. Col ramo omonimo nel server anche il
+    // checkout del server, che la lettura legge insieme all'app (#2049).
     try {
-      if (conLettura) {
-        scriviRichiesta(ROOT, { ramo: b, richiesta: request, radiceServer: srvStart && srvStart.sha ? srvStart.radice : '' });
-        const pronta = preparaLettura(ROOT);
-        if (!pronta.ok) console.error(`Il fascicolo della lettura del diff non si prepara: ${pronta.errore}`);
-      } else togliRichiesta(ROOT);
+      scriviRichiesta(ROOT, { ramo: b, richiesta: request, radiceServer: srvStart && srvStart.sha ? srvStart.radice : '' });
+      const pronta = preparaLettura(ROOT);
+      if (!pronta.ok) console.error(`Il fascicolo della lettura del diff non si prepara: ${pronta.errore}`);
     } catch (e) { console.error(`La lettura del diff non si prepara (${e.message}): la lettura non si potrà fare.`); }
     const giro = compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT, scope), scope, server: srvStart });
     const compito = conLettura ? `${giro.replace(/\s+$/, '')}\n\n${testoLetturaPronta(ROOT)}` : giro;
