@@ -53,10 +53,9 @@
 
   function gruppi(d) {
     const out = [];
-    // Le memorie che la compattazione ha proposto da una conversazione che aveva letto testo di fuori: entrano solo col
-    // sì dell'utente (SPEC-CONTESTO § Il sospetto non passa nel riassunto), quindi stanno in cima.
+    // I ricordi che il controllo automatico non ha potuto giudicare (#4500): non valgono finché qualcuno decide, e stanno in cima.
     if (d.inAttesa && d.inAttesa.length) {
-      out.push({ id: 'proposte', titolo: 'Da confermare', righe: d.inAttesa.map((p) => ({ ...p, tipo: 'proposta', fonti: Array.isArray(p.fonti) ? p.fonti : [] })) });
+      out.push({ id: 'proposte', titolo: 'Da controllare', righe: d.inAttesa.map((p) => ({ ...p, tipo: 'proposta', fonti: Array.isArray(p.fonti) ? p.fonti : [] })) });
     }
     const posto = (n) => (n === 'PROFILO' ? 0 : n === 'PREFERENZE' ? 1 : 2);
     for (const m of [...(d.moduli || [])].sort((a, b) => posto(a.nome) - posto(b.nome))) {
