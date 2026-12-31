@@ -95,6 +95,8 @@ module.exports = function registra(on, ctx) {
     const voci = Estrazione.scelte(e.voci, nomi).filter((x) => !x.cartella);
     const d = Contenuto.domandaProgrammi(v, voci.map((x) => x.nome));
     if (d) return { ok: false, motivo: 'programma', frase: `«${d.nome}» è un programma: per ${perCosa} usa «Estrai», che ti dice prima da dove arriva.` };
+    const no = await Contenuto.contiCopia(v, voci, { confermato });
+    if (no) return no;
     const dir = R.nuovaCopia(v, { senzaScheda: true });
     const r = await Estrazione.estraiIn(v, e, { nomi, dove: dir, togli: Estrazione.sopraDi(nomi) });
     if (!r.ok) return r;
