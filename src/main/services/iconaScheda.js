@@ -6,6 +6,7 @@
 
 const { perConto } = require('./perContoDellaScheda');
 const { stessoSito } = require('../../shared/stessoSito');
+const { tag, dopoPreambolo } = require('./markupLineare');
 
 // Una favicon vera sta sotto i 400 KB (un .ico col 256 px non compresso): oltre, la scheda resta senza icona.
 const TETTO_BYTE = 1024 * 1024;
