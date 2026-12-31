@@ -84,7 +84,8 @@ internal fun Striscia(stato: Stato, comandi: Comandi, conVoce: Boolean = false, 
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
             .then(if (alVia == null) Modifier else Modifier.siMandaVia(stato, if (stato is Stato.Domanda) "No" else "Manda via", alVia))
             .clip(forma).background(Tema.sfondo).border(1.dp, Tema.bordo, forma)
-            .combinedClickable(onLongClick = { menu = !menu }, onLongClickLabel = "Altre scelte", onClick = { if (apre) comandi.passi() })
+            // Mentre lavora ogni tocco ferma, lungo o corto: le altre scelte si trovano da fermo.
+            .combinedClickable(onLongClick = { if (stato is Stato.Lavora && stato.passo != null) comandi.alt() else menu = !menu }, onLongClickLabel = "Altre scelte", onClick = { if (apre) comandi.passi() })
             .semantics { paneTitle = "Filo" }
             .padding(start = Tema.margine, end = 4.dp, top = 4.dp, bottom = 4.dp),
     ) {
