@@ -63,6 +63,7 @@ internal abstract class Giro(
 
     /** Il titolo del gruppo coi passi. [cosa]: «Filo lavora». */
     protected abstract fun titolo(cosa: String): String
+    val lavorato get() = titolo("Filo ha lavorato")
 
     /** Appena si ferma, prima di dirlo. */
     protected open fun lascia(perche: String) = Unit
