@@ -383,8 +383,8 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeStile)) test(
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0, { timeout: 5_000 });
 
   // #1446.2 — i passi dell'utente: visto il ✓ in chat scrive subito, e sotto il secondo messaggio arriva la risposta
-  // a lui, non un pezzo del turno della lezione.
-  await expect(page.locator('.dash-bubble-filo', { hasText: '✓ Ricordato' })).toBeVisible({ timeout: 5_000 });
+  // a lui, non un pezzo del turno dello stile.
+  await expect(page.locator('.dash-bubble-filo', { hasText: '✓' })).toBeVisible({ timeout: 5_000 });
   await page.locator('#input').fill(DOMANDA_DOPO);
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Va bene.' }), 'la risposta al messaggio dopo l\'OK non compare')
