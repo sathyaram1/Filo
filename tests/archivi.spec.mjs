@@ -307,8 +307,11 @@ test('ciò che esce da un archivio con password non resta in chiaro sul disco qu
   await expect.poll(() => indirizzi(app).then((l) => l.some((u) => u.includes('filo://contenuto/')))).toBe(false);
   await new Promise((r) => setTimeout(r, 1500));
   expect(existsSync(copia), 'il documento aperto si legge ancora').toBe(true);
+  expect(copieDi(word), 'anche il Word').toHaveLength(1);
   await chiudi('uno.pdf');
   await expect.poll(() => existsSync(copia), { timeout: 10_000 }).toBe(false);
+  await chiudi('filo://documento/');
+  await expect.poll(() => copieDi(word), { timeout: 10_000 }).toEqual([]);
 });
 
 test('un programma dentro l\'archivio non si estrae e non si apre senza la domanda', async ({ app }) => {
