@@ -49,6 +49,7 @@ const CARTELLA_DATI = {
   'archivio-schede': { frase: 'le schede aperte e quelle archiviate' },
   icone: { frase: 'una copia delle icone delle pagine salvate e delle schede archiviate' },
   'segnalazioni-mie': { frase: 'una copia delle segnalazioni che hai mandato' },
+  posta: { frase: 'il riassunto e i fatti delle mail che Filo legge in sottofondo' },
   'cronologia-ai': { frase: 'l\'elenco delle richieste fatte ai modelli con domanda e risposta' },
   filo: { frase: 'le chat, l\'elenco delle richieste fatte ai modelli' },
   quarantena: { frase: 'i download' },
