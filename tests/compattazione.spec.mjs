@@ -326,11 +326,13 @@ const guardianoPassa = (app, passa) => app.evaluate(async (_e, passa) => {
 }, passa);
 
 test('una memoria tolta dal quaderno non torna dalla compattazione, e tenuta da una proposta il quaderno dice perché', async ({ app, openTab }) => {
+  await guardianoPassa(app, true);
   const r = await conversazioneTolta(app, { chat: 'gatti1', sospetta: false, oreFa: 5 });
   expect(r.fatto).toBe(true);
-  expect(r.scritte, 'la compattazione non la riscrive').toBe(0);
-  expect(JSON.stringify(await righeInMemoria(app))).not.toContain('Miso');
+  expect(JSON.stringify(await righeInMemoria(app)), 'la compattazione non la riscrive').not.toContain('Miso');
+  expect(await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.inAttesa()).length)).toBe(0);
 
+  await guardianoPassa(app, false);
   await conversazioneTolta(app, { chat: 'gatti2', sospetta: true, oreFa: 4 });
   const q = await openTab('filo://quaderno/quaderno.html');
   const proposta = q.locator('[data-gruppo="proposte"] .qd-riga').filter({ hasText: 'Miso e Pepe' });
