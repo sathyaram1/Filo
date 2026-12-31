@@ -143,8 +143,9 @@
     if (document.activeElement && document.activeElement.matches('input, textarea, [contenteditable="true"]')) return;
     const altGr = e.getModifierState('AltGraph');
     if (([...e.key].length === 1 && /[\p{L}\p{N}]/u.test(e.key) && (altGr || !(e.ctrlKey || e.metaKey || e.altKey)))
-      || ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'v')) allaFine();
+      || ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'v')) daCapo();
   }, true);
+  function daCapo() { campo.focus(); campo.select(); }
   zona.addEventListener('mousedown', (e) => { if (e.target === zona && e.button === 0) { e.preventDefault(); allaFine(); } });
   function allaFine() {
     campo.focus();
