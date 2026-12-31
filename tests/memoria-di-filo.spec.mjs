@@ -1,7 +1,7 @@
 // #592 — la memoria di Filo è la sorella dello stile: una frase che Filo si
-// fissa entra in ogni conversazione. Proposta dal modello passa dal popup col
-// testo esatto, ha un tetto che rifiuta, e nel quaderno delle memorie (#872) si
-// rilegge e si toglie una riga alla volta.
+// fissa entra in ogni conversazione. In chat la giudica il guardiano (guardiano.spec.mjs),
+// dall'Aiuto passa dal popup col testo esatto; ha un tetto che rifiuta, e nel
+// quaderno delle memorie (#872) si rilegge e si toglie una riga alla volta.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm, confirmState, fillConfirmInput, scrollConfirmToEnd, CONFIRM_HOST } from './helpers/confirm.mjs';
