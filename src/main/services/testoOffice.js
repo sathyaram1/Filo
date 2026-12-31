@@ -1,6 +1,6 @@
 // Il testo dei documenti di Office e di LibreOffice: archivi zip con dentro XML. Il file può arrivare da chiunque: ogni
 // lettura costa quanto è lungo il testo, e la decompressione ha un tetto. Lo chiama documentiTesto.js, nel processo a parte.
-// Prove: tests/unit/testoOffice.test.mjs.
+// Prove: tests/unit/markupLineare.test.mjs.
 'use strict';
 
 const fsp = require('node:fs/promises');
