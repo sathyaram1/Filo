@@ -106,7 +106,7 @@ const inizia = (b, ...byte) => byte.every((x, i) => b[i] === x);
 const ascii = (b, da, quanti) => b.toString('latin1', da, da + quanti);
 
 // I nomi dentro uno zip dicono se è un documento, un libro o un archivio vero.
-async function tipoDiZip(fh, byte, testa) {
+async function tipoDiZip(fh, byte, testa, ext) {
   if (ascii(testa, 30, 8) === 'mimetype') {
     const m = ascii(testa, 38, 80);
     if (m.startsWith('application/epub')) return 'epub';
