@@ -105,8 +105,15 @@
       disegnaDettaglio();
     },
   });
-  // Le domande riscritte di cui l'owner ha aperto il testo originale in cima.
-  const originali = new Set();
+  // Le domande riscritte di cui l'owner ha aperto o chiuso il testo originale in cima: id → aperto. Senza una sua scelta sta
+  // aperto solo dove le opzioni riscritte da un non fidato non corrispondono a quelle di partenza (#3798).
+  const originali = new Map();
+  const perChiLavora = (d) => (daRispondere(d) ? D.testiPerChiLavora(d) : null);
+  function originaleAperto(d) {
+    if (originali.has(d.id)) return originali.get(d.id);
+    const p = perChiLavora(d);
+    return !!p && !p.allineate;
+  }
   // Le domande chiuse chieste a parte per leggerne il principio (una risposta automatica che lo cita): id → esito.
   const fontiChieste = new Map();
   const avvisi = new Map();
@@ -594,8 +601,8 @@
       s.title = 'L’agente che la smista non è riuscito a riscriverla: la leggi come l’ha scritta chi chiedeva.';
       meta.appendChild(s);
     }
-    if (riscritta(d)) {
-      const aperto = originali.has(d.id);
+    if (D.riscritta(d)) {
+      const aperto = originaleAperto(d);
       const b = el('button', 'mg-dq-originale-btn', 'Testo originale');
       b.type = 'button';
       b.dataset.fai = 'originale';
@@ -607,14 +614,6 @@
     const head = el('header', 'mg-dq-testa');
     head.append(meta, h);
     return head;
-  }
-
-  // Riscritta per l'owner dal compito che la smista (§3.5): il testo di chi chiedeva resta intero nelle note per gli
-  // agenti. Non lo è una uscita com'era (smistamento fallito), né una chiusa prima di arrivare all'owner.
-  function riscritta(d) {
-    const e = d.esito && typeof d.esito === 'object' ? d.esito : {};
-    return !!String(d.notePerAgenti || '').trim() && !d.illeggibile && d.stato !== 'in_smistamento' && d.smistamento !== 'fallito'
-      && !d.soloOwner && !e.automatica && !e.smistata;
   }
 
   // L'owner risponde anche mentre la smista un agente: la sua risposta chiude lo smistamento (#2702).
@@ -686,9 +685,16 @@
     return d.consiglio && Number.isInteger(d.consiglio.opzione) ? (d.opzioni || [])[d.consiglio.opzione] || null : null;
   }
 
+  function rigaChiLavora(testo) {
+    const r = el('div', 'mg-dq-chi-lavora', `${D.CHI_LAVORA} `);
+    r.appendChild(el('span', 'mg-dq-chi-lavora-testo', testo));
+    return r;
+  }
+
   function opzioni(d) {
     const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
     if (!ops.length) return null;
+    const diPartenza = (perChiLavora(d) || { testi: [] }).testi;
     const rispondibile = daRispondere(d);
     const occupata = inCorso.has(d.id);
     const fatta = rispondibile ? null : sceltaFatta(d);
@@ -704,6 +710,7 @@
       if (consigli) testa.appendChild(el('span', 'mg-dq-badge', 'Consigliata'));
       if (fatta === i) testa.appendChild(el('span', 'mg-dq-badge mg-dq-badge--scelta', 'Scelta'));
       li.appendChild(testa);
+      if (diPartenza[i]) li.appendChild(rigaChiLavora(diPartenza[i]));
       if (o.bozza && dip.apriBozza) {
         const img = el('img', 'mg-dq-bozza mg-img-loading');
         img.alt = `Bozza dell’opzione ${i + 1}`;
@@ -1056,7 +1063,7 @@
     art.dataset.id = idDi(d);
     art.appendChild(testata(d));
     // «Testo originale» lo apre qui, sotto il titolo: chi lo chiede non deve scorrere fino in fondo.
-    const originaleInCima = riscritta(d) && originali.has(d.id);
+    const originaleInCima = D.riscritta(d) && originaleAperto(d);
     if (originaleInCima) art.appendChild(sezione('mg-dq-originale', 'Testo originale', md(d.notePerAgenti)));
     if (d.illeggibile) {
       art.appendChild(el('p', 'mg-dq-esito mg-dq-esito--err', 'Il server non riesce ad aprire il testo di questa domanda.'));
@@ -1092,7 +1099,7 @@
     const fonti = ds.map((d) => principioUsato(d)).filter(Boolean).map((id) => { const f = trova(id); return f ? [id, f.principio, f.principioContestato] : [id]; });
     const firma = JSON.stringify([ds.map((d) => [d.id, d.stato, d.modificataIl, d.fiducia, d.fidabile, d.fidataDallOwner, d.motivoNonFidata, d.esito, d.titolo, d.illeggibile, d.smistamento,
       d.principioContestato, ...(d.opzioni || []).map((o) => etichettaDi(o)), firmaLegami(d), assorbiteDi(d), lavoroFermo(d),
-      allegati.di(d.id).map((a) => a.url), allegati.caricando(d.id), originali.has(d.id)]), [...inCorso], [...avvisi], stato.lette, fonti,
+      allegati.di(d.id).map((a) => a.url), allegati.caricando(d.id), originaleAperto(d)]), [...inCorso], [...avvisi], stato.lette, fonti,
       parolaSalvata()]);
     if (firma === firmaDettaglio) return;
     firmaDettaglio = firma;
@@ -1137,7 +1144,9 @@
       }
       const v = D.validaAzione(o.azione);
       if (tante && v.ok && !D.TIPI[v.azione.tipo].bulk) { fuori.push({ id, perche: `una per una: ${etichetta}` }); continue; }
-      voci.push({ id, etichetta });
+      const p = perChiLavora(d);
+      if (tante && p && !p.allineate) { fuori.push({ id, perche: 'riscritta da un agente non fidato con altre opzioni: leggi l’originale e rispondi da sola' }); continue; }
+      voci.push({ id, etichetta, chiLavora: (p && p.testi[d.consiglio.opzione]) || '' });
     }
     return { voci, fuori };
   }
@@ -1155,7 +1164,9 @@
       const ul = el('ul', 'mg-dom-conferma-lista');
       for (const r of righe) {
         const li = el('li');
-        li.append(el('span', 'mg-domanda-num', r.id), el('span', '', r.testo));
+        const cosa = el('span', '', r.testo);
+        if (r.chiLavora) cosa.appendChild(rigaChiLavora(r.chiLavora));
+        li.append(el('span', 'mg-domanda-num', r.id), cosa);
         ul.appendChild(li);
       }
       return ul;
@@ -1176,7 +1187,7 @@
       if (ko.length) box.appendChild(elenco(ko.map((e) => ({ id: e.id, testo: e.dettaglio || e.errore || 'errore' }))));
     } else if (voci.length) {
       box.appendChild(el('p', '', `Applico il consiglio a ${voci.length === 1 ? 'una domanda' : `${voci.length} domande`}:`));
-      box.appendChild(elenco(voci.map((v) => ({ id: v.id, testo: v.etichetta }))));
+      box.appendChild(elenco(voci.map((v) => ({ id: v.id, testo: v.etichetta, chiLavora: v.chiLavora }))));
     } else {
       box.appendChild(el('p', '', 'Nessuna delle domande scelte ha un consiglio da applicare così.'));
     }
@@ -1563,11 +1574,13 @@
     const dentro = assorbiteDi(d);
     if (dentro.length) righe.push('', 'Assorbe:', ...dentro.map((x) => `${x.id} ${x.titolo}`.trim()));
     const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
+    const diPartenza = (perChiLavora(d) || { testi: [] }).testi;
     if (ops.length) {
       righe.push('', `${nomi.opzioni}:`);
       ops.forEach((o, i) => {
         const segni = [d.consiglio && d.consiglio.opzione === i ? 'consigliata' : '', sceltaFatta(d) === i && d.stato !== 'aperta' ? 'scelta' : ''].filter(Boolean);
         righe.push(`${i + 1}. ${o.testo}${segni.length ? ` (${segni.join(', ')})` : ''}`);
+        if (diPartenza[i]) righe.push(`   ${D.CHI_LAVORA} ${diPartenza[i]}`);
         if (o.pro) righe.push(`   Pro: ${o.pro}`);
         if (o.contro) righe.push(`   Contro: ${o.contro}`);
         if (o.bozza) righe.push('   Bozza: ha una schermata, che si vede in Gestione');
@@ -1582,7 +1595,7 @@
     if (da) righe.push('', `Risposta automatica col principio di ${da}${trova(da) && trova(da).principio ? `: ${trova(da).principio}` : ''}`);
     else if (fuoriElenco(d)) righe.push('', 'Risposta automatica col consiglio: domanda fuori dall’elenco di quelle che decide l’owner');
     if (d.principio) righe.push('', `Principio: ${d.principio}`);
-    if (d.notePerAgenti) righe.push('', riscritta(d) ? 'Testo originale di chi aveva chiesto:' : 'Note per gli agenti:', String(d.notePerAgenti));
+    if (d.notePerAgenti) righe.push('', D.riscritta(d) ? 'Testo originale di chi aveva chiesto:' : 'Note per gli agenti:', String(d.notePerAgenti));
     let testo = righe.join('\n');
     if (testo.length > RIFERIMENTO_MAX) testo = `${testo.slice(0, RIFERIMENTO_MAX)}\n[… tagliato qui: altri ${testo.length - RIFERIMENTO_MAX} caratteri]`;
     return { titolo: `${id} ${d.illeggibile ? '' : String(d.titolo || '')}`.trim(), testo };
@@ -1790,7 +1803,7 @@
       else if (fai === 'fidata') segnaFidata(id, true);
       else if (fai === 'sfidata') segnaFidata(id, false);
       else if (fai === 'originale') {
-        if (originali.has(id)) originali.delete(id); else originali.add(id);
+        originali.set(id, b.getAttribute('aria-expanded') !== 'true');
         disegnaDettaglio();
       }
     });

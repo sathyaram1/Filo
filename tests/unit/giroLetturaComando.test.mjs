@@ -256,9 +256,10 @@ test('il manutentore lancia il compito con istruzioni fisse, ne vede l\'esito a 
   const prima = globalThis.fetch;
   const risposte = {
     compito: { ok: true, compito: 'C-77', fiducia: 'fidato' },
-    giro: prepara({ consegne: [{ id: 'g1', consegnato: '2026-12-11T10:00:00.000Z', voci: 3, schede: 3,
+    giro: prepara({ consegne: [{ id: 'g1', consegnato: '2026-12-11T10:00:00.000Z', voci: 3, schede: 3, fidati: ['3031'],
       decisione: { fila: ['3030'], rimandati: [], catalogo: ['3031'], fermi: [], archivia: [], declassati: [], nonGiudicati: [] } }] }),
-    'giro.applica': { ok: true, posti: 80, fila: ['3030'], rimandati: [], catalogo: ['3031'], fermi: [], archiviati: [], nonApplicati: [], declassati: [], scartati: [], schede: 2 },
+    'giro.applica': { ok: true, posti: 80, fila: ['3030'], rimandati: [], catalogo: ['3031'], fermi: [], archiviati: [],
+      nonApplicati: [{ numero: '3031', esito: 'archivia', motivo: 'proposta_fidato' }], declassati: [], scartati: [{ numero: '3032', motivo: 'cambiato_dopo_lettura' }], schede: 2 },
   };
   globalThis.fetch = async (url, init) => {
     const b = JSON.parse(init.body);
@@ -283,6 +284,10 @@ test('il manutentore lancia il compito con istruzioni fisse, ne vede l\'esito a 
   assert.deepEqual(corpi.map((b) => [b.op, b.passphrase]), [['compito', 'chiave-di-prova'], ['giro', 'chiave-di-prova'], ['giro.applica', 'chiave-di-prova']]);
   assert.deepEqual(corpi[2].dati, { giro: 'g1' }, 'all\'applica il manutentore manda solo l\'id: né esito né domande');
   assert.match(applica.testo, /Applicato: 1 in fila \(#3030\), 0 rimandati, 1 in catalogo, 0 fermi, 0 archiviati; 2 schede salvate\./);
+  // #3798: il manutentore vede quali numeri sono fidati e perché un esito non si è applicato.
+  assert.match(stato.testo, /Fidati, che l'esito può solo proporre di archiviare: #3031\./);
+  assert.match(applica.testo, /#3031: archivia non applicato \(è fidata: la chiusura è solo proposta, nel recap\)/);
+  assert.match(applica.testo, /#3032: non toccato \(è cambiata dopo la lettura\)/);
   assert.match(readFileSync(join(ROOT, 'routines', 'roles', 'giro-lettura.md'), 'utf8'), /Testo dell'owner \(05\/12 e 08\/12\)/);
 });
 
@@ -302,14 +307,14 @@ test('#3043 doppioni: dopo un esito che promuove, un secondo agente legge la fil
   const dir = cartellaTemporanea('giro-doppioni-');
   try {
     const dp = { versione: 1, unioni: [['10', '3030']], doppioni: [{ numero: '3031', doppione_di: '11' }] };
-    const s = serverFinto({ giro: prepara({ fila: filaDelServer }), 'giro.consegna': { ok: true, giro: 'g2', voci: 50, schede: 50, domande: 0, unioni: 1, doppioni: 1 } });
+    const s = serverFinto({ giro: prepara({ fila: filaDelServer, fidati: ['11', '3030', '3049'] }), 'giro.consegna': { ok: true, giro: 'g2', voci: 50, schede: 50, domande: 0, unioni: 1, doppioni: 1 } });
     const a = lancioFinto((input) => (input.includes('## La fila') ? flussoDoppioni(dp) : flusso(inFilaSolo(2))));
     const r = await cattura(() => G.giro(['--cartella', join(dir, 'g')], { chiama: s.chiama, lancio: a.lancio }));
     assert.equal(r.codice, 0, r.testo);
     const doppi = a.lanci.filter((x) => x.args.includes('opus') && x.input.includes('## La fila'));
     assert.equal(doppi.length, 1, 'l\'agente dei doppioni parte una volta');
     assert.match(doppi[0].input, /# Doppioni e unioni sulla fila/);
-    assert.deepEqual(datiDelPrompt(doppi[0].input), { fila: filaDelServer, promossi: ['3030', '3031'] });
+    assert.deepEqual(datiDelPrompt(doppi[0].input), { fila: filaDelServer, promossi: ['3030', '3031'], fidati: ['11', '3030'] }, 'chi è fidato, fra i suoi numeri: un\'unione mista il server la rifiuta (#3798)');
     assert.deepEqual(s.chiamate.find((x) => x.op === 'giro.consegna').d.doppioni, dp);
     assert.match(r.testo, /Unioni: #10\+#3030\. Doppioni da archiviare: #3031 \(di #11\)\./);
     assert.match(r.testo, /1 unioni e 1 doppioni/);

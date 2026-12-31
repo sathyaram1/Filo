@@ -67,7 +67,7 @@ export function promptGiro(ruolo, { giro }) {
   return [
     ruolo.trim(), '',
     '## Il giro', '',
-    'Nella tua cartella: `testi/<N>.md` il testo di ogni feedback, `schede/<N>.json` la scheda di una lettura di prima (se c\'è), '
+    'Nella tua cartella: `testi/<N>.md` il testo di ogni feedback, `schede/<N>.json` la scheda di una lettura di prima (se c\'è, con la data in `_scritta_il`), '
       + '`git/<N>.txt` le fusioni di main che lo citano, `main/` il codice di main'
       + `${haFileServer(giro) ? ', `server-file.txt` i nomi dei file del server' : ''}.`,
     'Un numero che non si conosce vale null.', '',
@@ -75,13 +75,13 @@ export function promptGiro(ruolo, { giro }) {
   ].join('\n');
 }
 
-/** Il testo per l'agente dei doppioni (#3043): il ruolo, poi la fila e i promossi, solo numeri. PURA. */
-export function promptDoppioni(ruolo, { fila, promossi }) {
+/** Il testo per l'agente dei doppioni (#3043): il ruolo, poi la fila, i promossi e chi fra loro è fidato, solo numeri. PURA. */
+export function promptDoppioni(ruolo, { fila, promossi, fidati }) {
   return [
     ruolo.trim(), '',
     '## La fila', '',
     'Nella tua cartella: `fila/schede/<N>.json` e `fila/testi/<N>.md` per la fila, `schede/<N>.json` e `testi/<N>.md` per i promossi.', '',
-    '```json', JSON.stringify({ fila, promossi }, null, 1), '```',
+    '```json', JSON.stringify({ fila, promossi, fidati }, null, 1), '```',
   ].join('\n');
 }
 
@@ -182,20 +182,31 @@ export function righeDoppioni(dp) {
   return [`Unioni: ${u.length ? u.map(gruppo).join(', ') : '-'}. Doppioni da archiviare: ${d.length ? d.map((x) => `#${x.numero} (di #${x.doppioneDi})`).join(', ') : '-'}.`];
 }
 
+// I codici del server che dicono all'owner cosa fare adesso; gli altri si leggono com'è il codice (#3798).
+const MOTIVI = {
+  proposta_fidato: 'è fidata: la chiusura è solo proposta, nel recap',
+  originale_chiuso: 'l\'originale è già chiuso',
+  cambiato_dopo_lettura: 'è cambiata dopo la lettura',
+  lettura_ignota: 'non si sa quale testo è stato letto',
+  esito_scaduto: 'il giudizio ha più di 3 giorni',
+  fiducia_mista: 'unione fra fidate e non fidate',
+};
+const detto = (motivo) => MOTIVI[motivo] || motivo;
+
 /** Quello che il server ha applicato. PURA. */
 export function righeApplicato(r) {
   const a = (l) => l || [];
   const doppioni = r.unioni || r.doppioniArchiviati || r.nonUniti || r.doppioniNonArchiviati ? [
     `Unioni fatte: ${a(r.unioni).length ? a(r.unioni).map((x) => `${gruppo(x.numeri)} in #${x.pacchetto}`).join(', ') : '-'}; doppioni archiviati: ${elenco(a(r.doppioniArchiviati).map((x) => x.numero))}.`,
-    ...a(r.nonUniti).map((x) => `${gruppo(x.numeri)}: unione non fatta (${x.motivo}).`),
-    ...a(r.doppioniNonArchiviati).map((x) => `#${x.numero}: doppione non archiviato (${x.motivo}).`),
+    ...a(r.nonUniti).map((x) => `${gruppo(x.numeri)}: unione non fatta (${detto(x.motivo)}).`),
+    ...a(r.doppioniNonArchiviati).map((x) => `#${x.numero}: doppione non archiviato (${detto(x.motivo)}).`),
   ] : [];
   return [
     `Applicato: ${a(r.fila).length} in fila (${elenco(a(r.fila))}), ${a(r.rimandati).length} rimandati, ${a(r.catalogo).length} in catalogo, `
       + `${a(r.fermi).length} fermi, ${a(r.archiviati).length} archiviati; ${trattino(r.schede)} schede salvate.`,
     ...a(r.fermi).map((f) => `#${f.numero} fermo sulla domanda ${f.domanda}.`),
-    ...a(r.nonApplicati).map((x) => `#${x.numero}: ${x.esito} non applicato (${x.motivo}): resta da giudicare.`),
-    ...a(r.scartati).map((x) => `#${x.numero}: non toccato (${x.motivo}).`),
+    ...a(r.nonApplicati).map((x) => `#${x.numero}: ${x.esito} non applicato (${detto(x.motivo)}): resta da giudicare.`),
+    ...a(r.scartati).map((x) => `#${x.numero}: non toccato (${detto(x.motivo)}).`),
     ...Object.keys(SS.DECLASSATI).map((m) => [m, a(r.declassati).filter((x) => x.motivo === m).map((x) => x.numero)])
       .filter(([, l]) => l.length).map(([m, l]) => `Restano da giudicare, ${SS.DECLASSATI[m]}: ${elenco(l)}.`),
     ...doppioni,
@@ -320,7 +331,9 @@ async function cercaDoppioni(cartella, g, esito, claude) {
   const promossi = promossiDi(esito, g);
   const fila = g.fila.filter((x) => x && x.numero);
   if (!promossi.length || fila.length + promossi.length < 2) return { consumo: null, righe: [] };
-  const a = await claude.lancia(MODELLO, 'doppioni della fila', promptDoppioni(ruoloDi('giro-doppioni.md'), { fila, promossi }), TIMEOUT_DOPPIONI_MS, { flusso: true });
+  const suoi = new Set([...fila.map((x) => String(x.numero)), ...promossi]);
+  const fidati = Array.isArray(g.fidati) ? g.fidati.map(String).filter((n) => suoi.has(n)) : undefined;
+  const a = await claude.lancia(MODELLO, 'doppioni della fila', promptDoppioni(ruoloDi('giro-doppioni.md'), { fila, promossi, fidati }),TIMEOUT_DOPPIONI_MS, { flusso: true });
   const dp = doppioniDelGiro(testiDelFlusso(a.stdout));
   if (!a.ok || !dp) return { consumo: a.consumo, righe: [`Doppioni: ${a.ok ? 'nessun blocco a scelte fisse' : a.errore}; il giro si consegna senza.`] };
   const v = validaDoppioniDelGiro(dp, g, promossi);
@@ -427,6 +440,12 @@ function gitDelFeedback(numero, root = ROOT) {
   return [log, '', ...sha.map((s) => git(['show', '--stat', '--format=%h %s', s]).trim())].join('\n') + '\n';
 }
 
+/** Una scheda di prima per l'agente, con la data: senza, una lettura vecchia sembra di oggi (#3798). PURA. */
+function schedaConData(scheda) {
+  const at = String((scheda._fonte || {}).at || (scheda._fonte || {}).aggiornato || '');
+  return `${JSON.stringify({ ...(at ? { _scritta_il: at } : {}), ...SS.campiDellAgente(scheda) }, null, 1)}\n`;
+}
+
 /**
  * Il materiale vero: testi e schede col biglietto del compito, fusioni e una copia di main. `root` è il clone da cui si
  * prendono fusioni e main; `leggiTesto(n, opz)` e `leggiSchede(ticket, opz)` sostituiscono il server nelle prove.
@@ -446,7 +465,7 @@ export function materialeVero(ticket, { root = ROOT, leggiTesto = null, leggiSch
       const r = await schede(ticket, { numeri: conScheda, testi: false, schede: true });
       for (const v of (r && r.ok && r.voci) || []) {
         const n = SS.numeroPulito(String(v.num || ''));
-        if (n && v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'schede', `${n}.json`), `${JSON.stringify(SS.campiDellAgente(v.scheda), null, 1)}\n`);
+        if (n && v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'schede', `${n}.json`), schedaConData(v.scheda));
       }
     }
     // La fila per i doppioni (§ 3.6): schede e testi in una lettura sola; un testo che non arriva lo sostituisce la scheda.
@@ -456,7 +475,7 @@ export function materialeVero(ticket, { root = ROOT, leggiTesto = null, leggiSch
       for (const v of (r && r.ok && r.voci) || []) {
         const n = SS.numeroPulito(String(v.num || ''));
         if (!n) continue;
-        if (v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'fila', 'schede', `${n}.json`), `${JSON.stringify(SS.campiDellAgente(v.scheda), null, 1)}\n`);
+        if (v.scheda && typeof v.scheda === 'object') writeFileSync(join(cartella, 'fila', 'schede', `${n}.json`), schedaConData(v.scheda));
         const t = v.testi && typeof v.testi === 'object' ? v.testi : null;
         writeFileSync(join(cartella, 'fila', 'testi', `${n}.md`), t ? `# ${String(t.name || '')}\n\n${String(t.text || '')}\n` : 'Testo non arrivato: decidi sulla scheda.\n');
       }
@@ -502,6 +521,8 @@ export async function manutentoreGiro(argv, chiama) {
   for (const c of consegne) {
     console.log(`Esito ${c.id} consegnato il ${trattino(c.consegnato)}: ${trattino(c.voci)} voci, ${trattino(c.schede)} schede${c.turno ? `, turno ${c.turno} della migrazione` : ''}.`);
     if (c.decisione) console.log(righeDecisione(c.decisione).map((r) => `  ${r}`).join('\n'));
+    if (Array.isArray(c.scartati) && c.scartati.length) console.log(`  Non toccati: ${c.scartati.map((x) => `#${x.numero} (${detto(x.motivo)})`).join(', ')}.`);
+    if (Array.isArray(c.fidati) && c.fidati.length) console.log(`  Fidati, che l'esito può solo proporre di archiviare: ${elenco(c.fidati)}.`);
     if (c.unioni || c.doppioni) console.log(righeDoppioni(c).map((r) => `  ${r}`).join('\n'));
   }
   return 0;

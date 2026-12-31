@@ -696,7 +696,44 @@
     return `${nome}: ${detta.charAt(0).toLocaleLowerCase('it')}${detta.slice(1)}`;
   }
 
-  const numeroDiAzione = (o) => (isOggetto(o) && isOggetto(o.azione) ? numeroScritto(o.azione.feedbackId) : '');
+  /**
+   * Riscritta per l'owner dal compito che la smista (§3.5): il testo di chi chiedeva resta intero nelle note per gli
+   * agenti. Non lo è una uscita com'era (smistamento fallito), né una chiusa prima di arrivare all'owner. PURA.
+   */
+  function riscritta(d) {
+    if (!isOggetto(d)) return false;
+    const e = isOggetto(d.esito) ? d.esito : {};
+    return !!String(d.notePerAgenti || '').trim() && !d.illeggibile && d.stato !== 'in_smistamento' && d.smistamento !== 'fallito'
+      && !d.soloOwner && !e.automatica && !e.smistata;
+  }
+
+  /**
+   * Chi lavora riceve la domanda com'era prima della riscrittura (`perIlLavoro`, #2783)? Solo se a sporcarla è stata la
+   * riscrittura: chi chiedeva era fidato, e l'owner non l'ha segnata fidata dopo. La stessa regola usa il server per
+   * consegnarla. PURA.
+   */
+  function riceveOriginale(d) {
+    return isOggetto(d) && d.fiducia !== FIDUCIA[0] && d.fiduciaLavoro === FIDUCIA[0];
+  }
+
+  const CHI_LAVORA = 'Chi lavora leggerà:';
+  /**
+   * Cosa legge chi lavora al posto delle opzioni riscritte da un agente non fidato, che potrebbe averle scambiate (#3798):
+   * { allineate, testi } per indice, '' dove il testo è lo stesso. null se le ha riscritte un fidato, o nessuno, e se chi
+   * lavora legge la riscrittura, cioè quello che ha davanti l'owner. PURA.
+   */
+  function testiPerChiLavora(d) {
+    // Le note di una domanda mai riscritta non sono un originale: `fatto` lo segna solo chi l'ha riscritta.
+    if (!riscritta(d) || d.smistamento !== 'fatto' || d.riscrittaDaFidato === true) return null;
+    const testo = (o) => String((o && o.testo) || '').trim();
+    const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
+    const sue = isOggetto(d.perIlLavoro) && Array.isArray(d.perIlLavoro.opzioni) ? d.perIlLavoro.opzioni : [];
+    if (!ops.length || sue.length !== ops.length) return { allineate: false, testi: [] };
+    if (!riceveOriginale(d)) return null;
+    return { allineate: true, testi: ops.map((o, i) => (testo(sue[i]) === testo(o) ? '' : testo(sue[i]))) };
+  }
+
+  const numeroDiAzione = (o) =>(isOggetto(o) && isOggetto(o.azione) ? numeroScritto(o.azione.feedbackId) : '');
   const numeroDiCollegamento = (c) => (isOggetto(c) && c.tipo === 'feedback' ? numeroScritto(c.id) : '');
   const elenco = (domanda, campo) => (isOggetto(domanda) && Array.isArray(domanda[campo]) ? domanda[campo] : []);
 
@@ -832,6 +869,12 @@
       if (Array.isArray(domanda.opzioni)) {
         out.opzioni = domanda.opzioni.map((o) => (isOggetto(o) ? Object.assign({}, o, { testo: v(o.testo), pro: v(o.pro), contro: v(o.contro) }) : o));
       }
+      // Il testo di partenza si mostra accanto all'opzione (testiPerChiLavora): il confronto vale solo se si vede tutto.
+      if (isOggetto(domanda.perIlLavoro) && Array.isArray(domanda.perIlLavoro.opzioni)) {
+        out.perIlLavoro = Object.assign({}, domanda.perIlLavoro, {
+          opzioni: domanda.perIlLavoro.opzioni.map((o) => (isOggetto(o) ? Object.assign({}, o, { testo: v(o.testo) }) : o)),
+        });
+      }
       if (Array.isArray(domanda.passi)) out.passi = domanda.passi.map((p) => (isOggetto(p) ? Object.assign({}, p, { testo: v(p.testo) }) : p));
       if (isOggetto(domanda.consiglio)) out.consiglio = Object.assign({}, domanda.consiglio, { perche: v(domanda.consiglio.perche) });
     }
@@ -921,7 +964,7 @@
     FORME_DESIGN, TESTI_DESIGN, testoDelDesign,
     PRIORITA, STATI, SCHEDE, FIDUCIA, ORIGINI, COLLEGAMENTI, TETTI, TETTI_SMISTAMENTO, tettoTestoSmistamento, FORMA_OWNER, CHIAVI_AUTOMAZIONE, CHIAVI_MANOPOLA, TIPI, CAMPI_DOMANDA, CAMPI_DEL_SERVER, ID_RE,
     INTESTAZIONE_PASSI, linkPasso, passiPerOpzione, titoloGruppoPassi, righePassi,
-    TOCCA_OWNER, NIENTE_MANUTENTORE, TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, numeroScritto, numeriDaTradurre, traduciNumeri,
+    TOCCA_OWNER, NIENTE_MANUTENTORE, TIPI_DOMANDA, PULSANTI_DA_FARE, daFare, etichettaOpzione, riscritta, CHI_LAVORA, riceveOriginale, testiPerChiLavora, numeroScritto, numeriDaTradurre, traduciNumeri,
     validaAzione, validaDomanda, validaProposta, bozzaCaricata, controllaTestoOwner, controllaFormaOwner, righeDi, paroleDi, etichettaAzione, ordina, raggruppa, schedaDi, senzaTestoNonFidato, assorbitaIn, idDi, numeroDi, riprende, controllaBlocca, testiVisibili,
     AZIONI_CHE_RIPRENDONO, riprendeIlLavoro, DEL_COMPITO, vietataAlCompito, mittenteRisposta, rigaDiscuti, testoDiscuti, ETICHETTA_PAROLA, ETICHETTA_PAROLA_RE,
     STATI_CHE_ASPETTANO, ATTESE_CON_DOMANDA, domandeBloccantiDi, domandaCheAspetta, entraColSi,
