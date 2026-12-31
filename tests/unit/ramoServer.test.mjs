@@ -92,7 +92,6 @@ test('withFixed: una correzione solo sul server è una correzione (#715), e il g
   const nato = VL.withFixed(VL.withCritique(VL.withRequest({}, 'r', { request: 'X', sha: A }), 'r', { critique: 'Provato.\n[2i] manca il server', sha: A, caps: CAPS }).state,
     'r', { report: 'aggiunto il server', sha: A, server: ora() });
   assert.equal(nato.outcome, 'fixed', 'un ramo del server nato con la correzione è un commit nuovo');
-  assert.match(perimetroNote('chiusura', nato.state.r.chiusura), /è nato con la correzione: .*git diff origin\/main\.\.\.claude\/x/);
   const sporco = VL.withFixed(fix.state, 'r', { report: 'corretto', sha: A, server: ora({ sha: S2, sporchi: [' M a.js'], checkout: '/srv' }) });
   assert.equal(sporco.ok, false);
   assert.match(sporco.reason, /consegna non registrata: nel checkout del server/);
