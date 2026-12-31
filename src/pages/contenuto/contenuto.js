@@ -659,9 +659,10 @@
     mostraCasella();
     leggiTesti();
     segui();
-    // Un involucro con dentro un file solo: si vuole quello. La volta dopo (posto salvato) si vede l'elenco.
+    // Un involucro con dentro un file solo: si vuole quello. La volta dopo (posto salvato) si vede l'elenco. `daFilo`:
+    // qui può averci portato il modello, e il file non l'ha cliccato nessuno.
     const file = s.voci.filter((v) => !v.cartella);
-    if (daSolo && !s.posto && file.length === 1 && !file[0].programma) salvaPosto(true).then(() => apri(file[0].nome));
+    if (daSolo && !s.posto && file.length === 1 && !file[0].programma) salvaPosto(true).then(() => apri(file[0].nome, { daFilo: true }));
   }
 
   async function carica() {
