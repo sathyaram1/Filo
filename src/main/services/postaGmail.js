@@ -5,6 +5,7 @@
 const Schede = require('./schedeAperte');
 const Store = require('./fiduciaStore');
 const { MONDO } = require('./paginaGuidata');
+const { variabileDiProva } = require('../variabiliDiProva');
 
 const { chiama, attendi, assesta, lavoraSu, pausa } = Schede;
 
