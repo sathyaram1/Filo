@@ -52,8 +52,19 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
             if (s is Stato.Domanda && s !== gia) { gia = s; si(s) }
             eventi().drop(prima).any { it is CosaNelFilo.Azione }
         }
-        Log.i("UsaLeAppProva", copione.richieste.last().messaggi.joinToString(" ¶ ") { "$it".replace("\n", " | ") }.takeLast(3_500))
+        val ultima = copione.richieste.last()
+        Log.i(DIARIO, "$compito: ${copione.richieste.size} richieste, circa ${peso(copione.richieste)} token in entrata")
+        ultima.messaggi.forEach { Log.i(DIARIO, "$it".replace("\n", " | ").take(3_500)) }
         return SystemClock.elapsedRealtime() - da
+    }
+
+    /** Come si pagano: il nuovo un quarto in più, il riletto un decimo. Un token, tre lettere e mezza. */
+    private fun peso(richieste: List<Richiesta>): Long {
+        var gia = 0
+        return richieste.sumOf { r ->
+            val lungo = r.istruzioni.length + r.azioni.sumOf { a -> a.nome.length + a.descrizione.length + a.parametri.sumOf { "$it".length } } + r.messaggi.sumOf { "$it".length }
+            ((lungo - gia) * 1.25 + gia * 0.1).also { gia = lungo }
+        }.div(3.5).toLong()
     }
 
     private fun eventi() = runBlocking { servizi.filo.flusso().first() }.map { it.cosa }
