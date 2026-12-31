@@ -58,13 +58,14 @@ export const RELEASE_MINOR_URL = `${BASE}/releaseMinor`;
  */
 export function classifyBump(status, body) {
   const b = body || {};
+  // Della minor ferma si tiene solo il motivo: i log della corsa sono pubblici, e i numeri dei feedback di sicurezza
+  // aperti direbbero a chiunque quale buco non è ancora chiuso. Li mostra il Log di Gestione.
   if (status === 200 && b.ok === true && b.controllo === true) {
     return {
       outcome: 'checked',
       dovuta: b.dovuta === true,
       motivo: String(b.motivo || ''),
       lunedi: String(b.lunedi || ''),
-      aperti: Array.isArray(b.aperti) ? b.aperti.map(String) : [],
     };
   }
   if (status === 200 && b.ok === true) {
