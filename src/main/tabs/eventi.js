@@ -65,6 +65,14 @@ const HOVER_INPUT_TYPES = new Set([
 
 // Per le pagine visitate (#1525) vale come gesto un input vero sulla scheda o una navigazione chiesta a Filo.
 const gestoPerIlFilo = (tab) => Math.max(tab._userInputAt || 0, tab._gestoFiloAt || 0);
+// Quando il main sa dell'ingresso il documento può non esserci ancora: un'uscita chiesta in quell'istante cade.
+function spegniSchermoPieno(wc) {
+  const code = `{ let giri = 0, visto = false; const t = setInterval(() => {
+    if (document.fullscreenElement) { visto = true; document.exitFullscreen().catch(() => {}); }
+    else if (visto || giri++ > 40) clearInterval(t);
+  }, 50); }`;
+  try { wc.executeJavaScriptInIsolatedWorld(999, [{ code }]).catch(() => {}); } catch (_) {}
+}
 // Un modulo appena inviato che la pagina prosegue da sé (un accesso che rimbalza) non si copre (#985): il dato inviato si perderebbe.
 const INVIO_RECENTE_MS = 3_000;
 const CONTENT_STYLE_FILES = [
