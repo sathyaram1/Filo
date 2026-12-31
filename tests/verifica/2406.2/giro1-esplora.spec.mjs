@@ -254,8 +254,7 @@ test('Vai alla scheda: seconda finestra, incognito, colonna e menu', async ({ ap
   const casa = () => app.evaluate(({ BrowserWindow }, s) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito && x.id !== s && x._filoTabs.tabs.some((t) => t.title === 'Lezione di chimica'));
     w._filoTabs.activate(w._filoTabs.tabs.find((t) => t.view.webContents.getURL().startsWith('filo://newtab')).id); w.focus();
-    w._filoTabs.tabs.find(() => true);
-  }, await app.evaluate(() => globalThis.__seconda));
+  }, seconda);
   await casa();
   await apri(page);
   await expect(appVol(page).locator('.dash-vol-prog')).toHaveCount(4, { timeout: 10000 });
