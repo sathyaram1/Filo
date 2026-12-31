@@ -79,7 +79,7 @@ export function classifyBump(status, body) {
   }
   const reason = String(b.reason || '') || `http_${status}`;
   // 409 = la minor del canale stabile non è dovuta adesso: un «non ora», non un guasto.
-  if (status === 409) return { outcome: 'not_due', reason, detail: String(b.detail || '') };
+  if (status === 409) return { outcome: 'not_due', reason };
   // 429 = il freno anti-raffica del server.
   if (status === 429) return { outcome: 'throttled', reason };
   // Una chiamata che non esiste (ancora) è il caso più probabile finché il
