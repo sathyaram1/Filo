@@ -14,9 +14,20 @@ const LEGGERA ="scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,
 const QUALITA = Object.freeze(['normale', 'massima', 'leggera']);
 
 // Davanti a ogni `-i`. ffmpeg riconosce il formato dal contenuto: un elenco (DASH, concat) chiamato .avi gli farebbe aprire
-// i file che nomina, anche su un altro computer. Si leggono solo i contenitori, quelli dei file TAGLIABILI (SN_LETTORE_VIDEO).
+// i file che nomina, anche su un altro computer. Si leggono solo i contenitori, quelli dei file TAGLIABILI (SN_LETTORE_VIDEO),
+// e solo i codec che lì dentro si trovano davvero: gli altri decodificatori di ffmpeg, vecchi e poco curati, girano fuori
+// dal recinto del browser e un video fatto apposta sceglierebbe il più fragile. I nomi sono quelli di `ffmpeg -decoders`.
+const CODEC = Object.freeze([
+  'h264', 'hevc', 'av1', 'libdav1d', 'libaom-av1', 'vp8', 'vp9', 'libvpx', 'libvpx-vp9', 'theora',
+  'mpeg1video', 'mpeg2video', 'mpegvideo', 'mpeg4', 'msmpeg4v1', 'msmpeg4v2', 'msmpeg4', 'h263', 'h263p',
+  'wmv1', 'wmv2', 'wmv3', 'vc1', 'flv', 'vp6', 'vp6a', 'vp6f', 'mjpeg', 'dvvideo', 'prores', 'dnxhd',
+  'aac', 'aac_latm', 'mp3', 'mp3float', 'mp2', 'mp2float', 'mp1', 'mp1float', 'ac3', 'eac3', 'dca', 'truehd', 'alac', 'flac',
+  'opus', 'libopus', 'vorbis', 'wmav1', 'wmav2', 'wmapro', 'wmalossless', 'wmavoice', 'amrnb', 'amrwb', 'nellymoser', 'speex', 'libspeex',
+  'adpcm_ms', 'adpcm_ima_wav', 'adpcm_ima_qt', 'adpcm_swf', 'pcm_alaw', 'pcm_mulaw', 'pcm_u8', 'pcm_s8', 'pcm_s16le', 'pcm_s16be',
+  'pcm_s24le', 'pcm_s24be', 'pcm_s32le', 'pcm_s32be', 'pcm_f32le', 'pcm_f32be', 'pcm_bluray', 'pcm_dvd',
+]);
 const SOLO_IL_FILE = Object.freeze(['-protocol_whitelist', 'file',
-  '-format_whitelist', 'mov,mp4,avi,matroska,webm,asf,flv,mpeg,mpegts,mpegvideo,m4v,ogg']);
+  '-format_whitelist', 'mov,mp4,avi,matroska,webm,asf,flv,mpeg,mpegts,mpegvideo,m4v,ogg', '-codec_whitelist', CODEC.join(',')]);
 
 function pulisci(m) {
   const c = m && typeof m === 'object' ? m : {};
