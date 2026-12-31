@@ -365,7 +365,7 @@ test('«alza il volume al 40%» porta il volume a 40 e lo riferisce; il numero o
   const pc = finto();
   C._perProve.usaComputer(pc);
   try {
-    assert.deepEqual(await C.comanda({ cosa: 'volume', livello: 40 }), { ok: true, cosa: 'volume', volume: 40, muto: false, prima: 25, limitato: false });
+    assert.deepEqual(await C.comanda({ cosa: 'volume', livello: 40 }), { ok: true, cosa: 'volume', volume: 40, muto: false, prima: 25, limitato: false, annulla: { livello: 25 } });
     const troppo = await C.comanda({ cosa: 'volume', livello: '250%' });
     assert.equal(troppo.volume, 100);
     assert.equal(troppo.limitato, true);
