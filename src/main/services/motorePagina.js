@@ -658,7 +658,8 @@ async function coperture(wc) {
 }
 
 // #757 — toglie da una pagina aperta per leggerla quello che copre il contenuto e resta (banner non riconosciuto,
-// interstiziale, «continua a leggere»), a giri: un clic può scoprirne un altro. Clic a costo zero e basta.
+// interstiziale, «continua a leggere»), a giri: un clic può scoprirne un altro. Le etichette le ha scelte
+// `coperture`, quindi un «OK» che Filo non riconosce si preme; ciò che invia, accede o compra no.
 async function sgombra(wc, { giri = 3 } = {}) {
   const cliccati = [];
   let cop = null;
