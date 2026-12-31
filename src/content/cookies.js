@@ -898,7 +898,7 @@
     if (IS_TOP) tcf('ping', 1500).then((p) => { if (p && p.displayStatus === 'visible') limit = 28; });
     huntTimer = setInterval(() => {
       if (!active || ++n > limit) { clearInterval(huntTimer); huntTimer = null; return; }
-      scan();
+      scanSoon();
     }, 700);
   }
 
