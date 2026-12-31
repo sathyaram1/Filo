@@ -1,8 +1,6 @@
-// L'ambito di una verifica (pieno, corto, riallineamento, chiusura): quale testo di
-// ruolo riceve e come si scrive il suo perimetro. Lo usano dispatch (routine) e
-// verify-local (giro locale): una regola sola per le due strade.
-
-import { createRequire } from 'node:module';
+// L'ambito di una verifica (pieno, corto, riallineamento, lettura): quale testo di
+// ruolo riceve e come si scrive il suo perimetro. Lo usa dispatch (routine);
+// verify-local (giro locale) prende da qui il testo della verifica piena.
 
 // Un valore che non conosco vale «pieno»: mai meno verifica per un valore storto.
 export const VERIFIER_SCOPE_FILE = {
