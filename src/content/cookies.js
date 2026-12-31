@@ -817,7 +817,7 @@
       if (fb && clickEl(fb)) { noteRejected('testo'); return; }
     }
     if (signed.length || seen.hidden) { wake(); return; }
-    if (IS_TOP) { bannerTick(com.firstSeen.size > 0); comHideTick(); }
+    if (IS_TOP) { if (!bannerTick(com.firstSeen.size > 0)) comHideTick(); }
     else frameTick(true);
   }
 
