@@ -219,6 +219,7 @@ require(path.join(SHARED, 'etichetteSegrete.js')); // #3183 — i nomi della pas
 require(path.join(SHARED, 'tabelleSegrete.js')); // #2668 — le tabelle e i CSV con una colonna di password: prima del pavimento
 require(path.join(SHARED, 'pavimento.js')); // #1589 — cosa non esce mai verso un modello, a nessun livello (dopo guardianoStatico)
 require(path.join(SHARED, 'sitiComuni.js')); // #553 — gli indirizzi che il modello può scrivere a memoria
+require(path.join(SHARED, 'sitiNoti.js')); // #4023 — il sito dalle prime lettere o da un nome scritto male (dopo sitiComuni)
 require(path.join(SHARED, 'fontiCitate.js')); // #2383 — le fonti citate nelle risposte, controllate (dopo sitiComuni)
 require(path.join(SHARED, 'immaginiRisposta.js')); // #2272 — le immagini nelle risposte, controllate (dopo fontiCitate)
 require(path.join(SHARED, 'rifiutoModello.js')); // #2923 — il rifiuto del modello e la sua uscita (dopo urlNav)
