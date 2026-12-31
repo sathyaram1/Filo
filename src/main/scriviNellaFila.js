@@ -131,7 +131,9 @@ class ScriviNellaFila {
       try { b = await globalThis.SN_STORAGE.getRaw(CHIAVE_BOZZA, null); } catch (_) {}
       if (b && typeof b.testo === 'string' && !this.testo) { this.testo = b.testo; this.daFuori = b.daFuori === true; }
     }
-    if (this.testo) this._manda('scrivi:bozza', { testo: this.testo, daFuori: this.daFuori }, wc);
+    if (!this.testo) return;
+    this._aggiornaSiti();
+    this._manda('scrivi:bozza', { testo: this.testo, daFuori: this.daFuori }, wc);
   }
 
   _fuocoDellaFila(on, documento, wc) {
