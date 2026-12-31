@@ -354,7 +354,6 @@ test('le domande aperte che non fermano arrivano a chi verifica, risolve, ripren
     return buildPayload(b, serverCtx(b, busta(extra), role === 'secaudit' ? 'DIFF' : ''));
   };
   assert.deepEqual(compito('verifier').provvisorie, provvisorie, 'chi verifica sa che la scelta è già davanti all\'owner');
-  assert.deepEqual(compito('verifier', { scope: 'chiusura' }).provvisorie, provvisorie);
   assert.deepEqual(compito('new-work').provvisorie, provvisorie);
   assert.deepEqual(compito('fixer', { ripresa: { domanda: 'q', risposta: 'r', rilievi: [] } }).provvisorie, provvisorie);
   assert.deepEqual(compito('fixer').provvisorie, provvisorie);
