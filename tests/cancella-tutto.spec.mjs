@@ -14,12 +14,16 @@ import { campoRicerca } from './helpers/tastiHome.mjs';
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(APP_ROOT, 'tests', '.shots');
 const SEGRETO = 'Taccuino segreto ZQX';
+// La cancellazione svuota anche le copie dei file aperti da un archivio, che stanno fuori dalla cartella dei dati: con
+// quella di tutti toglierebbe i file alle prove che girano insieme.
+const APPOGGIO = cartellaTemporanea('filo-cancella-appoggio-');
+const SUA = process.platform === 'linux' ? { XDG_CACHE_HOME: APPOGGIO } : { TMPDIR: APPOGGIO, TEMP: APPOGGIO, TMP: APPOGGIO };
 
 async function avvia(userData) {
   const app = await electron.launch({
     args: [...argomentiScala, '.'],
     cwd: APP_ROOT,
-    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
+    env: { ...process.env, ...SUA, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
   });
   const shell = await primaFinestra(app);
   await shell.waitForLoadState('domcontentloaded');
