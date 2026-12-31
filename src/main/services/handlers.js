@@ -242,7 +242,7 @@ async function eseguiAzioneFilo(action, {
     recordPendingConfirm(sender, action);
     const { CAMPI_MOSTRATI } = globalThis.SN_ESITO;
     return {
-      ...sospesa(), richiesta,
+      ...sospesa(), richiesta: daRifare,
       ...(daPaginaDiFilo(sender) ? { mostrati: Object.fromEntries(Object.entries(action).filter(([k]) => CAMPI_MOSTRATI.includes(k))) } : {}),
     };
   }
