@@ -7,6 +7,7 @@
   const PEZZO = 100;
   let $ = null;
   let MSG = null;
+  let cifre = null;
   let persist = null;
   let flashSaved = null;
   let salvaERiscrivi = null;
