@@ -61,14 +61,14 @@ module.exports = function registra(on, ctx) {
     let nomi = nomiValidi(msg.nomi);
     // Un file trovato dalla ricerca dentro un archivio dell'archivio: si estrae da lì.
     if (nomi && nomi.length === 1 && nomi[0].includes(Testi.DENTRO)) {
-      const x = await Contenuto.scendi(v, nomi[0]);
-      if (!x.ok) return x;
+      const x = await Contenuto.scendi(v, nomi[0], { confermato });
+      if (!x.ok) return conDove(x);
       archivio = x.v;
       nomi = [x.nome];
     }
-    const r = await Estrazione.estrai(archivio, { nomi, dove, confermato: domandeFatte(msg.confermato) });
+    const r = await Estrazione.estrai(archivio, { nomi, dove, confermato });
     if (r.ok && archivio !== v) { v.ultima = archivio.ultima; R.salva(); }
-    return r.chiede && quale != null ? { ...r, dove: quale } : r;
+    return conDove(r);
   }));
   on(MSG.CONTENUTO_FERMA, con(async (v) => { if (v.lavoro) v.lavoro.ferma(); return { ok: true }; }));
   on(MSG.CONTENUTO_ANNULLA, con((v, msg) => Estrazione.annulla(v, String(msg.gettone || ''))));
