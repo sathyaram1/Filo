@@ -84,7 +84,7 @@ async function estrai(percorso, { caratteri = MAX_CARATTERI, paginePdf = MAX_PAG
   if (tipo === 'nome') return { testo: '', pagine: 0, vuoto: false, errore: 'tipo' };
   let st;
   try { st = await fsp.stat(percorso); } catch (_) { return { testo: '', pagine: 0, vuoto: false, errore: 'non_trovato' }; }
-  if (tipo !== 'testo' && st.size > MAX_BYTE) return { testo: '', pagine: 0, vuoto: false, errore: 'grande' };
+  if (tipo !== 'testo' && st.size > byte) return { testo: '', pagine: 0, vuoto: false, errore: 'grande' };
   try {
     if (tipo === 'testo') {
       const DR = require('./documentRead');
