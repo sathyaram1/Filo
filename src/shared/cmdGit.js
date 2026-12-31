@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
-  const { LUNGHE_PERICOLOSE, lungaPericolosa, tokens, unquote, opzioneLunga, subcommandOf, VERSION_TOKENS } = P;
+  const { LUNGHE_PERICOLOSE, lungaPericolosa, tokens, unquote, opzioneLunga, subcommandOf, VERSION_TOKENS, programOf } = P;
 
   // git: il livello dipende dal sotto-comando. I sotto-comandi "duali"
   // (tag, branch, config, remote) NON stanno qui: leggono da soli ma scrivono
@@ -240,6 +240,19 @@
     return gitConfigForma(resto);
   }
 
+  // I comandi che il livello alza perché mostrano un segreto o scrivono, ma che non toccano né file né rami: nessun hook
+  // del progetto parte. `args` sono le parole dopo il sotto-comando.
+  const GUARDA_RAMI = ['list', 'contains', 'no-contains', 'merged', 'no-merged', 'points-at', 'show-current'];
+  function gitSenzaHook(sub, args) {
+    const azione = (args.find((a) => !a.startsWith('-')) || '').toLowerCase();
+    if (sub === 'config') return azione !== 'edit' && !args.includes('-e') && !conOpzione(args, 'edit');
+    if (sub === 'remote') return /^(?:|show|get-url|add|set-url)$/.test(azione);
+    if (sub === 'stash') return azione === 'list' || azione === 'show';
+    if (sub === 'worktree') return azione === 'list';
+    if (sub === 'reflog') return !/^(?:expire|delete|drop|write)$/.test(azione);
+    return (sub === 'branch' || sub === 'tag') && (args.includes('-l') || conOpzione(args, ...GUARDA_RAMI));
+  }
+
   // Le virgolette restano aperte a fine comando, come le legge bash (il backslash fuori dagli apici protegge il
   // carattere dopo): `"Mario D'Angelo"` è chiuso, `"code` no.
   function virgoletteAperte(cmd) {
@@ -381,11 +394,12 @@
     init: { lunghe: ['template'] },
   };
   // Le opzioni globali col valore nella parola dopo: senza saltarlo, `git -C repo clean` aveva `repo` per sotto-comando
-  // (#1909.4). La posizione del sotto-comando nei token dopo `git` (la lunghezza se non c'è).
-  const GIT_GLOBALI_COL_VALORE = /^(?:-[Cc]|--(?:git-dir|work-tree|namespace|config-env|super-prefix))$/;
+  // (#1909.4). Il solo elenco, per chiunque legga queste opzioni.
+  const GIT_GLOBALI_COL_VALORE = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--super-prefix', '--attr-source']);
+  // La posizione del sotto-comando nei token dopo `git` (la lunghezza se non c'è).
   function gitIndiceSottoComando(t) {
     let k = 0;
-    while (k < t.length && String(t[k]).startsWith('-')) k += GIT_GLOBALI_COL_VALORE.test(t[k]) ? 2 : 1;
+    while (k < t.length && String(t[k]).startsWith('-')) k += GIT_GLOBALI_COL_VALORE.has(String(t[k])) ? 2 : 1;
     return Math.min(k, t.length);
   }
   // `t` sono i token dopo `git`, senza virgolette. Il comando che git esegue, dal programma in poi (vuoto se non si
@@ -454,24 +468,36 @@
     return 3; // sotto-comando git sconosciuto → cautela
   }
 
-  function classifyNpm(cmd) {
-    const sub = subcommandOf(cmd);
-    if (!sub) return 1; // `npm` da solo → help
+  // Le parole si leggono come le riceve il programma: quale prende un valore lo dicono le tabelle di cmdPacchetti.js (#3782).
+  function classifyNpm(raw, c) {
+    const cc = c || P.contesto(null);
+    const parole = P.argomenti(raw, cc).map((a) => a.testo);
+    const letto = P.leggiGestore(programOf(parole[0] || ''), parole.slice(1), P.incerteDi(raw, cc).slice(1));
+    const livello = livelloNpm(letto);
+    // Una lettura che costa non installa e non toglie niente: `motivo` dice perché costa.
+    const legge = livello === 2 && NPM_READ.has(letto.posizionali[0].toLowerCase());
+    return { livello, motivo: !legge ? '' : letto.contatta ? 'rete' : 'forma' };
+  }
+  function livelloNpm(letto) {
+    if (letto.ignota || letto.rischiosa) return 3;
+    if (!letto.posizionali.length) return 1; // `npm` da solo → help
+    const sub = letto.posizionali[0].toLowerCase();
     // `config`: leggere è lettura, ma set/delete/edit cambiano anche il REGISTRY, cioè da dove
     // npm e pip scaricano ed eseguono codice. Reindirizzarlo non è lettura → 2.
     if (sub === 'config') {
-      const rest = tokens(cmd).slice(1).map(unquote).filter((t) => !t.startsWith('-'));
-      const verb = (rest[1] || '').toLowerCase(); // rest[0] === 'config'
+      const verb = (letto.posizionali[1] || '').toLowerCase();
+      if (letto.ignotaDopo) return 2;
       // `get`/`list`/`ls` stampano la configurazione, dove l'URL del registro o
       // dell'indice porta spesso utente e password o un token → conferma (#587).
       if (verb === 'get' || verb === 'list' || verb === 'ls') return 2;
       if (!verb || verb === 'debug') return 1;
       return 2;
     }
-    if (NPM_READ.has(sub)) return 1;
+    // Un'opzione che non si sa leggere può nominare un altro computer (`--reg=…`, `--@nome:registry=…`).
+    if (NPM_READ.has(sub)) return letto.contatta || letto.ignotaDopo ? 2 : 1;
     if (NPM_WRITE.has(sub)) return 2;
     return 3; // run/exec/start/test/publish/sconosciuti → 3
   }
 
-  Object.assign(P, { GIT_READ, GIT_DESTROY, GIT_GLOBALI_INNOCUE, GIT_GLOBALE_CARTELLA, gitChiaveInerte, gitScriveFile, gitUscita, gitProgrammaScritto, gitIndiceSottoComando, classifyGit, classifyNpm });
+  Object.assign(P, { GIT_READ, GIT_DESTROY, GIT_GLOBALI_INNOCUE, GIT_GLOBALE_CARTELLA, gitChiaveInerte, gitScriveFile, gitUscita, gitSenzaHook, gitProgrammaScritto, gitIndiceSottoComando, GIT_GLOBALI_COL_VALORE, classifyGit, classifyNpm });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

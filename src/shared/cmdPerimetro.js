@@ -48,6 +48,7 @@
     accento: 'ha un accento grave (`), che cambia come la shell legge il comando',
     graffe: 'ha un ${…}, che può leggere un file o una variabile',
     dentro: 'esegue un comando dentro un altro',
+    calcolo: 'ha un calcolo che la shell risolve da sé, e può lanciare altri comandi',
     forma: 'ha una forma che non so leggere',
   };
   // Stampano il contenuto dei file che ricevono come operandi.
@@ -317,6 +318,7 @@
   // fuori da `echo` finisce comunque stampata nei messaggi d'errore.
   // Su Windows `\` prima di uno spazio è la fine di un percorso (`src\ \\host\x` sono due operandi), non un escape.
   // `citato`: le virgolette cominciano prima di un `:`, e PowerShell non legge quella parola come un parametro (`testiDi`).
+  // `scritta`: la parola com'è nella riga, virgolette comprese.
   function argomenti(raw, c) {
     const win = c.win;
     const posix = shellPosix(c);
@@ -329,13 +331,16 @@
     let aperto = false;
     let ignoto = false;
     let citato = false;
-    const chiudi = () => {
+    let da = 0;
+    const chiudi = (k) => {
+      const scritta = s.slice(da, k);
+      da = k + 1;
       if (cur || aperto) {
         // `%NOME%` si espande in cmd anche fra virgolette; `+%H:%M` è il formato di `date`.
         const nomi = nomiVariabili(espande, { percento: false })
           .concat(cur.startsWith('+') ? [] : nomiVariabili(cur, { dollaro: false }));
         const variabile = nomi.some((n) => !VAR_INNOCUE.has(n)) || (powershell && variabilePowerShell(espande));
-        out.push({ testo: cur, variabile, ignoto, citato });
+        out.push({ testo: cur, variabile, ignoto, citato, scritta });
       }
       cur = ''; espande = ''; aperto = false; ignoto = false; citato = false;
     };
@@ -363,13 +368,13 @@
       if (ch === '"' || ch === '\'') { q = ch; aperto = true; citato = citato || !cur.includes(':'); espande += ' '; continue; }
       if (posix && ch === '\\' && i + 1 < s.length) { cur += s[i + 1]; espande += ch + s[i + 1]; i += 1; continue; }
       if (!win && ch === '\\' && /\s/.test(s[i + 1] || '')) { cur += s[i + 1]; i += 1; continue; }
-      if (/\s/.test(ch)) { chiudi(); continue; }
+      if (/\s/.test(ch)) { chiudi(i); continue; }
       // PowerShell passa a un programma un elenco `a,'--output=x'` come argomenti separati.
-      if (c.elenchi && ch === ',') { chiudi(); continue; }
+      if (c.elenchi && ch === ',') { chiudi(i); continue; }
       cur += ch;
       espande += ch;
     }
-    chiudi();
+    chiudi(s.length);
     return out;
   }
 
@@ -470,21 +475,27 @@
       win: !!x.win, maiuscole: !!x.maiuscole, home: null, cwd: null, reti: new Set(reti), shell, sistemaIgnoto: x === SENZA_CONTESTO,
       esiste: typeof x.esiste === 'function' ? x.esiste : null,
       gitLancia: typeof x.gitLancia === 'function' ? x.gitLancia : null,
+      gitLanciaScrivendo: typeof x.gitLanciaScrivendo === 'function' ? x.gitLanciaScrivendo : null,
+      documenti: null,
       // #1313 — per il costo: cosa è arrivato da fuori (cloni, scaricati), di chi l'utente si fida, se un file ha un segreto.
       segretoIn: typeof x.segretoIn === 'function' ? x.segretoIn : null,
       fiducia: {
         arrivati: Array.isArray(x.arrivati) ? x.arrivati.filter((a) => a && typeof a.percorso === 'string' && typeof a.autore === 'string') : [],
-        fidati: Array.isArray(x.fidati) ? x.fidati.filter((a) => typeof a === 'string').map((a) => a.toLowerCase()) : [],
+        fidati: Array.isArray(x.fidati) ? x.fidati.filter((a) => typeof a === 'string') : [],
         scaricati: typeof x.scaricati === 'string' ? x.scaricati : '',
       },
     };
     const h = dove(String(x.home || ''), c);
     if (h && typeof h === 'object') c.home = h;
+    const doc = typeof x.documenti === 'string' && x.documenti ? dove(x.documenti, c) : null;
+    if (doc && typeof doc === 'object') c.documenti = doc;
     const cw = String(x.cwd || '');
     if (cw) {
       const r = dove(cw, c);
       c.cwd = cartellaDa(r);
     }
+    // La cartella da cui parte la riga: qualunque `cd` faccia, quella c'è.
+    c.partenza = c.cwd;
     return c;
   }
 
@@ -653,6 +664,8 @@
       if (a === '--files') { nomi = true; continue; }
       if (a === '--regexp' || /^--regexp=/.test(a)) { modello = true; if (!a.includes('=')) i += 1; continue; }
       if (a === '--file' || /^--file=/.test(a)) { modello = true; extra.push(a.includes('=') ? a.slice(7) : testi[(i += 1)] || ''); continue; }
+      // Le righe che non sa leggere le stampa nell'errore.
+      if (/^--ignore-file(?:=|$)/.test(a)) { extra.push(a.includes('=') ? a.slice(14) : testi[(i += 1)] || ''); continue; }
       if (RG_VALORE_LUNGO.test(a)) { i += 1; continue; }
       if (a.startsWith('--')) continue;
       if (/^-[^-]/.test(a)) {
@@ -668,7 +681,7 @@
     }
     if (!modello && !nomi) pos.shift();
     const percorsi = pos.filter((p) => p !== '-');
-    if (nomi) return { file: [], ricorsivo: false, ignoto: false, nomi: percorsi };
+    if (nomi) return { file: extra, ricorsivo: false, ignoto: false, nomi: percorsi };
     if (!pos.length && !c.dalTubo) return { file: extra, ricorsivo: true, ignoto: false };
     const ricorsivo = percorsi.some((p) => !P.statoDi || P.statoDi(p, c) !== 'file');
     return { file: percorsi.concat(extra), ricorsivo, ignoto: false };
@@ -711,6 +724,12 @@
       if (contenuto != null) {
         percorsi.push(a.includes('=') ? contenuto : args[i + 1] || '');
         return;
+      }
+      // I suoi elenchi di revisioni: le righe che non sa leggere le stampa nell'errore.
+      if (sub === 'blame') {
+        const elenco = opzioneLunga(a, 'ignore-revs-file', 11);
+        const revisioni = /^-[A-Za-z]*?S(.*)$/.exec(a);
+        if (elenco != null || revisioni) { percorsi.push((elenco != null && a.includes('=') ? elenco : revisioni && revisioni[1]) || args[i + 1] || ''); return; }
       }
       if (a.startsWith('-')) return;
       if (libero || (sep >= 0 && i > sep) || (reteNome && (sep < 0 || i < sep))) { percorsi.push(a); return; }
@@ -842,8 +861,16 @@
     if (!stampaSoltanto && args.some((a) => a.ignoto)) return due(MOTIVI.ignoto);
     if (PROCESSI.has(prog)) return due(MOTIVI.processi);
     if (prog === 'git') return gitPerimetro(raw, c);
+    // Un nome di computer o un file d'elenco che arrivano da un'opzione (#3782).
+    if (P.hostDiLettura(prog, testi).length) return due(MOTIVI.rete);
+    const elenco = P.daElenco(prog, testi, c);
+    if (elenco) {
+      if (elenco.ignoto) return due(MOTIVI.ignoto);
+      const m = primoFuori(elenco.file, c);
+      if (m.level > 1) return m;
+    }
     if (LETTORI.has(prog)) return primoFuori(operandiLettore(prog, testi), c);
-    if (cerca && cerca.nomi) return elencoDi(cerca.nomi, true, c);
+    if (cerca && cerca.nomi) return peggiore(primoFuori(cerca.file, c), elencoDi(cerca.nomi, true, c));
     if (cerca) {
       if (cerca.ricorsivo) return due(MOTIVI.ricorsivo);
       if (cerca.ignoto) return due(MOTIVI.ignoto);
