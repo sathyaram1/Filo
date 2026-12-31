@@ -17,7 +17,6 @@ import red.filo.app.comune.Area
 import red.filo.app.comune.Copertura
 import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
-import red.filo.app.comune.VoceDiPagina
 import red.filo.app.comune.contratti.Apertura
 import red.filo.app.comune.contratti.AppGuidate
 import red.filo.app.comune.contratti.CosaNelFilo
