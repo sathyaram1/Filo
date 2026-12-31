@@ -236,6 +236,7 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
                 if (n.isAccessibilityDataSensitive) add(Segno.RISERVATO)
                 if (n.isHeading) add(Segno.TITOLO)
                 if (n.isEditable && !n.isMultiLine) add(Segno.RIGA_SOLA)
+                if (n.collectionItemInfo != null) add(Segno.IN_FILA)
             }
             val chiuso = Segno.PASSWORD in segni || Segno.RISERVATO in segni
             val dove = Rect().also(n::getBoundsInScreen)
