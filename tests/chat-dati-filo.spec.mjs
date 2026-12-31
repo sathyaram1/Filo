@@ -119,7 +119,7 @@ test('un download scritto in un\'altra forma comune parte con l\'OK; il testo di
     const aperto = `file://${dirname(dati)}/[${nome[0]}-${nome[0]}]${nome.slice(1)}/chiavi-di-prova.json`;
     for (const comando of [
       `curl -s --pass -H "${aperto}"`, `curl -s --opzione-nuova -H "${aperto}"`, `cat $(${curl} -w "${jolly}" "${url}")`, `${curl} -w "cat ${jolly}" "${url}" | sh`, 'jq . "$(find . -name chiavi-di-prova.json)"',
-    ]) fermato(await conferma(page, { type: 'ESEGUI_COMANDO', comando }));
+    ]) fermato(await conferma(page, { type: 'ESEGUI_COMANDO', comando }, dirname(dati)));
   } finally { togliCartella(fuori); }
 });
 
