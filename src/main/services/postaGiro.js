@@ -294,7 +294,7 @@ function giro() {
 // Un lotto delle mail più vecchie, a richiesta. Risponde subito: { ok } o { ok: false, error }.
 async function vecchie() {
   if (!(await Schede.abilitata())) return { ok: false, error: Schede.SPENTA };
-  if (!(await siPuo())) return { ok: false, error: (await config()).acceso ? 'nessun modello può leggere la posta: scegline uno in Preferenze, Modelli' : 'la lettura della posta in sottofondo è spenta: si riaccende in Preferenze, Schede aperte e posta' };
+  if (!(await siPuo())) return { ok: false, error: (await config()).acceso ? 'nessun modello può leggere la posta: scegline uno in Preferenze, Modelli' : 'la lettura della posta in sottofondo è spenta: si riaccende in Preferenze, Memoria della posta' };
   if (!(await trovaCasella())) return { ok: false, error: 'non so ancora qual è la tua casella: apri Gmail in una scheda ed entra' };
   const st = await Archivio.stato();
   if (st.vecchieFinite) return { ok: true, finite: true };
