@@ -183,7 +183,7 @@
     const el = r.el;
     el.className = `qd-riga${it.tipo === 'nascosta' ? ' qd-nascosta' : ''}`;
     el.dataset.chiave = chiave(it);
-    el.draggable = true;
+    el.draggable = it.tipo !== 'proposta';
     el.textContent = '';
     const corpo = document.createElement('div');
     corpo.className = 'qd-corpo';
