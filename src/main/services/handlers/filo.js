@@ -472,13 +472,29 @@ module.exports = function register(on, ctx) {
     };
   });
 
-  // Da un tratto che aveva letto testo di fuori la compattazione propone memorie, non le scrive: le decide l'utente.
+  // Un ricordo che il guardiano non ha potuto giudicare aspetta: qui lo decide l'utente, anche correggendolo.
   on(MSG.FILO_MEMORIA_PROPOSTA, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
     if (!msg || typeof msg.id !== 'string' || typeof msg.tieni !== 'boolean') return { ok: false, error: 'bad_request' };
-    const r = await require('../compattazioneFilo').decidi(msg.id, msg.tieni);
-    if (r.ok) ctx.memoriaCambiata();
-    return r;
+    const l = msg.tieni && typeof msg.testo === 'string' ? correzioneDa(msg.testo) : {};
+    if (l.error) return l;
+    const r = await require('../compattazioneFilo').decidi(msg.id, msg.tieni, l.testo ? { testo: l.testo } : {});
+    if (!r.ok) return { ok: false };
+    ctx.memoriaCambiata();
+    if (r.p) require('../ricordiGuardati').decisoDalQuaderno(r.p, msg.tieni ? r.w : null);
+    return { ok: true, scritta: r.scritta, ...(r.rifiuto ? { rifiuto: r.rifiuto } : {}) };
+  });
+
+  // Un gesto sulla riga di un ricordo in chat (#4500). La pagina dice quale riga e cosa: il testo lo tiene l'archivio.
+  on(MSG.FILO_RICORDO, async (msg, sender, origin) => {
+    if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    if (!msg || ![msg.chat, msg.id, msg.cosa].every((x) => typeof x === 'string' && x)) return { ok: false, error: 'bad_request' };
+    try {
+      return await require('../ricordiGuardati').mossa({ chat: msg.chat, id: msg.id, cosa: msg.cosa, testo: typeof msg.testo === 'string' ? msg.testo : '' });
+    } catch (e) {
+      console.warn('[Filo] gesto su un ricordo:', e?.message || e);
+      return { ok: false, error: 'Non ci sono riuscito: riprova.' };
+    }
   });
 
   // Una riga del diario delle conversazioni (#1563.2): gli stessi gesti di una riga di memoria, con le stesse risposte.
