@@ -861,30 +861,11 @@
     return p.some((x) => typeof x !== 'string') ? p : null;
   }
 
-  // Le pagine di Filo per host, col nome che l'utente conosce e il suo articolo: «dalla home» e «zoom della home» (#867.3)
-  // vengono da qui. Un indirizzo filo:// non arriva mai in una frase.
-  const PAGINE_FILO = {
-    newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
-    security: 'la pagina Sicurezza', credits: 'la pagina Uso di Filo', history: 'la Cronologia', downloads: 'i Download',
-    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto', foglio: 'il foglio di calcolo', documento: 'la pagina dei documenti',
-    audio: 'il lettore audio',
-    manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
-    quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
-    password: 'la pagina Password', redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
-    ricorrenti: 'la pagina Ricorrenti', registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
-    contenuto: 'la pagina degli archivi',
-  };
-  const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
-  // «da»/«di» + «la home» → «dalla home»/«della home».
-  function articolata(prep, nome) {
-    const a = ARTICOLI.find(([art]) => nome.startsWith(art));
-    return a ? `${prep.charAt(0)}${prep === 'di' ? 'e' : 'a'}${a[1]}${nome.slice(a[0].length)}` : `${prep} ${nome}`;
-  }
+  if (!global.SN_PAGINE_FILO && typeof require === 'function') require('./pagineFilo.js');
+  const { nome: pagina, articolata } = global.SN_PAGINE_FILO;
   // «della home» per filo://newtab (o newtab), «di example.com» per un sito.
   function diPagina(host) {
     const h = String(host || '');
-    // Solo le chiavi proprie: un sito di rete interna di nome «constructor» non è una pagina di Filo.
-    const pagina = (k) => (Object.prototype.hasOwnProperty.call(PAGINE_FILO, k) ? PAGINE_FILO[k] : '');
     const filo = /^filo:\/\//i.test(h) ? h.slice(7).toLowerCase() : (/^[a-z]+$/.test(h) && pagina(h) ? h : null);
     if (filo !== null) return pagina(filo) ? articolata('di', pagina(filo)) : 'di una pagina di Filo';
     const N = global.SN_NOMI_SITO;
