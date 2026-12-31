@@ -44,7 +44,7 @@ test('un\'installazione senza eredità non legge mai tutte le schede', () => {
   assert.equal(M.toccaScansione(M.vuoto(), ora), false);
 });
 
-test('l\'eredità scansiona una volta al giorno e si spegne da sola', () => {
+test('l\'eredità guarda una volta al giorno e non scade: una segnalazione si chiude anche dopo mesi', () => {
   const ora = 10_000_000_000;
   const stato = { ids: [], ereditaFinoA: ora + 5 * 24 * 3600_000, ereditaUltimoGiro: 0 };
   assert.equal(M.toccaScansione(stato, ora), true);
