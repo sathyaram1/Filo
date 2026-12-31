@@ -749,6 +749,7 @@ class EventiSchede {
       if (this.pageFullscreen && tab.id === this.activeId && this.schermoPieno.sulBordoAlto(input)) this._ricompariSchermoPieno(tab);
       if (!type || HOVER_INPUT_TYPES.has(type)) return;
       tab._userInputAt = Date.now();
+      this._toccataLaVuota(tab, wc);
       // #514 — qui passa l'input VERO, che la pagina non può fabbricare: è il
       // posto dove il conto delle rivendicazioni dell'Esc riparte da zero.
       const esc = String(input.key || '') === 'Escape' || String(input.code || '') === 'Escape';
