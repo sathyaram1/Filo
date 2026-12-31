@@ -19,7 +19,7 @@ const LINK_CHE_FA = /^(conferma(re)?|confirm|invia|send|submit|attiva|activate)\
 
 // Ciò che di sicuro guarda o si sposta lo dice la regola del PC (R.soloVista), e un nome che non sta lì chiede. Qui resta ciò
 // che si giudica solo dal posto. Queste scritte non dicono cosa fanno: può essere il passo dopo, o l'ultimo.
-const AVANTI = new RegExp(`^((vai |go )?(avanti|successiv[ao]|seguente|prossim[ao]|proxim[ao]|forward|nachste[rsn]?)|vai|go|procedi|ok|okay|ho capito|capito|got it|applica|(scegli|seleziona|select|choose)( (la |il |lo |l'|un |una |un'|i |le |the |a |an |your )?(data|date|giorn[oi]|day|or[ae]|orari[oo]?|time|turno|tavolo|table|seats?|taglia|size|colore|colou?r|file|lingua|language|paese|country|citta|city|negozio|store|sede|${R.QUANTI})( .*)?)?)$`);
+const AVANTI = new RegExp(`^((vai |go )?(avanti|successiv[ao]|seguente|prossim[ao]|proxim[ao]|forward|nachste[rsn]?)|vai|go|procedi|ok|okay|ho capito|capito|got it|applica|scegli|seleziona|select|choose|${R.SI_SCEGLIE}( .*)?)$`);
 // Lì una scritta generica risponde a qualcosa che sta per succedere.
 const STA_PER = /\b(verra|verranno|sara|saranno|vuoi|stai per|sei sicur[oa]|confermi|si rinnova|will be|do you want|you are about|you're about|are you sure|renews)\b/;
 const DIALOGO = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog';
