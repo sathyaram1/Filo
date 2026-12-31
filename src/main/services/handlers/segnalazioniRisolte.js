@@ -62,6 +62,20 @@ module.exports = function register(on, ctx) {
     try { return require('electron').app.getVersion(); } catch (_) { return ''; }
   }
 
+  // Le schede fra cui cercare le segnalazioni di prima del registro: tutte la prima volta, poi le cambiate da `da` più
+  // le proprie già note. Troppe cambiate per una pagina sola: si rileggono tutte.
+  async function schedeEredita(da, note) {
+    if (da) {
+      const { rows, complete } = await FB.listPublicChangedSince({ since: da, pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 15000 });
+      if (complete) {
+        const lette = new Set(rows.map((r) => r._id));
+        const mancano = note.filter((fid) => !lette.has(fid));
+        return mancano.length ? rows.concat(await FB.getManyPublic(mancano, { timeoutMs: 15000 })) : rows;
+      }
+    }
+    return FB.listAllPublic({ timeoutMs: 15000 });
+  }
+
   on(MSG.GET_FEEDBACK_REWARDS, async () => {
     const empty = { ok: true, rewards: [] };
     try {
