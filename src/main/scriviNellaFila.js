@@ -147,6 +147,8 @@ class ScriviNellaFila {
     if (documento) { this._smetti(); return; }
     setTimeout(() => {
       if (!this.attivo || this.menu || this.win.isDestroyed()) return;
+      // Passato a un altro programma: al ritorno si riprende da dov'era.
+      if (!this.win.isFocused()) return;
       const col = aFuoco();
       if (col === this._fila()) return;
       const t = this._davanti();
