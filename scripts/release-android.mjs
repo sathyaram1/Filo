@@ -125,6 +125,34 @@ const COMANDI = {
       firma(c, nuova, file('nuova.apk'), una);
       firma(c, nuova, file('altra.apk'), altra);
       const adb = join(c.env.ANDROID_HOME, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
+      {
+        const { racconta } = await import('./lib/diag-casa.mjs');
+        const { aggiornaDallaRiga } = await import('./lib/android-aggiorna-dalla-riga.mjs');
+        const { riaccendiLaRete, spegniLaRete } = await import('./lib/android-rete.mjs');
+        const a = (args) => c.lancia(adb, args);
+        a(['root']); a(['wait-for-device']);
+        const installata = () => {
+          const d = a(['shell', `dumpsys package ${pacchetto}`]).uscita;
+          return { versione: Number(/versionCode=(\d+)/.exec(d)?.[1]), utente: /(?:userId|appId)=(\d+)/.exec(d)?.[1], nata: /firstInstallTime=(.+)/.exec(d)?.[1]?.trim() };
+        };
+        const modi = [...Array(12).fill('com-e'), 'forzata', 'forzata', 'da-aggiornata', 'da-aggiornata', 'da-esito', 'da-esito', ...Array(6).fill('com-e')];
+        let raccontate = 0;
+        try {
+          for (const [i, modo] of modi.entries()) {
+            try {
+              await spegniLaRete({ adb: a, attendi: c.attendi, log: () => {} });
+              a(['install', '-r', file('nuova.apk')]);
+              const r = await aggiornaDallaRiga({
+                adb: a, base: file('prima.apk'), nuova: file('nuova.apk'), pacchetto, versione, nome: nomeVersione(versione), installata, log: c.log, attendi: c.attendi,
+                diag: (tocca) => racconta({ adb: a, pacchetto, attendi: c.attendi, modo, tocca, installata, versione }),
+              });
+              c.log(`\n#### ${i} ${modo}: da sé ${r.daSe}, col tasto ${r.colTasto}\n${r.cambi.join('\n')}`);
+              if (modo !== 'com-e' || !r.daSe || raccontate++ < 2) c.log(`---- registro\n${r.registro}`);
+            } catch (e) { c.log(`\n#### ${i} ${modo}: non arrivata: ${e.message.slice(0, 1500)}`); }
+          }
+        } finally { await riaccendiLaRete({ adb: a, pacchetto }); }
+        throw new Error('PROVA TEMPORANEA finita');
+      }
       await provaAggiornamento({
         adb: (args) => c.lancia(adb, args), base: file('prima.apk'), nuova: file('nuova.apk'), altraFirma: file('altra.apk'), pacchetto, versione, log: c.log, attendi: c.attendi,
       });
