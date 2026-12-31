@@ -62,6 +62,7 @@ export async function provaRiavvio({ adb, apk, apkDiProva, pausa, log = console.
     await deve(['wait-for-disconnect'], 'il telefono non si riavvia');
     await deve(['wait-for-device'], 'il telefono non è tornato dopo il riavvio');
     await finche(async () => (await shell('getprop sys.boot_completed')) === '1', "l'accensione non è finita");
+    await spegniLaRete({ adb, attendi: pausa, log });
     if ((await shell('getprop sys.user.0.ce_available')) === 'true') throw new Error('Riavvio: i dati erano già aperti prima del codice, e la prova non vale.');
     if (await shell(`pidof ${PACCHETTO}`)) throw new Error('Riavvio: Filo è partita prima del codice di sblocco.');
     await finche(async () => Number(await shell(`dumpsys notification | grep -c 'pkg=${PACCHETTO}.*tag=impegno:'`)) > 0,'il promemoria messo prima non ha suonato a telefono ancora bloccato');
