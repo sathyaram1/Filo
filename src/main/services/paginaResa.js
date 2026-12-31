@@ -58,17 +58,18 @@ async function accessi() {
 
 // Senza accessi: una sessione di servizio in memoria (nega i permessi, nessuno risponde a una sua domanda). Con: quella
 // in cui l'utente aprirebbe il sito in una scheda, coi suoi login.
+async function sessioneDellUtente(E, url) {
+  try {
+    const Cookies = require('./cookies');
+    const s = await globalThis.SN_STORAGE.getSettings();
+    const { partition } = Cookies.partitionForTab(url, {
+      mode: Cookies.currentMode(false), incognito: false, trusted: Cookies.getTrustedSites(s),
+    });
+    return partition ? E.session.fromPartition(partition) : E.session.defaultSession;
+  } catch (_) { return E.session.defaultSession; }
+}
 async function sessionePer(E, url, senzaAccessi) {
-  if (!senzaAccessi && (await accessi()) === 'con') {
-    try {
-      const Cookies = require('./cookies');
-      const s = await globalThis.SN_STORAGE.getSettings();
-      const { partition } = Cookies.partitionForTab(url, {
-        mode: Cookies.currentMode(false), incognito: false, trusted: Cookies.getTrustedSites(s),
-      });
-      return partition ? E.session.fromPartition(partition) : E.session.defaultSession;
-    } catch (_) { return E.session.defaultSession; }
-  }
+  if (!senzaAccessi && (await accessi()) === 'con') return sessioneDellUtente(E, url);
   return require('./sessioni').diServizio(() => E.session.fromPartition(PARTIZIONE, { cache: false }));
 }
 
