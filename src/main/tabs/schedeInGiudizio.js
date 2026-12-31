@@ -218,7 +218,8 @@ class SchedeInGiudizio {
         });
         return true;
       })
-      .catch(() => false);
+      .catch(() => false)
+      .finally(() => { if (tab._vuotaSeguita === s) tab._vuotaSeguita = null; });
   }
 
   _staccaGiudizio(tab) {
