@@ -109,9 +109,9 @@ async function elenca(q, a) {
 
 // Il bersaglio di un tasto (per id, dall'ultimo elenco se c'è ancora) o di una frase (per nome, da uno nuovo).
 async function cerca(q, a, { id, nome, lista, trova, errore }) {
-  if (id && ultimo) {
+  if (id && ultimo && !q.riletto && Date.now() - ultimo.quando < FRESCO_MS) {
     const d = lista(ultimo.audio).find((x) => x.id === id);
-    if (d && !eScheda(id)) return { d };
+    if (d && !eScheda(id)) return { d, vecchio: true };
   }
   const { letto, audio } = await leggi(a);
   const righe = lista(audio);
