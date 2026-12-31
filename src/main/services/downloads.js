@@ -1404,18 +1404,8 @@ function sessioneDi(rec) {
   } catch (_) { return null; }
 }
 
-// Il Referer che il clic sul link presenta a `verso`: intero dallo stesso sito, la sola origine da un altro, niente da
-// https verso http.
-function refererPer(paginaDelClic, verso) {
-  const pagina = indirizzoPerMarca(paginaDelClic);
-  if (!pagina) return '';
-  try {
-    const da = new URL(pagina);
-    const a = new URL(verso);
-    if (da.protocol === 'https:' && a.protocol !== 'https:') return '';
-    return da.origin === a.origin ? pagina : `${da.origin}/`;
-  } catch (_) { return ''; }
-}
+// Il nome con cui il file era arrivato la prima volta, senza il «(2)» e senza quello dato poi da Filo.
+const nomeChiesto = (rec) => (rec && (rec._nome || rec.nomeOriginale || rec.filename)) || '';
 
 // Chiave ambito+indirizzo → voci che aspettano il loro will-download. Un tentativo che non parte entro il tempo torna
 // «non riuscito», con «Riprova» di nuovo.
