@@ -84,7 +84,7 @@
   function senzaForme(cmd, c) {
     if (c.sistemaIgnoto || typeof cmd !== 'string') return cmd;
     const famiglia = P.famigliaDi(c);
-    const s = senzaScarti(cmd, famiglia);
+    const s = senzaScarti(cmd, famiglia, c);
     return famiglia === 'posix' ? senzaSe(s) : s;
   }
 
