@@ -2,7 +2,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
 
-test('r2 il server chiude la connessione: la riga dice non riuscito entro pochi secondi, col perché', async ({ shell, openTab }) => {
+test('r3 il server chiude la connessione: la riga dice non riuscito entro pochi secondi, col perché', async ({ shell, openTab }) => {
   const srv = createServer((req, res) => {
     if (req.url === '/p') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('<body style="padding:40px"><a id="l" download="doc.pdf" href="/f">doc</a>'); return; }
     if (req.url === '/f') { req.socket.destroy(); return; }
