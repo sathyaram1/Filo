@@ -186,6 +186,8 @@ async function chiudiTurno(T) {
     }
     textReply = APezzi.unisci([...risposta, sepolta, textReply]);
   }
+  // La riga del ricordo arriva fra un attimo sotto la risposta: senza un testo non avrebbe dove stare.
+  if (soloRicordi && !String(textReply || '').trim()) textReply = 'Ok.';
   if (tettoPassi) {
     // Per i contatori è un tetto come quello dei giri (elenco chiuso anche sul server); la scheda ci mette «Basta così».
     senzaRisposta = { passi, motivo: 'tetto_giri', tettoPassi: true };
