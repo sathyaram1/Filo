@@ -217,6 +217,11 @@
       return aPezzi(['Permesso tolto · ', tolte.length ? tolte.join('; ') : suo(a.sito)]);
     },
     // #534 — la posta: quante mail, da chi (per indirizzo) e quante di mittenti fidati; la classe la decide il main.
+    POSTA_MEMORIA: (a) => {
+      const query = (a._output || {}).query || a.query;
+      return aPezzi(['Guardata la memoria della posta', ...(query ? [' · ', suo(query)] : [])]);
+    },
+    POSTA_VECCHIE: (a) => ({ text: a._output && a._output.finite ? 'La posta in arrivo è già tutta in memoria' : 'Leggo in sottofondo le mail più vecchie' }),
     POSTA_ELENCO: (a) => {
       const o = a._output || {};
       const r = Array.isArray(o.righe) ? o.righe : [];
