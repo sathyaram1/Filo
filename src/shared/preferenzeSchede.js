@@ -217,6 +217,23 @@
         'ctrltab.elencoms', 'attesa ctrl tab', 'ritardo ctrl tab'],
       build: (v) => attesaElencoRecenti(v),
     },
+    {
+      scrive: ['schedeAperte.leggere'],
+      aiuto: 'true | false (Filo legge e guida le schede aperte, la posta di Gmail compresa)',
+      keys: ['leggere_schede', 'leggere le schede', 'leggere le schede aperte', 'leggi le schede', 'lettura delle schede',
+        'lettura schede', 'schede aperte', 'filo può leggere le schede aperte', 'leggere la posta dalla scheda'],
+      // Da acceso Filo legge le pagine dove l'utente è già entrato: riaccenderla abbassa una difesa.
+      costo: 2,
+      allenta: (r) => r.partial.schedeAperte.leggere === true,
+      risk: 'Da accesa, Filo può leggere il testo delle schede che hai aperto (la posta di Gmail compresa, dove hai '
+        + 'già fatto l\'accesso), cliccarci e scrivere nei campi, per esempio una bozza che poi invii tu. '
+        + 'Quello che legge da una pagina lo tratta come scritto da altri. Da spenta, dalla chat non legge nessuna scheda e non ci lavora dentro.',
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { schedeAperte: { leggere: b } }, label: `Lettura delle schede aperte → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
   ];
 
   // ── #949: le voci che mancavano. In fondo, così una chiave vaga resta di chi la prendeva prima ──

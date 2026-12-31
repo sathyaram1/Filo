@@ -44,6 +44,8 @@ const ESEMPI = [
   { file: 'src/shared/constants.js', url: 'https://github.com/sathyaram1/Filo', perche: 'il link del codice che la chat dà o legge (#1658): lo contatta solo la lettura di una pagina (voce «pagine-lette»)' },
   { file: 'src/main/services/providers/openrouter.js', url: 'https://filo.local', perche: 'intestazione HTTP-Referer' },
   { file: 'src/main/services/scryfall.js', url: 'https://singolarita.com', perche: 'recapito nello User-Agent' },
+  { file: 'src/main/services/postaGmail.js', url: 'https://mail.google.com', perche: 'riconosce la scheda di Gmail aperta dall’utente: la guida, senza richieste sue (#534)' },
+  { file: 'src/main/services/postaPerModello.js', url: 'https://mail.google.com', perche: 'l’indirizzo che il modello apre in una scheda se l’utente dice sì (#534)' },
   { file: 'src/main/services/accessoGoogle.js', url: 'https://accounts.google.com/', perche: 'sceglie la sessione delle schede in cui vivono i cookie di Google' },
   { file: 'src/main/services/uscitaRifacimento.js', url: 'http://filo.invalid/', perche: 'un nome che non esiste, chiesto attraverso il proxy per dargli la password: arriva solo al fornitore (voce «proxy-altro-paese»)' },
   { file: 'src/main/services/decodificaMedia.js', url: 'https://decodifica.invalid/', perche: 'l’indirizzo della finestra nascosta che decodifica: nella sua sessione tutto l’https lo serve Filo, dal disco (#1815)' },

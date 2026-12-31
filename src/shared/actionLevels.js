@@ -15,6 +15,7 @@
     SN_LIVELLI_MEMORIA: './actionLevelsMemoria.js',
     SN_LIVELLI_IMPOSTAZIONI: './actionLevelsImpostazioni.js',
     SN_LIVELLI_SCHEDE: './actionLevelsSchede.js',
+    SN_LIVELLI_POSTA: './actionLevelsPosta.js',
     SN_LIVELLI_TERMINALE: './actionLevelsTerminale.js',
     SN_LIVELLI_HOME: './actionLevelsHome.js',
     SN_LIVELLI_SISTEMA: './actionLevelsSistema.js',

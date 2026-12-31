@@ -764,6 +764,9 @@
     CERCA_IMMAGINE: 'non ho cercato l\'immagine',
     // #575 — il testo che Filo scrive in un campo di un sito lo legge il sito, anche prima di un invio.
     SCRIVI_NELLA_PAGINA: 'non ho scritto nel campo',
+    // #534 — la ricerca e la bozza le riceve Gmail, anche senza un Invio.
+    POSTA_CERCA: 'non ho fatto la ricerca nella posta',
+    POSTA_BOZZA: 'non ho preparato la bozza',
     // #781 — quello che Filo scrive in un'altra applicazione lo riceve lei, e da lì può partire.
     USA_COMPUTER: 'non ho fatto il gesto nell\'altra applicazione',
   });

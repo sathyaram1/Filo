@@ -367,6 +367,7 @@ test('#592.7 — in ogni popup il testo del modello sta nei riquadri, mai fra le
 // del modello, a ogni costo: un campo nuovo è coperto da sé, o va dichiarato qui sotto come parole di Filo.
 const SCRITTI_DA_FILO = {
   _exfil: 'bandiera del main', _illegible: 'bandiera del main', _riavvio: 'bandiera del main', _perimetro: 'perimetro del main',
+  _sconsiglio: 'frase del main su un sito, con al più il suo nome già ripulito (fiducia.sconsiglio)',
   _livelloCambio: 'numero del main', _oltre: 'numero del main', _n: 'numero del main', tutte: 'bandiera', tutti: 'bandiera',
   all: 'bandiera', tieni: 'bandiera', fine: 'bandiera', chiudi: 'bandiera', done: 'bandiera',
   _costoModello: 'frase del main sul costo', _avviso: 'frase fissa di preferences.js', _versione: 'versione dal canale degli aggiornamenti',

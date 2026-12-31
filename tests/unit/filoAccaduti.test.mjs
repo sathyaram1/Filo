@@ -411,7 +411,9 @@ const SEGNO_DAI_TASTI = {
     'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
     'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA', 'COMPITO_RICORRENTE', 'CAROSELLO',
     // #3072 — dalla Gestione lascia la riga nel registro delle partenze.
-    'PARTENZA_PER_TUTTI'],
+    'PARTENZA_PER_TUTTI',
+    // #534 — dalle Preferenze lo stato è l'elenco stesso (filo_fiducia).
+    'SEGNA_FIDATO', 'TOGLI_FIDATO'],
   // I tasti della finestra, l'icona Traduci della pagina, il pannello degli strumenti delle app e «Vai a questo punto
   // del filo» della ricerca della home sono gesti, non azioni di Filo.
   barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA', 'VAI_ALLA_CHAT', 'COMANDA_VIDEO'],
@@ -420,6 +422,8 @@ const SEGNO_DAI_TASTI = {
     'CERCA_SALVATE', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'RITAGLIA_VIDEO', 'VEDI_SCHERMO', 'CERCA_DOCUMENTI', 'LEGGI_TRASPARENZA',
     // #575 — dentro una pagina l'utente clicca e scrive da sé: è il sito, non un tasto di Filo.
     'ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA',
+    // #534 — la posta l'utente la usa dentro Gmail.
+    'POSTA_ELENCO', 'POSTA_CERCA', 'POSTA_LEGGI', 'POSTA_BOZZA', 'ELENCA_FIDATI',
     // #781 — nelle altre applicazioni l'utente fa da sé con mouse e tastiera: un tasto di Filo non c'è.
     'USA_COMPUTER', 'LEGGI_COMPUTER',
     'CANCELLA_MEMORIA', 'LEGGI_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA',

@@ -417,6 +417,21 @@
     if (type === 'RINOMINA_FILE') return tastiFile().rimettiNomi(a, chat);
     if (type === 'ELIMINA_FILE') return tastiFile().rimettiFile(a, chat);
     if (type === 'TOGLI_SALVATA') return bottoneRimettiSalvata(a, chat);
+    // #534 — la bozza è pronta nella scheda di Gmail: il bottone porta lì, dove l'utente la rilegge e preme Invia.
+    if (type === 'POSTA_BOZZA' && a._output && a._output.scheda) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dash-action-btn';
+      btn.textContent = 'Rivedi la bozza in Gmail';
+      btn.title = 'Apre la scheda di Gmail con la bozza: la invii tu';
+      btn.addEventListener('click', async () => {
+        const r = await send({ type: MSG.FOCUS_TAB, id: String(a._output.scheda.id || '') });
+        if (r && r.ok) return;
+        btn.disabled = true;
+        btn.textContent = 'Scheda di Gmail chiusa: la bozza è fra le Bozze';
+      });
+      return btn;
+    }
     if (type === 'CERCA_SALVATE') return bottoniSalvate(a);
     if (stileAccoglienza(a)) return rigaStileAccoglienza(a, chat);
     if (lezioneAccoglienza(a)) return rigaLezioneAccoglienza(a, chat);

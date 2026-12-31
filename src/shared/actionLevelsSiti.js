@@ -10,7 +10,7 @@
     cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
     ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale, destinatari,
   } = global.SN_LIVELLI_COMUNI;
-  const { fonteAgita } = global.SN_LIVELLI_FONTI;
+  const { fonteAgita, fonteFidata } = global.SN_LIVELLI_FONTI;
 
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
   function righeScontrino(s) {
@@ -166,9 +166,9 @@
       costo: (a) => costoIndirizzo(a, indirizzoDi(a) ? 1 : 0),
       campo: 'web',
       uscita: indirizzoCheEsce,
-      // Chi scrive la pagina è un autore ignoto, anche quando la pagina è una scheda dell'utente.
+      // Chi scrive la pagina è un autore ignoto, anche quando la pagina è una scheda dell'utente, salvo un sito fidato.
       fonte: (a, out) => (out && (out.testo || out.text)
-        ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: out.fonte === 'scheda' ? 'ho letto una pagina aperta in una tua scheda' : 'ho letto una pagina web' }
+        ? fonteFidata(out) || { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: out.fonte === 'scheda' ? 'ho letto una pagina aperta in una tua scheda' : 'ho letto una pagina web' }
         : null),
       describe: (a) => {
         const url = indirizzoDi(a);

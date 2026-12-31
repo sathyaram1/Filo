@@ -22,6 +22,7 @@
   // preferences-dispositivi.js.
   const Dispositivi = window.SN_PREF_DISPOSITIVI;
   const Documenti = window.SN_PREF_DOCUMENTI;
+  const Fidati = window.SN_PREF_FIDATI;
   const Funzioni = window.SN_PREF_FUNZIONI;
   // Le prove aperte e i loro comandi, copie di quelli di Avanzate (#3073): preferences-in-prova.js.
   const InProva = window.SN_PREF_IN_PROVA;
@@ -40,7 +41,7 @@
   const Voce = window.SN_PREF_VOCE;
 
   // Le parti coi campi che persist() manda: ognuna sa leggere, confrontare e scrivere i suoi.
-  const CAMPI = [Aspetto, Schede, LettoreAudio, Stile, Bordi, Lettere, Riflessione, Terminale, Computer, Documenti, Siti, Suoni, Voce, Contesto, Funzioni, Lettore, Correttore];
+  const CAMPI = [Aspetto, Schede, LettoreAudio, Stile, Bordi, Lettere, Riflessione, Terminale, Computer, Documenti, Siti, Suoni, Voce, Contesto, Funzioni, Lettore, Correttore, Fidati];
 
   function $(id) { return document.getElementById(id); }
   // I numeri che la pagina scrive: 1.234 e 1,5 (regola in tests/unit/numeriItaliani.test.mjs).
@@ -253,6 +254,7 @@
     Siti.disegna(settings);
     Lettere.disegna(settings);
     Terminale.disegnaFidati();
+    Fidati.carica();
     Dispositivi.disegna(settings);
     Riflessione.disegna(settings);
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
@@ -312,6 +314,7 @@
         if (msg && msg.type === MSG.SETTINGS_UPDATED && caricato) Partenze.dalMain().then((si) => { if (si) { ColoreSchede.ridisegna(); InProva.aggiorna(); } });
         // L'archivio delle interviste cambia anche da fuori: un «dimentica tutto» in chat, un'intervista che avanza.
         if (msg && msg.type === MSG.FILO_ONBOARDING_UPDATED && msg.onboarding) Intervista.renderOnboardingArchive(msg.onboarding);
+        if (msg && msg.type === MSG.FIDUCIA_CAMBIATA) Fidati.carica();
         // Un backup importato non porta interviste, indice dei documenti né testo dei campi: quello che ne cambia
         // arriva con le impostazioni, e riallinea lo ridisegna (tests/import-data-pagine-aperte.spec.mjs).
       });

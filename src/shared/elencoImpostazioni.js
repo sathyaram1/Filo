@@ -88,6 +88,9 @@
       'tabPreview.ritardoMs': numero('Millisecondi col mouse fermo prima che la carta compaia.', limiti(C.ANTEPRIMA_SCHEDE_LIMITI.ritardoMs), MS),
       'ctrlTab.modo': scelta('Dove porta il tasto che passa da una scheda all\'altra.', C.CTRL_TAB_MODI),
       'ctrlTab.elencoMs': numero('Millisecondi col tasto premuto prima che compaia l\'elenco delle schede.', limiti(C.CTRL_TAB_LIMITI.elencoMs), MS),
+      ...protette(PERMESSO, {
+        'schedeAperte.leggere': 'Dalla chat Filo può leggere le schede aperte e guidarle, la posta di Gmail compresa.',
+      }),
       'autoArchive.enabled': siNo('Filo mette in ordine da sé le schede lasciate aperte.'),
       'autoArchive.onIdle': siNo('Il riordino parte quando il computer resta fermo.'),
       'autoArchive.idleHours': numero('Ore senza usare Filo prima che il riordino parta.', { min: 1, max: 168 }),

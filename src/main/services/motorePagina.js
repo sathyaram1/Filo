@@ -8,8 +8,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const PageRead = require('./pageRead');
 
-// Un mondo isolato suo: la pagina non vede i riferimenti né può ridefinire le funzioni del motore.
-const MONDO = 1575;
+// Un mondo isolato di Filo, lo stesso della posta: la pagina non vede i riferimenti né può ridefinire le funzioni del motore.
+const { MONDO } = require('./paginaGuidata');
 // Una lettura sta in un esito: oltre, il seguito si chiede con `da`, e il taglio si dice.
 const PEZZO = 12000;
 const SCADENZA_MS = 20000;
