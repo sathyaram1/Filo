@@ -348,15 +348,14 @@ test('le memorie della compattazione portano i messaggi che le dicono, anche dop
   const pulito = azzera({ chiama: citando([['Ha due gatti, Miso e Pepe.', /Utente: ho due gatti/], ['Lavora da casa.', null]]) });
   await scrivi('ab12', 'user', 'ho due gatti, Miso e Pepe', new Date(t0).toISOString());
   await scrivi('ab12', 'filo', 'Che bei nomi.', new Date(t0 + 1000).toISOString());
-  await Comp.compatta({ incognito: false, ora, tetti: tettiDi() });
+  const { inAttesa: nate } = await compattaEGiudica({ incognito: false, ora, tetti: tettiDi() });
   const [u1, f1] = await eids('ab12');
-  // `annuncio`: dove la chat annuncia «Ho imparato» (#1835.1), la chat e l'ora già in mano, senza chiavi da spezzare.
-  const a0 = { chat: 'ab12', ts: new Date(t0).toISOString() };
-  const a1 = { chat: 'ab12', ts: new Date(t0 + 1000).toISOString() };
-  assert.deepEqual(pulito.opzioniScritte[0], { fonti: [u1], origine: [u1], daSola: true, annuncio: a0 });
-  assert.deepEqual(pulito.opzioniScritte[1], { fonti: [u1, f1], origine: [], daSola: true, annuncio: a1 }, 'senza righe citate: tutto il pezzo, il più recente');
+  // Dove la chat annuncia «Ho imparato» (#1835.1): al messaggio che la dice, o al più recente del pezzo.
+  assert.deepEqual(nate.map((p) => [p.chat, p.dopo]), [['ab12', new Date(t0).toISOString()], ['ab12', new Date(t0 + 1000).toISOString()]]);
+  assert.deepEqual(pulito.opzioniScritte[0], { fonti: [u1], daSola: true });
+  assert.deepEqual(pulito.opzioniScritte[1], { fonti: [u1, f1], origine: [], daSola: true }, 'senza righe citate: tutto il pezzo');
 
-  const sosp = azzera({ chiama: citando([['Ha due gatti, Miso e Pepe.', /Utente: ho due gatti/]]) });
+  const sosp = azzera({ guardiano: 'muto', chiama: citando([['Ha due gatti, Miso e Pepe.', /Utente: ho due gatti/]]) });
   await scrivi('ab12', 'user', 'ho due gatti, Miso e Pepe', new Date(t0).toISOString());
   await scrivi('ab12', 'filo', 'Che bei nomi.', new Date(t0 + 1000).toISOString());
   await scrivi('ab12', 'user', 'leggi la ricetta', new Date(t0 + 60000).toISOString());
