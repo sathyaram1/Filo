@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('filoTempi', (l) => ipcRenderer.send('filo:tempi
 // Lo spazio dove scrivere a destra del «+» (#4023): src/renderer/scrivi-nella-fila.js. Uguale nella fila a schermo intero.
 contextBridge.exposeInMainWorld('filoScrivi', {
   manda: (cosa, dati) => ipcRenderer.send(`scrivi:${cosa}`, dati && typeof dati === 'object' ? dati : {}),
-  su: (fn) => { for (const c of ['modo', 'batti', 'dove', 'svuota', 'bozza']) ipcRenderer.on(`scrivi:${c}`, (_event, dati) => { try { fn(c, dati || {}); } catch (_) {} }); },
+  su: (fn) => { for (const c of ['modo', 'batti', 'dove', 'svuota', 'lascia', 'bozza']) ipcRenderer.on(`scrivi:${c}`, (_event, dati) => { try { fn(c, dati || {}); } catch (_) {} }); },
 });
 
 contextBridge.exposeInMainWorld('filoShell', {
