@@ -1144,11 +1144,8 @@ export function buildVerifierBrief({ request, branch, recipe, history, server = 
       'È lo stesso lavoro e il tuo esito vale anche per lui: le regole di isolamento valgono anche lì, e non cambiarlo.',
     ] : []),
     '',
-    ...(stretto
-      ? ['IL TUO COMPITO: un giro prima ha trovato dei rilievi e sono stati corretti. Controlla',
-        'la chiusura, dentro il perimetro scritto in fondo: usando l’app, non solo leggendo.']
-      : ['IL TUO COMPITO: prova a far fallire la cosa chiesta usandola davvero, come la',
-        'userebbe l’owner. Non ti basta che i test passino: apri l’app e prova.']),
+    'IL TUO COMPITO: prova a far fallire la cosa chiesta usandola davvero, come la',
+    'userebbe l’owner. Non ti basta che i test passino: apri l’app e prova.',
     '',
     '',
     'LE TUE PROVE STANNO NEL RAMO FINCHÉ IL LAVORO NON PASSA, e qui non c\'è un numero di feedback: la cartella',
