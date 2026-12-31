@@ -100,7 +100,7 @@ internal class Compiti(
         val riga = servizi.filo.aggiungi(CosaNelFilo.Azione(fine.testo, tocco = UsaApp.apri(r.app), seguiti = seguiti, haLetto = true)).id
         mandati.finito(compito.evento, riga)
         if (fine.riuscito && !r.annulla) {
-            ricordati.aggiungi(Ricordato(compito.evento, riga, r.parole, r.compito, r.app, guide.nome(r.app), compito.strada.toList(), r.puliti, adesso()))
+            ricordati.aggiungi(Ricordato(compito.evento, riga, r.chiesto, r.daFare, r.app, guide.nome(r.app), compito.strada.toList(), r.puliti, adesso(), r.cambi))
             servizi.impostazioni.scrivi(UsaLeApp.MISURE, Misure.da(servizi.impostazioni.leggi(UsaLeApp.MISURE)).con(compito.tetto.spesa).inTesto())
         }
         // Chi l'ha fermato sta guardando l'app: il risultato lo aspetta nel filo.
