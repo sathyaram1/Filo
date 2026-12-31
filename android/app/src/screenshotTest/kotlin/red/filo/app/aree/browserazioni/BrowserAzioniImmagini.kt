@@ -21,7 +21,7 @@ fun NelFiloMentreLavora() = Foglio {
     val prenota = Tasto(4, "invio", true, "Prenota", listOf("Persone" to "2", "Orario" to "21:00", "A nome di" to "Rossi"))
     Column {
         MessaggioDelFilo(CosaNelFilo.Domanda("prenotami il tavolo per due alle 21"))
-        MessaggioDelFilo(Passi, giaAperto = true, sotto = SottoIlMessaggio("Scrivo Persone: 2, Orario: 21:00\nHo fatto 33 passi su 40", voci("Continua", "Ferma"), chiede = false))
+        MessaggioDelFilo(Passi.copy(quanti = 2, righe = Passi.righe.take(2)), giaAperto = true, sotto = SottoIlMessaggio("Scrivo Persone: 2, Orario: 21:00\nHo fatto 33 passi su 40", voci("Continua", "Ferma"), chiede = false))
         MessaggioDelFilo(Passi, sotto = SottoIlMessaggio(conferma("trattoriadaemma.it", prenota, emptyList(), cambiata = false), voci("Sì", "No")))
         MessaggioDelFilo(Passi, sotto = SottoIlMessaggio("Hai toccato la pagina: continua tu, o fammi riprendere", voci("Riprendi", "Basta così"), chiede = false))
     }
