@@ -82,8 +82,11 @@ test('claude-feedback dice alla nascita la fiducia che il server ha scritto, col
   const righe = [];
   const origLog = console.log;
   const chiesti = [];
-  FB.submit = async () => ({ id: 'nuovo', seq: 3138, senderProof: 'admin' });
-  SCRIPT.nascita.leggi = async (id, tok) => { chiesti.push([id, tok]); return { fiducia: 'non_fidato', radici: ['ignota', 'feedback:nuovo'] }; };
+  FB.submit = async () => ({ id: 'nuovo', seq: null, senderProof: 'admin' });
+  // #4489: il numero lo dà il server, e chi apre lo legge dal documento.
+  const nato = campi('non_fidato', ['ignota', 'feedback:nuovo']);
+  nato.fields.seq = { integerValue: '3138' };
+  SCRIPT.nascita.leggi = async (id, tok) => { chiesti.push([id, tok]); return leggiNascita(id, tok, { fetchImpl: async () => risposta(200, nato) }); };
   console.log = (...a) => righe.push(a.join(' '));
   try {
     assert.equal(await SCRIPT.main(['T', 'X', '--non-locale']), SCRIPT.EXIT.FATTO);
