@@ -277,7 +277,7 @@
     const uscite = [];
     st.ultimi = null;
     st.incerto += 1;
-    gira((lista) => { det = peggiore(det, misuraLista(lista, st)); }, (lista) => {
+    gira((lista) => { det = peggiore(det, misuraLista(lista, st)); unisciCartelle(st); }, (lista) => {
       const s = copia(st);
       det = peggiore(det, misuraLista(lista, s));
       uscite.push(s.cands);
