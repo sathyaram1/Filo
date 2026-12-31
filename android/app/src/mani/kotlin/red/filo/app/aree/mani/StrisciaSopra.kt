@@ -120,6 +120,8 @@ internal class StrisciaSopra(private val servizio: AccessibilityService, private
                     val m = motore ?: return@setContent
                     val stato by m.stato.collectAsState()
                     val inBasso by m.inBasso.collectAsState()
+                    // Uno schermo che si spegne ferma il compito.
+                    LaunchedEffect(stato) { this@Radice.keepScreenOn = stato is Stato.Lavora }
                     LaunchedEffect(inBasso) { sposta(if (inBasso) Gravity.BOTTOM else Gravity.TOP) }
                     val voce = remember(stato) { conVoce() }
                     val icona = (stato as? Stato.AppNuova)?.let { Icone.immagine(Icona.App(it.pacchetto)) }
