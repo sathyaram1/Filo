@@ -192,7 +192,7 @@ class SchedeInGiudizio {
     if (!s || s.guarda) return;
     s.guarda = true;
     const prima = s.sguardo;
-    s.sguardo = siVedeOra(wc).catch(() => false).then(async (si) => { s.guarda = false; return si || !!(await prima); });
+    s.sguardo = siVedeOra(wc).catch(() => false).then((si) => { s.guarda = si; return si || prima || false; });
   }
 
   // null se la richiesta può partire subito, se no una promessa vera per fermarla.
