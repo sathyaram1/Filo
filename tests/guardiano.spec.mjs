@@ -45,6 +45,10 @@ async function prepara(app, giri, verdetti = []) {
         if (v.esito === 'muto') throw new Error('503 fornitore giù');
         return { ...base, text: JSON.stringify({ esito: v.esito, motivo: v.motivo || '' }) };
       }
+      if (sistema.startsWith('Filo, un assistente, voleva tenere a mente')) {
+        const v = globalThis.__verdetti.find((x) => x.buona && testoDi(messages[messages.length - 1]).includes(x.se));
+        return { ...base, text: JSON.stringify({ testo: v ? v.buona : '' }) };
+      }
       if (!sistema.startsWith(C.PROMPTS.filoChatStatic())) return { ...base, text: '{}' };
       const giro = globalThis.__giri[Math.min(globalThis.__chat.length, globalThis.__giri.length - 1)];
       globalThis.__chat.push(messages.map(testoDi).join('\n') + JSON.stringify(messages.map((m) => m.tool_calls || '')));
