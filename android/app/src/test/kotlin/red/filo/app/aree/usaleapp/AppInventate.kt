@@ -74,7 +74,7 @@ internal class Radio : AppInventata("Radio Sveglia") {
 internal class Catalogo : AppInventata("Catalogo") {
     private var giu = 0
     private var aperto = false
-    override fun mostra(): List<Grezzo> = if (aperto) listOf(titolo("Lampada Nora"), testo("Alta 42 cm, 29,90 €")) else listOf(titolo("Lampade"), elencoCheScorre(*(1..4).map { tasto(if (giu >= 2 && it == 3) "Lampada Nora" else "Lampada ${giu * 4 + it}", "riga") }.toTypedArray()))
+    override fun mostra(): List<Grezzo> = if (aperto) listOf(titolo("Lampada Nora"), testo("Alta 42 cm, 29,90 €")) else listOf(titolo("Lampade"), elencoCheScorre(*(1..4).map { riga(if (giu >= 2 && it == 3) "Lampada Nora" else "Lampada ${giu * 4 + it}") }.toTypedArray()))
     override fun scorre() { giu++ }
     override fun tocca(cosa: String) { if (cosa == "Lampada Nora") aperto = true }
 }
