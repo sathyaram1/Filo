@@ -153,6 +153,14 @@ internal class TelefonoConLeApp(private vararg val app: AppInventata, battute: L
         avanti()
     }
 
+    /** Lo stesso, per ciò che la chat ha appena risposto. */
+    fun segui(seguito: Seguito): EsitoAzione {
+        var esito: EsitoAzione? = null
+        servizi.ambito.launch { esito = azione.esegui(JSONObject(seguito.argomenti)) }
+        avanti()
+        return esito!!
+    }
+
     val fine get() = filo.cose.last { it is CosaNelFilo.Azione } as CosaNelFilo.Azione
     val sotto get() = runBlocking { compiti.sotto.first() }.values.singleOrNull()
     val conferme get() = chieste.filterIsInstance<Stato.Domanda>().map { it.richiesta }
