@@ -429,7 +429,7 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
     for (const x of lista) esiti.push(await indirizzoScritto(tipo, x.url, { ...v, exfil: x.exfil, reason: x.reason }, { sender, azioni, provenienza, testoParole, memoria }));
     const mai = esiti.find((e) => e.nonCompare);
     const dati = esiti.find((e) => e.exfil || (e.nonCompare && e.datiReason));
-    if (mai) return { ...v, ...oltre, exfil: false, reason: '', nonCompare: true, insiste: esiti.some((e) => e.insiste), datiReason: dati ? (dati.datiReason || dati.reason) : '' };
+    if (mai) return { ...v, ...oltre, exfil: false, reason: '', nonCompare: true, datiReason: dati ? (dati.datiReason || dati.reason) : '' };
     return { ...v, ...oltre, exfil: !!dati, reason: dati ? dati.reason : '' };
   }
   if (!indirizzo) return v;
