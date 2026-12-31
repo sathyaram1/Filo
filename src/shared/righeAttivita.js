@@ -889,6 +889,16 @@
     const testo = r && !r.title ? testoSegnalazione(a) : '';
     return testo ? { ...r, title: testo } : r;
   }
+  // Un indirizzo fermato dal guardiano (#4500): sito e perché in una riga, l'indirizzo intero sotto il puntatore.
+  const FERMATO = { LEGGI_PAGINA: 'Non ho letto una pagina di ', NAVIGA: 'Non ho aperto una pagina di ' };
+  function rigaIndirizzoFermato(a, type) {
+    const url = pulito(a._output.url);
+    let sito = '';
+    try { sito = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { sito = ''; }
+    const perche = pulito(a._output.motivo);
+    return aPezzi([FERMATO[type] || 'Non ho usato un indirizzo di ', suo(sito || url), ...(perche ? [': ', suo(perche)] : [])],
+      { failed: true, ...(url ? { title: url } : {}) });
+  }
   function rigaSenzaFumetto(a) {
     if (!a) return null;
     // In attesa di conferma: il bottone lo mostra la chat, ma nel diario resta
