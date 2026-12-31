@@ -5,7 +5,7 @@ import { looksLikeTicket } from '../routine-ticket.mjs';
 import { segnaFermata, segnoDelBiglietto } from '../orchestratore-cieco.mjs';
 import { cloneDelBiglietto, rilancia } from '../worker-nel-clone.mjs';
 import { letturaMemoria } from '../memoria-contenitore.mjs';
-import { ROOT, defaultSleep, lavoroVivoDelWorker } from '../canale-chiamate.mjs';
+import { ROOT, defaultSleep, heartbeat, lavoroVivoDelWorker } from '../canale-chiamate.mjs';
 import { ENV_QUADRO_FERMO } from '../canale-chiusura.mjs';
 
 export async function comandoVeglia({ args, data, canale }) {
