@@ -127,6 +127,19 @@ export function paginaGmail({ posta = POSTA, inviati = INVIATI, account = ACCOUN
     box.innerHTML = '<div class="a">A: <span class="chip" email="' + esc(m.indirizzo) + '">' + esc(m.da || m.a) + '</span></div>'
       + '<div contenteditable="true" role="textbox" aria-label="Corpo del messaggio" id="corpoRisposta"></div>';
     bottoneInvia(box, () => { window.__inviati++; window.__spediti.push({ a: m.indirizzo, testo: document.getElementById('corpoRisposta').innerText }); box.innerHTML = ''; });
+    // La freccia accanto a Invia: «Programma invio», e lì un'ora che spedisce da sola.
+    const voce = (dove, ruolo, nome, fai) => {
+      const b = document.createElement('div');
+      b.setAttribute('role', ruolo);
+      b.className = 'bottone';
+      b.textContent = nome;
+      b.addEventListener('click', fai);
+      dove.appendChild(b);
+      return b;
+    };
+    voce(box, 'button', 'Altre opzioni di invio', () => {
+      const v = voce(box, 'menuitem', 'Programma invio', () => { v.remove(); voce(box, 'menuitem', 'Domani mattina, 8:00', () => { window.__inviati++; }); });
+    });
   }
   function apriScrivi() {
     const d = document.createElement('div');
