@@ -625,7 +625,7 @@
       if (!ref) continue;
       let use = ref;
       if (!isOpenWeightsRef(ref, reg)) {
-        const alt = OPEN_WEIGHTS_SUBSTITUTES[ref];
+        const alt = SENZA_SOSTITUTO.includes(action) ? '' : OPEN_WEIGHTS_SUBSTITUTES[ref];
         // Il sostituto vale solo se esiste davvero, è davvero aperto e fa il mestiere della
         // funzione: una sostituzione verso un modello incapace sembrerebbe funzionare.
         if (alt && reg[alt] && isOpenWeightsEntry(reg[alt]) && substituteFitsAction(reg[alt], action, alt)) {
