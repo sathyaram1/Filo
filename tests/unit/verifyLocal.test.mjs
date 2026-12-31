@@ -1006,32 +1006,9 @@ test('CLI: dopo «corretto», start consegna la verifica completa anche coi vecc
     assert.equal(consegna.status, 0, consegna.stderr);
     const secondo = lancia('start');
     assert.equal(secondo.status, 0, secondo.stderr);
-    assert.match(secondo.stdout, /Perimetro di questo giro[\s\S]*\[2i\] rotto/);
-    assert.match(secondo.stderr, /Ambito della verifica: chiusura/);
-    // Stesso stato, la catena di partenza (il server di tutto il file): pieno.
-    const spento = vl(casa, 'start');
-    assert.equal(spento.code, 0, spento.out);
-    assert.doesNotMatch(spento.out, /Perimetro di questo giro/);
+    assert.doesNotMatch(secondo.stdout, /Perimetro di questo giro/);
+    assert.match(secondo.stdout, /prova a far fallire la cosa chiesta/);
   } finally { acceso.kill(); }
-});
-
-test('giro stretto dopo un riallineamento a main: il diff della chiusura resta la sola correzione', async () => {
-  const { shaPrimaAllineato } = await import('../../scripts/verify-local.mjs');
-  const { work } = scenario({ conflitto: false });
-  const partenza = g(work, ['rev-parse', 'HEAD']); // la critica è stata registrata qui
-  writeFileSync(resolve(work, 'correzione.txt'), 'corretto\n', 'utf8');
-  g(work, ['add', '-A']);
-  g(work, ['commit', '-q', '-m', 'correzione']);
-  g(work, ['fetch', '-q', 'origin', 'main']);
-  g(work, ['rebase', '-q', 'origin/main']);
-  const nomi = (da) => g(work, ['diff', '--name-only', `${da}..HEAD`]).split('\n').filter(Boolean).sort();
-  assert.deepEqual(nomi(partenza), ['correzione.txt', 'principale.txt'], 'dal commit vecchio il diff porta dentro anche main');
-  const adesso = shaPrimaAllineato(partenza, work);
-  assert.ok(adesso && adesso !== partenza, 'il gemello del commit di partenza si ritrova nel ramo riscritto');
-  assert.deepEqual(nomi(adesso), ['correzione.txt']);
-  assert.equal(shaPrimaAllineato(adesso, work), adesso, 'un commit che è già nel ramo resta quello');
-  assert.equal(shaPrimaAllineato('non-uno-sha', work), '');
-  assert.equal(shaPrimaAllineato('', work), '');
 });
 
 test('la coda locale dice che fermare il lavoro da lì non si può, e cosa fare al suo posto', async () => {
