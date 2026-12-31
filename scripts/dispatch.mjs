@@ -67,7 +67,8 @@
 //   `--preflight`: 0 = si lavora, e l'output CONTIENE le istruzioni
 //   dell'orchestratore (routines/roles/orchestrator.md: in cloud nessuno legge
 //   file di istruzioni da sé); 2 = routine spente (chiudi, non è un guasto);
-//   3 = guasto. La mappatura è in `preflightExitCode`.
+//   3 = guasto. La mappatura è in `preflightExitCode`. Con 2 e 3 stampa il
+//   comando che manda il rapporto dell'accensione (`testoPreflightFermo`).
 
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
