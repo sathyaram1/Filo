@@ -7,6 +7,7 @@ import { defineConfig } from '@playwright/test';
 import { passaAlNodeDelProgetto } from './scripts/lib/node-del-progetto.cjs';
 import { usaSchermoDelLavoratore } from './scripts/lib/schermo-virtuale.mjs';
 import { senzaFirma } from './scripts/lib/git-senza-firma.cjs';
+import { chiudiRete } from './scripts/lib/prove-senza-rete.cjs';
 
 // Solo il comando di Playwright: i lavoratori ereditano il suo Node, e una prova che importa questo file non si rilancia.
 // `__dirname`: Playwright carica la config come CommonJS, e con `import.meta` non si carica più.
