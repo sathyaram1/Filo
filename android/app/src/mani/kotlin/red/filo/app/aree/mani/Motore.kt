@@ -94,6 +94,16 @@ interface Portiere {
     fun nome(pacchetto: String): String
     fun giudizio(pacchetto: String): Giudizio
     fun scegli(pacchetto: String, scelta: Scelta)
+
+    /** La casa del telefono, o Filo: lì non c'è nessuna app davanti. */
+    fun casa(pacchetto: String): Boolean = false
+
+    /** Perché un'app con [Scelta.MAI] non si apre, detto a chi legge. */
+    fun perche(pacchetto: String): String {
+        val g = giudizio(pacchetto)
+        val motivo = g.motivo?.let { "${nome(pacchetto)}: ${it.replaceFirstChar(Char::lowercase)}" }
+        return if (motivo == null) "Hai scelto di non farmi usare ${nome(pacchetto)}" else if (g.fissa) "$motivo. Qui fai tu" else "$motivo. Di partenza non la apro"
+    }
 }
 
 /** Un compito alla volta, con tutte le difese: chi lo guida può solo chiedere, e qui si decide se succede. */
