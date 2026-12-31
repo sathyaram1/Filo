@@ -152,7 +152,7 @@
       v.url = a.url;
       v.visto = true;
       v.peso += 5;
-      if (a.nome) { v.nomi.add(a.nome); v.nome = a.nome; }
+      if (a.nome) { v.nomi.add(a.nome); v.nome = a.nome; v.daTitolo = false; }
     }
     return [...per.values()].map(({ nomi, ...v }) => ({
       ...v, nome: v.nome || v.host.replace(/^www\./, ''), forme: [...nomi].map((n) => ({ intero: attaccato(n), parole: paroleDi(n) })),
