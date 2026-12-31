@@ -51,6 +51,7 @@ const DOMINI = [
   () => require('./lettoreVideo'), // #3491 — il lettore dei file video: memoria, copia di lavoro, ciò che esce
   () => require('./riflessione'), // #3450 — la barra della home nel filo, e le risposte alla riga della riflessione
   () => require('./compitiRicorrenti'), // #3452 — la pagina Ricorrenti e la chat di avvio del cerca bonus
+  () => require('./pagineBolle'), // #2385 — le pagine nelle bolle della chat
 ];
 
 module.exports = function registraDomini(on, handlerCtx) {
