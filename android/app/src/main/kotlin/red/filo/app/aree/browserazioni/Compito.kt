@@ -115,7 +115,7 @@ internal class Compito(
     fun rispondi(parole: String, capito: String, puliti: Boolean): String? {
         confini.haDetto(parole)
         senti(capito, puliti)
-        val intero = if (capito.isEmpty() || capito == parole) parole else "$parole (la chat ha capito: $capito)"
+        val intero = if (parole.isEmpty()) capito else if (capito.isEmpty() || capito == parole) parole else "$parole (la chat ha capito: $capito)"
         negati.clear()
         if (libera?.complete(intero) == true) return null
         val aperta = domanda != null
