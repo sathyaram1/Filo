@@ -124,6 +124,6 @@ async function conversazione({ chatId = '', parole = '', azioni = [] } = {}) {
 }
 
 module.exports = {
-  giudica, chiedi, conversazione, TETTO_MS,
+  giudica, riscrivi, conversazione, TETTO_MS,
   quandoRisponde: (fn) => { ascoltatori.add(fn); return () => ascoltatori.delete(fn); },
 };
