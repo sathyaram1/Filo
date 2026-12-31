@@ -200,6 +200,16 @@
       build: (v) => ritardoAnteprima(v),
     },
 
+    // ── Scrivere accanto al «+» (#4023) — reversibile, innocua → costo 1 ──
+    {
+      scrive: ['scriviNellaFila'],
+      costo: 1,
+      aiuto: '"puntatore" (col mouse sul «+» o nello spazio vuoto alla sua destra, ciò che si batte compare lì e Invio apre una scheda nuova) | "clic" (solo dopo un clic in quello spazio) | "spento"',
+      keys: ['scrivi_nella_fila', 'scrivi nella fila', 'scrivinellafila', 'scrivere accanto al +', 'scrivere accanto al più', 'scrivere nella fila delle schede',
+        'scrivere nello spazio accanto al +', 'scrittura accanto alle schede'],
+      build: (v) => modoScriviFila(v),
+    },
+
     // ── Control+Tab (#2376) — reversibile, innocua → costo 1 ──
     {
       scrive: ['ctrlTab.modo'],
