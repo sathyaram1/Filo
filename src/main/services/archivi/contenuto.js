@@ -73,8 +73,8 @@ async function apri(percorso, win, { da = null, provenienza = null, qui = false,
     return { ok: false, motivo, frase: FRASI[motivo] };
   }
   const daDove = provenienza || (da ? null : provenienzaDi(percorso, ambito));
-  const pagina = async (firmatari = null) => {
-    const v = await R.registra(percorso, { da, ambito, firmatari, provenienza: daDove });
+  const pagina = async () => {
+    const v = await R.registra(percorso, { da, ambito, provenienza: daDove });
     v.senza = senzaProgramma;
     const vai = R.urlDi(v.id);
     // L'elenco parte adesso: quando la pagina lo chiede è già pronto, o quasi.
