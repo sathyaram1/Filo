@@ -22,6 +22,8 @@ import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.davanti
+import red.filo.app.comune.lavoro.Attrezzi
+import red.filo.app.comune.lavoro.Avvisi
 import red.filo.app.comune.servizi
 import red.filo.app.comune.tornaLaRete
 import red.filo.app.comune.versoIlFilo
