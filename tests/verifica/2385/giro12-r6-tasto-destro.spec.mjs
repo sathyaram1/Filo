@@ -4,7 +4,7 @@ import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { pagina, giri, aperte, nellaPagina, visibile } from '../../helpers/pagineBolle.mjs';
 
-test('r4 il tasto destro su un testo selezionato nella pagina apre un menu', async ({ app }) => {
+test('r6 il tasto destro su un testo selezionato nella pagina apre un menu', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
   try {
