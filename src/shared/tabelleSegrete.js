@@ -44,11 +44,11 @@
       return { v: cella.v.slice(k), a: cella.a + k };
     }
 
-    // Le celle di una riga col loro posto nella riga, senza quella vuota dopo la barra in fondo.
-    function celleDi(riga, barre) {
+    // Le celle di una riga col loro posto nel testo (da `a` a `b`), senza quella vuota dopo la barra in fondo.
+    function celleDi(riga, barre, inizio) {
       const parti = riga.split(barre ? BARRA_DI_CELLA : '\t');
       const celle = [];
-      for (let k = 0, a = 0; k < parti.length; a += parti[k].length + 1, k++) celle.push({ v: parti[k], a });
+      for (let k = 0, a = inizio; k < parti.length; a += parti[k].length + 1, k++) celle.push({ v: parti[k], a, b: a + parti[k].length });
       if (barre && celle.length > 1 && !celle[celle.length - 1].v.trim()) celle.pop();
       return celle;
     }
