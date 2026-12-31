@@ -1931,7 +1931,6 @@ module.exports = {
   downloadsDir,
   uniquePath,
   safeName,
-  refererPer,
   marcaOrigine,
   list,
   scaricaInCorso,
