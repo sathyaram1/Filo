@@ -272,8 +272,8 @@ test('da un sito visitato «dimentica» non parte e non mostra righe della memor
 });
 
 // Unicode ha caratteri che a schermo non si disegnano e che il modello legge
-// come lettere: la lezione confermata è quella che si legge nel popup (#592).
-test('una lezione con una parte invisibile si salva per quello che il popup mostra', async ({ app, shell }) => {
+// come lettere: la lezione salvata è quella che si legge nella riga (#592).
+test('una lezione con una parte invisibile si salva per quello che si vede', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
