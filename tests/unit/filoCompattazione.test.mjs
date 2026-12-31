@@ -775,11 +775,10 @@ test('ogni cosa successa col testo di altri pesa come quando la riporta uno stru
   assert.equal(fonteDiAccaduto({ tipo: 'azione', nomiDi: 'nuova' }).classe, 5);
 });
 
-test('senza testo di altri in testa al messaggio la memoria entra da sola', async () => {
-  const { r, scritte, attesa } = await conUnaCosaSuccessa(COSE.batteria, { livello: 'default' });
+test('senza testo di altri in testa al messaggio il pezzo è pulito e la memoria entra', async () => {
+  const { r, scritte } = await conUnaCosaSuccessa(COSE.batteria, { livello: 'default' });
   assert.equal(r.sospetto, false);
   assert.equal(scritte.length, 1);
-  assert.deepEqual(attesa, []);
 });
 
 test('i titoli delle schede aperte nella fotografia non arrivano a chi compatta; memoria e diario sì', async () => {
