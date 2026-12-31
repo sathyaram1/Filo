@@ -746,7 +746,7 @@ test('l\'Aiuto chiuso e riaperto è una conversazione nuova: non porta con sé l
   await page.waitForFunction(() => typeof window.__filoSidebarTest?.runPageAction === 'function', null, { timeout: 10000 });
   // Un comando che cancella vorrebbe la parola (#1909): qui serve un costo 3 che chiede soltanto un OK.
   const comando = { type: 'ESEGUI_COMANDO', comando: 'node prova-inesistente-530-aiuto.js' };
-  const lancia = () => page.evaluate((a) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_RUN_ACTION, action: a }), comando);
+  const lancia = (azione = comando) => page.evaluate((a) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_RUN_ACTION, action: a }), azione);
 
   await page.evaluate(() => window.SN_SIDEBAR.open());
   await page.evaluate(cercaDallAiuto, 'qualcosa');
