@@ -795,8 +795,6 @@ async function wifi(q, aiuti) {
     return { ok: true, cosa: 'wifi', rete: rete.nome, dimenticata: true };
   }
   if (rete.attiva) return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: true, gia: true };
-  // Il segno resta anche su un esito andato male: chi lo rilegge sa che il nome è di una rete mai usata.
-  const segno = rete.nuova ? { nuova: true } : {};
   const male = (errore) => ({ ...fallito(errore, { ...q, nome: rete.nome }), rete: rete.nome, ...segno });
   if (rete.nuova) {
     // Protetta ma senza una password da scrivere nell'app (aziendale, WEP): si configura nelle impostazioni del sistema.
