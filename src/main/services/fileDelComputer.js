@@ -388,13 +388,9 @@ async function apriOAvvisa(win, g, opzioni = {}) {
 // documento resta qui anche con «Aprili in Filo» spento. `ancora`: il punto del file («#t=90»). { ok, motivo? }.
 async function apriDaUnClic(win, url, { inFilo = false, attiva = true, ancora = '' } = {}) {
   const g = await giudica(url);
-  if (await diFoglio(g)) return { ok: (await require('./fogli').apriInSchede([g.percorso], win, { avvisa: true })) > 0 };
-  if (diDocumento(g)) {
-    const D = require('./documentiAperti');
-    if (!inFilo) return D.apriDaCollegamento(g.percorso, win);
-    const r = await D.apriInSchede([g.percorso], win);
-    return r.aperti.length ? { ok: true } : { ok: false, motivo: (r.errori[0] || {}).motivo || 'tipo' };
-  }
+  const lettore = !g.ok && g.motivo === 'tipo' ? await lettoreDi(g.percorso, { inFilo }) : null;
+  if (lettore) return lettore(g.percorso, win, { avvisa: true });
+  if (diDocumento(g)) return require('./documentiAperti').apriDaCollegamento(g.percorso, win);
   if (await perIlLettore(g)) {
     const r = await require('./fileCodice').apriInSchede([g.percorso], win, { avvisa: !g.ok });
     if (r.aperti.length) return { ok: true };
