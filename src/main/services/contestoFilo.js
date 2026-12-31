@@ -756,6 +756,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     messaggi: f.messaggi,
     visti: f.visti,
     azioni: [...f.azioni, ...f.visti.flatMap((m) => codaDopo(m).flatMap((v) => v.azioni))],
+    altrui: [...f.altrui, ...f.visti.flatMap((m) => codaDopo(m).filter((v) => v.chat !== chatId).flatMap((v) => v.azioni.map((azione) => ({ azione, ts: v.ts }))))],
     daFuori,
     vecchi: f.vecchi,
     coda: codaNuova.map((m) => {
