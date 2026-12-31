@@ -268,11 +268,15 @@ describe('la pubblicazione ferma', () => {
     assert.match(testoFermoDopoIlVerde({ tag: 'v0.2.301', oreDallUltima: 100 }).titolo, /alla v0\.2\.301 da 4 giorni/);
   });
 
-  test('senza un verde, e senza corse lette, lo dice invece di tacere', () => {
-    const { testo } = testoRilascioFermo({ tag: 'v1.0.0', oreDallUltima: 72, commitDopoTag: 2, verde: '', corse: [], erroreApi: 'HTTP 403' });
-    assert.match(testo, /nessun commit verde/);
+  test('corse lette e nessun verde: lo dice; corse non lette: dice quello e il motivo, non che il verde manca', () => {
+    const fermo = (erroreApi) => testoRilascioFermo({ tag: 'v1.0.0', oreDallUltima: 72, commitDopoTag: 2, verde: '', corse: [], erroreApi });
+    assert.match(fermo('').testo, /nessun commit verde/);
+    assert.match(fermo('').titolo, /nessun commit di main con le prove importanti verdi/);
+    const { titolo, testo } = fermo('HTTP 403');
+    assert.match(titolo, /non si sono lette/);
+    assert.match(testo, /non si sono lette \(HTTP 403\)/);
     assert.match(testo, /\(nessuna letta\)/);
-    assert.match(testo, /HTTP 403/);
+    assert.doesNotMatch(`${titolo}\n${testo}`, /nessun commit|nessuno ha/);
   });
 
   test('una corsa senza dati si scrive lo stesso, senza «undefined»', () => {
