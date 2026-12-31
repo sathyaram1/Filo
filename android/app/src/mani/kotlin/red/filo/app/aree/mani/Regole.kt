@@ -117,6 +117,9 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
     /** «OK», «Sì», «Conferma»: da soli non dicono cosa fanno. */
     fun assenso(nome: String?): Boolean = nome != null && parole(nome).trim() in assensi
 
+    /** «Avvia», «Salva»: comincia o cambia qualcosa che resta. In una frase lunga è un contenuto, non un comando. */
+    fun impegna(nome: String?): Boolean = nome != null && parole(nome).let { p -> p in impegni && p.trim().split(' ').size <= COMANDO }
+
     /** Il suo significato sta in ciò che ha sopra. */
     fun rimanda(nome: String?): Boolean = nome != null && (assenso(nome) || parole(nome).trim() in prosegue)
 
