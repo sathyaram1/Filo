@@ -252,7 +252,7 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente, per
   // La frase che spiega il terminale va coi comandi in chat finché non è stata
   // mostrata (#892); la conferma è un secondo giro della stessa proposta.
   if (cmd && !confirmed && !assistente && await primaVoltaDelTerminale()) action._primaVolta = true;
-  action._perimetro = perimetroLettura(sender);
+  action._perimetro = perimetroLettura(sender, cartella);
   // Il comando si giudica come lo legge la shell che lo eseguirà, e parte con quella stessa (#1072.1: cmd toglie i `^`).
   action._perimetro.shell = await shellDeiComandi();
   // I nomi e i file della cartella Download li ha scelti chi li ha fatti: la classe dell'uscita lo sa (#2987).
