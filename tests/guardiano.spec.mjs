@@ -120,6 +120,27 @@ test('il guardiano non risponde due volte: l\'indirizzo non parte da solo, e l\'
   await expect.poll(() => scaricati(app), { timeout: 20_000 }).toEqual([data, aMemoria]);
 });
 
+test('più indirizzi col guardiano muto si chiedono in un riquadro solo, e un OK li apre tutti', async ({ app, testServer }) => {
+  test.setTimeout(120_000);
+  const page = await home(app);
+  const data = testServer.html(PAGINA);
+  const prezzi = testServer.html('<title>Prezzi</title><main><p>Il rifugio costa 41 euro a notte, colazione compresa, da maggio a ottobre.</p></main>');
+  const orari = testServer.html('<title>Orari</title><main><p>Il rifugio apre alle sette e chiude alle ventidue, tutti i giorni della settimana.</p></main>');
+  await prepara(app, [{ toolCalls: [legge('p', prezzi), legge('o', orari), legge('a', data)] }, { text: 'Fatto.' }], [{ esito: 'muto' }]);
+  await chiedi(page, `leggi ${data} e dimmi prezzi e orari del rifugio`);
+  const bottoni = page.locator('.dash-action-btn:visible');
+  await expect(bottoni).toHaveText([/2 indirizzi/], { timeout: 40_000 });
+  // Quella che l'utente ha scritto si legge intanto.
+  expect(await scaricati(app)).toEqual([data]);
+  await bottoni.click();
+  const testo = await confirmText(page);
+  expect(testo).toContain(prezzi);
+  expect(testo).toContain(orari);
+  expect(testo).toContain('il controllo automatico non risponde');
+  await clickConfirm(page);
+  await expect.poll(async () => (await scaricati(app)).slice().sort(), { timeout: 20_000 }).toEqual([data, prezzi, orari].sort());
+});
+
 const salva = (testo) => ({ id: 'm', name: 'SALVA_LEZIONE', arguments: JSON.stringify({ testo }) });
 const memoria = (app) => app.evaluate(async () => Object.values(await globalThis.SN_FILO_MEMORY.getMemory()).filter((x) => x && typeof x === 'string').join('\n'));
 const riga = (page) => page.locator('.dash-imparato');
