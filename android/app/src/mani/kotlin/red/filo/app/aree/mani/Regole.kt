@@ -155,7 +155,8 @@ class Regole internal constructor(json: JSONObject, private val copertura: Coper
     fun eUnOra(nome: String?): Boolean = nome != null && ORA.matches(nome.trim())
 
     fun prosegue(nome: String?): Boolean = nome != null && parole(nome).trim() in prosegue
-    fun staPer(testo: String?): Boolean = testo != null && parole(testo) in staPer
+    /** «Dove vuoi andare?» chiede di compilare, non annuncia niente. */
+    fun staPer(testo: String?): Boolean = testo != null && parole(testo).replace(DOMANDA, " ") in staPer
 
     /** Il suo significato sta in ciò che ha sopra. */
     fun rimanda(nome: String?): Boolean = assenso(nome) || prosegue(nome)
