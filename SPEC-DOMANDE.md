@@ -80,7 +80,7 @@ La revisione può assorbire in una domanda quelle che sono casi dello stesso pro
 
 **4.1 Ricorrenti.** Sono in `src/shared/ricorrenti.js` e li cambia solo l'owner. Il rapporto che ognuno lascia al giro dopo conserva la sua fiducia, o un testo sporco tornerebbe pulito.
 
-**4.2 Suite e versione stabile.** È stabile solo una versione con la suite completa verde. L'audit di sicurezza apre feedback fino a priorità 2: alla 3 li porta solo l'owner. I canali di aggiornamento sono due: Veloce riceve ogni versione, Stabile solo la minor del lunedì (00:00 a Roma), che non esce se c'è un feedback di sicurezza a priorità 3 aperto.
+**4.2 Suite e versione stabile.** È stabile solo una versione con la suite completa verde. L'audit di sicurezza apre feedback fino a priorità 2: alla 3 li porta solo l'owner. I canali di aggiornamento sono due: Veloce riceve ogni versione, Stabile solo le minor: quella del lunedì (00:00 a Roma) e quella che apre il mese. Nessuna delle due esce se c'è un feedback di sicurezza a priorità 3 aperto.
 
 **4.3 Manutentore.** Regole in `routines/roles/manutentore.md` e `FEEDBACK-STATES.md` § 3b. Non riceve testo non fidato, non scrive codice, non risponde al posto dell'owner e non allenta le proprie guardie.
 
