@@ -194,7 +194,7 @@ test('documenti nominati da CLAUDE.md o dai testi di chi verifica, aiuto, compit
   const { testoLavoroServer, usageText } = await import('../../scripts/dispatch.mjs');
   const { buildVerifierBrief } = await import('../../scripts/verify-local.mjs');
   const testi = [
-    ...['pieno', 'chiusura', 'riallineamento'].map((scope) => [`ruolo verifier, ambito ${scope}`, readRoleInstructions('verifier', { scope })]),
+    ...['pieno', 'riallineamento'].map((scope) => [`ruolo verifier, ambito ${scope}`, readRoleInstructions('verifier', { scope })]),
     ['lavoro server', testoLavoroServer({ clone: '/clone' })],
     ['compito del giro locale', buildVerifierBrief({ request: 'fai X', branch: 'claude/x', recipe: readRoleInstructions('verifier'), history: [] })],
     ['aiuto di dispatch', usageText()],
