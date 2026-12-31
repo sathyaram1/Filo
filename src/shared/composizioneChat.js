@@ -32,6 +32,8 @@
     daFuori: segno,
     daModello: segno,
     incollato: segno,
+    // I pezzi del testo entrati da fuori: solo per chi legge il messaggio senza di loro.
+    incollati: { vuoto: () => [], leggi: (v) => lista(v).filter((x) => typeof x === 'string' && x) },
     citata: { vuoto: () => null, leggi: (v) => (v && typeof v === 'object' ? copia(v) : null) },
     schede: { vuoto: () => [], leggi: (v) => lista(v).map((s) => global.SN_SCHEDE_IN_CHAT.normalizza(s)).filter(Boolean) },
     riferimenti: {
