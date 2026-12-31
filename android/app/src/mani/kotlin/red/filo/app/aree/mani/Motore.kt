@@ -144,6 +144,13 @@ class Motore internal constructor(
     /** L'app del compito: alla ripresa ci si torna, anche se intanto l'utente ne ha aperta un'altra. */
     @Volatile private var sua: String? = null
     @Volatile private var tornaA: String? = null
+    @Volatile private var guidato: Guidato? = null
+    @Volatile private var passo: String? = null
+
+    /** Perché un compito guidato è fermo: lo guarda chi lo guida. */
+    private val _fermo = MutableStateFlow<String?>(null)
+
+    private fun lavora(app: String?) = Stato.Lavora(app, passo)
 
     /** Ciò che resta di una lettura: fuori da un compito, niente. */
     internal val tieneQualcosa get() = ultima != null || attesa != null
