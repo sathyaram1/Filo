@@ -81,7 +81,7 @@ export function promptDoppioni(ruolo, { fila, promossi, fidati }) {
     ruolo.trim(), '',
     '## La fila', '',
     'Nella tua cartella: `fila/schede/<N>.json` e `fila/testi/<N>.md` per la fila, `schede/<N>.json` e `testi/<N>.md` per i promossi.', '',
-    '```json', JSON.stringify({ fila, promossi }, null, 1), '```',
+    '```json', JSON.stringify({ fila, promossi, fidati }, null, 1), '```',
   ].join('\n');
 }
 
