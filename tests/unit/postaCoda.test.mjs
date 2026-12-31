@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-require(join(ROOT, 'src', 'shared', 'postaCoda.js'));
+for (const f of ['constants.js', 'postaCoda.js']) require(join(ROOT, 'src', 'shared', f));
 const C = globalThis.SN_POSTA_CODA;
 
 const subito = () => Promise.resolve();
