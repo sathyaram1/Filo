@@ -813,6 +813,10 @@ test('un menu di Filo che entra nella pagina da un bordo non resta sotto la pagi
       const v = w._filoTabs.pagineBolle.vive.get(i);
       const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
       if (!v || !v.cornice || !v.cornice.getVisible()) return null;
+      // Il menu sta in una vista sua: posata sopra la pagina, si vede tutto.
+      const figli = w.contentView.children;
+      const strato = figli.findIndex((x) => x.webContents?.getURL().startsWith('filo://menu/') && x.getVisible());
+      if (strato > figli.indexOf(v.cornice)) return null;
       const b = v.cornice.getBounds();
       const h = t.view.getBounds();
       return { x: b.x - h.x, y: b.y - h.y, width: b.width, height: b.height };
