@@ -744,7 +744,7 @@ test('in una chat pulita «aprimi la pagina dei prezzi di OpenAI» apre la sched
 });
 
 // Qui il guardiano non è impostato, cioè non risponde (#4500): con lui che risponde, tests/guardiano.spec.mjs.
-test('dopo una ricerca, l\'indirizzo scritto a memoria, anche richiesto di nuovo, è un bottone solo da confermare con un OK, e niente parte',async ({ app, openTab }) => {
+test('dopo una ricerca, l\'indirizzo scritto a memoria, anche richiesto di nuovo, è un bottone solo da confermare con un OK, e niente parte', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await openTab(NEWTAB);
   await reteFinta(app);
