@@ -18,37 +18,6 @@ function mappaDi(ses, crea = false) {
   return m || null;
 }
 
-// «Salva file» dal menu: uno scaricamento chiesto dal main, senza la provenienza e il nome che il clic sul collegamento
-// avrebbe. `referer(verso)` si chiede per ogni sito della catena, così un rimando non riceve più del clic.
-const CHIESTO_VALE_MS = 60_000;
-const chiesti = new WeakMap(); // sessione → [{ url, nome, referer, id, alle }]
-
-function chiedi(ses, url, { nome = '', referer = null } = {}) {
-  const lista = (chiesti.get(ses) || []).filter((c) => c.id !== null || Date.now() - c.alle < CHIESTO_VALE_MS);
-  lista.push({ url: chiave(url), nome: String(nome || ''), referer, id: null, alle: Date.now() });
-  chiesti.set(ses, lista.slice(-MAX));
-}
-
-function mettiProvenienza(ses, details, intestazioni) {
-  const lista = chiesti.get(ses) || [];
-  let c = lista.find((x) => x.id === details.id);
-  if (!c && details.resourceType !== 'mainFrame' && details.resourceType !== 'subFrame') {
-    c = lista.find((x) => x.id === null && x.url === chiave(details.url) && Date.now() - x.alle < CHIESTO_VALE_MS);
-    if (c) c.id = details.id;
-  }
-  if (!c || !c.referer) return;
-  for (const k of Object.keys(intestazioni)) if (k.toLowerCase() === 'referer') delete intestazioni[k];
-  const r = c.referer(details.url);
-  if (r) intestazioni.Referer = r;
-}
-
-// Il «Salva file» da cui viene uno scaricamento appena cominciato; null se non viene da lì. Vale una volta.
-function chiestoDi(ses, primo) {
-  const lista = chiesti.get(ses) || [];
-  const i = lista.findIndex((c) => c.id !== null && c.url === chiave(primo));
-  return i < 0 ? null : lista.splice(i, 1)[0];
-}
-
 // Da services/cookies.js, l'unico ascolto delle intestazioni in partenza.
 function partita(ses, details, intestazioni) {
   if (!ses || !details || !TIPI.has(details.resourceType) || !/^https?:/i.test(details.url || '')) return;
