@@ -779,14 +779,20 @@ async function rimettiProposta(idProposta) {
   await salva(false);
   return true;
 }
-async function decidi(idProposta, tieni) {
+// `daSola`: lo tiene il guardiano e non l'utente; se nessuno sa dire da dove viene resta all'utente (`soloUtente`).
+// → { ok, scritta, rifiuto, p, w }.
+async function decidi(idProposta, tieni, { testo = '', daSola = false } = {}) {
   const s = await stato(false);
   const i = s.inAttesa.findIndex((p) => p && p.id === idProposta);
   if (i < 0) return { ok: false };
-  const [p] = s.inAttesa.splice(i, 1);
+  const [vecchia] = s.inAttesa.splice(i, 1);
+  const p = testo ? { ...vecchia, testo } : vecchia;
+  inEsame.delete(idProposta);
   if (!tieni) ultimaScartata = { p, i };
   let w = false;
-  if (tieni) {
+  if (tieni && p.mossa && p.mossa !== 'scrivi') {
+    try { w = await require('./ricordiGuardati').applica(p); } catch (e) { s.inAttesa.splice(i, 0, vecchia); throw e; }
+  } else if (tieni) {
     // Tenuta, la riga resta legata al punto del filo da cui è nata, o alle fonti se nessuno l'ha citato (`origine` vuota: decide
     // il testo). Le proposte di prima hanno solo le fonti.
     const senzaPunto = Array.isArray(p.origine) && !p.origine.length;
