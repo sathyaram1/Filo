@@ -78,7 +78,7 @@
         const v = st.valori.get(p.nome);
         if (v) {
           // Fuori dalle virgolette la shell divide il valore in parole. Un nome preso dai file resta il jolly che lo ha dato.
-          r.testo += v.jolly ? v.testo : p.citato ? fraApici(v.testo) || "''" : v.testo.split(/[ \t\n]+/).map(fraApiciColJolly).join(' ');
+          r.testo += v.jolly ? v.testo : p.citato ? fraApici(v.testo) || "''" : divisa(v.testo);
           return;
         }
         r.letto = true;
