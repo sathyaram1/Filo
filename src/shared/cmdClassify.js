@@ -27,6 +27,8 @@
 //     shell di default su Windows è PowerShell, e lì leggere significa scrivere
 //     pipeline. Un solo segmento non riconosciuto, o uno scriptblock che
 //     potrebbe invocare qualcosa, e la pipeline resta 3.
+//   • buttare via l'uscita (`2>/dev/null`) e l'`if … fi` di sh si tolgono prima
+//     di misurare (cmdScarto.js): non cambiano cosa fa il comando.
 //   • background (&), redirezioni (>, >>, <), `${...}`, backtick e newline NON
 //     sono semplici sequenze: il comando non è "interamente riconoscibile" → 3,
 //     sempre. Un falso positivo qui costa solo più attrito (digitare
