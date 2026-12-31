@@ -1,5 +1,5 @@
-// I rossi di una corsa come annotazioni di GitHub (scripts/annotazioni-github.mjs): l'unica parte di una corsa che dalla
-// cloud delle routine si legge (registri e allegati stanno su un archivio che da lì non si raggiunge, #1429).
+// I rossi di una corsa come annotazioni di GitHub (scripts/annotazioni-github.mjs): dalla cloud delle routine si
+// leggono con l'API, senza scorrere il registro (#1429).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
