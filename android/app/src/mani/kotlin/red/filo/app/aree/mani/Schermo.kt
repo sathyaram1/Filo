@@ -52,7 +52,7 @@ internal data class Impronta(val ruolo: Ruolo, val classe: String?, val id: Stri
 }
 
 /** Un elemento con ciò che c'è scritto davvero: serve alle regole, e non esce da [Lettura]. */
-internal class Letto(val grezzo: Grezzo, val ruolo: Ruolo, val nome: String?, val valore: String?, val segreto: Segreto?, val elenco: Letto?, val intorno: String?, val inBarra: Boolean) {
+internal class Letto(val grezzo: Grezzo, val ruolo: Ruolo, val nome: String?, val valore: String?, val segreto: Segreto?, val elenco: Letto?, val intorno: String?, val inBarra: Boolean, val riga: Boolean) {
     val acceso = if (Segno.SPUNTABILE in grezzo.segni) Segno.SPUNTATO in grezzo.segni else null
     lateinit var impronta: Impronta
     lateinit var elemento: Elemento
