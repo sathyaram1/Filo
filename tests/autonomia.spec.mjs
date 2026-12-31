@@ -342,7 +342,7 @@ async function rispostaDiUnAltraChat(app, classeLetta) {
 const ultimaRisposta = (app, testo) => app.evaluate(async (_e, testo) => {
   const c = (await globalThis.SN_FILO_CHATS.list()).find((x) => (x.messages || []).some((m) => m.role === 'user' && m.text === testo));
   const filo = c ? c.messages.filter((m) => m.role === 'filo') : [];
-  return filo.length ? filo[filo.length - 1].classeLetta : null;
+  return filo.length ? globalThis.SN_FILO_CONTESTO.classeDelMessaggio(filo[filo.length - 1]) : null;
 }, testo);
 
 test('la risposta di un\'altra chat nata da una pagina fa chiedere la lezione nella chat nuova, e la sua risposta lo ricorda', async ({ app }) => {
