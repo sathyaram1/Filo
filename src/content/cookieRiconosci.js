@@ -88,11 +88,12 @@
     return false;
   }
 
-  function saysConsent(box, btn) {
-    if (flat(textOf(box)).length > SHAPE_TEXT_MAX || !aboutConsent(box)) return false;
+  function saysCookies(box, btn) {
+    const text = flat(textOf(box));
+    if (text.length > SHAPE_TEXT_MAX || !COOKIE_TEXT.test(text)) return false;
     const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
-      if (!CONSENT_TEXT.test(n.data) || n.parentElement.closest('script, style')) continue;
+      if (!COOKIE_TEXT.test(n.data) || n.parentElement.closest('script, style')) continue;
       if (!looseLink(n) && !inOtherBox(n, box, btn)) return true;
     }
     return false;
