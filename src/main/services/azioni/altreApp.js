@@ -235,11 +235,16 @@ async function gestoInUnaFinestra(action, a, gesto, s, fermo) {
   const fuori = fuoriConfine(s, { applicazione: a.applicazione }, gesto);
   if (fuori) return fuori;
   if (gesto.nome === 'leggi') {
-    const t = await driver().tree(a.idFinestra, { cerca: typeof action.cerca === 'string' ? action.cerca : undefined });
-    if (!t.ok) return no({ manca: t.codice, perche: 'la finestra non si lascia leggere', motivoDriver: t.motivo, ...dovePer(a) });
-    // Il pavimento vale anche per guardare: un gestore di password o un terminale non si leggono.
-    const c = livelloDi(action, gesto, t.finestra, null, []);
-    if (c.livello === 'floor') return pavimento({ ...a, motivo: c.motivo });
+    const cerca = typeof action.cerca === 'string' && action.cerca.trim() ? action.cerca : undefined;
+    const t = await driver().tree(a.idFinestra, { cerca });
+    // Filtrato con `cerca` l'albero può non avere la barra dell'indirizzo: in un browser si guarda anche quello intero (#3783).
+    const intero = t.ok && cerca && U.eBrowser(t.finestra) ? await driver().tree(a.idFinestra) : t;
+    for (const x of [t, intero]) {
+      if (!x.ok) return no({ manca: x.codice, perche: 'la finestra non si lascia leggere', motivoDriver: x.motivo, ...dovePer(a) });
+      // Il pavimento vale anche per guardare: un gestore di password o un terminale non si leggono.
+      const c = livelloDi(action, gesto, x.finestra, null, x.nodi);
+      if (c.livello === 'floor') return pavimento({ ...a, motivo: c.motivo });
+    }
     const albero = U.alberoInTesto(t.nodi);
     await ricordaConcessa(a);
     return {
