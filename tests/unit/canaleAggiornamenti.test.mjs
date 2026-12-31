@@ -205,14 +205,16 @@ test('passare al veloce richiede subito: la versione nuova arriva senza riavviar
 test('le novità: chi arriva alla minor dallo stabile legge insieme le righe di tutte le patch che ha saltato', () => {
   require(join(ROOT, 'src', 'shared', 'patchNotes.js'));
   const PN = globalThis.SN_PATCH_NOTES;
-  const da = '0.2.230';
+  const [a, b] = PN.NOTES[0].version.split('.').map(Number);
+  const [minor, dopo] = [`${a}.${b + 1}.0`, `${a}.${b + 2}.0`];
+  const da = PN.NOTES[8].version;
   const attese = PN.NOTES.filter((n) => PN.cmpVersion(n.version, da) > 0)
-    .flatMap((n) => [...(n.features || []), ...(n.fixes || [])]);
-  assert.ok(attese.length > 10, 'la prova guarda davvero più versioni');
-  const righe = PN.recap(da, '0.3.0', PN.fotografia(da)).flatMap((n) => [...n.features, ...n.fixes]);
+    .flatMap((n) => [...(n.features || []), ...(n.fixes || [])]).map(PN.testo);
+  assert.ok(attese.length > 5, 'la prova guarda davvero più versioni');
+  const righe = PN.recap(da, minor, PN.fotografia(da)).flatMap((n) => [...n.features, ...n.fixes]);
   assert.deepEqual(new Set(righe), new Set(attese));
   // La minor successiva, dalla fotografia della prima: solo il nuovo della settimana.
-  assert.deepEqual(PN.recap('0.3.0', '0.4.0', PN.fotografia('0.3.0')), []);
+  assert.deepEqual(PN.recap(minor, dopo, PN.fotografia(minor)), []);
 });
 
 // ── a mano: il sito dà l'ultima uscita, sullo stabile si porta alla pagina della minor ─────────────────────────────
