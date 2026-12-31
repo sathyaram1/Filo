@@ -249,7 +249,7 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
     return ok();
   };
   // La prova alla fine la toglie: conta com'era allora.
-  return { adb, get app() { return app ?? tolta; } };
+  return { adb, get app() { return app ?? tolta; }, get posti() { return posti; }, get inRete() { return rete === Infinity; } };
 }
 const FILE = {
   prima: { versione: 6, firma: 'una', siApre: true },
