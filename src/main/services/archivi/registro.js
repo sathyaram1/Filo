@@ -129,10 +129,16 @@ async function copiaUna(v, percorso, nome, scrivi) {
   }
   const a = path.join(nuovaCopia(v), nome);
   const fatta = scrivi(a).then(() => a);
-  rifatte.set(k, { segno, fatta });
+  rifatte.set(k, { segno, fatta, da: percorso, a });
   return fatta;
 }
 const eCopia = (percorso) => require('../dentroCartella').dentro(cartellaCopie(), percorso, { stretto: true });
+/** Il file dell'utente da cui viene una copia: l'archivio che lo contiene, o il file col nome sbagliato. '' se non si sa più. */
+function originaleDi(copia) {
+  for (const v of voci.values()) if (v.copie && [...v.copie.values()].includes(copia)) return radice(v).percorso;
+  for (const x of rifatte.values()) if (x.a === copia) return eCopia(x.da) ? originaleDi(x.da) : x.da;
+  return '';
+}
 
 // Ciò che esce da un archivio con password sul disco è in chiaro: resta finché quell'archivio è aperto in una scheda, e
 // comunque non oltre l'uscita di Filo. Il numero del processo nel nome dice, all'avvio, quali sono di un Filo caduto.
