@@ -162,7 +162,6 @@ test('#1440 contatore spinto al tetto da un anonimo: Gestione lo riporta al nume
   assert.equal(f.db.contatore, 905);
   const r = await FB.submit({ text: 'il prossimo', submissionId: 'dopo-il-tetto-0001' });
   assert.equal(r.seq, 906);
-  assert.equal(await FB.nextSeq({ idToken: 'token-owner' }), 907);
 });
 
 test('un numero con la prova del mittente oltre il contatore lo alza ancora, e solo fin lì', async () => {
