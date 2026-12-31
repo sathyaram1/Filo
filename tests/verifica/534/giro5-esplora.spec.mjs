@@ -43,7 +43,7 @@ for (const livello of ['default', 'automatico']) {
     const guarda = async () => (await esegui(app, { type: 'ELEMENTI_PAGINA' })).output?.testo || '';
     const premi = async (nome) => {
       const t = await guarda();
-      const n = Number((new RegExp(`\\[(\\d+)[^\\]]*\\] ?${nome}`).exec(t) || [])[1]);
+      const n = Number((new RegExp(`\\[(\\d+)[^\\]]*\\] ?${nome}(?![a-z])`).exec(t) || [])[1]);
       console.log(livello, nome, n, qui);
       if (!n) { console.log(t); return null; }
       const r = await esegui(app, { type: 'CLICCA', elemento: n });
