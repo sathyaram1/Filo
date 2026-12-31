@@ -606,9 +606,9 @@ function paginaGuidata() {
     quiete, segnaliAutori,
     posta: {
       stato, righe, apriRiga, espandi, conversazione, vaiA, cerca, inviaRicerca,
-      apriScrivi, apriRisposta, compila, letturaBozza, bozzaAperta: () => {
-        const f = bozzaAperta();
-        return f ? { a: !!f.a, oggetto: !!f.oggetto, corpo: !!f.corpo, dialogo: f.radice.getAttribute('role') === 'dialog' } : null;
+      apriScrivi, apriRisposta, compila, letturaBozza, bozzaAperta: (genere) => {
+        const f = bozzaAperta(genere);
+        return f ? { a: !!f.a, dialogo: f.dialogo } : null;
       },
     },
   };
