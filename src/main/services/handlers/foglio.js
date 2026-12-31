@@ -20,9 +20,7 @@ module.exports = function registra(on) {
   on(MSG.FOGLIO_STATO, da((msg, win) => Fogli.stato(msg.id, Fogli.ambitoDi(win))));
   on(MSG.FOGLIO_TIENI_VISTA, da((msg, win) => Fogli.tieniVista(msg.id, msg.vista, Fogli.ambitoDi(win))));
   on(MSG.FOGLIO_COL_PROGRAMMA, conVoce(async (v) => {
-    let errore = '';
-    try { errore = await require('electron').shell.openPath(v.percorso); } catch (_) { errore = 'no'; }
-    const r = errore ? { ok: false, motivo: 'programma' } : { ok: true };
+    const r = await require('../archivi/colProgramma').apri(v.percorso, 'Su questo computer non c\'è un programma che apre questo file.');
     if (!v.ambito) { try { require('../accaduti').fileAperto({ percorso: v.percorso }, r); } catch (_) {} }
     return r;
   }));
