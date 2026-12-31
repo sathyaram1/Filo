@@ -135,7 +135,7 @@ async function proposta({ id, proposta: quale, si, confermato = false }, sender)
     await Archivio.aggiorna(id, { proposte });
     if (si) await Archivio.cambiaStato((s) => ({ classi: N().registra(s.classi, vivo.avviso.classe, 'seguita') }));
     if (!proposte.some((x) => x.stato === 'attesa')) await segna({ ...vivo, proposte }, si ? 'aperto' : 'chiuso');
-    return { ok: true };
+    return { ok: true, detto };
   } finally { rispondendo.delete(quale); }
 }
 
