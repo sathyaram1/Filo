@@ -374,19 +374,7 @@ const vaiA = (app, dove = 'filo://newtab') => app.evaluate(({ BrowserWindow }, u
   }
 }, dove);
 // Il computer che impiega `ms` a dire chi suona, e quante letture ha cominciato e finito.
-const rallenta = (app, ms) => app.evaluate((_, n) => {
-  const veri = globalThis.__audio;
-  globalThis.__letture = { cominciate: 0, finite: 0 };
-  Object.defineProperty(globalThis, '__audio', { configurable: true, value: veri });
-  const c = globalThis.SN_COMANDI_SISTEMA._perProve.computer();
-  const era = c.audioElenco;
-  c.audioElenco = async (...a) => {
-    globalThis.__letture.cominciate += 1;
-    await new Promise((r) => setTimeout(r, n));
-    globalThis.__letture.finite += 1;
-    return era(...a);
-  };
-}, ms);
+const rallenta = (app, ms) => app.evaluate((_, n) => { globalThis.__letture = { ms: n, cominciate: 0, finite: 0 }; }, ms);
 const letture = (app) => app.evaluate(() => globalThis.__letture);
 const barra = (page, id) => riga(page, id).locator('.dash-vol-livello > span').evaluate((n) => Number((n.style.transform.match(/scaleX\(([\d.]+)\)/) || [])[1] || 0));
 
