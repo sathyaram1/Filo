@@ -166,6 +166,7 @@
           if (a.negated ? !hit : hit) return;
           if (retries-- <= 0 || ctx.stopped) return;
           await wait(every);
+          await styled(a);
         }
       }
       case 'foreach': {
