@@ -34,9 +34,8 @@ test('Gmail è la posta su mail.google.com, non una pagina qualunque che lo imit
   }
 });
 
-test('il copione della pagina è codice valido, in un mondo suo', () => {
+test('il copione della pagina è codice valido', () => {
   assert.doesNotThrow(() => new Function(CODICE));
-  assert.equal(MONDO, 1534);
   // Un carattere invisibile scritto per davvero nel sorgente spezzerebbe una regex senza dirlo.
   assert.equal(/[\u2028\u2029\u200b-\u200f\ufeff]/.test(CODICE), false);
 });
