@@ -626,7 +626,8 @@
     // Dopo un no il bottone torna come in diretta: chi ci ripensa non deve richiederlo a Filo (#1685.2).
     const rifiutata = soloNo(v) ? { _rifiutata: true } : {};
     if (siRisponde(v) && v.azione && v.conferma) {
-      if (SENZA_ELENCO_NON_AGISCE[type] && !Array.isArray(v.azione[SENZA_ELENCO_NON_AGISCE[type]])) return null;
+      const visto = v.azione[SENZA_ELENCO_NON_AGISCE[type]];
+      if (SENZA_ELENCO_NON_AGISCE[type] && !Array.isArray(visto) && !(type === 'ESEGUI_COMANDO' && visto && typeof visto === 'string')) return null;
       return {
         ...v.azione, type, _executed: false, ...rifiutata,
         _confirm: {
