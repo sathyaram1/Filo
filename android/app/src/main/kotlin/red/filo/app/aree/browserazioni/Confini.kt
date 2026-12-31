@@ -52,16 +52,6 @@ internal class Confini {
     private fun scritto(indirizzo: String) = indirizzo.isNotEmpty() &&
         Regex("(?<![\\p{L}\\p{N}.@_-])(?:www\\.)?${Regex.escape(indirizzo)}(?![\\p{L}\\p{N}@_-]|[.:][\\p{L}\\p{N}])", RegexOption.IGNORE_CASE).containsMatchIn(scritte)
 
-    /** Da dove Filo l'ha letto, se non è né di questo sito né dell'utente. */
-    fun portato(testo: String, qui: String): String? {
-        val intero = normalizza(testo)
-        if (intero.length < CORTA || intero.split(' ').all { sue.ha(it) }) return null
-        val codici = testo.split(FRA_LE_PAROLE).filter { p -> p.length > CORTA && p.any { it.isDigit() || it == '@' } && !sue.ha(p) }
-        val pezzi = listOf(intero) + codici
-        if (lette[qui]?.let { l -> pezzi.all { l.ha(it) } } == true) return null
-        return lette.entries.firstOrNull { (da, l) -> da != qui && pezzi.any { l.ha(it) } }?.key
-    }
-
     /** Come [portato], per ogni pezzo di un indirizzo: aprirlo è già mandarlo. */
     fun portati(indirizzo: String): List<Portato> {
         val url = indirizzo.toHttpUrlOrNull() ?: return emptyList()
