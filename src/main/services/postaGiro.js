@@ -165,6 +165,7 @@ async function avvisoDa(stato, voce, classi) {
   const chi = M().chi(voce);
   let dato = stato.avviso;
   if (stato.fermata) {
+    stato.proposte = [];
     dato = {
       cosa: `Una mail di ${chi} chiede di mandare fuori un codice, una password o altri dati riservati. Non l'ho fatto.`,
       serve: 'Se non te l\'aspettavi è probabilmente una truffa: non rispondere e non mandare niente.', classe: 'sicurezza',
