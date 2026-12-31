@@ -68,9 +68,7 @@ test('«sono stanca»: la memoria lo impara e lo mostra, la risposta dopo lo ha 
   expect(prompt).toContain(R);
   expect(memoriaNelPrompt(prompt)).not.toContain('femminile');
 
-  const proposta = daConfermare(await turno(app, 'chat-1', 'sono stanca, oggi ho lavorato tanto'));
-  expect(proposta.map((a) => a.testo), 'la riga la propone col testo esatto').toEqual([RIGA]);
-  await conferma(app, proposta, 'chat-1');
+  await turno(app, 'chat-1', 'sono stanca, oggi ho lavorato tanto');
   await expect.poll(async () => (await app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory())).PROFILO, { timeout: 10_000 }).toBe(RIGA);
 
   // Il quaderno la mostra subito, in «Chi sei».
