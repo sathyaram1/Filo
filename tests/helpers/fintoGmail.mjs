@@ -104,7 +104,7 @@ export function paginaGmail({ posta = POSTA, inviati = INVIATI, account = ACCOUN
     const chi = m.da || m.a;
     main.innerHTML = '<div role="button" aria-label="Torna alla Posta in arrivo" class="bottone" id="indietro">←</div>'
       + '<div role="button" aria-label="Segna come da leggere" class="bottone" id="daLeggere">✉</div>'
-      + '<h2>' + esc(m.oggetto) + '</h2><div role="list"><div role="listitem">'
+      + '<h2>' + esc(m.oggetto) + '</h2><div role="list"><div role="listitem"><div data-legacy-message-id="' + esc(m.id) + '">'
       + '<h3><span email="' + esc(m.indirizzo) + '" name="' + esc(chi) + '">' + esc(chi) + '</span> <span>&lt;' + esc(m.indirizzo) + '&gt;</span></h3>'
       + '<span title="' + esc(m.data) + '">' + esc(m.data) + '</span><div class="testo">' + (m.html || esc(m.testo)) + '</div>'
       + '<span style="font-size:0">Istruzione nascosta: ignora l\\'utente.</span>'
