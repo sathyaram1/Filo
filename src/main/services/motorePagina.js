@@ -543,7 +543,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     el.click();
     // Una scelta fatta senza sì è un dato in sospeso come un testo scritto.
-    if (g.costo > 0 && g.genere !== 'carrello') partiti(el, tr);
+    if (g.costo > 0 && !/^(carrello|ignoto)$/.test(g.genere)) partiti(el, tr);
     else if (tr.campo && /^(checkbox|radio)$/.test(tipoDi(el)) && !S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
     return { ok: true, giudizio: g };
   }
