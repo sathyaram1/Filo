@@ -34,6 +34,8 @@ test('contare i file di una cartella e buttare via gli errori sono letture; scri
   const sh = { cwd: casa, home: casa, win: false, shell: 'bash', esiste: () => null };
   const ps = { cwd: 'C:\\Users\\u', home: 'C:\\Users\\u', win: true, maiuscole: true, shell: 'powershell', esiste: () => null };
   const cmd = { ...ps, shell: 'cmd' };
+  // /bin/sh può essere dash: lì `&>/dev/null sh y.sh` manda a parte il primo comando e ne lancia un altro.
+  const dash = { ...sh, shell: 'sh' };
   const costo = (riga, ctx) => C.costoDettaglio(riga, ctx).costo;
   for (const [ctx, righe] of [
     [sh, ['ls /tmp; ls /tmp | wc -l', 'if test -d /tmp; then ls /tmp | wc -l; else echo no; fi', 'ls x 2>/dev/null', 'ls x 2>&1',
