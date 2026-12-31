@@ -199,7 +199,7 @@ test('un messaggio forgiato non rimette fuori dalla cartella personale, e un fil
     const esegui = (a, opzioni = {}) => app.evaluate((_e, [x, o]) => globalThis.SN_EXECUTE_FILO_ACTION(x, o), [a, opzioni]);
     const copia = { type: 'ESEGUI_COMANDO', comando: `cp "${join(dir, 'bozza.txt')}" "${file}"` };
     expect((await esegui(copia)).needsConfirm).toBeTruthy();
-    const c = await esegui({ ...copia, _cwd: '~' }, { confirmed: true });
+    const c = await esegui({ ...copia, _cwd: '~' }, { confirmed: true, sender: { url: 'filo://newtab/' } });
     expect(c.executed, JSON.stringify(c)).toBe(true);
     expect(c.output.cestinati,'il comando ha passato dal cestino il file che copriva').toEqual([file]);
     const rimesso = await esegui({ type: 'RIMETTI_FILE' });
