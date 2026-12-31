@@ -11,6 +11,7 @@ function buildSource() {
   'use strict';
   try {
     ${PULISCI}
+    ${ALTROVE}
     var FP = Function.prototype, prev = FP.toString, originali = new WeakMap();
     // Prese adesso: un apply o un get riscritti dalla pagina vedrebbero ogni toString (#1439).
     var R = Reflect.apply, oGetW = WeakMap.prototype.get, oSetW = WeakMap.prototype.set;
