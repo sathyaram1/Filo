@@ -463,7 +463,8 @@ async function azionePannelloApp(action, { sender }) {
 
 async function azioneCartaHome(action, { sender, chatId }) {
   const op = String(action.operazione ?? action.op ?? '').trim().toLowerCase();
-  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina' }[op];
+  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina', riprendi: 'riprendi' }[op];
+  const tutta = tipo === 'ripristina' || tipo === 'riprendi';
   if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   const CH = globalThis.SN_CARTE_HOME;
   // Le parole del verso sono una tabella sola per la griglia, le carte di destra e quelle di sinistra.
