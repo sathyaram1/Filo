@@ -123,7 +123,8 @@
     const riga = rigaDi(id);
     if (!riga) return;
     const tasti = riga.querySelector('.sc-tasti');
-    const attesa = () => { delete tasti.dataset.etichetta; di.creaAttesa(tasti); };
+    // Vuota, non tolta: senza, il fumetto del tasto comparirebbe in ascolto, sopra il motivo di un rifiuto.
+    const attesa = () => { tasti.dataset.etichetta = ''; di.creaAttesa(tasti); };
     const reg = C.registratore({
       id, mappa: () => salvate,
       cambia: (t) => { spiega(riga, ''); delete tasti.dataset.etichetta; tasti.textContent = t; },
