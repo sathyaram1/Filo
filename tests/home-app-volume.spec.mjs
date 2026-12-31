@@ -521,11 +521,10 @@ test('#2406.2 il microfono si spegne chiudendo l\'app con Esc, con la X, aprendo
   await expect.poll(() => aperti(page)).toBe(1);
   await rallenta(app, 700);
   await expect.poll(async () => { const l = await letture(app); return l.cominciate - l.finite; }, { timeout: 8_000, intervals: [30] }).toBe(1);
-  await vaiA(app, testServer.origin);
-  await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('hidden');
+  await inVista(page, false);
   await page.waitForTimeout(1500);
   expect(await aperti(page), 'finita la lettura, dietro un\'altra scheda').toBe(0);
-  await vaiA(app);
+  await inVista(page, true);
   await expect.poll(() => aperti(page), { timeout: 8_000 }).toBe(1);
 });
 
