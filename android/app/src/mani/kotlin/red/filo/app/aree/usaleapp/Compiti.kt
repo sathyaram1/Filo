@@ -121,31 +121,11 @@ internal class Compiti(
 
     // ---- Se Android chiude Filo
 
-    private fun segna(c: CompitoApp) {
-        val r = c.richiesta
-        servizi.impostazioni.scrivi(
-            UsaLeApp.IN_CORSO,
-            UsaApp.inJson(r).put("nome", c.nome).put("fatti", JSONArray(ComeAndata(c.fatti).frasi)).put("sta", c.staPer).toString(),
-        )
-    }
+    private fun segna(c: CompitoApp) = seSiChiude.segna(c, c.nome, ComeAndata(c.fatti).frasi, c.staPer, UsaApp.inJson(c.richiesta))
 
-    suspend fun raccontaLUltimo() {
-        val scritto = servizi.impostazioni.leggi(UsaLeApp.IN_CORSO).ifEmpty { return }
-        servizi.impostazioni.scrivi(UsaLeApp.IN_CORSO, "")
-        val era = runCatching { JSONObject(scritto) }.getOrNull() ?: return
-        val r = UsaApp.daJson(era) ?: return
-        val fatti = era.optJSONArray("fatti")?.let { f -> (0 until f.length()).map { f.getString(it) } }.orEmpty()
-        val sta = era.optString("sta")
-        val testo = listOfNotNull(
-            "Filo si è chiuso mentre usavo ${era.optString("nome")}",
-            if (fatti.isEmpty()) null else "Prima ho ${fatti.joinToString("; ")}",
-            if (sta.isEmpty()) null else "Stavo toccando $sta, e non so se è partito: controlla lì",
-            if (fatti.isEmpty() && sta.isEmpty()) "Non avevo ancora mandato, comprato o salvato niente" else null,
-        ).joinToString(". ")
-        val apri = UsaApp.apri(r.app)
-        // Ricominciare rifarebbe ciò che forse è già partito.
-        val ancora = Seguito("Continua", UsaApp.NOME, UsaApp.inJson(r).toString(), resta = true).takeIf { fatti.isEmpty() && sta.isEmpty() }
-        servizi.filo.aggiungi(CosaNelFilo.Azione(testo, tocco = apri, seguiti = listOfNotNull(ancora, apri), haLetto = true))
+    suspend fun raccontaLUltimo() = seSiChiude.racconta("usavo", "toccando", "Non avevo ancora mandato, comprato o salvato niente") { era, daCapo ->
+        val r = UsaApp.daJson(era)
+        listOfNotNull(r?.let(UsaApp::continua).takeIf { daCapo }, r?.let { UsaApp.apri(it.app) })
     }
 
     private companion object {
