@@ -53,7 +53,7 @@ test('senza account: passa dalla funzione, senza prova, e il database non si toc
   } finally { f.restore(); }
 });
 
-test('col token admin: create autenticata con senderProof admin; il token va solo al contatore e alla create', async () => {
+test('col token admin: create autenticata con senderProof admin, e nient’altro: il numero lo dà il server (#4489)', async () => {
   const f = rete();
   try {
     const r = await FB.submit({ text: 'ciao', clientId: 'local:claude' }, { idToken: 'tok-admin' });
