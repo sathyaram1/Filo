@@ -283,6 +283,21 @@ describe('la prova d\'aggiornamento', () => {
     await provaSu(telefono({ ...FILE, prima: { ...FILE.prima, vecchia: true }, nuova: { ...FILE.nuova, vecchia: false } }));
   });
 
+  // #4444: la rete si stacca un attimo dopo il comando, e Filo aperto in quell'attimo prendeva un posto vero a ogni corsa.
+  test('non chiede mai un posto vero, neanche se la rete tarda a spegnersi, non si spegne o la prova è rossa', async () => {
+    for (const [opzioni, file, rossa] of [
+      [{}, FILE, null],
+      [{ reteViva: 1e6 }, FILE, /rete del telefono non si spegne/],
+      [{}, { ...FILE, nuova: { ...FILE.nuova, siApre: false } }, /si apre e si chiude/],
+      [{ senzaNota: true }, FILE, /nel filo non c'è scritto/],
+    ]) {
+      const t = telefono(file, opzioni);
+      if (rossa) await assert.rejects(provaSu(t), rossa); else await provaSu(t);
+      assert.equal(t.posti, 0, String(rossa));
+      assert.ok(t.inRete, 'alla fine la rete è di nuovo accesa');
+    }
+  });
+
   test('non tocca un telefono vero: disinstallerebbe l\'app di chi lo usa', async () => {
     for (const t of [telefono(FILE, { nome: 'ZY22G' }), telefono(FILE, { altri: 'ZY22G\tdevice\n' })]) {
       t.adb = ((vero) => (a) => { assert.equal(a[0], 'devices', 'ha già toccato il telefono'); return vero(a); })(t.adb);
