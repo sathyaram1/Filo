@@ -162,7 +162,7 @@ export function testoRilascioFermo({ tag, oreDallUltima, commitDopoTag, verde, c
     'I rossi di una corsa stanno nelle annotazioni dei suoi lavori, che dalla cloud si leggono con l\'API (gh api repos/<repo>/actions/runs/<corsa>/jobs, poi gh api repos/<repo>/check-runs/<id del lavoro>/annotations); il registro intero di un lavoro lo stampa gh api repos/<repo>/actions/jobs/<id del lavoro>/logs. Gli allegati dalla cloud non si scaricano.',
   );
   if (esecuzione) righe.push('', `Registro di questa esecuzione: ${esecuzione}`);
-  return { titolo: `Pubblicazione ferma${tag ? ` alla ${tag}` : ''} da ${giorni} giorni: nessun commit di main con le prove importanti verdi`, testo: righe.join('\n') };
+  return { titolo: `Pubblicazione ferma${tag ? ` alla ${tag}` : ''} da ${giorni} giorni: ${erroreApi ? 'le corse delle prove importanti non si sono lette' : 'nessun commit di main con le prove importanti verdi'}`, testo: righe.join('\n') };
 }
 
 /** Titolo e testo del feedback quando un verde c'è ma la pubblicazione non lo fa uscire. PURA. */
