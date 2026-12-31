@@ -35,6 +35,8 @@
     // La corsia veloce: le domande chiuse pesano più del messaggio, e un modello di decisione non scrive. Fra 3.100 e
     // 3.900 token sul banco (patterns/il-ricordo-si-stacca-dal-rumore.md).
     decisione: { prompt: 3800, completion: 0 },
+    // Il guardiano: le sue istruzioni più la conversazione, e poche righe di ragionamento.
+    guardiano: { prompt: 2600, completion: 250 },
   });
 
   const U = (s, p) => ({ s, p });
