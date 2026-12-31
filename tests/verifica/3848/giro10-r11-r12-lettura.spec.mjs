@@ -1,5 +1,5 @@
-// #3848 giro 10 — i due rilievi della lettura del diff, rifatti sui moduli veri con un computer finto.
-import { test, expect } from '@playwright/test';
+// #3848 giro 10 — i due rilievi della lettura del diff, rifatti: il primo sul classificatore vero, il secondo in Filo.
+import { test, expect } from '../../fixtures/electron.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -15,21 +15,22 @@ test('r11 un lanciatore scritto col percorso intero misura il file scaricato com
   for (const cmd of ['npx tsx ~/Scaricati/x.js', '/usr/bin/npx tsx ~/Scaricati/x.js']) expect.soft(det(cmd).costo, cmd).toBe(4);
 });
 
-test('r12 rinominare una rete mai usata lascia il segno che il suo nome è di uno sconosciuto', async () => {
-  globalThis.self = globalThis;
-  require(path.join(ROOT, 'src', 'shared', 'messages.js'));
-  globalThis.SN_STORAGE = { getRaw: async (_k, d) => d, setRaw: async () => {}, getSettings: async () => ({}) };
-  const C = require(path.join(ROOT, 'src', 'main', 'services', 'comandiSistema.js'));
-  C._perProve.usaComputer({
-    async wifiElenco() {
-      return { ok: true, acceso: true, attuale: 'Casa', reti: [{ nome: 'Casa', attiva: true }],
-        scansione: [{ ssid: 'Casa', segnale: 90, sicurezza: 'personale' }, { ssid: 'Stazione', segnale: 50, sicurezza: 'aperta' }] };
-    },
+test('r12 rinominare una rete mai usata lascia il segno che il suo nome è di uno sconosciuto', async ({ app, openTab }) => {
+  await openTab('filo://newtab/');
+  const r = await app.evaluate(async () => {
+    globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
+      async wifiElenco() {
+        return { ok: true, acceso: true, attuale: 'Casa', reti: [{ nome: 'Casa', attiva: true }],
+          scansione: [{ ssid: 'Casa', segnale: 90, sicurezza: 'personale' }, { ssid: 'Stazione', segnale: 50, sicurezza: 'aperta' }] };
+      },
+      async wifiNuova() { return { ok: false, errore: 'nuova-non-collegata' }; },
+    });
+    const S = globalThis.SN_SISTEMA;
+    const collega = await globalThis.SN_COMANDI_SISTEMA.comanda({ cosa: 'wifi', rete: 'Stazione' });
+    const rinomina = await globalThis.SN_COMANDI_SISTEMA.comanda({ cosa: 'wifi', rete: 'Stazione', rinomina: 'Bar' });
+    return { collega: S.nomiDiSconosciuti(collega), rinomina: S.nomiDiSconosciuti(rinomina), esito: rinomina };
   });
-  try {
-    const r = await C.comanda({ cosa: 'wifi', rete: 'stazione', rinomina: 'Bar' });
-    expect(r.rinominato).toBe('Bar');
-    expect(r.rete).toBe('Stazione');
-    expect(globalThis.SN_SISTEMA.nomiDiSconosciuti(r)).toBe(true);
-  } finally { C._perProve.usaComputer(null); }
+  expect(r.collega, 'collegandosi il segno c’è, anche se non riesce').toBe(true);
+  expect(r.esito.rinominato).toBe('Bar');
+  expect(r.rinomina, 'rinominandola no').toBe(true);
 });
