@@ -4,9 +4,9 @@ import { test, expect } from './fixtures/electron.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const legge = (nome) => readFileSync(fileURLToPath(new URL(`../android/app/src/main/assets/browserazioni/${nome}`, import.meta.url)), 'utf8');
+const legge = (nome) => readFileSync(fileURLToPath(new URL(`../android/app/src/main/assets/${nome}`, import.meta.url)), 'utf8');
 // La chiusura è quella di NellaPagina.kt.
-const NELLA_PAGINA = `(function(){const globalThis={};\n${legge('motore.js')}\n${legge('nella_pagina.js')}\nwindow._filo=(c)=>esegui(c)})()`;
+const NELLA_PAGINA = `(function(){const globalThis={};\nconst NOMI_CHE_SPOSTANO=${legge('lavoro/nomi_che_spostano.json')};\n${legge('browserazioni/motore.js')}\n${legge('browserazioni/nella_pagina.js')}\nwindow._filo=(c)=>esegui(c)})()`;
 
 const tasto = (scritta) => `<button onclick="window.premuto=true">${scritta}</button>`;
 const conto = (scritta) => `<h1>Il tuo conto</h1>${tasto(scritta)}`;
