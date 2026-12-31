@@ -452,6 +452,7 @@ export function righeStato(st) {
     ...righeFusioni(s.fusioni),
     ...righeTre(s.priorita3),
     rigaFermiStato(s.fermiOwner),
+    ...righeCompitiFermi(s.compitiFermi),
     ...rigaSenzaPriorita(s.senzaPriorita),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
     `Parallelismo: N ${s.parallelismo ?? 'non scritto'}, vale ${s.parallelismoEffettivo ?? '?'} sotto il freno dell'owner (${s.freno ?? '?'}).`,
