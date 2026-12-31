@@ -144,7 +144,9 @@ function trovaMicrofono(chiesto, elenco) {
   const resto = parole.filter((w) => !MICROFONO.test(w));
   const detto = resto.filter((w) => !CONTORNO.has(w));
   if (!detto.length) return cercaFra(chiesto, elenco, () => false);
-  const diCuffie = detto.some((w) => DELLE_CUFFIE.test(w));
+  const senzaFili = fraISenzaFili(parole, elenco, (x) => x.bluetooth);
+  if (senzaFili) return senzaFili;
+  const diCuffie = tipiDi(detto).includes('cuffie');
   const r = cercaFra(resto.join(' '), elenco, (x) => diCuffie && (x.bluetooth || ['cuffie', 'inEar'].includes(x.icona)));
   if (r.d || r.candidati) return r;
   // Un microfono che si chiama solo «Microfono» va bene a chi nomina il computer, non a chi nomina altro.
