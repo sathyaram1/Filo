@@ -110,6 +110,16 @@
     return pezzi.sort((a, b) => a.length - b.length)[0] || '';
   }
 
+  // Altri siti molto usati, per chi non li ha ancora aperti in Filo. Fuori da SN_SITI_COMUNI, che il modello paga a ogni richiesta.
+  const ALTRI = Object.freeze([
+    ['Claude', 'https://claude.ai/'], ['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/'],
+    ['Discord', 'https://discord.com/app'], ['Telegram', 'https://web.telegram.org/'], ['Twitch', 'https://www.twitch.tv/'],
+    ['TikTok', 'https://www.tiktok.com/'], ['Pinterest', 'https://www.pinterest.it/'], ['Prime Video', 'https://www.primevideo.com/'],
+    ['RaiPlay', 'https://www.raiplay.it/'], ['PayPal', 'https://www.paypal.com/it/'], ['Vinted', 'https://www.vinted.it/'],
+    ['Google Traduttore', 'https://translate.google.com/'], ['Google Foto', 'https://photos.google.com/'],
+    ['Microsoft Teams', 'https://teams.microsoft.com/'], ['Dropbox', 'https://www.dropbox.com/'], ['Canva', 'https://www.canva.com/'],
+  ].map(([nome, home]) => Object.freeze({ nome, home })));
+
   const PAGINE_MAX = 20000;
   const GIORNO = 24 * 60 * 60 * 1000;
   // app: [{ nome, url }] della home; pagine: [{ url, titolo, ts }] visitate; schede: [{ url, titolo }]; comuni: SN_SITI_COMUNI.SITI.
