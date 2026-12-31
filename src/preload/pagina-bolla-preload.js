@@ -84,12 +84,13 @@ function altezza() {
   if (!alti.length) return misura();
   if (!cambiata) return detta;
   cambiata = false;
-  const dove = [...scorsi].filter((el) => el.isConnected && el.scrollTop).map((el) => [el, el.scrollTop]);
-  const stili = alti.map((el) => [el, el.getAttribute('style')]);
-  const SENZA = 'transition:none!important;';
-  for (const [el, s] of stili) el.style.cssText = `${s || ''};${SENZA}height:auto!important;min-height:0!important`;
+  for (const el of scorsi) if (!el.isConnected) scorsi.delete(el);
+  const dove = [...scorsi].map((el) => [el, el.scrollTop]);
+  // Un'altezza animata si leggerebbe a metà strada; un'altra animazione in corso (un colore) non si tocca.
+  const stili = alti.map((el) => [el, el.getAttribute('style'), /all|height/.test(getComputedStyle(el).transitionProperty) ? 'transition:none!important;' : '']);
+  for (const [el, s, ferma] of stili) el.style.cssText = `${s || ''};${ferma}height:auto!important;min-height:0!important`;
   const h = misura();
-  for (const [el, s] of stili) el.style.cssText = `${s || ''};${SENZA}`;
+  for (const [el, s, ferma] of stili) el.style.cssText = `${s || ''};${ferma}`;
   document.body.getBoundingClientRect();
   for (const [el, s] of stili) { if (s == null) el.removeAttribute('style'); else el.setAttribute('style', s); }
   for (const [el, y] of dove) el.scrollTop = y;
