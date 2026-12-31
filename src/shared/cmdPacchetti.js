@@ -112,7 +112,7 @@
   const CARTELLA_PRIMA = { yarn: ['--cwd'], pnpm: ['-C', '--dir', '--prefix'], bun: ['--cwd'], uv: ['--directory', '--project'], poetry: ['-C', '--directory', '--project'] };
   // La cartella in cui un gestore lavora, se il comando la dice con un'opzione, ovunque sia scritta; '' altrimenti.
   function cartellaDelGestore(parole) {
-    const prog = String(parole[0] || '').toLowerCase().replace(/\.(?:exe|cmd|bat|ps1)$/, '');
+    const prog = P.nomeProgramma(parole[0]);
     let cartella = '';
     if (!CATALOGO[prog]) return cartella;
     for (let i = 1; i < parole.length && parole[i] !== '--'; i++) {
