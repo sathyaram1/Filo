@@ -84,6 +84,14 @@
     // { scritta, pezzi }: `scritta` è la parola com'è nella riga, con SEGNAPOSTO al posto di ciò che si sa solo eseguendolo.
     // Ogni pezzo è un testo, una variabile o una sostituzione, e dice se sta fra virgolette.
     parola() {
+      const daQui = this.i;
+      const p = this.parolaIntera();
+      // Fra `<<FINE` e il suo testo un a capo dentro una parola sposterebbe dove il documento comincia.
+      if (this.documenti.length && this.s.slice(daQui, this.i).includes('\n')) no();
+      return p;
+    }
+
+    parolaIntera() {
       const p = { scritta: '', pezzi: [] };
       const testo = (v, citato, scritta) => { p.pezzi.push({ tipo: 'testo', v, citato }); p.scritta += scritta; };
       while (this.i < this.s.length) {
