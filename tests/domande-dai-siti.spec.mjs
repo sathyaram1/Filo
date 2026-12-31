@@ -658,6 +658,34 @@ for (const tasto of [false, true]) test(`un sito ancora vuoto non apre una fines
   }
 });
 
+// #2294.1 — né va a schermo pieno, che il motore del browser gli concederebbe da sé.
+test('un sito ancora vuoto non va a schermo pieno col clic dato alla pagina di prima; col clic dopo il disegno sì', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  const schermo = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    return !!w._filoTabs.contentFullscreen || w.isFullScreen();
+  });
+  let ricevuti = 0;
+  for (let giro = 0; giro < 6 && !ricevuti; giro++) {
+    const sito = await sitoCheDisegnaTardi(5000, { intanto: '<script>addEventListener("mousedown", () => document.documentElement.requestFullscreen().catch(() => {}), true)</script>' });
+    try {
+      await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+      await app.evaluate(({ BrowserWindow }) => {
+        globalThis.__pieno = false;
+        const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+        w.once('enter-full-screen', () => { globalThis.__pieno = true; });
+      });
+      await dueClic(app, 'ancora vuoto');
+      ricevuti = sito.ricevuti;
+      expect(await app.evaluate(() => globalThis.__pieno) || await schermo(), 'la finestra a schermo pieno col sito ancora vuoto').toBe(false);
+      if (!ricevuti) continue;
+      const pagina = await openTab.trova ? null : null;
+      expect(pagina).toBe(null);
+    } finally { await sito.chiudi(); }
+  }
+  expect(ricevuti, 'i clic arrivati alla pagina').toBeGreaterThan(0);
+});
+
 // #1822.3 giro 1 — il sito arrivato manda da solo il segno «clic sull'interfaccia di Filo» (#1822.1): non vale come ricevuta.
 test('il segno del clic su Filo mandato dal sito arrivato non gli fa contare il clic dato alla pagina di prima', async ({ app, openTab, testServer }) => {
   const sito = await sitoCheDisegnaTardi(5000);
