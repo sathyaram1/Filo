@@ -19,6 +19,9 @@ usaSchermoDelLavoratore();
 // I depositi git delle prove non firmano: lo dice scripts/lib/git-senza-firma.cjs.
 Object.assign(process.env, senzaFirma(process.env));
 
+// Uno spec che carica il codice di Filo nel processo delle prove non raggiunge la produzione (#4027).
+chiudiRete({ figli: false });
+
 // Finestre invisibili per TUTTA la suite (vedi src/main/test-window-mode.js).
 // Sta qui e non nella fixture perché una cinquantina di spec lancia Electron per
 // conto proprio (`tests/agent/driver.mjs`, `_electron.launch` diretto) e la
