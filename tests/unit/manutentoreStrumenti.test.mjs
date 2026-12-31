@@ -194,6 +194,14 @@ test('il biglietto passato con --ticket non entra nei testi scritti', () => {
   assert.deepEqual(M.richiestaSblocca(['812', 'registro', 'riparato', '--ticket', 'X']), { ok: true, numero: '812', testo: 'registro riparato' });
 });
 
+test('le parole con due trattini restano nel testo: toglierle gli fa dire il contrario (#1959.3)', () => {
+  const i = lancia(['indicazione', 'non', 'usare', '--force', 'su', 'main', '--ticket', 'SEGRETO123'], { 'taccuino.indicazione': { ok: true, versione: 1 } });
+  assert.equal((i.inviati.find((x) => x.op === 'taccuino.indicazione') || { dati: {} }).dati.testo, 'non usare --force su main', i.out);
+  assert.deepEqual(M.richiestaIndicazione(['usa', '--giorni', 'sempre', 'i', 'test']), { testo: 'usa --giorni sempre i test' });
+  assert.deepEqual(M.richiestaIndicazione(['--owner', 'niente', 'canale', '--owner', 'di', 'notte']), { testo: 'niente canale --owner di notte', owner: true });
+  assert.deepEqual(M.richiestaSblocca(['812', 'rilancia', 'senza', '--force', '--ticket=X']), { ok: true, numero: '812', testo: 'rilancia senza --force' });
+});
+
 test('un\'attesa già messa dice i suoi numeri', () => {
   const r = lancia(['attesa', '812', '815'], { attesa: { ok: true, gia: true } });
   assert.match(r.out, /#812 aspettava già #815\./);
