@@ -914,6 +914,9 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     _apertaDa: apertaDa(webContents) || (origine ? origine._apertaDa || '' : ''),
     // Il nuovo tentativo di un «Riprova» o «Ri-scarica»: se il sito lo rifiuta, si rifà presentando la pagina.
     ...(rifatto ? { _rifatto: true, _eraPagina: eraPagina } : {}),
+    // Da dove il primo clic ha detto di arrivare: un nuovo tentativo non dice di più (primoClicDelFile.js).
+    _presentata: rifatto ? origine._presentata || null : PrimoClic.presentata(ses, chain.concat(url)),
+    _nome: filename,
     ...paeseDaRicordare(ses, origine),
     _partitoDavanti: utenteDavanti(),
     _gesto: gestoDi(item, webContents),
