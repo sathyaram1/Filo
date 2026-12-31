@@ -229,6 +229,7 @@ Rispondi solo con JSON: {"testo":"il ricordo riscritto, o vuoto"}`;
   }
 
   global.SN_GUARDIANO = Object.freeze({
-    ISTRUZIONI, MAX_TOKEN, MAX_CARATTERI, MOTIVO_MANCANTE, INCOLLATO, proposta, componi, leggi, parametri, parolePropie,
+    ISTRUZIONI, ISTRUZIONI_RISCRITTURA, MAX_TOKEN, MAX_CARATTERI, MOTIVO_MANCANTE, INCOLLATO,
+    proposta, componi, leggi, componiRiscrittura, leggiRiscrittura, parametri, parolePropie,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
