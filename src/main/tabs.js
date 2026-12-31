@@ -42,6 +42,7 @@ const { PropostaEmail } = require('./propostaEmail');
 const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
 const { BarraIndirizzo } = require('./barraIndirizzo');
+const { ScriviNellaFila } = require('./scriviNellaFila');
 const SchedeRecenti = require('./tabs/schedeRecenti');
 const ZoomPerSito = require('./tabs/zoomPerSito');
 const {
