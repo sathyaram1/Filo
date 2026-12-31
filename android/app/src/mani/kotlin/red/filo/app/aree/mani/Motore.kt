@@ -586,7 +586,7 @@ class Motore internal constructor(
                 if (pesato.peso != Peso.PARTE && pesato.richiesta?.daApprovare() != approvata) {
                     // Il sì valeva per ciò che si leggeva: se è cambiato si richiede.
                     if (domande++ == DOMANDE) return Risposta(Esito.CAMBIATO, "La schermata continua a cambiare")
-                    chiedi<Any>(Stato.Domanda(nome, pesato.richiesta!!, adesso()), vivo) ?: rifiuta("Non l'ho fatto")
+                    chiedi<Any>(Stato.Domanda(nome, pesato.richiesta!!, adesso()), vivo) ?: if (guidato == null) rifiuta("Non l'ho fatto") else return Risposta(Esito.RIFIUTATO, "L'utente ha detto no")
                     approvata = pesato.richiesta.daApprovare()
                     continue
                 }
