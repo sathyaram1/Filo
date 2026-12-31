@@ -242,7 +242,6 @@ class ScriviNellaFila {
     const c = carattere(input);
     const incolla = comando === 'paste' || comando === 'pasteAndMatchStyle';
     if (!incolla && !/[\p{L}\p{N}]/u.test(c)) return false;
-    if (incolla) { let t = ''; try { t = clipboard.readText(); } catch (_) {} if (typeof t === 'string' && !t.trim()) return false; }
     const barra = this.tm.barraIndirizzo;
     if (this.tm.pageFullscreen || (barra && barra.aperta) || this._spento(wc)) return false;
     if (this.tm.contentFullscreen && !(this.tm.filaSchermoIntero && this.tm.filaSchermoIntero.mostrata())) return false;
