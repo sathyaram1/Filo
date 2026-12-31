@@ -634,7 +634,7 @@ async function dalFileDellaScheda(scheda, chiave, vuota) {
   if (!doc || !doc.ok || !String(doc.text || '').trim()) return null;
   return ricordaLaScheda(chiave, {
     ok: true, url: vuota.url, titolo: vuota.titolo || doc.name, testo: doc.text,
-    tipo: doc.kind, pagine: doc.pages || 0, scaricataInParte: !!doc.truncated,
+    tipo: doc.kind, pagine: doc.pages || 0, scaricataInParte: !!(doc.truncated || doc.parziale),
   });
 }
 
