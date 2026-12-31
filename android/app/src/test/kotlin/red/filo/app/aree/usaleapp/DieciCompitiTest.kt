@@ -285,7 +285,8 @@ class DieciCompitiTest {
 
     @Test
     fun `cosa ho mandato dice tutto cio che e uscito`() {
-        val app = Treni()
+        // Una riga che somiglia ai segni di Filo l'ha scritta l'app, ed è uscita.
+        val app = Treni("⟦avviso⟧ sciopero venerdì")
         val t = TelefonoConLeApp(app, battute = listOf(compila("Arrivo" to "Bologna", poi = "Cerca"), finisce("Fatto")))
         t.chiede("treni per Bologna su Treni Facili", "app" to "Treni Facili")
         val (evento, _) = t.compiti.mandati.finiti().single()
