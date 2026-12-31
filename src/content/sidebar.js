@@ -1264,7 +1264,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // Ogni messaggio mostrato entra nel filo come parte della riga ripiegata di questa conversazione (#974): una
   // strada nuova che risponde ci passa da sé. Errori e note dell'interfaccia no (`nelFilo: false`).
-  function nelFiloAiuto(role, text, schede = []) {
+  function nelFiloAiuto(role, text, schede = [], incollato = false) {
     if (!convFilo || !String(text || '').trim()) return;
     // Nell'Editor la riga è del documento («nell'Editor su tesi»), come quella della chat che c'era lì prima.
     let conv = null;
