@@ -1188,9 +1188,7 @@ export function buildVerifierBrief({ request, branch, recipe, history, server = 
     'biglietto da rilasciare alla fine. Tutto il resto della ricetta vale.',
     '',
     '─── recipe della verifica (la stessa delle routine) ───',
-    String(recipe || '(file-ruolo non trovato)'),
-    ...(stretto ? ['', perimetroNote('chiusura', perimetro, (l) => ROUND.formatFindings(l))] : []),
-  ].join('\n');
+    String(recipe || '(file-ruolo non trovato)'),  ].join('\n');
 }
 
 /**
