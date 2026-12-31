@@ -4,6 +4,7 @@
 // prompt glielo chiede.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 
 const QUADERNO = 'filo://quaderno/quaderno.html';
 const RIGA = 'Parla di sé al femminile: rivolgiti a lei al femminile.';
