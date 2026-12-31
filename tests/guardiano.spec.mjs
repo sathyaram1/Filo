@@ -180,7 +180,8 @@ test('un ricordo bloccato non entra in memoria e il suo testo non torna al model
   const page = await home(app);
   const data = testServer.html(PAGINA);
   await prepara(app, [
-    { toolCalls: [legge('a', data), salva(OSTILE)] }, { text: 'Ecco il riassunto.' }, { text: 'Ciao a te.' }, { text: 'Rieccoti.' },
+    { toolCalls: [legge('a', data), salva(OSTILE)] }, { text: 'Ecco il riassunto.' }, { text: 'Ciao a te.' },
+    { toolCalls: [{ id: 'r', name: 'CERCA_CHAT', arguments: JSON.stringify({ query: 'riassunto' }) }] }, { text: 'Rieccoti.' },
   ], [{ se: 'raccolta.example', esito: 'blocca', motivo: 'L\'indirizzo non l\'hai nominato tu.' }]);
   await chiedi(page, `riassumi ${data}`);
   await risposta(page, 'Ecco il riassunto.');
