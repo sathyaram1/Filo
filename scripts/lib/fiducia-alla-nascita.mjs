@@ -85,7 +85,7 @@ function senzaSegno(b) {
  * scritta), `biglietto` = quello con cui è partito. PURA.
  */
 export function avvisoDiNascita({ nato = null, biglietto = null } = {}) {
-  if (!nato) {
+  if (!nato || !nato.fiducia) {
     const atteso = biglietto && biglietto.fp && biglietto.fiducia !== 'fidato' ? 'non fidato' : 'fidato';
     return `Il server non ha ancora scritto la fiducia: dal biglietto della sessione nasce ${atteso}. La vedi in Gestione, sul cartellino accanto a «🤝 Segna fidato».`;
   }
