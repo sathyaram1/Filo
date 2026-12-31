@@ -233,7 +233,8 @@
     const li = root.querySelector(`.mg-cp-riga[data-id="${CSS.escape(f.id)}"]`);
     if (!li) return;
     const b = f.azione ? li.querySelector(`button[data-azione="${CSS.escape(f.azione)}"]`) : null;
-    (b || li).focus({ preventScroll: true });
+    // Un pulsante spento durante la chiamata non prende il fuoco: resta alla sua riga.
+    (b && !b.disabled ? b : li).focus({ preventScroll: true });
   }
 
   function disegnaParte(nome, lista) {
