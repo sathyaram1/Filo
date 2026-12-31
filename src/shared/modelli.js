@@ -355,6 +355,9 @@
     'flash-lite-3-or': 'gemma-lite',
     'claude-haiku': 'deepseek',
   };
+  // Il guardiano non si sostituisce da solo: un modello che nessuno ha provato sui suoi casi lascerebbe passare. Chi ne
+  // sceglie uno aperto di persona lo ottiene.
+  const SENZA_SOSTITUTO = [ACTIONS.GUARDIANO];
 
   // Fornitori esclusi in più quando l'interruttore è acceso. Gli host di Anthropic
   // non sono nella lista base (la politica ammette i suoi modelli): qui ci finiscono
