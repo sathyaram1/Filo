@@ -318,6 +318,7 @@ async function chiudiTurno(T) {
         ...(cambi.length ? { cambi } : {}),
         ...(fonti.length ? { fonti } : {}),
         ...(immagini.length ? { immagini } : {}),
+        ...(pagine.length ? { pagine } : {}),
         ...(rifiuto.uscita ? { uscitaRifiuto: rifiuto.uscita } : {}),
         ...(inArrivo ? { inArrivo: { versione: inArrivo.versione } } : {}),
       },
