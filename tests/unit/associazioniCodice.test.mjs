@@ -92,13 +92,12 @@ test('Mac: LaunchServices per ogni tipo, e allo spegnimento il programma di prim
 
 test('la ricetta del Mac dichiara gli stessi tipi dell\'elenco unico, come programma alternativo e mai predefinito', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-  const tutti = pkg.build.mac.extendInfo.CFBundleDocumentTypes;
+  const tipiDoc = pkg.build.mac.extendInfo.CFBundleDocumentTypes;
   const a = L.associazioni({ csv: true, log: true, txt: true });
-  assert.ok(tutti.every((t) => t.LSHandlerRank === 'Alternate'), 'installato, Filo non si prende nessun tipo da solo');
-  // I video (#3491) non sono codice: li apre la scheda, non l'Editor.
-  const tipiDoc = tutti.filter((t) => t.CFBundleTypeName !== 'Video');
-  assert.deepEqual(tipiDoc.flatMap((t) => t.LSItemContentTypes || []).sort(), a.uti.slice().sort());
-  assert.deepEqual(tipiDoc.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), a.ext.slice().sort());
+  assert.ok(tipiDoc.every((t) => t.LSHandlerRank === 'Alternate'), 'installato, Filo non si prende nessun tipo da solo');
+  const codice = tipiDoc.filter((t) => t.CFBundleTypeName.startsWith('Codice'));
+  assert.deepEqual(codice.flatMap((t) => t.LSItemContentTypes || []).sort(), a.uti.slice().sort());
+  assert.deepEqual(codice.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), a.ext.slice().sort());
   assert.ok(!(pkg.build.nsis && pkg.build.nsis.fileAssociations) && !pkg.build.fileAssociations,
     'l\'installatore non associa niente: lo fa la scelta in Preferenze');
   require(join(ROOT, 'src', 'shared', 'lettoreAudio.js'));

@@ -190,7 +190,7 @@
     valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'], fill: ['credenziale'], add: ['credenziale'] };
   const DEL_LINK = { saveForLater: ['link'], share: ['link'], redeemInvite: ['link'] };
   const DEL_MEDIA = { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'],
-    lettore: ['media'], controls: ['media'], save: ['media', 'file'], openTab: ['link'], share: ['media'], transcribe: ['media'] };
+    lettore: ['media'], controls: ['media'], save: ['media', 'file'], openTab: ['link', 'media'], share: ['media'], transcribe: ['media'] };
   const CONTESTI = Object.freeze({
     scrivibile: contesto('sul testo selezionato mentre scrivi',
       ['bold', 'italic', 'underline', 'link', 'highlight', 'cut', 'copy', 'paste', 'annullaCorrezione', 'correggiTutti'],

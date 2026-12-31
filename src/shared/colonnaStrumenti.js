@@ -13,11 +13,12 @@
   };
 
   // strumenti: { [id]: { icona, nome?(), hover?(), clic(), destro?() → [[etichetta, fn, verbo?] | { label, icona, onClick }], pronto?() → bool, acceso?() → bool,
-  //                      riquadro?(host) → { fuoco?, chiudi?, aggiorna? } } }. Con `riquadro` il clic lo apre e lo richiude; `testo?()` sta al
-  //                      posto dell'icona (la velocità di un video).
+  //                      scritta?() → testo al posto dell'icona, riquadro?(host) → { fuoco?, chiudi?, aggiorna? } } }.
+  // Con `riquadro` il clic lo apre e lo richiude. `apriMenu(x, y, voci, nodo)`: il menu della pagina, se ha voci che sono
+  // valori da scegliere; allora `destro` può dare le voci nella forma di quel menu.
   // Per chi sta in un'ombra chiusa sopra un sito (il lettore video): `radice` è l'ombra, `memoria` { stato, mossa(op) → stato }
   // parla col main al posto suo, `vale(e)` scarta i gesti finti, `vesti(bottone, id)` aggiunge i segni della pagina.
-  function crea({ app, colonna, fianco = document.createElement('div'), strumenti, suFianco = () => {}, radice = document, memoria = null, vale = () => true, vesti = () => {} }) {
+  function crea({ app, colonna, fianco = document.createElement('div'), strumenti, suFianco = () => {}, apriMenu = null, radice = document, memoria = null, vale = () => true, vesti = () => {} }) {
     const P = global.SN_PANNELLI_APP;
     let stato = P.normalizza(app, memoria && memoria.stato);
     let aperto = '';
@@ -107,10 +108,9 @@
       b.setAttribute('aria-label', detto);
       const acceso = aperto === id || !!(s.acceso && s.acceso());
       if (acceso) b.setAttribute('aria-pressed', 'true');
-      const scritta = (classe, testo) => { const n = document.createElement('span'); n.className = classe; n.textContent = testo; b.appendChild(n); };
-      if (s.testo) scritta('cs-testo', s.testo());
-      else b.innerHTML = icona(typeof s.icona === 'function' ? s.icona() : s.icona, 20);
-      if (conNome) scritta('cs-nome', nomeDi(id));
+      const scritta = !conNome && s.scritta ? s.scritta() : '';
+      if (scritta) { const t = document.createElement('span'); t.className = 'cs-scritta'; t.textContent = scritta; b.appendChild(t); } else b.innerHTML = icona(typeof s.icona === 'function' ? s.icona() : s.icona, 20);
+      if (conNome) { const n = document.createElement('span'); n.className = 'cs-nome'; n.textContent = nomeDi(id); b.appendChild(n); }
       vesti(b, id);
       return b;
     }
@@ -121,7 +121,7 @@
       // Un ridisegno a ogni battuta farebbe perdere il fuoco e l'hover: si tocca solo se qualcosa si vede diverso.
       const firma = JSON.stringify([dentro, piu ? resto : resto.length > 0, aperto, piu,
         dentro.map((id) => [strumenti[id].hover && strumenti[id].hover(), strumenti[id].acceso && strumenti[id].acceso(),
-          typeof strumenti[id].icona === 'function' && strumenti[id].icona(), strumenti[id].testo && strumenti[id].testo()])]);
+          typeof strumenti[id].icona === 'function' && strumenti[id].icona(), strumenti[id].scritta && strumenti[id].scritta()])]);
       if (!forza && firma === disegnato) return;
       if (tira && tira.via) return;
       disegnato = firma;
@@ -160,9 +160,10 @@
       if (!id) return ['Rimetti gli strumenti di partenza', () => mossa({ op: 'rimetti' })];
       return stato.elementi.includes(id) ? ['Metti nel «+»', () => mossa({ op: 'togli', id })] : ['Aggiungi alla colonna', () => mossa({ op: 'posa', id })];
     }
-    function menu(e, id) {
+    function menu(e, id, nodo) {
       const s = strumenti[id] || {};
       const voci = [...((s.destro && s.destro()) || []), delPosto(id)];
+      const pronte = voci.map((v) => (Array.isArray(v) ? { label: v[0], verbo: v[2], onClick: () => { try { v[1](); } catch (_) {} } } : v));
       const I = global.SN_MENU_ICONS;
       if (apriMenu) apriMenu(e.clientX, e.clientY, pronte, nodo);
       else if (I && I.apriVoci) I.apriVoci({ x: e.clientX, y: e.clientY, pari: true, voci: pronte });
@@ -171,7 +172,7 @@
       e.preventDefault();
       e.stopPropagation();
       const b = e.target.closest('[data-elemento]');
-      menu(e, b ? b.dataset.elemento : '');
+      menu(e, b ? b.dataset.elemento : '', b || colonna);
     });
 
     // ── clic e trascinamento ────────────────────────────────────────────────
@@ -203,7 +204,7 @@
         tira.via = true;
         tira.ombra = document.createElement('div');
         tira.ombra.className = 'cs-ombra';
-        tira.ombra.appendChild(tira.nodo.querySelector('svg, .cs-testo').cloneNode(true));
+        tira.ombra.appendChild(tira.nodo.querySelector('svg, .cs-scritta').cloneNode(true));
         (radice === document ? document.body : colonna.parentNode).appendChild(tira.ombra);
         colonna.classList.add('cs-trascina');
       }

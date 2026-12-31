@@ -11,7 +11,7 @@
   const L = global.SN_LETTORE_VIDEO;
   const UI = global.SN_FILO_UI;
   const { MSG } = global.SN_MSG;
-  const { velocitaAccanto, scriviVelocita } = global.SN_CONST;
+  const { velocitaAccanto, nomeVelocita } = global.SN_CONST;
   const Menu = () => global.SN_MENU;
   const Popup = () => global.SN_POPUP;
   const Azioni = () => global.SN_ACTIONS;
@@ -179,7 +179,7 @@
       strumenti: Object.fromEntries(strumenti.map((x) => [x.id, {
         icona: x.icona, clic: () => usa(x.id), pronto: () => !aspetto(x.id).nascosto, acceso: () => !!aspetto(x.id).acceso,
         nome: () => nomeDi(x.id), hover: () => (x.tasto ? `${nomeDi(x.id)} (${x.tasto})` : nomeDi(x.id)),
-        ...(x.id === 'velocita' ? { testo: () => scriviVelocita(s.velocita) } : {}),
+        ...(x.id === 'velocita' ? { scritta: () => nomeVelocita(s.velocita) } : {}),
       }])),
     });
 
@@ -536,7 +536,7 @@
           ...(s.pezzi.length ? [RIGA, ...s.pezzi.map((p) => scelta(`Da ${L.tempo(p.da)} a ${L.tempo(p.a)}`, completo() && Math.abs(s.pezzo.da - p.da) < 0.01, () => ripetiTratto(p)))] : []),
         ];
       }
-      if (id === 'velocita') return L.VELOCITA.map((x) => scelta(scriviVelocita(x), Math.abs(x - s.velocita) < 0.001, () => cambia({ velocita: x })));
+      if (id === 'velocita') return L.VELOCITA.map((x) => scelta(nomeVelocita(x), Math.abs(x - s.velocita) < 0.001, () => cambia({ velocita: x })));
       if (id === 'fotogramma') {
         return [voce('Modifica la foto', conFoto(modificaFoto)), voce('Salva nei Download', conFoto((f) => salvaFoto(f))), voce('Trascrivi', conFoto(trascriviFoto))];
       }

@@ -14,7 +14,7 @@
   // e la cornice della finestra caricano queste regole senza le costanti.
   const velocita = () => {
     if (!global.SN_CONST && typeof require === 'function') { try { require('./constants.js'); } catch (_) {} }
-    return global.SN_CONST.VELOCITA_VIDEO;
+    return global.SN_CONST.VELOCITA_MEDIA;
   };
   const PAUSE_RIPETI = Object.freeze([0, 2, 5]);
 

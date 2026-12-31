@@ -604,6 +604,8 @@ const rifSullaChat = (e) => !!self.SN_TRASCINO_INTERNO?.porta(e.dataTransfer, 'r
 // Sulla home a riposo un video si apre nel suo lettore (#3491); sul campo e in una conversazione resta un allegato.
 const videoAlLettore = (e) => !e.target?.closest?.('#inputForm') && !document.documentElement.classList.contains('dash-accanto')
   && !document.querySelector('.dash-bubbles .dash-bubble');
+// Un audio diventa un allegato solo sulla casella; altrove la home non lo accetta, e il preload lo apre nel lettore (#3492).
+const perIlLettore = (e) => !inputForm.contains(e.target) && !!self.SN_TIPI_IMMAGINE?.soloAudio(e.dataTransfer);
 document.addEventListener('dragover', (e) => {
   if (perIlLettore(e)) { spegniBersaglio(); return; }
   const file = portaFile(e.dataTransfer) || rifSullaChat(e);

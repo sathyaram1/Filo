@@ -1435,7 +1435,7 @@
   // Il menu di Filo prende il posto di quello di Chromium ovunque: senza queste voci il
   // tasto destro su un filmato non offrirebbe nulla (#400).
 
-  const { VELOCITA_VIDEO: MEDIA_SPEEDS, velocitaAccanto, scriviVelocita: formatSpeed } = global.SN_CONST;
+  const { VELOCITA_MEDIA: MEDIA_SPEEDS, velocitaAccanto, nomeVelocita: formatSpeed } = global.SN_CONST;
 
   function isAudioEl(el) {
     return !!el && el.tagName === 'AUDIO';
@@ -1709,7 +1709,7 @@
       ...(mediaPipAvailable(el)
         ? { pip: { label: I18n.t(isMediaInPip(el) ? 'menu_media_pip_exit' : 'menu_media_pip'), acceso: isMediaInPip(el), onClick: () => toggleMediaPip(el) } }
         : {}),
-      ...(suo ? { lettore: { label: I18n.t('menu_media_lettore'), onClick: () => apriNelLettore(el, suo) } } : {}),
+      ...(suo ? { lettoreVideo: { label: I18n.t('menu_media_lettore'), onClick: () => apriNelLettore(el, suo) } } : {}),
       speed: velocitaDelMedia(el),
       // Nel lettore di Filo i controlli del browser non ci sono (#3491).
       ...(el.__filoLettore ? {} : { controls: { label: I18n.t(el.controls ? 'menu_media_hide_controls' : 'menu_media_show_controls'), onClick: () => toggleMediaControls(el) } }),
