@@ -92,7 +92,9 @@ export function paginaGmail({ posta = POSTA, inviati = INVIATI, account = ACCOUN
     const parole = q.toLowerCase().split(/\\s+/).filter(Boolean);
     return D.posta.filter((m) => parole.every((p) => {
       if (p.startsWith('from:')) { const v = p.slice(5); return (m.da + ' ' + m.indirizzo).toLowerCase().includes(v); }
-      if (/^(after|before|in|newer_than):/.test(p)) return true;
+      if (p.startsWith('newer_than:')) return !m.vecchia;
+      if (p.startsWith('before:')) return m.vecchia;
+      if (/^(after|in):/.test(p)) return true;
       return (m.da + ' ' + m.indirizzo + ' ' + m.oggetto + ' ' + m.testo).toLowerCase().includes(p);
     }));
   }
