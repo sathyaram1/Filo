@@ -29,6 +29,12 @@
         '\n\nSe il sì parte, il sito riceve l\'ordine e il pagamento: non si annulla da Filo.'];
     }
     if (b.genere === 'carrello') return ['Mettere nel carrello', ...dove, ...(cosa ? [': ', cosa] : [])];
+    if (b.genere === 'accesso' && b.consenso) {
+      return ['Dare il consenso a un\'altra app', ...dove, ...(cosa ? [' premendo ', cosa] : []), '\n\nL\'app riceve gli accessi elencati nella pagina: leggili prima di dire sì.'];
+    }
+    if (b.genere === 'ignoto') {
+      return cosa ? ['Non so cosa fa questo pulsante: ', cosa, ...dove] : ['Non so cosa fa questo pulsante, che non ha una scritta', ...dove];
+    }
     if (b.genere === 'accesso') {
       return ['Accedere', ...dove, ...(cosa ? [' con ', cosa] : []), '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
     }
