@@ -40,7 +40,7 @@ private val Lunghi = listOf("Calcolatrice scientifica e finanziaria", "Orari dei
 
 /** Una foto che cambia sotto le scritte: strisce chiare e scure, più chiara di giorno e più scura di notte. */
 @Composable
-private fun FotoDelTelefono(contenuto: @Composable (scuro: Boolean) -> Unit) {
+fun FotoDelTelefono(contenuto: @Composable (scuro: Boolean) -> Unit) {
     val scuro = isSystemInDarkTheme()
     val tinte = if (scuro) listOf(Color(0xFF1D2B3A), Color(0xFF5C6F73), Color(0xFF14181C)) else listOf(Color(0xFFDDE7EC), Color(0xFF9FB4A4), Color(0xFFF4EBDD))
     Box(

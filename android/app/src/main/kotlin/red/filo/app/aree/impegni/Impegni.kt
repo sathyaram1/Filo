@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import red.filo.app.comune.Area
+import red.filo.app.comune.Calendario
 import red.filo.app.comune.Intesa
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.VoceDiPagina

@@ -9,7 +9,7 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
-      version: '0.3.71', date: '2026-12-31',
+      version: '0.3.72', date: '2026-12-31',
       features: [
         { testo: 'Puoi scegliere quali versioni di Filo ricevere. «Veloce» le prende appena escono, di solito una al giorno. «Stabile» ne prende una a settimana, il lunedì, e quella settimana la salta se c\'è un problema di sicurezza ancora aperto. Lo trovi in Preferenze, sotto Aggiornamenti, oppure chiedilo a Filo. Le novità delle versioni saltate le leggi tutte insieme quando arriva quella del lunedì.', segnalazione: 1160 },
       ],
