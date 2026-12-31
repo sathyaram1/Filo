@@ -282,7 +282,20 @@
 
   // Le carte la cui frase «Apri nel filo» ripete un nome scelto da un sito o da chi ha fatto il file: nella chat entra
   // come testo di altri, non come parole di Filo. La home e il main leggono la provenienza da qui.
-  const FRASI_DI_ALTRI = Object.freeze({ download: 'dal nome di un file scaricato', audio: 'dal nome di un file audio' });
+  const FRASI_DI_ALTRI = Object.freeze({ download: 'dal nome di un file scaricato', audio: 'dal nome di un file audio', posta: 'da una mail letta in sottofondo' });
+
+  // La posta letta in sottofondo (#535): dal riassunto del main (services/postaAvvisi.js) alle carte, prima il conto del
+  // giro. Il titolo, che la chat legge, dice il mittente e non le parole della mail.
+  function cartePosta(h) {
+    if (!h || typeof h !== 'object') return [];
+    const chi = (a) => (a.da && a.da.indirizzo) || 'un mittente senza indirizzo';
+    return [
+      ...(h.contatore ? [{ k: 'giro', id: 'giro', titolo: 'Lettura della posta', ...h.contatore }] : []),
+      ...lista(h.avvisi).map((a) => ({ ...a, k: 'avviso', titolo: `Posta da ${chi(a)}` })),
+      ...(h.altri > 0 ? [{ k: 'altri', id: 'altri', titolo: 'Altri avvisi della posta', quanti: h.altri }] : []),
+      ...lista(h.zittite).map((z) => ({ ...z, k: 'zitta', id: `zitta-${z.classe}`, titolo: 'Avvisi della posta spenti' })),
+    ];
+  }
 
   // Gli avvisi volati nella colonna della home (#2390) stanno in cima, i più recenti per primi, finché li si chiude.
   // Quello che racconta una cosa che ha già la sua carta non è una carta in più: è quella.
