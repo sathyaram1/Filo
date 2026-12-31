@@ -1367,9 +1367,13 @@
     // lezione è già stata riordinata). La riga resta nascosta nel quaderno (#872).
     // Solo pagine filo://. Risposta: { ok, tolta, id, ids? (la lezione: tutte le sue nascoste), giaTolta? }.
     FILO_MEMORY_FORGET: 'filo_memory_forget',
-    // main → home: lezioni che Filo si è scritto da solo (#592.5). { chat, turno, voci } (voci d'archivio
-    // LEZIONE_IMPARATA): la chat le mostra sotto la risposta delle ore `turno` con la loro ×.
+    // main → home: i ricordi passati dal guardiano (#592.5, #4500). { chat, turno, voci } (voci d'archivio
+    // LEZIONE_IMPARATA): la chat li mostra sotto la risposta delle ore `turno`. Con `alPosto`, prendono il posto delle righe
+    // con lo stesso ricordo, dovunque stiano.
     FILO_LEZIONI_IMPARATE: 'filo_lezioni_imparate',
+    // Un gesto sulla riga di un ricordo: { chat, id, cosa: 'annulla' | 'rimetti' | 'salva' | 'lascia' | 'correggi', testo? }.
+    // Solo pagine filo://. Risposta: { ok, voce } (la riga com'è adesso) o { ok: false, error } (la frase da mostrare).
+    FILO_RICORDO: 'filo_ricordo',
     // Il quaderno delle memorie (#872): righe con data e fonti risolte nel filo, lezioni, siti tenuti aperti e
     // righe nascoste. Solo pagine filo://.
     // Risposta: { ok, moduli: [{ nome, righe: [{ testo, via, nata, corretta, fonti: [{ id, ts, chat?, i? }] }] }], lezioni, sempreAperte, nascoste,
