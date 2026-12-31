@@ -18,7 +18,7 @@ internal open class Chiacchiera(val ultimo: MutableMap<String, String> = mutable
     var bozza = ""
     override fun mostra(): List<Grezzo> = con?.let { c ->
         listOf(titolo(c), elencoCheScorre(testo(ultimo[c].orEmpty()), *mandati.filter { it.startsWith(c) }.map { testo(it.substringAfter(": ")) }.toTypedArray()), campo("Messaggio", bozza.ifEmpty { null }), tasto("Invia", "invia"))
-    } ?: listOf(titolo("Chiacchiera"), elencoCheScorre(*ultimo.keys.map { tasto(it, "riga") }.toTypedArray()))
+    } ?: listOf(titolo("Chiacchiera"), elencoCheScorre(*ultimo.keys.map(::riga).toTypedArray()))
 
     override fun tocca(cosa: String) {
         if (cosa in ultimo) con = cosa
