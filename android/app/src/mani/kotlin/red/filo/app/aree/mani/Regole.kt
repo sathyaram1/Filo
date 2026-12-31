@@ -41,6 +41,10 @@ class Regole(json: JSONObject, private val copertura: Copertura) {
     private val premesse = json.testi("premesse").toSet()
     private val vietate = Parole(json.testi("mai"))
     private val impegni = Parole(json.testi("impegni"))
+    private val guarda = Parole(json.testi("guarda"))
+    private val siSposta = json.testi("siSposta").toSet()
+    private val misure = json.testi("misure").toSet()
+    private val staPer = Parole(json.testi("staPer"))
     private val campi = json.getJSONObject("campi").let { c -> Segreto.entries.associateWith { Parole(c.testi(it.name)) } }
     private val nomiOrdine = json.getJSONObject("ordine").testi("nomi").toSet()
     private val verbiOrdine = json.getJSONObject("ordine").testi("verbi").toSet()
