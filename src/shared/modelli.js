@@ -858,6 +858,8 @@
   // Le foto hanno bisogno di un modello che vede: quello della chat può non farlo, quello che trascrive le immagini sì.
   const CON_RIPIEGO_IMMAGINI = [ACTIONS.PHOTO_DATA, ACTIONS.PHOTO_EDIT];
   function funzioneDelModello(cfg, action) {
+    // La posta legge decine di mail al giorno: senza un modello suo prende quello piccolo dei titoli, non quello caro della chat.
+    if (action === ACTIONS.POSTA_GIRO) return [action, ACTIONS.FILO_CHAT_TRIAGE].find((a) => canServeAction(cfg, a)) || ACTIONS.FILO_CHAT;
     if (CON_RIPIEGO_IMMAGINI.includes(action)) return canServeAction(cfg, action) ? action : ACTIONS.TRANSCRIBE_IMAGE;
     if (!CON_RIPIEGO_CHAT.includes(action)) return action;
     return canServeAction(cfg, action) ? action : ACTIONS.FILO_CHAT;
