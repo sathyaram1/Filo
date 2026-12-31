@@ -539,6 +539,14 @@ function dueClic(app, quando, { tasto = false } = {}) {
   }, { q: quando, tasto });
 }
 
+const clicADisegnoFatto = (app) => app.evaluate(async ({ BrowserWindow }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+  const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
+  if (wc.isLoading()) await new Promise((r) => wc.once('did-stop-loading', r));
+  await new Promise((r) => setTimeout(r, 800));
+  for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, x: 80, y: 80, button: 'left', clickCount: 1 });
+});
+
 const chiedeDiCancellare = (app) => app.evaluate(async ({ BrowserWindow }) => {
   const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
   const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
