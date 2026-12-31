@@ -204,7 +204,11 @@
     const davanti = det.level === 3 && n.assegna.length ? n.assegna.map((a) => `${a.nome}=${a.parola.scritta} `).join('') : '';
     const prog = programOf(dequote(r.raw));
     if (r.strano) det = peggiore(det, r.ignoto && r.raw.startsWith(SEGNAPOSTO) ? tre(MOTIVI.dentro) : { ...tre(MOTIVI.programma), pezzo: r.raw });
-    else if (r.ignoto && !gruppoComeArgomento(prog)) det = peggiore(det, TRE);
+    else if (r.ignoto && !gruppoComeArgomento(prog)) {
+      det = peggiore(det, TRE);
+      // Il livello è già il massimo: il costo si misura con un nome qualunque al posto di ciò che non si sa.
+      r.raw = r.raw.split(SEGNAPOSTO).join('x');
+    }
     const forme = conUltimo(r.raw, st);
     const conLetti = (c) => (r.letto ? { ...c, valoriIgnoti: true } : c);
     if (!forme) {
