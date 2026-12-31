@@ -37,7 +37,7 @@ test('un suggerimento che apre un sito dice quale, con l\'indirizzo intero all\'
     await page.locator(CARTA).screenshot({ path: `tests/.shots/3783-suggerimenti-${t}.png` });
   }
   // Stesso testo e stesso sito, un'altra pagina: l'hover segue l'indirizzo che il clic aprirebbe.
-  await page.evaluate((l) => window.SN_DASH_CARTE.suggerimenti(l, true), [
+  await page.evaluate((l) => window.SN_DASH_CARTE.setSuggerimenti(l), [
     { text: 'Rinnovo carta d\'identità', icon: 'link', action: { type: 'NAVIGA', url: 'https://www.comune.milano.it/altro' } },
   ]);
   await expect(voce('Rinnovo carta')).toHaveAttribute('title', /comune\.milano\.it\/altro$/);
