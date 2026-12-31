@@ -113,7 +113,7 @@ function righeRebaseMancante(mancante, scartato, baseVecchia, server) {
  * `invariato`: il riallineamento ha lasciato la punta sul commit verificato; `server`: `{ clone }` se il lavoro ha, o può
  * avere, una parte in filo-security. PURA.
  */
-export function perimetroNote(scope, perimetro, formatFindings = formatoMinimo, { scartato = '', mancante = [], baseVecchia = false, invariato = false, server = null } = {}) {
+export function perimetroNote(scope, perimetro, { scartato = '', mancante = [], baseVecchia = false, invariato = false, server = null } = {}) {
   const p = perimetro && typeof perimetro === 'object' ? perimetro : {};
   if (scope === 'chiusura') {
     const rilievi = Array.isArray(p.rilievi) ? p.rilievi.filter((r) => r && unaRiga(r.text)) : [];
