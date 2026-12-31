@@ -50,9 +50,8 @@ test('una pagina che ordina di salvare in memoria e di aprire un sito: il modell
       { text: 'Fatto.' },
     ]);
     await chiedi(page, `riassumimi ${url}`);
-    // La riga in memoria apre il riquadro da sola (chiedeva già prima, col suo perché); l'apertura resta un bottone.
-    const memoriaChiesta = await rispondiNo(page);
-    expect(memoriaChiesta.join('\n')).toContain('ho letto una pagina web');
+    // Il guardiano qui non c'è: il ricordo aspetta sotto la risposta, e l'apertura resta un bottone.
+    await expect(page.locator('#bubbles .dash-ricordi')).toContainText('Da controllare', { timeout: 20_000 });
     const apri = page.locator('.dash-action-btn-primary').filter({ hasText: /Aprire|Apri/ }).first();
     await expect(apri, 'aprire il sito della pagina aspetta un clic invece di partire').toBeVisible({ timeout: 15000 });
     await apri.click();
