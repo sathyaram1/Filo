@@ -443,7 +443,7 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
 }
 
 // Compare → costo 1; dall'elenco dei siti o dal modulo di ricerca di un sito → le parole come una ricerca sul web;
-// scritto dal modello → costo 3, con un OK (#553).
+// scritto dal modello → lo giudica il guardiano (#4500), e un OK dell'utente se non risponde.
 async function indirizzoScritto(tipo, web, v, { sender, azioni, provenienza, testoParole, memoria }) {
   const schede = schedeLeggibili(sender);
   // Una pagina che la lettura trova aperta in una scheda si legge da lì: niente esce.
