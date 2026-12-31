@@ -407,9 +407,9 @@ function contaInput(wc, { type, menu = false, tasto = false }, alle = Date.now()
   const avvio = tasto || AVVII_DI_UN_GESTO.has(type);
   if (avvio) wc._filoGestoDiFilo = false;
   else if (wc._filoGestoDiFilo) return;
-  wc._filoGestoAlle = alle;
+  wc._filoGestoAlle = Math.max(wc._filoGestoAlle || 0, alle);
   // Il conto dei download senza clic (#2294) vuole l'ultimo gesto anche dopo una navigazione, che azzera quello sopra.
-  if (avvio) wc._filoGestoVeroAlle = alle;
+  if (avvio) wc._filoGestoVeroAlle = Math.max(wc._filoGestoVeroAlle || 0, alle);
   // Un sito che annulla il `contextmenu` spegne il `context-menu` qui sopra, non il tasto destro vero (#589.4 giro 2).
   if (menu) segnaMenu(wc, wc.mainFrame);
 }
