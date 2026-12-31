@@ -80,7 +80,7 @@ test('domanda non fidata: i caratteri invisibili si vedono; azioni e testi dell�
   const d = {
     id: 'q1', fiducia: 'non_fidato', titolo: `Scegli ${RLO}A`, contesto: `c${RLO}`, problema: 'p​', notePerAgenti: `n${RLO}`, proposta: `r${RLO}`,
     opzioni: [{ testo: `Archivia${RLO}`, pro: `si${RLO}`, contro: 'no', azione }],
-    consiglio: { opzione: 0, perche: `perché${RLO}` },
+    consiglio: { opzione: 0, perche: `perché${RLO}` }, perIlLavoro: { opzioni: [{ testo: `Tieni${RLO}` }] },
     conversazione: [{ autore: { tipo: 'owner' }, testo: `mio 👩‍💻${RLO}` }, { autore: { tipo: 'agente', ruolo: 'resolver' }, testo: `suo${RLO}` }],
   };
   const v = D.testiVisibili(d, vis);
