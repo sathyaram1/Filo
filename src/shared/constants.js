@@ -824,8 +824,7 @@
     archivi: { inFilo: true, leggiDentro: true },
     // #534 — la chat legge il testo delle schede aperte e le guida (posta compresa). Spento, quelle azioni si rifiutano.
     schedeAperte: { leggere: true },
-    // #535 — Filo legge in sottofondo le mail nuove di Gmail; `parallelo`: quante ne dà ai modelli insieme.
-    posta: { sottofondo: true, parallelo: 3 },
+    posta: { sottofondo: true, parallelo: 3 }, // #535, le mail nuove di Gmail; `parallelo`: quante insieme ai modelli
     // #947 — le cartelle in cui Filo cerca i documenti per contenuto (l'indice resta sul computer). Le tre parole sono
     // le cartelle di sistema, risolte su ogni piattaforma; il resto sono percorsi aggiunti dall'utente.
     // #3494 — i documenti Word e LibreOffice: `apriQui` si aprono in Filo, `apriScaricati` da soli a fine download,
