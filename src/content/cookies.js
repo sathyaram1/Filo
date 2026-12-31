@@ -564,6 +564,7 @@
     if (!IS_TOP || !B || !B.isRunning() || reported.has('rejected')) return;
     const now = Date.now();
     let recheck = 0;
+    const via = [];
     for (const { el, at } of B.pending()) {
       if (!shows(el)) { if (now - at < 10000) recheck = 500; continue; }
       if (reopenLink(el)) continue;
