@@ -198,6 +198,7 @@ internal class Compito(
             soloTocco = entrare
             tocco = arrivata
             val risposta = try {
+                passiFatti()
                 mostra(SottoIlMessaggio(chiesta, listOf(voce("Sì", true), voce("No", false)), voci = listOf(basta)))
                 if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, chiesta)
                 withTimeoutOrNull(ATTESA) { arrivata.await() }
