@@ -695,6 +695,9 @@ class Motore internal constructor(
         const val SVELTO = 600L
         val ATTESA = 2.minutes
         val PAUSA = 10.minutes
+
+        /** Quanto resta fermo un compito guidato: l'utente può essere andato a cercare un codice. */
+        val ALTROVE = 30.minutes
         private const val DOMANDE = 3
         private const val TENTATIVI = 6
         private const val ASSESTA = 1_500L
