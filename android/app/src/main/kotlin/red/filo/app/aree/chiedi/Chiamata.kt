@@ -11,6 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import red.filo.app.comune.contratti.Accesso
 import red.filo.app.comune.contratti.Azione
+import red.filo.app.comune.contratti.Foto
 import red.filo.app.comune.contratti.Impostazioni
 import red.filo.app.comune.contratti.ModelloDelPosto
 import red.filo.app.comune.contratti.Regia
