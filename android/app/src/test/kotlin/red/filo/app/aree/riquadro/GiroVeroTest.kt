@@ -200,6 +200,9 @@ class GiroVeroTest {
             dump("casa senza")
             schermo.runOnUiThread { app.servizi.navigazione.apri(red.filo.app.comune.Navigazione.FILO) }
             schermo.waitForIdle()
+            tocca("Tolto dalla casa")
+            Thread.sleep(300)
+            dump("riga aperta")
             tocca("Rimetti")
             Thread.sleep(300)
             dump("rimesso, nel filo")
