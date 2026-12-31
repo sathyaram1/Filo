@@ -1,5 +1,8 @@
 package red.filo.app.aree.mani
 
+import red.filo.app.comune.contratti.PresoDa
+import red.filo.app.comune.contratti.SulGesto
+
 sealed interface Gesto {
     data object Tocca : Gesto
     data object ToccaALungo : Gesto
