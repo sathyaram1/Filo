@@ -126,9 +126,30 @@ function testoDelDialogo(nodi, nodo) {
 
 const ruoloPerClassificatore = (n) => String((n && n.ruoloOriginale) || '').replace(/^ax/i, '');
 
-/** Quello che targetClassify legge: la finestra, e il controllo se c'è. */
+const eBrowser = (finestra) => globalThis.SN_TARGET_CLASSIFY.eBrowser(finestra && finestra.applicazione);
+const COME_INDIRIZZO = /^(?:[a-z][a-z0-9+.-]*:\S|localhost(?:[:/]|$)|(?:[^\s/:]+\.)+[^\s/:.]{2,}(?:[/:?#]|$))/i;
+
+/** L'indirizzo aperto in un browser, letto dalla sua barra: il campo fuori dal documento il cui valore è un indirizzo
+ *  (i nomi del campo cambiano con la lingua). '' se non c'è: allora targetClassify guarda il titolo. */
+function indirizzoAperto(finestra, nodi) {
+  const tutti = (Array.isArray(nodi) ? nodi : []).filter(Boolean);
+  if (!tutti.length || !eBrowser(finestra)) return '';
+  const perId = new Map(tutti.filter((x) => x.id).map((x) => [x.id, x]));
+  const nellaPagina = (x) => {
+    for (let p = perId.get(x.genitore), giri = 0; p && giri < 100; p = perId.get(p.genitore), giri++) if (p.ruolo === 'documento') return true;
+    return false;
+  };
+  for (const x of tutti) {
+    const valore = String(x.valore || '').trim();
+    if ((x.ruolo === 'campo' || x.ruolo === 'tendina') && !x.isPassword && COME_INDIRIZZO.test(valore) && !nellaPagina(x)) return valore;
+  }
+  return '';
+}
+
+/** Quello che targetClassify legge: la finestra (e, in un browser, dove si trova), e il controllo se c'è. */
 function bersaglio(finestra, nodo, nodi) {
-  const base = { app: finestra.applicazione || '', window: finestra.titolo || '', resolvedBy: 'tree' };
+  const url = indirizzoAperto(finestra, nodi);
+  const base = { app: finestra.applicazione || '', window: finestra.titolo || '', resolvedBy: 'tree', ...(url ? { url } : {}) };
   if (!nodo) return { ...base, role: 'window', name: finestra.titolo || '', isPassword: false };
   return {
     ...base,
