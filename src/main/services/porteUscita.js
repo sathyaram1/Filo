@@ -459,7 +459,7 @@ async function indirizzoScritto(tipo, web, v, { sender, azioni, provenienza, tes
     return { ...v, exfil: r.exfil, reason: r.reason };
   }
   // Se il controllo di prima ci vede dei dati, il pannello lo dice.
-  return { ...v, exfil: false, reason: '', nonCompare: true, insiste: ver.insiste, datiReason: v.exfil ? v.reason : '' };
+  return { ...v, exfil: false, reason: '', nonCompare: true, datiReason: v.exfil ? v.reason : '' };
 }
 
 function testoDiSconosciuti(azioni) {
