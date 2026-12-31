@@ -41,7 +41,11 @@ async function computerFinto(app, { audio = AUDIO, stato = PARTENZA } = {}) {
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
       async btElenco() { return { ok: true, acceso: true, dispositivi: [] }; },
       async wifiElenco() { return { ok: true, acceso: true, attuale: null, reti: [], scansione: [] }; },
-      async audioElenco() { return JSON.parse(JSON.stringify(A())); },
+      async audioElenco() {
+        const l = globalThis.__letture;
+        if (l) { l.cominciate += 1; await new Promise((r) => setTimeout(r, l.ms)); l.finite += 1; }
+        return JSON.parse(JSON.stringify(A()));
+      },
       async volume(p) {
         traccia('volume', p.livello ?? null, p.muto ?? null);
         const pc = globalThis.__pc.volume;
