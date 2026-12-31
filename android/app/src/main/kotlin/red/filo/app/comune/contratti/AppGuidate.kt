@@ -70,7 +70,10 @@ interface AppInMano {
     suspend fun indietro(): RispostaDelGesto
     suspend fun apri(pacchetto: String): RispostaDelGesto
 
-    /** Un'immagine di quell'elemento, o della schermata, con le zone delicate già coperte. */
+    /**
+     * Un'immagine di quell'elemento, o della figura senza parole più grande che c'è, con le zone delicate già coperte. La schermata
+     * intera mai: Android non dice a Filo quali parti l'app tiene riservate, e lì si vedrebbero.
+     */
     suspend fun fotografa(elemento: ElementoLetto? = null): RispostaDelGesto
 
     /** Il passo di adesso, nella striscia. */
