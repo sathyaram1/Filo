@@ -19,6 +19,7 @@ import red.filo.app.comune.Schermata
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.VoceDiPagina
 import red.filo.app.comune.contratti.Apertura
+import red.filo.app.comune.contratti.AppGuidate
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.FonteDiRicerca
 import red.filo.app.comune.contratti.Origine
