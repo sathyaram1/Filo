@@ -86,6 +86,7 @@ function intorno(el) {
   const prima = raccogli('previousNode', INTORNO);
   if (prima.altro || prima.testo.length > INTORNO) return `…${prima.testo.slice(-INTORNO).replace(/^\S*\s/, '')}`;
   const resto = Math.min(200, INTORNO - prima.testo.length);
+  if (resto < 20) return prima.testo;
   const dopo = raccogli('nextNode', resto);
   const coda = dopo.altro || dopo.testo.length > resto ? `${dopo.testo.slice(0, resto).replace(/\s\S*$/, '')}…` : dopo.testo;
   return [prima.testo, coda].filter(Boolean).join(' · ');
