@@ -300,10 +300,9 @@ test('una segnalazione VECCHIA risolta oggi ringrazia chi l\'ha mandata come una
     };
 
     // #678 — questa è un'installazione che segnalava GIÀ prima che esistesse
-    // il registro degli invii: i suoi identificativi non li sa nessuno, e
-    // finché dura la finestra dell'eredità se le cerca leggendo tutte le
-    // schede. È l'unico cammino che deve ancora reggere una scheda fuori
-    // dalla prima pagina.
+    // il registro degli invii: i suoi identificativi non li sa nessuno, e al
+    // primo giro se le cerca leggendo tutte le schede. È l'unico cammino che
+    // deve ancora reggere una scheda fuori dalla prima pagina.
     await globalThis.SN_FEEDBACK_MINE.scrivi({
       ids: [],
       checkedAt: 0,
