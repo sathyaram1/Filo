@@ -42,6 +42,7 @@
     const fila = [];
     let inCorso = 0;
     let inPausa = 0;
+    let riuscite = 0;
     let fermata = '';
     let spenta = false;
     let attese = [];
