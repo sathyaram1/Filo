@@ -348,7 +348,7 @@ const ultimaRisposta = (app, testo) => app.evaluate(async (_e, testo) => {
   return filo.length ? filo[filo.length - 1].classeLetta : null;
 }, testo);
 
-test('la risposta di un\'altra chat nata da una pagina fa chiedere la lezione nella chat nuova, e la sua risposta lo ricorda', async ({ app }) => {
+test('la risposta di un\'altra chat nata da una pagina fa chiedere lo stile nella chat nuova, e la sua risposta lo ricorda', async ({ app }) => {
   try {
     const page = await home(app);
     await rispostaDiUnAltraChat(app, 5);
