@@ -93,7 +93,7 @@ async function apri(id, sender) {
   const r = await Archivio.prendi(id);
   const tm = sender && sender.win && sender.win._filoTabs;
   if (!r || !tm) return no('questa mail non c\'è più');
-  const casella = (await Giro.casellaUrl()) || 'https://mail.google.com/mail/u/0/';
+  const casella = await Giro.casellaUrl();
   const parole = String(r.oggetto || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
   const query = [r.da.indirizzo ? `from:${r.da.indirizzo}` : r.da.nome, parole].filter(Boolean).join(' ');
   tm.openTab(`${casella}#search/${encodeURIComponent(query)}`, { activate: true, origine: { tipo: 'filo', gesto: true } });
