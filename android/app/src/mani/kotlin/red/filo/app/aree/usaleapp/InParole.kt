@@ -5,6 +5,9 @@ import red.filo.app.comune.contratti.EsitoDelGesto
 import red.filo.app.comune.contratti.PassoInApp
 import red.filo.app.comune.contratti.RuoloLetto
 import red.filo.app.comune.contratti.SchermoLetto
+import red.filo.app.comune.contratti.TipoDiPasso
+import red.filo.app.comune.lavoro.Andata
+import red.filo.app.comune.lavoro.Parole
 import red.filo.app.comune.pulito
 
 // La schermata come la legge il modello, e le righe che legge l'utente: queste le scrive il codice, o il modello potrebbe
