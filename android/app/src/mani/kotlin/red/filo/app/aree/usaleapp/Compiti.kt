@@ -74,12 +74,9 @@ internal class Compiti(
         val vie = CompitoApp.Vie({ trova(it).singleOrNull()?.pacchetto }, tornaAlFilo, { c, nuovi, consumo -> mandati.segna(c.evento, guide.nome(c.qui), nuovi, consumo) }, ::segna)
         val compito = CompitoApp(servizi, attrezzi, guide, evento, richiesta, vie) { ferma() }
         segna(compito)
-        cominciato = attrezzi.ora()
         parte(compito)
         evento to null
     }
-
-    private var cominciato = 0L
 
     // ---- Com'è finito
 
