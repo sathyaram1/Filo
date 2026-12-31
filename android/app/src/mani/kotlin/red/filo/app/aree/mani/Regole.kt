@@ -18,7 +18,7 @@ enum class Verbo(val tasto: String) { PAGA("Paga"), CANCELLA("Cancella"), PUBBLI
  * Le regole di sicurezza: le app chiuse, le parole che pesano, i campi segreti. Decide il codice e non il modello, perché
  * devono reggere anche quando una schermata lo ha ingannato (filo_design.txt § CHI DECIDE).
  */
-class Regole(json: JSONObject, private val copertura: Copertura) {
+class Regole internal constructor(json: JSONObject, private val copertura: Copertura, private val spostano: NomiCheSpostano) {
     private enum class Gruppo(val motivo: String, val fisso: Boolean = true) {
         PASSWORD("Tiene password e codici"),
         SICUREZZA("Comanda la sicurezza e i permessi del telefono"),
