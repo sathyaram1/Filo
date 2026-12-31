@@ -1,5 +1,7 @@
 package red.filo.app.aree.browserazioni
 
+import red.filo.app.comune.lavoro.Andata
+import red.filo.app.comune.lavoro.Parole
 import red.filo.app.comune.pulito
 
 // Le righe di un compito le scrive il codice con le parole della pagina: il modello non può addolcire ciò che chiede un sì,
@@ -39,7 +41,7 @@ internal const val CONDIZIONI = "condizioni"
 
 /** Ciò che ha avuto un sì ed è partito. */
 internal data class Partito(val sito: String, val tasto: String, val valori: List<Pair<String, String>>, val importo: String) {
-    val frase get() = "ho premuto $tasto su $sito" + (if (importo.isEmpty()) "" else ", $importo") + if (valori.isEmpty()) "" else " (${detti(valori).replace("\n", ", ")})"
+    val frase get() = "premuto $tasto su $sito" + (if (importo.isEmpty()) "" else ", $importo") + if (valori.isEmpty()) "" else " (${detti(valori).replace("\n", ", ")})"
 }
 
 /** Cosa è successo davvero, segnato mentre succede. */
@@ -51,20 +53,13 @@ internal class Registro {
     /** Scritto nei campi e non ancora mandato. */
     var aMeta = false
 
-    /**
-     * La riga di fine lavoro. [conferma]: parole ritrovate nella pagina. [risposta]: del modello. Se il sito non conferma si
-     * legge dopo, come cosa capita da Filo: non può far credere partito ciò che non lo è. [perche]: se si è fermato prima.
-     */
-    fun inFine(sito: String, conferma: String?, risposta: String, perche: String?): String = buildList {
-        if (perche != null) add(perche)
-        if (partiti.isEmpty() && perche == null && risposta.isNotBlank()) add(risposta.trim())
-        if (nelCarrello.isNotEmpty()) add("Ho premuto ${nelCarrello.distinct().joinToString(", ")}")
-        if (partiti.isEmpty()) { if (sito.isNotEmpty()) add("Su $sito non ho mandato, pagato o cancellato niente") } else {
-            add(partiti.joinToString("; ") { it.frase }.replaceFirstChar { it.uppercase() })
-            add(if (conferma != null) "Il sito dice ${fra(conferma)}" else "Il sito non dà una conferma che riesco a leggere: controlla lì")
-            if (perche == null && risposta.isNotBlank()) add(if (conferma != null) risposta.trim() else "Dalle pagine ho capito questo: ${risposta.trim()}")
-        }
-        if (aMeta) add("Ciò che ho scritto nei campi è rimasto lì, non è partito")
-        if (rifiutati.isNotEmpty()) add("Non ho premuto ${rifiutati.distinct().joinToString(", ")}: hai detto no")
-    }.joinToString(". ") { it.trimEnd('.') } + "."
+    /** [conferma]: parole ritrovate nella pagina. Vedi [Andata.inFine]. */
+    fun inFine(sito: String, conferma: String?, risposta: String, perche: String?): String = Andata(
+        partiti.map { it.frase },
+        altri = if (nelCarrello.isEmpty()) emptyList() else listOf("Ho premuto ${nelCarrello.distinct().joinToString(", ")}"),
+        rifiutati = rifiutati.map { "premuto $it" }, aMeta = aMeta,
+    ).inFine(
+        Parole("Su $sito non ho mandato, pagato o cancellato niente".takeIf { sito.isNotEmpty() }, "Il sito dice", "Il sito non dà una conferma che riesco a leggere: controlla lì", "Dalle pagine ho capito questo:"),
+        conferma?.let(::fra), risposta, perche,
+    )
 }

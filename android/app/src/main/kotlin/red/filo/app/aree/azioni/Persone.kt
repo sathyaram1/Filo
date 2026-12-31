@@ -15,6 +15,8 @@ import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.Seguito
 import red.filo.app.comune.contratti.StatoPermesso
+import red.filo.app.comune.piuUsato
+import red.filo.app.comune.unaLetteraDiDifferenza
 
 internal data class Numero(val numero: String, val tipo: Int, val principale: Boolean) {
     val cellulare get() = tipo == Phone.TYPE_MOBILE || tipo == Phone.TYPE_WORK_MOBILE
@@ -87,13 +89,6 @@ internal class Uso(private val telefono: Telefono) {
     suspend fun segna(cosa: String, modo: String? = null, gesto: Gesto = Gesto.APERTA) {
         telefono.servizi.archivio.scelte().aggiungi(RigaScelta(quando = telefono.adesso(), dove = Dove.AZIONI, scelta = gesto, cosa = cosa, tipo = modo))
     }
-}
-
-/** Il più usato, se ce n'è uno: fra due alla pari sceglierebbe il caso, e allora si chiede. */
-internal suspend fun <T> List<T>.piuUsato(uso: suspend (T) -> Int): T? {
-    if (size < 2) return firstOrNull()
-    val conti = map { it to uso(it) }.sortedByDescending { it.second }
-    return conti[0].first.takeIf { conti[0].second > conti[1].second }
 }
 
 /** [chiave] nulla per un numero scritto a mano. [indovinato]: fra più omonimi l'ha scelto Filo, e la riga lo dice. */

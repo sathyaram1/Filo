@@ -48,6 +48,10 @@ import red.filo.app.comune.componenti.siMandaVia
 
 /** Ciò che la striscia può chiedere. Un tocco sulla conferma arriva qui solo se è di un dito vero. */
 internal interface Comandi {
+    /** Il tasto «Ferma»: un compito chiesto a parole si può ancora riprendere. */
+    fun alt()
+
+    /** Chiude il compito. */
     fun ferma()
     fun riprendi()
     fun mandaVia()
@@ -63,13 +67,15 @@ internal interface Comandi {
  */
 @Composable
 internal fun Striscia(stato: Stato, comandi: Comandi, conVoce: Boolean = false, coperta: Boolean = false, icona: Painter? = null, pronta: Boolean = false) {
+    // L'utente sta rispondendo in Filo, e niente guarda lo schermo.
+    if (stato == Stato.Aspetta) return
     // Un tocco partito verso l'app, o verso il tasto di prima, non risponde a ciò che è comparso adesso.
     var pronto by remember(stato) { mutableStateOf(pronta) }
     LaunchedEffect(stato) { delay(Motore.SVELTO); pronto = true }
     var menu by remember(stato) { mutableStateOf(false) }
     val alVia: (() -> Unit)? = when (stato) {
         is Stato.Pausa, is Stato.Finito -> comandi::mandaVia
-        is Stato.Domanda, is Stato.AppNuova, is Stato.Ancora -> ({ comandi.rispondi(stato, false) })
+        is Stato.Domanda, is Stato.AppNuova, is Stato.AltraApp, is Stato.Ancora -> ({ comandi.rispondi(stato, false) })
         else -> null
     }
     val forma = RoundedCornerShape(Tema.raggio)
@@ -78,27 +84,32 @@ internal fun Striscia(stato: Stato, comandi: Comandi, conVoce: Boolean = false, 
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
             .then(if (alVia == null) Modifier else Modifier.siMandaVia(stato, if (stato is Stato.Domanda) "No" else "Manda via", alVia))
             .clip(forma).background(Tema.sfondo).border(1.dp, Tema.bordo, forma)
-            .combinedClickable(onLongClick = { menu = !menu }, onLongClickLabel = "Altre scelte", onClick = { if (apre) comandi.passi() })
+            // Mentre lavora ogni tocco ferma, lungo o corto: le altre scelte si trovano da fermo.
+            .combinedClickable(onLongClick = { if (stato is Stato.Lavora && stato.passo != null) comandi.alt() else menu = !menu }, onLongClickLabel = "Altre scelte", onClick = { if (apre) comandi.passi() })
             .semantics { paneTitle = "Filo" }
             .padding(start = Tema.margine, end = 4.dp, top = 4.dp, bottom = 4.dp),
     ) {
         when (stato) {
-            Stato.Fermo -> Unit
+            Stato.Fermo, Stato.Aspetta -> Unit
             is Stato.Lavora -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Frase("Filo sta usando ${stato.app ?: "il telefono"}", Modifier.weight(1f))
-                Tasto("Ferma", conVoce, pieno = true, alTocco = comandi::ferma)
+                Frase(if (stato.passo == null) "Filo sta usando ${stato.app ?: "il telefono"}" else "${stato.app ?: "Filo"}: ${stato.passo}", Modifier.weight(1f))
+                Tasto("Ferma", conVoce, pieno = true, alTocco = comandi::alt)
             }
             is Stato.Finito -> Frase(stato.frase, Modifier.fillMaxWidth().padding(end = 12.dp))
             is Stato.Pausa -> {
                 Frase(stato.perche, Modifier.padding(end = 12.dp))
                 Tasti(
                     { if (stato.cambia != null) Tasto("Cambia", conVoce) { comandi.cambia(stato.cambia) } },
-                    { Tasto("Riprendi", conVoce, attivo = pronto, alTocco = comandi::riprendi) },
+                    { Tasto("Continua", conVoce, attivo = pronto, alTocco = comandi::riprendi) },
                 )
             }
             is Stato.Ancora -> {
                 Frase("Ho già fatto ${stato.passi} passi. Continuo?", Modifier.padding(end = 12.dp))
                 Tasti({ Tasto("No", conVoce) { comandi.rispondi(stato, false) } }, { Tasto("Continua", conVoce, attivo = pronto) { comandi.rispondi(stato, true) } })
+            }
+            is Stato.AltraApp -> {
+                Frase("Per farlo dovrei usare anche ${stato.app}. Posso?", Modifier.padding(end = 12.dp))
+                Tasti({ Tasto("No", conVoce) { comandi.rispondi(stato, false) } }, { Tasto("Va bene", conVoce, attivo = pronto) { comandi.rispondi(stato, true) } })
             }
             is Stato.AppNuova -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -148,12 +159,13 @@ private fun AltreScelte(stato: Stato, comandi: Comandi, conVoce: Boolean) {
     val spiegazione = when (stato) {
         is Stato.Domanda -> stato.richiesta.perche
         is Stato.AppNuova -> "Usala: leggo e tocco, e chiedo prima di cambiare qualcosa. Solo guardarla: leggo e scorro. Mai: non la apro."
-        is Stato.Pausa -> "Finché non tocchi «Riprendi» non leggo e non tocco niente."
+        is Stato.AltraApp -> "La tua richiesta non la nomina. Il sì vale solo per questo compito."
+        is Stato.Pausa -> "Finché non tocchi «Continua» non leggo e non tocco niente."
         is Stato.Ancora -> "Lo chiedo ogni ${Motore.PASSI} passi, perché un compito non giri a vuoto."
         else -> null
     }
     if (spiegazione != null) BasicText(spiegazione, Modifier.padding(top = 4.dp, end = 12.dp), style = Tema.testoTenue)
-    if (stato is Stato.Lavora && stato.app != null || stato is Stato.Domanda) Tasto("Mai più quest'app", conVoce, alTocco = comandi::maiPiu)
+    if (stato is Stato.Lavora && stato.app != null || stato is Stato.Domanda || stato is Stato.Pausa && stato.app != null && stato.cambia == null) Tasto("Mai più quest'app", conVoce, alTocco = comandi::maiPiu)
     if (stato !is Stato.Finito && stato !is Stato.Lavora) Tasto("Chiudi il compito", conVoce, alTocco = comandi::ferma)
 }
 

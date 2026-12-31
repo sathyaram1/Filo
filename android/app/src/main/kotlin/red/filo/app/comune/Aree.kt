@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import red.filo.app.comune.contratti.Accesso
+import red.filo.app.comune.contratti.AppGuidate
 import red.filo.app.comune.contratti.Argomenti
 import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.CopiaDeiDati
@@ -63,6 +64,7 @@ class Aree(private val aree: List<Area>, private val servizi: Servizi) {
     val registroNotifiche:RegistroDelleNotifiche? by lazy { unoSolo("il registro delle notifiche") { it.registroNotifiche(servizi) } }
     val filtro: FiltroDelleNotifiche? by lazy { unoSolo("il filtro delle notifiche") { it.filtro(servizi) } }
     val pagineGuidate: PagineGuidate? by lazy { unoSolo("le pagine guidate") { it.pagineGuidate(servizi) } }
+    val appGuidate: AppGuidate? by lazy { unoSolo("le app guidate") { it.appGuidate(servizi) } }
     val segnalazioni: Segnalazioni? by lazy { unoSolo("le segnalazioni") { it.segnalazioni(servizi) } }
     val copiaDeiDati: CopiaDeiDati? by lazy { unoSolo("la copia dei dati") { it.copiaDeiDati(servizi) } }
     val riquadro: RiquadroInCasa? by lazy { unoSolo("il riquadro di casa") { it.riquadro(servizi) } }

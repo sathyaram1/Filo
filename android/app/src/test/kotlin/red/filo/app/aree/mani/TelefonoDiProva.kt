@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import red.filo.app.comune.Copertura
+import red.filo.app.comune.contratti.Foto
 
 internal const val CHAT = "finta.chat"
 
@@ -32,6 +33,7 @@ internal fun chat(scritto: String? = "arrivo alle 9", conChi: String = "Giulia B
 internal class TelefonoFinto(var davanti: String = CHAT, var schermata: Grezzo) : Telefono {
     var letture = 0
     var protetta = false
+    var tagliato = false
     var lenta = 0L
     var riuscita = Riuscita.SI
     val fatti = mutableListOf<String>()
@@ -47,20 +49,35 @@ internal class TelefonoFinto(var davanti: String = CHAT, var schermata: Grezzo) 
     override suspend fun leggi(davanti: Davanti, vivo: () -> Unit): Contenuto {
         letture++
         if (lenta > 0) delay(lenta)
-        return if (protetta) Contenuto.Protetto else Contenuto.Aperto(schermata)
+        return if (protetta) Contenuto.Protetto else Contenuto.Aperto(schermata, tagliato)
     }
 
     override fun fai(elemento: Grezzo, gesto: Gesto): Riuscita {
         fatti += "${gesto::class.simpleName} ${elemento.testo ?: elemento.id}"
-        return riuscita.also { alFare() }
+        return riuscita.also { alFare(); app?.fai(elemento, gesto) }
     }
 
-    override fun indietro() = fatti.add("Indietro")
+    override fun indietro() = fatti.add("Indietro").also { app?.indietro() }
     override fun apri(pacchetto: String): Boolean {
         fatti += "Apri $pacchetto"
         davanti = pacchetto
+        app?.apri(pacchetto)
         return true
     }
+
+    /** Un'app che risponde ai gesti: è lì che si guarda com'è andata. */
+    var app: AppCheRisponde? = null
+    val foto = mutableListOf<Pair<Zona?, List<Zona>>>()
+    override suspend fun fotografa(davanti: Davanti, dove: Zona?, coperte: List<Zona>): Foto? {
+        foto += dove to coperte
+        return Foto(byteArrayOf(1), 100, 100)
+    }
+}
+
+internal interface AppCheRisponde {
+    fun fai(elemento: Grezzo, gesto: Gesto)
+    fun indietro() {}
+    fun apri(pacchetto: String) {}
 }
 
 internal class InsegnaFinta(var siVede: Boolean = true) : Insegna {
@@ -97,7 +114,7 @@ internal class Scena(private val prova: TestScope, schermata: Grezzo = chat()) {
     /** Fa partire un compito e lo porta avanti fin dove può andare da solo. → dove finisce ciò che dà. */
     fun <T : Any> compito(guida: suspend Compito.() -> T): () -> T? {
         var dato: T? = null
-        ambito.launch { dato = motore.compito("Prova", guida) }
+        ambito.launch { dato = motore.compito("Prova", guida = guida) }
         passano(1_800)
         return { dato }
     }

@@ -13,7 +13,7 @@ export const NEL_MANIFESTO = [
 ];
 /** In qualunque file: le classi, i testi, le regole. */
 export const OVUNQUE = [
-  'android.accessibilityservice.AccessibilityService', 'red/filo/app/aree/mani/', 'mani_servizio', 'mani_descrizione', 'usare le altre app',
+  'android.accessibilityservice.AccessibilityService', 'red/filo/app/aree/mani/', 'red/filo/app/aree/usaleapp/', 'mani_servizio', 'mani_descrizione', 'usare le altre app',
   'red/filo/app/aree/aggiornamenti/', 'red/filo/app/aree/file/', 'releases/download/android',
 ];
 export const TRACCE = [...NEL_MANIFESTO, ...OVUNQUE];

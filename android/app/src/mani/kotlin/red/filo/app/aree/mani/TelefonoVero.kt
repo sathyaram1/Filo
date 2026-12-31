@@ -6,19 +6,29 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Rect
 import android.media.AudioManager
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.InputType
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import red.filo.app.comune.contratti.Foto
 
 private const val SISTEMA = "com.android.systemui"
 
@@ -114,12 +124,15 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
      * Android non dice a un servizio se una finestra è protetta: lo dice solo negandole la fotografia. L'immagine, quando
      * arriva, si butta senza guardarla. → nullo se non lo si riesce a sapere, e allora non si legge.
      */
-    private suspend fun protetta(finestra: Int): Boolean? {
+    private suspend fun protetta(finestra: Int): Boolean? = scatta(finestra) {}
+
+    /** [prende] ha l'immagine solo finché non ritorna: dopo non c'è più. */
+    private suspend fun scatta(finestra: Int, prende: (AccessibilityService.ScreenshotResult) -> Unit): Boolean? {
         repeat(PROVE) {
             val esito = suspendCancellableCoroutine { fatto ->
                 servizio.takeScreenshotOfWindow(finestra, servizio.mainExecutor, object : AccessibilityService.TakeScreenshotCallback {
                     override fun onSuccess(foto: AccessibilityService.ScreenshotResult) {
-                        foto.hardwareBuffer.close()
+                        try { if (fatto.isActive) prende(foto) } finally { foto.hardwareBuffer.close() }
                         if (fatto.isActive) fatto.resume(0)
                     }
 
@@ -139,6 +152,19 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
         return null
     }
 
+    override suspend fun fotografa(davanti: Davanti, dove: Zona?, coperte: List<Zona>): Foto? {
+        val finestra = finestraDavanti()?.takeIf { it.id == davanti.finestra } ?: return null
+        val angolo = Rect().also(finestra::getBoundsInScreen)
+        var presa: Bitmap? = null
+        if (scatta(davanti.finestra) { f -> presa = Bitmap.wrapHardwareBuffer(f.hardwareBuffer, f.colorSpace)?.copy(Bitmap.Config.ARGB_8888, true) } != false) return null
+        return presa?.let { withContext(Dispatchers.Default) { coperta(it, dove, coperte, angolo.left, angolo.top)?.let(::daMandare) } }
+    }
+
+    @Volatile private var premuto = -ECO
+
+    /** Quando preme Filo, Android dice lo stesso alla striscia che si è toccato fuori: quel segnale non viene da uno schermo, che ha sempre un numero. */
+    fun suo(tocco: MotionEvent) = tocco.deviceId == 0 && SystemClock.uptimeMillis() - premuto < ECO
+
     override fun fai(elemento: Grezzo, gesto: Gesto): Riuscita {
         val n = elemento.nodo as? AccessibilityNodeInfo ?: return Riuscita.NO
         // La conferma è di Filo, e Filo non la può premere.
@@ -146,6 +172,7 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
         if (!n.refresh() || !n.isVisibleToUser) return Riuscita.CAMBIATO
         val ora = grezzo(n, emptyList())
         if (ora.testo != elemento.testo || ora.descrizione != elemento.descrizione || ora.id != elemento.id || ora.segni != elemento.segni) return Riuscita.CAMBIATO
+        if (gesto == Gesto.Tocca || gesto == Gesto.ToccaALungo) premuto = SystemClock.uptimeMillis()
         val fatto = when (gesto) {
             Gesto.Tocca -> n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             Gesto.ToccaALungo -> n.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
@@ -165,6 +192,26 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
         private const val PROFONDO = 80
         private const val PROVE = 5
         private const val INTERVALLO = 350L
+        private const val ECO = 2_000L
+
+        /** Il lato lungo dell'immagine: oltre costa di più e non si legge meglio. */
+        private const val LATO = 1_200
+
+        /** Le zone sono in pixel dello schermo, e la finestra comincia a [x], [y]. Prima si copre, poi si ritaglia. */
+        internal fun coperta(foto: Bitmap, dove: Zona?, coperte: List<Zona>, x: Int, y: Int): Bitmap? {
+            val tela = Canvas(foto)
+            val nero = Paint().apply { color = Color.BLACK }
+            for (z in coperte) tela.drawRect((z.sinistra - x).toFloat(), (z.cima - y).toFloat(), (z.destra - x).toFloat(), (z.fondo - y).toFloat(), nero)
+            val pezzo = Rect(0, 0, foto.width, foto.height)
+            if (dove != null && !pezzo.intersect(dove.sinistra - x, dove.cima - y, dove.destra - x, dove.fondo - y)) return null
+            return Bitmap.createBitmap(foto, pezzo.left, pezzo.top, pezzo.width(), pezzo.height())
+        }
+
+        private fun daMandare(ritaglio: Bitmap): Foto {
+            val scala = minOf(1f, LATO.toFloat() / maxOf(ritaglio.width, ritaglio.height))
+            val piccola = if (scala == 1f) ritaglio else Bitmap.createScaledBitmap(ritaglio, maxOf(1, (ritaglio.width * scala).toInt()), maxOf(1, (ritaglio.height * scala).toInt()), true)
+            return Foto(ByteArrayOutputStream().also { piccola.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray(), piccola.width, piccola.height)
+        }
 
         private val PASSWORD = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
 
@@ -192,6 +239,7 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
                 if (n.isAccessibilityDataSensitive) add(Segno.RISERVATO)
                 if (n.isHeading) add(Segno.TITOLO)
                 if (n.isEditable && !n.isMultiLine) add(Segno.RIGA_SOLA)
+                if (n.collectionItemInfo != null) add(Segno.IN_FILA)
             }
             val chiuso = Segno.PASSWORD in segni || Segno.RISERVATO in segni
             val dove = Rect().also(n::getBoundsInScreen)
@@ -209,6 +257,8 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
                 fondo = dove.bottom,
                 figli = figli,
                 nodo = n,
+                sinistra = dove.left,
+                destra = dove.right,
             )
         }
     }

@@ -3,7 +3,7 @@ package red.filo.app.aree.mani
 import red.filo.app.comune.Copertura.Scritta
 
 /** Cosa Android dice di un elemento. */
-enum class Segno { TOCCA, LUNGO, SCORRE, SCRIVE, SPUNTABILE, SPUNTATO, SPENTO, PASSWORD, RISERVATO, TITOLO, RIGA_SOLA }
+enum class Segno { TOCCA, LUNGO, SCORRE, SCRIVE, SPUNTABILE, SPUNTATO, SPENTO, PASSWORD, RISERVATO, TITOLO, RIGA_SOLA, IN_FILA }
 
 /**
  * Un elemento come lo dà Android, prima di qualunque regola. [nodo]: con cosa il telefono lo ritrova. Il testo di un campo
@@ -22,31 +22,19 @@ class Grezzo(
     val fondo: Int = 0,
     val figli: List<Grezzo> = emptyList(),
     val nodo: Any? = null,
-)
+    val sinistra: Int = 0,
+    val destra: Int = 0,
+) {
+    val zona get() = Zona(sinistra, cima, destra, fondo)
 
-enum class Ruolo { TESTO, TITOLO, PULSANTE, VOCE, CAMPO, SPUNTA, ELENCO }
+    /** Lo stesso albero, con quei testi nei campi. */
+    fun coi(testi: Map<Grezzo, String>): Grezzo =
+        Grezzo(classe, id, testi[this] ?: testo, descrizione, suggerimento, etichetta, segni, lungo, cima, fondo, figli.map { it.coi(testi) }, nodo, sinistra, destra)
+}
 
-/** Un elemento come lo vede chi guida il compito. [numero] vale per questa lettura; [coperto]: c'era un codice, una carta, un IBAN. */
-data class Elemento(
-    val numero: Int,
-    val ruolo: Ruolo,
-    val nome: String?,
-    val valore: String? = null,
-    val coperto: Boolean = false,
-    /** Le spunte: accesa o spenta. */
-    val acceso: Boolean? = null,
-    /** Falso se è grigio. */
-    val attivo: Boolean = true,
-    /** Non si legge e non si scrive. */
-    val segreto: Segreto? = null,
-    /** Il numero dell'elenco che lo contiene. */
-    val elenco: Int? = null,
-)
-
-/** La schermata letta. [tagliato]: era troppo grande per leggerla tutta. */
-data class Schermo(val app: String, val titolo: String?, val elementi: List<Elemento>, val tagliato: Boolean = false) {
-    /** I pulsanti che chi ha fatto l'app non ha chiamato in nessun modo. */
-    val senzaNome get() = elementi.count { it.nome == null && it.ruolo != Ruolo.ELENCO }
+/** Un pezzo di schermo, in pixel. */
+data class Zona(val sinistra: Int, val cima: Int, val destra: Int, val fondo: Int) {
+    val area get() = maxOf(0, destra - sinistra).toLong() * maxOf(0, fondo - cima)
 }
 
 /** Con cosa si riconosce un elemento da una lettura all'altra. [posto]: quale, fra [quanti] uguali in tutto. */
@@ -63,8 +51,8 @@ internal data class Impronta(val ruolo: Ruolo, val classe: String?, val id: Stri
     }
 }
 
-/** Un elemento con ciò che c'è scritto davvero: serve alle regole, e non esce da [Lettura]. */
-internal class Letto(val grezzo: Grezzo, val ruolo: Ruolo, val nome: String?, val valore: String?, val segreto: Segreto?, val elenco: Letto?, val intorno: String?, val inBarra: Boolean) {
+/** Un elemento con ciò che c'è scritto davvero: serve alle regole, e non esce da [Lettura]. [riga]: di un elenco, dove toccare apre. */
+internal class Letto(val grezzo: Grezzo, val ruolo: Ruolo, val nome: String?, val valore: String?, val segreto: Segreto?, val elenco: Letto?, val intorno: String?, val inBarra: Boolean, val riga: Boolean) {
     val acceso = if (Segno.SPUNTABILE in grezzo.segni) Segno.SPUNTATO in grezzo.segni else null
     lateinit var impronta: Impronta
     lateinit var elemento: Elemento
@@ -75,13 +63,17 @@ internal class Letto(val grezzo: Grezzo, val ruolo: Ruolo, val nome: String?, va
  * Una schermata letta e ripulita. Tutto ciò che esce ([schermo]) è già coperto; le parole vere restano qui dentro, per il
  * peso dei gesti, e finiscono col compito.
  */
-internal class Lettura(val app: String, radice: Grezzo, private val regole: Regole, private val velo: Velo, tagliato: Boolean = false) {
+internal class Lettura(val app: String, private val radice: Grezzo, private val regole: Regole, private val velo: Velo, private val tagliato: Boolean = false) {
     val letti = mutableListOf<Letto>()
+
+    /** Come si leggerebbe con quei testi già nei campi. */
+    fun coi(testi: Map<Grezzo, String>) = Lettura(app, radice.coi(testi), regole, velo, tagliato)
+
     val altezza = radice.fondo
     private val tutte = scritte(radice)
 
     init {
-        raccogli(radice, null, false, null, false)
+        raccogli(radice, null, false, null, false, false)
         val uguali = letti.groupBy { it.improntaNuda() }
         for ((nuda, stessi) in uguali) stessi.forEachIndexed { i, l -> l.impronta = nuda.copy(posto = i, quanti = stessi.size) }
     }
@@ -97,15 +89,44 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
     }
 
     private val premibili = letti.filter { it.siPreme }
+
+    /** Con tutte e dieci le cifre un «5» è un tasto che scrive 5; da solo può essere il conto su un'icona. */
+    val tastierino = premibili.mapNotNull { it.nome?.singleOrNull()?.takeIf(Char::isDigit) }.toSet().size == 10
+
+    /** Sette numeri di fila oltre il dieci sono giorni: un «14» lì è un nome. Da uno a dieci può essere un voto. */
+    val calendario = premibili.mapNotNull { it.nome?.takeIf { n -> n.length <= 2 && n.all(Char::isDigit) }?.toInt() }.toSet().let { n -> (5..25).any { da -> n.containsAll((da..da + 6).toList()) } }
+
+    /** Si scrive a qualcuno: ciò che si tocca può mandare, anche se sta in un elenco. */
+    val siScrive = letti.any { eMessaggio(it) && !regole.eRicerca(it.nome) && !regole.eRicerca(idDi(it.grezzo)) }
+
+    /** C'è un tasto che dopo applica ciò che si sceglie: finché non si preme, una scelta non cambia niente. */
+    val siApplicaDopo = premibili.any { it.ruolo == Ruolo.PULSANTE && !it.inBarra && it.nome.orEmpty().any(Char::isLetter) && !regole.rinuncia(it.nome) && !regole.eUnPosto(it.nome) }
     private val frasi = letti.filter { (it.ruolo == Ruolo.TESTO || it.ruolo == Ruolo.TITOLO) && it.nome != null }
 
     /** Pochi tasti e nessun messaggio da scrivere: ciò che c'è scritto parla di loro. In una chat l'ha scritto un altro. */
     private val piccola = premibili.size <= 4 && letti.none(::eMessaggio)
 
+    /** Tasti con le cifre sotto una scritta che parla di PIN o di password: ogni cifra è un pezzo del codice. */
+    val battuto: Segreto? = (frasi.map { it.nome } + titolo).firstNotNullOfOrNull(regole::segreto)?.takeIf { premibili.mapNotNull(::cifra).toSet().size == 10 }
+
+    /** «7», o «7 PQRS». */
+    fun cifra(l: Letto) = l.nome?.takeIf { n -> n.first().isDigit() && n.drop(1).none(Char::isDigit) }?.first()
+
+    private fun tutti(g: Grezzo): List<Grezzo> = listOf(g) + g.figli.flatMap(::tutti)
+
+    /** La figura più grande che Android dichiara, con ciò che non se ne legge. Un riquadro vuoto no: può averci dentro una parte riservata. */
+    val figura: Grezzo? get() = tutti(radice).filter { g -> g.figli.isEmpty() && FIGURE.any { it in g.classe.orEmpty() } && g.zona.area > 0 }.maxByOrNull { it.zona.area }
+
+    /** Le zone che in un'immagine non si devono vedere: ciò che il velo copre, e ciò che l'app dichiara riservato. */
+    val coperte: List<Zona> get() = letti.filter { it.elemento.coperto }.map { it.grezzo.zona } + tutti(radice).filter { Segno.RISERVATO in it.segni }.map { it.zona }
+
     /** Una finestra che chiede: il suo testo dice cosa fa l'«OK». */
     val dialogo: List<Letto>? = frasi.takeIf { piccola && premibili.any { regole.rinuncia(it.nome) || regole.rimanda(it.nome) } }?.ifEmpty { null }
     private val detto = dialogo?.joinToString(" ") { it.nome!! }
     val dialogoVietato = regole.vietato(detto)
+
+    /** «Continuando accetti…»: lì anche «Avanti» fa partire qualcosa. */
+    val staPer = regole.staPer(frasi.joinToString(" ") { it.nome!! })
     val verboDelDialogo: Verbo? = Verbo.CANCELLA.takeIf { dialogo.orEmpty().any { regole.disdice(it.nome) } } ?: regole.verbo(detto, etichetta = false)
 
     /** Dove si paga anche «Continua» paga. */
@@ -135,7 +156,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
     private fun titoloIn(g: Grezzo, quale: (Grezzo) -> Boolean): String? = g.testo.pieno()?.takeIf { quale(g) }
         ?: g.figli.firstNotNullOfOrNull { f -> if (f.segni.any { it in FA_QUALCOSA }) null else titoloIn(f, quale) }
 
-    private fun raccogli(g: Grezzo, elenco: Letto?, inBarra: Boolean, riga: Grezzo?, inCodici: Boolean) {
+    private fun raccogli(g: Grezzo, elenco: Letto?, inBarra: Boolean, riga: Grezzo?, inCodici: Boolean, inFila: Boolean) {
         val barra = inBarra || g.classe.orEmpty().let { "Toolbar" in it || "ActionBar" in it }
         val premibile = Segno.TOCCA in g.segni || Segno.LUNGO in g.segni || Segno.SPUNTABILE in g.segni
         val campo = Segno.SCRIVE in g.segni || Segno.PASSWORD in g.segni
@@ -153,10 +174,11 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
         var mio: Letto? = null
         if (ruolo != null) {
             val prima = letti.lastOrNull()?.takeIf { it.ruolo == Ruolo.TESTO }?.takeUnless { campo && messaggioArrivato(it, g, elenco) }?.nome
-            val nome = if (campo) g.suggerimento.pieno() ?: g.etichetta.pieno() ?: g.descrizione.pieno() ?: prima else listOfNotNull(proprio, g.descrizione.pieno().takeIf { it != proprio }, dentro).joinToString(" ").ifBlank { null }
+            val nome = if (campo) g.suggerimento.pieno() ?: g.etichetta.pieno() ?: g.descrizione.pieno() ?: prima else listOfNotNull(proprio, g.descrizione.pieno(), dentro).distinct().joinToString(" ").ifBlank { null }
             val segreto = if (campo) segreto(g, nome, prima, inCodici) else null
             // Fuori da un campo un elemento riservato si vede che c'è, e basta.
-            mio = Letto(g, ruolo, nome, if (campo && segreto == null) g.testo.pieno() else null, segreto, elenco, riga?.takeIf { ruolo == Ruolo.PULSANTE || ruolo == Ruolo.SPUNTA }?.let(::testoTutto), barra)
+            mio = Letto(g, ruolo, nome, if (campo && segreto == null) g.testo.pieno() else null, segreto, elenco, riga?.takeIf { ruolo == Ruolo.PULSANTE || ruolo == Ruolo.SPUNTA }?.let(::testoTutto), barra,
+                Segno.IN_FILA in g.segni || inFila && !g.classe.orEmpty().endsWith("Button") || ruolo == Ruolo.VOCE && elenco != null && scritte(g) >= 2)
             letti += mio
         }
         val suo = if (Segno.SCORRE in g.segni) mio ?: elenco else elenco
@@ -166,7 +188,7 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
         for (f in g.figli) {
             // Le parole dentro una riga toccabile sono già il suo nome; i pulsanti lì dentro restano pulsanti.
             if (dentro != null && testoFermo(f) != null && f.figli.isEmpty()) continue
-            raccogli(f, suo, barra, sua, codici)
+            raccogli(f, suo, barra, sua, codici, Segno.SCORRE in g.segni)
         }
     }
 
@@ -220,7 +242,8 @@ internal class Lettura(val app: String, radice: Grezzo, private val regole: Rego
 
     companion object {
         val IMPORTO = Regex("(?:€|\\$|£|\\b(?:eur|euro|usd|gbp|chf)\\b)\\s?\\d[\\d.,' ]*|\\d[\\d.,']*\\s?(?:€|\\$|£|\\b(?:eur|euro|usd|gbp|chf)\\b)", RegexOption.IGNORE_CASE)
-        private val FA_QUALCOSA = setOf(Segno.TOCCA, Segno.LUNGO, Segno.SCRIVE, Segno.SPUNTABILE, Segno.SCORRE, Segno.PASSWORD)
+        private val FIGURE = listOf("Image", "SurfaceView", "TextureView")
+        private val FA_QUALCOSA =setOf(Segno.TOCCA, Segno.LUNGO, Segno.SCRIVE, Segno.SPUNTABILE, Segno.SCORRE, Segno.PASSWORD)
 
         /** Quante scritte può avere una riga perché ciò che ha intorno un pulsante parli di lui. */
         private const val RIGA = 12
