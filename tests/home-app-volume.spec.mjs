@@ -36,6 +36,7 @@ async function computerFinto(app, { audio = AUDIO, stato = PARTENZA } = {}) {
     globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
     globalThis.__audio = { ok: true, porta: true, ...JSON.parse(JSON.stringify(a.audio)) };
     globalThis.__chiamate = [];
+    globalThis.__letture = null;
     const traccia = (...x) => globalThis.__chiamate.push(x);
     const A = () => globalThis.__audio;
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
