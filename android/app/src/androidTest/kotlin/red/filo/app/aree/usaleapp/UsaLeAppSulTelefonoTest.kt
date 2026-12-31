@@ -108,12 +108,14 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
     @Test
     fun faPartireUnTimerNellOrologio() {
         assumeTrue(OROLOGIO in shell("pm list packages $OROLOGIO"))
+        shell("pm grant $OROLOGIO android.permission.POST_NOTIFICATIONS")
+        var cifre = 0
         val passo = { s: String ->
             val scheda = s.rif("Timer", "Timers")
             val avvia = s.rif("Start")
             val cinque = s.rif("5")
             when {
-                "5s" !in s && "05s" !in s && cinque != null -> usa(TOCCA, "rif" to cinque)
+                cifre < 3 && cinque != null -> usa(TOCCA, "rif" to cinque).also { cifre++ }
                 avvia != null -> usa(TOCCA, "rif" to avvia)
                 s.rif("Pause") != null -> usa(FINITO, "risposta" to "Parte", "conferma" to "Pause")
                 scheda != null -> usa(TOCCA, "rif" to scheda)
