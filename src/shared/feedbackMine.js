@@ -156,6 +156,7 @@
     conId,
     scaduto,
     toccaScansione,
+    scansioneDa,
     leggi,
     scrivi,
     ricordaId,
