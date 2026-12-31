@@ -616,7 +616,7 @@
       const riga = CA ? CA.rigaTrascritta(m) : '';
       if (riga) t.righe.push(riga);
       t.daFuori.push(...daFuoriDi([m]));
-      t.letture.push(...lettureDi(m));
+      t.letture.push(...P.lettureDi(m));
       t.fine = m.ts;
     }
     return out.filter((t) => t.righe.length).map((t) => ({ ...t, testo: t.righe.join('\n') }));
