@@ -261,9 +261,15 @@ class DieciCompitiTest {
         t.chiede("25 minuti su Contaminuti", "app" to "Contaminuti")
         val scritto = t.servizi.impostazioni.leggi(UsaLeApp.IN_CORSO)
         val dopo = TelefonoConLeApp(app, battute = emptyList())
-        dopo.servizi.impostazioni.scrivi(UsaLeApp.IN_CORSO, scritto)
-        kotlinx.coroutines.runBlocking { dopo.compiti.raccontaLUltimo() }
+        kotlinx.coroutines.runBlocking {
+            // Il filo resta su disco, coi passi com'erano.
+            t.filo.eventi.forEach { dopo.filo.aggiungi(it.cosa) }
+            val evento = dopo.filo.eventi.first { it.cosa is CosaNelFilo.Gruppo }.id
+            dopo.servizi.impostazioni.scrivi(UsaLeApp.IN_CORSO, org.json.JSONObject(scritto).put("evento", evento).toString())
+            dopo.compiti.raccontaLUltimo()
+        }
         assertEquals("Filo si è chiuso mentre usavo Contaminuti. Stavo toccando «Avvia», e non so se è partito: controlla lì", dopo.fine.testo)
+        assertEquals(listOf("Filo ha lavorato in Contaminuti"), dopo.filo.cose.filterIsInstance<CosaNelFilo.Gruppo>().map { it.titolo })
         assertEquals(listOf("Apri"), dopo.fine.seguiti.map { it.testo })
         assertNull(app.parte)
     }
