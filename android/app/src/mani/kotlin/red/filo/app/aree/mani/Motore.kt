@@ -610,7 +610,7 @@ class Motore internal constructor(
                 if (gesto is Gesto.Scrivi && riuscita == Riuscita.SI) scritti += gesto.testo.trim()
                 daAssestare = true
                 // Prima di riguardare la schermata: fermato lì, si deve sapere che questo è già partito.
-                segna(nome, cosa, esito, pesato.richiesta?.sparisce?.let { "Prima c'era: «$it»" }, pesante)
+                segna(nome, cosa, tipo(gesto), esito, pesato.richiesta?.sparisce?.let { "Prima c'era: «$it»" }, pesante)
                 inVolo = null
                 if (!manda || riuscita != Riuscita.SI || !seSiVede(letta, vivo)) return esito
                 val visto = esito.copy(perche = "Si legge nella schermata")
