@@ -486,7 +486,17 @@ class CompitoTest {
         davantiA(EMMA)
         chiede("prenota")
         assertEquals("A che nome?", filo.cose.filterIsInstance<CosaNelFilo.Risposta>().single().testo)
-        chiede("Verdi", fare = "continua")
+        // «Il solito» si capisce solo dal filo: al lavoro arriva anche ciò che la chat ne ha capito.
+        chiede("il solito", compito = "Verdi", fare = "continua")
         assertEquals("Verdi", scritti["Nome"])
+
+        // Se la chat aveva davanti testi di altri, ciò che ha capito non sono parole dell'utente.
+        for (pulita in listOf(true, false)) {
+            prepara({ usa(CHIEDI, "domanda" to "Che codice?") }, { usa(COMPILA, "campi" to """{"1":"ZETA-9981"}""") })
+            davantiA(EMMA)
+            chiede("prenota")
+            chiede("quello di prima", compito = "ZETA-9981", fare = "continua", pulita = pulita)
+            assertEquals(domanda, !pulita, "Viene da ciò che avevo letto prima" in domanda)
+        }
     }
 }
