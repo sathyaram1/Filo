@@ -4,6 +4,7 @@ import android.content.Context
 import java.util.UUID
 import org.json.JSONObject
 import red.filo.app.comune.contratti.PaginaGuidata
+import red.filo.app.comune.lavoro.NomiCheSpostano
 
 /** Ciò che si può premere o cambiare, com'è scritto adesso nella pagina: è ciò che finisce nella conferma. */
 internal data class Tasto(
