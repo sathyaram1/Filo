@@ -23,9 +23,12 @@ const E = globalThis.SN_ESEGUIBILI;
 test('le estensioni nominate nel feedback sono tutte nella lista', () => {
   // Windows e Mac erano il minimo chiesto; Linux ci sta perché un .sh scaricato
   // su Windows finisce comunque sul computer di qualcun altro.
-  for (const ext of ['exe', 'msi', 'bat', 'cmd', 'scr', 'lnk', 'ps1', 'vbs', 'js', 'jar', 'dmg', 'pkg', 'sh']) {
+  for (const ext of ['exe', 'msi', 'bat', 'cmd', 'scr', 'lnk', 'ps1', 'vbs', 'js', 'jar', 'dmg', 'pkg', 'sh',
+    // #3781
+    'tool', 'mobileconfig', 'vncloc', 'afploc', 'ftploc', 'sparseimage', 'wsb', 'vhds', 'ahk', 'au3', 'rb', 'pl', 'php', 'tcl']) {
     assert.equal(E.eEseguibile(`installa.${ext}`), true, `manca .${ext}`);
   }
+  for (const ext of ['sparseimage', 'vhds']) assert.equal(E.eImmagineDisco(`disco.${ext}`), true, ext);
 });
 
 test('un file qualunque non è un programma: l’attrito va solo dove serve', () => {
