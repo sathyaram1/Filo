@@ -205,7 +205,7 @@
       }
       s.disegna();
     };
-    for (const r of [s.el]) scatole.set(r, s);
+    scatole.set(s.el, s);
     return s;
   }
   // Cosa di una risposta sta qui e non fra le azioni.
