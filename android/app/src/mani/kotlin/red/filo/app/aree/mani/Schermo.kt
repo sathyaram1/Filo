@@ -172,7 +172,7 @@ internal class Lettura(val app: String, private val radice: Grezzo, private val 
         for (f in g.figli) {
             // Le parole dentro una riga toccabile sono già il suo nome; i pulsanti lì dentro restano pulsanti.
             if (dentro != null && testoFermo(f) != null && f.figli.isEmpty()) continue
-            raccogli(f, suo, barra, sua, codici)
+            raccogli(f, suo, barra, sua, codici, Segno.SCORRE in g.segni)
         }
     }
 
