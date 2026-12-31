@@ -188,7 +188,7 @@
         if (!t) continue;
         nonFidato = true;
         if (out.url) linkNoti.add(chiaveLink(out.url));
-        daFuori(t, fonteDallaPagina(out.url ? hostDi(out.url) : '', FONTI_DI_PAGINA.letta));
+        daFuori(t, fonteDallaPagina(out.url ? hostDi(out.url) : '', FONTI_DI_PAGINA.letta), delWeb(out.url));
       } else if (type === 'POSTA_ELENCO' || type === 'POSTA_CERCA' || type === 'POSTA_LEGGI') {
         // #534 — una mail l'ha scritta qualcun altro anche quando il mittente è fidato: i suoi codici non escono.
         for (const m of Array.isArray(out.messaggi) ? out.messaggi.filter(Boolean) : []) {
