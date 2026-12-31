@@ -56,8 +56,9 @@
   const unaData = (scritta) => { const p = scritta.split(/[\s,/:-]+/).filter(Boolean); return p.length > 0 && p.length < 10 && /\d/.test(scritta) && p.every((w) => PAROLA_DI_DATA.test(w)); };
   // Un contatore che scorre («Invia (3)», «Riprova (5s)») non cambia la scritta.
   const senzaContatori = (s) => norma(s).replace(/[([]\s*\d+\s*(?:s|sec|secondi|seconds)?\s*[)\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  const AUDIO_E_SOTTOTITOLI = /^(?:attiva|disattiva|riattiva|turn (?:on|off)|enable|disable) (?:l'|i |la |the )?(?:audio|volume|suono|sottotitoli|riproduzione automatica|sound|captions|subtitles|autoplay)\b/;
   function innocua(scritta) {
-    if (SOLO_SEGNI.test(scritta)) return true;
+    if (SOLO_SEGNI.test(scritta) || AUDIO_E_SOTTOTITOLI.test(scritta)) return true;
     return INNOCUE.test(senzaContatori(scritta).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
   }
   // Un pulsante che nomina l'acquisto, l'ordine o il pagamento in qualunque forma e lingua compra; uno che dice di
