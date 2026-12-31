@@ -39,8 +39,21 @@
   const DI_VISTA = '(?:pagina|passo|passaggio|mese|giorno|settimana|anno|foto|immagine|video|episodio|capitolo|slide|scheda|page|step|month|day|week|year|photo|image|picture|episode|chapter|seite|schritt|monat|tag|woche|jahr|bild|etape|mois|jour|semaine|annee|paso|mes|dia|semana|ano|imagen|imagem)';
   const PASSO = '(?:avanti|indietro|successiv[oa]|precedente|seguente|prossim[oa]|next|previous|prev|back|forward|weiter|zuruck|nachste[rsn]?|vorherige[rsn]?|suivante?|retour|siguiente|anterior|atras|volver|proxim[oa]|seguinte|voltar)';
   const RIQUADRO = '(?:finestra|menu|avviso|banner|popup|pop-up|riquadro|pannello|barra|notifica|messaggio|galleria|video|annuncio|dialog|dialogue|window|modal|panel|sidebar|notification|message|gallery|ad|fenster|meldung|fenetre|ventana|aviso|janela)';
+  // Cosa si chiede prenotando: quanti, quando, dove. Una scelta così si cambia finché non parte la richiesta.
+  const QUANTI = '(?:person[ae]|ospit[ei]|adult[io]|bambin[io]|nott[ei]|post[io]|camer[ae]|quantita|guests?|people|adults?|nights?|children|rooms?|quantity)';
+  const MESE = '(?:gen(?:naio)?|feb(?:braio|ruary)?|mar(?:zo|ch)?|apr(?:ile?)?|mag(?:gio)?|giu(?:gno)?|lug(?:lio)?|ago(?:sto)?|set(?:tembre)?|ott(?:obre)?|nov(?:embre|ember)?|dic(?:embre)?|jan(?:uary)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|dec(?:ember)?)';
+  const SETTIMANA = '(?:lun(?:edi)?|mar(?:tedi)?|mer(?:coledi)?|gio(?:vedi)?|ven(?:erdi)?|sab(?:ato)?|dom(?:enica)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)';
+  const LIBERO = '(?:,? (?:non )?(?:disponibile|available|selezionat[oa]|selected|oggi|today))*';
+  const ORARIO = '\\d{1,2}[:.]\\d{2}';
+  // Un filtro si mette e si toglie quante volte si vuole; «elimina il filtro» può essere la regola di una casella di posta.
+  const IL = "(?: tutt[ie]| all| tous| todos)?(?: i| il| la| gli| le| the| my| les| los| os| meine)?";
+  const FILTRI = new RegExp(`^(?:${[
+    `(?:applica|apply|rimuovi|togli|svuota|cancella|azzera|reimposta|ripristina|pulisci|resetta|remove|clear|reset|appliquer|reinitialiser|effacer|aplicar|borrar|limpiar|restablecer|quitar|limpar)${IL} (?:filtr[oi]|filters?|filtres?|filtros?)${CON_COSA}`,
+    `(?:svuota|cancella|azzera|reimposta|clear|reset)${IL} (?:ricerca|search)`, `(?:svuota|azzera|reimposta|deseleziona|clear|reset)${IL} (?:selezione|selection)`,
+    '(?:alle )?filter (?:anwenden|zurucksetzen|loschen|entfernen)',
+  ].join('|')})$`);
   const INNOCUE = new RegExp(`^(?:${[
-    PASSO, `${UN}${PASSO} ${DI_VISTA}`, `${DI_VISTA} ${PASSO}`, `(?:vai ${PASSO}|(?:continua|continue|continuer|continuar|prosegui|fortfahren)|vai|go)`,
+    PASSO,`${UN}${PASSO} ${DI_VISTA}`, `${DI_VISTA} ${PASSO}`, `(?:vai ${PASSO}|(?:continua|continue|continuer|continuar|prosegui|fortfahren)|vai|go)`,
     `(?:vai (?:a|al|alla|all'|alle|ai|agli)|torna(?: (?:a|al|alla|all'|alle|ai|agli|indietro|su))?|go to|back to|return to|scroll to|zuruck zu[mr]?|retour (?:a|au|aux)|volver (?:a|al)|voltar (?:a|ao|para))${CON_COSA}`,
     `(?:pagina|page|seite) \\d+(?: (?:di|of|von|de|sur) \\d+)?`,
     `(?:chiudi|close|dismiss|schliessen|fermer|cerrar|fechar)(?: ${UN}(?:this |questo |questa )?${RIQUADRO})?`,
