@@ -133,6 +133,8 @@ describe('il contesto del redattore', () => {
   test('la minor racconta il mese: sceglie fra le righe dei punti dei giorni, che il server nomina solo per impronta', () => {
     assert.equal(minorPrima('0.4.0'), '0.3.0');
     assert.equal(minorPrima('1.0.0'), '0.0.0');
+    // Le minor del lunedì (0.4.0, 0.5.0, 0.6.0) non hanno un blocco: il mese comincia dalla minor che ce l'ha.
+    assert.equal(minorPrima('0.7.0', ['0.7.0', '0.6.2', '0.3.0', '0.2.9'].map((version) => ({ version }))), '0.3.0');
     const scelta = { testo: 'Scelta del 30.', segnalazione: 900 };
     const note = [
       { version: '0.4.0', features: ['Sua.'] },
