@@ -56,7 +56,8 @@ class StrisciaTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val risposte = mutableListOf<Any>()
     private val comandi = object : Comandi {
-        override fun ferma() { risposte += "ferma" }
+        override fun alt() { risposte += "ferma" }
+        override fun ferma() { risposte += "chiudi" }
         override fun riprendi() { risposte += "riprendi" }
         override fun mandaVia() {}
         override fun passi() {}
