@@ -84,7 +84,7 @@
   font: inherit;
   cursor: default;
 }
-.scrivi-dove[hidden] { display: none; }
+.scrivi-dove[hidden], .scrivi.posato .scrivi-dove { display: none; }
 .scrivi-dove:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg); }
 .scrivi-icona { flex: 0 0 14px; height: 14px; display: inline-flex; }
 .scrivi-icona img { width: 14px; height: 14px; object-fit: contain; }
