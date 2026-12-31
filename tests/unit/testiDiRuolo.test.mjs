@@ -50,7 +50,7 @@ test('il controllo di sicurezza sa che i file multimediali stanno fuori dal diff
   assert.match(readRoleInstructions('secaudit').replace(/\s+/g, ' '), /multimediali[^.]*`diffMedia`[^.]*`# filo: media`\. Giudica dove stanno/);
 });
 
-// I giri stretti (chiusura, riallineamento) cambiano il PERIMETRO, non il metro:
+// Gli ambiti ridotti (corto, riallineamento) cambiano il PERIMETRO, non il metro:
 // livelli, formato della critica, registrazione e seguito sono gli stessi del
 // giro pieno, parola per parola, o tre verificatori danno tre livelli diversi.
 test('gli ambiti della verifica condividono livelli, critica e registrazione', () => {
