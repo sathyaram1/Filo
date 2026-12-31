@@ -663,7 +663,7 @@ export const COMANDI = Object.freeze({
   },
   registro: {
     async esegui({ argv, cred }) {
-      const r = await chiama(cred, 'registro', { parole: senzaOpzioni(argv.slice(1)).join(' ') });
+      const r = await chiama(cred, 'registro', { parole: paroleDelTesto(argv.slice(1)).join(' ') });
       if (r.ok === false) return esito(r);
       const voci = Array.isArray(r.voci) ? r.voci : [];
       if (r.assente || r.errore) console.error(`AVVISO: ${unaRiga(r.assente || r.errore)}`);
