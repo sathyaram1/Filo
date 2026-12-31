@@ -75,8 +75,8 @@ export function promptGiro(ruolo, { giro }) {
   ].join('\n');
 }
 
-/** Il testo per l'agente dei doppioni (#3043): il ruolo, poi la fila e i promossi, solo numeri. PURA. */
-export function promptDoppioni(ruolo, { fila, promossi }) {
+/** Il testo per l'agente dei doppioni (#3043): il ruolo, poi la fila, i promossi e chi fra loro è fidato, solo numeri. PURA. */
+export function promptDoppioni(ruolo, { fila, promossi, fidati }) {
   return [
     ruolo.trim(), '',
     '## La fila', '',
