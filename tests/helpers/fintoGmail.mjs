@@ -112,6 +112,7 @@ export function paginaGmail({ posta = POSTA, inviati = INVIATI, account = ACCOUN
       + '<div id="risposta"></div>';
     document.getElementById('indietro').addEventListener('click', () => history.back());
     document.getElementById('rispondi').addEventListener('click', () => apriRisposta(m));
+    document.getElementById('daLeggere').addEventListener('click', () => { m.nuovo = true; history.back(); });
   }
   function bottoneInvia(dove, fai) {
     const b = document.createElement('div');
