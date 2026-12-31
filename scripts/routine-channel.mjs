@@ -264,6 +264,7 @@ export const INTENTI_CON_PROVA = Object.freeze(['status', 'fixed', 'note']);
 const COMANDI = {
   domanda: comandoDomanda,
   risposta: comandoDomanda,
+  chiusura: comandoDomanda,
   probe: comandoProbe,
   ticket: comandoTicket,
   work: comandoWork,
