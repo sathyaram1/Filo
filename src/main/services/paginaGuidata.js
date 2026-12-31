@@ -395,7 +395,12 @@ function paginaGuidata() {
     const c = [...r.querySelectorAll('[role=gridcell],[role=cell],td')].filter((x) => x.closest('[role=row]') === r);
     return c.length ? c : [...r.children];
   }
-  function firmaDi(d) { return norm(`${d.mittente}|${d.oggetto}|${d.data}`); }
+  // Il codice che Gmail dà a una discussione o a un messaggio: distingue due mail uguali in mittente, oggetto e minuto.
+  function codiceDi(el, nome) {
+    const x = el.closest(`[${nome}]`) || el.querySelector(`[${nome}]`);
+    return x ? String(x.getAttribute(nome)).slice(0, 80) : '';
+  }
+  function firmaDi(d, r) { return norm([d.mittente, d.oggetto, d.data, codiceDi(r, 'data-legacy-thread-id')].filter(Boolean).join('|')); }
   function rigaDa(r, i) {
     const conTesto = celleDi(r).map((c) => ({ c, t: breve(testoDi(c, 4000).testo, 600) })).filter((x) => x.t);
     if (!conTesto.length) return null;
