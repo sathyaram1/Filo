@@ -92,6 +92,7 @@ internal class ComeAndata(private val passi: List<PassoInApp>) {
     private companion object {
         // Come li scrive chi tocca: vedi `PassoInApp.cosa`.
         const val SCRITTO = "Scritto"
+        const val TOCCATO = "Toccato"
         const val NO = "Non fatto: "
     }
 }
