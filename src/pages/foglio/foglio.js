@@ -599,7 +599,8 @@
 
   async function colProgramma() {
     const r = await manda(MSG.FOGLIO_COL_PROGRAMMA);
-    if (!r || !r.ok) avvisa('Su questo computer non c\'è un programma che apre questo file.', { duration: 6000 });
+    const detto = r && r.ok ? r.detto : (r && r.frase) || 'Il programma non si è aperto. Riprova.';
+    if (detto) avvisa(detto, { duration: 6000 });
   }
 
   // ── pannello e tasti ────────────────────────────────────────────────────────
