@@ -293,7 +293,7 @@ internal class CompitoApp(
     private suspend fun tocca(chiesta: Pezzo.VuoleAzione, aLungo: Boolean): Risultato {
         val m = mano!!
         val e = elemento(chiesta.numero("rif")) ?: return no("Quel numero non indica niente.", leggi())
-        val questo = "$qui ${e.ruolo} ${e.nome}"
+        val questo = cheCosa(e)
         if (questo in negati) return no("L'utente ha già detto no a questo.")
         passo("${if (aLungo) "Tengo premuto" else "Tocco"} ${nomeDi(e)}")
         val r = pesante(nomeDi(e)) { if (aLungo) m.toccaALungo(e, chiesta.sul()) else m.tocca(e, chiesta.sul()) }
