@@ -1,5 +1,6 @@
 package red.filo.app.comune.lavoro
 
+import red.filo.app.comune.nominaApp
 import red.filo.app.comune.normalizza
 
 /**
