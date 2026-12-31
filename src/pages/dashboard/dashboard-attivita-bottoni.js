@@ -10,7 +10,7 @@
     voceDellaConferma, bottonePermesso, segnaCompiuta, primaRigaConferma, archiviaEsito, nonRiuscita, segnaConfermata,
     segnaNonRiuscita, scriviIlNo,
   } = global.SN_DASH_ATT_ESITI;
-  const { rigaStileAccoglienza, rigaLezioneAccoglienza }= global.SN_DASH_ATT_LEZIONI;
+  const { rigaStileAccoglienza, rigaLezioneAccoglienza } = global.SN_DASH_ATT_LEZIONI;
   const { fileDelBottone, chatDelTasto, bottoneFile, menuDelFile, tastiFile } = global.SN_DASH_ATT_FILE;
   const { iconaSitoEl, bottoniSalvate, bottoneRimettiSalvata } = global.SN_DASH_ATT_SALVATE;
   const { cartaRiassunto, renderBottoneRiordino, renderDeleteArchivePanel } = global.SN_DASH_ATT_SCHEDE;
