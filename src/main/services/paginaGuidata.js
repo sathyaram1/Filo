@@ -402,9 +402,9 @@ function paginaGuidata() {
     const resto = conTesto.slice(1, ultimo ? -1 : undefined).sort((a, b) => b.t.length - a.t.length);
     const mezzo = resto[0] || null;
     const { oggetto, anteprima } = mezzo ? dividi(mezzo.c, mezzo.t) : { oggetto: '', anteprima: '' };
-    const indirizzi = indirizziIn(primo.c, 20);
+    const indirizzi = indirizziIn(primo.c);
     const d = {
-      i, mittente: breve(primo.t, 120), indirizzo: indirizzi[0] || '', indirizzi, oggetto, anteprima,
+      i, mittente: breve(primo.t, 120), indirizzi, oggetto, anteprima,
       data: ultimo ? breve(dataIn(ultimo.c) || ultimo.t, 80) : '', nuovo: grassetto(primo.c),
     };
     d.firma = firmaDi(d);
