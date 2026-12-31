@@ -258,15 +258,11 @@ test('il testo di un no: il costo 4 dopo una lettura dice le strade; nessun dopp
   assert.equal(d.regola, 'lettura');
   const no = A.fraseNo({ regola: d.regola, fonte, dove: 'Il livello si cambia anche in Preferenze, sotto «Autonomia di Filo».' });
   assert.match(no.breve, /ho fatto una ricerca sul web/);
-  assert.match(no.breve, /conversazione nuova/);
+  assert.match(no.breve, /Puoi farlo tu/);
   assert.match(no.perModello, /a nessun livello/);
-  assert.match(no.perModello, /sotto «Autonomia di Filo»; oppure chiederlo in una conversazione nuova/);
+  assert.match(no.perModello, /sotto «Autonomia di Filo»\)/);
   assert.doesNotMatch(no.perModello, /\.\./, 'la fine di `dove` si normalizza');
-  // Sulla pagina web, o col filo che sporca anche una conversazione nuova, la nuova non si consiglia.
-  for (const piu of [{ daPagina: true }, { nuovaUguale: true }, { fonte: { ...fonte, ereditata: true } }]) {
-    const x = A.fraseNo({ regola: 'lettura', fonte, ...piu });
-    assert.doesNotMatch(`${x.breve} ${x.perModello}`, /conversazione nuova/, JSON.stringify(piu));
-  }
+  assert.doesNotMatch(`${no.breve} ${no.perModello}`, /conversazione nuova/, 'la consiglia solo chi sa che nasce pulita');
   for (const dove of ['In Preferenze.', 'In Preferenze...', 'In Preferenze;  ', 'In Preferenze']) {
     assert.match(A.fraseNo({ regola: 'chiesta', dove }).perModello, /: In Preferenze\. Non riprovare/, dove);
   }
