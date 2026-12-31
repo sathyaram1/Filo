@@ -122,7 +122,7 @@ test('chi sta scrivendo in un campo o ha il cursore in una password tiene le let
 
 test('dopo un clic sul «+» le lettere battute subito stanno tutte nello spazio, e Invio usa quella scheda', async ({ app, shell, openTab, testServer }) => {
   await testServer.openReady(openTab, pagina());
-  await clicVero(app, shell, '#tab-new');
+  await clicNellaFila(app, shell, '#tab-new');
   await batti(app, [...'claude']);
   await expect(campo(shell)).toHaveValue('claude');
   await expect.poll(async () => (await stato(app)).schede).toBe(3);
