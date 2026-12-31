@@ -123,7 +123,8 @@
     const tasti = riga.querySelector('.sc-tasti');
     const attesa = () => { delete tasti.dataset.etichetta; di.creaAttesa(tasti); };
     const reg = C.registratore({
-      cambia: (t) => { delete tasti.dataset.etichetta; tasti.textContent = t; },
+      id, mappa: () => salvate,
+      cambia: (t) => { spiega(riga, ''); delete tasti.dataset.etichetta; tasti.textContent = t; },
       fine: async (v) => {
         const no = (await di.prepara(), C.rifiuto(id, v, salvate));
         if (!ascolta || ascolta.reg !== reg) { if (!no) salva(id, v); return; }
