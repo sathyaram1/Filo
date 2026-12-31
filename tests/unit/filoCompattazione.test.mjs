@@ -728,9 +728,9 @@ async function conUnaCosaSuccessa(cosa, autonomia) {
   let r;
   try {
     await componi(ora);
-    r = await Comp.compatta({ incognito: false, ora, tetti: tettiDi(), forza: true });
+    r = await compattaEGiudica({ incognito: false, ora, tetti: tettiDi(), forza: true });
   } finally { globalThis.SN_DELICATE = delicate; }
-  return { r, ricevuto, scritte: esito.scritte, attesa: await Comp.inAttesa(), domanda: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids[0] };
+  return { r, ricevuto, scritte: esito.scritte, domanda: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids[0] };
 }
 
 test('il titolo di una pagina visitata in testa al messaggio dell\'utente rende sospetto il pezzo: la memoria aspetta il sì', async () => {
