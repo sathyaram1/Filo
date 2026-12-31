@@ -266,6 +266,7 @@ describe('la minor del canale stabile', () => {
     assert.equal(r.outcome, 'not_due');
     assert.equal(exitCodeForBump(r), 4);
     assert.match(messageForBump(r), /saltata per un feedback di sicurezza/);
+    assert.doesNotMatch(messageForBump(r), /#12/, 'il registro della corsa è pubblico');
   });
 
   test('--controlla-minor stampa si o no, e il motivo su stderr', async () => {
