@@ -425,15 +425,18 @@ const Ascolto = self.SN_DASH_ASCOLTO;
 Ascolto.init({ send, avviso: Carte.avviso, disegna: Carte.disegna, volume: () => Sistema.apri('volume') });
 const Posta = self.SN_DASH_POSTA;
 Posta.init({ send, avviso: Carte.avviso, disegna: Carte.disegna });
+const Suggerimenti = self.SN_DASH_SUGGERIMENTI;
+Suggerimenti.init({
+  onSuggestionClick: (s, vicino, posizione) => onSuggestionClick(s, vicino, posizione),
+  aggiornaSuggerimenti: () => loadDashboard({ force: true }).catch(() => {}),
+  iconaDelSito: (url, opz) => iconaDelSito(url, opz),
+});
 Carte.init({
   send,
   accadeEl,
   tieniEl: $('tieni'),
   altroEl: $('altro'),
   refreshLive: () => refreshLive(),
-  onSuggestionClick: (s, vicino, posizione) => onSuggestionClick(s, vicino, posizione),
-  aggiornaSuggerimenti: () => loadDashboard({ force: true }).catch(() => {}),
-  iconaDelSito: (url, opz) => iconaDelSito(url, opz),
   apriRicerca: () => Cerca.apri(),
   decoraProfilo: (btn, ic) => decoraProfilo(btn, ic),
   apriNelFilo: (o) => apriNelFilo(o),
