@@ -273,7 +273,16 @@ class ScriviNellaFila {
     const p = this.poi;
     if (!p || this.confermati < p.n) return;
     this.poi = null;
-    if (this.attivo) { try { wc[p.comando](); } catch (_) {} }
+    if (!this.attivo) return;
+    try { wc[p.comando](); } catch (_) {}
+    if (p.comando !== 'paste') return;
+    // Negli appunti non c'era testo ma un'immagine o un file: è della pagina.
+    setTimeout(() => {
+      const t = this._davanti();
+      if (this.testo || !this.attivo || !t) return;
+      this._esci(false);
+      try { t.view.webContents.paste(); } catch (_) {}
+    }, 250);
   }
 
   // ── Dove porta il testo ──────────────────────────────────────────────────
