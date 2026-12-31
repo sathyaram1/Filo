@@ -405,7 +405,6 @@ function accodaSeguito() {
 function mettiInFila(c) {
   const t = turnoVivo;
   const s = { id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, c, bolla: bollaUtente(c), turno: null };
-  contaReazione('seguito_scritto');
   s.bolla.classList.add('dash-bubble-attesa');
   s.bolla.title = 'In attesa';
   scrittoQui = true;
