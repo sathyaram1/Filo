@@ -1,7 +1,7 @@
 // #3496, giro 7: gli zip fatti con «Invia a > Cartella compressa» di Windows scrivono i nomi accentati nella
 // codifica del DOS (850), quelli del Mac in UTF-8 senza dirlo. I file si vedono col loro nome e si estraggono.
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
 import { join } from 'node:path';
 import { test, expect, aspettaFinestra } from '../../fixtures/electron.mjs';
