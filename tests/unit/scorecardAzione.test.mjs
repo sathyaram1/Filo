@@ -9,8 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { valutaCondizione } from '../helpers/azioniGithub.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const ATTIVA = join(ROOT, '.github', 'workflows', 'scorecard.yml');
-const IN_ATTESA = join(ROOT, 'routines', 'automazioni', 'scorecard.yml');
 const BADGE = '[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/sathyaram1/Filo/badge)](https://scorecard.dev/viewer/?uri=github.com/sathyaram1/Filo)';
 const attiva = existsSync(ATTIVA);
 const testo = existsSync(attiva ? ATTIVA : IN_ATTESA) ? readFileSync(attiva ? ATTIVA : IN_ATTESA, 'utf8') : '';
