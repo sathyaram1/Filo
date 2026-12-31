@@ -628,6 +628,7 @@ export function fixedReplyText(id, reply, conDomanda = false, proveDelGiro = nul
   const fermato = reply && reply.outcome === 'stop';
   if (fermato) return `stato ${id}: lavoro FERMATO, in attesa dell'owner (la domanda è consegnata). Rilascia il biglietto.`;
   if (reply && reply.chiuso) return `stato ${id}: consegnato; il lavoro non porta più niente su main e il server l'ha chiuso. Rilascia il biglietto.`;
+  if (reply && reply.rispostaArrivata === true) return `stato ${id}: consegnato. ${RISPOSTA_ARRIVATA}`;
   // Lavoro visibile o nascosto (#4245): la verifica era una sola, e lo decide il server sulla classe ricalcolata.
   if (reply && reply.controlloUnico) {
     const domanda = reply.outcome === 'provvisoria' ? ` La domanda ${reply.domanda || ''} non ferma il lavoro: vale la consigliata finché l'owner non risponde.`
