@@ -9,6 +9,7 @@ const PRELOAD = path.join(__dirname, '..', 'preload', 'pagina-bolla-preload.js')
 const PB = () => globalThis.SN_PAGINE_BOLLE;
 const MSG = () => globalThis.SN_MSG.MSG;
 const vivo = (wc) => !!wc && !wc.isDestroyed();
+const metriche = () => { try { return app.getAppMetrics(); } catch (_) { return []; } };
 
 // Il codice delle pagine aperte, che il protocollo della partizione serve: id → html. Uno per id, anche fra finestre.
 const codici = new Map();
