@@ -76,7 +76,7 @@
     if (!gruppo || !gruppo.daSentire.delete(a)) return;
     if (!gruppo.pendenti.size && gruppo.voci.length) proseguiQuandoLibero(chat, null, gruppo);
   }
-  const nuovoGruppo = () => ({ pendenti: new Set(), voci: [], daSentire: new Set() });
+  const nuovoGruppo = () => ({ pendenti: new Set(), voci: [], daSentire: new Set(), muti: [] });
   // Le scritture nell'archivio delle risposte ai bottoni ancora in volo: la ripresa le aspetta, o il modello rilegge la
   // domanda «non ancora data» accanto all'esito che la chiude (#1685.4).
   const inScrittura = new Set();
