@@ -153,7 +153,7 @@
     return /(^|\.)hf\.space$/.test(host) || hostedPlatform(host, u.pathname) === 'Hugging Face Spaces';
   }
 
-  const api = { S3, ELENCO, voce, pagePath, hostedPlatform, hostedOwner, condiviso, spazioHF };
+  const api = { S3, ELENCO, voce, pagePath, hostedPlatform, hostedOwner, autoreDelFile, condiviso, spazioHF };
   global.SN_PIATTAFORME_CONDIVISE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
