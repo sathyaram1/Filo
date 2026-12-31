@@ -233,10 +233,13 @@ async function scendi(v, nome, conti = {}) {
   const i = nome.indexOf(Testi.DENTRO);
   if (i < 0) return { ok: false, motivo: 'assente', frase: 'Questo file non è più nell\'archivio.' };
   const interno = nome.slice(0, i);
+  const gia = v.copie && v.copie.get(interno);
+  const no = gia && fs.existsSync(gia) ? null : await contiCopia(v, e.voci.filter((x) => x.nome === interno), conti);
+  if (no) return no;
   const t = await tira(v, interno);
   if (!t.ok) return t;
   const figlia = await R.registra(t.percorso, { da: { id: v.id, nome: interno }, ambito: v.ambito || '' });
-  return scendi(figlia, nome.slice(i + Testi.DENTRO.length));
+  return scendi(figlia, nome.slice(i + Testi.DENTRO.length), conti);
 }
 
 // Perché i documenti di questo archivio non si leggono affatto: 'spenta', 'password' o ''. Gli zip protetti mostrano i
