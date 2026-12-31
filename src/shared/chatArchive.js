@@ -43,6 +43,11 @@
   // assente) la chat NON resta senza nome: prende il primo messaggio
   // dell'utente. Un titolo approssimativo si riconosce lo stesso; una riga
   // vuota in un elenco no.
+  // Un messaggio come si legge nella chat: quello mandato da una pagina ha attorno la busta per il modello (#2385).
+  const testoVisto = (m) => {
+    const t = String((m && m.text) || '');
+    return (m && m.dallaPagina === true && global.SN_PAGINE_BOLLE && global.SN_PAGINE_BOLLE.testoDallaPagina(t)) || t;
+  };
   function fallbackTitle(messages) {
     const list = (Array.isArray(messages) ? messages : [])
       .filter((m) => m && String(m.text || '').trim());
