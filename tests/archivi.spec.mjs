@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { archivio, zipGrezzo } from './helpers/archivi.mjs';
-import { pdf } from './helpers/documentiFinti.mjs';
+import { pdf, docx, odt } from './helpers/documentiFinti.mjs';
+import { xlsx } from './helpers/fogliFinti.mjs';
+import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
