@@ -4,7 +4,8 @@ import red.filo.app.comune.circa
 import red.filo.app.comune.contratti.Offerto
 import red.filo.app.comune.lavoro.TEMPI_DI_UN_COMPITO
 
-// Token di un compito, misurati sui dieci di `UsaLeAppCompitiTest`: uno nuovo conta un quarto in più, uno riletto un decimo.
+// Token di un compito, uno nuovo contato un quarto in più e uno riletto un decimo. I tre di `UsaLeAppSulTelefonoTest` ne
+// hanno voluti da 2.500 a 4.500: le schermate di una chat o di un negozio vere sono molto più piene.
 internal const val INGRESSO = 16_000L
 internal const val USCITA = 1_600L
 
