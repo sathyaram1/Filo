@@ -433,7 +433,8 @@ function inAttesaDellaRicevuta(wc) {
   wc._filoVuotaFinoA = fine;
   wc._filoInputSospesi = [];
   const suo = () => wc._filoDocumento === documento;
-  const timer = setTimeout(() => { if (suo()) fineAttesa(wc); }, PAGINA_DI_PRIMA_TENUTA_MS);
+  // Gli input tenuti restano: una pagina che si vede ma lavora ne dà la ricevuta quando finisce.
+  const timer = setTimeout(() => { if (suo()) wc._filoSenzaRicevuta = false; }, PAGINA_DI_PRIMA_TENUTA_MS);
   timer.unref?.();
   primoDisegno(wc, () => suo() && Date.now() < fine && !wc.isDestroyed())
     .then((alle) => { if (alle && suo()) wc._filoVuotaFinoA = alle; }).catch(() => {});
