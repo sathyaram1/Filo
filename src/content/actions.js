@@ -36,8 +36,8 @@
   const scriviNegliAppunti = (text, html) => global.SN_AZIONI_MESSAGGIO.copiaTesto(text, typeof html === 'string' ? { html } : {});
 
   // Una copia del menu non è mai muta: anche quando né il main né la pagina riescono a scrivere gli appunti (#589.9).
-  async function copyToClipboard(text, html = '') {
-    if (await scriviNegliAppunti(text, html)) { Popup.showToast(I18n.t('toast_copied')); return true; }
+  async function copyToClipboard(text, html = '', detto = 'toast_copied') {
+    if (await scriviNegliAppunti(text, html)) { Popup.showToast(I18n.t(detto)); return true; }
     Popup.toastErrore('appunti_non_scritti');
     return false;
   }
