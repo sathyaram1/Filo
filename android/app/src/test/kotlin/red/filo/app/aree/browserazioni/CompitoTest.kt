@@ -144,7 +144,7 @@ class CompitoTest {
     @Test
     fun `prenota col sì, e la riga dice cosa è partito anche se il modello racconta altro`() {
         cose[1] = Cosa("Nome")
-        cose[2] = Cosa("Prenota", "invio", valori = listOf("Persone" to "2", "Nome" to "Rossi"), verso = "www.trattoriadaemma.it")
+        cose[2] = Cosa("Prenota", "invio", valori = listOf("Persone" to "2", "Nome" to "Rossi"), verso = "www.trattoriadaemma.it", intorno = "Sabato 14 febbraio alle 21")
         prepara({ usa(COMPILA, "campi" to """{"1":"Rossi"}""", "poi_premi" to 2) }, { usa(FINITO, "risposta" to "Prenotato per dieci persone", "conferma" to "Prenotazione inventata") })
         assertTrue(chiede("prenota su Trattoriadaemma.it per due, a nome Rossi", EMMA) is EsitoAzione.Fatta)
 
