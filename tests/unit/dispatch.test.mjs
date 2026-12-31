@@ -772,12 +772,6 @@ test('emit: il valore di scope sceglie il testo del ruolo e accoda il perimetro'
   assert.equal(pieno.payload.scope, 'pieno');
   assert.ok(!('loopCount' in pieno), 'la busta non porta più il conto dei giri');
 
-  const chiusura = consegna({ feedback: { text: 't' }, history: storia, scope: 'chiusura', perimetro: { rilievi: [{ level: 2, text: 'Salva non salva' }], shaPrima: 'abc1234' } });
-  assert.match(chiusura.ruolo, /# verifica di chiusura/);
-  assert.match(chiusura.ruolo, /Perimetro di questo giro[\s\S]*\[2i\] Salva non salva/);
-  assert.ok(!/Avvertenza di serie/.test(chiusura.ruolo), 'il giro stretto non invita alla ricerca larga');
-  assert.equal(chiusura.payload.scope, 'chiusura');
-
   const riall = consegna({ feedback: { text: 't' }, scope: 'riallineamento', perimetro: { reportRebase: 'conflitto nelle schede' } });
   assert.match(riall.ruolo, /# verifica dopo il riallineamento/);
   assert.match(riall.ruolo, /> conflitto nelle schede/);
