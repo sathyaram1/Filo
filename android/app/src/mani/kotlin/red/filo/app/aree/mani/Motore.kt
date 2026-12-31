@@ -217,9 +217,32 @@ class Motore internal constructor(
         }
     }
 
-    /** Il tocco su «Ferma», e tutto ciò che chiude il compito senza ripresa. Dice a che passo era e cosa è già partito. */
+    /** Tutto ciò che chiude il compito senza ripresa. Dice a che passo era e cosa è già partito. */
     fun ferma(perche: String? = null) {
         if (!occupato.get() || frase != null) return
+        frase = comera(perche)
+        turno.incrementAndGet()
+        _fermo.value = perche ?: "Mi hai fermato"
+        _stato.value = Stato.Finito(frase!!)
+        attesa?.complete(null)
+        lavoro?.cancel()
+    }
+
+    /** Il tocco su «Ferma». Un compito guidato si può ancora riprendere. */
+    fun alt() = if (guidato != null && (stato.value is Stato.Lavora || stato.value is Stato.Domanda)) pausa(comera(null)) else ferma()
+
+    /** Il tocco sulla striscia. → falso se chi guida non se ne occupa. */
+    fun toccata(): Boolean {
+        val g = guidato ?: return false
+        when (stato.value) {
+            is Stato.Lavora -> alt()
+            is Stato.Pausa, is Stato.Finito -> g.mostra()
+            else -> Unit
+        }
+        return true
+    }
+
+    private fun comera(perche: String?): String {
         val passi = _passi.value
         val pesanti = passi.filter { it.pesante && it.esito == Esito.FATTO }
         val dove = if (passi.isEmpty()) "Fermo, non ho fatto niente" else "Fermo al passo ${passi.size}"
