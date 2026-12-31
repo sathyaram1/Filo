@@ -601,6 +601,7 @@ class Motore internal constructor(
                     Riuscita.NO -> Risposta(Esito.NON_RIUSCITO, if (pesante) "Non so se è partito: guarda prima di riprovare" else "L'app non ha risposto")
                 }
                 partito(esito)
+                if (gesto is Gesto.Scrivi && riuscita == Riuscita.SI) scritti += gesto.testo.trim()
                 daAssestare = true
                 // Prima di riguardare la schermata: fermato lì, si deve sapere che questo è già partito.
                 segna(nome, cosa, esito, pesato.richiesta?.sparisce?.let { "Prima c'era: «$it»" }, pesante)
