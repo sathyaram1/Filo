@@ -482,6 +482,7 @@ function paginaGuidata() {
         mittente: breve(nomeEl ? (nomeEl.getAttribute('name') || nomeEl.innerText) : t.split('\n')[0], 120),
         indirizzo: (nomeEl && emailIn(nomeEl.getAttribute('email'))[0]) || '',
         data: breve(dataIn(it), 80),
+        id: codiceDi(it, 'data-legacy-message-id'),
         testo: t,
       });
     }
