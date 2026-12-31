@@ -7,7 +7,7 @@ const BANNER = (extra = '') => `<!doctype html><title>g</title><body><h1>Notizie
 test('e4 quanto ci mette il rifiuto, davanti e in una scheda dietro', async ({ app, openTab, testServer }) => {
   test.setTimeout(120000);
   const t = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 25; i++) {
     const page = await openTab(testServer.html(BANNER()));
     await page.waitForFunction(() => window.__rif, null, { timeout: 15000 }).catch(() => {});
     t.push(await page.evaluate(() => Math.round(window.__rif || -1)));
