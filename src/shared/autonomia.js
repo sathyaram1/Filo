@@ -310,7 +310,6 @@
     const coda = `Dillo all'utente in una riga${strada ? `: ${strada}` : ''}. Non riprovare e non cercare un'altra strada per farlo`;
     if (regola === 'lettura') {
       const letto = fonte && fonte.motivo ? String(fonte.motivo) : 'ho letto cose scritte da altri';
-      const nuova = !(daPagina || nuovaUguale || (fonte && fonte.ereditata));
       return {
         breve: `Dopo aver letto cose scritte da altri non lo faccio, a nessun livello: in questo compito ${letto}. `
           + (nuova ? 'Puoi farlo tu, o chiedermelo in una conversazione nuova' : 'Puoi farlo tu'),
