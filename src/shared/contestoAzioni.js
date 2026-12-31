@@ -141,7 +141,7 @@
         if (testo(out.text)) {
           nonFidato = true;
           leggi(testo(out.name).trim() ? { da: 'dal documento', nome: testo(out.name).trim() } : { da: 'da un documento' }, out.text);
-          daFuori(out.text, 'da un documento');
+          daFuori(out.text, 'da un documento', 'forse');
         }
       } else if (type === 'CERCA_DOCUMENTI') {
         const trovati = (Array.isArray(out.risultati) ? out.risultati : []).filter(Boolean)
