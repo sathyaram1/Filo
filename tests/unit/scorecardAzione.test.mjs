@@ -10,8 +10,7 @@ import { valutaCondizione } from '../helpers/azioniGithub.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BADGE = '[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/sathyaram1/Filo/badge)](https://scorecard.dev/viewer/?uri=github.com/sathyaram1/Filo)';
-const attiva = existsSync(ATTIVA);
-const testo = existsSync(attiva ? ATTIVA : IN_ATTESA) ? readFileSync(attiva ? ATTIVA : IN_ATTESA, 'utf8') : '';
+const testo = readFileSync(join(ROOT, '.github', 'workflows', 'scorecard.yml'), 'utf8');
 const W = testo.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
 const blocco = (re) => (re.exec(`${W}\n`) || [])[1] || '';
 const chiavi = (b, rientro) => b.split('\n').filter((r) => new RegExp(`^ {${rientro}}\\S`).test(r)).map((r) => r.trim());
