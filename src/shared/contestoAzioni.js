@@ -114,7 +114,7 @@
       } else if (type === 'ESEGUI_COMANDO') {
         if (out.blocked) continue;
         const t = `${testo(out.stdout)}\n${testo(out.stderr)}`;
-        if (t.trim()) { nonFidato = true; leggi({ da: "dall'output di un comando" }, t); daFuori(t, "dall'output di un comando"); }
+        if (t.trim()) { nonFidato = true; leggi({ da: "dall'output di un comando" }, t); daFuori(t, "dall'output di un comando", 'forse'); }
       } else if (type === 'VEDI_SCHERMO') {
         // #778 — quello che si vede in una finestra (e i titoli delle finestre aperte) l'hanno scritto altri.
         const elenco = (Array.isArray(out.elenco) ? out.elenco : []).map((v) => testo(v && v.nome)).filter((n) => n.trim());
