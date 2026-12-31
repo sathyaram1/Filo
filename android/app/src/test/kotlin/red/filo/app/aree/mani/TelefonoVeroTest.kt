@@ -67,7 +67,7 @@ class TelefonoVeroTest {
 
     @Test
     fun `coperta da un'altra app la striscia non prende risposte, e Ferma sì`() {
-        val sopra = StrisciaSopra(servizio)
+        val sopra = StrisciaSopra(servizio) { false }
         val ambito = CoroutineScope(Dispatchers.Unconfined + Job())
         scena {
             sopra.motore = motore
