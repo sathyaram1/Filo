@@ -3,7 +3,7 @@ package red.filo.app.aree.mani
 import red.filo.app.comune.Copertura.Scritta
 
 /** Cosa Android dice di un elemento. */
-enum class Segno { TOCCA, LUNGO, SCORRE, SCRIVE, SPUNTABILE, SPUNTATO, SPENTO, PASSWORD, RISERVATO, TITOLO, RIGA_SOLA }
+enum class Segno { TOCCA, LUNGO, SCORRE, SCRIVE, SPUNTABILE, SPUNTATO, SPENTO, PASSWORD, RISERVATO, TITOLO, RIGA_SOLA, IN_FILA }
 
 /**
  * Un elemento come lo dà Android, prima di qualunque regola. [nodo]: con cosa il telefono lo ritrova. Il testo di un campo
