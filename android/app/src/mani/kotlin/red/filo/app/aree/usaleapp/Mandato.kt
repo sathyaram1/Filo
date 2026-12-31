@@ -55,10 +55,12 @@ internal class Mandati {
     fun finiti(): List<Pair<Long, Long>> = tutti.value.mapNotNull { c -> c.riga?.let { c.evento to it } }
     fun togli(evento: Long) = tutti.update { t -> t.filter { it.evento != evento } }
 
+    fun leggi(evento: Long?): List<Invio>? = tutti.value.find { it.evento == evento }?.invii
+
     @Composable
     fun di(evento: Long?): List<Invio>? {
-        val t by tutti.collectAsState()
-        return t.find { it.evento == evento }?.invii
+        val adesso by tutti.collectAsState()
+        return remember(adesso, evento) { leggi(evento) }
     }
 
     private companion object {
