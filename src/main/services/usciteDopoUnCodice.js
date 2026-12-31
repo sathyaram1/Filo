@@ -68,36 +68,50 @@ const dentro = (cartella, file, maiuscole) => {
   return a === b || b.startsWith(/[\\/]$/.test(a) ? a : `${a}${path.sep}`);
 };
 
+const chiave = (s, perimetro) => (perimetro.maiuscole ? s.toLowerCase() : s);
+const nomina = (n, f, perimetro) => {
+  const nome = chiave(path.basename(f), perimetro);
+  return n.nomi.some((x) => chiave(x, perimetro) === nome) || n.percorsi.some((p) => dentro(p, f, perimetro.maiuscole));
+};
+// «codice.txt.gz» accanto a «codice.txt»: molti programmi scrivono accanto al file senza dirlo nel comando.
+const accanto = (n, f, perimetro) => n.percorsi.filter((p) => chiave(p, perimetro).startsWith(`${chiave(f, perimetro)}.`));
+
+// Quello che i file nominati hanno dentro del dato letto, a comando non ancora eseguito.
+function dentroINominati(n, perimetro) {
+  const testi = [];
+  for (const [f] of scritti) if (nomina(n, f, perimetro)) testi.push([f, leggiFile(f)]);
+  for (const [f, d] of derivati) if (nomina(n, f, perimetro) && natoDa(f, d.quando)) testi.push([f, d.testo]);
+  for (const [f, d] of [...scritti, ...derivati]) for (const p of accanto(n, f, perimetro)) if (natoDa(p, d.quando)) testi.push([p, d.testo]);
+  return testi.filter(([, t]) => t);
+}
+
 // Il testo che un comando porterebbe fuori oltre a quello che scrive: i file che nomina, le cartelle dove Filo ha appena
 // salvato un codice, gli appunti. Vuoto se il comando resta qui.
-async function allegatiDi(comandi, perimetro, { appunti = async () => '' } = {}) {
-  const L = globalThis.SN_COMANDI_LOCALI;
+async function allegatiDi(n, perimetro, appunti) {
   const out = [];
   const visti = new Set();
-  const metti = (file, scritto) => {
-    if (visti.has(file) || out.length >= MAX_FILE_LETTI) return;
-    visti.add(file);
-    const testo = leggiFile(file);
-    if (testo) out.push({ testo, scritto });
-  };
-  const chiave = (s) => (perimetro.maiuscole ? s.toLowerCase() : s);
-  for (const comando of comandi) {
-    const n = L.nominati(comando, perimetro, { scritti: scritti.size > 0 });
-    const parla = n.rete || n.sospetto;
-    for (const f of scritti.keys()) {
-      const nome = chiave(path.basename(f));
-      // Il file lanciato come programma esegue quello che ci è stato scritto.
-      const lanciato = n.primo && chiave(path.basename(n.primo)) === nome;
-      if (lanciato || (parla && (n.nomi.some((x) => chiave(x) === nome) || n.percorsi.some((p) => dentro(p, f, perimetro.maiuscole))))) metti(f, true);
-    }
-    if (n.rete) for (const p of n.percorsi) metti(p, false);
-    if (n.appunti && parla) {
-      let t = '';
-      try { t = String((await appunti()) || ''); } catch (_) {}
-      if (t) out.push({ testo: t, scritto: true });
-    }
+  const metti = (testo, scritto) => { if (testo && out.length < MAX_FILE_LETTI) out.push({ testo, scritto }); };
+  const parla = n.rete || n.sospetto;
+  const primo = n.primo ? chiave(path.basename(n.primo), perimetro) : '';
+  if (parla) for (const [f, testo] of dentroINominati(n, perimetro)) { visti.add(f); metti(testo, true); }
+  // Il file lanciato come programma esegue quello che ci è stato scritto.
+  else if (primo) {
+    for (const f of scritti.keys()) if (chiave(path.basename(f), perimetro) === primo) metti(leggiFile(f), true);
+    for (const [f, d] of derivati) if (chiave(path.basename(f), perimetro) === primo && natoDa(f, d.quando)) metti(d.testo, true);
   }
+  if (n.rete) for (const p of n.percorsi) if (!visti.has(p) && out.length < MAX_FILE_LETTI) metti(leggiFile(p), false);
+  if (n.appunti && parla) metti(await appunti(), true);
   return out;
+}
+
+// I file che questo comando farà dal dato letto: tutti quelli che nomina, e all'invio vale solo chi da allora è cambiato.
+async function segnaDerivati(n, perimetro, appunti) {
+  const testi = dentroINominati(n, perimetro);
+  if (n.appunti) testi.push(['', await appunti()]);
+  for (const p of testi.length ? [...n.percorsi, ...n.arrivi] : []) {
+    const altri = testi.filter(([f, t]) => t && f !== p).map(([, t]) => t);
+    if (altri.length && !statDi(p)?.isDirectory()) annota(derivati, p, altri.join('\n').slice(0, MAX_FILE));
+  }
 }
 
 // I link dei mittenti già letti, con i valori che riportano: la conversazione dopo non ha più il messaggio davanti.
