@@ -64,7 +64,7 @@ function lettore({ tempoMs = TEMPO_MAX_MS } = {}) {
       return;
     }
     clearTimeout(riposo);
-    riposo = setTimeout(() => { if (!inCorso) spegni(); }, Math.max(RIPOSO_MS, tempoMs + 1));
+    riposo = setTimeout(() => { if (!inCorso) spegni(); }, RIPOSO_MS);
     if (riposo.unref) riposo.unref();
     // Fermo su questo file: il prossimo riparte da un lettore nuovo.
     a.timer = setTimeout(() => { spegni(); chiudi(niente({ scaduto: true })); }, tempoMs);
