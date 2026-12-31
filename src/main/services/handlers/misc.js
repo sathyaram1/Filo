@@ -198,19 +198,20 @@ module.exports = function register(on, ctx) {
   // — l'invio non deve MAI fallire per colpa del titolo.
   async function generateFeedbackName(text) {
     const fallback = globalThis.SN_FEEDBACK?.fallbackName?.(text) || '';
-    const t = String(text || '').trim();
+    // Il titolo va in bacheca (#3790): le email si tolgono prima dei tagli, nomi e numeri li lascia fuori il modello.
+    const { redigiEmail } = globalThis.SN_PATHS_SAFETY;
+    const t = redigiEmail(String(text || '')).trim();
     if (!t) return fallback;
     try {
       const messages = [{
         role: 'user',
-        content: 'Genera un titolo brevissimo (2-6 parole, nella stessa lingua del testo) che riassuma questo feedback su un\'app. Rispondi SOLO col titolo, senza virgolette e senza punto finale.\n\nFeedback:\n' + t.slice(0, 1500),
+        content: 'Genera un titolo brevissimo (2-6 parole, nella stessa lingua del testo) che riassuma questo feedback su un\'app. Il titolo sarà pubblico: non riportare nomi di persone, indirizzi email né numeri presi dal testo. Rispondi SOLO col titolo, senza virgolette e senza punto finale.\n\nFeedback:\n' + t.slice(0, 1500),
       }];
       const r = await Promise.race([
         modelGate.text({ action: ACTIONS.FEEDBACK_TITLE, messages }),
         new Promise((_, rej) => setTimeout(() => rej(new Error('timeout titolo (8s)')), 8000)),
       ]);
-      const name = String(r || '').trim()
-        .split('\n')[0]
+      const name = redigiEmail(String(r || '').trim().split('\n')[0])
         .replace(/^["'«\s]+|["'»\s.]+$/g, '')
         .slice(0, 120);
       return name || fallback;
@@ -767,9 +768,11 @@ module.exports = function register(on, ctx) {
       let allApertura = '';
       try { allApertura = (sender?.strato || sender?.wc)?.getURL?.() || ''; } catch (_) {}
       // Il mittente lo decide il main, non il payload: il content script non sa di essere dell'owner (#595).
+      // Dal documento di un sito, senza lo strato di Filo, il gesto può essere della pagina (#3790): non fidato.
       let dallOwner = false;
       try {
-        const firmato = Mittente.firma(payload.clientId);
+        const nelSito = require('./origine').daUnSito(origin, sender) && !sender?.strato;
+        const firmato = Mittente.firma(payload.clientId, { perConto: nelSito });
         payload.clientId = firmato.clientId;
         dallOwner = firmato.dallOwner;
       } catch (_) {}

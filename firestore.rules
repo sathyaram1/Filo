@@ -468,6 +468,7 @@ service cloud.firestore {
       allow create: if isAdmin() && localOnlyValido(request.resource.data) && localApprovalValido(request.resource.data)
         && localMergesValido(request.resource.data)
         && waitsForValido(request.resource.data)
+        && request.resource.data.get('sicurezza', false) is bool
         // `inCoda` (#1515): il segno che la coda delle routine legge. Lo scrive solo il server, a ogni cambio di stato.
         // `riservato`, `tipo`, `unisce` e `unitoIn`: il segno che segue il testo riservato, la segnalazione, gli originali
         // di un pacchetto e il loro rimando (#2270: il pacchetto lo fa nascere solo il server). Come la fiducia, li scrive
@@ -595,6 +596,8 @@ service cloud.firestore {
                     'localApproval',
                     // #903: i feedback che aspetta (forma: waitsForValido).
                     'waitsFor',
+                    // #3790: il segno «problema di sicurezza», che tiene il testo fuori dalla bacheca.
+                    'sicurezza',
                     // `senderProof` no: la prova nasce col documento, dopo non la scrive nessun client (#1037).
                     'capabilityGapId']) // F4: permettere update del gap id (backfill)
         // S1.F2.1: status accetta l'enum esistente O un ciphertext FENC1: (gate on).
@@ -669,6 +672,7 @@ service cloud.firestore {
         // `starred` (DB2): flag ⭐ "preferito"/parcheggiato, settabile su
         // qualunque feedback dall'owner. Booleano puro.
         && request.resource.data.get('starred', false) is bool
+        && request.resource.data.get('sicurezza', false) is bool
         // `priorityManual` (P6): flag booleano — l'owner ha impostato la priorità
         // a mano. Il giudice automatico (filo-security) lo rispetta e non sovrascrive.
         && request.resource.data.get('priorityManual', false) is bool

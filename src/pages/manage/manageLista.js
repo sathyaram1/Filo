@@ -11,7 +11,8 @@
       mostraSezioni, aggiornaFiltroFiducia, applySortMode, setListHead, updateTabCounts, opzSezioni, ordineInVigore,
       caricaAttesiFuori, loadHitCap, updateReevalBar, updateAlignedBar, updateFidatiBar, authorIconHtml, esc,
       segnoFermataHtml, statePublicHtml, localBadgeHtml, ritiratoBadgeHtml, attesaBadgeHtml, domandaBadgeHtml,
-      priorityDotsHtml, fiduciaSegnoHtml, fermoRestaLocale, workStateHtml, setManageMsg, disegnaNatiFidati,
+      priorityDotsHtml, fiduciaSegnoHtml, sicurezzaSegnoHtml, fermoRestaLocale, workStateHtml, setManageMsg,
+      disegnaNatiFidati,
     } = pagina;
 
     const TAB_EMPTY = {
@@ -229,6 +230,7 @@
         ${authorIconHtml(fb)}
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
         ${leggibile ? segnoFermataHtml(fb) : ''}
+        ${sicurezzaSegnoHtml(fb)}
         <span class="mg-item-title">${esc(title)}</span>
         ${fusione ?`<span class="mg-fusione-badge${ferma ? '' : ' mg-fusione-badge--quieta'}" data-stato="${esc(fusione.stato)}" title="${esc(fusione.titolo)}">${esc(fusione.etichetta)}</span>` : ''}
         ${leggibile ? '' : statePublicHtml(fb)}

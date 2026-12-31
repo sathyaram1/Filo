@@ -8,7 +8,7 @@
     const {
       mgList, FB, MR, ATT, togliTutte, FILA, TITOLO_FIDATO_IN_CODA, openDetail, applyAction, apriDomandaDelFeedback,
       opzSezioni, apriCasellaAttese, testoStatiAttese, trovaAtteso, accodaAttese, sezioniAttendibili, titoloLavoroLocale,
-      fidatoEInCodaGesto, titoloFiducia, impostaFiducia, titoloTogliFiducia, setManageMsg,
+      fidatoEInCodaGesto, titoloFiducia, impostaFiducia, titoloTogliFiducia, voceSicurezza, setManageMsg,
     } = pagina;
 
     let sortMenu = null;
@@ -48,7 +48,7 @@
       // Le azioni a icone come il tasto destro di Filo (#2555); un elenco di valori da scegliere (l'ordine) resta testo.
       const I = window.SN_MENU_ICONS;
       if (!spiegazione && !voci.some((v) => v.radio) && I && I.apriVoci
-        && I.apriVoci({ x, y, elemento, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '', ...(v.verbo ? { verbo: v.verbo } : {}) })) })) return;
+        && I.apriVoci({ x, y, elemento, voci: voci.map((v) => ({ label: v.testo, onClick: v.azione, nota: v.titolo || '', ...(v.verbo ? { verbo: v.verbo } : {}), ...(v.icona ? { icona: v.icona } : {}) })) })) return;
       const menu = document.createElement('div');
       sortMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
       menu.className = 'sn-select-pop mg-ctxmenu';
@@ -97,10 +97,18 @@
     // Tasto destro su una scheda: quello che si fa su una pratica senza aprirla (#908).
     // `altre(fb)`: le voci in più di un'altra lista della colonna.
     mgList.addEventListener('contextmenu', (e) => menuRiga(e));
-    function menuRiga(e, altre = () => []) {
+    function menuRiga(e, altre) {
       const item = e.target.closest('.mg-item[data-id]');
       const fb = item && pagina.allFeedbacks.find((f) => f._id === item.dataset.id);
-      if (!fb) return;
+      if (fb) apriMenuRiga(e, fb, item, altre);
+    }
+    // Il lucchetto sulla segnalazione aperta ha lo stesso menu della sua riga (#3790).
+    document.getElementById('mgDetailHead').addEventListener('contextmenu', (e) => {
+      const segno = e.target.closest('.mg-sicurezza-segno');
+      const fb = segno && pagina.allFeedbacks.find((f) => f._id === pagina.selectedId);
+      if (fb) apriMenuRiga(e, fb, segno);
+    });
+    function apriMenuRiga(e, fb, elemento, altre = () => []) {
       e.preventDefault();
       const num = FB.formatNum(fb.seq, fb.subSeq);
       const voci = [{ testo: 'Apri', azione: () => openDetail(fb._id) }];
@@ -138,6 +146,7 @@
         voci.push({ testo: '🤝 Togli fiducia', titolo: titoloTogliFiducia(fb), azione: () => { if (pagina.selectedId !== fb._id) openDetail(fb._id); impostaFiducia(fb._id, false); } });
       }
       voci.push(...altre(fb));
+      if (pagina.isAdmin) voci.push(voceSicurezza(fb));
       if (num) {
         voci.push({
           testo: `Copia #${num}`,
@@ -146,7 +155,7 @@
           azione: () => { navigator.clipboard.writeText(`#${num}`).then(() => setManageMsg(`#${num} copiato.`, 'ok'), () => {}); },
         });
       }
-      apriMenu(e.clientX, e.clientY, voci, { elemento: item });
+      apriMenu(e.clientX, e.clientY, voci, { elemento });
     }
 
     return {

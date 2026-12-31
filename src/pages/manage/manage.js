@@ -208,7 +208,8 @@
     'stopCardEvaluating',
     'closeSearch', 'runSearch', 'injectSearchIcons',
     'fiduciaScritta', 'titoloFiducia', 'titoloTogliFiducia', 'reflectFiducia', 'impostaFiducia',
-    'caricaAttesiFuori', 'testoStatiAttese', 'attesaBadgeHtml', 'reflectAttese', 'accodaAttese', 'apriCasellaAttese',
+    'sicurezzaSegnoHtml', 'segnoSullaRiga', 'voceSicurezza', 'reflectSicurezza',
+    'caricaAttesiFuori', 'testoStatiAttese','attesaBadgeHtml', 'reflectAttese', 'accodaAttese', 'apriCasellaAttese',
     'reflectAssorbite',
     'apriMenu', 'closeSortMenu', 'menuRiga', 'descriviRiga', 'clicSuRiga', 'disegnaNatiFidati',
     'leggiSegno', 'disegnaSegnoTestata', 'aggiornaBottoneSegno', 'chiudiConfermaSegno', 'disegnaSegnoMittente',
@@ -490,6 +491,7 @@
   monta(window.SN_MANAGE_BLOCCO.init(pagina));
   monta(window.SN_MANAGE_RICERCA.init(pagina));
   monta(window.SN_MANAGE_FIDUCIA.init(pagina));
+  monta(window.SN_MANAGE_SICUREZZA.init(pagina));
   monta(window.SN_MANAGE_ATTESE.init(pagina));
   monta(window.SN_MANAGE_MENU_LISTA.init(pagina));
   monta(window.SN_MANAGE_NATI_FIDATI.init(pagina));

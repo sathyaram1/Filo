@@ -4,6 +4,34 @@
 const auth = require('../../../auth/google-auth');
 const { getPrivateKey } = require('../../chiaveFeedback');
 const { emailOwner } = require('./porta');
+const { creaCopiaRighe, togliSeInChiaro } = require('../../copiaRighe');
+const { togliTemporanei } = require('../../scritturaAtomica');
+const { portachiaviVero } = require('../../segretiLetti');
+
+const fileGestione = (nome) => {
+  try { return require('node:path').join(require('electron').app.getPath('userData'), nome); } catch (_) { return ''; }
+};
+
+// Le copie coi testi e i titoli dei feedback: cifrate con una chiave del portachiavi, e solo finché c'è l'owner (#3790).
+// Senza un portachiavi vero restano in memoria. Le schede no: sono già pubbliche.
+const LISTA = 'gestione-lista.json';
+const CHIARO = 'gestione-chiaro.json';
+const portachiavi = {
+  disponibile: () => auth.isAdmin() && portachiaviVero(require('electron').safeStorage),
+  custodisci: (chiave) => require('electron').safeStorage.encryptString(chiave.toString('base64')).toString('base64'),
+  apri: (testo) => Buffer.from(require('electron').safeStorage.decryptString(Buffer.from(testo, 'base64')), 'base64'),
+};
+
+/** All'avvio, dopo la sessione: senza l'owner le copie non restano, e con lui se ne va quella in chiaro di prima. */
+function copieAllAvvio() {
+  for (const nome of [LISTA, CHIARO]) {
+    const f = fileGestione(nome);
+    if (!f) continue;
+    if (auth.isAdmin()) togliSeInChiaro(f);
+    else { try { require('node:fs').rmSync(f, { force: true }); } catch (_) {} }
+    togliTemporanei(f).catch(() => {});
+  }
+}
 
 module.exports = function creaCopie() {
   // La collezione `feedback` non si legge senza credenziali e in una pagina filo:// l'ID token
@@ -16,13 +44,9 @@ module.exports = function creaCopie() {
   // TUTTE le schede: una finestra sui più recenti lascerebbe in bacheca come risolti i fix vecchi tornati in
   // lavorazione. Tutte una volta, poi le cambiate dal segnalibro (#2470: ogni apertura le rileggeva tutte).
   const ListaGestione = require('../../listaGestione');
-  const fileGestione = (nome) => {
-    try { return require('node:path').join(require('electron').app.getPath('userData'), nome); } catch (_) { return ''; }
-  };
-  const { creaCopiaRighe } = require('../../copiaRighe');
   const copieGestione = [];
-  const discoDi = (nome, daVecchio = ListaGestione.daVecchio) => {
-    const c = creaCopiaRighe({ percorso: () => fileGestione(nome), daVecchio });
+  const discoDi = (nome, opts) => {
+    const c = creaCopiaRighe({ percorso: () => fileGestione(nome), ...opts });
     copieGestione.push(c);
     return c;
   };
@@ -42,7 +66,7 @@ module.exports = function creaCopie() {
         : FB.listPublic({ pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 20000 });
     },
     leggiCambiate: async ({ since }) => FEEDBACK().listPublicChangedSince({ since, pageSize: FEEDBACK().LIST_PAGE_SIZE, timeoutMs: 20000 }),
-    disco: discoDi('gestione-schede.json'),
+    disco: discoDi('gestione-schede.json', { daVecchio: ListaGestione.daVecchio }),
   });
 
   async function publicCards({ fresh = false } = {}) {
@@ -67,12 +91,21 @@ module.exports = function creaCopie() {
       return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime })), complete, readTime };
     },
     leggiRighe: async (ids, { fields }) => FEEDBACK().getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields }),
-    disco: discoDi('gestione-lista.json'),
+    disco: discoDi(LISTA, { portachiavi }),
   });
 
   // Il chiaro di quelle righe (#3129): all'apertura si aprono le sole buste nuove o cambiate.
   const Chiaro = require('../../chiaroGestione');
-  const chiaroInMano = Chiaro.creaChiaro({ disco: discoDi('gestione-chiaro.json', Chiaro.daVecchio) });
+  const chiaroInMano = Chiaro.creaChiaro({ disco: discoDi(CHIARO, { portachiavi }) });
+
+  // La sessione che finisce o cambia account, da qualunque porta, si porta via le copie. L'accesso e il ripristino no: le
+  // copie di prima sono sue, e un guasto di rete non chiude la sessione.
+  let chiEra = auth.getProfile?.()?.email || '';
+  auth.suAccount?.(() => {
+    const chi = auth.getProfile()?.email || '';
+    if (chiEra && chi !== chiEra) { listaInMano.dimentica(); chiaroInMano.dimentica(); }
+    chiEra = chi;
+  });
   if (process.env.NODE_ENV === 'test') globalThis.__filoChiaroGestione = chiaroInMano;
   const campiLista = () => (Array.isArray(FEEDBACK()?.CAMPI_LISTA) ? FEEDBACK().CAMPI_LISTA : null);
   async function inChiaro(rows, { campi = campiLista(), progresso = null, ricorda = true } = {}) {
@@ -94,3 +127,4 @@ module.exports = function creaCopie() {
 
   return { PUBLIC_VIEW, FEEDBACK, schedeInMano, publicCards, liveToken, listaInMano, chiaroInMano, inChiaro, listaInChiaro, aspettaChiaroInVolo };
 };
+module.exports.copieAllAvvio = copieAllAvvio;

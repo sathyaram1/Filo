@@ -611,9 +611,17 @@
     return units.slice(0, max).join('');
   }
 
+  // Il titolo finisce in bacheca (#3790): le email si tolgono prima di ogni taglio, o una troncata non si riconosce più.
+  function senzaEmail(testo) {
+    if (!global.SN_PATHS_SAFETY && typeof require === 'function') {
+      try { require('./pathsSafety.js'); } catch (_) { /* fuori da Node: la pagina lo carica prima */ }
+    }
+    return global.SN_PATHS_SAFETY.redigiEmail(String(testo || ''));
+  }
+
   // Titolo di ripiego quando l'LLM non è disponibile: prime parole del testo.
   function fallbackName(text, maxWords = 6) {
-    const words = String(text || '').trim().replace(/\s+/g, ' ').split(' ').filter(Boolean);
+    const words = senzaEmail(text).trim().replace(/\s+/g, ' ').split(' ').filter(Boolean);
     if (!words.length) return '';
     let out = words.slice(0, maxWords).join(' ');
     if (out.length > 60) return truncateSafe(out, 57).trimEnd() + '…';
@@ -759,7 +767,8 @@
     // `soloAdmin`: chi chiama vuole la prova o niente (lo script delle sessioni locali).
     // #903: le attese le scrive solo l'admin; da anonimo il feedback partirebbe senza, e senza dirlo.
     const attese = (opts && Array.isArray(opts.waitsFor) && opts.waitsFor.length) ? attesePerScrittura(opts.waitsFor) : [];
-    const soloAdmin = !!((opts && opts.soloAdmin) || localOnly || attese.length);
+    // Così il segno di sicurezza: perderlo in silenzio pubblicherebbe alla chiusura i passaggi di un attacco.
+    const soloAdmin = !!((opts && (opts.soloAdmin || opts.sicurezza === true)) || localOnly || attese.length);
     // `accessoOwner`: chi chiama distingue l'accesso che manca dalla rete che manca (la coda d'invio aspetta, non rinuncia).
     if (soloAdmin && !idToken) throw Object.assign(new Error('create senza token admin (401): questo feedback non parte da anonimo'), { accessoOwner: true });
     // NIENTE PARTE SE NON SI PUÒ CIFRARE (#602). Il controllo sta QUI, prima di
@@ -919,6 +928,8 @@
       const delSegno = opts && typeof opts.bigliettoDelSegno === 'string' && /^[0-9a-f]{64}$/.test(opts.bigliettoDelSegno) ? opts.bigliettoDelSegno : '';
       if (delSegno && !biglietto) doc.fields.bigliettoDelSegno = toFsValue(delSegno);
       if (opts && opts.riservatoDichiarato === true) doc.fields.riservatoDichiarato = toFsValue(true);
+      // Un problema di sicurezza (#3790): in bacheca non va il testo, lo ferma il server. Solo admin.
+      if (opts && opts.sicurezza === true) doc.fields.sicurezza = toFsValue(true);
       if (localOnly) {
         doc.fields.localOnly = toFsValue({
           by: String(localOnly.by || '').slice(0, 120),
@@ -1050,7 +1061,10 @@
     'clientIdHash', 'createdAt', 'domandaId', 'domandeBloccanti', 'fiducia', 'fiduciaDa', 'genitori', 'localApproval', 'localMerges', 'localOnly',
     'mittenteClasse', 'mittenteRuolo', 'name', 'parentId', 'pipeline',
     'priority', 'priorityManual', 'reopenRequests', 'resolvedAt', 'restaLocale',
-    'resolvedInVersion', 'reviewDecision', 'reviewedAt', 'senderProof', 'seq', 'stalls',
+    'resolvedInVersion', 'reviewDecision', 'reviewedAt',
+    // Dicono a chi pubblica la scheda cosa non deve uscire (#3790): senza, un riservato chiuso andrebbe in bacheca.
+    'riservato', 'sicurezza',
+    'senderProof', 'seq', 'stalls',
     'starred', 'status', 'statusPublic', 'statusReason', 'subSeq', 'text',
     'title', 'url', 'userAgent', 'userNote', 'verifiedAt', 'votes',
     'updatedAt', 'waitsFor', 'walletPseudonym', 'workingResets', 'workingSince',
@@ -2102,7 +2116,7 @@
   // opts.idToken (Firebase ID token) viene allegato come Bearer: serve perché le
   // Firestore rules verifichino che l'utente è un admin. Senza token la scrittura
   // riuscirà solo se le regole consentono l'accesso anonimo (sconsigliato).
-  async function updateStatus(id, { status, notes, userNote, priority, priorityManual, reviewDecision, reviewComment, reviewedAt, starred, archiveOverride, localOnly, localApproval, localMerges, waitsFor }, opts = {}) {
+  async function updateStatus(id, { status, notes, userNote, priority, priorityManual, reviewDecision, reviewComment, reviewedAt, starred, sicurezza, archiveOverride, localOnly, localApproval, localMerges, waitsFor }, opts = {}) {
     if (!id) throw new Error('id mancante');
     // Prima di ogni cifratura e scrittura: oltre il tetto le regole rifiutano tutto il gesto, con un 403 senza causa.
     const commentoLungo = reviewComment !== undefined ? commentoRevisioneTroppoLungo(reviewComment) : null;
@@ -2157,6 +2171,7 @@
     }
     // Preferito (DB2): le rules accettano `starred` nel ramo update admin.
     if (starred !== undefined) { fields.starred = { booleanValue: !!starred }; mask.push('starred'); }
+    if (sicurezza !== undefined) { fields.sicurezza = { booleanValue: sicurezza === true }; mask.push('sicurezza'); }
     // Override owner per l'auto-archiviazione a punteggio (DC3, boardArchive.js).
     if (archiveOverride !== undefined) { fields.archiveOverride = toFsValue(archiveOverride); mask.push('archiveOverride'); }
     // La fiducia (#1148) non si scrive da qui: la scrive solo il server, e le regole la vietano a ogni client.

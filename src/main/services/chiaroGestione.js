@@ -1,6 +1,6 @@
 // La copia in chiaro della lista della Gestione (#3129): per riga il chiaro delle sue buste e il `_updateTime` da cui
-// viene, in memoria e su disco (0o600, legata ad account, campi e chiave). Si aprono solo le buste nuove; quelle di un
-// lotto grosso in un thread. Non legge Firestore. Prove: tests/unit/chiaroGestione.test.mjs.
+// viene, in memoria e su disco (cifrata da copiaRighe, legata ad account, campi e chiave). Si aprono solo le buste
+// nuove; quelle di un lotto grosso in un thread. Non legge Firestore. Prove: tests/unit/chiaroGestione.test.mjs.
 'use strict';
 
 const crypto = require('node:crypto');
@@ -79,12 +79,6 @@ function nelThread(buste, priv, avanzamento) {
     w.on('error', ripiega);
     w.on('exit', ripiega);
   });
-}
-
-// La copia delle versioni prima di #3413, un JSON solo: si converte, o il primo avvio riaprirebbe tutte le buste.
-function daVecchio(v) {
-  if (v.v !== 1 || !v.righe || typeof v.righe !== 'object') return null;
-  return { testa: { chi: v.chi, campi: v.campi, impronta: v.impronta }, righe: new Map(Object.entries(v.righe)) };
 }
 
 /**
@@ -225,4 +219,4 @@ function creaChiaro({ disco = senzaCopia(), apri = apriTutte, sogliaThread = SOG
   };
 }
 
-module.exports = { creaChiaro, daVecchio, apriTutte, improntaDi, SOGLIA_THREAD };
+module.exports = { creaChiaro, apriTutte, improntaDi, SOGLIA_THREAD };

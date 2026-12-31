@@ -25,7 +25,6 @@ module.exports = function register(on, ctx) {
   const { MSG } = ctx;
   const copie = require('./gestione/copie')();
   const vista = require('./gestione/vista')(copie);
-  const { listaInMano, chiaroInMano } = copie;
   const { scheduleViewSync } = vista;
   let giudiciFermi = null;
   // L'avviso porta l'email di chi usa Filo: va alle superfici di Filo, mai a tutte le schede,
@@ -133,9 +132,6 @@ module.exports = function register(on, ctx) {
   on(MSG.AUTH_SIGNOUT, soloFilo(async () => {
     try {
       auth.signOut();
-      // La copia dei feedback, cifrata e in chiaro, non resta sul disco di chi è uscito.
-      listaInMano.dimentica();
-      chiaroInMano.dimentica();
       avvisaLeSuperficiDiFilo();
       giudiciFermi?.colpo('accesso');
       return { ok: true };

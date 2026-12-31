@@ -348,6 +348,7 @@ app.whenReady().then(async () => {
 
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
   try { require('./auth/google-auth').restore(); } catch (_) {}
+  try { require('./services/handlers/gestione/copie').copieAllAvvio(); } catch (_) {}
   try { require('./auth/anon-auth').restore(); } catch (_) {}
   // Il mittente dei feedback (#1075): si chiede solo spedendone uno.
   globalThis.SN_FEEDBACK_IDENTITA = { ottieni: () => require('./auth/anon-auth').perFeedback() };
