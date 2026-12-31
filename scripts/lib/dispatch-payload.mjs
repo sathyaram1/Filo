@@ -46,12 +46,15 @@ const HALT_KIND_FILE = {
   strumenti_vecchi: 'halt-strumenti-vecchi.md',
   [HALT_RAMO_PERSO]: 'halt-ramo-perso.md',
 };
-// Il correttore ha due casi (payload.case), e la ripresa dopo la risposta
-// dell'owner non è un rebase: un caso sconosciuto vale il riallineamento.
+// Il correttore ha due casi (payload.case), e una correzione rimasta a metà
+// non è un rebase: un caso sconosciuto vale il riallineamento.
 const FIXER_CASE_FILE = {
   riallineamento: ROLE_FILE.fixer,
-  ripresa: 'resolver-ripresa.md',
+  correzione: 'resolver-correzione.md',
 };
+// Chi riprende un lavoro fermo è il ruolo che si era fermato (#1203): al suo testo si accoda da dove riparte.
+const RIPRESA_FILE = '_ripresa.md';
+const RUOLI_CHE_RIPRENDONO = ['new-work', 'verifier', 'fixer'];
 
 // Il contratto comune dei worker (testo di ritorno non è un canale,
 // rifiuto ≠ guasto): UNA copia, accodata qui a ogni ruolo lavorante — prima
