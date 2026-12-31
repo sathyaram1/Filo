@@ -60,26 +60,33 @@ class PagineNelleBolle {
     this.controllo = null;
   }
 
-  // La home dice quali pagine sono in vista o vicine: quelle si aprono, le altre di quella home si chiudono.
+  // La home dice quali pagine sono in vista o vicine: quelle si aprono, e una che nessuna home vuole più si chiude.
+  // La stessa chat può stare in due home (due schede, la chat accanto a un sito): la pagina è una, e sta in quella che
+  // si vede (`posti`: home → dove sta la bolla lì).
   async posaDa(host, elenco) {
     if (!vivo(host)) return;
     const voluti = new Map();
     for (const x of Array.isArray(elenco) ? elenco.slice(0, PB().LIMITI.viveMax) : []) {
       if (x && PB().idValido(x.id)) voluti.set(x.id, x);
     }
-    for (const [id, v] of this.vive) if (v.host === host && !voluti.has(id)) this._chiudi(v);
+    for (const [id, v] of [...this.vive]) if (!voluti.has(id)) this._lascia(v, host);
     for (const [id, x] of voluti) {
-      let v = this.vive.get(id);
-      if (v && v.host !== host) continue;
-      if (!v) {
+      if (!this.vive.has(id)) {
         const pagina = await require('./services/portaPagine').trova(id, typeof x.chatId === 'string' ? x.chatId : '');
-        if (!pagina || this.vive.has(id) || !vivo(host)) continue;
-        v = this._nuova(host, pagina);
+        if (!pagina || !vivo(host)) continue;
+        if (!this.vive.has(id)) this._nuova(host, pagina);
       }
-      v.dove = {
+      const v = this.vive.get(id);
+      const nuovo = !v.posti.has(host);
+      v.posti.set(host, {
         x: +x.x || 0, y: +x.y || 0, larghezza: Math.max(0, +x.larghezza || 0), altezza: Math.max(0, +x.altezza || 0),
         ritaglio: x.ritaglio && typeof x.ritaglio === 'object' ? x.ritaglio : null, coperta: x.coperta === true,
-      };
+      });
+      if (nuovo) {
+        this._segui(host);
+        if (v.altezza) this._dici(v, { altezza: v.altezza }, [host]);
+        if (v.ferma) this._dici(v, { ferma: true }, [host]);
+      }
       if (!v.vista && !v.ferma) this._apri(v);
     }
     this.posa();
@@ -87,24 +94,42 @@ class PagineNelleBolle {
 
   riprova(host, id) {
     const v = this.vive.get(id);
-    if (!v || v.host !== host || !v.ferma) return false;
+    if (!v || !v.posti.has(host) || !v.ferma) return false;
     v.ferma = false;
     this._apri(v);
+    this._dici(v, { riaperta: true }, [...v.posti.keys()].filter((h) => h !== host));
     this.posa();
     return true;
   }
 
   _nuova(host, pagina) {
-    const v = { id: pagina.id, pagina, host, vista: null, cornice: null, wc: null, dove: null, ferma: false, fonti: [], letti: [], gesti: PB().gesti(), battito: 0, altezza: 0 };
+    const v = { id: pagina.id, pagina, host, posti: new Map(), vista: null, cornice: null, wc: null, ferma: false, fonti: [], letti: [], gesti: PB().gesti(), battito: 0, altezza: 0 };
     this.vive.set(v.id, v);
-    if (!host._filoPagineSeguita) {
-      host._filoPagineSeguita = true;
-      const via = () => { for (const x of [...this.vive.values()]) if (x.host === host) this._chiudi(x); };
-      host.once('destroyed', via);
-      host.on('did-navigate', via);
-      host.on('render-process-gone', via);
-    }
     return v;
+  }
+
+  _segui(host) {
+    if (host._filoPagineSeguita) return;
+    host._filoPagineSeguita = true;
+    const via = () => { for (const v of [...this.vive.values()]) this._lascia(v, host); };
+    host.once('destroyed', via);
+    host.on('did-navigate', via);
+    host.on('render-process-gone', via);
+  }
+
+  _lascia(v, host) {
+    if (!v.posti.delete(host)) return;
+    if (!v.posti.size) this._chiudi(v);
+    else if (v.host === host) this._passa(v, v.posti.keys().next().value);
+  }
+
+  // La pagina cambia home: i gesti e le conferme di prima erano di quella di prima.
+  _passa(v, host) {
+    v.host = host;
+    v.gesti = PB().gesti();
+    if (!v.cornice) return;
+    try { this.win.contentView.removeChildView(v.cornice); } catch (_) {}
+    this._inserisci(v);
   }
 
   // Ogni apertura riparte da capo, dallo stato del turno che ha scritto la pagina.
