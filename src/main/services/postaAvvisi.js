@@ -48,6 +48,7 @@ async function home() {
 
 // La pagina della memoria. Le voci intere: è l'unico posto dove l'utente le vede tutte.
 async function pagina() {
+  await Giro.scadi();
   const [voci, nonLette, st] = await Promise.all([Archivio.voci(), Archivio.nonLette(), Archivio.stato()]);
   const g = Giro.stato();
   return {
