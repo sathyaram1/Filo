@@ -12,6 +12,7 @@ const nonScrive = 'Il computer non lascia scrivere accanto a questo file, e per 
 /**
  * → { ok, copia?, detto? } | { ok: false, motivo, frase }. `copia`: { nome } di quella uscita, `detto` la frase che lo
  * dice. `nome`: come deve chiamarsi, se non come adesso. `accanto`: la cartella dove metterla, se chi chiama la sa.
+ * Nel filo lo segna chi chiama, che sa la strada e l'incognito: `require('./accaduti').fileAperto(…)`.
  */
 async function apri(percorso, frase = senzaProgramma, { nome = '', accanto = '' } = {}) {
   let m = null;
