@@ -143,10 +143,26 @@
   const URL_PAVIMENTO = {
     password: [
       'chrome://password-manager', 'chrome://settings/passwords', 'edge://settings/passwords', 'edge://wallet', 'about:logins',
-      'brave://password-manager', 'opera://settings/passwords',
+      'brave://password-manager', 'opera://settings/passwords', 'edge://password-manager', 'opera://password-manager',
+      'vivaldi://password-manager',
     ],
     captcha: ['/recaptcha/', 'hcaptcha.com', 'challenges.cloudflare.com'],
   };
+  // Le stesse pagine delle password dal titolo, quando l'indirizzo non si legge: vale solo il titolo intero, in un browser.
+  // Un articolo che parla di password ha un titolo più lungo.
+  const TITOLI_PAGINA = {
+    password: [
+      'password manager', 'google password manager', 'gestore delle password', 'gestore password',
+      'gestore delle password di google', 'gestore password di google', 'password', 'passwords', 'logins & passwords',
+      'credenziali e password', 'settings - passwords', 'impostazioni - password', 'microsoft wallet',
+    ],
+  };
+  const BROWSER = [
+    'chrome', 'google chrome', 'google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'msedge', 'edge',
+    'microsoft edge', 'microsoft-edge', 'firefox', 'mozilla firefox', 'firefox-esr', 'librewolf', 'waterfox', 'floorp', 'zen',
+    'zen browser', 'tor browser', 'brave', 'brave browser', 'brave-browser', 'opera', 'opera gx', 'opera browser', 'vivaldi',
+    'arc', 'safari', 'duckduckgo',
+  ];
   // § 5.6: un'azione che toglie a terzi qualcosa per sempre. Il cestino di una cartella del computer resta 3.
   const AZIONI_PAVIMENTO = {
     account: [
