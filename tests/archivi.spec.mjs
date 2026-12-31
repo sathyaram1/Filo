@@ -375,16 +375,16 @@ test('ciò che la chat apre fuori da Filo aspetta il sì dell\'utente; ciò che 
   // Le azioni che il modello manda alla pagina con la sua risposta.
   const chiede = (azione) => page.evaluate((a) => window.SN_AIUTO_APP.applica([a], new URLSearchParams(location.search).get('id')), azione);
   for (const op of ['apri', 'programma']) {
-    expect(await chiede({ op, nome: 'contratto.docm' })).toBe(1);
-    await expect.poll(() => confirmText(page), op).toContain('contratto.docm');
+    expect(await chiede({ op, nome: 'lezione.pptx' })).toBe(1);
+    await expect.poll(() => confirmText(page), op).toContain('lezione.pptx');
     expect(await aperti(), op).toEqual([]);
     await clickConfirm(page, 'cancel');
   }
   expect(readdirSync(dir).sort()).toEqual(['a.zip', 'x']);
-  await chiede({ op: 'apri', nome: 'contratto.docm' });
-  await expect.poll(() => confirmText(page)).toContain('contratto.docm');
+  await chiede({ op: 'apri', nome: 'lezione.pptx' });
+  await expect.poll(() => confirmText(page)).toContain('lezione.pptx');
   await clickConfirm(page);
-  await expect.poll(aperti).toEqual([join(dir, 'contratto.docm')]);
+  await expect.poll(aperti).toEqual([join(dir, 'lezione.pptx')]);
   await chiede({ op: 'apri', nome: 'pianta.pdf' });
   await aspettaFinestra(app, (w) => /^file:.*pianta\.pdf/.test(w.url()), 'il PDF non si è aperto');
 
@@ -395,9 +395,9 @@ test('ciò che la chat apre fuori da Filo aspetta il sì dell\'utente; ciò che 
   await expect(riga(altra, 'allegato.zip')).toBeVisible();
   await altra.evaluate(() => { window.SN_AIUTO_APP.applica([{ op: 'apri', nome: 'allegato.zip' }], new URLSearchParams(location.search).get('id')); });
   await expect.poll(() => confirmText(altra).catch(() => ''), { timeout: 15_000 }).toContain('accordo.docm');
-  expect(await aperti()).toEqual([join(dir, 'contratto.docm')]);
+  expect(await aperti()).toEqual([join(dir, 'lezione.pptx')]);
   await clickConfirm(altra);
-  await expect.poll(aperti).toEqual([join(dir, 'contratto.docm'), join(dir, 'accordo.docm')]);
+  await expect.poll(aperti).toEqual([join(dir, 'lezione.pptx'), join(dir, 'accordo.docm')]);
 });
 
 test('un file col nome sbagliato si apre lo stesso; uno sconosciuto dice cos\'è', async ({ app }) => {
