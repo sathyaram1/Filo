@@ -93,7 +93,7 @@ test('in Preferenze una combinazione si cambia premendo i tasti, e una presa dic
     'sotto le quattro di Filo').toEqual(['search', 'share', 'translate']);
   await riga('share').locator('.sc-tasti').click();
   await pref.keyboard.press('Alt+K');
-  await expect(riga('share').locator('.sc-errore')).toContainText('«Cerca»');
+  await expect(riga('share').locator('.sc-errore')).toContainText('«Cerca»', { timeout: 700 });
   for (const tema of ['light', 'dark']) {
     await app.evaluate((_e, theme) => globalThis.__filoHandlers.applySettingsUpdate({ theme }), tema);
     await expect(pref.locator('html')).toHaveAttribute('data-sn-theme', tema).catch(() => {});
