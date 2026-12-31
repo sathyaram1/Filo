@@ -336,7 +336,7 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } 
 }
 
 // Il testo di un «no» lo dà SN_AUTONOMIA.fraseNo: breve per il diario, intero per il modello, con la strada che resta.
-function fraseNo(ing, decisione, sender) {
+function fraseNo(ing, decisione) {
   return globalThis.SN_AUTONOMIA.fraseNo({
     regola: decisione.regola, segreto: ing.segreto, dove: ing.dove,
     fonte: decisione.stato && decisione.stato.fonte,
