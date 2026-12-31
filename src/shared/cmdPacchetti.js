@@ -333,39 +333,33 @@
     return !!set && set.has(normalizzaNome(catalogo, nome));
   }
 
-  // L'autore di un indirizzo: chi lo tiene. Su un servizio di codice anche il proprietario (github.com/nome); su una
-  // piattaforma che serve i file di chiunque, il proprietario che dice l'elenco unico (piattaformeCondivise.js).
-  const SERVIZI_DI_CODICE = /^(?:www\.)?(?:github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|gist\.github\.com|sourceforge\.net)$/;
-  const GITHUB_PER_PROPRIETARIO = /^codeload\.github\.com$/;
+  // L'autore di un indirizzo: chi lo tiene, o il proprietario che dice l'elenco delle piattaforme di tutti
+  // (piattaformeCondivise.js). '' se non è un indirizzo di rete.
+  // Una regola sola per tutti i programmi (#3848): si legge solo un indirizzo scritto in modo che curl, wget, npm, git e
+  // PowerShell lo leggano uguale. Con una barra rovescia, due chiocciole o un passo all'indietro ognuno contatta un sito o
+  // un proprietario diverso: l'autore è `ignoto`, che nessun sì copre.
+  const IGNOTO = 'ignoto';
+  const LEGGIBILE = /^[a-z][a-z0-9+.-]*:\/\/(?:[^\s@/\\?#]*@)?(\[[0-9a-f:.]+\]|(?:[\w.-]|[^\x00-\x7f])+)(?::\d*)?(\/[^?#\s\\]*)?(\?[^#\s]*)?(?:#.*)?$/i;
+  const INDIETRO = /(?:^|[\\/])\.{1,2}(?=[\\/]|$)/;
+  const SCORCIATOIE = { github: 'github.com', gitlab: 'gitlab.com', bitbucket: 'bitbucket.org', gist: 'gist.github.com' };
   const piattaforme = () => global.SN_PIATTAFORME_CONDIVISE
     || (typeof require === 'function' ? (() => { try { return require('./piattaformeCondivise.js'); } catch (_) { return null; } })() : null);
   function autoreDi(indirizzo) {
     // Col nome del pacchetto davanti (`nome@https://…`, `nome@github:…`) l'autore è quello dell'indirizzo.
-    let s = String(indirizzo || '').trim().replace(/^@?[\w./-]+@(?=[a-z][a-z0-9+.-]*:\/\/|(?:github|gitlab|bitbucket|gist):)/i, '').replace(/^git\+/, '');
-    const scorciatoia = /^(github|gitlab|bitbucket|gist):([^/\s]+)/i.exec(s);
-    if (scorciatoia) return `${scorciatoia[1].toLowerCase() === 'gist' ? 'gist.github' : scorciatoia[1].toLowerCase()}.${scorciatoia[1].toLowerCase() === 'bitbucket' ? 'org' : 'com'}/${scorciatoia[2].toLowerCase()}`;
-    // `git@github.com:nome/progetto.git`
-    const ssh = /^[\w.-]+@([\w.-]+):\/?([^/\s]+)/.exec(s);
-    if (ssh) s = `ssh://${ssh[1]}/${ssh[2]}`;
-    // I gestori accettano anche una barra o nessuna (`http:sito/x`).
-    s = s.replace(/^(https?|ftp|git|ssh):[\\/]*/i, '$1://');
-    const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/\s]*@)?(\[[^\]/\s]*\]|[^/:?#\s]+)(?::\d+)?(\/[^?#\s]*)?/i.exec(s);
-    if (!m) return '';
-    const host = m[1].toLowerCase();
-    const percorso = m[2] || '/';
-    const primo = (percorso.split('/').filter(Boolean)[0] || '').toLowerCase().replace(/\.git$/, '');
-    if (SERVIZI_DI_CODICE.test(host)) return primo ? `${host.replace(/^www\./, '')}/${primo}` : host;
-    // Gli archivi di GitHub portano il proprietario in testa al percorso: è lo stesso autore del suo repo.
-    if (GITHUB_PER_PROPRIETARIO.test(host)) return primo ? `github.com/${primo}` : host;
+    const s = String(indirizzo || '').trim().replace(/^@?[\w./-]+@(?=[a-z][a-z0-9+.-]*:\/\/|(?:github|gitlab|bitbucket|gist):)/i, '').replace(/^git\+/i, '')
+      .replace(/^(github|gitlab|bitbucket|gist):\/*/i, (_, n) => `https://${SCORCIATOIE[n.toLowerCase()]}/`)
+      // `git@github.com:nome/progetto.git`, anche dopo `ssh://`.
+      .replace(/^(?:ssh:\/\/)?([\w.-]+@[\w.-]+):(?!\d+(?:\/|$))\/?/i, 'ssh://$1/')
+      // I gestori accettano anche una barra o nessuna (`http:sito/x`).
+      .replace(/^(https?|ftp|git|ssh):[\\/]*/i, '$1://');
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s) || /^file:/i.test(s)) return '';
+    const m = LEGGIBILE.exec(s);
+    let percorso = '';
+    try { percorso = m ? decodeURIComponent(m[2] || '') : ''; } catch (_) { return IGNOTO; }
+    if (!m || INDIETRO.test(percorso)) return IGNOTO;
+    const host = m[1].toLowerCase().replace(/\.+$/, '');
     const PC = piattaforme();
-    const v = PC && PC.voce(host, percorso);
-    if (v) {
-      const proprio = PC.hostedOwner(host, percorso);
-      // Un server di file di tutti senza un proprietario nel percorso: ogni file è un autore a sé, mai il server intero.
-      if (!proprio && v.intero) return `${host}${percorso.replace(/\/+$/, '')}`.toLowerCase();
-      return `${host}${(proprio || (primo ? `/${primo}` : '')).toLowerCase()}`;
-    }
-    return host;
+    return (PC && PC.autoreDelFile(host, m[2] || '', m[3] || '')) || host || IGNOTO;
   }
   const INDIRIZZO = /^(?:@?[\w./-]+@)?(?:[a-z][a-z0-9+.-]*:\/\/|git\+|(?:https?|ftp|git|ssh|github|gitlab|bitbucket|gist):)|^[\w.-]+@[\w.-]+:/i;
   const LOCALE = /^(?:\.{1,2}(?:[\\/]|$)|[\\/]|~|[A-Za-z]:[\\/]|file:)|\.(?:tgz|tar\.gz|tar|zip|whl)$/i;
