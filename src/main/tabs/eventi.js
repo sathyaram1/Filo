@@ -71,7 +71,7 @@ function spegniSchermoPieno(wc) {
     if (document.fullscreenElement) { visto = true; document.exitFullscreen().catch(() => {}); }
     else if (visto || giri++ > 40) clearInterval(t);
   }, 50); }`;
-  try { wc.executeJavaScriptInIsolatedWorld(999, [{ code }]).catch(() => {}); } catch (_) {}
+  try { wc.executeJavaScriptInIsolatedWorld(MONDO_CONTENT_SCRIPT, [{ code }]).catch(() => {}); } catch (_) {}
 }
 // Un modulo appena inviato che la pagina prosegue da sé (un accesso che rimbalza) non si copre (#985): il dato inviato si perderebbe.
 const INVIO_RECENTE_MS = 3_000;
