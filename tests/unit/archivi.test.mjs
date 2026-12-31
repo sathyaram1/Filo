@@ -97,6 +97,18 @@ test('un file si riconosce dal contenuto, qualunque nome abbia', async () => {
   assert.equal((await di('appunti', 'Domani: comprare il pane')).come, 'editor');
 });
 
+test('due scaricamenti con lo stesso percorso: per la domanda sui programmi vale il sito dell\'ultimo', () => {
+  const DL = require('../../src/main/services/downloads.js');
+  const savePath = join(cartellaTemporanea('filo-arc-'), 'giochi.zip');
+  const da = (id, giorno, sito) => ({ id, state: 'completed', savePath, filename: 'giochi.zip', url: `https://${sito}/giochi.zip`, site: sito, startedAt: `2026-01-0${giorno}T10:00:00.000Z` });
+  for (const lista of [[da('a', 1, 'fidato.it'), da('b', 2, 'altro.it')], [da('b', 2, 'altro.it'), da('a', 1, 'fidato.it')]]) {
+    DL._records.clear();
+    for (const r of lista) DL._records.set(r.id, r);
+    assert.equal(DL.provenienzaDi(savePath).id, 'b');
+  }
+  DL._records.clear();
+});
+
 test('un .p7m dà il documento e il nome di chi ha firmato', async () => {
   const der = (tag, ...figli) => {
     const c = Buffer.concat(figli.map((f) => Buffer.from(f)));
