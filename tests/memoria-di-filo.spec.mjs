@@ -31,6 +31,7 @@ async function configureModel(app) {
   });
   // Il popup di un costo 2 a compito pulito si vede a Conservativo: a Normale partirebbe da solo (#530).
   await livelloAutonomia(app, 'conservativo');
+  await guardianoPassa(app);
 }
 
 // Una risposta per giro della CHAT; i messaggi ricevuti restano in __mem_calls.
