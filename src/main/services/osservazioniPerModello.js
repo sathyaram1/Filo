@@ -1465,6 +1465,13 @@ function conTitolo(frase, titolo) {
 }
 
 
+// L'indirizzo che il guardiano non ha fatto partire (#4500): il perché, e che c'è un'altra strada.
+function fermatoDalGuardiano(nome, o) {
+  return `Azione ${nome} NON fatta: il controllo degli indirizzi scritti a memoria non fa partire questo. Motivo: ${JSON.stringify(String(o.motivo || ''))}. `
+    + 'Nessuna conferma lo sblocca: non riproporlo e non chiedere all\'utente di aprirlo. Cerca un\'altra strada (un indirizzo '
+    + 'preso da web(cerca) o da una pagina letta, senza dati dell\'utente), o rispondi con quello che hai.';
+}
+
 function toolResultText({ action, res, rendered }, giro = null) {
   const type = String(action.type || '').toUpperCase();
   const describe = () => { try { return descriviPerModello(action) || type; } catch (_) { return type; } };
