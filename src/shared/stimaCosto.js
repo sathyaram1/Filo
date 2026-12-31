@@ -75,7 +75,7 @@
     [A.DECKS_SEARCH_FILTER]: ['breve', U('giro', 'giri')],
     [A.SAFEBROWSE_JUDGE]: ['breve', U('sito', 'siti')],
     [A.GUARDIANO]: ['guardiano', U('controllo', 'controlli')],
-    [A.GEOBLOCK_CLASSIFY]:['breve', U('pagina', 'pagine')],
+    [A.GEOBLOCK_CLASSIFY]: ['breve', U('pagina', 'pagine')],
     [A.CATEGORIA_SITI]: ['breve', U('categoria', 'categorie')],
     [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],
     [A.PROVIDER_TEST]: ['breve', U('prova', 'prove')],
