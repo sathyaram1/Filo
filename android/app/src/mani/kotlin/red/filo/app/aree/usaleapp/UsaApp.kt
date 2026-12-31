@@ -101,7 +101,8 @@ internal class UsaApp(private val compiti: () -> Compiti) : Azione {
 
         private fun seguito(testo: String, argomenti: JSONObject) = Seguito(testo, NOME, argomenti.toString(), resta = true)
         fun apri(pacchetto: String, testo: String = "Apri") = seguito(testo, JSONObject().put(APRI, pacchetto))
-        fun rifai(evento: Long) = seguito("Rifai", JSONObject().put(RIFARE, evento))
+        fun rifai(r: CompitoApp.Richiesto) = seguito("Rifai", inJson(r))
+        fun continua(r: CompitoApp.Richiesto) = seguito("Continua", inJson(r))
         fun mandato(evento: Long) = seguito("Cosa ho mandato", JSONObject().put(MANDATO, evento))
         fun accendi(r: CompitoApp.Richiesto, testo: String) = seguito(testo, inJson(r).put(ACCENDI, true))
 
