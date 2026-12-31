@@ -158,7 +158,7 @@
     const chiave = nomi ? nomi.join('\n') : '';
     trascinati = nomi || [s.nome];
     if (!pronto || pronto.chiave !== chiave) {
-      const r = await manda(MSG.CONTENUTO_PREPARA, nomi ? { nomi } : { intero: true });
+      const r = await chiedi(MSG.CONTENUTO_PREPARA, nomi ? { nomi } : { intero: true });
       if (serve(r)) { password(r.motivo === 'password_sbagliata', () => {}); return; }
       if (!r.ok) { errore(r); return; }
       pronto = { chiave, gettone: r.gettone };
