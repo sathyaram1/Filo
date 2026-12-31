@@ -367,6 +367,7 @@
     timer: ['timer'], sveglia: ['sveglia', 'sveglie'], download: ['scaricamento', 'scaricamenti', 'download', 'file scaricato'],
     avviso: ['avviso', 'avvisi', 'notifica', 'notifiche'], lavoro: ['lavoro', 'lavori', 'comando'], crediti: ['crediti'],
     ascolto: ['in ascolto', 'ascolto', 'musica', 'audio'],
+    posta: ['posta', 'mail', 'email', 'avvisi della posta', 'avviso della posta'],
   };
   // Per chi parla, un avviso volato nella colonna è un avviso come gli altri.
   const STESSO_NOME = { avviso: ['avviso', 'cornice'] };
