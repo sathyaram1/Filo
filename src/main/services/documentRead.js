@@ -450,6 +450,8 @@ async function readDocument(input, { cwd, da = 0 } = {}) {
     ok: false, path: '', name: '', kind: '', text: '', truncated: false,
     // Quale pezzo del testo è `text`: dal carattere `da` a `fino`, su `totale` (#2885).
     da: 0, fino: 0, totale: 0,
+    // Un pezzo del documento, aperto, supera il tetto: nel testo non c'è, nemmeno chiedendo il seguito.
+    parziale: false,
     pages: 0, empty: false, bytes: 0, error: null, detail: '',
     // Valorizzato SOLO quando il percorso chiesto non esisteva e si è aperto un
     // file dal nome quasi uguale: chi legge deve sapere che ha in mano un altro
