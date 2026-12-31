@@ -106,9 +106,16 @@ test('chi sta scrivendo in un campo o ha il cursore in una password tiene le let
   await page.mouse.move(300, 300);
   await page.evaluate(() => document.getElementById('p').focus());
   await sopra(shell, '#tab-new');
-  await batti(app, ['s', 'e', 'g']);
+  await battiNellaPagina(app, 'seg');
   await expect(page.locator('#p')).toHaveValue('seg');
   await expect(campo(shell)).toHaveValue('');
+
+  // Senza un campo in uso le stesse lettere salgono: è la controprova.
+  await page.evaluate(() => document.getElementById('p').blur());
+  await page.mouse.move(300, 320);
+  await sopra(shell, '#tab-new');
+  await battiNellaPagina(app, 'x');
+  await expect(campo(shell)).toHaveValue('x');
 
   await clicVero(app, shell, '.scrivi', NELLO_SPAZIO);
   await batti(app, ['g', 'i', 't']);
