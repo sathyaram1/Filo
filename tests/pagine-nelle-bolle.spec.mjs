@@ -108,8 +108,8 @@ test('la pagina scritta dal modello sta nella bolla, alta quanto il contenuto, e
     const [id] = await aperte(app);
     await expect.poll(() => visibile(app, id), { timeout: 10000 }).toBe(true);
     // Alta quanto il contenuto (svg + riga), non quanto lo schermo né l'altezza di partenza.
-    await expect.poll(async () => (await posto.boundingBox()).height, { timeout: 8000 }).toBeLessThan(260);
-    expect((await posto.boundingBox()).height).toBeGreaterThan(180);
+    await expect.poll(async () => (await posto.boundingBox()).height, { timeout: 8000 }).toBeGreaterThan(180);
+    expect((await posto.boundingBox()).height).toBeLessThan(260);
     // Larga quanto la colonna della chat.
     const colonna = await page.locator('#bubbles').boundingBox();
     expect((await posto.boundingBox()).width).toBeGreaterThan(colonna.width * 0.85);
