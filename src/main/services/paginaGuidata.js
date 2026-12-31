@@ -295,6 +295,8 @@ function paginaGuidata() {
     a: /^(a|destinatari|destinatari a|destinatario|to|recipients|to recipients)$/,
     oggetto: /^(oggetto|subject)$/,
     corpo: /(corpo del messaggio|message body|^corpo$|^messaggio$|^body$)/,
+    daLeggere: /^(segna come da leggere|segna come non letto|segna come non letta|mark as unread)$/,
+    menoRecenti: /^(meno recenti|precedenti|older)$/,
   };
   const emailIn = (s) => (String(s == null ? '' : s).match(EMAIL) || []).map((x) => x.toLowerCase());
   // Solo l'attributo che scrive Gmail: nomi mostrati, titoli e testo li sceglie chi manda la mail.
