@@ -90,7 +90,9 @@
       'ctrlTab.elencoMs': numero('Millisecondi col tasto premuto prima che compaia l\'elenco delle schede.', limiti(C.CTRL_TAB_LIMITI.elencoMs), MS),
       ...protette(PERMESSO, {
         'schedeAperte.leggere': 'Dalla chat Filo può leggere le schede aperte e guidarle, la posta di Gmail compresa.',
+        'posta.sottofondo': 'Filo legge da solo le mail nuove di Gmail, ne tiene un riassunto e avvisa nella home.',
       }),
+      'posta.parallelo': numero('Quante mail Filo legge insieme in sottofondo.', limiti(C.POSTA_LIMITI.parallelo)),
       'autoArchive.enabled': siNo('Filo mette in ordine da sé le schede lasciate aperte.'),
       'autoArchive.onIdle': siNo('Il riordino parte quando il computer resta fermo.'),
       'autoArchive.idleHours': numero('Ore senza usare Filo prima che il riordino parta.', { min: 1, max: 168 }),

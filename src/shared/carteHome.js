@@ -60,7 +60,7 @@
   ];
   const INTERRUTTORI = { bluetooth: 'Bluetooth', wifi: 'Wi-Fi', muto: 'Muto' };
   // Le carte di sinistra per tipo, coi nomi che legge l'assistente.
-  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'uso di Filo', lavoro: 'lavori', ascolto: 'audio in ascolto' };
+  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'uso di Filo', lavoro: 'lavori', ascolto: 'audio in ascolto', posta: 'avvisi della posta' };
   // L'elenco a parole delle carte di sinistra: lo leggono la mappa dell'assistente e il manifesto delle capacità.
   function nomiSinistra() {
     return unici(Object.values(ACCADE)).join(', ');
@@ -282,7 +282,20 @@
 
   // Le carte la cui frase «Apri nel filo» ripete un nome scelto da un sito o da chi ha fatto il file: nella chat entra
   // come testo di altri, non come parole di Filo. La home e il main leggono la provenienza da qui.
-  const FRASI_DI_ALTRI = Object.freeze({ download: 'dal nome di un file scaricato', audio: 'dal nome di un file audio' });
+  const FRASI_DI_ALTRI = Object.freeze({ download: 'dal nome di un file scaricato', audio: 'dal nome di un file audio', posta: 'da una mail letta in sottofondo' });
+
+  // La posta letta in sottofondo (#535): dal riassunto del main (services/postaAvvisi.js) alle carte, prima il conto del
+  // giro. Il titolo, che la chat legge, dice il mittente e non le parole della mail.
+  function cartePosta(h) {
+    if (!h || typeof h !== 'object') return [];
+    const chi = (a) => (a.da && a.da.indirizzo) || 'un mittente senza indirizzo';
+    return [
+      ...(h.contatore ? [{ k: 'giro', id: 'giro', titolo: 'Lettura della posta', ...h.contatore }] : []),
+      ...lista(h.avvisi).map((a) => ({ ...a, k: 'avviso', titolo: `Posta da ${chi(a)}` })),
+      ...(h.altri > 0 ? [{ k: 'altri', id: 'altri', titolo: 'Altri avvisi della posta', quanti: h.altri }] : []),
+      ...lista(h.zittite).map((z) => ({ ...z, k: 'zitta', id: `zitta-${z.classe}`, titolo: 'Avvisi della posta spenti' })),
+    ];
+  }
 
   // Gli avvisi volati nella colonna della home (#2390) stanno in cima, i più recenti per primi, finché li si chiude.
   // Quello che racconta una cosa che ha già la sua carta non è una carta in più: è quella.
@@ -296,7 +309,7 @@
   // suona in cima, poi le altre nell'ordine dell'utente (le nuove davanti, nell'ordine di Filo: ascolto, lavori, scaricamenti
   // in corso, timer per scadenza, avvisi, scaricamenti finiti). Ogni voce porta `ref`, la cosa da cui la carta nasce.
   // `chat`: la conversazione di chi guarda; `cornice`: gli avvisi volati nella colonna della sua finestra.
-  function sinistra({ timers = [], notifiche = [], downloads = [], lavori = [], crediti = false, chat = null, cornice = [], ascolto = null } = {}, layout, ora = Date.now()) {
+  function sinistra({ timers = [], notifiche = [], downloads = [], lavori = [], crediti = false, chat = null, cornice = [], ascolto = null, posta = [] } = {}, layout, ora = Date.now()) {
     const nascoste = new Set(normalizza(layout).nascoste);
     const voce = (chiave, tipo, titolo, ref) => ({ chiave, tipo, titolo, ref });
     const vT = (t) => voce(chiaveTimer(t.id), t.kind === 'alarm' ? 'sveglia' : 'timer', nomeTimer(t), t);
@@ -313,6 +326,7 @@
       ...vis.filter(nonFinito).map(vD),
       ...lista(timers).filter((x) => x && !x.ringing).sort((a, b) => scadenza(a) - scadenza(b)).map(vT),
       ...lista(notifiche).filter((n) => n && n.id).map((n) => voce(`avviso:${n.id}`, 'avviso', String(n.text || ''), n)),
+      ...lista(posta).map((p) => voce(`posta:${p.id}`, 'posta', p.titolo, p)),
       ...vis.filter((r) => !nonFinito(r)).map(vD),
     ].filter((v) => !nascoste.has(v.chiave));
     const perChiave = new Map(resto.map((v) => [v.chiave, v]));
@@ -353,6 +367,7 @@
     timer: ['timer'], sveglia: ['sveglia', 'sveglie'], download: ['scaricamento', 'scaricamenti', 'download', 'file scaricato'],
     avviso: ['avviso', 'avvisi', 'notifica', 'notifiche'], lavoro: ['lavoro', 'lavori', 'comando'], crediti: ['crediti'],
     ascolto: ['in ascolto', 'ascolto', 'musica', 'audio'],
+    posta: ['posta', 'mail', 'email', 'avvisi della posta', 'avviso della posta'],
   };
   // Per chi parla, un avviso volato nella colonna è un avviso come gli altri.
   const STESSO_NOME = { avviso: ['avviso', 'cornice'] };
@@ -726,6 +741,6 @@
     carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, diPartenza, normalizza, vista, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
-    chiaveTimer, chiaveDownload, cartaDiAvviso, FRASI_DI_ALTRI,
+    chiaveTimer, chiaveDownload, cartaDiAvviso, FRASI_DI_ALTRI, cartePosta,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -14,6 +14,12 @@
     return /^OpenRouter(?:\s+\S+)?\s+402\b/.test(raw) || /insufficient credits|key limit exceeded|openrouter_key_limit/i.test(raw);
   }
 
+  // La causa di un 402 in poche parole, per i lavori in sottofondo: con la chiave dell'utente è il credito del suo conto.
+  function tettoDetto(err) {
+    if (!isTettoRaggiunto(err)) return '';
+    return err.keySource === 'own' ? 'la tua chiave OpenRouter non ha più credito' : 'hai raggiunto il limite di questa settimana';
+  }
+
   // La frase di un 402 (#3148 § 3.3). Con la chiave personale è il limite della settimana, col giorno vero
   // dell'azzeramento; con la chiave dell'utente (`usingOwnKey`) è il SUO conto. `fallbackFailed`: rifiutata la chiave
   // propria, anche la personale ha risposto 402 (#629). `hasWallet`: c'è la chiave personale a cui tornare.
@@ -465,7 +471,7 @@
   }
 
   global.SN_WALLET = {
-    isTettoRaggiunto, tettoRaggiuntoMessage, redeemMessage, redeemOkMessage, networkCapMessage, extractCode, REDEEM_MESSAGES,
+    isTettoRaggiunto, tettoDetto, tettoRaggiuntoMessage, redeemMessage, redeemOkMessage, networkCapMessage, extractCode, REDEEM_MESSAGES,
     isKeyRefusalStatus, isKeyRefusal, isModerationBlock, keyRefusalOf, keyRefusalReason, ownKeyFallbackLine, ownKeyRefusalNote, keyTail, ownKeyBalanceLine,
     // Inviti e link d'invito (#651)
     CODE_ALPHABET, CODE_LEN, INVITE_LINK_BASE,

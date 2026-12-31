@@ -115,6 +115,12 @@
     FIDUCIA_TOGLI: 'fiducia_togli',
     // Main → pagine filo://: gli elenchi sono cambiati (dalla chat, dalle Preferenze, dagli Inviati).
     FIDUCIA_CAMBIATA: 'fiducia_cambiata',
+    // La posta letta in sottofondo (#535). Solo pagine filo://. { cosa: 'home' | 'pagina' } legge; 'chiudi', 'rimetti',
+    // 'apri' { id }, 'proposta' { id, proposta, si, confermato }, 'congeda', 'classe' { classe, riaccendi },
+    // 'riprova' { id? }, 'vecchie', 'togli' { id }, 'svuota'. → { ok, error?, … } (services/handlers/posta.js).
+    POSTA: 'posta_sottofondo',
+    // Main → pagine filo://: il giro o la sua memoria sono cambiati, chi li mostra li richiede.
+    POSTA_CAMBIATA: 'posta_cambiata',
     // Stato della micro-intervista di benvenuto (#524). Solo pagine filo://.
     // Risposta: { ok, onboarding: { done, ticked, thread, … }, welcome }
     FILO_GET_ONBOARDING: 'filo_get_onboarding',

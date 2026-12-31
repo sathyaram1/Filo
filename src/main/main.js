@@ -446,6 +446,8 @@ app.whenReady().then(async () => {
   try { require('./services/ricordiGuardati').avvia(); } catch (e) { console.warn('[Filo] ricordi in attesa non ripresi:', e?.message || e); }
   // #3450 — la riflessione guarda da sé quando l'utente è fermo.
   try { require('./services/riflessione').avvia(); } catch (e) { console.warn('[Filo] riflessione non avviata:', e?.message || e); }
+  // #535 — le mail nuove di Gmail, lette in sottofondo.
+  try { require('./services/postaGiro').avvia(); } catch (e) { console.warn('[Filo] giro della posta non avviato:', e?.message || e); }
 
   // #322 — le scadenze si controllano nel main: altrimenti una sveglia scatta
   // solo se la newtab è aperta.

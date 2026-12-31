@@ -35,9 +35,9 @@ import red.filo.app.AttivitaPrincipale
 import red.filo.app.comune.componenti.Icone
 import red.filo.app.comune.contratti.Icona
 
-/** La [Striscia] sopra le altre app. Vede anche quando il dito tocca altrove, e lì Filo lascia il posto. */
+/** La [Striscia] sopra le altre app. Vede anche quando il dito tocca altrove, e lì Filo lascia il posto. [suo]: il tocco è di Filo. */
 @RequiresApi(34)
-internal class StrisciaSopra(private val servizio: AccessibilityService) : Insegna, Comandi {
+internal class StrisciaSopra(private val servizio: AccessibilityService, private val suo: (MotionEvent) -> Boolean) : Insegna, Comandi {
     var motore: Motore? = null
     private val finestre = servizio.getSystemService(WindowManager::class.java)
     private val principale = Handler(Looper.getMainLooper())
@@ -79,6 +79,7 @@ internal class StrisciaSopra(private val servizio: AccessibilityService) : Inseg
         runCatching { finestre.removeView(era) }
     }
 
+    override fun alt() { motore?.alt() }
     override fun ferma() { motore?.ferma() }
     override fun riprendi() { motore?.riprendi() }
     override fun mandaVia() { motore?.mandaVia() }
@@ -87,6 +88,7 @@ internal class StrisciaSopra(private val servizio: AccessibilityService) : Inseg
 
     /** L'elenco dei passi copre l'app: Filo si ferma, e riprende solo con un tocco. */
     override fun passi() {
+        if (motore?.toccata() == true) return
         motore?.pausa("Fermo mentre guardi i passi")
         apri(SCHERMATA_PASSI)
     }
@@ -118,6 +120,8 @@ internal class StrisciaSopra(private val servizio: AccessibilityService) : Inseg
                     val m = motore ?: return@setContent
                     val stato by m.stato.collectAsState()
                     val inBasso by m.inBasso.collectAsState()
+                    // Uno schermo che si spegne ferma il compito.
+                    LaunchedEffect(stato) { this@Radice.keepScreenOn = stato is Stato.Lavora }
                     LaunchedEffect(inBasso) { sposta(if (inBasso) Gravity.BOTTOM else Gravity.TOP) }
                     val voce = remember(stato) { conVoce() }
                     val icona = (stato as? Stato.AppNuova)?.let { Icone.immagine(Icona.App(it.pacchetto)) }
@@ -149,7 +153,7 @@ internal class StrisciaSopra(private val servizio: AccessibilityService) : Inseg
 
         override fun dispatchTouchEvent(evento: MotionEvent): Boolean {
             if (evento.actionMasked == MotionEvent.ACTION_OUTSIDE) {
-                motore?.pausa(Interruzione.TOCCO.frase)
+                if (!suo(evento)) motore?.succede(Interruzione.TOCCO)
                 return true
             }
             toccata = SystemClock.uptimeMillis()

@@ -133,6 +133,8 @@
     'archivi.inFilo': { nome: 'archivi aperti in Filo', valore: ATTIVO, livello: 1 },
     'archivi.leggiDentro': { nome: 'lettura dei documenti dentro gli archivi', valore: ATTIVA, livello: 1 },
     'schedeAperte.leggere': { nome: 'lettura delle schede aperte', valore: ATTIVA, livello: 2 },
+    'posta.sottofondo': { nome: 'lettura della posta in sottofondo', valore: ATTIVA, livello: 2 },
+    'posta.parallelo': { nome: 'mail lette insieme in sottofondo', livello: 1 },
     'altreApp.enabled': { nome: 'uso delle altre applicazioni', valore: ATTIVO, livello: 2 },
     'altreApp.applicazioni.*': {
       nome: (app) => `cosa può fare Filo in «${app}»`,
@@ -889,6 +891,7 @@
       case 'assistente': return 'dall\'assistente della pagina';
       case 'importazione': return 'dall\'importazione dei dati';
       case 'riflessione': return 'dalla riflessione di fine giornata';
+      case 'posta': return 'da una proposta nata da una mail';
       case 'pagina': return 'da un menu di Filo in una pagina web';
       case 'interfaccia': return DOVE[e.dove] || 'dalle impostazioni';
       default: return 'da Filo';

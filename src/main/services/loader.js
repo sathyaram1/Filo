@@ -280,6 +280,10 @@ require(path.join(SHARED, 'actionTools.js'));  // le azioni come strumenti del m
 require(path.join(SHARED, 'guardiano.js'));  // #4500 — cosa vede il guardiano di indirizzi e ricordi, e come si legge la sua risposta
 require(path.join(SHARED, 'corsiaVeloce.js'));  // #1376 — il catalogo delle intenzioni della corsia veloce della chat
 require(path.join(SHARED, 'domandeTurno.js'));  // #3269 — cosa serve a un turno, chiesto sul solo messaggio dell'utente
+require(path.join(SHARED, 'postaMemoria.js'));  // #535 — la memoria della posta: voci, provenienza, ricerca (logica pura)
+require(path.join(SHARED, 'postaNotifiche.js'));  // #535 — gli avvisi nati da una mail (dopo guardianoStatico e postaMemoria)
+require(path.join(SHARED, 'postaCoda.js'));  // #535 — la coda del giro: parallelo, riprove, contatore (logica pura)
+require(path.join(SHARED, 'postaCompito.js'));  // #535 — le istruzioni e il perimetro del compito che legge una mail (dopo actionTools)
 require(path.join(SHARED, 'perimetroUscite.js'));  // #533 — le uscite che un compito dichiara prima di leggere
 require(path.join(SHARED, 'pageRestyle.js'));
 require(path.join(SHARED, 'osservaScheda.js'));  // #2876 — la scheda osservata: righe nuove, orologi, cornice (logica pura)

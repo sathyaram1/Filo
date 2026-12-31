@@ -48,6 +48,9 @@ data class RigaSpesa(
 
         /** I lavori dentro un sito. */
         const val DEI_SITI = "siti"
+
+        /** I lavori dentro un'altra app. */
+        const val DELLE_APP = "app"
     }
 }
 
@@ -99,7 +102,7 @@ interface TabellaSpesa {
         "SELECT modello, SUM(microdollari) AS microdollari, SUM(uscita) AS uscita, COUNT(*) AS quante, MIN(quando) AS prima, " +
             "MAX(quando) AS ultima FROM spesa WHERE quando >= :da AND conto != 'PRENOTATO' " +
             "AND perche NOT IN ('${RigaSpesa.DI_NOTTE}', '${RigaSpesa.DEL_FILTRO}', '${RigaSpesa.DELLE_RISPOSTE}', '${RigaSpesa.DEGLI_IMPEGNI}', " +
-            "'${RigaSpesa.DEI_SITI}') GROUP BY modello",
+            "'${RigaSpesa.DEI_SITI}', '${RigaSpesa.DELLE_APP}') GROUP BY modello",
     )
     fun usoDa(da: Long): Flow<List<UsoDelModello>>
 

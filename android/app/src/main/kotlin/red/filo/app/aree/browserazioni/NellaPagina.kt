@@ -4,6 +4,7 @@ import android.content.Context
 import java.util.UUID
 import org.json.JSONObject
 import red.filo.app.comune.contratti.PaginaGuidata
+import red.filo.app.comune.lavoro.NomiCheSpostano
 
 /** Ciò che si può premere o cambiare, com'è scritto adesso nella pagina: è ciò che finisce nella conferma. */
 internal data class Tasto(
@@ -107,10 +108,10 @@ internal class NellaPagina(motore: () -> String) {
         private val NOME = "_" + UUID.randomUUID().toString().replace("-", "")
 
         fun da(contesto: Context): NellaPagina {
-            fun file(nome: String) = contesto.assets.open("browserazioni/$nome").bufferedReader().use { it.readText() }
+            fun file(nome: String) = contesto.assets.open(nome).bufferedReader().use { it.readText() }
             // Un `globalThis` suo: ciò che il motore si tiene non finisce fra le cose della pagina.
             return NellaPagina {
-                "(function(){const globalThis={};\n${file("motore.js")}\n${file("nella_pagina.js")}\nconst J=JSON.stringify;" +
+                "(function(){const globalThis={};\nconst NOMI_CHE_SPOSTANO=${file(NomiCheSpostano.FILE)};\n${file("browserazioni/motore.js")}\n${file("browserazioni/nella_pagina.js")}\nconst J=JSON.stringify;" +
                     "Object.defineProperty(window,'$NOME',{value:(c)=>{try{return J(esegui(c))}catch(e){return J({ok:false,errore:'pagina'})}}})})()"
             }
         }

@@ -15,6 +15,8 @@ import red.filo.app.comune.contratti.Azione
 import red.filo.app.comune.contratti.Impostazione
 import red.filo.app.comune.contratti.VoceDiMenu
 import red.filo.app.comune.dollari
+import red.filo.app.comune.lavoro.Misura
+import red.filo.app.comune.lavoro.TEMPI_DI_UN_COMPITO
 
 /** Ciò che Filo fa da sé dentro una pagina del browser (6.19). */
 object BrowserAzioni : Area {
@@ -24,7 +26,7 @@ object BrowserAzioni : Area {
 
     /** Costa la metà del più preciso, e i sì li chiede comunque il codice. */
     internal val MODELLO = Impostazione.testo("browserazioni.modello", "SONNET")
-    internal val MISURA = Impostazione.scelta("browserazioni.misura", Misura.MEDIA)
+    internal val MISURA = Misura.SCELTA
     internal val FUORI = Impostazione.scelta("browserazioni.fuori", Fuori.TANTO)
 
     /** Il compito a metà, per dirlo dopo che Android ha chiuso Filo. Ha dentro parole dell'utente: non esce coi dati. */
@@ -50,6 +52,8 @@ object BrowserAzioni : Area {
     override fun vociDiPagina(servizi: Servizi): List<VoceDiPagina> {
         val impostazioni = servizi.impostazioni
         var speso = 0L
+        // Dove le altre app non si usano, non si nominano.
+        val tetto = if (servizi.aree.appGuidate == null) "Quanto può fare in un sito" else "Quanto può fare in un sito o in un'app"
         fun spunta(scelta: Boolean) = if (scelta) "✓ " else ""
         return listOf(
             VoceDiPagina(
@@ -58,11 +62,11 @@ object BrowserAzioni : Area {
                     "Prima di pagare, mandare, cancellare o accettare condizioni chiede sempre.",
                 impostazioni.flusso(ACCESO).onEach { speso = servizi.archivio.spesa().di(RigaSpesa.DEI_SITI, Mese(System.currentTimeMillis()).inizio) }.map { if (it) "Acceso" else "Spento" },
                 stato = { "Questo mese ha speso ${if (speso == 0L) "0 $" else dollari(speso)}." },
-                menu = { servizi.modello.offerti.map { m -> VoceDiMenu("${spunta(m.id == impostazioni.leggi(MODELLO))}${m.nome}: ${costoDetto(m)}" + TEMPI[m.id]?.let { ", circa $it" }.orEmpty()) { impostazioni.scrivi(MODELLO, m.id) } } },
+                menu = { servizi.modello.offerti.map { m -> VoceDiMenu("${spunta(m.id == impostazioni.leggi(MODELLO))}${m.nome}: ${costoDetto(m)}" + TEMPI_DI_UN_COMPITO[m.id]?.let { ", circa $it" }.orEmpty()) { impostazioni.scrivi(MODELLO, m.id) } } },
             ) { impostazioni.scrivi(ACCESO, !impostazioni.leggi(ACCESO)) },
             VoceDiPagina(
-                Posto.COSA_VEDE_FILO, "Quanto può fare in un sito",
-                "Arrivato qui Filo si ferma e chiede se andare avanti. Un compito di solito prende dieci passi. Se esci da Filo continua per il tempo scelto, con una notifica, e poi ti aspetta.",
+                Posto.COSA_VEDE_FILO, tetto,
+                "Arrivato qui Filo si ferma e chiede se andare avanti. Un compito di solito prende dieci passi. In un sito, se esci da Filo continua per il tempo scelto, con una notifica, e poi ti aspetta.",
                 combine(impostazioni.flusso(MISURA), impostazioni.flusso(FUORI)) { m, _ -> m.detta },
                 stato = { "Se esci da Filo: ${impostazioni.leggi(FUORI).nome.lowercase()}." },
                 menu = {

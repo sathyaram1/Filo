@@ -1,16 +1,7 @@
 package red.filo.app.aree.browserazioni
 
-import org.json.JSONObject
-import red.filo.app.comune.contratti.Azione
-import red.filo.app.comune.contratti.Costo
-import red.filo.app.comune.contratti.EsitoAzione
 import red.filo.app.comune.contratti.Parametro
-
-/** Ciò che il modello può chiedere dentro un compito. Non sono azioni di Filo: le esegue solo [Compito], coi suoi limiti. */
-internal class Strumento(override val nome: String, override val descrizione: String, override val parametri: List<Parametro> = emptyList()) : Azione {
-    override val costo = Costo.IN_CHAT
-    override suspend fun esegui(argomenti: JSONObject): EsitoAzione = EsitoAzione.NonRiuscita("Qui non si può")
-}
+import red.filo.app.comune.lavoro.Strumento
 
 internal const val GUARDA = "guarda"
 internal const val TOCCA = "tocca"

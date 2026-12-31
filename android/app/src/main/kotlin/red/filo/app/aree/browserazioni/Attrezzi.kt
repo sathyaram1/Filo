@@ -5,7 +5,6 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
@@ -16,43 +15,17 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import red.filo.app.R
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.contratti.Permesso
 import red.filo.app.comune.contratti.StatoPermesso
 import red.filo.app.comune.davanti
+import red.filo.app.comune.lavoro.Attrezzi
+import red.filo.app.comune.lavoro.Avvisi
 import red.filo.app.comune.servizi
 import red.filo.app.comune.tornaLaRete
 import red.filo.app.comune.versoIlFilo
-
-/** Ciò che sta fuori dall'app, e che nelle prove è finto. */
-internal class Attrezzi(
-    /** Se Filo è sullo schermo. */
-    val davanti: StateFlow<Boolean>,
-    val tornaLaRete: Flow<Unit>,
-    val avvisi: Avvisi,
-    val ora: () -> Long = SystemClock::elapsedRealtime,
-    val dove: CoroutineContext = Dispatchers.Main.immediate,
-)
-
-/** Le notifiche del telefono di un compito: tutte portano al suo posto nel filo. */
-internal interface Avvisi {
-    /** Si possono mostrare. Senza, da fuori Filo non si lavora: nessuno saprebbe cosa succede. */
-    fun ci(): Boolean
-
-    /** Filo continua mentre l'utente è altrove: lo dice, e chiede ad Android di non chiuderlo. */
-    fun lavora(evento: Long, testo: String)
-    fun smetti()
-
-    /** Serve l'utente, o è finito. */
-    fun serve(evento: Long, testo: String)
-    fun togli()
-}
 
 internal fun attrezziVeri(servizi: Servizi) = Attrezzi(
     davanti(servizi.contesto.applicationContext as Application), tornaLaRete(servizi.contesto), AvvisiDelTelefono(servizi),

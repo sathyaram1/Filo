@@ -12,6 +12,7 @@
       version: '0.3.76', date: '2026-12-31',
       features: [
         { testo: 'Filo ricorda le cose di te e apre i siti che conosce senza chiederti il permesso: un secondo modello controlla prima, senza vedere le pagine lette. Sotto la risposta leggi cosa ha imparato, con «Annulla».', segnalazione: 4500, apri: 'filo://newtab/' },
+        { testo: 'Filo legge da solo le mail che arrivano nella tua Gmail e ti avvisa nella home quando una chiede qualcosa a te. Di ogni mail tiene un riassunto sul tuo computer, così a «quando ho l\'esame di fisica?» risponde subito. La tua scheda non si muove e le mail restano da leggere. Nelle Preferenze vedi quello che ha letto, lo cancelli e lo spegni.', segnalazione: 535, apri: 'filo://preferences/preferences.html#sec-posta' },
       ],
     },
     {

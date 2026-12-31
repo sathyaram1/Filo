@@ -19,39 +19,18 @@ const LINK_CHE_FA = /^(conferma(re)?|confirm|invia|send|submit|attiva|activate)\
 
 // Fuori da un modulo la pagina non dice cosa fa un tasto, e l'elenco di ciò che impegna non finirebbe mai: parte senza chiedere
 // solo ciò che di sicuro guarda o si sposta. Un nome che non sta qui sotto chiede.
-const GUARDA = /^(vedi|mostra(mi)?|visualizza|guarda|leggi|scopri|cerca|trova|filtra|nascondi|espandi|riduci|comprimi|ingrandisci|carica (altr[aeio]|di piu)|(verifica|controlla) (la )?disponibilita|torna|indietro|scorri|ordina per|confronta|scarica|stampa|applica (i )?filtri|view|show|see|read|discover|search|find|filter|hide|expand|collapse|zoom|load more|check availability|(go )?back|sort by|compare|download|print|learn more|apply filters)\b/;
-const QUANTI = '(person[ae]|ospit[ei]|adult[io]|bambin[io]|nott[ei]|post[io]|camer[ae]|quantita|guests?|people|adults?|nights?|children|rooms?|quantity)';
-const DI_COSA = '(finestra|menu|avviso|banner|popup|dialog|window|modal)';
-const SI_SPOSTA = new RegExp(`^(${[
-  "menu|altro|altri|dettagli|info|informazioni|filtri|mappa|lista|elenco|calendario|galleria|foto|apri|precedente|oggi|domani|stasera|home|salta|no|non ora|piu tardi|no,? grazie|modifica",
-  'more|less|details|filters|map|list|calendar|gallery|photos|open|previous|today|tomorrow|skip|not now|later|no,? thanks|edit|dismiss',
-  'recensioni|descrizione|orari|contatti|reviews|description|opening hours|contacts',
-  `(chiudi|close)( (la |il |l'|the |this )?${DI_COSA}( di dialogo)?)?`,
-  "(apri|open|toggle) (il |la |i |l'|the )?(menu|mappa|filtri|calendario|dettagli|map|filters|calendar|details|navigation)( di navigazione| principale| menu)?",
-  '(vai (al |alla ))?(mese|giorno|settimana|anno|pagina|foto|immagine) (successiv[oa]|precedente|seguente|dopo|prima)|(go to )?(the )?(next|previous|prev) (month|day|week|year|page|photo|image|slide)',
-  '(vai a |vai alla |go to )?(pagina|page) \\d+',
-  `(aumenta|diminuisci|increase|decrease) (il |la |the )?((numero|number) (di |of ))?${QUANTI}`,
-  'colazione|brunch|pranzo|aperitivo|cena|mattin[ao]|pomeriggio|sera|breakfast|lunch|dinner|morning|afternoon|evening',
-  "dehors|terrazz[ao]|giardino|veranda|interno|esterno|all'(aperto|interno|esterno)|al (chiuso|coperto)|sala( interna| esterna| principale)?|indoors?|outdoors?|inside|outside|terrace|patio",
-  'continua (come ospite|senza (registrar(mi|si|ti)|account))|continue as (a )?guest',
-  '(i |le )?(piu|meno) (recenti|vecchi|vecchie|rilevanti|popolari|venduti|votati|economici|cari)|(prezzo )?(crescente|decrescente)|newest|oldest|most (recent|relevant|popular)',
-].join('|')})$`);
-// Toglie solo ciò che si guarda: niente va perso.
-const FILTRI = /^(rimuovi|togli|svuota|cancella|elimina|azzera|reimposta|remove|clear|reset)( tutt[ie]| all)?( i| il| la| gli| le| the)? (filtr[oi]|ricerca|selezione|filters?|search|selection)( .{1,30})?$/;
-// Da sole non dicono cosa fanno: può essere il passo dopo, o l'ultimo.
-const AVANTI = new RegExp(`^(avanti|continua|prosegui|procedi|successiv[ao]|ok|okay|ho capito|capito|applica|vai|next|continue|got it|(scegli|seleziona|select|choose)( (la |il |lo |l'|un |una |un'|i |le |the |a |an |your )?(data|date|giorn[oi]|day|or[ae]|orari[oo]?|time|turno|tavolo|table|seats?|taglia|size|colore|colou?r|file|lingua|language|paese|country|citta|city|negozio|store|sede|${QUANTI})( .*)?)?)$`);
+// L'elenco (lavoro/nomi_che_spostano.json) è lo stesso delle app, e lo mette qui davanti NellaPagina.kt.
+const nomi = (gruppo) => NOMI_CHE_SPOSTANO[gruppo].join('|').replace(/<([A-Z_]+)>/g, (_, parte) => NOMI_CHE_SPOSTANO.parti[parte]);
+const intero = (gruppo) => new RegExp(`^(${nomi(gruppo)})$`);
+const GUARDA = new RegExp(`^(${nomi('guarda')})\\b`);
+const SI_SPOSTA = intero('intere');
+const FILTRI = intero('filtri');
+const AVANTI = intero('avanti');
+const ALTRO_INSIEME = new RegExp(nomi('insieme'));
+const UNA_MISURA = intero('misure');
 // Lì una scritta generica risponde a qualcosa che sta per succedere.
 const STA_PER = /\b(verra|verranno|sara|saranno|vuoi|stai per|sei sicur[oa]|confermi|si rinnova|will be|do you want|you are about|you're about|are you sure|renews)\b/;
 const DIALOGO = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog';
-const ALTRO_INSIEME = /[&+]| (e|ed|and|und|et|y) |interess/;
-const MESI = '(gen(naio)?|feb(braio|ruary)?|mar(zo|ch)?|apr(ile?)?|mag(gio)?|giu(gno)?|lug(lio)?|ago(sto)?|set(tembre)?|ott(obre)?|nov(embre|ember)?|dic(embre)?|jan(uary)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|dec(ember)?)';
-const SETTIMANA = '(lun|mar|mer|gio|ven|sab|dom|mon|tue|wed|thu|fri|sat|sun)[a-z]*';
-const LIBERO = '(,? (non )?(disponibile|available|selezionat[oa]|selected|oggi|today))*';
-const UNA_MISURA = new RegExp([
-  '[×✕✖x‹›<>«»←→+−–-]', '[\\d\\s.:/–+-]*\\d[\\d\\s.:/–+-]*', '(ore |alle )?\\d{1,2}[:.]\\d{2}( ?(am|pm)| disponibile| \\d+ (posti|tavoli))?',
-  `(scegli |seleziona )?(${SETTIMANA}\\.?,? ?)?\\d{1,2}( ${MESI}\\.?)?( \\d{4})?${LIBERO}`, `(choose |select )?(${SETTIMANA}\\.?,? ?)?${MESI} \\d{1,2}(st|nd|rd|th)?(,? \\d{4})?${LIBERO}`, `${MESI}( \\d{4})?`,
-  '(eu |it )?(x{0,3}s|m|x{0,4}l)', `\\d+\\+? ${QUANTI}`,
-].map((x) => `^${x}$`).join('|'));
 
 const testoDi = (el) => String((el && (el.innerText || el.textContent)) || '').replace(/\s+/g, ' ').trim();
 const nomeVisto = (el) => String(el.innerText || el.value || '').replace(/\s+/g, ' ').trim();
@@ -117,6 +96,7 @@ function rifiutaICookie(el, scritta) {
 
 // Un tasto con scritto solo «+», «›» o «14» lo spiega il nome per chi non vede: parla di quanti, di quando o di dove si guarda.
 const SOLO_UN_SEGNO = /^[\d\s.:/×✕✖x‹›<>«»←→+−–-]{1,12}$/;
+const { QUANTI, MESI, DI_COSA } = NOMI_CHE_SPOSTANO.parti;
 const SPIEGA_IL_SEGNO = new RegExp(`\\b(${QUANTI}|${MESI}|mese|month|giorno|day|settimana|week|anno|year|pagina|page|foto|photo|immagine|image|slide|tavol[oi]|tables?|disponibil[ei]|available|zoom|successiv[ao]|precedente|next|previous|${DI_COSA})\\b`);
 
 function siSposta(el, tr, scritta, visto, nomeDetto) {

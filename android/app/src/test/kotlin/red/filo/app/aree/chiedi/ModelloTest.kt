@@ -17,6 +17,7 @@ import red.filo.app.aree.chiedi.ServerFinto.Companion.rifiuto
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.Costo
 import red.filo.app.comune.contratti.ErroreModello
+import red.filo.app.comune.contratti.Foto
 import red.filo.app.comune.contratti.Messaggio
 import red.filo.app.comune.contratti.Pezzo
 import red.filo.app.comune.contratti.REGOLA_DEGLI_ARGOMENTI
@@ -83,6 +84,20 @@ class ModelloTest {
             assertEquals(chiesta.id to "Fatto", esito.single().let { it.getString("tool_use_id") to it.getString("content") })
             assertTrue("al passo dopo tutto questo si rilegge a un decimo", esito.single().has("cache_control"))
         }
+    }
+
+    @Test
+    fun `un'immagine va con l'esito del suo passo, nella forma che il modello accetta`() = conBanco(AzioneContata("vedi", Costo.SI_DISFA)) {
+        server.poi(pezzi(azione("vedi", emptyMap()), perche = "tool_use"))
+        val prima = Messaggio.DellUtente("Che foto c'è?")
+        val chiesta = chiama(prima).filterIsInstance<Pezzo.VuoleAzione>().single()
+        chiama(prima, Messaggio.DiFilo("", listOf(chiesta)), Messaggio.EsitoDiAzione(chiesta.id, "Ecco", foto = Foto(byteArrayOf(1, 2, 3), 100, 50)))
+        val esito = server.richieste[1].getJSONArray("messages").oggetti().last().getJSONArray("content").oggetti().single()
+        assertEquals("tool_result" to chiesta.id, esito.getString("type") to esito.getString("tool_use_id"))
+        val (testo, immagine) = esito.getJSONArray("content").oggetti()
+        assertEquals("text" to "Ecco", testo.getString("type") to testo.getString("text"))
+        val fonte = immagine.getJSONObject("source")
+        assertEquals(listOf("image", "base64", "image/jpeg", "AQID"), listOf(immagine.getString("type"), fonte.getString("type"), fonte.getString("media_type"), fonte.getString("data")))
     }
 
     @Test
