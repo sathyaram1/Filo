@@ -2,6 +2,7 @@
 // sta all'hover e nel tasto destro. Un suggerimento che non apre un sito resta com'era.
 import { test, expect } from './fixtures/electron.mjs';
 import { home } from './helpers/chatFinta.mjs';
+import { superficieDelMenu } from './helpers/menuContestuale.mjs';
 
 const CARTA = '#tieni .dash-carta[data-tipo="suggerimenti"]';
 
