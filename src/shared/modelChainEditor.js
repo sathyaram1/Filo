@@ -65,6 +65,7 @@
       [A.WIFI_RETE, 'options_action_wifi_network'],
       [A.RIFLESSIONE, 'options_action_riflessione'],
       [A.COMPITO_RICORRENTE, 'options_action_compito_ricorrente'],
+      [A.POSTA_GIRO, 'options_action_posta_giro'],
       [A.BATTERIA_CONSIGLIO, 'options_action_battery_advice'],
       [A.EMBED_COOKIE_CHECK, 'options_action_embed_cookie_check'],
       [A.IMAGE_GEN, 'options_action_image_gen'],
