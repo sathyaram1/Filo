@@ -615,7 +615,13 @@
     var dove = doveVoce(v);
     if (dove) testa.appendChild(segnaInvisibili(linkEsterno('sn-mac-voce-dove', dove, v.url, 'Apri questa riga nel diff su GitHub')));
     var testo = v.testo ? caratteriVisibili(v.testo) : '';
-    if (testo) testa.appendChild(segnaInvisibili(el('code', 'sn-mac-voce-testo', testo)));
+    // Una difesa tolta si riconosce anche a voce chiusa: è ciò che si legge senza aprire (#3793).
+    var tolta = v.tolta === true;
+    if (testo) {
+      var code = segnaInvisibili(el('code', 'sn-mac-voce-testo', (tolta ? '-' : '') + testo));
+      if (tolta) code.dataset.segno = 'meno';
+      testa.appendChild(code);
+    }
     var prima = Array.isArray(v.prima) ? v.prima.map(caratteriVisibili) : [];
     var dopo = Array.isArray(v.dopo) ? v.dopo.map(caratteriVisibili) : [];
     if (!v.testo || (!prima.length && !dopo.length)) {
