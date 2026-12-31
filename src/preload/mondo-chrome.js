@@ -4,7 +4,7 @@
 
 'use strict';
 
-const { PULISCI } = require('./sembraNativa.js');
+const { PULISCI, ALTROVE } = require('./sembraNativa.js');
 
 function buildSource() {
   return `(function(){
