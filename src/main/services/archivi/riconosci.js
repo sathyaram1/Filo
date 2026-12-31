@@ -130,6 +130,11 @@ async function tipoDiZip(fh, byte, testa) {
     if (nomi.includes('ppt/presentation')) return 'pptx';
     if (nomi.includes('visio/')) return 'vsdx';
   }
+  // Un documento di LibreOffice ricompresso da un altro programma non tiene più il suo tipo in testa: resta il nome.
+  if (nomi.includes('mimetype') && nomi.includes('content.xml')) {
+    const o = ['odt', 'ods', 'odp'].find((x) => x === ext || ANCHE[x].includes(ext));
+    if (o) return o;
+  }
   if (nomi.includes('AndroidManifest.xml') && nomi.includes('classes.dex')) return 'apk';
   if (nomi.includes('META-INF/MANIFEST.MF') && nomi.includes('.class')) return 'programma';
   if (nomi.includes('Index/Document.iwa') || nomi.includes('Index.zip')) return '';
