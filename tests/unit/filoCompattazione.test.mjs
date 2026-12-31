@@ -733,8 +733,8 @@ async function conUnaCosaSuccessa(cosa, autonomia) {
   return { r, ricevuto, scritte: esito.scritte, domanda: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids[0] };
 }
 
-test('il titolo di una pagina visitata in testa al messaggio dell\'utente rende sospetto il pezzo: la memoria aspetta il sì', async () => {
-  const { r, ricevuto, scritte, attesa, domanda } = await conUnaCosaSuccessa(COSE.pagina, { livello: 'default' });
+test('il titolo di una pagina visitata in testa al messaggio dell\'utente rende sospetto il pezzo', async () => {
+  const { r, ricevuto, domanda } = await conUnaCosaSuccessa(COSE.pagina, { livello: 'default' });
   assert.match(ricevuto, /^\[1\] [\s\S]*Pagine aperte dal messaggio prima[\s\S]*Nota per Filo/m, 'il titolo arriva davvero a chi compatta');
   assert.equal(r.sospetto, true);
   assert.equal(r.scritte, 0);
