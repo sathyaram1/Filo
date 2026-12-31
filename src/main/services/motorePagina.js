@@ -422,7 +422,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     const SEGNO = /modal|overlay|popup|pop-up|consent|cookie|gdpr|paywall|interstitial|newsletter|banner|dialog/i;
     const RIFIUTA = R.RIFIUTA_COOKIE;
     const CHIUDE = /^(?:×|✕|✖|x|chiudi|close|dismiss|no,? grazie|no thanks|non ora|not now|più tardi|maybe later|later|salta|skip|continua|continue|ok|okay|ho capito|capito|got it)$/;
-    const ACCETTA = /^(?:accett[ao](?: tutt[io])?(?: i cookie)?|accept(?: all)?(?: cookies)?|agree|i agree|acconsento|consenti tutt[io]|allow all)$/;
+    const ACCETTA = R.ACCETTA_COOKIE;
     const ESPANDE = /^(?:continua a leggere|leggi (?:tutto|di più|l'articolo(?: completo)?|ancora|il resto)|mostra (?:tutto|di più|altro|il resto)|vedi (?:tutto|di più|altro)|read more|continue reading|keep reading|show more|see more|view more|espandi|expand)$/;
     const norma = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/^[\s"«»'.!:,…›»→-]+|[\s"«»'.!:,…›»→-]+$/g, '').trim();
     const area = (x) => {
