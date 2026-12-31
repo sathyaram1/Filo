@@ -15,8 +15,7 @@ import {
 import {
   PER_SISTEMA, aperti, cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, senzaDebug, senzaDoppi, versa,
 } from './lib/android-deposito.mjs';
-import { eRimastaSpenta, riaccendiLaRete, spegniLaRete } from './lib/android-rete.mjs';
-import { PACCHETTO, provaRiavvio } from './lib/android-riavvio.mjs';
+import { provaRiavvio } from './lib/android-riavvio.mjs';
 import { TRACCE, tracceVietate } from './lib/android-edizioni.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
