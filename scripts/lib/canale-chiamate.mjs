@@ -503,7 +503,7 @@ export async function attivitaDi(t, opts = {}) {
 
 /**
  * Un battito. `uscita` ({ eventi }) è la riga d'uscita dell'osservatore (#3248); `soloUscita` il commiato del gestore di
- * un segnale: porta solo lei, un tentativo, entro `entro`.
+ * un segnale: porta solo lei, un tentativo, entro `entro`. `spesa` è quella già misurata da chi ferma un compito (#2705).
  */
 export async function heartbeat(t, opts = {}) {
   const o = opts || {};
