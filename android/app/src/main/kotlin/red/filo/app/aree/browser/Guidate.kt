@@ -40,7 +40,7 @@ private class Guidata(private val pagina: Pagina) : PaginaGuidata {
 
     override fun daMandare(testo: String): String = pagina.pagine.copertura.senzaSegreti(testo)
     override suspend fun corri(script: String): String? = pagina.chiedi(script)
-    override fun vai(indirizzo: String) = pagina.vai(indirizzo)
+    override fun vai(indirizzo: String) { if (eWeb(indirizzo)) pagina.vai(indirizzo) }
     override fun indietro(): Boolean = pagina.indietro()
     override fun prendi(alTocco: () -> Unit): () -> Unit = pagina.prendi(alTocco)
 
