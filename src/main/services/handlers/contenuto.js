@@ -57,6 +57,8 @@ module.exports = function registra(on, ctx) {
       dove = (await R.cartelleScelte(ambito(s)))[msg.dove];
       if (!dove || !fs.existsSync(dove)) return { ok: false, motivo: 'assente', frase: 'Quella cartella non c\'è più: scegline un\'altra con «Estrai in…».' };
     }
+    const confermato = domandeFatte(msg.confermato);
+    const conDove = (r) => (r.chiede && quale != null ? { ...r, dove: quale } : r);
     let archivio = v;
     let nomi = nomiValidi(msg.nomi);
     // Un file trovato dalla ricerca dentro un archivio dell'archivio: si estrae da lì.
