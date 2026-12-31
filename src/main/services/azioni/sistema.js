@@ -236,8 +236,16 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente, per
   }
   // La cartella del popup la calcola il main sulla cwd vera, mai l'LLM, e non decide il livello: l'assistente la
   // sposta da sé con `cd`. Se è sparita il comando girerà nella home, e il popup dice quella (#551). Il prefisso `_`
-  // la tiene fuori dalla firma dell'azione (actionSignature), così RUN e CONFIRM combaciano.
-  action._cwd = displayCwd(cartellaDelComando(getAssistantCwd(sender)));
+  // la tiene fuori dalla firma dell'azione (actionSignature), così RUN e CONFIRM combaciano. Al sì vale la cartella
+  // mostrata, per costo, confine ed esecuzione: un `cd` partito intanto o una chat riaperta non la cambiano (#3783).
+  if (confirmed) {
+    const vista = String((bersagliMostrati(sender, action) || {}).cartella || '');
+    perEsecuzione.cartella = vista ? cartellaMostrata(vista) : '';
+    if (vista && !perEsecuzione.cartella) perEsecuzione.richiedi = 'Rifaccio la domanda: la cartella di prima non c\'è più, e il comando girerebbe in quella scritta qui sotto.';
+    else if (!vista) perEsecuzione.seChiede = 'Rifaccio la domanda: quella di prima non diceva in quale cartella sarebbe girato il comando.';
+  }
+  const cartella = perEsecuzione.cartella || cartellaDelComando(getAssistantCwd(sender));
+  action._cwd = displayCwd(cartella);
   // Ripulita qui una volta, la stessa per popup, bottone e conferma (idempotente: la firma regge).
   const AL = globalThis.SN_ACTION_LEVELS;
   if (AL && AL.spiegazioneComando) action.spiegazione = AL.spiegazioneComando(action);
