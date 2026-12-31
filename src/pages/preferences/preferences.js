@@ -256,6 +256,8 @@
     Lettere.disegna(settings);
     Terminale.disegnaFidati();
     Fidati.carica();
+    // Sta sopra altre sezioni: si aspetta, o la pagina scorre fino a un posto che poi si sposta.
+    await Posta.carica();
     Dispositivi.disegna(settings);
     Riflessione.disegna(settings);
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
