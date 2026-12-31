@@ -102,6 +102,16 @@ function delloAiuto(sender) {
   return c;
 }
 
+// Il compito di una pagina nella chat (#2385): le uscite del turno che l'ha scritta (`salvato`), e nessuna se non le ha.
+// Senza chat: il messaggio dopo eredita dal suo turno, mai da qui.
+function dellaPagina(salvato, titolo) {
+  const buone = (v) => (Array.isArray(v) ? v : []).filter((f) => P().DICHIARABILI.includes(f));
+  const c = P().nuovo({ richiesta: `Pagina «${titolo}» nella chat`, sempre: salvato && salvato.sempre });
+  c.perimetro = buone(salvato && salvato.perimetro);
+  c.dalMessaggio = buone(salvato && salvato.dalMessaggio);
+  return ricorda(diQuestaFinestra(c));
+}
+
 // La contaminazione viene dallo stato di #530 (le fonti lette e la soglia del livello), mai da un elenco suo.
 async function aggiorna(c, { sender = null, contesto = null, fontiLette = null, assistente = false } = {}) {
   if (!c) return c;
