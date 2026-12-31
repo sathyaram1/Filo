@@ -399,7 +399,7 @@
   // { catalogo, nomi, indirizzi: [autore], registro: autore|'', progetto, locali }. `incerte` come in `leggiGestore`.
   function installazione(parole, incerte = []) {
     const t = parole.map((x) => String(x));
-    let prog = String(t[0] || '').toLowerCase().replace(/\.(?:exe|cmd|bat|ps1)$/, '');
+    let prog = P.nomeProgramma(t[0]);
     let resto = t.slice(1);
     let divise = incerte.slice(1);
     // `python -m pip install …`, `py -m pip …`
