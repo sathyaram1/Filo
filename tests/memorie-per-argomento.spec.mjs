@@ -6,6 +6,7 @@
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { test as testSenzaFixture } from '@playwright/test';
 import { electron } from './helpers/electronAlTurno.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
