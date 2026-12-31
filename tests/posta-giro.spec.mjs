@@ -163,6 +163,96 @@ test('una mail che non si riesce a leggere tre volte si vede nella home e nelle 
   await expect(pref.locator('#postaCadute')).toBeHidden();
 });
 
+test('due mail uguali in mittente, oggetto e minuto si leggono tutte e due, e la proposta dice per intero cosa farebbe', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  await modello(app, [{ text: 'ok' }]);
+  await giroFinto(app, {
+    'Pagati 10 euro': { giri: [[letta('Pagati 10 euro.')]] },
+    'Pagati 900 euro': { giri: [[
+      letta('Pagati 900 euro.'),
+      chiama('promemoria', { azione: 'evento', titolo: 'Visita', data: '2026-10-21', ora: '15:45', luogo: 'via Roma 3' }),
+      chiama('file', { azione: 'appunto', testo: 'Portare la ricevuta da 900 euro', contesto: 'visita' }),
+      chiama('promemoria', { azione: 'timer', secondi: 600, etichetta: 'Forno' }),
+    ]] },
+  });
+  const pari = { da: 'Banca', indirizzo: 'avvisi@banca.it', oggetto: 'Pagamento eseguito', data: 'dom 4 ott 2026, 10:04' };
+  const { page } = await gmailDietro(app, shell, openTab, testServer, { posta: [mail(1, { ...pari, testo: 'Pagati 10 euro' }), mail(2, { ...pari, testo: 'Pagati 900 euro' })] });
+  await faiIlGiro(app);
+  expect((await posta(page, 'pagina')).voci.map((v) => v.riassunto).sort()).toEqual(['Pagati 10 euro.', 'Pagati 900 euro.']);
+
+  const carta = cartaPosta(page, 'Ti propongo');
+  await expect(carta).toContainText('Visita', { timeout: 15_000 });
+  expect(await tuttoIlTesto(carta)).toMatch(/21\/10\/2026 alle 15:45.*via Roma 3/);
+  await page.screenshot({ path: join(SHOTS, 'posta-giro-proposta-intera.png') });
+  await carta.getByRole('button', { name: 'No, grazie' }).click();
+  await expect(carta).toContainText('Salvare un appunto');
+  expect(await tuttoIlTesto(carta)).toContain('Portare la ricevuta da 900 euro');
+  await carta.getByRole('button', { name: 'No, grazie' }).click();
+  await expect(carta).toContainText('Forno');
+  expect(await tuttoIlTesto(carta)).toContain('10 min');
+});
+
+test('gli avvisi lasciati lì escono dalla home e quel tipo si zittisce; la mail aperta conta come seguita', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  await modello(app, [{ text: 'ok' }]);
+  const news = (n) => ({ giri: [[letta(`Notizie ${n}.`), chiama('avvisa', { cosa: `Avviso ${n}`, classe: 'newsletter' })]] });
+  await giroFinto(app, {
+    'Testo 6.': { giri: [[chiama('promemoria', { azione: 'sveglia', orario: '07:00', etichetta: 'Treno' }), letta('Il treno.'), chiama('avvisa', { cosa: 'Il treno parte presto', classe: 'personale' })]] },
+    ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`Testo ${n}.`, news(n)])),
+  });
+  const { page } = await gmailDietro(app, shell, openTab, testServer, { posta: [1, 2, 3, 4, 5, 6].map((n) => mail(n)) });
+  await faiIlGiro(app);
+  await expect(cartaPosta(page, 'Il treno parte presto')).toBeVisible({ timeout: 15_000 });
+
+  // Aperta con la proposta ancora lì, e poi chiusa: l'utente l'ha seguita.
+  const treno = (await posta(page, 'pagina')).voci.find((v) => v.oggetto === 'Oggetto 6');
+  expect((await posta(page, 'apri', { id: treno.id })).ok).toBe(true);
+  expect((await posta(page, 'chiudi', { id: treno.id })).ok).toBe(true);
+  expect((await posta(page, 'pagina')).classi.find((c) => c.classe === 'personale')).toMatchObject({ mostrate: 1, seguite: 1, ignorateDiFila: 0 });
+
+  await app.evaluate(() => { globalThis.__adesso += 10 * 86400e3; });
+  const dopo = await posta(page, 'home');
+  expect(dopo.avvisi).toEqual([]);
+  expect(dopo.zittite.map((z) => z.classe)).toEqual(['newsletter']);
+});
+
+test('quando il servizio AI rifiuta, il giro si ferma con la causa vera, non segna le mail come non lette e riprende da solo', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  await modello(app, [{ text: 'ok' }]);
+  await giroFinto(app, null);
+  await app.evaluate(() => {
+    const vero = globalThis.fetch;
+    globalThis.__risponde = [402, 'Insufficient credits'];
+    globalThis.fetch = async (u, i) => {
+      if (!/openrouter\.ai.*chat\/completions/.test(String((u && u.url) || u))) return vero(u, i);
+      const [status, message] = globalThis.__risponde;
+      return new Response(JSON.stringify({ error: { code: status, message } }), { status, headers: { 'content-type': 'application/json' } });
+    };
+  });
+  const { page } = await gmailDietro(app, shell, openTab, testServer, { posta: [mail(1), mail(2), mail(3)] });
+  await faiIlGiro(app);
+  const conto = cartaPosta(page, 'Lettura della posta');
+  await expect(conto).toContainText('fermo: la tua chiave OpenRouter non ha più credito', { timeout: 20_000 });
+  for (const [stato, messaggio, causa] of [
+    [401, 'User not found.', 'non accetta la tua chiave'],
+    [404, 'No endpoints found for x/y.', 'il modello scelto per la posta non si può usare'],
+    [503, 'Service unavailable', 'in questo momento non risponde'],
+  ]) {
+    await app.evaluate((_e, r) => { globalThis.__risponde = r; }, [stato, messaggio]);
+    await conto.getByRole('button', { name: 'Riprova' }).click();
+    await expect(conto).toContainText(causa, { timeout: 20_000 });
+  }
+  await expect(conto).toContainText('3 da leggere');
+  await expect(conto).not.toContainText('fallit');
+
+  // Il servizio torna: dopo l'attesa riparte senza che l'utente faccia niente.
+  await app.evaluate((_e, l) => {
+    globalThis.SN_POSTA_GIRO_MAIN.imposta({ chiama: async () => ({ text: '', toolCalls: [l] }) });
+    globalThis.__adesso += 6 * 60e3;
+  }, letta('Letta.'));
+  expect((await faiIlGiro(app)).coda).toMatchObject({ lette: 3, fallite: 0, fermata: '' });
+});
+
 test('dalle Preferenze le mail lette si cercano, si dimenticano e si cancellano tutte con «conferma»; spento l\'interruttore il giro non parte', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(150_000);
   const { page } = await gmailDietro(app, shell, openTab, testServer, { posta: [...POSTA, { ...POSTA[0], id: 'm4', oggetto: 'Appunti', indirizzo: 'lia@uni.it', da: 'Lia' }] });
