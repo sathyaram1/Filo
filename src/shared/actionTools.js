@@ -522,7 +522,7 @@
     },
     POSTA_VECCHIE: {
       via: ['posta', 'vecchie'], risultato: true,
-      description: 'mette in memoria anche mail più vecchie, un lotto per volta, in sottofondo.',
+      description: 'mette in memoria altre mail più vecchie.',
       properties: {}, required: [],
     },
     POSTA_ELENCO: {
