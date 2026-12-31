@@ -85,7 +85,7 @@ internal fun PaginaAccesa(righe: List<Portineria.Riga>, prima: String?, spegni: 
     LazyColumn(Modifier.fillMaxSize().padding(8.dp)) {
         item(key = "interruttore") {
             RigaDiTesto(
-                INTERRUTTORE, sotto = "Per ora Filo non fa ancora compiti: puoi vedere cosa legge, tenendo premuta un'app", valore = "Acceso", intera = true,
+                INTERRUTTORE, sotto = "Chiedilo dalla barra. Tenendo premuta un'app vedi cosa ci legge", valore = "Acceso", intera = true,
                 menu = Menu(INTERRUTTORE, "$COSA_FA Un tocco lo spegne e restituisce il permesso ad Android."), alTocco = spegni,
             )
         }
