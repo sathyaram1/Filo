@@ -90,7 +90,8 @@ describe('i punti del giorno', () => {
 
   test('niente impostazioni, promesse, link nuovi, frasi lunghe, doppioni o punti senza fonte', () => {
     assert.match(errori(consegna([punto('Lo sfondo della home si sceglie in Preferenze → Sfondo della home.')])), /manda alle impostazioni/);
-    for (const p of ['Domani arriva la chat condivisa.', 'Stiamo preparando i formati audio.', 'Verrà aggiunto il supporto ai PDF.', 'I PDF sono in arrivo.', 'Presto anche i PDF.']) {
+    for (const p of ['Domani arriva la chat condivisa.', 'Stiamo preparando i formati audio.', 'Verrà aggiunto il supporto ai PDF.', 'I PDF sono in arrivo.', 'Presto anche i PDF.',
+      'Trascina un Word in chat. E il supporto per i PDF arriva con la versione dopo.', 'I PDF arrivano dalla prossima versione.']) {
       assert.match(errori(consegna([punto(p)])), /promette qualcosa/, p);
     }
     assert.equal(consegna([punto('Ora il prossimo video parte da solo.', { capacita: 'page-zoom' })]).ok, true);
