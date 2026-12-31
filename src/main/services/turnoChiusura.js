@@ -102,7 +102,7 @@ async function chiudiTurno(T) {
     push, cleanHistory, tettiChat, filo, conFileNelTetto, threadMessages, azioniViste, provenienza, fontiLette,
     compito, indiceDomanda, incognitoTurno, renderedActions, pagineLasciate, fileOltreIlTetto, paroleUtente, richiesta,
     domandaDiAdesso, ultimaStima, r, risposta, fermato, reasoningDetails, costEur, keyFallback, exhausted, passi, rawActions,
-    lasciati, notes, noteAllaRisposta, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile,
+    notes, noteAllaRisposta, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile,
     seguitiLetti, seguitiNelFilo, famiglie, noteDiLavoro, reasoningReqId,
   } = T;
   let { textReply } = T;
