@@ -251,8 +251,7 @@
         if (cosa === 'riga') { righe.push({ celle: r.celle, tratto }); tab.fitta = tab.fitta && strette(r.celle); fine = i; vuota = false; altre = 0; continue; }
         if (cosa === 'fine' || ++altre > MAX_ALTRE || !(righe.length || tab.stretta)) break;
       }
-      const attaccate = tab.stretta && righe.every((r) => strette(r.celle));
-      const intera = tab.n > 2 || (righe.length >= 2 && (tab.nomi || attaccate)) || (tab.noti && attaccate);
+      const intera = tab.n > 2 || (righe.length >= 2 && (tab.nomi || tab.fitta)) || (tab.fitta && (tab.noti || tab.sep === ';'));
       return { righe, fine, intera, colonne: intera || tab.nomi ? tab.colonne : tab.colonne.filter((c) => c.i !== 0) };
     }
     // `certa`: è una tabella e non una frase con le virgole seguita da una risposta («sono arrivato, password» e a capo
