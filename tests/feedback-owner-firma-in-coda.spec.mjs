@@ -1,4 +1,4 @@
-// #912: il feedback dell'owner che aspetta la sua firma non brucia numeri col token rifiutato, senza rete non lo manda
+// #912: il feedback dell'owner col token rifiutato aspetta la sua firma, senza rete non lo manda
 // a rifare l'accesso, e se l'accesso è caduto prima non parte da anonimo. Rete finta nel main, sessione finta
 // nella cartella dati isolata: niente Firestore vero.
 import { test, expect } from './fixtures/electron.mjs';
