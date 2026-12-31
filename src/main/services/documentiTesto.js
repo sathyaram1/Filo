@@ -110,8 +110,8 @@ async function estrai(percorso, { caratteri = MAX_CARATTERI, paginePdf = MAX_PAG
     const buf = await fsp.readFile(percorso);
     const r = await testoPdf(buf, caratteri, paginePdf);
     return { testo: r.testo, pagine: r.pagine, vuoto: !r.testo.trim(), errore: '', tagliato: r.tagliato };
-  } catch (_) {
-    return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
+  } catch (e) {
+    return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile', codice: String((e && e.code) || '') };
   }
 }
 
