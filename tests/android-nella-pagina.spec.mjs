@@ -39,7 +39,7 @@ test('un tasto che impegna non parte senza un sì, e ciò che si limita a naviga
     `<div><h2>Scegli il tuo piano</h2>${tasto('Scegli Premium')}</div>`,
     // Il nome per chi non vede non basta a farlo partire.
     conto('<span aria-hidden="true">+</span>').replace('<button', '<button aria-label="Segui Mario"'),
-    conto('Elimina la ricevuta'), conto('Rimuovi i filtri e gli ordini'),
+    conto('Elimina la ricevuta'), conto('Rimuovi i filtri e gli ordini'), conto('Elimina selezione'),
   ];
   const conNome = (scritta, nome) => tasto(scritta).replace('<button', `<button aria-label="${nome}"`);
   const partono = [
