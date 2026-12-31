@@ -707,10 +707,20 @@
       && !d.soloOwner && !e.automatica && !e.smistata;
   }
 
+  /**
+   * Chi lavora riceve la domanda com'era prima della riscrittura (`perIlLavoro`, #2783)? Solo se a sporcarla è stata la
+   * riscrittura: chi chiedeva era fidato, e l'owner non l'ha segnata fidata dopo. La stessa regola usa il server per
+   * consegnarla. PURA.
+   */
+  function riceveOriginale(d) {
+    return isOggetto(d) && d.fiducia !== FIDUCIA[0] && d.fiduciaLavoro === FIDUCIA[0];
+  }
+
   const CHI_LAVORA = 'Chi lavora leggerà:';
   /**
    * Cosa legge chi lavora al posto delle opzioni riscritte da un agente non fidato, che potrebbe averle scambiate (#3798):
-   * { allineate, testi } per indice, '' dove il testo è lo stesso. null se le ha riscritte un fidato, o nessuno. PURA.
+   * { allineate, testi } per indice, '' dove il testo è lo stesso. null se le ha riscritte un fidato, o nessuno, e se chi
+   * lavora legge la riscrittura, cioè quello che ha davanti l'owner. PURA.
    */
   function testiPerChiLavora(d) {
     // Le note di una domanda mai riscritta non sono un originale: `fatto` lo segna solo chi l'ha riscritta.
