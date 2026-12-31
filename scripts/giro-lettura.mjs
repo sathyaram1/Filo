@@ -331,7 +331,9 @@ async function cercaDoppioni(cartella, g, esito, claude) {
   const promossi = promossiDi(esito, g);
   const fila = g.fila.filter((x) => x && x.numero);
   if (!promossi.length || fila.length + promossi.length < 2) return { consumo: null, righe: [] };
-  const a = await claude.lancia(MODELLO, 'doppioni della fila', promptDoppioni(ruoloDi('giro-doppioni.md'), { fila, promossi }), TIMEOUT_DOPPIONI_MS, { flusso: true });
+  const suoi = new Set([...fila.map((x) => String(x.numero)), ...promossi]);
+  const fidati = Array.isArray(g.fidati) ? g.fidati.map(String).filter((n) => suoi.has(n)) : undefined;
+  const a = await claude.lancia(MODELLO, 'doppioni della fila', promptDoppioni(ruoloDi('giro-doppioni.md'), { fila, promossi, fidati }),TIMEOUT_DOPPIONI_MS, { flusso: true });
   const dp = doppioniDelGiro(testiDelFlusso(a.stdout));
   if (!a.ok || !dp) return { consumo: a.consumo, righe: [`Doppioni: ${a.ok ? 'nessun blocco a scelte fisse' : a.errore}; il giro si consegna senza.`] };
   const v = validaDoppioniDelGiro(dp, g, promossi);
