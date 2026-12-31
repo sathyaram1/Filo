@@ -3,6 +3,7 @@
 
 const { BrowserWindow } = require('electron');
 
+const SchedeAperte = require('./schedeAperte');
 const Schermo = require('./schermo').crea();
 // Più chiamate che per chi usa Filo sono una richiesta sola (un messaggio coi suoi giri di strumenti, una dettatura
 // coi suoi ripieghi) contano un uso, con l'attesa da quando è partita la richiesta (#969).
