@@ -11,7 +11,7 @@
     SN_DASH_ATT_BLOCCO: './dashboard-attivita-blocco.js',
     SN_DASH_ATT_ESITI: './dashboard-attivita-esiti.js',
     SN_DASH_ATT_LEZIONI: './dashboard-attivita-lezioni.js',
-    SN_DASH_RICORDI: './dashboard-ricordi.js',
+    SN_DASH_ATT_RICORDI: './dashboard-attivita-ricordi.js',
     SN_DASH_ATT_FILE: './dashboard-attivita-file.js',
     SN_DASH_ATT_SALVATE: './dashboard-attivita-salvate.js',
     SN_DASH_ATT_SCHEDE: './dashboard-attivita-schede.js',
