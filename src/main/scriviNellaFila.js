@@ -259,7 +259,8 @@ class ScriviNellaFila {
     return false;
   }
 
-  _batti(tasti, poi = '') {
+  // `daCapo`: un testo lasciato a metà lascia il posto a quello nuovo, e Ctrl/Cmd+Z lo riporta.
+  _batti(tasti, poi = '', daCapo = false) {
     this.attivo = true;
     this.svuotato = false;
     this.battuti += 1;
