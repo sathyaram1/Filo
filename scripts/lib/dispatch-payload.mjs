@@ -324,8 +324,7 @@ export function readRoleInstructions(role, { scope, caso, ripresa = false } = {}
     const p = resolve(ROLES_DIR, nome);
     return existsSync(p) ? espandiInclusioni(readFileSync(p, 'utf8'), ROLES_DIR) : '';
   };
-  const conRipresa = ripresa && RUOLI_CHE_RIPRENDONO.includes(role);
-  const testo = [base, conRipresa ? pezzo(RIPRESA_FILE) : '', pezzo(WORKER_CONTRACT_FILE)]
+  const testo = [base, ripresa && RUOLI_CHE_RIPRENDONO.includes(role) ?pezzo(RIPRESA_FILE) : '', pezzo(WORKER_CONTRACT_FILE)]
     .filter(Boolean).map((t, i, tutti) => (i < tutti.length - 1 ? t.replace(/\s+$/, '') : t)).join('\n\n');
   // Le ricette dicono `node scripts/…`, che dalla cartella di lavoro porta agli
   // strumenti DEL RAMO. Quando gli strumenti sono la copia fissata, il percorso
