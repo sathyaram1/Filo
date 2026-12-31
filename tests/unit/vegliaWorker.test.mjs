@@ -306,7 +306,7 @@ describe('veglia da riga di comando', () => {
   test('un compito oltre il tetto col ramo che non parte: il server riceve il segno e poi il rilascio lo stesso', async () => {
     const { srv, port, ricevute } = await fintoServer();
     const { base, work } = clone();
-    rmSync(resolve(base, 'origin.git'), { recursive: true, force: true });
+    togliCartella(resolve(base, 'origin.git'));
     const m = resolve(work, '.claude', 'routine-ticket.json');
     writeFileSync(m, JSON.stringify({ ...JSON.parse(readFileSync(m, 'utf8')), tettoUsd: 1 }));
     writeFileSync(resolve(work, '.claude', 'routine-role.json'), JSON.stringify({ role: 'compito', since: new Date().toISOString() }));
