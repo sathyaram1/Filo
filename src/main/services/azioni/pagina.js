@@ -209,7 +209,8 @@ async function azioneClicca(action, ctx) {
         { cambiata: true, perche: `importo cambiato: era ${cifra(visto.importo)}, adesso è ${cifra(action._scontrino.importo)}` });
     }
     if (visto && !globalThis.SN_DESTINATARI.uguali(visto.destinatari, b && b.destinatari)) {
-      return errore('i destinatari sono cambiati dopo la tua conferma: non ho inviato. Rileggi la pagina e richiedi', { cambiata: true });
+      return errore('i destinatari sono cambiati dopo la tua conferma: non ho inviato. Rileggi la pagina e richiedi',
+        { cambiata: true, perche: 'i destinatari sono cambiati dopo il tuo sì' });
     }
   }
   try { require('../segretiLetti').primaDiLeggere(s.wc); } catch (_) {}
