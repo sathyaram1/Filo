@@ -107,11 +107,10 @@ internal class Compiti(
         if (come.perche == null) tornaAlFilo(riga)
     }
 
-    /** «Rifallo». [novita]: cosa cambia questa volta, con le parole di chi chiede. */
+    /** «Rifallo». [novita]: cosa cambia questa volta, con le parole di chi chiede. Senza, è uguale all'ultima. */
     fun daRifare(r: Ricordato, parole: String, novita: String, puliti: Boolean) = CompitoApp.Richiesto(
-        listOf(r.parole, parole).filter { it.isNotBlank() }.joinToString("\n"),
-        r.compito + if (novita.isBlank()) "" else ". Questa volta: $novita",
-        puliti && r.puliti, r.app, nominata = true, strada = r.strada,
+        r.parole, r.compito, puliti && r.puliti, r.app, nominata = true, strada = r.strada,
+        cambi = if (novita.isBlank()) r.cambi else CompitoApp.Cambi(parole, novita, r.cambi.novita),
     )
 
     /** Dopo «Togli dal filo» non resta niente di ciò che quel compito ha fatto. */
