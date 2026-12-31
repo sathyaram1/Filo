@@ -91,7 +91,7 @@ test('«annulla l\'ultimo cambio» rimette quello che la domanda nominava, anche
     await livelloAutonomia(app, 'conservativo');
     // Il modello finto scrive anche lui nelle impostazioni: il cambio da annullare viene dopo.
     await modelloFinto(app, [{ text: 'Te lo chiedo.', toolCalls: [{ id: 'a1', name: 'ANNULLA_CAMBIO', arguments: '{}' }] }, { text: 'Aspetto il tuo sì.' }]);
-    await cambia({ theme: 'dark' });
+    await cambia({ terminal: { enabled: false } });
     await chiedi(page, 'annulla l\'ultimo cambio');
     await apriLaDomanda(page, 'Rimettere com\'era');
     expect(await testo(page)).toContain('tema');
