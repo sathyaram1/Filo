@@ -15,6 +15,14 @@ export async function comandoDomanda({ cmd, args, data, io }) {
     console.log(`${r.question.trim()}\n\nPer rispondere:\n${comandoRisposta(io, a.cred, r.id)}`);
     process.exit(0);
   }
+  if (cmd === 'chiusura') {
+    const rapporto = await rapportoDaMandare(`fermata al controllo iniziale: ${a.motivo}`);
+    const r = await soloRapportoChiusura(a.cred, rapporto);
+    if (r.avviso) console.error(r.avviso);
+    if (r.esito === 'ok') { console.log('OK: rapporto di chiusura registrato. Chiudi la sessione.'); process.exit(0); }
+    console.error(`rapporto non arrivato (${r.esito === 'assente' ? r.reason : testoRifiutoChiusura(r)}): chiudi comunque, senza insistere.`);
+    process.exit(EXIT_CHIUSURA[r.esito]);
+  }
   // Il testo arriva da stdin (heredoc): sulla riga di comando gli apostrofi
   // italiani romperebbero la shell. Da un terminale senza tubo si aspetterebbe per sempre.
   let testo = '';
