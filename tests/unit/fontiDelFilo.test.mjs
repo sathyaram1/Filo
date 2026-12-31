@@ -141,29 +141,29 @@ async function colCalendario(fai) {
   try { await fai((giorni) => mock.timers.setTime(inizio + giorni * GIORNO)); } finally { mock.timers.reset(); Contesto.dimentica(null); }
 }
 
-for (const come of ['riaperto ogni giorno', 'mai chiuso']) {
-  const riavvio = come !== 'mai chiuso';
-  test(`Filo ${come}: tre giorni dopo l'ultima pagina letta torna pulito e le lezioni automatiche ripartono`, async () => {
-    await colCalendario(async (al) => {
-      assert.equal(await conversazione('g0', { legge: [PAGINA] }), 'contaminato', 'chi legge una pagina resta prudente');
-      for (const g of [1, 2, 2.9]) {
-        al(g);
-        if (riavvio) Contesto.dimentica(null);
-        assert.equal(await conversazione(`g${g}`), 'contaminato', `giorno ${g}: eredita`);
-      }
-      for (const g of [3.1, 4, 5]) {
-        al(g);
-        if (riavvio) Contesto.dimentica(null);
-        assert.equal(await conversazione(`g${g}`), 'pulito', `giorno ${g}: senza letture nuove`);
-      }
-      assert.equal(A.decide({ livello: 'default', stato: 'pulito', costo: 2, guardiano: true }), 'si');
-      al(6);
-      assert.equal(await conversazione('g6', { legge: [PAGINA] }), 'contaminato', 'una pagina nuova conta subito');
-      al(8);
-      assert.equal(await conversazione('g8'), 'contaminato', 'e la prudenza riparte da lei');
-    });
-  });
-}
+const ogniGiorno = ({ riavvio }) => colCalendario(async (al) => {
+  assert.equal(await conversazione('g0', { legge: [PAGINA] }), 'contaminato', 'chi legge una pagina resta prudente');
+  for (const g of [1, 2, 2.9]) {
+    al(g);
+    if (riavvio) Contesto.dimentica(null);
+    assert.equal(await conversazione(`g${g}`), 'contaminato', `giorno ${g}: eredita`);
+  }
+  for (const g of [3.1, 4, 5]) {
+    al(g);
+    if (riavvio) Contesto.dimentica(null);
+    assert.equal(await conversazione(`g${g}`), 'pulito', `giorno ${g}: senza letture nuove`);
+  }
+  assert.equal(A.decide({ livello: 'default', stato: 'pulito', costo: 2, guardiano: true }), 'si');
+  al(6);
+  assert.equal(await conversazione('g6', { legge: [PAGINA] }), 'contaminato', 'una pagina nuova conta subito');
+  al(8);
+  assert.equal(await conversazione('g8'), 'contaminato', 'e la prudenza riparte da lei');
+});
+
+test('riaperto ogni giorno, tre giorni dopo l\'ultima pagina letta Filo torna pulito e le lezioni automatiche ripartono',
+  () => ogniGiorno({ riavvio: true }));
+test('mai chiuso, tre giorni dopo l\'ultima pagina letta Filo torna pulito e le lezioni automatiche ripartono',
+  () => ogniGiorno({ riavvio: false }));
 
 test('ripresa più volte, la prudenza di una conversazione che ha solo ereditato finisce lo stesso; un file letto dopo non la allunga', async () => {
   await colCalendario(async (al) => {
