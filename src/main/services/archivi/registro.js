@@ -133,11 +133,22 @@ async function copiaUna(v, percorso, nome, scrivi) {
   return fatta;
 }
 const eCopia = (percorso) => require('../dentroCartella').dentro(cartellaCopie(), percorso, { stretto: true });
-/** Il file dell'utente da cui viene una copia: l'archivio che lo contiene, o il file col nome sbagliato. '' se non si sa più. */
-function originaleDi(copia) {
-  for (const v of voci.values()) if (v.copie && [...v.copie.values()].includes(copia)) return radice(v).percorso;
-  for (const x of rifatte.values()) if (x.a === copia) return eCopia(x.da) ? originaleDi(x.da) : x.da;
-  return '';
+/**
+ * Da dove viene una copia: { file, chiave }, o null se non si sa più. `file`: quello dell'utente, l'archivio o il file col
+ * nome sbagliato. `chiave`: il posto preciso, uguale per ogni copia che ne esce.
+ */
+function origineDi(copia) {
+  for (const v of voci.values()) {
+    for (const [nome, p] of v.copie || []) {
+      if (p !== copia) continue;
+      let dove = nome;
+      let x = v;
+      for (let n = 0; x.da && voci.get(x.da.id) && n < 20; n++) { dove = `${x.da.nome} › ${dove}`; x = voci.get(x.da.id); }
+      return { file: x.percorso, chiave: `${x.percorso} › ${dove}` };
+    }
+  }
+  for (const x of rifatte.values()) if (x.a === copia) return eCopia(x.da) ? origineDi(x.da) : { file: x.da, chiave: x.da };
+  return null;
 }
 
 // Ciò che esce da un archivio con password sul disco è in chiaro: resta finché quell'archivio è aperto in una scheda, e
