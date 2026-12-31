@@ -37,9 +37,6 @@ async function eseguiGiri(T) {
   let tokenDelTurno = 0;
   const budgetDelTurno = () => (T.tettiChat ? T.tettiChat.budget : globalThis.SN_FILO_CONTESTO.TETTI_DI_SERIE.budget);
   const rawActions = ripresa ? ripresa.rawActions : [];
-  // Gli indirizzi scritti dal modello e rifiutati, che il modello non ha poi trovato altrove (#553): a fine turno
-  // restano sotto la risposta come bottone da confermare, senza popup.
-  const lasciati = new Map();
   const notes = [];
   // Le note scritte aspettando un esito, per indice: non diventano risposta per quanto lunghe (giroAzioni.notaDiLavoro).
   const noteDiLavoro = new Set();
