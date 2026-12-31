@@ -82,8 +82,6 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
         }
         assertTrue(fine.testo, "L'app mostra «Mandato: arrivo alle 9»" in fine.testo)
         finche("Filo è tornato davanti") { dita.rootInActiveWindow?.packageName == app.packageName }
-        apri("chat")
-        Log.i(DIARIO,"chat: $tempo ms")
     }
 
     @Test
