@@ -279,7 +279,7 @@
       const pezzi = tubo.map((n) => prepara(n, copia(st)));
       for (const p of pezzi) det = peggiore(det, p.det);
       // Il valore di un gruppo verso chi riceve dal tubo può essere un'opzione qualunque.
-      if (pezzi.some((p, i) => p.strano || (p.ignoto && (i > 0 || !gruppoComeArgomento(programOf(dequote(p.raw))))))) det = peggiore(det, TRE);
+      if (pezzi.some((p, i) => p.ignoto && i > 0)) det = peggiore(det, TRE);
       const righe = pezzi.map((p) => p.raw);
       const misura = righe.some(usaUltimo) ? nonSiSa : classificaTubo;
       for (const c of st.cands) det = peggiore(det, misura(righe, pezzi.some((p) => p.letto) ? { ...c, valoriIgnoti: true } : c));
