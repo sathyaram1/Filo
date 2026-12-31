@@ -106,11 +106,13 @@ internal class UsaApp(private val compiti: () -> Compiti) : Azione {
         fun mandato(evento: Long) = seguito("Cosa ho mandato", JSONObject().put(MANDATO, evento))
         fun accendi(r: CompitoApp.Richiesto, testo: String) = seguito(testo, inJson(r).put(ACCENDI, true))
 
-        /** Ciò che c'è da disfare nomina cose lette nell'app: non vale come detto dall'utente. */
-        fun annulla(app: String, compito: String) = seguito("Annulla", inJson(CompitoApp.Richiesto("Annulla", compito, puliti = false, app, nominata = true, annulla = true)))
+        fun annulla(app: String, fatto: List<String>) = seguito("Annulla", inJson(CompitoApp.Richiesto("Annulla", "Disfo ciò che ho appena fatto", puliti = false, app, nominata = true, strada = fatto, annulla = true)))
 
-        fun inJson(r: CompitoApp.Richiesto): JSONObject = JSONObject().put(RIPRENDI, true).put("app", r.app).put("parole", r.parole).put("compito", r.compito)
-            .put("puliti", r.puliti).put("nominata", r.nominata).put("annulla", r.annulla).put("strada", JSONArray(r.strada))
+        fun inJson(r: CompitoApp.Richiesto): JSONObject = JSONObject().put(RIPRENDI, true).put("app", r.app).put("parole", r.chiesto).put("compito", r.daFare)
+            .put("puliti", r.puliti).put("nominata", r.nominata).put("annulla", r.annulla).put("strada", JSONArray(r.strada)).also { cambi(r.cambi, it) }
+
+        fun cambi(c: CompitoApp.Cambi, o: JSONObject): JSONObject = o.put("cambi", c.parole).put("novita", c.novita).put("prima", c.prima)
+        fun cambi(o: JSONObject) = CompitoApp.Cambi(o.optString("cambi"), o.optString("novita"), o.optString("prima"))
 
         fun daJson(o: JSONObject): CompitoApp.Richiesto? {
             val app = o.optString("app").ifEmpty { return null }
