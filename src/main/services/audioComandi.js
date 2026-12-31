@@ -255,16 +255,22 @@ function perModello(o, busta, al) {
     ].join('\n');
   }
   const limite = o.limitato ? ' Il numero chiesto era fuori da 0-100: si è fermato al limite, dillo all\'utente.' : '';
-  const volume = typeof o.volume === 'number' ? `volume ${al(o.volume)}${o.muto ? ', in muto' : ''}${typeof o.prima === 'number' ? ` (prima era ${al(o.prima)})` : ''}`
+  const volume = typeof o.volume === 'number' ? `volume ${al(o.volume)}${o.muto ? ', in muto' : ''}${primaEra(o, al)}`
     : typeof o.muto === 'boolean' ? (o.muto ? 'in muto' : 'muto tolto') : '';
   if (o.programma) {
-    const dove = o.uscita != null ? (o.uscita ? 'ora esce dalla seconda voce' : 'segue di nuovo l\'uscita del computer') : '';
-    return `Fatto solo per questo programma o scheda: ${[volume, dove].filter(Boolean).join('; ')}.${limite}\n${busta([o.programma, ...(o.uscita ? [o.uscita] : [])])}`;
+    const voce = o.uscita ? 'terza' : 'seconda';
+    const era = o.uscitaPrima == null ? '' : o.uscitaPrima ? ` (prima dalla ${voce})` : ' (prima seguiva l\'uscita del computer)';
+    const dove = o.uscita != null ? `${o.uscita ? 'ora esce dalla seconda voce' : 'segue di nuovo l\'uscita del computer'}${era}` : '';
+    const testa = o.gia ? 'Era già così, non è cambiato niente per questo programma o scheda' : 'Fatto solo per questo programma o scheda';
+    return `${testa}: ${[volume, dove].filter(Boolean).join('; ')}.${limite}\n${busta([o.programma, o.uscita, o.uscitaPrima].filter(Boolean))}`;
   }
   if (!o.uscita && !o.microfono) return null;
   const righe = [];
-  if (o.uscita) righe.push(`${o.gia ? 'Era già lì: l' : 'L'}'audio del computer esce da:\n${busta([o.uscita])}`);
-  if (o.microfono) righe.push(`${o.gia ? 'Era già quello: i' : 'I'}l microfono del computer è:\n${busta([o.microfono])}`);
+  const riga = (ora, prima, gia, frase) => {
+    if (ora) righe.push(`${prima === ora ? gia : ''}${frase}:\n${busta([ora])}${prima && prima !== ora ? `\nPrima:\n${busta([prima])}` : ''}`);
+  };
+  riga(o.uscita, o.uscitaPrima, 'Era già lì. ', 'L\'audio del computer esce da');
+  riga(o.microfono, o.microfonoPrima, 'Era già quello. ', 'Il microfono del computer è');
   if (volume) righe.push(`Computer: ${volume}.${limite}`);
   return righe.join('\n');
 }
