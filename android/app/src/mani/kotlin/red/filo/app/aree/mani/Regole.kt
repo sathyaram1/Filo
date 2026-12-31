@@ -171,6 +171,7 @@ class Regole internal constructor(json: JSONObject, private val copertura: Coper
 
     fun eDestinatario(nome: String?): Boolean = nome != null && parole(nome).trim() in destinatario
     fun eMessaggio(nome: String?): Boolean = nome != null && parole(nome) in messaggio
+    fun eRicerca(nome: String?): Boolean = nome != null && parole(nome) in ricerca
     fun eTitolo(id: String?): Boolean = id != null && parole(id) in titolo
     fun eTotale(testo: String?): Boolean = testo != null && parole(testo) in totale
 
