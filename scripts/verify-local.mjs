@@ -1351,8 +1351,8 @@ if (isMain) {
       const pronta = preparaLettura(ROOT);
       if (!pronta.ok) console.error(`Il fascicolo della lettura del diff non si prepara: ${pronta.errore}`);
     } catch (e) { console.error(`La lettura del diff non si prepara (${e.message}): la lettura non si potrà fare.`); }
-    const giro = compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT, scope), scope, server: srvStart });
-    const compito = conLettura ? `${giro.replace(/\s+$/, '')}\n\n${testoLetturaPronta(ROOT)}` : giro;
+    const giro = compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT), server: srvStart });
+    const compito = `${giro.replace(/\s+$/, '')}\n\n${testoLetturaPronta(ROOT)}`;
     console.log(compito);
     // Come in cloud: le prove contestate da chi ha corretto le decide questa verifica (#1553).
     const contese = testoContestatePerChiVerifica(contestazioniNelGiro(cartellaProveGiro(b).slice(PROVE_GIRO.length), ROOT, riferimentoPrincipale(ROOT)));
