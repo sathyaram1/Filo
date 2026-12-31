@@ -20,7 +20,8 @@ Module._load = caricaOriginale;
 
 const wc = { navigationHistory: { canGoBack: () => false, canGoForward: () => false } };
 const etichette = (params) => voci({ editFlags: {}, ...params }, wc, true).filter((v) => v.label).map((v) => v.label);
-const PX = 'data:image/png;base64,iVBORw0KGgo=';
+const DELL_IMMAGINE = 'Copia l\'indirizzo dell\'immagine';
+const PX ='data:image/png;base64,iVBORw0KGgo=';
 
 test('su un\'immagine dentro un collegamento le due copie dicono quale indirizzo copiano', () => {
   const l = etichette({ linkURL: 'https://sito.test/a', mediaType: 'image', srcURL: 'https://sito.test/foto.png' });
