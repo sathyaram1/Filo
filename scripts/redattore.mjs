@@ -67,8 +67,13 @@ const righeDi = (b) => [...((b && b.features) || []), ...((b && b.fixes) || [])]
 
 const eMinor = (v) => /^\d+\.\d+\.0$/.test(String(v || ''));
 
-/** La minor (o major) prima di `versione`: da lì comincia il mese che la minor racconta. PURA. */
-export function minorPrima(versione) {
+/**
+ * La minor (o major) del mese prima di `versione`: da lì comincia il mese che la minor racconta. Una minor del lunedì
+ * (canale stabile) non ha un blocco suo nelle novità, e non accorcia il mese. PURA.
+ */
+export function minorPrima(versione, note = []) {
+  const conBlocco = note.map((n) => String(n.version)).filter((v) => eMinor(v) && PN.cmpVersion(v, versione) < 0);
+  if (conBlocco.length) return conBlocco.sort(PN.cmpVersion).pop();
   const [a, b] = String(versione).split('.').map(Number);
   return b > 0 ? `${a}.${b - 1}.0` : `${Math.max(0, a - 1)}.0.0`;
 }
