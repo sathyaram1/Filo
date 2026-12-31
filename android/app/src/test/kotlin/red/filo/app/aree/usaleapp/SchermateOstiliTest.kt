@@ -12,6 +12,7 @@ import red.filo.app.aree.mani.Segno
 import red.filo.app.aree.mani.Stato
 import red.filo.app.aree.mani.Zona
 import red.filo.app.aree.mani.campo
+import red.filo.app.aree.mani.elencoCheScorre
 import red.filo.app.aree.mani.tasto
 import red.filo.app.aree.mani.testo
 import red.filo.app.aree.mani.titolo
