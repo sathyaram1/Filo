@@ -314,7 +314,7 @@ function decodifica(buf, charset) {
 }
 
 function pareHtml(testa) {
-  return /^\s*(?:<!--[\s\S]*?-->\s*)*<(?:!doctype\s+html|html|head|body)[\s>]/i.test(testa);
+  return /^<(?:!doctype\s+html|html|head|body)[\s>]/i.test(dopoPreambolo(testa));
 }
 
 function nomeDaUrl(url) {
