@@ -172,7 +172,9 @@ async function leggiUna(m, oggetto, { vecchia = false } = {}) {
   const mail = { id: Archivio.idMail({ indirizzo: m.indirizzo || m.mittente, data: m.data, oggetto }), da: { indirizzo: m.indirizzo, nome: m.mittente }, data: M().dataGmail(m.data, _dip.adesso()), oggetto };
   if (await Archivio.conosce(mail.id)) return;
   const stato = await compito(m, oggetto);
-  const voce = senzaSegreti(M().voce(mail, stato.voce, _dip.adesso()));
+  const segreti = globalThis.SN_GUARDIANO_STATICO.segretiNelTesto(`${oggetto || ''}\n${m.testo || ''}`);
+  const voce = senzaSegreti(M().voce(mail, stato.voce, _dip.adesso()), segreti);
+  if (stato.avviso) stato.avviso = { ...stato.avviso, cosa: copri(stato.avviso.cosa, segreti), serve: copri(stato.avviso.serve, segreti) };
   // Una mail vecchia riletta a richiesta si ricorda, ma non se ne avvisa più.
   const avviso = vecchia ? null : await avvisoDa(stato, voce, (await Archivio.stato()).classi);
   await Archivio.registra({ ...voce, fonte: stato.fonte, ...(avviso ? { avviso, ...(stato.fermata ? {} : { proposte: stato.proposte }) } : {}) });
