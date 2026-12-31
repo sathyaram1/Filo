@@ -67,8 +67,13 @@ const righeDi = (b) => [...((b && b.features) || []), ...((b && b.fixes) || [])]
 
 const eMinor = (v) => /^\d+\.\d+\.0$/.test(String(v || ''));
 
-/** La minor (o major) prima di `versione`: da lì comincia il mese che la minor racconta. PURA. */
-export function minorPrima(versione) {
+/**
+ * La minor (o major) del mese prima di `versione`: da lì comincia il mese che la minor racconta. Una minor del lunedì
+ * (canale stabile) non ha un blocco suo nelle novità, e non accorcia il mese. PURA.
+ */
+export function minorPrima(versione, note = []) {
+  const conBlocco = note.map((n) => String(n.version)).filter((v) => eMinor(v) && PN.cmpVersion(v, versione) < 0);
+  if (conBlocco.length) return conBlocco.sort(PN.cmpVersion).pop();
   const [a, b] = String(versione).split('.').map(Number);
   return b > 0 ? `${a}.${b - 1}.0` : `${Math.max(0, a - 1)}.0.0`;
 }
@@ -88,7 +93,7 @@ export function nienteDaScegliere(blocco, uscita = '') {
  * anche le altre novità. Dal server arrivano solo impronte e numeri di segnalazione (#3487): le parole sono del registro. PURA.
  */
 export function righeDelMese({ versione, giorni = [], note = [] }) {
-  const da = minorPrima(versione);
+  const da = minorPrima(versione, note);
   const delMese = note.filter((n) => PN.cmpVersion(n.version, da) > 0 && PN.cmpVersion(n.version, versione) < 0);
   const scelte = new Set();
   for (const g of giorni) {
@@ -341,7 +346,7 @@ export async function main(argv, { root = repoDelLavoro(), consegna: manda = con
   }
   let mese = null;
   if (eMinor(blocco.version)) {
-    const m = await chiediMese(minorPrima(blocco.version), ticket, root);
+    const m = await chiediMese(minorPrima(blocco.version, bl.note), ticket, root);
     if (m.outcome !== 'ok') return nonRiuscito(m);
     mese = righeDelMese({ versione: blocco.version, giorni: m.body.giorni || [], note: bl.note });
   }

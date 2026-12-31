@@ -93,6 +93,7 @@
         aggiornamentiAutomatici: 'aggiornamenti.automatici',
         aggiornamentiInstalla: 'aggiornamenti.installa',
         aggiornamentiOgniOre: 'aggiornamenti.ogniOre',
+        aggiornamentiCanale: 'aggiornamenti.canale',
         propostaEmailAttiva: 'propostaEmail.attiva',
         propostaEmailIncognito: 'propostaEmail.incognito',
         compilaPassword: 'compilazione.password',

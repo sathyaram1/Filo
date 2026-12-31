@@ -262,6 +262,33 @@
         return { partial: { aggiornamenti: { ogniOre: h } }, label: `Cerca versioni nuove → ${h === 1 ? 'ogni ora' : `ogni ${h} ore`}` };
       },
     },
+    // Il canale (SPEC-DOMANDE.md §4.2): la scelta vale su ogni sistema, anche dove l'installazione è a mano.
+    {
+      scrive: ['aggiornamenti.canale'],
+      aiuto: '"veloce" | "stabile", o true per "stabile" (veloce prende ogni versione di Filo appena esce, di solito una al giorno, stabile una versione a settimana, il lunedì, che non esce se c\'è un problema di sicurezza ancora aperto)',
+      keys: ['canale_aggiornamenti', 'canale aggiornamenti', 'canale degli aggiornamenti', 'canale di aggiornamento',
+        'canale stabile', 'canale veloce', 'aggiornamenti stabili', 'versione stabile', 'aggiornamenti settimanali',
+        'quali versioni'],
+      costo: 1,
+      build(v, attuali, chiave) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const map = {
+          veloce: 'veloce', rapido: 'veloce', subito: 'veloce', 'ogni versione': 'veloce', tutte: 'veloce', frequente: 'veloce',
+          predefinito: 'veloce', 'di serie': 'veloce',
+          stabile: 'stabile', settimanale: 'stabile', 'una a settimana': 'stabile', lunedì: 'stabile', lunedi: 'stabile',
+          'il lunedì': 'stabile', tranquillo: 'stabile', 'meno spesso': 'stabile',
+        };
+        // Il sì o il no vale per il canale che la chiave nomina: «canale veloce: sì» è il veloce, «canale stabile: sì» lo stabile.
+        const si = parsePrefBool(v);
+        const chiedeVeloce = /veloc|rapid/.test(String(chiave == null ? '' : chiave).toLowerCase());
+        const canale = map[s] || map[s.replace(/^canale /, '')] || (si === null ? null : (si !== chiedeVeloce ? 'stabile' : 'veloce'));
+        if (!canale) return null;
+        return {
+          partial: { aggiornamenti: { canale } },
+          label: `Canale degli aggiornamenti → ${canale === 'stabile' ? 'stabile, una versione il lunedì' : 'veloce, ogni versione'}`,
+        };
+      },
+    },
     {
       scrive: ['batteriaSuggerimenti'],
       aiuto: 'true | false (nell\'app Batteria della home un modello guarda cosa consuma, l\'ora e il livello, e quando vale la pena propone come far durare di più la batteria: circa 0,01 $ al mese; spenta, durata e consumi restano e il suggerimento no)',

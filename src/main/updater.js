@@ -6,9 +6,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const R = require('./aggiornamentoRegole');
 const { installatoreValido, avviaProcesso } = require('./aggiornamentoDisco');
-const { cercaSostituta, senzaSostituta } = require('./sostitutaRilascio');
+const { cercaSostituta, senzaSostituta, leggiRelease } = require('./sostitutaRilascio');
 
-const PAGINA_DOWNLOAD = 'https://filo.red';
+const PAGINA_DOWNLOAD = R.PAGINA_DOWNLOAD;
 const FILE_RICORDO = 'aggiornamento-pronto.json';
 const CHIAVE_AVVISO = 'aggiornamento-pronto';
 const ETICHETTA_PULSANTE = 'Riavvia e aggiorna';
@@ -67,6 +67,7 @@ function nuovoStato() {
     percentuale: null,
     pronto: null,         // il ricordo della versione scaricata, con l'installatore verificato
     modo: R.MODO_PREDEFINITO,
+    canale: R.CANALE_PREDEFINITO,
     automatici: true,
     chiesto: false,       // l'utente ha premuto «Installa»: si installa anche da spento
     chiesta: null,        // la versione di quel «Installa», ricordata fra un avvio e l'altro
@@ -75,7 +76,7 @@ function nuovoStato() {
     rifiutata: null,      // la versione dell'ultimo controllo, scartata perché il numero non è quello dell'etichetta
     scaricamento: null,   // { versione, percento } finché scarica
     pronta: null,         // la versione scaricata
-    scaricata: null,      // l'ultima scaricata da electron-updater, quella che installerebbe all'uscita: resta anche se ritirata
+    scaricata: null,      // l'ultima scaricata da electron-updater, quella che installerebbe all'uscita: resta anche se ritirata o fuori canale
     ritirate: [],         // le versioni ritirate dall'owner, dall'ultima lettura (#2120)
     agganciata: false,    // electron-updater la installerà alla chiusura (vedi regola)
     ancora: null,         // { versione, impronte } ancorate dal server per l'ultima versione passata dal cancello
@@ -102,6 +103,11 @@ function automaticiDa(settings) {
 function siInstalla() {
   return stato.automatici || stato.chiesto;
 }
+
+const delCanale = (versione) => R.versioneDelCanale(versione, stato.canale);
+
+// Quello che electron-updater ha in mano lo installa alla chiusura chiunque l'abbia chiesto: ritirato o fuori canale, mai.
+const siPuoInstallare = (versione) => versione == null || (delCanale(versione) && !R.eRitirata(versione, stato.ritirate));
 
 // ── Il ricordo della versione scaricata: update-info.json di electron-updater non dice quale versione è ──
 
@@ -260,7 +266,7 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     // Una seconda apertura mentre Filo è acceso non lancia niente: l'installatore chiuderebbe la prima.
     if (app && typeof app.hasSingleInstanceLock === 'function' && !app.hasSingleInstanceLock()) return false;
   } catch (_) {}
-  const tolti = togliAvvisiSuperati(versioneInUso());
+  const tolti = togliAvvisiSuperati(versioneInUso()).then(() => togliAvvisiFuoriCanale(R.canaleScelto(impostazioni)));
   // Chi apre Filo da un collegamento d'invito lo vuole adesso: l'installatore riaprirebbe Filo senza il collegamento.
   if ((dip.argv() || []).some((a) => /^filo:\/\//i.test(String(a)))) return false;
   const base = {
@@ -270,6 +276,7 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     automatici: automaticiDa(impostazioni),
     chiesta: await richiestaValida(versioneInUso()),
     pronto: leggiRicordo(),
+    canale: R.canaleScelto(impostazioni),
   };
   let d = R.decidiAllAvvio({ ...base, installatoreValido: true });
   // Prima dell'impronta: la rete può rispondere dopo secondi, e fra il controllo del file e il lancio non resta un varco.
@@ -324,7 +331,7 @@ function regola() {
     // electron-updater partirebbe prima che Filo veda la versione.
     u.autoDownload = false;
     u.autoInstallOnAppQuit = siInstalla() && R.piano(dip.piattaforma(), stato.modo).allaChiusura
-      && !R.eRitirata(stato.scaricata, stato.ritirate);
+      && siPuoInstallare(stato.scaricata);
     // electron-updater aggancia l'installazione alla chiusura solo a scaricamento finito: una versione già pronta
     // quando l'installazione si riaccende va riagganciata. Richiedere lo scaricamento di una versione già scaricata
     // la ritrova in cache e rifà l'aggancio, senza rete.
@@ -348,6 +355,8 @@ function scaricaVerificata(u) {
     rifiuta(info);
     return Promise.reject(new Error('versione rifiutata: il numero non è quello della sua etichetta'));
   }
+  // Trovata prima di passare al canale stabile: lì non esce, e non si scarica.
+  if (!delCanale(info.version)) return Promise.reject(new Error(`versione ${info.version} fuori dal canale ${stato.canale}`));
   if (R.eRitirata(info.version, stato.ritirate)) return Promise.reject(senzaSostituta(info.version));
   // Per scaricare una versione più nuova electron-updater toglie l'installatore di quella pronta (#1039.1).
   if (stato.pronta && info && info.version && info.version !== stato.pronta) dimenticaPronto(stato.pronta);
@@ -377,6 +386,8 @@ function seguiImpostazioni(settings) {
     stato.ogniOre = ore;
     if (updater && giro) programmaGiro();
   }
+  const canale = R.canaleScelto(settings);
+  if (canale !== stato.canale) cambiaCanale(canale);
   if (automatici === stato.automatici && modo === stato.modo) return;
   const cambiaAutomatici = automatici !== stato.automatici;
   stato.automatici = automatici;
@@ -393,6 +404,28 @@ function seguiImpostazioni(settings) {
   stato.annuncia();
 }
 
+// Passare al canale stabile toglie ciò che lì non esce: la versione trovata, quella pronta (e il suo ricordo, che
+// l'avvio installerebbe), le loro carte. Poi si richiede: sul veloce la versione nuova può esserci già.
+function cambiaCanale(canale) {
+  stato.canale = canale;
+  const via = (v) => !!v && !delCanale(v);
+  if (via(stato.versioneTrovata)) {
+    stato.versioneTrovata = null;
+    stato.info = null;
+    stato.scaricamento = null;
+    if (stato.fase === 'scarica' || stato.fase === 'controllo') { stato.fase = 'fermo'; stato.percentuale = null; }
+  }
+  if (via(stato.bloccata)) stato.bloccata = null;
+  // Come per una ritirata: l'«Installa» valeva per quella, e va tolto prima di dimenticaPronto.
+  if (via(stato.chiesta)) { stato.chiesto = false; stato.errore = null; dimenticaRichiesta(); }
+  const ricordo = leggiRicordo();
+  for (const v of [stato.pronta, ricordo && ricordo.versione]) if (via(v)) dimenticaPronto(v);
+  regola();
+  togliAvvisiFuoriCanale();
+  stato.annuncia();
+  controlloDiGiro();
+}
+
 function shaDalFeed(info, file) {
   const nome = path.basename(String(file || ''));
   const voce = Array.isArray(info?.files) ? info.files.find((f) => path.basename(String(f?.url || '')) === nome) : null;
@@ -404,11 +437,11 @@ function quandoScaricato(info) {
   const file = info?.downloadedFile || null;
   contaAggiornamento('scaricato', String(versione || '?'));
   senzaInstallatore.delete(versione);
-  const primaRitirata = R.eRitirata(stato.scaricata, stato.ritirate);
+  const primaSiPoteva = siPuoInstallare(stato.scaricata);
   stato.scaricata = versione;
-  if (primaRitirata !== R.eRitirata(versione, stato.ritirate)) regola();
-  // Ritirata mentre si scaricava (#2120).
-  if (R.eRitirata(versione, stato.ritirate)) {
+  if (primaSiPoteva !== siPuoInstallare(versione)) regola();
+  // Ritirata mentre si scaricava (#2120), o partita prima del passaggio al canale stabile: resta nella cache e basta.
+  if (!siPuoInstallare(versione)) {
     stato.scaricamento = null;
     if (stato.fase === 'scarica') { stato.fase = 'aggiornato'; stato.percentuale = null; }
     stato.annuncia();
@@ -489,6 +522,36 @@ async function controllaAncora(tag, info) {
   else console.log('[updater] nessuna àncora sul server: vale il solo latest.yml (#1501)');
 }
 
+// Un electron-updater che ha rinominato quel punto non dice più quale release è l'ultima: ci si ferma.
+async function tagPiuRecente(provider) {
+  if (typeof provider.getLatestTagName !== 'function') {
+    throw new Error('aggiornamenti fermi: il provider GitHub di electron-updater non ha getLatestTagName');
+  }
+  const { CancellationToken } = require('electron-updater');
+  return provider.getLatestTagName(new CancellationToken());
+}
+
+// «Niente di nuovo» nella forma di electron-updater: la versione in uso, che non è più nuova di sé stessa.
+function nienteDiNuovo(au) {
+  const v = String((au && au.currentVersion && au.currentVersion.version) || versioneInUso() || '0.0.0');
+  return { version: v, files: [], path: '', sha512: '', releaseDate: '' };
+}
+
+// La stabile della serie più recente, o null: la sua pubblicazione non è riuscita, o il provider non si sa puntare.
+async function releaseStabile(r, github) {
+  if (github) {
+    const vero = await tagPiuRecente(r.provider);
+    const stabile = R.tagStabile(vero);
+    if (!stabile) throw rifiutoDelCancello(`release ${vero} rifiutata: il suo tag non è una versione`, r.info);
+    if (stabile !== vero) {
+      const letta = await leggiRelease(r.provider, stabile);
+      if (!letta) return null;
+      r = { ...r, ...letta };
+    }
+  }
+  return r.info && delCanale(r.info.version) ? r : null;
+}
+
 function soloTagDiRilascio(au) {
   if (au.getUpdateInfoAndProvider && au.getUpdateInfoAndProvider.filoTag) return;
   if (!dalMotore(au)) return;
@@ -504,16 +567,22 @@ function soloTagDiRilascio(au) {
     const ritirate = await aggiornaRitirate();
     if (!ritirate) throw new Error('aggiornamento rimandato: l\'elenco delle versioni ritirate adesso non si legge');
     let r = await originale.apply(this, args);
+    const opz = r.provider && r.provider.options;
+    const github = !!opz && opz.provider === 'github';
+    // Dopo la scelta della stabile i controlli sono gli stessi del canale veloce, sulla release scelta.
+    if (stato.canale === 'stabile') {
+      const stabile = await releaseStabile(r, github);
+      if (!stabile) return { ...r, info: nienteDiNuovo(this) };
+      r = stabile;
+    }
     let info = r && r.info;
     if (!R.tagAccettato(info)) {
       throw rifiutoDelCancello(`release ${info.tag} rifiutata: il tag non è v${info.version}`, info);
     }
-    const opz = r.provider && r.provider.options;
-    const github = !!opz && opz.provider === 'github';
     if (info && R.eRitirata(info.version, ritirate)) {
       if (!github) throw senzaSostituta(info.version);
       r = await cercaSostituta({
-        provider: r.provider, ritirata: info.version, ritirate, versioneInUso: versioneInUso(), leggiPubblicate: dip.leggiPubblicate,
+        provider: r.provider, ritirata: info.version, ritirate, versioneInUso: versioneInUso(), leggiPubblicate: dip.leggiPubblicate, canale: stato.canale,
       });
       info = r.info;
       if (!R.tagAccettato(info)) throw rifiutoDelCancello(`release ${info.tag} rifiutata: il tag non è v${info.version}`, info);
@@ -521,11 +590,7 @@ function soloTagDiRilascio(au) {
     if (github) {
       // electron-updater lascia che il «tag:» di latest.yml copra quello vero: si richiede a GitHub, come fa lui.
       // Una release di prova, che Filo non pubblica, non è sotto /latest e viene rifiutata.
-      if (typeof r.provider.getLatestTagName !== 'function') {
-        throw new Error('aggiornamenti fermi: il provider GitHub di electron-updater non ha getLatestTagName');
-      }
-      const { CancellationToken } = require('electron-updater');
-      const vero = await r.provider.getLatestTagName(new CancellationToken());
+      const vero = await tagPiuRecente(r.provider);
       if (!R.tagDiGitHubAccettato(vero, info.version)) {
         throw rifiutoDelCancello(`release ${vero} rifiutata: il tag non è v${info.version}`, info);
       }
@@ -543,14 +608,14 @@ function soloTagDiRilascio(au) {
   au.getUpdateInfoAndProvider = cancello;
 }
 
-function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = () => {}, modo = R.MODO_PREDEFINITO, ogniOre = R.oreScelte(null) } = {}) {
+function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = () => {}, modo = R.MODO_PREDEFINITO, canale = R.CANALE_PREDEFINITO, ogniOre = R.oreScelte(null) } = {}) {
   updater = au;
   clearTimeout(giro);
   clearTimeout(attesaRisveglio);
   giro = null;
   giroInCorso = false;
   soloTagDiRilascio(au);
-  Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo, ogniOre });
+  Object.assign(stato, nuovoStato(), { attivo: true, automatici, chiesta, annuncia, modo, canale, ogniOre });
   senzaInstallatore.clear();
   regola();
   au.on('checking-for-update', () => {
@@ -569,6 +634,11 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
       return;
     }
     stato.rifiutata = null;
+    // Un controllo partito prima del passaggio al canale stabile: per chi l'ha scelto questa versione non c'è.
+    if (!delCanale(info.version)) {
+      if (stato.fase !== 'pronto') stato.fase = 'aggiornato';
+      return;
+    }
     // La chat dice «Arriva con l'aggiornamento» leggendo cosa porta questa versione (#3487).
     if (info?.version) dip.leggiNovita(info.version);
     // Ritrovata da un controllo a Filo aperto, una versione già pronta (o ferma su Mac e Linux) non si riscarica:
@@ -724,9 +794,11 @@ function initAutoUpdater(impostazioni) {
     let settings = impostazioni || null;
     if (!settings) { try { settings = await globalThis.SN_STORAGE.getSettings(); } catch (_) {} }
     await togliAvvisiSuperati(versioneInUso());
+    await togliAvvisiFuoriCanale(R.canaleScelto(settings));
     const chiesta = await richiestaValida(versioneInUso());
     const avviato = avviaAggiornatore(autoUpdater, {
-      automatici: automaticiDa(settings), chiesta, annuncia: annunciaHome, modo: R.modoScelto(settings), ogniOre: R.oreScelte(settings),
+      automatici: automaticiDa(settings), chiesta, annuncia: annunciaHome, modo: R.modoScelto(settings),
+      canale: R.canaleScelto(settings), ogniOre: R.oreScelte(settings),
     });
     // Un computer che va solo in sospensione riaprirebbe Filo di rado: il risveglio vale un controllo (#3013).
     try { require('electron').powerMonitor.on('resume', alRisveglio); } catch (e) {
@@ -925,8 +997,11 @@ function conStatoAggiornamento(lista) {
 
 // ── «Riavvia e aggiorna»: dall'avviso, dalla carta, dalla chat ──
 
-const FRASE_NON_RIUSCITO = 'Non sono riuscito ad avviare l\'installazione: Filo resta aperto com\'era. '
-  + `Puoi scaricarlo da ${PAGINA_DOWNLOAD.replace('https://', '')} e installarlo sopra.`;
+// Dove si prende a mano la versione `v` sul canale scelto: sullo stabile non è il sito, che dà l'ultima patch.
+const doveScaricare = (v) => R.doveScaricare(v, stato.canale);
+
+const fraseNonRiuscito = (v) => 'Non sono riuscito ad avviare l\'installazione: Filo resta aperto com\'era. '
+  + `Puoi scaricarlo da ${doveScaricare(v).nome} e installarlo sopra.`;
 
 async function riavviaEAggiorna() {
   if (riavvioInCorso) return { ok: true };
@@ -944,7 +1019,7 @@ async function prontoDaInstallare() {
   if (dip.piattaforma() !== 'win32') return null;
   const r = leggiRicordo();
   const cmp = r ? R.confrontaVersioni(r.versione, versioneInUso()) : null;
-  if (cmp == null || cmp <= 0 || !(await installatoreValido(r))) return null;
+  if (cmp == null || cmp <= 0 || !delCanale(r.versione) || !(await installatoreValido(r))) return null;
   return r;
 }
 
@@ -965,16 +1040,16 @@ async function riavvia() {
     if (!(await installatoreValido(p))) {
       contaAggiornamento('installatore_non_valido', p.versione);
       dimenticaPronto(p.versione);
-      return { ok: false, frase: FRASE_NON_RIUSCITO };
+      return { ok: false, frase: fraseNonRiuscito(p.versione) };
     }
     const conto = R.contaTentativo(p);
-    if (!scriviRicordo(conto)) return { ok: false, frase: FRASE_NON_RIUSCITO };
+    if (!scriviRicordo(conto)) return { ok: false, frase: fraseNonRiuscito(p.versione) };
     // L'installazione silenziosa alla chiusura non deve partire anche lei.
     try { updater.autoInstallOnAppQuit = false; } catch (_) {}
     if (!(await lanciaInstallatore(conto))) {
       scriviRicordo(p);
       regola();
-      return { ok: false, frase: FRASE_NON_RIUSCITO };
+      return { ok: false, frase: fraseNonRiuscito(p.versione) };
     }
     stato.pronto = conto;
     dip.chiudi();
@@ -992,7 +1067,7 @@ async function riavvia() {
 }
 
 function fraseSoloAMano(sis, v) {
-  const dove = PAGINA_DOWNLOAD.replace('https://', '');
+  const dove = doveScaricare(v).nome;
   if (sis === 'darwin') return `C'è Filo ${v}, ma su Mac non riesce a installarsi da solo: scaricalo da ${dove} e sostituisci l'app.`;
   if (sis === 'linux') return `C'è Filo ${v}, ma qui non riesce a installarsi da solo: scaricalo da ${dove} e sostituisci il file di Filo.`;
   return `C'è Filo ${v}: scaricalo da ${dove}.`;
@@ -1046,7 +1121,9 @@ async function aggiornaDaChat({ riavvio = true } = {}) {
   // Dopo il controllo, che rilegge le ritirate: quella in uso può essere una di loro (#2120).
   const aggiornato = () => (R.eRitirata(inUso, stato.ritirate)
     ? { eseguito: true, esito: 'ritirata', frase: `${R.fraseRitirata({ versione: inUso, piattaforma: dip.piattaforma(), appImageScrivibile: appImageScrivibile(), automatici: stato.automatici }).replace('\n', ' ')} Per adesso non c'è.` }
-    : { eseguito: true, esito: 'aggiornato', frase: `Filo è aggiornato: la ${inUso} è l'ultima versione.` });
+    : { eseguito: true, esito: 'aggiornato', frase: stato.canale === 'stabile'
+      ? `Filo è aggiornato per il canale stabile: hai la ${inUso}, e la prossima versione stabile esce di lunedì.`
+      : `Filo è aggiornato: la ${inUso} è l'ultima versione.` });
   const senzaRete = { eseguito: false, esito: 'errore', frase: `Non sono riuscito a controllare se c'è una versione nuova (ora hai la ${inUso}): forse manca la rete. Riprova fra poco.` };
   const rifiutata = { eseguito: false, esito: 'rifiutata', frase: `${FRASE_RIFIUTATA} Resti sulla ${inUso}.` };
   const nonPronta = { eseguito: false, esito: 'errore', frase: `${FRASE_NON_PRONTA} Per ora resti sulla ${inUso}.` };
@@ -1095,6 +1172,7 @@ async function statoAggiornamento() {
     versioneInUso: versioneInUso(),
     piattaforma: dip.piattaforma(),
     modo: stato.modo,
+    canale: stato.canale,
     automatici: stato.automatici,
     riavvio: !!p && puoInstallare(),
   };
@@ -1104,7 +1182,7 @@ async function statoAggiornamento() {
 function pulsantePerLaChat(versione) {
   const cmp = R.confrontaVersioni(versione, versioneInUso());
   if (cmp == null || cmp <= 0) return { ok: true, serve: false };
-  return puoInstallare() ? { ok: true, serve: true, etichetta: ETICHETTA_PULSANTE } : { ok: true, serve: true, etichetta: 'Scarica la versione nuova', pagina: PAGINA_DOWNLOAD };
+  return puoInstallare() ? { ok: true, serve: true, etichetta: ETICHETTA_PULSANTE } : { ok: true, serve: true, etichetta: 'Scarica la versione nuova', pagina: doveScaricare(versione).url };
 }
 
 function mandaAvviso(testo, { pulsante = true, tentativi = 10, errore = '' } = {}) {
@@ -1197,21 +1275,24 @@ function togliCarte(via, { tipi = [TIPO_DISPONIBILE] } = {}) {
 const AGGIORNAMENTO_BLOCCATO = {
   darwin: {
     tipo: 'aggiornamento-mac',
-    testo: (v) => `C'è la versione ${v} di Filo, ma su Mac non riesce a installarsi da sola.\n`
-      + 'Scaricala da filo.red e sostituisci l\'app. Ci vuole un minuto.',
+    scarica: true,
+    testo: (v, dove) => `C'è la versione ${v} di Filo, ma su Mac non riesce a installarsi da sola.\n`
+      + `Scaricala da ${dove} e sostituisci l'app. Ci vuole un minuto.`,
   },
   linux: {
     tipo: 'aggiornamento-linux',
+    scarica: true,
     // Il file nuovo arriva senza il permesso di esecuzione, come il primo: se l'avviso non lo dice, il doppio clic non parte.
-    testo: (v) => `C'è la versione ${v} di Filo, ma su Linux non riesce a installarsi da sola.\n`
-      + 'Scaricala da filo.red, sostituisci il file di Filo con quello nuovo e ridagli il permesso '
+    testo: (v, dove) => `C'è la versione ${v} di Filo, ma su Linux non riesce a installarsi da sola.\n`
+      + `Scaricala da ${dove}, sostituisci il file di Filo con quello nuovo e ridagli il permesso `
       + 'di esecuzione (tasto destro, Proprietà, «Consenti l\'esecuzione»). Ci vuole un minuto.',
   },
 };
 const INSTALLAZIONE_FALLITA = {
   tipo: 'aggiornamento-windows',
-  testo: (v) => `La versione ${v} di Filo non è riuscita a installarsi, per due volte.\n`
-    + 'Scaricala da filo.red e aprila: si installa sopra quella che hai, e le tue cose restano.',
+  scarica: true,
+  testo: (v, dove) => `La versione ${v} di Filo non è riuscita a installarsi, per due volte.\n`
+    + `Scaricala da ${dove} e aprila: si installa sopra quella che hai, e le tue cose restano.`,
 };
 // La carta della home con «Riavvia e aggiorna»: l'avviso a tempo se ne va in cinque secondi, lei finché serve.
 const PRONTO = { tipo: 'aggiornamento-pronto', kind: 'info' };
@@ -1227,7 +1308,10 @@ async function scriviAvviso(caso, versione) {
     if (!FiloMem?.addNotification) return false;
     const gia = await FiloMem.listNotifications({ includeDismissed: true });
     if (gia.some((n) => n.action?.tipo === caso.tipo && n.action?.versione === versione && !toltaDaFilo(n))) return false;
-    await FiloMem.addNotification({ kind: caso.kind || 'alert', action: { tipo: caso.tipo, versione }, text: caso.testo(versione) });
+    const dove = doveScaricare(versione);
+    // `scarica`: la pagina della versione, quando non è il sito; il pulsante della carta porta lì.
+    const action = { tipo: caso.tipo, versione, ...(caso.scarica && dove.url !== PAGINA_DOWNLOAD ? { scarica: dove.url } : {}) };
+    await FiloMem.addNotification({ kind: caso.kind || 'alert', action, text: caso.testo(versione, dove.nome) });
     annunciaHome();
     return true;
   } catch (e) {
@@ -1303,6 +1387,11 @@ function togliAvvisiSuperati(inUso) {
   }, { tipi: [...TIPI_AVVISO, TIPO_RITIRATA] });
 }
 
+// Le carte di una versione che il canale scelto non installa (trovata o scaricata sul veloce) se ne vanno da sole.
+function togliAvvisiFuoriCanale(canale = stato.canale) {
+  return togliCarte((n) => !!n.action?.versione && !R.versioneDelCanale(n.action.versione, canale), { tipi: TIPI_AVVISO });
+}
+
 // Solo nelle prove: un autoUpdater finto guidato dallo spec, e lancio/uscita registrati invece di eseguiti.
 // Le prove non vanno su Firestore: di serie nessuna àncora in tutta la raccolta, il controllo spento.
 const ANCORA_SPENTA = async () => ({ letta: true, impronte: null, altre: false });
@@ -1355,7 +1444,7 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
   Novita.dimentica();
   dip.leggiNovita = (v) => { if (novita) Novita.scarica(v, { url: novita }); };
   riavvioInCorso = false;
-  collega(finto, { chiesta: null, annuncia: annunciaHome });
+  collega(finto, { chiesta: null, annuncia: annunciaHome, canale: stato.canale });
   return { finto, registro };
 }
 
@@ -1370,6 +1459,7 @@ module.exports = {
   conStatoAggiornamento,
   avvisaVersioneNuova,
   togliAvvisiSuperati,
+  togliAvvisiFuoriCanale,
   richiestaValida,
   riavviaEAggiorna,
   riavviaDallaHome,

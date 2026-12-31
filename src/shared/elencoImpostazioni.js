@@ -236,6 +236,7 @@
     { nome: 'Aggiornamenti', voci: {
       'aggiornamenti.installa': scelta('Quando si installa una versione nuova.', ['avvio', 'chiusura']),
       'aggiornamenti.ogniOre': scelta('Ogni quante ore Filo cerca una versione nuova.', C.AGGIORNAMENTI_ORE),
+      'aggiornamenti.canale': scelta('Quali versioni nuove prende Filo.', ['veloce', 'stabile']),
       ...protette(DIFESA, { 'aggiornamenti.automatici': 'Filo installa da sé le versioni nuove.' }),
     } },
     { nome: 'Permessi e autonomia', voci: {

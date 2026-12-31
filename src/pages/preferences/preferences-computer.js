@@ -19,6 +19,13 @@
     }
   }
 
+  function canaleScelto() {
+    const r = document.querySelector('input[name="aggiornamenti-canale"]:checked');
+    return r && r.value === 'stabile' ? 'stabile' : 'veloce';
+  }
+
+  const canaleSalvato = (s) => (s.aggiornamenti && s.aggiornamenti.canale === 'stabile' ? 'stabile' : 'veloce');
+
   function valoreDelCampo(k) {
     switch (k) {
       case 'schermo.guarda': return $('schermoGuarda').checked;
@@ -29,6 +36,7 @@
       case 'aggiornamenti.automatici': return $('aggiornamentiAutomatici').checked;
       case 'aggiornamenti.installa': return $('aggiornamentiInstalla').value === 'chiusura' ? 'chiusura' : 'avvio';
       case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti({ aggiornamenti: { ogniOre: Number($('aggiornamentiOgniOre').value) } });
+      case 'aggiornamenti.canale': return canaleScelto();
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
       case 'bluetoothAccesi': return sceltaAccesi($('bluetoothAccesi').value);
@@ -47,6 +55,7 @@
       case 'aggiornamenti.automatici': return !(s.aggiornamenti && s.aggiornamenti.automatici === false);
       case 'aggiornamenti.installa': return s.aggiornamenti && s.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
       case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti(s);
+      case 'aggiornamenti.canale': return canaleSalvato(s);
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
       case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
@@ -66,6 +75,10 @@
       $('aggiornamentiInstalla').value = settings.aggiornamenti && settings.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
     }
     if (vuole('aggiornamenti.ogniOre')) $('aggiornamentiOgniOre').value = String(window.SN_CONST.oreControlloAggiornamenti(settings));
+    if (vuole('aggiornamenti.canale')) {
+      const canale = canaleSalvato(settings);
+      for (const r of document.querySelectorAll('input[name="aggiornamenti-canale"]')) r.checked = r.value === canale;
+    }
     if (vuole('bluetoothSondaggio')) $('bluetoothSondaggio').value = sondaggioBluetooth(settings.bluetoothSondaggio);
     if (vuole('bluetoothSondaggioFuori')) $('bluetoothSondaggioFuori').value = sondaggioBluetooth(settings.bluetoothSondaggioFuori);
     if (vuole('bluetoothAccesi')) $('bluetoothAccesi').value = sceltaAccesi(settings.bluetoothAccesi);
@@ -92,6 +105,7 @@
     $('batteriaSuggerimenti').addEventListener('change', persist);
     $('aggiornamentiInstalla').addEventListener('change', persist);
     $('aggiornamentiOgniOre').addEventListener('change', persist);
+    $('aggiornamentiCanale').addEventListener('change', persist);
   }
 
   window.SN_PREF_COMPUTER = {

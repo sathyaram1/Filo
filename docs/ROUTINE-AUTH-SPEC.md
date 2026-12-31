@@ -90,6 +90,8 @@ Su `main` scrive solo l'identità del server. Il muro è la regola di protezione
 
 Lo calcola e lo scrive il server. Non accetta né numero né contenuto da chi chiama: sarebbe un push su `main` travestito.
 
+La minor del canale stabile (`SPEC-DOMANDE.md` § 4.2) ha un indirizzo suo, `releaseMinor`: esce solo il lunedì ora di Roma, una volta a settimana, e mai con un feedback di sicurezza a priorità 3 aperto. Una settimana saltata si registra e non si ritenta: la mostra il Log di Gestione.
+
 ## 13. La domanda di fine sessione
 
 La sceglie l'owner (`src/shared/routineChiusura.js`). Arriva anche dopo un guasto, quando la risposta è più utile. Anche le risposte sono testo non fidato.
