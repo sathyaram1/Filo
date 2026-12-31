@@ -149,7 +149,7 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
         return null
     }
 
-    override suspend fun fotografa(davanti: Davanti, dove: Zona?, coperte: List<Zona>): File? {
+    override suspend fun fotografa(davanti: Davanti, dove: Zona?, coperte: List<Zona>): Foto? {
         val finestra = finestraDavanti()?.takeIf { it.id == davanti.finestra } ?: return null
         val angolo = Rect().also(finestra::getBoundsInScreen)
         var presa: Bitmap? = null
