@@ -35,14 +35,67 @@ try {
   });
 } catch (_) {}
 
-// L'altezza del contenuto, non della vista: <html> cresce col contenuto (margini compresi), e quello che sborda dal
-// body lo dice scrollHeight.
-function altezza() {
+// L'altezza del contenuto: <html> cresce col contenuto (margini compresi), e quello che sborda dal body lo dice
+// scrollHeight.
+function misura() {
   const b = document.body;
-  if (!b) return 0;
   const s = getComputedStyle(b);
   const margini = (parseFloat(s.marginTop) || 0) + (parseFloat(s.marginBottom) || 0);
   return Math.ceil(Math.max(document.documentElement.getBoundingClientRect().height, b.scrollHeight + margini));
+}
+// Gli elementi alti quanto la vista (100vh, 100%): la vista l'ha appena scelta la chat, e contarli la farebbe crescere
+// da sola. I vh arrivano già in pixel: un valore cambiato con la vista la segue, uno rimasto uguale no.
+const visti = new WeakMap(); // elemento → { proprietà: { v, px, segue } }
+function segueLaVista(el, v, radice) {
+  let stile;
+  try { stile = el.computedStyleMap(); } catch (_) { return false; }
+  const r = visti.get(el) || {};
+  let si = false;
+  for (const p of ['height', 'min-height']) {
+    const x = stile.get(p);
+    if (!x || typeof x.value === 'string') continue;
+    if (x.unit !== 'px') { si = si || radice; continue; }
+    if (!x.value) continue;
+    const prima = r[p];
+    const segue = !prima ? Math.abs(x.value - v) <= 1 : prima.v !== v ? prima.px !== x.value : prima.segue;
+    r[p] = { v, px: x.value, segue };
+    si = si || segue;
+  }
+  visti.set(el, r);
+  return si;
+}
+function seguaci(v) {
+  const out = [];
+  const pila = [document.documentElement];
+  while (pila.length) {
+    const el = pila.pop();
+    if (segueLaVista(el, v, el === document.documentElement || el === document.body)) out.push(el);
+    for (const f of el.children) if (f.offsetHeight >= v / 2) pila.push(f);
+  }
+  return out;
+}
+const scorsi = new Set();
+let cambiata = true;
+const TUTTA = 100000; // il main la riduce alla colonna
+function altezza() {
+  if (!document.body) return 0;
+  const v = window.innerHeight;
+  const alti = v > 0 ? seguaci(v) : [];
+  if (!alti.length) return misura();
+  if (!cambiata) return detta;
+  cambiata = false;
+  const dove = [...scorsi].filter((el) => el.isConnected && el.scrollTop).map((el) => [el, el.scrollTop]);
+  const stili = alti.map((el) => [el, el.getAttribute('style')]);
+  const SENZA = 'transition:none!important;';
+  for (const [el, s] of stili) el.style.cssText = `${s || ''};${SENZA}height:auto!important;min-height:0!important`;
+  const h = misura();
+  for (const [el, s] of stili) el.style.cssText = `${s || ''};${SENZA}`;
+  document.body.getBoundingClientRect();
+  for (const [el, s] of stili) { if (s == null) el.removeAttribute('style'); else el.setAttribute('style', s); }
+  for (const [el, y] of dove) el.scrollTop = y;
+  osservaCambi.takeRecords();
+  // Tutta fuori dal flusso (un gioco a tutta finestra): un'altezza sua non ce l'ha, vuole la finestra intera.
+  return h < 40 ? TUTTA : h;
 }
 let detta = -1;
 function dici() {
@@ -51,6 +104,14 @@ function dici() {
   detta = h;
   ipcRenderer.send('pagina-bolla:altezza', h);
 }
+let presto = 0;
+function cambia() {
+  cambiata = true;
+  if (!presto) presto = setTimeout(() => { presto = 0; dici(); }, 100);
+}
+const osservaCambi = new MutationObserver(cambia);
+for (const t of ['resize', 'input', 'change', 'click', 'toggle', 'transitionend', 'animationend', 'load', 'error']) window.addEventListener(t, cambia, true);
+document.addEventListener('scroll', (e) => { if (e.target && e.target.nodeType === 1) scorsi.add(e.target); }, true);
 
 // Una rotella vera che niente nella pagina può scorrere in quel verso passa alla chat (scorre una sola cosa alla volta).
 function scorreIn(el, dy) {
