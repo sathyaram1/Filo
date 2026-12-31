@@ -232,6 +232,7 @@ async function bozza(win, { a = '', oggetto = '', testo = '', rispondi = null, t
   if (!risposta && !String(a || '').trim()) return { ok: false, errore: 'manca-destinatario' };
   return conGmail(win, async (wc, st) => {
     const mia = BOZZE.get(wc) || null;
+    let genere = risposta ? 'risposta' : 'nuova';
     if (risposta) {
       const daQui = rispondi === true || /^(true|questa|questo|aperta|corrente)$/i.test(String(rispondi).trim());
       if (!(daQui && st.vista === 'conversazione')) {
