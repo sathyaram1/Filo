@@ -34,7 +34,6 @@
   };
 
   const VOCI_IN_CARTA = 5;
-  const SUGGERIMENTI_VISIBILI = 5;
   const URL_EDITOR = 'filo://editor/editor.html';
   const URL_MAZZI = 'filo://decks/decks.html';
   const URL_CHAT_PURA = 'filo://chatpura/chatpura.html';
