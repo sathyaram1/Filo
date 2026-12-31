@@ -35,6 +35,8 @@
       this.documenti = [];
     }
 
+    interno(testo) { return new Lettore(testo, { dash: this.dash, zsh: this.zsh, prof: this.prof + 1 }); }
+
     vede(t) { return this.s.startsWith(t, this.i); }
 
     prende(t) { if (!this.vede(t)) return false; this.i += t.length; return true; }
