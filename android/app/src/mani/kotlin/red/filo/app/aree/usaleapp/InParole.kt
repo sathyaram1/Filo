@@ -57,7 +57,10 @@ internal fun nomeDi(e: ElementoLetto) = e.nome?.let(::fra) ?: if (e.ruolo == Ruo
 /** La strada, per la prossima volta: una riga di un elenco può avere dentro una persona, e si dice solo che è una riga. */
 internal fun senzaDati(e: ElementoLetto) = if (e.ruolo == RuoloLetto.PULSANTE || e.ruolo == RuoloLetto.CAMPO || e.ruolo == RuoloLetto.SPUNTA) nomeDi(e) else "una riga"
 
-private fun PassoInApp.detto() = "${cosa.replaceFirstChar(Char::lowercase)} in $app"
+private fun PassoInApp.gesto() = parole.replaceFirstChar(Char::lowercase)
+private fun PassoInApp.detto() = "${gesto()} in $app"
+
+private val IN_UN_APP = Parole("Non ho mandato, comprato, salvato o cancellato niente", "L'app mostra", "Non vedo la conferma: controlla lì", "Dall'app ho capito questo:")
 
 /** Ciò che è successo in un compito, coi passi veri. */
 internal class ComeAndata(private val passi: List<PassoInApp>) {
