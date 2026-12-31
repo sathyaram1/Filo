@@ -36,6 +36,7 @@ async function home() {
   return {
     contatore: Coda().daMostrare(conto) ? {
       testo: Coda().etichetta(conto), inCorso: !conto.finito, fermata: conto.fermata,
+      avanza: conto.finito || conto.fermata ? null : Math.round((100 * conto.lette) / Math.max(1, conto.lette + conto.daLeggere)),
       nonLette: cadute.map((r) => ({ id: r.id, chi: M().chi(r), oggetto: r.oggetto, errore: r.errore })),
     } : null,
     avvisi: attivi.slice(0, IN_VISTA).map(vistaAvviso),
