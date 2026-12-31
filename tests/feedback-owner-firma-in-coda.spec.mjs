@@ -74,7 +74,7 @@ async function rientra(app) {
   }, MAIN);
 }
 
-test('token admin rifiutato: il feedback dell\'owner consuma un numero solo, aspetta, e parte firmato quando rientra', async ({ app, shell }) => {
+test('token admin rifiutato: il feedback dell\'owner aspetta, e parte firmato quando rientra', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await preparaOwner(app, 'rifiuta');
   await mandaDalRiquadro(app, 'Feedback dell\'owner col token rifiutato');
