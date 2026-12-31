@@ -1,6 +1,6 @@
 // Il compito che legge UNA mail (#535): le istruzioni, gli strumenti e il perimetro fisso, dichiarato qui e mai dal modello.
 // Può leggere, scrivere nella memoria della posta e avvisare; il resto diventa una proposta per l'utente.
-// Chi lo esegue è src/main/services/postaGiro.js. Prove: tests/unit/postaCompito.test.mjs, tests/posta-giro.spec.mjs.
+// Chi lo esegue è src/main/services/postaGiro.js. Prove: tests/posta-giro.spec.mjs.
 
 (function (global) {
   'use strict';
