@@ -137,8 +137,8 @@ function daFilo(ses, url) {
 }
 
 const ENTITA = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', '#39': "'" };
-const attributo = (tag, nome) => {
-  const m = new RegExp(`\\s${nome}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i').exec(tag);
+const attributo = (attr, nome) => {
+  const m = new RegExp(`\\s${nome}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i').exec(attr);
   return m ? (m[1] ?? m[2] ?? m[3] ?? '').trim().replace(/&(amp|quot|apos|lt|gt|#39);/gi, (_, e) => ENTITA[e.toLowerCase()]) : '';
 };
 
