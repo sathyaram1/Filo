@@ -227,16 +227,30 @@ function vistaNascosta(E, ses, host) {
   const wc = view.webContents;
   wc._filoLetturaResa = true;
   wc._filoLetturaHost = host;
+  try { view.setBounds({ x: 0, y: 0, ...LATO }); } catch (_) {}
+  try { wc.setAudioMuted(true); } catch (_) {}
+  try { wc.setWindowOpenHandler(() => ({ action: 'deny' })); } catch (_) {}
+  // Una vista mai mostrata è grande 0×0: la pagina si impagina come in una finestra vera, se no tutto sembra nascosto.
+  wc.on('dom-ready', () => {
+    try {
+      wc.enableDeviceEmulation({ screenPosition: 'desktop', screenSize: LATO, viewSize: LATO, viewPosition: { x: 0, y: 0 }, deviceScaleFactor: 0, scale: 1 });
+    } catch (_) {}
+  });
+  return view;
+}
+function chiudiVista(wc) {
+  try { wc.close({ waitForBeforeUnload: false }); } catch (_) { try { wc.destroy(); } catch (_) {} }
+}
+
+async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) {
+  const t0 = Date.now();
+  let host = '';
+  try { host = new URL(url).hostname; } catch (_) { return { nonResa: 'indirizzo' }; }
+  const PR = require('./pageRead');
+  try { await PR._dip.pubblico(host); } catch (_) { return { nonResa: 'rete-locale' }; }
+  const view = vistaNascosta(E, await sessionePer(E, url, senzaAccessi), host);
+  const wc = view.webContents;
   try {
-    try { view.setBounds({ x: 0, y: 0, ...LATO }); } catch (_) {}
-    try { wc.setAudioMuted(true); } catch (_) {}
-    try { wc.setWindowOpenHandler(() => ({ action: 'deny' })); } catch (_) {}
-    // Una vista mai mostrata è grande 0×0: la pagina si impagina come in una finestra vera, se no tutto sembra nascosto.
-    wc.on('dom-ready', () => {
-      try {
-        wc.enableDeviceEmulation({ screenPosition: 'desktop', screenSize: LATO, viewSize: LATO, viewPosition: { x: 0, y: 0 }, deviceScaleFactor: 0, scale: 1 });
-      } catch (_) {}
-    });
     const rete = osservaRete(wc);
     const c = await caricamento(wc, url, hostLocale(url));
     if (c.locale) return { nonResa: 'rete-locale' };
