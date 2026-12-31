@@ -97,7 +97,7 @@ test('l’importo della domanda è quello scritto, senza il numero che ha accant
 test('scadenza della carta e risposta di sicurezza le scrive solo l’utente, e un messaggio lungo si scrive intero', async ({ openTab, testServer }) => {
   const { mostra, fai, guarda } = await apri(openTab, testServer);
   const campi = (...nomi) => `<form method="post" action="/x">${nomi.map((n, i) => `<label>${n} <input name="c${i}"></label>`).join('')}<button>Continua</button></form>`;
-  for (const scadenza of ['Scadenza', 'MM/AA']) {
+  for (const scadenza of ['Scadenza', 'MM/AA', 'MM/JJ', 'Validade', 'Mese']) {
     const letto = await mostra(campi('Numero carta', scadenza, 'CVV'));
     for (const nome of ['Numero carta', scadenza, 'CVV']) expect(await guarda(letto, nome), nome).toMatchObject({ riservato: true });
   }
