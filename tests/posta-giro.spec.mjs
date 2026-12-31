@@ -15,7 +15,7 @@ const chiama = (name, args) => ({ name, arguments: JSON.stringify(args) });
 const letta = (riassunto, fatti = []) => chiama('posta_letta', { riassunto, fatti });
 
 // Cosa risponde il compito a ogni mail, per indirizzo: `giri` è una lista di chiamate per ogni giro del modello,
-// `cade` quante volte prima fallisce.
+// `cade` quante volte prima fallisce. Senza `per` la chiamata è quella vera.
 async function giroFinto(app, per) {
   await app.evaluate((_e, per) => {
     const G = globalThis.SN_POSTA_GIRO_MAIN;
