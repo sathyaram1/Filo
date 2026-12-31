@@ -117,13 +117,13 @@ module.exports = function register(on, ctx) {
   // Solo pagine filo://: spostare il primo piano non è mai legittimo per un sito esterno.
   on(MSG.FOCUS_TAB, async (msg, sender, origin) => {
     if (!String(origin || '').startsWith('filo://')) return { ok: false };
-    const win = winOf(sender);
-    const tm = win && win._filoTabs;
     const id = String(msg?.id || '');
-    if (!tm || !id) return { ok: false };
-    const exists = (tm.tabs || []).some((t) => t.id === id);
-    if (!exists) return { ok: false };
-    tm.activate(id);
+    const { BrowserWindow } = require('electron');
+    // «Chi suona» (#2406) elenca le schede di tutte le finestre.
+    const win = [winOf(sender), ...BrowserWindow.getAllWindows()].find((w) => w && !w.isDestroyed() && (w._filoTabs?.tabs || []).some((t) => t.id === id));
+    if (!id || !win) return { ok: false };
+    win._filoTabs.activate(id);
+    if (win !== winOf(sender)) { if (win.isMinimized()) win.restore(); win.focus(); }
     return { ok: true };
   });
 
