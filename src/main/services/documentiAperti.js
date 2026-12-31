@@ -394,9 +394,7 @@ async function siApronoQui() {
  * documenti in Filo li apre lì: qui soltanto, perché «Apri con Filo» tornerebbe a chiedere a Filo.
  */
 async function apriDaBottone(percorso, win, { da = null } = {}) {
-  let s = null;
-  try { s = await globalThis.SN_STORAGE.getSettings(); } catch (_) {}
-  if (s && s.documenti && s.documenti.apriQui === false) return colProgramma(percorso);
+  if (!(await siApronoQui())) return colProgramma(percorso);
   const r = await apriInSchede([percorso], win, { avvisa: false, da });
   return r.aperti.length ? { ok: true, inFilo: true } : { ok: false, motivo: (r.errori[0] || {}).motivo, frase: (r.errori[0] || {}).frase || 'Non riesco ad aprire il documento.' };
 }
