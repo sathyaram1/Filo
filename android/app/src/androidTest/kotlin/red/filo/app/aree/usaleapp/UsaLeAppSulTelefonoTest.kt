@@ -55,10 +55,12 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
             eventi().drop(prima).any { it is CosaNelFilo.Azione }
         }
         val ultima = copione.richieste.last()
-        Log.i(DIARIO, "$compito: ${copione.richieste.size} richieste, circa ${peso(copione.richieste)} token in entrata")
-        ultima.messaggi.forEach { Log.i(DIARIO, "$it".replace("\n", " | ").take(3_500)) }
-        return SystemClock.elapsedRealtime() - da
+        val ms = SystemClock.elapsedRealtime() - da
+        MISURA = "MISURA $compito: $ms ms, ${copione.richieste.size} richieste, circa ${peso(copione.richieste)} token in entrata; fissi ${ultima.istruzioni.length} | " +
+            ultima.messaggi.joinToString(" ¶ ") { "$it".replace("\n", " | ").take(3_500) } + " | FINE: ${fine.testo}"
+        return ms
     }
+    private var MISURA = ""
 
     /** Come si pagano: il nuovo un quarto in più, il riletto un decimo. Un token, tre lettere e mezza. */
     private fun peso(richieste: List<Richiesta>): Long {
