@@ -1270,6 +1270,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     nomina(nome) {
       if (rec._final || !nome) return;
       const n = safeName(nome);
+      rec._nome = n;
       if (n === rec.filename) return;
       rec.filename = n;
       rec.exe = marca(() => ESE().eEseguibile(n), rec.exe);
