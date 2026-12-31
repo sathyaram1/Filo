@@ -118,6 +118,8 @@ function segnaDaFuori(daFuori = true) {
 }
 // Il testo del Ctrl+V nativo: l'evento `input` che segue non lo porta con sé (#968).
 let testoIncollato = null;
+// I pezzi entrati da fuori, com'erano: il guardiano legge il messaggio senza di loro (#4500).
+let pezziDaFuori = [];
 const percorsiImmagini = new Map();
 
 // ===== Le parti della home =====
