@@ -263,13 +263,6 @@ async function eseguiGiri(T) {
         }
         if (!res.senzaModulo) push('filo:action', { kind: 'done', action: rendered, kept: !res.rejected, executed: !!res.executed });
         PageRead.annotaAzione(provenienza, rendered);
-        const tipoUscita = String(a.type || '').toUpperCase();
-        if (tipoUscita === 'NAVIGA' || tipoUscita === 'LEGGI_PAGINA' || tipoUscita === 'TRASCRIVI_MEDIA' || tipoUscita === 'RITAGLIA_VIDEO') {
-          const dove = globalThis.SN_ACTION_LEVELS.indirizzoDi(a);
-          if (res.nonCompare) lasciati.set(dove, a);
-          else if (res.executed) lasciati.clear();
-          else if (res.needsConfirm) lasciati.delete(dove);
-        }
         results.push({ action: a, res, rendered });
         azioniViste.push(rendered);
         ricordaLettoInChat([rendered]);
