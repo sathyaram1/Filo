@@ -160,7 +160,7 @@
   }
 
   // ── Gli indirizzi non aperti ───────────────────────────────────────────────
-  const motivoDi = (a) => a._output.motivo || global.SN_GUARDIANO.MOTIVO_MANCANTE;
+  const motivoDi = (a) => a._output.motivo || '';
   function disegnaIndirizzi(r) {
     const uno = r.fermati.length === 1 ? RA.riga(r.fermati[0]) : null;
     const fatta = makeActivityRow('LEGGI_PAGINA', uno ? uno.parti || uno.text : `Non ho aperto ${r.fermati.length} pagine`);
