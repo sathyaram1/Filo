@@ -79,12 +79,25 @@ function prepara(msg, sender) {
   return { ok: true, id };
 }
 
+const fileTemporaneo = () => path.join(require('electron').app.getPath('temp'), `filo-media-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
+
+// L'avanzamento di uno scarico, al più quattro volte al secondo: un file grande arriva in decine di migliaia di pezzi.
+function scarico(avanza) {
+  let ultimo = 0;
+  return (ricevuti, totale) => {
+    if (!avanza || Date.now() - ultimo < AVANZA_MS) return;
+    ultimo = Date.now();
+    avanza({ fase: 'scarico', ricevuti, totale: totale || 0 });
+  };
+}
+
 // Un video del computer: si legge dov'è. Di uno pesante, o in un formato che Chromium non legge, si prende solo l'audio.
+// Torna sempre i byte, mai { file }: quello conDecodificatore lo cancella, e qui è l'originale dell'utente.
 const LETTI_DA_CHROMIUM = /\.(mp4|m4v|mov|webm|ogv)$/i;
 async function byteDelFile(file, { signal = null, avanza = () => {} } = {}) {
   try {
     const { size } = await fs.promises.stat(file);
-    const voce = size > T.MAX_BYTE || !LETTI_DA_CHROMIUM.test(file) ? await require('./lettoreVideo').soloLaVoce(file, { signal, avanza }) : null;
+    const voce = size > T.MAX_BYTE_PAGINA ||!LETTI_DA_CHROMIUM.test(file) ? await require('./lettoreVideo').soloLaVoce(file, { signal, avanza }) : null;
     seFermata(signal);
     if (voce) return voce;
     if (size > T.MAX_BYTE) throw T.troppoGrande(size);
