@@ -446,6 +446,13 @@
           + 'Non c\'è un interruttore per una sola azione (salvare una lezione): segue il livello, e un livello si propone solo se la sua frase dice che quella cosa la fa da solo. Non proporre di alzarlo per un testo letto.',
       ]);
     }
+    if (state.posta && state.posta.lette) {
+      const p = state.posta;
+      aggiungi('POSTA', [
+        'POSTA',
+        `Filo ha già letto ${perChat ? 'almeno ' : ''}${p.lette} mail${p.dal ? `, dal ${p.dal}` : ''}: a una domanda sulla posta rispondi con posta(memoria), senza aprire la scheda di Gmail; la scheda solo se lì non c'è.`,
+      ], perChat ? 'c\'è' : null);
+    }
     // Da qui in giù i testi salvati: nomi, notifiche, frasi della chat e della
     // home. Li può aver scritti un modello che leggeva una pagina (#592.4).
     const pulite = (righe) => righe.map((r) => E.neutralizza(r, { unaRiga: true }));
