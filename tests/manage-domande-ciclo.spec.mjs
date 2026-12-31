@@ -267,7 +267,7 @@ test('«non riscritta», «Testo originale» in cima senza scorrere, niente puls
   const lunga = 'Riga di contesto.\n'.repeat(40);
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[
     domanda(60, { titolo: 'Uscita com’era', smistamento: 'fallito', notePerAgenti: 'Note di chi chiedeva.' }),
-    domanda(61, { titolo: 'Riscritta per te', contesto: lunga, notePerAgenti: 'Il testo vero di chi chiedeva, intero.', riscrittaDaFidato: true }),
+    domanda(61, { titolo: 'Riscritta per te', contesto: lunga, notePerAgenti: 'Il testo vero di chi chiedeva, intero.', smistamento: 'fatto', riscrittaDaFidato: true }),
   ], RIFERIMENTI]);
   await page.locator('.mg-sezione[data-sezione="domande"]').click();
 
