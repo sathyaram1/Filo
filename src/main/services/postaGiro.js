@@ -196,7 +196,7 @@ async function esegui(voce) {
       const quando = Date.parse(M().dataGmail(m.data, _dip.adesso()));
       // Di una discussione lunga i messaggi di prima degli ultimi giorni restano fra le più vecchie, da leggere a richiesta.
       if (voce.dal && quando < voce.dal) { parziale = true; continue; }
-      await leggiUna(m, conv.oggetto);
+      await leggiUna(m, conv.oggetto, { vecchia: voce.vecchia });
     }
     await Archivio.segnaVista(voce.id, { parziale });
     testi.delete(voce.id);
