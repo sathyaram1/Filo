@@ -29,7 +29,10 @@ for (const [nome, corpo] of [['senza link', ''], ['con dei link a schermo', LINK
     for (const s of [altro, sito]) await new Promise((r) => s.listen(0, '127.0.0.1', r));
     try {
       const page = await openTab(`http://127.0.0.1:${sito.address().port}/indice`);
-      await page.waitForTimeout(8000);
+      for (let i = 0; i < 5; i++) {
+        await page.waitForTimeout(4000);
+        console.log(nome, i, await page.evaluate(() => [n, performance.now() | 0, document.visibilityState, performance.getEntriesByType('resource').map((r) => r.responseEnd | 0).join(' ')].join(' | ')));
+      }
       console.log(nome, 'giudizi', await app.evaluate(() => globalThis.__giudizi), 'chieste', chieste.length, 'risorse', await page.evaluate(() => performance.getEntriesByType('resource').length));
       expect(chieste).toEqual([]);
     } finally { for (const s of [altro, sito]) { s.closeAllConnections?.(); await new Promise((r) => s.close(r)); } }
