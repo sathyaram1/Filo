@@ -61,12 +61,13 @@
   }
 
   // La risposta di walletState quando OpenRouter ha rifiutato la chiave personale (#3460): 'riscatta' se il posto fermo è
-  // stato liberato e si richiede, 'fermo' se chi gestisce Filo l'ha spenta, 'niente' se il rifiuto ha un'altra causa.
+  // stato liberato e si richiede, 'fermo' se chi gestisce Filo l'ha spenta, 'ritira' se il posto c'è e la chiave buona si è
+  // persa per strada, 'ritenta' se il server non sa dirlo.
   function dopoRifiuto(s) {
-    if (!s || typeof s !== 'object' || s.configured === false) return { azione: 'niente' };
+    if (!s || typeof s !== 'object' || s.configured === false) return { azione: 'ritenta' };
     if (s.disabled === true) return { azione: 'fermo' };
-    if (s.posto === 'si' && !s.chiaveDaRitirare) return { azione: 'niente' };
-    return { azione: ['si', 'no', 'attesa'].includes(s.posto) ? 'riscatta' : 'niente' };
+    if (s.posto === 'si') return { azione: s.chiaveDaRitirare ? 'riscatta' : 'ritira' };
+    return { azione: ['no', 'attesa'].includes(s.posto) ? 'riscatta' : 'ritenta' };
   }
 
   function frasePosizione(posizione) {
