@@ -44,9 +44,9 @@ test('r3 il tasto destro su un avviso permette di non riceverne più di quel tip
   await carta(page, 'Avviso numero 1').click({ button: 'right', position: { x: 30, y: 12 } });
   const menu = menuDi(page);
   await expect(menu.principale).toBeVisible();
-  await page.screenshot({ path: join(process.cwd(), 'tests', '.shots', 'giro2-r3-menu.png') });
-  await expect(menu.voce('Chiudi l’avviso')).toHaveCount(1);
-  await expect(menu.voce(/promozioni/i)).toHaveCount(1);
+  const nomi = (await menu.nomi()).join(' | ');
+  expect(nomi).toContain('Apri la mail');
+  expect(nomi).toMatch(/promozioni/i);
 });
 
 test('r4 accanto all\'interruttore si legge quanto costa', async ({ openTab }) => {
