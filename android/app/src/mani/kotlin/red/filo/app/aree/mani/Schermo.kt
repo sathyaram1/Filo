@@ -143,7 +143,7 @@ internal class Lettura(val app: String, private val radice: Grezzo, private val 
         var mio: Letto? = null
         if (ruolo != null) {
             val prima = letti.lastOrNull()?.takeIf { it.ruolo == Ruolo.TESTO }?.takeUnless { campo && messaggioArrivato(it, g, elenco) }?.nome
-            val nome = if (campo) g.suggerimento.pieno() ?: g.etichetta.pieno() ?: g.descrizione.pieno() ?: prima else listOfNotNull(proprio, g.descrizione.pieno().takeIf { it != proprio }, dentro).joinToString(" ").ifBlank { null }
+            val nome = if (campo) g.suggerimento.pieno() ?: g.etichetta.pieno() ?: g.descrizione.pieno() ?: prima else listOfNotNull(proprio, g.descrizione.pieno(), dentro).distinct().joinToString(" ").ifBlank { null }
             val segreto = if (campo) segreto(g, nome, prima, inCodici) else null
             // Fuori da un campo un elemento riservato si vede che c'è, e basta.
             mio = Letto(g, ruolo, nome, if (campo && segreto == null) g.testo.pieno() else null, segreto, elenco, riga?.takeIf { ruolo == Ruolo.PULSANTE || ruolo == Ruolo.SPUNTA }?.let(::testoTutto), barra)
