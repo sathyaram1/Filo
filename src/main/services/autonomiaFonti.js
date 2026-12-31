@@ -215,7 +215,6 @@ function segnaFonteAiuto(sender, f) {
 async function classeLettaDelCompito(sender, { contesto = null, fontiLette = null, altrui = null } = {}) {
   try {
     const A = globalThis.SN_AUTONOMIA;
-    const P = globalThis.SN_PRUDENZA;
     let aut = {};
     try { aut = (await Storage.getSettings()).autonomia || {}; } catch (_) {}
     const classeDi = (fonti) => A.stato({ fonti, livello: A.livelloAttivo(aut.livello), spostamenti: aut.fonti, manopole: aut.manopole }).classe;
