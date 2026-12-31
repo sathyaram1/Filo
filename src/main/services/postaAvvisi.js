@@ -118,7 +118,7 @@ async function proposta({ id, proposta: quale, si, confermato = false }, sender)
       let res = await Giro._dip.esegui({ ...azione }, opzioni);
       const tm = sender && sender.win && sender.win._filoTabs;
       if (res && res.output && res.output.errore === 'nessuna-scheda' && tm) {
-        tm.openTab((await Giro.casellaUrl()) || 'https://mail.google.com/mail/u/0/', { activate: false, origine: { tipo: 'filo', gesto: true } });
+        tm.openTab(await Giro.casellaUrl(), { activate: false, origine: { tipo: 'filo', gesto: true } });
         res = await Giro._dip.esegui({ ...azione }, opzioni);
       }
       const o = (res && res.output) || {};
