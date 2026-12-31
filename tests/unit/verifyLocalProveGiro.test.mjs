@@ -81,7 +81,7 @@ test('dove il compito locale dice di rilanciare le prove del giro, dice anche co
 });
 
 // La pulizia (le prove dei rilievi messi da parte, tolte prima di correggere) sposta la partenza della
-// correzione: da lì si misura se c'è un commit nuovo, e da lì guarda la verifica dopo.
+// correzione: da lì si misura se c'è un commit nuovo.
 test('la pulizia si registra solo a correzione aperta e con rilievi messi da parte, e diventa la partenza', async () => {
   const { withPulizia } = await import('../../scripts/verify-local.mjs');
   const PULIZIA = 'c'.repeat(40);
