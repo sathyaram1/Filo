@@ -128,6 +128,7 @@ function annuncia() {
 // Le dipendenze che le prove sostituiscono: in test il riavvio aprirebbe un Filo che nessuno chiude.
 const dip = {
   cartella: () => require('electron').app.getPath('userData'),
+  copie: () => require('./services/archivi/registro').cartellaCopie(),
   riapri: () => {
     if (process.env.NODE_ENV === 'test') return;
     const { app } = require('electron');
