@@ -466,6 +466,21 @@
     return x;
   }
 
+  // Quello che una disposizione porta e che non è una scelta dell'utente sul posto: le voci che il computer dice, poi i
+  // collegamenti. Tornando di partenza o alla propria disposizione restano.
+  function restano(l) {
+    const app = [...l.griglia, ...l.riposti].filter(Boolean);
+    return unici([...ID_SISTEMA.filter((id) => app.includes(id) && !l.assenti.includes(id)), ...app.filter(collegamento)]);
+  }
+  // Anche le carte di sinistra solo nascoste tornano a vedersi: «come all'inizio» vale per tutta la home.
+  const diSerie = (l) => normalizza(inVista({ ...predefinita(), assenti: l.assenti }, (v) => [posaMancanti(v, restano(l))])[0]);
+  // La disposizione è già quella di partenza? Si confronta quello che si vede: una voce assente tiene un posto solo salvato.
+  function diPartenza(raw) {
+    const cosa = (l) => [l.destra, l.tolte, vistaDi(l), l.riposti.filter((id) => !l.assenti.includes(id)), l.sinistra, l.nascoste];
+    const l = normalizza(raw);
+    return uguali(cosa(l), cosa(diSerie(l)));
+  }
+
   // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
   // riporta nel primo posto libero, «sposta» le porta in un posto (`cella`, quello di `rif` o un `verso`); senza un posto,
   // chi è fuori dalla griglia va nel primo libero.
