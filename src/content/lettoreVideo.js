@@ -968,6 +968,6 @@
         .then((esito) => op('esito', { id: msg.id, esito: { ...esito, stato: stato(), fermo: v.paused, muto: v.muted } }));
     });
 
-    global.SN_LETTORE_PAGINA = { menu, voci: vociDelVideo, condividiVideo: uscite.manda };
+    global.SN_LETTORE_VIDEO_PAGINA = { menu, voci: vociDelVideo, condividiVideo: uscite.manda };
   }
 })(typeof globalThis !== 'undefined' ? globalThis : self);
