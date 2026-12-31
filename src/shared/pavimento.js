@@ -33,6 +33,7 @@
   const {
     LETTERE, CVV_ALTRE_LINGUE, ALTRE_LINGUE, NOMI, ETICHETTA, ETICHETTA_NUDA,
   } = global.SN_ETICHETTE_SEGRETE;
+  if (!global.SN_TABELLE_SEGRETE && typeof require === 'function') require('./tabelleSegrete.js');
   // Le parole che fanno polacca la frase, per il suo «to» dopo un nome che non è solo polacco come PIN e CVV («Mój PIN
   // to 4829», #1403.80): in inglese «send the PIN to …» è una destinazione. Senza \p{L}, perché vale anche senza flag u.
   const POSSESSIVO_POLACCO = `(?:moj[${LETTERE}]*|mój|twoj[${LETTERE}]*|twój|swoj[${LETTERE}]*|swój|nasz[${LETTERE}]*|wasz[${LETTERE}]*)`;
@@ -875,7 +876,7 @@
   // «password_login» non passino da una porta e si tolgano dall'altra (#2695.11, #2695.15). Il nome di un campo vale
   // come nelle chiavi di configurazione (nomiDiChiave.js); `csv`: lì una frase con le virgole non apre una colonna.
   function colonnaSegreta(cella, { csv = false } = {}) {
-    const c = testo(cella).trim();
+    const c = global.SN_TABELLE_SEGRETE.nomeNudo(testo(cella));
     if (!c) return '';
     const parole = aParole(c);
     if (INTESTAZIONE_CVV.test(parole)) return 'cvv';
@@ -1209,7 +1210,7 @@
   const LEGAME = `(?:[^\\n.!?:;${DOPPIE}'‘’]|(?<=[A-Za-zÀ-ÿ])['’](?=[A-Za-zÀ-ÿ]))`;
   const SEGUITO = new RegExp(`[ \\t]*,?(?<gap>${LEGAME}{0,50}?[ \\t])?(?:${global.SN_GUARDIANO_STATICO.ANNUNCIO_DOPO_PAROLE}|(?<prep>in|a|to|into|con|with))${FRA_VIRGOLETTE}`, 'yid');
   const SEGUITO_NUDO = /[ \t]+(?:a|to|in|into|con|with)[ \t]+([^\s|[]{6,64})/y;
-  const ALTRO_CAMPO = /(?<![A-Za-zÀ-ÿ])(?:utente|username|user|nome|name|e-?mail|mail|login|account|indirizzo|address|server|ssid|rete|network|telefono|phone|numero|number)(?![A-Za-zÀ-ÿ])/i;
+  const ALTRO_CAMPO = new RegExp(`(?<![A-Za-zÀ-ÿ])(?:${global.SN_TABELLE_SEGRETE.ALTRI_CAMPI})(?![A-Za-zÀ-ÿ])`, 'i');
   function fraVirgolette(s, out) {
     const prendi = (m, separato) => {
       const k = m.groups.d !== undefined ? 'd' : 's';
@@ -1378,11 +1379,21 @@
     return INIZIO_SPIEGAZIONE.test(parole[0]) || PAROLA_DI_CAMBIO.test(parole[0])
       || (parole.some((x) => /\d/.test(x)) && parole.some((x) => MISURA.test(x) || TEMPO.test(x)));
   }
-  // Una barra protetta («\|») sta dentro la cella, come nel Markdown: «| mario | Nyckel\|2024 |» ha due celle, e la
-  // password è la seconda intera (#2673.29). Ogni lettura delle celle a barre passa di qui.
-  const BARRA_DI_CELLA = /(?<!\\)\|/;
-  const celleFraBarre = (riga) => riga.trim().replace(/^\||(?<!\\)\|$/g, '').split(BARRA_DI_CELLA);
-  function etichette(s, out) {
+  const { celleFraBarre } = global.SN_TABELLE_SEGRETE;
+  const TABELLE = global.SN_TABELLE_SEGRETE.crea({ colonnaSegreta, valoreDiColonna, nominaColonna, senzaForma: SENZA_FORMA });
+  // Accanto a «Password» in un'intestazione c'è il nome di un'altra colonna, non il valore (#2765): le regole delle
+  // etichette, anche quelle del correttore, lo leggono come spazi, e le righe che non sono valori (`muta`) come barre.
+  function senzaNomiDiColonna(s, tabelle = TABELLE.tutte(s)) {
+    let out = '';
+    for (const { nomi, muta } of tabelle) {
+      for (const { v, a } of nomi) if (a >= out.length) out += s.slice(out.length, a) + ' '.repeat(v.length);
+      if (muta && muta.da >= out.length) out += s.slice(out.length, muta.da) + '|'.repeat(muta.a - muta.da);
+    }
+    return out + s.slice(out.length);
+  }
+  function etichette(intero, out) {
+    const tabelle = TABELLE.tutte(intero);
+    const s = senzaNomiDiColonna(intero, tabelle);
     alPostoDelValore(s, out);
     fraseDopo(s, out);
     fraVirgolette(s, out);
@@ -1425,126 +1436,8 @@
       const v = valorePassword(m[1], { forma: true });
       if (v) out.push({ valore: v, regola: 'password' });
     }
-    // Le colonne segrete di una tabella (password, CVV), a barre o a tabulazioni: le celle sotto l'intestazione. Una riga
-    // di due celle con «Password» in testa è una coppia nome-valore («Password | x», poi «Server | imap…»): il valore lo
-    // toglie la regola della cella, e le righe sotto sono altri campi. Con la riga di separazione sotto («|---|---|») è
-    // un'intestazione, anche di una colonna sola, e la prima colonna conta come le altre.
-    let colonne = [];
-    let sep = '';
-    let o = 0;
-    const righe = s.split('\n');
-    const separazione = (celle) => celle.every((c) => !c || /^:?-{2,}:?$/.test(c)) && celle.some(Boolean);
-    righe.forEach((riga, r) => {
-      const inizioRiga = o;
-      o += riga.length + 1;
-      const barre = /^\s*\|/.test(riga);
-      const tab = !barre && riga.includes('\t');
-      const celle = barre ? celleFraBarre(riga).map((c) => c.trim())
-        : tab ? riga.split('\t').map((c) => c.trim()) : null;
-      if (!celle || (colonne.length && sep !== (barre ? '|' : '\t'))) { colonne = []; return; }
-      if (colonne.length) {
-        if (separazione(celle)) return;
-        const parti = riga.split(barre ? BARRA_DI_CELLA : sep);
-        for (const { i, tipo } of colonne) {
-          const k = barre ? i + 1 : i;
-          if (k >= parti.length) continue;
-          const prima = parti.slice(0, k).reduce((n, p) => n + p.length + 1, 0);
-          const x = valoreDiColonna(tipo, parti[k], inizioRiga + prima, false);
-          if (x) out.push(x);
-        }
-        return;
-      }
-      const sotto = r + 1 < righe.length && /^\s*\|/.test(righe[r + 1]) === barre ? righe[r + 1] : '';
-      const intestazione = barre && sotto && separazione(celleFraBarre(sotto).map((c) => c.trim()));
-      if ((celle.length < 2 && !intestazione) || !nominaColonna(riga)) return;
-      const coppia = !intestazione && celle.filter(Boolean).length === 2;
-      colonne = celle.map((c, i) => ({ i, tipo: colonnaSegreta(c) })).filter((c) => c.tipo && !(c.i === 0 && coppia));
-      sep = barre ? '|' : '\t';
-    });
-    colonnaCsv(s, out);
-  }
-
-  // La stessa colonna in un CSV, a virgole o a punti e virgola, con le celle anche fra virgolette (#1403.2): le
-  // esportazioni delle password dei browser e dei gestionali. Le righe sotto contano finché hanno tante celle quante
-  // l'intestazione; con due colonne sole il valore deve avere la forma di una password, come in una frase.
-  const MAX_CAMPO_CSV = 4096;
-  function rigaCsv(s, i, sep) {
-    const celle = [];
-    for (;;) {
-      if (s[i] === '"') {
-        let v = '';
-        let j = i + 1;
-        let chiuso = -1;
-        while (j < s.length && j - i <= MAX_CAMPO_CSV) {
-          if (s[j] === '"') {
-            if (s[j + 1] === '"') { v += '"'; j += 2; continue; }
-            chiuso = j;
-            break;
-          }
-          v += s[j++];
-        }
-        // Una virgoletta che non si chiude è un carattere qualunque: la cella si legge com'è scritta.
-        if (chiuso >= 0) {
-          celle.push({ v, a: i + 1 });
-          let k = chiuso + 1;
-          while (k < s.length && s[k] !== sep && s[k] !== '\n') k++;
-          if (s[k] === sep) { i = k + 1; continue; }
-          return { celle, fine: k + 1 };
-        }
-      }
-      let k = i;
-      while (k < s.length && s[k] !== sep && s[k] !== '\n') k++;
-      celle.push({ v: s.slice(i, k), a: i });
-      if (s[k] === sep) { i = k + 1; continue; }
-      return { celle, fine: k + 1 };
-    }
-  }
-  function intestazioneCsv(s, i) {
-    for (const sep of [',', ';']) {
-      const { celle, fine } = rigaCsv(s, i, sep);
-      if (celle.length < 2 || celle.some((c) => !c.v.trim() || c.v.length > 40)) continue;
-      // Nomi di campo senza spazi («password,url») possono aprire un CSV di due colonne con la prima segreta; lo decidono
-      // le righe sotto (colonnaCsv). Con una frase («Ciao, password») resta la cautela.
-      const nomi = celle.every((c) => /^[\p{L}\p{N}_.()-]+$/u.test(c.v));
-      const colonne = celle.map((c, i) => ({ i, tipo: colonnaSegreta(c.v, { csv: true }) }))
-        .filter((c) => c.tipo && !(c.i === 0 && celle.length === 2 && !nomi));
-      if (!colonne.length) continue;
-      return { sep, colonne, n: celle.length, fine, nomi };
-    }
-    return null;
-  }
-  // A due colonne il valore senza la forma di una password conta solo con nomi di campo in testa e almeno due righe sotto
-  // («Password,Manager» e «Bitwarden,gratis» sono due parole e una frase); la prima colonna, coi nomi di campo.
-  function righeCsv(s, tab) {
-    const righe = [];
-    let i = tab.fine;
-    while (i < s.length) {
-      const r = rigaCsv(s, i, tab.sep);
-      if (r.celle.length === 1 && !r.celle[0].v.trim()) { i = r.fine; continue; }
-      if (r.celle.length !== tab.n) break;
-      righe.push(r);
-      i = r.fine;
-    }
-    const intera = tab.n > 2 || (tab.nomi && righe.length >= 2);
-    return { righe, fine: i, intera, colonne: intera || tab.nomi ? tab.colonne : tab.colonne.filter((c) => c.i !== 0) };
-  }
-  function colonnaCsv(s, out) {
-    let i = 0;
-    while (i < s.length) {
-      const a = s.indexOf('\n', i);
-      const fineRiga = a < 0 ? s.length : a;
-      const riga = s.slice(i, fineRiga);
-      const tab = riga.length <= 2000 && !riga.includes('\t') && !/^\s*\|/.test(riga) && nominaColonna(riga) ? intestazioneCsv(s, i) : null;
-      if (!tab) { i = fineRiga + 1; continue; }
-      const { righe, fine, intera, colonne } = righeCsv(s, tab);
-      for (const r of righe) {
-        for (const { i: k, tipo } of colonne) {
-          const x = valoreDiColonna(tipo, r.celle[k].v, r.celle[k].a, !intera);
-          if (x) out.push(x);
-        }
-      }
-      i = fine;
-    }
+    // Le celle sotto una colonna segreta (password, CVV, PIN): tabelleSegrete.js.
+    for (const t of tabelle) for (const x of t.valori) out.push(x);
   }
 
   // Fra virgolette con lo spazio dentro il valore si legge come senza spazi: gli spazi passano fuori, e la lunghezza
@@ -1662,7 +1555,7 @@
   function celleComeRighe(s) {
     if (!s.includes('|')) return null;
     let cambiato = false;
-    const righe = s.split('\n').map((riga) => {
+    const righe = senzaNomiDiColonna(s).split('\n').map((riga) => {
       // Anche la tabella senza la barra in testa («CVV: | 123»), come per la password.
       if (riga.length > 2000 || !/^[ \t]*\||^[^|]{1,80}[:：=][ \t]*\|/.test(riga)) return riga;
       let r = riga.replace(/(?<=[:：=][ \t]*)\|(?=[ \t]*[^|\s])/g, ' ');
@@ -1751,7 +1644,8 @@
     if (!viste[0].trim() || /^data:image\//i.test(viste[0].slice(0, 16))) return [];
     const out = [];
     for (const s of viste) {
-      for (const lettura of [s, celleComeRighe(s), R ? R.incisiComeSpazi(s) : null]) {
+      // In «password,utente,note» la seconda colonna non è un inciso.
+      for (const lettura of [s, celleComeRighe(s), R && R.incisiComeSpazi(s) !== null ? R.incisiComeSpazi(senzaNomiDiColonna(s)) : null]) {
         if (lettura === null) continue;
         const qui = regole(lettura, giro);
         // «Il pin è 4-8-2-1», «4 8 2 1»: le regole rilette sulle cifre attaccate, e il valore torna com'è scritto (#2692.4).
@@ -1990,7 +1884,7 @@
   };
   global.SN_PAVIMENTO = {
     SEGNAPOSTO, trova, oscura, tratti, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, NOMI_DEL_PIN,
-    paroleDaRiconoscere: (v) => MAIUSCOLE.paroleDaRiconoscere(testo(v)), imparaNomiComuni, numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella, nominaUnSegreto,
+    senzaTabelle: TABELLE.senzaTabelle, senzaNomiDiColonna: (v) => senzaNomiDiColonna(testo(v)), paroleDaRiconoscere: (v) => MAIUSCOLE.paroleDaRiconoscere(testo(v)), imparaNomiComuni, numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella, nominaUnSegreto,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAVIMENTO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

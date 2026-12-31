@@ -363,9 +363,11 @@
         : osservataIl(m) ? `[arrivato nella scheda osservata ${m.osservata}, scritto da altri: non è l'utente]\n${global.SN_ESTERNO.neutralizza(dove + conCitazioni(testo, m.rispostaA))}`
           : conCitazioni(testo, m.rispostaA);
       const pre = String(preambolo || '').trim();
+      // Un testo di più righe comincia sulla sua: con la data davanti, la prima riga di una tabella incollata non era più
+      // un'intestazione, e la colonna della password arrivava al modello (#2765).
       const detto = pre
         ? `${intestazione(m.ts, m.chat)}\n${pre}\n${corpo}`.trim()
-        : `${intestazione(m.ts, m.chat)} ${corpo}`.trim();
+        : `${intestazione(m.ts, m.chat)}${corpo.includes('\n') ? '\n' : ' '}${corpo}`.trim();
       const note = (Array.isArray(dopo) ? dopo : []).map((x) => String(x || '').trim()).filter(Boolean);
       const quante = numeroImmagini(m);
       if (!quante) return { role: 'user', content: note.length ? `${detto}\n\n${note.join('\n\n')}` : detto };
