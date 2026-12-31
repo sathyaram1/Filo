@@ -29,7 +29,7 @@ internal fun conferma(sito: String, tasto: Tasto?, scelte: List<Scelta>, cambiat
         if (tasto.verso.isNotEmpty()) add("I dati vanno a un altro sito, ${tasto.verso}.")
         if (tasto.aChi.isNotEmpty()) add(tasto.aChi.lines().joinToString("\n") { it.pulito() })
         if (tasto.valori.isNotEmpty()) add("Con scritto:\n" + detti(tasto.valori))
-        if (tasto.intorno.isNotBlank()) add("Attorno la pagina dice ${fra(tasto.intorno)}.")
+        if (tasto.intorno.isNotBlank()) add("Lì attorno c'è scritto ${fra(tasto.intorno)}.")
     }
 }.joinToString("\n")
 
