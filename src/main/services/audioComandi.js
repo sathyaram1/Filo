@@ -149,7 +149,8 @@ async function suProgramma(p, q, a) {
     if (!r.ok) return male(r.errore);
     Object.assign(fuori, { uscita: u.d ? u.d.nome : '', idUscita: u.d ? u.d.id : '' });
     p.uscita = torna && eScheda(p.id) ? null : (u.d || {}).id || null;
-    Object.assign(annulla, prima && !prima.attuale ? { uscita: prima.nome, idUscita: prima.id } : { uscita: 'predefinita' });
+    const altrove = !!prima && !prima.attuale;
+    if (torna ? altrove : prima !== u.d) Object.assign(annulla, altrove ? { uscita: prima.nome, idUscita: prima.id } : { uscita: 'predefinita' });
   }
   if (regola(q)) {
     const r = eScheda(p.id) ? await Schede.regola(p.id, q) : await regolaProgramma(p, q, a);
