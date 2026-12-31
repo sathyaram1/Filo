@@ -8,11 +8,9 @@ const path = require('node:path');
 const Lavori = require('./lavori');
 const R = require('./registro');
 const { riconosci, dalNome, SENZA_TESTO } = require('./riconosci');
-const { DENTRO, norma, parole, leHa } = globalThis.SN_CERCA_ARCHIVIO || (require('../../../shared/cercaInArchivio'), globalThis.SN_CERCA_ARCHIVIO);
+const { DENTRO, DOCUMENTI_MAX: FILE_MAX, GB_MAX, norma, parole, leHa } = globalThis.SN_CERCA_ARCHIVIO || (require('../../../shared/cercaInArchivio'), globalThis.SN_CERCA_ARCHIVIO);
 
-// Una pratica ha decine di documenti; mille coprono un archivio di anni e si leggono in pochi minuti, in sottofondo.
-const FILE_MAX = 1000;
-const BYTE_MAX = 1024 * 1024 * 1024;
+const BYTE_MAX = GB_MAX * 1024 * 1024 * 1024;
 const PROFONDITA_MAX = 3;
 const NOMI_MAX = 30;
 // Un contratto di sessanta pagine per intero; mille documenti così stanno in 200 MB di memoria.
