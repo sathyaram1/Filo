@@ -13,8 +13,10 @@
   };
 
   // strumenti: { [id]: { icona, nome?(), hover?(), clic(), destro?() → [[etichetta, fn, verbo?] | { label, icona, onClick }], pronto?() → bool, acceso?() → bool,
-  //                      riquadro?(host) → { fuoco?, chiudi?, aggiorna? } } }. Con `riquadro` il clic lo apre e lo richiude.
-  function crea({ app, colonna, fianco, strumenti, suFianco = () => {} }) {
+  //                      scritta?() → testo al posto dell'icona, riquadro?(host) → { fuoco?, chiudi?, aggiorna? } } }.
+  // Con `riquadro` il clic lo apre e lo richiude. `apriMenu(x, y, voci, nodo)`: il menu della pagina, se ha voci che sono
+  // valori da scegliere; allora `destro` può dare le voci nella forma di quel menu.
+  function crea({ app, colonna, fianco = document.createElement('div'), strumenti, suFianco = () => {}, apriMenu = null }) {
     const P = global.SN_PANNELLI_APP;
     let stato = P.normalizza(app, null);
     let aperto = '';
@@ -103,7 +105,8 @@
       b.setAttribute('aria-label', detto);
       const acceso = aperto === id || !!(s.acceso && s.acceso());
       if (acceso) b.setAttribute('aria-pressed', 'true');
-      b.innerHTML = icona(typeof s.icona === 'function' ? s.icona() : s.icona, 20);
+      const scritta = !conNome && s.scritta ? s.scritta() : '';
+      if (scritta) { const t = document.createElement('span'); t.className = 'cs-scritta'; t.textContent = scritta; b.appendChild(t); } else b.innerHTML = icona(typeof s.icona === 'function' ? s.icona() : s.icona, 20);
       if (conNome) { const n = document.createElement('span'); n.className = 'cs-nome'; n.textContent = nomeDi(id); b.appendChild(n); }
       return b;
     }
@@ -114,7 +117,7 @@
       // Un ridisegno a ogni battuta farebbe perdere il fuoco e l'hover: si tocca solo se qualcosa si vede diverso.
       const firma = JSON.stringify([dentro, piu ? resto : resto.length > 0, aperto, piu,
         dentro.map((id) => [strumenti[id].hover && strumenti[id].hover(), strumenti[id].acceso && strumenti[id].acceso(),
-          typeof strumenti[id].icona === 'function' && strumenti[id].icona()])]);
+          typeof strumenti[id].icona === 'function' && strumenti[id].icona(), strumenti[id].scritta && strumenti[id].scritta()])]);
       if (!forza && firma === disegnato) return;
       if (tira && tira.via) return;
       disegnato = firma;
@@ -137,7 +140,8 @@
         for (const id of resto) lista.appendChild(tasto(id, true));
         colonna.appendChild(lista);
         const r = altri.getBoundingClientRect();
-        lista.style.top = `${Math.max(8, Math.min(r.top, window.innerHeight - lista.offsetHeight - 8))}px`;
+        lista.style.right = `${window.innerWidth - colonna.getBoundingClientRect().left + 6}px`;
+        lista.style.top =`${Math.max(8, Math.min(r.top, window.innerHeight - lista.offsetHeight - 8))}px`;
       }
       if (conFuoco) {
         const di = conFuoco === '+' ? altri : colonna.querySelector(`[data-elemento="${conFuoco}"]`);
@@ -146,22 +150,22 @@
     }
 
     // ── tasto destro ────────────────────────────────────────────────────────
-    function menu(e, id) {
+    function menu(e, id, nodo) {
       const s = strumenti[id];
       const dentro = stato.elementi.includes(id);
       const voci = [...((s.destro && s.destro()) || [])];
       if (dentro) voci.push(['Metti nel «+»', () => mossa({ op: 'togli', id })]);
       else voci.push(['Aggiungi alla colonna', () => mossa({ op: 'posa', id })]);
+      const pronte = voci.map((v) => (Array.isArray(v) ? { label: v[0], verbo: v[2], onClick: () => { try { v[1](); } catch (_) {} } } : v));
       const I = global.SN_MENU_ICONS;
-      if (I && I.apriVoci) {
-        I.apriVoci({ x: e.clientX, y: e.clientY, pari: true, voci: voci.map((v) => { if (!Array.isArray(v)) return v; const [label, fa, verbo] = v; return { label, verbo, onClick: () => { try { fa(); } catch (_) {} } }; }) });
-      }
+      if (apriMenu) apriMenu(e.clientX, e.clientY, pronte, nodo);
+      else if (I && I.apriVoci) I.apriVoci({ x: e.clientX, y: e.clientY, pari: true, voci: pronte });
     }
     colonna.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       e.stopPropagation();
       const b = e.target.closest('[data-elemento]');
-      if (b) menu(e, b.dataset.elemento);
+      if (b) menu(e, b.dataset.elemento, b);
     });
 
     // ── clic e trascinamento ────────────────────────────────────────────────
@@ -191,7 +195,7 @@
         tira.via = true;
         tira.ombra = document.createElement('div');
         tira.ombra.className = 'cs-ombra';
-        tira.ombra.innerHTML = tira.nodo.querySelector('svg').outerHTML;
+        tira.ombra.innerHTML = tira.nodo.querySelector('svg, .cs-scritta').outerHTML;
         document.body.appendChild(tira.ombra);
         colonna.classList.add('cs-trascina');
       }

@@ -93,6 +93,18 @@
         { id: 'originale', nome: 'Torna all\'originale', parole: ['originale', 'ripristina'] },
       ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
     }),
+    // Il lettore audio (#3492): qui gli strumenti stanno in una colonna stretta sempre in vista (colonnaStrumenti.js).
+    audio: Object.freeze({
+      nome: 'Lettore audio',
+      etichetta: 'Strumenti dell\'audio',
+      partenza: Object.freeze(['velocita', 'segno', 'trova']),
+      elementi: Object.freeze([
+        { id: 'velocita', nome: 'Velocità', parole: ['rallenta', 'accelera', 'più lento', 'più veloce'] },
+        { id: 'segno', nome: 'Segno', parole: ['segni', 'segnalibro', 'metti un segno'] },
+        { id: 'trova', nome: 'Cerca o coda', parole: ['cerca nel testo', 'coda', 'brani', 'cartella'] },
+        { id: 'copia', nome: 'Salva una copia', parole: ['salva', 'esporta', 'scarica'] },
+      ].map((e) => Object.freeze({ ...e, parole: Object.freeze(e.parole) }))),
+    }),
   });
 
   // I gruppi di prima (#2347) erano altri e più grossi: chi li aveva disposti a modo suo ritrova in vista quelli che aveva

@@ -362,9 +362,9 @@ async function apriNelFilo({ chat = null, testo = '', esterno = '' } = {}) {
   // La stessa carta aperta due volte non ripete la frase: è già l'ultima cosa che Filo ha detto qui.
   const ultimo = threadHistory[threadHistory.length - 1];
   if (ultimo && ultimo.role === 'filo' && ultimo.text === testo) { goHome(); return true; }
-  const DA_FUORI = { download: 'dal nome di un file scaricato' };
+  const daFuori = window.SN_CARTE_HOME.FRASI_DI_ALTRI[esterno];
   archiviaRiga(testo, 'filo', null, esterno);
-  threadHistory.push({ role: 'filo', text: testo, actions: [], ...(DA_FUORI[esterno] ? { esterno: DA_FUORI[esterno] } : {}) });
+  threadHistory.push({ role: 'filo', text: testo, actions: [], ...(daFuori ? { esterno: daFuori } : {}) });
   goThread();
   bubblesEl.appendChild(makeBubble({ role: 'filo', text: testo }));
   Coda.segnaGiorni();

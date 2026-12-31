@@ -41,16 +41,16 @@
     } catch (_) { return null; }
   }
 
-  async function trascrivi(el, aiuti, link = null) {
-    const audio = aiuti.isAudioEl(el);
+  // Come il main avrà i byte: li manda la pagina se li ha solo lei, o li scarica lui. null: non si può, e l'utente lo sa.
+  async function richiestaPer(el, aiuti, link, fallito) {
     const src = aiuti.mediaSrc(el);
     let richiesta = null;
     if (/^(blob:|data:)/i.test(src)) {
       const blob = await blobDi(src);
       if (blob) {
         const T = global.SN_TRASCRIVI_MEDIA;
-        if (T && blob.size > T.MAX_BYTE_PAGINA) { Popup.showToast(T.troppoGrande(blob.size, T.MAX_BYTE_PAGINA).message, { duration: 9000 }); return; }
-        try { richiesta = { base64: await base64DelBlob(blob) }; } catch (_) { richiesta = null; }
+        if (T && blob.size > T.MAX_BYTE_PAGINA) { Popup.showToast(T.troppoGrande(blob.size, T.MAX_BYTE_PAGINA).message, { duration: 9000 }); return null; }
+        try { richiesta = { base64: await base64DelBlob(blob), tipo: blob.type || '' }; } catch (_) { richiesta = null; }
       } else if (/^blob:/i.test(src)) {
         // Un blob: di MediaSource arriva a segmenti e non è un file: lo prende il main dalla pagina (sottotitoli o yt-dlp).
         richiesta = { streaming: true, indirizzo: aiuti.indirizzoDelVideo(el, link) || '' };
@@ -58,7 +58,25 @@
     } else if (/^https?:/i.test(src)) {
       richiesta = { url: src, politiche: aiuti.politicheReferrer(el) };
     }
-    if (!richiesta) { Popup.toastErrore('toast_media_transcribe_failed'); return; }
+    if (!richiesta) Popup.toastErrore(fallito);
+    return richiesta;
+  }
+
+  // «Apri nel lettore» (#3492): i byte vanno al main, che ne tiene la copia e apre la scheda.
+  async function apriNelLettore(el, aiuti) {
+    const richiesta = await richiestaPer(el, aiuti, null, 'toast_media_apri_failed');
+    if (!richiesta) return;
+    let res = null;
+    if (!richiesta.streaming) { try { res = await chrome.runtime.sendMessage({ type: MSG.LETTORE_AUDIO_APRI, ...richiesta }); } catch (_) { res = null; } }
+    if (res && res.ok) return;
+    if (res && res.frase) Popup.showToast(res.frase, { duration: 9000 });
+    else Popup.toastErrore('toast_media_apri_failed');
+  }
+
+  async function trascrivi(el, aiuti, link = null) {
+    const audio = aiuti.isAudioEl(el);
+    const richiesta = await richiestaPer(el, aiuti, link, 'toast_media_transcribe_failed');
+    if (!richiesta) return;
     let res = null;
     try { res = await chrome.runtime.sendMessage({ type: MSG.TRASCRIVI_MEDIA_PREPARA, ...richiesta }); } catch (_) { res = null; }
     if (!res || !res.ok) {
@@ -68,7 +86,7 @@
     }
     Popup.openStreaming({
       action: ACTIONS.TRANSCRIBE_AUDIO,
-      payload: { mediaId: res.id },
+      payload: { mediaId: res.id, audio },
       anchor: ancoraDelMedia(el, aiuti),
       title: I18n.t(audio ? 'popup_transcribe_audio_title' : 'popup_transcribe_video_title'),
     });
@@ -317,5 +335,5 @@
     return { ...letto, sorgente: src, vocale: { come, totale, numero: totale - lista.indexOf(v), avviato } };
   }
 
-  global.SN_TRASCRIVI_MEDIA_PAGINA = { trascrivi, suonato, mediaDelLettore, avanzamento, avvia, perLaChat };
+  global.SN_TRASCRIVI_MEDIA_PAGINA = { trascrivi, apriNelLettore, suonato, mediaDelLettore, avanzamento, avvia, perLaChat };
 })(globalThis);

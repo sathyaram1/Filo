@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>Audio</title>
+  <link rel="icon" href="filo://asset/icons/icon-32.png" />
+  <link rel="stylesheet" href="filo://style/theme.css" />
+  <link rel="stylesheet" href="filo://style/colonnaStrumenti.css" />
+  <link rel="stylesheet" href="audio.css" />
+  <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/avvisiTempo.js"></script>
+  <script src="filo://shared/pageBootstrap.js"></script>
+  <script src="filo://shared/politicaModelli.js"></script>
+  <script src="filo://shared/modelli.js"></script>
+  <script src="filo://shared/constants.js"></script>
+  <script src="filo://shared/messages.js"></script>
+  <script src="filo://shared/i18n.js"></script>
+  <script src="filo://shared/tasti.js"></script>
+  <script src="filo://shared/pannelliApp.js"></script>
+  <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/iconeMoto.js"></script>
+  <script src="filo://shared/storage.js"></script>
+  <script src="filo://shared/filoFinestraModello.js"></script>
+  <script src="filo://shared/paroleDellUtente.js"></script>
+  <script src="filo://shared/filoContesto.js"></script>
+  <script src="filo://shared/editorSummary.js"></script>
+  <script src="filo://shared/lettoreAudio.js"></script>
+  <script src="filo://shared/colonnaStrumenti.js"></script>
+</head>
+<body>
+  <main class="au-pagina" id="pagina" data-vista="onda">
+    <header class="au-testa" id="testa">
+      <img class="au-copertina" id="copertina" alt="" hidden />
+      <div class="au-nomi">
+        <h1 id="titolo" draggable="true"></h1>
+        <p id="dati"></p>
+      </div>
+    </header>
+
+    <section class="au-testo" id="testo" hidden>
+      <form class="au-cerca" id="cerca" role="search" hidden>
+        <input type="search" id="cerca-testo" placeholder="Cerca nel testo" aria-label="Cerca nel testo" autocomplete="off" />
+        <output id="cerca-conto"></output>
+      </form>
+      <div class="au-scorre" id="scorre" tabindex="-1">
+        <p class="au-avvertenza" id="avvertenza">I numeri vanno riascoltati.</p>
+      </div>
+    </section>
+
+    <section class="au-ascolto">
+      <button type="button" class="au-play" id="play" title="Riproduci" aria-label="Riproduci"></button>
+      <div class="au-onda" id="onda"></div>
+      <p class="au-tempo" id="tempo"></p>
+      <p class="au-manca" id="manca" hidden></p>
+      <button type="button" class="au-dopo" id="dopo" draggable="true" hidden></button>
+    </section>
+
+    <footer class="au-fondo" id="fondo">
+      <div class="au-proposte" id="proposte"></div>
+      <form class="au-casella" id="casella">
+        <textarea rows="1" id="chiedi" placeholder="Chiedi a Filo…" aria-label="Chiedi a Filo"></textarea>
+        <button type="submit" id="manda" title="Invia" aria-label="Invia"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14-7-4 14-3-6-7-1z" /></svg></button>
+      </form>
+    </footer>
+
+    <aside class="au-coda" id="coda" aria-label="Coda" hidden></aside>
+    <nav id="strumenti"></nav>
+  </main>
+  <audio id="suono" preload="auto"></audio>
+  <script src="attrezzi.js"></script>
+  <script src="onda.js"></script>
+  <script src="testo.js"></script>
+  <script src="coda.js"></script>
+  <script src="segni.js"></script>
+  <script src="esce.js"></script>
+  <script src="audio.js"></script>
+  <script src="aiuto.js"></script>
+</body>
+</html>

@@ -363,6 +363,17 @@
   }
   function etichettaTastiera(esplicita) { return etichetta(ACCEL_TASTIERA, esplicita); }
 
+  // ── L'audio del lettore, mentre si scrive in una pagina di Filo (#3492) ────
+  // Due tasti vicini e liberi ovunque: H ferma e riprende, G, alla sua sinistra, torna indietro. Sui siti non sono presi.
+  const ACCEL_ASCOLTO = Object.freeze({ alterna: 'Ctrl+Shift+H', indietro3: 'Ctrl+Shift+G' });
+  function comandoAscolto(ev) {
+    if (!ev || modificatore(ev, 'alt') || !modificatore(ev, 'shift')) return null;
+    if (!(modificatore(ev, 'ctrl') || modificatore(ev, 'meta'))) return null;
+    const tasto = String(ev.code || ev.key || '').toLowerCase();
+    return tasto === 'keyh' || tasto === 'h' ? 'alterna' : tasto === 'keyg' || tasto === 'g' ? 'indietro3' : null;
+  }
+  function etichettaAscolto(comando, esplicita) { return etichetta(ACCEL_ASCOLTO[comando], esplicita); }
+
   // ── Il pannello di destra delle app di Filo (#1433) ───────────────────────
   // Ctrl+\ era già il tasto che nell'Editor mostrava e nascondeva gli strumenti: ora li apre dal bordo destro in
   // ogni app di Filo che ha il pannello. Sui siti non è preso. Il tasto fisico cambia con la tastiera: vale il carattere.
@@ -491,6 +502,8 @@
     [ACCEL_LUCCHETTO_BARRA, 'tiene aperta la barra laterale accanto alla pagina, o la sblocca'],
     // La tastiera su schermo (src/main/tastieraSchermo.js), da qualunque vista abbia il fuoco.
     [ACCEL_TASTIERA, 'apre e chiude la tastiera su schermo'],
+    [ACCEL_ASCOLTO.alterna, 'ferma e riprende l\'audio del lettore, dalle pagine di Filo'],
+    [ACCEL_ASCOLTO.indietro3, 'riporta l\'audio del lettore indietro di 3 secondi, dalle pagine di Filo'],
   ];
   const PRESI_SU_MAC = [
     // Le voci della barra dei menu (src/main/menu.js), anche col tasto che un role di Electron
@@ -1192,7 +1205,7 @@
     indiceSaltoScheda, etichettaSaltoScheda, descrizioneSaltoScheda, indiceSchedaVicina, schedaNelVerso, etichettaSchedaVicina,
     versoCtrlTab, versoCtrlPagina, indiceSchedaInBarra, etichettaSchedaInBarra,
     comandoNavigazione, comandoNavigazioneFuoriDalCampo, etichettaIndietro, etichettaAvanti,
-    comandoBarra, etichettaBarra, ACCEL_BARRA, comandoTastiera, etichettaTastiera, ACCEL_TASTIERA, comandoLucchettoBarra, etichettaLucchettoBarra, ACCEL_LUCCHETTO_BARRA, comandoPannello, etichettaPannello, ACCEL_PANNELLO, comandoSchermoIntero, etichettaSchermoIntero,
+    comandoBarra, etichettaBarra, ACCEL_BARRA, comandoTastiera, etichettaTastiera, ACCEL_TASTIERA, comandoAscolto, etichettaAscolto, ACCEL_ASCOLTO, comandoLucchettoBarra, etichettaLucchettoBarra, ACCEL_LUCCHETTO_BARRA, comandoPannello, etichettaPannello, ACCEL_PANNELLO, comandoSchermoIntero, etichettaSchermoIntero,
     accelStrumentiSviluppo, etichetteStrumentiSviluppo, comandoStrumentiSviluppo,
     tastiRiservati, riservato,
     tastoRiconosciuto, tipoModificatore, pezzoSconosciuto, soloModificatori, combacia, pressioneScritta, letturaScritta, codiceDelNome, delSistema,

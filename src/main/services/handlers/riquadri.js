@@ -31,6 +31,8 @@ module.exports = function register(on, ctx) {
     if (op === 'chiudi') return chat.chiudi();
     if (op === 'alterna') return chat.alterna();
     const r = msg && msg.riferimento && typeof msg.riferimento === 'object' ? msg.riferimento : null;
+    // Il passaggio di un audio vietato (#3492) non diventa una domanda: il riquadro che si apre al suo posto dice perché.
+    if (r && require('../lettoreAudioDivieto').dellaPagina(sender.url)) return { ok: false, error: 'vietato' };
     const spiega = !!(msg && msg.spiega === true && r && P.gestoSuFilo(sender.wc, 5000));
     return chat.apri({ riferimento: r, spiega });
   });

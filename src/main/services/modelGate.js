@@ -57,6 +57,8 @@
     return e;
   }
 
+  const divieto = () => require('./lettoreAudioDivieto');
+
   // I contatori del servizio (#1472): nomi e numeri, mai un testo; un contatore rotto non ferma una chiamata.
   function contaServizio(nome, ...a) {
     try { require('./contatoriServizio').misura(nome, ...a); } catch (_) {}
@@ -243,7 +245,9 @@
     // ha, il modello non lo può far uscire. Sentinella: tests/unit/usciteSegreti.test.mjs.
     // Di qui passa anche tutto quello che da fuori arriva a un modello, qualunque strada abbia preso: i segreti che
     // contiene diventano letti, e la porta delle uscite li ferma (#810).
-    async function senzaSegreti(messages, action) {
+    async function senzaSegreti(tutto, action) {
+      // «Non mandare ai modelli» vale anche per il testo di un audio già trascritto (#3492).
+      const messages = divieto().controlla(tutto, action);
       try { ricordaEsterni(messages); } catch (_) {}
       const lista = await custoditi();
       return filtro(messages, lista, () => contaTolti(action, lista, (valori) => segretiFuori(messages, valori) !== messages));
@@ -521,6 +525,7 @@
       if (!usable.length) throw codeError('Nessun fornitore della catena sa classificare', 'PROVIDER_METHOD_MISSING');
       const Coda = global.SN_CODA_ADATTIVA;
       if (!Coda) throw codeError('Coda dei lavori non caricata', 'GATE_METHOD');
+      divieto().controlla(requests, action);
       const lista = await custoditi();
       const prima = (Array.isArray(requests) ? requests : []).map((r) => ({ state: r && r.state, questions: r && r.questions }));
       const toglie = (valori) => prima.some((r) => segretiFuori(r.state, valori) !== r.state || segretiFuori(r.questions, valori) !== r.questions);

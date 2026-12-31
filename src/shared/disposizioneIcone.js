@@ -47,6 +47,7 @@
     redeemInvite: v('Invito', 'ticket', 'u', 'usare l\'invito', ['usa']),
     playPause: v('Riproduci', 'play', 'k', 'riprodurre', ['riproduci']),
     mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio', ['metti muto', 'togli il muto']),
+    next: v('Avanti', 'forward', 'n', 'passare al brano dopo', ['avanti']),
     speed: v('Velocità', 'timer', 'e', 'cambiare la velocità'),
     loop: v('Ripeti', 'repeat', 'r', 'ripetere in continuo', ['ripeti']),
     pip: v('Finestra mobile', 'pip', 'i', 'staccare in una finestra mobile'),
@@ -187,7 +188,7 @@
     valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'], fill: ['credenziale'], add: ['credenziale'] };
   const DEL_LINK = { saveForLater: ['link'], share: ['link'], redeemInvite: ['link'] };
   const DEL_MEDIA = { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'],
-    controls: ['media'], save: ['media', 'file'], openTab: ['link'], share: ['media'], transcribe: ['media'] };
+    controls: ['media'], save: ['media', 'file'], openTab: ['link', 'media'], share: ['media'], transcribe: ['media'] };
   const CONTESTI = Object.freeze({
     scrivibile: contesto('sul testo selezionato mentre scrivi',
       ['bold', 'italic', 'underline', 'link', 'highlight', 'cut', 'copy', 'paste', 'annullaCorrezione', 'correggiTutti'],

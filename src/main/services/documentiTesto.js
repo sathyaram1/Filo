@@ -6,6 +6,7 @@
 
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+require('../../shared/lettoreAudio.js');
 
 // Per ritrovare un documento basta l'inizio: una bolletta dice cos'è nella prima pagina, un contratto nelle prime
 // dieci. Il tetto tiene fermo il costo di un libro di trecento pagine, non quello di una bolletta.
@@ -22,6 +23,8 @@ const OFFICE = globalThis.SN_NOMI_FILE.DOCUMENTI;
 const TESTO = new Set(['.txt', '.md', '.markdown', '.csv', '.tsv']);
 // Documenti che Filo non sa ancora leggere dentro: si trovano per nome, e l'esito dice perché il testo manca.
 const SOLO_NOME = new Set(['.doc', '.xls', '.ppt', '.rtf', '.pages', '.numbers', '.key']);
+// Un vocale si ritrova per nome e data (#3492).
+for (const e of [...globalThis.SN_LETTORE_AUDIO.ESTENSIONI, ...globalThis.SN_LETTORE_AUDIO.SENZA_SUONO]) SOLO_NOME.add(`.${e}`);
 
 function tipoDi(percorso) {
   const ext = path.extname(String(percorso || '')).toLowerCase();

@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.70', date: '2026-12-31',
+      features: [
+        { testo: 'Un audio aperto in Filo ora ha un lettore suo. La musica mostra l\'onda: la rallenti, ne ripeti un pezzo, e la cartella continua da sola. Un vocale lo trascrivi con un clic e tocchi una frase per risentirla. Riparte da dove eri, e lo fermi dalla linguetta della scheda o dalla home.', segnalazione: 3492 },
+      ],
+    },
+    {
       version: '0.3.69', date: '2026-12-31',
       fixes: [
         { testo: 'Una riga che togli dal quaderno delle memorie non torna più quando Filo riassume la conversazione da cui era nata. Prima a volte la riscriveva da solo.', segnalazione: 1563, apri: 'filo://quaderno/quaderno.html' },

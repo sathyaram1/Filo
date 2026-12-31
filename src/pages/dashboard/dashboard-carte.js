@@ -538,11 +538,13 @@
   const PER_TIPO = {
     crediti: () => cartaCrediti(), timer: cartaTimer, sveglia: cartaTimer, download: cartaDownload,
     avviso: cartaAvviso, lavoro: cartaLavoro, cornice: cartaCornice,
+    ascolto: (a) => global.SN_DASH_ASCOLTO.carta(a),
   };
   function datiSinistra() {
     return {
       timers: dati.timers, notifiche: dati.notifiche, downloads: dati.downloads, lavori: dati.lavori,
       crediti: !!suggerimentoCrediti(), chat: d.chatCorrente(), cornice: dati.cornice,
+      ascolto: global.SN_DASH_ASCOLTO.dati(),
     };
   }
   function carteSinistra() {
@@ -971,7 +973,7 @@
   // Si rifà solo quando cambia quello che mostra: il conto alla rovescia ridisegna la home ogni secondo.
   // Il «+» sta nell'ultimo posto e tiene quello che l'utente ci ha messo, le voci del computer nascoste e le carte di
   // sinistra nascoste: ognuno si rimette da solo.
-  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell' };
+  const ICONA_SINISTRA = { crediti: 'hourglass', download: 'download', lavoro: 'sparkles', timer: 'timer', sveglia: 'alarm', avviso: 'bell', ascolto: 'volume' };
   let formaAltro = '';
   let fuoriAperto = false;
   const Sistema = () => global.SN_DASH_SISTEMA;
@@ -1620,11 +1622,11 @@
   }
 
   // Clic e Invio fanno la stessa cosa. A sinistra la carta è una conversazione che Filo ha cominciato: si apre nel
-  // filo. A destra si apre quello che la carta tiene (l'app), o nel filo se non tiene un'app.
+  // filo. La carta che tiene qualcosa (un'app a destra, l'audio in ascolto) apre quello.
   function usaCarta(art) {
     const c = art && art._carta;
     if (!c) return;
-    if (art.dataset.colonna === 'destra' && c.apri) c.apri();
+    if (c.apri) c.apri();
     else apriNelFilo(art);
   }
 
@@ -1732,9 +1734,11 @@
     if (Sistema() && Sistema().quandoInterruttori) Sistema().quandoInterruttori(() => disegna());
     // Un collegamento aggiunto, rinominato o eliminato: la griglia lo mostra com'è.
     if (Coll()) Coll().alCambio(() => { formaAltro = ''; disegna(); });
+    const Ascolto = global.SN_DASH_ASCOLTO;
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
-      if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) { layout = C.normalizza(msg.layout); disegna(); }
+      if (msg.type === MSG.LETTORE_AUDIO_ASCOLTO_CAMBIATO) Ascolto.ricevi(msg.ascolto);
+      else if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) { layout = C.normalizza(msg.layout); disegna(); }
       else if (msg.type === MSG.DOWNLOADS_UPDATED) ricaricaDownloadsPresto();
       else if (msg.type === MSG.LAVORI_CAMBIATI && Array.isArray(msg.lavori)) { dati.lavori = msg.lavori; disegna(); }
       else if (msg.type === MSG.AVVISI_COLONNA && Array.isArray(msg.carte)) riceviCornice(msg.carte);
@@ -1755,6 +1759,7 @@
         caricaScacchissimi().catch(() => {});
         caricaDownloads().catch(() => {});
         caricaLavori().catch(() => {});
+        Ascolto.carica().catch(() => {});
         caricaAperte().catch(() => {});
         caricaPrimoIncontro().catch(() => {});
         // Tornata davanti: un avviso con la sua carta arrivato mentre era dietro adesso si fa notare.
@@ -1762,7 +1767,7 @@
       }
     });
     return Promise.all([caricaLayout(), caricaDownloads(), caricaEditor(), caricaMazzi(), caricaChatPura(), caricaScacchissimi(), caricaImpostazioni(), caricaLavori(),
-      caricaAperte(true), caricaCornice()]).catch(() => {});
+      caricaAperte(true), caricaCornice(), Ascolto.carica()]).catch(() => {});
   }
 
   global.SN_DASH_CARTE = {
@@ -1772,6 +1777,7 @@
     // Lo stesso menu e lo stesso avviso per le altre parti della home (i collegamenti, #1803).
     apriMenu,
     avviso,
+    disegna: () => disegna(),
     cellaSotto,
     aperta: (nome) => dati.aperte[nome] === true,
     rimettiVoce: (id) => rimettiInVista({ id, sistema: true }),

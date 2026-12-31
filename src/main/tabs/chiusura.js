@@ -8,6 +8,7 @@ const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const ContatoriFinestra = require('../services/contatoriFinestra');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const Strade = require('../services/contatoriStrade');
+const AscoltoAudio = require('../services/lettoreAudioAscolto');
 // Come si chiude una scheda (#1470) → da quale strada parte la chiusura (#1468); le altre vie non sono un gesto su una scheda.
 const STRADA_DELLA_CHIUSURA = Object.freeze({
   pulsante_x: 'pulsante_scheda', clic_centrale: 'clic_centrale', ctrl_w: 'scorciatoia', barra: 'barra',
@@ -113,6 +114,7 @@ class ChiusuraSchede {
   _smontaScheda(tab, { daSola = false, motivo = '' } = {}) {
     const id = tab.id;
     GuardiaAppunti.lasciata(this.win, tab);
+    AscoltoAudio.schedaVia(tab);
     this._recentiSenza(id);
     Strade.misura('chiusa', this, tab);
     this._avvisaSorvegliante(tab, 'chiusa');

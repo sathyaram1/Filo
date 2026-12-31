@@ -13,7 +13,7 @@
 // alla pagina, ma il DOM (document, window) è condiviso. Esattamente come
 // in Chrome con i content script.
 
-const { contextBridge, ipcRenderer, webFrame } = require('electron');
+const { contextBridge, ipcRenderer, webFrame, webUtils } = require('electron');
 const path = require('node:path');
 // Ogni sorgente nel mondo della pagina va firmato: i suoi passi non finiscono negli errori della pagina (#1616.1).
 const { firmato } = require('./sembraNativa.js');
@@ -697,6 +697,10 @@ const chromeShim = {
   },
 };
 
+// Un collegamento diretto a un audio: la pagina che Chromium ci fa intorno è solo il suo lettore, Filo apre il proprio (#3492).
+// Costruita prima del clic non è ancora una scheda: lo dice quando si accende.
+if (!IS_SUBFRAME && /^audio\//i.test(document.contentType || '')) alBuio.dopo(() => { try { ipcRenderer.send('filo:audio-diretto', document.contentType); } catch (_) {} });
+
 globalThis.chrome = chromeShim;
 globalThis.self = globalThis; // i moduli IIFE controllano `self` come fallback
 
@@ -717,8 +721,9 @@ try {
     const url = String(t.currentSrc || t.src || '');
     if (/^https?:\/\//i.test(url)) { try { ipcRenderer.send('filo:trascino-immagine', url); } catch (_) {} }
   }, true);
+  const percorsoDi = (f) => webUtils.getPathForFile(f);
   require('./rilascio-file.js')(window, IS_SUBFRAME ? {
-    ipc: ipcRenderer,
+    ipc: ipcRenderer, percorsoDi,
     pronta: () => true,
     consegna: async (files) => {
       const voci = [];
@@ -730,7 +735,7 @@ try {
       if (voci.length) { try { ipcRenderer.send('filo:rilascio-riquadro', voci); } catch (_) {} }
     },
   } : {
-    ipc: ipcRenderer,
+    ipc: ipcRenderer, percorsoDi,
     pronta: () => globalThis.SN_SIDEBAR?.accoglieRilascio?.() === true,
     consegna: (files, come) => globalThis.SN_SIDEBAR.allega(files, come),
     pannello: (t) => globalThis.SN_SIDEBAR?.contiene?.(t) === true,

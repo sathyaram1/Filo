@@ -608,6 +608,21 @@
     SFONDO_HOME_IMPOSTA: 'sfondo_home_imposta',     // solo pagine di Filo (#2649): { dataUrl } o { voce } (un'immagine che Filo mostra già: src e chi è) → { ok, rif } | { ok, superata } | { ok: false, frase }
     SFONDO_CAROSELLO: 'sfondo_carosello',           // solo pagine di Filo (#3498): { fai: aggiungi|togli|spegni, voce, src } → { ok, immagini, ogni, inMoto } | { ok: false, frase }
     SFONDO_A_PAROLE: 'sfondo_a_parole',             // solo pagine di Filo (#3498): { testo } o { azione } confermata → { ok, immagini, avviso } | { conferma, azione } | { ok: false, frase, immagini }
+    // Il lettore audio (#3492): solo pagine di Filo, tranne APRI (dal tasto destro di un sito, dopo la scelta nel menu).
+    LETTORE_AUDIO_LEGGI: 'lettore_audio_leggi',         // { id } → { ok, nome, percorso, stato, etichette, parti, impostazioni… }
+    LETTORE_AUDIO_SALVA: 'lettore_audio_salva',         // { id, cambi } → { ok }; segni: { togli, metti }, il resto valori interi
+    LETTORE_AUDIO_DIMENTICA: 'lettore_audio_dimentica', // { id, annulla? } → { ok, stato? }: testo, segni, ripetizione e punto
+    LETTORE_AUDIO_RINOMINA: 'lettore_audio_rinomina',   // { id, nome, esatto? } → { ok, nome, prima } | { ok: false, frase }
+    LETTORE_AUDIO_CARTELLA: 'lettore_audio_cartella',   // { id, scelte? } → { ok, brani, tipi, scelte }
+    LETTORE_AUDIO_VAI: 'lettore_audio_vai',             // { id, nome, guarda? } → come LEGGI, per un brano della stessa cartella
+    LETTORE_AUDIO_PROGRAMMA: 'lettore_audio_programma', // { id } → { ok }: lo apre il programma del computer
+    LETTORE_AUDIO_TRASCRIVI: 'lettore_audio_trascrivi', // { id, ferma? } → { ok }; il testo arriva con LETTORE_AUDIO_TRASCRIZIONE
+    LETTORE_AUDIO_TRASCRIZIONE: 'lettore_audio_trascrizione', // spinta → { id, fatti, totale, frasi, finito?, errore? }
+    LETTORE_AUDIO_STATO: 'lettore_audio_stato',         // { id, suona, t, durata, titolo, tipo, prossimo } → { ok }
+    LETTORE_AUDIO_COMANDO: 'lettore_audio_comando',     // spinta alla pagina → { comando: play|pausa|avanti|indietro3|divieto|cambiato, daAltri?, id? }
+    LETTORE_AUDIO_ASCOLTO: 'lettore_audio_ascolto',     // { comando? } → { ok, ascolto }: la carta «In ascolto» della home
+    LETTORE_AUDIO_ASCOLTO_CAMBIATO: 'lettore_audio_ascolto_cambiato', // spinta → { ascolto }
+    LETTORE_AUDIO_APRI: 'lettore_audio_apri',           // { base64 | url | mediaId, nome, tipo } → { ok } | { ok: false, frase }
     TOGGLE_FULLSCREEN: 'toggle_fullscreen',
     EXIT_FULLSCREEN: 'exit_fullscreen',             // idempotente (Esc)
     FULLSCREEN_CHANGED: 'fullscreen_changed',       // broadcast → { fullscreen: bool }

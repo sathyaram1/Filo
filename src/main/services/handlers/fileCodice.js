@@ -15,7 +15,12 @@ const finestra = (sender) => (sender && sender.win && !sender.win.isDestroyed() 
 
 // Il primo file si apre nella scheda che lo chiede (`qui`), gli altri in schede loro.
 async function apri(percorsi, sender, qui) {
-  const lista = (Array.isArray(percorsi) ? percorsi : []).filter((p) => typeof p === 'string' && p).slice(0, 50);
+  const L = globalThis.SN_LETTORE_AUDIO;
+  const scelti = (Array.isArray(percorsi) ? percorsi : []).filter((p) => typeof p === 'string' && p).slice(0, 50);
+  // Un audio dato all'Editor si apre nel lettore, come lasciato in qualunque altra pagina (#3492).
+  const audio = finestra(sender) ? scelti.filter((p) => L.eAudio(p) || L.eAudioMuto(p)) : [];
+  if (audio.length) await require('../../rilascioNellaChat').audio(finestra(sender), audio);
+  const lista = scelti.filter((p) => !audio.includes(p));
   if (!lista.length) return { ok: true, primo: null, errori: [] };
   const errori = [];
   let primo = null;

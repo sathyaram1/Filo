@@ -426,7 +426,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // scritto qui: un ostacolo nuovo restava col solo «Riprova», che finché
     // l'ostacolo c'è rimanda sempre la stessa risposta (#663).
     const CE = window.SN_CHAT_ERRORS;
-    const pagina = CE?.rimedioPagina ? CE.rimedioPagina({ code: r?.code, keyRefused, maxTokens: r?.maxTokens, finishReason: r?.finishReason, reason: r?.reason, configAssente: r?.configAssente }) : null;
+    const pagina = CE?.rimedioPagina ? CE.rimedioPagina({ code: r?.code, keyRefused, maxTokens: r?.maxTokens, finishReason: r?.finishReason, reason: r?.reason, configAssente: r?.configAssente, audio: r?.audio }) : null;
     // Il tasto in evidenza è quello che toglie l'ostacolo (#828.1): finché c'è, «Riprova» rimanda lo stesso messaggio
     // allo stesso muro, e resta accanto per dopo, quando l'ostacolo è tolto.
     // #1596 — finestra piena anche dopo i tagli: lo stesso messaggio, qui, sbatte di nuovo contro lo stesso limite; in
@@ -451,9 +451,11 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
       const via = document.createElement('button');
       via.type = 'button';
       via.className = 'dash-action-btn dash-action-btn-primary';
-      via.textContent = pagina.label;
-      via.title = pagina.title;
-      via.addEventListener('click', () => chrome.tabs.create({ url: pagina.url }));
+      // L'audio vietato (#3492) si libera da qui e la domanda riparte; ogni altro rimedio è una pagina.
+      const tasto = pagina.audio ? window.SN_POPUP.tastoDelRimedio(pagina, riprova) : { ...pagina, fa: () => chrome.tabs.create({ url: pagina.url }) };
+      via.textContent = tasto.label;
+      via.title = tasto.title;
+      via.addEventListener('click', () => tasto.fa());
       row.appendChild(via);
     } else {
       retry.classList.add('dash-action-btn-primary');

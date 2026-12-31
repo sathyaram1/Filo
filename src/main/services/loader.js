@@ -185,6 +185,7 @@ require(path.join(SHARED, 'preferenzeChat.js'));
 require(path.join(SHARED, 'preferenzeLettore.js')); // #3493 — le voci del lettore dei file: PRIMA di preferenzeComputer, che le unisce alle sue
 require(path.join(SHARED, 'preferenzeComputer.js'));
 require(path.join(SHARED, 'preferenzeCorrettore.js'));
+require(path.join(SHARED, 'preferenzeLettoreAudio.js'));
 require(path.join(SHARED, 'preferenzeModelli.js'));
 require(path.join(SHARED, 'preferenzePagine.js'));
 require(path.join(SHARED, 'preferenzePrivacy.js'));
@@ -295,6 +296,7 @@ require(path.join(SHARED, 'elencoImpostazioni.js'));  // #3072 — ogni impostaz
 require(path.join(SHARED, 'partenze.js'));  // #3072 — codice, owner, scelta dell'utente: chi vince (logica pura)
 require(path.join(SHARED, 'dictationSegmenter.js'));
 require(path.join(SHARED, 'trascriviMedia.js'));  // #1815 — pezzi e tetti della trascrizione di un audio intero
+require(path.join(SHARED, 'lettoreAudio.js'));  // #3492 — il lettore audio: formati, musica o parlato, frasi, coda (logica pura)
 // Solo nei test: l'app non ha modelli scritti nel codice.
 if (process.env.NODE_ENV === 'test') {
   try { require(path.join(__dirname, '..', '..', '..', 'tests', 'fixtures', 'testModels.js')); } catch (e) { console.warn('[loader] testModels non caricato:', e.message); }

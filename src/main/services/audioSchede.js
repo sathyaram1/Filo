@@ -63,7 +63,7 @@ const trova = (id) => tutte().find((x) => `scheda:${x.tab.id}` === id) || null;
 function manda(wc, dati, ms) {
   const n = giro += 1;
   let frame = [];
-  try { frame = wc.mainFrame.framesInSubtree.filter((f) => /^(https?|file):/i.test(f.url)); } catch (_) {}
+  try { frame = wc.mainFrame.framesInSubtree.filter((f) => /^(https?|file):|^filo:\/\/audio\//i.test(f.url)); } catch (_) {}
   if (!frame.length) return Promise.resolve([]);
   return new Promise((ok) => {
     const a = { wc, attesi: frame.length, esiti: [] };

@@ -383,7 +383,9 @@ test('su un filmato e su un audio la fila ha le loro azioni, e in un campo col s
   for (const sel of ['#vid', '#aud']) {
     await page.locator(sel).click({ button: 'right' });
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
-    expect(await iconeDellaFila(menu)).toEqual(['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', 'media:share', 'media:help']);
+    // Sull'audio «Apri» porta al lettore di Filo; un filmato fuori da un collegamento non ha niente da aprire.
+    const apri = sel === '#aud' ? ['media:openTab'] : [];
+    expect(await iconeDellaFila(menu)).toEqual(['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', ...apri, 'media:share', 'media:help']);
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="media:playPause"]')).toHaveAttribute('aria-label', /Riproduci/);
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow')).toBeVisible();
     await page.keyboard.press('Escape');

@@ -17,6 +17,7 @@ const Downloads = require('../services/downloads');
 const ReteDiCasa = require('../services/homeNetwork');
 const FileDelComputer = require('../services/fileDelComputer');
 const FotoFile = require('../services/fotoFile');
+const LettoreAudio = require('../services/lettoreAudio');
 const { paginaNonDiFilo } = require('../services/handlers/origine');
 const AzioniContate = require('../services/azioniContate');
 const Strade = require('../services/contatoriStrade');
@@ -50,6 +51,8 @@ function filoSingletonKey(url) {
   if (u.hostname === 'foto') return u.hostname + u.pathname + u.search + u.hash;
   // Due documenti sono due pagine (#3494): lì il file fa parte dell'identità.
   if (u.hostname === 'documento') return `${u.hostname}?${u.searchParams.get('f') || ''}`;
+  // Nel lettore audio l'hash è il file: due file sono due schede, lo stesso torna sulla sua.
+  if (u.hostname === 'audio') return u.hostname + u.pathname + u.hash;
   const file = u.hostname === 'editor' && u.pathname === '/codice.html' ? u.searchParams.get('f') : '';
   return u.hostname + u.pathname + (file ? `?f=${file}` : '');
 }
@@ -191,6 +194,11 @@ class AperturaSchede {
     if (fileDelComputer && !fileCome && !adotta && /^file:/i.test(String(url || ''))) {
       const foto = FotoFile.registra(FileDelComputer.percorsoDi(url), { privata: !!this.incognito });
       if (foto) url = FotoFile.indirizzo(foto);
+    }
+    // Un audio del computer si apre nel lettore (#3492), da qualunque strada arrivi: prima di concedere il file alla scheda.
+    if (fileDelComputer && !adotta && typeof url === 'string') {
+      const lettore = LettoreAudio.indirizzoPer(url, { incognito: !!this.incognito, parti: activate && !suppressAutoplay });
+      if (lettore) return this.openTab(lettore, { ...arguments[1], fileDelComputer: false, fileCome: null, fileBase: null });
     }
 
     // Aprire una pagina di Filo è un'azione contata da qualunque strada ci si arrivi (#1461): menu, carte, barra dei

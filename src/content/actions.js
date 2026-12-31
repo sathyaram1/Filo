@@ -1429,7 +1429,7 @@
   // Il menu di Filo prende il posto di quello di Chromium ovunque: senza queste voci il
   // tasto destro su un filmato non offrirebbe nulla (#400).
 
-  const MEDIA_SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+  const { VELOCITA_MEDIA: MEDIA_SPEEDS, nomeVelocita: formatSpeed } = global.SN_CONST;
 
   function isAudioEl(el) {
     return !!el && el.tagName === 'AUDIO';
@@ -1445,11 +1445,6 @@
       const s = el.querySelector('source[src]');
       return s ? s.src : '';
     } catch (_) { return ''; }
-  }
-
-  function formatSpeed(rate) {
-    const r = Math.round(Number(rate) * 100) / 100;
-    return `${String(r).replace('.', ',')}×`;
   }
 
   function toggleMediaPlay(el) {
@@ -1668,6 +1663,7 @@
     const solo = el.staccato;
     return {
       transcribe,
+      ...(audio ? { lettore: { label: I18n.t('menu_apri_lettore'), onClick: conFile((m) => global.SN_TRASCRIVI_MEDIA_PAGINA.apriNelLettore(m, aiutiMedia)) } } : {}),
       ...(solo ? {} : {
       playPause: { label: I18n.t(el.paused ? 'menu_media_play' : 'menu_media_pause'), icona: el.paused ? 'play' : 'pause', onClick: () => toggleMediaPlay(el) },
       mute: { label: I18n.t(el.muted ? 'menu_media_unmute' : 'menu_media_mute'), icona: el.muted ? 'volume' : 'volumeMute', onClick: () => toggleMediaMute(el) },

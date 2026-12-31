@@ -21,6 +21,7 @@ const AzioniContate = require('../services/azioniContate');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
 const Strade = require('../services/contatoriStrade');
+const AscoltoAudio = require('../services/lettoreAudioAscolto');
 require('../../shared/audioState');
 const Audio = globalThis.SN_AUDIO_STATE;
 const Lettori = require('./lettoriDellaPagina');
@@ -94,6 +95,7 @@ const PAGE_SELECTION_CSS = `
 // Dopo una pausa breve o un cambio di brano il motore non ridice «suona» (#1686): lo stato si ricalcola a ogni evento.
 function aggiornaSuono(tab) {
   const breve = Audio.aggiorna(tab);
+  AscoltoAudio.suonoCambiato(tab);
   if (!breve) return;
   Lettori.eraUnAvviso(tab.view && tab.view.webContents, breve.da).catch(() => false)
     .then((avviso) => Audio.giudicato(tab, breve, avviso));
@@ -598,6 +600,7 @@ class EventiSchede {
       const urlPrima = tab.url;
       // Le proposte sul documento di prima se ne vanno con lui (#1473), prima che quello nuovo ne faccia.
       ContatoriHomePagina.misura('proposteVia', tab._proposte);
+      if (tab._lettore) AscoltoAudio.schedaVia(tab);
       this._catSeguiNavigazione(tab, wc, url);
       this._zoomDellaVisita(tab, wc, url);
       // #412 — questa scheda ha committato una vera navigazione main-frame:

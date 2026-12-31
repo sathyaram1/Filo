@@ -26,6 +26,7 @@
   cursor: pointer;
   transition: background calc(120ms * var(--sn-motion, 1)) ease, color calc(120ms * var(--sn-motion, 1)) ease;
 }
+.cs-scritta { font: 600 12.5px/1 var(--sn-font); font-variant-numeric: tabular-nums; }
 .cs-piu[hidden] { display: none; }
 .cs-strumento:hover, .cs-piu:hover, .cs-chiudi:hover { background: var(--sn-hover); color: var(--sn-fg); }
 .cs-strumento:focus-visible, .cs-piu:focus-visible, .cs-chiudi:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: -2px; }
@@ -35,7 +36,6 @@
 
 .cs-altri {
   position: fixed;
-  right: 54px;
   z-index: 40;
   display: flex;
   flex-direction: column;

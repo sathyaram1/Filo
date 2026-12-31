@@ -356,6 +356,54 @@
       </div>
     </section>
 
+    <!-- #3492 — stima: un'ora di vocali al mese, ai prezzi OpenRouter del lavoro (da 0,03 $ l'ora di Whisper large v3 a
+         0,27 di GPT Transcribe; Voxtral Mini 0,21), due pezzi da mezzo minuto insieme. -->
+    <section id="sec-lettore-audio">
+      <h2>Lettore audio</h2>
+      <div class="sn-toggle-row">
+        <label id="lettoreRiga">
+          <input type="checkbox" id="lettoreAttivo" />
+          <span>Apri gli audio nel lettore di Filo</span>
+        </label>
+      </div>
+      <label for="lettorePartenza" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Fai partire l'audio all'apertura</label>
+      <select id="lettorePartenza">
+        <option value="musica">Solo la musica</option>
+        <option value="sempre">Sempre</option>
+        <option value="mai">Mai</option>
+      </select>
+      <div class="sn-toggle-row" style="margin-top:12px;">
+        <label title="Finito un brano parte il prossimo della stessa cartella. Il parlato e le registrazioni si saltano.">
+          <input type="checkbox" id="lettoreCoda" />
+          <span>Finito un brano, passa al prossimo della cartella</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Se in un'altra scheda parte un video o un vocale, la musica si ferma e riprende quando finisce. Se la fai ripartire tu, suonano insieme.">
+          <input type="checkbox" id="lettorePausa" />
+          <span>Ferma la musica quando in Filo parte un altro suono</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Acceso, un vocale o un'intervista va al modello scelto per «Detta» appena lo apri, senza chiederti niente: dentro c'è anche la voce di altre persone. Spento, serve un clic su «Trascrivi». Un file segnato «Non mandare ai modelli» non parte mai.">
+          <input type="checkbox" id="lettoreTrascrivi" />
+          <span>Trascrivi da solo il parlato quando lo apro (circa 0,20 $ al mese con un'ora di vocali, il testo di 6 minuti in circa 20 s)</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Il tasto «Trascrivi» sopra la casella, quando un audio parlato non ha ancora un testo.">
+          <input type="checkbox" id="lettoreProponiTrascrivi" />
+          <span>Proponi di trascrivere il parlato</span>
+        </label>
+      </div>
+      <div class="sn-toggle-row">
+        <label title="Se torni tre volte sullo stesso punto, Filo ti offre di farlo girare in tondo.">
+          <input type="checkbox" id="lettoreProponiRipeti" />
+          <span>Proponi di ripetere il pezzo su cui torno</span>
+        </label>
+      </div>
+    </section>
+
     <section>
       <h2>Notifiche</h2>
       <p class="sn-muted">Gli avvisi in basso a destra, nella barra e dentro le pagine.</p>
@@ -1333,6 +1381,8 @@
   <script src="preferences-dispositivi.js"></script>
   <script src="preferences-riflessione.js"></script>
   <script src="preferences-altreApp.js"></script>
+  <script src="filo://shared/lettoreAudio.js"></script>
+  <script src="preferences-lettoreAudio.js"></script>
   <script src="preferences-in-prova.js"></script>
   <script src="preferences-coloreSchede.js"></script>
   <script src="preferences-immagini.js"></script>
