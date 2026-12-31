@@ -133,7 +133,7 @@
     CODICE_ORIGINALE: 'codice_originale',         // { id } → { ok, originale: { quando, testo } | null, versioni: [{ id, quando, byte, come }] }
     CODICE_VERSIONE: 'codice_versione',           // { id, versione } → { ok, testo }
     CODICE_DIMENTICA: 'codice_dimentica',         // { id } → { ok }: via originale e versioni, il file resta
-    CODICE_SALVA_COPIA: 'codice_salva_copia',     // { id, testo, formato, nome? } | { id, originale: true } → { ok, nome } | { annullato }
+    CODICE_SALVA_COPIA: 'codice_salva_copia',     // { id, testo, formato, nome?, segui? } | { id, originale: true } → { ok, nome } | { annullato }; `segui`: anche l'`id` della copia
     CODICE_APRI_VICINO: 'codice_apri_vicino',     // { id, relativo } → { ok }: un file nominato da quello aperto, da un clic
     CODICE_APRI_FUORI: 'codice_apri_fuori',       // { id } → { ok }: col programma del sistema, mai un tipo che si esegue
     CODICE_TRASCINA: 'codice_trascina',           // { id } → { ok }: il file sotto il puntatore, verso un sito o una cartella
