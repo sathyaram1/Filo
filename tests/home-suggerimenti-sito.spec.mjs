@@ -8,7 +8,7 @@ const CARTA = '#tieni .dash-carta[data-tipo="suggerimenti"]';
 async function suggerimenti(page, elenco) {
   // La risposta della home riscrive l'elenco: prima si aspetta quella.
   await expect(page.locator(`${CARTA} .dash-carta-stato`)).not.toHaveText('…', { timeout: 15_000 });
-  await page.evaluate((l) => window.SN_DASH_CARTE.suggerimenti(l, true), elenco);
+  await page.evaluate((l) => window.SN_DASH_CARTE.setSuggerimenti(l), elenco);
 }
 
 test('un suggerimento che apre un sito dice quale, con l\'indirizzo intero all\'hover e nel tasto destro', async ({ app }) => {
