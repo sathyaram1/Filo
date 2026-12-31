@@ -1,4 +1,4 @@
-// Verifica #2385 giro 11, rilievo 2: la stampa chiesta dal codice di una pagina non apre finestre del sistema sopra Filo e
+// Verifica #2385 giro 12, rilievo 4: la stampa chiesta dal codice di una pagina non apre finestre del sistema sopra Filo e
 // non fa chiudere la pagina come bloccata.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
