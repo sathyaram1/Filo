@@ -41,19 +41,14 @@
   }
 
   // Per chi non può aspettare il fotogramma (una scheda dietro non ne ha) o cambia la pagina, che da dentro un osservatore
-  // le darebbe un errore: lo stile si fa calcolare dal mondo della pagina, dove la sua CSP vale. Solo questo documento.
-  const CALCOLA = 'void document.documentElement?.getBoundingClientRect()';
+  // le darebbe un errore: lo stile si fa calcolare dal mondo della pagina, dove la sua CSP vale, e si guarda nello stesso
+  // istante. Solo questo documento.
   let nellaPagina = null;
-  aStileFatto.mondoDellaPagina = (esegui) => { nellaPagina = esegui; };
+  aStileFatto.mondoDellaPagina = (misura) => { nellaPagina = misura; };
   aStileFatto.subito = (f) => {
-    let fatto = false;
-    const una = () => { if (!fatto) { fatto = true; f(); } };
-    const alFotogramma = () => { if (!fatto) aStileFatto(window, una); };
-    // Le pagine di Filo non hanno un mondo a parte.
-    if (!nellaPagina) { una(); return; }
-    nellaPagina(CALCOLA).then(una, alFotogramma);
-    // Un riquadro senza script non risponde mai.
-    setTimeout(alFotogramma, 300);
+    // Le pagine di Filo non hanno un mondo a parte; un riquadro senza script non risponde.
+    if (!nellaPagina || nellaPagina()) f();
+    else aStileFatto(window, f);
   };
 
   global.SN_A_STILE_FATTO = aStileFatto;
