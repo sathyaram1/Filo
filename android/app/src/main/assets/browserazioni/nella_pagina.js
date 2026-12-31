@@ -8,7 +8,7 @@ const elementoDi = (rif) => {
   return el && el.isConnected ? el : null;
 };
 
-// Sul PC queste scritte non hanno un genere loro: fuori da un modulo «Accetto» parte libero. Qui chiedono sempre.
+// Sul PC queste scritte non hanno un genere loro. Qui la domanda dice cosa succede.
 const CANCELLA = /\b(elimina(re)?|cancella(re)?|rimuovi|svuota|disdici|disdire|disattiva|(sposta|metti|butta) nel cestino|cestina|annulla (la |il |l'|tutt[ei] )?(prenotazion|ordin|abbonament|appuntament|iscrizion)[a-z]*|chiudi (l'|il )?(account|conto)|delete|remove|erase|move to (trash|bin)|unsubscribe|deactivate|cancel (my |your |the )?(booking|order|subscription|reservation|appointment|membership)|loschen|entfernen|kundigen|stornieren|supprimer|effacer|eliminar|borrar)\b/;
 const CONDIZIONI = /\b(accett[a-z]*|acconsent[a-z]*|autorizzo|presto il consenso|do il consenso|d'accordo|dichiaro|agree|accept|allow all|i consent|zustimmen|akzeptieren|einverstanden|accepter|j'accepte|acepto|aceptar)\b/;
 const NON_ACCETTA = /\b(non accett[a-z]*|senza accettare|without accepting|rifiut[a-z]*|reject|decline)\b/;
