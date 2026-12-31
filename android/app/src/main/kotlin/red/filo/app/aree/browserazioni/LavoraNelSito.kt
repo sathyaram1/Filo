@@ -39,8 +39,7 @@ internal class LavoraNelSito(private val lavori: () -> Lavori) : Azione {
         val lavori = lavori()
         if (argomenti.has(APRI)) return apri(lavori, argomenti)
         if (!lavori.servizi.impostazioni.leggi(BrowserAzioni.ACCESO)) return EsitoAzione.NonRiuscita("«${BrowserAzioni.TITOLO}» è spento: si riaccende nella pagina di Filo")
-        val domanda = lavori.servizi.filo.flusso(RECENTI).first().lastOrNull { it.quando == argomenti.optLong(SCRITTA) && it.cosa is CosaNelFilo.Domanda }?.cosa as? CosaNelFilo.Domanda
-        // Le parole dell'utente le dà il filo: quelle che riporta il modello può averle prese da una pagina.
+        val domanda = lavori.servizi.filo.domandaDi(argomenti)
         val parole = argomenti.optString(PAROLE).ifEmpty { domanda?.testo.orEmpty() }
         val compito = argomenti.optString("compito").trim()
         val puliti = domanda != null && argomenti.optBoolean(PULITA)
