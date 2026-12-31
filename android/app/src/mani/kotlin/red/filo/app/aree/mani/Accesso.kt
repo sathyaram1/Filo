@@ -27,7 +27,7 @@ internal object Accesso {
     private const val BLOCCATA_DA = 33
 
     /** Il numero delle righe che l'utente ha letto: quando cambia ciò che Filo vede o a chi va, si alza e si richiede. */
-    private const val RIGHE = "1"
+    private const val RIGHE = "2"
 
     /** Non esce col file dei dati: un sì così si dà su questo telefono. */
     val CONSENSO = Impostazione.testo("mani.consenso", if (Partenze.USO_DELLE_ALTRE_APP) RIGHE else "", segreta = true)
