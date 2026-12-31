@@ -236,6 +236,9 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
     if (c === 'input tap 50 20') { if (davanti === 'conferma' || senzaConferma) aggiorna(); else davanti = 'conferma'; return ok(); }
     if (c.includes('grep -i resumedactivity')) return ok(davanti === 'conferma' ? 'com.google.android.packageinstaller/.Conferma' : 'red.filo.app/.CasaDelTelefono');
     if (c.includes('Ora hai Filo 0.0.7')) return app.aggiornata && !senzaNota ? ok() : no('');
+    if (c.startsWith('svc wifi disable')) { rete = reteViva; return ok(); }
+    if (c.startsWith('svc wifi enable')) { rete = Infinity; chiede(); return ok(); }
+    if (c.startsWith('dumpsys connectivity')) return ok(`Active default network: ${rete > 0 ? (rete -= 1, '100') : 'none'}\n`);
     if (c.startsWith('dumpsys')) return ok(app ? `    userId=${app.utente}\n    versionCode=${app.versione} minSdk=26\n    firstInstallTime=${app.nata}\n${app.vecchia ? '' : '  red.filo.app/.aree.aggiornamenti.EsitoInstallazione\n'}` : '');
     if (c.startsWith('cmd package resolve-activity')) return ok(app?.senzaIcona ? 'No activity found\n' : 'priority=0 preferredOrder=0\nred.filo.app/.AttivitaPrincipale\n');
     if (c.startsWith('am start')) return ok(c.endsWith('-n red.filo.app/.AttivitaPrincipale') ? 'Status: ok\nComplete\n' : 'Error: Activity not started\n');
