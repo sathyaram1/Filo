@@ -194,6 +194,7 @@
     if (tipo === 'TRASCRIVI_MEDIA' && o.errore) return pulito(o.frase);
     // #781 — il perché di un gesto non fatto è una frase di Filo, senza i nomi scritti dall'altra applicazione.
     if (tipo === 'USA_COMPUTER' && o.perche) return pulito(o.perche);
+    if (/^(CLICCA|SCRIVI_NELLA_PAGINA)$/.test(tipo) && o.perche) return o.perche;
     // Un indirizzo fermato dice quale, come lo dice al modello (#1318).
     if (o.blocked === 'scheme' || o.blocked === 'indirizzo') return o.avviso ? pulito(o.avviso) : 'indirizzo non ammesso';
     if (o.blocked === 'file') {
