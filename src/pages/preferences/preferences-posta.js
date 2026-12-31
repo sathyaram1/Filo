@@ -200,8 +200,11 @@
     init(deps) { ({ $, MSG, cifre, flashSaved, persist, salvaERiscrivi, limitiDelCampo } = deps); },
     carica,
     valoreDelCampo(k) {
-      if (k === 'posta.sottofondo') return $('postaSottofondo').checked;
-      return k === 'posta.parallelo' ? parallelo($('postaParallelo').value) : undefined;
+      switch (k) {
+        case 'posta.sottofondo': return $('postaSottofondo').checked;
+        case 'posta.parallelo': return parallelo($('postaParallelo').value);
+        default: return undefined;
+      }
     },
     valoreSalvato,
     riempi(settings, vuole) {
