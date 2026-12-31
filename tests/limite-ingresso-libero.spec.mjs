@@ -445,3 +445,77 @@ test('(10) chiave persa sul computer e server che dice «fra poco»: Filo la ric
   await expect(await chiedi(h, 'ci sei?')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
   expect(seen.completions.at(-1).key).toBe(NUOVA_KEY);
 });
+
+test('(11) chi torna mentre il server dei posti non risponde: lo legge, e appena torna su Riprova risponde', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const h = await giaDentro(app, shell);
+  postoLiberato({ nuova: NUOVA_KEY });
+  postiGiu = true;
+  const bolla = await chiedi(h, 'sono tornato');
+  await expect(bolla).toContainText('Adesso Filo non riesce a richiedere il tuo posto: riprova fra poco.', { timeout: 30_000 });
+  await expect(bolla).not.toContainText(/chiave API|rifiutato/);
+  await h.screenshot({ path: 'tests/.shots/3460-1-server-giu.png' }).catch(() => {});
+  postiGiu = false;
+  await bolla.getByRole('button', { name: 'Riprova' }).click();
+  await expect(h.locator('.dash-bubble-filo').last()).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+  expect(seen.completions.at(-1).key).toBe(NUOVA_KEY);
+});
+
+test('(12) la chiave nuova si è persa per strada: la domanda dopo ne chiede un’altra e risponde', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  const h = await giaDentro(app, shell);
+  chiaveViva = NUOVA_KEY; // il server l'ha data e segnata come consegnata: qui c'è ancora quella di prima
+  noAllaNuova = [];
+  await expect(await chiedi(h, 'sono tornato')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+  expect(seen.reissues).toBe(1);
+  expect(seen.completions.at(-1).key).toBe(NUOVA_KEY);
+
+  // Persa di nuovo nello stesso giorno: non se ne chiede un'altra, e la frase dice da che ora si può.
+  chiaveViva = 'sk-or-v1-test-personal-terza';
+  await expect(await chiedi(h, 'e adesso?')).toContainText(/non riesce a richiedere il tuo posto: riprova (domani )?dopo le \d\d:\d\d\./, { timeout: 30_000 });
+  expect(seen.reissues).toBe(1);
+});
+
+test('(13) all’avvio dopo la pausa Filo richiede il posto da solo, prima della prima domanda', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  await prepara(app);
+  await app.evaluate((_, k) => {
+    const path = process.getBuiltinModule('path');
+    const req = process.getBuiltinModule('module').createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
+    req('./auth/wallet-store').save({ key: k, pseudonym: 'abcdef0123456789' });
+  }, PERSONAL_KEY);
+  expect(seen.redeems, 'l’avvio non è ancora arrivato al posto').toEqual([]);
+  chiaveViva = NUOVA_KEY;
+  apriIdentita();
+  await expect.poll(() => seen.redeems, { timeout: 30_000 }).toEqual(['']);
+  await expect.poll(() => seen.keyReads.at(-1), { timeout: 15_000 }).toBe(NUOVA_KEY);
+  expect(seen.keyReads[0]).toBe(PERSONAL_KEY);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  seen.completions.length = 0;
+  await expect(await chiedi(await home(app), 'sono tornato')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+  expect([...new Set(seen.completions.map((c) => c.key))]).toEqual([NUOVA_KEY]);
+});
+
+test('(14) chiave propria e posto perso: la pagina dell’uso non mostra una settimana; tolta la propria, il posto di Filo si ritrova', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const h = await giaDentro(app, shell);
+  await app.evaluate(async (_, k) => {
+    await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: k } });
+    await globalThis.SN_LIMITE_MAIN.chiavePropriaCambiata();
+  }, OWN_KEY);
+  postoLiberato({ nuova: NUOVA_KEY });
+  const uso = await openTab('filo://credits/credits.html');
+  await expect(uso.locator('#stato')).toContainText('Rispondo con la tua chiave OpenRouter', { timeout: 15_000 });
+  await expect(uso.locator('#misura')).toBeHidden();
+  await expect(uso.locator('#riprova')).toBeHidden();
+  expect(seen.redeems).toEqual(['']);
+
+  await uso.locator('#ownKeyRemoveBtn').click();
+  await uso.locator('#ownKeyRemoveYes').click();
+  await expect(uso.locator('#misura')).toBeVisible({ timeout: 15_000 });
+  await expect(uso.locator('#percentuale')).toHaveText('27%', { timeout: 15_000 });
+  expect(seen.redeems).toEqual(['', '']);
+  await h.bringToFront();
+  await expect(await chiedi(h, 'ciao')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+  expect(seen.completions.at(-1).key).toBe(NUOVA_KEY);
+});
