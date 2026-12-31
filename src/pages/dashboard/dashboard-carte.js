@@ -944,7 +944,7 @@
     const st = art.querySelector('.dash-carta-stato');
     if (st && st.textContent !== c.stato) {
       st.textContent = c.stato;
-      if (!c.grande) st.title = c.stato;
+      if (!c.grande) st.title = c.hover || c.stato;
     }
     const i = art.querySelector('.dash-carta-avanza > i');
     if (i) {
