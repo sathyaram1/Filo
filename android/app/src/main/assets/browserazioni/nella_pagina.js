@@ -236,8 +236,8 @@ function esegui(cmd) {
   if (g.spento) return { ok: false, errore: 'spento' };
   if (g.chiede && !stessa(cmd.impronta, g.impronta)) return { ok: false, cambiata: true, ora: g };
   if (cmd.op === 'premi') {
-    // Senza un gesto una finestra nuova non si apre: ci va chi ha chiesto.
-    if (g.altrove) return { ok: true, vai: g.link };
+    // Senza un gesto una finestra nuova non si apre: ci va chi ha chiesto, al link che ha già guardato.
+    if (g.altrove) return { ok: true, altrove: true };
     const r = motore({ op: 'clicca', rif: cmd.rif, costoMax: 3 });
     return typeof r.then === 'function' ? { ok: true } : r;
   }
