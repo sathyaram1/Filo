@@ -469,13 +469,68 @@ class Motore internal constructor(
             return if (detta == false) null else detta as R
         }
 
-        override suspend fun tocca(elemento: Elemento) = gesto(elemento, Gesto.Tocca)
-        override suspend fun toccaALungo(elemento: Elemento) = gesto(elemento, Gesto.ToccaALungo)
-        override suspend fun scrivi(elemento: Elemento, testo: String) = gesto(elemento, Gesto.Scrivi(testo))
+        override suspend fun tocca(elemento: Elemento, sul: SulGesto) = gesto(elemento, Gesto.Tocca, sul)
+        override suspend fun toccaALungo(elemento: Elemento, sul: SulGesto) = gesto(elemento, Gesto.ToccaALungo, sul)
+        override suspend fun scrivi(elemento: Elemento, testo: String, sul: SulGesto) = gesto(elemento, Gesto.Scrivi(testo), sul)
         override suspend fun scorri(elenco: Elemento, avanti: Boolean) = gesto(elenco, Gesto.Scorri(avanti))
         override suspend fun indietro() = gesto(null, Gesto.Indietro)
 
-        private suspend fun gesto(elemento: Elemento?, gesto: Gesto): Risposta {
+        private fun cerca(e: Elemento) = ultima?.letti?.getOrNull(e.numero - 1)?.takeIf { it.elemento == e }
+
+        private fun pesa(gesto: Gesto, l: Letto?, dove: Lettura, sul: SulGesto) = bilancia.pesa(gesto, l, dove).let { if (guidato == null) it else bilancia.guidato(it, gesto, l, dove, sul, scritti) }
+
+        /**
+         * Il sì si chiede una volta, su ciò che si leggerebbe a campi già pieni: è la stessa richiesta che nasce rileggendo prima
+         * dell'ultimo tocco, e se non lo è si torna a chiedere.
+         */
+        override suspend fun compila(campi: List<Pair<Elemento, String>>, poi: Elemento?, sul: SulGesto): Risposta {
+            val voluti = campi.map { (e, testo) -> (cerca(e) ?: return Risposta(Esito.NON_TROVATO, "La schermata va riletta")) to testo }
+            val ultimo = poi?.let { cerca(it) ?: return Risposta(Esito.NON_TROVATO, "La schermata va riletta") }
+            if (voluti.any { (l, _) -> l.segreto == null && Segno.SCRIVE !in l.grezzo.segni }) return Risposta(Esito.NON_SI_PUO, "Uno di questi non è un campo")
+            var si: Richiesta? = null
+            val chiesto = intera { vivo ->
+                sbloccata {
+                    val letta = schermata(vivo)
+                    val qui = voluti.map { (l, testo) -> (letta.letti.find { it.impronta == l.impronta } ?: return@sbloccata Risposta(Esito.CAMBIATO, "Intanto è cambiato: non ho scritto niente")) to testo }
+                    val pesi = qui.map { (l, testo) -> pesa(Gesto.Scrivi(testo), l, letta, sul) }
+                    pesi.find { it.peso == Peso.MAI }?.let { vietata(it.perche!!, Esito.NON_SI_PUO) }
+                    if (pesi.all { it.peso == Peso.PARTE }) return@sbloccata Risposta(Esito.FATTO)
+                    val piena = letta.coi(qui.associate { (l, testo) -> l.grezzo to testo })
+                    val ilTocco = ultimo?.let { u -> piena.letti.find { it.impronta == u.impronta } }?.let { pesa(Gesto.Tocca, it, piena, sul) }?.takeIf { it.peso == Peso.CONFERMA }
+                    val sparisce = pesi.mapNotNull { it.richiesta?.sparisce }.joinToString("\n").ifEmpty { null }
+                    val richiesta = ilTocco?.richiesta ?: bilancia.scritte(qui, pesi)
+                    chiedi<Any>(Stato.Domanda(portiere.nome(letta.app), richiesta.copy(sparisce = sparisce), adesso()), vivo) ?: return@sbloccata Risposta(Esito.RIFIUTATO, "L'utente ha detto no")
+                    si = ilTocco?.richiesta
+                    // Il sì vale per ciò che c'era: scrivere non chiede di nuovo, ma se il campo è cambiato non si scrive.
+                    qui.forEach { (l, _) -> l.valore?.let { scritti += it } }
+                    Risposta(Esito.FATTO)
+                }
+            }
+            if (chiesto.esito != Esito.FATTO) return chiesto.also { if (it.esito == Esito.RIFIUTATO) segna(sua?.let(portiere::nome), "Non fatto: scrivere in ${voluti.size} campi", it) }
+            // Chi manda l'altra parte ha già avuto il suo sì.
+            val senza = sul.copy(presi = emptyList())
+            for ((e, testo) in campi) gesto(e, Gesto.Scrivi(testo), senza).let { if (it.esito != Esito.FATTO) return it }
+            return if (poi == null) Risposta(Esito.FATTO) else gesto(poi, Gesto.Tocca, sul, si)
+        }
+
+        override suspend fun fotografa(elemento: Elemento?): Risposta {
+            val cercato = elemento?.let { cerca(it) ?: return Risposta(Esito.NON_TROVATO, "La schermata va riletta") }
+            return intera { vivo ->
+                sbloccata {
+                    val letta = schermata(vivo)
+                    if (letta.letti.any { it.segreto != null }) return@sbloccata Risposta(Esito.NON_SI_PUO, "Qui c'è un campo riservato: non faccio immagini")
+                    val l = cercato?.let { c -> letta.letti.find { it.impronta == c.impronta } ?: return@sbloccata Risposta(Esito.CAMBIATO, "Intanto è cambiato") }
+                    val davanti = telefono.davanti() ?: return@sbloccata Risposta(Esito.NON_SI_LEGGE, "Non riesco a leggere la schermata")
+                    val foto = telefono.fotografa(davanti, l?.grezzo?.zona, letta.letti.filter { it.elemento.coperto }.map { it.grezzo.zona }) ?: return@sbloccata Risposta(Esito.NON_RIUSCITO, "Non sono riuscito a fare l'immagine")
+                    // Fra la lettura e l'immagine può essere comparso altro, e non sarebbe coperto.
+                    val dopo = try { schermata(vivo) } catch (e: Throwable) { foto.delete(); throw e }
+                    if (dopo.letti.map { it.impronta to it.valore } != letta.letti.map { it.impronta to it.valore }) { foto.delete(); return@sbloccata Risposta(Esito.CAMBIATO, "La schermata si muove: l'immagine l'ho buttata") }
+                    Risposta(Esito.FATTO, foto = foto)
+                }
+            }
+        }
+
+        private suspend fun gesto(elemento: Elemento?, gesto: Gesto, sul: SulGesto = SulGesto(), si: Richiesta? = null): Risposta {
             // Un elemento di una lettura vecchia non dice più qual è.
             val cercato = elemento?.let { e -> ultima?.letti?.getOrNull(e.numero - 1)?.takeIf { it.elemento == e } }
             if (elemento != null && cercato == null) return Risposta(if (chiuso || frase != null) Esito.FERMATO else Esito.NON_TROVATO, "La schermata va riletta")
