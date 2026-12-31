@@ -23,7 +23,7 @@
   const SOLO_NUMERI = /^[\d\s+\-*/%()]*$/;
 
   // `dash`: /bin/sh di Debian e Ubuntu, che di bash non conosce `$'…'`, `[[`, `&>`, `<<<`, `<(…)`.
-  // `zsh`: dopo il nome di una variabile `:h` ne cambia il valore e `[…]` calcola.
+  // `zsh`: dopo il nome di una variabile `:h` ne cambia il valore e `[…]` calcola; `>&2-` scrive nel file `2-`.
   class Lettore {
     constructor(testo, { dash = false, zsh = false, prof = 0 } = {}) {
       if (prof > PROF_MAX) no();
