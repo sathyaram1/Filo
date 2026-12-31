@@ -270,7 +270,7 @@ test('una chat ripresa dall\'archivio ricorda cosa ha letto: lo stile chiede anc
 
     const dash = await openTab(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(id)}`);
     await expect(dash.locator('.dash-bubble').filter({ hasText: 'in maiuscolo' })).toBeVisible({ timeout: 10000 });
-    await modelloFinto(app, [SALVA, { text: 'Fatto.' }]);
+    await modelloFinto(app, [STILE, { text: 'Fatto.' }]);
     await chiedi(dash, 'ricordatelo');
     expect(await chiedeLoStile(dash, app), 'la chat ripresa ha letto un documento: a Normale la lezione chiede').toEqual({ popup: true, salvata: false });
     expect(await confirmText(dash)).toContain('ho letto un documento dal tuo disco');
@@ -289,7 +289,7 @@ test('una chat ripresa dall\'archivio ricorda cosa ha letto: lo stile chiede anc
     });
     const dash2 = await openTab(`filo://dashboard/dashboard.html?chat=${encodeURIComponent(vecchia)}`);
     await expect(dash2.locator('.dash-bubble').filter({ hasText: 'domani sole' })).toBeVisible({ timeout: 10000 });
-    await modelloFinto(app, [SALVA, { text: 'Fatto.' }]);
+    await modelloFinto(app, [STILE, { text: 'Fatto.' }]);
     await chiedi(dash2, 'ricordatelo');
     expect(await chiedeLoStile(dash2, app), 'la chat di ieri aveva letto una ricerca: la lezione chiede').toEqual({ popup: true, salvata: false });
     expect(await confirmText(dash2)).toContain('ho fatto una ricerca sul web');
@@ -352,7 +352,7 @@ test('la risposta di un\'altra chat nata da una pagina fa chiedere la lezione ne
   try {
     const page = await home(app);
     await rispostaDiUnAltraChat(app, 5);
-    await modelloFinto(app, [SALVA, { text: 'Fatto.' }]);
+    await modelloFinto(app, [STILE, { text: 'Fatto.' }]);
     await chiedi(page, 'ricordatelo');
     expect(await chiedeLoStile(page, app), 'il testo di una pagina ripetuto da un\'altra chat: a Normale la lezione chiede').toEqual({ popup: true, salvata: false });
     expect(await confirmText(page)).toContain('Te lo chiedo perché in questo compito ho riletto risposte di altre conversazioni nate da testo scritto da altri.');
@@ -368,7 +368,7 @@ test('la risposta di un\'altra chat nata dalle sole parole dell\'utente non spor
   try {
     const page = await home(app);
     await rispostaDiUnAltraChat(app, 1);
-    await modelloFinto(app, [SALVA, { text: 'Fatto.' }]);
+    await modelloFinto(app, [STILE, { text: 'Fatto.' }]);
     await chiedi(page, 'ricordatelo');
     // Senza guardiano anche a compito pulito un salvataggio che dura chiede un OK (tabella del 30/09): il riquadro però
     // non nomina nessuna lettura, perché la risposta dell'altra chat è dell'utente.
