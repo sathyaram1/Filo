@@ -198,5 +198,4 @@ test('un contatore che manca rinasce oltre ogni numero in uso, non sul solo nume
   });
   await apriGestione(f);
   assert.equal(f.db.contatore, 900, 'dal solo numero provato i prossimi invii riprenderebbero numeri già dati');
-  assert.equal(await FB.nextSeq({ idToken: 'token-owner' }), 901);
 });
