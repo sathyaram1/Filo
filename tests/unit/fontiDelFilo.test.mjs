@@ -2,7 +2,7 @@
 // valgono quello che avevano letto anche dopo un riavvio, e le parole scritte nell'Aiuto sopra un sito sono testo da
 // fuori. Niente Electron: il filo scrive in una cartella temporanea, gli esiti in memoria restano vuoti.
 
-import { test, after } from 'node:test';
+import { test, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
