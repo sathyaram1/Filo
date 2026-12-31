@@ -798,7 +798,7 @@
     PULISCI_TAB: 'Riordino non riuscito', CANCELLA_ARCHIVIO: 'Archivio non svuotato',
     CHIUDI_SCHEDE: 'Nessuna scheda chiusa',
     POSTA_MEMORIA: 'Memoria della posta non letta', POSTA_VECCHIE: 'Mail più vecchie non lette',
-    POSTA_ELENCO: 'Posta non letta',POSTA_CERCA: 'Ricerca nella posta non riuscita', POSTA_LEGGI: 'Mail non letta',
+    POSTA_ELENCO: 'Posta non letta', POSTA_CERCA: 'Ricerca nella posta non riuscita', POSTA_LEGGI: 'Mail non letta',
     POSTA_BOZZA: 'Bozza non preparata', SEGNA_FIDATO: 'Non segnato', TOGLI_FIDATO: 'Non tolto', ELENCA_FIDATI: 'Elenco non letto',
   };
   // Gli indirizzi entrati fra i fidati leggendo gli Inviati (#534).
