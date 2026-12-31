@@ -187,7 +187,8 @@ function annuncia() {
 
 async function esegui(voce) {
   try {
-    if (!(await siPuo())) throw Copia.fermo('la lettura è spenta', 1);
+    // Spenta a metà del giro: le mail in fila si lasciano, e niente contatore fermo.
+    if (!(await siPuo())) { setImmediate(spegni); throw Copia.fermo('la lettura è spenta', 1); }
     let conv = testi.get(voce.id);
     if (!conv) {
       // Gli errori della copia sono già frasi per l'utente.
