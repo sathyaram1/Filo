@@ -125,16 +125,34 @@ class Regole internal constructor(json: JSONObject, private val copertura: Coper
     /** «OK», «Sì», «Conferma»: da soli non dicono cosa fanno. */
     fun assenso(nome: String?): Boolean = nome != null && parole(nome).trim() in assensi
 
-    /** «Avvia», «Salva»: comincia o cambia qualcosa che resta. In una frase lunga è un contenuto, non un comando. */
-    fun impegna(nome: String?): Boolean = nome != null && parole(nome).let { p -> p in impegni && p.trim().split(' ').size <= COMANDO }
+    /**
+     * «Avvia», «Salva»: comincia o cambia qualcosa che resta. In una frase lunga è un contenuto, non un comando, e in «15 set» o
+     * «Applica filtri» la parola è un'altra cosa.
+     */
+    fun impegna(nome: String?): Boolean = nome != null && parole(nome).let { p ->
+        val quante = p.trim().split(' ').size
+        p in impegni && quante <= COMANDO && !(quante > 1 && (spostano.intera(nome) || spostano.misura(nome)))
+    }
 
     /** «Mappa», «Cerca», «12 marzo»: di sicuro guarda o si sposta. L'elenco di ciò che impegna non finirebbe mai. */
     fun siSposta(nome: String?): Boolean {
         val p = parole(nome ?: return false)
-        val una = p.trim().split(' ')
-        if (p.trim() in siSposta || una.all { it in misure || it.all(Char::isDigit) }) return true
-        return guarda.comincia(p, emptySet()) && nome.none { it in "&+" } && una.none { it in INSIEME }
+        if (Lettura.IMPORTO.containsMatchIn(nome)) return false
+        if (p.trim() in siSposta || spostano.intera(nome) || spostano.misura(nome) || spostano.guarda(nome) || spostano.toglieFiltri(nome)) return true
+        return guarda.comincia(p, emptySet()) && nome.none { it in "&+" } && p.trim().split(' ').none { it in INSIEME }
     }
+
+    /** «Solo andata»: dice dove porta, senza essere una quantità, «tutti» o un verbo. */
+    fun eUnPosto(nome: String?): Boolean = nome != null && spostano.intera(nome)
+
+    /** «Avanti», «Scegli data»: passa solo dove non sta per succedere niente. */
+    fun avanti(nome: String?): Boolean = nome != null && spostano.avanti(nome)
+
+    /** «8:00», «No», «Stasera»: sotto un messaggio può essere una risposta pronta, che toccata parte. */
+    fun risponde(nome: String?): Boolean = nome != null && (spostano.misura(nome) || risposte.comincia(parole(nome), emptySet()))
+
+    /** «8:00» non ha lettere, ma è un nome. */
+    fun eUnOra(nome: String?): Boolean = nome != null && ORA.matches(nome.trim())
 
     fun prosegue(nome: String?): Boolean = nome != null && parole(nome).trim() in prosegue
     fun staPer(testo: String?): Boolean = testo != null && parole(testo) in staPer
