@@ -54,7 +54,7 @@
       const list = Array.isArray(entries) ? entries : [];
       if (!list.length) { setLogView('empty'); mgLogList.innerHTML = ''; return; }
       mgLogList.innerHTML = list.map((e) => {
-        const role = roleLabel(e && e.role);
+        const role = roleLabel(window.SN_FEEDBACK_STATS.mestiereDi(e));
         // Il server scrive già «#500», le righe vecchie il numero nudo: un cancelletto solo in ogni caso (#512).
         const n = String((e && e.num) || '').trim().replace(/^#+/, '');
         const num  = n ? ` · #${esc(n)}` : '';
