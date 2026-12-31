@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const SHARED = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared');
 require(resolve(SHARED, 'feedbackTransitions.js'));
-require(resolve(SHARED, 'consegna.js'));
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 
 // Fino al 2026-09-16 lo script ragionava con un default scritto nel codice mentre l'owner in dashboard aveva altri
