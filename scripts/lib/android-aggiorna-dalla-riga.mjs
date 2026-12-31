@@ -76,8 +76,11 @@ export async function aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione,
 
     const dopo = installata();
     if (dopo.utente !== prima.utente || dopo.nata !== prima.nata || shell(`cat ${dati}/prova-aggiornamento.txt`) !== 'dati di prima') throw new Error('aggiornando dalla riga i dati si perdono');
-    await finche(() => davanti().includes(`${pacchetto}/`), 'dopo l\'aggiornamento Filo non torna a essere la casa');
+    // La nota la scrive la versione nuova appena parte: da qui Android ha finito di installare.
     await finche(() => adb(['shell', `cat ${dati}/databases/filo.db* | grep -aqF 'Ora hai Filo ${nome}'`]).ok, 'nel filo non c\'è scritto cosa è cambiato');
+    // Mentre installa, Android non può aprire Filo e mette davanti l'altra casa; a Filo non lascia tornare da sola (#4466).
+    shell('input keyevent KEYCODE_HOME');
+    await finche(() => davanti().includes(`${pacchetto}/`), 'dopo l\'aggiornamento il tasto casa non porta a Filo');
     log(`✓ dalla riga la ${prima.versione} diventa la ${versione} con la conferma di Android, e Filo torna casa coi suoi dati`);
   } finally {
     shell(`rm -f ${ARRIVO}`);

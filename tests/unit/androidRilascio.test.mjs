@@ -206,12 +206,12 @@ describe('la release Android', () => {
  * `davanti`: cosa si vede quando Filo ha una versione pronta, dalla riga alla conferma. `letture`: cosa dice la rete
  * a ogni lettura dopo che la si è spenta (1 accesa, 0 spenta), poi resta spenta; `posti`: quante volte Filo, aperto con la rete, ne ha chiesto uno vero.
  */
-function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false, letture = '1' } = {}) {
+function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false, accettaTutto = false, senzaConferma = false, senzaNota = false, ruoloPerso = false, letture = '1' } = {}) {
   let app = null; let tolta = null; let utente = 10000; let pronta = null; let davanti = 'casa';
   let accesa = true; let restano = letture; let posti = 0;
   const chiede = () => { if (app && (accesa || restano.includes('1'))) posti += 1; };
-  const VISTE = { casa: ['Telefono', ''], riga: ['Filo nuovo pronto · Installa', ''], conferma: ['Aggiorna', 'android:id/button1'] };
-  const aggiorna = () => { app = { ...app, ...pronta, aggiornata: true }; pronta = null; davanti = 'casa'; };
+  const VISTE = { casa: ['Telefono', ''], altraCasa: ['Gmail', ''], riga: ['Filo nuovo pronto · Installa', ''], conferma: ['Aggiorna', 'android:id/button1'] };
+  const aggiorna = () => { app = { ...app, ...pronta, aggiornata: true }; pronta = null; davanti = 'altraCasa'; };
   const ok = (uscita = '') => ({ ok: true, uscita });
   const no = (uscita) => ({ ok: false, uscita });
   const adb = (args) => {
@@ -234,7 +234,8 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
     if (c.startsWith('mkdir')) { app.dati = 'dati di prima'; davanti = 'riga'; return ok(); }
     if (c.includes('uiautomator')) return ok(`<hierarchy><node text="${VISTE[davanti][0]}" resource-id="${VISTE[davanti][1]}" bounds="[0,10][100,30]" /></hierarchy>`);
     if (c === 'input tap 50 20') { if (davanti === 'conferma' || senzaConferma) aggiorna(); else davanti = 'conferma'; return ok(); }
-    if (c.includes('grep -i resumedactivity')) return ok(davanti === 'conferma' ? 'com.google.android.packageinstaller/.Conferma' : 'red.filo.app/.CasaDelTelefono');
+    if (c.endsWith('KEYCODE_HOME')) { if (davanti === 'altraCasa' && !ruoloPerso) davanti = 'casa'; return ok(); }
+    if (c.includes('grep -i resumedactivity')) return ok({ conferma: 'com.google.android.packageinstaller/.Conferma', altraCasa: 'com.google.android.apps.nexuslauncher/.NexusLauncherActivity' }[davanti] || 'red.filo.app/.CasaDelTelefono');
     if (c.includes('Ora hai Filo 0.0.7')) return app.aggiornata && !senzaNota ? ok() : no('');
     if (c.includes('svc wifi disable')) { accesa = false; return ok(); }
     if (c.includes('svc wifi enable')) { accesa = true; chiede(); return ok(); }
@@ -279,7 +280,8 @@ describe('la prova d\'aggiornamento', () => {
     await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, versione: 6 } })), /doveva essere la 7/);
   });
 
-  test('dalla riga: rossa se si aggiorna senza conferma, se nel filo non resta scritto, o se la nuova non sa più aggiornarsi', async () => {
+  test('dalla riga: rossa se si aggiorna senza conferma, se nel filo non resta scritto, se il tasto casa non porta più a Filo, o se la nuova non sa più aggiornarsi', async () => {
+    await assert.rejects(provaSu(telefono(FILE, { ruoloPerso: true })), /il tasto casa non porta a Filo/);
     await assert.rejects(provaSu(telefono(FILE, { senzaConferma: true })), /la conferma di Android non si apre|senza la conferma/);
     await assert.rejects(provaSu(telefono(FILE, { senzaNota: true })), /nel filo non c'è scritto/);
     await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, vecchia: true } })), /non sa aggiornarsi/);

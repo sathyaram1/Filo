@@ -8,7 +8,7 @@ A installazione finita puoi spegnere di nuovo il permesso del browser: Impostazi
 
 ### Aggiornare
 
-Filo si aggiorna da sé: quando una versione nuova è pronta lo scrive sopra le quattro app, e basta toccare «Installa». La prima volta Android chiede di permettere a Filo di installare app.
+Filo si aggiorna da sé: quando una versione nuova è pronta lo scrive sopra le quattro app, e basta toccare «Installa». La prima volta Android chiede di permettere a Filo di installare app. Se alla fine vedi la casa di prima, premi il tasto casa: torna Filo.
 
 Da questa pagina: installa il file nuovo sopra quello vecchio, con gli stessi passi. I dati restano. **Non disinstallare Filo per aggiornarlo**: disinstallando si perdono i dati.
 

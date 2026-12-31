@@ -34,7 +34,7 @@ const val PERCHE_IL_PERMESSO =
     "Android chiederà se Filo può installare app. Serve perché Filo non arriva dal Play Store. Accendi l'interruttore accanto a Filo e torna indietro"
 
 internal fun percheInstallare(scheda: Scheda) = "Filo ${scheda.nome}, ${scheda.peso}. ${scheda.novita.ifBlank { Aggiornamenti.NON_SO }.removeSuffix(".")}.\n\n" +
-    "È scaricata e controllata: ha la stessa firma del Filo che hai. La casa sparisce per qualche secondo, i tuoi dati restano."
+    "È scaricata e controllata: ha la stessa firma del Filo che hai. La casa sparisce per qualche secondo: se al suo posto vedi quella di prima, premi il tasto casa. I tuoi dati restano."
 
 /** «Filo nuovo pronto · Installa»: quando si dice, e cosa succede toccandola. La stessa strada la fa la pagina di Filo. */
 @OptIn(ExperimentalCoroutinesApi::class)
