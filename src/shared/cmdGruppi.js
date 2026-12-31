@@ -1,5 +1,5 @@
-// Parte di cmdClassify.js (#2493): gruppi, sottoespressioni e `if` di PowerShell (#516), variabili, cicli e righe (#1314),
-// le letture di ogni shell, la riga piatta.
+// Parte di cmdClassify.js (#2493): PowerShell, cmd e la shell che non si sa. Gruppi, sottoespressioni e `if` (#516),
+// variabili, cicli e righe (#1314), la riga piatta. sh, bash e zsh stanno in cmdAlbero.js.
 // Si registra su SN_CMD_PARTI dopo le altre parti, da cui prende al caricamento; la compone cmdClassify.js, con le regole.
 (function (global) {
   'use strict';
