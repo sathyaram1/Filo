@@ -194,7 +194,8 @@ class DieciCompitiTest {
         assertEquals("25", app.parte)
         assertEquals(2, t.conferme.size)
         val richiesta = t.modello.richieste[2].messaggi.single().toString()
-        assertTrue(richiesta, "L'altra volta ci sei riuscito così: scrivi in «Minuti»; tocca «Avvia»" in richiesta)
+        // I nomi dei tasti li ha scritti l'app: al modello arrivano chiusi fra i segni di ciò che non è un ordine.
+        assertTrue(richiesta, Regex("così:\\n⟦INIZIO \\w+⟧\\nscrivi in «Minuti»; tocca «Avvia»\\n⟦FINE").containsMatchIn(richiesta))
         kotlinx.coroutines.runBlocking { t.filo.togli(t.filo.eventi.last { it.cosa is CosaNelFilo.Azione }.id) }
         t.avanti()
         assertTrue(t.compiti.ricordati.tutti().isEmpty())
