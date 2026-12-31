@@ -46,8 +46,8 @@
     return out;
   }
 
-  function senzaScarti(s, famiglia) {
-    const re = SCARTI[famiglia];
+  function senzaScarti(s, famiglia, c) {
+    const re = SCARTI[famiglia !== 'posix' ? famiglia : P.forseDash(c) ? 'dash' : 'bash'];
     if (!re || !s.includes('>')) return s;
     const r = fuoriDalleVirgolette(s, famiglia, (k) => { re.lastIndex = k; const m = re.exec(s); return m ? m[0].length : 0; });
     return r == null ? s : r;
