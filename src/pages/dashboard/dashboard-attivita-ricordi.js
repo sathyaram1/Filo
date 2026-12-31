@@ -279,7 +279,7 @@
     document.addEventListener('dragstart', (e) => {
       const r = rigaDi(e.target);
       if (!r || !e.dataTransfer || (r.a && r.a._output.stato)) return;
-      e.dataTransfer.setData('text/plain', r.fermati ? r.fermati.map((a) => a._output.url).join('\n') : r.a._output.imparato.text);
+      e.dataTransfer.setData('text/plain', r.fermati ? r.fermati.map((a) => [a._output.url, motivoDi(a)].filter(Boolean).join('\n')).join('\n') : r.a._output.imparato.text);
       e.dataTransfer.effectAllowed = 'copy';
     });
   }
