@@ -94,11 +94,12 @@
     return p;
   }
 
-  // siti: [{ url, nome, nomi: [], peso, visto }]. I più somiglianti, a parità il più usato.
+  // siti: quelli di `elenco`. I più somiglianti, a parità il più usato.
   function cerca(testo, siti, { quanti = 5 } = {}) {
     const t = String(testo == null ? '' : testo).trim();
     if (!t || t.length > 80) return [];
-    return (siti || []).map((s) => ({ s, p: punti(t, s) })).filter((x) => x.p > 0)
+    const chi = { q: attaccato(t), parole: paroleDi(t) };
+    return (siti || []).map((s) => ({ s, p: punti(chi, s) })).filter((x) => x.p > 0)
       .sort((a, b) => (b.p >= 3) - (a.p >= 3) || (b.s.visto === true) - (a.s.visto === true) || b.p - a.p || (b.s.peso || 0) - (a.s.peso || 0))
       .slice(0, quanti).map((x) => x.s);
   }
