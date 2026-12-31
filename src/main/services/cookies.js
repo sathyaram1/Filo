@@ -215,6 +215,7 @@ function ensureHeaderHook(ses) {
       if (s && s.enabled && !senzaGpc(details.url) && !senzaGpc(urlDelFrame(details))) headers['Sec-GPC'] = '1';
       Yt.provenienza(details, headers);
       if (intestazioniFn) { try { intestazioniFn(details, headers); } catch (_) {} }
+      try { require('./primoClicDelFile').partita(ses, details, headers); } catch (_) {}
       callback({ requestHeaders: headers });
     });
   }
