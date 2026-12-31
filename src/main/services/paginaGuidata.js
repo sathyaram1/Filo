@@ -297,22 +297,21 @@ function paginaGuidata() {
     corpo: /(corpo del messaggio|message body|^corpo$|^messaggio$|^body$)/,
   };
   const emailIn = (s) => (String(s == null ? '' : s).match(EMAIL) || []).map((x) => x.toLowerCase());
-  function indirizziIn(radice, max = 50) {
-    const out = [];
-    const add = (v) => { for (const e of emailIn(v)) if (out.length < max && !out.includes(e)) out.push(e); };
-    const els = [radice, ...radice.querySelectorAll('[email],[data-hovercard-id],[data-email],[title],[aria-label],a[href^="mailto:"]')];
-    for (const el of els) {
-      if (out.length >= max) break;
-      for (const k of ['email', 'data-hovercard-id', 'data-email', 'title', 'aria-label', 'href']) {
-        const v = el.getAttribute && el.getAttribute(k);
-        if (v) add(k === 'href' ? v.replace(/^mailto:/i, '') : v);
-      }
-    }
-    add(testoDi(radice, 6000).testo);
-    return out;
+  // Solo l'attributo che scrive Gmail: nomi mostrati, titoli e testo li sceglie chi manda la mail.
+  function indirizziIn(radice) {
+    return [...new Set([...radice.querySelectorAll('[email]')].flatMap((el) => emailIn(el.getAttribute('email'))))];
   }
   function conNome(re, radice, lista = null) {
     return (lista || interattivi()).filter((el) => (!radice || radice.contains(el)) && re.test(norm(nomeDi(el))));
+  }
+  // Il corpo di una mail può imitare ogni nome. Un comando di Gmail non è mai un link né manda un modulo: scartati
+  // quelli, un clic su un'imitazione non fa niente.
+  const comando = (el) => !el.form && !el.closest('a,label') && !el.isContentEditable;
+  const nellaPosta = (el) => !!el.closest('[role=main],[role=dialog]');
+  function restaQui(el) {
+    const a = el.closest('a[href]');
+    if (!a) return true;
+    try { return new URL(a.href).origin === location.origin; } catch (_) { return false; }
   }
   function principale() {
     return [...document.querySelectorAll('[role=main]')].find(inVista) || document.querySelector('[role=main]') || document.body;
