@@ -51,7 +51,7 @@ internal class UsaApp(private val compiti: () -> Compiti) : Azione {
             CONTINUA -> return c.rispondi(parole, compito, puliti)?.let { EsitoAzione.NonRiuscita(it) } ?: EsitoAzione.Fatta("Vado avanti")
             RIFAI -> {
                 val tutti = c.ricordati.tutti()
-                val r = tutti.lastOrNull { app.isEmpty() || normalizza(it.nome) == normalizza(app) } ?: return EsitoAzione.NonRiuscita(if (tutti.isEmpty()) "Non ho ancora fatto niente da rifare" else "In $app non ho fatto niente da rifare")
+                val r = tutti.lastOrNull { app.isEmpty() || nominaApp(app, it.nome) } ?: return EsitoAzione.NonRiuscita(if (tutti.isEmpty()) "Non ho ancora fatto niente da rifare" else "In $app non ho fatto niente da rifare")
                 return parte(c, c.daRifare(r, parole, compito, puliti))
             }
         }
