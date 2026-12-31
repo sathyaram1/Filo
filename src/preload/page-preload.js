@@ -1420,7 +1420,11 @@ if (!IS_SUBFRAME) {
     vediCampiDelicati();
     testoDaRimettere();
   });
-  try { require('./puntatore-nel-riquadro.js')({ invia: (m) => { filoMessage(m).catch(() => {}); }, sveglio: () => contentScriptsStarted }); } catch (e) { console.error('[Filo CS] puntatore nel riquadro', e); }
+  // #2556 — una combinazione di tasti deve trovare il riquadro sotto il puntatore anche se nessuno ci ha ancora cliccato.
+  try {
+    require(path.join(CONTENT_DIR, 'puntatoreQui.js'));
+    globalThis.SN_PUNTATORE_QUI.segui((dentro) => { filoMessage({ type: 'combinazioni_stato', puntatore: dentro }).catch(() => {}); });
+  } catch (e) { console.error('[Filo CS] puntatore nel riquadro', e); }
   // Un clic, un tasto premuto o il fuoco su un campo dentro il riquadro dicono
   // "sto usando questa cosa": da lì in poi il riquadro deve rispondere come il
   // resto della pagina. Il tasto destro ha il suo cammino (il bridge qui sopra),
