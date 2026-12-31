@@ -479,7 +479,7 @@ if (isMain) {
   const canale = fileURLToPath(import.meta.url);
   const io = resolve(canale).split('\\').join('/');
   const usage = () => {
-    console.error(`Uso: node "${io}" <probe|ticket|work|immagine|heartbeat|veglia|aspetta|release|deliver|operazione|segnala|rapporto|spesa|sporca|git-server|ramo-server|compare|domanda|risposta> <segreto> [...]`);
+    console.error(`Uso: node "${io}" <probe|ticket|work|immagine|heartbeat|veglia|aspetta|release|deliver|operazione|segnala|rapporto|spesa|sporca|git-server|ramo-server|compare|domanda|risposta|chiusura> <segreto> [...]`);
     process.exit(1);
   };
 
