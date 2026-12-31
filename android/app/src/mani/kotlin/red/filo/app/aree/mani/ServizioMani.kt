@@ -42,7 +42,7 @@ class ServizioMani : AccessibilityService() {
             // Esplorare la striscia col dito non è toccare lo schermo: lo si sa un attimo dopo.
             delay(ESPLORA)
             val suFilo = striscia?.appenaEsplorata == true || runCatching { findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY)?.packageName == packageName }.getOrDefault(false)
-            if (!suFilo) Mani.collegato.value?.pausa(Interruzione.TOCCO.frase)
+            if (!suFilo) Mani.collegato.value?.succede(Interruzione.TOCCO)
         }
     }
 
