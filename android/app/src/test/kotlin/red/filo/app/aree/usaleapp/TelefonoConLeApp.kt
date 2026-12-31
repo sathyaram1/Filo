@@ -143,7 +143,14 @@ internal class TelefonoConLeApp(private vararg val app: AppInventata, battute: L
             esito = azione.esegui(o)
         }
         if (avanti) avanti() else tempo.advanceTimeBy(100)
-        return esito!!
+        return finche { esito }
+    }
+
+    /** L'archivio risponde coi suoi tempi, che l'orologio delle prove non comanda. */
+    private fun finche(esito: () -> EsitoAzione?): EsitoAzione {
+        repeat(200) { if (esito() == null) { Thread.sleep(10); avanti(1) } }
+        avanti()
+        return esito()!!
     }
 
     private val azione: Azione get() = servizi.aree.azioni.single { it.nome == UsaApp.NOME }
