@@ -218,6 +218,12 @@
       doesNot: 'Lasciata sulla pagina fuori da un campo, o fuori dalla finestra, torna al suo posto: non apre una finestra nuova.',
     },
     {
+      id: 'scrivi-nella-fila', title: 'Scrivi accanto al «+» e apri', category: 'navigation',
+      desc: 'Col puntatore sul «+» o nello spazio vuoto alla sua destra basta scrivere: il testo compare lì e Invio apre una scheda nuova. Accanto al testo si vede dove porterà. Il nome di un sito che usi o molto noto si riconosce dalle prime lettere e anche scritto male («cla», «youtueb»), un indirizzo si apre com’è, tutto il resto va a Filo nella chat. Freccia giù mostra le alternative (la scheda già aperta, altri siti, la ricerca, la chat); freccia su, nello spazio vuoto, riporta l’ultimo testo. Un testo lasciato a metà resta lì.',
+      invoke: 'Porta il mouse sul «+» o a destra del «+» e scrivi, poi Invio. Esc svuota, Ctrl+Z (Cmd+Z su Mac) riporta il testo. In Preferenze → Impostazioni avanzate → «Scrivere accanto al «+»» scegli se basta il puntatore, se serve un clic, o lo spegni; lo stesso chiedendolo a Filo.',
+      doesNot: 'Se stavi già scrivendo in un campo, o il cursore è in una password, le lettere restano alla pagina: lì serve un clic nello spazio. Non contatta il sito prima di Invio.',
+    },
+    {
       id: 'link-su-scheda', title: 'Trascina un collegamento su una scheda', category: 'navigation',
       desc: 'Un collegamento trascinato da una pagina, come la miniatura di un video, e lasciato al centro di una scheda apre la pagina in quella scheda e la porta davanti. Lasciato sul bordo fra due schede, dopo l’ultima, sul + o sulla parte vuota della fila, apre una scheda nuova in quel punto. Mentre lo porti, la scheda che lo riceverebbe si colora, o un segno sottile mostra dove nascerà quella nuova. A schermo intero le schede scendono quando porti il collegamento contro il bordo alto.',
       invoke: 'Trascina un collegamento o la miniatura di un video sulla fila delle schede.',
