@@ -14,7 +14,6 @@ import { avviaConfigRoutinesFinto } from '../helpers/server-finto.mjs';
 import {
   checkoutDelRamo, confrontaServer, soloFusioniPulite, statoRamoServer, testoServerMossoDallAvvio,
 } from '../../scripts/lib/ramo-server.mjs';
-import { perimetroNote } from '../../scripts/lib/verifier-scope.mjs';
 import { sessione } from '../../scripts/owner-feedback.mjs';
 import { PULITO } from '../helpers/bigliettoFinto.mjs';
 import { faiLaLettura } from '../helpers/letturaDiff.mjs';
