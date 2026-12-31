@@ -8,10 +8,12 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import red.filo.app.comune.contratti.Allegato
 import red.filo.app.comune.contratti.LimitiDelModello
+import red.filo.app.comune.contratti.QUADRETTO
 import red.filo.app.comune.contratti.StatoArgomento
 import red.filo.app.comune.contratti.Token
 import red.filo.app.comune.contratti.inFrase
 import red.filo.app.comune.contratti.tokenDi
+import red.filo.app.comune.contratti.tokenDiFoto
 
 // Quanto pesa ogni argomento per il modello, cosa ci sta e cosa si dice. Solo conti: chi li fa vedere è ArgomentiVeri.
 
