@@ -191,9 +191,8 @@ export function motivoAllegatiMancanti(falliti) {
 /**
  * Deposita il feedback. Ritorna { ok, id, seq } oppure { ok:false, ... }.
  *
- * `seq` è il numero leggibile (#N): è best-effort già nell'app (se la query di
- * numerazione non risponde il feedback parte lo stesso, senza numero), quindi
- * qui può tornare null senza che sia un errore.
+ * `seq`, il numero leggibile (#N), qui è null: lo dà il server dopo la nascita
+ * (#4489), e `main` lo legge con `nascita.leggi`.
  */
 export async function apri({ titolo, testo, url = '', priorita = null, allegati = [], dryRun = false, idToken = '', locale = true, sicurezza = false, biglietto = null, attese = [] } = {}) {
   const name = String(titolo || '').trim();
