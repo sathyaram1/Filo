@@ -148,6 +148,8 @@ async function delComando(action, base, shell, { appunti = async () => await req
   const locale = L.azioneLocale(action, perimetro);
   const negliAppunti = async () => { try { return String((await appunti()) || ''); } catch (_) { return ''; } };
   const allegati = [];
+  // Segnato e mai fatto: quello che Filo ci scrive adesso non viene da lì.
+  if (locale && derivati.has(locale.file) && !natoDa(locale.file, derivati.get(locale.file).quando)) derivati.delete(locale.file);
   for (const comando of L.comandoDi(action)) {
     const n = L.nominati(comando, perimetro, { scritti: scritti.size > 0 });
     if (!locale) allegati.push(...await allegatiDi(n, perimetro, negliAppunti));
