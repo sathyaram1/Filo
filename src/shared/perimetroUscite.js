@@ -26,7 +26,7 @@
   const DEL_MOTORE = Object.freeze([DICHIARA, 'ONBOARDING']);
   // Leggono senza stare fra le letture che il giro lancia insieme (SN_ACTION_LEVELS.LETTURE): guardare una pagina e la
   // posta, che muovono la scheda.
-  const INGRESSI_IN_PIU = Object.freeze(['ELEMENTI_PAGINA', 'POSTA_ELENCO', 'POSTA_CERCA', 'POSTA_LEGGI']);
+  const INGRESSI_IN_PIU = Object.freeze(['ELEMENTI_PAGINA', 'POSTA_ELENCO', 'POSTA_CERCA', 'POSTA_LEGGI', 'POSTA_MEMORIA']);
 
   const tipoDi = (a) => String((a && typeof a === 'object' ? a.type : a) || '').trim().toUpperCase();
 
