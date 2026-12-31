@@ -145,7 +145,7 @@
   }
 
   async function copia(nomi) {
-    const r = await manda(MSG.CONTENUTO_COPIA, { nomi });
+    const r = await chiedi(MSG.CONTENUTO_COPIA, { nomi });
     if (serve(r)) { password(r.motivo === 'password_sbagliata', () => copia(nomi)); return; }
     if (!r.ok) { errore(r); return; }
     const d = differenze(r);
