@@ -108,12 +108,14 @@
 
   // Un banner fatto dal sito, con classi generate (#2800): una barra ferma sullo schermo, corta, che parla di cookie.
   // Si ferma al primo contenitore fisso: quello che c'è fuori è un'altra cosa.
+  // Di un pulsante nascosto la forma non si può chiedere: bastano le parole, tanto lo si sorveglia e basta.
   function consentByShape(el) {
+    const shape = rendered(el);
     let n = el.parentElement;
     for (let i = 0; i < LEVELS && n && n !== document.body; i++, n = n.parentElement) {
-      if (!pinned(n)) continue;
+      if (shape && !pinned(n)) continue;
       if (saysCookies(n, el)) return true;
-      if (getComputedStyle(n).position === 'fixed') return false;
+      if (shape && getComputedStyle(n).position === 'fixed') return false;
     }
     return false;
   }
