@@ -754,13 +754,12 @@ test('dopo una ricerca, l\'indirizzo scritto a memoria, anche richiesto di nuovo
     { strumenti: [{ nome: 'CERCA_WEB', args: { query: 'novità modelli' } }] },
     { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] },
     { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] },
-    { finale: { cerca: '(x)', testo: 'ATTESA.' } },
   ]);
   await chiedi(page, 'quali modelli sono usciti e quanto costa gemini 2.5 pro?');
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'ATTESA.' })).toBeVisible({ timeout: 20_000 });
+  await expect.poll(async () => (await chiamate(app)).length, { timeout: 20_000 }).toBe(3);
   const bottone = page.locator('.dash-bubble-actions .dash-action-btn-primary');
   await expect(bottone).toHaveCount(1);
-  expect(esitiDi((await chiamate(app))[3]).join('\n')).toContain('attesa');
+  expect(esitiDi((await chiamate(app))[2]).join('\n')).toContain('In attesa della conferma dell\'utente');
   expect(await app.evaluate(() => globalThis.__scaricati.length), 'niente parte prima del sì').toBe(0);
   // Leggere una pagina si disfa: un OK, non la parola da scrivere con «non è reversibile» (#553 giro 17).
   await bottone.click();
