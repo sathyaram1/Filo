@@ -41,7 +41,7 @@ internal class Portineria(private val servizi: Servizi, private val regole: Rego
     /** Quale delle due copie sia davanti, la personale o quella di lavoro, Android non lo dice: basta che una sia di lavoro. */
     private fun giudica(pacchetto: String, nome: String, lavoro: Boolean, scelte: Map<String, Scelta>) = regole.giudica(pacchetto, nome, servizi.contesto.packageName, lavoro, scelte, fisse)
 
-    /** Filo può essere la casa: allora il pacchetto è il suo. */
+    /** Quella delle impostazioni, che Android usa per un attimo all'avvio, dichiara una priorità negativa e non conta. */
     override fun casa(pacchetto: String) = pacchetto == servizi.contesto.packageName ||
         runCatching { pacchi.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0).any { it.activityInfo.packageName == pacchetto && it.priority >= 0 } }.getOrDefault(false)
 
