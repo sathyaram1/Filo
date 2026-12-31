@@ -86,9 +86,16 @@ test('#3783 un pulsante che Filo non riconosce chiede; ciò che agisce verso alt
 test('#3783 ciò che cambia solo la vista resta libero: scritte innocue, linguette, menu, date, pagine, lettore, link', () => {
   for (const s of ['Avanti', 'Indietro', 'Next', 'Weiter', 'Pagina successiva', 'Continua', 'Chiudi', 'Close', 'Chiudi il banner', 'Mostra tutti i risultati', 'Show more', 'Vedi dettagli',
     'Riproduci', 'Play video', 'Pausa', 'Disattiva audio', 'Schermo intero', '›', '×', '☰', 'Salta intro', 'Torna su', 'Vai alla pagina 3', 'Carica altri', 'Scarica PDF', 'Menu', 'Ordina per data',
-    'Mostra (12)', 'Anzeigen', 'Voir plus', 'Non ora']) {
+    'Mostra (12)', 'Anzeigen', 'Voir plus', 'Non ora',
+    // Filtrare e scegliere in un negozio o in una prenotazione, prima che parta qualcosa.
+    'Applica filtri', 'Azzera filtri', 'Cancella tutti i filtri', 'Clear filters', 'Remove filter', 'Filter zurücksetzen', 'Più recenti', 'Verifica disponibilità', '20:30', 'XL', '2 persone', 'Scegli la data',
+    'Choose Saturday, February 14th, 2027']) {
     assert.equal(A.classifica(bottone(s)).costo, 0, s);
+    // Un pulsante fatto col vecchio <input type="button"> ripete la scritta nel valore.
+    assert.equal(A.classifica({ ...bottone(s), tag: 'input', tipo: 'button', valore: s }).costo, 0, `<input> «${s}»`);
   }
+  for (const s of ['Rimuovi i filtri e gli ordini', 'Elimina filtro', 'Elimina selezione', 'Mostra interesse', 'Vendi 10', 'Set']) assert.ok(A.classifica(bottone(s)).costo > 0, s);
+  assert.equal(A.classifica(bottone('Applica filtri', { inviaModulo: true, modulo: { metodo: 'post', azione: '', campi: [] } })).genere, 'invio', 'un modulo che si manda resta un invio');
   for (const t of [bottone('Fatture', { ruolo: 'tab' }), bottone('Account', { espande: true }), bottone('Strumenti', { apreMenu: true }), { ...bottone('Novità'), tag: 'summary', espande: true },
     bottone('3', { vista: 'paginazione' }), bottone('lunedì 3 novembre 2026', { vista: 'calendario' }), bottone('HD', { vista: 'lettore' }), bottone('', { vista: 'lettore' }),
     link('Rechnungen', 'https://negozio.example/altro', { gestore: true }), link('Novità', 'https://negozio.example/#novita', { vista: 'ancora' }), link('Fatture', 'https://negozio.example/#/fatture'),
