@@ -30,6 +30,7 @@
   const Lettere = window.SN_PREF_LETTERE;
   const Lettore = window.SN_PREF_LETTORE;
   const LettoreAudio = window.SN_PREF_LETTORE_AUDIO;
+  const Posta = window.SN_PREF_POSTA;
   const Riflessione = window.SN_PREF_RIFLESSIONE;
   const Schede = window.SN_PREF_SCHEDE;
   const Scorciatoie = window.SN_PREF_SCORCIATOIE;
