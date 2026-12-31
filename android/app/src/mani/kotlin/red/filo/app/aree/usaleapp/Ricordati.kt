@@ -9,7 +9,6 @@ import red.filo.app.comune.Navigazione
 import red.filo.app.comune.Servizi
 import red.filo.app.comune.componenti.Icone
 import red.filo.app.comune.contratti.FonteDiRicerca
-import red.filo.app.comune.contratti.Icona
 import red.filo.app.comune.contratti.Menu
 import red.filo.app.comune.contratti.Mossa
 import red.filo.app.comune.contratti.RigaInPiu
