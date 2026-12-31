@@ -748,39 +748,14 @@
       let det = UNO;
       // Una riga di soli `&&` si ferma al primo `cd` che fallisce.
       const soloE = !/;|\|\||[\r\n]/.test(mascherato);
-      // I valori si raccolgono man mano: rifare l'elenco a ogni `$_` costava il quadrato dei comandi (#1994.1).
-      const valori = new Set();
-      let primo = true;
-      let ignoto = false;
-      let misure = 0;
       for (const tubo of seq) {
         if (tubo.length > 1) {
-          const misura = tubo.some((p) => usaUltimoArg(p, c)) ? nonSiSa : classificaTubo;
-          for (const cc of cands) det = peggiore(det, misura(tubo, cc));
-          // Quale pezzo di un tubo giri nella shell stessa dipende dalla shell: `$_` e un suo `cd` dopo non si sanno.
-          primo = false;
-          ignoto = true;
+          for (const cc of cands) det = peggiore(det, classificaTubo(tubo, cc));
           if (tubo.some(sposta) && cands.every((x) => x.cwd)) cands = [...cands, { ...c, cwd: null }];
           continue;
         }
         const part = tubo[0];
-        let forme = [part];
-        if (usaUltimoArg(part, c)) {
-          misure += valori.size;
-          if (primo || ignoto || valori.size > ULTIMI_MAX || misure > MISURE_MAX) {
-            for (const cc of cands) det = peggiore(det, nonSiSa(tubo, cc));
-            ignoto = true;
-            forme = [];
-          } else forme = [...valori].map((v) => part.replace(ULTIMO_ARG_RE, () => comeParola(v)));
-        }
-        for (const f of forme) {
-          for (const cc of cands) det = peggiore(det, classifyOneDet(f, cc));
-          primo = false;
-          if (ignoto || valori.size > ULTIMI_MAX) continue;
-          const u = ultimiArgomenti(f, c);
-          if (u) u.forEach((v) => valori.add(v));
-          else ignoto = true;
-        }
+        for (const cc of cands) det = peggiore(det, classifyOneDet(part, cc));
         if (!sposta(part)) continue;
         cands = dopoIlCd(part, cands, soloE);
         if (cands.length > 8) cands = [c, { ...c, cwd: null }];
