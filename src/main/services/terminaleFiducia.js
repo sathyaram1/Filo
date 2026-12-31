@@ -138,7 +138,7 @@ async function elenco() {
   return d.fidati.map((a) => (a.startsWith('file:') ? { autore: a, file: a.slice(5) } : { autore: a }));
 }
 async function togli(autore) {
-  const a = String(autore || '').toLowerCase();
+  const a = String(autore || '');
   const d = await leggi();
   const prima = d.fidati.length;
   d.fidati = d.fidati.filter((x) => x !== a);
