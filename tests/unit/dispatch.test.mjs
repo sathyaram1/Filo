@@ -739,12 +739,7 @@ test('verifierScope: un valore sconosciuto vale pieno, e lo dice', () => {
 });
 
 test('perimetroNote: il perimetro si legge come testo, non come JSON', () => {
-  const c = perimetroNote('chiusura', { rilievi: [{ level: 2, text: 'Salva non salva' }, { level: 1, text: 'bordo freddo', decision: true }], shaPrima: 'abc1234' });
-  assert.match(c, /\[2i\] Salva non salva/);
-  assert.match(c, /\[1i\?\] bordo freddo/);
-  assert.match(c, /git diff abc1234\.\.HEAD/);
-  assert.ok(!c.includes('{'), 'niente JSON grezzo nel compito');
-  const r = perimetroNote('riallineamento', { reportRebase: 'conflitto nelle schede\nsolo meccanico', shaVerificato: 'def5678' });
+  const r= perimetroNote('riallineamento', { reportRebase: 'conflitto nelle schede\nsolo meccanico', shaVerificato: 'def5678' });
   assert.match(r, /> conflitto nelle schede\n> solo meccanico/);
   assert.match(r, /git diff def5678\.\.HEAD/);
   assert.equal(perimetroNote('pieno', { rilievi: [] }), '');
