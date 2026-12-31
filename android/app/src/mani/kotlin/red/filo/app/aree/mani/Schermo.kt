@@ -22,7 +22,18 @@ class Grezzo(
     val fondo: Int = 0,
     val figli: List<Grezzo> = emptyList(),
     val nodo: Any? = null,
-)
+    val sinistra: Int = 0,
+    val destra: Int = 0,
+) {
+    val zona get() = Zona(sinistra, cima, destra, fondo)
+
+    /** Lo stesso albero, con quei testi nei campi. */
+    fun coi(testi: Map<Grezzo, String>): Grezzo =
+        Grezzo(classe, id, testi[this] ?: testo, descrizione, suggerimento, etichetta, segni, lungo, cima, fondo, figli.map { it.coi(testi) }, nodo, sinistra, destra)
+}
+
+/** Un pezzo di schermo, in pixel. */
+data class Zona(val sinistra: Int, val cima: Int, val destra: Int, val fondo: Int)
 
 /** Con cosa si riconosce un elemento da una lettura all'altra. [posto]: quale, fra [quanti] uguali in tutto. */
 internal data class Impronta(val ruolo: Ruolo, val classe: String?, val id: String?, val nome: String?, val acceso: Boolean?, val intorno: String?, val posto: Int = 0, val quanti: Int = 1) {
