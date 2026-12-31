@@ -127,7 +127,7 @@
   }
   // Un autore che non dice chi è (o che dipende da una variabile) è lo stesso per tutti gli sconosciuti: un sì dato a uno
   // varrebbe per ogni altro, quindi non si ricorda e non è mai fidato (#1908.2).
-  const IGNOTO = 'ignoto';
+  const IGNOTO = P.AUTORE_IGNOTO;
   const conVariabile = (a) => /[$`{}]|%[^%\s]+%/.test(a);
   // `file:` davanti a un percorso risolto è un file preciso anche con un `$` nel nome.
   const senzaNome = (a) => !a || a === IGNOTO || (!/^file:/.test(a) && conVariabile(a));
