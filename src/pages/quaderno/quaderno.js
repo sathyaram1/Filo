@@ -414,7 +414,7 @@
       finito = true;
       r.chiudi = null;
       const nuovo = campo.value.replace(/\s+/g, ' ').trim();
-      if (salva && nuovo !== r.it.testo) {
+      if (salva && (proposta ? nuovo : nuovo !== r.it.testo)) {
         const fonti = (Array.isArray(r.it.fonti) ? r.it.fonti : []).map((f) => f && f.id).filter(Boolean);
         const diario = r.it.tipo === 'diario';
         const res = diario ? await alDiario(r.it.id, 'correggi', { testo: nuovo })
