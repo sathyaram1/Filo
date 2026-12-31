@@ -228,7 +228,7 @@ internal class Compito(
             mostra(SottoIlMessaggio("Aspetto la tua risposta: scrivila nella barra" + if (scelte.isEmpty()) "" else ", o scegli", voci, chiede = false), SottoIlMessaggio(chiesta, voci))
             if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, chiesta)
             val risposta = try { withTimeoutOrNull(ATTESA) { arrivata.await() } } finally { domanda = null; libera = null }
-            lavora(adesso)
+            lavora(AVANTI)
             if (risposta != null) return risposta
             fermati("Aspettavo una tua risposta, e mi sono fermato")
         }
