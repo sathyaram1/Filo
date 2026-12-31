@@ -193,8 +193,8 @@ async function azioneClicca(action, ctx) {
     }
   }
   try { require('../segretiLetti').primaDiLeggere(s.wc); } catch (_) {}
-  const r = await Motore.clicca(s.wc, rif, { costoMax });
-  if (r.cambiata) return errore('la pagina è cambiata: quel clic adesso chiede la tua conferma. Rileggila con scheda(guarda) e riprova', { cambiata: true });
+  const r = await Motore.clicca(s.wc, rif, { costoMax, visto: improntaDaTenere(visto, ctx) });
+  if (r.cambiata) return errore(`${dettoCambiato(visto, r)}. Non ho cliccato: rileggila con scheda(guarda) e, se serve ancora, richiedi`, { cambiata: true });
   if (!r.ok) return fallito(r);
   if (r.giudizio && r.giudizio.genere === 'acquisto' && b) await ricordaVenditore(b.sito);
   return { executed: true, kept: true, output: { paginaAgita: true, ...r, cliccato: b ? b.etichetta : '', genere: r.giudizio ? r.giudizio.genere : '' } };
