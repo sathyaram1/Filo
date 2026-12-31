@@ -1099,8 +1099,7 @@ export function verdettoDelRamo(ramo, { radice = ROOT, cartellaServer } = {}) {
  * ramo; NON il diff, NON i file toccati, NON il report di chi ha lavorato.
  * PURA (testata): è il punto in cui l'isolamento o c'è o non c'è.
  */
-export function buildVerifierBrief({ request, branch, recipe, history, scope, perimetro, server = null, fidata = true }) {
-  const stretto = verifierScope(scope).scope === 'chiusura';
+export function buildVerifierBrief({ request, branch, recipe, history, server = null, fidata = true }) {
   const past = Array.isArray(history) && history.length
     ? ['', 'CRITICHE DEI GIRI PASSATI su questo stesso lavoro (dalla più vecchia): le porte già',
       'trovate vanno RI-PROVATE, non ri-scoperte come rilievi nuovi.',
