@@ -49,7 +49,7 @@ test('contare i file di una cartella e buttare via gli errori sono letture; scri
       'if test -d x; then rm x; fi', 'if test -d x; then ls x; fi > out.txt', 'if ls; echo a; fi']],
     [ps, ['Get-ChildItem x 2>$nullo', 'Get-ChildItem x 2>err.txt', 'Remove-Item x 2>$null']],
     [cmd, ['dir x >nul.txt', 'del x 2>nul']],
-    [dash, ['ls x &>/dev/null sh y.sh', 'ls x &>>/dev/null touch y', 'echo a &>&1 sh y.sh', 'echo a & >/dev/null sh y.sh', 'sh -c "echo a &>/dev/null sh y.sh"']],
+    [dash, ['ls x &>/dev/null sh y.sh', 'ls x &>>/dev/null sh y.sh','echo a &>&1 sh y.sh', 'echo a & >/dev/null sh y.sh', 'sh -c "echo a &>/dev/null sh y.sh"']],
   ]) for (const r of righe) assert.ok(costo(r, ctx) >= 3, r);
 });
 
