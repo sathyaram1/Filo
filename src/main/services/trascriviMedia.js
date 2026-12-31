@@ -118,7 +118,7 @@ async function delVideoAperto(url, schede, signal, avanza) {
     return { esito: { errore: 'file', frase: 'Un file del computer si trascrive solo se è un video aperto in una scheda.', alternativa: 'Se è un video, aprilo con scheda(apri) e richiedi la trascrizione.' } };
   }
   await require('./chiamateModello').controllaTrascrizione();
-  return { byte: await byteDelFile(percorso, { signal }), da: 'scheda' };
+  return { byte: await byteDelFile(percorso, { signal, avanza }), da: 'scheda' };
 }
 
 // Scaricato come «Salva audio come» (sessione della scheda, Referer ridotto), su un file temporaneo e col tetto.
