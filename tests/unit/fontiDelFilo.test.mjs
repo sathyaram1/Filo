@@ -141,8 +141,9 @@ async function colCalendario(fai) {
   try { await fai((giorni) => mock.timers.setTime(inizio + giorni * GIORNO)); } finally { mock.timers.reset(); Contesto.dimentica(null); }
 }
 
-for (const riavvio of [true, false]) {
-  test(`usato ogni giorno, tre giorni dopo l'ultima pagina letta Filo torna pulito e le lezioni automatiche ripartono${riavvio ? '' : ', anche a Filo mai chiuso'}`, async () => {
+for (const come of ['riaperto ogni giorno', 'mai chiuso']) {
+  const riavvio = come !== 'mai chiuso';
+  test(`Filo ${come}: tre giorni dopo l'ultima pagina letta torna pulito e le lezioni automatiche ripartono`, async () => {
     await colCalendario(async (al) => {
       assert.equal(await conversazione('g0', { legge: [PAGINA] }), 'contaminato', 'chi legge una pagina resta prudente');
       for (const g of [1, 2, 2.9]) {
