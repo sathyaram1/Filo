@@ -61,9 +61,9 @@
     const PUNTI_IN_FONDO = /[.,;:!?…]+$/;
     const conLaForma = (v) => v.split(/\s+/).some((w) => /[\p{L}\p{N}]/u.test(w) && !senzaForma(w));
     const dallaSegreta = (celle, tab) => Math.min(tab.colonne[0].i, celle.length - 1);
-    // Una frase: uno spazio dopo ogni virgola, salvo quella di un numero («alle 15,30, grazie»).
-    const frase = (celle) => celle.slice(1).some((c) => /^\s/.test(c.v))
-      && celle.slice(1).every((c, k) => /^\s/.test(c.v) || (/\d$/.test(celle[k].v) && /^\d/.test(c.v)));
+    // Una frase: uno spazio dopo ogni virgola, salvo quella di un numero («alle 15,30, grazie») o in fondo alla riga.
+    const frase = (celle) => celle.slice(1).some((c) => /^\s/.test(c.v)) && celle.slice(1).every((c, k) => /^\s/.test(c.v)
+      || (/\d$/.test(celle[k].v) && /^\d/.test(c.v)) || (k === celle.length - 2 && !c.v));
     // Cos'è la riga sotto, in ogni tabella: `riga` di valori, `altro` (un titolo, una nota, una frase) o `fine`. Nel
     // dubbio la tabella continua: chiusa per sbaglio, lascia uscire le password di tutte le righe dopo. La chiude solo
     // un'altra intestazione: dopo un'interruzione, o con la password in un'altra colonna («user,user» può essere una
