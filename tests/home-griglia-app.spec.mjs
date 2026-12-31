@@ -170,6 +170,15 @@ test('dalla disposizione di partenza si torna alla propria: subito con «Annulla
   await page.locator('#sendBtn').click();
   await expect.poll(casaMia, { timeout: 15_000 }).toEqual(serie);
   await expect(flash.getByText('Annulla')).toBeVisible();
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'c2', name: 'CARTA_HOME', arguments: '{"operazione":"annulla_ripristino"}' }] },
+    { text: 'Rimesse.' },
+  ]);
+  await page.locator('#input').fill('rimetti le mie carte');
+  await page.locator('#sendBtn').click();
+  await expect.poll(casaMia, { timeout: 15_000 }).toEqual(mia);
+  await flash.getByText('Annulla').click();
+  await expect.poll(casaMia).toEqual(serie);
 
   // Il giorno dopo.
   await page.reload();
