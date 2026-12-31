@@ -380,6 +380,23 @@
       percorsi.add(P.assolutoDi(k < 0 ? r : { radice: r.radice, segs: r.segs.slice(0, k) }, c));
       if (scritti && !sincrona && /[\\/]/.test(t) && sincronizzata(r, c, perimetro)) sincrona = true;
     };
+    // `@file`, `--opzione=file`, `campo=@file`, `-Tfile`.
+    const conLeForme = (t) => {
+      for (const f of new Set([t, t.replace(/^@/, ''), t.replace(/^[^=]*=@?/, ''), t.replace(/^-[A-Za-z]/, ''), t.replace(/^[^@]*@/, '')])) metti(f);
+    };
+    // Un comando o uno script fra virgolette («"$(cat 'f')"», «python -c "open('f')"») nomina i file come quello fuori. In
+    // una frase qualunque un punto o una tilde da soli non sono una cartella.
+    const codice = /\$\(|`/.test(s) || INTERPRETI.test(s);
+    const dentroLeVirgolette = (t, n = 0) => {
+      if (n > 4 || !/[\s"'`(),;]/.test(t)) return;
+      const trovate = P.argomenti(t.replace(/[;|<>()\n`,&{}[\]+]/g, ' '), c).map((x) => x.testo);
+      for (const x of new Set([...trovate, ...t.split(/[\s"'`;|<>(),&{}[\]+]+/)])) {
+        if (!x || x === t) continue;
+        if (codice || !/^[.~\\/]+$/.test(x)) conLeForme(x);
+        dentroLeVirgolette(x, n + 1);
+      }
+    };
+    const arrivi = new Set();
     // Copiando da un altro computer (`scp host:x ~/Documenti`) l'ultima parola è dove arriva, non cosa parte.
     const arriva = /^(?:scp|rsync|sftp)$/i.test(parole[0] || '') && parole.slice(1, -1).some((t) => /^[^\s/\\:]{2,}:/.test(t)) ? parole.length - 1 : -1;
     parole.forEach((t, i) => {
