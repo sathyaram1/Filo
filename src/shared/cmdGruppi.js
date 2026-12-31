@@ -767,39 +767,8 @@
     if (!seq && CHAIN_RE.test(mascherato)) {
       return P.costoDeiPezzi(mascherato.split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), c, tre(motivoDeiSegni(mascherato)));
     }
-    if (usaUltimoArg(trimmed, c)) return TRE;
-
     return classifyOneDet(trimmed, c);
   }
 
-  // In sh e bash `$_` vale l'ultimo argomento del comando eseguito prima, che sceglie chi scrive la riga (#1994): si
-  // misura con ognuno dei valori che può prendere. In testa alla riga, in un tubo o da un valore ignoto non si sa.
-  // Senza contesto resta la lettura di PowerShell, dove `$_` è l'oggetto del tubo.
-  // Il SEGNAPOSTO di un gruppo comincia anch'esso con `$_`, ma non è la variabile: `(ls | wc -l)` resta una lettura (#2345).
-  const ULTIMO_ARG_RE = new RegExp(String.raw`\$_(?![\w${SEGNO_GRUPPO}])`, 'g');
-  const ULTIMI_MAX = 16;
-  // Oltre queste misure la riga chiede: ogni `$_` si misura con fino a ULTIMI_MAX comandi, e il conto gira nel main.
-  const MISURE_MAX = 4096;
-  function usaUltimoArg(s, c) {
-    return shellPosix(c) && String(s).search(ULTIMO_ARG_RE) >= 0;
-  }
-  function ultimiArgomenti(raw, c) {
-    const out = [];
-    for (const vuote of [false, true]) {
-      const args = argomenti(raw, { ...c, vuote });
-      const ultimo = args[args.length - 1];
-      if (!ultimo || ultimo.variabile || ultimo.ignoto) return null;
-      const parole = graffe(args.map((a) => a.testo));
-      if (!parole || !parole.length) return null;
-      out.push(parole[parole.length - 1]);
-      // bash toglie le parole vuote nate da graffe o da "$@" (`echo --output=x {,}` lascia `--output=x` in `$_`).
-      const piene = parole.filter(Boolean);
-      if (piene.length) out.push(piene[piene.length - 1]);
-    }
-    // Un gruppo fra gli argomenti lascia in `$_` ciò che stampa: si sa solo eseguendolo (#2392).
-    return out.some((v) => v.includes(SEGNO_GRUPPO)) ? null : out;
-  }
-  const comeParola = (v) => (/^[\w./:=@%+,-]+$/.test(v) ? v : `'${v.replace(/'/g, "'\\''")}'`);
-
-  Object.assign(P, { comeCmd, classifyDetail, famigliaDi, comeLaShell });
+  Object.assign(P, { comeCmd, classifyDetail, famigliaDi, comeLaShell, classificaTubo, nonSiSa, gruppoComeArgomento, motivoDeiSegni });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
