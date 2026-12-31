@@ -1433,7 +1433,7 @@
   function vociDisposizione() {
     const voci = [];
     if (layout && layout.daParte) voci.push({ etichetta: 'Rimetti le mie carte', fai: () => muovi({ tipo: 'riprendi' }) });
-    if (layout && !C.diPartenza(layout)) voci.push({ etichetta: 'Torna alla disposizione di partenza', fai: () => muovi({ tipo: 'ripristina' }) });
+    if (layout && !C.diPartenza(layout)) voci.push({ etichetta: 'Disposizione di partenza', verbo: 'back', icona: 'griglia', fai: () => muovi({ tipo: 'ripristina' }) });
     return voci;
   }
 
