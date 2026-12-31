@@ -224,6 +224,7 @@ async function archiviaDomanda(chatId, { testo, immagini = [], daModello = false
     text: String(testo || ''),
     images: immagini.length,
     ...(daModello ? { daModello: true } : {}),
+    ...(dallaPagina ? { dallaPagina: true } : {}),
     ...(osservata ? { osservata } : {}),
     ...(osservata && osservataDove ? { osservataDove } : {}),
     ...(ref ? { rispostaA: ref } : {}),
