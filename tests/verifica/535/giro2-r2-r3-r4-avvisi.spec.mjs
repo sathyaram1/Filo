@@ -1,6 +1,5 @@
 // #535 giro 2 — un avviso mai comparso non conta come ignorato (r2), un tipo di avviso lo si spegne anche a mano (r3),
 // l'interruttore dice quanto costa (r4).
-import { join } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { modello, gmailDietro } from '../../helpers/postaInChat.mjs';
