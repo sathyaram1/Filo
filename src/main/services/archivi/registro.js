@@ -51,7 +51,7 @@ async function registra(percorso, { provenienza = null, da = null, ambito = '' }
   const uguale = (v) => (v.ambito || '') === ambito && (da ? v.da && v.da.id === da.id && v.da.nome === da.nome : !v.da && chiave(v.percorso) === chiave(p));
   const gia = [...voci.values()].find(uguale);
   const v = gia || { id: randomUUID(), da, ambito };
-  Object.assign(v, { percorso: p, alle: Date.now(), ...(firmatari ? { firmatari } : {}) });
+  Object.assign(v, { percorso: p, alle: Date.now() });
   if (provenienza || !v.provenienza) v.provenienza = provenienza;
   voci.set(v.id, v);
   salva();
