@@ -121,7 +121,7 @@ function modificaMessaggio(b) {
 // se ne va con lei (#3450).
 let comandoIgnoto = '';
 // `bolla`: quella del seguito che era in attesa, che diventa la bolla del messaggio.
-async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
+async function inviaComposto(c, { daModello = false, bolla = null, dallaPagina = false } = {}) {
   const ignoto = comandoIgnoto;
   comandoIgnoto = '';
   daModello = daModello || !!c.daModello;
