@@ -121,8 +121,7 @@ class UsaLeAppSulTelefonoTest : ConLeMani() {
                 else -> usa(GUARDA)
             }
         }
-        val tempo = fai(RUBRICA, "salva il contatto Zeno Finto", *Array(12) { passo })
-        assertTrue("${fine.testo} | ${shell("content query --uri content://com.android.contacts/contacts --projection display_name")}", "Zeno Finto" in shell("content query --uri content://com.android.contacts/contacts --projection display_name"))
-        Log.i(DIARIO,"rubrica: $tempo ms")
+        fai(RUBRICA, "salva il contatto Zeno Finto", *Array(12) { passo })
+        finche("il contatto è nella rubrica del telefono") { "Zeno Finto" in shell("content query --uri content://com.android.contacts/contacts --projection display_name") }
     }
 }
