@@ -68,5 +68,5 @@
     };
   }
 
-  global.SN_CARTA_SUGGERIMENTI = { carta };
+  global.SN_DASH_SUGGERIMENTI = { init(deps) { d = deps; }, carta };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
