@@ -83,12 +83,6 @@ function importoAccanto(el) {
   return false;
 }
 
-function rifiutaICookie(el, scritta) {
-  if (!R.RIFIUTA_COOKIE.test(scritta)) return false;
-  const avviso = el.closest('[id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i], [role="dialog"], dialog');
-  return /cookie/i.test(scritta) || /cookie/i.test(testoDi(avviso));
-}
-
 // Un tasto con scritto solo «+», «›» o «14» lo spiega il nome per chi non vede: parla di quanti, di quando o di dove si guarda.
 const SOLO_UN_SEGNO = /^[\d\s.:/×✕✖x‹›<>«»←→+−–-]{1,12}$/;
 const SPIEGA_IL_SEGNO = new RegExp(`\\b(${QUANTI}|${MESI}|mese|month|giorno|day|settimana|week|anno|year|pagina|page|foto|photo|immagine|image|slide|tavol[oi]|tables?|disponibil[ei]|available|zoom|successiv[ao]|precedente|next|previous|${DI_COSA})\\b`);
