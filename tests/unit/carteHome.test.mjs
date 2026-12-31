@@ -318,7 +318,7 @@ test('un tasto si mette nel «+», si rimette nel primo posto libero o dove lo s
   assert.equal(ordine(via.layout), 'editor,mazzi,suggerimenti,rapide,chatPura,scacchissimi');
   assert.deepEqual(C.applica(C.predefinita(), { tipo: 'aggiungi', carta: 'mazzi', prima: 'cerca' }).layout.griglia, C.predefinita().griglia);
   // «Come all'inizio» rimette anche la griglia.
-  assert.deepEqual(C.applica(dalPiu, { tipo: 'ripristina' }).layout, C.predefinita());
+  assert.deepEqual(C.applica(dalPiu, { tipo: 'ripristina' }).layout, { ...C.predefinita(), daParte: dalPiu });
 });
 
 test('i tasti si nominano a parole; «impostazioni» è il tasto, le rapide sono la carta, «download» resta a sinistra', () => {
