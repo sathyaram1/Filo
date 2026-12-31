@@ -90,10 +90,12 @@ async function apri(percorso, win, { da = null, provenienza = null, qui = false,
     }
     return { ok: true, come: 'pagina', vai, id: v.id };
   };
-  if (!forza && !(da && r.come === 'archivio') && await restaAlSistema(r)) return { ok: false, motivo: 'programma', tipo: r };
+  const lettore = await lettoreDi(percorso, r);
+  if (!lettore && !forza && !(da && r.come === 'archivio') && await restaAlSistema(r)) return { ok: false, motivo: 'programma', tipo: r };
   if (r.come === 'archivio') return pagina();
   const madre = (da && await R.voce(da.id, ambito)) || { ambito };
   if (r.come === 'p7m') return apriFirmato(percorso, win, { da, madre, provenienza, qui, pagina });
+  if (lettore) return { ...(await lettore(r.giusto ? percorso : await copiaCol(percorso, r.ext, madre), win)), come: 'lettore' };
   const suNome = FC().daSistemaInScheda(percorso) && FC().siMostra(percorso);
   if (r.come === 'scheda' || (suNome && r.come === 'editor')) {
     const p = suNome && r.giusto ? percorso : await copiaCol(percorso, r.ext, madre);
