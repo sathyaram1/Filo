@@ -355,6 +355,13 @@ test('una domanda riscritta da un non fidato mostra da sola, sotto ogni opzione,
   await expect(righe('D-82')).toHaveCount(0);
   await expect(dq(page, 'D-82').locator('.mg-dq-originale')).toHaveCount(0);
 
+  // Qui chi lavora riceve la riscrittura: la riga prometterebbe un testo che non arriva.
+  for (const id of ['D-84', 'D-85']) {
+    await riga(page, id).click();
+    await expect(dq(page, id).locator('.mg-dq-opzione')).toHaveCount(2);
+    await expect(righe(id)).toHaveCount(0);
+  }
+
   await riga(page, 'D-83').click();
   await expect(righe('D-83')).toHaveText([`Chi lavora leggerà: ${lungo}`]);
   await scatta('lungo');
