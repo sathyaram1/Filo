@@ -73,9 +73,10 @@ test('si legge solo da admin, si crea una volta e non si tocca più', () => {
   assert.deepEqual(per('create'), ['request.auth != null && contatoriSicurezza(request.resource.data)']);
 });
 
-test('i campi sono quelli che l’app costruisce, tutti obbligatori, con la testa delle altre ore', () => {
+test('i campi sono quelli che l’app costruisce, obbligatori quelli della prima versione, con la testa delle altre ore', () => {
   assert.deepEqual(elencoDopo(DOC, 'd\\.keys\\(\\)\\.hasOnly'), [...S.CAMPI]);
-  assert.deepEqual(elencoDopo(DOC, 'd\\.keys\\(\\)\\.hasAll'), [...S.CAMPI]);
+  assert.deepEqual(NATE_DOPO, ['guardiano']);
+  assert.deepEqual(elencoDopo(DOC, 'd\\.keys\\(\\)\\.hasAll'), S.CAMPI.filter((c) => !NATE_DOPO.includes(c)));
   assert.equal(Number(/d\.v == (\d+)/.exec(DOC)[1]), S.VERSIONE);
   assert.deepEqual(Object.keys(piena()), [...S.CAMPI]);
   assert.match(DOC, /docId == d\.pseudonimo \+ '_' \+ d\.giorno \+ '_' \+ d\.ora/);
