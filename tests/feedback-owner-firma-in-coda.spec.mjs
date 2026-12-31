@@ -31,7 +31,6 @@ async function preparaOwner(app, rete) {
     const t = { rete, create: [] };
     globalThis.__fo = t;
     const J = (s, b) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
-    let contatore = 500;
     globalThis.fetch = async (url, init = {}) => {
       const u = String(url);
       const m = (init.method || 'GET').toUpperCase();
