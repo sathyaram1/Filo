@@ -548,6 +548,8 @@
     if (turn.images) out.images = Number(turn.images) || 0;
     // Un messaggio partito da un suggerimento della home l'ha scritto un modello: riaperta, non è voce dell'utente (#810).
     if (role === 'user' && turn.daModello) out.daModello = true;
+    // Il messaggio senza ciò che è incollato: è quello che legge il guardiano (#4500, src/shared/guardiano.js).
+    if (role === 'user' && typeof turn.propria === 'string') out.propria = turn.propria;
     // Scritto mentre Filo rispondeva (#1296): sta dentro quel turno, che lo rimanda col suo giro (contestoFilo.js).
     if (role === 'user' && turn.seguito === true) out.seguito = true;
     // Le risposte (o i loro passi) a cui il messaggio risponde (#1620, #2346): il loro posto nel filo, non una copia.
