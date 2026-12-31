@@ -64,7 +64,7 @@ for (const [nome, sel] of [['sullo spazio', '.scrivi'], ['sul «+»', '#tab-new'
 
 test('un nome scritto male apre il sito giusto, e la pagina di partenza resta', async ({ app, shell, openTab, testServer }) => {
   await testServer.openReady(openTab, pagina());
-  await shell.locator('.scrivi').click({ position: { x: 40, y: 20 } });
+  await clicVero(app, shell, '.scrivi', NELLO_SPAZIO);
   await batti(app, [...'youtueb']);
   await expect(dove(shell)).toContainText('YouTube');
   await batti(app, ['Enter', 'Enter', 'Enter']);
@@ -104,7 +104,7 @@ test('chi sta scrivendo in un campo o ha il cursore in una password tiene le let
   await expect(page.locator('#p')).toHaveValue('seg');
   await expect(campo(shell)).toHaveValue('');
 
-  await shell.locator('.scrivi').click({ position: { x: 40, y: 20 } });
+  await clicVero(app, shell, '.scrivi', NELLO_SPAZIO);
   await batti(app, ['g', 'i', 't']);
   await expect(campo(shell)).toHaveValue('git');
 });
