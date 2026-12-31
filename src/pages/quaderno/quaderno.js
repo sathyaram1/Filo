@@ -401,7 +401,7 @@
     const clicFuori = (e) => {
       if (finito || r.el.contains(document.activeElement)) return;
       const t = e.composedPath()[0];
-      if (!r.el.contains(t) && !nostra(t)) chiudi(true);
+      if (!r.el.contains(t) && !nostra(t)) chiudi(!proposta);
     };
     const smonta = () => {
       r.el.removeEventListener('mousedown', tieni);
