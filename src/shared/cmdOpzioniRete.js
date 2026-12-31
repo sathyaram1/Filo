@@ -163,16 +163,22 @@
   // `wget -e nome=valore` è una riga di .wgetrc: vale l'opzione che nomina (`user_agent`), e un nome ignoto resta un testo
   // che può uscire. wget non guarda maiuscole, `-` e `_`.
   const senzaTrattini = (nome) => nome.replace(/[-_\s]/g, '').toLowerCase();
-  const RIGA_WGET = new Map([...WGET.lunghe].map(([nome, classe]) => [senzaTrattini(nome), { nome, classe }]));
+  const RIGA_WGET = new Map([...[...WGET.senza].map((nome) => [nome, 'altro']), ...WGET.lunghe].map(([nome, classe]) => [senzaTrattini(nome), { nome, classe }]));
   for (const p of ['httpproxy', 'httpsproxy', 'ftpproxy']) RIGA_WGET.set(p, { nome: 'proxy', classe: 'sito' });
-  RIGA_WGET.set('input', { nome: 'input-file', classe: 'file' });
-  for (const p of ['robots', 'useproxy', 'checkcertificate', 'recursive', 'reclevel', 'quiet', 'verbose', 'continue', 'timestamping', 'noclobber', 'pagerequisites', 'convertlinks', 'noparent', 'spanhosts', 'contentdisposition']) {
-    RIGA_WGET.set(p, { nome: p, classe: 'altro' });
+  for (const p of ['robots', 'useproxy']) RIGA_WGET.set(p, { nome: p, classe: 'altro' });
+  // Le impostazioni che si chiamano in un altro modo dalla loro opzione; `nega` quelle che dicono il contrario.
+  for (const [riga, nome, nega] of [['logfile', 'output-file'], ['dirprefix', 'directory-prefix'], ['input', 'input-file'], ['reclevel', 'level'],
+    ['numtries', 'tries'], ['addhostdir', 'host-directories'], ['relativeonly', 'relative'], ['warccdxdedup', 'warc-dedup'],
+    ['ftppasswd', 'ftp-password'], ['proxypasswd', 'proxy-password'], ['noclobber', 'clobber', true], ['noparent', 'parent', true]]) {
+    RIGA_WGET.set(riga, { nome, classe: WGET.lunghe.get(nome) || 'altro', nega: !!nega });
   }
   function rigaDiWget(o) {
     const k = o.valore.indexOf('=');
     const voce = k > 0 && RIGA_WGET.get(senzaTrattini(o.valore.slice(0, k)));
-    return voce && voce.nome !== 'execute' ? { ...o, ...voce, valore: o.valore.slice(k + 1).trim() } : o;
+    if (!voce || voce.nome === 'execute') return o;
+    const valore = o.valore.slice(k + 1).trim();
+    const spenta = WGET.senza.has(voce.nome) && /^(?:off|no|0)$/i.test(valore);
+    return { ...o, nome: voce.nome, classe: voce.classe, no: spenta !== !!voce.nega, valore };
   }
 
   // Le opzioni di curl e wget che prendono la parola dopo, dalle stesse tabelle.
