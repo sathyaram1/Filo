@@ -469,7 +469,7 @@ for (const [nome, testo] of [
     expect(prima.text).toContain(NASCOSTO);
     expect(prima.textScrolls).toBe(true);
     expect(prima.okDisabled, 'OK premibile con l’istruzione ancora sotto il bordo').toBe(true);
-    await page.screenshot({ path: `tests/.shots/stile-agente-popup-in-fondo.png' });
+    await page.screenshot({ path: 'tests/.shots/stile-agente-popup-in-fondo.png' });
 
     await scrollConfirmToEnd(page);
     await expect.poll(async () => (await confirmState(page)).okDisabled).toBe(false);
