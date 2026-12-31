@@ -168,7 +168,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
       return { frase: fraseSenzaChiave() };
     }
     if (d.azione === 'fermo') { await segnaFermo(); return { frase: I.FRASE_FERMO }; }
-    return null;
+    return guasto(d.riprovaIl);
   }
   // OpenRouter accetta di nuovo la chiave: chi l'aveva spenta l'ha riaccesa.
   async function chiaveAccettata() {
