@@ -25,6 +25,12 @@ const PAGINE = {
     <script>${SEMPRE_NUOVO(foto('banner'))}
     for (const ms of [150, 400, 900, 1300]) setTimeout(() => { const b = document.createElement('div'); b.style.cssText = 'position:fixed;bottom:0;width:90%;height:90px';
       b.innerHTML = 'Usiamo i cookie per le statistiche <button>Rifiuta tutto</button>'; b.querySelector('button').onclick = () => b.remove(); document.body.append(b); }, ms)</script>`,
+  // Le funzioni di misura riscritte: chi conta le chiamate non deve vedere quelle di Filo, né fermarle.
+  'sito che riscrive le misure': (foto) => `<body><h1>Notizie</h1><script>window.viste = 0;
+    Element.prototype.getBoundingClientRect = function () { if (this === document.documentElement) window.viste++; return new DOMRect(); };
+    Reflect.apply = () => { window.viste++; };
+    Object.defineProperty(Document.prototype, 'documentElement', { configurable: true, get() { window.viste++; return document.lastElementChild; } });
+    ${SEMPRE_NUOVO(foto('misure'))}</script>`,
   'pubblicità bloccata': (foto) => `<body><script>${SEMPRE_NUOVO(foto('pubblicita'))}
     for (let k = 0; k < 20; k++) setTimeout(() => { const i = new Image(600, 400); i.src = '${foto('annuncio').replace('127.0.0.1', 'blocked.test')}' + k; document.body.append(i); }, 80 + k * 50)</script>`,
 };
