@@ -423,6 +423,7 @@ Accoglienza.init({
 });
 const Ascolto = self.SN_DASH_ASCOLTO;
 Ascolto.init({ send, avviso: Carte.avviso, disegna: Carte.disegna, volume: () => Sistema.apri('volume') });
+self.SN_DASH_POSTA.init({ send, avviso: Carte.avviso, disegna: Carte.disegna });
 Carte.init({
   send,
   accadeEl,
