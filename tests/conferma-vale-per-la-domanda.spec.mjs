@@ -94,12 +94,14 @@ test('«annulla l\'ultimo cambio» rimette quello che la domanda nominava, anche
     await cambia({ terminal: { enabled: false } });
     await chiedi(page, 'annulla l\'ultimo cambio');
     await apriLaDomanda(page, 'Rimettere com\'era');
-    expect(await testo(page)).toContain('tema');
-    await cambia({ tabPreview: { enabled: false } });
+    expect((await testo(page)).toLowerCase()).toContain('terminale');
+    await cambia({ theme: 'dark' });
+    const stato = await confirmState(page);
+    if (stato.hasInput) await fillConfirmInput(page, 'conferma');
     await scrollConfirmToEnd(page);
-    await clickConfirm(page, 'ok');
-    await expect.poll(async () => (await S()).tema, { timeout: 10_000 }).not.toBe('dark');
-    expect((await S()).anteprima, 'il cambio arrivato dopo resta').toBe(false);
+    await clickConfirm(page, stato.hasInput ? 'danger' : 'ok');
+    await expect.poll(async () => (await S()).terminale, { timeout: 10_000 }).toBe(true);
+    expect((await S()).tema, 'il cambio arrivato dopo resta').toBe('dark');
   } finally {
     await ripristina(app);
   }
