@@ -190,6 +190,7 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
         private const val PROFONDO = 80
         private const val PROVE = 5
         private const val INTERVALLO = 350L
+        private const val ECO = 2_000L
 
         /** Il lato lungo dell'immagine: oltre costa di più e non si legge meglio. */
         private const val LATO = 1_200
