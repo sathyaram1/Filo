@@ -175,7 +175,7 @@ async function eseguiAzioneFilo(action, {
   if (guardato && guardato.muto) {
     decisione = {
       ...decisione, risposta: origine === 'automazione' ? 'propone' : 'chiede', digita: false,
-      perche: [decisione.perche, 'Te lo chiedo perché il controllo automatico non risponde.'].filter(Boolean).join('\n\n'),
+      perche: 'Te lo chiedo perché il controllo automatico non risponde.',
     };
   } else if (guardato && guardato.libero && decisione.risposta !== 'si' && ing.costo <= 1 && !ing.difesa && !ing.segreto) {
     decisione = { ...decisione, risposta: 'si', digita: false, perche: '' };
