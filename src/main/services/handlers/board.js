@@ -338,8 +338,15 @@ module.exports = function register(on, ctx) {
 
   // #986 — le segnalazioni mandate da qui: le legge e le toglie solo una pagina di Filo.
   const Mie = () => globalThis.SN_SEGNALAZIONI_MIE;
+  // Solo l'owner può rileggere i propri feedback; la pagina non aspetta, e l'elenco completato la avvisa da sé.
+  async function numeriDellOwner(ids) {
+    const idToken = await Mittente.tokenOwner();
+    if (!idToken) return [];
+    return (await FB.getMany(ids, { idToken, fields: ['seq', 'subSeq'] })).map((f) => ({ _id: f._id, num: FB.formatNum(f.seq, f.subSeq) }));
+  }
   on(MSG.SEGNALAZIONI_MIE_LIST, soloFilo(async () => {
     const voci = await Mie().elenco();
+    if (voci && Mittente.dallOwner()) Mie().completaNumeri(numeriDellOwner).catch((e) => console.warn('[segnalazioni] numeri non letti:', e?.message || e));
     return voci
       ? { ok: true, voci: await perLaPagina(voci), precedenti: await Mie().haPrecedenti() }
       : { ok: true, voci: [], incognito: true };
