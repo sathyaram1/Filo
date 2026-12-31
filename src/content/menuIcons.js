@@ -300,6 +300,8 @@
       const stessa = s.verbo && tutte.find((v) => v.verbo === s.verbo);
       if (!stessa) { restano.push(s); continue; }
       const scritta = { label: s.label, onClick: s.onClick, bersaglio: s.bersaglio, ...misura(s) };
+      // La pagina ha già la sua voce che copia quell'indirizzo: due sarebbero la stessa cosa.
+      if (s.verbo === 'share' && /^copia\s/i.test(s.label) && stessa.varianti) stessa.varianti = stessa.varianti.filter((x) => x.copiaDi !== 'link');
       // Un'azione su tutto l'elemento senza contorno («Chiedi a Filo» generico): la voce che la pagina scrive per il suo
       // elemento sa di cosa chiedere, e prende lei il clic.
       const suTutto = stessa.oggettoChiave === 'elemento' && !(area(stessa.bersaglio) > 0);
