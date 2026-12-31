@@ -66,6 +66,19 @@
     return { partial: { ctrlTab: { modo } }, label: `Il tasto che cambia scheda → ${NOMI_CTRL_TAB[modo]}` };
   }
 
+  function modoScriviFila(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    let modo = { puntatore: 'puntatore', mouse: 'puntatore', 'basta il puntatore': 'puntatore', clic: 'clic', click: 'clic',
+      'dopo un clic': 'clic', 'solo dopo un clic': 'clic', spento: 'spento', spenta: 'spento', niente: 'spento' }[s];
+    if (!modo) {
+      const b = parsePrefBool(v);
+      if (b === null) return null;
+      modo = b ? [partenzaDi('scriviNellaFila'), delCodice('scriviNellaFila')].find((x) => x !== 'spento') : 'spento';
+    }
+    const detto = { puntatore: 'basta il puntatore', clic: 'dopo un clic', spento: 'spento' }[modo];
+    return { partial: { scriviNellaFila: modo }, label: `Scrivere accanto al «+» → ${detto}` };
+  }
+
   function attesaElencoRecenti(v) {
     const s = String(v == null ? '' : v).trim().toLowerCase();
     const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 3);
