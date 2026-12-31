@@ -254,7 +254,7 @@
   const NON_LETTI = {
     scansione: ['una scansione', 'scansioni'], formato: ['un documento in un formato che non leggo', 'documenti in un formato che non leggo'],
     illeggibile: ['un documento rovinato o protetto', 'documenti rovinati o protetti'], grande: ['un documento troppo grande', 'documenti troppo grandi'],
-    oltre: ['un documento oltre il massimo che leggo (1.000 documenti, 1 GB)', 'documenti oltre il massimo che leggo (1.000 documenti, 1 GB)'],
+    oltre: ['un documento', 'documenti'].map((d) => `${d} oltre il massimo che leggo (${numero(DOCUMENTI_MAX)} documenti, ${GB_MAX} GB)`),
     archivio: ['un archivio interno', 'archivi interni'],
   };
   function nonGuardato() {
