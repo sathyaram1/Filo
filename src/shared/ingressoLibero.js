@@ -9,9 +9,10 @@
   const RICONTROLLO_MS = 15 * MINUTO_MS;
   // Un server che non risponde si riprova presto, poi ogni quarto d'ora: mai a ogni chiamata.
   const RITENTA_MS = Object.freeze([MINUTO_MS, 5 * MINUTO_MS, RICONTROLLO_MS]);
-  // La chiave persa qui si richiede da sola al più una volta al giorno: il server ne conta trenta al mese.
+  // La chiave persa qui si richiede da sola al più una volta al giorno: il server ne conta trenta al mese. Conta la chiave
+  // arrivata, o il no di chi le ha finite: un tentativo andato male non costa un giorno senza Filo.
   const RITIRA_OGNI_MS = 24 * 60 * MINUTO_MS;
-  // I no che passano da soli in dieci minuti (#1503): nessuna chiave è stata data, quindi il giorno non è consumato.
+  // I no che passano da soli in dieci minuti (#1503).
   const RITIRO_NON_ADESSO = Object.freeze(['busy', 'too_soon', 'conflict']);
 
   const intero = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) || Number(v) < 1 ? null : Math.floor(Number(v)));
