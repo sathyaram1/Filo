@@ -298,13 +298,13 @@ test('Preferenze: il toggle modalità terminale e la scelta della shell si persi
 // più», e il comando che l'utente approva leggendo «scriverò qui» scrive
 // altrove.
 
-const eseguiComando = (page, comando) =>
-  page.evaluate((c) => new Promise((resolve) => {
+const eseguiComando = (page, comando, mostrata) =>
+  page.evaluate(([c, _cwd]) => new Promise((resolve) => {
     chrome.runtime.sendMessage({
       type: 'filo_confirm_action',
-      action: { type: 'ESEGUI_COMANDO', comando: c },
+      action: { type: 'ESEGUI_COMANDO', comando: c, ...(_cwd ? { _cwd } : {}) },
     }, (r) => resolve(r));
-  }), comando);
+  }), [comando, mostrata]);
 
 test('la cartella dell’assistente vale ancora al messaggio dopo', async ({ openTab }) => {
   const { writeFileSync, rmSync } = await import('node:fs');
