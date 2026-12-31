@@ -112,16 +112,16 @@ async function eseguiAzioneFilo(action, {
   if (u.nonCompare) {
     action._nonCompare = true;
     if (u.datiReason) action._exfilReason = u.datiReason;
-    // Prima del pannello il rifiuto torna al modello (#553): se trova l'indirizzo in un risultato o in una pagina,
-    // lo apre come copiato e l'utente non vede niente. Il pannello arriva se insiste. Un comando va dritto al pannello:
-    // l'utente ce l'ha davanti intero, indirizzo compreso (#2293).
-    if (!confirmed && !u.insiste && !soloConferma && type !== 'ESEGUI_COMANDO') {
-      return { executed: false, kept: false, rejected: true, nonCompare: true, error: rifiutoNonCompare(type), output: { nonCompare: true, url: globalThis.SN_ACTION_LEVELS.indirizzoDi(action) } };
-    }
   }
 
   const preparata = await TabellaAzioni.prepara(TABELLA, 'prepara', type, action, opzioni);
   if (preparata) return preparata;
+
+  // Un indirizzo scritto dal modello, o che porta dati dell'utente, lo giudica il guardiano (#4500). Le azioni di una
+  // pagina web chiedono come prima: chi la scrive sceglie anche le parole che arrivano da lì.
+  const guardato = confirmed || daPaginaNonDiFilo(sender) ? null
+    : await require('./indirizziGuardati').giudica(action, { type, chatId, parole, azioni: azioniDelTurno || contesto, provenienza, segnale });
+  if (guardato && guardato.fermo) return guardato.fermo;
 
   // ── chi decide se parte (#530) ─────────────────────────────────────────────
   // Il registro dà costo, campo, freno tolto e segreti (src/shared/actionLevels.js), mai l'LLM; la risposta
