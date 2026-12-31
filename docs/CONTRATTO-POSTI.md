@@ -33,6 +33,7 @@ Un posto liberato non ha una chiave viva: OpenRouter risponde 401. L'app allora 
 lista) richiede il posto con `walletRedeem {}` e rifà la stessa chiamata con la chiave nuova, o dice la lista; con
 `disabled` dice che l'accesso è sospeso; con `"si"` e la chiave consegnata il rifiuto ha un'altra causa e risale com'è.
 Chi era entrato col codice dell'owner rientra anche ad alpha piena, senza consumare un altro uso.
+Chi torna non conta nel tetto dei posti nuovi della sua connessione, e ha i giorni di un posto attivo (#4444).
 
 ## Profilo leggero (in più)
 
