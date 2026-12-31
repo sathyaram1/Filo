@@ -131,7 +131,7 @@ test('più indirizzi col guardiano muto si chiedono in un riquadro solo, e un OK
   const bottoni = page.locator('.dash-action-btn:visible');
   await expect(bottoni).toHaveText([/2 indirizzi/], { timeout: 40_000 });
   // Quella che l'utente ha scritto si legge intanto.
-  expect(await scaricati(app)).toEqual([data]);
+  expect(await scaricati(app)).toEqual([data, mappa]);
   await bottoni.click();
   const testo = await confirmText(page);
   expect(testo).toContain(prezzi);
