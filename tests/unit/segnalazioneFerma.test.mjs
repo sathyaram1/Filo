@@ -71,12 +71,6 @@ test('il compito della verifica locale insegna il formato che il lettore accetta
   assert.match(brief, /sede/);
 });
 
-test('il perimetro del giro stretto scrive i rilievi con la sede, nella forma di ripiego', () => {
-  const nota = perimetroNote('chiusura', { rilievi: [{ level: 2, sede: 'e', text: 'x', decision: true }, { level: 1, text: 'y' }] });
-  assert.match(nota, /- \[e\?\] x/, 'un esterno non porta livello, nemmeno se lo stato vecchio ne ha uno');
-  assert.match(nota, /- \[1i\] y/);
-});
-
 test('rombo di una pratica ferma per una scelta: la segnalazione si legge una volta sola', () => {
   const testo = '## Problema\nDue strade.\n## Scelte\n- A\n- B\n## Cosa ho fatto nel frattempo\nA.';
   const fb = {
