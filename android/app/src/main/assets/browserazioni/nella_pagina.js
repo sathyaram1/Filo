@@ -110,7 +110,7 @@ function importoAccanto(el) {
 }
 
 function rifiutaICookie(el, scritta) {
-  if (!RIFIUTA.test(scritta)) return false;
+  if (!R.RIFIUTA_COOKIE.test(scritta)) return false;
   const avviso = el.closest('[id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i], [role="dialog"], dialog');
   return /cookie/i.test(scritta) || /cookie/i.test(testoDi(avviso));
 }
