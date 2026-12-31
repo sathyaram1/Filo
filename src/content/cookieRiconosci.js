@@ -9,7 +9,14 @@
 
   function flat(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
 
+  // Chromium non calcola lo stile di una parte che non disegna: chiederlo farebbe partire da qui gli sfondi che la CSP
+  // della pagina vieta (shared/aStileFatto.js). Prima di ogni misura si passa di qui.
+  function rendered(el) {
+    try { return el.checkVisibility({ contentVisibilityAuto: true }); } catch (_) { return false; }
+  }
+
   function pinned(el) {
+    if (!rendered(el)) return false;
     try { const p = getComputedStyle(el).position; return p === 'fixed' || p === 'sticky'; } catch (_) { return false; }
   }
 
