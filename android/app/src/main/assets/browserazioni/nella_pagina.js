@@ -121,7 +121,7 @@ function genereDi(el, tr, nome, valori, visto, nomeDetto) {
   if (tr.tag !== 'select' && CONDIZIONI.test(scritta) && !NON_ACCETTA.test(scritta)) return 'condizioni';
   if (g.genere === 'accesso') return 'accesso';
   if (MANDA.test(scritta) && (MESSAGGIO.test(scritta) || valori.some((v) => v.lungo))) return 'messaggio';
-  // Ciò che la regola del PC non riconosce lo giudica l'elenco del telefono, più lungo: qui sotto o va da sé o chiede.
+  // Ciò che la regola del PC non riconosce il telefono lo giudica anche dal posto: qui sotto o va da sé o chiede.
   if (g.costo > 0 && g.genere !== 'ignoto') return g.genere;
   if (g.perche === 'interruttore') return 'ignoto';
   if (tr.tag === 'a' && LINK_CHE_FA.test(scritta)) return 'invio';
