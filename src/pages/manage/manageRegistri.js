@@ -128,9 +128,25 @@
       });
     }
 
-    function renderChannelLog(rejections, comparisons, letture = null) {
+    // La minor del lunedì (SPEC-DOMANDE.md §4.2): uscita, o saltata coi feedback di sicurezza che l'hanno fermata.
+    function righeStabile(settimane) {
+      return (Array.isArray(settimane) ? settimane : []).map((w) => {
+        const saltata = !w || w.esito !== 'uscita';
+        const aperti = Array.isArray(w && w.aperti) ? w.aperti.map(String).join(', ') : '';
+        return {
+          at: w && w.at,
+          kind: saltata ? 'deny' : 'cmp',
+          label: 'Canale stabile',
+          text: saltata
+            ? `settimana del ${String((w && w.lunedi) || '?')} saltata: sicurezza aperta${aperti ? ` (${aperti})` : ''}`
+            : `uscita la ${String((w && w.versione) || '?')}`,
+        };
+      });
+    }
+
+    function renderChannelLog(rejections, comparisons, letture = null, stabile = []) {
       if (!mgChannelSection || !mgChannelList) return;
-      const rows = righeLetture(letture);
+      const rows = righeLetture(letture).concat(righeStabile(stabile));
       for (const r of (Array.isArray(rejections) ? rejections : [])) {
         if (bloccoCheSiFonde(r)) { rows.push(rigaBloccoRegistrato(r)); continue; }
         const t = MR.testoRifiuto(r);
@@ -184,7 +200,7 @@
       try {
         const r = await sendToMain({ type: ROUTINE_LOG_GET });
         if (!r || r.ok === false) { mgChannelSection.hidden = true; return; }
-        renderChannelLog(r.rejections, r.comparisons, r.letture);
+        renderChannelLog(r.rejections, r.comparisons, r.letture, r.stabile);
       } catch (err) {
         console.error('[manage] caricamento registri canale fallito:', err);
         mgChannelSection.hidden = true;

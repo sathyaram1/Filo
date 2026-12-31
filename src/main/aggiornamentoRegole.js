@@ -8,6 +8,9 @@ const { parti, confrontaVersioni, versionePulita, ordinate } = globalThis.SN_VER
 
 const MODI = ['avvio', 'chiusura'];
 const MODO_PREDEFINITO = 'avvio';
+// Veloce: ogni versione, di solito una a notte. Stabile: solo la minor del lunedì, X.Y.0 (SPEC-DOMANDE.md §4.2).
+const CANALI = ['veloce', 'stabile'];
+const CANALE_PREDEFINITO = 'veloce';
 // Dopo il secondo fallimento Filo non ritenta più da solo: restano l'avviso col link e il pulsante.
 const TENTATIVI_DA_SOLI = 2;
 
@@ -44,6 +47,35 @@ function fileDellaRelease(info) {
 // L'unica domanda «questa versione si può scaricare?»: numero uguale all'etichetta e file dentro quella release.
 function releaseCoerente(info) {
   return etichettaCoincide(info) && fileDellaRelease(info);
+}
+
+function canaleScelto(impostazioni) {
+  const c = impostazioni && impostazioni.aggiornamenti && impostazioni.aggiornamenti.canale;
+  return CANALI.includes(c) ? c : CANALE_PREDEFINITO;
+}
+
+// L'unica domanda «questa versione è del canale scelto?», per ogni porta: trovarla, scaricarla, installarla.
+function versioneDelCanale(versione, canale) {
+  const p = parti(versione);
+  if (!p) return false;
+  return canale !== 'stabile' || p[2] === 0;
+}
+
+// La stabile più nuova, dal tag della release più recente: le minor escono solo il lunedì e la patch riparte da zero,
+// quindi è la X.Y.0 della sua serie. Una settimana saltata lascia la serie com'è, e la stabile resta quella di prima.
+function tagStabile(tag) {
+  const m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(tag == null ? '' : tag));
+  return m ? `v${Number(m[1])}.${Number(m[2])}.0` : null;
+}
+
+// Dove si scarica a mano `versione`. Il sito dà l'ultima uscita, sullo stabile quasi sempre una patch del veloce:
+// la minor si prende dalla sua pagina, sotto il tag protetto. `nome` è come lo legge l'utente.
+const PAGINA_DOWNLOAD = 'https://filo.red';
+const PAGINA_RELEASE = 'https://github.com/sathyaram1/Filo/releases/tag/';
+function doveScaricare(versione, canale) {
+  const p = parti(versione);
+  const url = canale === 'stabile' && p && p[2] === 0 ? `${PAGINA_RELEASE}v${p[0]}.${p[1]}.0` : PAGINA_DOWNLOAD;
+  return { url, nome: url.replace('https://', '') };
 }
 
 function modoScelto(impostazioni) {
@@ -138,10 +170,11 @@ function contaTentativo(pronto) {
 // `pronto: null` vuol dire «togli il ricordo». `avvisa`: è il secondo fallimento, l'utente lo legge fra le notifiche.
 // Dopo un fallimento Filo si apre sempre normalmente: due installatori di fila lascerebbero l'utente senza Filo.
 // Con «Installa gli aggiornamenti da solo» spento (#786) si installa solo la versione `chiesta` con «Installa».
-function decidiAllAvvio({ piattaforma, versioneInUso, modo, pronto, installatoreValido = true, automatici = true, chiesta = null } = {}) {
+// Una versione scaricata prima di passare al canale stabile, e che lì non esce, si dimentica.
+function decidiAllAvvio({ piattaforma, versioneInUso, modo, pronto, installatoreValido = true, automatici = true, chiesta = null, canale = CANALE_PREDEFINITO } = {}) {
   const p = normalizza(pronto);
   const apri = (resta, avvisa = false) => ({ azione: 'apri', pronto: resta, avvisa });
-  if (!p) return apri(null);
+  if (!p || !versioneDelCanale(p.versione, canale)) return apri(null);
   const cmp = confrontaVersioni(p.versione, versioneInUso);
   if (cmp == null || cmp <= 0) return apri(null);
   if (p.tentativi > p.falliti) {
@@ -280,9 +313,9 @@ function eRitirata(versione, ritirate) {
 
 // Le versioni buone da provare quando l'ultima pubblicata è ritirata, dalla più nuova: fra quella e la versione in uso.
 // Mai sotto quella in uso: i dati scritti da una versione nuova quelle vecchie non li leggono tutti (#2120).
-function sostituteDi({ ritirata, ancorate, ritirate, versioneInUso }) {
+function sostituteDi({ ritirata, ancorate, ritirate, versioneInUso, canale = CANALE_PREDEFINITO }) {
   return ordinate((ancorate || []).map(versionePulita).filter(Boolean)).filter((v) => !eRitirata(v, ritirate)
-    && confrontaVersioni(v, ritirata) < 0 && confrontaVersioni(v, versioneInUso) > 0);
+    && versioneDelCanale(v, canale) && confrontaVersioni(v, ritirata) < 0 && confrontaVersioni(v, versioneInUso) > 0);
 }
 
 // L'avviso a chi ha una versione ritirata: dice come arriverà quella che la sostituisce, che dipende da sistema e scelta.
@@ -295,9 +328,10 @@ function fraseRitirata({ versione, piattaforma, appImageScrivibile = false, auto
 
 module.exports = {
   DOC_RITIRATE, versionePulita, ritirateDelDocumento, ordinate, eRitirata, sostituteDi, fraseRitirata,
-  MODI, MODO_PREDEFINITO, TENTATIVI_DA_SOLI, COLLEZIONE_ANCORE, SCARTO_MS, ATTESA_RISVEGLIO_MS, RISVEGLIO_RECENTE_MS,
+  MODI, MODO_PREDEFINITO, TENTATIVI_DA_SOLI, CANALI, CANALE_PREDEFINITO, COLLEZIONE_ANCORE, SCARTO_MS, ATTESA_RISVEGLIO_MS, RISVEGLIO_RECENTE_MS,
   oreScelte, attesaControllo, controllaAlRisveglio,
   confrontaVersioni, etichettaCoincide, fileDellaRelease, releaseCoerente, modoScelto, piano, sceltaNonVale, haPulsante,
+  canaleScelto, versioneDelCanale, tagStabile, PAGINA_DOWNLOAD, PAGINA_RELEASE, doveScaricare,
   ricordaScaricato, contaTentativo, decidiAllAvvio, fraseScaricato, tagAccettato, tagDiGitHubAccettato, fileDiRilascio,
   impronteDellAncora, fileDaAncorare, esitoAncora, improntaDaRicordare,
 };

@@ -1,5 +1,6 @@
 // ultima-suite-verde.mjs — il commit da pubblicare: il più nuovo di main (primo genitore) con importanti.yml verde (#2501).
 // Non pubblica e non scrive su git; pubblicazione ferma da troppo, per qualunque motivo: un feedback.
+// `--stabile`: la minor del lunedì, che esce anche sullo stesso commit dell'ultima versione.
 // Garanzie: tests/unit/ultimaSuiteVerde.test.mjs e tests/unit/releaseSuite.test.mjs.
 
 import { execFileSync } from 'node:child_process';
@@ -79,6 +80,15 @@ export function verdePiuNuovoDelTag(verde, tagSha, eAntenato) {
   if (!verde) return false;
   if (!tagSha) return true;
   return verde !== tagSha && Boolean(eAntenato(tagSha, verde));
+}
+
+/**
+ * Il commit da pubblicare, '' se niente. La minor del canale stabile (`--stabile`) esce anche senza codice nuovo dopo
+ * l'ultima versione, ma mai da un verde più vecchio di lei: a chi sta sul canale veloce tornerebbe indietro. PURA.
+ */
+export function shaDaPubblicare({ verde, tagSha, eAntenato, stabile = false }) {
+  if (verdePiuNuovoDelTag(verde, tagSha, eAntenato)) return verde;
+  return stabile && verde && verde === tagSha ? verde : '';
 }
 
 /**
@@ -366,12 +376,14 @@ async function main() {
   const oreDallUltima = pubblicataIl ? (Date.now() - Date.parse(pubblicataIl)) / 3.6e6 : NaN;
   const commitDopoTag = tag ? soloCodice(tag, 'HEAD') : 0;
   const verdeDopoTag = verdePiuNuovoDelTag(verde, tagSha, eAntenato);
+  const stabile = process.argv.includes('--stabile');
   const soloUrgenti = process.env.SOLO_URGENTI === 'true';
-  const salta = verdeDopoTag ? perchePassaLaMano({
+  // La minor dovuta esce da qualunque corsa del lunedì, anche dalla riserva o da quella di una priorità 3 già uscita.
+  const salta = verdeDopoTag && !stabile ? perchePassaLaMano({
     evento: process.env.GITHUB_EVENT_NAME, soloUrgenti, pubblicataIl,
     urgenti: soloUrgenti ? fusioniUrgenti({ da: tag, a: verde }).length : 0,
   }) : '';
-  const sha = verdeDopoTag && !salta ? verde : '';
+  const sha = salta ? '' : shaDaPubblicare({ verde, tagSha, eAntenato, stabile });
   const corsaVerde = verde ? corseVerdi(runs).get(verde) : null;
   const soloPlaywright = scegliUltimoVerde(runs, primoGenitore);
   const corsaSoloPlaywright = soloPlaywright ? corseVerdi(runs).get(soloPlaywright) : null;
@@ -389,7 +401,8 @@ async function main() {
     '## Quale commit si pubblica',
     '',
     sha
-      ? `- Si pubblica \`${sha}\`, il commit più nuovo di main con le prove importanti verdi${corsaVerde?.html_url ? ` ([corsa](${corsaVerde.html_url}))` : ''}.`
+      ? `- Si pubblica \`${sha}\`, il commit più nuovo di main con le prove importanti verdi${corsaVerde?.html_url ? ` ([corsa](${corsaVerde.html_url}))` : ''}`
+        + `${stabile ? `, come minor del canale stabile${verdeDopoTag ? '' : ` (lo stesso codice di ${tag})`}` : ''}.`
       : salta === 'gia-uscita'
         ? `- Niente da fare: la versione di stanotte è già uscita (${tag}). \`${verde}\` esce col prossimo giro.`
       : salta === 'niente-di-urgente'
