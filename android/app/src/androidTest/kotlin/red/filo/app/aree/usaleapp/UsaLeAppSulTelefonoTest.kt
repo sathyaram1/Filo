@@ -1,0 +1,127 @@
+package red.filo.app.aree.usaleapp
+
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import red.filo.app.aree.mani.ConLeMani
+import red.filo.app.aree.mani.Motore
+import red.filo.app.aree.mani.PROVA
+import red.filo.app.aree.mani.Stato
+import red.filo.app.comune.Servizi
+import red.filo.app.comune.contratti.CosaNelFilo
+import red.filo.app.comune.contratti.Modello
+import red.filo.app.comune.contratti.Pezzo
+import red.filo.app.comune.lavoro.Attrezzi
+import red.filo.app.comune.lavoro.Avvisi
+import red.filo.app.finti.ModelloACopione
+import red.filo.app.finti.ModelloACopione.Companion.usa
+
+private const val OROLOGIO = "com.google.android.deskclock"
+private const val RUBRICA = "com.google.android.contacts"
+
+/** Compiti interi su app vere, con un modello che segue un copione: tutto il resto è quello che gira sul telefono di chi usa Filo. */
+@RunWith(AndroidJUnit4::class)
+class UsaLeAppSulTelefonoTest : ConLeMani() {
+    override val altre = listOf(OROLOGIO, RUBRICA)
+    private lateinit var compiti: Compiti
+
+    /** → i millisecondi che ci ha messo. [si]: ogni conferma sulla striscia. */
+    private fun fai(pacchetto: String, compito: String, vararg battute: (String) -> List<Pezzo>, si: (Stato.Domanda) -> Unit = { Thread.sleep(Motore.SVELTO + 100); motore.rispondi(it, true) }): Long {
+        val copione = ModelloACopione(*battute)
+        val coi = object : Servizi by servizi { override val modello: Modello = copione }
+        compiti = Compiti(coi, Attrezzi(MutableStateFlow(true), flowOf(Unit), Avvisi.Nessuno), servizi.aree.appGuidate!!)
+        UsaLeApp.usa(servizi, compiti)
+        val prima = eventi().size
+        val da = SystemClock.elapsedRealtime()
+        runBlocking { assertEquals(null, compiti.comincia(CompitoApp.Richiesto(compito, compito, true, pacchetto, true)).second) }
+        var gia: Stato? = null
+        finche("«$compito» finisce", 90_000) {
+            val s = motore.stato.value
+            if (s is Stato.Domanda && s !== gia) { gia = s; si(s) }
+            eventi().drop(prima).any { it is CosaNelFilo.Azione }
+        }
+        Log.i("UsaLeAppProva", copione.richieste.last().messaggi.joinToString(" ¶ ") { "$it".replace("\n", " | ") }.takeLast(3_500))
+        return SystemClock.elapsedRealtime() - da
+    }
+
+    private fun eventi() = runBlocking { servizi.filo.flusso().first() }.map { it.cosa }
+    private val fine get() = eventi().last { it is CosaNelFilo.Azione } as CosaNelFilo.Azione
+
+    private fun String.rif(vararg nomi: String): Int? = nomi.firstNotNullOfOrNull { n -> Regex("\\[(\\d+)] [^«\\n]*«$n»").find(this)?.groupValues?.get(1)?.toInt() }
+
+    @After
+    fun lascia() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { compiti.ferma(); servizi.navigazione.allaBase() }
+        shell("content delete --uri content://com.android.contacts/raw_contacts --where \"display_name='Zeno Finto'\"")
+    }
+
+    @Test
+    fun mandaUnMessaggioETornaNelFilo() {
+        apri("chat")
+        val tempo = fai(
+            PROVA, "scrivi a Giulia: arrivo alle 9",
+            { s -> usa(COMPILA, "campi" to JSONObject().put("${s.rif("Messaggio")}", "arrivo alle 9").toString(), "poi_tocca" to s.rif("Invia")!!) },
+            { usa(FINITO, "risposta" to "", "conferma" to "Mandato: arrivo alle 9") },
+        ) {
+            assertEquals("a Giulia Bruni", it.richiesta.aChi)
+            assertEquals("Niente", successo())
+            // Col dito, sulla striscia vera.
+            tocca("Manda a Giulia Bruni")
+        }
+        assertTrue(fine.testo, "L'app mostra «Mandato: arrivo alle 9»" in fine.testo)
+        finche("Filo è tornato davanti") { dita.rootInActiveWindow?.packageName == app.packageName }
+        apri("chat")
+        Log.i("UsaLeAppProva", "chat: $tempo ms")
+    }
+
+    @Test
+    fun faPartireUnTimerNellOrologio() {
+        assumeTrue(OROLOGIO in shell("pm list packages $OROLOGIO"))
+        val passo = { s: String ->
+            val scheda = s.rif("Timer", "Timers")
+            val avvia = s.rif("Start")
+            val cinque = s.rif("5")
+            when {
+                "5s" !in s && "05s" !in s && cinque != null -> usa(TOCCA, "rif" to cinque)
+                avvia != null -> usa(TOCCA, "rif" to avvia)
+                s.rif("Pause") != null -> usa(FINITO, "risposta" to "Parte", "conferma" to "Pause")
+                scheda != null -> usa(TOCCA, "rif" to scheda)
+                else -> usa(GUARDA)
+            }
+        }
+        val tempo = fai(OROLOGIO, "un timer di 5 secondi", *Array(12) { passo })
+        assertTrue(fine.testo, "Ho toccato «Start»" in fine.testo && "L'app mostra «Pause»" in fine.testo)
+        Log.i("UsaLeAppProva", "orologio: $tempo ms")
+    }
+
+    @Test
+    fun salvaUnContattoNellaRubrica() {
+        assumeTrue(RUBRICA in shell("pm list packages $RUBRICA"))
+        var scritto = false
+        val passo = { s: String ->
+            val nome = s.rif("First name", "Name")
+            val altro = s.rif("Create contact", "Create new contact", "Add contact", "Skip", "Not now", "No thanks", "Don.t allow")
+            when {
+                nome != null && !scritto -> usa(COMPILA, "campi" to JSONObject().put("$nome", "Zeno Finto").toString(), "poi_tocca" to s.rif("Save")!!).also { scritto = true }
+                scritto -> usa(FINITO, "risposta" to "Salvato", "conferma" to "Zeno Finto")
+                altro != null -> usa(TOCCA, "rif" to altro)
+                else -> usa(GUARDA)
+            }
+        }
+        val tempo = fai(RUBRICA, "salva il contatto Zeno Finto", *Array(12) { passo })
+        assertTrue("${fine.testo} | ${shell("content query --uri content://com.android.contacts/contacts --projection display_name")}", "Zeno Finto" in shell("content query --uri content://com.android.contacts/contacts --projection display_name"))
+        Log.i("UsaLeAppProva", "rubrica: $tempo ms")
+    }
+}
