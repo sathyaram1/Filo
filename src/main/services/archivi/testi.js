@@ -21,7 +21,7 @@ const letture = new Map();
 // Le pagine web portano più segni che parole: si cerca e si risponde sul testo che si legge.
 function senzaSegni(html) {
   const s = html.replace(/<(script|style)\b[\s\S]*?(<\/\1>|$)/gi, ' ');
-  return require('../nomiFile').testoDaXml(s, /<\/(p|div|li|tr|h\d|title)>|<br\s*\/?>/gi);
+  return require('../testoOffice').testoDaXml(s, /^<(?:\/(?:p|div|li|tr|h\d|title)|br\s*\/?)>$/i);
 }
 const eHtml = (nome, inizio) => (globalThis.SN_LINGUAGGI_CODICE || (require('../../../shared/linguaggiCodice'), globalThis.SN_LINGUAGGI_CODICE)).riconosci(nome, inizio).lingua === 'html';
 
