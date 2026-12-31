@@ -80,7 +80,7 @@ test('un download con formato e intestazioni chiede l\'OK e scarica; una ricerca
     expect(Date.now() - inizio).toBeLessThan(3000);
     expect(chiesto.output && chiesto.output.blocked, JSON.stringify(chiesto)).toBeFalsy();
     expect(chiesto.needsConfirm, JSON.stringify(chiesto)).toBeTruthy();
-    const fatto = await conferma(page, scarica);
+    const fatto = await conferma(page, scarica, dirname(dati));
     expect(fatto.executed, JSON.stringify(fatto)).toBe(true);
     expect(fatto.output.stdout).toMatch(/^200 13 /);
 
