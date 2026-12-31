@@ -63,10 +63,7 @@ async function pagina() {
   };
 }
 
-async function segna(r, stato, esito) {
-  await Archivio.aggiorna(r.id, { avviso: { ...r.avviso, stato } });
-  if (esito) await Archivio.cambiaStato((s) => ({ classi: N().registra(s.classi, r.avviso.classe, esito) }));
-}
+const segna = Giro.segnaAvviso;
 async function conAvviso(id) {
   const r = await Archivio.prendi(id);
   return r && r.avviso ? r : null;
