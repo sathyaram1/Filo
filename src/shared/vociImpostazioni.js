@@ -237,6 +237,7 @@
         RESET_SETTINGS: 'PULSANTE_PREFERENZE',
         TTS_SYNTH: 'PULSANTE_PREFERENZE',
         TTS_VOICES: 'legge le voci installate per riempire il menu: non salva niente',
+        POSTA: 'la memoria della posta: vederla è posta(memoria), leggere altre mail posta(vecchie); togliere una mail, cancellare tutto e riaccendere un tipo di avviso li fa l’utente da qui, e la chat gli apre la pagina lì',
         FIDUCIA_VISTA: 'ELENCA_FIDATI',
         FIDUCIA_PREPARA: 'SEGNA_FIDATO',
         FIDUCIA_AGGIUNGI: 'SEGNA_FIDATO',
