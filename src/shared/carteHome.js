@@ -165,7 +165,13 @@
     const sinistra = unici(lista(r.sinistra).filter(chiaveValida)).slice(0, TETTO_ORDINE);
     const nascoste = unici(lista(r.nascoste).filter(chiaveValida)).slice(-TETTO_NASCOSTE);
     const assenti = unici(lista(r.assenti).filter((id) => DAL_COMPUTER.includes(id)));
-    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste, assenti };
+    // La disposizione dell'utente messa da parte da «ripristina» (#2556.1): una sola, l'ultima, senza la sua di prima.
+    const daParte = r.daParte && typeof r.daParte === 'object' ? { daParte: senzaDaParte(normalizza({ ...r.daParte, daParte: null })) } : {};
+    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste, assenti, ...daParte };
+  }
+  function senzaDaParte(l) {
+    const { daParte, ...resto } = l;
+    return resto;
   }
 
   // Le voci che il computer non dice (`assenti`, scritte dalla home a ogni lettura) tengono il loro posto nella griglia
@@ -449,8 +455,8 @@
     return { ...l, griglia, riposti };
   }
 
-  // I collegamenti che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».
-  function posaCollegamenti(l, ids) {
+  // Le app (collegamenti, voci del computer) che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».
+  function posaMancanti(l, ids) {
     let x = l;
     for (const id of ids) {
       if (x.griglia.includes(id) || x.riposti.includes(id)) continue;
@@ -458,6 +464,21 @@
       x = libero >= 0 ? posa(x, id, libero) : { ...x, riposti: [...x.riposti, id] };
     }
     return x;
+  }
+
+  // Quello che una disposizione porta e che non è una scelta dell'utente sul posto: le voci che il computer dice, poi i
+  // collegamenti. Tornando di partenza o alla propria disposizione restano.
+  function restano(l) {
+    const app = [...l.griglia, ...l.riposti].filter(Boolean);
+    return unici([...ID_SISTEMA.filter((id) => app.includes(id) && !l.assenti.includes(id)), ...app.filter(collegamento)]);
+  }
+  // Anche le carte di sinistra solo nascoste tornano a vedersi: «come all'inizio» vale per tutta la home.
+  const diSerie = (l) => normalizza(inVista({ ...predefinita(), assenti: l.assenti }, (v) => [posaMancanti(v, restano(l))])[0]);
+  // La disposizione è già quella di partenza? Si confronta quello che si vede: una voce assente tiene un posto solo salvato.
+  function diPartenza(raw) {
+    const cosa = (l) => [l.destra, l.tolte, vistaDi(l), l.riposti.filter((id) => !l.assenti.includes(id)), l.sinistra, l.nascoste];
+    const l = normalizza(raw);
+    return uguali(cosa(l), cosa(diSerie(l)));
   }
 
   // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
@@ -559,13 +580,23 @@
       const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x)) : [];
       return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
-    // «Come all'inizio» vale per tutta la home: anche le carte di sinistra solo nascoste tornano a vedersi.
-    // Quello che il computer dice non è una scelta dell'utente: resta.
-    // I collegamenti sono dati dell'utente: tornano nei primi posti liberi.
+    // La disposizione di partenza mette da parte quella dell'utente, che «riprendi» rimette (#2556.1).
     if (tipo === 'ripristina') {
       daDire = true;
-      const suoi = unici([...prima.griglia, ...prima.riposti].filter(collegamento));
-      return fine(inVista({ ...predefinita(), assenti: prima.assenti }, (v) => [posaCollegamenti(v, suoi)])[0]);
+      return fine({ ...diSerie(prima), daParte: diPartenza(prima) ? prima.daParte : prima });
+    }
+    // Rimette la disposizione messa da parte, o `layout`, quella di un attimo prima («Annulla»). Quella che c'era si mette
+    // da parte a sua volta, se era dell'utente. Un collegamento eliminato nel frattempo non torna.
+    if (tipo === 'riprendi') {
+      const torna = m.layout && typeof m.layout === 'object' ? normalizza(m.layout) : prima.daParte;
+      if (!torna) return fine(prima, 'non c\'è una disposizione messa da parte');
+      const ci = restano(prima);
+      const via = (id) => collegamento(id) && !ci.includes(id);
+      const l = {
+        ...torna, assenti: prima.assenti, daParte: m.layout ? torna.daParte : diPartenza(prima) ? null : prima,
+        griglia: torna.griglia.map((id) => (via(id) ? null : id)), riposti: torna.riposti.filter((id) => !via(id)),
+      };
+      return fine(inVista(l, (v) => [posaMancanti(v, ci)])[0]);
     }
     // Dal main, a ogni cambio dei collegamenti (#2711): `ids` sono quelli che esistono. Un nuovo prende il primo posto
     // libero, o il «+» se la griglia è piena; uno che non esiste più lascia il suo posto vuoto.
@@ -573,7 +604,7 @@
       const ids = unici(lista(m.ids).filter(collegamento));
       const via = (id) => collegamento(id) && !ids.includes(id);
       const pulita = { ...prima, griglia: prima.griglia.map((id) => (via(id) ? null : id)), riposti: prima.riposti.filter((id) => !via(id)) };
-      return fine(inVista(pulita, (v) => [posaCollegamenti(v, ids)])[0]);
+      return fine(inVista(pulita, (v) => [posaMancanti(v, ids)])[0]);
     }
     if (tipo === 'nascondi') {
       if (!chiaveValida(m.chiave)) return fine(prima, 'chiave della carta mancante');
@@ -692,7 +723,7 @@
     PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa, nomiSinistra,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
     DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSI, postoInLista,
-    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
+    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, diPartenza, normalizza, vista, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso, FRASI_DI_ALTRI,

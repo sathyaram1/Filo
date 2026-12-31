@@ -466,7 +466,8 @@ async function azionePannelloApp(action, { sender }) {
 
 async function azioneCartaHome(action, { sender, chatId }) {
   const op = String(action.operazione ?? action.op ?? '').trim().toLowerCase();
-  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina' }[op];
+  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina', annulla_ripristino: 'riprendi' }[op];
+  const tutta = tipo === 'ripristina' || tipo === 'riprendi';
   if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   const CH = globalThis.SN_CARTE_HOME;
   // Le parole del verso sono una tabella sola per la griglia, le carte di destra e quelle di sinistra.
@@ -502,7 +503,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
     const rimessa = await rimettiSinistraDaChat({ action, sender, chatId });
     if (rimessa) return rimessa;
   }
-  if (tipo !== 'ripristina') {
+  if (!tutta) {
     const sx = await carteSinistraPerChat(sender, chatId);
     const perChiave = sx.find((v) => v.chiave === String(action.carta ?? '').trim());
     if (perChiave || !CH.risolvi(action.carta, { esatto: true })) {
@@ -521,7 +522,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
   const prima = action.prima_di == null ? null : require('../barraSiti').riferimento(accanto, action.prima_di) ?? action.prima_di;
   const esito = await require('../carteHome').modifica({ tipo, carta: action.carta, verso, prima, ...(cella != null ? { cella } : {}) });
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, ...await descriviCarte(esito.layout) } };
-  if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
+  if (esito.cambiato) annunciaCarteHome(esito.layout, sender, tutta ? { tipo, prima: esito.prima } : null);
   // Portata in un posto, una voce del computer nascosta torna a vedersi: come trascinata dal «+».
   const rimostrata = tipo === 'sposta' && CH.ID_SISTEMA.includes(voce)
     && globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings())[voce] === false;

@@ -133,6 +133,64 @@ test('trascino l\'ora in un posto vuoto: mentre la porto si vedono i posti, lasc
     'rete', 'bluetooth', 'volume', 'cerca', null, null, null, 'ora', null, null, null]);
 });
 
+// #2556.1 — un clic sulla voce sbagliata non costa la disposizione fatta a mano, neanche il giorno dopo.
+test('dalla disposizione di partenza si torna alla propria: subito con «Annulla», e dopo dal tasto destro', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await casa(app);
+  const menu = menuDi(page);
+  const destra = () => page.locator('#tieni .dash-carta').evaluateAll((els) => els.map((n) => n.dataset.chiave));
+  const casaMia = async () => ({ destra: await destra(), posti: await posti(page) });
+  const serie = await casaMia();
+  await page.locator('#altroPiu').click({ button: 'right' });
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.haVoce('Disposizione di partenza'), 'già di partenza: niente da fare').toBe(false);
+  await page.keyboard.press('Escape');
+
+  await trascina(page, cella(page, 'ora').locator('.dash-sis-voce'), celle(page).nth(16));
+  await expect.poll(() => posto(page, 'ora')).toBe(16);
+  await page.locator('#tieni .dash-carta[data-chiave="editor"] .dash-carta-togli').click({ force: true });
+  await expect(cella(page, 'editor')).toHaveCount(1);
+  const mia = await casaMia();
+
+  const flash = page.locator('#dashFlash');
+  await page.locator('#altroPiu').click({ button: 'right' });
+  await menu.scegli('Disposizione di partenza');
+  await expect.poll(casaMia).toEqual(serie);
+  await expect(flash).toContainText('Le carte sono tornate alla disposizione di partenza.');
+  await page.screenshot({ path: join(SHOTS, '2556-partenza.png') });
+  await flash.getByText('Annulla').click();
+  await expect.poll(casaMia).toEqual(mia);
+
+  // A parole, lo stesso avviso.
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"ripristina"}' }] },
+    { text: 'Fatto.' },
+  ]);
+  await page.locator('#input').fill('rimetti le carte com\'erano all\'inizio');
+  await page.locator('#sendBtn').click();
+  await expect.poll(casaMia, { timeout: 15_000 }).toEqual(serie);
+  await expect(flash.getByText('Annulla')).toBeVisible();
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'c2', name: 'CARTA_HOME', arguments: '{"operazione":"annulla_ripristino"}' }] },
+    { text: 'Rimesse.' },
+  ]);
+  await page.locator('#input').fill('rimetti le mie carte');
+  await page.locator('#sendBtn').click();
+  await expect.poll(casaMia, { timeout: 15_000 }).toEqual(mia);
+  await flash.getByText('Annulla').click();
+  await expect.poll(casaMia).toEqual(serie);
+
+  // Il giorno dopo.
+  await page.reload();
+  await expect(cella(page, 'batteria')).toHaveCount(1, { timeout: 8_000 });
+  await celle(page).nth(18).click({ button: 'right' });
+  await expect(menu.principale).toBeVisible();
+  await menu.superficie.screenshot({ path: join(SHOTS, '2556-rimetti-menu.png') });
+  await menu.scegli('Rimetti le mie carte');
+  await expect.poll(casaMia).toEqual(mia);
+  await expect(flash.getByText('Annulla')).toBeVisible();
+});
+
 test('una voce del computer messa nel «+» si nasconde e da lì torna al suo posto; a parole si sposta in un posto preciso', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await casa(app);

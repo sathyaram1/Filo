@@ -90,13 +90,14 @@
 
   const prefisso = (a, b) => a.length <= b.length && a.every((p, i) => p === b[i]);
 
-  // Perché `valore` non può diventare la combinazione di `id`, o null. `mappa`: le altre combinazioni.
-  function rifiuto(id, valore, mappa = {}, esplicita = undefined) {
+  // Perché `valore` non può diventare la combinazione di `id`, o null. `mappa`: le altre combinazioni. `aMeta`: i tasti
+  // premuti finora, che un tasto dopo può ancora salvare: solo quello che nessun seguito renderebbe valido (#2556.1).
+  function rifiuto(id, valore, mappa = {}, esplicita = undefined, { aMeta = false } = {}) {
     if (!valida(id)) return { tipo: 'azione', nome: String(id || '') };
     const parti = String(valore == null ? '' : valore).trim().split(/\s+/).filter(Boolean);
     if (!parti.length) return null;
     if (parti.length > PASSI_MASSIMI) return { tipo: 'lunga' };
-    if (parti.length === 1 && LETTERA.test(parti[0])) return { tipo: 'unaLettera', nome: parti[0] };
+    if (parti.length === 1 && LETTERA.test(parti[0])) return aMeta ? null : { tipo: 'unaLettera', nome: parti[0] };
     for (const p of parti) {
       const r = LETTERA.test(p) ? null : T().rifiutoScorciatoiaFilo('', p, esplicita);
       if (r) return r;
@@ -104,7 +105,8 @@
     const miei = passi(valore);
     if (!miei) return { tipo: 'tasto', nome: String(valore).slice(0, 20) };
     for (const c of lista(mappa, esplicita)) {
-      if (c.id === id || (!prefisso(miei, c.passi) && !prefisso(c.passi, miei))) continue;
+      if (c.id === id) continue;
+      if (!prefisso(c.passi, miei) && (aMeta || !prefisso(miei, c.passi))) continue;
       return { tipo: c.passi.length === miei.length ? 'combinazione' : 'prefisso', nome: nomePassi(miei, esplicita), azione: c.nome, altra: c.etichetta };
     }
     return null;
@@ -162,7 +164,8 @@
 
   // Chi sceglie preme: dopo un tasto coi modificatori si aspetta un attimo se ne arriva un altro; una lettera da sola
   // aspetta la seconda. `cambia(testo)`: quello premuto finora. `fine(valore)`: la scelta. `rifiuta(r)`: si ricomincia.
-  function registratore({ cambia, fine, rifiuta, esplicita, attesaMs = ATTESA_SCELTA_MS } = {}) {
+  // `id` e `mappa()`: di chi è la combinazione e le altre, per dire subito quella già presa.
+  function registratore({ id, mappa, cambia, fine, rifiuta, esplicita, attesaMs = ATTESA_SCELTA_MS } = {}) {
     let premuti = [];
     let timer = null;
     const azzera = () => { clearTimeout(timer); timer = null; premuti = []; };
@@ -175,6 +178,8 @@
         clearTimeout(timer);
         if (p.rifiuto) { azzera(); rifiuta(p.rifiuto); return; }
         premuti.push(p.passo);
+        const no = rifiuto(id, premuti.join(' '), mappa(), esplicita, { aMeta: true });
+        if (no) { azzera(); rifiuta(no); return; }
         cambia(`${nomePassi(premuti, esplicita)} …`);
         if (premuti.length >= PASSI_MASSIMI) { chiudi(); return; }
         if (premuti.length > 1 || !LETTERA.test(premuti[0])) timer = setTimeout(chiudi, attesaMs);

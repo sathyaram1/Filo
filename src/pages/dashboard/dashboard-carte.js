@@ -1276,7 +1276,7 @@
       apriMenu(e.clientX, e.clientY, [
         { etichetta: fuoriAperto ? 'Chiudi i tasti fuori vista' : 'Mostra i tasti fuori vista', fai: () => apriFuori(!fuoriAperto) },
         ...vociAggiungi(piu),
-        { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
+        ...vociDisposizione(),
       ], piu);
     });
     cellaPiu.appendChild(piu);
@@ -1411,14 +1411,30 @@
   function muovi(mossa) {
     const prova = C.applica(layout, mossa);
     if (prova.errore) return Promise.resolve(false);
+    const prima = layout;
     layout = prova.layout;
     disegna();
     // L'app a cui un'altra ha preso il posto in una griglia piena è nel «+»: senza l'avviso sembrerebbe sparita.
-    if (prova.spinte) avviso(C.fraseNelPiu(prova.spinte.map((id) => (appDi(id) || { titolo: C.titoloDi(id) }).titolo)));
+    const nelPiu = prova.spinte ? C.fraseNelPiu(prova.spinte.map((id) => (appDi(id) || { titolo: C.titoloDi(id) }).titolo)) : '';
+    if (prova.cambiato && !mossa.layout && TORNATE[mossa.tipo]) avvisaTornate(mossa.tipo, prima, nelPiu);
+    else if (nelPiu) avviso(nelPiu);
     return d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa }).then((r) => {
       if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
       return !!(r && r.ok);
     });
+  }
+
+  // Le mosse che cambiano tutta la disposizione (#2556.1): dicono cosa è successo e si annullano intere.
+  const TORNATE = { ripristina: 'Le carte sono tornate alla disposizione di partenza.', riprendi: 'Le tue carte sono tornate al loro posto.' };
+  function avvisaTornate(tipo, prima, nelPiu) {
+    const poi = nelPiu ? ` ${nelPiu.charAt(0).toUpperCase()}${nelPiu.slice(1)}.` : '';
+    avviso(TORNATE[tipo] + poi, { etichetta: 'Annulla', verbo: 'undo', fai: () => muovi({ tipo: 'riprendi', layout: prima }) });
+  }
+  function vociDisposizione() {
+    const voci = [];
+    if (layout && layout.daParte) voci.push({ etichetta: 'Rimetti le mie carte', fai: () => muovi({ tipo: 'riprendi' }) });
+    if (layout && !C.diPartenza(layout)) voci.push({ etichetta: 'Disposizione di partenza', verbo: 'back', icona: 'apps', fai: () => muovi({ tipo: 'ripristina' }) });
+    return voci;
   }
 
   // Le carte che si spostano e si scavalcano: non quelle che stanno in cima per regola (i Crediti, ciò che suona).
@@ -1553,8 +1569,8 @@
     }];
   }
   function agganciaAltro() {
-    // Fuori da un'icona, il tasto destro sulla griglia aggiunge un sito (in quel posto, se è vuoto) o rimette la home
-    // com'era all'inizio.
+    // Fuori da un'icona, il tasto destro sulla griglia aggiunge un sito (in quel posto, se è vuoto) o cambia tutta la
+    // disposizione.
     altroEl.addEventListener('contextmenu', (e) => {
       if (e.target.closest('.dash-altro-app, .dash-altro-rimetti')) return;
       e.preventDefault();
@@ -1562,7 +1578,7 @@
       const vuota = c.el && c.el.classList.contains('vuota') ? c : { cella: null, el: null };
       apriMenu(e.clientX, e.clientY, [
         ...vociAggiungi(vuota.el || altroEl.querySelector('#altroPiu'), vuota.cella),
-        { etichetta: 'Rimetti le carte com’erano', fai: () => muovi({ tipo: 'ripristina' }) },
+        ...vociDisposizione(),
       ], vuota.el || altroEl);
     });
     // Un indirizzo, un collegamento o un programma portati da fuori diventano un'app: nel posto in cui li si lascia.
@@ -1744,7 +1760,12 @@
     chrome.runtime.onMessage.addListener((msg) => {
       if (!msg) return;
       if (msg.type === MSG.LETTORE_AUDIO_ASCOLTO_CAMBIATO) Ascolto.ricevi(msg.ascolto);
-      else if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) { layout = C.normalizza(msg.layout); disegna(); }
+      else if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) {
+        layout = C.normalizza(msg.layout);
+        disegna();
+        // Chiesta a parole: la stessa strada per tornare indietro del tasto destro.
+        if (msg.tornate && TORNATE[msg.tornate.tipo] && document.visibilityState === 'visible') avvisaTornate(msg.tornate.tipo, msg.tornate.prima, '');
+      }
       else if (msg.type === MSG.DOWNLOADS_UPDATED) ricaricaDownloadsPresto();
       else if (msg.type === MSG.LAVORI_CAMBIATI && Array.isArray(msg.lavori)) { dati.lavori = msg.lavori; disegna(); }
       else if (msg.type === MSG.AVVISI_COLONNA && Array.isArray(msg.carte)) riceviCornice(msg.carte);

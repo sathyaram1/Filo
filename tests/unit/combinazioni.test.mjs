@@ -87,7 +87,7 @@ test('detta in parole: «alt j», «G poi I», «Alt+K, c»', () => {
 
 test('scegliere premendo: una coi modificatori si chiude da sola, una lettera aspetta la seconda', async () => {
   const esiti = [];
-  const reg = () => C.registratore({ cambia: () => {}, fine: (v) => esiti.push(v), rifiuta: (r) => esiti.push(r.tipo), esplicita: PC, attesaMs: 20 });
+  const reg = () => C.registratore({ id: 'copy', mappa: () => ({}), cambia: () => {}, fine: (v) => esiti.push(v), rifiuta: (r) => esiti.push(r.tipo), esplicita: PC, attesaMs: 20 });
   const aspetta = () => new Promise((ok) => { setTimeout(ok, 60); });
   const a = reg();
   a.tasto(dom('Alt', { altKey: true }));
@@ -108,6 +108,23 @@ test('scegliere premendo: una coi modificatori si chiude da sola, una lettera as
   c.ferma();
   await aspetta();
   assert.deepEqual(esiti, []);
+});
+
+// #2556.1 — chi preme una combinazione presa non deve crederla sua nemmeno per un attimo.
+test('scegliere premendo: una già presa si rifiuta al tasto, l\'inizio di una sequenza altrui aspetta', () => {
+  const visti = [];
+  const reg = C.registratore({ id: 'copy', mappa: () => ({ search: 'Alt+K', share: 'G I C' }), esplicita: PC,
+    cambia: (t) => visti.push(t), fine: (v) => visti.push(`fine ${v}`), rifiuta: (r) => visti.push(`no ${r.tipo}`) });
+  for (const [k, m] of [['t', { ctrlKey: true }], ['F5', {}], ['F4', { altKey: true }], ['k', { altKey: true }]]) reg.tasto(dom(k, m));
+  assert.equal(visti.length, 4);
+  assert.ok(visti.every((v) => v.startsWith('no ')), visti.join(', '));
+  visti.length = 0;
+  reg.tasto(dom('g'));
+  reg.tasto(dom('i'));
+  assert.deepEqual(visti, ['G …', 'G poi I …'], 'un tasto dopo può ancora distinguerla');
+  reg.tasto(dom('c'));
+  assert.equal(visti[2], 'no combinazione');
+  reg.ferma();
 });
 
 const voci = (m) => C.lista(m, PC);
