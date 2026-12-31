@@ -134,6 +134,7 @@ async function segnaFonte(chatId, fontiLette, f) {
 function fonteDelMessaggio({ immagini = [], daFuori = false, daModello = false, dallaPagina = false } = {}) {
   if (immagini.length) return { classe: 5, campo: null, chiave: 'chat:immagine', motivo: 'ho guardato un\'immagine che hai incollato' };
   if (daFuori === true) return { classe: 5, campo: null, chiave: 'chat:testo-di-altri', motivo: 'è entrato in chat un testo che non hai scritto tu' };
+  if (dallaPagina === true) return { classe: 5, campo: null, chiave: 'chat:dalla-pagina', motivo: 'è arrivato in chat un messaggio da una pagina' };
   if (daModello === true) return { classe: 5, campo: null, chiave: 'chat:suggerimento', motivo: 'hai mandato un suggerimento scritto da un modello' };
   return null;
 }
