@@ -558,8 +558,8 @@ class Motore internal constructor(
             else -> l.siPreme
         }
 
-        private suspend fun prova(cercato: Impronta?, solo: Impronta?, gesto: Gesto, cosa: String, vivo: () -> Unit, inApp: (String) -> Unit, partito: (Risposta) -> Unit): Risposta {
-            var approvata: Richiesta? = null
+        private suspend fun prova(cercato: Impronta?, solo: Impronta?, gesto: Gesto, cosa: String, sul: SulGesto, si: Richiesta?, vivo: () -> Unit, inApp: (String) -> Unit, partito: (Risposta) -> Unit): Risposta {
+            var approvata = si?.daApprovare()
             var domande = 0
             val fine = adesso() + ASSESTA
             while (true) {
