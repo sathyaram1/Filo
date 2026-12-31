@@ -13,6 +13,7 @@ import red.filo.app.finti.ServiziFinti
 import red.filo.app.finti.appFinta
 
 private object NienteDaFare : Comandi {
+    override fun alt() {}
     override fun ferma() {}
     override fun riprendi() {}
     override fun mandaVia() {}
