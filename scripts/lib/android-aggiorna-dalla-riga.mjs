@@ -38,7 +38,8 @@ export async function aggiornaDallaRiga({ adb, base, nuova, pacchetto, versione,
   deve(['install', base], 'la versione di prima non si installa');
   if (!saAggiornarsi()) return log('· la versione di prima non sa ancora aggiornarsi da sola: la riga si prova dalla prossima');
 
-  // La rete la tiene spenta chi chiama: il giro di ogni giorno troverebbe pubblicata una versione più bassa, e ritirerebbe questa.
+  // Senza rete: il giro di ogni giorno troverebbe pubblicata una versione più bassa di questa, e la ritirerebbe.
+  await spegniLaRete({ adb, attendi, log });
   try {
     deve(['shell', `am start -W -n ${pacchetto}/.AttivitaPrincipale`], 'la versione di prima non si apre');
     await finche(() => adb(['shell', `ls ${dati}/shared_prefs`]).ok, 'la versione di prima non ha scritto niente');
