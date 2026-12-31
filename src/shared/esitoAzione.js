@@ -692,7 +692,7 @@
     if (o.blocked === 'guardiano') {
       const r = rigaDelDiario(x);
       const d = r && r.parti ? rigaDellaDomanda({ text: r.text, parti: r.parti }) : { riga: (r && r.text) || '', parti: null };
-      return senzaVuoti({ type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, senzaEffetto: true, motivo: breve(o.url || '', MAX_MOTIVO) });
+      return senzaVuoti({ type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, senzaEffetto: true, motivo: breve(o.url || '', MAX_MOTIVO), ridisegno: ridisegnoDi(x) });
     }
     const L = global.SN_ACTION_LEVELS;
     // Un no alla conferma è un esito: chi rilegge sa che l'utente ha rifiutato, e il modello non la ripropone (#1373). Al
