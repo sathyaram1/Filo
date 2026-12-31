@@ -66,6 +66,7 @@ export function paginaGmail({ posta = POSTA, inviati = INVIATI, account = ACCOUN
   const D = ${dati};
   window.__inviati = 0;
   window.__spediti = [];
+  window.__posta = D.posta;
   const main = document.getElementById('main');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function titolo(t) { document.title = t + ' - ' + D.account + ' - Gmail'; }
