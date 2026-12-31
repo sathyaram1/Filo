@@ -86,12 +86,11 @@ async function regola(id, { livello, passo, muto } = {}) {
   const s = stato(x.tab);
   const era = s.volume ?? s.letto;
   const prima = era == null ? null : Math.round(era * 100);
-  let zittire = muto;
+  const nuovo = nuovoVolume({ volume: prima, muto: !!x.tab.muted }, { livello, passo, muto });
   if (livello != null || passo) {
-    const nuovo = livello != null ? livello : prima == null ? null : Math.max(0, Math.min(100, prima + passo));
-    if (nuovo == null) return { ok: false, errore: 'scheda-non-regolabile' };
+    if (nuovo.livello == null) return { ok: false, errore: 'scheda-non-regolabile' };
     const scelto = s.volume;
-    s.volume = nuovo / 100;
+    s.volume = nuovo.livello / 100;
     if (!almenoUno(await manda(wc, { volume: s.volume }, RISPOSTA_MS))) {
       s.volume = scelto;
       return { ok: false, errore: 'scheda-non-regolabile' };
