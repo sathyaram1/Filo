@@ -39,6 +39,11 @@
       label.append(input, testo);
       box.appendChild(label);
     }
+    const letture = $('autonomiaLetture');
+    if (letture) {
+      letture.textContent = Autonomia.FRASE_LETTURE || '';
+      letture.title = Autonomia.FRASE_LETTURE_ECCEZIONE || '';
+    }
     const sempre = $('autonomiaSempre');
     if (sempre) sempre.textContent = Autonomia.FRASE_COSTO_4 || '';
     const frasiTerminale = Autonomia.FRASI_TERMINALE || {};
