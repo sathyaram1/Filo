@@ -634,7 +634,9 @@ class Motore internal constructor(
             }
         }
 
+        /** Un compito guidato ha già il tetto di chi lo guida. */
         private suspend fun ancora(vivo: () -> Unit) {
+            if (guidato != null) return
             val fatti = _passi.value.count { it.esito == Esito.FATTO }
             if (fatti < chiestoA + PASSI) return
             chiedi<Any>(Stato.Ancora(fatti), vivo) ?: rifiuta("Mi sono fermato dopo $fatti passi")
