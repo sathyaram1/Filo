@@ -170,7 +170,11 @@ const DETTI = {
   media: 'il video non è partito',
 };
 // Le voci di una tendina le scrive il sito: l'esito dice quale, come una lettura.
-const fallito = (r, url = '') => errore(DETTI[r && r.errore] || 'non riuscito', r && r.voci ? { voci: r.voci, url } : {});
+const fallito = (r, url = '') => {
+  const detto = DETTI[r && r.errore];
+  const perche = r && r.errore === 'rif' ? 'quel punto della pagina non c\'è più' : detto;
+  return errore(detto || 'non riuscito', { ...(perche ? { perche } : {}), ...(r && r.voci ? { voci: r.voci, url } : {}) });
+};
 
 const VERSI = Object.freeze({ giu: 'giu', 'giù': 'giu', su: 'su', inizio: 'inizio', fine: 'fine' });
 
