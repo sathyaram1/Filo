@@ -42,7 +42,7 @@ internal class Ricordati(private val servizi: Servizi, private val adesso: () ->
         val a = JSONArray(
             quali.map { r ->
                 JSONObject().put("evento", r.evento).put("riga", r.riga).put("parole", r.parole).put("compito", r.compito).put("app", r.app).put("nome", r.nome)
-                    .put("strada", JSONArray(r.strada)).put("puliti", r.puliti).put("quando", r.quando).put("taciuto", r.taciuto)
+                    .put("strada", JSONArray(r.strada)).put("puliti", r.puliti).put("quando", r.quando).put("taciuto", r.taciuto).also { UsaApp.cambi(r.cambi, it) }
             },
         )
         servizi.impostazioni.scrivi(UsaLeApp.RICORDATI, a.toString())
