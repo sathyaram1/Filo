@@ -430,4 +430,4 @@ async function assaggio(v) {
   } finally { await fh.close(); }
 }
 
-module.exports = { apri, siApre, apriVoce, apriCosi, stato, assaggio, elencoDi, scendi, lettura, domandaProgrammi, haDettoSi, frase };
+module.exports = { apri, siApre, apriVoce, apriCosi, stato, assaggio, elencoDi, scendi, contiCopia,lettura, domandaProgrammi, haDettoSi, frase };
