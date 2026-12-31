@@ -155,13 +155,12 @@ async function suProgramma(p, q, a) {
   if (regola(q)) {
     const r = eScheda(p.id) ? await Schede.regola(p.id, q) : await regolaProgramma(p, q, a);
     if (!r.ok) return { ...male(r.errore), ...(sposta(q) ? { spostato: fuori.uscita } : {}) };
-    const prima = r.prima ?? p.volume;
-    if (q.muto != null) annulla.muto = !q.muto;
-    if ((q.livello != null || q.passo != null) && prima != null && prima !== r.volume) annulla.livello = prima;
+    const era = { volume: r.prima ?? p.volume, muto: p.muto };
+    Object.assign(annulla, ritorno(era, r));
     Object.assign(p, { volume: r.volume, muto: r.muto });
-    Object.assign(fuori, { volume: r.volume, muto: r.muto, prima, limitato: !!q.limitato });
+    Object.assign(fuori, { volume: r.volume, muto: r.muto, prima: era.volume, primaMuto: era.muto, limitato: !!q.limitato });
   }
-  return Object.keys(annulla).length ? { ...fuori, annulla: { ...chi, ...annulla } } : fuori;
+  return cambiato(annulla) ? { ...fuori, annulla: { ...chi, ...annulla } } : { ...fuori, gia: true };
 }
 
 // PulseAudio non sposta di un passo un suono solo, e un cursore alzato toglie il muto come fa Windows.
