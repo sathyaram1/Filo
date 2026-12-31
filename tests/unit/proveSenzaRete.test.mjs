@@ -92,6 +92,9 @@ for (const [porta, corri] of Object.entries(PORTE)) {
 
 test('sul codice vecchio la chiamata bloccata è un rosso atteso, non un errore della prova', (t) => {
   const dir = albero(t, "import { test } from 'node:test';\ntest('invia', async () => { await fetch('https://servizio-vero.invalid/'); });\n");
-  const r = corriFile(dir, { tipo: 'unit', file: FILE }, { env: ambienteAperto() });
+  let uscita = '';
+  const lancia = (...a) => { const r = spawnSync(...a); uscita = r.stdout; return r; };
+  const r = corriFile(dir, { tipo: 'unit', file: FILE }, { env: ambienteAperto(), lancia });
   assert.deepEqual([r.esiti.get('invia'), r.partito, r.errore], ['rosso', true, undefined]);
+  assert.match(uscita, /PROVA_SENZA_RETE.*servizio-vero\.invalid/, 'il rosso è del blocco, non della rete che manca');
 });
