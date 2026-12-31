@@ -56,6 +56,8 @@ Decide le priorità e sblocca i guasti. Non scrive codice e non risponde al post
 
 **Fermo su un guasto suo** (#3706). Battito, segnali degli altri e sveglia non lo accendono. Lo accendono la riprova, dopo un'attesa che cresce a ogni guasto di fila; il canale tornato, se il guasto era del canale e un altro ruolo dopo ha ricevuto il lavoro e l'ha chiuso bene; la decisione del mattino; l'owner. Al terzo guasto di fila dello stesso gruppo la riprova si ferma fino al mattino. Una sessione chiusa bene azzera il conto, il rilascio tardivo di una accesa prima no. Un fermo lungo coi segnali non letti apre subito la domanda del controllo. Attese e soglie: `manutentoreFermo.js` e `manutentoreRegole.js` (filo-security).
 
+**Giri di verifica finiti** (`giriFiniti.js`, filo-security). Il fermo porta solo i rilievi ancora aperti, o quelli corretti e da verificare con la data, e dice cosa manca e quante verifiche venivano dopo un riallineamento. La nota che lo riapre fa ripartire un correttore se restano rilievi aperti, se no la verifica.
+
 ### 3c. Priorità e fila
 
 **La scala** dice il posto: 3 emergenza, 2 fila, 1 fuori, 0 catalogo (`POSTI`). Senza priorità vale 1 «da giudicare», non 0: lo 0 è una scelta.
