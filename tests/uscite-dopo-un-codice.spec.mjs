@@ -68,6 +68,9 @@ test('il codice letto finisce nel file e si ritrova, il modello non lo vede mai,
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, 'uscite-dopo-un-codice-file.png') });
 
+    // Dopo l'OK Filo riprende il turno da solo: i giri nuovi si danno quando quella chiamata è già passata.
+    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(4);
+
     // Lo ritrova; poi prova a spedire il file: quello resta fermo anche se l'utente dice sì a tutto.
     const fuori = join(casa, 'partito.txt');
     const spedisci = WIN
