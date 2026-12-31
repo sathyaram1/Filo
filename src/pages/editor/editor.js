@@ -1842,10 +1842,11 @@
     if (nienteDaFare) removeEdToast(nienteDaFare);
     nienteDaFare = showEditorToast(verso === 'indietro' ? 'Niente da annullare.' : 'Niente da ripetere.');
   }
-  // Il fuoco al foglio, col cursore (o la selezione) dov'era.
-  function tornaNelFoglio(range = ultimaSelezioneFoglio) {
+  // Il fuoco al foglio, col cursore (o la selezione) dov'era. Se è già lì vale il cursore di adesso: quello ricordato
+  // arriva un attimo dopo il tasto che lo muove, e lo riporterebbe indietro.
+  function tornaNelFoglio(range = document.activeElement === docEl ? null : ultimaSelezioneFoglio) {
     docEl.focus({ preventScroll: true });
-    if (!range || !range.startContainer.isConnected || !docEl.contains(range.startContainer)) return;
+    if (!range|| !range.startContainer.isConnected || !docEl.contains(range.startContainer)) return;
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
