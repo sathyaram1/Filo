@@ -1,5 +1,7 @@
 package red.filo.app.aree.usaleapp
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import org.json.JSONArray
 import org.json.JSONObject
 import red.filo.app.comune.Bozza
