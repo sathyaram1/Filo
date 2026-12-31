@@ -23,6 +23,9 @@ const { espandiInclusioni } = await import('../../scripts/lib/role-text.mjs');
 
 const { senzaSessione } = await import('../helpers/sessione.mjs');
 const { cartellaTemporanea, togliCartella } = await import('../helpers/percorsi.mjs');
+const { LISTINO } = await import('../../scripts/lib/listino-modelli.mjs');
+// Il preflight di una prova non tocca le impostazioni utente vere.
+process.env.CLAUDE_CONFIG_DIR = cartellaTemporanea('filo-claude-utente-');
 
 const reply = (status, body) => ({ status, ok: status >= 200 && status < 300, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
 const piano = { sleep: async () => {} };
@@ -156,6 +159,26 @@ test('risposta dell\'orchestratore: un rapporto che il server non prende si togl
   assert.equal(corpi.length, 1);
 });
 
+test('#1170.2 chiusura: un server che non conosce il listino riceve il rapporto senza, con la versione nelle note', async () => {
+  const { listino, ...resto } = { v: 3, listino: '2026-12-27', role: 'orchestrator', closing: true, turns: 3, notes: ['una nota'] };
+  const rap = { ...resto, listino };
+  const corpi = [];
+  const fetchImpl = async (u, init) => {
+    const c = JSON.parse(init.body);
+    corpi.push(c);
+    return 'listino' in c.report ? reply(400, { ok: false, reason: 'report_malformed', detail: 'campo listino sconosciuto' }) : reply(200, { ok: true });
+  };
+  const cred = { passphrase: 'p', id: 'c1' };
+  for (const manda of [() => canale.rispostaChiusura(cred, 'niente', { fetchImpl, ...piano }, rap), () => canale.soloRapportoChiusura(cred, rap, { fetchImpl, ...piano })]) {
+    corpi.length = 0;
+    const r = await manda();
+    assert.equal(r.esito, 'ok');
+    assert.match(r.avviso, /listino.*la versione è nelle note/);
+    assert.doesNotMatch(r.avviso, /SENZA rapporto/);
+    assert.deepEqual(corpi.map((c) => c.report), [rap, { ...resto, notes: ['una nota', 'listino 2026-12-27'] }]);
+  }
+});
+
 // ─── parsing dei sottocomandi ───────────────────────────────────────────────
 
 test('argomenti: parola d\'ordine per l\'orchestratore, --biglietto per il worker, mai tutti e due', () => {
@@ -196,10 +219,12 @@ function fintoServer(status, risposta) {
 }
 
 // spawn ASINCRONO: il server finto vive in questo processo.
-function cli(port, args, stdin = '', extra = {}) {
-  const env = { ...senzaSessione(), FILO_ROUTINE_API: `http://127.0.0.1:${port}`, ...extra };
+const cli = (port, args, stdin = '', extra = {}) => lancia([CANALE, ...args], { FILO_ROUTINE_API: `http://127.0.0.1:${port}`, ...extra }, stdin);
+
+function lancia(argv, extra = {}, stdin = '') {
+  const env = { ...senzaSessione(), ...extra };
   return new Promise((risolvi) => {
-    const p = spawn(process.execPath, [CANALE, ...args], { env });
+    const p = spawn(process.execPath, argv, { env });
     let stdout = ''; let stderr = '';
     p.stdout.on('data', (c) => { stdout += c; });
     p.stderr.on('data', (c) => { stderr += c; });
@@ -259,11 +284,44 @@ test('CLI: la risposta dell\'orchestratore allega da sola i suoi turni dopo l\'u
     assert.equal(rap.closing, true);
     assert.equal(rap.role, 'orchestrator');
     assert.equal(rap.turns, 3);
+    assert.equal(rap.listino, LISTINO);
     assert.match(r.stderr, /chiusura dell'orchestratore: \$\d+\.\d{4} \(3 turni/);
     // Col biglietto (il worker) il corpo resta quello di sempre: il suo rapporto è nel rilascio.
     const w = await cli(port, ['risposta', '--biglietto', TK], 'niente\n', { FILO_TRANSCRIPT: principale });
     assert.equal(w.status, 0, w.stderr);
     assert.equal('report' in richieste[1].body, false);
+  } finally { srv.close(); togliCartella(dir); }
+});
+
+test('#1170.1 accensione fermata dal controllo iniziale: il comando che stampa manda costo e motivo, senza domanda', async () => {
+  const { srv, richieste, port } = await fintoServer(200, { ok: true });
+  const dir = cartellaTemporanea('filo-preflight-fermo-');
+  try {
+    const principale = join(dir, 'orch.jsonl');
+    writeFileSync(principale, `${JSON.stringify({ type: 'assistant', timestamp: '2026-10-07T09:00:00.000Z', sessionId: 'orch', message: { id: 'p1', model: 'claude-opus-5-5', usage: { input_tokens: 0, cache_creation_input_tokens: 30000, cache_read_input_tokens: 0, output_tokens: 10 }, content: [{ type: 'text', text: 'x' }] } })}\n`);
+    for (const [caso, configurazione, uscita, motivo] of [
+      ['routine spente', { fields: { enabled: { booleanValue: false } } }, 2, /^fermata al controllo iniziale: spente: /],
+      ['partenza guasta', null, 3, /^fermata al controllo iniziale: guasto \w+: /],
+    ]) {
+      const cfg = await fintoServer(configurazione ? 200 : 403, configurazione || 'no');
+      const p = await lancia([resolve(ROOT, 'scripts', 'dispatch.mjs'), '--preflight'], {
+        FILO_ROUTINE_CONFIG_URL: `http://127.0.0.1:${cfg.port}/config`, FILO_ROUTINES_ENABLED: '', FILO_NO_BEAT: '1',
+      });
+      cfg.srv.close();
+      assert.equal(p.status, uscita, `${caso}: ${p.stderr}`);
+      const comando = /^node "([^"]+routine-channel\.mjs)" chiusura "<parola-d-ordine>" "([^"$`\\]+)"$/m.exec(p.stdout + p.stderr);
+      assert.ok(comando, `${caso}: ${p.stdout}${p.stderr}`);
+      richieste.length = 0;
+      const r = await lancia([comando[1], 'chiusura', 'parola', comando[2]], { FILO_ROUTINE_API: `http://127.0.0.1:${port}`, FILO_TRANSCRIPT: principale });
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /OK: rapporto di chiusura registrato/);
+      assert.deepEqual(richieste.map((x) => x.body.op), ['report'], `${caso}: nessuna domanda`);
+      const rap = richieste[0].body.report;
+      assert.ok(rap.costUsd > 0, caso);
+      assert.equal(rap.turns, 1);
+      assert.equal(rap.listino, LISTINO);
+      assert.match(rap.notes[0], motivo);
+    }
   } finally { srv.close(); togliCartella(dir); }
 });
 

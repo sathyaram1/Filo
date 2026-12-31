@@ -1150,21 +1150,22 @@ export function testaNotifica(e) {
 /**
  * Che rapporto consegna un comando: 'rilascio' (il rilascio di un biglietto), 'veglia' (chi guida il giro aspetta il
  * worker: se è morto la veglia rilascia per lui, col rapporto), 'chiusura' (la risposta dell'orchestratore alla
- * domanda di fine sessione, con la parola d'ordine: quella col biglietto è di un worker e non ne porta), o ''. Un
- * rilascio con `--senza-rapporto` non ne porta. PURA.
+ * domanda di fine sessione, con la parola d'ordine: quella col biglietto è di un worker e non ne porta; o il solo
+ * rapporto di un'accensione fermata dal controllo iniziale), o ''. Un rilascio con `--senza-rapporto` non ne porta. PURA.
  */
 export function consegnaRapporto(comando) {
   const parole = paroleDi(comando);
   const sotto = sottocomandoCanale(parole);
   if (sotto === 'veglia') return 'veglia';
   if (sotto === 'release') return parole.includes('--senza-rapporto') ? '' : 'rilascio';
+  if (sotto === 'chiusura') return 'chiusura';
   if (sotto === 'risposta') return parole.some((p) => p === '--biglietto' || p.startsWith('--biglietto=')) ? '' : 'chiusura';
   return '';
 }
 
-const CONFERMA = { rilascio: /OK: biglietto rilasciato/, veglia: /^(?:Worker|Compito) .*: biglietto rilasciato/m, chiusura: /OK: risposta registrata/ };
+const CONFERMA = { rilascio: /OK: biglietto rilasciato/, veglia: /^(?:Worker|Compito) .*: biglietto rilasciato/m, chiusura: /OK: (?:risposta registrata|rapporto di chiusura registrato)/ };
 // Le righe con cui il canale dice che non ha consegnato, e un codice d'uscita diverso da zero stampato da chi chiama.
-const NON_CONSEGNATO = /rilascio non riuscito|LAVORO VIVO|NON è arrivato su origin|Non ho rilasciato niente|non ho mandato niente|risposta non arrivata|RIFIUTATO|NESSUN BIGLIETTO|Argomento non capito|Opzione non capita|^Uso:|\bexit(?:\s+code)?\s*[=:]?\s*[1-9]\d*\b/im;
+const NON_CONSEGNATO = /rilascio non riuscito|LAVORO VIVO|NON è arrivato su origin|Non ho rilasciato niente|non ho mandato niente|risposta non arrivata|rapporto non arrivato|RIFIUTATO|NESSUN BIGLIETTO|Argomento non capito|Opzione non capita|^Uso:|\bexit(?:\s+code)?\s*[=:]?\s*[1-9]\d*\b/im;
 
 /**
  * L'uscita di una consegna dice che il rapporto è arrivato al server. Un fallimento si vede (la riga del canale, il
@@ -1426,10 +1427,10 @@ export async function generaRapporto({ transcript = '', role = '', ticket = '', 
  * Il rapporto della chiusura dell'orchestratore: i suoi turni dopo l'ultimo rapporto arrivato (la cache
  * riscritta dopo l'ultimo worker, il biglietto che risponde «niente da fare», la domanda e la risposta di fine
  * sessione) o, in un'accensione senza worker, tutta la sessione. Nessun rilascio li porta: viaggia con la sua
- * risposta alla domanda di fine sessione. Non lancia mai.
+ * risposta alla domanda di fine sessione, o da solo se l'accensione si è fermata al controllo iniziale. Non lancia mai.
  */
 export async function rapportoChiusura({ transcript = '', cwd = process.cwd(), env = process.env, configDir = '' } = {}) {
-  const base = { v: 3, role: 'orchestrator', closing: true, sessionId: '', notes: [] };
+  const base = { v: 3, listino: LISTINO, role: 'orchestrator', closing: true, sessionId: '', notes: [] };
   const trovato = trovaTranscript({ explicit: transcript, env, cwd, configDir });
   if (!trovato.file) return { ...base, notes: [trovato.note || 'transcript non trovato'] };
   const principale = principaleDi(trovato.file);

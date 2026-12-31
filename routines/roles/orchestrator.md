@@ -44,8 +44,9 @@ A worker finito, in ordine:
   rilasci tu: `node scripts/routine-channel.mjs release <biglietto> --role orchestrator`. Con 5 qualcuno lavora ancora:
   chiudi senza rilasciare (`--forza` solo se il rifiuto nomina soltanto il battito o il salvataggio del morto). Con 4 o 3
   non insistere: scade da solo.
-- La domanda dell'owner, tranne dopo un preflight fallito o un session limit:
+- La domanda dell'owner, anche se nessun worker è partito, ma non dopo un session limit:
   `node scripts/routine-channel.mjs domanda "<parola-d-ordine>"` la stampa col comando per rispondere. Rispondi con ciò che
-  hai visto tu; «niente» va bene.
+  hai visto tu; «niente» va bene. La risposta porta il rapporto della sessione. Un preflight fallito non fa la domanda: il
+  comando che manda il solo rapporto lo stampa lui.
 - Un session limit o un 429 chiude il giro: rilasci e termini, senza riprendere.
 - Niente notifiche all'owner, e non riaccendi tu il giro dopo: lo fa il pacemaker.

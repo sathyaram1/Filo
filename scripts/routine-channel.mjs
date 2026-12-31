@@ -151,6 +151,9 @@
 //   node scripts/routine-channel.mjs risposta <parola-d-ordine> <id> | risposta --biglietto <biglietto>   (testo da stdin)
 //       → registra la risposta. Exit come sopra; `answer_too_big` stampa i byte e il massimo. Con la parola
 //         d'ordine allega da solo il rapporto dei turni dell'orchestratore dopo l'ultimo rapporto arrivato.
+//   node scripts/routine-channel.mjs chiusura <parola-d-ordine> "<motivo>"
+//       → l'accensione fermata dal controllo iniziale: manda il solo rapporto col motivo, senza domanda. Lo stampa il
+//         preflight che si ferma. Exit 0 = registrato, 2 = server assente, 4 = rifiutato: si chiude comunque.
 //
 //   La FUSIONE su main non ha un sottocomando qui: la porta il SERVER da sé
 //   dopo il pass del controllo di sicurezza (#4058): L5 sul diff che scarica
@@ -261,6 +264,7 @@ export const INTENTI_CON_PROVA = Object.freeze(['status', 'fixed', 'note']);
 const COMANDI = {
   domanda: comandoDomanda,
   risposta: comandoDomanda,
+  chiusura: comandoDomanda,
   probe: comandoProbe,
   ticket: comandoTicket,
   work: comandoWork,
@@ -398,7 +402,7 @@ if (isMain) {
   }
   // Il biglietto a mano vale in OGNI comando con la stessa regola (#587): accettarlo per poi ignorarlo
   // faceva rilasciare in silenzio un biglietto diverso da quello passato.
-  if (cmd === 'domanda' || cmd === 'risposta') {
+  if (cmd === 'domanda' || cmd === 'risposta' || cmd === 'chiusura') {
     if (mano.ticket) data.biglietto = mano.ticket;
   } else {
     const conMano = bigliettoAMano(cmd, args, mano.ticket);
@@ -475,7 +479,7 @@ if (isMain) {
   const canale = fileURLToPath(import.meta.url);
   const io = resolve(canale).split('\\').join('/');
   const usage = () => {
-    console.error(`Uso: node "${io}" <probe|ticket|work|immagine|heartbeat|veglia|aspetta|release|deliver|operazione|segnala|rapporto|spesa|sporca|git-server|ramo-server|compare|domanda|risposta> <segreto> [...]`);
+    console.error(`Uso: node "${io}" <probe|ticket|work|immagine|heartbeat|veglia|aspetta|release|deliver|operazione|segnala|rapporto|spesa|sporca|git-server|ramo-server|compare|domanda|risposta|chiusura> <segreto> [...]`);
     process.exit(1);
   };
 

@@ -67,7 +67,8 @@
 //   `--preflight`: 0 = si lavora, e l'output CONTIENE le istruzioni
 //   dell'orchestratore (routines/roles/orchestrator.md: in cloud nessuno legge
 //   file di istruzioni da sé); 2 = routine spente (chiudi, non è un guasto);
-//   3 = guasto. La mappatura è in `preflightExitCode`.
+//   3 = guasto. La mappatura è in `preflightExitCode`. Con 2 e 3 stampa il
+//   comando che manda il rapporto dell'accensione (`testoPreflightFermo`).
 
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -94,7 +95,7 @@ import { MAIN_BRANCH, ROOT } from './lib/dispatch-config.mjs';
 import { clearState, fermaSenzaDomanda, LEGACY_VERDICT_WORDS, leggiDomandeDaFile, leggiOpzioniRegistrazione, MIN_CRITIQUE_CHARS, motivoDellaConsegna, SECAUDIT_VERDICTS, secauditSenzaNota, VERIFIER_OUTCOMES } from './lib/dispatch-stato.mjs';
 import { checkoutNonAdatto, commitDelCheckout, nonVerificato, origineDelCheckout, rigaCartellaDiPartenza } from './lib/dispatch-payload.mjs';
 import { fixedReplyText, recordFixed, recordLettura, recordPulizia, recordSecaudit, recordVerifier, rispostaSuFile, verifierReplyText } from './lib/dispatch-record.mjs';
-import { channelRejectionText, emitFatale, emitHalt, idCheSembraOpzione, lavoroAltroveText, preflight, preflightExitCode, rebaseRejectionText, rejectionText, run, SEMBRA_OPZIONE, serverDownText, stripTicketArg, ticketMissingText, tornaAllaLineaPrincipale, usageText } from './lib/dispatch-run.mjs';
+import { channelRejectionText, emitFatale, emitHalt, idCheSembraOpzione, lavoroAltroveText, preflight, preflightExitCode, rebaseRejectionText, rejectionText, run, SEMBRA_OPZIONE, serverDownText, stripTicketArg, testoPreflightFermo, ticketMissingText, tornaAllaLineaPrincipale, usageText } from './lib/dispatch-run.mjs';
 
 export * from './lib/dispatch-config.mjs';
 export * from './lib/dispatch-stato.mjs';
@@ -339,6 +340,11 @@ if (isMainModule) {
         console.error(`--feedback vuole un numero di feedback (1680, #1680 o 1680.2), non "${String(opz['--feedback']).slice(0, 30)}". Niente è stato toccato.`);
         process.exit(1);
       }
+      const ferma = (r) => {
+        (r.kind === 'off' ? console.log : console.error)(testoPreflightFermo(r));
+        process.exit(preflightExitCode(r));
+      };
+      const guasto = (message) => ferma({ ok: false, kind: 'transient', message });
       preflight().then((r) => {
         if (r.ok) {
           // GLI STRUMENTI SI FISSANO QUI, e qui soltanto: questo è l'unico
@@ -347,18 +353,14 @@ if (isMainModule) {
           // Da adesso in poi il giro esegue la copia, che nessun cambio di ramo
           // può riportare indietro (lib/tools-pin.mjs).
           const scomodo = checkoutNonAdatto();
-          if (scomodo) {
-            console.error(`[dispatch] GUASTO (transient): ${scomodo}`);
-            process.exit(3);
-          }
+          if (scomodo) guasto(scomodo);
           const pin = pinTools(ROOT, { origine: origineDelCheckout(), commit: commitDelCheckout() });
           if (!pin.ok) {
             // FERMA IL GIRO, non prosegue. Proseguire vorrebbe dire eseguire gli
             // strumenti del ramo di lavoro, cioè esattamente il guasto che
             // questa copia viene a togliere — e quel guasto non si vede: costa
             // un'ora di lavoro e la si scopre alla consegna rifiutata.
-            console.error(`[dispatch] GUASTO (transient): strumenti non fissati (${pin.why})`);
-            process.exit(3);
+            guasto(`strumenti non fissati (${pin.why})`);
           }
           const tools = pin.dir;
           const dirRuoli = resolve(tools, 'routines', 'roles');
@@ -386,17 +388,11 @@ if (isMainModule) {
           if (cieco.saltato) console.error('[dispatch] ATTENZIONE: fuori dal cloud il gancio dell\'orchestratore cieco non si installa; resta quello dei worker (chiudono con FATTO).');
           const forzatura = avvisoForzatura();
           if (forzatura) console.error(`[dispatch] ATTENZIONE: ${forzatura}`);
-          if (!cieco.ok) {
-            console.error(`[dispatch] GUASTO (transient): gancio dell'orchestratore cieco non installato in ${cieco.file} (${cieco.why})`);
-            process.exit(3);
-          }
+          if (!cieco.ok) guasto(`gancio dell'orchestratore cieco non installato in ${cieco.file} (${cieco.why})`);
           // Stessa porta del gancio: in cloud ogni worker lavora in un clone suo, fuori da questa cartella (#1182).
           if (!cieco.saltato) {
             const acceso = accendiClone(tools);
-            if (!acceso.ok) {
-              console.error(`[dispatch] GUASTO (transient): clone dei worker non acceso in ${tools} (${acceso.why})`);
-              process.exit(3);
-            }
+            if (!acceso.ok) guasto(`clone dei worker non acceso in ${tools} (${acceso.why})`);
           }
           const partenza = rigaCartellaDiPartenza(process.cwd(), ROOT);
           if (partenza) console.log(`\n${partenza}`);
@@ -405,10 +401,8 @@ if (isMainModule) {
             || `(routines/roles/${perFeedback ? 'sessione' : 'orchestrator'}.md mancante: segnala il guasto e fermati)`);
           process.exit(0);
         }
-        if (r.kind === 'off') console.log(`[dispatch] SPENTO: ${r.message}`);
-        else console.error(`[dispatch] GUASTO (${r.kind}): ${r.message}`);
-        process.exit(preflightExitCode(r));
-      }).catch((e) => { console.error(`[dispatch] GUASTO (transient): ${e?.message || e}`); process.exit(3); });
+        ferma(r);
+      }).catch((e) => guasto(e?.message || e));
     } else if (flag === '--linea-principale') {
       const r = tornaAllaLineaPrincipale();
       if (r.vivo) {
