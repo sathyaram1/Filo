@@ -774,10 +774,11 @@ let ultimaScartata = null;
 async function rimettiProposta(idProposta) {
   const s = await stato(false);
   if (!ultimaScartata || ultimaScartata.p.id !== idProposta || s.inAttesa.some((p) => p && p.id === idProposta)) return false;
-  s.inAttesa.splice(ultimaScartata.i, 0, ultimaScartata.p);
+  const { p, i } = ultimaScartata;
+  s.inAttesa.splice(i, 0, p);
   ultimaScartata = null;
   await salva(false);
-  return true;
+  return p;
 }
 // `daSola`: lo tiene il guardiano e non l'utente; se nessuno sa dire da dove viene resta all'utente (`soloUtente`).
 // → { ok, scritta, rifiuto, p, w }.
