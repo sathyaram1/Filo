@@ -65,6 +65,13 @@ function conLeConfermate({ dopoOk, threadHistory, renderedActions }) {
   const confermate = (prima && Array.isArray(prima.actions) ? prima.actions : []).filter((a) => a && a._confirmed);
   return [...confermate, ...renderedActions];
 }
+// Le pagine che il turno ha mostrato (#2385): codice e stato del turno si salvano col messaggio, che le riapre.
+function pagineDelTurno(azioni) {
+  const ids = azioni
+    .filter((a) => a && String(a.type || '').toUpperCase() === 'MOSTRA_PAGINA' && a._output && a._output.pagina)
+    .map((a) => a._output.pagina.id);
+  return ids.length ? require('./portaPagine').daSalvare(ids) : [];
+}
 // Turno finito prima del suo ultimo giro (fermato, o un guasto): nell'archivio restano le azioni successe davvero e la
 // parte di risposta già scritta coi bottoni, come nella bolla. Riaperta, la chat racconta lo stesso. `conIlGiro`:
 // fermato, nella bolla resta anche il pezzo del giro interrotto; fallito, la scheda lo toglie.
