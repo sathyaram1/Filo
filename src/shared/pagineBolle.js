@@ -26,8 +26,9 @@
   // Un collegamento vale come cliccato solo subito dopo il gesto (`linkMs`): un timer del codice non lo è.
   // `tastoMs`: quanto aspetta un Invio o uno spazio la conferma della porta che il fuoco è su un bottone.
   const LIMITI = Object.freeze({ silenzioMs: 5000, battitoMs: 1000, memoriaMB: 1024, viveMax: 8, gestoMs: 10000, linkMs: 1000, tastoMs: 1000 });
-  // Dalla pagina non partono: una pagina nuova vuole un turno della chat, e i pannelli di riordino e archivio stanno solo lì.
-  const TIPI_ESCLUSI = Object.freeze(['MOSTRA_PAGINA', 'PULISCI_TAB', 'CANCELLA_ARCHIVIO']);
+  // Dalla pagina non partono: una pagina nuova vuole un turno della chat, i pannelli di riordino e archivio stanno solo lì,
+  // e le uscite le dichiara il modello nel suo turno, mai il codice della pagina (#533).
+  const TIPI_ESCLUSI = Object.freeze(['MOSTRA_PAGINA', 'PULISCI_TAB', 'CANCELLA_ARCHIVIO', 'DICHIARA_USCITE']);
   // Le letture locali che non costano crediti e partono senza clic.
   const LETTURE = Object.freeze(['tema', 'schede']);
 
