@@ -44,9 +44,9 @@ internal class Mandati(private val codice: () -> String) {
 
     fun segna(evento: Long, app: String, nuovi: List<Messaggio>, consumo: Consumo) {
         val esiti = nuovi.filterIsInstance<Messaggio.EsitoDiAzione>()
-        val testo = nuovi.mapNotNull { if (it is Messaggio.DellUtente) it.testo else (it as? Messaggio.EsitoDiAzione)?.testo }.joinToString("\n")
-            // I segni che chiudono in busta un testo di altri non sono di nessuna app.
-            .lines().filterNot { it.startsWith("⟦") }.joinToString("\n")
+        // Le righe della busta le ha messe Filo: una uguale scritta da un'app non può esserci, il codice non lo conosce.
+        val busta = codice().let { setOf(apreBusta(it).trim(), chiudeBusta(it).trim()) }
+        val testo = nuovi.mapNotNull { if (it is Messaggio.DellUtente) it.testo else (it as? Messaggio.EsitoDiAzione)?.testo }.joinToString("\n").lines().filterNot { it in busta }.joinToString("\n")
         val invio = Invio(app, testo, esiti.mapNotNull { it.foto }, consumo.modello, consumo.microdollari)
         tutti.update { t ->
             val era = t.find { it.evento == evento }
