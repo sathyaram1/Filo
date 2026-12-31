@@ -37,11 +37,12 @@ test('un suggerimento che apre un sito dice quale, con l\'indirizzo intero all\'
     await expect(page.locator('html')).toHaveAttribute('data-sn-theme', t);
     await page.locator(CARTA).screenshot({ path: `tests/.shots/3783-suggerimenti-${t}.png` });
   }
-  // Stesso testo e stesso sito, un'altra pagina: l'hover segue l'indirizzo che il clic aprirebbe.
+  // Stesso testo e stesso sito, un'altra pagina, scritta senza «https://»: l'hover segue l'indirizzo che il clic aprirebbe.
   await page.evaluate((l) => window.SN_DASH_CARTE.setSuggerimenti(l), [
-    { text: 'Rinnovo carta d\'identità', icon: 'link', action: { type: 'NAVIGA', url: 'https://www.comune.milano.it/altro' } },
+    { text: 'Rinnovo carta d\'identità', icon: 'link', action: { type: 'NAVIGA', url: 'www.comune.milano.it/altro' } },
   ]);
-  await expect(voce('Rinnovo carta')).toHaveAttribute('title', /comune\.milano\.it\/altro$/);
+  await expect(voce('Rinnovo carta')).toHaveAttribute('title', /https:\/\/www\.comune\.milano\.it\/altro$/);
+  await expect(voce('Rinnovo carta').locator('.dash-carta-voce-coda')).toHaveText('comune.milano.it');
   await voce('Rinnovo carta').click({ button: 'right' });
   await expect(superficieDelMenu(page).getByText('https://www.comune.milano.it/altro', { exact: true })).toBeVisible({ timeout: 5_000 });
   await superficieDelMenu(page).screenshot({ path: 'tests/.shots/3783-suggerimenti-destro.png' });
