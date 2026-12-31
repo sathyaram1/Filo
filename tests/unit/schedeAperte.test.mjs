@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const Schede = require('../../src/main/services/schedeAperte.js');
 const Posta = require('../../src/main/services/postaGmail.js');
-const { CODICE, MONDO } = require('../../src/main/services/paginaGuidata.js');
+const { CODICE } = require('../../src/main/services/paginaGuidata.js');
 
 test('le pagine dell\'account Google non si leggono e non si toccano, Gmail sì', () => {
   for (const u of ['https://myaccount.google.com/security', 'https://accounts.google.com/v3/signin?service=mail',
