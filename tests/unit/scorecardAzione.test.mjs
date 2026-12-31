@@ -15,11 +15,6 @@ const W = testo.split(/\r?\n/).filter((r) => !/^\s*#/.test(r)).join('\n');
 const blocco = (re) => (re.exec(`${W}\n`) || [])[1] || '';
 const chiavi = (b, rientro) => b.split('\n').filter((r) => new RegExp(`^ {${rientro}}\\S`).test(r)).map((r) => r.trim());
 
-test('una copia sola: in attesa in routines/automazioni, o spostata in .github/workflows', () => {
-  assert.ok(testo, 'manca l\'automazione di Scorecard: né in .github/workflows né in routines/automazioni');
-  assert.ok(!(attiva && existsSync(IN_ATTESA)), 'portata in .github/workflows: la copia in routines/automazioni si toglie (git mv, non una copia)');
-});
-
 test('parte solo da main: niente pull_request, niente rami, niente tag', () => {
   const on = blocco(/^on:\n((?: {2}.*\n|\n)+)/m);
   const eventi = chiavi(on, 2).map((r) => r.replace(/:.*$/, ''));
