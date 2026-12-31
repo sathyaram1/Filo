@@ -24,7 +24,7 @@ const Costs = globalThis.SN_COSTS;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const {
   broadcastLiveUpdate, broadcastToTabs, broadcastToFiloPages, ambitoDellaFinestra, annunciaAlLato, annunciaCarteHome,
-  annunciaBarraSiti, annunciaIconaScheda,
+  annunciaBarraSiti, annunciaIconaScheda, memoriaCambiata,
 } = require('./broadcast');
 const {
   Schermo, contaSe, filoWin, winOf, refreshProxyRulesAllWindows,
