@@ -27,7 +27,8 @@ const LETTORI = Object.freeze({
   // Il registro ha due viste: senza `/reg:64` un Filo a 32 bit ne leggerebbe un'altra.
   win32: async ({ comando, env }) => {
     const radice = env.SystemRoot || env.windir;
-    const reg = radice ? path.win32.join(radice, 'System32', 'reg.exe') : 'reg';
+    const reg = radice ? path.win32.join(radice, 'System32', 'reg.exe') : require('./programmaIntero').programmaIntero('reg.exe', { env });
+    if (!reg) return '';
     const out = await comando(reg, ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid', '/reg:64']);
     return (/MachineGuid\s+REG_SZ\s+(\S+)/i.exec(out) || [])[1] || '';
   },
