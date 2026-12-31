@@ -414,12 +414,12 @@ function conPiano(ctx) {
   return typeof ctx.piano === 'string' && ctx.piano.trim() ? { piano: ctx.piano } : {};
 }
 
-// La pagina di disegno del primo lavoro (#3488): a chi la riprende e a chi verifica, mai a chi riallinea.
 // Domanda, risposta e rilievi di un lavoro fermo: gli stessi campi a chiunque lo riprenda (#1203).
 function conRipresa(ctx) {
   return ctx.ripresa && typeof ctx.ripresa === 'object' ? { ripresa: ctx.ripresa } : {};
 }
 
+// La pagina di disegno del primo lavoro (#3488): a chi la riprende e a chi verifica, mai a chi riallinea e basta.
 function conPagina(ctx) {
   return typeof ctx.pagina === 'string' && ctx.pagina.trim() ? { pagina: ctx.pagina } : {};
 }
