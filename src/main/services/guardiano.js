@@ -81,11 +81,18 @@ async function giudica({ azione, voci = [], fatti = [], tipo, segnale = null, ri
   return { esito: v.esito, motivo: v.motivo || (v.esito === 'blocca' ? G().MOTIVO_MANCANTE : '') };
 }
 
-// Un messaggio della conversazione come voce del guardiano; null se non l'ha scritto l'utente né Filo.
+// Un ricordo misto (#4500): la parte che viene dall'utente, o '' se non ne resta. La riscrive chi non ha letto il testo ostile.
+async function riscrivi({ azione, voci = [], motivo = '' }) {
+  const v = await chiedi(G().componiRiscrittura({ voci, azione, motivo, fatti: fattiComuni() }), G().leggiRiscrittura, null);
+  return v ? v.testo : '';
+}
+
+// Un messaggio della conversazione come voce del guardiano; null se non l'ha scritto l'utente né Filo. Quelli scritti
+// nell'Aiuto sopra un sito (`daPagina`) sono parole sue.
 function voceDi(m) {
   if (!m) return null;
   if (m.role === 'user') {
-    if (m.osservata || m.daPagina) return null;
+    if (m.osservata) return null;
     return {
       chi: 'utente', testo: typeof m.propria === 'string' ? m.propria : String(m.text ?? ''),
       immagini: Number(m.images) || 0, ...(m.daModello ? { suggerito: true } : {}),
