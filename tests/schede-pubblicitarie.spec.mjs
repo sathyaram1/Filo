@@ -578,6 +578,25 @@ test('una finestra vuota portata dopo su un sito voluto ci arriva, col legame al
   expect((await domande(app)).length).toBe(1);
 });
 
+test('un clic dato alla finestra ancora bianca non la mette al riparo dal giudizio', async ({ app, openTab, testServer, avvisi }) => {
+  await modello(app, 'pubblicita');
+  const ad = su(testServer.html('<title>PUBBLICITA</title>'), RETE);
+  const page = await openTab(testServer.html(`<title>Film</title><button id="b" style="width:200px;height:60px">Play</button><script>
+    document.getElementById('b').onclick=function(){var w=window.open('');setTimeout(function(){w.location=${JSON.stringify(ad)}},4000)}</script>`, { pubblico: true }));
+  await page.click('#b');
+  const cliccata = () => app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().map((w) => w._filoTabs).find(Boolean);
+    const t = tm.tabs.find((x) => x.id === tm.activeId);
+    if (!t || !t._vuotaSeguita) return false;
+    for (const type of ['mouseDown', 'mouseUp']) t.view.webContents.sendInputEvent({ type, x: 200, y: 200, button: 'left', clickCount: 1 });
+    return true;
+  });
+  await expect.poll(cliccata, { timeout: 3500 }).toBe(true);
+  await expect(await carta(avvisi, RETE)).toBeVisible({ timeout: 9000 });
+  expect((await domande(app)).length).toBe(1);
+  expect((await stato(app)).schede).not.toContain(ad);
+});
+
 test('una finestra già comparsa e usata dall\'utente è una scheda come le altre: dove va dopo non si giudica', async ({ app, openTab, testServer }) => {
   await modello(app, 'pubblicita');
   const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
