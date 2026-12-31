@@ -81,7 +81,7 @@ test('verify-local: un esterno lasciato lì non ferma il lavoro, e un vicino nel
   assert.equal(v.outcome, 'fixed');
 });
 
-test('i rifiuti di formato spiegano la scala a tre livelli, e il perimetro della chiusura scrive gli esterni senza livello', () => {
+test('i rifiuti di formato spiegano la scala a tre livelli', () => {
   const SHA = 'a'.repeat(40);
   const s = VL.withRequest({}, 'r', { request: 'x', sha: SHA });
   const caps = { cap3: 1, cap2: 1, cap1: 1 };
