@@ -60,7 +60,7 @@ function sincronizza({ piattaforma = process.platform, forza = false } = {}) {
     const file = path.join(os.tmpdir(), 'filo-apertura-dal-sistema.reg');
     try {
       await fs.promises.writeFile(file, Buffer.from(`\uFEFF${contenuto}`, 'utf16le'));
-      const r = await Codice.esegui('reg', ['import', file]);
+      const r = await Codice.esegui('reg.exe', ['import', file]);
       if (!r.ok) return { ok: false, motivo: 'comando', errore: `reg: ${r.errore}` };
     } catch (e) {
       return { ok: false, motivo: 'file', errore: String((e && e.message) || e).slice(0, 300) };
