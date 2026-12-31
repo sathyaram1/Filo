@@ -72,7 +72,7 @@
     '(?:i |le )?(?:piu|meno) (?:recenti|vecchi|vecchie|rilevanti|popolari|venduti|votati|economici|cari)|(?:prezzo )?(?:crescente|decrescente)|newest|oldest|most (?:recent|relevant|popular)',
     'pausa|pause|riprendi|muto|mute|unmute|volume|schermo intero|esci da(?:llo)? schermo intero|(?:exit )?full ?screen|vollbild|plein ecran|pantalla completa|tela cheia|replay|rivedi|sottotitoli|captions|subtitles|velocita|speed|qualita|quality',
     "(?:copia|copy)(?: (?:il |the )?(?:link|codice|testo|indirizzo|code|text|url))?",
-    'menu|home|aiuto|help|altro|altre|altri|more|mehr|plus|mas|mais|info|informazioni|dettagli|details|filtri|filters|mappa|map|lista|list|griglia|grid|calendario|calendar|galleria|gallery|oggi|domani|today|tomorrow|panoramica|overview|descrizione|description|recensioni|reviews|crescente|decrescente|vista (?:mensile|settimanale|giornaliera|elenco|lista|griglia|mappa)|(?:list|grid|map|month|week|day) view',
+    'menu|home|aiuto|help|altro|altre|altri|more|less|mehr|plus|mas|mais|info|informazioni|dettagli|details|filtri|filters|mappa|map|lista|elenco|list|griglia|grid|calendario|calendar|galleria|gallery|foto|photos|oggi|domani|today|tomorrow|panoramica|overview|descrizione|description|recensioni|reviews|orari|contatti|opening hours|contacts|apri|open|modifica|edit|vista(?:mensile|settimanale|giornaliera|elenco|lista|griglia|mappa)|(?:list|grid|map|month|week|day) view',
   ].join('|')})$`);
   const SOLO_SEGNI = /^[\s‹›«»<>←→↑↓×✕✖⨯▶►▸▾▼▲⏸⏵⏮⏭❮❯☰≡⋮⋯…•.|]+$/;
   // «14», «lunedì 3 novembre 2026»: un giorno o una pagina, solo dove il motore vede un calendario o una paginazione.
