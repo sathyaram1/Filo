@@ -407,9 +407,13 @@
         if (r && typeof r === 'object') c.cwd = r;
         return;
       }
-      if (i === arriva || /^(?:-o|-O|-P|--output|--output-document|--output-dir|--directory-prefix|-[Oo]ut[Ff]ile)$/.test(prima)) return;
-      // `@file`, `--opzione=file`, `campo=@file`, `-Tfile`.
-      for (const f of new Set([t, t.replace(/^@/, ''), t.replace(/^[^=]*=@?/, ''), t.replace(/^-[A-Za-z]/, ''), t.replace(/^[^@]*@/, '')])) metti(f);
+      if (i === arriva || /^(?:-o|-O|-P|--output|--output-document|--output-dir|--directory-prefix|-[Oo]ut[Ff]ile)$/.test(prima)) {
+        const r = P.dove(t, c);
+        if (r && typeof r === 'object') arrivi.add(P.assolutoDi(r, c));
+        return;
+      }
+      conLeForme(t);
+      dentroLeVirgolette(t);
     });
     if (PER_LA_CODA.test(s) && c.cwd && c.cwd.segs) percorsi.add(P.assolutoDi(c.cwd, c));
     return { rete, sospetto: INTERPRETI.test(s) || sincrona, primo: parole[0] || '', percorsi: [...percorsi], nomi: [...nomi], appunti: APPUNTI_LETTI.test(s) };
