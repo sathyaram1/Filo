@@ -100,13 +100,15 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
       return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta, sito, mostrata: true } };
     }
     // Una scelta che il sito manda appena cambia è un invio: chiede come il pulsante che invia.
+    // Una casella fuori da un modulo Filo non sa cosa accende: chiede anche lei.
     const invia = A.sceltaCheInvia(r.tratti);
-    action._bersaglio = invia ? { genere: 'invio', costo: invia.costo, etichetta, sito, scelta: true } : { genere: 'scrivi', costo: 0, etichetta, sito };
-    if (!confirmed) ricordaMostrato(s.wc, rif, { genere: action._bersaglio.genere, costo: action._bersaglio.costo, importo: null });
+    action._bersaglio = invia ? { genere: invia.genere, costo: invia.costo, etichetta, sito, scelta: true, ...(invia.verbo ? { verbo: invia.verbo } : {}) }
+      : { genere: 'scrivi', costo: 0, etichetta, sito };
+    if (!confirmed) ricordaMostrato(s.wc, rif, { genere: action._bersaglio.genere, costo: action._bersaglio.costo, importo: null, etichetta, impronta: A.impronta(r.tratti, action._bersaglio) });
     return null;
   }
   const g = r.giudizio || { genere: 'naviga', costo: 0 };
-  action._bersaglio = { genere: g.genere, costo: g.costo, etichetta, sito };
+  action._bersaglio = { genere: g.genere, costo: g.costo, etichetta, sito, ...(g.verbo ? { verbo: g.verbo } : {}), ...(g.perche === 'consenso' ? { consenso: true } : {}) };
   if (g.genere === 'invio' && r.tratti.destinatari) action._bersaglio.destinatari = r.tratti.destinatari;
   if (g.genere === 'acquisto') {
     const imp = await impostazioniAcquisti();
