@@ -17,6 +17,7 @@ test('r11 un lanciatore scritto col percorso intero misura il file scaricato com
 
 test('r12 rinominare una rete mai usata lascia il segno che il suo nome è di uno sconosciuto', async () => {
   globalThis.self = globalThis;
+  require(path.join(ROOT, 'src', 'shared', 'messages.js'));
   globalThis.SN_STORAGE = { getRaw: async (_k, d) => d, setRaw: async () => {}, getSettings: async () => ({}) };
   const C = require(path.join(ROOT, 'src', 'main', 'services', 'comandiSistema.js'));
   C._perProve.usaComputer({
