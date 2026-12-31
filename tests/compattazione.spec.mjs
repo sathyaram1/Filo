@@ -278,7 +278,7 @@ test('una memoria del riassunto che il guardiano non ha potuto guardare aspetta 
   await via.locator('.qd-testo').click({ button: 'right' });
   const menu = menuDi(q);
   await expect(menu.voce('Vai al punto del filo')).toBeVisible();
-  await menu.voce('Non tenerla').click();
+  await menu.voce('Lascia stare').click();
   await expect(gruppo).toHaveCount(0, { timeout: 10000 });
   expect(JSON.stringify(await righeInMemoria(app))).not.toContain('x@y.z');
   const quante = () => app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.inAttesa()).length);
