@@ -67,6 +67,8 @@
         archiviInFilo: 'archivi.inFilo',
         archiviLeggiDentro: 'archivi.leggiDentro',
         schedeLeggere: 'schedeAperte.leggere',
+        postaSottofondo: 'posta.sottofondo',
+        postaParallelo: 'posta.parallelo',
         altreAppEnabled: 'altreApp.enabled',
         barraSpinta: 'barraLaterale.spinta',
         barraStriscia: 'barraLaterale.striscia',
