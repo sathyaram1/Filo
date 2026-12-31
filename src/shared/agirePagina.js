@@ -65,7 +65,8 @@
     `(?:aumenta|diminuisci|increase|decrease) ${UN}(?:(?:numero|number) (?:di |of )?)?${QUANTI}`, `\\d+\\+? ${QUANTI}`,
     `(?:ore |alle )?${ORARIO}(?: ?(?:am|pm)| disponibile| \\d+ (?:posti|tavoli))?`, '(?:eu |it )?(?:x{0,3}s|m|x{0,4}l)',
     `${SETTIMANA}\\.?,? ?\\d{1,2}(?: ${MESE}\\.?)?(?: \\d{4})?${LIBERO}`, `\\d{1,2} ${MESE}\\.?(?: \\d{4})?${LIBERO}`,
-    `(?:${SETTIMANA}\\.?,? ?)?${MESE} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?${LIBERO}`, `${MESE}(?: \\d{4})?`,
+    // «Set» in inglese è «imposta».
+    `(?:${SETTIMANA}\\.?,? ?)?(?!set\\b)${MESE} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?${LIBERO}`, `(?!set$)${MESE}(?: \\d{4})?`,
     'colazione|brunch|pranzo|aperitivo|cena|mattin[ao]|pomeriggio|sera|breakfast|lunch|dinner|morning|afternoon|evening|stasera',
     "dehors|terrazz[ao]|giardino|veranda|interno|esterno|all'(?:aperto|interno|esterno)|al (?:chiuso|coperto)|sala(?: interna| esterna| principale)?|indoors?|outdoors?|inside|outside|terrace|patio",
     'continua (?:come ospite|senza (?:registrar(?:mi|si|ti)|account))|continue as (?:a )?guest',
