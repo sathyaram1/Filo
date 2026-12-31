@@ -163,15 +163,14 @@ async function inviaComposto(c, { daModello = false, bolla = null } = {}) {
   await runTurnAndContinue({ userMessage: domanda, images: c.immagini, daModello, daFuori: c.daFuori, ...(c.dallaPagina ? { dallaPagina: true } : {}), ...(rispostaA ? { rispostaA } : {}), composizione: c });
 }
 
-// Il messaggio che una pagina nella chat manda (#2385): arriva imbustato dal main e parte come quello di un modello,
-// nella bolla «dalla pagina». Aspetta il turno in corso; se intanto la chat aperta è un'altra, non parte.
-async function inviaDallaPagina({ testo, messaggio, chatId: diChi = '' }) {
+// Il messaggio che una pagina nella chat manda (#2385): arriva imbustato dal main e vale come quello di un modello. Mentre
+// Filo risponde aspetta in vista, nella stessa fila dei seguiti dell'utente.
+const dallaPagina = (messaggio, testo) => composizione(messaggio, { scritto: testo, daModello: true, dallaPagina: true });
+async function inviaDallaPagina({ testo, messaggio }) {
   if (!messaggio) return;
-  for (let i = 0; sending && i < 600; i += 1) await new Promise((ok) => setTimeout(ok, 200));
-  if (sending || (diChi && chatId && diChi !== chatId)) return;
-  const b = Pagine.bollaDallaPagina(makeBubble({ role: 'user', text: '' }), testo);
-  bubblesEl.appendChild(b);
-  await inviaComposto(composizione(messaggio), { daModello: true, bolla: b, dallaPagina: true });
+  const c = dallaPagina(messaggio, testo);
+  if (sending) mettiInFila(c);
+  else await inviaComposto(c);
 }
 
 // Condiviso fra il primo invio e il «Riprova»: riprovare deve comportarsi come inviare.
