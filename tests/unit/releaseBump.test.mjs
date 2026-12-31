@@ -275,7 +275,8 @@ describe('la minor del canale stabile', () => {
       const r = await cli(port, { argomenti: ['--controlla-minor'] });
       assert.equal(r.status, 0, r.stderr);
       assert.equal(r.stdout, 'no\n');
-      assert.match(r.stderr, /#12/);
+      assert.match(r.stderr, /feedback di sicurezza a priorità 3 aperto/);
+      assert.doesNotMatch(r.stderr, /#12/, 'il registro della corsa è pubblico: quale buco è aperto non si dice');
       assert.deepEqual(richieste[0].body, { passphrase: 'segreto-di-prova', soloControllo: true });
       assert.ok(richieste[0].url.endsWith('/releaseMinor'));
     } finally { srv.close(); }
