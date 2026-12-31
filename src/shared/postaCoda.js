@@ -5,7 +5,6 @@
 (function (global) {
   'use strict';
 
-  const PARALLELO = 3;
   // La prima prova più due riprove: alla terza caduta la mail resta «non letta da Filo».
   const TENTATIVI = 3;
   const ATTESE_MS = Object.freeze([2000, 8000]);
