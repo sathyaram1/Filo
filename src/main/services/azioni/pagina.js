@@ -108,6 +108,7 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
     const invia = A.sceltaCheInvia(r.tratti);
     action._bersaglio = invia ? { genere: invia.genere, costo: invia.costo, etichetta, sito, scelta: true, ...(invia.verbo ? { verbo: invia.verbo } : {}) }
       : { genere: 'scrivi', costo: 0, etichetta, sito };
+    seSale(action._bersaglio);
     if (!confirmed) ricordaMostrato(s.wc, rif, { genere: action._bersaglio.genere, costo: action._bersaglio.costo, importo: null, etichetta, impronta: A.impronta(r.tratti, action._bersaglio) });
     return null;
   }
