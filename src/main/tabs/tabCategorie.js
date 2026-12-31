@@ -75,9 +75,12 @@ const metodi = {
   },
 
   // Una scheda aperta da un sito è sua finché l'utente non la tocca. Il clic dato quando era ancora vuota non conta: lo sa
-  // il conto dei gesti dei permessi. Si ricorda sulla scheda, che cambia vista passando da un sito all'altro.
+  // il conto dei gesti dei permessi, che però non copre la scheda a cui non è ancora arrivato niente. Si ricorda sulla
+  // scheda, che cambia vista passando da un sito all'altro.
   _catDecideIlSito(tab, wc) {
-    if (wc && wc._filoGestoVeroAlle) tab._catToccata = true;
+    let arrivata = false;
+    try { arrivata = /^https?:/i.test(wc.mainFrame.url); } catch (_) {}
+    if (arrivata && wc._filoGestoVeroAlle) tab._catToccata = true;
     return !!tab._catDaSito && !tab._catToccata;
   },
 
