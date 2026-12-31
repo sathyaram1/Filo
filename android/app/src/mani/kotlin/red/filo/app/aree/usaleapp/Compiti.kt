@@ -86,14 +86,15 @@ internal class Compiti(
     // ---- Com'è finito
 
     override suspend fun finito(compito: CompitoApp, come: Finito) {
-        servizi.impostazioni.scrivi(UsaLeApp.IN_CORSO, "")
+        seSiChiude.finito()
         val fine = compito.fine ?: return
         val r = compito.richiesta
         val seguiti = listOfNotNull(
-            fine.annullare?.let { UsaApp.annulla(r.app, "Disfa ciò che Filo ha appena fatto: ${ComeAndata(compito.fatti).frasi.joinToString("; ")}. Come: $it") },
+            fine.annullare?.let { UsaApp.annulla(r.app, ComeAndata(compito.fatti).frasi + "come: $it") },
             UsaApp.accendi(r, "Riattiva").takeIf { !guide.accese.value },
             UsaApp.apri(r.app),
-            UsaApp.rifai(compito.evento).takeIf { fine.riuscito && !r.annulla },
+            // Porta con sé tutto: la riga funziona finché c'è, anche se quel compito è stato rifatto o dimenticato.
+            UsaApp.rifai(CompitoApp.Richiesto(r.chiesto, r.daFare, r.puliti, r.app, nominata = true, strada = compito.strada.toList(), cambi = r.cambi)).takeIf { fine.riuscito && !r.annulla },
             UsaApp.mandato(compito.evento),
         )
         val riga = servizi.filo.aggiungi(CosaNelFilo.Azione(fine.testo, tocco = UsaApp.apri(r.app), seguiti = seguiti, haLetto = true)).id
