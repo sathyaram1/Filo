@@ -19,6 +19,8 @@
   campo.className = 'scrivi-campo';
   campo.spellcheck = false;
   campo.autocomplete = 'off';
+  // Vuoto per il CSS, non per chi guarda: da vuoto il campo prende tutto lo spazio.
+  campo.placeholder = ' ';
   campo.setAttribute('aria-label', 'Scrivi un sito, una ricerca o una domanda: Invio apre una scheda nuova');
   const dove = document.createElement('button');
   dove.type = 'button';
