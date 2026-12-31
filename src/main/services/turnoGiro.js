@@ -210,7 +210,7 @@ async function eseguiGiri(T) {
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
             ...(dettaglio ? { dettaglio: String(dettaglio) } : {}), ...(testo ? { testo: String(testo) } : {}),
           }) : null,
-          segnale: turno.ctrl.signal, mostraFoto: fotoTurno.arriva, azioniDelTurno: renderedActions,
+          segnale: turno.ctrl.signal, mostraFoto: fotoTurno.arriva, azioniDelTurno: renderedActions, finito: volo.ricordi.finito,
         }));
       // Una copia di una proposta in attesa (#2796.1): al modello torna che aspetta già l'OK; in chat e nel diario resta
       // la prima, il nodo aperto in diretta non l'aspetta più, e i contatori l'hanno contata una volta, con la prima.
