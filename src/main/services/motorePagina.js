@@ -414,7 +414,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     });
   }
   // #757 — quello che copre il contenuto (strati fissi, dialoghi) e i comandi che lo chiudono o espandono il testo.
-  // Solo etichette di chiusura o di espansione: chi clicca è `clicca` con costo zero, quindi mai invii né accessi.
+  // Solo etichette di chiusura o di espansione: chi clicca è `clicca` coi soli generi di `sgombra`, quindi mai invii, accessi né acquisti.
   if (op === 'coperture') {
     const vw = Math.max(1, window.innerWidth || 0);
     const vh = Math.max(1, window.innerHeight || 0);
