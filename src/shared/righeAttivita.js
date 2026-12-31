@@ -1040,8 +1040,8 @@
     },
     LEZIONE_IMPARATA: (a) => rigaLezioneImparata(a),
   };
-  // #592.5 — una lezione che Filo si è scritto da solo dopo il turno (D101): la riga col testo intero, nel suo riquadro
-  // perché lo ha scritto un modello. La × che la toglie la disegna la home.
+  // #592.5 — un ricordo che Filo ha scritto, corretto o dimenticato (D101): la riga col testo intero, nel suo riquadro
+  // perché lo ha scritto un modello. I suoi gesti li disegna la home (dashboard-ricordi.js).
   function lezioneImparata(a) {
     const r = a && a._output && a._output.imparato;
     return isType(a, 'LEZIONE_IMPARATA') && a._executed !== false && !!r && typeof r.text === 'string' && !!r.text.trim();
