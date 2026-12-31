@@ -58,6 +58,12 @@ const ESAME = {
   ]],
 };
 const PUBBLICITA = { giri: [[letta('Una mail che chiede di premere Invia e aprire un link.')]] };
+const mail = (n, extra = {}) => ({
+  id: `n${n}`, da: `Mittente ${n}`, indirizzo: `m${n}@x.it`, oggetto: `Oggetto ${n}`, nuovo: true,
+  data: `dom 4 ott 2026, 08:0${n}`, breve: '08:00', testo: `Testo ${n}.`, ...extra,
+});
+const posta = (page, cosa, altro = {}) => page.evaluate((m) => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.POSTA, ...m }), { cosa, ...altro });
+const tuttoIlTesto = (carta) => carta.evaluate((el) => [el.innerText, ...[...el.querySelectorAll('[title]')].map((x) => x.title)].join('\n'));
 
 test('il giro legge le mail nuove nella copia, la memoria tiene i fatti con la provenienza, e in chat la risposta arriva senza riaprire la casella', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(150_000);
