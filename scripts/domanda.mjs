@@ -942,6 +942,7 @@ export async function esegui(argv, io = {}) {
           return 1;
         }
         riferimenti = m.riferimenti || {};
+        diceChiLavora(m.domanda, a.scelta);
       }
       const data = Object.assign({ op: 'rispondi', id: a.id }, await daSessione());
       if (a.scelta !== undefined) data.scelta = a.scelta;
