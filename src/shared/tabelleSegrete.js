@@ -248,7 +248,7 @@
         i = r.fine;
         if (r.celle.length === 1 && !r.celle[0].v.trim()) { vuota = righe.length > 0; continue; }
         const cosa = cosaE(r.celle, tab, vuota || altre > 0);
-        if (cosa === 'riga') { righe.push({ celle: r.celle, tratto }); fine = i; vuota = false; altre = 0; continue; }
+        if (cosa === 'riga') { righe.push({ celle: r.celle, tratto }); tab.fitta = tab.fitta && strette(r.celle); fine = i; vuota = false; altre = 0; continue; }
         if (cosa === 'fine' || ++altre > MAX_ALTRE || !(righe.length || tab.stretta)) break;
       }
       const attaccate = tab.stretta && righe.every((r) => strette(r.celle));
