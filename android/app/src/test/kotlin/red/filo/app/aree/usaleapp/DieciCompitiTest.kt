@@ -8,9 +8,15 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import red.filo.app.aree.mani.Grezzo
 import red.filo.app.aree.mani.Interruzione
 import red.filo.app.aree.mani.Stato
+import red.filo.app.aree.mani.campo
+import red.filo.app.aree.mani.tasto
+import red.filo.app.aree.mani.testo
+import red.filo.app.aree.mani.titolo
 import red.filo.app.comune.Bozza
+import red.filo.app.comune.archivio.RigaUso
 import red.filo.app.comune.contratti.CosaNelFilo
 import red.filo.app.comune.contratti.EsitoAzione
 
