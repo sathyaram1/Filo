@@ -46,7 +46,7 @@
   const LIBERO = '(?:,? (?:non )?(?:disponibile|available|selezionat[oa]|selected|oggi|today))*';
   const ORARIO = '\\d{1,2}[:.]\\d{2}';
   // Un filtro si mette e si toglie quante volte si vuole; «elimina il filtro» può essere la regola di una casella di posta.
-  const IL = "(?: tutt[ie]| all| tous| todos)?(?: i| il| la| gli| le| the| my| les| los| os| meine)?";
+  const IL = "(?: tutt[ie]| all| tous| todos)?(?: i| il| la| gli| le| the| les| los| os)?";
   const FILTRI = new RegExp(`^(?:${[
     `(?:applica|apply|rimuovi|togli|svuota|cancella|azzera|reimposta|ripristina|pulisci|resetta|remove|clear|reset|appliquer|reinitialiser|effacer|aplicar|borrar|limpiar|restablecer|quitar|limpar)${IL} (?:filtr[oi]|filters?|filtres?|filtros?)${CON_COSA}`,
     `(?:svuota|cancella|azzera|reimposta|clear|reset)${IL} (?:ricerca|search)`, `(?:svuota|azzera|reimposta|deseleziona|clear|reset)${IL} (?:selezione|selection)`,
