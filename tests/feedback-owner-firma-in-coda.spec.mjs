@@ -28,7 +28,7 @@ async function preparaOwner(app, rete) {
     const cfg = req('./auth/config');
     req('./auth/token-store').save({ refreshToken: 'rt-finto', email: cfg.adminEmails[0], name: 'Owner' });
     req('./auth/google-auth').restore();
-    const t = { rete, numeri: 0, create: [] };
+    const t = { rete, create: [] };
     globalThis.__fo = t;
     const J = (s, b) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
     let contatore = 500;
