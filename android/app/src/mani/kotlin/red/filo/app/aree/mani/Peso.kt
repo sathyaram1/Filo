@@ -47,7 +47,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
         val chiede = when (gesto) {
             Gesto.Indietro -> chiesta.takeUnless { dove.letti.none { it.segreto != null } && dove.letti.all { it.ruolo != Ruolo.CAMPO || it.valore == null || it.valore in scritti } }
             is Gesto.Scrivi -> chiesta.takeIf { p.peso == Peso.CONFERMA || sul.presi.isNotEmpty() || it.sparisce != null && l!!.valore !in scritti }
-            else -> if (p.peso == Peso.CONFERMA) chiesta else if (impegna(l!!, gesto, sul)) impegno(l, dove, chiesta) else null
+            else -> if (p.peso == Peso.CONFERMA) chiesta else if (gesto == Gesto.Tocca && !sul.pesa && !regole.impegna(l!!.nome) && siSposta(l, dove)) null else impegno(l!!, dove, chiesta)
         } ?: return Pesato(Peso.PARTE)
         val torna = when {
             gesto !is Gesto.Tocca && gesto !is Gesto.ToccaALungo -> null
