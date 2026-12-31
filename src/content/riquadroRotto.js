@@ -70,7 +70,7 @@
   function aspettaFermo() {
     let prima = null;
     let n = 0;
-    const giro = () => {
+    const giro = () => global.SN_A_STILE_FATTO.subito(() => {
       const ora = osserva();
       if (stessa(prima, ora) || ++n >= TENTATIVI) {
         presentati();
