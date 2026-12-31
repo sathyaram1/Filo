@@ -223,6 +223,7 @@ internal class Compito(
             val arrivata = CompletableDeferred<String>()
             libera = arrivata
             domanda = chiesta
+            passiFatti()
             val voci = scelte.map { s -> VoceDiMenu(s) { arrivata.complete(s) } } + basta
             mostra(SottoIlMessaggio("Aspetto la tua risposta: scrivila nella barra" + if (scelte.isEmpty()) "" else ", o scegli", voci, chiede = false), SottoIlMessaggio(chiesta, voci))
             if (!attrezzi.davanti.value) attrezzi.avvisi.serve(evento, chiesta)
