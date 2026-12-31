@@ -604,7 +604,7 @@
       const ids = unici(lista(m.ids).filter(collegamento));
       const via = (id) => collegamento(id) && !ids.includes(id);
       const pulita = { ...prima, griglia: prima.griglia.map((id) => (via(id) ? null : id)), riposti: prima.riposti.filter((id) => !via(id)) };
-      return fine(inVista(pulita, (v) => [posaCollegamenti(v, ids)])[0]);
+      return fine(inVista(pulita, (v) => [posaMancanti(v, ids)])[0]);
     }
     if (tipo === 'nascondi') {
       if (!chiaveValida(m.chiave)) return fine(prima, 'chiave della carta mancante');
