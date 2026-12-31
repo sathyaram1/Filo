@@ -1121,8 +1121,6 @@ export function buildVerifierBrief({ request, branch, recipe, history, server = 
     `(\`git diff --stat main...${branch}\`). I nomi sì, il contenuto no: una`,
     'bocciatura per assenza data guardando la cartella sbagliata è già costata',
     'un’intera implementazione rifatta da capo.',
-    ...(stretto ? ['IN QUESTO GIRO c’è una seconda eccezione, e la spiega la ricetta: il diff della sola',
-      'correzione (dal commit di partenza scritto in fondo) si legge.'] : []),
     '',
     'COSA ERA STATO CHIESTO (l’unica cosa che sai):',
     String(request || '').split('\n').map((l) => `  ${l}`).join('\n'),
