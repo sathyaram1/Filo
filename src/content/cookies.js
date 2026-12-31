@@ -680,11 +680,8 @@
     const wait = Math.max((seenHidden() ? 0 : CMP_GRACE_MS) - (now - com.shownAt), ACTION_GRACE_MS - (now - lastActionAt));
     if (wait > 0) { scheduleScanIn(wait + 20); return; }
     com.shownCmp = null;
-    let any = false;
-    for (const el of cmp.hideTargets()) {
-      if (el !== document.body && el !== document.documentElement && isVisible(el) && aboutConsent(el) && !reopenLink(el) && B.hide(el)) any = true;
-    }
-    if (any) noteHidden();
+    hideAll(cmp.hideTargets().filter((el) => el !== document.body && el !== document.documentElement
+      && isVisible(el) && aboutConsent(el) && !reopenLink(el)));
   }
 
   // Embed di YouTube: il ripiego nella pagina, solo dove la rete non li devia (content/youtubeRipiego.js).
