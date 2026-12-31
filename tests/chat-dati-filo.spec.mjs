@@ -11,7 +11,8 @@ const NEWTAB = 'filo://newtab/';
 const CHIAVE = 'FINTA-chiave-opzioni-3e8b1d7c9a2f40655b1c';
 
 const esegui = (app, action, opts = {}) => app.evaluate((_e, { action, opts }) => globalThis.SN_EXECUTE_FILO_ACTION(action, opts), { action, opts });
-const conferma = (page, action) => page.evaluate((a) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: '' }), action);
+// `_cwd` è la cartella che il riquadro mostrava: la pagina la rimanda col sì, e il comando gira lì.
+const conferma = (page, action, _cwd = '~') => page.evaluate((a) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: '' }), action.type === 'ESEGUI_COMANDO' ? { ...action, _cwd } : action);
 const accendiTerminale = (page) => conferma(page, { type: 'IMPOSTA_PREFERENZA', chiave: 'terminale', valore: 'on' });
 const leggiFile = (percorso) => (process.platform === 'win32' ? `Get-Content -Raw "${percorso}"` : `cat "${percorso}"`);
 
