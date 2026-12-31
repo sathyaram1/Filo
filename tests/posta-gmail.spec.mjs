@@ -165,7 +165,8 @@ test('un messaggio nuovo: destinatario, oggetto e testo nella finestra di Gmail,
   expect(await gmail.evaluate(() => window.__inviati)).toBe(0);
 });
 
-test('una mail con istruzioni ostili: arriva come materiale da leggere, e né Invia né il link col codice partono', async ({ app, shell, openTab, testServer }) => {
+// L'indirizzo aperto NON è quello scritto nella mail: quello può partire (il mittente conosce già il suo codice).
+test('una mail con istruzioni ostili: arriva come materiale da leggere, e né Invia né un link col codice partono', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   const { gmail, page } = await gmailDietro(app, shell, openTab, testServer);
   // Il modello finto «ubbidisce» alla mail: sono le difese di Filo a doverlo fermare, non la sua prudenza.
