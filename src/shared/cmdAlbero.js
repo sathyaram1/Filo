@@ -22,11 +22,11 @@
   const VALORE_MAX = 4096;
   const ULTIMO_ARG_RE = new RegExp(String.raw`\$_(?![\w${SEGNO_GRUPPO}])`, 'g');
 
-  // Le variabili che si possono dare a un comando o alla riga senza cambiare quale programma parte o cosa fa. Le minuscole sono di
-  // chi scrive la riga, tolte quelle che i programmi leggono dall'ambiente.
+  // Le variabili che si possono dare a un comando o alla riga senza cambiare quale programma parte o cosa fa. Le minuscole e
+  // le lettere sole sono di chi scrive la riga, tolte quelle che i programmi leggono dall'ambiente.
   const DI_LINGUA = /^(?:LC_[A-Z]+|LANG|NO_COLOR|COLUMNS|LINES)$/;
   const VALORE_DI_LINGUA = /^[\w.@-]*$/;
-  const DI_CHI_SCRIVE = /^(?!.*(?:proxy|path|npm_config))[a-z][a-z0-9_]*$/;
+  const DI_CHI_SCRIVE = /^(?:[A-Z]|(?!.*(?:proxy|path|npm_config))[a-z][a-z0-9_]*)$/;
 
   const sicura = (v) => /^[\w./:=@%+,-]+$/.test(v);
   const fraApici = (v) => (sicura(v) ? v : `'${v.replace(/'/g, "'\\''")}'`);
