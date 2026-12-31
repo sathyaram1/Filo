@@ -150,9 +150,9 @@ function iconeDichiarate(html, pagina) {
   try { if (b && attributo(b.attr, 'href')) base = new URL(attributo(b.attr, 'href'), pagina).href; } catch (_) {}
   const icone = [];
   const telefoni = [];
-  for (const [tag] of testo.matchAll(/<link\b[^>]*>/gi)) {
-    const rel = attributo(tag, 'rel').toLowerCase().split(/\s+/);
-    const href = attributo(tag, 'href');
+  for (const { attr } of tag(testo, 'link')) {
+    const rel = attributo(attr, 'rel').toLowerCase().split(/\s+/);
+    const href = attributo(attr, 'href');
     let u = '';
     try { u = href ? new URL(href, base).href : ''; } catch (_) {}
     if (!/^(https?:|data:image\/)/i.test(u)) continue;
