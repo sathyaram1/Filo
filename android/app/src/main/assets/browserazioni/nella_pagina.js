@@ -182,7 +182,8 @@ function guarda(rif, testo) {
     cosa: genere === 'acquisto' ? conto.articolo : '',
   };
   const link = tr.tag === 'a' && /^https?:/i.test(tr.href) ? tr.href : '';
-  const impronta = JSON.stringify([qui, detto]);
+  // Quanti l'hanno già fatto non cambia cosa fa il tasto.
+  const impronta = JSON.stringify([qui, { ...detto, nome: R.senzaContatori(nome) }]);
   if (cheOraEra.size > 200) cheOraEra.clear();
   cheOraEra.set(impronta, Date.now());
   return {
