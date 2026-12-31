@@ -146,7 +146,7 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
   s.ferma = ctrl;
   let r;
   try {
-    r = await deps.cerca(piena.testo, {
+    r = await deps.cerca(vera, {
       cartella: c,
       segnale: ctrl.signal,
       avanzamento: avanzamento ? (st) => {
