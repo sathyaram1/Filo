@@ -951,6 +951,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   // ma la caduta dichiarata da Chromium: grazia alla ripresa, poi fallisce se non avanza.
   const STALL_MS = 3 * 60 * 1000;
   const INTERRUPT_GRACE_MS = 20_000;
+  // Il rifiuto del sito (primoClicDelFile.js) può arrivare qualche millisecondo dopo la caduta che ha causato.
+  const ESITO_DEL_SITO_MS = 200;
   let maxRecv = 0;
   // '' se il sito non ha rifiutato: allora è la rete, che può tornare.
   const rifiuto = () => PrimoClic.percheRifiutato(PrimoClic.statoDi(ses, url));
