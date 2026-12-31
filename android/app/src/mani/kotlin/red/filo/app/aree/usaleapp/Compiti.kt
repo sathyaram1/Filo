@@ -16,7 +16,10 @@ import red.filo.app.comune.lavoro.Finito
 import red.filo.app.comune.lavoro.SeSiChiude
 import red.filo.app.comune.lavoro.Turno
 import red.filo.app.comune.nominaApp
+import red.filo.app.comune.normalizza
+import red.filo.app.comune.piuUsato
 import red.filo.app.comune.tornaAlFilo
+import red.filo.app.comune.usoVisibile
 
 /** Il compito di adesso in un'app: chi lo comincia, cosa ne resta alla fine, e se Android chiude Filo. */
 internal class Compiti(
