@@ -253,7 +253,6 @@
 
   global.SN_DASH_ATTIVITA = {
     init,
-    lezioniImparate,
     // Il contratto: un blocco di attività appeso a `container`.
     create: createActivity,
     esitiArchiviati,
