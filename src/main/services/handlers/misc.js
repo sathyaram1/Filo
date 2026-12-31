@@ -496,6 +496,7 @@ module.exports = function register(on, ctx) {
     const scarica = () => {
       try {
         require('../fogli').soloSalvare(url);
+        if (!msg.diFilo) comeIlClic(sender, url, msg);
         wc.downloadURL(url);
         return { ok: true };
       } catch (e) {
