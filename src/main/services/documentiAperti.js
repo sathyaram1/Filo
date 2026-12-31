@@ -85,7 +85,10 @@ async function registra(percorso, { da = null, pri = false } = {}) {
   return inFila(async () => {
     const files = await elencoGrezzo(pri);
     const esiste = (f) => { try { return fs.statSync(f.percorso).isFile(); } catch (_) { return false; } };
-    const gia = files.find((f) => stessoPercorso(f.percorso, p)) || files.find((f) => f.hash === hash && !esiste(f));
+    // Riaperto dal suo archivio, un documento è una copia nuova dello stesso: ritrova le modifiche.
+    const { eCopia } = require('./archivi/registro');
+    const gia = files.find((f) => stessoPercorso(f.percorso, p))
+      || files.find((f) => f.hash === hash && (!esiste(f) || (f.nome === nome && eCopia(f.percorso) && eCopia(p))));
     const voce = {
       ...(gia || {}), id: gia ? gia.id : crypto.randomUUID(), percorso: p, nome,
       // L'impronta è quella su cui sono state fatte le modifiche: se il file è cambiato fuori lo si scopre leggendolo.
