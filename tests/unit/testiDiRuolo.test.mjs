@@ -83,8 +83,7 @@ test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', (
 });
 
 // #1203: dopo la risposta dell'owner riparte il ruolo che si era fermato, col pezzo condiviso.
-test('chi riprende riceve il suo ruolo intero più il pezzo della ripresa, e la strada di prima non c\'è più', async () => {
-  const { FIXER_CASE_FILE } = await import('../../scripts/lib/dispatch-payload.mjs');
+test('chi riprende riceve il suo ruolo intero più il pezzo della ripresa, e la strada di prima non c\'è più', () => {
   const pezzo = '# Stai riprendendo un lavoro fermo';
   for (const [ruolo, opzioni, titolo] of [['new-work', {}, 'risolvi un feedback, intero'], ['verifier', { scope: 'pieno' }, 'verifier'],
     ['fixer', { caso: 'riallineamento' }, 'stai facendo un rebase'], ['fixer', { caso: 'correzione' }, 'correggi i rilievi rimasti aperti']]) {
