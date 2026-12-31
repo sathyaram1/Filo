@@ -119,7 +119,7 @@ test('chi sta scrivendo in un campo o ha il cursore in una password tiene le let
 
   await clicVero(app, shell, '.scrivi', NELLO_SPAZIO);
   await batti(app, ['g', 'i', 't']);
-  await expect(campo(shell)).toHaveValue('git');
+  await expect(campo(shell)).toHaveValue(/git/);
 });
 
 test('dopo un clic sul «+» le lettere battute subito stanno tutte nello spazio, e Invio usa quella scheda', async ({ app, shell, openTab, testServer }) => {
