@@ -89,6 +89,8 @@ internal class ComeAndata(passi: List<PassoInApp>) {
     }.joinToString(". ") { it.trimEnd('.') } + "."
 
     private companion object {
+        // Come li scrive chi tocca: vedi `PassoInApp.cosa`.
         const val SCRITTO = "Scritto"
+        const val NO = "Non fatto: "
     }
 }
