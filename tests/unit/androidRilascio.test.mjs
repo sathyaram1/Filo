@@ -287,11 +287,12 @@ describe('la prova d\'aggiornamento', () => {
     await provaSu(telefono({ ...FILE, prima: { ...FILE.prima, vecchia: true }, nuova: { ...FILE.nuova, vecchia: false } }));
   });
 
-  // #4444: la rete si stacca un attimo dopo il comando, e Filo aperto in quell'attimo prendeva un posto vero a ogni corsa.
-  test('non chiede mai un posto vero, neanche se la rete tarda a spegnersi, non si spegne o la prova è rossa', async () => {
+  // #4444: appena acceso il telefono non ha ancora rete, sembra spenta e arriva dopo: ogni corsa prendeva un posto vero.
+  test('non chiede mai un posto vero, neanche se la rete tarda a spegnersi, torna, non si spegne o la prova è rossa', async () => {
     for (const [opzioni, file, rossa] of [
-      [{}, FILE, null],
-      [{ reteViva: 1e6 }, FILE, /rete del telefono non si spegne/],
+      [{ letture: '111' }, FILE, null],
+      [{ letture: '00111' }, FILE, null],
+      [{ letture: '1'.repeat(1000) }, FILE, /rete del telefono non si spegne/],
       [{}, { ...FILE, nuova: { ...FILE.nuova, siApre: false } }, /si apre e si chiude/],
       [{ senzaNota: true }, FILE, /nel filo non c'è scritto/],
     ]) {
