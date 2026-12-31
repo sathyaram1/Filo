@@ -22,6 +22,19 @@ async function copia(url, { scrivi } = {}) {
   return ok ? { esito: 'appunti', avviso: AVVISO.appunti } : { esito: 'fallito', avviso: AVVISO.fallito };
 }
 
+// Una copia fatta da un menu del main non è mai muta. L'esito si legge nella barra della finestra, che c'è anche quando
+// la pagina o il menu di Filo dentro di lei non funzionano; una finestra senza barra (un accesso) lo mostra nella pagina.
+async function copiaDicendolo(fa, { win = null, wc = null, detto = '' } = {}) {
+  const { esito, avviso } = await copia('', { scrivi: fa });
+  const text = (esito === 'appunti' && detto) || globalThis.SN_I18N.t(avviso);
+  if (win && !win.isDestroyed() && (win._filoTabs || !wc)) {
+    win.webContents.send('shell:toast', { text, opts: { unica: 'copia-dal-menu', tipo: 'indirizzo_copiato' } });
+  } else if (wc && !wc.isDestroyed()) {
+    require('./impostazioniPerOrigine').spingiAllaScheda(wc, { type: globalThis.SN_MSG.MSG.SHOW_TOAST, text }, { inVista: true });
+  }
+  return esito === 'appunti';
+}
+
 // Aperto il riquadro, `avviso` è vuoto: lì risponde il sistema.
 async function condividi(url, { win = null, scrivi, piattaforma, ShareMenu } = {}) {
   if (riquadroDelSistema({ urls: [url] }, win, { piattaforma, ShareMenu })) return { esito: 'riquadro', avviso: '' };
