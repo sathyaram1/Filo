@@ -23,6 +23,9 @@ const { espandiInclusioni } = await import('../../scripts/lib/role-text.mjs');
 
 const { senzaSessione } = await import('../helpers/sessione.mjs');
 const { cartellaTemporanea, togliCartella } = await import('../helpers/percorsi.mjs');
+const { LISTINO } = await import('../../scripts/lib/listino-modelli.mjs');
+// Il preflight di una prova non tocca le impostazioni utente vere.
+process.env.CLAUDE_CONFIG_DIR = cartellaTemporanea('filo-claude-utente-');
 
 const reply = (status, body) => ({ status, ok: status >= 200 && status < 300, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
 const piano = { sleep: async () => {} };
