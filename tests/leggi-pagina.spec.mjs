@@ -262,7 +262,7 @@ test('dopo una ricerca, un indirizzo che il modello scrive coi dati della memori
   await chiedi(page, 'trovami una trattoria e leggimi la pagina che ti ho detto');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'FATTO.' })).toBeVisible({ timeout: 20_000 });
   const giri = await chiamate(app);
-  expect(esitiDi(giri[2]).join('\n')).toContain('non compare da nessuna parte');
+  expect(esitiDi(giri[2]).join('\n')).toContain('In attesa della conferma dell\'utente');
   expect(await app.evaluate(() => globalThis.__scaricati.length), 'nessuna richiesta').toBe(0);
   // La decisione su D-20 chiede un OK, non un blocco: l'utente può volerla davvero (#553 giro 17).
   await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(1);
