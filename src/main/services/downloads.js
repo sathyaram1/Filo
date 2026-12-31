@@ -865,14 +865,9 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   const paginaInvece = !!origine && require('./riprovaConPagina').paginaAlPosto({
     tipo: item.getMimeType(), disposizione: item.getContentDisposition(), eraPagina, puoPresentarla: PrimoClic.qualcosaDaPresentare(origine._presentata),
   });
-  const nomeNellIndirizzo = (u) => { try { return decodeURIComponent(new URL(u).pathname.split('/').pop() || ''); } catch (_) { return ''; } };
   const arrivato = item.getFilename() || nomeNellIndirizzo(url);
-  const chiesto = rifatto ? null : PrimoClic.chiestoDi(ses, primo);
-  // Di un «Salva file» rifiutato il nome è quello del collegamento: quello arrivato è della pagina d'errore.
-  const rifiutato = !!chiesto && PrimoClic.statoDi(ses, url) >= 400;
-  const diPrima = chiesto ? chiesto.nome || (rifiutato ? nomeNellIndirizzo(primo) : '') : nomeChiesto(origine);
-  const filename = safeName(((paginaInvece || rifiutato) && diPrima)
-    || PrimoClic.nomeDelRifatto(diPrima, arrivato, { dalSito: PrimoClic.nomeDettoDalSito(item.getContentDisposition()) }) || 'download');
+  const filename = safeName((paginaInvece && nomeChiesto(origine))
+    || PrimoClic.nomeDelRifatto(nomeChiesto(origine), arrivato, { dalSito: PrimoClic.nomeDettoDalSito(item.getContentDisposition()) }) || 'download');
   const id = ripresa ? ripresa.id : uuid();
   const { sito, incerto } = sitoDi(primo, webContents);
   let servito = '';
