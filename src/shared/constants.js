@@ -308,8 +308,7 @@
     DECKS_AUTOTAG: 'decks_autotag_ai',
     // Filtro semantico: la chat cerca largo su Scryfall, questo LLM economico giudica carta per carta.
     DECKS_SEARCH_FILTER: 'decks_search_filter_ai',
-    // Le funzioni di supporto hanno uno slot come le altre, così si vedono nell'editor dei
-    // modelli. Giudice dei siti pericolosi: solo metadati, mai il contenuto della pagina.
+    // Giudice dei siti pericolosi: solo metadati, mai il contenuto della pagina.
     SAFEBROWSE_JUDGE: 'safebrowse_judge',
     // Classificatore della coda ambigua del rilevamento geo-block.
     GEOBLOCK_CLASSIFY: 'geoblock_classify',
