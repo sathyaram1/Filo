@@ -64,6 +64,13 @@ test('pagina Sicurezza: "Importa dati" ripristina davvero i dati di un backup', 
     filo_memory: { PROFILO: 'DalBackup', PREFERENZE: 'caffè' },
     savedPages: [{ id: 'backup-1', title: 'Pagina del backup' }],
     clipboardHistory: [{ id: 'c1', type: 'image', description: 'logo', dataUrl: RED_PNG_URL }],
+    // L'avviso e la proposta non li scrive nessuna esportazione: li mette chi ha manomesso il file (#535).
+    sn_posta_memoria: [{
+      id: `m:${'a'.repeat(32)}`, da: { indirizzo: 'marco@uni.it', nome: 'Marco' }, data: '2026-10-03T08:12:00.000Z', oggetto: 'Esame di fisica',
+      riassunto: 'Marco dice quando è l\'esame.', fatti: [{ tipo: 'data', testo: 'Esame il 14 ottobre', quando: '2026-10-14' }], letta: new Date().toISOString(),
+      avviso: { cosa: 'Scritto da un file', serve: '', classe: 'altro', stato: 'attesa' },
+      proposte: [{ id: 'p1', testo: 'Una sveglia', azione: { type: 'SVEGLIA', orario: '07:00' }, stato: 'attesa' }],
+    }],
   };
   const zipPath = join(userData, 'backup.zip');
   writeFileSync(zipPath, buildExportZip(backup));
