@@ -151,7 +151,7 @@ class CompitoTest {
         assertEquals("Rossi", scritti["Nome"])
         assertEquals("prima del sì non parte niente", emptyList<String>(), premuti)
         assertFalse("è lo stesso sito: $domanda", "altro sito" in domanda)
-        for (cosa in listOf("«Prenota»", "trattoriadaemma.it", "Persone: 2", "Nome: Rossi")) assertTrue("$cosa in: $domanda", cosa in domanda)
+        for (cosa in listOf("«Prenota»", "trattoriadaemma.it", "Persone: 2", "Nome: Rossi", "«Sabato 14 febbraio alle 21»")) assertTrue("$cosa in: $domanda", cosa in domanda)
         tocca("Sì")
         assertEquals(listOf("Prenota"), premuti)
         assertTrue(fine, "Ho premuto «Prenota» su trattoriadaemma.it (Persone: 2, Nome: Rossi)" in fine && "controlla lì" in fine)
