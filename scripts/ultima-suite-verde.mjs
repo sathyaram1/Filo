@@ -157,6 +157,7 @@ export function testoRilascioFermo({ tag, oreDallUltima, commitDopoTag, verde, c
   righe.push(...(elenco.length ? elenco.map((r) => `  ${rigaCorsa(r)}`) : ['  (nessuna letta)']));
   righe.push(
     '',
+    ...(erroreApi ? ['Prima di cercare rossi, guarda perché le corse non si leggono (GitHub giù, permesso mancante): se era un guasto passeggero, la prossima corsa della pubblicazione sceglie da sola. Il resto vale solo se, lette le corse, un verde manca davvero.'] : []),
     'Cosa fare: apri le corse rosse qui sopra, capisci quali rossi si ripetono e correggili finché un commit di main non torna verde. Ogni corsa rossa delle prove importanti su main ha già aperto il suo feedback, anche quando il rosso sono gli unit test su Windows: parti da quelli.',
     'I rossi di una corsa stanno nelle annotazioni dei suoi lavori, che dalla cloud si leggono con l\'API (gh api repos/<repo>/actions/runs/<corsa>/jobs, poi gh api repos/<repo>/check-runs/<id del lavoro>/annotations); il registro intero di un lavoro lo stampa gh api repos/<repo>/actions/jobs/<id del lavoro>/logs. Gli allegati dalla cloud non si scaricano.',
   );
