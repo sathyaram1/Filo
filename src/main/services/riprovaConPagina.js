@@ -96,8 +96,9 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
   try {
     const { risposta, servito } = perConto
       ? await rispostaPerConto(ses, indirizzo, perConto, sorveglianza.signal)
-      : await rispostaConPagina(ses, indirizzo, pagina, sorveglianza.signal);
+      : await rispostaConPagina(ses, indirizzo, pagina, presentata, sorveglianza.signal);
     if (!risposta.ok || !risposta.body) {
+      perche = PrimoClic.percheRifiutato(risposta.status);
       try { await risposta.body?.cancel?.(); } catch (_) {}
       throw new Error(`HTTP ${risposta.status}`);
     }
