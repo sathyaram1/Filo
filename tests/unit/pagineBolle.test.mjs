@@ -118,6 +118,32 @@ test('lo stato del turno tiene le azioni lette coi loro esiti; un taglio lascia 
   assert.deepEqual(PB.contestoDelTurno(tante), tante, 'rileggerlo dall\'archivio non lo cambia');
 });
 
+test('sul disco il testo letto non va: resta il segno che c\'era, e quali collegamenti della pagina erano già visti', () => {
+  const Porta = require('../../src/main/services/portaPagine.js');
+  const visto = 'https://enciclopedia.example/voce/cellula?a=1&b=2';
+  const contesto = [{ type: 'LEGGI_PAGINA', url: 'https://a.example', _output: { ok: true, url: 'https://a.example/', testo: `TESTO LETTO, vedi ${visto}` } }];
+  const html = '<a href="https://enciclopedia.example/voce/cellula?a=1&amp;b=2">x</a><a href="https://altro.example/p/7731">y</a>';
+  const p = Porta.nuova({ html, titolo: 'T', stato: PB.statoDelTurno({ richiesta: 'uno schema', contesto }) });
+  const [salvata] = PB.perIlDisco([p]);
+  assert.ok(!JSON.stringify(salvata.stato).includes('TESTO LETTO'));
+  assert.deepEqual(salvata.stato.contesto, [PB.SEGNO_TAGLIO]);
+  assert.deepEqual(salvata.stato.indirizzi, [visto]);
+  assert.deepEqual(PB.perIlDisco([salvata]), [salvata], 'riscritta dall\'archivio non cambia');
+  const [pulita] = PB.perIlDisco([Porta.nuova({ html: '<p>x</p>', titolo: 'T', stato: PB.statoDelTurno({ richiesta: 'r' }) })]);
+  assert.deepEqual(pulita.stato.contesto, [], 'un turno che non ha letto niente resta pulito');
+});
+
+test('la memoria cresciuta nel processo di Filo va in conto a chi ha lavorato, non a una pagina ferma', () => {
+  const m = (browser, cpu) => PB.misura([
+    { type: 'Browser', pid: 1, memory: { workingSetSize: browser } },
+    ...Object.entries(cpu).map(([pid, c]) => ({ type: 'Tab', pid: +pid, memory: { workingSetSize: 1000 }, cpu: { cumulativeCPUUsage: c } })),
+  ]);
+  const prima = m(300000, { 10: 1, 11: 1 });
+  assert.deepEqual(PB.cresciutaFuori(prima, m(400000, { 10: 1, 11: 1.4 })), { cresciuta: 100000, pid: 11 });
+  assert.equal(PB.cresciutaFuori(prima, m(400000, { 10: 1, 11: 1.001 })).pid, 0, 'nessuno ha lavorato: è Filo');
+  assert.equal(PB.cresciutaFuori(prima, m(301000, { 10: 2, 11: 1 })).pid, 0);
+});
+
 test('un gesto vero vale un\'azione sola, e scade; un tasto vale solo se la porta lo conferma', () => {
   assert.equal(PB.eGesto({ type: 'mouseDown', button: 'left' }), 'clic');
   assert.equal(PB.eGesto({ type: 'mouseDown', button: 'right' }), '');
