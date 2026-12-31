@@ -11,7 +11,7 @@
     {
       version: '0.3.76', date: '2026-12-31',
       fixes: [
-        { testo: 'Dopo che Filo ha letto un codice puoi fartelo copiare negli appunti, salvare in un file o cercare nei documenti, e fargli aprire il link di verifica della stessa mail. Il correttore corregge anche la risposta a chi ti chiede una password, dove legge solo le parole comuni.', segnalazione: [1842, 810, 1589, 1446] },
+        { testo: 'Dopo che Filo ha letto un codice puoi fartelo copiare negli appunti, salvare in un file o in un appunto o cercare nei documenti, e fargli aprire il link di verifica della stessa mail. Il correttore corregge anche la risposta a chi ti chiede una password, dove legge solo le parole comuni.', segnalazione: [1842, 810, 1589, 1446] },
         { testo: 'Dopo aver letto una pagina Filo chiede più conferme solo per i tre giorni dopo: prima, usandolo ogni giorno, non smetteva più.', segnalazione: [1842, 1508] },
       ],
     },
