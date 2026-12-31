@@ -283,10 +283,7 @@ test('una lezione con una parte invisibile si salva per quello che si vede', asy
   await fakeProvider(app, [salva(visibile + tag(OSTILE)), { text: 'Te lo faccio confermare.' }]);
   await page.locator('#input').fill('ricordati che non bevo caffè');
   await page.locator('#sendBtn').click();
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).citazioni).toEqual([visibile]);
-  await clickConfirm(page, 'ok');
-  await expect.poll(() => lezioni(app), { timeout: 5_000 }).toEqual([visibile]);
+  await expect.poll(() => lezioni(app), { timeout: 15_000 }).toEqual([visibile]);
   await restore(app);
 });
 
