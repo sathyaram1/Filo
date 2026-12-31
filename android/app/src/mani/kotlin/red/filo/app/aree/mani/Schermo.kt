@@ -95,6 +95,16 @@ internal class Lettura(val app: String, private val radice: Grezzo, private val 
     /** Pochi tasti e nessun messaggio da scrivere: ciò che c'è scritto parla di loro. In una chat l'ha scritto un altro. */
     private val piccola = premibili.size <= 4 && letti.none(::eMessaggio)
 
+    /** Tasti con le cifre sotto una scritta che parla di PIN o di password: ogni cifra è un pezzo del codice. */
+    val battuto: Segreto? = (frasi.map { it.nome } + titolo).firstNotNullOfOrNull(regole::segreto)?.takeIf { premibili.mapNotNull(::cifra).toSet().size == 10 }
+
+    /** «7», o «7 PQRS». */
+    fun cifra(l: Letto) = l.nome?.takeIf { n -> n.first().isDigit() && n.drop(1).none(Char::isDigit) }?.first()
+
+    /** L'immagine più grande fra quelle che Android dice che ci sono, ma di cui non si legge niente. */
+    val figura: Grezzo? get() = mute(radice).filter { it.zona.area > 0 }.maxByOrNull { it.zona.area }
+    private fun mute(g: Grezzo): List<Grezzo> = if (g.figli.isNotEmpty()) g.figli.flatMap(::mute) else listOf(g).filter { it !== radice && Segno.SCRIVE !in it.segni && it.testo.pieno() == null && it.descrizione.pieno() == null }
+
     /** Una finestra che chiede: il suo testo dice cosa fa l'«OK». */
     val dialogo: List<Letto>? = frasi.takeIf { piccola && premibili.any { regole.rinuncia(it.nome) || regole.rimanda(it.nome) } }?.ifEmpty { null }
     private val detto = dialogo?.joinToString(" ") { it.nome!! }
