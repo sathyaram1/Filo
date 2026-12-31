@@ -58,7 +58,7 @@ export const test = filoTest.extend({
       },
       // Quante richieste ha ricevuto la pagina.
       colpi: (host, path) => colpi.get(`${host}${path}`) || 0,
-      rimbalzo(host, path, to) { pagine.set(`${host}${path}`, { to }); return `http://${host}${path}`; },
+      rimbalzo(host, path, to, { ritardoMs = 0 } = {}) { pagine.set(`${host}${path}`, { to, ritardoMs }); return `http://${host}${path}`; },
     });
     try { server.closeAllConnections?.(); } catch (_) {}
     await new Promise((r) => server.close(r));
