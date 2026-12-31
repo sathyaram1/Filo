@@ -127,7 +127,7 @@
 
   /**
    * Il registro non esisteva e questa installazione aveva già mandato
-   * feedback: accende la finestra dell'eredità. Su un'installazione nuova
+   * feedback: accende la ricerca dell'eredità. Su un'installazione nuova
    * (nessun identificativo di segnalazione) non si accende, e la scansione
    * completa non parte mai.
    */
