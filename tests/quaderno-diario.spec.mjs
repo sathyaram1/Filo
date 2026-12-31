@@ -227,7 +227,7 @@ test('in chat: «dimentica» e «correggi» trovano la riga del diario quando la
   } finally { await ripristina(app); }
 });
 
-test('in chat: un giorno che dice anche altro non si sostituisce con un pezzo; con la riga intera, il riquadro avverte', async ({ app }) => {
+test('in chat: un giorno che dice anche altro non si sostituisce con un pezzo; con la riga intera cambia', async ({ app }) => {
   test.setTimeout(120_000);
   const page = await home(app);
   await semina(app, DIARIO);
