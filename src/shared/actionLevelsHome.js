@@ -73,7 +73,7 @@
     const C = global.SN_CARTE_HOME;
     const frase = C && C.fraseNelPiu && a && Array.isArray(a._nelPiu) ? C.fraseNelPiu(a._nelPiu) : '';
     if (!frase) return fatta;
-    const perLei = !a._mossaNelPiu && String(a.operazione ?? a.op ?? '').toLowerCase() !== 'ripristina';
+    const perLei = !a._mossaNelPiu && !['ripristina', 'riprendi'].includes(String(a.operazione ?? a.op ?? '').toLowerCase());
     return `${String(fatta || '').replace(/\.+\s*$/, '')}. ${perLei ? 'Per farle posto, ' : ''}${frase}`;
   }
 
