@@ -533,6 +533,13 @@
       window.SN_PAGE_BOOTSTRAP.applyTheme(settings.theme);
     } catch (_) {}
     await carica();
+    // Dalla riga di un ricordo in chat (#4500): il quaderno si apre lì, anche se è fra le nascoste.
+    const el = illumina(new URLSearchParams(location.search).get('riga') || '');
+    if (el) {
+      const chiuso = el.closest('details');
+      if (chiuso) chiuso.open = true;
+      el.scrollIntoView({ block: 'center' });
+    }
     try {
       chrome.runtime.onMessage.addListener((m) => {
         if (m && (m.type === MSG.FILO_MEMORY_CHANGED || m.type === MSG.FILO_DIARIO_CAMBIATO || m.type === MSG.FILO_CHATS_UPDATED)) presto();
