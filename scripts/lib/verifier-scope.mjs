@@ -106,7 +106,7 @@ function righeRebaseMancante(mancante, scartato, baseVecchia, server) {
 }
 
 /**
- * Il perimetro di un giro stretto, scritto come testo in coda al compito: un
+ * Il perimetro di un giro che non è pieno, scritto come testo in coda al compito: un
  * JSON nel payload si può non guardare, un'istruzione no. '' per il giro
  * pieno. `scartato`: perché il commit verificato non fa da confronto ('punta', 'assente'); `mancante`: i commit di
  * main che il report dichiara e la punta non contiene; `baseVecchia`: la punta è nata su un main già superato;
