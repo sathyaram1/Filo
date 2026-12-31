@@ -159,7 +159,10 @@ internal fun ricerca(strada: Strada): JSONObject = JSONObject()
 
 internal fun messaggio(ruolo: String, blocchi: List<JSONObject>): JSONObject = JSONObject().put("role", ruolo).put("content", JSONArray(blocchi))
 
-internal fun esito(id: String, testo: String, riuscita: Boolean): JSONObject = JSONObject().put("type", "tool_result").put("tool_use_id", id)
-    .put("content", senzaChiavi(testo)).apply { if (!riuscita) put("is_error", true) }
+internal fun esito(id: String, testo: String, riuscita: Boolean, foto: Foto? = null): JSONObject = JSONObject().put("type", "tool_result").put("tool_use_id", id)
+    .put("content", if (foto == null) senzaChiavi(testo) else JSONArray().put(testo(testo)).put(immagine(foto))).apply { if (!riuscita) put("is_error", true) }
+
+private fun immagine(foto: Foto) = JSONObject().put("type", "image")
+    .put("source", JSONObject().put("type", "base64").put("media_type", "image/jpeg").put("data", Base64.encodeToString(foto.byte, Base64.NO_WRAP)))
 
 internal fun JSONArray.oggetti(): List<JSONObject> = List(length()) { getJSONObject(it) }
