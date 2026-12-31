@@ -370,7 +370,7 @@ function importa(lista) {
   let nuove = 0;
   for (const raw of lista) {
     if (!raw || !raw.id || records.has(raw.id)) continue;
-    records.set(raw.id, daDisco(raw));
+    records.set(raw.id, daDisco({ ...raw, savePath: percorsoDaBackup(raw.savePath) }));
     nuove++;
   }
   const oltre = listRecords('').filter((r) => !nonFinito(r)).slice(HISTORY_LIMIT);
