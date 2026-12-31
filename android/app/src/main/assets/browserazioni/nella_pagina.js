@@ -17,20 +17,21 @@ const MESSAGGIO = /\b(messaggi[oa]?|message|email|mail|commento|comment)\b/;
 // Un link che conferma o manda fa partire qualcosa col solo aprirsi.
 const LINK_CHE_FA = /^(conferma(re)?|confirm|invia|send|submit|attiva|activate)\b/;
 
-// Fuori da un modulo la pagina non dice cosa fa un tasto, e l'elenco di ciò che impegna non finirebbe mai: parte senza chiedere
-// solo ciò che di sicuro guarda o si sposta. Un nome che non sta qui sotto chiede.
-// L'elenco (lavoro/nomi_che_spostano.json) è lo stesso delle app, e lo mette qui davanti NellaPagina.kt.
-const nomi = (gruppo) => NOMI_CHE_SPOSTANO[gruppo].join('|').replace(/<([A-Z_]+)>/g, (_, parte) => NOMI_CHE_SPOSTANO.parti[parte]);
-const intero = (gruppo) => new RegExp(`^(${nomi(gruppo)})$`);
-const GUARDA = new RegExp(`^(${nomi('guarda')})\\b`);
-const SI_SPOSTA = intero('intere');
-const FILTRI = intero('filtri');
-const AVANTI = intero('avanti');
-const ALTRO_INSIEME = new RegExp(nomi('insieme'));
-const UNA_MISURA = intero('misure');
+// Ciò che di sicuro guarda o si sposta lo dice la regola del PC (R.soloVista), e un nome che non sta lì chiede. Qui resta ciò
+// che si giudica solo dal posto. Queste scritte non dicono cosa fanno: può essere il passo dopo, o l'ultimo.
+const AVANTI = new RegExp(`^((vai |go )?(avanti|successiv[ao]|seguente|prossim[ao]|proxim[ao]|forward|nachste[rsn]?)|vai|go|procedi|ok|okay|ho capito|capito|got it|applica|(scegli|seleziona|select|choose)( (la |il |lo |l'|un |una |un'|i |le |the |a |an |your )?(data|date|giorn[oi]|day|or[ae]|orari[oo]?|time|turno|tavolo|table|seats?|taglia|size|colore|colou?r|file|lingua|language|paese|country|citta|city|negozio|store|sede|${R.QUANTI})( .*)?)?)$`);
 // Lì una scritta generica risponde a qualcosa che sta per succedere.
 const STA_PER = /\b(verra|verranno|sara|saranno|vuoi|stai per|sei sicur[oa]|confermi|si rinnova|will be|do you want|you are about|you're about|are you sure|renews)\b/;
 const DIALOGO = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog';
+const ALTRO_INSIEME = /[&+]| (e|ed|and|und|et|y) |interess/;
+const MESI = '(gen(naio)?|feb(braio|ruary)?|mar(zo|ch)?|apr(ile?)?|mag(gio)?|giu(gno)?|lug(lio)?|ago(sto)?|set(tembre)?|ott(obre)?|nov(embre|ember)?|dic(embre)?|jan(uary)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|dec(ember)?)';
+const SETTIMANA = '(lun|mar|mer|gio|ven|sab|dom|mon|tue|wed|thu|fri|sat|sun)[a-z]*';
+const LIBERO = '(,? (non )?(disponibile|available|selezionat[oa]|selected|oggi|today))*';
+const UNA_MISURA = new RegExp([
+  '[×✕✖x‹›<>«»←→+−–-]', '[\\d\\s.:/–+-]*\\d[\\d\\s.:/–+-]*', '(ore |alle )?\\d{1,2}[:.]\\d{2}( ?(am|pm)| disponibile| \\d+ (posti|tavoli))?',
+  `(scegli |seleziona )?(${SETTIMANA}\\.?,? ?)?\\d{1,2}( ${MESI}\\.?)?( \\d{4})?${LIBERO}`, `(choose |select )?(${SETTIMANA}\\.?,? ?)?${MESI} \\d{1,2}(st|nd|rd|th)?(,? \\d{4})?${LIBERO}`, `${MESI}( \\d{4})?`,
+  '(eu |it )?(x{0,3}s|m|x{0,4}l)', `\\d+\\+? ${QUANTI}`,
+].map((x) => `^${x}$`).join('|'));
 
 const testoDi = (el) => String((el && (el.innerText || el.textContent)) || '').replace(/\s+/g, ' ').trim();
 const nomeVisto = (el) => String(el.innerText || el.value || '').replace(/\s+/g, ' ').trim();
@@ -96,7 +97,6 @@ function rifiutaICookie(el, scritta) {
 
 // Un tasto con scritto solo «+», «›» o «14» lo spiega il nome per chi non vede: parla di quanti, di quando o di dove si guarda.
 const SOLO_UN_SEGNO = /^[\d\s.:/×✕✖x‹›<>«»←→+−–-]{1,12}$/;
-const { QUANTI, MESI, DI_COSA } = NOMI_CHE_SPOSTANO.parti;
 const SPIEGA_IL_SEGNO = new RegExp(`\\b(${QUANTI}|${MESI}|mese|month|giorno|day|settimana|week|anno|year|pagina|page|foto|photo|immagine|image|slide|tavol[oi]|tables?|disponibil[ei]|available|zoom|successiv[ao]|precedente|next|previous|${DI_COSA})\\b`);
 
 function siSposta(el, tr, scritta, visto, nomeDetto) {
