@@ -73,7 +73,7 @@ internal class Bilancia(private val regole: Regole, private val velo: Velo) {
         val campi = dove.letti.filter { it.ruolo == Ruolo.CAMPO && it.valore != null }.joinToString("\n") { "${it.elemento.nome ?: "Un campo"}: ${it.elemento.valore}" }
         return chiesta.copy(
             tasto = l.elemento.nome?.takeIf { it.length <= CORTO } ?: "Va bene", testo = campi.ifEmpty { null }, aChi = chiesta.aChi ?: dove.schermo.titolo,
-            perche = "Avviare, salvare e cambiare un'impostazione vogliono il tuo sì, anche dentro un compito che hai chiesto.",
+            perche = "Un tasto che cambia qualcosa, o che non so cosa fa, vuole il tuo sì anche dentro un compito che hai chiesto.",
         )
     }
 
