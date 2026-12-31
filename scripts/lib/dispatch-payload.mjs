@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fusioniCheCitano, numeroFeedback, segnaProprie } from './su-main.mjs';
 import { espandiInclusioni } from './role-text.mjs';
-import { perimetroNote as perimetroNoteBase, VERIFIER_SCOPE_FILE, verifierScope } from './verifier-scope.mjs';
+import { perimetroNote,VERIFIER_SCOPE_FILE, verifierScope } from './verifier-scope.mjs';
 import { absolutizeRecipe, TOOLS_ROOT } from './tools-pin.mjs';
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lockfile-del-commit.mjs';
 import { contestoSecaudit } from './contesto-secaudit.mjs';
