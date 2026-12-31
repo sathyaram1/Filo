@@ -900,6 +900,7 @@
     // Un segreto che sarebbe uscito (#810): cosa è stato fermato e da dove veniva, frase del main.
     const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.frase || '').trim() : '';
     if (fermata) return { text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
+    if (a._output && a._output.blocked === 'guardiano') return rigaIndirizzoFermato(a, type);
     // Il pannello chiede con la domanda che la voce d'archivio salva: riaperta, la stessa riga (#1685.8).
     if (a._domanda) {
       const d = esito().domandaDi(a);
