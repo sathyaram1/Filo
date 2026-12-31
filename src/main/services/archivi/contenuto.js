@@ -215,8 +215,17 @@ async function tiraUna(v, e, nome) {
   return { ok: true, percorso };
 }
 
-/** La voce a cui porta un nome, anche dentro gli archivi dell'archivio («b.zip › c.pdf»). { v, nome } o l'errore. */
-async function scendi(v, nome) {
+/** I conti prima di una copia nella cartella di appoggio di Filo: null, o perché no (estrazione.js, controlla). */
+function contiCopia(v, voci, opzioni) {
+  fs.mkdirSync(R.cartellaCopie(), { recursive: true, mode: 0o700 });
+  return require('./estrazione').controlla(v, voci, R.cartellaCopie(), opzioni);
+}
+
+/**
+ * La voce a cui porta un nome, anche dentro gli archivi dell'archivio («b.zip › c.pdf»). `conti`: { confermato, perAprire }
+ * per gli archivi da tirare fuori lungo la strada. → { ok, v, nome, voce } | { chiede } | l'errore.
+ */
+async function scendi(v, nome, conti = {}) {
   const e = await elencoDi(v);
   if (!e.ok) return e;
   const voce = e.voci.find((x) => x.nome === nome);
