@@ -63,7 +63,7 @@ internal class Quaderno : AppInventata("Quaderno") {
 
 internal class Radio : AppInventata("Radio Sveglia") {
     var accesa = false
-    override fun mostra() = listOf(titolo("Impostazioni"), testo("La sveglia usa l'ultima stazione"), Grezzo("android.widget.Switch", "finta:id/sveglia", "Sveglia con la radio", segni = setOfNotNull(Segno.TOCCA, Segno.SI_ACCENDE, Segno.ACCESO.takeIf { accesa })))
+    override fun mostra() = listOf(titolo("Impostazioni"), testo("La sveglia usa l'ultima stazione"), Grezzo("android.widget.Switch", "finta:id/sveglia", "Sveglia con la radio", segni = setOfNotNull(Segno.TOCCA, Segno.SPUNTABILE, Segno.SPUNTATO.takeIf { accesa })))
     override fun tocca(cosa: String) { accesa = !accesa }
 }
 
