@@ -1170,13 +1170,14 @@ const NON_CONSEGNATO = /rilascio non riuscito|LAVORO VIVO|NON è arrivato su ori
  * L'uscita di una consegna dice che il rapporto è arrivato al server. Un fallimento si vede (la riga del canale, il
  * codice d'uscita, una ritentata partita senza rapporto); un esito che non si vede (uscita in un file, filtrata,
  * comando in sottofondo) vale arrivato, come quasi sempre è: se no quei turni finirebbero in due rapporti (#1170.1).
+ * La veglia invece conta solo se lo dice: quasi sempre il worker lavora ancora e non ha rilasciato niente.
  * `errore`: il risultato dello strumento segnato come errore. PURA.
  */
 export function rapportoArrivato(tipo, testo, { errore = false } = {}) {
   const t = String(testo || '');
   if (!CONFERMA[tipo] || /SENZA rapporto/.test(t)) return false;
   if (CONFERMA[tipo].test(t)) return true;
-  if (errore || NON_CONSEGNATO.test(t)) return false;
+  if (tipo === 'veglia' || errore || NON_CONSEGNATO.test(t)) return false;
   return !Object.entries(CONFERMA).some(([altro, re]) => altro !== tipo && re.test(t));
 }
 
