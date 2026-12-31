@@ -74,7 +74,7 @@
     menu_save_link_for_later: 'Salva link per dopo',
     menu_copy_image: 'Copia immagine',
     menu_save_image_as: 'Salva immagine come…',
-    menu_copy_image_link: 'Copia URL immagine',
+    menu_copy_image_link: 'Copia l\'indirizzo dell\'immagine',
     menu_search_image: 'Cerca immagine',
     menu_search_text: 'Cerca',
 
