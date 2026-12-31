@@ -102,8 +102,10 @@ async function estrai(percorso, { caratteri = MAX_CARATTERI, paginePdf = MAX_PAG
       return { testo: x.testo, pagine: 0, vuoto: false, errore: '', tagliato: x.tagliato || st.size > buf.length };
     }
     if (tipo === 'office') {
-      const t = await require('./nomiFile').testoDocumento(percorso, { intero: caratteri > MAX_CARATTERI });
-      return { ...taglia(t, caratteri), pagine: 0, vuoto: !String(t || '').trim(), errore: '' };
+      const { testo, parziale } = await require('./testoOffice').testoDocumento(percorso, { intero: caratteri > MAX_CARATTERI });
+      if (parziale && !testo) return { testo: '', pagine: 0, vuoto: false, errore: 'grande', parziale };
+      const x = taglia(testo, caratteri);
+      return { testo: x.testo, pagine: 0, vuoto: !testo, errore: '', tagliato: x.tagliato || parziale, parziale };
     }
     const buf = await fsp.readFile(percorso);
     const r = await testoPdf(buf, caratteri, paginePdf);
