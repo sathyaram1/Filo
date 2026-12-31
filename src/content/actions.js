@@ -2312,6 +2312,8 @@
     shareCurrentPage,
     shareLink,
     shareMedia,
+    indirizzoDelMedia,
+    copiaIndirizzoMedia,
     searchTextOnWeb,
     apriInSchedaNuova,
     searchUrlFor,
