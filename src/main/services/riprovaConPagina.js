@@ -61,26 +61,16 @@ function paginaAlPosto({ tipo = '', disposizione = '', eraPagina: era = null, pu
   return era === false || puoPresentarla;
 }
 
-// Segue i rimandi a mano: a ogni passo il Referer si ricalcola per il nuovo indirizzo, come farebbe il browser.
-async function rispostaConPagina(ses, indirizzo, pagina, signal) {
-  const D = require('./downloads');
-  const { richiestaDiRete } = require('./perContoDellaScheda');
+// Come il clic sul link: a ogni sito la provenienza che quel clic aveva presentato, e i rimandi vagliati come quelli di
+// un «Salva immagine come…» (verso la rete di casa solo per una pagina che ci sta).
+async function rispostaConPagina(ses, indirizzo, pagina, presentata, signal) {
   let ua = '';
   try { ua = typeof ses.getUserAgent === 'function' ? ses.getUserAgent() : ''; } catch (_) {}
-  let corrente = indirizzo;
-  for (let i = 0; i <= MAX_RIMANDI; i++) {
-    const referer = D.refererPer(pagina, corrente);
-    // La politica dà lo stesso Referer che mandiamo: il servizio di rete annulla le richieste che non tornano.
-    const passo = await richiestaDiRete(ses, corrente, {
-      headers: { 'User-Agent': ua, Referer: referer }, credenziali: 'include',
-      referrerPolicy: referer ? 'strict-origin-when-cross-origin' : 'no-referrer', signal,
-    });
-    if (!passo.rimando) return { risposta: passo.risposta, servito: corrente };
-    const prossimo = new URL(passo.rimando, corrente);
-    if (prossimo.protocol !== 'http:' && prossimo.protocol !== 'https:') throw new Error('rimando non scaricabile');
-    corrente = prossimo.href;
-  }
-  throw new Error('troppi rimandi');
+  const risposta = await require('./perContoDellaScheda').perConto({ ses, pagina, ua }, indirizzo, {
+    credenziali: 'include', lanSeLaPaginaCiSta: true, maxRedirect: MAX_RIMANDI, signal,
+    refererDelClic: (verso) => PrimoClic.refererPer(presentata, verso),
+  });
+  return { risposta, servito: risposta.url || indirizzo };
 }
 
 // Un «Salva immagine come…» si rifà dalla stessa porta del primo tentativo, col contesto che quello aveva letto: Referer,
