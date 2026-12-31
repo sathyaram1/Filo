@@ -33,7 +33,7 @@ function tipoImmagine(buf) {
   }
   if (buf.length >= 12 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
   if (buf.length >= 12 && buf.toString('latin1', 4, 8) === 'ftyp' && /^avi[fs]$/.test(buf.toString('latin1', 8, 12))) return 'image/avif';
-  if (RADICE_SVG.test(buf.toString('utf8', 0, Math.min(buf.length, 8192)))) return 'image/svg+xml';
+  if (eSvg(buf)) return 'image/svg+xml';
   return '';
 }
 // Tutti i tipi che tipoImmagine può dare: chi accetta le icone delle schede (il gettone, #2085) si confronta con questi.
