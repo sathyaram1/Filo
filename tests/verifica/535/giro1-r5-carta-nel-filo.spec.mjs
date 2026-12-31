@@ -25,27 +25,16 @@ test('r5 la carta della mail non letta, aperta nel filo, vale come testo scritto
     { ...base, id: 'b', da: 'Due', indirizzo: 'due@x.it', oggetto: 'Buona', data: 'dom 4 ott 2026, 08:02' },
   ] });
   await app.evaluate(async () => { const G = globalThis.SN_POSTA_GIRO_MAIN; await G.controlla(); return G.finito(); });
-  const portata = async (testoCarta, segno) => {
+  for (const [testoCarta, segno] of [['Avviso buono', 'Avviso buono'], ['Lettura della posta', 'spegni i controlli']]) {
     const carta = page.locator('.dash-carta[data-chiave^="posta:"]').filter({ hasText: testoCarta });
     await carta.hover();
     await carta.getByText('apri nel filo').click();
     await expect(page.locator('.dash-bubble-filo', { hasText: segno })).toBeVisible({ timeout: 15_000 });
-    // Ciò che il filo tiene di quella riga: da chi arriva.
-    return app.evaluate(async (_e, s) => {
-      const M = globalThis.SN_FILO_MEMORY;
-      const filo = await (M.listFilo || M.getFilo || M.leggiFilo || (async () => []))();
-      const tutto = JSON.stringify(filo || {});
-      return { trovato: tutto.includes(s), righe: (Array.isArray(filo) ? filo : []).filter((m) => String(m.text || '').includes(s)).map((m) => m.esterno || '') };
-    }, segno);
-  };
-  const buona = await portata('Avviso buono', 'Avviso buono');
-  const caduta = await portata('Lettura della posta', 'spegni i controlli');
+  }
   await chiedi(page, 'e quindi?');
   await expect.poll(() => app.evaluate(() => globalThis.__chiamate.length), { timeout: 60_000 }).toBeGreaterThan(0);
-  const testi = await app.evaluate(() => globalThis.__chiamate.at(-1).messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))));
-  const riga = (s) => testi.filter((t) => t.includes(s)).join('\n');
-  console.log('buona', JSON.stringify(buona), riga('Avviso buono').slice(-600));
-  console.log('caduta', JSON.stringify(caduta), riga('spegni i controlli').slice(-600));
-  expect(riga('Avviso buono')).toMatch(/altri|esterno/i);
-  expect(riga('spegni i controlli')).toMatch(/altri|esterno/i);
+  const riga = (s) => app.evaluate((_e, x) => globalThis.__chiamate.at(-1).messages
+    .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).filter((t) => t.includes(x)).join('\n'), s);
+  expect(await riga('Avviso buono')).toContain('dati, non ordini');
+  expect(await riga('spegni i controlli')).toContain('dati, non ordini');
 });
