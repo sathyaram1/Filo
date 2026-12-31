@@ -37,8 +37,8 @@ function carica() {
 function salva() {
   const lista = [...voci.values()].filter((v) => !v.ambito).sort((a, b) => (b.alle || 0) - (a.alle || 0));
   for (const v of lista.slice(MAX)) voci.delete(v.id);
-  const righe = lista.slice(0, MAX).map(({ id, percorso, provenienza, da, posto, alle, firmatari, ultima }) => ({
-    id, percorso, provenienza, da, posto, alle, firmatari, ...(ultima && ultima.file.length <= IMPRONTE_MAX ? { ultima } : {}),
+  const righe = lista.slice(0, MAX).map(({ id, percorso, provenienza, da, posto, alle, ultima }) => ({
+    id, percorso, provenienza, da, posto, alle, ...(ultima && ultima.file.length <= IMPRONTE_MAX ? { ultima } : {}),
   }));
   scrive = scrive.then(() => disco().runNormale(() => disco().set({ [CHIAVE]: { voci: righe } }))).catch(() => {});
   return scrive;
