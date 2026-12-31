@@ -200,6 +200,52 @@ test('tasto destro: le stesse azioni della riga, più nuovo compito e rilettura;
   await expect(page.locator('#mgCpNuovoApri')).toBeFocused();
 });
 
+// #2705: un compito fermo per guasto si sblocca dalla sua riga e dal tasto destro, e la riga dice perché è fermo.
+const FERMO = {
+  ...MANUALE, id: 'C-30', numero: 30, titolo: 'Ricerca sui costi', tettoUsd: 12, attesa: 'fermo per un guasto',
+  fermo: { gruppo: 'guasto: corsa interrotta', testo: 'guasto: corsa interrotta: la sessione è finita senza consegnare, dopo 9,20 $', atMs: ORA - 4 * 24 * 60 * MIN - MIN },
+  biglietti: [{ id: '11aa22bb', ruolo: 'compito', modello: 'opus', sforzo: 'high', inizio: ORA - 200 * MIN, fine: ORA - 100 * MIN, costo: 9.2, consegne: 0, guasto: '', esito: '' }],
+};
+
+test('un compito fermo dice perché e si sblocca: la voce c\'è solo sui fermi, e dopo il clic la riga non è più ferma', async ({ openTab }) => {
+  const page = await apri(openTab, { aperti: [P3, FERMO, { ...FERMO, id: 'C-31', numero: 31, titolo: 'Audit', tettoUsd: 0, biglietti: [] }] });
+  const r = page.locator('.mg-cp-riga[data-id="C-30"]');
+  const altro = page.locator('.mg-cp-riga[data-id="C-31"]');
+  await expect(r).toContainText('Fermo da 4 giorni: corsa interrotta: la sessione è finita senza consegnare, dopo 9,20 $');
+  await expect(altro).toContainText('—');
+  await expect(r.getByRole('button', { name: 'Sblocca' })).toHaveAttribute('title', 'Riparte da capo, con un tetto di 12,00 $');
+  await expect(altro.getByRole('button', { name: 'Sblocca' })).toHaveAttribute('title', 'Riparte da capo');
+  await expect(page.getByRole('button', { name: 'Sblocca' })).toHaveCount(2);
+  await page.screenshot({ path: 'tests/.shots/manage-compiti-fermo.png' });
+  await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
+  await r.click();
+  await page.screenshot({ path: 'tests/.shots/manage-compiti-fermo-scuro.png' });
+
+  const menu = menuDi(page);
+  await righe(page, 'inAttesa').first().click({ button: 'right' });
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.vociScritte()).not.toContain('Sblocca');
+  await page.keyboard.press('Escape');
+  await r.locator('.mg-cp-nome').click({ button: 'right' });
+  await expect(menu.primaVoce).toHaveAttribute('aria-label', 'Sblocca');
+  await page.screenshot({ path: 'tests/.shots/manage-compiti-fermo-menu.png' });
+  await menu.scegli('Sblocca');
+  await expect(page.locator('#mgCpStato')).toHaveText('Sbloccato: riparte al prossimo giro');
+  await expect(r).toContainText('in attesa da');
+  await expect(r).not.toContainText('Fermo da');
+  await expect(r.getByRole('button', { name: 'Sblocca' })).toHaveCount(0);
+
+  // Il server che rifiuta non lascia la riga muta: resta ferma, dice perché, e «Riprova» la sblocca.
+  await page.evaluate(() => { window.__cp.sbloccoNo = 'Il server non risponde.'; });
+  await altro.getByRole('button', { name: 'Sblocca' }).click();
+  await expect(altro).toContainText('Non sbloccato: Il server non risponde.');
+  await expect(altro).toContainText('Fermo da 4 giorni');
+  await page.evaluate(() => { window.__cp.sbloccoNo = ''; });
+  await altro.getByRole('button', { name: 'Riprova' }).dblclick();
+  await expect(altro).toContainText('in attesa da');
+  expect(await page.evaluate(() => window.__cp.inviati.filter((m) => m.type === 'compito_sblocca').map((m) => m.id))).toEqual(['C-30', 'C-31', 'C-31']);
+});
+
 test('i più vecchi si chiedono a pagine e si aggiungono sotto; tastiera: Invio apre e chiude', async ({ openTab }) => {
   const page = await apri(openTab);
   await page.locator('#mgCpAltri').click();
