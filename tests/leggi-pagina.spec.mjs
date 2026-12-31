@@ -789,7 +789,6 @@ test('dopo una ricerca, salvare per dopo un indirizzo scritto a memoria coi tuoi
   await stubModello(app, [
     { strumenti: [{ nome: 'CERCA_WEB', args: { query: 'trattorie' } }] },
     { strumenti: [{ nome: 'SALVA_PER_DOPO', args: { url } }] },
-    { strumenti: [{ nome: 'SALVA_PER_DOPO', args: { url } }] },
     { finale: { cerca: '(x)', testo: 'FATTO.' } },
   ]);
   const salvate = () => app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).map((p) => p.url));
