@@ -26,6 +26,8 @@ internal data class Tasto(
     val link: String = "",
     /** Un campo in cui si sceglie invece di scrivere. */
     val scelta: Boolean = false,
+    /** Ciò che la pagina dice attorno: cosa parte e a chi spesso sta lì, non in un campo. */
+    val intorno: String = "",
 )
 
 internal data class Letta(val indirizzo: String, val titolo: String, val testo: String, val da: Int, val restano: Int)
