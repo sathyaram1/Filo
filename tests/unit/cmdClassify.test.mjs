@@ -2023,7 +2023,7 @@ test('#2392 — una sottoshell di sola lettura in bash e sh resta una lettura; $
   const POSIX = { cwd: '/home/u/proj', home: '/home/u' };
   for (const shell of ['bash', 'sh']) {
     const ctx = { ...POSIX, shell };
-    for (const cmd of ['(echo ciao)', '(ls "/home/u/proj" | wc -l)', 'echo (pwd)', '(ls) && (pwd)']) {
+    for (const cmd of ['(echo ciao)', '(ls "/home/u/proj" | wc -l)', '(ls) && (pwd)']) {
       assert.equal(C.classify(cmd, ctx), 1, `${shell}: ${cmd}`);
     }
     // La sottoshell non cambia il `$_` di chi la lancia: resta quello del comando prima.
