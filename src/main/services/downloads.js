@@ -951,6 +951,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   const STALL_MS = 3 * 60 * 1000;
   const INTERRUPT_GRACE_MS = 20_000;
   let maxRecv = 0;
+  // '' se il sito non ha rifiutato: allora è la rete, che può tornare.
+  const rifiuto = () => PrimoClic.percheRifiutato(PrimoClic.statoDi(ses, url));
 
   function armWatchdog() {
     if (rec._stallTimer) clearTimeout(rec._stallTimer);
