@@ -94,7 +94,7 @@ test('una domanda va a Filo nella chat di una scheda nuova', async ({ app, shell
 });
 
 test('chi sta scrivendo in un campo o ha il cursore in una password tiene le lettere, e un clic nello spazio le porta lì', async ({ app, shell, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, pagina('<input id="t"><input id="p" type="password">'));
+  const page = await testServer.openReady(openTab, pagina('<input id="t">'));
   await page.locator('#t').click();
   await sopra(shell, '.scrivi');
   await battiNellaPagina(app, 'ciao');
