@@ -173,15 +173,10 @@ function buildRiquadriVuotiSource(corpi) {
   function mascheraIn(w) {
     try {
       var FP = w.Function.prototype, t = FP.toString;
-      // Una funzione nata in un altro riquadro (la pagina, con le sue maschere) la racconta il toString del suo (#1616).
       var m = { toString() {
         try {
-          var f = typeof this === 'function' && finti.get(this);
-          if (f) return f;
-          if (typeof this === 'function') {
-            try { var casa = protoDi(this); if (typeof casa === 'function' && casa !== FP && casa.toString !== m) return R(casa.toString, this, []); } catch (e) {}
-          }
-          return R(t, this, arguments);
+          var f = typeof this === 'function' && (finti.get(this) || altrove(this, FP));
+          return f || R(t, this, arguments);
         } catch (e) { throw pulisci(e); }
       } }.toString;
       def(FP, 'toString', { __proto__: null, value: comeNativo(m, t, 'toString'), writable: true, enumerable: false, configurable: true });
