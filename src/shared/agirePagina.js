@@ -178,7 +178,9 @@
   const SEGNI_VALUTA = [['€|\\beur\\b|\\beuro\\b', 'EUR'], ['\\$|\\busd\\b', 'USD'], ['£|\\bgbp\\b', 'GBP'], ['\\bchf\\b', 'CHF'], ['¥|\\bjpy\\b|\\byen\\b', 'JPY']];
   const VALUTE = SEGNI_VALUTA.map(([s, v]) => [new RegExp(s), v]);
   const UN_SEGNO = `(?:${SEGNI_VALUTA.map(([s]) => s).join('|')})`;
-  const PREZZO_TESTO = new RegExp(`${UN_SEGNO}\\s?\\d[\\d.,\\s  ]*|\\d[\\d.,\\s  ]*\\s?${UN_SEGNO}`, 'i');
+  // Il numero accanto non è dell'importo: il giorno a capo («14 / 120 €»), l'ora («21:00 25 €»), l'anno.
+  const CIFRA = '(?<!\\d)(?<!\\d[:.,])(?:\\d{1,3}(?:[.,\\u0020\\u00a0\\u2009\\u202f]\\d{3}(?!\\d))+|\\d+)(?:[.,]\\d{1,2}(?!\\d))?';
+  const PREZZO_TESTO = new RegExp(`${UN_SEGNO}\\s?${CIFRA}|${CIFRA}\\s{0,5}${UN_SEGNO}`, 'i');
   function prezzo(s) {
     const t = String(s == null ? '' : s).toLowerCase();
     const m = /(\d{1,3}(?:[.,\s  ]\d{3})+|\d+)(?:[.,](\d{1,2}))?(?!\d)/.exec(t.replace(/(\d)[\s  ](\d{3})(?!\d)/g, '$1$2'));
