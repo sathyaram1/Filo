@@ -74,7 +74,7 @@ async function azioneMemoria(action) {
   return { executed: true, kept: false, output };
 }
 
-async function azioneVecchie() {
+async function azioneVecchie(action) {
   const r = await require('../postaGiro').vecchie();
   return { executed: r.ok, kept: r.ok, output: r.ok ? { ok: true, finite: !!r.finite } : { ok: false, errore: 'giro', dettaglio: r.error } };
 }
