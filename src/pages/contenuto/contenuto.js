@@ -90,7 +90,7 @@
   const serve = (r) => r.motivo === 'password' || r.motivo === 'password_sbagliata';
 
   const aprendo = new Set();
-  // `daFilo`: lo chiede il modello, non un gesto. Fuori da Filo allora non si apre niente senza una domanda.
+  // `daFilo`: lo chiede il modello o la pagina, non un gesto. Fuori da Filo allora non si apre niente senza una domanda.
   async function apri(nome, { programma = false, daFilo = false } = {}) {
     if (aprendo.has(nome)) return;
     aprendo.add(nome);
