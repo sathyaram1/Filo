@@ -152,7 +152,6 @@ export function testoRilascioFermo({ tag, oreDallUltima, commitDopoTag, verde, c
   if (scartata?.head_sha) {
     righe.push(`La corsa riuscita più nuova, su ${scartata.head_sha}${scartata.html_url ? ` (${scartata.html_url})` : ''}, non ha passato gli unit test su Windows: il cancello di pubblicazione rifarebbe quei controlli su Windows, quindi non conta come verde.`);
   }
-  if (erroreApi) righe.push(`Attenzione: le corse delle prove importanti non si sono lette (${erroreApi}); la scelta è stata fatta senza.`);
   righe.push('', 'Ultime corse delle prove importanti su main:');
   const elenco = Array.isArray(corse) ? corse : [];
   righe.push(...(elenco.length ? elenco.map((r) => `  ${rigaCorsa(r)}`) : ['  (nessuna letta)']));
