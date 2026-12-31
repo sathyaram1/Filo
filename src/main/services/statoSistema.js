@@ -757,7 +757,9 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
     if (figlio || guasti >= 3) return;
     let buffer = '';
     try {
-      figlio = avvia('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', scriptWindows(pid)],
+      const powershell = require('./programmaIntero').programmaIntero('powershell.exe');
+      if (!powershell) throw new Error('powershell.exe non trovato');
+      figlio = avvia(powershell, ['-NoProfile', '-NonInteractive', '-Command', scriptWindows(pid)],
         { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
     } catch (_) {
       figlio = null;
