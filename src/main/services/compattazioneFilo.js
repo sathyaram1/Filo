@@ -36,11 +36,13 @@ let timerGiorni = null;
 // dall'utente dallo stesso tratto non entra. → { scritta, rifiuto, riga } come SN_FILO_MEMORY.scriviLezione.
 const scriviMemoria = (testo, fonti) => globalThis.SN_FILO_MEMORY.scriviLezione(testo, fonti);
 
-// `chiama({ messages, motivo, incognito })` → il testo del modello; `applicaMemoria(testo, { fonti, origine, argomento })`
-// → scriviMemoria (o solo true/false); `riordina()` → il riordino delle memorie oltre i tetti. Li dà il main all'avvio
-// (chiamateModello.js), le prove li sostituiscono.
+// `chiama({ messages, motivo, incognito })` → il testo del modello; `esamina(memorie)` → il giudizio del guardiano su quelle
+// appena nate, che senza di lui aspettano l'utente; `applicaMemoria(testo, { fonti, origine, argomento })` → scriviMemoria
+// (o solo true/false); `riordina()` → il riordino delle memorie oltre i tetti. Li dà il main all'avvio (chiamateModello.js),
+// le prove li sostituiscono.
 const _dip = {
   chiama: null,
+  esamina: null,
   applicaMemoria: scriviMemoria,
   riordina: null,
   livello: async () => {
