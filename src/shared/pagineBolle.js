@@ -98,6 +98,7 @@
     return {
       fonti: tenute.slice(0, MAX_FONTI), richiesta: coda(richiesta), parole: coda(parole == null ? richiesta : parole),
       contesto: contestoDelTurno(contesto),
+      ...(compito ? { compito: { perimetro: uscite(compito.perimetro), sempre: uscite(compito.sempre), dalMessaggio: uscite(compito.dalMessaggio) } } : {}),
     };
   }
 
