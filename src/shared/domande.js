@@ -713,7 +713,8 @@
    * { allineate, testi } per indice, '' dove il testo è lo stesso. null se le ha riscritte un fidato, o nessuno. PURA.
    */
   function testiPerChiLavora(d) {
-    if (!riscritta(d) || d.riscrittaDaFidato === true) return null;
+    // Le note di una domanda mai riscritta non sono un originale: `fatto` lo segna solo chi l'ha riscritta.
+    if (!riscritta(d) || d.smistamento !== 'fatto' || d.riscrittaDaFidato === true) return null;
     const testo = (o) => String((o && o.testo) || '').trim();
     const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
     const sue = isOggetto(d.perIlLavoro) && Array.isArray(d.perIlLavoro.opzioni) ? d.perIlLavoro.opzioni : [];
