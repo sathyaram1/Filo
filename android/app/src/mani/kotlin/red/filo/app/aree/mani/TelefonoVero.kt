@@ -157,7 +157,7 @@ internal class TelefonoVero(private val servizio: AccessibilityService, private 
         val angolo = Rect().also(finestra::getBoundsInScreen)
         var presa: Bitmap? = null
         if (scatta(davanti.finestra) { f -> presa = Bitmap.wrapHardwareBuffer(f.hardwareBuffer, f.colorSpace)?.copy(Bitmap.Config.ARGB_8888, true) } != false) return null
-        return presa?.let { withContext(Dispatchers.Default) { coperta(it, dove, coperte, angolo.left, angolo.top) } }
+        return presa?.let { withContext(Dispatchers.Default) { coperta(it, dove, coperte, angolo.left, angolo.top)?.let(::daMandare) } }
     }
 
     @Volatile private var premuto = -ECO
