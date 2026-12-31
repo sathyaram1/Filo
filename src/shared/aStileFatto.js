@@ -40,5 +40,16 @@
     perDocumento.get(d)(f);
   }
 
+  // Per chi non può aspettare il fotogramma (una scheda dietro non ne ha) o cambia la pagina, che da dentro un osservatore
+  // le darebbe un errore: lo stile si fa calcolare dal mondo della pagina, dove la sua CSP vale, e si guarda nello stesso
+  // istante. Solo questo documento.
+  let nellaPagina = null;
+  aStileFatto.mondoDellaPagina = (misura) => { nellaPagina = misura; };
+  aStileFatto.subito = (f) => {
+    // Le pagine di Filo non hanno un mondo a parte; un riquadro senza script non risponde.
+    if (!nellaPagina || nellaPagina()) f();
+    else aStileFatto(window, f);
+  };
+
   global.SN_A_STILE_FATTO = aStileFatto;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

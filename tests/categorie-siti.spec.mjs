@@ -374,6 +374,30 @@ test('#1811.1: un popup che il server rimanda verso un sito sconosciuto bloccato
   expect(chiamate.find((c) => c.testo.includes('Indirizzo: http://libero.test/vai')).testo).not.toContain('Scene forti');
 });
 
+test('#2294.1: il secondo clic di un doppio clic, dato alla scheda del popup ancora vuota, non fa passare il rinvio del server per una scelta dell\'utente', async ({ app, shell, rete }) => {
+  test.setTimeout(60_000);
+  await categorie(app, shell, VIOLENZA);
+  await modelloPagine(app, ['accorcia.test'], 800);
+  rete.pagina('accorcia.test', '/film', '<title>Scene forti</title><h1>FILM DOPO IL RINVIO</h1>');
+  const passaggio = rete.rimbalzo('libero.test', '/vai', 'http://accorcia.test/film', { ritardoMs: 4000 });
+  // Il sito di passaggio è già giudicato: il popup parte scoperto, e a coprire la pagina d'arrivo resta solo il rinvio.
+  await apri(app, shell, rete.pagina('libero.test', '/', '<h1>SITO DI PASSAGGIO</h1>'));
+  await expect.poll(() => app.evaluate(() => globalThis.SN_CATEGORIE_MAIN.daGiudicare('http://libero.test/vai')), { timeout: 10_000 }).toBe(false);
+  await apri(app, shell, rete.pagina('sito.test', '/', `<button id="b" onclick="window.open('${passaggio}')">guarda</button>`));
+  const viste = await seguiHost(app, 'accorcia.test');
+  await app.windows().find((w) => w.url().includes('sito.test')).click('#b');
+  await expect.poll(() => rete.colpi('libero.test', '/vai'), { timeout: 10_000 }).toBeGreaterThan(0);
+  const dati = await app.evaluate(({ BrowserWindow }) => {
+    const f = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
+    const wc = f.tabs.find((t) => t.id === f.activeId).view.webContents;
+    for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, x: 80, y: 80, button: 'left', clickCount: 1 });
+    return wc.mainFrame.url;
+  });
+  expect(dati, 'la scheda del popup, ancora senza pagina').not.toContain('http');
+  await expect.poll(() => app.windows().some((w) => PAGINA_BLOCCATA.test(w.url()) && w.url().includes('accorcia.test')), { timeout: 15_000 }).toBe(true);
+  expect(await viste(), 'la pagina dopo il rinvio non è mai arrivata a schermo').toEqual([]);
+});
+
 test('#1811.1: in Privacy massima il popup verso un sito sconosciuto bloccato nasce coperto e si ferma', async ({ app, shell, rete }) => {
   test.setTimeout(60_000);
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { security: { cookies: { mode: 'privacy' } } } }));

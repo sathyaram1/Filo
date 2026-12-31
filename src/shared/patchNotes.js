@@ -13,6 +13,12 @@
       features: [
         { testo: 'Filo legge da solo le mail che arrivano nella tua Gmail e ti avvisa nella home quando una chiede qualcosa a te. Di ogni mail tiene un riassunto sul tuo computer, così a «quando ho l\'esame di fisica?» risponde subito. La tua scheda non si muove e le mail restano da leggere. Nelle Preferenze vedi quello che ha letto, lo cancelli e lo spegni.', segnalazione: 535, apri: 'filo://preferences/preferences.html#sec-posta' },
       ],
+      fixes: [
+        { testo: 'Se un sito rifiuta un file, i Download lo dicono subito col motivo, invece di restare «in corso» venti secondi. «Riprova» e «Ri-scarica» tengono il nome che il file aveva la prima volta, e «Salva file» quello che gli dà la pagina, come il clic.', segnalazione: 2294 },
+        { testo: 'Su Mac puoi copiare solo l\'indirizzo di una pagina, di un link, di un\'immagine o di un filmato: tasto destro sull\'aeroplanino di Condividi, «Copia l\'indirizzo».', segnalazione: 2294 },
+        { testo: 'Con la traduzione «Solo quando le apro», due sezioni aperte una dopo l\'altra si traducono tutte e due.', segnalazione: 2294 },
+        { testo: 'Quando Filo conta i file di una cartella su Mac e Linux non ti chiede più conferma: contare non cambia niente.', segnalazione: 2294 },
+      ],
     },
     {
       version: '0.3.75', date: '2026-12-31',

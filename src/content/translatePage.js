@@ -184,6 +184,7 @@
     }
     segnaTraduzione(true);
     clearTimeout(aperturaTimer);
+    if (Date.now() < aperturaFino) aperturaInSospeso = true;
     // Ripresa o nuovo giro: chi continua non è tornato all'originale.
     if (!quiet && !daSola) { contaFinale(false); avanzamento = { applied: 0, total: 0 }; }
     // Una traduzione è un uso, non un uso per blocco: la conta la prima richiesta del giro, le altre (e quelle dei
@@ -268,7 +269,7 @@
       // nostro, e toccarlo vorrebbe dire spegnere il lavoro di qualcun altro.
       if (myRun === runSeq) {
         segnaTraduzione(false);
-        if (aperturaInSospeso) { aperturaInSospeso = false; forseAperta(); }
+        if (aperturaInSospeso) { aperturaInSospeso = false; forseAperta({ riprende: true }); }
         avvisaOspite();
         // Nessuna traduzione in piedi: niente da continuare, e nessun motivo di
         // tenere una sentinella addosso alla pagina.
@@ -844,9 +845,13 @@
   let aperturaTimer = null;
   // Un tocco a giro in corso si riguarda a giro finito: la sezione aperta mentre si traduce non resta in inglese.
   let aperturaInSospeso = false;
+  // Fino a quando una sezione aperta può ancora comparire. Un giro che parte prima, per un'altra sezione, non se la
+  // dimentica: si riguarda quando finisce (#2294.1). Lo allunga solo l'utente, così i giri non si rincorrono.
+  let aperturaFino = 0;
   // Il giro prende tutto quel che non è tradotto: con un'altra schermata in attesa la pagherebbe insieme alla sezione.
   function altraSchermataInAttesa() { return newContentSeen && !Tocco.stessaSchermata(); }
-  function forseAperta() {
+  function forseAperta({ riprende = false } = {}) {
+    if (!riprende) aperturaFino = Date.now() + APERTURA_MS[APERTURA_MS.length - 1];
     if (pageTranslating) { aperturaInSospeso = true; return; }
     const scritta = () => scrittoAlTocco && Tocco.stessaSchermata();
     const rimandata = () => modoUltimo === Extract.NASCOSTE.RIMANDA && (hiddenSkipped.length > 0 || hiddenFrames.length > 0)
@@ -1107,6 +1112,7 @@
     scrittoAlTocco = false;
     clearTimeout(aperturaTimer);
     aperturaInSospeso = false;
+    aperturaFino = 0;
     apertaInUnRiquadro = false;
     revealedDirty = true;
     revealedAnswer = false;

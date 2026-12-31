@@ -1030,11 +1030,16 @@ class BarraLaterale {
         voci.push({ label: icona.etichetta, icon: icona.icona, action: 'barra:esegui', ...globalThis.SN_DISPOSIZIONE_ICONE.voceDellIcona(id, icona.etichetta) });
       }
       else if (!pagine.length && icona.motivo) voci.push({ label: icona.motivo, disabled: true, info: true });
+      // Come l'aeroplanino della pagina: solo dove Condividi non copia già (menuIcons.js).
+      if (id === 'share' && !icona.spenta && scheda && globalThis.SN_TASTI.suMac()) {
+        voci.push({ label: globalThis.SN_I18N.t('menu_copy_link'), verbo: 'copy', oggetto: 'l\'indirizzo', action: 'barra:copia-indirizzo' });
+      }
       voci.push(icona.riserva
         ? { label: 'Porta fra le icone in vista', verbo: 'move', action: 'barra:in-vista' }
         : { label: 'Sposta in «Altro…»', verbo: 'move', action: 'barra:in-altro' });
       scegli = (a) => {
         if (a === 'barra:esegui') this.esegui(id, { daAltro: !!icona.riserva });
+        else if (a === 'barra:copia-indirizzo') this._copiaIndirizzo(scheda);
         else if (a === 'barra:in-altro') this._posa({ id, target: 'secondary', beforeId: null }, { via: 'rimessa_nel_menu' });
         else if (a === 'barra:in-vista') this._posa({ id, target: 'bar', beforeId: null }, { via: 'rimessa_nel_menu' });
         else if (a.startsWith('barra:voce:') && scheda) {
@@ -1054,6 +1059,14 @@ class BarraLaterale {
     this._ferma('uscita');
     this.dentro = true;
     this._apriMenu(voci, b.x + numero(d.x, 0, 10000), b.y + numero(d.y, 0, 10000), scegli, riposo);
+  }
+
+  // Della pagina d'errore, l'indirizzo del sito che non si è aperto.
+  _copiaIndirizzo(scheda) {
+    const C = require('./services/copiaUnica');
+    const errore = globalThis.SN_NET_ERROR.parse(scheda.url);
+    const url = (errore && errore.target) || scheda.url;
+    require('./services/condividi').copiaDicendolo(() => C.copia(C.link(url, errore ? '' : scheda.title), this.win), { win: this.win }).catch(() => {});
   }
 
   // Tasto destro sulla linguetta nella fila delle schede: le stesse scelte della striscia (coordinate della finestra).

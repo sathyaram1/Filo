@@ -186,6 +186,8 @@ test('#3247: rifiuta l\'aspetta ripetuto in una chiamata in primo piano, anche s
     `for i in 1 2 3; do ${ASP} || true; done`,
   ]) assert.equal(nega(c), 'deny', c);
   assert.equal(nega(`${ASP}; if ($LASTEXITCODE -eq 5) { ${ASP} }`, 'PowerShell'), 'deny');
+  // Un timeout entro il tetto non la salva (#3409).
+  assert.equal(nega(`${ASP} || ${ASP}`, 'Bash', { timeout: A.ATTESA_BLOCCANTE_MAX_S * 1000 }), 'deny');
   assert.equal(A.aspettaNelComando(`${ASP} || ${ASP} || ${ASP} || ${ASP}`), 4);
   const motivo = A.decidiAttesa(chiamata('Bash', { command: `${ASP} || ${ASP}` })).hookSpecificOutput.permissionDecisionReason;
   assert.match(motivo, /2 comandi aspetta/);

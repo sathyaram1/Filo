@@ -11,12 +11,13 @@ const RIQUADRO_FERMATO = 'filo:adblock-riquadro-fermato';
 const area = (r) => (r.width > 0 && r.height > 0 ? r.width * r.height : 0);
 
 // Un riquadro che mostra solo l'annuncio fermato è un rettangolo bianco. Senza testo né immagini visibili lo è.
-function vuoto(doc) {
+// `via(n)`: le parti che si stanno per nascondere, già da non contare.
+function vuoto(doc, via) {
   const b = doc && doc.body;
   if (!b || (b.innerText || '').trim()) return false;
   let media = [];
   try { media = b.querySelectorAll(MEDIA); } catch (_) {}
-  for (const n of media) if (area(n.getBoundingClientRect())) return false;
+  for (const n of media) if (!via(n) && area(n.getBoundingClientRect())) return false;
   return true;
 }
 
@@ -39,21 +40,32 @@ function chiudiBloccati({ ipcRenderer, webFrame }) {
   const avvisaIlPadre = () => {
     if (avvisato || !annuncio) return;
     if (document.readyState !== 'complete') { window.addEventListener('load', avvisaIlPadre, { once: true }); return; }
-    if (!vuoto(document)) return;
-    avvisato = true;
-    try { window.parent.postMessage(RIQUADRO_FERMATO, '*'); } catch (_) {}
+    // Le misure solo a stile calcolato: fatte prima, gli sfondi vietati dalla CSP della pagina partirebbero da qui.
+    globalThis.SN_A_STILE_FATTO.subito(() => {
+      if (avvisato || !vuoto(document, () => false)) return;
+      avvisato = true;
+      try { window.parent.postMessage(RIQUADRO_FERMATO, '*'); } catch (_) {}
+    });
   };
 
-  const chiudi = (el) => {
+  const nascondi = (el) => {
     if (!regola) {
       regola = true;
       try { webFrame.insertCSS(`:root:not([${GATE}]) [${CHIUSO}]{display:none!important}`, { cssOrigin: 'user' }); } catch (_) {}
     }
-    if (inRiquadro && !annuncio) {
-      try { annuncio = area(el.getBoundingClientRect()) >= 0.5 * window.innerWidth * window.innerHeight; } catch (_) {}
-    }
     el.setAttribute(CHIUSO, '');
-    if (inRiquadro) avvisaIlPadre();
+  };
+  const misurati = new WeakSet();
+  const chiudi = (el) => {
+    if (!inRiquadro || annuncio) { nascondi(el); avvisaIlPadre(); return; }
+    if (misurati.has(el)) return;
+    misurati.add(el);
+    globalThis.SN_A_STILE_FATTO.subito(() => {
+      misurati.delete(el);
+      annuncio = annuncio || area(el.getBoundingClientRect()) >= 0.5 * window.innerWidth * window.innerHeight;
+      nascondi(el);
+      avvisaIlPadre();
+    });
   };
   const srcDi = (el) => [el.currentSrc, el.src, el.data].filter((s) => typeof s === 'string' && s);
   const fermato = (el) => !!el && el.nodeType === 1 && srcDi(el).some((s) => bloccati.has(s));
@@ -66,17 +78,26 @@ function chiudiBloccati({ ipcRenderer, webFrame }) {
     } catch (_) {}
   };
   const giroDentro = (frame, doc, livello) => {
-    let copre = false;
     let nodes = [];
-    try { nodes = doc.querySelectorAll(ELEMENTI); } catch (_) {}
+    try { nodes = [...doc.querySelectorAll(ELEMENTI)].filter((n) => fermato(n) && !dentro.has(n)); } catch (_) {}
     for (const n of nodes) {
-      if (!fermato(n) || dentro.has(n)) continue;
-      try { copre = copre || area(n.getBoundingClientRect()) >= 0.5 * area(frame.getBoundingClientRect()); } catch (_) {}
       dentro.add(n);
       if (dentro.size > MAX_BLOCCATI) dentro.delete(dentro.values().next().value);
-      if (acceso) nascondiDentro(n, true);
     }
-    if (copre && vuoto(doc)) chiudi(frame);
+    if (nodes.length) globalThis.SN_A_STILE_FATTO(doc.defaultView, () => {
+      let daChiudere = false;
+      try {
+        // La misura del documento interno: quella del riquadro da fuori chiederebbe lo stile alla pagina che lo ospita.
+        const { innerWidth, innerHeight } = doc.defaultView;
+        daChiudere = nodes.some((n) => area(n.getBoundingClientRect()) >= 0.5 * innerWidth * innerHeight)
+          && vuoto(doc, (n) => dentro.has(n));
+      } catch (_) {}
+      // Fuori dalla risposta dell'osservatore: cambiare la pagina da dentro le darebbe un errore di giro a vuoto.
+      setTimeout(() => {
+        if (acceso) for (const n of nodes) nascondiDentro(n, true);
+        if (daChiudere) chiudi(frame);
+      }, 0);
+    });
     if (livello < 3) cercaDentro(doc, livello + 1);
   };
   const cercaDentro = (root, livello) => {
