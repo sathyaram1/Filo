@@ -65,6 +65,38 @@ test('"Copia URL" su una miniatura-link copia l\'href del COLLEGAMENTO, non quel
     .toBe(linkHref);
 });
 
+// #2294.1: su Mac Condividi apre il riquadro del sistema, e l'indirizzo da solo si prende dalle varianti della sua icona.
+test('su Mac «Copia l\'indirizzo» sta fra le varianti di Condividi, per link, immagini e filmati; altrove non c\'è', async ({ app, openTab, testServer }) => {
+  const foto = testServer.asset(Buffer.from(PX.split(',')[1], 'base64'), 'image/png');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">
+    <a id="link" href="https://esempio.test/articolo">Un collegamento</a><br>
+    <a href="https://esempio.test/scheda"><img id="foto" src="${foto}" width="120" height="120" style="background:#e07b39"></a><br>
+    <video id="film" width="320" height="180" style="background:#333"></video>
+    <script>document.getElementById('film').src = URL.createObjectURL(new MediaSource());</script>
+  </body></html>`);
+  const riquadri = await condividiComeSuMac(app);
+  const m = menuDi(page);
+  await openMenuOn(page, '#link');
+  expect(await m.haVoce('Copia l\'indirizzo'), 'dove Condividi copia già la voce non serve').toBe(false);
+  await page.keyboard.press('Escape');
+
+  await app.evaluate(({ webContents }, u) => webContents.getAllWebContents().find((w) => w.getURL() === u)
+    .executeJavaScriptInIsolatedWorld(999, [{ code: 'SN_TASTI.suMac = () => true; true' }]), page.url());
+  for (const [dove, voce, indirizzo, avviso] of [
+    ['#link', 'Copia l\'indirizzo', 'https://esempio.test/articolo', 'Copiato negli appunti'],
+    ['#foto', 'Copia l\'indirizzo del link', 'https://esempio.test/scheda', 'Copiato negli appunti'],
+    ['#foto', 'Copia l\'indirizzo dell\'immagine', foto, 'Copiato negli appunti'],
+    ['#film', 'Copia l\'indirizzo', page.url(), 'Copiato l\'indirizzo della pagina'],
+  ]) {
+    await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+    await openMenuOn(page, dove);
+    await m.variante(m.icona('share').first(), voce);
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), `${dove} ${voce}`).toBe(indirizzo);
+    await expect(page.locator('.sn-toast').filter({ hasText: avviso }).last()).toBeVisible();
+  }
+  expect(await riquadri()).toEqual([]);
+});
+
 test('un link SENZA immagine mostra ancora le sue azioni (nessuna regressione)', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">
     <a id="plain" href="https://example.com/pagina">Un collegamento di solo testo</a>
