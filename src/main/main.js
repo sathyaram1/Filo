@@ -34,6 +34,7 @@ if (!app.requestSingleInstanceLock()) {
 // Dopo userData, prima di ogni altro require: un modulo caricato prima non passa dalla cache (#2118).
 const cacheCodice = require('./cacheCodice');
 cacheCodice.accendi(app);
+require('./cartellaDiLavoro').lascia({ impacchettato: app.isPackaged });
 // I contatori del banco (#3182), prima di ogni ipcMain.handle; spenti senza FILO_BANCO.
 require('./misure').installa(require('electron'));
 
