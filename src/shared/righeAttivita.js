@@ -1153,7 +1153,7 @@
   global.SN_RIGHE_ATTIVITA = {
     riga: rigaAttivita, rigaArchivio, contoCancellazione, proveSenzaEffetto, fraseDiOggi, testoSegnalazione, pulito, FAILED_LABELS, etichettaFallita, etichettaNonFatta, NO_LABELS, SOLO_BOTTONE, DOMANDE_PANNELLO, rigaLetturaPagina, indirizzoLetto,
     rifiutataDallaRegola, sceltaContatori, sceltaAutonomia, testoRicercaDocumenti, testoRicercaSalvate, testoRinominati, testoEliminati,
-    rigaConfermaChiesta, rigaNonRiuscita, LEZIONE_UNITA,
+    rigaConfermaChiesta, rigaNonRiuscita, LEZIONE_UNITA, fraseRicordoFermo, idRicordo, indirizzoFermato,
     aspettaUtente, stileAccoglienza, lezioneAccoglienza, lezioneImparata, rigaLezioneImparata, apribileComunque, permessoDaConcedere, salvateDaMostrare, rigaEBottone,
     rigaEBottoneInsieme, nienteDaCliccare, esitoDiComando, bottoneSotto,
   };
