@@ -120,7 +120,7 @@ test('#3783 un interruttore o una casella fuori da un modulo chiede, premuto o c
   assert.equal(L.costoFor({ type: 'SCRIVI_NELLA_PAGINA', elemento: 1, testo: 'sì', _bersaglio: { genere: 'ignoto', costo: 2, scelta: true } }), 2);
   const consenso = { url: 'https://login.example/oauth2/authorize?client_id=1&scope=mail' };
   for (const s of ['Consenti', 'Continua', 'Accetta', '']) assert.deepEqual([A.classifica(bottone(s, consenso)).genere, A.classifica(bottone(s, consenso)).costo], ['accesso', 3], s);
-  for (const s of ['Annulla', 'Mostra dettagli']) assert.equal(A.classifica(bottone(s, consenso)).costo, 0, s);
+  for (const s of ['Annulla', 'Mostra dettagli']) for (const valore of ['', s]) assert.equal(A.classifica(bottone(s, { ...consenso, valore })).costo, 0, s);
   assert.match(L.describe({ type: 'CLICCA', _bersaglio: { genere: 'ignoto', costo: 2, etichetta: 'Freischalten', sito: 'portale.example' } }), /Non so cosa fa questo pulsante: .*Freischalten.*portale\.example/);
   assert.match(L.describe({ type: 'CLICCA', _bersaglio: { genere: 'ignoto', costo: 2, etichetta: '', sito: 'portale.example' } }), /un pulsante senza scritta su .*portale\.example/);
 });
