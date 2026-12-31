@@ -77,7 +77,7 @@
       const storta = celle.length !== tab.n;
       const sotto = celle.slice(da).map((c) => c.v.trim());
       if (tab.csv && frase(celle)) {
-        if (storta || (interrotta && tab.stretta)) {
+        if (storta || (interrotta && tab.fitta)) {
           return sotto.some((v) => !/\s/.test(v) && conLaForma(v.replace(PUNTI_IN_FONDO, ''))) ? 'riga' : 'altro';
         }
         // La richiesta attaccata al CSV («Ciao Filo, mi riordini le righe?»): più parole dopo l'unico spazio della tabella.
