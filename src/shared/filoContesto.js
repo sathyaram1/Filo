@@ -293,7 +293,11 @@
 
   // Una risposta di Filo riletta altrove vale la classe peggiore che la sua chat aveva letto (#1508); una salvata prima
   // del campo, la peggiore fra le fonti della chat. Testi da fuori e parole dell'utente li conta daFuoriDi.
-  function classeDelMessaggio(m, fontiDellaChat = null) {
+  // Quello che la sua chat aveva solo ereditato (`ereditate`) conta fino a tre giorni dalla lettura vera (#1508.1).
+  function classeDelMessaggio(m, fontiDellaChat = null, ora = Date.now()) {
+    return unisciLetture(m && m.ereditate, { ora }).reduce((c, l) => Math.max(c, l.classe), classeSua(m, fontiDellaChat));
+  }
+  function classeSua(m, fontiDellaChat = null) {
     if (!m || m.role === 'user' || daFuoriIl(m)) return 1;
     const c = Number(m.classeLetta);
     if (Number.isInteger(c) && c >= 1 && c <= 5) return c;
