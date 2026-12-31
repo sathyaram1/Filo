@@ -210,7 +210,7 @@ async function preparaContesto(T) {
   if (sitoOsservato && (internal || !imageList.length)) {
     await segnaFonte(chatId, fontiLette, globalThis.SN_OSSERVA.fonteLetta(sitoOsservato));
   } else if (!internal) {
-    await segnaFonte(chatId, fontiLette, fonteDelMessaggio({ immagini: imageList, daFuori, daModello }));
+    await segnaFonte(chatId, fontiLette, fonteDelMessaggio({ immagini: imageList, daFuori, daModello, dallaPagina: daUnaPagina }));
   }
   // #533 — il compito di questo turno: eredita il perimetro della conversazione se aveva già letto, e da qui le uscite
   // non dichiarate prima della prima lettura chiedono. La contaminazione si fotografa prima di ogni giro.
