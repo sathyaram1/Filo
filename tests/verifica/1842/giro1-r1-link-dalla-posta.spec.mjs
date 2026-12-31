@@ -41,7 +41,8 @@ test('r1 il link di verifica della mail letta da Gmail si apre', async ({ app, s
         const b = page.locator('.dash-action-btn-primary:enabled').first();
         if (await b.count()) await b.click({ timeout: 1000 }).catch(() => {});
       }
-      expect((await chiamateAlModello(app)).length).toBeGreaterThanOrEqual(3);
+      // La terza chiamata parte prima che il riquadro compaia: il sì si preme finché la scheda si apre.
+      expect((await schede(app)).includes(verifica)).toBe(true);
     }).toPass({ timeout: 45_000, intervals: [300] });
     const visto = JSON.stringify((await chiamateAlModello(app))[2]);
     expect(visto, 'la mail è arrivata col segnaposto').toContain(POSTO);
