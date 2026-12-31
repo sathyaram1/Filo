@@ -11,6 +11,6 @@ computer. Il suo codice si tratta come ostile: il modello può averlo copiato da
   perimetro del turno che ha scritto la pagina, più ciò che ha letto dopo, e il livello d'autonomia di adesso. Un valore
   nato nella pagina che uscirebbe vuole un OK.
 - **Sotto tutto quello che è di Filo**: conferme e menu la nascondono.
-- **Viva solo vicino allo schermo**; bloccata, si chiude lei sola e la bolla offre di riprovare.
+- **Viva solo vicino allo schermo**; bloccata, si chiude lei sola.
 
 Prove: `tests/pagine-nelle-bolle.spec.mjs`, `tests/unit/pagineBolle.test.mjs`.
