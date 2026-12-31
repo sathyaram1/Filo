@@ -44,7 +44,6 @@ test('nella chat accanto a un sito la pagina si vede nella sua bolla, e quella d
     const id = await ultima.getAttribute('data-pagina');
     await expect.poll(() => visibile(app, id), { timeout: 12_000, message: 'la bolla ha il bordo e dentro niente' }).toBe(true);
     await expect.poll(async () => (await ultima.boundingBox()).height, { timeout: 5000, message: 'alta quanto il contenuto anche qui' }).toBeLessThan(130);
-    await page.waitForTimeout(500);
     await fotoComposta(app, 'pagina-bolla-accanto.png', { accanto: true });
     await clic(app, id, '#b');
     await expect.poll(() => nellaPagina(app, id, 'document.getElementById("t").textContent')).toBe('Produce energia.');
