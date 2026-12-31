@@ -639,6 +639,26 @@ describe('voci che si vedono davvero (#1502)', () => {
     assert.equal(UI.doveVoce({ file: 'src/‮sj.txt', riga: 3 }), 'src/⟨U+202E⟩sj.txt:3');
   });
 
+  // #3793: ciò che a schermo non si disegna non è solo controllo e formato.
+  test('riempitivi, selettori fuori posto e separatori si scrivono per esteso; emoji, tasti e testo normale restano', () => {
+    const scritto = (cp) => `⟨U+${cp.toString(16).toUpperCase().padStart(4, '0')}⟩`;
+    const due = (s) => UI.caratteriVisibili(UI.caratteriVisibili(s));
+    for (const cp of [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180C, 0x180D, 0x180F, 0x2800, 0x3164, 0xFFA0,
+      0x2028, 0x2029, 0xFE00, 0xFE0E, 0xFE0F, 0xE0100, 0xE01EF]) {
+      for (const prima of ['a', '1']) {
+        const s = `${prima}${String.fromCodePoint(cp)}b`;
+        assert.equal(UI.caratteriVisibili(s), `${prima}${scritto(cp)}b`);
+        assert.equal(due(s), UI.caratteriVisibili(s), 'due volte come una');
+      }
+    }
+    assert.equal(due('❤\uFE0F\uFE0F'), '❤⟨U+FE0F⟩⟨U+FE0F⟩', 'dopo un’emoji ne serve uno solo');
+    assert.equal(due('❤\uFE01'), '❤⟨U+FE01⟩');
+    for (const s of ['❤\uFE0F ok', '☎\uFE0E', '✌🏽\uFE0F', '1\uFE0F\u20E3 #\uFE0F\u20E3', '👍🏽 🇮🇹', 'a\u00A0= 1;', 'perché città', 'שָׁלוֹם']) {
+      assert.equal(UI.caratteriVisibili(s), s);
+    }
+    assert.equal(UI.doveVoce({ file: 'src/a\u00A0b c.js', riga: 3 }), 'src/a⟨U+00A0⟩b c.js:3');
+  });
+
   test('si contano le voci oltre le prime dodici e quelle che il server non ha mandato', () => {
     const voci = (n) => Array.from({ length: n }, (_, i) => ({ file: `f${i}.js`, testo: 'x' }));
     assert.equal(UI.vociNascoste({ voci: voci(12) }), 0);
